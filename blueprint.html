@@ -2493,8 +2493,10 @@ function sheetPlan(m){
     let u, v, p0;
     if(g.k==='front'){      u=[1,0]; v=[0,-1]; p0=[g.a0, g.b0]; }
     else if(g.k==='back'){  u=[1,0]; v=[0,1];  p0=[g.a0, g.b1]; }
-    else if(g.k==='left'){  u=[0,1]; v=[1,0];  p0=[g.b1, g.a0]; }
-    else {                  u=[0,1]; v=[-1,0]; p0=[g.b0, g.a0]; }
+    /* 좌·우 벽 — a=가로(x) · b=세로(y) 좌표라 x는 벽 안쪽 면(a1=좌 · a0=우), y는 문 칸 끝(b0)을 쓴다
+       (이전에는 b1·b0을 x로 넣어 문짝이 도면 오른쪽 허공에 그려졌다 — 2026-11-29 정정) */
+    else if(g.k==='left'){  u=[0,1]; v=[1,0];  p0=[g.a1, g.b0]; }
+    else {                  u=[0,1]; v=[-1,0]; p0=[g.a0, g.b0]; }
     const H   = atEnd ? [p0[0]+u[0]*R0, p0[1]+u[1]*R0] : p0;
     const F   = atEnd ? p0 : [p0[0]+u[0]*R0, p0[1]+u[1]*R0];
     const tip = [H[0]+v[0]*R0, H[1]+v[1]*R0];
