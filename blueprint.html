@@ -1881,7 +1881,7 @@ function buildModel(inp){
     {mat:'마블폼 — 벽체 충전', spec:'45T · 575×970', amount: String(mableWallSheets), unit:'장', boards: null, note:'벽 '+(1+dblFaces.length/4).toFixed(2)+'겹 · 여유 10% 포함'},
     {mat:'마블폼 — 바닥 (60T)', spec:'60T · 575×970', amount: String(mableFloorSheets), unit:'장', boards: null, note:'바닥 1겹 · 모자라지 않게 올림'},
     {mat:'15T 합판 (세움 띠)', spec:'1220×2440', amount: String(plySheets), unit:'장', boards: null, note:'천장 세움 띠 · 모서리' + (CEIL_2PLY ? ' · 2,400 이상 15T×2겹' : '')},
-    {mat:'강화마루', spec: (inp.floorColor||'멜로우 오크')+' · BOX(약 2.0㎡)', amount: n(innerArea)+' ㎡', unit:'', boards: null, note: Math.ceil(innerArea/2.0)+' BOX'},
+    {mat:'강화마루', spec: (inp.floorColor||'멜로우 오크')+' · BOX(1.596㎡·7매)', amount: n(innerArea)+' ㎡', unit:'', boards: null, note: Math.ceil((innerArea * 1.05) / 1.596)+' BOX'},   // 한솔 강화마루 190×1200×8T · 1BOX = 7매 = 1.596㎡ · 시공 로스 5%
     {mat:'45T 몰딩', spec:'2.4m', amount: n((innerW+innerD)*2*2/1000), unit:'m', boards: null, note:'바닥+천장'},
     {mat:'시스템도어', spec: dw+'×'+dh, amount: doorCount+' 세트', unit:'', boards: null, note:'문 위판 '+dw+'×'+fillH+(doorCount>1? ' · 외벽·내벽 2짝':'')},
     {mat:'시창', spec: winW+'×'+winH, amount: winCount? winCount+' 개':'—', unit:'', boards: null, note: winCount? ('유리 5mm + 창틀 · '+(winDouble? '이중창 · 안·밖 돌출 · 샷시 2mm':(winBig?'좌우 대칭 · 샷시 2mm':'샷시 2mm'))):'미적용'},
