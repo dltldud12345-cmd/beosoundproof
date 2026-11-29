@@ -1709,11 +1709,22 @@ function skinMaterial(){
     roughness: 0.55, metalness: 0.04, envMapIntensity: 0.7
   });
 }
+/* 천장 안쪽 마감 — 벽 아트보드와 **같은 색·같은 펠트 재질**로 통일합니다.
+   (예전엔 연베이지 한 색으로 고정돼 블랙·화이트 조합에서 천장만 베이지로 떴습니다 — 2026-11-29 대표님 지적)
+   판 이음선이 없는 천장 전용 텍스처를 그대로 쓰고, 색만 조합의 아트보드 색을 곱합니다. */
 function ceilMaterial(){
+  const ab = pick(ARTBOARD, state.artboard);
   const set = ceilSkinSet();
   const map = set.map.clone(); map.userData._clone = true; map.needsUpdate = true;
   map.repeat.set(1/1.2, 1/1.2);
-  return stdMat({ color: 0xEDE6D8, map, roughness: 0.92, metalness: 0.0, envMapIntensity: 0.4 });
+  const lum = ((parseInt(ab.hex.replace('#',''),16) >> 16 & 255) * 0.299
+             + (parseInt(ab.hex.replace('#',''),16) >> 8 & 255) * 0.587
+             + (parseInt(ab.hex.replace('#',''),16) & 255) * 0.114) / 255;
+  return stdMat({
+    color: new THREE.Color(ab.hex), map,
+    roughness: Math.min(1, ab.rough + 0.02), metalness: 0.0,
+    envMapIntensity: lum > 0.72 ? 0.34 : 0.2
+  });
 }
 function coreMaterial(){ return stdMat({ color: 0xEDEAE2, roughness: 0.88 }); }
 function glassMaterial(){
@@ -1730,6 +1741,14 @@ function darkMetalMat(){ return new THREE.MeshStandardMaterial({ color: 0x33363A
 function trimsMat(){
   const m = moldingPick();
   return stdMat({ color: m.hex, roughness: m.rough, metalness: 0.02, envMapIntensity: 0.28 });
+}
+/* 몰딩 엣지 립 — 몰딩 색을 한 단계 밝힌 톤. 벽과 몰딩이 같은 색(블랙)이어도
+   단면 경계가 빛을 받아 선으로 남습니다. */
+function moldingLipMat(){
+  const base = new THREE.Color(moldingPick().hex);
+  const hsl = {}; base.getHSL(hsl);
+  const c = new THREE.Color().setHSL(hsl.h, Math.max(0, hsl.s * 0.8), Math.min(1, hsl.l * 1.0 + 0.10));
+  return stdMat({ color: c, roughness: Math.max(0.18, moldingPick().rough - 0.18), metalness: 0.06, envMapIntensity: 0.5 });
 }
 /* 외부 마감 재질 — 조합(아트보드 색)과 무관하게 항상 백색.
    외관은 백색 알판 + 백색 몰딩 단일 사양이므로 내부 몰딩과 분리해 고정합니다. */
@@ -1834,9 +1853,12 @@ function buildWallGroup(name, openings, opts){
   return g;
 }
 
-/* 걸레받이 — 실제 사진의 흰색 70mm 몰딩 */
-function addSkirting(g, width, openings){
-  const h = 0.07, dpt = 0.016;
+/* 걸레받이 — 하단 몰딩. 조합의 몰딩 색(measure: trimsMat)으로 사방 벽에 똑같이 들어갑니다.
+   2026-11-29 대표님 지적: 색이 벽과 같아도 몰딩이 "들어간 티"가 나도록 단면을 키웠습니다
+   (높이 75mm · 돌출 20mm + 상단 그림자 홈 + 하단 하이라이트 립). */
+function addSkirting(g, width, openings, zBase){
+  const h = 0.075, dpt = 0.02;
+  const z0 = (zBase == null) ? T/2 : zBase;
   const mat = trimsMat();
   const segs = [];
   const doors = (openings || []).filter(o => o.y0 < 0.01);
@@ -1853,32 +1875,50 @@ function addSkirting(g, width, openings){
   segs.forEach(([x0, x1]) => {
     const sw = x1 - x0;
     if (sw < 0.01) return;
+    const cx = (x0 + x1)/2;
     const m = new THREE.Mesh(new THREE.BoxGeometry(sw, h, dpt), mat);
-    m.position.set((x0 + x1)/2, h/2 - 0.002, T/2 + dpt/2);
+    m.position.set(cx, h/2 - 0.002, z0 + dpt/2);
     m.castShadow = true; m.receiveShadow = true;
     g.add(m);
-    // 몰딩 상단 그림자선
-    const line = new THREE.Mesh(new THREE.BoxGeometry(sw, 0.004, 0.002), stdMat({ color: 0xCFC7B8, roughness: 0.9 }));
-    line.position.set((x0 + x1)/2, h - 0.002, T/2 + dpt + 0.0006);
-    g.add(line);
+    // 몰딩 상단 그림자 홈 — 벽면과 몰딩 사이를 떼어 보이게
+    const groove = new THREE.Mesh(new THREE.BoxGeometry(sw, 0.008, dpt + 0.002), stdMat({ color: 0x15171B, roughness: 0.98 }));
+    groove.position.set(cx, h + 0.002, z0 + dpt/2);
+    g.add(groove);
+    // 몰딩 아래 모따기 립 — 바닥 반사광을 받아 검정 몰딩도 선으로 남습니다
+    const lip = new THREE.Mesh(new THREE.BoxGeometry(sw, 0.006, dpt + 0.004), moldingLipMat());
+    lip.position.set(cx, 0.004, z0 + dpt/2);
+    g.add(lip);
   });
 }
 
-/* 천장과 만나는 부분의 그림자 홈 + 천장 트림 */
-function addCeilReveal(g, width){
-  const rev = new THREE.Mesh(
-    new THREE.BoxGeometry(width, 0.012, 0.006),
-    stdMat({ color: 0x4A453C, roughness: 0.95 })
+/* 상단(천장) 몰딩 — 사방 벽 상단에 같은 단면으로 들어갑니다.
+   천장과 맞닿는 부분에 그림자 홈을 두고, 아래 끝에 하이라이트 립을 넣어
+   벽과 같은 색(블랙 등)이어도 몰딩 단면이 뚜렷하게 보입니다. */
+function addCeilReveal(g, width, zBase){
+  const z0 = (zBase == null) ? T/2 : zBase;
+  const mat = trimsMat();
+  // ① 천장과 몰딩 사이 그림자 홈 (10mm)
+  const groove = new THREE.Mesh(
+    new THREE.BoxGeometry(width, 0.012, 0.03),
+    stdMat({ color: 0x121418, roughness: 0.98 })
   );
-  rev.position.set(0, H - 0.008, T/2 + 0.0035);
-  g.add(rev);
+  groove.position.set(0, H - 0.006, z0 + 0.015);
+  g.add(groove);
+  // ② 상단 몰딩 (높이 52mm · 돌출 24mm)
   const trim = new THREE.Mesh(
-    new THREE.BoxGeometry(width, 0.026, 0.012),
-    trimsMat()
+    new THREE.BoxGeometry(width, 0.052, 0.024),
+    mat
   );
-  trim.position.set(0, H - 0.022, T/2 + 0.007);
+  trim.position.set(0, H - 0.038, z0 + 0.012);
   trim.castShadow = true; trim.receiveShadow = true;
   g.add(trim);
+  // ③ 몰딩 아래 모따기 립 — 위에서 비추는 조명을 받아 몰딩 끝을 살립니다
+  const lip = new THREE.Mesh(
+    new THREE.BoxGeometry(width, 0.006, 0.028),
+    moldingLipMat()
+  );
+  lip.position.set(0, H - 0.067, z0 + 0.013);
+  g.add(lip);
 }
 
 
@@ -2109,17 +2149,10 @@ function buildSlatWall(g, width, hex, grain){
     post.castShadow = true; post.receiveShadow = true;
     inner.add(post);
   });
-  // 슬랫 상단 마감 밴드
-  const top = new THREE.Mesh(new THREE.BoxGeometry(total + 0.072, 0.03, 0.034), trimsMat());
-  top.position.set(0, y1 + 0.013, T2 + 0.017);
-  top.castShadow = true; top.receiveShadow = true;
-  inner.add(top);
-
-  // 걸레받이
-  const sk = new THREE.Mesh(new THREE.BoxGeometry(width - 0.006, 0.072, 0.018), trimsMat());
-  sk.position.set(0, 0.036, T2 + 0.017);
-  sk.castShadow = true; sk.receiveShadow = true;
-  inner.add(sk);
+  // 슬랫 상단 마감 · 걸레받이 — 사방 벽과 같은 단면의 상·하단 몰딩을 슬랫 면 앞에 세웁니다
+  // (예전엔 슬랫 벽 상단 마감이 천장 위(y=WALL_TOP)에 있어 내부에서 상단 몰딩이 아예 보이지 않았습니다 — 2026-11-29 대표님 지적)
+  addCeilReveal(g, width - 0.006, T2 + 0.029);
+  addSkirting(g, width - 0.006, [], T2 + 0.029);
 
   g.add(inner);
   g.userData.slatInst = inst;
@@ -2564,7 +2597,10 @@ function rebuild(){
     if (name === doorName) openings.push(doorOpen);
     if (winOpen && name === winWall) openings.push(winOpen);
     const isSlat = name === slatName;
-    const g = buildWallGroup(name, openings, isSlat ? { noInner: true } : {
+    /* 문 면이 2중인 등급(플러스·댁 블)은 안쪽 층을 별도 그룹(buildInnerDoor)이 그리므로
+       바깥 벽은 안쪽 마감·몰딩을 생략해 겹치지 않게 합니다. */
+    const isDblDoorWall = (name === doorName) && dblFace(doorName);
+    const g = buildWallGroup(name, openings, (isSlat || isDblDoorWall) ? { noInner: true } : {
       innerHex: pick(ARTBOARD, state.artboard).hex,
       innerRough: pick(ARTBOARD, state.artboard).rough
     });
@@ -2580,6 +2616,23 @@ function rebuild(){
   const doorWall = walls[doorName];
   buildDoor(doorWall, doorOpen, slatName);
   parts.doorWall = doorWall;
+
+  /* 2중 벽 등급(플러스·댁 블) — 같은 개구부 안쪽 면에 2번째 시스템 방음도어.
+     바깥 벽 그룹과 분리해 두어, 내부 컷어웨이로 바깥 벽을 걷어 낸 뒤에도
+     안쪽 벽면·안쪽 문이 그 자리에 그대로 남습니다. */
+  parts.innerDoor = null;
+  parts.innerDoorPivot = null;
+  if (dblFace('front')){
+    const fd = wallDesc(doorName);
+    const ig = new THREE.Group();
+    ig.rotation.y = fd.rotY;
+    ig.position.set(fd.pos[0], fd.pos[1], fd.pos[2]);
+    ig.name = 'innerDoorWall';
+    booth.add(ig);
+    const ipv = buildInnerDoor(ig, doorOpen);
+    parts.innerDoor = ig;
+    parts.innerDoorPivot = ipv;
+  }
 
   // 바닥 (강화마루)
   const floorHex = pick(FLOOR, state.floor).hex;
@@ -2659,7 +2712,7 @@ function rebuild(){
     addPlate(walls[slatName], Math.min(sw/2 - 0.3, sw * 0.2), 0.34, 'outlet');
   }
   const swX = state.door === 'right' ? doorX0 + doorW + 0.13 : doorX0 - 0.13;
-  addPlate(doorWall, swX, 1.14, 'switch');
+  addPlate(parts.innerDoor || doorWall, swX, 1.14, 'switch');
 
   // 에어컨 라인 매설 표시
   if (state.ac){
@@ -2682,6 +2735,156 @@ function rebuild(){
   scene.add(booth);
   fitCamera(false);
   if (state.view === 'photo') renderPhotoStage();
+}
+
+/* ---- 문 위 마감 (모든 등급) ----
+   문 개구부는 천장까지 뚫려 있어 지금까지 문 위가 흰 트랜섬·문틀만 보였습니다.
+   내부 아트보드와 **같은 색·같은 펠트 재질**의 마감판을 안쪽 면에 대어,
+   벽면 → 문 위 → 천장이 한 색으로 이어지게 합니다. (2026-11-29 대표님 지적) */
+function addDoorHeadFinish(g, o, zOuter){
+  const jamb = 0.045, transH = 0.15;
+  const yTop = o.h;
+  const yBot = o.h - jamb - transH - 0.004;      // 트랜섬 아래 = 문짝 상단
+  const h = Math.max(0.05, yTop - yBot);
+  const mat = artboardMaterial(pick(ARTBOARD, state.artboard).hex, pick(ARTBOARD, state.artboard).rough);
+  // 마감판 텍스처를 벽면과 같은 스케일로
+  ['map','bumpMap','roughnessMap'].forEach(k => { if (mat[k]){ mat[k].repeat.set(1/0.9, 1/1.9); mat[k].needsUpdate = true; } });
+  const panel = new THREE.Mesh(new THREE.BoxGeometry(o.w + 0.006, h, 0.02), mat);
+  const zf = (zOuter == null) ? (T/2 + 0.0012) : zOuter;
+  panel.position.set(o.x0 + o.w/2, (yTop + yBot)/2, zf - 0.010);
+  panel.receiveShadow = true;
+  g.add(panel);
+  return panel;
+}
+
+/* ---- 안쪽 문 (2번째 시스템 방음도어) ----
+   슈퍼싱글 플러스(문 면 2중) · 더블(4면 2중)은 같은 개구부에 문이 2짝입니다.
+   blueprint A-101 과 같이 안쪽 문은 바깥 문과 **반대 경첩**으로 **안으로** 열려
+   가까운 옆 내벽에 붙습니다. 안쪽 벽면(2중 벽 안쪽 면)에 문틀·문짝·유리·손잡이·경첩을
+   그대로 세우고, 문 위는 아트보드로 마감합니다. */
+function buildInnerDoor(g, o){
+  const ab = pick(ARTBOARD, state.artboard);
+  const gasket = stdMat({ color: 0x141618, roughness: 0.9 });
+  const white = stdMat({ color: 0xF8F5EE, roughness: 0.42, metalness: 0.02, envMapIntensity: 0.75 });
+  const zIn = T/2 - 0.006;          // 안쪽 벽면 바로 앞
+  const jamb = 0.045, transH = 0.15;
+  const hingeRightOuter = state.hinge === 'right';
+  const dirOuter = hingeRightOuter ? 1 : -1;
+  const dir = -dirOuter;            // 안쪽 문은 반대 경첩
+  const pivotX = hingeRightOuter ? (o.x0 + o.w - 0.015) : (o.x0 + 0.015);
+
+  /* 2중 벽 안쪽 층 마감 — 바깥 벽을 컷어웨이로 걷어 낸 뒤에도 안쪽 벽면이 그 자리에 남도록,
+     문 면의 안쪽 아트보드 면·판 이음·상하단 몰딩을 이 그룹이 그립니다.
+     (바깥 벽 그룹은 noInner 로 만들어 중복되지 않게 했습니다) */
+  const fd = wallDesc('front');
+  const Y0 = -0.12, fw = fd.width;
+  const shape = new THREE.Shape();
+  shape.moveTo(-fw/2, Y0); shape.lineTo(fw/2, Y0); shape.lineTo(fw/2, WALL_TOP); shape.lineTo(-fw/2, WALL_TOP); shape.closePath();
+  const hole = new THREE.Path();
+  hole.moveTo(o.x0, o.y0); hole.lineTo(o.x0, o.y0 + o.h); hole.lineTo(o.x0 + o.w, o.y0 + o.h); hole.lineTo(o.x0 + o.w, o.y0);
+  hole.closePath();
+  shape.holes.push(hole);
+  const faceMat = artboardMaterial(ab.hex, ab.rough);
+  faceMat.side = THREE.DoubleSide;      // 컴테어웨이로 바깥 벽을 걷어 낸 뒤 바깥에서도 안쪽 벽면이 보이도록
+  const face = new THREE.Mesh(new THREE.ShapeGeometry(shape, 10), faceMat);
+  face.position.z = T/2 + 0.0012;
+  face.receiveShadow = true;
+  g.add(face);
+  addArtboardSeams(g, fd.innerW, [o], { fromLeft: true });
+  addSkirting(g, fd.innerW, [o], T/2);
+  addCeilReveal(g, fd.innerW, T/2);
+
+  // 문틀 — 벽 두께 안쪽에 맞춘 안쪽 문틀. 문 위는 아트보드 마감판이 덮도록 돌출시키지 않습니다
+  [[o.x0 - jamb/2, o.h/2, jamb, o.h + 0.02],
+   [o.x0 + o.w + jamb/2, o.h/2, jamb, o.h + 0.02],
+   [o.x0 + o.w/2, o.h - jamb/2, o.w + jamb*2, jamb]].forEach(([x, y, w, h]) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, T), white);
+    m.position.set(x, y, 0);
+    m.castShadow = true; m.receiveShadow = true;
+    g.add(m);
+  });
+  // 기밀 스트립 (안쪽 면)
+  [[o.x0 + 0.012, o.h/2, 0.012, o.h], [o.x0 + o.w - 0.012, o.h/2, 0.012, o.h], [o.x0 + o.w/2, o.h - 0.012, o.w, 0.012]].forEach(([x,y,w,h]) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.024), gasket);
+    m.position.set(x, y, zIn - 0.006);
+    g.add(m);
+  });
+  // 상부 트랜섬 (바깥 문과 같은 자리·같은 사양)
+  const trans = new THREE.Mesh(new THREE.BoxGeometry(o.w - 0.012, transH, 0.05), white);
+  trans.position.set(o.x0 + o.w/2, o.h - jamb - transH/2 + 0.004, zIn - 0.03);
+  trans.castShadow = true; trans.receiveShadow = true;
+  g.add(trans);
+
+  // 문짝
+  const leafW = o.w - 0.03, leafH = o.h - jamb - transH + 0.004 - 0.006;
+  const pivot = new THREE.Group();
+  pivot.position.set(pivotX, 0.012, zIn - 0.03);
+  g.add(pivot);
+
+  const glassW = 0.30, glassH = 1.30;
+  const holeCx = dir * 0.02;
+  const holeCy = -leafH/2 + 0.34 + glassH/2;
+  const holes = [{ x0: holeCx - glassW/2, y0: holeCy - glassH/2, w: glassW, h: glassH }];
+  const leaf = holePanel(leafW, leafH, 0.046, holes, white);
+  leaf.position.set(dir * leafW/2, leafH/2, 0);
+  leaf.traverse(o => { if (o.isMesh){ o.castShadow = false; o.receiveShadow = false; } });
+  pivot.add(leaf);
+
+  // 유리창틀 · 유리
+  const gFrameTop = new THREE.Mesh(new THREE.BoxGeometry(glassW + 0.028, 0.016, 0.052), gasket);
+  gFrameTop.position.set(holeCx, holeCy + glassH/2 + 0.005, 0);
+  leaf.add(gFrameTop);
+  const gFrameBot = gFrameTop.clone();
+  gFrameBot.position.set(holeCx, holeCy - glassH/2 - 0.005, 0);
+  leaf.add(gFrameBot);
+  const gFrameL = new THREE.Mesh(new THREE.BoxGeometry(0.016, glassH + 0.026, 0.052), gasket);
+  gFrameL.position.set(holeCx - glassW/2 - 0.005, holeCy, 0);
+  leaf.add(gFrameL);
+  const gFrameR = gFrameL.clone();
+  gFrameR.position.set(holeCx + glassW/2 + 0.005, holeCy, 0);
+  leaf.add(gFrameR);
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(glassW - 0.002, glassH - 0.002), glassMaterial());
+  glass.position.set(holeCx, holeCy, 0.004);
+  glass.renderOrder = 4;
+  leaf.add(glass);
+  const glass2 = glass.clone();
+  glass2.rotation.y = Math.PI;
+  glass2.position.z = -0.004;
+  leaf.add(glass2);
+
+  // 손잡이 (안쪽에서 잡는 면 = 2중 벽 안쪽 면)
+  const handle = new THREE.Group();
+  const hx = dir * (leafW - 0.105);
+  const plate = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.20, 0.007), metalMat());
+  plate.position.set(hx, 1.02, 0.028);
+  plate.castShadow = true;
+  handle.add(plate);
+  const lever = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.019, 0.021), metalMat());
+  lever.position.set(dir * (leafW - 0.155), 1.045, 0.043);
+  lever.castShadow = true;
+  handle.add(lever);
+  const plate2 = plate.clone(); plate2.position.z = -0.028;
+  handle.add(plate2);
+  const lever2 = lever.clone(); lever2.position.z = -0.043;
+  handle.add(lever2);
+  pivot.add(handle);
+
+  // 경첩 (문틀 쪽 고정 경첩 + 문짝 경첩)
+  [0.3, 1.0, 1.68].forEach(y => {
+    const h = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.105, 0.024), metalMat());
+    h.position.set(dir * 0.004, y, -0.022);
+    h.castShadow = true;
+    pivot.add(h);
+  });
+
+  // 열림 방향 — 바깥 문과 같은 회전량이지만 경첩이 반대쪽이라 **안으로** 열립니다
+  pivot.userData.dir = dirOuter;
+  pivot.rotation.y = state.open ? dirOuter * DOOR_OPEN : 0;
+  g.userData.innerDoorPivot = pivot;
+
+  // 문 위 아트보드 마감 (2중 벽 안쪽 면 기준)
+  addDoorHeadFinish(g, o, T/2 + 0.0012);
+  return pivot;
 }
 
 /* ---- 문 (바깥으로 열림 · 바깥 기준 좌/우경첩) ---- */
@@ -2800,6 +3003,10 @@ function buildDoor(g, o, slatName){
   pivot.rotation.y = state.open ? dir * DOOR_OPEN : 0;
   g.userData.doorPivot = pivot;
   parts.doorPivot = pivot;
+
+  /* 문 위 마감 — 2중 벽 등급(플러스·댁 블)은 안쪽 문 그룹이 같은 마감을 따로 세우므로
+     여기서는 1중 벽(싱글)만 마감합니다. */
+  if (!dblFace('front')) addDoorHeadFinish(g, o);
 }
 
 /* ---- 천장 (COB 매립홀 · 프로젝트창 개구부를 실제로 뚫습니다) ---- */
@@ -3006,12 +3213,12 @@ function buildDimensions(W, D){
 }
 
 /* ---- 부위 안내 ---- */
-function addHotspot(pos, label, scope = 'all'){
+function addHotspot(pos, label, scope = 'all', needInner = false){
   const el = document.createElement('div');
   el.className = 'hs';
   el.innerHTML = `<i></i><span>${label}</span>`;
   $('#hsLayer').appendChild(el);
-  hotspots.push({ el, pos, scope });
+  hotspots.push({ el, pos, scope, needInner });
 }
 function buildHotspots(walls, slatName, doorName, perp, winWall){
   const slat = walls[slatName];
@@ -3025,6 +3232,10 @@ function buildHotspots(walls, slatName, doorName, perp, winWall){
   const dw = walls[doorName];
   if (dw){
     addHotspot(wallPoint(doorName, doorX0Of() + DOOR_W/2, 1.25, T/2).addScaledVector(wallInward(doorName), 0.06), '시스템도어', 'out');
+  }
+  /* 2중 벽 등급 — 안쪽 문은 내부 시점에서만 안내 */
+  if (dblFace('front')){
+    addHotspot(wallPoint(doorName, doorX0Of() + DOOR_W/2, 1.52, T/2).addScaledVector(wallInward(doorName), 0.10), '안쪽 방음도어', 'in', true);
   }
   if (state.window !== 'none'){
     const wSpec = pick(WINDOWS, state.window);
@@ -3121,6 +3332,17 @@ function quickViewSettings(id){
       const rh = (W / 2 + 0.30) / (Math.tan(half) * camera.aspect);
       return { view: 'exterior', theta: 0, phi: 1.53, r: Math.max(rv, rh) * 1.30,
                ty, tx: 0, tz: 0, fov };
+    }
+    case 'doorin': {
+      /* 부스 안 뒤 코너에서 문 쪽을 바라보는 컷 — 안쪽 방음도어(플러스·댁 블)·
+         문 위 아트보드 마감·문 면 상·하단 몰딩을 한 화면에 보여줍니다. */
+      const tx = doorCenterX() * 0.55, ty = 1.04, tz = D/2 - 0.04;
+      const cx = (doorCenterX() > 0 ? -1 : 1) * (W/2 - 0.30);
+      const cy = H * 0.60, cz = -(D/2 - 0.30);
+      const dx = cx - tx, dy = cy - ty, dz = cz - tz;
+      const r = Math.hypot(dx, dy, dz);
+      return { view: 'interior', theta: Math.atan2(dx, dz), phi: Math.acos(dy / r), r,
+               ty, tx, tz, fov: isSmall() ? 70 : 62 };
     }
     case 'corner': {
       /* 문 쪽 코너 바깥에서 두 벽을 걷어 내고 방 안을 통째로 들여다보는 구도.
@@ -3747,6 +3969,7 @@ function applyViewState(){
       if (g.userData.outer) g.userData.outer.visible = true;
       if (g.userData.outerTrims) g.userData.outerTrims.visible = true;
     });
+    if (parts.innerDoor) parts.innerDoor.visible = true;   // 바깥 보기에서는 바깥 벽에 가려집니다
   }
   if (interior) updateInteriorVisibility();
   if (parts.fillLight){
@@ -3779,6 +4002,14 @@ function updateInteriorVisibility(){
   // 카메라가 천장 위로 올라가면 천장도 숨김
   if (parts.ceiling) parts.ceiling.visible = camera.position.y < H - 0.22;
   if (parts.projectGroup) parts.projectGroup.visible = camera.position.y < H - 0.22;
+  /* 2중 벽 안쪽 층(안쪽 문)은 바깥 벽과 같은 규칙 — 카메라가 문 면 안쪽에 있을 때만 보입니다.
+     바깥 컷어웨이에서는 바깥 벽과 함께 걷혀 문짝만 공중에 뜼지 않습니다. */
+  if (parts.innerDoor){
+    const inward = wallInward('front');
+    const innerP = wallPoint('front', 0, 0, T/2);
+    const dd = inward.dot(_camW.copy(camera.position).sub(innerP));
+    parts.innerDoor.visible = dd > 0.14;
+  }
 }
 /* ---- 입력 ---- */
 function initControls(){
@@ -3894,6 +4125,11 @@ function tick(){
     const target = state.open ? pv.userData.dir * DOOR_OPEN : 0;
     if (Math.abs(pv.rotation.y - target) > 0.0015) pv.rotation.y += (target - pv.rotation.y) * 0.16;
   }
+  if (parts.innerDoorPivot){
+    const pv = parts.innerDoorPivot;
+    const target = state.open ? pv.userData.dir * DOOR_OPEN : 0;
+    if (Math.abs(pv.rotation.y - target) > 0.0015) pv.rotation.y += (target - pv.rotation.y) * 0.16;
+  }
   if (renderer) renderer.render(scene, camera);
   updateHotspots();
   if (firstFrame && renderer){
@@ -3909,7 +4145,8 @@ function updateHotspots(){
   const show = hotspotOn && view !== 'top';
   hotspots.forEach(hs => {
     const scoped = hs.scope === 'all' || (hs.scope === 'in' && view === 'interior') || (hs.scope === 'out' && view !== 'interior');
-    if (!show || !scoped){ hs.el.classList.remove('on'); return; }
+    const innerOk = !hs.needInner || !!(parts.innerDoor && parts.innerDoor.visible);
+    if (!show || !scoped || !innerOk){ hs.el.classList.remove('on'); return; }
     tmpV.copy(hs.pos).project(camera);
     if (tmpV.z > 1){ hs.el.classList.remove('on'); return; }
     const x = (tmpV.x * 0.5 + 0.5) * w;
