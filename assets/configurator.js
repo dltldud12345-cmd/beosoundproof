@@ -2222,9 +2222,9 @@ function lightLayout(slatName){
     const railLen = railLenMM() / 1000;
     return { mode:'rail', group, w, railLen, zRail: 0.46, cobHoles: [], cobs: [] };
   }
-  const n = w > 2.3 ? 3 : 2;
-  const spread = Math.min(w * 0.52, 1.55);
-  const zCob = 0.42;
+  const n = 2;                       /* COB 매립등 2구 — 도면(COB 2구)과 같게 */
+  const spread = w / 3;              /* 내부 3등분 1/3·2/3 → 중심에서 ±w/6 (도면 타공점과 같은 자리) */
+  const zCob = 0.20;                 /* 9T 아트보드 면에서 200 ㎜ = 부스 바깥 맨 끝 310 ㎜ (도면과 동일) */
   const cobs = [];
   for (let i = 0; i < n; i++){
     const t = n === 1 ? 0 : (i / (n - 1) - 0.5) * spread;
@@ -2771,23 +2771,48 @@ function buildCeilingFace(parent, W, D, projHole, cobHoles){
   });
   band.geometry.dispose();
 
-  // 천장 판 이음 (사진의 얇은 줄눈) — 프로젝트창 개구부는 빼고 긋습니다
+  // 천장 아트보드 이음 — 실제 자재 규격대로 (600 모듈 폭 + 2,400 초과 반 분할)
+  /* 결(판 길이)은 라인타공 면과 나란히 — COB 2구가 한 판에 들어가게 하는 현장 규칙.
+     폭은 600 모듈마다 줄눈이 서고, 결 길이가 2,400을 넘으면 한가운데에서 반씩 나뉩니다.
+     프로젝트창 개구부 자리는 줄눈을 긋지 않습니다. */
   const seamMat = stdMat({ color: 0xDCD4C2, roughness: 0.95 });
-  [-1, 1].forEach(sd => {
-    if (D <= 1.4) return;
-    const z = sd * D * 0.24;
-    const cut = projHole && z > projHole.z0 - 0.012 && z < projHole.z0 + projHole.d + 0.012;
-    const spans = cut
-      ? [[-W/2 + 0.01, projHole.x0], [projHole.x0 + projHole.w, W/2 - 0.01]]
-      : [[-W/2 + 0.01, W/2 - 0.01]];
-    spans.forEach(([a, b]) => {
-      const len = b - a;
-      if (len < 0.08) return;
-      const seam = new THREE.Mesh(new THREE.BoxGeometry(len, 0.0015, 0.005), seamMat);
-      seam.position.set((a + b)/2, H - 0.0004, z);
-      parent.add(seam);
-    });
-  });
+  const grainX = (state.slatPos !== 'left' && state.slatPos !== 'right');   // 결 = x방향
+  const grainLen = grainX ? W : D;
+  const acrossLen = grainX ? D : W;
+  const addSeam = (from, to, at, alongX) => {
+    const len = to - from;
+    if (len < 0.08) return;
+    const geo = alongX ? new THREE.BoxGeometry(len, 0.0015, 0.006)
+                       : new THREE.BoxGeometry(0.006, 0.0015, len);
+    const seam = new THREE.Mesh(geo, seamMat);
+    seam.position.set(alongX ? (from + to)/2 : at, H - 0.0004, alongX ? at : (from + to)/2);
+    parent.add(seam);
+  };
+  const spansAlongX = z => (projHole && z > projHole.z0 - 0.012 && z < projHole.z0 + projHole.d + 0.012)
+    ? [[-W/2 + 0.01, projHole.x0], [projHole.x0 + projHole.w, W/2 - 0.01]]
+    : [[-W/2 + 0.01, W/2 - 0.01]];
+  const spansAlongZ = x => (projHole && x > projHole.x0 - 0.012 && x < projHole.x0 + projHole.w + 0.012)
+    ? [[-D/2 + 0.01, projHole.z0], [projHole.z0 + projHole.d, D/2 - 0.01]]
+    : [[-D/2 + 0.01, D/2 - 0.01]];
+  if (grainX){
+    /* 폭 = 깊이(D) — 라인타공 면(뒤/앞)부터 600 모듈로 깐다 */
+    const fromPlusZ = (state.slatPos === 'front');
+    for (let a = 0.6; a < acrossLen - 0.05; a += 0.6){
+      const z = fromPlusZ ? (D/2 - a) : (-D/2 + a);
+      spansAlongX(z).forEach(([p0, p1]) => addSeam(p0, p1, z, true));
+    }
+    /* 결이 x — 2,400 초과면 반 분할선은 결을 가로지르는 z방향(x=0에서) */
+    if (grainLen > 2.4 + 1e-6) spansAlongZ(0).forEach(([p0, p1]) => addSeam(p0, p1, 0, false));
+  } else {
+    /* 폭 = 가로(W) — 라인타공 면(좌/우)부터 600 모듈로 깐다 */
+    const fromPlusX = (state.slatPos === 'right');
+    for (let a = 0.6; a < acrossLen - 0.05; a += 0.6){
+      const x = fromPlusX ? (W/2 - a) : (-W/2 + a);
+      spansAlongZ(x).forEach(([p0, p1]) => addSeam(p0, p1, x, false));
+    }
+    /* 결이 z — 2,400 초과면 반 분할선은 x방향(z=0에서) */
+    if (grainLen > 2.4 + 1e-6) spansAlongX(0).forEach(([p0, p1]) => addSeam(p0, p1, 0, true));
+  }
 }
 
 /* ---- 프로젝트창(천장 개폐창) 자리 ----------------
