@@ -148,6 +148,28 @@ img{max-width:100%;display:block}
 .vshort{display:none}
 .views button[aria-pressed="true"]{background:#F7F4ED;color:var(--ink);font-weight:700;box-shadow:0 2px 10px rgba(0,0,0,.25)}
 
+/* 빠른 시점 프리셋 — 3D 모드에서만 보이는 시점 전환 한 줄 */
+.quickviews{
+  position:absolute;left:50%;bottom:112px;transform:translateX(-50%);z-index:5;
+  display:flex;align-items:center;gap:2px;padding:4px 5px 4px 12px;border-radius:999px;
+  background:rgba(16,19,21,.44);border:1px solid rgba(255,255,255,.11);
+  -webkit-backdrop-filter:blur(16px) saturate(150%);backdrop-filter:blur(16px) saturate(150%);
+  box-shadow:0 18px 40px -26px rgba(0,0,0,.8);
+  max-width:calc(100% - 24px);
+}
+.quickviews .qv-label{
+  font-size:10px;font-weight:600;letter-spacing:.05em;color:rgba(246,243,236,.46);
+  padding:0 9px 0 1px;margin-right:3px;border-right:1px solid rgba(255,255,255,.12);
+  white-space:nowrap;
+}
+.quickviews button{
+  padding:6px 11px;border-radius:999px;font-size:11.5px;font-weight:600;letter-spacing:-.01em;
+  color:rgba(246,243,236,.74);white-space:nowrap;
+  transition:background .22s var(--ease),color .22s;
+}
+.quickviews button:hover{color:#fff;background:rgba(255,255,255,.08)}
+.quickviews button[aria-pressed="true"]{background:#F7F4ED;color:var(--ink);font-weight:700;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+
 .stage-foot{
   position:absolute;left:18px;right:18px;bottom:18px;z-index:3;
   display:flex;align-items:center;justify-content:space-between;gap:12px;pointer-events:none;
@@ -661,6 +683,7 @@ body.fs-lock,html.fs-lock{overflow:hidden!important;overscroll-behavior:none;hei
   padding:6px 11px 6px 9px;
 }
 .stage.fs .views-wrap{bottom:calc(10px + env(safe-area-inset-bottom,0px))!important}
+.stage.fs .quickviews{bottom:calc(64px + env(safe-area-inset-bottom,0px))}
 .stage.fs .views{padding:3px;gap:2px;background:rgba(16,19,21,.44)}
 .stage.fs .views button{padding:7px 13px;font-size:12px}
 .stage.fs .stage-foot{
@@ -726,4 +749,8 @@ body.fs-lock,html.fs-lock{overflow:hidden!important;overscroll-behavior:none;hei
   .stage-foot{bottom:10px;top:auto;right:10px;left:auto;gap:6px}
   .stage-foot .mini{background:rgba(16,19,21,.55);padding:5px 8px}
   .hs span{font-size:10px}
+  .quickviews{bottom:104px;padding:3px;gap:1px;max-width:calc(100% - 20px);background:rgba(16,19,21,.58)}
+  .quickviews .qv-label{display:none}
+  .quickviews button{padding:5px 8px;font-size:10.5px}
+  .stage.fs .quickviews{bottom:calc(56px + env(safe-area-inset-bottom,0px))}
 }

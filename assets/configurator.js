@@ -1003,6 +1003,9 @@ function initActions(){
   document.querySelectorAll('#subViews button').forEach(b => {
     b.addEventListener('click', () => setView(b.dataset.view));
   });
+  document.querySelectorAll('#quickViews button[data-qv]').forEach(b => {
+    b.addEventListener('click', () => applyQuickView(b.dataset.qv));
+  });
   $('#resetView').addEventListener('click', () => setView(state.view, true));
   const dt = $('#doorToggle');
   if (dt) dt.addEventListener('click', () => {
@@ -2927,6 +2930,7 @@ const cam = { theta: 0.62, phi: 1.14, r: 6, ty: 0.9, fov: 38, tx: 0, tz: 0 };
 const camTarget = { ...cam };
 let camAnim = 0;
 let dragging = false;
+let quickView = '';          // 지금 적용된 빠른 시점 (front·corner·slat·ceiling)
 
 function aspectFactor(){
   const a = camera.aspect;
@@ -2987,6 +2991,73 @@ function viewSettings(name){
     case 'top':      return { theta: 0.45, phi: 0.20, r: base * 0.98, ty: 0.35, tx: 0, tz: 0, fov: 36 };
     default:         return { theta: 0.62, phi: 1.13, r: base * 1.0, ty: 0.92, tx: 0, tz: 0, fov: 38 };
   }
+}
+/* ---- 빠른 시점 프리셋: 클릭 한 번으로 정면 외관 · 내부 코너 · 라인타공 면 · 천장 조명 ---- */
+function quickViewSettings(id){
+  if (!camera) return null;
+  const W = state.w / 1000, D = state.d / 1000;
+  const topY = H + SKIN;              // 천장 구조층까지 포함한 전체 높이
+  switch (id){
+    case 'front': {
+      /* 문이 있는 정면을 정통으로, 살짝 위에서 내려다보는 외관 컷 */
+      const fov = 34;
+      const half = fov * Math.PI / 360;
+      const ty = topY * 0.5;
+      const rv = Math.max((topY - ty + 0.34) / Math.tan(half), (ty + 0.28) / Math.tan(half));
+      const rh = (W / 2 + 0.30) / (Math.tan(half) * camera.aspect);
+      return { view: 'exterior', theta: 0, phi: 1.53, r: Math.max(rv, rh) * 1.30,
+               ty, tx: 0, tz: 0, fov };
+    }
+    case 'corner': {
+      /* 문 쪽 코너 바깥에서 두 벽을 걷어 내고 방 안을 통째로 들여다보는 구도.
+         라인타공 벽이 가려지지 않도록 타공판 반대쪽 코너에서 봅니다. */
+      const side = (state.slatPos === 'left') ? 1 : -1;
+      const cx = side * (W / 2 + Math.max(1.05, W * 0.50));
+      const cy = H * 0.81;
+      const cz = D / 2 + Math.max(1.25, D * 0.55);
+      const tx = 0, ty = H * 0.5, tz = 0;
+      const dx = cx - tx, dy = cy - ty, dz = cz - tz;
+      const r = Math.hypot(dx, dy, dz);
+      /* 세로로 긴 화면에서는 같은 거리에서 화각을 넓혀 좌우가 잘리지 않게 합니다 */
+      const af = camera.aspect < 1 ? Math.pow(1 / camera.aspect, 0.5) : 1;
+      const fov = Math.min(86, Math.max(40, 52 * af));
+      return { view: 'interior', theta: Math.atan2(dx, dz), phi: Math.acos(dy / r), r, ty, tx, tz, fov };
+    }
+    case 'slat': {
+      /* 1면 라인타공 벽을 마주 보는 기존 내부 구도 그대로 */
+      return Object.assign({ view: 'interior' }, interiorSetup());
+    }
+    case 'ceiling': {
+      /* 등기구가 있는 천장을 아래에서 올려다보는 컷 — 천장 선과 등기구가 화면 위쪽에 모입니다 */
+      const a = parts.lightAnchor;
+      const tx = a ? a.x : 0, tz = a ? a.z : 0, ty = H - 0.40;
+      const cx = tx * 0.35, cy = H * 0.78, cz = D / 2 - Math.max(0.25, D * 0.12);
+      const dx = cx - tx, dy = cy - ty, dz = cz - tz;
+      const r = Math.hypot(dx, dy, dz);
+      return { view: 'interior', theta: Math.atan2(dx, dz), phi: Math.acos(dy / r), r, ty, tx, tz,
+               fov: isSmall() ? 86 : 78 };
+    }
+  }
+  return null;
+}
+function syncQuickViews(){
+  const qv = $('#quickViews');
+  if (!qv) return;
+  qv.style.display = (state.view === 'photo' || state.view === 'photo-out') ? 'none' : 'flex';
+  qv.querySelectorAll('button[data-qv]').forEach(b => {
+    b.setAttribute('aria-pressed', b.dataset.qv === quickView ? 'true' : 'false');
+  });
+}
+function applyQuickView(id, immediate = false){
+  const v = quickViewSettings(id);
+  if (!v) return;
+  setView(v.view);            // 모드·벽 가시성·조명은 기존 로직으로 맞추고 카메라만 프리셋으로 옮깁니다
+  quickView = id;
+  camTarget.theta = v.theta; camTarget.phi = v.phi; camTarget.r = v.r;
+  camTarget.ty = v.ty; camTarget.tx = v.tx || 0; camTarget.tz = v.tz || 0; camTarget.fov = v.fov;
+  if (immediate){ Object.assign(cam, camTarget); camAnim = 0; }
+  else camAnim = performance.now();
+  syncQuickViews();
 }
 /* ---- 실사 보기: 실제 시공 사진(interior-academy.jpg) 기반 실시간 컬러 체인저 ---- */
 const photoCache = { ready: false, loading: false, w: 1500, h: 1125, orig: null, cov: null };
@@ -3453,6 +3524,8 @@ function syncPhotoOutHinge(){
 }
 function setView(name, force = false){
   state.view = name;
+  quickView = '';
+  syncQuickViews();
   const isPhotoIn = name === 'photo';
   const isPhotoOut = name === 'photo-out';
   const isAnyPhoto = isPhotoIn || isPhotoOut;
@@ -3499,16 +3572,25 @@ function setView(name, force = false){
 }
 function fitCamera(immediate){
   if (!camera) return;
-  const v = viewSettings(state.view);
+  const qv = quickView ? quickViewSettings(quickView) : null;
+  const v = qv || viewSettings(state.view);
   camTarget.r = v.r;
   camTarget.ty = v.ty;
   camTarget.tx = v.tx || 0;
   camTarget.tz = v.tz || 0;
-  camTarget.theta = cam.theta;
-  camTarget.phi = cam.phi;
   camTarget.fov = v.fov;
+  if (qv){
+    /* 규격이 바뀌어도 빠른 시점의 구도는 그대로 유지 */
+    camTarget.theta = v.theta;
+    camTarget.phi = v.phi;
+  } else {
+    camTarget.theta = cam.theta;
+    camTarget.phi = cam.phi;
+  }
   if (immediate){
-    cam.r = v.r; cam.ty = v.ty; cam.tx = camTarget.tx; cam.tz = camTarget.tz; camAnim = 0;
+    cam.r = v.r; cam.ty = v.ty; cam.tx = camTarget.tx; cam.tz = camTarget.tz; cam.fov = v.fov;
+    if (qv){ cam.theta = v.theta; cam.phi = v.phi; }
+    camAnim = 0;
   } else {
     camAnim = performance.now();
   }
@@ -3595,6 +3677,7 @@ function initControls(){
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     dragging = true;
     camAnim = 0;
+    if (quickView){ quickView = ''; syncQuickViews(); }
   });
   stageEl.addEventListener('pointermove', (e) => {
     if (!pointers.has(e.pointerId)) return;
@@ -3627,6 +3710,7 @@ function initControls(){
   stageEl.addEventListener('wheel', (e) => {
     e.preventDefault();
     camAnim = 0;
+    if (quickView){ quickView = ''; syncQuickViews(); }
     cam.r = clampR(cam.r * Math.exp(e.deltaY * 0.0011));
     camTarget.r = cam.r;
   }, { passive: false });
@@ -3683,7 +3767,11 @@ function tick(){
     cam.fov += (camTarget.fov - cam.fov) * k;
     cam.tx += (camTarget.tx - cam.tx) * k;
     cam.tz += (camTarget.tz - cam.tz) * k;
-    if (t >= 1){ camAnim = 0; Object.assign(camTarget, { theta: cam.theta, phi: cam.phi, r: cam.r, ty: cam.ty, fov: cam.fov, tx: cam.tx, tz: cam.tz }); }
+    if (t >= 1){
+      // 느린 기기(프레임이 뜨문뜨문한 환경)에서도 목표 시점을 정확히 맞추도록 마지막에 한 번 맞춤
+      camAnim = 0;
+      Object.assign(cam, { theta: camTarget.theta, phi: camTarget.phi, r: camTarget.r, ty: camTarget.ty, fov: camTarget.fov, tx: camTarget.tx, tz: camTarget.tz });
+    }
   }
   updateCameraState();
   if (state.view === 'interior') updateInteriorVisibility();
@@ -3738,6 +3826,7 @@ function start(){
   setView('photo', true);
   tick();
   window.__beo = { THREE, scene, camera, state, rebuild, setView, cam, camTarget,
+                   applyQuickView, quickViewSettings,
     simSpec, simQueryStr, blueprintHref, specSummary, leadMemoText, readSlots,
     get booth(){ return booth; }, get parts(){ return parts; } };
 }
