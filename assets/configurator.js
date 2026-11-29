@@ -1318,6 +1318,27 @@ function skinSet(){
   return set;
 }
 
+/* 천장 안쪽 마감 — 외벽 알판과 같은 무광 화이트 오렌지필이지만 **판 이음선 없음**.
+   판 이음은 buildCeilingFace의 600 모듈 줄눈(3D 메시)으로만 그립니다.
+   (예전엔 skinSet을 그대로 써서 1.2m 타일 경계가 천장 정가운데에 걸려
+    가짜 세로줄이 생겼습니다 — 2026-11-29 대표님 지적) */
+function ceilSkinSet(){
+  const key = 'ceilskin';
+  if (texCache.has(key)) return texCache.get(key);
+  const S = 1024;
+  const cA = cv2d(S,S), a = cA.getContext('2d');
+  const rand = rng(11);
+  a.fillStyle = '#ffffff'; a.fillRect(0,0,S,S);
+  for (let i = 0; i < 9000; i++){
+    const x = rand() * S, y = rand() * S, rr = 1 + rand() * 2.6;
+    a.fillStyle = `rgba(0,0,0,${(rand() * 0.022).toFixed(3)})`;
+    a.beginPath(); a.arc(x, y, rr, 0, Math.PI * 2); a.fill();
+  }
+  const set = { map: makeTex(cA) };
+  texCache.set(key, set);
+  return set;
+}
+
 /* 라인타공 슬랫 세로 결 */
 function slatSet(base, grain){
   const key = `slat:${base}:${grain}`;
@@ -1625,7 +1646,7 @@ function skinMaterial(){
   });
 }
 function ceilMaterial(){
-  const set = skinSet();
+  const set = ceilSkinSet();
   const map = set.map.clone(); map.userData._clone = true; map.needsUpdate = true;
   map.repeat.set(1/1.2, 1/1.2);
   return stdMat({ color: 0xEDE6D8, map, roughness: 0.92, metalness: 0.0, envMapIntensity: 0.4 });
