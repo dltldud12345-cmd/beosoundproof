@@ -5067,8 +5067,16 @@ function qiWrap(c, t, maxW, f){
   c.font = f;
   var s = String(t == null ? "" : t).replace(/\s+/g, " ").trim();
   if (!s) return [];
+  /* 구분자(·, ㆍ)는 뒤 낱말에 붙여 둔다 — 줄 끝에 '·'만 홀로 남아 줄이 어긋나 보이지 않게 */
+  var toks = [], pend = "";
+  s.split(" ").forEach(function(w){
+    if (toks.length && /^[·ㆍ]+$/.test(w)){ pend += " " + w; return; }
+    toks.push(pend ? (pend.trim() + " " + w) : w);
+    pend = "";
+  });
+  if (pend && toks.length) toks[toks.length - 1] += " " + pend.trim();
   var out = [], cur = "";
-  s.split(" ").forEach(function(word){
+  toks.forEach(function(word){
     var chunks = [], buf = "";
     for (var i = 0; i < word.length; i++){
       if (buf && c.measureText(buf + word.charAt(i)).width > maxW){ chunks.push(buf); buf = word.charAt(i); }
@@ -5101,11 +5109,13 @@ function qiTotals(d){
 }
 function qiDoc(d){
   var t = qiTotals(d);
-  var opts = (d.options || []).filter(function(o){ return o.on && String(o.label || "").trim(); })
+  var qtype = d.qtype || (d.isNew === false ? "이전설치" : "신규설치");
+  /* 옵션 사항은 신규설치 문서에만 그린다 — 이전설치·철거는 새로 짓는 옵션이라 쓰지 않는다 */
+  var opts = qtype !== "신규설치" ? [] : (d.options || []).filter(function(o){ return o.on && String(o.label || "").trim(); })
     .map(function(o){ return qiClean(o.label).trim(); }).filter(Boolean);
   var notes = String(d.notes || "").split(/\r?\n/).map(function(s){ return qiClean(s).trim(); }).filter(Boolean);
   return {
-    kind: d.kind === "계약서" ? "계약서" : "견적서",
+    kind: d.kind === "계약서" ? "계약서" : "견적서", qtype: qtype,
     pay: d.pay, name: qiClean(d.name).trim(), phone: String(d.phone || "").trim(),
     dateText: qiDateText(d.date), docNo: d.docNo,
     headline: qiClean(d.headline).trim(), place: qiClean(d.place).trim(),
@@ -5217,7 +5227,9 @@ function qiDraw(c, W, H, doc, logo){
   line(y + 10, QIC.ink, 1.6);
   y += 24;
   var specW = 226, qtyW = 54, amtW = 142;
-  var nameW = CW - specW - qtyW - amtW;
+  /* 이전설치·철거는 품명이 짧고 규격(출발지·도착지)이 길다 — 열 폭을 문서 유형에 맞춰 나눈다 */
+  var nameW = d.qtype !== "신규설치" ? 268 : CW - specW - qtyW - amtW;
+  if (d.qtype !== "신규설치") specW = CW - nameW - qtyW - amtW;
   var hh = 32;
   if (paint){
     c.fillStyle = QIC.ink; c.fillRect(PAD, y, CW, hh);
@@ -5228,23 +5240,31 @@ function qiDraw(c, W, H, doc, logo){
     c.textAlign = "right"; c.fillText("금  액", RIGHT - 14, y + 21);
   }
   y += hh;
+  var LH = 17;   /* 줄 간격을 품명·규격 공통으로 맞춰 두 칸의 줄이 같은 높이에 놓인다 */
   (d.items || []).forEach(function(it, idx){
     var fN = qiF(600, 13), fS = qiF(500, 11.5);
     var nL = qiWrap(c, it.name || "-", nameW - 24, fN);
     var sL = qiWrap(c, it.spec || "", specW - 20, fS);
     var ln = Math.max(nL.length, sL.length, 1);
-    var rh = ln * 18 + 20;
+    var rh = ln * LH + 22;
     if (paint){
       c.fillStyle = idx % 2 ? QIC.paper2 : QIC.card; c.fillRect(PAD, y, CW, rh);
       c.strokeStyle = QIC.line2; c.lineWidth = 1; c.strokeRect(PAD + .5, y + .5, CW - 1, rh - 1);
+      /* 칸마다 줄 묶음을 행 높이 가운데에 놓아 품명·규격·수량·금액의 무게가 맞는다 */
+      c.textBaseline = "middle";
+      var midY = y + rh / 2;
+      var topOf = function(n){ return midY - (n - 1) * LH / 2; };
       c.textAlign = "left"; c.fillStyle = QIC.ink; c.font = fN;
-      nL.forEach(function(s, i){ c.fillText(s, PAD + 14, y + 23 + i * 18); });
+      var ny = topOf(nL.length);
+      nL.forEach(function(s, i){ c.fillText(s, PAD + 14, ny + i * LH); });
       c.fillStyle = QIC.body; c.font = fS;
-      sL.forEach(function(s, i){ c.fillText(s, PAD + nameW + 12, y + 22 + i * 16); });
+      var sy = topOf(sL.length);
+      sL.forEach(function(s, i){ c.fillText(s, PAD + nameW + 12, sy + i * LH); });
       c.textAlign = "center"; c.fillStyle = QIC.ink; c.font = qiF(600, 12.5);
-      c.fillText(String(it.qty || 1), PAD + nameW + specW + qtyW / 2, y + 23);
+      c.fillText(String(it.qty || 1), PAD + nameW + specW + qtyW / 2, midY);
       c.textAlign = "right"; c.fillStyle = QIC.ink; c.font = qiF(700, 13.5);
-      c.fillText(qiNum(it.amt) ? qiNum(it.amt) + " 원" : "-", RIGHT - 14, y + 23);
+      c.fillText(qiNum(it.amt) ? qiNum(it.amt) + " 원" : "-", RIGHT - 14, midY);
+      c.textBaseline = "alphabetic"; c.textAlign = "left";
     }
     y += rh;
   });
@@ -5276,9 +5296,10 @@ function qiDraw(c, W, H, doc, logo){
     y += 18;
   }
   y += 14;
+  if (!d.options.length) y += 8;   /* 옵션 없는 문서 — 합계·결제 안내 사이 간격을 다른 구획과 같게 */
 
-  /* ── 옵션 사항 ── */
-  if (d.options.length){
+  /* ── 옵션 사항 (신규설치 전용) ── */
+  if (d.qtype === "신규설치" && d.options.length){
     if (paint){ c.fillStyle = QIC.wine; c.fillRect(PAD, y - 12, 2.5, 14); }
     qiTxt(c, "옵션 사항", PAD + 10, y, { f: qiF(800, 12.5), c: QIC.ink, ls: 1.2 });
     y += 20;
@@ -5439,7 +5460,7 @@ var QI_TYPE_ITEM = {
 var QI_TYPE_ITEM_ALIAS = ["방음부스 맞춤 제작·설치", "방음부스 신규 맞춤 제작·설치", "방음부스 이전 설치", "방음부스 해체·운반", "방음부스 재설치", "방음부스 철거"];
 var QI_TYPE_HINT = {
   "신규설치": "맞춤 제작·설치 1품목과 신규 제작 특약으로 맞춥니다",
-  "이전설치": "해체·운반 + 재설치 2품목과 이전 특약으로 맞춥니다 · 출발지·도착지는 설치 장소·규격에서 채웁니다",
+  "이전설치": "해체·운반 + 재설치 2품목과 이전 특약으로 맞춥니다 · 출발지·도착지는 설치 장소·규격에서 채웁니다 · 옵션 사항은 신규설치에만 표시됩니다",
   "철거": "철거 1품목과 이전 특약으로 맞춥니다"
 };
 function qiTypeWork(t){ return QI_TYPE_WORK[t] || QI_TYPE_WORK["신규설치"]; }
@@ -5778,7 +5799,7 @@ function qiRenderBody(){
     + '<div id="qi-sumwrap">' + qiSumHtml() + '</div>'
     + qiField("계약금 (선택)", "deposit", d.deposit, "number", { full: true, ph: "입력하면 계약금·잔금이 문서에 표시됩니다", num: true })
     + '</div>');
-  h.push('<div class="qi-sec"><h4>옵션 사항</h4><div id="qi-optswrap">' + qiOptsHtml() + '</div></div>');
+  if (d.qtype === "신규설치") h.push('<div class="qi-sec"><h4>옵션 사항</h4><div id="qi-optswrap">' + qiOptsHtml() + '</div></div>');
   h.push('<div class="qi-sec"><h4>비고 · 특약</h4><label class="qi-f qi-full"><span>한 줄에 하나씩 — 번호가 자동으로 붙습니다</span>'
     + '<textarea class="qi-in qi-ta" rows="7" data-qi="notes">' + qiEsc(d.notes) + '</textarea></label></div>');
   var savedList = qdocList();
