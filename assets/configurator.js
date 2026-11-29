@@ -1470,7 +1470,7 @@ function baseShadowTexture(){
    한쪽은 빛을 받은 밝은 모따기 면, 가운데는 어두운 심, 반대쪽은 옅게 번지는 음영.
    판 색(연베이지·화이트·라이트그레이·차콜·블랙)이 달라도 경계가 남도록
    어두운 심과 밝은 면을 함께 그립니다. */
-const SEAM_BAND = 0.018;    // 이음 대 전체 폭(m) — 심 약 2.5㎜ · 빛 약 1.5㎜ · 음영 약 5㎜
+const SEAM_BAND = 0.022;    // 이음 대 전체 폭(m) — 심 약 2.5∼3㎜ · 빛 약 1.5㎜ · 음영 약 6㎜
 const AB_MOD = 0.6;         // 아트보드 원판 가로 모듈(m) — 도면 600 분할과 같은 값
 function seamBandTexture(alongV){
   const key = alongV ? 'seamband:v' : 'seamband:h';
@@ -1479,14 +1479,14 @@ function seamBandTexture(alongV){
   const c = cv2d(W, Hh), g = c.getContext('2d');
   const grad = alongV ? g.createLinearGradient(0, 0, 0, Hh) : g.createLinearGradient(0, 0, W, 0);
   grad.addColorStop(0.000, 'rgba(0,0,0,0)');
-  grad.addColorStop(0.140, 'rgba(0,0,0,0.10)');
-  grad.addColorStop(0.340, 'rgba(0,0,0,0.19)');
-  grad.addColorStop(0.415, 'rgba(255,255,255,0.36)');
-  grad.addColorStop(0.462, 'rgba(255,255,255,0.20)');
-  grad.addColorStop(0.495, 'rgba(0,0,0,0.54)');
-  grad.addColorStop(0.545, 'rgba(0,0,0,0.54)');
-  grad.addColorStop(0.585, 'rgba(0,0,0,0.24)');
-  grad.addColorStop(0.760, 'rgba(0,0,0,0.09)');
+  grad.addColorStop(0.140, 'rgba(0,0,0,0.12)');
+  grad.addColorStop(0.340, 'rgba(0,0,0,0.22)');
+  grad.addColorStop(0.415, 'rgba(255,255,255,0.40)');
+  grad.addColorStop(0.462, 'rgba(255,255,255,0.22)');
+  grad.addColorStop(0.480, 'rgba(0,0,0,0.60)');
+  grad.addColorStop(0.560, 'rgba(0,0,0,0.60)');
+  grad.addColorStop(0.600, 'rgba(0,0,0,0.26)');
+  grad.addColorStop(0.780, 'rgba(0,0,0,0.10)');
   grad.addColorStop(1.000, 'rgba(0,0,0,0)');
   g.fillStyle = grad; g.fillRect(0, 0, W, Hh);
   const t = makeTex(c, { srgb: true });
@@ -1496,7 +1496,7 @@ function seamBandTexture(alongV){
 }
 function seamBandMat(alongV){
   return new THREE.MeshBasicMaterial({
-    map: seamBandTexture(alongV), transparent: true, depthWrite: false, opacity: 0.92
+    map: seamBandTexture(alongV), transparent: true, depthWrite: false, opacity: 0.95
   });
 }
 /* 벽 아트보드 판 이음 — 실제 자재 규격(600 모듈 + 자투리 1개)대로 세우고,
