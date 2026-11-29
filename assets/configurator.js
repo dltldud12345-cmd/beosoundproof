@@ -1261,16 +1261,11 @@ function fabricSet(strong){
     b.lineWidth = a.lineWidth;
     b.beginPath(); b.moveTo(x, y); b.lineTo(x + Math.cos(ang)*len, y + Math.sin(ang)*len); b.stroke();
   }
-  // 패널 이음 (0.9m 마다) — 화이트는 이음선이 사라지지 않도록 조금 더 진하게
-  const seamDark = strong ? 0.30 : 0.16, seamLight = strong ? 0.62 : 0.40;
-  a.fillStyle = `rgba(0,0,0,${seamDark})`; a.fillRect(S-4, 0, 4, S);
-  a.fillStyle = `rgba(255,255,255,${seamLight})`; a.fillRect(S-6, 0, 2, S);
-  b.fillStyle = 'rgba(40,40,40,0.8)'; b.fillRect(S-4, 0, 4, S);
-  ro.fillStyle = 'rgba(120,120,120,0.9)'; ro.fillRect(S-4, 0, 4, S);
+  /* 판 이음은 텍스처에 넣지 않습니다.
+     600 모듈 판 이음은 벽·천장 모두 addArtboardSeams() 가 실제 치수대로 세웁니다.
+     (예전엔 0.9m 타일 경계에 이음선이 그려져 규격과 무관한 0.9m 줄눈이 생겼습니다 — 2026-11-29 대표님 지시) */
   if (strong){
-    /* 화이트 아트보드 강조: 이음선 양옆 음영 + 펠트 눌림 얼룩을 한 단계 진하게 */
-    a.fillStyle = 'rgba(0,0,0,0.10)'; a.fillRect(S-11, 0, 7, S);
-    a.fillStyle = 'rgba(255,255,255,0.22)'; a.fillRect(S-20, 0, 9, S);
+    /* 화이트 아트보드 강조: 펠트 눌림 얼룩을 한 단계 진하게 */
     for (let i = 0; i < 90; i++){
       const x = rand()*S, y = rand()*S, r = 22 + rand()*70;
       const g2 = a.createRadialGradient(x, y, 0, x, y, r);
@@ -1468,6 +1463,75 @@ function baseShadowTexture(){
   const t = makeTex(c);
   texCache.set(key, t);
   return t;
+}
+
+/* ---- 아트보드 판 이음 (밸 V홈) ----
+   실사 사진(clinic-interior-cob · interior-academy-clean)의 이음매를 그대로 옮깁니다:
+   한쪽은 빛을 받은 밝은 모따기 면, 가운데는 어두운 심, 반대쪽은 옅게 번지는 음영.
+   판 색(연베이지·화이트·라이트그레이·차콜·블랙)이 달라도 경계가 남도록
+   어두운 심과 밝은 면을 함께 그립니다. */
+const SEAM_BAND = 0.018;    // 이음 대 전체 폭(m) — 심 약 2.5㎜ · 빛 약 1.5㎜ · 음영 약 5㎜
+const AB_MOD = 0.6;         // 아트보드 원판 가로 모듈(m) — 도면 600 분할과 같은 값
+function seamBandTexture(alongV){
+  const key = alongV ? 'seamband:v' : 'seamband:h';
+  if (texCache.has(key)) return texCache.get(key);
+  const W = alongV ? 4 : 64, Hh = alongV ? 64 : 4;
+  const c = cv2d(W, Hh), g = c.getContext('2d');
+  const grad = alongV ? g.createLinearGradient(0, 0, 0, Hh) : g.createLinearGradient(0, 0, W, 0);
+  grad.addColorStop(0.000, 'rgba(0,0,0,0)');
+  grad.addColorStop(0.140, 'rgba(0,0,0,0.10)');
+  grad.addColorStop(0.340, 'rgba(0,0,0,0.19)');
+  grad.addColorStop(0.415, 'rgba(255,255,255,0.36)');
+  grad.addColorStop(0.462, 'rgba(255,255,255,0.20)');
+  grad.addColorStop(0.495, 'rgba(0,0,0,0.54)');
+  grad.addColorStop(0.545, 'rgba(0,0,0,0.54)');
+  grad.addColorStop(0.585, 'rgba(0,0,0,0.24)');
+  grad.addColorStop(0.760, 'rgba(0,0,0,0.09)');
+  grad.addColorStop(1.000, 'rgba(0,0,0,0)');
+  g.fillStyle = grad; g.fillRect(0, 0, W, Hh);
+  const t = makeTex(c, { srgb: true });
+  t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+  texCache.set(key, t);
+  return t;
+}
+function seamBandMat(alongV){
+  return new THREE.MeshBasicMaterial({
+    map: seamBandTexture(alongV), transparent: true, depthWrite: false, opacity: 0.92
+  });
+}
+/* 벽 아트보드 판 이음 — 실제 자재 규격(600 모듈 + 자투리 1개)대로 세우고,
+   100㎜ 미만으로 남는 끝 조각은 안쪽 판에 합칩니다(도면 발주 규칙과 동일).
+   문·시창 개구부에 걸리는 이음은 세우지 않고, 창 위·아래는 따로 긋습니다. */
+function addArtboardSeams(parent, width, openings, opts){
+  const o = opts || {};
+  const y0 = (o.y0 != null) ? o.y0 : -0.12, y1 = (o.y1 != null) ? o.y1 : WALL_TOP;
+  const z = (o.z != null) ? o.z : T/2 + 0.0016;
+  const fromLeft = (o.fromLeft !== false);
+  const list = openings || [];
+  const mat = seamBandMat(false);
+  for (let a = AB_MOD; a < width - 0.1 + 1e-9; a += AB_MOD){
+    const x = fromLeft ? (-width/2 + a) : (width/2 - a);
+    let segs = [[y0, y1]];
+    list.forEach(op => {
+      if (x < op.x0 - 0.045 || x > op.x0 + op.w + 0.045) return;
+      if (op.y0 < 0.05){ segs = []; return; }     // 바닥까지 트인 문 개구부 — 이음 없음
+      const next = [];
+      segs.forEach(([b0, b1]) => {
+        if (b1 <= op.y0 || b0 >= op.y0 + op.h){ next.push([b0, b1]); return; }
+        if (b0 < op.y0) next.push([b0, op.y0]);
+        if (b1 > op.y0 + op.h) next.push([op.y0 + op.h, b1]);
+      });
+      segs = next;
+    });
+    segs.forEach(([b0, b1]) => {
+      const len = b1 - b0;
+      if (len < 0.05) return;
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(SEAM_BAND, len), mat);
+      m.position.set(x, (b0 + b1)/2, z);
+      m.renderOrder = 3;
+      parent.add(m);
+    });
+  }
 }
 
 /* ---- 스튜디오 환경맵 (PMREM) ---- */
@@ -1740,6 +1804,9 @@ function buildWallGroup(name, openings, opts){
     inner.receiveShadow = true;
     g.add(inner);
     g.userData.inner = inner;
+    /* 600 모듈 판 이음 — 문 면(front) 쪽 모서리부터 600 본판, 자투리는 반대쪽 끝.
+       도면 발주표와 같은 원리이고 규격(1500·1800·2000·2200·2400)마다 갈라집니다. */
+    addArtboardSeams(g, d.innerW, openings, { fromLeft: name !== 'right' });
   }
   const outerShape = new THREE.Shape();
   outerShape.moveTo(-w/2, Y0); outerShape.lineTo(w/2, Y0); outerShape.lineTo(w/2, WALL_TOP); outerShape.lineTo(-w/2, WALL_TOP); outerShape.closePath();
@@ -2796,17 +2863,18 @@ function buildCeilingFace(parent, W, D, projHole, cobHoles){
   /* 결(판 길이)은 라인타공 면과 나란히 — COB 2구가 한 판에 들어가게 하는 현장 규칙.
      폭은 600 모듈마다 줄눈이 서고, 결 길이가 2,400을 넘으면 한가운데에서 반씩 나뉩니다.
      프로젝트창 개구부 자리는 줄눈을 긋지 않습니다. */
-  const seamMat = stdMat({ color: 0xDCD4C2, roughness: 0.95 });
   const grainX = (state.slatPos !== 'left' && state.slatPos !== 'right');   // 결 = x방향
   const grainLen = grainX ? W : D;
   const acrossLen = grainX ? D : W;
   const addSeam = (from, to, at, alongX) => {
     const len = to - from;
     if (len < 0.08) return;
-    const geo = alongX ? new THREE.BoxGeometry(len, 0.0015, 0.006)
-                       : new THREE.BoxGeometry(0.006, 0.0015, len);
-    const seam = new THREE.Mesh(geo, seamMat);
-    seam.position.set(alongX ? (from + to)/2 : at, H - 0.0004, alongX ? at : (from + to)/2);
+    const geo = alongX ? new THREE.PlaneGeometry(len, SEAM_BAND)
+                       : new THREE.PlaneGeometry(SEAM_BAND, len);
+    const seam = new THREE.Mesh(geo, seamBandMat(alongX));
+    seam.rotation.x = Math.PI / 2;                    // 천장면에 눕힌다 (법선 아래)
+    seam.position.set(alongX ? (from + to)/2 : at, H - 0.0008, alongX ? at : (from + to)/2);
+    seam.renderOrder = 3;
     parent.add(seam);
   };
   const spansAlongX = z => (projHole && z > projHole.z0 - 0.012 && z < projHole.z0 + projHole.d + 0.012)
