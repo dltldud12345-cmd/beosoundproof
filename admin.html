@@ -5682,12 +5682,13 @@ function qiFromQuote(q){
     var first = { name: "방음부스 해체·운반", spec: fromSpec, qty: 1, amt: "" };
     var second = { name: "방음부스 재설치", spec: toSpec, qty: 1, amt: "" };
     var supplyTotal = Number(m.supply) || 0;
-    if (supplyTotal && cat !== "판매·철거"){
+    if (cat === "판매·철거"){
+      /* 철거(해체만) 접수 — 품목은 철거 1개뿐, 이전설치용 ‘재설치’ 줄을 만들지 않는다 */
+      first = { name: "방음부스 철거", spec: toSpec, qty: 1, amt: supplyTotal || "" };
+      second = null;
+    } else if (supplyTotal){
       var dep = Number(m.deposit) || Math.round((supplyTotal * 0.4) / 10000) * 10000;
       first.amt = dep; second.amt = supplyTotal - dep;
-    } else if (supplyTotal){
-      first = { name: "방음부스 철거", spec: size, qty: 1, amt: supplyTotal };
-      second = null;
     }
     return {
       kind: "견적서",
