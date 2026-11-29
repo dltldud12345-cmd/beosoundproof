@@ -1479,12 +1479,12 @@ function seamBandTexture(alongV){
   const c = cv2d(W, Hh), g = c.getContext('2d');
   const grad = alongV ? g.createLinearGradient(0, 0, 0, Hh) : g.createLinearGradient(0, 0, W, 0);
   grad.addColorStop(0.000, 'rgba(0,0,0,0)');
-  grad.addColorStop(0.140, 'rgba(0,0,0,0.12)');
-  grad.addColorStop(0.340, 'rgba(0,0,0,0.22)');
-  grad.addColorStop(0.415, 'rgba(255,255,255,0.40)');
-  grad.addColorStop(0.462, 'rgba(255,255,255,0.22)');
-  grad.addColorStop(0.480, 'rgba(0,0,0,0.60)');
-  grad.addColorStop(0.560, 'rgba(0,0,0,0.60)');
+  grad.addColorStop(0.140, 'rgba(0,0,0,0.13)');
+  grad.addColorStop(0.340, 'rgba(0,0,0,0.24)');
+  grad.addColorStop(0.425, 'rgba(255,255,255,0.22)');
+  grad.addColorStop(0.462, 'rgba(255,255,255,0.11)');
+  grad.addColorStop(0.480, 'rgba(0,0,0,0.62)');
+  grad.addColorStop(0.560, 'rgba(0,0,0,0.62)');
   grad.addColorStop(0.600, 'rgba(0,0,0,0.26)');
   grad.addColorStop(0.780, 'rgba(0,0,0,0.10)');
   grad.addColorStop(1.000, 'rgba(0,0,0,0)');
