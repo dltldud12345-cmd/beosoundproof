@@ -1481,8 +1481,8 @@ function seamBandTexture(alongV){
   grad.addColorStop(0.000, 'rgba(0,0,0,0)');
   grad.addColorStop(0.140, 'rgba(0,0,0,0.13)');
   grad.addColorStop(0.340, 'rgba(0,0,0,0.24)');
-  grad.addColorStop(0.425, 'rgba(255,255,255,0.22)');
-  grad.addColorStop(0.462, 'rgba(255,255,255,0.11)');
+  grad.addColorStop(0.425, 'rgba(255,255,255,0.13)');
+  grad.addColorStop(0.462, 'rgba(255,255,255,0.06)');
   grad.addColorStop(0.480, 'rgba(0,0,0,0.62)');
   grad.addColorStop(0.560, 'rgba(0,0,0,0.62)');
   grad.addColorStop(0.600, 'rgba(0,0,0,0.26)');
