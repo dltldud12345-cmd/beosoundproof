@@ -5310,6 +5310,8 @@ function qiDraw(c, W, H, doc, logo){
     payNotes.push("링크를 고객님 연락처로 발송해 드리며, 계약금과 잔금 모두 같은 방식으로 결제합니다.");
   } else if (d.pay === "현금결제"){
     payNotes.push("현금결제 — 부가세 없이 위 금액 그대로 진행됩니다.");
+  } else if (d.pay === "현금영수증"){
+    payNotes.push("현금영수증을 발행하며, 입금 확인 후 예약이 확정됩니다.");
   } else {
     payNotes.push("세금계산서를 발행하며, 입금 확인 후 예약이 확정됩니다.");
   }
@@ -5418,7 +5420,7 @@ function qiCanvas(doc, scale){
    📄 견적서 · 계약서 — 편집 창 + 미리보기 + PNG 저장
    ============================================================ */
 var QI = null;
-var QI_PAYS = ["카드결제", "세금계산서", "현금결제"];
+var QI_PAYS = ["카드결제", "세금계산서", "현금영수증", "현금결제"];
 var QI_TIMER = 0, QI_SEQ = 0;
 
 function qiEsc(v){
@@ -5477,6 +5479,7 @@ function qiNotesDefault(kind, isNew, pay){
 function qiPayHint(p){
   if (p === "카드결제") return "💳 페이히어(PayHere) 비대면 카드결제 링크 안내로 표시됩니다 · 계약금·잔금 동일";
   if (p === "현금결제") return "💵 부가세 0원 — 입력한 금액이 그대로 청구 금액이 됩니다";
+  if (p === "현금영수증") return "🏦 기업은행 301-115608-04-019 계좌 + 현금영수증 발행으로 표시됩니다";
   return "🏦 기업은행 301-115608-04-019 예금주 이시영(베오방음)이 자동으로 표시됩니다";
 }
 function qiBlank(){
@@ -5540,7 +5543,7 @@ function qiFromQuote(q){
     }
     return {
       kind: "견적서",
-      pay: (pay === "카드결제" || pay === "현금결제") ? pay : "세금계산서",
+      pay: QI_PAYS.indexOf(pay) >= 0 ? pay : "세금계산서",
       name: q.customer_name || "", phone: qiPhone(q.customer_phone),
       date: qiToday(), workDate: (inst.date || ""),
       place: place, headline: [work, spec].filter(Boolean).join(" · "),
@@ -5552,7 +5555,7 @@ function qiFromQuote(q){
   }
   return {
     kind: "견적서",
-    pay: (pay === "카드결제" || pay === "현금결제") ? pay : "세금계산서",
+    pay: QI_PAYS.indexOf(pay) >= 0 ? pay : "세금계산서",
     name: q.customer_name || "", phone: qiPhone(q.customer_phone),
     date: qiToday(), workDate: (inst.date || ""),
     place: place, headline: [work, grade, size].filter(Boolean).join(" · "),
