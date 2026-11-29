@@ -5535,10 +5535,13 @@ function qdocPersist(d){
   qdocPut(m);
   return key;
 }
-/* 저장된 문서 값 위우기 — 카드 문서는 고객 정보를 카드에서 새로 읽고 문서 값만 복원한다 */
-function qiApplySaved(base, saved){
-  ["kind", "pay", "qtype", "isNew", "items", "options", "notes", "headline", "vatIncluded",
-   "deposit", "spec", "fromSpec", "toSpec", "docNo", "docKey"].forEach(function(k){
+/* 저장된 문서 값 위우기 — 카드 문서는 고객 정보를 카드에서 새로 읽고 문서 값만 복원한다
+   · withCustomer = 직접 만든 문서(카드 없음)를 그대로 되살릴 때 */
+function qiApplySaved(base, saved, withCustomer){
+  var keys = ["kind", "pay", "qtype", "isNew", "items", "options", "notes", "headline", "vatIncluded",
+   "deposit", "spec", "fromSpec", "toSpec", "docNo", "docKey"];
+  if (withCustomer) keys = keys.concat(["name", "phone", "date", "workDate", "place"]);
+  keys.forEach(function(k){
     if (!saved || saved[k] === undefined) return;
     base[k] = (saved[k] && typeof saved[k] === "object") ? JSON.parse(JSON.stringify(saved[k])) : saved[k];
   });
@@ -5836,7 +5839,7 @@ function qiOpen(id, docKey){
   var sub = document.getElementById("qi-sub");
   if (docKey){
     var rec = qdocStore()[docKey];
-    QI = qiApplySaved(qiBlank(), rec || {});
+    QI = qiApplySaved(qiBlank(), rec || {}, !(rec && rec.quoteId));
     QI.docKey = docKey;
     QI.quoteId = String((rec && rec.quoteId) || "");
     if (!QI.docNo) QI.docNo = qiDocNo(QI.kind);
@@ -5873,7 +5876,7 @@ function qiSave(){
 function qiSaveDoc(){
   var wasNew = !qdocKeyOf(QI);
   qdocPersist(QI);
-  toast(wasNew ? "저장했습니다 — ‘저장한 문서’에서 다시 열 수 있습니다" : "저장했습니다 — 다음에 열면 이 내용으로 뜨니다");
+  toast(wasNew ? "저장했습니다 — ‘저장한 문서’에서 다시 열 수 있습니다" : "저장했습니다 — 다음에 열면 이 내용으로 뜹니다");
   var body = document.getElementById("qi-body");
   var y = body ? body.scrollTop : 0;
   qiRenderBody();
@@ -5984,7 +5987,7 @@ function qiPreviewModal(cv, name, title){
       var lk = el.getAttribute("data-qi-load");
       var rec = qdocStore()[lk];
       if (!rec){ toast("저장한 문서를 찾지 못했습니다"); return; }
-      QI = qiApplySaved(qiBlank(), rec);
+      QI = qiApplySaved(qiBlank(), rec, !rec.quoteId);
       QI.docKey = lk;
       QI.quoteId = String(rec.quoteId || "");
       if (!QI.docNo) QI.docNo = qiDocNo(QI.kind);
