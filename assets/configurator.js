@@ -1108,7 +1108,7 @@ const TUNE = {
   key: 2.6,
   rim: 0.22,
   fill: 0.18,
-  cob: 3.4,
+  cob: 1.30,
   led: 2.4,
   rail: 2.4,
   interiorFill: 1.15,
@@ -1738,13 +1738,14 @@ function trimsMat(){
   const m = moldingPick();
   return stdMat({ color: m.hex, roughness: m.rough, metalness: 0.02, envMapIntensity: 0.28 });
 }
-/* 몰딩 엣지 립 — 몰딩 색을 한 단계 밝힌 톤. 벽과 몰딩이 같은 색(블랙)이어도
-   단면 경계가 빛을 받아 선으로 남습니다. */
-function moldingLipMat(){
+/* 몰딩 이음 실밥 — 몰딩이 벽·천장과 만나는 자리의 1~2㎜ 그림자 선.
+   실사 사진(interior-lab·interior-academy)에서는 이 자리가 검은 띠가 아니라
+   아주 얇은 음영 한 줄로만 보입니다. 몰딩 색을 어둡게 내린 톤만 씁니다. */
+function jointLineMat(){
   const base = new THREE.Color(moldingPick().hex);
   const hsl = {}; base.getHSL(hsl);
-  const c = new THREE.Color().setHSL(hsl.h, Math.max(0, hsl.s * 0.8), Math.min(1, hsl.l * 1.0 + 0.10));
-  return stdMat({ color: c, roughness: Math.max(0.18, moldingPick().rough - 0.18), metalness: 0.06, envMapIntensity: 0.5 });
+  const c = new THREE.Color().setHSL(hsl.h, Math.max(0, hsl.s * 0.7), Math.max(0.02, hsl.l * 0.40));
+  return stdMat({ color: c, roughness: 0.96, metalness: 0 });
 }
 /* 외부 마감 재질 — 조합(아트보드 색)과 무관하게 항상 백색.
    외관은 백색 알판 + 백색 몰딩 단일 사양이므로 내부 몰딩과 분리해 고정합니다. */
@@ -1849,11 +1850,11 @@ function buildWallGroup(name, openings, opts){
   return g;
 }
 
-/* 걸레받이 — 하단 몰딩. 조합의 몰딩 색(measure: trimsMat)으로 사방 벽에 똑같이 들어갑니다.
-   2026-11-29 대표님 지적: 색이 벽과 같아도 몰딩이 "들어간 티"가 나도록 단면을 키웠습니다
-   (높이 75mm · 돌출 20mm + 상단 그림자 홈 + 하단 하이라이트 립). */
+/* 걸레받이 — 하단 몰딩. 조합의 몰딩 색(trimsMat)으로 사방 벽에 똑같이 들어갑니다.
+   2026-11-30 실사 대조: 현장 사진의 걸레받이는 마루 위 20㎜ 안팎의 얇은 나무 띠입니다.
+   (예전 75㎜ 높이 + 20㎜ 돌출 + 검정 홈 + 밝은 립은 사진과 전혀 달라 하단이 어색했습니다) */
 function addSkirting(g, width, openings, zBase){
-  const h = 0.075, dpt = 0.02;
+  const h = 0.021, dpt = 0.009;
   const z0 = (zBase == null) ? T/2 : zBase;
   const mat = trimsMat();
   const segs = [];
@@ -1873,48 +1874,43 @@ function addSkirting(g, width, openings, zBase){
     if (sw < 0.01) return;
     const cx = (x0 + x1)/2;
     const m = new THREE.Mesh(new THREE.BoxGeometry(sw, h, dpt), mat);
-    m.position.set(cx, h/2 - 0.002, z0 + dpt/2);
+    m.position.set(cx, h/2 - 0.0012, z0 + dpt/2);
     m.castShadow = true; m.receiveShadow = true;
     g.add(m);
-    // 몰딩 상단 그림자 홈 — 벽면과 몰딩 사이를 떼어 보이게
-    const groove = new THREE.Mesh(new THREE.BoxGeometry(sw, 0.008, dpt + 0.002), stdMat({ color: 0x15171B, roughness: 0.98 }));
-    groove.position.set(cx, h + 0.002, z0 + dpt/2);
-    g.add(groove);
-    // 몰딩 아래 모따기 립 — 바닥 반사광을 받아 검정 몰딩도 선으로 남습니다
-    const lip = new THREE.Mesh(new THREE.BoxGeometry(sw, 0.006, dpt + 0.004), moldingLipMat());
-    lip.position.set(cx, 0.004, z0 + dpt/2);
-    g.add(lip);
+    // 상단 이음선 — 벽과 걸레받이가 만나는 자리의 1.6㎜ 음영
+    const seam = new THREE.Mesh(new THREE.BoxGeometry(sw, 0.0016, 0.0012), jointLineMat());
+    seam.position.set(cx, h + 0.0002, z0 + dpt + 0.0006);
+    g.add(seam);
   });
 }
 
 /* 상단(천장) 몰딩 — 사방 벽 상단에 같은 단면으로 들어갑니다.
-   천장과 맞닿는 부분에 그림자 홈을 두고, 아래 끝에 하이라이트 립을 넣어
-   벽과 같은 색(블랙 등)이어도 몰딩 단면이 뚜렷하게 보입니다. */
+   2026-11-30 실사 대조: 현장 사진은 벽 상단을 따라 도는 **얇은 나무 띠 한 줄**(높이 20㎜ 안팎)이고,
+   천장과 만나는 자리에는 검은 홈이 아니라 1~2㎜ 음영만 있습니다.
+   (예전 52㎜ 몰딩 + 12㎜ 검정 홈 + 밝은 립은 후면·측면 상단을 두꺼운 액자처럼 만들고,
+    립의 반사가 흰 빛 번짐으로 번졌습니다) */
 function addCeilReveal(g, width, zBase){
   const z0 = (zBase == null) ? T/2 : zBase;
   const mat = trimsMat();
-  // ① 천장과 몰딩 사이 그림자 홈 (10mm)
-  const groove = new THREE.Mesh(
-    new THREE.BoxGeometry(width, 0.012, 0.03),
-    stdMat({ color: 0x121418, roughness: 0.98 })
-  );
-  groove.position.set(0, H - 0.006, z0 + 0.015);
-  g.add(groove);
-  // ② 상단 몰딩 (높이 52mm · 돌출 24mm)
+  const h = 0.022, dpt = 0.010;
+  /* 위·아래 면은 천장·벽에 붙어 실사에서는 그림자만 지는 면입니다.
+     같은 재질로 두면 스칠 때 흰 선으로 번져(빛 번짐) 상·하단이 유난히 밝았습니다. */
+  const edge = jointLineMat();
   const trim = new THREE.Mesh(
-    new THREE.BoxGeometry(width, 0.052, 0.024),
-    mat
+    new THREE.BoxGeometry(width, h, dpt),
+    [mat, mat, edge, edge, mat, mat]
   );
-  trim.position.set(0, H - 0.038, z0 + 0.012);
+  trim.position.set(0, H - h/2 - 0.0012, z0 + dpt/2);
   trim.castShadow = true; trim.receiveShadow = true;
   g.add(trim);
-  // ③ 몰딩 아래 모따기 립 — 위에서 비추는 조명을 받아 몰딩 끝을 살립니다
-  const lip = new THREE.Mesh(
-    new THREE.BoxGeometry(width, 0.006, 0.028),
-    moldingLipMat()
-  );
-  lip.position.set(0, H - 0.067, z0 + 0.013);
-  g.add(lip);
+  // 천장 쪽 이음선 (1.8㎜)
+  const top = new THREE.Mesh(new THREE.BoxGeometry(width, 0.0018, 0.0012), jointLineMat());
+  top.position.set(0, H - 0.0023, z0 + dpt + 0.0006);
+  g.add(top);
+  // 벽 쪽 이음선 — 몰딩 아래로 지는 얇은 그림자
+  const foot = new THREE.Mesh(new THREE.BoxGeometry(width, 0.0016, 0.0012), jointLineMat());
+  foot.position.set(0, H - h - 0.0019, z0 + dpt + 0.0006);
+  g.add(foot);
 }
 
 
@@ -2121,11 +2117,11 @@ function buildSlatWall(g, width, hex, grain){
     color: 0xffffff,
     map: set.map,
     bumpMap: set.bump, bumpScale: 0.0014,
-    roughness: hex === '#EBE7DE' ? 0.44 : 0.56,
+    roughness: hex === '#EBE7DE' ? 0.52 : 0.62,
     metalness: 0.02,
-    envMapIntensity: 0.55
+    envMapIntensity: 0.40
   });
-  const y0 = 0.072, y1 = WALL_TOP - 0.03;
+  const y0 = 0.024, y1 = WALL_TOP - 0.03;   // 실사처럼 걸레받이 위에서 바로 슬랫이 시작 (예전엔 72㎜ 아래에 검정 펠트가 드러났습니다)
   const geo = new THREE.BoxGeometry(slatW, y1 - y0, 0.026);
   const inst = new THREE.InstancedMesh(geo, mat, count);
   inst.castShadow = true;
@@ -2196,7 +2192,7 @@ function buildCobDownlight(colorTemp){
   const throat = new THREE.Mesh(
     new THREE.CylinderGeometry(0.0295, 0.0479, 0.044, 36, 1, true),
     new THREE.MeshBasicMaterial({
-      color: lightGlowColor(), transparent: true, opacity: 0.20,
+      color: lightGlowColor(), transparent: true, opacity: 0.11,
       blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
     })
   );
@@ -2208,7 +2204,7 @@ function buildCobDownlight(colorTemp){
   const lens = new THREE.Mesh(
     new THREE.CircleGeometry(0.026, 36),
     new THREE.MeshStandardMaterial({
-      color: 0x14140F, emissive: col, emissiveIntensity: 3.4,
+      color: 0x14140F, emissive: col, emissiveIntensity: 3.6,
       roughness: 0.45, metalness: 0
     })
   );
@@ -2221,7 +2217,7 @@ function buildCobDownlight(colorTemp){
     new THREE.CircleGeometry(0.044, 40),
     new THREE.MeshBasicMaterial({
       map: glowTexture(), color: lightGlowColor(), transparent: true,
-      depthWrite: false, opacity: 0.34
+      depthWrite: false, opacity: 0.14
     })
   );
   aperture.rotation.x = Math.PI / 2;
@@ -2252,7 +2248,7 @@ function buildCobDownlight(colorTemp){
     new THREE.PlaneGeometry(0.56, 0.56),
     new THREE.MeshBasicMaterial({
       map: glowTexture(), color: lightGlowColor(), transparent: true,
-      blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.13
+      blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.07
     })
   );
   halo.rotation.x = Math.PI / 2;
@@ -2265,7 +2261,7 @@ function buildCobDownlight(colorTemp){
     new THREE.PlaneGeometry(0.095, 0.095),
     new THREE.MeshBasicMaterial({
       map: glowTexture(), color: lightGlowColor(), transparent: true,
-      blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.30
+      blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.09
     })
   );
   spark.rotation.x = Math.PI / 2;
@@ -2314,7 +2310,7 @@ function buildRoundLed(){
     new THREE.MeshBasicMaterial({
       map: glowTexture(), color: ledTempPick().hex, transparent: true,
       blending: THREE.AdditiveBlending, depthWrite: false,
-      opacity: state.ledTemp === '6500' ? 0.24 : 0.21
+      opacity: state.ledTemp === '6500' ? 0.16 : 0.14
     })
   );
   halo.rotation.x = Math.PI / 2;
@@ -2360,7 +2356,7 @@ function addBeamCone(parent, from, to, color){
   if (!(len > 0.05)) return null;
   const geo = new THREE.ConeGeometry(0.26, len, 22, 1, true);
   const mat = new THREE.MeshBasicMaterial({
-    color, transparent: true, opacity: 0.045,
+    color, transparent: true, opacity: 0.028,
     blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
   });
   const m = new THREE.Mesh(geo, mat);
@@ -2460,7 +2456,7 @@ function buildLights(plan){
         new THREE.PlaneGeometry(0.8, 1.8),
         new THREE.MeshBasicMaterial({
           map: grazeTexture(), color: lightGlowColor(), transparent: true,
-          blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.22
+          blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.06
         })
       );
       graze.position.set(x, 1.22, 0.034);
@@ -2490,39 +2486,26 @@ function buildLights(plan){
     group.add(fx);
 
     const wp = group.localToWorld(new THREE.Vector3(t, H - 0.08, zCob));
-    const tp = group.localToWorld(new THREE.Vector3(t, 0.95, 0.02));
-    const sp = new THREE.SpotLight(warm, TUNE.cob, 5.4, 1.10, 0.88, 2);
+    const tp = group.localToWorld(new THREE.Vector3(t, 1.16, 0.05));
+    const sp = new THREE.SpotLight(warm, TUNE.cob, 5.0, 1.02, 1.0, 2);
     sp.position.copy(wp);
     sp.target.position.copy(tp);
     scene.add(sp.target);
     booth.add(sp);
-    if (i === Math.floor((n - 1) / 2) && !isSmall()){
-      sp.castShadow = true;
-      sp.shadow.mapSize.set(1024, 1024);
-      sp.shadow.bias = -0.0008;
-      sp.shadow.normalBias = 0.025;
-      sp.shadow.camera.near = 0.05;
-      sp.shadow.camera.far = 5.5;
-    }
+    /* 매립등 그림자맵은 끕니다 — 천장 바로 아래에서 벽 상단 몰딩의 10㎜ 윗면을 스치며
+       아크니(점선 같은 밝은 얼룩)가 후면·측면 상단에 번졌습니다. 실사 사진의 실내는
+       매립등 하나로 인한 진한 그림자가 없어, 그림자 없이 간접광 톤으로 둡니다.
+       (2026-11-30 대표님: 내부 후면·측면 상단 빛 번짐) */
 
-    // 벽면 그레이징 — 아래로 퍼지는 빛 웅덩이
-    const graze = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.62, 1.85),
-      new THREE.MeshBasicMaterial({
-        map: grazeTexture(), color: lightGlowColor(), transparent: true,
-        blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.16
-      })
-    );
-    graze.position.set(t, 1.16, 0.028);
-    graze.renderOrder = 2;
-    group.add(graze);
+    /* 벽면에 덧대던 가산 그레이징 평면은 걷어냈습니다 — 스포트라이트가 만드는
+       실제 빛 웅덩이 위에 사선 얼룩으로 겹쳐 '빛 번짐'처럼 보였습니다 (2026-11-30). */
 
     // 바닥 웅덩이
     const pool = new THREE.Mesh(
       new THREE.PlaneGeometry(0.85, 0.85),
       new THREE.MeshBasicMaterial({
         map: glowTexture(), color: lightGlowColor(), transparent: true,
-        blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.10
+        blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.030
       })
     );
     pool.rotation.x = -Math.PI / 2;
@@ -4064,7 +4047,9 @@ function applyViewState(){
   if (interior) updateInteriorVisibility();
   if (parts.fillLight){
     parts.fillLight.intensity = interior ? TUNE.interiorFill : TUNE.interiorFill * 0.16;
-    parts.fillLight.position.set(0, 1.05, 0);
+    /* 실사는 조명이 천장 가까이 있어 벽 상단이 밝고 바닥 쪽이 살짝 가라앉습니다.
+       점광원을 1.05m(허리 높이)에 두면 역제곱 감쇠로 벽 상단만 어두운 띠가 졌습니다. */
+    parts.fillLight.position.set(0, interior ? 1.62 : 1.05, 0);
   }
   if (parts.keyLight) parts.keyLight.intensity = interior ? TUNE.key * 0.55 : TUNE.key;
   if (parts.hemi) parts.hemi.intensity = interior ? TUNE.hemi * 0.7 : TUNE.hemi;
