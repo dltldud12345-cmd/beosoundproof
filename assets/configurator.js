@@ -3517,6 +3517,15 @@ function initPhotoCache(cb){
       [[0.3760,0.6547],[0.1020,0.9690],[0.1020,1],[0.3760,0.6667]],
       [[0.6407,0.6547],[0.9573,0.9690],[0.9573,1],[0.6407,0.6667]]
     ];
+    /* 상단 몰딩 띠 — 천장과 만나는 안쪽 상단(후면 위 + 좌·우벽 대각)에도 같은 메이플 몰딩이
+       찍혀 있습니다. 아트보드 색에 따라 자동 선택된 몰딩 색으로 다시 입히기 위한 마스크로,
+       좌·우벽 띠는 벽 쪽 경계선(좌 0.0707+0.8275y · 우 0.9706-0.8928y)에서 실내 쪽으로
+       25px 폭으로 잡고 후면벽 모서리에서 끊습니다. */
+    const TOPMOLD = [
+      [[0.3753,0.3516],[0.6407,0.3507],[0.6407,0.3618],[0.3753,0.3627]],   // 후면 상단
+      [[0.0707,0.0000],[0.0955,0.0000],[0.3753,0.3380],[0.3753,0.3682]],   // 좌벽 상단
+      [[0.9447,0.0000],[0.9706,0.0000],[0.6407,0.3695],[0.6407,0.3405]]    // 우벽 상단
+    ];
     const trace = (x, pts) => {
       x.beginPath();
       pts.forEach(([px, py], i) => i ? x.lineTo(px * W, py * H) : x.moveTo(px * W, py * H));
@@ -3546,8 +3555,37 @@ function initPhotoCache(cb){
       backFull: buildCov(REGIONS.back, false),
       floor: buildCov(REGIONS.floor),
       right: buildCov(REGIONS.right),
-      skirt: buildCov(SKIRT)
+      skirt: buildCov(SKIRT),
+      top: buildCov(TOPMOLD, false)
     };
+    /* 상단 몰딩 밝기 계수는 원본 사진에서만 뽑습니다 — 측벽 타공판·조명 오버레이가
+       몰딩 위에 덮여도 몰딩 색이 그대로 유지되도록 하는 기준값입니다. */
+    (function buildTopLum(){
+      const tm = photoCache.cov.top;
+      let tx0 = W, ty0 = H, tx1 = -1, ty1 = -1;
+      for (let y = 0; y < H; y++){
+        const row = y * W;
+        for (let x = 0; x < W; x++){
+          if (!tm[row + x]) continue;
+          if (x < tx0) tx0 = x;
+          if (x > tx1) tx1 = x;
+          if (y < ty0) ty0 = y;
+          if (y > ty1) ty1 = y;
+        }
+      }
+      if (tx1 < 0) return;
+      const lumT = new Uint8Array(W * H);
+      for (let y = ty0; y <= ty1; y++){
+        for (let x = tx0; x <= tx1; x++){
+          const i = y * W + x;
+          if (!tm[i]) continue;
+          const p = i * 4;
+          lumT[i] = Math.round(0.299 * photoCache.orig[p] + 0.587 * photoCache.orig[p + 1] + 0.114 * photoCache.orig[p + 2]);
+        }
+      }
+      photoCache.topLum = lumT;
+      photoCache.topBox = [tx0, ty0, tx1 + 1, ty1 + 1];
+    })();
     /* 중앙등(천장 확산판) 마스크 — 천장 영역의 밝은 픽셀만 부드럽게 */
     const lm = new Uint8Array(W * H);
     const limY = Math.floor(H * 0.34);
@@ -3565,6 +3603,43 @@ function initPhotoCache(cb){
     cb();
   };
   img.src = 'assets/interior-academy-clean.jpg?v=5';
+}
+/* 상단 몰딩(후면 위·좌우벽 천장 모서리) — 원본 사진에 찍힌 메이플 띠를 선택된 몰딩 색으로
+   다시 입힙니다. 측벽 타공판·조명 오버레이가 몰딩 위를 덮기 때문에, 픽셀 루프가 아니라
+   모든 오버레이를 그린 뒤 마지막에 한 번 더 얹습니다. 밝기는 원본 사진 픽셀에서만 뽑습니다. */
+function drawPhotoMoldings(ctx, W, H){
+  const cT = photoCache.cov && photoCache.cov.top;
+  const lumT = photoCache.topLum;
+  const box = photoCache.topBox;
+  if (!cT || !lumT || !box) return;
+  const x0 = box[0], y0 = box[1], bw = box[2] - box[0], bh = box[3] - box[1];
+  if (bw <= 0 || bh <= 0) return;
+  const cv = photoCache.moldCv || (photoCache.moldCv = document.createElement('canvas'));
+  if (cv.width !== bw || cv.height !== bh){ cv.width = bw; cv.height = bh; }
+  const mx = cv.getContext('2d', { willReadFrequently: true });
+  const id = mx.createImageData(bw, bh);
+  const d = id.data;
+  const rgb = photoHexToRgb(moldingPick().hex);
+  const led = PHOTO_LED[state.ledTemp] || PHOTO_LED['4000'];
+  for (let y = 0; y < bh; y++){
+    const row = (y + y0) * W + x0;
+    for (let x = 0; x < bw; x++){
+      const i = row + x;
+      const k = cT[i];
+      if (!k) continue;
+      const lu = lumT[i] / 255;
+      let g = lu / 0.70;
+      if (g < 0.78) g = 0.78; else if (g > 1.18) g = 1.18;
+      const lw = 0.28 + 0.72 * lu;
+      const p = (y * bw + x) * 4;
+      d[p]     = Math.min(255, rgb[0] * g * (1 + (led.mul[0] - 1) * lw));
+      d[p + 1] = Math.min(255, rgb[1] * g * (1 + (led.mul[1] - 1) * lw));
+      d[p + 2] = Math.min(255, rgb[2] * g * (1 + (led.mul[2] - 1) * lw));
+      d[p + 3] = k;
+    }
+  }
+  mx.putImageData(id, 0, 0);
+  ctx.drawImage(cv, x0, y0);
 }
 function drawPhotoCeilingLight(ctx, W, H){
   /* 천장 조명: 후면 타공판이면 사진 원본의 COB 2구를 그대로 쓰고,
@@ -3816,6 +3891,7 @@ function renderPhotoStage(){
     ctx.putImageData(out, 0, 0);
     drawPhotoCeilingLight(ctx, W, H);
     drawPhotoWindow(ctx, W, H, state.window);
+    drawPhotoMoldings(ctx, W, H);
   });
 }
 
