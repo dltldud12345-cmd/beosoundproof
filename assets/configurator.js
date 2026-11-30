@@ -3500,35 +3500,26 @@ function initPhotoCache(cb){
       [[0.4520,0.1129],[0.5880,0.1129],[0.5660,0.2222],[0.4747,0.2222]],  // 중앙 LED등
       [[0.5340,0.6089],[0.5447,0.6089],[0.5447,0.6338],[0.5340,0.6338]]   // 뒷벽 콘센트
     ];
-    /* 상단 몰딩 띠 — interior-academy-clean.jpg(1500×1125)를 14배 확대해 띠의 '위 경계'와
-       '아래 경계'를 한 줄씩 실측하고, 두 경계를 각각 x→y 폴리라인으로 옮겼습니다.
-       경계를 두 선으로 나눠 두면 모서리에서 각 선이 꼭짓점 한 점에서만 꺾이고,
-       띠 두께도 실측대로 서서 좌우로 변합니다(대각 15px → 후면 10px).
-       좌·우 모서리 꼭짓점: (566,391) · (962,384) — 옆벽 대각 띠와 뒷벽 가로 띠가
-       바로 그 점에서 만나도록 두 경계 값을 그 점에 물렸습니다. */
-    const TOP_EDGE = [      // 띠 위 경계
-      [110,-16], [180,43.5], [240,96], [300,150], [360,205.5], [420,260.5],
-      [480,318], [520,353.5], [540,371], [556,383], [566,391],
-      [600,394], [760,394.5], [900,390], [955,385], [962,384],
-      [1000,352], [1020,337.5], [1080,291], [1140,240], [1200,192],
-      [1260,140.5], [1320,88.5], [1380,40.5], [1450,-7.5]
+    /* 상단 몰딩 띠 — 천장과 만나는 모서리를 따라 도는 나무 띠입니다.
+       interior-academy-clean.jpg(1500×1125) 실측: 띠의 따뜻한 색(R-B) 구간을 세로줄마다 재면
+       옆벽 대각 띠는 앞(160px) 세로 30px → 모서리(540px) 15px, 뒷벽 가로 띠는 10px입니다.
+       띠의 중심선은 옆벽 구간에서 y = 0.892x - 104.4(좌) · y = -0.806x + 1165(우)로 곧게
+       떨어지는 실측 직선이라, 표도 그 직선 위에 두고 좌·우 모서리(566 · 962)에 꼭짓점을
+       하나씩 넣었습니다 — 예전 표는 모서리보다 26px 앞(540 · 960)에서 먼저 꺾여, 그 사이를
+       비스듬한 계단으로 메우느라 모서리에 노치가 생겼습니다. */
+    const TOP_BAND = [
+      [80, -33, 16], [160, 38, 16], [240, 110, 15], [320, 181, 13.5], [400, 252, 11.5],
+      [480, 324, 9.5], [540, 377, 7.5], [566, 399, 5],
+      [620, 400, 5], [720, 399.5, 5], [840, 399.5, 5], [900, 398.5, 5],
+      [940, 397.5, 6], [962, 395, 6],
+      [1020, 343, 15], [1080, 295, 16], [1140, 246, 16.5], [1200, 198, 16.5],
+      [1260, 149, 16], [1320, 101, 15], [1380, 53, 14], [1450, -4, 13]
     ];
-    const TOP_BASE = [      // 띠 아래 경계 (몰딩 밑 그늘선)
-      [110,14], [180,69.5], [240,121], [300,176], [360,226.5], [420,281.5],
-      [480,334], [520,368.5], [540,387], [556,398], [566,404],
-      [600,404.5], [760,405], [900,403.5], [955,400], [962,400],
-      [1000,372], [1020,354.5], [1080,309], [1140,262], [1200,214],
-      [1260,168], [1320,117.5], [1380,69.5], [1450,19.5]
-    ];
-    /* 뒷벽 좌·우 모서리 세로 몰딩(타공판 양옆 기둥) — 상단 띠가 모서리에서 수직으로
-       내려와 걸레받이와 만나는 자리입니다. x 범위는 사진의 이음 홈 실측값. */
-    const POST_L = [555, 573];
-    const POST_R = [951, 963];
     /* 하단 걸레받이 띠 — 바닥과 벽이 만나는 접합선(경계)을 따라 도는 얇은 나무 띠입니다.
-       실측: 후면 띠는 접합선 아래 740~750px, 앞쪽으로 가면 2~3px로 얇아집니다. */
+       실측: 후면 띠는 접합선 아래 740~748px, 앞쪽으로 가면 2~3px로 얇아집니다. */
     const SKIRT_BAND = [
-      [140, 1125, 2.5], [300, 987, 3], [450, 848, 3.5], [564, 745, 5.5],
-      [760, 745, 5.5], [962, 745, 5], [1150, 891, 3.5], [1300, 1009, 3], [1460, 1127, 2.5]
+      [140, 1125, 2.5], [300, 987, 3], [450, 848, 3.5], [564, 744, 4.5],
+      [760, 744, 4.5], [962, 744, 4.5], [1150, 891, 3.5], [1300, 1009, 3], [1460, 1127, 2.5]
     ];
     /* 표를 세로줄(x) 단위의 위·아래 경계로 펼칩니다. 위는 3px 넉넉히 덮고 아래는 1px만 —
        아래로 더 내려가면 타공판의 세로줄이 띠 끝에 비칩니다. 가장자리는 1px만 부드럽게.
@@ -3543,26 +3534,8 @@ function initPhotoCache(cb){
         const t = Math.max(0, Math.min(1, (x - a[0]) / Math.max(1, b[0] - a[0])));
         const c = a[1] + (b[1] - a[1]) * t;
         const h = a[2] + (b[2] - a[2]) * t;
-        /* 위는 3px 넉넉히 덮고, 아래는 1px만 — 아래로 더 내려가면 타공판의 세로줄이 띠 끝에 비칩니다 */
-        if (x >= x0 && x <= x1){ top[x] = c - h - 3; bot[x] = c + h + 1; }
-      }
-      return { top, bot };
-    };
-    /* x→y 폴리라인을 세로줄 배열로 편다 (위 경계·아래 경계를 따로) */
-    const edgeSpans = (topLine, botLine, padTop = 2, padBot = 1) => {
-      const top = new Float32Array(W).fill(1e9), bot = new Float32Array(W).fill(-1e9);
-      const lerpLine = (line, x) => {
-        if (x < line[0][0] || x > line[line.length - 1][0]) return null;
-        let k = 0;
-        while (k < line.length - 2 && x > line[k + 1][0]) k++;
-        const a = line[k], b = line[k + 1];
-        const t = Math.max(0, Math.min(1, (x - a[0]) / Math.max(1, b[0] - a[0])));
-        return a[1] + (b[1] - a[1]) * t;
-      };
-      for (let x = 0; x < W; x++){
-        const t = lerpLine(topLine, x), b = lerpLine(botLine, x);
-        if (t === null || b === null) continue;
-        top[x] = t - padTop; bot[x] = b + padBot;
+        /* 띠 경계는 실측값 그대로 — 위아래 1px만 넉넉해 가장자리 계단을 막습니다 */
+        if (x >= x0 && x <= x1){ top[x] = c - h - 1; bot[x] = c + h + 1; }
       }
       return { top, bot };
     };
@@ -3606,25 +3579,8 @@ function initPhotoCache(cb){
       for (let i = 0; i < W * H; i++) cov[i] = d[i * 4];
       return cov;
     };
-    photoCache.bandTop = buildBandCov(edgeSpans(TOP_EDGE, TOP_BASE));
+    photoCache.bandTop = buildBandCov(bandSpans(TOP_BAND));
     photoCache.bandSkirt = buildBandCov(bandSpans(SKIRT_BAND));
-    /* 모서리 세로 몰딩 기둥의 커버리지 — 위는 상단 띠에, 아래는 걸레받이에 물립니다 */
-    const postCov = (x0, x1) => {
-      const raw = document.createElement('canvas'); raw.width = W; raw.height = H;
-      const rx = raw.getContext('2d', { willReadFrequently: true });
-      rx.fillStyle = '#fff';
-      rx.fillRect(x0, 401, Math.max(1, x1 - x0), 340);
-      const bl = document.createElement('canvas'); bl.width = W; bl.height = H;
-      const bx = bl.getContext('2d', { willReadFrequently: true });
-      bx.filter = 'blur(0.8px)';
-      bx.drawImage(raw, 0, 0);
-      const d = bx.getImageData(0, 0, W, H).data;
-      const cov = new Uint8Array(W * H);
-      for (let i = 0; i < W * H; i++) cov[i] = d[i * 4];
-      return { cov, x0, x1 };
-    };
-    photoCache.postL = postCov(POST_L[0], POST_L[1]);
-    photoCache.postR = postCov(POST_R[0], POST_R[1]);
     photoCache.cov = {
       art: buildCov(REGIONS.art),
       back: buildCov(REGIONS.back),
@@ -3707,25 +3663,28 @@ function drawPhotoBands(ctx, W, H){
       b0s[x] = Math.min(H - 1, Math.round(band.bot[x]));
       const t0 = t0s[x], b0 = b0s[x];
       if (b0 <= t0) continue;
-      colVals.length = 0;
-      for (let dy = 4; dy <= 18; dy++){
-        const yy = t0 - dy;
-        if (yy < 0) continue;
-        const p = (yy * W + x) * 4;
-        colVals.push(0.299 * img[p] + 0.587 * img[p + 1] + 0.114 * img[p + 2]);
-      }
-      if (!colVals.length){
-        for (let dy = 4; dy <= 12; dy++){
-          const yy = b0 + dy;
-          if (yy >= H) continue;
+      /* 화면(오버레이까지 끝난 상태)에서 '바로 옆 표면'을 읽습니다 */
+      const neigh = (buf) => {
+        colVals.length = 0;
+        for (let dy = 4; dy <= 18; dy++){
+          const yy = t0 - dy;
+          if (yy < 0) continue;
           const p = (yy * W + x) * 4;
-          colVals.push(0.299 * img[p] + 0.587 * img[p + 1] + 0.114 * img[p + 2]);
+          colVals.push(0.299 * buf[p] + 0.587 * buf[p + 1] + 0.114 * buf[p + 2]);
         }
-      }
-      if (colVals.length){
+        if (!colVals.length){
+          for (let dy = 4; dy <= 12; dy++){
+            const yy = b0 + dy;
+            if (yy >= H) continue;
+            const p = (yy * W + x) * 4;
+            colVals.push(0.299 * buf[p] + 0.587 * buf[p + 1] + 0.114 * buf[p + 2]);
+          }
+        }
+        if (!colVals.length) return 0;
         colVals.sort((a, b) => a - b);
-        refs[x] = colVals[Math.floor(colVals.length * 0.6)];
-      }
+        return colVals[Math.floor(colVals.length * 0.6)];
+      };
+      refs[x] = neigh(img);
     }
     /* 2단계: 이웃 열의 중앙값으로 조명 배율을 구합니다 — 타공판 세로줄 같은 잡색이
        띠에 그대로 세로줄로 옮겨가지 않도록, 조명은 주변 폭에서 천천히 변하는 값만 씁니다.
@@ -3751,24 +3710,24 @@ function drawPhotoBands(ctx, W, H){
       if (k < 0.15) k = 0.15; else if (k > 1.9) k = 1.9;
       ks[x] = k;
     }
-    /* 3단계: 띠 안쪽을 몰딩 색으로 — 띠는 도장면이므로 사진의 나무 결·입자는 버리고,
-       대신 띠 자체의 명암(윗면 하이라이트 · 아랫면 그림자 · 모서리 맞땀)을 세로줄별로
-       상대밝기로 읽어 그 입체감을 그대로 살립니다. 단색으로 덮으면 띠가 스티커처럼 붙어 보입니다. */
+    /* 3단계: 띠 안쪽을 몰딩 색으로 — 띠는 도장면이지만, 사진 속 띠의 세로 단면(윗면 하이라이트·
+       밑 그늘·모서리 맞땀)을 한 행씩 그대로 읽어 세로줄 평균 대비 비율로 옮깁니다.
+       가로 방향으로만 조금 풀어 주어 결·잡음은 지우고, 세로 경계는 1px 그대로 둡니다 —
+       양방향으로 풀면 띠 가장자리가 번져 에어브러시로 칠한 때처럼 보입니다. */
     const prof = [];
-    /* 띠 안쪽 밝기는 5×5 박스 평균으로 읽습니다 — 한 방향(세로)만 평균하면
-       띠를 따라 흐르는 결이 얼룩으로 남습니다. */
-    const boxLum = (x, y) => {
+    const rowLum = (x, y) => {
       let s = 0, c = 0;
-      for (let dy = -2; dy <= 2; dy++){
-        const yy = y + dy; if (yy < 0 || yy >= H) continue;
-        for (let dx = -2; dx <= 2; dx++){
-          const xx = x + dx; if (xx < 0 || xx >= W) continue;
-          const p = (yy * W + xx) * 4;
-          s += 0.299 * src[p] + 0.587 * src[p + 1] + 0.114 * src[p + 2]; c++;
-        }
+      for (let dx = -3; dx <= 3; dx++){
+        const xx = x + dx; if (xx < 0 || xx >= W) continue;
+        const p = (y * W + xx) * 4;
+        s += 0.299 * src[p] + 0.587 * src[p + 1] + 0.114 * src[p + 2]; c++;
       }
       return s / Math.max(1, c);
     };
+    /* 띠 안쪽의 상대밝기를 먼저 한 장에 담고(0~1×120), 가로로만 2칸 풀어 줍니다 —
+       세로 경계(몰딩 윗면·밑 그늘)는 1px 그대로 두고, 모서리처럼 앞 세로줄과
+       단면이 바뀌는 자리의 세로 이음매만 부드럽게 이어 줍니다. */
+    const sh = new Uint8Array(W * H);
     for (let x = 0; x < W; x++){
       const t0 = t0s[x], b0 = b0s[x], k = ks[x];
       if (b0 <= t0 || !k) continue;
@@ -3776,69 +3735,39 @@ function drawPhotoBands(ctx, W, H){
       prof.length = 0;
       let sum = 0;
       for (let y = t0; y <= b0; y++){
-        const v = boxLum(x, y);
+        const v = rowLum(x, y);
         prof.push(v); sum += v;
       }
       const meanL = Math.max(10, sum / n);
       for (let j = 0; j < n; j++){
-        const y = t0 + j;
+        let shape = Math.pow(prof[j] / meanL, 0.9);
+        if (shape < 0.62) shape = 0.62; else if (shape > 1.22) shape = 1.22;
+        sh[(t0 + j) * W + x] = Math.round(shape * 120);
+      }
+    }
+    for (let x = 0; x < W; x++){
+      const t0 = t0s[x], b0 = b0s[x], k = ks[x];
+      if (b0 <= t0 || !k) continue;
+      for (let y = t0; y <= b0; y++){
         const i = y * W + x;
         const covA = band.cov[i];
         if (!covA) continue;
-        /* 띠 단면의 형태 음영 — 세로줄 평균 대비 0.78~1.14 배.
-           위 1~2px는 윗면 하이라이트, 아래 1~2px는 몰딩 밑 그늘로 한 번 더 조입니다. */
-        let shape = Math.min(1.14, Math.max(0.78, Math.pow(prof[j] / meanL, 0.9)));
-        if (j <= 1) shape *= j === 0 ? 1.05 : 1.02;
-        else if (j >= n - 2) shape *= j === n - 1 ? 0.86 : 0.94;
-        emit(x, y, k * shape, covA / 255);
-      }
-    }
-  };
-  /* 뒷벽 좌·우 모서리 세로 몰딩(타공판 양옆 기둥) — 상단 띠가 모서리에서 수직으로 내려와
-     걸레받이와 만나는 자리입니다. 사진에서는 좁은 그늘 홈이라, 옆(측벽)의 조도를 기준으로
-     몰딩 색을 입히고 사진 고유의 그늘은 그대로 곱해 기둥의 입체감을 살립니다. */
-  const paintPost = (post, side) => {
-    if (!post) return;
-    const { cov, x0, x1 } = post;
-    /* 기둥의 톤은 '바로 옆 벽이 받은 빛'을 기준으로 삼습니다 — 기둥 혼자의 사진 밝기를
-       벽과 같은 곡선에 넣으면 홈이 까만 막대로 떠 보입니다. 홈 자체의 그늘은
-       옆 벽 대비 비율로 완만하게(0.78~1.05)만 받아 기둥의 세로 음영을 살립니다. */
-    const dark = Math.min(1, Math.max(0, (110 - aRef) / 70));
-    const whiteArt = state.artboard === 'white';
-    const artGain = (l) => whiteArt
-      ? 0.72 + 0.30 * (1 - Math.pow(1 - Math.min(1, Math.max(0, l) / 0.80), 1.8))
-      : Math.min(1.42 + 1.15 * dark, Math.pow(Math.max(0.001, l) / 0.68, 1 + 0.9 * dark));
-    const wallAt = (x, y) => {
-      let s = 0, n = 0;
-      for (let d = 8; d <= 22; d += 3){
-        const xx = x + side * d;
-        if (xx < 0 || xx >= W) continue;
-        for (let yy = y - 3; yy <= y + 3; yy++){
-          if (yy < 0 || yy >= H) continue;
-          const p = (yy * W + xx) * 4;
-          s += 0.299 * src[p] + 0.587 * src[p + 1] + 0.114 * src[p + 2]; n++;
+        let acc = 0, cnt = 0;
+        for (let dx = -2; dx <= 2; dx++){
+          const xx = x + dx;
+          if (xx < 0 || xx >= W) continue;
+          if (dx && !band.cov[i + dx]) continue;   // 띠 밖 천장·벽 색은 섞지 않음
+          const v = sh[i + dx];
+          if (!v) continue;
+          acc += v; cnt++;
         }
-      }
-      return n ? s / n : 130;
-    };
-    for (let x = x0; x <= x1; x++){
-      for (let y = 404; y <= 741; y++){
-        const i = y * W + x;
-        const a = cov[i];
-        if (!a) continue;
-        const p = (y * W + x) * 4;
-        const own = 0.299 * src[p] + 0.587 * src[p + 1] + 0.114 * src[p + 2];
-        const wallL = wallAt(x, y);
-        const shade = Math.min(1.05, Math.max(0.78, Math.pow(own / Math.max(20, wallL), 0.35)));
-        emit(x, y, artGain(wallL / 255) * shade, a / 255);
+        if (!cnt) continue;
+        emit(x, y, k * (acc / cnt) / 120, covA / 255);
       }
     }
   };
   /* 상단 띠의 이웃은 천장(아트보드), 걸레받이의 이웃은 벽 — 후면 구간은 타공판 반사율 */
   paintBand(top, aRef);
-  /* 세로 기둥을 먼저 칠하고 걸레받이를 나중에 — 기둥 끝이 받이 위로 튀어나오지 않게 */
-  paintPost(photoCache.postL, -1);
-  paintPost(photoCache.postR, +1);
   paintBand(skirt, (x) => (x > 564 && x < 962 ? sRef : aRef));
   ctx.putImageData(new ImageData(img, W, H), 0, 0);
 }
