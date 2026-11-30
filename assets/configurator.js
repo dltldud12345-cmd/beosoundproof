@@ -3411,13 +3411,8 @@ const PHOTO_LED = {
   '4000': { mul: [1.028, 1.004, 0.938], fix: [255, 248, 231] },   // 주백색 — 따뜻한 아이보리
   '6500': { mul: [0.893, 0.980, 1.145], fix: [228, 242, 255] }    // 주광색 — 시원한 쿨화이트
 };
-/* 실사 화면에서 표면이 갖는 밝기 — 아트보드 리컬러(pixel loop)와 같은 식입니다.
-   띠를 주변 표면과 같은 조명 아래 그리기 위한 기준값으로 씁니다. */
-function photoSurfaceLum(photoL, aRgbL){
-  const lum = Math.min(1, Math.max(0, photoL / 255));
-  if (state.artboard === 'white') return 246 * (0.70 + 0.40 * Math.min(1, lum / 0.70));
-  return aRgbL * Math.min(1.42, lum / 0.68);
-}
+/* 실사 화면에서 표면이 갖는 밝기는 renderPhotoStage 의 픽셀 루프가 직접 계산하고,
+   몰딩 띠(drawPhotoBands)는 화면에 이미 그려진 이웃 표면 밝기를 기준으로 삼습니다. */
 function preloadPhotoWins(){
   const map = {
     '600x800': 'assets/win-600.png?v=9',
@@ -3489,50 +3484,71 @@ function initPhotoCache(cb){
 
     /* 영역별 커버리지를 따로 뽑아 경계를 흐리게(페더링) — 픽셀 계단 없이 색이 얹힙니다 */
     const REGIONS = {
-      art:   [[[0,0],[1,0],[0.6407,0.3511],[0.3753,0.3520]],
-              [[0,0],[0.3753,0.3520],[0.3760,0.6667],[0.1020,1],[0,1]]],   // 천장 + 좌벽
-      back:  [[[0.3753,0.3520],[0.6407,0.3511],[0.6407,0.6667],[0.3760,0.6667]]],  // 정면 뒷벽
-      floor: [[[0.3760,0.6667],[0.6407,0.6667],[0.9573,1],[0.1020,1]]],           // 강화마루
-      right: [[[1,0],[0.6407,0.3511],[0.6407,0.6667],[0.9573,1],[1,1]]]            // 우벽
+      /* 영역 경계는 사진의 실제 접합선을 실측한 값입니다 (1500×1125 기준).
+         후면 벽은 x 564~962 · 위 405 · 아래 740 — 예전 값(396/750)은 실제 접합선보다
+         9px씩 안쪽이라, 벽 위·아래 9px이 천장색·타공판색으로 칠해져 띠처럼 떠 보였습니다. */
+      art:   [[[0,0],[1,0],[0.641333,0.3600],[0.376000,0.3600]],
+              [[0,0],[0.376000,0.3600],[0.376000,0.658222],[0.100000,1],[0,1]]],   // 천장 + 좌벽
+      back:  [[[0.376000,0.3600],[0.641333,0.3600],[0.641333,0.658222],[0.376000,0.658222]]],  // 정면 뒷벽
+      floor: [[[0.376000,0.658222],[0.641333,0.658222],[0.967333,1],[0.100000,1]]],           // 강화마루
+      right: [[[1,0],[0.641333,0.3600],[0.641333,0.658222],[0.967333,1],[1,1]]]            // 우벽
     };
     const EXCL = [
       [[0.4520,0.1129],[0.5880,0.1129],[0.5660,0.2222],[0.4747,0.2222]],  // 중앙 LED등
       [[0.5340,0.6089],[0.5447,0.6089],[0.5447,0.6338],[0.5340,0.6338]]   // 뒷벽 콘센트
     ];
-    /* 걸레받이(하단 몰딩) 띠 — 후면 타공판 아래와 좌·우벽 바닥 경계를 따라갑니다.
-       사진 속 하단 몰딩은 메이플로 찍혀 있어, 아트보드 색에 따라 자동 선택된
-       몰딩 색(화이트·메이플·블랙)으로 다시 입히기 위한 마스크입니다.
-       interior-academy-clean.jpg(1500×1125)를 8배 확대해 접합선을 실측했습니다 — 실제
-       걸레받이는 후면 4px · 앞쪽 8px의 얇은 나무 띠 한 줄입니다. (예전 마스크는 후면 14px
-       · 앞쪽 35px로 3~4배 두꺼워 바닥 위로 넓은 띠가 떠 보였습니다.) */
-    const SKIRT_PATH = [
-      [150, 1121, 4.0], [330, 955, 3.4], [564, 740, 2.2],
-      [962, 740, 2.2], [1180, 910, 3.2], [1476, 1151, 3.8]
+    /* 상단 몰딩 띠 — 천장과 만나는 모서리를 따라 도는 나무 띠입니다.
+       interior-academy-clean.jpg(1500×1125)를 16배 확대해 띠의 위·아래 경계를 한 줄씩 실측하고,
+       그 값을 세로 [중심, 반높이] 표로 옮겼습니다 (원근 때문에 앞 34~38px → 후면 9px로 테이퍼).
+       예전 마스크는 반높이가 4.6~8.6px로 실제 띠의 1/3만 덮어, 덮이지 않은 사진의 메이플이
+       위·아래에 다른 색 띠로 남았습니다. */
+    const TOP_BAND = [
+      [80, -30, 16], [120, 2, 15], [180, 56.5, 13], [240, 108.5, 12.5], [300, 163, 13],
+      [360, 216, 10.5], [420, 271, 10.5], [480, 326, 8], [540, 378, 7], [600, 399.5, 5],
+      [720, 400, 5], [840, 399.5, 5], [900, 398, 5], [960, 397, 5.5],
+      [1020, 346, 8.5], [1080, 300, 9], [1140, 251, 11], [1200, 203, 11],
+      [1260, 154, 13.5], [1320, 103, 14.5], [1380, 55, 14.5], [1450, 6, 13.5]
     ];
-    /* 상단 몰딩 띠 — 천장과 만나는 안쪽 상단(후면 위 + 좌·우벽 대각)에 찍힌 메이플 몰딩을
-       아트보드 색에 따라 고른 몰딩 색으로 다시 입히기 위한 마스크입니다.
-       실측(8배 확대): 좌·우 대각 띠는 앞에서 16~19px, 후면 모서리에서 8px로 원근 테이퍼,
-       후면 띠는 높이 9px. 중심선은 좌 y=0.867x-96 · 후면 y=392 · 우 y=392-0.80(x-961). */
-    const TOP_PATH = [
-      [104, -14, 8.6], [220, 95, 8.0], [330, 190, 7.6], [440, 285, 6.2], [561, 394, 4.6],
-      [961, 394, 4.6], [1080, 299, 6.2], [1180, 219, 7.6], [1290, 131, 8.0], [1470, -14, 8.6]
+    /* 하단 걸레받이 띠 — 바닥과 벽이 만나는 접합선(경계)을 따라 도는 얇은 나무 띠입니다.
+       실측: 후면 띠는 접합선 아래 740~748px, 앞쪽으로 가면 2~3px로 얇아집니다. */
+    const SKIRT_BAND = [
+      [140, 1125, 2.5], [300, 987, 3], [450, 848, 3.5], [564, 744, 4.5],
+      [760, 744, 4.5], [962, 744, 4.5], [1150, 891, 3.5], [1300, 1009, 3], [1460, 1127, 2.5]
     ];
-    /* 중심선 + 위치별 반폭(px) → 띠 폴리곤. 모서리에서 꺾이는 각도는 이등분선(miter)으로
-       잡고, 띠 양 끝은 화면 밖까지 뻗어 잘린 자리가 보이지 않게 합니다. */
-    const bandPoly = (pts) => {
-      const A = [], B = [];
-      for (let i = 0; i < pts.length; i++){
-        const p0 = pts[Math.max(0, i - 1)], p1 = pts[Math.min(pts.length - 1, i + 1)];
-        const dx = p1[0] - p0[0], dy = p1[1] - p0[1];
-        const len = Math.hypot(dx, dy) || 1;
-        const nx = -dy / len, ny = dx / len;
-        A.push([(pts[i][0] + nx * pts[i][2]) / W, (pts[i][1] + ny * pts[i][2]) / H]);
-        B.push([(pts[i][0] - nx * pts[i][2]) / W, (pts[i][1] - ny * pts[i][2]) / H]);
+    /* 표를 세로줄(x) 단위의 위·아래 경계로 펼칩니다. 위는 3px 넉넉히 덮고 아래는 1px만 —
+       아래로 더 내려가면 타공판의 세로줄이 띠 끝에 비칩니다. 가장자리는 1px만 부드럽게. */
+    const bandSpans = (table) => {
+      const top = new Float32Array(W), bot = new Float32Array(W);
+      let k = 0;
+      for (let x = 0; x < W; x++){
+        while (k < table.length - 2 && x > table[k + 1][0]) k++;
+        const a = table[k], b = table[k + 1];
+        const t = Math.max(0, Math.min(1, (x - a[0]) / Math.max(1, b[0] - a[0])));
+        const c = a[1] + (b[1] - a[1]) * t;
+        const h = a[2] + (b[2] - a[2]) * t;
+        /* 위는 3px 넉넉히 덮고, 아래는 1px만 — 아래로 더 내려가면 타공판의 세로줄이 띠 끝에 비칩니다 */
+        top[x] = c - h - 3;
+        bot[x] = c + h + 1;
       }
-      return A.concat(B.reverse());
+      return { top, bot };
     };
-    const SKIRT = [bandPoly(SKIRT_PATH)];
-    const TOPMOLD = [bandPoly(TOP_PATH)];
+    const buildBandCov = (spans) => {
+      const raw = document.createElement('canvas'); raw.width = W; raw.height = H;
+      const rx = raw.getContext('2d', { willReadFrequently: true });
+      rx.fillStyle = '#fff';
+      for (let x = 0; x < W; x++){
+        const t = Math.max(0, spans.top[x]), b = Math.min(H, spans.bot[x]);
+        if (b > t) rx.fillRect(x, t, 1, b - t);
+      }
+      const bl = document.createElement('canvas'); bl.width = W; bl.height = H;
+      const bx = bl.getContext('2d', { willReadFrequently: true });
+      bx.filter = 'blur(0.7px)';
+      bx.drawImage(raw, 0, 0);
+      const d = bx.getImageData(0, 0, W, H).data;
+      const cov = new Uint8Array(W * H);
+      for (let i = 0; i < W * H; i++) cov[i] = d[i * 4];
+      return { cov, top: spans.top, bot: spans.bot };
+    };
     const trace = (x, pts) => {
       x.beginPath();
       pts.forEach(([px, py], i) => i ? x.lineTo(px * W, py * H) : x.moveTo(px * W, py * H));
@@ -3556,57 +3572,15 @@ function initPhotoCache(cb){
       for (let i = 0; i < W * H; i++) cov[i] = d[i * 4];
       return cov;
     };
+    photoCache.bandTop = buildBandCov(bandSpans(TOP_BAND));
+    photoCache.bandSkirt = buildBandCov(bandSpans(SKIRT_BAND));
     photoCache.cov = {
       art: buildCov(REGIONS.art),
       back: buildCov(REGIONS.back),
       backFull: buildCov(REGIONS.back, false),
       floor: buildCov(REGIONS.floor),
-      right: buildCov(REGIONS.right),
-      skirt: buildCov(SKIRT, true, 1.4),
-      /* 상단 몰딩은 띠 폭이 8~19px로 얇아 2px 블러로는 안쪽 벽·천장까지 번져 두껍게 보입니다 — 1px만 */
-      top: buildCov(TOPMOLD, false, 2.0)
+      right: buildCov(REGIONS.right)
     };
-    /* 띠 마스크의 세로줄별 밝기와 윗변 위치를 원본 사진에서 뽑아 둡니다 —
-       띠 색을 바꿀 때 (1) 띠 안쪽 명암 비율 (2) 띠 바로 바깥 표면의 밝기를 기준으로
-       그 표면과 같은 조명 아래 보이는 밝기를 계산합니다. */
-    (function buildBandStats(){
-      const stats = (cov) => {
-        const sum = new Float32Array(W), cnt = new Float32Array(W), edge = new Int32Array(W).fill(-1);
-        for (let y = 0; y < H; y++){
-          const row = y * W;
-          for (let x = 0; x < W; x++){
-            const i = row + x;
-            if (!cov[i]) continue;
-            const p = i * 4;
-            sum[x] += 0.299 * photoCache.orig[p] + 0.587 * photoCache.orig[p + 1] + 0.114 * photoCache.orig[p + 2];
-            cnt[x]++;
-            if (edge[x] < 0) edge[x] = y;
-          }
-        }
-        let total = 0, tn = 0;
-        for (let x = 0; x < W; x++) if (cnt[x]){ sum[x] /= cnt[x]; total += sum[x]; tn++; }
-        const fallback = tn ? total / tn : 60;
-        for (let x = 0; x < W; x++) if (!cnt[x]) sum[x] = fallback;
-        return { colL: sum, edge, mean: fallback };
-      };
-      const top = stats(photoCache.cov.top);
-      const skirt = stats(photoCache.cov.skirt);
-      photoCache.topColL = top.colL;   photoCache.topEdgeY = top.edge;   photoCache.topMeanL = top.mean;
-      photoCache.skirtColL = skirt.colL; photoCache.skirtEdgeY = skirt.edge; photoCache.skirtMeanL = skirt.mean;
-      const tm = photoCache.cov.top;
-      let tx0 = W, ty0 = H, tx1 = -1, ty1 = -1;
-      for (let y = 0; y < H; y++){
-        const row = y * W;
-        for (let x = 0; x < W; x++){
-          if (!tm[row + x]) continue;
-          if (x < tx0) tx0 = x;
-          if (x > tx1) tx1 = x;
-          if (y < ty0) ty0 = y;
-          if (y > ty1) ty1 = y;
-        }
-      }
-      photoCache.topBox = tx1 < 0 ? null : [tx0, ty0, tx1 + 1, ty1 + 1];
-    })();
     /* 중앙등(천장 확산판) 마스크 — 천장 영역의 밝은 픽셀만 부드럽게 */
     const lm = new Uint8Array(W * H);
     const limY = Math.floor(H * 0.34);
@@ -3625,86 +3599,104 @@ function initPhotoCache(cb){
   };
   img.src = 'assets/interior-academy-clean.jpg?v=5';
 }
-/* 상단 몰딩(후면 위·좌우벽 천장 모서리) — 원본 사진에 찍힌 메이플 띠를 선택된 몰딩 색으로
-   다시 입힙니다. 측벽 타공판·조명 오버레이가 몰딩 위를 덮기 때문에, 픽셀 루프가 아니라
-   모든 오버레이를 그린 뒤 마지막에 한 번 더 얹습니다. 밝기는 원본 사진 픽셀에서만 뽑습니다. */
-function drawPhotoMoldings(ctx, W, H){
-  const cT = photoCache.cov && photoCache.cov.top;
+/* 상·하단 몰딩 띠(후면·좌우벽 천장 모서리 / 바닥 걸레받이) — 사진에 찍힌 나무 띠 자리에
+   선택된 몰딩 색을 다시 입힙니다. 측벽 타공판·조명·시창 오버레이가 띠 위를 덮기 때문에
+   픽셀 루프가 아니라 모든 오버레이를 그린 뒤 마지막에 한 번 더 얹습니다.
+   띠의 밝기는 원본 사진이 아니라 **화면에 이미 그려진 바로 옆 표면의 밝기**에서 출발합니다:
+   이웃 표면 밝기 ÷ 그 표면의 반사율 = 이 자리의 조명, 여기에 몰딩 색의 반사율과 사진 속
+   띠의 명암비(±10%)만 곱합니다. 그래서 화이트 벽에서는 띠가 벽과 같이 밝고, 블랙 벽에서는
+   같이 어두워 — 어떤 색에서도 띠만 다른 색으로 떠 보이지 않습니다. */
+function drawPhotoBands(ctx, W, H){
+  const top = photoCache.bandTop, skirt = photoCache.bandSkirt;
+  if (!top || !skirt || !photoCache.orig) return;
+  const img = ctx.getImageData(0, 0, W, H).data;   // 오버레이까지 끝난 화면
   const src = photoCache.orig;
-  const box = photoCache.topBox;
-  const colL = photoCache.topColL;
-  const edge = photoCache.topEdgeY;
-  if (!cT || !src || !box || !colL || !edge) return;
-  /* 사진에 이미 찍힌 몰딩이 메이플이면 아무것도 덧칠하지 않습니다 — 실사 그대로가 가장 정확합니다. */
-  const m = moldingPick();
-  if (m.v === 'maple') return;
-  const x0 = box[0], y0 = box[1], bw = box[2] - box[0], bh = box[3] - box[1];
-  if (bw <= 0 || bh <= 0) return;
-  const cv = photoCache.moldCv || (photoCache.moldCv = document.createElement('canvas'));
-  if (cv.width !== bw || cv.height !== bh){ cv.width = bw; cv.height = bh; }
-  const mx = cv.getContext('2d', { willReadFrequently: true });
-  const id = mx.createImageData(bw, bh);
-  const d = id.data;
-  const rgb = photoHexToRgb(m.hex);
-  const aRgb = photoHexToRgb(pick(ARTBOARD, state.artboard).hex);
-  const aRgbL = Math.max(1, 0.299 * aRgb[0] + 0.587 * aRgb[1] + 0.114 * aRgb[2]);
-  /* 띠 바로 위(천장 쪽) 표면의 밝기를 세로줄마다 재고, 그 표면이 화면에서 갖는 밝기로 나눠
-     '이 위치의 조명'을 구합니다. 띠는 그 조명 아래 목표 몰딩 색으로 보이도록 그립니다. */
+  const mRgb = photoHexToRgb(moldingPick().hex);
+  const lumOf = (c) => Math.max(1, 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]);
+  /* 화이트 아트보드·화이트 타공판은 화면 기준색(246·240)으로 그려져 hex보다 밝게 앉습니다 */
+  const aRef = state.artboard === 'white' ? 246 : lumOf(photoHexToRgb(pick(ARTBOARD, state.artboard).hex));
+  const whiteSlatNow = state.slat === 'white' || state.slat === 'whitewash';
+  const sRef = whiteSlatNow ? 236 : lumOf(photoHexToRgb(pick(SLAT, state.slat).hex));
+  /* 중앙 LED 색온도는 벽·천장과 같은 방식으로 띠에도 걸어 줍니다 — 주광색에서 벽은 차갑게
+     뜨는데 몰딩만 크림색으로 남으면 그게 바로 '다른 색 띠'가 됩니다. */
   const led = PHOTO_LED[state.ledTemp] || PHOTO_LED['4000'];
-  const gain = new Float32Array(bw);
-  for (let x = 0; x < bw; x++){
-    const cx = x + x0;
-    const ey = edge[cx];
-    let refL = 0, n = 0;
-    if (ey >= 0){
-      for (let dy = 2; dy <= 10; dy += 2){
-        const yy = ey - dy;
+  const emit = (x, y, g, a) => {
+    const p = (y * W + x) * 4;
+    const lw = 0.28 + 0.72 * Math.min(1, g * (mRgb[0] + mRgb[1] + mRgb[2]) / 765);
+    img[p]     = img[p]     * (1 - a) + Math.min(255, mRgb[0] * g * (1 + (led.mul[0] - 1) * lw)) * a;
+    img[p + 1] = img[p + 1] * (1 - a) + Math.min(255, mRgb[1] * g * (1 + (led.mul[1] - 1) * lw)) * a;
+    img[p + 2] = img[p + 2] * (1 - a) + Math.min(255, mRgb[2] * g * (1 + (led.mul[2] - 1) * lw)) * a;
+  };
+  const paintBand = (band, albedo) => {
+    const t0s = new Int32Array(W), b0s = new Int32Array(W), refs = new Float32Array(W);
+    /* 1단계: 세로줄별 '바로 옆 표면'의 화면 밝기 */
+    for (let x = 0; x < W; x++){
+      t0s[x] = Math.max(0, Math.round(band.top[x]));
+      b0s[x] = Math.min(H - 1, Math.round(band.bot[x]));
+      const t0 = t0s[x], b0 = b0s[x];
+      if (b0 <= t0) continue;
+      let refL = 0, n = 0;
+      for (let dy = 4; dy <= 9; dy++){
+        const yy = t0 - dy;
         if (yy < 0) continue;
-        const p = (yy * W + cx) * 4;
-        refL += 0.299 * src[p] + 0.587 * src[p + 1] + 0.114 * src[p + 2];
+        const p = (yy * W + x) * 4;
+        refL += 0.299 * img[p] + 0.587 * img[p + 1] + 0.114 * img[p + 2];
         n++;
       }
-    }
-    refL = n ? refL / n : 90;
-    /* 그 표면이 화면에서 갖는 밝기 ÷ 그 표면의 반사율 = 이 위치의 조명.
-       띠는 이 조명 아래 목표 몰딩 색으로 보이도록 그립니다. */
-    let g = photoSurfaceLum(refL, aRgbL) / aRgbL;
-    if (g < 0.12) g = 0.12; else if (g > 2.6) g = 2.6;
-    gain[x] = g;
-  }
-  for (let y = 0; y < bh; y++){
-    const row = (y + y0) * W + x0;
-    for (let x = 0; x < bw; x++){
-      const i = row + x;
-      const k = cT[i];
-      if (!k) continue;
-      const p = i * 4;
-      /* 띠 안쪽의 명암 비율은 사진 그대로 — 밝은 윗면·어두운 그늘은 살리고, 사진 입자(노이즈)는
-         세로 5px 평균으로 눌러 도장면이 지글거리지 않게 합니다. */
-      let lu = 0, ln = 0;
-      for (let dy = -2; dy <= 2; dy++){
-        const yy = y + y0 + dy;
-        if (yy < 0 || yy >= H) continue;
-        const pp = (yy * W + x + x0) * 4;
-        lu += 0.299 * src[pp] + 0.587 * src[pp + 1] + 0.114 * src[pp + 2];
-        ln++;
+      if (!n){
+        for (let dy = 4; dy <= 9; dy++){
+          const yy = b0 + dy;
+          if (yy >= H) continue;
+          const p = (yy * W + x) * 4;
+          refL += 0.299 * img[p] + 0.587 * img[p + 1] + 0.114 * img[p + 2];
+          n++;
+        }
       }
-      lu = ln ? lu / ln : src[p];
-      const ref = colL[x + x0] || photoCache.topMeanL;
-      let f = lu / ref;
-      if (f < 0.93) f = 0.93; else if (f > 1.07) f = 1.07;
-      /* 띠는 천장과 같은 면이 아니라 벽에 붙은 좁은 띠라, 천장보다 한 단계 낮게 앉힙니다 */
-      const k2 = gain[x] * f * 0.92;
-      const lw = 0.28 + 0.72 * Math.min(1, (rgb[0] + rgb[1] + rgb[2]) / 3 / 255 * k2);
-      const q = (y * bw + x) * 4;
-      d[q]     = Math.min(255, rgb[0] * k2 * (1 + (led.mul[0] - 1) * lw));
-      d[q + 1] = Math.min(255, rgb[1] * k2 * (1 + (led.mul[1] - 1) * lw));
-      d[q + 2] = Math.min(255, rgb[2] * k2 * (1 + (led.mul[2] - 1) * lw));
-      d[q + 3] = k;
+      if (n) refs[x] = refL / n;
     }
-  }
-  mx.putImageData(id, 0, 0);
-  ctx.drawImage(cv, x0, y0);
+    /* 2단계: 이웃 열의 중앙값으로 조명 배율을 구합니다 — 타공판 세로줄 같은 잡색이
+       띠에 그대로 세로줄로 옮겨가지 않도록, 조명은 15칸 폭에서 천천히 변하는 값만 씁니다 */
+    const ks = new Float32Array(W);
+    const win = [];
+    for (let x = 0; x < W; x++){
+      win.length = 0;
+      for (let dx = -7; dx <= 7; dx++){
+        const xx = x + dx;
+        if (xx < 0 || xx >= W || !refs[xx]) continue;
+        win.push(refs[xx]);
+      }
+      if (!win.length) continue;
+      win.sort((a, b) => a - b);
+      /* 타공판처럼 세로줄이 있는 벽은 평균이 골을 따라 내려가므로, 조명은 위쪽 20% 값을 씁니다 */
+      const ord = win[Math.min(win.length - 1, Math.floor(win.length * 0.8))];
+      const alb = typeof albedo === 'function' ? albedo(x) : albedo;
+      let k = ord / Math.max(1, alb);
+      if (k < 0.15) k = 0.15; else if (k > 2.2) k = 2.2;
+      ks[x] = k;
+    }
+    /* 3단계: 띠 안쪽을 몰딩 색으로 — 띠는 도장면이므로 사진의 나무 결·입자를 밝기로 옮기지 않고,
+       옆 표면에서 읽은 조명(k)과 띠 형태 음영(shape)만 씁니다. */
+    for (let x = 0; x < W; x++){
+      const t0 = t0s[x], b0 = b0s[x], k = ks[x];
+      if (b0 <= t0 || !k) continue;
+      const span = Math.max(1, b0 - t0);
+      for (let y = t0; y <= b0; y++){
+        const i = y * W + x;
+        const covA = band.cov[i];
+        if (!covA) continue;
+        /* 띠는 도장면입니다 — 사진의 나무 결·입자를 밝기로 옮기면 띠 위에 얼룩으로 남기 때문에,
+           밝기는 옆 표면에서 읽은 조명(k)과 띠 형태 음영(shape)만 씁니다. */
+        /* 띠 형태 음영 — 윗면은 살짝 밝고, 벽과 만나는 아래쪽은 살짝 가라앉습니다 */
+        const q = (y - t0) / span;
+        const shape = 1.03 - 0.03 * q;
+        emit(x, y, k * shape, covA / 255);
+      }
+    }
+  };
+  /* 상단 띠의 이웃은 천장(아트보드), 걸레받이의 이웃은 벽 — 후면 구간은 타공판 반사율 */
+  paintBand(top, aRef);
+  paintBand(skirt, (x) => (x > 564 && x < 962 ? sRef : aRef));
+  ctx.putImageData(new ImageData(img, W, H), 0, 0);
 }
 function drawPhotoCeilingLight(ctx, W, H){
   /* 천장 조명: 후면 타공판이면 사진 원본의 COB 2구를 그대로 쓰고,
@@ -3822,35 +3814,6 @@ function renderPhotoStage(){
     const aRgb = photoHexToRgb(pick(ARTBOARD, state.artboard).hex);
     const aRgbL = Math.max(1, 0.299 * aRgb[0] + 0.587 * aRgb[1] + 0.114 * aRgb[2]);
     const isWhiteArt = state.artboard === 'white';
-    const mold = moldingPick();
-    const mRgb = photoHexToRgb(mold.hex);
-    const isMapleMold = mold.v === 'maple';
-    const cS = photoCache.cov.skirt;
-    const skirtColL = photoCache.skirtColL;
-    const skirtMeanL = photoCache.skirtMeanL || 150;
-    /* 걸레받이 위치의 조명 — 띠 바로 위 벽면(사진) 밝기로 계산합니다. */
-    let skirtGain = null;
-    if (cS && !isMapleMold && photoCache.skirtEdgeY && skirtColL){
-      skirtGain = new Float32Array(W);
-      const seg = photoCache.skirtEdgeY, o = photoCache.orig;
-      for (let x = 0; x < W; x++){
-        const ey = seg[x];
-        let refL = 0, nn = 0;
-        if (ey >= 0){
-          for (let dy = 2; dy <= 10; dy += 2){
-            const yy = ey - dy;
-            if (yy < 0) continue;
-            const p = (yy * W + x) * 4;
-            refL += 0.299 * o[p] + 0.587 * o[p + 1] + 0.114 * o[p + 2];
-            nn++;
-          }
-        }
-        refL = nn ? refL / nn : 130;
-        let g = photoSurfaceLum(refL, aRgbL) / aRgbL;
-        if (g < 0.12) g = 0.12; else if (g > 2.6) g = 2.6;
-        skirtGain[x] = g;
-      }
-    }
     const sRgb = photoHexToRgb(pick(SLAT, state.slat).hex);
     const fRgb = photoHexToRgb(pick(FLOOR, state.floor).hex);
     const isPine = state.floor === 'pine';
@@ -3912,11 +3875,13 @@ function renderPhotoStage(){
 
       if (wArt > 0.002){
         if (isWhiteArt){
-          /* 화이트 아트보드: 패널 이음·펠트 눌림이 날아가지 않도록 대비를 남긴다.
-             밝은 면은 웜화이트, 이음선·그늘은 눈에 보일 만큼만 낙니다. */
-          const t = Math.min(1, Math.max(0, lum / 0.70));
-          const wb = 0.70 + 0.40 * t;
-          orr += wArt * 249 * wb; og += wArt * 246 * wb; ob += wArt * 236 * wb;
+          /* 화이트 아트보드: 255로 날아가면 몰딩·모서리 경계가 도드라지고 펠트 질감이 사라집니다.
+             밝은 쪽을 부드럽게 눌러(하이라이트 롤오프) 최대 246 부근에서 멈추고,
+             이음선·그늘은 눈에 보일 만큼만 남깁니다. */
+          const tt = Math.min(1, Math.max(0, lum / 0.80));
+          const t = 1 - Math.pow(1 - tt, 1.8);
+          const wb = 0.72 + 0.30 * t;
+          orr += wArt * 246 * wb; og += wArt * 243 * wb; ob += wArt * 233 * wb;
         } else {
           /* 아트보드: 기본 사진 밝기(~0.68)를 기준으로 목표 색상 입히기 (질감·조명 보존) */
           const gain = Math.min(1.42, lum / 0.68);
@@ -3926,11 +3891,25 @@ function renderPhotoStage(){
       if (wSlat > 0.002){
         /* 화이트·화이트워시: 실사 화이트 타공판 원본을 그대로 쓰고 도장 색만 곱한다 */
         if (whiteSlat){
-          orr += wSlat * tr * (sRgb[0] / WHITE_SLAT_REF[0]);
-          og  += wSlat * tg * (sRgb[1] / WHITE_SLAT_REF[1]);
-          ob  += wSlat * tb * (sRgb[2] / WHITE_SLAT_REF[2]);
-        } else if (lum < 0.28){
-          /* 라인타공: 어두운 틈새(lum < 0.28)는 유지하고 나무 살만 톤 변경 */
+          /* 화이트 타공판 실사 자산이 덮은 면은 그대로 쓰고 도장 색만 곱합니다.
+             자산 밖(벽 옆면·윗면 등 사진에 갈색 나무로 찍힌 자리)은 색을 살리지 않고
+             같은 도장 색으로 다시 칠합니다 — 안 그러면 흰 타공판에 갈색 테두리가 남습니다. */
+          const mx = Math.max(tr, tg, tb), mn = Math.min(tr, tg, tb);
+          const sat = mx > 6 ? (mx - mn) / mx : 0;
+          if (sat > 0.12){
+            const gn = Math.min(1.40, lum / 0.55);
+            orr += wSlat * sRgb[0] * gn;
+            og  += wSlat * sRgb[1] * gn;
+            ob  += wSlat * sRgb[2] * gn;
+          } else {
+            orr += wSlat * tr * (sRgb[0] / WHITE_SLAT_REF[0]);
+            og  += wSlat * tg * (sRgb[1] / WHITE_SLAT_REF[1]);
+            ob  += wSlat * tb * (sRgb[2] / WHITE_SLAT_REF[2]);
+          }
+        } else if (lum < 0.15){
+          /* 라인타공: 아주 어두운 틈새(lum < 0.15)만 남기고 나무 살·모서리면은 톤 변경
+             (예전 0.28은 벽의 옆면·윗면까지 사진의 갈색을 그대로 남겨 흰색 타공판에
+              갈색 테두리가 생겼습니다) */
           orr += wSlat * tr; og += wSlat * tg; ob += wSlat * tb;
         } else {
           const gain = Math.min(1.45, lum / 0.52);
@@ -3949,32 +3928,7 @@ function renderPhotoStage(){
           ob  += wFloor * (tb * 0.18 + fRgb[2] * gain * 0.82);
         }
       }
-      /* 하단 몰딩(걸레받이) — 띠 바로 위 벽면과 같은 조명으로 계산해 선택된 몰딩 색을 입힙니다.
-         띠 안쪽의 밝은 윗면·아래 그늘은 사진 비율 그대로 남습니다.
-         메이플(사진에 찍힌 색)이면 덧칠하지 않아 실사 그대로입니다. */
-      if (cS && !isMapleMold){
-        const sk = cS[i];
-        if (sk > 2){
-          const k = Math.min(1, sk / 210);
-          const cx = i % W, cy = (i / W) | 0;
-          const ref = skirtColL[cx] || skirtMeanL;
-          /* 세로 5px 평균으로 사진 입자를 눌러 띠가 지글거리지 않게 */
-          let lu = 0, ln = 0;
-          for (let dy = -2; dy <= 2; dy++){
-            const yy = cy + dy;
-            if (yy < 0 || yy >= H) continue;
-            const pp = (yy * W + cx) * 4;
-            lu += 0.299 * src[pp] + 0.587 * src[pp + 1] + 0.114 * src[pp + 2];
-            ln++;
-          }
-          let f = (ln ? lu / ln : 0.299 * sr + 0.587 * sg + 0.114 * sb) / ref;
-          if (f < 0.93) f = 0.93; else if (f > 1.07) f = 1.07;
-          const g = skirtGain[cx] * f * 0.95;
-          orr = orr * (1 - k) + Math.min(255, mRgb[0] * g) * k;
-          og  = og  * (1 - k) + Math.min(255, mRgb[1] * g) * k;
-          ob  = ob  * (1 - k) + Math.min(255, mRgb[2] * g) * k;
-        }
-      }
+      /* 상·하단 몰딩 띠는 모든 오버레이를 그린 뒤 drawPhotoBands 에서 한 번에 입힙니다 */
       /* 중앙 LED 색온도 — 실내 전체가 그 조명으로 비치는 톤 (밝은 면일수록 영향이 큼) */
       if (ledT){
         const lw = 0.28 + 0.72 * lum;
@@ -3999,7 +3953,7 @@ function renderPhotoStage(){
     ctx.putImageData(out, 0, 0);
     drawPhotoCeilingLight(ctx, W, H);
     drawPhotoWindow(ctx, W, H, state.window);
-    drawPhotoMoldings(ctx, W, H);
+    drawPhotoBands(ctx, W, H);
   });
 }
 
