@@ -3411,6 +3411,13 @@ const PHOTO_LED = {
   '4000': { mul: [1.028, 1.004, 0.938], fix: [255, 248, 231] },   // 주백색 — 따뜻한 아이보리
   '6500': { mul: [0.893, 0.980, 1.145], fix: [228, 242, 255] }    // 주광색 — 시원한 쿨화이트
 };
+/* 실사 화면에서 표면이 갖는 밝기 — 아트보드 리컬러(pixel loop)와 같은 식입니다.
+   띠를 주변 표면과 같은 조명 아래 그리기 위한 기준값으로 씁니다. */
+function photoSurfaceLum(photoL, aRgbL){
+  const lum = Math.min(1, Math.max(0, photoL / 255));
+  if (state.artboard === 'white') return 246 * (0.70 + 0.40 * Math.min(1, lum / 0.70));
+  return aRgbL * Math.min(1.42, lum / 0.68);
+}
 function preloadPhotoWins(){
   const map = {
     '600x800': 'assets/win-600.png?v=9',
@@ -3494,23 +3501,38 @@ function initPhotoCache(cb){
     ];
     /* 걸레받이(하단 몰딩) 띠 — 후면 타공판 아래와 좌·우벽 바닥 경계를 따라갑니다.
        사진 속 하단 몰딩은 메이플로 찍혀 있어, 아트보드 색에 따라 자동 선택된
-       몰딩 색(화이트·메이플·블랙)으로 다시 입히기 위한 마스크입니다. */
-    const SKIRT = [
-      [[0.3753,0.6547],[0.6407,0.6547],[0.6407,0.6667],[0.3760,0.6667]],
-      [[0.3760,0.6547],[0.1020,0.9690],[0.1020,1],[0.3760,0.6667]],
-      [[0.6407,0.6547],[0.9573,0.9690],[0.9573,1],[0.6407,0.6667]]
+       몰딩 색(화이트·메이플·블랙)으로 다시 입히기 위한 마스크입니다.
+       interior-academy-clean.jpg(1500×1125)를 8배 확대해 접합선을 실측했습니다 — 실제
+       걸레받이는 후면 4px · 앞쪽 8px의 얇은 나무 띠 한 줄입니다. (예전 마스크는 후면 14px
+       · 앞쪽 35px로 3~4배 두꺼워 바닥 위로 넓은 띠가 떠 보였습니다.) */
+    const SKIRT_PATH = [
+      [150, 1121, 4.0], [330, 955, 3.4], [564, 740, 2.2],
+      [962, 740, 2.2], [1180, 910, 3.2], [1476, 1151, 3.8]
     ];
     /* 상단 몰딩 띠 — 천장과 만나는 안쪽 상단(후면 위 + 좌·우벽 대각)에 찍힌 메이플 몰딩을
        아트보드 색에 따라 고른 몰딩 색으로 다시 입히기 위한 마스크입니다.
-       좌표는 interior-academy-clean.jpg(1500×1125)를 5~16배 확대해 원본 몰딩의 상·하단
-       경계선을 픽셀 단위로 실측한 값입니다. 좌·우 대각 띠는 앞쪽(화면 위)에서 두껍고
-       후면 모서리로 갈수록 원근 때문에 가늘어지므로(좌 26px→15px · 우 20px→15px) 양 끝
-       폭을 다르게 잡았고, 띠 중심선은 좌 y=0.9045x-107.2 · 우 y=1127-0.77x 입니다. */
-    const TOPMOLD = [
-      [[0.3653,0.3458],[0.6440,0.3458],[0.6440,0.3600],[0.3653,0.3600]],   // 후면 상단 (y 389~405px)
-      [[0.0695,0.0000],[0.0885,0.0000],[0.3680,0.3378],[0.3680,0.3511]],   // 좌벽 상단 (y0에서 x 104~133px → 모서리 x552에서 y 380~395px)
-      [[0.9654,0.0000],[0.6440,0.3378],[0.6440,0.3511],[0.9861,0.0000]]    // 우벽 상단 (y0에서 x 1448~1479px → 모서리 x966에서 y 380~395px)
+       실측(8배 확대): 좌·우 대각 띠는 앞에서 16~19px, 후면 모서리에서 8px로 원근 테이퍼,
+       후면 띠는 높이 9px. 중심선은 좌 y=0.867x-96 · 후면 y=392 · 우 y=392-0.80(x-961). */
+    const TOP_PATH = [
+      [104, -14, 8.6], [220, 95, 8.0], [330, 190, 7.6], [440, 285, 6.2], [561, 394, 4.6],
+      [961, 394, 4.6], [1080, 299, 6.2], [1180, 219, 7.6], [1290, 131, 8.0], [1470, -14, 8.6]
     ];
+    /* 중심선 + 위치별 반폭(px) → 띠 폴리곤. 모서리에서 꺾이는 각도는 이등분선(miter)으로
+       잡고, 띠 양 끝은 화면 밖까지 뻗어 잘린 자리가 보이지 않게 합니다. */
+    const bandPoly = (pts) => {
+      const A = [], B = [];
+      for (let i = 0; i < pts.length; i++){
+        const p0 = pts[Math.max(0, i - 1)], p1 = pts[Math.min(pts.length - 1, i + 1)];
+        const dx = p1[0] - p0[0], dy = p1[1] - p0[1];
+        const len = Math.hypot(dx, dy) || 1;
+        const nx = -dy / len, ny = dx / len;
+        A.push([(pts[i][0] + nx * pts[i][2]) / W, (pts[i][1] + ny * pts[i][2]) / H]);
+        B.push([(pts[i][0] - nx * pts[i][2]) / W, (pts[i][1] - ny * pts[i][2]) / H]);
+      }
+      return A.concat(B.reverse());
+    };
+    const SKIRT = [bandPoly(SKIRT_PATH)];
+    const TOPMOLD = [bandPoly(TOP_PATH)];
     const trace = (x, pts) => {
       x.beginPath();
       pts.forEach(([px, py], i) => i ? x.lineTo(px * W, py * H) : x.moveTo(px * W, py * H));
@@ -3540,13 +3562,37 @@ function initPhotoCache(cb){
       backFull: buildCov(REGIONS.back, false),
       floor: buildCov(REGIONS.floor),
       right: buildCov(REGIONS.right),
-      skirt: buildCov(SKIRT),
-      /* 상단 몰딩은 띠 폭이 15~26px로 얇아 2px 블러로는 안쪽 벽·천장까지 번져 두껍게 보입니다 — 1px만 */
-      top: buildCov(TOPMOLD, false, 1)
+      skirt: buildCov(SKIRT, true, 1.4),
+      /* 상단 몰딩은 띠 폭이 8~19px로 얇아 2px 블러로는 안쪽 벽·천장까지 번져 두껍게 보입니다 — 1px만 */
+      top: buildCov(TOPMOLD, false, 2.0)
     };
-    /* 상단 몰딩 밝기 계수는 원본 사진에서만 뽑습니다 — 측벽 타공판·조명 오버레이가
-       몰딩 위에 덮여도 몰딩 색이 그대로 유지되도록 하는 기준값입니다. */
-    (function buildTopLum(){
+    /* 띠 마스크의 세로줄별 밝기와 윗변 위치를 원본 사진에서 뽑아 둡니다 —
+       띠 색을 바꿀 때 (1) 띠 안쪽 명암 비율 (2) 띠 바로 바깥 표면의 밝기를 기준으로
+       그 표면과 같은 조명 아래 보이는 밝기를 계산합니다. */
+    (function buildBandStats(){
+      const stats = (cov) => {
+        const sum = new Float32Array(W), cnt = new Float32Array(W), edge = new Int32Array(W).fill(-1);
+        for (let y = 0; y < H; y++){
+          const row = y * W;
+          for (let x = 0; x < W; x++){
+            const i = row + x;
+            if (!cov[i]) continue;
+            const p = i * 4;
+            sum[x] += 0.299 * photoCache.orig[p] + 0.587 * photoCache.orig[p + 1] + 0.114 * photoCache.orig[p + 2];
+            cnt[x]++;
+            if (edge[x] < 0) edge[x] = y;
+          }
+        }
+        let total = 0, tn = 0;
+        for (let x = 0; x < W; x++) if (cnt[x]){ sum[x] /= cnt[x]; total += sum[x]; tn++; }
+        const fallback = tn ? total / tn : 60;
+        for (let x = 0; x < W; x++) if (!cnt[x]) sum[x] = fallback;
+        return { colL: sum, edge, mean: fallback };
+      };
+      const top = stats(photoCache.cov.top);
+      const skirt = stats(photoCache.cov.skirt);
+      photoCache.topColL = top.colL;   photoCache.topEdgeY = top.edge;   photoCache.topMeanL = top.mean;
+      photoCache.skirtColL = skirt.colL; photoCache.skirtEdgeY = skirt.edge; photoCache.skirtMeanL = skirt.mean;
       const tm = photoCache.cov.top;
       let tx0 = W, ty0 = H, tx1 = -1, ty1 = -1;
       for (let y = 0; y < H; y++){
@@ -3559,18 +3605,7 @@ function initPhotoCache(cb){
           if (y > ty1) ty1 = y;
         }
       }
-      if (tx1 < 0) return;
-      const lumT = new Uint8Array(W * H);
-      for (let y = ty0; y <= ty1; y++){
-        for (let x = tx0; x <= tx1; x++){
-          const i = y * W + x;
-          if (!tm[i]) continue;
-          const p = i * 4;
-          lumT[i] = Math.round(0.299 * photoCache.orig[p] + 0.587 * photoCache.orig[p + 1] + 0.114 * photoCache.orig[p + 2]);
-        }
-      }
-      photoCache.topLum = lumT;
-      photoCache.topBox = [tx0, ty0, tx1 + 1, ty1 + 1];
+      photoCache.topBox = tx1 < 0 ? null : [tx0, ty0, tx1 + 1, ty1 + 1];
     })();
     /* 중앙등(천장 확산판) 마스크 — 천장 영역의 밝은 픽셀만 부드럽게 */
     const lm = new Uint8Array(W * H);
@@ -3595,9 +3630,14 @@ function initPhotoCache(cb){
    모든 오버레이를 그린 뒤 마지막에 한 번 더 얹습니다. 밝기는 원본 사진 픽셀에서만 뽑습니다. */
 function drawPhotoMoldings(ctx, W, H){
   const cT = photoCache.cov && photoCache.cov.top;
-  const lumT = photoCache.topLum;
+  const src = photoCache.orig;
   const box = photoCache.topBox;
-  if (!cT || !lumT || !box) return;
+  const colL = photoCache.topColL;
+  const edge = photoCache.topEdgeY;
+  if (!cT || !src || !box || !colL || !edge) return;
+  /* 사진에 이미 찍힌 몰딩이 메이플이면 아무것도 덧칠하지 않습니다 — 실사 그대로가 가장 정확합니다. */
+  const m = moldingPick();
+  if (m.v === 'maple') return;
   const x0 = box[0], y0 = box[1], bw = box[2] - box[0], bh = box[3] - box[1];
   if (bw <= 0 || bh <= 0) return;
   const cv = photoCache.moldCv || (photoCache.moldCv = document.createElement('canvas'));
@@ -3605,23 +3645,62 @@ function drawPhotoMoldings(ctx, W, H){
   const mx = cv.getContext('2d', { willReadFrequently: true });
   const id = mx.createImageData(bw, bh);
   const d = id.data;
-  const rgb = photoHexToRgb(moldingPick().hex);
+  const rgb = photoHexToRgb(m.hex);
+  const aRgb = photoHexToRgb(pick(ARTBOARD, state.artboard).hex);
+  const aRgbL = Math.max(1, 0.299 * aRgb[0] + 0.587 * aRgb[1] + 0.114 * aRgb[2]);
+  /* 띠 바로 위(천장 쪽) 표면의 밝기를 세로줄마다 재고, 그 표면이 화면에서 갖는 밝기로 나눠
+     '이 위치의 조명'을 구합니다. 띠는 그 조명 아래 목표 몰딩 색으로 보이도록 그립니다. */
   const led = PHOTO_LED[state.ledTemp] || PHOTO_LED['4000'];
+  const gain = new Float32Array(bw);
+  for (let x = 0; x < bw; x++){
+    const cx = x + x0;
+    const ey = edge[cx];
+    let refL = 0, n = 0;
+    if (ey >= 0){
+      for (let dy = 2; dy <= 10; dy += 2){
+        const yy = ey - dy;
+        if (yy < 0) continue;
+        const p = (yy * W + cx) * 4;
+        refL += 0.299 * src[p] + 0.587 * src[p + 1] + 0.114 * src[p + 2];
+        n++;
+      }
+    }
+    refL = n ? refL / n : 90;
+    /* 그 표면이 화면에서 갖는 밝기 ÷ 그 표면의 반사율 = 이 위치의 조명.
+       띠는 이 조명 아래 목표 몰딩 색으로 보이도록 그립니다. */
+    let g = photoSurfaceLum(refL, aRgbL) / aRgbL;
+    if (g < 0.12) g = 0.12; else if (g > 2.6) g = 2.6;
+    gain[x] = g;
+  }
   for (let y = 0; y < bh; y++){
     const row = (y + y0) * W + x0;
     for (let x = 0; x < bw; x++){
       const i = row + x;
       const k = cT[i];
       if (!k) continue;
-      const lu = lumT[i] / 255;
-      let g = lu / 0.70;
-      if (g < 0.78) g = 0.78; else if (g > 1.18) g = 1.18;
-      const lw = 0.28 + 0.72 * lu;
-      const p = (y * bw + x) * 4;
-      d[p]     = Math.min(255, rgb[0] * g * (1 + (led.mul[0] - 1) * lw));
-      d[p + 1] = Math.min(255, rgb[1] * g * (1 + (led.mul[1] - 1) * lw));
-      d[p + 2] = Math.min(255, rgb[2] * g * (1 + (led.mul[2] - 1) * lw));
-      d[p + 3] = k;
+      const p = i * 4;
+      /* 띠 안쪽의 명암 비율은 사진 그대로 — 밝은 윗면·어두운 그늘은 살리고, 사진 입자(노이즈)는
+         세로 5px 평균으로 눌러 도장면이 지글거리지 않게 합니다. */
+      let lu = 0, ln = 0;
+      for (let dy = -2; dy <= 2; dy++){
+        const yy = y + y0 + dy;
+        if (yy < 0 || yy >= H) continue;
+        const pp = (yy * W + x + x0) * 4;
+        lu += 0.299 * src[pp] + 0.587 * src[pp + 1] + 0.114 * src[pp + 2];
+        ln++;
+      }
+      lu = ln ? lu / ln : src[p];
+      const ref = colL[x + x0] || photoCache.topMeanL;
+      let f = lu / ref;
+      if (f < 0.93) f = 0.93; else if (f > 1.07) f = 1.07;
+      /* 띠는 천장과 같은 면이 아니라 벽에 붙은 좁은 띠라, 천장보다 한 단계 낮게 앉힙니다 */
+      const k2 = gain[x] * f * 0.92;
+      const lw = 0.28 + 0.72 * Math.min(1, (rgb[0] + rgb[1] + rgb[2]) / 3 / 255 * k2);
+      const q = (y * bw + x) * 4;
+      d[q]     = Math.min(255, rgb[0] * k2 * (1 + (led.mul[0] - 1) * lw));
+      d[q + 1] = Math.min(255, rgb[1] * k2 * (1 + (led.mul[1] - 1) * lw));
+      d[q + 2] = Math.min(255, rgb[2] * k2 * (1 + (led.mul[2] - 1) * lw));
+      d[q + 3] = k;
     }
   }
   mx.putImageData(id, 0, 0);
@@ -3741,9 +3820,37 @@ function renderPhotoStage(){
     const cA = photoCache.cov.art, cB = (backArt ? photoCache.cov.backFull : photoCache.cov.back), cF = photoCache.cov.floor, cR = photoCache.cov.right;
 
     const aRgb = photoHexToRgb(pick(ARTBOARD, state.artboard).hex);
+    const aRgbL = Math.max(1, 0.299 * aRgb[0] + 0.587 * aRgb[1] + 0.114 * aRgb[2]);
     const isWhiteArt = state.artboard === 'white';
-    const mRgb = photoHexToRgb(moldingPick().hex);
+    const mold = moldingPick();
+    const mRgb = photoHexToRgb(mold.hex);
+    const isMapleMold = mold.v === 'maple';
     const cS = photoCache.cov.skirt;
+    const skirtColL = photoCache.skirtColL;
+    const skirtMeanL = photoCache.skirtMeanL || 150;
+    /* 걸레받이 위치의 조명 — 띠 바로 위 벽면(사진) 밝기로 계산합니다. */
+    let skirtGain = null;
+    if (cS && !isMapleMold && photoCache.skirtEdgeY && skirtColL){
+      skirtGain = new Float32Array(W);
+      const seg = photoCache.skirtEdgeY, o = photoCache.orig;
+      for (let x = 0; x < W; x++){
+        const ey = seg[x];
+        let refL = 0, nn = 0;
+        if (ey >= 0){
+          for (let dy = 2; dy <= 10; dy += 2){
+            const yy = ey - dy;
+            if (yy < 0) continue;
+            const p = (yy * W + x) * 4;
+            refL += 0.299 * o[p] + 0.587 * o[p + 1] + 0.114 * o[p + 2];
+            nn++;
+          }
+        }
+        refL = nn ? refL / nn : 130;
+        let g = photoSurfaceLum(refL, aRgbL) / aRgbL;
+        if (g < 0.12) g = 0.12; else if (g > 2.6) g = 2.6;
+        skirtGain[x] = g;
+      }
+    }
     const sRgb = photoHexToRgb(pick(SLAT, state.slat).hex);
     const fRgb = photoHexToRgb(pick(FLOOR, state.floor).hex);
     const isPine = state.floor === 'pine';
@@ -3842,15 +3949,30 @@ function renderPhotoStage(){
           ob  += wFloor * (tb * 0.18 + fRgb[2] * gain * 0.82);
         }
       }
-      /* 하단 몰딩(걸레받이) — 사진에 찍힌 메이플을 그대로 쓰지 않고 선택된 몰딩 색으로 */
-      if (cS){
+      /* 하단 몰딩(걸레받이) — 띠 바로 위 벽면과 같은 조명으로 계산해 선택된 몰딩 색을 입힙니다.
+         띠 안쪽의 밝은 윗면·아래 그늘은 사진 비율 그대로 남습니다.
+         메이플(사진에 찍힌 색)이면 덧칠하지 않아 실사 그대로입니다. */
+      if (cS && !isMapleMold){
         const sk = cS[i];
         if (sk > 2){
           const k = Math.min(1, sk / 210);
-          const gain = Math.min(1.18, Math.max(0.62, lum / 0.70));
-          orr = orr * (1 - k) + mRgb[0] * gain * k;
-          og  = og  * (1 - k) + mRgb[1] * gain * k;
-          ob  = ob  * (1 - k) + mRgb[2] * gain * k;
+          const cx = i % W, cy = (i / W) | 0;
+          const ref = skirtColL[cx] || skirtMeanL;
+          /* 세로 5px 평균으로 사진 입자를 눌러 띠가 지글거리지 않게 */
+          let lu = 0, ln = 0;
+          for (let dy = -2; dy <= 2; dy++){
+            const yy = cy + dy;
+            if (yy < 0 || yy >= H) continue;
+            const pp = (yy * W + cx) * 4;
+            lu += 0.299 * src[pp] + 0.587 * src[pp + 1] + 0.114 * src[pp + 2];
+            ln++;
+          }
+          let f = (ln ? lu / ln : 0.299 * sr + 0.587 * sg + 0.114 * sb) / ref;
+          if (f < 0.93) f = 0.93; else if (f > 1.07) f = 1.07;
+          const g = skirtGain[cx] * f * 0.95;
+          orr = orr * (1 - k) + Math.min(255, mRgb[0] * g) * k;
+          og  = og  * (1 - k) + Math.min(255, mRgb[1] * g) * k;
+          ob  = ob  * (1 - k) + Math.min(255, mRgb[2] * g) * k;
         }
       }
       /* 중앙 LED 색온도 — 실내 전체가 그 조명으로 비치는 톤 (밝은 면일수록 영향이 큼) */
