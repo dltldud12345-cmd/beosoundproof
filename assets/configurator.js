@@ -3517,21 +3517,23 @@ function initPhotoCache(cb){
       [[0.3760,0.6547],[0.1020,0.9690],[0.1020,1],[0.3760,0.6667]],
       [[0.6407,0.6547],[0.9573,0.9690],[0.9573,1],[0.6407,0.6667]]
     ];
-    /* 상단 몰딩 띠 — 천장과 만나는 안쪽 상단(후면 위 + 좌·우벽 대각)에도 같은 메이플 몰딩이
-       찍혀 있습니다. 아트보드 색에 따라 자동 선택된 몰딩 색으로 다시 입히기 위한 마스크로,
-       좌·우벽 띠는 벽 쪽 경계선(좌 0.0707+0.8275y · 우 0.9706-0.8928y)에서 실내 쪽으로
-       25px 폭으로 잡고 후면벽 모서리에서 끊습니다. */
+    /* 상단 몰딩 띠 — 천장과 만나는 안쪽 상단(후면 위 + 좌·우벽 대각)에 찍힌 메이플 몰딩을
+       아트보드 색에 따라 고른 몰딩 색으로 다시 입히기 위한 마스크입니다.
+       좌표는 interior-academy-clean.jpg(1500×1125)를 5~16배 확대해 원본 몰딩의 상·하단
+       경계선을 픽셀 단위로 실측한 값입니다. 좌·우 대각 띠는 앞쪽(화면 위)에서 두껍고
+       후면 모서리로 갈수록 원근 때문에 가늘어지므로(좌 26px→15px · 우 20px→15px) 양 끝
+       폭을 다르게 잡았고, 띠 중심선은 좌 y=0.9045x-107.2 · 우 y=1127-0.77x 입니다. */
     const TOPMOLD = [
-      [[0.3753,0.3516],[0.6407,0.3507],[0.6407,0.3618],[0.3753,0.3627]],   // 후면 상단
-      [[0.0707,0.0000],[0.0955,0.0000],[0.3753,0.3380],[0.3753,0.3682]],   // 좌벽 상단
-      [[0.9447,0.0000],[0.9706,0.0000],[0.6407,0.3695],[0.6407,0.3405]]    // 우벽 상단
+      [[0.3653,0.3458],[0.6440,0.3458],[0.6440,0.3600],[0.3653,0.3600]],   // 후면 상단 (y 389~405px)
+      [[0.0695,0.0000],[0.0885,0.0000],[0.3680,0.3378],[0.3680,0.3511]],   // 좌벽 상단 (y0에서 x 104~133px → 모서리 x552에서 y 380~395px)
+      [[0.9654,0.0000],[0.6440,0.3378],[0.6440,0.3511],[0.9861,0.0000]]    // 우벽 상단 (y0에서 x 1448~1479px → 모서리 x966에서 y 380~395px)
     ];
     const trace = (x, pts) => {
       x.beginPath();
       pts.forEach(([px, py], i) => i ? x.lineTo(px * W, py * H) : x.moveTo(px * W, py * H));
       x.closePath();
     };
-    const buildCov = (polys, excl = true) => {
+    const buildCov = (polys, excl = true, blur = 2) => {
       const raw = document.createElement('canvas'); raw.width = W; raw.height = H;
       const rx = raw.getContext('2d', { willReadFrequently: true });
       rx.fillStyle = '#fff';
@@ -3542,7 +3544,7 @@ function initPhotoCache(cb){
       }
       const bl = document.createElement('canvas'); bl.width = W; bl.height = H;
       const bx = bl.getContext('2d', { willReadFrequently: true });
-      bx.filter = 'blur(2px)';
+      bx.filter = `blur(${blur}px)`;
       bx.drawImage(raw, 0, 0);
       const d = bx.getImageData(0, 0, W, H).data;
       const cov = new Uint8Array(W * H);
@@ -3556,7 +3558,8 @@ function initPhotoCache(cb){
       floor: buildCov(REGIONS.floor),
       right: buildCov(REGIONS.right),
       skirt: buildCov(SKIRT),
-      top: buildCov(TOPMOLD, false)
+      /* 상단 몰딩은 띠 폭이 15~26px로 얇아 2px 블러로는 안쪽 벽·천장까지 번져 두껍게 보입니다 — 1px만 */
+      top: buildCov(TOPMOLD, false, 1)
     };
     /* 상단 몰딩 밝기 계수는 원본 사진에서만 뽑습니다 — 측벽 타공판·조명 오버레이가
        몰딩 위에 덮여도 몰딩 색이 그대로 유지되도록 하는 기준값입니다. */
