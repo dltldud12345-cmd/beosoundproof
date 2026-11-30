@@ -448,7 +448,7 @@ function buildPanel(){
       </div>
 
       <div class="row" style="display:block">
-        <div class="rl" style="margin-bottom:8px"><b>문 경첩</b><small>바깥에서 볼 때 경첩이 붙는 쪽 · 문은 바깥으로 열립니다</small></div>
+        <div class="rl" style="margin-bottom:8px"><b>문 경첩</b><small>바깥에서 볼 때 경첩이 붙는 쪽 · 바깥 문은 바깥으로, 안쪽 문은 같은 기둥에서 안으로 90° 열립니다</small></div>
         <div class="seg two">
           ${HINGES.map(h => `<button type="button" data-group="hinge" data-value="${h.v}" aria-pressed="false">${h.label}</button>`).join('')}
         </div>
@@ -1599,7 +1599,7 @@ function initScene(){
     if (o.material) o.material.dispose();
   });
 
-  const hemi = new THREE.HemisphereLight(0xf2f6f8, 0x2b241c, TUNE.hemi);
+  const hemi = new THREE.HemisphereLight(0xf2f6f8, 0x5A5654, TUNE.hemi);
   scene.add(hemi);
   parts.hemi = hemi;
 
@@ -1625,13 +1625,13 @@ function initScene(){
   scene.add(front);
   parts.frontDir = front;
 
-  const fill = new THREE.PointLight(0xffeeda, TUNE.interiorFill, 9, 2);
-  fill.position.set(0, 1.35, 0);
+  const fill = new THREE.PointLight(0xFFF5E9, TUNE.interiorFill, 9, 2);
+  fill.position.set(0, 1.05, 0);
   scene.add(fill);
   parts.fillLight = fill;
 
   // 천장을 고르게 씻어 주는 약한 상향광 (사진의 은은한 천장 톤)
-  const wash = new THREE.DirectionalLight(0xfff0da, 0.34);
+  const wash = new THREE.DirectionalLight(0xFFF7EF, 0.34);
   wash.position.set(0.4, -2.4, 0.6);
   wash.target.position.set(0, 2.2, -0.2);
   scene.add(wash);
@@ -1711,20 +1711,16 @@ function skinMaterial(){
 }
 /* 천장 안쪽 마감 — 벽 아트보드와 **같은 색·같은 펠트 재질**로 통일합니다.
    (예전엔 연베이지 한 색으로 고정돼 블랙·화이트 조합에서 천장만 베이지로 떴습니다 — 2026-11-29 대표님 지적)
-   판 이음선이 없는 천장 전용 텍스처를 그대로 쓰고, 색만 조합의 아트보드 색을 곱합니다. */
+   2026-11-30 대표님 재지적("블랙은 천장·벽체·아트보드가 맞는데 나머지는 또 안 맞다")에 따라,
+   색만 같은 다른 재질(별도 텍스처·범프·거칠기 없음)이던 것을 벽과 **완전히 같은 재질**로 바꿉니다.
+   다르게 두는 것은 텍스처 반복 크기(천장 1.2m 모듈)뿐입니다. */
 function ceilMaterial(){
   const ab = pick(ARTBOARD, state.artboard);
-  const set = ceilSkinSet();
-  const map = set.map.clone(); map.userData._clone = true; map.needsUpdate = true;
-  map.repeat.set(1/1.2, 1/1.2);
-  const lum = ((parseInt(ab.hex.replace('#',''),16) >> 16 & 255) * 0.299
-             + (parseInt(ab.hex.replace('#',''),16) >> 8 & 255) * 0.587
-             + (parseInt(ab.hex.replace('#',''),16) & 255) * 0.114) / 255;
-  return stdMat({
-    color: new THREE.Color(ab.hex), map,
-    roughness: Math.min(1, ab.rough + 0.02), metalness: 0.0,
-    envMapIntensity: lum > 0.72 ? 0.34 : 0.2
+  const m = artboardMaterial(ab.hex, ab.rough);
+  ['map','bumpMap','roughnessMap'].forEach(k => {
+    if (m[k]){ m[k].repeat.set(1/1.2, 1/1.2); m[k].needsUpdate = true; }
   });
+  return m;
 }
 function coreMaterial(){ return stdMat({ color: 0xEDEAE2, roughness: 0.88 }); }
 function glassMaterial(){
@@ -2702,8 +2698,13 @@ function rebuild(){
 
   // 조명
   if (parts.fillLight) parts.fillLight.color.set(ledTempPick().light);
-  if (parts.ceilWash) parts.ceilWash.color.set(ledTempPick().wash || ledTempPick().light);
-  if (parts.ceilWash) parts.ceilWash.intensity = state.ledTemp === '6500' ? 0.42 : 0.34;
+  /* 천장 상향광은 조명 색을 90% 흰색으로 빼서 씨 — 4000K 주백색 워시를 그대로 쓰면
+     아래를 향한 천장 면만 주황으로 물들어 벽과 색이 갈라집니다(2026-11-30 대표님 지적). */
+  if (parts.ceilWash){
+    const wc = new THREE.Color(ledTempPick().wash || ledTempPick().light).lerp(new THREE.Color(0xFFFFFF), 0.90);
+    parts.ceilWash.color.copy(wc);
+    parts.ceilWash.intensity = state.ledTemp === '6500' ? 0.22 : 0.20;
+  }
   buildLights(plan);
 
   // 콘센트 · 스위치
@@ -2759,9 +2760,16 @@ function addDoorHeadFinish(g, o, zOuter){
 
 /* ---- 안쪽 문 (2번째 시스템 방음도어) ----
    슈퍼싱글 플러스(문 면 2중) · 더블(4면 2중)은 같은 개구부에 문이 2짝입니다.
-   blueprint A-101 과 같이 안쪽 문은 바깥 문과 **반대 경첩**으로 **안으로** 열려
-   가까운 옆 내벽에 붙습니다. 안쪽 벽면(2중 벽 안쪽 면)에 문틀·문짝·유리·손잡이·경첩을
-   그대로 세우고, 문 위는 아트보드로 마감합니다. */
+
+   ★ blueprint A-101 평면도 그대로 (2026-11-30 대표님 지시로 도면과 대조해 정정):
+     · 두 짝은 **같은 문틀의 같은 경첩 쪽 기둥**에 달립니다. 안쪽 문은 그 기둥을 축으로
+       **부스 안쪽으로 90° 밀어 열려** 가까운 옆 내벽에 나란히 붙습니다.
+       (도면도 바깥 문과 안쪽 문의 경첩 점을 같은 기둥에 찍고, 안쪽 문짝 선만 안쪽으로 90° 뻗습니다)
+     · 그래서 "바깥에서 우경첩이면 안쪽은 좌경첩"은 **문 안쪽에서 볼 때의 표기**입니다.
+       물리적으로 반대 기둥에 다는 것이 아니라, 안에서 보면 좌우가 뒤집혀 보이는 것입니다.
+       (예전 코드는 물리적으로 반대 기둥에 달아 문짝이 방 한가운데로 떠 있었습니다 — 2026-11-30 정정)
+     · 손잡이는 두 짝 모두 경첩 반대쪽(자유단) — 안쪽에서 열 때 잡는 면이 바깥 손잡이와 같은 쪽입니다.
+   안쪽 벽면(2중 벽 안쪽 면)에 문틀·문짝·유리·손잡이·경첩을 그대로 세우고, 문 위는 아트보드로 마감합니다. */
 function buildInnerDoor(g, o){
   const ab = pick(ARTBOARD, state.artboard);
   const gasket = stdMat({ color: 0x141618, roughness: 0.9 });
@@ -2769,9 +2777,10 @@ function buildInnerDoor(g, o){
   const zIn = T/2 - 0.006;          // 안쪽 벽면 바로 앞
   const jamb = 0.045, transH = 0.15;
   const hingeRightOuter = state.hinge === 'right';
-  const dirOuter = hingeRightOuter ? 1 : -1;
-  const dir = -dirOuter;            // 안쪽 문은 반대 경첩
-  const pivotX = hingeRightOuter ? (o.x0 + o.w - 0.015) : (o.x0 + 0.015);
+  const dir = hingeRightOuter ? 1 : -1;          // 바깥 문과 **같은 기둥** (문 밖에서 볼 때 같은 쪽)
+  const pivotX = hingeRightOuter ? (o.x0 + 0.015) : (o.x0 + o.w - 0.015);
+  const zLeaf = 0.030;              // 문짝 중심 z — 벽 두께 안에서 안쪽 면 쪽으로 (바깥 문짝과 겹치지 않게)
+  const OPEN_IN = Math.PI / 2;      // 안으로 90° (도면과 동일)
 
   /* 2중 벽 안쪽 층 마감 — 바깥 벽을 컷어웨이로 걷어 낸 뒤에도 안쪽 벽면이 그 자리에 남도록,
      문 면의 안쪽 아트보드 면·판 이음·상하단 몰딩을 이 그룹이 그립니다.
@@ -2811,14 +2820,14 @@ function buildInnerDoor(g, o){
   });
   // 상부 트랜섬 (바깥 문과 같은 자리·같은 사양)
   const trans = new THREE.Mesh(new THREE.BoxGeometry(o.w - 0.012, transH, 0.05), white);
-  trans.position.set(o.x0 + o.w/2, o.h - jamb - transH/2 + 0.004, zIn - 0.03);
+  trans.position.set(o.x0 + o.w/2, o.h - jamb - transH/2 + 0.004, zLeaf);
   trans.castShadow = true; trans.receiveShadow = true;
   g.add(trans);
 
   // 문짝
   const leafW = o.w - 0.03, leafH = o.h - jamb - transH + 0.004 - 0.006;
   const pivot = new THREE.Group();
-  pivot.position.set(pivotX, 0.012, zIn - 0.03);
+  pivot.position.set(pivotX, 0.012, zLeaf);
   g.add(pivot);
 
   const glassW = 0.30, glassH = 1.30;
@@ -2869,17 +2878,18 @@ function buildInnerDoor(g, o){
   handle.add(lever2);
   pivot.add(handle);
 
-  // 경첩 (문틀 쪽 고정 경첩 + 문짝 경첩)
+  // 경첩 (문틀 쪽 고정 경첩 + 문짝 경첩) — 안쪽 면 쪽으로 붙어 보이게
   [0.3, 1.0, 1.68].forEach(y => {
     const h = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.105, 0.024), metalMat());
-    h.position.set(dir * 0.004, y, -0.022);
+    h.position.set(dir * 0.004, y, 0.024);
     h.castShadow = true;
     pivot.add(h);
   });
 
-  // 열림 방향 — 바깥 문과 같은 회전량이지만 경첩이 반대쪽이라 **안으로** 열립니다
-  pivot.userData.dir = dirOuter;
-  pivot.rotation.y = state.open ? dirOuter * DOOR_OPEN : 0;
+  /* 열림 방향 — 경첩은 바깥 문과 같은 기둥이지만 회전은 반대(안쪽). 정확히 90°. */
+  pivot.userData.dir = -dir;
+  pivot.userData.openAngle = OPEN_IN;
+  pivot.rotation.y = state.open ? -dir * OPEN_IN : 0;
   g.userData.innerDoorPivot = pivot;
 
   // 문 위 아트보드 마감 (2중 벽 안쪽 면 기준)
@@ -2891,7 +2901,7 @@ function buildInnerDoor(g, o){
 function buildDoor(g, o, slatName){
   const gasket = stdMat({ color: 0x141618, roughness: 0.9 });
   const white = stdMat({ color: 0xF8F5EE, roughness: 0.42, metalness: 0.02, envMapIntensity: 0.75 });
-  const doorZ = -0.012;
+  const doorZ = -0.019;      // 문짝 중심 — 2중 벽 등급에서 안쪽 문짝(z 0.030)과 겹치지 않게 바깥 면 쪽으로
 
   // 문틀 (실내쪽)
   const jamb = 0.045;
@@ -3000,6 +3010,7 @@ function buildDoor(g, o, slatName){
   });
 
   pivot.userData.dir = dir;
+  pivot.userData.openAngle = DOOR_OPEN;
   pivot.rotation.y = state.open ? dir * DOOR_OPEN : 0;
   g.userData.doorPivot = pivot;
   parts.doorPivot = pivot;
@@ -3974,7 +3985,7 @@ function applyViewState(){
   if (interior) updateInteriorVisibility();
   if (parts.fillLight){
     parts.fillLight.intensity = interior ? TUNE.interiorFill : TUNE.interiorFill * 0.16;
-    parts.fillLight.position.set(0, 1.35, 0);
+    parts.fillLight.position.set(0, 1.05, 0);
   }
   if (parts.keyLight) parts.keyLight.intensity = interior ? TUNE.key * 0.55 : TUNE.key;
   if (parts.hemi) parts.hemi.intensity = interior ? TUNE.hemi * 0.7 : TUNE.hemi;
@@ -4122,12 +4133,14 @@ function tick(){
   if (state.view === 'interior') updateInteriorVisibility();
   if (parts.doorPivot){
     const pv = parts.doorPivot;
-    const target = state.open ? pv.userData.dir * DOOR_OPEN : 0;
+    const ang = pv.userData.openAngle || DOOR_OPEN;
+    const target = state.open ? pv.userData.dir * ang : 0;
     if (Math.abs(pv.rotation.y - target) > 0.0015) pv.rotation.y += (target - pv.rotation.y) * 0.16;
   }
   if (parts.innerDoorPivot){
     const pv = parts.innerDoorPivot;
-    const target = state.open ? pv.userData.dir * DOOR_OPEN : 0;
+    const ang = pv.userData.openAngle || DOOR_OPEN;
+    const target = state.open ? pv.userData.dir * ang : 0;
     if (Math.abs(pv.rotation.y - target) > 0.0015) pv.rotation.y += (target - pv.rotation.y) * 0.16;
   }
   if (renderer) renderer.render(scene, camera);
