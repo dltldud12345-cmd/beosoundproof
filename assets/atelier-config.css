@@ -1,0 +1,147 @@
+/* ==========================================================================
+   BEO ATELIER — 3D 시뮬레이터 톤 통일 (2026-12-02)
+   index.html 의 #atelier-layer 와 같은 톤(직각 2px 엣지 · 1px 헤어라인 ·
+   잉크 버튼 · 에디토리얼 타이포)을 configurator 에 덮습니다.
+   ※ 3D 캔버스·조작·실사·견적 로직은 건드리지 않습니다. (assets/configurator.js 그대로)
+   ※ 되돌릴 때는 configurator.html 의 이 <link> 한 줄만 지우면 됩니다.
+   ========================================================================== */
+
+:root{
+  --ink:#101315;
+  --ink-2:#2B3237;
+  --body:#4C565C;
+  --muted:#6E757B;
+  --line:#E3DCD0;
+  --line-soft:#EEE9DF;
+  --paper:#FBF9F5;
+  --cream:#F3EFE6;
+  --cream-2:#E9E2D5;
+  --accent:#2E9C86;
+  --accent-dark:#1E7566;
+  --accent-tint:#F3EFE6;
+  --r:3px;
+  --html:0;
+  --hair:rgba(16,19,21,.12);
+  --hair-soft:rgba(16,19,21,.07);
+}
+body{
+  background:var(--paper);
+  font-family:"Noto Sans CJK KR","Pretendard","Pretendard Variable",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;
+  letter-spacing:-.004em;
+}
+:focus-visible{outline:1px solid var(--ink);outline-offset:3px}
+
+/* ---------------- top bar ---------------- */
+.topbar{
+  height:var(--head-h);
+  background:rgba(251,249,245,.96);
+  border-bottom:1px solid var(--hair);
+  -webkit-backdrop-filter:saturate(140%) blur(18px);backdrop-filter:saturate(140%) blur(18px);
+}
+.brand{justify-self:start;display:inline-flex;align-items:center}
+.brand img{height:24px;width:auto}
+.crumb{
+  justify-self:center;font-size:11.5px;font-weight:700;letter-spacing:.2em;
+  text-transform:uppercase;color:var(--muted);white-space:nowrap;
+}
+.top-acts{gap:7px}
+.top-link{
+  height:36px;padding:0 15px;border-radius:2px;
+  border:1px solid var(--hair);background:transparent;color:var(--ink);
+  font-size:12.5px;font-weight:700;letter-spacing:.01em;gap:7px;
+  transition:background .2s,border-color .2s,color .2s;
+}
+.top-link:hover{border-color:rgba(16,19,21,.42);background:rgba(16,19,21,.04);transform:none;box-shadow:none}
+.top-link.primary{background:var(--ink);border-color:var(--ink);color:#fff}
+.top-link.primary:hover{background:#000;border-color:#000;color:#fff}
+.top-tel{
+  height:36px;padding:0 15px;border-radius:2px;border:1px solid var(--hair);
+  background:transparent;color:var(--ink);font-size:12.5px;font-weight:700;letter-spacing:.02em;
+  font-variant-numeric:tabular-nums;gap:7px;
+}
+.top-tel svg{color:var(--ink);width:13px;height:13px}
+.top-tel:hover{border-color:rgba(16,19,21,.42);background:rgba(16,19,21,.04)}
+@media (max-width:900px){
+  .crumb{display:none}
+  .topbar{grid-template-columns:auto 1fr auto;height:60px}
+  :root{--head-h:60px}
+}
+@media (max-width:700px){ .crumb{display:none} }
+@media (max-width:560px){
+  .topbar{padding:0 14px;gap:8px}
+  .top-link{padding:0 12px;font-size:11.5px;height:34px}
+  .top-tel{width:auto;height:34px;padding:0 11px}
+  .tel-tx{display:none}
+  .brand img{height:22px}
+}
+
+/* ---------------- panel type ---------------- */
+.eyebrow{letter-spacing:.28em;font-weight:700;color:var(--muted)}
+.panel-head h1{font-weight:700;letter-spacing:-.05em}
+.panel-head h1 span{letter-spacing:.14em;color:var(--muted);font-weight:600}
+.sec-h .n{letter-spacing:.14em;color:var(--muted);font-weight:700}
+.sec-h h2{font-weight:700;letter-spacing:-.035em}
+.now-model{border-radius:2px;border-color:var(--hair);font-weight:700}
+.now-model .dot{border-radius:0;width:5px;height:5px;box-shadow:none}
+.model{border-radius:2px;border-color:var(--hair)}
+.model .pill{border-radius:2px;background:var(--cream);color:var(--ink-2);font-weight:700}
+.model[aria-pressed="true"]{box-shadow:none;border-color:var(--ink);background:var(--cream)}
+.preset{border-radius:2px;border-color:var(--hair)}
+.sw{border-radius:2px;border-color:var(--hair)}
+.sw .dot{border-radius:1px}
+.sw[aria-pressed="true"]{box-shadow:none}
+.seg{border-radius:2px;border-color:var(--hair);background:var(--cream)}
+.seg button{border-radius:1px;font-weight:700}
+.seg button[aria-pressed="true"]{box-shadow:none;border:1px solid var(--ink)}
+.pos-block{border-radius:2px;border-color:var(--hair)}
+.switch{border-radius:2px}
+.switch::after{border-radius:1px}
+.sum{border-radius:2px}
+.sum-row dd .chip i{border-radius:1px}
+.sw-circles .cc{border-radius:2px}
+.csw .cc{border-radius:2px;box-shadow:inset 0 0 0 1px rgba(16,19,21,.16)}
+.csw.wood .cc{border-radius:2px}
+.csw[aria-pressed="true"] .cc{box-shadow:0 0 0 2px var(--paper),0 0 0 3.4px var(--ink),inset 0 0 0 1px rgba(0,0,0,.12)}
+.slot,.slot-btn,.cmp-table,.cmp-cmp{border-radius:2px}
+.pos-block .seg{background:#fff}
+
+/* 견적 박스 */
+.quote{border-radius:2px;border-color:var(--hair);background:linear-gradient(180deg,#FFFDFA 0%,var(--cream) 100%)}
+.quote .lab{letter-spacing:.2em;color:var(--muted);font-weight:700}
+.quote .amt{font-weight:700}
+.quote .inc{border-top:1px solid var(--hair-soft)}
+.quote .inc li svg{color:var(--ink);opacity:.45}
+
+/* ---------------- buttons / modal ---------------- */
+.btn{border-radius:2px;font-weight:700;letter-spacing:.01em}
+.btn:hover{transform:none}
+.btn-primary{background:var(--ink);color:#fff;box-shadow:none}
+.btn-primary:hover{background:#000}
+.btn-ink{border-radius:2px}
+.btn-ink2{border-radius:2px;border-color:var(--hair)}
+.btn-ink2:hover{border-color:var(--ink)}
+.panel-foot{background:rgba(251,249,245,.97);border-top-color:var(--hair);box-shadow:0 -14px 30px -30px rgba(16,19,21,.55)}
+.pf-price span{letter-spacing:.16em;font-weight:700}
+.modal{background:rgba(11,14,16,.6)}
+.modal-card{border-radius:2px;border:1px solid var(--hair);box-shadow:0 40px 90px -50px rgba(16,19,21,.7)}
+.modal-card h3{font-weight:700;letter-spacing:-.045em}
+.modal-card textarea{border-radius:2px;border-color:var(--hair);font-family:inherit}
+.lead{border-top:1px solid var(--hair)}
+.lead input[type="text"],.lead input[type="tel"],.lead textarea,.lead select{border-radius:2px;border-color:var(--hair)}
+.lead input:focus,.lead textarea:focus{box-shadow:none;outline:1px solid var(--ink);outline-offset:-1px;border-color:var(--ink)}
+.lead-chk input{accent-color:var(--ink)}
+.lead-done{border-radius:2px;background:var(--cream);border-color:var(--hair)}
+.lead-done b{color:var(--ink)}
+
+/* 무대 위 컨트롤 */
+.views{border-radius:2px}
+.views button{border-radius:1px;font-weight:700}
+.views button[aria-pressed="true"]{box-shadow:none;background:#FBF9F5;font-weight:700}
+.stage-foot .mini{border-radius:2px;font-weight:700}
+.fs-btn{border-radius:2px;font-weight:700}
+.lg{border-radius:2px}
+.hs span{border-radius:2px}
+.stage-fallback img{border-radius:2px}
+.toast{border-radius:2px;font-weight:600}
+.quickviews button{border-radius:2px}
+.stage-load .ring{border-radius:1px}
