@@ -92,6 +92,10 @@ CHECK_JS = r"""
     const h = o.rot ? o.size*0.64*n + o.size*0.5 : o.size*1.35;
     return {x:o.x-w/2, y:o.y-h/2, w, h, txt:t, rot:!!o.rot};
   });
+  // 빈칸 벽 검사 — 숫자가 들어가야 하는 칸과 실제 숫자 자리
+  const cells = (window.__bpCells || []).map(c => ({face:c.face, lbl:String(c.lbl), kind:c.kind,
+                                                    x:c.x, y:c.y, w:c.w, h:c.h, step:!!c.step}));
+  const labels = (window.__bpWallLabels || []).map(o => ({x:o.x, y:o.y, txt:String(o.lbl)}));
   // 라벨 pill 찾기 — rx 를 가진 흰 사각형 + 안쪽 숫자
   const pills = [];
   svg.querySelectorAll('g > rect[rx]').forEach(r => {
@@ -114,9 +118,100 @@ CHECK_JS = r"""
   });
   const texts = [...svg.querySelectorAll('text')].map(t => ({x:+t.getAttribute('x'), y:+t.getAttribute('y'), s:t.textContent}));
   return {W:m.W, D:m.D, grade:m.grade, doorSide:m.doorSide, notch:{on:m.notch.on, cw:m.notch.cw, cd:m.notch.cd, pos:m.notch.pos},
-          sides, win, dims, pills, texts, wl, frame:{ox,oy,sc}, pw:m.W*sc, ph:m.D*sc};
+          sides, win, dims, pills, texts, wl, cells, labels, frame:{ox,oy,sc}, pw:m.W*sc, ph:m.D*sc};
 }
 """
+
+# A-102 바닥·천장 — 판 칸 라벨 · 천장 15T 띠 · 겹수 규칙
+FLOOR_JS = r"""
+() => {
+  const m = window.__bp;
+  const svg = document.querySelector('.sheet-wrap[data-sheet="flr"] svg');
+  const texts = svg ? [...svg.querySelectorAll('text')].map(t => t.textContent.trim()) : [];
+  return {W:m.W, D:m.D, notch:m.notch.on, cw:m.notch.cw, cd:m.notch.cd,
+          ceil:{span:m.ceil.span, len:m.ceil.len, axis:m.ceil.axis, spanAxis:m.ceil.spanAxis,
+                pieces:m.ceil.pieces.map(p=>({w:p.w, l:p.l, lens:p.lens}))},
+          bands:(m.ceilBands||[]).map(b=>({w:b.w, l:b.l, plies:b.plies, at:b.at})),
+          JOINT:m.JOINT, JOINT_IN:m.JOINT_IN, CEIL_2PLY:m.CEIL_2PLY, MOD:m.MOD,
+          cells:(window.__bpPanelCells||[]).map(c=>({box:c.box, lbl:c.lbl, x:c.x, y:c.y, w:c.w, h:c.h, size:c.size, rot:c.rot})),
+          marks:(window.__bpBandMarks||[]).map(b=>({at:b.at, a:b.a, b:b.b, label:b.label})),
+          rows:(window.__bpTableRows||[]).map(r=>({cells:(r.cells||[]).map(String), band:!!r.band})), texts};
+}
+"""
+
+
+def check_floorceil(page, U, case_qs, name=None):
+    """A-102 — ① 모든 판 칸에 규격 라벨 ② 천장 15T 띠를 그림에 실제로 그림 ③ 겹수 규칙 ④ 수량표 행."""
+    page.goto(U + '?' + case_qs)
+    page.wait_for_timeout(700)
+    d = page.evaluate(FLOOR_JS)
+    return assert_floorceil(d), d
+
+
+def assert_floorceil(d):
+    errs = []
+    W, D = d['W'], d['D']
+    two = max(W, D) >= 2400 - 0.5                    # 확정 규칙: 천장 길이 2,400 이상 → 15T 2겹
+    if bool(d['CEIL_2PLY']) != two:
+        errs.append('15T 겹수 규칙: CEIL_2PLY=%s 인데 길이 %s → %s' % (d['CEIL_2PLY'], max(W, D), two))
+    jwant = 30 if two else d['JOINT_IN']
+    if abs(d['JOINT'] - jwant) > 0.5:
+        errs.append('이음 여유 %s ≠ %s (겹수 %s)' % (d['JOINT'], jwant, '2' if two else '1'))
+
+    # ① 판 칸 라벨 — 그려진 칸마다 숫자가 있어야 한다
+    if d['notch'] and not d['cells']:
+        errs.append('판 칸 목록이 없음 — 라벨 검수 불가 (window.__bpPanelCells)')
+    for c in d['cells']:
+        if not str(c['lbl']).strip():
+            errs.append('빈 판 칸: %s' % c)
+            continue
+        hit = [t for t in d['texts'] if t == c['lbl']]
+        if not hit:
+            errs.append('%s: 칸 %s 라벨 없음 (빈 칸으로 그려짐)' % (c['box'], c['lbl']))
+        if c['size'] < 3.5:
+            errs.append('%s: %s 글자 %spx — 너무 작음' % (c['box'], c['lbl'], round(c['size'], 2)))
+
+    # ② 천장 띠 — 모델 이음매 수 == 그림 띠 수, 라벨 표기 확인
+    bands, marks = d['bands'], d['marks']
+    if d['ceil']['span'] > 700 and not bands:
+        errs.append('천장 15T 띠 목록이 비었다 (폭 합 %s)' % d['ceil']['span'])
+    if bands and not marks:
+        errs.append('천장 15T 띠가 그림에 없음 (모델 %d곳)' % len(bands))
+    if len(marks) != len(bands):
+        errs.append('천장 띠 %d개 그려짐 ≠ 모델 %d곳' % (len(marks), len(bands)))
+    jl = '15T×2' if two else '15T'
+    for b in bands:
+        if abs(b['w'] - d['JOINT']) > 0.5:
+            errs.append('띠 폭 %s ≠ 이음 %s' % (b['w'], d['JOINT']))
+    for mk in marks:
+        if mk['label'] != jl:
+            errs.append('띠 라벨 %s ≠ %s' % (mk['label'], jl))
+    if marks and jl not in d['texts']:
+        errs.append('띠 라벨 %s 가 그림 글자에 없음' % jl)
+
+    # ③ 겹수 표기 — 그림 머리말·수량표 비고
+    want_note = '2겹(30)' if two else '1겹(15)'
+    band_rows = [r['cells'] for r in d['rows'] if r.get('band')]
+    if bands:
+        if not band_rows:
+            errs.append('수량표에 15T 띠 행 없음')
+        else:
+            if not any(want_note in r[3] for r in band_rows):
+                errs.append('수량표 띠 비고에 %s 없음: %s' % (want_note, [r[3] for r in band_rows]))
+            # 띠 행 규격 = 띠 폭 × 길이 (모델과 일치)
+            specs = set('%s×%s' % (b['w'], b['l']) for b in bands)
+            have = set(r[1] for r in band_rows)
+            if not specs <= have:
+                errs.append('수량표 띠 규격 %s ≠ 모델 %s' % (sorted(have), sorted(specs)))
+            # 수량 합 == 모델 개수
+            try:
+                tot = sum(int(r[2].replace('장', '').strip()) for r in band_rows)
+                if tot != len(bands):
+                    errs.append('수량표 띠 수량 합 %d ≠ 이음 %d곳' % (tot, len(bands)))
+            except Exception:
+                pass
+    return errs
+
 
 
 def check_one(page, U, case_qs):
@@ -188,10 +283,32 @@ def check_one(page, U, case_qs):
     if not (d.get('wl') or []):
         errs.append('벽 안 판넬 숫자 없음')
 
+    # 4-2) 빈칸 벽 — 숫자가 들어가야 하는 벽 칸마다 숫자가 그려졌는지 (2026-12-02)
+    labels = d.get('labels') or []
+    if not (d.get('cells') or []):
+        errs.append('벽 칸 목록이 없음 — 빈칸 벽 검수 불가 (window.__bpCells)')
+    for c in d.get('cells') or []:
+        if not str(c['lbl']).strip():
+            errs.append('빈 벽 칸: %s' % c)
+            continue
+        if c['w'] < 0.8 or c['h'] < 0.8:
+            continue
+        cx0, cy0 = c['x'] - 1.6, c['y'] - 1.6
+        cx1, cy1 = c['x'] + c['w'] + 1.6, c['y'] + c['h'] + 1.6
+        ok = any(l['txt'] == c['lbl'] and cx0 <= l['x'] <= cx1 and cy0 <= l['y'] <= cy1 for l in labels)
+        if not ok:
+            errs.append('%s: 벽 칸 %s 숫자 없음(빈칸 벽)' % ('단차' if c.get('step') else c['face'], c['lbl']))
+
     # 5) 글자가 도면 밖
     for t in d['texts']:
         if t['x'] < 8 or t['x'] > 794 - 8 or t['y'] < 8 or t['y'] > 1123 - 8:
             errs.append('글자 도면 밖: "%s" (%.0f,%.0f)' % (t['s'], t['x'], t['y']))
+
+    # 6) A-102 — 판 칸 라벨 · 천장 15T 띠 · 겹수 규칙 · 수량표
+    try:
+        errs += assert_floorceil(page.evaluate(FLOOR_JS))
+    except Exception as ex:
+        errs.append('A-102 검사 실패: %s' % str(ex)[:50])
     return errs, d
 
 
@@ -252,6 +369,31 @@ def main():
                 svg = page.query_selector('.sheet-wrap[data-sheet="plan"] svg')
                 if svg:
                     svg.screenshot(path=os.path.join(a.shots, name + '.png'))
+
+        # 천장 15T 띠 · 2,400 전후 규칙 — 길이 2,000 / 2,400 / 3,000 / 3,600 × 코너 없음·있음
+        len_cases = []
+        for L in (2000, 2400, 3000, 3600):
+            len_cases.append((qs(L, 2000, 'double', 'none', 'none', 'front')[0], 'ceil_%d' % L))
+            len_cases.append((qs(L, 2000, 'double', 'back-right', 'none', 'front')[0], 'ceil_%d_notch' % L))
+        print('\n-- 천장 15T 띠 · 2,400 전후 규칙 --')
+        for i, (q, name) in enumerate(len_cases, 1):
+            errs_l = []
+            d = None
+            page.on('pageerror', lambda e, bag=errs_l: bag.append(str(e)))
+            try:
+                errs, d = check_floorceil(page, U, q)
+            except Exception as ex:
+                errs = ['검사 실패: %s' % str(ex)[:40]]
+            errs += errs_l
+            two = '15T×2(30)' if (d and d.get('CEIL_2PLY')) else '15T(15)'
+            status = 'OK ' if not errs else 'FAIL'
+            print('[%2d/%2d] %s %-16s 천장 길이 %s · 띠 %d곳 · %s' % (
+                i, len(len_cases), status, name, max(d['W'], d['D']) if d else '?',
+                len(d.get('bands') or []) if d else 0, two))
+            for e in errs[:6]:
+                print('        - ' + e)
+            if errs:
+                fails += 1
         br.close()
     shutil.rmtree(tmpdir, ignore_errors=True)
     print('\n== %d 조합 중 %d 조합 실패 ==' % (len(cases), fails))

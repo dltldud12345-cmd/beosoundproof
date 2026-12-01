@@ -1614,6 +1614,30 @@ function buildModel(inp){
   { for(let i=0;i<spanRanges.length-1;i++){ spanJoints.push(Math.round(spanRanges[i].b), Math.round(spanRanges[i].b+JOINT)); } }
   const nearJoint = (p, js) => js.find(j => Math.abs(p - j) <= holeR) || null;
 
+  /* --- 천장 15T 합판 세움 띠 — 판 이음마다 한 줄 ----------------------------
+     폭 = 이음 여유(2,400 이상이면 30 = 15T×2겹 · 미만이면 15 = 15T 1겹),
+     길이 = 판이 깔린 구간(코너 기둥을 따낸 이음선은 그 구간만 남는다).
+     재단표·수량표가 이 목록을 그대로 적고, 도면도 이 목록대로 띠를 그린다. */
+  const ceilBands = (()=>{
+    const out = [];
+    const plies = CEIL_2PLY ? 2 : 1;
+    if(ceilGrid){
+      for(let i=0;i<ceilGrid.length-1;i++){
+        const c0 = ceilGrid[i], c1 = ceilGrid[i+1];
+        const off = Math.abs(c0.b % MOD);
+        if(off > 0.5 && Math.abs(off - MOD) > 0.5) continue;   // 600 판 경계만 (코너 따낸 선은 이음 아님)
+        c0.runs.forEach(r0=> c1.runs.forEach(r1=>{
+          const a = Math.max(r0.a, r1.a), b = Math.min(r0.b, r1.b);
+          if(b - a > 1) out.push({w: JOINT, l: Math.round(b - a), plies, at: Math.round(c0.b), face:'span'});
+        }));
+      }
+    } else {
+      for(let i=0;i<cWidths.length-1;i++)
+        out.push({w: JOINT, l: Math.round(cLen), plies, at: Math.round(spanRanges[i].b), face:'span'});
+    }
+    return out;
+  })();
+
   /* --- COB 매립등 2구 — 실제 천장판 한 장 안으로 정렬 ------------------------
      현장 규칙: 등 2구는 한 천장판에 뚫는다 — 판 하나를 잡고 치수 점을 찍어 한 번에
      타공하기 때문(2026-11-24 대표님). 면 3등분(1/3·2/3)은 기본값으로 두고, 그 자리가
@@ -2059,7 +2083,7 @@ function buildModel(inp){
     winBig, winBelow, winAbove, winTopBand, winLowBand, winStack, winStackTxt, winBottomY,
     lenSplit: LSPLIT, lenSplits, ceilLens,
     floor:{l1:f1, l2:f2}, floorGrid: notch.on ? {x:f1, y:f2} : null,
-    ceilGrid,
+    ceilGrid, ceilBands, CEIL_2PLY,
     ceil:{pieces:ceilPieces, alongLong:ceilAlongLong, span:cSpan, len:cLen, spanAxis:ceilSpanAxis, axis:ceilGrainAxis, grainTxt:(W===D ? '정사각' : (ceilAlongLong ? '긴 변' : '짧은 변'))},
     cut: cutList, bom, boardTotal, stockCount,
     perimSpan, floorArea, wallArea, extArea, extLen, extFaces, extExcl, extTxt, extCornerN,
@@ -2141,6 +2165,20 @@ function tagWidth(label,size){
   },0);
   return em*size + size*0.72;
 }
+/* 칸 숫자 크기 — 칸의 길이·두께에 맞는 최대 글자 크기를 구한다.
+   자연 방향(가로 벽 = 가로쓰기 · 세로 벽 = 눕혀쓰기)을 우선하고, 길이가 모자라면
+   반대 방향으로 돌려 넣는다. 아주 좁은 자투리 칸에서도 숫자를 생략하지 않는다.
+   (2026-12-02 대표 지시 — "빈칸벽은 뭐야?" · 80 자투리 행 숫자 누락 수정) */
+function cellLabelFit(lbl, w, h, maxSize, naturalRot){
+  const per = tagWidth(lbl, 1) || 1;                 // 1px 당 글자 폭
+  const fit = (len, thick) => Math.min(maxSize, (len*0.94)/per, thick/1.34);
+  const rot0 = naturalRot || 0;
+  const szNat = fit(rot0 ? h : w, rot0 ? w : h);
+  const szAlt = fit(rot0 ? w : h, rot0 ? h : w);
+  const useNat = szNat >= szAlt*0.92;
+  return {size: Math.max(3.6, useNat ? szNat : szAlt), rot: useNat ? rot0 : (rot0 ? 0 : -90)};
+}
+
 /* 라벨 필(pill) — 해치·경계선 위에서도 숫자가 또렷하게 */
 function tag(cx,cy,label,o={}){
   const size = o.size||8, w = o.w || tagWidth(label,size), h = size*1.44;
@@ -2431,6 +2469,7 @@ function sheetPlan(m){
   const EDGE = '#14171A';
   const S = k => m.sides.find(x=>x.k===k);
   const pendingWallLabels = [];      // 벽체 칸 숫자 — 해치 위에 마지막에 올린다
+  const drawnCells = [];             // 검수용 — 숫자가 들어가야 하는 벽 칸 (빈칸 벽 검사)
 
   /* 내부 바탕 + 내부 마감 9T 기준선 */
   s += R(ox,oy,pw,ph,{fill:'#fff',stroke:'none'});
@@ -2506,15 +2545,12 @@ function sheetPlan(m){
       const cMid = it.at + it.w/2;
       const cc   = isH ? ox + cMid*sc : oy + cMid*sc;
       const cx   = isH ? cc : rx+rw/2, cy = isH ? ry+rh/2 : cc;
+      /* 칸 길이가 모자라면 벽 두께 방향으로 눕혀 넣고, 그래도 좁으면 글자를 줄인다 —
+         숫자가 빠진 '빈칸 벽'이 생기지 않게 (2026-12-02 대표 지적) */
       const szMax = Math.min(th*0.60, 9.8);
-      let size = 0, rot = isH ? 0 : -90;
-      if(tagWidth(lbl, szMax) <= span*0.86) size = szMax;
-      else {
-        /* 길이가 모자라는 좁은 자투리 — 벽 두께 방향으로 눕혀 넣는다 */
-        const sz2 = Math.max(5.8, Math.min(th*0.72, 8.6));
-        if(tagWidth(lbl, sz2) <= th*0.94){ size = sz2; rot = isH ? -90 : 0; }
-      }
-      if(size) pendingWallLabels.push({x:cx, y:cy, lbl, size, rot, win: it.kind==='win'});
+      const fitL = cellLabelFit(lbl, span, th, szMax, isH ? 0 : -90);
+      pendingWallLabels.push({x:cx, y:cy, lbl, size:fitL.size, rot:fitL.rot, win: it.kind==='win'});
+      drawnCells.push({face:sd.k, x:Math.min(rx,rx+rw), y:Math.min(ry,ry+rh), w:Math.abs(rw), h:Math.abs(rh), lbl, kind:it.kind});
     });
 
     out += R(b.x, b.y, b.w, b.h, {fill:'none', stroke:EDGE, sw:2.1});
@@ -2556,15 +2592,12 @@ function sheetPlan(m){
       const lTh = isH ? bh : bw;
       const lLbl = String(Math.round(p.w));
       const lszMax = Math.min(lTh*0.60, 9.8);
-      let lsize = 0, lrot = isH? 0 : -90;
-      if(tagWidth(lLbl, lszMax) <= ln*0.86) lsize = lszMax;
-      else {
-        const sz2 = Math.max(5.8, Math.min(lTh*0.72, 8.6));
-        if(tagWidth(lLbl, sz2) <= lTh*0.94){ lsize = sz2; lrot = isH? -90 : 0; }
-      }
-      if(lsize) pendingWallLabels.push({x: isH ? bx + p.at*sc + ln/2 : bx + bw/2,
-                                         y: isH ? by + bh/2 : by + p.at*sc + ln/2,
-                                         lbl:lLbl, size:lsize, rot:lrot});
+      const lfit = cellLabelFit(lLbl, ln, lTh, lszMax, isH ? 0 : -90);
+      pendingWallLabels.push({x: isH ? bx + p.at*sc + ln/2 : bx + bw/2,
+                              y: isH ? by + bh/2 : by + p.at*sc + ln/2,
+                              lbl:lLbl, size:lfit.size, rot:lfit.rot});
+      drawnCells.push({face:st.k, x: isH ? bx + p.at*sc : bx, y: isH ? by : by + p.at*sc,
+                       w: isH ? ln : bw, h: isH ? bh : ln, lbl:lLbl, kind:p.kind, step:true});
     });
     s += R(bx, by, bw, bh, {fill:'none', stroke:EDGE, sw:2.1});
   });
@@ -2844,6 +2877,7 @@ function sheetPlan(m){
   });
   /* 검수용 — 벽 안 숫자 위치(칸 밖으로 삐져나오거나 서로 겹치는지) */
   window.__bpWallLabels = pendingWallLabels.map(o=>({x:o.x, y:o.y, size:o.size, lbl:o.lbl, rot:o.rot}));
+  window.__bpCells = drawnCells;
   /* 내벽 판 폭 — 같은 규칙의 작은 숫자(초록). 외벽 숫자보다 한 단계 작게 두어 주역을 해치지 않는다 */
   pendingInnerLabels.forEach(o=>{
     const rr = o.rr;
@@ -3354,6 +3388,7 @@ function ceilSplitPanel(m, x, y, w, h){
   const bandW = Math.max(J*sc, 3.8);
   for(let i=0;i<nB-1;i++){
     const c0 = (posOf(i) + pieces[i].w + J/2)*sc;
+    bandMarks.push({at:Math.round(posOf(i)+pieces[i].w), a:0, b:Math.round(LEN), label:JT});
     if(along){
       s += R(ox, oy + c0 - bandW/2, pw, bandW, {fill:BAND, stroke:'#8A5A20', sw:0.5, op:0.97});
       s += tag(ox + pw*0.5, oy + c0, JT, {size:4.9, fill:'#5E360C', bg:'#FFF6E6', bgop:0.99, stroke:'#C08A4A', sw:0.35});
@@ -3606,6 +3641,8 @@ function cobCeilPanel(m, x, y, w, h){
 }
 
 /* 코너 기둥을 따낸 ㄱ자 판 분할 — 600 열마다 실제로 덮이는 구간만 그린다 */
+const panelCells = [];        // 검수용 — 판 칸과 그 규격 라벨 (A-102)
+const bandMarks = [];         // 검수용 — 천장 15T 띠로 그린 자리
 function panelNotch(m, grid, axis, box, opts){
   const {x,y,w,h} = box;
   const o = opts||{};
@@ -3634,15 +3671,51 @@ function panelNotch(m, grid, axis, box, opts){
         else          { rx = X(acc); ry = Y(c.a); rw = len*sc; rh = c.w*sc; }
         s += R(rx, ry, rw, rh, {fill: o.fill||'#FFFDF8', stroke:INK, sw:0.6});
         const lbl = Math.round(c.w)+'×'+Math.round(len);
-        const tsz = 5.2, tw = tagWidth(lbl, tsz);
-        if(rw >= tw+2 && rh >= 8) s += T(rx+rw/2, ry+rh/2+1.8, lbl, {size:tsz, anchor:'middle', mono:true, fill:'#3B4248'});
-        else if(rh >= tw+2 && rw >= 5.5) s += `<g transform="rotate(-90 ${n(rx+rw/2)} ${n(ry+rh/2)})">${T(rx+rw/2, ry+rh/2+1.8, lbl, {size:tsz, anchor:'middle', mono:true, fill:'#3B4248'})}</g>`;
+        /* 좁은 행(80 자투리 등)도 생략하지 않는다 — 행 높이에 맞춰 글자를 줄이거나 눕힌다.
+           (2026-12-02 대표 지적 — 바닥 2층 80 행이 빈 띠로만 그려진 건) */
+        const fitL = cellLabelFit(lbl, rw, rh, 5.2, 0);
+        s += `<g transform="rotate(${fitL.rot} ${n(rx+rw/2)} ${n(ry+rh/2)})">`
+           + T(rx+rw/2, ry+rh/2+fitL.size*0.36, lbl, {size:fitL.size, anchor:'middle', mono:true,
+               fill:'#3B4248', halo: 1.2})
+           + `</g>`;
+        panelCells.push({box:o.title||'', lbl, x:rx, y:ry, w:rw, h:rh, size:fitL.size, rot:fitL.rot});
         acc += len;
       });
       if(axis==='x') s += L(X(c.b), Y(r.a), X(c.b), Y(r.b), {stroke:INK, sw:1.1});
       else           s += L(X(r.a), Y(c.b), X(r.b), Y(c.b), {stroke:INK, sw:1.1});
     });
   });
+
+  /* 판 이음 띠 — 천장 15T 합판 세움 띠를 실제 띠(얇은 직사각형 + 라벨)로 그린다.
+     이음은 600 판 경계에만 생기고, 코너 기둥을 따낸 선은 이음이 아니다.
+     덮는 길이는 양쪽 판이 같이 깔린 구간(run 교집합)만 — 기둥 자리는 띠도 없다. */
+  if(o.bands && o.bands.label){
+    const bj = o.bands, Jmm = +bj.w || 0;
+    if(Jmm > 0){
+      const bw = Math.max(Jmm*sc, 3.4);
+      for(let i=0;i<grid.length-1;i++){
+        const c0 = grid[i], c1 = grid[i+1];
+        const off = Math.abs(c0.b % m.MOD);
+        if(off > 0.5 && Math.abs(off - m.MOD) > 0.5) continue;
+        const spans = [];
+        c0.runs.forEach(r0=> c1.runs.forEach(r1=>{
+          const a = Math.max(r0.a, r1.a), b = Math.min(r0.b, r1.b);
+          if(b - a > 1) spans.push([a, b]);
+        }));
+        spans.forEach(([a, b])=>{
+          const ln = (b - a)*sc;
+          bandMarks.push({at:Math.round(c0.b), a:Math.round(a), b:Math.round(b), label:bj.label});
+          if(axis==='x'){
+            s += R(X(c0.b)-bw/2, Y(a), bw, ln, {fill:bj.fill, stroke:bj.stroke, sw:0.5, op:0.97});
+            if(ln > 22) s += tag(X(c0.b), Y((a+b)/2), bj.label, {size:4.9, fill:'#5E360C', bg:'#FFF6E6', bgop:0.99, stroke:bj.stroke, sw:0.35, rot:-90});
+          } else {
+            s += R(X(a), Y(c0.b)-bw/2, ln, bw, {fill:bj.fill, stroke:bj.stroke, sw:0.5, op:0.97});
+            if(ln > 22) s += tag(X((a+b)/2), Y(c0.b), bj.label, {size:4.9, fill:'#5E360C', bg:'#FFF6E6', bgop:0.99, stroke:bj.stroke, sw:0.35});
+          }
+        });
+      }
+    }
+  }
 
   /* 치수 — 전체 · 열 폭 체인 · 코너 기둥 */
   s += dimH(X(0), X(m.W), Y(m.D)+13, String(m.W), {size:6.4, ext1:Y(m.D)});
@@ -3667,7 +3740,17 @@ function panelNotch(m, grid, axis, box, opts){
   return s;
 }
 
+/* 천장 15T 세움 띠 표기 — 2,400 이상이면 2겹(30), 미만이면 1겹(15) */
+function ceilJointTxt(m){ return m.CEIL_2PLY ? '15T×2' : '15T'; }
+/* 천장 폭 체인 문구 — 코너 따냄이면 이음은 600 열 경계에만 생긴다 */
+function ceilWidthTxt(m){
+  const JT = ceilJointTxt(m);
+  if(m.ceilGrid) return m.ceilGrid.map(c=>Math.round(c.w)).join('·') + ' (600 열마다 ' + JT + ')';
+  return (m.ceil.pieces||[]).map(p=>Math.round(p.w)).join(' · '+JT+' · ');
+}
+
 function sheetFloorCeil(m){
+  panelCells.length = 0; bandMarks.length = 0;
   let s = sheetHead('A-102','바닥 2겹 · 천장 마블폼 45T 2겹 분할도','FLOOR 60T+15T×2 & CEILING 45T×2 · 천장 2400 초과 '+ceilSplitName+' 분할 · 바닥 '+splitModeName(m.lenSplit)+' · '+(m.lightMode==='rail'? '레일등':'COB 매립등 2구')+' + 중앙등 위치');
   s += pageNo('A-102',sheetSeq('flr'),PAGE_TOTAL);
   const boxW = (SW-2*M-30)/2;
@@ -3686,8 +3769,9 @@ function sheetFloorCeil(m){
       {title:'바닥 2층 (상판) · 코너 따냄', sub:'가로 결 · 1층과 교차 · 길이 '+m.W+' − 코너 '+m.notch.cw, fill:'#FBF8F2'});
     s += panelNotch(m, m.ceilGrid, m.ceil.spanAxis, {x:xL, y:ROW2_Y, w:boxW, h:CEIL_H},
       {title:'천장 마블폼 45T 분할 · 코너 따냄',
-       sub:'결 '+(m.ceil.grainTxt||(m.ceil.alongLong?'긴 변':'짧은 변'))+(m.ceilAuto? ' (라인타공 면 자동)':'')+' · 2겹 · 판 사이 15T 띠 · 2400 초과 반씩 대칭',
-       note:'※ 코너 기둥 자리는 판을 깔지 않습니다 — 이음선 한가운데, 매립등 일자 배치', fill:'#FBFAF7'});
+       sub:'결 '+(m.ceil.grainTxt||(m.ceil.alongLong?'긴 변':'짧은 변'))+(m.ceilAuto? '(자동)':'')+' · 2겹 · 폭 합 '+m.ceil.span+' · '+ceilWidthTxt(m),
+       note:'※ 600 열 이음마다 '+ceilJointTxt(m)+' 띠 · 2400 초과 반씩 대칭 · 코너 자리는 판·띠 없음 · 매립등 일자',
+       bands:{w:m.JOINT, label:ceilJointTxt(m), fill:'#D99A4E', stroke:'#8A5A20'}, fill:'#FBFAF7'});
   } else {
   s += breakdown(m.W, m.D, m.floor.l1, 'v', {x:xL, y:ROW1_Y, w:boxW, h:ROW1_H, title:'바닥 1층 (하판)', sub:'세로 결 · 폭 '+m.MOD+' 모듈 · 길이 '+m.D, hatch:'#fff'});
   s += breakdown(m.W, m.D, m.floor.l2, 'h', {x:xR, y:ROW1_Y, w:boxW, h:ROW1_H, title:'바닥 2층 (상판)', sub:'가로 결 · 1층과 교차 · 길이 '+m.W, hatch:'#FBF8F2'});
@@ -3706,6 +3790,12 @@ function sheetFloorCeil(m){
   m.cut.filter(c=>c.group==='바닥 15T (2겹 교차)').forEach(p=>rows.push({cells:['15T', p.w+'×'+p.l, p.qty+' 장', shortNote(p)]}));
   rows.push({type:'group', label:'천장 마블폼 45T · 15T 띠'});
   m.cut.filter(c=>c.group==='천장 마블폼 45T').forEach(p=>rows.push({cells:['45T×2', p.w+'×'+p.l, p.qty+' 장', p.note.indexOf('긴 변')>=0? '긴 변 결':'짧은 변 결']}));
+  /* 15T 세움 띠 수량 — 판 이음마다 (규격 띠 폭 × 길이 · 1겹/2겹) */
+  merge((m.ceilBands||[]).map(b=>({w:b.w, l:b.l}))).forEach(b=>{
+    const plies = (m.ceilBands.find(x=>x.w===b.w && x.l===b.l)||{}).plies || (m.CEIL_2PLY?2:1);
+    rows.push({band:true, cells:['15T'+(plies>1?'×2':''), b.w+'×'+b.l, b.qty+' 장',
+      (plies>1? '2겹(30)':'1겹(15)')+' · 600 열 이음'+(b.l>2400? ' · 원판 이음':'')]});
+  });
 
   const tRows = rows.length;
   const t = svgTable(xR, ROW2_Y, boxW, [
@@ -3733,6 +3823,10 @@ function sheetFloorCeil(m){
     : '· 천장 '+m.ceil.len+' (2400 이하 — 길이 분할 없음) · 600 폭 열 '+m.ceil.pieces.length+'개 · 아트보드 1장');
   calc.push('· 천장 2400 초과 시 반씩 대칭 분할 — 2475 → 1238 + 1237, 이음선이 한가운데 오고 매립등은 양쪽 절반 중앙에 일자 배치');
   calc.push('· 천장 이음선은 한가운데 고정 — 반씩 대칭으로 잘라 매립등을 양쪽 절반 중앙에 일자 배치');
+  { const bnd = merge((m.ceilBands||[]).map(b=>({w:b.w, l:b.l})));
+    if(bnd.length) calc.push('· 천장 15T 세움 띠 : 600 열 이음 '+(m.ceilBands.length)+'곳 → '
+      + bnd.map(b=>b.w+'×'+b.l+' '+b.qty+'장').join(' · ')
+      + (m.CEIL_2PLY? ' (2,400 이상 15T×2겹 · 이음매 30)':' (2,400 미만 15T 1겹 · 이음매 15)')); }
   calc.push('· 자투리 판 폭이 30㎜ 미만이면 600 판 한 장을 줄여 그 판에 합쳐 재단');
   calc.push('· 시공 순서 : 바닥 1층 깔기 → 2층 교차 → 벽체 → 천장 마블폼 45T');
   /* 도면 아래 띠에서 뺀 검산식 — 인쇄물에는 나가지 않고 여기에만 남긴다 */
@@ -3782,6 +3876,10 @@ function sheetFloorCeil(m){
   }
 
   s += titleBlock(m,{no:'A-102',title:'바닥·천장 분할도',scale:'N.T.S'});
+  /* 검수용 — 판 칸 라벨 · 천장 15T 띠 목록 (scripts/check-blueprint.py) */
+  window.__bpPanelCells = panelCells.slice();
+  window.__bpBandMarks = bandMarks.slice();
+  window.__bpTableRows = rows.filter(r=>r.cells).map(r=>({cells:r.cells.slice(), band:!!r.band}));
   return sheetShell(s);
 }
 
