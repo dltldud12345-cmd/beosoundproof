@@ -169,6 +169,10 @@
   }
   /* 모바일 — 도면 한 장을 화면 폭에 맞춰 통째로 보여 준다(가로 잘림 없음) + 줌 인/아웃 */
   .sheet{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
+  /* CAD 뷰포트 — 확대하면 상하로도 밀어 볼 수 있게 하고, 끌어서 이동 */
+  .sheet-wrap.zp .sheet{overflow:auto;max-height:78vh;cursor:grab}
+  .sheet-wrap.zp.panning .sheet{cursor:grabbing}
+  .sheet-wrap.zp .sheet svg{max-width:none}
   .zoombox{display:flex;align-items:center;gap:2px;background:#fff;border:1px solid #DED8CC;border-radius:8px;padding:2px;flex:none}
   .zoombox button{appearance:none;border:0;background:transparent;color:#2E353B;font:inherit;font-size:13px;font-weight:800;
     width:26px;height:24px;border-radius:6px;cursor:pointer;display:flex;align-items:center;justify-content:center}
@@ -448,7 +452,7 @@
     .ref-sum{display:none !important}
     /* A4 8mm 여백 안에 도면 한 장이 잘림 없이 들어가도록 폭 기준으로 맞춘다 */
     .sheet{overflow:visible !important}
-    .sheet svg{display:block;width:194mm;height:auto;max-width:100%;min-width:0 !important;text-rendering:geometricPrecision}
+    .sheet svg{display:block;width:194mm !important;height:auto;max-width:100%;min-width:0 !important;text-rendering:geometricPrecision}
     .sheet svg text{stroke:#fff;stroke-width:.12px;paint-order:stroke fill;-webkit-text-stroke:.16px currentColor}
     /* 몰딩 재단표만 인쇄 — 카드의 [인쇄] 버튼 (도면 인쇄 흐름은 그대로 둔다) */
     body.print-mold .sheet-wrap,body.print-mold .topbar,body.print-mold .panel,body.print-mold .foot,
@@ -1256,7 +1260,9 @@ function buildModel(inp){
     if(rest > 0 && rest < 40 && cnt > 0){ cnt -= 1; rest += MOD; }
     const out = [];
     for(let i=0;i<cnt;i++) out.push({w:MOD, kind:'mod'});
-    if(rest >= 40) out.push({w:rest, kind:'resid'});
+    /* 600 모듈 없이 40 미만만 남는 경우(예: 18)에도 버리지 않는다 —
+       버리면 벽에 빈틈이 생기고 치수 합이 외경과 어긋난다. */
+    if(rest >= 40 || cnt === 0) if(rest > 0.5) out.push({w:rest, kind:'resid'});
     return out;
   };
   /* 채움판 폭 → 원판 600 폭 안에서 재단 (합 = w). 40 미만 자투리는 두 장 균등 분할 */
@@ -1328,6 +1334,10 @@ function buildModel(inp){
       const st = c - needW/2;
       winFillL = Math.round(st - reg.a);
       winFillR = Math.round(reg.b - st - needW);
+      /* 20㎜ 미만 채움판은 재단·시공이 안 된다 — 작은 쪽으로 창을 붙여 없앤다 */
+      const room = Math.round(reg.b - reg.a - needW);
+      if(winFillL > 0 && winFillL < 20){ winFillL = 0; winFillR = room; c = Math.round(reg.a + needW/2); }
+      else if(winFillR > 0 && winFillR < 20){ winFillR = 0; winFillL = room; c = Math.round(reg.b - needW/2); }
     }
     winCenterEff = c;
     for(let i=0;i<winCount;i++) winPositions.push({c: c - needW/2 + winW*(i+0.5), w:winW, h:winH, bottom:winBottomY});
@@ -1348,11 +1358,19 @@ function buildModel(inp){
         let blocks;
         if(isWinReg){
           blocks = [];
-          if(winPadA > 0) blocks.push({w:winPadA, kind:'resid', note:'옆 내벽 자리'});
-          fillSplit(winFillL).forEach(w=>blocks.push({w, kind:'resid', note:'시창 좌 채움'}));
+          /* 옆 내벽 자리(pad 110)는 외벽 판넬을 쪼개지 않고 인접 채움판과 한 장으로 합친다.
+             창 위치는 그대로 두어(내벽 모서리 110을 비킨 자리) 내벽과 겹치지 않게 하고,
+             외벽 판넬만 490 처럼 한 장으로 재단한다 — 600을 넘으면 600 모듈로 나눈다.
+             (2026-12-01 대표 지시 — "110 380 나누는 이유는?", 더블 부스 모서리) */
+          const winFillMerge = (pad, fill, note) => {
+            const tot = Math.round(pad + fill);
+            if(tot <= 0.5) return;
+            if(tot <= MOD + 0.5) blocks.push({w:tot, kind:'resid', note});
+            else modSplit(tot).forEach(b=>blocks.push({w:b.w, kind:b.kind, note}));
+          };
+          winFillMerge(winPadA, winFillL, '시창 좌 채움');
           for(let i=0;i<winCount;i++) winCols.forEach(cw=>blocks.push({w:cw, kind:'win'}));
-          fillSplit(winFillR).forEach(w=>blocks.push({w, kind:'resid', note:'시창 우 채움'}));
-          if(winPadB > 0) blocks.push({w:winPadB, kind:'resid', note:'옆 내벽 자리'});
+          winFillMerge(winPadB, winFillR, '시창 우 채움');
         } else {
           blocks = modSplit(r.b - r.a);
         }
@@ -1369,7 +1387,7 @@ function buildModel(inp){
       if(rest > 0 && rest < 40 && cnt > 0){ cnt -= 1; rest += MOD; }
       const arr = [];
       for(let i=0;i<cnt;i++) arr.push({w:MOD, kind:'mod'});
-      if(rest >= 40) arr.push({w:rest, kind:'resid'});
+      if(rest >= 40 || cnt === 0) if(rest > 0.5) arr.push({w:rest, kind:'resid'});
       /* 자투리(200 등)는 문 반대쪽 끝에 놓는다 — 600 본판이 문 면 쪽에서 시작해
          문 하중을 600 판이 받는다. 좌·우 벽은 문이 앞면에 있으면 자투리가 항상
          맨 상단(뒷면)이고, 라인타공 면이 어디로 옮겨 가도 순서를 뒤집지 않는다.
@@ -1393,7 +1411,10 @@ function buildModel(inp){
     if(isDoor && (s.pad0 + s.pad1) > 0){
       const dP = fixed.find(p=>p.kind==='door');
       if(dP){
-        const b0 = s.pad0, b1 = s.span - dw - s.pad1;
+        /* 벽이 짧아 문+양쪽 110 이 안 들어가면 띄우는 폭을 줄인다 —
+           그대로 두면 문이 벽 밖으로 나가고 자투리가 사라진다(1500−기둥450 더블 앞면). */
+        const room = Math.max(0, (s.span - dw)/2);
+        const b0 = Math.min(s.pad0, room), b1 = s.span - dw - Math.min(s.pad1, room);
         if(dP.at < b0 - 0.5 || dP.at + dP.w > b1 + dw + 0.5){
           const dAt = Math.round(Math.min(Math.max(dP.at, b0), Math.max(b0, b1)));
           const nf = [];
@@ -2341,7 +2362,7 @@ function sheetPlan(m){
   /* 도면 영역 — 문이 있는 면은 바깥 여닫이 호(반지름 = 문 폭)만큼 자리를 비우고 축척을 역산 */
   const boxX0 = M+18, boxX1 = SW-M-10;
   const boxY0 = M+78, boxY1 = 858;
-  const BASE = {front:58, back:30, left:76, right:24};      // 면별 치수선 자리(px)
+  const BASE = {front:76, back:76, left:80, right:76};      // 면별 치수선 자리(px) — 3단 다단 치수
   const doorHoriz = (m.doorSide==='left'  || m.doorSide==='right');   // 호가 좌·우로 열림
   const doorVert  = (m.doorSide==='front' || m.doorSide==='back');    // 호가 상·하로 열림
   const sc = Math.min(
@@ -2365,6 +2386,11 @@ function sheetPlan(m){
   /* 내부 바탕 + 내부 마감 9T 기준선 */
   s += R(ox,oy,pw,ph,{fill:'#fff',stroke:'none'});
   s += R(ox+9*sc,oy+9*sc,pw-18*sc,ph-18*sc,{fill:'none',stroke:'#CBD1D5',sw:0.5,dash:'3 1.8'});
+  /* CAD 층위 — 중심선(1점쇄선)을 가장 아래에 깔아 둔다. 실선·해치보다 얇다. */
+  s += L(ox+pw/2, oy-4, ox+pw/2, oy+ph+4, {stroke:'#AEB8C0', sw:0.4, dash:'14 2 2 2', op:.55});
+  s += L(ox-4, oy+ph/2, ox+pw+4, oy+ph/2, {stroke:'#AEB8C0', sw:0.4, dash:'14 2 2 2', op:.55});
+  /* 도면 좌표계 — DXF 내보내기가 실척(㎜)으로 변환할 때 쓰는 기준 */
+  s += `<g data-frame="${n(ox)},${n(oy)},${n(sc)}" data-ext="${m.W},${m.D}"></g>`;
 
   /* 면 분할 계산 */
   const sideGeom = (sd) => layoutPieces(sd);
@@ -2421,19 +2447,23 @@ function sheetPlan(m){
       /* 분할 경계선 — 굵은 진한 실선 */
       if(isH) out += L(rx,ry,rx,ry+rh,{stroke:EDGE,sw:2.1});
       else    out += L(rx,ry,rx+rw,ry,{stroke:EDGE,sw:2.1});
-      /* 폭 라벨 — 패널 한가운데, 폭이 모자라면 생략 */
+      /* 폭 라벨 — 칸 길이에 들어가는 가장 큰 크기로. 그래도 안 들어가면 생략하고
+         바깥 1단 치수선이 그 숫자를 맡는다(빈칸이 아니라 치수선에 남는다).
+         (2026-12-01 — 좁은 칸에 억지로 돌려 넣어 옆칸 숫자와 섞이던 문제 제거) */
       const span = isH? rw : rh;
-      const size = Math.min(t*0.36, span*0.34, 13);
       const lbl = String(Math.round(it.w));
-      const tw = tagWidth(lbl, size);
       const cMid = it.at + it.w/2;
-      const okLbl = tw <= it.w*sc*0.92;
-      if(okLbl){
-        const cc = isH ? ox + cMid*sc : oy + cMid*sc;
-        /* 숫자는 해치(라인타공 슬랫 포함) 위에 맨 마지막에 올린다 */
-        pendingWallLabels.push(isH ? {x:cc, y:ry+rh/2, lbl, size, rot:0}
-                                   : {x:rx+rw/2, y:cc, lbl, size, rot:-90});
-      }
+      const cc = isH ? ox + cMid*sc : oy + cMid*sc;
+      const cx = isH ? cc : rx+rw/2, cy = isH ? ry+rh/2 : cc;
+      let size = 0;
+      [Math.min(t*0.40, 12.4), 10.2, 8.8, 7.8, 7.0].some(cand=>{
+        if(tagWidth(lbl, cand) <= span*0.94){ size = cand; return true; }
+        return false;
+      });
+      /* 판넬 폭 숫자는 바깥 1단 치수선이 같은 위치에서 이미 읽어 준다 —
+         해치 위에 또 찍으면 같은 숫자가 두 번 나와 도면이 빽빽해진다.
+         문 개구부("문 702")만 칸 안에 남긴다. */
+      if(it.kind==='door' && size && span >= 6) pendingWallLabels.push({x:cx, y:cy, lbl, size, rot: isH? 0 : -90});
     });
 
     out += R(b.x, b.y, b.w, b.h, {fill:'none', stroke:EDGE, sw:2.1});
@@ -2471,9 +2501,10 @@ function sheetPlan(m){
         if(isH) s += L(s0, by, s0, by+bh, {stroke:EDGE, sw:2.0});
         else    s += L(bx, s0, bx+bw, s0, {stroke:EDGE, sw:2.0});
       }
-      const lsize = Math.min(t*0.36, ln*0.34, 11);
-      if(isH) pendingWallLabels.push({x:bx + p.at*sc + ln/2, y:by + bh/2, lbl:String(Math.round(p.w)), size:lsize, rot:0});
-      else    pendingWallLabels.push({x:bx + bw/2, y:by + p.at*sc + ln/2, lbl:String(Math.round(p.w)), size:lsize, rot:-90});
+      const lsize = Math.min(t*0.40, ln*0.34, 10.6);
+      const rotS = isH? 0 : -90;
+      if(isH) pendingWallLabels.push({x:bx + p.at*sc + ln/2, y:by + bh/2, lbl:String(Math.round(p.w)), size:lsize, rot:(ln < tagWidth(String(Math.round(p.w)), lsize)*1.05 ? -90 : rotS)});
+      else    pendingWallLabels.push({x:bx + bw/2, y:by + p.at*sc + ln/2, lbl:String(Math.round(p.w)), size:lsize, rot:(ln < tagWidth(String(Math.round(p.w)), lsize)*1.05 ? 0 : rotS)});
     });
     s += R(bx, by, bw, bh, {fill:'none', stroke:EDGE, sw:2.1});
   });
@@ -2588,9 +2619,10 @@ function sheetPlan(m){
     const innerHinge = hingeName(m.doorHinge==='left' ? 'right' : 'left');   /* 안에서 본 경첩 */
     const leafLbl = innerHinge + ' · 안으로 열림';
     if(R0 > 58){
-      /* 문짝 라벨 — 문짝선을 따라(회전) 문짝 끝쪽에 붙인다. 칸 안에는 '안쪽 문 702'만 */
-      const lx = H[0] + v[0]*R0*0.74 + u[0]*9;
-      const ly = H[1] + v[1]*R0*0.74 + u[1]*9;
+      /* 문짝 라벨 — 여닫이 호 안쪽 중앙(문짝 선을 따라). 경첩 쪽에 붙이면
+         바깥 내벽 레이어의 판넬 숫자와 겹치므로 개구부 중앙에서 안쪽으로 내린다. */
+      const lx = (H[0] + F[0])/2 + v[0]*R0*0.62;
+      const ly = (H[1] + F[1])/2 + v[1]*R0*0.62;
       s += tag(lx, ly, leafLbl, {size:6.0, fill:'#8A4210', weight:800, bg:'#fff', bgop:.96, stroke:'#E6C3A4', sw:0.5,
                                  rot: g.horiz? -90 : 0});
     }
@@ -2648,7 +2680,8 @@ function sheetPlan(m){
       {
         [[a[0], a[1]], [b[0], b[1]]].forEach((q,i)=>{
           s += C(q[0], q[1], 2.0, {fill:'#fff', stroke:'#B4622A', sw:0.95, dash:'1.6 1.1'});
-          if(i===0) s += tag(q[0] + (horiz?0:0) + (horiz? 0 : -12), q[1] + (horiz? -11 : 0),
+          /* 라벨은 여백 치수(340 등)와 부딪히지 않게 바깥쪽으로 비켜 놓는다 */
+          if(i===0) s += tag(q[0] + (horiz ? 38 : 0), q[1] + (horiz? -12 : 38),
             '전선 타공 1곳 (좌·우 택1)', {size:5.6, fill:'#8A4517', weight:800, bg:'#fff', bgop:.95, stroke:'#E6C3A4', sw:0.4, rot: horiz? 0 : -90});
         });
       }
@@ -2779,7 +2812,10 @@ function sheetPlan(m){
   if(m.winCount>0 && m.winSideObj){
     const ws = m.winSideObj;
     const isH = (m.winSideKey==='front'||m.winSideKey==='back');
-    const off0 = (ws.len - ws.span)/2;
+    /* 면 시작(외곽 0 기준 절대 ㎜) — 코너 기둥을 따낸 면은 off 만큼 밀려 있다.
+       이전에는 (len-span)/2 만 써서 따낸 면에서 창이 450㎜ 앞(기둥 쪽)에 그려졌고,
+       그 탓에 좌측 채움판 숫자가 가려지고 경계에 숫자 없는 빈 칸이 남았다. */
+    const off0 = (ws.off || 0) + (ws.ins0 !== undefined ? ws.ins0 : (ws.len - ws.span)/2);
     const dragA = m.winTight ? 'pointer-events="none"' : '';
     m.winPositions.forEach(wp=>{
       const c = (off0 + wp.c)*sc, half = wp.w*sc/2;
@@ -2794,7 +2830,9 @@ function sheetPlan(m){
         m.winCols.forEach((cw2,ci)=>{ if(ci>0) s += L(ox+cAcc, y, ox+cAcc, y+t, {stroke:DIMC,sw:1.0,dash:'2 1.4'}); cAcc += cw2*sc; });
         s += L(ox+c-half, y, ox+c-half, y+t, {stroke:DIMC,sw:1.2});
         s += L(ox+c+half, y, ox+c+half, y+t, {stroke:DIMC,sw:1.2});
-        s += tag(ox+c, y-9, '시창 '+wp.w+'×'+wp.h+' ↔', {size:7.4, fill:DIMC, weight:700, mono:false});
+        /* 창 라벨은 방 안쪽으로 내린다 — 위쪽은 다단 치수선 자리다 */
+        const inY = (m.winSideKey==='front') ? y - 9 : y + t + 11;
+        s += tag(ox+c, inY, '시창 '+wp.w+'×'+wp.h+' · 아래 '+wp.bottom, {size:7.6, fill:DIMC, weight:800, bg:'#fff', bgop:.92, stroke:'#B9D2E6', sw:0.5});
         s += `</g>`;
       } else {
         const x = (m.winSideKey==='left')? ox : ox+pw-t;
@@ -2804,6 +2842,9 @@ function sheetPlan(m){
         s += L(x, oy+c-half, x+t, oy+c-half, {stroke:DIMC,sw:1.2});
         s += L(x, oy+c+half, x+t, oy+c+half, {stroke:DIMC,sw:1.2});
         s += `<g transform="rotate(-90 ${n(x+t/2)} ${n(oy+c)})">${T(x+t/2, oy+c+1.8, '시창 '+wp.w+'×'+wp.h,{size:7.2,fill:DIMC,anchor:'middle',mono:true})}</g>`;
+        /* 좌·우 창 라벨 — 방 안쪽으로 (치수선과 분리) */
+        const inX = (m.winSideKey==='left') ? x + t + 11 : x - 11;
+        s += `<g transform="rotate(-90 ${n(inX)} ${n(oy+c)})">${T(inX, oy+c+2.4, '시창 '+wp.w+'×'+wp.h+' · 아래 '+wp.bottom,{size:7.0,fill:DIMC,anchor:'middle',weight:800,bg:'#fff'})}</g>`;
         s += `</g>`;
       }
       /* 2중 벽이면 안쪽 내벽층에도 같은 시창을 뚫는다 — 내벽 실제 구간(a0~a1) 밖으로는
@@ -2887,64 +2928,112 @@ function sheetPlan(m){
     const midx = nx + nw/2, midy = ny + nh/2;
     s += tag(midx, midy - 7, '건물 기둥', {size:6.6, fill:'#4F585F', weight:800, bg:'#fff', bgop:.97, stroke:'#C9C2B4', sw:0.5});
     s += tag(midx, midy + 5, m.notch.cw + '×' + m.notch.cd, {size:6.4, fill:'#2E6FA3', weight:800, bg:'#fff', bgop:.97, stroke:'#C9C2B4', sw:0.5});
-    /* 따낸 기둥 치수 (안쪽) + 남은 외벽 길이 */
+    /* 따낸 기둥 치수 (안쪽) — 기둥 자체는 안에 450×680 으로 적는다 */
     const backN = m.notch.y0 < 1, frontN = m.notch.y1 > m.D - 1;
     const yl = backN ? ny + nh - 9 : ny + 9;
-    s += dimH(nx, nx+nw, yl, String(m.notch.cw), {size:6.8, color:'#2E6FA3', labelY: backN? yl+8 : yl-3});
+    s += dimH(nx, nx+nw, yl, String(m.notch.cw), {size:7.4, color:'#2E6FA3', labelY: backN? yl+8 : yl-3});
     s += dimV(ny, ny+nh, nx + (m.notch.x1 > m.W-1 ? 9 : nw - 9), String(m.notch.cd),
-      {size:6.8, color:'#2E6FA3', labelX: nx + (m.notch.x1 > m.W-1 ? 12 : nw - 12)});
-    /* 남은 외벽 길이 — 따낸 쪽 바깥에 */
-    if(backN || frontN){
-      const yb = backN ? oy - 33 : oy + ph + 40;
-      s += dimH(ox, ox + (m.W - m.notch.cw)*sc, yb, String(m.W - m.notch.cw),
-        {size:7.6, color:WARN, ext1: backN? oy : oy+ph, ext2: backN? oy : oy+ph, labelY: backN? yb-3 : yb-3});
-    }
-    const rightN = m.notch.x1 > m.W - 1, leftN = m.notch.x0 < 1;
-    if(rightN || leftN){
-      const xb = rightN ? ox + pw + 40 : ox - 46;
-      s += dimV(oy, oy + (m.D - m.notch.cd)*sc, xb, String(m.D - m.notch.cd),
-        {size:7.6, color:WARN, ext1: rightN? ox+pw : ox, ext2: rightN? ox+pw : ox, labelX: xb + (rightN? 3 : -3)});
-    }
+      {size:7.4, color:'#2E6FA3', labelX: nx + (m.notch.x1 > m.W-1 ? 12 : nw - 12)});
   }
 
-  /* 치수 — 외경 전체 + 면별 합 체인. 문이 있는 면은 호 바깥으로 치수선을 밀어 겹치지 않게 */
-  const dOff = k => (m.doorSide===k ? R0 : 0);
-  s += dimH(ox, ox+pw, oy+ph+26+dOff('front'), m.W, {ext1:oy+ph, ext2:oy+ph, size:10.2, labelY:oy+ph+22.4+dOff('front')});
-  s += dimV(oy, oy+ph, ox-34-dOff('left'), m.D, {ext1:ox, ext2:ox, size:10.4, labelX:ox-38-dOff('left')});
+  /* ══ CAD 다단 치수 ═══════════════════════════════════════════════════
+     바깥 → 중간 → 안쪽 3단으로 네 변 모두에 세운다 (2026-12-01 대표 지시).
+       · 3단(바깥) : 전체 외경 W / D — 가장 굵고 큰 글자
+       · 2단(중간) : 코너 기둥 구간 · 기둥 제외 남은 벽 외경 · 문·시창 개구부 위치
+       · 1단(안쪽) : 벽판 600 모듈 + 자투리 개별 폭
+     45° 건축 틱과 보조선을 쓰고, 숫자는 흰 헤일로로 덮어 선과 겹쳐도 읽히게 한다.
+     좁은 칸은 두 줄로 엇갈려 숫자를 절대 빠뜨리지 않는다.                      */
+  const dimsOf = {front:[], back:[], left:[], right:[]};
+  const pushDim = (k, tier, a, b, label, color) => {
+    if(!dimsOf[k] || !(b - a > 0.6)) return;
+    dimsOf[k].push({tier, a, b, label:String(label), color});
+  };
+  /* 1단 — 벽판 개별 폭 (문·시창 열 포함) */
+  m.sides.forEach(sd=>{
+    segsOf(sd).forEach(it=>{
+      pushDim(sd.k, 1, it.at, it.at + it.w, Math.round(it.w),
+        it.kind==='wall' ? '#78828A' : it.kind==='door' ? '#8A4210' : it.kind==='win' ? DIMC : '#2E353B');
+    });
+  });
+  /* 2단 — 코너 기둥 구간 + 기둥 제외 남은 벽 외경 (기둥을 따낸 두 면) */
+  if(m.notch.on){
+    const {pos, cw, cd} = m.notch;
+    const nb = pos.startsWith('back'), nl = pos.endsWith('left');
+    const hk = nb ? 'back' : 'front', vk = nl ? 'left' : 'right';
+    if(nl){ pushDim(hk, 2, 0, cw, cw, WARN); pushDim(hk, 2, cw, m.W, m.W-cw, WARN); }
+    else  { pushDim(hk, 2, 0, m.W-cw, m.W-cw, WARN); pushDim(hk, 2, m.W-cw, m.W, cw, WARN); }
+    if(nb){ pushDim(vk, 2, 0, cd, cd, WARN); pushDim(vk, 2, cd, m.D, m.D-cd, WARN); }
+    else  { pushDim(vk, 2, 0, m.D-cd, m.D-cd, WARN); pushDim(vk, 2, m.D-cd, m.D, cd, WARN); }
+  }
+  /* 2단 — 문 개구부는 1단(판넬)에 이미 702 로 잡혀 있어 중복하지 않는다 */
+  /* 2단 — 시창 개구부 위치·폭 */
+  if(m.winCount>0 && m.winSideObj){
+    const wsp = m.winSideObj;
+    const o0 = (wsp.off||0) + wsp.ins0;
+    m.winPositions.forEach(wp=>{
+      pushDim(m.winSideKey, 2, o0 + wp.c - wp.w/2, o0 + wp.c + wp.w/2, Math.round(wp.w), DIMC);
+    });
+  }
+  /* 3단 — 전체 외경 */
+  pushDim('front', 3, 0, m.W, m.W, INK);
+  pushDim('back',  3, 0, m.W, m.W, INK);
+  pushDim('left',  3, 0, m.D, m.D, INK);
+  pushDim('right', 3, 0, m.D, m.D, INK);
 
-  const chainH = (sd, y) => {
+  {
+    const HOR = {front:true, back:true, left:false, right:false};
+    const DIR = {front:1, back:-1, left:-1, right:1};
+    const FACE = {front: oy+ph, back: oy, left: ox, right: ox+pw};
+    const GAP = 17, GAP3 = 23;      // 단 간격 · 3단을 한 칸 더 띄운다
     let out = '';
-    segsOf(sd).forEach(it=>{
-      const a1 = ox + it.at*sc, a2 = a1 + it.w*sc;
-      if(a2-a1 < 11) return;
-      const isW = it.kind==='wall';
-      out += dimH(a1, a2, y, String(Math.round(it.w)),
-                  {size: isW? 8.8 : 9.6, color: isW? '#8A939A' : DIMC});
+    Object.keys(dimsOf).forEach(k=>{
+      const list = dimsOf[k];
+      if(!list.length) return;
+      const hor = HOR[k], dir = DIR[k], face = FACE[k];
+      const d0 = 15 + (m.doorSide===k ? R0 : 0);     // 문 여닫이 호 자리
+      const at = t => face + dir*(d0 + (t-1)*GAP + (t===3 ? GAP3-GAP : 0));
+      const placed = [];
+      [1,2,3].forEach(tier=>{
+        const items = list.filter(d=>d.tier===tier).sort((a,b)=>a.a-b.a);
+        if(!items.length) return;
+        const lineP = at(tier);
+        const sz = tier===3 ? 9.8 : (tier===2 ? 8.2 : 7.6);
+        const base = tier===3 ? 0.95 : 0.7;
+        const extA = (tier===1) ? face + dir*3 : face + dir*(d0 + (tier-2)*GAP + 5);
+        items.forEach(d=>{
+          const p1 = hor ? ox + d.a*sc : oy + d.a*sc;
+          const p2 = hor ? ox + d.b*sc : oy + d.b*sc;
+          if(p2 - p1 < 1.2) return;
+          const col = d.color || DIMC;
+          if(hor){
+            out += L(p1, lineP, p2, lineP, {stroke:col, sw:base});
+            out += L(p1-2.3, lineP+2.3, p1+2.3, lineP-2.3, {stroke:col, sw:base});
+            out += L(p2-2.3, lineP+2.3, p2+2.3, lineP-2.3, {stroke:col, sw:base});
+            out += L(p1, extA, p1, lineP + dir*3.4, {stroke:col, sw:0.45, op:.42});
+            out += L(p2, extA, p2, lineP + dir*3.4, {stroke:col, sw:0.45, op:.42});
+          } else {
+            out += L(lineP, p1, lineP, p2, {stroke:col, sw:base});
+            out += L(lineP-2.3, p1+2.3, lineP+2.3, p1-2.3, {stroke:col, sw:base});
+            out += L(lineP-2.3, p2+2.3, lineP+2.3, p2-2.3, {stroke:col, sw:base});
+            out += L(extA, p1, lineP + dir*3.4, p1, {stroke:col, sw:0.45, op:.42});
+            out += L(extA, p2, lineP + dir*3.4, p2, {stroke:col, sw:0.45, op:.42});
+          }
+          /* 숫자 — 칸 폭보다 넓으면 줄을 하나씩 더 밖으로 밀어 두 줄·세 줄로 엇갈린다 */
+          const mid = (p1+p2)/2, wpx = tagWidth(d.label, sz);
+          let row = 0;
+          while(row < 3 && placed.some(q=> q.row===row && !(mid + wpx/2 < q.x1 - 2 || mid - wpx/2 > q.x2 + 2))) row++;
+          placed.push({row, x1: mid - wpx/2, x2: mid + wpx/2});
+          const lp = lineP + dir*(6.8 + row*(sz + 3.2));
+          out += hor
+            ? tag(mid, lp, d.label, {size:sz, fill:col, weight:800, bg:PAPER, bgop:.97, stroke:'#E3DED4', sw:0.4})
+            : tag(lp, mid, d.label, {size:sz, fill:col, weight:800, bg:PAPER, bgop:.97, stroke:'#E3DED4', sw:0.4, rot:-90});
+        });
+      });
     });
-    return out;
-  };
-  const chainV = (sd, x) => {
-    let out = '';
-    segsOf(sd).forEach(it=>{
-      const a1 = oy + it.at*sc, a2 = a1 + it.w*sc;
-      if(a2-a1 < 7) return;
-      const isW = it.kind==='wall';
-      out += dimV(a1, a2, x, String(Math.round(it.w)),
-                  {size: isW? 8.6 : 9.4, color: isW? '#8A939A' : DIMC});
-    });
-    return out;
-  };
-  s += chainH(S('front'), oy+ph+52+dOff('front'));
-  s += chainV(S('left'), ox-66-dOff('left'));
-  /* 벽체 110 기준 — 뒷면 문이 있으면 문에서 먼 쪽 모서리에 표기 */
-  const dBand = S('back');
-  const dItem = sideGeom(dBand).find(i=>i.kind==='door');
-  const farRight = !!dItem && (dItem.at + dItem.w/2) < dBand.span/2;
-  /* 벽체 두께 기준 — 모서리 쪽 벽이 2중이면 110+110(합 220)으로 표기 */
-  const corner2 = farRight ? isDbl('right') : isDbl('left');
-  const w110 = corner2 ? t*2 : t;
-  const x110 = farRight ? ox+pw-w110 : ox;
-  s += dimH(x110, x110+w110, oy-21, corner2? '110+110' : String(CFG.FIN), {size: corner2?8.2:9, labelY:oy-24.5});
+    s += out;
+    /* 검수용 — 전 조합 자동 검사(scripts/check-blueprint.py)가 읽는 치수 목록 */
+    window.__bpDims = dimsOf;
+  }
 
   /* 범례 — 2열로 넓게 (한 줄에 6~8항목이 쌓여 아래를 비우지 않게) */
   const ly = 872, lw = SW-2*M-24;
@@ -6457,7 +6546,7 @@ function sheetWrapHTML(sh, m){
   return `<div class="sheet-wrap" data-sheet="${sh.id}">
       <div class="sheet-bar">
         <span class="tagno">${sh.label}</span>
-        <span class="lbl">· A4 1장 · 8㎜ 여백</span><span class="hint">· ＋− 로 확대 · 끌어서 이동</span>
+        <span class="lbl">· A4 1장 · 8㎜ 여백</span><span class="hint">· 휠 확대 · 끌어서 이동 · 맞춤</span>
         <span class="spacer"></span>
         <div class="zoombox">
           <button type="button" data-zoom="out" aria-label="축소">−</button>
@@ -6465,6 +6554,7 @@ function sheetWrapHTML(sh, m){
           <button type="button" data-zoom="in" aria-label="확대">＋</button>
           <button type="button" data-zoom="fit" aria-label="화면 폭에 맞추기">맞춤</button>
         </div>
+        <button class="btn sm ghost" data-dxf="${sh.id}" title="CAD(DXF)로 내려받기">DXF</button>
         <button class="btn sm ghost" data-png="${sh.id}">이미지</button>
       </div>
       <div class="sheet">${sh.fn(m)}</div>
@@ -6603,7 +6693,9 @@ function render(){
   /* 인쇄에서 빈 마지막 페이지가 남지 않게 — 마지막 도면만 page-break 를 끊는다 */
   const lastWraps = host.querySelectorAll('.sheet-wrap');
   if(lastWraps.length) lastWraps[lastWraps.length-1].classList.add('last-sheet');
-  /* 도면 줌 — 기본 100%(화면 폭에 맞춤) · 확대하면 좌우로 밀어서 본다 */
+  /* 도면 뷰포트 — CAD 처럼: 휠(커서 중심) 확대·축소, 끌어서 이동, 맞춤으로 원래대로 */
+  if(!window.__zoomFit){ window.__zoomFit = []; window.addEventListener('beforeprint', ()=>window.__zoomFit.forEach(f=>f())); }
+  window.__zoomFit = [];          // render 마다 새로 그리므로 이전 도면 참조는 버린다
   host.querySelectorAll('.sheet-wrap').forEach(w=>{
     const box = w.querySelector('.sheet'), svg = box && box.querySelector('svg'), pct = w.querySelector('[data-zoom-pct]');
     if(!box || !svg) return;
@@ -6611,22 +6703,59 @@ function render(){
     const apply = ()=>{
       svg.style.width = (z*100) + '%';
       if(pct) pct.textContent = Math.round(z*100) + '%';
+      w.classList.toggle('zp', z > 1.001);
       w.querySelectorAll('[data-zoom]').forEach(b=>{
-        if(b.dataset.zoom==='in') b.disabled = z >= 4;
+        if(b.dataset.zoom==='in') b.disabled = z >= 6;
         if(b.dataset.zoom==='out') b.disabled = z <= 1;
       });
+    };
+    /* 커서 아래 지점을 고정한 채 배율만 바꿔다 */
+    const zoomAt = (cx, cy, factor)=>{
+      const r = box.getBoundingClientRect();
+      const sw0 = svg.clientWidth || 1, sh0 = svg.clientHeight || 1;
+      const rx = (cx - r.left + box.scrollLeft) / sw0;
+      const ry = (cy - r.top  + box.scrollTop ) / sh0;
+      const z2 = Math.min(6, Math.max(1, z*factor));
+      if(Math.abs(z2 - z) < 0.001){ return; }
+      z = z2; apply();
+      box.scrollLeft = rx*svg.clientWidth - (cx - r.left);
+      box.scrollTop  = ry*svg.clientHeight - (cy - r.top);
     };
     w.querySelectorAll('[data-zoom]').forEach(b=>{
       b.addEventListener('click', ()=>{
         const act = b.dataset.zoom;
-        if(act==='in') z = Math.min(4, Math.round((z + (z < 1.5 ? 0.25 : 0.5))*100)/100);
-        else if(act==='out') z = Math.max(1, Math.round((z - (z <= 1.5 ? 0.25 : 0.5))*100)/100);
-        else { z = 1; box.scrollLeft = 0; }
-        apply();
+        const r = box.getBoundingClientRect();
+        if(act==='in')      zoomAt(r.left + r.width/2,  r.top + Math.min(r.height/2, 320), 1.25);
+        else if(act==='out') zoomAt(r.left + r.width/2, r.top + Math.min(r.height/2, 320), 1/1.25);
+        else { z = 1; box.scrollLeft = 0; box.scrollTop = 0; apply(); }
       });
     });
+    svg.addEventListener('wheel', e=>{
+      if(e.ctrlKey || Math.abs(e.deltaY) < 0.4) return;
+      e.preventDefault();
+      zoomAt(e.clientX, e.clientY, e.deltaY < 0 ? 1.12 : 1/1.12);
+    }, {passive:false});
+    /* 끌어서 이동 — 시창 드래그(data-drag)와 겹치지 않게 빈 곳만 */
+    let pan = null;
+    svg.addEventListener('pointerdown', e=>{
+      if(z <= 1.001 || e.target.closest('[data-drag]')) return;
+      pan = {x:e.clientX, y:e.clientY, l:box.scrollLeft, t:box.scrollTop};
+      w.classList.add('panning');
+      try{ svg.setPointerCapture(e.pointerId); }catch(err){}
+    });
+    svg.addEventListener('pointermove', e=>{
+      if(!pan) return;
+      box.scrollLeft = pan.l - (e.clientX - pan.x);
+      box.scrollTop  = pan.t - (e.clientY - pan.y);
+    });
+    const endPan = ()=>{ pan = null; w.classList.remove('panning'); };
+    svg.addEventListener('pointerup', endPan);
+    svg.addEventListener('pointercancel', endPan);
+    svg.addEventListener('pointerleave', ()=>{ if(pan) endPan(); });
     const p1 = w.querySelector('[data-zoom-pct]');
     if(p1 && !w.dataset.zw){ w.dataset.zw = '1'; apply(); }
+    /* 인쇄 직전에는 배율을 되둘인다 — 화면에서 확대한 채 인쇄하면 도면이 잘린다 */
+    window.__zoomFit.push(()=>{ z = 1; box.scrollLeft = 0; box.scrollTop = 0; apply(); });
   });
   const bnbBtn = host.querySelector('[data-bnb-copy]');
   if(bnbBtn) bnbBtn.addEventListener('click', copyBnb);
@@ -6785,6 +6914,123 @@ async function exportSheet(id){
   }catch(e){ /* 아래 SVG 저장으로 넘어간다 */ }
   if(await saveSvgFallback(id)) toast('이미지 저장이 막혀 SVG로 저장했습니다');
   else toast('저장할 도면을 찾지 못했습니다');
+}
+
+/* ── DXF 내보내기 (CAD) ───────────────────────────────────────────────
+   도면 SVG 를 읽어 AutoCAD DXF R12 로 쓴다. 치수가 붙은 평면도는
+   data-frame(ox·oy·축척) 기준으로 **실척 ㎜**(외곽 모서리 0,0)로 바꾸어 내보낸다.
+   선·사각형·원·글자·호(도어 여닫이)를 레이어별로 나누고, 라벨 배경(pill)은 뺀다. */
+function dxfEsc(s){ return String(s||'').replace(/\s+/g,' ').trim(); }
+function exportDxf(id){
+  const wrap = document.querySelector('[data-sheet="'+id+'"]');
+  if(!wrap) return toast('내보낼 도면이 없습니다');
+  const svg = wrap.querySelector('svg');
+  const fr = svg && svg.querySelector('[data-frame]');
+  const [fox,foy,fsc] = (fr? fr.getAttribute('data-frame') : '0,0,1').split(',').map(Number);
+  const [fW,fD] = (fr && fr.getAttribute('data-ext') ? fr.getAttribute('data-ext') : '0,0').split(',').map(Number);
+  const TX = x => (x - fox)/(fsc||1);
+  const TY = y => -(y - foy)/(fsc||1);
+  /* 도면 영역만 내보낸다 — 표제란·범례는 CAD 에 필요 없다 */
+  const PAD = 120;
+  const inBox = p => p[0] > fox-PAD && p[0] < fox+ (fW||0)*fsc + PAD
+                   && p[1] > foy-PAD && p[1] < foy+ (fD||0)*fsc + PAD;
+  const out = [];
+  const layers = {};
+  const mul = (m1,m2) => [ // [a,b,c,d,e,f] · SVG 좌표계
+    m1[0]*m2[0]+m1[2]*m2[1], m1[1]*m2[0]+m1[3]*m2[1],
+    m1[0]*m2[2]+m1[2]*m2[3], m1[1]*m2[2]+m1[3]*m2[3],
+    m1[0]*m2[4]+m1[2]*m2[5]+m1[4], m1[1]*m2[4]+m1[3]*m2[5]+m1[5]
+  ];
+  const pt = (m,p) => [m[0]*p[0]+m[2]*p[1]+m[4], m[1]*p[0]+m[3]*p[1]+m[5]];
+  const num = (el,k,def=0)=>{ const v=el.getAttribute(k); const x=v===null?def:parseFloat(v); return isFinite(x)?x:def; };
+  const line = (L, a, b) => { layers[L]=1; out.push('0\nLINE\n8\n'+L+'\n10\n'+a[0].toFixed(2)+'\n20\n'+a[1].toFixed(2)+'\n11\n'+b[0].toFixed(2)+'\n21\n'+b[1].toFixed(2)); };
+  const circle = (L, c, r) => { layers[L]=1; out.push('0\nCIRCLE\n8\n'+L+'\n10\n'+c[0].toFixed(2)+'\n20\n'+c[1].toFixed(2)+'\n40\n'+Math.abs(r).toFixed(2)); };
+  const text = (L, p, h, str, rot) => { layers[L]=1;
+    out.push('0\nTEXT\n8\n'+L+'\n10\n'+p[0].toFixed(2)+'\n20\n'+p[1].toFixed(2)+'\n40\n'+Math.max(0.5,h).toFixed(2)
+      +'\n1\n'+dxfEsc(str)+'\n50\n'+(rot||0).toFixed(2)+'\n72\n1\n11\n'+p[0].toFixed(2)+'\n21\n'+p[1].toFixed(2)); };
+  const parseTf = t => {
+    let m = [1,0,0,1,0,0];
+    if(!t) return m;
+    const re = /(rotate|translate|scale|matrix)\(([^)]+)\)/g; let g;
+    while((g = re.exec(t))){
+      const a = g[2].split(/[\s,]+/).filter(Boolean).map(Number);
+      let n2 = [1,0,0,1,0,0];
+      if(g[1]==='rotate'){ const r=(a[0]||0)*Math.PI/180, cx=a[1]||0, cy=a[2]||0;
+        n2=[Math.cos(r),Math.sin(r),-Math.sin(r),Math.cos(r), cx-cx*Math.cos(r)+cy*Math.sin(r), cy-cx*Math.sin(r)-cy*Math.cos(r)];
+      } else if(g[1]==='translate'){ n2=[1,0,0,1,a[0]||0,a[1]||0]; }
+      else if(g[1]==='scale'){ n2=[a[0]||1,0,0,(a.length>1?a[1]:a[0])||1,0,0]; }
+      else if(g[1]==='matrix'){ n2=[a[0],a[1],a[2],a[3],a[4],a[5]]; }
+      m = mul(m, n2);
+    }
+    return m;
+  };
+  const layerOf = (el, isText) => {
+    if(isText) return 'TEXT';
+    const fill = el.getAttribute('fill')||'';
+    const st = el.getAttribute('stroke')||'';
+    if(fill.indexOf('url(')>=0) return 'HATCH';
+    if(/^#?(14171A|2B3238)/i.test(st)) return 'WALL';
+    if(/^#?(2E6FA3|2E9C86|B4622A|1F7A69)/i.test(st)) return 'DIM';
+    return 'DIM';
+  };
+  const walk = (el, m) => {
+    const tag = el.tagName;
+    const tm = el.getAttribute && el.getAttribute('transform') ? mul(m, parseTf(el.getAttribute('transform'))) : m;
+    if(tag==='g' || tag==='svg'){ Array.prototype.forEach.call(el.children, c=> walk(c, tm)); return; }
+    if(tag==='line'){
+      const a = pt(tm,[num(el,'x1'),num(el,'y1')]);
+      const b = pt(tm,[num(el,'x2'),num(el,'y2')]);
+      if(!inBox(a) || !inBox(b)) return;
+      line(layerOf(el), a, b);
+    } else if(tag==='rect'){
+      const w = num(el,'width'), h = num(el,'height');
+      if(w < 0.6 || h < 0.6) return;
+      if(w > 700 || h > 900) return;                 // 시트 테두리·바탕은 뺀다
+      const x0 = num(el,'x'), y0 = num(el,'y');
+      if(!inBox(pt(tm,[x0,y0])) || !inBox(pt(tm,[x0+w,y0+h]))) return;
+      const rx = el.getAttribute('rx');
+      const fill = el.getAttribute('fill')||'';
+      /* 라벨 배경(pill)은 CAD 로 내보내지 않는다 — 도면에 흰 상자가 남는다 */
+      if(rx && fill.charAt(0)==='#') return;
+      const x = num(el,'x'), y = num(el,'y');
+      const P = [[x,y],[x+w,y],[x+w,y+h],[x,y+h]].map(p=>pt(tm,p));
+      /* SVG → 실척 변환은 마지막 단계에서 한 번만 */
+      const Q = P.map(p=>[TX(p[0]),TY(p[1])]);
+      const L2 = layerOf(el); layers[L2]=1;
+      for(let i=0;i<4;i++) line(L2, Q[i], Q[(i+1)%4]);
+    } else if(tag==='circle'){
+      const c = pt(tm,[num(el,'cx'),num(el,'cy')]);
+      if(!inBox(c)) return;
+      circle(layerOf(el), [TX(c[0]),TY(c[1])], num(el,'r')/ (fsc||1) * Math.hypot(tm[0],tm[1]));
+    } else if(tag==='text'){
+      const p = pt(tm,[num(el,'x'),num(el,'y')]);
+      if(!inBox(p)) return;
+      const sz = num(el,'font-size',7) * Math.hypot(tm[0],tm[1]);
+      const rot = Math.atan2(tm[1], tm[0]) * 180/Math.PI;
+      text('TEXT', [TX(p[0]),TY(p[1])], sz/(fsc||1), el.textContent, -rot);
+    } else if(tag==='path'){
+      /* 여닫이 호 — A 명령을 16등분해 LINE 으로 (DXF R12 호 불일치 대신) */
+      const d = el.getAttribute('d')||'';
+      const mm2 = d.match(/^M\s*([-\d.]+)[\s,]+([-\d.]+)\s*A\s*([-\d.]+)[\s,]+([-\d.]+)\s+0\s+0\s+([01])\s+([-\d.]+)[\s,]+([-\d.]+)/);
+      if(!mm2){ return; }
+      const P0=[+mm2[1],+mm2[2]], R=+mm2[3], P1=[+mm2[6],+mm2[7]];
+      const mid=[(P0[0]+P1[0])/2,(P0[1]+P1[1])/2];
+      const a0=Math.atan2(P0[1]-mid[1],P0[0]-mid[0]), a1=Math.atan2(P1[1]-mid[1],P1[0]-mid[0]);
+      let dd=a1-a0; while(dd>Math.PI) dd-=2*Math.PI; while(dd<-Math.PI) dd+=2*Math.PI;
+      const pts=[];
+      for(let i=0;i<=16;i++){ const a=a0+dd*i/16; const p=[mid[0]+R*Math.cos(a), mid[1]+R*Math.sin(a)]; const q=pt(tm,p); pts.push([TX(q[0]),TY(q[1])]); }
+      const L2='DIM'; layers[L2]=1;
+      for(let i=1;i<pts.length;i++) line(L2, pts[i-1], pts[i]);
+    }
+  };
+  walk(svg, [1,0,0,1,0,0]);
+  const head = '0\nSECTION\n2\nHEADER\n9\n$INSUNITS\n70\n4\n0\nENDSEC\n'
+    + '0\nSECTION\n2\nTABLES\n0\nTABLE\n2\nLAYER\n70\n'+Object.keys(layers).length+'\n'
+    + Object.keys(layers).map(k=>'0\nLAYER\n2\n'+k+'\n70\n0\n62\n7\n6\nCONTINUOUS\n').join('')
+    + '0\nENDTAB\n0\nENDSEC\n';
+  const body = '0\nSECTION\n2\nENTITIES\n' + out.join('\n') + '\n0\nENDSEC\n0\nEOF\n';
+  download(new Blob([head+body], {type:'application/dxf'}), `${fileBase()}_${id.toUpperCase()}.dxf`);
+  toast('DXF 저장 — 실척 ㎜ (외곽 ‘모서리 기준 0,0)·레이어 WALL·HATCH·DIM·TEXT');
 }
 /* --- ZIP (무압축) : 도면 전체를 한 번에 저장 --- */
 function crc32(u8){
@@ -7060,6 +7306,8 @@ function init(){
 
   /* #sheets 안 버튼은 위임으로 처리 — render 가 내용을 갈아 끼워도 한 번에 살아 있다 */
   $('#sheets').addEventListener('click', e=>{
+    const dxf = e.target.closest('[data-dxf]');
+    if(dxf){ exportDxf(dxf.dataset.dxf); return; }
     const png = e.target.closest('[data-png]');
     if(png){ exportSheet(png.dataset.png); return; }
     const tg = e.target.closest('.ref-group > .ref-toggle');
