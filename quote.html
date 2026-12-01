@@ -1381,5 +1381,124 @@
 })();
 </script>
 <script src="assets/atelier-sub.js?v=20261202b" defer></script>
+<script>
+/* ==========================================================================
+   3D 시뮬레이터 → 상담 신청서 인수
+   configurator.html 이 넘긴 쿼리(sim=1)를 읽어 규격·마감·조명·창·옵션을
+   그대로 골라 두고, 한 줄 요약과 함께 돌아갈 링크를 보여 줍니다.
+   사용자가 고른 값을 덮어쓰지 않습니다 — 쿼리가 있을 때만, 빈 칸만 채웁니다.
+   ========================================================================== */
+(function () {
+  "use strict";
+  var q = new URLSearchParams(location.search);
+  if (q.get("sim") !== "1") return;
+
+  function pickRadio(name, val) {
+    if (!val) return false;
+    var list = document.querySelectorAll('input[name="' + name + '"]');
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].value === val) {
+        list[i].checked = true;
+        list[i].dispatchEvent(new Event("change", { bubbles: true }));
+        return true;
+      }
+    }
+    return false;
+  }
+  function setChk(name, val) {
+    var list = document.querySelectorAll('input[name="' + name + '"]');
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].value === val) {
+        list[i].checked = true;
+        list[i].dispatchEvent(new Event("change", { bubbles: true }));
+        return true;
+      }
+    }
+    return false;
+  }
+
+  var w = parseInt(q.get("w"), 10), d = parseInt(q.get("d"), 10);
+  if (w && d) {
+    var key = (w === 1500 && d === 1800) ? "ss"
+      : (w === 2000 && d === 2000) ? "ssp"
+      : (w === 2200 && d === 2400) ? "double"
+      : "custom";
+    if (key === "custom") {
+      var cw = document.getElementById("cw"), cd = document.getElementById("cd");
+      if (cw) cw.value = w;
+      if (cd) cd.value = d;
+    }
+    pickRadio("spec", key);
+  }
+
+  pickRadio("hinge", q.get("hg") === "left" ? "좌경첩" : "우경첩 (기본)");
+
+  var bb = q.get("bb"), sl = q.get("sl");
+  if (bb) pickRadio("board", bb);
+  if (sl) {
+    var slatInputs = document.querySelectorAll('input[name="slat"]');
+    for (var i = 0; i < slatInputs.length; i++) {
+      var nm = slatInputs[i].value.replace(/^\d{3}\s*/, "");
+      if (nm === sl) {
+        slatInputs[i].checked = true;
+        slatInputs[i].dispatchEvent(new Event("change", { bubbles: true }));
+        break;
+      }
+    }
+  }
+
+  var lm = q.get("lm");
+  pickRadio("light", lm === "rail" ? "레일등" : "COB 매립등 2구 (주백색 4000K)");
+  pickRadio("cen", q.get("lt") === "6500" ? "주광색 (6500K)" : "주백색 (4000K)");
+
+  var WIN = {
+    "600x800": "벽면 시창 (600×800)",
+    "800x800": "벽면 시창 (800×800)",
+    "1200x800": "벽면 시창 (1,200×800)",
+    "double1200": "이중창 (1,200×800)"
+  };
+  var ws = q.get("ws");
+  if (ws && WIN[ws]) setChk("win", WIN[ws]);
+  if (q.get("pj") === "in") setChk("opt", "천장 프로젝트창 (시스템에어컨 연동)");
+
+  /* 한 줄 요약 — 지금 무엇이 넘어왔는지 눈으로 확인 */
+  var WALL = { left: "좌측", back: "후면", right: "우측" };
+  var bits = [];
+  if (w && d) bits.push(w.toLocaleString("ko-KR") + "×" + d.toLocaleString("ko-KR"));
+  if (bb) bits.push(bb);
+  if (sl) bits.push(sl + (q.get("lf") ? "·" + (WALL[q.get("lf")] || "") : ""));
+  bits.push(lm === "rail" ? "레일등" : "COB 2구");
+  if (q.get("fl")) bits.push(q.get("fl"));
+  if (ws && WIN[ws]) bits.push(ws === "double1200" ? "이중창" : "시창");
+  if (q.get("pj") === "in") bits.push("프로젝트창");
+
+  var form = document.getElementById("q-form");
+  if (form) {
+    var note = document.createElement("div");
+    note.className = "simnote";
+    note.innerHTML = '<b>3D 시뮬레이터에서 넘어온 사양입니다</b>' +
+      '<span>' + bits.filter(Boolean).join(" · ") + '</span>' +
+      '<a href="configurator.html?' + q.toString() + '">3D에서 다시 보기</a>';
+    note.style.cssText = "display:grid;gap:4px;margin:0 0 12px;padding:13px 15px;border-radius:14px;" +
+      "background:#F4F0E7;border:1px solid #E5DFD4;font-size:12px;line-height:1.5;color:#4F585F";
+    note.querySelector("b").style.cssText = "font-size:13px;font-weight:800;color:#14171A;letter-spacing:-.02em";
+    note.querySelector("span").style.cssText = "font-weight:700;color:#2E353B";
+    note.querySelector("a").style.cssText = "justify-self:start;margin-top:2px;font-size:11.5px;font-weight:800;color:#1F7A69;text-decoration:underline";
+    form.insertBefore(note, form.firstChild);
+  }
+
+  /* 마루 색·벽 위치처럼 상담 폼에 칸이 없는 값은 메모에 한 줄로 */
+  var memo = document.getElementById("memo");
+  if (memo && !memo.value.trim()) {
+    var line = [];
+    if (q.get("fl")) line.push("마루 " + q.get("fl"));
+    if (sl) line.push("라인타공 " + sl + (q.get("lf") ? "(" + (WALL[q.get("lf")] || "") + " 벽)" : ""));
+    if (ws && WIN[ws]) line.push("시창 위치 " + (WALL[q.get("wn")] || "좌측") + " 벽");
+    if (q.get("da")) line.push("문 위치 " + ({ left: "좌측 구석", center: "가운데", right: "우측 구석" }[q.get("da")] || ""));
+    line.push("3D에서 고른 사양 그대로 접수");
+    memo.value = line.filter(Boolean).join(" · ");
+  }
+})();
+</script>
 </body>
 </html>

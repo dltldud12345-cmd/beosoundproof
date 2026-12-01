@@ -89,12 +89,21 @@ img{max-width:100%;display:block}
 .stage{
   position:relative;overflow:hidden;
   background:
+    radial-gradient(58% 52% at 50% 56%, rgba(150,164,172,.20) 0%, rgba(120,134,142,.08) 52%, rgba(60,68,72,0) 78%),
     radial-gradient(78% 34% at 50% 97%, rgba(200,210,216,.38) 0%, rgba(140,150,156,.14) 46%, rgba(60,68,72,.03) 66%, rgba(0,0,0,0) 78%),
     linear-gradient(180deg, #2B3235 0%, #232A2D 52%, #2E363A 100%);
   isolation:isolate;
   touch-action:none;
   cursor:grab;
 }
+/* 3D 화면 전용 비네트 — 사진처럼 가장자리를 살짝 죽여 시선을 부스로 모읍니다.
+   실사 모드에서는 display:none 이라 사진 위에 겹치지 않습니다. */
+.stage-vig{
+  position:absolute;inset:0;z-index:3;pointer-events:none;
+  background:
+    radial-gradient(120% 100% at 50% 44%, rgba(0,0,0,0) 52%, rgba(6,8,10,.16) 82%, rgba(6,8,10,.34) 100%);
+}
+.stage.photo-mode .stage-vig{display:none}
 .stage:active{cursor:grabbing}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .stage::after{
@@ -112,6 +121,8 @@ img{max-width:100%;display:block}
 .now-model b{font-size:12px;font-weight:800;letter-spacing:-.02em}
 .now-model em{font-style:normal;font-size:11px;font-weight:600;color:var(--muted);letter-spacing:0;font-variant-numeric:tabular-nums}
 .now-model i{width:1px;height:11px;background:var(--line);flex:none}
+/* 모바일 전용 현재 조합 요약 — 접힌 섹션 사이에서도 지금 고른 색이 보이게 */
+.m-now{display:none}
 
 .hs-layer{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}
 .hs{
@@ -248,6 +259,7 @@ img{max-width:100%;display:block}
 .sec-h .n{font-size:10px;font-weight:800;letter-spacing:.1em;color:var(--accent)}
 .sec-h h2{font-size:13.5px;font-weight:800;letter-spacing:-.02em;flex:1}
 .sec-h .tag{font-size:10.5px;color:var(--muted);font-weight:600}
+.sec-val{display:none}
 
 /* model cards */
 .models{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
@@ -409,12 +421,24 @@ input[type="range"]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;b
 
 /* panel foot */
 .panel-foot{
-  flex:none;display:flex;align-items:center;gap:12px;
-  padding:12px 18px;border-top:1px solid var(--line);
+  flex:none;display:flex;flex-direction:column;gap:8px;
+  padding:11px 18px 12px;border-top:1px solid var(--line);
   background:rgba(252,250,246,.94);
   -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
   box-shadow:0 -14px 30px -26px rgba(20,23,26,.5);
 }
+.pf-row{display:flex;align-items:center;gap:12px}
+/* 원클릭 연동 — 지금 3D 조합을 상담 신청서·설계 도면으로 그대로 넘김 */
+.pf-links{display:flex;gap:6px}
+.pf-link{
+  flex:1 1 0;display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  padding:7px 8px;border-radius:9px;border:1px solid var(--line);background:#fff;
+  font-size:11px;font-weight:700;letter-spacing:-.02em;color:var(--ink-2);white-space:nowrap;
+  transition:border-color .18s var(--ease),background .18s,color .18s;
+}
+.pf-link svg{width:12.5px;height:12.5px;flex:none;color:var(--accent-dark)}
+.pf-link:hover{border-color:var(--ink);color:var(--ink);background:var(--cream)}
+.pf-link:active{transform:translateY(1px)}
 .pf-price{min-width:0;flex:none;white-space:nowrap}
 .pf-price span{display:block;font-size:9.5px;font-weight:800;letter-spacing:.1em;color:var(--muted)}
 .pf-price b{display:block;font-size:14px;font-weight:800;letter-spacing:-.035em;margin-top:1px;white-space:nowrap}
@@ -532,27 +556,60 @@ input[type="range"]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;b
   :root{--head-h:54px}
   .topbar{grid-template-columns:auto minmax(0,1fr) auto;gap:10px}
   .wordmark{min-width:0;overflow:hidden}
-  .app{display:block;height:auto;min-height:0}
+  .app{display:flex;flex-direction:column;height:calc(100dvh - var(--head-h));height:calc(100vh - var(--head-h));min-height:0;overflow:hidden}
   .stage{
-    position:sticky;top:var(--head-h);z-index:20;
-    height:44dvh;height:44vh;min-height:290px;max-height:460px;
+    position:relative;top:auto;z-index:20;flex:0 0 42%;
+    height:auto;min-height:230px;max-height:none;
     border-bottom:1px solid var(--line);
   }
-  .panel{border-left:0;box-shadow:none}
-  .panel-head{padding:18px 18px 14px}
-  .panel-head h1{font-size:19px}
+  /* 3D를 화면 위에 고정하고, 옵션 패널만 자기 영역에서 따로 스크롤합니다.
+     → 컨트롤을 내려도 3D가 가려지지 않고, 패널이 스테이지 밑으로 숨어 보이지도 않습니다. */
+  .panel{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;border-left:0;box-shadow:none;overflow:hidden}
+  .panel-head{padding:12px 18px 10px}
+  .panel-head .eyebrow{display:none}
+  .panel-head h1{font-size:17px;letter-spacing:-.025em}
+  .panel-head h1 span{display:none}
   .panel-head .sub{display:none}
-  .sec{padding:15px 18px}
-  .quote{margin:14px 18px 124px}
+  .panel-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+  /* 모바일 현재 조합 줄 */
+  .m-now{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:8px;font-size:11px;font-weight:700;color:var(--ink-2)}
+  .m-now span{display:inline-flex;align-items:center;gap:5px;min-width:0;max-width:100%}
+  .m-now i{width:9px;height:9px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px rgba(20,23,26,.18)}
+  .presets{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+  .presets::-webkit-scrollbar{display:none}
+  .preset{flex:none}
+  /* --- 섹션 접기: 제목 줄만 남기고 나머지는 접기 --- */
+  .sec{padding:0}
+  .sec-h{margin:0;padding:14px 18px;align-items:center;gap:8px;min-height:48px}
+  .sec-h h2{font-size:14px}
+  .sec-h .tag{display:none}
+  .sec.foldable .sec-h{cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .sec.foldable .sec-h::after{
+    content:"";flex:none;width:7px;height:7px;margin:-3px 2px 0 2px;
+    border-right:1.6px solid var(--muted);border-bottom:1.6px solid var(--muted);
+    transform:translateY(1px) rotate(45deg);transition:transform .2s var(--ease);
+  }
+  .sec.foldable.closed .sec-h::after{transform:translateY(-2px) rotate(-45deg)}
+  .sec.closed .sec-b{display:none}
+  .sec.closed{background:transparent}
+  .sec-val{
+    display:block;margin-left:auto;max-width:48%;overflow:hidden;text-overflow:ellipsis;
+    white-space:nowrap;font-size:11px;font-weight:700;color:var(--muted);letter-spacing:-.02em;
+  }
+  .sec:not(.closed) .sec-val{color:var(--ink-2)}
+  .sec-b{padding:0 18px 16px}
+  .quote{margin:14px 18px 22px}
   .quote .amt{font-size:18px}
   .panel-foot{
-    position:fixed;left:0;right:0;bottom:0;z-index:70;
-    padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));
+    position:static;z-index:70;gap:7px;flex:none;
+    padding:9px 14px calc(9px + env(safe-area-inset-bottom,0px));
     box-shadow:0 -10px 30px -18px rgba(20,23,26,.45);
   }
+  .pf-link{padding:6px;font-size:10.5px;order:1}
+  .pf-link svg{width:11px;height:11px}
   .pf-price b{font-size:12.5px}
   .btn{padding:12px 16px;font-size:13.5px}
-  .now-model{margin-top:9px;padding:5px 11px 5px 9px;font-size:11px}
+  .now-model{margin-top:7px;padding:4px 10px 4px 8px;font-size:10.5px}
   .now-model b{font-size:11.5px}
   .stage-legend{top:auto;bottom:96px;right:12px;gap:4px}
   .lg{font-size:10px;padding:4px 8px}
@@ -753,4 +810,16 @@ body.fs-lock,html.fs-lock{overflow:hidden!important;overscroll-behavior:none;hei
   .quickviews .qv-label{display:none}
   .quickviews button{padding:5px 8px;font-size:10.5px}
   .stage.fs .quickviews{bottom:calc(56px + env(safe-area-inset-bottom,0px))}
+}
+
+/* 아주 작은 화면(가로 900 이하 · 높이 720 이하): 3D와 옵션 영역이 같이 살도록 압축 */
+@media (max-width:900px) and (max-height:720px){
+  .stage{flex:0 0 38%;min-height:210px}
+  .m-now{display:none}
+  .panel-head{padding:9px 16px 8px}
+  .panel-head h1{font-size:15px}
+  .now-model{margin-top:5px}
+  .panel-foot{padding:7px 12px calc(7px + env(safe-area-inset-bottom,0px));gap:6px}
+  .panel-foot .btn{padding:10px 14px;font-size:12.5px}
+  .pf-link{padding:5px;font-size:10px}
 }
