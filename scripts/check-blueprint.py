@@ -83,7 +83,15 @@ CHECK_JS = r"""
   const sides = m.sides.map(s => ({k:s.k, off:s.off, len:s.len, ins0:s.ins0, ins1:s.ins1,
                                    span:s.span, pieces:s.pieces.map(p=>({w:p.w, at:p.at, kind:p.kind}))}));
   const win = m.winCount ? {side:m.winSideKey, w:m.winW, pos:m.winPositions.map(p=>({c:p.c,w:p.w})),
-                            region:m.winRegion, padA:m.winPadA, padB:m.winPadB, tight:m.winTight} : null;
+                            region:m.winRegion, padA:m.winPadA, padB:m.winPadB, tight:m.winTight,
+                            fillL:m.winFillL, fillR:m.winFillR, minSide:m.minWinSide, placed:m.winPlaced} : null;
+  // 벽 안 숫자 — 칸 밖으로 나가거나 서로 겹치는지
+  const wl = (window.__bpWallLabels || []).map(o => {
+    const t = String(o.lbl), n = t.length;
+    const w = o.rot ? o.size*1.35 : o.size*0.64*n + o.size*0.5;
+    const h = o.rot ? o.size*0.64*n + o.size*0.5 : o.size*1.35;
+    return {x:o.x-w/2, y:o.y-h/2, w, h, txt:t, rot:!!o.rot};
+  });
   // 라벨 pill 찾기 — rx 를 가진 흰 사각형 + 안쪽 숫자
   const pills = [];
   svg.querySelectorAll('g > rect[rx]').forEach(r => {
@@ -106,7 +114,7 @@ CHECK_JS = r"""
   });
   const texts = [...svg.querySelectorAll('text')].map(t => ({x:+t.getAttribute('x'), y:+t.getAttribute('y'), s:t.textContent}));
   return {W:m.W, D:m.D, grade:m.grade, doorSide:m.doorSide, notch:{on:m.notch.on, cw:m.notch.cw, cd:m.notch.cd, pos:m.notch.pos},
-          sides, win, dims, pills, texts, frame:{ox,oy,sc}, pw:m.W*sc, ph:m.D*sc};
+          sides, win, dims, pills, texts, wl, frame:{ox,oy,sc}, pw:m.W*sc, ph:m.D*sc};
 }
 """
 
@@ -152,19 +160,33 @@ def check_one(page, U, case_qs):
             b = s['off'] + s['ins0'] + p['c'] + p['w']/2
             if a < lo - 0.6 or b > hi + 0.6:
                 errs.append('시창 %s~%s 가 벽 안쪽 %s~%s 를 벗어남' % (round(a), round(b), round(lo), round(hi)))
+        # 시창 좌·우 벽 — 틀 내벽 110 + 채움판이 최소 폭 이상 남았는지
+        lWall = (w['fillL'] or 0) + (w['padA'] or 0)
+        rWall = (w['fillR'] or 0) + (w['padB'] or 0)
+        ms = w.get('minSide') or 150
+        if lWall < ms - 0.6:
+            errs.append('시창 왼쪽 벽 %s < 최소 %s ㎜' % (round(lWall), ms))
+        if rWall < ms - 0.6:
+            errs.append('시창 오른쪽 벽 %s < 최소 %s ㎜' % (round(rWall), ms))
         # 2단 시창 치수 존재
         t2 = [it for it in d['dims'].get(w['side']) or [] if it['tier'] == 2 and it['color'] == '#2E6FA3']
         if not t2:
             errs.append('시창 위치(2단) 치수선 없음 — %s' % w['side'])
+    elif w and w['tight']:
+        errs.append('시창 양옆 벽 자리 없음(tight) — %s 창 %s' % (w['side'], w['w']))
 
-    # 4) 라벨 겹침
-    ps = [p for p in d['pills'] if p['txt']]
+    # 4) 라벨 겹침 — 흰 pill + 벽 안 숫자 모두
+    ps = [p for p in d['pills'] if p['txt']] + [x for x in d.get('wl') or []]
     for i in range(len(ps)):
         for j in range(i+1, len(ps)):
             a, b = ps[i], ps[j]
             if (a['x'] < b['x'] + b['w'] - 0.6 and b['x'] < a['x'] + a['w'] - 0.6 and
                 a['y'] < b['y'] + b['h'] - 0.6 and b['y'] < a['y'] + a['h'] - 0.6):
                 errs.append('라벨 겹침: "%s" ↔ "%s"' % (a['txt'], b['txt']))
+
+    # 4-1) 벽 안 숫자가 그려졌는지 (한 장이라도 없으면 실패)
+    if not (d.get('wl') or []):
+        errs.append('벽 안 판넬 숫자 없음')
 
     # 5) 글자가 도면 밖
     for t in d['texts']:
@@ -206,9 +228,19 @@ def main():
         page = ctx.new_page()
         for i, (q, name) in enumerate(cases, 1):
             errs_page = []
-            page.remove_listener('pageerror', lambda e: None) if False else None
             page.on('pageerror', lambda e, bag=errs_page: bag.append(str(e)))
-            errs, d = check_one(page, U, q)
+            try:
+                errs, d = check_one(page, U, q)
+            except Exception as ex:
+                # 브라우저가 죽으면 다시 띄워서 이어 간다 (조합당 예산을 지킨다)
+                try:
+                    ctx.close(); br.close()
+                except Exception:
+                    pass
+                br = pw.chromium.launch()
+                ctx = br.new_context(viewport={'width': 1600, 'height': 1200}, device_scale_factor=2)
+                page = ctx.new_page()
+                errs = ['브라우저 재시작: %s' % str(ex)[:40]]
             errs += errs_page
             status = 'OK ' if not errs else 'FAIL'
             print('[%3d/%3d] %s %s' % (i, len(cases), status, name))

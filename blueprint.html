@@ -1284,7 +1284,15 @@ function buildModel(inp){
   const winStackTxt = winStack.map(st=>st.h).join(' + ');
   const winJoints = [];                        // 시창 열 가로 조인트 (바닥에서 높이)
   { let y=0; winStack.forEach(st=>{ y+=st.h; if(y < CFG.HEAD-1) winJoints.push(Math.round(y)); }); }
-  const needW = winW*winCount;
+  /* 시창 좌·우에는 반드시 벽이 남는다 — 유리 옆에 벽을 박을 수는 없다.
+     창 양옆 최소 150㎜ 채움판(더블은 옆 내벽 110 + 채움)을 확보한 면에만 창을 놓는다.
+     (2026-12-02 대표 지시 — "시창 양옆에는 무조건 벽. 시창에다 벽을 박을 수는 없어")     */
+  const MIN_WIN_SIDE = 150;      // 우선 확보폭 — 벽 판 한 장이 서는 폭
+  const WIN_SIDE_FLOOR = 110;   // 절대 하한(벽 모듈 110) — 이보다 좁으면 창을 다른 면으로 옮긴다
+  let needW = winW*winCount;          // 실제 배치 폭 (개수를 줄이면 함께 줄어든다)
+  let winPlaced = winCount;           // 실제로 그린 창 개수
+  let winCountCut = false;            // 자리가 없어 개수를 줄였는지
+  let winSideMin = MIN_WIN_SIDE;      // 이번 배치에 적용된 좌·우 최소 벽 폭
   /* 2중 벽(더블) — 앞·뒤 면 안쪽에는 옆 내벽 110 이 한 겹 더 서므로, 시창도 그 110 을 비켜야 한다.
      비키지 않으면 A-101 에서 앞면 시창(파란 빗금)이 좌·우 내벽(초록 빗금)과 코너에서 겹친다.
      (2026-11-26 대표님 지적 — 더블 + 시창 조합의 코너 겹침) */
@@ -1293,54 +1301,85 @@ function buildModel(inp){
     return {a: (r.a <= 0.5 && (sd.pad0||0) > 0) ? sd.pad0 : 0,
             b: (r.b >= sd.span - 0.5 && (sd.pad1||0) > 0) ? sd.pad1 : 0};
   };
-  const fitRegion = (sd, al) => regionsOf(sd, al)
+  /* 창 폭 + 양옆 최소 벽이 들어가는 빈 구간만 후보 — 좁은 칸은 애초에 빼 둔다 */
+  const fitRegion = (sd, al, wNeed, minSide) => regionsOf(sd, al)
       .map(r=>{ const p = padOfReg(sd, r); return {a:r.a+p.a, b:r.b-p.b, raw:r, pad:p}; })
-      .filter(r => r.b-r.a >= needW - 0.01)
+      .filter(r => r.b-r.a >= (wNeed===undefined? needW : wNeed) + 2*(minSide||MIN_WIN_SIDE) - 0.01)
       .sort((x,y)=>(y.b-y.a)-(x.b-x.a))[0] || null;
   if(winCount > 0){
-    let ws = sides.find(s=>s.k===winSide);
-    let reg = fitRegion(ws, doorAlign);
-    if(!reg && ws.k===doorSide && doorAlign==='center'){
-      /* 문을 가운데 두면 반쪽씩 갈라져 시창이 못 들어간다 → 문을 좌/우로 붙인다 */
-      for(const al of ['right','left']){
-        const r0 = fitRegion(ws, al);
-        if(r0){ reg = r0; usedAlign = al; winDoorMoved = true; break; }
+    /* 후보 면 — 요청한 면 먼저, 그다음 넓은 면 순.
+       양옆 150 을 못 지켜도 요청한 면을 유지할 수 있으면(100 이상) 그쪽을 먼저 본다.
+       창 면을 바꾸는 것은 현장에서 보는 방향이 달라지는 일이라 최후에 한다. */
+    const reqCands = [], othCands = [];
+    const addTo = (arr, sd, al) => {
+      if(!sd || arr.some(c=>c.s.k===sd.k && c.al===al)) return;
+      arr.push({s:sd, al});
+    };
+    const reqSd = sides.find(s=>s.k===winSide);
+    addTo(reqCands, reqSd, doorAlign);
+    if(reqSd.k===doorSide && doorAlign==='center'){ addTo(reqCands, reqSd,'right'); addTo(reqCands, reqSd,'left'); }
+    sides.filter(s=>s.k!==reqSd.k).sort((a,b)=>b.span-a.span).forEach(sd=>{
+      addTo(othCands, sd, doorAlign);
+      if(sd.k===doorSide && doorAlign==='center'){ addTo(othCands, sd,'right'); addTo(othCands, sd,'left'); }
+    });
+    const strategies = [
+      {min: MIN_WIN_SIDE,   cands: reqCands},     // ① 요청 면 · 양옆 150
+      {min: WIN_SIDE_FLOOR, cands: reqCands},     // ② 요청 면 · 양옆 하한(80) — 면을 지킨다
+      {min: MIN_WIN_SIDE,   cands: othCands},     // ③ 다른 면 · 150
+      {min: WIN_SIDE_FLOOR, cands: othCands}      // ④ 다른 면 · 80
+    ];
+    let pick = null;
+    for(let n = winCount; n >= 1 && !pick; n--){
+      const wN = winW*n;
+      for(const st of strategies){
+        for(const cd of st.cands){
+          const r0 = fitRegion(cd.s, cd.al, wN, st.min);
+          if(r0){ pick = {s:cd.s, al:cd.al, n, reg:r0, need:wN, min:st.min}; break; }
+        }
+        if(pick) break;
       }
     }
-    if(!reg){                                  // 이 면에 자리가 없으면 가장 넓은 다른 면으로
-      const cand = sides.filter(s=>s.k!==ws.k)
-        .map(s=>({s, r:fitRegion(s, usedAlign)}))
-        .filter(o=>o.r)
-        .sort((a,b)=>(b.r.b-b.r.a)-(a.r.b-a.r.a))[0];
-      if(cand){ ws = cand.s; reg = cand.r; winMoved = true; }
-    }
-    if(!reg){                                  // 어느 면에도 자리가 없을 때
-      reg = regionsOf(ws, usedAlign).slice().sort((x,y)=>(y.b-y.a)-(x.b-x.a))[0];
+    let ws = reqSd, reg;
+    if(pick){
+      ws = pick.s; usedAlign = pick.al; reg = pick.reg; needW = pick.need;
+      winPlaced = pick.n;
+      winSideMin = pick.min;
+      winCountCut = pick.n < winCount;
+      winMoved = (ws.k !== winSide);
+      winDoorMoved = (usedAlign !== doorAlign);
+    } else {
+      /* 어느 면에도 양옆 벽을 남길 자리가 없을 때 — 가장 넓은 빈 구간에 그리되,
+         코너 내벽 110 은 여전히 비킨다. 검토 목록에 경고로 남긴다. */
+      const cand2 = [reqSd, ...sides.filter(s=>s.k!==reqSd.k)]
+        .map(sd=>({sd, r: regionsOf(sd, usedAlign)
+            .map(r=>{ const p = padOfReg(sd, r); return {a:r.a+p.a, b:r.b-p.b, raw:r, pad:p}; })
+            .sort((x,y)=>(y.b-y.a)-(x.b-x.a))[0]}))
+        .filter(o=>o.r).sort((a,b)=>(b.r.b-b.r.a)-(a.r.b-a.r.a))[0];
+      if(cand2){ ws = cand2.sd; reg = cand2.r; }
+      else reg = regionsOf(reqSd, usedAlign).slice().sort((x,y)=>(y.b-y.a)-(x.b-x.a))[0];
       winTight = true;
+      winMoved = (ws.k !== winSide);
     }
     winSideKey = ws.k;
     winRegionRaw = reg.raw || {a:reg.a, b:reg.b};
     winPadA = reg.pad ? reg.pad.a : 0;
     winPadB = reg.pad ? reg.pad.b : 0;
     winRegion = {a:reg.a, b:reg.b};
-    winCenterMin = reg.a + needW/2;
-    winCenterMax = reg.b - needW/2;
     const mid = (reg.a + reg.b)/2;
+    winCenterMin = winTight ? mid : reg.a + winSideMin + needW/2;
+    winCenterMax = winTight ? mid : reg.b - winSideMin - needW/2;
     let c = (inp.winCenter===null || inp.winCenter===undefined || inp.winCenter==='' || !isFinite(+inp.winCenter))
       ? mid : +inp.winCenter;
     if(winTight){ c = mid; winFillL = 0; winFillR = 0; }
     else {
+      /* 드래그로 밀어도 양옆 150 은 남긴다 — 창이 모서리에 딱 붙지 않는다 */
       c = Math.round(Math.max(Math.round(winCenterMin), Math.min(Math.round(winCenterMax), Math.round(c))));
       const st = c - needW/2;
       winFillL = Math.round(st - reg.a);
       winFillR = Math.round(reg.b - st - needW);
-      /* 20㎜ 미만 채움판은 재단·시공이 안 된다 — 작은 쪽으로 창을 붙여 없앤다 */
-      const room = Math.round(reg.b - reg.a - needW);
-      if(winFillL > 0 && winFillL < 20){ winFillL = 0; winFillR = room; c = Math.round(reg.a + needW/2); }
-      else if(winFillR > 0 && winFillR < 20){ winFillR = 0; winFillL = room; c = Math.round(reg.b - needW/2); }
     }
     winCenterEff = c;
-    for(let i=0;i<winCount;i++) winPositions.push({c: c - needW/2 + winW*(i+0.5), w:winW, h:winH, bottom:winBottomY});
+    for(let i=0;i<winPlaced;i++) winPositions.push({c: c - needW/2 + winW*(i+0.5), w:winW, h:winH, bottom:winBottomY});
   }
 
   /* --- 면별 분할 (600 모듈 + 자투리) · 시창 구간은 시창 열로 나눈다 ------
@@ -1362,15 +1401,22 @@ function buildModel(inp){
              창 위치는 그대로 두어(내벽 모서리 110을 비킨 자리) 내벽과 겹치지 않게 하고,
              외벽 판넬만 490 처럼 한 장으로 재단한다 — 600을 넘으면 600 모듈로 나눈다.
              (2026-12-01 대표 지시 — "110 380 나누는 이유는?", 더블 부스 모서리) */
-          const winFillMerge = (pad, fill, note) => {
+          const winFillMerge = (pad, fill, note, fromStart) => {
             const tot = Math.round(pad + fill);
             if(tot <= 0.5) return;
             if(tot <= MOD + 0.5) blocks.push({w:tot, kind:'resid', note});
-            else modSplit(tot).forEach(b=>blocks.push({w:b.w, kind:b.kind, note}));
+            else {
+              const arr = modSplit(tot).map(b=>({w:b.w, kind:b.kind, note}));
+              /* 600 을 넘으면 600 모듈 + 자투리로 나뉜다 — 자투리(90 등)가 시창 바로 옆에
+                 남지 않도록 창에서 머 쪽(코너 쪽)으로 보낸다. 창 옆은 항상 600 본판.
+                 (2026-12-02 — "시창 옆에 얇은 조각이 붙어 어색하다") */
+              if(fromStart && arr.length > 1) arr.reverse();
+              arr.forEach(b=>blocks.push(b));
+            }
           };
-          winFillMerge(winPadA, winFillL, '시창 좌 채움');
-          for(let i=0;i<winCount;i++) winCols.forEach(cw=>blocks.push({w:cw, kind:'win'}));
-          winFillMerge(winPadB, winFillR, '시창 우 채움');
+          winFillMerge(winPadA, winFillL, '시창 좌 채움', true);
+          for(let i=0;i<winPlaced;i++) winCols.forEach(cw=>blocks.push({w:cw, kind:'win'}));
+          winFillMerge(winPadB, winFillR, '시창 우 채움', false);
         } else {
           blocks = modSplit(r.b - r.a);
         }
@@ -1433,7 +1479,7 @@ function buildModel(inp){
     s.pieces = fixed.map(p=>({w:p.w, kind:p.kind, note:p.note, at:p.at}));
     s.mods = fixed.filter(p=>p.kind==='mod').length;
     s.resid = fixed.filter(p=>p.kind==='resid').length;
-    s.winSlots = winHere ? winCount : 0;
+    s.winSlots = winHere ? winPlaced : 0;
   });
   /* --- 단차 벽 판 분할 — 외벽과 같은 600 모듈 + 끝 자투리 ------------------ */
   steps.forEach(st=>{
@@ -2007,6 +2053,7 @@ function buildModel(inp){
     notch, steps, allSegs, innerInfo, doorShifted: (sides.find(x=>x.k===doorSide)||{}).k ? doorShifted(sides.find(x=>x.k===doorSide)) : false, dPad, segs: allSegs,
     grade, gradeName: gradeDef.name, gradeSub: gradeDef.sub, doorCount, dblFaces, dblArea,
     winSpec, winDef, winCount, winSide, winSideKey, winMoved, winDoorMoved, winTight, winDouble, projWin,
+    winPlaced, winCountCut, minWinSide: winSideMin, winSidePref: MIN_WIN_SIDE, winSideFloor: WIN_SIDE_FLOOR,
     winW, winH, winCols, winPositions, winSideObj, winRegion, winJoints,
     winFillL, winFillR, winCenterEff, winCenterMin, winCenterMax, needW,
     winBig, winBelow, winAbove, winTopBand, winLowBand, winStack, winStackTxt, winBottomY,
@@ -2081,7 +2128,9 @@ function T(x,y,s,o={}){
   const sz = (sz0 >= 4.5 && sz0 < 7) ? Math.round(sz0*1.08*100)/100 : sz0;
   return `<text x="${n(xx)}" y="${n(y)}" ${A({fill:o.fill||INK,'font-size':sz,'font-weight':o.weight||400,
     'text-anchor':anchor,'font-family':o.mono?'ui-monospace,SFMono-Regular,Menlo,monospace':undefined,
-    'letter-spacing':o.ls,transform:o.rotate?`rotate(${o.rotate} ${n(x)} ${n(y)})`:undefined,opacity:o.op})}>${esc(s)}</text>`;
+    'letter-spacing':o.ls,transform:o.rotate?`rotate(${o.rotate} ${n(x)} ${n(y)})`:undefined,opacity:o.op,
+    stroke:o.halo? '#FFFFFF' : undefined, 'stroke-width':o.halo? o.halo : undefined,
+    'stroke-linejoin':o.halo? 'round' : undefined, 'paint-order':o.halo? 'stroke fill' : undefined})}>${esc(s)}</text>`;
 }
 /* 글자 폭 근사 (숫자·한글 혼용) */
 function tagWidth(label,size){
@@ -2447,23 +2496,25 @@ function sheetPlan(m){
       /* 분할 경계선 — 굵은 진한 실선 */
       if(isH) out += L(rx,ry,rx,ry+rh,{stroke:EDGE,sw:2.1});
       else    out += L(rx,ry,rx+rw,ry,{stroke:EDGE,sw:2.1});
-      /* 폭 라벨 — 칸 길이에 들어가는 가장 큰 크기로. 그래도 안 들어가면 생략하고
-         바깥 1단 치수선이 그 숫자를 맡는다(빈칸이 아니라 치수선에 남는다).
-         (2026-12-01 — 좁은 칸에 억지로 돌려 넣어 옆칸 숫자와 섞이던 문제 제거) */
-      const span = isH? rw : rh;
-      const lbl = String(Math.round(it.w));
+      /* 판넬 폭 숫자 — 벽 판넬 안쪽에 심플하게 한 줄로.
+         벽 두께(110)에 맞춰 크기를 정하고, 좁은 칸은 글자를 눕혀 넣는다.
+         넣을 자리가 없을 때만 생략하며, 그 값은 바깥 1단 치수선이 그대로 잡고 있다.
+         (2026-12-02 대표 지시 — "벽 안에 숫자는 살리고, 외곽 다단 치수도 유지") */
+      const span = isH? rw : rh;                    // 칸 길이(px)
+      const th   = isH? rh : rw;                    // 벽 두께(px)
+      const lbl  = String(Math.round(it.w));
       const cMid = it.at + it.w/2;
-      const cc = isH ? ox + cMid*sc : oy + cMid*sc;
-      const cx = isH ? cc : rx+rw/2, cy = isH ? ry+rh/2 : cc;
-      let size = 0;
-      [Math.min(t*0.40, 12.4), 10.2, 8.8, 7.8, 7.0].some(cand=>{
-        if(tagWidth(lbl, cand) <= span*0.94){ size = cand; return true; }
-        return false;
-      });
-      /* 판넬 폭 숫자는 바깥 1단 치수선이 같은 위치에서 이미 읽어 준다 —
-         해치 위에 또 찍으면 같은 숫자가 두 번 나와 도면이 빽빽해진다.
-         문 개구부("문 702")만 칸 안에 남긴다. */
-      if(it.kind==='door' && size && span >= 6) pendingWallLabels.push({x:cx, y:cy, lbl, size, rot: isH? 0 : -90});
+      const cc   = isH ? ox + cMid*sc : oy + cMid*sc;
+      const cx   = isH ? cc : rx+rw/2, cy = isH ? ry+rh/2 : cc;
+      const szMax = Math.min(th*0.60, 9.8);
+      let size = 0, rot = isH ? 0 : -90;
+      if(tagWidth(lbl, szMax) <= span*0.86) size = szMax;
+      else {
+        /* 길이가 모자라는 좁은 자투리 — 벽 두께 방향으로 눕혀 넣는다 */
+        const sz2 = Math.max(5.8, Math.min(th*0.72, 8.6));
+        if(tagWidth(lbl, sz2) <= th*0.94){ size = sz2; rot = isH ? -90 : 0; }
+      }
+      if(size) pendingWallLabels.push({x:cx, y:cy, lbl, size, rot, win: it.kind==='win'});
     });
 
     out += R(b.x, b.y, b.w, b.h, {fill:'none', stroke:EDGE, sw:2.1});
@@ -2501,10 +2552,19 @@ function sheetPlan(m){
         if(isH) s += L(s0, by, s0, by+bh, {stroke:EDGE, sw:2.0});
         else    s += L(bx, s0, bx+bw, s0, {stroke:EDGE, sw:2.0});
       }
-      const lsize = Math.min(t*0.40, ln*0.34, 10.6);
-      const rotS = isH? 0 : -90;
-      if(isH) pendingWallLabels.push({x:bx + p.at*sc + ln/2, y:by + bh/2, lbl:String(Math.round(p.w)), size:lsize, rot:(ln < tagWidth(String(Math.round(p.w)), lsize)*1.05 ? -90 : rotS)});
-      else    pendingWallLabels.push({x:bx + bw/2, y:by + p.at*sc + ln/2, lbl:String(Math.round(p.w)), size:lsize, rot:(ln < tagWidth(String(Math.round(p.w)), lsize)*1.05 ? 0 : rotS)});
+      /* 단차 벽도 외벽과 같은 숫자 규칙 — 칸 가운데, 벽 두께에 맞춘 크기 */
+      const lTh = isH ? bh : bw;
+      const lLbl = String(Math.round(p.w));
+      const lszMax = Math.min(lTh*0.60, 9.8);
+      let lsize = 0, lrot = isH? 0 : -90;
+      if(tagWidth(lLbl, lszMax) <= ln*0.86) lsize = lszMax;
+      else {
+        const sz2 = Math.max(5.8, Math.min(lTh*0.72, 8.6));
+        if(tagWidth(lLbl, sz2) <= lTh*0.94){ lsize = sz2; lrot = isH? -90 : 0; }
+      }
+      if(lsize) pendingWallLabels.push({x: isH ? bx + p.at*sc + ln/2 : bx + bw/2,
+                                         y: isH ? by + bh/2 : by + p.at*sc + ln/2,
+                                         lbl:lLbl, size:lsize, rot:lrot});
     });
     s += R(bx, by, bw, bh, {fill:'none', stroke:EDGE, sw:2.1});
   });
@@ -2618,7 +2678,9 @@ function sheetPlan(m){
     s += C(H[0],H[1],2.1,{fill:'#fff',stroke:INNER,sw:1.0});
     const innerHinge = hingeName(m.doorHinge==='left' ? 'right' : 'left');   /* 안에서 본 경첩 */
     const leafLbl = innerHinge + ' · 안으로 열림';
-    if(R0 > 58){
+    /* 라인타공 면이 문 면이면 안쪽 문짝 라벨이 타공 라벨과 겹친다 —
+       그 조합은 호만 그리고, 열림 방향은 아래 주기(5번)에 이미 적혀 있다. */
+    if(R0 > 58 && m.lineFace !== m.doorSide){
       /* 문짝 라벨 — 여닫이 호 안쪽 중앙(문짝 선을 따라). 경첩 쪽에 붙이면
          바깥 내벽 레이어의 판넬 숫자와 겹치므로 개구부 중앙에서 안쪽으로 내린다. */
       const lx = (H[0] + F[0])/2 + v[0]*R0*0.62;
@@ -2756,10 +2818,12 @@ function sheetPlan(m){
       const xx = (m.lineFace==='left') ? p1[0] + rCob + 7 : p1[0] - rCob - 7;
       s += dimV(p1[1], p2[1], xx, String(m.cobSegs[1]), {size:6.8, color:ACC, labelX: xx + (m.lineFace==='left'? 3.4 : -3.4)});
     }
-    /* 라벨 — 벽 안쪽으로 한 줄 (26 px 안쪽) */
+    /* 라벨 — 벽 안쪽으로 한 줄 (26 px 안쪽). 라인타공 면이 문 면이면
+       안쪽 문짝 라벨과 부딪히므로 더 깊이(58 px) 밀어 넣는다. */
     const lp0 = ptAt(m.lineLen/2, m.cobInset);
     const dirIn = (m.lineFace==='back'||m.lineFace==='left') ? 1 : -1;
-    const lp = horiz ? [lp0[0], lp0[1] + dirIn*26] : [lp0[0] + dirIn*26, lp0[1]];
+    const lpIn = (m.lineFace === m.doorSide) ? 58 : 26;
+    const lp = horiz ? [lp0[0], lp0[1] + dirIn*lpIn] : [lp0[0] + dirIn*lpIn, lp0[1]];
     const lbl = '라인타공 1면 · COB 2구 Ø'+m.cobDia;
     s += horiz ? tag(lp[0], lp[1], lbl, {size:7.6, fill:ACC, weight:800, bg:'#fff', bgop:0.95, stroke:'#9BD6C7', sw:0.5})
                : tag(lp[0], lp[1], lbl, {size:7.6, fill:ACC, weight:800, bg:'#fff', bgop:0.95, stroke:'#9BD6C7', sw:0.5, rot:-90});
@@ -2768,14 +2832,25 @@ function sheetPlan(m){
 
   /* 내벽 두께 라벨 — 해치(A-101 라인타공 슬랫 포함) 위에 올린다 */
   /* 벽체 칸 숫자 · 문 폭 — 라인타공 슬랫 해치까지 다 깔린 뒤 흰 배지로 올린다 */
+  /* 벽 판넬 숫자 · 문 폭 — 해치 위에 흰 헤일로만 두른 맑은 숫자(박스 없이).
+     칸 안에 숫자를 넣어 '벽에 숫자가 들어 있는' 예전 느낌을 살리되,
+     라인타공 슬랫·유리 빗금 위에서도 읽히게 한다. */
   pendingWallLabels.forEach(o=>{
-    s += tag(o.x, o.y, o.lbl, {size:o.size, fill:o.door? '#8A4210':'#101619', weight:800,
-      bg:'#fff', bgop:1, stroke: o.door? '#E6C3A4':'#DDE3E7', sw:0.45, rot:o.rot});
+    const col = o.door ? '#8A4210' : (o.win ? '#1F5C86' : '#14171A');
+    s += `<g transform="rotate(${o.rot} ${n(o.x)} ${n(o.y)})">`
+      + T(o.x, o.y + o.size*0.36, o.lbl, {size:o.size, anchor:'middle', weight: o.door? 800 : 700,
+          fill:col, mono:true, halo:1.9, ls:0.15})
+      + `</g>`;
   });
+  /* 검수용 — 벽 안 숫자 위치(칸 밖으로 삐져나오거나 서로 겹치는지) */
+  window.__bpWallLabels = pendingWallLabels.map(o=>({x:o.x, y:o.y, size:o.size, lbl:o.lbl, rot:o.rot}));
+  /* 내벽 판 폭 — 같은 규칙의 작은 숫자(초록). 외벽 숫자보다 한 단계 작게 두어 주역을 해치지 않는다 */
   pendingInnerLabels.forEach(o=>{
     const rr = o.rr;
-    if(rr.horiz) s += tag(rr.x + rr.w/2, rr.y + rr.h/2, o.lbl, {size:o.size, fill:INNER, weight:800, bg:'#F4FBF9', bgop:.95});
-    else         s += tag(rr.x + rr.w/2, rr.y + rr.h/2, o.lbl, {size:o.size, fill:INNER, weight:800, bg:'#F4FBF9', bgop:.95, rot:-90});
+    s += `<g transform="rotate(${rr.horiz?0:-90} ${n(rr.x + rr.w/2)} ${n(rr.y + rr.h/2)})">`
+      + T(rr.x + rr.w/2, rr.y + rr.h/2 + o.size*0.36, o.lbl,
+          {size:o.size, anchor:'middle', weight:700, fill:INNER, mono:true, halo:1.6, ls:0.1})
+      + `</g>`;
   });
   /* 안쪽 문 칸 — 칸 정중앙에 '안쪽 문 702' (바깥 문 칸의 '문 702'와 같은 자리감각) */
   pendingDoorCellLabels.forEach(o=>{
@@ -2952,7 +3027,7 @@ function sheetPlan(m){
   m.sides.forEach(sd=>{
     segsOf(sd).forEach(it=>{
       pushDim(sd.k, 1, it.at, it.at + it.w, Math.round(it.w),
-        it.kind==='wall' ? '#78828A' : it.kind==='door' ? '#8A4210' : it.kind==='win' ? DIMC : '#2E353B');
+        it.kind==='wall' ? '#78828A' : it.kind==='door' ? '#8A4210' : it.kind==='win' ? DIMC : '#5B666E');
     });
   });
   /* 2단 — 코너 기둥 구간 + 기둥 제외 남은 벽 외경 (기둥을 따낸 두 면) */
@@ -2997,8 +3072,9 @@ function sheetPlan(m){
         const items = list.filter(d=>d.tier===tier).sort((a,b)=>a.a-b.a);
         if(!items.length) return;
         const lineP = at(tier);
-        const sz = tier===3 ? 9.8 : (tier===2 ? 8.2 : 7.6);
-        const base = tier===3 ? 0.95 : 0.7;
+        const sz = tier===3 ? 9.8 : (tier===2 ? 8.2 : 7.0);
+        const wt = tier===3 ? 800 : (tier===2 ? 800 : 700);
+        const base = tier===3 ? 0.95 : (tier===2 ? 0.7 : 0.58);
         const extA = (tier===1) ? face + dir*3 : face + dir*(d0 + (tier-2)*GAP + 5);
         items.forEach(d=>{
           const p1 = hor ? ox + d.a*sc : oy + d.a*sc;
@@ -3024,9 +3100,10 @@ function sheetPlan(m){
           while(row < 3 && placed.some(q=> q.row===row && !(mid + wpx/2 < q.x1 - 2 || mid - wpx/2 > q.x2 + 2))) row++;
           placed.push({row, x1: mid - wpx/2, x2: mid + wpx/2});
           const lp = lineP + dir*(6.8 + row*(sz + 3.2));
+          /* 1단(판넬 개별 폭)은 벽 안 숫자와 같은 값 — 확인용 체인이라 한 단계 죽인다 */
           out += hor
-            ? tag(mid, lp, d.label, {size:sz, fill:col, weight:800, bg:PAPER, bgop:.97, stroke:'#E3DED4', sw:0.4})
-            : tag(lp, mid, d.label, {size:sz, fill:col, weight:800, bg:PAPER, bgop:.97, stroke:'#E3DED4', sw:0.4, rot:-90});
+            ? tag(mid, lp, d.label, {size:sz, fill:col, weight:wt, bg:PAPER, bgop: tier===1? .92 : .97, stroke:'#E3DED4', sw:0.4})
+            : tag(lp, mid, d.label, {size:sz, fill:col, weight:wt, bg:PAPER, bgop: tier===1? .92 : .97, stroke:'#E3DED4', sw:0.4, rot:-90});
         });
       });
     });
@@ -3093,8 +3170,10 @@ function sheetPlan(m){
   if(m.winCount>0){
     const regW = Math.round(m.winRegion.b-m.winRegion.a);
     notes.push('7. '+m.sideName[m.winSideKey]+' 시창 '+m.winW+'×'+m.winH
-      + (m.winCount>1? ' '+m.winCount+'개':'') + ' — 면 안쪽 '+regW+' 안 정중앙 기준, 좌 채움 '+m.winFillL
+      + (m.winPlaced>1? ' '+m.winPlaced+'개':'') + ' — 면 안쪽 '+regW+' 안 정중앙 기준, 좌 채움 '+m.winFillL
       + ' · 우 채움 '+m.winFillR+(m.winFillL===m.winFillR?' (대칭)':'')
+      + ' (시창 양옆 벽 최소 '+m.minWinSide+' ㎜ 확보'
+      + (m.winMoved? ' · 요청 '+(m.sideName[m.winSide]||m.winSide)+'에 자리가 없어 '+m.sideName[m.winSideKey]+'로 옮김':'') + ')'
       + '. 시창 열 '+m.winStackTxt+' = '+CFG.HEAD+'.');
   }
   notes.push((m.winCount>0? '8. ':'7. ')+'라인타공 1면 = '+m.sideName[m.lineFace]
@@ -5365,6 +5444,8 @@ function bnbCardHTML(m){
   if(!(m.inp.bbAddr||'').trim()) warns.push('현장 주소를 입력하세요');
   if(m.lineFace === m.doorSide) warns.push('라인타공 면 = 문 면 — 발주에서 빠지는 면이라 문 위 판이 누락됩니다');
   if(m.winCount > 0 && m.lineFace === m.winSideKey) warns.push('라인타공 면에 시창이 있습니다 — 시창 위·아래 판도 발주에서 빠집니다');
+  if(m.winCount > 0 && m.winTight) warns.push('시창 '+m.winW+' — 이 규격에는 양옆 벽(최소 '+m.minWinSide+'㎜)을 남길 자리가 없습니다. 창 폭을 줄이거나 규격을 키우세요');
+  if(m.winCountCut) warns.push('시창을 요청 '+m.winCount+'개에서 '+m.winPlaced+'개로 줄여 배치했습니다 (양옆 벽 확보)' );
   if(Math.round(m.H) !== 2280) warns.push('층고 '+m.H+' — 벽 아트보드 높이 '+BNB.WALL_H+'은 층고 2280 기준입니다');
   if(o.smallW && o.smallW.length) warns.push('100㎜ 미만 조각 '+o.smallW.join(' · ')+' → 100으로 발주하고 현장 재단');
   const kv = [
