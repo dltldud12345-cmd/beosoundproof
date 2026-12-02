@@ -1577,7 +1577,8 @@
         linear-gradient(90deg,rgba(6,8,10,.58) 0%,rgba(6,8,10,.32) 46%,rgba(6,8,10,0) 82%);
     }
     section.band{padding:clamp(46px,9.2vw,62px) 0}
-    .hero{min-height:min(88svh,760px)}
+    /* 첫 화면을 정확히 채우되, 아주 낮은 뷰포트(가로 모드 등)에서는 문구가 잘리지 않게 하한 */
+    .hero{min-height:max(100svh,560px)}
     .hero-inner{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
     .hero-title{font-size:clamp(26px,8.2vw,33px);line-height:1.24;letter-spacing:-.045em}
     .hero-sub{font-size:12.5px;line-height:1.65}
@@ -1603,7 +1604,12 @@
   @media (max-width:640px){
     .hero-cta{flex-wrap:nowrap;gap:8px;margin-top:clamp(56px,10vh,96px)}
     .hero-btn{flex:1 1 0;min-width:0;height:44px;padding:0 10px;font-size:12.6px;letter-spacing:-.01em;white-space:nowrap}
-    .hero-meta{margin-top:10px}
+    .hero-meta{margin-top:10px;align-items:flex-end;gap:16px}
+    /* 모바일도 태블릿처럼 01~04 인디케이터 옆에 SCROLL 유도 노출 */
+    .hero-dots{order:1}
+    .hero-scroll{display:flex;order:2;color:rgba(255,255,255,.62)}
+    .hero-scroll span{font-size:8.5px;letter-spacing:.3em;line-height:1}
+    .hero-scroll i{height:40px}
   }
 
   /* ---------------- drawer (mobile) ---------------- */
