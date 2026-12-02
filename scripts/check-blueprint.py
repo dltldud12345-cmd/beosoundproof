@@ -37,9 +37,11 @@ WINS = [('none', None), ('600x800', None), ('800x800', None), ('1200x800', None)
 WIN_SIDES = ['front', 'back', 'left', 'right']
 
 
-def qs(W, D, grade, corner, win, side, door='front', hinge='right'):
+def qs(W, D, grade, corner, win, side, door='front', hinge='right', ctd=None):
     q = ['w=%d' % W, 'd=%d' % D, 'h=2280', 'gr=%s' % grade,
          'ls=even', 'hg=%s' % hinge, 'ds=%s' % door]
+    if ctd:
+        q += ['ctd=%s' % ctd]
     if corner != 'none':
         q += ['cp=%s' % corner, 'cw=450', 'cd=680']
     if win != 'none':
@@ -154,9 +156,10 @@ def check_floorceil(page, U, case_qs, name=None):
 def assert_floorceil(d):
     errs = []
     W, D = d['W'], d['D']
-    two = max(W, D) >= 2400 - 0.5                    # 확정 규칙: 천장 길이 2,400 이상 → 15T 2겹
+    cLen = d['ceil']['len']                          # 실제 천장판 길이(결 방향)
+    two = cLen > 2400 + 0.5                          # 확정 규칙: 천장판 길이 2,400 초과 → 15T 2겹
     if bool(d['CEIL_2PLY']) != two:
-        errs.append('15T 겹수 규칙: CEIL_2PLY=%s 인데 길이 %s → %s' % (d['CEIL_2PLY'], max(W, D), two))
+        errs.append('15T 겹수 규칙: CEIL_2PLY=%s 인데 천장판 길이 %s → %s' % (d['CEIL_2PLY'], cLen, two))
     jwant = 30 if two else d['JOINT_IN']
     if abs(d['JOINT'] - jwant) > 0.5:
         errs.append('이음 여유 %s ≠ %s (겹수 %s)' % (d['JOINT'], jwant, '2' if two else '1'))
@@ -399,11 +402,16 @@ def main():
                 if svg:
                     svg.screenshot(path=os.path.join(a.shots, name + '.png'))
 
-        # 천장 15T 띠 · 2,400 전후 규칙 — 길이 2,000 / 2,400 / 3,000 / 3,600 × 코너 없음·있음
+        # 천장 15T 띠 · 2,400 전후 규칙 — 실제 천장판 길이(cLen) 기준
         len_cases = []
         for L in (2000, 2400, 3000, 3600):
             len_cases.append((qs(L, 2000, 'double', 'none', 'none', 'front')[0], 'ceil_%d' % L))
             len_cases.append((qs(L, 2000, 'double', 'back-right', 'none', 'front')[0], 'ceil_%d_notch' % L))
+        # 결 방향을 직접 잡은 케이스 — cLen 2,400 이하(15T 1겹) / 2,400 초과(15T 2겹)
+        len_cases.append((qs(2400, 2000, 'double', 'none', 'none', 'front', ctd='long')[0], 'ceil_2400_long'))
+        len_cases.append((qs(2600, 2000, 'double', 'none', 'none', 'front', ctd='long')[0], 'ceil_2600_long'))
+        len_cases.append((qs(2600, 2000, 'double', 'none', 'none', 'front', ctd='short')[0], 'ceil_2600_short'))
+        len_cases.append((qs(2600, 2000, 'double', 'back-right', 'none', 'front', ctd='long')[0], 'ceil_2600_notch_long'))
         print('\n-- 천장 15T 띠 · 2,400 전후 규칙 --')
         for i, (q, name) in enumerate(len_cases, 1):
             errs_l = []
@@ -416,8 +424,8 @@ def main():
             errs += errs_l
             two = '15T×2(30)' if (d and d.get('CEIL_2PLY')) else '15T(15)'
             status = 'OK ' if not errs else 'FAIL'
-            print('[%2d/%2d] %s %-16s 천장 길이 %s · 띠 %d곳 · %s' % (
-                i, len(len_cases), status, name, max(d['W'], d['D']) if d else '?',
+            print('[%2d/%2d] %s %-16s 천장판 길이 %s · 띠 %d곳 · %s' % (
+                i, len(len_cases), status, name, d['ceil']['len'] if d else '?',
                 len(d.get('bands') or []) if d else 0, two))
             for e in errs[:6]:
                 print('        - ' + e)

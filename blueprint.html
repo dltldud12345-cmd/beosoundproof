@@ -841,7 +841,7 @@
             <div class="field"><label for="mod">모듈 <span class="hint">mm</span></label><input type="number" id="mod" value="600" min="300" max="1200" step="10"></div>
             <div class="field"><label for="joint">15T 천장 합판 여유 <span class="hint">mm</span></label><input type="number" id="joint" value="15" min="0" max="60" step="1"></div>
           </div>
-          <p class="note-small" id="jointNote">천장 길이 <b>2,400㎜ 이상</b>이면 판 사이 15T 합판이 2겹으로 들어가고 여유값이 자동으로 <b>30㎜</b>가 됩니다.</p>
+          <p class="note-small" id="jointNote">천장판 길이 <b>2,400㎜ 초과</b>이면 판 사이 15T 합판이 2겹으로 들어가고 여유값이 자동으로 <b>30㎜</b>가 됩니다.</p>
           <div class="field"><label for="doorH">문 높이 <span class="hint">mm</span></label><input type="number" id="doorH" value="1800" min="1500" max="2100" step="10"></div>
           <div class="field"><label for="ceilDir">천장 결 방향</label>
             <select id="ceilDir">
@@ -1006,12 +1006,10 @@ function polyPerim(pts){
 function buildModel(inp){
   const W = +inp.W, D = +inp.D, H = +inp.H;
   const MOD = +inp.mod;
-  /* 천장 길이(가장 긴 변) 2,400㎜ 이상 — 판 사이에 15T 합판을 2겹(30㎜) 세우고
-     그만큼 천장판(마블폼·자투리판) 폭을 이음매마다 30㎜ 공제한다 (2026-11-26 대표 확정). */
-  const CEIL_LONG = Math.max(W, D);
-  const CEIL_2PLY = CEIL_LONG >= 2400 - 0.5;
+  /* 천장 15T 세움 띠 겹수는 '가장 긴 변'이 아니라 실제 천장판 길이(결 방향 재단 길이 cLen)로 정한다.
+     cLen 2,400㎜ 초과일 때만 2겹(30㎜), 2,400까지는 1겹(15㎜) — 2026-12-02 대표 확정.
+     JOINT · CEIL_2PLY 는 결 방향(cLen)이 정해진 뒤 아래 천장부에서 계산한다. */
   const JOINT_IN = +inp.joint;
-  const JOINT = CEIL_2PLY ? Math.max(JOINT_IN, 30) : JOINT_IN;
   const LSPLIT = inp.lenSplit === 'max' ? 'max' : 'even';
   const dw = +inp.doorW, dh = +inp.doorH;
   const doorSide = inp.doorSide, doorAlign = inp.doorAlign;
@@ -1571,6 +1569,12 @@ function buildModel(inp){
   const ceilDirEff = ceilAlongLong ? 'long' : 'short';
   const cLen  = (ceilGrainAxis === 'x') ? W : D;   // 재단 길이(결 방향)
   const cSpan = (ceilGrainAxis === 'x') ? D : W;   // 폭 합
+  /* 천장판 길이(cLen) 2,400㎜ 초과 — 판 사이에 15T 합판을 2겹(30㎜) 세우고
+     그만큼 천장판(마블폼·자투리판) 폭을 이음매마다 30㎜ 공제한다.
+     2,400 이하는 15T 1겹(15㎜) — splitCeilLen(cLen) 의 분할 기준(2,400 초과)과 같은 선. */
+  const CEIL_LONG = cLen;
+  const CEIL_2PLY = cLen > 2400 + 0.5;
+  const JOINT = CEIL_2PLY ? Math.max(JOINT_IN, 30) : JOINT_IN;
   let cN = Math.floor(cSpan/MOD), cRest = cSpan - cN*MOD;
   const cWidths = [];
   /* 자투리는 기본적으로 생략하지 않고 자투리 판으로 산출한다 (2026-11-27 대표 확정).
@@ -1712,7 +1716,7 @@ function buildModel(inp){
   const nearJoint = (p, js) => js.find(j => Math.abs(p - j) <= holeR) || null;
 
   /* --- 천장 15T 합판 세움 띠 — 판 이음마다 한 줄 ----------------------------
-     폭 = 이음 여유(2,400 이상이면 30 = 15T×2겹 · 미만이면 15 = 15T 1겹),
+     폭 = 이음 여유(천장판 길이 2,400 초과면 30 = 15T×2겹 · 2,400 이하면 15 = 15T 1겹),
      길이 = 판이 깔린 구간(코너 기둥을 따낸 이음선은 그 구간만 남는다).
      재단표·수량표가 이 목록을 그대로 적고, 도면도 이 목록대로 띠를 그린다. */
   const ceilBands = (()=>{
@@ -2140,7 +2144,7 @@ function buildModel(inp){
   const mableCeilSheets = Math.ceil((W*D/1e6) * 2 * 1.1 / 0.55775);
   const mableFloorSheets = Math.ceil((W*D/1e6) * 1.0 / 0.55775);
   const artSheets = Math.ceil(artArea * 1.1 / (1.22*2.42));
-  const plySheets = Math.max(1, Math.round(perimSpan / 8000)) * (CEIL_2PLY ? 2 : 1);   // 2,400 이상은 세움 띠 2겹
+  const plySheets = Math.max(1, Math.round(perimSpan / 8000)) * (CEIL_2PLY ? 2 : 1);   // 천장판 2,400 초과는 세움 띠 2겹
   const bom = [
     {mat:'15T 합판 — 바닥 (2겹)', spec:'1220×2440', amount: n(floorArea*2), unit:'㎡', boards: stockCount(cutCells('바닥 15T (2겹 교차)')), note:'1층·2층 교차 재단 · 강화마루 위'},
     {mat:'PB 95T — 벽판 (액자틀 날개)', spec:'95T 적층', amount: n(wallArea), unit:'㎡', boards: stockCount(cutCells('벽판 95T PB')), note:'15T 원판 + 95T 날개 · 18T×5 기준'},
@@ -2151,7 +2155,7 @@ function buildModel(inp){
     {mat:'9T 마감재 — 내부 (3면)', spec:'1220×2420', amount: n(artArea), unit:'㎡', boards: artSheets, note:'아트보드 '+(inp.bbColor||'연베이지')+' · 라인타공 '+(inp.slatColor||'내추럴 오크')+' 면 제외 · 후접 9㎜ 차감'},
     {mat:'마블폼 — 벽체 충전', spec:'45T · 575×970', amount: String(mableWallSheets), unit:'장', boards: null, note:'벽 '+(1+dblFaces.length/4).toFixed(2)+'겹 · 여유 10% 포함'},
     {mat:'마블폼 — 바닥 (60T)', spec:'60T · 575×970', amount: String(mableFloorSheets), unit:'장', boards: null, note:'바닥 1겹 · 모자라지 않게 올림'},
-    {mat:'15T 합판 (세움 띠)', spec:'1220×2440', amount: String(plySheets), unit:'장', boards: null, note:'천장 세움 띠 · 모서리' + (CEIL_2PLY ? ' · 2,400 이상 15T×2겹' : '')},
+    {mat:'15T 합판 (세움 띠)', spec:'1220×2440', amount: String(plySheets), unit:'장', boards: null, note:'천장 세움 띠 · 모서리' + (CEIL_2PLY ? ' · 천장판 2,400 초과 15T×2겹' : '')},
     {mat:'강화마루', spec: (inp.floorColor||'멜로우 오크')+' · BOX(1.596㎡·7매)', amount: n(innerArea)+' ㎡', unit:'', boards: null, note: Math.ceil((innerArea * 1.05) / 1.596)+' BOX'},   // 한솔 강화마루 190×1200×8T · 1BOX = 7매 = 1.596㎡ · 시공 로스 5%
     {mat:'45T 몰딩', spec:'2.4m', amount: n((innerW+innerD)*2*2/1000), unit:'m', boards: null, note:'바닥+천장'},
     {mat:'시스템도어', spec: dw+'×'+dh, amount: doorCount+' 세트', unit:'', boards: null, note:'문 위판 '+dw+'×'+fillH+(doorCount>1? ' · 외벽·내벽 2짝':'')},
@@ -3436,7 +3440,7 @@ function ceilSplitPanel(m, x, y, w, h){
   const ox = x + padL, oy = y + padT;
   const pw = XW*sc, ph = YW*sc;
   const J = m.JOINT, pieces = m.ceil.pieces, nB = pieces.length;
-  const JT = m.CEIL_2PLY ? '15T×2' : '15T';        // 2,400 이상은 15T 합판 2겹
+  const JT = m.CEIL_2PLY ? '15T×2' : '15T';        // 천장판 2,400 초과는 15T 합판 2겹
   const posOf = i => { let a=0; for(let k=0;k<i;k++) a += pieces[k].w + J; return a; };
   const lens = pieces[0] ? pieces[0].lens : [LEN];
   const multi = lens.length > 1;
@@ -3445,7 +3449,7 @@ function ceilSplitPanel(m, x, y, w, h){
 
   let s = T(x+2,y+8,'천장 마블폼 45T 분할',{size:8.6,weight:800});
   s += T(x+2,y+17,'결 '+(m.ceil.grainTxt||(m.ceil.alongLong?'긴 변':'짧은 변'))+' · 폭 합 '+SPAN+' · '+widths.map(v=>Math.round(v)).join(' · '+JT+' · '), {size:5.9,fill:'#7B8389'});
-  s += T(x+2,y+26,'길이 '+LEN+(multi? ' → '+lens.join(' + ') : ' (분할 없음)')+(multi? ' · 600 폭 열마다 같은 이음선' : '')+((m.CEIL_2PLY)? ' · 2,400 이상 15T×2겹 · 이음매 30' : ''),
+  s += T(x+2,y+26,'길이 '+LEN+(multi? ' → '+lens.join(' + ') : ' (분할 없음)')+(multi? ' · 600 폭 열마다 같은 이음선' : '')+((m.CEIL_2PLY)? ' · 천장판 2,400 초과 15T×2겹 · 이음매 30' : ''),
     {size:5.9,fill:multi? WARN2 : '#7B8389', weight:multi?700:400});
   s += R(x+2,y+32,7,4.4,{fill:BAND,stroke:'#8A5A20',sw:0.5});
   s += T(x+12,y+36, multi
@@ -3843,7 +3847,7 @@ function panelNotch(m, grid, axis, box, opts){
   return s;
 }
 
-/* 천장 15T 세움 띠 표기 — 2,400 이상이면 2겹(30), 미만이면 1겹(15) */
+/* 천장 15T 세움 띠 표기 — 천장판 길이 2,400 초과면 2겹(30), 2,400 이하면 1겹(15) */
 function ceilJointTxt(m){ return m.CEIL_2PLY ? '15T×2' : '15T'; }
 /* 천장 폭 체인 문구 — 코너 따냄이면 이음은 600 열 경계에만 생긴다 */
 function ceilWidthTxt(m){
@@ -3934,7 +3938,7 @@ function sheetFloorCeil(m){
     const nJoint = new Set((m.ceilBands||[]).map(b=>b.at)).size;   // 띠 한 줄이 기둥 자리에서 끊겨도 이음은 한 곳
     if(bnd.length) calc.push('· 천장 15T 세움 띠 : 600 열 이음 '+nJoint+'곳 → '
       + bnd.map(b=>b.w+'×'+b.l+' '+b.qty+'장').join(' · ')
-      + (m.CEIL_2PLY? ' (2,400 이상 15T×2겹 · 이음매 30)':' (2,400 미만 15T 1겹 · 이음매 15)')); }
+      + (m.CEIL_2PLY? ' (2,400 초과 15T×2겹 · 이음매 30)':' (2,400 이하 15T 1겹 · 이음매 15)')); }
   calc.push('· 자투리 판 폭이 30㎜ 미만이면 600 판 한 장을 줄여 그 판에 합쳐 재단');
   calc.push('· 시공 순서 : 바닥 1층 깔기 → 2층 교차 → 벽체 → 천장 마블폼 45T');
   /* 도면 아래 띠에서 뺀 검산식 — 인쇄물에는 나가지 않고 여기에만 남긴다 */
@@ -4526,7 +4530,7 @@ function sheetBom(m){
     '· 샷시·문 2mm 여유 — 문 개구부 700+2='+m.dw+(m.winBig? ' · 시창 아래·위판 400 (800×400 3장 — 아래·위·상단 밴드)' : ' · 시창은 상부 코스 100+800+100')+' — 재단표 반영.',
     '· 천장 아트보드 길이는 2400 초과일 때만 반씩 대칭 — 2475 → 1238 + 1237 · 4000 → 2000 + 2000 · 6000 → 2000+2000+2000.'
   ];
-  if(m.CEIL_2PLY) tnotes.push('· 천장 길이 2,400 이상 — 판 사이 15T 합판 2겹(30㎜) 세움 · 이음매 여유 30㎜(천장판 폭에서 이음매당 30 공제) 기준으로 산출했습니다.');
+  if(m.CEIL_2PLY) tnotes.push('· 천장판 길이 2,400㎜ 초과 — 판 사이 15T 합판 2겹(30㎜) 세움 · 이음매 여유 30㎜(천장판 폭에서 이음매당 30 공제) 기준으로 산출했습니다.');
   if(m.notch.on) tnotes.unshift('· 코너 기둥 '+m.notch.cw+'×'+m.notch.cd+' 따냄 — 바닥·천장 판재에서 그 면적을 뺀 치수입니다. 단차 벽 판은 A-104 에 별도 행으로 있습니다.');
   putRules('bom','A-104B 자재 산출표 — 확인 사항', tnotes);
 
@@ -6753,12 +6757,12 @@ function syncExtUI(m){
     + '<br>보통 <b>2면</b>(방 구석 배치) · 많아도 <b>3면</b>입니다. 같은 면이 <b>A-101·A-104</b>에 표기되고, <b>외부 몰딩(백색 4전)도 이 면과 인접 모서리에 맞춰</b> 자동 산출됩니다.';
 }
 
-/* --- 15T 천장 합판 여유 — 2,400 이상은 자동 30㎜(2겹) --------------------- */
+/* --- 15T 천장 합판 여유 — 천장판 2,400 초과는 자동 30㎜(2겹) --------------- */
 function syncJointUI(m){
   const el = $('#jointNote'); if(!el || !m) return;
   el.innerHTML = m.CEIL_2PLY
-    ? '천장 길이 <b>2,400㎜ 이상</b> — 판 사이 <b>15T 합판 2겹(30㎜)</b>으로 자동 적용 중입니다. 천장판 폭에서도 이음매당 <b>30㎜</b> 공제됩니다.'
-    : '천장 길이 <b>2,400㎜ 이상</b>이면 판 사이 15T 합판이 2겹으로 들어가고 여유값이 자동으로 <b>30㎜</b>가 됩니다 (지금은 입력값 그대로).';
+    ? '천장판 길이 <b>2,400㎜ 초과</b> — 판 사이 <b>15T 합판 2겹(30㎜)</b>으로 자동 적용 중입니다. 천장판 폭에서도 이음매당 <b>30㎜</b> 공제됩니다.'
+    : '천장판 길이 <b>2,400㎜ 초과</b>이면 판 사이 15T 합판이 2겹으로 들어가고 여유값이 자동으로 <b>30㎜</b>가 됩니다 — 2,400까지는 15T 한 겹(지금은 입력값 그대로).';
 }
 
 /* --- 시창 드래그 (A-101 평면도 · A-103 전개도) --------------------------- */
