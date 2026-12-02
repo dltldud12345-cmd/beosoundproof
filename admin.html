@@ -5030,7 +5030,7 @@ var QIC = {
   navy: "#14243A", navyDeep: "#0E1A2B", navySoft: "#233650",
   cream: "#FBF9F5", cream2: "#F5F0E6", card: "#FFFFFF",
   ink: "#101315", body: "#3E4852", mut: "#666E75",
-  gold: "#B09159", goldInk: "#8A6B3C", goldSoft: "#D6C4A0",
+  gold: "#B09159", goldInk: "#8A6B3C", goldInk2: "#7A5C2E", goldSoft: "#D6C4A0",
   line: "#E2DACB", line2: "#EDE6DA", white: "#FFFFFF"
 };
 var QIF = "'Pretendard','Noto Sans KR','Noto Sans CJK KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif";
@@ -5134,13 +5134,13 @@ function qiDoc(d){
 /* ---------- 조항 머리글 — 번호 · 제목 · 헤어라인 ---------- */
 function qiSec(c, y, no, title, paint){
   if (paint){
-    qiTxt(c, no, PAD_X, y, { f: qiF(700, 8.5), c: QIC.goldInk, ls: 1.4 });
-    qiTxt(c, title, PAD_X + 28, y, { f: qiF(700, 10.5), c: QIC.navy, ls: 1.6 });
-    var tw = qiW(c, title, qiF(700, 10.5), 1.6);
+    qiTxt(c, no, PAD_X, y, { f: qiF(700, 9.2), c: QIC.goldInk, ls: 1.4 });
+    qiTxt(c, title, PAD_X + 30, y, { f: qiF(700, 11.5), c: QIC.navy, ls: 1.5 });
+    var tw = qiW(c, title, qiF(700, 11.5), 1.5);
     c.strokeStyle = QIC.line2; c.lineWidth = 1;
-    c.beginPath(); c.moveTo(PAD_X + 28 + tw + 14, y - 3.5); c.lineTo(RIGHT_X, y - 3.5); c.stroke();
+    c.beginPath(); c.moveTo(PAD_X + 30 + tw + 14, y - 3.5); c.lineTo(RIGHT_X, y - 3.5); c.stroke();
   }
-  return y + 20;
+  return y + 22;
 }
 var PAD_X = 64, RIGHT_X = 836;
 /* ---------- 쪽 그리기 (H = 0 이면 높이 재기만) ---------- */
@@ -5176,9 +5176,9 @@ function qiDraw(c, W, H, doc, logo){
   } else if (paint){
     qiTxt(c, "BEO SOUNDPROOF", PAD, 62, { f: qiF(800, 16), c: QIC.navy, ls: 2.2 });
   }
-  qiTxt(c, kindEN, RIGHT, 46, { a: "right", f: qiF(700, 8.5), c: QIC.goldInk, ls: 4.6 });
-  qiTxt(c, "BEO ATELIER · SOUNDPROOF STUDIO", RIGHT, 62, { a: "right", f: qiF(500, 7), c: QIC.mut, ls: 1.5 });
-  qiTxt(c, "NO. " + (d.docNo || "-"), RIGHT, 81, { a: "right", f: qiF(500, 8.6), c: QIC.navy, ls: .7 });
+  qiTxt(c, kindEN, RIGHT, 44, { a: "right", f: qiF(700, 11.5), c: QIC.goldInk2, ls: 4 });
+  qiTxt(c, "BEO ATELIER · SOUNDPROOF STUDIO", RIGHT, 63, { a: "right", f: qiF(600, 9.6), c: QIC.body, ls: 1.3 });
+  qiTxt(c, "NO. " + (d.docNo || "-"), RIGHT, 85, { a: "right", f: qiF(600, 12), c: QIC.navy, ls: .5 });
 
   /* ── 제목 + 문서 정보 ── */
   var titleY = 176;
@@ -5186,21 +5186,21 @@ function qiDraw(c, W, H, doc, logo){
   qiTxt(c, isContract ? "SUPPLY & INSTALLATION CONTRACT" : "SUPPLY & INSTALLATION QUOTATION", PAD, titleY + 20, { f: qiF(500, 7.4), c: QIC.mut, ls: 2.4 });
 
   var mx = RIGHT;
-  qiTxt(c, "작 성 일", mx, titleY - 40, { a: "right", f: qiF(600, 8.2), c: QIC.mut, ls: 2 });
-  qiTxt(c, d.dateText || "-", mx, titleY - 22, { a: "right", f: qiF(600, 12), c: QIC.ink });
-  qiTxt(c, isContract ? "계 약 조 건" : "유 효 기 간", mx, titleY + 2, { a: "right", f: qiF(600, 8.2), c: QIC.mut, ls: 2 });
-  qiTxt(c, isContract ? "계약금 입금 시 확정" : "작성일로부터 7일", mx, titleY + 19, { a: "right", f: qiF(600, 10), c: QIC.navy });
+  qiTxt(c, "작 성 일", mx, titleY - 42, { a: "right", f: qiF(600, 9.2), c: QIC.mut, ls: 2 });
+  qiTxt(c, d.dateText || "-", mx, titleY - 21, { a: "right", f: qiF(600, 13), c: QIC.ink });
+  qiTxt(c, isContract ? "계 약 조 건" : "유 효 기 간", mx, titleY + 4, { a: "right", f: qiF(600, 9.2), c: QIC.mut, ls: 2 });
+  qiTxt(c, isContract ? "계약금 입금 시 확정" : "작성일로부터 7일", mx, titleY + 23, { a: "right", f: qiF(600, 11.5), c: QIC.navy });
 
   var y = titleY + 46;
-  var hlLines = d.headline ? qiWrap(c, d.headline, CW, qiF(600, 12.5)) : [];
+  var hlLines = d.headline ? qiWrap(c, d.headline, CW, qiF(600, 13.5)) : [];
   if (paint){
-    c.fillStyle = QIC.body; c.font = qiF(600, 12.5); c.textAlign = "left";
-    hlLines.forEach(function(s, i){ c.fillText(s, PAD, y + i * 19); });
+    c.fillStyle = QIC.body; c.font = qiF(600, 13.5); c.textAlign = "left";
+    hlLines.forEach(function(s, i){ c.fillText(s, PAD, y + i * 21.5); });
   }
-  y += hlLines.length * 19 + 22;
+  y += hlLines.length * 21.5 + 22;
 
   /* ── 요약 밴드 — 카톡 미리보기에서도 핵심이 한눈에 ── */
-  var bandH = 96;
+  var bandH = 100;
   if (paint){
     c.fillStyle = QIC.navy; c.fillRect(PAD, y, CW, bandH);
     c.strokeStyle = QIC.gold; c.lineWidth = 1; c.strokeRect(PAD + .5, y + .5, CW - 1, bandH - 1);
@@ -5215,10 +5215,10 @@ function qiDraw(c, W, H, doc, logo){
     d.workDate || "일정 협의"
   ];
   labels.forEach(function(lb, i){
-    qiTxt(c, lb, colX[i], y + 26, { f: qiF(600, 8.6), c: QIC.goldSoft, ls: 2.2 });
-    var vf = i === 0 ? qiF(800, moneyOn ? 26 : 16) : (i === 3 ? qiF(600, 12) : qiF(700, 16));
-    qiTxt(c, vals[i], colX[i], y + 60, { f: vf, c: QIC.white });
-    if (i === 0 && moneyOn) qiTxt(c, vatCap, colX[i], y + 78, { f: qiF(500, 7.6), c: "rgba(255,255,255,.62)", ls: 1.2 });
+    qiTxt(c, lb, colX[i], y + 28, { f: qiF(600, 9.4), c: QIC.goldSoft, ls: 2 });
+    var vf = i === 0 ? qiF(800, moneyOn ? 27 : 17) : (i === 3 ? qiF(600, 12.5) : qiF(700, 17));
+    qiTxt(c, vals[i], colX[i], y + 64, { f: vf, c: QIC.white });
+    if (i === 0 && moneyOn) qiTxt(c, vatCap, colX[i], y + 83, { f: qiF(500, 8.2), c: "rgba(255,255,255,.66)", ls: 1.2 });
   });
   if (paint){
     c.strokeStyle = "rgba(255,255,255,.16)"; c.lineWidth = 1;
@@ -5235,8 +5235,8 @@ function qiDraw(c, W, H, doc, logo){
   /* ── 01 공급자 · 공급받는자 ── */
   y = sec(y, "공급자 · 공급받는자");
   var gap = 16, bW = (CW - gap) / 2;
-  var supAddr = qiWrap(c, "경기도 김포시 김포한강10로133번길 127,\n530-AC06호(구래동)", bW - 96, qiF(500, 10.5));
-  var cusPlace = qiWrap(c, d.place || "-", bW - 96, qiF(600, 10.5));
+  var supAddr = qiWrap(c, "경기도 김포시 김포한강10로133번길 127,\n530-AC06호(구래동)", bW - 110, qiF(500, 12));
+  var cusPlace = qiWrap(c, d.place || "-", bW - 110, qiF(600, 12));
   var supRows = [
     ["상호", "베오방음"], ["대표", "이시영"], ["사업자등록번호", "412-29-01799"],
     ["연락처", SUPPLIER.tel], ["주소", ""]
@@ -5245,10 +5245,10 @@ function qiDraw(c, W, H, doc, logo){
     ["고객명", d.name || "-"], ["연락처", d.phone || "-"], ["작업 구분", d.qtype], ["설치 장소", ""]
   ];
   var supBody = 0;
-  supRows.forEach(function(r, i){ supBody += (i === 4 ? Math.max(1, supAddr.length) * 15 : 21); });
+  supRows.forEach(function(r, i){ supBody += (i === 4 ? Math.max(1, supAddr.length) * 17 : 24); });
   var cusBody = 0;
-  cusRows.forEach(function(r, i){ cusBody += (i === 3 ? Math.max(1, cusPlace.length) * 15 : 21); });
-  var bxH = Math.max(150, 54 + Math.max(supBody, cusBody) + 18);
+  cusRows.forEach(function(r, i){ cusBody += (i === 3 ? Math.max(1, cusPlace.length) * 17 : 24); });
+  var bxH = Math.max(158, 58 + Math.max(supBody, cusBody) + 20);
   if (paint){
     c.fillStyle = QIC.cream2; c.fillRect(PAD, y, bW, bxH);
     c.strokeStyle = QIC.line; c.lineWidth = 1; c.strokeRect(PAD + .5, y + .5, bW - 1, bxH - 1);
@@ -5257,76 +5257,76 @@ function qiDraw(c, W, H, doc, logo){
     c.fillStyle = QIC.navy; c.fillRect(PAD, y, bW, 3);
     c.fillStyle = QIC.gold; c.fillRect(PAD + bW + gap, y, bW, 3);
     c.strokeStyle = QIC.line2; c.lineWidth = 1;
-    c.beginPath(); c.moveTo(PAD, y + 34.5); c.lineTo(PAD + bW, y + 34.5); c.stroke();
-    c.beginPath(); c.moveTo(PAD + bW + gap, y + 34.5); c.lineTo(PAD + bW + gap + bW, y + 34.5); c.stroke();
+    c.beginPath(); c.moveTo(PAD, y + 38.5); c.lineTo(PAD + bW, y + 38.5); c.stroke();
+    c.beginPath(); c.moveTo(PAD + bW + gap, y + 38.5); c.lineTo(PAD + bW + gap + bW, y + 38.5); c.stroke();
   }
-  qiTxt(c, "공 급 자", PAD + 16, y + 23, { f: qiF(700, 8.6), c: QIC.navy, ls: 2.4 });
-  qiTxt(c, "SUPPLIER", PAD + bW - 16, y + 23, { a: "right", f: qiF(500, 7.2), c: QIC.mut, ls: 1.6 });
-  qiTxt(c, "공 급 받 는 자", PAD + bW + gap + 16, y + 23, { f: qiF(700, 8.6), c: QIC.goldInk, ls: 2.4 });
-  qiTxt(c, "CLIENT", PAD + bW + gap + bW - 16, y + 23, { a: "right", f: qiF(500, 7.2), c: QIC.mut, ls: 1.6 });
+  qiTxt(c, "공 급 자", PAD + 16, y + 26, { f: qiF(700, 9.6), c: QIC.navy, ls: 2.2 });
+  qiTxt(c, "SUPPLIER", PAD + bW - 16, y + 26, { a: "right", f: qiF(600, 8), c: QIC.mut, ls: 1.5 });
+  qiTxt(c, "공 급 받 는 자", PAD + bW + gap + 16, y + 26, { f: qiF(700, 9.6), c: QIC.goldInk, ls: 2.2 });
+  qiTxt(c, "CLIENT", PAD + bW + gap + bW - 16, y + 26, { a: "right", f: qiF(600, 8), c: QIC.mut, ls: 1.5 });
 
-  var cy = y + 54;
+  var cy = y + 60;
   supRows.forEach(function(r, i){
-    qiTxt(c, r[0], PAD + 16, cy, { f: qiF(500, 9), c: QIC.mut });
+    qiTxt(c, r[0], PAD + 16, cy, { f: qiF(500, 10.5), c: QIC.mut });
     if (i === 4){
       if (paint){
-        c.fillStyle = QIC.ink; c.font = qiF(500, 10.5); c.textAlign = "left";
-        supAddr.forEach(function(s, j){ c.fillText(s, PAD + 96, cy + j * 15); });
+        c.fillStyle = QIC.ink; c.font = qiF(500, 12); c.textAlign = "left";
+        supAddr.forEach(function(s, j){ c.fillText(s, PAD + 104, cy + j * 17); });
       }
-      cy += Math.max(1, supAddr.length) * 15;
+      cy += Math.max(1, supAddr.length) * 17;
     } else {
-      qiTxt(c, r[1], PAD + 96, cy, { f: qiF(600, 10.5), c: QIC.ink });
-      cy += 21;
+      qiTxt(c, r[1], PAD + 104, cy, { f: qiF(600, 12), c: QIC.ink });
+      cy += 24;
     }
   });
-  var cy2 = y + 54;
+  var cy2 = y + 60;
   cusRows.forEach(function(r, i){
-    qiTxt(c, r[0], PAD + bW + gap + 16, cy2, { f: qiF(500, 9), c: QIC.mut });
+    qiTxt(c, r[0], PAD + bW + gap + 16, cy2, { f: qiF(500, 10.5), c: QIC.mut });
     if (i === 3){
       if (paint){
-        c.fillStyle = QIC.ink; c.font = qiF(600, 10.5); c.textAlign = "left";
-        cusPlace.forEach(function(s, j){ c.fillText(s, PAD + bW + gap + 96, cy2 + j * 15); });
+        c.fillStyle = QIC.ink; c.font = qiF(600, 12); c.textAlign = "left";
+        cusPlace.forEach(function(s, j){ c.fillText(s, PAD + bW + gap + 104, cy2 + j * 17); });
       }
-      cy2 += Math.max(1, cusPlace.length) * 15;
+      cy2 += Math.max(1, cusPlace.length) * 17;
     } else {
-      qiTxt(c, r[1], PAD + bW + gap + 96, cy2, { f: qiF(600, 10.5), c: i === 0 ? QIC.navy : QIC.ink });
-      cy2 += 21;
+      qiTxt(c, r[1], PAD + bW + gap + 104, cy2, { f: qiF(600, 12), c: i === 0 ? QIC.navy : QIC.ink });
+      cy2 += 24;
     }
   });
   y += bxH + 30;
 
   /* ── 02 품목 및 산출내역 ── */
   y = sec(y, "품목 및 산출내역");
-  var noW = 34, qtyW = 46, amtW = 126;
+  var noW = 38, qtyW = 46, amtW = 134;
   var specW = d.qtype !== "신규설치" ? 330 : 292;
   var nameW = CW - noW - specW - qtyW - amtW;
-  var hh = 30;
+  var hh = 34;
   if (paint){
     c.fillStyle = QIC.navy; c.fillRect(PAD, y, CW, hh);
-    c.fillStyle = QIC.goldSoft; c.font = qiF(600, 8.4);
-    c.textAlign = "center"; c.fillText("NO", PAD + noW / 2, y + 19);
+    c.fillStyle = QIC.goldSoft; c.font = qiF(600, 9.2);
+    c.textAlign = "center"; c.fillText("NO", PAD + noW / 2, y + 21.5);
     c.textAlign = "left";
-    qiTxt(c, "품 명", PAD + noW + 12, y + 19, { f: qiF(600, 8.4), c: QIC.goldSoft, ls: 1.6 });
-    qiTxt(c, "규 격", PAD + noW + nameW + 12, y + 19, { f: qiF(600, 8.4), c: QIC.goldSoft, ls: 1.6 });
-    c.textAlign = "center"; c.fillText("수량", PAD + noW + nameW + specW + qtyW / 2, y + 19);
-    c.textAlign = "right"; c.fillStyle = QIC.goldSoft; c.font = qiF(600, 8.4); c.fillText("금 액", RIGHT - 14, y + 19);
+    qiTxt(c, "품 명", PAD + noW + 12, y + 21.5, { f: qiF(600, 9.2), c: QIC.goldSoft, ls: 1.5 });
+    qiTxt(c, "규 격", PAD + noW + nameW + 12, y + 21.5, { f: qiF(600, 9.2), c: QIC.goldSoft, ls: 1.5 });
+    c.textAlign = "center"; c.fillText("수량", PAD + noW + nameW + specW + qtyW / 2, y + 21.5);
+    c.textAlign = "right"; c.fillStyle = QIC.goldSoft; c.font = qiF(600, 9.2); c.fillText("금 액", RIGHT - 14, y + 21.5);
     c.textAlign = "left";
   }
   y += hh;
-  var LH = 16;
+  var LH = 18;
   (d.items || []).forEach(function(it, idx){
-    var fN = qiF(600, 12.5), fS = qiF(500, 10.5);
+    var fN = qiF(600, 13.5), fS = qiF(500, 11.5);
     var nL = qiWrap(c, it.name || "-", nameW - 24, fN);
     var sL = qiWrap(c, it.spec || "", specW - 24, fS);
     var ln = Math.max(nL.length, sL.length, 1);
-    var rh = ln * LH + 22;
+    var rh = ln * LH + 24;
     if (paint){
       c.fillStyle = idx % 2 ? QIC.cream : QIC.card; c.fillRect(PAD, y, CW, rh);
       c.strokeStyle = QIC.line2; c.lineWidth = 1; c.strokeRect(PAD + .5, y + .5, CW - 1, rh - 1);
       c.textBaseline = "middle";
       var midY = y + rh / 2;
       var topOf = function(n){ return midY - (n - 1) * LH / 2; };
-      c.textAlign = "center"; c.fillStyle = QIC.mut; c.font = qiF(600, 9.5);
+      c.textAlign = "center"; c.fillStyle = QIC.mut; c.font = qiF(600, 10);
       c.fillText(("0" + (idx + 1)).slice(-2), PAD + noW / 2, midY);
       c.textAlign = "left"; c.fillStyle = QIC.ink; c.font = fN;
       var ny = topOf(nL.length);
@@ -5334,9 +5334,9 @@ function qiDraw(c, W, H, doc, logo){
       c.fillStyle = QIC.body; c.font = fS;
       var sy = topOf(sL.length);
       sL.forEach(function(s, i){ c.fillText(s, PAD + noW + nameW + 12, sy + i * LH); });
-      c.textAlign = "center"; c.fillStyle = QIC.ink; c.font = qiF(600, 11.5);
+      c.textAlign = "center"; c.fillStyle = QIC.ink; c.font = qiF(600, 12.5);
       c.fillText(String(it.qty || 1), PAD + noW + nameW + specW + qtyW / 2, midY);
-      c.textAlign = "right"; c.fillStyle = QIC.navy; c.font = qiF(700, 13);
+      c.textAlign = "right"; c.fillStyle = QIC.navy; c.font = qiF(700, 14);
       c.fillText(qiNum(it.amt) ? qiNum(it.amt) + " 원" : "-", RIGHT - 14, midY);
       c.textBaseline = "alphabetic"; c.textAlign = "left";
     }
@@ -5351,19 +5351,19 @@ function qiDraw(c, W, H, doc, logo){
     var colY2 = [y, y];
     d.options.forEach(function(o, i){
       var ci = i < half ? 0 : 1, ox = PAD + ci * (ocw + 32);
-      var ol = qiWrap(c, o, ocw - 20, qiF(500, 10.5));
+      var ol = qiWrap(c, o, ocw - 22, qiF(500, 12));
       if (paint){
-        c.fillStyle = QIC.goldInk; c.font = qiF(700, 9); c.textAlign = "left";
-        c.fillText("✓", ox, colY2[ci] + 9);
-        c.fillStyle = QIC.body; c.font = qiF(500, 10.5);
-        ol.forEach(function(s, j){ c.fillText(s, ox + 17, colY2[ci] + 9 + j * 15); });
+        c.fillStyle = QIC.goldInk; c.font = qiF(700, 10); c.textAlign = "left";
+        c.fillText("✓", ox, colY2[ci] + 10);
+        c.fillStyle = QIC.body; c.font = qiF(500, 12);
+        ol.forEach(function(s, j){ c.fillText(s, ox + 19, colY2[ci] + 10 + j * 17.5); });
       }
-      colY2[ci] += ol.length * 15 + 5;
+      colY2[ci] += ol.length * 17.5 + 6;
     });
     y = Math.max(colY2[0], colY2[1]) + 2;
     if (paint){
-      c.fillStyle = QIC.mut; c.font = qiF(500, 9); c.textAlign = "left";
-      c.fillText("표시된 옵션은 품목 금액에 포함된 사항입니다.", PAD, y + 10);
+      c.fillStyle = QIC.mut; c.font = qiF(500, 9.6); c.textAlign = "left";
+      c.fillText("표시된 옵션은 품목 금액에 포함된 사항입니다.", PAD, y + 11);
     }
     y += 32;
   }
@@ -5371,29 +5371,29 @@ function qiDraw(c, W, H, doc, logo){
   /* ── 금액 — 전폭 산출표 ── */
   y += 26;
   y = sec(y, "금액");
-  var rowH = 26;
+  var rowH = 28;
   var rows = [
     ["공급가액", moneyOn ? qiNum(t.supply) + " 원" : "—"],
     ["부가세" + (t.rate === 0 ? " (현금결제 · 없음)" : " (10%)"), moneyOn ? qiNum(t.vat) + " 원" : "—"]
   ];
   if (paint) hair(PAD, RIGHT, y + 2, QIC.line);
   rows.forEach(function(r, i){
-    qiTxt(c, r[0], PAD + 2, y + 18 + i * rowH, { f: qiF(500, 11), c: QIC.body });
-    qiTxt(c, r[1], RIGHT - 2, y + 18 + i * rowH, { a: "right", f: qiF(600, 12), c: QIC.ink });
+    qiTxt(c, r[0], PAD + 2, y + 20 + i * rowH, { f: qiF(500, 12), c: QIC.body });
+    qiTxt(c, r[1], RIGHT - 2, y + 20 + i * rowH, { a: "right", f: qiF(600, 13), c: QIC.ink });
     if (paint && i === 0) hair(PAD, RIGHT, y + rowH + 2, QIC.line2);
   });
   var totY = y + rows.length * rowH + 10;
-  var totH = 62;
+  var totH = 66;
   if (paint){
     c.fillStyle = QIC.navy; c.fillRect(PAD, totY, CW, totH);
     c.fillStyle = QIC.gold; c.fillRect(PAD, totY, 3, totH);
   }
-  qiTxt(c, isContract ? "총 계약 금액" : "총 견적 금액", PAD + 20, totY + 25, { f: qiF(600, 8.6), c: QIC.goldSoft, ls: 2.2 });
-  if (moneyOn) qiTxt(c, vatCap, PAD + 20, totY + 42, { f: qiF(500, 7.8), c: "rgba(255,255,255,.6)", ls: 1.2 });
-  qiTxt(c, moneyOn ? qiNum(t.total) + " 원" : "금액 협의", RIGHT - 20, totY + 40, { a: "right", f: qiF(800, moneyOn ? 26 : 15), c: QIC.white });
+  qiTxt(c, isContract ? "총 계약 금액" : "총 견적 금액", PAD + 20, totY + 27, { f: qiF(600, 9.4), c: QIC.goldSoft, ls: 2 });
+  if (moneyOn) qiTxt(c, vatCap, PAD + 20, totY + 45, { f: qiF(500, 8.2), c: "rgba(255,255,255,.64)", ls: 1.2 });
+  qiTxt(c, moneyOn ? qiNum(t.total) + " 원" : "금액 협의", RIGHT - 20, totY + 42, { a: "right", f: qiF(800, moneyOn ? 27 : 16), c: QIC.white });
   y = totY + totH + 18;
   if (paint){
-    c.fillStyle = QIC.mut; c.font = qiF(500, 9); c.textAlign = "left";
+    c.fillStyle = QIC.mut; c.font = qiF(500, 9.6); c.textAlign = "left";
     c.fillText(t.rate === 0 ? "현금결제 건으로 부가세를 청구하지 않습니다." : "공급가액과 부가세를 분리 표기 · 부가세 10% 포함 금액입니다.", PAD + 2, y + 4);
   }
   y += 30;
@@ -5414,19 +5414,19 @@ function qiDraw(c, W, H, doc, logo){
     payNotes.push("세금계산서를 발행하며, 입금 확인 후 예약이 확정됩니다.");
   }
   var noteLines = [];
-  payNotes.forEach(function(s){ noteLines = noteLines.concat(qiWrap(c, s, CW - 44, qiF(500, 10.5))); });
-  var boxPadTop = 20, payH = boxPadTop + 66 + noteLines.length * 16 + 16;
+  payNotes.forEach(function(s){ noteLines = noteLines.concat(qiWrap(c, s, CW - 44, qiF(500, 11.5))); });
+  var boxPadTop = 22, payH = boxPadTop + 74 + noteLines.length * 18 + 16;
   if (paint){
     c.fillStyle = QIC.cream2; c.fillRect(PAD, y, CW, payH);
     c.strokeStyle = QIC.line; c.lineWidth = 1; c.strokeRect(PAD + .5, y + .5, CW - 1, payH - 1);
     c.fillStyle = QIC.gold; c.fillRect(PAD, y, 3, payH);
   }
-  qiTxt(c, isCard ? "결 제 방 법" : "입 금 계 좌", PAD + 20, y + boxPadTop + 4, { f: qiF(600, 8.4), c: QIC.mut, ls: 2 });
-  qiTxt(c, payMain, PAD + 20, y + boxPadTop + 26, { f: qiF(700, isCard ? 14.5 : 17), c: QIC.navy, ls: isCard ? 0 : .7 });
-  qiTxt(c, paySub, PAD + 20, y + boxPadTop + 44, { f: qiF(500, 9.5), c: QIC.mut });
+  qiTxt(c, isCard ? "결 제 방 법" : "입 금 계 좌", PAD + 20, y + boxPadTop + 4, { f: qiF(600, 9.2), c: QIC.mut, ls: 2 });
+  qiTxt(c, payMain, PAD + 20, y + boxPadTop + 30, { f: qiF(700, isCard ? 15.5 : 18), c: QIC.navy, ls: isCard ? 0 : .7 });
+  qiTxt(c, paySub, PAD + 20, y + boxPadTop + 48, { f: qiF(500, 10.5), c: QIC.mut });
   if (paint){
-    c.fillStyle = QIC.body; c.font = qiF(500, 10.5); c.textAlign = "left";
-    noteLines.forEach(function(s, i){ c.fillText(s, PAD + 20, y + boxPadTop + 66 + i * 16); });
+    c.fillStyle = QIC.body; c.font = qiF(500, 11.5); c.textAlign = "left";
+    noteLines.forEach(function(s, i){ c.fillText(s, PAD + 20, y + boxPadTop + 74 + i * 18); });
   }
   y += payH + 30;
 
@@ -5434,14 +5434,14 @@ function qiDraw(c, W, H, doc, logo){
   if (d.notes.length){
     y = sec(y, isContract ? "특약사항" : "안내 및 유의사항");
     d.notes.forEach(function(n, i){
-      var f = qiF(500, 10.5);
-      var ls = qiWrap(c, n, CW - 34, f);
+      var f = qiF(500, 11.5);
+      var ls = qiWrap(c, n, CW - 36, f);
       if (paint){
-        qiTxt(c, ("0" + (i + 1)).slice(-2), PAD, y + 10, { f: qiF(600, 8.6), c: QIC.goldInk, ls: .6 });
+        qiTxt(c, ("0" + (i + 1)).slice(-2), PAD, y + 11, { f: qiF(600, 9.2), c: QIC.goldInk, ls: .6 });
         c.fillStyle = QIC.body; c.font = f; c.textAlign = "left";
-        ls.forEach(function(s, j){ c.fillText(s, PAD + 26, y + 10 + j * 16); });
+        ls.forEach(function(s, j){ c.fillText(s, PAD + 28, y + 11 + j * 17.5); });
       }
-      y += ls.length * 16 + 7;
+      y += ls.length * 17.5 + 8;
     });
     y += 4;
   }
@@ -5451,58 +5451,51 @@ function qiDraw(c, W, H, doc, logo){
   hair(PAD, RIGHT, y, QIC.line);
   y += 26;
   if (isContract){
-    qiTxt(c, "본 계약의 내용을 확인하고, 상호 합의에 따라 계약을 체결합니다.", PAD, y, { f: qiF(500, 10.5), c: QIC.body });
-    y += 22;
-    var sw = (CW - 16) / 2, sigH = 92;
+    qiTxt(c, "본 계약의 내용을 확인하고, 상호 합의에 따라 계약을 체결합니다.", PAD, y, { f: qiF(500, 11.5), c: QIC.body });
+    y += 24;
+    var sw = (CW - 16) / 2, sigH = 96;
     if (paint){
       c.strokeStyle = QIC.line; c.lineWidth = 1;
       c.strokeRect(PAD + .5, y + .5, sw, sigH);
       c.strokeRect(PAD + sw + 16 + .5, y + .5, sw, sigH);
       c.fillStyle = QIC.navy; c.fillRect(PAD, y, sw, 3);
       c.fillStyle = QIC.gold; c.fillRect(PAD + sw + 16, y, sw, 3);
-      qiTxt(c, "공 급 자", PAD + 16, y + 24, { f: qiF(600, 8.4), c: QIC.mut, ls: 2 });
-      qiTxt(c, "고 객", PAD + sw + 32, y + 24, { f: qiF(600, 8.4), c: QIC.mut, ls: 2 });
-      qiTxt(c, "베오방음 · 대표 이시영", PAD + 16, y + 48, { f: qiF(700, 11), c: QIC.ink });
-      qiTxt(c, d.name || "고객", PAD + sw + 32, y + 48, { f: qiF(700, 11), c: QIC.ink });
+      qiTxt(c, "공 급 자", PAD + 16, y + 26, { f: qiF(600, 9.2), c: QIC.mut, ls: 2 });
+      qiTxt(c, "고 객", PAD + sw + 32, y + 26, { f: qiF(600, 9.2), c: QIC.mut, ls: 2 });
+      qiTxt(c, "베오방음 · 대표 이시영", PAD + 16, y + 52, { f: qiF(700, 12), c: QIC.ink });
+      /* 날인 자리 — 붉은 직인 대신 이름 줄 끝의 절제된 (인) 표기 */
+      qiTxt(c, "(인)", PAD + sw - 16, y + 53, { a: "right", f: qiF(500, 10.5), c: QIC.goldInk });
+      qiTxt(c, d.name || "고객", PAD + sw + 32, y + 52, { f: qiF(700, 12), c: QIC.ink });
       c.strokeStyle = QIC.line; c.lineWidth = 1;
-      c.beginPath(); c.moveTo(PAD + 16, y + 76.5); c.lineTo(PAD + sw - 62, y + 76.5); c.stroke();
-      c.beginPath(); c.moveTo(PAD + sw + 32, y + 76.5); c.lineTo(PAD + sw + 16 + sw - 16, y + 76.5); c.stroke();
-      qiTxt(c, "서 명", PAD + 16, y + 88, { f: qiF(500, 8.2), c: QIC.mut, ls: 1.4 });
-      qiTxt(c, "서 명", PAD + sw + 32, y + 88, { f: qiF(500, 8.2), c: QIC.mut, ls: 1.4 });
-      /* 직인 자리 — 은은한 이중 원 */
-      var sx = PAD + sw - 38, sy = y + 50;
-      c.strokeStyle = "rgba(176,145,89,.55)"; c.lineWidth = 1.2;
-      c.beginPath(); c.arc(sx, sy, 16, 0, Math.PI * 2); c.stroke();
-      c.strokeStyle = "rgba(176,145,89,.32)";
-      c.beginPath(); c.arc(sx, sy, 12, 0, Math.PI * 2); c.stroke();
-      c.fillStyle = "rgba(176,145,89,.72)"; c.font = qiF(600, 6.4); c.textAlign = "center";
-      "베오방음".split("").forEach(function(ch, i){ c.fillText(ch, sx, sy - 11 + i * 7.2); });
-      c.textAlign = "left";
+      c.beginPath(); c.moveTo(PAD + 16, y + 80.5); c.lineTo(PAD + sw - 46, y + 80.5); c.stroke();
+      c.beginPath(); c.moveTo(PAD + sw + 32, y + 80.5); c.lineTo(PAD + sw + 16 + sw - 16, y + 80.5); c.stroke();
+      qiTxt(c, "서 명", PAD + 16, y + 92, { f: qiF(500, 9), c: QIC.mut, ls: 1.4 });
+      qiTxt(c, "서 명", PAD + sw + 32, y + 92, { f: qiF(500, 9), c: QIC.mut, ls: 1.4 });
     }
     y += sigH + 26;
   } else {
     if (paint){
-      qiTxt(c, "위 견적은 작성일로부터 7일간 유효하며, 사양·현장 조건에 따라 조정될 수 있습니다.", PAD, y + 2, { f: qiF(500, 10.5), c: QIC.body });
-      qiTxt(c, "BEO SOUNDPROOF", RIGHT, y - 12, { a: "right", f: qiF(600, 7.4), c: QIC.goldInk, ls: 2 });
-      qiTxt(c, "베오방음 · 대표 이시영", RIGHT, y + 4, { a: "right", f: qiF(700, 10.5), c: QIC.navy });
-      qiTxt(c, "(인)", RIGHT, y + 22, { a: "right", f: qiF(500, 8.2), c: QIC.mut });
+      qiTxt(c, "위 견적은 작성일로부터 7일간 유효하며, 사양·현장 조건에 따라 조정될 수 있습니다.", PAD, y + 2, { f: qiF(500, 11.5), c: QIC.body });
+      qiTxt(c, "BEO SOUNDPROOF", RIGHT, y - 14, { a: "right", f: qiF(600, 8.2), c: QIC.goldInk2, ls: 2 });
+      qiTxt(c, "베오방음 · 대표 이시영", RIGHT - 30, y + 8, { a: "right", f: qiF(700, 12), c: QIC.navy });
+      qiTxt(c, "(인)", RIGHT, y + 8, { a: "right", f: qiF(500, 10.5), c: QIC.goldInk });
     }
-    y += 36;
+    y += 40;
   }
 
   /* ── 꼬리말 ── */
   hair(PAD, RIGHT, y + 6, QIC.line2);
   y += 30;
   if (paint){
-    c.fillStyle = QIC.mut; c.font = qiF(500, 8.2); c.textAlign = "left";
+    c.fillStyle = QIC.mut; c.font = qiF(500, 8.8); c.textAlign = "left";
     c.fillText("베오방음 · 대표 이시영 · 사업자등록번호 412-29-01799", PAD, y);
-    c.fillText("경기도 김포시 김포한강10로133번길 127, 530-AC06호(구래동)", PAD, y + 13);
-    c.textAlign = "right"; c.fillStyle = QIC.navy; c.font = qiF(700, 8.6);
+    c.fillText("경기도 김포시 김포한강10로133번길 127, 530-AC06호(구래동)", PAD, y + 14);
+    c.textAlign = "right"; c.fillStyle = QIC.navy; c.font = qiF(700, 9.4);
     c.fillText("010-3001-5906", RIGHT, y);
-    c.fillStyle = QIC.goldInk; c.font = qiF(700, 8.2);
-    c.fillText("beosoundproof.com", RIGHT, y + 13);
-    c.textAlign = "center"; c.fillStyle = QIC.mut; c.font = qiF(500, 7.4);
-    c.fillText("BEO ATELIER DOCUMENT · 01", W / 2, y + 32);
+    c.fillStyle = QIC.goldInk; c.font = qiF(700, 8.8);
+    c.fillText("beosoundproof.com", RIGHT, y + 14);
+    c.textAlign = "center"; c.fillStyle = QIC.mut; c.font = qiF(500, 8);
+    c.fillText("BEO ATELIER DOCUMENT · 01", W / 2, y + 34);
     c.textAlign = "left";
   }
   y += 44;
