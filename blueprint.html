@@ -1583,9 +1583,101 @@ function buildModel(inp){
   else { for(let i=0;i<cN-1;i++) cWidths.push(MOD); cWidths.push(MOD + cRest - JOINT*(cN-1)); }  // 600 한 장 줄여 합침
   const ceilLens = splitCeilLen(cLen);
   /* 600 폭 열은 모두 같은 길이 분할을 쓴다 — 이음선이 열마다 일자로 이어진다 */
-  /* 코너 기둥을 따낸 천장 — 600 열마다 실제로 덮이는 구간만 45T 2겹으로 재단 */
+  /* 코너 기둥을 따낸 천장 — 600 열마다 실제로 덮이는 구간만 45T 2겹으로 재단.
+     이음 띠(15T · 15/30)도 폭을 실제로 차지하므로 판 폭에서 띠 자리를 뺀다.
+     → 판 폭 합 + 띠 두께 합 = 천장 폭(외경) 과 정확히 같다 (일반 천장과 같은 원칙).
+     코너 기둥 경계는 판 경계로만 쪼개고 그 자리에 띠를 넣지 않는다(기둥 면에서 판이 끝난다).
+     경계가 띠 자리와 겹치거나 30㎜ 미만 조각이 남으면, 일반 천장의 30㎜ 미만 합침 원칙대로
+     기둥 반대쪽 이웃 판에 흡수해 0 이하·찌꺼기 판이 나오지 않게 한다. */
   const ceilSpanAxis = (ceilGrainAxis === 'x') ? 'y' : 'x';
-  const ceilGrid = notch.on ? gridOf(ceilSpanAxis, L=>splitCeilLen(L)) : null;
+  const ceilGrid = notch.on ? (()=>{
+    const axis = ceilSpanAxis, L = cSpan;
+    const n0 = (axis==='x') ? notch.x0 : notch.y0;
+    const n1 = (axis==='x') ? notch.x1 : notch.y1;
+    const cuts = [n0, n1].filter(v=> v > 0.5 && v < L - 0.5).sort((a,b)=>a-b);
+    /* 1) 판 폭 배열 + 이음 띠를 0 에서부터 한 줄로 편다 */
+    const items = [];
+    cWidths.forEach((w,i)=>{ items.push({t:'p', w}); if(i < cWidths.length-1) items.push({t:'b', w:JOINT}); });
+    const growLast = d => { for(let i=items.length-1;i>=0;i--) if(items[i].t==='p'){ items[i].w += d; return; } };
+    /* 2) 기둥 경계를 판 경계로 끼운다 — 띠 자리에 걸리면 띠를 없애고 판을 기둥 면에 맞춘다 */
+    let g2 = 0;
+    for(const n of cuts){
+      if(g2++ > 8) break;
+      let pos = 0, hit = -1, atBandStart = false;
+      for(let i=0;i<items.length;i++){
+        const it = items[i];
+        if(it.t === 'b' && Math.abs(pos - n) <= 0.5){ hit = i; atBandStart = true; break; }
+        if(n > pos + 0.5 && n < pos + it.w - 0.5){ hit = i; break; }
+        pos += it.w;
+      }
+      if(hit < 0) continue;                       // 판 경계와 정확히 겹치면 그대로
+      const it = items[hit], left = n - pos, right = it.w - left;
+      if(atBandStart){
+        /* 기둥 면이 띠 시작과 겹침 — 띠를 빼고 뒤 판을 기둥 면에서 시작 */
+        items.splice(hit, 1);
+        growLast(it.w);
+        continue;
+      }
+      if(it.t === 'p'){
+        items.splice(hit, 1, {t:'p', w:left}, {t:'p', w:right});
+      } else {
+        /* 띠 안에 기둥 면 — 띠를 없애고 앞 판은 기둥 면까지, 뒤 판은 기둥 면에서 시작.
+           없어진 띠 두께는 마지막 자투리판에 더해 폭 합을 외경에 맞춘다. */
+        items.splice(hit, 1);
+        if(hit > 0 && items[hit-1].t === 'p') items[hit-1].w += left;
+        growLast(right);
+      }
+    }
+    /* 3) 30㎜ 미만 조각 — 기둥 반대쪽 이웃 판과 결(구간)이 같을 때만 띠까지 함께 합친다 */
+    const runKey = (a,b) => runsOf(axis, a, b).map(r=>Math.round(r.a)+':'+Math.round(r.b)).join('|');
+    let g3 = 0;
+    while(g3++ < 24){
+      let pos = 0; const at = [];
+      items.forEach(it=>{ at.push({a:pos, b:pos+it.w}); pos += it.w; });
+      let merged = false;
+      for(let i=0;i<items.length;i++){
+        const it = items[i];
+        if(it.t !== 'p' || it.w >= 30 - 0.5) continue;
+        const k0 = runKey(at[i].a, at[i].b);
+        if(i >= 2 && items[i-1].t==='b' && items[i-2].t==='p'
+           && runKey(at[i-2].a, at[i].b) === k0){
+          items[i-2].w += items[i-1].w + it.w;
+          items.splice(i-1, 2); merged = true; break;
+        }
+        if(i + 2 < items.length && items[i+1].t==='b' && items[i+2].t==='p'
+           && runKey(at[i].a, at[i+2].b) === k0){
+          items[i+2].w += it.w + items[i+1].w;
+          items.splice(i, 2); merged = true; break;
+        }
+      }
+      if(!merged) break;
+    }
+    /* 4) 열 목록 — 기둥 자리에서 끊긴 구간(run)과 이음 띠를 함께 단다 */
+    const cols = [], gaps = [];
+    let pos = 0;
+    items.forEach(it=>{
+      if(it.t === 'p'){
+        const a = pos, b = pos + it.w;
+        cols.push({a, b, w: it.w, bandAfter: null,
+          runs: runsOf(axis, a, b).map(r=>{
+            const len = r.b - r.a;
+            return {a:r.a, b:r.b, len, lens: splitCeilLen(len)};
+          })});
+        pos = b;
+      } else { gaps.push({a:pos, b:pos+it.w, k:cols.length-1}); pos += it.w; }
+    });
+    gaps.forEach(g=>{
+      const c = cols[g.k], nx = cols[g.k+1];
+      if(!c || !nx) return;
+      const runs = [];
+      c.runs.forEach(r0=> nx.runs.forEach(r1=>{
+        const a = Math.max(r0.a, r1.a), b = Math.min(r0.b, r1.b);
+        if(b - a > 1) runs.push({a, b});
+      }));
+      c.bandAfter = {a:g.a, b:g.b, w:g.b-g.a, runs};
+    });
+    return cols;
+  })() : null;
   const ceilPieces = ceilGrid
     ? ceilGrid.flatMap(c=> c.runs.map(r=>({w:c.w, l:r.len, lens:r.lens, a:c.a, ra:r.a})))
     : cWidths.map((w)=>({w, l:cLen, lens:[...ceilLens]}));
@@ -1607,11 +1699,16 @@ function buildModel(inp){
   const lenJoints = [];
   { let a = 0; for(let i=0;i<ceilLens.length-1;i++){ a += ceilLens[i]; lenJoints.push(Math.round(a)); } }
   const lengthRanges = (()=>{ const out=[]; let a=0; ceilLens.forEach(l=>{ out.push({a, b:a+l}); a += l; }); return out; })();
-  const spanRanges   = (()=>{ const out=[]; let a=0; cWidths.forEach(w=>{ out.push({a, b:a+w}); a += w + JOINT; }); return out; })();
+  const spanRanges   = ceilGrid ? ceilGrid.map(c=>({a:c.a, b:c.b}))
+    : (()=>{ const out=[]; let a=0; cWidths.forEach(w=>{ out.push({a, b:a+w}); a += w + JOINT; }); return out; })();
   /* 결 폭 방향 이음매 — 600 판 끝 + 15T 띠 (뒤·왼 끝을 0으로).
      판 폭 열은 이음 띠(JOINT)만큼씩 밀려 시작하므로 spanRanges 끝에서 그대로 잡는다. */
   const spanJoints = [];
-  { for(let i=0;i<spanRanges.length-1;i++){ spanJoints.push(Math.round(spanRanges[i].b), Math.round(spanRanges[i].b+JOINT)); } }
+  if(ceilGrid){
+    ceilGrid.forEach(c=>{ if(c.bandAfter) spanJoints.push(Math.round(c.bandAfter.a), Math.round(c.bandAfter.b)); });
+  } else {
+    for(let i=0;i<spanRanges.length-1;i++){ spanJoints.push(Math.round(spanRanges[i].b), Math.round(spanRanges[i].b+JOINT)); }
+  }
   const nearJoint = (p, js) => js.find(j => Math.abs(p - j) <= holeR) || null;
 
   /* --- 천장 15T 합판 세움 띠 — 판 이음마다 한 줄 ----------------------------
@@ -1622,15 +1719,14 @@ function buildModel(inp){
     const out = [];
     const plies = CEIL_2PLY ? 2 : 1;
     if(ceilGrid){
-      for(let i=0;i<ceilGrid.length-1;i++){
-        const c0 = ceilGrid[i], c1 = ceilGrid[i+1];
-        const off = Math.abs(c0.b % MOD);
-        if(off > 0.5 && Math.abs(off - MOD) > 0.5) continue;   // 600 판 경계만 (코너 따낸 선은 이음 아님)
-        c0.runs.forEach(r0=> c1.runs.forEach(r1=>{
-          const a = Math.max(r0.a, r1.a), b = Math.min(r0.b, r1.b);
-          if(b - a > 1) out.push({w: JOINT, l: Math.round(b - a), plies, at: Math.round(c0.b), face:'span'});
-        }));
-      }
+      ceilGrid.forEach(c=>{
+        const bd = c.bandAfter;
+        if(!bd) return;
+        bd.runs.forEach(r=>{
+          out.push({w: Math.round(bd.w), l: Math.round(r.b - r.a), plies,
+                    at: Math.round(bd.a), face:'span', ra: Math.round(r.a), rb: Math.round(r.b)});
+        });
+      });
     } else {
       for(let i=0;i<cWidths.length-1;i++)
         out.push({w: JOINT, l: Math.round(cLen), plies, at: Math.round(spanRanges[i].b), face:'span'});
@@ -2084,7 +2180,7 @@ function buildModel(inp){
     lenSplit: LSPLIT, lenSplits, ceilLens,
     floor:{l1:f1, l2:f2}, floorGrid: notch.on ? {x:f1, y:f2} : null,
     ceilGrid, ceilBands, CEIL_2PLY,
-    ceil:{pieces:ceilPieces, alongLong:ceilAlongLong, span:cSpan, len:cLen, spanAxis:ceilSpanAxis, axis:ceilGrainAxis, grainTxt:(W===D ? '정사각' : (ceilAlongLong ? '긴 변' : '짧은 변'))},
+    ceil:{pieces:ceilPieces, cols:ceilGrid, alongLong:ceilAlongLong, span:cSpan, len:cLen, spanAxis:ceilSpanAxis, axis:ceilGrainAxis, grainTxt:(W===D ? '정사각' : (ceilAlongLong ? '긴 변' : '짧은 변'))},
     cut: cutList, bom, boardTotal, stockCount,
     perimSpan, floorArea, wallArea, extArea, extLen, extFaces, extExcl, extTxt, extCornerN,
     ceilDirEff, ceilAuto,
@@ -3687,33 +3783,27 @@ function panelNotch(m, grid, axis, box, opts){
   });
 
   /* 판 이음 띠 — 천장 15T 합판 세움 띠를 실제 띠(얇은 직사각형 + 라벨)로 그린다.
-     이음은 600 판 경계에만 생기고, 코너 기둥을 따낸 선은 이음이 아니다.
+     띠는 판과 판 사이의 실제 자리(bandAfter)에 들어가고, 코너 기둥을 따낸 선은 이음이 아니다.
      덮는 길이는 양쪽 판이 같이 깔린 구간(run 교집합)만 — 기둥 자리는 띠도 없다. */
   if(o.bands && o.bands.label){
     const bj = o.bands, Jmm = +bj.w || 0;
     if(Jmm > 0){
-      const bw = Math.max(Jmm*sc, 3.4);
-      for(let i=0;i<grid.length-1;i++){
-        const c0 = grid[i], c1 = grid[i+1];
-        const off = Math.abs(c0.b % m.MOD);
-        if(off > 0.5 && Math.abs(off - m.MOD) > 0.5) continue;
-        const spans = [];
-        c0.runs.forEach(r0=> c1.runs.forEach(r1=>{
-          const a = Math.max(r0.a, r1.a), b = Math.min(r0.b, r1.b);
-          if(b - a > 1) spans.push([a, b]);
-        }));
-        spans.forEach(([a, b])=>{
-          const ln = (b - a)*sc;
-          bandMarks.push({at:Math.round(c0.b), a:Math.round(a), b:Math.round(b), label:bj.label});
+      grid.forEach(c=>{
+        const bd = c.bandAfter;
+        if(!bd) return;
+        const bw = Math.max(bd.w*sc, 3.4), mid = bd.a + bd.w/2;
+        bd.runs.forEach(r=>{
+          const a = r.a, b = r.b, ln = (b - a)*sc;
+          bandMarks.push({at:Math.round(bd.a), a:Math.round(a), b:Math.round(b), label:bj.label});
           if(axis==='x'){
-            s += R(X(c0.b)-bw/2, Y(a), bw, ln, {fill:bj.fill, stroke:bj.stroke, sw:0.5, op:0.97});
-            if(ln > 22) s += tag(X(c0.b), Y((a+b)/2), bj.label, {size:4.9, fill:'#5E360C', bg:'#FFF6E6', bgop:0.99, stroke:bj.stroke, sw:0.35, rot:-90});
+            s += R(X(mid)-bw/2, Y(a), bw, ln, {fill:bj.fill, stroke:bj.stroke, sw:0.5, op:0.97});
+            if(ln > 22) s += tag(X(mid), Y((a+b)/2), bj.label, {size:4.9, fill:'#5E360C', bg:'#FFF6E6', bgop:0.99, stroke:bj.stroke, sw:0.35, rot:-90});
           } else {
-            s += R(X(a), Y(c0.b)-bw/2, ln, bw, {fill:bj.fill, stroke:bj.stroke, sw:0.5, op:0.97});
-            if(ln > 22) s += tag(X((a+b)/2), Y(c0.b), bj.label, {size:4.9, fill:'#5E360C', bg:'#FFF6E6', bgop:0.99, stroke:bj.stroke, sw:0.35});
+            s += R(X(a), Y(mid)-bw/2, ln, bw, {fill:bj.fill, stroke:bj.stroke, sw:0.5, op:0.97});
+            if(ln > 22) s += tag(X((a+b)/2), Y(mid), bj.label, {size:4.9, fill:'#5E360C', bg:'#FFF6E6', bgop:0.99, stroke:bj.stroke, sw:0.35});
           }
         });
-      }
+      });
     }
   }
 
@@ -3722,10 +3812,23 @@ function panelNotch(m, grid, axis, box, opts){
   s += dimV(Y(0), Y(m.D), X(0)-14, String(m.D), {size:6.4, ext1:X(0)});
   grid.forEach(c=>{
     const a1 = (axis==='x') ? X(c.a) : Y(c.a), a2 = (axis==='x') ? X(c.b) : Y(c.b);
-    if(a2-a1 < 11) return;
-    const lb = String(Math.round(c.w));
-    if(axis==='x') s += dimH(a1, a2, Y(0)-7, lb, {size:5.8, color:DIMC, labelY:Y(0)-10});
-    else           s += dimV(a1, a2, X(0)-30, lb, {size:5.8, color:DIMC, labelX:X(0)-33});
+    if(a2-a1 >= 11){
+      const lb = String(Math.round(c.w));
+      if(axis==='x') s += dimH(a1, a2, Y(0)-7, lb, {size:5.8, color:DIMC, labelY:Y(0)-10});
+      else           s += dimV(a1, a2, X(0)-30, lb, {size:5.8, color:DIMC, labelX:X(0)-33});
+    }
+    /* 이음 띠 자리 — 판 폭 사이의 띠 두께를 작은 눈금으로 표시 (합 = 외경) */
+    const bd = c.bandAfter;
+    if(bd){
+      const j1 = (axis==='x') ? X(bd.a) : Y(bd.a), j2 = (axis==='x') ? X(bd.b) : Y(bd.b);
+      if(axis==='x'){
+        s += L(j1, Y(0)-9, j1, Y(0)-4, {stroke:'#C08A4A', sw:0.6});
+        s += L(j2, Y(0)-9, j2, Y(0)-4, {stroke:'#C08A4A', sw:0.6});
+      } else {
+        s += L(X(0)-33, j1, X(0)-28, j1, {stroke:'#C08A4A', sw:0.6});
+        s += L(X(0)-33, j2, X(0)-28, j2, {stroke:'#C08A4A', sw:0.6});
+      }
+    }
   });
   const backN = ny0 < 1, frontN = ny1 > m.D-1, rightN = nx1 > m.W-1, leftN = nx0 < 1;
   s += dimH(X(nx0), X(nx1), (backN? Y(ny1)-6 : Y(ny0)+6), String(m.notch.cw),
@@ -3745,7 +3848,7 @@ function ceilJointTxt(m){ return m.CEIL_2PLY ? '15T×2' : '15T'; }
 /* 천장 폭 체인 문구 — 코너 따냄이면 이음은 600 열 경계에만 생긴다 */
 function ceilWidthTxt(m){
   const JT = ceilJointTxt(m);
-  if(m.ceilGrid) return m.ceilGrid.map(c=>Math.round(c.w)).join('·') + ' (600 열마다 ' + JT + ')';
+  if(m.ceilGrid) return m.ceilGrid.map(c=>Math.round(c.w)).join('·') + ' (600 열 이음마다 ' + JT + ' 띠 자리 공제)';
   return (m.ceil.pieces||[]).map(p=>Math.round(p.w)).join(' · '+JT+' · ');
 }
 
@@ -3770,7 +3873,7 @@ function sheetFloorCeil(m){
     s += panelNotch(m, m.ceilGrid, m.ceil.spanAxis, {x:xL, y:ROW2_Y, w:boxW, h:CEIL_H},
       {title:'천장 마블폼 45T 분할 · 코너 따냄',
        sub:'결 '+(m.ceil.grainTxt||(m.ceil.alongLong?'긴 변':'짧은 변'))+(m.ceilAuto? '(자동)':'')+' · 2겹 · 폭 합 '+m.ceil.span+' · '+ceilWidthTxt(m),
-       note:'※ 600 열 이음마다 '+ceilJointTxt(m)+' 띠 · 2400 초과 반씩 대칭 · 코너 자리는 판·띠 없음 · 매립등 일자',
+       note:'※ 600 열 이음마다 '+ceilJointTxt(m)+' 띠(판 폭에서 공제) · 2400 초과 반씩 대칭 · 코너 자리는 판·띠 없음 · 매립등 일자',
        bands:{w:m.JOINT, label:ceilJointTxt(m), fill:'#D99A4E', stroke:'#8A5A20'}, fill:'#FBFAF7'});
   } else {
   s += breakdown(m.W, m.D, m.floor.l1, 'v', {x:xL, y:ROW1_Y, w:boxW, h:ROW1_H, title:'바닥 1층 (하판)', sub:'세로 결 · 폭 '+m.MOD+' 모듈 · 길이 '+m.D, hatch:'#fff'});
@@ -3817,7 +3920,11 @@ function sheetFloorCeil(m){
   if(multiFloor.length) calc.push('· 원판 600×2400 — 바닥·알판 2400 초과 '+splitModeName(m.lenSplit)+' : '+multiFloor.map(o=>o.label+' '+o.length+' → '+o.lens.join(' + ')).join(' / '));
   calc.push('· 바닥 1층 : 가로 '+m.W+' ÷ 600 → '+m.floor.l1.map(p=>p.w).join(' + ')+'  (길이 '+m.D+' 재단)');
   calc.push('· 바닥 2층 : 세로 '+m.D+' ÷ 600 → '+m.floor.l2.map(p=>p.w).join(' + ')+'  (길이 '+m.W+' 재단) — 1층과 90° 교차');
-  calc.push('· 천장 마블폼 45T : 폭 '+m.ceil.span+' ÷ 600 → '+m.ceil.pieces.map(p=>p.w).join(' + ')+'  (길이 '+m.ceil.len+' 재단)');
+  calc.push(m.ceil.cols
+    ? '· 천장 마블폼 45T : 폭 '+m.ceil.span+' → '+m.ceil.cols.map(c=>Math.round(c.w)).join(' + ')
+      +' + 이음 띠 '+m.JOINT+'×'+m.ceil.cols.filter(c=>c.bandAfter).length
+      +' = '+m.ceil.span+' (판 폭 합 + 띠 두께 합 = 외경) · 길이 '+m.ceil.len+' 재단'
+    : '· 천장 마블폼 45T : 폭 '+m.ceil.span+' ÷ 600 → '+m.ceil.pieces.map(p=>p.w).join(' + ')+'  (길이 '+m.ceil.len+' 재단)');
   calc.push(m.ceilLens.length>1
     ? '· 천장 '+m.ceil.len+' → '+m.ceilLens.join(' + ')+'  — 2400 초과 시 반씩 대칭으로 잘라 이음선이 한가운데 오게'
     : '· 천장 '+m.ceil.len+' (2400 이하 — 길이 분할 없음) · 600 폭 열 '+m.ceil.pieces.length+'개 · 아트보드 1장');

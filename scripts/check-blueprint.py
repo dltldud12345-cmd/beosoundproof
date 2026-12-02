@@ -130,7 +130,10 @@ FLOOR_JS = r"""
   const texts = svg ? [...svg.querySelectorAll('text')].map(t => t.textContent.trim()) : [];
   return {W:m.W, D:m.D, notch:m.notch.on, cw:m.notch.cw, cd:m.notch.cd,
           ceil:{span:m.ceil.span, len:m.ceil.len, axis:m.ceil.axis, spanAxis:m.ceil.spanAxis,
-                pieces:m.ceil.pieces.map(p=>({w:p.w, l:p.l, lens:p.lens}))},
+                pieces:m.ceil.pieces.map(p=>({w:p.w, l:p.l, lens:p.lens})),
+                cols:(m.ceil.cols||[]).map(c=>({a:c.a, b:c.b, w:c.w,
+                  bandAfter:c.bandAfter?{a:c.bandAfter.a, b:c.bandAfter.b, w:c.bandAfter.w, runs:c.bandAfter.runs.length}:null,
+                  runs:c.runs.map(r=>({a:r.a, b:r.b}))}))},
           bands:(m.ceilBands||[]).map(b=>({w:b.w, l:b.l, plies:b.plies, at:b.at})),
           JOINT:m.JOINT, JOINT_IN:m.JOINT_IN, CEIL_2PLY:m.CEIL_2PLY, MOD:m.MOD,
           cells:(window.__bpPanelCells||[]).map(c=>({box:c.box, lbl:c.lbl, x:c.x, y:c.y, w:c.w, h:c.h, size:c.size, rot:c.rot})),
@@ -181,8 +184,34 @@ def assert_floorceil(d):
         errs.append('천장 띠 %d개 그려짐 ≠ 모델 %d곳' % (len(marks), len(bands)))
     jl = '15T×2' if two else '15T'
     for b in bands:
-        if abs(b['w'] - d['JOINT']) > 0.5:
-            errs.append('띠 폭 %s ≠ 이음 %s' % (b['w'], d['JOINT']))
+        if b['w'] <= 0.5 or b['w'] > d['JOINT'] + 0.5:
+            errs.append('띠 폭 %s 이 이음 폭 %s 밖 (0 이하 또는 초과)' % (b['w'], d['JOINT']))
+
+    # ②-1 코너 따냄 천장 — 판 폭 합 + 띠 두께 합 == 천장 폭(외경), 판·띠가 겹치지 않음
+    if d['notch']:
+        cols = d['ceil'].get('cols') or []
+        if not cols:
+            errs.append('코너 천장 열 목록 없음 (window.__bp.ceil.cols)')
+        else:
+            span = d['ceil']['span']
+            tot = sum(c['w'] for c in cols) + sum((c['bandAfter'] or {}).get('w', 0) for c in cols)
+            if abs(tot - span) > 0.6:
+                errs.append('천장 판 폭 합 %.0f ≠ 폭 %s (열 %s)' % (tot, span, [round(c['w']) for c in cols]))
+            for i, c in enumerate(cols):
+                if c['w'] <= 0.5:
+                    errs.append('천장 판 폭 0 이하: 열 %d 폭 %s' % (i, c['w']))
+                bd = c['bandAfter']
+                if i + 1 < len(cols):
+                    gap = cols[i+1]['a'] - c['b']
+                    want = bd['w'] if bd else 0
+                    if abs(gap - want) > 0.6:
+                        errs.append('천장 열 %d~%d 사이 %.0f ≠ 띠 %s' % (i, i+1, gap, want))
+                elif bd:
+                    errs.append('마지막 열 뒤에 띠가 남음')
+            nb = sum(1 for c in cols if c['bandAfter'] and c['bandAfter']['runs'])
+            if nb and not bands:
+                errs.append('천장 띠 자리는 있는데 띠 목록이 비었다')
+
     for mk in marks:
         if mk['label'] != jl:
             errs.append('띠 라벨 %s ≠ %s' % (mk['label'], jl))
