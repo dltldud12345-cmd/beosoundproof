@@ -3931,7 +3931,8 @@ function sheetFloorCeil(m){
   calc.push('· 천장 2400 초과 시 반씩 대칭 분할 — 2475 → 1238 + 1237, 이음선이 한가운데 오고 매립등은 양쪽 절반 중앙에 일자 배치');
   calc.push('· 천장 이음선은 한가운데 고정 — 반씩 대칭으로 잘라 매립등을 양쪽 절반 중앙에 일자 배치');
   { const bnd = merge((m.ceilBands||[]).map(b=>({w:b.w, l:b.l})));
-    if(bnd.length) calc.push('· 천장 15T 세움 띠 : 600 열 이음 '+(m.ceilBands.length)+'곳 → '
+    const nJoint = new Set((m.ceilBands||[]).map(b=>b.at)).size;   // 띠 한 줄이 기둥 자리에서 끊겨도 이음은 한 곳
+    if(bnd.length) calc.push('· 천장 15T 세움 띠 : 600 열 이음 '+nJoint+'곳 → '
       + bnd.map(b=>b.w+'×'+b.l+' '+b.qty+'장').join(' · ')
       + (m.CEIL_2PLY? ' (2,400 이상 15T×2겹 · 이음매 30)':' (2,400 미만 15T 1겹 · 이음매 15)')); }
   calc.push('· 자투리 판 폭이 30㎜ 미만이면 600 판 한 장을 줄여 그 판에 합쳐 재단');
