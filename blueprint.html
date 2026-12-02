@@ -2822,7 +2822,7 @@ function sheetPlan(m){
   /* 라인타공 1면 · COB 매립등 2구 — 천장 타공 위치를 평면에 투영해 표시 ---- */
   {
     const kindOf = {front:'bottom', back:'top', left:'left', right:'right'};
-    /* 라인타공 면이 2중이면 마감면은 안쪽 내벽층 — 슬랫 해치도 그 층 위에 올린다 */
+    /* 라인타공 면이 2중이면 마감면은 안쪽 내벽층 — 라인타공 해치도 그 층 위에 올린다 */
     if(isDbl(m.lineFace) && innerBands[m.lineFace] && innerBands[m.lineFace].length){
       innerBands[m.lineFace].forEach(rr=>{
         s += R(rr.x, rr.y, rr.w, rr.h, {fill:'url(#hSlat)', stroke:'none'});
@@ -2959,11 +2959,11 @@ function sheetPlan(m){
     }
   }
 
-  /* 내벽 두께 라벨 — 해치(A-101 라인타공 슬랫 포함) 위에 올린다 */
-  /* 벽체 칸 숫자 · 문 폭 — 라인타공 슬랫 해치까지 다 깔린 뒤 흰 배지로 올린다 */
+  /* 내벽 두께 라벨 — 해치(A-101 라인타공 포함) 위에 올린다 */
+  /* 벽체 칸 숫자 · 문 폭 — 라인타공 해치까지 다 깔린 뒤 흰 배지로 올린다 */
   /* 벽 판넬 숫자 · 문 폭 — 해치 위에 흰 헤일로만 두른 맑은 숫자(박스 없이).
      칸 안에 숫자를 넣어 '벽에 숫자가 들어 있는' 예전 느낌을 살리되,
-     라인타공 슬랫·유리 빗금 위에서도 읽히게 한다. */
+     라인타공·유리 빗금 위에서도 읽히게 한다. */
   pendingWallLabels.forEach(o=>{
     const col = o.door ? '#8A4210' : (o.win ? '#1F5C86' : '#14171A');
     s += `<g transform="rotate(${o.rot} ${n(o.x)} ${n(o.y)})">`
@@ -4726,7 +4726,7 @@ function sheetField(m){
   s += '<path d="' + roomPath + '" fill="none" stroke="#B9B2A4" stroke-width="0.9"/>';
   s += R(ox, oy, pw, ph, {fill:'none', stroke:INK, sw:1.7});
 
-  /* 라인타공 면 — 마감 110 층에 라인타공 슬랫 해치 (문과 같은 면이면 라벨을 문 반대쪽으로) */
+  /* 라인타공 면 — 마감 110 층에 라인타공 해치 (문과 같은 면이면 라벨을 문 반대쪽으로) */
   {
     const lb = innerRects.filter(o=>o.k===m.lineFace);
     const bb = lb.reduce((a,o)=> a ? {x:Math.min(a.x,o.rr.x), y:Math.min(a.y,o.rr.y),

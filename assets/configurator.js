@@ -1334,7 +1334,7 @@ function ceilSkinSet(){
   return set;
 }
 
-/* 라인타공 슬랫 세로 결 */
+/* 라인타공 세로 결 */
 function slatSet(base, grain){
   const key = `slat:${base}:${grain}`;
   if (texCache.has(key)) return texCache.get(key);
@@ -2082,7 +2082,7 @@ function addPlate(parent, x, y, kind){
   parent.add(g);
 }
 
-/* ---- 슬랫 벽 (라인타공) ---- */
+/* ---- 라인타공 벽 ---- */
 function addBaseShadow(parent, width, zFront){
   const m = new THREE.Mesh(
     new THREE.PlaneGeometry(width - 0.02, 0.2),
@@ -2121,7 +2121,7 @@ function buildSlatWall(g, width, hex, grain){
     metalness: 0.02,
     envMapIntensity: 0.40
   });
-  const y0 = 0.024, y1 = WALL_TOP - 0.03;   // 실사처럼 걸레받이 위에서 바로 슬랫이 시작 (예전엔 72㎜ 아래에 검정 펠트가 드러났습니다)
+  const y0 = 0.024, y1 = WALL_TOP - 0.03;   // 실사처럼 걸레받이 위에서 바로 라인타공이 시작 (예전엔 72㎜ 아래에 검정 펠트가 드러났습니다)
   const geo = new THREE.BoxGeometry(slatW, y1 - y0, 0.026);
   const inst = new THREE.InstancedMesh(geo, mat, count);
   inst.castShadow = true;
@@ -2134,15 +2134,15 @@ function buildSlatWall(g, width, hex, grain){
   inst.instanceMatrix.needsUpdate = true;
   inner.add(inst);
 
-  // 슬랫 양 끝 마감재 (사진의 흰 엣지 트림)
+  // 라인타공 양 끝 마감재 (사진의 흰 엣지 트림)
   [-1, 1].forEach(s => {
     const post = new THREE.Mesh(new THREE.BoxGeometry(0.026, y1 - y0, 0.034), trimsMat());
     post.position.set(s * (total/2 + gap + 0.011), (y0 + y1)/2, T2 + 0.017);
     post.castShadow = true; post.receiveShadow = true;
     inner.add(post);
   });
-  // 슬랫 상단 마감 · 걸레받이 — 사방 벽과 같은 단면의 상·하단 몰딩을 슬랫 면 앞에 세웁니다
-  // (예전엔 슬랫 벽 상단 마감이 천장 위(y=WALL_TOP)에 있어 내부에서 상단 몰딩이 아예 보이지 않았습니다 — 2026-11-29 대표님 지적)
+  // 라인타공 상단 마감 · 걸레받이 — 사방 벽과 같은 단면의 상·하단 몰딩을 라인타공 면 앞에 세웁니다
+  // (예전엔 라인타공 벽 상단 마감이 천장 위(y=WALL_TOP)에 있어 내부에서 상단 몰딩이 아예 보이지 않았습니다 — 2026-11-29 대표님 지적)
   addCeilReveal(g, width - 0.006, T2 + 0.029);
   addSkirting(g, width - 0.006, [], T2 + 0.029);
 
@@ -3906,7 +3906,7 @@ function renderPhotoStage(){
       let tr = 0, tg = 0, tb = 0, tw = 0;
       let wArt = 0, wSlat = 0, wFloor = 0;
 
-      /* 천장 + 좌벽 (아트보드 / 슬랫 오버레이가 있으면 그 픽셀은 슬랫) */
+      /* 천장 + 좌벽 (아트보드 / 라인타공 오버레이가 있으면 그 픽셀은 라인타공) */
       if (wA){
         let r = sr, g = sg, b = sb, k = 0;
         if (sideL){ const a = sideL[p+3]; if (a){ k = a / 255; r = r*(1-k) + sideL[p]*k; g = g*(1-k) + sideL[p+1]*k; b = b*(1-k) + sideL[p+2]*k; } }
@@ -3921,7 +3921,7 @@ function renderPhotoStage(){
         wArt += wR * (1-k); wSlat += wR * k;
         tr += wR*r; tg += wR*g; tb += wR*b; tw += wR;
       }
-      /* 정면 뒷벽 (기본 슬랫 / 아트보드 오버레이 / 레일등용 COB 제거 패치) */
+      /* 정면 뒷벽 (기본 라인타공 / 아트보드 오버레이 / 레일등용 COB 제거 패치) */
       if (wB){
         let r = sr, g = sg, b = sb, kA = 0;
         if (backArt){
