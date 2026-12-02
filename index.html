@@ -1364,7 +1364,7 @@
   @media (max-width:980px){#page-home .hero{margin-top:-64px}}
 
   /* ---------------- hero ---------------- */
-  .hero{min-height:clamp(620px,96svh,1020px);background:#0B0D0F}
+  .hero{min-height:max(620px,100svh);background:#0B0D0F}
   .hero-slide img{will-change:transform}
   .hero-slide.is-active img{animation:beoKenA 9.5s cubic-bezier(.22,.5,.36,1) both}
   .hero-slide:nth-child(2).is-active img{animation-name:beoKenB}
@@ -1537,6 +1537,16 @@
     .hero-scroll{display:none}
     .hero-dots{justify-content:flex-start}
   }
+  /* 태블릿(641~1020px): 작은 SCROLL 유도 노출 — 01~04 인디케이터(좌) 옆에 나란히, 우측 채널 버튼과 겹치지 않게 */
+  @media (min-width:641px) and (max-width:1020px){
+    .hero-meta{justify-content:flex-start;align-items:flex-end;gap:clamp(20px,3.4vw,32px)}
+    .hero-dots{order:1}
+    .hero-scroll{display:flex;order:2;color:rgba(255,255,255,.52)}
+    .hero-scroll span{font-size:9px;letter-spacing:.3em;line-height:1}
+    .hero-scroll i{height:44px}
+  }
+  /* 좁은 PC·가로 태블릿(1021~1260px): 우측 채널 버튼과 SCROLL·인디케이터가 겹치지 않도록 안쪽으로 */
+  @media (min-width:1021px) and (max-width:1260px){.hero-meta{padding-right:44px}}
   @media (max-width:880px){
     #home-portfolio .grid-3,#home-products .grid-4{
       display:flex;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;
@@ -1584,6 +1594,13 @@
     .shot figcaption b{font-size:14px}
     .mbar a.primary{background:var(--ink)}
     .intro h1{font-size:clamp(26px,7.6vw,32px)}
+  }
+
+  /* ---------------- hero CTA 하단 이동 (모바일) ---------------- */
+  @media (max-width:640px){
+    .hero-cta{flex-wrap:nowrap;gap:8px;margin-top:clamp(56px,10vh,96px)}
+    .hero-btn{flex:1 1 0;min-width:0;height:44px;padding:0 10px;font-size:12.6px;letter-spacing:-.01em;white-space:nowrap}
+    .hero-meta{margin-top:10px}
   }
 
   /* ---------------- drawer (mobile) ---------------- */
@@ -3162,7 +3179,7 @@
       <div class="foot-call"><b>당근 비즈프로필</b> <a href="https://www.daangn.com/kr/local-profile/%EB%B2%A0%EC%98%A4%EB%B0%A9%EC%9D%8C-44d5sctji1ux/" target="_blank" rel="noopener">동네 이웃 소식 보기</a></div>
       <div><b>상호</b> 베오방음 (BEO SOUNDPROOF) · <b>대표</b> 이시영 · <b>사업자등록번호</b> 412-29-01799</div>
       <div><b>주소</b> 경기 김포시 김포한강10로133번길 127, 530-AC06호 (구래동)</div>
-      <div><b>이메일</b> danielee96@naver.com · <b>시공 지역</b> 수도권 전역 (지방 출장 가능)</div>
+      <div><b>이메일</b> danielee96@naver.com</div>
     </div>
     <div class="foot-mark" aria-hidden="true">BEO SOUNDPROOF</div>
     <p class="copy">© 2026 BEO SOUNDPROOF. All rights reserved. · 시공 사진은 베오방음이 직접 시공한 현장을 촬영한 자료입니다. 중고 매물·위탁 정보와 견적은 접수 후 확인해 안내드립니다.</p>
