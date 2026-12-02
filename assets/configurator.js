@@ -883,13 +883,11 @@ function syncUI(){
   syncCtaLinks();
 }
 
-/* ---- 원클릭 연동 — 지금 화면의 3D 조합 그대로 상담 신청서·설계 도면으로 넘깁니다 ---- */
+/* ---- 원클릭 연동 — 지금 화면의 3D 조합 그대로 상담 신청서로 넘깁니다 ---- */
 function syncCtaLinks(){
   const sp = simSpec();
   const q = $('#ctaQuote');
-  const b = $('#ctaBlue');
   if (q) q.href = 'quote.html?' + simQueryStr(sp);
-  if (b) b.href = blueprintHref(sp);
 }
 
 function updateLegend(){
