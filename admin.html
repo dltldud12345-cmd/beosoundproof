@@ -2382,10 +2382,14 @@ function drawContract(c, W, H, d, q, logo){
   y = sectionLabel("계약 금액", y);
   y += 8;
   var cashPay = d.pay === "현금결제";
+  var hasAmt = function(v){ return !(v === "" || v == null || isNaN(Number(v))); };
+  var amt = function(v){ return hasAmt(v) ? won0(v) + "원" : "—"; };
+  var amtSp = function(v){ return hasAmt(v) ? won0(v) + " 원" : "—"; };
+  var moneyOn = hasAmt(d.total) && Number(d.total) > 0;
   var mrows = [
-    ["공급가액", won0(d.supply) + "원", false],
-    [cashPay ? "부가세 (현금결제 · 없음)" : "부가세 (공급가액 × 10%)", won0(d.vat) + "원", false],
-    ["총액 (청구 금액)", won0(d.total) + "원", true]
+    ["공급가액", amt(d.supply), false],
+    [cashPay ? "부가세 (현금결제 · 없음)" : "부가세 (공급가액 × 10%)", hasAmt(d.supply) ? amt(d.vat) : "—", false],
+    ["총액 (청구 금액)", amt(d.total), true]
   ];
   if (d.pay) mrows.push(["결제 증빙", d.pay, false]);
   var tTop = y, thH = 42, trH = 50;
@@ -2415,10 +2419,12 @@ function drawContract(c, W, H, d, q, logo){
     c.fillStyle = NVY; c.beginPath(); c.roundRect(PAD, y, totalW, boxH, 2); c.fill();
     c.strokeStyle = GOLD; c.lineWidth = 1; c.strokeRect(PAD + .5, y + .5, totalW - 1, boxH - 1);
     lsText("총 계 약 금 액", PAD + 22, y + 32, F(600, 10), GOLD, 1.6);
-    c.textAlign = "left"; c.fillStyle = "rgba(255,255,255,.62)"; c.font = F(500, 10.5);
-    c.fillText(cashPay ? "부가세 없음 (현금결제)" : "부가세 포함", PAD + 22, y + 50);
-    c.fillStyle = "#FFFFFF"; c.font = F(800, 28);
-    c.fillText(won0(d.total) + " 원", PAD + 22, y + 92);
+    if (moneyOn){
+      c.textAlign = "left"; c.fillStyle = "rgba(255,255,255,.62)"; c.font = F(500, 10.5);
+      c.fillText(cashPay ? "부가세 없음 (현금결제)" : "부가세 포함", PAD + 22, y + 50);
+    }
+    c.fillStyle = "#FFFFFF"; c.font = F(moneyOn ? 800 : 600, moneyOn ? 28 : 17);
+    c.fillText(moneyOn ? amtSp(d.total) : "금액 협의", PAD + 22, y + 92);
     [[ "계 약 금", cardPay ? "카드결제 링크" : "예약 확정 시", d.deposit ],
      [ "잔    금", cardPay ? "카드결제 링크" : "공사 완료 후", d.balance ]].forEach(function(r, i){
       var bxx = PAD + totalW + gap + i * (subW + gap);
@@ -2429,7 +2435,7 @@ function drawContract(c, W, H, d, q, logo){
       c.fillStyle = MUT; c.font = F(500, 10.5);
       c.fillText(r[1], bxx + 18, y + 50);
       c.fillStyle = NVY; c.font = F(700, 22);
-      c.fillText(won0(r[2]) + " 원", bxx + 18, y + 92);
+      c.fillText(amtSp(r[2]), bxx + 18, y + 92);
     });
   }
   y += boxH;
