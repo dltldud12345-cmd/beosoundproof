@@ -229,6 +229,18 @@
   .promo-row small{font-weight:700;font-size:10.5px;color:var(--muted)}
   .promo-tag{font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:6px;background:#FFF7E6;color:#8A5A00;border:1px solid #F2C877;white-space:nowrap}
 
+  /* 계약 안내서 미리보기 창 — 견적서·계약서 창과 같은 크림 · 딥 네이비 톤 */
+  .ct-sheet{width:min(520px,94vw);max-height:92dvh;background:#F7F3EB;border:1px solid #E2DACB;border-radius:18px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;box-shadow:0 24px 60px -22px rgba(20,36,58,.45)}
+  .ct-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 14px;background:#14243A;color:#F4F0E7}
+  .ct-head b{font-size:14px;font-weight:800;letter-spacing:-.01em;color:#F4F0E7}
+  .ct-x{border:1px solid rgba(244,240,231,.35);background:transparent;color:#F4F0E7;border-radius:9px;padding:6px 11px;font-size:12px;font-weight:700;flex:0 0 auto}
+  .ct-stage{overflow:auto;-webkit-overflow-scrolling:touch;min-height:0;margin:12px 12px 0;border:1px solid #E2DACB;border-radius:10px;background:#FBF9F5}
+  .ct-stage img{display:block;width:100%;max-width:none;max-height:none;border:0}
+  .ct-foot{display:flex;gap:8px;flex-wrap:wrap;padding:12px}
+  .ct-foot .abtn{flex:1 1 150px;justify-content:center;padding:12px;border:1px solid #E1D9C9;background:#fff;border-radius:11px;color:#2B2A28;font-weight:800}
+  .ct-foot .abtn.done{background:#14243A;border-color:#14243A;color:#F4F0E7}
+  .ct-foot .abtn:disabled{opacity:.55}
+
   /* 계약 금액 + 계약 안내서 */
   .money-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px;padding:11px 12px;border:1px dashed #E3D6BF;background:#FFFCF5;border-radius:12px;min-width:0;max-width:100%;overflow:hidden}
   .pay-line{grid-column:1 / -1;display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap;min-width:0}
@@ -822,17 +834,17 @@
 </nav>
 
 <div class="lb" id="ct-modal" hidden style="z-index:95">
-  <div style="width:min(520px,94vw);max-height:92dvh;background:#fff;border-radius:18px;padding:14px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:10px">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-      <b id="ct-title" style="font-size:14.5px;font-weight:800">계약 안내서 미리보기</b>
-      <button type="button" class="tbtn" id="ct-close">닫기</button>
+  <div class="ct-sheet">
+    <div class="ct-head">
+      <b id="ct-title">계약 안내서 미리보기</b>
+      <button type="button" class="ct-x" id="ct-close">닫기</button>
     </div>
-    <div style="overflow:auto;-webkit-overflow-scrolling:touch;min-height:0;border:1px solid var(--line);border-radius:10px;background:#FAF9F6">
-      <img id="ct-img" alt="계약 안내서 이미지" style="display:block;width:100%;max-width:none;max-height:none;border:0;border-radius:9px">
+    <div class="ct-stage">
+      <img id="ct-img" alt="계약 안내서 이미지">
     </div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <button type="button" class="abtn done" id="ct-share" style="flex:1 1 150px;justify-content:center;padding:12px;display:none">📤 사진 저장 · 공유</button>
-      <button type="button" class="abtn" id="ct-dl" style="flex:1 1 150px;justify-content:center;padding:12px">💾 이미지 저장</button>
+    <div class="ct-foot">
+      <button type="button" class="abtn done" id="ct-share" style="display:none">📤 사진 저장 · 공유</button>
+      <button type="button" class="abtn" id="ct-dl">💾 이미지 저장</button>
     </div>
   </div>
 </div>
@@ -1567,32 +1579,6 @@
     return "blueprint.html" + (qs ? "?" + qs : "");
   }
   function stageLabel(v){ return (STAGE_BY_V[v] || STAGE_BY_V.new).label; }
-  function formatCopyText(q){
-    q = effectiveQuote(q);
-    var pm = parseMemo(q.memo);
-    var isNewB = isNewBoothQuote(q);
-    var out = [
-      "[베오방음 " + (isNewB ? "신규설치" : "이전설치") + " 상담요청서 #" + String(q.id || "").slice(0, 8).toUpperCase() + "]",
-      "• 고객: " + (q.customer_name || "-") + " (" + (q.customer_phone || "-") + ")",
-      "• 상태: " + stageLabel(stageOf(q)) + " · 접수: " + fmtDate(q.created_at),
-      "• 부스: " + (isNewB ? "신규 부스" : (boothLabel(q.booth_type) || "유형 미상")) + " / " + (q.brand || "-") + " / " + sizeLine(q)
-    ];
-    if (catLabel(pm.category)) out.push("• 구분: " + catLabel(pm.category));
-    if (!isNewB) {
-      out.push("• 해체(출발): " + (q.from_region || "-") + (q.from_floor ? " " + q.from_floor : "") + (q.from_elevator ? " (엘베 " + q.from_elevator + ")" : ""));
-    }
-    if (String(q.to_region || "").trim() === "철거만") out.push("• 도착지: 없음 (철거만 · 운반·보관 별도 협의)");
-    else out.push("• 설치(도착): " + (q.to_region || "-") + (q.to_floor ? " " + q.to_floor : "") + (q.to_elevator ? " (엘베 " + q.to_elevator + ")" : ""));
-    out.push("• 희망일: " + fmtDay(q.desired_date) + (q.date_flexible ? " (조율 가능)" : ""));
-    var inst = installOf(q);
-    if (inst.date) out.push("• 설치 예정: " + fmtDay(inst.date) + (inst.time ? " " + inst.time : ""));
-    if (pm.aircon) out.push("• 에어컨: " + pm.aircon);
-    if (pm.pay) out.push("• 결제·증빙: " + pm.pay);
-    if (pm.listingUrl) out.push("• 매물링크: " + pm.listingUrl);
-    if (pm.note) out.push("• 메모: " + pm.note);
-    return out.join("\n");
-  }
-
   function saveKey(k){
     try { localStorage.setItem(KEY_RELOC, k); localStorage.setItem(KEY_MARKET, k); } catch (e) {}
   }
@@ -1871,7 +1857,11 @@ function specRowsFor(q){
   if (ab || sl){
     var fin = [];
     if (ab) fin.push("아트보드 3면 " + ab);
-    if (sl) fin.push("라인타공 1면 " + sl + (sim && sim.sp ? " (" + (WALL_LABEL[sim.sp] || "") + "면)" : ""));
+    if (sl){
+      var wall = (sim && sim.sp) ? (WALL_LABEL[sim.sp] || "") : "";
+      if (wall) wall = /면$/.test(wall) ? wall : wall + "면";
+      fin.push("라인타공 1면 " + sl + (wall ? " (" + wall + ")" : ""));
+    }
     rows.push(["마감 색상", fin.join(" · ")]);
   }
   var door = "";
@@ -2197,7 +2187,7 @@ function icsFor(q){
   L.push("END:VEVENT", "END:VCALENDAR");
   return L.map(icsFold).join("\r\n");
 }
-var CONTRACT_LOGO_SRC = "assets/logo-horizontal-white.png?v=2";
+var CONTRACT_LOGO_SRC = "assets/logo-horizontal.png?v=2";
 var LOGO_CACHE = {};
 function loadLogoImage(src){
   if (LOGO_CACHE[src]) return LOGO_CACHE[src];
@@ -2209,31 +2199,58 @@ function loadLogoImage(src){
   });
   return LOGO_CACHE[src];
 }
-/* 1패스(높이 재기) / 2패스(그리기)가 같은 함수를 쓴다 */
-function contractImage(q){
-  return loadLogoImage(CONTRACT_LOGO_SRC).then(function(logo){
+/* 1패스(높이 재기) / 2패스(그리기)가 같은 함수를 쓴다
+   — 2026-12-03 B안 통일: 견적서·계약서(qiCanvas)와 같은 크림 아이보리 바탕 · 딥 네이비 로고 ·
+     골드 1px 헤어라인 · 절제된 (인) 톤으로 맞춘다. 기존 데이터 필드·금지어 필터는 그대로 둔다. */
+function contractImage(q, scale){
+  scale = scale || 2;   /* qiCanvas와 같은 2배 해상도 — 아이폰에서도 글자가 뭉개지지 않게 */
+  return qiLogo(CONTRACT_LOGO_SRC).then(function(logo){
     var d = contractData(q);
     var W = 900;
     var cv = document.createElement("canvas");
     cv.width = W; cv.height = 2500;
     var need = drawContract(cv.getContext("2d"), W, 0, d, q, logo);
     var H = Math.max(1220, Math.ceil(need));
-    cv.height = H;
-    drawContract(cv.getContext("2d"), W, H, d, q, logo);
+    cv.width = Math.round(W * scale); cv.height = Math.round(H * scale);
+    var c = cv.getContext("2d");
+    c.setTransform(scale, 0, 0, scale, 0, 0);
+    drawContract(c, W, H, d, q, logo);
     return cv;
   });
 }
 function drawContract(c, W, H, d, q, logo){
-  var PAD = 52, RIGHT = W - PAD, CW = RIGHT - PAD;
-  var INK = "#0E1826", NVY = "#122238", BODY = "#28313D", MUT = "#6B7280",
-      LINE = "#DBD4C5", SOFT = "#F7F4EE", ACC = "#0F766E", ACCL = "#E7F2EF",
-      GOLD = "#B99A5D", WHITE = "#FFFFFF";
+  var PAD = 56, RIGHT = W - PAD, CW = RIGHT - PAD;
+  var INK = "#101315", NVY = "#14243A", BODY = "#3E4852", MUT = "#666E75",
+      LINE = "#E2DACB", LINE2 = "#EDE6DA", SOFT = "#F5F0E6", CREAM = "#FBF9F5",
+      CARD = "#FFFFFF", GOLD = "#B09159", GOLDI = "#8A6B3C", GOLDI2 = "#7A5C2E";
+  var paint = H > 0;
   var cardPay = isCardPay(d);
   var CONFIRM = cardPay ? "위 사양·금액 확인 후 계약금 카드결제 시 예약이 확정됩니다."
                         : "위 사양·금액 확인 후 계약금 입금 시 예약이 확정됩니다.";
   var F = function(w, s){ return w + " " + s + "px 'Pretendard','Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif"; };
+  var FS = function(w, s){ return w + " " + s + "px 'Noto Serif KR','AppleMyungjo','NanumMyeongjo','Batang',serif"; };
   var docNo = "BEO-" + String(q.id || "").slice(0, 8).toUpperCase();
-  var issued = new Date().toISOString().slice(0, 10);
+  var issued = qiToday().replace(/^(\d{4})-(\d{2})-(\d{2})$/, "$1. $2. $3.");   /* 이 기기 기준 오늘 */
+  function clean(v){
+    return sanitizeCustomerText(String(v == null ? "" : v)).replace(/[ \t]{2,}/g, " ").trim();
+  }
+  /* 자간이 있는 텍스트 — 우측 정렬·가운데 정렬은 폭을 재서 맞춘다 */
+  function lsText(txt, x, yy, fnt, col, ls, align){
+    if (!paint) return;
+    c.font = fnt; c.fillStyle = col;
+    var s = String(txt == null ? "" : txt);
+    if (!ls){ c.textAlign = align || "left"; c.fillText(s, x, yy); return; }
+    var i, w = 0;
+    for (i = 0; i < s.length; i++) w += c.measureText(s[i]).width + (i < s.length - 1 ? ls : 0);
+    var sx = align === "right" ? x - w : (align === "center" ? x - w / 2 : x);
+    c.textAlign = "left";
+    for (i = 0; i < s.length; i++){ c.fillText(s[i], sx, yy); sx += c.measureText(s[i]).width + ls; }
+  }
+  function hair(x1, x2, yy, col, w){
+    if (!paint) return;
+    c.strokeStyle = col || LINE; c.lineWidth = w || 1;
+    c.beginPath(); c.moveTo(x1, yy + .5); c.lineTo(x2, yy + .5); c.stroke();
+  }
   function wrap(text, maxW, fnt){
     c.font = fnt;
     var words = String(text == null || text === "" ? "-" : text).split(/\s+/);
@@ -2248,100 +2265,78 @@ function drawContract(c, W, H, d, q, logo){
   }
   c.textBaseline = "alphabetic";
 
-  /* ── 용지 · 머리글(네이비 공식 밴드) ── */
-  var headTop = 14, headH = 142;
-  if (H){
-    c.fillStyle = "#EDE9E0"; c.fillRect(0, 0, W, H);
-    c.fillStyle = WHITE; c.fillRect(14, 14, W - 28, H - 28);
-    c.strokeStyle = LINE; c.lineWidth = 1; c.strokeRect(14.5, 14.5, W - 29, H - 29);
-    var grd = c.createLinearGradient(0, headTop, W, headTop + headH);
-    grd.addColorStop(0, "#0A1421"); grd.addColorStop(1, "#1C2E49");
-    c.fillStyle = grd; c.fillRect(14, headTop, W - 28, headH);
-    c.fillStyle = GOLD; c.fillRect(14, headTop, W - 28, 3);
+  /* ── 바탕 · 머리글 (B안: 상단 띠 없이 크림 바탕 + 골드 헤어라인) ── */
+  if (paint){
+    c.fillStyle = CREAM; c.fillRect(0, 0, W, H);
+    c.fillStyle = GOLD; c.fillRect(0, 104, W, 1);
   }
-  var markTop = headTop + 40;
-  if (H){
-    c.textAlign = "left";
-    /* 공식 로고 (흰색 PNG) — 비율 유지, 헤더 높이 44px */
-    if (logo && logo.width && logo.height){
-      var lh = 44, lw = lh * (logo.width / logo.height);
-      if (lw > CW * 0.46){ lw = CW * 0.46; lh = lw * (logo.height / logo.width); }
-      c.drawImage(logo, PAD, markTop, lw, lh);
-    } else {
-      c.fillStyle = WHITE; c.font = F(800, 24);
-      (function(txt, x, y, sp){
-        var cx = x;
-        for (var i = 0; i < txt.length; i++){ c.fillText(txt[i], cx, y); cx += c.measureText(txt[i]).width + sp; }
-      })("BEO SOUNDPROOF", PAD, markTop + 30, 1.4);
-    }
-    c.fillStyle = "rgba(255,255,255,.72)"; c.font = F(600, 14);
-    c.fillText("공식 시공 · 이전 계약서", PAD, markTop + 72);
-    c.textAlign = "right";
-    c.fillStyle = "rgba(255,255,255,.55)"; c.font = F(700, 12);
-    c.fillText("문서번호", RIGHT, markTop + 6);
-    c.fillStyle = WHITE; c.font = F(800, 17);
-    c.fillText(docNo, RIGHT, markTop + 30);
-    c.fillStyle = "rgba(255,255,255,.55)"; c.font = F(700, 12);
-    c.fillText("발행일 " + issued, RIGHT, markTop + 54);
+  if (paint && logo && logo.width && logo.height){
+    var lh = 34, lw = lh * (logo.width / logo.height);
+    if (lw > CW * 0.5){ lw = CW * 0.5; lh = lw * (logo.height / logo.width); }
+    c.drawImage(logo, PAD - 2, 33, lw, lh);
+  } else if (paint){
+    lsText("BEO SOUNDPROOF", PAD, 62, F(800, 16), NVY, 2.2);
   }
+  lsText("CONTRACT", RIGHT, 44, F(700, 11.5), GOLDI2, 4, "right");
+  lsText("BEO ATELIER · SOUNDPROOF STUDIO", RIGHT, 63, F(600, 9.6), BODY, 1.3, "right");
+  lsText("NO. " + docNo, RIGHT, 85, F(600, 12), NVY, .5, "right");
 
-  /* ── 문서 제목 ── */
-  var y = headTop + headH + 60;
-  var title = "방음부스 " + d.kind + " 계약 안내서";
-  if (H){
-    c.textAlign = "left"; c.fillStyle = INK; c.font = F(900, 30);
-    c.fillText(title, PAD, y);
-    c.font = F(800, 13);
-    var bw = c.measureText(d.kind).width + 34;
-    c.fillStyle = ACC;
-    c.beginPath(); c.roundRect(RIGHT - bw, y - 27, bw, 33, 16); c.fill();
-    c.fillStyle = WHITE; c.textAlign = "center"; c.font = F(800, 13);
-    c.fillText(d.kind, RIGHT - bw / 2, y - 5);
-  }
-  y += 30;
-  var meta = wrap("본 문서는 베오방음이 발행한 공식 계약 안내서이며, 아래 기재된 사양과 금액이 계약 조건입니다.", CW - 10, F(600, 14));
-  if (H){
-    c.textAlign = "left"; c.fillStyle = MUT; c.font = F(600, 14);
-    meta.forEach(function(l, i){ c.fillText(l, PAD, y + i * 20); });
-  }
-  y += meta.length * 20 + 10;
-  if (H){
-    c.strokeStyle = NVY; c.lineWidth = 2; c.beginPath(); c.moveTo(PAD, y); c.lineTo(RIGHT, y); c.stroke();
-    c.strokeStyle = GOLD; c.lineWidth = 1; c.beginPath(); c.moveTo(PAD, y + 5); c.lineTo(RIGHT, y + 5); c.stroke();
-  }
+  /* ── 문서 제목 + 문서 정보 ── */
+  var titleY = 176;
+  lsText("방음부스 " + clean(d.kind) + " 계약 안내서", PAD, titleY, FS(400, 30), NVY, 2.4);
+  lsText("SUPPLY & INSTALLATION CONTRACT GUIDE", PAD, titleY + 20, F(500, 7.4), MUT, 2.4);
+  lsText("작 성 일", RIGHT, titleY - 42, F(600, 9.2), MUT, 2, "right");
+  lsText(issued, RIGHT, titleY - 21, F(600, 13), INK, 0, "right");
+  lsText("작 업 구 분", RIGHT, titleY + 4, F(600, 9.2), MUT, 2, "right");
+  lsText(clean(d.kind), RIGHT, titleY + 23, F(600, 11.5), NVY, 0, "right");
 
+  var y = titleY + 46;
+  var meta = wrap("본 문서는 베오방음이 발행한 공식 계약 안내서이며, 아래 기재된 사양과 금액이 계약 조건입니다.", CW - 10, F(500, 12.5));
+  if (paint){
+    c.textAlign = "left"; c.fillStyle = MUT; c.font = F(500, 12.5);
+    meta.forEach(function(l, i){ c.fillText(l, PAD, y + i * 19); });
+  }
+  y += meta.length * 19 + 2;
+  hair(PAD, RIGHT, y, LINE2);
+  y += 28;
+
+  /* ── 조항 머리글 — 번호 · 제목 · 헤어라인 (qiCanvas와 같은 규칙) ── */
+  var secNo = 0;
   function sectionLabel(txt, yy){
-    if (H){
-      c.fillStyle = ACC; c.fillRect(PAD, yy - 15, 4, 20);
-      c.fillStyle = INK; c.font = F(800, 17); c.textAlign = "left";
-      c.fillText(txt, PAD + 14, yy + 1);
+    secNo++;
+    if (paint){
+      lsText(("0" + secNo).slice(-2), PAD, yy, F(700, 9.2), GOLDI, 1.4);
+      lsText(txt, PAD + 30, yy, F(700, 11.5), NVY, 1.4);
+      var tw = 0, s = String(txt), i;
+      c.font = F(700, 11.5);
+      for (i = 0; i < s.length; i++) tw += c.measureText(s[i]).width + 1.4;
+      hair(PAD + 30 + tw + 14, RIGHT, yy - 3.5, LINE2);
     }
-    return yy + 20;
+    return yy + 22;
   }
 
   /* ── 고객 · 작업 정보 표 ── */
-  y += 34;
   y = sectionLabel("고객 · 작업 정보", y);
-  y += 10;
+  y += 8;
   var LW = 112, ROWH = 50;
   function infoRow(yy, cells){
     var n = cells.length;
     var vw = n === 2 ? (CW - LW * 2) / 2 : (CW - LW);
-    var texts = cells.map(function(cell){ return wrap(cell.v, vw - 30, F(700, 18)); });
+    var texts = cells.map(function(cell){ return wrap(clean(cell.v), vw - 30, F(600, 17)); });
     var ln = 1;
     texts.forEach(function(t){ if (t.length > ln) ln = t.length; });
     var h = Math.max(ROWH, ln * 26 + 24);
-    if (H){
+    if (paint){
       var x = PAD;
       cells.forEach(function(cell, i){
         c.fillStyle = SOFT; c.fillRect(x, yy, LW, h);
-        c.fillStyle = WHITE; c.fillRect(x + LW, yy, vw, h);
+        c.fillStyle = CARD; c.fillRect(x + LW, yy, vw, h);
         c.strokeStyle = LINE; c.lineWidth = 1;
         c.strokeRect(x + .5, yy + .5, LW - 1, h - 1);
         c.strokeRect(x + LW + .5, yy + .5, vw - 1, h - 1);
-        c.textAlign = "left"; c.fillStyle = MUT; c.font = F(700, 14);
+        c.textAlign = "left"; c.fillStyle = MUT; c.font = F(600, 13);
         c.fillText(cell.l, x + 14, yy + h / 2 + 5);
-        c.fillStyle = INK; c.font = F(700, 18);
+        c.fillStyle = INK; c.font = F(600, 17);
         texts[i].forEach(function(line, li){ c.fillText(line, x + LW + 15, (ln === 1 ? yy + h / 2 + 6 : yy + 30) + li * 26); });
         x += LW + vw;
       });
@@ -2357,18 +2352,18 @@ function drawContract(c, W, H, d, q, logo){
   function kvTable(yy, rows, lw){
     lw = lw || 196;
     rows.forEach(function(r, i){
-      var lines = wrap(r[1], CW - lw - 34, F(700, 16));
+      var lines = wrap(clean(r[1]), CW - lw - 34, F(600, 16));
       var h = Math.max(44, lines.length * 24 + 20);
-      if (H){
+      if (paint){
         c.fillStyle = SOFT; c.fillRect(PAD, yy, lw, h);
-        c.fillStyle = i % 2 ? "#FCFBF8" : WHITE; c.fillRect(PAD + lw, yy, CW - lw, h);
+        c.fillStyle = i % 2 ? "#FCFAF5" : CARD; c.fillRect(PAD + lw, yy, CW - lw, h);
         c.strokeStyle = LINE; c.lineWidth = 1;
         c.strokeRect(PAD + .5, yy + .5, lw - 1, h - 1);
         c.strokeRect(PAD + lw + .5, yy + .5, CW - lw - 1, h - 1);
         var base0 = lines.length === 1 ? yy + h / 2 + 6 : yy + 27;
-        c.textAlign = "left"; c.fillStyle = MUT; c.font = F(700, 14);
+        c.textAlign = "left"; c.fillStyle = MUT; c.font = F(600, 13);
         c.fillText(r[0], PAD + 14, base0 - 1);
-        c.fillStyle = INK; c.font = F(700, 16);
+        c.fillStyle = INK; c.font = F(600, 16);
         lines.forEach(function(line, li){ c.fillText(line, PAD + lw + 16, base0 + li * 24); });
       }
       yy += h;
@@ -2376,16 +2371,16 @@ function drawContract(c, W, H, d, q, logo){
     return yy;
   }
   if (d.specs && d.specs.length){
-    y += 32;
+    y += 30;
     y = sectionLabel("사양 · 옵션", y);
-    y += 10;
+    y += 8;
     y = kvTable(y, d.specs, 196);
   }
 
   /* ── 계약 금액 표 ── */
-  y += 34;
+  y += 30;
   y = sectionLabel("계약 금액", y);
-  y += 10;
+  y += 8;
   var cashPay = d.pay === "현금결제";
   var mrows = [
     ["공급가액", won0(d.supply) + "원", false],
@@ -2393,129 +2388,122 @@ function drawContract(c, W, H, d, q, logo){
     ["총액 (청구 금액)", won0(d.total) + "원", true]
   ];
   if (d.pay) mrows.push(["결제 증빙", d.pay, false]);
-  var tTop = y, thH = 44, trH = 54;
-  if (H){
+  var tTop = y, thH = 42, trH = 50;
+  if (paint){
     c.fillStyle = NVY; c.fillRect(PAD, tTop, CW, thH);
-    c.fillStyle = "rgba(255,255,255,.88)"; c.font = F(800, 13); c.textAlign = "left";
-    c.fillText("구  분", PAD + 20, tTop + 28);
-    c.textAlign = "right"; c.fillText("금  액", RIGHT - 20, tTop + 28);
+    c.fillStyle = GOLD; c.fillRect(PAD, tTop + thH, CW, 1);
+    c.textAlign = "left"; c.fillStyle = "rgba(255,255,255,.82)"; c.font = F(600, 11.5);
+    lsText("구  분", PAD + 20, tTop + 27, F(600, 11.5), "rgba(255,255,255,.82)", 2);
+    lsText("금  액", RIGHT - 20, tTop + 27, F(600, 11.5), "rgba(255,255,255,.82)", 2, "right");
     mrows.forEach(function(r, i){
       var ry = tTop + thH + i * trH;
-      c.fillStyle = i % 2 ? SOFT : WHITE; c.fillRect(PAD, ry, CW, trH);
+      c.fillStyle = i % 2 ? SOFT : CARD; c.fillRect(PAD, ry, CW, trH);
       c.strokeStyle = LINE; c.lineWidth = 1; c.strokeRect(PAD + .5, ry + .5, CW - 1, trH - 1);
-      c.textAlign = "left"; c.fillStyle = BODY; c.font = F(700, 18);
-      c.fillText(r[0], PAD + 20, ry + 35);
-      c.textAlign = "right"; c.fillStyle = r[2] ? ACC : INK; c.font = F(800, r[2] ? 21 : 18);
-      c.fillText(r[1], RIGHT - 20, ry + 36);
+      c.textAlign = "left"; c.fillStyle = BODY; c.font = F(600, 17);
+      c.fillText(r[0], PAD + 20, ry + 32);
+      c.textAlign = "right"; c.fillStyle = r[2] ? NVY : INK; c.font = F(r[2] ? 800 : 700, r[2] ? 20 : 17);
+      c.fillText(r[1], RIGHT - 20, ry + 33);
     });
-    c.strokeStyle = NVY; c.lineWidth = 1.6;
-    c.strokeRect(PAD + .5, tTop + .5, CW - 1, thH + mrows.length * trH - 1);
   }
   y = tTop + thH + mrows.length * trH;
 
   /* ── 금액 강조 박스 (총액 · 계약금 · 잔금) ── */
-  y += 20;
-  var boxH = 124, gap = 12;
+  y += 18;
+  var boxH = 120, gap = 12;
   var totalW = Math.round(CW * 0.44), subW = (CW - totalW - gap * 2) / 2;
-  if (H){
-    c.fillStyle = NVY; c.beginPath(); c.roundRect(PAD, y, totalW, boxH, 14); c.fill();
-    c.textAlign = "left"; c.fillStyle = "rgba(255,255,255,.72)"; c.font = F(800, 14);
-    c.fillText("총 계약 금액", PAD + 22, y + 34);
-    c.fillStyle = "rgba(255,255,255,.52)"; c.font = F(700, 12);
-    c.fillText(cashPay ? "부가세 없음 (현금결제)" : "부가세 포함", PAD + 22, y + 53);
-    c.fillStyle = WHITE; c.font = F(900, 30);
-    c.fillText(won0(d.total) + "원", PAD + 22, y + 96);
-    [[ "계약금", cardPay ? "카드결제 링크" : "예약 확정 시", d.deposit ],
-     [ "잔금",   cardPay ? "카드결제 링크" : "공사 완료 후", d.balance ]].forEach(function(r, i){
+  if (paint){
+    c.fillStyle = NVY; c.beginPath(); c.roundRect(PAD, y, totalW, boxH, 2); c.fill();
+    c.strokeStyle = GOLD; c.lineWidth = 1; c.strokeRect(PAD + .5, y + .5, totalW - 1, boxH - 1);
+    lsText("총 계 약 금 액", PAD + 22, y + 32, F(600, 10), GOLD, 1.6);
+    c.textAlign = "left"; c.fillStyle = "rgba(255,255,255,.62)"; c.font = F(500, 10.5);
+    c.fillText(cashPay ? "부가세 없음 (현금결제)" : "부가세 포함", PAD + 22, y + 50);
+    c.fillStyle = "#FFFFFF"; c.font = F(800, 28);
+    c.fillText(won0(d.total) + " 원", PAD + 22, y + 92);
+    [[ "계 약 금", cardPay ? "카드결제 링크" : "예약 확정 시", d.deposit ],
+     [ "잔    금", cardPay ? "카드결제 링크" : "공사 완료 후", d.balance ]].forEach(function(r, i){
       var bxx = PAD + totalW + gap + i * (subW + gap);
-      c.fillStyle = ACCL; c.beginPath(); c.roundRect(bxx, y, subW, boxH, 14); c.fill();
-      c.strokeStyle = "#BBD6D0"; c.lineWidth = 1.2; c.stroke();
-      c.textAlign = "left"; c.fillStyle = ACC; c.font = F(800, 14);
-      c.fillText(r[0], bxx + 18, y + 34);
-      c.fillStyle = MUT; c.font = F(700, 12);
-      c.fillText(r[1], bxx + 18, y + 53);
-      c.fillStyle = INK; c.font = F(900, 24);
-      c.fillText(won0(r[2]) + "원", bxx + 18, y + 96);
+      c.fillStyle = SOFT; c.beginPath(); c.roundRect(bxx, y, subW, boxH, 2); c.fill();
+      c.strokeStyle = LINE; c.lineWidth = 1; c.stroke();
+      c.textAlign = "left"; c.fillStyle = GOLDI; c.font = F(600, 10);
+      c.fillText(r[0], bxx + 18, y + 32);
+      c.fillStyle = MUT; c.font = F(500, 10.5);
+      c.fillText(r[1], bxx + 18, y + 50);
+      c.fillStyle = NVY; c.font = F(700, 22);
+      c.fillText(won0(r[2]) + " 원", bxx + 18, y + 92);
     });
   }
   y += boxH;
 
   /* ── 입금 계좌 ── (카드결제면 페이히어 비대면 결제 링크 안내로 대체) */
-  y += 18;
+  y += 16;
   var cardLines = cardPay ? cardLine(d).split("\n") : [];
-  var accH = cardPay ? (52 + cardLines.length * 24 + 12) : 86;
-  if (H){
-    c.fillStyle = cardPay ? ACCL : SOFT; c.beginPath(); c.roundRect(PAD, y, CW, accH, 12); c.fill();
-    c.strokeStyle = cardPay ? "#BBD6D0" : LINE; c.lineWidth = 1.2; c.stroke();
-    c.textAlign = "left"; c.fillStyle = MUT; c.font = F(800, 13);
+  var accH = cardPay ? (52 + cardLines.length * 24 + 12) : 84;
+  if (paint){
+    c.fillStyle = SOFT; c.beginPath(); c.roundRect(PAD, y, CW, accH, 2); c.fill();
+    c.strokeStyle = LINE; c.lineWidth = 1; c.stroke();
+    c.fillStyle = GOLD; c.fillRect(PAD, y, 3, accH);
+    c.textAlign = "left"; c.fillStyle = MUT; c.font = F(600, 10);
     if (cardPay){
-      c.fillText("결제 방법 · 페이히어(PayHere) 비대면 카드결제", PAD + 20, y + 29);
-      c.fillStyle = INK; c.font = F(700, 15.5);
-      cardLines.forEach(function(l, i){ c.fillText(l, PAD + 20, y + 55 + i * 24); });
+      lsText("결제 방법 · 페이히어(PayHere) 비대면 카드결제", PAD + 20, y + 28, F(600, 10), MUT, 0);
+      c.fillStyle = BODY; c.font = F(500, 14.5);
+      cardLines.forEach(function(l, i){ c.fillText(l, PAD + 20, y + 54 + i * 24); });
     } else {
-      c.fillText("입금 계좌", PAD + 20, y + 32);
-      c.fillStyle = INK; c.font = F(800, 19);
-      c.fillText("베오방음 · 기업은행", PAD + 20, y + 62);
-      c.textAlign = "right"; c.fillStyle = ACC; c.font = F(900, 26);
-      c.fillText("301-115608-04-019", RIGHT - 20, y + 60);
+      lsText("입 금 계 좌", PAD + 20, y + 30, F(600, 10), MUT, 1.6);
+      c.fillStyle = NVY; c.font = F(700, 17);
+      c.fillText("베오방음 · 기업은행", PAD + 20, y + 60);
+      c.textAlign = "right"; c.fillStyle = NVY; c.font = F(800, 25);
+      c.fillText("301-115608-04-019", RIGHT - 20, y + 58);
     }
   }
   y += accH;
 
   /* ── 유의 사항 ── */
-  y += 30;
+  y += 28;
   y = sectionLabel("유의 사항", y);
-  y += 10;
+  y += 6;
   (d.notes || []).forEach(function(n, i){
-    var lines = wrap(n, CW - 30, F(600, 15));
-    if (H){
-      c.textAlign = "left"; c.fillStyle = ACC; c.font = F(800, 14.5);
-      c.fillText((i + 1) + ".", PAD + 2, y + 16);
-      c.fillStyle = BODY; c.font = F(600, 15);
-      lines.forEach(function(line, li){ c.fillText(line, PAD + 28, y + 16 + li * 23); });
+    var lines = wrap(clean(n), CW - 34, F(500, 14));
+    if (paint){
+      lsText(("0" + (i + 1)).slice(-2), PAD, y + 15, F(600, 9.2), GOLDI, .6);
+      c.textAlign = "left"; c.fillStyle = BODY; c.font = F(500, 14);
+      lines.forEach(function(line, li){ c.fillText(line, PAD + 28, y + 15 + li * 22); });
     }
-    y += lines.length * 23 + 8;
+    y += lines.length * 22 + 10;
   });
 
   /* ── 공급자 정보 ── */
-  y += 22;
-  var supH = 120;
-  if (H){
-    c.fillStyle = "#FBFAF7"; c.beginPath(); c.roundRect(PAD, y, CW, supH, 10); c.fill();
+  y += 20;
+  var supH = 112;
+  if (paint){
+    c.fillStyle = SOFT; c.beginPath(); c.roundRect(PAD, y, CW, supH, 2); c.fill();
     c.strokeStyle = LINE; c.lineWidth = 1; c.stroke();
-    c.textAlign = "left"; c.fillStyle = MUT; c.font = F(700, 12);
-    c.fillText("공급자 정보", PAD + 16, y + 24);
-    c.fillStyle = INK; c.font = F(700, 15);
+    lsText("공 급 자 정 보", PAD + 16, y + 24, F(600, 9.2), MUT, 1.8);
+    c.textAlign = "left"; c.fillStyle = BODY; c.font = F(500, 14);
     c.fillText("상호 " + SUPPLIER.name + "  ·  대표자 " + SUPPLIER.rep + "  ·  사업자등록번호 " + SUPPLIER.regNo, PAD + 16, y + 50);
-    c.fillText("주소 " + SUPPLIER.addr, PAD + 16, y + 74);
-    c.fillText("업태·종목 " + SUPPLIER.biz + "  ·  연락처 " + SUPPLIER.tel, PAD + 16, y + 98);
+    c.fillText("주소 " + SUPPLIER.addr, PAD + 16, y + 72);
+    c.fillText("업태·종목 " + SUPPLIER.biz + "  ·  연락처 " + SUPPLIER.tel, PAD + 16, y + 94);
   }
   y += supH;
 
-  /* ── 확정 문구 · 공식 확인(직인) ── */
-  var footTop = y + 36, footH = 178;
-  var needH = footTop + footH + 30;
-  if (!H) return needH;
-  c.strokeStyle = LINE; c.lineWidth = 1;
-  c.beginPath(); c.moveTo(PAD, footTop); c.lineTo(RIGHT, footTop); c.stroke();
-  c.strokeStyle = NVY; c.lineWidth = 1.6;
-  c.beginPath(); c.moveTo(PAD, footTop + 5); c.lineTo(RIGHT, footTop + 5); c.stroke();
-  c.textAlign = "left"; c.fillStyle = INK; c.font = F(800, 19);
-  c.fillText(CONFIRM, PAD, footTop + 52);
-  c.fillStyle = MUT; c.font = F(600, 13);
-  c.fillText(docNo + " · " + issued, PAD, footTop + 76);
-  c.fillStyle = INK; c.font = F(900, 20);
-  c.fillText("베오방음 (BEOSOUNDPROOF)", PAD, footTop + 116);
-  c.fillStyle = MUT; c.font = F(600, 14);
-  c.fillText("문의 010-3001-5906 · beosoundproof.com", PAD, footTop + 142);
-  var sealX = RIGHT - 58, sealY = footTop + 100, r = 46;
-  c.strokeStyle = "rgba(163,56,48,.85)"; c.lineWidth = 2.4;
-  c.beginPath(); c.arc(sealX, sealY, r, 0, Math.PI * 2); c.stroke();
-  c.lineWidth = 1.2;
-  c.beginPath(); c.arc(sealX, sealY, r - 6, 0, Math.PI * 2); c.stroke();
-  c.fillStyle = "rgba(163,56,48,.92)"; c.textAlign = "center";
-  c.font = F(800, 16); c.fillText("베오방음", sealX, sealY - 2);
-  c.font = F(700, 10); c.fillText("계약 확인", sealX, sealY + 20);
+  /* ── 확정 문구 · 서명(절제된 (인)) ── */
+  var footTop = y + 34, footH = 152;
+  var needH = footTop + footH + 34;
+  if (!paint) return needH;
+  hair(PAD, RIGHT, footTop, LINE2);
+  hair(PAD, RIGHT, footTop + 5, GOLD);
+  c.textAlign = "left"; c.fillStyle = NVY; c.font = F(700, 18);
+  c.fillText(CONFIRM, PAD, footTop + 48);
+  c.fillStyle = MUT; c.font = F(500, 12);
+  c.fillText(docNo + " · " + issued, PAD, footTop + 72);
+  c.fillStyle = NVY; c.font = F(800, 19);
+  c.fillText("베오방음 (BEOSOUNDPROOF)", PAD, footTop + 108);
+  c.fillStyle = MUT; c.font = F(500, 13);
+  c.fillText("문의 010-3001-5906 · beosoundproof.com", PAD, footTop + 132);
+  lsText("BEO SOUNDPROOF", RIGHT, footTop + 84, F(600, 8.2), GOLDI2, 2, "right");
+  lsText("베오방음 · 대표 이시영", RIGHT - 30, footTop + 108, F(700, 12), NVY, 0, "right");
+  lsText("(인)", RIGHT, footTop + 108, F(500, 10.5), GOLDI, 0, "right");
+  hair(RIGHT - 176, RIGHT - 44, footTop + 122, LINE);
+  lsText("서 명", RIGHT, footTop + 134, F(500, 9), MUT, 1.4, "right");
   return needH;
 }
 function contractFileName(q){
@@ -3414,7 +3402,6 @@ function openContractModal(q){
       + (isNewTab ? '    <a class="abtn" href="configurator.html?' + simQ + '" target="_blank" rel="noopener">🎨 시뮬레이터</a>' : '')
       + (isNewTab ? '    <a class="abtn" href="' + esc(blueprintUrlFor(q)) + '" target="_blank" rel="noopener">📐 이 치수로 도면 열기</a>' : '')
       + (isNewTab ? '    <button type="button" class="abtn" data-qcalc="' + esc(q.id) + '">🧮 단가 계산</button>' : '')
-      + '    <button type="button" class="abtn" data-qcopy="' + esc(q.id) + '">📋 요청서 복사</button>'
       + '    <button type="button" class="abtn" data-qquote="' + esc(q.id) + '">📝 간단 견적 복사</button>'
       + '    <button type="button" class="abtn" data-qconfirm="' + esc(q.id) + '">📗 예약 확정 복사</button>'
       + '    <button type="button" class="abtn" data-qdoc="' + esc(q.id) + '">📄 견적서 · 계약서</button>'
@@ -3760,15 +3747,6 @@ function openContractModal(q){
         edPaySet(payOf(q));
         document.getElementById("ed-aircon").value = (q.__airconOverride != null ? q.__airconOverride : pm.aircon) || "";
         em.hidden = false;
-      });
-    });
-
-    Array.prototype.forEach.call(app.querySelectorAll("[data-qcopy]"), function(b){
-      b.addEventListener("click", function(){
-        var id = b.getAttribute("data-qcopy");
-        var q = state.quotes.find(function(x){ return String(x.id) === String(id); });
-        if (!q) return;
-        copyText(formatCopyText(q), "요청서 요약 복사 완료!");
       });
     });
 
@@ -5711,7 +5689,6 @@ function qiOptionDefaults(){
     { label: "천장 개폐형 프로젝트창", on: false },
     { label: "에어컨 라인 벽체 매설", on: false },
     { label: "방음창 · 단창", on: false },
-    { label: "우드 슬랫 · 루버 마감", on: false },
     { label: "카펫 바닥", on: false },
     { label: "문 위치 변경", on: false },
     { label: "지방 출장", on: false }
@@ -5773,7 +5750,7 @@ function qiFromQuote(q){
     if (sim.pr === "in") setOpt("천장 개폐형", true);
     if (sim.win && sim.win !== "none") setOpt("시창", true);
     if (sim.fl === "carpet") setOpt("카펫", true);
-    if (sim.sl) setOpt("우드 슬랫", true);
+    if (sim.sl) setOpt("라인타공", true);
   }
   if (/에어컨/.test(String(q.memo || ""))) setOpt("에어컨 라인", true);
   if (/카펫/.test(String(q.memo || ""))) setOpt("카펫", true);
