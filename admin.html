@@ -4617,7 +4617,8 @@ function openContractModal(q){
   }
   function psOpenQuoteDoc(){
     var d = psDocFromStudio();
-    qiOpenDoc(d, psGradeOf(PS.grade).t + " · " + psDocDimText() + " · " + krwPS(d.items[0].amt) + " (부가세 포함)");
+    /* 헤더에는 할인이 반영된 최종 금액을 적는다 (할인 전 정상가는 문서 안에서 보인다) */
+    qiOpenDoc(d, psGradeOf(PS.grade).t + " · " + psDocDimText() + " · " + krwPS(psQuoteInfo().p.total) + " (부가세 포함)");
     toast("견적서를 열었습니다 — 고객명·연락처만 채우면 됩니다");
   }
   /* 저장한 문서 목록 — 모달의 ‘📚 저장한 문서’로 바로 내려간다 */
@@ -5449,7 +5450,7 @@ function qiDraw(c, W, H, doc, logo){
     qiTxt(c, vals[i], colX[i], y + 64, { f: vf, c: QIC.white });
     if (i === 0 && moneyOn){
       /* 할인 건은 정상가를 취소선으로 깔아 ‘정가 → 특별가’ 대비가 바로 보이게 한다 */
-      if (t.disc > 0) qiStrike(c, "정상가 " + qiNum(t.totalBefore) + " 원", colX[i], y + 83, { f: qiF(500, 8.6), c: "rgba(255,255,255,.62)", dy: 3 });
+      if (t.disc > 0) qiStrike(c, "정상가 " + qiNum(t.totalBefore) + " 원", colX[i], y + 83, { f: qiF(500, 8.6), c: "rgba(255,255,255,.74)", dy: 3 });
       else qiTxt(c, vatCap, colX[i], y + 83, { f: qiF(500, 8.2), c: "rgba(255,255,255,.66)", ls: 1.2 });
     }
   });
