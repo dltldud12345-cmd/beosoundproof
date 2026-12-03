@@ -703,6 +703,12 @@
 
   .ps-acts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px}
   @media (max-width:720px){ .ps-acts{grid-template-columns:1fr 1fr} .ps-acts .ps-act.blue{grid-column:1 / -1} }
+  /* 📄 이대로 견적서 만들기 — 줄 전체를 쓰는 주 버튼 (390px에서도 글자가 잘리지 않게) */
+  .ps-act.quote{grid-column:1 / -1;background:#14243A;border-color:#14243A;color:#F7F3EB;font-size:13px;padding:14px 10px;letter-spacing:-.01em}
+  .ps-act.quote:hover{background:#1E344F;border-color:#1E344F;color:#fff}
+  .ps-docbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;flex-wrap:wrap}
+  .ps-docbar .ps-note{margin:0;flex:1 1 auto;min-width:160px}
+  .ps-docbar .ps-mini{white-space:nowrap}
   .ps-act{
     appearance:none;border:1px solid var(--line);background:#fff;border-radius:12px;padding:12px 10px;
     font:inherit;font-size:12px;font-weight:800;color:var(--ink2);cursor:pointer;transition:.14s;
@@ -4370,8 +4376,10 @@ function openContractModal(q){
        고객 판매가는 psBasePrice 가 규격으로 따로 고정하므로 여기서는 인건비만 움직인다. */
     var dIn = Math.max(0, Math.min(3, Number(day) || 0));
     var one = b.PSDY || 0;
-    var total = matF + matW + work + door + (b.PSP || 0) + (b.PSS || 0) + shipRow.add + one * dIn;
-    return { total: total };
+    var labor = one * dIn;
+    var total = matF + matW + work + door + (b.PSP || 0) + (b.PSS || 0) + shipRow.add + labor;
+    /* 인건비(labor)·시공일수(days)를 함께 돌려준다 — 매입가 카드에 “인건비 N일 XX원 포함”으로 표기 */
+    return { total: total, labor: labor, days: dIn };
   }
   function psMarginInfo(){
     if (!PS_COST) return null;
@@ -4388,7 +4396,8 @@ function openContractModal(q){
     var cost = cb.total + optCost;
     var margin = p.total - cost;
     return { cost: cost, baseCost: cb.total, optCost: optCost, margin: margin,
-             rate: p.total ? margin / p.total : 0, rows: rows, total: p.total };
+             rate: p.total ? margin / p.total : 0, rows: rows, total: p.total,
+             labor: cb.labor, days: cb.days, laborOne: (PS_COST.base || {}).PSDY || 0 };
   }
   function psQuoteInfo(){
     var p = psPrice();
@@ -4444,6 +4453,12 @@ function openContractModal(q){
     var map = { value: "single", standard: "plus", premium: "double" };
     return "blueprint.html?w=" + dim.w + "&d=" + dim.d + "&h=" + dim.h + "&gr=" + (map[PS.grade] || "single");
   }
+  /* 인건비 표기 — 매입가 카드에만 쓴다(고객 문서·복사 문구에는 절대 넣지 않는다) */
+  function psLaborLine(mi){
+    if (!mi) return "";
+    if (!mi.days) return "👷 인건비 0원 · 직접 시공";
+    return "👷 인건비 " + mi.days + "일 " + krwPS(mi.labor) + " 포함";
+  }
   /* 매입가 · 마진 카드 — 서버 원가가 없으면 숫자를 만들지 않는다 */
   function psCostCardHTML(){
     var head = '<div class="ps-step"><span class="t">매입가 · 마진</span><span class="s">관리자 키 인증 후 서버(price_admin)에서만</span></div>';
@@ -4462,7 +4477,8 @@ function openContractModal(q){
       + '<div class="ps-kpis" style="margin:0">'
       + '  <div class="ps-kpi"><span class="pslb">매입가 (부가세 포함)</span>'
       + '    <span class="v" data-ps-cost="cost">' + krwPS(mi.cost) + '</span>'
-      + '    <span class="sub">기본 ' + krwPS(mi.baseCost) + (mi.optCost ? ' · 옵션 ' + krwPS(mi.optCost) : '') + '</span></div>'
+      + '    <span class="sub">기본 ' + krwPS(mi.baseCost) + (mi.optCost ? ' · 옵션 ' + krwPS(mi.optCost) : '') + '</span>'
+      + '    <span class="sub" data-ps-cost="labor">' + psLaborLine(mi) + '</span></div>'
       + '  <div class="ps-kpi"><span class="pslb">마진</span>'
       + '    <span class="v" data-ps-cost="margin">' + krwPS(mi.margin) + '</span>'
       + '    <span class="sub">판매가 − 매입가</span></div>'
@@ -4471,6 +4487,83 @@ function openContractModal(q){
       + '    <span class="sub">부가세 포함 총액 기준</span></div>'
       + '</div>'
       + (rows ? '<details class="ps-detail" style="margin-top:10px"><summary><span>옵션별 매입가 · 마진</span><span>열기</span></summary>' + rows + '</details>' : '');
+  }
+  /* ---- 📄 이대로 견적서 만들기 ----------------------------------------
+     스튜디오의 현재 값(PS · psPrice · psQuoteInfo)을 그대로 ‘견적서 · 계약서’ 모달로 넘긴다.
+     · 총액(부가세 포함)을 그대로 넣고 vatIncluded=true → 공급가액·부가세가 기존 산식
+       (supply = round(total/1.1), vat = total − supply)과 1원도 어긋나지 않는다.
+     · 계약금은 총액의 50% — 스튜디오 KPI의 계약금과 같은 금액.
+     · 인건비·매입가는 고객 문서에 절대 넣지 않는다(관리자 매입가 카드 전용). */
+  var PS_DOC_OPTS = {
+    win600: "시창 600×800", win800: "시창 800×800 (검사창)", win1200: "시창 1200×800",
+    dblwin: "이중창 1200×800", casement: "캐스먼트창 600×600 (개폐형)",
+    project: "천장 개폐형 프로젝트창", flame: "방염 아트보드", door: "방음도어 1짝 추가",
+    aircon: "에어컨 타공·매설 — 협력업체 별도 협의", slat: "라인타공 1면 추가"
+  };
+  /* 기본 포함 사항 — 카드 문서(qiOptionDefaults)와 같은 6가지 기본 사양 */
+  var PS_DOC_BASE_OPTS = ["세로 2구 콘센트 (스위치 포함)", "강화마루 (밝은 오크)", "아트보드 3면 (지정색)",
+    "라인타공 1면", "COB 매립등 · 중앙 LED등", "시스템도어 (문틈 현장 마감)"];
+  function psDocDimText(){
+    var dim = psDims();
+    return Number(dim.w).toLocaleString("ko-KR") + " × " + Number(dim.d).toLocaleString("ko-KR");
+  }
+  function psDocShipText(){
+    if (PS.shipOv !== null && PS.shipOv !== undefined && PS.shipOv !== "") return "운송 포함(현장 조건)";
+    return "운송 포함(" + psShipRow().t + ")";
+  }
+  function psDocSpecText(){
+    return psGradeOf(PS.grade).t + " · " + psDocDimText() + " mm · " + psDocShipText();
+  }
+  function psDocOptions(){
+    var out = PS_DOC_BASE_OPTS.slice();
+    PS_OPTS.forEach(function(o){ if (PS[o.k] && PS_DOC_OPTS[o.k]) out.push(PS_DOC_OPTS[o.k]); });
+    return out.map(function(t){ return { label: t, on: true }; });
+  }
+  function psDocNotes(){
+    var out = qiNotesDefault("견적서", true, "카드결제").split("\n");
+    if (PS.shipOv !== null && PS.shipOv !== undefined && PS.shipOv !== "")
+      out.push("운송비는 현장 조건에 맞춰 반영되어 위 금액에 포함되어 있습니다.");
+    else if (psShipRow().add > 0)
+      out.push("운송비는 김포 출발 " + psShipRow().t + " 구간 기준으로 위 금액에 포함되어 있습니다.");
+    else
+      out.push("운송비는 김포 출발 수도권 기준으로 위 금액에 포함되어 있습니다.");
+    return out.join("\n");
+  }
+  function psDocFromStudio(){
+    var m = psQuoteInfo(), g = psGradeOf(PS.grade), spec = psDocSpecText();
+    var d = qiBlank();
+    d.kind = "견적서";
+    d.pay = "카드결제";
+    d.qtype = "신규설치"; d.isNew = true;
+    d.name = ""; d.phone = "";
+    d.date = qiToday(); d.workDate = ""; d.place = "";
+    d.headline = ["방음부스 신규 맞춤 제작·설치", g.t, psDocDimText()].join(" · ");
+    d.spec = spec; d.fromSpec = ""; d.toSpec = spec;
+    d.items = [{ name: "방음부스 신규 맞춤 제작·설치", spec: spec, qty: 1, amt: m.p.total }];
+    d.vatIncluded = true;
+    d.deposit = Math.round(m.p.total / 2);
+    d.options = psDocOptions();
+    d.notes = psDocNotes();
+    d.quoteId = ""; d.docKey = "";
+    d.docNo = qiDocNo("견적서");
+    return d;
+  }
+  function psOpenQuoteDoc(){
+    var d = psDocFromStudio();
+    qiOpenDoc(d, psGradeOf(PS.grade).t + " · " + psDocDimText() + " · " + krwPS(d.items[0].amt) + " (부가세 포함)");
+    toast("견적서를 열었습니다 — 고객명·연락처만 채우면 됩니다");
+  }
+  /* 저장한 문서 목록 — 모달의 ‘📚 저장한 문서’로 바로 내려간다 */
+  function psOpenSavedDocs(){
+    qiOpenDoc(qiBlank(), "저장한 문서 " + qdocList().length + "건 — 목록에서 다시 엽니다");
+    var body = document.getElementById("qi-body");
+    var det = document.querySelector("#qi-body .qi-saved");
+    if (det){ det.open = true; if (body) body.scrollTop = Math.max(0, det.offsetTop - 12); }
+  }
+  /* 모달에서 저장·마감한 뒤 스튜디오 버튼의 건수를 맞춘다 */
+  function psDocCountSync(){
+    var b = app.querySelector("[data-ps-docs]");
+    if (b) b.textContent = "📚 저장한 문서 " + qdocList().length + "건";
   }
   function renderPriceTab(){
     var m = psQuoteInfo(), g = psGradeOf(PS.grade), dim = psDims();
@@ -4592,9 +4685,14 @@ function openContractModal(q){
 
       /* 원터치 */
       + '  <div class="ps-acts">'
+      + '    <button type="button" class="ps-act quote" data-ps-doc="1">📄 이대로 견적서 만들기</button>'
       + '    <button type="button" class="ps-act" data-ps-copy="short">📝 간단 견적 복사</button>'
       + '    <button type="button" class="ps-act solid" data-ps-copy="full">📗 예약 확정 복사</button>'
       + '    <button type="button" class="ps-act blue" data-ps-blueprint="1">📐 이 규격 도면 보기</button>'
+      + '  </div>'
+      + '  <div class="ps-docbar">'
+      + '    <p class="ps-note">💾 견적서 창의 ‘저장’을 누르면 이 기기에 남고, 저장한 문서는 목록에서 다시 엽니다.</p>'
+      + '    <button type="button" class="ps-mini" data-ps-docs="1">📚 저장한 문서 ' + qdocList().length + '건</button>'
       + '  </div>'
       + '</div>';
 
@@ -4670,6 +4768,12 @@ function openContractModal(q){
     Array.prototype.forEach.call(app.querySelectorAll("[data-ps-blueprint]"), function(b){
       b.addEventListener("click", function(){ window.open(psBlueprintUrl(), "_blank", "noopener"); });
     });
+    Array.prototype.forEach.call(app.querySelectorAll("[data-ps-doc]"), function(b){
+      b.addEventListener("click", function(){ psOpenQuoteDoc(); });
+    });
+    Array.prototype.forEach.call(app.querySelectorAll("[data-ps-docs]"), function(b){
+      b.addEventListener("click", function(){ psOpenSavedDocs(); });
+    });
   }
   /* 가격 입력 중에는 KPI만 다시 계산 (포커스 유지) */
   function psRefreshNumbers(){
@@ -4691,6 +4795,7 @@ function openContractModal(q){
       setC("cost", krwPS(mi.cost));
       setC("margin", krwPS(mi.margin));
       setC("rate", (mi.rate * 100).toFixed(1) + "%");
+      setC("labor", psLaborLine(mi));
     }
   }
 
@@ -5972,6 +6077,18 @@ function qiOpen(id, docKey){
   document.getElementById("qi-body").scrollTop = 0;
   qiRenderBody();
 }
+/* 이미 만들어진 문서 값을 그대로 띄운다 — 단가·견적 스튜디오의
+   ‘📄 이대로 견적서 만들기’와 ‘📚 저장한 문서’가 이 문을 쓴다. */
+function qiOpenDoc(d, subText){
+  QI = d || qiBlank();
+  if (!QI.qtype) QI.qtype = QI.isNew === false ? "이전설치" : "신규설치";
+  if (!QI.docNo) QI.docNo = qiDocNo(QI.kind);
+  var sub = document.getElementById("qi-sub");
+  if (sub) sub.textContent = subText || ((QI.kind || "견적서") + " · " + (QI.name || "고객명 미기재"));
+  document.getElementById("qi-modal").hidden = false;
+  document.getElementById("qi-body").scrollTop = 0;
+  qiRenderBody();
+}
 function qiSaveName(){
   var d = qiDoc(QI);
   return "베오방음_" + d.kind + "_" + (String(QI.name || "").replace(/[\\/:*?"<>|\s]/g, "") || "고객") + "_" + String(QI.date || "").replace(/-/g, "") + ".png";
@@ -5987,6 +6104,7 @@ function qiSave(){
 function qiSaveDoc(){
   var wasNew = !qdocKeyOf(QI);
   qdocPersist(QI);
+  psDocCountSync();
   toast(wasNew ? "저장했습니다 — ‘저장한 문서’에서 다시 열 수 있습니다" : "저장했습니다 — 다음에 열면 이 내용으로 뜹니다");
   var body = document.getElementById("qi-body");
   var y = body ? body.scrollTop : 0;
@@ -6063,8 +6181,8 @@ function qiPreviewModal(cv, name, title){
     qiRenderBody();
     body.scrollTop = y;
   }
-  document.getElementById("qi-close").addEventListener("click", function(){ modal.hidden = true; });
-  modal.addEventListener("click", function(e){ if (e.target === modal) modal.hidden = true; });
+  document.getElementById("qi-close").addEventListener("click", function(){ modal.hidden = true; psDocCountSync(); });
+  modal.addEventListener("click", function(e){ if (e.target === modal){ modal.hidden = true; psDocCountSync(); } });
   document.getElementById("qi-save").addEventListener("click", qiSave);
   document.getElementById("qi-zoom").addEventListener("click", qiZoom);
   document.getElementById("qi-savedoc").addEventListener("click", qiSaveDoc);
