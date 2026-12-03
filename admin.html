@@ -6155,6 +6155,9 @@ function qiRecentCustomers(){
     var name = String(q.customer_name || "").trim();
     var phone = String(q.customer_phone || "").trim();
     if (!name || !phone) return;
+    /* 010-0000-0000 처럼 자리만 채운 번호·짧은 번호는 빠로 뺀다(예전 거래처 일괄 등록분) */
+    var pd = phone.replace(/[^0-9]/g, "");
+    if (pd.length < 9 || /^0+$/.test(pd) || /0{8}$/.test(pd)) return;
     var tag = isNewBoothQuote(q) ? "신규" : (catOf(q) === "판매·철거" ? "철거" : "이전");
     all.push({ name: name, phone: phone, tag: tag, at: Date.parse(String(q.created_at || "")) || 0 });
   });
