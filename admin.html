@@ -760,11 +760,25 @@
   .qi-prev img{width:auto;max-width:100%;border-radius:8px;border:1px solid #EFE9DD;height:auto;max-height:300px;margin:0 auto;background:#F7F3EB;display:block;cursor:zoom-in}
   @media (min-width:600px){ .qi-prev img{max-height:min(58vh,540px)} }
   .qi-hint{margin:0;font-size:10.5px;font-weight:600;color:#8B857A;line-height:1.5}
-  .qi-sec{background:#fff;border:1px solid #E3DDD3;border-radius:12px;padding:10px;display:grid;gap:8px}
+  .qi-sec{background:#fff;border:1px solid #E3DDD3;border-radius:12px;padding:10px;display:grid;gap:8px;min-width:0}
   .qi-sec h4{margin:0;font-size:11px;font-weight:800;letter-spacing:.04em;color:#14243A}
   .qi-chips{display:flex;gap:5px;flex-wrap:wrap}
   .qi-chip{border:1px solid #E1D9C9;background:#fff;border-radius:8px;padding:6px 11px;font-size:11.5px;font-weight:700;color:#2B2A28;white-space:nowrap}
   .qi-chip.on{background:#14243A;border-color:#14243A;color:#fff}
+  /* 최근 문의 고객 — 고객명·연락처 칸 바로 위, 손가락으로 누르기 좋은 가로 스크롤 칩 */
+  .qi-recents-wrap{display:grid;gap:5px;min-width:0;max-width:100%}
+  .qi-recents-hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:10.5px;font-weight:700;color:#8B857A}
+  .qi-recents-hd b{font-size:10.5px;font-weight:800;letter-spacing:.02em;color:#14243A}
+  .qi-recents{display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:1px 1px 4px;scrollbar-width:none;touch-action:pan-x;min-width:0;max-width:100%}
+  .qi-recents::-webkit-scrollbar{display:none}
+  .qi-rc{flex:0 0 auto;display:grid;gap:1px;justify-items:start;border:1px solid #E1D9C9;background:#FDFCF8;border-radius:10px;padding:7px 11px;min-height:46px;min-width:98px;font-family:inherit;text-align:left;cursor:pointer}
+  .qi-rc.on{border-color:#14243A;background:#14243A}
+  .qi-rc-tag{font-size:9.5px;font-weight:800;letter-spacing:.02em;color:#8B857A;line-height:1.2}
+  .qi-rc-nm{font-size:12.5px;font-weight:800;color:#2B2A28;white-space:nowrap;line-height:1.3;max-width:132px;overflow:hidden;text-overflow:ellipsis}
+  .qi-rc-sub{font-size:10px;font-weight:700;color:#8B857A;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.2}
+  .qi-rc.on .qi-rc-tag{color:rgba(244,240,231,.64)}
+  .qi-rc.on .qi-rc-nm{color:#fff}
+  .qi-rc.on .qi-rc-sub{color:rgba(244,240,231,.74)}
   .qi-g2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
   .qi-f{display:grid;gap:3px;font-size:10.5px;font-weight:700;color:#8B857A;min-width:0}
   .qi-full{grid-column:1 / -1}
@@ -803,6 +817,8 @@
   .qi-savedbtn small{font-weight:600;color:#8B857A;font-size:10px;flex:0 0 auto}
   .qi-drop{border:0;background:#F6EEE9;color:#A03A2E;border-radius:8px;width:28px;font-size:14px;font-weight:800;flex:0 0 auto}
   .qi-btn.solid{background:#14243A;border-color:#14243A;color:#fff}
+  /* 문자 보내기 — 주 action이라 푸터 위쫙을 한 줄 다 쓰고, 390px에서도 양 옆 칸이 눌리지 않게 한다 */
+  .qi-foot .qi-btn.sms{grid-column:1 / -1;background:#2E9C86;border-color:#2E9C86;color:#fff;padding:12px 8px;font-size:13px}
   .qi-btn:disabled{opacity:.55}
 </style>
 </head>
@@ -874,6 +890,7 @@
     </div>
     <div class="qi-body" id="qi-body"></div>
     <div class="qi-foot">
+      <button type="button" class="qi-btn sms" id="qi-sms">💬 문자 바로 보내기</button>
       <button type="button" class="qi-btn" id="qi-savedoc">💾 저장</button>
       <button type="button" class="qi-btn" id="qi-zoom">🔍 크게 보기</button>
       <button type="button" class="qi-btn solid" id="qi-save">🖼️ 이미지 저장</button>
@@ -6126,6 +6143,66 @@ function qiSumHtml(){
     + '<div><span>부가세' + (t.rate === 0 ? ' <em>현금결제 · 없음</em>' : ' <em>10%</em>') + '</span><b>' + (qiNum(t.vat) || "0") + '원</b></div>'
     + '<div class="tot"><span>합계</span><b>' + (qiNum(t.total) || "0") + '원</b></div></div>';
 }
+/* ---------- 최근 문의 고객 빠른 선택 ----------
+   접수된 문의(state.quotes — 이전설치 + 신규설치 전체)를 최신순으로 추려
+   앞의 8명만 이름·연락처 칩으로 보여준다. 누르면 이름·연락처만 채우고
+   규격·옵션·금액·할인·작업 구분은 건드리지 않는다. */
+var QI_RECENT_MAX = 8;
+function qiRecentCustomers(){
+  var all = [];
+  (state.quotes || []).forEach(function(raw){
+    var q = effectiveQuote(raw);
+    var name = String(q.customer_name || "").trim();
+    var phone = String(q.customer_phone || "").trim();
+    if (!name || !phone) return;
+    var tag = isNewBoothQuote(q) ? "신규" : (catOf(q) === "판매·철거" ? "철거" : "이전");
+    all.push({ name: name, phone: phone, tag: tag, at: Date.parse(String(q.created_at || "")) || 0 });
+  });
+  /* 최신순으로 먼저 정렬하고 그 다음 같은 이름+연락처를 하나로 — 남는 쪽은 가장 최근 문의 */
+  all.sort(function(a, b){ return b.at - a.at; });
+  var seen = {}, out = [];
+  all.forEach(function(c){
+    var key = c.name.replace(/\s+/g, "") + "|" + c.phone.replace(/[^0-9]/g, "");
+    if (seen[key]) return;
+    seen[key] = true;
+    out.push(c);
+  });
+  return out.slice(0, QI_RECENT_MAX);
+}
+function qiRecentsHtml(){
+  var list = qiRecentCustomers();
+  if (!list.length) return "";
+  var curName = String(QI.name || "").trim();
+  var curPhone = String(QI.phone || "").replace(/[^0-9]/g, "");
+  return '<div class="qi-recents-wrap">'
+    + '<div class="qi-recents-hd"><b>최근 문의 고객</b><span>최근 ' + list.length + '명</span></div>'
+    + '<div class="qi-recents">'
+    + list.map(function(c){
+        var tail = String(c.phone).replace(/[^0-9]/g, "").slice(-4);
+        var on = (c.name === curName && String(c.phone).replace(/[^0-9]/g, "") === curPhone);
+        return '<button type="button" class="qi-rc' + (on ? " on" : "") + '"'
+          + ' data-qi-rname="' + qiEsc(c.name) + '" data-qi-rphone="' + qiEsc(qiPhone(c.phone)) + '"'
+          + ' title="' + qiEsc(c.name + " · " + qiPhone(c.phone)) + '">'
+          + '<span class="qi-rc-tag">[' + qiEsc(c.tag) + ']</span>'
+          + '<span class="qi-rc-nm">' + qiEsc(c.name) + '</span>'
+          + '<span class="qi-rc-sub">' + qiEsc(tail ? "끝 " + tail : qiPhone(c.phone)) + '</span>'
+          + '</button>';
+      }).join("")
+    + '</div>'
+    + '<p class="qi-hint">누르면 이름·연락처만 채웁니다 — 지금 적어 둔 규격·금액·할인·작업 구분은 그대로 둡니다.</p>'
+    + '</div>';
+}
+function qiRecentsSync(){
+  var wrap = document.querySelector("#qi-body .qi-recents");
+  if (!wrap) return;
+  var name = String(QI.name || "").trim();
+  var phone = String(QI.phone || "").replace(/[^0-9]/g, "");
+  Array.prototype.forEach.call(wrap.querySelectorAll(".qi-rc"), function(c){
+    var on = (c.getAttribute("data-qi-rname") || "") === name
+      && String(c.getAttribute("data-qi-rphone") || "").replace(/[^0-9]/g, "") === phone;
+    c.classList.toggle("on", on);
+  });
+}
 function qiRenderBody(){
   var d = QI;
   var h = [];
@@ -6157,7 +6234,9 @@ function qiRenderBody(){
     + QI_PAYS.map(function(p){
         return '<button type="button" class="qi-chip' + (d.pay === p ? " on" : "") + '" data-qi-pay="' + p + '">' + p + '</button>';
       }).join("") + '</div><p class="qi-hint">' + qiPayHint(d.pay) + '</p></div>');
-  h.push('<div class="qi-sec"><h4>고객</h4><div class="qi-g2">'
+  h.push('<div class="qi-sec"><h4>고객</h4>'
+    + qiRecentsHtml()
+    + '<div class="qi-g2">'
     + qiField("고객명", "name", d.name, "text", { ph: "성함" })
     + qiField("연락처", "phone", d.phone, "tel", { ph: "010-0000-0000" })
     + qiField("작성일", "date", d.date, "date")
@@ -6286,6 +6365,47 @@ function qiGuideText(d){
   out.push("· 진행 원하시면 편한 날짜 알려주세요.");
   return out.join("\n");
 }
+/* ---------- 💬 문자 바로 보내기 ----------
+   모달의 연락처로 SMS 앱을 열고(문구는 본문에 미리 넣음) 같은 문구를 클립보드에도 복사한다.
+   개인번호·금지어는 qiClean 이 걸러낸다. */
+function qiSmsKindText(d){
+  var t = String(d.qtype || "");
+  if (t === "이전설치") return "이전 설치 견적서";
+  if (t === "철거") return "철거 견적서";
+  return "신규 맞춤 견적서";
+}
+function qiSmsSpec(d){
+  if (String(d.qtype || "") === "철거") return "";
+  var raw = String(d.spec || "").trim() || String(((d.items || [])[0] || {}).spec || "").trim();
+  if (!raw) return "";
+  return raw.split(/\s*·\s*/).filter(function(s){ return s && !/운송/.test(s); }).slice(0, 2).join(" · ");
+}
+function qiSmsBody(d){
+  d = d || QI;
+  var t = qiTotals(d);
+  var name = String(d.name || "").trim();
+  var disc = Number(t.disc) || 0;
+  var out = [];
+  out.push(name ? ("안녕하세요, " + name + "님! 베오방음입니다.") : "안녕하세요, 베오방음입니다.");
+  if (disc > 0){
+    out.push("요청하신 사양에 " + (d.discLabel || "대표 특별 할인") + "(−" + qiNum(disc) + "원)을 적용한 " + qiSmsKindText(d) + " 보내드립니다.");
+  } else {
+    out.push("요청하신 사양으로 " + qiSmsKindText(d) + " 보내드립니다.");
+  }
+  var spec = qiSmsSpec(d);
+  if (spec) out.push("· 사양: " + spec);
+  if (disc > 0) out.push("· 금액: 정상가 " + qiNum(t.totalBefore) + "원 → 특별가 " + qiNum(t.total) + "원 (부가세 포함)");
+  else if (t.total) out.push("· 금액: " + qiNum(t.total) + "원 (부가세 포함)");
+  if (d.simUrl) out.push("▶ 이 사양 3D로 미리보기: " + d.simUrl);
+  out.push("함께 보내드리는 견적서 이미지 확인해 보시고 편하실 때 연락 주세요 :)");
+  return qiClean(out.join("\n"));
+}
+function qiSmsOpen(){
+  var body = qiSmsBody(QI);
+  var tel = String(QI.phone || "").replace(/[^0-9]/g, "");
+  copyText(body, "문자 문구를 복사했습니다 — 문자 앱에 붙여넣을 수 있습니다");
+  window.location.href = "sms:" + (tel ? tel + "?&body=" : "?body=") + encodeURIComponent(body);
+}
 function qiSaveName(){
   var d = qiDoc(QI);
   return "베오방음_" + d.kind + "_" + (String(QI.name || "").replace(/[\\/:*?"<>|\s]/g, "") || "고객") + "_" + String(QI.date || "").replace(/-/g, "") + ".png";
@@ -6381,6 +6501,7 @@ function qiPreviewModal(cv, name, title){
   document.getElementById("qi-close").addEventListener("click", function(){ modal.hidden = true; psDocCountSync(); });
   modal.addEventListener("click", function(e){ if (e.target === modal){ modal.hidden = true; psDocCountSync(); } });
   document.getElementById("qi-save").addEventListener("click", qiSave);
+  document.getElementById("qi-sms").addEventListener("click", qiSmsOpen);
   document.getElementById("qi-zoom").addEventListener("click", qiZoom);
   document.getElementById("qi-savedoc").addEventListener("click", qiSaveDoc);
 
@@ -6397,6 +6518,22 @@ function qiPreviewModal(cv, name, title){
       refresh(); return;
     }
     if (el.hasAttribute("data-qi-savedoc")){ qiSaveDoc(); return; }
+    if (el.hasAttribute("data-qi-rname")){
+      /* 최근 문의 고객 — 고객명·연락처만 채운다(규격·금액·할인·작업 구분은 그대로) */
+      var rn = el.getAttribute("data-qi-rname") || "";
+      var rp = el.getAttribute("data-qi-rphone") || "";
+      QI.name = rn; QI.phone = rp;
+      var nmIn = body.querySelector('[data-qi="name"]');
+      var phIn = body.querySelector('[data-qi="phone"]');
+      if (nmIn) nmIn.value = rn;
+      if (phIn) phIn.value = rp;
+      var rcWrap = el.parentNode;
+      if (rcWrap) Array.prototype.forEach.call(rcWrap.querySelectorAll(".qi-rc"), function(c){ c.classList.remove("on"); });
+      el.classList.add("on");
+      qiRecentsSync();
+      qiPrePaint();
+      return;
+    }
     if (el.hasAttribute("data-qi-simopen")){ if (QI.simUrl) window.open(QI.simUrl, "_blank", "noopener"); return; }
     if (el.hasAttribute("data-qi-simcopy")){ if (QI.simUrl) copyText(QI.simUrl, "3D 미리보기 링크 복사 완료"); return; }
     if (el.hasAttribute("data-qi-guidecopy")){ copyText(qiGuideText(QI), "계약 안내 문구 복사 완료"); return; }
@@ -6485,6 +6622,7 @@ function qiPreviewModal(cv, name, title){
       var qk = t.getAttribute("data-qi");
       QI[qk] = t.value;
       if (qk !== "name" && qk !== "phone") qiCheck();
+      else qiRecentsSync();
       if (qk === "disc") qiPaintSum();
       qiPrePaint(); return;
     }
