@@ -5123,7 +5123,8 @@ function updateInteriorVisibility(){
       if (!k) return;
       const w1 = walls[k[0] === 'f' ? 'front' : 'back'];
       const w2 = walls[k[1] === 'l' ? 'left' : 'right'];
-      o.visible = inside || ((!w1 || w1.visible) && (!w2 || w2.visible));
+      /* 두 벽이 모두 걷힌 모서리만 숨깁니다 — 한쪽 벽이라도 남아 있으면 그 벽에 붙은 제품으로 보입니다 */
+      o.visible = inside || !!((w1 && w1.visible) || (w2 && w2.visible));
     });
   }
 }
