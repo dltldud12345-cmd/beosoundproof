@@ -1555,6 +1555,8 @@
     var p = [];
     var add = function(k, v){ if (v !== undefined && v !== null && v !== "") p.push(k + "=" + encodeURIComponent(v)); };
     add("sim", "1"); add("w", sim.w); add("d", sim.d);
+    /* 고객이 시뮬레이터에서 보낸 [SIM_SPEC] 의 등급도 링크에 그대로 */
+    add("gr", SIM_GRADE_Q[sim.model]);
     add("da", sim.door); add("hg", sim.hg); add("lf", sim.sp);
     add("lm", sim.light === "rail" ? "rail" : "cob");
     if (sim.win && sim.win !== "none"){ add("ws", sim.win); add("wc", "1"); add("wn", sim.wp); }
@@ -1588,6 +1590,7 @@
     var h = Number(q.height_mm || 0);
     add("w", w || ""); add("d", d || ""); if (h) add("h", h);
     add("ds", "front");
+    if (sim && BP_GRADE_Q[sim.model]) add("gr", BP_GRADE_Q[sim.model]);
     if (sim && sim.door) add("da", sim.door);
     if (sim && sim.hg) add("hg", sim.hg);
     if (sim && sim.sp) add("lf", sim.sp);
@@ -4085,6 +4088,12 @@ function openContractModal(q){
     { k: "standard", t: "슈퍼싱글 플러스",  s: "정면만 2중 · 방음도어 2짝",   badge: "",      wallMul: 1.25, doors: 2 },
     { k: "premium",  t: "더블",      s: "4면 2중 벽체 · 방음도어 2짝",   badge: "",      wallMul: 2,    doors: 2 }
   ];
+  /* 등급 → 링크 파라미터(gr) — 규격과 등급은 별개라 링크에 등급을 꼭 붙여야 한다
+     (2,200×2,400 이라고 더블로 보이는 일이 없도록). 시뮬레이터는 ss/ssp/db 를,
+     도면은 single/plus/double 을 기본으로 읽고 서로의 값을 별칭으로 받는다. */
+  var PS_GRADE_Q = { value: "ss", standard: "ssp", premium: "db" };        // 단가 스튜디오·계산기 키
+  var SIM_GRADE_Q = { ss: "ss", ssp: "ssp", db: "db" };                    // 시뮬레이터 [SIM_SPEC] 모델 키
+  var BP_GRADE_Q  = { ss: "single", ssp: "plus", db: "double" };          // 도면 blueprint.html 등급 키
   /* 벽 자재 배수 — 4면 중 정면(문 면) 1면만 2중이면 그 면 몫만큼만 늘어난다
      (2000×2000 이면 정면 1면 = 벽 면적의 1/4 → 1 + 0.25 = 1.25배) */
   function psWallMul(g, dim){
@@ -4098,7 +4107,7 @@ function openContractModal(q){
   var PS_SIZES = [
     { k: "1500x1800", w: 1500, d: 1800, h: 2280, t: "1500×1800", note: "최소 제작" },
     { k: "2000x2000", w: 2000, d: 2000, h: 2280, t: "2000×2000", note: "주력 360만" },
-    { k: "2200x2400", w: 2200, d: 2400, h: 2280, t: "2200×2400", note: "더블 기준" },
+    { k: "2200x2400", w: 2200, d: 2400, h: 2280, t: "2200×2400", note: "" },
     { k: "2400x3000", w: 2400, d: 3000, h: 2280, t: "2400×3000", note: "대형" },
     { k: "custom",    w: 0,    d: 0,    h: 2280, t: "직접 입력",  note: "" }
   ];
@@ -4409,9 +4418,10 @@ function openContractModal(q){
     var door = (b.PSD || 0) * g.doors;
     var shipRow = PS_SHIP[0]; PS_SHIP.forEach(function(s){ if (s.k === shipKey) shipRow = s; });
     /* 내부 인건비 — 선택한 시공일수(0=직접 시공·1·2·3일)를 제한 없이 그대로 반영한다.
-       고객 판매가는 psBasePrice 가 규격으로 따로 고정하므로 여기서는 인건비만 움직인다. */
+       고객 판매가는 psBasePrice 가 규격으로 따로 고정하므로 여기서는 인건비만 움직인다.
+       서버 price_admin 의 PSDY 는 부가세 별도 금액이므로 여기서 10%를 더해 반영한다(2026-12-03 대표 지시). */
     var dIn = Math.max(0, Math.min(3, Number(day) || 0));
-    var one = b.PSDY || 0;
+    var one = Math.round((b.PSDY || 0) * 1.1);
     var labor = one * dIn;
     var total = matF + matW + work + door + (b.PSP || 0) + (b.PSS || 0) + shipRow.add + labor;
     /* 인건비(labor)·시공일수(days)를 함께 돌려준다 — 매입가 카드에 “인건비 N일 XX원 포함”으로 표기 */
@@ -4433,7 +4443,7 @@ function openContractModal(q){
     var margin = p.total - cost;
     return { cost: cost, baseCost: cb.total, optCost: optCost, margin: margin,
              rate: p.total ? margin / p.total : 0, rows: rows, total: p.total,
-             labor: cb.labor, days: cb.days, laborOne: (PS_COST.base || {}).PSDY || 0 };
+             labor: cb.labor, days: cb.days, laborOne: Math.round(((PS_COST.base || {}).PSDY || 0) * 1.1) };
   }
   function psQuoteInfo(){
     var p = psPrice();
@@ -4517,7 +4527,7 @@ function openContractModal(q){
   function psLaborLine(mi){
     if (!mi) return "";
     if (!mi.days) return "👷 인건비 0원 · 직접 시공";
-    return "👷 인건비 " + mi.days + "일 " + krwPS(mi.labor) + " 포함";
+    return "👷 인건비 " + mi.days + "일 " + krwPS(mi.labor) + " 포함 (부가세 포함)";
   }
   /* 매입가 · 마진 카드 — 서버 원가가 없으면 숫자를 만들지 않는다 */
   function psCostCardHTML(){
@@ -4574,8 +4584,9 @@ function openContractModal(q){
   function psDocSpecText(){
     return psGradeOf(PS.grade).t + " · " + psDocDimText() + " mm · " + psDocShipText();
   }
-  /* 🧊 3D 미리보기 링크 — 규격·시창·프로젝트창을 시뮬레이터에 그대로 넘긴다.
-     configurator.js applyQueryParams 가 읽는 키: w·d(외경 mm) · ws(시창 none/600x800/800x800/1200x800/double1200)
+  /* 🧊 3D 미리보기 링크 — 규격·등급·시창·프로젝트창을 시뮬레이터에 그대로 넘긴다.
+     configurator.js applyQueryParams 가 읽는 키: w·d(외경 mm) · gr(등급 ss/ssp/db — 치수와 무관)
+     · ws(시창 none/600x800/800x800/1200x800/double1200)
      · wn(시창 벽 left/back/right) · pj(in = 프로젝트창) · view(3d = 3D 뷰로 바로 열기, 없으면 실사 기본) */
   var PS_SIM_WIN = [
     { k: "dblwin",  v: "double1200" },
@@ -4587,6 +4598,7 @@ function openContractModal(q){
     var dim = psDims(), q = [];
     q.push("w=" + Math.round(dim.w));
     q.push("d=" + Math.round(dim.d));
+    q.push("gr=" + (PS_GRADE_Q[PS.grade] || "ss"));
     var win = "";
     for (var i = 0; i < PS_SIM_WIN.length; i++){ if (PS[PS_SIM_WIN[i].k]){ win = PS_SIM_WIN[i].v; break; } }
     if (win){ q.push("ws=" + win); q.push("wn=left"); }
@@ -5008,7 +5020,7 @@ function openContractModal(q){
     out.push("· 총액: " + krw(c.total) + " (부가세 포함" + (c.add ? " · " + (CALC.ovr !== null && CALC.ovr !== "" ? "운송" : st.t + " 운송") + " 포함)" : ")"));
     out.push("· 계약금 50%: " + krw(c.deposit));
     out.push("");
-    out.push("3D로 미리 보기 — https://beosoundproof.com/configurator.html?sim=1&w=" + w + "&d=" + d);
+    out.push("3D로 미리 보기 — https://beosoundproof.com/configurator.html?sim=1&w=" + w + "&d=" + d + "&gr=" + (PS_GRADE_Q[CALC.grade] || "ss"));
     out.push("진행 원하시면 편한 날짜 알려주세요 :)");
     return out.join("\n");
   }
@@ -5201,7 +5213,7 @@ function openContractModal(q){
   document.getElementById("calc-copy-link").addEventListener("click", function(){
     var dim = calcRead();
     if (!dim.w || !dim.d){ toast("가로 · 세로를 먼저 입력해 주세요"); return; }
-    copyText("https://beosoundproof.com/configurator.html?sim=1&w=" + dim.w + "&d=" + dim.d,
+    copyText("https://beosoundproof.com/configurator.html?sim=1&w=" + dim.w + "&d=" + dim.d + "&gr=" + (PS_GRADE_Q[CALC.grade] || "ss"),
       "3D 시뮬레이터 링크 복사 완료 — 고객에게 붙여넣으세요");
   });
   document.getElementById("calc-paste-run").addEventListener("click", function(){

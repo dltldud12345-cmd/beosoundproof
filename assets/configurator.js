@@ -233,11 +233,15 @@ function specSummary(sp){
     sp.pr === 'in' ? '프로젝트창 포함' : ''
   ].filter(Boolean).join(' · ');
 }
+/* 등급 → 링크 파라미터(gr). 도면 blueprint.html 이 읽는 single/plus/double 로 넘기고,
+   시뮬레이터도 같은 값을 별칭으로 읽는다. */
+const GRADE_Q = { ss:'single', ssp:'plus', db:'double' };
 function simQueryStr(sp){
   sp = sp || simSpec();
   const q = new URLSearchParams();
   q.set('sim', '1');
   q.set('w', sp.w); q.set('d', sp.d);
+  if (GRADE_Q[sp.model]) q.set('gr', GRADE_Q[sp.model]);
   q.set('da', sp.door); q.set('hg', sp.hg); q.set('lf', sp.sp);
   q.set('lm', sp.light === 'rail' ? 'rail' : 'cob');
   if (sp.win && sp.win !== 'none'){ q.set('ws', sp.win); q.set('wc', '1'); q.set('wn', sp.wp); }
@@ -266,8 +270,14 @@ function writeSlots(a){
 function assignSpec(sp){
   const fit = fitDims(sp.w || state.w, sp.d || state.d, 'none');
   const w = fit.w, d = fit.d;
-  const m = MODELS.find(x => x.id === sp.model && x.w === w && x.d === d);
-  if (m){ state.model = m.id; state.w = m.w; state.d = m.d; }
+  /* 등급(state.model)과 치수(state.w·d)는 서로 다른 축이다 — 2,200×2,400 이 곧 더블이 아니다.
+     링크·저장값이 등급을 지정하면 치수가 표준 규격과 달라도 그 등급을 그대로 유지하고,
+     등급이 없는 옛 링크·저장값만 치수로 등급을 추정한다. */
+  const asked = (sp.model && (sp.model === 'custom' || MODELS.some(x => x.id === sp.model))) ? sp.model : null;
+  if (asked){
+    state.model = asked;
+    state.w = w; state.d = d;
+  }
   else {
     state.model = MODELS.find(x => x.w === w && x.d === d)?.id || 'custom';
     state.w = w; state.d = d;
@@ -289,15 +299,31 @@ function assignSpec(sp){
 }
 function applySpec(sp){ assignSpec(sp); syncUI(); rebuild(); }
 
+/* 등급 파라미터 별칭 — 관리자 등급키(ss/ssp/db) · 도면 등급키(single/plus/double) · 단가 스튜디오 키(value/standard/premium)를 모두 받는다 */
+const GRADE_ALIAS = {
+  ss:'ss', value:'ss', single:'ss',
+  ssp:'ssp', standard:'ssp', plus:'ssp',
+  db:'db', double:'db', premium:'db',
+  custom:'custom'
+};
+/* 링크로 넘어온 등급(gr / grade / model)을 state.model 키로 — 없으면 null(치수로만 추정) */
+function gradeFromQuery(q){
+  const raw = q.get('gr') || q.get('grade') || q.get('model');
+  if (raw == null || String(raw).trim() === '') return null;
+  return GRADE_ALIAS[String(raw).trim().toLowerCase()] || null;
+}
+
 /* 관리자·설계도에서 넘긴 쿼리 파라미터로 시작 상태를 맞춘다 */
 function applyQueryParams(){
   const q = new URLSearchParams(location.search);
-  if (!q.has('w') && !q.has('ws') && !q.has('bb') && !q.has('sl') && !q.has('lm')) return;
+  if (!q.has('w') && !q.has('ws') && !q.has('bb') && !q.has('sl') && !q.has('lm')
+      && !q.has('gr') && !q.has('grade') && !q.has('model')) return;
   const byLabel = (arr, v) => (arr.find(x => x.label === v) || {}).v;
   const w = +q.get('w') || state.w, d = +q.get('d') || state.d;
+  /* 등급은 링크 값을 최우선 — 등급이 없을 때만 assignSpec 이 치수로 추정한다 */
   assignSpec({
     w, d,
-    model: (MODELS.find(m => m.w === w && m.d === d) || {}).id || 'custom',
+    model: gradeFromQuery(q) || undefined,
     ab: byLabel(ARTBOARD, q.get('bb')) || state.artboard,
     sl: byLabel(SLAT, q.get('sl')) || state.slat,
     sp: q.get('lf') || state.slatPos,
@@ -692,8 +718,7 @@ function onSlide(e){
     showToast(`${side}를 ${fmt(fit.w !== raw.w ? fit.w : fit.d)}mm로 맞췄습니다. 최소 규격은 가로 1,500 × 세로 1,800입니다.`);
   }
   const w = fit.w, d = fit.d;
-  const match = MODELS.find(m => m.w === w && m.d === d);
-  state.model = match ? match.id : 'custom';
+  /* 치수 슬라이더는 치수만 바꾼다 — 등급은 사용자가 등급 버튼으로 고른 값을 그대로 둔다 */
   state.w = w; state.d = d;
   syncUI();
   scheduleRebuild();
@@ -859,7 +884,10 @@ function syncUI(){
   if (slD && document.activeElement !== slD) slD.value = state.d;
   if ($('#vlW')) $('#vlW').textContent = fmt(state.w);
   if ($('#vlD')) $('#vlD').textContent = fmt(state.d);
-  if ($('#sizeTag')) $('#sizeTag').textContent = state.model === 'custom' ? '직접 설정' : '표준 예시';
+  if ($('#sizeTag')){
+    const preset = MODELS.find(x => x.id === state.model);
+    $('#sizeTag').textContent = (preset && preset.w === state.w && preset.d === state.d) ? '표준 예시' : '직접 설정';
+  }
 
   const dtBtn = $('#doorToggle');
   if (dtBtn){
