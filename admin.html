@@ -728,6 +728,17 @@
   .ps-line.sum b{color:var(--accent-d)}
   .ps-note{font-size:10.5px;font-weight:700;color:var(--muted);line-height:1.5;margin:6px 0 8px}
   .ps-price{display:flex;align-items:center;gap:6px;margin-top:8px;flex-wrap:wrap}
+  /* 특별 할인 — 입력·빠른 버튼·라벨 (현대차 직원할인 같은 ‘정상가 → 특별가’ 구조) */
+  .ps-disc{margin-top:10px;padding:10px;border:1px solid #E4DED2;border-radius:12px;background:#FBF8F1;display:grid;gap:7px}
+  .ps-disc-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+  .ps-disc-h b{font-size:11.5px;font-weight:900;color:#7A5C2E}
+  .ps-disc-h span{font-size:10px;font-weight:700;color:var(--muted)}
+  .ps-disc-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .ps-disc-row input{border:1px solid var(--line);border-radius:9px;padding:7px 9px;font:inherit;font-size:13px;font-weight:800;background:#fff;font-variant-numeric:tabular-nums}
+  .ps-disc-row #ps-disc{width:112px;text-align:right}
+  .ps-disc-label input{flex:1 1 140px;min-width:0;font-size:12px;font-weight:800}
+  .ps-disc-sum{font-size:10.5px;font-weight:800;color:#8A6B3C}
+  @media (max-width:420px){ .ps-disc{padding:9px} .ps-disc-row .ps-mini{padding:6px 7px;font-size:10.5px} }
   .ps-price label{font-size:10.5px;font-weight:800;color:var(--muted)}
   .ps-price input{width:120px;border:1px solid var(--line);border-radius:9px;padding:7px 9px;font:inherit;font-size:13px;font-weight:800;text-align:right;background:#fff;font-variant-numeric:tabular-nums}
   .ps-mini{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 9px;font:inherit;font-size:11px;font-weight:800;color:var(--ink2)}
@@ -4169,7 +4180,8 @@ function openContractModal(q){
     { n: "제주", k: "far" }, { n: "서귀포", k: "far" }
   ];
   var PS = { grade: "value", size: "2000x2000", w: 2000, d: 2000, h: 2280,
-             ship: "metro", shipOv: null, regionQ: "", day: 1, price: 0 };
+             ship: "metro", shipOv: null, regionQ: "", day: 1, price: 0, disc: 0,
+             discLabel: "대표 특별 할인" };
   var PS_REGION_MSG = "";
   PS_OPTS.forEach(function(o){ PS[o.k] = false; });
   function psLoad(){
@@ -4183,6 +4195,9 @@ function openContractModal(q){
       if (!PS_REGION_STEP_K[PS.ship]) PS.ship = "metro";
       /* 시공일은 정수(0·1·2·3)만 — 예전 1.5일 저장값은 1일로 되돌린다 */
       if ([0,1,2,3].indexOf(Number(PS.day)) < 0) PS.day = 1;
+      /* 특별 할인(원 · 부가세 포함) — 0 이상 정수. 실제 차감은 psPrice 가 정상가 한도로 막는다 */
+      PS.disc = Math.max(0, Math.round(Number(PS.disc) || 0));
+      if (!PS.discLabel) PS.discLabel = "대표 특별 할인";
     }catch(e){}
   }
   function psSave(){ try{ localStorage.setItem(PS_KEY, JSON.stringify(PS)); }catch(e){} }
@@ -4347,7 +4362,11 @@ function openContractModal(q){
     else base = psTablePrice(PS.grade, PS.size === "custom" ? (c.dim.w + "x" + c.dim.d) : PS.size, c.total, c.dim);
     var optP = c.optPrice, shipAdd = psShipAdd();
     /* 확정가든 산출가든 운송 추가금은 맨 마지막에 합산 — 고객 총액에 반드시 붙는다 */
-    return { base: base, total: base + optP + shipAdd, optP: optP, shipAdd: shipAdd, basis: c };
+    var listTotal = base + optP + shipAdd;
+    /* 특별 할인 — 정상가에서 빼는 금액(부가세 포함). 정상가를 넘지 않게 막아 0원 밑으로 안 내려간다 */
+    var disc = Math.min(Math.max(0, Math.round(Number(PS.disc) || 0)), listTotal);
+    return { base: base, listTotal: listTotal, disc: disc, total: listTotal - disc,
+             optP: optP, shipAdd: shipAdd, basis: c };
   }
   function krwPS(v){ return Number(Math.round(v)).toLocaleString("ko-KR") + "원"; }
   /* ---- 매입가 · 마진 (서버 원가) --------------------------------------
@@ -4409,6 +4428,18 @@ function openContractModal(q){
     PS_OPTS.forEach(function(o){ if (PS[o.k]) out.push(o.t); });
     return out;
   }
+  /* 특별 할인 표기 — 스튜디오 전용(관리자 화면). 고객 문서·복사 문구는 psQuoteText·qiDoc이 따로 만든다 */
+  function psDiscLabel(){ return String(PS.discLabel || "대표 특별 할인").trim() || "대표 특별 할인"; }
+  function psDiscLine(p){
+    p = p || psPrice();
+    if (!p.disc) return "";
+    return "정상가 " + krwPS(p.listTotal) + " · " + psDiscLabel() + " −" + krwPS(p.disc);
+  }
+  function psDiscSummary(p){
+    p = p || psPrice();
+    if (!p.disc) return "할인을 넣으면 고객 문서·안내 문구에 정상가 → 특별 할인 → 최종 특별가로 나옵니다.";
+    return "정상가 " + krwPS(p.listTotal) + " → " + psDiscLabel() + " −" + krwPS(p.disc) + " → 최종 특별가 " + krwPS(p.total);
+  }
   function psMan(v){ var x = Math.round(v / 1000) / 10; return (x % 1 === 0 ? x.toFixed(0) : x.toFixed(1)) + "만"; }
   function psSpecLine(){
     var g = psGradeOf(PS.grade), dim = psDims();
@@ -4433,7 +4464,13 @@ function openContractModal(q){
       out.push("· 마감: 아트보드 3면 · 라인타공 1면 · 강화마루");
       if (opts.length) out.push("· 옵션: " + optLine);
       out.push("· 일정: (희망일) 작업 시작 — 오전 9시 도착 기준");
-      out.push("· 총액: " + krwPS(m.p.total) + " (부가세 포함)");
+      if (m.p.disc){
+        out.push("· 정상가: " + krwPS(m.p.listTotal) + " (부가세 포함)");
+        out.push("· " + psDiscLabel() + ": −" + krwPS(m.p.disc));
+        out.push("· 최종 특별가: " + krwPS(m.p.total) + " (부가세 포함)");
+      } else {
+        out.push("· 총액: " + krwPS(m.p.total) + " (부가세 포함)");
+      }
       out.push("· 3D 미리보기: " + psSimUrl());
       out.push("· 계약금: " + krwPS(Math.round(m.p.total * 0.5)) + " / 잔금: " + krwPS(m.p.total - Math.round(m.p.total * 0.5)));
       out.push("· 입금: 기업은행 301-115608-04-019 (예금주 이시영/베오방음)");
@@ -4443,7 +4480,11 @@ function openContractModal(q){
       out.push("· 사양: " + psSpecLine());
       out.push("· 기본 포함: 아트보드 3면 · 라인타공 1면 · 강화마루 · COB 매립등 2구 + 중앙등");
       if (opts.length) out.push("· 옵션 (부가세 포함): " + optLine);
-      out.push("· 총액: 부가세 포함 " + krwPS(m.p.total));
+      if (m.p.disc){
+        out.push("· 정상가 " + krwPS(m.p.listTotal) + " → " + psDiscLabel() + " −" + krwPS(m.p.disc) + " → 최종 특별가 " + krwPS(m.p.total) + " (부가세 포함)");
+      } else {
+        out.push("· 총액: 부가세 포함 " + krwPS(m.p.total));
+      }
       out.push("· 계약금 50%: " + krwPS(Math.round(m.p.total * 0.5)));
       out.push("· 3D 미리보기: " + psSimUrl());
       out.push("· 진행 원하시면 편한 날짜 알려주세요 :)");
@@ -4561,8 +4602,11 @@ function openContractModal(q){
     d.date = qiToday(); d.workDate = ""; d.place = "";
     d.headline = ["방음부스 신규 맞춤 제작·설치", g.t, psDocDimText()].join(" · ");
     d.spec = spec; d.fromSpec = ""; d.toSpec = spec;
-    d.items = [{ name: "방음부스 신규 맞춤 제작·설치", spec: spec, qty: 1, amt: m.p.total }];
+    d.items = [{ name: "방음부스 신규 맞춤 제작·설치", spec: spec, qty: 1, amt: m.p.listTotal }];
     d.vatIncluded = true;
+    /* 특별 할인 — 품목은 정상가 그대로 두고, 문서에서 할인줄·최종 특별가를 따로 그린다 */
+    d.disc = m.p.disc;
+    d.discLabel = psDiscLabel();
     d.deposit = Math.round(m.p.total / 2);
     d.options = psDocOptions();
     d.notes = psDocNotes();
@@ -4633,9 +4677,10 @@ function openContractModal(q){
       /* KPI */
       + '  <div class="ps-kpis">'
       + '    <div class="ps-kpi main"><span class="pslb">고객 안내가 (부가세 포함)</span>'
-      + '      <span class="v">' + krwPS(m.p.total) + '</span>'
-      + '      <span class="sub">공급가 ' + krwPS(m.supply) + ' · 부가세 ' + krwPS(m.vat) + '</span>'
-      + '      <span class="sub">계약금 50% ' + krwPS(Math.round(m.p.total / 2)) + '</span></div>'
+      + '      <span class="v" data-ps-kpi="total">' + krwPS(m.p.total) + '</span>'
+      + '      <span class="sub" data-ps-kpi="supply">공급가 ' + krwPS(m.supply) + ' · 부가세 ' + krwPS(m.vat) + '</span>'
+      + '      <span class="sub" data-ps-kpi="deposit">계약금 50% ' + krwPS(Math.round(m.p.total / 2)) + '</span>'
+      + '      <span class="sub ps-discsum" data-ps-kpi="disc"' + (m.p.disc ? '' : ' hidden') + '>' + psDiscLine(m.p) + '</span></div>'
       + '    <div class="ps-kpi money"><span class="pslb">공급가액 (부가세 제외)</span>' 
       + '      <span class="v">' + krwPS(m.supply) + '</span>' 
       + '      <span class="sub">부가세 ' + krwPS(m.vat) + '</span>' 
@@ -4691,10 +4736,30 @@ function openContractModal(q){
       + '      <button type="button" class="ps-mini" data-ps-px="-100000">−10만</button>'
       + '      <button type="button" class="ps-mini" data-ps-px="100000">+10만</button>'
       + '      <button type="button" class="ps-mini" data-ps-px="reset">확정가로</button></div>'
+      /* 특별 할인 — 정상가에서 깎아 ‘최종 특별가’를 만든다 (고객 문서에도 정상가·할인·특별가로 표기) */
+      + '    <div class="ps-disc">'
+      + '      <div class="ps-disc-h"><b>🏷️ ' + esc(PS.discLabel || "대표 특별 할인") + '</b><span>정상가에서 빼는 금액 · 부가세 포함</span></div>'
+      + '      <div class="ps-disc-row">'
+      + '        <input id="ps-disc" type="number" min="0" step="10000" placeholder="0" value="' + (PS.disc || 0) + '">'
+      + '        <button type="button" class="ps-mini" data-ps-discbtn="100000">−10만</button>'
+      + '        <button type="button" class="ps-mini" data-ps-discbtn="200000">−20만</button>'
+      + '        <button type="button" class="ps-mini" data-ps-discbtn="300000">−30만</button>'
+      + '        <button type="button" class="ps-mini" data-ps-discbtn="0">할인 없음</button>'
+      + '      </div>'
+      + '      <div class="ps-disc-row ps-disc-label">'
+      + '        <input id="ps-disclabel" type="text" maxlength="24" value="' + esc(PS.discLabel || "대표 특별 할인") + '" placeholder="대표 특별 할인">'
+      + '        <button type="button" class="ps-mini" data-ps-disclabel="대표 특별 할인">대표 특별 할인</button>'
+      + '        <button type="button" class="ps-mini" data-ps-disclabel="지인·소개 특별 혜택">지인·소개</button>'
+      + '        <button type="button" class="ps-mini" data-ps-disclabel="이달의 특별 혜택">이달의 혜택</button>'
+      + '      </div>'
+      + '      <div class="ps-disc-sum" data-ps-discsum>' + psDiscSummary(m.p) + '</div>'
+      + '    </div>'
       + '    <details class="ps-detail" style="margin-top:10px"><summary><span>산출가 기준</span><span>열기</span></summary>'
       + (m.p.optP ? '<div class="ps-line"><span>옵션 판매가 (VAT 포함)</span><b>' + krwPS(m.p.optP) + '</b></div>' : '')
       + '      <div class="ps-line"><span>운송 추가금 (' + esc(PS.shipOv !== null && PS.shipOv !== "" ? "직접 입력" : psShipRow().d + " " + psShipRow().t) + ')</span><b>' + (m.p.shipAdd ? "+" + krwPS(m.p.shipAdd) : "0원 (수도권 포함)") + '</b></div>'
-      + '      <div class="ps-line sum"><span>옵션 포함 총액</span><b>' + krwPS(m.p.total) + '</b></div>'
+      + '      <div class="ps-line sum"><span>정상가 합계 (부가세 포함)</span><b data-ps-kpi="listTotal">' + krwPS(m.p.listTotal) + '</b></div>'
+      + '      <div class="ps-line" data-ps-discrow' + (m.p.disc ? '' : ' hidden') + '><span>' + esc(PS.discLabel || "대표 특별 할인") + '</span><b data-ps-kpi="discAmt">−' + krwPS(m.p.disc) + '</b></div>'
+      + '      <div class="ps-line sum"><span>' + (m.p.disc ? "최종 특별가" : "옵션 포함 총액") + '</span><b data-ps-kpi="final">' + krwPS(m.p.total) + '</b></div>'
 
       + '      <p class="ps-note">· 옵션 금액은 모두 <b>부가세 포함</b> 판매가입니다.<br>'
       + '      · 확정가 표에 없는 규격은 2000×2000 슈퍼싱글(360만 원)을 기준점으로 면적·겹수에 비례해 계산한 뒤 10만 원 단위로 올린 <b>산출가</b>입니다. 운송 추가금은 확정가·산출가 어느 쪽이든 맨 마지막에 더해집니다.<br>'
@@ -4775,6 +4840,27 @@ function openContractModal(q){
     if (priceIn){
       priceIn.addEventListener("input", function(){ PS.price = Number(priceIn.value) || 0; psSave(); psRefreshNumbers(); });
     }
+    /* 특별 할인 — 금액 직접 입력과 빠른 버튼(−10·20·30만 · 없음), 라벨(대표 특별 할인 등) */
+    var discIn = document.getElementById("ps-disc");
+    if (discIn){
+      discIn.addEventListener("input", function(){ PS.disc = Math.max(0, Math.round(Number(discIn.value) || 0)); psSave(); psRefreshNumbers(); });
+      discIn.addEventListener("change", function(){ PS.disc = Math.max(0, Math.round(Number(discIn.value) || 0)); psSave(); render(); });
+    }
+    Array.prototype.forEach.call(app.querySelectorAll("[data-ps-discbtn]"), function(b){
+      b.addEventListener("click", function(){ PS.disc = Math.max(0, Number(b.getAttribute("data-ps-discbtn")) || 0); psSave(); render(); });
+    });
+    var lbIn = document.getElementById("ps-disclabel");
+    if (lbIn){
+      lbIn.addEventListener("input", function(){
+        PS.discLabel = String(lbIn.value || "").slice(0, 24);
+        var h = app.querySelector(".ps-disc-h b"); if (h) h.textContent = "🏷️ " + psDiscLabel();
+        psSave(); psRefreshNumbers();
+      });
+      lbIn.addEventListener("change", function(){ PS.discLabel = String(lbIn.value || "").slice(0, 24); psSave(); render(); });
+    }
+    Array.prototype.forEach.call(app.querySelectorAll("[data-ps-disclabel]"), function(b){
+      b.addEventListener("click", function(){ PS.discLabel = b.getAttribute("data-ps-disclabel") || "대표 특별 할인"; psSave(); render(); });
+    });
     Array.prototype.forEach.call(app.querySelectorAll("[data-ps-px]"), function(b){
       b.addEventListener("click", function(){
         var d = b.getAttribute("data-ps-px");
@@ -4805,10 +4891,19 @@ function openContractModal(q){
   /* 가격 입력 중에는 KPI만 다시 계산 (포커스 유지) */
   function psRefreshNumbers(){
     var m = psQuoteInfo();
-    var v = app.querySelector(".ps-kpi.main .v"); if (v) v.textContent = krwPS(m.p.total);
-    var subs = app.querySelectorAll(".ps-kpi.main .sub");
-    if (subs[0]) subs[0].textContent = "공급가 " + krwPS(m.supply) + " · 부가세 " + krwPS(m.vat);
-    if (subs[1]) subs[1].textContent = "계약금 50% " + krwPS(m.deposit);
+    var setK = function(k, txt){ var el = app.querySelector('[data-ps-kpi="' + k + '"]'); if (el) el.textContent = txt; };
+    setK("total", krwPS(m.p.total));
+    setK("supply", "공급가 " + krwPS(m.supply) + " · 부가세 " + krwPS(m.vat));
+    setK("deposit", "계약금 50% " + krwPS(m.deposit));
+    setK("listTotal", krwPS(m.p.listTotal));
+    setK("discAmt", "−" + krwPS(m.p.disc));
+    setK("final", krwPS(m.p.total));
+    var dK = app.querySelector('[data-ps-kpi="disc"]');
+    if (dK){ dK.textContent = psDiscLine(m.p); dK.hidden = !m.p.disc; }
+    var dRow = app.querySelector("[data-ps-discrow]");
+    if (dRow) dRow.hidden = !m.p.disc;
+    var dSum = app.querySelector("[data-ps-discsum]");
+    if (dSum) dSum.textContent = psDiscSummary(m.p);
     var money = app.querySelector(".ps-kpi.money .v"); if (money) money.textContent = krwPS(m.supply);
     var msubs = app.querySelectorAll(".ps-kpi.money .sub");
     if (msubs[0]) msubs[0].textContent = "부가세 " + krwPS(m.vat);
@@ -5184,6 +5279,16 @@ function qiTxt(c, t, x, y, o){
   c.textAlign = "left";
   for (var i = 0; i < s.length; i++){ c.fillText(s[i], sx, y); sx += c.measureText(s[i]).width + ls; }
 }
+/* 취소선 텍스트 — ‘정상가’가 할인으로 내려간 표시. a:"right"면 x를 오른쪽 끝으로 본다 */
+function qiStrike(c, t, x, y, o){
+  o = o || {};
+  qiTxt(c, t, x, y, o);
+  var f = o.f || qiF(500, 8.6), ls = o.ls || 0;
+  var w = qiW(c, String(t == null ? "" : t), f, ls);
+  var x0 = o.a === "right" ? x - w : x;
+  c.strokeStyle = o.c || QIC.mut; c.lineWidth = 1;
+  c.beginPath(); c.moveTo(x0 - 1, y - (o.dy || 3.2)); c.lineTo(x0 + w + 1, y - (o.dy || 3.2)); c.stroke();
+}
 function qiWrap(c, t, maxW, f){
   c.font = f;
   var s = String(t == null ? "" : t).replace(/\s+/g, " ").trim();
@@ -5213,7 +5318,9 @@ function qiWrap(c, t, maxW, f){
   if (cur) out.push(cur);
   return out.length ? out : [""];
 }
-/* 금액 — 품목 금액은 공급가액(부가세 별도) 또는 부가세 포함 총액 */
+/* 금액 — 품목 금액은 공급가액(부가세 별도) 또는 부가세 포함 총액
+   · 특별 할인(d.disc)은 부가세 포함 금액 기준 — 먼저 빼고 공급가·부가세를 다시 나눈다.
+   · 할인이 없으면 예전 산식 그대로(1원도 달라지지 않는다). */
 function qiTotals(d){
   var rate = d.pay === "현금결제" ? 0 : 0.1;
   var sum = 0;
@@ -5226,7 +5333,12 @@ function qiTotals(d){
     supply = sum;
     vat = Math.round(supply * rate);
   }
-  return { sum: sum, supply: supply, vat: vat, total: supply + vat, rate: rate };
+  var grossBefore = supply + vat;
+  var disc = Math.min(Math.max(0, Math.round(Number(d.disc) || 0)), grossBefore);
+  if (!disc) return { sum: sum, disc: 0, totalBefore: grossBefore, supply: supply, vat: vat, total: grossBefore, rate: rate };
+  var grossAfter = grossBefore - disc;
+  var vat2 = rate > 0 ? Math.round(grossAfter / 11) : 0;
+  return { sum: sum, disc: disc, totalBefore: grossBefore, supply: grossAfter - vat2, vat: vat2, total: grossAfter, rate: rate };
 }
 function qiDoc(d){
   var t = qiTotals(d);
@@ -5244,7 +5356,8 @@ function qiDoc(d){
     items: (d.items || []).map(function(it){
       return { name: qiClean(it.name).trim(), spec: qiClean(it.spec).trim(), qty: it.qty, amt: it.amt };
     }),
-    options: opts, notes: notes, t: t, vatIncluded: !!d.vatIncluded, deposit: Number(d.deposit) || 0
+    options: opts, notes: notes, t: t, vatIncluded: !!d.vatIncluded, deposit: Number(d.deposit) || 0,
+    disc: t.disc, discLabel: qiClean(d.discLabel || "대표 특별 할인").trim() || "대표 특별 할인"
   };
 }
 /* ---------- 조항 머리글 — 번호 · 제목 · 헤어라인 ---------- */
@@ -5323,7 +5436,7 @@ function qiDraw(c, W, H, doc, logo){
   }
   var colX = [PAD + 22, PAD + 330, PAD + 482, PAD + 634];
   var vatCap = t.rate === 0 ? "VAT 없음" : "VAT 포함";
-  var labels = [isContract ? "총 계약 금액" : "총 견적 금액", "계약금", "잔금", "작업 일정"];
+  var labels = [t.disc > 0 ? "최종 특별가" : (isContract ? "총 계약 금액" : "총 견적 금액"), "계약금", "잔금", "작업 일정"];
   var vals = [
     moneyOn ? qiNum(t.total) + " 원" : "금액 협의",
     dep0 ? qiNum(dep0) + " 원" : "—",
@@ -5334,7 +5447,11 @@ function qiDraw(c, W, H, doc, logo){
     qiTxt(c, lb, colX[i], y + 28, { f: qiF(600, 9.4), c: QIC.goldSoft, ls: 2 });
     var vf = i === 0 ? qiF(800, moneyOn ? 27 : 17) : (i === 3 ? qiF(600, 12.5) : qiF(700, 17));
     qiTxt(c, vals[i], colX[i], y + 64, { f: vf, c: QIC.white });
-    if (i === 0 && moneyOn) qiTxt(c, vatCap, colX[i], y + 83, { f: qiF(500, 8.2), c: "rgba(255,255,255,.66)", ls: 1.2 });
+    if (i === 0 && moneyOn){
+      /* 할인 건은 정상가를 취소선으로 깔아 ‘정가 → 특별가’ 대비가 바로 보이게 한다 */
+      if (t.disc > 0) qiStrike(c, "정상가 " + qiNum(t.totalBefore) + " 원", colX[i], y + 83, { f: qiF(500, 8.6), c: "rgba(255,255,255,.62)", dy: 3 });
+      else qiTxt(c, vatCap, colX[i], y + 83, { f: qiF(500, 8.2), c: "rgba(255,255,255,.66)", ls: 1.2 });
+    }
   });
   if (paint){
     c.strokeStyle = "rgba(255,255,255,.16)"; c.lineWidth = 1;
@@ -5430,30 +5547,34 @@ function qiDraw(c, W, H, doc, logo){
   }
   y += hh;
   var LH = 18;
-  (d.items || []).forEach(function(it, idx){
+  var docItems = (d.items || []).slice();
+  /* 특별 할인이 있으면 품목표에 ‘할인’ 한 줄을 바로 붙인다 — 정가 → 할인 → 특별가가 한 표에서 읽힌다 */
+  if (t.disc > 0) docItems.push({ name: d.discLabel || "대표 특별 할인", spec: "정상가에서 할인 적용", qty: "", amt: -t.disc, isDisc: true });
+  docItems.forEach(function(it, idx){
     var fN = qiF(600, 13.5), fS = qiF(500, 11.5);
     var nL = qiWrap(c, it.name || "-", nameW - 24, fN);
     var sL = qiWrap(c, it.spec || "", specW - 24, fS);
     var ln = Math.max(nL.length, sL.length, 1);
     var rh = ln * LH + 24;
     if (paint){
-      c.fillStyle = idx % 2 ? QIC.cream : QIC.card; c.fillRect(PAD, y, CW, rh);
-      c.strokeStyle = QIC.line2; c.lineWidth = 1; c.strokeRect(PAD + .5, y + .5, CW - 1, rh - 1);
+      c.fillStyle = it.isDisc ? "#FBF6EA" : (idx % 2 ? QIC.cream : QIC.card); c.fillRect(PAD, y, CW, rh);
+      c.strokeStyle = it.isDisc ? QIC.goldSoft : QIC.line2; c.lineWidth = 1; c.strokeRect(PAD + .5, y + .5, CW - 1, rh - 1);
       c.textBaseline = "middle";
       var midY = y + rh / 2;
       var topOf = function(n){ return midY - (n - 1) * LH / 2; };
       c.textAlign = "center"; c.fillStyle = QIC.mut; c.font = qiF(600, 10);
-      c.fillText(("0" + (idx + 1)).slice(-2), PAD + noW / 2, midY);
-      c.textAlign = "left"; c.fillStyle = QIC.ink; c.font = fN;
+      c.fillText(it.isDisc ? "—" : ("0" + (idx + 1)).slice(-2), PAD + noW / 2, midY);
+      c.textAlign = "left"; c.fillStyle = it.isDisc ? QIC.goldInk2 : QIC.ink; c.font = fN;
       var ny = topOf(nL.length);
       nL.forEach(function(s, i){ c.fillText(s, PAD + noW + 12, ny + i * LH); });
       c.fillStyle = QIC.body; c.font = fS;
       var sy = topOf(sL.length);
       sL.forEach(function(s, i){ c.fillText(s, PAD + noW + nameW + 12, sy + i * LH); });
       c.textAlign = "center"; c.fillStyle = QIC.ink; c.font = qiF(600, 12.5);
-      c.fillText(String(it.qty || 1), PAD + noW + nameW + specW + qtyW / 2, midY);
-      c.textAlign = "right"; c.fillStyle = QIC.navy; c.font = qiF(700, 14);
-      c.fillText(qiNum(it.amt) ? qiNum(it.amt) + " 원" : "-", RIGHT - 14, midY);
+      c.fillText(it.isDisc ? "—" : String(it.qty || 1), PAD + noW + nameW + specW + qtyW / 2, midY);
+      c.textAlign = "right";
+      if (it.isDisc){ c.fillStyle = QIC.goldInk2; c.font = qiF(800, 14.5); c.fillText("−" + qiNum(t.disc) + " 원", RIGHT - 14, midY); }
+      else { c.fillStyle = QIC.navy; c.font = qiF(700, 14); c.fillText(qiNum(it.amt) ? qiNum(it.amt) + " 원" : "-", RIGHT - 14, midY); }
       c.textBaseline = "alphabetic"; c.textAlign = "left";
     }
     y += rh;
@@ -5488,15 +5609,23 @@ function qiDraw(c, W, H, doc, logo){
   y += 26;
   y = sec(y, "금액");
   var rowH = 28;
-  var rows = [
-    ["공급가액", moneyOn ? qiNum(t.supply) + " 원" : "—"],
-    ["부가세" + (t.rate === 0 ? " (현금결제 · 없음)" : " (10%)"), moneyOn ? qiNum(t.vat) + " 원" : "—"]
-  ];
+  var rows = [];
+  /* 할인 건은 ‘정상가(취소선) → 특별 할인(금색 강조) → 공급가액·부가세 → 최종 특별가’ 순서 */
+  if (moneyOn && t.disc > 0){
+    rows.push({ l: "정상가 (부가세 포함)", v: qiNum(t.totalBefore) + " 원", k: "strike" });
+    rows.push({ l: d.discLabel || "대표 특별 할인", v: "−" + qiNum(t.disc) + " 원", k: "disc" });
+  }
+  rows.push({ l: "공급가액", v: moneyOn ? qiNum(t.supply) + " 원" : "—", k: "plain" });
+  rows.push({ l: "부가세" + (t.rate === 0 ? " (현금결제 · 없음)" : " (10%)"), v: moneyOn ? qiNum(t.vat) + " 원" : "—", k: "plain" });
   if (paint) hair(PAD, RIGHT, y + 2, QIC.line);
   rows.forEach(function(r, i){
-    qiTxt(c, r[0], PAD + 2, y + 20 + i * rowH, { f: qiF(500, 12), c: QIC.body });
-    qiTxt(c, r[1], RIGHT - 2, y + 20 + i * rowH, { a: "right", f: qiF(600, 13), c: QIC.ink });
-    if (paint && i === 0) hair(PAD, RIGHT, y + rowH + 2, QIC.line2);
+    var ry = y + 20 + i * rowH;
+    if (paint && r.k === "disc"){ c.fillStyle = "rgba(176,145,89,.14)"; c.fillRect(PAD, ry - 14, CW, rowH); }
+    if (paint && i > 0 && r.k !== "disc") hair(PAD, RIGHT, ry - 20 + 2, QIC.line2);
+    qiTxt(c, r.l, PAD + 6, ry, { f: r.k === "disc" ? qiF(800, 12.5) : qiF(500, 12),
+      c: r.k === "disc" ? QIC.goldInk2 : (r.k === "strike" ? QIC.mut : QIC.body) });
+    if (r.k === "strike") qiStrike(c, r.v, RIGHT - 6, ry, { a: "right", f: qiF(600, 13), c: QIC.mut });
+    else qiTxt(c, r.v, RIGHT - 6, ry, { a: "right", f: r.k === "disc" ? qiF(800, 14.5) : qiF(600, 13), c: r.k === "disc" ? QIC.goldInk2 : QIC.ink });
   });
   var totY = y + rows.length * rowH + 10;
   var totH = 66;
@@ -5504,8 +5633,8 @@ function qiDraw(c, W, H, doc, logo){
     c.fillStyle = QIC.navy; c.fillRect(PAD, totY, CW, totH);
     c.fillStyle = QIC.gold; c.fillRect(PAD, totY, 3, totH);
   }
-  qiTxt(c, isContract ? "총 계약 금액" : "총 견적 금액", PAD + 20, totY + 27, { f: qiF(600, 9.4), c: QIC.goldSoft, ls: 2 });
-  if (moneyOn) qiTxt(c, vatCap, PAD + 20, totY + 45, { f: qiF(500, 8.2), c: "rgba(255,255,255,.64)", ls: 1.2 });
+  qiTxt(c, t.disc > 0 ? "최종 특별가 (부가세 포함)" : (isContract ? "총 계약 금액" : "총 견적 금액"), PAD + 20, totY + 27, { f: qiF(600, 9.4), c: QIC.goldSoft, ls: 2 });
+  if (moneyOn) qiTxt(c, t.disc > 0 ? (d.discLabel || "대표 특별 할인") + " 적용" : vatCap, PAD + 20, totY + 45, { f: qiF(500, 8.2), c: "rgba(255,255,255,.64)", ls: 1.2 });
   qiTxt(c, moneyOn ? qiNum(t.total) + " 원" : "금액 협의", RIGHT - 20, totY + 42, { a: "right", f: qiF(800, moneyOn ? 27 : 16), c: QIC.white });
   y = totY + totH + 18;
   if (paint){
@@ -5781,7 +5910,7 @@ function qdocPersist(d){
    · withCustomer = 직접 만든 문서(카드 없음)를 그대로 되살릴 때 */
 function qiApplySaved(base, saved, withCustomer){
   var keys = ["kind", "pay", "qtype", "isNew", "items", "options", "notes", "headline", "vatIncluded",
-   "deposit", "spec", "fromSpec", "toSpec", "docNo", "docKey", "simUrl"];
+   "deposit", "spec", "fromSpec", "toSpec", "docNo", "docKey", "simUrl", "disc", "discLabel"];
   if (withCustomer) keys = keys.concat(["name", "phone", "date", "workDate", "place"]);
   keys.forEach(function(k){
     if (!saved || saved[k] === undefined) return;
@@ -5868,7 +5997,7 @@ function qiBlank(){
     vatIncluded: false, deposit: "", isNew: true,
     options: qiOptionDefaults(),
     notes: qiNotesDefault("견적서", true, "카드결제"),
-    quoteId: "", docNo: "", docKey: ""
+    quoteId: "", docNo: "", docKey: "", disc: 0, discLabel: "대표 특별 할인", simUrl: ""
   };
 }
 /* 카드 한 건 → 문서 값 자동 채움 (고객이 접수한 사양·금액·장소를 그대로) */
@@ -5931,7 +6060,7 @@ function qiFromQuote(q){
       items: [first].concat(second ? [second] : []),
       vatIncluded: false, deposit: m.deposit ? Number(m.deposit) : "", isNew: isNew,
       options: opts, notes: qiNotesDefault("견적서", isNew, pay),
-      quoteId: String(raw.id || ""), docNo: "", docKey: ""
+      quoteId: String(raw.id || ""), docNo: "", docKey: "", disc: 0, discLabel: "대표 특별 할인"
     };
   }
   return {
@@ -5945,7 +6074,7 @@ function qiFromQuote(q){
     items: [{ name: work, spec: spec, qty: 1, amt: Number(m.supply) || "" }],
     vatIncluded: false, deposit: m.deposit ? Number(m.deposit) : "", isNew: isNew,
     options: opts, notes: qiNotesDefault("견적서", isNew, pay),
-    quoteId: String(raw.id || ""), docNo: "", docKey: ""
+    quoteId: String(raw.id || ""), docNo: "", docKey: "", disc: 0, discLabel: "대표 특별 할인"
   };
 }
 /* ---------- 편집 창 ---------- */
@@ -5986,7 +6115,13 @@ function qiOptsHtml(){
 }
 function qiSumHtml(){
   var t = qiTotals(QI);
-  return '<div class="qi-sum"><div><span>공급가액</span><b>' + (qiNum(t.supply) || "0") + '원</b></div>'
+  var head = "";
+  if (t.disc){
+    head = '<div><span>정상가</span><b style="text-decoration:line-through;color:#8B857A">' + (qiNum(t.totalBefore) || "0") + '원</b></div>'
+      + '<div class="disc"><span>' + qiEsc(QI.discLabel || "대표 특별 할인") + '</span><b>−' + (qiNum(t.disc) || "0") + '원</b></div>';
+  }
+  return '<div class="qi-sum">' + head
+    + '<div><span>공급가액</span><b>' + (qiNum(t.supply) || "0") + '원</b></div>'
     + '<div><span>부가세' + (t.rate === 0 ? ' <em>현금결제 · 없음</em>' : ' <em>10%</em>') + '</span><b>' + (qiNum(t.vat) || "0") + '원</b></div>'
     + '<div class="tot"><span>합계</span><b>' + (qiNum(t.total) || "0") + '원</b></div></div>';
 }
@@ -6036,6 +6171,8 @@ function qiRenderBody(){
     + '<span class="qi-hint">끄면 입력한 금액이 공급가액이고 부가세를 더합니다</span></div>'
     + '<div id="qi-sumwrap">' + qiSumHtml() + '</div>'
     + qiField("계약금 (선택)", "deposit", d.deposit, "number", { full: true, ph: "입력하면 계약금·잔금이 문서에 표시됩니다", num: true })
+    + qiField("특별 할인 (원 · 부가세 포함)", "disc", d.disc || "", "number", { full: true, ph: "정상가에서 뺄 금액 — 비우면 할인이 없는 문서", num: true })
+    + qiField("할인 문구", "discLabel", d.discLabel || "대표 특별 할인", "text", { full: true, ph: "대표 특별 할인" })
     + '</div>');
   if (d.qtype === "신규설치") h.push('<div class="qi-sec"><h4>옵션 사항</h4><div id="qi-optswrap">' + qiOptsHtml() + '</div></div>');
   h.push('<div class="qi-sec"><h4>비고 · 특약</h4><label class="qi-f qi-full"><span>한 줄에 하나씩 — 번호가 자동으로 붙습니다</span>'
@@ -6138,7 +6275,11 @@ function qiGuideText(d){
   var out = ["[베오방음] 방음부스 " + (d.kind || "견적서") + " 안내"];
   var spec = String(d.spec || "").trim() || String(((d.items || [])[0] || {}).spec || "").trim();
   if (spec) out.push("· 사양: " + qiClean(spec).trim());
-  if (t.total) out.push("· 금액: " + qiNum(t.total) + "원 (부가세 포함)");
+  if (t.disc){
+    out.push("· 정상가: " + qiNum(t.totalBefore) + "원 (부가세 포함)");
+    out.push("· " + (d.discLabel || "대표 특별 할인") + ": −" + qiNum(t.disc) + "원");
+    out.push("· 최종 특별가: " + qiNum(t.total) + "원 (부가세 포함)");
+  } else if (t.total) out.push("· 금액: " + qiNum(t.total) + "원 (부가세 포함)");
   if (d.deposit && t.total) out.push("· 계약금: " + qiNum(d.deposit) + "원 / 잔금: " + qiNum(t.total - d.deposit) + "원");
   if (d.simUrl) out.push("· 3D 미리보기: " + d.simUrl);
   out.push("· 진행 원하시면 편한 날짜 알려주세요.");
@@ -6340,8 +6481,10 @@ function qiPreviewModal(cv, name, title){
 
   function onEdit(t){
     if (t.hasAttribute("data-qi")){
-      QI[t.getAttribute("data-qi")] = t.value;
-      if (t.getAttribute("data-qi") !== "name" && t.getAttribute("data-qi") !== "phone") qiCheck();
+      var qk = t.getAttribute("data-qi");
+      QI[qk] = t.value;
+      if (qk !== "name" && qk !== "phone") qiCheck();
+      if (qk === "disc") qiPaintSum();
       qiPrePaint(); return;
     }
     if (t.hasAttribute("data-qi-item")){
