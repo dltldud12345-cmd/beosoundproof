@@ -5843,6 +5843,15 @@ function qiNotesDefault(kind, isNew, pay){
   out.push("시공 완료일로부터 1년간 사후 관리를 제공합니다.");
   return out.join("\n");
 }
+/* 특약이 기본 문구(뒤에 스튜디오 운송 안내 한 줄이 붙은 경우 포함)면,
+   문서 종류·결제수단이 바뀔 때 기본 문구만 새로 쓰고 덧붙인 줄은 그대로 둔다. */
+function qiNotesSwap(prevKind, kind, pay){
+  var prev = qiNotesDefault(prevKind, !!QI.isNew, QI.pay);
+  var cur = String(QI.notes || "");
+  if (cur.indexOf(prev) !== 0) return false;
+  QI.notes = qiNotesDefault(kind, !!QI.isNew, pay) + cur.slice(prev.length);
+  return true;
+}
 function qiPayHint(p){
   if (p === "카드결제") return "💳 페이히어(PayHere) 비대면 카드결제 링크 안내로 표시됩니다 · 계약금·잔금 동일";
   if (p === "현금결제") return "💵 부가세 0원 — 입력한 금액이 그대로 청구 금액이 됩니다";
@@ -6281,17 +6290,16 @@ function qiPreviewModal(cv, name, title){
     }
     if (el.hasAttribute("data-qi-kind")){
       v = el.getAttribute("data-qi-kind");
-      var wasDefault = QI.notes === qiNotesDefault(QI.kind, !!QI.isNew, QI.pay);
-      QI.kind = v;
+      var prevKind = QI.kind;
       QI.docNo = String(QI.docNo || "").replace(/^BEO-[QC]-/, "BEO-" + (v === "계약서" ? "C" : "Q") + "-");
-      if (wasDefault) QI.notes = qiNotesDefault(v, !!QI.isNew, QI.pay);
+      qiNotesSwap(prevKind, v, QI.pay);
+      QI.kind = v;
       refresh(); return;
     }
     if (el.hasAttribute("data-qi-pay")){
       v = el.getAttribute("data-qi-pay");
-      var wasDef2 = QI.notes === qiNotesDefault(QI.kind, !!QI.isNew, QI.pay);
+      qiNotesSwap(QI.kind, QI.kind, v);
       QI.pay = v;
-      if (wasDef2) QI.notes = qiNotesDefault(QI.kind, !!QI.isNew, QI.pay);
       refresh(); return;
     }
     if (el.hasAttribute("data-qi-vat")){
