@@ -170,6 +170,27 @@ function dblFace(k){
   if (state.model === 'ssp') return k === 'front';
   return false;
 }
+/* ---- 등급별 벽체 단면 (2026-12-03 대표 확정 기준) ----
+   · 슈퍼싱글       : 4면 모두 1중 110
+   · 슈퍼싱글 플러스 : 정면만 2중 — 외벽 110 + 내벽 110 (맞붙은 두 겹)
+   · 더블           : 4면 모두 2중 — 외벽 110 → 공기층 30 → 내벽 80
+   실내 클리어 치수(state.w·d)는 등급과 무관하게 고정하고, 두꺼워지는 만큼은
+   벽이 바깥으로 쌓입니다(아트보드·마루·천장 등 실내 마감은 제자리). */
+const WALL_T_OUT = 0.11;    // 외벽 판
+const WALL_T_IN_DB = 0.08;  // 더블 내벽 판
+const WALL_T_AIR = 0.03;    // 더블 공기층
+function wallLayers(name){
+  if (!dblFace(name)) return [{ t: WALL_T_OUT, k: 'panel' }];
+  if (state.model === 'db') return [{ t: WALL_T_IN_DB, k: 'inner' }, { t: WALL_T_AIR, k: 'air' }, { t: WALL_T_OUT, k: 'outer' }];
+  return [{ t: WALL_T_OUT, k: 'inner' }, { t: WALL_T_OUT, k: 'outer' }];
+}
+/* 안쪽 면·바깥 면까지의 거리 — zIn 은 벽 그룹 로컬 +z(실내 쪽) 기준 */
+function wallStack(name){
+  const layers = wallLayers(name);
+  const tIn = layers[0].t;
+  const tTot = layers.reduce((a, L) => a + L.t, 0);
+  return { layers, tIn, tTot, zIn: tIn/2, zOut: -(tTot - tIn/2) };
+}
 /* 라인타공 면의 내부 유효 길이(mm) — 그 면 양 끝의 벽 두께를 뺀다.
    뒷면은 좌·우 끝, 좌/우측면은 앞·뒤 끝이 벽이 된다 (blueprint lineEnds 와 동일). */
 function slatLineLen(){
@@ -1236,7 +1257,7 @@ function exitFullscreenView(){
 /*  실제 신규 시공 사진(clinic-interior-cob / clinic-interior-slat /
     clinic-exterior / project-window-main)의 색감·질감·조명을 오마주한 씬. */
 const H = 2.0;        // 내부 높이(m)
-const T = 0.11;       // 벽체 두께(m) — 모델링 값이며 화면에 수치로 표기하지 않음
+const T = 0.11;       // 외벽 판 한 겹 두께(m) — 등급별 층은 wallLayers() 가 정한다. 값은 화면에 표기하지 않음
 const SKIN = 0.12;    // 천장 구조층
 const WALL_TOP = H + SKIN;
 const Y_AXIS = new THREE.Vector3(0, 1, 0);
@@ -1788,7 +1809,7 @@ function seamBandMat(alongV){
 function addArtboardSeams(parent, width, openings, opts){
   const o = opts || {};
   const y0 = (o.y0 != null) ? o.y0 : -0.12, y1 = (o.y1 != null) ? o.y1 : WALL_TOP;
-  const z = (o.z != null) ? o.z : T/2 + 0.0016;
+  const z = (o.z != null) ? o.z : wallDesc('back').zIn + 0.0016;
   const fromLeft = (o.fromLeft !== false);
   const list = openings || [];
   const mat = seamBandMat(false);
@@ -2040,13 +2061,46 @@ function extTrimMat(){
 /* ---- 벽 ---- */
 function wallDesc(name){
   const W = state.w / 1000, D = state.d / 1000;
+  const s = wallStack(name);
+  const tL = wallStack('left').tTot, tR = wallStack('right').tTot;
+  const horiz = (name === 'front' || name === 'back');
+  const base = { rotY: 0, pos: [0, 0, 0], width: horiz ? W + tL + tR : D, innerW: horiz ? W : D };
+  Object.assign(base, s);
   switch (name){
-    case 'front': return { rotY: Math.PI,    pos: [0, 0, D/2 + T/2],  width: W + 2*T, innerW: W };
-    case 'back':  return { rotY: 0,          pos: [0, 0, -D/2 - T/2], width: W + 2*T, innerW: W };
-    case 'left':  return { rotY: Math.PI/2,  pos: [-W/2 - T/2, 0, 0], width: D, innerW: D };
-    case 'right': return { rotY: -Math.PI/2, pos: [W/2 + T/2, 0, 0],  width: D, innerW: D };
+    case 'front': return Object.assign(base, { rotY: Math.PI,    pos: [0, 0, D/2 + s.zIn] });
+    case 'back':  return Object.assign(base, { rotY: 0,          pos: [0, 0, -D/2 - s.zIn] });
+    case 'left':  return Object.assign(base, { rotY: Math.PI/2,  pos: [-W/2 - s.zIn, 0, 0] });
+    case 'right': return Object.assign(base, { rotY: -Math.PI/2, pos: [W/2 + s.zIn, 0, 0] });
   }
+  return base;
 }
+/* 부스 전체 발자국 — 벽 두께가 등급마다 달라 마루·상판·치수선이 이 값을 씁니다 */
+function boothFootprint(){
+  const W = state.w / 1000, D = state.d / 1000;
+  const tL = wallStack('left').tTot, tR = wallStack('right').tTot;
+  const tF = wallStack('front').tTot, tB = wallStack('back').tTot;
+  return {
+    W, D, tL, tR, tF, tB,
+    x0: -W/2 - tL, x1: W/2 + tR, z0: -D/2 - tB, z1: D/2 + tF,
+    w: W + tL + tR, d: D + tB + tF,
+    cx: (tR - tL)/2, cz: (tF - tB)/2
+  };
+}
+/* 벽체 층 재질 — 위(단면)에서 봤을 때 층이 구분되도록 안팎 판 톤을 나눕니다.
+   BoxGeometry 면 순서(+x·-x·+y·-y·+z·-z)에서 위(+y)만 단면 색을 따로 입힙니다. */
+function layerMaterials(kind){
+  const sideHex = kind === 'outer' ? 0xD9D2BE : (kind === 'inner' ? 0xF0ECE2 : 0xEDEAE2);
+  const topHex  = kind === 'outer' ? 0xB39663 : (kind === 'inner' ? 0xF1E8D6 : 0xEDEAE2);
+  const side = stdMat({ color: sideHex, roughness: 0.9 });
+  const top = stdMat({ color: topHex, roughness: 0.97 });
+  return [side, side, top, side, side, side];
+}
+function layerMaterial(kind){
+  if (kind === 'outer') return stdMat({ color: 0xD8D0BE, roughness: 0.93 });
+  if (kind === 'inner') return stdMat({ color: 0xF0ECE2, roughness: 0.88 });
+  return coreMaterial();
+}
+function gapMaterial(){ return stdMat({ color: 0x2B2A26, roughness: 1 }); }
 function wallPoint(name, lx, ly, lz){
   const d = wallDesc(name);
   return new THREE.Vector3(lx, ly, lz).applyAxisAngle(Y_AXIS, d.rotY)
@@ -2065,14 +2119,17 @@ function buildWallGroup(name, openings, opts){
   g.position.set(d.pos[0], d.pos[1], d.pos[2]);
   g.name = 'wall:' + name;
   g.userData.wall = name;
+  g.userData.tIn = d.tIn;
+  g.userData.tTot = d.tTot;
 
   const w = d.width;
   const Y0 = -0.12;
-  const core = coreMaterial();
+  const zIn = d.zIn;
   const xs = [-w/2, w/2], ys = [Y0, WALL_TOP];
   openings.forEach(o => { xs.push(o.x0, o.x0 + o.w); ys.push(o.y0, o.y0 + o.h); });
   const ux = [...new Set(xs)].sort((a,b) => a-b);
   const uy = [...new Set(ys)].sort((a,b) => a-b);
+  const cells = [];
   for (let i = 0; i < ux.length - 1; i++){
     for (let j = 0; j < uy.length - 1; j++){
       const cx0 = ux[i], cx1 = ux[i+1], cy0 = uy[j], cy1 = uy[j+1];
@@ -2080,12 +2137,59 @@ function buildWallGroup(name, openings, opts){
       if (cw < 0.004 || ch < 0.004) continue;
       const inside = openings.some(o => cx0 >= o.x0 - 1e-4 && cx1 <= o.x0 + o.w + 1e-4 && cy0 >= o.y0 - 1e-4 && cy1 <= o.y0 + o.h + 1e-4);
       if (inside) continue;
-      const m = new THREE.Mesh(new THREE.BoxGeometry(cw, ch, T), core);
-      m.position.set((cx0 + cx1)/2, (cy0 + cy1)/2, 0);
-      m.castShadow = true; m.receiveShadow = true;
-      g.add(m);
+      cells.push({ x: (cx0 + cx1)/2, y: (cy0 + cy1)/2, w: cw, h: ch });
     }
   }
+
+  /* 단면 층 — 안쪽 면에서 바깥으로 한 겹씩 따로 세웁니다.
+     위 시점에서 외벽·(더블)공기층·내벽이 각각 다른 면으로 읽히게 하는 부분입니다. */
+  const layerZ = [];
+  let cursor = zIn;
+  d.layers.forEach(L => { layerZ.push({ t: L.t, k: L.k, zc: cursor - L.t/2 }); cursor -= L.t; });
+
+  layerZ.forEach(L => {
+    if (L.k === 'air'){
+      /* 공기층 — 안쪽 판과 바깥 판 사이 30㎜ 빈 틈. 위에서 보면 어두운 홈으로 남습니다.
+         문·시창 개구부 자리는 비우고(같은 셀 분할), 앞·뒤 벽의 코너는 판재가 이어지는
+         자리라 단단한 블록으로 메웁니다. 옆벽 쪽은 앞·뒤 벽과 같은 평면에서 부딪치지 않도록
+         2㎜ 덜어 냅니다. */
+      const runW = (name === 'front' || name === 'back') ? d.innerW : d.width - 0.004;
+      const lim0 = -runW/2, lim1 = runW/2;
+      cells.forEach(c => {
+        const x0 = Math.max(lim0, c.x - c.w/2), x1 = Math.min(lim1, c.x + c.w/2);
+        const cw = x1 - x0;
+        if (cw < 0.004) return;
+        const slot = new THREE.Mesh(new THREE.BoxGeometry(cw, c.h, L.t - 0.002), gapMaterial());
+        slot.position.set((x0 + x1)/2, c.y, L.zc);
+        slot.receiveShadow = true;
+        g.add(slot);
+      });
+      const cornerW = (w - runW) / 2;
+      if (cornerW > 0.004){
+        const cornerMat = layerMaterial('outer');
+        [-1, 1].forEach(sd => {
+          const fill = new THREE.Mesh(new THREE.BoxGeometry(cornerW, WALL_TOP - Y0, L.t), cornerMat);
+          fill.position.set(sd * (runW/2 + cornerW/2), (WALL_TOP + Y0)/2, L.zc);
+          fill.castShadow = true; fill.receiveShadow = true;
+          g.add(fill);
+        });
+      }
+      return;
+    }
+    const mat = layerMaterials(L.k);
+    cells.forEach(c => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(c.w, c.h, L.t), mat);
+      m.position.set(c.x, c.y, L.zc);
+      m.castShadow = true; m.receiveShadow = true;
+      g.add(m);
+    });
+    /* 맞붙은 두 겹(플러스 정면) — 단면 위에 10㎜ 이음선을 그어 두 판으로 읽히게 */
+    if (d.layers.length === 2 && L.k === 'outer'){
+      const seam = new THREE.Mesh(new THREE.BoxGeometry(w - 0.004, 0.0010, 0.010), gapMaterial());
+      seam.position.set(0, WALL_TOP + 0.0005, L.zc + L.t/2);
+      g.add(seam);
+    }
+  });
 
   const shape = new THREE.Shape();
   shape.moveTo(-w/2, Y0); shape.lineTo(w/2, Y0); shape.lineTo(w/2, WALL_TOP); shape.lineTo(-w/2, WALL_TOP); shape.closePath();
@@ -2099,14 +2203,14 @@ function buildWallGroup(name, openings, opts){
 
   if (!opts || !opts.noInner){
     const inner = new THREE.Mesh(faceGeo, artboardMaterial(opts.innerHex, opts.innerRough));
-    inner.position.z = T/2 + 0.0012;
+    inner.position.z = zIn + 0.0012;
     inner.receiveShadow = true;
     g.add(inner);
     g.userData.inner = inner;
     /* 600 모듈 판 이음 — 문 면(front) 쪽 모서리부터 600 본판, 자투리는 반대쪽 끝.
        도면 발주표와 같은 원리이고 규격(1500·1800·2000·2200·2400)마다 갈라집니다. */
-    addArtboardSeams(g, d.innerW, openings, { fromLeft: name !== 'right' });
-    addCornerAO(g, d.innerW, T/2 + 0.0021);
+    addArtboardSeams(g, d.innerW, openings, { fromLeft: name !== 'right', z: zIn + 0.0016 });
+    addCornerAO(g, d.innerW, zIn + 0.0021);
   }
   const outerShape = new THREE.Shape();
   outerShape.moveTo(-w/2, Y0); outerShape.lineTo(w/2, Y0); outerShape.lineTo(w/2, WALL_TOP); outerShape.lineTo(-w/2, WALL_TOP); outerShape.closePath();
@@ -2119,17 +2223,17 @@ function buildWallGroup(name, openings, opts){
   });
   const outer = new THREE.Mesh(new THREE.ShapeGeometry(outerShape, 10), skinMaterial());
   outer.rotation.y = Math.PI;
-  outer.position.z = -T/2 - 0.0012;
+  outer.position.z = d.zOut - 0.0012;
   outer.receiveShadow = true;
   g.add(outer);
   g.userData.outer = outer;
   const outerTrims = new THREE.Group();
   g.add(outerTrims);
-  addOuterTrims(outerTrims, w, openings);
+  addOuterTrims(outerTrims, w, openings, d.zOut - 0.011);
   g.userData.outerTrims = outerTrims;
   if (!opts || !opts.noInner){
-    addSkirting(g, d.innerW, openings);
-    addCeilReveal(g, d.innerW);
+    addSkirting(g, d.innerW, openings, zIn);
+    addCeilReveal(g, d.innerW, zIn);
   }
   return g;
 }
@@ -2139,7 +2243,7 @@ function buildWallGroup(name, openings, opts){
    (예전 75㎜ 높이 + 20㎜ 돌출 + 검정 홈 + 밝은 립은 사진과 전혀 달라 하단이 어색했습니다) */
 function addSkirting(g, width, openings, zBase){
   const h = 0.021, dpt = 0.009;
-  const z0 = (zBase == null) ? T/2 : zBase;
+  const z0 = (zBase == null) ? wallDesc('back').zIn : zBase;
   const mat = trimsMat();
   const segs = [];
   const doors = (openings || []).filter(o => o.y0 < 0.01);
@@ -2174,7 +2278,7 @@ function addSkirting(g, width, openings, zBase){
    (예전 52㎜ 몰딩 + 12㎜ 검정 홈 + 밝은 립은 후면·측면 상단을 두꺼운 액자처럼 만들고,
     립의 반사가 흰 빛 번짐으로 번졌습니다) */
 function addCeilReveal(g, width, zBase){
-  const z0 = (zBase == null) ? T/2 : zBase;
+  const z0 = (zBase == null) ? wallDesc('back').zIn : zBase;
   const mat = trimsMat();
   const h = 0.022, dpt = 0.010;
   /* 위·아래 면은 천장·벽에 붙어 실사에서는 그림자만 지는 면입니다.
@@ -2200,9 +2304,9 @@ function addCeilReveal(g, width, zBase){
 
 /* 외부 마감 — 하단 걸레받이 · 상단 밴드 · 모서리 트림 · 창 주변 세로 몰딩
    몰딩은 창이 있을 때만 창 좌우에 서고, 창이 없으면 알판끼리 바로 맞대어 마감합니다. */
-function addOuterTrims(g, width, openings){
+function addOuterTrims(g, width, openings, zBase){
   const mat = extTrimMat();
-  const zOut = -T/2 - 0.011;
+  const zOut = (zBase == null) ? -T/2 - 0.011 : zBase;
   const doors = (openings || []).filter(o => o.y0 < 0.01);
   const wins  = (openings || []).filter(o => o.y0 >= 0.01);
   const segs = [];
@@ -2276,7 +2380,9 @@ function addWindow(parent, o, opts = {}){
   const g = new THREE.Group();
   const isDouble = !!opts.double;
   const fw = isDouble ? 0.042 : 0.03;
-  const depth = isDouble ? (T + 0.09) : (T + 0.016);
+  const wallT = opts.tot || T;
+  const zc = (opts.zc != null) ? opts.zc : 0;
+  const depth = isDouble ? (wallT + 0.09) : (wallT + 0.016);
   const frameMat = extTrimMat();
   const gasket = stdMat({ color: 0x1B1D1F, roughness: 0.85 });
   const cx = o.x0 + o.w/2, cy = o.y0 + o.h/2;
@@ -2288,19 +2394,19 @@ function addWindow(parent, o, opts = {}){
   ];
   bars.forEach(([bw, bh, bx, by]) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, depth), frameMat);
-    m.position.set(bx, by, 0);
+    m.position.set(bx, by, zc);
     m.castShadow = true; m.receiveShadow = true;
     g.add(m);
   });
   if (isDouble){
     // 이중창: 미닫이 중간 수직 샷시바 + 안팎 이중 유리
     const mid = new THREE.Mesh(new THREE.BoxGeometry(0.036, o.h, depth - 0.018), frameMat);
-    mid.position.set(cx, cy, 0);
+    mid.position.set(cx, cy, zc);
     mid.castShadow = true; mid.receiveShadow = true;
     g.add(mid);
     [-0.028, 0.028].forEach(gz => {
       const gl = new THREE.Mesh(new THREE.PlaneGeometry(o.w - 0.01, o.h - 0.01), glassMaterial());
-      gl.position.set(cx, cy, gz);
+      gl.position.set(cx, cy, zc + gz);
       gl.renderOrder = 4;
       g.add(gl);
     });
@@ -2308,12 +2414,12 @@ function addWindow(parent, o, opts = {}){
     // 창틀 안쪽 베벨 (반사)
     [1, -1].forEach(s => {
       const bev = new THREE.Mesh(new THREE.BoxGeometry(o.w + 0.02, 0.008, 0.012), stdMat({ color: 0xE8E3D8, roughness: 0.6 }));
-      bev.position.set(cx, cy + s * (o.h/2 - 0.004), s * 0.004);
+      bev.position.set(cx, cy + s * (o.h/2 - 0.004), zc + s * 0.004);
       g.add(bev);
     });
     /* 기밀 가스켓 — 개구부를 막는 판이 아니라 창틀 안쪽을 도는 얇은 링입니다.
        (예전에는 이 자리에 창 전체를 덮는 판이 있어서 시창 안쪽이 보이지 않았습니다) */
-    const gk = 0.014, gz = -0.024, gd = 0.02;
+    const gk = 0.014, gz = zc - 0.024, gd = 0.02;
     [[o.w + 0.01, gk, cx, o.y0 - gk/2 + 0.004],
      [o.w + 0.01, gk, cx, o.y0 + o.h + gk/2 - 0.004],
      [gk, o.h - 0.02, cx - o.w/2 - gk/2 + 0.004, cy],
@@ -2323,17 +2429,17 @@ function addWindow(parent, o, opts = {}){
       g.add(m);
     });
     const glass = new THREE.Mesh(new THREE.PlaneGeometry(o.w - 0.006, o.h - 0.006), glassMaterial());
-    glass.position.set(cx, cy, 0);
+    glass.position.set(cx, cy, zc);
     glass.renderOrder = 4;
     g.add(glass);
   }
   if (opts.project){
     const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, o.w * 0.86, 16), metalMat());
     hinge.rotation.z = Math.PI/2;
-    hinge.position.set(cx, o.y0 + o.h - 0.03, 0.03);
+    hinge.position.set(cx, o.y0 + o.h - 0.03, zc + 0.03);
     g.add(hinge);
     const knob = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.016, 0.016), metalMat());
-    knob.position.set(cx, o.y0 + 0.05, 0.032);
+    knob.position.set(cx, o.y0 + 0.05, zc + 0.032);
     g.add(knob);
   }
   parent.add(g);
@@ -2379,7 +2485,7 @@ function addBaseShadow(parent, width, zFront){
 
 function buildSlatWall(g, width, hex, grain){
   const inner = new THREE.Group();
-  const T2 = T/2;
+  const T2 = (g.userData && g.userData.tIn != null) ? g.userData.tIn/2 : T/2;
   const felt = fabricSet();
   const feltMap = felt.map.clone(); feltMap.userData._clone = true; feltMap.needsUpdate = true;
   feltMap.repeat.set((width-0.006)/0.9, WALL_TOP/1.9);
@@ -2630,7 +2736,7 @@ function lightLayout(slatName){
   const w = wallDesc(slatName).innerW;
   const group = new THREE.Group();
   const d = wallDesc(slatName);
-  group.position.set(d.pos[0], 0, d.pos[2]).addScaledVector(wallInward(slatName), T/2);
+  group.position.set(d.pos[0], 0, d.pos[2]).addScaledVector(wallInward(slatName), d.zIn);
   group.rotation.y = d.rotY;
   group.updateMatrixWorld(true);
   if (state.light === 'rail'){
@@ -2892,7 +2998,7 @@ function rebuild(){
       buildSlatWall(g, wallDesc(name).innerW, pick(SLAT, state.slat).hex, pick(SLAT, state.slat).grain);
       g.userData.slatWall = true;
     }
-    if (winOpen && openings.some(o => o === winOpen)) addWindow(g, winOpen, { double: !!wSpec.isDouble });
+    if (winOpen && openings.some(o => o === winOpen)) addWindow(g, winOpen, { double: !!wSpec.isDouble, tot: wallDesc(name).tTot, zc: (wallDesc(name).zIn + wallDesc(name).zOut)/2 });
   });
 
   const doorWall = walls[doorName];
@@ -2924,7 +3030,8 @@ function rebuild(){
   const fBump = fset.bump.clone(); fBump.userData._clone = true; fBump.needsUpdate = true;
   const fRough = fset.rough.clone(); fRough.userData._clone = true; fRough.needsUpdate = true;
   const fNrm = fset.nrm.clone(); fNrm.userData._clone = true; fNrm.needsUpdate = true;
-  const rep = [(D + 2*T)/1.15, (W + 2*T)/1.15];
+  const fp = boothFootprint();
+  const rep = [fp.d/1.15, fp.w/1.15];
   /* 마루 결은 방 깊이 방향으로 흘러야 합니다(실사 사진과 같게) — 사각 텍스처를 90° 돌립니다 */
   [fMap, fBump, fRough, fNrm].forEach(t => { t.center.set(0.5, 0.5); t.rotation = Math.PI / 2; });
   fMap.repeat.set(rep[0], rep[1]); fBump.repeat.copy(fMap.repeat); fRough.repeat.copy(fMap.repeat); fNrm.repeat.copy(fMap.repeat);
@@ -2937,17 +3044,17 @@ function rebuild(){
     clearcoat: 0.20, clearcoatRoughness: 0.55
   });
   const edgeMat = stdMat({ color: 0xE6E1D6, roughness: 0.78 });
-  const floor = new THREE.Mesh(new THREE.BoxGeometry(W + 2*T - 0.06, 0.12, D + 2*T - 0.06), [edgeMat, edgeMat, floorMat, edgeMat, edgeMat, edgeMat]);
-  floor.position.y = -0.06;
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(fp.w - 0.06, 0.12, fp.d - 0.06), [edgeMat, edgeMat, floorMat, edgeMat, edgeMat, edgeMat]);
+  floor.position.set(fp.cx, -0.06, fp.cz);
   floor.receiveShadow = true; floor.castShadow = true;
   booth.add(floor);
   /* 마루 둘레 접지 음영 — 벽과 만나는 네 변을 살짝 죽입니다 */
   const floorAo = new THREE.Mesh(
-    new THREE.PlaneGeometry(W + 2*T - 0.07, D + 2*T - 0.07),
+    new THREE.PlaneGeometry(fp.w - 0.07, fp.d - 0.07),
     new THREE.MeshBasicMaterial({ map: floorAoTexture(), transparent: true, depthWrite: false, opacity: 0.9 })
   );
   floorAo.rotation.x = -Math.PI / 2;
-  floorAo.position.y = 0.0016;
+  floorAo.position.set(fp.cx, 0.0016, fp.cz);
   floorAo.renderOrder = 1;
   booth.add(floorAo);
 
@@ -2992,10 +3099,11 @@ function rebuild(){
      프로젝트창이 있는 조합은 상판을 빼는 대신, 창 자리를 비운 상판을 덮어
      위에서 봐도 지붕이 열려 보이지 않게 합니다. */
   {
-    const cw = W + 2*T, cd = D + 2*T;
+    const capGroup = new THREE.Group();
+    capGroup.name = 'roof';
     const capShape = new THREE.Shape();
-    capShape.moveTo(-cw/2, -cd/2); capShape.lineTo(cw/2, -cd/2);
-    capShape.lineTo(cw/2, cd/2); capShape.lineTo(-cw/2, cd/2);
+    capShape.moveTo(fp.x0, -fp.z1); capShape.lineTo(fp.x1, -fp.z1);
+    capShape.lineTo(fp.x1, -fp.z0); capShape.lineTo(fp.x0, -fp.z0);
     capShape.closePath();
     if (projHole){
       /* ShapeGeometry 는 local y 가 world -z 로 갑니다 */
@@ -3008,10 +3116,28 @@ function rebuild(){
     }
     const cap = new THREE.Mesh(new THREE.ShapeGeometry(capShape, 8), skinMaterial());
     cap.rotation.x = -Math.PI / 2;
-    cap.position.y = WALL_TOP + 0.01;
-    cap.castShadow = true; cap.receiveShadow = true;
-    booth.add(cap);
-    parts.cap = cap;
+    cap.position.y = WALL_TOP + 0.004;
+    cap.castShadow = true; cap.receiveShadow = false;
+    capGroup.add(cap);
+    /* 상판 테두리 — 벽 상단과 상판 사이 틈을 가리고 외부 마감을 이어 줍니다 */
+    const rimMat = skinMaterial();
+    const rimH = 0.022, rimT = 0.012;
+    const rimY = WALL_TOP + 0.004 - rimH/2;
+    [[fp.w, rimT, (fp.x0 + fp.x1)/2, fp.z1 - rimT/2],
+     [fp.w, rimT, (fp.x0 + fp.x1)/2, fp.z0 + rimT/2]].forEach(([w, t, cx, cz]) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, rimH, t), rimMat);
+      m.position.set(cx, rimY, cz);
+      m.castShadow = true; m.receiveShadow = false;
+      capGroup.add(m);
+    });
+    [[fp.x0 + rimT/2, fp.d], [fp.x1 - rimT/2, fp.d]].forEach(([cx, d]) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(rimT, rimH, d), rimMat);
+      m.position.set(cx, rimY, (fp.z0 + fp.z1)/2);
+      m.castShadow = true; m.receiveShadow = false;
+      capGroup.add(m);
+    });
+    booth.add(capGroup);
+    parts.cap = capGroup;
   }
 
   // 조명
@@ -3039,10 +3165,10 @@ function rebuild(){
     const aw2 = walls[aw];
     const sw = wallDesc(aw).innerW;
     const plate = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.13, 0.011), stdMat({ color: 0xF4F1E9, roughness: 0.5 }));
-    plate.position.set(sw * 0.3, 1.88, T/2 + 0.0085);
+    plate.position.set(sw * 0.3, 1.88, wallDesc(aw).zIn + 0.0085);
     aw2.add(plate);
     const groove = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.12, 0.004), stdMat({ color: 0xD9D3C6, roughness: 0.9 }));
-    groove.position.set(sw * 0.3, 1.985, T/2 + 0.0065);
+    groove.position.set(sw * 0.3, 1.985, wallDesc(aw).zIn + 0.0065);
     aw2.add(groove);
   }
 
@@ -3069,7 +3195,7 @@ function addDoorHeadFinish(g, o, zOuter){
   // 마감판 텍스처를 벽면과 같은 스케일로
   ['map','bumpMap','roughnessMap'].forEach(k => { if (mat[k]){ mat[k].repeat.set(1/0.9, 1/1.9); mat[k].needsUpdate = true; } });
   const panel = new THREE.Mesh(new THREE.BoxGeometry(o.w + 0.006, h, 0.02), mat);
-  const zf = (zOuter == null) ? (T/2 + 0.0012) : zOuter;
+  const zf = (zOuter == null) ? (wallDesc('front').zIn + 0.0012) : zOuter;
   panel.position.set(o.x0 + o.w/2, (yTop + yBot)/2, zf - 0.010);
   panel.receiveShadow = true;
   g.add(panel);
@@ -3092,18 +3218,19 @@ function buildInnerDoor(g, o){
   const ab = pick(ARTBOARD, state.artboard);
   const gasket = stdMat({ color: 0x141618, roughness: 0.9 });
   const white = stdMat({ color: 0xF8F5EE, roughness: 0.42, metalness: 0.02, envMapIntensity: 0.75 });
-  const zIn = T/2 - 0.006;          // 안쪽 벽면 바로 앞
+  const fd = wallDesc('front');
+  const tIn = fd.tIn, zFace = fd.zIn;
+  const zGasket = zFace - 0.006;    // 안쪽 벽면 바로 앞
   const jamb = 0.045, transH = 0.15;
   const hingeRightOuter = state.hinge === 'right';
   const dir = hingeRightOuter ? 1 : -1;          // 바깥 문과 **같은 기둥** (문 밖에서 볼 때 같은 쪽)
   const pivotX = hingeRightOuter ? (o.x0 + 0.015) : (o.x0 + o.w - 0.015);
-  const zLeaf = 0.030;              // 문짝 중심 z — 벽 두께 안에서 안쪽 면 쪽으로 (바깥 문짝과 겹치지 않게)
+  const zLeaf = zFace - 0.025;      // 문짝 중심 — 내벽 판 두께 안에서 안쪽 면 쪽으로
   const OPEN_IN = Math.PI / 2;      // 안으로 90° (도면과 동일)
 
   /* 2중 벽 안쪽 층 마감 — 바깥 벽을 컷어웨이로 걷어 낸 뒤에도 안쪽 벽면이 그 자리에 남도록,
-     문 면의 안쪽 아트보드 면·판 이음·상하단 몰딩을 이 그룹이 그립니다.
+     문 면의 안쪽 아트보드 면·판 이음·상·하단 몰딩을 이 그룹이 그립니다.
      (바깥 벽 그룹은 noInner 로 만들어 중복되지 않게 했습니다) */
-  const fd = wallDesc('front');
   const Y0 = -0.12, fw = fd.width;
   const shape = new THREE.Shape();
   shape.moveTo(-fw/2, Y0); shape.lineTo(fw/2, Y0); shape.lineTo(fw/2, WALL_TOP); shape.lineTo(-fw/2, WALL_TOP); shape.closePath();
@@ -3114,18 +3241,18 @@ function buildInnerDoor(g, o){
   const faceMat = artboardMaterial(ab.hex, ab.rough);
   faceMat.side = THREE.DoubleSide;      // 컴테어웨이로 바깥 벽을 걷어 낸 뒤 바깥에서도 안쪽 벽면이 보이도록
   const face = new THREE.Mesh(new THREE.ShapeGeometry(shape, 10), faceMat);
-  face.position.z = T/2 + 0.0012;
+  face.position.z = zFace + 0.0012;
   face.receiveShadow = true;
   g.add(face);
-  addArtboardSeams(g, fd.innerW, [o], { fromLeft: true });
-  addSkirting(g, fd.innerW, [o], T/2);
-  addCeilReveal(g, fd.innerW, T/2);
+  addArtboardSeams(g, fd.innerW, [o], { fromLeft: true, z: zFace + 0.0016 });
+  addSkirting(g, fd.innerW, [o], zFace);
+  addCeilReveal(g, fd.innerW, zFace);
 
-  // 문틀 — 벽 두께 안쪽에 맞춘 안쪽 문틀. 문 위는 아트보드 마감판이 덮도록 돌출시키지 않습니다
+  // 문틀 — 내벽 판 두께에 맞춘 안쪽 문틀. 문 위는 아트보드 마감판이 덮도록 돌출시키지 않습니다
   [[o.x0 - jamb/2, o.h/2, jamb, o.h + 0.02],
    [o.x0 + o.w + jamb/2, o.h/2, jamb, o.h + 0.02],
    [o.x0 + o.w/2, o.h - jamb/2, o.w + jamb*2, jamb]].forEach(([x, y, w, h]) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, T), white);
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, tIn), white);
     m.position.set(x, y, 0);
     m.castShadow = true; m.receiveShadow = true;
     g.add(m);
@@ -3133,7 +3260,7 @@ function buildInnerDoor(g, o){
   // 기밀 스트립 (안쪽 면)
   [[o.x0 + 0.012, o.h/2, 0.012, o.h], [o.x0 + o.w - 0.012, o.h/2, 0.012, o.h], [o.x0 + o.w/2, o.h - 0.012, o.w, 0.012]].forEach(([x,y,w,h]) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.024), gasket);
-    m.position.set(x, y, zIn - 0.006);
+    m.position.set(x, y, zGasket - 0.006);
     g.add(m);
   });
   // 상부 트랜섬 (바깥 문과 같은 자리·같은 사양)
@@ -3211,7 +3338,7 @@ function buildInnerDoor(g, o){
   g.userData.innerDoorPivot = pivot;
 
   // 문 위 아트보드 마감 (2중 벽 안쪽 면 기준)
-  addDoorHeadFinish(g, o, T/2 + 0.0012);
+  addDoorHeadFinish(g, o, zFace + 0.0012);
   return pivot;
 }
 
@@ -3219,15 +3346,21 @@ function buildInnerDoor(g, o){
 function buildDoor(g, o, slatName){
   const gasket = stdMat({ color: 0x141618, roughness: 0.9 });
   const white = stdMat({ color: 0xF8F5EE, roughness: 0.42, metalness: 0.02, envMapIntensity: 0.75 });
-  const doorZ = -0.019;      // 문짝 중심 — 2중 벽 등급에서 안쪽 문짝(z 0.030)과 겹치지 않게 바깥 면 쪽으로
+  /* 바깥 문은 **바깥 판** 자리에 섭니다 — 싱글은 그 한 겹, 플러스·더블은 공기층·내벽 바깥의
+     외벽 판 안쪽. 벽 그룹 로컬 z 는 안쪽 면이 +tIn/2, 바깥 면이 zOut 입니다. */
+  const wd = wallDesc((g.userData && g.userData.wall) || 'front');
+  const outerL = wd.layers[wd.layers.length - 1];
+  const frameDepth = outerL.t + 0.016;
+  const panelZ = wd.zOut + outerL.t/2;
+  const doorZ = panelZ - 0.019;      // 문짝 중심 — 2중 벽 등급에서 안쪽 문짝과 겹치지 않게 바깥 면 쪽으로
 
   // 문틀 (실내쪽)
   const jamb = 0.045;
   [[o.x0 - jamb/2, (o.h)/2, jamb, o.h + 0.02],
    [o.x0 + o.w + jamb/2, (o.h)/2, jamb, o.h + 0.02],
    [o.x0 + o.w/2, o.h - jamb/2, o.w + jamb*2, jamb]].forEach(([x, y, w, h]) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, T + 0.016), white);
-    m.position.set(x, y, 0);
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, frameDepth), white);
+    m.position.set(x, y, panelZ);
     m.castShadow = true; m.receiveShadow = true;
     g.add(m);
   });
@@ -3238,7 +3371,7 @@ function buildDoor(g, o, slatName){
    [o.x0 + o.w + arch/2 + 0.004, (o.h)/2, arch, o.h + arch],
    [o.x0 + o.w/2, o.h - 0.004 + arch/2, o.w + arch*2 + 0.008, arch]].forEach(([x, y, w, h]) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.022), archMat);
-    m.position.set(x, y, -T/2 - 0.011);
+    m.position.set(x, y, wd.zOut - 0.011);
     m.castShadow = true; m.receiveShadow = true;
     g.add(m);
   });
@@ -3518,24 +3651,25 @@ function buildDimensions(W, D){
   const mat = new THREE.LineBasicMaterial({ color: 0xE9E4D8, transparent: true, opacity: 0.55 });
   const y = 0.012;
   const off = 0.34;
-  const zf = D/2 + T + off;
-  const xl = -W/2 - T - off;
+  const fp = boothFootprint();
+  const zf = fp.z1 + off;
+  const xl = fp.x0 - off;
   const p = (x, z) => new THREE.Vector3(x, y, z);
   const seg = (a, b) => {
     const geo = new THREE.BufferGeometry().setFromPoints([a, b]);
     g.add(new THREE.Line(geo, mat));
   };
-  seg(p(-W/2 - T, zf), p(W/2 + T, zf));
-  seg(p(-W/2 - T, zf - 0.07), p(-W/2 - T, zf + 0.03));
-  seg(p(W/2 + T, zf - 0.07), p(W/2 + T, zf + 0.03));
+  seg(p(fp.x0, zf), p(fp.x1, zf));
+  seg(p(fp.x0, zf - 0.07), p(fp.x0, zf + 0.03));
+  seg(p(fp.x1, zf - 0.07), p(fp.x1, zf + 0.03));
   const l1 = spriteLabel(fmt(state.w) + ' mm');
-  l1.position.set(0, y + 0.02, zf + 0.15);
+  l1.position.set((fp.x0 + fp.x1)/2, y + 0.02, zf + 0.15);
   g.add(l1);
-  seg(p(xl, -D/2 - T), p(xl, D/2 + T));
-  seg(p(xl - 0.07, -D/2 - T), p(xl + 0.03, -D/2 - T));
-  seg(p(xl - 0.07, D/2 + T), p(xl + 0.03, D/2 + T));
+  seg(p(xl, fp.z0), p(xl, fp.z1));
+  seg(p(xl - 0.07, fp.z0), p(xl + 0.03, fp.z0));
+  seg(p(xl - 0.07, fp.z1), p(xl + 0.03, fp.z1));
   const l2 = spriteLabel(fmt(state.d) + ' mm');
-  l2.position.set(xl - 0.17, y + 0.02, 0);
+  l2.position.set(xl - 0.17, y + 0.02, (fp.z0 + fp.z1)/2);
   g.add(l2);
   booth.add(g);
   dimGroup = g;
@@ -3553,29 +3687,29 @@ function buildHotspots(walls, slatName, doorName, perp, winWall){
   const slat = walls[slatName];
   if (slat){
     const inward = new THREE.Vector3(0,0,1).applyQuaternion(slat.quaternion);
-    addHotspot(wallPoint(slatName, 0, 1.5, T/2).addScaledVector(wallInward(slatName), 0.05), '1면 라인타공', 'in');
+    addHotspot(wallPoint(slatName, 0, 1.5, wallDesc(slatName).zIn).addScaledVector(wallInward(slatName), 0.05), '1면 라인타공', 'in');
   }
   if (parts.lightAnchor){
     addHotspot(parts.lightAnchor.clone(), state.light === 'rail' ? '레일등' : 'COB 매립등', 'in');
   }
   const dw = walls[doorName];
   if (dw){
-    addHotspot(wallPoint(doorName, doorX0Of() + DOOR_W/2, 1.25, T/2).addScaledVector(wallInward(doorName), 0.06), '시스템도어', 'out');
+    addHotspot(wallPoint(doorName, doorX0Of() + DOOR_W/2, 1.25, wallDesc(doorName).zIn).addScaledVector(wallInward(doorName), 0.06), '시스템도어', 'out');
   }
   /* 2중 벽 등급 — 안쪽 문은 내부 시점에서만 안내 */
   if (dblFace('front')){
-    addHotspot(wallPoint(doorName, doorX0Of() + DOOR_W/2, 1.52, T/2).addScaledVector(wallInward(doorName), 0.10), '안쪽 방음도어', 'in', true);
+    addHotspot(wallPoint(doorName, doorX0Of() + DOOR_W/2, 1.52, wallDesc(doorName).zIn).addScaledVector(wallInward(doorName), 0.10), '안쪽 방음도어', 'in', true);
   }
   if (state.window !== 'none'){
     const wSpec = pick(WINDOWS, state.window);
     const wLabel = wSpec.isDouble ? '이중창 1,200×800' : `시창 ${wSpec.label}`;
     const wall = winWall || perp[0];
-    addHotspot(wallPoint(wall, 0, 1.52, T/2).addScaledVector(wallInward(wall), 0.05), wLabel);
+    addHotspot(wallPoint(wall, 0, 1.52, wallDesc(wall).zIn).addScaledVector(wallInward(wall), 0.05), wLabel);
   }
   if (state.project === 'in' && parts.projectAnchor) addHotspot(parts.projectAnchor.clone(), '프로젝트창', 'in');
   if (state.ac){
     const sw = wallDesc(perp[0]).innerW;
-    addHotspot(wallPoint(perp[0], sw * 0.3, 1.9, T/2).addScaledVector(wallInward(perp[0]), 0.05), '에어컨 라인 매설', 'in');
+    addHotspot(wallPoint(perp[0], sw * 0.3, 1.9, wallDesc(perp[0]).zIn).addScaledVector(wallInward(perp[0]), 0.05), '에어컨 라인 매설', 'in');
   }
 }
 
@@ -4571,7 +4705,7 @@ function updateInteriorVisibility(){
     if (!g) return;
     // 방 안쪽 면 기준 — 카메라가 그 벽의 실내면을 벗어나면(= 벽을 사이에 두고 바깥에 있으면) 숨김
     const inward = wallInward(name);
-    const inner = wallPoint(name, 0, 0, T/2);
+    const inner = wallPoint(name, 0, 0, wallDesc(name).zIn);
     const d = inward.dot(_camW.copy(camera.position).sub(inner));
     g.visible = d > 0.14;   // 실내면에 닿기 전에 미리 걷어 벽 속을 들여다보는 프레임이 없도록
     // 안쪽 시점에서는 바깥쪽 흰 알판·외부 몰딩을 벗겨 단면처럼 보이게 합니다
@@ -4585,7 +4719,7 @@ function updateInteriorVisibility(){
      바깥 컷어웨이에서는 바깥 벽과 함께 걷혀 문짝만 공중에 뜼지 않습니다. */
   if (parts.innerDoor){
     const inward = wallInward('front');
-    const innerP = wallPoint('front', 0, 0, T/2);
+    const innerP = wallPoint('front', 0, 0, wallDesc('front').zIn);
     const dd = inward.dot(_camW.copy(camera.position).sub(innerP));
     parts.innerDoor.visible = dd > 0.14;
   }
