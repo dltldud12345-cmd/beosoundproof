@@ -4755,6 +4755,11 @@ function start(){
   initControls();
   onResize();
   rebuild();
+  /* 3D 단독 모드 — 캐시된 옛 HTML로 들어와도 실사/3D 토글이 보이지 않게 JS에서도 숨긴다 */
+  if (!PHOTO_MODE_ENABLED){
+    const ms = $('#modeSwitch');
+    if (ms){ ms.hidden = true; ms.setAttribute('aria-hidden', 'true'); ms.style.display = 'none'; }
+  }
   setView('exterior', true);
   applyViewParam();   /* view=3d 로 들어오면 그 3D 뷰로 — 없으면 3D 외관 기본 */
   tick();
