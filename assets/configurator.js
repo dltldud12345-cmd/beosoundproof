@@ -130,8 +130,14 @@ const state = {
   model:'ss', w:1500, d:1800,
   artboard:'beige', slat:'maple', slatPos:'back', light:'cob4000', floor:'oak', ledTemp:'4000',
   door:'right', hinge:'right', open:false, window:'none', winPos:'left', project:'none', ac:false,
-  view:'photo'
+  view:'exterior'
 };
+
+/* 실사 모드 사용 여부 — 2026-12-03 대표 승인으로 3D 단독 모드 배포.
+   화면의 실사/3D 토글은 숨겼고, 실사 코드·에셋은 그대로 남겨 둔다.
+   새 촬영본으로 실사 모드를 되살릴 때는 이 값을 true 로 바꾸고
+   configurator.html 의 #modeSwitch hidden/display:none 만 지우면 된다. */
+const PHOTO_MODE_ENABLED = false;
 
 /* ---- 최소 제작 규격 ----
    한 변은 1,500mm 이상, 두 변 중 긴 변은 1,800mm 이상이어야 한다(최소 1,500×1,800).
@@ -340,7 +346,7 @@ function applyQueryParams(){
   if (q.get('lm') === 'rail' || q.get('lm') === 'cob') lightAuto = false;
 }
 /* 관리자·견적 안내 링크가 3D 뷰로 바로 열어 달라고 하면 그 뷰로 시작한다.
-   view=3d(또는 exterior/interior/door/top) · 파라미터가 없으면 지금처럼 실사(photo) 기본 */
+   view=3d(또는 exterior/interior/door/top) · 파라미터가 없으면 3D 기본 */
 function applyViewParam(){
   const q = new URLSearchParams(location.search);
   const v = String(q.get('view') || '').toLowerCase();
@@ -4428,6 +4434,8 @@ function syncPhotoOutHinge(){
   }
 }
 function setView(name, force = false){
+  /* 3D 단독 모드 — 실사 뷰 요청(토글·저장값·링크)은 조용히 3D 외관으로 돌린다 */
+  if (!PHOTO_MODE_ENABLED && (name === 'photo' || name === 'photo-out')) name = 'exterior';
   state.view = name;
   quickView = '';
   syncQuickViews();
@@ -4747,8 +4755,8 @@ function start(){
   initControls();
   onResize();
   rebuild();
-  setView('photo', true);
-  applyViewParam();   /* view=3d 로 들어오면 3D 뷰로 — 없으면 실사 그대로 */
+  setView('exterior', true);
+  applyViewParam();   /* view=3d 로 들어오면 그 3D 뷰로 — 없으면 3D 외관 기본 */
   tick();
   window.__beo = { THREE, scene, camera, state, rebuild, setView, cam, camTarget,
                    applyQuickView, quickViewSettings,

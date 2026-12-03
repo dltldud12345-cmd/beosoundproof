@@ -108,17 +108,19 @@
     </button>
 
     <div class="views-wrap" style="position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:10;display:flex;gap:8px;align-items:center;max-width:calc(100% - 24px);">
-      <div class="views" id="modeSwitch" role="group" aria-label="보기 방식" style="position:static;transform:none;flex-shrink:0;">
-        <button type="button" data-mode="photo" aria-pressed="true">실사</button>
-        <button type="button" data-mode="3d" aria-pressed="false">3D</button>
+      <!-- 실사/3D 전환 토글 — 2026-12-03 3D 단독 모드 배포로 화면에서 숨김(코드·실사 에셋은 그대로 유지).
+           실사 모드를 되살릴 때는 아래 hidden·style="display:none" 만 지우고 configurator.js 의 PHOTO_MODE_ENABLED 를 true 로 바꾸면 됩니다. -->
+      <div class="views" id="modeSwitch" role="group" aria-label="보기 방식" hidden aria-hidden="true" style="position:static;transform:none;flex-shrink:0;display:none;">
+        <button type="button" data-mode="photo" aria-pressed="false">실사</button>
+        <button type="button" data-mode="3d" aria-pressed="true">3D</button>
       </div>
       <div class="views" id="subViews" role="group" aria-label="시점 전환" style="position:static;transform:none;">
-        <button type="button" data-view="photo" data-group="photo" aria-pressed="true">내부</button>
-        <button type="button" data-view="photo-out" data-group="photo" aria-pressed="false">외부</button>
-        <button type="button" data-view="exterior" data-group="3d" aria-pressed="false" style="display:none">외관</button>
-        <button type="button" data-view="interior" data-group="3d" aria-pressed="false" style="display:none">내부</button>
-        <button type="button" data-view="door" data-group="3d" aria-pressed="false" style="display:none">문</button>
-        <button type="button" data-view="top" data-group="3d" aria-pressed="false" style="display:none">위</button>
+        <button type="button" data-view="photo" data-group="photo" aria-pressed="false" style="display:none">내부</button>
+        <button type="button" data-view="photo-out" data-group="photo" aria-pressed="false" style="display:none">외부</button>
+        <button type="button" data-view="exterior" data-group="3d" aria-pressed="true">외관</button>
+        <button type="button" data-view="interior" data-group="3d" aria-pressed="false">내부</button>
+        <button type="button" data-view="door" data-group="3d" aria-pressed="false">문</button>
+        <button type="button" data-view="top" data-group="3d" aria-pressed="false">위</button>
       </div>
     </div>
 
@@ -239,7 +241,7 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script type="module" src="assets/configurator.js?v=20261203b"></script>
+<script type="module" src="assets/configurator.js?v=20261203c"></script>
 <noscript>
   <style>.panel-body{display:none}.panel-foot{display:none}</style>
   <p style="padding:20px">3D 견적 시뮬레이터는 자바스크립트가 필요합니다. 전화 상담 <a href="tel:01030015906">010-3001-5906</a> 으로 문의해 주세요.</p>
