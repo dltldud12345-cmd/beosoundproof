@@ -701,8 +701,8 @@
   .ps-badge.ok{background:#E7F3E9;color:#1F6B36}
   .ps-badge.no{background:#FDECE7;color:#A33A1F}
 
-  .ps-acts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px}
-  @media (max-width:720px){ .ps-acts{grid-template-columns:1fr 1fr} .ps-acts .ps-act.blue{grid-column:1 / -1} }
+  .ps-acts{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  @media (max-width:720px){ .ps-acts{gap:6px} .ps-acts .ps-act{font-size:11.5px;padding:12px 8px} }
   /* 📄 이대로 견적서 만들기 — 줄 전체를 쓰는 주 버튼 (390px에서도 글자가 잘리지 않게) */
   .ps-act.quote{grid-column:1 / -1;background:#14243A;border-color:#14243A;color:#F7F3EB;font-size:13px;padding:14px 10px;letter-spacing:-.01em}
   .ps-act.quote:hover{background:#1E344F;border-color:#1E344F;color:#fff}
@@ -4434,6 +4434,7 @@ function openContractModal(q){
       if (opts.length) out.push("· 옵션: " + optLine);
       out.push("· 일정: (희망일) 작업 시작 — 오전 9시 도착 기준");
       out.push("· 총액: " + krwPS(m.p.total) + " (부가세 포함)");
+      out.push("· 3D 미리보기: " + psSimUrl());
       out.push("· 계약금: " + krwPS(Math.round(m.p.total * 0.5)) + " / 잔금: " + krwPS(m.p.total - Math.round(m.p.total * 0.5)));
       out.push("· 입금: 기업은행 301-115608-04-019 (예금주 이시영/베오방음)");
       out.push("· 제작·설치 약 2주 소요, 일정은 협의 후 확정됩니다.");
@@ -4444,6 +4445,7 @@ function openContractModal(q){
       if (opts.length) out.push("· 옵션 (부가세 포함): " + optLine);
       out.push("· 총액: 부가세 포함 " + krwPS(m.p.total));
       out.push("· 계약금 50%: " + krwPS(Math.round(m.p.total * 0.5)));
+      out.push("· 3D 미리보기: " + psSimUrl());
       out.push("· 진행 원하시면 편한 날짜 알려주세요 :)");
     }
     return out.join("\n");
@@ -4514,6 +4516,26 @@ function openContractModal(q){
   function psDocSpecText(){
     return psGradeOf(PS.grade).t + " · " + psDocDimText() + " mm · " + psDocShipText();
   }
+  /* 🧊 3D 미리보기 링크 — 규격·시창·프로젝트창을 시뮬레이터에 그대로 넘긴다.
+     configurator.js applyQueryParams 가 읽는 키: w·d(외경 mm) · ws(시창 none/600x800/800x800/1200x800/double1200)
+     · wn(시창 벽 left/back/right) · pj(in = 프로젝트창) · view(3d = 3D 뷰로 바로 열기, 없으면 실사 기본) */
+  var PS_SIM_WIN = [
+    { k: "dblwin",  v: "double1200" },
+    { k: "win1200", v: "1200x800" },
+    { k: "win800",  v: "800x800" },
+    { k: "win600",  v: "600x800" }
+  ];
+  function psSimUrl(){
+    var dim = psDims(), q = [];
+    q.push("w=" + Math.round(dim.w));
+    q.push("d=" + Math.round(dim.d));
+    var win = "";
+    for (var i = 0; i < PS_SIM_WIN.length; i++){ if (PS[PS_SIM_WIN[i].k]){ win = PS_SIM_WIN[i].v; break; } }
+    if (win){ q.push("ws=" + win); q.push("wn=left"); }
+    if (PS.project) q.push("pj=in");
+    q.push("view=3d");
+    return "https://beosoundproof.com/configurator.html?" + q.join("&");
+  }
   function psDocOptions(){
     var out = PS_DOC_BASE_OPTS.slice();
     PS_OPTS.forEach(function(o){ if (PS[o.k] && PS_DOC_OPTS[o.k]) out.push(PS_DOC_OPTS[o.k]); });
@@ -4545,6 +4567,7 @@ function openContractModal(q){
     d.options = psDocOptions();
     d.notes = psDocNotes();
     d.quoteId = ""; d.docKey = "";
+    d.simUrl = psSimUrl();
     d.docNo = qiDocNo("견적서");
     return d;
   }
@@ -4688,7 +4711,8 @@ function openContractModal(q){
       + '    <button type="button" class="ps-act quote" data-ps-doc="1">📄 이대로 견적서 만들기</button>'
       + '    <button type="button" class="ps-act" data-ps-copy="short">📝 간단 견적 복사</button>'
       + '    <button type="button" class="ps-act solid" data-ps-copy="full">📗 예약 확정 복사</button>'
-      + '    <button type="button" class="ps-act blue" data-ps-blueprint="1">📐 이 규격 도면 보기</button>'
+      + '    <button type="button" class="ps-act blue" data-ps-sim="1">🧊 3D 미리보기</button>'
+      + '    <button type="button" class="ps-act" data-ps-blueprint="1">📐 이 규격 도면 보기</button>'
       + '  </div>'
       + '  <div class="ps-docbar">'
       + '    <p class="ps-note">💾 견적서 창의 ‘저장’을 누르면 이 기기에 남고, 저장한 문서는 목록에서 다시 엽니다.</p>'
@@ -4773,6 +4797,9 @@ function openContractModal(q){
     });
     Array.prototype.forEach.call(app.querySelectorAll("[data-ps-docs]"), function(b){
       b.addEventListener("click", function(){ psOpenSavedDocs(); });
+    });
+    Array.prototype.forEach.call(app.querySelectorAll("[data-ps-sim]"), function(b){
+      b.addEventListener("click", function(){ window.open(psSimUrl(), "_blank", "noopener"); });
     });
   }
   /* 가격 입력 중에는 KPI만 다시 계산 (포커스 유지) */
@@ -5754,7 +5781,7 @@ function qdocPersist(d){
    · withCustomer = 직접 만든 문서(카드 없음)를 그대로 되살릴 때 */
 function qiApplySaved(base, saved, withCustomer){
   var keys = ["kind", "pay", "qtype", "isNew", "items", "options", "notes", "headline", "vatIncluded",
-   "deposit", "spec", "fromSpec", "toSpec", "docNo", "docKey"];
+   "deposit", "spec", "fromSpec", "toSpec", "docNo", "docKey", "simUrl"];
   if (withCustomer) keys = keys.concat(["name", "phone", "date", "workDate", "place"]);
   keys.forEach(function(k){
     if (!saved || saved[k] === undefined) return;
@@ -5966,6 +5993,13 @@ function qiRenderBody(){
     + '</div><p class="qi-hint">' + (d.quoteId
         ? '카드에서 다시 열면 저장한 품목·옵션·특약·유형·결제수단이 그대로 복원됩니다 · 초기화를 누르면 원래 접수값으로 돌아갑니다.'
         : '이 기기에만 저장됩니다(외부 전송 없음) · 아래 ‘저장한 문서’에서 다시 열 수 있습니다.') + '</p></div>');
+  if (d.simUrl) h.push('<div class="qi-sec"><h4>🧊 3D 미리보기</h4>'
+    + '<p class="qi-hint">이 사양 그대로 열리는 링크입니다 — ‘계약 안내 복사’ 문구에 함께 들어갑니다.</p>'
+    + '<div class="qi-chips">'
+    + '<button type="button" class="qi-btn-sm" data-qi-simopen="1">🧊 3D로 열기</button>'
+    + '<button type="button" class="qi-chip" data-qi-simcopy="1">🔗 링크 복사</button>'
+    + '<button type="button" class="qi-chip" data-qi-guidecopy="1">📋 계약 안내 복사</button>'
+    + '</div><p class="qi-hint" style="word-break:break-all">' + qiEsc(d.simUrl) + '</p></div>');
   h.push('<div class="qi-sec"><h4>설치 유형</h4><div class="qi-chips">'
     + QI_TYPES.map(function(t){
         return '<button type="button" class="qi-chip' + (d.qtype === t ? " on" : "") + '" data-qi-type="' + t + '">' + t + '</button>';
@@ -6089,6 +6123,18 @@ function qiOpenDoc(d, subText){
   document.getElementById("qi-body").scrollTop = 0;
   qiRenderBody();
 }
+/* 고객 안내용 짧은 문구 — 사양·금액·3D 링크를 한 번에. 금지어는 qiClean 이 걸러낸다 */
+function qiGuideText(d){
+  var t = qiTotals(d);
+  var out = ["[베오방음] 방음부스 " + (d.kind || "견적서") + " 안내"];
+  var spec = String(d.spec || "").trim() || String(((d.items || [])[0] || {}).spec || "").trim();
+  if (spec) out.push("· 사양: " + qiClean(spec).trim());
+  if (t.total) out.push("· 금액: " + qiNum(t.total) + "원 (부가세 포함)");
+  if (d.deposit && t.total) out.push("· 계약금: " + qiNum(d.deposit) + "원 / 잔금: " + qiNum(t.total - d.deposit) + "원");
+  if (d.simUrl) out.push("· 3D 미리보기: " + d.simUrl);
+  out.push("· 진행 원하시면 편한 날짜 알려주세요.");
+  return out.join("\n");
+}
 function qiSaveName(){
   var d = qiDoc(QI);
   return "베오방음_" + d.kind + "_" + (String(QI.name || "").replace(/[\\/:*?"<>|\s]/g, "") || "고객") + "_" + String(QI.date || "").replace(/-/g, "") + ".png";
@@ -6200,6 +6246,9 @@ function qiPreviewModal(cv, name, title){
       refresh(); return;
     }
     if (el.hasAttribute("data-qi-savedoc")){ qiSaveDoc(); return; }
+    if (el.hasAttribute("data-qi-simopen")){ if (QI.simUrl) window.open(QI.simUrl, "_blank", "noopener"); return; }
+    if (el.hasAttribute("data-qi-simcopy")){ if (QI.simUrl) copyText(QI.simUrl, "3D 미리보기 링크 복사 완료"); return; }
+    if (el.hasAttribute("data-qi-guidecopy")){ copyText(qiGuideText(QI), "계약 안내 문구 복사 완료"); return; }
     if (el.hasAttribute("data-qi-reload")){
       var rawQ = QI.quoteId ? quoteById(QI.quoteId) : null;
       if (!rawQ){ toast("원본 접수 건을 찾지 못했습니다"); return; }

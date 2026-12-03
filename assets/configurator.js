@@ -313,6 +313,17 @@ function applyQueryParams(){
   /* 조명 방식이 파라미터로 명시되면 그 값을 그대로 존중 — 자동 규칙이 처음부터 덮지 않게 */
   if (q.get('lm') === 'rail' || q.get('lm') === 'cob') lightAuto = false;
 }
+/* 관리자·견적 안내 링크가 3D 뷰로 바로 열어 달라고 하면 그 뷰로 시작한다.
+   view=3d(또는 exterior/interior/door/top) · 파라미터가 없으면 지금처럼 실사(photo) 기본 */
+function applyViewParam(){
+  const q = new URLSearchParams(location.search);
+  const v = String(q.get('view') || '').toLowerCase();
+  const map = { '3d': 'exterior', 'exterior': 'exterior', 'interior': 'interior', 'door': 'door', 'top': 'top' };
+  const target = map[v];
+  if (!target) return false;
+  setView(target, true);
+  return true;
+}
 
 /* ============================ [3] UI ============================ */
 const panel = $('#panelBody');
@@ -4709,6 +4720,7 @@ function start(){
   onResize();
   rebuild();
   setView('photo', true);
+  applyViewParam();   /* view=3d 로 들어오면 3D 뷰로 — 없으면 실사 그대로 */
   tick();
   window.__beo = { THREE, scene, camera, state, rebuild, setView, cam, camTarget,
                    applyQuickView, quickViewSettings,
