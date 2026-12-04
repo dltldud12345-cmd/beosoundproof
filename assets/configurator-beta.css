@@ -258,7 +258,7 @@ img{max-width:100%;display:block}
 
 .sec{padding:17px 22px;border-bottom:1px solid var(--line-soft)}
 .sec-h{display:flex;align-items:baseline;gap:9px;margin-bottom:12px}
-.sec-h .n{font-size:10px;font-weight:800;letter-spacing:.1em;color:var(--accent)}
+.sec-h .n{flex:none;min-width:25px;font-size:10px;font-weight:800;letter-spacing:.1em;color:var(--accent)}
 .sec-h h2{font-size:13.5px;font-weight:800;letter-spacing:-.02em;flex:1}
 .sec-h .tag{font-size:10.5px;color:var(--muted);font-weight:600}
 .sec-val{display:none}
@@ -284,8 +284,8 @@ img{max-width:100%;display:block}
 
 /* sliders */
 .sliders{margin-top:12px;display:grid;gap:6px}
-.sl-row{display:grid;grid-template-columns:34px 1fr 84px;align-items:center;gap:10px}
-.sl-row .lb{font-size:11px;font-weight:700;color:var(--body)}
+.sl-row{display:grid;grid-template-columns:max-content 1fr 84px;align-items:center;gap:10px}
+.sl-row .lb{font-size:11px;font-weight:700;color:var(--body);white-space:nowrap}
 .sl-row .vl{
   font-size:12px;font-weight:800;letter-spacing:-.01em;text-align:right;
   font-variant-numeric:tabular-nums;color:var(--ink);
@@ -546,6 +546,7 @@ input[type="range"]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;b
 .lead-msg.ok{color:var(--accent-dark)}
 .lead .btn{width:100%;margin-top:9px;padding:13px 16px}
 .lead-done{margin-top:14px;padding:16px;border-radius:14px;background:var(--accent-tint);border:1px solid #C9E4DC;display:grid;gap:4px}
+.lead-done[hidden]{display:none}
 .lead-done b{font-size:14px;font-weight:800;color:var(--accent-dark)}
 .lead-done span{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;font-weight:700;color:var(--ink-2)}
 .lead-done p{margin:2px 0 0;font-size:10.5px;color:var(--body);line-height:1.55}
@@ -894,7 +895,7 @@ body.fs-lock,html.fs-lock{overflow:hidden!important;overscroll-behavior:none;hei
 /* ---------------- 접이식 섹션 (PC·모바일 공통) ---------------- */
 .sec.xsec{padding:0}
 .xsec-h{
-  margin:0;padding:15px 18px 14px;cursor:pointer;-webkit-tap-highlight-color:transparent;
+  margin:0;padding:15px 22px 14px;cursor:pointer;-webkit-tap-highlight-color:transparent;
   align-items:center;gap:8px;
 }
 .xsec-h h2{flex:0 1 auto;white-space:nowrap}
@@ -910,11 +911,11 @@ body.fs-lock,html.fs-lock{overflow:hidden!important;overscroll-behavior:none;hei
 }
 .xsec-arw svg{width:13px;height:13px}
 .sec.xsec.open .xsec-arw{transform:rotate(180deg);background:var(--cream);color:var(--ink)}
-.xsec-b{padding:0 18px 18px}
+.xsec-b{padding:0 22px 18px}
 .xsec-b[hidden]{display:none}
 @media (max-width:900px){
-  .xsec-h{padding:13px 16px;min-height:48px}
-  .xsec-b{padding:0 16px 16px}
+  .xsec-h{padding:13px 18px;min-height:48px}
+  .xsec-b{padding:0 18px 16px}
 }
 
 /* 체험 섹션 — 따뜻한 종이 톤 + 왼쪽 라인 */
@@ -949,7 +950,9 @@ body.fs-lock,html.fs-lock{overflow:hidden!important;overscroll-behavior:none;hei
 .lab-row2{display:grid;grid-template-columns:1.25fr 1fr;gap:10px;margin-top:14px}
 .lab-key-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:6px}
 .lab-key-h b{font-size:12px;font-weight:800;letter-spacing:-.02em}
-.lab-key-h span{font-size:10px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+.lab-key-h span{font-size:10px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+/* 키 값은 라벨 바로 뒤에 붙여 두고(오른쪽 끝에 몰리면 옆 '캐릭터'와 붙어 보임) */
+.lab-key .lab-key-h{justify-content:flex-start;gap:6px}
 .lab-keyseg{width:100%}
 .lab-keyseg button{flex:1;padding:7px 0;font-size:11.5px;font-variant-numeric:tabular-nums}
 .lab-char .lab-sw{
@@ -1148,11 +1151,13 @@ body.fs-lock,html.fs-lock{overflow:hidden!important;overscroll-behavior:none;hei
 
 @media (max-width:900px){
   .lab-inst{grid-template-columns:repeat(3,1fr)}
-  .lab-row2{grid-template-columns:1fr 1fr;gap:8px}
+  .lab-row2{grid-template-columns:1fr 1fr;gap:14px}
 }
 @media (max-width:400px){
   .lab-inst-b small{display:none}
-  .lab-inst-b{grid-template-columns:16px 1fr;row-gap:0;padding:8px 7px}
+  /* 작은 화면에서는 설명줄을 숨기므로 한 줄로 — 아이콘·이름이 카드 가운데에 오도록 */
+  .lab-inst-b{grid-template-columns:16px 1fr;grid-template-rows:auto;row-gap:0;column-gap:6px;padding:9px 7px}
+  .lab-inst-b svg{grid-row:auto;width:16px;height:16px}
   .lab-inst-b b{font-size:11px}
 }
 

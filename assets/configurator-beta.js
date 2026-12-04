@@ -713,7 +713,7 @@ function posBlock(kind){
 function buildPanel(){
   panel.innerHTML = `${labSectionHTML()}` + `
     <section class="sec" style="background:var(--cream)">
-      <div class="sec-h"><h2>추천 조합으로 시작</h2><span class="tag">색만 먼저 바꿔보기</span></div>
+      <div class="sec-h"><span class="n">추천</span><h2>추천 조합으로 시작</h2><span class="tag">색만 먼저 바꿔보기</span></div>
       <div class="presets">
         ${PRESETS.map(p => `<button type="button" class="preset" data-preset="${p.id}" aria-pressed="false">
           <span class="sw">${p.sw.map(c => `<i style="background:${c}"></i>`).join('')}</span>${p.label}
