@@ -343,29 +343,45 @@ function acLayout(){
   return { W, D, traps, skipped, diff, diffSkip, cloud, cloudSkip };
 }
 
-/* ---- 레일등 ㄷ자 배치 (2026-12-04 대표님 승인) ----
-   문(정면, +Z) 쪽을 뺀 좌·뒤·우 3면을 벽 안쪽면에서 400mm 이격.
-   뒤 레일은 좌·우 이격선 교차점 사이(내부 폭 − 800),
-   좌·우 레일은 그 교차점에서 문 쪽 안쪽면 100mm 앞까지(내부 깊이 − 500).
-   스팟 헤드는 각 변 500mm당 1개. 좌표는 부스 로컬(m). */
+/* ---- 레일등 ㄷ자 배치 (2026-12-04 대표님 방향 정정) ----
+   "문이 걸리적거리는 면을 제외하고 해야지" — 문 면은 넣고 **경첩 쪽 벽**을 뺀 3면.
+   · 문 반대면 · 옆면 : 벽 안쪽면에서 400mm 이격, 양 끝 400 교차점 사이
+   · 문 면            : 옆면 교차점 ~ 문 개구부 앞 100mm (문 열림 반경은 비운다)
+   ㄱ자 코너 커넥터는 두 레일이 실제로 만나는 모서리만. 스팟 헤드는 각 변 500mm당 1개.
+   좌표는 부스 로컬(m). front 벽은 rotY=π 로 그려져 로컬 x 가 월드 x 와 뒤집힌다. */
 function railUPlan(){
   const W = innerDims().w / 1000, D = innerDims().d / 1000;
-  const INSET = 0.40, END = 0.10;
+  const INSET = 0.40, END = 0.10, MINRUN = 0.25;
   const X0 = -W/2 + INSET, X1 = W/2 - INSET;
   const Z0 = -D/2 + INSET, Z1 = D/2 - INSET;
-  const mk = (k, x0, z0, x1, z1, ax, az) => {
+  /* 문 개구부 — 로컬 스팬 좌표. 벽 그룹이 rotY=π 라 월드 x = -로컬 x */
+  const d0 = doorX0Of(), d1 = d0 + DOOR_W;
+  const wA = Math.min(-d0, -d1), wB = Math.max(-d0, -d1);   // 월드 x 구간
+  const hingeRight = state.hinge === 'right';
+  const hingeX = hingeRight ? -Math.min(d0, d1) : -Math.max(d0, d1);
+  const exK = (hingeX > 0) ? 'right' : 'left';              // 문이 열려 붙는 벽 = 제외 면
+  const sideK = (exK === 'right') ? 'left' : 'right';
+  const mk = (k, x0, z0, x1, z1) => {
     const len = Math.hypot(x1-x0, z1-z0);
+    const ax = k === 'left' ? -1 : (k === 'right' ? 1 : 0);
+    const az = k === 'back' ? -1 : (k === 'front' ? 1 : 0);
     return { k, x0, z0, x1, z1, len, ax, az,
              heads: Math.max(1, Math.round(len*1000/500)) };
   };
-  const runs = [
-    mk('left',  X0, Z0, X0, Math.max(Z0 + 0.1, D/2 - END), -1, 0),
-    mk('back',  X0, Z0, X1, Z0, 0, -1),
-    mk('right', X1, Z0, X1, Math.max(Z0 + 0.1, D/2 - END), 1, 0)
-  ];
-  return { W, D, INSET, END, runs, heads: runs.reduce((a,r)=> a + r.heads, 0) };
-}
-const PRESETS = [
+  const runs = [ mk('back', X0, Z0, X1, Z0), mk(sideK, sideK==='left'?X0:X1, Z0, sideK==='left'?X0:X1, Z1) ];
+  /* 문 면 — 옆면 교차점에서 문 앞 END 까지 */
+  const fa = (sideK === 'left') ? X0 : (wB + END);
+  const fb = (sideK === 'left') ? (wA - END) : X1;
+  if (fb - fa >= MINRUN) runs.push(mk('front', fa, Z1, fb, Z1));
+  const side = runs[1];
+  const corners = [];
+  [[side.x0, side.z0], [side.x1, side.z1]].forEach(([cx, cz])=>{
+    if (runs.some(r => r !== side && (Math.hypot(r.x0-cx, r.z0-cz) < 0.002 || Math.hypot(r.x1-cx, r.z1-cz) < 0.002)))
+      corners.push({ x: cx, z: cz });
+  });
+  return { W, D, INSET, END, runs, corners, exK, sideK,
+           heads: runs.reduce((a,r)=> a + r.heads, 0) };
+}const PRESETS = [
   { id:'studio', label:'스튜디오 베스트', sw:['#D8C6A6','#E0CBA6','#C6A47E'], set:{ artboard:'beige',  slat:'maple',     floor:'oak',   light:'cob4000' } },
   { id:'clean',  label:'클린 화이트',     sw:['#F2EEE5','#DFDBD0','#E4DDD0'], set:{ artboard:'white',  slat:'whitewash', floor:'pine',  light:'cob4000' } },
   { id:'dark',   label:'모던 다크',       sw:['#AEAFAC','#5B483A','#C6A47E'], set:{ artboard:'gray_l', slat:'dark',      floor:'oak',   light:'cob4000' } },
@@ -1126,7 +1142,7 @@ function specRows(){
   rows.push({ k:'몰딩', v:mold.label, chg:false, chip:mold.hex, sub:'아트보드 색 연동 자동' });
   const slatPosLabel = state.slatPos === 'left' ? '좌측' : (state.slatPos === 'right' ? '우측' : '후면');
   rows.push({ k:'라인타공', v:`${s.label} · ${slatPosLabel}` + (s.code ? ` (${s.code})` : ''), chg:(state.slat !== DEFAULTS.slat || (state.slatPos && state.slatPos !== 'back')), chip:s.hex, sub:'1면' });
-  rows.push({ k:'조명', v:(state.light === 'rail' ? '레일등' : (state.light === 'rail_u' ? '레일등 ㄷ자 · 3면' : 'COB 매립등 2구 · 주백색 4000K')), chg:state.light !== defaultLight(), chip:'', sub:(state.light === 'rail_u' ? '문 쪽 제외 · 400 이격 · 스팟 '+railUPlan().heads+'개' : (state.light === 'rail' ? (railRequired() ? '내부 '+fmt(slatLineLen())+'mm · 자동 레일' : '천장 트랙') : '')) });
+  rows.push({ k:'조명', v:(state.light === 'rail' ? '레일등' : (state.light === 'rail_u' ? '레일등 ㄷ자 · 경첩 쪽 제외' : 'COB 매립등 2구 · 주백색 4000K')), chg:state.light !== defaultLight(), chip:'', sub:(state.light === 'rail_u' ? '경첩 쪽 제외 · 400 이격 · 스팟 '+railUPlan().heads+'개' : (state.light === 'rail' ? (railRequired() ? '내부 '+fmt(slatLineLen())+'mm · 자동 레일' : '천장 트랙') : '')) });
   rows.push({ k:'중앙등', v:pick(LEDTEMP, state.ledTemp).label, chg:state.ledTemp !== DEFAULTS.ledTemp, chip:pick(LEDTEMP, state.ledTemp).hex, sub:'천장 원형' });
   rows.push({ k:'바닥', v:f.label, chg:state.floor !== DEFAULTS.floor, chip:f.hex, sub:'강화마루' });
   rows.push({ k:'문', v:`${d.label} · ${state.hinge === 'right' ? '우경첩' : '좌경첩'}`, chg:(state.door !== DEFAULTS.door || state.hinge !== 'right'), chip:'', sub:'시스템도어' });
@@ -3395,23 +3411,26 @@ function buildLights(plan){
       }
     });
 
-    /* ㄱ자 코너 커넥터 2개 — 뒤 레일 양 끝에서 좌·우 레일로 90° */
+    /* ㄱ자 코너 커넥터 — 두 레일이 만나는 모서리(옆면 양 끝)에만 */
     const rb = U.runs.find(r => r.k === 'back') || U.runs[1];
-    if (rb){
-      [rb.x0, rb.x1].forEach(cx => {
-        const L = 0.06, t = 0.034;
-        const a = new THREE.Mesh(new THREE.BoxGeometry(t, 0.031, L), trackMat);
-        a.position.set(cx, yTrack, rb.z0 + L/2 - t/2);
-        group.add(a);
-        const b = new THREE.Mesh(new THREE.BoxGeometry(L, 0.031, t), trackMat);
-        b.position.set(cx + (cx < 0 ? L/2 - t/2 : -(L/2 - t/2)), yTrack, rb.z0);
-        group.add(b);
-        const j = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.033, 0.052),
-          stdMat({ color: 0x1E2124, roughness: 0.5, metalness: 0.65 }));
-        j.position.set(cx, yTrack, rb.z0);
-        group.add(j);
-      });
-    }
+    (U.corners || []).forEach(c => {
+      const L = 0.06, t = 0.034;
+      const sz = (c.z <= -U.D/2 + 0.01) ? 1 : -1;                    // 뒤 코너 → +z, 앞 코너 → -z
+      const hR = U.runs.find(r => r.k !== U.sideK && Math.abs((r.z0 + r.z1)/2 - c.z) < 0.003);
+      const sx = hR ? (Math.abs(c.x - hR.x0) < 0.003
+                        ? (hR.x1 >= hR.x0 ? 1 : -1)
+                        : (hR.x1 >= hR.x0 ? -1 : 1)) : 1;
+      const a = new THREE.Mesh(new THREE.BoxGeometry(t, 0.031, L), trackMat);
+      a.position.set(c.x, yTrack, c.z + sz*(L/2 - t/2));
+      group.add(a);
+      const b = new THREE.Mesh(new THREE.BoxGeometry(L, 0.031, t), trackMat);
+      b.position.set(c.x + sx*(L/2 - t/2), yTrack, c.z);
+      group.add(b);
+      const j = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.033, 0.052),
+        stdMat({ color: 0x1E2124, roughness: 0.5, metalness: 0.65 }));
+      j.position.set(c.x, yTrack, c.z);
+      group.add(j);
+    });
 
     parts.lightAnchor = new THREE.Vector3((rb ? (rb.x0 + rb.x1)/2 : 0), H - 0.09, (rb ? rb.z0 : -U.D/2 + U.INSET));
     const led = buildRoundLed();

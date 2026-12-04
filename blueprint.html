@@ -769,7 +769,7 @@
       </div>
       <p class="note-small" id="cobNote">—</p>
       <div id="cobFit"></div>
-      <p class="note-small">조명 방식은 <b>라인타공 면 내부 유효 길이 2,100 ㎜ 이상 → 레일등</b> · <b>미만 → COB 2구</b>로 자동으로 잡힙니다(직접 누르면 그 선택 유지). COB 매립등 <b>2구</b>(Ø55 · 2인치)는 항상 <b>라인타공 면 상단 천장</b>에 두고, <b>벽 안쪽면에서 200㎜(20cm)</b> 띄운 뒤 그 면의 <b>내부 유효 길이 1/3 · 2/3</b> 지점에 놓습니다. <b>레일등</b>은 같은 면에서 <b>벽 안쪽면 400㎜(40cm)</b> 이격해 내부 길이 가운데에 걸고, 길이는 내부 <b>2100 미만 → 1m · 2100~2699 → 1.5m · 2700 이상 → 2m</b>로 자동 추천하며 스팟 헤드는 <b>1m 2개 · 1.5m 3개 · 2m 4개</b>(레일 500 ㎜당 1개)입니다. <b>레일등 ㄷ자</b>는 <b>문 쪽(정면)을 뺀 3면</b> 천장에 각 벽 안쪽면 <b>400 ㎜ 이격</b>으로 3줄을 두고, 뒤(문 반대면) 레일 양 끝을 <b>ㄱ자 코너 커넥터 2개</b>로 좌·우 레일과 직각 연결합니다. 뒤 레일은 좌·우 이격선 사이(<b>내부 폭 − 800</b>), 좌·우 레일은 그 교차점에서 <b>문 쪽 안쪽면 100 ㎜ 앞</b>까지(<b>내부 깊이 − 500</b>)이고, 스팟 헤드는 <b>각 변 500 ㎜당 1개</b>입니다. <b>천장 정중앙</b>에는 세 방식 모두 <b>중앙등 1구</b>를 표시하고, 발주표는 라인타공 면을 빼고 <b>나머지 3면 + 천장</b>만 산출합니다.</p>
+      <p class="note-small">조명 방식은 <b>라인타공 면 내부 유효 길이 2,100 ㎜ 이상 → 레일등</b> · <b>미만 → COB 2구</b>로 자동으로 잡힙니다(직접 누르면 그 선택 유지). COB 매립등 <b>2구</b>(Ø55 · 2인치)는 항상 <b>라인타공 면 상단 천장</b>에 두고, <b>벽 안쪽면에서 200㎜(20cm)</b> 띄운 뒤 그 면의 <b>내부 유효 길이 1/3 · 2/3</b> 지점에 놓습니다. <b>레일등</b>은 같은 면에서 <b>벽 안쪽면 400㎜(40cm)</b> 이격해 내부 길이 가운데에 걸고, 길이는 내부 <b>2100 미만 → 1m · 2100~2699 → 1.5m · 2700 이상 → 2m</b>로 자동 추천하며 스팟 헤드는 <b>1m 2개 · 1.5m 3개 · 2m 4개</b>(레일 500 ㎜당 1개)입니다. <b>레일등 ㄷ자</b>는 <b>문이 열려 걸리는 경첩 쪽 벽만 빼고</b> 나머지 3면 천장에 각 벽 안쪽면 <b>400 ㎜ 이격</b>으로 깔고, 두 레일이 만나는 모서리에만 <b>ㄱ자 코너 커넥터</b>를 씁니다. 문 반대면은 양옆 이격선 사이(<b>내부 − 800</b>), 옆면은 두 교차점 사이(<b>내부 − 800</b>), 문 면은 옆면 교차점에서 <b>문 개구부 앞 100 ㎜</b>까지입니다 — 문 열림 반경은 비웁니다. 스팟 헤드는 <b>각 변 500 ㎜당 1개</b>입니다. <b>천장 정중앙</b>에는 세 방식 모두 <b>중앙등 1구</b>를 표시하고, 발주표는 라인타공 면을 빼고 <b>나머지 3면 + 천장</b>만 산출합니다.</p>
     </section>
 
     <section class="card">
@@ -1247,64 +1247,11 @@ function buildModel(inp){
   const railHeadN = Math.max(2, Math.round(railLen/500));
   const railHeadK = Array.from({length: railHeadN}, (_, i)=> (i + 0.5)/railHeadN);   // 레일 시작 0 ~ 끝 1
 
-  /* --- 레일등 ㄷ자 (rail_u) — 2026-12-04 대표님 승인 -----------------------
-     문 쪽(정면)을 뺀 3면의 천장에만 깐다. 각 벽 안쪽면에서 400 ㎜ 이격.
-     · 문 반대면(가운데 변) : 양옆 이격선 교차점 사이 — 내부 폭(깊이) − 800
-     · 문과 만나는 양옆 변   : 교차점에서 문 쪽 안쪽면 100 ㎜ 앞까지 — 내부 − 500
-       (100 = 문 쪽 끝단 여백 · 끝단 캡)
-     가운데 변 양 끝에 ㄱ자 코너 커넥터 2개로 양옆 레일과 직각 연결한다.
-     스팟 헤드는 각 변 실시공 길이 500 ㎜당 1개(최소 1개), 주문은
-     유효 길이 2700↑ 2m / 2100~2699 1.5m / 2100↓ 1m 모듈로 잡고 현장 실측대로 재단.
-     좌표는 내부 기준 — x = 좌벽 안쪽면 0, y = 뒷벽 안쪽면 0 (㎜).                  */
-  const railU = (()=>{
-    const INSET = 400, END = 100;
-    const X0 = INSET, X1 = Math.max(X0 + 100, clearW - INSET);
-    const Y0 = INSET, Y1 = Math.max(Y0 + 100, clearD - INSET);
-    const runs = [];
-    const add = (k, x0, y0, x1, y1, mA, mB) => {
-      const len = Math.max(100, Math.round(Math.hypot(x1-x0, y1-y0)/10)*10);
-      const heads = Math.max(1, Math.round(len/500));
-      const std = len >= 2700 ? 2000 : (len >= 2100 ? 1500 : 1000);
-      runs.push({ k, x0, y0, x1, y1, len, mA, mB, heads, std,
-                  cut: len < std,            // 주문 모듈보다 짧아 현장 재단
-                  aim: k==='back' ? [0,-1] : k==='front' ? [0,1] : k==='left' ? [-1,0] : [1,0] });
-    };
-    const exK = (['front','back','left','right'].indexOf(doorSide) >= 0) ? doorSide : 'front';
-    if(exK === 'front' || exK === 'back'){
-      const mid = (exK === 'front') ? 'back' : 'front';
-      const ym = (mid === 'back') ? Y0 : Y1;
-      add(mid, X0, ym, X1, ym, INSET, INSET);
-      const yEnd = (exK === 'front') ? (clearD - END) : END;
-      add('left',  X0, ym, X0, yEnd, INSET, END);
-      add('right', X1, ym, X1, yEnd, INSET, END);
-    } else {
-      const mid = (exK === 'left') ? 'right' : 'left';
-      const xm = (mid === 'left') ? X0 : X1;
-      add(mid, xm, Y0, xm, Y1, INSET, INSET);
-      const xEnd = (exK === 'left') ? (clearW - END) : END;
-      add('back',  xm, Y0, xEnd, Y0, INSET, END);
-      add('front', xm, Y1, xEnd, Y1, INSET, END);
-    }
-    runs.sort((a,b)=> ['left','back','right','front'].indexOf(a.k) - ['left','back','right','front'].indexOf(b.k));
-    const heads = runs.reduce((a,r)=> a + r.heads, 0);
-    const totalLen = runs.reduce((a,r)=> a + r.len, 0);
-    /* ㄱ자 코너 = 가운데 변(문 반대면) 양 끝 두 곳 */
-    const mid = runs.reduce((a,r)=> r.mA === INSET && r.mB === INSET ? r : a, runs[0]);
-    const corners = [{x:mid.x0, y:mid.y0}, {x:mid.x1, y:mid.y1}];
-    return { INSET, END, runs, heads, corners, totalLen, doorSide:exK, midK:mid.k, midLen:mid.len,
-             tight: mid.len < 600,          // 가운데 변이 1m 모듈보다 짧으면 ㄷ자 대신 1줄 권장
-             sidesTxt: runs.map(r=> sideName[r.k]).join('·'),
-             txt: runs.map(r=> sideName[r.k] + ' ' + r.len).join(' · ') };
-  })();
-
-  /* --- 시창 자리 · 좌우 대칭 계산 --------------------------------------
-     문 폭·벽두께를 뺀 '연속된 남은 공간'의 정중앙에 시창을 놓고, 좌우 채움판을
-     같은 폭((남은공간 − 시창폭) / 2)으로 재단한다. 예) 2000×2000 앞면,
-     문 702 를 빼고 1078 → 800 시창 + 좌우 139씩.                          */
-  const startOf = sd => sd.off + sd.ins0;
-  /* 더블 — 문 면 안쪽에 좌·우(또는 앞·뒤) 내벽 110 이 한 겹 더 서므로,
-     문이 벽 끝에 바짝 붙으면 안쪽 문이 그 110 을 먹는다.
-     그때만 문을 110 띄워 안·밖 문이 일직선으로 맞게 한다(슈퍼싱글 플러스는 0). */
+  /* --- 문 자리 (경첩·정렬 보정) ----------------------------------------
+     문 폭·벽두께를 뺀 스팬 안에서 문을 놓는 자리. 레일등 ㄷ자도 이 값을 써서
+     문 개구부를 피한다.  더블 — 문 면 안쪽에 좌·우(또는 앞·뒤) 내벽 110 이 한 겹
+     더 서므로, 문이 벽 끝에 바짝 붙으면 안쪽 문이 그 110 을 먹는다.
+     그때만 문을 110 띄워 안·밖 문이 일직선으로 맞게 한다(플러스는 0). */
   const dPad = (()=>{
     const horiz = (doorSide==='front' || doorSide==='back');
     const k0 = horiz ? 'left' : 'back', k1 = horiz ? 'right' : 'front';
@@ -1319,6 +1266,12 @@ function buildModel(inp){
     const lo = dPad[0], hi = Math.max(lo, sd.span - dw - dPad[1]);
     return Math.min(Math.max(raw, lo), hi);
   };
+
+  /* --- 시창 자리 · 좌우 대칭 계산 --------------------------------------
+     문 폭·벽두께를 뺀 '연속된 남은 공간'의 정중앙에 시창을 놓고, 좌우 채움판을
+     같은 폭((남은공간 − 시창폭) / 2)으로 재단한다. 예) 2000×2000 앞면,
+     문 702 를 빼고 1078 → 800 시창 + 좌우 139씩.                          */
+  const startOf = sd => sd.off + sd.ins0;
   const doorShifted = sd => Math.abs(doorClamp(sd) - doorRaw(sd)) > 0.5;
   const regionsOf = (sd, al) => {             // 문을 피한 연속 빈 공간 (스팬 좌표)
     const isDoor = sd.k === doorSide;
@@ -1566,6 +1519,99 @@ function buildModel(inp){
     st.pieces = st.fixed.map(p=>({w:p.w, kind:p.kind, at:p.at}));
   });
   const winSideObj = sides.find(s=>s.k===winSideKey);
+
+  /* --- 레일등 ㄷ자 (rail_u) — 2026-12-04 대표님 방향 정정 -------------------
+     "문이 걸리적거리는 면을 제외하고 해야지"
+     문 면(문 702)은 **포함**하고, **경첩 쪽 벽(문이 열려 걸리는 면)** 을 뺀
+     3면을 ㄷ자로 깐다. 각 벽 안쪽면에서 400 ㎜ 이격.
+     · 더블        : 안쪽 문이 안으로 열려 경첩 쪽 내벽에 붙는다 → 그 면을 뺀다.
+     · 싱글·플러스 : 문이 바깥으로 열어 경첩 쪽 벽은 비지만, 모양은 같게 두고
+                     문 면 레일을 문 개구부 앞 100 ㎜에서 끊는다.
+     배치 (문이 앞면 우측 · 우경첩인 기본형 → 우측면 제외)
+     · 문 반대면(뒷면) : 좌·우 이격선 교차점 사이 — 내부 폭 − 800
+     · 옆면(좌측면)     : 두 이격선 교차점 사이 — 내부 깊이 − 800 (양 끝 400)
+     · 문 면(앞면)      : 옆면 교차점 ~ 문 앞 100 ㎜ (문 개구부는 비운다)
+     ㄱ자 코너 커넥터는 옆면 양 끝 2곳. 스팟 헤드는 각 변 실시공 길이 500 ㎜당
+     1개(최소 1개). 좌표는 내부 기준 — x = 좌벽 안쪽면 0, y = 뒷벽 안쪽면 0 (㎜). */
+  const railU = (()=>{
+    const INSET = 400, END = 100, MINRUN = 250;
+    /* 제외 면 = 경첩 쪽 — 문이 열려 걸리는 벽 */
+    const exK = (doorSide==='front' || doorSide==='back')
+      ? (hingeAtEnd(doorSide, doorHinge) ? 'right' : 'left')
+      : (hingeAtEnd(doorSide, doorHinge) ? 'front' : 'back');
+    const isH = k => (k==='front' || k==='back');
+    const dimOf = k => isH(k) ? clearW : clearD;
+    const lineAt = k => k==='back' ? INSET : k==='front' ? clearD - INSET
+                      : k==='left' ? INSET : clearW - INSET;
+    const OPP = {front:'back', back:'front', left:'right', right:'left'};
+    const midK  = OPP[doorSide] || 'back';                 // 문 반대면
+    const sideK = isH(doorSide) ? (exK==='right' ? 'left' : 'right')
+                                : (exK==='front' ? 'back' : 'front');   // ㄷ자가 꺾이는 옆면
+    /* 문 개구부 — 스팬 좌표 → 내부 좌표 */
+    /* 문 개구부 자리 — 실제로 깔린 판 조각(600 모듈·자투리)에서 읽는다 */
+    const sdD = sides.find(x=>x.k===doorSide) || sides[0];
+    const offIn = isH(doorSide) ? finLeft : finBack;
+    const dPc = (sdD.pieces||[]).find(p=> p.kind === 'door');
+    const dAt = dPc ? dPc.at : doorClamp(sdD, doorAlign);
+    const doorA = (sdD.off||0) + (sdD.ins0||0) + dAt - offIn;
+    const doorB = doorA + dw;
+    const runs = [];
+    const add = (k, a0, a1) => {
+      const len = Math.max(100, Math.round(Math.abs(a1-a0)/10)*10);
+      const heads = Math.max(1, Math.round(len/500));
+      const std = len >= 2700 ? 2000 : (len >= 2100 ? 1500 : 1000);
+      const hz = isH(k);
+      const x0 = hz ? Math.min(a0,a1) : lineAt(k), x1 = hz ? Math.max(a0,a1) : lineAt(k);
+      const y0 = hz ? lineAt(k) : Math.min(a0,a1), y1 = hz ? lineAt(k) : Math.max(a0,a1);
+      runs.push({ k, x0, y0, x1, y1, len, heads, std,
+                  isDoor: (k === doorSide),
+                  mA: Math.round(hz ? x0 : y0),
+                  mB: Math.round(hz ? clearW - x1 : clearD - y1),
+                  cut: len < std,
+                  aim: k==='back' ? [0,-1] : k==='front' ? [0,1] : k==='left' ? [-1,0] : [1,0] });
+    };
+    /* 코너 기둥을 따낸 면 — 그 끝은 400 이 아니라 단차 벽에서 400 띄운다 */
+    /* 단차 벽 안쪽면은 외곽 끝에서 (기둥 폭 − 벽 두께) — 그 면에서 400 띄운다 */
+    const nPad = (k, amt) => Math.max(0, amt - (isH(k) ? finLeft : finBack));
+    const loPad = k => (!notch.on) ? 0
+      : (((notch.pos==='back-left'  && (k==='back'  || k==='left')) ? nPad(k, k==='back'  ? notch.cw : notch.cd) : 0)
+       + ((notch.pos==='front-left' && (k==='front' || k==='left')) ? nPad(k, k==='front' ? notch.cw : notch.cd) : 0));
+    const hiPad = k => (!notch.on) ? 0
+      : (((notch.pos==='back-right' && (k==='back'  || k==='right')) ? nPad(k, k==='back'  ? notch.cw : notch.cd) : 0)
+       + ((notch.pos==='front-right'&& (k==='front' || k==='right')) ? nPad(k, k==='front' ? notch.cw : notch.cd) : 0));
+    /* 문 반대면 · 옆면 — 양 끝 400 교차점 사이 */
+    add(midK, INSET + loPad(midK), dimOf(midK) - INSET - hiPad(midK));
+    add(sideK, INSET + loPad(sideK), dimOf(sideK) - INSET - hiPad(sideK));
+    /* 문 면 — 옆면 교차점에서 문 앞 100 까지 (경첩 쪽으로는 깔지 않는다) */
+    const lowSide = isH(doorSide) ? 'left' : 'back';
+    const doorRun = (sideK === lowSide) ? [INSET + loPad(doorSide), doorA - END]
+                                        : [doorB + END, dimOf(doorSide) - INSET - hiPad(doorSide)];
+    let doorCut = false;
+    if (doorRun[1] - doorRun[0] >= MINRUN) add(doorSide, doorRun[0], doorRun[1]);
+    else doorCut = true;                                   // 문이 넓어 정면 자리가 없으면 2면
+    runs.sort((a,b)=> ['left','back','right','front'].indexOf(a.k) - ['left','back','right','front'].indexOf(b.k));
+    const heads = runs.reduce((a,r)=> a + r.heads, 0);
+    const totalLen = runs.reduce((a,r)=> a + r.len, 0);
+    const sideRun = runs.find(r=> r.k === sideK);
+    const midRun  = runs.find(r=> r.k === midK);
+    /* ㄱ자 코너 = 실제로 두 레일이 만나는 곳만 (코너 기둥을 따낸 모서리는 400 씩
+       어긋나 만나지 않으므로 끝단 캡으로 마감 — 커넥터를 세지 않는다) */
+    const near = (r, x, y) => r && (Math.hypot(r.x0-x, r.y0-y) < 1.5 || Math.hypot(r.x1-x, r.y1-y) < 1.5);
+    const corners = [];
+    if (sideRun){
+      const nb = runs.filter(r=> r.k !== sideK);
+      [[sideRun.x0, sideRun.y0], [sideRun.x1, sideRun.y1]].forEach(([cx, cy])=>{
+        if (nb.some(r=> near(r, cx, cy))) corners.push({x:cx, y:cy});
+      });
+    }
+    return { INSET, END, runs, heads, corners, totalLen,
+             doorSide, exK, sideK, midK, midLen: midRun ? midRun.len : 0,
+             doorA, doorB, doorLen: dw, doorGap: END, doorCut,
+             tight: !midRun || midRun.len < 600,
+             sidesTxt: runs.map(r=> sideName[r.k]).join('·'),
+             txt: runs.map(r=> sideName[r.k] + ' ' + r.len).join(' · ') };
+  })();
+
 
   /* --- 바닥 2겹 (교차) — 원판 600×2400 기준 ------------------------------ */
   function strips(len, cutLen){          // 폭 배열(600 모듈 + 자투리) + 길이 분할
@@ -2233,12 +2279,12 @@ function buildModel(inp){
   const mableFloorSheets = Math.ceil((W*D/1e6) * 1.0 / 0.55775);
   const artSheets = Math.ceil(artArea * 1.1 / (1.22*2.42));
   const plySheets = Math.max(1, Math.round(perimSpan / 8000)) * (CEIL_2PLY ? 2 : 1);   // 천장판 2,400 초과는 세움 띠 2겹
-  /* 조명 발주 문구 — COB 2구 / 레일등 1줄 / 레일등 ㄷ자 3면 */
-  const lightBomSpec = lightMode === 'rail_u' ? '레일등 ㄷ자 (3면)' : (lightMode === 'rail' ? '레일등' : 'COB 매립등 2구');
+  /* 조명 발주 문구 — COB 2구 / 레일등 1줄 / 레일등 ㄷ자(경첩 쪽 제외) */
+  const lightBomSpec = lightMode === 'rail_u' ? ('레일등 ㄷ자 (' + railU.runs.length + '면)') : (lightMode === 'rail' ? '레일등' : 'COB 매립등 2구');
   const lightBomAmt  = lightMode === 'rail_u' ? (railU.heads + '개 + 중앙등 1구')
                       : ((lightMode === 'rail' ? railHeadN + '개' : '2구') + ' + 중앙등 1구');
   const lightBomNote = lightMode === 'rail_u'
-    ? '레일 3줄 ' + railU.runs.map(r=> sideName[r.k] + ' ' + r.len).join(' · ') + ' ㎜ (벽 안쪽면 400 이격) · ㄱ자 코너 2 · 스팟 ' + railU.heads + '개'
+    ? '레일 ' + railU.runs.length + '줄 ' + railU.runs.map(r=> sideName[r.k] + ' ' + r.len).join(' · ') + ' ㎜ (벽 안쪽면 400 이격) · ㄱ자 코너 ' + railU.corners.length + ' · 스팟 ' + railU.heads + '개 · ' + sideName[railU.exK] + '(경첩 쪽) 제외'
     : ((lightMode === 'rail' ? '스팟 ' + railHeadN + '개 · ' : '') + '중앙등 ' + (inp.ledTemp === '6500' ? '주광색 6500K' : '주백색 4000K') + (projWin === 'in' ? ' · 프로젝트창 개폐형' : ''));
   const bom = [
     {mat:'15T 합판 — 바닥 (2겹)', spec:'1220×2440', amount: n(floorArea*2), unit:'㎡', boards: stockCount(cutCells('바닥 15T (2겹 교차)')), note:'1층·2층 교차 재단 · 강화마루 위'},
@@ -2854,6 +2900,17 @@ function sheetPlan(m){
     };
     const airKind = {front:'bottom', back:'top', left:'left', right:'right'};
     EXT_ORDER.forEach(k=>{ if(isDbl(k)) drawAir(airKind[k], S(k)); });
+    /* 모서리 — 공기층도 안쪽 기준으로 빈틈없이 닫는다 (2026-12-04 대표님 지시
+       "아무리 공기층이라도 벽과 벽 사이는 붙여놔야지. 공기층은 내부 기준이야").
+       맞닿은 두 면이 모두 2중일 때만 그 모서리에 30×30 틈칸을 채운다. */
+    const notchAt = pos => (m.notch && m.notch.on && m.notch.pos === pos);
+    [['back','left','back-left'], ['back','right','back-right'],
+     ['front','left','front-left'], ['front','right','front-right']].forEach(([h,v,pos])=>{
+      if(!isDbl(h) || !isDbl(v) || notchAt(pos)) return;
+      const x0 = (v==='left') ? ox+t : ox+pw-t-tAir;
+      const y0 = (h==='back') ? oy+t : oy+ph-t-tAir;
+      s += R(x0, y0, tAir, tAir, {fill:AIRF, stroke:'none'});
+    });
     (m.steps||[]).forEach(st=>{
       if(!isDbl(st.k)) return;
       const isH = (st.k==='stepH');
@@ -3112,8 +3169,8 @@ function sheetPlan(m){
         }
       }
     } else if(m.lightMode === 'rail_u'){
-      /* 레일등 ㄷ자 — 문 쪽 제외 3면 · 벽 안쪽면 400 ㎜ 이격 · ㄱ자 코너 2개 ---- */
-      const ix0 = ox + innerInset('left')*sc, iy0 = oy + innerInset('back')*sc;
+      /* 레일등 ㄷ자 — 경첩 쪽(문이 걸리는 면) 제외 · 벽 안쪽면 400 ㎜ 이격 ---- */
+      const ix0 = ox + innerInset('left'), iy0 = oy + innerInset('back');   // innerInset 은 px
       const iwU = m.clearW*sc, ihU = m.clearD*sc;
       const PU = (ux, uy) => [ix0 + ux*sc, iy0 + uy*sc];
       m.railU.runs.forEach(r=>{
@@ -3141,9 +3198,10 @@ function sheetPlan(m){
         const p = PU(c.x, c.y);
         s += R(p[0]-2.2, p[1]-2.2, 4.4, 4.4, {fill:ACC, stroke:'#fff', sw:0.6});
       });
-      /* 이름표 — 좌·뒤 이격선 사이 빈 모서리(400×400)에 짧게 (자세한 값은 A-102·A-105) */
-      const lbl = '레일등 ㄷ자 · 3면 400';
-      const lpx = ix0 + 8, lpy = iy0 + 9;
+      /* 이름표 — 벽 안쪽면과 첫 레일(400) 사이 띠에 짧게 (벽 두께 치수선과 겹치지 않게
+         400 띠 한가운데로 넣는다 · 2026-12-04 대표님 지적) */
+      const lbl = '레일등 ㄷ자 · ' + m.railU.runs.length + '면 400';
+      const lpx = ix0 + Math.max(46, 70 - m.railU.runs.length*0), lpy = iy0 + 400*sc*0.5;
       s += tag(lpx + 26, lpy, lbl, {size:6.2, fill:ACC, weight:800, bg:'#fff', bgop:0.95, stroke:'#9BD6C7', sw:0.5});
     } else {
 
@@ -3209,8 +3267,8 @@ function sheetPlan(m){
   /* 천장 정중앙 중앙등 — 안쪽 면에서 clearW ÷ 2 · clearD ÷ 2 (더블이면 220 벽 안쪽) ---- */
   {
     const cw = Math.round(clearW/2), cd = Math.round(clearD/2);
-    const cx = ox + innerInset('left')*sc + cw*sc;          // 바같 맨 끝 → 좌벽(110/220) + 내부 절반
-    const cy = oy + innerInset('back')*sc + cd*sc;
+    const cx = ox + innerInset('left') + cw*sc;          // 바깥 맨 끝 → 좌벽(110/220) + 내부 절반
+    const cy = oy + innerInset('back') + cd*sc;
     const r0 = Math.max(7.6, Math.min(10.4, 8.2 + sc*2));
     s += C(cx, cy, r0, {fill:'#fff', stroke:ACC, sw:1.35});
     s += C(cx, cy, r0*0.5, {fill:'none', stroke:ACC, sw:0.65, dash:'1.7 1.1'});
@@ -3466,7 +3524,7 @@ function sheetPlan(m){
     m.lightMode==='rail'
       ? ['rail','레일등 '+m.railLen+' ㎜ — 벽 안쪽면 '+m.railInset+' ㎜ 이격, 내부 길이 가운데 정렬']
       : (m.lightMode==='rail_u'
-          ? ['railu','레일등 ㄷ자 — '+m.railU.sidesTxt+' 3면 · 벽 안쪽면 400 ㎜ 이격 · ㄱ자 코너 2 · 스팟 '+m.railU.heads+'개']
+          ? ['railu','레일등 ㄷ자 — '+m.sideName[m.railU.exK]+'(경첩 쪽) 제외 '+m.railU.runs.length+'면 · 400 이격 · ㄱ자 '+m.railU.corners.length+' · 스팟 '+m.railU.heads+'개']
           : ['cob','COB 매립등 2구 Ø'+m.cobDia+' 타공 — '+m.cobPos[0]+' / '+m.cobPos[1]+' (면 시작 기준)'+(m.cobMoved? ' · 천장판 한 판 안':' · 내부 '+m.lineLen+' ÷ 3')]),
     ['ctr','중앙등 1구 — 천장 정중앙 (내부 가로·세로 ÷ 2), COB 2구와 별도']
   ];
@@ -3491,12 +3549,13 @@ function sheetPlan(m){
       s += L(bx, yy+2.2, bx, yy+8.8, {stroke:ACC, sw:0.8});
       s += L(bx+18, yy+2.2, bx+18, yy+8.8, {stroke:ACC, sw:0.8});
     } else if(it[0]==='railu'){
+      /* ㄷ자 — 문 반대면(위) · 옆면(왼쪽) · 문 면(아래, 문 앞에서 끊김) + ㄱ자 코너 2 */
       const yy0 = yy+2.0;
-      s += R(bx, yy0, 18, 2.4, {fill:'#EFF7F5', stroke:ACC, sw:0.85, rx:0.7});
-      s += R(bx, yy0+2.2, 2.4, 5.0, {fill:'#EFF7F5', stroke:ACC, sw:0.85, rx:0.7});
-      s += R(bx+15.6, yy0+2.2, 2.4, 5.0, {fill:'#EFF7F5', stroke:ACC, sw:0.85, rx:0.7});
+      s += R(bx+1.6, yy0, 16.4, 2.4, {fill:'#EFF7F5', stroke:ACC, sw:0.85, rx:0.7});
+      s += R(bx, yy0+1.2, 2.4, 6.8, {fill:'#EFF7F5', stroke:ACC, sw:0.85, rx:0.7});
+      s += R(bx+1.6, yy0+5.6, 9.4, 2.4, {fill:'#EFF7F5', stroke:ACC, sw:0.85, rx:0.7});
       s += R(bx-0.5, yy0-0.5, 3.4, 3.4, {fill:ACC, stroke:'none'});
-      s += R(bx+15.1, yy0-0.5, 3.4, 3.4, {fill:ACC, stroke:'none'});
+      s += R(bx-0.5, yy0+5.1, 3.4, 3.4, {fill:ACC, stroke:'none'});
     } else if(it[0]==='ctr'){
       s += C(bx+9, yy+5.4, 4.6, {fill:'#fff', stroke:ACC, sw:1.1});
       s += C(bx+9, yy+5.4, 4.6, {fill:'none', stroke:ACC, sw:0.5, dash:'1.4 0.9'});
@@ -3541,8 +3600,10 @@ function sheetPlan(m){
     + ' (내부 '+m.lineLen+') — '+(m.lightMode==='rail'
         ? '레일등 '+m.railLen+' ㎜ 를 벽 안쪽면 '+m.railInset+' ㎜ 이격, 가운데 정렬. 전선 시작 여백 ('+m.lineLen+' − '+m.railLen+') ÷ 2 = '+m.railGap+' ㎜ (양쪽).'
         : (m.lightMode==='rail_u'
-        ? '레일등 ㄷ자 — 문 쪽('+m.sideName[m.doorSide]+') 제외 '+m.railU.sidesTxt+' 3면을 벽 안쪽면 '+m.railU.INSET+' ㎜ 이격. '
-          + m.railU.runs.map(r=> m.sideName[r.k]+' '+r.len).join(' · ') + ' ㎜ (양쪽 여백 '+m.railU.runs.map(r=> r.mA+'/'+r.mB).join(' · ') + '), 가운데 변 양 끝 ㄱ자 코너 2개, 스팟 '+m.railU.heads+'개(500 ㎜당 1개). 문 쪽은 조명 없음.'
+        ? '레일등 ㄷ자 — 경첩 쪽('+m.sideName[m.railU.exK]+')을 빼고 '+m.railU.sidesTxt+' '+m.railU.runs.length+'면을 벽 안쪽면 '+m.railU.INSET+' ㎜ 이격. '
+          + m.railU.runs.map(r=> m.sideName[r.k]+' '+r.len).join(' · ') + ' ㎜'
+          + (m.railU.doorCut ? ' — 문이 넓어 문 면은 조명 없음' : ' (문 면 레일은 문 개구부 앞 '+m.railU.END+' ㎜에서 끊어 문 열림 반경을 비움)')
+          + ', ㄱ자 코너 '+m.railU.corners.length+'개, 스팟 '+m.railU.heads+'개(500 ㎜당 1개).'
         : 'COB 매립등 2구(등 2개) — 천장 타공 중심을 한쪽 끝에서 '+m.cobPos[0]+' / '+m.cobPos[1]
           + ' ㎜'+(m.cobMoved ? ' (천장판 한 장에 들어가게 맞춤)' : ' (면 1/3·2/3)')+'. 벽 안쪽면에서 '+m.cobInset+' ㎜, 타공 Ø'+m.cobDia
           + (m.cobMoved
@@ -3971,22 +4032,23 @@ function cobCeilPanel(m, x, y, w, h){
   return s;
 }
 
-/* A-102 부속 — 레일등 ㄷ자 천장 평면 : 문 쪽 제외 3면 · 벽 안쪽면 400 이격
+/* A-102 부속 — 레일등 ㄷ자 천장 평면 : 경첩 쪽 제외 · 벽 안쪽면 400 이격
    가운데 변(문 반대면) 양 끝 ㄱ자 코너 2개 · 각 변 스팟 500 ㎜당 1개 · 정중앙 중앙등.
    치수는 내부 기준(좌벽 안쪽면 0 · 뒷벽 안쪽면 0)이고, 외부 값은 A-105 에서 다룬다. */
 function railUCeilPanel(m, x, y, w, h){
   const U = m.railU;
   let s = R(x, y, w, h, {fill:'#FBFAF7', stroke:'#DDD6C8', sw:0.8});
   s += T(x+9, y+13, '천장 마감 평면 · 레일등 ㄷ자 + 중앙등', {size:6, weight:800, fill:SOFT, ls:'0.08em'});
-  s += T(x+9, y+22, '문 쪽('+m.sideName[m.doorSide]+') 제외 '+U.sidesTxt+' 3면 · 벽 안쪽면 400㎜ 이격 · ㄱ자 2 · 정중앙 중앙등', {size:5.4, fill:'#7B8389'});
+  s += T(x+9, y+22, '경첩 쪽('+m.sideName[U.exK]+') 제외 '+U.sidesTxt+' '+U.runs.length+'면 · 벽 안쪽면 400㎜ 이격 · ㄱ자 '+U.corners.length+' · 정중앙 중앙등', {size:5.4, fill:'#7B8389'});
 
   /* 값 목록을 아래에 두고, 도면은 패널 폭 전체를 쓴다 */
   const rows = [
-    ['문 쪽', (m.sideName[m.doorSide]||'').replace('면','') + ' 제외'],
+    ['제외 면', (m.sideName[U.exK]||'').replace('면','') + ' (경첩 쪽)'],
     ['이격', '400 ㎜'],
-    ...U.runs.map(r=> [(m.sideName[r.k]||r.k).replace('면','') + ' 레일', fmt(r.len) + ' (' + r.mA + '/' + r.mB + ')']),
+    ...U.runs.map(r=> [(m.sideName[r.k]||r.k).replace('면','') + ' 레일',
+                       fmt(r.len) + (r.isDoor ? ' (문 앞 ' + U.END + ')' : ' (' + r.mA + '/' + r.mB + ')')]),
     ['스팟', U.heads + '개 (500당 1)'],
-    ['ㄱ자 코너', '2개'],
+    ['ㄱ자 코너', U.corners.length + '개'],
     ['중앙등', fmt(Math.round(m.clearW/2)) + ' / ' + fmt(Math.round(m.clearD/2)) + ' ㎜']
   ];
   const rowH = 9.6, rowsPerCol = Math.ceil(rows.length/2);
@@ -4011,15 +4073,17 @@ function railUCeilPanel(m, x, y, w, h){
              :               {x:ox+iw, y:oy, w:bw, h:ih};
     s += R(bb.x, bb.y, bb.w, bb.h, {fill:'url(#hSlat)', stroke:ACC, sw:0.8});
   }
-  /* 문 쪽 띠 비우기 */
+  /* 문 개구부 — 실제 문 자리 */
   {
     const k = m.doorSide;
-    const cw = Math.min(iw, ih) * 0.42;
-    const bb = k==='back'  ? {x:ox+iw/2-cw/2, y:oy-bw, w:cw, h:bw}
-             : k==='front' ? {x:ox+iw/2-cw/2, y:oy+ih, w:cw, h:bw}
-             : k==='left'  ? {x:ox-bw, y:oy+ih/2-cw/2, w:bw, h:cw}
-             :               {x:ox+iw, y:oy+ih/2-cw/2, w:bw, h:cw};
-    s += R(bb.x, bb.y, bb.w, bb.h, {fill:'#FFFDF7', stroke:'#8A4210', sw:0.8});
+    const hz = (k==='front' || k==='back');
+    const a0 = ox + U.doorA*sc, a1 = ox + U.doorB*sc;
+    const b0 = oy + U.doorA*sc, b1 = oy + U.doorB*sc;
+    const bb = k==='back'  ? {x:a0, y:oy-bw, w:a1-a0, h:bw}
+             : k==='front' ? {x:a0, y:oy+ih, w:a1-a0, h:bw}
+             : k==='left'  ? {x:ox-bw, y:b0, w:bw, h:b1-b0}
+             :               {x:ox+iw, y:b0, w:bw, h:b1-b0};
+    s += R(bb.x, bb.y, Math.max(2, bb.w), Math.max(2, bb.h), {fill:'#FFFDF7', stroke:'#8A4210', sw:0.8});
   }
   /* 천장 프로젝트창 */
   if(m.projWin === 'in'){
@@ -4220,7 +4284,7 @@ function ceilWidthTxt(m){
 
 function sheetFloorCeil(m){
   panelCells.length = 0; bandMarks.length = 0;
-  let s = sheetHead('A-102','바닥 2겹 · 천장 마블폼 45T 2겹 분할도','FLOOR 60T+15T×2 & CEILING 45T×2 · 천장 2400 초과 '+ceilSplitName+' 분할 · 바닥 '+splitModeName(m.lenSplit)+' · '+(m.lightMode==='rail_u'? '레일등 ㄷ자 3면':'레일등')+' + 중앙등 위치');
+  let s = sheetHead('A-102','바닥 2겹 · 천장 마블폼 45T 2겹 분할도','FLOOR 60T+15T×2 & CEILING 45T×2 · 천장 2400 초과 '+ceilSplitName+' 분할 · 바닥 '+splitModeName(m.lenSplit)+' · '+(m.lightMode==='rail_u'? '레일등 ㄷ자 '+m.railU.runs.length+'면':'레일등')+' + 중앙등 위치');
   s += pageNo('A-102',sheetSeq('flr'),PAGE_TOTAL);
   const boxW = (SW-2*M-30)/2;
   const xL = M+8, xR = M+8+boxW+14;
@@ -4307,11 +4371,10 @@ function sheetFloorCeil(m){
   {
     const ff = m.field, wt = (ff.wallLayers>1? '220':'110');
     if(m.lightMode === 'rail_u'){
-      calc.push('· 레일등 ㄷ자 : 문 쪽('+m.sideName[m.doorSide]+') 제외 '+m.railU.sidesTxt+' 3면 · 벽 안쪽면 400 이격');
+      calc.push('· 레일등 ㄷ자 : 경첩 쪽('+m.sideName[m.railU.exK]+') 제외 '+m.railU.sidesTxt+' '+m.railU.runs.length+'면 · 벽 안쪽면 400 이격');
       calc.push('· ㄷ자 산출 : 내부 '+fmt(m.clearW)+'×'+fmt(m.clearD)
-        + ' → ' + m.railU.runs.map(r=> m.sideName[r.k]+' '+fmt(m.railU.INSET)+' + '+fmt(r.len)+' + '+fmt(r.mB)).join(' / ')
-        + ' (이격+레일+여백 = 내부)');
-      calc.push('· ㄷ자 합계 : 레일 '+m.railU.runs.length+'줄 '+fmt(m.railU.totalLen)+' ㎜ · ㄱ자 코너 2 · 스팟 '+m.railU.heads+'개 · 중앙등 1구');
+        + ' → ' + m.railU.runs.map(r=> m.sideName[r.k]+' '+fmt(r.len)+(r.isDoor? ' (옆면 400 + 레일 + 문 앞 100)' : ' (400 + 레일 + 400)')).join(' / '));
+      calc.push('· ㄷ자 합계 : 레일 '+m.railU.runs.length+'줄 '+fmt(m.railU.totalLen)+' ㎜ · ㄱ자 코너 '+m.railU.corners.length+' · 스팟 '+m.railU.heads+'개 · 중앙등 1구');
     } else {
       calc.push('· 타공 줄 깊이 검산 : 벽 '+wt+' + 이격 '+(m.lightMode==='rail'? 400 : m.cobInset)+' = '+fmt(m.lightMode==='rail'? ff.railDepth : ff.depth)+' ㎜');
       calc.push('· 등 간격 검산 : 내부 '+fmt(m.lineLen)+' ÷ 3 = '+fmt(m.cobSegs[1])+' ㎜ (반대쪽 안쪽면 '+fmt(m.lineLen-m.cobPos[0])+' / '+fmt(m.lineLen-m.cobPos[1])+')');
@@ -4341,11 +4404,11 @@ function sheetFloorCeil(m){
   s += R(gbX, gbY, gbW, gbH, {fill:'#F3F8F6', stroke:'#9FC6BC', sw:0.9});
   if(m.lightMode === 'rail_u'){
     const U = m.railU;
-    s += T(gbX+9, gbY+18, '레일등 ㄷ자 가이드 — 문 쪽 제외 3면 · 벽 안쪽면 400 이격 (줄자로 바로 점찍기)', {size:8.6, weight:800, fill:'#1F7A69'});
+    s += T(gbX+9, gbY+18, '레일등 ㄷ자 가이드 — 경첩 쪽('+m.sideName[U.exK]+') 제외 '+U.runs.length+'면 · 벽 안쪽면 400 이격 (줄자로 바로 점찍기)', {size:8.6, weight:800, fill:'#1F7A69'});
     s += T(gbX+gbW-9, gbY+18, 'A4 인쇄 기준', {size:7.2, weight:700, fill:'#1F7A69', anchor:'end'});
     s += T(gbX+9, gbY+40, U.runs.map(r=> m.sideName[r.k]+' '+fmt(r.len)).join(' · ') + ' ㎜ · 이격 '+U.INSET+' ㎜',
       {size:10.4, weight:800, mono:true, fill:'#14171A'});
-    s += T(gbX+9, gbY+58, '여백 '+U.runs.map(r=> r.mA+'/'+r.mB).join(' · ') + ' ㎜ · ㄱ자 코너 2개 · 스팟 '+U.heads+'개 (500 ㎜당 1개) · 문 쪽 '+m.sideName[m.doorSide]+' 제외', {size:8.4, fill:'#5C666D'});
+    s += T(gbX+9, gbY+58, U.runs.map(r=> m.sideName[r.k]+(r.isDoor? ' 문 앞 '+U.END : ' 여백 '+r.mA+'/'+r.mB)).join(' · ') + ' ㎜ · ㄱ자 코너 '+U.corners.length+'개 · 스팟 '+U.heads+'개 (500 ㎜당 1개)', {size:8.4, fill:'#5C666D'});
     s += T(gbX+9, gbY+76, '중앙등  내 '+ctrW+' / '+ctrD+' ㎜ (내부 '+fmt(m.clearW)+'·'+fmt(m.clearD)+' ÷ 2)', {size:8.4, fill:'#5C666D'});
   } else if(m.lightMode === 'rail'){
     s += T(gbX+9, gbY+18, '레일등 가이드 — 외부 · 내부 두 기준 (줄자로 바로 점찍기)', {size:8.6, weight:800, fill:'#1F7A69'});
@@ -5667,25 +5730,26 @@ function sheetField(m){
 }
 
 /* =====================================================================
-   7-A-2. A-105 레일등 ㄷ자 전용 현장 가이드 (문 쪽 제외 3면)
+   7-A-2. A-105 레일등 ㄷ자 전용 현장 가이드 (경첩 쪽 제외)
    ===================================================================== */
 function sheetFieldRailU(m){
   const U = m.railU;
   const wallTxt = (m.field && m.field.wallLayers > 1) ? '220' : '110';
   const ctrW = Math.round(m.clearW/2), ctrD = Math.round(m.clearD/2);
   const runOf = k => U.runs.find(r=> r.k === k) || {};
-  const mid = runOf(U.midK);
-  const others = U.runs.filter(r=> r.k !== U.midK);
+  const mid = runOf(U.midK), side = runOf(U.sideK), dRun = runOf(U.doorSide);
+  const midLen = mid.len || 0, sideLen = side.len || 0;
   let s = sheetHead('A-105','현장 타공 가이드 · 레일등 ㄷ자',
-    'FIELD GUIDE · 문 쪽('+m.sideName[m.doorSide]+') 제외 '+U.sidesTxt+' 3면 · 벽 안쪽면 '+U.INSET+' ㎜ 이격 · ㄱ자 코너 2개 · 스팟 '+U.heads+'개 + 중앙등 1구');
+    'FIELD GUIDE · 경첩 쪽('+m.sideName[U.exK]+') 제외 '+U.sidesTxt+' '+U.runs.length+'면 · 벽 안쪽면 '+U.INSET+' ㎜ 이격 · ㄱ자 코너 '+U.corners.length+'개 · 스팟 '+U.heads+'개 + 중앙등 1구');
   s += pageNo('A-105',sheetSeq('fld'),PAGE_TOTAL);
 
   /* ---------- 큰 숫자 타일 ---------- */
+  const wideK = k => (k==='back'||k==='front') ? m.clearW : m.clearD;
   const tiles = [
-    ['벽 안쪽면 → 레일 (3면)', String(U.INSET), '외부 기준 벽 '+wallTxt+' + '+U.INSET+' 이격', '3면 공통'],
-    [m.sideName[U.midK] + ' 레일', String(mid.len || 0), '여백 ' + (mid.mA||0) + ' / ' + (mid.mB||0) + ' · ㄱ자 2개', '내부 '+(U.midK==='back'||U.midK==='front' ? m.clearW : m.clearD)+' − 800'],
-    ['옆 레일 (' + others.map(r=> m.sideName[r.k]).join('·') + ')', others.map(r=> fmt(r.len)).join(' / ') || '—', '여백 400 / 100 · 문 쪽 100 띄움', '내부 '+(U.midK==='back'||U.midK==='front' ? m.clearD : m.clearW)+' − 500'],
-    ['중앙등 (내부 기준)', ctrW + ' / ' + ctrD, '가로 ÷ 2 · 세로 ÷ 2', '내부 '+m.clearW+' · '+m.clearD]
+    ['벽 안쪽면 → 레일 (' + U.runs.length + '면)', String(U.INSET), '외부 기준 벽 '+wallTxt+' + '+U.INSET+' 이격', U.runs.length + '면 공통'],
+    [m.sideName[U.midK] + ' 레일', String(midLen), '여백 ' + (mid.mA||0) + ' / ' + (mid.mB||0) + ' · ㄱ자 ' + U.corners.length + '개', '내부 ' + wideK(U.midK) + ' − 800'],
+    [m.sideName[U.sideK] + ' 레일', String(sideLen), '양 끝 여백 ' + (side.mA||0) + ' / ' + (side.mB||0), '내부 ' + wideK(U.sideK) + ' − 800'],
+    [m.sideName[U.doorSide] + ' 레일', dRun.len ? String(dRun.len) : '—', dRun.len ? ('옆면 ' + (dRun.mA||0) + ' 겹친 자리 ~ 문 앞 ' + U.END) : '문이 넓어 정면 자리 없음', '문 앞 ' + U.END + ' 띄움']
   ];
   const tileY = M+80, tileH = 84, tileGap = 10;
   const tileW = (SW-2*M-8 - tileGap*3)/4;
@@ -5705,8 +5769,8 @@ function sheetFieldRailU(m){
   s += T(M+16, inY+14, '같은 자리의 외부 · 내부 값', {size:7.6, weight:800, fill:'#8A5A20', ls:'0.02em'});
   s += T(SW-M-16, inY+14, '외부 = 부스 바깥 맨 끝 / 내부 = 벽 안쪽 마감면 (벽 두께 '+wallTxt+' 뺀 면)', {size:6.8, fill:'#8A5A20', anchor:'end'});
   s += T(M+16, inY+32, '레일 중심 外 ' + fmt((m.field && m.field.wallFin || CFG.FIN) + U.INSET) + ' / 內 ' + U.INSET + ' ㎜', {size:10.6, weight:800, mono:true, fill:INK});
-  s += T(M+300, inY+32, '가운데 변 양 끝 = 좌·우 벽 안쪽면 각 400 ㎜ (ㄱ자 코너)', {size:8.0, weight:700, fill:'#7A5A33'});
-  s += T(M+16, inY+48, '옆 레일 끝 = 문 쪽 안쪽면 100 ㎜ 앞 (끝단 캡) · 스팟 '+U.heads+'개 (각 변 500 ㎜당 1개)', {size:8.0, weight:700, fill:'#7A5A33'});
+  s += T(M+300, inY+32, '옆면 레일 양 끝 = 문 반대면·문 면과 400 ㎜ 교차점 (ㄱ자 코너 '+U.corners.length+'개)', {size:8.0, weight:700, fill:'#7A5A33'});
+  s += T(M+16, inY+48, '문 면 레일 끝 = 문 개구부 앞 '+U.END+' ㎜ (끝단 캡) · 경첩 쪽 '+m.sideName[U.exK]+' 제외 · 스팟 '+U.heads+'개 (각 변 500 ㎜당 1개)', {size:8.0, weight:700, fill:'#7A5A33'});
 
   /* ---------- 큰 천장 평면도 ---------- */
   const px0 = M+8, py0 = inY+inH+10, pwAll = SW-2*M-16, phAll = 590;
@@ -5718,7 +5782,7 @@ function sheetFieldRailU(m){
         finT = (m.finBack||CFG.FIN)*sc, finB = (m.finFront||CFG.FIN)*sc;
   const ix0 = ox + finL, iy0 = oy + finT, iw = m.clearW*sc, ih = m.clearD*sc;
   s += R(px0, py0, pwAll, phAll, {fill:'#FBFAF7', stroke:'#DDD6C8', sw:0.8, rx:3});
-  s += T(px0+10, py0+16, '천장 마감 평면 (아래에서 본 모습) — 레일등 ㄷ자 · 문 쪽 제외 3면', {size:8.6, weight:800, fill:'#2E353B'});
+  s += T(px0+10, py0+16, '천장 마감 평면 (아래에서 본 모습) — 레일등 ㄷ자 · 경첩 쪽('+m.sideName[U.exK]+') 제외 '+U.runs.length+'면', {size:8.6, weight:800, fill:'#2E353B'});
   s += T(px0+10, py0+27, '벽체 '+wallTxt+' 띠 · 라인타공 면 · 문 개구부 · 레일은 벽 안쪽면 '+U.INSET+' ㎜ 이격 · 검은 사각 = ㄱ자 코너 커넥터', {size:6.8, fill:'#7B8389'});
 
   s += R(ox, oy, m.W*sc, m.D*sc, {fill:'#F1ECE2', stroke:'none'});
@@ -5738,11 +5802,13 @@ function sheetFieldRailU(m){
   /* 문 개구부 */
   {
     const k = m.doorSide;
-    const dmm = m.dw*sc;
-    const bb = k==='back'  ? {x:ix0+iw/2-dmm/2, y:oy, w:dmm, h:finT}
-             : k==='front' ? {x:ix0+iw/2-dmm/2, y:oy+m.D*sc-finB, w:dmm, h:finB}
-             : k==='left'  ? {x:ox, y:iy0+ih/2-dmm/2, w:finL, h:dmm}
-             :               {x:ox+m.W*sc-finR, y:iy0+ih/2-dmm/2, w:finR, h:dmm};
+    const hzD = (k==='back' || k==='front');
+    const a0 = ix0 + U.doorA*sc, a1 = ix0 + U.doorB*sc;
+    const c0 = iy0 + U.doorA*sc, c1 = iy0 + U.doorB*sc;
+    const bb = k==='back'  ? {x:a0, y:oy, w:a1-a0, h:finT}
+             : k==='front' ? {x:a0, y:oy+m.D*sc-finB, w:a1-a0, h:finB}
+             : k==='left'  ? {x:ox, y:c0, w:finL, h:c1-c0}
+             :               {x:ox+m.W*sc-finR, y:c0, w:finR, h:c1-c0};
     s += R(bb.x, bb.y, bb.w, bb.h, {fill:'#FFFDF7', stroke:'#8A4210', sw:1.4});
     s += T(bb.x+bb.w/2, bb.y+bb.h/2+2.2, '문', {size:6.2, weight:800, fill:'#8A4210', anchor:'middle'});
   }
@@ -5784,7 +5850,7 @@ function sheetFieldRailU(m){
     const mx = (a[0]+b[0])/2, my = (a[1]+b[1])/2;
     const off = 16;
     const shortN = {front:'앞', back:'뒤', left:'좌', right:'우'};
-    const lbl = (shortN[r.k]||r.k) + ' ' + fmt(r.len) + ' · ' + r.mA + '/' + r.mB;
+    const lbl = (shortN[r.k]||r.k) + ' ' + fmt(r.len) + (r.isDoor ? ' · 문 앞 ' + U.END : ' · ' + r.mA + '/' + r.mB);
     if(hz) s += tag(mx, my + (r.aim[1] < 0 ? -off : off), lbl, {size:7.4, fill:ACC, weight:800, bg:'#fff', bgop:.95, stroke:'#9BD6C7', sw:0.5});
     else   s += tag(mx + (r.aim[0] < 0 ? -off : off), my, lbl, {size:7.4, fill:ACC, weight:800, bg:'#fff', bgop:.95, stroke:'#9BD6C7', sw:0.5, rot:-90});
   });
@@ -5801,12 +5867,32 @@ function sheetFieldRailU(m){
     s += L(ix0 + U.INSET*sc, iy0 + U.INSET*sc, ix0 + U.INSET*sc, yb, {stroke:ACC, sw:0.5, dash:'2 2'});
     s += dimH(ix0, ix0 + U.INSET*sc, yb, String(U.INSET), {size:7.4, color:ACC});
     s += T(ix0 + U.INSET*sc + 6, yb - 4, '벽 안쪽면 → 레일', {size:6.4, fill:ACC, weight:700});
-    /* 문 쪽 100 — 옆 레일 끝에서 문 쪽 안쪽면까지 */
-    const sideR = U.runs.find(r=> Math.abs(r.y1 - r.y0) > 1) || U.runs[1] || U.runs[0];
-    if(sideR){
-      const xe = ix0 + sideR.x0*sc + 22;
-      const ya = iy0 + sideR.y1*sc, yb2 = iy0 + (sideR.y1 > m.clearD/2 ? m.clearD : sideR.y1 + U.END)*sc;
-      s += dimV(Math.min(ya,yb2), Math.max(ya,yb2), xe, String(U.END), {size:7.0, color:'#B4622A'});
+    /* 문 앞 100 — 문 면 레일 끝에서 문 개구부까지 */
+    if(dRun.len){
+      const hzD = Math.abs(dRun.y1 - dRun.y0) < 1;
+      if(hzD){
+        const onLow = (dRun.x1 <= U.doorA + 1);
+        const px1 = ix0 + dRun.x1*sc, px2 = ix0 + (onLow ? U.doorA : U.doorB)*sc;
+        const yy2 = iy0 + dRun.y0*sc + 16;
+        s += dimH(Math.min(px1,px2), Math.max(px1,px2), yy2, String(U.END), {size:7.0, color:'#B4622A'});
+      } else {
+        const onLow = (dRun.y1 <= U.doorA + 1);
+        const py1 = iy0 + dRun.y1*sc, py2 = iy0 + (onLow ? U.doorA : U.doorB)*sc;
+        const xx2 = ix0 + dRun.x0*sc + 16;
+        s += dimV(Math.min(py1,py2), Math.max(py1,py2), xx2, String(U.END), {size:7.0, color:'#B4622A'});
+      }
+    }
+    /* 경첩 쪽(제외 면) 표시 — 점선 한 줄 */
+    {
+      const k = U.exK, off = U.INSET*sc;
+      if(k==='right')       s += L(ix0+iw-off, iy0, ix0+iw-off, iy0+ih, {stroke:'#B4622A', sw:0.8, dash:'5 3', opacity:.55});
+      else if(k==='left')   s += L(ix0+off, iy0, ix0+off, iy0+ih, {stroke:'#B4622A', sw:0.8, dash:'5 3', opacity:.55});
+      else if(k==='front')  s += L(ix0, iy0+ih-off, ix0+iw, iy0+ih-off, {stroke:'#B4622A', sw:0.8, dash:'5 3', opacity:.55});
+      else                  s += L(ix0, iy0+off, ix0+iw, iy0+off, {stroke:'#B4622A', sw:0.8, dash:'5 3', opacity:.55});
+      const tx = k==='right' ? ix0+iw-off+3 : k==='left' ? ix0+off-3 : ix0+iw*0.5;
+      const ty = k==='front' ? iy0+ih-off-4 : k==='back' ? iy0+off+8 : iy0+ih*0.5;
+      s += tag(tx, ty, '경첩 쪽 — 조명 없음', {size:6.0, fill:'#B4622A', weight:800, bg:'#fff', bgop:.94, stroke:'#E6C3A4', sw:0.5,
+              rot: (k==='left'||k==='right') ? -90 : 0});
     }
   }
   /* 중앙등 */
@@ -5827,16 +5913,17 @@ function sheetFieldRailU(m){
   const bx0 = M+8, by0 = py0+phAll+10, bwAll = SW-2*M-16, bh2 = 150;
   s += R(bx0, by0, bwAll, bh2, {fill:'#F3F8F6', stroke:'#C7DED7', sw:0.8});
   s += T(bx0+12, by0+17, '값 정리 — 레일등 ㄷ자 (내부 기준)', {size:7.8, weight:800, fill:'#1F7A69', ls:'0.04em'});
-  s += T(bx0+bwAll-12, by0+17, '문 쪽 ' + m.sideName[m.doorSide] + ' 제외 · ' + U.sidesTxt + ' 3면', {size:7.2, weight:800, anchor:'end', fill:'#1B7A5F'});
+  s += T(bx0+bwAll-12, by0+17, '경첩 쪽 ' + m.sideName[U.exK] + ' 제외 · ' + U.sidesTxt + ' ' + U.runs.length + '면', {size:7.2, weight:800, anchor:'end', fill:'#1B7A5F'});
   const rows = [
-    ['이격 (3면)', '벽 안쪽면 '+U.INSET+' ㎜'],
-    ['문 쪽', m.sideName[m.doorSide]+' — 조명 없음'],
-    [m.sideName[U.midK]+' 레일', fmt(mid.len||0)+' ㎜ (여백 '+(mid.mA||0)+'/'+(mid.mB||0)+')'],
-    ...others.map(r=> [m.sideName[r.k]+' 레일', fmt(r.len)+' ㎜ (여백 '+r.mA+'/'+r.mB+')']),
+    ['이격 ('+U.runs.length+'면)', '벽 안쪽면 '+U.INSET+' ㎜'],
+    ['제외 면', m.sideName[U.exK]+' (경첩 쪽)'],
+    [m.sideName[U.midK]+' 레일', fmt(midLen)+' ㎜ (여백 '+(mid.mA||0)+'/'+(mid.mB||0)+')'],
+    [m.sideName[U.sideK]+' 레일', fmt(sideLen)+' ㎜ (여백 '+(side.mA||0)+'/'+(side.mB||0)+')'],
+    [m.sideName[U.doorSide]+' 레일', dRun.len ? (fmt(dRun.len)+' ㎜ (옆면 '+(dRun.mA||0)+' · 문 앞 '+U.END+')') : '없음 (문 자리 부족)'],
     ['스팟 헤드', U.heads+'개 (500 ㎜당 1개)'],
-    ['ㄱ자 코너', '2개 (가운데 변 양 끝)'],
+    ['ㄱ자 코너', U.corners.length+'개 (옆면 양 끝)'],
     ['중앙등', fmt(ctrW)+' / '+fmt(ctrD)+' ㎜ (내부 ÷ 2)'],
-    ['레일 합계', fmt(U.totalLen)+' ㎜ (3줄)']
+    ['레일 합계', fmt(U.totalLen)+' ㎜ ('+U.runs.length+'줄)']
   ];
   rows.forEach((r,i)=>{
     const col = i < Math.ceil(rows.length/2) ? 0 : 1;
@@ -5848,12 +5935,15 @@ function sheetFieldRailU(m){
   s += T(bx0+14, by0+bh2-10, '외부 = 바깥 맨 끝 / 내부 = 벽 안쪽면 (차이 = 벽 '+wallTxt+') · 레일은 실측 재단, 주문은 1m/1.5m/2m 모듈', {size:7, fill:'#7B8389'});
 
   const steps = [
-    '1. 문 쪽('+m.sideName[m.doorSide]+') 벽을 기준으로 잡고, 나머지 3면 벽 안쪽면에서 '+U.INSET+' ㎜ 들어온 선을 천장에 긋는다.',
-    '2. 가운데 변('+m.sideName[U.midK]+')은 좌·우 벽 안쪽면에서 각 400 ㎜ — 두 이격선 교차점 사이가 레일 '+fmt(mid.len||0)+' ㎜.',
-    '3. 옆 레일은 교차점에서 문 쪽 안쪽면 '+U.END+' ㎜ 앞까지 — '+others.map(r=> fmt(r.len)+' ㎜').join(' / ')+'. 세 줄이 만나는 두 곳에 ㄱ자 코너 커넥터 체결.',
-    '4. 레일은 실측대로 재단하고 주문은 1m/1.5m/2m 모듈 — 끝단은 캡으로 마감한다.',
-    '5. 스팟 헤드는 각 변 500 ㎜당 1개 — 전체 '+U.heads+'개. 중앙등은 내부 '+ctrW+' / '+ctrD+' ㎜.',
-    '6. 전선은 ㄱ자 코너 1곳에서 빼고, 레일 브라켓은 천장판 이음매에서 50 ㎜ 이상 띄운다.'
+    '1. 경첩 쪽('+m.sideName[U.exK]+') 벽은 비우고, 나머지 '+U.runs.length+'면 벽 안쪽면에서 '+U.INSET+' ㎜ 들어온 선을 천장에 긋는다.',
+    '2. 문 반대면('+m.sideName[U.midK]+')은 양옆 벽 안쪽면에서 각 '+U.INSET+' ㎜ — 두 이격선 교차점 사이가 레일 '+fmt(midLen)+' ㎜.',
+    '3. 옆면('+m.sideName[U.sideK]+')은 그 교차점 사이가 레일 '+fmt(sideLen)+' ㎜ — 문 반대면·문 면과 만나는 두 곳에 ㄱ자 코너 커넥터 '+U.corners.length+'개 체결.',
+    dRun.len
+      ? '4. 문 면('+m.sideName[U.doorSide]+')은 옆면 교차점에서 문 개구부 앞 '+U.END+' ㎜까지 '+fmt(dRun.len)+' ㎜ — 문 열림 반경은 비워 둔다.'
+      : '4. 문이 넓어 문 면에는 레일을 깔지 않는다 — '+U.runs.length+'면만 시공.',
+    '5. 레일은 실측대로 재단하고 주문은 1m/1.5m/2m 모듈 — 끝단은 캡으로 마감한다.',
+    '6. 스팟 헤드는 각 변 500 ㎜당 1개 — 전체 '+U.heads+'개. 중앙등은 내부 '+ctrW+' / '+ctrD+' ㎜.',
+    '7. 전선은 ㄱ자 코너 1곳에서 빼고, 레일 브라켓은 천장판 이음매에서 50 ㎜ 이상 띄운다.'
   ];
   putRules('fld','A-105 레일등 ㄷ자 — 시공 순서 (줄자 · 연필)', steps);
 
@@ -7171,10 +7261,10 @@ function syncCobUI(m){
   const el = $('#cobNote'); if(!el) return;
   if(m.lightMode==='rail_u'){
     const U = m.railU;
-    el.innerHTML = '문 쪽(<b>'+m.sideName[m.doorSide]+'</b>)을 뺀 <b>'+U.sidesTxt+' 3면</b> — '
+    el.innerHTML = '경첩 쪽(<b>'+m.sideName[m.exK]+'</b>)을 뺀 <b>'+U.sidesTxt+' '+U.runs.length+'면</b> — '
       + U.runs.map(r=> '<b>'+m.sideName[r.k]+' '+r.len+'</b>').join(' · ') + ' ㎜'
       + ' (벽 안쪽면 <b>'+U.INSET+'</b> ㎜ 이격 · 여백 '+U.runs.map(r=> r.mA+'/'+r.mB).join(' · ')+')'
-      + '<br>가운데 변 양 끝 <b>ㄱ자 코너 '+U.corners.length+'개</b> · 스팟 <b>'+U.heads+'개</b>(500 ㎜당 1개) · 정중앙 중앙등 1구'
+      + '<br>레일이 만나는 모서리 <b>ㄱ자 코너 '+U.corners.length+'개</b> · 스팟 <b>'+U.heads+'개</b>(500 ㎜당 1개) · 정중앙 중앙등 1구'
       + '<br>주문은 유효 길이 기준 <b>1m/1.5m/2m</b> 모듈, 현장 실측대로 재단합니다.'
       + (U.tight? '<br><span style="color:#B4622A;font-weight:800">· 가운데 변('+m.sideName[U.midK]+')이 '+U.midLen+' ㎜ 로 짧습니다 — 이 규격은 레일등 1줄을 권장합니다.</span>' : '');
     return;
@@ -7210,9 +7300,9 @@ function syncFieldUI(m){
     const ctrW = Math.round(m.clearW/2), ctrD = Math.round(m.clearD/2);
     /* 한 타일 = 한 타공점. 외부(바깥 맨 끝)와 내부(벽 안쪽면)를 같이 보여 준다. */
     const cells = (m.lightMode === 'rail_u') ? [
-      ['벽 끝 → 레일 (3면)', f.railDepth, '외부 · ' + wallTxt + ' + 400 이격', m.railU.INSET, '벽 안쪽면 → 레일 중심'],
-      ['레일 3줄', m.railU.runs.map(r=> m.sideName[r.k]+' '+r.len).join(' · '), '실시공 · 내부 기준 (좌·뒤·우)', m.railU.totalLen, '3줄 합계 ㎜'],
-      ['ㄱ자 코너 / 스팟', '2 / ' + m.railU.heads + '개', '가운데 변 양 끝 · 500 ㎜당 1개', m.railU.INSET, '이격 ㎜ (벽 안쪽면)'],
+      ['벽 끝 → 레일 (' + m.railU.runs.length + '면)', f.railDepth, '외부 · ' + wallTxt + ' + 400 이격', m.railU.INSET, '벽 안쪽면 → 레일 중심'],
+      ['레일 ' + m.railU.runs.length + '줄', m.railU.runs.map(r=> m.sideName[r.k]+' '+r.len).join(' · '), '실시공 · 내부 기준 (' + m.railU.sidesTxt + ')', m.railU.totalLen, m.railU.runs.length + '줄 합계 ㎜'],
+      ['ㄱ자 코너 / 스팟', m.railU.corners.length + ' / ' + m.railU.heads + '개', '레일이 만나는 모서리 · 500 ㎜당 1개', m.railU.INSET, '이격 ㎜ (벽 안쪽면)'],
       ['중앙등 (가로 / 세로)', f.centerAlong + ' / ' + f.centerPerp, '외부 · 가로 / 세로', ctrW + ' / ' + ctrD, '내부 ' + m.clearW + '·' + m.clearD + ' ÷ 2']
     ] : (m.lightMode === 'rail') ? [
       ['타공면 벽 끝 → 레일', f.railDepth, '외부 · ' + wallTxt + ' + 400 이격', m.railInset, '벽 안쪽면 → 레일 중심'],
