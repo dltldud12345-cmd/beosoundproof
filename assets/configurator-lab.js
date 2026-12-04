@@ -6010,8 +6010,8 @@ function labViewVisibility(){
   if (lab.edit){
     if (parts.ceiling) parts.ceiling.visible = false;
     if (parts.cap) parts.cap.visible = false;
-    if (parts.lightGroup) parts.lightGroup.visible = false;
     if (parts.led) parts.led.visible = false;
+    /* 조명 그룹(등기구)은 그대로 둡니다 — 숨기면 실내 조명까지 꺼져 어두워집니다 */
     if (parts.projectGroup) parts.projectGroup.visible = false;
   } else {
     applyViewState();
