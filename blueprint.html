@@ -893,8 +893,17 @@
 const CFG = {
   PB: 95,          // 벽체 PB 두께
   CORNER: 110,     // 외벽 모서리 110 합판 (자재표 전용 · 평면도·전개도에는 표기하지 않음)
-  FIN: 110,        // 벽체 액자틀 두께 (15T 원판 + 95T 날개 = 110, 안쪽 45T 마블 2겹 충전)
+  FIN: 110,        // 외벽 액자틀 두께 (15T 원판 + 95T 날개 = 110, 안쪽 45T 마블 2겹 충전)
                    // 외부 9T 알판 · 내부 9T 마감재는 액자틀 위에 붙는 마감층
+  /* --- 2중 벽체 구성 (2026-12-03 대표 확정 · 회의실 #892·#894·#895) -------------
+     · 슈퍼싱글          : 4면 1중 — 외벽 110
+     · 슈퍼싱글 플러스    : 문 면만 2중 — 외벽 110 + 내벽 110 밀착 (공기층 없음)
+     · 더블 / 더블 프리미어 : 4면 2중 — 외벽 110 → 공기층 30 → 내벽 80 (60T 마블 1겹)
+     세 구성 모두 합이 220 이라 외경·내경·몰딩 기준은 등급이 바뀌어도 움직이지 않는다.
+     내벽 80 = 15T 원판 + 65T 날개(안쪽 60T 마블 1겹 + 5T 여유) — 외벽 110 액자틀과 같은 공법. */
+  AIR: 30,         // 더블 중간 공기층 두께
+  FIN_IN: 80,      // 더블 내벽 층 두께 (60T 마블 1겹)
+  MARBLE_IN: 60,   // 내벽 마블폼 두께 (1겹)
   HEAD: 2000,      // 문 상단 레벨 (벽판 1000 × 2단)
   CEIL: 65,        // 천장재 두께
   MARU: 45,        // 마루
@@ -1129,34 +1138,51 @@ function buildModel(inp){
     s.span = Math.max(300, s.len - s.ins0 - s.ins1);
   });
 
+  /* --- 면별 2중 여부 · 등급별 2중 벽 구성 ---------------------------------
+     AIR_T · IN_T 는 '이 등급에서 2중 벽을 이룰 때' 외벽과 내벽 사이의 공기층과 내벽 두께다.
+     · 더블   : 30 + 80 = 110 → 외벽 110 + 110 = 220
+     · 플러스 : 0 + 110 = 110 (내벽 110 밀착) → 외벽 110 + 110 = 220
+     두 경우 모두 FIN + AIR_T + IN_T = 220 이라 내경·외경은 같다.            */
+  const segDbl = k => dblFaces.indexOf(k) >= 0;
+  const AIR_T  = grade === 'double' ? CFG.AIR : 0;        // 공기층 (더블만)
+  const IN_T   = grade === 'double' ? CFG.FIN_IN : CFG.FIN; // 내벽 층 두께
+
   /* --- 단차 벽 (코너 기둥을 따낸 두 면) ----------------------------------
      세로 벽은 모서리를 그대로 쓰고(전길이), 가로 벽은 세로 벽 안쪽에 끼운다 —
      외곽 4면과 같은 규칙이라 치수의 합이 외경과 맞는다.                      */
   const steps = [];
   if(notch.on){
     const FH = CFG.FIN, A = CFG.FIN;
+    /* AI = 공기층까지 물러난 내벽 시작점 — 전길이 벽 끝에서 110 + 30 = 140 (플러스는 110)
+       AT = 외벽 안쪽 면까지의 두께 합 = 110 + 30 + 80 = 220 (플러스도 220) */
+    const AI = A + AIR_T, AT = A + AIR_T + IN_T;
     const doorButts = k => (k===doorSide || k===opp);   // 문 면·반대 면은 모서리를 안 가지고(butt)
-    /* inA0·inA1 = 내벽(110) 층이 실제로 놓이는 절대 구간(mm) — 평면 바깥 끝 기준.
-       ㄱ자 안쪽(오목) 모서리에서는 두 내벽 띠가 모서리 점에서 딱 만나고, 겹치거나 비지 않는다.
-       (예: 2400×2000 뒤-좌 기둥 450×680 → 단차 A y 110~790 · 단차 B x 220~560) */
+    /* inA0·inA1 = 내벽 층이 실제로 놓이는 절대 구간(mm) — 평면 바깥 끝 기준.
+       ㄱ자 안쪽(오목) 모서리에서는 두 내벽 띠가 90° 로 맞물려 겹치지도 비지도 않는다.
+       · 단차 A(세로 벽)는 단차 B 벽 두께(AT=220) 자리까지 내려와 단차 B 의 내벽과 마주친다
+       · 단차 B(가로 벽)는 단차 A 내벽의 바깥 면(AI=140)에서 시작해 바깥 쪽 벽 안쪽 면(220)에서 끝난다
+       이렇게 잡아야 내벽 사이에 생기는 공기층 30 이 ㄱ자로 이어지며 방 안으로 트이지 않는다.
+       (예: 2400×2000 뒤-좌 기둥 450×680 → 단차 A y 140~900 · 단차 B x 220~590) */
     if(notch.pos === 'back-right'){
-      steps.push({k:'stepV', name:'단차 벽 A', axis:'y', bandSide:'right', at:W-notch.cw, off:0, len:notch.cd+FH, ins0:0, ins1:0, adj:['back','right'], inA0:A, inA1:notch.cd+A});
-      steps.push({k:'stepH', name:'단차 벽 B', axis:'x', bandSide:'top', at:notch.cd, off:W-notch.cw, len:notch.cw, ins0:0, ins1:FH, adj:['right','stepV'], inA0:W-notch.cw-2*A, inA1:W-2*A});
+      steps.push({k:'stepV', name:'단차 벽 A', axis:'y', bandSide:'right', at:W-notch.cw, off:0, len:notch.cd+FH, ins0:0, ins1:0, adj:['back','right'], inA0:AI, inA1:notch.cd+AT});
+      steps.push({k:'stepH', name:'단차 벽 B', axis:'x', bandSide:'top', at:notch.cd, off:W-notch.cw, len:notch.cw, ins0:0, ins1:FH, adj:['right','stepV'], inA0:W-notch.cw-AI, inA1:W-AT});
     } else if(notch.pos === 'back-left'){
-      steps.push({k:'stepV', name:'단차 벽 A', axis:'y', bandSide:'left', at:notch.cw, off:0, len:notch.cd+FH, ins0:0, ins1:0, adj:['back','left'], inA0:A, inA1:notch.cd+A});
-      steps.push({k:'stepH', name:'단차 벽 B', axis:'x', bandSide:'top', at:notch.cd, off:0, len:notch.cw, ins0:FH, ins1:0, adj:['left','stepV'], inA0:2*A, inA1:notch.cw+2*A});
+      steps.push({k:'stepV', name:'단차 벽 A', axis:'y', bandSide:'left', at:notch.cw, off:0, len:notch.cd+FH, ins0:0, ins1:0, adj:['back','left'], inA0:AI, inA1:notch.cd+AT});
+      steps.push({k:'stepH', name:'단차 벽 B', axis:'x', bandSide:'top', at:notch.cd, off:0, len:notch.cw, ins0:FH, ins1:0, adj:['left','stepV'], inA0:AT, inA1:notch.cw+AI});
     } else if(notch.pos === 'front-right'){
-      steps.push({k:'stepV', name:'단차 벽 A', axis:'y', bandSide:'right', at:W-notch.cw, off:D-notch.cd-FH, len:notch.cd+FH, ins0:0, ins1:0, adj:['front','right'], inA0:D-notch.cd-A, inA1:D-A});
-      steps.push({k:'stepH', name:'단차 벽 B', axis:'x', bandSide:'bottom', at:D-notch.cd, off:W-notch.cw, len:notch.cw, ins0:0, ins1:FH, adj:['right','stepV'], inA0:W-notch.cw-2*A, inA1:W-2*A});
+      steps.push({k:'stepV', name:'단차 벽 A', axis:'y', bandSide:'right', at:W-notch.cw, off:D-notch.cd-FH, len:notch.cd+FH, ins0:0, ins1:0, adj:['front','right'], inA0:D-notch.cd-AT, inA1:D-AI});
+      steps.push({k:'stepH', name:'단차 벽 B', axis:'x', bandSide:'bottom', at:D-notch.cd, off:W-notch.cw, len:notch.cw, ins0:0, ins1:FH, adj:['right','stepV'], inA0:W-notch.cw-AI, inA1:W-AT});
     } else {
-      steps.push({k:'stepV', name:'단차 벽 A', axis:'y', bandSide:'left', at:notch.cw, off:D-notch.cd-FH, len:notch.cd+FH, ins0:0, ins1:0, adj:['front','left'], inA0:D-notch.cd-A, inA1:D-A});
-      steps.push({k:'stepH', name:'단차 벽 B', axis:'x', bandSide:'bottom', at:D-notch.cd, off:0, len:notch.cw, ins0:FH, ins1:0, adj:['left','stepV'], inA0:2*A, inA1:notch.cw+2*A});
+      steps.push({k:'stepV', name:'단차 벽 A', axis:'y', bandSide:'left', at:notch.cw, off:D-notch.cd-FH, len:notch.cd+FH, ins0:0, ins1:0, adj:['front','left'], inA0:D-notch.cd-AT, inA1:D-AI});
+      steps.push({k:'stepH', name:'단차 벽 B', axis:'x', bandSide:'bottom', at:D-notch.cd, off:0, len:notch.cw, ins0:FH, ins1:0, adj:['left','stepV'], inA0:AT, inA1:notch.cw+AI});
     }
     steps.forEach(st=>{ st.span = Math.max(120, st.len - st.ins0 - st.ins1); });
   }
   const allSegs = sides.concat(steps);
-  /* 면별 2중 여부 · 내벽 끝판이 먹는 110 — 내벽 판 재단과 평면도에 함께 쓰인다 */
-  const segDbl = k => dblFaces.indexOf(k) >= 0;
+  /* 면별 내벽 물림 폭(pad) — 이웃 면이 2중일 때 그 면의 벽 두께만큼 물린다.
+     · 문 면·반대 면(외벽에서 110 들어와 시작) : 옆 내벽 안쪽 면까지 = 공기층 30 + 내벽 80 = 110
+       (플러스는 0 + 110 = 110 — 값이 같아 문 면은 두 등급 모두 220 안쪽에서 시작)
+     · 전길이 면(외경 끝에서 시작) : 외벽 110 + 공기층 30 = 140 에서 내벽이 선다 (플러스는 110) */
   allSegs.forEach(s=>{
     if(s.k==='stepV' || s.k==='stepH'){
       s.dbl = (grade === 'double');
@@ -1164,15 +1190,17 @@ function buildModel(inp){
     } else {
       s.dbl = segDbl(s.k);
       const horiz = (s.k==='front' || s.k==='back');
-      s.pad0 = segDbl(horiz ? 'left' : 'back')  ? CFG.FIN : 0;
-      s.pad1 = segDbl(horiz ? 'right' : 'front') ? CFG.FIN : 0;
+      const padOf = nb => !segDbl(nb) ? 0
+        : (s.ins0 > 0.5 ? (AIR_T + IN_T) : (CFG.FIN + AIR_T));
+      s.pad0 = padOf(horiz ? 'left' : 'back');
+      s.pad1 = padOf(horiz ? 'right' : 'front');
     }
   });
 
-  /* --- 면별 벽 두께 fin (외벽 110 + 내벽 110) · 실사용 내경 -----------------
-     2중이면 220. 평면·천장·타공 기준면을 모두 이 값으로 계산한다.
+  /* --- 면별 벽 두께 fin (외벽 110 + 공기층 30 + 내벽 80) · 실사용 내경 ------
+     2중이면 220 (플러스는 110 + 110 밀착 = 220). 평면·천장·타공 기준면을 모두 이 값으로 계산한다.
      clearW·clearD = 안쪽 면 사이의 실제 내부(액자틀 기준 · 9T 마감재 제외).       */
-  const finOf = k => CFG.FIN * (1 + (segDbl(k) ? 1 : 0));          // 110 / 220
+  const finOf = k => CFG.FIN + (segDbl(k) ? (AIR_T + IN_T) : 0);   // 110 / 220
   const finLeft = finOf('left'), finRight = finOf('right'),
         finBack = finOf('back'), finFront = finOf('front');
   const clearW = Math.max(0, W - finLeft - finRight);
@@ -2070,9 +2098,12 @@ function buildModel(inp){
     }
   });
   merge2(wallRows).forEach(p=>add('벽판 95T PB', p.w, p.l, p.qty, p.note));
-  /* 2중 벽체 — 내벽 판(내벽 구간을 600 모듈 + 자투리 1개로 분할) */
+  /* 2중 벽체 — 내벽 판(내벽 구간을 600 모듈 + 자투리 1개로 분할)
+     더블은 내벽 80(15T 원판 + 65T 날개 · 안쪽 60T 마블 1겹), 플러스는 내벽 110(액자틀 동일)이라
+     같은 재단 치수를 쓰고 자재 이름만 등급에 따라 바뀐다. */
+  const INNER_GROUP = grade === 'double' ? '내벽 80T (공기층 30 · 60T 마블 1겹)' : '내벽 95T PB (2중)';
   if(dblFaces.length && innerRows.length){
-    merge2(innerRows).forEach(p=>add('내벽 95T PB (2중)', p.w, p.l, p.qty, p.note));
+    merge2(innerRows).forEach(p=>add(INNER_GROUP, p.w, p.l, p.qty, p.note));
   }
   if(fillH > 40) add('문·개구부', dw, fillH, doorCount, '문 상단 채움판 '+dw+'×'+fillH+' · 문 700+2mm 여유'+(doorCount>1? ' · 외벽·내벽 2짝':''));
   if(winCount>0){
@@ -2191,7 +2222,13 @@ function buildModel(inp){
   const dblArea = dblFaces.length
     ? Math.round(innerInfo.reduce((t,i)=> t + i.pcs.reduce((a,p)=> a + p.w, 0) * 2, 0) / 1000 * 100) / 100
     : 0;
-  const mableWallSheets = Math.ceil(wallArea * (1 + dblFaces.length/4) * 2 * 1.1 / 0.55775);
+  /* 마블폼 분리 산출 (2026-12-04 — 더블 내벽 60T 1겹)
+     · 외벽 : 액자틀 45T 2겹 — 벽 면적 기준 (예전과 같은 산식)
+     · 내벽 : 더블은 60T 1겹, 플러스는 45T 2겹 — 실제 내벽 판 면적(dblArea) 기준
+     내벽을 45T 2겹에서 60T 1겹으로 바꾸면 같은 내벽 면적에서 장수·금액이 줄어든다. */
+  const mableOutSheets = Math.ceil(wallArea * 2 * 1.1 / 0.55775);
+  const mableInSheets  = dblArea ? Math.ceil(dblArea * (grade === 'double' ? 1 : 2) * 1.1 / 0.55775) : 0;
+  const mableWallSheets = mableOutSheets + mableInSheets;   // 합계(예전 호환)
   const mableCeilSheets = Math.ceil((W*D/1e6) * 2 * 1.1 / 0.55775);
   const mableFloorSheets = Math.ceil((W*D/1e6) * 1.0 / 0.55775);
   const artSheets = Math.ceil(artArea * 1.1 / (1.22*2.42));
@@ -2206,12 +2243,13 @@ function buildModel(inp){
   const bom = [
     {mat:'15T 합판 — 바닥 (2겹)', spec:'1220×2440', amount: n(floorArea*2), unit:'㎡', boards: stockCount(cutCells('바닥 15T (2겹 교차)')), note:'1층·2층 교차 재단 · 강화마루 위'},
     {mat:'PB 95T — 벽판 (액자틀 날개)', spec:'95T 적층', amount: n(wallArea), unit:'㎡', boards: stockCount(cutCells('벽판 95T PB')), note:'15T 원판 + 95T 날개 · 18T×5 기준'},
-    {mat:'PB 95T — 내벽 (2중)', spec: gradeDef.name+' · '+dblFaces.map(k=>sideName[k]).join('·'), amount: n(dblArea), unit:'㎡', boards: stockCount(cutCells('내벽 95T PB (2중)')), note: dblFaces.length? '외벽 안쪽 내벽 층 · 액자틀 동일' : '해당 없음 (슈퍼싱글)'},
+    {mat: grade==='double' ? 'PB 65T — 내벽 (60T 마블 1겹)' : 'PB 95T — 내벽 (2중)', spec: gradeDef.name+' · '+dblFaces.map(k=>sideName[k]).join('·'), amount: n(dblArea), unit:'㎡', boards: stockCount(cutCells(INNER_GROUP)), note: dblFaces.length? (grade==='double' ? '외벽에서 공기층 30 띄운 내벽 · 15T 원판 + 65T 날개 · 안쪽 60T 마블 1겹' : '외벽 안쪽 내벽 층 · 액자틀 동일') : '해당 없음 (슈퍼싱글)'},
     {mat:'마블폼 — 천장 (45T 2겹)', spec:'45T · 575×970', amount: String(mableCeilSheets), unit:'장', boards: null, note:'천장 2겹 · 여유 10% 포함'},
     {mat:'천장 아트보드', spec:'1220×2420 · 반씩 대칭', amount: String(Math.ceil(((artShort*artLong)/1e6)*1.1/(1.22*2.42))), unit:'장', boards: null, note:'천장 먼저 시공 — 내부에서 가로·세로 각 '+BNB.GAP+'㎜ 작게 · 이음 한가운데'},
     {mat:'백색 알판 — 외벽 마감 9T', spec:'높이 '+H+' · '+extTxt, amount: n(extArea), unit:'㎡', boards: stockCount(cutCells('외벽 알판')), note:'외부 마감 9T · '+extTxt},
     {mat:'9T 마감재 — 내부 (3면)', spec:'1220×2420', amount: n(artArea), unit:'㎡', boards: artSheets, note:'아트보드 '+(inp.bbColor||'연베이지')+' · 라인타공 '+(inp.slatColor||'내추럴 오크')+' 면 제외 · 후접 9㎜ 차감'},
-    {mat:'마블폼 — 벽체 충전', spec:'45T · 575×970', amount: String(mableWallSheets), unit:'장', boards: null, note:'벽 '+(1+dblFaces.length/4).toFixed(2)+'겹 · 여유 10% 포함'},
+    {mat:'마블폼 — 벽체 외벽 (45T 2겹)', spec:'45T · 575×970', amount: String(mableOutSheets), unit:'장', boards: null, note:'외벽 액자틀 2겹 · 여유 10% 포함'},
+    dblFaces.length && {mat: grade==='double' ? '마블폼 — 내벽 (60T 1겹)' : '마블폼 — 내벽 (45T 2겹)', spec: (grade==='double'?'60T':'45T')+' · 575×970', amount: String(mableInSheets), unit:'장', boards: null, note: grade==='double' ? '공기층 30 뒤 내벽 1겹 · 여유 10% 포함' : '내벽 2겹 · 여유 10% 포함'},
     {mat:'마블폼 — 바닥 (60T)', spec:'60T · 575×970', amount: String(mableFloorSheets), unit:'장', boards: null, note:'바닥 1겹 · 모자라지 않게 올림'},
     {mat:'15T 합판 (세움 띠)', spec:'1220×2440', amount: String(plySheets), unit:'장', boards: null, note:'천장 세움 띠 · 모서리' + (CEIL_2PLY ? ' · 천장판 2,400 초과 15T×2겹' : '')},
     {mat:'강화마루', spec: (inp.floorColor||'멜로우 오크')+' · BOX(1.596㎡·7매)', amount: n(innerArea)+' ㎡', unit:'', boards: null, note: Math.ceil((innerArea * 1.05) / 1.596)+' BOX'},   // 한솔 강화마루 190×1200×8T · 1BOX = 7매 = 1.596㎡ · 시공 로스 5%
@@ -2219,7 +2257,7 @@ function buildModel(inp){
     {mat:'시스템도어', spec: dw+'×'+dh, amount: doorCount+' 세트', unit:'', boards: null, note:'문 위판 '+dw+'×'+fillH+(doorCount>1? ' · 외벽·내벽 2짝':'')},
     {mat:'시창', spec: winW+'×'+winH, amount: winCount? winCount+' 개':'—', unit:'', boards: null, note: winCount? ('유리 5mm + 창틀 · '+(winDouble? '이중창 · 안·밖 돌출 · 샷시 2mm':(winBig?'좌우 대칭 · 샷시 2mm':'샷시 2mm'))):'미적용'},
     {mat:'조명', spec: lightBomSpec, amount: lightBomAmt, unit:'', boards: null, note: lightBomNote}
-  ];
+  ].filter(Boolean);
 
   /* 원판 600×2400 환산 총괄 */
   const boardTotal = sum(bom.filter(b=>b.boards!=null).map(b=>b.boards));
@@ -2232,6 +2270,10 @@ function buildModel(inp){
 
   return {
     inp, W, D, H, MOD, JOINT, JOINT_IN, CEIL_2PLY, CEIL_LONG, dw, dh, fillH, sides, opp, doorSide, doorAlign, usedAlign, doorHinge, sideName,
+    /* 등급별 벽체 구성 — 평면도·단면도·자재표가 같은 값을 본다 */
+    wallCfg: { air: AIR_T, inT: IN_T, outT: CFG.FIN, total: CFG.FIN + AIR_T + IN_T,
+               gap: AIR_T > 0, label: grade === 'double' ? '110 + 30 + 80 = 220' : (gradeDef.faces.length ? '110 + 110 = 220' : '110') },
+    innerGroup: grade === 'double' ? '내벽 80T (공기층 30 · 60T 마블 1겹)' : '내벽 95T PB (2중)',
     notch, steps, allSegs, innerInfo, doorShifted: (sides.find(x=>x.k===doorSide)||{}).k ? doorShifted(sides.find(x=>x.k===doorSide)) : false, dPad, segs: allSegs,
     grade, gradeName: gradeDef.name, gradeSub: gradeDef.sub, doorCount, dblFaces, dblArea,
     winSpec, winDef, winCount, winSide, winSideKey, winMoved, winDoorMoved, winTight, winDouble, projWin,
@@ -2595,7 +2637,7 @@ function sheetPlan(m){
     + (m.grade==='single'
         ? '벽체 110㎜ 액자틀(15T 원판 + 95T 날개) · 등급 슈퍼싱글(외벽 1중)'
         : '벽체 110㎜ 액자틀 · 등급 '+m.gradeName
-          + (m.grade==='plus' ? '(' + (m.sideName[m.dblFaces[0]] || '문 면') + '만 2중 · 110+110 = 220)' : '(4면 2중 부스 안 부스 · 110+110 = 220)'))
+          + (m.grade==='plus' ? '(' + (m.sideName[m.dblFaces[0]] || '문 면') + '만 2중 · 외벽 110+내벽 110 밀착 = 220)' : '(4면 2중 부스 안 부스 · 외벽 110 + 공기층 30 + 내벽 80 = 220)'))
     + ' · 도어 '+m.doorCount+'짝 · 문 외부 열림('+hingeName(m.doorHinge)+')'
     + (m.doorCount > 1 ? ' · 안쪽 문은 안으로 열림('+(m.doorHinge==='left'?'우경첩':'좌경첩')+')' : ' · 좌·우 벽 전길이')
     + (m.notch.on ? ' · 코너 기둥 '+m.notch.cw+'×'+m.notch.cd+' 따냄' : '');
@@ -2760,16 +2802,93 @@ function sheetPlan(m){
     s += R(bx, by, bw, bh, {fill:'none', stroke:EDGE, sw:2.1});
   });
 
+  const isDbl = k => (m.dblFaces||[]).indexOf(k) >= 0;
+  const innerList = m.innerInfo || [];
+  const hasInner = innerList.length > 0;
+  /* 등급별 벽체 구성 — 더블은 외벽 110 + 공기층 30 + 내벽 80, 플러스는 110 + 110 밀착 */
+  const wc = m.wallCfg || { air: 0, inT: CFG.FIN, gap: false };
+  const tAir = (wc.gap ? wc.air : 0) * sc;            // 공기층 띠 두께(px) — 더블만 30
+  const tIn  = hasInner ? (wc.gap ? wc.inT : CFG.FIN) * sc : 0;   // 내벽 띠 두께(px) — 80 / 110
+  const ti = tIn;                                     // 내벽 층 두께 = 80(더블) / 110(플러스)
+  /* 면 바깥면 → 내벽 안쪽면 거리 — 110 + 30 + 80 = 220 (플러스 110 + 110 = 220) */
+  const innerInset = k => t + (isDbl(k) ? (tAir + tIn) : 0);
+
+  /* ── 더블 공기층 30 — 외벽 액자틀(110)과 내벽(80) 사이 빈 틈 ──────
+     외경·내경이 220 으로 같아 벽 띠 위치는 예전과 같고, 그 안쪽 30 이 비어 있다.
+     문·시창 개구부 자리는 틈이 아니라 문틀·창틀이 지나가므로 틈을 끊고 흰 바탕으로 둔다. */
+  if(tAir > 0.2 && hasInner){
+    const AIRF = '#DCE7EC';
+    const runsOfOpen = (sd, lo, hi) => {
+      const ops = (sd.pieces||[]).filter(p=>p.kind==='door'||p.kind==='win')
+        .map(p=>[lo+p.at, lo+p.at+p.w]).sort((a,b)=>a[0]-b[0]);
+      const segs = []; let cur = lo;
+      ops.forEach(o=>{ const a = Math.max(lo,o[0]), b = Math.min(hi,o[1]); if(b<=cur) return; if(a>cur) segs.push({a:cur, b:a, open:false}); cur = Math.max(cur,b); });
+      if(hi > cur) segs.push({a:cur, b:hi, open:false});
+      return {segs, ops};
+    };
+    const drawAir = (kind, sd) => {
+      const isH = (kind==='top'||kind==='bottom');
+      const lo = (sd.off||0) + (sd.ins0||0), hi = lo + sd.span;
+      const {segs, ops} = runsOfOpen(sd, lo, hi);
+      const at = a => isH ? ox+a*sc : oy+a*sc;
+      const cross = isH ? ((kind==='top') ? oy+t : oy+ph-t-tAir)
+                        : ((kind==='left') ? ox+t : ox+pw-t-tAir);
+      segs.forEach(g=>{
+        if(isH) s += R(at(g.a), cross, (g.b-g.a)*sc, tAir, {fill:AIRF, stroke:'none'});
+        else    s += R(cross, at(g.a), tAir, (g.b-g.a)*sc, {fill:AIRF, stroke:'none'});
+      });
+      /* 개구부 자리 — 틈을 문틀·창틀 자리(흰 바탕)로 막고 양쪽 모서리만 실선 */
+      ops.forEach(o=>{
+        const a = Math.max(lo,o[0]), b = Math.min(hi,o[1]);
+        if(b - a < 0.5) return;
+        if(isH){
+          s += R(at(a), cross, (b-a)*sc, tAir, {fill:'#FFFDF7', stroke:'none'});
+          s += L(at(a), cross, at(a), cross+tAir, {stroke:EDGE, sw:1.1});
+          s += L(at(b), cross, at(b), cross+tAir, {stroke:EDGE, sw:1.1});
+        } else {
+          s += R(cross, at(a), tAir, (b-a)*sc, {fill:'#FFFDF7', stroke:'none'});
+          s += L(cross, at(a), cross+tAir, at(a), {stroke:EDGE, sw:1.1});
+          s += L(cross, at(b), cross+tAir, at(b), {stroke:EDGE, sw:1.1});
+        }
+      });
+    };
+    const airKind = {front:'bottom', back:'top', left:'left', right:'right'};
+    EXT_ORDER.forEach(k=>{ if(isDbl(k)) drawAir(airKind[k], S(k)); });
+    (m.steps||[]).forEach(st=>{
+      if(!isDbl(st.k)) return;
+      const isH = (st.k==='stepH');
+      const lo = st.off + st.ins0, hi = st.off + st.len - st.ins1;
+      const {segs} = runsOfOpen(st, lo, hi);
+      const at = a => isH ? ox+a*sc : oy+a*sc;
+      const cross = isH ? ((st.bandSide==='top') ? oy+st.at*sc+t : oy+st.at*sc-t-tAir)
+                        : ((st.bandSide==='right') ? ox+st.at*sc-t-tAir : ox+st.at*sc+t);
+      segs.forEach(g=>{
+        if(isH) s += R(at(g.a), cross, (g.b-g.a)*sc, tAir, {fill:AIRF, stroke:'none'});
+        else    s += R(cross, at(g.a), tAir, (g.b-g.a)*sc, {fill:AIRF, stroke:'none'});
+      });
+    });
+    /* 틈 이름 — 가장 긴 면의 띠 안쪽에 한 번만 (30 ㎜ 틈임을 현장에서 바로 읽게) */
+    const lg = ['back','front','left','right'].filter(k=>isDbl(k)).sort((a,b)=> S(b).span - S(a).span)[0];
+    if(lg){
+      const sd = S(lg), isH = (lg==='front'||lg==='back');
+      const lo = (sd.off||0) + (sd.ins0||0);
+      const c = lo + sd.span*0.18;
+      const txt = '공기층 ' + wc.air;
+      if(isH){
+        const y = (lg==='back') ? oy+t+tAir/2 : oy+ph-t-tAir/2;
+        s += T(ox+c*sc, y+2.0, txt, {size:5.4, anchor:'middle', fill:'#2E6FA3', weight:800, halo:1.4});
+      } else {
+        const x = (lg==='left') ? ox+t+tAir/2 : ox+pw-t-tAir/2;
+        s += `<g transform="rotate(-90 ${n(x)} ${n(oy+c*sc)})">` + T(x, oy+c*sc+2.0, txt, {size:5.4, anchor:'middle', fill:'#2E6FA3', weight:800, halo:1.4}) + `</g>`;
+      }
+    }
+  }
+
   /* ── 등급별 내벽 층 — 슈퍼싱글 플러스(정면만 2중) · 더블(4면 2중 · 부스 안에 부스) ──
      내벽 판은 내벽 실제 구간(문·시창 개구부 제외)을 **600 모듈 + 마지막 자투리 1개**로
      새로 나눈다 → 1780 이면 600 | 600 | 580 (양끝 자투리 2개가 생기지 않는다).
      슈퍼싱글 플러스는 문 면 1면만 2중이라 그 면을 뺀 나머지 면은 외벽 판과 100% 일치한다.
      (모델 innerInfo : 면별 절대좌표 a0~a1 · 판 조각 pcs · 개구부 holes)                        */
-  const isDbl = k => (m.dblFaces||[]).indexOf(k) >= 0;
-  const innerList = m.innerInfo || [];
-  const hasInner = innerList.length > 0;
-  const ti = hasInner ? t : 0;                        // 내벽 층 두께 = 외벽과 같은 110
-  const innerInset = k => t + (isDbl(k) ? ti : 0);    // 면 바깥면 → 안쪽면 거리
   /* 액자틀 기준 내경 / 내부 아트보드 9T(양쪽 18) 반영 실사용 내경 */
   const clearW = m.W - CFG.FIN*2 - (isDbl('left')  ? CFG.FIN : 0) - (isDbl('right') ? CFG.FIN : 0);
   const clearD = m.D - CFG.FIN*2 - (isDbl('back')  ? CFG.FIN : 0) - (isDbl('front') ? CFG.FIN : 0);
@@ -2779,18 +2898,18 @@ function sheetPlan(m){
   const pendingInnerLabels = [];                      // 내벽 판 폭 라벨 (해치 위에 올린다)
   const innerRect = (k, mm0, mm1) => {
     const d0 = mm0*sc, d1 = mm1*sc, len = d1-d0;
-    if(k==='back')   return {horiz:true,  x:ox+d0, y:oy+t,        w:len, h:ti};
-    if(k==='front')  return {horiz:true,  x:ox+d0, y:oy+ph-t-ti,  w:len, h:ti};
-    if(k==='left')   return {horiz:false, x:ox+t,  y:oy+d0,       w:ti, h:len};
-    if(k==='right')  return {horiz:false, x:ox+pw-t-ti, y:oy+d0,  w:ti, h:len};
+    if(k==='back')   return {horiz:true,  x:ox+d0, y:oy+t+tAir,        w:len, h:tIn};
+    if(k==='front')  return {horiz:true,  x:ox+d0, y:oy+ph-t-tAir-tIn, w:len, h:tIn};
+    if(k==='left')   return {horiz:false, x:ox+t+tAir,  y:oy+d0,       w:tIn, h:len};
+    if(k==='right')  return {horiz:false, x:ox+pw-t-tAir-tIn, y:oy+d0,  w:tIn, h:len};
     const st = (m.steps||[]).find(v=>v.k===k);
     if(!st) return null;
     if(k==='stepV'){
-      const x0 = (st.bandSide==='right') ? ox+st.at*sc-t-ti : ox+st.at*sc+t;
-      return {horiz:false, x:x0, y:oy+d0, w:ti, h:len};
+      const x0 = (st.bandSide==='right') ? ox+st.at*sc-t-tAir-tIn : ox+st.at*sc+t+tAir;
+      return {horiz:false, x:x0, y:oy+d0, w:tIn, h:len};
     }
-    const y0 = (st.bandSide==='bottom') ? oy+st.at*sc-t-ti : oy+st.at*sc+t;
-    return {horiz:true, x:ox+d0, y:y0, w:len, h:ti};
+    const y0 = (st.bandSide==='bottom') ? oy+st.at*sc-t-tAir-tIn : oy+st.at*sc+t+tAir;
+    return {horiz:true, x:ox+d0, y:y0, w:len, h:tIn};
   };
   let innerDoorGeo = null;
   const pendingDoorCellLabels = [];      // 안쪽 문 칸 숫자 — 해치 위에 마지막에 올린다
@@ -3157,13 +3276,13 @@ function sheetPlan(m){
         const kB = infW ? Math.min(sB, infW.a1) : sB;
         const r0 = (isH ? ox : oy) + kA*sc, rl = (kB-kA)*sc;
         if(isH && rl > 0.5){
-          const y2 = (m.winSideKey==='front')? oy+ph-t-ti : oy+t;
+          const y2 = (m.winSideKey==='front')? oy+ph-t-tAir-ti : oy+t+tAir;
           s += R(r0, y2, rl, ti, {fill:'#fff',stroke:'none'});
           s += R(r0, y2, rl, ti, {fill:'url(#hGlass)',stroke:DIMC,sw:1.0});
           s += L(r0, y2, r0, y2+ti, {stroke:DIMC,sw:1.0});
           s += L(r0+rl, y2, r0+rl, y2+ti, {stroke:DIMC,sw:1.0});
         } else if(rl > 0.5){
-          const x2 = (m.winSideKey==='left')? ox+t : ox+pw-t-ti;
+          const x2 = (m.winSideKey==='left')? ox+t+tAir : ox+pw-t-tAir-ti;
           s += R(x2, r0, ti, rl, {fill:'#fff',stroke:'none'});
           s += R(x2, r0, ti, rl, {fill:'url(#hGlass)',stroke:DIMC,sw:1.0});
           s += L(x2, r0, x2+ti, r0, {stroke:DIMC,sw:1.0});
@@ -3218,7 +3337,7 @@ function sheetPlan(m){
   s += T(wmX, wmY-13, '실사용 내경 (내부 아트보드 9T 포함)', {size:6.4, anchor:'middle', fill:'#BDB6A7', ls:'0.10em'});
   s += T(wmX, wmY+3, artW+' × '+artD, {size:14.5, weight:800, anchor:'middle', fill:'#D3CCBD', ls:'0.02em'});
   s += T(wmX, wmY+17, '액자틀 기준 '+clearW+' × '+clearD+' ㎜', {size:6.6, weight:700, anchor:'middle', fill:'#C6BFB0', ls:'0.01em'});
-  s += T(wmX, wmY+27, (hasInner? '벽체 '+(m.grade==='double'?'220×4면':'220 '+(m.sideName[m.dblFaces[0]]||'문 면'))+' · ' : '') + '9T×2 = 18 차감' + (m.notch.on? ' · 코너 '+m.notch.cw+'×'+m.notch.cd+' 따냄':''), {size:6.2, anchor:'middle', fill:'#C6BFB0'});
+  s += T(wmX, wmY+27, (hasInner? '벽체 '+(m.grade==='double'?'220×4면 (외벽110+공기층30+내벽80)':'220 '+(m.sideName[m.dblFaces[0]]||'문 면'))+' · ' : '') + '9T×2 = 18 차감' + (m.notch.on? ' · 코너 '+m.notch.cw+'×'+m.notch.cd+' 따냄':''), {size:6.2, anchor:'middle', fill:'#C6BFB0'});
 
   /* ── 코너 기둥(따내기) — 그 코너를 ㄱ자로 비우고 기둥 자리를 표시 ── */
   if(m.notch.on){
@@ -3351,7 +3470,9 @@ function sheetPlan(m){
           : ['cob','COB 매립등 2구 Ø'+m.cobDia+' 타공 — '+m.cobPos[0]+' / '+m.cobPos[1]+' (면 시작 기준)'+(m.cobMoved? ' · 천장판 한 판 안':' · 내부 '+m.lineLen+' ÷ 3')]),
     ['ctr','중앙등 1구 — 천장 정중앙 (내부 가로·세로 ÷ 2), COB 2구와 별도']
   ];
-  if(hasInner) items.splice(1, 0, ['hInner','내벽 110 (2중) — 600 모듈 + 자투리 1개 (문·시창 자리 제외)']);
+  if(hasInner) items.splice(1, 0, [tAir>0.2 ? 'hAir' : 'hInner', tAir>0.2
+    ? '내벽 80 (60T 마블 1겹) — 외벽 110 + 공기층 30 + 내벽 80 = 220 · 600 모듈 + 자투리 1개'
+    : '내벽 110 (2중) — 600 모듈 + 자투리 1개 (문·시창 자리 제외)']);
   if(m.notch.on) items.push(['hCol','건물 기둥 — 코너 '+m.notch.cw+'×'+m.notch.cd+' 따냄 (바닥·천장 제외)']);
   const legRows = Math.ceil(items.length/2);
   const legH = 26 + legRows*13.4 + 5;
@@ -3380,6 +3501,11 @@ function sheetPlan(m){
       s += C(bx+9, yy+5.4, 4.6, {fill:'#fff', stroke:ACC, sw:1.1});
       s += C(bx+9, yy+5.4, 4.6, {fill:'none', stroke:ACC, sw:0.5, dash:'1.4 0.9'});
       s += C(bx+9, yy+5.4, 1.0, {fill:ACC, stroke:'none'});
+    } else if(it[0]==='hAir'){
+      /* 공기층 — 외벽과 내벽 사이 30 ㎜ 빈 틈 (밝은 회청색 띠) */
+      s += R(bx, yy, 7.6, 10, {fill:'url(#hWall)', stroke:LINE, sw:0.7});
+      s += R(bx+7.6, yy, 3.4, 10, {fill:'#DCE7EC', stroke:'#9FB6C2', sw:0.7});
+      s += R(bx+11, yy, 6.4, 10, {fill:'url(#hInner)', stroke:'#1F7A69', sw:0.7});
     } else {
       s += R(bx, yy, 18, 10, {fill:'url(#'+it[0]+')', stroke: it[0]==='hGlass'?DIMC:(it[0]==='hSlat'?ACC:(it[0]==='hInner'?'#1F7A69':LINE)), sw:0.7});
     }
@@ -3393,7 +3519,7 @@ function sheetPlan(m){
       ? '1. ㎜ 단위, 외경 기준. 좌·우 벽은 외경 끝~끝 전길이, 문 면·반대 면은 좌·우 벽 110 안쪽에 끼움.'
       : m.grade==='plus'
         ? '1. ㎜ 단위, 외경 기준. 등급 슈퍼싱글 플러스 — '+(m.sideName[m.dblFaces[0]]||'문 면')+'은 외벽 110 안쪽에 내벽 110을 한 겹 더 밀착(합 220).'
-        : '1. ㎜ 단위, 외경 기준. 등급 더블 — 4면 모두 내벽 110을 한 겹 더 밀착(합 220), 부스 안에 부스.',
+        : '1. ㎜ 단위, 외경 기준. 등급 더블 — 4면 모두 외벽 110 + 공기층 30 + 내벽 80(60T 마블 1겹) = 220 (부스 안에 부스).',
     '2. '+m.sideName[longSide.k]+' '+sumOf(longSide)+' = '+longSide.len+' (전길이).',
     '3. '+m.sideName[m.doorSide]+' '+sumOf(S(m.doorSide))+' = '+S(m.doorSide).len+' (좌·우 벽 안쪽 '+S(m.doorSide).span+').',
     '4. 벽판 95T PB는 600 모듈 + 자투리, 1000 2단(총 2000) 시공. 좌·우 벽은 모서리까지 전길이 한 줄로 세움.',
@@ -3430,7 +3556,8 @@ function sheetPlan(m){
   if(hasInner){
     const dInf = innerList.find(v=>v.k===m.doorSide) || innerList[0];
     const ex = (dInf.pcs||[]).map(p=>Math.round(p.w)).join(' | ');
-    notes.push('· 내벽 95T PB — 600 모듈 + 자투리 1개(문·시창 자리 제외 · 끝 110은 옆 내벽 두께)'
+    notes.push('· 내벽 ' + (tAir>0.2 ? '80(15T 원판 + 65T 날개 · 안쪽 60T 마블 1겹) — 외벽 110 + 공기층 30 + 내벽 80' : '95T PB — 110 밀착')
+      + ' · 600 모듈 + 자투리 1개(문·시창 자리 제외)'
       + (ex? ' ('+dInf.label+' '+ex+')' : '') + '.');
   }
   if(m.notch.on){
@@ -3824,7 +3951,7 @@ function cobCeilPanel(m, x, y, w, h){
     ['이격', '벽 안쪽면 ' + m.railInset + ' ㎜'],
     ['전선 시작', m.railGap + ' / ' + m.railGapB + ' ㎜'],
     ['중앙등', '내부 ' + ctw + ' / ' + ctd + ' ㎜ (정중앙)'],
-    ['관통', '9T 아트보드 + 45T 마블폼 ×2']
+    ['관통', m.field.wallLayers > 1 ? ((m.wallCfg && m.wallCfg.gap) ? '9T 아트보드 + 내벽 80 + 공기층 30 + 외벽 110' : '9T 아트보드 + 내벽 110 + 외벽 110') : '9T 아트보드 + 45T 마블폼 ×2']
   ] : [
     ['라인타공 면', m.sideName[f]],
     ['내부 유효', m.lineLen + ' ㎜'],
@@ -3832,7 +3959,7 @@ function cobCeilPanel(m, x, y, w, h){
     ['등 간격', m.cobGap + ' ㎜ (' + m.lineLen + ' ÷ 3 · 등 2개)'],
     ['타공', 'Ø' + m.cobDia + ' · 벽 안쪽면 ' + m.cobInset + ' ㎜'],
     ['중앙등', '내부 ' + ctw + ' / ' + ctd + ' ㎜ (정중앙)'],
-    ['관통', '9T 아트보드 + 45T 마블폼 ×2']
+    ['관통', m.field.wallLayers > 1 ? ((m.wallCfg && m.wallCfg.gap) ? '9T 아트보드 + 내벽 80 + 공기층 30 + 외벽 110' : '9T 아트보드 + 내벽 110 + 외벽 110') : '9T 아트보드 + 45T 마블폼 ×2']
   ];
   let ry = y + 36;
   rows.forEach(r=>{
@@ -4250,7 +4377,8 @@ function sheetFloorCeil(m){
    6. A-103 벽체 전개도 · 단면
    ===================================================================== */
 function sheetElevation(m){
-  let s = sheetHead('A-103','벽체 전개도 · 벽체 단면','ELEVATION (UNFOLDED) · 벽판 95T PB 1000 2단 · 문 상단 '+m.fillH+' 채움판'
+  let s = sheetHead('A-103','벽체 전개도 · 벽체 단면','ELEVATION (UNFOLDED) · '
+    + (m.grade==='double' ? '내벽 80 (공기층 30 · 60T 마블 1겹) · ' : '') + '벽판 95T PB 1000 2단 · 문 상단 '+m.fillH+' 채움판'
     + (m.winCount? ' · 시창 '+m.winW+'×'+m.winH+' ('+m.winStackTxt+' = '+CFG.HEAD+')' : ''));
   s += pageNo('A-103',sheetSeq('ele'),PAGE_TOTAL);
   const EDGE_E = '#14171A';
@@ -4431,25 +4559,55 @@ function sheetElevation(m){
 
   /* ---------- 벽체 단면 (수평) — 아래 띠에 시트 폭에 맞춰 크게 ---------- */
   if(withSection){
-    const layers = [
-      {t:9,  name:'9T 알판',       sub:'외부', fill:'#DCE5EA'},
-      {t:15, name:'15T 원판',      sub:'액자틀', fill:'#FBF6EC'},
-      {t:45, name:'45T 마블',      sub:'충전 1겹', fill:'url(#hWall)'},
-      {t:45, name:'45T 마블',      sub:'충전 2겹', fill:'url(#hWall)'},
-      {t:5,  name:'',              sub:'날개 여유', fill:'#F4F1EA'},
-      {t:9,  name:'9T 마감재',     sub:'내부', fill:'#EDE7DC'}
-    ];
+    /* 벽체 단면 — 등급이 정하는 겹수· 틈을 그대로 그린다.
+       · 싱글    : 9T 알판 │ 110 액자틀(15T + 45T×2 + 5T) │ 9T 마감재
+       · 플러스  : 위 + 내벽 110 밀착 (합 220)
+       · 더블    : 위 + 공기층 30 + 내벽 80(15T + 60T + 5T) — 2026-12-03 확정 */
+    const dbl = (m.wallCfg && m.wallCfg.gap);
+    const layers = dbl ? [
+      {t:9,  name:'9T 알판',    sub:'외부',     fill:'#DCE5EA'},
+      {t:15, name:'15T 원판',   sub:'액자틀',   fill:'#FBF6EC'},
+      {t:45, name:'45T 마블',   sub:'충전 1겹', fill:'url(#hWall)'},
+      {t:45, name:'45T 마블',   sub:'충전 2겹', fill:'url(#hWall)'},
+      {t:5,  name:'',           sub:'여유',     fill:'#F4F1EA'},
+      {t:30, name:'공기층',     sub:'30 · 차음',fill:'#DCE7EC'},
+      {t:15, name:'15T 원판',   sub:'내벽',     fill:'#FBF6EC'},
+      {t:60, name:'60T 마블',   sub:'1겹',      fill:'url(#hWall)'},
+      {t:5,  name:'',           sub:'여유',     fill:'#F4F1EA'},
+      {t:9,  name:'9T 아트보드',sub:'내부',     fill:'#EDE7DC'}
+    ] : ((m.innerInfo && m.innerInfo.length > 0) ? [
+      {t:9,  name:'9T 알판',    sub:'외부',     fill:'#DCE5EA'},
+      {t:15, name:'15T 원판',   sub:'액자틀',   fill:'#FBF6EC'},
+      {t:45, name:'45T 마블',   sub:'충전 1겹', fill:'url(#hWall)'},
+      {t:45, name:'45T 마블',   sub:'충전 2겹', fill:'url(#hWall)'},
+      {t:5,  name:'',           sub:'여유',     fill:'#F4F1EA'},
+      {t:15, name:'15T 원판',   sub:'내벽',     fill:'#FBF6EC'},
+      {t:45, name:'45T 마블',   sub:'충전 1겹', fill:'url(#hWall)'},
+      {t:45, name:'45T 마블',   sub:'충전 2겹', fill:'url(#hWall)'},
+      {t:5,  name:'',           sub:'여유',     fill:'#F4F1EA'},
+      {t:9,  name:'9T 아트보드',sub:'내부',     fill:'#EDE7DC'}
+    ] : [
+      {t:9,  name:'9T 알판',    sub:'외부',     fill:'#DCE5EA'},
+      {t:15, name:'15T 원판',   sub:'액자틀',   fill:'#FBF6EC'},
+      {t:45, name:'45T 마블',   sub:'충전 1겹', fill:'url(#hWall)'},
+      {t:45, name:'45T 마블',   sub:'충전 2겹', fill:'url(#hWall)'},
+      {t:5,  name:'',           sub:'여유',     fill:'#F4F1EA'},
+      {t:9,  name:'9T 아트보드',sub:'내부',     fill:'#EDE7DC'}
+    ]);
     const totalT = sum(layers.map(l=>l.t));
     const pxPerMm = Math.min(3.9, 500/totalT), sech = secH;
     const blockW = totalT*pxPerMm;
     const sx0 = M + (SW-2*M - blockW)/2;
     const secY = topY + rows*rowH + gapY*(rows-1) + secGap;
     const sy0 = secY + secLead;
-    s += T(sx0-4, secY, '벽체 단면 · 액자틀 110㎜ + 외부 9T 알판 · 내부 9T 마감재', {size:9.2, weight:800});
-    s += T(sx0-4, secY+12, '9T 알판(외부) │ 15T 원판 + 95T 날개 = 110 액자틀 (안쪽 45T 마블 × 2겹) │ 9T 마감재(내부)', {size:6.4, fill:'#7B8389'});
-    s += T(sx0-4, secY+22, '평면도·전개도 벽체 110㎜ = 액자틀 기준', {size:6.2, fill:'#7B8389'});
+    s += T(sx0-4, secY, '벽체 단면 · ' + (dbl ? '외벽 110 + 공기층 30 + 내벽 80 = 220 (더블)' : ((m.innerInfo && m.innerInfo.length > 0) ? '외벽 110 + 내벽 110 = 220 (플러스)' : '외벽 110 액자틀')), {size:9.2, weight:800});
+    s += T(sx0-4, secY+12, dbl
+      ? '9T 알판(외부) │ 15T 원판 + 95T 날개 = 110 액자틀 (안쪽 45T 마블 × 2겹) │ 공기층 30 │ 내벽 80 = 15T 원판 + 65T 날개 (안쪽 60T 마블 1겹) │ 9T 아트보드(내부)'
+      : '9T 알판(외부) │ 15T 원판 + 95T 날개 = 110 액자틀 (안쪽 45T 마블 × 2겹) │ 9T 마감재(내부)', {size:6.4, fill:'#7B8389'});
+    s += T(sx0-4, secY+22, '평면도·전개도 벽체 두께는 액자틀 기준 — 마감재 9T는 두께 계산에서 빼고 적는다', {size:6.2, fill:'#7B8389'});
     let ax = sx0;
-    layers.forEach(l=>{
+    const xOf = t => sx0 + sum(layers.slice(0, t).map(l=>l.t))*pxPerMm;
+    layers.forEach((l,i)=>{
       const wpx = l.t*pxPerMm;
       s += R(ax, sy0, wpx, sech, {fill:l.fill, stroke:INK, sw:0.7});
       if(l.name){
@@ -4460,13 +4618,26 @@ function sheetElevation(m){
           s += `<g transform="rotate(-90 ${n(ax+wpx/2)} ${n(sy0+sech/2)})">${T(ax+wpx/2, sy0+sech/2+2, l.name, {size:6, anchor:'middle', fill:'#3B4248', weight:600})}</g>`;
         }
       }
-      s += T(ax+wpx/2, sy0+sech+12, l.t, {size:6.6, anchor:'middle', mono:true, fill:DIMC, weight:700});
+      if(l.t >= 15 && l.t !== 30) s += T(ax+wpx/2, sy0+sech+12, l.t, {size:6.6, anchor:'middle', mono:true, fill:DIMC, weight:700});
       ax += wpx;
     });
-    /* 액자틀 110 = 15T 원판 + 45T 마블 ×2 + 5T 여유 */
+    /* 치수 — 액자틀 110 / 공기층 30 / 내벽 80 / 220 / 전체 */
     const frameX1 = sx0 + 9*pxPerMm, frameX2 = frameX1 + 110*pxPerMm;
     s += dimH(frameX1, frameX2, sy0+sech+26, '110', {size:8.4});
-    s += dimH(sx0, sx0+totalT*pxPerMm, sy0+sech+39, String(totalT), {size:8.4});
+    if(dbl){
+      const a0 = frameX2, a1 = a0 + 30*pxPerMm, b1 = a1 + 80*pxPerMm;
+      s += dimH(a0, a1, sy0+sech+26, '30', {size:7.4, color:'#2E6FA3'});
+      s += dimH(a1, b1, sy0+sech+26, '80', {size:7.4, color:'#1F7A69'});
+      s += dimH(frameX1, b1, sy0+sech+39, '220', {size:8.4});
+      s += dimH(sx0, sx0+totalT*pxPerMm, sy0+sech+52, String(totalT), {size:7.4, color:SOFT});
+    } else if((m.innerInfo && m.innerInfo.length > 0)){
+      const b1 = frameX2 + 110*pxPerMm;
+      s += dimH(frameX2, b1, sy0+sech+26, '110', {size:7.4, color:'#1F7A69'});
+      s += dimH(frameX1, b1, sy0+sech+39, '220', {size:8.4});
+      s += dimH(sx0, sx0+totalT*pxPerMm, sy0+sech+52, String(totalT), {size:7.4, color:SOFT});
+    } else {
+      s += dimH(sx0, sx0+totalT*pxPerMm, sy0+sech+39, String(totalT), {size:8.4});
+    }
     s += T(sx0-8, sy0+sech/2, '외부', {size:6.4, anchor:'end', fill:SOFT});
     s += T(sx0+totalT*pxPerMm+9, sy0+sech/2, '내부', {size:6.4, fill:SOFT});
   }
@@ -4489,9 +4660,10 @@ function sheetElevation(m){
     memo.push('· 코너 기둥 '+m.notch.cw+'×'+m.notch.cd+' 따냄 — 그쪽 외벽이 '+m.notch.cw+' / '+m.notch.cd+' 짧아지고 단차 벽 2면(전길이 1 + 물림 1)이 붙습니다.');
   }
   if(m.grade === 'plus'){
-    memo.push('· 등급 슈퍼싱글 플러스 — '+(m.sideName[m.dblFaces[0]]||'문 면')+'(문 면)에 내벽 110을 외벽 110 안쪽에 한 겹 더 세움(합 220). 문은 외벽·내벽 각 1짝, 안쪽 문은 부스 안쪽으로 열림.');
+    memo.push('· 등급 슈퍼싱글 플러스 — '+(m.sideName[m.dblFaces[0]]||'문 면')+'(문 면)에 내벽 110을 외벽 110 안쪽에 한 겹 더 밀착(공기층 없이 합 220). 문은 외벽·내벽 각 1짝, 안쪽 문은 부스 안쪽으로 열림.');
   } else if(m.grade === 'double'){
-    memo.push('· 등급 더블 — 4면에 내벽 110을 한 겹 더 세움(부스 안에 부스, 합 220). 문은 외벽·내벽 각 1짝, 안쪽 문은 부스 안쪽으로 열림.');
+    memo.push('· 등급 더블 — 4면을 외벽 110 → 공기층 30 → 내벽 80(60T 마블 1겹)로 세웁니다(합 220, 부스 안에 부스). 공기층은 문·시창 개구부에서 문틀·창틀로 막히고, 내벽과 외벽은 실리콘 실링으로 분리합니다.');
+    memo.push('· 내부 시공 순서 — 벽체·천장 골조 → 실리콘 실링 → ① 내부 강화마루(8T) 선시공 → ② 천장 아트보드(9T) → ③ 내벽 아트보드·라인타공(1,980).');
   }
   memo.push('접합부 실링 · 내부 1면 라인타공 · 마루 '+CFG.MARU+' · 몰딩 45T · 경첩 '+hingeName(m.doorHinge)+'.');
   putRules('ele','A-103 벽체 전개도 · 단면 — 시공 메모', memo);
@@ -4549,6 +4721,7 @@ const CUT_GROUPS = [
   ['천장 마블폼 45T',           '천장 마블폼 45T · 2겹'],
   ['천장 아트보드 (대칭 분할)',  '천장 아트보드 9T'],
   ['벽판 95T PB',               '벽판 95T PB'],
+  ['내벽 80T (공기층 30 · 60T 마블 1겹)', '내벽 80T · 공기층 30 · 60T 마블 1겹'],
   ['내벽 95T PB (2중)',         '내벽 95T PB · 2중'],
   ['문·개구부',                 '문 · 개구부'],
   ['외벽 알판',                 '외벽 알판 9T'],
@@ -4750,7 +4923,9 @@ function sheetBom(m){
     ['천장 아트보드',          (B('천장 아트보드').amount||'')+'장'],
     ['백색 알판 9T ('+extListTxt(m.extFaces)+' '+m.extFaces.length+'면)',          (B('알판').boards||'')+'장'],
     ['9T 마감재 (내부)',      (B('마감재').boards||'')+'장'],
-    ['마블폼 (벽체)',         (B('마블폼 — 벽체').amount||'')+'장'],
+    ['마블폼 (외벽 45T×2)',   (B('마블폼 — 벽체 외벽').amount||'')+'장'],
+    [m.grade==='double' ? '마블폼 (내벽 60T×1)' : '마블폼 (내벽 45T×2)', (B('마블폼 — 내벽').amount||'—')+'장'],
+    [m.grade==='double' ? 'PB 65T (내벽 80)' : 'PB 95T (내벽)', (B('— 내벽').boards||B('PB 95T — 내벽').boards||'—')+'장'],
     ['15T 합판 (세움 띠)',    (B('세움 띠').amount||'')+'장' + (m.CEIL_2PLY? ' · 2겹' : '')],
     ['강화마루',              (B('마루').note||'')],
     ['45T 몰딩',              Math.ceil((m.innerW+m.innerD)*2*2/2400)+'개'],
@@ -4807,6 +4982,8 @@ function fieldStepsText(m, symTxt, splitOn){
     '4. Ø'+m.cobDia+' 두 곳을 한 번에 타공하고, 중앙등은 '+fmt(f.centerAlong)+' / '+fmt(f.centerPerp)+' 지점.',
     '5. 타공 깊이는 9T 아트보드 + 45T 마블폼 2장 관통 — 배선 후 커버 설치.'
   ];
+  if(m.field.wallLayers > 1) steps[4] = '5. 타공 깊이 — 9T 아트보드 + ' + ((m.wallCfg && m.wallCfg.gap)
+    ? '내벽 80 + 공기층 30 + 외벽 110' : '내벽 110 + 외벽 110') + ' 관통 — 배선 후 커버 설치. 공기층에는 배선을 넣지 않습니다.';
   if(splitOn) steps.push('6. 천장판 이음선(파란 일점쇄선) 위에는 타공하지 않습니다 — 판 기준값은 판마다 자기 이음선에서 잰 거리.');
   return steps;
 }
@@ -4819,7 +4996,9 @@ function sheetField(m){
   const faceTop = (m.lineFace === 'back'), faceBottom = (m.lineFace === 'front');
   const faceLeft = (m.lineFace === 'left'), faceRight = (m.lineFace === 'right');
   const wallTxt = m.field.wallLayers > 1 ? '220' : '110';
-  const wallTxtLong = m.field.wallLayers > 1 ? '외벽·내벽 220 포함' : '외벽 110 포함';
+  const wallTxtLong = m.field.wallLayers > 1
+    ? ((m.wallCfg && m.wallCfg.gap) ? '외벽 110 + 공기층 30 + 내벽 80 = 220 포함' : '외벽·내벽 220 밀착 포함')
+    : '외벽 110 포함';
   /* 타공면 양 끝 벽 두께(110/220) — 더블이면 220 */
   const fin0Txt = (f.fin0 > CFG.FIN) ? '220' : '110', fin1Txt = (f.fin1 > CFG.FIN) ? '220' : '110';
   const symTxt  = (f.fin0 === f.fin1) ? '양쪽 끝에서 각 '+fmt(f.pos1)+'씩 재도 동일'
@@ -4904,6 +5083,9 @@ function sheetField(m){
   const oy = py0 + padT + Math.max(0,(phAll-padT-padB-ph)/2);
   const X = mm => ox + mm*sc, Y = mm => oy + mm*sc;
   const WALLB = CFG.FIN*sc;                                  // 110 띠 두께(px)
+  /* 더블 2중 벽 — 외벽 띠 안쪽에 공기층 30, 그 뒤 내벽 80 이 선다 (플러스는 밀착 110) */
+  const AIRB = (m.wallCfg && m.wallCfg.gap) ? m.wallCfg.air*sc : 0;
+  const INB  = (m.wallCfg && m.wallCfg.gap) ? m.wallCfg.inT*sc : WALLB;
   const finL = (m.finLeft||CFG.FIN)*sc, finR = (m.finRight||CFG.FIN)*sc,
         finT = (m.finBack||CFG.FIN)*sc, finB = (m.finFront||CFG.FIN)*sc;
   const iw = Math.max(4, pw-finL-finR), ih = Math.max(4, ph-finT-finB);   // 내부 마감면
@@ -4913,7 +5095,7 @@ function sheetField(m){
 
   s += R(px0, py0, pwAll, phAll, {fill:'#FBFAF7', stroke:'#DDD6C8', sw:0.8, rx:3});
   s += T(px0+10, py0+16, '천장 마감 평면 (아래에서 본 모습) — 부스 바깥 맨 끝에서 잰 치수', {size:8.6, weight:800, fill:'#2E353B'});
-  s += T(px0+10, py0+27, '벽체 '+wallTxt+' 띠'+(m.dblFaces&&m.dblFaces.length? ' · 안쪽 110 내벽 층':'')+' · 문 개구부 · 600 판 이음매(점선) · 파란 일점쇄선 = 천장 분할 이음선 · 빨강 = 타공 자리와 겹치는 이음매', {size:6.8, fill:'#7B8389'});
+  s += T(px0+10, py0+27, '벽체 '+wallTxt+' 띠'+(m.dblFaces&&m.dblFaces.length? ((m.wallCfg && m.wallCfg.gap) ? ' · 안쪽 공기층 30 + 내벽 80 층' : ' · 안쪽 110 내벽 층') : '')+' · 문 개구부 · 600 판 이음매(점선) · 파란 일점쇄선 = 천장 분할 이음선 · 빨강 = 타공 자리와 겹치는 이음매', {size:6.8, fill:'#7B8389'});
 
   /* 내부 마감면 — 코너 기둥을 따낸 면은 ㄱ자 그대로 (직사각형으로 덮으면 기둥 자리가 방이 된다) */
   const stepT = (m.steps && m.steps.length && m.steps[0].dbl) ? 220 : 110;
@@ -4936,18 +5118,18 @@ function sheetField(m){
   /* 내벽(110) 층 — 모델 innerInfo 의 실제 구간 그대로. 단차 벽까지 이어져 ㄱ자에서 끊기지 않는다 */
   const innerRects = [];
   const innerRectOf = (inf, p) => {
-    if(inf.k==='back')  return {x:X(p.a), y:oy+WALLB, w:(p.b-p.a)*sc, h:WALLB};
-    if(inf.k==='front') return {x:X(p.a), y:oy+ph-2*WALLB, w:(p.b-p.a)*sc, h:WALLB};
-    if(inf.k==='left')  return {x:ox+WALLB, y:Y(p.a), w:WALLB, h:(p.b-p.a)*sc};
-    if(inf.k==='right') return {x:ox+pw-2*WALLB, y:Y(p.a), w:WALLB, h:(p.b-p.a)*sc};
+    if(inf.k==='back')  return {x:X(p.a), y:oy+WALLB+AIRB, w:(p.b-p.a)*sc, h:INB};
+    if(inf.k==='front') return {x:X(p.a), y:oy+ph-WALLB-AIRB-INB, w:(p.b-p.a)*sc, h:INB};
+    if(inf.k==='left')  return {x:ox+WALLB+AIRB, y:Y(p.a), w:INB, h:(p.b-p.a)*sc};
+    if(inf.k==='right') return {x:ox+pw-WALLB-AIRB-INB, y:Y(p.a), w:INB, h:(p.b-p.a)*sc};
     const st = (m.steps||[]).find(v=>v.k===inf.k);
     if(!st) return null;
     if(inf.k==='stepV'){
-      const x0 = (st.bandSide==='right') ? X(st.at)-2*WALLB : X(st.at)+WALLB;
-      return {x:x0, y:Y(p.a), w:WALLB, h:(p.b-p.a)*sc};
+      const x0 = (st.bandSide==='right') ? X(st.at)-WALLB-AIRB-INB : X(st.at)+WALLB+AIRB;
+      return {x:x0, y:Y(p.a), w:INB, h:(p.b-p.a)*sc};
     }
-    const y0 = (st.bandSide==='bottom') ? Y(st.at)-2*WALLB : Y(st.at)+WALLB;
-    return {x:X(p.a), y:y0, w:(p.b-p.a)*sc, h:WALLB};
+    const y0 = (st.bandSide==='bottom') ? Y(st.at)-WALLB-AIRB-INB : Y(st.at)+WALLB+AIRB;
+    return {x:X(p.a), y:y0, w:(p.b-p.a)*sc, h:INB};
   };
   (m.innerInfo||[]).forEach(inf=>{
     (inf.pcs||[]).forEach(p=>{
@@ -5034,10 +5216,10 @@ function sheetField(m){
       else    s += `<g transform="rotate(-90 ${n(dcx)} ${n(dcy)})">${T(dcx, dcy+dsz*0.36, dlbl, {size:dsz, anchor:'middle', fill:'#8A4210', weight:800})}</g>`;
       if(m.doorCount > 1){          /* 더블 — 안쪽 문은 안쪽 층 경계에 점선 */
         if(isH){
-          const yy = (m.doorSide==='back') ? oy+finT-WALLB : oy+ph-finB+WALLB;
+          const yy = (m.doorSide==='back') ? oy+finT-AIRB-INB : oy+ph-finB+WALLB+AIRB;
           s += L(cell.x, yy, cell.x+cell.w, yy, {stroke:INNERCc, sw:1.1, dash:'3 2'});
         } else {
-          const xx = (m.doorSide==='left') ? ox+finL-WALLB : ox+pw-finR+WALLB;
+          const xx = (m.doorSide==='left') ? ox+finL-AIRB-INB : ox+pw-finR+WALLB+AIRB;
           s += L(xx, cell.y, xx, cell.y+cell.h, {stroke:INNERCc, sw:1.1, dash:'3 2'});
         }
       }
@@ -6643,7 +6825,7 @@ function orderItems(m, inp, bnb, mld){
   return [
     /* 박사장님 공장 재단 — 입력칸 없이 참고 수량만 (2026-11-26 대표님 지시) */
     {id:'pb_wall',  owner:'park', mode:'ref', name:'PB 95T 벽판', unit:'장', full: boardsOf(/PB 95T — 벽판/)},
-    {id:'pb_inner', owner:'park', mode:'ref', name:'PB 95T 내벽 (2중)', unit:'장', full: boardsOf(/PB 95T — 내벽/)},
+    {id:'pb_inner', owner:'park', mode:'ref', name: m.grade==='double' ? 'PB 65T 내벽 (내벽 80)' : 'PB 95T 내벽 (2중)', unit:'장', full: boardsOf(/— 내벽/)},
     {id:'ply',      owner:'park', mode:'ref', name:'15T 합판 (바닥 2겹)', unit:'장', full: boardsOf(/15T 합판 — 바닥/)},
     /* 한경희마루 발주 — 1차 출고 입력 → 나머지 */
     {id:'ext', owner:'hkm', mode:'ship', name:'외부 백판 9T', unit:'장', full: boardsOf(/백색 알판/)},
@@ -6652,7 +6834,8 @@ function orderItems(m, inp, bnb, mld){
     {id:'mold_in8', owner:'hkm', mode:'ship', name:'내부 몰딩 8전 (' + mc + ')', unit:'개', full: mld.inner8},
     {id:'mold_out', owner:'hkm', mode:'ship', name:'외부 몰딩 (백색 4전)', unit:'개', full: mld.outerTotal},
     {id:'mable_ceil', owner:'hkm', mode:'ship', name:'마블폼 45T 천장', unit:'장', full: num(bomOf(/마블폼 — 천장/).amount)},
-    {id:'mable_wall', owner:'hkm', mode:'ship', name:'마블폼 45T 벽체', unit:'장', full: num(bomOf(/마블폼 — 벽체/).amount)},
+    {id:'mable_wall', owner:'hkm', mode:'ship', name:'마블폼 45T 외벽', unit:'장', full: num(bomOf(/마블폼 — 벽체 외벽/).amount)},
+    {id:'mable_inner', owner:'hkm', mode:'ship', name: m.grade==='double' ? '마블폼 60T 내벽' : '마블폼 45T 내벽', unit:'장', full: num(bomOf(/마블폼 — 내벽/).amount)},
     {id:'mable_floor', owner:'hkm', mode:'ship', name:'마블폼 60T 바닥', unit:'장', full: num(bomOf(/마블폼 — 바닥/).amount)},
     {id:'door', owner:'hkm', mode:'ship', name:'시스템도어', unit:'세트', full: m.doorCount},
     {id:'win', owner:'hkm', mode:'ship', name:'시창', unit:'개', full: m.winCount > 0 ? m.winCount : 0},
@@ -6680,13 +6863,14 @@ function hkmText(m, items, mld){
   if(mi4) L.push('내부 몰딩 ' + mcol + ' 4전: ' + mi4 + '개' + (mld.winOn ? ' (시창 테두리 ' + mld.winStock + '개 포함)' : ''));
   if(mi8) L.push('내부 몰딩 ' + mcol + ' 8전: ' + mi8 + '개');
   const mo = rem('mold_out'); if(mo) L.push('외부 몰딩(백색 4전): ' + mo + '개');
-  const mc = rem('mable_ceil'), mw = rem('mable_wall'), mf = rem('mable_floor');
+  const mc = rem('mable_ceil'), mw = rem('mable_wall'), mwIn = rem('mable_inner'), mf = rem('mable_floor');
   if(mc || mw){
     const bits = [];
     if(mc) bits.push('천장 ' + mc + '장');
-    if(mw) bits.push('벽체 ' + mw + '장');
+    if(mw) bits.push('외벽 ' + mw + '장');
     L.push('마블폼 45T: ' + bits.join(' · '));
   }
+  if(mwIn) L.push('마블폼 ' + (m.grade === 'double' ? '60T: 내벽 ' : '45T: 내벽 ') + mwIn + '장');
   if(mf) L.push('마블폼 60T: 바닥 ' + mf + '장');
   const dr = rem('door'); if(dr) L.push('시스템도어: ' + m.dw + '×' + m.dh + ' ' + dr + '세트');
   const wn = rem('win'); if(wn) L.push('시창: ' + m.winW + '×' + m.winH + ' ' + wn + '개');

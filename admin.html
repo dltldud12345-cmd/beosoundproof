@@ -4104,6 +4104,18 @@ function openContractModal(q){
     }
     return 1;
   }
+  /* 매입가용 벽 자재 계수 — 2026-12-03 대표 확정 벽체 구성 반영 (회의실 #892·#894·#895)
+     · 더블/더블 프리미어 : 외벽 110 → 공기층 30 → 내벽 80 (60T 마블 1겹)
+       기존 내벽(110 밀착 · 45T 마블 2겹) 대비 내벽 마블폼이 2겹 → 1겹이라 내벽 자재비가 0.833 배.
+     · 슈퍼싱글 플러스는 종전처럼 내벽 110 밀착이라 계수가 그대로다.
+     판매가(psBasePrice)는 이 계수를 쓰지 않는다 — 고객가·확정 단가표는 그대로다.
+     (내벽 마블 45T 4,500원/장 ×2겹 = 16,136원/㎡ → 60T 6,000원/장 ×1겹 = 10,758원/㎡ → 0.667.
+      판·각재·마감까지 포함한 벽 자재 전체로 보면 내벽 몫이 약 0.83 — 보수적으로 0.833 적용) */
+  var PS_INNER_COEF = 0.833;
+  function psCostWallMul(g, dim){
+    if (g.k === "premium") return 1 + PS_INNER_COEF;   // 내벽 1겹 — 2 → 1.833
+    return psWallMul(g, dim);                          // 플러스는 밀착 110 그대로
+  }
   var PS_SIZES = [
     { k: "1500x1800", w: 1500, d: 1800, h: 2280, t: "1500×1800", note: "최소 제작" },
     { k: "2000x2000", w: 2000, d: 2000, h: 2280, t: "2000×2000", note: "주력 360만" },
@@ -4413,8 +4425,10 @@ function openContractModal(q){
     var aFloor = dim.w * dim.d / 1e6, aWall = 2 * (dim.w + dim.d) * dim.h / 1e6;
     var rF = aFloor / 4, rW = aWall / 18.24;
     var wMul = psWallMul(g, dim);
+    /* 자재만 새 벽 구성 계수(내벽 60T 1겹) — 공임(work)은 내벽 판 수·시공이 같아 종전 계수를 쓴다 */
+    var wMulMat = psCostWallMul(g, dim);
     var matF = 0.35 * (b.PSB || 0) * rF;
-    var matW = 0.65 * (b.PSB || 0) * rW * wMul;
+    var matW = 0.65 * (b.PSB || 0) * rW * wMulMat;
     var work = (b.PSW || 0) * (0.35 * rF + 0.65 * rW * (1 + (wMul - 1) * 0.7));
     var door = (b.PSD || 0) * g.doors;
     var shipRow = PS_SHIP[0]; PS_SHIP.forEach(function(s){ if (s.k === shipKey) shipRow = s; });
@@ -4557,7 +4571,27 @@ function openContractModal(q){
       + '    <span class="v" data-ps-cost="rate">' + (mi.rate * 100).toFixed(1) + '%</span>'
       + '    <span class="sub">부가세 포함 총액 기준</span></div>'
       + '</div>'
+      + '<p class="ps-note" data-ps-wall="' + psWallCostTag() + '" style="margin-top:8px">'
+      + psWallCostLine() + '</p>'
       + (rows ? '<details class="ps-detail" style="margin-top:10px"><summary><span>옵션별 매입가 · 마진</span><span>열기</span></summary>' + rows + '</details>' : '');
+  }
+  /* 벽체 원가 기준 표시 — 어느 벽 구성 계수로 계산했는지 화면에서 바로 보이게 */
+  function psWallCostTag(){
+    var g = psGradeOf(PS.grade);
+    if (g.k === 'premium') return 'double-110-30-80';
+    if (g.k === 'standard') return 'plus-110-110';
+    return 'single-110';
+  }
+  function psWallCostLine(){
+    var g = psGradeOf(PS.grade), dim = psDims();
+    var a = (dim.w * dim.d) / 1e6, aWall = 2 * (dim.w + dim.d) * dim.h / 1e6;
+    if (g.k === 'premium'){
+      return '벽체 원가 기준 — 더블: 외벽 110 + 공기층 30 + 내벽 80 (60T 마블 1겹) · '
+        + '내벽 자재 ×' + PS_INNER_COEF.toFixed(3) + ' 적용 (기존 45T 2겹 대비). '
+        + '실제 발주 금액과는 별개로 서버 원가 계수에만 계수를 곱합니다.';
+    }
+    if (g.k === 'standard') return '벽체 원가 기준 — 슈퍼싱글 플러스: 외벽 110 + 내벽 110 밀착 (공기층 없음) · 계수 변경 없음';
+    return '벽체 원가 기준 — 슈퍼싱글: 외벽 110 1중 · 계수 변경 없음';
   }
   /* ---- 📄 이대로 견적서 만들기 ----------------------------------------
      스튜디오의 현재 값(PS · psPrice · psQuoteInfo)을 그대로 ‘견적서 · 계약서’ 모달로 넘긴다.
