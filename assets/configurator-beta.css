@@ -853,6 +853,19 @@ body.fs-lock,html.fs-lock{overflow:hidden!important;overscroll-behavior:none;hei
 .ac-use[aria-pressed="true"] svg{color:var(--accent-dark)}
 .ac-usedesc{margin-top:9px;padding:9px 11px;border-left:2px solid var(--accent);background:#fff;font-size:11px;line-height:1.6;color:var(--body)}
 .ac-usedesc b{color:var(--ink);font-weight:800}
+/* STEP 1 용도 클릭 안내 — 추천 조합이 바로 장착됐다는 한 줄 (2026-12-04 처남 피드백) */
+.ac-applied{
+  display:flex;align-items:center;gap:7px;margin-top:8px;padding:8px 10px;border-radius:9px;
+  background:#F3F7F5;border:1px solid #D6E4DE;color:#1F6B5B;
+  font-size:10.5px;font-weight:800;letter-spacing:-.02em;line-height:1.45;word-break:keep-all;
+}
+.ac-applied[hidden]{display:none}
+.ac-applied svg{width:14px;height:14px;flex:none;color:#2E9C86}
+.ac-applied.on{animation:acAppliedIn .34s var(--ease) both}
+@keyframes acAppliedIn{
+  from{opacity:0;transform:translateY(-4px)}
+  to{opacity:1;transform:none}
+}
 .ac-packs{display:grid;gap:6px}
 .ac-pack{
   display:grid;grid-template-columns:14px minmax(0,1fr);gap:8px;align-items:start;
@@ -953,8 +966,27 @@ body.fs-lock,html.fs-lock{overflow:hidden!important;overscroll-behavior:none;hei
 .lab-key-h span{font-size:10px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 /* 키 값은 라벨 바로 뒤에 붙여 두고(오른쪽 끝에 몰리면 옆 '캐릭터'와 붙어 보임) */
 .lab-key .lab-key-h{justify-content:flex-start;gap:6px}
-.lab-keyseg{width:100%}
-.lab-keyseg button{flex:1;padding:7px 0;font-size:11.5px;font-variant-numeric:tabular-nums}
+/* 키 슬라이더 — 150~195cm 1cm 단위 (2026-12-04 처남 피드백) */
+.lab-hrange{
+  -webkit-appearance:none;appearance:none;display:block;width:100%;height:22px;margin:1px 0 0;
+  background:transparent;cursor:pointer;touch-action:pan-y;
+}
+.lab-hrange::-webkit-slider-runnable-track{
+  height:4px;border-radius:999px;
+  background:linear-gradient(90deg,#641C26 0%,#641C26 var(--hp,56%),#E4DCCE var(--hp,56%),#E4DCCE 100%);
+}
+.lab-hrange::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;width:16px;height:16px;margin-top:-6px;border-radius:50%;
+  background:#fff;border:2px solid #641C26;box-shadow:0 1px 3px rgba(74,18,25,.28);
+  transition:transform .12s var(--ease);
+}
+.lab-hrange:active::-webkit-slider-thumb{transform:scale(1.08)}
+.lab-hrange::-moz-range-track{height:4px;border-radius:999px;background:#E4DCCE}
+.lab-hrange::-moz-range-progress{height:4px;border-radius:999px;background:#641C26}
+.lab-hrange::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;border:2px solid #641C26}
+.lab-hrange:focus-visible{outline:2px solid #641C26;outline-offset:4px;border-radius:6px}
+.lab-hscale{display:flex;justify-content:space-between;margin-top:-2px;font-size:9px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.lab-hscale span:nth-child(2){transform:translateX(-1px)}
 .lab-char .lab-sw{
   display:flex;align-items:center;gap:7px;width:100%;padding:5px 9px;border-radius:999px;
   border:1px solid var(--line);background:#fff;font-size:11px;font-weight:800;color:var(--muted);

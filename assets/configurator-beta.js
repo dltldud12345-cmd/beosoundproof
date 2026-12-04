@@ -1288,6 +1288,17 @@ function syncAcoustic(){
   const v = $('#xsecAcVal');
   if (v) v.textContent = acActive() ? `${acUseInfo().label.split(' ')[0]} · ${AC_PKG_LABEL[state.acoustic.pkg]}` : '기본';
 }
+/* STEP 1 용도 클릭 안내 — 추천 조합이 바로 장착됐다는 한 줄 */
+function acShowApplied(on = true){
+  const el = $('#acUseApplied');
+  if (!el) return;
+  if (!on){ el.hidden = true; el.classList.remove('on'); return; }
+  el.hidden = false;
+  /* 다시 눌러도 애니메이션이 처음부터 */
+  el.classList.remove('on');
+  void el.offsetWidth;
+  el.classList.add('on');
+}
 function acNoteText(){
   if (!acActive()) return '용도와 패키지를 고르면 3D 부스 안에 그대로 장착됩니다.';
   const L = acLayout();
@@ -4118,10 +4129,12 @@ function buildInnerDoor(g, o){
   const glass = new THREE.Mesh(new THREE.PlaneGeometry(glassW - 0.002, glassH - 0.002), glassMaterial());
   glass.position.set(holeCx, holeCy, 0.004);
   glass.renderOrder = 4;
+  glass.userData.doorGlass = true;
   leaf.add(glass);
   const glass2 = glass.clone();
   glass2.rotation.y = Math.PI;
   glass2.position.z = -0.004;
+  glass2.userData.doorGlass = true;
   leaf.add(glass2);
 
   // 손잡이 (안쪽에서 잡는 면 = 2중 벽 안쪽 면)
@@ -4247,10 +4260,12 @@ function buildDoor(g, o, slatName){
   const glass = new THREE.Mesh(new THREE.PlaneGeometry(glassW - 0.002, glassH - 0.002), glassMaterial());
   glass.position.set(holeCx, holeCy, 0.004);
   glass.renderOrder = 4;
+  glass.userData.doorGlass = true;
   leaf.add(glass);
   const glass2 = glass.clone();
   glass2.rotation.y = Math.PI;
   glass2.position.z = -0.004;
+  glass2.userData.doorGlass = true;
   leaf.add(glass2);
 
   // 손잡이 — 사진의 긴 백플레이트 레버
@@ -5448,6 +5463,21 @@ function setView(name, force = false){
   shadowDirty = true;
   invalidate(2);
 }
+/* 도어 유리 농도 — 바깥 시점에서는 반사를 줄이고 투명하게 */
+function setDoorGlassClear(on){
+  const op = on ? 0.13 : 0.30;
+  const env = on ? 0.70 : 1.60;
+  const walk = g => {
+    if (!g) return;
+    g.traverse(o => {
+      if (!o.userData || !o.userData.doorGlass || !o.material) return;
+      o.material.opacity = op;
+      o.material.envMapIntensity = env;
+    });
+  };
+  walk(parts.doorWall);
+  walk(parts.innerDoor);
+}
 function fitCamera(immediate){
   if (!camera) return;
   const qv = quickView ? quickViewSettings(quickView) : null;
@@ -5521,7 +5551,10 @@ function applyViewState(){
   }
   if (interior) updateInteriorVisibility();
   if (state.view === 'cut') labCutVisibility();
-  if (lab.group) lab.group.visible = !lab.blocked && (state.view === 'cut' || state.view === 'interior' || state.view === 'top');
+  if (lab.group) lab.group.visible = !lab.blocked && labViewShowable();
+  /* 바깥에서 볼 때(외관·문)는 도어 유리를 더 투명하게 —
+     유리 너머로 내부 악기·캐릭터가 비쳐 보이게 합니다 (2026-12-04 처남 피드백) */
+  setDoorGlassClear(state.view === 'exterior' || state.view === 'door');
   if (parts.fillLight){
     parts.fillLight.intensity = insideLike ? TUNE.interiorFill : TUNE.interiorFill * 0.16;
     /* 실사는 조명이 천장 가까이 있어 벽 상단이 밝고 바닥 쪽이 살짝 가라앉습니다.
@@ -5899,9 +5932,18 @@ const LAB_INST = [
     solid:{ w:1420, d:1200, cx:0, cz:595 },
     size:{ w:1400, d:700, minW:800, maxW:2400, minD:450, maxD:1100 },
     seatedNote:'책상 앞 의자에 앉은 자세'
+  },
+  {
+    /* 전자드럼 — 심벌 · 스네어 · 킥패드 · 탐 · 드럼 의자 (2026-12-04 처남 피드백)
+       기본 실물 규격 1,400 × 1,200 · 사용자가 가로×깊이를 직접 고칠 수 있습니다 */
+    id:'drum', name:'전자드럼', sub:'심벌 · 스네어 · 킥 · 의자',
+    need:{ w:1700, d:1700 }, ideal:{ w:2000, d:2000 },
+    solid:{ w:1400, d:1200, cx:0, cz:610 },
+    size:{ w:1400, d:1200, minW:1000, maxW:2400, minD:800, maxD:1800 },
+    seatedNote:'드럼 의자에 앉아 스틱으로 연주하는 자세'
   }
 ];
-const LAB_SITTING = new Set(['digital', 'upright', 'desk']);
+const LAB_SITTING = new Set(['digital', 'upright', 'desk', 'drum']);
 
 function labBaseInst(){ return LAB_INST.find(p => p.id === lab.inst) || LAB_INST[0]; }
 /* 사용자가 넣은 규격(없으면 프리셋 기본값). vocal·sax 는 규격 입력이 없습니다. */
@@ -6607,6 +6649,156 @@ function buildDesk(g, backZ){
   };
 }
 
+/* 전자드럼 — 2026-12-04 처남 피드백으로 추가.
+   기준 1,400 × 1,200 (가로 × 깊이). 사용자가 규격을 고치면 랙·스탠드·의자 간격만
+   늘고 패드·심벌 지름은 실제 크기 그대로 둡니다(패드가 타원으로 찌그러지지 않게). */
+function buildDrumKit(g, backZ, W){
+  const M = {
+    pad:    labStd('#26292C', { roughness: 0.78 }),
+    padTop: labStd('#3B4046', { roughness: 0.52, metalness: 0.08 }),
+    head:   labStd('#D9D4C8', { roughness: 0.82 }),
+    rim:    labStd('#5E656D', { roughness: 0.42, metalness: 0.45 }),
+    metal:  labMetal('#3A3D42', 0.36, 0.88),
+    cym:    labMetal('#B99A62', 0.30, 0.92),
+    cymDk:  labMetal('#8F7746', 0.36, 0.90),
+    mod:    labStd('#23262A', { roughness: 0.55, metalness: 0.12 }),
+    seat:   labStd(LAB_PAL.wine, { roughness: 0.90 }),
+    seatDk: labStd(LAB_PAL.ink, { roughness: 0.90 }),
+    light:  new THREE.MeshStandardMaterial({ color: new THREE.Color('#2E9C86'), emissive: new THREE.Color('#2E9C86'), emissiveIntensity: 0.55, roughness: 0.4 })
+  };
+  const sz = labSizeOf('drum') || { w: 1400, d: 1200 };
+  const sx = sz.w / 1400, szz = sz.d / 1200;
+  const grp = new THREE.Group();
+  g.add(grp);
+  const dev = new THREE.Group();
+  dev.position.set(0, 0, backZ);
+  grp.add(dev);
+  const X = v => v * sx, Z = v => v * szz;
+
+  /* 연주자 쪽(–z)으로 기울인 고무 패드 (스네어·탐) */
+  const pad = (r, x, y, z, tilt = -0.42, thick = 0.075) => {
+    const o = new THREE.Group();
+    o.position.set(X(x), y, Z(z));
+    o.rotation.x = tilt;
+    o.add(labCyl(r, r * 0.94, thick, M.pad, 0, 0, 0, 30));
+    o.add(labCyl(r * 0.95, r * 0.95, 0.012, M.padTop, 0, thick / 2 + 0.003, 0, 30));
+    const rim = labMesh(new THREE.TorusGeometry(r * 0.98, 0.011, 8, 32), M.rim, 0, thick / 2 - 0.004, 0);
+    rim.rotation.x = Math.PI / 2;
+    o.add(rim);
+    dev.add(o);
+    return o;
+  };
+  /* 심벌 — 얇은 원판 + 가운데 벨 */
+  const cymbal = (r, x, y, z, tiltX = -0.22, tiltZ = 0) => {
+    const o = new THREE.Group();
+    o.position.set(X(x), y, Z(z));
+    o.rotation.set(tiltX, 0, tiltZ);
+    o.add(labCyl(r, r * 0.99, 0.012, M.cym, 0, 0, 0, 34));
+    const bell = labMesh(new THREE.SphereGeometry(r * 0.30, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), M.cymDk, 0, 0.004, 0);
+    bell.scale.y = 0.42;
+    o.add(bell);
+    dev.add(o);
+    return o;
+  };
+  /* 스탠드 — 폴 + 삼발이 */
+  const stand = (x, z, h, r = 0.011) => {
+    const o = new THREE.Group();
+    o.position.set(X(x), 0, Z(z));
+    dev.add(o);
+    o.add(labCyl(r, r, h, M.metal, 0, h / 2, 0, 12));
+    for (let i = 0; i < 3; i++){
+      const a = (i / 3) * Math.PI * 2;
+      const leg = labBox(0.02, 0.016, 0.30, M.metal, Math.sin(a) * 0.10, 0.05, Math.cos(a) * 0.10);
+      leg.rotation.y = a; leg.rotation.x = 0.34;
+      o.add(leg);
+    }
+    return o;
+  };
+
+  /* ---- 킥 타워 (연주자 정면 바닥) — 몸체 + 연주자 쪽 둥근 헤드 ---- */
+  const kickZ = 0.84, kickY = 0.26;
+  const kick = new THREE.Group();
+  dev.add(kick);
+  const shell = labStd('#33262A', { roughness: 0.52, metalness: 0.10 });
+  kick.add(labBox(0.38, 0.34, 0.30, shell, 0, kickY, Z(kickZ)));
+  /* 드럼헤드 쪽(연주자 반대면)에 BEO 명판 — 관객 쪽에서 보이는 베이스드럼 앞면 */
+  const klogo = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.105), new THREE.MeshStandardMaterial({
+    map: labLogoTex(), transparent: true, roughness: 0.75, metalness: 0.05,
+    depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2
+  }));
+  klogo.position.set(0, kickY + 0.01, Z(kickZ) + 0.1515);
+  kick.add(klogo);
+  const head = labMesh(new THREE.CylinderGeometry(0.155, 0.155, 0.014, 28), M.head, 0, kickY, Z(kickZ) - 0.155);
+  head.rotation.x = Math.PI / 2;
+  kick.add(head);
+  const hrim = labMesh(new THREE.TorusGeometry(0.157, 0.012, 8, 30), M.rim, 0, kickY, Z(kickZ) - 0.158);
+  kick.add(hrim);
+  /* 킥 다리 2 + 페달 */
+  [-1, 1].forEach(s => {
+    const leg = labBox(0.03, 0.03, 0.34, M.metal, s * 0.17, 0.08, Z(kickZ) + 0.02);
+    leg.rotation.x = 0.28;
+    kick.add(leg);
+  });
+  dev.add(labBox(0.15, 0.024, 0.32, M.metal, 0, 0.012, Z(kickZ) - 0.34));
+  const beater = labCyl(0.011, 0.011, 0.19, M.metal, 0, 0.11, Z(kickZ) - 0.26, 10);
+  beater.rotation.x = -0.45;
+  dev.add(beater);
+
+  /* ---- 탐 2 — 킥 위에 암으로 얹음 ---- */
+  [-0.16, 0.15].forEach((x, i) => {
+    const arm = labCyl(0.009, 0.009, 0.30, M.metal, X(x), 0.60, Z(kickZ) - 0.02, 10);
+    arm.rotation.x = 0.34;
+    dev.add(arm);
+    pad(i ? 0.125 : 0.135, x, 0.92 + i * 0.02, kickZ - 0.16, -0.48, 0.070);
+  });
+
+  /* ---- 스네어 (왼쪽 무릎 앞) ---- */
+  stand(-0.20, 0.56, 0.50, 0.010);
+  pad(0.155, -0.20, 0.60, 0.56, -0.38);
+
+  /* ---- 하이햇 (왼쪽 끝) ---- */
+  stand(-0.50, 0.60, 0.92, 0.010);
+  cymbal(0.145, -0.50, 0.94, 0.60, -0.10, 0.05);
+  cymbal(0.145, -0.50, 0.895, 0.60, -0.10, -0.05);
+
+  /* ---- 크래시 · 라이드 ---- */
+  stand(-0.44, 0.92, 1.24, 0.011);
+  cymbal(0.175, -0.44, 1.26, 0.92, -0.26, 0.10);
+  stand(0.44, 0.88, 1.10, 0.011);
+  cymbal(0.195, 0.44, 1.12, 0.88, -0.20, -0.10);
+
+  /* ---- 사운드 모듈 (오른쪽 · 화면이 연주자 쪽) ---- */
+  stand(0.46, 1.00, 0.92, 0.010);
+  const mod = new THREE.Group();
+  mod.position.set(X(0.46), 0.99, Z(1.00));
+  mod.rotation.x = 0.30;
+  mod.rotation.y = Math.PI - 0.42;
+  dev.add(mod);
+  mod.add(labBox(0.26, 0.15, 0.055, M.mod, 0, 0, 0));
+  mod.add(labBox(0.17, 0.075, 0.008, M.light, 0, 0.018, 0.031));
+  [-0.075, -0.045, -0.015, 0.015, 0.045, 0.075].forEach(x => {
+    mod.add(labCyl(0.008, 0.008, 0.012, M.rim, x, -0.052, 0.032, 10));
+  });
+
+  /* ---- 드럼 의자 (연주자가 벽을 등지고 앉는 자리) ---- */
+  const throneZ = 0.32;
+  const seatY = 0.555;
+  dev.add(labCyl(0.185, 0.185, 0.075, M.seat, 0, seatY, Z(throneZ), 26));
+  dev.add(labCyl(0.19, 0.19, 0.016, M.seatDk, 0, seatY - 0.046, Z(throneZ), 26));
+  dev.add(labCyl(0.030, 0.030, seatY - 0.09, M.metal, 0, (seatY - 0.09) / 2 + 0.02, Z(throneZ), 14));
+  for (let i = 0; i < 3; i++){
+    const a = (i / 3) * Math.PI * 2;
+    const leg = labBox(0.024, 0.018, 0.30, M.metal, Math.sin(a) * 0.11, 0.03, Z(throneZ) + Math.cos(a) * 0.11);
+    leg.rotation.y = a; leg.rotation.x = 0.28;
+    dev.add(leg);
+  }
+
+  return {
+    stand: { x: Math.min(0.60, W / 2 - 0.24), z: backZ + Z(0.46), rot: 0 },
+    seat:  { x: 0, z: backZ + Z(throneZ), rot: 0, h: seatY }
+  };
+}
+
 /* 보컬 세트 */
 function buildVocal(g, backZ, W, hM){
   const singerZ = backZ + 0.58;
@@ -6654,6 +6846,7 @@ function labClear(){
   if (lab.group){ labDisposeTree(lab.group); scene.remove(lab.group); }
   [lab.gauge, lab.guide].forEach(gr => { if (gr){ labDisposeTree(gr); scene.remove(gr); } });
   lab.group = null; lab.inner = null; lab.char = null; lab.anchors = null; lab.heldSax = null;
+  lab.heldSticks = null; lab._sticksFor = null;
   lab.gauge = null; lab.guide = null; lab.floor = null; lab.heightGauge = null;
 }
 
@@ -6918,13 +7111,18 @@ function labApplyPlace(){
 
 /* ---- 배치 UI·조작 ---------------------------------------------------------- */
 /* 설치 불가면 리그(장비·사람)를 통째로 숨깁니다 — 벽을 뚫고 서는 일이 없게. */
+/* 내부 악기·캐릭터를 보여 주는 시점 — 2026-12-04 처남 피드백으로
+   외관·문 시점에서도 숨기지 않아 도어 유리창 너머로 안이 비칩니다. */
+function labViewShowable(){
+  return state.view === 'cut' || state.view === 'interior' || state.view === 'top'
+      || state.view === 'exterior' || state.view === 'door';
+}
 function labApplyBlocked(){
   const blocked = !!(lab.space && lab.space.status === 'blocked');
   const changed = blocked !== lab.blocked;
   lab.blocked = blocked;
   if (lab.group){
-    const showable = (state.view === 'cut' || state.view === 'interior' || state.view === 'top');
-    lab.group.visible = !blocked && showable;
+    lab.group.visible = !blocked && labViewShowable();
   }
   if (blocked){
     if (lab.gauge) lab.gauge.visible = false;
@@ -7157,6 +7355,7 @@ function labBuild(){
   else if (id === 'digital') anchors = buildDigitalPiano(inner, backZ, W);
   else if (id === 'upright') anchors = buildUpright(inner, backZ, W);
   else if (id === 'sax') anchors = buildSaxSet(inner, backZ, W);
+  else if (id === 'drum') anchors = buildDrumKit(inner, backZ, W);
   else anchors = buildDesk(inner, backZ);
   lab.anchors = anchors;
   lab.stools = anchors.stool ? [anchors.stool] : [];
@@ -7394,7 +7593,9 @@ const LAB_ARM_LIFT = {
   digital:{ shR:[-0.622,  0.122, -1.530], shL:[-0.622, -0.058, -1.536] },
   upright:{ shR:[-0.444,  0.139, -1.659], shL:[-0.444, -0.066, -1.665] },
   sax:    { shR:[-0.181, -0.681, -1.782], shL:[-0.370,  1.570, -2.283] },
-  desk:   { shR:[-0.858,  0.431, -1.024], shL:[-0.623,  0.538, -1.164] }
+  desk:   { shR:[-0.858,  0.431, -1.024], shL:[-0.623,  0.538, -1.164] },
+  /* 전자드럼 — 의자에 앉아 양손을 패드 위로 내리고 팔꿈치를 살짝 굽힘 */
+  drum:   { shR:[-0.940,  0.300, -0.920], shL:[-0.940, -0.300, -0.920] }
 };
 
 function labGoal(t){
@@ -7441,6 +7642,16 @@ function labGoal(t){
     if (id === 'sax'){
       goal.hipL = seated ? -1.42 : -0.10;
       goal.hipR = seated ? -1.42 : 0.02;
+    }
+    if (id === 'drum'){
+      /* 스틱을 쥐고 번갈아 내려치는 동작 — 좌우가 반대 위상 */
+      goal.shLx += Math.sin(t * 4.4) * 0.085;
+      goal.shRx += Math.sin(t * 4.4 + Math.PI) * 0.085;
+      goal.elLx += Math.sin(t * 4.4 + 0.4) * 0.120;
+      goal.elRx += Math.sin(t * 4.4 + Math.PI + 0.4) * 0.120;
+      goal.spine = 0.16 + Math.sin(t * 2.2) * 0.010;
+      goal.headX = 0.14;
+      goal.headY = Math.sin(t * 1.1) * 0.06;
     }
   }
   return goal;
@@ -7508,6 +7719,39 @@ function labTick(dt, nowT){
   };
   applyArm(J.shL, J.elL, goal.shLx, goal.shLz, goal.elLx);
   applyArm(J.shR, J.elR, goal.shRx, goal.shRz, goal.elRx);
+
+  /* 전자드럼 — 스틱을 쥔 연주 자세 (손은 팔꿈치 그룹 기준 위치).
+     스틱 방향은 팔 각도에 끌려 돌지 않게 캐릭터 기준으로 잡습니다. */
+  if (p.id === 'drum' && lab.char !== lab._sticksFor){
+    lab._sticksFor = lab.char;
+    const wood = labStd('#DCCBA6', { roughness: 0.68 });
+    const tipM = labStd('#B9A47E', { roughness: 0.75 });
+    lab.heldSticks = [['elL', -1], ['elR', 1]].map(([k, side]) => {
+      const st = new THREE.Group();
+      st.position.set(0, -0.278, 0.012);
+      st.add(labCyl(0.0062, 0.0074, 0.40, wood, 0, 0.145, 0, 10));
+      st.add(labCyl(0.0074, 0.0070, 0.048, tipM, 0, 0.362, 0, 10));
+      st.userData.side = side;
+      J[k].add(st);
+      return st;
+    });
+  }
+  if (p.id === 'drum' && lab.heldSticks){
+    const playing = lab.motion === 'play';
+    const Q = lab._stickQ || (lab._stickQ = {
+      c: new THREE.Quaternion(), e: new THREE.Quaternion(), l: new THREE.Quaternion(),
+      eu: new THREE.Euler()
+    });
+    ch.getWorldQuaternion(Q.c);
+    lab.heldSticks.forEach(st => {
+      st.visible = playing;
+      if (!playing) return;
+      /* 캐릭터 기준 앞(+Z)으로 뻗으며 살짝 내려오는 스틱 */
+      Q.l.setFromEuler(Q.eu.set(1.98, 0, st.userData.side * 0.14));
+      st.parent.getWorldQuaternion(Q.e).invert();
+      st.quaternion.copy(Q.e).multiply(Q.c).multiply(Q.l);
+    });
+  }
 
   /* 색소폰 — 연주할 때만 캐릭터가 들고 있게 */
   if (p.id === 'sax'){
@@ -7600,7 +7844,8 @@ function labInstIcon(id){
     digital: '<rect x="3" y="8" width="18" height="6" rx="1.5"/><path d="M6 8v6M10 8v6M14 8v6M18 8v6"/><path d="M7 18h10"/>',
     upright: '<rect x="3" y="4" width="18" height="11" rx="1.5"/><path d="M3 15h18"/><path d="M7 15v5M17 15v5"/><path d="M9 11h6"/>',
     sax: '<path d="M16 3h3l-1 4"/><path d="M17 6c2 4 1 8-2 10s-6 1-6-2 2-4 4-4"/><path d="M9 14c0 3 1 5 3 5 3 0 4-2 4-4"/>',
-    desk: '<rect x="3" y="6" width="18" height="9" rx="1.5"/><path d="M8 15v4M16 15v4"/><path d="M3 19h18"/>'
+    desk: '<rect x="3" y="6" width="18" height="9" rx="1.5"/><path d="M8 15v4M16 15v4"/><path d="M3 19h18"/>',
+    drum: '<ellipse cx="12" cy="8.4" rx="6.4" ry="2.6"/><path d="M5.6 8.4v5.2c0 1.4 2.9 2.6 6.4 2.6s6.4-1.2 6.4-2.6V8.4"/><path d="M7.4 3.9l2.1 3.5M16.6 3.9l-2.1 3.5"/>'
   }[id] || '';
   return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${s}</svg>`;
 }
@@ -7654,9 +7899,9 @@ function labSectionHTML(){
         <div class="lab-row2">
           <div class="lab-key">
             <div class="lab-key-h"><b>키</b><span id="labHVal">175 cm</span></div>
-            <div class="seg three lab-keyseg" role="group" aria-label="캐릭터 키">
-              ${[160, 175, 185].map(h => `<button type="button" data-lab-h="${h}" aria-pressed="false">${h}</button>`).join('')}
-            </div>
+            <input type="range" class="lab-hrange" id="labH" min="150" max="195" step="1" value="175"
+                   aria-label="캐릭터 키(150~195cm)" aria-valuetext="175cm">
+            <div class="lab-hscale" aria-hidden="true"><span>150</span><span>175</span><span>195</span></div>
           </div>
           <div class="lab-char">
             <div class="lab-key-h"><b>캐릭터</b><span>사람 미리보기</span></div>
@@ -7689,6 +7934,10 @@ function labSectionHTML(){
             ${acIcon(u.v)}<span class="tx"><b>${u.label}</b><small>${u.sub}</small></span>
           </button>`).join('')}
         </div>
+        <p class="ac-applied" id="acUseApplied" aria-live="polite" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.2 4.2L19 7"/></svg>
+          <span>추천 조합이 바로 적용됐어요 · 아래에서 구성을 바꿀 수 있어요</span>
+        </p>
         <p class="ac-usedesc" id="acUseDesc"></p>
 
         <div class="ac-step"><b>STEP 2</b><span>룸 어쿠스틱 패키지</span><i></i></div>
@@ -7878,9 +8127,13 @@ function labSyncMotionButtons(){
   document.querySelectorAll('[data-lab-motion]').forEach(b => {
     b.setAttribute('aria-pressed', b.dataset.labMotion === lab.motion ? 'true' : 'false');
   });
-  document.querySelectorAll('[data-lab-h]').forEach(b => {
-    b.setAttribute('aria-pressed', +b.dataset.labH === lab.h ? 'true' : 'false');
-  });
+  const hr = $('#labH');
+  if (hr){
+    if (document.activeElement !== hr) hr.value = String(lab.h);
+    hr.setAttribute('aria-valuetext', `${lab.h}cm`);
+    /* 채워진 트랙 — 150~195cm 범위에서 현재 키 위치 */
+    hr.style.setProperty('--hp', `${Math.round((lab.h - 150) / 45 * 100)}%`);
+  }
   const edBtn = $('#labEditToggle');
   if (edBtn) edBtn.disabled = !lab.on;
   document.querySelectorAll('[data-lab-inst]').forEach(b => {
@@ -7915,7 +8168,8 @@ function labSetMotion(m){
   labPoke(1500);
 }
 function labSetHeight(v){
-  lab.h = Math.max(155, Math.min(190, Math.round(v)));
+  /* 2026-12-04 처남 피드백 — 150~195cm 1cm 단위 슬라이더 */
+  lab.h = Math.max(150, Math.min(195, Math.round(v)));
   if (lab.char) lab.char.scale.setScalar(lab.h / 175);
   labMeasure();
   labSyncMotionButtons();
@@ -8109,23 +8363,35 @@ function initUnifiedUI(){
       return;
     }
     const acUse = e.target.closest('[data-ac-use]');
-    if (acUse){ state.acoustic.use = acUse.dataset.acUse; acApply(); return; }
+    if (acUse){
+      /* STEP 1(용도)만 눌러도 그 용도의 추천 패키지가 바로 3D에 장착됩니다
+         (2026-12-04 처남 피드백 — STEP 2를 눌러야 바뀌어 헷갈리던 문제) */
+      state.acoustic.use = acUse.dataset.acUse;
+      state.acoustic.pkg = ACOUSTIC_REC[state.acoustic.use] || 'value';
+      acApply();
+      acShowApplied();
+      if (acActive() && (state.view === 'exterior' || state.view === 'door' || state.view === 'photo' || state.view === 'photo-out')){
+        applyQuickView('acoustic', true);
+      }
+      return;
+    }
     const acPkg = e.target.closest('[data-ac-pkg]');
     if (acPkg){
       state.acoustic.pkg = acPkg.dataset.acPkg;
+      acShowApplied(false);
       acApply();
-      if (acActive() && (state.view === 'exterior' || state.view === 'photo' || state.view === 'photo-out')){
+      if (acActive() && (state.view === 'exterior' || state.view === 'door' || state.view === 'photo' || state.view === 'photo-out')){
         applyQuickView('acoustic', true);
         showToast('부스 안 장착 상태로 전환했습니다');
       }
       return;
     }
     const acBass = e.target.closest('[data-ac-bass]');
-    if (acBass){ state.acoustic.pkg = 'custom'; state.acoustic.bass = +acBass.dataset.acBass; acApply(); return; }
+    if (acBass){ state.acoustic.pkg = 'custom'; state.acoustic.bass = +acBass.dataset.acBass; acShowApplied(false); acApply(); return; }
     const acDiff = e.target.closest('[data-ac-diff]');
-    if (acDiff){ state.acoustic.pkg = 'custom'; state.acoustic.diff = +acDiff.dataset.acDiff; acApply(); return; }
+    if (acDiff){ state.acoustic.pkg = 'custom'; state.acoustic.diff = +acDiff.dataset.acDiff; acShowApplied(false); acApply(); return; }
     const acCloud = e.target.closest('[data-ac-cloud]');
-    if (acCloud){ state.acoustic.pkg = 'custom'; state.acoustic.cloud = +acCloud.dataset.acCloud; acApply(); return; }
+    if (acCloud){ state.acoustic.pkg = 'custom'; state.acoustic.cloud = +acCloud.dataset.acCloud; acShowApplied(false); acApply(); return; }
   };
   body.addEventListener('click', onClick);
   body.addEventListener('keydown', e => {
