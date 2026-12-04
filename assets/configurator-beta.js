@@ -343,24 +343,15 @@ function acLayout(){
   return { W, D, traps, skipped, diff, diffSkip, cloud, cloudSkip };
 }
 
-/* ---- 레일등 ㄷ자 배치 (2026-12-04 대표님 방향 정정) ----
-   "문이 걸리적거리는 면을 제외하고 해야지" — 문 면은 넣고 **경첩 쪽 벽**을 뺀 3면.
-   · 문 반대면 · 옆면 : 벽 안쪽면에서 400mm 이격, 양 끝 400 교차점 사이
-   · 문 면            : 옆면 교차점 ~ 문 개구부 앞 100mm (문 열림 반경은 비운다)
-   ㄱ자 코너 커넥터는 두 레일이 실제로 만나는 모서리만. 스팟 헤드는 각 변 500mm당 1개.
-   좌표는 부스 로컬(m). front 벽은 rotY=π 로 그려져 로컬 x 가 월드 x 와 뒤집힌다. */
+/* ---- 레일등 ㄷ자 배치 (2026-12-04 대표님 방향 확정) ----
+   "왜 문쪽면, 정면 쪽에 레일이 굳이 있는 거야? 그 이외 벽에 해도 되는데."
+   → 문이 있는 면(정면)은 아예 빼고, 문 없는 3면(좌·뒤·우)에 벽 안쪽면 400mm 이격.
+   세 줄이 문 반대면 양 모서리에서 ㄱ자 코너 커넥터로 만난다. 스팟은 각 변 500mm당 1개. */
 function railUPlan(){
   const W = innerDims().w / 1000, D = innerDims().d / 1000;
-  const INSET = 0.40, END = 0.10, MINRUN = 0.25;
+  const INSET = 0.40;
   const X0 = -W/2 + INSET, X1 = W/2 - INSET;
   const Z0 = -D/2 + INSET, Z1 = D/2 - INSET;
-  /* 문 개구부 — 로컬 스팬 좌표. 벽 그룹이 rotY=π 라 월드 x = -로컬 x */
-  const d0 = doorX0Of(), d1 = d0 + DOOR_W;
-  const wA = Math.min(-d0, -d1), wB = Math.max(-d0, -d1);   // 월드 x 구간
-  const hingeRight = state.hinge === 'right';
-  const hingeX = hingeRight ? -Math.min(d0, d1) : -Math.max(d0, d1);
-  const exK = (hingeX > 0) ? 'right' : 'left';              // 문이 열려 붙는 벽 = 제외 면
-  const sideK = (exK === 'right') ? 'left' : 'right';
   const mk = (k, x0, z0, x1, z1) => {
     const len = Math.hypot(x1-x0, z1-z0);
     const ax = k === 'left' ? -1 : (k === 'right' ? 1 : 0);
@@ -368,20 +359,16 @@ function railUPlan(){
     return { k, x0, z0, x1, z1, len, ax, az,
              heads: Math.max(1, Math.round(len*1000/500)) };
   };
-  const runs = [ mk('back', X0, Z0, X1, Z0), mk(sideK, sideK==='left'?X0:X1, Z0, sideK==='left'?X0:X1, Z1) ];
-  /* 문 면 — 옆면 교차점에서 문 앞 END 까지 */
-  const fa = (sideK === 'left') ? X0 : (wB + END);
-  const fb = (sideK === 'left') ? (wA - END) : X1;
-  if (fb - fa >= MINRUN) runs.push(mk('front', fa, Z1, fb, Z1));
-  const side = runs[1];
-  const corners = [];
-  [[side.x0, side.z0], [side.x1, side.z1]].forEach(([cx, cz])=>{
-    if (runs.some(r => r !== side && (Math.hypot(r.x0-cx, r.z0-cz) < 0.002 || Math.hypot(r.x1-cx, r.z1-cz) < 0.002)))
-      corners.push({ x: cx, z: cz });
-  });
-  return { W, D, INSET, END, runs, corners, exK, sideK,
+  const runs = [
+    mk('left',  X0, Z0, X0, Z1),
+    mk('back',  X0, Z0, X1, Z0),
+    mk('right', X1, Z0, X1, Z1)
+  ];
+  const corners = [{ x: X0, z: Z0 }, { x: X1, z: Z0 }];
+  return { W, D, INSET, runs, corners, exK: 'front',
            heads: runs.reduce((a,r)=> a + r.heads, 0) };
-}const PRESETS = [
+}
+const PRESETS = [
   { id:'studio', label:'스튜디오 베스트', sw:['#D8C6A6','#E0CBA6','#C6A47E'], set:{ artboard:'beige',  slat:'maple',     floor:'oak',   light:'cob4000' } },
   { id:'clean',  label:'클린 화이트',     sw:['#F2EEE5','#DFDBD0','#E4DDD0'], set:{ artboard:'white',  slat:'whitewash', floor:'pine',  light:'cob4000' } },
   { id:'dark',   label:'모던 다크',       sw:['#AEAFAC','#5B483A','#C6A47E'], set:{ artboard:'gray_l', slat:'dark',      floor:'oak',   light:'cob4000' } },
@@ -3416,7 +3403,7 @@ function buildLights(plan){
     (U.corners || []).forEach(c => {
       const L = 0.06, t = 0.034;
       const sz = (c.z <= -U.D/2 + 0.01) ? 1 : -1;                    // 뒤 코너 → +z, 앞 코너 → -z
-      const hR = U.runs.find(r => r.k !== U.sideK && Math.abs((r.z0 + r.z1)/2 - c.z) < 0.003);
+      const hR = U.runs.find(r => Math.abs((r.z0 + r.z1)/2 - c.z) < 0.003);
       const sx = hR ? (Math.abs(c.x - hR.x0) < 0.003
                         ? (hR.x1 >= hR.x0 ? 1 : -1)
                         : (hR.x1 >= hR.x0 ? -1 : 1)) : 1;
