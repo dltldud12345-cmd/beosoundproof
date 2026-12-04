@@ -2104,6 +2104,24 @@ function contactTexture(){
   return t;
 }
 
+/* 사진 배경용 접지 그림자 텍스처 — 부스 발치 바로 바깥에 진하고 빨리 지는 그림자
+   (스튜디오용 contactTexture 는 넓게 퍼지는 주변 음영이라 사진 위에서는 거의 보이지 않습니다) */
+function photoShadowTexture(){
+  const key = 'photoshadow';
+  if (texCache.has(key)) return texCache.get(key);
+  const c = cv2d(512, 512), g = c.getContext('2d');
+  const grad = g.createRadialGradient(256, 256, 6, 256, 256, 254);
+  grad.addColorStop(0, 'rgba(8,10,13,0.92)');
+  grad.addColorStop(0.45, 'rgba(8,10,13,0.82)');
+  grad.addColorStop(0.62, 'rgba(8,10,13,0.52)');
+  grad.addColorStop(0.80, 'rgba(8,10,13,0.18)');
+  grad.addColorStop(1, 'rgba(8,10,13,0)');
+  g.fillStyle = grad; g.fillRect(0, 0, 512, 512);
+  const t = makeTex(c);
+  texCache.set(key, t);
+  return t;
+}
+
 /* 스튜디오 바닥 반사광 */
 function floorGlowTexture(){
   const key = 'floorglow';
@@ -2359,7 +2377,8 @@ function buildStudioGround(){
 const BG_THEMES = [
   { v:'studio',   name:'어두운 스튜디오', short:'스튜디오' },
   { v:'showroom', name:'화이트 쇼룸',     short:'쇼룸' },
-  { v:'room',     name:'내 방(원룸)',      short:'내 방' }
+  { v:'room',     name:'내 방(원룸)',      short:'내 방' },
+  { v:'photo',    name:'내 방 사진',      short:'방 사진' }
 ];
 const BG_FLOOR_Y = -0.132;
 
@@ -2501,13 +2520,123 @@ function bgBuild(kind){
   lab.bgGroup = g;
 }
 
+/* ============================================================================
+   [BG·사진] 내 방 사진 배경 — 2026-12-05 1회차
+   · 업로드한 사진을 캔버스(투명) 뒤 레이어에 깔고, 부스 본체만 사진 위에 얹습니다
+   · 사진은 FileReader 로 읽어 메모리 안에서만 씁니다(서버 전송·저장 없음)
+   · 사진 모드에서도 OrbitControls(드래그·휠·핀치)는 그대로 동작합니다
+   ============================================================================ */
+const ROOM_PHOTO_MAX_PX = 2400;        // 긴 변 상한 — 원본 고화질 사진의 메모리 폭주 방지
+const ROOM_PHOTO_MAX_BYTES = 25 * 1024 * 1024;
+
+function roomPhotoImg(){ return $('#lab-room-photo-bg'); }
+function roomPhotoInput(){ return $('#lab-room-photo-input'); }
+
+function roomPhotoOpenPicker(){
+  const inp = roomPhotoInput();
+  if (!inp) return;
+  inp.value = '';          // 같은 파일을 다시 골라도 change 가 오도록 초기화
+  inp.click();
+}
+
+/* 사진 얹기 — src(dataURL) 를 레이어에 깔고 사진 배경 모드로 전환 */
+function roomPhotoApply(src){
+  const img = roomPhotoImg();
+  if (!img || !src) return;
+  lab.photo = src;
+  img.src = src;
+  img.hidden = false;
+  bgApply('photo');
+  showToast('방 사진 위에 부스를 얹었습니다 — 드래그로 각도를 맞춰 보세요');
+}
+
+/* 사진 지우기 — 사진 레이어를 비우고 직전 배경으로 돌아갑니다 */
+function roomPhotoClear(){
+  const img = roomPhotoImg();
+  if (img){ img.removeAttribute('src'); img.hidden = true; }
+  lab.photo = '';
+  const back = BG_THEMES.some(t => t.v === lab.lastBg && t.v !== 'photo') ? lab.lastBg : 'studio';
+  bgApply(back);
+  showToast('방 사진을 지우고 배경을 되돌렸습니다');
+}
+
+function roomPhotoReadFile(file){
+  if (!file) return;
+  if (!/^image\//.test(file.type || '')){ showToast('이미지 파일만 올릴 수 있습니다'); return; }
+  if (file.size > ROOM_PHOTO_MAX_BYTES){ showToast('사진이 너무 큽니다 — 25MB 이하로 올려 주세요'); return; }
+  const rd = new FileReader();
+  rd.onerror = () => showToast('사진을 읽지 못했습니다 — 다른 사진으로 해보세요');
+  rd.onload = () => {
+    const raw = rd.result;
+    const im = new Image();
+    im.onerror = () => roomPhotoApply(raw);
+    im.onload = () => {
+      const long = Math.max(im.width, im.height);
+      if (long <= ROOM_PHOTO_MAX_PX){ roomPhotoApply(raw); return; }
+      /* 긴 변만 2400px 로 줄여 씁니다 — 화질은 object-fit:cover 로 충분하고 메모리를 아낍니다 */
+      const s = ROOM_PHOTO_MAX_PX / long;
+      const cv = document.createElement('canvas');
+      cv.width = Math.round(im.width * s);
+      cv.height = Math.round(im.height * s);
+      cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+      try { roomPhotoApply(cv.toDataURL('image/jpeg', 0.92)); }
+      catch (e){ roomPhotoApply(raw); }
+    };
+    im.src = raw;
+  };
+  rd.readAsDataURL(file);
+}
+
+/* 사진 모드 전용 접지 그림자 — 사진 바닥에 부스가 '붙어' 보이도록
+   부스 발자국 크기에 딱 맞는 좁은 소프트 그림자를 한 겹 더 깝니다(기존 넓은 컨택트는 은은한 주변 음영용). */
+function roomPhotoShadow(){
+  if (parts.photoShadow) return parts.photoShadow;
+  const m = new THREE.Mesh(
+    new THREE.PlaneGeometry(1, 1),
+    new THREE.MeshBasicMaterial({ map: photoShadowTexture(), transparent: true, depthWrite: false, opacity: 0.72 })
+  );
+  m.rotation.x = -Math.PI / 2;
+  m.position.y = -0.1268;
+  m.renderOrder = -1;
+  m.visible = false;
+  const s = roomPhotoShadowSize();
+  m.scale.set(s, s, 1);
+  scene.add(m);
+  parts.photoShadow = m;
+  return m;
+}
+/* 부스 발자국보다 살짝만 큰 그림자 크기 — 발치에 붙는 진한 접지감 */
+function roomPhotoShadowSize(){
+  const d = innerDims();
+  return Math.max(d.w, d.d) / 1000 * 1.52 + 0.18;
+}
+
+/* 사진 모드 on/off — 캔버스 투명도·바닥 글로우·패널 안내를 한 번에 맞춥니다 */
+function roomPhotoMode(on){
+  if (renderer) renderer.setClearColor(0x000000, 0);   // 배경 테마는 CSS 그라데이션/사진이 담당
+  if (scene) scene.background = null;
+  const img = roomPhotoImg();
+  if (img) img.hidden = !(on && lab.photo);            // 다른 배경으로 돌아가면 사진 레이어는 감춥니다
+  if (parts.groundBounce) parts.groundBounce.visible = !on;
+  if (parts.groundContact) parts.groundContact.material.opacity = on ? 0.46 : 0.72;
+  const ps = on ? roomPhotoShadow() : parts.photoShadow;
+  if (ps) ps.visible = on;
+  const row = $('#labPhotoRow');
+  if (row) row.hidden = !lab.photo;
+  const note = $('#labPhotoNote');
+  if (note) note.hidden = !(on && lab.photo);
+}
+
 /* 테마 적용 — CSS 분위기(스테이지 그라데이션) + 3D 배경을 함께 바꿉니다 */
 function bgApply(kind){
   const v = BG_THEMES.some(t => t.v === kind) ? kind : 'studio';
+  /* 사진 배경은 사진이 있어야만 — 아직 없으면 파일 선택창을 먼저 엽니다 */
+  if (v === 'photo' && !lab.photo){ roomPhotoOpenPicker(); return; }
   lab.bg = v;
+  if (v !== 'photo') lab.lastBg = v;
   const stage = $('#stage');
   if (stage){
-    stage.classList.remove('theme-studio', 'theme-showroom', 'theme-room');
+    stage.classList.remove('theme-studio', 'theme-showroom', 'theme-room', 'theme-photo');
     stage.classList.add('theme-' + v);
   }
   document.querySelectorAll('[data-lab-bg]').forEach(b => {
@@ -2515,7 +2644,8 @@ function bgApply(kind){
   });
   if (!scene) return;
   bgDispose();
-  bgBuild(v);
+  if (v !== 'photo') bgBuild(v);   // 사진 모드 — 부스 밖 3D 배경(바닥·벽·가구)은 만들지 않습니다
+  roomPhotoMode(v === 'photo');
   invalidate(2);
 }
 
@@ -3885,6 +4015,11 @@ function rebuild(){
     const s = Math.max(W, D) * 1.35 + 0.9;
     parts.groundContact.scale.set(s, s, 1);
     parts.groundBounce.scale.setScalar(Math.max(1, Math.max(W, D) * 0.9));
+  }
+  /* 사진 모드 접지 그림자 — 부스 발자국에 맞춘 좁은 그림자 (2026-12-05) */
+  if (parts.photoShadow){
+    const ps = roomPhotoShadowSize();
+    parts.photoShadow.scale.set(ps, ps, 1);
   }
 
   // 천장
@@ -5872,6 +6007,8 @@ const lab = {
   on: false,              // 내 공간 체험을 한 번이라도 켰는지 — 처음엔 3D를 만들지 않습니다(lazy)
   charOn: true,           // 캐릭터 표시
   bg: 'studio',           // 배경 테마
+  lastBg: 'studio',       // 사진 모드 전에 쓰던 배경 — 사진을 지우면 여기로 돌아갑니다
+  photo: '',              // 내 방 사진(dataURL, 메모리에만 있음)
   bgGroup: null,
   group: null,            // 리그(옮기고 돌리는 단위)
   inner: null,            // 프리셋을 만든 좌표계(부스 좌표) — 리그 안에서 피벗만큼 이동
@@ -7916,6 +8053,20 @@ function labSectionHTML(){
           <div class="seg three lab-bgseg" role="group" aria-label="배경 테마">
             ${BG_THEMES.map(t => `<button type="button" data-lab-bg="${t.v}" aria-pressed="false">${t.short}</button>`).join('')}
           </div>
+          <div class="lab-photo-row" id="labPhotoRow" hidden>
+            <button type="button" class="lab-photo-chip" data-lab-photo-change>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+              사진 변경
+            </button>
+            <button type="button" class="lab-photo-chip danger" data-lab-photo-clear>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg>
+              사진 지우기
+            </button>
+          </div>
+          <p class="lab-photo-note" id="labPhotoNote" hidden>
+            <b>드래그로 각도를 맞추고, 확대·축소해 방 사진에 겹쳐 보세요.</b>
+            <span>사진은 서버로 보내지 않고 이 브라우저에서만 씁니다.</span>
+          </p>
         </div>
 
         <div class="lab-fit" id="labFit" aria-live="polite"></div>
@@ -8351,7 +8502,16 @@ function initUnifiedUI(){
     const hh = e.target.closest('[data-lab-h]');
     if (hh){ labSetHeight(+hh.dataset.labH); labSyncMotionButtons(); return; }
     const bg = e.target.closest('[data-lab-bg]');
-    if (bg){ bgApply(bg.dataset.labBg); showToast(`배경을 ${BG_THEMES.find(t => t.v === bg.dataset.labBg).name}로 바꿨습니다`); return; }
+    if (bg){
+      const kind = bg.dataset.labBg;
+      /* 사진 배경은 사진이 있어야 전환 — 없으면 파일 선택창을 열고, 고른 뒤에 적용합니다 */
+      if (kind === 'photo' && !lab.photo){ roomPhotoOpenPicker(); return; }
+      bgApply(kind);
+      showToast(`배경을 ${BG_THEMES.find(t => t.v === kind).name}로 바꿨습니다`);
+      return;
+    }
+    if (e.target.closest('[data-lab-photo-change]')){ roomPhotoOpenPicker(); return; }
+    if (e.target.closest('[data-lab-photo-clear]')){ roomPhotoClear(); return; }
     if (e.target.closest('#labCharToggle')){ labSetCharOn(!lab.charOn); return; }
     if (e.target.closest('[data-lab-size-reset]')){ labResetSize(); return; }
 
@@ -8401,6 +8561,13 @@ function initUnifiedUI(){
 
   /* 처음 상태 — 두 섹션은 접힌 채로 */
   document.querySelectorAll('.xsec').forEach(sec => xsecSet(sec, false));
+  const pin = roomPhotoInput();
+  if (pin){
+    pin.addEventListener('change', ev => {
+      const f = ev.target.files && ev.target.files[0];
+      roomPhotoReadFile(f);
+    });
+  }
   labSyncMotionButtons();
   labUpdateCard();
   bgApply(lab.bg);
@@ -8448,6 +8615,7 @@ function start(){
       freePct: sp.freePct, freeArea: +sp.freeArea.toFixed(2),
       doorHit: sp.doorHit, personHit: sp.personHit,
       edit: lab.edit,
+      bg: lab.bg, photoOn: !!lab.photo,
       charPos: lab.char ? lab.char.position.toArray() : null,
       charWorld: labPersonWorld(),
       charRotY: lab.char ? lab.char.rotation.y : null };
