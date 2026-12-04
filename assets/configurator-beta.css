@@ -897,11 +897,11 @@ body.fs-lock,html.fs-lock{overflow:hidden!important;overscroll-behavior:none;hei
   margin:0;padding:15px 18px 14px;cursor:pointer;-webkit-tap-highlight-color:transparent;
   align-items:center;gap:8px;
 }
-.xsec-h h2{flex:0 1 auto}
+.xsec-h h2{flex:0 1 auto;white-space:nowrap}
 .xsec-h .tag{margin-right:2px}
 .xsec-h .sec-val{
   display:inline-block;margin-left:auto;font-size:10.5px;font-weight:700;color:var(--muted);
-  letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:44%;
+  letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46%;
 }
 .xsec-arw{
   flex:none;display:inline-flex;align-items:center;justify-content:center;
@@ -968,6 +968,34 @@ body.fs-lock,html.fs-lock{overflow:hidden!important;overscroll-behavior:none;hei
 .lab-sw[aria-checked="true"] i{background:#641C26}
 .lab-sw[aria-checked="true"] i::after{transform:translateX(12px)}
 
+/* 장비 규격 직접 입력 — 피아노·미디 책상 실물 크기 */
+.lab-size{margin-top:12px;padding:10px 11px 11px;border-radius:12px;border:1px solid var(--line);background:#FCFAF6}
+.lab-size[hidden]{display:none}
+.lab-size .lab-key-h{margin-bottom:7px}
+.lab-size-in{display:flex;align-items:center;gap:7px}
+.lab-size-in label{
+  display:flex;align-items:center;gap:6px;flex:1;min-width:0;padding:6px 8px;border-radius:9px;
+  border:1px solid var(--line);background:#fff;
+}
+.lab-size-in label span{font-size:10px;font-weight:800;color:var(--muted);letter-spacing:-.02em;flex:none}
+.lab-size-in input{
+  width:100%;min-width:0;border:0;background:transparent;font-size:12.5px;font-weight:800;
+  letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--ink-2);text-align:right;
+  -moz-appearance:textfield;
+}
+.lab-size-in input::-webkit-outer-spin-button,
+.lab-size-in input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.lab-size-in input:focus{outline:none}
+.lab-size-in label:focus-within{border-color:#641C26;box-shadow:0 0 0 1px #641C26 inset}
+.lab-size-in em{font-style:normal;font-size:9.5px;font-weight:700;color:var(--muted);flex:none}
+.lab-size-in i{font-style:normal;font-size:11px;color:var(--muted);flex:none}
+.lab-size-reset{
+  flex:none;padding:7px 9px;border-radius:9px;border:1px solid var(--line);background:#fff;
+  font-size:10px;font-weight:800;color:#6B6259;letter-spacing:-.02em;white-space:nowrap;
+}
+.lab-size-reset:hover{border-color:#CFC7B8;color:#4A1219}
+.lab-size-note{margin:7px 0 0;font-size:10px;line-height:1.5;color:var(--muted);letter-spacing:-.01em;word-break:keep-all}
+
 /* 배경 테마 */
 .lab-bg{margin-top:13px}
 .lab-bgseg{width:100%}
@@ -982,7 +1010,9 @@ body.fs-lock,html.fs-lock{overflow:hidden!important;overscroll-behavior:none;hei
 .lab-badge{font-size:10px;font-weight:800;letter-spacing:-.01em;padding:3px 8px;border-radius:999px;color:#fff}
 .lab-badge.roomy{background:#2E9C86}
 .lab-badge.ok{background:#B08C46}
+.lab-badge.narrow{background:#C2762E}
 .lab-badge.tight{background:#A63D4E}
+.lab-badge.blocked{background:#7E1F2B}
 .lab-badge.idle{background:#8A8078}
 .lab-fit-n{margin-top:7px;font-size:11px;line-height:1.62;color:var(--body);word-break:keep-all}
 .lab-inner-n{margin:6px 0 0;font-size:10.5px;color:#4A4640;letter-spacing:-.01em}
@@ -1001,9 +1031,10 @@ body.fs-lock,html.fs-lock{overflow:hidden!important;overscroll-behavior:none;hei
   box-shadow:0 8px 18px -12px rgba(100,28,38,.9);transition:background .18s,transform .18s;
 }
 .lab-rec:hover{background:#521620;transform:translateY(-1px)}
+.lab-rec span{font-size:10.5px;font-weight:800;opacity:.82;white-space:nowrap;font-variant-numeric:tabular-nums}
 .lab-rec.ghost{background:#FBF3F0;color:#5A2029;border:1px solid #E4CFCB;box-shadow:none}
 .lab-rec.ghost:hover{background:#F6E9E5}
-.lab-rec span{font-size:13px;line-height:1}
+.xsec-space.is-blocked .lab-badge.blocked{box-shadow:0 0 0 3px rgba(126,31,43,.10)}
 .lab-rot-tag{margin-left:auto;font-size:10px;font-weight:800;color:#8A8078;font-variant-numeric:tabular-nums}
 .lab-warn-badge{font-size:9.5px;font-weight:800;letter-spacing:-.01em;padding:3px 7px;border-radius:999px;
   color:#FFF4F2;background:#A63D4E}
@@ -1054,6 +1085,7 @@ body.fs-lock,html.fs-lock{overflow:hidden!important;overscroll-behavior:none;hei
 .lab-place .lp-b{
   min-width:38px;padding:7px 9px;border-radius:9px;background:rgba(255,255,255,.08);
   color:#F6F1E7;font-size:11px;font-weight:700;border:1px solid rgba(255,255,255,.1);
+  white-space:nowrap;flex:0 0 auto;
 }
 .lab-place .lp-b:hover{background:rgba(255,255,255,.18)}
 .lab-place .lp-seg .lp-b{background:transparent;border:0;min-width:34px;padding:5px 7px}
@@ -1067,6 +1099,24 @@ body.fs-lock,html.fs-lock{overflow:hidden!important;overscroll-behavior:none;hei
   .lab-place .lp-seg .lp-b{min-width:30px;padding:4px 6px}
   .stage-foot .foot-btns{gap:4px}
   .stage-foot .mini{padding:5px 7px;font-size:10px;letter-spacing:-.02em}
+}
+/* 390px급 좁은 화면 — 전체화면 버튼(우상단)을 피해 그 아래로 내리고, 버튼은 한 줄 유지 */
+@media (max-width:520px){
+  .lab-place{
+    top:calc(48px + env(safe-area-inset-top,0px));left:8px;right:8px;transform:none;
+    max-width:none;align-items:stretch;
+  }
+  .lab-place .lp-btns{
+    width:100%;justify-content:space-between;gap:2px;padding:4px 5px;border-radius:12px;
+  }
+  .lab-place .lp-b{min-width:0;padding:6px 5px;font-size:10px}
+  .lab-place .lp-seg{flex:0 0 auto}
+  .lab-place .lp-seg .lp-b{min-width:26px;padding:4px 5px;font-size:9.5px}
+  .lab-place .lp-done{padding:6px 10px}
+}
+@media (max-width:380px){
+  .lab-place .lp-b{font-size:9.5px;padding:5px 4px}
+  .lab-place .lp-done{padding:5px 8px}
 }
 
 /* ---------------- 배경 테마 — 스테이지 분위기 ---------------- */
