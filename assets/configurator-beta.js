@@ -87,7 +87,7 @@ const DOORS = [
 const DOOR_W = 0.86;
 /* 문은 항상 정면(가로 벽)에 있고 좌/가운데/우로만 이동합니다 (front 벽은 rotY=π 이므로 바깥 기준 좌=+X, 우=-X) */
 function doorX0Of(){
-  const W = state.w/1000;
+  const W = innerDims().w / 1000;
   /* 옆벽 두께(T) + 2cm 안쪽에 붙여 문틀이 옆벽을 파고들지 않게 합니다 */
   if (state.door === 'left')  return  W/2 - T - 0.02 - DOOR_W;
   if (state.door === 'right') return -W/2 + T + 0.02;
@@ -116,7 +116,8 @@ const WALLS3 = [
 ];
 const WALL_LABEL = { left:'좌측', back:'후면', right:'우측' };
 const FREE_ORDER = ['back', 'left', 'right'];
-/* ============================ [2-C] 룸 어쿠스틱 (베타) ============================
+
+/* ============================ [2-C] 룸 어쿠스틱 (B&B) ============================
    2026-12-03 베타 시안 — 차를 살 때 트림을 고르듯
    ① 용도 4종 → ② 패키지(기본·실속·스튜디오 풀·직접 선택)를 고르면
    3D 부스 안에 베이스트랩·원목 디퓨저·천장 클라우드가 실시간 장착됩니다.
@@ -152,32 +153,6 @@ const AC_TRAP_LEG = 0.36;
 const AC_TRAP_H = 0.66;
 const AC_TRAP_TOP = 1.90;
 const AC_TRAP_BOT = 0.06;
-
-const PRESETS = [
-  { id:'studio', label:'스튜디오 베스트', sw:['#D8C6A6','#E0CBA6','#C6A47E'], set:{ artboard:'beige',  slat:'maple',     floor:'oak',   light:'cob4000' } },
-  { id:'clean',  label:'클린 화이트',     sw:['#F2EEE5','#DFDBD0','#E4DDD0'], set:{ artboard:'white',  slat:'whitewash', floor:'pine',  light:'cob4000' } },
-  { id:'dark',   label:'모던 다크',       sw:['#AEAFAC','#5B483A','#C6A47E'], set:{ artboard:'gray_l', slat:'dark',      floor:'oak',   light:'cob4000' } },
-  { id:'bw',     label:'블랙 & 화이트',   sw:['#26292C','#F0EFEA','#E4DDD0'], set:{ artboard:'black',  slat:'white',     floor:'pine',  light:'cob4000' } }
-];
-const DEFAULTS = { artboard:'beige', slat:'maple', light:'cob4000', floor:'oak', ledTemp:'4000', door:'right' };
-const INCLUDED = ['세로 2구 콘센트','강화마루','3면 아트보드','1면 라인타공','COB 매립등·레일등·중앙 LED등','시스템도어'];
-const PHONE = '010-3001-5906';
-const DOOR_OPEN = 1.12;   // 문이 바깥으로 열리는 각도(rad)
-
-const state = {
-  model:'ss', w:1500, d:1800,
-  artboard:'beige', slat:'maple', slatPos:'back', light:'cob4000', floor:'oak', ledTemp:'4000',
-  door:'right', hinge:'right', open:false, window:'none', winPos:'left', project:'none', ac:false,
-  /* 룸 어쿠스틱(베타) — ac 는 에어컨 라인 플래그라 이름을 겹치지 않게 acoustic 으로 둡니다 */
-  acoustic:{ use:'vocal', pkg:'none', bass:0, diff:0, cloud:0 },
-  view:'exterior'
-};
-
-/* 실사 모드 사용 여부 — 2026-12-03 대표 승인으로 3D 단독 모드 배포.
-   화면의 실사/3D 토글은 숨겼고, 실사 코드·에셋은 그대로 남겨 둔다.
-   새 촬영본으로 실사 모드를 되살릴 때는 이 값을 true 로 바꾸고
-   configurator.html 의 #modeSwitch hidden/display:none 만 지우면 된다. */
-const PHOTO_MODE_ENABLED = false;
 
 /* ---- 룸 어쿠스틱: 상태 · 문구 · 배치 계산 ---- */
 function acUseInfo(){ return ACOUSTIC_USES.find(u => u.v === state.acoustic.use) || ACOUSTIC_USES[0]; }
@@ -251,10 +226,11 @@ function acApply(){
   rebuild();
 }
 /* 3D 장착 배치 — 코너 4곳과 뒷벽 여유 폭을 실제 개구부(문·시창)로 계산한다.
+   (2026-12-04 통합 — 규격은 외경, 부스 안 좌표는 실제 내경 기준)
    베이스트랩은 문·시창·코너와 겹치지 않게 그 방향 길이를 줄이고,
    남는 폭이 100mm 미만이면 그 코너는 비운다(3D·안내문이 같은 값을 쓴다). */
 function acLayout(){
-  const W = state.w / 1000, D = state.d / 1000;
+  const W = innerDims().w / 1000, D = innerDims().d / 1000;
   const c = acCounts();
   const slatName = state.slatPos || 'back';
   const winWall = (state.winPos && state.winPos !== slatName) ? state.winPos : (slatName === 'left' ? 'right' : 'left');
@@ -323,7 +299,7 @@ function acLayout(){
      ① 타공판 쪽 띠(중앙등 바로 뒤~COB 앞): 1차 반사점 위라 음향상 가장 알맞은 자리.
         단 레일등은 타공판 앞을 길게 쓰므로 그 때는 ②로 갑니다.
      ② 문 쪽 반쪽: ①이 좁거나 프로젝트창과 부딪치면 이쪽으로 내립니다.
-     둘 다 코너 베이스트랩·중앙등·COB·프로젝트창을 버켜 앉힙니다. */
+     둘 다 코너 베이스트랩·중앙등·COB·프로젝트창을 피해 앉힙니다. */
   let cloud = null, cloudSkip = '';
   if (c.cloud > 0){
     const LED_R = 0.185 + 0.06;                 // 중앙등 반지름 + 여백
@@ -350,7 +326,7 @@ function acLayout(){
 
     for (const r of cand){
       let x0 = r.x0, x1 = r.x1, z0 = r.z0, z1 = r.z1;
-      /* 프로젝트창(천장 앞좌)과 겹치면 그 오른쪽으로 버켜 앉힙니다 */
+      /* 프로젝트창(천장 앞좌)과 겹치면 그 오른쪽으로 피해 앉힙니다 */
       if (winR && winR.z1 > z0 && winR.z0 < z1 && winR.x1 > x0 && winR.x0 < x1){
         x0 = Math.max(x0, winR.x1);
       }
@@ -367,6 +343,53 @@ function acLayout(){
   return { W, D, traps, skipped, diff, diffSkip, cloud, cloudSkip };
 }
 
+/* ---- 레일등 ㄷ자 배치 (2026-12-04 대표님 승인) ----
+   문(정면, +Z) 쪽을 뺀 좌·뒤·우 3면을 벽 안쪽면에서 400mm 이격.
+   뒤 레일은 좌·우 이격선 교차점 사이(내부 폭 − 800),
+   좌·우 레일은 그 교차점에서 문 쪽 안쪽면 100mm 앞까지(내부 깊이 − 500).
+   스팟 헤드는 각 변 500mm당 1개. 좌표는 부스 로컬(m). */
+function railUPlan(){
+  const W = innerDims().w / 1000, D = innerDims().d / 1000;
+  const INSET = 0.40, END = 0.10;
+  const X0 = -W/2 + INSET, X1 = W/2 - INSET;
+  const Z0 = -D/2 + INSET, Z1 = D/2 - INSET;
+  const mk = (k, x0, z0, x1, z1, ax, az) => {
+    const len = Math.hypot(x1-x0, z1-z0);
+    return { k, x0, z0, x1, z1, len, ax, az,
+             heads: Math.max(1, Math.round(len*1000/500)) };
+  };
+  const runs = [
+    mk('left',  X0, Z0, X0, Math.max(Z0 + 0.1, D/2 - END), -1, 0),
+    mk('back',  X0, Z0, X1, Z0, 0, -1),
+    mk('right', X1, Z0, X1, Math.max(Z0 + 0.1, D/2 - END), 1, 0)
+  ];
+  return { W, D, INSET, END, runs, heads: runs.reduce((a,r)=> a + r.heads, 0) };
+}
+const PRESETS = [
+  { id:'studio', label:'스튜디오 베스트', sw:['#D8C6A6','#E0CBA6','#C6A47E'], set:{ artboard:'beige',  slat:'maple',     floor:'oak',   light:'cob4000' } },
+  { id:'clean',  label:'클린 화이트',     sw:['#F2EEE5','#DFDBD0','#E4DDD0'], set:{ artboard:'white',  slat:'whitewash', floor:'pine',  light:'cob4000' } },
+  { id:'dark',   label:'모던 다크',       sw:['#AEAFAC','#5B483A','#C6A47E'], set:{ artboard:'gray_l', slat:'dark',      floor:'oak',   light:'cob4000' } },
+  { id:'bw',     label:'블랙 & 화이트',   sw:['#26292C','#F0EFEA','#E4DDD0'], set:{ artboard:'black',  slat:'white',     floor:'pine',  light:'cob4000' } }
+];
+const DEFAULTS = { artboard:'beige', slat:'maple', light:'cob4000', floor:'oak', ledTemp:'4000', door:'right' };
+const INCLUDED = ['세로 2구 콘센트','강화마루','3면 아트보드','1면 라인타공','COB 매립등·레일등·중앙 LED등','시스템도어'];
+const PHONE = '010-3001-5906';
+const DOOR_OPEN = 1.12;   // 문이 바깥으로 열리는 각도(rad)
+
+const state = {
+  model:'ss', w:1500, d:1800,
+  artboard:'beige', slat:'maple', slatPos:'back', light:'cob4000', floor:'oak', ledTemp:'4000',
+  door:'right', hinge:'right', open:false, window:'none', winPos:'left', project:'none', ac:false,
+  /* 룸 어쿠스틱(B&B) — ac 는 에어컨 라인 플래그라 이름을 겹치지 않게 acoustic 으로 둡니다 */
+  acoustic:{ use:'vocal', pkg:'none', bass:0, diff:0, cloud:0 },
+  view:'exterior'
+};
+
+/* 실사 모드 사용 여부 — 2026-12-03 대표 승인으로 3D 단독 모드 배포.
+   화면의 실사/3D 토글은 숨겼고, 실사 코드·에셋은 그대로 남겨 둔다.
+   새 촬영본으로 실사 모드를 되살릴 때는 이 값을 true 로 바꾸고
+   configurator.html 의 #modeSwitch hidden/display:none 만 지우면 된다. */
+const PHOTO_MODE_ENABLED = false;
 
 /* ---- 최소 제작 규격 ----
    한 변은 1,500mm 이상, 두 변 중 긴 변은 1,800mm 이상이어야 한다(최소 1,500×1,800).
@@ -420,6 +443,21 @@ function wallStack(name){
   const tTot = layers.reduce((a, L) => a + L.t, 0);
   return { layers, tIn, tTot, zIn: tIn/2, zOut: -(tTot - tIn/2) };
 }
+/* ---- 외경(state.w·d) → 실제 내경 (2026-12-04 대표 확정) ----
+   규격은 도면(blueprint.html)과 같은 **외경** 기준이고, 벽 두께는 모두 안쪽으로 들어옵니다.
+   · 슈퍼싱글        4면 110             → 내경 (W-220) × (D-220)
+   · 슈퍼싱글 플러스 정면 220 · 나머지 110 → 내경 (W-220) × (D-330)
+   · 더블            4면 220(110+30+80)  → 내경 (W-440) × (D-440) */
+function innerDims(){
+  const tW = (wallStack('left').tTot + wallStack('right').tTot) * 1000;
+  const tD = (wallStack('front').tTot + wallStack('back').tTot) * 1000;
+  return {
+    w: Math.max(700, Math.round(state.w - tW)),
+    d: Math.max(700, Math.round(state.d - tD))
+  };
+}
+function outerDims(){ return { w: state.w, d: state.d }; }
+
 /* 라인타공 면의 내부 유효 길이(mm) — 그 면 양 끝의 벽 두께를 뺀다.
    뒷면은 좌·우 끝, 좌/우측면은 앞·뒤 끝이 벽이 된다 (blueprint lineEnds 와 동일). */
 function slatLineLen(){
@@ -439,33 +477,10 @@ function railLenMM(){
   return Math.max(400, Math.min(want, len - 80));
 }
 function railHeadCount(lenMM){ return Math.max(2, Math.round(lenMM / 500)); }
-
-/* ---- 레일등 ㄷ자 배치 (2026-12-04 대표님 승인) ----
-   문(정면, +Z) 쪽을 뺀 좌·뒤·우 3면을 벽 안쪽면에서 400mm 이격.
-   뒤 레일은 좌·우 이격선 교차점 사이(내부 폭 − 800),
-   좌·우 레일은 그 교차점에서 문 쪽 안쪽면 100mm 앞까지(내부 깊이 − 500).
-   스팟 헤드는 각 변 500mm당 1개. 좌표는 부스 로컬(m). */
-function railUPlan(){
-  const W = state.w/1000, D = state.d/1000;
-  const INSET = 0.40, END = 0.10;
-  const X0 = -W/2 + INSET, X1 = W/2 - INSET;
-  const Z0 = -D/2 + INSET, Z1 = D/2 - INSET;
-  const mk = (k, x0, z0, x1, z1, ax, az) => {
-    const len = Math.hypot(x1-x0, z1-z0);
-    return { k, x0, z0, x1, z1, len, ax, az,
-             heads: Math.max(1, Math.round(len*1000/500)) };
-  };
-  const runs = [
-    mk('left',  X0, Z0, X0, Math.max(Z0 + 0.1, D/2 - END), -1, 0),
-    mk('back',  X0, Z0, X1, Z0, 0, -1),
-    mk('right', X1, Z0, X1, Math.max(Z0 + 0.1, D/2 - END), 1, 0)
-  ];
-  return { W, D, INSET, END, runs, heads: runs.reduce((a,r)=> a + r.heads, 0) };
-}
 function enforceLightRule(){
   if (railRequired()){
     if (state.light !== 'rail' && state.light !== 'rail_u'){ state.light = 'rail'; lightAuto = true; }
-  } else if (lightAuto && state.light === 'rail'){
+  } else if (lightAuto && (state.light === 'rail' || state.light === 'rail_u')){
     state.light = 'cob4000';
   }
 }
@@ -642,7 +657,7 @@ function applyQueryParams(){
 function applyViewParam(){
   const q = new URLSearchParams(location.search);
   const v = String(q.get('view') || '').toLowerCase();
-  const map = { '3d': 'exterior', 'exterior': 'exterior', 'interior': 'interior', 'door': 'door', 'top': 'top' };
+  const map = { '3d': 'exterior', 'exterior': 'exterior', 'interior': 'interior', 'door': 'door', 'top': 'top', 'cut': 'cut' };
   const target = map[v];
   if (!target) return false;
   setView(target, true);
@@ -694,68 +709,8 @@ function posBlock(kind){
   </div>`;
 }
 
-/* 용도 버튼 아이콘 — 선만 쓰는 작은 아이콘(3D·필터 없이) */
-function acIcon(v){
-  const p = {
-    vocal:'<path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/>',
-    piano:'<rect x="3" y="6" width="18" height="12" rx="1.4"/><path d="M8 6v7M12 6v7M16 6v7"/><path d="M6.4 6v4.2M9.6 6v4.2M12.8 6v4.2M16 6v4.2"/>',
-    midi:'<rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="14.2" r="3.2"/><circle cx="12" cy="7.4" r="1.1"/>',
-    drum:'<ellipse cx="12" cy="8" rx="7" ry="2.9"/><path d="M5 8v7c0 1.6 3.1 2.9 7 2.9s7-1.3 7-2.9V8"/><path d="M7.4 4.6 9.6 8M16.6 4.6 14.4 8"/>'
-  };
-  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p[v] || ''}</svg>`;
-}
-
 function buildPanel(){
-  panel.innerHTML = `
-    <section class="sec ac-sec">
-      <div class="sec-h"><span class="n">ACOUSTIC</span><h2>룸 어쿠스틱</h2><span class="tag">베타</span></div>
-      <p class="ac-lead">부스 안에서 소리가 울리는 자리를 골라 잡습니다. 차를 고르듯 용도를 고르고 트림만 정하면 3D 부스에 바로 장착됩니다.</p>
-
-      <div class="ac-step"><b>STEP 1</b><span>용도</span><i></i></div>
-      <div class="ac-uses">
-        ${ACOUSTIC_USES.map(u => `<button type="button" class="ac-use" data-ac-use="${u.v}" aria-pressed="false">
-          ${acIcon(u.v)}<span class="tx"><b>${u.label}</b><small>${u.sub}</small></span>
-        </button>`).join('')}
-      </div>
-      <p class="ac-usedesc" id="acUseDesc"></p>
-
-      <div class="ac-step"><b>STEP 2</b><span>룸 어쿠스틱 패키지</span><i></i></div>
-      <div class="ac-packs">
-        ${['none','value','studio','custom'].map(p => `<button type="button" class="ac-pack" data-ac-pkg="${p}" aria-pressed="false">
-          <span class="rd" aria-hidden="true"></span>
-          <span class="tx">
-            <span class="nm"><b>${AC_PKG_LABEL[p]}</b><i>${AC_PKG_SUB[p]}</i><span class="ac-badge">추천</span></span>
-            <span class="comp" data-ac-comp="${p}"></span>
-          </span>
-        </button>`).join('')}
-      </div>
-      <div class="ac-price"><span>금액</span><b>${AC_PRICE_NOTE}</b></div>
-
-      <div class="ac-custom" id="acCustom" hidden>
-        <div class="ac-crow">
-          <div class="lb">코너 베이스트랩<small>앞·뒤 4코너 상단 · 8개는 상·하단</small></div>
-          <div class="seg" role="group" aria-label="코너 베이스트랩 개수">
-            ${AC_BASS_STEPS.map(n => `<button type="button" data-ac-bass="${n}" aria-pressed="false">${n}</button>`).join('')}
-          </div>
-        </div>
-        <div class="ac-crow">
-          <div class="lb">뒷벽 원목 디퓨저<small>눈높이 900~1,700mm</small></div>
-          <div class="seg" role="group" aria-label="뒷벽 디퓨저 장수">
-            ${AC_DIFF_STEPS.map(n => `<button type="button" data-ac-diff="${n}" aria-pressed="false">${n}</button>`).join('')}
-          </div>
-        </div>
-        <div class="ac-crow">
-          <div class="lb">천장 클라우드<small>천장 중앙 흡음 패널</small></div>
-          <div class="seg" role="group" aria-label="천장 클라우드 장수">
-            ${AC_CLOUD_STEPS.map(n => `<button type="button" data-ac-cloud="${n}" aria-pressed="false">${n}</button>`).join('')}
-          </div>
-        </div>
-      </div>
-
-      <p class="ac-note" id="acNote"></p>
-      <button type="button" class="ac-view3d" id="acView3d">3D에서 장착 상태 보기 →</button>
-    </section>
-
+  panel.innerHTML = `${labSectionHTML()}` + `
     <section class="sec" style="background:var(--cream)">
       <div class="sec-h"><h2>추천 조합으로 시작</h2><span class="tag">색만 먼저 바꿔보기</span></div>
       <div class="presets">
@@ -766,7 +721,7 @@ function buildPanel(){
     </section>
 
     <section class="sec">
-      <div class="sec-h"><span class="n">01</span><h2>규격</h2><span class="tag" id="sizeTag">표준 예시</span></div>
+      <div class="sec-h"><span class="n">01</span><h2>규격 (외경)</h2><span class="tag" id="sizeTag">표준 예시</span></div>
       <div class="models">
         ${MODELS.map(m => `<button type="button" class="model" data-group="model" data-value="${m.id}" aria-pressed="false">
           <b>${m.name}</b><small>${fmt(m.w)} × ${fmt(m.d)}</small><span class="pill">${m.tag}</span>
@@ -774,17 +729,18 @@ function buildPanel(){
       </div>
       <div class="sliders">
         <div class="sl-row">
-          <span class="lb">가로</span>
-          <input type="range" id="slW" min="1500" max="3000" step="100" value="${state.w}" aria-label="가로 치수(mm)">
+          <span class="lb">가로(외경)</span>
+          <input type="range" id="slW" min="1500" max="3000" step="100" value="${state.w}" aria-label="외경 가로 치수(mm)">
           <span class="vl"><b id="vlW">${fmt(state.w)}</b><span> mm</span></span>
         </div>
         <div class="sl-row">
-          <span class="lb">세로</span>
-          <input type="range" id="slD" min="1500" max="3000" step="100" value="${state.d}" aria-label="세로 치수(mm)">
+          <span class="lb">세로(외경)</span>
+          <input type="range" id="slD" min="1500" max="3000" step="100" value="${state.d}" aria-label="외경 세로 치수(mm)">
           <span class="vl"><b id="vlD">${fmt(state.d)}</b><span> mm</span></span>
         </div>
       </div>
-      <p class="note">표준 예시입니다. 실제로는 방 치수에 맞춰 재단하고, 최소 제작 규격(1,500×1,800)보다 작게는 만들지 않습니다. 한 변을 1,500mm로 내리면 다른 변은 1,800mm 이상으로 자동 조정됩니다.</p>
+      <p class="note lab-inner-note" id="innerNote"></p>
+      <p class="note">표준 예시입니다. 실제로는 방 치수에 맞춰 재단하고, 최소 제작 규격(외경 1,500×1,800)보다 작게는 만들지 않습니다. 한 변을 1,500mm로 내리면 다른 변은 1,800mm 이상으로 자동 조정됩니다.</p>
     </section>
 
     <section class="sec">
@@ -819,7 +775,7 @@ function buildPanel(){
           ${LEDTEMP.map(t => `<button type="button" data-group="ledTemp" data-value="${t.v}" aria-pressed="false">${t.label}</button>`).join('')}
         </div>
       </div>
-      <p class="note" id="lightNote">COB 매립등 2구를 주백색 4000K로 시공합니다. 라인타공 면 내부 2,100mm 이상은 레일등이 기본이고, 레일등 ㄷ자는 문 쪽을 뺀 3면 시공입니다.</p>
+      <p class="note" id="lightNote">COB 매립등 2구를 주백색 4000K로 시공합니다. 라인타공 면 내부 2,100mm 이상은 레일등이 기본입니다.</p>
     </section>
 
     <section class="sec">
@@ -900,14 +856,16 @@ function buildPanel(){
 /* ============================ [3-B] 섹션 접기 (모바일) ============================
    모바일에서는 3D 화면을 가리지 않도록 핵심 3개(규격·아트보드·라인타공)만
    펼쳐 두고 나머지는 제목 줄로 접습니다. 접힌 줄에는 지금 고른 값이 함께 보입니다. */
-const ACC_KEYS = ['acoustic','preset','size','artboard','slat','light','floor','option','slot','summary'];
-const ACC_CORE = new Set(['acoustic','size','artboard','slat']);
+const ACC_KEYS = ['space','ac','preset','size','artboard','slat','light','floor','option','slot','summary'];
+const ACC_CORE = new Set(['size','artboard','slat']);
 const accMq = matchMedia('(max-width:900px)');
 
 function initSections(){
   [...panel.querySelectorAll('section.sec')].forEach((sec, i) => {
     const head = sec.querySelector('.sec-h');
     if (!head) return;
+    /* 체험·룸어쿠스틱은 자체 접이식(xsec) — 모바일 공통 접기에서는 제외합니다 */
+    if (sec.dataset.xsec){ sec.dataset.secKey = ACC_KEYS[i] || ('sec' + i); return; }
     const key = ACC_KEYS[i] || ('sec' + i);
     const body = document.createElement('div');
     body.className = 'sec-b';
@@ -944,7 +902,7 @@ function applyFoldDefaults(){
   const mobile = accMq.matches;
   panel.querySelectorAll('section.sec').forEach(sec => {
     const head = sec.querySelector('.sec-h');
-    if (!head) return;
+    if (!head || sec.dataset.xsec) return;
     const closed = mobile && !ACC_CORE.has(sec.dataset.secKey);
     sec.classList.toggle('closed', closed);
     /* 접기는 모바일에서만 동작합니다 — PC에서는 제목이 그냥 제목입니다 */
@@ -960,7 +918,8 @@ function syncAccValues(){
   const a = pick(ARTBOARD, state.artboard), s = pick(SLAT, state.slat), f = pick(FLOOR, state.floor);
   const winSpec = pick(WINDOWS, state.window);
   const map = {
-    acoustic: acActive() ? `${acUseInfo().label} · ${AC_PKG_LABEL[state.acoustic.pkg]}` : '기본',
+    space: lab.on ? `${labPreset().name} · ${LAB_STATUS_LABEL[labSpace().status]}` : '악기 없음',
+    ac: acActive() ? `${acUseInfo().label} · ${AC_PKG_LABEL[state.acoustic.pkg]}` : '기본',
     size: `${modelName()} ${dimText()}`,
     artboard: a.label,
     slat: `${s.label} · ${WALL_LABEL[state.slatPos || 'back']}`,
@@ -1021,37 +980,6 @@ function onPanelClick(e){
     if (!out.hidden) renderCompare();
     return;
   }
-  /* ---- 룸 어쿠스틱 (베타) ---- */
-  if (e.target.closest('#acView3d')){
-    setView('interior', true);
-    showToast('3D 부스 안 장착 상태입니다');
-    return;
-  }
-  const acUse = e.target.closest('[data-ac-use]');
-  if (acUse){
-    state.acoustic.use = acUse.dataset.acUse;
-    acApply();
-    return;
-  }
-  const acPkg = e.target.closest('[data-ac-pkg]');
-  if (acPkg){
-    state.acoustic.pkg = acPkg.dataset.acPkg;
-    acApply();
-    /* 3D 단독 모드라 진입 화면이 외관입니다 — 패키지를 고르면 장착된 부스 안으로 바로 넘겨
-       "골랐는데 아무 변화가 없다"로 보이지 않게 합니다. */
-    if (acActive() && (state.view === 'exterior' || state.view === 'photo' || state.view === 'photo-out')){
-      applyQuickView('acoustic', true);
-      showToast('부스 안 장착 상태로 전환했습니다');
-    }
-    return;
-  }
-  const acBass = e.target.closest('[data-ac-bass]');
-  if (acBass){ state.acoustic.pkg = 'custom'; state.acoustic.bass = +acBass.dataset.acBass; acApply(); return; }
-  const acDiff = e.target.closest('[data-ac-diff]');
-  if (acDiff){ state.acoustic.pkg = 'custom'; state.acoustic.diff = +acDiff.dataset.acDiff; acApply(); return; }
-  const acCloud = e.target.closest('[data-ac-cloud]');
-  if (acCloud){ state.acoustic.pkg = 'custom'; state.acoustic.cloud = +acCloud.dataset.acCloud; acApply(); return; }
-
   const preset = e.target.closest('[data-preset]');
   if (preset){
     const p = PRESETS.find(x => x.id === preset.dataset.preset);
@@ -1161,7 +1089,7 @@ function renderCompare(){
     ['규격', sp => `${fmt(sp.w)} × ${fmt(sp.d)}`],
     ['아트보드', sp => pick(ARTBOARD, sp.ab).label],
     ['라인타공', sp => `${pick(SLAT, sp.sl).label} · ${WALL_LABEL[sp.sp] || '후면'}`],
-    ['조명', sp => sp.light === 'rail' ? '레일등' : (sp.light === 'rail_u' ? '레일등 ㄷ자' : 'COB 2구 4000K')],
+    ['조명', sp => sp.light === 'rail' ? '레일등' : 'COB 2구 4000K'],
     ['중앙등', sp => sp.lt === '6500' ? '주광색 6500K' : '주백색 4000K'],
     ['바닥 마루', sp => pick(FLOOR, sp.fl).label],
     ['문 · 경첩', sp => `${(DOORS.find(d => d.v === sp.door) || DOORS[0]).label} · ${sp.hg === 'left' ? '좌경첩' : '우경첩'}`],
@@ -1191,7 +1119,7 @@ function specRows(){
   const d = pick(DOORS, state.door);
   const rows = [];
   rows.push({ k:'규격', v:`${modelName()} ${dimText()}`, chg:state.model === 'custom',
-              chip:'', sub:`${((state.w/1000)*(state.d/1000)).toFixed(2)}㎡` });
+              chip:'', sub:`${((innerDims().w / 1000)*(innerDims().d / 1000)).toFixed(2)}㎡` });
   rows.push({ k:'아트보드', v:a.label, chg:state.artboard !== DEFAULTS.artboard, chip:a.hex, sub:'3면' });
   const mold = moldingPick();
   rows.push({ k:'몰딩', v:mold.label, chg:false, chip:mold.hex, sub:'아트보드 색 연동 자동' });
@@ -1211,7 +1139,7 @@ function specRows(){
 
 /* ---- 견적 ---- */
 function priceItems(){
-  const area = (state.w/1000)*(state.d/1000);
+  const area = (innerDims().w / 1000)*(innerDims().d / 1000);
   const items = [
     { label:'기본 부스', value: PRICE.base[state.model] },
     { label:'아트보드', value: PRICE.artboard[state.artboard] },
@@ -1254,7 +1182,7 @@ function syncUI(){
   });
   const lockRail = railRequired();
   panel.querySelectorAll('[data-group="light"]').forEach(b => {
-    const lock = lockRail && b.dataset.value === 'cob4000';
+    const lock = lockRail && b.dataset.value !== 'rail' && b.dataset.value !== 'rail_u';
     b.disabled = lock;
     b.setAttribute('aria-disabled', lock ? 'true' : 'false');
   });
@@ -1278,9 +1206,16 @@ function syncUI(){
   if (slD && document.activeElement !== slD) slD.value = state.d;
   if ($('#vlW')) $('#vlW').textContent = fmt(state.w);
   if ($('#vlD')) $('#vlD').textContent = fmt(state.d);
+  const innerN = $('#innerNote');
+  if (innerN){
+    const inn = innerDims();
+    innerN.innerHTML = `벽 두께는 안쪽으로 들어갑니다 — 실제 내경 <b>${fmt(inn.w)} × ${fmt(inn.d)}</b>`;
+  }
+  const badgeDim = $('#badgeDim');
+  if (badgeDim) badgeDim.textContent = dimText();
   if ($('#sizeTag')){
     const preset = MODELS.find(x => x.id === state.model);
-    $('#sizeTag').textContent = (preset && preset.w === state.w && preset.d === state.d) ? '표준 예시' : '직접 설정';
+    $('#sizeTag').textContent = ((preset && preset.w === state.w && preset.d === state.d) ? '표준 예시' : '직접 설정') + ' · 외경';
   }
 
   const dtBtn = $('#doorToggle');
@@ -1315,7 +1250,9 @@ function syncUI(){
   updateSpecText();
   syncAccValues();
   syncCtaLinks();
+  labUpdateCard();
 }
+
 
 /* ---- 룸 어쿠스틱 UI 동기화 (용도·트림 설명·추천 배지·수량) ---- */
 function syncAcoustic(){
@@ -1344,6 +1281,8 @@ function syncAcoustic(){
   panel.querySelectorAll('[data-ac-cloud]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.acCloud === acCounts().cloud ? 'true' : 'false'));
   if ($('#acNote')) $('#acNote').textContent = acNoteText();
   if ($('#acView3d')) $('#acView3d').hidden = !acActive();
+  const v = $('#xsecAcVal');
+  if (v) v.textContent = acActive() ? `${acUseInfo().label.split(' ')[0]} · ${AC_PKG_LABEL[state.acoustic.pkg]}` : '기본';
 }
 function acNoteText(){
   if (!acActive()) return '용도와 패키지를 고르면 3D 부스 안에 그대로 장착됩니다.';
@@ -1373,7 +1312,7 @@ function updateLegend(){
     <span class="lg"><i style="background:${a.hex}"></i>아트보드 ${a.label}</span>
     <span class="lg"><i style="background:${s.hex}"></i>라인타공 ${s.label}</span>
     <span class="lg"><i style="background:${f.hex}"></i>마루 ${f.label}</span>
-    <span class="lg"><i style="background:${state.light === 'rail' ? '#C9CDD1' : (state.light === 'rail_u' ? '#C9CDD1' : '#FFF1DC')}"></i>${state.light === 'rail' ? '레일등' : (state.light === 'rail_u' ? '레일등 ㄷ자' : 'COB 4000K')}</span>`;
+    <span class="lg"><i style="background:${state.light === 'rail' || state.light === 'rail_u' ? '#C9CDD1' : '#FFF1DC'}"></i>${state.light === 'rail' ? '레일등' : (state.light === 'rail_u' ? '레일등 ㄷ자' : 'COB 4000K')}</span>`;
 }
 
 /* ---- 사양 텍스트 (복사/전달) ---- */
@@ -1381,7 +1320,7 @@ function specTextValue(){
   const rows = specRows().filter(r => r.k !== '시창' || state.window !== 'none');
   const lines = [
     '[베오방음 신규 방음부스 · 3D 사양]',
-    `규격: ${modelName()} 표준 ${dimText()} mm (내부 기준)`,
+    `규격: ${modelName()} 표준 ${dimText()} mm (외경 기준 · 실제 내경 ${fmt(innerDims().w)} × ${fmt(innerDims().d)})`,
     ''
   ];
   const map = { '규격':'규격', '아트보드':'아트보드(3면)', '라인타공':'라인타공(1면)',
@@ -2367,7 +2306,7 @@ function buildStudioGround(){
   g.add(shadowCatcher);
 
   const bounce = new THREE.Mesh(
-    new THREE.PlaneGeometry(9, 9),
+    new THREE.CircleGeometry(4.5, 56),
     new THREE.MeshBasicMaterial({ map: floorGlowTexture(), transparent: true, depthWrite: false, opacity: 0.55 })
   );
   bounce.rotation.x = -Math.PI / 2;
@@ -2388,6 +2327,175 @@ function buildStudioGround(){
   parts.ground = g;
   parts.groundContact = contact;
   parts.groundBounce = bounce;
+}
+
+/* ============================================================================
+   [BG] 부스 밖 배경 테마 — 어두운 스튜디오 / 화이트 쇼룸 / 내 방(원룸)
+   2026-12-04 통합. 게임처럼 배경 분위기만 바꿉니다.
+   · 텍스처는 최소(바닥 그라데이션 한 장 · 내 방 마루 한 장)로 두고 나머지는 색·조명·단순 도형
+   · 안 고른 테마의 메시는 만들지 않습니다(처음 고를 때 한 번만 생성)
+   ============================================================================ */
+const BG_THEMES = [
+  { v:'studio',   name:'어두운 스튜디오', short:'스튜디오' },
+  { v:'showroom', name:'화이트 쇼룸',     short:'쇼룸' },
+  { v:'room',     name:'내 방(원룸)',      short:'내 방' }
+];
+const BG_FLOOR_Y = -0.132;
+
+function bgDispose(){
+  if (!lab.bgGroup) return;
+  labDisposeTree(lab.bgGroup);
+  scene.remove(lab.bgGroup);
+  lab.bgGroup = null;
+}
+
+function bgBuild(kind){
+  const g = new THREE.Group();
+  g.name = 'bg-' + kind;
+  const R = 11;
+  const paint = (hex, opts) => new THREE.MeshStandardMaterial(Object.assign({ color: new THREE.Color(hex), roughness: 1, metalness: 0 }, opts || {}));
+
+  /* 벽(원통 껍질) — 어느 각도에서 돌려도 부스 뒤가 배경으로 채워집니다 */
+  const shellHex = kind === 'showroom' ? '#E7E2D8' : (kind === 'room' ? '#DED2BE' : '#22282B');
+  const shellGeo = new THREE.CylinderGeometry(R, R, 9, 44, 1, true);
+  shellGeo.deleteAttribute('uv');
+  const shell = new THREE.Mesh(shellGeo, paint(shellHex, { side: THREE.BackSide }));
+  shell.position.y = 3.1;
+  g.add(shell);
+
+  /* 바닥 */
+  const floorHex = kind === 'showroom' ? '#DCD7CC' : (kind === 'room' ? '#AD8256' : '#1B2124');
+  const floorGeo = new THREE.CircleGeometry(R, 56);
+  let floorMat;
+  if (kind === 'room'){
+    const set = woodSet('#A87C50', '#7C5836', 31, 6);
+    [set.map, set.bump, set.rough].forEach(t => { if (t){ t.wrapS = t.wrapT = THREE.RepeatWrapping; } });
+    set.map.repeat.set(4.4, 4.4); set.bump.repeat.copy(set.map.repeat); set.rough.repeat.copy(set.map.repeat);
+    floorMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff, map: set.map, bumpMap: set.bump, bumpScale: 0.0014,
+      roughnessMap: set.rough, roughness: 0.94, metalness: 0, envMapIntensity: 0.35
+    });
+  } else {
+    floorMat = paint(floorHex, { roughness: 0.96 });
+  }
+  const floor = new THREE.Mesh(floorGeo, floorMat);
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = BG_FLOOR_Y;
+  floor.receiveShadow = true;
+  g.add(floor);
+
+  /* 바닥 중심 소프트 라이트 풀 — 부스가 바닥에 앉아 보이게 */
+  const pool = new THREE.Mesh(
+    new THREE.CircleGeometry(7.2, 60),
+    new THREE.MeshBasicMaterial({
+      map: floorGlowTexture(), transparent: true, depthWrite: false,
+      opacity: kind === 'showroom' ? 0.30 : (kind === 'room' ? 0.36 : 0.55),
+      color: kind === 'showroom' ? 0xFFFFFF : (kind === 'room' ? 0xFFE2BC : 0xBFD3DC)
+    })
+  );
+  pool.rotation.x = -Math.PI / 2;
+  pool.position.y = BG_FLOOR_Y + 0.002;
+  pool.renderOrder = -4;
+  g.add(pool);
+
+  const emissive = (hex, power) => new THREE.MeshBasicMaterial({ color: new THREE.Color(hex) });
+  const strip = (w, h, x, y, z, ry, hex) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), emissive(hex));
+    m.position.set(x, y, z); m.rotation.y = ry;
+    m.material.transparent = true; m.material.opacity = 0.9;
+    g.add(m);
+    return m;
+  };
+
+  if (kind === 'studio'){
+    /* 뒤쪽 벽에 아주 옅은 톤 차이만 — 소품 없이 조용한 스튜디오 */
+    const backWall = new THREE.Mesh(
+      new THREE.CylinderGeometry(R - 0.15, R - 0.15, 7.4, 44, 1, true, Math.PI * 0.78, Math.PI * 0.44),
+      paint('#272E31', { side: THREE.BackSide, roughness: 1 })
+    );
+    backWall.position.y = 2.4;
+    g.add(backWall);
+  } else if (kind === 'showroom'){
+    /* 화이트 쇼룸 — 부스 둘레의 얇은 라인 + 뒤쪽 소프트박스 */
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(2.9, 2.98, 72),
+      new THREE.MeshBasicMaterial({ color: 0xB9B3A7, transparent: true, opacity: 0.55, depthWrite: false })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = BG_FLOOR_Y + 0.004;
+    g.add(ring);
+    strip(7.0, 2.6, 0, 4.4, -9.6, 0, '#FFFFFF');
+    strip(0.4, 6.2, -9.0, 3.2, 0.6, Math.PI * 0.5, '#FFFFFF');
+    strip(0.4, 6.2,  9.0, 3.2, 0.6, -Math.PI * 0.5, '#FDFBF6');
+    /* 벽 하단 걸레받이 라인 */
+    const base = new THREE.Mesh(
+      new THREE.CylinderGeometry(R - 0.02, R - 0.02, 0.10, 44, 1, true),
+      paint('#D8D2C6', { side: THREE.BackSide })
+    );
+    base.position.y = BG_FLOOR_Y + 0.05;
+    g.add(base);
+  } else {
+    /* 내 방(원룸) — 창문 하나, 걸레받이, 낮은 수납장, 러그 */
+    const win = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.25), new THREE.MeshBasicMaterial({ color: 0xE8F3FF }));
+    win.position.set(-4.2, 2.35, -9.4);
+    g.add(win);
+    const frameMat = paint('#F3EFE6', { roughness: 0.7 });
+    [[0, 0.66], [0, -0.66]].forEach(([, dy]) => {
+      const b = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.07, 0.06), frameMat);
+      b.position.set(-4.2, 2.35 + dy, -9.36); g.add(b);
+    });
+    [[-0.78], [0.78]].forEach(([dx]) => {
+      const b = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.38, 0.06), frameMat);
+      b.position.set(-4.2 + dx, 2.35, -9.36); g.add(b);
+    });
+    const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.25, 0.05), frameMat);
+    mullion.position.set(-4.2, 2.35, -9.35); g.add(mullion);
+    /* 걸레받이 */
+    const base = new THREE.Mesh(
+      new THREE.CylinderGeometry(R - 0.02, R - 0.02, 0.09, 44, 1, true),
+      paint('#D7CBB6', { side: THREE.BackSide })
+    );
+    base.position.y = BG_FLOOR_Y + 0.045;
+    g.add(base);
+    /* 낮은 수납장 */
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.62, 0.45), paint('#D9C6A8', { roughness: 0.8 }));
+    cab.position.set(3.6, BG_FLOOR_Y + 0.31, -8.9);
+    cab.castShadow = true; cab.receiveShadow = true;
+    g.add(cab);
+    const cabTop = new THREE.Mesh(new THREE.BoxGeometry(1.68, 0.05, 0.50), paint('#EDE4D4', { roughness: 0.6 }));
+    cabTop.position.set(3.6, BG_FLOOR_Y + 0.645, -8.9);
+    g.add(cabTop);
+    /* 러그 — 부스 앞을 부드럽게 받쳐 주는 낮은 원 */
+    const rug = new THREE.Mesh(
+      new THREE.CircleGeometry(2.75, 48),
+      new THREE.MeshStandardMaterial({ color: new THREE.Color('#C9A98E'), roughness: 1, transparent: true, opacity: 0.55 })
+    );
+    rug.rotation.x = -Math.PI / 2;
+    rug.position.y = BG_FLOOR_Y + 0.003;
+    rug.renderOrder = -3;
+    g.add(rug);
+  }
+
+  scene.add(g);
+  lab.bgGroup = g;
+}
+
+/* 테마 적용 — CSS 분위기(스테이지 그라데이션) + 3D 배경을 함께 바꿉니다 */
+function bgApply(kind){
+  const v = BG_THEMES.some(t => t.v === kind) ? kind : 'studio';
+  lab.bg = v;
+  const stage = $('#stage');
+  if (stage){
+    stage.classList.remove('theme-studio', 'theme-showroom', 'theme-room');
+    stage.classList.add('theme-' + v);
+  }
+  document.querySelectorAll('[data-lab-bg]').forEach(b => {
+    b.setAttribute('aria-pressed', b.dataset.labBg === v ? 'true' : 'false');
+  });
+  if (!scene) return;
+  bgDispose();
+  bgBuild(v);
+  if (renderer && scene && camera) renderer.render(scene, camera);
 }
 
 /* ---- 재질 ---- */
@@ -2469,7 +2577,7 @@ function extTrimMat(){
 
 /* ---- 벽 ---- */
 function wallDesc(name){
-  const W = state.w / 1000, D = state.d / 1000;
+  const W = innerDims().w / 1000, D = innerDims().d / 1000;
   const s = wallStack(name);
   const tL = wallStack('left').tTot, tR = wallStack('right').tTot;
   const horiz = (name === 'front' || name === 'back');
@@ -2485,7 +2593,7 @@ function wallDesc(name){
 }
 /* 부스 전체 발자국 — 벽 두께가 등급마다 달라 마루·상판·치수선이 이 값을 씁니다 */
 function boothFootprint(){
-  const W = state.w / 1000, D = state.d / 1000;
+  const W = innerDims().w / 1000, D = innerDims().d / 1000;
   const tL = wallStack('left').tTot, tR = wallStack('right').tTot;
   const tF = wallStack('front').tTot, tB = wallStack('back').tTot;
   return {
@@ -3161,7 +3269,7 @@ function lightLayout(slatName){
   }
   const n = 2;                       /* COB 매립등 2구 — 도면(COB 2구)과 같게 */
   const spread = w / 3;              /* 내부 3등분 1/3·2/3 → 중심에서 ±w/6 (도면 타공점과 같은 자리) */
-  const zCob = 0.20;                 /* 아트보드 면에서 200 ㎜ = 부스 바깥 맨 끝 310 ㎜ (도면과 동일) */
+  const zCob = 0.20;                 /* 9T 아트보드 면에서 200 ㎜ = 부스 바깥 맨 끝 310 ㎜ (도면과 동일) */
   const cobs = [];
   for (let i = 0; i < n; i++){
     const t = n === 1 ? 0 : (i / (n - 1) - 0.5) * spread;
@@ -3483,7 +3591,7 @@ function acTrapMaterial(){
   const lum = ((n >> 16 & 255) * 0.299 + (n >> 8 & 255) * 0.587 + (n & 255) * 0.114) / 255;
   /* 벽 색과 같은 계열의 웜그레이 펠트 — 어떤 아트보드 색에서도 제품 윤곽이 읽힙니다.
      (블랙·차콜 벽에서는 한 단계 밝게, 베이지·화이트 벽에서는 한 단계 어둡게) */
-  const c = new THREE.Color(lum < 0.34 ? 0x8A857A : 0x6F6A61);
+  const c = new THREE.Color(lum < 0.34 ? 0xB7B0A2 : 0xC9C2B3);
   const strong = lum > 0.72;
   const set = fabricSet(strong);
   const map = set.map.clone(); map.userData._clone = true; map.needsUpdate = true;
@@ -3653,7 +3761,7 @@ function rebuild(){
   booth = new THREE.Group();
   booth.name = 'booth';
 
-  const W = state.w/1000, D = state.d/1000;
+  const W = innerDims().w / 1000, D = innerDims().d / 1000;
   const doorName = 'front';
   const slatName = state.slatPos || 'back';
   const winWall = (state.winPos && state.winPos !== slatName) ? state.winPos : (slatName === 'left' ? 'right' : 'left');
@@ -3860,8 +3968,8 @@ function rebuild(){
     aw2.add(groove);
   }
 
-  /* 룸 어쿠스틱 (베타) — 용도·패키지를 고르면 부스 안에 실시간 장착 */
-  parts.acoustic = buildAcousticGroup();
+  /* 룸 어쿠스틱(B&B) — 용도·패키지를 고르면 부스 안에 실시간 장착 */
+  parts.acoustic = acActive() ? buildAcousticGroup() : null;
   if (parts.acoustic) booth.add(parts.acoustic);
 
   parts.walls = walls;
@@ -3871,6 +3979,7 @@ function rebuild(){
   applyViewState();
   scene.add(booth);
   fitCamera(false);
+  if (lab.on) labBuild();
   if (state.view === 'photo') renderPhotoStage();
 }
 
@@ -4382,7 +4491,7 @@ function buildHotspots(walls, slatName, doorName, perp, winWall){
     addHotspot(wallPoint(slatName, 0, 1.5, wallDesc(slatName).zIn).addScaledVector(wallInward(slatName), 0.05), '1면 라인타공', 'in');
   }
   if (parts.lightAnchor){
-    addHotspot(parts.lightAnchor.clone(), state.light === 'rail' ? '레일등' : (state.light === 'rail_u' ? '레일등 ㄷ자' : 'COB 매립등'), 'in');
+    addHotspot(parts.lightAnchor.clone(), state.light === 'rail' ? '레일등' : 'COB 매립등', 'in');
   }
   const dw = walls[doorName];
   if (dw){
@@ -4420,7 +4529,7 @@ function slatWallOfDoor(){ return 'back'; }
 function doorCenterX(){ return -(doorX0Of() + DOOR_W/2); }
 function interiorSetup(){
   /* 문 쪽에 서서 타공판 벽을 바라보는 구도 — 타공판이 옆벽이면 그 벽을 향해 돕니다. */
-  const W = state.w/1000, D = state.d/1000;
+  const W = innerDims().w / 1000, D = innerDims().d / 1000;
   const ty = 1.31;               // 눈높이 아래를 살짝 내려다보는 타깃
   const phi = 1.472;
   const slat = state.slatPos || 'back';
@@ -4440,7 +4549,7 @@ function interiorSetup(){
 }
 /* 시점 중심에서 방 안을 벗어나지 않는 최대 반경 */
 function maxInsideR(theta, phi, tx, ty, tz){
-  const W = state.w/1000, D = state.d/1000;
+  const W = innerDims().w / 1000, D = innerDims().d / 1000;
   const dir = new THREE.Vector3(
     Math.sin(theta) * Math.sin(phi),
     Math.cos(phi),
@@ -4459,14 +4568,15 @@ function maxInsideR(theta, phi, tx, ty, tz){
   return isFinite(tmax) ? Math.max(0.35, tmax - 0.05) : 2.4;
 }
 function viewSettings(name){
-  const W = state.w/1000, D = state.d/1000;
+  const W = innerDims().w / 1000, D = innerDims().d / 1000;
   const S = Math.hypot(W, D) * 0.94;
   /* 전체화면에서는 같은 부스를 조금 더 크게 담아 화면을 꽉 채웁니다 */
   const fsFocus = (fsOn && camera) ? (camera.aspect >= 1.45 ? 0.76 : (camera.aspect >= 1 ? 0.9 : 0.74)) : 1;
   const base = (S * 2.7 + 1.4) * aspectFactor() * (isSmall() ? 0.93 : 1) * fsFocus;
   const dx = doorCenterX();
   switch (name){
-    case 'interior': return interiorSetup();
+    case 'cut':      return labCutView(W, D);
+    case 'interior': return labInteriorView(W, D);
     case 'door':     return { theta: 0.0, phi: 1.445, r: base * 0.86, ty: 1.0, tx: dx, tz: 0, fov: 30 };
     case 'top':      return { theta: 0.45, phi: 0.20, r: base * 0.98, ty: 0.35, tx: 0, tz: 0, fov: 36 };
     default:         return { theta: 0.62, phi: 1.13, r: base * 1.0, ty: 0.92, tx: 0, tz: 0, fov: 38 };
@@ -4475,7 +4585,7 @@ function viewSettings(name){
 /* ---- 빠른 시점 프리셋: 클릭 한 번으로 정면 외관 · 내부 코너 · 라인타공 면 · 천장 조명 ---- */
 function quickViewSettings(id){
   if (!camera) return null;
-  const W = state.w / 1000, D = state.d / 1000;
+  const W = innerDims().w / 1000, D = innerDims().d / 1000;
   const topY = H + SKIN;              // 천장 구조층까지 포함한 전체 높이
   switch (id){
     case 'front': {
@@ -4519,14 +4629,12 @@ function quickViewSettings(id){
       return Object.assign({ view: 'interior' }, interiorSetup());
     }
     case 'acoustic': {
-      /* 룸 어쿠스틱 베타 — 문 쪽 코너에서 방 안을 비스듬히 담아
-         코너 베이스트랩·뒷벽 디퓨저·천장 클라우드를 한 화면에 보여 줍니다. */
-      const tx = 0, ty = 1.62, tz = -(D / 2 - 0.30);
-      const cx = 0, cy = 1.35, cz = D / 2 - 0.05;
-      const dx = cx - tx, dy = cy - ty, dz = cz - tz;
-      const r = Math.hypot(dx, dy, dz);
-      return { view: 'interior', theta: Math.atan2(dx, dz), phi: Math.acos(dy / r), r, ty, tx, tz,
-               fov: isSmall() ? 96 : 92 };
+      /* 룸 어쿠스틱 — 앞벽을 걷은 3/4 컷에서 부스 안을 비스듬히 담아
+         코너 베이스트랩·뒷벽 디퓨저·천장 클라우드가 한 화면에 보이게 합니다. */
+      const S = Math.hypot(W, D) * 0.94;
+      const r = (S * 2.7 + 1.4) * aspectFactor() * (isSmall() ? 0.86 : 0.92);
+      return { view: 'cut', theta: -0.52, phi: 1.33, r, ty: 1.06, tx: 0, tz: -0.08,
+               fov: isSmall() ? 44 : 36 };
     }
     case 'ceiling': {
       /* 등기구가 있는 천장을 아래에서 올려다보는 컷 — 천장 선과 등기구가 화면 위쪽에 모입니다 */
@@ -5322,7 +5430,7 @@ function setView(name, force = false){
 function fitCamera(immediate){
   if (!camera) return;
   const qv = quickView ? quickViewSettings(quickView) : null;
-  const v = qv || viewSettings(state.view);
+  const v = qv || (lab.edit ? labPlaceViewSpec() : viewSettings(state.view));
   camTarget.r = v.r;
   camTarget.ty = v.ty;
   camTarget.tx = v.tx || 0;
@@ -5368,9 +5476,11 @@ function applyViewState(){
   if (!parts.doorWall) return;
   const interior = state.view === 'interior';
   const top = state.view === 'top';
+  const cut = state.view === 'cut';
+  const insideLike = interior || cut;
   if (parts.ceiling) parts.ceiling.visible = !top;
-  if (parts.cap) parts.cap.visible = !top && !interior;
-  if (parts.ceilFrame) parts.ceilFrame.visible = top;
+  if (parts.cap) parts.cap.visible = !top && !interior && !cut;
+  if (parts.ceilFrame) parts.ceilFrame.visible = top || cut;
   if (parts.projectGroup) parts.projectGroup.visible = true;
   if (dimGroup) dimGroup.visible = top;
   if (parts.lightGroup) parts.lightGroup.visible = true;
@@ -5385,14 +5495,16 @@ function applyViewState(){
     if (parts.innerDoor) parts.innerDoor.visible = true;   // 바깥 보기에서는 바깥 벽에 가려집니다
   }
   if (interior) updateInteriorVisibility();
+  if (state.view === 'cut') labCutVisibility();
+  if (lab.group) lab.group.visible = (state.view === 'cut' || state.view === 'interior' || state.view === 'top');
   if (parts.fillLight){
-    parts.fillLight.intensity = interior ? TUNE.interiorFill : TUNE.interiorFill * 0.16;
+    parts.fillLight.intensity = insideLike ? TUNE.interiorFill : TUNE.interiorFill * 0.16;
     /* 실사는 조명이 천장 가까이 있어 벽 상단이 밝고 바닥 쪽이 살짝 가라앉습니다.
        점광원을 1.05m(허리 높이)에 두면 역제곱 감쇠로 벽 상단만 어두운 띠가 졌습니다. */
-    parts.fillLight.position.set(0, interior ? 1.62 : 1.05, 0);
+    parts.fillLight.position.set(0, insideLike ? 1.62 : 1.05, 0);
   }
-  if (parts.keyLight) parts.keyLight.intensity = interior ? TUNE.key * 0.55 : TUNE.key;
-  if (parts.hemi) parts.hemi.intensity = interior ? TUNE.hemi * 0.7 : TUNE.hemi;
+  if (parts.keyLight) parts.keyLight.intensity = insideLike ? TUNE.key * 0.55 : TUNE.key;
+  if (parts.hemi) parts.hemi.intensity = insideLike ? TUNE.hemi * 0.7 : TUNE.hemi;
 }
 
 
@@ -5401,7 +5513,7 @@ const _camW = new THREE.Vector3();
 function updateInteriorVisibility(){
   const walls = parts.walls;
   if (!walls) return;
-  const W = state.w/1000, D = state.d/1000;
+  const W = innerDims().w / 1000, D = innerDims().d / 1000;
   ['front','back','left','right'].forEach(name => {
     const g = walls[name];
     if (!g) return;
@@ -5425,20 +5537,23 @@ function updateInteriorVisibility(){
     const dd = inward.dot(_camW.copy(camera.position).sub(innerP));
     parts.innerDoor.visible = dd > 0.14;
   }
-  /* 룸 어쿠스틱 — 카메라가 두 벽 바깥(대각선)에 있으면 그 모서리의 베이스트랩은
-     벽이 함께 걷혀 방 밖에 홀로 떠 보입니다. 그 모서리 것만 숨겨 방 안만 담습니다. */
-  if (parts.acoustic){
-    const cx = camera.position.x, cy2 = camera.position.y, cz = camera.position.z;
-    const inside = Math.abs(cx) < W/2 - 0.02 && Math.abs(cz) < D/2 - 0.02 && cy2 > 0.02 && cy2 < H;
-    parts.acoustic.traverse(o => {
-      const k = o.userData && o.userData.acCorner;
-      if (!k) return;
-      const w1 = walls[k[0] === 'f' ? 'front' : 'back'];
-      const w2 = walls[k[1] === 'l' ? 'left' : 'right'];
-      /* 두 벽이 모두 걷힌 모서리만 숨깁니다 — 한쪽 벽이라도 남아 있으면 그 벽에 붙은 제품으로 보입니다 */
-      o.visible = inside || !!((w1 && w1.visible) || (w2 && w2.visible));
-    });
-  }
+  updateAcousticVisibility();
+}
+/* 룸 어쿠스틱 — 벽이 걷힌 모서리의 베이스트랩은 공중에 떠 보이므로 그 모서리만 숨깁니다.
+   (내부·컷어웨이 두 시점에서 모두 씁니다) */
+function updateAcousticVisibility(){
+  if (!parts.acoustic) return;
+  const walls = parts.walls || {};
+  const W = innerDims().w / 1000, D = innerDims().d / 1000;
+  const cx = camera ? camera.position.x : 0, cy2 = camera ? camera.position.y : 1, cz = camera ? camera.position.z : 0;
+  const inside = Math.abs(cx) < W/2 - 0.02 && Math.abs(cz) < D/2 - 0.02 && cy2 > 0.02 && cy2 < H;
+  parts.acoustic.traverse(o => {
+    const k = o.userData && o.userData.acCorner;
+    if (!k) return;
+    const w1 = walls[k[0] === 'f' ? 'front' : 'back'];
+    const w2 = walls[k[1] === 'l' ? 'left' : 'right'];
+    o.visible = inside || !!((w1 && w1.visible) || (w2 && w2.visible));
+  });
 }
 /* ---- 입력 ---- */
 function initControls(){
@@ -5446,18 +5561,22 @@ function initControls(){
   let lastDist = 0;
 
   stageEl.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('.views, .stage-foot, a, button')) return;
+    if (e.target.closest('.views, .stage-foot, .lab-place, a, button')) return;
     stageEl.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     dragging = true;
     camAnim = 0;
     if (quickView){ quickView = ''; syncQuickViews(); }
+    /* 배치 모드 — 한 손가락 드래그는 카메라 대신 장비를 옮깁니다 */
+    if (lab.edit && pointers.size === 1) labDragStart(e);
   });
   stageEl.addEventListener('pointermove', (e) => {
     if (!pointers.has(e.pointerId)) return;
     const prev = pointers.get(e.pointerId);
     const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (lab.drag){ labDragMove(e); return; }
+    if (lab.edit && pointers.size === 1) return;   // 배치 중에는 시점이 돌지 않게
     if (pointers.size === 1){
       cam.theta -= dx * 0.0075;
       cam.phi -= dy * 0.0065;
@@ -5474,6 +5593,7 @@ function initControls(){
   });
   const end = (e) => {
     pointers.delete(e.pointerId);
+    if (lab.drag) lab.drag = null;
     if (pointers.size < 2) lastDist = 0;
     if (pointers.size === 0) dragging = false;
   };
@@ -5549,6 +5669,7 @@ function tick(){
   }
   updateCameraState();
   if (state.view === 'interior') updateInteriorVisibility();
+  else if (state.view === 'cut' && !lab.edit) labCutVisibility();
   if (parts.doorPivot){
     const pv = parts.doorPivot;
     const ang = pv.userData.openAngle || DOOR_OPEN;
@@ -5561,6 +5682,7 @@ function tick(){
     const target = state.open ? pv.userData.dir * ang : 0;
     if (Math.abs(pv.rotation.y - target) > 0.0015) pv.rotation.y += (target - pv.rotation.y) * 0.16;
   }
+  labTick(dt, nowT);
   if (renderer) renderer.render(scene, camera);
   updateHotspots();
   if (firstFrame && renderer){
@@ -5573,7 +5695,7 @@ function updateHotspots(){
   if (!camera) return;
   const w = stageEl.clientWidth, h = stageEl.clientHeight;
   const view = state.view;
-  const show = hotspotOn && view !== 'top';
+  const show = hotspotOn && view !== 'top' && view !== 'cut';
   hotspots.forEach(hs => {
     const scoped = hs.scope === 'all' || (hs.scope === 'in' && view === 'interior') || (hs.scope === 'out' && view !== 'interior');
     const innerOk = !hs.needInner || !!(parts.innerDoor && parts.innerDoor.visible);
@@ -5586,6 +5708,2031 @@ function updateHotspots(){
     hs.el.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
     hs.el.classList.add('on');
   });
+}
+
+/* ============================================================================
+   [LAB] 악기 · 캐릭터 프로토타입  — 2026-12-04
+   configurator-lab.html 전용. 라이브(configurator.html)·베타(configurator-beta.html)와
+   완전히 분리된 테스트 모듈입니다.
+   - 악기·장비 5종 프리셋(실제 비율) + 추천 사이즈 판정
+   - 베오방음 시그니처 캐릭터(버건디 · 아이보리 · 차콜, 스튜디오 헤드폰)
+   - 서기 / 앉기 / 연주 모션
+   ============================================================================ */
+
+const LAB_PAL = {
+  wine:   '#641C26',
+  wineHi: '#8B2C36',
+  wineDk: '#4A1219',
+  ivory:  '#F4F0E7',
+  cream:  '#EAE2D4',
+  ink:    '#2B2A28',
+  ink2:   '#3A3D42',
+  skin:   '#E7C0A0',
+  hair:   '#241F1C',
+  brass:  '#C9A45A',
+  steel:  '#A6ACB2'
+};
+
+const lab = {
+  inst: 'vocal',
+  h: 175,                 // cm
+  motion: 'play',
+  on: false,              // 내 공간 체험을 한 번이라도 켰는지 — 처음엔 3D를 만들지 않습니다(lazy)
+  charOn: true,           // 캐릭터 표시
+  bg: 'studio',           // 배경 테마
+  bgGroup: null,
+  group: null,            // 리그(옮기고 돌리는 단위)
+  inner: null,            // 프리셋을 만든 좌표계(부스 좌표) — 리그 안에서 피벗만큼 이동
+  char: null,
+  anchors: null,
+  mic: null,
+  cur: null,              // 현재 캐릭터 위치·회전 (리그 로컬)
+  pose: null,             // 현재 관절 각
+  lastStatus: '',
+  /* ---- 직접 배치 (2026-12-04 2차) ---- */
+  pivot: null,            // 필요 공간 사각형 중심 — 부스 좌표
+  pos: null,              // { x, z, rot } 리그 배치(부스 좌표, m·rad)
+  home: null,             // 원래 자리 — 초기화 값
+  edit: false,            // 배치 모드
+  drag: null,             // 드래그 중 { offsetX, offsetZ }
+  gauge: null,            // 키 자 (씬 레벨)
+  guide: null,            // 문 여닫이·벽 경계 바닥 표시 (씬 레벨)
+  floor: null,            // 장비 외곽·필요 공간 바닥 표시 (리그 안)
+  space: null             // 마지막 계산 결과
+};
+
+/* ---- 프리셋 표: 필요 공간은 실제 배치 + 의자 뒤 여유(300mm)로 계산한 값
+   solid = 장비가 실제로 차지하는 외곽(부스 뒤벽 기준 mm, x는 중앙 기준) ---- */
+const LAB_INST = [
+  {
+    id:'vocal', name:'보컬', sub:'마이크 · 팝필터 · 보면대',
+    need:{ w:1200, d:1400 }, ideal:{ w:1450, d:1700 },
+    solid:{ w:1000, d:1050, cx:-95, cz:865 },
+    seatedNote:'높은 스툴에 앉은 자세'
+  },
+  {
+    id:'digital', name:'전자피아노', sub:'88건반 · 의자',
+    need:{ w:1500, d:1500 }, ideal:{ w:1800, d:1800 },
+    solid:{ w:1320, d:820, cx:0, cz:425 },
+    seatedNote:'건반 앞 의자에 앉은 자세'
+  },
+  {
+    id:'upright', name:'업라이트 피아노', sub:'1,500 × 620 · 높이 1,210',
+    need:{ w:1700, d:1700 }, ideal:{ w:1900, d:1900 },
+    solid:{ w:1520, d:1300, cx:0, cz:645 },
+    seatedNote:'건반 앞 의자에 앉은 자세'
+  },
+  {
+    id:'sax', name:'색소폰', sub:'연주 공간 · 악기 스탠드',
+    need:{ w:1200, d:1300 }, ideal:{ w:1450, d:1600 },
+    solid:{ w:880, d:760, cx:-110, cz:475 },
+    seatedNote:'높은 스툴에 앉은 자세'
+  },
+  {
+    id:'desk', name:'미디 책상', sub:'모니터 스피커 · 모니터 · 의자',
+    need:{ w:1600, d:1600 }, ideal:{ w:1900, d:1850 },
+    solid:{ w:1420, d:1200, cx:0, cz:595 },
+    seatedNote:'책상 앞 의자에 앉은 자세'
+  }
+];
+const LAB_SITTING = new Set(['digital', 'upright', 'desk']);
+
+function labPreset(){ return LAB_INST.find(p => p.id === lab.inst) || LAB_INST[0]; }
+
+/* ---- 재질 · 도형 헬퍼 ---- */
+function labStd(hex, opts = {}){
+  return new THREE.MeshStandardMaterial(Object.assign({
+    color: new THREE.Color(hex), roughness: 0.88, metalness: 0
+  }, opts));
+}
+function labMetal(hex, rough = 0.35, met = 0.9){
+  return new THREE.MeshStandardMaterial({
+    color: new THREE.Color(hex), roughness: rough, metalness: met, envMapIntensity: 1.1
+  });
+}
+function labMesh(geo, mat, x = 0, y = 0, z = 0){
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x, y, z);
+  m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+function labBox(w, h, d, mat, x, y, z){
+  return labMesh(new THREE.BoxGeometry(w, h, d), mat, x, y, z);
+}
+function labCyl(r1, r2, h, mat, x, y, z, seg = 20){
+  return labMesh(new THREE.CylinderGeometry(r1, r2, h, seg), mat, x, y, z);
+}
+function labRoot(geo, mat, x, y, z){
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x, y, z);
+  m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+
+/* 건반 텍스처 */
+function labKeysTex(){
+  const c = cv2d(1024, 128), g = c.getContext('2d');
+  g.fillStyle = '#FBF8F1'; g.fillRect(0, 0, 1024, 128);
+  const n = 36, kw = 1024 / n;
+  g.strokeStyle = '#C9C2B2'; g.lineWidth = 2;
+  for (let i = 1; i < n; i++){
+    g.beginPath(); g.moveTo(i * kw, 0); g.lineTo(i * kw, 128); g.stroke();
+  }
+  const pat = [1, 1, 0, 1, 1, 1, 0];
+  g.fillStyle = '#1E1F1D';
+  for (let i = 0; i < n - 1; i++){
+    if (pat[i % 7]) g.fillRect(i * kw + kw * 0.60, 0, kw * 0.50, 80);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso;
+  return t;
+}
+/* 모니터 화면 텍스처 — 베오방음 톤 */
+function labScreenTex(){
+  const c = cv2d(512, 320), g = c.getContext('2d');
+  const grad = g.createLinearGradient(0, 0, 512, 320);
+  grad.addColorStop(0, '#1B1D1F'); grad.addColorStop(1, '#0F1113');
+  g.fillStyle = grad; g.fillRect(0, 0, 512, 320);
+  g.strokeStyle = 'rgba(244,240,231,.10)'; g.lineWidth = 1;
+  for (let i = 1; i < 8; i++){ g.beginPath(); g.moveTo(0, i * 40); g.lineTo(512, i * 40); g.stroke(); }
+  g.fillStyle = '#8B2C36';
+  for (let i = 0; i < 46; i++){
+    const h = 12 + Math.abs(Math.sin(i * 0.7) * 90) * (0.5 + Math.random() * 0.5);
+    g.fillRect(20 + i * 10.4, 250 - h, 6, h);
+  }
+  g.fillStyle = 'rgba(244,240,231,.82)';
+  g.font = '600 22px Pretendard, system-ui, sans-serif';
+  g.fillText('BEO STUDIO', 24, 46);
+  g.fillStyle = 'rgba(139,44,54,.9)';
+  g.fillRect(24, 62, 120, 4);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso;
+  return t;
+}
+/* 가슴 로고 */
+function labLogoTex(){
+  const c = cv2d(256, 112), g = c.getContext('2d');
+  g.clearRect(0, 0, 256, 112);
+  g.fillStyle = '#F4F0E7';
+  g.font = '800 62px Pretendard, system-ui, sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText('BEO', 128, 60);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+/* 라벨 — 밝은 벽 앞에서도 읽히도록 어두운 칩 배경을 깔아 그립니다 */
+function labLabel(text, w = 0.42, h = 0.105){
+  const c = cv2d(512, 128), g = c.getContext('2d');
+  g.clearRect(0, 0, 512, 128);
+  const r = 34;
+  g.fillStyle = 'rgba(28,24,24,0.78)';
+  g.beginPath();
+  g.moveTo(r, 16); g.lineTo(512 - r, 16);
+  g.quadraticCurveTo(512 - 8, 16, 512 - 8, 16 + r);
+  g.lineTo(512 - 8, 112 - r);
+  g.quadraticCurveTo(512 - 8, 112, 512 - r, 112);
+  g.lineTo(r, 112);
+  g.quadraticCurveTo(8, 112, 8, 112 - r);
+  g.lineTo(8, 16 + r);
+  g.quadraticCurveTo(8, 16, r, 16);
+  g.closePath();
+  g.fill();
+  g.font = '700 54px Pretendard, "Apple SD Gothic Neo", system-ui, sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#F8F2E9';
+  g.fillText(text, 256, 66);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, depthTest: false });
+  const sp = new THREE.Sprite(m);
+  sp.scale.set(w, h, 1);
+  sp.renderOrder = 6;
+  return sp;
+}
+
+/* ============================================================================
+   캐릭터 — 베오방음 마스코트형 피규어 (2026-12-04 통합)
+   · 둥근 비율(큰 머리 · 동글동글한 몸 · 짧은 목)로 친근하게
+   · 큰 스튜디오 헤드폰(아이보리 밴드 · 버건디 패드) · 부드러운 눈·미소·볼터치
+   · 버건디 BEO 스웨트셔츠 + 차콜 팬츠 + 아이보리 스니커즈
+   · 기존 서기/앉기/연주 모션과 같은 관절 이름(root.userData.j)을 그대로 씁니다.
+   · 1.75m 기준으로 만들고 키에 맞춰 통째로 스케일합니다.
+   ============================================================================ */
+/* 라테 — 반지름/높이 점을 돌려 매끈한 몸통 실루엣을 만듭니다 */
+function labLathe(pts, mat, seg = 40){
+  const v = pts.map(([r, y]) => new THREE.Vector2(Math.max(0.0008, r), y));
+  const m = new THREE.Mesh(new THREE.LatheGeometry(v, seg), mat);
+  m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+/* 타원체 — 구를 축별로 늘려 피규어 특유의 매끈한 덩어리 */
+function labBlob(r, mat, x, y, z, sx = 1, sy = 1, sz = 1, seg = 24){
+  const m = new THREE.Mesh(new THREE.SphereGeometry(r, seg, Math.max(12, Math.round(seg * 0.66))), mat);
+  m.position.set(x, y, z);
+  m.scale.set(sx, sy, sz);
+  m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+/* 두피를 감싸는 구 껍질 조각 — 머리카락 캡·앞머리·뒷머리 */
+function labShell(r, mat, o){
+  o = o || {};
+  const geo = new THREE.SphereGeometry(
+    r, o.seg || 44, o.rows || 24,
+    o.ps == null ? 0 : o.ps, o.pl == null ? Math.PI * 2 : o.pl,
+    o.ts == null ? 0 : o.ts, o.tl == null ? Math.PI * 0.5 : o.tl
+  );
+  const m = new THREE.Mesh(geo, mat);
+  if (o.pos) m.position.set(o.pos[0], o.pos[1], o.pos[2]);
+  if (o.scale) m.scale.set(o.scale[0], o.scale[1], o.scale[2]);
+  m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+
+function buildCharacter(){
+  const P = LAB_PAL;
+  const M = {
+    skin:   labStd('#F0C9A8', { roughness: 0.74 }),
+    skinDk: labStd('#E3AE8C', { roughness: 0.6 }),
+    blush:  labStd('#E79C93', { roughness: 0.85 }),
+    top:    labStd(P.wine, { roughness: 0.94 }),
+    topDk:  labStd(P.wineDk, { roughness: 0.94 }),
+    pants:  labStd('#3C3F45', { roughness: 0.94 }),
+    shoe:   labStd(P.ivory, { roughness: 0.6 }),
+    sole:   labStd('#D9D2C3', { roughness: 0.8 }),
+    hair:   labStd('#2A221D', { roughness: 0.8, metalness: 0, side: THREE.DoubleSide }),
+    cup:    labStd('#26292D', { roughness: 0.42, metalness: 0.18 }),
+    pad:    labStd(P.wine, { roughness: 0.8 }),
+    band:   labStd(P.ivory, { roughness: 0.5 }),
+    eye:    labStd('#17130F', { roughness: 0.22 }),
+    mouth:  labStd('#A65B52', { roughness: 0.5 })
+  };
+  const eyeHi = new THREE.MeshBasicMaterial({ color: 0xFFFFFF });
+
+  const root = new THREE.Group();
+  root.name = 'beo-character';
+  const body = new THREE.Group();
+  body.position.y = 0.95;
+  root.add(body);
+
+  /* ---- 골반 — 아담한 차콜 팬츠 ---- */
+  body.add(labBlob(0.118, M.pants, 0, -0.018, 0, 1.06, 0.74, 0.86, 26));
+
+  /* ---- 몸통 — 버건디 스웨트셔츠. 어깨·허리 폭을 실제 성인보다 살짝 좁게(아담) ---- */
+  const torso = labLathe([
+    [0.018, 0.004], [0.104, 0.008], [0.126, 0.030], [0.130, 0.062],
+    [0.129, 0.100], [0.127, 0.140], [0.127, 0.180], [0.130, 0.220],
+    [0.135, 0.258], [0.140, 0.294], [0.142, 0.326], [0.138, 0.356],
+    [0.128, 0.384], [0.110, 0.406], [0.082, 0.424], [0.046, 0.436], [0.018, 0.442]
+  ], M.top, 40);
+  torso.scale.set(1.18, 1, 0.82);
+  body.add(torso);
+
+  /* 크루넥 카라 */
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.046, 0.0120, 10, 28), M.topDk);
+  collar.rotation.x = Math.PI / 2;
+  collar.position.set(0, 0.436, 0);
+  collar.castShadow = true;
+  body.add(collar);
+
+  /* ---- 가슴 BEO 로고 (몸통 곡률에 맞춘 곡면) ---- */
+  const chest = new THREE.Group();
+  chest.scale.set(1.18, 1, 0.82);
+  body.add(chest);
+  const logoGeo = new THREE.CylinderGeometry(0.1395, 0.1395, 0.036, 24, 1, true, -0.30, 0.60);
+  const logo = new THREE.Mesh(logoGeo, new THREE.MeshStandardMaterial({
+    map: labLogoTex(), transparent: true, roughness: 0.9, metalness: 0,
+    depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2
+  }));
+  logo.position.set(0, 0.296, 0);
+  logo.castShadow = false; logo.receiveShadow = false;
+  chest.add(logo);
+
+  /* ---- 목 — 가는 목으로 머리를 받칩니다 ---- */
+  body.add(labCyl(0.042, 0.048, 0.112, M.skin, 0, 0.492, 0.004, 20));
+
+  /* ---- 머리 (큰 편이지만 실제 머리 폭 25cm 이하로 아담하게) ---- */
+  const head = new THREE.Group();
+  head.position.set(0, 0.500, 0);
+  body.add(head);
+
+  /* 머리통 */
+  head.add(labBlob(0.134, M.skin, 0, 0.146, 0, 0.94, 1.04, 0.96, 36));
+  /* 볼 */
+  head.add(labBlob(0.098, M.skin, 0, 0.080, 0.028, 1.04, 0.86, 0.96, 26));
+  /* 귀 */
+  [-1, 1].forEach(s => {
+    const ear = labBlob(0.026, M.skin, s * 0.129, 0.148, -0.004, 0.46, 1.00, 0.92, 18);
+    ear.rotation.z = -s * 0.10;
+    head.add(ear);
+  });
+
+  /* 눈 — 큰 타원 점 눈 + 하이라이트 */
+  [-1, 1].forEach(s => {
+    head.add(labBlob(0.0195, M.eye, s * 0.051, 0.152, 0.113, 1.00, 1.16, 0.62, 20));
+    const hi = labBlob(0.0060, eyeHi, s * 0.0565, 0.159, 0.1235, 1, 1, 1, 12);
+    hi.castShadow = false;
+    head.add(hi);
+    const bl = labBlob(0.023, M.blush, s * 0.086, 0.106, 0.096, 1.10, 0.66, 0.30, 18);
+    bl.material = bl.material.clone();
+    bl.material.transparent = true; bl.material.opacity = 0.5;
+    bl.castShadow = false;
+    head.add(bl);
+  });
+  /* 코 · 미소 */
+  head.add(labBlob(0.0118, M.skinDk, 0, 0.114, 0.128, 1.00, 0.82, 0.80, 18));
+  const smile = labMesh(new THREE.TorusGeometry(0.0185, 0.0038, 8, 20, Math.PI * 0.80), M.mouth, 0, 0.084, 0.116);
+  smile.name = 'char-mouth';
+  smile.rotation.z = Math.PI + (Math.PI - Math.PI * 0.80) / 2;
+  head.add(smile);
+
+  /* ---- 헤어 — 둥근 보브 ---- */
+  const FR = Math.PI * 0.5;
+  head.add(labShell(0.136, M.hair, { ts: 0, tl: Math.PI * 0.28, pos: [0, 0.146, -0.004], scale: [0.96, 1.05, 0.98] }));
+  head.add(labShell(0.136, M.hair, {
+    ps: Math.PI, pl: Math.PI, ts: Math.PI * 0.14, tl: Math.PI * 0.72,
+    pos: [0, 0.146, -0.010], scale: [0.98, 1.04, 1.01]
+  }));
+  const fringe = labShell(0.137, M.hair, {
+    ps: FR - Math.PI * 0.78, pl: Math.PI * 1.56, ts: Math.PI * 0.22, tl: Math.PI * 0.16,
+    pos: [0, 0.146, -0.004], scale: [0.97, 1.05, 0.98]
+  });
+  fringe.rotation.z = 0.07;
+  fringe.rotation.x = -0.03;
+  head.add(fringe);
+  [-1, 1].forEach(s => {
+    head.add(labShell(0.137, M.hair, {
+      ps: s < 0 ? Math.PI * 0.86 : Math.PI * 1.10, pl: Math.PI * 0.20,
+      ts: Math.PI * 0.16, tl: Math.PI * 0.40,
+      pos: [0, 0.144, -0.004], scale: [0.97, 1.04, 0.98]
+    }));
+  });
+
+  /* ---- 스튜디오 헤드폰 — 밴드·컵을 머리에 맞춰 조금 작게 ---- */
+  const band = new THREE.Mesh(new THREE.TorusGeometry(0.152, 0.0145, 12, 36, Math.PI), M.band);
+  band.position.set(0, 0.146, -0.004);
+  band.scale.set(1, 1, 1.20);
+  band.castShadow = true;
+  head.add(band);
+  [-1, 1].forEach(s => {
+    head.add(labBox(0.016, 0.046, 0.018, M.band, s * 0.143, 0.130, -0.004));
+    const cup = labCyl(0.054, 0.054, 0.034, M.cup, s * 0.136, 0.146, -0.004, 26);
+    cup.rotation.z = Math.PI / 2;
+    head.add(cup);
+    const pad = labCyl(0.047, 0.047, 0.022, M.pad, s * 0.118, 0.146, -0.004, 26);
+    pad.rotation.z = Math.PI / 2;
+    head.add(pad);
+    const dot = labCyl(0.013, 0.013, 0.005, labStd(P.ivory, { roughness: 0.45 }), s * 0.155, 0.146, -0.004, 16);
+    dot.rotation.z = Math.PI / 2;
+    head.add(dot);
+  });
+
+  /* ---- 팔 — 가는 소매 + 커프스 + 동글한 손 ---- */
+  const arms = {};
+  [-1, 1].forEach(s => {
+    const side = s < 0 ? 'L' : 'R';
+    const sh = new THREE.Group();
+    sh.name = 'char-sh-' + side;
+    sh.position.set(s * 0.156, 0.352, 0);
+    body.add(sh);
+    sh.add(labBlob(0.058, M.top, 0, 0.004, 0, 1.00, 1.00, 1.00, 20));          // 겨드랑이 연결
+    sh.add(labMesh(new THREE.CapsuleGeometry(0.054, 0.180, 6, 20), M.top, 0, -0.148, 0));
+    const el = new THREE.Group();
+    el.position.set(0, -0.288, 0);
+    sh.add(el);
+    el.add(labBlob(0.053, M.top, 0, 0, 0, 1.00, 1.00, 1.00, 20));                // 팔꿈치
+    el.add(labMesh(new THREE.CapsuleGeometry(0.047, 0.166, 6, 20), M.top, 0, -0.126, 0));
+    el.add(labCyl(0.050, 0.047, 0.028, M.topDk, 0, -0.232, 0, 18));              // 소매 커프스
+    const hand = labBlob(0.046, M.skin, 0, -0.272, 0.008, 0.94, 1.02, 0.84, 20); // 손
+    hand.name = 'char-hand-' + side;
+    el.add(hand);
+    el.add(labBlob(0.015, M.skin, -s * 0.026, -0.264, 0.020, 1.00, 0.92, 0.92, 12));
+    arms[side] = { sh, el, hand };
+  });
+
+  /* ---- 다리 — 가는 차콜 팬츠 + 아이보리 스니커즈 ---- */
+  const legs = {};
+  [-1, 1].forEach(s => {
+    const side = s < 0 ? 'L' : 'R';
+    const hip = new THREE.Group();
+    hip.position.set(s * 0.078, -0.006, 0);
+    body.add(hip);
+    hip.add(labBlob(0.074, M.pants, 0, -0.006, 0, 1.00, 0.94, 1.00, 20));
+    hip.add(labMesh(new THREE.CapsuleGeometry(0.070, 0.306, 6, 20), M.pants, 0, -0.230, 0));
+    const kn = new THREE.Group();
+    kn.position.set(0, -0.46, 0);
+    hip.add(kn);
+    kn.add(labBlob(0.068, M.pants, 0, 0, 0, 1.00, 1.00, 1.00, 20));
+    kn.add(labMesh(new THREE.CapsuleGeometry(0.060, 0.310, 6, 20), M.pants, 0, -0.222, 0));
+    kn.add(labCyl(0.058, 0.055, 0.036, M.pants, 0, -0.416, 0, 18));
+    const shoe = new THREE.Group();
+    kn.add(shoe);
+    shoe.add(labBlob(0.062, M.shoe, 0, -0.402, 0.012, 0.88, 0.62, 1.04, 18));
+    shoe.add(labBlob(0.062, M.shoe, 0, -0.428, 0.042, 0.82, 0.60, 1.48, 20));
+    shoe.add(labBlob(0.050, M.shoe, 0, -0.430, 0.112, 0.88, 0.50, 0.64, 18));
+    shoe.add(labBlob(0.062, M.sole, 0, -0.458, 0.048, 0.86, 0.30, 1.80, 22));
+    legs[side] = { hip, kn, shoe };
+  });
+
+  root.userData.j = {
+    root, body, head, torso,
+    shL: arms.L.sh, elL: arms.L.el, handL: arms.L.hand,
+    shR: arms.R.sh, elR: arms.R.el, handR: arms.R.hand,
+    hipL: legs.L.hip, knL: legs.L.kn, hipR: legs.R.hip, knR: legs.R.kn
+  };
+  root.traverse(o => { if (o.isMesh && o.material !== eyeHi){ o.castShadow = true; o.receiveShadow = true; } });
+  return root;
+}
+
+/* ============================================================================
+   악기 · 장비
+   ============================================================================ */
+function labMicStand(g, x, z, mouthY, aimY){
+  const M = { metal: labMetal('#3A3D42', 0.38, 0.85), dark: labStd('#26292C', { roughness: 0.6 }) };
+  const grp = new THREE.Group();
+  grp.position.set(x, 0, z);
+  grp.rotation.y = aimY || 0;      // 붐이 캐릭터 쪽으로 비스듬히
+  g.add(grp);
+  /* 트라이포드 */
+  for (let i = 0; i < 3; i++){
+    const leg = labBox(0.028, 0.02, 0.36, M.metal, 0, 0.02, 0);
+    leg.rotation.y = (i / 3) * Math.PI * 2;
+    leg.rotation.x = 0.30;
+    leg.position.set(Math.sin((i / 3) * Math.PI * 2) * 0.15, 0.05, Math.cos((i / 3) * Math.PI * 2) * 0.15);
+    grp.add(leg);
+  }
+  grp.add(labCyl(0.045, 0.055, 0.05, M.metal, 0, 0.06, 0));
+  const poleH = Math.max(0.8, mouthY - 0.20);
+  grp.add(labCyl(0.0125, 0.0125, poleH, M.metal, 0, 0.08 + poleH / 2, 0));
+  /* 붐 + 마이크 */
+  const boom = new THREE.Group();
+  boom.position.set(0, 0.08 + poleH, 0);   // 붐은 캐릭터 쪽(-Z)으로 뻗습니다
+  grp.add(boom);
+  const arm = labCyl(0.0085, 0.0085, 0.34, M.metal, 0, 0.02, -0.17);
+  arm.rotation.x = Math.PI / 2;
+  boom.add(arm);
+  const mic = labMesh(new THREE.CapsuleGeometry(0.019, 0.072, 6, 14), M.dark, 0, 0.02, -0.36);
+  mic.rotation.x = Math.PI / 2;
+  boom.add(mic);
+  const grille = labMesh(new THREE.SphereGeometry(0.023, 14, 12), labMetal('#8E9298', 0.5, 0.6), 0, 0.02, -0.400);
+  boom.add(grille);
+  /* 팝필터 */
+  const ring = labMesh(new THREE.TorusGeometry(0.062, 0.006, 8, 26), M.dark, 0, 0.02, -0.462);
+  boom.add(ring);
+  const mesh = new THREE.Mesh(
+    new THREE.CircleGeometry(0.060, 26),
+    new THREE.MeshStandardMaterial({ color: new THREE.Color('#20232A'), roughness: 0.9, transparent: true, opacity: 0.5, side: THREE.DoubleSide })
+  );
+  mesh.position.set(0, 0.02, -0.47);
+  boom.add(mesh);
+  return { grp, mouthY };
+}
+
+function buildMusicStand(g, x, z, h){
+  const M = { metal: labMetal('#3A3D42', 0.4, 0.85), sheet: labStd('#3B3B38', { roughness: 0.85 }), paper: labStd('#F4F0E7', { roughness: 0.92 }) };
+  const grp = new THREE.Group();
+  grp.position.set(x, 0, z);
+  grp.rotation.y = 0.28;
+  g.add(grp);
+  for (let i = 0; i < 3; i++){
+    const a = (i / 3) * Math.PI * 2;
+    const leg = labBox(0.022, 0.018, 0.26, M.metal, Math.sin(a) * 0.10, 0.04, Math.cos(a) * 0.10);
+    leg.rotation.y = a; leg.rotation.x = 0.34;
+    grp.add(leg);
+  }
+  grp.add(labCyl(0.011, 0.011, h, M.metal, 0, h / 2 + 0.04, 0));
+  const desk = new THREE.Group();
+  desk.position.set(0, h + 0.05, 0);
+  desk.rotation.x = -0.34;
+  grp.add(desk);
+  desk.add(labBox(0.38, 0.26, 0.012, M.sheet, 0, 0.085, 0));
+  desk.add(labBox(0.30, 0.20, 0.004, M.paper, 0, 0.095, 0.010));
+  desk.add(labBox(0.38, 0.012, 0.028, M.metal, 0, -0.045, 0.010));
+  return grp;
+}
+
+/* 전자피아노 88건반 */
+function buildDigitalPiano(g, backZ, W){
+  const M = {
+    body: labStd('#2E3134', { roughness: 0.55, metalness: 0.12 }),
+    bodyHi: labStd('#3A3E42', { roughness: 0.5 }),
+    leg: labMetal('#4A4E53', 0.4, 0.7),
+    cushion: labStd(LAB_PAL.wine, { roughness: 0.85 }),
+    benchLeg: labMetal('#3A3D42', 0.42, 0.8)
+  };
+  const grp = new THREE.Group();
+  g.add(grp);
+  const cz = backZ + 0.16;
+  grp.add(labBox(1.32, 0.115, 0.27, M.body, 0, 0.735, cz));
+  /* 상판 컨트롤 스트립 */
+  grp.add(labBox(1.30, 0.012, 0.06, M.bodyHi, 0, 0.795, cz - 0.095));
+  /* 건반 */
+  const keys = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.26, 0.155),
+    new THREE.MeshStandardMaterial({ map: labKeysTex(), roughness: 0.55 })
+  );
+  keys.rotation.x = -Math.PI / 2;
+  keys.position.set(0, 0.7935, cz + 0.055);
+  grp.add(keys);
+  /* 스탠드 */
+  [-1, 1].forEach(s => {
+    grp.add(labBox(0.055, 0.70, 0.34, M.leg, s * 0.60, 0.35, cz - 0.01));
+  });
+  grp.add(labBox(1.16, 0.05, 0.05, M.leg, 0, 0.20, cz - 0.01));
+  /* 페달 */
+  grp.add(labBox(0.20, 0.035, 0.11, M.bodyHi, 0, 0.02, cz + 0.34));
+  /* 의자 */
+  const bz = backZ + 0.66;
+  grp.add(labBox(0.46, 0.055, 0.34, M.cushion, 0, 0.435, bz));
+  grp.add(labBox(0.42, 0.03, 0.30, M.benchLeg, 0, 0.40, bz));
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
+    grp.add(labCyl(0.019, 0.019, 0.40, M.benchLeg, sx * 0.18, 0.20, bz + sz * 0.13));
+  });
+  return {
+    stand: { x: Math.min(0.48, W / 2 - 0.24), z: backZ + 0.88, rot: Math.PI },
+    seat:  { x: 0, z: backZ + 0.66, rot: Math.PI, h: 0.465 },
+    need:  'digital'
+  };
+}
+
+/* 업라이트 피아노 1,500 × 620 × 1,210 */
+function buildUpright(g, backZ, W){
+  const M = {
+    body: labStd('#2A2622', { roughness: 0.34, metalness: 0.06 }),
+    lid:  labStd('#332E29', { roughness: 0.30 }),
+    trim: labStd(LAB_PAL.ivory, { roughness: 0.6 }),
+    brass: labMetal(LAB_PAL.brass, 0.3, 0.95),
+    cushion: labStd(LAB_PAL.wine, { roughness: 0.85 }),
+    wood: labMetal('#3A342E', 0.45, 0.5)
+  };
+  const grp = new THREE.Group();
+  g.add(grp);
+  const cz = backZ + 0.31;
+  grp.add(labBox(1.50, 1.19, 0.62, M.body, 0, 0.605, cz));
+  grp.add(labBox(1.53, 0.035, 0.645, M.lid, 0, 1.21, cz - 0.004));
+  /* 상단·하단 몰딩 */
+  grp.add(labBox(1.505, 0.02, 0.625, M.trim, 0, 1.155, cz));
+  /* 건반 베드 */
+  grp.add(labBox(1.44, 0.085, 0.205, M.body, 0, 0.700, backZ + 0.72));
+  const keys = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.34, 0.17),
+    new THREE.MeshStandardMaterial({ map: labKeysTex(), roughness: 0.55 })
+  );
+  keys.rotation.x = -Math.PI / 2;
+  keys.position.set(0, 0.7442, backZ + 0.745);
+  grp.add(keys);
+  /* 건반 덮개 · 악보대 */
+  grp.add(labBox(1.44, 0.15, 0.045, M.lid, 0, 0.815, backZ + 0.635));
+  const sheet = labBox(0.92, 0.022, 0.30, M.wood, 0, 1.00, backZ + 0.635);
+  sheet.rotation.x = -0.20;
+  grp.add(sheet);
+  /* 다리 · 하단 레일 */
+  [-1, 1].forEach(s => grp.add(labBox(0.062, 0.34, 0.062, M.body, s * 0.67, 0.17, backZ + 0.60)));
+  grp.add(labBox(1.40, 0.06, 0.07, M.body, 0, 0.075, backZ + 0.60));
+  /* 페달 3 */
+  [-0.10, 0, 0.10].forEach(dx => grp.add(labBox(0.035, 0.012, 0.16, M.brass, dx, 0.145, backZ + 0.66)));
+  /* 의자 */
+  const bz = backZ + 1.12;
+  grp.add(labBox(0.44, 0.075, 0.33, M.cushion, 0, 0.425, bz));
+  grp.add(labBox(0.40, 0.035, 0.30, M.wood, 0, 0.385, bz));
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
+    grp.add(labBox(0.032, 0.375, 0.032, M.wood, sx * 0.17, 0.19, bz + sz * 0.125));
+  });
+  return {
+    stand: { x: Math.min(0.56, W / 2 - 0.24), z: backZ + 1.32, rot: Math.PI },
+    seat:  { x: 0, z: backZ + 1.12, rot: Math.PI, h: 0.455 }
+  };
+}
+
+/* 색소폰 — 스탠드용/연주용 공용 모델 (0.95m) */
+function labSaxModel(){
+  const M = {
+    brass: labMetal(LAB_PAL.brass, 0.26, 0.96),
+    brassDk: labMetal('#A98338', 0.3, 0.9),
+    dark: labStd('#22252A', { roughness: 0.5 })
+  };
+  const s = new THREE.Group();
+  /* 몸통관 */
+  const tube = labCyl(0.028, 0.030, 0.40, M.brass, 0, 0.58, 0);
+  s.add(tube);
+  /* 아래 U */
+  const bow = labMesh(new THREE.TorusGeometry(0.062, 0.028, 10, 20, Math.PI), M.brass, 0, 0.375, 0);
+  bow.rotation.z = Math.PI;
+  s.add(bow);
+  /* 벨 */
+  const bell = labMesh(new THREE.CylinderGeometry(0.086, 0.034, 0.21, 22, 1, true), M.brass, 0.062, 0.50, 0);
+  bell.material = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(LAB_PAL.brass), roughness: 0.26, metalness: 0.96, side: THREE.DoubleSide, envMapIntensity: 1.2
+  });
+  s.add(bell);
+  /* 넥 + 마우스피스 */
+  const neck = labCyl(0.013, 0.013, 0.15, M.brassDk, -0.012, 0.83, 0.028);
+  neck.rotation.x = 0.55; neck.rotation.z = 0.18;
+  s.add(neck);
+  const mouth = labCyl(0.014, 0.017, 0.055, M.dark, -0.028, 0.90, 0.076);
+  mouth.name = 'sax-mouth';
+  mouth.rotation.x = 0.55;
+  s.add(mouth);
+  /* 키 · 넥 받침 */
+  for (let i = 0; i < 9; i++){
+    const k = labMesh(new THREE.SphereGeometry(0.0115, 8, 6), M.brassDk, 0.026, 0.44 + i * 0.038, 0.020);
+    k.scale.set(1, 1, 0.55);
+    s.add(k);
+  }
+  s.add(labBox(0.052, 0.06, 0.02, M.brassDk, 0.004, 0.66, -0.030));
+  return s;
+}
+
+function buildSaxSet(g, backZ, W){
+  const M = { metal: labMetal('#3A3D42', 0.4, 0.85) };
+  const grp = new THREE.Group();
+  g.add(grp);
+  const sx = -Math.min(0.42, W / 2 - 0.30), sz = backZ + 0.26;
+  for (let i = 0; i < 3; i++){
+    const a = (i / 3) * Math.PI * 2;
+    const leg = labBox(0.022, 0.018, 0.30, M.metal, sx + Math.sin(a) * 0.11, 0.05, sz + Math.cos(a) * 0.11);
+    leg.rotation.y = a; leg.rotation.x = 0.32;
+    grp.add(leg);
+  }
+  grp.add(labCyl(0.028, 0.034, 0.30, M.metal, sx, 0.17, sz));
+  const cradle = labMesh(new THREE.TorusGeometry(0.055, 0.008, 8, 20), M.metal, sx, 0.33, sz);
+  cradle.rotation.x = Math.PI / 2;
+  grp.add(cradle);
+  const sax = labSaxModel();
+  sax.position.set(sx, 0.02, sz);
+  sax.rotation.y = -0.5;
+  sax.rotation.z = -0.13;
+  sax.userData.isSaxOnStand = true;
+  grp.add(sax);
+  /* 스툴 (앉기 전용) */
+  const stool = new THREE.Group();
+  stool.position.set(0, 0, backZ + 0.62);
+  stool.add(labCyl(0.185, 0.185, 0.06, labStd(LAB_PAL.wine, { roughness: 0.88 }), 0, 0.64, 0));
+  stool.add(labCyl(0.026, 0.026, 0.62, labMetal('#3A3D42', 0.4, 0.85), 0, 0.32, 0));
+  for (let i = 0; i < 3; i++){
+    const a = (i / 3) * Math.PI * 2;
+    const leg = labBox(0.02, 0.016, 0.26, labMetal('#3A3D42', 0.4, 0.85), Math.sin(a) * 0.10, 0.03, Math.cos(a) * 0.10);
+    leg.rotation.y = a; leg.rotation.x = 0.26;
+    stool.add(leg);
+  }
+  stool.visible = false;
+  g.add(stool);
+  return {
+    stand: { x: 0.12, z: backZ + 0.62, rot: 0 },
+    seat:  { x: 0.12, z: backZ + 0.62, rot: 0, h: 0.665 },
+    stool
+  };
+}
+
+/* 미디 책상 */
+function buildDesk(g, backZ){
+  const M = {
+    top: labStd('#C9B393', { roughness: 0.6 }),
+    leg: labStd('#2E3134', { roughness: 0.62, metalness: 0.1 }),
+    gear: labStd('#2B2E32', { roughness: 0.52, metalness: 0.15 }),
+    cone: labStd('#D8D2C4', { roughness: 0.8 }),
+    chair: labStd(LAB_PAL.ink, { roughness: 0.9 }),
+    chairSeat: labStd(LAB_PAL.wine, { roughness: 0.86 }),
+    metal: labMetal('#3A3D42', 0.4, 0.85)
+  };
+  const grp = new THREE.Group();
+  g.add(grp);
+  const dz = backZ + 0.30;
+  grp.add(labBox(1.40, 0.04, 0.60, M.top, 0, 0.75, dz));
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
+    grp.add(labBox(0.05, 0.73, 0.05, M.leg, sx * 0.65, 0.365, dz + sz * 0.24));
+  });
+  /* 모니터 스피커 2 */
+  [-1, 1].forEach(s => {
+    grp.add(labBox(0.17, 0.25, 0.19, M.gear, s * 0.54, 0.895, dz - 0.14));
+    const c = labCyl(0.045, 0.045, 0.012, M.cone, s * 0.54, 0.845, dz - 0.045);
+    c.rotation.x = Math.PI / 2;
+    grp.add(c);
+    const tw = labCyl(0.018, 0.018, 0.012, M.cone, s * 0.54, 0.955, dz - 0.045);
+    tw.rotation.x = Math.PI / 2;
+    grp.add(tw);
+  });
+  /* 모니터 화면 */
+  const screen = labBox(0.56, 0.34, 0.028, M.gear, 0, 1.16, dz - 0.20);
+  screen.rotation.x = -0.10;
+  grp.add(screen);
+  const face = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.525, 0.305),
+    new THREE.MeshStandardMaterial({ map: labScreenTex(), roughness: 0.35, emissive: new THREE.Color('#141618'), emissiveIntensity: 0.5 })
+  );
+  face.position.set(0, 1.16, dz - 0.184);
+  face.rotation.x = -0.10;
+  grp.add(face);
+  grp.add(labBox(0.06, 0.30, 0.045, M.gear, 0, 0.92, dz - 0.24));
+  /* 미디 건반 */
+  grp.add(labBox(0.46, 0.035, 0.17, M.gear, -0.30, 0.787, dz + 0.16));
+  const mk = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.43, 0.135),
+    new THREE.MeshStandardMaterial({ map: labKeysTex(), roughness: 0.55 })
+  );
+  mk.rotation.x = -Math.PI / 2;
+  mk.position.set(-0.30, 0.8055, dz + 0.16);
+  grp.add(mk);
+  grp.add(labBox(0.10, 0.02, 0.14, M.gear, 0.28, 0.78, dz + 0.16));
+  /* 의자 */
+  const cz = backZ + 0.96;
+  grp.add(labBox(0.46, 0.06, 0.44, M.chairSeat, 0, 0.45, cz));
+  const back = labBox(0.42, 0.32, 0.06, M.chair, 0, 0.63, cz + 0.20);
+  back.rotation.x = 0.10;
+  grp.add(back);
+  grp.add(labCyl(0.032, 0.032, 0.42, M.metal, 0, 0.23, cz));
+  grp.add(labBox(0.42, 0.03, 0.06, M.metal, 0, 0.03, cz));
+  return {
+    stand: { x: 0.52, z: backZ + 1.04, rot: Math.PI },
+    seat:  { x: 0, z: backZ + 0.96, rot: Math.PI, h: 0.48 }
+  };
+}
+
+/* 보컬 세트 */
+function buildVocal(g, backZ, W, hM){
+  const singerZ = backZ + 0.58;
+  const singerX = -0.12;
+  const mouthY = 0.877 * hM;   /* 아담한 피규어의 입 높이(1.75m 기준 1.53m) */
+  labMicStand(g, singerX + 0.34, singerZ + 0.62, mouthY, 0.30);
+  buildMusicStand(g, -Math.min(0.44, W / 2 - 0.28), backZ + 0.50, Math.min(1.18, 0.66 * hM));
+  const stool = new THREE.Group();
+  stool.position.set(singerX, 0, singerZ);
+  stool.add(labCyl(0.185, 0.185, 0.06, labStd(LAB_PAL.wine, { roughness: 0.88 }), 0, 0.64, 0));
+  stool.add(labCyl(0.19, 0.19, 0.02, labStd(LAB_PAL.ink, { roughness: 0.9 }), 0, 0.605, 0));
+  stool.add(labCyl(0.026, 0.026, 0.62, labMetal('#3A3D42', 0.4, 0.85), 0, 0.32, 0));
+  for (let i = 0; i < 3; i++){
+    const a = (i / 3) * Math.PI * 2;
+    const leg = labBox(0.02, 0.016, 0.26, labMetal('#3A3D42', 0.4, 0.85), Math.sin(a) * 0.10, 0.03, Math.cos(a) * 0.10);
+    leg.rotation.y = a; leg.rotation.x = 0.26;
+    stool.add(leg);
+  }
+  stool.visible = false;
+  g.add(stool);
+  return {
+    stand: { x: singerX, z: singerZ, rot: 0 },
+    seat:  { x: singerX, z: singerZ, rot: 0, h: 0.665 },
+    stool
+  };
+}
+
+/* ============================================================================
+   배치 · 판정
+   ============================================================================ */
+function labDisposeTree(root){
+  if (!root) return;
+  root.traverse(o => {
+    if (o.isMesh || o.isLine || o.isSprite || o.isPoints){
+      if (o.geometry) o.geometry.dispose();
+      if (o.material){
+        const ms = Array.isArray(o.material) ? o.material : [o.material];
+        ms.forEach(m => { if (m.map) m.map.dispose(); m.dispose(); });
+      }
+    }
+  });
+}
+
+function labClear(){
+  if (lab.group){ labDisposeTree(lab.group); scene.remove(lab.group); }
+  [lab.gauge, lab.guide].forEach(gr => { if (gr){ labDisposeTree(gr); scene.remove(gr); } });
+  lab.group = null; lab.inner = null; lab.char = null; lab.anchors = null; lab.heldSax = null;
+  lab.gauge = null; lab.guide = null; lab.floor = null; lab.heightGauge = null;
+}
+
+/* ============================================================================
+   직접 배치 (2차, 2026-12-04)
+   · 리그(rig) = 프리셋 한 벌(장비 + 사람). 필요 공간 사각형 중심을 피벗으로 돌립니다.
+   · 판정 = 내벽 경계 / 문 여닫이 90° 반경 / 사람이 벽에 닿는지 / 실제 남는 바닥
+   ============================================================================ */
+const LAB_PAD = 0.004;               // 내벽에서 최소 이격(m)
+const LAB_BODY_R = 0.23;             // 사람 몸통 반경(m) — 벽·문 간섭 판정
+const LAB_DOOR_LEAF = DOOR_W - 0.03; // 문짝 폭(m) — 여닫이 반경
+
+function labPivotZ(){ return 0.02 + labPreset().need.d / 2000; }
+
+/* 회전 좌표계 변환 — 리그 로컬 ↔ 부스 좌표 */
+function labPt(cx, cz, lx, lz, rot){
+  const s = Math.sin(rot), c = Math.cos(rot);
+  return { x: cx + lx * c + lz * s, z: cz - lx * s + lz * c };
+}
+function labAabbFor(rect, rot){
+  const s = Math.abs(Math.sin(rot)), c = Math.abs(Math.cos(rot));
+  return { hw: (c * rect.w + s * rect.d) / 2, hd: (s * rect.w + c * rect.d) / 2 };
+}
+function labLocalSolid(){
+  const p = labPreset(), s = p.solid, pz = labPivotZ();
+  return { x: s.cx / 1000, z: s.cz / 1000 - pz, w: s.w / 1000, d: s.d / 1000 };
+}
+function labSolidWorld(){
+  const sl = labLocalSolid();
+  const c = labPt(lab.pos.x, lab.pos.z, sl.x, sl.z, lab.pos.rot);
+  return { x: c.x, z: c.z, w: sl.w, d: sl.d, rot: lab.pos.rot };
+}
+/* 필요 공간 사각형이 내벽을 넘지 않게 잡아 줍니다 (넘으면 그 축은 가운데) */
+function labClampPos(pos){
+  const W = innerDims().w / 1000, D = innerDims().d / 1000;
+  const n = labPreset().need;
+  const a = labAabbFor({ w: n.w / 1000, d: n.d / 1000 }, pos.rot);
+  const lx = Math.max(0, W / 2 - a.hw - LAB_PAD);
+  const lz = Math.max(0, D / 2 - a.hd - LAB_PAD);
+  let rot = pos.rot;
+  while (rot > Math.PI) rot -= Math.PI * 2;
+  while (rot <= -Math.PI) rot += Math.PI * 2;
+  return { x: Math.max(-lx, Math.min(lx, pos.x)), z: Math.max(-lz, Math.min(lz, pos.z)), rot };
+}
+
+/* 문 여닫이 — 경첩에서 문짝 폭 반경으로 안쪽 90° 부채꼴 */
+function labDoorFan(){
+  const D = innerDims().d / 1000;
+  const x0 = doorX0Of();
+  const hingeLocal = state.hinge === 'right' ? (x0 + 0.015) : (x0 + DOOR_W - 0.015);
+  const hx = -hingeLocal;                       // 정면 벽은 rotY=π → 월드 x 부호 반전
+  const cx = -(x0 + DOOR_W / 2);                // 문 개구부 중심
+  return { x: hx, z: D / 2 - 0.02, r: LAB_DOOR_LEAF, sx: Math.sign(cx - hx) || 1 };
+}
+function labInFan(px, pz, f){
+  const dx = px - f.x, dz = pz - f.z;
+  if (dz > 0.005) return false;
+  if (dx * f.sx < -0.005) return false;
+  return dx * dx + dz * dz <= f.r * f.r;
+}
+function labRectFanHit(rect, fan){
+  const N = 8;
+  for (let i = 0; i <= N; i++){
+    for (let j = 0; j <= N; j++){
+      const lx = -rect.w / 2 + rect.w * i / N;
+      const lz = -rect.d / 2 + rect.d * j / N;
+      const p = labPt(rect.x, rect.z, lx, lz, rect.rot);
+      if (labInFan(p.x, p.z, fan)) return true;
+    }
+  }
+  return false;
+}
+function labPersonWorld(){
+  const ch = lab.char;
+  if (!ch || !lab.pos) return null;
+  return labPt(lab.pos.x, lab.pos.z, ch.position.x, ch.position.z, lab.pos.rot);
+}
+
+/* 배치 기준 공간 계산 — 필요 공간 여유 · 실제 남는 바닥 · 문/사람 간섭 */
+function labSpace(){
+  const W = innerDims().w / 1000, D = innerDims().d / 1000;
+  const p = labPreset(), need = p.need;
+  const a = labAabbFor({ w: need.w / 1000, d: need.d / 1000 }, (lab.pos && lab.pos.rot) || 0);
+  const px = lab.pos ? lab.pos.x : 0, pz = lab.pos ? lab.pos.z : 0;
+  const gap = {
+    left: (px - a.hw) + W / 2,
+    right: W / 2 - (px + a.hw),
+    back: (pz - a.hd) + D / 2,
+    front: D / 2 - (pz + a.hd)
+  };
+  const minGap = Math.min(gap.left, gap.right, gap.back, gap.front);
+  const sl = labLocalSolid();
+  const solidArea = sl.w * sl.d;
+  const floorArea = W * D;
+  const freeArea = Math.max(0, floorArea - solidArea);
+  const freePct = floorArea > 0 ? Math.max(0, Math.min(99, Math.round(freeArea / floorArea * 100))) : 0;
+  const fan = labDoorFan();
+  const doorHit = lab.pos ? labRectFanHit(labSolidWorld(), fan) : false;
+  const pw = labPersonWorld();
+  let personGap = 9;
+  if (pw){
+    personGap = Math.min(pw.x + W / 2, W / 2 - pw.x, pw.z + D / 2, D / 2 - pw.z) - LAB_BODY_R;
+  }
+  const fit = labFit();
+  /* 여유/적정/좁음 = 공간 판정, 문·사람 간섭은 별도 경고 배지로 함께 보여 줍니다 */
+  let status = 'ok';
+  if (!fit.fits || minGap < -0.004 || personGap < -0.05) status = 'tight';
+  else if (fit.roomy) status = 'roomy';
+  /* 문 간섭은 배치 모드이거나 문을 열었을 때만 경고로 띄웁니다 (기본 화면은 깔끔하게) */
+  const warn = [];
+  if (doorHit && (lab.edit || state.open)) warn.push('door');
+  if (personGap < 0.03) warn.push('person');
+  return { status, gap, minGap, freeArea, freePct, doorHit, personHit: false, personGap, fit, need, warn };
+}
+
+/* ---- 바닥 표시 ---- */
+function labAddLoop(parent, pts, color, dashed = false, opacity = 1, y = 0.01){
+  const geo = new THREE.BufferGeometry().setFromPoints(pts.map(q => new THREE.Vector3(q[0], y, q[1])));
+  const mat = dashed
+    ? new THREE.LineDashedMaterial({ color, dashSize: 0.075, gapSize: 0.055, transparent: true, opacity })
+    : new THREE.LineBasicMaterial({ color, transparent: true, opacity });
+  const line = new THREE.LineLoop(geo, mat);
+  if (dashed) line.computeLineDistances();
+  line.renderOrder = 3;
+  parent.add(line);
+  return line;
+}
+
+/* 리그 안 — 장비 외곽(실면적) + 필요 공간 사각형 */
+function labDrawFloor(){
+  const rig = lab.group;
+  if (!rig) return;
+  if (lab.floor){ labDisposeTree(lab.floor); rig.remove(lab.floor); }
+  const f = new THREE.Group();
+  f.name = 'lab-floor';
+  rig.add(f);
+  lab.floor = f;
+
+  const sl = labLocalSolid();
+  const solidFill = new THREE.Mesh(
+    new THREE.PlaneGeometry(sl.w, sl.d),
+    new THREE.MeshBasicMaterial({ color: 0x2E9C86, transparent: true, opacity: 0.12, depthWrite: false })
+  );
+  solidFill.rotation.x = -Math.PI / 2;
+  solidFill.position.set(sl.x, 0.006, sl.z);
+  solidFill.renderOrder = 2;
+  f.add(solidFill);
+  lab.solidFill = solidFill;
+  const hw = sl.w / 2, hd = sl.d / 2;
+  lab.solidLine = labAddLoop(f, [
+    [sl.x - hw, sl.z - hd], [sl.x + hw, sl.z - hd], [sl.x + hw, sl.z + hd], [sl.x - hw, sl.z + hd]
+  ], 0x2E9C86, false, 0.85, 0.009);
+
+  const n = labPreset().need;
+  const nw = n.w / 2000, nd = n.d / 2000;
+  lab.needLine = labAddLoop(f, [[-nw, -nd], [nw, -nd], [nw, nd], [-nw, nd]], 0x2E9C86, true, 0.95, 0.012);
+  const dotMat = new THREE.MeshBasicMaterial({ color: 0x2E9C86 });
+  lab.needDots = [];
+  [[-nw, -nd], [nw, -nd], [nw, nd], [-nw, nd]].forEach(([x, z]) => {
+    const d = new THREE.Mesh(new THREE.CircleGeometry(0.022, 12), dotMat);
+    d.rotation.x = -Math.PI / 2;
+    d.position.set(x, 0.013, z);
+    f.add(d);
+    lab.needDots.push(d);
+  });
+}
+
+/* 씬 레벨 — 내벽 경계 + 문 여닫이 반경 (배치 모드에서만 보입니다) */
+function labDrawGuide(){
+  if (lab.guide){ labDisposeTree(lab.guide); scene.remove(lab.guide); }
+  const gr = new THREE.Group();
+  gr.name = 'lab-guide';
+  scene.add(gr);
+  lab.guide = gr;
+
+  const W = innerDims().w / 1000, D = innerDims().d / 1000;
+  labAddLoop(gr, [[-W/2 + 0.03, -D/2 + 0.03], [W/2 - 0.03, -D/2 + 0.03], [W/2 - 0.03, D/2 - 0.03], [-W/2 + 0.03, D/2 - 0.03]], 0x8C7B68, true, 0.7, 0.015);
+
+  const fan = labDoorFan();
+  const seg = 26;
+  const verts = [];
+  const arc = [];
+  for (let i = 0; i <= seg; i++){
+    const t = i / seg * Math.PI / 2;
+    const x = fan.x + fan.sx * fan.r * Math.cos(t);
+    const z = fan.z - fan.r * Math.sin(t);
+    arc.push([x, z]);
+    if (i < seg){
+      verts.push(fan.x, 0.008, fan.z, x, 0.008, z,
+        fan.x + fan.sx * fan.r * Math.cos(t + Math.PI / (2 * seg)), 0.008, fan.z - fan.r * Math.sin(t + Math.PI / (2 * seg)));
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+  const fanMesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
+    color: 0xB08C46, transparent: true, opacity: 0.20, side: THREE.DoubleSide, depthWrite: false
+  }));
+  fanMesh.renderOrder = 2;
+  gr.add(fanMesh);
+  lab.fanMesh = fanMesh;
+  lab.fanArc = labAddLoop(gr, arc, 0xB08C46, false, 0.95, 0.016);
+  const hinge = new THREE.Mesh(new THREE.CircleGeometry(0.028, 14), new THREE.MeshBasicMaterial({ color: 0xB08C46 }));
+  hinge.rotation.x = -Math.PI / 2;
+  hinge.position.set(fan.x, 0.018, fan.z);
+  gr.add(hinge);
+  lab.fanHinge = hinge;
+  gr.visible = !!lab.edit;
+}
+
+/* 판정 색을 바닥 표시에 반영 */
+function labPaintFloor(sp){
+  const hex = LAB_STATUS_HEX[sp.status];
+  const warn = sp.doorHit || sp.personHit || sp.personGap < 0.015;
+  const c = new THREE.Color(warn ? 0xA63D4E : hex);
+  if (lab.solidFill) lab.solidFill.material.color.copy(c);
+  if (lab.solidLine) lab.solidLine.material.color.copy(c);
+  if (lab.needLine) lab.needLine.material.color.copy(c);
+  if (lab.needDots) lab.needDots.forEach(d => d.material.color.copy(c));
+  const fanC = new THREE.Color(sp.doorHit ? 0xA63D4E : 0xB08C46);
+  if (lab.fanMesh) lab.fanMesh.material.color.copy(fanC);
+  if (lab.fanArc) lab.fanArc.material.color.copy(fanC);
+  if (lab.fanHinge) lab.fanHinge.material.color.copy(fanC);
+}
+
+function labApplyPlace(){
+  if (!lab.group || !lab.pos) return;
+  lab.group.position.set(lab.pos.x, 0, lab.pos.z);
+  lab.group.rotation.y = lab.pos.rot;
+  lab.group.updateMatrixWorld(true);
+  const sp = labSpace();
+  lab.space = sp;
+  labPaintFloor(sp);
+  labUpdateCard();
+  labSyncPlaceUI();
+}
+
+/* ---- 배치 UI·조작 ---------------------------------------------------------- */
+function labGuidelineVisibility(){
+  if (lab.guide) lab.guide.visible = !!lab.edit;
+  /* 바닥 필요공간 표시·키 자는 배치할 때만 — 기본 화면은 깔끔하게 */
+  if (lab.floor) lab.floor.visible = !!lab.edit;
+  if (lab.gauge) lab.gauge.visible = false;
+  const bar = $('#labPlace');
+  if (bar){ bar.hidden = !lab.edit; }
+  const btn = $('#labEditToggle');
+  if (btn) btn.setAttribute('aria-pressed', lab.edit ? 'true' : 'false');
+  const pb = document.querySelector('[data-lab-edit]');
+  if (pb) pb.setAttribute('aria-pressed', lab.edit ? 'true' : 'false');
+  document.body.classList.toggle('lab-editing', !!lab.edit);
+}
+
+function labFmtGap(v){
+  const mm = Math.round(v * 1000);
+  return mm < 0 ? '−' + Math.abs(mm) : String(mm);
+}
+function labRotDeg(){ return lab.pos ? Math.round(lab.pos.rot * 180 / Math.PI) : 0; }
+
+function labSyncPlaceUI(){
+  if (!lab.pos) return;
+  const rotDeg = labRotDeg();
+  const dx = Math.round(lab.pos.x * 1000);
+  const dz = Math.round((lab.pos.z + innerDims().d / 2000) * 1000);
+  const pv = $('#labPosVal');
+  if (pv){
+    const xTx = Math.abs(dx) < 5 ? '가운데' : (dx > 0 ? '오른쪽 ' : '왼쪽 ') + fmt(Math.abs(dx)) + 'mm';
+    pv.textContent = `${xTx} · 뒤벽에서 ${fmt(Math.max(0, dz))}mm · ${rotDeg}°`;
+  }
+  const rot = $('#labRot');
+  if (rot && document.activeElement !== rot) rot.value = String(rotDeg);
+  const rv = $('#labRotVal');
+  if (rv) rv.textContent = `${rotDeg}°`;
+  const btn = $('#labEditToggle');
+  if (btn) btn.setAttribute('aria-pressed', lab.edit ? 'true' : 'false');
+}
+
+function labSetEdit(on){
+  if (on && !lab.on){
+    showToast('내 공간 체험에서 악기를 먼저 골라 주세요');
+    const sec = document.querySelector('[data-xsec="space"]');
+    if (sec){ xsecSet(sec, true); }
+    return;
+  }
+  const next = !!on;
+  if (next === lab.edit){ labGuidelineVisibility(); labSyncPlaceUI(); return; }
+  lab.edit = next;
+  if (lab.edit){
+    lab.prevView = state.view;
+    setView('cut');            // 앞벽을 걷어 바닥이 보이게
+    labPlaceView();            // 바닥을 내려다보는 배치 시점
+  } else if (lab.prevView){
+    setView(lab.prevView, true);
+    lab.prevView = '';
+  }
+  labGuidelineVisibility();
+  labViewVisibility();
+  labSyncPlaceUI();
+  if (lab.edit) showToast('배치 모드 — 장비를 끌어 옮기고 90°씩 돌려 보세요');
+  if (!lab.edit) { /* 나갈 때는 원래 보던 시점으로 */ }
+}
+
+/* 배치 시점 — 바닥이 비스듬히 보이는 3/4 탑뷰 (드래그가 정확해집니다) */
+function labPlaceViewSpec(){
+  const inn = innerDims();
+  const W = inn.w / 1000, D = inn.d / 1000;
+  const aspect = (camera && camera.aspect) || 1.6;
+  const fov = isSmall() ? 52 : 40;
+  const half = fov * Math.PI / 360;
+  const needV = 4.30 / (2 * Math.tan(half));
+  const needH = (Math.max(W, D) + 2.20) / (2 * Math.tan(half) * Math.max(0.55, aspect));
+  const r = Math.max(needV, needH) * 1.02;
+  return { theta: 0.36, phi: 0.82, r, ty: 0.80, tx: 0, tz: 0, fov };
+}
+function labPlaceView(){
+  if (!camera) return;
+  const v = labPlaceViewSpec();
+  camTarget.theta = v.theta;
+  camTarget.phi = v.phi;
+  camTarget.r = v.r;
+  camTarget.ty = v.ty;
+  camTarget.tx = 0;
+  camTarget.tz = 0;
+  camTarget.fov = v.fov;
+  quickView = '';
+  syncQuickViews();
+  camAnim = performance.now();
+}
+
+/* 배치 중에는 천장을 걷어 위에서 내려다봅니다 */
+function labViewVisibility(){
+  if (!parts) return;
+  if (lab.edit){
+    if (parts.ceiling) parts.ceiling.visible = false;
+    if (parts.ceilFrame) parts.ceilFrame.visible = false;
+    if (parts.cap) parts.cap.visible = false;
+    if (parts.led) parts.led.visible = false;
+    /* 조명 그룹(등기구)은 그대로 둡니다 — 숨기면 실내 조명까지 꺼져 어두워집니다 */
+    if (parts.projectGroup) parts.projectGroup.visible = false;
+  } else {
+    applyViewState();
+  }
+}
+
+function labRotate(deg){
+  if (!lab.pos) return;
+  lab.pos = labClampPos({ x: lab.pos.x, z: lab.pos.z, rot: lab.pos.rot + deg * Math.PI / 180 });
+  labApplyPlace();
+  labMeasure();
+}
+function labSetRot(deg){
+  if (!lab.pos) return;
+  lab.pos = labClampPos({ x: lab.pos.x, z: lab.pos.z, rot: deg * Math.PI / 180 });
+  labApplyPlace();
+  labMeasure();
+}
+function labNudge(dir, mm = 50){
+  if (!lab.pos) return;
+  const d = mm / 1000;
+  const v = { left: [-d, 0], right: [d, 0], front: [0, d], back: [0, -d] }[dir];
+  if (!v) return;
+  lab.pos = labClampPos({ x: lab.pos.x + v[0], z: lab.pos.z + v[1], rot: lab.pos.rot });
+  labApplyPlace();
+  labMeasure();
+}
+function labResetPlace(){
+  if (!lab.pos || !lab.home) return;
+  lab.pos = labClampPos({ x: lab.home.x, z: lab.home.z, rot: 0 });
+  labApplyPlace();
+  labMeasure();
+  showToast('원래 자리로 되돌렸습니다');
+}
+
+/* 드래그 — 바닥(y=0) 위 교점으로 옮깁니다 */
+const _labRay = new THREE.Raycaster();
+const _labNdc = new THREE.Vector2();
+const _labPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+const _labHit = new THREE.Vector3();
+function labPointerWorld(e){
+  if (!camera || !canvas) return null;
+  const r = canvas.getBoundingClientRect();
+  if (!r.width || !r.height) return null;
+  _labNdc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  _labRay.setFromCamera(_labNdc, camera);
+  return _labRay.ray.intersectPlane(_labPlane, _labHit) ? { x: _labHit.x, z: _labHit.z } : null;
+}
+function labDragStart(e){
+  if (!lab.edit || !lab.pos) return false;
+  const w = labPointerWorld(e);
+  if (!w) return false;
+  lab.drag = { dx: lab.pos.x - w.x, dz: lab.pos.z - w.z };
+  return true;
+}
+function labDragMove(e){
+  if (!lab.drag) return;
+  const w = labPointerWorld(e);
+  if (!w) return;
+  const next = labClampPos({ x: w.x + lab.drag.dx, z: w.z + lab.drag.dz, rot: lab.pos.rot });
+  if (Math.abs(next.x - lab.pos.x) > 0.0005 || Math.abs(next.z - lab.pos.z) > 0.0005){
+    lab.pos = next;
+    lab.group.position.set(next.x, 0, next.z);
+    lab.group.updateMatrixWorld(true);
+    labRefreshSoon();
+  }
+}
+function labRefreshSoon(){
+  if (lab._raf) return;
+  lab._raf = requestAnimationFrame(() => {
+    lab._raf = 0;
+    const sp = labSpace();
+    lab.space = sp;
+    labPaintFloor(sp);
+    labMeasure();
+    labUpdateCard();
+    labSyncPlaceUI();
+  });
+}
+
+function labBuild(){
+  if (!scene) return;
+  /* 처음 들어온 화면에서는 악기·사람·바닥 표시를 만들지 않습니다(지연 생성).
+     내 공간 체험에서 악기를 처음 고를 때 한 번만 만듭니다. */
+  if (!lab.on){
+    labClear();
+    labClearMeasure();
+    return;
+  }
+  const prevInst = lab._inst;
+  const prevPos = lab.pos ? { x: lab.pos.x, z: lab.pos.z, rot: lab.pos.rot } : null;
+  labClear();
+  const W = innerDims().w / 1000, D = innerDims().d / 1000;
+  const backZ = -D / 2;
+  const g = new THREE.Group();
+  g.name = 'lab-set';
+  scene.add(g);
+  lab.group = g;
+
+  /* 프리셋은 부스 좌표(뒤벽 기준)로 만들고, 피벗만큼 되돌려 리그 로컬로 옮깁니다 */
+  const inner = new THREE.Group();
+  inner.name = 'lab-inner';
+  g.add(inner);
+  lab.inner = inner;
+
+  const id = lab.inst;
+  let anchors;
+  if (id === 'vocal') anchors = buildVocal(inner, backZ, W, lab.h / 100);
+  else if (id === 'digital') anchors = buildDigitalPiano(inner, backZ, W);
+  else if (id === 'upright') anchors = buildUpright(inner, backZ, W);
+  else if (id === 'sax') anchors = buildSaxSet(inner, backZ, W);
+  else anchors = buildDesk(inner, backZ);
+  lab.anchors = anchors;
+  lab.stools = anchors.stool ? [anchors.stool] : [];
+
+  lab.pivot = { x: 0, z: backZ + labPivotZ() };
+  inner.position.set(-lab.pivot.x, 0, -lab.pivot.z);
+
+  /* 캐릭터 — 리그에 바로 넣고 위치는 리그 로컬 좌표로 잡습니다(회전은 리그가 담당).
+     캐릭터 OFF면 악기·가구만 세웁니다. */
+  const ch = lab.charOn ? buildCharacter() : null;
+  if (ch){
+    ch.scale.setScalar(lab.h / 175);
+    g.add(ch);
+  }
+  lab.char = ch;
+  lab.mic = null;
+
+  /* 배치 위치 — 악기를 바꾸면 원래 자리, 옵션만 바꾸면 쓰던 자리 유지 */
+  const sameInst = prevInst === id;
+  let pos = sameInst && prevPos ? prevPos : { x: 0, z: lab.pivot.z, rot: 0 };
+  lab.pos = labClampPos(pos);
+  lab.home = labClampPos({ x: 0, z: lab.pivot.z, rot: 0 });
+  lab._inst = id;
+
+  /* 바닥 표시(리그) · 문 안내(씬) · 키 자(씬) */
+  labDrawFloor();
+  labDrawGuide();
+  lab.gauge = new THREE.Group();
+  lab.gauge.name = 'lab-height';
+  scene.add(lab.gauge);
+  lab.heightGauge = lab.gauge;
+
+  lab.cur = null;
+  lab.pose = null;
+  labPlace(true);
+  labMeasure();
+  labApplyPlace();
+  labGuidelineVisibility();
+  labSyncMotionButtons();
+}
+
+/* 캐릭터 위치·자세 (리그 로컬 좌표) */
+function labPlace(snap = false){
+  const ch = lab.char;
+  if (!ch){ lab.cur = null; lab.target = null; return; }
+  const p = labPreset();
+  const seated = lab.motion === 'sit' || (lab.motion === 'play' && LAB_SITTING.has(p.id));
+  const a = seated ? (lab.anchors.seat) : lab.anchors.stand;
+  const pv = lab.pivot || { x: 0, z: 0 };
+  const lx = a.x - pv.x, lz = a.z - pv.z;
+  if (!lab.cur) lab.cur = { x: lx, z: lz, rot: a.rot, seat: seated ? 1 : 0 };
+  lab.target = { x: lx, z: lz, rot: a.rot, seated: seated ? 1 : 0, seatH: a.h || 0.46 };
+  if (snap){
+    ch.position.set(lx, 0, lz);
+    ch.rotation.y = a.rot;
+    lab.cur = { x: lx, z: lz, rot: a.rot, seat: seated ? 1 : 0 };
+  }
+  /* 스툴 표시 */
+  if (lab.stools) lab.stools.forEach(st => { st.visible = seated && lab.motion === 'sit'; });
+}
+
+/* 필요 공간 판정 */
+function labFit(){
+  const inner = innerDims();
+  const W = inner.w, D = inner.d, p = labPreset();
+  const need = p.need, ideal = p.ideal;
+  const fits = W >= need.w && D >= need.d;
+  const roomy = W >= ideal.w && D >= ideal.d;
+  return {
+    need, ideal, fits, roomy, inner,
+    status: roomy ? 'roomy' : (fits ? 'ok' : 'tight'),
+    shortW: Math.max(0, need.w - W),
+    shortD: Math.max(0, need.d - D)
+  };
+}
+function labRecommend(){
+  const p = labPreset();
+  const tW = Math.round((wallStack('left').tTot + wallStack('right').tTot) * 1000);
+  const tD = Math.round((wallStack('front').tTot + wallStack('back').tTot) * 1000);
+  const up = v => Math.ceil((v + 50) / 100) * 100;
+  /* 필요 공간은 내경 기준 — 벽 두께를 더해 외경으로 올려 잡습니다 */
+  let w = Math.max(MIN_SIDE_MM, up(p.need.w + tW));
+  let d = Math.max(MIN_SIDE_MM, up(p.need.d + tD));
+  if (Math.max(w, d) < MIN_LONG_MM){
+    if (w >= d) d = MIN_LONG_MM; else w = MIN_LONG_MM;
+  }
+  return { w, d };
+}
+
+/* 내경 필요값 → 그 값을 담는 외경 (100mm 올림) */
+function labOuterFor(inner){
+  const tW = (wallStack('left').tTot + wallStack('right').tTot) * 1000;
+  const tD = (wallStack('front').tTot + wallStack('back').tTot) * 1000;
+  const up = v => Math.ceil((v + 50) / 100) * 100;
+  return { w: Math.max(MIN_SIDE_MM, up(inner.w + tW)), d: Math.max(MIN_SIDE_MM, up(inner.d + tD)) };
+}
+
+const LAB_STATUS_LABEL = { roomy: '여유', ok: '적정', tight: '좁음' };
+const LAB_STATUS_HEX = { roomy: 0x2E9C86, ok: 0xC2A15A, tight: 0xA63D4E };
+
+/* 바닥 필요 공간 표시 + 키 표시선 */
+/* 키 자 — 부스 왼쪽 벽에 세로 눈금 + 머리 높이 수평 점선 (사람을 가리지 않게) */
+function labClearMeasure(){
+  if (!lab.gauge) return;
+  const g = lab.gauge;
+  while (g.children.length){
+    const c = g.children.pop();
+    if (c.geometry) c.geometry.dispose();
+    if (c.material){ if (c.material.map) c.material.map.dispose(); c.material.dispose(); }
+  }
+  if (lab.strut) { lab.strut.visible = false; }
+}
+function labMeasure(){
+  if (!lab.gauge) return;
+  const g = lab.gauge;
+  while (g.children.length){
+    const c = g.children.pop();
+    if (c.geometry) c.geometry.dispose();
+    if (c.material){ if (c.material.map) c.material.map.dispose(); c.material.dispose(); }
+  }
+  const D = innerDims().d / 1000, W = innerDims().w / 1000;
+  const hM = lab.h / 100;
+  const pw = labPersonWorld();
+  const cx = pw ? pw.x : 0;
+  const cz = pw ? pw.z : 0;
+  const gx = -W / 2 + 0.045;
+  const gz = Math.max(-D / 2 + 0.16, Math.min(D / 2 - 0.16, cz));
+  const hMat = new THREE.LineDashedMaterial({ color: 0x641C26, dashSize: 0.05, gapSize: 0.035, transparent: true, opacity: 0.9 });
+  const hGeo = new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(gx, 0.004, gz), new THREE.Vector3(gx, hM, gz)
+  ]);
+  const hLine = new THREE.Line(hGeo, hMat);
+  hLine.computeLineDistances();
+  g.add(hLine);
+  /* 20cm 눈금 */
+  const tickMat = new THREE.LineBasicMaterial({ color: 0x641C26, transparent: true, opacity: 0.55 });
+  for (let cm = 20; cm < lab.h; cm += 20){
+    const yy = cm / 100;
+    const len = (cm % 50 === 0) ? 0.055 : 0.03;
+    const tGeo = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(gx, yy, gz), new THREE.Vector3(gx + len, yy, gz)
+    ]);
+    g.add(new THREE.Line(tGeo, tickMat));
+  }
+  /* 머리 높이 수평 점선 */
+  const headMat = new THREE.LineDashedMaterial({ color: 0x641C26, dashSize: 0.045, gapSize: 0.035, transparent: true, opacity: 0.55 });
+  const headGeo = new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(gx, hM, gz), new THREE.Vector3(Math.max(gx + 0.2, cx - 0.14), hM, gz)
+  ]);
+  const headLine = new THREE.Line(headGeo, headMat);
+  headLine.computeLineDistances();
+  g.add(headLine);
+  const hl = labLabel(`${lab.h} cm`, 0.40, 0.10);
+  hl.position.set(gx + 0.20, hM + 0.09, gz);
+  g.add(hl);
+}
+
+/* ============================================================================
+   모션
+   ============================================================================ */
+/* 손 위치를 악기 접점(건반·마이크 붐·색소폰 키)에 맞춰 역기구학으로 푼 값입니다.
+   악기 좌표나 좌석 높이(labPlace)를 바꾸면 이 값도 다시 맞춰야 합니다. */
+const LAB_ARM_LIFT = {
+  vocal:  { shR:[-0.717,  0.676, -1.765], shL:[ 0.234, -0.100, -1.291] },
+  digital:{ shR:[-0.622,  0.122, -1.530], shL:[-0.622, -0.058, -1.536] },
+  upright:{ shR:[-0.444,  0.139, -1.659], shL:[-0.444, -0.066, -1.665] },
+  sax:    { shR:[-0.181, -0.681, -1.782], shL:[-0.370,  1.570, -2.283] },
+  desk:   { shR:[-0.858,  0.431, -1.024], shL:[-0.623,  0.538, -1.164] }
+};
+
+function labGoal(t){
+  const p = labPreset();
+  const id = p.id;
+  const seated = lab.motion === 'sit' || (lab.motion === 'play' && LAB_SITTING.has(id));
+  const play = lab.motion === 'play';
+  const br = Math.sin(t * 1.5) * 0.012;
+  const goal = {
+    spine: 0.02 + br * 0.5,
+    headX: 0.02,
+    headY: Math.sin(t * 0.5) * 0.10,
+    shLx: -0.06, shLz: -0.075, elLx: -0.16,
+    shRx: -0.06, shRz: 0.075, elRx: -0.16,
+    hipL: -0.03, hipR: -0.03, kneeL: 0.05, kneeR: 0.05,
+    bodyY: 0
+  };
+  if (seated){
+    goal.spine = 0.10;
+    goal.hipL = goal.hipR = -1.48;
+    goal.kneeL = goal.kneeR = 1.52;
+    goal.shLz = -0.10; goal.shRz = 0.10;
+    goal.elLx = -0.30; goal.elRx = -0.30;
+  }
+  if (play){
+    const A = LAB_ARM_LIFT[id] || LAB_ARM_LIFT.digital;
+    const sway = Math.sin(t * 2.1);
+    goal.spine = (id === 'vocal' ? 0.05 : 0.14) + sway * 0.012;
+    goal.headX = (id === 'vocal' ? -0.06 : 0.10) + Math.sin(t * 2.4) * 0.02;
+    goal.headY = (id === 'vocal' ? 0.14 : 0) + sway * 0.05;
+    goal.shLx = A.shL[0]; goal.shLz = A.shL[1]; goal.elLx = A.shL[2];
+    goal.shRx = A.shR[0]; goal.shRz = A.shR[1]; goal.elRx = A.shR[2];
+    if (LAB_SITTING.has(id)){
+      /* 건반을 누르는 정도의 아주 작은 손가락·손목 떨림만 (팔이 허공에서 흔들리지 않게) */
+      goal.shLx += Math.sin(t * 5.1) * 0.012;
+      goal.shRx += Math.sin(t * 5.6 + 1.1) * 0.012;
+      goal.elLx += Math.sin(t * 5.1 + 0.5) * 0.020;
+      goal.elRx += Math.sin(t * 5.6 + 1.7) * 0.020;
+    }
+    if (id === 'sax'){
+      goal.shLx += Math.sin(t * 3.4) * 0.015;
+      goal.shRx += Math.sin(t * 3.1 + 0.8) * 0.015;
+    }
+    if (id === 'sax'){
+      goal.hipL = seated ? -1.42 : -0.10;
+      goal.hipR = seated ? -1.42 : 0.02;
+    }
+  }
+  return goal;
+}
+
+function labTick(dt, nowT){
+  if (!lab.char || !lab.cur) return;
+  const t = nowT / 1000;
+  const ch = lab.char;
+  const s = lab.h / 175;
+  const p = labPreset();
+  const target = lab.target || { x: 0, z: 0, rot: 0, seated: lab.motion === 'sit' ? 1 : 0, seatH: 0.46 };
+
+  /* 위치·회전 보간 */
+  const kp = 1 - Math.exp(-dt / 150);
+  lab.cur.x += (target.x - lab.cur.x) * kp;
+  lab.cur.z += (target.z - lab.cur.z) * kp;
+  let dr = target.rot - lab.cur.rot;
+  while (dr > Math.PI) dr -= Math.PI * 2;
+  while (dr < -Math.PI) dr += Math.PI * 2;
+  lab.cur.rot += dr * kp;
+  lab.cur.seat += (target.seated - lab.cur.seat) * kp;
+  ch.position.set(lab.cur.x, 0, lab.cur.z);
+  ch.rotation.y = lab.cur.rot;
+
+  /* 자세 보간 (서기 ↔ 앉기) */
+  const goal = labGoal(t);
+  const J = ch.userData.j;
+  const k = 1 - Math.exp(-dt / 110);
+  const lerp = (cur, to) => cur + (to - cur) * k;
+
+  /* 앉기 비율 */
+  const seatK = lab.cur.seat;
+  const seatH = target.seatH || 0.46;
+  const bodyY = (1 - seatK) * 0.95 + seatK * ((seatH + 0.100) / s);
+  J.body.position.y += (bodyY - J.body.position.y) * k;
+  J.body.rotation.x = lerp(J.body.rotation.x, goal.spine);
+  J.head.rotation.x = lerp(J.head.rotation.x, goal.headX);
+  J.head.rotation.y = lerp(J.head.rotation.y, goal.headY);
+
+  /* 다리 — 앉으면 허벅지 각을 키에 맞춰 계산해 발이 바닥/발판에 닿게 */
+  const legL = 0.46 * s, legS = 0.44 * s;
+  let thighAng, kneeAng;
+  if (seatH > 0.60){
+    thighAng = -1.46; kneeAng = 1.30;         // 높은 스툴 — 다리를 늘어뜨림
+  } else {
+    const hipY = seatH + 0.094;
+    const cosA = Math.max(-0.55, Math.min(0.75, (hipY - (0.045 + legS)) / legL));
+    thighAng = -Math.acos(cosA) - 0.02;
+    kneeAng = -thighAng;                       // 정강이를 수직으로
+  }
+  const applyLeg = (hip, kn, side) => {
+    hip.rotation.x = lerp(hip.rotation.x, (1 - seatK) * goal.hipL + seatK * thighAng);
+    kn.rotation.x = lerp(kn.rotation.x, (1 - seatK) * goal.kneeL + seatK * kneeAng);
+    hip.rotation.z = lerp(hip.rotation.z, side * (0.02 + seatK * 0.05));
+  };
+  applyLeg(J.hipL, J.knL, -1);
+  applyLeg(J.hipR, J.knR, 1);
+
+  const applyArm = (sh, el, gx, gz, ex) => {
+    sh.rotation.x = lerp(sh.rotation.x, gx);
+    sh.rotation.z = lerp(sh.rotation.z, gz);
+    el.rotation.x = lerp(el.rotation.x, ex);
+  };
+  applyArm(J.shL, J.elL, goal.shLx, goal.shLz, goal.elLx);
+  applyArm(J.shR, J.elR, goal.shRx, goal.shRz, goal.elRx);
+
+  /* 색소폰 — 연주할 때만 캐릭터가 들고 있게 */
+  if (p.id === 'sax'){
+    if (!lab.heldSax){
+      lab.heldSax = labSaxModel();
+      /* 마우스피스가 입에 닿는 위치 — 몸 기준 좌표 */
+      lab.heldSax.position.set(-0.079, -0.071, 0.522);
+      lab.heldSax.rotation.set(-0.62, 0.10, -0.12);
+      lab.heldSax.scale.setScalar(0.92);
+      lab.char.userData.j.body.add(lab.heldSax);
+    }
+    const playing = lab.motion === 'play';
+    lab.heldSax.visible = playing;
+    if (lab._saxStandOn !== !playing){
+      lab._saxStandOn = !playing;
+      lab.group.traverse(o => {
+        if (o.userData && o.userData.isSaxOnStand) o.visible = !playing;
+      });
+    }
+  }
+}
+
+/* ============================================================================
+   컷어웨이(앞벽 제거) 시점 — 내부 캐릭터·악기가 한 화면에 들어오게
+   ============================================================================ */
+function labCutView(W, D){
+  const topY = H + 0.12;
+  /* 넓은 화각(40°) — 부스 안이 답답해 보이지 않게 */
+  const fov = 40;
+  const half = fov * Math.PI / 360;
+  const aspect = camera ? camera.aspect : 1.6;
+  /* 위아래·좌우 여백을 넉넉히 두고, 넓은 PC 화면에서는 조금 더 물러나 부스 옆 배경까지 보이게 */
+  const needV = (topY + 0.70) / (2 * Math.tan(half));
+  const needH = (Math.max(W, D) + 1.05) / (2 * Math.tan(half) * Math.max(0.6, aspect));
+  const r = Math.max(needV, needH) * (isSmall() ? 1.06 : 1.12);
+  /* 살짝 비스듬한 3/4 컷 — 벽 두께와 안쪽 마감이 함께 보입니다 */
+  return { theta: -0.62, phi: 1.42, r, ty: 1.00, tx: 0, tz: 0, fov };
+}
+/* 실내 시점 — 문 쪽 왼쪽 코너에서 방 안쪽을 비스듬히 (악기·캐릭터가 한눈에) */
+function labInteriorView(W, D){
+  const camX = -W / 2 + 0.16;
+  const camZ = D / 2 - 0.16;
+  const camY = Math.min(1.62, H - 0.28);
+  const pw = labPersonWorld();
+  const tx = pw ? pw.x * 0.4 : 0;
+  const tz = pw ? Math.max(-D / 2 + 0.30, Math.min(D / 2 - 0.40, pw.z)) : 0;
+  const ty = 1.00;
+  const dx = camX - tx, dy = camY - ty, dz = camZ - tz;
+  const r = Math.hypot(dx, dy, dz);
+  const theta = Math.atan2(dx, dz);
+  const phi = Math.acos(Math.max(-1, Math.min(1, dy / r)));
+  return { theta, phi, r, ty, tx, tz, fov: isSmall() ? 94 : 78 };
+}
+function labCutVisibility(){
+  const walls = parts.walls;
+  if (walls){
+    /* 앞벽은 항상 걷고, 카메라 쪽에 있는(카메라가 바깥에 있는) 옆·뒷벽도 함께 걷어
+       인형의 집처럼 부스 안이 한눈에 보이게 합니다. */
+    ['back', 'left', 'right'].forEach(k => {
+      const g = walls[k];
+      if (!g) return;
+      const inward = wallInward(k);
+      const inner = wallPoint(k, 0, 0, wallDesc(k).zIn);
+      const d = inward.dot(_camW.copy(camera.position).sub(inner));
+      g.visible = d > 0.14;
+      if (g.userData.outer) g.userData.outer.visible = false;
+      if (g.userData.outerTrims) g.userData.outerTrims.visible = false;
+    });
+    if (walls.front) walls.front.visible = false;
+  }
+  if (parts.innerDoor) parts.innerDoor.visible = false;
+  if (parts.ceiling) parts.ceiling.visible = true;
+  if (parts.projectGroup) parts.projectGroup.visible = true;
+  if (parts.cap) parts.cap.visible = false;
+  updateAcousticVisibility();
+}
+
+/* ============================================================================
+   패널 UI
+   ============================================================================ */
+/* 용도 버튼 아이콘 — 선만 쓰는 작은 아이콘(3D·필터 없이) */
+function labInstIcon(id){
+  const s = {
+    vocal: '<path d="M12 3v9a3 3 0 0 0 6 0V4"/><path d="M9 18h9"/><path d="M13.5 12v6"/>',
+    digital: '<rect x="3" y="8" width="18" height="6" rx="1.5"/><path d="M6 8v6M10 8v6M14 8v6M18 8v6"/><path d="M7 18h10"/>',
+    upright: '<rect x="3" y="4" width="18" height="11" rx="1.5"/><path d="M3 15h18"/><path d="M7 15v5M17 15v5"/><path d="M9 11h6"/>',
+    sax: '<path d="M16 3h3l-1 4"/><path d="M17 6c2 4 1 8-2 10s-6 1-6-2 2-4 4-4"/><path d="M9 14c0 3 1 5 3 5 3 0 4-2 4-4"/>',
+    desk: '<rect x="3" y="6" width="18" height="9" rx="1.5"/><path d="M8 15v4M16 15v4"/><path d="M3 19h18"/>'
+  }[id] || '';
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${s}</svg>`;
+}
+
+
+/* 용도 버튼 아이콘 */
+function acIcon(v){
+  const p = {
+    vocal:'<path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/>',
+    piano:'<rect x="3" y="6" width="18" height="12" rx="1.4"/><path d="M8 6v7M12 6v7M16 6v7"/><path d="M6.4 6v4.2M9.6 6v4.2M12.8 6v4.2M16 6v4.2"/>',
+    midi:'<rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="14.2" r="3.2"/><circle cx="12" cy="7.4" r="1.1"/>',
+    drum:'<ellipse cx="12" cy="8" rx="7" ry="2.9"/><path d="M5 8v7c0 1.6 3.1 2.9 7 2.9s7-1.3 7-2.9V8"/><path d="M7.4 4.6 9.6 8M16.6 4.6 14.4 8"/>'
+  };
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p[v] || ''}</svg>`;
+}
+
+/* 접이식 섹션 머리 — PC·모바일 모두 눌러서 열고 닫습니다 */
+function xsecHead(n, title, tag, valId){
+  return `<div class="sec-h xsec-h" role="button" tabindex="0" aria-expanded="false">
+    <span class="n">${n}</span><h2>${title}</h2>${tag ? `<span class="tag">${tag}</span>` : ''}
+    <span class="sec-val" id="${valId}"></span>
+    <span class="xsec-arw" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+  </div>`;
+}
+
+function labSectionHTML(){
+  return `
+    <section class="sec xsec xsec-space" data-xsec="space">
+      ${xsecHead('체험', '내 공간 체험', '악기 · 사람 · 배경', 'xsecSpaceVal')}
+      <div class="xsec-b" hidden>
+        <p class="lab-lead">악기를 하나 누르면 그 자리에 바로 서고, 규격이 맞는지 아래에서 확인합니다.</p>
+
+        <div class="lab-inst" role="group" aria-label="악기·장비 선택">
+          ${LAB_INST.map(p => `<button type="button" class="lab-inst-b" data-lab-inst="${p.id}" aria-pressed="false">
+            ${labInstIcon(p.id)}<b>${p.name}</b><small>${p.sub}</small>
+          </button>`).join('')}
+        </div>
+        <p class="lab-pick-note" id="labPickNote">악기를 누르면 3D에 바로 배치됩니다 · 한 번 더 누르면 사라집니다</p>
+
+        <div class="lab-row2">
+          <div class="lab-key">
+            <div class="lab-key-h"><b>키</b><span id="labHVal">175 cm</span></div>
+            <div class="seg three lab-keyseg" role="group" aria-label="캐릭터 키">
+              ${[160, 175, 185].map(h => `<button type="button" data-lab-h="${h}" aria-pressed="false">${h}</button>`).join('')}
+            </div>
+          </div>
+          <div class="lab-char">
+            <div class="lab-key-h"><b>캐릭터</b><span>사람 미리보기</span></div>
+            <button type="button" class="lab-sw" id="labCharToggle" role="switch" aria-checked="true" aria-label="캐릭터 표시">
+              <i aria-hidden="true"></i><span>켜짐</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="lab-bg">
+          <div class="lab-key-h"><b>배경</b><span>부스 밖 분위기</span></div>
+          <div class="seg three lab-bgseg" role="group" aria-label="배경 테마">
+            ${BG_THEMES.map(t => `<button type="button" data-lab-bg="${t.v}" aria-pressed="false">${t.short}</button>`).join('')}
+          </div>
+        </div>
+
+        <div class="lab-fit" id="labFit" aria-live="polite"></div>
+        <p class="lab-tip">위치·회전은 3D 화면 아래 <b>배치</b> 버튼에서 옮깁니다.</p>
+      </div>
+    </section>
+
+    <section class="sec xsec ac-sec" data-xsec="ac">
+      ${xsecHead('B&amp;B', '룸 어쿠스틱', '베타', 'xsecAcVal')}
+      <div class="xsec-b" hidden>
+        <p class="ac-lead">부스 안에서 소리가 울리는 자리를 골라 잡습니다. 용도와 트림만 고르면 3D 부스에 바로 장착됩니다.</p>
+
+        <div class="ac-step"><b>STEP 1</b><span>용도</span><i></i></div>
+        <div class="ac-uses">
+          ${ACOUSTIC_USES.map(u => `<button type="button" class="ac-use" data-ac-use="${u.v}" aria-pressed="false">
+            ${acIcon(u.v)}<span class="tx"><b>${u.label}</b><small>${u.sub}</small></span>
+          </button>`).join('')}
+        </div>
+        <p class="ac-usedesc" id="acUseDesc"></p>
+
+        <div class="ac-step"><b>STEP 2</b><span>룸 어쿠스틱 패키지</span><i></i></div>
+        <div class="ac-packs">
+          ${['none','value','studio','custom'].map(p => `<button type="button" class="ac-pack" data-ac-pkg="${p}" aria-pressed="false">
+            <span class="rd" aria-hidden="true"></span>
+            <span class="tx">
+              <span class="nm"><b>${AC_PKG_LABEL[p]}</b><i>${AC_PKG_SUB[p]}</i><span class="ac-badge">추천</span></span>
+              <span class="comp" data-ac-comp="${p}"></span>
+            </span>
+          </button>`).join('')}
+        </div>
+        <div class="ac-price"><span>금액</span><b>${AC_PRICE_NOTE}</b></div>
+
+        <div class="ac-custom" id="acCustom" hidden>
+          <div class="ac-crow">
+            <div class="lb">코너 베이스트랩<small>앞·뒤 4코너 상단 · 8개는 상·하단</small></div>
+            <div class="seg" role="group" aria-label="코너 베이스트랩 개수">
+              ${AC_BASS_STEPS.map(n => `<button type="button" data-ac-bass="${n}" aria-pressed="false">${n}</button>`).join('')}
+            </div>
+          </div>
+          <div class="ac-crow">
+            <div class="lb">뒷벽 원목 디퓨저<small>눈높이 900~1,700mm</small></div>
+            <div class="seg" role="group" aria-label="뒷벽 디퓨저 장수">
+              ${AC_DIFF_STEPS.map(n => `<button type="button" data-ac-diff="${n}" aria-pressed="false">${n}</button>`).join('')}
+            </div>
+          </div>
+          <div class="ac-crow">
+            <div class="lb">천장 클라우드<small>천장 중앙 흡음 패널</small></div>
+            <div class="seg" role="group" aria-label="천장 클라우드 장수">
+              ${AC_CLOUD_STEPS.map(n => `<button type="button" data-ac-cloud="${n}" aria-pressed="false">${n}</button>`).join('')}
+            </div>
+          </div>
+        </div>
+
+        <p class="ac-note" id="acNote"></p>
+        <button type="button" class="ac-view3d" id="acView3d">3D에서 장착 상태 보기 →</button>
+      </div>
+    </section>
+  `;
+}
+
+function labUpdateCard(){
+  const box = $('#labFit');
+  if (!box) return;
+  if (!lab.on){
+    box.innerHTML = `<div class="lab-fit-h"><span class="lab-badge idle">준비</span><b>악기를 고르면 공간을 계산합니다</b></div>
+      <p class="lab-fit-n">위에서 악기를 하나 누르면 그 자리에 바로 배치하고, 규격(외경) 대비 실제 내경 여유와 남는 바닥을 계산해 드립니다.</p>`;
+    const v = $('#xsecSpaceVal');
+    if (v) v.textContent = '악기 없음';
+    return;
+  }
+  const sp = labSpace();
+  lab.space = sp;
+  const fit = sp.fit, need = sp.need, inner = fit.inner;
+  const p = labPreset();
+  const rec = labRecommend();
+  const idealOuter = labOuterFor(fit.ideal);
+  const label = LAB_STATUS_LABEL[sp.status];
+  const rotDeg = labRotDeg();
+  let msg;
+  if (!fit.fits){
+    const bits = [];
+    if (fit.shortW) bits.push(`가로 ${fmt(fit.shortW)}mm`);
+    if (fit.shortD) bits.push(`세로 ${fmt(fit.shortD)}mm`);
+    msg = `${p.name}에 필요한 공간(내경)은 ${fmt(need.w)} × ${fmt(need.d)}입니다. 지금 내경 ${fmt(inner.w)} × ${fmt(inner.d)}은 ${bits.join(' · ')} 부족합니다.`;
+  } else if (sp.doorHit && (lab.edit || state.open)){
+    msg = `문 여닫이 90° 반경과 겹칩니다. 문 쪽에서 조금 안쪽으로 옮겨 주세요.`;
+  } else if (sp.personHit){
+    msg = `사람 자리가 문 여닫이 반경에 걸립니다. 배치를 조금 옮겨 주세요.`;
+  } else if (sp.personGap < 0.03){
+    msg = `사람이 벽에 닿습니다. 가운데 쪽으로 조금 옮겨 주세요.`;
+  } else if (sp.status === 'ok'){
+    msg = `${p.name}는 들어갑니다. 의자 뒤 여유를 넉넉히 두려면 외경 ${fmt(idealOuter.w)} × ${fmt(idealOuter.d)}(내경 ${fmt(fit.ideal.w)} × ${fmt(fit.ideal.d)})을 권합니다.`;
+  } else {
+    msg = `${p.name}는 지금 내경에서 여유롭습니다. 의자 뒤 여유 300mm까지 계산한 값입니다.`;
+  }
+  const recBtn = (sp.status === 'tight' && !fit.fits)
+    ? `<button type="button" class="lab-rec" data-lab-rec="1">추천 외경: ${fmt(rec.w)} × ${fmt(rec.d)}으로 키우기 <span aria-hidden="true">→</span></button>`
+    : (sp.status === 'ok'
+        ? `<button type="button" class="lab-rec ghost" data-lab-rec="ideal">여유 있게: 외경 ${fmt(idealOuter.w)} × ${fmt(idealOuter.d)}로 키우기</button>`
+        : '');
+  const gaps = (lab.pos && sp.gap)
+    ? `<div class="lab-gaps" aria-label="필요 공간 여유">
+        <span>앞 <b>${labFmtGap(sp.gap.front)}</b></span>
+        <span>뒤 <b>${labFmtGap(sp.gap.back)}</b></span>
+        <span>좌 <b>${labFmtGap(sp.gap.left)}</b></span>
+        <span>우 <b>${labFmtGap(sp.gap.right)}</b></span>
+        <em>mm</em>
+      </div>`
+    : '';
+  const hv = $('#xsecSpaceVal');
+  if (hv) hv.textContent = `${p.name} · ${LAB_STATUS_LABEL[sp.status]}`;
+  box.innerHTML = `
+    <div class="lab-fit-h">
+      <span class="lab-badge ${sp.status}">${label}</span>
+      <b>외경 ${fmt(state.w)} × ${fmt(state.d)}</b>
+      ${sp.warn && sp.warn.length ? sp.warn.map(w => `<span class="lab-warn-badge ${w === 'door' ? 'soft' : ''}">${w === 'door' ? '문짝 닿음' : '사람 닿음'}</span>`).join('') : ''}
+      <span class="lab-rot-tag">${rotDeg}°</span>
+    </div>
+    <p class="lab-inner-n">실제 내경 <b>${fmt(inner.w)} × ${fmt(inner.d)}</b> 기준</p>
+    <p class="lab-fit-n">${msg}</p>
+    ${gaps}
+    <p class="lab-free">배치 기준 실제 남는 바닥 <b>${sp.freeArea.toFixed(2)}㎡</b> · 여유 ${sp.freePct}%</p>
+    ${recBtn}
+  `;
+  const hud = $('#labHud');
+  if (hud){
+    hud.innerHTML = `<b>${p.name}</b><i>필요(내경) ${fmt(need.w)} × ${fmt(need.d)}</i><span class="lab-badge ${sp.status}">${label}</span>`;
+  }
+  lab.lastStatus = sp.status;
+}
+
+function labSyncMotionButtons(){
+  document.querySelectorAll('[data-lab-motion]').forEach(b => {
+    b.setAttribute('aria-pressed', b.dataset.labMotion === lab.motion ? 'true' : 'false');
+  });
+  document.querySelectorAll('[data-lab-h]').forEach(b => {
+    b.setAttribute('aria-pressed', +b.dataset.labH === lab.h ? 'true' : 'false');
+  });
+  const edBtn = $('#labEditToggle');
+  if (edBtn) edBtn.disabled = !lab.on;
+  document.querySelectorAll('[data-lab-inst]').forEach(b => {
+    b.setAttribute('aria-pressed', b.dataset.labInst === lab.inst ? 'true' : 'false');
+  });
+  const hv = $('#labHVal');
+  if (hv) hv.textContent = `${lab.h} cm`;
+}
+
+function labSetInst(id){
+  if (lab.inst === id) return;
+  lab.inst = id;
+  if (lab.heldSax && lab.char){ lab.char.userData.j.body.remove(lab.heldSax); lab.heldSax = null; }
+  labBuild();
+  labSyncMotionButtons();
+  showToast(`${labPreset().name} 배치로 바꿨습니다`);
+}
+function labSetMotion(m){
+  lab.motion = m;
+  labPlace(false);
+  labSyncMotionButtons();
+  labRefreshSoon();
+}
+function labSetHeight(v){
+  lab.h = Math.max(155, Math.min(190, Math.round(v)));
+  if (lab.char) lab.char.scale.setScalar(lab.h / 175);
+  labMeasure();
+  labSyncMotionButtons();
+  if (lab.inst === 'vocal' || lab.inst === 'sax'){
+    /* 마이크·악기 스탠드 높이가 키를 따라가야 하므로 다시 세웁니다 (슬라이더 연속 입력은 묶어서) */
+    clearTimeout(lab.hTimer);
+    lab.hTimer = setTimeout(() => { if (lab.inst === 'vocal' || lab.inst === 'sax') labBuild(); }, 160);
+  } else {
+    labPlace(false);
+  }
+}
+function labApplyRecommend(mode){
+  const fit = labFit();
+  const rec = (mode === 'ideal' || fit.status !== 'tight') ? labOuterFor(fit.ideal) : labRecommend();
+  state.w = rec.w; state.d = rec.d; state.model = 'custom';
+  syncUI();
+  rebuild();
+  setTimeout(() => showToast(`규격을 ${fmt(rec.w)} × ${fmt(rec.d)}으로 키웠습니다`), 60);
+}
+
+function initLabUI(){
+  const panelEl = $('#panelBody');
+  const onClick = e => {
+    const inst = e.target.closest('[data-lab-inst]');
+    if (inst){ labSetInst(inst.dataset.labInst); return; }
+    const mo = e.target.closest('[data-lab-motion]');
+    if (mo){ labSetMotion(mo.dataset.labMotion); return; }
+    const rec = e.target.closest('[data-lab-rec]');
+    if (rec){ labApplyRecommend(rec.dataset.labRec); return; }
+    const ed = e.target.closest('[data-lab-edit]');
+    if (ed){ labSetEdit(!lab.edit); return; }
+    const mv = e.target.closest('[data-lab-move]');
+    if (mv){ labNudge(mv.dataset.labMove); return; }
+    const rt = e.target.closest('[data-lab-rot]');
+    if (rt){ labRotate(+rt.dataset.labRot); return; }
+    const rs = e.target.closest('[data-lab-reset]');
+    if (rs){ labResetPlace(); return; }
+  };
+  /* 패널 클릭은 initUnifiedUI 가 한 곳에서 처리합니다(중복 처리 방지) */
+  void onClick;
+
+  /* 스테이지 위 배치 바 + 배치 토글 */
+  const foot = $('#stage');
+  if (foot) foot.addEventListener('click', e => {
+    const ed = e.target.closest('[data-lab-edit]');
+    if (ed){ labSetEdit(!lab.edit); return; }
+    const mv = e.target.closest('[data-lab-move]');
+    if (mv){ labNudge(mv.dataset.labMove); return; }
+    const rt = e.target.closest('[data-lab-rot]');
+    if (rt){ labRotate(+rt.dataset.labRot); return; }
+    const rs = e.target.closest('[data-lab-reset]');
+    if (rs){ labResetPlace(); return; }
+    const dn = e.target.closest('[data-lab-done]');
+    if (dn){ labSetEdit(false); return; }
+  });
+
+  const sl = $('#labH');
+  if (sl) sl.addEventListener('input', () => labSetHeight(+sl.value));
+  const rot = $('#labRot');
+  if (rot) rot.addEventListener('input', () => labSetRot(+rot.value));
+  addEventListener('keydown', e => {
+    if (!lab.edit || !lab.pos) return;
+    if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    const step = e.shiftKey ? 200 : 50;
+    const map = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'front', ArrowDown: 'back' };
+    if (map[e.key]){ e.preventDefault(); labNudge(map[e.key], step); }
+    else if (e.key.toLowerCase() === 'r'){ e.preventDefault(); labRotate(90); }
+    else if (e.key === 'Escape'){ labSetEdit(false); }
+  });
+  labSyncMotionButtons();
+  labGuidelineVisibility();
+}
+
+
+/* ============================================================================
+   [UNIFIED] 접이식 섹션 · 악기 온오프 · 키 칩 · 배경 · 캐릭터 · 배치 바
+   ============================================================================ */
+function xsecSet(sec, open){
+  if (!sec) return;
+  const body = sec.querySelector('.xsec-b');
+  const head = sec.querySelector('.xsec-h');
+  if (!body || !head) return;
+  body.hidden = !open;
+  sec.classList.toggle('open', !!open);
+  head.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+function xsecToggle(sec){
+  const open = sec.classList.contains('open');
+  xsecSet(sec, !open);
+  if (!open && sec.dataset.xsec === 'space'){
+    /* 처음 열 때 그때 3D를 만들고, 가장 먼저 보이는 보컬로 시작합니다 */
+    labWake();
+    if (!lab.on){
+      labEnter('vocal');
+      showToast('보컬 배치로 시작합니다 · 다른 악기를 눌러 바꿔 보세요');
+    }
+  }
+}
+/* 내 공간 체험을 처음 열면 배경·바닥 표시를 준비 (악기는 고를 때 생성) */
+function labWake(){
+  if (!lab.on) labUpdateCard();
+}
+
+function labSetOn(on){
+  lab.on = !!on;
+  if (!lab.on){
+    lab.edit = false;
+    labBuild();            // labClear 경로로 정리
+    labUpdateCard();
+    labGuidelineVisibility();
+    labSyncMotionButtons();
+  }
+}
+function labEnter(id){
+  if (lab.on && lab.inst === id){       // 같은 악기를 한 번 더 → 끄기
+    labSetOn(false);
+    showToast('악기 배치를 껐습니다');
+    return;
+  }
+  lab.inst = id;
+  lab.on = true;
+  if (lab.heldSax && lab.char){ lab.char.userData.j.body.remove(lab.heldSax); lab.heldSax = null; }
+  labBuild();
+  labSyncMotionButtons();
+  labUpdateCard();
+  if (state.view !== 'cut' && state.view !== 'interior'){
+    setView('cut', true);
+    showToast(`${labPreset().name}를 3D 부스에 배치했습니다`);
+  } else {
+    showToast(`${labPreset().name} 배치로 바꿨습니다`);
+  }
+}
+function labSetCharOn(on){
+  lab.charOn = !!on;
+  const btn = $('#labCharToggle');
+  if (btn){
+    btn.setAttribute('aria-checked', lab.charOn ? 'true' : 'false');
+    const tx = btn.querySelector('span');
+    if (tx) tx.textContent = lab.charOn ? '켜짐' : '꺼짐';
+  }
+  if (lab.on) labBuild();
+  showToast(lab.charOn ? '캐릭터를 표시합니다' : '캐릭터를 숨겼습니다');
+}
+
+function initUnifiedUI(){
+  const body = $('#panelBody');
+  if (!body) return;
+  const onClick = e => {
+    /* 접이식 섹션 머리 */
+    const head = e.target.closest('.xsec-h');
+    if (head){ xsecToggle(head.closest('.xsec')); return; }
+
+    /* 내 공간 체험 — 악기 · 키 · 배경 · 캐릭터 */
+    const inst = e.target.closest('[data-lab-inst]');
+    if (inst){ labEnter(inst.dataset.labInst); return; }
+    const rec = e.target.closest('[data-lab-rec]');
+    if (rec){ labApplyRecommend(rec.dataset.labRec); return; }
+    const hh = e.target.closest('[data-lab-h]');
+    if (hh){ labSetHeight(+hh.dataset.labH); labSyncMotionButtons(); return; }
+    const bg = e.target.closest('[data-lab-bg]');
+    if (bg){ bgApply(bg.dataset.labBg); showToast(`배경을 ${BG_THEMES.find(t => t.v === bg.dataset.labBg).name}로 바꿨습니다`); return; }
+    if (e.target.closest('#labCharToggle')){ labSetCharOn(!lab.charOn); return; }
+
+    /* 룸 어쿠스틱 */
+    if (e.target.closest('#acView3d')){
+      setView('cut', true);
+      setTimeout(() => applyQuickView('acoustic', true), 30);
+      showToast('3D 부스 안 장착 상태입니다');
+      return;
+    }
+    const acUse = e.target.closest('[data-ac-use]');
+    if (acUse){ state.acoustic.use = acUse.dataset.acUse; acApply(); return; }
+    const acPkg = e.target.closest('[data-ac-pkg]');
+    if (acPkg){
+      state.acoustic.pkg = acPkg.dataset.acPkg;
+      acApply();
+      if (acActive() && (state.view === 'exterior' || state.view === 'photo' || state.view === 'photo-out')){
+        applyQuickView('acoustic', true);
+        showToast('부스 안 장착 상태로 전환했습니다');
+      }
+      return;
+    }
+    const acBass = e.target.closest('[data-ac-bass]');
+    if (acBass){ state.acoustic.pkg = 'custom'; state.acoustic.bass = +acBass.dataset.acBass; acApply(); return; }
+    const acDiff = e.target.closest('[data-ac-diff]');
+    if (acDiff){ state.acoustic.pkg = 'custom'; state.acoustic.diff = +acDiff.dataset.acDiff; acApply(); return; }
+    const acCloud = e.target.closest('[data-ac-cloud]');
+    if (acCloud){ state.acoustic.pkg = 'custom'; state.acoustic.cloud = +acCloud.dataset.acCloud; acApply(); return; }
+  };
+  body.addEventListener('click', onClick);
+  body.addEventListener('keydown', e => {
+    const head = e.target.closest('.xsec-h');
+    if (head && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); xsecToggle(head.closest('.xsec')); }
+  });
+
+  /* 처음 상태 — 두 섹션은 접힌 채로 */
+  document.querySelectorAll('.xsec').forEach(sec => xsecSet(sec, false));
+  labSyncMotionButtons();
+  labUpdateCard();
+  bgApply(lab.bg);
 }
 
 /* ---- 시작 ---- */
@@ -5603,6 +7750,8 @@ function start(){
   syncUI();
   initActions();
   initControls();
+  initLabUI();
+  initUnifiedUI();
   onResize();
   rebuild();
   /* 3D 단독 모드 — 캐시된 옛 HTML로 들어와도 실사/3D 토글이 보이지 않게 JS에서도 숨긴다 */
@@ -5610,13 +7759,35 @@ function start(){
     const ms = $('#modeSwitch');
     if (ms){ ms.hidden = true; ms.setAttribute('aria-hidden', 'true'); ms.style.display = 'none'; }
   }
-  setView('exterior', true);
-  applyViewParam();   /* view=3d 로 들어오면 그 3D 뷰로 — 없으면 3D 외관 기본 */
+  bgApply(lab.bg);
+  setView('exterior', true);        /* 첫 화면은 고객용처럼 3D 외관 */
+  applyViewParam();                 /* view= 로 들어오면 그 뷰로 */
+  /* 룸 어쿠스틱이 실린 링크로 들어오면 장착 상태를 바로 보여 줍니다 */
+  if (acActive() && !new URLSearchParams(location.search).get('view')) applyQuickView('acoustic', true);
   tick();
-  window.__beo = { THREE, scene, camera, state, rebuild, setView, cam, camTarget,
-                   applyQuickView, quickViewSettings, railUPlan,
+  window.__labSetInst = labSetInst;
+  window.__labSetMotion = labSetMotion;
+  window.__labSetHeight = labSetHeight;
+  window.__labGet = () => {
+    const sp = labSpace();
+    return { inst: lab.inst, h: lab.h, motion: lab.motion,
+      status: sp.status, need: sp.fit.need, rec: labRecommend(),
+      pos: lab.pos ? { x: +lab.pos.x.toFixed(3), z: +lab.pos.z.toFixed(3), rot: +labRotDeg() } : null,
+      gap: sp.gap ? { front: +sp.gap.front.toFixed(3), back: +sp.gap.back.toFixed(3), left: +sp.gap.left.toFixed(3), right: +sp.gap.right.toFixed(3) } : null,
+      freePct: sp.freePct, freeArea: +sp.freeArea.toFixed(2),
+      doorHit: sp.doorHit, personHit: sp.personHit,
+      edit: lab.edit,
+      charPos: lab.char ? lab.char.position.toArray() : null,
+      charWorld: labPersonWorld(),
+      charRotY: lab.char ? lab.char.rotation.y : null };
+  };
+  window.__labSetEdit = labSetEdit;
+  window.__labRotate = labRotate;
+  window.__labReset = labResetPlace;
+  window.__labNudge = labNudge;
+  window.__beo = { THREE, scene, camera, renderer, lab, lift: LAB_ARM_LIFT, state, rebuild, setView, cam, camTarget,
+                   applyQuickView, quickViewSettings,
     simSpec, simQueryStr, blueprintHref, specSummary, leadMemoText, readSlots,
-    acLayout, acCounts, assignAcoustic, acActive, renderer,
     get booth(){ return booth; }, get parts(){ return parts; } };
 }
 
