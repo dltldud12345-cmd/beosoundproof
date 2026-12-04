@@ -7255,10 +7255,13 @@ function labCutView(W, D){
   const fov = 40;
   const half = fov * Math.PI / 360;
   const aspect = camera ? camera.aspect : 1.6;
-  /* 위아래·좌우 여백을 넉넉히 두고, 넓은 PC 화면에서는 조금 더 물러나 부스 옆 배경까지 보이게 */
-  const needV = (topY + 0.70) / (2 * Math.tan(half));
-  const needH = (Math.max(W, D) + 1.05) / (2 * Math.tan(half) * Math.max(0.6, aspect));
-  const r = Math.max(needV, needH) * (isSmall() ? 1.06 : 1.12);
+  /* 위아래·좌우 여백을 넉넉히 두고, 넓은 PC 화면에서는 조금 더 물러나 부스 옆 배경까지 보이게.
+     모바일은 화면이 좁아 여백을 줄여 부스가 작아 보이지 않게 합니다. */
+  const padV = isSmall() ? 0.36 : 0.70;
+  const padH = isSmall() ? 0.50 : 1.05;
+  const needV = (topY + padV) / (2 * Math.tan(half));
+  const needH = (Math.max(W, D) + padH) / (2 * Math.tan(half) * Math.max(0.6, aspect));
+  const r = Math.max(needV, needH) * (isSmall() ? 1.00 : 1.12);
   /* 살짝 비스듬한 3/4 컷 — 벽 두께와 안쪽 마감이 함께 보입니다 */
   return { theta: -0.62, phi: 1.42, r, ty: 1.00, tx: 0, tz: 0, fov };
 }
