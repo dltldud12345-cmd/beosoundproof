@@ -2724,7 +2724,8 @@ function sheetPlan(m){
   s += L(ox+pw/2, oy-4, ox+pw/2, oy+ph+4, {stroke:'#AEB8C0', sw:0.4, dash:'14 2 2 2', op:.55});
   s += L(ox-4, oy+ph/2, ox+pw+4, oy+ph/2, {stroke:'#AEB8C0', sw:0.4, dash:'14 2 2 2', op:.55});
   /* 도면 좌표계 — DXF 내보내기가 실척(㎜)으로 변환할 때 쓰는 기준 */
-  s += `<g data-frame="${n(ox)},${n(oy)},${n(sc)}" data-ext="${m.W},${m.D}"></g>`;
+  /* 축척은 DXF 내보내기의 실척 기준 — 0.1 단위로 반올림하면 3,000 ㎜ 도면이 3.8% 어긋난다. */
+  s += `<g data-frame="${n(ox)},${n(oy)},${(Math.round(sc*1e6)/1e6)}" data-ext="${m.W},${m.D}"></g>`;
 
   /* 면 분할 계산 */
   const sideGeom = (sd) => layoutPieces(sd);
