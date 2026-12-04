@@ -448,14 +448,15 @@ function wallStack(name){
    · 슈퍼싱글        4면 110             → 내경 (W-220) × (D-220)
    · 슈퍼싱글 플러스 정면 220 · 나머지 110 → 내경 (W-220) × (D-330)
    · 더블            4면 220(110+30+80)  → 내경 (W-440) × (D-440) */
-function innerDims(){
+function innerFor(w, d){
   const tW = (wallStack('left').tTot + wallStack('right').tTot) * 1000;
   const tD = (wallStack('front').tTot + wallStack('back').tTot) * 1000;
   return {
-    w: Math.max(700, Math.round(state.w - tW)),
-    d: Math.max(700, Math.round(state.d - tD))
+    w: Math.max(700, Math.round(w - tW)),
+    d: Math.max(700, Math.round(d - tD))
   };
 }
+function innerDims(){ return innerFor(state.w, state.d); }
 function outerDims(){ return { w: state.w, d: state.d }; }
 
 /* 라인타공 면의 내부 유효 길이(mm) — 그 면 양 끝의 벽 두께를 뺀다.
@@ -7259,6 +7260,13 @@ function labSolidClear(){
     front: D / 2 - (c.z + a.hd)
   };
 }
+/* 추천 목표 외경 — 지금 규격보다 작아지지 않게. 부족한 축만 키웁니다 (2026-12-04 대표님 지시) */
+function labKeepOuter(base){
+  return { w: Math.max(base.w, state.w), d: Math.max(base.d, state.d) };
+}
+function labGrows(target){
+  return target.w > state.w || target.d > state.d;
+}
 /* 추천 외경 — 장비가 벽에서 150mm 이상 떨어지고 의자·연주 여유(필요 공간)까지 남는 규격 */
 function labRecOuter(){
   const p = labPreset();
@@ -7266,9 +7274,8 @@ function labRecOuter(){
     w: Math.max(p.need.w + 80, p.solid.w + LAB_TIGHT_MM * 2),
     d: Math.max(p.need.d + 80, p.solid.d + LAB_TIGHT_MM * 2)
   };
-  const r = labOuterFor(needInner);
   /* 지금보다 작게 키우는 일은 없게 */
-  return { w: Math.max(r.w, state.w), d: Math.max(r.d, state.d) };
+  return labKeepOuter(labOuterFor(needInner));
 }
 function labRecommend(){
   const p = labPreset();
@@ -7295,6 +7302,14 @@ function labOuterFor(inner){
     if (w >= d) d = MIN_LONG_MM; else w = MIN_LONG_MM;
   }
   return { w, d };
+}
+
+/* 받침에 맞는 조사 — '미디 책상은' · '전자피아노는' 처럼 카드 문구가 어색하지 않게 */
+function josa(word, withBatchim, noBatchim){
+  const s = String(word || '').trim();
+  const code = s ? s.charCodeAt(s.length - 1) : 0;
+  if (code < 0xAC00 || code > 0xD7A3) return noBatchim;
+  return (code - 0xAC00) % 28 ? withBatchim : noBatchim;
 }
 
 const LAB_STATUS_LABEL = { roomy: '여유', ok: '적정', narrow: '딱 맞음(좁음)', tight: '좁음', blocked: '설치 불가 (공간 부족)' };
@@ -7728,11 +7743,16 @@ function labUpdateCard(){
   const fit = sp.fit, need = sp.need, inner = fit.inner;
   const p = labPreset();
   const size = p.size || null;
-  const idealOuter = labOuterFor(fit.ideal);
+  const idealBase = labOuterFor(fit.ideal);
+  const idealOuter = labKeepOuter(idealBase);
+  const idealInner = innerFor(idealOuter.w, idealOuter.d);
+  const idealGrow = labGrows(idealOuter);
   const rec = labRecOuter();
+  const recGrow = labGrows(rec);
   const label = LAB_STATUS_LABEL[sp.status];
   const rotDeg = labRotDeg();
   const sizeTxt = size ? `(${fmt(size.w)} × ${fmt(size.d)}mm)` : '';
+  const nameJosa = (a, b) => p.name + josa(p.name, a, b);
   let msg;
   if (sp.status === 'blocked'){
     /* 회전해도 실제로 들어가지 않는 경우 — 3D에 세우지 않고 규격을 키우도록 안내 */
@@ -7740,22 +7760,25 @@ function labUpdateCard(){
     const bits = [];
     if (b.shortW) bits.push(`가로 ${fmt(b.shortW)}mm`);
     if (b.shortD) bits.push(`세로 ${fmt(b.shortD)}mm`);
-    msg = `지금 내경 ${fmt(inner.w)} × ${fmt(inner.d)}에는 ${p.name}${sizeTxt}가 들어가지 않습니다. ${bits.length ? `회전해도 ${bits.join(' · ')} 부족합니다. ` : ''}넉넉한 연주 공간을 위해 추천 외경 ${fmt(rec.w)} × ${fmt(rec.d)}이 필요합니다.`;
+    msg = `지금 내경 ${fmt(inner.w)} × ${fmt(inner.d)}에는 ${p.name}${sizeTxt}${josa(p.name, '이', '가')} 들어가지 않습니다. ${bits.length ? `회전해도 ${bits.join(' · ')} 부족합니다. ` : ''}넉넉한 연주 공간을 위해 추천 외경 ${fmt(rec.w)} × ${fmt(rec.d)}이 필요합니다.`;
   } else if (sp.status === 'narrow'){
-    msg = `들어가지만 벽과 여유가 ${Math.max(0, Math.round(sp.minClear * 1000))}mm뿐입니다 — 딱 맞습니다. 문 여닫이·의자 공간까지 두려면 외경 ${fmt(rec.w)} × ${fmt(rec.d)}을 권합니다.`;
+    const clearTxt = `벽과 여유가 ${Math.max(0, Math.round(sp.minClear * 1000))}mm뿐입니다 — 딱 맞습니다.`;
+    msg = recGrow
+      ? `들어가지만 ${clearTxt} 문 여닫이·의자 공간까지 두려면 외경 ${fmt(rec.w)} × ${fmt(rec.d)}을 권합니다.`
+      : `들어가지만 ${clearTxt} 규격은 충분하니 악기를 가운데 쪽으로 조금 옮겨 주세요.`;
   } else if (sp.doorHit && (lab.edit || state.open)){
     msg = `문 여닫이 90° 반경과 겹칩니다. 문 쪽에서 조금 안쪽으로 옮겨 주세요.`;
   } else if (sp.personGap < 0.03){
     msg = `사람이 벽에 닿습니다. 가운데 쪽으로 조금 옮겨 주세요.`;
   } else if (sp.status === 'ok'){
-    msg = `${p.name}는 들어갑니다. 의자 뒤 여유를 넉넉히 두려면 외경 ${fmt(idealOuter.w)} × ${fmt(idealOuter.d)}(내경 ${fmt(fit.ideal.w)} × ${fmt(fit.ideal.d)})을 권합니다.`;
+    msg = `${nameJosa('은', '는')} 들어갑니다${idealGrow ? ` — 의자 뒤 여유를 넉넉히 두려면 외경 ${fmt(idealOuter.w)} × ${fmt(idealOuter.d)}(내경 ${fmt(idealInner.w)} × ${fmt(idealInner.d)})을 권합니다.` : '. 지금 규격이면 여유가 충분합니다.'}`;
   } else {
-    msg = `${p.name}는 지금 내경에서 여유롭습니다. 의자 뒤 여유 300mm까지 계산한 값입니다.`;
+    msg = `${nameJosa('은', '는')} 지금 내경에서 여유롭습니다. 의자 뒤 여유 300mm까지 계산한 값입니다.`;
   }
   const recBtn = (sp.status === 'blocked' || sp.status === 'narrow')
-    ? `<button type="button" class="lab-rec" data-lab-rec="1">추천 외경으로 키우고 배치하기 <span aria-hidden="true">${fmt(rec.w)} × ${fmt(rec.d)} →</span></button>`
-    : (sp.status === 'ok'
-        ? `<button type="button" class="lab-rec ghost" data-lab-rec="ideal">여유 있게: 외경 ${fmt(idealOuter.w)} × ${fmt(idealOuter.d)}로 키우기</button>`
+    ? (recGrow ? `<button type="button" class="lab-rec" data-lab-rec="1">추천 외경으로 키우고 배치하기 <span aria-hidden="true">${fmt(rec.w)} × ${fmt(rec.d)} →</span></button>` : '')
+    : ((sp.status === 'ok' && idealGrow)
+        ? `<button type="button" class="lab-rec ghost" data-lab-rec="ideal">여유 있게: 외경 ${fmt(idealOuter.w)} × ${fmt(idealOuter.d)}으로 키우기</button>`
         : '');
   const gaps = (lab.pos && sp.clear)
     ? `<div class="lab-gaps" aria-label="장비 기준 벽 여유">
@@ -7901,9 +7924,16 @@ function labSetHeight(v){
 }
 function labApplyRecommend(mode){
   const fit = labFit();
-  const rec = (mode === 'ideal' || fit.status === 'blocked' || fit.status === 'narrow')
-    ? labRecOuter()
-    : labOuterFor(fit.ideal);
+  /* 여유(ideal)·적정 상태는 'ideal' 목표, 설치 불가·딱 맞음은 최소 필요 규격을 목표로 합니다.
+     둘 다 지금 규격보다 작아지지 않게 잡고(부족한 축만 키움), 이미 넉넉하면 아무것도 바꾸지 않습니다. */
+  const rec = (mode === 'ideal')
+    ? labKeepOuter(labOuterFor(fit.ideal))
+    : labRecOuter();
+  if (!labGrows(rec)){
+    labUpdateCard();
+    showToast('지금 규격은 이미 여유가 충분합니다');
+    return;
+  }
   /* 등급(차음 성능)은 그대로 두고 규격만 키웁니다 — 등급과 규격은 독립(2026-12-03 확정) */
   state.w = rec.w; state.d = rec.d;
   syncUI();
