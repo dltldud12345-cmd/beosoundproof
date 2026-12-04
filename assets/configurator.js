@@ -3094,8 +3094,11 @@ function disposeBooth(){
       });
     }
   });
-  // 이전 스포트라이트의 target 정리
-  (parts.spots || []).forEach(sp => { if (sp.target && sp.target.parent) sp.target.parent.remove(sp.target); });
+  // 이전 스포트라이트의 target 정리 — target 은 scene 에 따로 붙어 booth 를 지워도 남으므로,
+  // 다시 만들 때마다 쌓이지 않도록 등기구에 달린 target 을 함께 걷어 냅니다.
+  booth.traverse(o => {
+    if (o.isLight && o.target && o.target.parent) o.target.parent.remove(o.target);
+  });
   parts.spots = [];
 }
 
@@ -4003,7 +4006,8 @@ function applyQuickView(id, immediate = false){
   quickView = id;
   camTarget.theta = v.theta; camTarget.phi = v.phi; camTarget.r = v.r;
   camTarget.ty = v.ty; camTarget.tx = v.tx || 0; camTarget.tz = v.tz || 0; camTarget.fov = v.fov;
-  if (immediate){ Object.assign(cam, camTarget); camAnim = 0; }
+  if (immediate){ Object.assign(cam, camTarget); camAnim = 0;
+    if (camera.fov !== cam.fov){ camera.fov = cam.fov; camera.updateProjectionMatrix(); } }
   else camAnim = performance.now();
   syncQuickViews();
   invalidate(2);
@@ -4765,6 +4769,8 @@ function setView(name, force = false){
   if (force){
     Object.assign(cam, camTarget);
     camAnim = 0;
+    /* 바로 뛰는 전환은 화각도 그 자리에서 확정 — demand 렌더에서 중간 화각으로 남지 않게 */
+    if (camera.fov !== cam.fov){ camera.fov = cam.fov; camera.updateProjectionMatrix(); }
   } else {
     camAnim = performance.now();
   }
@@ -4791,6 +4797,8 @@ function fitCamera(immediate){
     cam.r = v.r; cam.ty = v.ty; cam.tx = camTarget.tx; cam.tz = camTarget.tz; cam.fov = v.fov;
     if (qv){ cam.theta = v.theta; cam.phi = v.phi; }
     camAnim = 0;
+    /* 바로 맞추는 전환은 화각도 그 자리에서 확정 — demand 렌더에서 중간 화각으로 남지 않게 */
+    if (camera.fov !== cam.fov){ camera.fov = cam.fov; camera.updateProjectionMatrix(); }
   } else {
     camAnim = performance.now();
   }
@@ -4990,10 +4998,13 @@ function invalidate(frames = 1){
   frameQueue = Math.max(frameQueue, frames);
   if (!frameRaf) frameRaf = requestAnimationFrame(frame);
 }
-function invalidateShadow(){
-  shadowDirty = true;
+/* 탭이 백그라운드에 있는 동안 브라우저가 rAF 예약을 취소·지연해도,
+   돌아왔을 때 한 번 다시 그려 화각·그림자가 중간 상태로 남지 않게 합니다. */
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  frameRaf = 0;
   invalidate(2);
-}
+});
 function frame(nowT){
   frameRaf = 0;
   const dt = Math.min(120, Math.max(1, nowT - lastTick));
@@ -5016,6 +5027,8 @@ function frame(nowT){
       // 느린 기기(프레임이 뜨문뜨문한 환경)에서도 목표 시점을 정확히 맞추도록 마지막에 한 번 맞춤
       camAnim = 0;
       Object.assign(cam, { theta: camTarget.theta, phi: camTarget.phi, r: camTarget.r, ty: camTarget.ty, fov: camTarget.fov, tx: camTarget.tx, tz: camTarget.tz });
+      /* 화각도 목표값으로 확정 — 남은 프레임이 없어도 중간 화각으로 끝나지 않게 */
+      if (camera.fov !== cam.fov){ camera.fov = cam.fov; camera.updateProjectionMatrix(); }
     }
   }
   if (updateCameraState()) moving = true;   // 화각 수렴까지 프레임을 이어 그립니다
