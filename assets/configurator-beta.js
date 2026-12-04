@@ -2368,7 +2368,7 @@ function bgBuild(kind){
   const floorGeo = new THREE.CircleGeometry(R, 56);
   let floorMat;
   if (kind === 'room'){
-    const set = woodSet('#A87C50', '#7C5836', 31, 6);
+    const set = woodSet('#8E6742', '#66482C', 31, 6);
     [set.map, set.bump, set.rough].forEach(t => { if (t){ t.wrapS = t.wrapT = THREE.RepeatWrapping; } });
     set.map.repeat.set(4.4, 4.4); set.bump.repeat.copy(set.map.repeat); set.rough.repeat.copy(set.map.repeat);
     floorMat = new THREE.MeshStandardMaterial({
@@ -2389,7 +2389,7 @@ function bgBuild(kind){
     new THREE.CircleGeometry(7.2, 60),
     new THREE.MeshBasicMaterial({
       map: floorGlowTexture(), transparent: true, depthWrite: false,
-      opacity: kind === 'showroom' ? 0.30 : (kind === 'room' ? 0.36 : 0.55),
+      opacity: kind === 'showroom' ? 0.26 : (kind === 'room' ? 0.20 : 0.55),
       color: kind === 'showroom' ? 0xFFFFFF : (kind === 'room' ? 0xFFE2BC : 0xBFD3DC)
     })
   );
@@ -6010,11 +6010,11 @@ function buildCharacter(){
   chest.add(logo);
 
   /* ---- 목 — 가는 목으로 머리를 받칩니다 ---- */
-  body.add(labCyl(0.042, 0.048, 0.112, M.skin, 0, 0.492, 0.004, 20));
+  body.add(labCyl(0.042, 0.048, 0.086, M.skin, 0, 0.474, 0.004, 20));
 
   /* ---- 머리 (큰 편이지만 실제 머리 폭 25cm 이하로 아담하게) ---- */
   const head = new THREE.Group();
-  head.position.set(0, 0.500, 0);
+  head.position.set(0, 0.486, 0);
   body.add(head);
 
   /* 머리통 */
@@ -6023,26 +6023,27 @@ function buildCharacter(){
   head.add(labBlob(0.098, M.skin, 0, 0.080, 0.028, 1.04, 0.86, 0.96, 26));
   /* 귀 */
   [-1, 1].forEach(s => {
-    const ear = labBlob(0.026, M.skin, s * 0.129, 0.148, -0.004, 0.46, 1.00, 0.92, 18);
+    const ear = labBlob(0.022, M.skin, s * 0.125, 0.146, -0.004, 0.46, 1.00, 0.92, 18);
     ear.rotation.z = -s * 0.10;
     head.add(ear);
   });
 
   /* 눈 — 큰 타원 점 눈 + 하이라이트 */
   [-1, 1].forEach(s => {
-    head.add(labBlob(0.0195, M.eye, s * 0.051, 0.152, 0.113, 1.00, 1.16, 0.62, 20));
-    const hi = labBlob(0.0060, eyeHi, s * 0.0565, 0.159, 0.1235, 1, 1, 1, 12);
+    head.add(labBlob(0.0175, M.eye, s * 0.043, 0.146, 0.1255, 1.00, 1.20, 0.66, 20));
+    const hi = labBlob(0.0052, eyeHi, s * 0.0475, 0.1535, 0.1365, 1, 1, 1, 12);
     hi.castShadow = false;
     head.add(hi);
-    const bl = labBlob(0.023, M.blush, s * 0.086, 0.106, 0.096, 1.10, 0.66, 0.30, 18);
+    const bl = labBlob(0.019, M.blush, s * 0.074, 0.098, 0.1205, 1.10, 0.62, 0.24, 18);
     bl.material = bl.material.clone();
-    bl.material.transparent = true; bl.material.opacity = 0.5;
+    bl.material.color = new THREE.Color('#E27C6E');
+    bl.material.transparent = true; bl.material.opacity = 0.38;
     bl.castShadow = false;
     head.add(bl);
   });
   /* 코 · 미소 */
-  head.add(labBlob(0.0118, M.skinDk, 0, 0.114, 0.128, 1.00, 0.82, 0.80, 18));
-  const smile = labMesh(new THREE.TorusGeometry(0.0185, 0.0038, 8, 20, Math.PI * 0.80), M.mouth, 0, 0.084, 0.116);
+  head.add(labBlob(0.0118, M.skinDk, 0, 0.112, 0.1345, 1.00, 0.82, 0.80, 18));
+  const smile = labMesh(new THREE.TorusGeometry(0.0185, 0.0038, 8, 20, Math.PI * 0.80), M.mouth, 0, 0.082, 0.1255);
   smile.name = 'char-mouth';
   smile.rotation.z = Math.PI + (Math.PI - Math.PI * 0.80) / 2;
   head.add(smile);
@@ -6055,7 +6056,7 @@ function buildCharacter(){
     pos: [0, 0.146, -0.010], scale: [0.98, 1.04, 1.01]
   }));
   const fringe = labShell(0.137, M.hair, {
-    ps: FR - Math.PI * 0.78, pl: Math.PI * 1.56, ts: Math.PI * 0.22, tl: Math.PI * 0.16,
+    ps: FR - Math.PI * 0.80, pl: Math.PI * 1.60, ts: Math.PI * 0.255, tl: Math.PI * 0.20,
     pos: [0, 0.146, -0.004], scale: [0.97, 1.05, 0.98]
   });
   fringe.rotation.z = 0.07;
