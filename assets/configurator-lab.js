@@ -86,7 +86,7 @@ const DOORS = [
 const DOOR_W = 0.86;
 /* 문은 항상 정면(가로 벽)에 있고 좌/가운데/우로만 이동합니다 (front 벽은 rotY=π 이므로 바깥 기준 좌=+X, 우=-X) */
 function doorX0Of(){
-  const W = state.w/1000;
+  const W = innerDims().w / 1000;
   /* 옆벽 두께(T) + 2cm 안쪽에 붙여 문틀이 옆벽을 파고들지 않게 합니다 */
   if (state.door === 'left')  return  W/2 - T - 0.02 - DOOR_W;
   if (state.door === 'right') return -W/2 + T + 0.02;
@@ -191,6 +191,21 @@ function wallStack(name){
   const tTot = layers.reduce((a, L) => a + L.t, 0);
   return { layers, tIn, tTot, zIn: tIn/2, zOut: -(tTot - tIn/2) };
 }
+/* ---- 외경(state.w·d) → 실제 내경 (2026-12-04 대표 확정) ----
+   규격은 도면(blueprint.html)과 같은 **외경** 기준이고, 벽 두께는 모두 안쪽으로 들어옵니다.
+   · 슈퍼싱글        4면 110             → 내경 (W-220) × (D-220)
+   · 슈퍼싱글 플러스 정면 220 · 나머지 110 → 내경 (W-220) × (D-330)
+   · 더블            4면 220(110+30+80)  → 내경 (W-440) × (D-440) */
+function innerDims(){
+  const tW = (wallStack('left').tTot + wallStack('right').tTot) * 1000;
+  const tD = (wallStack('front').tTot + wallStack('back').tTot) * 1000;
+  return {
+    w: Math.max(700, Math.round(state.w - tW)),
+    d: Math.max(700, Math.round(state.d - tD))
+  };
+}
+function outerDims(){ return { w: state.w, d: state.d }; }
+
 /* 라인타공 면의 내부 유효 길이(mm) — 그 면 양 끝의 벽 두께를 뺀다.
    뒷면은 좌·우 끝, 좌/우측면은 앞·뒤 끝이 벽이 된다 (blueprint lineEnds 와 동일). */
 function slatLineLen(){
@@ -435,7 +450,7 @@ function buildPanel(){
     </section>
 
     <section class="sec">
-      <div class="sec-h"><span class="n">01</span><h2>규격</h2><span class="tag" id="sizeTag">표준 예시</span></div>
+      <div class="sec-h"><span class="n">01</span><h2>규격 (외경)</h2><span class="tag" id="sizeTag">표준 예시</span></div>
       <div class="models">
         ${MODELS.map(m => `<button type="button" class="model" data-group="model" data-value="${m.id}" aria-pressed="false">
           <b>${m.name}</b><small>${fmt(m.w)} × ${fmt(m.d)}</small><span class="pill">${m.tag}</span>
@@ -443,17 +458,18 @@ function buildPanel(){
       </div>
       <div class="sliders">
         <div class="sl-row">
-          <span class="lb">가로</span>
-          <input type="range" id="slW" min="1500" max="3000" step="100" value="${state.w}" aria-label="가로 치수(mm)">
+          <span class="lb">가로(외경)</span>
+          <input type="range" id="slW" min="1500" max="3000" step="100" value="${state.w}" aria-label="외경 가로 치수(mm)">
           <span class="vl"><b id="vlW">${fmt(state.w)}</b><span> mm</span></span>
         </div>
         <div class="sl-row">
-          <span class="lb">세로</span>
-          <input type="range" id="slD" min="1500" max="3000" step="100" value="${state.d}" aria-label="세로 치수(mm)">
+          <span class="lb">세로(외경)</span>
+          <input type="range" id="slD" min="1500" max="3000" step="100" value="${state.d}" aria-label="외경 세로 치수(mm)">
           <span class="vl"><b id="vlD">${fmt(state.d)}</b><span> mm</span></span>
         </div>
       </div>
-      <p class="note">표준 예시입니다. 실제로는 방 치수에 맞춰 재단하고, 최소 제작 규격(1,500×1,800)보다 작게는 만들지 않습니다. 한 변을 1,500mm로 내리면 다른 변은 1,800mm 이상으로 자동 조정됩니다.</p>
+      <p class="note lab-inner-note" id="innerNote"></p>
+      <p class="note">표준 예시입니다. 실제로는 방 치수에 맞춰 재단하고, 최소 제작 규격(외경 1,500×1,800)보다 작게는 만들지 않습니다. 한 변을 1,500mm로 내리면 다른 변은 1,800mm 이상으로 자동 조정됩니다.</p>
     </section>
 
     <section class="sec">
@@ -629,6 +645,7 @@ function syncAccValues(){
   const a = pick(ARTBOARD, state.artboard), s = pick(SLAT, state.slat), f = pick(FLOOR, state.floor);
   const winSpec = pick(WINDOWS, state.window);
   const map = {
+    instrument: `${labPreset().name} · ${LAB_STATUS_LABEL[labSpace().status]}`,
     size: `${modelName()} ${dimText()}`,
     artboard: a.label,
     slat: `${s.label} · ${WALL_LABEL[state.slatPos || 'back']}`,
@@ -827,7 +844,7 @@ function specRows(){
   const d = pick(DOORS, state.door);
   const rows = [];
   rows.push({ k:'규격', v:`${modelName()} ${dimText()}`, chg:state.model === 'custom',
-              chip:'', sub:`${((state.w/1000)*(state.d/1000)).toFixed(2)}㎡` });
+              chip:'', sub:`${((innerDims().w / 1000)*(innerDims().d / 1000)).toFixed(2)}㎡` });
   rows.push({ k:'아트보드', v:a.label, chg:state.artboard !== DEFAULTS.artboard, chip:a.hex, sub:'3면' });
   const mold = moldingPick();
   rows.push({ k:'몰딩', v:mold.label, chg:false, chip:mold.hex, sub:'아트보드 색 연동 자동' });
@@ -846,7 +863,7 @@ function specRows(){
 
 /* ---- 견적 ---- */
 function priceItems(){
-  const area = (state.w/1000)*(state.d/1000);
+  const area = (innerDims().w / 1000)*(innerDims().d / 1000);
   const items = [
     { label:'기본 부스', value: PRICE.base[state.model] },
     { label:'아트보드', value: PRICE.artboard[state.artboard] },
@@ -911,9 +928,16 @@ function syncUI(){
   if (slD && document.activeElement !== slD) slD.value = state.d;
   if ($('#vlW')) $('#vlW').textContent = fmt(state.w);
   if ($('#vlD')) $('#vlD').textContent = fmt(state.d);
+  const innerN = $('#innerNote');
+  if (innerN){
+    const inn = innerDims();
+    innerN.innerHTML = `벽 두께는 안쪽으로 들어갑니다 — 실제 내경 <b>${fmt(inn.w)} × ${fmt(inn.d)}</b>`;
+  }
+  const badgeDim = $('#badgeDim');
+  if (badgeDim) badgeDim.textContent = dimText();
   if ($('#sizeTag')){
     const preset = MODELS.find(x => x.id === state.model);
-    $('#sizeTag').textContent = (preset && preset.w === state.w && preset.d === state.d) ? '표준 예시' : '직접 설정';
+    $('#sizeTag').textContent = ((preset && preset.w === state.w && preset.d === state.d) ? '표준 예시' : '직접 설정') + ' · 외경';
   }
 
   const dtBtn = $('#doorToggle');
@@ -974,7 +998,7 @@ function specTextValue(){
   const rows = specRows().filter(r => r.k !== '시창' || state.window !== 'none');
   const lines = [
     '[베오방음 신규 방음부스 · 3D 사양]',
-    `규격: ${modelName()} 표준 ${dimText()} mm (내부 기준)`,
+    `규격: ${modelName()} 표준 ${dimText()} mm (외경 기준 · 실제 내경 ${fmt(innerDims().w)} × ${fmt(innerDims().d)})`,
     ''
   ];
   const map = { '규격':'규격', '아트보드':'아트보드(3면)', '라인타공':'라인타공(1면)',
@@ -2061,7 +2085,7 @@ function extTrimMat(){
 
 /* ---- 벽 ---- */
 function wallDesc(name){
-  const W = state.w / 1000, D = state.d / 1000;
+  const W = innerDims().w / 1000, D = innerDims().d / 1000;
   const s = wallStack(name);
   const tL = wallStack('left').tTot, tR = wallStack('right').tTot;
   const horiz = (name === 'front' || name === 'back');
@@ -2077,7 +2101,7 @@ function wallDesc(name){
 }
 /* 부스 전체 발자국 — 벽 두께가 등급마다 달라 마루·상판·치수선이 이 값을 씁니다 */
 function boothFootprint(){
-  const W = state.w / 1000, D = state.d / 1000;
+  const W = innerDims().w / 1000, D = innerDims().d / 1000;
   const tL = wallStack('left').tTot, tR = wallStack('right').tTot;
   const tF = wallStack('front').tTot, tB = wallStack('back').tTot;
   return {
@@ -2966,7 +2990,7 @@ function rebuild(){
   booth = new THREE.Group();
   booth.name = 'booth';
 
-  const W = state.w/1000, D = state.d/1000;
+  const W = innerDims().w / 1000, D = innerDims().d / 1000;
   const doorName = 'front';
   const slatName = state.slatPos || 'back';
   const winWall = (state.winPos && state.winPos !== slatName) ? state.winPos : (slatName === 'left' ? 'right' : 'left');
@@ -3730,7 +3754,7 @@ function slatWallOfDoor(){ return 'back'; }
 function doorCenterX(){ return -(doorX0Of() + DOOR_W/2); }
 function interiorSetup(){
   /* 문 쪽에 서서 타공판 벽을 바라보는 구도 — 타공판이 옆벽이면 그 벽을 향해 돕니다. */
-  const W = state.w/1000, D = state.d/1000;
+  const W = innerDims().w / 1000, D = innerDims().d / 1000;
   const ty = 1.31;               // 눈높이 아래를 살짝 내려다보는 타깃
   const phi = 1.472;
   const slat = state.slatPos || 'back';
@@ -3750,7 +3774,7 @@ function interiorSetup(){
 }
 /* 시점 중심에서 방 안을 벗어나지 않는 최대 반경 */
 function maxInsideR(theta, phi, tx, ty, tz){
-  const W = state.w/1000, D = state.d/1000;
+  const W = innerDims().w / 1000, D = innerDims().d / 1000;
   const dir = new THREE.Vector3(
     Math.sin(theta) * Math.sin(phi),
     Math.cos(phi),
@@ -3769,7 +3793,7 @@ function maxInsideR(theta, phi, tx, ty, tz){
   return isFinite(tmax) ? Math.max(0.35, tmax - 0.05) : 2.4;
 }
 function viewSettings(name){
-  const W = state.w/1000, D = state.d/1000;
+  const W = innerDims().w / 1000, D = innerDims().d / 1000;
   const S = Math.hypot(W, D) * 0.94;
   /* 전체화면에서는 같은 부스를 조금 더 크게 담아 화면을 꽉 채웁니다 */
   const fsFocus = (fsOn && camera) ? (camera.aspect >= 1.45 ? 0.76 : (camera.aspect >= 1 ? 0.9 : 0.74)) : 1;
@@ -3786,7 +3810,7 @@ function viewSettings(name){
 /* ---- 빠른 시점 프리셋: 클릭 한 번으로 정면 외관 · 내부 코너 · 라인타공 면 · 천장 조명 ---- */
 function quickViewSettings(id){
   if (!camera) return null;
-  const W = state.w / 1000, D = state.d / 1000;
+  const W = innerDims().w / 1000, D = innerDims().d / 1000;
   const topY = H + SKIN;              // 천장 구조층까지 포함한 전체 높이
   switch (id){
     case 'front': {
@@ -4623,7 +4647,7 @@ function setView(name, force = false){
 function fitCamera(immediate){
   if (!camera) return;
   const qv = quickView ? quickViewSettings(quickView) : null;
-  const v = qv || viewSettings(state.view);
+  const v = qv || (lab.edit ? labPlaceViewSpec() : viewSettings(state.view));
   camTarget.r = v.r;
   camTarget.ty = v.ty;
   camTarget.tx = v.tx || 0;
@@ -4706,7 +4730,7 @@ const _camW = new THREE.Vector3();
 function updateInteriorVisibility(){
   const walls = parts.walls;
   if (!walls) return;
-  const W = state.w/1000, D = state.d/1000;
+  const W = innerDims().w / 1000, D = innerDims().d / 1000;
   ['front','back','left','right'].forEach(name => {
     const g = walls[name];
     if (!g) return;
@@ -4737,18 +4761,22 @@ function initControls(){
   let lastDist = 0;
 
   stageEl.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('.views, .stage-foot, a, button')) return;
+    if (e.target.closest('.views, .stage-foot, .lab-place, a, button')) return;
     stageEl.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     dragging = true;
     camAnim = 0;
     if (quickView){ quickView = ''; syncQuickViews(); }
+    /* 배치 모드 — 한 손가락 드래그는 카메라 대신 장비를 옮깁니다 */
+    if (lab.edit && pointers.size === 1) labDragStart(e);
   });
   stageEl.addEventListener('pointermove', (e) => {
     if (!pointers.has(e.pointerId)) return;
     const prev = pointers.get(e.pointerId);
     const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (lab.drag){ labDragMove(e); return; }
+    if (lab.edit && pointers.size === 1) return;   // 배치 중에는 시점이 돌지 않게
     if (pointers.size === 1){
       cam.theta -= dx * 0.0075;
       cam.phi -= dy * 0.0065;
@@ -4765,6 +4793,7 @@ function initControls(){
   });
   const end = (e) => {
     pointers.delete(e.pointerId);
+    if (lab.drag) lab.drag = null;
     if (pointers.size < 2) lastDist = 0;
     if (pointers.size === 0) dragging = false;
   };
@@ -4907,40 +4936,57 @@ const lab = {
   inst: 'vocal',
   h: 175,                 // cm
   motion: 'stand',
-  group: null,
+  group: null,            // 리그(옮기고 돌리는 단위)
+  inner: null,            // 프리셋을 만든 좌표계(부스 좌표) — 리그 안에서 피벗만큼 이동
   char: null,
   anchors: null,
   mic: null,
-  cur: null,              // 현재 캐릭터 위치·회전
+  cur: null,              // 현재 캐릭터 위치·회전 (리그 로컬)
   pose: null,             // 현재 관절 각
-  lastStatus: ''
+  lastStatus: '',
+  /* ---- 직접 배치 (2026-12-04 2차) ---- */
+  pivot: null,            // 필요 공간 사각형 중심 — 부스 좌표
+  pos: null,              // { x, z, rot } 리그 배치(부스 좌표, m·rad)
+  home: null,             // 원래 자리 — 초기화 값
+  edit: false,            // 배치 모드
+  drag: null,             // 드래그 중 { offsetX, offsetZ }
+  gauge: null,            // 키 자 (씬 레벨)
+  guide: null,            // 문 여닫이·벽 경계 바닥 표시 (씬 레벨)
+  floor: null,            // 장비 외곽·필요 공간 바닥 표시 (리그 안)
+  space: null             // 마지막 계산 결과
 };
 
-/* ---- 프리셋 표: 필요 공간은 실제 배치 + 의자 뒤 여유(300mm)로 계산한 값 ---- */
+/* ---- 프리셋 표: 필요 공간은 실제 배치 + 의자 뒤 여유(300mm)로 계산한 값
+   solid = 장비가 실제로 차지하는 외곽(부스 뒤벽 기준 mm, x는 중앙 기준) ---- */
 const LAB_INST = [
   {
     id:'vocal', name:'보컬', sub:'마이크 · 팝필터 · 보면대',
     need:{ w:1200, d:1400 }, ideal:{ w:1450, d:1700 },
+    solid:{ w:1000, d:1050, cx:-95, cz:865 },
     seatedNote:'높은 스툴에 앉은 자세'
   },
   {
     id:'digital', name:'전자피아노', sub:'88건반 · 의자',
     need:{ w:1500, d:1500 }, ideal:{ w:1800, d:1800 },
+    solid:{ w:1320, d:820, cx:0, cz:425 },
     seatedNote:'건반 앞 의자에 앉은 자세'
   },
   {
     id:'upright', name:'업라이트 피아노', sub:'1,500 × 620 · 높이 1,210',
     need:{ w:1700, d:1700 }, ideal:{ w:1900, d:1900 },
+    solid:{ w:1520, d:1300, cx:0, cz:645 },
     seatedNote:'건반 앞 의자에 앉은 자세'
   },
   {
     id:'sax', name:'색소폰', sub:'연주 공간 · 악기 스탠드',
     need:{ w:1200, d:1300 }, ideal:{ w:1450, d:1600 },
+    solid:{ w:880, d:760, cx:-110, cz:475 },
     seatedNote:'높은 스툴에 앉은 자세'
   },
   {
     id:'desk', name:'미디 책상', sub:'모니터 스피커 · 모니터 · 의자',
     need:{ w:1600, d:1600 }, ideal:{ w:1900, d:1850 },
+    solid:{ w:1420, d:1200, cx:0, cz:595 },
     seatedNote:'책상 앞 의자에 앉은 자세'
   }
 ];
@@ -5624,10 +5670,10 @@ function buildVocal(g, backZ, W, hM){
 /* ============================================================================
    배치 · 판정
    ============================================================================ */
-function labClear(){
-  if (!lab.group) return;
-  lab.group.traverse(o => {
-    if (o.isMesh || o.isLine || o.isSprite){
+function labDisposeTree(root){
+  if (!root) return;
+  root.traverse(o => {
+    if (o.isMesh || o.isLine || o.isSprite || o.isPoints){
       if (o.geometry) o.geometry.dispose();
       if (o.material){
         const ms = Array.isArray(o.material) ? o.material : [o.material];
@@ -5635,66 +5681,494 @@ function labClear(){
       }
     }
   });
-  scene.remove(lab.group);
-  lab.group = null; lab.char = null; lab.anchors = null; lab.heldSax = null;
+}
+
+function labClear(){
+  if (lab.group){ labDisposeTree(lab.group); scene.remove(lab.group); }
+  [lab.gauge, lab.guide].forEach(gr => { if (gr){ labDisposeTree(gr); scene.remove(gr); } });
+  lab.group = null; lab.inner = null; lab.char = null; lab.anchors = null; lab.heldSax = null;
+  lab.gauge = null; lab.guide = null; lab.floor = null; lab.heightGauge = null;
+}
+
+/* ============================================================================
+   직접 배치 (2차, 2026-12-04)
+   · 리그(rig) = 프리셋 한 벌(장비 + 사람). 필요 공간 사각형 중심을 피벗으로 돌립니다.
+   · 판정 = 내벽 경계 / 문 여닫이 90° 반경 / 사람이 벽에 닿는지 / 실제 남는 바닥
+   ============================================================================ */
+const LAB_PAD = 0.004;               // 내벽에서 최소 이격(m)
+const LAB_BODY_R = 0.23;             // 사람 몸통 반경(m) — 벽·문 간섭 판정
+const LAB_DOOR_LEAF = DOOR_W - 0.03; // 문짝 폭(m) — 여닫이 반경
+
+function labPivotZ(){ return 0.02 + labPreset().need.d / 2000; }
+
+/* 회전 좌표계 변환 — 리그 로컬 ↔ 부스 좌표 */
+function labPt(cx, cz, lx, lz, rot){
+  const s = Math.sin(rot), c = Math.cos(rot);
+  return { x: cx + lx * c + lz * s, z: cz - lx * s + lz * c };
+}
+function labAabbFor(rect, rot){
+  const s = Math.abs(Math.sin(rot)), c = Math.abs(Math.cos(rot));
+  return { hw: (c * rect.w + s * rect.d) / 2, hd: (s * rect.w + c * rect.d) / 2 };
+}
+function labLocalSolid(){
+  const p = labPreset(), s = p.solid, pz = labPivotZ();
+  return { x: s.cx / 1000, z: s.cz / 1000 - pz, w: s.w / 1000, d: s.d / 1000 };
+}
+function labSolidWorld(){
+  const sl = labLocalSolid();
+  const c = labPt(lab.pos.x, lab.pos.z, sl.x, sl.z, lab.pos.rot);
+  return { x: c.x, z: c.z, w: sl.w, d: sl.d, rot: lab.pos.rot };
+}
+/* 필요 공간 사각형이 내벽을 넘지 않게 잡아 줍니다 (넘으면 그 축은 가운데) */
+function labClampPos(pos){
+  const W = innerDims().w / 1000, D = innerDims().d / 1000;
+  const n = labPreset().need;
+  const a = labAabbFor({ w: n.w / 1000, d: n.d / 1000 }, pos.rot);
+  const lx = Math.max(0, W / 2 - a.hw - LAB_PAD);
+  const lz = Math.max(0, D / 2 - a.hd - LAB_PAD);
+  let rot = pos.rot;
+  while (rot > Math.PI) rot -= Math.PI * 2;
+  while (rot <= -Math.PI) rot += Math.PI * 2;
+  return { x: Math.max(-lx, Math.min(lx, pos.x)), z: Math.max(-lz, Math.min(lz, pos.z)), rot };
+}
+
+/* 문 여닫이 — 경첩에서 문짝 폭 반경으로 안쪽 90° 부채꼴 */
+function labDoorFan(){
+  const D = innerDims().d / 1000;
+  const x0 = doorX0Of();
+  const hingeLocal = state.hinge === 'right' ? (x0 + 0.015) : (x0 + DOOR_W - 0.015);
+  const hx = -hingeLocal;                       // 정면 벽은 rotY=π → 월드 x 부호 반전
+  const cx = -(x0 + DOOR_W / 2);                // 문 개구부 중심
+  return { x: hx, z: D / 2 - 0.02, r: LAB_DOOR_LEAF, sx: Math.sign(cx - hx) || 1 };
+}
+function labInFan(px, pz, f){
+  const dx = px - f.x, dz = pz - f.z;
+  if (dz > 0.005) return false;
+  if (dx * f.sx < -0.005) return false;
+  return dx * dx + dz * dz <= f.r * f.r;
+}
+function labRectFanHit(rect, fan){
+  const N = 8;
+  for (let i = 0; i <= N; i++){
+    for (let j = 0; j <= N; j++){
+      const lx = -rect.w / 2 + rect.w * i / N;
+      const lz = -rect.d / 2 + rect.d * j / N;
+      const p = labPt(rect.x, rect.z, lx, lz, rect.rot);
+      if (labInFan(p.x, p.z, fan)) return true;
+    }
+  }
+  return false;
+}
+function labPersonWorld(){
+  const ch = lab.char;
+  if (!ch || !lab.pos) return null;
+  return labPt(lab.pos.x, lab.pos.z, ch.position.x, ch.position.z, lab.pos.rot);
+}
+
+/* 배치 기준 공간 계산 — 필요 공간 여유 · 실제 남는 바닥 · 문/사람 간섭 */
+function labSpace(){
+  const W = innerDims().w / 1000, D = innerDims().d / 1000;
+  const p = labPreset(), need = p.need;
+  const a = labAabbFor({ w: need.w / 1000, d: need.d / 1000 }, (lab.pos && lab.pos.rot) || 0);
+  const px = lab.pos ? lab.pos.x : 0, pz = lab.pos ? lab.pos.z : 0;
+  const gap = {
+    left: (px - a.hw) + W / 2,
+    right: W / 2 - (px + a.hw),
+    back: (pz - a.hd) + D / 2,
+    front: D / 2 - (pz + a.hd)
+  };
+  const minGap = Math.min(gap.left, gap.right, gap.back, gap.front);
+  const sl = labLocalSolid();
+  const solidArea = sl.w * sl.d;
+  const floorArea = W * D;
+  const freeArea = Math.max(0, floorArea - solidArea);
+  const freePct = floorArea > 0 ? Math.max(0, Math.min(99, Math.round(freeArea / floorArea * 100))) : 0;
+  const fan = labDoorFan();
+  const doorHit = lab.pos ? labRectFanHit(labSolidWorld(), fan) : false;
+  const pw = labPersonWorld();
+  let personGap = 9;
+  if (pw){
+    personGap = Math.min(pw.x + W / 2, W / 2 - pw.x, pw.z + D / 2, D / 2 - pw.z) - LAB_BODY_R;
+  }
+  const fit = labFit();
+  /* 여유/적정/좁음 = 공간 판정, 문·사람 간섭은 별도 경고 배지로 함께 보여 줍니다 */
+  let status = 'ok';
+  if (!fit.fits || minGap < -0.004 || personGap < -0.05) status = 'tight';
+  else if (fit.roomy) status = 'roomy';
+  /* 문 간섭은 배치 모드이거나 문을 열었을 때만 경고로 띄웁니다 (기본 화면은 깔끔하게) */
+  const warn = [];
+  if (doorHit && (lab.edit || state.open)) warn.push('door');
+  if (personGap < 0.03) warn.push('person');
+  return { status, gap, minGap, freeArea, freePct, doorHit, personHit: false, personGap, fit, need, warn };
+}
+
+/* ---- 바닥 표시 ---- */
+function labAddLoop(parent, pts, color, dashed = false, opacity = 1, y = 0.01){
+  const geo = new THREE.BufferGeometry().setFromPoints(pts.map(q => new THREE.Vector3(q[0], y, q[1])));
+  const mat = dashed
+    ? new THREE.LineDashedMaterial({ color, dashSize: 0.075, gapSize: 0.055, transparent: true, opacity })
+    : new THREE.LineBasicMaterial({ color, transparent: true, opacity });
+  const line = new THREE.LineLoop(geo, mat);
+  if (dashed) line.computeLineDistances();
+  line.renderOrder = 3;
+  parent.add(line);
+  return line;
+}
+
+/* 리그 안 — 장비 외곽(실면적) + 필요 공간 사각형 */
+function labDrawFloor(){
+  const rig = lab.group;
+  if (!rig) return;
+  if (lab.floor){ labDisposeTree(lab.floor); rig.remove(lab.floor); }
+  const f = new THREE.Group();
+  f.name = 'lab-floor';
+  rig.add(f);
+  lab.floor = f;
+
+  const sl = labLocalSolid();
+  const solidFill = new THREE.Mesh(
+    new THREE.PlaneGeometry(sl.w, sl.d),
+    new THREE.MeshBasicMaterial({ color: 0x2E9C86, transparent: true, opacity: 0.12, depthWrite: false })
+  );
+  solidFill.rotation.x = -Math.PI / 2;
+  solidFill.position.set(sl.x, 0.006, sl.z);
+  solidFill.renderOrder = 2;
+  f.add(solidFill);
+  lab.solidFill = solidFill;
+  const hw = sl.w / 2, hd = sl.d / 2;
+  lab.solidLine = labAddLoop(f, [
+    [sl.x - hw, sl.z - hd], [sl.x + hw, sl.z - hd], [sl.x + hw, sl.z + hd], [sl.x - hw, sl.z + hd]
+  ], 0x2E9C86, false, 0.85, 0.009);
+
+  const n = labPreset().need;
+  const nw = n.w / 2000, nd = n.d / 2000;
+  lab.needLine = labAddLoop(f, [[-nw, -nd], [nw, -nd], [nw, nd], [-nw, nd]], 0x2E9C86, true, 0.95, 0.012);
+  const dotMat = new THREE.MeshBasicMaterial({ color: 0x2E9C86 });
+  lab.needDots = [];
+  [[-nw, -nd], [nw, -nd], [nw, nd], [-nw, nd]].forEach(([x, z]) => {
+    const d = new THREE.Mesh(new THREE.CircleGeometry(0.022, 12), dotMat);
+    d.rotation.x = -Math.PI / 2;
+    d.position.set(x, 0.013, z);
+    f.add(d);
+    lab.needDots.push(d);
+  });
+}
+
+/* 씬 레벨 — 내벽 경계 + 문 여닫이 반경 (배치 모드에서만 보입니다) */
+function labDrawGuide(){
+  if (lab.guide){ labDisposeTree(lab.guide); scene.remove(lab.guide); }
+  const gr = new THREE.Group();
+  gr.name = 'lab-guide';
+  scene.add(gr);
+  lab.guide = gr;
+
+  const W = innerDims().w / 1000, D = innerDims().d / 1000;
+  labAddLoop(gr, [[-W/2 + 0.03, -D/2 + 0.03], [W/2 - 0.03, -D/2 + 0.03], [W/2 - 0.03, D/2 - 0.03], [-W/2 + 0.03, D/2 - 0.03]], 0x8C7B68, true, 0.7, 0.015);
+
+  const fan = labDoorFan();
+  const seg = 26;
+  const verts = [];
+  const arc = [];
+  for (let i = 0; i <= seg; i++){
+    const t = i / seg * Math.PI / 2;
+    const x = fan.x + fan.sx * fan.r * Math.cos(t);
+    const z = fan.z - fan.r * Math.sin(t);
+    arc.push([x, z]);
+    if (i < seg){
+      verts.push(fan.x, 0.008, fan.z, x, 0.008, z,
+        fan.x + fan.sx * fan.r * Math.cos(t + Math.PI / (2 * seg)), 0.008, fan.z - fan.r * Math.sin(t + Math.PI / (2 * seg)));
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+  const fanMesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
+    color: 0xB08C46, transparent: true, opacity: 0.20, side: THREE.DoubleSide, depthWrite: false
+  }));
+  fanMesh.renderOrder = 2;
+  gr.add(fanMesh);
+  lab.fanMesh = fanMesh;
+  lab.fanArc = labAddLoop(gr, arc, 0xB08C46, false, 0.95, 0.016);
+  const hinge = new THREE.Mesh(new THREE.CircleGeometry(0.028, 14), new THREE.MeshBasicMaterial({ color: 0xB08C46 }));
+  hinge.rotation.x = -Math.PI / 2;
+  hinge.position.set(fan.x, 0.018, fan.z);
+  gr.add(hinge);
+  lab.fanHinge = hinge;
+  gr.visible = !!lab.edit;
+}
+
+/* 판정 색을 바닥 표시에 반영 */
+function labPaintFloor(sp){
+  const hex = LAB_STATUS_HEX[sp.status];
+  const warn = sp.doorHit || sp.personHit || sp.personGap < 0.015;
+  const c = new THREE.Color(warn ? 0xA63D4E : hex);
+  if (lab.solidFill) lab.solidFill.material.color.copy(c);
+  if (lab.solidLine) lab.solidLine.material.color.copy(c);
+  if (lab.needLine) lab.needLine.material.color.copy(c);
+  if (lab.needDots) lab.needDots.forEach(d => d.material.color.copy(c));
+  const fanC = new THREE.Color(sp.doorHit ? 0xA63D4E : 0xB08C46);
+  if (lab.fanMesh) lab.fanMesh.material.color.copy(fanC);
+  if (lab.fanArc) lab.fanArc.material.color.copy(fanC);
+  if (lab.fanHinge) lab.fanHinge.material.color.copy(fanC);
+}
+
+function labApplyPlace(){
+  if (!lab.group || !lab.pos) return;
+  lab.group.position.set(lab.pos.x, 0, lab.pos.z);
+  lab.group.rotation.y = lab.pos.rot;
+  lab.group.updateMatrixWorld(true);
+  const sp = labSpace();
+  lab.space = sp;
+  labPaintFloor(sp);
+  labUpdateCard();
+  labSyncPlaceUI();
+}
+
+/* ---- 배치 UI·조작 ---------------------------------------------------------- */
+function labGuidelineVisibility(){
+  if (lab.guide) lab.guide.visible = !!lab.edit;
+  const bar = $('#labPlace');
+  if (bar){ bar.hidden = !lab.edit; }
+  const btn = $('#labEditToggle');
+  if (btn) btn.setAttribute('aria-pressed', lab.edit ? 'true' : 'false');
+  const pb = document.querySelector('[data-lab-edit]');
+  if (pb) pb.setAttribute('aria-pressed', lab.edit ? 'true' : 'false');
+  document.body.classList.toggle('lab-editing', !!lab.edit);
+}
+
+function labFmtGap(v){
+  const mm = Math.round(v * 1000);
+  return mm < 0 ? '−' + Math.abs(mm) : String(mm);
+}
+function labRotDeg(){ return lab.pos ? Math.round(lab.pos.rot * 180 / Math.PI) : 0; }
+
+function labSyncPlaceUI(){
+  if (!lab.pos) return;
+  const rotDeg = labRotDeg();
+  const dx = Math.round(lab.pos.x * 1000);
+  const dz = Math.round((lab.pos.z + innerDims().d / 2000) * 1000);
+  const pv = $('#labPosVal');
+  if (pv){
+    const xTx = Math.abs(dx) < 5 ? '가운데' : (dx > 0 ? '오른쪽 ' : '왼쪽 ') + fmt(Math.abs(dx)) + 'mm';
+    pv.textContent = `${xTx} · 뒤벽에서 ${fmt(Math.max(0, dz))}mm · ${rotDeg}°`;
+  }
+  const rot = $('#labRot');
+  if (rot && document.activeElement !== rot) rot.value = String(rotDeg);
+  const rv = $('#labRotVal');
+  if (rv) rv.textContent = `${rotDeg}°`;
+  const btn = $('#labEditToggle');
+  if (btn) btn.setAttribute('aria-pressed', lab.edit ? 'true' : 'false');
+}
+
+function labSetEdit(on){
+  const next = !!on;
+  if (next === lab.edit){ labGuidelineVisibility(); labSyncPlaceUI(); return; }
+  lab.edit = next;
+  if (lab.edit){
+    lab.prevView = state.view;
+    setView('cut');            // 앞벽을 걷어 바닥이 보이게
+    labPlaceView();            // 바닥을 내려다보는 배치 시점
+  } else if (lab.prevView){
+    setView(lab.prevView, true);
+    lab.prevView = '';
+  }
+  labGuidelineVisibility();
+  labViewVisibility();
+  labSyncPlaceUI();
+  if (lab.edit) showToast('배치 모드 — 장비를 끌어 옮기고 90°씩 돌려 보세요');
+}
+
+/* 배치 시점 — 바닥이 비스듬히 보이는 3/4 탑뷰 (드래그가 정확해집니다) */
+function labPlaceViewSpec(){
+  const inn = innerDims();
+  const W = inn.w / 1000, D = inn.d / 1000;
+  const aspect = (camera && camera.aspect) || 1.6;
+  const fov = isSmall() ? 52 : 40;
+  const half = fov * Math.PI / 360;
+  const needV = 4.30 / (2 * Math.tan(half));
+  const needH = (Math.max(W, D) + 2.20) / (2 * Math.tan(half) * Math.max(0.55, aspect));
+  const r = Math.max(needV, needH) * 1.02;
+  return { theta: 0.34, phi: 0.66, r, ty: 0.72, tx: 0, tz: 0, fov };
+}
+function labPlaceView(){
+  if (!camera) return;
+  const v = labPlaceViewSpec();
+  camTarget.theta = v.theta;
+  camTarget.phi = v.phi;
+  camTarget.r = v.r;
+  camTarget.ty = v.ty;
+  camTarget.tx = 0;
+  camTarget.tz = 0;
+  camTarget.fov = v.fov;
+  quickView = '';
+  syncQuickViews();
+  camAnim = performance.now();
+}
+
+/* 배치 중에는 천장을 걷어 위에서 내려다봅니다 */
+function labViewVisibility(){
+  if (!parts) return;
+  if (lab.edit){
+    if (parts.ceiling) parts.ceiling.visible = false;
+    if (parts.cap) parts.cap.visible = false;
+    if (parts.lightGroup) parts.lightGroup.visible = false;
+    if (parts.led) parts.led.visible = false;
+    if (parts.projectGroup) parts.projectGroup.visible = false;
+  } else {
+    applyViewState();
+  }
+}
+
+function labRotate(deg){
+  if (!lab.pos) return;
+  lab.pos = labClampPos({ x: lab.pos.x, z: lab.pos.z, rot: lab.pos.rot + deg * Math.PI / 180 });
+  labApplyPlace();
+  labMeasure();
+}
+function labSetRot(deg){
+  if (!lab.pos) return;
+  lab.pos = labClampPos({ x: lab.pos.x, z: lab.pos.z, rot: deg * Math.PI / 180 });
+  labApplyPlace();
+  labMeasure();
+}
+function labNudge(dir, mm = 50){
+  if (!lab.pos) return;
+  const d = mm / 1000;
+  const v = { left: [-d, 0], right: [d, 0], front: [0, d], back: [0, -d] }[dir];
+  if (!v) return;
+  lab.pos = labClampPos({ x: lab.pos.x + v[0], z: lab.pos.z + v[1], rot: lab.pos.rot });
+  labApplyPlace();
+  labMeasure();
+}
+function labResetPlace(){
+  if (!lab.pos || !lab.home) return;
+  lab.pos = labClampPos({ x: lab.home.x, z: lab.home.z, rot: 0 });
+  labApplyPlace();
+  labMeasure();
+  showToast('원래 자리로 되돌렸습니다');
+}
+
+/* 드래그 — 바닥(y=0) 위 교점으로 옮깁니다 */
+const _labRay = new THREE.Raycaster();
+const _labNdc = new THREE.Vector2();
+const _labPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+const _labHit = new THREE.Vector3();
+function labPointerWorld(e){
+  if (!camera || !canvas) return null;
+  const r = canvas.getBoundingClientRect();
+  if (!r.width || !r.height) return null;
+  _labNdc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  _labRay.setFromCamera(_labNdc, camera);
+  return _labRay.ray.intersectPlane(_labPlane, _labHit) ? { x: _labHit.x, z: _labHit.z } : null;
+}
+function labDragStart(e){
+  if (!lab.edit || !lab.pos) return false;
+  const w = labPointerWorld(e);
+  if (!w) return false;
+  lab.drag = { dx: lab.pos.x - w.x, dz: lab.pos.z - w.z };
+  return true;
+}
+function labDragMove(e){
+  if (!lab.drag) return;
+  const w = labPointerWorld(e);
+  if (!w) return;
+  const next = labClampPos({ x: w.x + lab.drag.dx, z: w.z + lab.drag.dz, rot: lab.pos.rot });
+  if (Math.abs(next.x - lab.pos.x) > 0.0005 || Math.abs(next.z - lab.pos.z) > 0.0005){
+    lab.pos = next;
+    lab.group.position.set(next.x, 0, next.z);
+    lab.group.updateMatrixWorld(true);
+    labRefreshSoon();
+  }
+}
+function labRefreshSoon(){
+  if (lab._raf) return;
+  lab._raf = requestAnimationFrame(() => {
+    lab._raf = 0;
+    const sp = labSpace();
+    lab.space = sp;
+    labPaintFloor(sp);
+    labMeasure();
+    labUpdateCard();
+    labSyncPlaceUI();
+  });
 }
 
 function labBuild(){
   if (!scene) return;
+  const prevInst = lab._inst;
+  const prevPos = lab.pos ? { x: lab.pos.x, z: lab.pos.z, rot: lab.pos.rot } : null;
   labClear();
-  const W = state.w / 1000, D = state.d / 1000;
+  const W = innerDims().w / 1000, D = innerDims().d / 1000;
   const backZ = -D / 2;
   const g = new THREE.Group();
   g.name = 'lab-set';
   scene.add(g);
   lab.group = g;
 
+  /* 프리셋은 부스 좌표(뒤벽 기준)로 만들고, 피벗만큼 되돌려 리그 로컬로 옮깁니다 */
+  const inner = new THREE.Group();
+  inner.name = 'lab-inner';
+  g.add(inner);
+  lab.inner = inner;
+
   const id = lab.inst;
   let anchors;
-  if (id === 'vocal') anchors = buildVocal(g, backZ, W, lab.h / 100);
-  else if (id === 'digital') anchors = buildDigitalPiano(g, backZ, W);
-  else if (id === 'upright') anchors = buildUpright(g, backZ, W);
-  else if (id === 'sax') anchors = buildSaxSet(g, backZ, W);
-  else anchors = buildDesk(g, backZ);
+  if (id === 'vocal') anchors = buildVocal(inner, backZ, W, lab.h / 100);
+  else if (id === 'digital') anchors = buildDigitalPiano(inner, backZ, W);
+  else if (id === 'upright') anchors = buildUpright(inner, backZ, W);
+  else if (id === 'sax') anchors = buildSaxSet(inner, backZ, W);
+  else anchors = buildDesk(inner, backZ);
   lab.anchors = anchors;
   lab.stools = anchors.stool ? [anchors.stool] : [];
 
-  /* 캐릭터 */
+  lab.pivot = { x: 0, z: backZ + labPivotZ() };
+  inner.position.set(-lab.pivot.x, 0, -lab.pivot.z);
+
+  /* 캐릭터 — 리그에 바로 넣고 위치는 리그 로컬 좌표로 잡습니다(회전은 리그가 담당) */
   const ch = buildCharacter();
   ch.scale.setScalar(lab.h / 175);
   g.add(ch);
   lab.char = ch;
   lab.mic = null;
 
-  /* 키 높이 표시선 */
-  const hp = new THREE.Group();
-  hp.name = 'lab-height';
-  g.add(hp);
-  lab.heightGauge = hp;
+  /* 배치 위치 — 악기를 바꾸면 원래 자리, 옵션만 바꾸면 쓰던 자리 유지 */
+  const sameInst = prevInst === id;
+  let pos = sameInst && prevPos ? prevPos : { x: 0, z: lab.pivot.z, rot: 0 };
+  lab.pos = labClampPos(pos);
+  lab.home = labClampPos({ x: 0, z: lab.pivot.z, rot: 0 });
+  lab._inst = id;
+
+  /* 바닥 표시(리그) · 문 안내(씬) · 키 자(씬) */
+  labDrawFloor();
+  labDrawGuide();
+  lab.gauge = new THREE.Group();
+  lab.gauge.name = 'lab-height';
+  scene.add(lab.gauge);
+  lab.heightGauge = lab.gauge;
 
   lab.cur = null;
   lab.pose = null;
   labPlace(true);
   labMeasure();
-  labUpdateCard();
+  labApplyPlace();
+  labGuidelineVisibility();
   labSyncMotionButtons();
 }
 
-/* 캐릭터 위치·자세 */
+/* 캐릭터 위치·자세 (리그 로컬 좌표) */
 function labPlace(snap = false){
   const ch = lab.char;
   if (!ch) return;
   const p = labPreset();
   const seated = lab.motion === 'sit' || (lab.motion === 'play' && LAB_SITTING.has(p.id));
   const a = seated ? (lab.anchors.seat) : lab.anchors.stand;
-  const s = lab.h / 175;
-  const k = snap ? 1 : 0;
-  if (!lab.cur) lab.cur = { x: a.x, z: a.z, rot: a.rot, seat: seated ? 1 : 0 };
-  lab.target = { x: a.x, z: a.z, rot: a.rot, seated: seated ? 1 : 0, seatH: a.h || 0.46 };
+  const pv = lab.pivot || { x: 0, z: 0 };
+  const lx = a.x - pv.x, lz = a.z - pv.z;
+  if (!lab.cur) lab.cur = { x: lx, z: lz, rot: a.rot, seat: seated ? 1 : 0 };
+  lab.target = { x: lx, z: lz, rot: a.rot, seated: seated ? 1 : 0, seatH: a.h || 0.46 };
   if (snap){
-    ch.position.set(a.x, 0, a.z);
+    ch.position.set(lx, 0, lz);
     ch.rotation.y = a.rot;
-    lab.cur = { x: a.x, z: a.z, rot: a.rot, seat: seated ? 1 : 0 };
+    lab.cur = { x: lx, z: lz, rot: a.rot, seat: seated ? 1 : 0 };
   }
   /* 스툴 표시 */
   if (lab.stools) lab.stools.forEach(st => { st.visible = seated && lab.motion === 'sit'; });
@@ -5702,12 +6176,13 @@ function labPlace(snap = false){
 
 /* 필요 공간 판정 */
 function labFit(){
-  const W = state.w, D = state.d, p = labPreset();
+  const inner = innerDims();
+  const W = inner.w, D = inner.d, p = labPreset();
   const need = p.need, ideal = p.ideal;
   const fits = W >= need.w && D >= need.d;
   const roomy = W >= ideal.w && D >= ideal.d;
   return {
-    need, ideal, fits, roomy,
+    need, ideal, fits, roomy, inner,
     status: roomy ? 'roomy' : (fits ? 'ok' : 'tight'),
     shortW: Math.max(0, need.w - W),
     shortD: Math.max(0, need.d - D)
@@ -5715,60 +6190,44 @@ function labFit(){
 }
 function labRecommend(){
   const p = labPreset();
+  const tW = Math.round((wallStack('left').tTot + wallStack('right').tTot) * 1000);
+  const tD = Math.round((wallStack('front').tTot + wallStack('back').tTot) * 1000);
   const up = v => Math.ceil((v + 50) / 100) * 100;
-  let w = Math.max(MIN_SIDE_MM, up(p.need.w));
-  let d = Math.max(MIN_SIDE_MM, up(p.need.d));
+  /* 필요 공간은 내경 기준 — 벽 두께를 더해 외경으로 올려 잡습니다 */
+  let w = Math.max(MIN_SIDE_MM, up(p.need.w + tW));
+  let d = Math.max(MIN_SIDE_MM, up(p.need.d + tD));
   if (Math.max(w, d) < MIN_LONG_MM){
     if (w >= d) d = MIN_LONG_MM; else w = MIN_LONG_MM;
   }
   return { w, d };
 }
 
+/* 내경 필요값 → 그 값을 담는 외경 (100mm 올림) */
+function labOuterFor(inner){
+  const tW = (wallStack('left').tTot + wallStack('right').tTot) * 1000;
+  const tD = (wallStack('front').tTot + wallStack('back').tTot) * 1000;
+  const up = v => Math.ceil((v + 50) / 100) * 100;
+  return { w: Math.max(MIN_SIDE_MM, up(inner.w + tW)), d: Math.max(MIN_SIDE_MM, up(inner.d + tD)) };
+}
+
 const LAB_STATUS_LABEL = { roomy: '여유', ok: '적정', tight: '좁음' };
 const LAB_STATUS_HEX = { roomy: 0x2E9C86, ok: 0xC2A15A, tight: 0xA63D4E };
 
 /* 바닥 필요 공간 표시 + 키 표시선 */
+/* 키 자 — 부스 왼쪽 벽에 세로 눈금 + 머리 높이 수평 점선 (사람을 가리지 않게) */
 function labMeasure(){
-  if (!lab.heightGauge) return;
-  const g = lab.heightGauge;
+  if (!lab.gauge) return;
+  const g = lab.gauge;
   while (g.children.length){
     const c = g.children.pop();
     if (c.geometry) c.geometry.dispose();
     if (c.material){ if (c.material.map) c.material.map.dispose(); c.material.dispose(); }
   }
-  const D = state.d / 1000, W = state.w / 1000;
-  const backZ = -D / 2;
-  const fit = labFit();
-  const needW = fit.need.w / 1000, needD = fit.need.d / 1000;
-  const hex = LAB_STATUS_HEX[fit.status];
-  const mat = new THREE.LineDashedMaterial({ color: hex, dashSize: 0.075, gapSize: 0.055, transparent: true, opacity: 0.95 });
-  const y = 0.008;
-  const x0 = -needW / 2, x1 = needW / 2, z0 = backZ + 0.02, z1 = backZ + needD;
-  const pts = [
-    new THREE.Vector3(x0, y, z0), new THREE.Vector3(x1, y, z0),
-    new THREE.Vector3(x1, y, z0), new THREE.Vector3(x1, y, z1),
-    new THREE.Vector3(x1, y, z1), new THREE.Vector3(x0, y, z1),
-    new THREE.Vector3(x0, y, z1), new THREE.Vector3(x0, y, z0)
-  ];
-  const geo = new THREE.BufferGeometry().setFromPoints(pts);
-  const line = new THREE.LineSegments(geo, mat);
-  line.computeLineDistances();
-  line.renderOrder = 2;
-  g.add(line);
-  /* 네 모서리 점 */
-  const dotMat = new THREE.MeshBasicMaterial({ color: hex });
-  [[x0, z0], [x1, z0], [x1, z1], [x0, z1]].forEach(([x, z]) => {
-    const d = new THREE.Mesh(new THREE.CircleGeometry(0.022, 12), dotMat);
-    d.rotation.x = -Math.PI / 2;
-    d.position.set(x, y + 0.002, z);
-    g.add(d);
-  });
-
-  /* 키 자 — 왼쪽 벽에 세로 눈금 + 머리 높이 수평 점선 (캐릭터를 가리지 않게) */
-  const ch = lab.char;
-  const cx = ch ? ch.position.x : 0;
-  const cz = ch ? ch.position.z : 0;
+  const D = innerDims().d / 1000, W = innerDims().w / 1000;
   const hM = lab.h / 100;
+  const pw = labPersonWorld();
+  const cx = pw ? pw.x : 0;
+  const cz = pw ? pw.z : 0;
   const gx = -W / 2 + 0.045;
   const gz = Math.max(-D / 2 + 0.16, Math.min(D / 2 - 0.16, cz));
   const hMat = new THREE.LineDashedMaterial({ color: 0x641C26, dashSize: 0.05, gapSize: 0.035, transparent: true, opacity: 0.9 });
@@ -5778,7 +6237,7 @@ function labMeasure(){
   const hLine = new THREE.Line(hGeo, hMat);
   hLine.computeLineDistances();
   g.add(hLine);
-  /* 10cm 눈금 */
+  /* 20cm 눈금 */
   const tickMat = new THREE.LineBasicMaterial({ color: 0x641C26, transparent: true, opacity: 0.55 });
   for (let cm = 20; cm < lab.h; cm += 20){
     const yy = cm / 100;
@@ -5961,15 +6420,18 @@ function labCutView(W, D){
 }
 /* 실내 시점 — 문 쪽 왼쪽 코너에서 방 안쪽을 비스듬히 (악기·캐릭터가 한눈에) */
 function labInteriorView(W, D){
-  const camX = -W / 2 + 0.20;
-  const camZ = D / 2 - 0.20;
-  const camY = Math.min(1.58, H - 0.30);
-  const tx = W * 0.08, ty = 1.02, tz = -D / 2 + 0.34;
+  const camX = -W / 2 + 0.16;
+  const camZ = D / 2 - 0.16;
+  const camY = Math.min(1.62, H - 0.28);
+  const pw = labPersonWorld();
+  const tx = pw ? pw.x * 0.4 : 0;
+  const tz = pw ? Math.max(-D / 2 + 0.30, Math.min(D / 2 - 0.40, pw.z)) : 0;
+  const ty = 1.00;
   const dx = camX - tx, dy = camY - ty, dz = camZ - tz;
   const r = Math.hypot(dx, dy, dz);
   const theta = Math.atan2(dx, dz);
   const phi = Math.acos(Math.max(-1, Math.min(1, dy / r)));
-  return { theta, phi, r, ty, tx, tz, fov: isSmall() ? 66 : 58 };
+  return { theta, phi, r, ty, tx, tz, fov: isSmall() ? 82 : 74 };
 }
 function labCutVisibility(){
   const walls = parts.walls;
@@ -6028,6 +6490,30 @@ function labSectionHTML(){
         </div>
       </div>
 
+      <div class="lab-place-sec">
+        <div class="lab-key-h"><b>배치</b><span id="labPosVal">가운데 · 벽 쪽 0mm · 0°</span></div>
+        <div class="lab-edit-row">
+          <button type="button" class="lab-edit-btn" data-lab-edit aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9h14M5 15h14"/><circle cx="9" cy="9" r="2"/><circle cx="15" cy="15" r="2"/></svg>
+            <span>배치 모드</span>
+          </button>
+          <span class="lab-edit-hint">3D 화면에서 끌어 옮기기</span>
+        </div>
+        <div class="lab-move" role="group" aria-label="배치 미세 이동 50mm">
+          <button type="button" data-lab-move="left" title="왼쪽으로 50mm">←</button>
+          <button type="button" data-lab-move="right" title="오른쪽으로 50mm">→</button>
+          <button type="button" data-lab-move="front" title="문 쪽으로 50mm">문 쪽</button>
+          <button type="button" data-lab-move="back" title="벽 쪽으로 50mm">벽 쪽</button>
+        </div>
+        <div class="lab-rot">
+          <input type="range" id="labRot" min="-180" max="180" step="1" value="0" aria-label="배치 회전 각도">
+          <span id="labRotVal">0°</span>
+          <button type="button" data-lab-rot="-90" title="왼쪽으로 90°">↺</button>
+          <button type="button" data-lab-rot="90" title="오른쪽으로 90°">↻</button>
+        </div>
+        <button type="button" class="lab-reset" data-lab-reset>원래 자리로 초기화</button>
+      </div>
+
       <div class="lab-fit" id="labFit" aria-live="polite"></div>
     </section>`;
 }
@@ -6035,39 +6521,63 @@ function labSectionHTML(){
 function labUpdateCard(){
   const box = $('#labFit');
   if (!box) return;
-  const fit = labFit();
+  const sp = labSpace();
+  lab.space = sp;
+  const fit = sp.fit, need = sp.need, inner = fit.inner;
   const p = labPreset();
   const rec = labRecommend();
-  const label = LAB_STATUS_LABEL[fit.status];
+  const idealOuter = labOuterFor(fit.ideal);
+  const label = LAB_STATUS_LABEL[sp.status];
+  const rotDeg = labRotDeg();
   let msg;
-  if (fit.status === 'tight'){
+  if (!fit.fits){
     const bits = [];
     if (fit.shortW) bits.push(`가로 ${fmt(fit.shortW)}mm`);
     if (fit.shortD) bits.push(`세로 ${fmt(fit.shortD)}mm`);
-    msg = `${p.name}에 필요한 공간은 ${fmt(fit.need.w)} × ${fmt(fit.need.d)}입니다. 지금 규격은 ${bits.join(' · ')} 부족합니다.`;
-  } else if (fit.status === 'ok'){
-    msg = `${p.name}는 들어갑니다. 다만 의자 뒤 여유를 넉넉히 두려면 ${fmt(fit.ideal.w)} × ${fmt(fit.ideal.d)}을 권합니다.`;
+    msg = `${p.name}에 필요한 공간(내경)은 ${fmt(need.w)} × ${fmt(need.d)}입니다. 지금 내경 ${fmt(inner.w)} × ${fmt(inner.d)}은 ${bits.join(' · ')} 부족합니다.`;
+  } else if (sp.doorHit && (lab.edit || state.open)){
+    msg = `문 여닫이 90° 반경과 겹칩니다. 문 쪽에서 조금 안쪽으로 옮겨 주세요.`;
+  } else if (sp.personHit){
+    msg = `사람 자리가 문 여닫이 반경에 걸립니다. 배치를 조금 옮겨 주세요.`;
+  } else if (sp.personGap < 0.03){
+    msg = `사람이 벽에 닿습니다. 가운데 쪽으로 조금 옮겨 주세요.`;
+  } else if (sp.status === 'ok'){
+    msg = `${p.name}는 들어갑니다. 의자 뒤 여유를 넉넉히 두려면 외경 ${fmt(idealOuter.w)} × ${fmt(idealOuter.d)}(내경 ${fmt(fit.ideal.w)} × ${fmt(fit.ideal.d)})을 권합니다.`;
   } else {
-    msg = `${p.name}는 지금 규격에서 여유롭습니다. 의자 뒤 여유 300mm까지 계산한 값입니다.`;
+    msg = `${p.name}는 지금 내경에서 여유롭습니다. 의자 뒤 여유 300mm까지 계산한 값입니다.`;
   }
-  const recBtn = (fit.status === 'tight')
-    ? `<button type="button" class="lab-rec" data-lab-rec="1">추천 사이즈: ${fmt(rec.w)} × ${fmt(rec.d)}으로 키우기 <span aria-hidden="true">→</span></button>`
-    : (fit.status === 'ok'
-        ? `<button type="button" class="lab-rec ghost" data-lab-rec="1">여유 있게: ${fmt(fit.ideal.w)} × ${fmt(fit.ideal.d)}로 키우기</button>`
+  const recBtn = (sp.status === 'tight' && !fit.fits)
+    ? `<button type="button" class="lab-rec" data-lab-rec="1">추천 외경: ${fmt(rec.w)} × ${fmt(rec.d)}으로 키우기 <span aria-hidden="true">→</span></button>`
+    : (sp.status === 'ok'
+        ? `<button type="button" class="lab-rec ghost" data-lab-rec="ideal">여유 있게: 외경 ${fmt(idealOuter.w)} × ${fmt(idealOuter.d)}로 키우기</button>`
         : '');
+  const gaps = (lab.pos && sp.gap)
+    ? `<div class="lab-gaps" aria-label="필요 공간 여유">
+        <span>앞 <b>${labFmtGap(sp.gap.front)}</b></span>
+        <span>뒤 <b>${labFmtGap(sp.gap.back)}</b></span>
+        <span>좌 <b>${labFmtGap(sp.gap.left)}</b></span>
+        <span>우 <b>${labFmtGap(sp.gap.right)}</b></span>
+        <em>mm</em>
+      </div>`
+    : '';
   box.innerHTML = `
     <div class="lab-fit-h">
-      <span class="lab-badge ${fit.status}">${label}</span>
-      <b>내경 ${fmt(state.w)} × ${fmt(state.d)}</b>
+      <span class="lab-badge ${sp.status}">${label}</span>
+      <b>외경 ${fmt(state.w)} × ${fmt(state.d)}</b>
+      ${sp.warn && sp.warn.length ? sp.warn.map(w => `<span class="lab-warn-badge ${w === 'door' ? 'soft' : ''}">${w === 'door' ? '문짝 닿음' : '사람 닿음'}</span>`).join('') : ''}
+      <span class="lab-rot-tag">${rotDeg}°</span>
     </div>
+    <p class="lab-inner-n">실제 내경 <b>${fmt(inner.w)} × ${fmt(inner.d)}</b> 기준</p>
     <p class="lab-fit-n">${msg}</p>
+    ${gaps}
+    <p class="lab-free">배치 기준 실제 남는 바닥 <b>${sp.freeArea.toFixed(2)}㎡</b> · 여유 ${sp.freePct}%</p>
     ${recBtn}
   `;
   const hud = $('#labHud');
   if (hud){
-    hud.innerHTML = `<b>${p.name}</b><i>필요 ${fmt(fit.need.w)} × ${fmt(fit.need.d)}</i><span class="lab-badge ${fit.status}">${label}</span>`;
+    hud.innerHTML = `<b>${p.name}</b><i>필요(내경) ${fmt(need.w)} × ${fmt(need.d)}</i><span class="lab-badge ${sp.status}">${label}</span>`;
   }
-  lab.lastStatus = fit.status;
+  lab.lastStatus = sp.status;
 }
 
 function labSyncMotionButtons(){
@@ -6095,7 +6605,7 @@ function labSetMotion(m){
   lab.motion = m;
   labPlace(false);
   labSyncMotionButtons();
-  labUpdateCard();
+  labRefreshSoon();
 }
 function labSetHeight(v){
   lab.h = Math.max(155, Math.min(190, Math.round(v)));
@@ -6110,9 +6620,9 @@ function labSetHeight(v){
     labPlace(false);
   }
 }
-function labApplyRecommend(){
+function labApplyRecommend(mode){
   const fit = labFit();
-  const rec = (fit.status === 'tight') ? labRecommend() : { w: fit.ideal.w, d: fit.ideal.d };
+  const rec = (mode === 'ideal' || fit.status !== 'tight') ? labOuterFor(fit.ideal) : labRecommend();
   state.w = rec.w; state.d = rec.d; state.model = 'custom';
   syncUI();
   rebuild();
@@ -6121,17 +6631,54 @@ function labApplyRecommend(){
 
 function initLabUI(){
   const panelEl = $('#panelBody');
-  panelEl.addEventListener('click', e => {
+  const onClick = e => {
     const inst = e.target.closest('[data-lab-inst]');
     if (inst){ labSetInst(inst.dataset.labInst); return; }
     const mo = e.target.closest('[data-lab-motion]');
     if (mo){ labSetMotion(mo.dataset.labMotion); return; }
     const rec = e.target.closest('[data-lab-rec]');
-    if (rec){ labApplyRecommend(); return; }
+    if (rec){ labApplyRecommend(rec.dataset.labRec); return; }
+    const ed = e.target.closest('[data-lab-edit]');
+    if (ed){ labSetEdit(!lab.edit); return; }
+    const mv = e.target.closest('[data-lab-move]');
+    if (mv){ labNudge(mv.dataset.labMove); return; }
+    const rt = e.target.closest('[data-lab-rot]');
+    if (rt){ labRotate(+rt.dataset.labRot); return; }
+    const rs = e.target.closest('[data-lab-reset]');
+    if (rs){ labResetPlace(); return; }
+  };
+  panelEl.addEventListener('click', onClick);
+
+  /* 스테이지 위 배치 바 + 배치 토글 */
+  const foot = $('#stage');
+  if (foot) foot.addEventListener('click', e => {
+    const ed = e.target.closest('[data-lab-edit]');
+    if (ed){ labSetEdit(!lab.edit); return; }
+    const mv = e.target.closest('[data-lab-move]');
+    if (mv){ labNudge(mv.dataset.labMove); return; }
+    const rt = e.target.closest('[data-lab-rot]');
+    if (rt){ labRotate(+rt.dataset.labRot); return; }
+    const rs = e.target.closest('[data-lab-reset]');
+    if (rs){ labResetPlace(); return; }
+    const dn = e.target.closest('[data-lab-done]');
+    if (dn){ labSetEdit(false); return; }
   });
+
   const sl = $('#labH');
   if (sl) sl.addEventListener('input', () => labSetHeight(+sl.value));
+  const rot = $('#labRot');
+  if (rot) rot.addEventListener('input', () => labSetRot(+rot.value));
+  addEventListener('keydown', e => {
+    if (!lab.edit || !lab.pos) return;
+    if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    const step = e.shiftKey ? 200 : 50;
+    const map = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'front', ArrowDown: 'back' };
+    if (map[e.key]){ e.preventDefault(); labNudge(map[e.key], step); }
+    else if (e.key.toLowerCase() === 'r'){ e.preventDefault(); labRotate(90); }
+    else if (e.key === 'Escape'){ labSetEdit(false); }
+  });
   labSyncMotionButtons();
+  labGuidelineVisibility();
 }
 
 
@@ -6164,10 +6711,23 @@ function start(){
   window.__labSetInst = labSetInst;
   window.__labSetMotion = labSetMotion;
   window.__labSetHeight = labSetHeight;
-  window.__labGet = () => ({ inst: lab.inst, h: lab.h, motion: lab.motion,
-    status: labFit().status, need: labFit().need, rec: labRecommend(),
-    charPos: lab.char ? lab.char.position.toArray() : null,
-    charRotY: lab.char ? lab.char.rotation.y : null });
+  window.__labGet = () => {
+    const sp = labSpace();
+    return { inst: lab.inst, h: lab.h, motion: lab.motion,
+      status: sp.status, need: sp.fit.need, rec: labRecommend(),
+      pos: lab.pos ? { x: +lab.pos.x.toFixed(3), z: +lab.pos.z.toFixed(3), rot: +labRotDeg() } : null,
+      gap: sp.gap ? { front: +sp.gap.front.toFixed(3), back: +sp.gap.back.toFixed(3), left: +sp.gap.left.toFixed(3), right: +sp.gap.right.toFixed(3) } : null,
+      freePct: sp.freePct, freeArea: +sp.freeArea.toFixed(2),
+      doorHit: sp.doorHit, personHit: sp.personHit,
+      edit: lab.edit,
+      charPos: lab.char ? lab.char.position.toArray() : null,
+      charWorld: labPersonWorld(),
+      charRotY: lab.char ? lab.char.rotation.y : null };
+  };
+  window.__labSetEdit = labSetEdit;
+  window.__labRotate = labRotate;
+  window.__labReset = labResetPlace;
+  window.__labNudge = labNudge;
   window.__beo = { THREE, scene, camera, renderer, lab, lift: LAB_ARM_LIFT, state, rebuild, setView, cam, camTarget,
                    applyQuickView, quickViewSettings,
     simSpec, simQueryStr, blueprintHref, specSummary, leadMemoText, readSlots,
