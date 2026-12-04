@@ -3622,7 +3622,9 @@ function acCloudMaterial(){
   const bump = set.bump.clone(); bump.userData._clone = true; bump.needsUpdate = true;
   [map, bump].forEach(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; });
   map.repeat.set(1/0.7, 1/0.7); bump.repeat.copy(map.repeat);
-  return stdMat({ color: 0xB3AA9B, map, bumpMap: bump, bumpScale: 0.0026, roughness: 0.98, envMapIntensity: 0.32 });
+  /* 천장 바로 아래에 매달린 판이라 위에서 볼 때 윗면이 새까맣게 죽지 않게 아주 옅은 자체광 */
+  return stdMat({ color: 0xB3AA9B, map, bumpMap: bump, bumpScale: 0.0026, roughness: 0.98, envMapIntensity: 0.32,
+                  emissive: new THREE.Color(0x2A2620), emissiveIntensity: 0.55 });
 }
 /* 모서리에 세우는 삼각 기둥 — (0,0) 모서리에서 +x 로 lx, +z 로 lz, 높이 h */
 function acPrismGeo(lx, lz, h){
