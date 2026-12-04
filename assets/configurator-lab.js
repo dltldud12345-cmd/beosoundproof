@@ -5208,7 +5208,7 @@ function buildCharacter(){
   }));
   /* 앞머리 — 한 덩어리를 살짝 기울여 한쪽으로 흐르는 결 (자로 자른 선이 보이지 않게) */
   const fringe = labShell(0.1005, M.hair, {
-    ps: FR - Math.PI * 0.62, pl: Math.PI * 1.24, ts: Math.PI * 0.250, tl: Math.PI * 0.170,
+    ps: FR - Math.PI * 0.76, pl: Math.PI * 1.52, ts: Math.PI * 0.250, tl: Math.PI * 0.170,
     pos: [0, 0.118, -0.004], scale: [0.94, 1.14, 1.04]
   });
   fringe.rotation.z = 0.085;
@@ -5216,8 +5216,8 @@ function buildCharacter(){
   head.add(fringe);
 
   /* ---- 스튜디오 헤드폰 (아이보리 밴드 · 버건디 패드) ---- */
-  const band = new THREE.Mesh(new THREE.TorusGeometry(0.112, 0.0108, 10, 36, Math.PI), M.band);
-  band.position.set(0, 0.108, -0.004);
+  const band = new THREE.Mesh(new THREE.TorusGeometry(0.108, 0.0105, 10, 36, Math.PI), M.band);
+  band.position.set(0, 0.110, -0.004);
   band.scale.set(1, 1, 1.38);
   band.castShadow = true;
   head.add(band);
