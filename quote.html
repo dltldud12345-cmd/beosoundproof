@@ -652,10 +652,11 @@
       </div>
 
       <div class="subopt">
-        <span class="lb">조명 — COB 매립등 2구 · 레일등</span>
+        <span class="lb">조명 — COB 매립등 2구 · 레일등 · 레일등 ㄷ자</span>
         <div class="chips" id="light-chips">
           <label class="chip"><input type="radio" name="light" value="COB 매립등 2구 (주백색 4000K)" checked><span>COB 매립등 2구 (주백색 4000K)</span></label>
           <label class="chip"><input type="radio" name="light" value="레일등"><span>레일등</span></label>
+          <label class="chip"><input type="radio" name="light" value="레일등 ㄷ자 (3면)"><span>레일등 ㄷ자 (3면)</span></label>
           <label class="chip"><input type="radio" name="light" value="상담 후 결정"><span>상담 후 결정</span></label>
         </div>
         <p class="hint" id="light-rule">매립등은 <b>주백색(4000K)</b> 2구로 시공합니다. 원하시면 <b>레일등</b>으로 바꾸실 수 있습니다.</p>
@@ -1061,13 +1062,20 @@
   var FIN_MM = 110;
   var LIGHT_COB = "COB 매립등 2구 (주백색 4000K)";
   var LIGHT_RAIL = "레일등";
+  var LIGHT_RAIL_U = "레일등 ㄷ자 (3면)";   /* 문 쪽 제외 3면 · 도면 rail_u */
   var lightAuto = true;   // 규격 때문에 자동으로 정해진 선택인지(사용자가 직접 누르면 false)
 
   function lightInputs(){
     return {
       cob: document.querySelector('input[name="light"][value="' + LIGHT_COB + '"]'),
-      rail: document.querySelector('input[name="light"][value="' + LIGHT_RAIL + '"]')
+      rail: document.querySelector('input[name="light"][value="' + LIGHT_RAIL + '"]'),
+      railU: document.querySelector('input[name="light"][value="' + LIGHT_RAIL_U + '"]')
     };
+  }
+  function selectedLight(){
+    var list = document.querySelectorAll('input[name="light"]');
+    for (var i = 0; i < list.length; i++){ if (list[i].checked) return list[i].value; }
+    return LIGHT_COB;
   }
   function selectedDims(){
     var key = checkedValue("spec");
@@ -1095,14 +1103,17 @@
     var lineLen = lineLenOf(dim);
     var needRail = lineLen >= LIGHT_RAIL_MIN_MM;
     var lbl = inp.cob.closest("label");
+    var cur = selectedLight();
+    /* 레일등과 레일등 ㄷ자는 같은 레일 계열 — 규격이 커져도 고른 쪽을 그대로 둡니다 */
+    var railLike = cur === LIGHT_RAIL || cur === LIGHT_RAIL_U;
     if (needRail){
       inp.cob.disabled = true;
       if (lbl) lbl.classList.add("off");
-      if (!inp.rail.checked){ inp.rail.checked = true; lightAuto = true; }
+      if (!railLike){ inp.rail.checked = true; lightAuto = true; }
     } else {
       inp.cob.disabled = false;
       if (lbl) lbl.classList.remove("off");
-      if (lightAuto && inp.rail.checked) inp.cob.checked = true;
+      if (lightAuto && railLike) inp.cob.checked = true;
     }
     var rule = $("light-rule");
     if (rule) rule.innerHTML = needRail
@@ -1555,7 +1566,7 @@
   }
 
   var lm = q.get("lm");
-  pickRadio("light", lm === "rail" ? "레일등" : "COB 매립등 2구 (주백색 4000K)");
+  pickRadio("light", lm === "rail_u" ? "레일등 ㄷ자 (3면)" : (lm === "rail" ? "레일등" : "COB 매립등 2구 (주백색 4000K)"));
   pickRadio("cen", q.get("lt") === "6500" ? "주광색 (6500K)" : "주백색 (4000K)");
 
   var WIN = {
@@ -1574,7 +1585,7 @@
   if (w && d) bits.push(w.toLocaleString("ko-KR") + "×" + d.toLocaleString("ko-KR"));
   if (bb) bits.push(bb);
   if (sl) bits.push(sl + (q.get("lf") ? "·" + (WALL[q.get("lf")] || "") : ""));
-  bits.push(lm === "rail" ? "레일등" : "COB 2구");
+  bits.push(lm === "rail_u" ? "레일등 ㄷ자(3면)" : (lm === "rail" ? "레일등" : "COB 2구"));
   if (q.get("fl")) bits.push(q.get("fl"));
   if (ws && WIN[ws]) bits.push(ws === "double1200" ? "이중창" : "시창");
   if (q.get("pj") === "in") bits.push("프로젝트창");

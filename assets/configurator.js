@@ -19,7 +19,7 @@ const PRICE = {
   areaRate: null,
   artboard:{ beige: null, white: null, gray_l: null, charcoal: null, black: null },
   slat:    { oak: null, walnut: null, white: null, whitewash: null, maple: null, teak: null, ash: null, dark: null },
-  light:   { cob4000: null, rail: null },
+  light:   { cob4000: null, rail: null, rail_u: null },
   floor:   { oak: null, pine: null },
   door:    { left: null, center: null, right: null },
   window1: null,
@@ -65,10 +65,13 @@ const SLAT = [
   { v:'ash',      label:'애쉬 오크',   hex:'#B5A896', grain:'#7C6E5B', code:'007' },
   { v:'dark',     label:'다크 월넛',   hex:'#5B483A', grain:'#2E2018', code:'008' }
 ];
-/* 매립등은 주백색 4000K 고정 · 레일등은 라인타공 면 내부 2,100mm 이상의 기본값 */
+/* 매립등은 주백색 4000K 고정 · 레일등은 라인타공 면 내부 2,100mm 이상의 기본값
+   레일등 ㄷ자(rail_u)는 문 쪽을 뺀 3면 시공 — 도면 A-101·A-102·A-105 와 같은 기준
+   (벽 안쪽면 400mm 이격 · ㄱ자 코너 2 · 스팟 500mm당 1개). 2026-12-04 대표님 승인. */
 const LIGHT = [
   { v:'cob4000', label:'COB 매립등 4000K', sub:'2구 · 주백색', temp:4000 },
-  { v:'rail',    label:'레일등',           sub:'대형 공간',   temp:4000 }
+  { v:'rail',    label:'레일등',           sub:'대형 공간',   temp:4000 },
+  { v:'rail_u',  label:'레일등 ㄷ자',      sub:'3면 · 400 이격', temp:4000 }
 ];
 const LEDTEMP = [
   { v:'4000', label:'주백색 4000K', hex:'#FFEFD0', light:'#FFE1B8', wash:'#FFE3BF' },
@@ -210,10 +213,33 @@ function railLenMM(){
   return Math.max(400, Math.min(want, len - 80));
 }
 function railHeadCount(lenMM){ return Math.max(2, Math.round(lenMM / 500)); }
+
+/* ---- 레일등 ㄷ자 배치 (2026-12-04 대표님 승인 · blueprint railU 와 같은 기준) ----
+   문(정면, +Z) 쪽을 뺀 좌·뒤·우 3면을 벽 안쪽면에서 400mm 이격.
+   뒤 레일은 좌·우 이격선 교차점 사이(내부 폭 − 800),
+   좌·우 레일은 그 교차점에서 문 쪽 안쪽면 100mm 앞까지(내부 깊이 − 500).
+   스팟 헤드는 각 변 500mm당 1개(최소 1개). 좌표는 부스 로컬(m). */
+function railUPlan(){
+  const W = state.w/1000, D = state.d/1000;
+  const INSET = 0.40, END = 0.10;
+  const X0 = -W/2 + INSET, X1 = W/2 - INSET;
+  const Z0 = -D/2 + INSET, Z1 = D/2 - INSET;
+  const mk = (k, x0, z0, x1, z1, ax, az) => {
+    const len = Math.hypot(x1-x0, z1-z0);
+    return { k, x0, z0, x1, z1, len, ax, az,
+             heads: Math.max(1, Math.round(len*1000/500)) };
+  };
+  const runs = [
+    mk('left',  X0, Z0, X0, Math.max(Z0 + 0.1, D/2 - END), -1, 0),
+    mk('back',  X0, Z0, X1, Z0, 0, -1),
+    mk('right', X1, Z0, X1, Math.max(Z0 + 0.1, D/2 - END), 1, 0)
+  ];
+  return { W, D, INSET, END, runs, heads: runs.reduce((a,r)=> a + r.heads, 0) };
+}
 function enforceLightRule(){
   if (railRequired()){
-    if (state.light !== 'rail'){ state.light = 'rail'; lightAuto = true; }
-  } else if (lightAuto && state.light === 'rail'){
+    if (state.light !== 'rail' && state.light !== 'rail_u'){ state.light = 'rail'; lightAuto = true; }
+  } else if (lightAuto && (state.light === 'rail' || state.light === 'rail_u')){
     state.light = 'cob4000';
   }
 }
@@ -252,7 +278,7 @@ function specSummary(sp){
     `${fmt(fit.w)}×${fmt(fit.d)}`,
     `아트보드 ${a.label}`,
     `타공 ${s.label}·${WALL_LABEL[sp.sp] || '후면'}`,
-    sp.light === 'rail' ? '레일등' : 'COB 2구',
+    sp.light === 'rail' ? '레일등' : (sp.light === 'rail_u' ? '레일등 ㄷ자(3면)' : 'COB 2구'),
     `중앙등 ${sp.lt === '6500' ? '6500K' : '4000K'}`,
     `마루 ${f.label}`,
     `문 ${d.label}·${sp.hg === 'left' ? '좌경첩' : '우경첩'}`,
@@ -270,7 +296,7 @@ function simQueryStr(sp){
   q.set('w', sp.w); q.set('d', sp.d);
   if (GRADE_Q[sp.model]) q.set('gr', GRADE_Q[sp.model]);
   q.set('da', sp.door); q.set('hg', sp.hg); q.set('lf', sp.sp);
-  q.set('lm', sp.light === 'rail' ? 'rail' : 'cob');
+  q.set('lm', sp.light === 'rail_u' ? 'rail_u' : (sp.light === 'rail' ? 'rail' : 'cob'));
   if (sp.win && sp.win !== 'none'){ q.set('ws', sp.win); q.set('wc', '1'); q.set('wn', sp.wp); }
   if (sp.pr === 'in') q.set('pj', 'in');
   q.set('bb', pick(ARTBOARD, sp.ab).label);
@@ -354,7 +380,7 @@ function applyQueryParams(){
     ab: byLabel(ARTBOARD, q.get('bb')) || state.artboard,
     sl: byLabel(SLAT, q.get('sl')) || state.slat,
     sp: q.get('lf') || state.slatPos,
-    light: (q.get('lm') === 'rail' || q.get('lm') === 'cob') ? (q.get('lm') === 'rail' ? 'rail' : 'cob4000') : state.light,
+    light: (q.get('lm') === 'rail' || q.get('lm') === 'cob' || q.get('lm') === 'rail_u') ? (q.get('lm') === 'rail' ? 'rail' : (q.get('lm') === 'rail_u' ? 'rail_u' : 'cob4000')) : state.light,
     lt: q.get('lt') === '6500' ? '6500' : '4000',
     fl: byLabel(FLOOR, q.get('fl')) || state.floor,
     door: DOORS.some(x => x.v === q.get('da')) ? q.get('da') : state.door,
@@ -364,7 +390,7 @@ function applyQueryParams(){
     pr: q.get('pj') === 'in' ? 'in' : 'none'
   });
   /* 조명 방식이 파라미터로 명시되면 그 값을 그대로 존중 — 자동 규칙이 처음부터 덮지 않게 */
-  if (q.get('lm') === 'rail' || q.get('lm') === 'cob') lightAuto = false;
+  if (q.get('lm') === 'rail' || q.get('lm') === 'cob' || q.get('lm') === 'rail_u') lightAuto = false;
 }
 /* 관리자·견적 안내 링크가 3D 뷰로 바로 열어 달라고 하면 그 뷰로 시작한다.
    view=3d(또는 exterior/interior/door/top) · 파라미터가 없으면 3D 기본 */
@@ -488,7 +514,7 @@ function buildPanel(){
           ${LEDTEMP.map(t => `<button type="button" data-group="ledTemp" data-value="${t.v}" aria-pressed="false">${t.label}</button>`).join('')}
         </div>
       </div>
-      <p class="note" id="lightNote">COB 매립등 2구를 주백색 4000K로 시공합니다. 라인타공 면 내부 2,100mm 이상은 레일등이 기본입니다.</p>
+      <p class="note" id="lightNote">COB 매립등 2구를 주백색 4000K로 시공합니다. 라인타공 면 내부 2,100mm 이상은 레일등이 기본이고, 레일등 ㄷ자는 문 쪽을 뺀 3면 시공입니다.</p>
     </section>
 
     <section class="sec">
@@ -632,7 +658,7 @@ function syncAccValues(){
     size: `${modelName()} ${dimText()}`,
     artboard: a.label,
     slat: `${s.label} · ${WALL_LABEL[state.slatPos || 'back']}`,
-    light: state.light === 'rail' ? '레일등' : 'COB 2구 · 4000K',
+    light: state.light === 'rail' ? '레일등' : (state.light === 'rail_u' ? '레일등 ㄷ자' : 'COB 2구 · 4000K'),
     floor: f.label,
     option: `문 ${(DOORS.find(d => d.v === state.door) || DOORS[0]).label}` +
       (state.window === 'none' ? ' · 시창 없음' : ` · ${winSpec.isDouble ? '이중창' : winSpec.label}`) +
@@ -798,7 +824,7 @@ function renderCompare(){
     ['규격', sp => `${fmt(sp.w)} × ${fmt(sp.d)}`],
     ['아트보드', sp => pick(ARTBOARD, sp.ab).label],
     ['라인타공', sp => `${pick(SLAT, sp.sl).label} · ${WALL_LABEL[sp.sp] || '후면'}`],
-    ['조명', sp => sp.light === 'rail' ? '레일등' : 'COB 2구 4000K'],
+    ['조명', sp => sp.light === 'rail' ? '레일등' : (sp.light === 'rail_u' ? '레일등 ㄷ자(3면)' : 'COB 2구 4000K')],
     ['중앙등', sp => sp.lt === '6500' ? '주광색 6500K' : '주백색 4000K'],
     ['바닥 마루', sp => pick(FLOOR, sp.fl).label],
     ['문 · 경첩', sp => `${(DOORS.find(d => d.v === sp.door) || DOORS[0]).label} · ${sp.hg === 'left' ? '좌경첩' : '우경첩'}`],
@@ -833,7 +859,7 @@ function specRows(){
   rows.push({ k:'몰딩', v:mold.label, chg:false, chip:mold.hex, sub:'아트보드 색 연동 자동' });
   const slatPosLabel = state.slatPos === 'left' ? '좌측' : (state.slatPos === 'right' ? '우측' : '후면');
   rows.push({ k:'라인타공', v:`${s.label} · ${slatPosLabel}` + (s.code ? ` (${s.code})` : ''), chg:(state.slat !== DEFAULTS.slat || (state.slatPos && state.slatPos !== 'back')), chip:s.hex, sub:'1면' });
-  rows.push({ k:'조명', v:(state.light === 'rail' ? '레일등' : 'COB 매립등 2구 · 주백색 4000K'), chg:state.light !== defaultLight(), chip:'', sub:(state.light === 'rail' ? (railRequired() ? '내부 '+fmt(slatLineLen())+'mm · 자동 레일' : '천장 트랙') : '') });
+  rows.push({ k:'조명', v:(state.light === 'rail' ? '레일등' : (state.light === 'rail_u' ? '레일등 ㄷ자 · 3면' : 'COB 매립등 2구 · 주백색 4000K')), chg:state.light !== defaultLight(), chip:'', sub:(state.light === 'rail_u' ? '문 쪽 제외 · 400 이격 · 스팟 '+railUPlan().heads+'개' : (state.light === 'rail' ? (railRequired() ? '내부 '+fmt(slatLineLen())+'mm · 자동 레일' : '천장 트랙') : '')) });
   rows.push({ k:'중앙등', v:pick(LEDTEMP, state.ledTemp).label, chg:state.ledTemp !== DEFAULTS.ledTemp, chip:pick(LEDTEMP, state.ledTemp).hex, sub:'천장 원형' });
   rows.push({ k:'바닥', v:f.label, chg:state.floor !== DEFAULTS.floor, chip:f.hex, sub:'강화마루' });
   rows.push({ k:'문', v:`${d.label} · ${state.hinge === 'right' ? '우경첩' : '좌경첩'}`, chg:(state.door !== DEFAULTS.door || state.hinge !== 'right'), chip:'', sub:'시스템도어' });
@@ -889,7 +915,7 @@ function syncUI(){
   });
   const lockRail = railRequired();
   panel.querySelectorAll('[data-group="light"]').forEach(b => {
-    const lock = lockRail && b.dataset.value !== 'rail';
+    const lock = lockRail && b.dataset.value === 'cob4000';
     b.disabled = lock;
     b.setAttribute('aria-disabled', lock ? 'true' : 'false');
   });
@@ -897,7 +923,9 @@ function syncUI(){
     ? '라인타공 면 내부 ' + fmt(slatLineLen()) + 'mm(2,100mm 이상)은 레일등(천장 트랙)으로 시공합니다. COB 매립등은 이 규격에서 선택할 수 없습니다.'
     : (state.light === 'rail'
         ? '레일등을 선택하셨습니다. COB 매립등 2구(주백색 4000K)로 바꾸실 수 있습니다.'
-        : 'COB 매립등 2구를 주백색 4000K로 시공합니다. 원하시면 레일등으로 바꾸실 수 있습니다.');
+        : (state.light === 'rail_u'
+            ? '레일등 ㄷ자 — 문 쪽을 뺀 좌·뒤·우 3면에 벽 안쪽면 400mm 이격으로 3줄을 깝니다. ㄱ자 코너 2개 · 스팟 ' + railUPlan().heads + '개 + 중앙등 1구.'
+            : 'COB 매립등 2구를 주백색 4000K로 시공합니다. 원하시면 레일등으로 바꾸실 수 있습니다.'));
   panel.querySelectorAll('[data-preset]').forEach(b => {
     const p = PRESETS.find(x => x.id === b.dataset.preset);
     const on = p && Object.keys(p.set).every(k => state[k] === p.set[k]);
@@ -965,7 +993,7 @@ function updateLegend(){
     <span class="lg"><i style="background:${a.hex}"></i>아트보드 ${a.label}</span>
     <span class="lg"><i style="background:${s.hex}"></i>라인타공 ${s.label}</span>
     <span class="lg"><i style="background:${f.hex}"></i>마루 ${f.label}</span>
-    <span class="lg"><i style="background:${state.light === 'rail' ? '#C9CDD1' : '#FFF1DC'}"></i>${state.light === 'rail' ? '레일등' : 'COB 4000K'}</span>`;
+    <span class="lg"><i style="background:${state.light === 'rail' || state.light === 'rail_u' ? '#C9CDD1' : '#FFF1DC'}"></i>${state.light === 'rail' ? '레일등' : (state.light === 'rail_u' ? '레일등 ㄷ자' : 'COB 4000K')}</span>`;
 }
 
 /* ---- 사양 텍스트 (복사/전달) ---- */
@@ -1174,6 +1202,7 @@ function initActions(){
   if (dt) dt.addEventListener('click', () => {
     state.open = !state.open;
     syncUI();
+    invalidate();   // 문 여닫이 애니메이션은 프레임 루프가 이어서 그립니다
   });
   $('#hsToggle').addEventListener('click', (e) => {
     const b = e.currentTarget;
@@ -1181,6 +1210,7 @@ function initActions(){
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
     hotspots.forEach(h => { if (!on) h.el.classList.remove('on'); });
     hotspotOn = on;
+    invalidate();
   });
 
   /* ⛶ 전체화면 토글 */
@@ -1888,6 +1918,10 @@ function initScene(){
   renderer.toneMappingExposure = TUNE.exposure;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  /* 그림자맵은 매 프레임 다시 그리지 않습니다 — 구조·조명·벽 가시성·문 여닫이가
+     바뀔 때만 shadowMap.needsUpdate 로 한 번 계산합니다 (2026-12-04 대표님 승인 #921) */
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
   maxAniso = renderer.capabilities.getMaxAnisotropy();
 
   scene = new THREE.Scene();
@@ -2734,6 +2768,12 @@ function buildRoundLed(){
 /* ---- 조명 배치 계획 (천장 홀 · 실제 조명이 같은 좌표를 씁니다) ---- */
 function lightLayout(slatName){
   const w = wallDesc(slatName).innerW;
+  if (state.light === 'rail_u'){
+    /* ㄷ자 — 슬랫 면과 무관하게 부스 좌표로 3면에 깐다 (문은 항상 정면) */
+    const g = new THREE.Group();
+    g.name = 'lights-u';
+    return { mode:'rail_u', group:g, railU: railUPlan(), cobHoles: [], cobs: [], w };
+  }
   const group = new THREE.Group();
   const d = wallDesc(slatName);
   group.position.set(d.pos[0], 0, d.pos[2]).addScaledVector(wallInward(slatName), d.zIn);
@@ -2775,6 +2815,34 @@ function addBeamCone(parent, from, to, color){
   parent.add(m);
   return m;
 }
+function buildRailHead(warm, trackMat){
+  /* 트랙 헤드 한 개 — 기존 레일등 헤드와 같은 모양 (어댑터·몸통·반사경·렌즈·후광) */
+  const head = new THREE.Group();
+  const ad = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.045, 0.026), trackMat);
+  ad.position.y = 0.028; head.add(ad);
+  const body = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.036, 0.043, 0.10, 28),
+    new THREE.MeshStandardMaterial({ color: 0x24272A, metalness: 0.78, roughness: 0.32, envMapIntensity: 1.1 })
+  );
+  body.castShadow = true; head.add(body);
+  const cone = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.020, 0.037, 0.055, 28, 1, true),
+    new THREE.MeshStandardMaterial({ color: 0x3A3A36, metalness: 0.95, roughness: 0.18, side: THREE.DoubleSide })
+  );
+  cone.position.y = -0.024; head.add(cone);
+  const lens = new THREE.Mesh(
+    new THREE.CircleGeometry(0.019, 24),
+    new THREE.MeshStandardMaterial({ color: 0x0A0A0A, emissive: warm, emissiveIntensity: 4.4, roughness: 0.4 })
+  );
+  lens.rotation.x = -Math.PI / 2; lens.position.y = -0.049; head.add(lens);
+  const halo = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.3, 0.3),
+    new THREE.MeshBasicMaterial({ map: glowTexture(), color: lightGlowColor(), transparent: true,
+                                  blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.42 })
+  );
+  halo.rotation.x = -Math.PI / 2; halo.position.y = -0.052; halo.renderOrder = 3; head.add(halo);
+  return head;
+}
 function buildLights(plan){
   const w = plan.w;
   const group = plan.group;
@@ -2784,6 +2852,84 @@ function buildLights(plan){
 
   const warm = lightColor();
   const tempK = 4000;
+
+  if (plan.mode === 'rail_u'){
+    /* --- 레일등 ㄷ자 : 3줄 트랙 + ㄱ자 코너 2 + 스팟 헤드 + 중앙 원형 LED --- */
+    const U = plan.railU;
+    const trackMat = new THREE.MeshStandardMaterial({ color: 0x2A2D30, metalness: 0.72, roughness: 0.36, envMapIntensity: 1.0 });
+    const yTrack = H - 0.028;
+
+    U.runs.forEach(r => {
+      const alongX = Math.abs(r.z1 - r.z0) < 1e-6;
+      const bar = new THREE.Mesh(
+        alongX ? new THREE.BoxGeometry(r.len, 0.031, 0.034) : new THREE.BoxGeometry(0.034, 0.031, r.len),
+        trackMat
+      );
+      bar.position.set((r.x0 + r.x1)/2, yTrack, (r.z0 + r.z1)/2);
+      bar.castShadow = true; bar.receiveShadow = true;
+      group.add(bar);
+      const groove = new THREE.Mesh(
+        alongX ? new THREE.BoxGeometry(r.len - 0.01, 0.008, 0.014) : new THREE.BoxGeometry(0.014, 0.008, r.len - 0.01),
+        stdMat({ color: 0x0E1012, roughness: 0.8 })
+      );
+      groove.position.set(bar.position.x, H - 0.044, bar.position.z);
+      group.add(groove);
+      /* 천장 스템 2개 */
+      [-1, 1].forEach(s => {
+        const px = alongX ? bar.position.x + s*r.len*0.32 : r.x0;
+        const pz = alongX ? r.z0 : bar.position.z + s*r.len*0.32;
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.03, 12), trackMat);
+        stem.position.set(px, H - 0.008, pz);
+        group.add(stem);
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.006, 20), stdMat({ color: 0xE9E4DA, roughness: 0.5 }));
+        cap.position.set(px, H - 0.001, pz);
+        group.add(cap);
+      });
+      /* 스팟 헤드 — 각 변 500mm당 1개 */
+      for (let i = 0; i < r.heads; i++){
+        const t = r.heads === 1 ? 0.5 : (i + 0.5)/r.heads;
+        const px = r.x0 + (r.x1 - r.x0)*t, pz = r.z0 + (r.z1 - r.z0)*t;
+        const head = buildRailHead(warm, trackMat);
+        head.position.set(px, H - 0.062, pz);
+        head.rotation.x = 0.34 * (-r.az);      // 벽 쪽으로 기울임
+        head.rotation.z = 0.34 * (r.ax);
+        group.add(head);
+
+        const wp = new THREE.Vector3(px, H - 0.085, pz);
+        const tp = new THREE.Vector3(px + r.ax*0.5, 1.12, pz + r.az*0.5);
+        const sp = new THREE.SpotLight(warm, TUNE.rail, 4.4, 0.78, 0.9, 2);
+        sp.position.copy(wp);
+        sp.target.position.copy(tp);
+        scene.add(sp.target);
+        booth.add(sp);
+      }
+    });
+
+    /* ㄱ자 코너 커넥터 2개 — 뒤 레일 양 끝에서 좌·우 레일로 90° */
+    const rb = U.runs.find(r => r.k === 'back') || U.runs[1];
+    if (rb){
+      [rb.x0, rb.x1].forEach(cx => {
+        const L = 0.06, t = 0.034;
+        const a = new THREE.Mesh(new THREE.BoxGeometry(t, 0.031, L), trackMat);
+        a.position.set(cx, yTrack, rb.z0 + L/2 - t/2);
+        group.add(a);
+        const b = new THREE.Mesh(new THREE.BoxGeometry(L, 0.031, t), trackMat);
+        b.position.set(cx + (cx < 0 ? L/2 - t/2 : -(L/2 - t/2)), yTrack, rb.z0);
+        group.add(b);
+        const j = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.033, 0.052),
+          stdMat({ color: 0x1E2124, roughness: 0.5, metalness: 0.65 }));
+        j.position.set(cx, yTrack, rb.z0);
+        group.add(j);
+      });
+    }
+
+    parts.lightAnchor = new THREE.Vector3((rb ? (rb.x0 + rb.x1)/2 : 0), H - 0.09, (rb ? rb.z0 : -U.D/2 + U.INSET));
+    const led = buildRoundLed();
+    led.position.set(0, H, 0);
+    booth.add(led);
+    parts.led = led;
+    return;
+  }
 
   if (plan.mode === 'rail'){
     /* --- 슬림 트랙 + 회전형 원통 헤드 --- */
@@ -3179,6 +3325,9 @@ function rebuild(){
   applyViewState();
   scene.add(booth);
   fitCamera(false);
+  /* 구조·조명·마감이 바뀌면 그림자맵을 한 번 다시 계산하고 그 프레임만 렌더합니다 */
+  shadowDirty = true;
+  invalidate(2);
   if (state.view === 'photo') renderPhotoStage();
 }
 
@@ -3690,7 +3839,7 @@ function buildHotspots(walls, slatName, doorName, perp, winWall){
     addHotspot(wallPoint(slatName, 0, 1.5, wallDesc(slatName).zIn).addScaledVector(wallInward(slatName), 0.05), '1면 라인타공', 'in');
   }
   if (parts.lightAnchor){
-    addHotspot(parts.lightAnchor.clone(), state.light === 'rail' ? '레일등' : 'COB 매립등', 'in');
+    addHotspot(parts.lightAnchor.clone(), state.light === 'rail' ? '레일등' : (state.light === 'rail_u' ? '레일등 ㄷ자' : 'COB 매립등'), 'in');
   }
   const dw = walls[doorName];
   if (dw){
@@ -3857,6 +4006,7 @@ function applyQuickView(id, immediate = false){
   if (immediate){ Object.assign(cam, camTarget); camAnim = 0; }
   else camAnim = performance.now();
   syncQuickViews();
+  invalidate(2);
 }
 /* ---- 실사 보기: 실제 시공 사진(interior-academy.jpg) 기반 실시간 컬러 체인저 ---- */
 const photoCache = { ready: false, loading: false, w: 1500, h: 1125, orig: null, cov: null };
@@ -4535,10 +4685,13 @@ const PHOTO_OUT_WIN = {
 };
 let photoOutHgPreload = null;
 function preloadPhotoOutHg(){
+  if (!PHOTO_MODE_ENABLED) return;   // 3D 단독 모드에서는 실사 외부 사진을 미리 받지 않습니다
   if (!photoOutHgPreload) photoOutHgPreload = new Image();
   if (!photoOutHgPreload.src) photoOutHgPreload.src = PHOTO_OUT_SRC_HG;
 }
 function syncPhotoOutHinge(){
+  /* 3D 단독 모드 — 실사 화면을 쓰지 않으므로 외부 사진 src 를 붙이지 않습니다 */
+  if (!PHOTO_MODE_ENABLED) return;
   const po = $('#photoOutStage');
   if (!po) return;
   po.style.transformOrigin = 'center center';
@@ -4655,12 +4808,16 @@ function updateCameraState(){
     v.tz + Math.cos(v.theta) * sp * v.r
   );
   camera.lookAt(v.tx, v.ty, v.tz);
+  let fovMoving = false;
   if (Math.abs(camera.fov - cam.fov) > 0.01){
     const kf = 1 - Math.exp(-tickDt / 95);
     camera.fov += (cam.fov - camera.fov) * kf;
     if (Math.abs(camera.fov - cam.fov) < 0.1) camera.fov = cam.fov;
     camera.updateProjectionMatrix();
+    fovMoving = Math.abs(camera.fov - cam.fov) > 0.01;
   }
+  /* 화각이 아직 수렴 중이면 demand 렌더가 다음 프레임을 한 번 더 그려야 합니다 */
+  return fovMoving;
 }
 function applyViewState(){
   if (!parts.doorWall) return;
@@ -4691,11 +4848,20 @@ function applyViewState(){
   }
   if (parts.keyLight) parts.keyLight.intensity = interior ? TUNE.key * 0.55 : TUNE.key;
   if (parts.hemi) parts.hemi.intensity = interior ? TUNE.hemi * 0.7 : TUNE.hemi;
+  /* 벽·천장 가시성이 바뀌면 그림자도 다시 계산해야 합니다 */
+  shadowDirty = true;
+  invalidate(2);
 }
 
 
 /* ---- 내부 보기: 카메라와 방 중심 사이를 가로막는 벽만 숨김 (360° 컷어웨이) ---- */
 const _camW = new THREE.Vector3();
+let visChanged = false;
+function setVisible(o, v){
+  if (!o || o.visible === v) return;
+  o.visible = v;
+  visChanged = true;   // 그림자맵도 같이 갱신해야 합니다
+}
 function updateInteriorVisibility(){
   const walls = parts.walls;
   if (!walls) return;
@@ -4707,21 +4873,21 @@ function updateInteriorVisibility(){
     const inward = wallInward(name);
     const inner = wallPoint(name, 0, 0, wallDesc(name).zIn);
     const d = inward.dot(_camW.copy(camera.position).sub(inner));
-    g.visible = d > 0.14;   // 실내면에 닿기 전에 미리 걷어 벽 속을 들여다보는 프레임이 없도록
+    setVisible(g, d > 0.14);   // 실내면에 닿기 전에 미리 걷어 벽 속을 들여다보는 프레임이 없도록
     // 안쪽 시점에서는 바깥쪽 흰 알판·외부 몰딩을 벗겨 단면처럼 보이게 합니다
-    if (g.userData.outer) g.userData.outer.visible = false;
-    if (g.userData.outerTrims) g.userData.outerTrims.visible = false;
+    setVisible(g.userData.outer, false);
+    setVisible(g.userData.outerTrims, false);
   });
   // 카메라가 천장 위로 올라가면 천장도 숨김
-  if (parts.ceiling) parts.ceiling.visible = camera.position.y < H - 0.22;
-  if (parts.projectGroup) parts.projectGroup.visible = camera.position.y < H - 0.22;
+  setVisible(parts.ceiling, camera.position.y < H - 0.22);
+  setVisible(parts.projectGroup, camera.position.y < H - 0.22);
   /* 2중 벽 안쪽 층(안쪽 문)은 바깥 벽과 같은 규칙 — 카메라가 문 면 안쪽에 있을 때만 보입니다.
      바깥 컷어웨이에서는 바깥 벽과 함께 걷혀 문짝만 공중에 뜼지 않습니다. */
   if (parts.innerDoor){
     const inward = wallInward('front');
     const innerP = wallPoint('front', 0, 0, wallDesc('front').zIn);
     const dd = inward.dot(_camW.copy(camera.position).sub(innerP));
-    parts.innerDoor.visible = dd > 0.14;
+    setVisible(parts.innerDoor, dd > 0.14);
   }
 }
 /* ---- 입력 ---- */
@@ -4755,6 +4921,7 @@ function initControls(){
       }
       lastDist = dist;
     }
+    invalidate();   // demand 렌더 — 움직인 만큼만 그립니다
   });
   const end = (e) => {
     pointers.delete(e.pointerId);
@@ -4771,6 +4938,7 @@ function initControls(){
     if (quickView){ quickView = ''; syncQuickViews(); }
     cam.r = clampR(cam.r * Math.exp(e.deltaY * 0.0011));
     camTarget.r = cam.r;
+    invalidate();
   }, { passive: false });
 
   addEventListener('resize', onResize);
@@ -4800,20 +4968,38 @@ function onResize(){
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     fitCamera(true);
+    invalidate(2);
   });
 }
 
-/* ---- 루프 ---- */
+/* ---- 루프 (demand 렌더) ----
+   상시 requestAnimationFrame 루프 대신, 화면이 바뀔 때만 프레임을 예약합니다.
+   카메라 이동(camAnim)·문 여닫이 애니메이션은 스스로 다음 프레임을 이어서 예약합니다.
+   2026-12-04 대표님 승인(#921) 모바일 3D 성능 1단계. */
 const tmpV = new THREE.Vector3();
 let firstFrame = true;
 let lastTick = performance.now();
 let tickDt = 16;
-function tick(){
-  requestAnimationFrame(tick);
-  const nowT = performance.now();
+let frameRaf = 0;        // 예약된 프레임 (0 = 대기 없음)
+let frameQueue = 0;      // 남은 렌더 횟수 — 1회성 갱신이 늦게 반영되는 경우까지 덮습니다
+let shadowDirty = true;  // 다음 렌더에서 그림자맵을 다시 계산할지
+
+/* 화면을 다시 그려야 할 때 한 번 부릅니다. frames 를 2로 주면 레이아웃·텍스처가
+   한 박자 늦게 반영되는 경우까지 덮습니다. */
+function invalidate(frames = 1){
+  frameQueue = Math.max(frameQueue, frames);
+  if (!frameRaf) frameRaf = requestAnimationFrame(frame);
+}
+function invalidateShadow(){
+  shadowDirty = true;
+  invalidate(2);
+}
+function frame(nowT){
+  frameRaf = 0;
   const dt = Math.min(120, Math.max(1, nowT - lastTick));
   lastTick = nowT;
   tickDt = dt;
+  let moving = false;
   if (camAnim){
     const t = Math.min(1, (nowT - camAnim) / 900);
     // 프레임률과 무관하게 수렴하도록 시간 기반 보간
@@ -4825,33 +5011,53 @@ function tick(){
     cam.fov += (camTarget.fov - cam.fov) * k;
     cam.tx += (camTarget.tx - cam.tx) * k;
     cam.tz += (camTarget.tz - cam.tz) * k;
+    moving = true;
     if (t >= 1){
       // 느린 기기(프레임이 뜨문뜨문한 환경)에서도 목표 시점을 정확히 맞추도록 마지막에 한 번 맞춤
       camAnim = 0;
       Object.assign(cam, { theta: camTarget.theta, phi: camTarget.phi, r: camTarget.r, ty: camTarget.ty, fov: camTarget.fov, tx: camTarget.tx, tz: camTarget.tz });
     }
   }
-  updateCameraState();
-  if (state.view === 'interior') updateInteriorVisibility();
+  if (updateCameraState()) moving = true;   // 화각 수렴까지 프레임을 이어 그립니다
+  if (state.view === 'interior'){
+    visChanged = false;
+    updateInteriorVisibility();
+    /* 벽을 걷어 내면 그 벽 그림자도 같이 걷혀야 합니다 */
+    if (visChanged) shadowDirty = true;
+  }
+  let doorsMoving = false;
   if (parts.doorPivot){
     const pv = parts.doorPivot;
     const ang = pv.userData.openAngle || DOOR_OPEN;
     const target = state.open ? pv.userData.dir * ang : 0;
-    if (Math.abs(pv.rotation.y - target) > 0.0015) pv.rotation.y += (target - pv.rotation.y) * 0.16;
+    if (Math.abs(pv.rotation.y - target) > 0.0015){
+      pv.rotation.y += (target - pv.rotation.y) * 0.16;
+      doorsMoving = true;
+    }
   }
   if (parts.innerDoorPivot){
     const pv = parts.innerDoorPivot;
     const ang = pv.userData.openAngle || DOOR_OPEN;
     const target = state.open ? pv.userData.dir * ang : 0;
-    if (Math.abs(pv.rotation.y - target) > 0.0015) pv.rotation.y += (target - pv.rotation.y) * 0.16;
+    if (Math.abs(pv.rotation.y - target) > 0.0015){
+      pv.rotation.y += (target - pv.rotation.y) * 0.16;
+      doorsMoving = true;
+    }
   }
-  if (renderer) renderer.render(scene, camera);
+  /* 문이 움직이는 동안만 그림자맵을 따라 갱신합니다 */
+  if (doorsMoving) shadowDirty = true;
+  if (renderer){
+    if (shadowDirty){ renderer.shadowMap.needsUpdate = true; shadowDirty = false; }
+    renderer.render(scene, camera);
+  }
   updateHotspots();
   if (firstFrame && renderer){
     firstFrame = false;
     const l = $('#stageLoad');
     if (l) l.classList.add('off');
   }
+  if (moving || doorsMoving) frameQueue = Math.max(frameQueue, 1);
+  if (frameQueue > 0){ frameQueue--; frameRaf = requestAnimationFrame(frame); }
 }
 function updateHotspots(){
   if (!camera) return;
@@ -4873,13 +5079,22 @@ function updateHotspots(){
 }
 
 /* ---- 시작 ---- */
+function showFallbackPhoto(){
+  /* 폴백 사진은 3D가 열리지 않을 때만 받습니다 — 화면에 쓰지 않는 동안 내려받지 않게
+     HTML 에는 data-src 로 두고 여기서 붙입니다 (2026-12-04 모바일 로딩 절감) */
+  const fb = $('#stageFallback');
+  if (!fb) return;
+  fb.classList.add('on');
+  const im = fb.querySelector('img[data-src]');
+  if (im && !im.getAttribute('src')) im.setAttribute('src', im.dataset.src);
+}
 function start(){
   try {
     if (!window.WebGLRenderingContext) throw new Error('no webgl');
     initScene();
   } catch (err){
     $('#stageLoad').style.display = 'none';
-    $('#stageFallback').classList.add('on');
+    showFallbackPhoto();
     return;
   }
   applyQueryParams();
@@ -4889,17 +5104,29 @@ function start(){
   initControls();
   onResize();
   rebuild();
-  /* 3D 단독 모드 — 캐시된 옛 HTML로 들어와도 실사/3D 토글이 보이지 않게 JS에서도 숨긴다 */
+  /* 3D 단독 모드 — 캐시된 옛 HTML로 들어와도 실사/3D 토글이 보이지 않게 JS에서도 숨긴다.
+     실사 캔버스·사진 DOM 은 남겨 두되 src 는 비워, 브라우저가 받아 두지 않게 합니다
+     (실사 코드·에셋 파일은 그대로 — PHOTO_MODE_ENABLED 를 true 로 되살리면 다시 씁니다). */
   if (!PHOTO_MODE_ENABLED){
     const ms = $('#modeSwitch');
     if (ms){ ms.hidden = true; ms.setAttribute('aria-hidden', 'true'); ms.style.display = 'none'; }
+    ['photoOutStage', 'photoOutWin'].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.hidden = true;
+      el.style.display = 'none';
+      el.removeAttribute('src');
+    });
   }
   setView('exterior', true);
   applyViewParam();   /* view=3d 로 들어오면 그 3D 뷰로 — 없으면 3D 외관 기본 */
-  tick();
+  /* demand 렌더 — 첫 화면만 예약하고, 이후에는 조작·변경 때만 그립니다 */
+  shadowDirty = true;
+  invalidate(2);
   window.__beo = { THREE, scene, camera, state, rebuild, setView, cam, camTarget,
-                   applyQuickView, quickViewSettings,
+                   applyQuickView, quickViewSettings, railUPlan,
     simSpec, simQueryStr, blueprintHref, specSummary, leadMemoText, readSlots,
+    renderer,
     get booth(){ return booth; }, get parts(){ return parts; } };
 }
 
