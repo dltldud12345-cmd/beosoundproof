@@ -2726,6 +2726,8 @@ function roomPhotoShadowSize(){
 
 /* 사진 모드 on/off — 캔버스 투명도·부스 그림자·패널 안내를 한 번에 맞춥니다 */
 function roomPhotoMode(on){
+  /* 사진 모드를 벗어나면 투시도 같이 해제 — 일반 3D 재질에 반투명이 남지 않게 합니다 */
+  if (!on && lab.photoXray){ lab.photoXray = false; xrayClear(); }
   if (renderer) renderer.setClearColor(0x000000, 0);   // 배경 테마는 CSS 그라데이션/사진이 담당
   if (scene) scene.background = null;
   const img = roomPhotoImg();
@@ -2756,6 +2758,94 @@ function roomPhotoMode(on){
     else if (!on && hint.dataset.photoDefault) hint.innerHTML = hint.dataset.photoDefault;
   }
   if (!on) photoCornerGuideHide();
+}
+
+/* ============================================================================
+   [BG·사진 투시] 부스 반투명 투시 — 2026-12-06 2회차
+   · 내 방 사진 위에서만 켤 수 있습니다.
+     벽·천장·바닥·문짝 같은 **면**은 38%로 낮춰 뒤의 방 벽·창문·콘센트·걸레받이가
+     겹쳐 보이게 하고, 몰딩·문틀·손잡이 같은 **가는 띠·프레임**은 82%로 남겨
+     부스가 차지하는 면적과 문 방향이 흐려지지 않게 합니다.
+   · 재질은 여러 메시가 같이 쓰므로 재질 단위로 원래 값(transparent·opacity·depthWrite)을
+     백업했다가 끌 때 그대로 되돌립니다 — 일반 3D 화면에는 영향이 없습니다.
+   ============================================================================ */
+const XRAY_PANEL_OPACITY = 0.38;     // 면 (벽·천장·바닥·문짝)
+const XRAY_EDGE_OPACITY = 0.82;      // 가는 띠·프레임 (몰딩·걸레받이·문틀·손잡이)
+const XRAY_EDGE_THIN = 0.032;        // 이보다 얇은 띠(3cm 이하)는 프레임으로 봅니다
+let xrayState = null;                // { items: [{ m, transparent, opacity, depthWrite }] }
+
+function photoXrayOn(){
+  return lab.photoXray === true && lab.bg === 'photo' && !!lab.photo;
+}
+
+/* 한 메시가 '가는 띠(프레임)'인지 — 그룹 표시 → 금속 → 두께 순으로 판단 */
+function xrayIsEdge(o){
+  for (let p = o; p && p !== booth; p = p.parent){
+    if (p.userData && p.userData.xray === 'edge') return true;
+  }
+  const m = Array.isArray(o.material) ? o.material[0] : o.material;
+  if (!m) return false;
+  if ((m.metalness || 0) > 0.5) return true;                    // 경첩·손잡이 등 금속
+  const g = o.geometry;
+  if (!g) return false;
+  /* 벽·천장·바닥의 면은 두께가 0 인 Shape·Plane 이라 띠가 아닙니다 */
+  if (g.type === 'ShapeGeometry' || g.type === 'PlaneGeometry') return false;
+  if (!g.boundingBox) g.computeBoundingBox();
+  const bb = g.boundingBox;
+  if (!bb) return false;
+  const d = [bb.max.x - bb.min.x, bb.max.y - bb.min.y, bb.max.z - bb.min.z].sort((a, b) => a - b);
+  return d[0] <= XRAY_EDGE_THIN;
+}
+
+/* 투시 켜기 — 지금 부스 재질을 반투명으로 (재질 하나에 여러 메시가 쓰이므로 재질 단위) */
+function xrayApply(){
+  if (!booth || xrayState) return;
+  const kind = new Map();            // 재질 → 'panel' | 'edge'
+  booth.traverse(o => {
+    if (!o.isMesh || !o.material) return;
+    const edge = xrayIsEdge(o);
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    mats.forEach(m => {
+      if (!m) return;
+      if (m.transparent && m.opacity < 0.995) return;     // 유리·전지 그림자·발광 오버레이는 그대로
+      if (m.emissive && (m.emissive.r + m.emissive.g + m.emissive.b) > 0.12) return;   // 조명은 그대로
+      const prev = kind.get(m);
+      if (prev === undefined) kind.set(m, edge ? 'edge' : 'panel');
+      else if (prev === 'edge' && !edge) kind.set(m, 'panel');   // 여러 메시가 같이 쓰면 더 투명한 쪽
+    });
+  });
+  const items = [];
+  kind.forEach((k, m) => {
+    items.push({ m, transparent: m.transparent, opacity: m.opacity, depthWrite: m.depthWrite });
+    m.transparent = true;
+    m.opacity = (k === 'edge') ? XRAY_EDGE_OPACITY : XRAY_PANEL_OPACITY;
+    m.depthWrite = (k === 'edge');    // 가는 띠는 또렷하게, 면은 겹쳐도 부드럽게
+    m.needsUpdate = true;
+  });
+  xrayState = { items };
+  invalidate(2);
+}
+
+/* 투시 끄기 — 백업한 값을 그대로 돌립니다 */
+function xrayClear(){
+  if (!xrayState) return;
+  xrayState.items.forEach(it => {
+    it.m.transparent = it.transparent;
+    it.m.opacity = it.opacity;
+    it.m.depthWrite = it.depthWrite;
+    it.m.needsUpdate = true;
+  });
+  xrayState = null;
+  invalidate(2);
+}
+
+/* 토글 — 사진 모드에서만 동작 */
+function setPhotoXray(on){
+  const want = !!on && lab.bg === 'photo' && !!lab.photo;
+  lab.photoXray = want;
+  if (want) xrayApply(); else xrayClear();
+  photoSyncUI();
+  showToast(want ? '부스 외벽을 반투명으로 — 뒤의 벽·창문이 비칩니다' : '부스를 원래 재질로 되돌렸습니다');
 }
 
 /* ============================================================================
@@ -2872,6 +2962,9 @@ function photoSyncUI(){
   if (piV) piV.textContent = c.pitch.toFixed(1) + '°';
   document.querySelectorAll('[data-lab-photo-tool]').forEach(b => {
     b.setAttribute('aria-pressed', b.dataset.labPhotoTool === photoTool() ? 'true' : 'false');
+  });
+  document.querySelectorAll('[data-lab-photo-xray]').forEach(b => {
+    b.setAttribute('aria-pressed', photoXrayOn() ? 'true' : 'false');
   });
   /* 방 구석 — 어느 배치로 섰는지 · 얼마나 확실하게 찾았는지 */
   const cv = $('#labPhotoCornerVal');
@@ -3521,6 +3614,7 @@ function bgApply(kind){
     photoSyncUI();
   } else if (wasPhoto){
     setView(state.view, true);      // 사진을 지우면 원래 시점 구도로 되돌립니다
+    photoSyncUI();                  // 투시가 함께 해제된 것을 버튼에도 반영 (2026-12-06 2차)
   }
   invalidate(2);
 }
@@ -5021,6 +5115,9 @@ function rebuild(){
   if (lab.on) labBuild();
   if (state.view === 'photo') renderPhotoStage();
   shadowDirty = true;       // 구조가 바뀌었으니 그림자맵을 한 번 다시 계산
+  /* 옵션을 바꿔 부스를 다시 만들어도 사진 모드 투시 상태를 이어 갑니다 */
+  xrayState = null;
+  if (photoXrayOn()) xrayApply();
   invalidate(2);
 }
 
@@ -6920,6 +7017,7 @@ const lab = {
   bg: 'studio',           // 배경 테마
   lastBg: 'studio',       // 사진 모드 전에 쓰던 배경 — 사진을 지우면 여기로 돌아갑니다
   photo: '',              // 내 방 사진(dataURL, 메모리에만 있음)
+  photoXray: false,       // 사진 모드 투시 — 부스 외벽·패널을 반투명으로 (2026-12-06 2차)
   corner: null,           // 사진 속 방 구석 { ix, iy, sL, sR, conf, src } — 사진 원본 px
   cornerSeam: null,       // 사진에서 뽑은 바닥·벽 경계선(열별 y) — 다시 찍을 때 재사용
   cornerSide: 1,          // 1 = 왼쪽 벽에 등을 대는 배치, -1 = 오른쪽 벽
@@ -9627,6 +9725,7 @@ function initUnifiedUI(){
     const tool = e.target.closest('[data-lab-photo-tool]');
     if (tool){ setPhotoTool(tool.dataset.labPhotoTool); return; }
     if (e.target.closest('[data-lab-photo-reset]')){ photoReset(); return; }
+    if (e.target.closest('[data-lab-photo-xray]')){ setPhotoXray(!lab.photoXray); return; }
     if (e.target.closest('[data-lab-photo-corner]')){ photoCornerCta(); return; }
     if (e.target.closest('[data-lab-photo-pick]')){ lab.cornerPick ? photoCornerPick(false) : photoCornerPick(true); return; }
     const sb = e.target.closest('[data-lab-photo-side]');
