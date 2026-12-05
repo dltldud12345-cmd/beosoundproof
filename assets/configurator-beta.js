@@ -3395,9 +3395,17 @@ function photoCornerAuto(src){
     const sol = photoCornerApplyNow(false, 0);
     photoSyncUI();
     const off = sol ? Math.max(Math.abs(sol.slopeErrX), Math.abs(sol.slopeErrZ)) : 99;
-    if (sol && off <= 2) showToast(`방 모서리를 인식해 구석에 세웠습니다 · 벽에서 4cm (신뢰도 ${Math.round(hit.conf * 100)}%)`);
-    else if (sol) showToast('방 구석을 대략 잡았습니다 — 모서리를 직접 찍으면 더 정확합니다');
-    else showToast('방 구석은 찾았지만 구도를 맞추지 못했습니다 — 구석 맞추기를 눌러 주세요');
+    /* 두 벽에 나란히 서지 못하면(3° 초과) 억지로 세우지 않고 안전한 기본 구도로 되돌립니다 */
+    if (!sol || off > 3){
+      lab.corner = null; lab.cornerLive = false;
+      lab.photoCam = Object.assign({}, PHOTO_CAM_DEF);
+      photoCamFit();
+      photoCamApply(true);
+      photoSyncUI();
+      showToast('방 구석을 찾지 못했습니다 — 구석 맞추기로 모서리를 직접 찍어 주세요');
+      return;
+    }
+    showToast(`방 모서리를 인식해 구석에 세웠습니다 · 벽에서 4cm (신뢰도 ${Math.round(hit.conf * 100)}%)`);
   });
 }
 
