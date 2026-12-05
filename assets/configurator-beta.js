@@ -1614,7 +1614,7 @@ function initActions(){
   document.querySelectorAll('#quickViews button[data-qv]').forEach(b => {
     b.addEventListener('click', () => applyQuickView(b.dataset.qv));
   });
-  $('#resetView').addEventListener('click', () => setView(state.view, true));
+  $('#resetView').addEventListener('click', () => { if (photoActive()) photoReset(); else setView(state.view, true); });
   const dt = $('#doorToggle');
   if (dt) dt.addEventListener('click', () => {
     state.open = !state.open;
@@ -2186,6 +2186,42 @@ function contactTexture(){
   return t;
 }
 
+/* 사진 배경용 접지 그림자 텍스처 — 2026-12-05 2차
+   부스 발자국은 네모인데 예전 그림자는 동그란 그라데이션이라 사진 위에서 '그림자 섬'처럼 떠 보였습니다.
+   이제 발자국 모양 그대로, 밑면 경계에서 가장 짙고 발치 9cm 안에서 빠르게 지운 뒤
+   바깥 30cm까지 아주 옅게 남기는 두 겹 그림자를 한 장에 담았습니다.
+   (스튜디오용 contactTexture 는 넓게 퍼지는 주변 음영이라 사진 위에서는 거의 보이지 않습니다) */
+const PHOTO_SHADOW_PAD = 2.0;      // 그림자 판 = 발자국 × 2.0 (가운데 1/2.0 이 실제 발자국)
+function photoShadowTexture(){
+  const key = 'photoshadow3';
+  if (texCache.has(key)) return texCache.get(key);
+  const S = 256;
+  const c = cv2d(S, S), g = c.getContext('2d');
+  const img = g.createImageData(S, S);
+  const C = S / 2, inner = S / PHOTO_SHADOW_PAD / 2;
+  for (let y = 0; y < S; y++){
+    for (let x = 0; x < S; x++){
+      const dx = Math.abs(x + 0.5 - C), dy = Math.abs(y + 0.5 - C);
+      const d = Math.max(dx, dy) - inner;        // 발자국 밖으로 나간 거리(px)
+      let a;
+      if (d <= 0){
+        a = 0.72;
+      } else {
+        const tight = Math.exp(-Math.pow(d / (0.030 * S), 1.2));    // 발치 접지(≈ 9cm)
+        const wide = Math.exp(-d / (0.100 * S));                    // 주변 음영(≈ 30cm)
+        a = 0.58 * tight + 0.12 * wide;
+      }
+      const i = (y * S + x) * 4;
+      img.data[i] = 8; img.data[i + 1] = 10; img.data[i + 2] = 13;
+      img.data[i + 3] = Math.max(0, Math.min(255, Math.round(a * 255)));
+    }
+  }
+  g.putImageData(img, 0, 0);
+  const t = makeTex(c);
+  texCache.set(key, t);
+  return t;
+}
+
 /* 스튜디오 바닥 반사광 */
 function floorGlowTexture(){
   const key = 'floorglow';
@@ -2441,7 +2477,8 @@ function buildStudioGround(){
 const BG_THEMES = [
   { v:'studio',   name:'어두운 스튜디오', short:'스튜디오' },
   { v:'showroom', name:'화이트 쇼룸',     short:'쇼룸' },
-  { v:'room',     name:'내 방(원룸)',      short:'내 방' }
+  { v:'room',     name:'내 방(원룸)',      short:'내 방' },
+  { v:'photo',    name:'내 방 사진',      short:'방 사진' }
 ];
 const BG_FLOOR_Y = -0.132;
 
@@ -2583,21 +2620,908 @@ function bgBuild(kind){
   lab.bgGroup = g;
 }
 
+/* ============================================================================
+   [BG·사진] 내 방 사진 배경 — 2026-12-05 1회차
+   · 업로드한 사진을 캔버스(투명) 뒤 레이어에 깔고, 부스 본체만 사진 위에 얹습니다
+   · 사진은 FileReader 로 읽어 메모리 안에서만 씁니다(서버 전송·저장 없음)
+   · 사진 모드에서도 OrbitControls(드래그·휠·핀치)는 그대로 동작합니다
+   ============================================================================ */
+const ROOM_PHOTO_MAX_PX = 2400;        // 긴 변 상한 — 원본 고화질 사진의 메모리 폭주 방지
+const ROOM_PHOTO_MAX_BYTES = 25 * 1024 * 1024;
+
+function roomPhotoImg(){ return $('#lab-room-photo-bg'); }
+function roomPhotoInput(){ return $('#lab-room-photo-input'); }
+
+function roomPhotoOpenPicker(){
+  const inp = roomPhotoInput();
+  if (!inp) return;
+  inp.value = '';          // 같은 파일을 다시 골라도 change 가 오도록 초기화
+  inp.click();
+}
+
+/* 사진 얹기 — src(dataURL) 를 레이어에 깔고 사진 배경 모드로 전환 */
+function roomPhotoApply(src){
+  const img = roomPhotoImg();
+  if (!img || !src) return;
+  lab.photo = src;
+  lab.corner = null; lab.cornerLive = false; lab.cornerSeam = null; lab.cornerWall = 0; lab.cornerSide = 1;
+  img.src = src;
+  img.hidden = false;
+  bgApply('photo');
+  photoSyncUI();
+  showToast('방 사진 위에 부스를 세웠습니다 — 방 구석을 찾는 중…');
+  photoCornerAuto(src);
+}
+
+/* 사진 지우기 — 사진 레이어를 비우고 직전 배경으로 돌아갑니다 */
+function roomPhotoClear(){
+  const img = roomPhotoImg();
+  if (img){ img.removeAttribute('src'); img.hidden = true; }
+  lab.photo = '';
+  lab.corner = null; lab.cornerLive = false; lab.cornerSeam = null;
+  photoCornerAuto._t = (photoCornerAuto._t || 0) + 1;   // 진행 중인 인식 결과 무시
+  photoCornerPick(false);
+  const back = BG_THEMES.some(t => t.v === lab.lastBg && t.v !== 'photo') ? lab.lastBg : 'studio';
+  bgApply(back);
+  showToast('방 사진을 지우고 배경을 되돌렸습니다');
+}
+
+function roomPhotoReadFile(file){
+  if (!file) return;
+  if (!/^image\//.test(file.type || '')){ showToast('이미지 파일만 올릴 수 있습니다'); return; }
+  if (file.size > ROOM_PHOTO_MAX_BYTES){ showToast('사진이 너무 큽니다 — 25MB 이하로 올려 주세요'); return; }
+  const rd = new FileReader();
+  rd.onerror = () => showToast('사진을 읽지 못했습니다 — 다른 사진으로 해보세요');
+  rd.onload = () => {
+    const raw = rd.result;
+    const im = new Image();
+    im.onerror = () => roomPhotoApply(raw);
+    im.onload = () => {
+      const long = Math.max(im.width, im.height);
+      if (long <= ROOM_PHOTO_MAX_PX){ roomPhotoApply(raw); return; }
+      /* 긴 변만 2400px 로 줄여 씁니다 — 화질은 object-fit:cover 로 충분하고 메모리를 아낍니다 */
+      const s = ROOM_PHOTO_MAX_PX / long;
+      const cv = document.createElement('canvas');
+      cv.width = Math.round(im.width * s);
+      cv.height = Math.round(im.height * s);
+      cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+      try { roomPhotoApply(cv.toDataURL('image/jpeg', 0.92)); }
+      catch (e){ roomPhotoApply(raw); }
+    };
+    im.src = raw;
+  };
+  rd.readAsDataURL(file);
+}
+
+/* 사진 모드 전용 접지 그림자 — 사진 바닥에 부스가 '붙어' 보이도록
+   부스 발자국 네모에 딱 맞춘 두 겹 그림자(밑면 경계에 짙게, 발치 9cm 안에서 빠르게 지고 바깥 30cm로 옅게).
+   예전엔 동그란 그라데이션 한 장을 발자국보다 크게 깔아 둥근 '그림자 섬'이 생겼습니다. */
+function roomPhotoShadow(){
+  if (parts.photoShadow) return parts.photoShadow;
+  const m = new THREE.Mesh(
+    new THREE.PlaneGeometry(1, 1),
+    new THREE.MeshBasicMaterial({ map: photoShadowTexture(), transparent: true, depthWrite: false, opacity: 0.9 })
+  );
+  m.rotation.x = -Math.PI / 2;
+  m.position.y = -0.1216;      // 부스 밑면(-0.12) 바로 아래 — 벽 밑으로 그림자가 새지 않게
+  m.renderOrder = -1;
+  m.visible = false;
+  const s = roomPhotoShadowSize();
+  m.scale.set(s.w, s.d, 1);
+  m.position.x = s.cx + s.dx;
+  m.position.z = s.cz + s.dz;
+  scene.add(m);
+  parts.photoShadow = m;
+  return m;
+}
+/* 그림자 판 크기 — 발자국 × PHOTO_SHADOW_PAD (판 가운데가 발자국과 거의 겹칩니다) */
+function roomPhotoShadowSize(){
+  const fp = boothFootprint();
+  /* 판을 발자국의 0.94 배로 잡아 가장 짙은 구간이 밑면 경계 바로 밖에서 시작하게 합니다.
+     그림자는 기본 카메라(앞-오른쪽) 쪽으로 살짝 밀어 발치 바로 앞에 어른거리게 둡니다 —
+     반대(뒤-왼쪽)로 밀면 그림자가 부스에 가려 보이지 않아 붕 뜬 느낌만 남습니다. */
+  const k = PHOTO_SHADOW_PAD * 0.94;
+  return { w: fp.w * k, d: fp.d * k, cx: fp.cx, cz: fp.cz, dx: 0.03, dz: 0.06 };
+}
+
+/* 사진 모드 on/off — 캔버스 투명도·부스 그림자·패널 안내를 한 번에 맞춥니다 */
+function roomPhotoMode(on){
+  if (renderer) renderer.setClearColor(0x000000, 0);   // 배경 테마는 CSS 그라데이션/사진이 담당
+  if (scene) scene.background = null;
+  const img = roomPhotoImg();
+  if (img) img.hidden = !(on && lab.photo);            // 다른 배경으로 돌아가면 사진 레이어는 감춥니다
+  if (parts.groundBounce) parts.groundBounce.visible = !on;
+  if (parts.groundContact) parts.groundContact.material.opacity = on ? 0.46 : 0.72;
+  const ps = on ? roomPhotoShadow() : parts.photoShadow;
+  if (ps) ps.visible = on;
+  const row = $('#labPhotoRow');
+  if (row) row.hidden = !lab.photo;
+  const note = $('#labPhotoNote');
+  if (note) note.hidden = !(on && lab.photo);
+  const tune = $('#labPhotoTune');
+  if (tune) tune.hidden = !(on && lab.photo);
+  /* 사진 위에서는 시점 버튼(외관·컷어웨이…) 대신 사진 맞춤 도구를 보입니다 */
+  const sub = $('#subViews'), tools = $('#photoTools');
+  if (sub) sub.style.display = on ? 'none' : '';
+  /* .views 가 display:flex 라 hidden 속성만으로는 숨지 않습니다 — 인라인 display 로 확실히 */
+  if (tools){ tools.hidden = !on; tools.style.display = on ? '' : 'none'; }
+  /* 사진 모드에서는 악기 배치(컷어웨이 전환) 도구를 숨깁니다 */
+  const place = $('#labEditToggle');
+  if (place) place.style.display = on ? 'none' : '';
+  const hint = document.querySelector('.stage-foot .hint');
+  if (hint && !hint.dataset.photoDefault) hint.dataset.photoDefault = hint.innerHTML;
+  if (!on) lab.cornerPick = false;          // 사진 모드를 벗어나면 찍기 상태도 해제
+  if (hint){
+    if (on && !lab.cornerPick) hint.innerHTML = photoHintBase();
+    else if (!on && hint.dataset.photoDefault) hint.innerHTML = hint.dataset.photoDefault;
+  }
+  if (!on) photoCornerGuideHide();
+}
+
+/* ============================================================================
+   [BG·사진 카메라] 사진 모드 전용 눈높이 구도 — 2026-12-05 2차
+   · 사진은 벽과 바닥이 있는 방이므로, 사람 눈높이에서 수평으로 바라보는 구도로 세웁니다.
+     (예전엔 3D 외관 구도(위에서 내려다봄)를 그대로 써서 부스 윗면이 보이고
+      수직선이 안쪽으로 기울어 "앞으로 고꾸라진·공중에 뜬" 느낌이 났습니다)
+   · 눈높이(카메라 높이)와 기울기(아래로 몇 도)를 고객이 직접 맞추고,
+     한 손가락 드래그로 부스를 사진 위 원하는 자리로 옮깁니다.
+   · 수직선이 서는 원리: 카메라와 시선 높이를 같게 두면(수평 시선) 벽 수직선이
+     화면 수직과 나란해집니다. 그래서 카메라 높이(눈높이)와 시선 높이가 함께 움직입니다.
+   ============================================================================ */
+const PHOTO_CAM_DEF = { theta: 0.52, eye: 1.52, pitch: 2.0, fov: 38, r: 0, panX: 0, panY: 0 };
+const PHOTO_EYE_MIN = 1.00, PHOTO_EYE_MAX = 2.00;     // m
+const PHOTO_PITCH_MIN = -8, PHOTO_PITCH_MAX = 15;     // 도(아래로 +) — 사진 구석 맞춤이 화각·기울기까지 풉니다
+const PHOTO_R_MIN = 2.2, PHOTO_R_MAX = 16;
+function photoCamState(){
+  if (!lab.photoCam) lab.photoCam = Object.assign({}, PHOTO_CAM_DEF);
+  return lab.photoCam;
+}
+function photoTool(){ return lab.photoTool === 'rotate' ? 'rotate' : 'move'; }
+/* 사진 모드에서 사진 맞춤 구도가 유효한 순간 — 벽이 다 있는 외관 + 배치 모드 아님 */
+function photoActive(){
+  return lab.bg === 'photo' && !lab.edit && state.view === 'exterior';
+}
+/* 화면 비율·부스 크기에 맞춘 기본 거리 — 밑면이 화면 아래 86%에 앉고
+   부스 전체가 세로의 55~60%를 차지하는 구도 (사람 눈높이로 방을 찍은 사진과 같은 비례) */
+function photoCamFit(){
+  const c = photoCamState();
+  const th = Math.tan(c.fov * Math.PI / 360);
+  const p = c.pitch * Math.PI / 180;
+  const fp = boothFootprint();
+  /* 밑면은 부스 '앞 모서리'가 가장 가까우므로 그 거리 기준으로 풉니다 */
+  const near = Math.abs(Math.sin(c.theta)) * fp.w / 2 + Math.abs(Math.cos(c.theta)) * fp.d / 2;
+  const a = Math.atan(Math.max(0.04, (0.86 - 0.5) * 2 * th));
+  let d = c.eye / Math.tan(Math.min(1.35, a + p)) + near;
+  const spanW = Math.hypot(fp.w, fp.d) * 0.86 + 0.24;   // 회전을 감안한 대략 폭
+  const aspect = (camera && camera.aspect) || 1.5;
+  d = Math.max(d, spanW / (2 * th * Math.max(0.6, aspect)) * 1.08);
+  c.r = Math.max(PHOTO_R_MIN, Math.min(PHOTO_R_MAX, d / Math.cos(p)));
+}
+/* 카메라 적용 — 눈높이·기울기·옮긴 위치를 cam 모델(theta·phi·r·tx·ty·tz)로 옮깁니다 */
+function photoCamApply(immediate){
+  if (!camera) return;
+  const c = photoCamState();
+  const pr = c.pitch * Math.PI / 180;
+  camTarget.theta = c.theta;
+  camTarget.phi = Math.PI / 2 - pr;                    // 수평 시선 기준 아래로 기운 각
+  camTarget.r = c.r;
+  camTarget.fov = c.fov;
+  camTarget.tx = Math.cos(c.theta) * c.panX;           // 화면 가로 이동 = 카메라 오른쪽 벡터
+  camTarget.tz = -Math.sin(c.theta) * c.panX;
+  camTarget.ty = (c.eye + (c.panY || 0)) - Math.sin(pr) * c.r;   // 화면 세로 이동 = 카메라·시선을 같이 올림
+  if (immediate){
+    Object.assign(cam, camTarget);
+    camAnim = 0;
+    if (camera.fov !== cam.fov){ camera.fov = cam.fov; camera.updateProjectionMatrix(); }
+  } else {
+    camAnim = performance.now();
+  }
+  invalidate(2);
+}
+/* 드래그·핀치·휠 — 옮기기(기본) / 돌리기 */
+function photoPan(dx, dy){
+  const c = photoCamState();
+  if (lab.cornerLive) photoCornerBreak();
+  const h = (stageEl && stageEl.clientHeight) || 600;
+  const wpp = 2 * Math.tan(c.fov * Math.PI / 360) * c.r / h;   // 화면 1px = 세계 m
+  c.panX = Math.max(-6, Math.min(6, c.panX - dx * wpp));
+  c.panY = Math.max(-1.2, Math.min(1.2, (c.panY || 0) + dy * wpp));
+  photoCamApply(true);
+  photoSyncUI();
+}
+function photoOrbit(dx, dy){
+  const c = photoCamState();
+  if (lab.cornerLive) photoCornerBreak();
+  c.theta -= dx * 0.0075;
+  const nextPitch = c.pitch - dy * 0.05;
+  c.pitch = Math.max(PHOTO_PITCH_MIN, Math.min(PHOTO_PITCH_MAX, nextPitch));
+  photoCamApply(true);
+  photoSyncUI();
+}
+function photoZoom(k){
+  const c = photoCamState();
+  if (lab.cornerLive) photoCornerBreak();
+  c.r = Math.max(PHOTO_R_MIN, Math.min(PHOTO_R_MAX, c.r * k));
+  photoCamApply(true);
+}
+function setPhotoTool(t){ lab.photoTool = (t === 'rotate' ? 'rotate' : 'move'); photoSyncUI(); roomPhotoMode(lab.bg === 'photo'); }
+function photoReset(){
+  lab.photoCam = Object.assign({}, PHOTO_CAM_DEF);
+  lab.cornerLive = false;
+  photoCornerGuideHide();
+  photoCamFit();
+  photoCamApply(true);
+  photoSyncUI();
+  showToast('사진에 맞춘 처음 구도로 되돌렸습니다');
+}
+/* 패널·스테이지의 사진 맞춤 UI 값을 현재 상태와 맞춥니다 */
+function photoSyncUI(){
+  const c = photoCamState();
+  const eye = $('#labPhotoEye'), eyeV = $('#labPhotoEyeVal');
+  const eyeCm = Math.round(c.eye * 100);
+  if (eye){
+    if (document.activeElement !== eye) eye.value = String(eyeCm);
+    eye.style.setProperty('--hp', Math.max(0, Math.min(100, (eyeCm - 100))) + '%');
+  }
+  if (eyeV) eyeV.textContent = eyeCm + ' cm';
+  const pi = $('#labPhotoPitch'), piV = $('#labPhotoPitchVal');
+  if (pi){
+    if (document.activeElement !== pi) pi.value = String(+c.pitch.toFixed(1));
+    pi.style.setProperty('--hp', Math.max(0, Math.min(100, (c.pitch - PHOTO_PITCH_MIN) / (PHOTO_PITCH_MAX - PHOTO_PITCH_MIN) * 100)) + '%');
+  }
+  if (piV) piV.textContent = c.pitch.toFixed(1) + '°';
+  document.querySelectorAll('[data-lab-photo-tool]').forEach(b => {
+    b.setAttribute('aria-pressed', b.dataset.labPhotoTool === photoTool() ? 'true' : 'false');
+  });
+  /* 방 구석 — 어느 배치로 섰는지 · 얼마나 확실하게 찾았는지 */
+  const cv = $('#labPhotoCornerVal');
+  if (cv){
+    const k = lab.corner;
+    if (!k) cv.textContent = '아직 없음';
+    else if (k.src === 'tap') cv.textContent = (k.exact ? '직접 지정' : '직접 지정 · 각도 확인');
+    else cv.textContent = `${Math.round((k.conf || 0) * 100)}% · ${(lab.cornerSide || 1) > 0 ? '좌측' : '우측'} 벽`;
+  }
+  document.querySelectorAll('[data-lab-photo-side]').forEach(b => {
+    const on = (lab.cornerSide || 1) === (b.dataset.labPhotoSide === 'right' ? -1 : 1);
+    b.setAttribute('aria-pressed', on && !!lab.corner ? 'true' : 'false');
+    b.disabled = !lab.corner;
+  });
+  const wIn = $('#labPhotoWall'), wV = $('#labPhotoWallVal');
+  if (wIn){
+    if (document.activeElement !== wIn) wIn.value = String(lab.cornerWall || 0);
+    wIn.disabled = !lab.corner;
+    wIn.style.setProperty('--hp', Math.max(0, Math.min(100, ((lab.cornerWall || 0) + 12) / 24 * 100)) + '%');
+  }
+  if (wV) wV.textContent = !lab.corner ? '자동' : ((lab.cornerWall || 0) > 0 ? '+' : '') + (+(lab.cornerWall || 0)).toFixed(1) + '°';
+  const pickBtn = document.querySelector('[data-lab-photo-pick]');
+  if (pickBtn) pickBtn.setAttribute('aria-pressed', lab.cornerPick ? 'true' : 'false');
+}
+
+/* ============================================================================
+   [BG·사진 모서리] 방 인식 — 코너 자동 추정 + 구석 맞추기 — 2026-12-05 2차
+   · 고객이 방문 앞에서 방 안쪽을 대각선으로 찍으면 사진에는
+     가운데 세로 코너선 + 바닥 좌/우 벽선(V자)이 남습니다.
+     그 V자의 꼭짓점(방 구석)과 좌/우 벽선 기울기를 픽셀에서 찾아,
+     부스의 뒷면·옆면이 사진 속 두 벽과 나란히 서도록 카메라(방위각·거리·이동)를 풉니다.
+   · 사진은 이 브라우저 안에서만 읽습니다(서버 전송·저장 없음).
+   · 인식이 약하면 안전한 기본 구도로 두고 '구석 맞추기'로 직접 찍게 안내합니다.
+   ============================================================================ */
+const PHOTO_GAP = 0.04;                 // 벽에서 3~5cm — 4cm 로 둡니다
+const PHOTO_CORNER_MIN_CONF = 0.40;     // 이보다 낮으면 자동 적용하지 않습니다
+
+/* ---- 사진 좌표(원본 px) ↔ 스테이지 CSS px (object-fit:cover / center 52%) ---- */
+function photoCover(){
+  const img = roomPhotoImg();
+  const sw = (stageEl && stageEl.clientWidth) || 0;
+  const sh = (stageEl && stageEl.clientHeight) || 0;
+  const iw = (img && img.naturalWidth) || 0;
+  const ih = (img && img.naturalHeight) || 0;
+  if (!sw || !sh || !iw || !ih) return null;
+  const k = Math.max(sw / iw, sh / ih);
+  return { sw, sh, iw, ih, k, ox: (sw - iw * k) / 2, oy: (sh - ih * k) * 0.52 };
+}
+function photoImgToStage(ix, iy){
+  const m = photoCover();
+  if (!m) return { x: ix, y: iy };
+  return { x: m.ox + ix * m.k, y: m.oy + iy * m.k };
+}
+function photoStageToImg(sx, sy){
+  const m = photoCover();
+  if (!m) return { x: sx, y: sy };
+  return { x: (sx - m.ox) / m.k, y: (sy - m.oy) / m.k };
+}
+function c01(v){ return Math.max(0, Math.min(1, v)); }
+
+/* ---- 픽셀 분석 ---- */
+const PHOTO_ANALYSIS_W = 460;
+function photoLumaOfImg(img){
+  const iw = img.naturalWidth || img.width;
+  const ih = img.naturalHeight || img.height;
+  const w = Math.max(96, Math.min(PHOTO_ANALYSIS_W, iw));
+  const h = Math.max(72, Math.round(ih * w / iw));
+  const cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  const g = cv.getContext('2d', { willReadFrequently: true });
+  g.drawImage(img, 0, 0, w, h);
+  const d = g.getImageData(0, 0, w, h).data;
+  const L = new Float32Array(w * h);
+  for (let i = 0, p = 0; i < L.length; i++, p += 4) L[i] = d[p] * 0.299 + d[p + 1] * 0.587 + d[p + 2] * 0.114;
+  return { L, w, h, scale: iw / w };
+}
+
+/* 바닥·벽 경계선 — 열마다 '아래에서 위로 밝기가 꺾이는 자리'를 하나씩 골라 이어 붙입니다.
+   이웃 열과 3px 넘게 튀면 벌점을 주는 DP 라 가구·부스 모서리로 새지 않습니다. */
+function photoFloorSeam(L, w, h){
+  const y0 = Math.max(2, Math.round(h * 0.40));
+  const y1 = h - 2;
+  const rows = y1 - y0;
+  if (rows < 24) return null;
+  const cost = new Float32Array(w * rows);
+  const from = new Int16Array(w * rows);
+  const emis = (x, y) => {
+    const gy = Math.abs(L[Math.min(h - 1, y + 2) * w + x] - L[Math.max(0, y - 2) * w + x]);
+    return -Math.min(gy, 46);
+  };
+  for (let y = 0; y < rows; y++) cost[rows + y] = emis(1, y + y0);
+  for (let x = 2; x < w - 1; x++){
+    const base = x * rows, prev = (x - 1) * rows;
+    for (let y = 0; y < rows; y++){
+      let bc = Infinity, bi = y;
+      const lo = Math.max(0, y - 3), hi = Math.min(rows - 1, y + 3);
+      for (let p = lo; p <= hi; p++){
+        const c = cost[prev + p] + Math.abs(p - y) * 2.4;
+        if (c < bc){ bc = c; bi = p; }
+      }
+      cost[base + y] = bc + emis(x, y + y0);
+      from[base + y] = bi;
+    }
+  }
+  let by = 0, bc = Infinity;
+  const last = (w - 2) * rows;
+  for (let y = 0; y < rows; y++){ if (cost[last + y] < bc){ bc = cost[last + y]; by = y; } }
+  const yb = new Float32Array(w).fill(-1);
+  for (let x = w - 2; x >= 1; x--){
+    yb[x] = by + y0;
+    by = from[x * rows + by] || by;
+  }
+  yb[0] = yb[1]; yb[w - 1] = yb[w - 2];
+  return yb;
+}
+
+/* 세로 코너선 세기 — 길게 이어지는 세로 밝기 경계일수록 1 에 가깝습니다 */
+function photoVerticalScore(L, w, h){
+  const s = new Float32Array(w);
+  const ya = Math.round(h * 0.15), yb = Math.round(h * 0.86);
+  const den = Math.max(1, (yb - ya) * 38);
+  for (let x = 1; x < w - 1; x++){
+    let sum = 0;
+    for (let y = ya; y < yb; y++){
+      const i = y * w + x;
+      const g = Math.abs(L[i + 1] - L[i - 1]);
+      if (g > 9) sum += Math.min(g, 38);
+    }
+    s[x] = sum / den;
+  }
+  for (let x = 1; x < w - 1; x++) s[x] = (s[x - 1] + s[x] * 2 + s[x + 1]) / 4;
+  return s;
+}
+
+/* 경계선 한 토막을 직선으로 — 튀는 점은 빼고 3번 다듬습니다 */
+function photoLineFit(yb, x0, x1){
+  x0 = Math.max(1, Math.round(x0));
+  x1 = Math.min(yb.length - 2, Math.round(x1));
+  if (x1 - x0 < 14) return null;
+  let idx = [];
+  for (let x = x0; x <= x1; x++) if (yb[x] >= 0) idx.push(x);
+  if (idx.length < 14) return null;
+  let a = 0, b = 0;
+  for (let pass = 0; pass < 3; pass++){
+    let sx = 0, sy = 0, sxx = 0, sxy = 0;
+    for (const x of idx){ sx += x; sy += yb[x]; sxx += x * x; sxy += x * yb[x]; }
+    const m = idx.length;
+    const den = m * sxx - sx * sx;
+    if (Math.abs(den) < 1e-6) return null;
+    b = (m * sxy - sx * sy) / den;
+    a = (sy - b * sx) / m;
+    const keep = [];
+    for (const x of idx) if (Math.abs(yb[x] - (a + b * x)) < 3.4) keep.push(x);
+    if (keep.length < 14) return null;
+    idx = keep;
+  }
+  let err = 0;
+  for (const x of idx) err += Math.abs(yb[x] - (a + b * x));
+  return { a, b, err: err / idx.length, n: idx.length };
+}
+
+/* V자 꼭짓점 찾기 — 후보 x 마다 좌·우를 따로 직선으로 맞춰 보고,
+   두 직선이 한 점에서 만나고(꼭짓점) 각각 잘 맞는 자리를 고릅니다. */
+function photoCornerFromSeam(A, yb, scale){
+  if (!yb) return null;
+  const { L, w, h } = A;
+  const vert = photoVerticalScore(L, w, h);
+  const span = Math.round(w * 0.30), gap = Math.max(4, Math.round(w * 0.018));
+  const xa = Math.round(w * 0.12), xb = Math.round(w * 0.90);
+  let best = null;
+  for (let xc = xa; xc <= xb; xc += 1){
+    const l = photoLineFit(yb, xc - span, xc - gap);
+    const r = photoLineFit(yb, xc + gap, xc + span);
+    if (!l || !r) continue;
+    const open = r.b - l.b;                        // V 가 벌어진 정도
+    if (open < 0.10 || open > 1.9) continue;        // 바닥 V 자만 — 너무 평평하거나 급한 건 제외
+    if (l.b > 0.04 || r.b < -0.04) continue;
+    const yl = l.a + l.b * xc, yr = r.a + r.b * xc;
+    const kink = Math.abs(yl - yr);
+    if (kink > h * 0.05) continue;
+    const v = c01((vert[xc] - 0.06) / 0.40);
+    const cost = kink + (l.err + r.err) * 0.55 - v * 3.0;
+    if (!best || cost < best.cost) best = { cost, xc, l, r, v };
+  }
+  if (!best) return null;
+
+  /* 세로 코너선이 뚜렷하면 그 열로 ±2% 안에서 스냅 */
+  let xc = best.xc;
+  let v = best.v;
+  if (v > 0.16){
+    const win = Math.max(2, Math.round(w * 0.02));
+    for (let x = Math.max(xa, xc - win); x <= Math.min(xb, xc + win); x++) if (vert[x] > v){ v = vert[x]; xc = x; }
+  }
+  const yl = best.l.a + best.l.b * xc, yr = best.r.a + best.r.b * xc;
+  const yc = (yl + yr) / 2;
+  if (!(yc > h * 0.30 && yc < h * 0.98)) return null;
+
+  const fitQ = c01(1 - Math.abs(yl - yr) / (h * 0.030));
+  const errQ = c01(1 - (best.l.err + best.r.err) / 2 / 2.8);
+  const vQ = c01((v - 0.04) / 0.44);
+  const conf = 0.44 * fitQ + 0.34 * errQ + 0.22 * vQ;
+  return {
+    ix: xc * scale, iy: yc * scale,
+    sL: best.l.b, sR: best.r.b,
+    conf: +conf.toFixed(3), kink: +Math.abs(yl - yr).toFixed(1),
+    side: xc < w * 0.5 ? 1 : -1
+  };
+}
+
+/* 업로드한 사진에서 코너를 한 번 추정 — 결과는 lab.corner 에 (사진 원본 px 단위) */
+function photoCornerDetect(src, done){
+  const im = new Image();
+  im.onerror = () => { done && done(null); };
+  im.onload = () => {
+    try {
+      const A = photoLumaOfImg(im);
+      const yb = photoFloorSeam(A.L, A.w, A.h);
+      A.scale = (im.naturalWidth || im.width) / A.w;
+      lab.cornerSeam = { yb, w: A.w, h: A.h, scale: A.scale };
+      done && done(photoCornerFromSeam(A, yb, A.scale));
+    } catch (e){ done && done(null); }
+  };
+  im.src = src;
+}
+
+/* 탭한 자리에서 좌·우 벽선을 다시 잽니다 — 실패하면 직전 값을, 그것도 없으면 기본 기울기 */
+function photoCornerAt(ip){
+  const s = lab.cornerSeam;
+  const prev = lab.corner;
+  if (s && s.yb){
+    const ax = ip.x / s.scale, ay = ip.y / s.scale;
+    const cx = Math.max(1, Math.min(s.w - 2, Math.round(ax)));
+    const y0 = s.yb[cx];
+    if (y0 >= 0 && Math.abs(y0 - ay) < s.h * 0.13){
+      const span = Math.round(s.w * 0.30), gap = Math.max(4, Math.round(s.w * 0.018));
+      const l = photoLineFit(s.yb, cx - span, cx - gap);
+      const r = photoLineFit(s.yb, cx + gap, cx + span);
+      if (l && r && (r.b - l.b) > 0.05) return { sL: l.b, sR: r.b, conf: 0.95, exact: true };
+    }
+  }
+  if (prev) return { sL: prev.sL, sR: prev.sR, conf: 0.6, exact: false };
+  return { sL: -0.17, sR: 0.17, conf: 0.3, exact: false };
+}
+
+/* ---- 카메라 풀이 ----
+   부스의 '방 구석 쪽 아래 모서리'가 사진의 꼭짓점에 앉고,
+   그 모서리에서 나가는 두 밑변(뒷면·옆면)이 사진 속 좌/우 벽 바닥선과
+   화면에서 같은 기울기로 보이도록 (방위각·거리)를 찾고, (좌우·상하 이동)으로 자리를 맞춥니다.
+   이동은 화면을 통째로 밀기만 해서 기울기를 바꾸지 않습니다 — 그래서 순서대로 풀 수 있습니다. */
+let photoFitCam = null;
+const _pcA = new THREE.Vector3(), _pcB = new THREE.Vector3(), _pcC = new THREE.Vector3(), _pcV = new THREE.Vector3();
+function photoProbeCam(){
+  if (!photoFitCam) photoFitCam = new THREE.PerspectiveCamera(38, 1.5, 0.05, 200);
+  return photoFitCam;
+}
+function photoPoseOf(c){
+  const pr = c.pitch * Math.PI / 180, phi = Math.PI / 2 - pr;
+  const tx = Math.cos(c.theta) * c.panX;
+  const tz = -Math.sin(c.theta) * c.panX;
+  const ty = c.eye + (c.panY || 0) - Math.sin(pr) * c.r;
+  const sp = Math.sin(phi);
+  return {
+    px: tx + Math.sin(c.theta) * sp * c.r, py: c.eye + (c.panY || 0), pz: tz + Math.cos(c.theta) * sp * c.r,
+    tx, ty, tz
+  };
+}
+function photoProjectTo(v, c, m, out){
+  const cam = photoProbeCam();
+  const pr = c.pitch * Math.PI / 180, phi = Math.PI / 2 - pr;
+  const tx = Math.cos(c.theta) * c.panX, tz = -Math.sin(c.theta) * c.panX;
+  const ty = c.eye + (c.panY || 0) - Math.sin(pr) * c.r;
+  cam.fov = c.fov;
+  cam.aspect = m.sw / m.sh;
+  cam.updateProjectionMatrix();
+  cam.position.set(tx + Math.sin(c.theta) * Math.sin(phi) * c.r, c.eye + (c.panY || 0), tz + Math.cos(c.theta) * Math.sin(phi) * c.r);
+  cam.up.set(0, 1, 0);
+  cam.lookAt(tx, ty, tz);
+  cam.updateMatrixWorld(true);
+  out.copy(v).project(cam);
+  return out.set((out.x * 0.5 + 0.5) * m.sw, (0.5 - out.y * 0.5) * m.sh, 0);
+}
+/* 부스에서 방 구석에 닿는 부분 — 뒷면(x)·뒷벽(z) 두 벽에서 4cm 띄워 앉힙니다 */
+function photoCornerFrame(theta){
+  const fp = boothFootprint();
+  const y = -0.12;
+  const s = theta >= 0 ? 1 : -1;          // 카메라가 +x 쪽이면 왼쪽(x0) 벽, -x 쪽이면 오른쪽(x1) 벽
+  const xr = s > 0 ? fp.x0 : fp.x1;
+  const xo = s > 0 ? fp.x1 : fp.x0;
+  return {
+    side: s,
+    wall: new THREE.Vector3(xr - s * PHOTO_GAP, y, fp.z0 - PHOTO_GAP),
+    ex: [new THREE.Vector3(xr, y, fp.z0), new THREE.Vector3(xo, y, fp.z0)],
+    ez: [new THREE.Vector3(xr, y, fp.z0), new THREE.Vector3(xr, y, fp.z1)]
+  };
+}
+/* 사진 구도 맞춤 가중치 — 기울기(벽과 나란히)가 1순위, 그 다음이 자리, 화각·기울기는 기본값 근처로 */
+const PHOTO_FIT = {
+  w: { pos: 9, size: 0.02, fov: 0.0005, pitch: 0.0004 },
+  pitchMin: -8, pitchMax: 15, fovMin: 30, fovMax: 72,
+  hf: 0.55            // 화면 세로에서 부스가 차지할 비중 (사진 위에 놓고 볼 때)
+};
+const PHOTO_FIT_W = PHOTO_FIT.w;
+const PHOTO_FIT_HF = PHOTO_FIT.hf;
+const PHOTO_FOV_MIN = 30, PHOTO_FOV_MAX = 72;
+const PHOTO_PANX_MAX = 6, PHOTO_PANY_MAX = 0.42;   // 세로 이동을 크게 두면 카메라 높이가 무너집니다
+
+function photoCornerCost(c, t, m){
+  /* 1) 구석 점을 사진 자리에 앉힙니다 (좌우·상하 이동) */
+  const f = photoCornerFrame(c.theta);
+  for (let k = 0; k < 8; k++){
+    const p = photoProjectTo(f.wall, c, m, _pcA);
+    const ex = t.x - p.x, ey = t.y - p.y;
+    if (Math.abs(ex) < 0.03 && Math.abs(ey) < 0.03) break;
+    const pose = photoPoseOf(c);
+    const dist = Math.hypot(pose.px - f.wall.x, pose.py - f.wall.y, pose.pz - f.wall.z);
+    const wpp = 2 * Math.tan(c.fov * Math.PI / 360) * Math.max(0.7, dist) / m.sh;
+    c.panX = Math.max(-PHOTO_PANX_MAX, Math.min(PHOTO_PANX_MAX, c.panX - ex * wpp));
+    c.panY = Math.max(-PHOTO_PANY_MAX, Math.min(PHOTO_PANY_MAX, c.panY + ey * wpp));
+  }
+  const P = photoProjectTo(f.wall, c, m, _pcA).clone();
+  const A = photoProjectTo(f.ex[0], c, m, _pcB).clone();
+  const B = photoProjectTo(f.ex[1], c, m, _pcC).clone();
+  const D = photoProjectTo(f.ez[1], c, m, _pcA).clone();
+  /* 2) 못 앉힌 거리(화면 비율) — 크게 벌점 */
+  const ex = (P.x - t.x) / m.sw, ey = (P.y - t.y) / m.sh;
+  let cost = PHOTO_FIT_W.pos * (ex * ex + ey * ey) * 4;
+  /* 3) 부스 두 밑변과 사진 속 좌/우 벽선의 기울기 차 — 이게 핵심입니다 */
+  for (const [a, b] of [[A, B], [A, D]]){
+    const dx = b.x - a.x;
+    if (Math.abs(dx) < 12){ cost += 0.35; continue; }
+    const s = (b.y - a.y) / dx;
+    const want = dx > 0 ? t.sR : t.sL;
+    cost += (s - want) * (s - want);
+  }
+  /* 4) 부스가 화면에서 차지하는 키 — 사진에 놓고 봤을 때 보기 좋은 비중(약 55%)으로 */
+  const fp = boothFootprint();
+  const topY = photoProjectTo(_pcV.set(fp.cx, WALL_TOP, fp.cz + fp.d / 2), c, m, _pcB).y;
+  const botY = photoProjectTo(_pcV.set(fp.cx, -0.12, fp.cz + fp.d / 2), c, m, _pcC).y;
+  const hf = Math.abs(botY - topY) / m.sh;
+  cost += PHOTO_FIT_W.size * Math.pow((hf - PHOTO_FIT.hf) / 0.14, 2);
+  /* 5) 화각·기울기는 흔한 값 근처로 (사진을 실제로 찍은 값에 가깝게) */
+  cost += PHOTO_FIT_W.fov * Math.pow((c.fov - 46) / 10, 2);
+  cost += PHOTO_FIT_W.pitch * Math.pow((c.pitch - 1) / 4, 2);
+  return cost;
+}
+function photoSolveCorner(t, base, side, seed){
+  const m = photoCover();
+  if (!m) return null;
+  const sign = side < 0 ? -1 : 1;
+  const c = {
+    theta: sign * 0.6, eye: base.eye, pitch: Math.max(PHOTO_FIT.pitchMin, Math.min(PHOTO_FIT.pitchMax, base.pitch)),
+    fov: Math.max(40, Math.min(52, base.fov)), r: 5.5, panX: 0, panY: 0
+  };
+  let best = null;
+  if (seed && isFinite(seed.theta) && isFinite(seed.r)){
+    c.theta = seed.theta;
+    c.r = Math.max(2.3, Math.min(13.5, seed.r));
+    if (isFinite(seed.pitch)) c.pitch = seed.pitch;
+    if (isFinite(seed.fov)) c.fov = seed.fov;
+    c.panX = isFinite(seed.panX) ? seed.panX : 0;
+    c.panY = isFinite(seed.panY) ? seed.panY : 0;
+    best = photoCopyTry(c, t, m);
+  } else {
+    /* 거친 격자 — 방위각(좌우 벽 각도)·거리를 화각·기울기 몇 조합에서 훑습니다.
+       (화각·기울기를 함께 훑어야 카메라 높이를 안 무너뜨리고 두 벽에 나란히 설 수 있습니다) */
+    const pre = [
+      { p: c.pitch, f: c.fov },
+      { p: 5.5, f: 44 }, { p: 10.5, f: 52 }, { p: 14, f: 40 }
+    ];
+    for (const q of pre){
+      c.pitch = Math.max(PHOTO_FIT.pitchMin, Math.min(PHOTO_FIT.pitchMax, q.p));
+      c.fov = Math.max(PHOTO_FIT.fovMin, Math.min(PHOTO_FIT.fovMax, q.f));
+      for (let th = 0.06; th <= 1.241; th += 0.08){
+        for (let rr = 2.6; rr <= 12.01; rr += 0.8){
+          c.theta = sign * th; c.r = rr; c.panX = 0; c.panY = 0;
+          const cost = photoCornerCost(c, t, m);
+          if (!best || cost < best.cost) best = { cost, theta: c.theta, r: rr, pitch: c.pitch, fov: c.fov, panX: c.panX, panY: c.panY };
+        }
+      }
+    }
+    /* 국소 격자로 한 번 더 좁힌 뒤 좌표 내려가기 */
+    if (best){
+      const th0 = best.theta, r0 = best.r;
+      c.pitch = best.pitch; c.fov = best.fov;
+      for (let i = -3; i <= 3; i++){
+        for (let j = -3; j <= 3; j++){
+          const th = th0 + i * 0.025, rr = r0 + j * 0.25;
+          if (Math.abs(th) < 0.03 || Math.abs(th) > 1.26 || rr < 2.3 || rr > 13.5) continue;
+          c.theta = th; c.r = rr; c.panX = 0; c.panY = 0;
+          const cost = photoCornerCost(c, t, m);
+          if (cost < best.cost) best = { cost, theta: th, r: rr, pitch: c.pitch, fov: c.fov, panX: c.panX, panY: c.panY };
+        }
+      }
+    }
+  }
+  if (!best || !isFinite(best.cost)) return null;
+
+  /* 방위각 · 거리 · 기울기 · 화각을 번갈아 다듬습니다 (기울기를 풀어야 카메라 높이를 안 무너뜨립니다) */
+  const step0 = { theta: 0.05, r: 0.5, pitch: 1.2, fov: 4 };
+  let step = Object.assign({}, step0);
+  for (let round = 0; round < 9; round++){
+    let improved = false;
+    for (const key of ['theta', 'r', 'pitch', 'fov']){
+      for (const dir of [1, -1]){
+        const cand = Object.assign({}, best);
+        cand[key] += dir * step[key];
+        if (key === 'theta' && (Math.abs(cand.theta) < 0.03 || Math.abs(cand.theta) > 1.26)) continue;
+        if (key === 'r' && (cand.r < 2.3 || cand.r > 13.5)) continue;
+        if (key === 'pitch' && (cand.pitch < PHOTO_FIT.pitchMin || cand.pitch > PHOTO_FIT.pitchMax)) continue;
+        if (key === 'fov' && (cand.fov < PHOTO_FIT.fovMin || cand.fov > PHOTO_FIT.fovMax)) continue;
+        Object.assign(c, cand);
+        const cost = photoCornerCost(c, t, m);
+        if (cost < best.cost - 1e-9){ best = { cost, theta: c.theta, r: c.r, pitch: c.pitch, fov: c.fov, panX: c.panX, panY: c.panY }; improved = true; }
+      }
+    }
+    if (!improved) step = { theta: step.theta * 0.55, r: step.r * 0.55, pitch: step.pitch * 0.55, fov: step.fov * 0.55 };
+  }
+
+  Object.assign(c, best);
+  const sol = photoMeasureCorner(c, t, m);
+  return sol;
+}
+function photoCopyTry(c, t, m){
+  const cc = Object.assign({}, c);
+  const cost = photoCornerCost(cc, t, m);
+  return { cost, theta: cc.theta, r: cc.r, pitch: cc.pitch, fov: cc.fov, panX: cc.panX, panY: cc.panY };
+}
+function photoMeasureCorner(c, t, m){
+  const f = photoCornerFrame(c.theta);
+  const P = photoProjectTo(f.wall, c, m, _pcA).clone();
+  const A = photoProjectTo(f.ex[0], c, m, _pcB).clone();
+  const B = photoProjectTo(f.ex[1], c, m, _pcC).clone();
+  const D = photoProjectTo(f.ez[1], c, m, _pcA).clone();
+  const deg = (a, q) => {
+    const dx = q.x - a.x;
+    if (Math.abs(dx) < 2) return 0;
+    return (Math.atan((q.y - a.y) / dx) - Math.atan(dx > 0 ? t.sR : t.sL)) * 180 / Math.PI;
+  };
+  return {
+    side: c.theta >= 0 ? 1 : -1, theta: c.theta, r: c.r, pitch: c.pitch, fov: c.fov,
+    panX: c.panX, panY: c.panY,
+    cornerErr: Math.hypot(P.x - t.x, P.y - t.y),
+    slopeErrX: deg(A, B), slopeErrZ: deg(A, D)
+  };
+}
+
+/* 사진 속 좌/우 벽선 목표값 (스테이지 px · 기울기) */
+function photoCornerTargets(){
+  const k = lab.corner;
+  if (!k) return null;
+  const p = photoImgToStage(k.ix, k.iy);
+  const turn = (lab.cornerWall || 0) * Math.PI / 180;
+  /* 벽 각도 미세 조정 — 좌·우 벽선을 같은 각도만큼 함께 돌립니다 */
+  return {
+    x: p.x, y: p.y,
+    sL: Math.tan(Math.atan(k.sL) + turn),
+    sR: Math.tan(Math.atan(k.sR) + turn)
+  };
+}
+/* 코너의 양쪽 배치를 모두 풀어 더 잘 맞는 쪽을 고릅니다 */
+function photoSolveBest(base, side, seed){
+  const cands = [];
+  const sides = side ? [side] : [1, -1];
+  const t = photoCornerTargets();
+  for (const s of sides){
+    if (!t) continue;
+    const sol = photoSolveCorner(t, base, s, side ? seed : null);
+    if (sol) cands.push(sol);
+  }
+  if (!cands.length) return null;
+  cands.sort((a, b) => (a.cost + Math.abs(a.slopeErrX) + Math.abs(a.slopeErrZ)) - (b.cost + Math.abs(b.slopeErrX) + Math.abs(b.slopeErrZ)));
+  return cands[0];
+}
+/* 지금 배치 — 손으로 좌/우를 고른 적이 있으면 그쪽, 아니면 자동 */
+function photoCornerSideArg(){ return lab.cornerSideSet ? (lab.cornerSide || 1) : 0; }
+/* 구석 맞추기 적용 — 성공하면 풀이 결과, 실패하면 null */
+function photoCornerApplyNow(animate, side, seed){
+  if (!photoActive() || !lab.corner) return null;
+  const base = photoCamState();
+  const sol = photoSolveBest(base, side === undefined ? photoCornerSideArg() : side, seed);
+  if (!sol) return null;
+  lab.cornerSide = sol.side;
+  const c = photoCamState();
+  c.theta = sol.theta; c.r = sol.r;
+  c.panX = sol.panX; c.panY = sol.panY;
+  /* 사진을 찍은 화각·기울기까지 함께 맞춥니다 (부스 원근이 사진과 같아집니다) */
+  if (isFinite(sol.fov)) c.fov = sol.fov;
+  if (isFinite(sol.pitch)) c.pitch = sol.pitch;
+  /* 세로 이동은 카메라 높이를 올린 것과 같습니다 — 눈높이 슬라이더에 그대로 옮겨 표시합니다 */
+  if (c.panY){
+    c.eye = Math.max(PHOTO_EYE_MIN, Math.min(PHOTO_EYE_MAX, c.eye + c.panY));
+    c.panY = 0;
+  }
+  lab.cornerLive = true;
+  lab.cornerFit = sol;
+  photoCamApply(!animate);
+  photoSyncUI();
+  clearTimeout(photoCornerApplyNow._t);
+  if (animate) photoCornerApplyNow._t = setTimeout(() => photoCornerGuideDraw(3400), 940);
+  else photoCornerGuideDraw(1600);
+  return sol;
+}
+/* 스테이지의 '구석 맞추기' — 찾은 모서리로 바로 맞춤, 없으면 찍기 모드 */
+function photoCornerCta(){
+  if (!photoActive()) return;
+  if (!lab.photo){ showToast('먼저 내 방 사진을 올려 주세요'); return; }
+  if (!lab.corner){ photoCornerPick(true); showToast('사진 속 방 구석을 눌러 주세요'); return; }
+  const sol = photoCornerApplyNow(true);
+  if (!sol){ photoCornerPick(true); showToast('구석을 맞추지 못했습니다 — 모서리를 직접 찍어 주세요'); return; }
+  showToast(`방 구석에 붙였습니다 · 벽에서 4cm (오차 ${sol.cornerErr.toFixed(1)}px · ${Math.max(Math.abs(sol.slopeErrX), Math.abs(sol.slopeErrZ)).toFixed(1)}°)`);
+}
+
+/* 손으로 구도를 바꾸면 구석 정렬은 풀립니다(다시 맞추기로 복구) */
+function photoCornerBreak(){
+  lab.cornerLive = false;
+  photoCornerGuideHide();
+}
+
+/* ---- 스테이지 위 안내선 (모서리 점 + 좌/우 벽선) ---- */
+function photoCornerGuideDraw(holdMs){
+  const svg = $('#photoCornerGuide');
+  if (!svg || !stageEl) return;
+  const t = photoCornerTargets();
+  if (!t) return;
+  const w = stageEl.clientWidth, h = stageEl.clientHeight;
+  if (!w || !h) return;
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  const len = Math.min(w * 0.40, 380);
+  const ln = $('#pcgL'), rn = $('#pcgR'), ring = $('#pcgRing'), dot = $('#pcgDot');
+  if (ln){
+    ln.setAttribute('x1', t.x.toFixed(1)); ln.setAttribute('y1', t.y.toFixed(1));
+    ln.setAttribute('x2', (t.x - len).toFixed(1)); ln.setAttribute('y2', (t.y - t.sL * len).toFixed(1));
+  }
+  if (rn){
+    rn.setAttribute('x1', t.x.toFixed(1)); rn.setAttribute('y1', t.y.toFixed(1));
+    rn.setAttribute('x2', (t.x + len).toFixed(1)); rn.setAttribute('y2', (t.y + t.sR * len).toFixed(1));
+  }
+  if (ring){ ring.setAttribute('cx', t.x.toFixed(1)); ring.setAttribute('cy', t.y.toFixed(1)); }
+  if (dot){ dot.setAttribute('cx', t.x.toFixed(1)); dot.setAttribute('cy', t.y.toFixed(1)); }
+  svg.removeAttribute('hidden');
+  svg.classList.add('on');
+  clearTimeout(photoCornerGuideDraw._t);
+  if (holdMs > 0) photoCornerGuideDraw._t = setTimeout(() => svg.classList.remove('on'), holdMs);
+}
+function photoCornerGuideHide(){
+  const svg = $('#photoCornerGuide');
+  if (!svg) return;
+  clearTimeout(photoCornerGuideDraw._t);
+  svg.classList.remove('on');
+  if (!lab.cornerPick) svg.setAttribute('hidden', '');
+}
+
+/* ---- 모서리 찍기 모드 ---- */
+function photoHintBase(){
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 18 0M3 12a9 9 0 0 0 18 0"/><path d="M12 3v18"/></svg>'
+    + (lab.photoTool === 'rotate' ? '드래그로 돌리기 · 두 손가락으로 확대' : '드래그로 옮기기 · 두 손가락으로 확대');
+}
+function photoCornerPick(on){
+  lab.cornerPick = !!on;
+  const st = $('#stage');
+  if (st) st.classList.toggle('photo-corner-pick', lab.cornerPick);
+  const hint = document.querySelector('.stage-foot .hint');
+  if (hint){
+    if (lab.cornerPick) hint.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5"/><path d="M20 9V4h-5"/><path d="M4 15v5h5"/><path d="M20 15v5h-5"/></svg>사진 속 방 구석(바닥과 두 벽이 만나는 점)을 눌러 주세요';
+    else hint.innerHTML = photoHintBase();
+  }
+  if (!lab.cornerPick) photoCornerGuideHide();
+  photoSyncUI();
+}
+/* 스테이지 탭 → 그 자리를 방 구석으로 */
+function photoCornerTake(e){
+  const r = stageEl.getBoundingClientRect();
+  const sx = e.clientX - r.left, sy = e.clientY - r.top;
+  const ip = photoStageToImg(sx, sy);
+  const patch = photoCornerAt(ip);
+  lab.corner = { ix: ip.x, iy: ip.y, sL: patch.sL, sR: patch.sR, conf: patch.conf, exact: patch.exact, src: 'tap' };
+  lab.cornerWall = 0; lab.cornerSide = 1; lab.cornerSideSet = false;
+  photoCornerPick(false);
+  const sol = photoCornerApplyNow(false, 0);
+  if (!sol){
+    showToast('이 자리에는 방 구석을 맞추지 못했습니다 — 다시 찍어 주세요');
+    return true;
+  }
+  showToast(patch.exact
+    ? '사진 속 방 구석에 부스를 세웠습니다 · 벽에서 4cm'
+    : '이 자리에 세웠습니다 — 벽 각도는 슬라이더로 다듬어 주세요');
+  return true;
+}
+
+/* 사진을 올리면 한 번 자동으로 — 신뢰도가 낮으면 기본 구도를 그대로 둡니다 */
+function photoCornerAuto(src){
+  const token = (photoCornerAuto._t = (photoCornerAuto._t || 0) + 1);
+  photoCornerDetect(src, (hit) => {
+    if (token !== photoCornerAuto._t) return;
+    if (!hit || hit.conf < PHOTO_CORNER_MIN_CONF){
+      lab.corner = null; lab.cornerLive = false;
+      photoSyncUI();
+      showToast('방 구석을 자동으로 찾지 못했습니다 — 구석 맞추기로 모서리를 찍어 주세요');
+      return;
+    }
+    lab.corner = Object.assign({ src: 'auto' }, hit);
+    lab.cornerWall = 0; lab.cornerSide = 0; lab.cornerSideSet = false;
+    const sol = photoCornerApplyNow(false, 0);
+    photoSyncUI();
+    const off = sol ? Math.max(Math.abs(sol.slopeErrX), Math.abs(sol.slopeErrZ)) : 99;
+    /* 두 벽에 나란히 서지 못하면(3° 초과) 억지로 세우지 않고 안전한 기본 구도로 되돌립니다 */
+    if (!sol || off > 3){
+      lab.corner = null; lab.cornerLive = false;
+      lab.photoCam = Object.assign({}, PHOTO_CAM_DEF);
+      photoCamFit();
+      photoCamApply(true);
+      photoSyncUI();
+      showToast('방 구석을 찾지 못했습니다 — 구석 맞추기로 모서리를 직접 찍어 주세요');
+      return;
+    }
+    showToast(`방 모서리를 인식해 구석에 세웠습니다 · 벽에서 4cm (신뢰도 ${Math.round(hit.conf * 100)}%)`);
+  });
+}
+
 /* 테마 적용 — CSS 분위기(스테이지 그라데이션) + 3D 배경을 함께 바꿉니다 */
 function bgApply(kind){
   const v = BG_THEMES.some(t => t.v === kind) ? kind : 'studio';
+  /* 사진 배경은 사진이 있어야만 — 아직 없으면 파일 선택창을 먼저 엽니다 */
+  if (v === 'photo' && !lab.photo){ roomPhotoOpenPicker(); return; }
   lab.bg = v;
+  if (v !== 'photo') lab.lastBg = v;
   const stage = $('#stage');
   if (stage){
-    stage.classList.remove('theme-studio', 'theme-showroom', 'theme-room');
+    stage.classList.remove('theme-studio', 'theme-showroom', 'theme-room', 'theme-photo');
     stage.classList.add('theme-' + v);
   }
   document.querySelectorAll('[data-lab-bg]').forEach(b => {
     b.setAttribute('aria-pressed', b.dataset.labBg === v ? 'true' : 'false');
   });
   if (!scene) return;
+  const wasPhoto = lab.bgPhoto === true;
   bgDispose();
-  bgBuild(v);
+  if (v !== 'photo') bgBuild(v);   // 사진 모드 — 부스 밖 3D 배경(바닥·벽·가구)은 만들지 않습니다
+  lab.bgPhoto = (v === 'photo');
+  roomPhotoMode(v === 'photo');
+  if (v === 'photo'){
+    /* 사진 위에서는 벽이 다 있는 외관으로 세우고, 사람 눈높이·수평 시선 구도로 다시 잡습니다 */
+    if (state.view !== 'exterior') setView('exterior', true);
+    if (!lab.photoCam) lab.photoCam = Object.assign({}, PHOTO_CAM_DEF);
+    photoCamFit();
+    photoCamApply(true);
+    photoSyncUI();
+  } else if (wasPhoto){
+    setView(state.view, true);      // 사진을 지우면 원래 시점 구도로 되돌립니다
+  }
   invalidate(2);
 }
 
@@ -3967,6 +4891,13 @@ function rebuild(){
     const s = Math.max(W, D) * 1.35 + 0.9;
     parts.groundContact.scale.set(s, s, 1);
     parts.groundBounce.scale.setScalar(Math.max(1, Math.max(W, D) * 0.9));
+  }
+  /* 사진 모드 접지 그림자 — 부스 발자국에 맞춘 좁은 그림자 (2026-12-05) */
+  if (parts.photoShadow){
+    const ps = roomPhotoShadowSize();
+    parts.photoShadow.scale.set(ps.w, ps.d, 1);
+    parts.photoShadow.position.x = ps.cx + ps.dx;
+    parts.photoShadow.position.z = ps.cz + ps.dz;
   }
 
   // 천장
@@ -5544,6 +6475,8 @@ function setView(name, force = false){
     camAnim = performance.now();
   }
   applyViewState();
+  /* 사진 배경에서는 외관 구도 대신 사람 눈높이의 사진 구도를 씁니다 */
+  if (photoActive()){ photoCamApply(true); photoSyncUI(); }
   /* 벽 가시성·조명이 바뀌었으니 그림자도 다시 계산 */
   shadowDirty = true;
   invalidate(2);
@@ -5565,6 +6498,13 @@ function setDoorGlassClear(on){
 }
 function fitCamera(immediate){
   if (!camera) return;
+  /* 사진 모드 — 화면이 바뀌어도 고객이 맞춰 둔 사진 구도를 건드리지 않습니다.
+     규격이 바뀌면 발자국이 달라지므로 구석 정렬만 다시 앉힙니다. */
+  if (photoActive()){
+    if (lab.corner && lab.cornerLive) photoCornerApplyNow(false);
+    else photoCamApply(true);
+    return;
+  }
   const qv = quickView ? quickViewSettings(quickView) : null;
   const v = qv || (lab.edit ? labPlaceViewSpec() : viewSettings(state.view));
   camTarget.r = v.r;
@@ -5591,8 +6531,10 @@ function fitCamera(immediate){
 }
 function updateCameraState(){
   const inside = state.view === 'interior';
-  const phiMin = inside ? 0.55 : 0.08;
-  const phiMax = inside ? 1.70 : 1.52;
+  /* 사진 모드 — 수평 시선(phi≈π/2)을 쓸 수 있게 기울기 범위를 넓힙니다 */
+  const photo = photoActive();
+  const phiMin = photo ? 1.30 : (inside ? 0.55 : 0.08);
+  const phiMax = photo ? 1.74 : (inside ? 1.70 : 1.52);
   cam.phi = Math.max(phiMin, Math.min(phiMax, cam.phi));
   const v = cam;
   const sp = Math.sin(v.phi);
@@ -5711,10 +6653,14 @@ function initControls(){
 
   stageEl.addEventListener('pointerdown', (e) => {
     if (e.target.closest('.views, .stage-foot, .lab-place, a, button')) return;
+    /* 모서리 찍기 — 탭한 자리를 방 구석으로 (드래그·옮기기는 잠시 꺼둡니다) */
+    if (lab.cornerPick && photoActive()){ if (photoCornerTake(e)) return; }
     stageEl.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     dragging = true;
     camAnim = 0;
+    /* 사진 모드 — 맞추는 동안에는 하단 버튼을 흐리게 해 바닥선을 가리지 않게 */
+    if (photoActive()) stageEl.classList.add('photo-drag');
     if (quickView){ quickView = ''; syncQuickViews(); }
     /* 배치 모드 — 한 손가락 드래그는 카메라 대신 장비를 옮깁니다 */
     if (lab.edit && pointers.size === 1) labDragStart(e);
@@ -5726,6 +6672,19 @@ function initControls(){
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (lab.drag){ labDragMove(e); return; }
     if (lab.edit && pointers.size === 1) return;   // 배치 중에는 시점이 돌지 않게
+    /* 사진 모드 — 한 손가락은 부스 옮기기(기본)·돌리기, 두 손가락은 크기 */
+    if (photoActive()){
+      if (pointers.size === 1){
+        if (photoTool() === 'rotate') photoOrbit(dx, dy);
+        else photoPan(dx, dy);
+      } else if (pointers.size === 2){
+        const [a, b] = [...pointers.values()];
+        const dist = Math.hypot(a.x - b.x, a.y - b.y);
+        if (lastDist && dist > 0) photoZoom(lastDist / dist);
+        lastDist = dist;
+      }
+      return;
+    }
     if (pointers.size === 1){
       cam.theta -= dx * 0.0075;
       cam.phi -= dy * 0.0065;
@@ -5745,7 +6704,7 @@ function initControls(){
     pointers.delete(e.pointerId);
     if (lab.drag) lab.drag = null;
     if (pointers.size < 2) lastDist = 0;
-    if (pointers.size === 0) dragging = false;
+    if (pointers.size === 0){ dragging = false; stageEl.classList.remove('photo-drag'); }
   };
   stageEl.addEventListener('pointerup', end);
   stageEl.addEventListener('pointercancel', end);
@@ -5755,6 +6714,7 @@ function initControls(){
     e.preventDefault();
     camAnim = 0;
     if (quickView){ quickView = ''; syncQuickViews(); }
+    if (photoActive()){ photoZoom(Math.exp(e.deltaY * 0.0011)); return; }
     cam.r = clampR(cam.r * Math.exp(e.deltaY * 0.0011));
     camTarget.r = cam.r;
     invalidate();
@@ -5764,6 +6724,7 @@ function initControls(){
   if (window.ResizeObserver) new ResizeObserver(onResize).observe(stageEl);
 }
 function clampR(r){
+  if (photoActive()) return Math.max(PHOTO_R_MIN, Math.min(PHOTO_R_MAX, r));
   if (state.view === 'interior'){
     const lim = maxInsideR(cam.theta, cam.phi, cam.tx, cam.ty, cam.tz);
     return Math.max(0.34, Math.min(lim * 1.75, r));
@@ -5786,7 +6747,7 @@ function onResize(){
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    fitCamera(true);
+    fitCamera(true);   // 사진 모드에서는 여기서 모서리 자리도 다시 앉힙니다
     invalidate(2);
   });
 }
@@ -5957,6 +6918,16 @@ const lab = {
   on: false,              // 내 공간 체험을 한 번이라도 켰는지 — 처음엔 3D를 만들지 않습니다(lazy)
   charOn: true,           // 캐릭터 표시
   bg: 'studio',           // 배경 테마
+  lastBg: 'studio',       // 사진 모드 전에 쓰던 배경 — 사진을 지우면 여기로 돌아갑니다
+  photo: '',              // 내 방 사진(dataURL, 메모리에만 있음)
+  corner: null,           // 사진 속 방 구석 { ix, iy, sL, sR, conf, src } — 사진 원본 px
+  cornerSeam: null,       // 사진에서 뽑은 바닥·벽 경계선(열별 y) — 다시 찍을 때 재사용
+  cornerSide: 1,          // 1 = 왼쪽 벽에 등을 대는 배치, -1 = 오른쪽 벽
+  cornerSideSet: false,   // 고객이 좌/우를 직접 골랐는지
+  cornerWall: 0,          // 벽 각도 미세 조정(도)
+  cornerPick: false,      // 모서리 찍기 모드
+  cornerLive: false,      // 지금 구도가 구석 맞추기 결과인지 (수동으로 옮기면 false)
+  cornerFit: null,        // 마지막 풀이 결과(진단용)
   bgGroup: null,
   group: null,            // 리그(옮기고 돌리는 단위)
   inner: null,            // 프리셋을 만든 좌표계(부스 좌표) — 리그 안에서 피벗만큼 이동
@@ -8001,6 +8972,53 @@ function labSectionHTML(){
           <div class="seg three lab-bgseg" role="group" aria-label="배경 테마">
             ${BG_THEMES.map(t => `<button type="button" data-lab-bg="${t.v}" aria-pressed="false">${t.short}</button>`).join('')}
           </div>
+          <div class="lab-photo-row" id="labPhotoRow" hidden>
+            <button type="button" class="lab-photo-chip" data-lab-photo-change>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+              사진 변경
+            </button>
+            <button type="button" class="lab-photo-chip danger" data-lab-photo-clear>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg>
+              사진 지우기
+            </button>
+          </div>
+          <p class="lab-photo-note" id="labPhotoNote" hidden>
+            <b>사진을 올리면 방 모서리를 찾아 구석에 세웁니다. 다르면 ‘구석 맞추기’로 모서리를 직접 찍으세요.</b>
+            <span>부스는 벽에서 4cm 띄워 앉습니다. 사진은 서버로 보내지 않고 이 브라우저에서만 씁니다.</span>
+          </p>
+          <div class="lab-photo-tune" id="labPhotoTune" hidden>
+            <div class="lpt-row lpt-corner">
+              <div class="lpt-h"><b>방 구석</b><span id="labPhotoCornerVal">아직 없음</span></div>
+              <div class="lab-photo-row">
+                <button type="button" class="lab-photo-chip strong" data-lab-photo-corner>구석 맞추기</button>
+                <button type="button" class="lab-photo-chip" data-lab-photo-pick aria-pressed="false">모서리 찍기</button>
+              </div>
+              <div class="lab-photo-row">
+                <button type="button" class="lab-photo-chip" data-lab-photo-side="left" aria-pressed="false">좌측 구석</button>
+                <button type="button" class="lab-photo-chip" data-lab-photo-side="right" aria-pressed="false">우측 구석</button>
+              </div>
+            </div>
+            <div class="lpt-row">
+              <div class="lpt-h"><b>벽 각도</b><span id="labPhotoWallVal">자동</span></div>
+              <input type="range" class="lab-hrange lpt-range" id="labPhotoWall" min="-12" max="12" step="0.5" value="0"
+                     aria-label="사진 속 벽 각도 미세 조정(-12~12도)">
+            </div>
+            <div class="lpt-row">
+              <div class="lpt-h"><b>눈높이</b><span id="labPhotoEyeVal">152 cm</span></div>
+              <input type="range" class="lab-hrange lpt-range" id="labPhotoEye" min="100" max="200" step="1" value="152"
+                     aria-label="사진을 찍은 사람 눈높이(100~200cm)">
+            </div>
+            <div class="lpt-row">
+              <div class="lpt-h"><b>기울기</b><span id="labPhotoPitchVal">2.0°</span></div>
+              <input type="range" class="lab-hrange lpt-range" id="labPhotoPitch" min="-8" max="15" step="0.5" value="2"
+                     aria-label="카메라 기울기(-4~8도)">
+            </div>
+            <div class="lab-photo-row">
+              <button type="button" class="lab-photo-chip" data-lab-photo-tool="move" aria-pressed="true">옮기기</button>
+              <button type="button" class="lab-photo-chip" data-lab-photo-tool="rotate" aria-pressed="false">돌리기</button>
+              <button type="button" class="lab-photo-chip" data-lab-photo-reset>처음 구도</button>
+            </div>
+          </div>
         </div>
 
         <div class="lab-fit" id="labFit" aria-live="polite"></div>
@@ -8539,7 +9557,16 @@ function initUnifiedUI(){
     const hh = e.target.closest('[data-lab-h]');
     if (hh){ labSetHeight(+hh.dataset.labH); labSyncMotionButtons(); return; }
     const bg = e.target.closest('[data-lab-bg]');
-    if (bg){ bgApply(bg.dataset.labBg); showToast(`배경을 ${BG_THEMES.find(t => t.v === bg.dataset.labBg).name}로 바꿨습니다`); return; }
+    if (bg){
+      const kind = bg.dataset.labBg;
+      /* 사진 배경은 사진이 있어야 전환 — 없으면 파일 선택창을 열고, 고른 뒤에 적용합니다 */
+      if (kind === 'photo' && !lab.photo){ roomPhotoOpenPicker(); return; }
+      bgApply(kind);
+      showToast(`배경을 ${BG_THEMES.find(t => t.v === kind).name}로 바꿨습니다`);
+      return;
+    }
+    if (e.target.closest('[data-lab-photo-change]')){ roomPhotoOpenPicker(); return; }
+    if (e.target.closest('[data-lab-photo-clear]')){ roomPhotoClear(); return; }
     if (e.target.closest('#labCharToggle')){ labSetCharOn(!lab.charOn); return; }
     if (e.target.closest('[data-lab-size-reset]')){ labResetSize(); return; }
 
@@ -8595,6 +9622,49 @@ function initUnifiedUI(){
 
   /* 처음 상태 — 두 섹션은 접힌 채로 */
   document.querySelectorAll('.xsec').forEach(sec => xsecSet(sec, false));
+  /* 사진 맞춤 도구 — 스테이지 하단·패널 어느 쪽을 눌러도 같은 상태를 씁니다 */
+  document.addEventListener('click', e => {
+    const tool = e.target.closest('[data-lab-photo-tool]');
+    if (tool){ setPhotoTool(tool.dataset.labPhotoTool); return; }
+    if (e.target.closest('[data-lab-photo-reset]')){ photoReset(); return; }
+    if (e.target.closest('[data-lab-photo-corner]')){ photoCornerCta(); return; }
+    if (e.target.closest('[data-lab-photo-pick]')){ lab.cornerPick ? photoCornerPick(false) : photoCornerPick(true); return; }
+    const sb = e.target.closest('[data-lab-photo-side]');
+    if (sb && lab.corner){
+      lab.cornerSide = sb.dataset.labPhotoSide === 'right' ? -1 : 1;
+      lab.cornerSideSet = true;
+      photoCornerApplyNow(true, lab.cornerSide);
+      return;
+    }
+  });
+  const eyeIn = $('#labPhotoEye');
+  if (eyeIn) eyeIn.addEventListener('input', () => {
+    const c = photoCamState();
+    c.eye = Math.max(PHOTO_EYE_MIN, Math.min(PHOTO_EYE_MAX, (+eyeIn.value || 152) / 100));
+    if (lab.cornerLive && lab.corner) photoCornerApplyNow(false, photoCornerSideArg(), { theta: c.theta, r: c.r });
+    else { photoCamApply(true); photoSyncUI(); }
+  });
+  const pitchIn = $('#labPhotoPitch');
+  if (pitchIn) pitchIn.addEventListener('input', () => {
+    const c = photoCamState();
+    c.pitch = Math.max(PHOTO_PITCH_MIN, Math.min(PHOTO_PITCH_MAX, +pitchIn.value));
+    if (lab.cornerLive && lab.corner) photoCornerApplyNow(false, photoCornerSideArg(), { theta: c.theta, r: c.r });
+    else { photoCamApply(true); photoSyncUI(); }
+  });
+  const wallIn = $('#labPhotoWall');
+  if (wallIn) wallIn.addEventListener('input', () => {
+    lab.cornerWall = Math.max(-12, Math.min(12, +wallIn.value || 0));
+    const c = photoCamState();
+    if (lab.corner) photoCornerApplyNow(false, photoCornerSideArg(), { theta: c.theta, r: c.r });
+    else photoSyncUI();
+  });
+  const pin = roomPhotoInput();
+  if (pin){
+    pin.addEventListener('change', ev => {
+      const f = ev.target.files && ev.target.files[0];
+      roomPhotoReadFile(f);
+    });
+  }
   labSyncMotionButtons();
   labUpdateCard();
   bgApply(lab.bg);
@@ -8606,6 +9676,7 @@ function start(){
     if (!window.WebGLRenderingContext) throw new Error('no webgl');
     initScene();
   } catch (err){
+    console.warn('[3D] 미리보기를 열지 못했습니다:', err && (err.message || err));
     $('#stageLoad').style.display = 'none';
     /* 폴백 사진은 3D 가 열리지 않을 때만 받는다 — HTML 에는 data-src 로 두고 여기서 붙임 */
     const fb = $('#stageFallback');
@@ -8648,6 +9719,7 @@ function start(){
       freePct: sp.freePct, freeArea: +sp.freeArea.toFixed(2),
       doorHit: sp.doorHit, personHit: sp.personHit,
       edit: lab.edit,
+      bg: lab.bg, photoOn: !!lab.photo,
       charPos: lab.char ? lab.char.position.toArray() : null,
       charWorld: labPersonWorld(),
       charRotY: lab.char ? lab.char.rotation.y : null };
@@ -8661,6 +9733,33 @@ function start(){
     return { x1: c.x - a.hw, x2: c.x + a.hw, z1: c.z - a.hd, z2: c.z + a.hd, visible: !!(lab.group && lab.group.visible) };
   };
   window.__labInner = () => innerDims();
+  /* 검수용 — 방 구석 인식·정렬 결과 */
+  window.__photoCorner = () => {
+    const k = lab.corner, t = photoCornerTargets(), m = photoCover();
+    const c = photoCamState(), sol = lab.cornerFit;
+    return {
+      has: !!k, src: k && k.src, conf: k && k.conf, side: lab.cornerSide, sideSet: !!lab.cornerSideSet,
+      live: !!lab.cornerLive,
+      target: t ? { x: +t.x.toFixed(1), y: +t.y.toFixed(1), sLdeg: +(Math.atan(t.sL) * 180 / Math.PI).toFixed(2), sRdeg: +(Math.atan(t.sR) * 180 / Math.PI).toFixed(2) } : null,
+      cover: m ? { sw: m.sw, sh: m.sh, k: +m.k.toFixed(3), ox: +m.ox.toFixed(1), oy: +m.oy.toFixed(1) } : null,
+      cam: { theta: +c.theta.toFixed(4), r: +c.r.toFixed(3), panX: +c.panX.toFixed(3), panY: +c.panY.toFixed(3), eye: c.eye, pitch: c.pitch, fov: c.fov },
+      fit: sol ? { cornerErr: +sol.cornerErr.toFixed(2), slopeErrX: +sol.slopeErrX.toFixed(2), slopeErrZ: +sol.slopeErrZ.toFixed(2) } : null,
+      seam: !!lab.cornerSeam
+    };
+  };
+  window.__photoFit = PHOTO_FIT;
+  window.__photoFitRun = () => {
+    const sol = photoCornerApplyNow(false, 0);
+    const info = window.__photoCorner();
+    return { sol: sol ? { theta: +sol.theta.toFixed(3), r: +sol.r.toFixed(2), fov: +sol.fov.toFixed(1), pitch: +sol.pitch.toFixed(2),
+      panX: +sol.panX.toFixed(2), panY: +sol.panY.toFixed(2), cornerErr: +sol.cornerErr.toFixed(1),
+      slopeErrX: +sol.slopeErrX.toFixed(2), slopeErrZ: +sol.slopeErrZ.toFixed(2) } : null, info };
+  };
+  window.__photoCornerSet = (x, y, sL, sR, side) => {
+    lab.corner = { ix: x, iy: y, sL, sR, conf: 1, src: 'manual' };
+    lab.cornerSideSet = !!side; lab.cornerSide = side || 1;
+    return photoCornerApplyNow(false, side || 0);
+  };
   window.__labSetEdit = labSetEdit;
   window.__labRotate = labRotate;
   window.__labReset = labResetPlace;
