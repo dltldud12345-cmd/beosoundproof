@@ -2106,8 +2106,8 @@ function contactTexture(){
 
 /* 사진 배경용 접지 그림자 텍스처 — 2026-12-05 2차
    부스 발자국은 네모인데 예전 그림자는 동그란 그라데이션이라 사진 위에서 '그림자 섬'처럼 떠 보였습니다.
-   이제 발자국 모양 그대로, 밑면 경계에서 가장 짙고 발치 10cm 안에서 빠르게 지운 뒤
-   바깥 60cm까지 아주 옅게 남기는 두 겹 그림자를 한 장에 담습니다.
+   이제 발자국 모양 그대로, 밑면 경계에서 가장 짙고 발치 9cm 안에서 빠르게 지운 뒤
+   바깥 30cm까지 아주 옅게 남기는 두 겹 그림자를 한 장에 담았습니다.
    (스튜디오용 contactTexture 는 넓게 퍼지는 주변 음영이라 사진 위에서는 거의 보이지 않습니다) */
 const PHOTO_SHADOW_PAD = 2.0;      // 그림자 판 = 발자국 × 2.0 (가운데 1/2.0 이 실제 발자국)
 function photoShadowTexture(){
@@ -2607,7 +2607,7 @@ function roomPhotoReadFile(file){
 }
 
 /* 사진 모드 전용 접지 그림자 — 사진 바닥에 부스가 '붙어' 보이도록
-   부스 발자국 네모에 딱 맞춘 두 겹 그림자(밑면 경계에 짙게, 발치 10cm 안에서 빠르게 지고 바깥으로 옅게).
+   부스 발자국 네모에 딱 맞춘 두 겹 그림자(밑면 경계에 짙게, 발치 9cm 안에서 빠르게 지고 바깥 30cm로 옅게).
    예전엔 동그란 그라데이션 한 장을 발자국보다 크게 깔아 둥근 '그림자 섬'이 생겼습니다. */
 function roomPhotoShadow(){
   if (parts.photoShadow) return parts.photoShadow;
@@ -2627,8 +2627,7 @@ function roomPhotoShadow(){
   parts.photoShadow = m;
   return m;
 }
-/* 그림자 판 크기 — 발자국 × PHOTO_SHADOW_PAD (판 가운데가 발자국과 정확히 겹칩니다)
-   빛이 앞-오른쪽 위에서 오므로 그림자는 뒤-왼쪽으로 살짝 밀어 둡니다. */
+/* 그림자 판 크기 — 발자국 × PHOTO_SHADOW_PAD (판 가운데가 발자국과 거의 겹칩니다) */
 function roomPhotoShadowSize(){
   const fp = boothFootprint();
   /* 판을 발자국의 0.94 배로 잡아 가장 짙은 구간이 밑면 경계 바로 밖에서 시작하게 합니다.
@@ -2638,7 +2637,7 @@ function roomPhotoShadowSize(){
   return { w: fp.w * k, d: fp.d * k, cx: fp.cx, cz: fp.cz, dx: 0.03, dz: 0.06 };
 }
 
-/* 사진 모드 on/off — 캔버스 투명도·버스 그림자·패널 안내를 한 번에 맞춥니다 */
+/* 사진 모드 on/off — 캔버스 투명도·부스 그림자·패널 안내를 한 번에 맞춥니다 */
 function roomPhotoMode(on){
   if (renderer) renderer.setClearColor(0x000000, 0);   // 배경 테마는 CSS 그라데이션/사진이 담당
   if (scene) scene.background = null;
