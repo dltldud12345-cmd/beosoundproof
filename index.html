@@ -452,10 +452,6 @@
   }
   .hero-slide.is-active{opacity:1;transform:scale(1);z-index:2}
   .hero-slide img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%}
-  .hero-slide:nth-child(1) img{object-position:50% 45%}
-  .hero-slide:nth-child(2) img{object-position:50% 42%}
-  .hero-slide:nth-child(3) img{object-position:50% 46%}
-  .hero-slide:nth-child(4) img{object-position:52% 46%}
   /* 사진을 가리지 않도록 하단 25%에만 은은하게 까는 그라데이션 */
   .hero::after{
     content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
@@ -1051,10 +1047,6 @@
     body{font-size:16px;line-height:1.8}
     section.band{padding:clamp(54px,11vw,72px) 0}
     .hero{min-height:62svh}
-    .hero-slide:nth-child(1) img{object-position:50% 50%}
-    .hero-slide:nth-child(2) img{object-position:62% 50%}
-    .hero-slide:nth-child(3) img{object-position:50% 46%}
-    .hero-slide:nth-child(4) img{object-position:28% 50%}
     .hero-cap{bottom:calc(118px + env(safe-area-inset-bottom));max-width:calc(100% - var(--gut) * 2)}
     .hero-cap-line{font-size:15px}
     .hero-dots{bottom:calc(86px + env(safe-area-inset-bottom))}
@@ -1506,7 +1498,7 @@
   .hero-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;height:50px;padding:0 26px;border-radius:2px;border:1px solid transparent;font-size:13.5px;font-weight:700;letter-spacing:.01em;transition:background .24s,color .24s,border-color .24s}
   .hero-btn.solid{background:#fff;border-color:#fff;color:var(--ink)}
   .hero-btn.solid:hover{background:rgba(255,255,255,.86)}
-  .hero-btn.ghost{background:rgba(8,10,12,.3);border-color:rgba(255,255,255,.5);color:#fff;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+  .hero-btn.ghost{background:rgba(8,10,12,.36);border-color:rgba(255,255,255,.62);color:#fff;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
   .hero-btn.ghost:hover{background:rgba(8,10,12,.5);border-color:#fff}
   .hero-btn span{transition:transform .26s var(--ease)}
   .hero-btn:hover span{transform:translateX(4px)}
@@ -1517,59 +1509,63 @@
   .hero-copy>.hero-cta{animation-delay:.5s}
   @keyframes heroIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
 
-  /* ---- 히어로 가로 슬라이드 — 손끝을 따라 흐르는 스와이프/드래그 ---- */
+  /* ---- 히어로 가로 슬라이드 — 브라우저 순정 스크롤 스냅 (손끝 물결 그대로) ---- */
   .hero-slides{
-    display:flex;overflow:visible;touch-action:pan-y;cursor:grab;
-    transform:translate3d(0,0,0);
-    transition:transform .6s cubic-bezier(.22,1,.36,1);
-    will-change:transform;
+    display:flex;
+    overflow-x:auto;overflow-y:hidden;
+    scroll-snap-type:x mandatory;
+    -webkit-overflow-scrolling:touch;
+    overscroll-behavior-x:contain;
+    scroll-behavior:auto;
+    touch-action:auto;
+    cursor:grab;
+    background:#0B0D0F;
+    scrollbar-width:none;-ms-overflow-style:none;
   }
-  .hero-slides.is-dragging{transition:none;cursor:grabbing}
+  .hero-slides::-webkit-scrollbar{display:none;width:0;height:0}
+  /* 마우스로 끌 때만 스냅을 잠깐 풀어 손가락처럼 따라오게 */
+  .hero-slides.is-dragging{scroll-snap-type:none;cursor:grabbing;scroll-behavior:auto}
   .hero-slide{
     position:relative;inset:auto;flex:0 0 100%;width:100%;height:100%;
     opacity:1;transform:none;z-index:auto;transition:none;overflow:hidden;
+    scroll-snap-align:start;scroll-snap-stop:always;
     -webkit-user-select:none;user-select:none;
   }
   .hero-slide.is-active{opacity:1;transform:none;z-index:auto}
+  .hero-slide picture{display:block;position:absolute;inset:0}
   .hero-slide img{-webkit-user-drag:none;user-select:none;pointer-events:none}
   .hero-slide[data-hp="1"] img{object-position:50% 45%}
   .hero-slide[data-hp="2"] img{object-position:50% 42%}
   .hero-slide[data-hp="3"] img{object-position:50% 46%}
   .hero-slide[data-hp="4"] img{object-position:52% 46%}
+  /* 모바일 세로 컷(1200×2400, 1:2)은 히어로 100svh 비율에 맞춰 잘림 없이 */
   @media (max-width:640px){
     .hero-slide[data-hp="1"] img{object-position:50% 50%}
-    .hero-slide[data-hp="2"] img{object-position:62% 50%}
-    .hero-slide[data-hp="3"] img{object-position:50% 46%}
-    .hero-slide[data-hp="4"] img{object-position:28% 50%}
+    .hero-slide[data-hp="2"] img{object-position:50% 50%}
+    .hero-slide[data-hp="3"] img{object-position:50% 50%}
+    .hero-slide[data-hp="4"] img{object-position:50% 50%}
   }
-  /* 히어로 안쪽 UI가 사진 드래그를 가로막지 않게 */
+  /* 히어로 안쪽 UI가 사진 스와이프를 가로막지 않게 */
   .hero-inner{pointer-events:none}
-  .hero-copy,.hero-meta,.hero-scroll{pointer-events:auto}
-  /* 2번째 사진부터 메인 카피는 아래로 살짝 가라앉으며 사라진다 */
-  .hero-copy-text{opacity:var(--cap-o,1);transform:translateY(var(--cap-y,0px));transition:opacity .5s cubic-bezier(.25,1,.5,1),transform .6s cubic-bezier(.22,1,.36,1)}
-  .hero-copy-text.is-tracking{transition:none}
-  .hero.is-gallery .hero-copy-text{opacity:0;transform:translateY(14px);pointer-events:none}
+  .hero-meta,.hero-scroll,.hero-cta,.hero-btn{pointer-events:auto}
+  /* 2번째 사진부터 메인 카피는 손끝 진행도에 맞춰 아래로 가라앉으며 사라진다 */
+  .hero-copy-text{opacity:var(--cap-o,1);transform:translateY(var(--cap-y,0px));pointer-events:none}
   .hero-copy>.hero-copy-text{animation:none}
   .hero-copy>.hero-copy-text>*{animation:heroIn 1.15s cubic-bezier(.22,1,.36,1) both}
   .hero-copy>.hero-copy-text>.hero-kicker{animation-delay:.1s}
   .hero-copy>.hero-copy-text>.hero-title{animation-delay:.22s}
   .hero-copy>.hero-copy-text>.hero-sub{animation-delay:.38s}
-  /* 2번째 사진부터는 스크림을 인디케이터 가독성만큼만 — 사진이 온전히 보이게 */
+  /* 1번 사진: 기존 그라데이션 유지 / 2~4번: 사진 본연의 밝기 그대로,
+     하단 버튼·점만 받쳐 주는 최소한의 은은한 그라데이션 */
   .hero::before{
     content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
-    background:
-      linear-gradient(180deg,rgba(8,10,12,.34) 0%,rgba(8,10,12,.08) 13%,rgba(8,10,12,0) 24%),
-      linear-gradient(0deg,rgba(8,10,12,.42) 0%,rgba(8,10,12,.14) 12%,rgba(8,10,12,0) 23%);
-    opacity:0;transition:opacity .5s cubic-bezier(.25,1,.5,1);
+    background:linear-gradient(0deg,rgba(6,8,10,.6) 0%,rgba(6,8,10,.28) 15%,rgba(6,8,10,0) 30%);
+    opacity:var(--scrim-b,0);
   }
-  .hero::after{transition:opacity .5s cubic-bezier(.25,1,.5,1)}
-  .hero.is-gallery::before{opacity:1}
-  .hero.is-gallery::after{opacity:0}
+  .hero::after{opacity:var(--scrim-a,1)}
   @media (max-width:640px){
     .hero::before{
-      background:
-        linear-gradient(180deg,rgba(8,10,12,.34) 0%,rgba(8,10,12,.10) 16%,rgba(8,10,12,0) 30%),
-        linear-gradient(0deg,rgba(6,8,10,.5) 0%,rgba(6,8,10,.18) 12%,rgba(6,8,10,0) 24%);
+      background:linear-gradient(0deg,rgba(6,8,10,.64) 0%,rgba(6,8,10,.3) 18%,rgba(6,8,10,0) 36%);
     }
   }
   .hero-meta{display:flex;flex-direction:column;align-items:flex-end;gap:clamp(18px,3vh,30px);padding-bottom:2px}
@@ -1846,18 +1842,34 @@
   <div class="page" id="page-home" data-page="home">
 
     <section class="hero">
-      <div class="hero-slides">
+      <div class="hero-slides" id="heroTrack" role="group" aria-roledescription="사진 갤러리" aria-label="시공 사진 4장">
         <figure class="hero-slide is-active" data-hp="1">
-          <img src="assets/clinic-interior-cob.jpg" alt="청력검사실 내부 디테일. 화이트 라인타공 한 면과 COB 매립등 2구, 베이지 아트보드 마감." fetchpriority="high" decoding="async">
+          <picture>
+            <source media="(max-width:640px)" type="image/webp" srcset="assets/hero-m-1.webp">
+            <source media="(max-width:640px)" srcset="assets/hero-m-1.jpg">
+            <img src="assets/clinic-interior-cob.jpg" alt="청력검사실 내부 디테일. 화이트 라인타공 한 면과 COB 매립등 2구, 베이지 아트보드 마감." fetchpriority="high" decoding="async">
+          </picture>
         </figure>
         <figure class="hero-slide" data-hp="2" aria-hidden="true">
-          <img src="assets/studio-cob-mood.jpg" alt="음악 스튜디오 부스 내부. 연베이지 아트보드 세 면과 메이플 톤 라인타공 한 면, COB 매립등 아래 피아노와 바이올린." loading="lazy" decoding="async">
+          <picture>
+            <source media="(max-width:640px)" type="image/webp" srcset="assets/hero-m-2.webp">
+            <source media="(max-width:640px)" srcset="assets/hero-m-2.jpg">
+            <img src="assets/studio-cob-mood.jpg" alt="음악 스튜디오 부스 내부. 연베이지 아트보드 세 면과 메이플 톤 라인타공 한 면, COB 매립등 아래 피아노와 바이올린." decoding="async">
+          </picture>
         </figure>
         <figure class="hero-slide" data-hp="3" aria-hidden="true">
-          <img src="assets/interior-door.jpg?v=2" alt="블랙 아트보드 세 면과 화이트 라인타공 한 면, COB 매립등으로 마감한 모던 부스 내부." loading="lazy" decoding="async">
+          <picture>
+            <source media="(max-width:640px)" type="image/webp" srcset="assets/hero-m-3.webp">
+            <source media="(max-width:640px)" srcset="assets/hero-m-3.jpg">
+            <img src="assets/interior-door.jpg?v=3" alt="블랙 아트보드 세 면과 화이트 라인타공 한 면, COB 매립등으로 마감한 모던 부스 내부." decoding="async">
+          </picture>
         </figure>
         <figure class="hero-slide" data-hp="4" aria-hidden="true">
-          <img src="assets/clinic-exterior.jpg?v=4" alt="보청기 전문 센터 청력검사실 부스 외관. 검사시창과 시스템도어가 있는 백색 알판 마감." loading="lazy" decoding="async">
+          <picture>
+            <source media="(max-width:640px)" type="image/webp" srcset="assets/hero-m-4.webp">
+            <source media="(max-width:640px)" srcset="assets/hero-m-4.jpg">
+            <img src="assets/clinic-exterior.jpg?v=5" alt="보청기 전문 센터 청력검사실 부스 외관. 검사시창과 시스템도어가 있는 백색 알판 마감." decoding="async">
+          </picture>
         </figure>
       </div>
 
@@ -3513,7 +3525,7 @@
     document.title = (META[route] && META[route].t) || META.home.t;
     setMenu(false);
     if (lbox && !lbox.hidden) { lboxCloseFn(); }
-    if (route === "home") { heroStart(); heroSettle(false); } else { heroStop(); }
+    if (route === "home") { heroStart(); heroRealign(); } else { heroStop(); }
     if (!(opts && opts.keepScroll)) { window.scrollTo(0,0); }
     revealAll();
   }
@@ -3549,22 +3561,23 @@
     show(h);
   });
 
-  /* ---------- hero horizontal slideshow (swipe / drag) ---------- */
+  /* ---------- hero gallery — 브라우저 순정 스크롤 스냅 ---------- */
   var hero = document.querySelector(".hero");
   var heroTrack = document.querySelector(".hero-slides");
   var heroDots = Array.prototype.slice.call(document.querySelectorAll(".hero-dot"));
   var heroReal = heroTrack ? Array.prototype.slice.call(heroTrack.querySelectorAll(".hero-slide")) : [];
   var heroCount = heroReal.length;
-  var heroIdx = 0;            // 실제 사진 번호 0..n-1
-  var heroPos = 1;            // 트랙 위치 — 0=마지막 복제, 1..n=실제 사진, n+1=첫 복제
-  var heroTimer = null;
-  var heroDrag = null;
-  var heroKenEl = null;
   var heroCapText = document.querySelector(".hero-copy-text");
   var HERO_INTERVAL = 6800;
-  var HERO_EASE = 600;
+  var heroTimer = null;       // 자동 넘김
+  var heroIdle = null;        // 손을 뗀 뒤 자동 넘김 재개 예약
+  var heroSnapTimer = null;   // 무한 루프용 목발(복제) 자리 정리
+  var heroKenEl = null;
+  var heroShown = -1;
+  var heroQueued = false;
 
-  // 양 끝에서도 끊김 없이 이어지도록 앞뒤에 복제 슬라이드를 둡니다
+  // 앞뒤에 복제 슬라이드를 둬서 마지막→처음도 손때로 이어진다
+  // 위치 모델: scrollLeft / trackWidth = 0(마지막 복제) · 1..N(실제 사진) · N+1(첫 복제)
   if (heroCount > 1) {
     var headClone = heroReal[heroCount - 1].cloneNode(true);
     var tailClone = heroReal[0].cloneNode(true);
@@ -3576,82 +3589,75 @@
     heroTrack.appendChild(tailClone);
   }
 
-  function heroChild(pos){ return heroTrack ? heroTrack.children[pos] : null; }
-  function heroEventWidth(){ return (heroTrack && heroTrack.clientWidth) || document.documentElement.clientWidth || 1; }
+  function heroW(){ return (heroTrack && heroTrack.clientWidth) || 1; }
+  function heroP(){ return heroTrack ? heroTrack.scrollLeft / heroW() : 1; }
+  function heroIndexOf(p){ return Math.max(0, Math.min(heroCount - 1, Math.round(p) - 1)); }
 
-  // 카피를 손끝 진행도에 맞춰 자연스럽게 가라앉힌다 (놓으면 CSS 트랜지션이 이어받음)
-  function heroCapTrack(p){
-    if (!heroCapText) return;
-    heroCapText.classList.add("is-tracking");
-    var q = Math.min(1, Math.max(0, p));
-    heroCapText.style.setProperty("--cap-o", String(1 - q));
-    heroCapText.style.setProperty("--cap-y", (14 * q) + "px");
-  }
-  function heroCapRelease(){
-    if (!heroCapText) return;
-    heroCapText.classList.remove("is-tracking");
-    heroCapText.style.removeProperty("--cap-o");
-    heroCapText.style.removeProperty("--cap-y");
+  function heroScrollTo(pos, smooth){
+    if (!heroTrack) return;
+    var left = Math.max(0, Math.min(heroCount + 1, pos)) * heroW();
+    try { heroTrack.scrollTo({ left: left, behavior: (smooth && !reduce) ? "smooth" : "auto" }); }
+    catch (e) { heroTrack.scrollLeft = left; }
   }
 
-  // 켄번즈 줌은 넘어가는 동안만 켜 두고, 화면 밖으로 나간 뒤에 끕니다 (중간에 툭 멈추지 않게)
+  // 켄번즈 줌은 보이는 한 장에만
   function heroKen(el){
     var prev = heroKenEl;
     heroKenEl = el || null;
-    if (prev && prev !== heroKenEl) {
-      setTimeout(function(){ if (heroKenEl !== prev) prev.classList.remove("is-ken"); }, HERO_EASE + 120);
-    }
+    if (prev && prev !== heroKenEl) { prev.classList.remove("is-ken"); }
     if (heroKenEl && !heroKenEl.classList.contains("is-ken")) { heroKenEl.classList.add("is-ken"); }
   }
 
-  function heroRender(){
+  // 손끝 진행도에 맞춰 카피·스크림을 그대로 따라오게 한다 (트랜지션 없이 1:1)
+  function heroPaint(p){
+    var q = Math.max(0, Math.min(1, p - 1));
+    if (hero) {
+      hero.style.setProperty("--scrim-a", String(1 - q));
+      hero.style.setProperty("--scrim-b", String(q));
+    }
+    if (heroCapText) {
+      heroCapText.style.setProperty("--cap-o", String(1 - q));
+      heroCapText.style.setProperty("--cap-y", (12 * q) + "px");
+    }
+  }
+
+  function heroPaintMeta(idx){
+    if (idx === heroShown) return;
+    heroShown = idx;
     heroReal.forEach(function(s, k){
-      var on = k === heroIdx;
-      s.classList.toggle("is-active", on);
-      if (on) { s.removeAttribute("aria-hidden"); } else { s.setAttribute("aria-hidden", "true"); }
+      s.classList.toggle("is-active", k === idx);
+      if (k === idx) { s.removeAttribute("aria-hidden"); } else { s.setAttribute("aria-hidden", "true"); }
     });
     heroDots.forEach(function(d, k){
-      var on = k === heroIdx;
+      var on = k === idx;
       d.classList.toggle("is-active", on);
       if (on) { d.setAttribute("aria-current", "true"); } else { d.removeAttribute("aria-current"); }
     });
-    if (hero) { hero.classList.toggle("is-gallery", heroIdx > 0); }
+    heroKen(heroReal[idx]);
   }
 
-  function heroSetX(px){
-    if (heroTrack) { heroTrack.style.transform = "translate3d(" + px + "px,0,0)"; }
-  }
-
-  // animate=true 면 CSS 이징(.6s)으로 부드럽게, false 면 전환 없이 즉시 자리 정리
-  function heroSettle(animate){
+  // 복제 자리에 멈추면 같은 그림의 실제 자리로 소리 없이 옮긴다
+  function heroLoopSettle(){
     if (!heroTrack) return;
-    if (animate) {
-      heroTrack.classList.remove("is-dragging");
-      heroSetX(-heroPos * heroEventWidth());
-      return;
-    }
-    heroTrack.classList.add("is-dragging");
-    heroSetX(-heroPos * heroEventWidth());
-    void heroTrack.offsetWidth;
-    requestAnimationFrame(function(){ heroTrack.classList.remove("is-dragging"); });
+    if (heroSnapTimer) clearTimeout(heroSnapTimer);
+    heroSnapTimer = setTimeout(function(){
+      var p = heroP();
+      if (p < 0.5) { heroTrack.scrollLeft = heroCount * heroW(); }
+      else if (p > heroCount + 0.5) { heroTrack.scrollLeft = heroW(); }
+    }, 130);
   }
 
-  function heroGo(i){
-    if (heroCount < 2) return;
-    var target = ((i % heroCount) + heroCount) % heroCount;
-    var base = heroPos;
-    if (base < 1) base = heroCount;
-    if (base > heroCount) base = 1;
-    var curReal = base - 1;
-    if (target === curReal) { heroRender(); heroSettle(true); heroKen(heroChild(base)); return; }
-    var delta = target - curReal;
-    if (curReal === heroCount - 1 && target === 0) delta = 1;   // 마지막 → 첫: 복제를 지나 앞으로
-    if (curReal === 0 && target === heroCount - 1) delta = -1;  // 첫 → 마지막: 복제를 지나 뒤로
-    heroIdx = target;
-    heroPos = base + delta;
-    heroRender();
-    heroSettle(true);
-    heroKen(heroChild(heroPos));
+  function heroOnScroll(){
+    if (heroQueued) return;
+    heroQueued = true;
+    requestAnimationFrame(function(){
+      heroQueued = false;
+      if (!heroTrack) return;
+      var p = heroP();
+      heroPaint(p);
+      heroPaintMeta(heroIndexOf(p));
+      heroLoopSettle();
+    });
   }
 
   function heroStop(){
@@ -3662,96 +3668,100 @@
     var home = document.getElementById("page-home");
     if (reduce || heroCount < 2 || document.hidden) return;
     if (!home || !home.classList.contains("is-active")) return;
-    heroTimer = setInterval(function(){ heroGo(heroIdx + 1); }, HERO_INTERVAL);
+    heroTimer = setInterval(function(){
+      heroScrollTo(Math.round(heroP()) + 1, true);
+    }, HERO_INTERVAL);
   }
-
-  /* --- 포인터 드래그 / 터치 스와이프 --- */
-  function heroDragStart(e){
-    if (heroCount < 2) return;
-    if (e.pointerType === "mouse" && e.button !== 0) return;
+  // 손을 대면 자동 넘김을 멈추고, 다 만진 뒤에 다시 시작
+  function heroHandTouch(){
     heroStop();
-    heroDrag = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, t: performance.now(), axis: null };
-  }
-  function heroDragMove(e){
-    if (!heroDrag || e.pointerId !== heroDrag.id) return;
-    var dx = e.clientX - heroDrag.x;
-    var dy = e.clientY - heroDrag.y;
-    if (!heroDrag.axis) {
-      if (Math.abs(dx) < 7 && Math.abs(dy) < 7) return;
-      if (Math.abs(dx) > Math.abs(dy) * 1.1) {
-        heroDrag.axis = "x";
-        heroTrack.classList.add("is-dragging");
-        try { heroTrack.setPointerCapture(e.pointerId); } catch (err) {}
-      } else {
-        heroDrag = null;   // 세로 스크롤이면 양보
-        return;
-      }
-    }
-    if (heroDrag.axis !== "x") return;
-    heroDrag.dx = dx;
-    var w = heroEventWidth();
-    var ad = Math.abs(dx);
-    var limit = w * 0.82;
-    var eff = dx;
-    if (ad > limit) { eff = (dx < 0 ? -1 : 1) * (limit + (ad - limit) * 0.24); }  // 끝에서 고무줄 저항
-    heroSetX(-heroPos * w + eff);
-    // 첫 사진에서 다음 사진으로 밀 때만 카피가 손끝을 따라 흐려진다
-    if (heroIdx === 0 && dx < 0) { heroCapTrack(ad / (w * 0.55)); }
-    else { heroCapRelease(); }
-  }
-  function heroDragEnd(e){
-    if (!heroDrag || (e && e.pointerId !== heroDrag.id)) return;
-    var d = heroDrag;
-    heroDrag = null;
-    if (d.axis !== "x") { heroStart(); return; }
-    heroTrack.classList.remove("is-dragging");
-    var w = heroEventWidth();
-    var th = Math.max(45, w * 0.12);
-    var dt = Math.max(1, performance.now() - d.t);
-    var moved = Math.abs(d.dx);
-    var fast = moved > 22 && (moved / dt) > 0.45;
-    heroCapRelease();
-    if (moved > th || fast) {
-      if (d.dx < 0) { heroGo(heroIdx + 1); } else { heroGo(heroIdx - 1); }
-    } else {
-      heroSettle(true);  // 임계값을 못 넘겼으면 제자리로 부드럽게
-    }
-    heroStart();
-  }
-  function heroDragCancel(){
-    if (!heroDrag) return;
-    heroDrag = null;
-    if (heroTrack) { heroTrack.classList.remove("is-dragging"); }
-    heroSettle(true);
-    heroStart();
+    if (heroIdle) clearTimeout(heroIdle);
+    heroIdle = setTimeout(heroStart, HERO_INTERVAL);
   }
 
-  if (heroCount > 1) {
-    heroDots.forEach(function(d, k){
-      d.addEventListener("click", function(){ heroGo(k); heroStart(); });
-    });
-    document.addEventListener("visibilitychange", function(){ heroStart(); });
+  // 점(01~04) 클릭 — 먼 곳으로도 한 장씩 이어지게
+  function heroDotGo(target){
+    if (heroCount < 2) return;
+    var cur = heroIndexOf(heroP());
+    var pos = Math.round(heroP());
+    if (target === cur) { heroScrollTo(pos, true); return; }
+    if (cur === heroCount - 1 && target === 0) { heroScrollTo(heroCount + 1, true); return; }  // 마지막 → 첫: 앞 복제로
+    if (cur === 0 && target === heroCount - 1) { heroScrollTo(0, true); return; }               // 첫 → 마지막: 뒤 복제로
+    heroScrollTo(target + 1, true);
   }
+
+  /* --- PC 마우스 드래그 보조 (터치는 브라우저 순정 스크롤) --- */
+  var heroDrag = null;
+  function heroPointerDown(e){
+    if (heroCount < 2) return;
+    if (e.pointerType !== "mouse" || e.button !== 0) return;
+    heroHandTouch();
+    heroDrag = { x: e.clientX, pos: Math.round(heroP()), moved: 0 };
+    heroTrack.classList.add("is-dragging");
+    try { heroTrack.setPointerCapture(e.pointerId); } catch (err) {}
+  }
+  function heroPointerMove(e){
+    if (!heroDrag) return;
+    var dx = e.clientX - heroDrag.x;
+    heroDrag.moved = dx;
+    heroTrack.scrollLeft = heroDrag.pos * heroW() - dx;
+  }
+  function heroPointerUp(){
+    if (!heroDrag) return;
+    var dx = heroDrag.moved;
+    var base = heroDrag.pos;
+    heroDrag = null;
+    var w = heroW();
+    var th = Math.max(40, w * 0.1);
+    var target = base;
+    if (Math.abs(dx) > th) { target = base + (dx < 0 ? 1 : -1); }
+    target = Math.max(0, Math.min(heroCount + 1, target));
+    heroScrollTo(target, true);
+    // 스냅을 다시 켜면 브라우저가 먼저 튕겨붙지 않게, 이동이 끝난 뒤에 돌려놓는다
+    setTimeout(function(){ heroTrack.classList.remove("is-dragging"); }, reduce ? 0 : 620);
+    heroHandTouch();
+  }
+
+  // 화면이 다시 그려진 뒤 현재 사진 자리에 정확히 맞춘다
+  function heroRealign(){
+    if (!heroTrack) return;
+    var pos = Math.max(1, Math.min(heroCount, Math.round(heroP()) || 1));
+    heroTrack.scrollLeft = pos * heroW();
+    heroPaint(pos);
+    heroPaintMeta(pos - 1);
+  }
+
   if (heroTrack) {
-    heroTrack.addEventListener("pointerdown", heroDragStart);
-    heroTrack.addEventListener("pointermove", heroDragMove);
-    heroTrack.addEventListener("pointerup", heroDragEnd);
-    heroTrack.addEventListener("pointercancel", heroDragCancel);
-    heroTrack.addEventListener("dragstart", function(e){ e.preventDefault(); });
-    heroTrack.addEventListener("transitionend", function(e){
-      if (e.target !== heroTrack || e.propertyName !== "transform") return;
-      if (heroPos === 0) { heroPos = heroCount; heroSettle(false); heroKen(heroChild(heroPos)); }
-      else if (heroPos === heroCount + 1) { heroPos = 1; heroSettle(false); heroKen(heroChild(heroPos)); }
+    if (heroCount > 1) {
+      heroDots.forEach(function(d, k){
+        d.addEventListener("click", function(){ heroStop(); heroDotGo(k); heroHandTouch(); });
+      });
+      heroTrack.addEventListener("pointerdown", heroPointerDown);
+      heroTrack.addEventListener("pointermove", heroPointerMove);
+      heroTrack.addEventListener("pointerup", heroPointerUp);
+      heroTrack.addEventListener("pointercancel", heroPointerUp);
+      heroTrack.addEventListener("dragstart", function(e){ e.preventDefault(); });
+      heroTrack.addEventListener("touchstart", heroHandTouch, { passive: true });
+      heroTrack.addEventListener("wheel", heroHandTouch, { passive: true });
+      document.addEventListener("visibilitychange", function(){ heroStart(); });
+    }
+    heroTrack.addEventListener("scroll", heroOnScroll, { passive: true });
+
+    // 첫 위치 = 1번 사진 (복제 앞자리 건너뛰기)
+    heroTrack.scrollLeft = heroW();
+    heroPaint(1);
+    heroPaintMeta(0);
+    requestAnimationFrame(function(){
+      heroTrack.scrollLeft = heroW();
+      heroPaint(heroP());
     });
+    window.addEventListener("load", function(){ heroTrack.scrollLeft = Math.max(1, Math.min(heroCount, Math.round(heroP()))) * heroW(); });
     window.addEventListener("resize", function(){
       if (heroDrag) return;
-      heroSettle(false);
+      var pos = Math.max(1, Math.min(heroCount, Math.round(heroP())));
+      heroTrack.scrollLeft = pos * heroW();
     });
-    heroSettle(false);
-    heroRender();
-    heroKen(heroChild(heroPos));
-    // 홈 화면이 처음 그려진 뒤 실제 폭으로 한 번 더 맞춘다
-    requestAnimationFrame(function(){ if (heroTrack && !heroDrag) { heroSettle(false); } });
+    heroStart();
   }
 
   /* ---------- lightbox ---------- */
