@@ -1399,6 +1399,11 @@ const SKIN = 0.12;    // 천장 구조층
 const WALL_TOP = H + SKIN;
 const Y_AXIS = new THREE.Vector3(0, 1, 0);
 const isSmall = () => matchMedia('(max-width:900px)').matches;
+/* 기기 픽셀비 상한 (2026-12-06 3단계)
+   모바일은 2.0 — 고해상도 폰(DPR 3)에서 캔버스 픽셀이 2.25배로 늘어나
+   필레이트·발열·배터리를 잡아먹던 부분을 막습니다. PC(레티나)는 2.5 유지. */
+const DPR_CAP_SMALL = 2.0, DPR_CAP_LARGE = 2.5;
+const dprCap = () => (isSmall() ? DPR_CAP_SMALL : DPR_CAP_LARGE);
 
 /* 광량 밸런스 — 이 값만 만지면 톤이 바뀝니다 */
 const TUNE = {
@@ -2125,7 +2130,7 @@ function initScene(){
     powerPreference: 'high-performance',
     preserveDrawingBuffer: false
   });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.5));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap()));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = TUNE.exposure;
@@ -5199,8 +5204,8 @@ function onResize(){
     resizeRaf = 0;
     const w = stageEl.clientWidth, h = stageEl.clientHeight;
     if (!w || !h || !renderer) return;
-    // 레티나 대응 — 픽셀 상한만 두고 최대 2.5배까지 올립니다
-    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    // 레티나 대응 — 기기 픽셀비 상한(모바일 2.0 · PC 2.5)과 총 픽셀 상한을 함께 둡니다
+    const dpr = Math.min(window.devicePixelRatio || 1, dprCap());
     const cap = isSmall() ? 3.0e6 : 5.6e6;
     const pr = Math.min(dpr, Math.sqrt(cap / (w * h)));
     renderer.setPixelRatio(Math.max(1, pr));
