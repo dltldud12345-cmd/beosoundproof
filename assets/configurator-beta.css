@@ -1059,9 +1059,36 @@ body.fs-lock,html.fs-lock{overflow:hidden!important;overscroll-behavior:none;hei
 .lpt-h span{font-size:10.5px;font-weight:800;color:var(--ink-2);font-variant-numeric:tabular-nums}
 .lab-photo-tune .lab-photo-row{margin-top:8px}
 .lab-photo-tune .lab-photo-chip[aria-pressed="true"]{background:#641C26;border-color:#641C26;color:#fff}
+.lab-photo-tune .lab-photo-chip.strong{background:#641C26;border-color:#641C26;color:#FBF6F0;font-weight:800}
+.lab-photo-tune .lab-photo-chip:disabled{opacity:.38;cursor:default}
+.lpt-corner{padding-bottom:2px;border-bottom:1px solid var(--line);margin-bottom:9px}
+.lpt-corner .lab-photo-row + .lab-photo-row{margin-top:5px}
 /* 사진 모드 — 맞추는 동안 하단 도구를 흐리게 (바닥선을 가리지 않게) */
 .stage.theme-photo.photo-drag .views-wrap,
 .stage.theme-photo.photo-drag .stage-foot{opacity:.16;transition:opacity .18s var(--ease)}
+/* 방 구석 — 인식 결과 안내선(모서리 점 + 좌/우 벽 바닥선) */
+#photoCornerGuide{
+  position:absolute;inset:0;width:100%;height:100%;z-index:8;pointer-events:none;opacity:0;
+}
+#photoCornerGuide.on{opacity:1}
+#photoCornerGuide[hidden]{display:none}
+#photoCornerGuide line{
+  stroke:rgba(255,255,255,.82);stroke-width:1.4;stroke-dasharray:7 6;stroke-linecap:round;
+  filter:drop-shadow(0 1px 2px rgba(0,0,0,.55));
+}
+#photoCornerGuide #pcgRing{
+  fill:none;stroke:rgba(255,255,255,.92);stroke-width:1.6;
+  filter:drop-shadow(0 1px 2px rgba(0,0,0,.55));
+}
+#photoCornerGuide #pcgDot{fill:#E2B85C;stroke:none}
+/* 모서리 찍기 — 화면 어디를 눌러도 그 자리를 구석으로 */
+.stage.photo-corner-pick{cursor:crosshair}
+.stage.photo-corner-pick canvas{cursor:crosshair}
+.stage.photo-corner-pick #photoCornerGuide.on{opacity:1}
+#photoTools .pt-corner{
+  background:#641C26;border-color:#7A2630;color:#FBF6F0;
+}
+#photoTools .pt-corner:hover{background:#521620}
 /* 사진 맞춤 도구는 부스 밑면을 가리지 않도록 스테이지 왼쪽 위에 (2026-12-05)
    .views-wrap 이 인라인 스타일로 바닥에 고정돼 있어 !important 로 덮습니다. */
 .stage.theme-photo .views-wrap{top:12px!important;bottom:auto!important;left:14px!important;right:auto!important;
