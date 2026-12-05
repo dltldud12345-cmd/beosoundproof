@@ -310,6 +310,24 @@ input[type="range"]:active::-webkit-slider-thumb{border-color:var(--accent);tran
 input[type="range"]::-moz-range-track{height:3px;border-radius:2px;background:var(--cream-2)}
 input[type="range"]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#fff;border:1px solid #C9C1B2}
 .note{margin-top:9px;font-size:11px;line-height:1.6;color:var(--muted)}
+/* 대비 안내 — 아트보드·라인타공 색이 크게 부딪히는 조합에서만 패널 안 한 줄로 뜨는 배지 */
+.tone-hint{
+  margin-top:9px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+  padding:7px 9px;border-radius:10px;background:var(--accent-tint);border:1px solid rgba(46,156,134,.22);
+  font-size:10.5px;font-weight:700;color:var(--accent-dark);line-height:1.4;
+  animation:thIn .22s ease-out both;
+}
+.tone-hint[hidden]{display:none}
+.tone-hint .th-ico{font-size:11px;line-height:1;flex:none}
+.tone-hint .th-tx{flex:1 1 auto;min-width:0}
+.tone-hint .th-go{
+  border:1px solid rgba(46,156,134,.35);background:#fff;color:var(--accent-dark);
+  border-radius:999px;padding:4px 9px;font-size:10.5px;font-weight:800;white-space:nowrap;flex:none;
+}
+.tone-hint .th-go:active{background:var(--accent-tint)}
+.tone-hint .th-x{border:0;background:transparent;color:var(--accent-dark);opacity:.55;font-size:13px;line-height:1;padding:2px 3px;flex:none}
+@keyframes thIn{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.tone-hint{animation:none}}
 
 /* presets */
 .presets{display:flex;gap:6px;flex-wrap:wrap}

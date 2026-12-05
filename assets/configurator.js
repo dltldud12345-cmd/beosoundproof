@@ -52,8 +52,19 @@ const MOLDING = [
   { v:'black', label:'블랙',   hex:'#2F3236', rough:0.46 }
 ];
 const AB_MOLDING = { white:'white', beige:'maple', gray_l:'white', charcoal:'black', black:'black' };
+/* 라인타공 8종 → 몰딩 3종(화이트·메이플·블랙) 자동 매칭 (2026-12-05 대표 승인 A안)
+   · 아트보드를 고르면 그 색에, 라인타공을 고르면 그 색에 맞춰
+     **부스 전체 상하부·기둥 몰딩(state.molding)** 이 함께 바뀝니다 — 면별 분리가 아닙니다.
+   · 실제 수급 몰딩은 화이트·메이플·블랙 3종뿐이라, 8색을 이 3종으로 묶어 매칭합니다. */
+const SLAT_MOLDING = {
+  white:'white', whitewash:'white',
+  maple:'maple', oak:'maple', ash:'maple',
+  walnut:'black', teak:'black', dark:'black'
+};
+function moldForArtboard(v){ return AB_MOLDING[v] || 'white'; }
+function moldForSlat(v){ return SLAT_MOLDING[v] || moldForArtboard(state.artboard); }
 function moldingPick(){
-  return pick(MOLDING, AB_MOLDING[state.artboard] || 'white');
+  return pick(MOLDING, state.molding || moldForArtboard(state.artboard));
 }
 const SLAT = [
   { v:'oak',      label:'내추럴 오크', hex:'#C9B393', grain:'#8E7146', code:'001' },
@@ -131,7 +142,7 @@ const DOOR_OPEN = 1.12;   // 문이 바깥으로 열리는 각도(rad)
 
 const state = {
   model:'ss', w:1500, d:1800,
-  artboard:'beige', slat:'maple', slatPos:'back', light:'cob4000', floor:'oak', ledTemp:'4000',
+  artboard:'beige', slat:'maple', slatPos:'back', molding:'maple', light:'cob4000', floor:'oak', ledTemp:'4000',
   door:'right', hinge:'right', open:false, window:'none', winPos:'left', project:'none', ac:false,
   view:'exterior'
 };
@@ -263,6 +274,7 @@ function simSpec(){
   return {
     w: state.w, d: state.d, model: state.model,
     ab: state.artboard, sl: state.slat, sp: state.slatPos || 'back',
+    mo: state.molding || moldForArtboard(state.artboard),
     light: state.light, lt: state.ledTemp, fl: state.floor,
     door: state.door, hg: state.hinge,
     win: state.window, wp: state.winPos || 'left', pr: state.project
@@ -305,6 +317,7 @@ function simQueryStr(sp){
   if (sp.pr === 'in') q.set('pj', 'in');
   q.set('bb', pick(ARTBOARD, sp.ab).label);
   q.set('sl', pick(SLAT, sp.sl).label);
+  q.set('mo', pick(MOLDING, sp.mo || moldForArtboard(sp.ab)).label);
   q.set('fl', pick(FLOOR, sp.fl).label);
   if (sp.lt !== '4000') q.set('lt', sp.lt);
   return q.toString();
@@ -341,6 +354,8 @@ function assignSpec(sp){
   }
   if (ARTBOARD.some(x => x.v === sp.ab)) state.artboard = sp.ab;
   if (SLAT.some(x => x.v === sp.sl)) state.slat = sp.sl;
+  /* 몰딩은 링크·저장값에 실린 색을 그대로 따릅니다(없는 옛 링크는 아트보드 색으로 계산) */
+  state.molding = MOLDING.some(x => x.v === sp.mo) ? sp.mo : moldForArtboard(state.artboard);
   if (WALLS3.some(x => x.v === sp.sp)) state.slatPos = sp.sp;
   if (LIGHT.some(x => x.v === sp.light)) state.light = sp.light;
   if (LEDTEMP.some(x => x.v === sp.lt)) state.ledTemp = sp.lt;
@@ -383,6 +398,7 @@ function applyQueryParams(){
     model: gradeFromQuery(q) || undefined,
     ab: byLabel(ARTBOARD, q.get('bb')) || state.artboard,
     sl: byLabel(SLAT, q.get('sl')) || state.slat,
+    mo: byLabel(MOLDING, q.get('mo')),
     sp: q.get('lf') || state.slatPos,
     light: (q.get('lm') === 'rail' || q.get('lm') === 'cob' || q.get('lm') === 'rail_u') ? (q.get('lm') === 'rail' ? 'rail' : (q.get('lm') === 'rail_u' ? 'rail_u' : 'cob4000')) : state.light,
     lt: q.get('lt') === '6500' ? '6500' : '4000',
@@ -493,7 +509,7 @@ function buildPanel(){
           <span class="cc" style="--c:${a.hex}"></span><span class="cl">${a.label}</span>
         </button>`).join('')}
       </div>
-      <p class="note">실제 멜란지 흡음 펠트 5색입니다. 연베이지가 기본이고, 고른 색에 맞춰 몰딩(화이트·메이플·블랙)이 자동으로 맞춰집니다.</p>
+      <p class="note">실제 멜란지 흡음 펠트 5색입니다. 연베이지가 기본이고, 이 색을 고르면 부스 전체 몰딩(화이트·메이플·블랙)이 함께 맞춰집니다.</p>
     </section>
 
     <section class="sec">
@@ -504,7 +520,13 @@ function buildPanel(){
         </button>`).join('')}
       </div>
       ${posBlock('slat')}
-      <p class="note">RG-LT3203 라인타공 8종. 선 사이로는 검정 흡음 펠트가 보입니다.</p>
+      <p class="note">RG-LT3203 라인타공 8종. 선 사이로는 검정 흡음 펠트가 보입니다. 라인타공을 고르면 부스 전체 상하부·기둥 몰딩도 그 색에 맞춘 화이트·메이플·블랙으로 함께 바뀝니다.</p>
+      <div class="tone-hint" id="toneHint" role="status" hidden>
+        <span class="th-ico" aria-hidden="true">💡</span>
+        <span class="th-tx">대비가 강한 조합이에요</span>
+        <button type="button" class="th-go" id="toneHintGo">추천 조합으로 보기</button>
+        <button type="button" class="th-x" id="toneHintX" aria-label="안내 닫기">×</button>
+      </div>
     </section>
 
     <section class="sec">
@@ -684,6 +706,20 @@ function syncAccValues(){
 }
 
 function onPanelClick(e){
+  /* 색 대비 안내 — 추천 프리셋으로 이동 / 닫기 */
+  if (e.target.closest('#toneHintGo')){
+    const p = tonePreset();
+    Object.assign(state, p.set);
+    state.molding = moldForArtboard(state.artboard);
+    syncUI(); rebuild();
+    showToast(`${p.label} 조합으로 맞췄습니다`);
+    return;
+  }
+  if (e.target.closest('#toneHintX')){
+    toneHintClosed = state.artboard + '|' + state.slat;
+    updateToneHint();
+    return;
+  }
   /* 조합 저장 슬롯 */
   const sv = e.target.closest('[data-slot-save]');
   if (sv){
@@ -722,7 +758,12 @@ function onPanelClick(e){
   const preset = e.target.closest('[data-preset]');
   if (preset){
     const p = PRESETS.find(x => x.id === preset.dataset.preset);
-    if (p){ Object.assign(state, p.set); syncUI(); rebuild(); }
+    if (p){
+      Object.assign(state, p.set);
+      /* 프리셋도 조합의 아트보드 색에 맞춰 몰딩을 맞춥니다 (2026-12-05 A안) */
+      state.molding = moldForArtboard(state.artboard);
+      syncUI(); rebuild();
+    }
     return;
   }
   const btn = e.target.closest('[data-group]');
@@ -760,6 +801,9 @@ function onPanelClick(e){
   }
   else if (group === 'project') state.project = value;
   else state[group] = value;
+  /* 몰딩 자동 연동 — 마지막에 고른 자재 색을 따릅니다 (부스 전체 1종, 2026-12-05 대표 승인 A안) */
+  if (group === 'artboard') state.molding = moldForArtboard(value);
+  else if (group === 'slat') state.molding = moldForSlat(value);
   if (group === 'light') lightAuto = false;
   syncUI();
   rebuild();
@@ -860,7 +904,7 @@ function specRows(){
               chip:'', sub:`${((state.w/1000)*(state.d/1000)).toFixed(2)}㎡` });
   rows.push({ k:'아트보드', v:a.label, chg:state.artboard !== DEFAULTS.artboard, chip:a.hex, sub:'3면' });
   const mold = moldingPick();
-  rows.push({ k:'몰딩', v:mold.label, chg:false, chip:mold.hex, sub:'아트보드 색 연동 자동' });
+  rows.push({ k:'몰딩', v:mold.label, chg:state.molding !== moldForArtboard(DEFAULTS.artboard), chip:mold.hex, sub:'선택 자재 색 연동 자동' });
   const slatPosLabel = state.slatPos === 'left' ? '좌측' : (state.slatPos === 'right' ? '우측' : '후면');
   rows.push({ k:'라인타공', v:`${s.label} · ${slatPosLabel}` + (s.code ? ` (${s.code})` : ''), chg:(state.slat !== DEFAULTS.slat || (state.slatPos && state.slatPos !== 'back')), chip:s.hex, sub:'1면' });
   rows.push({ k:'조명', v:(state.light === 'rail' ? '레일등' : (state.light === 'rail_u' ? '레일등 ㄷ자 · 경첩 쪽 제외' : 'COB 매립등 2구 · 주백색 4000K')), chg:state.light !== defaultLight(), chip:'', sub:(state.light === 'rail_u' ? '경첩 쪽 제외 '+railUPlan().runs.length+'면 · 400 이격 · 스팟 '+railUPlan().heads+'개' : (state.light === 'rail' ? (railRequired() ? '내부 '+fmt(slatLineLen())+'mm · 자동 레일' : '천장 트랙') : '')) });
@@ -976,6 +1020,7 @@ function syncUI(){
     : '선택하신 사양 기준 예상 금액입니다. 실제 치수·층수·이동 거리에 따라 달라질 수 있습니다.';
 
   updateLegend();
+  updateToneHint();
   updateSpecText();
   syncAccValues();
   syncCtaLinks();
@@ -998,6 +1043,44 @@ function updateLegend(){
     <span class="lg"><i style="background:${s.hex}"></i>라인타공 ${s.label}</span>
     <span class="lg"><i style="background:${f.hex}"></i>마루 ${f.label}</span>
     <span class="lg"><i style="background:${state.light === 'rail' || state.light === 'rail_u' ? '#C9CDD1' : '#FFF1DC'}"></i>${state.light === 'rail' ? '레일등' : (state.light === 'rail_u' ? '레일등 ㄷ자' : 'COB 4000K')}</span>`;
+}
+
+/* ---- 색 대비 안내 ----------------------------------------------------------
+   블랙·차콜 아트보드 + 화이트 계열 라인타공, 화이트·연베이지 아트보드 + 다크 계열
+   라인타공처럼 두 면의 명도가 크게 부딪히면 3D가 어색해 보입니다. 막지 않고
+   패널 안 한 줄로만 알려 주고, 원하면 가장 어울리는 프리셋으로 옮겨 줍니다
+   (2026-12-05 대표 승인 —— 화면을 가리지 않게 배지 한 줄로). */
+const TONE_HINT_MIN = 5.0;    // 명도 대비 5.0 이상을 '강한 대비'로 봅니다 (모던 다크 4.79 는 걸리지 않음)
+let toneHintClosed = '';      // 닫은 조합은 다시 띄우지 않습니다
+function relLum(hex){
+  const n = parseInt(String(hex).replace('#',''), 16);
+  const c = [(n>>16)&255, (n>>8)&255, n&255].map(v => {
+    v /= 255; return v <= 0.03928 ? v/12.92 : Math.pow((v+0.055)/1.055, 2.4);
+  });
+  return 0.2126*c[0] + 0.7152*c[1] + 0.0722*c[2];
+}
+function toneContrast(abV, slV){
+  const a = relLum(pick(ARTBOARD, abV).hex), b = relLum(pick(SLAT, slV).hex);
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+function toneStrong(abV, slV){ return toneContrast(abV, slV) >= TONE_HINT_MIN; }
+function tonePreset(){
+  /* 같은 아트보드로 해결되는 프리셋이 있으면 그것부터 — 없으면 분위기에 맞는 순서로 */
+  const same = PRESETS.find(p => p.set.artboard === state.artboard && !toneStrong(p.set.artboard, p.set.slat));
+  if (same) return same;
+  const dark = (state.artboard === 'black' || state.artboard === 'charcoal');
+  const order = dark ? ['dark','studio','clean'] : ['studio','clean','dark'];
+  for (const id of order){
+    const p = PRESETS.find(x => x.id === id);
+    if (p && !toneStrong(p.set.artboard, p.set.slat)) return p;
+  }
+  return PRESETS[0];
+}
+function updateToneHint(){
+  const el = $('#toneHint');
+  if (!el) return;
+  const key = state.artboard + '|' + state.slat;
+  el.hidden = !(toneStrong(state.artboard, state.slat) && toneHintClosed !== key);
 }
 
 /* ---- 사양 텍스트 (복사/전달) ---- */
