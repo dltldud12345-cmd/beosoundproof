@@ -1678,7 +1678,7 @@ function buildBooth(b){
 
   const floorT = woodTex(b.floor, '#8E7048', 5);
   const fl = new THREE.Mesh(new THREE.PlaneGeometry(Wi, Di), new THREE.MeshStandardMaterial({
-    map: floorT, roughness: 0.72, metalness: 0.02, envMapIntensity: 0.12
+    map: floorT, roughness: 0.7, metalness: 0.02, envMapIntensity: 0.12, color: 0xFFF6E8
   }));
   fl.rotation.x = -Math.PI / 2;
   fl.position.y = 0.012;
@@ -2047,9 +2047,9 @@ function updateBoothVisuals(dt){
     bt.inner.visible = showInner;
     if (showInner){
       const lit = smooth(0.18, 0.9, t);
-      bt.rig.spot.intensity = 26 * lit;
-      bt.rig.fill.intensity = 4.6 * lit;
-      bt.rig.bounce.intensity = 2.2 * lit;
+      bt.rig.spot.intensity = 36 * lit;
+      bt.rig.fill.intensity = 7.5 * lit;
+      bt.rig.bounce.intensity = 3.6 * lit;
       if (bt.rig.glowPlane) bt.rig.glowPlane.material.opacity = 0.34 * lit;
       if (bt.rig.ring) bt.rig.ring.material.opacity = 0.55 * lit;
       if (bt.rig.wire) bt.rig.wire.material.opacity = 0.7 * lit;
