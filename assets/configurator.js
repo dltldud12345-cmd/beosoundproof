@@ -5235,6 +5235,12 @@ function invalidate(frames = 1){
   frameQueue = Math.max(frameQueue, frames);
   if (!frameRaf) frameRaf = requestAnimationFrame(frame);
 }
+/* WebGL 컨텍스트 로스(모바일 백그라운드·메모리 압박·GPU 리셋) 뒤 복구되면 한 장 다시 그립니다.
+   demand 렌더는 스스로 그리지 않으므로, 복구 신호를 놓치면 빈 스테이지가 그대로 남습니다. */
+canvas.addEventListener('webglcontextrestored', () => {
+  shadowDirty = true;
+  invalidate(3);
+});
 /* 탭이 백그라운드에 있는 동안 브라우저가 rAF 예약을 취소·지연해도,
    돌아왔을 때 한 번 다시 그려 화각·그림자가 중간 상태로 남지 않게 합니다. */
 document.addEventListener('visibilitychange', () => {
