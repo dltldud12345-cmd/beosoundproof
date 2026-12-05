@@ -736,6 +736,15 @@
         </div>
         <p class="hint">다중이용업소·학원 등 <b>방염 필증</b>이 필요한 경우 선택해 주세요. 방염 처리한 자재는 같은 색이라도 톤이 조금 차분하게(회색기 도는 쪽으로) 보일 수 있습니다.</p>
       </div>
+
+      <!-- 더블 전용 — 바닥 방진·고출력 (규격 선택이 더블일 때만 보임) -->
+      <div class="subopt" id="vib-wrap" hidden>
+        <span class="lb">바닥 방진·고출력 <em>더블 전용 · 선택</em></span>
+        <div class="chips" id="vib-chips">
+          <label class="chip"><input type="checkbox" name="vib" value="바닥 방진·고출력 옵션 (현장 여건별 상담 확정)"><span>바닥 방진·고출력 옵션 <em>(현장 여건별 상담 확정)</em></span></label>
+        </div>
+        <p class="hint">전자드럼·고출력 악기의 <b>바닥 전달 진동</b>이 걱정될 때 더하는 사양입니다. 바닥 상태와 설치 규격을 확인해 상담에서 사양과 견적을 확정합니다. 견적서에 반영해 안내드리고, 견적서에 없는 비용을 나중에 붙이지 않습니다.</p>
+      </div>
     </section>
 
     <!-- 04 설치 지역 -->
@@ -1061,9 +1070,21 @@
       var wrap = $("custom-wrap");
       if (wrap) wrap.hidden = r.value !== "custom";
       if (r.value === "custom") { var el = $("cw"); if (el) el.focus(); }
+      syncVibOption();
       syncLightRule();
     });
   });
+  /* 바닥 방진·고출력은 더블 전용 — 규격을 다른 것으로 바꾸면 칸을 숨기고 선택도 해제한다 */
+  function syncVibOption(){
+    var wrap = $("vib-wrap");
+    if (!wrap) return;
+    var isDouble = checkedValue("spec") === "double";
+    wrap.hidden = !isDouble;
+    if (!isDouble){
+      var list = document.querySelectorAll('input[name="vib"]');
+      for (var i = 0; i < list.length; i++) list[i].checked = false;
+    }
+  }
 
   /* ---------- 조명 규칙: 매립등은 주백색 4000K 고정 · 라인타공 면 내부 2,100mm 이상은 레일등 필수 ---------- */
   var LIGHT_RAIL_MIN_MM = 2100;
@@ -1398,6 +1419,7 @@
     var hinge = checkedValue("hinge") || "우경첩 (기본)";
     var wins = checkedList("win");
     var opts = checkedList("opt");
+    var vibs = checkedList("vib");
     var fires = checkedList("fire");
     var pays = checkedList("pay");
     var floorTxt = ($("floor").value || "").trim();
@@ -1417,6 +1439,7 @@
     lines.push("[중앙등] " + cen);
     if (wins.length) lines.push("[창문] " + wins.join(", "));
     if (opts.length) lines.push("[추가 옵션] " + opts.join(", "));
+    if (vibs.length) lines.push("[바닥 방진·고출력] " + vibs.join(", "));
     if (acOpenState()){
       var acPick = checkedValue("ac");
       lines.push("[에어컨 상담] " + (acPick || "필요 · 현장 조건은 상담 때 확인"));
@@ -1586,6 +1609,7 @@
   var ws = q.get("ws");
   if (ws && WIN[ws]) setChk("win", WIN[ws]);
   if (q.get("pj") === "in") setChk("opt", "천장 프로젝트창 (시스템에어컨 연동)");
+  if (q.get("iso") === "1") setChk("vib", "바닥 방진·고출력 옵션 (현장 여건별 상담 확정)");
 
   /* 한 줄 요약 — 지금 무엇이 넘어왔는지 눈으로 확인 */
   var WALL = { left: "좌측", back: "후면", right: "우측" };
@@ -1597,6 +1621,7 @@
   if (q.get("fl")) bits.push(q.get("fl"));
   if (ws && WIN[ws]) bits.push(ws === "double1200" ? "이중창" : "시창");
   if (q.get("pj") === "in") bits.push("프로젝트창");
+  if (q.get("iso") === "1") bits.push("바닥 방진·고출력");
 
   var form = document.getElementById("q-form");
   if (form) {

@@ -144,6 +144,7 @@ const state = {
   model:'ss', w:1500, d:1800,
   artboard:'beige', slat:'maple', slatPos:'back', molding:'maple', light:'cob4000', floor:'oak', ledTemp:'4000',
   door:'right', hinge:'right', open:false, window:'none', winPos:'left', project:'none', ac:false,
+  vib:false,
   view:'exterior'
 };
 
@@ -277,7 +278,8 @@ function simSpec(){
     mo: state.molding || moldForArtboard(state.artboard),
     light: state.light, lt: state.ledTemp, fl: state.floor,
     door: state.door, hg: state.hinge,
-    win: state.window, wp: state.winPos || 'left', pr: state.project
+    win: state.window, wp: state.winPos || 'left', pr: state.project,
+    vib: state.vib ? 1 : 0
   };
 }
 function winName(sp){
@@ -299,7 +301,8 @@ function specSummary(sp){
     `마루 ${f.label}`,
     `문 ${d.label}·${sp.hg === 'left' ? '좌경첩' : '우경첩'}`,
     `시창 ${winName(sp)}`,
-    sp.pr === 'in' ? '프로젝트창 포함' : ''
+    sp.pr === 'in' ? '프로젝트창 포함' : '',
+    sp.vib ? '바닥 방진·고출력' : ''
   ].filter(Boolean).join(' · ');
 }
 /* 등급 → 링크 파라미터(gr). 도면 blueprint.html 이 읽는 single/plus/double 로 넘기고,
@@ -315,6 +318,7 @@ function simQueryStr(sp){
   q.set('lm', sp.light === 'rail_u' ? 'rail_u' : (sp.light === 'rail' ? 'rail' : 'cob'));
   if (sp.win && sp.win !== 'none'){ q.set('ws', sp.win); q.set('wc', '1'); q.set('wn', sp.wp); }
   if (sp.pr === 'in') q.set('pj', 'in');
+  if (sp.vib) q.set('iso', '1');
   q.set('bb', pick(ARTBOARD, sp.ab).label);
   q.set('sl', pick(SLAT, sp.sl).label);
   q.set('mo', pick(MOLDING, sp.mo || moldForArtboard(sp.ab)).label);
@@ -365,6 +369,8 @@ function assignSpec(sp){
   if (WINDOWS.some(x => x.v === sp.win)) state.window = sp.win;
   if (WALLS3.some(x => x.v === sp.wp)) state.winPos = sp.wp;
   if (PROJECTS.some(x => x.v === sp.pr)) state.project = sp.pr;
+  /* 바닥 방진·고출력은 더블 전용 — 링크·저장값에 있어도 더블이 아니면 켜지 않는다 */
+  state.vib = !!sp.vib && state.model === 'db';
   if (state.window !== 'none' && state.winPos === state.slatPos){
     state.winPos = FREE_ORDER.find(w => w !== state.slatPos) || 'left';
   }
@@ -584,6 +590,13 @@ function buildPanel(){
           ${PROJECTS.map(p => `<button type="button" data-group="project" data-value="${p.v}" aria-pressed="false">${p.label}</button>`).join('')}
         </div>
       </div>
+
+      <div class="row" style="display:block" id="vibRow" hidden>
+        <div class="rl" style="margin-bottom:8px"><b>바닥 방진·고출력</b><small>전자드럼·고출력 악기의 바닥 전달 진동 · 더블 전용 · 현장 여건별 상담 확정</small></div>
+        <div class="seg two">
+          <button type="button" data-group="vib" data-value="on" aria-pressed="false">바닥 방진·고출력 추가</button>
+        </div>
+      </div>
     </section>
 
     <section class="sec">
@@ -688,7 +701,8 @@ function syncAccValues(){
     floor: f.label,
     option: `문 ${(DOORS.find(d => d.v === state.door) || DOORS[0]).label}` +
       (state.window === 'none' ? ' · 시창 없음' : ` · ${winSpec.isDouble ? '이중창' : winSpec.label}`) +
-      (state.project === 'in' ? ' · 프로젝트창' : ''),
+      (state.project === 'in' ? ' · 프로젝트창' : '') +
+      (state.vib ? ' · 바닥 방진' : ''),
     slot: `${readSlots().filter(Boolean).length}/3안`,
     summary: `${specRows().filter(r => r.chg).length}개 변경`
   };
@@ -800,6 +814,7 @@ function onPanelClick(e){
     }
   }
   else if (group === 'project') state.project = value;
+  else if (group === 'vib') state.vib = !state.vib;
   else state[group] = value;
   /* 몰딩 자동 연동 — 마지막에 고른 자재 색을 따릅니다 (부스 전체 1종, 2026-12-05 대표 승인 A안) */
   if (group === 'artboard') state.molding = moldForArtboard(value);
@@ -915,6 +930,7 @@ function specRows(){
   const winPosLabel = WALL_LABEL[state.winPos || 'left'];
   rows.push({ k:'시창', v:(state.window === 'none' ? '없음' : (winSpec.isDouble ? '이중창 1,200×800' : `${winSpec.label} 시창`) + ` · ${winPosLabel}`), chg:(state.window !== 'none' || (state.winPos && state.winPos !== 'left')), chip:'', sub:(state.window === 'none' ? '' : `${winPosLabel} 벽`) });
   rows.push({ k:'프로젝트창', v:(state.project === 'in' ? '포함' : '없음'), chg:state.project === 'in', chip:'', sub:'천장 개폐형' });
+  if (state.model === 'db') rows.push({ k:'바닥 방진·고출력', v:(state.vib ? '포함' : '없음'), chg:!!state.vib, chip:'', sub:'현장 여건별 상담 확정' });
   return rows;
 }
 
@@ -948,10 +964,14 @@ function syncUI(){
   syncPhotoOutHinge();
 
   panel.querySelectorAll('[data-group]').forEach(b => {
-    const on = state[b.dataset.group] === b.dataset.value;
+    const on = b.dataset.group === 'vib' ? !!state.vib : state[b.dataset.group] === b.dataset.value;
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
     b.classList.toggle('on', on);
   });
+  /* 바닥 방진·고출력 칸은 더블에서만 연다 — 등급을 바꾸면 선택도 함께 해제 */
+  const vibRow = $('#vibRow');
+  if (vibRow) vibRow.hidden = state.model !== 'db';
+  if (state.model !== 'db' && state.vib) state.vib = false;
   /* 배치도·안내문도 현재 선택을 따라갑니다 */
   panel.querySelectorAll('[data-plan]').forEach(el => { el.innerHTML = miniPlan(el.dataset.plan); });
   panel.querySelectorAll('[data-posnote]').forEach(el => {
@@ -1093,7 +1113,7 @@ function specTextValue(){
   ];
   const map = { '규격':'규격', '아트보드':'아트보드(3면)', '라인타공':'라인타공(1면)',
                 '조명':'조명', '바닥':'바닥 마루', '문':'문 위치·경첩', '시창':'벽면 시창',
-                '프로젝트창':'천장 프로젝트창' };
+                '프로젝트창':'천장 프로젝트창', '바닥 방진·고출력':'바닥 방진·고출력' };
   rows.filter(r => r.k !== '규격').forEach(r => lines.push(`${map[r.k] || r.k}: ${r.v}`));
   lines.push('');
   lines.push(`기본 포함: ${INCLUDED.join(' · ')}`);
