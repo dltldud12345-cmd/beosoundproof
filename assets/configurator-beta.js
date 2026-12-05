@@ -5378,10 +5378,13 @@ const PHOTO_OUT_WIN = {
 };
 let photoOutHgPreload = null;
 function preloadPhotoOutHg(){
+  if (!PHOTO_MODE_ENABLED) return;   // 3D 단독 모드에서는 실사 외부 사진을 미리 받지 않습니다
   if (!photoOutHgPreload) photoOutHgPreload = new Image();
   if (!photoOutHgPreload.src) photoOutHgPreload.src = PHOTO_OUT_SRC_HG;
 }
 function syncPhotoOutHinge(){
+  /* 3D 단독 모드 — 실사 화면을 쓰지 않으므로 외부 사진 src 를 붙이지 않습니다 (고객용 configurator.js 와 동일) */
+  if (!PHOTO_MODE_ENABLED) return;
   const po = $('#photoOutStage');
   if (!po) return;
   po.style.transformOrigin = 'center center';
@@ -8413,7 +8416,13 @@ function start(){
     initScene();
   } catch (err){
     $('#stageLoad').style.display = 'none';
-    $('#stageFallback').classList.add('on');
+    /* 폴백 사진은 3D 가 열리지 않을 때만 받는다 — HTML 에는 data-src 로 두고 여기서 붙임 */
+    const fb = $('#stageFallback');
+    if (fb){
+      fb.classList.add('on');
+      const im = fb.querySelector('img[data-src]');
+      if (im && !im.getAttribute('src')) im.setAttribute('src', im.dataset.src);
+    }
     return;
   }
   applyQueryParams();

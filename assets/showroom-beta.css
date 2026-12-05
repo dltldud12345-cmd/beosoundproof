@@ -305,7 +305,8 @@ img{display:block;max-width:100%}
   body.booth-open .dock{display:none}
   body.booth-open .card{bottom:calc(12px + env(safe-area-inset-bottom,0px));max-height:44vh}
   body.booth-open .hint{display:none}
-  .hint{bottom:calc(var(--dock) - 4px);font-size:9.5px;letter-spacing:.08em}
+  /* 안내문이 칩 독(z-index 7) 뒤로 깔리지 않게 독 위로 올린다 — 모바일 독은 칩 한 줄 + 전체 보기 버튼 두 줄이라 --dock(96)보다 실제 높이(≈108)가 크다 */
+  .hint{bottom:calc(var(--dock) + 18px);z-index:8;font-size:9.5px;letter-spacing:.08em}
 
   .dock{
     flex-direction:column;gap:8px;
@@ -329,7 +330,8 @@ img{display:block;max-width:100%}
 }
 
 @media (max-width:420px){
-  .chip{min-width:108px}
+  /* 4개 칩이 390px 안에서 한 줄로 들어가게 — min-width 를 두면 4번째 '나만의 커스텀'이 화면 밖으로 나간다 */
+  .chip{min-width:0;padding:8px 7px 9px}
   .chip .dm{font-size:9.5px}
 }
 
