@@ -8004,6 +8004,7 @@ function labSectionHTML(){
         </div>
 
         <div class="lab-fit" id="labFit" aria-live="polite"></div>
+        <div class="lab-grade" id="labGrade" role="status" aria-live="polite" hidden></div>
         <p class="lab-tip">위치·회전은 3D 화면 아래 <b>배치</b> 버튼에서 옮깁니다.</p>
       </div>
     </section>
@@ -8065,6 +8066,106 @@ function labSectionHTML(){
   `;
 }
 
+/* ---- 악기·용도 ↔ 부스 등급 자동 추천 (2026-12-05 대표님 지시) --------------
+   드럼처럼 진동·음량이 큰 악기를 슈퍼싱글(1중)에 넣었을 때 "불가능합니다"로 막는 대신
+   더블(4면 2중) 등급을 권하고, 버튼 한 번으로 등급과 필요한 규격을 바로 맞춥니다.
+   · LAB_LOUD 에 한 줄만 추가하면 같은 안내가 그 악기에도 붙습니다. */
+const LAB_LOUD = {
+  drum: { icon:'🥁', name:'드럼' }
+};
+/* 더블을 권할 때 최소 외경(한 변 mm) — 드럼이 실제로 들어가는 선 */
+const LAB_GRADE_MIN_MM = 2000;
+const LAB_GRADE_NAME = { ss:'슈퍼싱글', ssp:'슈퍼싱글 플러스', db:'더블' };
+
+/* 지금 상태가 "고음량 악기 + 슈퍼싱글(·플러스)" 인지 — 맞으면 안내할 내용을 돌려줍니다 */
+function labGradeAdvice(){
+  if (!lab.on || !lab.inst) return null;
+  const loud = LAB_LOUD[lab.inst];
+  if (!loud) return null;
+  if (state.model !== 'ss' && state.model !== 'ssp') return null;
+  const sp = lab.space || labSpace();
+  return { loud, grade: LAB_GRADE_NAME[state.model] || '슈퍼싱글', blocked: sp.status === 'blocked' };
+}
+
+/* [더블로 맞추기] 목표 규격 — 더블 표준(2,200 × 2,400)을 기본으로 하고,
+   지금 규격이 더 널으면 그대로 둡니다(작게 줄이지 않음). */
+function labDoubleTarget(){
+  const std = MODELS.find(m => m.id === 'db') || { w: 2200, d: 2400 };
+  return { w: Math.max(std.w, state.w), d: Math.max(std.d, state.d) };
+}
+
+function labRenderGrade(){
+  const box = $('#labGrade');
+  if (!box) return;
+  const adv = labGradeAdvice();
+  if (!adv){
+    if (!box.hidden){ box.hidden = true; box.innerHTML = ''; box.classList.remove('is-blocked'); box.dataset.sig = ''; }
+    return;
+  }
+  const tgt = labDoubleTarget();
+  const rec = labRecOuter();
+  const wide = { w: Math.max(LAB_GRADE_MIN_MM, rec.w), d: Math.max(LAB_GRADE_MIN_MM, rec.d) };
+  const sig = [adv.grade, adv.blocked ? 1 : 0, state.w, state.d, tgt.w, tgt.d, wide.w, wide.d].join('|');
+  box.hidden = false;
+  if (box.dataset.sig === sig) return;
+  box.dataset.sig = sig;
+  box.classList.toggle('is-blocked', adv.blocked);
+  box.innerHTML = `
+    <div class="lg-head">
+      <span class="lg-ico" aria-hidden="true">${adv.loud.icon}</span>
+      <div class="lg-tx">
+        <b>더블 등급을 추천드려요</b>
+        <p><b>${adv.loud.name}</b>${josa(adv.loud.name, '은', '는')} 진동·음량이 커서 ${adv.grade}에서는 차음이 부족할 수 있어요. 확실한 방음을 위해 <b>더블(4면 2중)</b> 등급을 추천드려요!</p>
+      </div>
+    </div>
+    ${adv.blocked ? `<p class="lg-narrow">공간이 좁아 ${adv.loud.name} 배치가 어려워요 — 외경 ${fmt(wide.w)} × ${fmt(wide.d)}으로 넓히면 들어갑니다.</p>` : ''}
+    <button type="button" class="lg-go" data-lab-grade="db">더블로 바로 맞추기 <span aria-hidden="true">${fmt(tgt.w)} × ${fmt(tgt.d)} →</span></button>
+    ${adv.blocked ? `<button type="button" class="lg-widen" data-lab-widen="1">공간만 먼저 넓히기 <span aria-hidden="true">${fmt(wide.w)} × ${fmt(wide.d)}</span></button>` : ''}
+  `;
+}
+
+/* [더블로 바로 맞추기] — 등급을 더블로 바꾸고, 더블 벽(4면 220mm)에서 드럼이
+   들어가지 않으면 표준 더블 규격으로 함께 넓힙니다. */
+function labApplyDoubleGrade(){
+  if (!lab.on) return;
+  const prevW = state.w, prevD = state.d;
+  state.model = 'db';
+  const tgt = labDoubleTarget();
+  state.w = tgt.w; state.d = tgt.d;
+  if (!labFit().fits){
+    const rec = labRecOuter();
+    state.w = rec.w; state.d = rec.d;
+  }
+  const grew = state.w !== prevW || state.d !== prevD;
+  syncUI();
+  rebuild();
+  setTimeout(() => {
+    labUpdateCard();
+    showToast(grew
+      ? `더블 등급으로 맞췄습니다 · 외경 ${fmt(state.w)} × ${fmt(state.d)}`
+      : '더블 등급으로 맞췄습니다');
+  }, 60);
+}
+
+/* [공간만 먼저 넓히기] — 등급은 그대로 두고 드럼이 들어가는 규격으로 넓힙니다.
+   목표는 판정 카드의 "추천 외경"과 같은 값이라 두 카드의 숫자가 엇갈리지 않습니다. */
+function labWidenForDrum(){
+  const rec = labRecOuter();
+  const w = Math.max(LAB_GRADE_MIN_MM, rec.w), d = Math.max(LAB_GRADE_MIN_MM, rec.d);
+  if (w === state.w && d === state.d){
+    labUpdateCard();
+    showToast('지금 규격으로도 드럼이 들어갑니다');
+    return;
+  }
+  state.w = w; state.d = d;
+  syncUI();
+  rebuild();
+  setTimeout(() => {
+    labUpdateCard();
+    showToast(`외경 ${fmt(state.w)} × ${fmt(state.d)}으로 넓혔습니다`);
+  }, 60);
+}
+
 function labUpdateCard(){
   const box = $('#labFit');
   if (!box) return;
@@ -8076,6 +8177,7 @@ function labUpdateCard(){
       <p class="lab-fit-n">위에서 악기를 하나 누르면 그 자리에 바로 배치하고, 규격(외경) 대비 실제 내경 여유와 남는 바닥을 계산해 드립니다.</p>`;
     const v = $('#xsecSpaceVal');
     if (v) v.textContent = '악기 없음';
+    labRenderGrade();
     return;
   }
   const sp = labSpace();
@@ -8150,6 +8252,7 @@ function labUpdateCard(){
   }
   lab.lastStatus = sp.status;
   labApplyBlocked();
+  labRenderGrade();
 }
 
 function labSyncSizeUI(){
@@ -8439,6 +8542,12 @@ function initUnifiedUI(){
     if (bg){ bgApply(bg.dataset.labBg); showToast(`배경을 ${BG_THEMES.find(t => t.v === bg.dataset.labBg).name}로 바꿨습니다`); return; }
     if (e.target.closest('#labCharToggle')){ labSetCharOn(!lab.charOn); return; }
     if (e.target.closest('[data-lab-size-reset]')){ labResetSize(); return; }
+
+    /* 악기 ↔ 등급 자동 추천 — 더블로 바로 맞추기 / 공간만 넓히기 */
+    const grd = e.target.closest('[data-lab-grade]');
+    if (grd){ labApplyDoubleGrade(); return; }
+    const wid = e.target.closest('[data-lab-widen]');
+    if (wid){ labWidenForDrum(); return; }
 
     /* 룸 어쿠스틱 */
     if (e.target.closest('#acView3d')){
