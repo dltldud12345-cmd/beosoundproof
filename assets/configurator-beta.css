@@ -1050,6 +1050,26 @@ body.fs-lock,html.fs-lock{overflow:hidden!important;overscroll-behavior:none;hei
 .lab-photo-note{margin:7px 0 0;font-size:10.5px;line-height:1.5;color:var(--muted);letter-spacing:-.01em}
 .lab-photo-note b{color:var(--ink-2);font-weight:800}
 .lab-photo-note span{display:block;margin-top:2px;font-size:10px;opacity:.86}
+/* 사진 맞춤 — 눈높이·기울기 (2026-12-05) */
+.lab-photo-tune{margin-top:9px;padding:9px 11px 10px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.lab-photo-tune[hidden]{display:none}
+.lpt-row + .lpt-row{margin-top:7px}
+.lpt-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:2px}
+.lpt-h b{font-size:11px;font-weight:800;letter-spacing:-.02em;color:var(--ink-2)}
+.lpt-h span{font-size:10.5px;font-weight:800;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.lab-photo-tune .lab-photo-row{margin-top:8px}
+.lab-photo-tune .lab-photo-chip[aria-pressed="true"]{background:#641C26;border-color:#641C26;color:#fff}
+/* 사진 모드 — 맞추는 동안 하단 도구를 흐리게 (바닥선을 가리지 않게) */
+.stage.theme-photo.photo-drag .views-wrap,
+.stage.theme-photo.photo-drag .stage-foot{opacity:.16;transition:opacity .18s var(--ease)}
+/* 사진 맞춤 도구는 부스 밑면을 가리지 않도록 스테이지 왼쪽 위에 (2026-12-05)
+   .views-wrap 이 인라인 스타일로 바닥에 고정돼 있어 !important 로 덮습니다. */
+.stage.theme-photo .views-wrap{top:12px!important;bottom:auto!important;left:14px!important;right:auto!important;
+  margin:0!important;width:auto!important;justify-content:flex-start!important;z-index:12}
+@media (max-width:900px){
+  .stage.theme-photo .views-wrap{top:10px!important;left:10px!important}
+  .stage.theme-photo #photoTools button{padding:6px 10px;font-size:11px}
+}
 .lab-tip{margin:9px 0 0;font-size:10.5px;color:var(--muted);letter-spacing:-.01em}
 .lab-tip b{color:var(--ink-2);font-weight:800}
 
