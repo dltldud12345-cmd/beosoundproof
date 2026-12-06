@@ -1747,7 +1747,7 @@ function buildBooth(b){
 
   const floorT = woodTex(b.floor, '#8E7048', 5);
   const fl = new THREE.Mesh(new THREE.PlaneGeometry(Wi, Di), new THREE.MeshStandardMaterial({
-    map: floorT, roughness: 0.7, metalness: 0.02, envMapIntensity: 0.12, color: 0xFFF6E8
+    map: floorT, roughness: 0.62, metalness: 0.03, envMapIntensity: 0.32, color: 0xFFF8EC
   }));
   fl.rotation.x = -Math.PI / 2;
   fl.position.y = 0.012;
@@ -2089,6 +2089,15 @@ function overviewSetup(){
     const d = Math.max(6, (MAX_Y - tgt.y) / dir.y);
     pos = tgt.clone().addScaledVector(dir, d);
   }
+  /* 시점을 옆으로 돌려도 옆벽 밖으로 나가지 않게 — 시선을 유지한 채 안쪽으로 당긴다 */
+  const LIMX = 7.0, LIMZ = ROOM.zFront - 0.6;
+  let k = 1;
+  if (pos.x > LIMX) k = Math.min(k, (LIMX - tgt.x) / (pos.x - tgt.x));
+  if (pos.x < -LIMX) k = Math.min(k, (-LIMX - tgt.x) / (pos.x - tgt.x));
+  if (pos.z > LIMZ) k = Math.min(k, (LIMZ - tgt.z) / (pos.z - tgt.z));
+  if (k < 1 && k > 0.35){
+    pos = tgt.clone().addScaledVector(pos.clone().sub(tgt), k);
+  }
 
   const out = { pos, tgt, fov };
   ovCache = { key, val: out };
@@ -2250,9 +2259,9 @@ function updateBoothVisuals(dt){
     bt.inner.visible = showInner;
     if (showInner){
       const lit = smooth(0.16, 0.86, t);
-      bt.rig.spot.intensity = 15 * lit;
-      bt.rig.fill.intensity = 3.4 * lit;
-      bt.rig.bounce.intensity = 1.9 * lit;
+      bt.rig.spot.intensity = 20 * lit;
+      bt.rig.fill.intensity = 4.2 * lit;
+      bt.rig.bounce.intensity = 2.2 * lit;
       if (bt.rig.glowPlane) bt.rig.glowPlane.material.opacity = 0.34 * lit;
       if (bt.rig.ring) bt.rig.ring.material.opacity = 0.55 * lit;
       if (bt.rig.wire) bt.rig.wire.material.opacity = 0.7 * lit;
