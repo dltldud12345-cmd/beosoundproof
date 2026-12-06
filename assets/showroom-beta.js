@@ -74,7 +74,7 @@ const BOOTHS = [
     key:'ssp', idx:'02', en:'SUPER SINGLE PLUS', name:'슈퍼싱글 플러스',
     feature:'정면 2중·도어 2짝 · 피아노·미디',
     w:2.00, d:2.00, art:'#D6C2A2', slat:'#A08063', floor:'#C6A47E',
-    temp:3200, hinge:1, setup:'piano', doorX:0,
+    temp:3200, hinge:-1, setup:'piano', doorX:0,
     size:'2,000 × 2,000',
     tags:['업라이트 피아노','보컬','연주'],
     desc:'피아노가 들어오는 넓이입니다. 정면을 한 번 더 받쳐 세운 구성으로, 연주와 노래를 한 공간에 함께 담습니다.',
