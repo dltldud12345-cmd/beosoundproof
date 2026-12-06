@@ -683,7 +683,6 @@
     return "입금 계좌는 베오방음(기업은행) 301-115608-04-019 입니다. 세금계산서·현금영수증은 요청하실 때 발행합니다. " + bal;
   }
   function doc01(i){
-    var reply = i.install ? addDays(i.install, -5) : "";
     var d1 = i.contract, inst = i.install;
     var p1 = '<div class="page">'
       + headHtml("01", "계약 직후 웰컴 안내서", 1)
@@ -701,22 +700,22 @@
       + '<p class="sub">계약서와 같은 내용입니다. 이 사양으로 자재를 준비합니다.</p>'
       + '<table class="spec">' + specRows(i) + '</table>'
       + '<div class="note"><span class="t">알아두실 점</span>'
-      + '<p><b>사양 변경</b>은 착공 5일 전(' + (reply ? fmtDay(reply) : "시공 5일 전") + ')까지 가능합니다. 이후에는 자재 재단이 시작됩니다.</p>'
-      + '<p><b>취소·환불</b>은 재단 전까지 계약금 기준으로 안내드립니다. 주문제작이라 재단 후 단순 변심 취소는 어렵습니다.</p>'
+      + '<p><b>입금 확인 후 재단</b> — 계약금 입금이 확인되면 바로 자재 재단이 시작됩니다. 재단이 시작된 뒤에는 <b>치수·사양 변경이 불가</b>합니다.</p>'
+      + '<p><b>취소·환불</b>은 재단 전까지 계약금 기준으로 안내드립니다. 주문제작이라 재단이 시작된 뒤 단순 변심 취소도 어렵습니다.</p>'
       + '<p><b>추가 비용</b>이 생기면 진행 전에 먼저 말씀드리고 승인받습니다.</p>'
       + '<p>' + esc(payNoteOf(i)) + '</p></div>'
       + '</section>'
       + '<div class="grow"></div>'
       + '<div class="next">'
-      + '<div class="nx"><i>NEXT 02</i><div><b>착공 전 최종 확인서</b><em>' + (i.install ? shortDay(addDays(i.install, -7)) + " 발송 · 도면과 3D로 최종 확인" : "착공 5~7일 전 발송") + '</em></div></div>'
+      + '<div class="nx"><i>NEXT 02</i><div><b>시공 전 최종 도면·3D 확인서</b><em>' + (i.install ? shortDay(addDays(i.install, -7)) + " 발송 · 도면과 3D로 최종 확인" : "시공 5~7일 전 발송") + '</em></div></div>'
       + '<div class="nx"><i>NEXT 03</i><div><b>완료 · 사후 관리 보증 안내서</b><em>시공 당일 전달 · 완료 점검과 관리 안내</em></div></div>'
       + '</div>'
       + footHtml("01", 1, 2) + '</div>';
 
     var flowDates = [
-      ["D-DAY · " + shortDay(i.contract), "계약 완료", "확정 사양으로 자재 발주를 준비합니다.", "key"],
-      ["D-7 · " + shortDay(addDays(i.install, -7)), "도면·3D 확인서", "최종 도면과 3D를 보내드립니다. 수정 요청이 없으면 확정 사양으로 재단이 진행됩니다.", ""],
-      ["D-2 · " + shortDay(addDays(i.install, -2)), "재단·반입 준비", "자재를 재단하고 반입 경로·주차를 확인합니다.", ""],
+      ["D-DAY · " + shortDay(i.contract), "계약 완료", "계약금 입금 확인 후 확정 사양으로 자재 재단을 시작합니다.", "key"],
+      ["D-7 · " + shortDay(addDays(i.install, -7)), "도면·3D 확인서", "확정 사양을 도면과 3D로 정리해 보내드립니다. 계약 때 말씀하신 내용과 같은지 한 번만 확인해 주세요.", ""],
+      ["D-2 · " + shortDay(addDays(i.install, -2)), "반입 준비", "재단된 자재의 반입 경로와 주차를 확인합니다.", ""],
       ["D-DAY · " + shortDay(i.install), "시공", "오전 반입, 오후 시공, 저녁 검수까지 하루에 끝냅니다.", "key"],
       ["D+1 · " + shortDay(addDays(i.install, 1)), "완료 안내", "완료 점검 결과와 관리·보증 안내서를 드립니다.", ""]
     ].map(function(x){
@@ -766,23 +765,33 @@
 
   /* ---------- 02 최종 확인서 ---------- */
   function doc02(i){
-    var reply = addDays(i.install, -5);
     var sim = i.sim || {};
     var winSpec = (sim.win && sim.win !== "none") ? sim.win : "800x800";
     var plan = (i.w && i.d) ? planSVG(i.w, i.d, { win: winSpec, slat: !!sim.sl || true, grade: i.grade })
       : '<div style="padding:16mm 6mm;text-align:center;color:#7B8389;font-size:11.4px;line-height:1.8">규격을 확정한 뒤 이 자리에 평면 도면이 들어갑니다.<br>확정되면 바로 보내드리겠습니다.</div>';
 
+    /* 1쪽 카드(DOOR·WINDOW·OUTLET)와 2쪽 체크리스트가 같은 값을 쓰도록, 화면 조립보다 먼저 계산해 둔다 */
+    var sim2 = i.sim || {};
+    var doorPos = sim2.door ? (DOOR_LABEL[sim2.door] || sim2.door) : "정면 오른쪽";
+    var winTxt = (sim2.win && sim2.win !== "none")
+      ? (WIN_LABEL[sim2.win] || sim2.win) + (sim2.wp ? " · " + (WALL_LABEL[sim2.wp] || sim2.wp) + " 벽" : "")
+      : "오른쪽 벽 800 × 800 ㎜";
+    var light = sim2.light === "rail_u" ? "레일등 ㄷ자 (문 쪽 제외)" : (sim2.light === "rail" ? "레일등" : "천장 클라우드 중앙등");
+    var ab = sim2.ab ? (ARTBOARD_LABEL[sim2.ab] || sim2.ab) : "라이트 오크";
+    var sl = sim2.sl ? (SLAT_LABEL[sim2.sl] || sim2.sl) : "내추럴 오크";
+    var slFace = sim2.sp === "left" ? "좌측" : (sim2.sp === "right" ? "우측" : "후면");
+    var fl = sim2.fl ? (FLOOR_LABEL[sim2.fl] || sim2.fl) : "멜로우 오크";
+
     var p1 = '<div class="page">'
-      + headHtml("02", "착공 전 최종 도면·3D 확인서", 2)
+      + headHtml("02", "시공 전 최종 도면·3D 확인서", 2)
       + '<div class="hero"><div>'
       + '<p class="kicker">FINAL CONFIRMATION · BEFORE INSTALLATION</p>'
-      + '<h1>착공 전, 마지막으로<br><em>한 번만 확인해 주세요.</em></h1>'
-      + '<p class="lead">' + esc(i.name) + ', ' + fmtDay(i.install) + ' 시공을 앞두고 최종 도면을 준비했습니다. 이 사양 그대로 자재를 재단합니다. <b>'
-      + (reply ? fmtDay(reply) : "착공 5일 전") + '까지</b> 회신 부탁드립니다.</p>'
+      + '<h1>시공 전, 마지막으로<br><em>한 번만 확인해 주세요.</em></h1>'
+      + '<p class="lead">' + esc(i.name) + ', ' + fmtDay(i.install) + ' 시공을 앞두고 최종 도면을 정리했습니다. 계약금 입금 확인과 함께 자재 재단이 시작되어 이 사양으로 제작이 진행됩니다. <b>계약 때 말씀하신 내용과 다른 점이 있으면 바로 알려 주세요.</b></p>'
       + '</div><div class="meta"><dl>'
       + '<div><dt>Customer</dt><dd>' + esc(i.rawName) + '</dd></div>'
       + '<div><dt>Install</dt><dd>' + fmtDay(i.install) + '<small>1일 시공 · 2인</small></dd></div>'
-      + '<div><dt>Reply by</dt><dd>' + fmtDay(reply) + '<small>착공 5일 전</small></dd></div>'
+      + '<div><dt>Spec</dt><dd>확정 · 재단 반영<small>입금 확인 후</small></dd></div>'
       + '<div><dt>Grade</dt><dd>' + esc(i.grade || "—") + '<small>' + (i.w && i.d ? mm(i.w) + " × " + mm(i.d) + " ㎜" : "") + '</small></dd></div>'
       + '</dl></div></div>'
       + '<section><div class="sh"><span class="n">01</span><h2>최종 평면 도면</h2><span class="en">Floor plan</span></div>'
@@ -810,16 +819,6 @@
       + '<div class="grow"></div>'
       + footHtml("02", 1, 2) + '</div>';
 
-    var sim2 = i.sim || {};
-    var doorPos = sim2.door ? (DOOR_LABEL[sim2.door] || sim2.door) : "정면 오른쪽";
-    var winTxt = (sim2.win && sim2.win !== "none")
-      ? (WIN_LABEL[sim2.win] || sim2.win) + (sim2.wp ? " · " + (WALL_LABEL[sim2.wp] || sim2.wp) + " 벽" : "")
-      : "오른쪽 벽 800 × 800 ㎜";
-    var light = sim2.light === "rail_u" ? "레일등 ㄷ자 (문 쪽 제외)" : (sim2.light === "rail" ? "레일등" : "천장 클라우드 중앙등");
-    var ab = sim2.ab ? (ARTBOARD_LABEL[sim2.ab] || sim2.ab) : "라이트 오크";
-    var sl = sim2.sl ? (SLAT_LABEL[sim2.sl] || sim2.sl) : "내추럴 오크";
-    var slFace = sim2.sp === "left" ? "좌측" : (sim2.sp === "right" ? "우측" : "후면");
-    var fl = sim2.fl ? (FLOOR_LABEL[sim2.fl] || sim2.fl) : "멜로우 오크";
     var chips = ''
       + '<div class="chip"><i style="background:' + (ART_HEX[sim2.ab] || "#D9B486") + '"></i><span><b>ARTBOARD</b>' + esc(ab) + '</span></div>'
       + '<div class="chip"><i style="background:' + (SLAT_HEX[sim2.sl] || "#C69A6B") + '"></i><span><b>SLAT</b>' + esc(sl) + '</span></div>'
@@ -827,7 +826,7 @@
       + '<div class="chip"><i style="background:#EFEAE1"></i><span><b>TRIM</b>백색 몰딩</span></div>';
 
     var p2 = '<div class="page">'
-      + runHead("착공 전 최종 도면·3D 확인서", "02")
+      + runHead("시공 전 최종 도면·3D 확인서", "02")
       + '<section style="margin-top:16px"><div class="sh"><span class="n">02</span><h2>최종 확인 항목</h2><span class="en">Checklist</span></div>'
       + '<p class="sub">맞으면 오른쪽 칸에 체크해 주세요. 다른 항목만 표시해 주셔도 됩니다.</p>'
       + '<table class="confirm">'
@@ -845,12 +844,12 @@
       + '<section><div class="sh"><span class="n">03</span><h2>마감 컬러</h2><span class="en">Finish</span></div>'
       + '<p class="sub">실물 샘플은 시공 전 현장에서 직접 확인하실 수 있습니다.</p>'
       + '<div class="chips">' + chips + '</div></section>'
-      + '<section><div class="sh"><span class="n">04</span><h2>착공 전 안내</h2><span class="en">Before we start</span></div>'
-      + '<div class="notice-box"><div class="k">BEFORE WE CUT</div>'
-      + '<h3>착공 5일 전까지 알려 주세요</h3>'
-      + '<p><b>' + (reply ? fmtDay(reply) : "착공 5일 전") + '</b>까지 별도 수정 요청이 없으면 <b>위 사양 그대로 자재 재단이 시작</b>됩니다. 바꿀 항목이 있으시면 카카오톡 채널이나 아래 번호로 편하게 말씀해 주세요.</p>'
+      + '<section><div class="sh"><span class="n">04</span><h2>시공 전 안내</h2><span class="en">Before we start</span></div>'
+      + '<div class="notice-box"><div class="k">FINAL SPEC · IN PRODUCTION</div>'
+      + '<h3>이 사양으로 재단이 시작되었습니다</h3>'
+      + '<p>계약금 입금 확인과 함께 <b>위 사양 그대로 자재 재단이 시작</b>되었습니다. <b>재단이 시작된 뒤에는 치수·사양 변경이 불가</b>합니다. 혹시 계약 때 말씀하신 내용과 다른 점이 보이면 바로 알려 주세요 — 확인하는 대로 처리 방향을 안내드리겠습니다.</p>'
       + '<div class="tel-line"><span class="t">DIRECT</span><span class="n">' + SUPPLIER_TEL + '</span><span class="s">' + KAKAO + '</span></div>'
-      + '<p style="margin-top:6px;font-size:10.8px;color:#6E675E">재단이 시작된 뒤의 사양 변경은 추가 비용이 발생할 수 있습니다.</p>'
+      + '<p style="margin-top:6px;font-size:10.8px;color:#6E675E">시공 전 확인해 주실 것은 반입 경로(엘리베이터·주차)와 부스 자리 정리입니다.</p>'
       + '</div></section>'
       + footHtml("02", 2, 2) + '</div>';
 
@@ -965,13 +964,12 @@
       L.push("", "시공 전까지 엘리베이터 반입, 주차, 부스 자리 정리만 미리 확인해 주시면 됩니다.");
       L.push("궁금한 점은 언제든 " + SUPPLIER_TEL + "로 연락 주세요.", "", "베오방음");
     } else if (k === 2){
-      var reply = addDays(i.install, -7);
-      L.push("[베오방음] " + name + " 고객님, 착공 전 최종 확인서 보내드립니다.", "");
-      L.push(fmtDay(i.install) + " 시공 예정이고, " + (reply ? fmtDay(reply) : "착공 5일 전") + "까지 수정 요청이 없으면 아래 사양 그대로 자재 재단이 시작됩니다.", "");
+      L.push("[베오방음] " + name + " 고객님, 시공 전 최종 도면·3D 확인서 보내드립니다.", "");
+      L.push(fmtDay(i.install) + " 시공 예정이고, 계약금 입금 확인과 함께 아래 사양 그대로 자재 재단이 시작되었습니다. 재단 이후에는 치수·사양 변경이 불가합니다.", "");
       L.push("· 평면 도면 — " + i.bpUrl, "· 3D 예상 뷰 — " + i.simUrl, "");
       L.push("문 열림 방향(바깥 열림 · 좌경첩)과 시창 위치를 먼저 봐 주세요.");
       L.push("콘센트는 후면 벽 하단 1구이고, 유선 랜선은 같은 구멍으로 함께 들어갑니다. 공유기에서 부스 안 장비 자리까지 닿는 길이로 준비해 주세요.", "");
-      L.push("바꾸실 항목이 있으면 이 문자에 답 주시면 됩니다.", "베오방음 " + SUPPLIER_TEL);
+      L.push("계약 때 말씀하신 내용과 다른 점이 있으면 이 문자에 답 주세요.", "베오방음 " + SUPPLIER_TEL);
     } else {
       var done = i.install || todayLocal();
       var end = addDays(addDays(done, 365), -1);
