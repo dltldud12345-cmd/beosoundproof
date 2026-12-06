@@ -60,36 +60,36 @@ const PAL = {
 const BOOTHS = [
   {
     key:'ss', idx:'01', en:'SUPER SINGLE', name:'슈퍼싱글',
-    feature:'외벽 1중 · 보컬·개인 작업실',
+    feature:'외벽 1중 · 도어 1짝 · 통화·방송·보컬',
     w:1.50, d:1.80, art:'#41464C', slat:'#C9B393', floor:'#C6A47E',
-    temp:3000, hinge:1, setup:'vocal', doorX:0.06,
+    temp:3000, hinge:1, setup:'vocal', doorX:0.06, doors:'single',
     size:'1,500 × 1,800',
-    tags:['1인 방송','보컬','어쿠스틱'],
-    desc:'한 사람이 온전히 몰입하는 가장 작은 스튜디오입니다. 마이크 하나와 악보대, 그 앞에 선 사람 하나면 충분한 넓이. 처음 부스를 들이는 분들이 가장 많이 고르는 구성입니다.',
+    tags:['통화·1인 방송','더빙·보컬','미디·청력검사'],
+    desc:'한 사람이 온전히 몰입하는 가장 작은 부스입니다. 문은 한 짝. 통화와 1인 방송, 더빙, 보컬·성악, 기타·미디 작업, 청력검사실까지 한 사람이 쓰는 용도에 맞춘 구성입니다.',
     note:'부스 안을 드래그하면 시점을 조금씩 돌려 볼 수 있습니다.',
     link:'configurator-beta.html?model=ss&w=1500&d=1800',
     x:-3.02, z:1.24, yaw:-0.20, base:0, zone:'#4FA391', camX:0.20, lookX:-0.12, viewAz:-0.34
   },
   {
     key:'ssp', idx:'02', en:'SUPER SINGLE PLUS', name:'슈퍼싱글 플러스',
-    feature:'정면 2중·도어 2짝 · 피아노·미디',
+    feature:'정면 2중 · 도어 2짝 · 피아노·목관',
     w:2.00, d:2.00, art:'#D6C2A2', slat:'#A08063', floor:'#C6A47E',
-    temp:3200, hinge:-1, setup:'piano', doorX:0,
+    temp:3200, hinge:-1, setup:'piano', doorX:0, doors:'double',
     size:'2,000 × 2,000',
-    tags:['업라이트 피아노','보컬','연주'],
-    desc:'피아노가 들어오는 넓이입니다. 정면을 한 번 더 받쳐 세운 구성으로, 연주와 노래를 한 공간에 함께 담습니다.',
+    tags:['색소폰 등 목관','현악·피아노','일반 시간대 관악'],
+    desc:'피아노가 들어오는 넓이에 정면을 한 번 더 받쳐 세운 구성입니다. 문은 두 짝. 색소폰 같은 목관악기와 현악, 피아노, 낮 시간대의 관악 연주까지 한 공간에 담습니다.',
     note:'부스 안을 드래그하면 시점을 조금씩 돌려 볼 수 있습니다.',
     link:'configurator-beta.html?model=ssp&w=2000&d=2000',
     x:-0.34, z:0.02, yaw:-0.32, base:0, zone:'#C29B54', camX:-0.22, lookX:0.16, viewAz:-0.44
   },
   {
     key:'db', idx:'03', en:'DOUBLE', name:'더블',
-    feature:'4면 2중 벽체 · 드럼·합주·고차음',
+    feature:'4면 2중 · 도어 2짝 · 그랜드피아노·심야',
     w:2.20, d:2.40, art:'#2A2B2E', slat:'#A08063', floor:'#C6A47E',
-    temp:3500, hinge:1, setup:'drum', doorX:0.32,
+    temp:3500, hinge:1, setup:'drum', doorX:0.32, doors:'double',
     size:'2,200 × 2,400',
-    tags:['드럼·합주','미디 작업','심야 연주'],
-    desc:'네 면을 모두 2중으로 세운 가장 깊은 부스입니다. 드럼과 앰프를 들여 합주해도 이웃이 모르는 구성. 늦은 밤의 연주까지 감당합니다.',
+    tags:['그랜드피아노','큰 금관악기','24시간 심야 연주'],
+    desc:'네 면을 모두 2중으로 세우고 문도 두 짝인 가장 깊은 부스입니다. 그랜드피아노와 큰 금관악기, 전문 스튜디오, 24시간 심야 연주를 감당합니다. 드럼은 음량이 커서 별도 상담으로 확인합니다.',
     note:'부스 안을 드래그하면 시점을 조금씩 돌려 볼 수 있습니다.',
     link:'configurator-beta.html?model=db&w=2200&d=2400',
     x:2.78, z:-0.98, yaw:-0.42, base:0, zone:'#8E3B47', camX:0.22, lookX:-0.04, viewAz:-0.54
@@ -1121,7 +1121,7 @@ function buildWorld(){
 const Y = new THREE.Vector3(0, 1, 0);
 
 /* ---- 문 (원점 = 외벽 바깥면, z는 실내 쪽이 +) ---- */
-function buildDoor(parent, w, hinge){
+function buildDoor(parent, w, hinge, dbl){
   const jamb = 0.045;
   const white = whiteMat();
   const gasket = std({ color: 0x141618, roughness: 0.92 });
@@ -1144,69 +1144,92 @@ function buildDoor(parent, w, hinge){
   box(unit, w - 0.005, transH, 0.055, white, 0, transY, zMid + 0.022);
   box(unit, w - 0.004, 0.012, 0.04, gasket, 0, transY - transH / 2 - 0.006, zMid + 0.022, false, false);
 
-  const leafW = w - 0.028;
   const leafH = OPEN_H - jamb - transH - 0.006;
-  const pivot = new THREE.Group();
-  pivot.position.set(hinge * (w / 2 - 0.016), 0.014, zMid);
-  unit.add(pivot);
-
-  const x0 = hinge > 0 ? -leafW : 0;
-  const glassW = 0.30, glassH = 1.18;
-  const glassCx = x0 + leafW / 2 - hinge * 0.02;
+  const glassH = 1.18;
   const glassCy = 0.36 + glassH / 2;
-
-  const shape = new THREE.Shape();
-  shape.moveTo(x0, 0); shape.lineTo(x0 + leafW, 0);
-  shape.lineTo(x0 + leafW, leafH); shape.lineTo(x0, leafH); shape.closePath();
-  const hole = new THREE.Path();
-  hole.moveTo(glassCx - glassW / 2, glassCy - glassH / 2);
-  hole.lineTo(glassCx + glassW / 2, glassCy - glassH / 2);
-  hole.lineTo(glassCx + glassW / 2, glassCy + glassH / 2);
-  hole.lineTo(glassCx - glassW / 2, glassCy + glassH / 2);
-  hole.closePath();
-  shape.holes.push(hole);
-
-  const leafGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.044, bevelEnabled: true, bevelSize: 0.0018, bevelThickness: 0.0018, bevelSegments: 1 });
-  leafGeo.translate(0, 0, -0.022);
-  const leafMat = white.clone();
-  leafMat.transparent = true;
-  const leaf = new THREE.Mesh(leafGeo, leafMat);
-  leaf.receiveShadow = true;
-  pivot.add(leaf);
-
-  const glass = new THREE.Mesh(new THREE.PlaneGeometry(glassW, glassH), glassMat());
-  glass.position.set(glassCx, glassCy, 0.023);
-  glass.renderOrder = 3;
-  pivot.add(glass);
-  const glass2 = glass.clone();
-  glass2.rotation.y = Math.PI;
-  glass2.position.z = -0.023;
-  pivot.add(glass2);
-
   const fr = std({ color: 0x191C1F, roughness: 0.7, metalness: 0.2 });
-  box(pivot, glassW + 0.026, 0.012, 0.052, fr, glassCx, glassCy + glassH / 2 + 0.006, 0, false, false);
-  box(pivot, glassW + 0.026, 0.012, 0.052, fr, glassCx, glassCy - glassH / 2 - 0.006, 0, false, false);
-  box(pivot, 0.012, glassH + 0.026, 0.052, fr, glassCx - glassW / 2 - 0.006, glassCy, 0, false, false);
-  box(pivot, 0.012, glassH + 0.026, 0.052, fr, glassCx + glassW / 2 + 0.006, glassCy, 0, false, false);
+  const spills = [];
+  const pivots = [];
 
-  const hx = hinge > 0 ? x0 + 0.085 : x0 + leafW - 0.085;
-  box(pivot, 0.030, 0.20, 0.008, met, hx, 1.00, 0.030, false, false);
-  box(pivot, 0.11, 0.017, 0.020, met, hx + hinge * -0.04, 1.03, 0.044, false, false);
+  /* ---- 문짝 한 장 ----
+     경첩 축(pivot)을 문틀 안쪽에 두고, 문짝은 경첩에서 ext 방향(+1 오른쪽 / -1 왼쪽)으로 뻗습니다.
+     손잡이는 경첩 반대쪽(문이 만나는) 모서리에 달아, 두 짝이면 가운데에서 마주 봅니다. */
+  function addLeaf(pivotX, ext, leafW, glassW){
+    const pivot = new THREE.Group();
+    pivot.position.set(pivotX, 0.014, zMid);
+    unit.add(pivot);
 
-  [0.34, 1.0, 1.60].forEach(y => box(pivot, 0.018, 0.10, 0.022, met, hinge * 0.002, y, -0.026, false, false));
+    const x0 = ext > 0 ? 0 : -leafW;
+    const x1 = ext > 0 ? leafW : 0;
+    const glassCx = (x0 + x1) / 2 + ext * 0.02;
 
-  const spill = new THREE.Mesh(new THREE.PlaneGeometry(glassW - 0.02, glassH - 0.02), new THREE.MeshBasicMaterial({
-    color: 0xFFCF9A, transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false
-  }));
-  spill.position.set(glassCx, glassCy, -0.01);
-  pivot.add(spill);
+    const shape = new THREE.Shape();
+    shape.moveTo(x0, 0); shape.lineTo(x1, 0);
+    shape.lineTo(x1, leafH); shape.lineTo(x0, leafH); shape.closePath();
+    const hole = new THREE.Path();
+    hole.moveTo(glassCx - glassW / 2, glassCy - glassH / 2);
+    hole.lineTo(glassCx + glassW / 2, glassCy - glassH / 2);
+    hole.lineTo(glassCx + glassW / 2, glassCy + glassH / 2);
+    hole.lineTo(glassCx - glassW / 2, glassCy + glassH / 2);
+    hole.closePath();
+    shape.holes.push(hole);
+
+    const leafGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.044, bevelEnabled: true, bevelSize: 0.0018, bevelThickness: 0.0018, bevelSegments: 1 });
+    leafGeo.translate(0, 0, -0.022);
+    const leafMat = white.clone();
+    leafMat.transparent = true;
+    const leaf = new THREE.Mesh(leafGeo, leafMat);
+    leaf.receiveShadow = true;
+    pivot.add(leaf);
+
+    const glass = new THREE.Mesh(new THREE.PlaneGeometry(glassW, glassH), glassMat());
+    glass.position.set(glassCx, glassCy, 0.023);
+    glass.renderOrder = 3;
+    pivot.add(glass);
+    const glass2 = glass.clone();
+    glass2.rotation.y = Math.PI;
+    glass2.position.z = -0.023;
+    pivot.add(glass2);
+
+    box(pivot, glassW + 0.026, 0.012, 0.052, fr, glassCx, glassCy + glassH / 2 + 0.006, 0, false, false);
+    box(pivot, glassW + 0.026, 0.012, 0.052, fr, glassCx, glassCy - glassH / 2 - 0.006, 0, false, false);
+    box(pivot, 0.012, glassH + 0.026, 0.052, fr, glassCx - glassW / 2 - 0.006, glassCy, 0, false, false);
+    box(pivot, 0.012, glassH + 0.026, 0.052, fr, glassCx + glassW / 2 + 0.006, glassCy, 0, false, false);
+
+    const hx = ext < 0 ? x0 + 0.072 : x1 - 0.072;
+    box(pivot, 0.026, 0.20, 0.008, met, hx, 1.00, 0.030, false, false);
+    box(pivot, 0.10, 0.017, 0.020, met, hx + ext * 0.036, 1.03, 0.044, false, false);
+
+    [0.34, 1.0, 1.60].forEach(y => box(pivot, 0.018, 0.10, 0.022, met, 0, y, -0.026, false, false));
+
+    const spill = new THREE.Mesh(new THREE.PlaneGeometry(Math.max(0.12, glassW - 0.02), glassH - 0.02), new THREE.MeshBasicMaterial({
+      color: 0xFFCF9A, transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false
+    }));
+    spill.position.set(glassCx, glassCy, -0.01);
+    pivot.add(spill);
+    spills.push(spill);
+
+    pivots.push({ pivot, ext });
+    return pivot;
+  }
+
+  if (dbl){
+    /* 두 짝 — 문틀 안쪽 폭을 반으로 나눠 좌우 경첩에 한 장씩. 가운데 8mm 는 문이 서로 닿지 않는 틈. */
+    const leafW2 = (w / 2 - 0.016) - 0.004;
+    const glassW2 = Math.min(0.28, leafW2 - 0.13);
+    addLeaf(-(w / 2 - 0.016), 1, leafW2, glassW2);
+    addLeaf(w / 2 - 0.016, -1, leafW2, glassW2);
+  } else {
+    addLeaf(hinge * (w / 2 - 0.016), -hinge, w - 0.028, 0.30);
+  }
 
   const frameMats = [white, gasket, fr, met];
   frameMats.forEach(m => { m.transparent = true; m.opacity = 1; });
   unit.userData.frameMats = frameMats;
-  unit.userData.spill = spill;
-  unit.userData.leafMat = leafMat;
-  unit.userData.pivot = pivot;
+  unit.userData.spills = spills;
+  unit.userData.spill = spills[0];
+  unit.userData.pivots = pivots;
+  unit.userData.pivot = pivots[0] ? pivots[0].pivot : null;
   return unit;
 }
 
@@ -1676,6 +1699,21 @@ function buildBooth(b){
   const fT = box(front, W, H_OUT - OPEN_H, WALL_T, frontMat, 0, OPEN_H + (H_OUT - OPEN_H) / 2, frontZ);
   const frontParts = [fL, fR, fT];
 
+  /* 정면 2중(02·03) — 문 개구부 뒤로 앞벽을 한 겹 더 세웁니다.
+     문을 열고 들어갈 때 벽 두 겹이 그대로 드러나 팻말의 '정면 2중'과 맞습니다.
+     개구부 옆면은 화이트 라이닝으로 마감해 두 겹 사이 틈이 검게 보이지 않게 합니다. */
+  if (b.doors === 'double'){
+    const airGap = 0.03;
+    const z2 = frontZ - WALL_T - airGap;
+    box(front, pierL, OPEN_H, WALL_T, frontMat, xL + pierL / 2, OPEN_H / 2, z2);
+    box(front, pierR, OPEN_H, WALL_T, frontMat, dx + DOOR_W / 2 + pierR / 2, OPEN_H / 2, z2);
+    box(front, W, H_OUT - OPEN_H, WALL_T, frontMat, 0, OPEN_H + (H_OUT - OPEN_H) / 2, z2);
+    const lining = whiteMat();
+    [-1, 1].forEach(sg => {
+      box(front, 0.02, OPEN_H, WALL_T + airGap + 0.012, lining, dx + sg * (DOOR_W / 2 + 0.01), OPEN_H / 2, frontZ - (WALL_T + airGap) / 2, false, false);
+    });
+  }
+
   /* 모서리 · 상단 캡 */
   const trimMat = metalMat(true);
   [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
@@ -1745,7 +1783,7 @@ function buildBooth(b){
   });
 
   /* ---- 문 ---- */
-  const door = buildDoor(g, DOOR_W, b.hinge);
+  const door = buildDoor(g, DOOR_W, b.hinge, b.doors === 'double');
   door.position.set(dx, 0, D / 2);
 
   /* ---- 닫힌 문 너머의 온기 ---- */
@@ -2526,9 +2564,11 @@ function updateBoothVisuals(dt){
     if (bt.doorGlow) bt.doorGlow.material.opacity = 0.28 * (1 - smooth(0.05, 0.4, t)) * dimK;
 
     const open = smooth(0.16, 0.74, t);
-    const pv = bt.door.userData.pivot;
-    if (pv) pv.rotation.y = bt.data.hinge * DOOR_OPEN * open;
-    if (bt.door.userData.spill) bt.door.userData.spill.material.opacity = 0.25 * (1 - open * 0.9);
+    /* 두 짝이면 좌우 문짝이 각자 바깥(+z)으로 열립니다 — -ext 방향 회전이 바깥쪽 */
+    (bt.door.userData.pivots || []).forEach(({ pivot, ext }) => {
+      pivot.rotation.y = -ext * DOOR_OPEN * open;
+    });
+    (bt.door.userData.spills || []).forEach(sp => { sp.material.opacity = 0.25 * (1 - open * 0.9); });
 
     const showInner = t > 0.02;
     bt.inner.visible = showInner;
@@ -2765,7 +2805,7 @@ function syncUI(){
     el.cardDesc.textContent = b.desc;
     el.cardTags.innerHTML = b.tags.map(t => `<li>${t}</li>`).join('');
     el.cardCta.href = b.link;
-    if (el.cardCtaTx) el.cardCtaTx.textContent = b.cta || '이 등급으로 내 부스 커스텀하기';
+    if (el.cardCtaTx) el.cardCtaTx.textContent = b.cta || '이 등급으로 3D 견적 맞춰보기';
     if (el.cardPos) el.cardPos.textContent = `${view.idx + 1} / ${BOOTHS.length}`;
     const cl = document.getElementById('customLink');
     if (cl) cl.setAttribute('aria-pressed', String(on && view.idx === BOOTHS.length - 1));
