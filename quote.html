@@ -97,7 +97,7 @@
             "itemOffered": {
               "@type": "Service",
               "name": "슈퍼싱글 방음부스",
-              "description": "벽 한 겹·도어 1짝. 1인 방송·보컬·피아노·미디용."
+              "description": "벽 한 겹·도어 1짝. 통화·1인 방송·더빙·보컬·성악·기타·미디·청력검사실용."
             },
             "availability": "https://schema.org/InStock"
           },
@@ -106,7 +106,7 @@
             "itemOffered": {
               "@type": "Service",
               "name": "슈퍼싱글 플러스 방음부스",
-              "description": "문 면 이중 벽체·도어 2짝. 고음 보컬·성악·현악기용."
+              "description": "문 면 이중 벽체·도어 2짝. 목관악기·현악기·피아노·일반 시간대 관악용."
             },
             "availability": "https://schema.org/InStock"
           },
@@ -115,7 +115,7 @@
             "itemOffered": {
               "@type": "Service",
               "name": "더블 방음부스",
-              "description": "4면 이중 벽체·도어 2짝. 그랜드피아노·관악기·야간 연습·전문 스튜디오용."
+              "description": "4면 이중 벽체·도어 2짝. 그랜드피아노·큰 금관악기·24시간 심야 연주·전문 스튜디오용."
             },
             "availability": "https://schema.org/InStock"
           }
@@ -279,7 +279,9 @@
   .chip.big > span{flex-direction:column;align-items:flex-start;text-align:left;min-height:58px;padding:10px 13px;line-height:1.35}
   .chip.big > span b{font-size:14.5px;font-weight:800}
   /* 등급은 구조·도어만 적고 한 줄씩 쌓는다 — 규격은 아래에서 따로 고른다 */
-  .chips.grades{display:grid;gap:8px}
+  .chips.grades{display:grid;gap:8px;grid-auto-rows:1fr}
+  .chips.grades > .chip.big{height:100%}
+  .chips.grades > .chip.big > span{height:100%}
   .chips.sizes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   @media (min-width:720px){.chips.grades{grid-template-columns:repeat(3,minmax(0,1fr))}}
   @media (max-width:359px){.chips.sizes{grid-template-columns:1fr}}
@@ -579,9 +581,9 @@
       <legend class="sr">등급 선택</legend>
       <div class="step-h"><span class="n">1</span><b>등급 선택</b><span class="req">*</span></div>
       <div class="chips grades" id="grade-chips">
-        <label class="chip big"><input type="radio" name="grade" value="ss"><span><b>슈퍼싱글</b><span class="s">외벽 1중 · 도어 1짝</span><span class="s">1인 방송 · 보컬 · 피아노</span></span></label>
-        <label class="chip big"><input type="radio" name="grade" value="ssp"><span><b>슈퍼싱글 플러스</b><span class="s">정면 이중 벽체 · 도어 2짝</span><span class="s">보컬 · 성악 · 현악기</span></span></label>
-        <label class="chip big"><input type="radio" name="grade" value="double"><span><b>더블</b><span class="s">4면 이중 벽체 · 도어 2짝</span><span class="s">그랜드피아노 · 관악기 · 야간 연습</span></span></label>
+        <label class="chip big"><input type="radio" name="grade" value="ss"><span><b>슈퍼싱글</b><span class="s">외벽 1중 · 도어 1짝</span><span class="s">통화 · 1인 방송 · 더빙 · 보컬 · 성악 · 기타 · 미디 · 청력검사실</span></span></label>
+        <label class="chip big"><input type="radio" name="grade" value="ssp"><span><b>슈퍼싱글 플러스</b><span class="s">정면 이중 벽체 · 도어 2짝</span><span class="s">목관악기 · 현악기 · 피아노 · 일반 시간대 관악</span></span></label>
+        <label class="chip big"><input type="radio" name="grade" value="double"><span><b>더블</b><span class="s">4면 이중 벽체 · 도어 2짝</span><span class="s">그랜드피아노 · 큰 금관악기 · 24시간 심야 연주 · 전문 스튜디오</span></span></label>
       </div>
       <p class="hint">등급은 <b>벽체 구조와 도어 수</b>만 정합니다. 크기는 아래 <b>2. 규격</b>에서 따로 고르시면 됩니다.</p>
     </fieldset>
@@ -781,14 +783,14 @@
           <label class="wcard">
             <input type="checkbox" name="win" value="캐스먼트창 (600×600)">
             <span class="wbody">
-              <span class="wt">환기용 여닫이창</span>
+              <span class="wt">여닫이창</span>
               <span class="wsz">캐스먼트 · 600 × 600</span>
-              <span class="wd">직접 열어 환기하는 창</span>
+              <span class="wd">직접 열어 공기를 바꾸는 창</span>
               <span class="wtick" aria-hidden="true">✓</span>
             </span>
           </label>
         </div>
-        <p class="hint"><b>시창</b>은 창틀이 벽 두께 안에 들어가는 고정창이라 방음력이 가장 좋습니다. 기본은 <b>600×800</b>이고, 벽이 넓으면 <b>800×800 · 1,200×800</b>으로 키울 수 있습니다. <b>이중창</b>은 두 겹 창틀 구조로 방음에 더 유리하고, <b>여닫이창</b>은 직접 열어 환기할 때 씁니다. 필요한 창을 여러 개 고르셔도 됩니다.</p>
+        <p class="hint"><b>시창</b>은 창틀이 벽 두께 안에 들어가는 고정창이라 방음력이 가장 좋습니다. 기본은 <b>600×800</b>이고, 벽이 넓으면 <b>800×800 · 1,200×800</b>으로 키울 수 있습니다. <b>이중창</b>은 두 겹 창틀 구조로 방음에 더 유리하고, <b>여닫이창</b>은 직접 열어 공기를 바꿀 때 씁니다. 필요한 창을 여러 개 고르셔도 됩니다.</p>
       </div>
 
       <div class="ac-box" id="ac-box">
