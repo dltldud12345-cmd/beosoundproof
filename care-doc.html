@@ -769,7 +769,8 @@
     var reply = addDays(i.install, -5);
     var sim = i.sim || {};
     var winSpec = (sim.win && sim.win !== "none") ? sim.win : "800x800";
-    var plan = planSVG(i.w, i.d, { win: winSpec, slat: !!sim.sl || true, grade: i.grade });
+    var plan = (i.w && i.d) ? planSVG(i.w, i.d, { win: winSpec, slat: !!sim.sl || true, grade: i.grade })
+      : '<div style="padding:16mm 6mm;text-align:center;color:#7B8389;font-size:11.4px;line-height:1.8">규격을 확정한 뒤 이 자리에 평면 도면이 들어갑니다.<br>확정되면 바로 보내드리겠습니다.</div>';
 
     var p1 = '<div class="page">'
       + headHtml("02", "착공 전 최종 도면·3D 확인서", 2)
