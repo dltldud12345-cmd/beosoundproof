@@ -682,8 +682,17 @@
     if (i.pay === "현금결제") return "현금결제로 진행되어 부가세가 청구되지 않습니다. 세금계산서·현금영수증은 요청하실 때 발행합니다. " + bal;
     return "입금 계좌는 베오방음(기업은행) 301-115608-04-019 입니다. 세금계산서·현금영수증은 요청하실 때 발행합니다. " + bal;
   }
+  /* 결제수단에 따른 확인 표현 — 카드는 '결제', 계좌·현금영수증·세금계산서는 '입금',
+     결제수단을 모르면 '계약금 확인'으로 중립 표기 (2026-12-06 대표님 확정) */
+  function payKw(pay){
+    if (pay === "카드결제") return "결제";
+    if (pay) return "입금";
+    return "";
+  }
+  function payConfirmTx(pay){ var k = payKw(pay); return k ? "계약금 " + k + " 확인" : "계약금 확인"; }
   function doc01(i){
     var d1 = i.contract, inst = i.install;
+    var payConfirm = payConfirmTx(i.pay), payK = payKw(i.pay);
     var p1 = '<div class="page">'
       + headHtml("01", "계약 직후 웰컴 안내서", 1)
       + '<div class="hero"><div>'
@@ -700,7 +709,7 @@
       + '<p class="sub">계약서와 같은 내용입니다. 이 사양으로 자재를 준비합니다.</p>'
       + '<table class="spec">' + specRows(i) + '</table>'
       + '<div class="note"><span class="t">알아두실 점</span>'
-      + '<p><b>입금 확인 후 재단</b> — 계약금 입금이 확인되면 바로 자재 재단이 시작됩니다. 재단이 시작된 뒤에는 <b>치수·사양 변경이 불가</b>합니다.</p>'
+      + '<p><b>' + payConfirm + ' 후 재단</b> — ' + (payK ? "계약금 " + payK + (payK === "결제" ? "가" : "이") : "계약금이") + ' 확인되면 바로 자재 재단이 시작됩니다. 재단이 시작된 뒤에는 <b>치수·사양 변경이 불가</b>합니다.</p>'
       + '<p><b>취소·환불</b>은 재단 전까지 계약금 기준으로 안내드립니다. 주문제작이라 재단이 시작된 뒤 단순 변심 취소도 어렵습니다.</p>'
       + '<p><b>추가 비용</b>이 생기면 진행 전에 먼저 말씀드리고 승인받습니다.</p>'
       + '<p>' + esc(payNoteOf(i)) + '</p></div>'
@@ -847,7 +856,7 @@
       + '<section><div class="sh"><span class="n">04</span><h2>시공 전 안내</h2><span class="en">Before we start</span></div>'
       + '<div class="notice-box"><div class="k">FINAL SPEC · IN PRODUCTION</div>'
       + '<h3>이 사양으로 재단이 시작되었습니다</h3>'
-      + '<p>계약금 입금 확인과 함께 <b>위 사양 그대로 자재 재단이 시작</b>되었습니다. <b>재단이 시작된 뒤에는 치수·사양 변경이 불가</b>합니다. 혹시 계약 때 말씀하신 내용과 다른 점이 보이면 바로 알려 주세요 — 확인하는 대로 처리 방향을 안내드리겠습니다.</p>'
+      + '<p>' + payConfirmTx(i.pay) + '과 함께 <b>위 사양 그대로 자재 재단이 시작</b>되었습니다. <b>재단이 시작된 뒤에는 치수·사양 변경이 불가</b>합니다. 혹시 계약 때 말씀하신 내용과 다른 점이 보이면 바로 알려 주세요 — 확인하는 대로 처리 방향을 안내드리겠습니다.</p>'
       + '<div class="tel-line"><span class="t">DIRECT</span><span class="n">' + SUPPLIER_TEL + '</span><span class="s">' + KAKAO + '</span></div>'
       + '<p style="margin-top:6px;font-size:10.8px;color:#6E675E">시공 전 확인해 주실 것은 반입 경로(엘리베이터·주차)와 부스 자리 정리입니다.</p>'
       + '</div></section>'
@@ -965,7 +974,7 @@
       L.push("궁금한 점은 언제든 " + SUPPLIER_TEL + "로 연락 주세요.", "", "베오방음");
     } else if (k === 2){
       L.push("[베오방음] " + name + " 고객님, 시공 전 최종 도면·3D 확인서 보내드립니다.", "");
-      L.push(fmtDay(i.install) + " 시공 예정이고, 계약금 입금 확인과 함께 아래 사양 그대로 자재 재단이 시작되었습니다. 재단 이후에는 치수·사양 변경이 불가합니다.", "");
+      L.push(fmtDay(i.install) + " 시공 예정이고, " + payConfirmTx(i.pay) + "과 함께 아래 사양 그대로 자재 재단이 시작되었습니다. 재단 이후에는 치수·사양 변경이 불가합니다.", "");
       L.push("· 평면 도면 — " + i.bpUrl, "· 3D 예상 뷰 — " + i.simUrl, "");
       L.push("문 열림 방향(바깥 열림 · 좌경첩)과 시창 위치를 먼저 봐 주세요.");
       L.push("콘센트는 후면 벽 하단 1구이고, 유선 랜선은 같은 구멍으로 함께 들어갑니다. 공유기에서 부스 안 장비 자리까지 닿는 길이로 준비해 주세요.", "");

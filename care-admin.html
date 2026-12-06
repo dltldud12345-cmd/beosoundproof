@@ -501,6 +501,13 @@
     var m = String(q.memo || "").match(/\[결제·증빙\]\s*([^\n\r]+)/);
     return m ? normalizePay(m[1]) : "";
   }
+  /* 결제수단에 따른 확인 표현 — 카드는 '결제', 나머지는 '입금', 모르면 '계약금 확인' (2026-12-06 대표님 확정) */
+  function payKw(pay){
+    if (pay === "카드결제") return "결제";
+    if (pay) return "입금";
+    return "";
+  }
+  function payConfirmTx(pay){ var k = payKw(pay); return k ? "계약금 " + k + " 확인" : "계약금 확인"; }
   function moneyOf(q){
     var p = pipeOf(q.id);
     var rate = vatRateFor(payOf(q));
@@ -694,7 +701,7 @@
       lines.push("[베오방음] " + name + " 고객님, 시공 전 최종 도면·3D 확인서 보내드립니다.");
       lines.push("");
       lines.push(instTxt.slice(0, instTxt.indexOf(" ") > 0 ? instTxt.indexOf(" ") : instTxt.length) + " 시공 예정이고, "
-        + "계약금 입금 확인과 함께 아래 사양 그대로 자재 재단이 시작되었습니다. 재단 이후에는 치수·사양 변경이 불가합니다.");
+        + payConfirmTx(i.pay) + "과 함께 아래 사양 그대로 자재 재단이 시작되었습니다. 재단 이후에는 치수·사양 변경이 불가합니다.");
       lines.push("");
       lines.push("· 평면 도면 — " + blueprintUrl(q));
       lines.push("· 3D 예상 뷰 — " + simulatorUrl(q));
