@@ -28,7 +28,7 @@ import * as THREE from './three.module.min.js';
 /* ============================ [0] 설정 ================================== */
 
 const DOOR_W = 0.86;
-const DOOR_OPEN = 1.95;        // 문이 바깥으로 열리는 각도(rad ≈ 112°)
+const DOOR_OPEN = 1.92;        // 문이 바깥으로 열리는 각도(rad ≈ 110°) — 벽면으로 젖혀 시야를 비운다
 const H_OUT = 2.10;            // 부스 외부 전체 높이(m)
 const H_IN = 1.98;             // 내부 천장 높이(m)
 const WALL_T = 0.11;           // 외벽 두께(m)
@@ -42,7 +42,7 @@ const ROOM = {
   floorY: -0.14,    // 콘크리트 바닥
   ceilY: 4.62,
   platW: 9.0,       // 부스 무대
-  platD: 4.10
+  platD: 4.90
 };
 
 const PAL = {
@@ -54,7 +54,9 @@ const PAL = {
   floor:'#26231F', graphite:'#17171A', fabric:'#1E1A17', led:'#FFC98E'
 };
 
-/* 부스 3종 — 규격은 외경(mm). 한 줄로 놓고 가운데를 향해 살짝 튼다. */
+/* 부스 3종 — 규격은 외경(mm).
+   실제 전시장처럼 «앞 왼쪽 → 뒤 오른쪽» 사선으로 깊이를 주고, 각 부스를
+   관람객 쪽으로 비스듬히 돌려 세운다(정면 일렬 배치 금지). */
 const BOOTHS = [
   {
     key:'ss', idx:'01', en:'SUPER SINGLE', name:'슈퍼싱글',
@@ -66,19 +68,19 @@ const BOOTHS = [
     desc:'한 사람이 온전히 몰입하는 가장 작은 스튜디오입니다. 마이크 하나와 악보대, 그 앞에 선 사람 하나면 충분한 넓이. 처음 부스를 들이는 분들이 가장 많이 고르는 구성입니다.',
     note:'부스 안을 드래그하면 시점을 조금씩 돌려 볼 수 있습니다.',
     link:'configurator-beta.html?model=ss&w=1500&d=1800',
-    x:-2.72, z:-0.55, yaw:0.14, base:0, zone:'#4FA391', camX:0.20, lookX:-0.12
+    x:-3.02, z:1.24, yaw:-0.20, base:0, zone:'#4FA391', camX:0.20, lookX:-0.12, viewAz:-0.34
   },
   {
     key:'ssp', idx:'02', en:'SUPER SINGLE PLUS', name:'슈퍼싱글 플러스',
     feature:'정면 2중·도어 2짝 · 피아노·미디',
     w:2.00, d:2.00, art:'#D6C2A2', slat:'#A08063', floor:'#C6A47E',
-    temp:3200, hinge:-1, setup:'piano', doorX:0,
+    temp:3200, hinge:1, setup:'piano', doorX:0,
     size:'2,000 × 2,000',
     tags:['업라이트 피아노','보컬','연주'],
     desc:'피아노가 들어오는 넓이입니다. 정면을 한 번 더 받쳐 세운 구성으로, 연주와 노래를 한 공간에 함께 담습니다.',
     note:'부스 안을 드래그하면 시점을 조금씩 돌려 볼 수 있습니다.',
     link:'configurator-beta.html?model=ssp&w=2000&d=2000',
-    x:0, z:0.55, yaw:0, base:0, zone:'#C29B54', camX:-0.22, lookX:0.16
+    x:-0.34, z:0.02, yaw:-0.32, base:0, zone:'#C29B54', camX:-0.22, lookX:0.16, viewAz:-0.44
   },
   {
     key:'db', idx:'03', en:'DOUBLE', name:'더블',
@@ -90,7 +92,7 @@ const BOOTHS = [
     desc:'네 면을 모두 2중으로 세운 가장 깊은 부스입니다. 드럼과 앰프를 들여 합주해도 이웃이 모르는 구성. 늦은 밤의 연주까지 감당합니다.',
     note:'부스 안을 드래그하면 시점을 조금씩 돌려 볼 수 있습니다.',
     link:'configurator-beta.html?model=db&w=2200&d=2400',
-    x:2.72, z:-0.50, yaw:-0.14, base:0, zone:'#8E3B47', camX:0.22, lookX:-0.04
+    x:2.78, z:-0.98, yaw:-0.42, base:0, zone:'#8E3B47', camX:0.22, lookX:-0.04, viewAz:-0.54
   }
 ];
 
@@ -134,7 +136,7 @@ function feltTex(hex){
   g.fillStyle = hex; g.fillRect(0, 0, S, S);
   const img = g.getImageData(0, 0, S, S), d = img.data;
   for (let i = 0; i < d.length; i += 4){
-    const n = (Math.random() * 2 - 1) * 9;
+    const n = (Math.random() * 2 - 1) * 13;
     d[i] = clamp(d[i] + n, 0, 255);
     d[i + 1] = clamp(d[i + 1] + n, 0, 255);
     d[i + 2] = clamp(d[i + 2] + n, 0, 255);
@@ -290,17 +292,17 @@ function feltMat(hex){
 }
 function metalMat(dark = false){
   return dark
-    ? new THREE.MeshStandardMaterial({ color: 0x2A2E33, metalness: 0.72, roughness: 0.42, envMapIntensity: 0.9 })
-    : new THREE.MeshStandardMaterial({ color: 0xB9BFC4, metalness: 0.95, roughness: 0.24, envMapIntensity: 1.1 });
+    ? new THREE.MeshStandardMaterial({ color: 0x2A2E33, metalness: 0.78, roughness: 0.36, envMapIntensity: 1.1 })
+    : new THREE.MeshStandardMaterial({ color: 0xBFC5CA, metalness: 0.95, roughness: 0.16, envMapIntensity: 1.5 });
 }
 function brassMat(){
-  return new THREE.MeshStandardMaterial({ color: 0xC9A45A, metalness: 0.9, roughness: 0.32, envMapIntensity: 1.0 });
+  return new THREE.MeshStandardMaterial({ color: 0xCBAA64, metalness: 0.92, roughness: 0.26, envMapIntensity: 1.35 });
 }
 function whiteMat(){ return new THREE.MeshStandardMaterial({ color: 0xEFE9DD, roughness: 0.52, metalness: 0.02, envMapIntensity: 0.35 }); }
 function glassMat(){
   return new THREE.MeshStandardMaterial({
-    color: 0xAFC3C6, roughness: 0.08, metalness: 0.1,
-    transparent: true, opacity: 0.24, envMapIntensity: 1.5,
+    color: 0xB8CBCE, roughness: 0.05, metalness: 0.18,
+    transparent: true, opacity: 0.17, envMapIntensity: 2.1,
     side: THREE.DoubleSide, depthWrite: false
   });
 }
@@ -428,7 +430,7 @@ function makeRenderer(){
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.98;
+  renderer.toneMappingExposure = 1.06;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false;
@@ -438,7 +440,7 @@ function makeRenderer(){
 function makeScene(){
   scene = new THREE.Scene();
   scene.environment = envEquirect();
-  scene.fog = new THREE.Fog(0x0B0A09, 19, 44);
+  scene.fog = new THREE.Fog(0x0B0A09, 15, 38);
 
   camera = new THREE.PerspectiveCamera(38, 1, 0.06, 90);
   camera.position.set(0, 5.4, 12);
@@ -473,7 +475,7 @@ function envEquirect(){
 /* ---------- 룸 — 바닥 · 천장 · 뒤벽 · 옆벽 ---------- */
 function buildRoom(root){
   const floorMat = new THREE.MeshStandardMaterial({
-    map: concreteTex(), color: 0xFFFFFF, roughness: 0.44, metalness: 0.06, envMapIntensity: 0.65
+    map: concreteTex(), color: 0xFFFFFF, roughness: 0.46, metalness: 0.06, envMapIntensity: 1.25
   });
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.hw * 2, ROOM.zFront - ROOM.zBack), floorMat);
   floor.rotation.x = -Math.PI / 2;
@@ -556,10 +558,10 @@ function buildBackWall(root){
   const mark = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 0.92), new THREE.MeshBasicMaterial({
     map: logoTex(), color: 0xD8B476, transparent: true, opacity: 0.82, depthWrite: false
   }));
-  mark.position.set(0, 4.06, z + 0.06);
+  mark.position.set(1.35, 4.06, z + 0.06);
   root.add(mark);
   const sub = new THREE.Mesh(new THREE.PlaneGeometry(3.1, 0.12), new THREE.MeshBasicMaterial({ color: 0x8A6B33 }));
-  sub.position.set(0, 3.80, z + 0.06);
+  sub.position.set(1.35, 3.80, z + 0.06);
   root.add(sub);
 
   /* 스카이라인 디퓨저 2판 — 양 끝 */
@@ -625,7 +627,7 @@ function buildSideWalls(root){
 /* ---------- 무대 — 부스가 놓이는 낮은 우드 데크 ---------- */
 function buildStage(root){
   const deck = new THREE.MeshStandardMaterial({
-    map: oakTex('#3B2A1D', '#1E130B'), color: 0xB6A38C, roughness: 0.42, metalness: 0.05, envMapIntensity: 0.6
+    map: oakTex('#3B2A1D', '#1E130B'), color: 0xB9A68E, roughness: 0.36, metalness: 0.07, envMapIntensity: 0.8
   });
   const plat = box(root, ROOM.platW, 0.14, ROOM.platD, deck, 0, -0.07, 0, false, true);
   plat.receiveShadow = true;
@@ -1001,35 +1003,44 @@ function buildDust(root){
 
 /* ---------- 조명 ---------- */
 function buildLights(){
-  const hemi = new THREE.HemisphereLight(0x2B2E36, 0x090706, 0.55);
+  const hemi = new THREE.HemisphereLight(0x323847, 0x0B0806, 0.42);
   scene.add(hemi);
 
-  keyLight = new THREE.DirectionalLight(0xFFE8CC, 1.18);
-  keyLight.position.set(2.6, 8.4, 7.6);
-  keyLight.target.position.set(0, 0.8, -0.4);
+  /* 주광 — 왼쪽 앞 높은 곳에서 비껴 들어와 부스 오른쪽·뒤로 긴 그림자를 남긴다 */
+  keyLight = new THREE.DirectionalLight(0xFFEACC, 1.62);
+  keyLight.position.set(-5.6, 9.2, 7.2);
+  keyLight.target.position.set(0.5, 0.85, -0.7);
   keyLight.castShadow = true;
   const small = window.innerWidth < 700;
   keyLight.shadow.mapSize.set(small ? 1024 : 2048, small ? 1024 : 2048);
   const sc = keyLight.shadow.camera;
-  sc.left = -8; sc.right = 8; sc.top = 8; sc.bottom = -8; sc.near = 1; sc.far = 26;
-  keyLight.shadow.bias = -0.0006;
-  keyLight.shadow.normalBias = 0.03;
+  sc.left = -8.4; sc.right = 8.4; sc.top = 8.4; sc.bottom = -8.4; sc.near = 1; sc.far = 30;
+  keyLight.shadow.bias = -0.00055;
+  keyLight.shadow.normalBias = 0.026;
+  keyLight.shadow.radius = 3;
   scene.add(keyLight);
   scene.add(keyLight.target);
 
-  const fill = new THREE.DirectionalLight(0x9FB6D2, 0.30);
-  fill.position.set(-7, 4.4, 6.5);
+  /* 반대편 차가운 필 — 그림자 속이 검게 죽지 않게 */
+  const fill = new THREE.DirectionalLight(0x9FB6D2, 0.34);
+  fill.position.set(7.4, 4.6, 6.0);
   scene.add(fill);
 
-  const rim = new THREE.DirectionalLight(0xFFC98E, 0.5);
-  rim.position.set(0, 5.2, -8);
+  /* 뒤에서 잡아 주는 림 — 부스 윤곽이 배경과 분리된다 */
+  const rim = new THREE.DirectionalLight(0xFFC98E, 0.72);
+  rim.position.set(1.5, 5.0, -8.5);
   scene.add(rim);
 
-  /* 부스 앞 웜 풀 스포트 */
+  /* 바닥 반사광 — 아래에서 턱을 받쳐 입체감을 만든다 */
+  const bounce = new THREE.DirectionalLight(0xFFC08A, 0.16);
+  bounce.position.set(0, -2.2, 4.5);
+  scene.add(bounce);
+
+  /* 부스 앞 웜 풀 스포트 — 부스마다 지붕 앞을 비춰 재질 대비를 살린다 */
   world.boothSpots = BOOTHS.map(b => {
-    const s = new THREE.SpotLight(0xFFD2A0, 30, 11, 0.62, 0.9, 1.3);
-    s.position.set(b.x * 0.92, 4.15, 3.2);
-    s.target.position.set(b.x, 1.0, 0);
+    const s = new THREE.SpotLight(0xFFD2A0, 34, 11, 0.58, 0.92, 1.25);
+    s.position.set(b.x - 0.35, 4.18, 3.1);
+    s.target.position.set(b.x, 1.05, -0.2);
     scene.add(s); scene.add(s.target);
     return s;
   });
@@ -1050,10 +1061,11 @@ function buildLights(){
     scene.add(ws); scene.add(ws.target);
   });
   /* 뒤벽 워시 */
-  const bw = new THREE.SpotLight(0xFFC48C, 40, 12, 0.9, 0.95, 1.2);
+  const bw = new THREE.SpotLight(0xFFC48C, 44, 12, 0.9, 0.95, 1.2);
   bw.position.set(0, 4.35, -2.6);
   bw.target.position.set(0, 1.2, -6.5);
   scene.add(bw); scene.add(bw.target);
+
 }
 
 function buildWorld(){
@@ -1648,7 +1660,6 @@ function buildBooth(b){
   const fR = box(front, pierR, OPEN_H, WALL_T, frontMat, dx + DOOR_W / 2 + pierR / 2, OPEN_H / 2, frontZ);
   const fT = box(front, W, H_OUT - OPEN_H, WALL_T, frontMat, 0, OPEN_H + (H_OUT - OPEN_H) / 2, frontZ);
   const frontParts = [fL, fR, fT];
-  frontParts.forEach(m => { m.material = m.material.clone(); m.material.transparent = true; m.material.opacity = 1; });
 
   /* 모서리 · 상단 캡 */
   const trimMat = metalMat(true);
@@ -1706,6 +1717,17 @@ function buildBooth(b){
   inlay.position.set(dx, 0.004, D / 2 + 0.19);
   inlay.receiveShadow = true;
   g.add(inlay);
+
+  /* 앞면 그룹 전체(배지·홈·몰딩까지)를 한 번에 걷어 낼 수 있게 재질을 분리 */
+  front.traverse(o => {
+    if (o.isMesh && o.material){
+      o.material = o.material.clone();
+      o.material.transparent = true;
+      o.material.opacity = 1;
+      o.material.userData.forceT = true;
+      if (!frontParts.includes(o)) frontParts.push(o);
+    }
+  });
 
   /* ---- 문 ---- */
   const door = buildDoor(g, DOOR_W, b.hinge);
@@ -1862,40 +1884,47 @@ function buildBooth(b){
     rig.wire = wire;
   }
 
-  /* ---- 문 앞 돌 마당 ---- */
-  const apron = new THREE.Mesh(new THREE.CircleGeometry(0.66, 36), new THREE.MeshStandardMaterial({
-    color: 0x070606, roughness: 0.6, metalness: 0.15, transparent: true, opacity: 0.55
+  /* ---- 문 앞 빛 웅덩이 — 바닥에 닿는 조명(접지감) ---- */
+  const pool = new THREE.Mesh(new THREE.PlaneGeometry(W + 1.6, D + 1.4), new THREE.MeshBasicMaterial({
+    map: GLOW, color: 0xFFC489, transparent: true, opacity: 0.30, blending: THREE.AdditiveBlending, depthWrite: false
   }));
-  apron.rotation.x = -Math.PI / 2;
-  apron.position.set(dx, 0.006, D / 2 + 0.56);
-  apron.receiveShadow = true;
-  g.add(apron);
-  const apronRing = new THREE.Mesh(new THREE.RingGeometry(0.655, 0.675, 52), brassMat());
-  apronRing.rotation.x = -Math.PI / 2;
-  apronRing.position.set(dx, 0.008, D / 2 + 0.56);
-  g.add(apronRing);
-
-  /* 구역 링 — 등급별 포인트 색(스테이지 선택 느낌) */
-  const zoneRing = new THREE.Mesh(new THREE.RingGeometry(0.80, 0.815, 56), new THREE.MeshBasicMaterial({
-    color: new THREE.Color(b.zone || '#4FA391'), transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false
+  pool.rotation.x = -Math.PI / 2;
+  pool.position.set(dx * 0.4, 0.012, D / 2 + 0.50);
+  g.add(pool);
+  /* 등급 포인트가 살짝 깔리는 바닥 라인(문 앞) */
+  const zoneLine = new THREE.Mesh(new THREE.RingGeometry(0.56, 0.575, 56), new THREE.MeshBasicMaterial({
+    color: new THREE.Color(b.zone || '#4FA391'), transparent: true, opacity: 0.30, side: THREE.DoubleSide, depthWrite: false
   }));
-  zoneRing.rotation.x = -Math.PI / 2;
-  zoneRing.position.set(dx, 0.010, D / 2 + 0.56);
-  g.add(zoneRing);
+  zoneLine.rotation.x = -Math.PI / 2;
+  zoneLine.position.set(dx, 0.014, D / 2 + 0.60);
+  g.add(zoneLine);
 
-  /* ---- 접지 그림자(부드러운 타원) ---- */
-  const ao = new THREE.Mesh(new THREE.PlaneGeometry(W + 1.2, D + 1.2), new THREE.MeshBasicMaterial({
-    map: world.aoTex, transparent: true, opacity: 0.6, depthWrite: false, color: 0x050505
+  /* ---- 접지 그림자(플린스에 바짝 붙는 진한 그림자) ---- */
+  const ao = new THREE.Mesh(new THREE.PlaneGeometry(W + 0.55, D + 0.55), new THREE.MeshBasicMaterial({
+    map: world.aoTex, transparent: true, opacity: 0.82, depthWrite: false, color: 0x030303
   }));
   ao.rotation.x = -Math.PI / 2;
   ao.position.set(0, 0.006, 0.02);
   g.add(ao);
 
-  /* ---- 히트박스(클릭) ---- */
-  const hit = new THREE.Mesh(new THREE.BoxGeometry(W + 0.34, H_OUT + 0.2, D + 0.9), new THREE.MeshBasicMaterial({ visible: false }));
-  hit.position.set(0, (H_OUT + 0.2) / 2, 0.18);
+  /* ---- 히트박스(클릭) — 본체 어디를 눌러도 같은 부스 ---- */
+  const hit = new THREE.Mesh(new THREE.BoxGeometry(W + 0.24, H_OUT + 0.16, D + 0.55), new THREE.MeshBasicMaterial({ visible: false }));
+  hit.position.set(0, (H_OUT + 0.16) / 2, 0.10);
   hit.userData.booth = b;
+  hit.userData.boothIndex = BOOTHS.indexOf(b);
   g.add(hit);
+
+  /* 선택되지 않은 부스를 흐리게 만들기 위한 재질 목록(기준 불투명도 보관) */
+  const matSet = new Set();
+  g.traverse(o => {
+    if (!o.isMesh || !o.material) return;
+    (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => {
+      if (!m || m.userData.baseOp != null) return;
+      m.userData.baseOp = m.opacity;
+      m.userData.baseDW = m.depthWrite;
+      matSet.add(m);
+    });
+  });
 
   /* 문 위치(월드) — 부스 워크인 카메라 계산용 */
   const c = Math.cos(b.yaw), s = Math.sin(b.yaw);
@@ -1906,7 +1935,7 @@ function buildBooth(b){
   );
 
   return {
-    data: b, group: g, front, frontParts, door, doorGlow, inner, rig, hit, zoneRing,
+    data: b, group: g, front, frontParts, door, doorGlow, inner, rig, hit, zoneLine, mats: [...matSet], dim: 0,
     W, D, Wi, Di,
     x: b.x, z: b.z, yaw: b.yaw, base: b.base,
     center: new THREE.Vector3(b.x, b.base, b.z),
@@ -1922,10 +1951,15 @@ const view = {
   idx: -1,
   p: 0, pTarget: 0,
   orbitAz: 0, orbitEl: 0, orbitAzT: 0, orbitElT: 0,
+  /* 전시장 전체 뷰 — 사선 기본 앵글에서 좌우로 둘러보는 시점 이동 */
+  ovAz: 0, ovEl: 0, ovAzT: 0, ovElT: 0,
   hover: -1,
   parallax: { x: 0, y: 0, tx: 0, ty: 0 },
   active: true
 };
+
+/* 기본 카메라 — 정면이 아니라 왼쪽 앞에서 비스듬히 들어온 대각선 앵글 */
+const OVW = { az: -0.52, el: 0.255, fov: 38, azM: -0.60, elM: 0.255, fovM: 55 };
 
 let booths = [];
 const camPos = new THREE.Vector3();
@@ -1987,23 +2021,25 @@ let ovLog = null;
 
 function overviewSetup(){
   const W = window.innerWidth, H = window.innerHeight;
-  const key = W + 'x' + H;
-  if (ovCache.key === key && ovCache.val) return ovCache.val;
-
   const aspect = W / Math.max(1, H);
   const portrait = aspect < 0.95;
-  const fov = portrait ? 56 : 38;
-  let elev = portrait ? 0.22 : 0.265;
-  const tgtX = 0.08, tgtY = 1.36, tgtZ = -0.30;
+  const az = (portrait ? OVW.azM : OVW.az) + view.ovAz;
+  const key = W + 'x' + H + '|' + az.toFixed(3) + '|' + view.ovEl.toFixed(3);
+  if (ovCache.key === key && ovCache.val) return ovCache.val;
 
-  const padX = portrait ? 0.04 : 0.05;
-  const topPad = portrait ? 0.20 : 0.105;
-  const botPad = portrait ? 0.24 : 0.175;
+  const fov = portrait ? OVW.fovM : OVW.fov;
+  let elev = (portrait ? OVW.elM : OVW.el) + view.ovEl;
+  const tgtX = portrait ? 0.0 : 0.06, tgtY = 1.24, tgtZ = -0.20;   // 사선 구도의 무게중심
+
+  /* 모바일은 양끝 부스를 살짝 잘라도 보이는 크기를 우선한다 */
+  const padX = portrait ? -0.015 : 0.02;
+  const topPad = portrait ? 0.155 : 0.075;
+  const botPad = portrait ? 0.215 : 0.15;
   const halfX = 1 - padX * 2;
   const halfY = 1 - topPad - botPad;
   const cyNdc = (topPad - botPad) - (portrait ? 0.04 : 0.0);
 
-  const dirFor = (e) => new THREE.Vector3(0, Math.sin(e), Math.cos(e)).normalize();
+  const dirFor = (e) => new THREE.Vector3(Math.sin(az) * Math.cos(e), Math.sin(e), Math.cos(az) * Math.cos(e)).normalize();
   let dir = dirFor(elev);
   const samples = frameSamples(portrait);
   if (portrait) samples.forEach(p => { p.x = tgtX + (p.x - tgtX) * 0.88; });
@@ -2042,7 +2078,7 @@ function overviewSetup(){
   r = measure(tgt, r.d);
 
   /* 천장(4.62m) 아래로 카메라를 붙잡는다 — 지붕 위에서 내려다보면 룸이 가려진다 */
-  const MAX_Y = 4.18;
+  const MAX_Y = 4.16;
   if (tgt.y + Math.sin(elev) * r.d > MAX_Y){
     elev = Math.asin(clamp((MAX_Y - tgt.y) / r.d, 0.04, 0.95));
     dir = dirFor(elev);
@@ -2059,27 +2095,67 @@ function overviewSetup(){
   return out;
 }
 
-/* 부스 진입 — 문 앞 접근점을 거쳐 문을 통과해 안으로.
-   pos 는 부스 안(문 안쪽 0.46m), tgt 는 악기 쪽 */
+/* 부스 선택 뷰 — 안으로 빨려 들어가지 않고, 문 앞에서 비스듬히 비켜 서서
+   부스 전체(외관·문/시창·열린 안쪽·악기)가 한 화면에 조화롭게 담기는 거리.
+   드래그하면 이 거리를 유지한 채 부스 둘레를 조금씩 돌아본다. */
 function boothSetup(i){
   const bt = booths[i];
   if (!bt) return null;
   const portrait = window.innerWidth / Math.max(1, window.innerHeight) < 0.95;
-  const door = bt.doorWorld, n = bt.normal;
-  const right = new THREE.Vector3(n.z, 0, -n.x);
-  const eyeY = bt.base + (portrait ? 1.60 : 1.64);
-  const inside = new THREE.Vector3(door.x, eyeY, door.z)
-    .addScaledVector(n, 0.38)
-    .addScaledVector(right, bt.camX || 0);
-  const tgt0 = new THREE.Vector3(bt.x, bt.base + 0.94, bt.z)
-    .addScaledVector(n, -bt.D * 0.18)
-    .addScaledVector(right, bt.lookX || 0);
-  const off = inside.clone().sub(tgt0);
-  off.applyAxisAngle(Y, view.orbitAz);
-  off.y += view.orbitEl * 1.0;
-  const pos = tgt0.clone().add(off);
-  const approach = new THREE.Vector3(door.x, bt.base + 1.70, door.z).addScaledVector(n, 1.85);
-  return { pos, tgt: tgt0, approach, fov: portrait ? 74 : 70 };
+  const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+  const fov = portrait ? 50 : 40;
+  /* 부스마다 «이웃 부스가 시야를 가리지 않는 쪽»에서 선다 (데이터의 viewAz) */
+  const az = (bt.data.viewAz != null ? bt.data.viewAz : bt.yaw + 0.26) + view.orbitAz;
+  const el = (portrait ? 0.12 : 0.10) + view.orbitEl;
+  const tgt = new THREE.Vector3(bt.x, bt.base + H_OUT * 0.47, bt.z);
+  const dir = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).normalize();
+
+  /* 부스 경계 8점을 안전 영역에 꼭 맞추는 거리 계산 */
+  const pts = [];
+  const hw = bt.W / 2 + 0.10, hd = bt.D / 2 + 0.10;
+  const c = Math.cos(bt.yaw), s = Math.sin(bt.yaw);
+  for (const sx of [-1, 1]){
+    for (const sz of [-1, 1]){
+      const lx = sx * hw, lz = sz * hd;
+      for (const y of [bt.base + 0.02, bt.base + H_OUT + 0.10]){
+        pts.push(new THREE.Vector3(bt.x + lx * c + lz * s, y, bt.z - lx * s + lz * c));
+      }
+    }
+  }
+  const halfX = portrait ? 1.12 : 0.58;        // PC는 오른쪽 정보 카드를 비워 둔다
+  const halfY = portrait ? 0.40 : 0.72;
+  const cam = new THREE.PerspectiveCamera(fov, aspect, 0.06, 70);
+  const v = new THREE.Vector3();
+  let d = portrait ? 4.6 : 4.2;
+  for (let k = 0; k < 16; k++){
+    cam.position.copy(tgt).addScaledVector(dir, d);
+    cam.lookAt(tgt);
+    cam.updateMatrixWorld(true);
+    cam.updateProjectionMatrix();
+    let need = 1;
+    for (const p of pts){
+      v.copy(p).project(cam);
+      need = Math.max(need, Math.abs(v.x) / halfX, Math.abs(v.y) / halfY);
+    }
+    if (Math.abs(need - 1) < 0.008) break;
+    d *= need;
+  }
+  d = Math.max(d, 2.35);
+
+  const pos = tgt.clone().addScaledVector(dir, d);
+
+  /* 화면 안 배치 — PC는 카드 왼쪽에, 모바일은 하단 시트 위쪽에 */
+  const wantX = portrait ? 0 : -0.12;
+  const wantY = portrait ? 0.30 : 0.02;
+  const fwd = tgt.clone().sub(pos).normalize();
+  const right = new THREE.Vector3().crossVectors(fwd, Y).normalize();
+  const up = new THREE.Vector3().crossVectors(right, fwd).normalize();
+  const halfH = Math.tan(fov * Math.PI / 360) * d;
+  const halfW = halfH * aspect;
+  pos.addScaledVector(right, -wantX * halfW).addScaledVector(up, -wantY * halfH);
+  tgt.addScaledVector(right, -wantX * halfW).addScaledVector(up, -wantY * halfH);
+
+  return { pos, tgt, fov };
 }
 
 function applyCamera(dt){
@@ -2089,12 +2165,15 @@ function applyCamera(dt){
   const bt = view.idx >= 0 ? boothSetup(view.idx) : null;
 
   if (bt){
-    /* 2차 베지어 — 전체 뷰 → 문 앞 → 부스 안 */
+    /* 완만한 호 — 중간 지점을 살짝 띄워 문 앞으로 미끄러지듯 이동(과확대 없음) */
+    const mx = (ov.pos.x + bt.pos.x) * 0.5;
+    const my = (ov.pos.y + bt.pos.y) * 0.5 + 0.42;
+    const mz = (ov.pos.z + bt.pos.z) * 0.5;
     const a = (1 - e) * (1 - e), b = 2 * (1 - e) * e, c = e * e;
     tmpV.set(
-      ov.pos.x * a + bt.approach.x * b + bt.pos.x * c,
-      ov.pos.y * a + bt.approach.y * b + bt.pos.y * c,
-      ov.pos.z * a + bt.approach.z * b + bt.pos.z * c
+      ov.pos.x * a + mx * b + bt.pos.x * c,
+      ov.pos.y * a + my * b + bt.pos.y * c,
+      ov.pos.z * a + mz * b + bt.pos.z * c
     );
     tmpV.x += view.parallax.x * (1 - p);
     tmpV.y += view.parallax.y * (1 - p);
@@ -2125,21 +2204,44 @@ function updateBoothVisuals(dt){
     const active = view.idx === i;
     const t = active ? p : 0;
 
-    const fade = smooth(0.40, 0.82, t);
-    bt.front.visible = fade < 0.99;
+    /* 선택되지 않은 부스는 옆에 남은 채 시야를 가리지 않도록 흐려진다.
+       (선택된 부스의 앞벽 페이드보다 먼저 적용해야 서로 덮어쓰지 않는다) */
+    if (!active && bt.mats){
+      const dim = smooth(0.5, 0.9, p);
+      if (Math.abs(dim - bt.dim) > 0.004){
+        bt.dim = dim;
+        bt.mats.forEach(m => {
+          m.transparent = true;
+          m.opacity = (m.userData.baseOp == null ? 1 : m.userData.baseOp) * (1 - dim);
+          m.depthWrite = dim > 0.02 ? false : m.userData.baseDW;
+        });
+      }
+    } else if (active && bt.dim !== 0 && bt.mats){
+      bt.dim = 0;
+      bt.mats.forEach(m => {
+        m.transparent = m.userData.baseOp < 1 || m.userData.forceT === true;
+        m.opacity = m.userData.baseOp == null ? 1 : m.userData.baseOp;
+        m.depthWrite = m.userData.baseDW;
+      });
+    }
+
+    const dimK = active ? 1 : 1 - smooth(0.5, 0.9, p);
+    const fade = smooth(0.50, 0.92, t);
+    bt.front.visible = true;
     bt.frontParts.forEach(m => {
-      m.material.opacity = 1 - fade;
+      /* 앞벽은 걷어 내고, 문틀·문짝만 남겨 안이 한눈에 보이게 */
+      m.material.opacity = (1 - fade) * dimK;
       m.material.depthWrite = fade < 0.35;
       m.material.castShadow = fade < 0.5;
     });
     (bt.door.userData.frameMats || []).forEach(m => {
-      m.opacity = 1 - fade;
+      m.opacity = (1 - fade * 0.88) * dimK;      // 문틀은 옅게 남겨 문 자리가 읽히게
       m.depthWrite = fade < 0.5;
     });
-    bt.door.visible = fade < 0.99;
-    if (bt.doorGlow) bt.doorGlow.material.opacity = 0.28 * (1 - smooth(0.05, 0.4, t));
+    bt.door.visible = true;
+    if (bt.doorGlow) bt.doorGlow.material.opacity = 0.28 * (1 - smooth(0.05, 0.4, t)) * dimK;
 
-    const open = smooth(0.10, 0.60, t);
+    const open = smooth(0.16, 0.74, t);
     const pv = bt.door.userData.pivot;
     if (pv) pv.rotation.y = bt.data.hinge * DOOR_OPEN * open;
     if (bt.door.userData.spill) bt.door.userData.spill.material.opacity = 0.25 * (1 - open * 0.9);
@@ -2148,18 +2250,19 @@ function updateBoothVisuals(dt){
     bt.inner.visible = showInner;
     if (showInner){
       const lit = smooth(0.16, 0.86, t);
-      bt.rig.spot.intensity = 10 * lit;
-      bt.rig.fill.intensity = 2.4 * lit;
-      bt.rig.bounce.intensity = 1.3 * lit;
+      bt.rig.spot.intensity = 15 * lit;
+      bt.rig.fill.intensity = 3.4 * lit;
+      bt.rig.bounce.intensity = 1.9 * lit;
       if (bt.rig.glowPlane) bt.rig.glowPlane.material.opacity = 0.34 * lit;
       if (bt.rig.ring) bt.rig.ring.material.opacity = 0.55 * lit;
       if (bt.rig.wire) bt.rig.wire.material.opacity = 0.7 * lit;
     }
-    /* 문 앞 구역 링 — 선택되면 밝게 */
-    if (bt.zoneRing){
+    /* 문 앞 구역 라인 — 선택되면 밝게 */
+    if (bt.zoneLine){
       const on = active ? smooth(0.05, 0.5, t) : 0;
-      bt.zoneRing.material.opacity = 0.22 + on * 0.5;
+      bt.zoneLine.material.opacity = (0.22 + on * 0.42) * dimK;
     }
+
   });
 }
 
@@ -2200,10 +2303,11 @@ function buildPlates(){
     el.className = 'plate';
     el.dataset.i = String(i);
     el.innerHTML = `<span class="plate-head"><b>${b.idx}</b><span class="plate-name">${b.name}</span></span><span class="plate-f">${b.feature}</span>`;
-    el.addEventListener('click', () => setBooth(i));
+    /* 라벨을 눌러도 3D 부스 본체를 누른 것과 똑같이 선택·이동 */
+    el.addEventListener('click', (ev) => { ev.stopPropagation(); setBooth(i); });
     wrap.appendChild(el);
     /* 부스 지붕 위 — 방 안에서 가장 읽기 좋은 높이 */
-    const anchor = new THREE.Vector3(b.x, b.base + H_OUT + 0.32, b.z);
+    const anchor = new THREE.Vector3(b.x, b.base + H_OUT + 0.34, b.z);
     plates[b.key] = { el, anchor, below: false, dx: 0 };
   });
   world.plateEls = BOOTHS.map(b => plates[b.key].el);
@@ -2214,8 +2318,9 @@ function updatePlates(){
   if (!wrap) return;
   const W = window.innerWidth, H = window.innerHeight;
   const dockTop = el.dock ? el.dock.getBoundingClientRect().top : H;
-  const limitY = Math.min(H - 8, dockTop - 6);
-  const show = view.mode === 'overview' && view.p < 0.35 && window.innerWidth >= 760;
+  const limitY = Math.min(H - 8, dockTop - 10);
+  const barTop = el.bar ? el.bar.getBoundingClientRect().bottom : 72;
+  const show = view.mode === 'overview' && view.p < 0.35;
   wrap.classList.toggle('is-hidden', !show);
   if (!show) return;
 
@@ -2230,7 +2335,7 @@ function updatePlates(){
     let x = (v.x * 0.5 + 0.5) * W + (pl.dx || 0);
     let y = (-v.y * 0.5 + 0.5) * H;
     x = clamp(x, w / 2 + 8, W - w / 2 - 8);
-    y = pl.below ? clamp(y, 10, H - h - 10) : clamp(y, h + 12, H - 10);
+    y = pl.below ? clamp(y, 10, H - h - 10) : clamp(y, h + barTop + 10, H - 10);
     items.push({ el: pl.el, x, y, w, h, i, below: pl.below });
   });
 
@@ -2250,7 +2355,7 @@ function updatePlates(){
     const it = items[k];
     it.y = it.below
       ? clamp(it.y, 10, Math.min(limitY - it.h, H - it.h - 10))
-      : clamp(it.y, it.h + 12, limitY);
+      : clamp(it.y, it.h + barTop + 10, limitY);
   }
 
   items.forEach(it => {
@@ -2281,6 +2386,7 @@ function cacheEls(){
   el.hint = document.getElementById('hint');
   el.hintTx = document.getElementById('hintTx');
   el.dock = document.querySelector('.dock');
+  el.bar = document.querySelector('.bar');
   el.boot = document.getElementById('boot');
   el.bootBar = document.getElementById('bootBar');
   el.bootTx = document.getElementById('bootTx');
@@ -2290,6 +2396,12 @@ function syncUI(){
   const on = view.mode === 'booth' && view.idx >= 0;
   document.body.classList.toggle('booth-open', on);
   el.chips.forEach((c, i) => c.setAttribute('aria-pressed', String(on && view.idx === i)));
+  BOOTHS.forEach((b, i) => {
+    const pl = plates[b.key];
+    if (!pl) return;
+    pl.el.classList.toggle('is-active', on && view.idx === i);
+    pl.el.setAttribute('aria-pressed', String(on && view.idx === i));
+  });
   el.allBtn.disabled = !on;
   el.intro.classList.toggle('is-out', on);
   el.hint.classList.toggle('is-out', on);
@@ -2304,12 +2416,12 @@ function syncUI(){
     el.cardTags.innerHTML = b.tags.map(t => `<li>${t}</li>`).join('');
     el.cardCta.href = b.link;
     el.cardNote.textContent = b.note;
-    el.hintTx.textContent = '화면을 드래그해 안을 둘러보세요';
+    el.hintTx.textContent = '드래그해 부스 둘레를 돌아보세요';
     requestAnimationFrame(() => el.card.classList.add('is-in'));
   } else {
     el.card.classList.remove('is-in');
     el.card.hidden = true;
-    el.hintTx.textContent = '부스를 눌러 들어가 보세요';
+    el.hintTx.textContent = '부스를 누르면 문이 열립니다 · 드래그로 둘러보기';
   }
 }
 
@@ -2372,12 +2484,18 @@ function bindPointer(){
       return;
     }
 
-    if (view.mode === 'overview'){
-      view.parallax.tx = (e.clientX / window.innerWidth - 0.5) * 0.5;
-      view.parallax.ty = -(e.clientY / window.innerHeight - 0.5) * 0.16;
+    /* 전시장 전체 뷰 — 끌어서 시점을 옆으로 돌려 본다 */
+    if (dragging && view.mode === 'overview'){
+      const dx = e.clientX - lastX;
+      dragMoved += Math.abs(dx) + Math.abs(e.clientY - lastY);
+      lastX = e.clientX; lastY = e.clientY;
+      view.ovAzT = clamp(view.ovAzT - dx * 0.0030, -0.30, 0.30);
       view.active = true;
-      invalidate(2);
+      invalidate(3);
+      return;
     }
+
+    /* 라벨이 손끝을 피해 움직이지 않도록 전체 뷰에서는 시차 이동을 두지 않는다 */
 
     const h = view.mode === 'overview' ? pickBooth() : -1;
     if (h !== view.hover){
@@ -2435,6 +2553,8 @@ function loop(t){
   if (Math.abs(view.pTarget - view.p) < 0.0012) view.p = view.pTarget;
   view.orbitAz += (view.orbitAzT - view.orbitAz) * (1 - Math.exp(-dt * 8));
   view.orbitEl += (view.orbitElT - view.orbitEl) * (1 - Math.exp(-dt * 8));
+  view.ovAz += (view.ovAzT - view.ovAz) * (1 - Math.exp(-dt * 7));
+  view.ovEl += (view.ovElT - view.ovEl) * (1 - Math.exp(-dt * 7));
   view.parallax.x += (view.parallax.tx - view.parallax.x) * (1 - Math.exp(-dt * 4));
   view.parallax.y += (view.parallax.ty - view.parallax.y) * (1 - Math.exp(-dt * 4));
 
@@ -2463,6 +2583,8 @@ function loop(t){
     view.p === view.pTarget &&
     Math.abs(view.orbitAzT - view.orbitAz) < 0.0008 &&
     Math.abs(view.orbitElT - view.orbitEl) < 0.0008 &&
+    Math.abs(view.ovAzT - view.ovAz) < 0.0008 &&
+    Math.abs(view.ovElT - view.ovEl) < 0.0008 &&
     Math.abs(view.parallax.tx - view.parallax.x) < 0.001 &&
     Math.abs(view.parallax.ty - view.parallax.y) < 0.001;
   if (settled){
