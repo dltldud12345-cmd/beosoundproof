@@ -2102,7 +2102,7 @@ function customerData(q, o){
   return d;
 }
 /* ---------- 💬 고객 발송용 복사 — 역할을 둘로 나눈다 ----------
-   ① 간단 견적 복사 : 첫 상담·견적 문의용, 카톡 한 화면에 들어가는 5~6줄 (계좌·계약금 없음)
+   ① 간단 견적 복사 : 첫 상담·견적 안내용, 사람 말투 3줄 (이미 서로 아는 위치·규격 나열 생략)
    ② 예약 확정 복사 : 진행이 정해졌을 때 한 번, 일정·주소·금액·입금 계좌·핵심 유의사항만
    고객에게 나가는 문구라 금지어 10종은 copyCustomer 가 걸러 담는다. */
 function kindLine(d){
@@ -2122,25 +2122,30 @@ function moneyText(d){
 function simpleQuoteMessage(d){
   var nm = String(d.name || "").trim();
   var out = ["안녕하세요" + (nm ? " " + nm + "님" : "") + ", 베오방음입니다."];
-  /* 높이는 집마다 층고가 달라 고객 문구에는 적지 않는다 — 신규는 가로 × 세로만 */
-  var sizeRaw = String(d.size || "");
-  if (d.isNew) sizeRaw = sizeRaw.replace(/\s*×\s*[?\d,.]+\s*mm\s*$/, " mm");
-  var sizeOk = sizeRaw && sizeRaw.indexOf("미기재") === -1;
-  var size = sizeOk ? (d.isNew ? sizeRaw.replace(/\s*mm\s*$/, "") : sizeRaw) : "";
+  var supply = Number(d.supply) || 0, vat = Number(d.vat) || 0, total = Number(d.total) || 0;
+  var finalAmt = d.pay === "현금결제" ? (total || supply) : (total || (supply + vat));
   if (d.isNew){
+    /* 높이는 집마다 층고가 달라 고객 문구에는 적지 않는다 — 신규는 가로 × 세로만 */
+    var sizeRaw = String(d.size || "").replace(/\s*×\s*[?\d,.]+\s*mm\s*$/, " mm");
+    var sizeOk = sizeRaw && sizeRaw.indexOf("미기재") === -1;
+    var size = sizeOk ? sizeRaw.replace(/\s*mm\s*$/, "") : "";
     var grade = String(d.grade || "").trim();
-    out.push("· 규격: " + (size || "상담 후 확인") + (grade ? " · " + grade : ""));
-  } else {
-    var spec = d.booth ? " · " + d.booth : "";
-    out.push("· 구분: " + kindLine(d) + spec + (size ? " · " + size : ""));
-    if (d.cat === "판매·철거"){
-      if (d.from) out.push("· 철거: " + d.from);
-    } else if (d.from || d.to){
-      out.push("· 이동: " + (d.from || "미기재") + " → " + (d.to || "미기재"));
+    var specPrefix = size ? size + (grade ? " " + grade : "") + " 기준 " : (grade ? grade + " 기준 " : "");
+    if (finalAmt > 0){
+      out.push(specPrefix + (d.pay === "현금결제" ? "현금결제 " : "부가세 포함 ") + krw(finalAmt) + "입니다.");
+    } else {
+      out.push("말씀 주신 사양 확인했습니다. 견적은 확인 후 바로 안내드리겠습니다.");
     }
+    out.push("카드 결제도 가능합니다. 원하시는 결제 수단이나 편한 일정 있으시면 말씀 주세요.");
+    return out.join("\n");
   }
-  out.push(moneyText(d));
-  out.push("진행 원하시면 편한 날짜 알려주세요 :)");
+  var jobWord = d.cat === "판매·철거" ? "철거" : (d.cat === "중고 구매 후 설치" ? "설치" : "이전설치");
+  if (finalAmt > 0){
+    out.push("말씀 주신 내용 기준으로 " + jobWord + " 비용은 " + (d.pay === "현금결제" ? "현금결제 " : "부가세 포함 ") + krw(finalAmt) + "입니다.");
+  } else {
+    out.push("말씀 주신 내용 확인했습니다. " + jobWord + " 비용은 확인 후 바로 안내드리겠습니다.");
+  }
+  out.push("카드 결제도 가능합니다. 원하시는 결제 수단 있으실까요?");
   return out.join("\n");
 }
 function bookingConfirmMessage(d){
