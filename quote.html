@@ -287,6 +287,52 @@
   .chip.off > span{border-style:dashed;color:var(--muted);text-decoration:line-through}
   .combo .chip{flex:1 1 calc(50% - 4px)}
 
+  /* ---------- 창문(시창) 카드 — 비율·구조가 한눈에 보이는 도식 ---------- */
+  .wincards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+  .wcard{position:relative;display:block;min-width:0}
+  .wcard input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+  .wbody{display:flex;flex-direction:column;height:100%;border:1px solid var(--line);border-radius:13px;
+    background:#fff;overflow:hidden;transition:border-color .15s,background .15s,box-shadow .15s}
+  .wfg{position:relative;display:block;padding:9px 9px 0;background:linear-gradient(180deg,#FBFAF6,#F3EEE4)}
+  .wfg svg{display:block;width:100%;height:auto}
+  .wtxt{display:block;padding:7px 9px 9px;text-align:left;line-height:1.25}
+  .wt{display:block;font-size:12.5px;font-weight:800;color:var(--ink);letter-spacing:-.03em}
+  .wsz{display:inline-block;margin-top:4px;padding:1px 5px;border-radius:5px;background:var(--cream);
+    font-size:10px;font-weight:800;color:var(--ink2);white-space:nowrap}
+  .wd{display:block;margin-top:5px;min-height:2.8em;font-size:10.5px;font-weight:600;color:var(--muted);line-height:1.4;letter-spacing:-.02em}
+  .wbadge{position:absolute;top:7px;left:7px;z-index:1;padding:2px 6px;border-radius:999px;background:var(--ink);
+    color:#fff;font-size:9px;font-weight:800;letter-spacing:-.01em}
+  .wtick{position:absolute;top:7px;right:7px;z-index:1;width:17px;height:17px;border-radius:999px;
+    background:var(--accent);color:#fff;font-size:10px;font-weight:900;line-height:17px;text-align:center;
+    opacity:0;transform:scale(.6);transition:opacity .15s,transform .15s}
+  .wcard input:checked + .wbody{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+  .wcard input:checked + .wbody .wfg{background:linear-gradient(180deg,#F6FBF9,#E7F0ED)}
+  .wcard input:checked + .wbody .wt{color:var(--accent-d)}
+  .wcard input:checked + .wbody .wtick{opacity:1;transform:none}
+  .wcard input:focus-visible + .wbody{outline:2px solid var(--accent);outline-offset:2px}
+  @media (min-width:560px){
+    .wincards{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+    .wcard{grid-column:span 2}
+    .wcard:nth-child(4){grid-column:2 / span 2}
+    .wcard:nth-child(5){grid-column:4 / span 2}
+    .wfg{padding:11px 11px 0}
+    .wtxt{padding:9px 11px 11px}
+    .wt{font-size:14px}
+    .wsz{font-size:11px;padding:2px 6px}
+    .wd{font-size:11.5px}
+    .wbadge{font-size:9.5px;padding:2.5px 7px}
+  }
+  @media (max-width:559px){
+    .wcard:nth-child(5){grid-column:1 / -1}
+    .wcard:nth-child(5) .wbody{flex-direction:row;align-items:center}
+    .wcard:nth-child(5) .wfg{flex:0 0 47%;padding:8px 0 8px 8px}
+    .wcard:nth-child(5) .wtxt{flex:1 1 auto;padding:8px 10px}
+  }
+  @media (max-width:359px){
+    .wincards{grid-template-columns:1fr}
+    .wcard:nth-child(4),.wcard:nth-child(5){grid-column:1 / -1}
+  }
+
   /* ---------- 에어컨 상담 접이식 ---------- */
   .ac-box{margin-top:14px;padding-top:13px;border-top:1px solid var(--line2)}
   .ac-toggle{display:flex;align-items:center;gap:9px;width:100%;min-height:46px;padding:11px 12px;
@@ -705,14 +751,118 @@
 
       <div class="subopt" style="margin-top:2px;padding-top:0;border-top:0">
         <span class="lb">창문 <em>시창 기본 추천 · 복수 선택</em></span>
-        <div class="chips" id="win-chips">
-          <label class="chip"><input type="checkbox" name="win" value="벽면 시창 (600×800)"><span>벽면 시창 (600×800)</span></label>
-          <label class="chip"><input type="checkbox" name="win" value="벽면 시창 (800×800)"><span>벽면 시창 (800×800)</span></label>
-          <label class="chip"><input type="checkbox" name="win" value="벽면 시창 (1,200×800)"><span>벽면 시창 (1,200×800)</span></label>
-          <label class="chip"><input type="checkbox" name="win" value="이중창 (1,200×800)"><span>이중창 (1,200×800)</span></label>
-          <label class="chip"><input type="checkbox" name="win" value="캐스먼트창 (600×600)"><span>캐스먼트창 (600×600)</span></label>
+        <div class="wincards" id="win-chips">
+          <label class="wcard">
+            <input type="checkbox" name="win" value="벽면 시창 (600×800)">
+            <span class="wbody">
+              <span class="wfg">
+                <span class="wbadge">기본 추천</span>
+                <span class="wtick" aria-hidden="true">✓</span>
+                <svg viewBox="0 0 150 100" aria-hidden="true" focusable="false">
+                  <rect x="6" y="2" width="138" height="96" rx="3" fill="#EFE9DD" stroke="#E2DCD1"/>
+                  <rect x="43" y="8" width="64" height="84" rx="1.5" fill="#FBF8F1" stroke="#CCC0A9"/>
+                  <rect x="47" y="12" width="56" height="76" fill="#4A575F"/>
+                  <path d="M49 14 L61 14 L49 46 Z" fill="#fff" opacity=".10"/>
+                </svg>
+              </span>
+              <span class="wtxt">
+                <b class="wt">벽면 시창</b>
+                <span class="wsz">600 × 800</span>
+                <span class="wd">세로형 고정창 · 벽 안에 매립</span>
+              </span>
+            </span>
+          </label>
+          <label class="wcard">
+            <input type="checkbox" name="win" value="벽면 시창 (800×800)">
+            <span class="wbody">
+              <span class="wfg">
+                <span class="wtick" aria-hidden="true">✓</span>
+                <svg viewBox="0 0 150 100" aria-hidden="true" focusable="false">
+                  <rect x="6" y="2" width="138" height="96" rx="3" fill="#EFE9DD" stroke="#E2DCD1"/>
+                  <rect x="33" y="8" width="84" height="84" rx="1.5" fill="#FBF8F1" stroke="#CCC0A9"/>
+                  <rect x="37" y="12" width="76" height="76" fill="#4A575F"/>
+                  <path d="M39 14 L53 14 L39 50 Z" fill="#fff" opacity=".10"/>
+                </svg>
+              </span>
+              <span class="wtxt">
+                <b class="wt">벽면 시창</b>
+                <span class="wsz">800 × 800</span>
+                <span class="wd">정사각 고정창 · 채광과 개방감 균형</span>
+              </span>
+            </span>
+          </label>
+          <label class="wcard">
+            <input type="checkbox" name="win" value="벽면 시창 (1,200×800)">
+            <span class="wbody">
+              <span class="wfg">
+                <span class="wtick" aria-hidden="true">✓</span>
+                <svg viewBox="0 0 150 100" aria-hidden="true" focusable="false">
+                  <rect x="6" y="2" width="138" height="96" rx="3" fill="#EFE9DD" stroke="#E2DCD1"/>
+                  <rect x="13" y="8" width="124" height="84" rx="1.5" fill="#FBF8F1" stroke="#CCC0A9"/>
+                  <rect x="17" y="12" width="56" height="76" fill="#4A575F"/>
+                  <rect x="77" y="12" width="56" height="76" fill="#4A575F"/>
+                  <rect x="73" y="8" width="4" height="84" fill="#FBF8F1"/>
+                  <path d="M19 14 L31 14 L19 46 Z" fill="#fff" opacity=".10"/>
+                  <path d="M79 14 L91 14 L79 46 Z" fill="#fff" opacity=".10"/>
+                </svg>
+              </span>
+              <span class="wtxt">
+                <b class="wt">벽면 시창</b>
+                <span class="wsz">1,200 × 800</span>
+                <span class="wd">와이드 고정창 · 넓은 벽면에</span>
+              </span>
+            </span>
+          </label>
+          <label class="wcard">
+            <input type="checkbox" name="win" value="이중창 (1,200×800)">
+            <span class="wbody">
+              <span class="wfg">
+                <span class="wtick" aria-hidden="true">✓</span>
+                <svg viewBox="0 0 150 100" aria-hidden="true" focusable="false">
+                  <rect x="6" y="2" width="138" height="96" rx="3" fill="#EFE9DD" stroke="#E2DCD1"/>
+                  <polygon points="13,8 7,4 7,96 13,92" fill="#E3D8C3" stroke="#C4B69C" stroke-width=".8"/>
+                  <polygon points="137,8 143,4 143,96 137,92" fill="#E3D8C3" stroke="#C4B69C" stroke-width=".8"/>
+                  <rect x="13" y="8" width="124" height="84" rx="1.5" fill="#FBF8F1" stroke="#CCC0A9"/>
+                  <rect x="17" y="12" width="56" height="76" fill="#4A575F"/>
+                  <rect x="77" y="12" width="56" height="76" fill="#4A575F"/>
+                  <rect x="73" y="8" width="4" height="84" fill="#FBF8F1"/>
+                  <rect x="17" y="12" width="116" height="76" fill="none" stroke="#D8CCB4" stroke-width="1.2"/>
+                  <path d="M19 14 L31 14 L19 46 Z" fill="#fff" opacity=".10"/>
+                  <path d="M79 14 L91 14 L79 46 Z" fill="#fff" opacity=".10"/>
+                </svg>
+              </span>
+              <span class="wtxt">
+                <b class="wt">이중창</b>
+                <span class="wsz">1,200 × 800</span>
+                <span class="wd">두 겹 창틀 · 안·밖으로 돌출</span>
+              </span>
+            </span>
+          </label>
+          <label class="wcard">
+            <input type="checkbox" name="win" value="캐스먼트창 (600×600)">
+            <span class="wbody">
+              <span class="wfg">
+                <span class="wtick" aria-hidden="true">✓</span>
+                <svg viewBox="0 0 150 100" aria-hidden="true" focusable="false">
+                  <rect x="6" y="2" width="138" height="96" rx="3" fill="#EFE9DD" stroke="#E2DCD1"/>
+                  <rect x="43" y="20" width="64" height="64" rx="1.5" fill="#FBF8F1" stroke="#CCC0A9"/>
+                  <rect x="47" y="24" width="56" height="56" fill="#4A575F"/>
+                  <rect x="48.5" y="25.5" width="53" height="53" fill="none" stroke="#E8DFCB" stroke-width="1.4"/>
+                  <path d="M49 26 L59 26 L49 52 Z" fill="#fff" opacity=".10"/>
+                  <rect x="96" y="46" width="4.5" height="12" rx="1.5" fill="#F5EFE2" stroke="#B9A98D" stroke-width=".8"/>
+                  <path d="M46 27 C34 31 31 44 36 57" fill="none" stroke="#7E9A92" stroke-width="1.3" stroke-dasharray="3.2 3" stroke-linecap="round" opacity=".85"/>
+                  <path d="M35.4 60.5 L32.6 54.2 L39.3 55.4 Z" fill="#7E9A92" opacity=".85"/>
+                </svg>
+              </span>
+              <span class="wtxt">
+                <b class="wt">환기용 여닫이창</b>
+                <span class="wsz">캐스먼트 · 600×600</span>
+                <span class="wd">직접 열어 환기하는 창</span>
+              </span>
+            </span>
+          </label>
         </div>
-        <p class="hint"><b>시창</b>은 창틀이 벽 두께 안에 들어가는 고정창이라 방음력이 가장 좋고, 안·밖으로 돌출되지 않습니다. 기본은 <b>600×800</b>이고 벽이 넓으면 <b>800×800 · 1,200×800</b>으로 키울 수 있습니다. <b>이중창(1,200×800)</b>은 방음은 우수하나 창틀이 벽체보다 두꺼워 안·밖으로 돌출될 수 있습니다. <b>캐스먼트창(600×600)</b>은 600 벽판 모듈에 맞춘 개폐창으로, 손잡이를 돌려 열어 실내 공기 교환과 채광에 쓰기 좋습니다. 필요한 창을 여러 개 고르셔도 됩니다.</p>
+        <p class="hint"><b>시창</b>은 창틀이 벽 두께 안에 들어가는 고정창이라 방음력이 가장 좋습니다. 기본은 <b>600×800</b>이고, 벽이 넓으면 <b>800×800 · 1,200×800</b>으로 키울 수 있습니다. <b>이중창</b>은 창틀이 벽체보다 두꺼워 안·밖으로 돌출될 수 있습니다. 필요한 창을 여러 개 고르셔도 됩니다.</p>
       </div>
 
       <div class="ac-box" id="ac-box">
