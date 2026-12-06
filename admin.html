@@ -5539,6 +5539,7 @@ function qiDoc(d){
     pay: d.pay, name: qiClean(d.name).trim(), phone: String(d.phone || "").trim(),
     dateText: qiDateText(d.date), docNo: d.docNo,
     headline: qiClean(d.headline).trim(), place: qiClean(d.place).trim(),
+    fromPlace: qtype === "이전설치" ? qiClean(d.fromPlace).trim() : "",
     workDate: qiDateText(d.workDate),
     items: (d.items || []).map(function(it){
       return { name: qiClean(it.name).trim(), spec: qiClean(it.spec).trim(), qty: it.qty, amt: it.amt };
@@ -5657,17 +5658,22 @@ function qiDraw(c, W, H, doc, logo){
   var gap = 16, bW = (CW - gap) / 2;
   var supAddr = qiWrap(c, "경기도 김포시 김포한강10로133번길 127,\n530-AC06호(구래동)", bW - 110, qiF(500, 12));
   var cusPlace = qiWrap(c, d.place || "-", bW - 110, qiF(600, 12));
+  var cusFrom = qiWrap(c, d.fromPlace || "-", bW - 110, qiF(600, 12));
   var supRows = [
     ["상호", "베오방음"], ["대표", "이시영"], ["사업자등록번호", "412-29-01799"],
     ["연락처", SUPPLIER.tel], ["주소", ""]
   ];
-  var cusRows = [
-    ["고객명", d.name || "-"], ["연락처", d.phone || "-"], ["작업 구분", d.qtype], ["설치 장소", ""]
-  ];
+  /* 이전설치 문서는 해체 주소(출발지) · 설치 주소(도착지)를 각각 한 줄씩,
+     신규설치·철거 문서는 설치 장소 한 줄만 적는다 */
+  var cusHead = [["고객명", d.name || "-"], ["연락처", d.phone || "-"], ["작업 구분", d.qtype]];
+  var cusAddr = d.qtype === "이전설치"
+    ? [["해체 주소", cusFrom], ["설치 주소", cusPlace]]
+    : [["설치 장소", cusPlace]];
   var supBody = 0;
   supRows.forEach(function(r, i){ supBody += (i === 4 ? Math.max(1, supAddr.length) * 17 : 24); });
   var cusBody = 0;
-  cusRows.forEach(function(r, i){ cusBody += (i === 3 ? Math.max(1, cusPlace.length) * 17 : 24); });
+  cusHead.forEach(function(){ cusBody += 24; });
+  cusAddr.forEach(function(r){ cusBody += Math.max(1, r[1].length) * 17; });
   var bxH = Math.max(158, 58 + Math.max(supBody, cusBody) + 20);
   if (paint){
     c.fillStyle = QIC.cream2; c.fillRect(PAD, y, bW, bxH);
@@ -5700,18 +5706,19 @@ function qiDraw(c, W, H, doc, logo){
     }
   });
   var cy2 = y + 60;
-  cusRows.forEach(function(r, i){
+  cusHead.forEach(function(r){
     qiTxt(c, r[0], PAD + bW + gap + 16, cy2, { f: qiF(500, 10.5), c: QIC.mut });
-    if (i === 3){
-      if (paint){
-        c.fillStyle = QIC.ink; c.font = qiF(600, 12); c.textAlign = "left";
-        cusPlace.forEach(function(s, j){ c.fillText(s, PAD + bW + gap + 104, cy2 + j * 17); });
-      }
-      cy2 += Math.max(1, cusPlace.length) * 17;
-    } else {
-      qiTxt(c, r[1], PAD + bW + gap + 104, cy2, { f: qiF(600, 12), c: i === 0 ? QIC.navy : QIC.ink });
-      cy2 += 24;
+    qiTxt(c, r[1], PAD + bW + gap + 104, cy2, { f: qiF(600, 12), c: r[0] === "고객명" ? QIC.navy : QIC.ink });
+    cy2 += 24;
+  });
+  cusAddr.forEach(function(r){
+    var lines = r[1];
+    qiTxt(c, r[0], PAD + bW + gap + 16, cy2, { f: qiF(500, 10.5), c: QIC.mut });
+    if (paint){
+      c.fillStyle = QIC.ink; c.font = qiF(600, 12); c.textAlign = "left";
+      lines.forEach(function(s, j){ c.fillText(s, PAD + bW + gap + 104, cy2 + j * 17); });
     }
+    cy2 += Math.max(1, lines.length) * 17;
   });
   y += bxH + 30;
 
@@ -5991,13 +5998,14 @@ var QI_TYPES = ["신규설치", "이전설치", "철거"];
 var QI_TYPE_WORK = { "신규설치": "방음부스 신규 맞춤 제작·설치", "이전설치": "방음부스 이전 설치", "철거": "방음부스 철거" };
 var QI_TYPE_ITEM = {
   "신규설치": ["방음부스 신규 맞춤 제작·설치"],
-  "이전설치": ["방음부스 해체·운반", "방음부스 재설치"],
+  /* 이전설치는 해체·운반과 재설치를 나누지 않는다 — 합쳐서 1품목·1금액 */
+  "이전설치": ["방음부스 이전 설치"],
   "철거": ["방음부스 철거"]
 };
 var QI_TYPE_ITEM_ALIAS = ["방음부스 맞춤 제작·설치", "방음부스 신규 맞춤 제작·설치", "방음부스 이전 설치", "방음부스 해체·운반", "방음부스 재설치", "방음부스 철거"];
 var QI_TYPE_HINT = {
   "신규설치": "맞춤 제작·설치 1품목과 신규 제작 특약으로 맞춥니다",
-  "이전설치": "해체·운반 + 재설치 2품목과 이전 특약으로 맞춥니다 · 출발지·도착지는 설치 장소·규격에서 채웁니다 · 옵션 사항은 신규설치에만 표시됩니다",
+  "이전설치": "이전 설치 1품목과 이전 특약으로 맞춥니다 · 해체 주소와 설치 주소를 각각 표시합니다 · 옵션 사항은 신규설치에만 표시됩니다",
   "철거": "철거 1품목과 이전 특약으로 맞춥니다"
 };
 function qiTypeWork(t){ return QI_TYPE_WORK[t] || QI_TYPE_WORK["신규설치"]; }
@@ -6023,17 +6031,9 @@ function qiApplyType(d, type){
   d.spec = spec;
   var items;
   if (type === "이전설치"){
-    var dep = Number(d.deposit) || 0;
-    if (base && !dep) dep = Math.round((base * 0.4) / 10000) * 10000;
-    if (base && !dep) dep = base;
-    if (dep > base) dep = base;
-    if (base && !Number(d.deposit)) d.deposit = dep;
-    var fromSpec = String(d.fromSpec || "").trim() || String(d.place || "").trim() || "출발지 미기재";
-    var toSpec = String(d.toSpec || "").trim() || spec || "설치지 미기재";
-    items = [
-      { name: QI_TYPE_ITEM["이전설치"][0], spec: fromSpec, qty: 1, amt: base ? dep : "" },
-      { name: QI_TYPE_ITEM["이전설치"][1], spec: toSpec, qty: 1, amt: base ? (base - dep) : "" }
-    ];
+    /* 해체·운반 + 재설치로 금액을 쪼개지 않고, 합친 총액을 1품목에 넣는다.
+       계약금은 대표님이 입력했을 때만 문서에 표시한다(임의 40% 채우기 없음). */
+    items = [{ name: QI_TYPE_ITEM["이전설치"][0], spec: spec, qty: 1, amt: base || "" }];
   } else {
     items = [{ name: QI_TYPE_ITEM[type][0], spec: spec, qty: 1, amt: base || "" }];
   }
@@ -6097,13 +6097,31 @@ function qdocPersist(d){
    · withCustomer = 직접 만든 문서(카드 없음)를 그대로 되살릴 때 */
 function qiApplySaved(base, saved, withCustomer){
   var keys = ["kind", "pay", "qtype", "isNew", "items", "options", "notes", "headline", "vatIncluded",
-   "deposit", "spec", "fromSpec", "toSpec", "docNo", "docKey", "simUrl", "disc", "discLabel"];
+   "deposit", "spec", "fromPlace", "fromSpec", "toSpec", "docNo", "docKey", "simUrl", "disc", "discLabel"];
   if (withCustomer) keys = keys.concat(["name", "phone", "date", "workDate", "place"]);
   keys.forEach(function(k){
     if (!saved || saved[k] === undefined) return;
     base[k] = (saved[k] && typeof saved[k] === "object") ? JSON.parse(JSON.stringify(saved[k])) : saved[k];
   });
   if (!base.qtype) base.qtype = base.isNew === false ? "이전설치" : "신규설치";
+  /* 예전 이전설치 문서 되살리기 — 해체 주소는 fromSpec에, 금액은 2줄로 나뉘어 저장돼 있었다.
+     해체 주소는 해체 주소 칸으로 옮기고, 두 줄 품목은 1품목으로 합쳐 금액을 더한다. */
+  if (base.qtype === "이전설치"){
+    if (saved && String(base.fromPlace || "").trim() === "" && String((saved.fromSpec || "")).trim()){
+      base.fromPlace = String(saved.fromSpec).trim();
+    }
+    var legacy = ["방음부스 해체·운반", "방음부스 재설치"];
+    var typeItems = (base.items || []).filter(function(it){ return qiItemIsType(it && it.name); });
+    var isLegacy = typeItems.length === 2 && legacy.every(function(n){
+      return typeItems.some(function(it){ return String(it.name || "").replace(/\s+/g, " ").trim() === n; });
+    });
+    if (isLegacy){
+      var merged = 0;
+      typeItems.forEach(function(it){ merged += Number(it.amt) || 0; });
+      base.items = [{ name: QI_TYPE_ITEM["이전설치"][0], spec: base.spec || typeItems[1].spec || "", qty: 1, amt: merged ? merged : "" }]
+        .concat((base.items || []).filter(function(it){ return typeItems.indexOf(it) < 0; }));
+    }
+  }
   return base;
 }
 
@@ -6178,7 +6196,7 @@ function qiBlank(){
   return {
     kind: "견적서", pay: "카드결제", qtype: "신규설치",
     name: "", phone: "", date: qiToday(), workDate: "",
-    place: "", headline: qiTypeHeadline("신규설치", ""),
+    place: "", fromPlace: "", headline: qiTypeHeadline("신규설치", ""),
     spec: "", fromSpec: "", toSpec: "",
     items: [{ name: QI_TYPE_ITEM["신규설치"][0], spec: "", qty: 1, amt: "" }],
     vatIncluded: false, deposit: "", isNew: true,
@@ -6201,8 +6219,16 @@ function qiFromQuote(q){
   var work = isNew ? "방음부스 신규 맞춤 제작·설치"
     : (cat === "판매·철거" ? "방음부스 철거" : "방음부스 이전 설치");
   var spec = [isNew ? grade : boothLabel(q.booth_type), size].filter(function(s){ return s && s !== "크기 미기재"; }).join(" · ");
+  var elvTxt = function(v){
+    var t = (v === true || v === "true" || v === "있음") ? "있음" : ((v === false || v === "false" || v === "없음") ? "없음" : "");
+    return t ? "엘리베이터 " + t : "";
+  };
+  /* 이전설치 — 해체 주소(출발지)와 설치 주소(도착지)를 따로 담는다 */
+  var fromAddr = isNew ? "" : ([q.from_region, q.from_floor, elvTxt(q.from_elevator)].filter(Boolean).join(" · ") || "출발지 미기재");
+  var toRegion = String(q.to_region || "").trim() === "철거만" ? "" : q.to_region;
+  var toAddr = isNew ? "" : [toRegion, q.to_floor, elvTxt(q.to_elevator)].filter(Boolean).join(" · ");
   var place = isNew ? (q.to_region || "")
-    : (String(q.to_region || "").trim() && String(q.to_region).trim() !== "철거만" ? q.to_region : q.from_region || "");
+    : (cat === "판매·철거" ? (fromAddr !== "출발지 미기재" ? fromAddr : (toAddr || "")) : toAddr);
   var inst = installOf(q);
   var opts = qiOptionDefaults();
   var setOpt = function(key, on){
@@ -6218,33 +6244,34 @@ function qiFromQuote(q){
   if (/에어컨/.test(String(q.memo || ""))) setOpt("에어컨 라인", true);
   if (/카펫/.test(String(q.memo || ""))) setOpt("카펫", true);
   if (!isNew){
-    var elvTxt = function(v){
-      var t = (v === true || v === "true" || v === "있음") ? "있음" : ((v === false || v === "false" || v === "없음") ? "없음" : "");
-      return t ? "엘리베이터 " + t : "";
-    };
-    var fromSpec = [q.from_region, q.from_floor, elvTxt(q.from_elevator)].filter(Boolean).join(" · ") || "출발지 미기재";
-    var toSpec = [boothLabel(q.booth_type), size, q.to_floor, elvTxt(q.to_elevator)].filter(Boolean).join(" · ");
-    var first = { name: "방음부스 해체·운반", spec: fromSpec, qty: 1, amt: "" };
-    var second = { name: "방음부스 재설치", spec: toSpec, qty: 1, amt: "" };
     var supplyTotal = Number(m.supply) || 0;
     if (cat === "판매·철거"){
       /* 철거(해체만) 접수 — 품목은 철거 1개뿐. 규격 칸에는 해체 현장(주소·층·엘리베이터)을 적는다 */
-      var ironSite = (fromSpec && fromSpec !== "출발지 미기재") ? fromSpec : toSpec;
-      first = { name: "방음부스 철거", spec: ironSite, qty: 1, amt: supplyTotal || "" };
-      second = null;
-    } else if (supplyTotal){
-      var dep = Number(m.deposit) || Math.round((supplyTotal * 0.4) / 10000) * 10000;
-      first.amt = dep; second.amt = supplyTotal - dep;
+      var ironSite = (fromAddr && fromAddr !== "출발지 미기재") ? fromAddr : (toAddr || "");
+      return {
+        kind: "견적서",
+        pay: QI_PAYS.indexOf(pay) >= 0 ? pay : "세금계산서",
+        qtype: "철거",
+        name: q.customer_name || "", phone: qiPhone(q.customer_phone),
+        date: qiToday(), workDate: (inst.date || ""),
+        place: place, fromPlace: "", headline: [work, spec].filter(Boolean).join(" · "),
+        spec: spec,
+        items: [{ name: QI_TYPE_ITEM["철거"][0], spec: ironSite, qty: 1, amt: supplyTotal || "" }],
+        vatIncluded: false, deposit: m.deposit ? Number(m.deposit) : "", isNew: isNew,
+        options: opts, notes: qiNotesDefault("견적서", isNew, pay),
+        quoteId: String(raw.id || ""), docNo: "", docKey: "", disc: 0, discLabel: "대표 특별 할인"
+      };
     }
+    /* 이전설치 — 해체·운반과 재설치를 합쳐 1품목·1금액으로. 계약금은 접수된 값이 있을 때만 */
     return {
       kind: "견적서",
       pay: QI_PAYS.indexOf(pay) >= 0 ? pay : "세금계산서",
-      qtype: cat === "판매·철거" ? "철거" : "이전설치",
+      qtype: "이전설치",
       name: q.customer_name || "", phone: qiPhone(q.customer_phone),
       date: qiToday(), workDate: (inst.date || ""),
-      place: place, headline: [work, spec].filter(Boolean).join(" · "),
-      spec: spec, fromSpec: fromSpec, toSpec: toSpec,
-      items: [first].concat(second ? [second] : []),
+      place: place, fromPlace: fromAddr, headline: [work, spec].filter(Boolean).join(" · "),
+      spec: spec,
+      items: [{ name: QI_TYPE_ITEM["이전설치"][0], spec: spec, qty: 1, amt: supplyTotal || "" }],
       vatIncluded: false, deposit: m.deposit ? Number(m.deposit) : "", isNew: isNew,
       options: opts, notes: qiNotesDefault("견적서", isNew, pay),
       quoteId: String(raw.id || ""), docNo: "", docKey: "", disc: 0, discLabel: "대표 특별 할인"
@@ -6257,7 +6284,7 @@ function qiFromQuote(q){
     name: q.customer_name || "", phone: qiPhone(q.customer_phone),
     date: qiToday(), workDate: (inst.date || ""),
     place: place, headline: [work, grade, size].filter(Boolean).join(" · "),
-    spec: spec, fromSpec: "", toSpec: spec,
+    spec: spec, fromPlace: "",
     items: [{ name: work, spec: spec, qty: 1, amt: Number(m.supply) || "" }],
     vatIncluded: false, deposit: m.deposit ? Number(m.deposit) : "", isNew: isNew,
     options: opts, notes: qiNotesDefault("견적서", isNew, pay),
@@ -6414,7 +6441,10 @@ function qiRenderBody(){
     + qiField("작성일", "date", d.date, "date")
     + qiField("작업일", "workDate", d.workDate, "date")
     + '</div>'
-    + qiField("설치 장소", "place", d.place, "text", { full: true, ph: "주소 · 층수 · 엘리베이터" })
+    + (d.qtype === "이전설치"
+        ? qiField("해체 주소 (출발지)", "fromPlace", d.fromPlace, "text", { full: true, ph: "해체 현장 주소 · 층수 · 엘리베이터" })
+          + qiField("설치 주소 (도착지)", "place", d.place, "text", { full: true, ph: "설치 현장 주소 · 층수 · 엘리베이터" })
+        : qiField("설치 장소", "place", d.place, "text", { full: true, ph: "주소 · 층수 · 엘리베이터" }))
     + '</div>');
   h.push('<div class="qi-sec"><h4>제목 · 품목</h4>'
     + qiField("문서 제목", "headline", d.headline, "text", { full: true, ph: "예: 방음부스 신규 맞춤 제작·설치 · 슈퍼싱글" })
@@ -6527,6 +6557,12 @@ function qiGuideText(d){
   var out = ["[베오방음] 방음부스 " + (d.kind || "견적서") + " 안내"];
   var spec = String(d.spec || "").trim() || String(((d.items || [])[0] || {}).spec || "").trim();
   if (spec) out.push("· 사양: " + qiClean(spec).trim());
+  if (d.qtype === "이전설치"){
+    var fp = qiClean(d.fromPlace || "").trim();
+    var tp = qiClean(d.place || "").trim();
+    if (fp && fp !== "-") out.push("· 해체 주소: " + fp);
+    if (tp && tp !== "-") out.push("· 설치 주소: " + tp);
+  }
   if (t.disc){
     out.push("· 정상가: " + qiNum(t.totalBefore) + "원 (부가세 포함)");
     out.push("· " + (d.discLabel || "대표 특별 할인") + ": −" + qiNum(t.disc) + "원");
