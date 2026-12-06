@@ -3919,7 +3919,6 @@ function rebuild(){
      안쪽 벽면·안쪽 문이 그 자리에 그대로 남습니다. */
   parts.innerDoor = null;
   parts.innerDoorPivot = null;
-  parts.innerDoorPivots = [];
   if (dblFace('front')){
     const fd = wallDesc(doorName);
     const ig = new THREE.Group();
@@ -3929,8 +3928,7 @@ function rebuild(){
     booth.add(ig);
     const ipv = buildInnerDoor(ig, doorOpen);
     parts.innerDoor = ig;
-    parts.innerDoorPivot = ipv[0] || null;
-    parts.innerDoorPivots = ipv;
+    parts.innerDoorPivot = ipv;
   }
 
   // 바닥 (강화마루)
@@ -4187,102 +4185,79 @@ function buildInnerDoor(g, o){
   trans.castShadow = true; trans.receiveShadow = true;
   g.add(trans);
 
-  /* 문짝 — 슈퍼싱글 플러스·더블은 **2짝**(좌우 경첩, 가운데 8mm 틈, 손잡이 마주 봄),
-     그 밖의 등급은 지금처럼 1짝입니다. 쇼룸(showroom-beta.js buildDoor)과 같은 방식입니다. */
-  const dbl = state.model === 'ssp' || state.model === 'db';
-  const leafH = o.h - jamb - transH + 0.004 - 0.006;
-  const glassH = 1.30;
-  const pivots = [];
+  // 문짝
+  const leafW = o.w - 0.03, leafH = o.h - jamb - transH + 0.004 - 0.006;
+  const pivot = new THREE.Group();
+  pivot.position.set(pivotX, 0.012, zLeaf);
+  g.add(pivot);
 
-  /* 문짝 한 장 — 경첩(pivot)을 문틀 안쪽에 두고 문짝이 ext 방향(+1 오른쪽 · -1 왼쪽)으로
-     뻗습니다. 손잡이는 경첩 반대쪽(자유단)이라 두 짝이면 가운데에서 마주 봅니다. */
-  function addLeaf(ext, leafW, glassW, hingeX){
-    const pivot = new THREE.Group();
-    pivot.position.set(hingeX, 0.012, zLeaf);
-    g.add(pivot);
+  const glassW = 0.30, glassH = 1.30;
+  const holeCx = dir * 0.02;
+  const holeCy = -leafH/2 + 0.34 + glassH/2;
+  const holes = [{ x0: holeCx - glassW/2, y0: holeCy - glassH/2, w: glassW, h: glassH }];
+  const leaf = holePanel(leafW, leafH, 0.046, holes, white);
+  leaf.position.set(dir * leafW/2, leafH/2, 0);
+  leaf.traverse(o => { if (o.isMesh){ o.castShadow = false; o.receiveShadow = false; } });
+  pivot.add(leaf);
 
-    const holeCx = ext * 0.02;
-    const holeCy = -leafH/2 + 0.34 + glassH/2;
-    const holes = [{ x0: holeCx - glassW/2, y0: holeCy - glassH/2, w: glassW, h: glassH }];
-    const leaf = holePanel(leafW, leafH, 0.046, holes, white);
-    leaf.position.set(ext * leafW/2, leafH/2, 0);
-    leaf.traverse(o => { if (o.isMesh){ o.castShadow = false; o.receiveShadow = false; } });
-    pivot.add(leaf);
+  // 유리창틀 · 유리
+  const gFrameTop = new THREE.Mesh(new THREE.BoxGeometry(glassW + 0.028, 0.016, 0.052), gasket);
+  gFrameTop.position.set(holeCx, holeCy + glassH/2 + 0.005, 0);
+  leaf.add(gFrameTop);
+  const gFrameBot = gFrameTop.clone();
+  gFrameBot.position.set(holeCx, holeCy - glassH/2 - 0.005, 0);
+  leaf.add(gFrameBot);
+  const gFrameL = new THREE.Mesh(new THREE.BoxGeometry(0.016, glassH + 0.026, 0.052), gasket);
+  gFrameL.position.set(holeCx - glassW/2 - 0.005, holeCy, 0);
+  leaf.add(gFrameL);
+  const gFrameR = gFrameL.clone();
+  gFrameR.position.set(holeCx + glassW/2 + 0.005, holeCy, 0);
+  leaf.add(gFrameR);
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(glassW - 0.002, glassH - 0.002), glassMaterial());
+  glass.position.set(holeCx, holeCy, 0.004);
+  glass.renderOrder = 4;
+  glass.userData.doorGlass = true;
+  leaf.add(glass);
+  const glass2 = glass.clone();
+  glass2.rotation.y = Math.PI;
+  glass2.position.z = -0.004;
+  glass2.userData.doorGlass = true;
+  leaf.add(glass2);
 
-    // 유리창틀 · 유리
-    const gFrameTop = new THREE.Mesh(new THREE.BoxGeometry(glassW + 0.028, 0.016, 0.052), gasket);
-    gFrameTop.position.set(holeCx, holeCy + glassH/2 + 0.005, 0);
-    leaf.add(gFrameTop);
-    const gFrameBot = gFrameTop.clone();
-    gFrameBot.position.set(holeCx, holeCy - glassH/2 - 0.005, 0);
-    leaf.add(gFrameBot);
-    const gFrameL = new THREE.Mesh(new THREE.BoxGeometry(0.016, glassH + 0.026, 0.052), gasket);
-    gFrameL.position.set(holeCx - glassW/2 - 0.005, holeCy, 0);
-    leaf.add(gFrameL);
-    const gFrameR = gFrameL.clone();
-    gFrameR.position.set(holeCx + glassW/2 + 0.005, holeCy, 0);
-    leaf.add(gFrameR);
-    const glass = new THREE.Mesh(new THREE.PlaneGeometry(glassW - 0.002, glassH - 0.002), glassMaterial());
-    glass.position.set(holeCx, holeCy, 0.004);
-    glass.renderOrder = 4;
-    glass.userData.doorGlass = true;
-    leaf.add(glass);
-    const glass2 = glass.clone();
-    glass2.rotation.y = Math.PI;
-    glass2.position.z = -0.004;
-    glass2.userData.doorGlass = true;
-    leaf.add(glass2);
+  // 손잡이 (안쪽에서 잡는 면 = 2중 벽 안쪽 면)
+  const handle = new THREE.Group();
+  const hx = dir * (leafW - 0.105);
+  const plate = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.20, 0.007), metalMat());
+  plate.position.set(hx, 1.02, 0.028);
+  plate.castShadow = true;
+  handle.add(plate);
+  const lever = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.019, 0.021), metalMat());
+  lever.position.set(dir * (leafW - 0.155), 1.045, 0.043);
+  lever.castShadow = true;
+  handle.add(lever);
+  const plate2 = plate.clone(); plate2.position.z = -0.028;
+  handle.add(plate2);
+  const lever2 = lever.clone(); lever2.position.z = -0.043;
+  handle.add(lever2);
+  pivot.add(handle);
 
-    // 손잡이 (안쪽에서 잡는 면 = 2중 벽 안쪽 면)
-    const handle = new THREE.Group();
-    const hx = ext * (leafW - 0.105);
-    const plate = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.20, 0.007), metalMat());
-    plate.position.set(hx, 1.02, 0.028);
-    plate.castShadow = true;
-    handle.add(plate);
-    const lever = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.019, 0.021), metalMat());
-    lever.position.set(ext * (leafW - 0.155), 1.045, 0.043);
-    lever.castShadow = true;
-    handle.add(lever);
-    const plate2 = plate.clone(); plate2.position.z = -0.028;
-    handle.add(plate2);
-    const lever2 = lever.clone(); lever2.position.z = -0.043;
-    handle.add(lever2);
-    pivot.add(handle);
+  // 경첩 (문틀 쪽 고정 경첩 + 문짝 경첩) — 안쪽 면 쪽으로 붙어 보이게
+  [0.3, 1.0, 1.68].forEach(y => {
+    const h = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.105, 0.024), metalMat());
+    h.position.set(dir * 0.004, y, 0.024);
+    h.castShadow = true;
+    pivot.add(h);
+  });
 
-    // 경첩 (문틀 쪽 고정 경첩 + 문짝 경첩) — 안쪽 면 쪽으로 붙어 보이게
-    [0.3, 1.0, 1.68].forEach(y => {
-      const h = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.105, 0.024), metalMat());
-      h.position.set(ext * 0.004, y, 0.024);
-      h.castShadow = true;
-      pivot.add(h);
-    });
-
-    /* 열림 방향 — 경첩은 바깥 문과 같은 기둥이지만 회전은 반대(안쪽). 정확히 90°. */
-    pivot.userData.dir = -ext;
-    pivot.userData.openAngle = OPEN_IN;
-    pivot.rotation.y = state.open ? -ext * OPEN_IN : 0;
-    pivots.push(pivot);
-    return pivot;
-  }
-
-  if (dbl){
-    /* 두 짝 — 문틀 안쪽 폭을 반으로 나눠 좌우 경첩에 한 장씩. 가운데 8mm 는 서로 닿지 않는 틈. */
-    const leafW2 = (o.w / 2 - 0.016) - 0.004;
-    const glassW2 = Math.min(0.28, Math.max(0.16, leafW2 - 0.13));
-    addLeaf(1, leafW2, glassW2, o.x0 + 0.016);
-    addLeaf(-1, leafW2, glassW2, o.x0 + o.w - 0.016);
-  } else {
-    addLeaf(dir, o.w - 0.03, 0.30, pivotX);
-  }
-
-  const pivot = pivots[0];
+  /* 열림 방향 — 경첩은 바깥 문과 같은 기둥이지만 회전은 반대(안쪽). 정확히 90°. */
+  pivot.userData.dir = -dir;
+  pivot.userData.openAngle = OPEN_IN;
+  pivot.rotation.y = state.open ? -dir * OPEN_IN : 0;
   g.userData.innerDoorPivot = pivot;
-  g.userData.innerDoorPivots = pivots;
 
   // 문 위 아트보드 마감 (2중 벽 안쪽 면 기준)
   addDoorHeadFinish(g, o, zFace + 0.0012);
-  return pivots;
+  return pivot;
 }
 
 /* ---- 문 (바깥으로 열림 · 바깥 기준 좌/우경첩) ---- */
@@ -5899,16 +5874,14 @@ function frame(nowT){
       doorsMoving = true;
     }
   }
-  if (parts.innerDoorPivots && parts.innerDoorPivots.length){
-    /* 안쪽 문 — 2중 벽 등급은 두 짝이 각자 경첩을 축으로 함께 열립니다 */
-    parts.innerDoorPivots.forEach(pv => {
-      const ang = pv.userData.openAngle || DOOR_OPEN;
-      const target = state.open ? pv.userData.dir * ang : 0;
-      if (Math.abs(pv.rotation.y - target) > 0.0015){
-        pv.rotation.y += (target - pv.rotation.y) * 0.16;
-        doorsMoving = true;
-      }
-    });
+  if (parts.innerDoorPivot){
+    const pv = parts.innerDoorPivot;
+    const ang = pv.userData.openAngle || DOOR_OPEN;
+    const target = state.open ? pv.userData.dir * ang : 0;
+    if (Math.abs(pv.rotation.y - target) > 0.0015){
+      pv.rotation.y += (target - pv.rotation.y) * 0.16;
+      doorsMoving = true;
+    }
   }
   if (doorsMoving) shadowDirty = true;
   /* 캐릭터는 자세가 바뀐 직후 잠깐만 움직입니다 — 유휴에는 프레임을 그리지 않습니다 */
