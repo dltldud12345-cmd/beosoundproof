@@ -97,7 +97,7 @@ const BOOTHS = [
   {
     key:'custom', idx:'04', en:'BESPOKE', name:'나만의 커스텀',
     feature:'규격·구성 맞춤 설계 · 상담 후 제작',
-    w:2.20, d:2.40, art:'#3A2E22', slat:'#C9A45A', floor:'#C6A47E',
+    w:2.00, d:2.20, art:'#3A2E22', slat:'#C9A45A', floor:'#C6A47E',
     temp:3400, hinge:1, setup:'custom', doorX:0,
     size:'내 공간에 맞춰',
     tags:['규격 맞춤','문·시창 위치','1:1 설계 상담'],
@@ -106,7 +106,7 @@ const BOOTHS = [
     link:'configurator-beta.html?model=custom',
     cta:'나만의 부스 커스텀 시작하기',
     tag:'맞춤 설계',
-    x:6.15, z:-1.95, yaw:-0.55, base:0, zone:'#C9A45A', camX:0.20, lookX:0.0, viewAz:-0.70
+    x:5.95, z:-1.90, yaw:-0.55, base:0, zone:'#C9A45A', camX:0.20, lookX:0.0, viewAz:-0.70
   }
 ];
 
@@ -701,8 +701,9 @@ function studioMonitor(parent, x, z, rotY = 0, s = 1){
 /* ---------- 프로듀서 믹싱 데스크 · 콘솔 ---------- */
 function buildConsole(root){
   const g = new THREE.Group();
-  g.position.set(5.62, ROOM.floorY, -1.35);
-  g.rotation.y = -1.16;
+  g.position.set(2.05, ROOM.floorY, 3.25);
+  g.rotation.y = -0.12;
+  g.scale.setScalar(0.9);
   root.add(g);
   world.console = g;
 
@@ -1104,7 +1105,7 @@ function buildWorld(){
   buildBackWall(root);
   buildSideWalls(root);
   buildStage(root);
-  buildConsole(root);
+  /* 믹싱 콘솔은 4기 라인업에서 04 자리를 비켜 주고, 쇼룸 전경이 비지 않게 잠시 내린다 */
   buildRack(root);
   buildSynth(root);
   buildShelf(root);
