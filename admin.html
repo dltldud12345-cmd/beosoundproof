@@ -203,6 +203,33 @@
   .sp.on[data-st="reserved"]{background:#F1EEFB;border-color:#C4B5FD;color:#5B3FB8}
   .sp.on[data-st="done"]{background:var(--ink);border-color:var(--ink);color:#fff}
   .stage-bar{display:flex;gap:4px;flex-wrap:nowrap;margin-top:10px;width:100%;max-width:100%;min-width:0}
+
+  /* 🛡️ 고객 케어 센터 — 신규설치 탭 상단 큰 진입 카드 (2026-12-06) */
+  .care-hero{
+    display:flex;align-items:center;gap:14px;padding:15px 16px;margin-bottom:12px;border-radius:18px;
+    background:linear-gradient(135deg,#14171A 0%,#20302D 58%,#1E7564 100%);color:#fff;
+    box-shadow:0 14px 30px -22px rgba(20,23,26,.9);
+  }
+  .care-hero:active{transform:translateY(1px)}
+  .care-hero .ic{
+    flex:0 0 auto;width:54px;height:54px;border-radius:16px;display:grid;place-items:center;font-size:27px;
+    background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);
+  }
+  .care-hero .tx{flex:1 1 auto;min-width:0}
+  .care-hero .tx b{display:block;font-size:17px;font-weight:800;letter-spacing:-.03em}
+  .care-hero .tx span{display:block;margin-top:3px;font-size:12px;font-weight:600;color:#B7C5C2;line-height:1.5}
+  .care-hero .go{
+    flex:0 0 auto;font-size:12.5px;font-weight:800;white-space:nowrap;
+    background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.24);border-radius:999px;padding:7px 12px;
+  }
+  .abtn.carelink{background:#6B2224;border-color:#6B2224;color:#fff}
+  @media (max-width:480px){
+    .care-hero{gap:11px;padding:13px 13px}
+    .care-hero .ic{width:46px;height:46px;border-radius:14px;font-size:23px}
+    .care-hero .tx b{font-size:15.5px}
+    .care-hero .tx span{font-size:11.5px}
+    .care-hero .go{display:none}
+  }
   .stage-bar .sp{flex:0 0 auto;min-width:0;padding:6px 9px;font-size:12.5px;letter-spacing:-.02em;white-space:nowrap;text-align:center}
   .stage-tag{font-size:11px;font-weight:800;padding:3px 8px;border-radius:7px;background:var(--accent-t);color:var(--accent-d)}
   .stage-tag[data-st="talk"]{background:var(--blue-bg);color:var(--blue)}
@@ -3314,6 +3341,12 @@ function openContractModal(q){
       : '<div class="empty">' + (base.length ? "조건에 맞는 요청이 없습니다." : (isNewTab ? "신규 부스 견적 요청이 없습니다." : "이전설치 견적 요청이 없습니다.")) + '</div>';
 
     app.innerHTML = ''
+      + (isNewTab ? '<a class="care-hero" href="care-admin.html">'
+          + '<span class="ic">🛡️</span>'
+          + '<span class="tx"><b>고객 케어 센터</b>'
+          + '<span>계약 · 입금 · 시공 3단계 안내 문구와 케어 문서를 고객별로 한 번에</span></span>'
+          + '<span class="go">바로 열기 →</span>'
+          + '</a>' : '')
       + '<div class="kpi-row">' + kpis + '</div>'
       + '<div class="toolbar">'
       + '  <div class="search-wrap">'
@@ -3482,6 +3515,7 @@ function openContractModal(q){
       + (isNewTab ? '    <a class="abtn" href="configurator.html?' + simQ + '" target="_blank" rel="noopener">🎨 시뮬레이터</a>' : '')
       + (isNewTab ? '    <a class="abtn" href="' + esc(blueprintUrlFor(q)) + '" target="_blank" rel="noopener">📐 이 치수로 도면 열기</a>' : '')
       + (isNewTab ? '    <button type="button" class="abtn" data-qcalc="' + esc(q.id) + '">🧮 단가 계산</button>' : '')
+      + (isNewTab ? '    <a class="abtn carelink" href="care-admin.html?id=' + encodeURIComponent(q.id) + '">🛡️ 고객 케어</a>' : '')
       + '    <button type="button" class="abtn" data-qquote="' + esc(q.id) + '">📝 간단 견적 복사</button>'
       + '    <button type="button" class="abtn" data-qconfirm="' + esc(q.id) + '">📗 예약 확정 복사</button>'
       + '    <button type="button" class="abtn" data-qdoc="' + esc(q.id) + '">📄 견적서 · 계약서</button>'

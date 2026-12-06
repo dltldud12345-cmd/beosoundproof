@@ -1,0 +1,1129 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>고객 케어 센터 · 베오방음 관리자</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#14171A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="고객 케어">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2314171A'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle'%3E%F0%9F%9B%A1%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<style>
+  :root{
+    --ink:#14171A; --ink2:#2E353B; --body:#4B555D; --muted:#778087;
+    --line:#E3DDD3; --line2:#EFEAE2; --bg:#F4F0E8; --paper:#fff; --soft:#FAF8F4;
+    --accent:#2E9C86; --accent-d:#1E7564; --accent-t:#E7F3F0;
+    --care:#6B2224; --care2:#9A6A5C; --care-t:#F7EEE9;
+    --warn:#B94A2F; --warn-bg:#FDF0EC;
+    --blue:#2563EB; --blue-bg:#EFF6FF; --amber:#8A5A00; --amber-bg:#FFF7E6;
+    --shadow:0 1px 2px rgba(20,23,26,.04), 0 8px 24px -16px rgba(20,23,26,.14);
+    --pad-x:16px;
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%;overflow-x:clip}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Pretendard",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;
+    font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased;
+    word-break:keep-all;overflow-wrap:break-word;
+    padding-bottom:calc(28px + env(safe-area-inset-bottom));
+  }
+  a{color:inherit;text-decoration:none}
+  button,input,select{font:inherit;color:inherit}
+  button{cursor:pointer}
+  img{display:block;max-width:100%}
+
+  /* ---------- top bar ---------- */
+  .top{
+    position:sticky;top:0;z-index:30;padding-top:env(safe-area-inset-top);
+    background:rgba(255,255,255,.94);
+    -webkit-backdrop-filter:saturate(160%) blur(12px);backdrop-filter:saturate(160%) blur(12px);
+    border-bottom:1px solid var(--line);
+  }
+  .top-in{max-width:1020px;margin:0 auto;padding:10px var(--pad-x);display:flex;align-items:center;gap:10px}
+  .tback{
+    flex:0 0 auto;width:38px;height:38px;border-radius:11px;border:1px solid var(--line);
+    background:#fff;display:grid;place-items:center;font-size:17px;color:var(--ink2);
+  }
+  .tb-title{flex:1 1 auto;min-width:0}
+  .tb-title b{display:block;font-size:16px;font-weight:800;letter-spacing:-.03em}
+  .tb-title span{display:block;font-size:11.5px;font-weight:600;color:var(--muted);margin-top:1px}
+  .tb-act{flex:0 0 auto;display:flex;gap:6px}
+  .tbtn{
+    height:38px;padding:0 12px;border-radius:11px;border:1px solid var(--line);background:#fff;
+    font-size:12.5px;font-weight:800;color:var(--ink2);display:inline-flex;align-items:center;gap:5px;
+  }
+  .tbtn:active{transform:translateY(1px)}
+  .tbtn.dark{background:var(--ink);border-color:var(--ink);color:#fff}
+
+  main{max-width:1020px;margin:0 auto;padding:14px var(--pad-x) 8px}
+
+  /* ---------- hero ---------- */
+  .hero{
+    position:relative;overflow:hidden;border-radius:20px;background:var(--ink);color:#fff;
+    padding:18px 18px 17px;margin-bottom:12px;
+    box-shadow:0 12px 30px -20px rgba(20,23,26,.7);
+  }
+  .hero::after{
+    content:"";position:absolute;right:-40px;top:-40px;width:190px;height:190px;border-radius:50%;
+    background:radial-gradient(circle,rgba(46,156,134,.34),rgba(46,156,134,0) 68%);
+  }
+  .hero .k{font-size:10px;font-weight:800;letter-spacing:.22em;color:#8FD6C6}
+  .hero h1{margin:7px 0 0;font-size:21px;font-weight:800;letter-spacing:-.035em;line-height:1.35}
+  .hero p{margin:7px 0 0;font-size:12.5px;line-height:1.6;color:#B9C2C6;max-width:52ch}
+  .hero .flow{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;position:relative;z-index:1}
+  .hero .flow span{
+    font-size:11.5px;font-weight:700;color:#D7E3E0;background:rgba(255,255,255,.09);
+    border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:5px 10px;
+  }
+  .hero .flow i{font-style:normal;color:#6E7A7E;align-self:center;font-size:11px}
+
+  /* ---------- KPI ---------- */
+  .kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin-bottom:11px}
+  .kpi{
+    background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 11px 9px;text-align:left;min-width:0;
+  }
+  .kpi[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-t);box-shadow:inset 0 0 0 1px var(--accent)}
+  .kpi .kl{font-size:11px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi[aria-pressed="true"] .kl{color:var(--accent-d)}
+  .kpi .kv{margin-top:2px;font-size:20px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1.2}
+  .kpi.due .kv{color:var(--warn)}
+  .kpi.due[aria-pressed="true"]{border-color:#F3CFC6;background:var(--warn-bg);box-shadow:inset 0 0 0 1px #F3CFC6}
+
+  /* ---------- toolbar ---------- */
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+  .search{flex:1 1 240px;position:relative}
+  .search input{
+    width:100%;height:42px;border:1px solid var(--line);border-radius:12px;background:#fff;
+    padding:0 36px 0 14px;font-size:14px;
+  }
+  .search input:focus{outline:0;border-color:var(--accent)}
+  .search .clr{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--muted);font-size:16px;padding:4px 6px;display:none}
+  .search .clr.show{display:block}
+  .sel{
+    height:42px;border:1px solid var(--line);border-radius:12px;background:#fff;padding:0 10px;font-size:13px;font-weight:700;color:var(--ink2);
+  }
+
+  /* ---------- card ---------- */
+  .grid{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+  .cust{
+    background:#fff;border:1px solid var(--line);border-radius:18px;padding:15px;box-shadow:var(--shadow);
+    min-width:0;max-width:100%;
+  }
+  .cust.focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-t),var(--shadow)}
+  .c-top{display:flex;align-items:flex-start;gap:9px;flex-wrap:wrap;padding-bottom:11px;border-bottom:1px solid var(--line2)}
+  .c-name{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:1 1 auto;min-width:0}
+  .c-name b{font-size:17.5px;font-weight:800;letter-spacing:-.03em}
+  .pill{font-size:11.5px;font-weight:800;border-radius:999px;padding:3.5px 9px;border:1px solid transparent;white-space:nowrap}
+  .pill.contract{background:var(--amber-bg);border-color:#F2C877;color:var(--amber)}
+  .pill.paid{background:var(--blue-bg);border-color:#93C5FD;color:var(--blue)}
+  .pill.done{background:var(--ink);border-color:var(--ink);color:#fff}
+  .pill.dday{background:var(--accent-t);border-color:#A9D9CE;color:var(--accent-d)}
+  .pill.dday.soon{background:var(--warn-bg);border-color:#F3CFC6;color:var(--warn)}
+  .c-tel{font-size:12.5px;font-weight:800;color:var(--accent-d);background:var(--accent-t);padding:4px 10px;border-radius:999px;white-space:nowrap}
+  .c-meta{width:100%;font-size:11.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .c-meta .id{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;background:var(--soft);padding:1px 6px;border-radius:6px;border:1px solid var(--line2)}
+
+  .c-now{
+    margin-top:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+    background:var(--soft);border:1px solid var(--line2);border-radius:11px;padding:8px 11px;font-size:12.5px;
+  }
+  .c-now .lab{font-size:10.5px;font-weight:800;letter-spacing:.1em;color:var(--care2)}
+  .c-now b{font-weight:800;color:var(--ink)}
+
+  .c-info{display:grid;grid-template-columns:96px minmax(0,1fr);gap:5px 12px;margin-top:11px;font-size:12.8px}
+  .c-info dt{font-size:11.5px;font-weight:700;color:var(--muted);padding-top:2px}
+  .c-info dd{margin:0;font-weight:600;color:var(--ink2);line-height:1.5;min-width:0}
+  .c-info dd small{display:block;font-weight:500;font-size:11.5px;color:var(--muted);margin-top:1px}
+  .c-info dd .lnk{color:var(--accent-d);font-weight:800;font-size:11.5px;margin-left:5px;white-space:nowrap}
+  .c-info .opt{font-weight:600}
+  .c-info .opt span{display:inline-block;background:var(--soft);border:1px solid var(--line2);border-radius:7px;padding:1px 7px;margin:0 4px 4px 0;font-size:11.5px;font-weight:700;color:var(--ink2)}
+
+  /* ---------- care steps ---------- */
+  .steps{margin-top:13px;display:grid;gap:7px}
+  .step{
+    display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:4px 11px;align-items:center;
+    border:1px solid var(--line2);border-radius:13px;padding:9px 11px;background:#fff;
+  }
+  .step.on{border-color:#BFE3DA;background:linear-gradient(180deg,#F6FCFA,#fff)}
+  .step.due{border-color:#F3CFC6;background:linear-gradient(180deg,#FFF9F7,#fff)}
+  .step .n{
+    grid-row:1 / span 2;width:36px;height:36px;border-radius:11px;display:grid;place-items:center;
+    font-size:12.5px;font-weight:800;letter-spacing:-.02em;background:var(--soft);color:var(--muted);border:1px solid var(--line2);
+  }
+  .step.on .n{background:var(--accent);border-color:var(--accent);color:#fff}
+  .step.due .n{background:var(--care);border-color:var(--care);color:#fff}
+  .step .t{min-width:0}
+  .step .t b{display:block;font-size:13.5px;font-weight:800;letter-spacing:-.02em}
+  .step .t span{display:block;font-size:11.5px;color:var(--muted);font-weight:600;margin-top:1px}
+  .step .st{grid-column:2;display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:11.5px;font-weight:700;color:var(--muted)}
+  .step .st .ok{color:var(--accent-d)}
+  .step input[type="datetime-local"]{
+    border:1px solid var(--line);border-radius:8px;background:#fff;padding:3px 6px;font-size:11.5px;font-weight:700;color:var(--ink2);
+  }
+  .step .acts{grid-column:3;grid-row:1 / span 2;display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end;align-items:center}
+  .abtn{
+    display:inline-flex;align-items:center;justify-content:center;gap:4px;
+    height:34px;padding:0 11px;border-radius:10px;border:1px solid var(--line);background:#fff;
+    font-size:12px;font-weight:800;color:var(--ink2);white-space:nowrap;
+  }
+  .abtn:active{transform:translateY(1px)}
+  .abtn.solid{background:var(--accent);border-color:var(--accent);color:#fff}
+  .abtn.care{background:var(--care);border-color:var(--care);color:#fff}
+  .abtn.ghost{background:var(--soft)}
+  .abtn .ck{font-size:12px}
+
+  .c-foot{display:flex;flex-wrap:wrap;gap:6px;margin-top:11px;padding-top:11px;border-top:1px solid var(--line2)}
+  .c-foot .abtn{flex:0 1 auto}
+  .c-foot .save{margin-left:auto;font-size:11px;font-weight:700;color:var(--muted);align-self:center}
+  .c-foot .save.srv{color:var(--accent-d)}
+
+  .empty{background:#fff;border:1px dashed var(--line);border-radius:16px;padding:40px 16px;text-align:center;color:var(--muted);font-size:14px}
+  .empty b{display:block;color:var(--ink);font-size:15px;margin-bottom:6px}
+
+  /* ---------- login gate ---------- */
+  .gate{max-width:420px;margin:34px auto;background:#fff;border:1px solid var(--line);border-radius:20px;padding:26px 22px;box-shadow:var(--shadow);text-align:center}
+  .gate .ic{font-size:32px}
+  .gate h2{margin:10px 0 0;font-size:19px;font-weight:800;letter-spacing:-.03em}
+  .gate p{margin:8px 0 0;font-size:13px;color:var(--body);line-height:1.65}
+  .gate input{
+    width:100%;height:46px;margin-top:16px;border:1px solid var(--line);border-radius:12px;padding:0 14px;font-size:14px;
+  }
+  .gate button{
+    width:100%;height:46px;margin-top:9px;border:0;border-radius:12px;background:var(--ink);color:#fff;font-size:14.5px;font-weight:800;
+  }
+  .gate .msg{min-height:18px;margin-top:9px;font-size:12.5px;font-weight:700;color:var(--warn)}
+  .gate a.mini{display:inline-block;margin-top:12px;font-size:12.5px;font-weight:800;color:var(--accent-d)}
+
+  .loading{padding:40px 0;text-align:center;color:var(--muted);font-size:13.5px;font-weight:700}
+  .toast{
+    position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,14px);
+    background:var(--ink);color:#fff;font-size:13px;font-weight:700;padding:11px 16px;border-radius:12px;
+    opacity:0;pointer-events:none;transition:.18s;z-index:60;max-width:calc(100% - 28px);
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .more{display:flex;justify-content:center;padding:6px 0 4px}
+  .more button{height:44px;min-width:200px;border:1px solid var(--line);border-radius:12px;background:#fff;font-weight:800;font-size:13px;color:var(--accent-d)}
+
+  @media (max-width:720px){
+    .kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .kpis .kpi:nth-child(4){grid-column:span 1}
+    .hero h1{font-size:19px}
+    .c-info{grid-template-columns:1fr;gap:1px;font-size:13px}
+    .c-info dt{margin-top:7px;font-size:11px}
+    .step{grid-template-columns:32px minmax(0,1fr);gap:3px 9px;padding:9px 10px}
+    .step .n{width:32px;height:32px;grid-row:1;border-radius:10px}
+    .step .st{grid-column:2}
+    .step .acts{grid-column:1 / -1;grid-row:auto;justify-content:flex-start;margin-top:7px}
+    .step .acts .abtn{flex:1 1 auto}
+    .c-foot .save{width:100%;margin-left:0;text-align:right}
+  }
+  @media (max-width:390px){
+    .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .kpis .kpi:nth-child(5){grid-column:1 / -1}
+    .tb-title span{display:none}
+  }
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="top-in">
+    <a class="tback" href="admin.html" aria-label="관리자로 돌아가기">←</a>
+    <div class="tb-title"><b>🛡️ 고객 케어 센터</b><span>신규설치 고객 · 계약 → 입금 → 시공 3단계 발송</span></div>
+    <div class="tb-act">
+      <button type="button" class="tbtn" id="btn-refresh">↻ 새로고침</button>
+      <a class="tbtn dark" href="admin.html">관리자</a>
+    </div>
+  </div>
+</div>
+
+<main id="app"><div class="loading">불러오는 중…</div></main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  var SB = {
+    url: "https://jbqilpvxdzizumjvzgvm.supabase.co",
+    key: "sb_publishable_4JZK0mjoMFnkU8A_QbW-Iw_hcd_F3ce"
+  };
+  var KEY_RELOC = "beo_relocation_admin_key";
+  var PIPE_KEY  = "beo-pipeline-v1";
+  var CARE_KEY  = "beo-care-v1";
+  var CAP_KEY   = "beo-pipeline-db-cap";
+  var DOC_URL   = "care-doc.html";
+  var V         = "20261206a";
+
+  /* 관리자 admin.html 과 같은 진행 단계 (화면 5단계 ↔ DB status 3종) */
+  var STAGES = [
+    { v: "new",      label: "신규",       db: "new" },
+    { v: "talk",     label: "상담중",     db: "contacted" },
+    { v: "deposit",  label: "계약금 입금", db: "contacted" },
+    { v: "reserved", label: "예약중",     db: "contacted" },
+    { v: "done",     label: "설치 완료",   db: "done" }
+  ];
+  var STAGE_BY_V = {};
+  STAGES.forEach(function(s){ STAGE_BY_V[s.v] = s; });
+
+  /* 대표 지시(#12068) — 계약 중 / 입금 완료 / 시공 완료 */
+  var PHASES = [
+    { k: "contract", label: "계약 중",   stages: ["new", "talk"] },
+    { k: "paid",     label: "입금 완료", stages: ["deposit", "reserved"] },
+    { k: "done",     label: "시공 완료", stages: ["done"] }
+  ];
+  function phaseOf(stage){
+    for (var i = 0; i < PHASES.length; i++){
+      if (PHASES[i].stages.indexOf(stage) !== -1) return PHASES[i];
+    }
+    return PHASES[0];
+  }
+  /* 3단계 고객 케어 — 각 단계가 어느 진행 상태에서 나가는지 */
+  var CARE = [
+    { k: 1, code: "01", title: "웰컴 가이드",           when: "계약 당일",     phase: "contract", doc: "welcome" },
+    { k: 2, code: "02", title: "최종 도면 · 3D 확인서", when: "착공 5~7일 전", phase: "paid",     doc: "confirm" },
+    { k: 3, code: "03", title: "완료 · A/S 보증서",     when: "시공 완료 당일", phase: "done",     doc: "complete" }
+  ];
+
+  var ARTBOARD_LABEL = { beige:"연베이지", white:"화이트", gray_l:"라이트그레이", charcoal:"차콜", black:"블랙",
+    beige_d:"진베이지", gray_d:"진그레이", orange:"오렌지", melon:"메론", green:"그린", sky:"스카이블루", blue:"블루", pink:"핑크" };
+  var SLAT_LABEL = { oak:"내추럴 오크", walnut:"미디엄 월넛", white:"화이트", whitewash:"화이트워시",
+    maple:"메이플", teak:"티크", ash:"애쉬 오크", dark:"다크 월넛" };
+  var FLOOR_LABEL = { oak:"멜로우 오크", pine:"화이트 파인" };
+  var WALL_LABEL = { left:"좌측", back:"후면", right:"우측", front:"앞면" };
+  var DOOR_LABEL = { left:"좌측 구석", center:"가운데", right:"우측 구석" };
+  var WIN_LABEL = { none:"없음", "600x800":"600×800", "800x800":"800×800", "1200x800":"1200×800", double1200:"이중창 1200" };
+  var GRADE_LABEL = { ss:"슈퍼싱글", ssp:"슈퍼싱글 플러스", db:"더블" };
+  var BP_GRADE_Q = { ss:"single", ssp:"plus", db:"double" };
+  var PAY_OPTS = ["카드결제","세금계산서","현금영수증","현금결제"];
+
+  /* ================= 저장 ================= */
+  function readJSON(key, def){
+    try { return JSON.parse(localStorage.getItem(key) || "null") || def; } catch(e){ return def; }
+  }
+  function writeJSON(key, val){ try { localStorage.setItem(key, JSON.stringify(val)); } catch(e){} }
+  function readPipe(){ return readJSON(PIPE_KEY, {}); }
+  function pipeOf(id){ return readPipe()[String(id)] || {}; }
+  function readCare(){ return readJSON(CARE_KEY, {}); }
+  function careOf(id){ return readCare()[String(id)] || {}; }
+  function setCare(id, k, val){
+    var o = readCare(); var kk = String(id);
+    o[kk] = Object.assign({}, o[kk] || {});
+    o[kk]["s" + k] = val || "";
+    o[kk].at = new Date().toISOString();
+    writeJSON(CARE_KEY, o);
+  }
+  function memoSaveCap(){
+    try {
+      var v = localStorage.getItem(CAP_KEY) || "";
+      /* 서버에 수정 액션이 아직 없어도 하루 뒤에는 다시 확인한다 —
+         나중에 RPC 가 열리면 손댈 것 없이 그때부터 서버로 저장된다. */
+      if (v === "none"){
+        var at = Number(localStorage.getItem(CAP_KEY + "-at") || 0);
+        if (!at || Date.now() - at > 24 * 3600 * 1000) return "";
+      }
+      return v;
+    } catch(e){ return ""; }
+  }
+  function memoSaveMark(v){
+    try {
+      localStorage.setItem(CAP_KEY, v);
+      localStorage.setItem(CAP_KEY + "-at", String(Date.now()));
+    } catch(e){}
+  }
+  function savedKey(){ try { return localStorage.getItem(KEY_RELOC) || ""; } catch(e){ return ""; } }
+  function saveKey(k){ try { localStorage.setItem(KEY_RELOC, k); } catch(e){} }
+
+  /* ================= Supabase ================= */
+  function rpc(name, body){
+    return fetch(SB.url + "/rest/v1/rpc/" + name, {
+      method: "POST",
+      headers: { "apikey": SB.key, "Authorization": "Bearer " + SB.key, "Content-Type": "application/json" },
+      body: JSON.stringify(body || {}),
+      cache: "no-store"
+    }).then(function(res){
+      return res.text().then(function(t){
+        var d = null; try { d = t ? JSON.parse(t) : null; } catch(e){}
+        if (!res.ok) throw new Error((d && (d.message || d.error)) || ("요청 실패 (" + res.status + ")"));
+        return d;
+      });
+    });
+  }
+
+  /* ================= 표시 도우미 ================= */
+  function esc(v){
+    return String(v == null ? "" : v).replace(/[&<>"']/g, function(c){
+      return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c];
+    });
+  }
+  function digits(v){ return String(v || "").replace(/[^0-9]/g, ""); }
+  function won(v){ return (v === "" || v == null || isNaN(v)) ? "—" : Number(v).toLocaleString("ko-KR") + "원"; }
+  function num(v){ return Number(v || 0).toLocaleString("ko-KR"); }
+  function mm(v){ return v ? Number(v).toLocaleString("ko-KR") : ""; }
+  var WD = ["일","월","화","수","목","금","토"];
+  function fmtDate(s){
+    if (!s) return "";
+    var d = new Date(s);
+    if (isNaN(d.getTime())) return "";
+    var o = new Date(d.getTime() + 9 * 3600 * 1000);
+    return o.getUTCFullYear() + "." + String(o.getUTCMonth()+1).padStart(2,"0") + "." + String(o.getUTCDate()).padStart(2,"0")
+      + " " + String(o.getUTCHours()).padStart(2,"0") + ":" + String(o.getUTCMinutes()).padStart(2,"0");
+  }
+  function validDay(v){
+    var s = String(v == null ? "" : v).trim();
+    var m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return "";
+    var y = +m[1], mo = +m[2], d = +m[3];
+    var dt = new Date(y, mo - 1, d);
+    if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return "";
+    return m[1] + "-" + m[2] + "-" + m[3];
+  }
+  function fmtDay(s){
+    var v = validDay(s);
+    if (!v) return "";
+    var p = v.split("-");
+    var dt = new Date(+p[0], +p[1] - 1, +p[2]);
+    return p[0] + "." + p[1] + "." + p[2] + " (" + WD[dt.getDay()] + ")";
+  }
+  function parseDayLocal(s){ /* "2026-12-18" → 로컬 자정 */
+    var v = validDay(s); if (!v) return null;
+    var p = v.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]);
+  }
+  function addDays(s, n){
+    var d = parseDayLocal(s); if (!d) return "";
+    d.setDate(d.getDate() + n);
+    return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+  }
+  function todayLocal(){
+    var d = new Date(new Date().getTime() + 9 * 3600 * 1000);
+    return d.getUTCFullYear() + "-" + String(d.getUTCMonth()+1).padStart(2,"0") + "-" + String(d.getUTCDate()).padStart(2,"0");
+  }
+  function daysBetween(a, b){ /* b - a (일) */
+    var d1 = parseDayLocal(a), d2 = parseDayLocal(b);
+    if (!d1 || !d2) return null;
+    return Math.round((d2 - d1) / 86400000);
+  }
+  function dLabel(installDate){
+    var n = daysBetween(todayLocal(), installDate);
+    if (n == null) return "";
+    if (n === 0) return "D-DAY";
+    return n > 0 ? "D-" + n : "D+" + Math.abs(n);
+  }
+  function nowLocalInput(){
+    var d = new Date(new Date().getTime() + 9 * 3600 * 1000);
+    return d.getUTCFullYear() + "-" + String(d.getUTCMonth()+1).padStart(2,"0") + "-" + String(d.getUTCDate()).padStart(2,"0")
+      + "T" + String(d.getUTCHours()).padStart(2,"0") + ":" + String(d.getUTCMinutes()).padStart(2,"0");
+  }
+  function stampFromInput(v){
+    var m = String(v || "").match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+    if (!m) return "";
+    return m[1] + "-" + m[2] + "-" + m[3] + " " + m[4] + ":" + m[5];
+  }
+  function inputFromStamp(s){
+    var m = String(s || "").match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
+    return m ? (m[1] + "-" + m[2] + "-" + m[3] + "T" + m[4] + ":" + m[5]) : "";
+  }
+  function normalizePay(v){
+    var s = String(v == null ? "" : v).trim();
+    if (!s) return "";
+    if (/현금영수증/.test(s)) return "현금영수증";
+    if (/세금계산서/.test(s)) return "세금계산서";
+    if (/카드/.test(s)) return "카드결제";
+    if (/현금결제/.test(s)) return "현금결제";
+    return s;
+  }
+  function vatRateFor(pay){ return normalizePay(pay) === "현금결제" ? 0 : 0.1; }
+
+  /* ================= 견적 읽기 (admin.html 과 같은 규칙) ================= */
+  function parseMemo(raw){
+    var lines = String(raw || "").split(/\r?\n/);
+    var out = { stage:"", install:"", money:"", pay:"", sim:null, simUrl:"", bpUrl:"", category:"", note:"",
+                care:{ 1:"", 2:"", 3:"" }, rest:[] };
+    lines.forEach(function(line){
+      var t = line.trim();
+      if (t.indexOf("[구분]") === 0) out.category = t.replace("[구분]", "").trim();
+      else if (t.indexOf("[진행]") === 0) out.stage = t.replace("[진행]", "").trim();
+      else if (t.indexOf("[설치일]") === 0) out.install = t.replace("[설치일]", "").trim();
+      else if (t.indexOf("[금액]") === 0) out.money = t.replace("[금액]", "").trim();
+      else if (t.indexOf("[결제·증빙]") === 0) out.pay = t.replace("[결제·증빙]", "").trim();
+      else if (t.indexOf("[케어1]") === 0) out.care[1] = t.replace("[케어1]", "").trim();
+      else if (t.indexOf("[케어2]") === 0) out.care[2] = t.replace("[케어2]", "").trim();
+      else if (t.indexOf("[케어3]") === 0) out.care[3] = t.replace("[케어3]", "").trim();
+      else if (t.indexOf("[SIM_SPEC]") === 0){
+        try { out.sim = JSON.parse(t.replace("[SIM_SPEC]", "").trim()); } catch(e){ out.sim = null; }
+      }
+      else if (t.indexOf("[시뮬레이터]") === 0) out.simUrl = t.replace("[시뮬레이터]", "").trim();
+      else if (t.indexOf("[설계도]") === 0) out.bpUrl = t.replace("[설계도]", "").trim();
+      else out.rest.push(line);
+    });
+    out.note = out.rest.join("\n").trim();
+    return out;
+  }
+  function isNewBooth(q){ return String(q.brand || "").indexOf("[신규부스]") === 0; }
+  function effectiveQuote(q){
+    var ov = pipeOf(q.id).ov;
+    if (!ov) return q;
+    return Object.assign({}, q, ov);
+  }
+  function stageOf(q){
+    var p = pipeOf(q.id);
+    if (p.stage && STAGE_BY_V[p.stage]) return p.stage;
+    var tag = parseMemo(q.memo).stage;
+    if (tag){
+      var hit = STAGES.filter(function(s){ return s.label === tag; })[0];
+      if (hit) return hit.v;
+    }
+    if ((q.status || "new") === "done") return "done";
+    if (q.status === "contacted") return "talk";
+    return "new";
+  }
+  function installOf(q){
+    var p = pipeOf(q.id);
+    var has = Object.prototype.hasOwnProperty;
+    var date = has.call(p, "installDate") ? String(p.installDate || "") : "";
+    var time = has.call(p, "installTime") ? String(p.installTime || "") : "";
+    if (!has.call(p, "installDate")){
+      var t = parseMemo(q.memo).install;
+      if (t){
+        var m = t.match(/^(\d{4}-\d{2}-\d{2})\s*(.*)$/);
+        if (m){ date = m[1]; if (!has.call(p, "installTime")) time = m[2] || ""; }
+      }
+    }
+    return { date: validDay(date) ? date : "", time: time };
+  }
+  function payOf(q){
+    var p = pipeOf(q.id);
+    if (Object.prototype.hasOwnProperty.call(p, "pay")) return normalizePay(p.pay);
+    var pay2 = normalizePay(parseMemo(q.memo).pay);
+    if (pay2) return pay2;
+    var m = String(q.memo || "").match(/\[결제·증빙\]\s*([^\n\r]+)/);
+    return m ? normalizePay(m[1]) : "";
+  }
+  function moneyOf(q){
+    var p = pipeOf(q.id);
+    var rate = vatRateFor(payOf(q));
+    var has = function(k){ return Object.prototype.hasOwnProperty.call(p, k); };
+    var rnd = function(v){ return (v === "" || v == null || isNaN(Number(v))) ? "" : Math.round(Number(v)); };
+    var tag = parseMemo(q.memo).money;
+    var mSupply = null, mTotal = null, mDeposit = null;
+    if (tag){
+      var ms = tag.match(/(?:공급가액|공급가)\s*([\d,]+)/);
+      var mt = tag.match(/(?:합계|총)\s*([\d,]+)/);
+      var md = tag.match(/계약금\s*([\d,]+)/);
+      if (ms) mSupply = Number(ms[1].replace(/,/g, ""));
+      if (mt) mTotal = Number(mt[1].replace(/,/g, ""));
+      if (md) mDeposit = Number(md[1].replace(/,/g, ""));
+    }
+    var total = "", vat = "", supply = "", base = "";
+    var hasLocal = has("supply") || has("total") || has("amtBase");
+    var hasS = has("supply") && p.supply !== "" && p.supply != null;
+    var hasT = has("total") && p.total !== "" && p.total != null;
+    var wantBase = has("amtBase") ? String(p.amtBase || "") : "";
+    var useTotal = (wantBase === "total") || (wantBase !== "supply" && !hasS && hasT);
+    if (useTotal && hasT){
+      total = rnd(p.total); vat = rate === 0 ? 0 : Math.round(total / 11); supply = total - vat; base = "total";
+    } else if (hasS){
+      supply = rnd(p.supply); vat = rate === 0 ? 0 : Math.round(supply * rate); total = supply + vat; base = "supply";
+    } else if (hasT){
+      total = rnd(p.total); vat = rate === 0 ? 0 : Math.round(total / 11); supply = total - vat; base = "total";
+    } else if (!hasLocal && mSupply != null && !isNaN(mSupply)){
+      supply = Math.round(mSupply);
+      total = (mTotal != null && !isNaN(mTotal)) ? Math.round(mTotal) : supply + (rate === 0 ? 0 : Math.round(supply * rate));
+      vat = total - supply;
+      base = (mTotal != null && !isNaN(mTotal)) ? "total" : "supply";
+    } else if (!hasLocal && mTotal != null && !isNaN(mTotal)){
+      total = Math.round(mTotal); vat = rate === 0 ? 0 : Math.round(total / 11); supply = total - vat; base = "total";
+    }
+    if (!base) base = wantBase === "total" ? "total" : "supply";
+    var deposit = has("deposit") ? rnd(p.deposit) : (mDeposit != null && !isNaN(mDeposit) ? Math.round(mDeposit) : "");
+    var balance = (total !== "" && deposit !== "") ? Math.max(0, total - deposit) : null;
+    return { supply: supply, vat: vat, total: total, deposit: deposit, balance: balance, base: base };
+  }
+  function boothLabel(v){
+    var s = String(v == null ? "" : v).trim();
+    if (!s) return "";
+    if (s === "싱글") return "슈퍼싱글";
+    if (s === "싱글플러스" || s === "슈퍼싱글플러스") return "슈퍼싱글 플러스";
+    return s;
+  }
+  function gradeOf(q){
+    var pm = parseMemo(q.memo);
+    if (pm.sim && pm.sim.model && GRADE_LABEL[pm.sim.model]) return GRADE_LABEL[pm.sim.model];
+    var t = String(q.brand || "").replace(/^\[신규부스\]\s*/, "");
+    var b = boothLabel(q.booth_type);
+    if (/더블|프리미어/.test(b + t)) return "더블";
+    if (/플러스/.test(b + t)) return "슈퍼싱글 플러스";
+    if (/싱글/.test(b + t)) return "슈퍼싱글";
+    return b || t || "";
+  }
+  function careOfQuote(q, k){
+    /* 이 기기 저장이 있으면 우선, 없으면 메모의 [케어] 태그 */
+    var local = careOf(q.id)["s" + k] || "";
+    if (local) return local;
+    return parseMemo(q.memo).care[k] || "";
+  }
+  function expectStage(q){
+    var ph = phaseOf(stageOf(q));
+    var k = ph.k === "contract" ? 1 : (ph.k === "paid" ? 2 : 3);
+    for (var i = 1; i <= k; i++){
+      if (!careOfQuote(q, i)) return i;
+    }
+    return 0;
+  }
+  function careState(q){
+    var st = stageOf(q);
+    var ph = phaseOf(st);
+    var next = expectStage(q);
+    return { stage: st, phase: ph, next: next };
+  }
+  function addrOf(q){
+    var region = String(q.to_region || "");
+    var fl = String(q.to_floor || "").replace(/\s*층$/, "");
+    var parts = [region];
+    /* 주소에 이미 층수가 적혀 있으면 또 붙이지 않는다 (예: '…상가 2층' + '2층') */
+    if (fl && region.indexOf(fl + "층") === -1 && region.indexOf(fl + "F") === -1) parts.push(fl + "층");
+    if (q.to_elevator) parts.push("엘리베이터 " + q.to_elevator);
+    return parts.filter(Boolean).join(" · ");
+  }
+  function naverMapUrl(addr){ return "https://map.naver.com/p/search/" + encodeURIComponent(addr || ""); }
+
+  /* ================= 고객별 링크 (실제 도면 · 3D) ================= */
+  function simOf(q){
+    var pm = parseMemo(q.memo);
+    var sim = pm.sim || null;
+    if (!sim && (q.width_mm || q.depth_mm)){
+      sim = { w: q.width_mm, d: q.depth_mm };
+    }
+    return sim;
+  }
+  function queryOf(pairs){
+    return pairs.filter(function(p){ return p[1] !== undefined && p[1] !== null && p[1] !== ""; })
+      .map(function(p){ return p[0] + "=" + encodeURIComponent(p[1]); }).join("&");
+  }
+  function blueprintUrl(q){
+    var sim = simOf(q) || {};
+    var w = Number(q.width_mm || sim.w || 0);
+    var d = Number(q.depth_mm || sim.d || 0);
+    var h = Number(q.height_mm || 0);
+    var qs = queryOf([
+      ["w", w || ""], ["d", d || ""], ["h", h || ""], ["ds", "front"],
+      ["gr", BP_GRADE_Q[sim.model]],
+      ["da", sim.door], ["hg", sim.hg], ["lf", sim.sp],
+      ["lm", sim.light === "rail_u" ? "rail_u" : (sim.light === "rail" ? "rail" : "cob")],
+      ["ws", sim.win], ["wc", sim.win && sim.win !== "none" ? 1 : ""], ["wn", sim.wp],
+      ["bb", sim.ab ? (ARTBOARD_LABEL[sim.ab] || sim.ab) : ""],
+      ["sl", sim.sl ? (SLAT_LABEL[sim.sl] || sim.sl) : ""],
+      ["fl", sim.fl ? (FLOOR_LABEL[sim.fl] || sim.fl) : ""],
+      ["from", "care"]
+    ]);
+    return "https://beosoundproof.com/blueprint.html" + (qs ? "?" + qs : "");
+  }
+  function simulatorUrl(q){
+    var sim = simOf(q) || {};
+    var qs = queryOf([
+      ["sim", "1"], ["w", sim.w], ["d", sim.d],
+      ["gr", sim.model], ["da", sim.door], ["hg", sim.hg], ["lf", sim.sp],
+      ["lm", sim.light === "rail_u" ? "rail_u" : (sim.light === "rail" ? "rail" : "cob")],
+      ["ws", sim.win && sim.win !== "none" ? sim.win : ""], ["wc", sim.win && sim.win !== "none" ? 1 : ""], ["wn", sim.wp],
+      ["bb", sim.ab ? (ARTBOARD_LABEL[sim.ab] || sim.ab) : ""],
+      ["sl", sim.sl ? (SLAT_LABEL[sim.sl] || sim.sl) : ""],
+      ["fl", sim.fl ? (FLOOR_LABEL[sim.fl] || sim.fl) : ""]
+    ]);
+    return "https://beosoundproof.com/configurator.html" + (qs ? "?" + qs : "");
+  }
+  function docUrl(q, k){ return DOC_URL + "?id=" + encodeURIComponent(q.id) + "&stage=" + k + "&v=" + V; }
+
+  /* ================= 고객 정보 (자동 기입) ================= */
+  function infoOf(q){
+    var e = effectiveQuote(q);
+    var pm = parseMemo(e.memo);
+    var sim = pm.sim || {};
+    var inst = installOf(e);
+    var money = moneyOf(e);
+    var opts = [];
+    if (sim.win && sim.win !== "none") opts.push("시창 " + (WIN_LABEL[sim.win] || sim.win) + (sim.wp ? " · " + (WALL_LABEL[sim.wp] || sim.wp) : ""));
+    if (sim.ab) opts.push("아트보드 " + (ARTBOARD_LABEL[sim.ab] || sim.ab));
+    if (sim.sl) opts.push("라인타공 " + (SLAT_LABEL[sim.sl] || sim.sl) + (sim.sp ? " · " + (WALL_LABEL[sim.sp] || sim.sp) + " 1면" : ""));
+    if (sim.fl) opts.push("마루 " + (FLOOR_LABEL[sim.fl] || sim.fl));
+    if (sim.light) opts.push(sim.light === "cob" || !sim.light ? "COB 매립등 2구" : (sim.light === "rail_u" ? "레일등 ㄷ자" : "레일등"));
+    else opts.push("천장 클라우드 중앙등");
+    if (sim.pr === "in") opts.push("프로젝트창 포함");
+    if (sim.door) opts.push("도어 " + (DOOR_LABEL[sim.door] || sim.door));
+    if (pm.pay || payOf(e)) opts.push("결제 " + (payOf(e) || pm.pay));
+    var size = [e.width_mm, e.depth_mm, e.height_mm].filter(function(v){ return !!v; })
+      .map(function(v){ return mm(v); }).join(" × ");
+    return {
+      name: e.customer_name || "성함 미기재",
+      phone: e.customer_phone || "",
+      addr: addrOf(e),
+      grade: gradeOf(e),
+      size: size ? size + " ㎜" : "규격 미기재",
+      opts: opts,
+      install: inst,
+      money: money,
+      pay: payOf(e),
+      created: e.created_at,
+      memo: pm.note,
+      sim: sim
+    };
+  }
+
+  /* ================= 발송 멘트 ================= */
+  function msgOf(q, k){
+    var i = infoOf(q);
+    var name = (i.name && i.name !== "성함 미기재") ? i.name : "고객";
+    var instTxt = i.install.date ? fmtDay(i.install.date) + (i.install.time ? " " + i.install.time : "") : "일정 협의 중";
+    var lines = [];
+    if (k === 1){
+      lines.push("[베오방음] " + name + " 고객님, 계약해 주셔서 감사합니다.");
+      lines.push("");
+      lines.push("확정 사양과 진행 일정, 시공 전 준비 사항을 정리한 웰컴 안내서를 보내드립니다.");
+      lines.push("");
+      if (i.grade || i.size) lines.push("· 확정 사양 — " + [i.grade, i.size].filter(Boolean).join(" / "));
+      lines.push("· 설치 예정 — " + instTxt);
+      if (i.money.total !== "") lines.push("· 계약 금액 — " + won(i.money.total) + " (부가세 포함)" + (i.money.deposit !== "" ? " · 계약금 " + won(i.money.deposit) : ""));
+      if (i.addr) lines.push("· 현장 — " + i.addr);
+      lines.push("");
+      lines.push("시공 전까지 엘리베이터 반입, 주차, 부스 자리 정리만 미리 확인해 주시면 됩니다.");
+      lines.push("궁금한 점은 언제든 010-3001-5906으로 연락 주세요.");
+      lines.push("");
+      lines.push("베오방음");
+    } else if (k === 2){
+      var reply = i.install.date ? addDays(i.install.date, -5) : "";
+      lines.push("[베오방음] " + name + " 고객님, 착공 전 최종 확인서 보내드립니다.");
+      lines.push("");
+      lines.push(instTxt.slice(0, instTxt.indexOf(" ") > 0 ? instTxt.indexOf(" ") : instTxt.length) + " 시공 예정이고, "
+        + (reply ? fmtDay(reply) + "까지" : "착공 5일 전까지") + " 수정 요청이 없으면 아래 사양 그대로 자재 재단이 시작됩니다.");
+      lines.push("");
+      lines.push("· 평면 도면 — " + blueprintUrl(q));
+      lines.push("· 3D 예상 뷰 — " + simulatorUrl(q));
+      lines.push("");
+      lines.push("문 열림 방향(바깥 열림 · 좌경첩)과 시창 위치를 먼저 봐 주세요.");
+      lines.push("콘센트는 후면 벽 하단 1구이고, 유선 랜선은 같은 구멍으로 함께 들어갑니다. 공유기에서 부스 안 장비 자리까지 닿는 길이로 준비해 주세요.");
+      lines.push("");
+      lines.push("바꾸실 항목이 있으면 이 문자에 답 주시면 됩니다.");
+      lines.push("베오방음 010-3001-5906");
+    } else {
+      var start = i.install.date || todayLocal();
+      var end = addDays(start, 365) ? addDays(addDays(start, 365), -1) : "";
+      lines.push("[베오방음] " + name + " 고객님, 시공이 끝났습니다.");
+      lines.push("");
+      lines.push("완료 사진과 검수 결과, 관리 방법과 무상 A/S 안내를 정리해 보내드립니다.");
+      lines.push("");
+      lines.push("· 무상 A/S — 설치일(" + fmtDay(start) + ")부터 1년" + (end ? " · " + fmtDay(end) + "까지" : ""));
+      lines.push("· 대상 — 문 처짐, 틈새 벌어짐, 실리콘 들뜸, 조명·콘센트 불량");
+      lines.push("· 접수 — 010-3001-5906 (사진 함께 보내주시면 빠릅니다)");
+      lines.push("");
+      lines.push("첫 2~3일은 환기, 물걸레 대신 마른 천, 습도 40~60%만 지켜 주세요.");
+      lines.push("");
+      lines.push("베오방음");
+    }
+    return lines.join("\n");
+  }
+
+  /* ================= 서버 저장 (메모 [케어] 태그) — 실패하면 이 기기 저장 ================= */
+  function memoWithCare(q, k, stamp){
+    var raw = String(q.memo || "").split(/\r?\n/).filter(function(l){
+      return l.trim().indexOf("[케어" + k + "]") !== 0;
+    }).join("\n").trim();
+    var body = stamp ? (raw ? raw + "\n" : "") + "[케어" + k + "] " + stamp + (raw ? "" : "")
+                     : raw;
+    if (!stamp){
+      return raw;
+    }
+    return body.slice(0, 2000);
+  }
+  function buildPatch(q, memo){
+    var e = effectiveQuote(q);
+    var inst = installOf(e);
+    var m = moneyOf(e);
+    var st = stageOf(e);
+    return {
+      id: e.id,
+      customer_name: e.customer_name || "",
+      customer_phone: e.customer_phone || "",
+      booth_type: e.booth_type || "",
+      brand: e.brand || "",
+      width_mm: e.width_mm || null,
+      depth_mm: e.depth_mm || null,
+      height_mm: e.height_mm || null,
+      from_region: e.from_region || "",
+      from_floor: e.from_floor || "",
+      from_elevator: e.from_elevator || "",
+      to_region: e.to_region || "",
+      to_floor: e.to_floor || "",
+      to_elevator: e.to_elevator || "",
+      status: (STAGE_BY_V[st] || STAGE_BY_V.new).db,
+      install_date: validDay(inst.date) || "",
+      install_time: inst.time || "",
+      pay: payOf(e) || "",
+      total: m.total === "" ? null : m.total,
+      vat: m.vat === "" ? null : m.vat,
+      supply: m.supply === "" ? null : m.supply,
+      deposit: m.deposit === "" ? null : m.deposit,
+      memo: memo
+    };
+  }
+  var UPDATE_ROUTES = [
+    { key: "relocation_admin", call: function(key, payload){ return rpc("relocation_admin", { p_key: key, p_action: "update", p_payload: payload }); } },
+    { key: "relocation_admin_update", call: function(key, payload){ return rpc("relocation_admin_update", { p_key: key, p_payload: payload }); } },
+    { key: "quote_admin", call: function(key, payload){ return rpc("quote_admin", { p_key: key, p_action: "update", p_payload: payload }); } }
+  ];
+  function pushMemo(q, memo, cb){
+    var key = savedKey();
+    var cap = memoSaveCap();
+    if (!key || cap === "none"){ cb(false); return; }
+    var payload = buildPatch(q, memo);
+    var routes = cap ? UPDATE_ROUTES.filter(function(r){ return r.key === cap; }) : UPDATE_ROUTES;
+    if (!routes.length) routes = UPDATE_ROUTES;
+    var step = function(i){
+      if (i >= routes.length){ memoSaveMark("none"); cb(false); return; }
+      routes[i].call(key, payload).then(function(res){
+        if (res && res.ok){ memoSaveMark(routes[i].key); q.memo = memo; cb(true); return; }
+        if (res && res.error === "unauthorized"){ memoSaveMark("none"); cb(false); return; }
+        step(i + 1);
+      }).catch(function(){ step(i + 1); });
+    };
+    step(0);
+  }
+
+  /* ================= 상태 ================= */
+  var state = {
+    quotes: [],
+    phase: "all",
+    dueOnly: false,
+    query: "",
+    limit: 30,
+    focusId: ""
+  };
+  var app = document.getElementById("app");
+
+  function toast(msg){
+    var el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function(){ el.classList.remove("show"); }, 2400);
+  }
+  function copyText(text, okMsg){
+    var done = function(){ toast(okMsg || "복사했습니다"); };
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done).catch(function(){ fallback(); });
+    } else fallback();
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.top = "-1000px";
+      document.body.appendChild(ta); ta.focus(); ta.select();
+      try { document.execCommand("copy"); done(); } catch(e){ toast("복사하지 못했습니다 — 길게 눌러 선택해 주세요"); }
+      document.body.removeChild(ta);
+    }
+  }
+
+  /* ================= 렌더 ================= */
+  function renderLoading(msg){
+    app.innerHTML = '<div class="loading">' + esc(msg || "불러오는 중…") + '</div>';
+  }
+  function renderGate(msg){
+    app.innerHTML =
+      '<div class="gate">'
+      + '<div class="ic">🛡️</div>'
+      + '<h2>고객 케어 센터</h2>'
+      + '<p>신규설치 고객의 계약 · 입금 · 시공 정보를 그대로 불러와 3단계 케어를 보냅니다.<br>관리자 키가 필요합니다.</p>'
+      + '<input id="gate-key" type="password" placeholder="관리자 키 입력" autocomplete="off">'
+      + '<button type="button" id="gate-go">고객 케어 열기</button>'
+      + '<div class="msg" id="gate-msg">' + esc(msg || "") + '</div>'
+      + '<a class="mini" href="admin.html">관리자에서 먼저 로그인하면 이 기기에서 바로 열립니다 →</a>'
+      + '</div>';
+    var input = document.getElementById("gate-key");
+    var go = function(){
+      var k = (input.value || "").trim();
+      if (!k){ document.getElementById("gate-msg").textContent = "관리자 키를 입력해 주세요."; return; }
+      document.getElementById("gate-msg").textContent = "확인 중…";
+      loadAll(k, function(ok, err){
+        if (ok){ saveKey(k); render(); }
+        else document.getElementById("gate-msg").textContent = err || "관리자 키가 맞지 않습니다.";
+      });
+    };
+    document.getElementById("gate-go").addEventListener("click", go);
+    input.addEventListener("keydown", function(e){ if (e.key === "Enter") go(); });
+    input.focus();
+  }
+
+  function loadAll(key, cb){
+    rpc("relocation_admin", { p_key: key, p_action: "list" }).then(function(r){
+      if (!r || !r.ok){
+        var err = (r && r.error) || "불러오지 못했습니다";
+        if (r && r.error === "unauthorized"){
+          try { localStorage.removeItem(KEY_RELOC); } catch(e){}
+        }
+        if (cb) return cb(false, err === "unauthorized" ? "관리자 키가 맞지 않습니다." : err);
+        renderGate(err === "unauthorized" ? "관리자 키가 만료되었거나 맞지 않습니다." : err);
+        return;
+      }
+      state.quotes = (Array.isArray(r.quotes) ? r.quotes : []).filter(isNewBooth);
+      if (cb) return cb(true);
+      render();
+    }).catch(function(e){
+      if (cb) return cb(false, e.message);
+      app.innerHTML = '<div class="empty"><b>불러오지 못했습니다</b>' + esc(e.message) + '</div>';
+    });
+  }
+
+  function counts(){
+    var out = { all: state.quotes.length, contract: 0, paid: 0, done: 0, due: 0 };
+    state.quotes.forEach(function(q){
+      var c = careState(q);
+      out[c.phase.k] = (out[c.phase.k] || 0) + 1;
+      if (c.next) out.due++;
+    });
+    return out;
+  }
+
+  function render(){
+    var c = counts();
+    var kpis = [
+      { k: "all", label: "신규설치 전체", n: c.all },
+      { k: "contract", label: "계약 중", n: c.contract },
+      { k: "paid", label: "입금 완료", n: c.paid },
+      { k: "done", label: "시공 완료", n: c.done },
+      { k: "due", label: "발송 대기", n: c.due, due: true }
+    ].map(function(x){
+      return '<button type="button" class="kpi' + (x.due ? " due" : "") + '" data-kpi="' + x.k + '" aria-pressed="'
+        + ((x.k === "due" ? state.dueOnly : (state.phase === x.k)) ? "true" : "false") + '">'
+        + '<div class="kl">' + x.label + '</div><div class="kv">' + x.n + '</div></button>';
+    }).join("");
+
+    var q = state.query.trim().toLowerCase();
+    var list = state.quotes.filter(function(quote){
+      var cs = careState(quote);
+      if (state.phase !== "all" && cs.phase.k !== state.phase) return false;
+      if (state.dueOnly && !cs.next) return false;
+      if (!q) return true;
+      var i = infoOf(quote);
+      return [i.name, i.phone, i.addr, quote.brand, quote.booth_type, quote.memo, quote.id, i.grade]
+        .join(" ").toLowerCase().indexOf(q) !== -1;
+    });
+    list.sort(function(a, b){
+      var ia = installOf(a).date || "", ib = installOf(b).date || "";
+      if (ia && ib && ia !== ib) return ia < ib ? -1 : 1;
+      if (ia && !ib) return -1;
+      if (!ia && ib) return 1;
+      return String(b.created_at || "").localeCompare(String(a.created_at || "")) < 0 ? -1 : 1;
+    });
+
+    var shown = list.slice(0, state.limit);
+    var body = shown.length
+      ? shown.map(cardHtml).join("")
+        + (list.length > shown.length
+          ? '<div class="more"><button type="button" data-more="1">더 보기 (' + shown.length + ' / ' + list.length + ')</button></div>'
+          : "")
+      : '<div class="empty"><b>' + (state.quotes.length ? "조건에 맞는 고객이 없습니다" : "신규설치 고객이 없습니다") + '</b>'
+        + (state.quotes.length ? "검색어나 필터를 바꿔 보세요." : "admin.html 신규설치 탭에서 견적이 접수되면 여기에 자동으로 나타납니다.") + '</div>';
+
+    app.innerHTML =
+      '<section class="hero">'
+      + '<div class="k">BEO CUSTOMER CARE · 신규설치</div>'
+      + '<h1>계약부터 시공 완료까지, 세 번의 안내</h1>'
+      + '<p>견적 데이터에서 고객 정보를 그대로 불러옵니다. 단계에 맞는 안내 문구를 복사해 보내고, 발송 여부만 눌러 기록하세요.</p>'
+      + '<div class="flow">'
+      + '<span>01 웰컴 가이드 · 계약 당일</span><i>→</i>'
+      + '<span>02 최종 도면·확인서 · 착공 5~7일 전</span><i>→</i>'
+      + '<span>03 완료·A/S 보증서 · 시공 완료 당일</span>'
+      + '</div></section>'
+      + '<div class="kpis">' + kpis + '</div>'
+      + '<div class="toolbar">'
+      + '  <div class="search"><input id="q" type="search" placeholder="고객명 · 연락처 · 주소 · 규격 검색" value="' + esc(state.query) + '">'
+      + '  <button type="button" class="clr' + (state.query ? " show" : "") + '" id="q-clr" aria-label="지우기">×</button></div>'
+      + '  <select class="sel" id="sort-note" aria-label="정렬 기준" disabled><option>설치일 임박순</option></select>'
+      + '</div>'
+      + '<div class="grid">' + body + '</div>';
+
+    bind();
+    if (state.focusId){
+      var el = app.querySelector('[data-cid="' + state.focusId + '"]');
+      if (el){ el.classList.add("focus"); el.scrollIntoView({ block: "center" }); }
+    }
+  }
+
+  function stepHtml(q, cs, care){
+    var doneAt = careOfQuote(q, care.k);
+    var isDone = !!doneAt;
+    var cls = isDone ? "on" : (cs.next === care.k ? "due" : "");
+    var canCopy = true;
+    var note = isDone
+      ? '<span class="ok">✓ 발송 완료</span><input type="datetime-local" data-when="' + esc(q.id) + ':' + care.k + '" value="' + esc(inputFromStamp(doneAt)) + '">'
+      : (cs.next === care.k ? '<span style="color:var(--warn)">지금 보낼 차례</span>' : '<span>' + esc(care.when) + ' 기준</span>');
+    return '<div class="step ' + cls + '">'
+      + '<div class="n">' + care.code + '</div>'
+      + '<div class="t"><b>' + esc(care.title) + '</b><span>' + esc(care.when) + '</span></div>'
+      + '<div class="st">' + note + '</div>'
+      + '<div class="acts">'
+      + '<button type="button" class="abtn ' + (isDone ? "ghost" : "solid") + '" data-toggle="' + esc(q.id) + ':' + care.k + '">'
+      + (isDone ? "✓ 기록됨" : "발송 완료") + '</button>'
+      + (canCopy ? '<button type="button" class="abtn" data-copy="' + esc(q.id) + ':' + care.k + '">멘트 복사</button>' : "")
+      + '<a class="abtn care" href="' + docUrl(q, care.k) + '">문서</a>'
+      + '</div></div>';
+  }
+
+  function cardHtml(q){
+    var cs = careState(q);
+    var i = infoOf(q);
+    var phasePill = '<span class="pill ' + cs.phase.k + '">' + cs.phase.label + '</span>';
+    var dlab = i.install.date ? dLabel(i.install.date) : "";
+    var dnum = i.install.date ? daysBetween(todayLocal(), i.install.date) : null;
+    var ddayPill = dlab ? '<span class="pill dday' + (dnum != null && dnum <= 7 && dnum >= -3 ? " soon" : "") + '">' + dlab + '</span>' : "";
+    var nextCare = cs.next ? CARE[cs.next - 1] : null;
+    var nowRow = nextCare
+      ? '<div class="c-now"><span class="lab">지금 보낼 것</span><b>' + nextCare.code + ' ' + esc(nextCare.title) + '</b>'
+        + '<span style="color:var(--muted)">· ' + esc(nextCare.when) + '</span></div>'
+      : '<div class="c-now"><span class="lab">케어 발송</span><b>3단계 모두 발송 완료</b></div>';
+    var phone = digits(i.phone);
+    var moneyTxt = (i.money.total !== "")
+      ? won(i.money.total) + (i.money.deposit !== "" ? " · 계약금 " + won(i.money.deposit) + (i.money.balance != null ? " · 잔금 " + won(i.money.balance) : "") : "")
+      : "금액 미입력";
+    var savedServer = memoSaveCap() && memoSaveCap() !== "none";
+
+    return '<article class="cust" data-cid="' + esc(q.id) + '">'
+      + '<div class="c-top">'
+      + '  <div class="c-name"><b>' + esc(i.name) + '</b>' + phasePill + ddayPill + '</div>'
+      + (phone ? '<a class="c-tel" href="tel:' + phone + '">' + esc(i.phone) + '</a>' : '<span class="c-tel">연락처 없음</span>')
+      + '  <div class="c-meta"><span class="id">#' + esc(String(q.id || "").slice(0, 8).toUpperCase()) + '</span>'
+      + '    <span>접수 ' + esc(fmtDate(q.created_at)) + '</span>'
+      + (i.install.date ? '<span>설치 ' + esc(fmtDay(i.install.date)) + (i.install.time ? " " + esc(i.install.time) : " (시간 미정)") + '</span>' : '<span>설치일 미정</span>')
+      + '  </div>'
+      + '</div>'
+      + nowRow
+      + '<dl class="c-info">'
+      + '  <dt>설치 주소</dt><dd>' + (i.addr ? esc(i.addr) + '<a class="lnk" href="' + esc(naverMapUrl(i.addr)) + '" target="_blank" rel="noopener">지도</a>' : '<span style="color:var(--muted)">미기재</span>') + '</dd>'
+      + '  <dt>등급 · 규격</dt><dd>' + esc(i.grade || "—") + ' · ' + esc(i.size)
+      + (i.sim && i.sim.d ? '<small>시뮬레이터 사양 ' + esc(mm(i.sim.w)) + ' × ' + esc(mm(i.sim.d)) + '</small>' : '') + '</dd>'
+      + '  <dt>옵션</dt><dd class="opt">' + (i.opts.length ? i.opts.map(function(o){ return '<span>' + esc(o) + '</span>'; }).join("") : '<span style="color:var(--muted)">기본 사양</span>') + '</dd>'
+      + '  <dt>계약 · 입금</dt><dd>' + esc(moneyTxt) + (i.pay ? '<small>' + esc(i.pay) + ' · 진행 ' + esc((STAGE_BY_V[cs.stage] || {}).label || "") + '</small>' : '<small>진행 ' + esc((STAGE_BY_V[cs.stage] || {}).label || "") + '</small>') + '</dd>'
+      + '</dl>'
+      + '<div class="steps">' + CARE.map(function(c){ return stepHtml(q, cs, c); }).join("") + '</div>'
+      + '<div class="c-foot">'
+      + '  <a class="abtn" href="' + esc(blueprintUrl(q)) + '" target="_blank" rel="noopener">📐 도면</a>'
+      + '  <a class="abtn" href="' + esc(simulatorUrl(q)) + '" target="_blank" rel="noopener">🎨 3D</a>'
+      + (phone ? '<a class="abtn" href="sms:' + phone + '">💬 문자</a>' : '')
+      + '  <a class="abtn" href="' + docUrl(q, cs.next || 3) + '">📄 케어 문서</a>'
+      + '  <span class="save' + (savedServer ? " srv" : "") + '">' + (savedServer ? "저장 · Supabase" : "저장 · 이 기기") + '</span>'
+      + '</div>'
+      + '</article>';
+  }
+
+  function findQuote(id){
+    return state.quotes.filter(function(q){ return String(q.id) === String(id); })[0];
+  }
+
+  function bind(){
+    var q = document.getElementById("q");
+    if (q){
+      q.addEventListener("input", function(){
+        state.query = q.value; state.limit = 30;
+        var clr = document.getElementById("q-clr");
+        if (clr) clr.classList.toggle("show", !!q.value);
+        var pos = q.selectionStart;
+        render();
+        var nq = document.getElementById("q");
+        if (nq){ nq.focus(); try { nq.setSelectionRange(pos, pos); } catch(e){} }
+      });
+    }
+    var clr = document.getElementById("q-clr");
+    if (clr) clr.addEventListener("click", function(){ state.query = ""; render(); });
+
+    app.addEventListener("click", function(e){
+      var t = e.target.closest ? e.target.closest("[data-kpi],[data-toggle],[data-copy],[data-more]") : null;
+      if (!t) return;
+      if (t.hasAttribute("data-kpi")){
+        var k = t.getAttribute("data-kpi");
+        if (k === "due"){ state.dueOnly = !state.dueOnly; }
+        else { state.phase = (state.phase === k ? "all" : k); }
+        state.limit = 30;
+        render();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+      if (t.hasAttribute("data-more")){ state.limit += 30; render(); return; }
+      if (t.hasAttribute("data-copy")){
+        var p = t.getAttribute("data-copy").split(":");
+        var qq = findQuote(p[0]);
+        if (qq) copyText(msgOf(qq, Number(p[1])), CARE[Number(p[1]) - 1].title + " 안내 문구를 복사했습니다");
+        return;
+      }
+      if (t.hasAttribute("data-toggle")){
+        var pp = t.getAttribute("data-toggle").split(":");
+        var quote = findQuote(pp[0]); var stage = Number(pp[1]);
+        toggleCare(quote, stage, t);
+      }
+    });
+
+    app.addEventListener("change", function(e){
+      var el = e.target;
+      if (el && el.hasAttribute && el.hasAttribute("data-when")){
+        var p = el.getAttribute("data-when").split(":");
+        var quote = findQuote(p[0]); var st = Number(p[1]);
+        if (!quote) return;
+        var stamp = stampFromInput(el.value);
+        if (!stamp){ toast("날짜와 시간을 다시 확인해 주세요"); return; }
+        setCare(quote.id, st, stamp);
+        toast("발송 일시를 " + stamp + "로 저장했습니다");
+        render();
+      }
+    });
+  }
+
+  function toggleCare(q, stage, btn){
+    if (!q) return;
+    var cur = careOfQuote(q, stage);
+    if (cur){
+      setCare(q.id, stage, "");
+      toast(CARE[stage - 1].title + " 발송 기록을 지웠습니다");
+      render();
+      /* 서버 저장이 되는 경우에는 메모의 [케어] 태그도 같이 지운다 */
+      pushMemo(q, memoWithCare(q, stage, ""), function(){});
+      return;
+    }
+    var stamp = stampFromInput(nowLocalInput());
+    setCare(q.id, stage, stamp);
+    render();
+    var memo = memoWithCare(q, stage, stamp);
+    pushMemo(q, memo, function(ok){
+      toast(ok
+        ? CARE[stage - 1].title + " 발송 완료로 기록했습니다 (Supabase 저장)"
+        : CARE[stage - 1].title + " 발송 완료로 기록했습니다 (이 기기 저장)");
+      var save = app.querySelector('[data-cid="' + q.id + '"] .save');
+      if (save){
+        save.textContent = ok ? "저장 · Supabase" : "저장 · 이 기기";
+        save.classList.toggle("srv", !!ok);
+      }
+    });
+  }
+
+  /* ================= 시작 ================= */
+  document.getElementById("btn-refresh").addEventListener("click", function(){
+    var key = savedKey();
+    if (!key) return renderGate("");
+    renderLoading("새로고침 중…");
+    loadAll(key, function(ok, err){
+      if (ok){ render(); toast("새로고침했습니다"); }
+      else renderGate(err || "관리자 키가 만료되었습니다.");
+    });
+  });
+
+  (function boot(){
+    var m = (location.search || "").match(/[?&]id=([^&]+)/);
+    if (m) state.focusId = decodeURIComponent(m[1]);
+    var key = savedKey();
+    if (!key){ renderGate(""); return; }
+    renderLoading();
+    loadAll(key, function(ok, err){
+      if (ok) render();
+      else renderGate(err || "관리자 키가 만료되었습니다. 다시 입력해 주세요.");
+    });
+  })();
+})();
+</script>
+</body>
+</html>
