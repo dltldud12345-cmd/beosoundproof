@@ -278,6 +278,11 @@
   .chip input:checked+span .s{color:var(--accent-d)}
   .chip.big > span{flex-direction:column;align-items:flex-start;text-align:left;min-height:58px;padding:10px 13px;line-height:1.35}
   .chip.big > span b{font-size:14.5px;font-weight:800}
+  /* 등급은 구조·도어만 적고 한 줄씩 쌓는다 — 규격은 아래에서 따로 고른다 */
+  .chips.grades{display:grid;gap:8px}
+  .chips.sizes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  @media (min-width:720px){.chips.grades{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @media (max-width:359px){.chips.sizes{grid-template-columns:1fr}}
   .chip.off{opacity:.42;pointer-events:none}
   .chip.off > span{border-style:dashed;color:var(--muted);text-decoration:line-through}
   .combo .chip{flex:1 1 calc(50% - 4px)}
@@ -508,7 +513,7 @@
   <section class="intro" id="intro">
     <p class="eyebrow">New Booth Quote</p>
     <h1>새 방음부스,<br>고르고 보내주시면<br>견적서로 안내드립니다</h1>
-    <p class="lead">규격과 스타일, 설치 지역만 골라 주시면 확인 후 견적서로 안내드립니다. 같은 조건에서도 층수·문 위치·자재 일정에 따라 달라지는 부분은 견적서에 미리 적어 드립니다. 기본 포함 항목은 따로 값을 받지 않습니다.</p>
+    <p class="lead">등급과 규격, 스타일, 설치 지역만 골라 주시면 확인 후 견적서로 안내드립니다. 같은 조건에서도 층수·문 위치·자재 일정에 따라 달라지는 부분은 견적서에 미리 적어 드립니다. 기본 포함 항목은 따로 값을 받지 않습니다.</p>
     <ul class="facts">
       <li>기본 포함 6가지</li>
       <li>수도권 무료 실측 (선택)</li>
@@ -533,15 +538,27 @@
       </div>
     </section>
 
-    <!-- 01 규격 -->
+    <!-- 01 등급 (벽체 구조·도어만 — 규격과 무관) -->
+    <fieldset class="card" style="border:1px solid var(--line2);margin-inline:0;min-width:0">
+      <legend class="sr">등급 선택</legend>
+      <div class="step-h"><span class="n">1</span><b>등급 선택</b><span class="req">*</span></div>
+      <div class="chips grades" id="grade-chips">
+        <label class="chip big"><input type="radio" name="grade" value="ss"><span><b>슈퍼싱글</b><span class="s">외벽 1중 · 도어 1짝</span><span class="s">1인 방송 · 보컬 · 피아노</span></span></label>
+        <label class="chip big"><input type="radio" name="grade" value="ssp"><span><b>슈퍼싱글 플러스</b><span class="s">정면 이중 벽체 · 도어 2짝</span><span class="s">보컬 · 성악 · 현악기</span></span></label>
+        <label class="chip big"><input type="radio" name="grade" value="double"><span><b>더블</b><span class="s">4면 이중 벽체 · 도어 2짝</span><span class="s">그랜드피아노 · 관악기 · 야간 연습</span></span></label>
+      </div>
+      <p class="hint">등급은 <b>벽체 구조와 도어 수</b>만 정합니다. 크기는 아래 <b>2. 규격</b>에서 따로 고르시면 됩니다.</p>
+    </fieldset>
+
+    <!-- 02 규격 (가로×세로만 — 등급과 무관) -->
     <fieldset class="card" style="border:1px solid var(--line2);margin-inline:0;min-width:0">
       <legend class="sr">규격 선택</legend>
-      <div class="step-h"><span class="n">1</span><b>규격 선택</b><span class="req">*</span></div>
-      <div class="chips" id="spec-chips">
-        <label class="chip big"><input type="radio" name="spec" value="ss"><span><b>슈퍼싱글</b><span class="s">1,500 × 1,800 · 보컬·피아노·1인 방송</span></span></label>
-        <label class="chip big"><input type="radio" name="spec" value="ssp"><span><b>슈퍼싱글 플러스</b><span class="s">2,000 × 2,000 · 문 쪽 이중 차음·도어 2짝</span></span></label>
-        <label class="chip big"><input type="radio" name="spec" value="double"><span><b>더블</b><span class="s">2,200 × 2,400 · 야간 연습·그랜드·관악기</span></span></label>
-        <label class="chip big"><input type="radio" name="spec" value="custom"><span><b>맞춤 규격</b><span class="s">직접입력 — 가로 × 세로 mm</span></span></label>
+      <div class="step-h"><span class="n">2</span><b>규격 선택</b><span class="req">*</span></div>
+      <div class="chips sizes" id="size-chips">
+        <label class="chip big"><input type="radio" name="size" value="1500x1800"><span><b>1,500 × 1,800</b><span class="s">최소 제작</span></span></label>
+        <label class="chip big"><input type="radio" name="size" value="2000x2000"><span><b>2,000 × 2,000</b><span class="s">주력 규격</span></span></label>
+        <label class="chip big"><input type="radio" name="size" value="2200x2400"><span><b>2,200 × 2,400</b><span class="s">넓은 작업실</span></span></label>
+        <label class="chip big"><input type="radio" name="size" value="custom"><span><b>직접 입력</b><span class="s">가로 × 세로 mm</span></span></label>
       </div>
       <div id="custom-wrap" hidden>
         <div class="dim">
@@ -551,7 +568,7 @@
         </div>
         <div class="dim-lb"><span>가로 (mm)</span><span></span><span>세로 (mm)</span></div>
       </div>
-      <p class="hint">제작 가능한 최소 규격은 <b>가로 1,500 × 세로 1,800</b>입니다. 짧은 변이 1,500mm보다 짧거나 긴 변이 1,800mm보다 짧으면 만들지 않고, 방이 이보다 좁으면 부스를 세우기 어렵습니다. 높이는 바닥·천장 마감을 포함해 현장에 맞춰 정합니다.</p>
+      <p class="hint">등급과 상관없이 어떤 규격이든 고르실 수 있습니다. 제작 가능한 최소 규격은 <b>가로 1,500 × 세로 1,800</b>입니다. 짧은 변이 1,500mm보다 짧거나 긴 변이 1,800mm보다 짧으면 만들지 않고, 방이 이보다 좁으면 부스를 세우기 어렵습니다. 높이는 바닥·천장 마감을 포함해 현장에 맞춰 정합니다.</p>
       <div class="subopt">
         <span class="lb">문 경첩 방향 <em>선택</em></span>
         <div class="chips" id="hinge-chips">
@@ -563,10 +580,10 @@
       </div>
     </fieldset>
 
-    <!-- 02 스타일 -->
+    <!-- 03 스타일 -->
     <section class="card stylecard">
       <div class="sh">
-        <div class="step-h"><span class="n">2</span><b>인테리어 스타일 · 마감</b></div>
+        <div class="step-h"><span class="n">3</span><b>인테리어 스타일 · 마감</b></div>
         <p class="hint">추천 조합을 고르면 <b>아트보드 3면 · 라인타공 1면</b> 색이 함께 정해지고, 그 조합의 <b>실제 시공 사진</b>이 바로 옆(PC) · 아래(모바일)에 함께 나옵니다. 따로 고르셔도 됩니다. (실물 자재표 기준)</p>
       </div>
       <div class="combos" id="combo-chips">
@@ -682,9 +699,9 @@
       </div>
     </section>
 
-    <!-- 03 추가 옵션 -->
+    <!-- 04 추가 옵션 -->
     <section class="card">
-      <div class="step-h"><span class="n">3</span><b>추가 옵션</b><span class="opt">선택 · 여러 개 가능</span></div>
+      <div class="step-h"><span class="n">4</span><b>추가 옵션</b><span class="opt">선택 · 여러 개 가능</span></div>
 
       <div class="subopt" style="margin-top:2px;padding-top:0;border-top:0">
         <span class="lb">창문 <em>시창 기본 추천 · 복수 선택</em></span>
@@ -737,7 +754,7 @@
         <p class="hint">다중이용업소·학원 등 <b>방염 필증</b>이 필요한 경우 선택해 주세요. 방염 처리한 자재는 같은 색이라도 톤이 조금 차분하게(회색기 도는 쪽으로) 보일 수 있습니다.</p>
       </div>
 
-      <!-- 더블 전용 — 바닥 방진·고출력 (규격 선택이 더블일 때만 보임) -->
+      <!-- 더블 전용 — 바닥 방진·고출력 (등급이 더블일 때만 보임) -->
       <div class="subopt" id="vib-wrap" hidden>
         <span class="lb">바닥 방진·고출력 <em>더블 전용 · 선택</em></span>
         <div class="chips" id="vib-chips">
@@ -747,9 +764,9 @@
       </div>
     </section>
 
-    <!-- 04 설치 지역 -->
+    <!-- 05 설치 지역 -->
     <section class="card">
-      <div class="step-h"><span class="n">4</span><b>설치 지역 · 방문 실측</b><span class="req">*</span></div>
+      <div class="step-h"><span class="n">5</span><b>설치 지역 · 방문 실측</b><span class="req">*</span></div>
       <div class="chips" id="region-chips">
         <label class="chip big"><input type="radio" name="region" value="서울·경기·인천"><span><b>서울 · 경기 · 인천</b><span class="s">수도권 — 무료 방문 실측 가능</span></span></label>
         <label class="chip big"><input type="radio" name="region" value="충청·강원·지방"><span><b>충청 · 강원 · 지방</b><span class="s">사진·정보로 견적</span></span></label>
@@ -776,9 +793,9 @@
       </div>
     </section>
 
-    <!-- 05 결제 · 증빙 -->
+    <!-- 06 결제 · 증빙 -->
     <section class="card">
-      <div class="step-h"><span class="n">5</span><b>결제 · 증빙 희망</b><span class="opt">선택</span></div>
+      <div class="step-h"><span class="n">6</span><b>결제 · 증빙 희망</b><span class="opt">선택</span></div>
       <div class="chips" id="pay-chips">
         <label class="chip"><input type="checkbox" name="pay" value="카드결제"><span>카드결제</span></label>
         <label class="chip"><input type="checkbox" name="pay" value="세금계산서"><span>세금계산서</span></label>
@@ -787,17 +804,17 @@
       <p class="hint">견적 확정 후 편하신 방법으로 결제하시면 되고, 증빙도 그에 맞춰 발행해 드립니다. 고르지 않으셔도 접수되고, 한 번 더 누르면 선택이 풀립니다.</p>
     </section>
 
-    <!-- 06 설치할 공간 사진 (선택) -->
+    <!-- 07 설치할 공간 사진 (선택) -->
     <section class="card">
-      <div class="step-h"><span class="n">6</span><b>설치할 공간 사진</b><span class="opt">선택 · 최대 4장</span></div>
+      <div class="step-h"><span class="n">7</span><b>설치할 공간 사진</b><span class="opt">선택 · 최대 4장</span></div>
       <p class="hint">방이나 설치 예정 공간 사진을 올려 주시면 상담이 더 빨라져요. 없으시면 건너뛰셔도 됩니다.</p>
       <div class="shots" id="shots"></div>
       <input type="file" id="file" accept="image/*" multiple hidden>
     </section>
 
-    <!-- 07 연락처 -->
+    <!-- 08 연락처 -->
     <section class="card">
-      <div class="step-h"><span class="n">7</span><b>성함 · 연락처 · 추가 메모</b><span class="req">*</span></div>
+      <div class="step-h"><span class="n">8</span><b>성함 · 연락처 · 추가 메모</b><span class="req">*</span></div>
       <div class="field" style="margin-top:10px">
         <label class="lb" for="name">성함 <span class="req">*</span></label>
         <input class="in" id="name" maxlength="20" autocomplete="name" placeholder="예: 김민수">
@@ -1057,28 +1074,41 @@
     if (acOpenState() && acPanel) acPanel.style.maxHeight = acPanel.scrollHeight + "px";
   });
 
-  /* ---------- 규격 → 맞춤 입력 ---------- */
-  var SPEC = {
-    ss:     {label: "슈퍼싱글",       w: 1500, d: 1800, type: "슈퍼싱글"},
-    ssp:    {label: "슈퍼싱글 플러스", w: 2000, d: 2000, type: "슈퍼싱글 플러스"},
-    double: {label: "더블",           w: 2200, d: 2400, type: "더블"},
-    custom: {label: "맞춤 규격",       w: null, d: null, type: "기타"}
+  /* ---------- 등급 · 규격은 서로 다른 축 ----------
+     등급(grade)은 벽체 구조·도어 수만, 규격(size)은 가로×세로만 정한다.
+     한쪽을 바꿔도 다른 쪽 선택은 그대로 둔다 — 2,200×2,400 이 곧 더블은 아니다. */
+  var GRADE = {
+    ss:     {label: "슈퍼싱글",        type: "슈퍼싱글"},
+    ssp:    {label: "슈퍼싱글 플러스",  type: "슈퍼싱글 플러스"},
+    double: {label: "더블",            type: "더블"}
   };
-  Array.prototype.forEach.call(document.querySelectorAll('input[name="spec"]'), function(r){
+  var SIZE = {
+    "1500x1800": {w: 1500, d: 1800, label: "1,500 × 1,800"},
+    "2000x2000": {w: 2000, d: 2000, label: "2,000 × 2,000"},
+    "2200x2400": {w: 2200, d: 2400, label: "2,200 × 2,400"},
+    custom:      {w: null, d: null, label: "직접 입력"}
+  };
+  Array.prototype.forEach.call(document.querySelectorAll('input[name="grade"]'), function(r){
+    r.addEventListener("change", function(){
+      if (!r.checked) return;
+      syncVibOption();   /* 더블 전용 칸만 따라 움직인다 — 규격은 건드리지 않는다 */
+      syncLightRule();   /* 조명 규칙은 등급(벽 두께)·규격을 따로 본다 */
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('input[name="size"]'), function(r){
     r.addEventListener("change", function(){
       if (!r.checked) return;
       var wrap = $("custom-wrap");
       if (wrap) wrap.hidden = r.value !== "custom";
       if (r.value === "custom") { var el = $("cw"); if (el) el.focus(); }
-      syncVibOption();
-      syncLightRule();
+      syncLightRule();   /* 조명은 규격(라인타공 면 길이)만 본다 */
     });
   });
-  /* 바닥 방진·고출력은 더블 전용 — 규격을 다른 것으로 바꾸면 칸을 숨기고 선택도 해제한다 */
+  /* 바닥 방진·고출력은 더블 전용 — 등급을 다른 것으로 바꾸면 칸을 숨기고 선택도 해제한다 */
   function syncVibOption(){
     var wrap = $("vib-wrap");
     if (!wrap) return;
-    var isDouble = checkedValue("spec") === "double";
+    var isDouble = checkedValue("grade") === "double";
     wrap.hidden = !isDouble;
     if (!isDouble){
       var list = document.querySelectorAll('input[name="vib"]');
@@ -1107,8 +1137,8 @@
     return LIGHT_COB;
   }
   function selectedDims(){
-    var key = checkedValue("spec");
-    var s = key ? SPEC[key] : null;
+    var key = checkedValue("size");
+    var s = key ? SIZE[key] : null;
     if (!s) return null;
     if (key === "custom"){
       var cw = $("cw"), cd = $("cd");
@@ -1121,8 +1151,8 @@
      configurator.js 의 slatLineLen 과 같은 기준입니다. */
   function lineLenOf(dim){
     if (!dim) return 0;
-    var spec = checkedValue("spec");
-    var fin = (spec === "double") ? 220 : FIN_MM;   /* 더블만 양 끝 220, 싱글·플러스·맞춤은 110 */
+    var grade = checkedValue("grade");
+    var fin = (grade === "double") ? 220 : FIN_MM;   /* 더블만 양 끝 220, 싱글·플러스·맞춤은 110 */
     return Math.max(0, dim.w - fin*2);
   }
   function syncLightRule(){
@@ -1158,15 +1188,27 @@
   });
   syncLightRule();
 
-  /* ---------- 모델 카드에서 넘어온 규격 미리 선택 (?spec=ss|ssp|double|custom) ---------- */
+  /* ---------- 홈 제품 카드 → 등급·규격 미리 선택 (?spec=ss|ssp|double) ----------
+     등급을 고르고, 그 카드에 적힌 예시 규격을 출발점으로만 둔다.
+     들어온 뒤 등급을 바꿔도 규격은 그대로 남는다(두 축은 독립). */
   (function(){
-    var m = /[?&]spec=(ssp|ss|double|custom)(?:&|$)/.exec(location.search);
-    if (!m) return;
-    var r = document.querySelector('input[name="spec"][value="' + m[1] + '"]');
-    if (!r) return;
-    r.checked = true;
-    r.dispatchEvent(new Event("change"));
-    if (m[1] === "custom") { var w = $("cw"); if (w) w.focus(); }
+    var m = /[?&]spec=(ssp|ss|double)(?:&|$)/.exec(location.search);
+    var grade = m ? document.querySelector('input[name="grade"][value="' + m[1] + '"]') : null;
+    if (m && grade){
+      grade.checked = true;
+      grade.dispatchEvent(new Event("change"));
+      var SEED = {ss: "1500x1800", ssp: "2000x2000", "double": "2200x2400"};
+      var seed = document.querySelector('input[name="size"][value="' + SEED[m[1]] + '"]');
+      if (seed && !checkedValue("size")){
+        seed.checked = true;
+        seed.dispatchEvent(new Event("change"));
+      }
+      return;
+    }
+    if (/[?&]spec=custom(?:&|$)/.test(location.search)){
+      var cu = document.querySelector('input[name="size"][value="custom"]');
+      if (cu){ cu.checked = true; cu.dispatchEvent(new Event("change")); }
+    }
   })();
 
   /* ---------- 추천 조합 → 개별 칩 동기화 ---------- */
@@ -1388,11 +1430,13 @@
     e.preventDefault();
     if (state.busy) return;
 
-    var specKey = checkedValue("spec");
-    if (!specKey) { msg("규격을 골라 주세요.", "err"); document.getElementById("spec-chips").scrollIntoView({block:"center"}); return; }
-    var spec = SPEC[specKey];
-    var w = spec.w, d = spec.d;
-    if (specKey === "custom") {
+    var gradeKey = checkedValue("grade");
+    if (!gradeKey || !GRADE[gradeKey]) { msg("등급을 골라 주세요.", "err"); document.getElementById("grade-chips").scrollIntoView({block:"center"}); return; }
+    var sizeKey = checkedValue("size");
+    if (!sizeKey || !SIZE[sizeKey]) { msg("규격을 골라 주세요.", "err"); document.getElementById("size-chips").scrollIntoView({block:"center"}); return; }
+    var grade = GRADE[gradeKey];
+    var w = SIZE[sizeKey].w, d = SIZE[sizeKey].d;
+    if (sizeKey === "custom") {
       w = Number(digits($("cw").value));
       d = Number(digits($("cd").value));
       if (!w || !d) { msg("맞춤 규격은 가로·세로를 mm로 입력해 주세요.", "err"); $("cw").focus(); return; }
@@ -1426,11 +1470,13 @@
     var when = ($("when").value || "").trim();
     var memoText = ($("memo").value || "").trim();
 
-    var sizeLabel = specKey === "custom"
-      ? "맞춤 규격 (" + w.toLocaleString("ko-KR") + "×" + d.toLocaleString("ko-KR") + ")"
-      : spec.label + " (" + w.toLocaleString("ko-KR") + "×" + d.toLocaleString("ko-KR") + ")";
+    /* 등급과 규격을 각자의 축으로 접수한다 — admin.html 은 booth_type(등급)과 width/depth(규격)를 따로 읽는다 */
+    var sizeLabel = (sizeKey === "custom")
+      ? w.toLocaleString("ko-KR") + " × " + d.toLocaleString("ko-KR")
+      : SIZE[sizeKey].label;
 
     var lines = [];
+    lines.push("[등급] " + grade.type);
     lines.push("[규격] " + sizeLabel);
     lines.push("[문] " + hinge);
     lines.push("[아트보드 3면] " + board);
@@ -1475,7 +1521,7 @@
       return rpc("relocation_submit", {p: {
         customer_name: name,
         customer_phone: phone,
-        booth_type: spec.type,
+        booth_type: grade.type,
         brand: NEW_MARK,
         width_mm: w,
         depth_mm: d,
@@ -1566,18 +1612,23 @@
     return false;
   }
 
+  /* 등급(gr)과 규격(w·d)은 따로 넘어온다 — 각자 그 칸만 고른다 */
+  var GQ = { single: "ss", plus: "ssp", double: "double", ss: "ss", ssp: "ssp", db: "double" };
+  var gr = GQ[q.get("gr") || ""];
+  if (gr) pickRadio("grade", gr);
+
   var w = parseInt(q.get("w"), 10), d = parseInt(q.get("d"), 10);
   if (w && d) {
-    var key = (w === 1500 && d === 1800) ? "ss"
-      : (w === 2000 && d === 2000) ? "ssp"
-      : (w === 2200 && d === 2400) ? "double"
+    var key = (w === 1500 && d === 1800) ? "1500x1800"
+      : (w === 2000 && d === 2000) ? "2000x2000"
+      : (w === 2200 && d === 2400) ? "2200x2400"
       : "custom";
     if (key === "custom") {
       var cw = document.getElementById("cw"), cd = document.getElementById("cd");
       if (cw) cw.value = w;
       if (cd) cd.value = d;
     }
-    pickRadio("spec", key);
+    pickRadio("size", key);
   }
 
   pickRadio("hinge", q.get("hg") === "left" ? "좌경첩" : "우경첩 (기본)");
