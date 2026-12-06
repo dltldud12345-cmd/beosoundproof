@@ -2016,13 +2016,26 @@ function buildCustomBooth(b){
 
   /* ---- 반투명 패널 — 뒤·좌·우는 유리처럼, 앞은 비워 둔다 ---- */
   const glassMat = new THREE.MeshStandardMaterial({
-    color: 0xBED6D0, transparent: true, opacity: 0.30, roughness: 0.45, metalness: 0.02,
+    color: 0x9FBEB8, transparent: true, opacity: 0.16, roughness: 0.35, metalness: 0.02,
     side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 1.3
   });
   box(g, W, H, 0.008, glassMat, 0, H / 2, -D / 2, false, false);
   box(g, 0.008, H, D, glassMat, -W / 2, H / 2, 0, false, false);
   box(g, 0.008, H, D, glassMat, W / 2, H / 2, 0, false, false);
   box(g, W, 0.008, D, glassMat, 0, H - 0.02, 0, false, false);
+
+  /* ---- 안쪽 벽 — 뒤 배경이 비쳐 보이지 않게 안쪽을 잠근다 ---- */
+  const backMat = new THREE.MeshStandardMaterial({
+    color: 0x241B13, roughness: 0.95, metalness: 0.02,
+    transparent: true, opacity: 0.94, side: THREE.DoubleSide
+  });
+  box(g, W - 0.08, H - 0.08, 0.02, backMat, 0, H / 2, -D / 2 + 0.03, false, true);
+  const sideMat = new THREE.MeshStandardMaterial({
+    color: 0x241B13, roughness: 0.95, metalness: 0.02,
+    transparent: true, opacity: 0.34, side: THREE.DoubleSide
+  });
+  box(g, 0.02, H - 0.08, D - 0.08, sideMat, -W / 2 + 0.03, H / 2, 0, false, true);
+  box(g, 0.02, H - 0.08, D - 0.08, sideMat, W / 2 - 0.03, H / 2, 0, false, true);
 
   /* ---- 안쪽 바닥 패널 — 뒤 배경이 비쳐 보이지 않게 모형 안을 정돈 ---- */
   const innerFloor = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.16, D - 0.16), new THREE.MeshStandardMaterial({
@@ -2114,7 +2127,7 @@ function buildCustomBooth(b){
   g.add(ao);
 
   /* ---- 안쪽 온기 ---- */
-  const lamp = new THREE.PointLight(0xFFC98E, 2.4, 5.2, 1.8);
+  const lamp = new THREE.PointLight(0xFFC98E, 1.35, 5.2, 1.8);
   lamp.position.set(0, 1.62, 0.1);
   g.add(lamp);
   const lowLamp = new THREE.PointLight(0xFFB87E, 0.9, 3.0, 2.0);
@@ -2486,7 +2499,7 @@ function updateBoothVisuals(dt){
       const lit = active ? smooth(0.05, 0.6, t) : 0;
       bt.rig.edgeMat.opacity = (0.55 + lit * 0.4) * Math.max(0.06, dimK);
       if (bt.rig.guideMat) bt.rig.guideMat.opacity = (0.45 + lit * 0.4) * Math.max(0.06, dimK);
-      bt.rig.lamp.intensity = (1.6 + lit * 2.6) * Math.max(0.05, dimK);
+      bt.rig.lamp.intensity = (1.0 + lit * 1.8) * Math.max(0.05, dimK);
       bt.rig.lowLamp.intensity = (0.6 + lit * 1.0) * Math.max(0.05, dimK);
       if (bt.rig.core){
         bt.rig.core.rotation.y += dt * 0.35;
