@@ -38,7 +38,7 @@ const OPEN_H = 1.92;           // 문 개구부 높이
 const ROOM = {
   hw: 8.4,          // 좌우 벽 x = ±8.4
   zBack: -6.6,      // 뒤벽
-  zFront: 9.2,      // 앞(카메라 뒤)
+  zFront: 15.6,      // 앞(카메라 뒤) — 좌우 스와이프·4기 프레이밍용 여유
   floorY: -0.14,    // 콘크리트 바닥
   ceilY: 4.62,
   platW: 9.0,       // 부스 무대
@@ -93,6 +93,20 @@ const BOOTHS = [
     note:'부스 안을 드래그하면 시점을 조금씩 돌려 볼 수 있습니다.',
     link:'configurator-beta.html?model=db&w=2200&d=2400',
     x:2.78, z:-0.98, yaw:-0.42, base:0, zone:'#8E3B47', camX:0.22, lookX:-0.04, viewAz:-0.54
+  },
+  {
+    key:'custom', idx:'04', en:'BESPOKE', name:'나만의 커스텀',
+    feature:'규격·구성 맞춤 설계 · 상담 후 제작',
+    w:2.20, d:2.40, art:'#3A2E22', slat:'#C9A45A', floor:'#C6A47E',
+    temp:3400, hinge:1, setup:'custom', doorX:0,
+    size:'내 공간에 맞춰',
+    tags:['규격 맞춤','문·시창 위치','1:1 설계 상담'],
+    desc:'정해진 규격 대신 내 방의 폭과 높이에 맞춰 세우는 부스입니다. 벽체 구성과 문·시창 위치를 설계 상담으로 정하고, 3D 시뮬레이터에서 먼저 확인한 뒤 제작합니다.',
+    note:'부스 안을 드래그하면 시점을 조금씩 돌려 볼 수 있습니다.',
+    link:'configurator-beta.html?model=custom',
+    cta:'나만의 부스 커스텀 시작하기',
+    tag:'맞춤 설계',
+    x:6.15, z:-1.95, yaw:-0.55, base:0, zone:'#C9A45A', camX:0.20, lookX:0.0, viewAz:-0.70
   }
 ];
 
@@ -1944,6 +1958,200 @@ function buildBooth(b){
   };
 }
 
+/* ---- 04 나만의 커스텀 — 완제품이 아니라 «설계 콘셉트» 모형 ----
+   반투명 글래스 + 골드 프레임, 내부 치수 가이드, 빛나는 골드 엣지.
+   실제 부스와 같은 자리(무대 오른편 연장선)에 서되, 안이 비쳐 보이게 만든다. */
+function buildCustomBooth(b){
+  const g = new THREE.Group();
+  g.position.set(b.x, b.base, b.z);
+  g.rotation.y = b.yaw;
+  g.name = 'booth-' + b.key;
+  scene.add(g);
+
+  const W = b.w, D = b.d, H = H_OUT;
+
+  /* ---- 바닥 데크 — 콘크리트 위에 놓인 설계 모형 받침 ---- */
+  const deckMat = std({ color: 0x14110E, roughness: 0.48, metalness: 0.18, envMapIntensity: 0.55 });
+  box(g, W + 0.34, 0.14, D + 0.34, deckMat, 0, -0.07, 0, false, true);
+  const rim = new THREE.Mesh(boxGeo(W + 0.37, 0.012, D + 0.37), brassMat());
+  rim.position.y = -0.142;
+  rim.castShadow = false; rim.receiveShadow = false;
+  g.add(rim);
+  const deckGlow = new THREE.Mesh(new THREE.PlaneGeometry(W + 1.5, D + 1.4), new THREE.MeshBasicMaterial({
+    map: GLOW, color: 0xFFC98E, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false
+  }));
+  deckGlow.rotation.x = -Math.PI / 2;
+  deckGlow.position.set(0, 0.004, 0.28);
+  g.add(deckGlow);
+
+  /* ---- 골드 프레임 — 4 기둥 + 상·하 테두리 ---- */
+  const frameMat = new THREE.MeshStandardMaterial({
+    color: 0xC9A45A, metalness: 0.88, roughness: 0.26, envMapIntensity: 1.15,
+    emissive: 0x8A6428, emissiveIntensity: 0.75
+  });
+  const t = 0.032;
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
+    box(g, t, H, t, frameMat, sx * (W / 2), H / 2, sz * (D / 2), false, false);
+  });
+  [[H, 0], [0.012, 0]].forEach(([y]) => {
+    box(g, W + t, t, t, frameMat, 0, y, -D / 2, false, false);
+    box(g, W + t, t, t, frameMat, 0, y, D / 2, false, false);
+    box(g, t, t, D + t, frameMat, -W / 2, y, 0, false, false);
+    box(g, t, t, D + t, frameMat, W / 2, y, 0, false, false);
+  });
+
+  /* ---- 빛나는 골드 엣지 (위에서 보면 윤곽이 빛난다) ---- */
+  const edgeMat = new THREE.LineBasicMaterial({ color: 0xFFE3B0, transparent: true, opacity: 0.85 });
+  const edgeGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(W, H, D));
+  const edges = new THREE.LineSegments(edgeGeo, edgeMat);
+  edges.position.y = H / 2;
+  g.add(edges);
+  const edgeFloor = new THREE.LineSegments(
+    new THREE.EdgesGeometry(new THREE.BoxGeometry(W + 0.34, 0.02, D + 0.34)),
+    new THREE.LineBasicMaterial({ color: 0xE2C68E, transparent: true, opacity: 0.9 })
+  );
+  edgeFloor.position.y = 0.006;
+  g.add(edgeFloor);
+
+  /* ---- 반투명 패널 — 뒤·좌·우는 유리처럼, 앞은 비워 둔다 ---- */
+  const glassMat = new THREE.MeshStandardMaterial({
+    color: 0xBED6D0, transparent: true, opacity: 0.30, roughness: 0.45, metalness: 0.02,
+    side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 1.3
+  });
+  box(g, W, H, 0.008, glassMat, 0, H / 2, -D / 2, false, false);
+  box(g, 0.008, H, D, glassMat, -W / 2, H / 2, 0, false, false);
+  box(g, 0.008, H, D, glassMat, W / 2, H / 2, 0, false, false);
+  box(g, W, 0.008, D, glassMat, 0, H - 0.02, 0, false, false);
+
+  /* ---- 안쪽 바닥 패널 — 뒤 배경이 비쳐 보이지 않게 모형 안을 정돈 ---- */
+  const innerFloor = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.16, D - 0.16), new THREE.MeshStandardMaterial({
+    map: woodTex(b.floor, '#8E7048', 5), color: 0xFFF3E2, roughness: 0.6, metalness: 0.03,
+    transparent: true, opacity: 0.9
+  }));
+  innerFloor.rotation.x = -Math.PI / 2;
+  innerFloor.position.y = 0.018;
+  innerFloor.receiveShadow = true;
+  g.add(innerFloor);
+  box(g, W - 0.16, 0.014, 0.02, brassMat(), 0, 0.014, -D / 2 + 0.12, false, false);
+  box(g, W - 0.16, 0.014, 0.02, brassMat(), 0, 0.014, D / 2 - 0.12, false, false);
+
+  /* ---- 앞면 도어 프레임 — 문이 들어갈 자리를 보여 주는 골드 라인 ---- */
+  const doorW = 0.90, doorH = 1.95, doorX = 0.34;
+  const doorLineMat = new THREE.MeshBasicMaterial({ color: 0xE2C68E, transparent: true, opacity: 0.9 });
+  box(g, t, doorH, t, doorLineMat, doorX - doorW / 2, doorH / 2, D / 2, false, false);
+  box(g, t, doorH, t, doorLineMat, doorX + doorW / 2, doorH / 2, D / 2, false, false);
+  box(g, doorW + t, t, t, doorLineMat, doorX, doorH, D / 2, false, false);
+  const threshold = new THREE.Mesh(new THREE.PlaneGeometry(doorW, 0.05), new THREE.MeshBasicMaterial({
+    color: 0xFFD9A8, transparent: true, opacity: 0.85
+  }));
+  threshold.rotation.x = -Math.PI / 2;
+  threshold.position.set(doorX, 0.014, D / 2 + 0.02);
+  g.add(threshold);
+
+  /* ---- 내부 치수 가이드 — 점선 박스 + 중심선 (설계 도면) ---- */
+  const guideMats = [];
+  const guideMat = new THREE.LineDashedMaterial({ color: 0xE2C68E, dashSize: 0.09, gapSize: 0.07, transparent: true, opacity: 0.8 });
+  guideMats.push(guideMat);
+  const guideLine = (a, c) => {
+    const geo = new THREE.BufferGeometry().setFromPoints([a, c]);
+    const line = new THREE.Line(geo, guideMat);
+    line.computeLineDistances();
+    g.add(line);
+    return line;
+  };
+  const iW = W - 0.30, iD = D - 0.30;
+  const yF = 0.02, yC = H - 0.06;
+  /* 바닥·상단 안쪽 박스 */
+  [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([ax, az], i, arr) => {
+    const [bx, bz] = arr[(i + 1) % arr.length];
+    guideLine(new THREE.Vector3(ax * iW / 2, yF, az * iD / 2), new THREE.Vector3(bx * iW / 2, yF, bz * iD / 2));
+    guideLine(new THREE.Vector3(ax * iW / 2, yC, az * iD / 2), new THREE.Vector3(bx * iW / 2, yC, bz * iD / 2));
+    guideLine(new THREE.Vector3(ax * iW / 2, yF, az * iD / 2), new THREE.Vector3(ax * iW / 2, yC, az * iD / 2));
+  });
+  /* 중심선 */
+  guideLine(new THREE.Vector3(-W / 2, yF, 0), new THREE.Vector3(W / 2, yF, 0));
+  guideLine(new THREE.Vector3(0, yF, -D / 2), new THREE.Vector3(0, yF, D / 2));
+
+  /* ---- 중앙의 설계 코어 — 천천히 도는 골드 와이어 큐브 ---- */
+  const core = new THREE.LineSegments(
+    new THREE.EdgesGeometry(new THREE.BoxGeometry(0.40, 0.40, 0.40)),
+    new THREE.LineBasicMaterial({ color: 0xE2C68E, transparent: true, opacity: 0.9 })
+  );
+  core.position.set(0, 1.52, 0.12);
+  core.rotation.set(0.36, 0.62, 0.1);
+  g.add(core);
+  const coreGlow = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9), new THREE.MeshBasicMaterial({
+    map: GLOW, color: 0xFFD9A8, transparent: true, opacity: 0.20, blending: THREE.AdditiveBlending, depthWrite: false
+  }));
+  coreGlow.position.set(0, 1.52, 0.12);
+  coreGlow.rotation.y = 0.42;
+  g.add(coreGlow);
+
+  /* ---- 안쪽 바닥 놋쇠 번호 인레이 ---- */
+  const inlay = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.26), new THREE.MeshStandardMaterial({
+    map: numTex(b.idx), roughness: 0.36, metalness: 0.55
+  }));
+  inlay.rotation.x = -Math.PI / 2;
+  inlay.position.set(0, 0.006, D / 2 + 0.26);
+  inlay.receiveShadow = true;
+  g.add(inlay);
+
+  /* ---- 등급 포인트 링 ---- */
+  const zoneLine = new THREE.Mesh(new THREE.RingGeometry(0.72, 0.745, 64), new THREE.MeshBasicMaterial({
+    color: new THREE.Color(b.zone || '#C9A45A'), transparent: true, opacity: 0.34, side: THREE.DoubleSide, depthWrite: false
+  }));
+  zoneLine.rotation.x = -Math.PI / 2;
+  zoneLine.position.set(0, 0.014, D / 2 + 0.62);
+  g.add(zoneLine);
+
+  /* ---- 접지 그림자 ---- */
+  const ao = new THREE.Mesh(new THREE.PlaneGeometry(W + 0.75, D + 0.75), new THREE.MeshBasicMaterial({
+    map: world.aoTex, transparent: true, opacity: 0.78, depthWrite: false, color: 0x030303
+  }));
+  ao.rotation.x = -Math.PI / 2;
+  ao.position.set(0, 0.002, 0.02);
+  g.add(ao);
+
+  /* ---- 안쪽 온기 ---- */
+  const lamp = new THREE.PointLight(0xFFC98E, 2.4, 5.2, 1.8);
+  lamp.position.set(0, 1.62, 0.1);
+  g.add(lamp);
+  const lowLamp = new THREE.PointLight(0xFFB87E, 0.9, 3.0, 2.0);
+  lowLamp.position.set(0, 0.42, 0.2);
+  g.add(lowLamp);
+
+  /* ---- 히트박스(클릭·스와이프 선택) ---- */
+  const hit = new THREE.Mesh(new THREE.BoxGeometry(W + 0.34, H + 0.16, D + 0.5), new THREE.MeshBasicMaterial({ visible: false }));
+  hit.position.set(0, (H + 0.16) / 2, 0.06);
+  hit.userData.booth = b;
+  hit.userData.boothIndex = BOOTHS.indexOf(b);
+  g.add(hit);
+
+  /* 선택되지 않은 부스 흐림용 재질 목록 */
+  const matSet = new Set([glassMat]);
+  g.traverse(o => {
+    if (!o.isMesh && !o.isLine) return;
+    (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => {
+      if (!m || m.userData.baseOp != null) return;
+      m.userData.baseOp = m.opacity;
+      m.userData.baseDW = m.depthWrite;
+      matSet.add(m);
+    });
+  });
+
+  return {
+    data: b, group: g, custom: true,
+    front: new THREE.Group(), frontParts: [], door: null, doorGlow: null, inner: null,
+    rig: { spot: null, fill: null, bounce: null, glowPlane: null, core, lamp, lowLamp, edgeMat, guideMat },
+    hit, zoneLine, mats: [...matSet], dim: 0,
+    W, D, Wi: W - 0.2, Di: D - 0.2,
+    x: b.x, z: b.z, yaw: b.yaw, base: b.base,
+    center: new THREE.Vector3(b.x, b.base, b.z),
+    doorWorld: new THREE.Vector3(b.x, b.base, b.z + D / 2),
+    normal: new THREE.Vector3(Math.sin(b.yaw), 0, Math.cos(b.yaw))
+  };
+}
+
 /* ============================ [4] 카메라 · 상태 ========================== */
 
 const view = {
@@ -1959,7 +2167,7 @@ const view = {
 };
 
 /* 기본 카메라 — 정면이 아니라 왼쪽 앞에서 비스듬히 들어온 대각선 앵글 */
-const OVW = { az: -0.52, el: 0.255, fov: 38, azM: -0.60, elM: 0.255, fovM: 55 };
+const OVW = { az: -0.44, el: 0.255, fov: 38, azM: -0.38, elM: 0.14, fovM: 58 };
 
 let booths = [];
 const camPos = new THREE.Vector3();
@@ -1971,7 +2179,7 @@ const tmpV2 = new THREE.Vector3();
 const easeCinema = t => { const x = clamp(t, 0, 1); return x * x * x * (x * (x * 6 - 15) + 10); };
 
 function layoutBooths(){
-  booths = BOOTHS.map(b => buildBooth(b));
+  booths = BOOTHS.map(b => (b.setup === 'custom' ? buildCustomBooth(b) : buildBooth(b)));
   const box3 = new THREE.Box3();
   booths.forEach(bt => {
     const hw = bt.W / 2 + 0.1, hd = bt.D / 2 + 0.1;
@@ -2019,46 +2227,71 @@ function frameSamples(portrait){
 let ovCache = { key: '', val: null };
 let ovLog = null;
 
+/* 상단 히어로(인트로) 제목과 이름표가 차지하는 실제 높이 — 해상도와 무관하게
+   카메라 프레이밍이 그 아래에서 시작하도록 픽셀 값을 그대로 읽어 쓴다. */
+function topPadInfo(){
+  const W = window.innerWidth, H = Math.max(1, window.innerHeight);
+  const barB = el.bar ? el.bar.getBoundingClientRect().bottom : 64;
+  const intro = el.intro;
+  const ir = intro ? intro.getBoundingClientRect() : null;
+  const fullW = !!ir && ir.width > W * 0.60;
+  const labelH = (world.plateEls || []).reduce((m, e) => Math.max(m, e.offsetHeight || 0), 0) || 40;
+  const base = W / H < 0.95 ? 0.155 : 0.075;
+  if (!fullW) return { topPad: base, key: base.toFixed(3) };
+  const needPx = Math.max(barB, ir.bottom) + labelH + 26;
+  const topPad = clamp(needPx / H, base, 0.50);
+  return { topPad, key: topPad.toFixed(3) };
+}
+
 function overviewSetup(){
   const W = window.innerWidth, H = window.innerHeight;
   const aspect = W / Math.max(1, H);
   const portrait = aspect < 0.95;
   const az = (portrait ? OVW.azM : OVW.az) + view.ovAz;
-  const key = W + 'x' + H + '|' + az.toFixed(3) + '|' + view.ovEl.toFixed(3);
+  const key = W + 'x' + H + '|' + az.toFixed(3) + '|' + view.ovEl.toFixed(3) + '|' + topPadInfo().key;
   if (ovCache.key === key && ovCache.val) return ovCache.val;
 
   const fov = portrait ? OVW.fovM : OVW.fov;
   let elev = (portrait ? OVW.elM : OVW.el) + view.ovEl;
-  const tgtX = portrait ? 0.0 : 0.06, tgtY = 1.24, tgtZ = -0.20;   // 사선 구도의 무게중심
 
   /* 모바일은 양끝 부스를 살짝 잘라도 보이는 크기를 우선한다 */
   const padX = portrait ? -0.015 : 0.02;
-  const topPad = portrait ? 0.155 : 0.075;
-  const botPad = portrait ? 0.215 : 0.15;
+  const tp = topPadInfo();
+  const topPad = tp.topPad;
+  const botPad = portrait ? 0.215 : 0.19;
   const halfX = 1 - padX * 2;
   const halfY = 1 - topPad - botPad;
-  const cyNdc = (topPad - botPad) - (portrait ? 0.04 : 0.0);
+  const cyNdc = (topPad - botPad) - (portrait ? 0.06 : 0.0);
 
   const dirFor = (e) => new THREE.Vector3(Math.sin(az) * Math.cos(e), Math.sin(e), Math.cos(az) * Math.cos(e)).normalize();
   let dir = dirFor(elev);
   const samples = frameSamples(portrait);
-  if (portrait) samples.forEach(p => { p.x = tgtX + (p.x - tgtX) * 0.88; });
+
+  /* 부스 4기가 화면 안에서 고르게 앉도록, 샘플의 실제 폭·깊이 중심을 목표로 잡는다 */
+  let sx0 = Infinity, sx1 = -Infinity;
+  samples.forEach(p => { sx0 = Math.min(sx0, p.x); sx1 = Math.max(sx1, p.x); });
+  const cx = isFinite(sx0) ? (sx0 + sx1) / 2 : 0;
+  const tgtX = portrait ? cx : cx * 0.72 + 0.06;
+  const tgtY = 1.24, tgtZ = -0.20;   // 사선 구도의 무게중심
+
   const cam = new THREE.PerspectiveCamera(fov, aspect, 0.06, 120);
 
   function measure(t, d0){
-    let d = d0, needX = 1, needY = 1, minY = 1, maxY = -1;
+    let d = d0, needX = 1, needY = 1, minY = 1, maxY = -1, minX = 1, maxX = -1;
     const v = new THREE.Vector3();
     for (let i = 0; i < 12; i++){
       cam.position.copy(t).addScaledVector(dir, d);
       cam.lookAt(t);
       cam.updateMatrixWorld(true);
       cam.updateProjectionMatrix();
-      needX = 0; minY = 1; maxY = -1;
+      needX = 0; minY = 1; maxY = -1; minX = 1; maxX = -1;
       for (const p of samples){
         v.copy(p).project(cam);
         needX = Math.max(needX, Math.abs(v.x));
         minY = Math.min(minY, v.y);
         maxY = Math.max(maxY, v.y);
+        minX = Math.min(minX, v.x);
+        maxX = Math.max(maxX, v.x);
       }
       needY = ((maxY - minY) / 2) / halfY;
       const need = Math.max(needX / halfX, needY);
@@ -2066,7 +2299,7 @@ function overviewSetup(){
       if (Math.abs(need - 1) < 0.004) break;
       d *= need;
     }
-    return { d, cy: (minY + maxY) / 2 };
+    return { d, cy: (minY + maxY) / 2, cx: (minX + maxX) / 2 };
   }
 
   const tgt = new THREE.Vector3(tgtX, tgtY, tgtZ);
@@ -2075,6 +2308,12 @@ function overviewSetup(){
   let r = measure(tgt, portrait ? 16 : 13);
   /* 콘텐츠 세로 중심을 안전 영역에 — 한 번만, 높이는 과하지 않게 */
   tgt.y = clamp(tgt.y + (r.cy - cyNdc) * halfH() * r.d, 0.95, 2.05);
+  /* 콘텐츠가 좌우로 고르게 앉도록 목표를 카메라 오른쪽 방향으로 한 번 보정 */
+  if (Math.abs(r.cx) > 0.02){
+    const right = new THREE.Vector3().crossVectors(Y, dir).normalize();
+    const halfW = halfH() * aspect * r.d;
+    tgt.addScaledVector(right, r.cx * halfW);
+  }
   r = measure(tgt, r.d);
 
   /* 천장(4.62m) 아래로 카메라를 붙잡는다 — 지붕 위에서 내려다보면 룸이 가려진다 */
@@ -2090,7 +2329,7 @@ function overviewSetup(){
     pos = tgt.clone().addScaledVector(dir, d);
   }
   /* 시점을 옆으로 돌려도 옆벽 밖으로 나가지 않게 — 시선을 유지한 채 안쪽으로 당긴다 */
-  const LIMX = 7.0, LIMZ = ROOM.zFront - 0.6;
+  const LIMX = 7.6, LIMZ = 14.8;
   let k = 1;
   if (pos.x > LIMX) k = Math.min(k, (LIMX - tgt.x) / (pos.x - tgt.x));
   if (pos.x < -LIMX) k = Math.min(k, (-LIMX - tgt.x) / (pos.x - tgt.x));
@@ -2214,7 +2453,7 @@ function updateBoothVisuals(dt){
     const t = active ? p : 0;
 
     /* 선택되지 않은 부스는 옆에 남은 채 시야를 가리지 않도록 흐려진다.
-       (선택된 부스의 앞벽 페이드보다 먼저 적용해야 서로 덮어쓰지 않는다) */
+       더 들어간 뒤에는 아예 감춰서 이웃 부스 잔상이 화면에 걸리지 않게 한다. */
     if (!active && bt.mats){
       const dim = smooth(0.5, 0.9, p);
       if (Math.abs(dim - bt.dim) > 0.004){
@@ -2234,8 +2473,30 @@ function updateBoothVisuals(dt){
       });
     }
 
+    /* 완전히 들어간 뒤에는 이웃 부스를 렌더에서 빼 잔상·그림자 간섭을 없앤다 */
+    const away = !active && !bt.custom && p > 0.9;
+    if (bt.group.visible === away) bt.group.visible = !away;
+    if (away) return;
+
     const dimK = active ? 1 : 1 - smooth(0.5, 0.9, p);
     const fade = smooth(0.50, 0.92, t);
+    if (bt.custom){
+      /* 설계 모형 — 선택되면 골드 엣지가 밝아지고 코어가 돌아간다 */
+      const lit = active ? smooth(0.05, 0.6, t) : 0;
+      bt.rig.edgeMat.opacity = (0.55 + lit * 0.4) * Math.max(0.06, dimK);
+      if (bt.rig.guideMat) bt.rig.guideMat.opacity = (0.45 + lit * 0.4) * Math.max(0.06, dimK);
+      bt.rig.lamp.intensity = (1.6 + lit * 2.6) * Math.max(0.05, dimK);
+      bt.rig.lowLamp.intensity = (0.6 + lit * 1.0) * Math.max(0.05, dimK);
+      if (bt.rig.core){
+        bt.rig.core.rotation.y += dt * 0.35;
+        bt.rig.core.rotation.x = 0.36 + Math.sin(clockT * 0.5) * 0.06;
+        bt.rig.core.material.opacity = (0.6 + lit * 0.35);
+      }
+      if (bt.zoneLine){
+        bt.zoneLine.material.opacity = (0.24 + lit * 0.4) * Math.max(0.08, dimK);
+      }
+      return;
+    }
     bt.front.visible = true;
     bt.frontParts.forEach(m => {
       /* 앞벽은 걷어 내고, 문틀·문짝만 남겨 안이 한눈에 보이게 */
@@ -2257,11 +2518,11 @@ function updateBoothVisuals(dt){
 
     const showInner = t > 0.02;
     bt.inner.visible = showInner;
-    if (showInner){
+    if (showInner && bt.rig){
       const lit = smooth(0.16, 0.86, t);
-      bt.rig.spot.intensity = 20 * lit;
-      bt.rig.fill.intensity = 4.2 * lit;
-      bt.rig.bounce.intensity = 2.2 * lit;
+      if (bt.rig.spot) bt.rig.spot.intensity = 20 * lit;
+      if (bt.rig.fill) bt.rig.fill.intensity = 4.2 * lit;
+      if (bt.rig.bounce) bt.rig.bounce.intensity = 2.2 * lit;
       if (bt.rig.glowPlane) bt.rig.glowPlane.material.opacity = 0.34 * lit;
       if (bt.rig.ring) bt.rig.ring.material.opacity = 0.55 * lit;
       if (bt.rig.wire) bt.rig.wire.material.opacity = 0.7 * lit;
@@ -2276,7 +2537,8 @@ function updateBoothVisuals(dt){
 }
 
 function setBooth(i){
-  if (i < 0 || i >= booths.length) return;
+  if (!booths.length) return;
+  i = ((i % booths.length) + booths.length) % booths.length;
   view.idx = i;
   view.mode = 'booth';
   view.pTarget = 1;
@@ -2286,6 +2548,13 @@ function setBooth(i){
   const key = BOOTHS[i].key;
   try { history.replaceState(null, '', '#' + key); } catch (e){}
   invalidate(4);
+}
+
+/* 샥샥 넘기기 — 선택 상태에서 좌우로 다음/이전 등급 */
+function stepBooth(dir){
+  if (!booths.length) return;
+  if (view.mode !== 'booth' || view.idx < 0) { setBooth(dir > 0 ? 0 : booths.length - 1); return; }
+  setBooth(view.idx + dir);
 }
 
 function setOverview(){
@@ -2328,7 +2597,9 @@ function updatePlates(){
   const W = window.innerWidth, H = window.innerHeight;
   const dockTop = el.dock ? el.dock.getBoundingClientRect().top : H;
   const limitY = Math.min(H - 8, dockTop - 10);
-  const barTop = el.bar ? el.bar.getBoundingClientRect().bottom : 72;
+  const barBottom = el.bar ? el.bar.getBoundingClientRect().bottom : 72;
+  /* 히어로 제목(.intro)과 겹치지 않도록 실제 DOM 사각형을 안전 경계로 쓴다 */
+  const introR = el.intro ? el.intro.getBoundingClientRect() : null;
   const show = view.mode === 'overview' && view.p < 0.35;
   wrap.classList.toggle('is-hidden', !show);
   if (!show) return;
@@ -2344,28 +2615,80 @@ function updatePlates(){
     let x = (v.x * 0.5 + 0.5) * W + (pl.dx || 0);
     let y = (-v.y * 0.5 + 0.5) * H;
     x = clamp(x, w / 2 + 8, W - w / 2 - 8);
-    y = pl.below ? clamp(y, 10, H - h - 10) : clamp(y, h + barTop + 10, H - 10);
     items.push({ el: pl.el, x, y, w, h, i, below: pl.below });
   });
 
-  /* 라벨끼리 겹치면 살짝 위로 밀어 준다(모바일 390px 안전) */
-  items.sort((a, b) => a.y - b.y);
-  for (let k = 0; k < items.length; k++){
-    for (let j = 0; j < k; j++){
-      const A = items[j], B = items[k];
-      const ax0 = A.x - A.w / 2, ax1 = A.x + A.w / 2;
-      const bx0 = B.x - B.w / 2, bx1 = B.x + B.w / 2;
-      const ay0 = A.below ? A.y : A.y - A.h, ay1 = A.below ? A.y + A.h : A.y;
-      const by0 = B.below ? B.y : B.y - B.h, by1 = B.below ? B.y + B.h : B.y;
-      const ox = Math.min(ax1, bx1) - Math.max(ax0, bx0);
-      const oy = Math.min(ay1, by1) - Math.max(ay0, by0);
-      if (ox > 4 && oy > 4) B.y = A.below ? A.y + A.h + 6 : A.y - A.h - 6;
+  /* 라벨이 제목과 같은 가로 구간에 있으면 제목 아래로 내려야 한다 */
+  const minTopFor = (x0, x1) => {
+    let top = barBottom + 10;
+    if (introR && introR.height > 0 && x1 > introR.left - 10 && x0 < introR.right + 10){
+      top = Math.max(top, introR.bottom + 12);
     }
-    const it = items[k];
-    it.y = it.below
-      ? clamp(it.y, 10, Math.min(limitY - it.h, H - it.h - 10))
-      : clamp(it.y, it.h + barTop + 10, limitY);
+    return top;
+  };
+  const box = it => (it.below
+    ? [it.x - it.w / 2, it.y, it.x + it.w / 2, it.y + it.h]
+    : [it.x - it.w / 2, it.y - it.h, it.x + it.w / 2, it.y]);
+
+  /* 1차 — 각 라벨을 허용 범위 안에 앉힌다 */
+  items.forEach(it => {
+    it.minTop = minTopFor(it.x - it.w / 2, it.x + it.w / 2);
+    it.maxTop = Math.max(it.minTop, limitY - it.h);
+    let top = it.below ? it.y : it.y - it.h;
+    top = clamp(top, it.minTop, it.maxTop);
+    it.y = it.below ? top : top + it.h;
+  });
+
+  /* 2차 — 라벨끼리 겹치면 아래쪽 라벨을 더 내리고, 자리가 없으면 위 라벨을 올린다 */
+  for (let pass = 0; pass < 6; pass++){
+    let moved = false;
+    for (let k = 0; k < items.length; k++){
+      for (let j = 0; j < k; j++){
+        const A = items[j], B = items[k];
+        const a = box(A), c = box(B);
+        const ox = Math.min(a[2], c[2]) - Math.max(a[0], c[0]);
+        const oy = Math.min(a[3], c[3]) - Math.max(a[1], c[1]);
+        if (ox <= 4 || oy <= -6) continue;
+        moved = true;
+        const push = oy + 6;
+        /* 아래쪽(B)을 내려 본다 */
+        const bTop = c[1] + push;
+        if (bTop <= B.maxTop + 0.5){
+          const delta = bTop - c[1];
+          B.y += B.below ? delta : delta;
+          B.minTop = Math.max(B.minTop, minTopFor(B.x - B.w / 2, B.x + B.w / 2));
+        } else {
+          /* 아래가 막혔으면 위쪽(A)을 위로 */
+          const aTop = a[1] - push;
+          if (aTop >= A.minTop - 0.5){
+            A.y -= push;
+          } else if (bTop <= limitY - B.h + 0.5){
+            B.y += (limitY - B.h) - c[1];
+          }
+        }
+      }
+    }
+    /* 다시 허용 범위로 */
+    items.forEach(it => {
+      it.minTop = Math.max(it.minTop, minTopFor(it.x - it.w / 2, it.x + it.w / 2));
+      let top = it.below ? it.y : it.y - it.h;
+      top = clamp(top, it.minTop, it.maxTop);
+      it.y = it.below ? top : top + it.h;
+    });
+    if (!moved) break;
   }
+
+  /* 최종 — 어떤 경우에도 제목과 1px도 겹치지 않게 한 번 더 보정 */
+  items.forEach(it => {
+    if (!introR) return;
+    const b = box(it);
+    const hx = Math.min(b[2], introR.right) - Math.max(b[0], introR.left);
+    const hy = Math.min(b[3], introR.bottom) - Math.max(b[1], introR.top);
+    if (hx > 0 && hy > 0){
+      const top = Math.min(introR.bottom + 12, limitY - it.h);
+      it.y = it.below ? top : top + it.h;
+    }
+  });
 
   items.forEach(it => {
     const tr = it.below ? 'translate(-50%, 0)' : 'translate(-50%, -100%)';
@@ -2388,6 +2711,10 @@ function cacheEls(){
   el.cardDesc = document.getElementById('cardDesc');
   el.cardTags = document.getElementById('cardTags');
   el.cardCta = document.getElementById('cardCta');
+  el.cardCtaTx = document.getElementById('cardCtaTx');
+  el.cardPos = document.getElementById('cardPos');
+  el.cardPrev = document.getElementById('cardPrev');
+  el.cardNext = document.getElementById('cardNext');
   el.cardNote = document.getElementById('cardNote');
   el.cardBack = document.getElementById('cardBack');
   el.chips = [...document.querySelectorAll('.chip')];
@@ -2418,14 +2745,18 @@ function syncUI(){
     const b = BOOTHS[view.idx];
     el.card.hidden = false;
     el.cardK.textContent = `${b.idx} / ${b.en}`;
-    el.cardTag.textContent = b.key === 'db' ? '4면 2중' : b.key === 'ssp' ? '정면 2중' : '스튜디오';
+    el.cardTag.textContent = b.tag || (b.key === 'db' ? '4면 2중' : b.key === 'ssp' ? '정면 2중' : '스튜디오');
     el.cardName.textContent = b.name;
     el.cardSize.textContent = b.size;
     el.cardDesc.textContent = b.desc;
     el.cardTags.innerHTML = b.tags.map(t => `<li>${t}</li>`).join('');
     el.cardCta.href = b.link;
+    if (el.cardCtaTx) el.cardCtaTx.textContent = b.cta || '이 등급으로 내 부스 커스텀하기';
+    if (el.cardPos) el.cardPos.textContent = `${view.idx + 1} / ${BOOTHS.length}`;
+    const cl = document.getElementById('customLink');
+    if (cl) cl.setAttribute('aria-pressed', String(view.idx === BOOTHS.length - 1));
     el.cardNote.textContent = b.note;
-    el.hintTx.textContent = '드래그해 부스 둘레를 돌아보세요';
+    el.hintTx.textContent = '좌우로 넘겨 다음 부스 · 드래그로 둘러보기';
     requestAnimationFrame(() => el.card.classList.add('is-in'));
   } else {
     el.card.classList.remove('is-in');
@@ -2442,6 +2773,46 @@ function bindUI(){
       else setBooth(i);
     });
   });
+  const custom = document.getElementById('customLink');
+  if (custom){
+    custom.addEventListener('click', () => {
+      if (view.mode === 'booth' && view.idx === BOOTHS.length - 1) setOverview();
+      else setBooth(BOOTHS.length - 1);
+    });
+  }
+  if (el.cardPrev) el.cardPrev.addEventListener('click', (e) => { e.stopPropagation(); stepBooth(-1); });
+  if (el.cardNext) el.cardNext.addEventListener('click', (e) => { e.stopPropagation(); stepBooth(1); });
+
+  /* 카드를 좌우로 샥샥 — 버튼·링크를 누르는 탭과는 구분한다 */
+  if (el.card){
+    let cx0 = 0, cy0 = 0, ct0 = 0, tracking = false;
+    el.card.addEventListener('touchstart', e => {
+      if (e.touches.length !== 1) { tracking = false; return; }
+      tracking = true;
+      cx0 = e.touches[0].clientX; cy0 = e.touches[0].clientY; ct0 = performance.now();
+    }, { passive: true });
+    el.card.addEventListener('touchend', e => {
+      if (!tracking) return;
+      tracking = false;
+      const t = e.changedTouches[0]; if (!t) return;
+      const dx = t.clientX - cx0, dy = t.clientY - cy0, dt = performance.now() - ct0;
+      if (dt < 700 && Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(dy) * 1.6){
+        stepBooth(dx < 0 ? 1 : -1);
+        e.preventDefault();
+      }
+    });
+    el.card.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'touch') return;
+      cx0 = e.clientX; cy0 = e.clientY; ct0 = performance.now(); tracking = true;
+    });
+    el.card.addEventListener('pointerup', e => {
+      if (!tracking || e.pointerType === 'touch') return;
+      tracking = false;
+      const dx = e.clientX - cx0, dy = e.clientY - cy0, dt = performance.now() - ct0;
+      if (dt < 700 && Math.abs(dx) > 54 && Math.abs(dx) > Math.abs(dy) * 1.6) stepBooth(dx < 0 ? 1 : -1);
+    });
+  }
+
   el.allBtn.addEventListener('click', setOverview);
   el.cardBack.addEventListener('click', setOverview);
   window.addEventListener('keydown', e => {
@@ -2459,6 +2830,7 @@ function bindUI(){
 const ray = new THREE.Raycaster();
 const pointer = new THREE.Vector2(-10, -10);
 let dragging = false, dragMoved = 0, lastX = 0, lastY = 0;
+let downX = 0, downY = 0, downT = 0;
 
 function pickBooth(){
   if (!booths.length) return -1;
@@ -2517,15 +2889,40 @@ function bindPointer(){
   c.addEventListener('pointerdown', e => {
     dragging = true; dragMoved = 0;
     lastX = e.clientX; lastY = e.clientY;
+    downX = e.clientX; downY = e.clientY; downT = performance.now();
     c.classList.add('is-grabbing');
-    c.setPointerCapture(e.pointerId);
+    try { c.setPointerCapture(e.pointerId); } catch (err){}
   });
+
+  /* 터치 — 한 손가락 좌우 스와이프는 다음/이전 등급 (세로·느린 드래그는 시점 회전) */
+  let tX0 = 0, tY0 = 0, tT0 = 0;
+  c.addEventListener('touchstart', e => {
+    if (e.touches.length !== 1) return;
+    tX0 = e.touches[0].clientX; tY0 = e.touches[0].clientY; tT0 = performance.now();
+  }, { passive: true });
+  c.addEventListener('touchend', e => {
+    const t = e.changedTouches[0];
+    if (!t) return;
+    const dx = t.clientX - tX0, dy = t.clientY - tY0, dt = performance.now() - tT0;
+    if (view.mode === 'booth' && dt < 800 && Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.6){
+      dragging = false;
+      stepBooth(dx < 0 ? 1 : -1);
+    }
+  }, { passive: true });
 
   c.addEventListener('pointerup', e => {
     if (!dragging) return;
     dragging = false;
     c.classList.remove('is-grabbing');
     try { c.releasePointerCapture(e.pointerId); } catch (err){}
+
+    /* 마우스 — 짧고 빠른 좌우 플릭은 다음/이전 등급 (터치는 touchend 담당) */
+    const fdx = e.clientX - downX, fdy = e.clientY - downY, fdt = performance.now() - downT;
+    if (e.pointerType === 'mouse' && view.mode === 'booth' && fdt < 800 && Math.abs(fdx) > 58 && Math.abs(fdx) > Math.abs(fdy) * 1.7){
+      stepBooth(fdx < 0 ? 1 : -1);
+      return;
+    }
+
     if (dragMoved > 6) return;
     setPointerFromEvent(e);
     const h = pickBooth();

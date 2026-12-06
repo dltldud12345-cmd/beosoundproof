@@ -247,6 +247,7 @@ body.booth-open .plates{opacity:0;pointer-events:none}
 .custom-link .ct i{font-style:normal;color:var(--gold-hi);transition:transform .25s var(--ease)}
 .custom-link:hover{border-color:rgba(226,198,142,.8);background:rgba(26,22,18,.8);transform:translateY(-2px)}
 .custom-link:hover .ct i{transform:translateX(3px)}
+.custom-link[aria-pressed="true"]{border-style:solid;border-color:rgba(232,205,150,.9);background:rgba(34,28,20,.86)}
 
 .all-btn{
   display:inline-flex;align-items:center;gap:8px;
@@ -283,10 +284,23 @@ body.booth-open .plates{opacity:0;pointer-events:none}
   background:linear-gradient(90deg,var(--gold-hi),rgba(201,164,90,0));
 }
 .card-k{
-  margin:0 0 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;
+  margin:0;display:flex;align-items:center;justify-content:space-between;gap:10px;
   font-size:9.5px;font-weight:800;letter-spacing:.24em;text-transform:uppercase;
   color:var(--gold-hi);
 }
+.card-top{display:flex;align-items:center;gap:9px;margin-bottom:10px}
+.card-top .card-k{flex:1 1 auto;min-width:0}
+.card-arrow{
+  flex:0 0 auto;width:26px;height:26px;
+  display:inline-flex;align-items:center;justify-content:center;
+  border:1px solid rgba(201,164,90,.32);border-radius:50%;
+  background:rgba(255,255,255,.03);color:var(--paper-dim);
+  transition:border-color .2s,color .2s,background .2s,transform .2s;
+}
+.card-arrow svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.card-arrow:hover{border-color:rgba(226,198,142,.82);color:#fff;background:rgba(201,164,90,.16)}
+.card-arrow:active{transform:scale(.94)}
+.card-pos{display:none}
 .card-k em{font-style:normal;color:var(--paper-mute);letter-spacing:.16em}
 .card h2{margin:0;font-size:25px;font-weight:800;letter-spacing:-.03em;line-height:1.2;color:#FAF6EC}
 .card-size{
@@ -382,24 +396,30 @@ body.booth-open .plates{opacity:0;pointer-events:none}
   .plate-name{font-size:10.5px}
   .plate-head{gap:5px}
 
-  /* 정보 카드는 하단 시트 */
+  /* 정보 카드는 하단 시트 — 스크롤 없이 CTA·돌아가기까지 한 화면에 */
   .card{
     top:auto;left:10px;right:10px;width:auto;
     bottom:calc(var(--dock) + 8px);
-    max-height:min(47vh,360px);
-    padding:16px 16px 14px;
+    max-height:none;overflow:visible;
+    padding:13px 14px 12px;
     transform:translateY(18px);
   }
-  .card h2{font-size:20px}
-  .card-desc{font-size:11.5px;line-height:1.62;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-  .card-size{margin-top:4px;font-size:12px}
-  .tags{margin-top:11px}
-  .cta{margin-top:14px;padding:12px 13px}
+  .card-top{gap:8px;margin-bottom:6px}
+  .card-k{font-size:8.5px;letter-spacing:.2em}
+  .card-arrow{width:23px;height:23px}
+  .card-arrow svg{width:11px;height:11px}
+  .card h2{font-size:19px}
+  .card-desc{font-size:11px;line-height:1.5;margin-top:7px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .card-size{margin-top:3px;font-size:11.5px}
+  .tags{margin-top:8px;gap:4px}
+  .tags li{font-size:9.5px;padding:3px 7px 2px}
+  .cta{margin-top:10px;padding:10px 12px;font-size:11.5px}
+  .card .ghost{margin-top:6px;padding:8px;font-size:10.5px}
   .card-note{display:none}
 
   /* 부스에 들어가면 칩 독을 접고 카드를 바닥에 붙입니다 */
   body.booth-open .dock{display:none}
-  body.booth-open .card{bottom:calc(12px + env(safe-area-inset-bottom,0px));max-height:44vh}
+  body.booth-open .card{bottom:calc(10px + env(safe-area-inset-bottom,0px));max-height:calc(100% - var(--top) - 18px);overflow:visible}
   body.booth-open .hint{display:none}
   /* 안내문이 칩 독(z-index 7) 뒤로 깔리지 않게 독 위로 올린다 */
   .hint{left:50%;right:auto;top:auto;transform:translateX(-50%);bottom:calc(var(--dock) + 24px);z-index:8;font-size:9.5px;letter-spacing:.08em}
@@ -426,10 +446,10 @@ body.booth-open .plates{opacity:0;pointer-events:none}
   .custom-link .ct i{font-size:10px}
 
   /* 팻말 — 모바일은 조금 작고 촘촘하게 */
-  .plate{padding:6px 9px 7px;min-width:104px;max-width:158px;gap:2px}
-  .plate-head{gap:6px}
-  .plate-head b{font-size:8px;letter-spacing:.18em}
-  .plate-name{font-size:11px}
+  .plate{padding:5px 8px 6px;min-width:0;max-width:46vw;gap:2px}
+  .plate-head{gap:5px}
+  .plate-head b{font-size:8px;letter-spacing:.16em}
+  .plate-name{font-size:10.5px}
   .plate-f{font-size:9px;line-height:1.38}
   .plate::after{height:9px}
 }
