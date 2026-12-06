@@ -2768,7 +2768,7 @@ function syncUI(){
     if (el.cardCtaTx) el.cardCtaTx.textContent = b.cta || '이 등급으로 내 부스 커스텀하기';
     if (el.cardPos) el.cardPos.textContent = `${view.idx + 1} / ${BOOTHS.length}`;
     const cl = document.getElementById('customLink');
-    if (cl) cl.setAttribute('aria-pressed', String(view.idx === BOOTHS.length - 1));
+    if (cl) cl.setAttribute('aria-pressed', String(on && view.idx === BOOTHS.length - 1));
     el.cardNote.textContent = b.note;
     el.hintTx.textContent = '좌우로 넘겨 다음 부스 · 드래그로 둘러보기';
     requestAnimationFrame(() => el.card.classList.add('is-in'));
