@@ -10,7 +10,8 @@
    · 주변 소품: 듀얼 모니터 스피커(스탠드), 프로듀서 믹싱 콘솔, 아웃보드 랙·신디,
      벽면 우드 라인타공·어쿠스틱 디퓨저, 은은한 스튜디오 플로어 조명
    · 3개 부스(슈퍼싱글 · 슈퍼싱글 플러스 · 더블) 중 하나를 누르면
-     문이 열리고 카메라가 문을 통과해 부스 안으로 시네마틱하게 진입
+     앞면이 열린 정면 오픈형으로 바뀌며 카메라가 부스 앞으로 시네마틱하게 진입
+     (2026-12-06 대표님 지시 #19202 — 열린 문짝이 정면 시야를 가리지 않게 제거)
 
    구성
    [0] 설정 · 부스 데이터
@@ -28,7 +29,7 @@ import * as THREE from './three.module.min.js';
 /* ============================ [0] 설정 ================================== */
 
 const DOOR_W = 0.86;
-const DOOR_OPEN = 1.92;        // 문이 바깥으로 열리는 각도(rad ≈ 110°) — 벽면으로 젖혀 시야를 비운다
+const DOOR_SWING = 0.96;       // 문짝이 바깥으로 짧게 열리는 각도(rad ≈ 55°) — 오픈형으로 넘어가며 흐려진다
 const H_OUT = 2.10;            // 부스 외부 전체 높이(m)
 const H_IN = 1.98;             // 내부 천장 높이(m)
 const WALL_T = 0.11;           // 외벽 두께(m)
@@ -1130,9 +1131,8 @@ function buildDoor(parent, w, hinge, dbl){
   const unit = new THREE.Group();
   parent.add(unit);
 
-  box(unit, jamb, OPEN_H, WALL_T, white, -(w / 2 + jamb / 2), OPEN_H / 2, zMid);
-  box(unit, jamb, OPEN_H, WALL_T, white, (w / 2 + jamb / 2), OPEN_H / 2, zMid);
-  box(unit, w + jamb * 2, jamb, WALL_T, white, 0, OPEN_H - jamb / 2, zMid);
+  /* 문틀 안쪽면은 아래 buildBooth의 개구부 단면(portal) 라이닝이 벽 두께 전체로
+     대신 감싼다 — 문틀박스를 따로 두면 단면이 겹쳐 보인다. */
 
   const arch = 0.042;
   box(unit, arch, OPEN_H + arch, 0.012, white, -(w / 2 + arch / 2), (OPEN_H + arch) / 2, 0.005, true, false);
@@ -1149,7 +1149,7 @@ function buildDoor(parent, w, hinge, dbl){
   const glassCy = 0.36 + glassH / 2;
   const fr = std({ color: 0x191C1F, roughness: 0.7, metalness: 0.2 });
   const spills = [];
-  const pivots = [];
+  const leaves = [];
 
   /* ---- 문짝 한 장 ----
      경첩 축(pivot)을 문틀 안쪽에 두고, 문짝은 경첩에서 ext 방향(+1 오른쪽 / -1 왼쪽)으로 뻗습니다.
@@ -1209,7 +1209,19 @@ function buildDoor(parent, w, hinge, dbl){
     pivot.add(spill);
     spills.push(spill);
 
-    pivots.push({ pivot, ext });
+    /* 정면 오픈형 — 부스에 들어가면 문짝이 짧게 열렸다가 앞벽과 함께 사라진다.
+       흐려질 때 되돌릴 수 있게 문짝 재질의 기준 상태를 따로 보관한다. */
+    const mats = [];
+    pivot.traverse(o => {
+      if (!o.isMesh || !o.material) return;
+      (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => {
+        if (!m) return;
+        if (!m.userData.leafBase) m.userData.leafBase = { op: m.opacity, t: m.transparent, dw: m.depthWrite };
+        mats.push(m);
+      });
+    });
+
+    leaves.push({ pivot, ext, mats });
     return pivot;
   }
 
@@ -1228,8 +1240,8 @@ function buildDoor(parent, w, hinge, dbl){
   unit.userData.frameMats = frameMats;
   unit.userData.spills = spills;
   unit.userData.spill = spills[0];
-  unit.userData.pivots = pivots;
-  unit.userData.pivot = pivots[0] ? pivots[0].pivot : null;
+  unit.userData.pivots = leaves;
+  unit.userData.pivot = leaves[0] ? leaves[0].pivot : null;
   return unit;
 }
 
@@ -1700,18 +1712,32 @@ function buildBooth(b){
   const frontParts = [fL, fR, fT];
 
   /* 정면 2중(02·03) — 문 개구부 뒤로 앞벽을 한 겹 더 세웁니다.
-     문을 열고 들어갈 때 벽 두 겹이 그대로 드러나 팻말의 '정면 2중'과 맞습니다.
-     개구부 옆면은 화이트 라이닝으로 마감해 두 겹 사이 틈이 검게 보이지 않게 합니다. */
-  if (b.doors === 'double'){
-    const airGap = 0.03;
+     개구부 좌우·상단에 벽 두 겹과 에어갭이 단면으로 드러나 팻말의 '정면 2중'과 맞습니다. */
+  const second = b.doors === 'double';
+  const airGap = 0.03;
+  if (second){
     const z2 = frontZ - WALL_T - airGap;
     box(front, pierL, OPEN_H, WALL_T, frontMat, xL + pierL / 2, OPEN_H / 2, z2);
     box(front, pierR, OPEN_H, WALL_T, frontMat, dx + DOOR_W / 2 + pierR / 2, OPEN_H / 2, z2);
     box(front, W, H_OUT - OPEN_H, WALL_T, frontMat, 0, OPEN_H + (H_OUT - OPEN_H) / 2, z2);
+  }
+
+  /* 개구부 단면 — 벽체가 1중(0.11m)인지 2중(0.25m)인지 좌우·상단 프레임에서
+     한눈에 읽히도록 화이트 라이닝을 벽 두께 전체로 감쌉니다.
+     정면 오픈형에서 앞벽이 흐려진 뒤에도 남겨 등급별 구조 차이가 그대로 보이게 합니다. */
+  const portal = new THREE.Group();
+  g.add(portal);
+  {
+    const outerZ = D / 2 - 0.004;                                  // 앞면 아키트레이브 뒤로 살짝 물러나게
+    const innerZ = second ? frontZ - WALL_T - airGap - WALL_T / 2 : frontZ - WALL_T / 2;
+    const rd = outerZ - innerZ;                                    // 1중 0.11 / 2중 0.25
+    const rz = (outerZ + innerZ) / 2;
+    const band = 0.032;
     const lining = whiteMat();
     [-1, 1].forEach(sg => {
-      box(front, 0.02, OPEN_H, WALL_T + airGap + 0.012, lining, dx + sg * (DOOR_W / 2 + 0.01), OPEN_H / 2, frontZ - (WALL_T + airGap) / 2, false, false);
+      box(portal, band, OPEN_H, rd, lining, dx + sg * (DOOR_W / 2 + band / 2), OPEN_H / 2, rz, true, true);
     });
+    box(portal, DOOR_W + band * 2, band, rd, lining, dx, OPEN_H - band / 2, rz, true, true);
   }
 
   /* 모서리 · 상단 캡 */
@@ -2551,24 +2577,34 @@ function updateBoothVisuals(dt){
     }
     bt.front.visible = true;
     bt.frontParts.forEach(m => {
-      /* 앞벽은 걷어 내고, 문틀·문짝만 남겨 안이 한눈에 보이게 */
+      /* 앞벽은 걷어 내고 정면 오픈형으로 — 안이 한눈에 보이게 */
       m.material.opacity = (1 - fade) * dimK;
       m.material.depthWrite = fade < 0.35;
       m.material.castShadow = fade < 0.5;
     });
     (bt.door.userData.frameMats || []).forEach(m => {
-      m.opacity = (1 - fade * 0.88) * dimK;      // 문틀은 옅게 남겨 문 자리가 읽히게
+      /* 문틀은 오픈형에서도 남겨 개구부 경계가 또렷하게 읽히게 */
+      m.opacity = (1 - fade * 0.16) * dimK;
       m.depthWrite = fade < 0.5;
     });
     bt.door.visible = true;
     if (bt.doorGlow) bt.doorGlow.material.opacity = 0.28 * (1 - smooth(0.05, 0.4, t)) * dimK;
 
-    const open = smooth(0.16, 0.74, t);
-    /* 두 짝이면 좌우 문짝이 각자 바깥(+z)으로 열립니다 — -ext 방향 회전이 바깥쪽 */
-    (bt.door.userData.pivots || []).forEach(({ pivot, ext }) => {
-      pivot.rotation.y = -ext * DOOR_OPEN * open;
+    /* 정면 오픈형 — 문짝은 짧게 열렸다가(각도 55°) 앞벽이 걷히기 전에 함께 사라진다.
+       열린 문짝이 부스 안(피아노·캐릭터·라인타공·조명)을 가리지 않게 하는 핵심. */
+    const leafOpen = smooth(0.06, 0.34, t);
+    const leafFade = smooth(0.16, 0.46, t);
+    (bt.door.userData.pivots || []).forEach(({ pivot, ext, mats }) => {
+      pivot.visible = leafFade < 0.995;
+      pivot.rotation.y = -ext * DOOR_SWING * leafOpen;
+      mats.forEach(m => {
+        const base = m.userData.leafBase || { op: 1, t: false, dw: true };
+        m.transparent = base.t || leafFade > 0.01;
+        m.opacity = base.op * (1 - leafFade) * dimK;
+        m.depthWrite = leafFade < 0.02 ? base.dw : false;
+      });
     });
-    (bt.door.userData.spills || []).forEach(sp => { sp.material.opacity = 0.25 * (1 - open * 0.9); });
+    (bt.door.userData.spills || []).forEach(sp => { sp.material.opacity = 0.25 * (1 - leafFade); });
 
     const showInner = t > 0.02;
     bt.inner.visible = showInner;
@@ -2815,7 +2851,7 @@ function syncUI(){
   } else {
     el.card.classList.remove('is-in');
     el.card.hidden = true;
-    el.hintTx.textContent = '부스를 누르면 문이 열립니다 · 드래그로 둘러보기';
+    el.hintTx.textContent = '부스를 누르면 안이 열립니다 · 드래그로 둘러보기';
   }
 }
 
