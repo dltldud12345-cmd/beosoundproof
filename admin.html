@@ -2142,20 +2142,20 @@ function simpleQuoteMessage(d){
     var grade = String(d.grade || "").trim();
     var specPrefix = size ? size + (grade ? " " + grade : "") + " 기준 " : (grade ? grade + " 기준 " : "");
     if (finalAmt > 0){
-      out.push(specPrefix + (d.pay === "현금결제" ? "현금결제 " : "부가세 포함 ") + krwHuman(finalAmt) + "이에요.");
+      out.push(specPrefix + (d.pay === "현금결제" ? "현금결제 " : "부가세 포함 ") + krwHuman(finalAmt) + "입니다.");
     } else {
-      out.push("말씀 주신 사양 확인했어요. 견적은 확인되는 대로 바로 안내드릴게요!");
+      out.push("말씀 주신 사양 확인했습니다. 견적은 확인되는 대로 바로 안내드리겠습니다.");
     }
-    out.push("예약 원하시면 편하게 말씀 주세요! 카드 결제도 가능합니다.");
+    out.push("일정도 원하시는 날짜에 최대한 맞춰 드리고 있으니, 예약 원하시면 편하게 말씀 주세요. 카드 결제도 가능합니다!");
     return out.join("\n");
   }
   var jobWord = d.cat === "판매·철거" ? "철거" : (d.cat === "중고 구매 후 설치" ? "설치" : "이전설치");
   if (finalAmt > 0){
-    out.push("말씀 주신 내용으로 확인해 보니 " + jobWord + " 비용은 " + (d.pay === "현금결제" ? "현금결제 " : "부가세 포함 ") + krwHuman(finalAmt) + "이에요.");
+    out.push("말씀 주신 내용으로 확인해 보니 " + jobWord + " 비용은 " + (d.pay === "현금결제" ? "현금결제 " : "부가세 포함 ") + krwHuman(finalAmt) + "입니다.");
   } else {
-    out.push("말씀 주신 내용 확인했어요. " + jobWord + " 비용은 확인되는 대로 바로 안내드릴게요!");
+    out.push("말씀 주신 내용 확인했습니다. " + jobWord + " 비용은 확인되는 대로 바로 안내드리겠습니다.");
   }
-  out.push("예약 원하시면 편하게 말씀 주세요! 카드 결제도 가능합니다.");
+  out.push("일정도 원하시는 날짜에 최대한 맞춰 드리고 있으니, 예약 원하시면 편하게 말씀 주세요. 카드 결제도 가능합니다!");
   return out.join("\n");
 }
 function bookingConfirmMessage(d){
