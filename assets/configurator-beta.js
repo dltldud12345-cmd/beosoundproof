@@ -95,14 +95,27 @@ function psFloorPrice(gkey, dim, price){
   });
   return Math.max(price, floor);
 }
-/* 부스 기본가 — 규격·등급만으로 정해집니다 (운송은 맨 마지막에 따로 더함) */
+/* 부스 기본가 — 규격·등급만으로 정해집니다 (운송은 맨 마지막에 따로 더함)
+   등급별 최소 제작 규격보다 작은 사이즈는 만들지 않으므로, 그 규격의 확정가를 하한으로 씁니다
+   (2026-12-08 대표 지시 — 슬라이더를 2,000×2,000으로 맞추면 더블 카드도 최소 2,200×2,400 기준 750만 원). */
+const PS_MIN = {
+  value:    { w:1500, d:1800, key:'1500x1800' },
+  standard: { w:2000, d:2000, key:'2000x2000' },
+  premium:  { w:2200, d:2400, key:'2200x2400' }
+};
+function psMinFloor(gkey, dim){
+  const m = PS_MIN[gkey];
+  if (!m || !dim) return 0;
+  if (dim.w * dim.d + 1e-9 >= m.w * m.d) return 0;
+  return (PS_PRICE[gkey] || {})[m.key] || 0;
+}
 function boothBasePrice(gkey, dim){
   const table = PS_PRICE[gkey] || {};
   const key = dim.w + 'x' + dim.d;
   const basis = psBaseBasis(gkey, dim);
   const price = table[key] ? table[key]
     : psRound100(gkey === 'premium' ? psAreaBasis(dim) : basis);
-  return psFloorPrice(gkey, dim, price);
+  return Math.max(psFloorPrice(gkey, dim, price), psMinFloor(gkey, dim));
 }
 
 /* ============================ [2] 옵션 정의 ============================ */
@@ -477,20 +490,6 @@ const PRESETS = [
   { id:'clean',  label:'클린 화이트',     sw:['#F2EEE5','#DFDBD0','#E4DDD0'], set:{ artboard:'white',  slat:'whitewash', floor:'pine',  light:'cob4000' } },
   { id:'dark',   label:'모던 다크',       sw:['#AEAFAC','#5B483A','#C6A47E'], set:{ artboard:'gray_l', slat:'dark',      floor:'oak',   light:'cob4000' } },
   { id:'bw',     label:'블랙 & 화이트',   sw:['#26292C','#F0EFEA','#E4DDD0'], set:{ artboard:'black',  slat:'white',     floor:'pine',  light:'cob4000' } }
-];
-/* ---- 원클릭 패키지 (2026-12-07 대표 지시 — 대기업 컨피규레이터식 3단 프리셋)
-   한 번에 3D와 옵션 조합을 바꾸고, 그 뒤에 개별 옵션을 다시 손볼 수 있습니다.
-   가격은 지금 고른 규격·등급 기준으로 옵션값을 그대로 합산합니다. */
-const PACKAGES = [
-  { id:'essential', name:'에센셜 기본', sub:'부스 기본 사양 그대로',
-    set:{ window:'none', project:'none', flame:false, light:'cob4000' },
-    chips:['1면 라인타공','COB 매립등 2구','중앙 LED등'] },
-  { id:'signature', name:'인기 시그니처', sub:'시창과 천장 프로젝트창까지',
-    set:{ window:'600x800', project:'in', flame:false, light:'cob4000' },
-    chips:['시창 600×800','천장 프로젝트창','COB 매립등 2구'] },
-  { id:'studio', name:'스튜디오 풀옵션', sub:'큰 시창 · 방염 · 레일등 ㄷ자',
-    set:{ window:'1200x800', project:'in', flame:true, light:'rail_u' },
-    chips:['시창 1200×800','천장 프로젝트창','방염 아트보드','레일등 ㄷ자'] }
 ];
 const DEFAULTS = { artboard:'beige', slat:'maple', light:'cob4000', floor:'oak', ledTemp:'4000', door:'right' };
 const INCLUDED = ['세로 2구 콘센트','강화마루','3면 아트보드','1면 라인타공','COB 매립등·레일등·중앙 LED등','시스템도어'];
@@ -868,12 +867,13 @@ function buildPanel(){
 
   panel.innerHTML = `
     <section class="sec trim-sec">
-      <div class="sec-h"><span class="n">01</span><h2>트림 선택</h2><span class="tag">외경 기준·3단</span></div>
+      <div class="sec-h"><span class="n">01</span><h2>등급 · 사이즈 선택</h2><span class="tag">외경 기준·3단</span></div>
       <div class="trims">
         ${MODELS.map(m => `<button type="button" class="trim" data-grade="${m.id}" aria-pressed="false">
           <span class="trim-top"><b>${m.name}</b><i class="pill">${m.tag}</i></span>
           <span class="trim-size">${fmt(m.w)} × ${fmt(m.d)}</span>
           <span class="trim-price" data-grade-price>—</span>
+          <span class="trim-note" data-grade-note></span>
           <span class="trim-use">${m.use}</span>
         </button>`).join('')}
       </div>
@@ -895,20 +895,8 @@ function buildPanel(){
       <p class="note">방 치수에 맞춰 재단하며, 최소 제작 규격(외경 1,500×1,800)보다 작게는 만들지 않습니다. 규격을 조정하면 아래 예상 견적도 바로 바뀝니다. 드럼은 별도 상담으로 안내드립니다.</p>
     </section>
 
-    <section class="sec pkg-sec">
-      <div class="sec-h"><span class="n">02</span><h2>패키지</h2><span class="tag">한 번에 고르기</span></div>
-      <div class="pkgs">
-        ${PACKAGES.map(p => `<button type="button" class="pkg" data-pkg="${p.id}" aria-pressed="false">
-          <span class="pkg-top"><b>${p.name}</b><em data-pkg-price>—</em></span>
-          <span class="pkg-sub">${p.sub}</span>
-          <span class="pkg-chips">${p.chips.map(c => `<i>${c}</i>`).join('')}</span>
-        </button>`).join('')}
-      </div>
-      <p class="note">고르면 3D와 옵션이 한 번에 바뀝니다. 아래 옵션에서 하나씩 다시 조정할 수 있습니다.</p>
-    </section>
-
-    <section class="sec">
-      <div class="sec-h"><span class="n">03</span><h2>옵션</h2><span class="tag">누르면 바로 반영</span></div>
+    <section class="sec opt-sec">
+      <div class="sec-h"><span class="n">02</span><h2>추가 옵션</h2><span class="tag">누르면 바로 반영</span></div>
 
       <div class="opt-grp">
         <div class="opt-h"><b>벽면 창호</b><small>한 면에 하나 · 위치는 아래에서</small></div>
@@ -944,7 +932,7 @@ function buildPanel(){
     ${labSectionHTML()}
 
     <section class="sec" style="background:var(--cream)">
-      <div class="sec-h"><span class="n">04</span><h2>색 무드</h2><span class="tag">4가지</span></div>
+      <div class="sec-h"><span class="n">03</span><h2>색 무드</h2><span class="tag">4가지</span></div>
       <div class="presets">
         ${PRESETS.map(p => `<button type="button" class="preset" data-preset="${p.id}" aria-pressed="false">
           <span class="sw">${p.sw.map(c => `<i style="background:${c}"></i>`).join('')}</span>${p.label}
@@ -953,7 +941,7 @@ function buildPanel(){
     </section>
 
     <section class="sec">
-      <div class="sec-h"><span class="n">05</span><h2>아트보드 색상</h2><span class="tag">3면 · 5색</span></div>
+      <div class="sec-h"><span class="n">04</span><h2>아트보드 색상</h2><span class="tag">3면 · 5색</span></div>
       <div class="sw-circles five">
         ${ARTBOARD.map(a => `<button type="button" class="csw" data-group="artboard" data-value="${a.v}" aria-pressed="false" title="${a.label}">
           <span class="cc" style="--c:${a.hex}"></span><span class="cl">${a.label}</span>
@@ -963,7 +951,7 @@ function buildPanel(){
     </section>
 
     <section class="sec">
-      <div class="sec-h"><span class="n">06</span><h2>라인타공 포인트</h2><span class="tag" id="slatTag">1면 · 8종</span></div>
+      <div class="sec-h"><span class="n">05</span><h2>라인타공 포인트</h2><span class="tag" id="slatTag">1면 · 8종</span></div>
       <div class="sw-circles">
         ${SLAT.map(s => `<button type="button" class="csw wood" data-group="slat" data-value="${s.v}" aria-pressed="false" title="${s.label}">
           <span class="cc" style="--c:${s.hex}"></span><span class="cl">${s.label}</span>
@@ -980,7 +968,7 @@ function buildPanel(){
     </section>
 
     <section class="sec">
-      <div class="sec-h"><span class="n">07</span><h2>조명</h2><span class="tag">기본 포함</span></div>
+      <div class="sec-h"><span class="n">06</span><h2>조명</h2><span class="tag">기본 포함</span></div>
       <div class="seg">
         ${LIGHT.map(l => `<button type="button" data-group="light" data-value="${l.v}" aria-pressed="false">${l.label}</button>`).join('')}
       </div>
@@ -994,7 +982,7 @@ function buildPanel(){
     </section>
 
     <section class="sec">
-      <div class="sec-h"><span class="n">08</span><h2>바닥 마루</h2><span class="tag">강화마루</span></div>
+      <div class="sec-h"><span class="n">07</span><h2>바닥 마루</h2><span class="tag">강화마루</span></div>
       <div class="sw-grid">
         ${FLOOR.map(f => `<button type="button" class="sw tight" data-group="floor" data-value="${f.v}" aria-pressed="false">
           <span class="dot" style="background:${f.hex}"></span>
@@ -1004,7 +992,7 @@ function buildPanel(){
     </section>
 
     <section class="sec">
-      <div class="sec-h"><span class="n">09</span><h2>운송 지역</h2><span class="tag">김포 출발</span></div>
+      <div class="sec-h"><span class="n">08</span><h2>운송 지역</h2><span class="tag">김포 출발</span></div>
       <div class="ships">
         ${SHIP.map(s => `<button type="button" class="ship" data-ship="${s.v}" aria-pressed="false">
           <b>${s.label}</b><small>${s.sub}</small><em></em>
@@ -1014,7 +1002,7 @@ function buildPanel(){
     </section>
 
     <section class="sec">
-      <div class="sec-h"><span class="n">10</span><h2>조합 저장</h2><span class="tag">최대 3개</span></div>
+      <div class="sec-h"><span class="n">09</span><h2>조합 저장</h2><span class="tag">최대 3개</span></div>
       <div class="slots" id="slotList"></div>
       <div class="slot-tools">
         <button type="button" class="btn btn-ink2" id="slotSave">⭐ 현재 조합 저장</button>
@@ -1023,7 +1011,7 @@ function buildPanel(){
     </section>
 
     <section class="sec">
-      <div class="sec-h"><span class="n">11</span><h2>사양 요약</h2><span class="tag" id="sumCount"></span></div>
+      <div class="sec-h"><span class="n">10</span><h2>사양 요약</h2><span class="tag" id="sumCount"></span></div>
       <dl class="sum" id="sumList"></dl>
     </section>
 
@@ -1048,13 +1036,13 @@ function buildPanel(){
 }
 
 /* ============================ [3-B] 섹션 접기 (모바일) ============================
-   모바일에서는 3D 화면을 가리지 않도록 핵심 3개(규격·아트보드·라인타공)만
-   펼쳐 두고 나머지는 제목 줄로 접습니다. 접힌 줄에는 지금 고른 값이 함께 보입니다. */
-const ACC_KEYS = ['trim','package','option','space','ac','preset','artboard','slat','light','floor','ship','slot','summary'];
-/* 모바일은 트림·패키지 두 칸만 펼쳐 두고(버튼 수 최소), PC는 옵션·색·자재까지 펼칩니다 */
+   모바일에서는 3D 화면을 가리지 않도록 두 단계(등급·사이즈 → 추가 옵션)만 펼쳐 두고
+   나머지는 제목 줄로 접습니다. 접힌 줄에는 지금 고른 값이 함께 보입니다. */
+const ACC_KEYS = ['trim','option','space','ac','preset','artboard','slat','light','floor','ship','slot','summary'];
+/* 모바일은 두 단계(등급·사이즈 → 추가 옵션)만 펼쳐 두고(버튼 수 최소), PC는 색·자재까지 펼칩니다 */
 const ACC_CORE = new Set(window.matchMedia && window.matchMedia('(max-width:900px)').matches
-  ? ['trim','package']
-  : ['trim','package','option','artboard','slat']);
+  ? ['trim','option']
+  : ['trim','option','artboard','slat']);
 
 function initSections(){
   [...panel.querySelectorAll('section.sec')].forEach((sec, i) => {
@@ -1113,8 +1101,7 @@ function syncAccValues(){
     space: lab.on ? `${labPreset().name} · ${LAB_STATUS_LABEL[labSpace().status]}` : '악기 없음',
     ac: acActive() ? `${acUseInfo().label} · ${AC_PKG_LABEL[state.acoustic.pkg]}` : '기본',
     trim: `${modelName()} · ${dimText()}`,
-    package: (PACKAGES.find(p => packageActive(p)) || {}).name || '직접 선택',
-    option: est.items.length ? `옵션 ${est.items.length}개 · +${fmt(est.optSum)}` : '옵션 없음',
+    option: est.items.length ? `옵 ${est.items.length}개 · +${fmt(est.optSum)}` : '옵션 없음',
     preset: `${PRESETS.length}가지 무드`,
     artboard: `${a.label}${state.flame ? ' · 방염' : ''}`,
     slat: `${s.label} · ${WALL_LABEL[state.slatPos || 'back']}${slatFaces() > 1 ? ' · 2면' : ''}`,
@@ -1150,24 +1137,6 @@ function onPanelClick(e){
       if (m.id !== 'db') state.floorvib = false;
       syncUI(); rebuild();
       showToast(`${m.name} ${fmt(m.w)} × ${fmt(m.d)}`);
-    }
-    return;
-  }
-  /* ---- 패키지 ---- */
-  const pk = e.target.closest('[data-pkg]');
-  if (pk){
-    const p = PACKAGES.find(x => x.id === pk.dataset.pkg);
-    if (p){
-      Object.assign(state, p.set);
-      lightAuto = false;
-      if (p.set.window !== 'none' && state.winPos === state.slatPos){
-        state.winPos = FREE_ORDER.find(w => w !== state.slatPos) || 'left';
-      }
-      if (p.set.light === 'rail_u' && state.window !== 'none' && state.winPos === state.slat2){
-        state.slat2 = '';
-      }
-      syncUI(); rebuild();
-      showToast(`${p.name} · 옵션 ${fmt(estimate().optSum)}원`);
     }
     return;
   }
@@ -1476,26 +1445,10 @@ function estimate(){
   const shipRow = SHIP.find(s => s.v === state.ship) || SHIP[0];
   return { base, items, optSum, ship: shipRow.add, shipLabel: shipRow.label, total: base + optSum + shipRow.add };
 }
-/* 옵션 하나의 금액 (패키지·배지 표시용) */
+/* 옵션 하나의 금액 (배지 표시용) */
 function optAmountOf(k, dim){
   if (k === 'floorvib') return floorvibAmount(dim || { w: state.w, d: state.d });
   return OPT_PRICE[k] || 0;
-}
-/* 패키지 금액 — 에센셜 대비 옵션 차액 */
-function packageAmount(pkg){
-  const dim = { w: state.w, d: state.d, h: PRICE_H };
-  const winK = WIN_OPT[pkg.set.window] || '';
-  let sum = 0;
-  if (winK) sum += optAmountOf(winK, dim);
-  if (pkg.set.project === 'in') sum += OPT_PRICE.project;
-  if (pkg.set.flame) sum += OPT_PRICE.flame;
-  if (pkg.set.light === 'rail_u') sum += OPT_PRICE.railu;
-  return sum;
-}
-function packageActive(pkg){
-  return state.window === pkg.set.window && state.project === pkg.set.project
-    && !!state.flame === !!pkg.set.flame
-    && (pkg.set.light === 'rail_u' ? state.light === 'rail_u' : state.light !== 'rail_u');
 }
 
 /* ---- UI 동기화 ---- */
@@ -1587,30 +1540,58 @@ function syncUI(){
   labUpdateCard();
 }
 
-/* ---- 실시간 예상 건적 · 옵션 배지 · 트림/패키지 상태 ---- */
+/* ---- 실시간 금액 표시 — 상단 요약(3D 아래 헤더)과 하단 바에 같은 문자열을 넣습니다 ----
+   사이즈 슬라이더 드래그(input)·옵션·등급·운송 변경 모두 syncUI → syncEstimate 한 길로
+   들어오므로 두 곳이 1원도 어긋나지 않습니다. 값이 바뀌면 상단 카드가 잠깐 강조됩니다. */
+let lastLivePrice = '';
+function setLivePrice(won){
+  const top = $('#topPrice');
+  const foot = $('#footPrice');
+  if (top && top.textContent !== won) top.textContent = won;
+  if (foot && foot.textContent !== won) foot.textContent = won;
+  if (!won || won === lastLivePrice) return;
+  const first = lastLivePrice === '';
+  lastLivePrice = won;
+  if (first) return;
+  const box = $('#nowEst');
+  if (!box) return;
+  box.classList.add('bump');
+  clearTimeout(setLivePrice._t);
+  setLivePrice._t = setTimeout(() => { const el = $('#nowEst'); if (el) el.classList.remove('bump'); }, 620);
+}
+
+/* ---- 실시간 예상 견적 · 옵션 배지 · 등급 카드 상태 ---- */
 function syncEstimate(){
   const est = estimate();
   const total = est.total;
   const won = `${fmt(total)}원`;
 
-  /* 트림 카드 — 지금 등급과 표준 규격 금액 */
+  /* 등급 카드 — 고객이 지금 고른 w × d 기준 금액으로 실시간 비교 */
+  const curW = state.w, curD = state.d;
+  const curSize = `${fmt(curW)} × ${fmt(curD)}`;
   panel.querySelectorAll('[data-grade]').forEach(b => {
     const id = b.dataset.grade;
     const m = MODELS.find(x => x.id === id);
+    if (!m) return;
     b.setAttribute('aria-pressed', state.model === id ? 'true' : 'false');
+    b.setAttribute('data-grade-size', curW + 'x' + curD);
     const pr = b.querySelector('[data-grade-price]');
-    if (pr && m) pr.textContent = `${fmt(boothBasePrice(GRADE_KEY[id], { w:m.w, d:m.d, h:PRICE_H }))}원`;
-    const de = b.querySelector('[data-grade-delta]');
-    if (de && m) de.textContent = m.d + 'mm';
-  });
-
-  /* 패키지 카드 — 지금 옵션 조합과의 차액 */
-  panel.querySelectorAll('[data-pkg]').forEach(b => {
-    const p = PACKAGES.find(x => x.id === b.dataset.pkg);
-    if (!p) return;
-    b.setAttribute('aria-pressed', packageActive(p) ? 'true' : 'false');
-    const pr = b.querySelector('[data-pkg-price]');
-    if (pr){ const a = packageAmount(p); pr.textContent = a === 0 ? '기본 포함' : `+${fmt(a)}원`; }
+    if (pr) pr.textContent = `${fmt(boothBasePrice(GRADE_KEY[id], { w: curW, d: curD, h: PRICE_H }))}원`;
+    /* 최소 제작 규격보다 작으면 그 규격 기준가 안내, 아니면 지금 사이즈 기준임을 표기 */
+    const note = b.querySelector('[data-grade-note]');
+    if (note){
+      const mn = PS_MIN[GRADE_KEY[id]];
+      if (mn && curW * curD + 1e-9 < mn.w * mn.d){
+        note.textContent = `최소 ${fmt(mn.w)} × ${fmt(mn.d)} 기준가`;
+        note.classList.add('is-min');
+      } else if (curW !== m.w || curD !== m.d){
+        note.textContent = `지금 ${curSize} 기준`;
+        note.classList.remove('is-min');
+      } else {
+        note.textContent = '';
+        note.classList.remove('is-min');
+      }
+    }
   });
 
   /* 개별 옵션 배지 */
@@ -1666,8 +1647,8 @@ function syncEstimate(){
   const monthly = Math.round(total / 36 / 1000) * 1000;
   if ($('#estMonth')) $('#estMonth').textContent = `36개월 할부 시 월 약 ${fmt(monthly)}원 · 카드사 조건에 따라 달라집니다`;
 
-  /* 하단 건적 바 */
-  if ($('#footPrice')) $('#footPrice').textContent = won;
+  /* 하단 견적 바 + 상단 요약 — 같은 문자열을 한 번에 넣어 1원도 어긋나지 않게 */
+  setLivePrice(won);
   const split = $('#footSplit');
   if (split){
     split.innerHTML = `부스 <b>${fmt(est.base)}</b>`

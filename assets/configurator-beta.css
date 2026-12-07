@@ -119,6 +119,26 @@ img{max-width:100%;display:block}
 .now-model b{font-size:12px;font-weight:800;letter-spacing:-.02em}
 .now-model em{font-style:normal;font-size:11px;font-weight:600;color:var(--muted);letter-spacing:0;font-variant-numeric:tabular-nums}
 .now-model i{width:1px;height:11px;background:var(--line);flex:none}
+/* 상단 요약 줄 — 등급·규격 배지와 실시간 예상 견적을 한 줄에 (2026-12-08 대표 지시) */
+.now-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:11px}
+.now-row .now-model{margin-top:0}
+.now-est{
+  margin-left:auto;display:inline-flex;align-items:center;gap:8px;
+  padding:5px 12px 6px;border-radius:12px;
+  background:var(--accent-tint);border:1px solid rgba(46,156,134,.32);
+  transition:background .18s var(--ease),border-color .18s var(--ease),box-shadow .18s var(--ease);
+}
+.now-est .ne-lb{
+  display:inline-flex;flex-direction:column;line-height:1.22;
+  font-size:9.5px;font-weight:800;letter-spacing:.01em;color:var(--accent-dark);white-space:nowrap;
+}
+.now-est .ne-lb em{font-style:normal;font-size:8.5px;font-weight:700;letter-spacing:0;color:#4E8078}
+.now-est .ne-val{
+  font-size:16px;font-weight:800;letter-spacing:-.045em;line-height:1;
+  color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;
+}
+/* 값이 바뀌는 순간(드래그 중 포함) — 시선이 바로 가도록 짧게 강조 */
+.now-est.bump{background:#D6E9E3;border-color:rgba(31,122,105,.55);box-shadow:0 0 0 3px rgba(46,156,134,.12)}
 /* 모바일 전용 현재 조합 요약 — 접힌 섹션 사이에서도 지금 고른 색이 보이게 */
 .m-now{display:none}
 
@@ -656,6 +676,10 @@ input[type="range"]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;b
   .btn{padding:12px 16px;font-size:13.5px}
   .now-model{margin-top:7px;padding:4px 10px 4px 8px;font-size:10.5px}
   .now-model b{font-size:11.5px}
+  .now-est{padding:4px 9px 5px;gap:6px;border-radius:10px}
+  .now-est .ne-lb{font-size:8.5px}
+  .now-est .ne-lb em{font-size:8px}
+  .now-est .ne-val{font-size:15px}
   .stage-legend{top:auto;bottom:96px;right:12px;gap:4px}
   .lg{font-size:10px;padding:4px 8px}
   .views{bottom:auto;top:10px;right:10px;left:auto;transform:none;flex-wrap:nowrap;justify-content:flex-end;max-width:calc(100% - 132px);gap:2px;padding:3px}
@@ -862,6 +886,8 @@ body.fs-lock,html.fs-lock{overflow:hidden!important;overscroll-behavior:none;hei
   .panel-head{padding:9px 16px 8px}
   .panel-head h1{font-size:15px}
   .now-model{margin-top:5px}
+  .now-row{gap:6px;margin-top:5px}
+  .now-est{margin-left:auto}
   .panel-foot{padding:7px 12px calc(7px + env(safe-area-inset-bottom,0px));gap:6px}
   .panel-foot .btn{padding:10px 14px;font-size:12.5px}
   .pf-link{padding:5px;font-size:10px}
@@ -1344,8 +1370,20 @@ body .topbar{
   transition:border-color .16s var(--ease),background .16s;
 }
 .opt-chip b{font-size:11.5px;font-weight:800;letter-spacing:-.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.opt-chip i{font-style:normal;font-size:9.5px;font-weight:800;color:var(--accent-dark);font-variant-numeric:tabular-nums;white-space:nowrap}
-.opt-chip[aria-pressed="false"] i{color:var(--muted)}
+.trim-note{
+  display:block;margin-top:1px;font-size:9.5px;font-weight:800;letter-spacing:-.01em;
+  color:var(--accent-dark);font-variant-numeric:tabular-nums;
+}
+.trim-note:empty{display:none}
+.trim-note.is-min{color:var(--muted);font-weight:700}
+/* 옵션 추가금 배지 — 누르기 전에 얼마가 붙는지 바로 보이게 (시인성 최상) */
+.opt-chip i{
+  font-style:normal;font-size:10px;font-weight:800;color:var(--accent-dark);
+  font-variant-numeric:tabular-nums;white-space:nowrap;align-self:flex-start;
+  padding:1px 5px;border-radius:5px;background:rgba(46,156,134,.10);
+}
+.opt-chip[aria-pressed="false"] i{color:#5F8A80;background:rgba(46,156,134,.07)}
+.opt-chip[aria-pressed="true"] i{color:#fff;background:var(--accent-dark)}
 .opt-chip:hover{border-color:rgba(16,19,21,.34)}
 .opt-chip[aria-pressed="true"]{border-color:var(--ink);background:var(--cream)}
 .opt-chip[aria-pressed="true"] i{color:var(--ink)}
@@ -1357,9 +1395,12 @@ body .topbar{
 .opt-row .otx{min-width:0}
 .opt-row .otx b{display:block;font-size:12px;font-weight:800;letter-spacing:-.025em}
 .opt-row .otx small{display:block;margin-top:1px;font-size:9.5px;font-weight:600;color:var(--muted);line-height:1.4}
-.opt-badge{font-size:10px;font-weight:800;letter-spacing:-.02em;color:var(--accent-dark);white-space:nowrap;font-variant-numeric:tabular-nums}
+.opt-badge{
+  font-size:11px;font-weight:800;letter-spacing:-.02em;color:var(--accent-dark);white-space:nowrap;
+  font-variant-numeric:tabular-nums;padding:3px 8px;border-radius:999px;background:rgba(46,156,134,.10);
+}
 .opt-row .switch[aria-disabled="true"]{opacity:.38;cursor:not-allowed}
-.opt-row:has(.switch[aria-disabled="true"]) .opt-badge{color:var(--muted)}
+.opt-row:has(.switch[aria-disabled="true"]) .opt-badge{color:var(--muted);background:var(--cream);font-weight:700}
 
 /* ---- 09 운송 ---- */
 .ships{display:grid;grid-template-columns:1fr;gap:4px}
