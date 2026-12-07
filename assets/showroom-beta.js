@@ -310,8 +310,28 @@ function noteTex(){
   return t;
 }
 
+/* Lambert 로 바꿔 잃은 룸 앰비언트를 메우는 emissive 세기(기본색 대비) */
+const LAMBERT_AMB = 0.035;
 /* --- 재질 --- */
-function std(opts){ return new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.9, metalness: 0, envMapIntensity: 0.3 }, opts)); }
+/* 매트한 면(펠트·우드·천장·벽·플린스)은 Lambert 로 만든다.
+   Standard 의 픽셀당 GGX 스페큘러·환경맵 샘플이 사라져 아이패드에서 가장 큰 비용인
+   «픽셀 세이더»가 가벼워진다. 거칠기 0.9 짜리 면은 반사가 거의 없어 눈에 보이는 차이가
+   없고, 금속(brass·steel)·유리·광택 바닥처럼 반사가 보이는 면만 Standard 로 남긴다. */
+function std(opts){
+  const o = Object.assign({ roughness: 0.9, metalness: 0, envMapIntensity: 0.3 }, opts);
+  if ((o.metalness || 0) <= 0.2 && (o.roughness == null ? 0.9 : o.roughness) >= 0.55){
+    /* Standard 에서 환경맵이 항상 더해 주던 «룸 앰비언트»를 emissive 로 옮겨 받는다 —
+       세기만큼 픽셀당 비용이 늘지 않는 유일한 «빛»이다(조명 루프에 안 들어간다). */
+    const em = o.emissive != null ? o.emissive : new THREE.Color(o.color == null ? 0xffffff : o.color).multiplyScalar(LAMBERT_AMB);
+    return new THREE.MeshLambertMaterial({
+      color: o.color, map: o.map || null, emissive: em,
+      transparent: !!o.transparent, opacity: o.opacity == null ? 1 : o.opacity,
+      side: o.side || THREE.FrontSide, depthWrite: o.depthWrite !== false,
+      alphaTest: o.alphaTest || 0
+    });
+  }
+  return new THREE.MeshStandardMaterial(o);
+}
 function feltMat(hex){
   return std({ color: 0xffffff, map: feltTex(hex), roughness: 0.97, metalness: 0, envMapIntensity: 0.22 });
 }
@@ -451,13 +471,17 @@ function ledStrip(parent, w, h, d, x, y, z, color = 0xFFC98E, glowSize = null, g
 
 function makeRenderer(){
   canvas = document.getElementById('stage');
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  /* 터치 기기(아이패드·아이폰)는 MSAA 를 끈다 — 화면 전체 픽셀에 곱해지는 비용이
+     크고, 픽셀비 1.5 로 이미 충분히 매끄럽다. 데스크톱은 그대로 켠다. */
+  const touch = isTouchDevice();
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: !touch, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, pixelRatioCap()));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.06;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  /* PCFSoft 는 그림자 한 점당 탭이 더 많다 — 터치는 PCF 로 낮추고 해상도도 줄인다 */
+  renderer.shadowMap.type = touch ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false;
   maxAniso = Math.min(isTouchDevice() ? 4 : 8, renderer.capabilities.getMaxAnisotropy());
 }
@@ -550,9 +574,12 @@ function buildBackWall(root){
   /* 벽체 */
   box(root, ROOM.hw * 2, 5.0, 0.26, std({ color: 0x161310, roughness: 0.96 }), 0, 2.36, z - 0.14, false, true);
 
-  /* 우드 라인타공 필 — 수직 핀 */
+  /* 우드 라인타공 필 — 수직 핀. 뒤벽 워시 스포트를 지웠으므로 핀에 약한 자기발광을 준다
+     (조명 루프를 돌지 않는 «번진 빛» — 실제 워시와 같은 따뜻한 톤만으로 밝기를 유지) */
+  const finTex = oakTex('#5A3E29', '#2A190E');
   const finMat = new THREE.MeshStandardMaterial({
-    map: oakTex('#5A3E29', '#2A190E'), color: 0xFFFFFF, roughness: 0.55, metalness: 0.04, envMapIntensity: 0.5
+    map: finTex, color: 0xFFFFFF, roughness: 0.55, metalness: 0.04, envMapIntensity: 0.5,
+    emissive: 0xFFFFFF, emissiveMap: finTex, emissiveIntensity: 0.34
   });
   const backPanel = box(root, 11.4, 3.46, 0.05, std({ color: 0x0C0A08, roughness: 1 }), 0, 1.73, z + 0.06, false, true);
   backPanel.receiveShadow = true;
@@ -566,10 +593,10 @@ function buildBackWall(root){
 
   /* 코브 — 하단·상단 웜 LED */
   ledStrip(root, span + 0.4, 0.03, 0.03, 0, 0.10, z + 0.245, 0xFFC07A);
-  const wash = new THREE.Mesh(new THREE.PlaneGeometry(span + 0.6, 1.55), new THREE.MeshBasicMaterial({
-    map: GLOW, color: 0xFFB877, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false
+  const wash = new THREE.Mesh(new THREE.PlaneGeometry(span + 0.9, 3.30), new THREE.MeshBasicMaterial({
+    map: GLOW, color: 0xFFB877, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false
   }));
-  wash.position.set(0, 0.82, z + 0.30);
+  wash.position.set(0, 1.55, z + 0.30);
   root.add(wash);
   ledStrip(root, span + 0.4, 0.02, 0.03, 0, 3.50, z + 0.245, 0xFFC98E);
   const wash2 = new THREE.Mesh(new THREE.PlaneGeometry(span + 0.4, 1.05), new THREE.MeshBasicMaterial({
@@ -1027,13 +1054,23 @@ function buildDust(root){
   world.dust = pts;
 }
 
-/* ---------- 조명 ---------- */
+/* ---------- 조명 — 실시간 광원 4기 (이전 19기) ----------
+   아이패드 GPU 병목의 본체는 픽셀마다 도는 조명 BRDF 루프였다. 씬이 정적이므로
+   «빛이 닿아 밝아 보이는 부분»은 이미 깔아 둔 발광 플레인(LED 띠·글로우·바닥 웅덩이·
+   벽 워시)이 그리고, 실시간 조명은 형태를 잡는 4기만 남긴다:
+     ① HemisphereLight — 하늘/바닥 앰비언트(가장 싼 광원). 지운 스포트들이 받치던
+        그림자 속·벽 하단을 여기서 올려 받는다.
+     ② DirectionalLight(주광) — 유일한 그림자 광원. 부스 윤곽·긴 그림자 담당.
+     ③ DirectionalLight(림) — 뒤에서 잡아 부스 윤곽을 배경과 분리(필·바운스 흡수).
+     ④ SpotLight(무대 워시) — 부스 4기 앞면과 앞바닥을 한 번에 받치는 넓은 웜 스포트.
+        부스마다 따로 두던 스포트 4기 · 데스크/랙/옆벽/뒤벽 워시 5기를 이 하나로 합쳤다.
+   셰이더 조명 루프: 19기 → 4기(부스 내부 3기는 닫혀 있으면 0). */
 function buildLights(){
-  const hemi = new THREE.HemisphereLight(0x323847, 0x0B0806, 0.42);
+  const hemi = new THREE.HemisphereLight(0x3A4155, 0x14100C, 0.95);
   scene.add(hemi);
 
   /* 주광 — 왼쪽 앞 높은 곳에서 비껴 들어와 부스 오른쪽·뒤로 긴 그림자를 남긴다 */
-  keyLight = new THREE.DirectionalLight(0xFFEACC, 1.62);
+  keyLight = new THREE.DirectionalLight(0xFFEACC, 1.72);
   keyLight.position.set(-5.6, 9.2, 7.2);
   keyLight.target.position.set(0.5, 0.85, -0.7);
   keyLight.castShadow = true;
@@ -1043,54 +1080,21 @@ function buildLights(){
   sc.left = -8.4; sc.right = 8.4; sc.top = 8.4; sc.bottom = -8.4; sc.near = 1; sc.far = 30;
   keyLight.shadow.bias = -0.00055;
   keyLight.shadow.normalBias = 0.026;
-  keyLight.shadow.radius = 3;
+  keyLight.shadow.radius = small ? 1.6 : 3;
   scene.add(keyLight);
   scene.add(keyLight.target);
 
-  /* 반대편 차가운 필 — 그림자 속이 검게 죽지 않게 */
-  const fill = new THREE.DirectionalLight(0x9FB6D2, 0.34);
-  fill.position.set(7.4, 4.6, 6.0);
-  scene.add(fill);
-
-  /* 뒤에서 잡아 주는 림 — 부스 윤곽이 배경과 분리된다 */
-  const rim = new THREE.DirectionalLight(0xFFC98E, 0.72);
+  /* 뒤에서 잡아 주는 림 — 부스 윤곽이 배경과 분리된다 (필·바운스 흡수) */
+  const rim = new THREE.DirectionalLight(0xFFC98E, 0.74);
   rim.position.set(1.5, 5.0, -8.5);
   scene.add(rim);
 
-  /* 바닥 반사광 — 아래에서 턱을 받쳐 입체감을 만든다 */
-  const bounce = new THREE.DirectionalLight(0xFFC08A, 0.16);
-  bounce.position.set(0, -2.2, 4.5);
-  scene.add(bounce);
-
-  /* 부스 앞 웜 풀 스포트 — 부스마다 지붕 앞을 비춰 재질 대비를 살린다 */
-  world.boothSpots = BOOTHS.map(b => {
-    const s = new THREE.SpotLight(0xFFD2A0, 34, 11, 0.58, 0.92, 1.25);
-    s.position.set(b.x - 0.35, 4.18, 3.1);
-    s.target.position.set(b.x, 1.05, -0.2);
-    scene.add(s); scene.add(s.target);
-    return s;
-  });
-  /* 데스크 · 랙 스포트 */
-  const ds = new THREE.SpotLight(0xFFD2A0, 26, 8, 0.7, 0.9, 1.3);
-  ds.position.set(5.2, 4.2, 4.2);
-  ds.target.position.set(5.4, 0.9, 2.6);
-  scene.add(ds); scene.add(ds.target);
-  const rs = new THREE.SpotLight(0xFFD2A0, 22, 8, 0.7, 0.9, 1.3);
-  rs.position.set(-6.4, 4.2, 3.0);
-  rs.target.position.set(-7.2, 0.9, 0.9);
-  scene.add(rs); scene.add(rs.target);
-  /* 옆벽 워시 — 어쿠스틱 패널이 어둠에 잠기지 않게 */
-  [-1, 1].forEach(sd => {
-    const ws = new THREE.SpotLight(0xFFCF9E, 26, 14, 0.95, 0.95, 1.2);
-    ws.position.set(sd * 5.4, 4.15, 4.6);
-    ws.target.position.set(sd * 8.2, 1.4, -1.6);
-    scene.add(ws); scene.add(ws.target);
-  });
-  /* 뒤벽 워시 */
-  const bw = new THREE.SpotLight(0xFFC48C, 44, 12, 0.9, 0.95, 1.2);
-  bw.position.set(0, 4.35, -2.6);
-  bw.target.position.set(0, 1.2, -6.5);
-  scene.add(bw); scene.add(bw.target);
+  /* 무대 워시 — 부스 4기 앞면·앞바닥을 한 번에 받치는 웜 스포트 */
+  const stage = new THREE.SpotLight(0xFFD2A0, 43, 20, 0.86, 1.0, 1.12);
+  stage.position.set(1.25, 4.9, 5.3);
+  stage.target.position.set(1.35, 1.55, -0.9);
+  scene.add(stage); scene.add(stage.target);
+  world.stageSpot = stage;
 
   /* 부스 내부 조명 — 한 번에 한 부스만 열리므로 3기를 만들어 열린 부스 자리로 옮겨 쓴다.
      부스마다 조명을 두면 (1) 닫힌 부스의 조명 12기가 매 프레임 셰이더에서 계산되고
@@ -2780,9 +2784,9 @@ function applyInnerLights(bt, lit){
   put(L.spot.target, 0, 0, -0.12);
   put(L.fill, 0, 1.42, 0.25);
   put(L.bounce, 0, 0.35, -0.3);
-  L.spot.intensity = 20 * lit;
-  L.fill.intensity = 4.2 * lit;
-  L.bounce.intensity = 2.2 * lit;
+  L.spot.intensity = 24 * lit;
+  L.fill.intensity = 5.0 * lit;
+  L.bounce.intensity = 2.6 * lit;
 }
 
 function updateBoothVisuals(dt){
