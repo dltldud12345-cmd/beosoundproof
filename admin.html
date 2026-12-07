@@ -918,6 +918,322 @@
   /* 문자 보내기 — 주 action이라 푸터 위쫙을 한 줄 다 쓰고, 390px에서도 양 옆 칸이 눌리지 않게 한다 */
   .qi-foot .qi-btn.sms{grid-column:1 / -1;background:#2E9C86;border-color:#2E9C86;color:#fff;padding:12px 8px;font-size:13px}
   .qi-btn:disabled{opacity:.55}
+
+  /* ============================================================
+     2026-12-08 · 프리미엄 관리자 UI 레이어 (대표님: "더 고급스럽게")
+     기존 클래스·ID·이벤트는 그대로 두고 시각 규칙만 덧입힌다.
+     ============================================================ */
+  :root{
+    --bg:#F5F2EC;
+    --ink:#131619;
+    --ink2:#2B3237;
+    --body:#4C565D;
+    --muted:#7A838A;
+    --line:#E6E0D5;
+    --line2:#F0EBE3;
+    --soft:#FAF8F4;
+    --shadow:0 1px 2px rgba(19,22,25,.04),0 10px 26px -20px rgba(19,22,25,.28);
+    --shadow-hi:0 26px 60px -34px rgba(19,22,25,.42);
+    --rail:248px;
+  }
+  html{background:var(--bg)}
+  body{font-size:14.5px;letter-spacing:-.004em}
+  ::selection{background:rgba(46,156,134,.2)}
+  a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  button{transition:background .15s,border-color .15s,color .15s,box-shadow .15s,transform .12s}
+
+  /* ---------- 로그인 ---------- */
+  .login-box{max-width:420px;margin:8vh auto 0;padding:34px 28px;border-radius:20px;box-shadow:var(--shadow-hi)}
+  .login-box h1{font-size:22px;letter-spacing:-.035em}
+  .login-box p{font-size:13px;line-height:1.6}
+  .in{height:48px;border-radius:11px;background:#FCFBF8}
+  .btn-primary{height:48px;border-radius:11px;font-size:15px;background:var(--ink)}
+
+  /* ---------- 상단 바 ---------- */
+  .topbar{background:rgba(255,255,255,.88);border-bottom:1px solid var(--line)}
+  .tbtn{min-height:36px;padding:0 13px;border-radius:9px;font-size:12.5px;font-weight:700;background:#fff}
+  .tbtn.danger{color:#A33A1F;border-color:#EDD8D0}
+  .tbtn.danger:hover{background:#FDF2EE;border-color:#E2B2A1}
+  .blink{height:36px;border-radius:9px;font-size:12.5px;font-weight:700}
+
+  /* ---------- 본문 ---------- */
+  .wrap{padding:18px var(--pad-x) 32px}
+
+  /* ---------- 상단 KPI 스트립 (6칸 한 줄) ---------- */
+  .kpi-row{
+    grid-template-columns:repeat(6,minmax(0,1fr));gap:0;margin-bottom:14px;
+    background:#fff;border:1px solid var(--line);border-radius:14px;
+    overflow:hidden;box-shadow:var(--shadow);
+  }
+  .kpi{
+    border:0;border-right:1px solid var(--line2);border-radius:0;background:#fff;
+    padding:13px 15px 12px;position:relative;text-align:left;min-width:0;
+  }
+  .kpi:last-child{border-right:0}
+  .kpi:hover{background:#FCFBF8}
+  .kpi .kl{font-size:11.5px;font-weight:600;color:var(--muted);letter-spacing:.01em}
+  .kpi .kv{margin-top:4px;font-size:23px;font-weight:800;letter-spacing:-.045em;line-height:1.1}
+  .kpi[aria-pressed="true"]{background:var(--accent-t);box-shadow:inset 0 -2.5px 0 var(--accent)}
+  .kpi[aria-pressed="true"] .kl{color:var(--accent-d);font-weight:800}
+  .kpi[aria-pressed="true"] .kv{color:var(--accent-d)}
+
+  /* ---------- 검색 · 도구 ---------- */
+  .toolbar{gap:9px;margin-bottom:14px}
+  .search-wrap{flex:1 1 300px}
+  .search-wrap input{height:44px;border-radius:11px;font-size:14px;box-shadow:var(--shadow);background:#fff}
+  .calc-open{height:44px;border-radius:11px;background:#fff;border:1px solid var(--line);color:var(--ink2);font-weight:800;box-shadow:var(--shadow)}
+  .calc-open:hover{border-color:#C9C2B6;background:#FBFAF7}
+  #qdoc-new{background:var(--ink);border-color:var(--ink);color:#fff}
+  #qdoc-new:hover{background:#222A2E;color:#fff}
+
+  /* ---------- 접수 카드 ---------- */
+  .grid{gap:13px}
+  .qsheet{border:1px solid var(--line);border-radius:18px;padding:17px 19px 15px;box-shadow:var(--shadow);background:#fff}
+  .qsheet.is-new{border-left:1px solid var(--line);box-shadow:var(--shadow),inset 3px 0 0 var(--accent)}
+  .qs-head{padding-bottom:12px;gap:10px}
+  .qs-name{font-size:17.5px;letter-spacing:-.035em}
+  .qs-phone{font-size:12.5px;padding:4px 10px;background:var(--accent-t);color:var(--accent-d)}
+  .qs-meta{font-size:11.5px;color:var(--muted);gap:10px;margin-top:5px}
+  .qs-id{font-size:11px;background:#F7F5F0;border-color:var(--line2);color:var(--ink2)}
+  .qs-edit{min-height:32px;padding:0 11px;border-radius:8px;font-weight:800;font-size:11.5px;background:#fff}
+  .qs-edit:hover{border-color:var(--ink2);background:#FBFAF7}
+
+  /* 카드 핵심 요약 줄 — 이름 아래에 규격·이동·설치일·금액을 한 줄로 */
+  .qs-keyrow{display:grid;grid-template-columns:1.05fr 1.35fr .95fr .95fr;gap:0;margin-top:12px;border:1px solid var(--line);border-radius:12px;background:#FAF8F4;overflow:hidden}
+  .kf{padding:9px 13px;min-width:0;border-right:1px solid var(--line)}
+  .kf:last-child{border-right:0}
+  .kf span{display:block;font-size:10.5px;font-weight:700;color:var(--muted);letter-spacing:.01em}
+  .kf b{display:block;margin-top:2px;font-size:12.8px;font-weight:800;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+  .kf b.amt{color:var(--accent-d)}
+  .kf b.dim{color:var(--muted);font-weight:700}
+
+  /* 진행 단계 칩 */
+  .stage-bar{gap:6px;margin-top:12px}
+  .stage-bar .sp{min-height:34px;padding:0 11px;border-radius:9px;font-size:12px;font-weight:700;background:#FCFBF8;box-shadow:none}
+  .stage-bar .sp:hover{border-color:#CFC8BC;background:#fff}
+  .stage-bar .sp.on{font-weight:800;box-shadow:0 1px 2px rgba(19,22,25,.06)}
+
+  /* 접기/펼치기 상세 */
+  .qs-detail{margin-top:12px;border-top:1px solid var(--line2)}
+  .qs-detail > summary{
+    list-style:none;display:flex;align-items:center;gap:9px;min-height:42px;
+    font-size:12px;font-weight:800;color:var(--ink2);cursor:pointer;letter-spacing:-.01em;
+  }
+  .qs-detail > summary::-webkit-details-marker{display:none}
+  .qs-detail > summary::marker{content:""}
+  .qs-detail > summary em{font-style:normal;font-weight:700;color:var(--muted);font-size:11.5px}
+  .qs-detail > summary::after{
+    content:"";width:8px;height:8px;margin-left:auto;flex:0 0 auto;
+    border-right:1.8px solid var(--muted);border-bottom:1.8px solid var(--muted);
+    transform:rotate(45deg);transition:transform .18s ease;
+  }
+  .qs-detail[open] > summary::after{transform:rotate(-135deg)}
+  .qs-detail > summary:hover{color:var(--ink)}
+  .qs-detail > summary::after{margin-bottom:4px}
+  @media (hover:hover){
+    .qsheet{transition:box-shadow .18s ease,border-color .18s ease}
+    .qsheet:hover{box-shadow:0 1px 2px rgba(19,22,25,.05),0 18px 42px -30px rgba(19,22,25,.45);border-color:#DCD5C8}
+    .hub-card:hover{box-shadow:0 1px 2px rgba(19,22,25,.05),0 18px 42px -30px rgba(19,22,25,.45)}
+  }
+
+  /* 주요 액션 */
+  .qs-foot{margin-top:14px;padding-top:13px;gap:10px}
+  .qacts{gap:7px}
+  .abtn{min-height:38px;padding:0 13px;border-radius:10px;font-size:12.5px;font-weight:700;background:#fff}
+  .abtn:hover{border-color:#CFC8BC;background:#FBFAF7}
+  .abtn.solid{background:var(--ink);border-color:var(--ink);font-weight:800}
+  .abtn.solid:hover{background:#242C30;color:#fff}
+  .abtn.done{background:var(--accent);border-color:var(--accent)}
+  .qmore{min-height:46px;border-radius:12px;font-weight:800;background:#fff;box-shadow:var(--shadow)}
+  .qmore-end{font-weight:600;color:var(--muted)}
+  .empty{border:1px solid var(--line);background:#fff;border-radius:16px;padding:44px 16px;font-size:13.5px}
+
+  /* ---------- 일정 탭 ---------- */
+  .sched-sum{
+    grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-bottom:12px;
+    background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:var(--shadow);
+  }
+  .sched-sum .ss{border:0;border-right:1px solid var(--line2);border-radius:0;background:#fff;padding:13px 16px 12px;box-shadow:none}
+  .sched-sum .ss:last-child{border-right:0}
+  .sched-sum .ss b{font-size:23px;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+  .sched-sum .ss span{font-size:11.5px;font-weight:600;color:var(--muted)}
+  .sched-note{font-size:11px;font-weight:600;color:var(--muted);background:#FBFAF6;border-style:solid;border-color:var(--line2);border-radius:11px;line-height:1.55;padding:9px 12px}
+  .sched-note b{color:var(--ink2);font-weight:800}
+  .sched-tools{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+  .stool{
+    display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;align-items:center;
+    gap:2px 10px;padding:12px 14px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);min-width:0;
+  }
+  .stool-t{font-size:12.5px;font-weight:800;color:var(--ink);grid-column:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stool-d{font-size:10.5px;font-weight:600;color:var(--muted);grid-column:1;grid-row:2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stool .abtn{grid-column:2;grid-row:1 / span 2;align-self:center;min-height:36px;padding:0 12px;font-size:12px;font-weight:800}
+  .cal-box{border-radius:18px;padding:14px;box-shadow:var(--shadow)}
+  .cal-ceil,.cal-cell{border-radius:10px}
+  .cal-cell{background:#fff;border-color:var(--line2);min-height:62px}
+  .cal-cell.other{background:transparent}
+  .cal-cell.is-today{background:#F4FBF8;border-color:var(--accent)}
+  .cal-num{font-size:11.5px;font-weight:700}
+  .srow{border-radius:14px;box-shadow:none;border-color:var(--line);padding:13px 15px;gap:7px}
+  .sched-mode{
+    grid-template-columns:1fr 1fr;max-width:280px;background:#EFEBE3;border-color:transparent;border-radius:11px;padding:3px;margin-bottom:12px;
+  }
+  .sched-mode button{border-radius:9px;padding:7px 10px;font-size:12px;font-weight:800;color:var(--muted)}
+  .sched-mode button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(19,22,25,.12)}
+  .sched-day b{font-size:13px}
+  .stitle b{font-size:14px}
+  .saddr{font-size:12px}
+  .sinline .sin,.sstage-sel{height:36px;background:#fff;border-color:var(--line)}
+  .msum{border-radius:14px;padding:12px 14px;box-shadow:none}
+  .msum .mi b{font-size:15px}
+  .sactn,.sacts .sabtn{min-height:34px}
+
+  /* ---------- 단가 · 견적 스튜디오 ---------- */
+  .ps-card{border-radius:18px;padding:16px 18px 18px}
+  .ps-hero{border-radius:18px}
+  .ps-step .n{border-radius:7px}
+  .ps-opt{padding:9px 22px 10px 11px;border-radius:11px}
+  .ps-opt b{font-size:12.2px}
+  .ps-opt .mt{font-size:10.2px}
+  .ps-opt b .ic{font-size:12px}
+  .ps-opt-sum{border-radius:11px}
+
+  /* ---------- 도면 · 사이트 ---------- */
+  .hub-sec-title{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:800;margin:20px 2px 10px}
+  .hub-grid{gap:10px}
+  .hub-card{border-radius:16px;padding:16px;gap:9px;box-shadow:var(--shadow)}
+  .hub-ico{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:#F5F2EB;border:1px solid var(--line);font-size:19px;line-height:1}
+  .hub-t{font-size:14.5px;letter-spacing:-.02em}
+  .hub-d{font-size:11.8px;line-height:1.5}
+
+  /* ---------- 표준 단가 계산기 모달 ---------- */
+  .calc{border-radius:20px;padding:18px;gap:11px;box-shadow:var(--shadow-hi)}
+  .calc-h b{font-size:16px;letter-spacing:-.03em}
+  .calc-f{font-size:11px;letter-spacing:.01em;color:var(--muted)}
+  .calc-out{border-radius:14px;padding:13px 14px}
+  .calc-acts .abtn{min-height:42px}
+
+  /* ---------- 하단 내비 (폰) ---------- */
+  .bottom-nav{background:rgba(255,255,255,.97);box-shadow:0 -1px 0 rgba(19,22,25,.05),0 -12px 32px -26px rgba(19,22,25,.6)}
+  .bnav-btn{font-size:10.5px;font-weight:700;gap:4px;padding:8px 2px 7px}
+  .bnav-ico{font-size:0;display:grid;place-items:center}
+  .bnav-ico svg{width:21px;height:21px;stroke:currentColor;fill:none}
+  .bnav-btn[aria-selected="true"]{color:var(--accent-d)}
+  .bnav-badge{top:3px;right:calc(50% - 25px);min-width:18px;height:18px;border:2px solid #fff;background:var(--warn)}
+  .toast{bottom:92px}
+
+  /* ---------- 좌측 사이드바 (PC) ---------- */
+  .rail-brand,.rail-foot{display:none}
+  .bottom-nav[hidden]{display:none}
+
+  @media (min-width:1024px){
+    body{padding-left:var(--rail);padding-bottom:28px}
+    .bottom-nav{
+      top:0;left:0;right:auto;bottom:0;width:var(--rail);z-index:60;
+      display:flex;flex-direction:column;
+      background:#12161A;border:0;border-right:1px solid #20272B;
+      -webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;padding-bottom:0;
+    }
+    .rail-brand{
+      display:flex;align-items:center;gap:11px;padding:20px 20px 18px;
+      border-bottom:1px solid rgba(255,255,255,.06);flex:0 0 auto;
+    }
+    .rail-mark{
+      width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:0 0 auto;
+      background:linear-gradient(150deg,#2E9C86,#186354);box-shadow:0 6px 16px -8px rgba(46,156,134,.9);
+    }
+    .rail-mark svg{width:19px;height:19px;color:#fff}
+    .rail-name{display:grid;color:#F2F5F6;font-size:14px;font-weight:800;letter-spacing:-.02em;line-height:1.2}
+    .rail-name em{font-style:normal;font-size:10.5px;font-weight:700;color:#7C8A90;letter-spacing:.02em;margin-top:3px}
+    .bottom-nav-in{
+      display:flex;flex-direction:column;align-items:stretch;gap:3px;
+      max-width:none;margin:0;padding:12px 12px 16px;flex:1 1 auto;overflow-y:auto;
+    }
+    .bnav-btn{
+      flex-direction:row;justify-content:flex-start;gap:11px;width:100%;
+      min-height:42px;padding:0 12px;border-radius:10px;
+      color:#93A0A6;font-size:13.5px;font-weight:700;letter-spacing:-.01em;text-align:left;
+    }
+    .bnav-btn:hover{background:#191F23;color:#E7EDEF}
+    .bnav-btn[aria-selected="true"]{background:#1C2327;color:#fff;box-shadow:inset 0 0 0 1px #2A3338}
+    .bnav-btn[aria-selected="true"] .bnav-ico{color:#4FC2A8}
+    .bnav-ico{width:20px;height:20px;flex:0 0 auto;color:inherit}
+    .bnav-ico svg{width:19px;height:19px}
+    .bnav-badge{position:static;margin-left:auto;min-width:20px;height:20px;padding:0 6px;background:#2E9C86;color:#04120F;font-size:10.5px;border:0;border-radius:999px}
+    .rail-foot{display:grid;gap:6px;padding:12px;border-top:1px solid rgba(255,255,255,.06);flex:0 0 auto}
+    .rail-foot a{
+      display:flex;align-items:center;gap:8px;min-height:34px;padding:0 11px;border-radius:9px;
+      color:#A6B2B7;font-size:12px;font-weight:700;background:#171D21;border:1px solid #232B30;
+    }
+    .rail-foot a:hover{background:#1E262B;color:#E7EDEF}
+    .rail-foot a span{font-size:13px;line-height:1}
+    .toast{bottom:36px}
+
+    /* 상단 바 — 한 줄 */
+    .topbar{padding-top:0}
+    .topbar-in{max-width:1240px;margin:0 auto;padding:14px 28px;flex-wrap:nowrap;gap:16px}
+    .brand-logo{display:none}
+    .brand-sub{font-size:15px;font-weight:800;color:var(--ink);background:transparent;padding:0;letter-spacing:-.03em}
+    .beta-links{display:none}
+    .wrap{max-width:1240px;margin:0 auto;padding:22px 28px 44px}
+    .hub-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+    .sinline{max-width:560px}
+    .qs-keyrow{grid-template-columns:1.05fr 1.35fr .95fr .95fr}
+    .money-row{grid-template-columns:repeat(6,minmax(0,1fr))}
+    .money-item.span2{grid-column:span 2}
+    .ps-opts{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+    .apx-modes{grid-template-columns:repeat(4,minmax(0,120px))}
+    .apx-in input{max-width:230px;flex:0 0 230px}
+    .apx-pm{grid-template-columns:repeat(2,minmax(0,260px))}
+  }
+
+  /* ---------- 태블릿 · 폰 ---------- */
+  @media (min-width:1024px) and (max-width:1199px){
+    .qs-keyrow{grid-template-columns:1fr 1fr}
+    .kf:nth-child(2n){border-right:0}
+    .kf:nth-child(n+3){border-top:1px solid var(--line)}
+    .kpi{padding:11px 11px 10px}
+    .kpi .kv{font-size:20px}
+  }
+  @media (max-width:1023px){
+    .kpi-row{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .kpi:nth-child(3n){border-right:0}
+    .kpi:nth-child(n+4){border-top:1px solid var(--line2)}
+  }
+  @media (max-width:680px){
+    .kpi-row{margin-bottom:12px;border-radius:13px}
+    .kpi{padding:10px 12px 9px}
+    .kpi .kl{font-size:10.5px}
+    .kpi .kv{font-size:19px;margin-top:2px;letter-spacing:-.04em}
+    .qs-keyrow{grid-template-columns:1fr 1fr;margin-top:11px}
+    .kf{padding:8px 11px}
+    .kf:nth-child(2n){border-right:0}
+    .kf:nth-child(n+3){border-top:1px solid var(--line2)}
+    .kf b{font-size:12.2px}
+    .qsheet{padding:15px 14px 13px;border-radius:16px}
+    .qs-head{padding-bottom:11px}
+    .qs-name{font-size:16.5px}
+    .stage-bar .sp{min-height:35px;padding:0 9px;font-size:11.5px}
+    .qs-edit{min-height:34px}
+    .qs-detail > summary{min-height:44px;font-size:12px}
+    .abtn{min-height:42px;font-size:12.5px}
+    .toolbar{gap:8px}
+    .search-wrap input{height:44px}
+    .calc-open{height:44px;padding:0 12px;font-size:12.5px}
+    .hub-card{padding:14px}
+    .sched-tools{grid-template-columns:1fr;gap:8px}
+    .stool{padding:11px 12px}
+    .sched-sum .ss{padding:11px 12px 10px}
+    .sched-sum .ss b{font-size:20px}
+    .sched-sum .ss span{font-size:10.5px}
+    .sched-mode{max-width:none}
+  }
+  @media (max-width:430px){
+    .qs-name{font-size:16px}
+    .stage-bar{gap:4px}
+    .stage-bar .sp{padding:0 7px;font-size:11px;min-height:32px}
+    .qs-keyrow{grid-template-columns:1fr 1fr}
+    .toolbar .calc-open{flex:1 1 0}
+  }
 </style>
 </head>
 <body>
@@ -943,28 +1259,36 @@
 </main>
 
 <nav class="bottom-nav" id="bottom-nav" hidden aria-label="관리자 메뉴">
+  <div class="rail-brand" aria-hidden="true">
+    <span class="rail-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 15V9M9 18V6M14 16V8M19 13v-2"/></svg></span>
+    <span class="rail-name">베오방음<em>통합 관리자</em></span>
+  </div>
   <div class="bottom-nav-in">
     <button type="button" class="bnav-btn" data-nav="reloc" aria-selected="true">
-      <span class="bnav-ico">🚚</span><span>이전설치</span>
+      <span class="bnav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M1 3h13v13H1z"/><path d="M14 8h4l4 4v4h-8V8z"/><circle cx="5.5" cy="19" r="2"/><circle cx="18" cy="19" r="2"/></svg></span><span>이전설치</span>
       <span class="bnav-badge" id="badge-reloc" hidden>0</span>
     </button>
     <button type="button" class="bnav-btn" data-nav="newbooth" aria-selected="false">
-      <span class="bnav-ico">🏗️</span><span>신규설치</span>
+      <span class="bnav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V8l7-4 7 4v13"/><path d="M9.5 21v-6h5v6"/><path d="M9.5 10h5"/></svg></span><span>신규설치</span>
       <span class="bnav-badge" id="badge-newbooth" hidden>0</span>
     </button>
     <button type="button" class="bnav-btn" data-nav="market" aria-selected="false">
-      <span class="bnav-ico">♻️</span><span>중고마켓</span>
+      <span class="bnav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l5-4h8l5 4v13H3z"/><path d="M9 3v6h6V3"/><path d="M3 12h18"/></svg></span><span>중고마켓</span>
       <span class="bnav-badge" id="badge-market" hidden>0</span>
     </button>
     <button type="button" class="bnav-btn" data-nav="sched" aria-selected="false">
-      <span class="bnav-ico">📅</span><span>일정</span>
+      <span class="bnav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></span><span>일정</span>
     </button>
     <button type="button" class="bnav-btn" data-nav="price" aria-selected="false">
-      <span class="bnav-ico">💵</span><span>단가·견적</span>
+      <span class="bnav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"/><path d="M9.5 8h5M9.5 12h5M9.5 16h2.5"/></svg></span><span>단가·견적</span>
     </button>
     <button type="button" class="bnav-btn" data-nav="hub" aria-selected="false">
-      <span class="bnav-ico">📐</span><span>도면·사이트</span>
+      <span class="bnav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg></span><span>도면·사이트</span>
     </button>
+  </div>
+  <div class="rail-foot">
+    <a href="configurator-beta.html" target="_blank" rel="noopener"><span aria-hidden="true">🧪</span>3D 베타</a>
+    <a href="showroom-beta.html" target="_blank" rel="noopener"><span aria-hidden="true">🏛️</span>쇼룸 베타</a>
   </div>
 </nav>
 
@@ -1504,6 +1828,9 @@
     lbPhotos: [],
     lbIdx: 0
   };
+
+  /* 카드 상세 펼침 상태 — 다시 그려도(단계 변경·새로고침) 펼친 카드는 펼친 채로 남긴다 */
+  var openCards = Object.create(null);
 
   var app = document.getElementById("app");
   var topActions = document.getElementById("top-actions");
@@ -3377,13 +3704,11 @@ function openContractModal(q){
       + '<div class="sched-note">⏰ 모든 일정의 시간은 <b>해체 시작(작업 시작)</b> 시각입니다 · 보통 오전 9시 도착으로 안내합니다.<br>🗓️ <b>일정 미정</b>은 날짜·시간이 비었거나 <b>날짜만 있고 시간이 없는</b> 건입니다 — 시간을 넣어야 달력에 올라갑니다.</div>';
 
     /* 외부 계약 직접 추가 — 홈페이지 접수 없이 들어온 건도 일정에 세운다 */
-    html += '<div class="sched-note" style="display:flex;align-items:center;justify-content:space-between;gap:8px">'
-      + '<b>📄 견적서 · 계약서</b>'
-      + '<button type="button" class="abtn solid" id="qdoc-new-sched" style="padding:8px 12px;font-size:12px">＋ 새로 만들기</button>'
-      + '</div>'
-      + '<div class="sched-note" style="display:flex;align-items:center;justify-content:space-between;gap:8px">'
-      + '<b>📌 외부 계약 (직접 등록)</b>'
-      + '<button type="button" class="abtn solid" id="ext-add" style="padding:8px 12px;font-size:12px">＋ 일정 추가</button>'
+    html += '<div class="sched-tools">'
+      + '<div class="stool"><span class="stool-t">📄 견적서 · 계약서</span><span class="stool-d">새 견적서·계약서를 바로 만듭니다</span>'
+      + '<button type="button" class="abtn" id="qdoc-new-sched">새로 만들기</button></div>'
+      + '<div class="stool"><span class="stool-t">📌 외부 계약 (직접 등록)</span><span class="stool-d">직접 등록한 외부 계약 일정은 아래에 나눔니다</span>'
+      + '<button type="button" class="abtn" id="ext-add">일정 추가</button></div>'
       + '</div>' + extSchedHtml();
 
     var ymTop = state.calMonth || today.slice(0, 7);
@@ -3398,8 +3723,8 @@ function openContractModal(q){
 
     var mode = state.schedMode || "cal";
     html += '<div class="sched-mode">'
-      + '<button type="button" class="' + (mode === "cal" ? "on" : "") + '" data-smode="cal">🗓️ 달력 보기</button>'
-      + '<button type="button" class="' + (mode === "list" ? "on" : "") + '" data-smode="list">📋 리스트 보기</button>'
+      + '<button type="button" class="' + (mode === "cal" ? "on" : "") + '" data-smode="cal">🗓️ 달력</button>'
+      + '<button type="button" class="' + (mode === "list" ? "on" : "") + '" data-smode="list">📋 리스트</button>'
       + '</div>';
 
     var rowHtml = function(i){
@@ -3827,6 +4152,24 @@ function openContractModal(q){
           : '')
       + '</div>';
 
+    /* 카드 한눈 요약 — 이름 아래 한 줄로 규격·경로·설치일·금액 */
+    var detailId = String(q.id || "");
+    var detailOpen = openCards[detailId] === true || (openCards[detailId] === undefined && st === "new");
+    var keyDate = inst.date
+      ? (fmtDay(validDay(inst.date) || inst.date) + (inst.time ? " " + inst.time : ""))
+      : (validDay(q.desired_date) && !pipeOf(q.id).noDate ? (fmtDay(validDay(q.desired_date)) + " (희망)") : "미정");
+    var keyRoute = isNewTab
+      ? (q.to_region || "미기재")
+      : (saleNow ? ("철거 " + (q.from_region || "미기재")) : ((q.from_region || "미기재") + " → " + (q.to_region || "미기재")));
+    var keyrowHtml = '<div class="qs-keyrow">'
+      + '<div class="kf"><span>규격</span><b>' + esc(sizeLine(q) || "미기재") + '</b></div>'
+      + '<div class="kf"><span>' + (isNewTab ? "설치 장소" : (saleNow ? "철거지" : "이동 경로")) + '</span><b>' + esc(keyRoute) + '</b></div>'
+      + '<div class="kf"><span>설치일</span><b' + (keyDate === "미정" ? ' class="dim"' : '') + '>' + esc(keyDate) + '</b></div>'
+      + '<div class="kf"><span>금액 (VAT 포함)</span><b class="amt">' + ((m.total === "" || m.total == null) ? "미정" : won(m.total)) + '</b></div>'
+      + '</div>';
+    var detailHd = '<summary>상세 · 금액 입력 · 주소 · 메모' + (photos.length ? ' · 사진 ' + photos.length + '장' : '') + '</summary>';
+    var stageBarHtml = '<div class="stage-bar">' + statusBtns + '</div>';
+
     return '<article class="qsheet' + (st === "new" ? " is-new" : "") + '" data-stage="' + st + '">'
       + '<div class="qs-head">'
       + '  <div class="qs-head-main">'
@@ -3841,7 +4184,12 @@ function openContractModal(q){
       + '  </div>'
       + '    <div class="qs-meta"><span class="qs-id">#' + esc(shortId) + '</span><span>접수 ' + esc(fmtDate(q.created_at)) + '</span><span>사진 ' + photos.length + '장</span></div>'
       + '</div>'
-      + '<div class="stage-bar">' + statusBtns + '</div>'
+      + keyrowHtml
+      + (st === "done" ? '' : stageBarHtml)
+      + (isNewTab ? apxCardHtml(q) : '')
+      + '<details class="qs-detail" data-qid="' + esc(q.id) + '"' + (detailOpen ? ' open' : '') + '>'
+      + detailHd
+      + (st === "done" ? stageBarHtml : '')
       + (st === "done" ? '<div class="stage-hint">완료된 건입니다 — 단계 버튼이나 ↩️ 완료 취소로 언제든 되돌릴 수 있고, 금액·설치일·결제 증빙은 그대로 수정할 수 있습니다.</div>' + '<label class="promo-row' + (promoOn ? " on" : "") + '"><input type="checkbox" data-promo-id="' + esc(q.id) + '"' + (promoOn ? " checked" : "") + '><span>📣 홍보 소재 (블로그·쇼츠)</span><small>체크하면 메모에 [홍보]로 저장됩니다</small></label>' : '')
       + (alerts.length ? '<div class="alerts-box"><div class="alerts-hd">📋 고객 조건 · 요청사항</div><div class="alerts">' + alerts.join("") + '</div></div>' : '')
       + '<div class="spec-grid">'
@@ -3854,10 +4202,10 @@ function openContractModal(q){
       + simHtml
       + instHtml
       + moneyHtml
-      + (isNewTab ? apxCardHtml(q) : '')
       + ((q.__noteOverride != null ? q.__noteOverride : pm.note) ? '<div class="memo-box"><b style="display:block;font-size:11px;color:#8A6A1F;margin-bottom:3px">📝 고객 추가 메모</b>' + linkify(q.__noteOverride != null ? q.__noteOverride : pm.note) + '</div>' : '')
       + (pm.listingUrl ? '<div class="memo-box"><b style="display:block;font-size:11px;color:#8A6A1F;margin-bottom:3px">🔗 매물 링크</b>' + linkify(pm.listingUrl) + '</div>' : '')
       + photosHtml
+      + '</details>'
       + '<div class="qs-foot">'
       + '  <div class="qacts">'
       + (phoneDigits ? '<a class="abtn solid" href="tel:' + esc(phoneDigits) + '">📞 전화</a>' : '')
@@ -4032,6 +4380,11 @@ function openContractModal(q){
       });
     }
     if (clearBtn) clearBtn.addEventListener("click", function(){ state.query = ""; state.qLimit = 20; render(); });
+
+    /* 카드 상세 펼침/접힘 기억 — 단계를 바꿔 다시 그려도 펼친 카드는 유지 */
+    Array.prototype.forEach.call(app.querySelectorAll("details.qs-detail"), function(d){
+      d.addEventListener("toggle", function(){ openCards[d.getAttribute("data-qid") || ""] = !!d.open; });
+    });
 
     /* 더 보기 — 그리기만 늘리고 스크롤 위치는 그대로 둔다 */
     Array.prototype.forEach.call(app.querySelectorAll("[data-qmore]"), function(b){
