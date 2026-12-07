@@ -1290,3 +1290,136 @@ body .topbar{
   -webkit-backdrop-filter:none;backdrop-filter:none;
   background:rgba(251,249,245,.98);
 }
+
+/* =========================================================
+   2026-12-07 대기업식 옵션 판매 — 트림 · 패키지 · 옵션 · 견적
+   (atelier 톤에 맞춰 직각 2px 엣지 · 1px 헤어라인 · 잉크 강조)
+   ========================================================= */
+/* ---- 01 트림 (3단) ---- */
+.trims{display:grid;gap:6px;margin-top:2px}
+.trim{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:baseline;
+  padding:11px 13px 12px;border:1px solid var(--hair);border-radius:2px;background:#fff;
+  text-align:left;transition:border-color .18s var(--ease),background .18s;
+}
+.trim:hover{border-color:rgba(16,19,21,.34)}
+.trim[aria-pressed="true"]{border-color:var(--ink);background:var(--cream)}
+.trim-top{display:flex;align-items:center;gap:7px;min-width:0}
+.trim-top b{font-size:14px;font-weight:800;letter-spacing:-.03em}
+.trim .pill{font-size:9px;font-weight:800;letter-spacing:.02em;color:var(--ink-2);background:var(--cream-2);border-radius:2px;padding:2px 6px;flex:none}
+.trim[aria-pressed="true"] .pill{background:#fff}
+.trim-size{grid-column:1;font-size:10.5px;font-weight:700;color:var(--muted);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.trim-price{grid-column:2;grid-row:1 / span 2;align-self:center;font-size:14px;font-weight:800;letter-spacing:-.035em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.trim-use{grid-column:1 / -1;margin-top:5px;font-size:10px;line-height:1.5;color:var(--muted);font-weight:600;letter-spacing:-.01em}
+.trim[aria-pressed="true"] .trim-use{color:var(--body)}
+
+/* ---- 02 패키지 (원클릭) ---- */
+.pkgs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.pkg{
+  display:flex;flex-direction:column;gap:4px;padding:10px 10px 11px;border:1px solid var(--hair);
+  border-radius:2px;background:#fff;text-align:left;min-width:0;
+  transition:border-color .18s var(--ease),background .18s;
+}
+.pkg:hover{border-color:rgba(16,19,21,.34)}
+.pkg[aria-pressed="true"]{border-color:var(--ink);background:var(--cream)}
+.pkg-top{display:block}
+.pkg-top b{display:block;font-size:11.5px;font-weight:800;letter-spacing:-.03em;line-height:1.25}
+.pkg-top em{display:block;margin-top:3px;font-style:normal;font-size:10px;font-weight:800;color:var(--accent-dark);font-variant-numeric:tabular-nums}
+.pkg[aria-pressed="true"] .pkg-top em{color:var(--ink)}
+.pkg-sub{display:block;font-size:9.5px;font-weight:600;color:var(--muted);line-height:1.4}
+.pkg-chips{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px}
+.pkg-chips i{font-style:normal;font-size:8.5px;font-weight:700;color:var(--body);background:var(--cream);border-radius:2px;padding:2px 4px;line-height:1.2}
+.pkg[aria-pressed="true"] .pkg-chips i{background:#fff}
+
+/* ---- 03 옵션 ---- */
+.opt-grp{padding-top:2px}
+.opt-grp + .opt-grp{margin-top:12px;padding-top:12px;border-top:1px solid var(--hair-soft)}
+.opt-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:7px}
+.opt-h b{font-size:12px;font-weight:800;letter-spacing:-.02em}
+.opt-h small{font-size:9.5px;font-weight:600;color:var(--muted);text-align:right;line-height:1.35}
+.opt-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.opt-chip{
+  display:flex;flex-direction:column;gap:1px;padding:8px 8px 7px;border:1px solid var(--hair);
+  border-radius:2px;background:#fff;text-align:left;min-width:0;
+  transition:border-color .16s var(--ease),background .16s;
+}
+.opt-chip b{font-size:11.5px;font-weight:800;letter-spacing:-.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.opt-chip i{font-style:normal;font-size:9.5px;font-weight:800;color:var(--accent-dark);font-variant-numeric:tabular-nums;white-space:nowrap}
+.opt-chip[aria-pressed="false"] i{color:var(--muted)}
+.opt-chip:hover{border-color:rgba(16,19,21,.34)}
+.opt-chip[aria-pressed="true"]{border-color:var(--ink);background:var(--cream)}
+.opt-chip[aria-pressed="true"] i{color:var(--ink)}
+.opt-list{display:grid;margin-top:11px;border-top:1px solid var(--hair-soft)}
+.opt-row{
+  display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:9px;
+  padding:9px 0;border-bottom:1px solid var(--hair-soft);
+}
+.opt-row .otx{min-width:0}
+.opt-row .otx b{display:block;font-size:12px;font-weight:800;letter-spacing:-.025em}
+.opt-row .otx small{display:block;margin-top:1px;font-size:9.5px;font-weight:600;color:var(--muted);line-height:1.4}
+.opt-badge{font-size:10px;font-weight:800;letter-spacing:-.02em;color:var(--accent-dark);white-space:nowrap;font-variant-numeric:tabular-nums}
+.opt-row .switch[aria-disabled="true"]{opacity:.38;cursor:not-allowed}
+.opt-row:has(.switch[aria-disabled="true"]) .opt-badge{color:var(--muted)}
+
+/* ---- 09 운송 ---- */
+.ships{display:grid;grid-template-columns:1fr;gap:4px}
+.ship{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 10px;align-items:baseline;
+  padding:8px 11px;border:1px solid var(--hair);border-radius:2px;background:#fff;text-align:left;
+  transition:border-color .16s var(--ease),background .16s;
+}
+.ship b{font-size:11.5px;font-weight:800;letter-spacing:-.02em}
+.ship small{grid-column:1;font-size:9.5px;font-weight:600;color:var(--muted)}
+.ship em{grid-column:2;grid-row:1 / span 2;align-self:center;font-style:normal;font-size:10.5px;font-weight:800;color:var(--accent-dark);white-space:nowrap;font-variant-numeric:tabular-nums}
+.ship[aria-pressed="true"]{border-color:var(--ink);background:var(--cream)}
+.ship[aria-pressed="true"] em{color:var(--ink)}
+
+/* ---- 견적 내역 ---- */
+.est{margin-top:11px;border-top:1px solid var(--hair);padding-top:9px;display:grid;gap:0}
+.est-row{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:3px 0}
+.est-row dt{font-size:11px;font-weight:700;color:var(--body);letter-spacing:-.01em;min-width:0}
+.est-row dt b{font-weight:800;color:var(--ink)}
+.est-row dt span{display:block;font-size:9.5px;font-weight:600;color:var(--muted)}
+.est-row dd{font-size:11.5px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.est-row.total{margin-top:6px;padding-top:8px;border-top:1px solid var(--ink)}
+.est-row.total dt{font-size:12.5px;font-weight:800;color:var(--ink)}
+.est-row.total dd{font-size:17px;letter-spacing:-.04em}
+.est-month{margin-top:6px;font-size:9.5px;line-height:1.5;color:var(--muted);font-weight:600}
+
+/* ---- 하단 견적 바 ---- */
+.pf-split{margin:-2px 0 0;font-size:9.5px;font-weight:700;color:var(--muted);letter-spacing:-.01em;font-variant-numeric:tabular-nums;line-height:1.4}
+.pf-split b{color:var(--ink-2);font-weight:800}
+.panel-foot .pf-price span{letter-spacing:.06em}
+.panel-foot .pf-price b{font-size:15.5px;font-variant-numeric:tabular-nums}
+
+/* 선택한 트림의 용도 줄은 카드 안에 이미 있어 중복 — 카드 바로 아래 반복은 감춥니다 */
+.trim-sec #modelUse{display:none}
+
+@media (max-width:900px){
+  .stage{flex:0 0 34%}
+  .trims{gap:6px}
+  .trim{padding:9px 12px 10px}
+  .trim-top b{font-size:13.5px}
+  .trim-price{font-size:13px}
+  .trim-use{display:none}
+  .trim[aria-pressed="true"] .trim-use{display:block}
+  .pkg{padding:9px 8px}
+  .pkg-top b{font-size:11px}
+  .pkg-chips{display:none}
+  .pkg[aria-pressed="true"] .pkg-chips{display:flex}
+  .panel-foot .pf-price b{font-size:15px}
+  .pf-split{font-size:9px}
+}
+@media (max-height:700px) and (max-width:900px){
+  .stage{flex:0 0 30%}
+}
+@media (max-width:420px){
+  .opt-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .trim-price{font-size:12.5px}
+  .pkgs{grid-template-columns:1fr 1fr}
+  .pkg:first-child{grid-column:1 / -1}
+}
+/* 펼친 섹션에서는 제목 오른쪽 현재값을 감춥니다 — 바로 아래 카드·슬라이더가 같은 값을 이미 보여 줍니다 */
+@media (min-width:901px){
+  .sec:not(.closed) .sec-val{display:none}
+}

@@ -10,23 +10,100 @@
 
 import * as THREE from './three.module.min.js';
 
-/* ============================ [1] 단가 테이블 ============================
-   숫자(원)를 넣으면 그 항목부터 합산에 포함됩니다.
-   모든 항목이 숫자가 되면 견적 박스가 총액 표시로 전환됩니다.
-   areaRate: ㎡당 단가(원). null 이면 면적 합산을 쓰지 않습니다.            */
-const PRICE = {
-  base:    { ss: null, ssp: null, db: null, custom: null }, // 모델 기본가
-  areaRate: null,
-  artboard:{ beige: null, white: null, gray_l: null, charcoal: null, black: null },
-  slat:    { oak: null, walnut: null, white: null, whitewash: null, maple: null, teak: null, ash: null, dark: null },
-  light:   { cob4000: null, rail: null, rail_u: null },
-  floor:   { oak: null, pine: null },
-  door:    { left: null, center: null, right: null },
-  window1: null,
-  window2: null,
-  project: null,
-  acLine:  null
+/* ============================ [1] 단가 · 판매가 엔진 ============================
+   admin.html 의 ‘단가 · 견적 스튜디오’(확정 단가표 + 산출가 계수)를 그대로 옮겨,
+   관리자 대표 승인 화면과 **1원도 어긋나지 않는** 고객 안내가를 화면에서 바로 냅니다.
+   · 규격이 확정 단가표에 있으면 그 금액
+   · 표에 없으면 기준 계수 산출가를 10만 원 단위로 올림
+   · 더블은 면적 순 확정가를 하한으로 잡아, 규격이 커지는데 싸지는 역전을 막음
+   금액은 모두 부가세 포함(고객 안내가 기준)입니다.                                  */
+const GRADE_KEY   = { ss:'value', ssp:'standard', db:'premium' };
+const GRADE_DOORS = { ss:1, ssp:2, db:2 };
+const PS_PRICE = {
+  value:    { '1500x1800': 3100000, '2000x2000': 3600000 },
+  standard: { '2000x2000': 4800000 },
+  premium:  { '2200x2400': 7500000, '2400x2400': 7800000, '2400x3000': 8500000, '3000x3000': 9000000 }
 };
+/* 판매가 기준 계수 (admin.html 과 같은 값) */
+const PS_B  = 1412532;      // 판·마감재 (㎡)
+const PS_W  = 568936.5;     // 재단·제작 공임
+const PS_D  = 633204;       // 방음도어 1짝
+const PS_P  = 175890;       // 합판·부자재
+const PS_S  = 270600;       // 운송 기본(수도권)
+const PS_DY = 541200;       // 현장 시공 1일
+const PS_BAND = { base: 1.353, mid: 1.42, big2: 1.52 };
+const PRICE_H = 2280;       // 단가표 기준 높이(mm)
+
+/* 옵션 판매가(부가세 포함) — admin.html PS_OPTS 와 같은 금액 */
+const OPT_PRICE = {
+  win600: 240000, win800: 280000, win1200: 350000, dblwin: 450000, casement: 380000,
+  project: 430000, flame: 220000, door: 900000, slat: 120000, railu: 100000,
+  floorvib: 450000, floorvibLarge: 600000
+};
+/* 창 종류(state.window) → 옵션 키 */
+const WIN_OPT = { none:'', '600x800':'win600', '800x800':'win800', '1200x800':'win1200', double1200:'dblwin', casement:'casement' };
+/* 운송 4구간 — 김포(구래동) 출발 편도 거리 기준 (2026-11-28 대표 확정) */
+const SHIP = [
+  { v:'metro', label:'수도권',        sub:'~60km · 서울·인천·경기',        add:0 },
+  { v:'near',  label:'천안·춘천·충북', sub:'60~130km',                    add:200000 },
+  { v:'mid',   label:'강릉·충남·전북·경북', sub:'130~220km',               add:300000 },
+  { v:'far',   label:'전남·경남·부산', sub:'220km~ · 제주는 별도 협의',     add:400000 }
+];
+
+/* ---- 등급별 벽 자재 배수 (플러스는 문 면 1면만 2중) ---- */
+function psWallMul(gkey, w, d){
+  if (gkey === 'premium') return 2;
+  if (gkey === 'standard'){
+    const share = w / (2 * (w + d));
+    return 1 + Math.min(0.5, Math.max(0.15, share));
+  }
+  return 1;
+}
+/* ---- 규격 면적에 따른 시공 배수 ---- */
+function psBandOf(w, d){
+  const a = (w * d) / 1e6;
+  if (a > 9.0) return { mul: PS_BAND.big2, days: 2 };
+  if (a >= 7.2) return { mul: PS_BAND.mid, days: 1 };
+  return { mul: PS_BAND.base, days: 1 };
+}
+function psBaseBasis(gkey, dim){
+  const aF = (dim.w * dim.d) / 1e6, aW = (2 * (dim.w + dim.d) * dim.h) / 1e6;
+  const rF = aF / 4, rW = aW / 18.24;
+  const wMul = psWallMul(gkey, dim.w, dim.d);
+  const matF = 0.35 * PS_B * rF;
+  const matW = 0.65 * PS_B * rW * wMul;
+  const work = PS_W * (0.35 * rF + 0.65 * rW * (1 + (wMul - 1) * 0.7));
+  const door = PS_D * (GRADE_DOORS[gradeIdOfKey(gkey)] || 1);
+  const band = psBandOf(dim.w, dim.d);
+  const allIn = matF + matW + work + door + PS_P + PS_S + PS_DY;
+  return allIn * (band.mul / PS_BAND.base) + Math.max(0, band.days - 1) * PS_DY;
+}
+function gradeIdOfKey(gkey){ return gkey === 'premium' ? 'db' : (gkey === 'standard' ? 'ssp' : 'ss'); }
+function psAreaBasis(dim){
+  const s = Math.sqrt(dim.w * dim.d);
+  return psBaseBasis('premium', { w: s, d: s, h: dim.h });
+}
+function psRound100(v){ return Math.round(v / 100000) * 100000; }
+function psFloorPrice(gkey, dim, price){
+  if (gkey !== 'premium') return price;
+  const a = (dim.w * dim.d) / 1e6;
+  let floor = 0;
+  Object.keys(PS_PRICE.premium).forEach(k => {
+    const [kw, kd] = k.split('x').map(Number);
+    if (!kw || !kd) return;
+    if ((kw * kd) / 1e6 <= a + 1e-9) floor = Math.max(floor, PS_PRICE.premium[k]);
+  });
+  return Math.max(price, floor);
+}
+/* 부스 기본가 — 규격·등급만으로 정해집니다 (운송은 맨 마지막에 따로 더함) */
+function boothBasePrice(gkey, dim){
+  const table = PS_PRICE[gkey] || {};
+  const key = dim.w + 'x' + dim.d;
+  const basis = psBaseBasis(gkey, dim);
+  const price = table[key] ? table[key]
+    : psRound100(gkey === 'premium' ? psAreaBasis(dim) : basis);
+  return psFloorPrice(gkey, dim, price);
+}
 
 /* ============================ [2] 옵션 정의 ============================ */
 /* 등급별 용도 기준 — 2026-12-06 대표님 확정(3단 라인업).
@@ -115,7 +192,8 @@ const WINDOWS = [
   { v:'600x800',    label:'600×800',     w:0.6, h:0.8, sub:'600 모듈 1칸' },
   { v:'1200x800',   label:'1200×800',    w:1.2, h:0.8, sub:'600 모듈 2칸' },
   { v:'800x800',    label:'800×800',     w:0.8, h:0.8, sub:'검사시창' },
-  { v:'double1200', label:'이중창 1200', w:1.2, h:0.8, sub:'1,200×800 · 돌출', isDouble:true }
+  { v:'double1200', label:'이중창 1200', w:1.2, h:0.8, sub:'1,200×800 · 돌출', isDouble:true },
+  { v:'casement',   label:'캐스먼트',    w:0.6, h:0.6, sub:'600×600 · 개폐형' }
 ];
 const PROJECTS = [
   { v:'none', label:'없음' },
@@ -246,7 +324,8 @@ function acLayout(){
   const W = innerDims().w / 1000, D = innerDims().d / 1000;
   const c = acCounts();
   const slatName = state.slatPos || 'back';
-  const winWall = (state.winPos && state.winPos !== slatName) ? state.winPos : (slatName === 'left' ? 'right' : 'left');
+  const slatNames = [slatName].concat(state.slat2 ? [state.slat2] : []);
+  const winWall = winWallOf();
   const wSpec = pick(WINDOWS, state.window);
   const winAvail = Math.max(0.4, (wallDesc(winWall).innerW || D) - 0.36);
   const winW = (wSpec && wSpec.w > 0) ? Math.min(wSpec.w, winAvail) : 0;
@@ -301,6 +380,8 @@ function acLayout(){
   if (c.diff > 0){
     if (winW > 0 && winWall === 'back'){
       diffSkip = 'window';
+    } else if (state.slatPos === 'back' || state.slat2 === 'back'){
+      diffSkip = 'slat';
     } else {
       const leftEdge  = -W/2 + (byId.bl.fits ? byId.bl.legX : 0) + 0.02;
       const rightEdge =  W/2 - (byId.br.fits ? byId.br.legZ : 0) - 0.02;
@@ -397,6 +478,20 @@ const PRESETS = [
   { id:'dark',   label:'모던 다크',       sw:['#AEAFAC','#5B483A','#C6A47E'], set:{ artboard:'gray_l', slat:'dark',      floor:'oak',   light:'cob4000' } },
   { id:'bw',     label:'블랙 & 화이트',   sw:['#26292C','#F0EFEA','#E4DDD0'], set:{ artboard:'black',  slat:'white',     floor:'pine',  light:'cob4000' } }
 ];
+/* ---- 원클릭 패키지 (2026-12-07 대표 지시 — 대기업 컨피규레이터식 3단 프리셋)
+   한 번에 3D와 옵션 조합을 바꾸고, 그 뒤에 개별 옵션을 다시 손볼 수 있습니다.
+   가격은 지금 고른 규격·등급 기준으로 옵션값을 그대로 합산합니다. */
+const PACKAGES = [
+  { id:'essential', name:'에센셜 기본', sub:'부스 기본 사양 그대로',
+    set:{ window:'none', project:'none', flame:false, light:'cob4000' },
+    chips:['1면 라인타공','COB 매립등 2구','중앙 LED등'] },
+  { id:'signature', name:'인기 시그니처', sub:'시창과 천장 프로젝트창까지',
+    set:{ window:'600x800', project:'in', flame:false, light:'cob4000' },
+    chips:['시창 600×800','천장 프로젝트창','COB 매립등 2구'] },
+  { id:'studio', name:'스튜디오 풀옵션', sub:'큰 시창 · 방염 · 레일등 ㄷ자',
+    set:{ window:'1200x800', project:'in', flame:true, light:'rail_u' },
+    chips:['시창 1200×800','천장 프로젝트창','방염 아트보드','레일등 ㄷ자'] }
+];
 const DEFAULTS = { artboard:'beige', slat:'maple', light:'cob4000', floor:'oak', ledTemp:'4000', door:'right' };
 const INCLUDED = ['세로 2구 콘센트','강화마루','3면 아트보드','1면 라인타공','COB 매립등·레일등·중앙 LED등','시스템도어'];
 const PHONE = '010-3001-5906';
@@ -408,7 +503,9 @@ const DOOR_SWING_MS = 620; // 여닫이 애니메이션 길이(ms) — 프레임
 const state = {
   model:'ss', w:1500, d:1800,
   artboard:'beige', slat:'maple', slatPos:'back', molding:'maple', light:'cob4000', floor:'oak', ledTemp:'4000',
-  door:'right', hinge:'right', open:false, window:'none', winPos:'left', project:'none', ac:false,
+  door:'right', hinge:'right', open:false, window:'none', winPos:'right', project:'none', ac:false,
+  /* 2026-12-07 대표 지시 — 대기업식 옵션 판매: 개별 옵션 상태와 운송 구간 */
+  flame:false, door2:false, slat2:'', floorvib:false, ship:'metro',
   /* 룸 어쿠스틱(B&B) — ac 는 에어컨 라인 플래그라 이름을 겹치지 않게 acoustic 으로 둡니다 */
   acoustic:{ use:'vocal', pkg:'none', bass:0, diff:0, cloud:0 },
   view:'exterior'
@@ -449,6 +546,8 @@ let lightAuto = true;   // 지금 조명 선택이 규격 때문에 자동으로
 function dblFace(k){
   if (state.model === 'db') return true;
   if (state.model === 'ssp') return k === 'front';
+  /* 슈퍼싱글에서 ‘도어 2짝’을 고르면 문 면만 2중 벽체 + 안쪽 문 — 플러스와 같은 구조 */
+  if (state.door2 && k === 'front') return true;
   return false;
 }
 /* ---- 등급별 벽체 단면 (2026-12-03 대표 확정 기준) ----
@@ -530,10 +629,12 @@ function simSpec(){
   return {
     w: state.w, d: state.d, model: state.model,
     ab: state.artboard, sl: state.slat, sp: state.slatPos || 'back',
+    sl2: state.slat2 || '',
     mo: state.molding || moldForArtboard(state.artboard),
     light: state.light, lt: state.ledTemp, fl: state.floor,
-    door: state.door, hg: state.hinge,
+    door: state.door, hg: state.hinge, d2: !!state.door2, fm: !!state.flame,
     win: state.window, wp: state.winPos || 'left', pr: state.project,
+    fv: !!state.floorvib, sh: state.ship,
     ac: { use: state.acoustic.use, pkg: state.acoustic.pkg,
           bass: state.acoustic.bass, diff: state.acoustic.diff, cloud: state.acoustic.cloud }
   };
@@ -574,6 +675,11 @@ function simQueryStr(sp){
   q.set('lm', sp.light === 'rail_u' ? 'rail_u' : (sp.light === 'rail' ? 'rail' : 'cob'));
   if (sp.win && sp.win !== 'none'){ q.set('ws', sp.win); q.set('wc', '1'); q.set('wn', sp.wp); }
   if (sp.pr === 'in') q.set('pj', 'in');
+  if (sp.sl2) q.set('sl2', sp.sl2);
+  if (sp.fm) q.set('fm', '1');
+  if (sp.d2) q.set('d2', '1');
+  if (sp.fv) q.set('fv', '1');
+  if (sp.sh && sp.sh !== 'metro') q.set('sh', sp.sh);
   q.set('bb', pick(ARTBOARD, sp.ab).label);
   q.set('sl', pick(SLAT, sp.sl).label);
   q.set('mo', pick(MOLDING, sp.mo || moldForArtboard(sp.ab)).label);
@@ -612,13 +718,18 @@ function assignSpec(sp){
      등급이 없는 옛 링크·저장값만 치수로 등급을 추정한다. */
   const asked = (sp.model && (sp.model === 'custom' || MODELS.some(x => x.id === sp.model))) ? sp.model : null;
   if (asked){
-    state.model = asked;
+    state.model = asked === 'custom' ? state.model : asked;
     state.w = w; state.d = d;
   }
   else {
-    state.model = MODELS.find(x => x.w === w && x.d === d)?.id || 'custom';
+    /* 등급은 모르는 옛 링크·저장값만 치수로 추정 (등급은 그대로). 드럼·특수 용도는 치수만? → 기본 유지 */
     state.w = w; state.d = d;
   }
+  if (sp.sl2 && WALLS3.some(x => x.v === sp.sl2) && sp.sl2 !== sp.sp) state.slat2 = sp.sl2; else state.slat2 = '';
+  if (typeof sp.fm === 'boolean') state.flame = sp.fm;
+  if (typeof sp.d2 === 'boolean') state.door2 = sp.d2;
+  if (typeof sp.fv === 'boolean') state.floorvib = sp.fv && state.model === 'db';
+  if (SHIP.some(x => x.v === sp.sh)) state.ship = sp.sh;
   if (ARTBOARD.some(x => x.v === sp.ab)) state.artboard = sp.ab;
   if (SLAT.some(x => x.v === sp.sl)) state.slat = sp.sl;
   /* 몰딩은 링크·저장값에 실린 색을 그대로 따릅니다(없는 옛 링크는 아트보드 색으로 계산) */
@@ -676,7 +787,10 @@ function applyQueryParams(){
     hg: q.get('hg') === 'left' ? 'left' : 'right',
     win: WINDOWS.some(x => x.v === q.get('ws')) ? q.get('ws') : 'none',
     wp: WALLS3.some(x => x.v === q.get('wn')) ? q.get('wn') : 'left',
-    pr: q.get('pj') === 'in' ? 'in' : 'none'
+    pr: q.get('pj') === 'in' ? 'in' : 'none',
+    sl2: WALLS3.some(x => x.v === q.get('sl2')) ? q.get('sl2') : '',
+    fm: q.get('fm') === '1', d2: q.get('d2') === '1', fv: q.get('fv') === '1',
+    sh: SHIP.some(x => x.v === q.get('sh')) ? q.get('sh') : state.ship
   });
   /* 조명 방식이 파라미터로 명시되면 그 값을 그대로 존중 — 자동 규칙이 처음부터 덮지 않게 */
   if (q.get('lm') === 'rail' || q.get('lm') === 'cob' || q.get('lm') === 'rail_u') lightAuto = false;
@@ -735,7 +849,7 @@ function posBlock(kind){
   return `<div class="pos-block">
     <span class="planwrap" data-plan="${kind}">${miniPlan(kind)}</span>
     <div class="pos-body">
-      <div class="pos-h"><b>${isSlat ? '타공판 위치' : '시창 위치'}</b><small>문 기준 · 좌/후/우</small></div>
+      <div class="pos-h"><b>${isSlat ? '라인타공 위치' : '시창 위치'}</b><small>문 기준 · 좌/후/우</small></div>
       <div class="seg three">
         ${WALLS3.map(w => `<button type="button" data-group="${group}" data-value="${w.v}" aria-pressed="false">${w.label}</button>`).join('')}
       </div>
@@ -745,24 +859,26 @@ function posBlock(kind){
 }
 
 function buildPanel(){
-  panel.innerHTML = `${labSectionHTML()}` + `
-    <section class="sec" style="background:var(--cream)">
-      <div class="sec-h"><span class="n">추천</span><h2>추천 조합으로 시작</h2><span class="tag">색만 먼저 바꿔보기</span></div>
-      <div class="presets">
-        ${PRESETS.map(p => `<button type="button" class="preset" data-preset="${p.id}" aria-pressed="false">
-          <span class="sw">${p.sw.map(c => `<i style="background:${c}"></i>`).join('')}</span>${p.label}
-        </button>`).join('')}
-      </div>
-    </section>
+  const optRow = (k, title, sub, badgeKey) => `
+      <div class="opt-row">
+        <div class="otx"><b>${title}</b><small>${sub}</small></div>
+        <span class="opt-badge" data-opt-price="${badgeKey || k}"></span>
+        <button type="button" class="switch" data-opt-toggle="${k}" role="switch" aria-checked="false" aria-label="${title}"><i aria-hidden="true"></i></button>
+      </div>`;
 
-    <section class="sec">
-      <div class="sec-h"><span class="n">01</span><h2>규격 (외경)</h2><span class="tag" id="sizeTag">표준 예시</span></div>
-      <div class="models">
-        ${MODELS.map(m => `<button type="button" class="model" data-group="model" data-value="${m.id}" aria-pressed="false">
-          <b>${m.name}</b><small>${fmt(m.w)} × ${fmt(m.d)}</small><span class="pill">${m.tag}</span>
+  panel.innerHTML = `
+    <section class="sec trim-sec">
+      <div class="sec-h"><span class="n">01</span><h2>트림 선택</h2><span class="tag">외경 기준·3단</span></div>
+      <div class="trims">
+        ${MODELS.map(m => `<button type="button" class="trim" data-grade="${m.id}" aria-pressed="false">
+          <span class="trim-top"><b>${m.name}</b><i class="pill">${m.tag}</i></span>
+          <span class="trim-size">${fmt(m.w)} × ${fmt(m.d)}</span>
+          <span class="trim-price" data-grade-price>—</span>
+          <span class="trim-use">${m.use}</span>
         </button>`).join('')}
       </div>
       <p class="model-use" id="modelUse" aria-live="polite"></p>
+
       <div class="sliders">
         <div class="sl-row">
           <span class="lb">가로(외경)</span>
@@ -776,11 +892,68 @@ function buildPanel(){
         </div>
       </div>
       <p class="note lab-inner-note" id="innerNote"></p>
-      <p class="note">실제로는 방 치수에 맞춰 재단하며, 최소 제작 규격(외경 1,500×1,800)보다 작게는 만들지 않습니다.</p>
+      <p class="note">방 치수에 맞춰 재단하며, 최소 제작 규격(외경 1,500×1,800)보다 작게는 만들지 않습니다. 규격을 조정하면 아래 예상 견적도 바로 바뀝니다. 드럼은 별도 상담으로 안내드립니다.</p>
+    </section>
+
+    <section class="sec pkg-sec">
+      <div class="sec-h"><span class="n">02</span><h2>패키지</h2><span class="tag">한 번에 고르기</span></div>
+      <div class="pkgs">
+        ${PACKAGES.map(p => `<button type="button" class="pkg" data-pkg="${p.id}" aria-pressed="false">
+          <span class="pkg-top"><b>${p.name}</b><em data-pkg-price>—</em></span>
+          <span class="pkg-sub">${p.sub}</span>
+          <span class="pkg-chips">${p.chips.map(c => `<i>${c}</i>`).join('')}</span>
+        </button>`).join('')}
+      </div>
+      <p class="note">고르면 3D와 옵션이 한 번에 바뀝니다. 아래 옵션에서 하나씩 다시 조정할 수 있습니다.</p>
     </section>
 
     <section class="sec">
-      <div class="sec-h"><span class="n">02</span><h2>아트보드 색상</h2><span class="tag">3면 · 5색</span></div>
+      <div class="sec-h"><span class="n">03</span><h2>옵션</h2><span class="tag">누르면 바로 반영</span></div>
+
+      <div class="opt-grp">
+        <div class="opt-h"><b>벽면 창호</b><small>한 면에 하나 · 위치는 아래에서</small></div>
+        <div class="opt-grid">
+          ${WINDOWS.map(w => `<button type="button" class="opt-chip" data-group="window" data-value="${w.v}" aria-pressed="false">
+            <b>${w.isDouble ? '이중창 1200' : (w.v === 'none' ? '없음' : w.label)}</b><i data-win-price="${w.v}"></i>
+          </button>`).join('')}
+        </div>
+        ${posBlock('win')}
+      </div>
+
+      <div class="opt-list">
+        ${optRow('project', '천장 프로젝트창', '천장 에어컨 바람을 부스 안으로', 'project')}
+        ${optRow('flame', '방염 아트보드', '3면 아트보드를 방염 사양으로', 'flame')}
+        ${optRow('slat2', '라인타공 추가 1면', '기본 1면에 한 면 더 · 몰딩 색 자동', 'slat')}
+        ${optRow('door2', '방음도어 2짝', '문 면 2중 벽체 + 안쪽 방음도어', 'door')}
+        ${optRow('railu', '레일등 ㄷ자', '문 쪽을 뺀 3면 · 벽 안쪽 400 이격', 'railu')}
+        ${optRow('floorvib', '바닥 방진·고출력', '저음·진동까지 잡는 바닥 · 더블 전용', 'floorvib')}
+      </div>
+
+      <div class="opt-grp">
+        <div class="opt-h"><b>문 위치</b><small>문이 있는 쪽이 정면입니다</small></div>
+        <div class="seg">
+          ${DOORS.map(d => `<button type="button" data-group="door" data-value="${d.v}" aria-pressed="false">${d.label}</button>`).join('')}
+        </div>
+        <div class="opt-h" style="margin-top:12px"><b>문 경첩</b><small>바깥에서 볼 때 경첩이 붙는 쪽</small></div>
+        <div class="seg two">
+          ${HINGES.map(h => `<button type="button" data-group="hinge" data-value="${h.v}" aria-pressed="false">${h.label}</button>`).join('')}
+        </div>
+      </div>
+    </section>
+
+    ${labSectionHTML()}
+
+    <section class="sec" style="background:var(--cream)">
+      <div class="sec-h"><span class="n">04</span><h2>색 무드</h2><span class="tag">4가지</span></div>
+      <div class="presets">
+        ${PRESETS.map(p => `<button type="button" class="preset" data-preset="${p.id}" aria-pressed="false">
+          <span class="sw">${p.sw.map(c => `<i style="background:${c}"></i>`).join('')}</span>${p.label}
+        </button>`).join('')}
+      </div>
+    </section>
+
+    <section class="sec">
+      <div class="sec-h"><span class="n">05</span><h2>아트보드 색상</h2><span class="tag">3면 · 5색</span></div>
       <div class="sw-circles five">
         ${ARTBOARD.map(a => `<button type="button" class="csw" data-group="artboard" data-value="${a.v}" aria-pressed="false" title="${a.label}">
           <span class="cc" style="--c:${a.hex}"></span><span class="cl">${a.label}</span>
@@ -790,14 +963,14 @@ function buildPanel(){
     </section>
 
     <section class="sec">
-      <div class="sec-h"><span class="n">03</span><h2>라인타공 포인트</h2><span class="tag">1면 · 8종</span></div>
+      <div class="sec-h"><span class="n">06</span><h2>라인타공 포인트</h2><span class="tag" id="slatTag">1면 · 8종</span></div>
       <div class="sw-circles">
         ${SLAT.map(s => `<button type="button" class="csw wood" data-group="slat" data-value="${s.v}" aria-pressed="false" title="${s.label}">
           <span class="cc" style="--c:${s.hex}"></span><span class="cl">${s.label}</span>
         </button>`).join('')}
       </div>
       ${posBlock('slat')}
-      <p class="note">RG-LT3203 라인타공 8종. 선 사이로는 검정 흡음 펠트가 보입니다. 라인타공을 고르면 부스 전체 상하부·기둥 몰딩도 그 색에 맞춘 화이트·메이플·블랙으로 함께 바뀝니다.</p>
+      <p class="note">RG-LT3203 라인타공 8종. 선 사이로는 검정 흉음 펠트가 보입니다. 라인타공을 고르면 부스 전체 상하부·기둥 몰딩도 그 색에 맞춘 화이트·메이플·블랙으로 함께 바뀝니다.</p>
       <div class="tone-hint" id="toneHint" role="status" hidden>
         <span class="th-ico" aria-hidden="true">💡</span>
         <span class="th-tx">대비가 강한 조합이에요</span>
@@ -807,7 +980,7 @@ function buildPanel(){
     </section>
 
     <section class="sec">
-      <div class="sec-h"><span class="n">04</span><h2>조명</h2><span class="tag">기본 포함</span></div>
+      <div class="sec-h"><span class="n">07</span><h2>조명</h2><span class="tag">기본 포함</span></div>
       <div class="seg">
         ${LIGHT.map(l => `<button type="button" data-group="light" data-value="${l.v}" aria-pressed="false">${l.label}</button>`).join('')}
       </div>
@@ -821,7 +994,7 @@ function buildPanel(){
     </section>
 
     <section class="sec">
-      <div class="sec-h"><span class="n">05</span><h2>바닥 마루</h2><span class="tag">강화마루</span></div>
+      <div class="sec-h"><span class="n">08</span><h2>바닥 마루</h2><span class="tag">강화마루</span></div>
       <div class="sw-grid">
         ${FLOOR.map(f => `<button type="button" class="sw tight" data-group="floor" data-value="${f.v}" aria-pressed="false">
           <span class="dot" style="background:${f.hex}"></span>
@@ -831,40 +1004,17 @@ function buildPanel(){
     </section>
 
     <section class="sec">
-      <div class="sec-h"><span class="n">06</span><h2>옵션</h2><span class="tag">견적서에 미리 표기</span></div>
-
-      <div class="row" style="display:block;padding-top:0">
-        <div class="rl" style="margin-bottom:8px"><b>문 위치</b><small>문이 있는 쪽이 정면입니다 · 정면 가로 벽에서 좌우로</small></div>
-        <div class="seg">
-          ${DOORS.map(d => `<button type="button" data-group="door" data-value="${d.v}" aria-pressed="false">${d.label}</button>`).join('')}
-        </div>
+      <div class="sec-h"><span class="n">09</span><h2>운송 지역</h2><span class="tag">김포 출발</span></div>
+      <div class="ships">
+        ${SHIP.map(s => `<button type="button" class="ship" data-ship="${s.v}" aria-pressed="false">
+          <b>${s.label}</b><small>${s.sub}</small><em></em>
+        </button>`).join('')}
       </div>
-
-      <div class="row" style="display:block">
-        <div class="rl" style="margin-bottom:8px"><b>문 경첩</b><small>바깥에서 볼 때 경첩이 붙는 쪽 · 바깥 문은 바깥으로, 안쪽 문은 같은 기둥에서 안으로 90° 열립니다</small></div>
-        <div class="seg two">
-          ${HINGES.map(h => `<button type="button" data-group="hinge" data-value="${h.v}" aria-pressed="false">${h.label}</button>`).join('')}
-        </div>
-      </div>
-
-      <div class="row" style="display:block">
-        <div class="rl" style="margin-bottom:8px"><b>벽면 시창 · 이중창</b><small>시창 3종은 돌출 없음 · 이중창은 안·밖 돌출</small></div>
-        <div class="seg three">
-          ${WINDOWS.map(w => `<button type="button" data-group="window" data-value="${w.v}" aria-pressed="false">${w.label}</button>`).join('')}
-        </div>
-        ${posBlock('win')}
-      </div>
-
-      <div class="row" style="display:block">
-        <div class="rl" style="margin-bottom:8px"><b>천장 프로젝트창</b><small>천장 시스템에어컨 바람을 부스 안으로</small></div>
-        <div class="seg two">
-          ${PROJECTS.map(p => `<button type="button" data-group="project" data-value="${p.v}" aria-pressed="false">${p.label}</button>`).join('')}
-        </div>
-      </div>
+      <p class="note">설치 지역까지 편도 거리 기준입니다. 제주·도서는 별도 협의하며, 사다리차가 필요한 현장은 해당 비용이 따로 듭니다.</p>
     </section>
 
     <section class="sec">
-      <div class="sec-h"><span class="n">07</span><h2>조합 저장</h2><span class="tag">최대 3개</span></div>
+      <div class="sec-h"><span class="n">10</span><h2>조합 저장</h2><span class="tag">최대 3개</span></div>
       <div class="slots" id="slotList"></div>
       <div class="slot-tools">
         <button type="button" class="btn btn-ink2" id="slotSave">⭐ 현재 조합 저장</button>
@@ -872,20 +1022,22 @@ function buildPanel(){
       <p class="note">1안 · 2안 · 3안을 저장해 견적 상담 때 나란히 비교할 수 있습니다.</p>
     </section>
 
-    <section class="sec" style="border-bottom:0">
-      <div class="sec-h"><span class="n">08</span><h2>사양 요약</h2><span class="tag" id="sumCount"></span></div>
+    <section class="sec">
+      <div class="sec-h"><span class="n">11</span><h2>사양 요약</h2><span class="tag" id="sumCount"></span></div>
       <dl class="sum" id="sumList"></dl>
     </section>
 
     <div class="quote">
-      <span class="lab">ESTIMATE</span>
-      <div class="amt" id="quoteAmt">상담 시 확정</div>
+      <span class="lab">YOUR ESTIMATE</span>
+      <div class="amt" id="quoteAmt">—</div>
       <p class="qnote" id="quoteNote"></p>
+      <dl class="est" id="estList"></dl>
+      <p class="est-month" id="estMonth"></p>
       <div class="inc">
         <b>기본 포함 6가지 — 따로 값을 받지 않습니다</b>
         <ul>${INCLUDED.map(i => `<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>${i}</li>`).join('')}</ul>
       </div>
-      <p class="fine">금액은 실제 치수와 현장 조건(층수·이동 거리·창·프로젝트창 위치)을 확인한 뒤 견적서로 먼저 보여드립니다. 견적서에 없는 비용을 나중에 붙이지 않습니다.</p>
+      <p class="fine">금액은 부가세 포함 예상가입니다. 실제 치수와 현장 조건(층수·이동 거리·엘리베이터)을 확인한 뒤 견적서로 먼저 보여드립니다. 견적서에 없는 비용을 나중에 붙이지 않습니다.</p>
     </div>
   `;
   $('#slW').addEventListener('input', onSlide);
@@ -898,8 +1050,11 @@ function buildPanel(){
 /* ============================ [3-B] 섹션 접기 (모바일) ============================
    모바일에서는 3D 화면을 가리지 않도록 핵심 3개(규격·아트보드·라인타공)만
    펼쳐 두고 나머지는 제목 줄로 접습니다. 접힌 줄에는 지금 고른 값이 함께 보입니다. */
-const ACC_KEYS = ['space','ac','preset','size','artboard','slat','light','floor','option','slot','summary'];
-const ACC_CORE = new Set(['size','artboard','slat']);
+const ACC_KEYS = ['trim','package','option','space','ac','preset','artboard','slat','light','floor','ship','slot','summary'];
+/* 모바일은 트림·패키지 두 칸만 펼쳐 두고(버튼 수 최소), PC는 옵션·색·자재까지 펼칩니다 */
+const ACC_CORE = new Set(window.matchMedia && window.matchMedia('(max-width:900px)').matches
+  ? ['trim','package']
+  : ['trim','package','option','artboard','slat']);
 
 function initSections(){
   [...panel.querySelectorAll('section.sec')].forEach((sec, i) => {
@@ -953,20 +1108,21 @@ function applyFoldDefaults(){
 function syncAccValues(){
   const a = pick(ARTBOARD, state.artboard), s = pick(SLAT, state.slat), f = pick(FLOOR, state.floor);
   const winSpec = pick(WINDOWS, state.window);
+  const est = estimate();
   const map = {
     space: lab.on ? `${labPreset().name} · ${LAB_STATUS_LABEL[labSpace().status]}` : '악기 없음',
-    preset: `${PRESETS.length}가지 무드`,
     ac: acActive() ? `${acUseInfo().label} · ${AC_PKG_LABEL[state.acoustic.pkg]}` : '기본',
-    size: `${modelName()} ${dimText()}`,
-    artboard: a.label,
-    slat: `${s.label} · ${WALL_LABEL[state.slatPos || 'back']}`,
+    trim: `${modelName()} · ${dimText()}`,
+    package: (PACKAGES.find(p => packageActive(p)) || {}).name || '직접 선택',
+    option: est.items.length ? `옵션 ${est.items.length}개 · +${fmt(est.optSum)}` : '옵션 없음',
+    preset: `${PRESETS.length}가지 무드`,
+    artboard: `${a.label}${state.flame ? ' · 방염' : ''}`,
+    slat: `${s.label} · ${WALL_LABEL[state.slatPos || 'back']}${slatFaces() > 1 ? ' · 2면' : ''}`,
     light: state.light === 'rail' ? '레일등' : (state.light === 'rail_u' ? '레일등 ㄷ자' : 'COB 2구 · 4000K'),
     floor: f.label,
-    option: `문 ${(DOORS.find(d => d.v === state.door) || DOORS[0]).label}` +
-      (state.window === 'none' ? ' · 시창 없음' : ` · ${winSpec.isDouble ? '이중창' : winSpec.label}`) +
-      (state.project === 'in' ? ' · 프로젝트창' : ''),
+    ship: est.ship ? `${est.shipLabel} +${fmt(est.ship)}` : '수도권 무료',
     slot: `${readSlots().filter(Boolean).length}/3안`,
-    summary: `${specRows().filter(r => r.chg).length}개 변경`
+    summary: `${fmt(est.total)}원`
   };
   panel.querySelectorAll('section.sec').forEach(sec => {
     const el = sec.querySelector('.sec-val');
@@ -982,6 +1138,91 @@ function syncAccValues(){
 }
 
 function onPanelClick(e){
+  /* ---- 트림 (등급) ---- */
+  const gr = e.target.closest('[data-grade]');
+  if (gr){
+    const m = MODELS.find(x => x.id === gr.dataset.grade);
+    if (m){
+      state.model = m.id;
+      state.w = m.w; state.d = m.d;
+      /* 등급을 바꾸면 그 등급에 없는 옵션은 끕니다 (도어 2짝·바닥 방진는 기본·전용) */
+      if (m.id !== 'ss') state.door2 = false;
+      if (m.id !== 'db') state.floorvib = false;
+      syncUI(); rebuild();
+      showToast(`${m.name} ${fmt(m.w)} × ${fmt(m.d)}`);
+    }
+    return;
+  }
+  /* ---- 패키지 ---- */
+  const pk = e.target.closest('[data-pkg]');
+  if (pk){
+    const p = PACKAGES.find(x => x.id === pk.dataset.pkg);
+    if (p){
+      Object.assign(state, p.set);
+      lightAuto = false;
+      if (p.set.window !== 'none' && state.winPos === state.slatPos){
+        state.winPos = FREE_ORDER.find(w => w !== state.slatPos) || 'left';
+      }
+      if (p.set.light === 'rail_u' && state.window !== 'none' && state.winPos === state.slat2){
+        state.slat2 = '';
+      }
+      syncUI(); rebuild();
+      showToast(`${p.name} · 옵션 ${fmt(estimate().optSum)}원`);
+    }
+    return;
+  }
+  /* ---- 개별 옵션 토글 ---- */
+  const tg = e.target.closest('[data-opt-toggle]');
+  if (tg){
+    const k = tg.dataset.optToggle;
+    if (k === 'door2'){
+      if (state.model !== 'ss'){ showToast('도어 2짝은 플러스·더블에 기본 포함입니다'); return; }
+      state.door2 = !state.door2;
+      syncUI(); rebuild();
+      showToast(state.door2 ? '문 면 2중 벽체 + 안쪽 방음도어를 넣었습니다 (+900,000원)' : '도어 1짝으로 되돌렸습니다');
+      return;
+    }
+    if (k === 'floorvib'){
+      if (state.model !== 'db'){ showToast('바닥 방진·고출력은 더블 전용입니다'); return; }
+      state.floorvib = !state.floorvib;
+      syncUI(); rebuild();
+      showToast(state.floorvib ? `바닥 방진·고출력 ＋${fmt(floorvibAmount({ w: state.w, d: state.d }))}원` : '기본 바닥으로 되돌렸습니다');
+      return;
+    }
+    if (k === 'slat2'){
+      if (state.slat2){
+        state.slat2 = '';
+      } else {
+        /* 시창·문이 없는 면을 먼저 — 기본 1면과 같은 벽에는 놓지 않습니다 */
+        const busy = [state.slatPos || 'back', state.window !== 'none' ? (state.winPos || 'left') : ''].filter(Boolean);
+        const face = FREE_ORDER.find(w => w !== state.slatPos);
+        const pick2 = ['left','right','back'].find(w => busy.indexOf(w) < 0) || face;
+        state.slat2 = pick2;
+      }
+      syncUI(); rebuild();
+      showToast(state.slat2 ? `라인타공을 ${WALL_LABEL[state.slat2]} 벽에 한 면 더 넣었습니다 (+120,000원)` : '라인타공을 1면으로 되돌렸습니다');
+      return;
+    }
+    if (k === 'flame'){ state.flame = !state.flame; syncUI(); rebuild(); showToast(state.flame ? '방염 아트보드 적용 (+220,000원)' : '기본 아트보드'); return; }
+    if (k === 'project'){ state.project = state.project === 'in' ? 'none' : 'in'; syncUI(); rebuild(); showToast(state.project === 'in' ? '천장 프로젝트창 포함 (+430,000원)' : '프로젝트창 제외'); return; }
+    if (k === 'railu'){
+      if (state.light === 'rail_u'){ state.light = railRequired() ? 'rail' : 'cob4000'; }
+      else { state.light = 'rail_u'; lightAuto = false; }
+      syncUI(); rebuild();
+      showToast(state.light === 'rail_u' ? '레일등 ㄷ자 · 3면 (+100,000원)' : '기본 조명으로 되돌렸습니다');
+      return;
+    }
+    return;
+  }
+  /* ---- 운송 구간 ---- */
+  const sh = e.target.closest('[data-ship]');
+  if (sh){
+    state.ship = sh.dataset.ship;
+    syncUI();
+    const s = SHIP.find(x => x.v === state.ship);
+    showToast(s.add ? `운송 ${s.label} +${fmt(s.add)}원` : '운송 수도권 무료');
+    return;
+  }
   /* 조합 저장 슬롯 */
   const sv = e.target.closest('[data-slot-save]');
   if (sv){
@@ -1052,10 +1293,15 @@ function onPanelClick(e){
   }
   if (group === 'slatPos' || group === 'winPos'){
     state[group] = value;
+    /* 라인타공 추가 면이 같은 벽이 되면 다른 빈 벽으로 */
+    if (state.slat2 && state.slat2 === value){
+      state.slat2 = FREE_ORDER.find(w => w !== value && w !== state.slatPos) || '';
+      showToast(`라인타공 추가 면을 ${state.slat2 ? WALL_LABEL[state.slat2] + ' 벽으로 옮겼습니다' : '뺐습니다'}`);
+    }
     /* 시창과 타공판은 같은 벽에 함께 시공할 수 없습니다 — 방금 고른 쪽을 남기고 다른 쪽을 빈 벽으로 옮깁니다 */
     if (state.window !== 'none' && (state.winPos || 'left') === (state.slatPos || 'back')){
       const moveKey = group === 'slatPos' ? 'winPos' : 'slatPos';
-      const target = FREE_ORDER.find(w => w !== value) || 'back';
+      const target = FREE_ORDER.find(w => w !== value && w !== state.slat2) || 'back';
       state[moveKey] = target;
       showToast(`${group === 'slatPos' ? '시창' : '타공판'}을 ${WALL_LABEL[target]} 벽으로 함께 옮겼습니다. 같은 벽에는 같이 시공할 수 없습니다.`);
     }
@@ -1070,7 +1316,7 @@ function onPanelClick(e){
     state.window = value;
     /* 시창을 고르면 타공판과 겹치지 않는 벽으로 바로 잡아 줍니다 */
     if (value !== 'none' && (state.winPos || 'left') === (state.slatPos || 'back')){
-      const target = FREE_ORDER.find(w => w !== (state.slatPos || 'back')) || 'left';
+      const target = FREE_ORDER.find(w => w !== (state.slatPos || 'back') && w !== state.slat2) || 'left';
       state.winPos = target;
       showToast(`시창을 ${WALL_LABEL[target]} 벽에 넣었습니다. ${WALL_LABEL[state.slatPos || 'back']} 벽의 타공판과는 같이 시공할 수 없습니다.`);
     }
@@ -1177,17 +1423,17 @@ function specRows(){
   const f = pick(FLOOR, state.floor);
   const d = pick(DOORS, state.door);
   const rows = [];
-  rows.push({ k:'규격', v:`${modelName()} ${dimText()}`, chg:state.model === 'custom',
+  rows.push({ k:'규격', v:`${modelName()} ${dimText()}`, chg:false,
               chip:'', sub:`${((innerDims().w / 1000)*(innerDims().d / 1000)).toFixed(2)}㎡` });
-  rows.push({ k:'아트보드', v:a.label, chg:state.artboard !== DEFAULTS.artboard, chip:a.hex, sub:'3면' });
+  rows.push({ k:'아트보드', v:a.label + (state.flame ? ' · 방염' : ''), chg:(state.artboard !== DEFAULTS.artboard || state.flame), chip:a.hex, sub:'3면' });
   const mold = moldingPick();
   rows.push({ k:'몰딩', v:mold.label, chg:state.molding !== moldForArtboard(DEFAULTS.artboard), chip:mold.hex, sub:'선택 자재 색 연동 자동' });
   const slatPosLabel = state.slatPos === 'left' ? '좌측' : (state.slatPos === 'right' ? '우측' : '후면');
-  rows.push({ k:'라인타공', v:`${s.label} · ${slatPosLabel}` + (s.code ? ` (${s.code})` : ''), chg:(state.slat !== DEFAULTS.slat || (state.slatPos && state.slatPos !== 'back')), chip:s.hex, sub:'1면' });
+  rows.push({ k:'라인타공', v:`${s.label} · ${slatPosLabel}` + (s.code ? ` (${s.code})` : '') + (slatFaces() > 1 ? ` · ${WALL_LABEL[state.slat2]} 1면 추가` : ''), chg:(state.slat !== DEFAULTS.slat || (state.slatPos && state.slatPos !== 'back') || slatFaces() > 1), chip:s.hex, sub:`${slatFaces()}면` });
   rows.push({ k:'조명', v:(state.light === 'rail' ? '레일등' : (state.light === 'rail_u' ? '레일등 ㄷ자 · 경첩 쪽 제외' : 'COB 매립등 2구 · 주백색 4000K')), chg:state.light !== defaultLight(), chip:'', sub:(state.light === 'rail_u' ? '경첩 쪽 제외 · 400 이격 · 스팟 '+railUPlan().heads+'개' : (state.light === 'rail' ? (railRequired() ? '내부 '+fmt(slatLineLen())+'mm · 자동 레일' : '천장 트랙') : '')) });
   rows.push({ k:'중앙등', v:pick(LEDTEMP, state.ledTemp).label, chg:state.ledTemp !== DEFAULTS.ledTemp, chip:pick(LEDTEMP, state.ledTemp).hex, sub:'천장 원형' });
-  rows.push({ k:'바닥', v:f.label, chg:state.floor !== DEFAULTS.floor, chip:f.hex, sub:'강화마루' });
-  rows.push({ k:'문', v:`${d.label} · ${state.hinge === 'right' ? '우경첩' : '좌경첩'}`, chg:(state.door !== DEFAULTS.door || state.hinge !== 'right'), chip:'', sub:'시스템도어' });
+  rows.push({ k:'바닥', v:f.label + (state.floorvib ? ' · 방진·고출력' : ''), chg:(state.floor !== DEFAULTS.floor || state.floorvib), chip:f.hex, sub:'강화마루' });
+  rows.push({ k:'문', v:`${d.label} · ${state.hinge === 'right' ? '우경첩' : '좌경첩'} · ${state.model === 'ss' ? (state.door2 ? '2짝' : '1짝') : '2짝'}`, chg:(state.door !== DEFAULTS.door || state.hinge !== 'right' || state.door2), chip:'', sub:'시스템도어' });
   const winSpec = pick(WINDOWS, state.window);
   const winPosLabel = WALL_LABEL[state.winPos || 'left'];
   rows.push({ k:'시창', v:(state.window === 'none' ? '없음' : (winSpec.isDouble ? '이중창 1,200×800' : `${winSpec.label} 시창`) + ` · ${winPosLabel}`), chg:(state.window !== 'none' || (state.winPos && state.winPos !== 'left')), chip:'', sub:(state.window === 'none' ? '' : `${winPosLabel} 벽`) });
@@ -1196,27 +1442,60 @@ function specRows(){
   return rows;
 }
 
-/* ---- 견적 ---- */
-function priceItems(){
-  const area = (innerDims().w / 1000)*(innerDims().d / 1000);
-  const items = [
-    { label:'기본 부스', value: PRICE.base[state.model] },
-    { label:'아트보드', value: PRICE.artboard[state.artboard] },
-    { label:'라인타공', value: PRICE.slat[state.slat] },
-    { label:'조명', value: PRICE.light[state.light] },
-    { label:'바닥', value: PRICE.floor[state.floor] },
-    { label:'문 위치', value: PRICE.door[state.door] }
-  ];
-  if (PRICE.areaRate != null) items.push({ label:'면적', value: Math.round(area * PRICE.areaRate) });
-  if (state.window !== 'none') items.push({ label:'창호', value: PRICE.window1 });
-  if (state.project === 'in') items.push({ label:'프로젝트창', value: PRICE.project });
-  if (state.ac) items.push({ label:'에어컨 라인', value: PRICE.acLine });
-  return items;
+/* ---- 견적 합산 ----
+   관리자 승인 화면과 같은 순서: 부스 기본가 → 옵션 → 운송. 모두 부가세 포함. */
+function floorvibAmount(dim){
+  return (dim.w <= 2400 && dim.d <= 2400) ? OPT_PRICE.floorvib : OPT_PRICE.floorvibLarge;
 }
-function totalPrice(){
-  const items = priceItems();
-  if (items.some(i => i.value == null)) return null;
-  return items.reduce((s, i) => s + i.value, 0);
+function slatFaces(){ return state.slat2 ? 2 : 1; }
+/* 시창이 놓이는 벽 — 라인타공 면(기본·추가)과 겹치면 빈 벽으로 비켜 놓습니다 */
+function winWallOf(){
+  const slats = [state.slatPos || 'back', state.slat2].filter(Boolean);
+  let w = state.winPos || 'left';
+  if (slats.indexOf(w) >= 0) w = ['left','right','back'].find(x => slats.indexOf(x) < 0) || 'left';
+  return w;
+}
+function estimate(){
+  const dim = { w: state.w, d: state.d, h: PRICE_H };
+  const gkey = GRADE_KEY[state.model] || 'value';
+  const base = boothBasePrice(gkey, dim);
+  const items = [];
+  const winKey = WIN_OPT[state.window] || '';
+  const winSpec = pick(WINDOWS, state.window);
+  if (winKey && OPT_PRICE[winKey]){
+    const nm = winSpec.isDouble ? '이중창 1,200×800' : (state.window === 'casement' ? '캐스먼트창 600×600' : `시창 ${winSpec.label}`);
+    items.push({ k:'win', label:nm, amount:OPT_PRICE[winKey] });
+  }
+  if (state.project === 'in') items.push({ k:'project', label:'천장 프로젝트창', amount:OPT_PRICE.project });
+  if (state.flame) items.push({ k:'flame', label:'방염 아트보드', amount:OPT_PRICE.flame });
+  if (slatFaces() > 1) items.push({ k:'slat', label:'라인타공 추가 1면', amount:OPT_PRICE.slat });
+  if (state.door2 && state.model === 'ss') items.push({ k:'door', label:'방음도어 2짝 (문 면 2중 포함)', amount:OPT_PRICE.door });
+  if (state.light === 'rail_u') items.push({ k:'railu', label:'레일등 ㄷ자', amount:OPT_PRICE.railu });
+  if (state.floorvib && state.model === 'db') items.push({ k:'floorvib', label:'바닥 방진·고출력', amount: floorvibAmount(dim), large: !(dim.w <= 2400 && dim.d <= 2400) });
+  const optSum = items.reduce((s, i) => s + i.amount, 0);
+  const shipRow = SHIP.find(s => s.v === state.ship) || SHIP[0];
+  return { base, items, optSum, ship: shipRow.add, shipLabel: shipRow.label, total: base + optSum + shipRow.add };
+}
+/* 옵션 하나의 금액 (패키지·배지 표시용) */
+function optAmountOf(k, dim){
+  if (k === 'floorvib') return floorvibAmount(dim || { w: state.w, d: state.d });
+  return OPT_PRICE[k] || 0;
+}
+/* 패키지 금액 — 에센셜 대비 옵션 차액 */
+function packageAmount(pkg){
+  const dim = { w: state.w, d: state.d, h: PRICE_H };
+  const winK = WIN_OPT[pkg.set.window] || '';
+  let sum = 0;
+  if (winK) sum += optAmountOf(winK, dim);
+  if (pkg.set.project === 'in') sum += OPT_PRICE.project;
+  if (pkg.set.flame) sum += OPT_PRICE.flame;
+  if (pkg.set.light === 'rail_u') sum += OPT_PRICE.railu;
+  return sum;
+}
+function packageActive(pkg){
+  return state.window === pkg.set.window && state.project === pkg.set.project
+    && !!state.flame === !!pkg.set.flame
+    && (pkg.set.light === 'rail_u' ? state.light === 'rail_u' : state.light !== 'rail_u');
 }
 
 /* ---- UI 동기화 ---- */
@@ -1272,10 +1551,6 @@ function syncUI(){
   }
   const badgeDim = $('#badgeDim');
   if (badgeDim) badgeDim.textContent = dimText();
-  if ($('#sizeTag')){
-    const preset = MODELS.find(x => x.id === state.model);
-    $('#sizeTag').textContent = ((preset && preset.w === state.w && preset.d === state.d) ? '표준 예시' : '직접 설정') + ' · 외경';
-  }
 
   const dtBtn = $('#doorToggle');
   if (dtBtn){
@@ -1287,7 +1562,7 @@ function syncUI(){
     const md = MODELS.find(m => m.id === state.model);
     $('#modelUse').innerHTML = md
       ? `<b>${md.name} · ${md.door}</b><span>${md.use}</span>`
-      : `<b>커스텀 규격</b><span>쓰임에 맞춰 가로·세로를 직접 맞춥니다</span>`;
+      : '';
   }
   if ($('#badgeDim')) $('#badgeDim').textContent = dimText();
 
@@ -1301,14 +1576,7 @@ function syncUI(){
       ${r.chg ? '<span class="chg">선택</span>' : ''}
     </dd></div>`).join('');
 
-  const total = totalPrice();
-  if ($('#quoteAmt')) $('#quoteAmt').innerHTML = total == null
-    ? '상담 시 확정 <small>현장 조건 확인 후 견적서</small>'
-    : `${fmt(total)}원 <span class="won">VAT 별도</span>`;
-  if ($('#footPrice')) $('#footPrice').textContent = total == null ? '상담 시 확정' : `${fmt(total)}원`;
-  if ($('#quoteNote')) $('#quoteNote').textContent = total == null
-    ? `선택하신 사양 ${rows.length}개 항목과 기본 포함 6가지를 그대로 견적서에 반영합니다. 화면에 금액을 미리 정해 두지 않고, 사진과 설치 위치 확인 후 금액을 먼저 보여드립니다.`
-    : '선택하신 사양 기준 예상 금액입니다. 실제 치수·층수·이동 거리에 따라 달라질 수 있습니다.';
+  syncEstimate();
 
   syncAcoustic();
   updateLegend();
@@ -1317,6 +1585,107 @@ function syncUI(){
   syncAccValues();
   syncCtaLinks();
   labUpdateCard();
+}
+
+/* ---- 실시간 예상 건적 · 옵션 배지 · 트림/패키지 상태 ---- */
+function syncEstimate(){
+  const est = estimate();
+  const total = est.total;
+  const won = `${fmt(total)}원`;
+
+  /* 트림 카드 — 지금 등급과 표준 규격 금액 */
+  panel.querySelectorAll('[data-grade]').forEach(b => {
+    const id = b.dataset.grade;
+    const m = MODELS.find(x => x.id === id);
+    b.setAttribute('aria-pressed', state.model === id ? 'true' : 'false');
+    const pr = b.querySelector('[data-grade-price]');
+    if (pr && m) pr.textContent = `${fmt(boothBasePrice(GRADE_KEY[id], { w:m.w, d:m.d, h:PRICE_H }))}원`;
+    const de = b.querySelector('[data-grade-delta]');
+    if (de && m) de.textContent = m.d + 'mm';
+  });
+
+  /* 패키지 카드 — 지금 옵션 조합과의 차액 */
+  panel.querySelectorAll('[data-pkg]').forEach(b => {
+    const p = PACKAGES.find(x => x.id === b.dataset.pkg);
+    if (!p) return;
+    b.setAttribute('aria-pressed', packageActive(p) ? 'true' : 'false');
+    const pr = b.querySelector('[data-pkg-price]');
+    if (pr){ const a = packageAmount(p); pr.textContent = a === 0 ? '기본 포함' : `+${fmt(a)}원`; }
+  });
+
+  /* 개별 옵션 배지 */
+  panel.querySelectorAll('[data-opt-price]').forEach(el => {
+    const k = el.dataset.optPrice;
+    const dim = { w: state.w, d: state.d };
+    if (k === 'door'){
+      el.textContent = state.model === 'ss' ? `+${fmt(OPT_PRICE.door)}원` : '플러스·더블 기본';
+      return;
+    }
+    if (k === 'floorvib'){
+      el.textContent = state.model === 'db' ? `+${fmt(floorvibAmount(dim))}원` : '더블 전용';
+      return;
+    }
+    if (k === 'slat'){
+      el.textContent = `+${fmt(OPT_PRICE.slat)}원`;
+      return;
+    }
+    const v = OPT_PRICE[k] || 0;
+    el.textContent = v ? `+${fmt(v)}원` : '기본 포함';
+  });
+  panel.querySelectorAll('[data-win-price]').forEach(el => {
+    const k = WIN_OPT[el.dataset.winPrice] || '';
+    el.textContent = k ? `+${fmt(OPT_PRICE[k])}원` : '기본';
+  });
+
+  /* 토글 스위치 상태 */
+  const sw = { flame: !!state.flame, door2: state.model !== 'ss' ? true : !!state.door2, slat2: slatFaces() > 1, floorvib: !!state.floorvib };
+  Object.keys(sw).forEach(k => {
+    const b = panel.querySelector(`[data-opt-toggle="${k}"]`);
+    if (!b) return;
+    b.setAttribute('aria-checked', sw[k] ? 'true' : 'false');
+    b.setAttribute('aria-disabled', (k === 'door2' && state.model !== 'ss') || (k === 'floorvib' && state.model !== 'db') ? 'true' : 'false');
+  });
+
+  /* 운송 구간 */
+  panel.querySelectorAll('[data-ship]').forEach(b => {
+    const s = SHIP.find(x => x.v === b.dataset.ship);
+    b.setAttribute('aria-pressed', state.ship === b.dataset.ship ? 'true' : 'false');
+    const pr = b.querySelector('em');
+    if (pr && s) pr.textContent = s.add ? `+${fmt(Math.round(s.add / 10000))}만` : '무료';
+  });
+
+  /* 건적 내역 카드 */
+  const nest = $('#estList');
+  if (nest){
+    const row = (label, amount, sub) => `<div class="est-row"><dt>${label}${sub ? `<span>${sub}</span>` : ''}</dt><dd>${amount === 0 ? '무료' : `${fmt(amount)}원`}</dd></div>`;
+    nest.innerHTML = row(`부스 기본 <b>${modelName()}</b>`, est.base, `${dimText()} mm · VAT 포함`)
+      + est.items.map(i => row(i.label, i.amount)).join('')
+      + row(`운송 <b>${est.shipLabel}</b>`, est.ship, est.ship ? '' : '김포 출발 · 편도 기준')
+      + `<div class="est-row total"><dt>합계 <span>부가세 포함</span></dt><dd>${won}</dd></div>`;
+  }
+  const monthly = Math.round(total / 36 / 1000) * 1000;
+  if ($('#estMonth')) $('#estMonth').textContent = `36개월 할부 시 월 약 ${fmt(monthly)}원 · 카드사 조건에 따라 달라집니다`;
+
+  /* 하단 건적 바 */
+  if ($('#footPrice')) $('#footPrice').textContent = won;
+  const split = $('#footSplit');
+  if (split){
+    split.innerHTML = `부스 <b>${fmt(est.base)}</b>`
+      + (est.optSum ? ` · 옵션 <b>+${fmt(est.optSum)}</b>` : ' · 옵션 없음')
+      + ` · 운송 <b>${est.ship ? '+' + fmt(est.ship) : '무료'}</b>`;
+  }
+  const chips = $('#footChips');
+  if (chips){
+    const c = [`<span>${modelName()}</span>`, `<span>${dimText()}</span>`];
+    est.items.slice(0, 3).forEach(i => c.push(`<span>+ ${i.label}</span>`));
+    if (est.items.length > 3) c.push(`<span>+${est.items.length - 3}</span>`);
+    chips.innerHTML = c.join('');
+  }
+
+  /* 견적 박스 */
+  if ($('#quoteAmt')) $('#quoteAmt').innerHTML = `${won} <span class="won">VAT 포함</span>`;
+  if ($('#quoteNote')) $('#quoteNote').textContent =
+    `${modelName()} ${dimText()} 기준 예상 금액입니다. 운송은 선택한 지역 기준이며, 현장 조건(층수·이동 거리·엘리베이터) 확인 후 견적서로 확정합니다.`;
 }
 
 
@@ -1366,7 +1735,8 @@ function acNoteText(){
   const L = acLayout();
   const msg = [];
   if (L.cloudSkip === 'room') msg.push('천장 여백이 좁아 클라우드를 비웠습니다. 상담 시 위치를 조정합니다.');
-  if (L.diffSkip === 'window') msg.push('뒷벽에 시창이 있어 원목 디퓨저 자리를 비웠습니다. 상담 시 위치를 조정합니다.');
+  if (L.diffSkip === 'window') msg.push('뒷壁에 시창이 있어 원목 디퓨저 자리를 비웠습니다. 상담 시 위치를 조정합니다.');
+  else if (L.diffSkip === 'slat') msg.push('뒷벽이 라인타공 면이라 원목 디퓨저 자리를 비웠습니다. 상담 시 위치를 조정합니다.');
   else if (L.diffSkip === 'narrow') msg.push('뒷벽 여유 폭이 좁아 디퓨저를 비웠습니다. 상담 시 위치를 조정합니다.');
   if (L.skipped.length) msg.push(`${L.skipped.map(k => k.label).join('·')} 코너는 문·시창과 겹쳐 베이스트랩을 비웠습니다.`);
   msg.push('3D의 위치는 미리보기이고, 실제 장착 위치는 실측에서 정합니다.');
@@ -1424,9 +1794,9 @@ function updateLegend(){
   const el = $('#legend');
   if (!el) return;
   el.innerHTML = `
-    <span class="lg"><i style="background:${a.hex}"></i>아트보드 ${a.label}</span>
-    <span class="lg"><i style="background:${s.hex}"></i>라인타공 ${s.label}</span>
-    <span class="lg"><i style="background:${f.hex}"></i>마루 ${f.label}</span>
+    <span class="lg"><i style="background:${a.hex}"></i>아트보드 ${a.label}${state.flame ? ' · 방염' : ''}</span>
+    <span class="lg"><i style="background:${s.hex}"></i>라인타공 ${s.label}${slatFaces() > 1 ? ' · 2면' : ''}</span>
+    <span class="lg"><i style="background:${f.hex}"></i>마루 ${f.label}${state.floorvib ? ' · 방진' : ''}</span>
     <span class="lg"><i style="background:${state.light === 'rail' || state.light === 'rail_u' ? '#C9CDD1' : '#FFF1DC'}"></i>${state.light === 'rail' ? '레일등' : (state.light === 'rail_u' ? '레일등 ㄷ자' : 'COB 4000K')}</span>`;
 }
 
@@ -1435,7 +1805,7 @@ function specTextValue(){
   const rows = specRows().filter(r => r.k !== '시창' || state.window !== 'none');
   const lines = [
     '[베오방음 신규 방음부스 · 3D 사양]',
-    `규격: ${modelName()} 표준 ${dimText()} mm (외경 기준 · 실제 내경 ${fmt(innerDims().w)} × ${fmt(innerDims().d)})`,
+    `규격: ${modelName()} ${dimText()} mm (외경 기준 · 실내 ${fmt(innerDims().w)} × ${fmt(innerDims().d)})`,
     ''
   ];
   const map = { '규격':'규격', '아트보드':'아트보드(3면)', '라인타공':'라인타공(1면)',
@@ -1444,8 +1814,10 @@ function specTextValue(){
   rows.filter(r => r.k !== '규격').forEach(r => lines.push(`${map[r.k] || r.k}: ${r.v}`));
   if (acActive()) lines.push(`룸 어쿠스틱 금액: ${AC_PRICE_NOTE}`);
   lines.push('');
+  const est = estimate();
+  lines.push(`예상 금액: ${fmt(est.total)}원 (부가세 포함 · 운송 ${est.shipLabel}${est.ship ? ' +' + fmt(est.ship) : ' 무료'})`);
   lines.push(`기본 포함: ${INCLUDED.join(' · ')}`);
-  lines.push('※ 금액은 실제 치수와 현장 조건 확인 후 견적서로 안내드립니다.');
+  lines.push('※ 실치수·현장 조건(층수·이동 거리·엘리베이터) 확인 후 견적서로 확정합니다.');
   lines.push(`문의 ${PHONE}`);
   return lines.join('\n');
 }
@@ -1506,7 +1878,23 @@ function leadMemoText(extra){
   const spec = simSpec();
   const lines = ['[SIM_SPEC]' + JSON.stringify(spec)];
   lines.push('규격: ' + modelName() + ' ' + dimText() + ' mm');
-  specRows().filter(r => r.k !== '규격').forEach(r => lines.push(r.k + ': ' + r.v));
+  /* 관리자 대표 승인 패널이 읽는 항목 — 창문·추가 옵션·방염·바닥 방진을 괄호 줄로 함께 보냅니다 */
+  const winSpec = pick(WINDOWS, state.window);
+  lines.push('[창문] ' + (state.window === 'none' ? '없음'
+    : (winSpec.isDouble ? '이중창 1,200×800' : (state.window === 'casement' ? '캐스먼트창 600×600' : `시창 ${winSpec.label}`))
+      + ' · ' + WALL_LABEL[winPosShown()]));
+  const extraOpts = [];
+  if (state.project === 'in') extraOpts.push('프로젝트창 포함');
+  if (slatFaces() > 1) extraOpts.push(`라인타공 추가 1면 (${WALL_LABEL[state.slat2]})`);
+  if (state.door2) extraOpts.push(`방음도어 2짝 (＋${fmt(OPT_PRICE.door)}원)`);
+  if (state.light === 'rail_u') extraOpts.push('레일등 ㄷ자');
+  lines.push('[추가 옵션] ' + (extraOpts.join(' · ') || '없음'));
+  if (state.flame) lines.push('[방염 자재] 방염 아트보드 (＋' + fmt(OPT_PRICE.flame) + '원)');
+  if (state.floorvib && state.model === 'db') lines.push('[바닥 방진·고출력] ＋' + fmt(floorvibAmount({ w: state.w, d: state.d })) + '원');
+  lines.push('[운송] ' + (SHIP.find(s => s.v === state.ship) || SHIP[0]).label);
+  const est = estimate();
+  lines.push('[예상 금액] ' + fmt(est.total) + '원 (부가세 포함 · 부스 ' + fmt(est.base) + ' + 옵션 ' + fmt(est.optSum) + ' + 운송 ' + fmt(est.ship) + ')');
+  specRows().filter(r => r.k !== '규격' && r.k !== '시창' && r.k !== '프로젝트창').forEach(r => lines.push(r.k + ': ' + r.v));
   const payEl = $('#leadPay');
   if (payEl) lines.push('[결제·증빙] ' + (payEl.value || '미정/없음'));
   readSlots().forEach((sp, i) => { if (sp) lines.push('[저장 조합 ' + (i + 1) + '안] ' + specSummary(sp)); });
@@ -1515,6 +1903,7 @@ function leadMemoText(extra){
   const text = lines.join('\n') + (extra ? '\n\n' + extra : '');
   return text.length > 2000 ? text.slice(0, 1997) + '…' : text;
 }
+function winPosShown(){ return winWallOf(); }
 function leadMsg(text, kind){
   const el = $('#leadMsg');
   if (!el) return;
@@ -1540,13 +1929,16 @@ async function submitLead(e){
   btn.textContent = '접수 중…';
   leadMsg('접수 내용을 저장하는 중…', 'ok');
   const spec = simSpec();
-  const boothType = spec.model === 'db' ? '더블' : (spec.model === 'custom' ? '기타' : (spec.model === 'ssp' ? '슈퍼싱글 플러스' : '슈퍼싱글'));
+  /* 2026-12-07 교차검수(1507b84) 규약 — admin.html 은 brand 에서 '[신규부스]'를 뗀 나머지를 등급으로 읽고,
+     서버는 booth_type 을 '싱글'·'더블'만 그대로 저장합니다. 그래서 등급을 brand 뒤에 붙이고 booth_type 도 맞춥니다. */
+  const gradeName = spec.model === 'db' ? '더블' : (spec.model === 'ssp' ? '슈퍼싱글 플러스' : '슈퍼싱글');
+  const boothType = spec.model === 'db' ? '더블' : (spec.model === 'ss' ? '싱글' : '기타');
   try {
     const res = await sbRpc('relocation_submit', { p: {
       customer_name: name,
       customer_phone: phone,
       booth_type: boothType,
-      brand: '[신규부스]',
+      brand: '[신규부스] ' + gradeName,
       width_mm: spec.w,
       depth_mm: spec.d,
       height_mm: '',
@@ -3415,7 +3807,7 @@ function buildRoundLed(){
 function lightLayout(slatName){
   const w = wallDesc(slatName).innerW;
   if (state.light === 'rail_u'){
-    /* ㄷ자 — 슬랫 면과 무관하게 부스 좌표로 3면에 깐다 (문은 항상 정면) */
+    /* ㄷ자 — 라인타공 면과 무관하게 부스 좌표로 3면에 깐다 (문은 항상 정면) */
     const g = new THREE.Group();
     g.name = 'lights-u';
     return { mode:'rail_u', group:g, railU: railUPlan(), cobHoles: [], cobs: [], w };
@@ -3432,7 +3824,7 @@ function lightLayout(slatName){
   }
   const n = 2;                       /* COB 매립등 2구 — 도면(COB 2구)과 같게 */
   const spread = w / 3;              /* 내부 3등분 1/3·2/3 → 중심에서 ±w/6 (도면 타공점과 같은 자리) */
-  const zCob = 0.20;                 /* 9T 아트보드 면에서 200 ㎜ = 부스 바깥 맨 끝 310 ㎜ (도면과 동일) */
+  const zCob = 0.20;                 /* 아트보드 면에서 200 ㎜ = 부스 바깥 맨 끝 310 ㎜ (도면과 동일) */
   const cobs = [];
   for (let i = 0; i < n; i++){
     const t = n === 1 ? 0 : (i / (n - 1) - 0.5) * spread;
@@ -3956,7 +4348,8 @@ function rebuild(){
   const W = innerDims().w / 1000, D = innerDims().d / 1000;
   const doorName = 'front';
   const slatName = state.slatPos || 'back';
-  const winWall = (state.winPos && state.winPos !== slatName) ? state.winPos : (slatName === 'left' ? 'right' : 'left');
+  const slatNames = [slatName].concat(state.slat2 ? [state.slat2] : []);
+  const winWall = winWallOf();
   const perp = ['left','right'];
 
   const doorX0 = doorX0Of(), doorW = DOOR_W;
@@ -3973,7 +4366,7 @@ function rebuild(){
     const openings = [];
     if (name === doorName) openings.push(doorOpen);
     if (winOpen && name === winWall) openings.push(winOpen);
-    const isSlat = name === slatName;
+    const isSlat = slatNames.indexOf(name) >= 0;
     /* 문 면이 2중인 등급(플러스·댁 블)은 안쪽 층을 별도 그룹(buildInnerDoor)이 그리므로
        바깥 벽은 안쪽 마감·몰딩을 생략해 겹치지 않게 합니다. */
     const isDblDoorWall = (name === doorName) && dblFace(doorName);
@@ -4046,6 +4439,25 @@ function rebuild(){
   floorAo.position.set(fp.cx, 0.0016, fp.cz);
   floorAo.renderOrder = 1;
   booth.add(floorAo);
+
+  /* 바닥 방진·고출력(더블 전용) — 바닥 둘레에 진동 절연 띠를 둘러 화면에서도 구분됩니다 */
+  if (state.floorvib && state.model === 'db'){
+    const rub = stdMat({ color: 0x22262A, roughness: 0.96, metalness: 0.04 });
+    const th = 0.055, h = 0.05, y = 0.055;
+    const w0 = fp.w - 0.10, d0 = fp.d - 0.10;
+    [[w0, th, 0, -d0 / 2], [w0, th, 0, d0 / 2]].forEach(([ww, dd, x, z]) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(ww, h, dd), rub);
+      m.position.set(fp.cx + x, y, fp.cz + z);
+      m.receiveShadow = true;
+      booth.add(m);
+    });
+    [[th, d0, -w0 / 2, 0], [th, d0, w0 / 2, 0]].forEach(([ww, dd, x, z]) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(ww, h, dd), rub);
+      m.position.set(fp.cx + x, y, fp.cz + z);
+      m.receiveShadow = true;
+      booth.add(m);
+    });
+  }
 
   // 스튜디오 접지
   if (parts.groundContact){
@@ -4689,7 +5101,14 @@ function buildHotspots(walls, slatName, doorName, perp, winWall, winOpen){
   if (slat){
     /* 라벨은 벽 위쪽 가장자리로 — 내부 시점에서 캐릭터 얼굴을 가리지 않게 (2026-12-04 다닐 #996) */
     const sw = wallDesc(slatName).innerW || 1.4;
-    addHotspot(wallPoint(slatName, -sw * 0.30, 1.92, wallDesc(slatName).zIn).addScaledVector(wallInward(slatName), 0.05), '1면 라인타공', 'in');
+    addHotspot(wallPoint(slatName, -sw * 0.30, 1.92, wallDesc(slatName).zIn).addScaledVector(wallInward(slatName), 0.05), slatFaces() > 1 ? '라인타공 1면' : '1면 라인타공', 'in');
+  }
+  if (state.slat2 && walls[state.slat2]){
+    const sw2 = wallDesc(state.slat2).innerW || 1.4;
+    addHotspot(wallPoint(state.slat2, -sw2 * 0.30, 1.92, wallDesc(state.slat2).zIn).addScaledVector(wallInward(state.slat2), 0.05), '라인타공 추가 1면', 'in');
+  }
+  if (state.floorvib){
+    addHotspot(new THREE.Vector3(0, 0.10, 0), '바닥 방진', 'in');
   }
   if (parts.lightAnchor){
     addHotspot(parts.lightAnchor.clone(), state.light === 'rail' ? '레일등' : 'COB 매립등', 'in');
