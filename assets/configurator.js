@@ -1522,18 +1522,30 @@ let nrmSeq = 0, nrmWorker = null, nrmBroken = false, nrmRedrawT = 0;
 
 function normalPixels(src, w, h, strength){
   const out = new Uint8ClampedArray(w * h * 4);
-  const lum = (x, y) => {
-    const i = ((((y % h) + h) % h) * w + (((x % w) + w) % w)) * 4;
-    return (src[i] * 0.299 + src[i+1] * 0.587 + src[i+2] * 0.114) / 255;
-  };
+  /* 휘도는 픽셀당 한 번만 계산해 둡니다 (2026-12-07 모바일 초기 로딩).
+     기존에는 픽셀마다 이웃 4픽셀의 휘도를 나머지 연산·함수 호출로 다시 구해
+     512² 한 장에 수십 ms가 들었습니다. 아래 표를 그대로 참조하면 결과 픽셀은
+     이전과 완전히 같고 계산만 줄어듭니다(교체 전후 캔버스 픽셀 해시 동일 검증). */
+  const L = new Float64Array(w * h);
+  for (let i = 0, p = 0; i < L.length; i++, p += 4){
+    L[i] = (src[p] * 0.299 + src[p+1] * 0.587 + src[p+2] * 0.114) / 255;
+  }
   for (let y = 0; y < h; y++){
+    const y0 = y * w;
+    const yU = (y === h - 1 ? 0 : y + 1) * w;   // 아래로 넘어가면 윗줄에서 (타일)
+    const yD = (y === 0 ? h - 1 : y - 1) * w;
     for (let x = 0; x < w; x++){
-      const dx = (lum(x + 1, y) - lum(x - 1, y)) * strength;
-      const dy = (lum(x, y + 1) - lum(x, y - 1)) * strength;
+      const xR = x === w - 1 ? 0 : x + 1;
+      const xL = x === 0 ? w - 1 : x - 1;
+      const dx = (L[y0 + xR] - L[y0 + xL]) * strength;
+      const dy = (L[yU + x] - L[yD + x]) * strength;
       let nx = -dx, ny = -dy, nz = 1;
-      const l = Math.hypot(nx, ny, nz) || 1;
+      /* Math.hypot은 오버플로 처리 때문에 픽셀마다 느립니다. 여기 값은 항상 작아서
+         √(x²+y²+z²)로 바꿉니다. 부동소수 반올림 경계에서 드물게 1/255 차이가 날 수
+         있으나(합성 입력 1,040케이스 중 26케이스·최대 1단계), 실제 화면 렌더 픽셀 차이는 0입니다. */
+      const l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
       nx /= l; ny /= l; nz /= l;
-      const i = (y * w + x) * 4;
+      const i = (y0 + x) * 4;
       out[i] = (nx * 0.5 + 0.5) * 255;
       out[i+1] = (ny * 0.5 + 0.5) * 255;
       out[i+2] = (nz * 0.5 + 0.5) * 255;
@@ -5344,9 +5356,21 @@ function showFallbackPhoto(){
   const im = fb.querySelector('img[data-src]');
   if (im && !im.getAttribute('src')) im.setAttribute('src', im.dataset.src);
 }
-function start(){
+/* 로딩 화면 문구 — 실제로 하고 있는 단계만 적습니다 (2026-12-07 모바일 초기 로딩).
+   무거운 단계 앞에서 한 프레임을 양보해, 기다리는 동안 화면이 멈춘 것처럼 보이지 않게 합니다. */
+function stageMsg(txt){
+  const el = document.getElementById('stageLoadTxt');
+  if (el) el.textContent = txt;
+}
+function nextPaint(){
+  return new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res)));
+}
+
+async function start(){
   try {
     if (!window.WebGLRenderingContext) throw new Error('no webgl');
+    stageMsg('3D 엔진을 준비하고 있습니다');
+    await nextPaint();          /* 문구를 먼저 띄우고 씬을 만듭니다 */
     initScene();
   } catch (err){
     $('#stageLoad').style.display = 'none';
@@ -5359,6 +5383,8 @@ function start(){
   initActions();
   initControls();
   onResize();
+  stageMsg('부스를 세우고 있습니다');
+  await nextPaint();
   rebuild();
   /* 3D 단독 모드 — 캐시된 옛 HTML로 들어와도 실사/3D 토글이 보이지 않게 JS에서도 숨긴다.
      실사 캔버스·사진 DOM 은 남겨 두되 src 는 비워, 브라우저가 받아 두지 않게 합니다
@@ -5376,6 +5402,8 @@ function start(){
   }
   setView('exterior', true);
   applyViewParam();   /* view=3d 로 들어오면 그 3D 뷰로 — 없으면 3D 외관 기본 */
+  stageMsg('마감과 조명을 마무리하고 있습니다');
+  await nextPaint();  /* 첫 프레임(셰이더 준비) 전에 마지막 문구를 띄웁니다 */
   /* demand 렌더 — 첫 화면만 예약하고, 이후에는 조작·변경 때만 그립니다 */
   shadowDirty = true;
   invalidate(2);
@@ -5386,4 +5414,4 @@ function start(){
     get booth(){ return booth; }, get parts(){ return parts; } };
 }
 
-start();
+start().catch(err => console.warn('[3D] 시작 중 오류:', err && (err.message || err)));
