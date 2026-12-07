@@ -1933,7 +1933,7 @@ function buildBooth(b){
     char.rotation.y = -0.26;
     poseCharacter(char, 'sing');
     micStand(inner, 0.36, 0.02, 1.34, 0.34);
-    musicStand(inner, -0.40, -0.56, 0.96);
+    musicStand(inner, 0.42, -0.55, 0.96);
   } else if (b.setup === 'piano'){
     uprightPiano(inner, -Di / 2 + 0.09, Wi);
     char.position.set(0.62, 0, 0.24);
