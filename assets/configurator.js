@@ -2097,6 +2097,30 @@ function addArtboardSeams(parent, width, openings, opts){
   }
 }
 
+/* ---- 시창 X 위치 — 600 모듈 아트보드 이음선 정렬 (2026-12-07 대표님 지시 "시창위치 아트보드 600라인에 맞춰") ----
+   addArtboardSeams() 가 세우는 판 이음은 k * 0.6m, 좌벽·후면은 왼쪽 끝부터(fromLeft),
+   우벽만 오른쪽 끝부터입니다. 창의 좌·우 테두리를 그 이음선에 얹는 후보 중
+   창 중심이 벽 중앙(0)에 가장 가까운 것을 고르고, 양옆에 벽이 남지 않는
+   (WIN_EDGE_MIN 미만) 후보는 버립니다. 600 배수가 아닌 창(800)은 한쪽 테두리만
+   이음선에 맞고, 맞출 수 없는 좁은 벽에서는 중앙으로 돌아갑니다. */
+const WIN_EDGE_MIN = 0.14;   // 시창 양옆 최소 벽 여유(m) — 시창에 벽을 박지 않는다(110~150㎜)
+function windowX0For(winWall, width, winW){
+  const fromLeft = (winWall !== 'right');
+  const lim = width/2 - WIN_EDGE_MIN;
+  let best = null, bestD = Infinity;
+  const tryX = x0 => {
+    if (x0 < -lim - 1e-9 || x0 + winW > lim + 1e-9) return;
+    const d = Math.abs(x0 + winW/2);
+    if (d < bestD - 1e-9){ bestD = d; best = x0; }
+  };
+  for (let a = AB_MOD; a < width - 0.1 + 1e-9; a += AB_MOD){
+    const x = fromLeft ? (-width/2 + a) : (width/2 - a);
+    tryX(x);             // 창 왼쪽 테두리를 이음선에
+    tryX(x - winW);      // 창 오른쪽 테두리를 이음선에
+  }
+  return (best == null) ? -winW/2 : best;
+}
+
 /* ---- 스튜디오 환경맵 (PMREM) ---- */
 function buildStudioEnv(){
   const s = new THREE.Scene();
@@ -3357,7 +3381,8 @@ function rebuild(){
   /* 시창 폭은 그 벽의 안쪽 폭에 맞춰 줄입니다 (후면은 가로, 옆벽은 세로 기준) */
   const winAvail = Math.max(0.4, (wallDesc(winWall).innerW || D) - 0.36);
   const winW = (wSpec && wSpec.w > 0) ? Math.min(wSpec.w, winAvail) : 0;
-  const winOpen = winW > 0 ? { x0: -winW/2, y0: 1.08, w: winW, h: wSpec.h } : null;
+  /* 시창은 벽 중앙이 아니라 600 모듈 아트보드 이음선(k * 0.6m)에 맞춥니다 */
+  const winOpen = winW > 0 ? { x0: windowX0For(winWall, wallDesc(winWall).innerW || D, winW), y0: 1.08, w: winW, h: wSpec.h } : null;
 
   const walls = {};
   ['front','back','left','right'].forEach(name => {
@@ -3552,7 +3577,7 @@ function rebuild(){
 
   parts.walls = walls;
   booth.updateMatrixWorld(true);
-  buildHotspots(walls, slatName, doorName, perp, winWall);
+  buildHotspots(walls, slatName, doorName, perp, winWall, winOpen);
   buildDimensions(W, D);
   applyViewState();
   scene.add(booth);
@@ -4066,7 +4091,7 @@ function addHotspot(pos, label, scope = 'all', needInner = false){
   $('#hsLayer').appendChild(el);
   hotspots.push({ el, pos, scope, needInner });
 }
-function buildHotspots(walls, slatName, doorName, perp, winWall){
+function buildHotspots(walls, slatName, doorName, perp, winWall, winOpen){
   const slat = walls[slatName];
   if (slat){
     const inward = new THREE.Vector3(0,0,1).applyQuaternion(slat.quaternion);
@@ -4087,7 +4112,9 @@ function buildHotspots(walls, slatName, doorName, perp, winWall){
     const wSpec = pick(WINDOWS, state.window);
     const wLabel = wSpec.isDouble ? '이중창 1,200×800' : `시창 ${wSpec.label}`;
     const wall = winWall || perp[0];
-    addHotspot(wallPoint(wall, 0, 1.52, wallDesc(wall).zIn).addScaledVector(wallInward(wall), 0.05), wLabel);
+    /* 안내 라벨도 벽 중앙이 아니라 실제 시창 중심 위에 앉힙니다 */
+    const wx = winOpen ? (winOpen.x0 + winOpen.w/2) : 0;
+    addHotspot(wallPoint(wall, wx, 1.52, wallDesc(wall).zIn).addScaledVector(wallInward(wall), 0.05), wLabel);
   }
   if (state.project === 'in' && parts.projectAnchor) addHotspot(parts.projectAnchor.clone(), '프로젝트창', 'in');
   if (state.ac){
