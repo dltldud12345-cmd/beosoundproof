@@ -1282,3 +1282,11 @@ body.fs-lock,html.fs-lock{overflow:hidden!important;overscroll-behavior:none;hei
 
 /* 빠른 시점 줄은 쓰지 않습니다 — 시점 버튼(외관·컷어웨이·내부)으로 충분 */
 #quickViews{display:none!important}
+
+/* 상단 바 — 공용 atelier-config.css 의 backdrop-filter 는 정식 페이지와 함께 쓰는 규칙이라
+   건드리지 않고, 이 베타 페이지에서만 덮어 끕니다. 스크롤로 3D 캔버스 위를 지나갈 때
+   매 프레임 다시 블러되면 아이패드에서 프레임이 크게 떨어집니다 (2026-12-07). */
+body .topbar{
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+  background:rgba(251,249,245,.98);
+}
