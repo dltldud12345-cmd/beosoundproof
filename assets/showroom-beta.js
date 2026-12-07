@@ -442,7 +442,7 @@ function ledStrip(parent, w, h, d, x, y, z, color = 0xFFC98E, glowSize = null, g
 function makeRenderer(){
   canvas = document.getElementById('stage');
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth < 700 ? 1.5 : 1.85));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.06;
@@ -1265,6 +1265,7 @@ function micStand(parent, x, z, mouthY, aimY){
   const grp = new THREE.Group();
   grp.position.set(x, 0, z);
   grp.rotation.y = aimY || 0;
+  grp.userData.prop = 'mic';
   parent.add(grp);
   for (let i = 0; i < 3; i++){
     const leg = box(grp, 0.026, 0.018, 0.34, M.metal, 0, 0.02, 0);
@@ -1297,6 +1298,7 @@ function musicStand(parent, x, z, h){
   const grp = new THREE.Group();
   grp.position.set(x, 0, z);
   grp.rotation.y = 0.24;
+  grp.userData.prop = 'music';
   parent.add(grp);
   for (let i = 0; i < 3; i++){
     const a = (i / 3) * Math.PI * 2;
@@ -1324,6 +1326,7 @@ function uprightPiano(parent, backZ, W){
     wood: std({ color: 0x3A342E, roughness: 0.5 })
   };
   const grp = new THREE.Group();
+  grp.userData.prop = 'piano';
   parent.add(grp);
   const cz = 0.31, fz = 0.72;
   box(grp, 1.50, 1.19, 0.62, M.body, 0, 0.605, backZ + cz);
@@ -1358,6 +1361,7 @@ function midiDesk(parent, backZ){
     metal: metalMat(true)
   };
   const grp = new THREE.Group();
+  grp.userData.prop = 'mididesk';
   parent.add(grp);
   const dz = 0.35;
   box(grp, 1.40, 0.04, 0.70, M.top, 0, 0.75, backZ + dz);
@@ -1600,7 +1604,11 @@ function poseCharacter(ch, pose){
 
 
 /* ---- 드럼 키트 (더블 부스 · 합주) ---- */
-function drumKit(parent){
+function drumKit(outer){
+  /* 악기 묶음을 한 그룹으로 — 정면 개방 시 벽·문틀과의 간섭을 자동 검사하기 위한 표식 */
+  const parent = new THREE.Group();
+  parent.userData.prop = 'drum';
+  outer.add(parent);
   const shell = std({ color: 0x5A1D22, roughness: 0.42, metalness: 0.08, envMapIntensity: 0.5 });
   const shellDk = std({ color: 0x2A1114, roughness: 0.5, metalness: 0.06 });
   const head = std({ color: 0xE9E3D5, roughness: 0.72 });
@@ -1669,6 +1677,7 @@ function ampBox(parent, x, z){
   const g = new THREE.Group();
   g.position.set(x, 0, z);
   g.rotation.y = 0.18;
+  g.userData.prop = 'amp';
   parent.add(g);
   const body = std({ color: 0x17161A, roughness: 0.72, metalness: 0.05 });
   box(g, 0.56, 0.56, 0.28, body, 0, 0.30, 0);
@@ -1726,8 +1735,7 @@ function buildBooth(b){
   const frontParts = [fL, fR, fT];
 
   /* 정면 2중(02·03) — 문 개구부 뒤로 앞벽을 한 겹 더 세웁니다.
-     개구부 좌우·상단에 벽 두 겹과 에어갭이 단면으로 드러나 팻말의 '정면 2중'과 맞습니다. */
-  const second = b.doors === 'double';
+     개구부 좌우·상단에 벽 두 겹과 에어갭이 단면으로 드러나 팻말의 '정면 2중'과 맞습니다. */  const second = b.doors === 'double';
   const airGap = 0.03;
   if (second){
     const z2 = frontZ - WALL_T - airGap;
@@ -1738,9 +1746,12 @@ function buildBooth(b){
 
   /* 개구부 단면 — 벽체가 1중(0.11m)인지 2중(0.25m)인지 좌우·상단 프레임에서
      한눈에 읽히도록 화이트 라이닝을 벽 두께 전체로 감쌉니다.
-     정면 오픈형에서 앞벽이 흐려진 뒤에도 남겨 등급별 구조 차이가 그대로 보이게 합니다. */
+     닫힌 모습에서는 등급별 구조 차이를 보여 주고, 부스에 들어가면 앞벽과 함께 완전히 걷힙니다. */
   const portal = new THREE.Group();
+  portal.name = 'portal';
+  portal.userData.part = 'portal';
   g.add(portal);
+  const portalMats = [];
   {
     const outerZ = D / 2 - 0.004;                                  // 앞면 아키트레이브 뒤로 살짝 물러나게
     const innerZ = second ? frontZ - WALL_T - airGap - WALL_T / 2 : frontZ - WALL_T / 2;
@@ -1753,6 +1764,16 @@ function buildBooth(b){
     });
     box(portal, DOOR_W + band * 2, band, rd, lining, dx, OPEN_H - band / 2, rz, true, true);
   }
+  /* 개구부 라이닝도 부스에 들어가면 앞벽과 함께 완전히 걷힌다 — 완전 개방(단면 쇼룸)에서는
+     정면 개구부를 세로 기둥·상인방이 단 하나도 가리지 않아야 한다(2026-12-07 대표님 지시). */
+  portal.traverse(o => {
+    if (o.isMesh && o.material){
+      o.material.transparent = true;
+      o.material.opacity = 1;
+      o.material.userData.forceT = true;
+      portalMats.push(o.material);
+    }
+  });
 
   /* 모서리 · 상단 캡 */
   const trimMat = metalMat(true);
@@ -1902,6 +1923,7 @@ function buildBooth(b){
   /* 내부 조명은 buildLights()의 공용 3기를 열린 부스로 옮겨 쓴다 (applyInnerLights) */
   const rig = { glowPlane, char: null, own: [] };
   const char = buildCharacter();
+  char.userData.prop = 'char';
   char.scale.setScalar(b.key === 'custom' ? 0.94 : 0.92);
   inner.add(char);
   rig.char = char;
@@ -1911,13 +1933,13 @@ function buildBooth(b){
     char.rotation.y = -0.26;
     poseCharacter(char, 'sing');
     micStand(inner, 0.36, 0.02, 1.34, 0.34);
-    musicStand(inner, -0.50, -0.16, 0.96);
+    musicStand(inner, -0.40, -0.56, 0.96);
   } else if (b.setup === 'piano'){
-    uprightPiano(inner, -Di / 2 + 0.03, Wi);
-    char.position.set(0.66, 0, -0.10);
+    uprightPiano(inner, -Di / 2 + 0.09, Wi);
+    char.position.set(0.62, 0, 0.24);
     char.rotation.y = -0.26;
     poseCharacter(char, 'pianoSide');
-    micStand(inner, -0.56, -0.04, 1.30, 0.22);
+    micStand(inner, -0.48, 0.26, 1.30, 0.10);
   } else if (b.setup === 'midi'){
     midiDesk(inner, -Di / 2 + 0.03);
     char.position.set(0.52, 0, 0.26);
@@ -2018,7 +2040,7 @@ function buildBooth(b){
   );
 
   return {
-    data: b, group: g, front, frontParts, door, doorGlow, inner, rig, hit, zoneLine, mats: [...matSet], dim: 0,
+    data: b, group: g, front, frontParts, portal, portalMats, door, doorGlow, inner, rig, hit, zoneLine, mats: [...matSet], dim: 0,
     W, D, Wi, Di,
     x: b.x, z: b.z, yaw: b.yaw, base: b.base,
     center: new THREE.Vector3(b.x, b.base, b.z),
@@ -2455,24 +2477,49 @@ function overviewSetup(){
   return out;
 }
 
-/* 부스 선택 뷰 — 캐시: 키가 같으면(같은 부스·같은 시점·같은 화면) 프레임마다
-   반복 계산하지 않는다. 결괏값은 매번 새로 만들지 않고 캐시된 객체를 그대로 돌려준다. */
+/* 부스 선택 뷰 — 캐시: 키가 같은(같은 부스·같은 화면) 때는 다시 계산하지 않는다.
+   거리(d)는 드래그로 시점을 돌릴 수 있는 범위 전체에서 한 번만 구해 고정한다 —
+   예전에는 오빗 각도마다 매 프레임 다시 맞춰서, 스와이프하는 동안 거리가 계속
+   흘렀다(묵직하게 느껴지는 원인). 이제는 카메라가 같은 반경으로 선회한다. */
 let bsCache = { key: '', out: null, idx: -1 };
+const bsPos = new THREE.Vector3(), bsTgt = new THREE.Vector3();
+const bsDir = new THREE.Vector3(), bsFwd = new THREE.Vector3();
+const bsRight = new THREE.Vector3(), bsUp = new THREE.Vector3();
 
-function boothSetup(i){
+/* 한 각도에서 부스 경계 8점이 안전 영역에 꼭 맞는 카메라 거리 */
+function fitAt(center, pts, az, el, fov, aspect, halfX, halfY, cam, v, d0){
+  const dir = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).normalize();
+  let d = d0;
+  for (let k = 0; k < 16; k++){
+    cam.position.copy(center).addScaledVector(dir, d);
+    cam.lookAt(center);
+    cam.updateMatrixWorld(true);
+    cam.updateProjectionMatrix();
+    let need = 1;
+    for (const p of pts){
+      v.copy(p).project(cam);
+      need = Math.max(need, Math.abs(v.x) / halfX, Math.abs(v.y) / halfY);
+    }
+    if (Math.abs(need - 1) < 0.008) return d;
+    d *= need;
+    if (!isFinite(d)) return d0;
+  }
+  return d;
+}
+
+function boothFit(i){
   const bt = booths[i];
   if (!bt) return null;
   const W = window.innerWidth, H = Math.max(1, window.innerHeight);
-  const key = i + '|' + W + 'x' + H + '|' + view.orbitAz.toFixed(4) + '|' + view.orbitEl.toFixed(4);
+  const key = i + '|' + W + 'x' + H;
   if (bsCache.key === key && bsCache.out) return bsCache.out;
   const portrait = W / H < 0.95;
   const aspect = W / H;
   const fov = portrait ? 50 : 40;
   /* 부스마다 «이웃 부스가 시야를 가리지 않는 쪽»에서 선다 (데이터의 viewAz) */
-  const az = (bt.data.viewAz != null ? bt.data.viewAz : bt.yaw + 0.26) + view.orbitAz;
-  const el = (portrait ? 0.12 : 0.10) + view.orbitEl;
-  const tgt = new THREE.Vector3(bt.x, bt.base + H_OUT * 0.47, bt.z);
-  const dir = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).normalize();
+  const az0 = bt.data.viewAz != null ? bt.data.viewAz : bt.yaw + 0.26;
+  const el0 = portrait ? 0.12 : 0.10;
+  const center = new THREE.Vector3(bt.x, bt.base + H_OUT * 0.47, bt.z);
 
   /* 부스 경계 8점을 안전 영역에 꼭 맞추는 거리 계산 */
   const pts = [];
@@ -2490,60 +2537,83 @@ function boothSetup(i){
   const halfY = portrait ? 0.40 : 0.72;
   const cam = new THREE.PerspectiveCamera(fov, aspect, 0.06, 70);
   const v = new THREE.Vector3();
-  let d = portrait ? 4.6 : 4.2;
-  for (let k = 0; k < 16; k++){
-    cam.position.copy(tgt).addScaledVector(dir, d);
-    cam.lookAt(tgt);
-    cam.updateMatrixWorld(true);
-    cam.updateProjectionMatrix();
-    let need = 1;
-    for (const p of pts){
-      v.copy(p).project(cam);
-      need = Math.max(need, Math.abs(v.x) / halfX, Math.abs(v.y) / halfY);
+  /* 드래그로 돌아갈 수 있는 각도(오빗 ±0.42rad · 높이 -0.10~0.24rad)의 요구 거리를
+     미리 표로 만든다 — 매 프레임 반복 계산하던 것을 표 사이 보간으로 대체한다.
+     오빗 0(기본 시점)의 값은 예전과 같은 거리라, 가만히 있을 때 화면은 그대로다. */
+  const AZ = [-0.42, -0.21, 0, 0.21, 0.42], EL = [-0.10, 0, 0.24];
+  const gridD = [];
+  for (const dz of AZ){
+    for (const de of EL){
+      gridD.push(fitAt(center, pts, az0 + dz, el0 + de, fov, aspect, halfX, halfY, cam, v, portrait ? 4.6 : 4.2));
     }
-    if (Math.abs(need - 1) < 0.008) break;
-    d *= need;
   }
-  d = Math.max(d, 2.35);
 
-  const pos = tgt.clone().addScaledVector(dir, d);
-
-  /* 화면 안 배치 — PC는 카드 왼쪽에, 모바일은 하단 시트 위쪽에 */
-  const wantX = portrait ? 0 : -0.12;
-  const wantY = portrait ? 0.30 : 0.02;
-  const fwd = tgt.clone().sub(pos).normalize();
-  const right = new THREE.Vector3().crossVectors(fwd, Y).normalize();
-  const up = new THREE.Vector3().crossVectors(right, fwd).normalize();
-  const halfH = Math.tan(fov * Math.PI / 360) * d;
-  const halfW = halfH * aspect;
-  pos.addScaledVector(right, -wantX * halfW).addScaledVector(up, -wantY * halfH);
-  tgt.addScaledVector(right, -wantX * halfW).addScaledVector(up, -wantY * halfH);
-
-  const out = { pos, tgt, fov };
+  const out = { az0, el0, fov, aspect, center, portrait, gridD, AZ, EL,
+                wantX: portrait ? 0 : -0.12, wantY: portrait ? 0.30 : 0.02 };
+  out.d = gridD[2 * EL.length + 1];   // 기본 시점(오빗 0)
   bsCache = { key, out, idx: i };
   return out;
+}
+
+/* 표 사이 보간 — 오빗 각도에 따른 카메라 거리 (매 프레임 가볍게) */
+function fitDist(b, azOff, elOff){
+  const seg = (arr, v) => {
+    const n = arr.length;
+    if (v <= arr[0]) return { i: 0, t: 0 };
+    if (v >= arr[n - 1]) return { i: n - 2, t: 1 };
+    let i = 0;
+    while (i < n - 2 && v > arr[i + 1]) i++;
+    return { i, t: (v - arr[i]) / (arr[i + 1] - arr[i]) };
+  };
+  const za = seg(b.AZ, azOff), ze = seg(b.EL, elOff);
+  const E = b.EL.length;
+  const g = (i, j) => b.gridD[i * E + j];
+  const d00 = g(za.i, ze.i), d10 = g(za.i + 1, ze.i);
+  const d01 = g(za.i, ze.i + 1), d11 = g(za.i + 1, ze.i + 1);
+  const top = d00 + (d10 - d00) * za.t;
+  const bot = d01 + (d11 - d01) * za.t;
+  return Math.max(2.35, (top + (bot - top) * ze.t) * 1.01);   // 표 사이 오차 여유 1%
+}
+
+/* 현재 오빗 각도로 부스 카메라 위치·표적을 계산 (매 프레임 비용 최소) */
+function boothCam(b, outPos, outTgt){
+  const az = b.az0 + view.orbitAz, el = b.el0 + view.orbitEl;
+  const d = fitDist(b, view.orbitAz, view.orbitEl);
+  bsDir.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).normalize();
+  outTgt.copy(b.center);
+  outPos.copy(b.center).addScaledVector(bsDir, d);
+  /* 화면 안 배치 — PC는 카드 왼쪽에, 모바일은 하단 시트 위쪽에 */
+  bsFwd.copy(outTgt).sub(outPos).normalize();
+  const right = bsRight.crossVectors(bsFwd, Y).normalize();
+  const up = bsUp.crossVectors(right, bsFwd).normalize();
+  const halfH = Math.tan(b.fov * Math.PI / 360) * d;
+  const halfW = halfH * b.aspect;
+  const sx = -b.wantX * halfW, sy = -b.wantY * halfH;
+  outPos.addScaledVector(right, sx).addScaledVector(up, sy);
+  outTgt.addScaledVector(right, sx).addScaledVector(up, sy);
 }
 
 function applyCamera(dt){
   const ov = overviewSetup();
   const p = view.p;
   const e = easeCinema(p);
-  const bt = view.idx >= 0 ? boothSetup(view.idx) : null;
+  const bt = view.idx >= 0 ? boothFit(view.idx) : null;
 
   if (bt){
+    boothCam(bt, bsPos, bsTgt);
     /* 완만한 호 — 중간 지점을 살짝 띄워 문 앞으로 미끄러지듯 이동(과확대 없음) */
-    const mx = (ov.pos.x + bt.pos.x) * 0.5;
-    const my = (ov.pos.y + bt.pos.y) * 0.5 + 0.42;
-    const mz = (ov.pos.z + bt.pos.z) * 0.5;
+    const mx = (ov.pos.x + bsPos.x) * 0.5;
+    const my = (ov.pos.y + bsPos.y) * 0.5 + 0.42;
+    const mz = (ov.pos.z + bsPos.z) * 0.5;
     const a = (1 - e) * (1 - e), b = 2 * (1 - e) * e, c = e * e;
     tmpV.set(
-      ov.pos.x * a + mx * b + bt.pos.x * c,
-      ov.pos.y * a + my * b + bt.pos.y * c,
-      ov.pos.z * a + mz * b + bt.pos.z * c
+      ov.pos.x * a + mx * b + bsPos.x * c,
+      ov.pos.y * a + my * b + bsPos.y * c,
+      ov.pos.z * a + mz * b + bsPos.z * c
     );
     tmpV.x += view.parallax.x * (1 - p);
     tmpV.y += view.parallax.y * (1 - p);
-    tmpV2.copy(ov.tgt).lerp(bt.tgt, easeCinema(clamp(p * 1.12, 0, 1)));
+    tmpV2.copy(ov.tgt).lerp(bsTgt, easeCinema(clamp(p * 1.12, 0, 1)));
   } else {
     tmpV.copy(ov.pos);
     tmpV.x += view.parallax.x * (1 - p);
@@ -2551,7 +2621,8 @@ function applyCamera(dt){
     tmpV2.copy(ov.tgt);
   }
 
-  const k = 1 - Math.exp(-dt * (view.mode === 'overview' ? 5.0 : 6.5));
+  /* 손가락을 더 가깝게 따라오도록 부스 시점의 추종을 올린다 */
+  const k = 1 - Math.exp(-dt * (view.mode === 'overview' ? 6.0 : 9.0));
   camPos.lerp(tmpV, k);
   camTgt.lerp(tmpV2, k);
   if (camPos.distanceToSquared(tmpV) < 1e-6) camPos.copy(tmpV);
@@ -2629,7 +2700,7 @@ function updateBoothVisuals(dt){
       }
       return;
     }
-    bt.front.visible = true;
+    bt.front.visible = fade < 0.995;
     bt.frontParts.forEach(m => {
       /* 앞벽은 걷어 내고 정면 오픈형으로 — 안이 한눈에 보이게 */
       m.material.opacity = (1 - fade) * dimK;
@@ -2637,11 +2708,18 @@ function updateBoothVisuals(dt){
       m.material.castShadow = fade < 0.5;
     });
     (bt.door.userData.frameMats || []).forEach(m => {
-      /* 문틀은 오픈형에서도 남겨 개구부 경계가 또렷하게 읽히게 */
-      m.opacity = (1 - fade * 0.16) * dimK;
-      m.depthWrite = fade < 0.5;
+      /* 문틀·상인방·트랜섬까지 완전히 걷어 낸다 — 완전 개방에서 정면 가운데를 가리는 것은 문짝뿐이 아니다 */
+      m.opacity = (1 - fade) * dimK;
+      m.depthWrite = fade < 0.35;
+      m.castShadow = fade < 0.5;
     });
-    bt.door.visible = true;
+    (bt.portalMats || []).forEach(m => {
+      /* 개구부 단면 라이닝(세로 밴드·상인방) — 개방 시 잔상도 남기지 않는다 */
+      m.opacity = (1 - fade) * dimK;
+      m.depthWrite = fade < 0.35;
+    });
+    bt.door.visible = fade < 0.995;
+    if (bt.portal) bt.portal.visible = fade < 0.995;
     if (bt.doorGlow) bt.doorGlow.material.opacity = 0.28 * (1 - smooth(0.05, 0.4, t)) * dimK;
 
     /* 정면 오픈형 — 문짝은 짧게 열렸다가(각도 55°) 앞벽이 걷히기 전에 함께 사라진다.
@@ -3011,8 +3089,8 @@ function bindPointer(){
       dragMoved += Math.abs(dx) + Math.abs(dy);
       lastX = e.clientX; lastY = e.clientY;
       const lim = 0.4;
-      view.orbitAzT = clamp(view.orbitAzT - dx * 0.0035, -lim, lim);
-      view.orbitElT = clamp(view.orbitElT + dy * 0.0022, -0.10, 0.24);
+      view.orbitAzT = clamp(view.orbitAzT - dx * 0.0050, -lim, lim);
+      view.orbitElT = clamp(view.orbitElT + dy * 0.0030, -0.10, 0.24);
       view.active = true;
       invalidate(3);
       return;
@@ -3023,7 +3101,7 @@ function bindPointer(){
       const dx = e.clientX - lastX;
       dragMoved += Math.abs(dx) + Math.abs(e.clientY - lastY);
       lastX = e.clientX; lastY = e.clientY;
-      view.ovAzT = clamp(view.ovAzT - dx * 0.0030, -0.30, 0.30);
+      view.ovAzT = clamp(view.ovAzT - dx * 0.0042, -0.30, 0.30);
       view.active = true;
       invalidate(3);
       return;
@@ -3115,10 +3193,10 @@ function loop(t){
 
   view.p += (view.pTarget - view.p) * (1 - Math.exp(-dt * 5.2));
   if (Math.abs(view.pTarget - view.p) < 0.0012) view.p = view.pTarget;
-  view.orbitAz += (view.orbitAzT - view.orbitAz) * (1 - Math.exp(-dt * 8));
-  view.orbitEl += (view.orbitElT - view.orbitEl) * (1 - Math.exp(-dt * 8));
-  view.ovAz += (view.ovAzT - view.ovAz) * (1 - Math.exp(-dt * 7));
-  view.ovEl += (view.ovElT - view.ovEl) * (1 - Math.exp(-dt * 7));
+  view.orbitAz += (view.orbitAzT - view.orbitAz) * (1 - Math.exp(-dt * 18));
+  view.orbitEl += (view.orbitElT - view.orbitEl) * (1 - Math.exp(-dt * 18));
+  view.ovAz += (view.ovAzT - view.ovAz) * (1 - Math.exp(-dt * 12));
+  view.ovEl += (view.ovElT - view.ovEl) * (1 - Math.exp(-dt * 12));
   view.parallax.x += (view.parallax.tx - view.parallax.x) * (1 - Math.exp(-dt * 4));
   view.parallax.y += (view.parallax.ty - view.parallax.y) * (1 - Math.exp(-dt * 4));
 
@@ -3126,8 +3204,8 @@ function loop(t){
   updateBoothVisuals(dt);
   updatePlates();
 
-  /* 먼지 — 아주 느리게 떠다니는 공기 */
-  if (world.dust){
+  /* 먼지 — 아주 느리게 떠다니는 공기 (드래그 중에는 쉬어 프레임을 아낸다) */
+  if (world.dust && !dragging){
     const pa = world.dust.geometry.attributes.position;
     for (let i = 0; i < pa.count; i++){
       pa.setY(i, pa.getY(i) + Math.sin(clockT * 0.6 + i) * 0.00035);
@@ -3178,7 +3256,7 @@ function invalidate(n = 1){
 
 function resize(){
   const w = window.innerWidth, h = window.innerHeight;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, w < 700 ? 2 : 1.85));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, w < 700 ? 1.5 : 1.85));
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
@@ -3311,6 +3389,21 @@ function boot(){
       renderer.render(scene, camera);
     },
     labels: world.plateEls || [],
+    fit(i){ const b = boothFit(i); return b ? { d: +b.d.toFixed(2), az0: +b.az0.toFixed(2), el0: +b.el0.toFixed(2), gridD: b.gridD.map(v => +v.toFixed(2)) } : null; },
+    /* QA용 — 지정한 시점(오빗 각도)으로 한 장면을 그린다 */
+    pose(i, az, el2){
+      view.mode = i >= 0 ? 'booth' : 'overview';
+      view.idx = i; view.p = i >= 0 ? 1 : 0; view.pTarget = view.p;
+      view.orbitAz = view.orbitAzT = az || 0;
+      view.orbitEl = view.orbitElT = el2 || 0;
+      view.parallax.x = view.parallax.y = view.parallax.tx = view.parallax.ty = 0;
+      applyCamera(10); applyCamera(10);
+      updateBoothVisuals(0.5);
+      updatePlates();
+      syncUI(); el.card.classList.toggle('is-in', i != null && i >= 0);
+      renderer.shadowMap.needsUpdate = true;
+      renderer.render(scene, camera);
+    },
     snap(i){
       if (i == null || i < 0){ view.mode = 'overview'; view.idx = -1; view.p = 0; view.pTarget = 0; }
       else { view.mode = 'booth'; view.idx = i; view.p = 1; view.pTarget = 1; }
