@@ -9,6 +9,27 @@
   gtag('js', new Date());
   gtag('config', 'G-R6BJY75WQN');
 </script>
+<!-- 당근 전환 추적 — 광고 도구 > 전환 추적 관리에서 발급된 ID를 넣으면 자동 활성화 -->
+<script>
+  window.BEO_KARROT_TRACK_ID = '';
+  (function () {
+    var id = window.BEO_KARROT_TRACK_ID;
+    if (!id) return;
+    var w = window, d = document;
+    if (w.karrotPixel) return;
+    var k = { stub: true, queue: [] };
+    k.init = function () { k.queue.push(['init', arguments, Date.now()]); };
+    k.track = function () { k.queue.push(['track', arguments, Date.now()]); };
+    w.karrotPixel = k;
+    var s = d.createElement('script');
+    s.async = true;
+    s.src = 'https://karrot-pixel.business.daangn.com/karrot-pixel.js';
+    var f = d.getElementsByTagName('script')[0];
+    f && f.parentNode ? f.parentNode.insertBefore(s, f) : d.head.appendChild(s);
+    w.karrotPixel.init(id);
+    w.karrotPixel.track('ViewPage');
+  })();
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>조립식 방음부스 신규 설치 견적 | 베오방음</title>
@@ -1622,6 +1643,14 @@
       $("q-form").hidden = true;
       $("intro").hidden = true;
       $("done").hidden = false;
+      /* 전환 측정 — 견적 접수 완료 */
+      if (window.gtag) gtag('event', 'generate_lead', {
+        method: 'quote_form',
+        grade: grade.type,
+        value: 1,
+        currency: 'KRW'
+      });
+      if (window.karrotPixel) window.karrotPixel.track('SubmitApplication');
       msg("", "");
       window.scrollTo({top: 0, behavior: "smooth"});
     }).catch(function(err){
