@@ -1153,7 +1153,9 @@ async function copySpec(){
 }
 
 /* ---- 견적 접수 (Supabase relocation_submit · 이전설치 폼과 같은 테이블) ----
-   상담 폼의 규약을 그대로 지킨다: brand="[신규부스]" · from_region="신규설치" · to_region=설치 주소.
+   상담 폼의 규약을 그대로 지킨다: brand="[신규부스] 등급" · from_region="신규설치" · to_region=설치 주소.
+   admin.html은 brand에서 '[신규부스]'를 뗀 나머지를 등급으로 읽으므로 등급을 brand 뒤에 붙이고,
+   서버가 '싱글'·'더블'만 그대로 저장하는 booth_type도 그에 맞춰 보낸다.
    시뮬레이터 사양은 memo 맨 앞 [SIM_SPEC] 한 줄과 사람이 읽는 사양 줄로 함께 저장된다. */
 const SB = {
   url: 'https://jbqilpvxdzizumjvzgvm.supabase.co',
@@ -1215,13 +1217,14 @@ async function submitLead(e){
   btn.textContent = '접수 중…';
   leadMsg('접수 내용을 저장하는 중…', 'ok');
   const spec = simSpec();
-  const boothType = spec.model === 'db' ? '더블' : (spec.model === 'custom' ? '기타' : (spec.model === 'ssp' ? '슈퍼싱글 플러스' : '슈퍼싱글'));
+  const gradeName = spec.model === 'db' ? '더블' : (spec.model === 'ssp' ? '슈퍼싱글 플러스' : (spec.model === 'custom' ? '' : '슈퍼싱글'));
+  const boothType = gradeName === '더블' ? '더블' : (gradeName === '슈퍼싱글' ? '싱글' : '기타');
   try {
     const res = await sbRpc('relocation_submit', { p: {
       customer_name: name,
       customer_phone: phone,
       booth_type: boothType,
-      brand: '[신규부스]',
+      brand: '[신규부스]' + (gradeName ? ' ' + gradeName : ''),
       width_mm: spec.w,
       depth_mm: spec.d,
       height_mm: '',
@@ -3020,7 +3023,7 @@ function buildRoundLed(){
 function lightLayout(slatName){
   const w = wallDesc(slatName).innerW;
   if (state.light === 'rail_u'){
-    /* ㄷ자 — 슬랫 면과 무관하게 부스 좌표로 3면에 깐다 (문은 항상 정면) */
+    /* ㄷ자 — 라인타공 면과 무관하게 부스 좌표로 3면에 깐다 (문은 항상 정면) */
     const g = new THREE.Group();
     g.name = 'lights-u';
     return { mode:'rail_u', group:g, railU: railUPlan(), cobHoles: [], cobs: [], w };
@@ -3037,7 +3040,7 @@ function lightLayout(slatName){
   }
   const n = 2;                       /* COB 매립등 2구 — 도면(COB 2구)과 같게 */
   const spread = w / 3;              /* 내부 3등분 1/3·2/3 → 중심에서 ±w/6 (도면 타공점과 같은 자리) */
-  const zCob = 0.20;                 /* 9T 아트보드 면에서 200 ㎜ = 부스 바깥 맨 끝 310 ㎜ (도면과 동일) */
+  const zCob = 0.20;                 /* 아트보드 면에서 200 ㎜ = 부스 바깥 맨 끝 310 ㎜ (도면과 동일) */
   const cobs = [];
   for (let i = 0; i < n; i++){
     const t = n === 1 ? 0 : (i / (n - 1) - 0.5) * spread;

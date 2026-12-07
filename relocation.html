@@ -1093,7 +1093,10 @@
 
     var brand = checkedValue("brand");
     if (brand === "__custom") brand = ($("brand-custom").value || "").trim();
-    var type = checkedValue("booth_type") || "기타";
+    var typeRaw = checkedValue("booth_type");
+    /* 서버 RPC는 booth_type을 '싱글'·'더블'만 그대로 저장하고 나머지는 '기타'로 둔다.
+       슈퍼싱글은 '싱글'로 보내야 관리자·고객 안내문에 등급이 남는다(boothLabel이 싱글→슈퍼싱글로 되돌린다). */
+    var type = (typeRaw === "슈퍼싱글") ? "싱글" : (typeRaw || "기타");
     var memo = ($("memo").value || "").trim();
     var head = ["[구분] " + scope];
     if (link) head.push("[매물 링크] " + link);
@@ -1149,7 +1152,7 @@
       /* 전환 측정 — 이전설치 접수 완료 */
       if (window.gtag) gtag('event', 'generate_lead', {
         method: 'relocation_form',
-        grade: type || '',
+        grade: typeRaw || '기타',
         value: 1,
         currency: 'KRW'
       });

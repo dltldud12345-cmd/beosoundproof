@@ -1615,13 +1615,18 @@
       });
     });
 
+    /* 접수 규약 — admin.html은 brand에서 '[신규부스]'를 뗀 나머지를 등급으로 읽고,
+       서버 RPC는 booth_type을 '싱글'·'더블'만 그대로 저장하고 나머지는 '기타'로 둔다.
+       그래서 등급은 brand 뒤에 붙이고, booth_type은 서버가 받는 값으로 맞춰 보낸다. */
+    var boothType = (gradeKey === "ss") ? "싱글" : (gradeKey === "double" ? "더블" : grade.type);
+
     chain.then(function(){
       msg("접수 내용을 저장하는 중…", "ok");
       return rpc("relocation_submit", {p: {
         customer_name: name,
         customer_phone: phone,
-        booth_type: grade.type,
-        brand: NEW_MARK,
+        booth_type: boothType,
+        brand: NEW_MARK + " " + grade.type,
         width_mm: w,
         depth_mm: d,
         height_mm: "",
