@@ -390,7 +390,10 @@ const PRESETS = [
 const DEFAULTS = { artboard:'beige', slat:'maple', light:'cob4000', floor:'oak', ledTemp:'4000', door:'right' };
 const INCLUDED = ['세로 2구 콘센트','강화마루','3면 아트보드','1면 라인타공','COB 매립등·레일등·중앙 LED등','시스템도어'];
 const PHONE = '010-3001-5906';
-const DOOR_OPEN = 1.12;   // 문이 바깥으로 열리는 각도(rad)
+const DOOR_OPEN = 1.92;   // 문이 바깥으로 여는 각도(rad ≈ 110°, 2026-12-07 대표 지시로 활짝)
+/* 실측(헤드리스 900×700, 문짝 0.83m·손잡이 포함 샘플 495점) 상 문틀·벽체에 새로 닿는 각도는
+   112.5°(좌·가운데·우, 슈퍼싱글·플러스·더블 공통)라 2.5° 여유를 두고 110°로 잡았습니다. */
+const DOOR_SWING_MS = 620; // 여닫이 애니메이션 길이(ms) — 프레임률과 무관하게 같은 속도로 돕니다
 
 const state = {
   model:'ss', w:1500, d:1800,
@@ -5839,6 +5842,25 @@ document.addEventListener('visibilitychange', () => {
   frameRaf = 0;
   invalidate(2);
 });
+/* 문 여닫이 — 시간 기반 이징(easeInOutQuad). 프레임률이 낮은 폰에서도 같은 시간(DOOR_SWING_MS)에
+   같은 궤적으로 수렴하고, 여는 도중 닫으면 그 각도에서 곧바로 되돌아섭니다. */
+function stepDoor(pv, dtMs){
+  const ang = pv.userData.openAngle || DOOR_OPEN;
+  const target = state.open ? pv.userData.dir * ang : 0;
+  const u = pv.userData;
+  if (u.swingTo !== target){
+    u.swingTo = target;
+    u.swingFrom = pv.rotation.y;
+    u.swingT = Math.abs(target - pv.rotation.y) < 1e-4 ? 1 : 0;
+  }
+  if (u.swingT == null) u.swingT = 1;
+  if (u.swingT >= 1) return false;
+  u.swingT = Math.min(1, u.swingT + dtMs / DOOR_SWING_MS);
+  const t = u.swingT;
+  const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+  pv.rotation.y = u.swingFrom + (target - u.swingFrom) * e;
+  return true;
+}
 function frame(nowT){
   frameRaf = 0;
   if (!renderer || !scene || !camera){ frameQueue = 0; return; }   // WebGL 을 못 쓰는 화면
@@ -5876,24 +5898,8 @@ function frame(nowT){
     labCutVisibility();
   }
   let doorsMoving = false;
-  if (parts.doorPivot){
-    const pv = parts.doorPivot;
-    const ang = pv.userData.openAngle || DOOR_OPEN;
-    const target = state.open ? pv.userData.dir * ang : 0;
-    if (Math.abs(pv.rotation.y - target) > 0.0015){
-      pv.rotation.y += (target - pv.rotation.y) * 0.16;
-      doorsMoving = true;
-    }
-  }
-  if (parts.innerDoorPivot){
-    const pv = parts.innerDoorPivot;
-    const ang = pv.userData.openAngle || DOOR_OPEN;
-    const target = state.open ? pv.userData.dir * ang : 0;
-    if (Math.abs(pv.rotation.y - target) > 0.0015){
-      pv.rotation.y += (target - pv.rotation.y) * 0.16;
-      doorsMoving = true;
-    }
-  }
+  if (parts.doorPivot && stepDoor(parts.doorPivot, dt)) doorsMoving = true;
+  if (parts.innerDoorPivot && stepDoor(parts.innerDoorPivot, dt)) doorsMoving = true;
   if (doorsMoving) shadowDirty = true;
   /* 캐릭터는 자세가 바뀐 직후 잠깐만 움직입니다 — 유휴에는 프레임을 그리지 않습니다 */
   const animating = labAnimUntil > nowT && lab.char && !lab.blocked && lab.group && lab.group.visible;
