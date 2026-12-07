@@ -6022,6 +6022,11 @@ function frame(nowT){
     if (l) l.classList.add('off');
   }
   if (moving || doorsMoving) frameQueue = Math.max(frameQueue, 1);
+  /* 멈추면 해상도를 최상으로 복구 — 정지 화면은 화질 우선 */
+  if (!moving && !doorsMoving && frameQueue === 0 && renderScale < 0.999){
+    renderScale = 1;
+    applyRenderScale();
+  }
   if (frameQueue > 0){ frameQueue--; frameRaf = requestAnimationFrame(frame); }
 }
 function tick(){ invalidate(2); }

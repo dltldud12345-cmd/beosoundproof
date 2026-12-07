@@ -3410,6 +3410,14 @@ function loop(t){
   if (settled){
     /* 화면이 멈추면 루프 자체를 끈다 — 유휴 상태에서 초당 60~120번 깨어나던 빈 프레임 제거 */
     view.active = false;
+    /* 움직이는 동안 낮춘 해상도는 정지 시점에 반드시 최상으로 돌려놓는다 —
+       멈춘 화면은 화질이 우선(기기가 느리면 다시 자동으로 내려간다) */
+    if (renderScale < 0.999){
+      renderScale = 1;
+      const base = Math.min(window.devicePixelRatio || 1, pixelRatioCap());
+      renderer.setPixelRatio(Math.max(0.75, base));
+      renderer.setSize(window.innerWidth, window.innerHeight, false);
+    }
     renderer.shadowMap.needsUpdate = true;
     renderer.render(scene, camera);
     return;
