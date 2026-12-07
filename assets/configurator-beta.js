@@ -6476,6 +6476,15 @@ function frame(nowT){
     firstFrame = false;
     const l = $('#stageLoad');
     if (l) l.classList.add('off');
+    /* 로딩 포스터(2026-12-08 4회차) — 첫 3D 프레임이 나온 순간부터 0.6초 크로스페이드로
+       실사 컷을 거두고, 페이드가 끝나면 DOM에서 내려 디코딩 메모리까지 반환합니다. */
+    const po = $('#stagePoster');
+    if (po){
+      po.classList.add('gone');
+      const kill = () => { if (po.parentNode) po.parentNode.removeChild(po); };
+      po.addEventListener('transitionend', kill, { once: true });
+      setTimeout(kill, 1200);
+    }
   }
   if (moving || doorsMoving) frameQueue = Math.max(frameQueue, 1);
   /* 멈추면 해상도를 최상으로 복구 — 정지 화면은 화질 우선 */
@@ -9212,6 +9221,9 @@ async function start(){
   } catch (err){
     console.warn('[3D] 미리보기를 열지 못했습니다:', err && (err.message || err));
     $('#stageLoad').style.display = 'none';
+    /* 3D가 안 열리면 로딩 포스터도 같이 내립니다 — 폴백 사진과 겹쳐 보이지 않게 (2026-12-08 4회차) */
+    const po = $('#stagePoster');
+    if (po && po.parentNode) po.parentNode.removeChild(po);
     /* 폴백 사진은 3D 가 열리지 않을 때만 받는다 — HTML 에는 data-src 로 두고 여기서 붙임 */
     const fb = $('#stageFallback');
     if (fb){
