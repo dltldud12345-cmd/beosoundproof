@@ -250,21 +250,31 @@ function acLayout(){
   const wSpec = pick(WINDOWS, state.window);
   const winAvail = Math.max(0.4, (wallDesc(winWall).innerW || D) - 0.36);
   const winW = (wSpec && wSpec.w > 0) ? Math.min(wSpec.w, winAvail) : 0;
+  /* 시창은 600 모듈 이음선에 맞춰 중앙에서 벗어날 수 있으므로, 코너 여유는
+     그 벽에서 창의 실제 좌·우 테두리까지의 거리로 계산합니다. */
+  const winX0 = (winW > 0) ? windowX0For(winWall, wallDesc(winWall).innerW || D, winW) : 0;
+  const winOn = winW > 0 ? winWall : '';
+  /* 벽 로컬 x → 월드: 후면은 그대로, 좌벽은 -z, 우벽은 +z 방향입니다.
+     창틀은 개구부보다 30~42㎜ 밖으로 나오므로 그만큼 더 띄웁니다. */
+  const winFrame = 0.045;
+  const backClearL  = (winOn === 'back')  ? Math.max(0,  winX0 - winFrame + W/2)              : W/2;
+  const backClearR  = (winOn === 'back')  ? Math.max(0,  W/2 - (winX0 + winW + winFrame))     : W/2;
+  const leftClearB  = (winOn === 'left')  ? Math.max(0, -winX0 - winW - winFrame + D/2)      : D/2;
+  const leftClearF  = (winOn === 'left')  ? Math.max(0,  D/2 + winX0 - winFrame)             : D/2;
+  const rightClearB = (winOn === 'right') ? Math.max(0,  winX0 - winFrame + D/2)             : D/2;
+  const rightClearF = (winOn === 'right') ? Math.max(0,  D/2 - (winX0 + winW + winFrame))    : D/2;
   /* 문 개구부는 정면(가로 벽)의 로컬 x → 월드 x 는 부호가 반대 */
   const doorX0 = doorX0Of();
   const doorWx0 = -(doorX0 + DOOR_W), doorWx1 = -doorX0;
   const frontL = Math.max(0, doorWx0 + W/2);
   const frontR = Math.max(0, W/2 - doorWx1);
-  const backClear  = (winW > 0 && winWall === 'back')  ? Math.max(0, (W - winW)/2) : W/2;
-  const leftClear  = (winW > 0 && winWall === 'left')  ? Math.max(0, (D - winW)/2) : D/2;
-  const rightClear = (winW > 0 && winWall === 'right') ? Math.max(0, (D - winW)/2) : D/2;
 
   /* rot 값은 삼각 기둥의 +x·+z 다리 방향을 그 코너 벽에 맞추기 위한 회전 */
   const corners = [
-    { id:'bl', label:'뒤좌', x:-W/2, z:-D/2, rot:0,           clearX:backClear,  clearZ:leftClear  },
-    { id:'br', label:'뒤우', x: W/2, z:-D/2, rot:-Math.PI/2,  clearX:rightClear, clearZ:backClear  },
-    { id:'fl', label:'앞좌', x:-W/2, z: D/2, rot: Math.PI/2,  clearX:leftClear,  clearZ:frontL     },
-    { id:'fr', label:'앞우', x: W/2, z: D/2, rot: Math.PI,    clearX:frontR,     clearZ:rightClear }
+    { id:'bl', label:'뒤좌', x:-W/2, z:-D/2, rot:0,           clearX:backClearL,  clearZ:leftClearB },
+    { id:'br', label:'뒤우', x: W/2, z:-D/2, rot:-Math.PI/2,  clearX:rightClearB, clearZ:backClearR },
+    { id:'fl', label:'앞좌', x:-W/2, z: D/2, rot: Math.PI/2,  clearX:leftClearF,  clearZ:frontL     },
+    { id:'fr', label:'앞우', x: W/2, z: D/2, rot: Math.PI,    clearX:frontR,      clearZ:rightClearF }
   ].map(k => {
     const lx = Math.min(AC_TRAP_LEG, k.clearX);
     const lz = Math.min(AC_TRAP_LEG, k.clearZ);
@@ -2304,6 +2314,30 @@ function addArtboardSeams(parent, width, openings, opts){
   }
 }
 
+/* ---- 시창 X 위치 — 600 모듈 아트보드 이음선 정렬 (2026-12-07 대표님 지시 "시창위치 아트보드 600라인에 맞춰") ----
+   addArtboardSeams() 가 세우는 판 이음은 k * 0.6m, 좌벽·후면은 왼쪽 끝부터(fromLeft),
+   우벽만 오른쪽 끝부터입니다. 창의 좌·우 테두리를 그 이음선에 얹는 후보 중
+   창 중심이 벽 중앙(0)에 가장 가까운 것을 고르고, 양옆에 벽이 남지 않는
+   (WIN_EDGE_MIN 미만) 후보는 버립니다. 600 배수가 아닌 창(800)은 한쪽 테두리만
+   이음선에 맞고, 맞출 수 없는 좁은 벽에서는 중앙으로 돌아갑니다. */
+const WIN_EDGE_MIN = 0.14;   // 시창 양옆 최소 벽 여유(m) — 시창에 벽을 박지 않는다(110~150㎜)
+function windowX0For(winWall, width, winW){
+  const fromLeft = (winWall !== 'right');
+  const lim = width/2 - WIN_EDGE_MIN;
+  let best = null, bestD = Infinity;
+  const tryX = x0 => {
+    if (x0 < -lim - 1e-9 || x0 + winW > lim + 1e-9) return;
+    const d = Math.abs(x0 + winW/2);
+    if (d < bestD - 1e-9){ bestD = d; best = x0; }
+  };
+  for (let a = AB_MOD; a < width - 0.1 + 1e-9; a += AB_MOD){
+    const x = fromLeft ? (-width/2 + a) : (width/2 - a);
+    tryX(x);             // 창 왼쪽 테두리를 이음선에
+    tryX(x - winW);      // 창 오른쪽 테두리를 이음선에
+  }
+  return (best == null) ? -winW/2 : best;
+}
+
 /* ---- 스튜디오 환경맵 (PMREM) ---- */
 function buildStudioEnv(){
   const s = new THREE.Scene();
@@ -3900,7 +3934,8 @@ function rebuild(){
   /* 시창 폭은 그 벽의 안쪽 폭에 맞춰 줄입니다 (후면은 가로, 옆벽은 세로 기준) */
   const winAvail = Math.max(0.4, (wallDesc(winWall).innerW || D) - 0.36);
   const winW = (wSpec && wSpec.w > 0) ? Math.min(wSpec.w, winAvail) : 0;
-  const winOpen = winW > 0 ? { x0: -winW/2, y0: 1.08, w: winW, h: wSpec.h } : null;
+  /* 시창은 벽 중앙이 아니라 600 모듈 아트보드 이음선(k * 0.6m)에 맞춥니다 */
+  const winOpen = winW > 0 ? { x0: windowX0For(winWall, wallDesc(winWall).innerW || D, winW), y0: 1.08, w: winW, h: wSpec.h } : null;
 
   const walls = {};
   ['front','back','left','right'].forEach(name => {
@@ -4101,7 +4136,7 @@ function rebuild(){
 
   parts.walls = walls;
   booth.updateMatrixWorld(true);
-  buildHotspots(walls, slatName, doorName, perp, winWall);
+  buildHotspots(walls, slatName, doorName, perp, winWall, winOpen);
   buildDimensions(W, D);
   applyViewState();
   scene.add(booth);
@@ -4617,7 +4652,7 @@ function addHotspot(pos, label, scope = 'all', needInner = false){
   $('#hsLayer').appendChild(el);
   hotspots.push({ el, pos, scope, needInner });
 }
-function buildHotspots(walls, slatName, doorName, perp, winWall){
+function buildHotspots(walls, slatName, doorName, perp, winWall, winOpen){
   const slat = walls[slatName];
   if (slat){
     /* 라벨은 벽 위쪽 가장자리로 — 내부 시점에서 캐릭터 얼굴을 가리지 않게 (2026-12-04 다닐 #996) */
@@ -4639,7 +4674,9 @@ function buildHotspots(walls, slatName, doorName, perp, winWall){
     const wSpec = pick(WINDOWS, state.window);
     const wLabel = wSpec.isDouble ? '이중창 1,200×800' : `시창 ${wSpec.label}`;
     const wall = winWall || perp[0];
-    addHotspot(wallPoint(wall, 0, 1.52, wallDesc(wall).zIn).addScaledVector(wallInward(wall), 0.05), wLabel);
+    /* 안내 라벨도 벽 중앙이 아니라 실제 시창 중심 위에 앉힙니다 */
+    const wx = winOpen ? (winOpen.x0 + winOpen.w/2) : 0;
+    addHotspot(wallPoint(wall, wx, 1.52, wallDesc(wall).zIn).addScaledVector(wallInward(wall), 0.05), wLabel);
   }
   if (state.project === 'in' && parts.projectAnchor) addHotspot(parts.projectAnchor.clone(), '프로젝트창', 'in');
   if (state.ac){
