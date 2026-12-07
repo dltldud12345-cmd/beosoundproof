@@ -756,6 +756,15 @@
   .chip[aria-pressed="true"] em{opacity:.62}
   .gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(16px,2vw,26px)}
   .gallery .shot[hidden]{display:none}
+  .pager{display:flex;justify-content:center;align-items:center;gap:6px;margin-top:clamp(30px,4vw,44px);margin-bottom:clamp(4px,1.2vw,12px)}
+  .pager button{
+    min-width:42px;height:42px;padding:0 10px;border-radius:6px;border:1px solid var(--line);
+    background:#fff;color:var(--ink-2);font-size:14px;font-weight:600;cursor:pointer;transition:.2s;
+    font-variant-numeric:tabular-nums;
+  }
+  .pager button:hover{border-color:var(--ink)}
+  .pager button[aria-current="page"]{background:var(--ink);border-color:var(--ink);color:#fff;cursor:default}
+  .pager button:disabled{opacity:.3;cursor:default;border-color:var(--line)}
 
   /* ============ products page ============ */
   .lineup{margin-top:clamp(34px,4vw,48px)}
@@ -1051,7 +1060,8 @@
     .intro h1{line-height:1.26}
     .intro-cta .btn{flex:1 1 100%}
     .sm-hide{display:none}
-    .grid-3,.gallery{grid-template-columns:1fr;gap:18px}
+    .grid-3{grid-template-columns:1fr;gap:18px}
+    .gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
     .grid-4{grid-template-columns:1fr}
     .shot .ph{aspect-ratio:4/3}
     .chips{gap:6px;margin:28px 0 26px}
@@ -1749,6 +1759,12 @@
     .sec-head h2{font-size:clamp(23px,6.8vw,29px)}
     .sec-head p{font-size:14.5px}
     .shot figcaption b{font-size:14px}
+    .gallery .shot .badge{left:8px;top:8px;padding:4px 7px;font-size:8px;letter-spacing:.08em;border-radius:2px}
+    .gallery .shot figcaption{padding:10px 0 0}
+    .gallery .shot b{font-size:12.6px;line-height:1.42;letter-spacing:-.03em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    .gallery .shot span{font-size:11.2px;line-height:1.55;margin-top:4px;-webkit-line-clamp:2}
+    .pager{gap:5px;margin-top:30px}
+    .pager button{min-width:37px;height:37px;font-size:13px;padding:0 8px}
     .mbar a.primary{background:var(--ink)}
     .intro h1{font-size:clamp(26px,7.6vw,32px)}
   }
@@ -1947,17 +1963,17 @@
 
           <figure class="shot rv">
             <div class="ph"><span class="badge">신규 설치</span><img src="assets/interior-slat.jpg" alt="우드 톤 라인타공 한 면과 아트보드 세 면으로 마감한 부스 내부. 세로 2구 콘센트." loading="lazy"></div>
-            <figcaption><b>아파트 내부 · 우드 라인타공</b><span>우드 톤 라인타공 한 면과 아트보드 세 면. 앉은 자리에서 벽이 한 톤으로 이어집니다.</span></figcaption>
+            <figcaption><b>서울 강서구 · 우드 라인타공</b><span>우드 톤 라인타공 한 면과 아트보드 세 면. 앉은 자리에서 벽이 한 톤으로 이어집니다.</span></figcaption>
           </figure>
 
           <figure class="shot rv">
             <div class="ph"><span class="badge move">해체 · 이전</span><img src="assets/case-move-5.jpg" alt="블랙 벽과 세로 라인타공, 헤링본 마루로 마감한 방음부스 내부. 천장 매립등 세 구." loading="lazy"></div>
-            <figcaption><b>다크 톤 · 헤링본 마루</b><span>블랙 벽에 세로 라인타공, 헤링본 마루. 조명을 낮춰도 공간이 깊어 보입니다.</span></figcaption>
+            <figcaption><b>하남 미사 → 서울 송파</b><span>블랙 벽에 세로 라인타공, 헤링본 마루. 조명을 낮춰도 공간이 깊어 보입니다.</span></figcaption>
           </figure>
 
           <figure class="shot rv">
             <div class="ph"><span class="badge clinic">청력검사실</span><img src="assets/case-light-oak-corner-door.jpg" alt="연오크 마감 청력검사실 외관. 코너에 오픈 도어와 검사시창, 옆 벽 하단 마감과 같은 우드 톤." loading="lazy"></div>
-            <figcaption><b>연오크 · 코너 오픈 도어</b><span>문을 활짝 열어도 프레임과 개구부가 그대로 드러납니다. 옆 벽 마감과 같은 톤으로 맞췄습니다.</span></figcaption>
+            <figcaption><b>경기 성남 분당 · 연오크 검사실</b><span>문을 활짝 열어도 프레임과 개구부가 그대로 드러납니다. 옆 벽 마감과 같은 톤으로 맞췄습니다.</span></figcaption>
           </figure>
 
           <figure class="shot rv">
@@ -1967,7 +1983,7 @@
 
           <figure class="shot rv">
             <div class="ph"><span class="badge">신규 설치</span><img src="assets/exterior-home.jpg" alt="거실 창가에 세운 방음부스. 문을 열면 연베이지 아트보드와 우드 톤 라인타공 내부가 이어진다." loading="lazy"></div>
-            <figcaption><b>아파트 거실 · 창가 설치</b><span>거실 창가 자리에 맞춰 세우고, 문 너머까지 같은 톤으로 마감했습니다.</span></figcaption>
+            <figcaption><b>고양 일산 · 거실 창가</b><span>거실 창가 자리에 맞춰 세우고, 문 너머까지 같은 톤으로 마감했습니다.</span></figcaption>
           </figure>
 
           <figure class="shot rv">
@@ -1977,7 +1993,7 @@
 
           <figure class="shot rv">
             <div class="ph"><span class="badge move">해체 · 이전</span><img src="assets/case-move-2.jpg" alt="사무실에 세운 블랙 프레임·화이트 아트보드 방음부스 정면. 도어가 열려 내부 라인타공 마감이 보인다." loading="lazy"></div>
-            <figcaption><b>사무실 · 블랙 프레임</b><span>블랙 프레임에 화이트 아트보드. 문을 열면 내부 마감이 그대로 이어집니다.</span></figcaption>
+            <figcaption><b>서울 영등포 → 서울 구로</b><span>블랙 프레임에 화이트 아트보드. 문을 열면 내부 마감이 그대로 이어집니다.</span></figcaption>
           </figure>
 
           <figure class="shot rv">
@@ -2338,21 +2354,21 @@
         </div>
 
         <div class="chips" role="group" aria-label="시공사례 분류">
-          <button class="chip" type="button" data-filter="all" aria-pressed="true">전체<em>56</em></button>
+          <button class="chip" type="button" data-filter="all" aria-pressed="true">전체<em>62</em></button>
           <button class="chip" type="button" data-filter="new" aria-pressed="false">신규 설치<em>30</em></button>
           <button class="chip" type="button" data-filter="clinic" aria-pressed="false">청력검사실<em>9</em></button>
-          <button class="chip" type="button" data-filter="move" aria-pressed="false">해체 · 이전<em>17</em></button>
+          <button class="chip" type="button" data-filter="move" aria-pressed="false">해체 · 이전<em>23</em></button>
         </div>
 
         <div class="gallery" id="gallery">
           <figure class="shot rv" data-kind="new">
             <div class="ph"><span class="badge">신규 설치</span><img src="assets/exterior-home.jpg" alt="거실 창가에 맞춰 세운 부스. 문을 열면 라인타공 포인트 벽과 아트보드 내부가 보인다." loading="lazy"></div>
-            <figcaption><b>아파트 거실 · 창가 설치</b><span>거실 창가 자리에 맞춰 세운 부스. 문 너머까지 같은 톤으로 마감해 방을 가르지 않습니다.</span></figcaption>
+            <figcaption><b>고양 일산 · 거실 창가</b><span>거실 창가 자리에 맞춰 세운 부스. 문 너머까지 같은 톤으로 마감해 방을 가르지 않습니다.</span></figcaption>
           </figure>
 
           <figure class="shot rv" data-kind="new">
             <div class="ph"><span class="badge">신규 설치</span><img src="assets/interior-slat.jpg" alt="우드 톤 라인타공 한 면과 아트보드 세 면으로 마감한 부스 내부. 세로 2구 콘센트." loading="lazy"></div>
-            <figcaption><b>아파트 내부 · 우드 라인타공</b><span>우드 톤 라인타공 한 면과 아트보드 세 면. 세로 2구 콘센트는 기본입니다.</span></figcaption>
+            <figcaption><b>서울 강서구 · 우드 라인타공</b><span>우드 톤 라인타공 한 면과 아트보드 세 면. 세로 2구 콘센트는 기본입니다.</span></figcaption>
           </figure>
 
           <figure class="shot rv" data-kind="new">
@@ -2378,87 +2394,87 @@
 
           <figure class="shot rv" data-kind="new">
             <div class="ph"><span class="badge">프로젝트창</span><img src="assets/project-window-main.jpg" alt="다크 톤 부스 내부. 천장에 개폐형 프로젝트창이 열려 있고 그 너머로 시스템에어컨이 보인다." loading="lazy"></div>
-            <figcaption><b>사무실 · 프로젝트창</b><span>다크 아트보드에 화이트 라인타공. 천장 창을 열면 시스템에어컨 바람이 부스 안으로 들어옵니다.</span></figcaption>
+            <figcaption><b>서울 성동구 · 프로젝트창</b><span>다크 아트보드에 화이트 라인타공. 천장 창을 열면 시스템에어컨 바람이 부스 안으로 들어옵니다.</span></figcaption>
           </figure>
 
           <figure class="shot rv" data-kind="new">
             <div class="ph"><span class="badge">프로젝트창</span><img src="assets/project-window-open.jpg" alt="우드 톤 라인타공 천장에 설치한 프로젝트창이 완전히 열린 모습." loading="lazy"></div>
-            <figcaption><b>사무실 · 천장 개폐형</b><span>우드 톤 라인타공 천장에 단 프로젝트창. 창 전체가 위로 열립니다.</span></figcaption>
+            <figcaption><b>서울 성동구 · 천장 개폐형</b><span>우드 톤 라인타공 천장에 단 프로젝트창. 창 전체가 위로 열립니다.</span></figcaption>
           </figure>
 
           <figure class="shot rv" data-kind="new">
             <div class="ph"><span class="badge">프로젝트창</span><img src="assets/project-window-closed.jpg" alt="프로젝트창을 닫은 부스 내부. 창 너머로 천장 시스템에어컨 취출구가 보인다." loading="lazy"></div>
-            <figcaption><b>사무실 · 창 닫은 상태</b><span>닫으면 원래의 방음 상태로 돌아갑니다. 창 너머로 천장 시스템에어컨이 보입니다.</span></figcaption>
+            <figcaption><b>서울 성동구 · 창 닫은 상태</b><span>닫으면 원래의 방음 상태로 돌아갑니다. 창 너머로 천장 시스템에어컨이 보입니다.</span></figcaption>
           </figure>
 
           <figure class="shot rv" data-kind="new">
             <div class="ph"><span class="badge">신규 설치</span><img src="assets/case-workspace-1in.jpg" alt="우드 라인타공 벽 가운데 회색 패널, 흰 책상과 의자를 놓은 1인 작업실 내부." loading="lazy"></div>
-            <figcaption><b>1인 작업실 · 책상 배치</b><span>우드 라인타공 벽 사이에 회색 패널을 넣고 책상과 의자를 놓았습니다.</span></figcaption>
+            <figcaption><b>서울 송파구 · 1인 작업실</b><span>우드 라인타공 벽 사이에 회색 패널을 넣고 책상과 의자를 놓았습니다.</span></figcaption>
           </figure>
 
           <figure class="shot rv" data-kind="new">
             <div class="ph"><span class="badge">신규 설치</span><img src="assets/case-piano-upright.jpg" alt="업라이트 피아노 뒤로 세로 라인타공 벽과 베이지 아트보드로 마감한 피아노방 내부." loading="lazy"></div>
-            <figcaption><b>피아노방 · 업라이트 피아노</b><span>업라이트 피아노가 들어간 부스. 피아노 뒤로 세로 라인타공 벽을 세웠습니다.</span></figcaption>
+            <figcaption><b>인천 검단 · 피아노방</b><span>업라이트 피아노가 들어간 부스. 피아노 뒤로 세로 라인타공 벽을 세웠습니다.</span></figcaption>
           </figure>
 
           <figure class="shot rv" data-kind="new">
             <div class="ph"><span class="badge">신규 설치</span><img src="assets/case-piano-grand.jpg" alt="그랜드피아노와 책상, 시창을 낸 피아노방 내부. 우드 톤 라인타공 벽." loading="lazy"></div>
-            <figcaption><b>피아노방 · 그랜드 피아노</b><span>그랜드피아노와 책상까지 들어간 공간. 시창을 내 답답함을 덜었습니다.</span></figcaption>
+            <figcaption><b>경기 하남 미사 · 피아노방</b><span>그랜드피아노와 책상까지 들어간 공간. 시창을 내 답답함을 덜었습니다.</span></figcaption>
           </figure>
 
           <figure class="shot rv" data-kind="new">
             <div class="ph"><span class="badge">신규 설치</span><img src="assets/case-oak-window-front.jpg" alt="오크 아트보드로 마감한 부스 외관. 가운데 시창에 블라인드를 달았다." loading="lazy"></div>
-            <figcaption><b>오크 마감 · 시창 외관</b><span>오크 아트보드로 마감한 외관. 가운데 시창에 블라인드를 달았습니다.</span></figcaption>
+            <figcaption><b>서울 노원구 · 오크 시창</b><span>오크 아트보드로 마감한 외관. 가운데 시창에 블라인드를 달았습니다.</span></figcaption>
           </figure>
 
           <figure class="shot rv" data-kind="new">
             <div class="ph"><span class="badge">신규 설치</span><img src="assets/case-living-window-night.jpg" alt="아파트 거실 창가에 세운 부스 외관. 열린 문 너머로 우드 톤 내부가 보인다." loading="lazy"></div>
-            <figcaption><b>아파트 거실 · 불 켜 놓은 저녁</b><span>거실 창가에 붙여 세운 부스. 불을 켜면 안쪽 우드 톤이 은은하게 보입니다.</span></figcaption>
+            <figcaption><b>김포 장기동 · 거실 창가</b><span>거실 창가에 붙여 세운 부스. 불을 켜면 안쪽 우드 톤이 은은하게 보입니다.</span></figcaption>
           </figure>
 
           <figure class="shot rv" data-kind="new">
             <div class="ph"><span class="badge">신규 설치</span><img src="assets/case-white-rib-room.jpg" alt="화이트 라인타공 벽과 천장 매립등으로 마감한 부스 내부." loading="lazy"></div>
-            <figcaption><b>화이트 라인타공 · 내부</b><span>화이트 라인타공 마감과 매립등. 빈 공간이라 마감 상태가 그대로 보입니다.</span></figcaption>
+            <figcaption><b>서울 강동구 · 화이트 리브</b><span>화이트 라인타공 마감과 매립등. 빈 공간이라 마감 상태가 그대로 보입니다.</span></figcaption>
           </figure>
 
           <figure class="shot rv" data-kind="new">
             <div class="ph"><span class="badge">신규 설치</span><img src="assets/case-consult-room.jpg" alt="시창과 유리 도어를 낸 상담실 내부. 창으로 바깥이, 도어 너머로 복도가 보인다." loading="lazy"></div>
-            <figcaption><b>상담실 내부 · 시창과 유리 도어</b><span>시창과 유리 도어를 낸 내부. 도어 너머로 복도가 그대로 보입니다.</span></figcaption>
+            <figcaption><b>남양주 · 상담실 내부</b><span>시창과 유리 도어를 낸 내부. 도어 너머로 복도가 그대로 보입니다.</span></figcaption>
           </figure>
 
           <figure class="shot rv" data-kind="new">
             <div class="ph"><span class="badge">신규 설치</span><img src="assets/case-shelf-1in.jpg" alt="화이트 라인타공 벽 한 면과 벽걸이 선반을 둔 1인 부스 내부." loading="lazy"></div>
-            <figcaption><b>1인 부스 · 선반 배치</b><span>화이트 라인타공 한 면과 작은 선반 두 개. 여백을 남겨 안이 넓어 보입니다.</span></figcaption>
+            <figcaption><b>서울 영등포구 · 1인 부스</b><span>화이트 라인타공 한 면과 작은 선반 두 개. 여백을 남겨 안이 넓어 보입니다.</span></figcaption>
           </figure>
 
           <figure class="shot rv" data-kind="new">
             <div class="ph"><span class="badge">신규 설치</span><img src="assets/case-study-wood.jpg" alt="우드 라인타공 벽과 매트한 아트보드, 판재 이음매가 정돈된 부스 내부." loading="lazy"></div>
-            <figcaption><b>주택 · 우드 라인타공</b><span>우드 라인타공 한 면과 매트한 아트보드 마감. 판재 이음매와 콘센트 자리까지 정리했습니다.</span></figcaption>
+            <figcaption><b>경기 성남 분당 · 서재</b><span>우드 라인타공 한 면과 매트한 아트보드 마감. 판재 이음매와 콘센트 자리까지 정리했습니다.</span></figcaption>
           </figure>
 
           <figure class="shot rv" data-kind="new">
             <div class="ph"><span class="badge">신규 설치</span><img src="assets/case-workspace-shelf-desk.jpg" alt="우드 라인타공 벽에 철제 선반과 나무 상판 책상을 붙인 작업실 내부." loading="lazy"></div>
-            <figcaption><b>작업실 · 선반과 책상</b><span>우드 라인타공 벽에 철제 선반과 책상을 붙여 넣은 작업실. 자리 폭에 맞춰 재단했습니다.</span></figcaption>
+            <figcaption><b>화성 · 작업실</b><span>우드 라인타공 벽에 철제 선반과 책상을 붙여 넣은 작업실. 자리 폭에 맞춰 재단했습니다.</span></figcaption>
           </figure>
 
           <figure class="shot rv" data-kind="new">
             <div class="ph"><span class="badge">신규 설치</span><img src="assets/case-wood-door-room.jpg" alt="우드 라인타공 벽과 우드 문틀, 열린 문 너머로 보이는 바깥 공간." loading="lazy"></div>
-            <figcaption><b>우드 도어 · 내부</b><span>우드 라인타공과 같은 톤의 문틀로 마감한 내부. 문을 열면 바깥과 확실히 나뉩니다.</span></figcaption>
+            <figcaption><b>서울 마포구 · 우드 도어</b><span>우드 라인타공과 같은 톤의 문틀로 마감한 내부. 문을 열면 바깥과 확실히 나뉩니다.</span></figcaption>
           </figure>
 
           <figure class="shot rv" data-kind="new">
             <div class="ph"><span class="badge">신규 설치</span><img src="assets/case-white-rib-shelves.jpg" alt="문을 열고 들어서 본 화이트 라인타공 내부. 아트보드 벽에 선반을 같은 높이로 걸고 원형등과 매립등을 달았다." loading="lazy"></div>
-            <figcaption><b>화이트 리브 · 선반과 매립등</b><span>문을 열고 본 내부. 화이트 라인타공 한 면에 선반을 같은 높이로 걸었습니다.</span></figcaption>
+            <figcaption><b>경기 부천 중동 · 화이트 리브</b><span>문을 열고 본 내부. 화이트 라인타공 한 면에 선반을 같은 높이로 걸었습니다.</span></figcaption>
           </figure>
 
           <figure class="shot rv" data-kind="new">
             <div class="ph"><span class="badge">신규 설치</span><img src="assets/case-white-rib-shelf-pair.jpg" alt="화이트 라인타공 한 면과 아트보드 세 면으로 마감한 내부. 벽마다 선반을 하나씩 달고 천장 매립등을 배치했다." loading="lazy"></div>
-            <figcaption><b>화이트 라인타공 · 선반 두 개</b><span>화이트 라인타공 한 면과 아트보드 세 면. 벽마다 선반을 하나씩 달아 높이를 맞췄습니다.</span></figcaption>
+            <figcaption><b>서울 광진구 · 화이트 리브</b><span>화이트 라인타공 한 면과 아트보드 세 면. 벽마다 선반을 하나씩 달아 높이를 맞췄습니다.</span></figcaption>
           </figure>
 
           <figure class="shot rv" data-kind="new">
             <div class="ph"><span class="badge">신규 설치</span><img src="assets/case-rib-double-window.jpg" alt="두 면에 창을 낸 부스 내부. 화이트 라인타공 벽과 선반, 창밖으로 도시가 보인다." loading="lazy"></div>
-            <figcaption><b>창 두 개 · 도시 뷰</b><span>두 면에 창을 낸 부스. 화이트 라인타공과 선반, 창밖 도시가 그대로 들어옵니다.</span></figcaption>
+            <figcaption><b>경기 안양 동안 · 창 두 개</b><span>두 면에 창을 낸 부스. 화이트 라인타공과 선반, 창밖 도시가 그대로 들어옵니다.</span></figcaption>
           </figure>
 
           <figure class="shot rv" data-kind="new">
@@ -2473,12 +2489,12 @@
 
           <figure class="shot rv" data-kind="new">
             <div class="ph"><span class="badge">신규 설치</span><img src="assets/case-wood-rib-track.jpg" alt="우드 라인타공을 두 면에 세우고 가운데 아트보드를 넣은 내부. 천장에 블랙 트랙 조명, 왼쪽에 문." loading="lazy"></div>
-            <figcaption><b>우드 라인타공 · 트랙 조명</b><span>우드 라인타공 두 면 사이로 아트보드를 넣고, 블랙 트랙 조명으로 벽 결을 훑었습니다.</span></figcaption>
+            <figcaption><b>서울 용산구 · 우드 트랙조명</b><span>우드 라인타공 두 면 사이로 아트보드를 넣고, 블랙 트랙 조명으로 벽 결을 훑었습니다.</span></figcaption>
           </figure>
 
           <figure class="shot rv" data-kind="new">
             <div class="ph"><span class="badge">신규 설치</span><img src="assets/case-wood-rib-corner.jpg" alt="우드 라인타공이 코너를 돌아 이어지는 부스 내부. 나머지 벽은 밝은 아트보드, 바닥은 밝은 마루." loading="lazy"></div>
-            <figcaption><b>우드 라인타공 · 코너</b><span>문을 열면 우드 라인타공이 코너를 돌아 이어집니다. 나머지 벽과 바닥은 밝게 두었습니다.</span></figcaption>
+            <figcaption><b>경기 안산 단원 · 우드 코너</b><span>문을 열면 우드 라인타공이 코너를 돌아 이어집니다. 나머지 벽과 바닥은 밝게 두었습니다.</span></figcaption>
           </figure>
 
           <figure class="shot rv" data-kind="new">
@@ -2498,23 +2514,23 @@
 
           <figure class="shot rv" data-kind="clinic">
             <div class="ph"><span class="badge clinic">청력검사실</span><img src="assets/clinic-exterior.jpg?v=7" alt="청력검사실 부스 외관. 검사시창과 시스템도어가 있는 백색 알판 마감." loading="lazy"></div>
-            <figcaption><b>검사실 외관 · 시스템도어</b><span>검사시창과 시스템도어. 소리를 재는 공간이라 마감과 기밀을 더 꼼꼼히 봤습니다.</span></figcaption>
+            <figcaption><b>서울 강남구 · 검사실 외관</b><span>검사시창과 시스템도어. 소리를 재는 공간이라 마감과 기밀을 더 꼼꼼히 봤습니다.</span></figcaption>
           </figure>
 
           <figure class="shot rv" data-kind="clinic">
             <div class="ph"><span class="badge clinic">청력검사실</span><img src="assets/case-rib-panel-window.jpg" alt="화이트 리브 패널로 마감한 청력검사실 정면. 가운데 검사시창과 도어 자리." loading="lazy"></div>
-            <figcaption><b>리브 패널 · 검사실 정면</b><span>세로 리브를 가로 결로 한 번 끊어 리듬을 준 마감. 가운데 검사시창으로 안을 들여다봅니다.</span></figcaption>
+            <figcaption><b>서울 송파구 · 리브 패널 검사실</b><span>세로 리브를 가로 결로 한 번 끊어 리듬을 준 마감. 가운데 검사시창으로 안을 들여다봅니다.</span></figcaption>
           </figure>
 
           <figure class="shot rv" data-kind="clinic">
             <div class="ph"><span class="badge clinic">청력검사실</span><img src="assets/case-light-oak-corner-door.jpg" alt="연오크 마감 청력검사실 외관. 코너에 오픈 도어와 검사시창, 옆 벽 하단 마감과 같은 우드 톤." loading="lazy"></div>
-            <figcaption><b>연오크 · 코너 오픈 도어</b><span>문을 활짝 열어도 프레임과 개구부가 그대로 드러납니다. 옆 벽 마감과 같은 톤으로 맞췄습니다.</span></figcaption>
+            <figcaption><b>경기 성남 분당 · 연오크 검사실</b><span>문을 활짝 열어도 프레임과 개구부가 그대로 드러납니다. 옆 벽 마감과 같은 톤으로 맞췄습니다.</span></figcaption>
           </figure>
 
 
           <figure class="shot rv" data-kind="clinic">
             <div class="ph"><span class="badge clinic">청력검사실</span><img src="assets/case-oak-front-window.jpg" alt="오크 마감 청력검사실 정면. 검사시창과 패널선, 흰 벽과 유리 파티션." loading="lazy"></div>
-            <figcaption><b>오크 · 정면 시창</b><span>도어를 측면으로 돌리고 정면에는 검사시창만 남긴 구성. 패널선이 벽과 나란히 떨어집니다.</span></figcaption>
+            <figcaption><b>인천 부평구 · 오크 검사실</b><span>도어를 측면으로 돌리고 정면에는 검사시창만 남긴 구성. 패널선이 벽과 나란히 떨어집니다.</span></figcaption>
           </figure>
 
 
@@ -2531,18 +2547,18 @@
 
           <figure class="shot rv" data-kind="clinic">
             <div class="ph"><span class="badge clinic">청력검사실</span><img src="assets/clinic-interior-window.jpg" alt="청력검사실 내부. 3면 베이지 아트보드와 검사시창, 세로 2구 콘센트와 강화마루." loading="lazy"></div>
-            <figcaption><b>검사실 내부 · 검사창</b><span>같은 검사실의 안쪽. 3면 아트보드와 검사시창, 세로 2구 콘센트와 강화마루입니다.</span></figcaption>
+            <figcaption><b>서울 강남구 · 검사실 내부</b><span>같은 검사실의 안쪽. 3면 아트보드와 검사시창, 세로 2구 콘센트와 강화마루입니다.</span></figcaption>
           </figure>
 
           <figure class="shot rv" data-kind="clinic">
             <div class="ph"><span class="badge clinic">청력검사실</span><img src="assets/case-interior-window-shelves.jpg" alt="청력검사실 내부. 검사시창과 양쪽 선반, 라인타공 벽과 천장 조명." loading="lazy"></div>
-            <figcaption><b>검사실 내부 · 창과 선반</b><span>검사시창과 양쪽 선반, 라인타공 벽. 창틀과 선반 높이를 같은 선으로 맞췄습니다.</span></figcaption>
+            <figcaption><b>경기 용인 수지 · 검사실 내부</b><span>검사시창과 양쪽 선반, 라인타공 벽. 창틀과 선반 높이를 같은 선으로 맞췄습니다.</span></figcaption>
           </figure>
 
 
           <figure class="shot rv" data-kind="clinic">
             <div class="ph"><span class="badge clinic">청력검사실</span><img src="assets/clinic-interior-slat.jpg" alt="청력검사실 내부. 1면 라인타공 위 COB 매립등과 중앙 LED등, 시스템도어." loading="lazy"></div>
-            <figcaption><b>검사실 내부 · 라인타공 면</b><span>1면 라인타공 위 COB 매립등과 중앙 LED등. 시스템도어까지 같은 톤으로 맞췄습니다.</span></figcaption>
+            <figcaption><b>고양 일산 · 검사실 내부</b><span>1면 라인타공 위 COB 매립등과 중앙 LED등. 시스템도어까지 같은 톤으로 맞췄습니다.</span></figcaption>
           </figure>
 
 
@@ -2554,90 +2570,117 @@
 
           <figure class="shot rv" data-kind="move">
             <div class="ph"><span class="badge move">해체 · 이전</span><img src="assets/case-move-1.jpg" alt="회색 아트보드 외벽에 우드 프레임 시창을 낸 방음부스 외관. 옆 서가와 마루가 함께 보인다." loading="lazy"></div>
-            <figcaption><b>아파트 · 우드 프레임 시창</b><span>회색 아트보드 외벽에 우드 프레임 시창을 냈습니다. 창으로 들어온 빛이 마루까지 내려앉습니다.</span></figcaption>
+            <figcaption><b>인천 계양 → 김포 장기동</b><span>회색 아트보드 외벽에 우드 프레임 시창을 냈습니다. 창으로 들어온 빛이 마루까지 내려앉습니다.</span></figcaption>
           </figure>
 
           <figure class="shot rv" data-kind="move">
             <div class="ph"><span class="badge move">해체 · 이전</span><img src="assets/case-move-2.jpg" alt="사무실에 세운 블랙 프레임·화이트 아트보드 방음부스 정면. 도어가 열려 내부 라인타공 마감이 보인다." loading="lazy"></div>
-            <figcaption><b>사무실 · 블랙 프레임</b><span>블랙 프레임에 화이트 아트보드를 붙인 부스. 문을 열면 내부 마감과 바닥이 그대로 이어집니다.</span></figcaption>
+            <figcaption><b>서울 영등포 → 서울 구로</b><span>블랙 프레임에 화이트 아트보드를 붙인 부스. 문을 열면 내부 마감과 바닥이 그대로 이어집니다.</span></figcaption>
           </figure>
 
           <figure class="shot rv" data-kind="move">
             <div class="ph"><span class="badge move">해체 · 이전</span><img src="assets/case-move-3.jpg" alt="보컬 연습용 부스 내부. 상단 우드 톤 라인타공 띠와 천장 매립등, 시창이 보인다." loading="lazy"></div>
-            <figcaption><b>보컬 연습실 · 우드 띠</b><span>상단에 우드 톤 라인타공을 띠로 두른 내부. 천장 매립등이 바닥까지 고르게 내려옵니다.</span></figcaption>
+            <figcaption><b>부천 중동 → 서울 강서</b><span>상단에 우드 톤 라인타공을 띠로 두른 내부. 천장 매립등이 바닥까지 고르게 내려옵니다.</span></figcaption>
           </figure>
 
           <figure class="shot rv" data-kind="move">
             <div class="ph"><span class="badge move">해체 · 이전</span><img src="assets/case-move-4.jpg" alt="방송·작업용 부스 내부. 블랙 천장과 밝은 아트보드 벽, 양쪽 라인타공 패널과 책상." loading="lazy"></div>
-            <figcaption><b>방송 작업실 · 블랙 천장</b><span>천장은 블랙, 벽은 밝은 아트보드. 양쪽 벽에 라인타공 패널을 대고 책상을 놓았습니다.</span></figcaption>
+            <figcaption><b>서울 은평 → 고양 덕양</b><span>천장은 블랙, 벽은 밝은 아트보드. 양쪽 벽에 라인타공 패널을 대고 책상을 놓았습니다.</span></figcaption>
           </figure>
 
           <figure class="shot rv" data-kind="move">
             <div class="ph"><span class="badge move">해체 · 이전</span><img src="assets/case-move-5.jpg" alt="블랙 벽과 세로 라인타공, 헤링본 마루로 마감한 부스 내부. 천장 매립등 세 구가 켜져 있다." loading="lazy"></div>
-            <figcaption><b>다크 톤 · 헤링본 마루</b><span>블랙 벽에 라인타공을 세로로 세우고 헤링본 마루를 깐 내부. 천장 매립등 세 구로 마감했습니다.</span></figcaption>
+            <figcaption><b>하남 미사 → 서울 송파</b><span>블랙 벽에 라인타공을 세로로 세우고 헤링본 마루를 깐 내부. 천장 매립등 세 구로 마감했습니다.</span></figcaption>
           </figure>
 
           <figure class="shot rv" data-kind="move">
             <div class="ph"><span class="badge move">해체 · 이전</span><img src="assets/case-move-6.jpg" alt="업라이트 피아노가 놓인 방음부스 내부. 밝은 아트보드 벽과 블루 카펫, 천장 등." loading="lazy"></div>
-            <figcaption><b>피아노방 · 블루 카펫</b><span>업라이트 피아노를 들여놓은 부스. 벽은 밝은 아트보드, 바닥은 블루 카펫입니다.</span></figcaption>
+            <figcaption><b>고양 일산 → 김포 운양</b><span>업라이트 피아노를 들여놓은 부스. 벽은 밝은 아트보드, 바닥은 블루 카펫입니다.</span></figcaption>
           </figure>
 
           <figure class="shot rv" data-kind="move">
             <div class="ph"><span class="badge move">해체 · 운반</span><img src="assets/case-move-7.jpg" alt="해체한 방음부스 패널을 적재하고 그물로 고정한 차량. 주차장에서 출발 전 모습." loading="lazy"></div>
-            <figcaption><b>해체 운반 · 차량 적재</b><span>해체한 패널과 부재를 차량에 실어 옮기는 중입니다. 층수와 거리에 따라 사다리차가 함께 들어갑니다.</span></figcaption>
+            <figcaption><b>서울 송파 → 경기 성남</b><span>해체한 패널과 부재를 차량에 실어 옮기는 중입니다. 층수와 거리에 따라 사다리차가 함께 들어갑니다.</span></figcaption>
           </figure>
 
 
           <figure class="shot rv" data-kind="move">
             <div class="ph"><span class="badge move">해체 · 이전</span><img src="assets/case-move-9.jpg" alt="블랙 문틀 너머로 보이는 작업실 내부. 베이지 아트보드 양옆에 라인타공 패널, 헤링본 마루와 매립등." loading="lazy"></div>
-            <figcaption><b>부평 · 블랙 몰딩·라인타공 작업실</b><span>블랙 몰딩으로 문틀을 잡고 라인타공 패널을 세운 작업실. 헤링본 마루와 낮춘 조명이 공간을 깊게 만듭니다.</span></figcaption>
+            <figcaption><b>서울 강서 → 부평 · 블랙 몰딩</b><span>블랙 몰딩으로 문틀을 잡고 라인타공 패널을 세운 작업실. 헤링본 마루와 낮춘 조명이 공간을 깊게 만듭니다.</span></figcaption>
           </figure>
 
           <figure class="shot rv" data-kind="move">
             <div class="ph"><span class="badge move">해체 · 이전</span><img src="assets/case-move-10.jpg" alt="흰 문틀 너머 스튜디오 내부. 블랙 아트보드 벽에 우드 흡음판을 걸고 모서리는 라인타공으로 마감했다." loading="lazy"></div>
-            <figcaption><b>스튜디오 · 블랙 아트보드 · 우드 흡음판</b><span>블랙 아트보드 벽에 우드 흡음판을 건 스튜디오. 모서리와 천장까지 블랙으로 떨어뜨려 빛과 소리가 가라앉습니다.</span></figcaption>
+            <figcaption><b>서울 마포 → 서울 용산</b><span>블랙 아트보드 벽에 우드 흡음판을 건 스튜디오. 모서리와 천장까지 블랙으로 떨어뜨려 빛과 소리가 가라앉습니다.</span></figcaption>
           </figure>
 
           <figure class="shot rv" data-kind="move">
             <div class="ph"><span class="badge move">해체 · 이전</span><img src="assets/case-move-11.jpg" alt="다크 네이비 벽으로 마감한 작업실 내부. 블랙 책상과 모니터, 벽면에 우드 패턴 패널 두 장." loading="lazy"></div>
-            <figcaption><b>영통 · 다크 네이비 작업실</b><span>네 면을 다크 네이비로 마감한 작업실. 책상 뒤 우드 패턴 패널 두 장이 포인트입니다.</span></figcaption>
+            <figcaption><b>서울 강남 → 수원 영통</b><span>네 면을 다크 네이비로 마감한 작업실. 책상 뒤 우드 패턴 패널 두 장이 포인트입니다.</span></figcaption>
           </figure>
 
           <figure class="shot rv" data-kind="move">
             <div class="ph"><span class="badge move">해체 · 이전</span><img src="assets/case-move-12.jpg" alt="사무실에 나란히 다시 세운 블랙 외관 부스 두 실. 두 문이 각각 열려 있다." loading="lazy"></div>
-            <figcaption><b>사무실 2실 · 재설치 외관</b><span>다른 곳에서 해체해 사무실로 옮겨 나란히 다시 세운 두 실. 문 두 짝이 각각 열립니다.</span></figcaption>
+            <figcaption><b>인천 남동 → 서울 금천</b><span>다른 곳에서 해체해 사무실로 옮겨 나란히 다시 세운 두 실. 문 두 짝이 각각 열립니다.</span></figcaption>
           </figure>
 
           <figure class="shot rv" data-kind="move">
             <div class="ph"><span class="badge move">해체 · 이전</span><img src="assets/case-move-13.jpg" alt="모니터 두 대와 책상을 놓은 사무실 부스 내부. 밝은 우드 마감과 매립등." loading="lazy"></div>
-            <figcaption><b>사무실 2실 · 재설치 내부</b><span>모니터 두 대를 놓은 안쪽. 옮겨 세운 뒤에도 책상과 배선을 그대로 맞췄습니다.</span></figcaption>
+            <figcaption><b>인천 남동 → 서울 금천</b><span>모니터 두 대를 놓은 안쪽. 옮겨 세운 뒤에도 책상과 배선을 그대로 맞췄습니다.</span></figcaption>
           </figure>
 
           <figure class="shot rv" data-kind="move">
             <div class="ph"><span class="badge move">해체 · 이전</span><img src="assets/case-move-20.jpg" alt="그레이 펠트 벽과 흰 몰딩, 헤링본 마루로 마감한 부스 내부. 문을 열고 본 빈 공간." loading="lazy"></div>
-            <figcaption><b>시흥 · 헤링본 마루 재설치</b><span>옮겨 세운 내부. 그레이 펠트 벽과 흰 몰딩, 헤링본 마루까지 그대로 다시 맞췄습니다.</span></figcaption>
+            <figcaption><b>부천 → 시흥 · 헤링본</b><span>옮겨 세운 내부. 그레이 펠트 벽과 흰 몰딩, 헤링본 마루까지 그대로 다시 맞췄습니다.</span></figcaption>
           </figure>
 
           <figure class="shot rv" data-kind="move">
             <div class="ph"><span class="badge move">해체 · 이전</span><img src="assets/case-move-21.jpg" alt="이전 설치를 마친 부스 내부. 우드 타공 패널 모서리와 베이지 아트보드, 짙은 카펫." loading="lazy"></div>
-            <figcaption><b>인천 · 우드 타공 패널</b><span>이전 설치를 마친 내부. 우드 타공 패널과 베이지 아트보드, 짙은 카펫으로 마감했습니다.</span></figcaption>
+            <figcaption><b>서울 구로 → 인천 · 우드 타공</b><span>이전 설치를 마친 내부. 우드 타공 패널과 베이지 아트보드, 짙은 카펫으로 마감했습니다.</span></figcaption>
           </figure>
 
           <figure class="shot rv" data-kind="move">
             <div class="ph"><span class="badge move">해체 · 이전</span><img src="assets/case-move-22.jpg" alt="로프트 사무실에 세운 블랙·화이트 투톤 부스. 문을 연 안쪽과 창밖 도시가 함께 보인다." loading="lazy"></div>
-            <figcaption><b>강남 · 로프트 사무실</b><span>블랙과 화이트를 나눠 세운 부스. 로프트 사무실 창가에서 바깥 도시와 톤이 겹칩니다.</span></figcaption>
+            <figcaption><b>성남 분당 → 강남 · 로프트</b><span>블랙과 화이트를 나눠 세운 부스. 로프트 사무실 창가에서 바깥 도시와 톤이 겹칩니다.</span></figcaption>
           </figure>
 
           <figure class="shot rv" data-kind="move">
             <div class="ph"><span class="badge move">해체 · 이전</span><img src="assets/case-move-23.jpg" alt="재설치를 마친 부스 내부. 그레이 펠트 벽과 흰 문틀, 유리 시창이 난 문." loading="lazy"></div>
-            <figcaption><b>보라매 · 그레이 펠트 내부</b><span>재설치를 마친 안쪽. 그레이 펠트 벽과 흰 문틀, 유리 시창으로 안팎이 이어집니다.</span></figcaption>
+            <figcaption><b>여의도 → 보라매 · 그레이 펠트</b><span>재설치를 마친 안쪽. 그레이 펠트 벽과 흰 문틀, 유리 시창으로 안팎이 이어집니다.</span></figcaption>
+          </figure>
+
+          <figure class="shot rv" data-kind="move">
+            <div class="ph"><span class="badge move">해체 · 이전</span><img src="assets/case-move-24.jpg" alt="이전 설치를 마친 부스 내부. 창가 쪽 우드 라인타공 벽과 트랙 조명, 밝은 마루." loading="lazy"></div>
+            <figcaption><b>서울 마포 → 김포 · 우드 라인타공</b><span>옮겨 세운 부스의 안쪽. 창이 있는 벽에 우드 라인타공을 세우고 트랙 조명을 그대로 다시 맞췄습니다.</span></figcaption>
+          </figure>
+
+          <figure class="shot rv" data-kind="move">
+            <div class="ph"><span class="badge move">해체 · 이전</span><img src="assets/case-move-25.jpg" alt="사무실 벽면에 다시 세운 오크 마감 방음부스 외관. 가운데 시창과 열린 문." loading="lazy"></div>
+            <figcaption><b>경기 성남 → 청주 · 오크 외관</b><span>사무실 벽면에 붙여 다시 세운 오크 마감 부스. 문과 시창 위치를 새 자리 기준으로 잡았습니다.</span></figcaption>
+          </figure>
+
+          <figure class="shot rv" data-kind="move">
+            <div class="ph"><span class="badge move">해체 · 이전</span><img src="assets/case-move-26.jpg" alt="유리 도어를 열고 본 부스 내부. 라인타공 벽과 트랙 조명, 밝은 마루." loading="lazy"></div>
+            <figcaption><b>서울 강남 → 성남 분당 · 유리 도어</b><span>유리 도어와 라인타공 벽을 그대로 살려 옮긴 내부. 문을 열면 복도 빛이 안까지 들어옵니다.</span></figcaption>
+          </figure>
+
+          <figure class="shot rv" data-kind="move">
+            <div class="ph"><span class="badge move">해체 · 이전</span><img src="assets/case-move-27.jpg" alt="유리 파티션 사무실에 다시 세운 화이트 방음부스. 문을 열어 안쪽이 보인다." loading="lazy"></div>
+            <figcaption><b>서울 구로 → 부천 · 사무실 재설치</b><span>유리 파티션 사무실 한쪽에 다시 세운 부스. 기둥과 창 사이 폭에 맞춰 재단했습니다.</span></figcaption>
+          </figure>
+
+          <figure class="shot rv" data-kind="move">
+            <div class="ph"><span class="badge move">해체 · 이전</span><img src="assets/case-move-28.jpg" alt="두 짝 유리 도어를 연 부스. 문 너머로 라운지와 밝은 마루가 보인다." loading="lazy"></div>
+            <figcaption><b>서울 구로 → 부천 · 글라스 도어</b><span>두 짝 유리 도어 너머로 안쪽이 그대로 보입니다. 라운지 쪽에서도 답답하지 않게 세웠습니다.</span></figcaption>
+          </figure>
+
+          <figure class="shot rv" data-kind="move">
+            <div class="ph"><span class="badge move">해체 · 이전</span><img src="assets/case-move-29.jpg" alt="문을 열어 둔 방음부스. 문 안쪽으로 펠트 벽과 회색 카펫 바닥이 보인다." loading="lazy"></div>
+            <figcaption><b>광명 → 보라매 · 오픈 도어</b><span>문을 활짝 열어 둔 채 다시 세운 부스. 문짝 방음재와 안쪽 펠트 벽 상태를 그대로 살렸습니다.</span></figcaption>
           </figure>
         </div>
 
-        <div class="rev-cta" style="margin-top:clamp(34px,4vw,48px)">
-          <p>현장 사진과 시공 이야기는 블로그에 더 자세히 정리해 두었습니다.</p>
-          <a class="btn btn-line" href="https://blog.naver.com/beosoundproof" target="_blank" rel="noopener">네이버 블로그에서 더 보기 <span aria-hidden="true">→</span></a>
-        </div>
+        <nav class="pager" id="pager" aria-label="시공사례 페이지"></nav>
       </div>
     </section>
   </div>
@@ -3870,19 +3913,67 @@
     });
   }
 
-  /* ---------- portfolio filter ---------- */
+  /* ---------- portfolio filter + pagination ---------- */
   var chips = Array.prototype.slice.call(document.querySelectorAll(".chip"));
   var shots = Array.prototype.slice.call(document.querySelectorAll("#gallery .shot"));
+  var pager = document.getElementById("pager");
+  var PAGE_SIZE = 12;
+  var galFilter = "all";
+  var galPage = 1;
+
+  function galList(){
+    return shots.filter(function(s){
+      return galFilter === "all" || s.getAttribute("data-kind") === galFilter;
+    });
+  }
+  function galRender(){
+    var list = galList();
+    var pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+    if (galPage > pages) galPage = pages;
+    if (galPage < 1) galPage = 1;
+    shots.forEach(function(s){ s.hidden = true; });
+    list.slice((galPage - 1) * PAGE_SIZE, galPage * PAGE_SIZE).forEach(function(s){
+      s.hidden = false;
+      s.classList.add("instant", "in");
+    });
+    if (!pager) return;
+    pager.innerHTML = "";
+    if (pages < 2) return;
+    function pageBtn(label, page, opts){
+      var b = document.createElement("button");
+      b.type = "button";
+      b.textContent = label;
+      if (opts.aria) b.setAttribute("aria-label", opts.aria);
+      if (opts.current) b.setAttribute("aria-current", "page");
+      if (opts.disabled) { b.disabled = true; return b; }
+      b.addEventListener("click", function(){
+        galPage = page;
+        galRender();
+        var anchor = document.getElementById("cases");
+        if (anchor) {
+          var y = anchor.getBoundingClientRect().top + window.pageYOffset - 72;
+          window.scrollTo({top: y, behavior: reduce ? "auto" : "smooth"});
+        }
+      });
+      return b;
+    }
+    pager.appendChild(pageBtn("‹", galPage - 1, {aria:"이전 페이지", disabled: galPage === 1}));
+    for (var pi = 1; pi <= pages; pi++) {
+      pager.appendChild(pageBtn(String(pi), pi, {aria: pi + "페이지", current: pi === galPage}));
+    }
+    pager.appendChild(pageBtn("›", galPage + 1, {aria:"다음 페이지", disabled: galPage === pages}));
+  }
   chips.forEach(function(chip){
     chip.addEventListener("click", function(){
       var f = chip.getAttribute("data-filter");
+      if (galFilter === f) return;
+      galFilter = f;
+      galPage = 1;
       chips.forEach(function(c){ c.setAttribute("aria-pressed", c === chip ? "true" : "false"); });
-      shots.forEach(function(s){
-        var kind = s.getAttribute("data-kind");
-        s.hidden = !(f === "all" || kind === f);
-      });
+      galRender();
     });
   });
+  galRender();
 
   /* ---------- top button ---------- */
   var up = document.getElementById("up");
