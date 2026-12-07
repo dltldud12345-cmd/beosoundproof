@@ -118,6 +118,16 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, t) => { const x = clamp((t - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const easeIO = t => t * t * (3 - 2 * t);
 
+/* 터치 기기 판정 — 아이폰·아이패드·터치 노트북은 화면 픽셀을 그대로 그리면
+   프레임 비용이 커진다. 픽셀비·이방성 상한을 한 단계 낮추고, 마우스 데스크톱은
+   기존 화질(1.85 · 8x)을 그대로 둔다. 2026-12-07 대표님 "아이패드가 아이폰보다 느리다" */
+function isTouchDevice(){
+  return (navigator.maxTouchPoints || 0) > 0
+    || (window.matchMedia && matchMedia('(pointer: coarse)').matches)
+    || window.innerWidth < 1100;
+}
+function pixelRatioCap(){ return isTouchDevice() ? 1.5 : 1.85; }
+
 function cv2d(w, h){
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
@@ -442,14 +452,14 @@ function ledStrip(parent, w, h, d, x, y, z, color = 0xFFC98E, glowSize = null, g
 function makeRenderer(){
   canvas = document.getElementById('stage');
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth < 700 ? 1.5 : 1.85));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, pixelRatioCap()));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.06;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false;
-  maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  maxAniso = Math.min(isTouchDevice() ? 4 : 8, renderer.capabilities.getMaxAnisotropy());
 }
 
 function makeScene(){
@@ -1027,7 +1037,7 @@ function buildLights(){
   keyLight.position.set(-5.6, 9.2, 7.2);
   keyLight.target.position.set(0.5, 0.85, -0.7);
   keyLight.castShadow = true;
-  const small = window.innerWidth < 700;
+  const small = window.innerWidth < 700 || isTouchDevice();
   keyLight.shadow.mapSize.set(small ? 1024 : 2048, small ? 1024 : 2048);
   const sc = keyLight.shadow.camera;
   sc.left = -8.4; sc.right = 8.4; sc.top = 8.4; sc.bottom = -8.4; sc.near = 1; sc.far = 30;
@@ -3256,7 +3266,7 @@ function invalidate(n = 1){
 
 function resize(){
   const w = window.innerWidth, h = window.innerHeight;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, w < 700 ? 1.5 : 1.85));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, pixelRatioCap()));
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();

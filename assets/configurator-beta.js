@@ -1727,6 +1727,13 @@ const SKIN = 0.12;    // 천장 구조층
 const WALL_TOP = H + SKIN;
 const Y_AXIS = new THREE.Vector3(0, 1, 0);
 const isSmall = () => matchMedia('(max-width:900px)').matches;
+/* 터치 기기 판정 — 아이폰·아이패드·터치 노트북은 픽셀비 상한을 1.5로 낮춰
+   프레임 비용을 줄인다(아이패드 820×1180·dsf2: 3.87M → 2.18M 픽셀).
+   마우스 데스크톱은 기존 상한 2.5 그대로. 2026-12-07 대표님 "아이패드가 아이폰보다 느리다" */
+const isTouchDevice = () => (navigator.maxTouchPoints || 0) > 0
+  || matchMedia('(pointer: coarse)').matches
+  || innerWidth < 1100;
+const pixelRatioCap = () => isTouchDevice() ? 1.5 : 2.5;
 
 /* 광량 밸런스 — 이 값만 만지면 톤이 바뀝니다 */
 const TUNE = {
@@ -2382,7 +2389,7 @@ function initScene(){
     powerPreference: 'high-performance',
     preserveDrawingBuffer: false
   });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.5));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, pixelRatioCap()));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = TUNE.exposure;
@@ -2392,7 +2399,7 @@ function initScene(){
      바뀔 때만 shadowMap.needsUpdate 로 한 번 계산합니다 (2026-12-04 다닐 #996 QA) */
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
-  maxAniso = renderer.capabilities.getMaxAnisotropy();
+  maxAniso = isTouchDevice() ? Math.min(4, renderer.capabilities.getMaxAnisotropy()) : renderer.capabilities.getMaxAnisotropy();
 
   scene = new THREE.Scene();
   camera = new THREE.PerspectiveCamera(38, 1, 0.05, 100);
@@ -2414,7 +2421,7 @@ function initScene(){
   const key = new THREE.DirectionalLight(0xfff8ee, TUNE.key);
   key.position.set(3.0, 5.6, 3.2);
   key.castShadow = true;
-  key.shadow.mapSize.set(2048, 2048);
+  key.shadow.mapSize.set(isTouchDevice() ? 1024 : 2048, isTouchDevice() ? 1024 : 2048);
   key.shadow.camera.near = 0.5;
   key.shadow.camera.far = 26;
   key.shadow.camera.left = -7.0;
@@ -5834,9 +5841,10 @@ function onResize(){
     resizeRaf = 0;
     const w = stageEl.clientWidth, h = stageEl.clientHeight;
     if (!w || !h || !renderer) return;
-    // 레티나 대응 — 픽셀 상한만 두고 최대 2.5배까지 올립니다
-    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
-    const cap = isSmall() ? 3.0e6 : 5.6e6;
+    // 레티나 대응 — 픽셀 상한만 두고 올립니다(터치 기기는 1.5배·예산 3.0M)
+    const touch = isTouchDevice();
+    const dpr = Math.min(window.devicePixelRatio || 1, pixelRatioCap());
+    const cap = (isSmall() || touch) ? 3.0e6 : 5.6e6;
     const pr = Math.min(dpr, Math.sqrt(cap / (w * h)));
     renderer.setPixelRatio(Math.max(1, pr));
     renderer.setSize(w, h, false);
