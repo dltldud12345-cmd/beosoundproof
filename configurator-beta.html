@@ -66,7 +66,7 @@
 }
 </script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2314171A'/%3E%3Cg fill='%232E9C86'%3E%3Crect x='15' y='26' width='6' height='12' rx='3'/%3E%3Crect x='29' y='17' width='6' height='30' rx='3'/%3E%3Crect x='43' y='23' width='6' height='18' rx='3'/%3E%3C/g%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/configurator-beta.css?v=20261208a">
+<link rel="stylesheet" href="assets/configurator-beta.css?v=20261208b">
 <link rel="stylesheet" href="assets/atelier-config.css?v=20261202a">
 <!-- 3D 엔진을 본 스크립트와 **병렬로** 받습니다 (2026-12-07 3회차 모바일 초기 로딩).
      기존에는 모듈 그래프를 따라 본 JS를 받고 파싱한 뒤에야 three.js 요청이 나가
@@ -113,7 +113,7 @@
       <span class="fs-tx">전체화면</span>
     </button>
 
-    <div class="views-wrap" style="position:absolute;left:0;right:0;bottom:16px;margin:0 auto;width:max-content;max-width:calc(100% - 24px);z-index:10;display:flex;gap:8px;align-items:center;justify-content:center;">
+    <div class="views-wrap">
       <!-- 실사/3D 전환 토글 — 2026-12-03 3D 단독 모드 배포로 화면에서 숨김(코드·실사 에셋은 그대로 유지).
            실사 모드를 되살릴 때는 아래 hidden·style="display:none" 만 지우고 configurator.js 의 PHOTO_MODE_ENABLED 를 true 로 바꾸면 됩니다. -->
       <div class="views" id="modeSwitch" role="group" aria-label="보기 방식" hidden aria-hidden="true" style="position:static;transform:none;flex-shrink:0;display:none;">
@@ -129,16 +129,6 @@
         <button type="button" data-view="door" data-group="3d" aria-pressed="false">문</button>
         <button type="button" data-view="top" data-group="3d" aria-pressed="false">위</button>
       </div>
-    </div>
-
-    <div class="quickviews" id="quickViews" role="group" aria-label="빠른 시점" style="display:none">
-      <span class="qv-label" aria-hidden="true">빠른 시점</span>
-      <button type="button" data-qv="front" aria-pressed="false">정면 외관</button>
-      <button type="button" data-qv="corner" aria-pressed="false">내부 코너</button>
-      <button type="button" data-qv="doorin" aria-pressed="false">내부 문</button>
-      <button type="button" data-qv="slat" aria-pressed="false">라인타공 면</button>
-      <button type="button" data-qv="acoustic" aria-pressed="false">음향 구성</button>
-      <button type="button" data-qv="ceiling" aria-pressed="false">천장 조명</button>
     </div>
 
     <div class="stage-foot">
@@ -195,7 +185,6 @@
           <b class="ne-val" id="topPrice" aria-live="polite">—</b>
         </div>
       </div>
-      <div class="m-now" id="mNow" aria-hidden="true"></div>
       <p class="sub">옵션을 누르면 3D 부스가 바로 바뀝니다. 마음에 드는 사양을 그대로 견적 상담에 넘겨 드립니다.</p>
     </div>
 
@@ -230,8 +219,12 @@
 <div class="modal" id="specModal" role="dialog" aria-modal="true" aria-labelledby="specTitle">
   <div class="modal-card">
     <h3 id="specTitle">선택하신 사양입니다</h3>
-    <p class="msub">사양이 복사되었습니다. 전화 상담 때 그대로 읽어 주시거나, 아래에 연락처와 설치 예정 주소만 넣어 견적을 신청하시면 이 사양이 함께 저장됩니다.</p>
-    <textarea id="specText" readonly aria-label="선택한 사양 텍스트"></textarea>
+    <p class="msub">지금 화면의 사양 그대로 상담이 접수됩니다. 연락처와 설치 예정 주소만 넣어 주세요.</p>
+    <div class="msum" id="msum"></div>
+    <details class="ms-more" id="specMore">
+      <summary>사양 텍스트로 보기 · 복사</summary>
+      <textarea id="specText" readonly aria-label="선택한 사양 텍스트"></textarea>
+    </details>
 
     <form class="lead" id="leadForm" novalidate>
       <div class="lead-h"><b>온라인으로 견적 신청</b><span>지금 사양이 그대로 함께 접수됩니다</span></div>
@@ -241,7 +234,7 @@
       </div>
       <label>설치 예정 주소<input id="leadAddr" type="text" autocomplete="street-address" placeholder="예) 서울 마포구 ○○로 12, 3층"></label>
       <div class="lead-grid">
-        <label>결제 증빙
+        <label class="lead-half">결제 증빙
           <select id="leadPay">
             <option value="">선택</option>
             <option value="세금계산서">세금계산서</option>
@@ -250,7 +243,6 @@
             <option value="미정/없음">미정/없음</option>
           </select>
         </label>
-        <label style="align-self:end"><span class="lead-blank">&nbsp;</span></label>
       </div>
       <label>추가로 알려주실 내용<textarea id="leadMemo" rows="2" placeholder="층수 · 엘리베이터 · 희망 시기 등"></textarea></label>
       <label class="lead-chk"><input id="leadAgree" type="checkbox"> 개인정보 수집·이용에 동의합니다. <span>(상담 목적으로만 사용)</span></label>
@@ -275,7 +267,7 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script type="module" src="assets/configurator-beta.js?v=20261208a"></script>
+<script type="module" src="assets/configurator-beta.js?v=20261208b"></script>
 <noscript>
   <style>.panel-body{display:none}.panel-foot{display:none}</style>
   <p style="padding:20px">3D 견적 시뮬레이터는 자바스크립트가 필요합니다. 전화 상담 <a href="tel:01030015906">010-3001-5906</a> 으로 문의해 주세요.</p>

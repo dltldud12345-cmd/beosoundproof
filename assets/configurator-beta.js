@@ -932,7 +932,7 @@ function buildPanel(){
     ${labSectionHTML()}
 
     <section class="sec" style="background:var(--cream)">
-      <div class="sec-h"><span class="n">03</span><h2>색 무드</h2><span class="tag">4가지</span></div>
+      <div class="sec-h"><span class="n">05</span><h2>색 무드</h2><span class="tag">4가지</span></div>
       <div class="presets">
         ${PRESETS.map(p => `<button type="button" class="preset" data-preset="${p.id}" aria-pressed="false">
           <span class="sw">${p.sw.map(c => `<i style="background:${c}"></i>`).join('')}</span>${p.label}
@@ -941,7 +941,7 @@ function buildPanel(){
     </section>
 
     <section class="sec">
-      <div class="sec-h"><span class="n">04</span><h2>아트보드 색상</h2><span class="tag">3면 · 5색</span></div>
+      <div class="sec-h"><span class="n">06</span><h2>아트보드 색상</h2><span class="tag">3면 · 5색</span></div>
       <div class="sw-circles five">
         ${ARTBOARD.map(a => `<button type="button" class="csw" data-group="artboard" data-value="${a.v}" aria-pressed="false" title="${a.label}">
           <span class="cc" style="--c:${a.hex}"></span><span class="cl">${a.label}</span>
@@ -951,7 +951,7 @@ function buildPanel(){
     </section>
 
     <section class="sec">
-      <div class="sec-h"><span class="n">05</span><h2>라인타공 포인트</h2><span class="tag" id="slatTag">1면 · 8종</span></div>
+      <div class="sec-h"><span class="n">07</span><h2>라인타공 포인트</h2><span class="tag" id="slatTag">1면 · 8종</span></div>
       <div class="sw-circles">
         ${SLAT.map(s => `<button type="button" class="csw wood" data-group="slat" data-value="${s.v}" aria-pressed="false" title="${s.label}">
           <span class="cc" style="--c:${s.hex}"></span><span class="cl">${s.label}</span>
@@ -968,7 +968,7 @@ function buildPanel(){
     </section>
 
     <section class="sec">
-      <div class="sec-h"><span class="n">06</span><h2>조명</h2><span class="tag">기본 포함</span></div>
+      <div class="sec-h"><span class="n">08</span><h2>조명</h2><span class="tag">기본 포함</span></div>
       <div class="seg">
         ${LIGHT.map(l => `<button type="button" data-group="light" data-value="${l.v}" aria-pressed="false">${l.label}</button>`).join('')}
       </div>
@@ -982,7 +982,7 @@ function buildPanel(){
     </section>
 
     <section class="sec">
-      <div class="sec-h"><span class="n">07</span><h2>바닥 마루</h2><span class="tag">강화마루</span></div>
+      <div class="sec-h"><span class="n">09</span><h2>바닥 마루</h2><span class="tag">강화마루</span></div>
       <div class="sw-grid">
         ${FLOOR.map(f => `<button type="button" class="sw tight" data-group="floor" data-value="${f.v}" aria-pressed="false">
           <span class="dot" style="background:${f.hex}"></span>
@@ -992,7 +992,7 @@ function buildPanel(){
     </section>
 
     <section class="sec">
-      <div class="sec-h"><span class="n">08</span><h2>운송 지역</h2><span class="tag">김포 출발</span></div>
+      <div class="sec-h"><span class="n">10</span><h2>운송 지역</h2><span class="tag">김포 출발</span></div>
       <div class="ships">
         ${SHIP.map(s => `<button type="button" class="ship" data-ship="${s.v}" aria-pressed="false">
           <b>${s.label}</b><small>${s.sub}</small><em></em>
@@ -1002,7 +1002,7 @@ function buildPanel(){
     </section>
 
     <section class="sec">
-      <div class="sec-h"><span class="n">09</span><h2>조합 저장</h2><span class="tag">최대 3개</span></div>
+      <div class="sec-h"><span class="n">11</span><h2>조합 저장</h2><span class="tag">최대 3개</span></div>
       <div class="slots" id="slotList"></div>
       <div class="slot-tools">
         <button type="button" class="btn btn-ink2" id="slotSave">⭐ 현재 조합 저장</button>
@@ -1011,13 +1011,14 @@ function buildPanel(){
     </section>
 
     <section class="sec">
-      <div class="sec-h"><span class="n">10</span><h2>사양 요약</h2><span class="tag" id="sumCount"></span></div>
+      <div class="sec-h"><span class="n">12</span><h2>사양 요약</h2><span class="tag" id="sumCount"></span></div>
       <dl class="sum" id="sumList"></dl>
     </section>
 
     <div class="quote">
       <span class="lab">YOUR ESTIMATE</span>
       <div class="amt" id="quoteAmt">—</div>
+      <div class="quote-pick" id="quotePick"></div>
       <p class="qnote" id="quoteNote"></p>
       <dl class="est" id="estList"></dl>
       <p class="est-month" id="estMonth"></p>
@@ -1117,11 +1118,6 @@ function syncAccValues(){
     const v = map[sec.dataset.secKey];
     el.textContent = v || '';
   });
-  const mNow = $('#mNow');
-  if (mNow) mNow.innerHTML = `
-    <span><i style="background:${a.hex}"></i>${a.label}</span>
-    <span><i style="background:${s.hex}"></i>${s.label}</span>
-    <span><i style="background:${f.hex}"></i>${f.label}</span>`;
 }
 
 function onPanelClick(e){
@@ -1393,7 +1389,7 @@ function specRows(){
   const d = pick(DOORS, state.door);
   const rows = [];
   rows.push({ k:'규격', v:`${modelName()} ${dimText()}`, chg:false,
-              chip:'', sub:`${((innerDims().w / 1000)*(innerDims().d / 1000)).toFixed(2)}㎡` });
+              chip:'', sub:`실내 ${((innerDims().w / 1000)*(innerDims().d / 1000)).toFixed(2)}㎡` });
   rows.push({ k:'아트보드', v:a.label + (state.flame ? ' · 방염' : ''), chg:(state.artboard !== DEFAULTS.artboard || state.flame), chip:a.hex, sub:'3면' });
   const mold = moldingPick();
   rows.push({ k:'몰딩', v:mold.label, chg:state.molding !== moldForArtboard(DEFAULTS.artboard), chip:mold.hex, sub:'선택 자재 색 연동 자동' });
@@ -1405,7 +1401,7 @@ function specRows(){
   rows.push({ k:'문', v:`${d.label} · ${state.hinge === 'right' ? '우경첩' : '좌경첩'} · ${state.model === 'ss' ? (state.door2 ? '2짝' : '1짝') : '2짝'}`, chg:(state.door !== DEFAULTS.door || state.hinge !== 'right' || state.door2), chip:'', sub:'시스템도어' });
   const winSpec = pick(WINDOWS, state.window);
   const winPosLabel = WALL_LABEL[state.winPos || 'left'];
-  rows.push({ k:'시창', v:(state.window === 'none' ? '없음' : (winSpec.isDouble ? '이중창 1,200×800' : `${winSpec.label} 시창`) + ` · ${winPosLabel}`), chg:(state.window !== 'none' || (state.winPos && state.winPos !== 'left')), chip:'', sub:(state.window === 'none' ? '' : `${winPosLabel} 벽`) });
+  rows.push({ k:'시창', v:(state.window === 'none' ? '없음' : (winSpec.isDouble ? '이중창 1,200×800' : `${winSpec.label} 시창`) + ` · ${winPosLabel}`), chg:(state.window !== 'none'), chip:'', sub:(state.window === 'none' ? '' : `${winPosLabel} 벽`) });
   rows.push({ k:'프로젝트창', v:(state.project === 'in' ? '포함' : '없음'), chg:state.project === 'in', chip:'', sub:'천장 개폐형' });
   rows.push({ k:'룸 어쿠스틱', v:acFullSummary(), chg:acActive(), chip:'', sub:(acActive() ? 'BNB 출시 연동 예정' : '') });
   return rows;
@@ -1560,6 +1556,55 @@ function setLivePrice(won){
   setLivePrice._t = setTimeout(() => { const el = $('#nowEst'); if (el) el.classList.remove('bump'); }, 620);
 }
 
+/* ---- 지금 고른 사양 한눈에 보기 ----
+   견적 박스(quotePick)와 견적 신청 창(#msum)이 같은 재료를 씁니다.
+   등급·규격·내경 → 추가 옵션 → 색·마감 → 운송 → 총액 순서로, 견적 신청 직전까지
+   견적서와 같은 읽기 순서를 유지합니다. (2026-12-08 대기업급 UX 점검) */
+function pickGroups(est){
+  est = est || estimate();
+  const a = pick(ARTBOARD, state.artboard), s = pick(SLAT, state.slat), f = pick(FLOOR, state.floor);
+  return {
+    est,
+    opts: est.items.map(i => ({ tx:i.label, add:i.amount })),
+    colors: [
+      { tx:`아트보드 ${a.label}`, hex:a.hex },
+      { tx:`라인타공 ${s.label}${slatFaces() > 1 ? ' · 2면' : ''}`, hex:s.hex },
+      { tx:`마루 ${f.label}`, hex:f.hex }
+    ]
+  };
+}
+let lastPickHTML = '', lastSumHTML = '';
+function syncPick(est){
+  const el = $('#quotePick');
+  if (!el) return;
+  const g = pickGroups(est);
+  const inn = innerDims();
+  const parts = [`<span class="qp qp-key">${modelName()} ${dimText()}</span>`,
+                 `<span class="qp qp-in">내경 ${fmt(inn.w)} × ${fmt(inn.d)}</span>`];
+  g.opts.forEach(o => parts.push(`<span class="qp qp-add">${o.tx}<i>+${fmt(o.add)}</i></span>`));
+  if (!g.opts.length) parts.push('<span class="qp qp-none">추가 옵션 없음</span>');
+  parts.push(`<span class="qp qp-ship">운송 ${g.est.shipLabel}<i>${g.est.ship ? '+' + fmt(g.est.ship) : '무료'}</i></span>`);
+  const html = `<div class="qp-h">지금 고른 사양<em>${g.est.items.length ? '옵션 ' + g.est.items.length + '개' : ''}</em></div>`
+    + `<div class="qp-list">${parts.join('')}</div>`;
+  if (html !== lastPickHTML){ el.innerHTML = html; lastPickHTML = html; }
+}
+function syncSpecSummary(est){
+  const el = $('#msum');
+  if (!el) return;
+  const g = pickGroups(est);
+  const inn = innerDims();
+  const optChips = g.opts.map(o => `<span class="ms-c">${o.tx}<i>+${fmt(o.add)}원</i></span>`).join('')
+    || '<span class="ms-c ms-none">추가 옵션 없음</span>';
+  const colorChips = g.colors.map(c => `<span class="ms-c">${c.hex ? `<i class="ms-sw" style="background:${c.hex}"></i>` : ''}${c.tx}</span>`).join('');
+  const html = `
+    <div class="ms-row"><span class="ms-k">등급 · 규격</span><b>${modelName()} · ${dimText()}</b><em>내경 ${fmt(inn.w)} × ${fmt(inn.d)}</em></div>
+    <div class="ms-row"><span class="ms-k">추가 옵션</span><div class="ms-chips">${optChips}</div></div>
+    <div class="ms-row"><span class="ms-k">색 · 마감</span><div class="ms-chips">${colorChips}</div></div>
+    <div class="ms-row"><span class="ms-k">운송</span><b>${g.est.shipLabel}</b><em>${g.est.ship ? '+' + fmt(g.est.ship) + '원' : '무료'}</em></div>
+    <div class="ms-total"><span>합계 · 부가세 포함</span><b>${fmt(g.est.total)}원</b></div>`;
+  if (html !== lastSumHTML){ el.innerHTML = html; lastSumHTML = html; }
+}
+
 /* ---- 실시간 예상 견적 · 옵션 배지 · 등급 카드 상태 ---- */
 function syncEstimate(){
   const est = estimate();
@@ -1582,7 +1627,9 @@ function syncEstimate(){
     if (note){
       const mn = PS_MIN[GRADE_KEY[id]];
       if (mn && curW * curD + 1e-9 < mn.w * mn.d){
-        note.textContent = `최소 ${fmt(mn.w)} × ${fmt(mn.d)} 기준가`;
+        /* 고객이 지금 고른 사이즈로는 이 등급을 만들 수 없습니다 —
+           바로 위 줄이 그 등급의 규격을 이미 보여 주므로 숫자를 또 읽지 않게 짧게 안내합니다. */
+        note.textContent = '이 규격부터 제작 · 선택하면 맞춰집니다';
         note.classList.add('is-min');
       } else if (curW !== m.w || curD !== m.d){
         note.textContent = `지금 ${curSize} 기준`;
@@ -1652,21 +1699,17 @@ function syncEstimate(){
   const split = $('#footSplit');
   if (split){
     split.innerHTML = `부스 <b>${fmt(est.base)}</b>`
-      + (est.optSum ? ` · 옵션 <b>+${fmt(est.optSum)}</b>` : ' · 옵션 없음')
+      + (est.optSum ? ` · 옵션 ${est.items.length}개 <b>+${fmt(est.optSum)}</b>` : ' · 옵션 없음')
       + ` · 운송 <b>${est.ship ? '+' + fmt(est.ship) : '무료'}</b>`;
   }
-  const chips = $('#footChips');
-  if (chips){
-    const c = [`<span>${modelName()}</span>`, `<span>${dimText()}</span>`];
-    est.items.slice(0, 3).forEach(i => c.push(`<span>+ ${i.label}</span>`));
-    if (est.items.length > 3) c.push(`<span>+${est.items.length - 3}</span>`);
-    chips.innerHTML = c.join('');
-  }
+  /* 견적 박스 안 "지금 고른 사양" · 견적 신청 창 요약 */
+  syncPick(est);
+  syncSpecSummary(est);
 
   /* 견적 박스 */
   if ($('#quoteAmt')) $('#quoteAmt').innerHTML = `${won} <span class="won">VAT 포함</span>`;
   if ($('#quoteNote')) $('#quoteNote').textContent =
-    `${modelName()} ${dimText()} 기준 예상 금액입니다. 운송은 선택한 지역 기준이며, 현장 조건(층수·이동 거리·엘리베이터) 확인 후 견적서로 확정합니다.`;
+    `운송은 선택한 지역 기준이며, 현장 조건(층수·이동 거리·엘리베이터) 확인 후 견적서로 확정합니다.`;
 }
 
 
@@ -1825,7 +1868,12 @@ async function copySpec(){
     return true;
   } catch (err){
     const ta = $('#specText');
-    if (ta){ ta.value = text; ta.select(); ta.setSelectionRange(0, text.length); }
+    if (ta){
+      /* 접혀 있는 '사양 텍스트' 를 먼저 펼쳐 놓아야 select() 가 동작합니다 */
+      const more = $('#specMore');
+      if (more) more.open = true;
+      ta.value = text; ta.select(); ta.setSelectionRange(0, text.length);
+    }
     try { return document.execCommand('copy'); } catch (e){ return false; }
   }
 }
@@ -1951,14 +1999,27 @@ async function submitLead(e){
 }
 
 function initActions(){
+  let lastFocus = null;
+  const closeModal = () => {
+    $('#specModal').classList.remove('on');
+    document.body.style.overflow = '';
+    /* 닫으면 누르기 전 자리(하단 CTA)로 초점을 돌려 둡니다 */
+    if (lastFocus && lastFocus.focus) { try { lastFocus.focus({ preventScroll: true }); } catch (e) {} }
+  };
   const open = async () => {
     const ok = await copySpec();
     if ($('#leadDone')) $('#leadDone').hidden = true;
     if ($('#leadForm')) $('#leadForm').hidden = false;
+    const more = $('#specMore');
+    if (more) more.open = !ok;          // 복사가 막힌 브라우저만 사양 텍스트를 펼쳐 둡니다
+    updateSpecText();
+    syncSpecSummary();
+    lastFocus = document.activeElement;
     $('#specModal').classList.add('on');
     document.body.style.overflow = 'hidden';
-    updateSpecText();
-    if (!ok) showToast('아래 사양을 길게 눌러 복사해 주세요');
+    /* 모바일은 자동 포커스가 키보드를 올려 폼을 가리므로 PC·iPad에서만 */
+    if (!window.matchMedia('(max-width:900px)').matches && $('#leadName')) $('#leadName').focus({ preventScroll: true });
+    if (!ok) showToast('사양은 상담 신청서에 그대로 함께 저장됩니다');
   };
   $('#ctaMain').addEventListener('click', open);
   const leadForm = $('#leadForm');
@@ -1975,25 +2036,16 @@ function initActions(){
     renderSlots();
     showToast(`${i + 1}안에 지금 조합을 저장했습니다`);
   });
-  $('#modalClose').addEventListener('click', () => {
-    $('#specModal').classList.remove('on');
-    document.body.style.overflow = '';
-  });
+  $('#modalClose').addEventListener('click', closeModal);
   $('#specModal').addEventListener('click', (e) => {
-    if (e.target === $('#specModal')){
-      $('#specModal').classList.remove('on');
-      document.body.style.overflow = '';
-    }
+    if (e.target === $('#specModal')) closeModal();
   });
   $('#copyAgain').addEventListener('click', async () => {
     const ok = await copySpec();
     showToast(ok ? '사양을 복사했습니다' : '복사가 되지 않으면 사양을 직접 선택해 주세요');
   });
   addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && $('#specModal').classList.contains('on')){
-      $('#specModal').classList.remove('on');
-      document.body.style.overflow = '';
-    }
+    if (e.key === 'Escape' && $('#specModal').classList.contains('on')) closeModal();
   });
 
   document.querySelectorAll('#modeSwitch button').forEach(b => {
@@ -6014,7 +6066,11 @@ function setView(name, force = false){
     if (el) el.style.display = isAnyPhoto ? 'none' : '';
   });
   const vw = document.querySelector('.views-wrap');
-  if (vw) vw.style.bottom = isAnyPhoto ? '16px' : '58px';
+  /* 자리 계산은 CSS 가 맡습니다 (PC 58px · 모바일 8px). 실사 모드만 살짝 내립니다. */
+  if (vw){
+    if (isAnyPhoto) vw.style.bottom = '16px';
+    else vw.style.removeProperty('bottom');
+  }
   const hint = document.querySelector('.stage-foot .hint');
   if (hint) hint.style.display = isAnyPhoto ? 'none' : '';
   if (isPhotoIn){
@@ -8490,7 +8546,7 @@ function xsecHead(n, title, tag, valId){
 function labSectionHTML(){
   return `
     <section class="sec xsec xsec-space" data-xsec="space">
-      ${xsecHead('체험', '내 공간 체험', '악기 · 사람 · 배경', 'xsecSpaceVal')}
+      ${xsecHead('03', '내 공간 체험', '악기 · 사람 · 배경', 'xsecSpaceVal')}
       <div class="xsec-b" hidden>
         <p class="lab-lead">악기를 하나 누르면 그 자리에 바로 서고, 규격이 맞는지 아래에서 확인합니다.</p>
 
@@ -8541,7 +8597,7 @@ function labSectionHTML(){
     </section>
 
     <section class="sec xsec ac-sec" data-xsec="ac">
-      ${xsecHead('B&amp;B', '룸 어쿠스틱', '베타', 'xsecAcVal')}
+      ${xsecHead('04', '룸 어쿠스틱', '베타', 'xsecAcVal')}
       <div class="xsec-b" hidden>
         <p class="ac-lead">부스 안에서 소리가 울리는 자리를 골라 잡습니다. 용도와 트림만 고르면 3D 부스에 바로 장착됩니다.</p>
 
