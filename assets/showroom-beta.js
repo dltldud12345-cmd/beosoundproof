@@ -1082,6 +1082,16 @@ function buildLights(){
   bw.target.position.set(0, 1.2, -6.5);
   scene.add(bw); scene.add(bw.target);
 
+  /* 부스 내부 조명 — 한 번에 한 부스만 열리므로 3기를 만들어 열린 부스 자리로 옮겨 쓴다.
+     부스마다 조명을 두면 (1) 닫힌 부스의 조명 12기가 매 프레임 셰이더에서 계산되고
+     (2) 안을 여는 순간 조명 개수가 달라져 장면의 모든 재질 프로그램이 다시 컴파일된다.
+     두 경우 모두 진입 순간의 멈칫거림·프레임 드랍의 원인이 된다. */
+  const innerSpot = new THREE.SpotLight(0xFFD9AE, 0, 5.0, 1.05, 0.95, 1.15);
+  const innerFill = new THREE.PointLight(0xFFD2A4, 0, 3.0, 1.5);
+  const innerBounce = new THREE.PointLight(0xFFB87E, 0, 2.4, 1.8);
+  scene.add(innerSpot); scene.add(innerSpot.target);
+  scene.add(innerFill); scene.add(innerBounce);
+  world.innerLights = { spot: innerSpot, fill: innerFill, bounce: innerBounce };
 }
 
 function buildWorld(){
@@ -1153,8 +1163,9 @@ function buildDoor(parent, w, hinge, dbl){
 
   /* ---- 문짝 한 장 ----
      경첩 축(pivot)을 문틀 안쪽에 두고, 문짝은 경첩에서 ext 방향(+1 오른쪽 / -1 왼쪽)으로 뻗습니다.
-     손잡이는 경첩 반대쪽(문이 만나는) 모서리에 달아, 두 짝이면 가운데에서 마주 봅니다. */
-  function addLeaf(pivotX, ext, leafW, glassW){
+     손잡이는 경첩 반대쪽(문이 만나는) 모서리에 달아, 두 짝이면 가운데에서 마주 봅니다.
+     swing=false 이면 문짝을 만들되 여닫이 애니메이션에서 닫힌 채 유지합니다(2짝의 안짝). */
+  function addLeaf(pivotX, ext, leafW, glassW, swing = true){
     const pivot = new THREE.Group();
     pivot.position.set(pivotX, 0.014, zMid);
     unit.add(pivot);
@@ -1221,16 +1232,19 @@ function buildDoor(parent, w, hinge, dbl){
       });
     });
 
-    leaves.push({ pivot, ext, mats });
+    leaves.push({ pivot, ext: swing ? ext : 0, mats });
     return pivot;
   }
 
   if (dbl){
-    /* 두 짝 — 문틀 안쪽 폭을 반으로 나눠 좌우 경첩에 한 장씩. 가운데 8mm 는 문이 서로 닿지 않는 틈. */
-    const leafW2 = (w / 2 - 0.016) - 0.004;
-    const glassW2 = Math.min(0.28, leafW2 - 0.13);
-    addLeaf(-(w / 2 - 0.016), 1, leafW2, glassW2);
-    addLeaf(w / 2 - 0.016, -1, leafW2, glassW2);
+    /* 도어 2짝 — blueprint A-101 기준: 두 짝은 **같은 경첩 기둥**에 든다
+     (앞짝 = 개구부 문, 안짝 = 2중 벽 면의 안쪽 문 — configurator buildInnerDoor 와 같은 구조).
+     안짝은 닫힌 채 앞짝과 함께 흐려진다.
+     (예전의 좌우 분할 여닫이는 문 하나가 양쪽으로 열리는 것처럼 보인다는 대표님 지시 — 2026-12-07 정정) */
+    const px = hinge * (w / 2 - 0.016);
+    addLeaf(px, -hinge, w - 0.028, 0.30);
+    const inner = addLeaf(px, -hinge, w - 0.028, 0.30, false);
+    inner.position.z = -(WALL_T + 0.03);   // 2중 벽 안쪽 면 — 앞짝 바로 뒤
   } else {
     addLeaf(hinge * (w / 2 - 0.016), -hinge, w - 0.028, 0.30);
   }
@@ -1885,18 +1899,8 @@ function buildBooth(b){
   glowPlane.position.set(0, H_IN - 0.34, -Di / 2 + 0.075);
   inner.add(glowPlane);
 
-  const spot = new THREE.SpotLight(0xFFD9AE, 0, 5.0, 1.05, 0.95, 1.15);
-  spot.position.set(0, H_IN - 0.06, 0.1);
-  spot.target.position.set(0, 0, -0.12);
-  inner.add(spot); inner.add(spot.target);
-  const fill = new THREE.PointLight(0xFFD2A4, 0, 3.0, 1.5);
-  fill.position.set(0, 1.42, 0.25);
-  inner.add(fill);
-  const bounce = new THREE.PointLight(0xFFB87E, 0, 2.4, 1.8);
-  bounce.position.set(0, 0.35, -0.3);
-  inner.add(bounce);
-
-  const rig = { spot, fill, bounce, glowPlane, char: null, own: [] };
+  /* 내부 조명은 buildLights()의 공용 3기를 열린 부스로 옮겨 쓴다 (applyInnerLights) */
+  const rig = { glowPlane, char: null, own: [] };
   const char = buildCharacter();
   char.scale.setScalar(b.key === 'custom' ? 0.94 : 0.92);
   inner.add(char);
@@ -2305,15 +2309,45 @@ function frameSamples(portrait){
 let ovCache = { key: '', val: null };
 let ovLog = null;
 
+/* 화면 측정값 — 매 프레임 getBoundingClientRect·offsetHeight 를 읽으면, 라벨 위치를
+   쓰는 순간 브라우저가 레이아웃을 강제로 다시 계산한다(레이아웃 스래싱).
+   크기가 바뀔 때(리사이즈·모드 전환)와 0.2초에 한 번만 다시 읽고 루프는 저장값만 쓴다.
+   다만 부스 이름표가 막 보이거나 사라지는 순간(add/remove 클래스 직후)에는 레이아웃이
+   바뀌었을 수 있으니 즉시 다시 읽는다 — 그렇지 않으면 오래된 높이로 카메라 여백이
+   계산되어 전환이 끝나지 않는 프레임이 생긴다. */
+const uiM = { t: -1e9, W: 0, H: 0, barBottom: 72, intro: null, dockTop: 0, plateW: [], plateH: [], labelH: 40 };
+function measureUI(force){
+  const now = performance.now();
+  const wrap = document.getElementById('plates');
+  const platesShown = (typeof view !== 'undefined' && view) ? (view.mode === 'overview' && view.p < 0.35) : false;
+  if (wrap && uiM.shown !== platesShown){ uiM.shown = platesShown; force = true; }
+  if (!force && now - uiM.t < 200) return uiM;
+  const W = window.innerWidth, H = Math.max(1, window.innerHeight);
+  uiM.W = W; uiM.H = H; uiM.t = now;
+  uiM.barBottom = el.bar ? el.bar.getBoundingClientRect().bottom : 64;
+  uiM.intro = el.intro ? el.intro.getBoundingClientRect() : null;
+  uiM.dockTop = el.dock ? el.dock.getBoundingClientRect().top : H;
+  /* 이름표는 이름 길이에 따라 폭이 다르다 — 기기별로 따로 재어 둔다 */
+  let lh = 0;
+  (world.plateEls || []).forEach((pe, i) => {
+    const r = pe.getBoundingClientRect();
+    uiM.plateW[i] = r.width || 150;
+    uiM.plateH[i] = r.height || 44;
+    lh = Math.max(lh, pe.offsetHeight || 0);
+  });
+  uiM.labelH = lh || 40;
+  return uiM;
+}
+
 /* 상단 히어로(인트로) 제목과 이름표가 차지하는 실제 높이 — 해상도와 무관하게
    카메라 프레이밍이 그 아래에서 시작하도록 픽셀 값을 그대로 읽어 쓴다. */
 function topPadInfo(){
   const W = window.innerWidth, H = Math.max(1, window.innerHeight);
-  const barB = el.bar ? el.bar.getBoundingClientRect().bottom : 64;
-  const intro = el.intro;
-  const ir = intro ? intro.getBoundingClientRect() : null;
+  const m = measureUI();
+  const barB = m.barBottom || 64;
+  const ir = m.intro;
   const fullW = !!ir && ir.width > W * 0.60;
-  const labelH = (world.plateEls || []).reduce((m, e) => Math.max(m, e.offsetHeight || 0), 0) || 40;
+  const labelH = m.labelH || 40;
   const base = W / H < 0.95 ? 0.155 : 0.075;
   if (!fullW) return { topPad: base, key: base.toFixed(3) };
   const needPx = Math.max(barB, ir.bottom) + labelH + 26;
@@ -2416,19 +2450,23 @@ function overviewSetup(){
     pos = tgt.clone().addScaledVector(pos.clone().sub(tgt), k);
   }
 
-  const out = { pos, tgt, fov };
+  const out = { pos, tgt, fov, d: r.d };
   ovCache = { key, val: out };
   return out;
 }
 
-/* 부스 선택 뷰 — 안으로 빨려 들어가지 않고, 문 앞에서 비스듬히 비켜 서서
-   부스 전체(외관·문/시창·열린 안쪽·악기)가 한 화면에 조화롭게 담기는 거리.
-   드래그하면 이 거리를 유지한 채 부스 둘레를 조금씩 돌아본다. */
+/* 부스 선택 뷰 — 캐시: 키가 같으면(같은 부스·같은 시점·같은 화면) 프레임마다
+   반복 계산하지 않는다. 결괏값은 매번 새로 만들지 않고 캐시된 객체를 그대로 돌려준다. */
+let bsCache = { key: '', out: null, idx: -1 };
+
 function boothSetup(i){
   const bt = booths[i];
   if (!bt) return null;
-  const portrait = window.innerWidth / Math.max(1, window.innerHeight) < 0.95;
-  const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+  const W = window.innerWidth, H = Math.max(1, window.innerHeight);
+  const key = i + '|' + W + 'x' + H + '|' + view.orbitAz.toFixed(4) + '|' + view.orbitEl.toFixed(4);
+  if (bsCache.key === key && bsCache.out) return bsCache.out;
+  const portrait = W / H < 0.95;
+  const aspect = W / H;
   const fov = portrait ? 50 : 40;
   /* 부스마다 «이웃 부스가 시야를 가리지 않는 쪽»에서 선다 (데이터의 viewAz) */
   const az = (bt.data.viewAz != null ? bt.data.viewAz : bt.yaw + 0.26) + view.orbitAz;
@@ -2481,7 +2519,9 @@ function boothSetup(i){
   pos.addScaledVector(right, -wantX * halfW).addScaledVector(up, -wantY * halfH);
   tgt.addScaledVector(right, -wantX * halfW).addScaledVector(up, -wantY * halfH);
 
-  return { pos, tgt, fov };
+  const out = { pos, tgt, fov };
+  bsCache = { key, out, idx: i };
+  return out;
 }
 
 function applyCamera(dt){
@@ -2524,6 +2564,21 @@ function applyCamera(dt){
   camera.lookAt(camTgt);
 }
 
+/* 부스 내부 조명 — 공용 3기를 열린 부스의 좌표계로 옮긴다 (재질 결과는 기존과 동일) */
+function applyInnerLights(bt, lit){
+  const L = world.innerLights;
+  if (!L || !bt) return;
+  const c = Math.cos(bt.yaw), s = Math.sin(bt.yaw);
+  const put = (o, lx, ly, lz) => o.position.set(bt.x + lx * c + lz * s, bt.base + ly, bt.z - lx * s + lz * c);
+  put(L.spot, 0, H_IN - 0.06, 0.1);
+  put(L.spot.target, 0, 0, -0.12);
+  put(L.fill, 0, 1.42, 0.25);
+  put(L.bounce, 0, 0.35, -0.3);
+  L.spot.intensity = 20 * lit;
+  L.fill.intensity = 4.2 * lit;
+  L.bounce.intensity = 2.2 * lit;
+}
+
 function updateBoothVisuals(dt){
   const p = view.p;
   booths.forEach((bt, i) => {
@@ -2555,7 +2610,6 @@ function updateBoothVisuals(dt){
     const away = !active && !bt.custom && p > 0.9;
     if (bt.group.visible === away) bt.group.visible = !away;
     if (away) return;
-
     const dimK = active ? 1 : 1 - smooth(0.5, 0.9, p);
     const fade = smooth(0.50, 0.92, t);
     if (bt.custom){
@@ -2610,12 +2664,13 @@ function updateBoothVisuals(dt){
     bt.inner.visible = showInner;
     if (showInner && bt.rig){
       const lit = smooth(0.16, 0.86, t);
-      if (bt.rig.spot) bt.rig.spot.intensity = 20 * lit;
-      if (bt.rig.fill) bt.rig.fill.intensity = 4.2 * lit;
-      if (bt.rig.bounce) bt.rig.bounce.intensity = 2.2 * lit;
+      applyInnerLights(bt, lit);
       if (bt.rig.glowPlane) bt.rig.glowPlane.material.opacity = 0.34 * lit;
       if (bt.rig.ring) bt.rig.ring.material.opacity = 0.55 * lit;
       if (bt.rig.wire) bt.rig.wire.material.opacity = 0.7 * lit;
+    } else if (bt.rig){
+      /* 부스가 닫혀 내부가 보이지 않으면 공용 조명도 꾸어 둔다 */
+      applyInnerLights(bt, 0);
     }
     /* 문 앞 구역 라인 — 선택되면 밝게 */
     if (bt.zoneLine){
@@ -2660,6 +2715,7 @@ function setOverview(){
 /* ============================ [5] 팻말(등급 안내) ======================== */
 
 const plates = {};   // { el, anchor }
+const plateV = new THREE.Vector3();
 
 function buildPlates(){
   const wrap = document.getElementById('plates');
@@ -2684,24 +2740,27 @@ function buildPlates(){
 function updatePlates(){
   const wrap = document.getElementById('plates');
   if (!wrap) return;
-  const W = window.innerWidth, H = window.innerHeight;
-  const dockTop = el.dock ? el.dock.getBoundingClientRect().top : H;
-  const limitY = Math.min(H - 8, dockTop - 10);
-  const barBottom = el.bar ? el.bar.getBoundingClientRect().bottom : 72;
-  /* 히어로 제목(.intro)과 겹치지 않도록 실제 DOM 사각형을 안전 경계로 쓴다 */
-  const introR = el.intro ? el.intro.getBoundingClientRect() : null;
+  /* 숨길 때는 DOM 을 읽기 전에 빠져나간다 */
   const show = view.mode === 'overview' && view.p < 0.35;
+  /* 보임 상태가 바뀌는 순간에는 레이아웃이 다시 계산되므로 측정값을 즉시 새로 잡는다 */
+  if (uiM.shown !== show){ uiM.shown = show; measureUI(true); }
   wrap.classList.toggle('is-hidden', !show);
   if (!show) return;
 
-  const v = new THREE.Vector3();
+  const m = uiM;
+  const W = m.W, H = m.H;
+  const limitY = Math.min(H - 8, m.dockTop - 10);
+  const barBottom = m.barBottom || 72;
+  /* 히어로 제목(.intro)과 겹치지 않도록 실제 DOM 사각형을 안전 경계로 쓴다 */
+  const introR = m.intro;
+
+  const v = plateV;
   const items = [];
   BOOTHS.forEach((b, i) => {
     const pl = plates[b.key];
     if (!pl) return;
     v.copy(pl.anchor).project(camera);
-    const rect = pl.el.getBoundingClientRect();
-    const w = rect.width || 150, h = rect.height || 44;
+    const w = (m.plateW && m.plateW[i]) || 150, h = (m.plateH && m.plateH[i]) || 44;
     let x = (v.x * 0.5 + 0.5) * W + (pl.dx || 0);
     let y = (-v.y * 0.5 + 0.5) * H;
     x = clamp(x, w / 2 + 8, W - w / 2 - 8);
@@ -2831,6 +2890,8 @@ function syncUI(){
   el.allBtn.disabled = !on;
   el.intro.classList.toggle('is-out', on);
   el.hint.classList.toggle('is-out', on);
+  /* 모드가 바뀌면 제목·독 위치가 달라진다 — 측정값을 다시 잡아 둔다 */
+  measureUI(true);
   if (on){
     const b = BOOTHS[view.idx];
     el.card.hidden = false;
@@ -2932,7 +2993,9 @@ function pickBooth(){
 
 function bindPointer(){
   const c = canvas;
-  const rect = () => c.getBoundingClientRect();
+  /* 캔버스는 화면을 꽉 채운다 — pointermove 마다 getBoundingClientRect 를 읽어
+     레이아웃을 다시 계산시키지 않고 뷰포트 크기를 그대로 쓴다 */
+  const rect = () => ({ left: 0, top: 0, width: window.innerWidth, height: window.innerHeight });
 
   function setPointerFromEvent(e){
     const r = rect();
@@ -3037,8 +3100,13 @@ function bindPointer(){
 let lastT = 0;
 let clockT = 0;
 let shadowP = -1;
+let rafId = 0;
+/* 루프 — 화면이 움직이는 동안만 프레임을 돌리고, 멈추면 루프를 끝낸다(demand 렌더).
+   스케줄링은 rAF 콜백(frame)이, 그리기는 loop 가 나눠 담는다 — 그리기가 오래 걸린
+   프레임 뒤에 예약된 rAF 가 이미 대기 중이면 이번 틱은 건너뛰어 프레임이 몰아서
+   튀는 것을 막는다(저사양 기기의 스터터 방지). */
 function loop(t){
-  requestAnimationFrame(loop);
+  rafId = 0;
   const now = t || performance.now();
   const dt = Math.min(0.05, (now - (lastT || now)) / 1000);
   lastT = now;
@@ -3068,8 +3136,9 @@ function loop(t){
     world.dust.rotation.y = Math.sin(clockT * 0.06) * 0.02;
   }
 
-  /* 그림자 맵은 문이 움직일 때만 다시 그린다 — 정지 화면 비용 절감 */
-  if (Math.abs(view.p - shadowP) > 0.004){
+  /* 그림자 맵은 문이 움직일 때만 다시 그린다 — 정지 화면 비용 절감
+     (전환 중에도 매 프레임이 아니라 문짝 각도가 눈에 띄게 바뀔 때만 갱신) */
+  if (Math.abs(view.p - shadowP) > 0.02){
     renderer.shadowMap.needsUpdate = true;
     shadowP = view.p;
   }
@@ -3084,10 +3153,19 @@ function loop(t){
     Math.abs(view.parallax.tx - view.parallax.x) < 0.001 &&
     Math.abs(view.parallax.ty - view.parallax.y) < 0.001;
   if (settled){
+    /* 화면이 멈추면 루프 자체를 끈다 — 유휴 상태에서 초당 60~120번 깨어나던 빈 프레임 제거 */
     view.active = false;
     renderer.shadowMap.needsUpdate = true;
     renderer.render(scene, camera);
+    return;
   }
+  if (rafId) return;
+  rafId = requestAnimationFrame(frame);
+}
+
+function frame(t){
+  rafId = 0;
+  loop(t);
 }
 
 function invalidate(n = 1){
@@ -3095,6 +3173,7 @@ function invalidate(n = 1){
     view.active = true;
     lastT = 0;
   }
+  if (!rafId) rafId = requestAnimationFrame(frame);
 }
 
 function resize(){
@@ -3112,6 +3191,48 @@ function resize(){
 }
 
 /* ============================ [8] 시작 ================================== */
+
+/* 부팅 워밍업 — 진입 순간에 한꺼번에 일어나던 GPU 준비 작업을 로딩 화면 뒤에서 끝낸다.
+   ① 장면의 모든 재질 프로그램을 미리 컴파일 (renderer.compile)
+   ② 아직 열리지 않은 부스의 내부·문까지 한 프레임 그려 텍스처를 GPU 에 올린다
+   → 부스를 누른 직후 첫 프레임이 멈칫하던 현상(셰이더 컴파일·텍스처 업로드 블로킹) 제거 */
+function prewarmGPU(){
+  const t0 = performance.now();
+  const culled = [], vis = [];
+  scene.traverse(o => {
+    if (o.isMesh || o.isPoints || o.isLine || o.isSprite){
+      culled.push(o, o.frustumCulled);
+      o.frustumCulled = false;       // 카메라 밖 재질·텍스처까지 한 번에 준비
+    }
+  });
+  booths.forEach(bt => {
+    vis.push(bt.group, bt.group.visible); bt.group.visible = true;
+    if (bt.inner){ vis.push(bt.inner, bt.inner.visible); bt.inner.visible = true; }
+    const piv = bt.door && bt.door.userData.pivots;
+    if (piv) piv.forEach(p => { vis.push(p.pivot, p.pivot.visible); p.pivot.visible = true; });
+  });
+
+  /* 워밍업 그려보기는 작은 뷰포트로 — 셰이더·텍스처 준비는 해상도와 무관하고
+     로딩 화면 뒤에서 큰 화면을 두 번 그리면 저사양 폰에서 첫 진입만 느려진다 */
+  const w0 = Math.max(1, window.innerWidth), h0 = Math.max(1, window.innerHeight);
+  const pr0 = renderer.getPixelRatio();
+  renderer.setPixelRatio(1);
+  renderer.setSize(320, 200, false);
+  camera.aspect = 320 / 200;
+  camera.updateProjectionMatrix();
+
+  renderer.compile(scene, camera);
+  renderer.render(scene, camera);
+
+  renderer.setPixelRatio(pr0);
+  renderer.setSize(w0, h0, false);
+  camera.aspect = w0 / h0;
+  camera.updateProjectionMatrix();
+
+  for (let i = 0; i < culled.length; i += 2) culled[i].frustumCulled = culled[i + 1];
+  for (let i = 0; i < vis.length; i += 2) vis[i].visible = vis[i + 1];
+  return Math.round(performance.now() - t0);
+}
 
 function boot(){
   cacheEls();
@@ -3133,7 +3254,9 @@ function boot(){
   camera.updateProjectionMatrix();
 
   el.bootBar.style.transform = 'scaleX(.62)';
-  el.bootTx.innerHTML = '스튜디오 라이팅 중 <b>02</b>';
+  el.bootTx.innerHTML = '셰이더·텍스처 준비 중 <b>02</b>';
+  /* 이 작업이 끝난 뒤에 로딩 화면을 걷어야 진입하자마자 뻣뻣해지지 않는다 */
+  const warmMs = prewarmGPU();
 
   const key = (location.hash || '').replace('#', '');
   const idx = BOOTHS.findIndex(b => b.key === key);
@@ -3160,8 +3283,14 @@ function boot(){
     invalidate(3);
   }, 380);
 
-  requestAnimationFrame(loop);
+  rafId = requestAnimationFrame(loop);
+  window.__showroomWarm = warmMs;
 
+  /* 웹폰트가 늦게 붙으면 제목·이름표 높이가 바뀐다 — 붙은 뒤 한 번 다시 재어
+     라벨 위치와 카메라 여백을 실제 화면에 맞춘다 (로딩 직후 1회) */
+  const settleUI = () => { measureUI(true); invalidate(3); };
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(settleUI).catch(() => {});
+  setTimeout(settleUI, 1200);
   /* 디버그 · 캡처용 */
   window.__showroom = {
     scene, camera, renderer, view, booths, BOOTHS, world,
