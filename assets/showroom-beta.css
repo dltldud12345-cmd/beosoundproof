@@ -67,9 +67,10 @@ img{display:block;max-width:100%}
 /* 비네트 — 화면 가장자리를 살짝 눌러 시선을 무대에 모은다 */
 .world::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;
   background:radial-gradient(118% 92% at 50% 46%,rgba(0,0,0,0) 44%,rgba(0,0,0,.30) 78%,rgba(0,0,0,.60) 100%)}
-/* 필름 그레인 — 어두운 그라데이션 띠(밴딩)와 플랫한 느낌을 줄인다 */
-.world::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;opacity:.055;
-  mix-blend-mode:overlay;
+/* 필름 그레인 — 어두운 그라데이션 띠(밴딩)와 플랫한 느낌을 줄인다.
+   mix-blend-mode 는 캔버스 전체를 매 프레임 한 번 더 합성해야 해서 아이패드에서 프레임을
+   크게 깎는다 — 같은 결을 일반 합성(저투명)으로 유지한다 (2026-12-07) */
+.world::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;opacity:.03;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E")}
 
 /* ---------------- 상단 바 ---------------- */
@@ -152,8 +153,8 @@ body.booth-open .plates{opacity:0;pointer-events:none}
   border:1px solid var(--line-gold);
   border-radius:var(--r);
   box-shadow:0 20px 44px -26px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.06);
-  -webkit-backdrop-filter:blur(9px) saturate(120%);
-  backdrop-filter:blur(9px) saturate(120%);
+  /* 배경 블러 없음 — 캔버스 위에서 매 프레임 다시 블러되면 아이패드 Safari 합성기가
+     프레임을 통째로 잃는다. 판은 이미 90~94% 불투명이라 시각 차이가 없다 (2026-12-07) */
   transform:translate(-50%,-100%);
   transition:border-color .25s,background .25s,box-shadow .25s,opacity .3s;
   will-change:transform;
@@ -211,9 +212,7 @@ body.booth-open .plates{opacity:0;pointer-events:none}
   display:flex;flex-direction:column;align-items:flex-start;gap:5px;
   padding:11px 16px 12px;min-width:132px;
   border:1px solid rgba(201,164,90,.30);border-radius:var(--r);
-  background:linear-gradient(180deg,rgba(16,14,12,.9),rgba(7,6,5,.93));
-  -webkit-backdrop-filter:blur(14px) saturate(120%);
-  backdrop-filter:blur(14px) saturate(120%);
+  background:linear-gradient(180deg,rgba(16,14,12,.93),rgba(7,6,5,.95));
   color:var(--paper);
   text-align:left;
   transition:background .22s,border-color .22s,transform .22s,color .22s;
@@ -238,8 +237,7 @@ body.booth-open .plates{opacity:0;pointer-events:none}
   display:flex;flex-direction:column;justify-content:center;gap:4px;
   padding:10px 15px 11px;min-width:118px;
   border:1px dashed rgba(201,164,90,.42);border-radius:var(--r);
-  background:rgba(10,9,8,.55);
-  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  background:rgba(10,9,8,.62);
   transition:border-color .2s,background .2s,transform .2s;
 }
 .custom-link .n{font-size:9px;font-weight:800;letter-spacing:.2em;color:var(--gold-hi)}
@@ -252,8 +250,7 @@ body.booth-open .plates{opacity:0;pointer-events:none}
 .all-btn{
   display:inline-flex;align-items:center;gap:8px;
   padding:0 18px;border:1px solid rgba(201,164,90,.26);border-radius:var(--r);
-  background:linear-gradient(180deg,rgba(16,14,12,.9),rgba(7,6,5,.93));
-  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  background:linear-gradient(180deg,rgba(16,14,12,.93),rgba(7,6,5,.95));
   font-size:11.5px;font-weight:800;letter-spacing:.06em;color:var(--paper-dim);
   transition:background .2s,color .2s,border-color .2s,opacity .2s;
 }
@@ -269,9 +266,7 @@ body.booth-open .plates{opacity:0;pointer-events:none}
   overflow:auto;overscroll-behavior:contain;
   padding:22px 22px 20px;
   border:1px solid rgba(201,164,90,.32);border-radius:var(--r);
-  background:linear-gradient(180deg,rgba(16,14,12,.94),rgba(7,6,5,.96));
-  -webkit-backdrop-filter:blur(20px) saturate(130%);
-  backdrop-filter:blur(20px) saturate(130%);
+  background:linear-gradient(180deg,rgba(16,14,12,.96),rgba(7,6,5,.97));
   color:var(--paper);
   box-shadow:0 34px 80px -34px rgba(0,0,0,.9);
   transform:translateX(16px);opacity:0;
@@ -345,7 +340,7 @@ body.booth-open .plates{opacity:0;pointer-events:none}
   transform:none;
   display:flex;align-items:center;gap:8px;
   padding:7px 13px 6px;border:1px solid rgba(201,164,90,.18);border-radius:999px;
-  background:rgba(8,7,6,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  background:rgba(8,7,6,.68);
   font-size:10.5px;font-weight:700;letter-spacing:.1em;color:rgba(243,237,225,.62);
   white-space:nowrap;pointer-events:none;
   text-shadow:0 1px 12px rgba(0,0,0,.9);

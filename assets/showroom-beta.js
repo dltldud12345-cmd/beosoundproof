@@ -2311,6 +2311,131 @@ function layoutBooths(){
   world.bounds = box3;
 }
 
+/* ---------- 정적 지오메트리 병합 (드로우콜 감소) ----------
+   아이패드 Safari 는 WebGL 드로우콜 하나에 드는 비용이 커서, 같은 재질·같은 그림자
+   설정의 정적 메시를 하나로 합치면 프레임이 눈에 띄게 가벼워집니다. 문·앞벽·내부처럼
+   개별로 움직이거나 투명도가 바뀌는 것은 건드리지 않습니다(2026-12-07). */
+function matSignature(m){
+  return [m.type, m.color ? m.color.getHexString() : '',
+    m.roughness != null ? m.roughness.toFixed(2) : '',
+    m.metalness != null ? m.metalness.toFixed(2) : '',
+    m.map ? m.map.uuid : '',
+    m.emissive ? m.emissive.getHexString() : '',
+    m.emissiveIntensity != null ? m.emissiveIntensity.toFixed(2) : '',
+    (m.opacity != null ? m.opacity.toFixed(2) : ''), m.side, m.blending].join('|');
+}
+
+/* position·normal·uv 만 남겨 서로 다른 지오메트리를 이어붙일 수 있게 */
+function bakeGeometry(src, matrix){
+  const g = src.index ? src.toNonIndexed() : src.clone();
+  const n = g.attributes.position.count;
+  if (!g.attributes.normal){
+    g.computeVertexNormals();
+  }
+  if (!g.attributes.uv){
+    g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
+  }
+  const out = new THREE.BufferGeometry();
+  for (const k of ['position', 'normal', 'uv']){
+    const a = g.attributes[k];
+    const arr = new Float32Array(a.count * a.itemSize);
+    for (let i = 0; i < a.count; i++){
+      for (let c = 0; c < a.itemSize; c++) arr[i * a.itemSize + c] = a.array[i * a.itemSize + c];
+    }
+    out.setAttribute(k, new THREE.BufferAttribute(arr, a.itemSize));
+  }
+  if (matrix) out.applyMatrix4(matrix);
+  return out;
+}
+
+function concatGeometries(list){
+  let total = 0;
+  list.forEach(g => { total += g.attributes.position.count; });
+  const pos = new Float32Array(total * 3), nor = new Float32Array(total * 3), uv = new Float32Array(total * 2);
+  let p = 0;
+  list.forEach(g => {
+    pos.set(g.attributes.position.array, p * 3);
+    nor.set(g.attributes.normal.array, p * 3);
+    uv.set(g.attributes.uv.array, p * 2);
+    p += g.attributes.position.count;
+  });
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  out.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  out.computeBoundingSphere();
+  return out;
+}
+
+function mergeStatics(root, skipMeshes){
+  if (!root) return 0;
+  root.updateMatrixWorld(true);
+  const toRoot = new THREE.Matrix4().copy(root.matrixWorld).invert();
+  const buckets = new Map();
+  root.traverse(o => {
+    if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh) return;
+    if (skipMeshes && skipMeshes.has(o)) return;
+    if (o.userData.booth !== undefined) return;          // 클릭 히트박스는 그대로
+    if (Array.isArray(o.material)) return;
+    const m = o.material;
+    if (!m || m.transparent || m.visible === false) return;
+    const g = o.geometry;
+    if (!g || !g.attributes || !g.attributes.position) return;
+    if (g.morphAttributes && Object.keys(g.morphAttributes).length) return;
+    if (o.isLine || o.isPoints || o.isSprite) return;
+    const key = matSignature(m) + '|' + (o.castShadow ? 1 : 0) + (o.receiveShadow ? 1 : 0) + '|' + (o.renderOrder || 0);
+    let b = buckets.get(key);
+    if (!b) buckets.set(key, b = { mat: m, cast: o.castShadow, recv: o.receiveShadow, order: o.renderOrder || 0, list: [] });
+    b.list.push(o);
+  });
+
+  let removed = 0;
+  const mm = new THREE.Matrix4();
+  buckets.forEach(b => {
+    if (b.list.length < 2) return;
+    const parts = [];
+    b.list.forEach(o => {
+      mm.multiplyMatrices(toRoot, o.matrixWorld);
+      parts.push(bakeGeometry(o.geometry, mm));
+    });
+    const geo = concatGeometries(parts);
+    parts.forEach(g => g.dispose());
+    const mesh = new THREE.Mesh(geo, b.mat);
+    mesh.castShadow = b.cast;
+    mesh.receiveShadow = b.recv;
+    mesh.renderOrder = b.order;
+    mesh.name = 'merged';
+    b.list.forEach(o => { o.parent && o.parent.remove(o); o.geometry.dispose(); });
+    removed += b.list.length - 1;
+    root.add(mesh);
+  });
+  return removed;
+}
+
+/* 부스·쇼룸 배경의 정적 메시만 합친다 — 문·앞벽·내부·캐릭터·애니메이션 부품은 제외 */
+function mergeStaticWorld(){
+  const removedList = [];
+  booths.forEach(bt => {
+    const skip = new Set();
+    const add = root => { if (root) root.traverse(o => { if (o.isMesh) skip.add(o); }); };
+    add(bt.front);
+    add(bt.inner);
+    (bt.frontParts || []).forEach(m => skip.add(m));
+    if (bt.door && bt.door.userData.pivots){
+      bt.door.userData.pivots.forEach(p => add(p.pivot));
+    }
+    if (bt.rig){
+      ['core'].forEach(k => { if (bt.rig[k]) skip.add(bt.rig[k]); });
+      bt.group && bt.group.traverse(o => {
+        if (o.isMesh && o.material && (o.material === bt.rig.edgeMat || o.material === bt.rig.guideMat)) skip.add(o);
+      });
+    }
+    removedList.push(mergeStatics(bt.group, skip));
+  });
+  if (world.root) removedList.push(mergeStatics(world.root, null));
+  return removedList.reduce((a, b) => a + b, 0);
+}
+
 /* 쇼룸 전체가 안전 영역에 들어오는 카메라를 계산한다.
    - 부스 3기 + 무대 앞 모서리 + 뒤벽 디퓨저 상단을 프레임에 담는다
    - 상·하단 UI(인트로·독)를 피해 거리(d)를 반복 보정 */
@@ -2826,7 +2951,7 @@ function buildPlates(){
 }
 
 function updatePlates(){
-  const wrap = document.getElementById('plates');
+  const wrap = el.wrap || (el.wrap = document.getElementById('plates'));
   if (!wrap) return;
   /* 숨길 때는 DOM 을 읽기 전에 빠져나간다 */
   const show = view.mode === 'overview' && view.p < 0.35;
@@ -2929,9 +3054,14 @@ function updatePlates(){
 
   items.forEach(it => {
     const tr = it.below ? 'translate(-50%, 0)' : 'translate(-50%, -100%)';
-    it.el.style.transform = `${tr} translate(${it.x.toFixed(1)}px, ${it.y.toFixed(1)}px)`;
-    it.el.style.left = '0px';
-    it.el.style.top = '0px';
+    /* 같은 자리면 DOM 을 다시 쓰지 않는다 — 스타일 재계산·합성 비용을 아낀다 */
+    const lp = it.el.__lp;
+    if (!lp || Math.abs(lp[0] - it.x) > 0.4 || Math.abs(lp[1] - it.y) > 0.4 || lp[2] !== tr){
+      it.el.style.transform = `${tr} translate(${it.x.toFixed(1)}px, ${it.y.toFixed(1)}px)`;
+      it.el.style.left = '0px';
+      it.el.style.top = '0px';
+      it.el.__lp = [it.x, it.y, tr];
+    }
   });
 }
 
@@ -3189,6 +3319,41 @@ let lastT = 0;
 let clockT = 0;
 let shadowP = -1;
 let rafId = 0;
+
+/* ---------- 적응형 해상도 (터치 기기) ----------
+   기기·화면·발열 상태에 따라 같은 3D 도 실제 프레임 예산이 다르다. 프레임 시간을
+   재서 20ms 를 넘으면 그리기 해상도를 한 단계 낮추고(최저 0.68배), 여유가 생기면
+   다시 올린다. 정지 화면은 항상 최상 해상도로 그려 화질을 지키고, 움직이는 동안만
+   부드러움을 우선한다 → 기기별로 자동으로 맞춰지므로 "아직 버벅인다"가 반복되지 않는다.
+   (2026-12-07 대표님 "태블릿 아직 버벅이던데") */
+let renderScale = 1;
+let scaleAcc = 0, scaleN = 0, scaleCool = 0;
+function applyRenderScale(){
+  if (!renderer) return;
+  const base = Math.min(window.devicePixelRatio || 1, pixelRatioCap());
+  renderer.setPixelRatio(Math.max(0.75, base * renderScale));
+  renderer.setSize(window.innerWidth, window.innerHeight, false);
+  camera.aspect = window.innerWidth / Math.max(1, window.innerHeight);
+  camera.updateProjectionMatrix();
+  /* setSize 는 드로잉 버퍼를 비운다 — 바로 한 장 다시 그려 검은 화면이 남지 않게 */
+  invalidate(2);
+}
+function adaptResolution(dtMs){
+  if (!isTouchDevice()) return;
+  if (/noadapt/.test(location.search)) return;   // QA — 배율 고정
+  if (scaleCool > 0){ scaleCool -= dtMs; return; }
+  scaleAcc += dtMs; scaleN++;
+  if (scaleAcc < 900) return;              // 약 1초 동안 평균으로 판단
+  const avg = scaleAcc / scaleN;
+  scaleAcc = 0; scaleN = 0;
+  if (avg > 20 && renderScale > 0.70){
+    renderScale = Math.max(0.68, renderScale - 0.16);
+    scaleCool = 1400; applyRenderScale();
+  } else if (avg < 13 && renderScale < 1){
+    renderScale = Math.min(1, renderScale + 0.08);
+    scaleCool = 2200; applyRenderScale();
+  }
+}
 /* 루프 — 화면이 움직이는 동안만 프레임을 돌리고, 멈추면 루프를 끝낸다(demand 렌더).
    스케줄링은 rAF 콜백(frame)이, 그리기는 loop 가 나눠 담는다 — 그리기가 오래 걸린
    프레임 뒤에 예약된 rAF 가 이미 대기 중이면 이번 틱은 건너뛰어 프레임이 몰아서
@@ -3196,10 +3361,12 @@ let rafId = 0;
 function loop(t){
   rafId = 0;
   const now = t || performance.now();
-  const dt = Math.min(0.05, (now - (lastT || now)) / 1000);
+  const rawDt = now - (lastT || now);
+  const dt = Math.min(0.05, rawDt / 1000);
   lastT = now;
   if (!view.active) return;
   clockT += dt;
+  adaptResolution(rawDt);
 
   view.p += (view.pTarget - view.p) * (1 - Math.exp(-dt * 5.2));
   if (Math.abs(view.pTarget - view.p) < 0.0012) view.p = view.pTarget;
@@ -3226,7 +3393,7 @@ function loop(t){
 
   /* 그림자 맵은 문이 움직일 때만 다시 그린다 — 정지 화면 비용 절감
      (전환 중에도 매 프레임이 아니라 문짝 각도가 눈에 띄게 바뀔 때만 갱신) */
-  if (Math.abs(view.p - shadowP) > 0.02){
+  if (Math.abs(view.p - shadowP) > 0.06){
     renderer.shadowMap.needsUpdate = true;
     shadowP = view.p;
   }
@@ -3266,7 +3433,7 @@ function invalidate(n = 1){
 
 function resize(){
   const w = window.innerWidth, h = window.innerHeight;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, pixelRatioCap()));
+  renderer.setPixelRatio(Math.max(0.75, Math.min(window.devicePixelRatio || 1, pixelRatioCap()) * renderScale));
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
@@ -3328,6 +3495,8 @@ function boot(){
   makeScene();
   buildWorld();
   layoutBooths();
+  const mergedN = mergeStaticWorld();
+  window.__showroomMerged = mergedN;   // QA — 병합으로 줄어든 메시 수
   buildPlates();
   resize();
   bindUI();
@@ -3382,6 +3551,9 @@ function boot(){
   /* 디버그 · 캡처용 */
   window.__showroom = {
     scene, camera, renderer, view, booths, BOOTHS, world,
+    /* QA — 적응형 해상도 배율 고정 (1 = 최대) */
+    setRenderScale(v){ renderScale = Math.max(0.6, Math.min(1, v)); applyRenderScale(); return { scale: renderScale, pr: renderer.getPixelRatio() }; },
+    getRenderScale(){ return { scale: renderScale, pr: renderer.getPixelRatio(), w: renderer.domElement.width, h: renderer.domElement.height }; },
     go: i => setBooth(i), all: setOverview,
     /* 전환 중간 프레임 검수용 — p 를 고정해 한 장면을 그린다 */
     snapP(i, p){

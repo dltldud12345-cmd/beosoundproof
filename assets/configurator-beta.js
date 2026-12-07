@@ -3489,8 +3489,32 @@ function buildRailHead(warm, trackMat){
   halo.rotation.x = -Math.PI / 2; halo.position.y = -0.052; halo.renderOrder = 3; head.add(halo);
   return head;
 }
-function buildLights(plan){
-  const w = plan.w;
+/* ---- 조명 예산 (2026-12-07) ----
+   레일등·COB 는 헤드마다 실제 SpotLight 를 하나씩 만들어, 1500×1800 기준으로도
+   스팟이 10기를 넘습니다. 벽면 빛 웅덩이·헤일로·빛기둥은 이미 평면(additive)으로
+   그려져 있으므로, 실제 조명은 같은 간격으로 솎아 내도 화면이 거의 그대로입니다.
+   아이패드 Safari 는 프래그먼트마다 모든 조명을 계산해 프레임이 크게 떨어집니다. */
+function pruneBoothSpots(){
+  const spots = [];
+  booth.traverse(o => { if (o.isSpotLight) spots.push(o); });
+  const railLike = spots.filter(s => s.intensity >= TUNE.rail * 0.9 || s.intensity >= TUNE.cob * 0.9);
+  const budget = isTouchDevice() ? 5 : 10;
+  if (railLike.length <= budget) return;
+  /* 광원이 몰려 있는 쪽만 남기는 게 아니라, 높이·방향을 고려해 균등 간격으로 고름 */
+  railLike.sort((a, b) => (a.position.x - b.position.x) || (a.position.z - b.position.z));
+  const keep = new Set();
+  const step = railLike.length / budget;
+  for (let i = 0; i < budget; i++) keep.add(railLike[Math.min(railLike.length - 1, Math.round(i * step))]);
+  railLike.forEach(s => {
+    if (keep.has(s)) return;
+    s.visible = false;
+    if (s.parent) s.parent.remove(s);
+    if (s.target && s.target.parent) s.target.parent.remove(s.target);
+  });
+  window.__cfgSpotsPruned = railLike.length - keep.size;
+}
+
+function buildLights(plan){  const w = plan.w;
   const group = plan.group;
   booth.add(group);
   booth.updateMatrixWorld(true);
@@ -4115,6 +4139,7 @@ function rebuild(){
     parts.ceilWash.intensity = state.ledTemp === '6500' ? 0.44 : 0.42;
   }
   buildLights(plan);
+  pruneBoothSpots();
 
   // 콘센트 · 스위치
   if (walls[slatName]){
@@ -5846,7 +5871,7 @@ function onResize(){
     const dpr = Math.min(window.devicePixelRatio || 1, pixelRatioCap());
     const cap = (isSmall() || touch) ? 3.0e6 : 5.6e6;
     const pr = Math.min(dpr, Math.sqrt(cap / (w * h)));
-    renderer.setPixelRatio(Math.max(1, pr));
+    renderer.setPixelRatio(Math.max(0.75, Math.max(1, pr) * renderScale));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
@@ -5868,6 +5893,39 @@ let frameQueue = 0;      // 남은 렌더 횟수 — 1회성 갱신이 늦게 �
 let shadowDirty = true;  // 다음 렌더에서 그림자맵을 다시 계산할지
 let visChanged = false;
 let labAnimUntil = 0;    // 이 시각까지는 캐릭터 자세를 이어서 그립니다
+
+/* ---------- 적응형 해상도 (터치 기기) ----------
+   기기·발열 상태에 따라 렌더 예산이 다르다. 움직이는 동안 프레임 시간이 20ms 를 넘으면
+   그리기 해상도를 낮추고(최저 0.7배), 여유가 생기면 되돌립니다. 멈추면 다시 최상 해상도로
+   한 장 그려 화질을 지킵니다 (2026-12-07 대표님 "태블릿 아직 버벅이던데"). */
+let renderScale = 1;
+let scaleAcc = 0, scaleN = 0, scaleCool = 0;
+function applyRenderScale(){
+  const w = stageEl.clientWidth, h = stageEl.clientHeight;
+  if (!w || !h || !renderer) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, pixelRatioCap());
+  const cap = (isSmall() || isTouchDevice()) ? 3.0e6 : 5.6e6;
+  const pr = Math.min(dpr, Math.sqrt(cap / (w * h)));
+  renderer.setPixelRatio(Math.max(0.75, Math.max(1, pr) * renderScale));
+  renderer.setSize(w, h, false);
+  invalidate(2);
+}
+function adaptResolution(dtMs){
+  if (!isTouchDevice()) return;
+  if (/noadapt/.test(location.search)) return;
+  if (scaleCool > 0){ scaleCool -= dtMs; return; }
+  scaleAcc += dtMs; scaleN++;
+  if (scaleAcc < 900) return;
+  const avg = scaleAcc / scaleN;
+  scaleAcc = 0; scaleN = 0;
+  if (avg > 20 && renderScale > 0.72){
+    renderScale = Math.max(0.70, renderScale - 0.16);
+    scaleCool = 1400; applyRenderScale();
+  } else if (avg < 13 && renderScale < 1){
+    renderScale = Math.min(1, renderScale + 0.08);
+    scaleCool = 2200; applyRenderScale();
+  }
+}
 
 /* 화면을 다시 그려야 할 때 한 번 부릅니다. frames 를 2로 주면 레이아웃·텍스처가
    한 박자 늦게 반영되는 경우까지 덮습니다. */
@@ -5912,6 +5970,7 @@ function frame(nowT){
   const dt = Math.min(120, Math.max(1, nowT - lastTick));
   lastTick = nowT;
   tickDt = dt;
+  adaptResolution(dt);
   let moving = false;
   if (camAnim){
     const t = Math.min(1, (nowT - camAnim) / 900);
