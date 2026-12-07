@@ -399,6 +399,12 @@
     out.note = out.rest.join("\n").trim();
     return out;
   }
+  /* 메모 태그 한 줄 값 — [창문] · [조명] 처럼 접수 메모에만 있는 사양을 문서에 그대로 쓴다 */
+  function memoField(q, label){
+    var l = String(label).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    var m = String((q && q.memo) || "").match(new RegExp("\\[" + l + "\\]\\s*([^\\n\\r]+)"));
+    return m ? m[1].trim() : "";
+  }
   function isNewBooth(q){ return String(q.brand || "").indexOf("[신규부스]") === 0; }
   function effectiveQuote(q){ var ov = pipeOf(q.id).ov; return ov ? Object.assign({}, q, ov) : q; }
   function installOf(q){
@@ -480,6 +486,18 @@
     return out.join(" · ");
   }
 
+  /* 대표 승인 — 기기 저장(pipe.appr) 우선, 없으면 메모 [승인]/[결제링크] 태그 */
+  function apprOf(q){
+    var a = pipeOf(q.id).appr;
+    return (a && typeof a === "object") ? a : null;
+  }
+  function payLinkOf(q){
+    var p = pipeOf(q.id);
+    if (p.payLink) return String(p.payLink);
+    var m = String(q.memo || "").match(/\[결제링크\]\s*(https?:\/\/\S+)/);
+    return m ? m[1] : "";
+  }
+
   function buildInfo(q){
     q = effectiveQuote(q);
     var pm = parseMemo(q.memo), sim = pm.sim || {};
@@ -497,6 +515,8 @@
       contract: contract,
       install: inst.date,
       pay: payOf(q),
+      appr: apprOf(q),
+      payLink: payLinkOf(q),
       stage: stageOf(q),
       simUrl: simUrlOf(q), bpUrl: bpUrlOf(q)
     };
@@ -653,12 +673,12 @@
     var doorPos = sim.door ? (DOOR_LABEL[sim.door] || sim.door) : "정면 오른쪽";
     var winTxt = (sim.win && sim.win !== "none")
       ? (WIN_LABEL[sim.win] || sim.win) + (sim.wp ? " · " + (WALL_LABEL[sim.wp] || sim.wp) + " 벽" : "")
-      : "오른쪽 벽 800 × 800 ㎜";
-    var light = sim.light === "rail_u" ? "레일등 ㄷ자" : (sim.light === "rail" ? "레일등" : "천장 클라우드 중앙등");
-    var ab = sim.ab ? (ARTBOARD_LABEL[sim.ab] || sim.ab) : "라이트 오크";
-    var sl = sim.sl ? (SLAT_LABEL[sim.sl] || sim.sl) : "내추럴 오크";
+      : (memoField(i.q, "창문") || "오른쪽 벽 800 × 800 ㎜");
+    var light = sim.light === "rail_u" ? "레일등 ㄷ자" : (sim.light === "rail" ? "레일등" : (memoField(i.q, "조명") || "천장 클라우드 중앙등"));
+    var ab = (sim.ab ? (ARTBOARD_LABEL[sim.ab] || sim.ab) : "") || memoField(i.q, "아트보드 3면") || "라이트 오크";
+    var sl = (sim.sl ? (SLAT_LABEL[sim.sl] || sim.sl) : "") || memoField(i.q, "라인타공 1면") || "내추럴 오크";
     var slFace = sim.sp === "left" ? "좌측" : (sim.sp === "right" ? "우측" : "후면");
-    var fl = sim.fl ? (FLOOR_LABEL[sim.fl] || sim.fl) : "멜로우 오크";
+    var fl = (sim.fl ? (FLOOR_LABEL[sim.fl] || sim.fl) : "") || memoField(i.q, "바닥마감재") || "멜로우 오크";
     var money = i.money;
     return ''
       + '<tr><th>등급</th><td><b>' + esc(i.grade || "—") + '</b></td></tr>'
@@ -671,13 +691,15 @@
       + '<tr><th>내부 마감</th><td><b>아트보드 ' + esc(ab) + '</b><span class="tail">라인타공 ' + esc(slFace) + ' 1면</span></td></tr>'
       + '<tr><th>바닥</th><td><b>강화마루 ' + esc(fl) + '</b></td></tr>'
       + '<tr><th>외부 마감</th><td><b>화이트 판넬 · 백색 4전 몰딩</b></td></tr>'
-      + '<tr><th>결제 방법</th><td><b>' + esc(i.pay || "협의") + '</b><span class="tail">' + (i.pay === "카드결제" ? "페이히어 링크 발송 · 계약금·잔금 동일" : (i.pay === "현금결제" ? "부가세 0원" : "계좌 입금 · 증빙 요청 시 발행")) + '</span></td></tr>'
-      + '<tr><th>계약 금액</th><td><b>' + won0(money.total) + '</b><span class="tail">부가세 포함' + (money.deposit !== "" ? ' · 계약금 ' + won(money.deposit) : '') + (money.balance != null ? ' · 잔금 ' + won(money.balance) : '') + '</span></td></tr>';
+      + '<tr><th>결제 방법</th><td><b>' + esc(i.pay || "협의") + '</b><span class="tail">' + (i.payLink ? "스마트스토어 결제 링크 · 계약금·잔금 동일" : (i.pay === "카드결제" ? "페이히어 링크 발송 · 계약금·잔금 동일" : (i.pay === "현금결제" ? "부가세 0원" : "계좌 입금 · 증빙 요청 시 발행"))) + '</span></td></tr>'
+      + '<tr><th>계약 금액</th><td><b>' + won0(money.total) + '</b><span class="tail">부가세 포함' + (money.deposit !== "" ? ' · 계약금 ' + won(money.deposit) : '') + (money.balance != null ? ' · 잔금 ' + won(money.balance) : '') + '</span>'
+      + (i.appr && i.appr.disc ? '<span class="tail">정가 ' + won0(i.appr.list) + ' · ' + esc(i.appr.label || "대표 특별 할인") + ' −' + won0(i.appr.disc) + '</span>' : '') + '</td></tr>';
   }
 
   /* ---------- 01 웰컴 ---------- */
   function payNoteOf(i){
     var bal = (i.money.balance != null ? won0(i.money.balance) : "잔금") + "은 시공 당일 검수 확인 후 결제합니다. ";
+    if (i.payLink) return "카드·할부 결제는 스마트스토어 결제 링크(" + i.payLink + ")로 안내드립니다. 링크에서 카드·할부(개월)를 고르실 수 있고, 계약금과 잔금 모두 같은 링크로 결제합니다. " + bal;
     if (i.pay === "카드결제") return "카드결제는 페이히어(PayHere) 비대면 결제 링크를 " + SUPPLIER_TEL + " 문자로 보내드리며, 계약금과 잔금 모두 같은 방식으로 결제합니다. " + bal;
     if (i.pay === "현금결제") return "현금결제로 진행되어 부가세가 청구되지 않습니다. 세금계산서·현금영수증은 요청하실 때 발행합니다. " + bal;
     return "입금 계좌는 베오방음(기업은행) 301-115608-04-019 입니다. 세금계산서·현금영수증은 요청하실 때 발행합니다. " + bal;

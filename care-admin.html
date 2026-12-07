@@ -162,6 +162,12 @@
   .step input[type="datetime-local"]{
     border:1px solid var(--line);border-radius:8px;background:#fff;padding:3px 6px;font-size:11.5px;font-weight:700;color:var(--ink2);
   }
+  .step.focus{outline:2px solid var(--accent);outline-offset:2px;box-shadow:0 0 0 4px var(--accent-t)}
+  /* 대표 승인 결과 (정가 → 특별할인 → 확정가 · 결제수단) */
+  .apxrow{background:#F1FAF7;border-color:#BFE3DA}
+  .apxrow .lab{color:var(--accent-d)}
+  .apxrow b{font-variant-numeric:tabular-nums}
+  .apxrow .pm{font-size:11px;font-weight:800;color:var(--accent-d);background:#fff;border:1px solid #BFE3DA;border-radius:999px;padding:2px 8px;white-space:nowrap}
   .step .acts{grid-column:3;grid-row:1 / span 2;display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end;align-items:center}
   .abtn{
     display:inline-flex;align-items:center;justify-content:center;gap:4px;
@@ -255,7 +261,7 @@
   var CARE_KEY  = "beo-care-v1";
   var CAP_KEY   = "beo-pipeline-db-cap";
   var DOC_URL   = "care-doc.html";
-  var V         = "20261206a";
+  var V         = "20261207a";
 
   /* 관리자 admin.html 과 같은 진행 단계 (화면 5단계 ↔ DB status 3종) */
   var STAGES = [
@@ -493,6 +499,21 @@
     }
     return { date: validDay(date) ? date : "", time: time };
   }
+  /* 대표 승인 결과 — 기기 저장(pipe.appr) 우선, 없으면 메모 [승인] 태그 */
+  function apprOf(q){
+    var a = pipeOf(q.id).appr;
+    return (a && typeof a === "object") ? a : null;
+  }
+  function apprMemoOf(q){
+    var m = String(q.memo || "").match(/\[승인\]\s*([^\n\r]+)/);
+    return m ? m[1].trim() : "";
+  }
+  function payLinkOf(q){
+    var p = pipeOf(q.id);
+    if (p.payLink) return String(p.payLink);
+    var m = String(q.memo || "").match(/\[결제링크\]\s*(https?:\/\/\S+)/);
+    return m ? m[1] : "";
+  }
   function payOf(q){
     var p = pipeOf(q.id);
     if (Object.prototype.hasOwnProperty.call(p, "pay")) return normalizePay(p.pay);
@@ -671,6 +692,9 @@
       install: inst,
       money: money,
       pay: payOf(e),
+      appr: apprOf(e),
+      apprMemo: apprMemoOf(e),
+      payLink: payLinkOf(e),
       created: e.created_at,
       memo: pm.note,
       sim: sim
@@ -691,6 +715,20 @@
       if (i.grade || i.size) lines.push("· 확정 사양 — " + [i.grade, i.size].filter(Boolean).join(" / "));
       lines.push("· 설치 예정 — " + instTxt);
       if (i.money.total !== "") lines.push("· 계약 금액 — " + won(i.money.total) + " (부가세 포함)" + (i.money.deposit !== "" ? " · 계약금 " + won(i.money.deposit) : ""));
+      /* 대표 승인에서 정한 결제수단 하나만 안내한다 — 계좌입금(수수료 없음) 또는 카드·할부(스마트스토어 링크) */
+      if (i.appr && i.appr.final){
+        if (i.appr.disc) lines.push("· " + (i.appr.label || "대표 특별 할인") + " 반영 — 정가 " + won(i.appr.list) + " → 확정 " + won(i.appr.final));
+        if (i.appr.pm === "card"){
+          lines.push("");
+          lines.push("· 카드·할부 — 스마트스토어 결제 링크");
+          lines.push("  " + (i.payLink || i.appr.link || ""));
+          lines.push("  링크에서 카드·할부(개월)를 골라 계약금을 결제해 주세요. 잔금도 같은 링크에서 결제합니다.");
+        } else if (i.appr.pm === "acct"){
+          lines.push("");
+          lines.push("· 계좌입금 (수수료 없음) — 베오방음(기업은행) 301-115608-04-019");
+          lines.push("  계약금 입금이 확인되면 예약이 확정됩니다.");
+        }
+      }
       if (i.addr) lines.push("· 현장 — " + i.addr);
       lines.push("");
       lines.push("시공 전까지 엘리베이터 반입, 주차, 부스 자리 정리만 미리 확인해 주시면 됩니다.");
@@ -802,7 +840,8 @@
     dueOnly: false,
     query: "",
     limit: 30,
-    focusId: ""
+    focusId: "",
+    focusCare: 0
   };
   var app = document.getElementById("app");
 
@@ -949,7 +988,15 @@
     bind();
     if (state.focusId){
       var el = app.querySelector('[data-cid="' + state.focusId + '"]');
-      if (el){ el.classList.add("focus"); el.scrollIntoView({ block: "center" }); }
+      if (el){
+        el.classList.add("focus");
+        var target = el;
+        if (state.focusCare){
+          var st = el.querySelector('[data-care-step="' + state.focusCare + '"]');
+          if (st){ st.classList.add("focus"); target = st; }
+        }
+        target.scrollIntoView({ block: "center" });
+      }
     }
   }
 
@@ -961,7 +1008,7 @@
     var note = isDone
       ? '<span class="ok">✓ 발송 완료</span><input type="datetime-local" data-when="' + esc(q.id) + ':' + care.k + '" value="' + esc(inputFromStamp(doneAt)) + '">'
       : (cs.next === care.k ? '<span style="color:var(--warn)">지금 보낼 차례</span>' : '<span>' + esc(care.when) + ' 기준</span>');
-    return '<div class="step ' + cls + '">'
+    return '<div class="step ' + cls + '" data-care-step="' + care.k + '">'
       + '<div class="n">' + care.code + '</div>'
       + '<div class="t"><b>' + esc(care.title) + '</b><span>' + esc(care.when) + '</span></div>'
       + '<div class="st">' + note + '</div>'
@@ -1001,6 +1048,16 @@
       + '  </div>'
       + '</div>'
       + nowRow
+      + (function(){
+          var a = apprOf(q), memo = apprMemoOf(q);
+          if (!a && !memo) return "";
+          var txt = a
+            ? ("정가 " + won(a.list) + (a.disc ? " → " + (a.label || "대표 특별 할인") + " −" + won(a.disc) : "") + " → 확정 " + won(a.final))
+            : memo;
+          var pm = a ? (a.pm === "card" ? "카드·할부" : "계좌입금") : "";
+          return '<div class="c-now apxrow"><span class="lab">✅ 대표 승인</span><b>' + esc(txt) + '</b>'
+            + (pm ? '<span class="pm">' + esc(pm) + '</span>' : '') + '</div>';
+        })()
       + '<dl class="c-info">'
       + '  <dt>설치 주소</dt><dd>' + (i.addr ? esc(i.addr) + '<a class="lnk" href="' + esc(naverMapUrl(i.addr)) + '" target="_blank" rel="noopener">지도</a>' : '<span style="color:var(--muted)">미기재</span>') + '</dd>'
       + '  <dt>등급 · 규격</dt><dd>' + esc(i.grade || "—") + ' · ' + esc(i.size)
@@ -1013,6 +1070,7 @@
       + '  <a class="abtn" href="' + esc(blueprintUrl(q)) + '" target="_blank" rel="noopener">📐 도면</a>'
       + '  <a class="abtn" href="' + esc(simulatorUrl(q)) + '" target="_blank" rel="noopener">🎨 3D</a>'
       + (phone ? '<a class="abtn" href="sms:' + phone + '">💬 문자</a>' : '')
+      + (i.payLink ? '<a class="abtn" href="' + esc(i.payLink) + '" target="_blank" rel="noopener">💳 결제 링크</a>' : '')
       + '  <a class="abtn" href="' + docUrl(q, cs.next || 3) + '">📄 케어 문서</a>'
       + '  <span class="save' + (savedServer ? " srv" : "") + '">' + (savedServer ? "저장 · Supabase" : "저장 · 이 기기") + '</span>'
       + '</div>'
@@ -1121,6 +1179,9 @@
   (function boot(){
     var m = (location.search || "").match(/[?&]id=([^&]+)/);
     if (m) state.focusId = decodeURIComponent(m[1]);
+    /* admin.html 승인 결과의 “케어 1단계 열기” — 그 고객의 1단계를 펼쳐 보여 준다 */
+    var cm = (location.search || "").match(/[?&]care=(\d)/);
+    if (cm) state.focusCare = Number(cm[1]);
     var key = savedKey();
     if (!key){ renderGate(""); return; }
     renderLoading();
