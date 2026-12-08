@@ -302,6 +302,25 @@
     .ord-step{width:25px;height:27px;font-size:13px}
   }
 
+  /* ---------- 박 사장님 보유 재고 차감 (2026-12-08) ---------- */
+  .ord-tbl.stock-tbl{max-width:680px}
+  .ord-tbl.stock-tbl th:nth-child(2),.ord-tbl.stock-tbl td:nth-child(2){width:56px}
+  .ord-tbl.stock-tbl th:nth-child(3),.ord-tbl.stock-tbl td:nth-child(3){width:76px;text-align:center}
+  .ord-tbl.stock-tbl td:nth-child(3){text-align:center}
+  .ord-tbl.stock-tbl th:nth-child(4),.ord-tbl.stock-tbl td:nth-child(4){width:64px}
+  .ord-tbl.stock-tbl td.qty{font-size:15px;font-weight:800;color:var(--accent-d);text-align:right}
+  .ord-tbl.stock-tbl tr.sub td.qty{color:#8A4517}
+  .ord-tbl.stock-tbl td.nm span.u{font-size:9.5px;font-weight:800;color:#9A948C;margin-left:3px}
+  .ord-stock-sum{margin-top:9px;font-size:10.5px;font-weight:800;color:#1F7A69;background:#E8F1EE;border:1px solid #C9E2DA;border-radius:9px;padding:7px 10px;line-height:1.55}
+  .ord-stock-sum.none{color:var(--muted);background:#fff;border-color:var(--line2);font-weight:700}
+  @media (max-width:600px){
+    .ord-tbl.stock-tbl th:nth-child(2),.ord-tbl.stock-tbl td:nth-child(2){width:44px}
+    .ord-tbl.stock-tbl th:nth-child(3),.ord-tbl.stock-tbl td:nth-child(3){width:60px}
+    .ord-tbl.stock-tbl th:nth-child(4),.ord-tbl.stock-tbl td:nth-child(4){width:52px}
+    .ord-tbl.stock-tbl .ord-in{width:46px}
+    .ord-tbl.stock-tbl td.qty{font-size:14px}
+  }
+
   /* ---------- 몰딩 재단표 (선재단 / 현장 실측 +1mm) ---------- */
   .mold-card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;box-shadow:0 2px 10px rgba(20,23,26,.08)}
   .mold-card .ord-head{background:var(--accent-d)}
@@ -6876,6 +6895,23 @@ function moldCutCardHTML(m, inp){
   </section>`;
 }
 
+/* ---------- 박 사장님 보유 재고 차감 (2026-12-08) ----------
+   대화 원칙: “재고 먼저, 부족분만 주문”. 마블·45t·마루는 박 사장님이 보관 중인 것으로 먼저 대치하고
+   모자란 만큼만 한경희마루에 주문한다 — 7/6(용산 마블 5장 끼움) · 10/9(45티 60장 중 29장 대치 → 31장만 주문) · 11/23 재확인.
+   재고를 0으로 두면 계산이 예전과 똑같다. */
+const STOCK_ROWS = [
+  {id:'mable_ceil',  short:'마블폼 45T 천장', unit:'장'},
+  {id:'mable_wall',  short:'마블폼 45T 외벽', unit:'장'},
+  {id:'mable_inner', short:'마블폼 내벽',     unit:'장'},
+  {id:'mable_floor', short:'마블폼 60T 바닥', unit:'장'},
+  {id:'maru',        short:'강화마루',        unit:'BOX'},
+  {id:'mold_in4',    short:'내부 몰딩 4전',   unit:'개'},
+  {id:'mold_in8',    short:'내부 몰딩 8전',   unit:'개'},
+  {id:'mold_out',    short:'외부 몰딩',       unit:'개'},
+  {id:'ext',         short:'외부 백판 9T',    unit:'장'}
+];
+function stockRaw(id){ return Math.max(0, Number((state.stock || {})[id]) || 0); }
+
 function orderItems(m, inp, bnb, mld){
   const num = v => parseInt(String(v==null?'':v).replace(/[^0-9]/g,''), 10) || 0;
   const bomOf = re => m.bom.find(x=> re.test(x.mat)) || {};
@@ -6907,11 +6943,17 @@ function orderItems(m, inp, bnb, mld){
 /* 한경희마루 발주 문자 — 1차 출고를 빼고 남은(2차) 수량만 */
 function hkmText(m, items, mld){
   const s1 = state.ship1 || {};
-  const rem = id => {
+  const remBase = id => {
     const it = items.find(x=>x.id===id); if(!it) return 0;
     if(it.mode !== 'ship') return it.full;            // 박사장님 공장 재단 품목은 전체 수량 그대로
     return Math.max(0, it.full - Math.min(it.full, Number(s1[id]) || 0));
   };
+  /* 재고 대치 — 나머지에서 박 사장님 보유분을 먼저 빼고, 남은 수량만 주문한다 */
+  const stockOf = id => {
+    const it = items.find(x=>x.id===id); if(!it || it.mode !== 'ship') return 0;
+    return Math.min(remBase(id), stockRaw(id));
+  };
+  const rem = id => Math.max(0, remBase(id) - stockOf(id));
   const hinge = m.doorHinge === 'left' ? '좌경첩' : '우경첩';
   const mcol = mld.innerColor;
   const L = [];
@@ -6936,6 +6978,10 @@ function hkmText(m, items, mld){
   const wn = rem('win'); if(wn) L.push('시창: ' + m.winW + '×' + m.winH + ' ' + wn + '개');
   const ex = rem('ext'); if(ex) L.push('외부 백판: ' + ex + '장');
   L.push('라인타공: ' + ((m.inp && m.inp.slatColor) || '내추럴 오크') + ' · ' + (m.sideName[m.lineFace] || ''));
+  /* 재고로 대치한 품목이 있으면 한 줄로 밝힌다 — 위 수량은 이미 재고를 뺀 주문량 */
+  const subs = STOCK_ROWS.filter(r=> stockOf(r.id) > 0)
+    .map(r=> r.short + ' ' + stockOf(r.id) + r.unit);
+  if(subs.length) L.push('※ 재고 대치(박 사장님): ' + subs.join(' · ') + ' — 위 수량은 재고 뺀 실제 주문량');
   return L.join('\n');
 }
 
@@ -6960,6 +7006,33 @@ function orderCardHTML(m, part){
     </tr>`;
   }).join('');
   const badge = it => `<div class="ord-badge"><b>${it.full}<span style="display:inline;margin-left:2px;font-size:11px;color:#9A948C">${esc(it.unit)}</span></b><span>${esc(it.name)}</span></div>`;
+  /* 보유 재고 차감표 — 나머지에서 재고를 빼면 실제 주문 수량이 된다 (재고 0이면 예전과 같다) */
+  const stockOf2 = id => {
+    const it = shipItems.find(x=> x.id === id); if(!it) return 0;
+    return Math.min(remOf(it), stockRaw(id));
+  };
+  const stockRows = STOCK_ROWS.map(r=>{
+    const it = shipItems.find(x=> x.id === r.id);
+    if(!it) return '';
+    const rem = remOf(it), raw = stockRaw(r.id), used = Math.min(rem, raw), qty = Math.max(0, rem - used);
+    return `<tr class="${used ? 'sub' : ''}">
+      <td class="nm">${esc(r.short)}<span class="u">${r.unit}</span></td>
+      <td class="n" data-srem="${r.id}">${rem}</td>
+      <td class="n"><input class="ord-in" data-stock="${r.id}" inputmode="numeric" value="${raw}" aria-label="${esc(r.short)} 보유 재고"></td>
+      <td class="n qty" data-qty="${r.id}">${qty}</td>
+    </tr>`;
+  }).join('');
+  const stockSum = STOCK_ROWS.filter(r=> stockOf2(r.id) > 0)
+    .map(r=> r.short + ' ' + stockOf2(r.id) + r.unit + (stockRaw(r.id) > stockOf2(r.id) ? '(보유 ' + stockRaw(r.id) + ')' : ''))
+    .join(' · ');
+  const stockBlock = `<div class="ord-block" data-stock-block>
+    <h4>박 사장님 보유 재고 차감 <em>재고 먼저 · 모자란 만큼만 주문 · 0이면 그대로</em></h4>
+    <table class="ord-tbl stock-tbl">
+      <thead><tr><th>자재</th><th>나머지</th><th>보유 재고</th><th>실제 주문</th></tr></thead>
+      <tbody>${stockRows}</tbody>
+    </table>
+    <p class="ord-stock-sum${stockSum ? '' : ' none'}" data-stock-sum>${stockSum ? '재고 대치: ' + esc(stockSum) : '재고를 넣으면 실제 주문 수량이 줄어듭니다 — 지금은 전부 주문(0) 상태입니다'}</p>
+  </div>`;
   const parkItems = refItems.filter(it=> it.owner === 'park');
   const bnbItem = refItems.find(it=> it.owner === 'bnb');
   /* 박사장님 공장 재단 — 참고용이라 페이지 맨 밑으로 따로 내린다 (2026-11-26 대표님 지시) */
@@ -7003,8 +7076,10 @@ function orderCardHTML(m, part){
           <button type="button" class="ord-mini" data-site-del="1">삭제</button>
           <span class="ord-site-state" data-site-state>${esc(siteStateText(m))}</span>
         </div>
-        <p class="ord-note">나머지 = max(0, 전체 − 1차 출고) · 이 표의 품목만 아래 한경희마루 발주 문자에 나머지 수량으로 실립니다 (0인 품목은 빠집니다). 현장 저장은 이 기기 브라우저(localStorage)에 현장명으로 보관합니다.</p>
+        <p class="ord-note">나머지 = max(0, 전체 − 1차 출고) · 이 표의 품목만 아래 한경희마루 발주 문자에 나머지 수량으로 실립니다 (0인 품목은 빠집니다). 아래 <b>보유 재고 차감</b>에 재고를 넣으면 주문 수량에서 먼저 빠집니다. 현장 저장은 이 기기 브라우저(localStorage)에 현장명으로 보관합니다.</p>
       </div>
+
+      ${stockBlock}
 
       <div class="ord-block">
         <h4>몰딩 산출 <em>기준 ${MOLD_LEN}mm · 개구부 가로 −${MOLD_CUT} · 외부 마감 ${mld.exposed}면 ${mld.extTxt}${mld.winOn? ' · 시창 테두리 세로 '+mld.winVLen+'×2 + 가로 '+mld.winHLen+'×2' : ''}</em></h4>
@@ -7085,7 +7160,31 @@ function wireOrder(host, m){
       if(cell){ cell.textContent = rem; cell.classList.toggle('zero', !rem); }
       const inp = host.querySelector('[data-ship1="' + it.id + '"]');
       if(inp && document.activeElement !== inp) inp.value = Number(state.ship1[it.id]) || 0;
+      /* 재고 차감표 — 나머지 · 실제 주문도 같은 값으로 맞춘다 */
+      const srem = host.querySelector('[data-srem="' + it.id + '"]');
+      if(srem){ srem.textContent = rem; srem.classList.toggle('zero', !rem); }
+      const sInp = host.querySelector('[data-stock="' + it.id + '"]');
+      if(sInp){
+        const raw = stockRaw(it.id), used = Math.min(rem, raw);
+        if(document.activeElement !== sInp) sInp.value = raw;
+        const qc = host.querySelector('[data-qty="' + it.id + '"]');
+        if(qc) qc.textContent = Math.max(0, rem - used);
+        const row = sInp.closest('tr'); if(row) row.classList.toggle('sub', used > 0);
+      }
     });
+    const sumEl = host.querySelector('[data-stock-sum]');
+    if(sumEl){
+      const parts = ships.filter(it=> STOCK_ROWS.some(r=> r.id === it.id)).map(it=>{
+        const rem = Math.max(0, it.full - Math.min(it.full, Number(state.ship1[it.id]) || 0));
+        const raw = stockRaw(it.id), used = Math.min(rem, raw);
+        const meta = STOCK_ROWS.filter(r=> r.id === it.id)[0];
+        return used ? meta.short + ' ' + used + meta.unit + (raw > used ? '(보유 ' + raw + ')' : '') : '';
+      }).filter(Boolean);
+      sumEl.textContent = parts.length
+        ? ('재고 대치: ' + parts.join(' · '))
+        : '재고를 넣으면 실제 주문 수량이 줄어듭니다 — 지금은 전부 주문(0) 상태입니다';
+      sumEl.classList.toggle('none', !parts.length);
+    }
     if(pre) pre.textContent = hkmText(m, items, mld);
     host.querySelectorAll('[data-ord-mode]').forEach(b=> b.setAttribute('aria-pressed', String(b.dataset.ordMode === (state.ship1Mode || 'second'))));
     const ms = host.querySelector('[data-ord-mode-state]'); if(ms) ms.textContent = ordModeState();
@@ -7113,6 +7212,16 @@ function wireOrder(host, m){
     });
     inp.addEventListener('change', ()=>{ inp.value = Number(state.ship1[inp.dataset.ship1]) || 0; });
   });
+  /* 박 사장님 보유 재고 — 입력하면 실제 주문 수량·발주 문자에 바로 반영 */
+  host.querySelectorAll('[data-stock]').forEach(inp=>{
+    inp.addEventListener('input', ()=>{
+      const id = inp.dataset.stock;
+      state.stock = Object.assign({}, state.stock || {});
+      state.stock[id] = Math.max(0, Number(String(inp.value).replace(/[^0-9]/g,'')) || 0);
+      repaint();
+    });
+    inp.addEventListener('change', ()=>{ inp.value = stockRaw(inp.dataset.stock); });
+  });
   /* 원클릭 전환 — [2차 마감재 기본] / [1차 초기화(전체 발주)] */
   host.querySelectorAll('[data-ord-mode]').forEach(btn=>{
     btn.addEventListener('click', ()=>{
@@ -7128,7 +7237,7 @@ function wireOrder(host, m){
   if(saveBtn) saveBtn.addEventListener('click', ()=>{
     const name = siteNameOf(m);
     if(!name){ toast('도면 정보의 현장명을 먼저 입력해 주세요'); return; }
-    const rec = { name: name, ship1: Object.assign({}, state.ship1), at: new Date().toISOString() };
+    const rec = { name: name, ship1: Object.assign({}, state.ship1), stock: Object.assign({}, state.stock || {}), at: new Date().toISOString() };
     if(!sitesPut(name, rec)){ toast('저장하지 못했습니다 — 브라우저 저장 공간을 확인해 주세요'); return; }
     repaint();
     toast('이 현장의 1차 출고를 저장했습니다');
@@ -7146,8 +7255,9 @@ function wireOrder(host, m){
       v[it.id] = Math.max(0, Math.min(it.full, raw));
     });
     state.ship1 = v;
+    state.stock = Object.assign({}, rec.stock || {});
     repaint();
-    toast('이 현장의 1차 출고를 불러왔습니다');
+    toast('이 현장의 1차 출고·보유 재고를 불러왔습니다');
   });
   const delBtn = host.querySelector('[data-site-del]');
   if(delBtn) delBtn.addEventListener('click', ()=>{

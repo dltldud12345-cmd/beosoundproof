@@ -237,6 +237,40 @@
   .stage-tag[data-st="reserved"]{background:#F1EEFB;color:#5B3FB8}
   .stage-tag[data-st="done"]{background:var(--ink);color:#fff}
 
+  /* ---------- 🏗️ 제작·현장 진행 · 현장 사전 체크 · 정산 (2026-12-08, 박 사장님 카톡 어휘) ---------- */
+  .prod-tag{font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:6px;background:#EAF1F8;color:#23527C;border:1px solid #C6DAEC;white-space:nowrap}
+  .site-box{margin-top:10px;border:1px solid var(--line);border-radius:13px;background:var(--soft);padding:10px 11px 12px}
+  .site-hd{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}
+  .site-hd b{font-size:12.5px;font-weight:800;color:var(--ink2);letter-spacing:-.01em}
+  .site-hd span{font-size:10.5px;font-weight:700;color:var(--muted)}
+  .site-hd .site-sum{margin-left:auto;font-size:10.5px;font-weight:800;color:var(--accent-d);background:var(--accent-t);border-radius:999px;padding:2px 8px;white-space:nowrap}
+  .prod-bar{display:flex;gap:4px;flex-wrap:wrap;margin-top:8px}
+  .prod-bar .pp{appearance:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 9px;font:inherit;font-size:11.5px;font-weight:800;color:var(--body);cursor:pointer;white-space:nowrap;touch-action:manipulation;letter-spacing:-.02em}
+  .prod-bar .pp.on{background:var(--ink);border-color:var(--ink);color:#fff}
+  .prod-bar .pp:active{transform:translateY(1px)}
+  .site-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:6px;margin-top:9px}
+  .site-row label{display:grid;gap:3px;font-size:10px;font-weight:800;color:var(--muted);letter-spacing:.02em;min-width:0}
+  .site-row select,.site-row input{width:100%;border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 6px;height:34px;font:inherit;font-size:12px;font-weight:700;color:var(--ink2);min-width:0;box-sizing:border-box}
+  .site-row select{-webkit-appearance:none;appearance:none;background-image:linear-gradient(45deg,transparent 50%,#9A948C 50%),linear-gradient(135deg,#9A948C 50%,transparent 50%);background-position:calc(100% - 13px) 15px,calc(100% - 9px) 15px;background-size:4px 4px,4px 4px;background-repeat:no-repeat;padding-right:20px}
+  .site-row select:focus,.site-row input:focus{outline:0;border-color:var(--accent)}
+  .site-sim{margin-top:7px;display:inline-flex;align-items:center;gap:5px;border:1px dashed #BFDCD3;background:#F3FAF7;color:#1F7A69;border-radius:9px;padding:5px 9px;font:inherit;font-size:10.5px;font-weight:800;cursor:pointer;text-align:left;line-height:1.35}
+  .chk-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:9px}
+  .chk{display:flex;align-items:flex-start;gap:6px;padding:6px 8px;border:1px solid var(--line);border-radius:9px;background:#fff;font-size:11.5px;font-weight:800;color:var(--body);cursor:pointer;line-height:1.28;min-width:0}
+  .chk.on{background:var(--accent-t);border-color:#BFDCD3;color:var(--accent-d)}
+  .chk input{width:16px;height:16px;margin:0;flex:0 0 auto;accent-color:var(--accent)}
+  .chk span{min-width:0}
+  .chk small{display:block;font-size:9.5px;font-weight:700;color:var(--muted);letter-spacing:0;line-height:1.3}
+  .chk.on small{color:#4E8C7D}
+  .settle-row{display:flex;gap:5px;flex-wrap:wrap;margin-top:9px;align-items:center;padding-top:9px;border-top:1px dashed var(--line)}
+  .settle-row .st-lbl{font-size:9.5px;font-weight:800;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}
+  .settle-row .st{appearance:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 10px;font:inherit;font-size:11.5px;font-weight:800;color:var(--body);cursor:pointer;white-space:nowrap;touch-action:manipulation}
+  .settle-row .st.on{background:#FFF7E6;border-color:#F2C877;color:#8A5A00}
+  @media (max-width:430px){
+    .chk-grid{grid-template-columns:1fr}
+    .site-row{grid-template-columns:1fr 1fr}
+    .site-row label.site-note-l{grid-column:1 / -1}
+  }
+
   .sim-box{margin-top:10px;border:1px solid #C9E4DC;background:#F3FAF7;border-radius:12px;padding:10px 12px}
   .sim-h{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
   .sim-h b{font-size:12.5px;font-weight:800;color:var(--accent-d)}
@@ -1589,6 +1623,38 @@
   var STAGE_BY_V = {};
   STAGES.forEach(function(s){ STAGE_BY_V[s.v] = s; });
 
+  /* 🏗️ 제작·현장 진행 — 박 사장님 카톡 실무 어휘 그대로 (2026-12-08)
+     위 STAGES(신규→상담중→계약금→예약중→설치 완료)는 ‘영업 접수 단계’이고, 이건 ‘발주·제작·시공이 어디까지 갔나’다.
+     둘은 따로 산다 — DB status·기존 단계·라벨은 손대지 않으므로 예전 데이터·다른 화면과 그대로 호환된다.
+     값은 이 기기 저장(pipe.prod) + 메모 [제작] 태그에 남아 다른 기기·케어 문서도 같이 읽는다. */
+  var PROD_STEPS = [
+    { v: "order", label: "주문" },
+    { v: "out",   label: "출고" },
+    { v: "load",  label: "상차" },
+    { v: "made",  label: "제작완료" },
+    { v: "yard",  label: "야적보관" },
+    { v: "keep",  label: "완료보관" },
+    { v: "build", label: "시공" },
+    { v: "as",    label: "하자" }
+  ];
+  var PROD_BY_V = {};
+  PROD_STEPS.forEach(function(s){ PROD_BY_V[s.v] = s; });
+
+  /* 현장 사전 체크 8항목 — 박 사장님이 카톡으로 실제 물어본 것들
+     (7/1 엘베·계단·필로티·주차·연립 · 7/12 사다리차·피스 35~40 · 11/27 출입신청·전선홀 · 11/28 사무실 비번) */
+  var SITE_CHECKS = [
+    { k: "elv",    label: "엘베·계단 수",      memo: "엘베계단", hint: "엘베 유무 · 타기 전 계단 몇 개" },
+    { k: "piloti", label: "필로티·우천",       memo: "필로티",   hint: "필로티 구조 · 비 예보 시 양중" },
+    { k: "park",   label: "주차·연립",         memo: "주차연립", hint: "주차 공간 · 연립 여부" },
+    { k: "access", label: "출입신청·차량등록",  memo: "출입신청", hint: "아파트 출입신청 · 차량 등록" },
+    { k: "pin",    label: "출입 비밀번호",      memo: "비번",     hint: "현장·사무실 비번 확보" },
+    { k: "ladder", label: "사다리차 시각",      memo: "사다리차", hint: "예: 7:30 도착" },
+    { k: "screw",  label: "피스 35~40mm",     memo: "피스",     hint: "35~40mm 준비" },
+    { k: "wire",   label: "전선홀 마감자재",    memo: "전선홀",   hint: "전선 뽑는 프라스틱 · 구멍 마감" }
+  ];
+  var DOOR_WALLS = ["정면", "좌측", "우측", "후면"];
+  var DOOR_HINGES = ["좌경첩", "우경첩"];
+
   /* ---------- 이 기기 저장 (진행 단계 · 설치 일시) ---------- */
   function readPipe(){
     try { return JSON.parse(localStorage.getItem(PIPE_KEY) || "{}") || {}; } catch (e) { return {}; }
@@ -1631,6 +1697,68 @@
       if (t){ var m = t.match(/^(\d{4}-\d{2}-\d{2})\s*(.*)$/); if (m){ date = m[1]; /* 날짜는 메모 태그에서, 시간은 이 기기에서 넣은 값이 있으면 그 값을 지킨다 */ if (!hasOwn.call(p, "installTime")) time = m[2] || ""; } }
     }
     return { date: date, time: time };
+  }
+
+  /* ---------- 🏗️ 제작·현장 — 읽기(기기 저장 우선, 없으면 메모 태그) ---------- */
+  var hasOwnProp = Object.prototype.hasOwnProperty;
+  function prodOf(q){
+    var p = pipeOf(q.id);
+    if (hasOwnProp.call(p, "prod")) return PROD_BY_V[p.prod] ? p.prod : "";
+    var tag = parseMemo(q.memo).prod;
+    if (tag){
+      var hit = PROD_STEPS.filter(function(s){ return s.label === tag; })[0];
+      if (hit) return hit.v;
+    }
+    return "";
+  }
+  function prodText(v){ return PROD_BY_V[v] ? PROD_BY_V[v].label : ""; }
+  function checksFromTag(tag){
+    var o = {};
+    if (!tag) return o;
+    SITE_CHECKS.forEach(function(c){ if (tag.indexOf(c.memo) >= 0) o[c.k] = 1; });
+    return o;
+  }
+  function siteOf(q){
+    var p = pipeOf(q.id);
+    if (p.chk && typeof p.chk === "object") return p.chk;
+    return checksFromTag(parseMemo(q.memo).site);
+  }
+  function siteCount(checks){
+    return SITE_CHECKS.filter(function(c){ return checks && checks[c.k]; }).length;
+  }
+  /* 메모에는 짧게 — 고객 메모와 같이 2,000자 안에 들어가야 한다 */
+  function siteTagText(checks){
+    var on = SITE_CHECKS.filter(function(c){ return checks && checks[c.k]; });
+    if (!on.length) return "";
+    return on.length + "/8 " + on.map(function(c){ return c.memo; }).join("·");
+  }
+  function doorOf(q){
+    var p = pipeOf(q.id);
+    if (p.door && typeof p.door === "object") return p.door;
+    var tag = parseMemo(q.memo).door;   /* “정면 · 우경첩 · 우측 구석 700” */
+    if (!tag) return { wall: "", hinge: "", note: "" };
+    var bits = tag.split("·").map(function(s){ return s.trim(); });
+    return { wall: bits[0] || "", hinge: bits[1] || "", note: bits.slice(2).join(" ").trim() };
+  }
+  function doorText(d){
+    if (!d) return "";
+    var bits = [];
+    if (d.wall) bits.push(d.wall);
+    if (d.hinge) bits.push(d.hinge);
+    if (d.note) bits.push(d.note);
+    return bits.join(" · ");
+  }
+  function settleOf(q){
+    var p = pipeOf(q.id);
+    if (p.settle && typeof p.settle === "object") return p.settle;
+    var tag = parseMemo(q.memo).settle || "";
+    return { pay: tag.indexOf("이체") >= 0, tax: tag.indexOf("계산서") >= 0 };
+  }
+  function settleTagText(s){
+    var bits = [];
+    if (s && s.pay) bits.push("시공비이체✔");
+    if (s && s.tax) bits.push("세금계산서✔");
+    return bits.join(" ");
   }
   /* ---------- 계약 금액 (공급가액 · 부가세 · 총액 · 계약금 · 잔금 · 결제수단) ---------- */
   /* 입력은 공급가액(부가세 별도) — 고객에게 보낼 금액을 공급가액으로 적고 부가세·총액은 자동 계산.
@@ -1922,6 +2050,7 @@
   function parseMemo(raw){
     var lines = String(raw || "").split(/\r?\n/);
     var listingUrl = "", aircon = "", pay = "", stage = "", install = "", money = "", dayCost = "", expense = "", promo = "", category = "", sim = null, simUrl = "", bpUrl = "", rest = [];
+    var prod = "", site = "", door = "", settle = "";
     lines.forEach(function(line){
       var t = line.trim();
       if (t.indexOf("[구분]") === 0) category = t.replace("[구분]", "").trim();
@@ -1934,6 +2063,10 @@
       else if (t.indexOf("[일당]") === 0) dayCost = t.replace("[일당]", "").trim();
       else if (t.indexOf("[경비]") === 0) expense = t.replace("[경비]", "").trim();
       else if (t.indexOf("[홍보]") === 0) promo = t.replace("[홍보]", "").trim() || "1";
+      else if (t.indexOf("[제작]") === 0) prod = t.replace("[제작]", "").trim();
+      else if (t.indexOf("[현장]") === 0) site = t.replace("[현장]", "").trim();
+      else if (t.indexOf("[문]") === 0) door = t.replace("[문]", "").trim();
+      else if (t.indexOf("[정산]") === 0) settle = t.replace("[정산]", "").trim();
       else if (t.indexOf("[SIM_SPEC]") === 0){
         try { sim = JSON.parse(t.replace("[SIM_SPEC]", "").trim()); } catch (e) { sim = null; }
       }
@@ -1943,6 +2076,7 @@
     });
     return { listingUrl: listingUrl, aircon: aircon, pay: pay, stage: stage, install: install, money: money,
              dayCost: dayCost, expense: expense, promo: promo, category: category,
+             prod: prod, site: site, door: door, settle: settle,
              sim: sim, simUrl: simUrl, bpUrl: bpUrl, note: rest.join("\n").trim() };
   }
   /* [구분] 값 → 화면·안내문에 쓰는 짧은 이름 (판매 · 철거 → 판매·철거) */
@@ -2158,11 +2292,17 @@
       var t = l.trim();
       return !(t.indexOf("[진행]") === 0 || t.indexOf("[설치일]") === 0 || t.indexOf("[금액]") === 0 || t.indexOf("[결제·증빙]") === 0
         || t.indexOf("[일당]") === 0 || t.indexOf("[경비]") === 0 || t.indexOf("[홍보]") === 0
-        || t.indexOf("[승인]") === 0 || t.indexOf("[결제링크]") === 0);
+        || t.indexOf("[승인]") === 0 || t.indexOf("[결제링크]") === 0
+        || t.indexOf("[제작]") === 0 || t.indexOf("[현장]") === 0 || t.indexOf("[문]") === 0 || t.indexOf("[정산]") === 0);
     }).join("\n").trim();
     var lines = [];
     if (base) lines.push(base);
     lines.push("[진행]" + stageLabel(stage));
+    /* 제작·현장 진행 · 현장 체크 · 문 위치 · 정산 — 기기 저장이 없으면 메모 태그에서 읽어 와 그대로 다시 쓴다(다른 기기에서 지워지지 않게) */
+    if (prodOf(q)) lines.push("[제작]" + prodText(prodOf(q)));
+    if (siteTagText(siteOf(q))) lines.push("[현장] " + siteTagText(siteOf(q)));
+    if (doorText(doorOf(q))) lines.push("[문] " + doorText(doorOf(q)));
+    if (settleTagText(settleOf(q))) lines.push("[정산] " + settleTagText(settleOf(q)));
     if (inst && inst.date) lines.push("[설치일]" + inst.date + (inst.time ? " " + inst.time : ""));
     if (money && (money.supply !== "" || money.deposit !== "")){
       var mparts = [];
@@ -4061,6 +4201,7 @@ function openContractModal(q){
     var promoOn = promoOf(q);
     var catNow = catLabel(pm.category);
     var saleNow = catNow === "판매·철거";
+    var prodNow = prodOf(q);
 
     var alerts = [];
     /* 에어컨 — ✏️ 수정에서 넣은 관리자 값(ov.__airconOverride)이 고객 메모보다 우선 */
@@ -4165,6 +4306,40 @@ function openContractModal(q){
           : '')
       + '</div>';
 
+    /* 🏗️ 제작·현장 — 카톡 어휘 그대로(주문→출고→상차→…) + 현장 사전 체크 8 + 문 위치·경첩 + 정산 체크 */
+    var chkNow = siteOf(q), chkN = siteCount(chkNow);
+    var doorNow = doorOf(q), stlNow = settleOf(q);
+    var simD = (pm.sim && pm.sim.door)
+      ? { wall: "정면", hinge: pm.sim.hg === "left" ? "좌경첩" : "우경첩", note: DOOR_LABEL[pm.sim.door] || "" }
+      : null;
+    var doorOpts = function(arr, cur){
+      return '<option value="">미정</option>' + arr.map(function(x){
+        return '<option value="' + esc(x) + '"' + (cur === x ? ' selected' : '') + '>' + esc(x) + '</option>';
+      }).join("");
+    };
+    var siteBoxHtml = '<div class="site-box">'
+      + '<div class="site-hd"><b>🏗️ 제작 · 현장</b><span>박 사장님 보고 어휘</span>'
+      + '<span class="site-sum" data-site-sum="' + esc(q.id) + '">현장 체크 ' + chkN + '/8</span></div>'
+      + '<div class="prod-bar">' + PROD_STEPS.map(function(s){
+          return '<button type="button" class="pp' + (prodNow === s.v ? " on" : "") + '" data-prod-id="' + esc(q.id) + '" data-prod="' + s.v + '">' + s.label + '</button>';
+        }).join("") + '</div>'
+      + '<div class="site-row">'
+      + '  <label>문 위치 — 벽<select data-door-id="' + esc(q.id) + '" data-door-k="wall">' + doorOpts(DOOR_WALLS, doorNow.wall) + '</select></label>'
+      + '  <label>경첩<select data-door-id="' + esc(q.id) + '" data-door-k="hinge">' + doorOpts(DOOR_HINGES, doorNow.hinge) + '</select></label>'
+      + '  <label class="site-note-l">위치·폭 메모<input type="text" data-door-id="' + esc(q.id) + '" data-door-k="note" value="' + esc(doorNow.note) + '" placeholder="예: 우측 구석 700"></label>'
+      + '</div>'
+      + (simD && !doorNow.wall && !doorNow.hinge && !doorNow.note
+          ? '<button type="button" class="site-sim" data-door-sim="' + esc(q.id) + '">🎨 시뮬레이터 사양 넣기 — ' + esc(doorText(simD)) + '</button>'
+          : '')
+      + '<div class="chk-grid">' + SITE_CHECKS.map(function(c){
+          return '<label class="chk' + (chkNow[c.k] ? " on" : "") + '"><input type="checkbox" data-chk-id="' + esc(q.id) + '" data-chk="' + c.k + '"' + (chkNow[c.k] ? " checked" : "") + '><span>' + c.label + '<small>' + c.hint + '</small></span></label>';
+        }).join("") + '</div>'
+      + '<div class="settle-row"><span class="st-lbl">정산</span>'
+      + '  <button type="button" class="st' + (stlNow.pay ? " on" : "") + '" data-settle-id="' + esc(q.id) + '" data-settle="pay">💸 시공비 이체 완료</button>'
+      + '  <button type="button" class="st' + (stlNow.tax ? " on" : "") + '" data-settle-id="' + esc(q.id) + '" data-settle="tax">🧾 세금계산서 발행 완료</button>'
+      + '</div>'
+      + '</div>';
+
     /* 카드 한눈 요약 — 이름 아래 한 줄로 규격·경로·설치일·금액 */
     var detailId = String(q.id || "");
     var detailOpen = openCards[detailId] === true || (openCards[detailId] === undefined && st === "new");
@@ -4190,6 +4365,7 @@ function openContractModal(q){
       + '      <span class="qs-name">' + esc(q.customer_name || "성함 미기재") + '</span>'
       + '      <a class="qs-phone" href="tel:' + esc(phoneDigits) + '">' + esc(q.customer_phone || "연락처 없음") + '</a>'
       + '      <span class="stage-tag" data-st="' + st + '">' + stageLabel(st) + '</span>'
+      + '      <span class="prod-tag" data-prod-tag="' + esc(q.id) + '"' + (prodNow ? '' : ' hidden') + '>' + esc(prodText(prodNow)) + '</span>'
       + (catNow && catNow !== "신규" ? '      <span class="cat-tag" data-cat="' + esc(catNow) + '">' + esc(catNow) + '</span>' : '')
       + (promoOn ? '      <span class="promo-tag">📣 홍보 소재</span>' : '')
       + '    </div>'
@@ -4215,6 +4391,7 @@ function openContractModal(q){
       + simHtml
       + instHtml
       + moneyHtml
+      + siteBoxHtml
       + ((q.__noteOverride != null ? q.__noteOverride : pm.note) ? '<div class="memo-box"><b style="display:block;font-size:11px;color:#8A6A1F;margin-bottom:3px">📝 고객 추가 메모</b>' + linkify(q.__noteOverride != null ? q.__noteOverride : pm.note) + '</div>' : '')
       + (pm.listingUrl ? '<div class="memo-box"><b style="display:block;font-size:11px;color:#8A6A1F;margin-bottom:3px">🔗 매물 링크</b>' + linkify(pm.listingUrl) + '</div>' : '')
       + photosHtml
@@ -4439,6 +4616,75 @@ function openContractModal(q){
           toast("설치 완료를 예약중으로 되돌렸습니다 — 금액·설치일을 다시 수정할 수 있습니다");
           loadAll();
         }).catch(function(err){ alert(err.message); b.disabled = false; });
+      });
+    });
+
+    /* 🏗️ 제작·현장 — 카톡 어휘 단계 · 현장 사전 체크 · 문 위치·경첩 · 정산 체크
+       바꾸는 즉시 이 기기(pipe)에 저장하고 메모 태그로 서버에도 남긴다 — 화면은 다시 그리지 않고 그 자리만 바꿔 입력 포커스가 날아가지 않게 한다. */
+    var qById = function(id){ return state.quotes.filter(function(x){ return String(x.id) === String(id); })[0]; };
+    var memoPush = function(id){
+      var q = qById(id);
+      if (q) pushMemoUpdate(q, stageOf(q));
+    };
+    Array.prototype.forEach.call(app.querySelectorAll("[data-prod]"), function(b){
+      b.addEventListener("click", function(){
+        var id = b.getAttribute("data-prod-id"), v = b.getAttribute("data-prod");
+        var q = qById(id); if (!q) return;
+        var next = (prodOf(q) === v) ? "" : v;
+        setPipe(id, { prod: next });
+        Array.prototype.forEach.call(app.querySelectorAll('[data-prod][data-prod-id="' + id + '"]'), function(x){
+          x.classList.toggle("on", x.getAttribute("data-prod") === next);
+        });
+        var tag = app.querySelector('[data-prod-tag="' + id + '"]');
+        if (tag){ tag.textContent = prodText(next); tag.hidden = !next; }
+        memoPush(id);
+        if (!next) toast("제작 진행 표시를 지웠습니다");
+      });
+    });
+    Array.prototype.forEach.call(app.querySelectorAll("[data-door-k]"), function(el){
+      el.addEventListener("change", function(){
+        var id = el.getAttribute("data-door-id"), k = el.getAttribute("data-door-k");
+        if (!qById(id)) return;
+        var d = Object.assign({ wall: "", hinge: "", note: "" }, doorOf(qById(id)));
+        d[k] = String(el.value || "").trim();
+        setPipe(id, { door: d });
+        memoPush(id);
+      });
+    });
+    Array.prototype.forEach.call(app.querySelectorAll("[data-door-sim]"), function(b){
+      b.addEventListener("click", function(){
+        var id = b.getAttribute("data-door-sim");
+        var q = qById(id); if (!q) return;
+        var sim = parseMemo(q.memo).sim;
+        if (!sim || !sim.door) return;
+        var d = { wall: "정면", hinge: sim.hg === "left" ? "좌경첩" : "우경첩", note: DOOR_LABEL[sim.door] || "" };
+        setPipe(id, { door: d });
+        render();
+        toast("시뮬레이터 사양으로 문 위치를 넣었습니다 — " + doorText(d));
+      });
+    });
+    Array.prototype.forEach.call(app.querySelectorAll("[data-chk]"), function(inp){
+      inp.addEventListener("change", function(){
+        var id = inp.getAttribute("data-chk-id"), k = inp.getAttribute("data-chk");
+        var q = qById(id); if (!q) return;
+        var c = Object.assign({}, siteOf(q));
+        if (inp.checked) c[k] = 1; else delete c[k];
+        setPipe(id, { chk: c });
+        var lab = inp.parentNode; if (lab && lab.classList) lab.classList.toggle("on", inp.checked);
+        var sum = app.querySelector('[data-site-sum="' + id + '"]');
+        if (sum) sum.textContent = "현장 체크 " + siteCount(c) + "/8";
+        memoPush(id);
+      });
+    });
+    Array.prototype.forEach.call(app.querySelectorAll("[data-settle]"), function(b){
+      b.addEventListener("click", function(){
+        var id = b.getAttribute("data-settle-id"), k = b.getAttribute("data-settle");
+        var q = qById(id); if (!q) return;
+        var s = Object.assign({ pay: false, tax: false }, settleOf(q));
+        s[k] = !s[k];
+        setPipe(id, { settle: s });
+        b.classList.toggle("on", !!s[k]);
+        memoPush(id);
       });
     });
 
