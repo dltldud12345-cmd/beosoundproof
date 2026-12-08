@@ -360,15 +360,22 @@
   /* 데스크톱 GNB에 3D 견적 시뮬레이터를 텍스트 메뉴로 노출(검색엔진 하위 페이지 인식용) */
   .nav a.nav-3d{white-space:nowrap;color:var(--ink-2)}
 
+  /* 우측 상단 메뉴 버튼 — 2026-12-09 대표 지시(#13209): 여밍 때문에 안쪽으로 들어와 보이던 것을
+     삼선 글라ーの 오른쪽 끝을 본문 기준선(--gut)에 광학적으로 맞추고, 테두리·선·호버를 대기업 톤으로 다듬었습니다. */
   .burger{
-    display:none;width:46px;height:46px;padding:0;border:1px solid var(--line);
-    background:#fff;border-radius:12px;align-items:center;justify-content:center;
+    display:none;width:44px;height:44px;padding:0;margin-right:-12px;
+    border:1px solid transparent;
+    background:transparent;border-radius:2px;align-items:center;justify-content:center;
     flex-direction:column;gap:5px;cursor:pointer;
+    transition:border-color .22s var(--ease),background .22s var(--ease);
   }
-  .burger span{display:block;width:18px;height:1.6px;background:var(--ink);transition:transform .25s var(--ease),opacity .2s}
-  .burger[aria-expanded="true"] span:nth-child(1){transform:translateY(6.6px) rotate(45deg)}
+  .burger:hover{border-color:rgba(16,19,21,.18);background:rgba(16,19,21,.045)}
+  .burger:active{background:rgba(16,19,21,.08)}
+  .burger:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  .burger span{display:block;width:20px;height:1.5px;background:var(--ink);border-radius:1px;transition:transform .28s var(--ease),opacity .2s}
+  .burger[aria-expanded="true"] span:nth-child(1){transform:translateY(6.5px) rotate(45deg)}
   .burger[aria-expanded="true"] span:nth-child(2){opacity:0}
-  .burger[aria-expanded="true"] span:nth-child(3){transform:translateY(-6.6px) rotate(-45deg)}
+  .burger[aria-expanded="true"] span:nth-child(3){transform:translateY(-6.5px) rotate(-45deg)}
 
   .drawer{
     display:none;position:absolute;left:0;right:0;top:100%;
@@ -1454,7 +1461,8 @@
   .site-head.on-dark .nav a.nav-pill[href="quote-beta.html"]{background:#fff;border-color:#fff;color:var(--ink)}
   .site-head.on-dark .nav a.nav-pill:hover{border-color:#fff}
   .site-head.on-dark .nav a.nav-pill[href="quote-beta.html"]:hover{background:rgba(255,255,255,.88);border-color:rgba(255,255,255,.88);color:var(--ink)}
-  .site-head.on-dark .burger{background:transparent;border-color:rgba(255,255,255,.42)}
+  .site-head.on-dark .burger{background:transparent;border-color:transparent}
+  .site-head.on-dark .burger:hover{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.26)}
   .site-head.on-dark .burger span{background:#fff}
 
   /* ---------------- buttons ---------------- */
@@ -1496,14 +1504,20 @@
   .hero-title{margin-top:clamp(16px,2.3vh,26px);font-size:clamp(30px,4.05vw,58px);line-height:1.17;letter-spacing:-.05em;font-weight:600;color:#fff;text-wrap:balance;text-shadow:0 1px 34px rgba(0,0,0,.22)}
   .hero-title em{font-style:normal;font-weight:300;color:rgba(255,255,255,.8)}
   .hero-sub{margin-top:clamp(14px,1.9vh,20px);font-size:clamp(12.5px,1.15vw,14.5px);line-height:1.7;color:rgba(255,255,255,.7);letter-spacing:.01em}
-  .hero-cta{display:flex;flex-wrap:wrap;gap:9px;margin-top:clamp(22px,3vh,34px)}
-  .hero-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;height:50px;padding:0 26px;border-radius:2px;border:1px solid transparent;font-size:13.5px;font-weight:700;letter-spacing:.01em;transition:background .24s,color .24s,border-color .24s}
-  .hero-btn.solid{background:#fff;border-color:#fff;color:var(--ink)}
-  .hero-btn.solid:hover{background:rgba(255,255,255,.86)}
-  .hero-btn.ghost{background:rgba(8,10,12,.46);border-color:rgba(255,255,255,.66);color:#fff;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
-  .hero-btn.ghost:hover{background:rgba(8,10,12,.5);border-color:#fff}
+  .hero-cta{display:flex;flex-wrap:wrap;align-items:center;gap:11px;margin-top:clamp(24px,3.2vh,36px)}
+  .hero-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:12px;height:54px;padding:0 30px;border-radius:2px;border:1px solid transparent;font-size:14.5px;font-weight:700;letter-spacing:.005em;line-height:1;white-space:nowrap;transition:background .34s var(--ease),color .34s var(--ease),border-color .34s var(--ease),box-shadow .4s var(--ease),transform .34s var(--ease)}
+  /* 대표 흰색 버튼 — 판면 위에 떠 있는 느낌의 얇은 이중 그림자 */
+  .hero-btn.solid{background:#fff;border-color:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(8,10,12,.16),0 18px 40px -24px rgba(0,0,0,.7)}
+  .hero-btn.solid:hover{background:#fff;border-color:#fff;transform:translateY(-1px);box-shadow:0 2px 6px rgba(8,10,12,.18),0 26px 54px -26px rgba(0,0,0,.78)}
+  /* 화살표를 얇은 원 안에 — 버튼 높이에 맞춘 정렬 */
+  .hero-btn.solid span{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;margin-right:-8px;border-radius:50%;border:1px solid rgba(20,23,26,.18);font-size:12px;line-height:1;transition:transform .34s var(--ease),background .34s var(--ease),border-color .34s var(--ease)}
+  .hero-btn.solid:hover span{background:rgba(20,23,26,.06);border-color:rgba(20,23,26,.3);transform:translateX(3px)}
+  /* 보조 버튼 — 스모키 유리: 위쪽 모서리 하이라이트 + 배경 흐림 */
+  .hero-btn.ghost{background:linear-gradient(180deg,rgba(26,32,38,.36),rgba(10,13,16,.34));border-color:rgba(255,255,255,.30);color:#fff;-webkit-backdrop-filter:blur(16px) saturate(1.35);backdrop-filter:blur(16px) saturate(1.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.24),0 16px 34px -28px rgba(0,0,0,.7)}
+  .hero-btn.ghost:hover{background:linear-gradient(180deg,rgba(44,52,60,.44),rgba(16,20,24,.40));border-color:rgba(255,255,255,.58);transform:translateY(-1px)}
+  .hero-btn:active{transform:translateY(0)}
+  .hero-btn:focus-visible{outline:2px solid rgba(255,255,255,.92);outline-offset:3px}
   .hero-btn span{transition:transform .26s var(--ease)}
-  .hero-btn:hover span{transform:translateX(4px)}
   .hero-copy>*{animation:heroIn 1.15s cubic-bezier(.22,1,.36,1) both}
   .hero-copy>.hero-kicker{animation-delay:.1s}
   .hero-copy>.hero-title{animation-delay:.22s}
@@ -1736,8 +1750,8 @@
     .hero-inner{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
     .hero-title{font-size:clamp(26px,8.2vw,33px);line-height:1.24;letter-spacing:-.045em}
     .hero-sub{font-size:12.5px;line-height:1.65}
-    .hero-cta{gap:8px}
-    .hero-btn{flex:1 1 100%;height:47px;font-size:13px;padding:0 18px}
+    .hero-cta{gap:9px}
+    .hero-btn{flex:1 1 100%;height:50px;font-size:13.5px;padding:0 20px}
     .hero-kicker{font-size:9px;letter-spacing:.28em;gap:10px}
     .spec-grid{grid-template-columns:1fr 1fr}
     .spec-i{padding:0 16px}
@@ -1763,7 +1777,10 @@
   /* ---------------- hero CTA 하단 이동 (모바일) ---------------- */
   @media (max-width:640px){
     .hero-cta{flex-wrap:nowrap;gap:8px;margin-top:clamp(56px,10vh,96px)}
-    .hero-btn{flex:1 1 0;min-width:0;height:44px;padding:0 10px;font-size:12.6px;letter-spacing:-.01em;white-space:nowrap}
+    .hero-btn{flex:1 1 0;min-width:0;height:48px;gap:7px;padding:0 10px;font-size:13.5px;font-weight:700;letter-spacing:-.02em;white-space:nowrap}
+    .hero-btn.solid span{width:18px;height:18px;margin-right:-3px;font-size:11px}
+    /* 손끝 기기에서는 들뜸 모션을 끄고 눌린 상태만 */
+    .hero-btn:hover{transform:none}
     .hero-meta{margin-top:10px;align-items:flex-end;gap:16px}
     /* 모바일도 태블릿처럼 01~04 인디케이터 옆에 SCROLL 유도 노출 */
     .hero-dots{order:1}
