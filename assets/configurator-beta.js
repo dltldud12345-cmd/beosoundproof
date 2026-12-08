@@ -6255,7 +6255,8 @@ function initControls(){
 
   stageEl.addEventListener('pointerdown', (e) => {
     if (e.target.closest('.views, .stage-foot, .lab-place, a, button')) return;
-    stageEl.setPointerCapture(e.pointerId);
+    if (e.pointerType === 'mouse') pointers.clear();
+    try { stageEl.setPointerCapture(e.pointerId); } catch (_) {}
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     dragging = true;
     camAnim = 0;
@@ -6286,14 +6287,25 @@ function initControls(){
     invalidate();   // demand 렌더 — 드래그하는 동안만 프레임
   });
   const end = (e) => {
-    pointers.delete(e.pointerId);
+    if (e && e.pointerId !== undefined) pointers.delete(e.pointerId);
     if (lab.drag) lab.drag = null;
     if (pointers.size < 2) lastDist = 0;
     if (pointers.size === 0){ dragging = false; }
   };
+  const resetPointers = () => {
+    pointers.clear();
+    lastDist = 0;
+    dragging = false;
+    if (lab.drag) lab.drag = null;
+  };
   stageEl.addEventListener('pointerup', end);
   stageEl.addEventListener('pointercancel', end);
+  stageEl.addEventListener('lostpointercapture', end);
   stageEl.addEventListener('pointerleave', (e) => { if (e.buttons === 0) end(e); });
+  addEventListener('pointerup', end);
+  addEventListener('pointercancel', end);
+  addEventListener('blur', resetPointers);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) resetPointers(); });
 
   stageEl.addEventListener('wheel', (e) => {
     e.preventDefault();
