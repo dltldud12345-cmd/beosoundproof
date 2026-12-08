@@ -26,6 +26,15 @@
    접수 정가 산출) 이 같은 파일의 같은 함수를 쓰므로 시스템 간 1원 오차가 없다.
    care-admin.html 은 접수된 [금액] 문자열을 읽기만 하므로 계산식이 없다.
 
+   천장 분할 구간 누진 할증 (2026-12-08 대표 확정 #15020 · #15032 · #15037 · #15069 · #15081 · #15104 · #15116)
+     · 천장 마감재는 원장(2,400mm) 1장으로 넘어가는 규격까지가 기본 — 짧은 변 min(w,d) ≤ 2,400mm
+     · 짧은 변이 2,500mm부터는 원장을 이어 붙이고 보강이 들어가므로 할증이 붙는다
+         짧은 변 2,500mm +10% · 2,600 +11% · 2,700 +12% · 2,800 +13% · 2,900 +14% · 3,000 +15%
+         = 2,500mm에서 10%로 시작해 **10cm마다 +1%p 누진**
+       (2,400→2,500 한 칸의 일이 천지 차이라 시작 할증을 크게 두고, 그 뒤로는 1%p씩 더한다 —
+        3,000×3,000 더블 1,072.5만으로 대형도 가격 경쟁력을 유지)
+     · 짧은 변 2,400mm 이하 구간은 손대지 않는다 — 2,200×2,400 = 750만 · 2,400×3,000 = 850만 그대로
+
    단가를 고칠 때는 아래 BASE(등급 기준가)나 COEF(계수)만 고치면 세 시스템에 동시에 반영된다.
    ========================================================================= */
 (function (root, factory) {
@@ -38,6 +47,9 @@
   var STEP = 100;               // 10cm — 슬라이더 step·가격 분할 단위(mm)
   var H_STD = 2280;             // 단가 기준 높이(mm)
   var ROUND = 1000;             // 반올림 단위(원) — 1,000원
+  var SPLIT_LIMIT = 2400;       // 천장 원장 1장 기준(mm) — 짧은 변이 이하면 천장 분할 없음
+  var SPLIT_BASE_PCT = 10;      // 천장 분할 첫 구간(2,500mm) 할증(%)
+  var SPLIT_STEP_PCT = 1;       // 그 위로 10cm마다 더하는 누진(%p) — 2,600 +11% · 3,000 +15%
 
   /* 등급(트림) — 최소 제작 규격과 그 규격의 확정 기준가(부가세 포함) */
   var GRADES = {
@@ -78,6 +90,12 @@
     return matF + matW + work + door + COEF.PSP + COEF.PSS + COEF.PSDY;
   }
   function roundWon(v) { return Math.round(v / ROUND) * ROUND; }
+  /* 천장 분할 단계 — 짧은 변(min(w,d))이 2,400mm를 넘은 10cm 칸 수. 2,400mm 이하면 0 (할증 없음) */
+  function splitStepsOf(w, d) {
+    var shortSide = Math.min(Number(w) || 0, Number(d) || 0);
+    if (shortSide <= SPLIT_LIMIT) return 0;
+    return Math.max(1, Math.round((shortSide - SPLIT_LIMIT) / STEP));
+  }
 
   /* 등급 배율 — 10cm 분할 증가분에 곱하는 등급별 배율(마진).
      최소 규격 금액은 언제나 정확히 기준가이고, 배율은 **확정 참고가를 그대로 지나가도록** 맞췄다.
@@ -125,6 +143,11 @@
     var baseRaw = rawCost(G, G.min.w, G.min.d, H);        // 같은 높이 기준 — 높이만 바꾸면 그 차이도 반영된다
     var nowRaw = rawCost(G, c.w, c.d, H);
     var grow = roundWon((nowRaw - baseRaw) * SCALE[G.key]);
+    /* 천장 분할 누진 할증 — 2,400mm 이하는 그대로, 넘으면 2,500mm +10%부터 10cm마다 +1%p */
+    var beforeSplitTotal = G.base + grow;
+    var splitSteps = splitStepsOf(c.w, c.d);
+    var splitPct = splitSteps ? SPLIT_BASE_PCT + (splitSteps - 1) * SPLIT_STEP_PCT : 0;
+    var total = splitSteps ? roundWon(beforeSplitTotal * (1 + splitPct / 100)) : beforeSplitTotal;
     return {
       key: G.key, grade: G.name,
       base: G.base, w: c.w, d: c.d, h: H,
@@ -133,7 +156,13 @@
       wSteps: Math.round((c.w - G.min.w) / STEP), dSteps: Math.round((c.d - G.min.d) / STEP),
       areaAdd: Math.round(((c.w * c.d) - (G.min.w * G.min.d)) / 1e4) / 100,   // 바닥 면적 증가(㎡)
       grow: grow,
-      total: G.base + grow
+      shortSide: Math.min(c.w, c.d),           // 짧은 변 — 천장 분할 기준
+      ceilingSplit: splitSteps > 0,            // 천장 분할·보강 구간인가
+      splitSteps: splitSteps,                  // 2,400mm 초과 10cm 칸 수
+      splitPct: splitPct,                      // 누진 할증률(%) = 10 + (splitSteps-1)×1
+      splitFee: total - beforeSplitTotal,      // 할증 금액(원)
+      beforeSplitTotal: beforeSplitTotal,      // 할증 전 기본 정가(원) = base + grow
+      total: total
     };
   }
   function price(g, w, d, h) { return parts(g, w, d, h).total; }
@@ -149,6 +178,17 @@
     var x = Math.round(Number(v) / 1000) / 10;
     return (x % 1 === 0 ? x.toFixed(0) : x.toFixed(1)) + '만';
   }
+  /* 천장 분할 안내 문구 — 3D·빠른견적이 같은 문장을 쓴다 (parts() 결과를 그대로 받는다) */
+  function splitNotice(p) {
+    if (!p || !p.ceilingSplit) return '';
+    return '⚡ 천장 분할·보강 구간 (+' + p.splitPct + '%, +' + man(p.splitFee) + ') — 한 변을 '
+      + SPLIT_LIMIT.toLocaleString('ko-KR') + 'mm 이하로 맞추면 분할 할증이 빠집니다';
+  }
+  /* 원장 규격 안내 — 짧은 변이 2,300~2,400mm일 때만 (분할 직전 구간) */
+  function splitHint(p) {
+    if (!p || p.ceilingSplit || p.shortSide < SPLIT_LIMIT - 100) return '';
+    return '✓ ' + SPLIT_LIMIT.toLocaleString('ko-KR') + 'mm까지 천장 원장 규격 (분할 할증 없음)';
+  }
   /* 화면 안내문용 — "가로 +7만 · 세로 +6.5만" (지금 규격에서 10cm 키울 때) */
   function splitText(g, w, d) {
     var m = minOf(g);
@@ -160,6 +200,9 @@
     STEP: STEP,
     HEIGHT: H_STD,
     ROUND: ROUND,
+    SPLIT_LIMIT: SPLIT_LIMIT,
+    SPLIT_BASE_PCT: SPLIT_BASE_PCT,
+    SPLIT_STEP_PCT: SPLIT_STEP_PCT,
     GRADES: GRADES,
     COEF: COEF,
     SCALE: SCALE,
@@ -168,7 +211,10 @@
     clampDims: clampDims,
     parts: parts,
     price: price,
+    splitStepsOf: splitStepsOf,
     stepAdd: stepAdd,
+    splitNotice: splitNotice,
+    splitHint: splitHint,
     splitText: splitText,
     man: man
   };

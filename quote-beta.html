@@ -506,7 +506,7 @@
   @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 <link rel="stylesheet" href="assets/atelier-sub.css?v=20261202b">
-<link rel="stylesheet" href="assets/beta-playground.css?v=20261208a">
+<link rel="stylesheet" href="assets/beta-playground.css?v=20261208c">
 <style>
 /* --------------------------------------------------- 맨 밑 최종 정가 요약 */
 #bp-card-bottom{margin-top:clamp(16px,3vw,22px)}
@@ -515,7 +515,7 @@
 #bp-card-bottom .bp-lines li{font-size:12px}
 #bp-card-bottom .bp-lines li.bp-sum b{font-size:17px}
 </style>
-<script src="assets/ps-pricing.js?v=20261208a"></script>
+<script src="assets/ps-pricing.js?v=20261208c"></script>
 </head>
 <body>
 <div class="beta-bar" role="region" aria-label="베타 놀이터 안내">
@@ -645,6 +645,7 @@
         <span class="bp-min" id="bp-min"></span>
       </div>
       <p class="bp-total" id="bp-total">—</p>
+      <p class="bp-split" id="bp-split" hidden></p>
       <p class="bp-sub" id="bp-sub">등급과 규격을 고르면 10cm 단위로 바로 계산됩니다.</p>
       <ul class="bp-lines" id="bp-lines"></ul>
       <p class="bp-note">기본 정가(부가세 포함) · 현장 조건(사다리차·방진·특수 치수)만 상담</p>
@@ -959,6 +960,7 @@
         <span class="bp-min" id="bp2-min"></span>
       </div>
       <p class="bp-total" id="bp2-total">—</p>
+      <p class="bp-split" id="bp2-split" hidden></p>
       <p class="bp-sub" id="bp2-sub">등급과 규격을 고르면 합계가 여기에도 같은 값으로 표시됩니다.</p>
       <ul class="bp-lines" id="bp2-lines"></ul>
       <p class="bp-note">기본 정가(부가세 포함) · 현장 조건(사다리차·방진·특수 치수)만 상담</p>
@@ -1750,11 +1752,13 @@
   var subEl = document.getElementById("bp-sub");
   var minEl = document.getElementById("bp-min");
   var linesEl = document.getElementById("bp-lines");
+  var splitEl = document.getElementById("bp-split");
   /* 맨 밑(견적 신청하기 바로 위) 최종 정가 — 위 카드와 같은 문자열을 그대로 받아 1원도 다르지 않게 */
   var footTotalEl = document.getElementById("bp2-total");
   var footSubEl = document.getElementById("bp2-sub");
   var footMinEl = document.getElementById("bp2-min");
   var footLinesEl = document.getElementById("bp2-lines");
+  var footSplitEl = document.getElementById("bp2-split");   /* 맨 밑 박스에도 같은 분할 배지 */
   var cw = document.getElementById("cw");
   var cd = document.getElementById("cd");
 
@@ -1846,6 +1850,8 @@
       totalEl.textContent = "—";
       subEl.textContent = "등급과 규격을 고르면 10cm 단위로 바로 계산됩니다.";
       linesEl.innerHTML = "";
+      if (splitEl) { splitEl.hidden = true; splitEl.textContent = ""; }
+      if (footSplitEl) { footSplitEl.hidden = true; footSplitEl.textContent = ""; }
       if (footTotalEl) footTotalEl.textContent = "—";
       if (footSubEl) footSubEl.textContent = "등급과 규격을 고르면 합계가 여기에도 같은 값으로 표시됩니다.";
       if (footLinesEl) footLinesEl.innerHTML = "";
@@ -1872,6 +1878,11 @@
     if (parts.grow > 0) {
       rows.push('<li class="bp-sub-line"><span>최소 규격 대비 +' + man(parts.grow) + " (가로 +" + parts.wSteps * 10 + "cm · 세로 +" + parts.dSteps * 10 + "cm)</span><b>포함</b></li>");
     }
+    /* 천장 분할·보강 할증 — 부스 기본 정가에 들어 있는 금액과 이유를 같이 */
+    if (parts.ceilingSplit) {
+      rows.push('<li class="bp-sub-line is-split"><span>⚡ 천장 분할·보강 할증 +' + parts.splitPct + "% (짧은 변 " +
+        parts.shortSide.toLocaleString("ko-KR") + "mm)</span><b>+" + man(parts.splitFee) + " 포함</b></li>");
+    }
     opts.forEach(function (o) {
       rows.push("<li><span>" + o.label + "</span><b>+" + won(o.amount) + "</b></li>");
     });
@@ -1891,6 +1902,20 @@
     extra.textContent = stepTx;
     if (parts.wClamped || parts.dClamped) {
       extra.textContent = "최소 규격으로 맞춰 계산했습니다. " + stepTx;
+    }
+
+    /* 천장 분할 안내 배지 — 금액 바로 옆에서 이유를 보여 준다 */
+    if (splitEl) {
+      var notice = PS.splitNotice(parts);
+      var hint = PS.splitHint(parts);
+      splitEl.textContent = notice || hint;
+      splitEl.hidden = !notice && !hint;
+      splitEl.classList.toggle("is-split", !!notice);
+    }
+    if (footSplitEl) {
+      footSplitEl.textContent = splitEl ? splitEl.textContent : "";
+      footSplitEl.hidden = splitEl ? splitEl.hidden : true;
+      footSplitEl.classList.toggle("is-split", splitEl ? splitEl.classList.contains("is-split") : false);
     }
   }
 

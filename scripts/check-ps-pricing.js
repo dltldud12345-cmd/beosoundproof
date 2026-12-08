@@ -14,6 +14,7 @@
    5) 모든 금액이 1,000원 단위 정수인가 (10만 원 반올림 없음)
    6) 최소 규격 아래로 내려간 입력이 최소 규격 금액으로 보정되는가
    7) 10cm 증가분이 최소 1만 원 이상인가 (반올림에 먹히는 구간 0건)
+   8) 천장 분할 누진 할증 — 2,400mm 이하 0%, 2,500 +10%부터 10cm마다 +1%p
 */
 (function () {
   'use strict';
@@ -117,6 +118,42 @@
     var g = MIN[id];
     log('  · ' + g.name + ' 최소: ' + P.splitText(g.key));
   });
+
+  /* 8) 천장 분할 누진 할증 — 2026-12-08 대표 확정(#15020·#15032·#15037·#15069·#15081)
+     짧은 변 2,400mm 이하 0% · 2,500 +10% · 2,600 +11% · 2,700 +12% · 2,800 +13% · 2,900 +14% · 3,000 +15% */
+  log('');
+  log('10) 천장 분할 누진 할증 (2,400mm 원장 기준 · 2,500mm +10%부터 10cm당 +1%p)');
+  var SPLIT_WANT = [
+    ['db', 2400, 3000, 0, 8500000],
+    ['db', 2500, 3000, 10, 9502000],
+    ['db', 3000, 3000, 15, 10725000],
+    ['ss', 2400, 4000, 0, 5534000],
+    ['ss', 2500, 4000, 10, 6212000]
+  ];
+  SPLIT_WANT.forEach(function (x) {
+    var g = MIN[x[0]], q = P.parts(g.key, x[1], x[2]);
+    var ok = q.splitPct === x[3] && q.total === x[4] && q.ceilingSplit === (x[3] > 0)
+      && q.splitFee === q.total - q.beforeSplitTotal;
+    log('  ' + (ok ? '✅' : '❌') + ' ' + g.name + ' ' + won(x[1]) + '×' + won(x[2]) + ' → ' + won(q.total) +
+      '원' + (x[3] ? ' (+' + q.splitPct + '% · +' + won(q.splitFee) + '원)' : ' (분할 없음)') +
+      ' · 기준 ' + won(x[4]) + '원' + (x[3] ? ' +' + x[3] + '%' : ''));
+    if (!ok) fail++;
+  });
+  /* 전 규격 할증률 검산 — 짧은 변 2,400mm 이하는 무조건 0, 넘으면 10 + (칸수-1)×3 */
+  var leak = 0;
+  Object.keys(MIN).forEach(function (id) {
+    var g = MIN[id];
+    for (var w = g.min.w; w <= MAX; w += STEP) {
+      for (var d = g.min.d; d <= MAX; d += STEP) {
+        var q = P.parts(g.key, w, d), short = Math.min(w, d);
+        var want = short <= 2400 ? 0 : 10 + (Math.round((short - 2400) / STEP) - 1) * 1;
+        if (q.splitPct !== want) leak++;
+        if (short <= 2400 && q.splitFee !== 0) leak++;
+      }
+    }
+  });
+  log('  ' + (leak ? '❌' : '✅') + ' 전 규격 할증률 검산 — 어긋난 칸 ' + leak + '건');
+  if (leak) fail++;
 
   log('');
   log(fail ? '❌ 실패 ' + fail + '건' : '✅ 전부 통과 — 고정 구간 0건 · 시스템 공용 모듈');

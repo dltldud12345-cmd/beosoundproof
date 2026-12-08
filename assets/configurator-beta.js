@@ -819,6 +819,7 @@ function buildPanel(){
           <span class="vl"><b id="vlD">${fmt(state.d)}</b><span> mm</span></span>
         </div>
       </div>
+      <p class="split-alert" id="splitAlert" hidden></p>
       <p class="note lab-inner-note" id="innerNote"></p>
       <p class="note" id="sizeNote"></p>
       <p class="note" id="splitNote"></p>
@@ -1353,7 +1354,8 @@ function winWallOf(){
 function estimate(){
   const dim = { w: state.w, d: state.d, h: PRICE_H };
   const gkey = GRADE_KEY[state.model] || 'value';
-  const base = boothBasePrice(gkey, dim);
+  const sp = PSP.parts(gkey, dim.w, dim.d, PRICE_H);   // 기본 정가 + 천장 분할 할증 내역
+  const base = sp.total;
   const items = [];
   const winKey = WIN_OPT[state.window] || '';
   const winSpec = pick(WINDOWS, state.window);
@@ -1369,7 +1371,7 @@ function estimate(){
   if (state.floorvib && state.model === 'db') items.push({ k:'floorvib', label:'바닥 방진·고출력', amount: floorvibAmount(dim), large: !(dim.w <= 2400 && dim.d <= 2400) });
   const optSum = items.reduce((s, i) => s + i.amount, 0);
   const shipRow = SHIP.find(s => s.v === state.ship) || SHIP[0];
-  return { base, items, optSum, ship: shipRow.add, shipLabel: shipRow.label, total: base + optSum + shipRow.add };
+  return { base, split: sp, items, optSum, ship: shipRow.add, shipLabel: shipRow.label, total: base + optSum + shipRow.add };
 }
 /* 옵션 하나의 금액 (배지 표시용) */
 function optAmountOf(k, dim){
@@ -1439,6 +1441,15 @@ function syncUI(){
   }
   if ($('#splitNote')){
     $('#splitNote').textContent = `지금 규격에서 10cm 키울 때 — ${PSP.splitText(GRADE_KEY[state.model] || 'value', state.w, state.d)}`;
+  }
+  /* 천장 분할 안내 — 슬라이더로 2,400 → 2,500을 넘기는 순간 이유가 같이 보이게 */
+  const splitAlert = $('#splitAlert');
+  if (splitAlert){
+    const sp = PSP.parts(GRADE_KEY[state.model] || 'value', state.w, state.d, PRICE_H);
+    const bad = PSP.splitNotice(sp), ok = PSP.splitHint(sp);
+    splitAlert.hidden = !bad && !ok;
+    splitAlert.classList.toggle('is-split', !!bad);
+    splitAlert.textContent = bad || ok;
   }
   const innerN = $('#innerNote');
   if (innerN){
@@ -1634,7 +1645,11 @@ function syncEstimate(){
   const nest = $('#estList');
   if (nest){
     const row = (label, amount, sub) => `<div class="est-row"><dt>${label}${sub ? `<span>${sub}</span>` : ''}</dt><dd>${amount === 0 ? '무료' : `${fmt(amount)}원`}</dd></div>`;
+    const sp = est.split;
     nest.innerHTML = row(`부스 기본 <b>${modelName()}</b>`, est.base, `${dimText()} mm · VAT 포함`)
+      + (sp.ceilingSplit
+          ? `<div class="est-row is-split"><dt>천장 분할·보강 <span>짧은 변 ${fmt(sp.shortSide)}mm · +${sp.splitPct}%</span></dt><dd>+${fmt(sp.splitFee)}원 포함</dd></div>`
+          : '')
       + est.items.map(i => row(i.label, i.amount)).join('')
       + row(`운송 <b>${est.shipLabel}</b>`, est.ship, est.ship ? '' : '김포 출발 · 편도 기준')
       + `<div class="est-row total"><dt>합계 <span>부가세 포함</span></dt><dd>${won}</dd></div>`;
@@ -1647,6 +1662,7 @@ function syncEstimate(){
   const split = $('#footSplit');
   if (split){
     split.innerHTML = `부스 <b>${fmt(est.base)}</b>`
+      + (est.split.ceilingSplit ? ` · 천장 분할 +${est.split.splitPct}%` : '')
       + (est.optSum ? ` · 옵션 ${est.items.length}개 <b>+${fmt(est.optSum)}</b>` : ' · 옵션 없음')
       + ` · 운송 <b>${est.ship ? '+' + fmt(est.ship) : '무료'}</b>`;
   }
@@ -1871,6 +1887,10 @@ function leadMemoText(extra){
   lines.push('[운송] ' + (SHIP.find(s => s.v === state.ship) || SHIP[0]).label);
   const est = estimate();
   lines.push('[기본 정가] ' + fmt(est.total) + '원 (부가세 포함 · 부스 ' + fmt(est.base) + ' + 옵션 ' + fmt(est.optSum) + ' + 운송 ' + fmt(est.ship) + ')');
+  if (est.split.ceilingSplit){
+    lines.push('[천장 분할] 짧은 변 ' + fmt(est.split.shortSide) + 'mm — 2,400mm 초과로 원장 이어붙임·보강 (+'
+      + est.split.splitPct + '%, +' + fmt(est.split.splitFee) + '원 포함 · 할증 전 부스 ' + fmt(est.split.beforeSplitTotal) + '원)');
+  }
   specRows().filter(r => r.k !== '규격' && r.k !== '시창' && r.k !== '프로젝트창').forEach(r => lines.push(r.k + ': ' + r.v));
   const payEl = $('#leadPay');
   if (payEl) lines.push('[결제·증빙] ' + (payEl.value || '미정/없음'));
