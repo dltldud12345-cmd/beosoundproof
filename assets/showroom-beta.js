@@ -130,7 +130,7 @@ function isTouchDevice(){
     || (window.matchMedia && matchMedia('(pointer: coarse)').matches)
     || window.innerWidth < 1100;
 }
-function pixelRatioCap(){ return isTouchDevice() ? 1.5 : 1.85; }
+function pixelRatioCap(){ return isTouchDevice() ? 2.0 : 1.85; }
 /* MSAA·그림자 필터처럼 «보이는 품질»을 낮추는 판단은 진짜 터치 기기에서만 한다
    (좁은 데스크톱 창까지 끄면 계단이 보인다) */
 function isCoarsePointer(){
@@ -484,7 +484,7 @@ function makeRenderer(){
   /* 터치 기기(아이패드·아이폰)는 MSAA 를 끈다 — 화면 전체 픽셀에 곱해지는 비용이
      크고, 픽셀비 1.5 로 이미 충분히 매끄럽다. 데스크톱은 그대로 켠다. */
   const touch = isCoarsePointer();
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: !touch, powerPreference: 'high-performance' });
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, pixelRatioCap()));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
