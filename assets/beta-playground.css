@@ -238,8 +238,10 @@ body.cg-locked{overflow:hidden}
 }
 
 /* ------------------------------------------------------ 베타 놀이터 허브 */
+.hub,.hub *,.hub *::before,.hub *::after{box-sizing:border-box}
+body.hub{margin:0}
 .hub{
-  min-height:100vh;background:
+  min-height:100vh;word-break:keep-all;overflow-wrap:break-word;background:
     radial-gradient(120% 90% at 50% -10%,#1D2124 0%,#0C0D0F 58%,#08090A 100%);
   color:#F4F0E7;
 }
@@ -320,7 +322,16 @@ body.cg-locked{overflow:hidden}
 }
 @media (max-width:720px){
   .hub-cards{grid-template-columns:1fr}
-  .hub-top nav a{padding:6px 10px;font-size:11px}
+  .hub-top{flex-wrap:wrap;row-gap:8px;padding-bottom:2px}
+  .hub-top nav{
+    width:100%;margin-left:0;gap:4px;
+    overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;
+  }
+  .hub-top nav::-webkit-scrollbar{display:none}
+  .hub-top nav a{padding:6px 10px;font-size:11px;white-space:nowrap}
+  .hub-hero{padding-top:clamp(26px,6vw,40px)}
+  .hub-hero h1{font-size:clamp(25px,8.2vw,34px)}
+  .hub{overflow-x:hidden}
 }
 
 /* --------------------------------------------------- 빠른 견적 베타: 정가 카드 */
