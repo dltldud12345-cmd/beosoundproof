@@ -369,15 +369,22 @@
   /* 데스크톱 GNB에 3D 견적 시뮬레이터를 텍스트 메뉴로 노출(검색엔진 하위 페이지 인식용) */
   .nav a.nav-3d{white-space:nowrap;color:var(--ink-2)}
 
+  /* 우측 상단 메뉴 버튼 — 2026-12-09 대표 지시(#13209): 삼선 오른쪽 끝을 본문 기준선(--gut)에
+     광학적으로 맞추고, 테두리·선·호버를 대기업 톤으로 다듬었습니다. */
   .burger{
-    display:none;width:46px;height:46px;padding:0;border:1px solid var(--line);
-    background:#fff;border-radius:12px;align-items:center;justify-content:center;
+    display:none;width:44px;height:44px;padding:0;margin-right:-12px;
+    border:1px solid transparent;
+    background:transparent;border-radius:2px;align-items:center;justify-content:center;
     flex-direction:column;gap:5px;cursor:pointer;
+    transition:border-color .22s var(--ease),background .22s var(--ease);
   }
-  .burger span{display:block;width:18px;height:1.6px;background:var(--ink);transition:transform .25s var(--ease),opacity .2s}
-  .burger[aria-expanded="true"] span:nth-child(1){transform:translateY(6.6px) rotate(45deg)}
+  .burger:hover{border-color:rgba(16,19,21,.18);background:rgba(16,19,21,.045)}
+  .burger:active{background:rgba(16,19,21,.08)}
+  .burger:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  .burger span{display:block;width:20px;height:1.5px;background:var(--ink);border-radius:1px;transition:transform .28s var(--ease),opacity .2s}
+  .burger[aria-expanded="true"] span:nth-child(1){transform:translateY(6.5px) rotate(45deg)}
   .burger[aria-expanded="true"] span:nth-child(2){opacity:0}
-  .burger[aria-expanded="true"] span:nth-child(3){transform:translateY(-6.6px) rotate(-45deg)}
+  .burger[aria-expanded="true"] span:nth-child(3){transform:translateY(-6.5px) rotate(-45deg)}
 
   .drawer{
     display:none;position:absolute;left:0;right:0;top:100%;
@@ -1632,7 +1639,8 @@ body.cg-locked{overflow:hidden}
   .site-head.on-dark .nav a.nav-pill[href="quote.html"]{background:#fff;border-color:#fff;color:var(--ink)}
   .site-head.on-dark .nav a.nav-pill:hover{border-color:#fff}
   .site-head.on-dark .nav a.nav-pill[href="quote.html"]:hover{background:rgba(255,255,255,.88);border-color:rgba(255,255,255,.88);color:var(--ink)}
-  .site-head.on-dark .burger{background:transparent;border-color:rgba(255,255,255,.42)}
+  .site-head.on-dark .burger{background:transparent;border-color:transparent}
+  .site-head.on-dark .burger:hover{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.26)}
   .site-head.on-dark .burger span{background:#fff}
 
   /* ---------------- buttons ---------------- */
