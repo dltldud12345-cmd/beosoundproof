@@ -404,6 +404,21 @@
   .apx-fee-note{font-size:10px;font-weight:700;color:#5C7C74;line-height:1.4}
   .apx-out b.plus{color:#14584A}
   .apx-err{font-size:10.5px;font-weight:800;color:var(--warn)}
+  /* 5칸 진행 흐름 — 접수 → 승인 → 결제 요청 → 입금 확인 → 시공·케어 (한 카드에서 끝까지) */
+  .apx-flow{display:flex;align-items:center;gap:3px;flex-wrap:nowrap;overflow-x:auto;padding:1px 0 3px;-webkit-overflow-scrolling:touch}
+  .apx-flow .fl{flex:0 0 auto;font-size:10px;font-weight:800;color:#9AA6A1;background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 7px;white-space:nowrap}
+  .apx-flow .fl.on{color:#14584A;border-color:#9CCDBF;background:#E9F6F1}
+  .apx-flow .fl.cur{color:#fff;background:#14584A;border-color:#14584A;box-shadow:0 3px 10px -6px rgba(20,88,74,.9)}
+  .apx-flow i{font-style:normal;font-size:9px;color:#B9C4BF;flex:0 0 auto}
+  .apx-next{border:1px solid #14584A;background:#fff;border-radius:12px;padding:10px 11px;display:grid;gap:7px}
+  .apx-next.paid{border-color:#9CCDBF;background:#F2FAF7}
+  .apx-next .nx-top{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+  .apx-next .nx-k{font-size:9.5px;font-weight:900;letter-spacing:.06em;color:#fff;background:#14584A;border-radius:6px;padding:2px 6px}
+  .apx-next.paid .nx-k{background:var(--accent-d)}
+  .apx-next .nx-top b{font-size:12.5px;font-weight:900;color:var(--ink);letter-spacing:-.02em}
+  .apx-next .nx-sub{font-size:10px;font-weight:700;color:#5C7C74;line-height:1.45}
+  .apx-next .nx-sub b{color:#14584A}
+  .apx-back{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 8px;font-size:10px;font-weight:800;color:var(--muted);justify-self:start}
   @media (max-width:430px){
     .apx-modes{grid-template-columns:repeat(2,minmax(0,1fr))}
     .apx-pm{grid-template-columns:1fr}
@@ -664,8 +679,9 @@
   /* Toast */
   .toast{
     position:fixed;bottom:84px;left:50%;transform:translateX(-50%) translateY(16px);
-    background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;
+    background:var(--ink);color:#fff;padding:10px 16px;border-radius:16px;
     font-size:13px;font-weight:700;opacity:0;pointer-events:none;
+    max-width:calc(100vw - 32px);text-align:center;line-height:1.4;
     transition:opacity .2s,transform .2s;z-index:90;
   }
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
@@ -1623,6 +1639,7 @@
   };
   var KEY_RELOC = "beo_relocation_admin_key";
   var KEY_MARKET = "beo_market_admin_key";
+  var CARE_KEY = "beo-care-v1";   /* 케어 발송 기록 — care-admin.html 과 같은 저장소(s1·s2·s3) */
   var PIPE_KEY = "beo-pipeline-v1";        /* 상세 단계·설치일 — 이 기기 저장(DB status와 함께) */
   var CAP_KEY = "beo-pipeline-db-cap";     /* update 액션이 되는 서버인지 한 번만 확인해 기억 */
   var QUOTE_LABEL = { new: "신규", contacted: "연락완료", done: "설치 완료" };
@@ -2046,10 +2063,11 @@
     return m[1] + "-" + m[2] + "-" + m[3];
   }
   function sizeLine(q){
-    var p = [q.width_mm, q.depth_mm, q.height_mm].map(function(v){
-      return v ? Number(v).toLocaleString("ko-KR") : "?";
-    });
-    if (p[0] === "?" && p[1] === "?" && p[2] === "?") return "크기 미기재";
+    /* 높이는 접수 폼이 받지 않는다(기본 2,280) — 비어 있을 때 ‘× ? mm’로 보이지 않게 높이만 생략한다 */
+    var w = q.width_mm, d = q.depth_mm, h = q.height_mm;
+    if (!w && !d) return h ? Number(h).toLocaleString("ko-KR") + " mm" : "크기 미기재";
+    var p = [w, d].map(function(v){ return v ? Number(v).toLocaleString("ko-KR") : "?"; });
+    if (h) p.push(Number(h).toLocaleString("ko-KR"));
     return p.join(" × ") + " mm";
   }
   function naverMapUrl(addr){
@@ -2067,6 +2085,8 @@
     var lines = String(raw || "").split(/\r?\n/);
     var listingUrl = "", aircon = "", pay = "", stage = "", install = "", money = "", dayCost = "", expense = "", promo = "", category = "", sim = null, simUrl = "", bpUrl = "", rest = [];
     var prod = "", site = "", door = "", settle = "";
+    var care = { 1: "", 2: "", 3: "" };   /* [케어1] 발송 기록 — care-admin.html 과 같은 줄 */
+    var est = "";                            /* [예상 견적] · [기본 정가] — 접수 화면이 보여 준 금액 */
     lines.forEach(function(line){
       var t = line.trim();
       if (t.indexOf("[구분]") === 0) category = t.replace("[구분]", "").trim();
@@ -2083,6 +2103,11 @@
       else if (t.indexOf("[현장]") === 0) site = t.replace("[현장]", "").trim();
       else if (t.indexOf("[문]") === 0) door = t.replace("[문]", "").trim();
       else if (t.indexOf("[정산]") === 0) settle = t.replace("[정산]", "").trim();
+      else if (t.indexOf("[케어1]") === 0) care[1] = t.replace("[케어1]", "").trim();
+      else if (t.indexOf("[케어2]") === 0) care[2] = t.replace("[케어2]", "").trim();
+      else if (t.indexOf("[케어3]") === 0) care[3] = t.replace("[케어3]", "").trim();
+      else if (t.indexOf("[예상 견적]") === 0) est = t.replace("[예상 견적]", "").trim();
+      else if (t.indexOf("[기본 정가]") === 0) est = est || t.replace("[기본 정가]", "").trim();
       else if (t.indexOf("[SIM_SPEC]") === 0){
         try { sim = JSON.parse(t.replace("[SIM_SPEC]", "").trim()); } catch (e) { sim = null; }
       }
@@ -2093,6 +2118,7 @@
     return { listingUrl: listingUrl, aircon: aircon, pay: pay, stage: stage, install: install, money: money,
              dayCost: dayCost, expense: expense, promo: promo, category: category,
              prod: prod, site: site, door: door, settle: settle,
+             care: care, est: est,
              sim: sim, simUrl: simUrl, bpUrl: bpUrl, note: rest.join("\n").trim() };
   }
   /* [구분] 값 → 화면·안내문에 쓰는 짧은 이름 (판매 · 철거 → 판매·철거) */
@@ -2125,7 +2151,7 @@
   var FLOOR_LABEL = { oak:"멜로우 오크", pine:"화이트 파인" };
   var WALL_LABEL = { left:"좌측", back:"후면", right:"우측", front:"앞면" };
   var DOOR_LABEL = { left:"좌측 구석", center:"가운데", right:"우측 구석" };
-  var WIN_LABEL = { none:"없음", "600x800":"600×800", "800x800":"800×800", "1200x800":"1200×800", double1200:"이중창 1200" };
+  var WIN_LABEL = { none:"없음", "600x800":"600×800", "800x800":"800×800", "1200x800":"1200×800", double1200:"이중창 1200", casement:"캐스먼트창 600×600" };
   function simBadges(sim){
     if (!sim) return [];
     var out = [];
@@ -2507,14 +2533,17 @@
     var m = String(q.memo || "").match(/\[결제링크\]\s*(https?:\/\/\S+)/);
     return m ? m[1] : "";
   }
-  /* 등급 → 단가 스튜디오 키(value · standard · premium) */
+  /* 등급 → 단가 스튜디오 키(value · standard · premium)
+     읽는 순서: brand([신규부스] 뒤 등급) → booth_type(싱글·더블) → 메모 [등급] → [SIM_SPEC] model(ss/ssp/db).
+     brand를 빠트리면 3D 시뮬레이터 접수([SIM_SPEC]만 있고 [등급] 줄이 없는 건)에서 정가를 못 읽는다. */
   function apxGradeKey(q){
     var pm = parseMemo(q.memo);
     var sim = pm.sim || {};
-    var t = String(q.booth_type || "") + " " + String(memoField(q, "등급") || "") + " " + String(sim.model || "");
-    if (/더블|프리미어|premium|^\s*db\s*$/i.test(t)) return "premium";
-    if (/플러스|standard|^\s*ssp\s*$/i.test(t)) return "standard";
-    if (/싱글|슈퍼싱글|value|^\s*ss\s*$/i.test(t)) return "value";
+    var t = [String(q.brand || ""), String(q.booth_type || ""), String(memoField(q, "등급") || ""), String(sim.model || "")]
+      .join(" ").replace(/\s+/g, " ");
+    if (/더블|프리미어|premium|(^|[^a-z])db([^a-z]|$)/i.test(t)) return "premium";
+    if (/플러스|standard|(^|[^a-z])ssp([^a-z]|$)/i.test(t)) return "standard";
+    if (/싱글|value|(^|[^a-z])ss([^a-z]|$)/i.test(t)) return "value";
     return "";
   }
   /* 규격 — 식별용 admin 필드(width/depth) → 메모 [규격] → 시뮬레이터 사양 순서 */
@@ -2552,6 +2581,9 @@
     else if (/시창/.test(wins)) has("win600");
     if (/캐스먼트/.test(wins)) has("casement");
     if (/프로젝트창/.test(extra) || sim.pr === "in") has("project");
+    /* 라인타공 추가 1면 — 3D 시뮬레이터는 [추가 옵션] 에, 빠른견적은 화면에서만 고른다
+       (판매가 12만원 · 예전에는 정가 산출에서 빠져 3D 예상 견적과 관리자 정가가 어긋났다) */
+    if (/라인타공/.test(extra) && /추가/.test(extra)) has("slat");
     if (String(memoField(q, "방염 자재") || "").trim()) has("flame");
     if (/ㄷ자/.test(light) || sim.light === "rail_u") has("railu");
     if (String(memoField(q, "바닥 방진·고출력") || "").trim()) has("floorvib");
@@ -2617,13 +2649,208 @@
     var fee = stay ? APX_STAY_FEE : 0;
     var final = Math.max(0, c.final + fee);
     return { auto: auto, mode: mode, val: val, c: c, listManual: from === "manual",
-             listFromMoney: from === "money", listAuto: from === "auto",
+             listFromMoney: from === "money", listAuto: from === "auto", listFromAppr: from === "appr",
              stay: stay, fee: fee, final: final,
              pm: pm, link: link, appr: a };
   }
   function apxSaveDraft(q, patch){
     var d = apprDraftOf(q) || {};
     setPipe(q.id, { apprD: Object.assign({}, d, patch) });
+  }
+
+  /* ============================================================
+     🔁 입금 전 → 입금 후 — 한 카드에서 끊김 없이 (2026-12-09 대표 지시)
+     "입금전 입금후 딱딱 바로 알잘딱깔센으로"
+      ① 승인 직후 : 결제 요청 문구 · 케어 1단계(계약·입금 안내) · 견적서·계약서가 바로 준비
+      ② 계약금 입금 확인 : 그 자리에서 케어 2단계(계약금 확인·시공 준비/일정) 문구가 바로 준비
+     케어 발송 기록은 care-admin.html 과 **같은 저장소**(beo-care-v1 · 메모 [케어1][케어2])를 쓴다.
+     ============================================================ */
+  function readCareMap(){
+    try { return JSON.parse(localStorage.getItem(CARE_KEY) || "{}") || {}; } catch (e) { return {}; }
+  }
+  function careStampOf(q, k){
+    var row = readCareMap()[String(q.id)] || {};
+    if (row["s" + k]) return String(row["s" + k]);
+    var c = parseMemo(q.memo).care || {};
+    return c[k] || "";
+  }
+  function setCareStamp(q, k, stamp){
+    var m = readCareMap(), id = String(q.id);
+    m[id] = Object.assign({}, m[id] || {});
+    m[id]["s" + k] = stamp || "";
+    m[id].at = new Date().toISOString();
+    try { localStorage.setItem(CARE_KEY, JSON.stringify(m)); } catch (e) {}
+  }
+  /* 메모에서 그 단계 줄만 빼고 새 기록을 붙인다 — 나머지 줄은 그대로 둔다 */
+  function memoWithCareAdmin(q, k, stamp){
+    var raw = String(q.memo || "").split(/\r?\n/).filter(function(l){
+      return l.trim().indexOf("[케어" + k + "]") !== 0;
+    }).join("\n").trim();
+    if (!stamp) return raw;
+    return (raw ? raw + "\n" : "") + "[케어" + k + "] " + stamp;
+  }
+  /* 지금 시각 — care-admin.html 과 같은 표기(한국 시간 · YYYY-MM-DD HH:MM) */
+  function stampNow(){
+    var d = new Date(new Date().getTime() + 9 * 3600 * 1000);
+    var p = function(n){ return String(n).padStart(2, "0"); };
+    return d.getUTCFullYear() + "-" + p(d.getUTCMonth() + 1) + "-" + p(d.getUTCDate())
+      + " " + p(d.getUTCHours()) + ":" + p(d.getUTCMinutes());
+  }
+  /* 케어 단계 발송 기록 켜기/끄기 — 메모 [케어n] 태그까지 함께 남겨 다른 기기·케어 화면이 같은 기록을 본다 */
+  function apxRecordCare(q, k, on){
+    var stamp = on === false ? "" : stampNow();
+    setCareStamp(q, k, stamp);
+    q.memo = memoWithCareAdmin(q, k, stamp);
+    pushQuoteUpdate(q, stageOf(q));
+    return stamp;
+  }
+  /* 케어 1단계(계약·입금 안내) — care-admin.html msgOf(q,1) 와 같은 내용.
+     두 화면 문구를 고칠 때는 care-admin.html 도 함께 고친다. */
+  function apxCare1Text(q){
+    var cur = apxCurrent(q);
+    var a = cur.appr || (apprOf(q) ? apprOf(q) : null);
+    var d = customerData(q), m = moneyOf(q), inst = installOf(q);
+    var name = d.name || "고객";
+    var instTxt = inst.date ? fmtDay(inst.date) + (inst.time ? " " + inst.time : "") : "일정 협의 중";
+    var spec = [d.grade || boothLabel(q.booth_type), sizeLine(q)].filter(Boolean).join(" / ");
+    var out = [];
+    out.push("[베오방음] " + name + " 고객님, 계약해 주셔서 감사합니다.");
+    out.push("");
+    out.push("확정 사양과 진행 일정, 시공 전 준비 사항을 정리한 웰컴 안내서를 보내드립니다.");
+    out.push("");
+    if (spec) out.push("· 확정 사양 — " + spec);
+    out.push("· 설치 예정 — " + instTxt);
+    if (m.total !== "" && m.total != null) out.push("· 계약 금액 — " + won(m.total) + " (부가세 포함)" + (m.deposit !== "" && m.deposit != null ? " · 계약금 " + won(m.deposit) : ""));
+    if (a && a.final){
+      if (a.disc) out.push("· " + (a.label || "대표 특별 할인") + " 반영 — 정가 " + won(a.list) + " → 확정 " + won(a.final));
+      if (a.pm === "card"){
+        out.push("");
+        out.push("· 카드·할부 — 스마트스토어 결제 링크");
+        out.push("  " + (cur.link || a.link || PAY_LINK_DEFAULT));
+        out.push("  링크에서 카드·할부(개월)를 골라 계약금을 결제해 주세요. 잔금도 같은 링크에서 결제합니다.");
+      } else {
+        out.push("");
+        out.push("· 계좌입금 (수수료 없음) — " + SUPPLIER.bank);
+        out.push("  계약금 입금이 확인되면 예약이 확정됩니다.");
+      }
+    }
+    if (d.to) out.push("· 현장 — " + d.to);
+    out.push("");
+    out.push("시공 전까지 엘리베이터 반입, 주차, 부스 자리 정리만 미리 확인해 주시면 됩니다.");
+    out.push("궁금한 점은 언제든 " + SUPPLIER.tel + "으로 연락 주세요.");
+    out.push("");
+    out.push("베오방음");
+    return out.join("\n");
+  }
+  /* 케어 2단계(계약금 확인 · 시공 준비) — 입금 확인 직후 고객에게 바로 보내는 문구.
+     care-admin.html 2단계(최종 도면·3D 확인서)와 같은 흐름이라 도면·3D 링크까지 함께 들어간다. */
+  function apxDepositText(q){
+    var d = customerData(q), m = moneyOf(q), inst = installOf(q);
+    var name = d.name || "고객";
+    var dep = (m.deposit === "" || m.deposit == null) ? "" : won(m.deposit);
+    var hasDate = !!inst.date;
+    var when = hasDate ? (fmtDay(inst.date) + (inst.time ? " " + inst.time : ""))
+      : (validDay(q.desired_date) ? fmtDay(validDay(q.desired_date)) + " (희망)" : "협의 중");
+    var out = [];
+    out.push("[베오방음] " + name + " 고객님, 계약금 " + (dep || "") + " 입금 확인했습니다. 감사합니다.");
+    out.push("");
+    out.push((hasDate ? when + " 시공 예정으로 예약이 확정되었고, " : "예약이 확정되어 ")
+      + "아래 사양 그대로 자재 재단이 시작되었습니다. 시공 전 최종 도면·3D 확인서를 함께 보내드립니다.");
+    out.push("");
+    if (m.total !== "" && m.total != null) out.push("· 확정 금액 — " + won(m.total) + " (부가세 포함)" + (m.balance != null ? " / 잔금 " + won(m.balance) : ""));
+    out.push("· 시공 일정 — " + (hasDate ? when : "협의 중 · 확정되는 대로 바로 안내드립니다"));
+    if (d.to) out.push("· 현장 — " + d.to);
+    var bpU = blueprintUrlFor(q);
+    if (!/^https?:/i.test(bpU)) bpU = "https://beosoundproof.com/" + bpU.replace(/^\.?\//, "");
+    out.push("· 평면 도면 — " + bpU);
+    var simQ = simQuery(parseMemo(q.memo).sim);
+    out.push("· 3D 예상 뷰 — https://beosoundproof.com/configurator.html" + (simQ ? "?" + simQ : ""));
+    out.push("");
+    out.push("문 열림 방향과 시창 위치를 먼저 봐 주세요. 계약 때 말씀하신 내용과 다른 점이 있으면 이 문자에 답 주세요.");
+    out.push("콘센트는 후면 벽 하단 1구이고, 유선 랜선은 같은 구멍으로 함께 들어갑니다.");
+    out.push("");
+    out.push("베오방음 " + SUPPLIER.tel);
+    return out.join("\n");
+  }
+  /* 카드 안 5칸 흐름 — 지금 어디이고 다음에 뭐 할지 한 줄로 */
+  function apxFlowHtml(q){
+    var a = apprOf(q);
+    var st = stageOf(q);
+    var paid = (st === "deposit" || st === "reserved" || st === "done");
+    var depAt = pipeOf(q.id).depAt || "";    var c1 = careStampOf(q, 1), c2 = careStampOf(q, 2);
+    var labels = ["접수", "승인", "결제 요청", "입금 확인", "시공·케어"];
+    var idx = paid ? 4 : (a ? 3 : 2);   /* 지금 해야 하는 칸 (1~5) */
+    var flow = '<div class="apx-flow">' + labels.map(function(lb, i){
+      var n = i + 1;
+      var cls = n < idx ? "on" : (n === idx ? "cur" : "");
+      if (n === 5 && (c2 || st === "done")) cls = "on";
+      return '<span class="fl ' + cls + '">' + n + " " + lb + "</span>";
+    }).join("<i>›</i>") + "</div>";
+    var body;
+    if (!paid){
+      var pmTxt = (a.pm === "card") ? "카드·할부(스마트스토어 링크)" : "계좌입금";
+      body = '<div class="apx-next">'
+        + '<div class="nx-top"><span class="nx-k">지금 할 일</span><b>결제 요청 — ' + esc(pmTxt) + ' 안내 보내기</b></div>'
+        + '<div class="nx-sub">'
+        + (c1 ? "✓ 케어 1단계 보냄 " + esc(c1) : "케어 1단계(계약·입금 안내)는 아직 기록 전 — 문구를 보낸 뒤 [✓ 보냄 기록]만 눌러 주세요")
+        + '</div>'
+        + '<div class="apx-3">'
+        + '<button type="button" class="wide primary" data-apxpay="' + esc(q.id) + '">💬 결제 요청 문구 복사</button>'
+        + '<button type="button" data-apxcare="' + esc(q.id) + ':1">💬 케어 1 안내 복사</button>'
+        + '<button type="button" data-apxcare-rec="' + esc(q.id) + ':1">' + (c1 ? "✓ 보냄 취소" : "✓ 보냄 기록") + '</button>'
+        + '<button type="button" class="wide" data-apxdep="' + esc(q.id) + '">🏦 계약금 입금 확인 → 케어 2단계</button>'
+        + '</div></div>';
+    } else {
+      body = '<div class="apx-next paid">'
+        + '<div class="nx-top"><span class="nx-k">입금 확인</span><b>계약금 확인 · 시공 준비 안내</b></div>'
+        + '<div class="nx-sub">'
+        + '<b>' + (depAt ? "🏦 " + esc(String(depAt).slice(0, 16).replace("T", " ")) + " 입금 확인" : "🏦 계약금 입금 확인됨") + '</b>'
+        + (c2 ? " · ✓ 케어 2단계 보냄 " + esc(c2) : " · 케어 2단계 문구가 준비됐습니다")
+        + '</div>'
+        + '<div class="apx-3">'
+        + '<button type="button" class="wide primary" data-apxdep2="' + esc(q.id) + '">💬 입금 확인 · 시공 준비 안내 복사</button>'
+        + '<button type="button" data-apxcare-rec="' + esc(q.id) + ':2">' + (c2 ? "✓ 보냄 취소" : "✓ 보냄 기록") + '</button>'
+        + '<a href="care-admin.html?id=' + encodeURIComponent(q.id) + '&care=2&v=20261209a">🛡️ 케어 2단계 열기 →</a>'
+        + '</div></div>'
+        + '<button type="button" class="apx-back" data-apxdepback="' + esc(q.id) + '">↩️ 입금 전으로 되돌리기</button>';
+    }
+    var docs = '<div class="apx-3">'
+      + '<button type="button" data-apxdoc="' + esc(q.id) + '">📄 견적서·계약서</button>'
+      + '<button type="button" data-apximg="' + esc(q.id) + '">🖼️ 계약 안내서</button>'
+      + (paid ? '' : '<a class="wide" href="care-admin.html?id=' + encodeURIComponent(q.id) + '&care=1&v=20261209a">🛡️ 고객 케어 1단계 열기 →</a>')
+      + '</div>';
+    return flow + body + docs;
+  }
+  /* 계약금 입금 확인 — 진행 단계를 ‘계약금 입금’으로 올리고, 케어 1단계가 미기록이면 함께 기록한다
+     (결제 요청을 보낸 뒤 돈이 들어온 것이므로, 기록이 비어 있어도 케어 흐름이 멈추지 않게) */
+  function apxDeposit(q){
+    var hadCare1 = careStampOf(q, 1);
+    if (!hadCare1) apxRecordCare(q, 1, true);
+    setPipe(q.id, { stage: "deposit", depAt: stampNow() });
+    q.memo = buildTaggedMemo(q, "deposit", installOf(q), moneyOf(q), payOf(q));
+    var st = STAGE_BY_V.deposit;
+    var done = (q.status === st.db) ? Promise.resolve({ ok: true }) : saveStage(q.id, "deposit");
+    return Promise.resolve(done).then(function(){
+      q.__stage = "deposit";
+      state.pulse = true;
+      return { ok: true, care1: !hadCare1 };
+    });
+  }
+  function apxDepositBack(q){
+    setPipe(q.id, { stage: "talk", depAt: "" });
+    q.memo = buildTaggedMemo(q, "talk", installOf(q), moneyOf(q), payOf(q));
+    return Promise.resolve(saveStage(q.id, "talk")).then(function(){
+      q.__stage = "talk";
+      return { ok: true };
+    });
+  }
+  /* 접수 화면이 보여 준 금액(예상 견적) → 숫자 */
+  function apxEstNum(q){
+    var t = String(parseMemo(q.memo).est || "");
+    var m = t.match(/([0-9][0-9,]{3,})/);
+    if (!m) return 0;
+    var n = Number(m[1].replace(/,/g, ""));
+    return isFinite(n) ? n : 0;
   }
   /* 확정가 → 계약 금액 반영 + 승인 기록 (메모 [승인] 태그까지) */
   function apxApprove(q){
@@ -2726,6 +2953,7 @@
           ? '이미 입력된 계약 금액을 정가로 가져왔습니다 — 자동 산출을 누르면 사양으로 다시 계산합니다'
           : esc(autoNote) + (optNames ? ' · ' + esc(optNames) : ""))
       + '</div>'
+      + apxEstLine(q, cur)
       + '<div class="apx-modes">' + modes + '</div>'
       + '<div class="apx-in">'
       + '<input type="number" min="0" step="' + (cur.mode === "rate" ? "1" : "10000") + '" inputmode="numeric" data-apx-in="val" value="' + esc(inputVal) + '" placeholder="' + esc(valTxt || "할인 없음") + '"' + (cur.mode === "none" ? " disabled" : "") + ' aria-label="특별할인 값">'
@@ -2759,15 +2987,19 @@
       + '<button type="button" class="apx-go" data-apx-go="1">' + (done ? "✅ 승인 내용 다시 저장" : "✅ 승인 — 계약서 · 결제 안내 · 케어 1단계") + '</button>'
       + (done
         ? '<div class="apx-note" data-apx-out="res">' + esc(resTxt) + '</div>'
-          + '<div class="apx-3">'
-          + '<button type="button" data-apxdoc="' + esc(q.id) + '">📄 계약서 (문서)</button>'
-          + '<button type="button" data-apximg="' + esc(q.id) + '">🖼️ 계약 안내서</button>'
-          + '<button type="button" class="wide primary" data-apxpay="' + esc(q.id) + '">💬 결제 안내 문구 복사</button>'
-          + '<a class="wide" href="care-admin.html?id=' + encodeURIComponent(q.id) + '&care=1&v=20261207a">🛡️ 고객 케어 1단계 열기 →</a>'
-          + '</div>'
+          + apxFlowHtml(q)
         : '')
       + '</div>';
     return html;
+  }
+  /* 접수 화면(빠른견적·3D)이 보여 준 금액과 사양 자동 산출을 나란히 — 어긋나면 바로 보인다 */
+  function apxEstLine(q, cur){
+    var est = apxEstNum(q);
+    if (!est || !cur || !(cur.listAuto || cur.listFromAppr)) return "";
+    var list = Math.round(Number(cur.c.list) || 0);
+    var diff = list - est;
+    var tail = diff === 0 ? " (일치)" : " (차 " + (diff > 0 ? "+" : "−") + won(Math.abs(diff)) + ")";
+    return '<div class="apx-note" data-apx-out="est">접수 화면 견적 <b>' + won(est) + '</b> · 사양 자동 산출 <b>' + won(list) + '</b>' + tail + '</div>';
   }
   /* 확정가 → 공급가액·부가세 한 줄 (확정가는 부가세 포함 금액) */
   function vatNoteFor(total){
@@ -4256,36 +4488,43 @@ function openContractModal(q){
       return '<button type="button" class="sp' + (st === s.v ? " on" : "") + '" data-qstage="' + s.v + '" data-qid="' + esc(q.id) + '" data-st="' + s.v + '">' + s.label + '</button>';
     }).join("");
 
+    /* 층수·엘리베이터 한 줄 — 접수 폼은 [예: 3층 · 엘리베이터 있음 / 계단만] 자유 입력이라
+       그 입력에 엘베 이야기가 이미 있으면 엘리베이터 칸을 또 붙이지 않는다(‘미기재’ 오해 방지) */
+    var rsubHtml = function(floorTxt, elv){
+      var fl = String(floorTxt || "").trim();
+      var ev = String(elv || "").trim();
+      var inText = /엘베|엘리베이터|계단/.test(fl);
+      var s = '<div class="rsub">' + esc(fl || "층수 미기재");
+      if (!(inText && !ev)){
+        s += ' · 엘리베이터 ' + (ev === "없음" ? '<span class="no-el">없음</span>' : esc(ev || "미기재"));
+      }
+      return s + '</div>';
+    };
+
     var routeHtml = isNewTab
       ? '<div class="rbox" style="margin-top:10px">'
         + '<div class="rbox-top"><span class="rtag to">설치 장소</span>'
         + (q.to_region ? '<a class="rmap" href="' + naverMapUrl(q.to_region) + '" target="_blank" rel="noopener">지도 ↗</a>' : '') + '</div>'
         + '<div class="raddr">' + esc(q.to_region || "미기재") + '</div>'
-        + '<div class="rsub">' + esc(q.to_floor || "층수 미기재") + ' · 엘리베이터 '
-        + (q.to_elevator === "없음" ? '<span class="no-el">없음</span>' : esc(q.to_elevator || "미기재")) + '</div></div>'
+        + rsubHtml(q.to_floor, q.to_elevator) + '</div>'
       : (saleNow
         ? '<div class="rbox" style="margin-top:10px">'
           + '<div class="rbox-top"><span class="rtag from">철거 (해체만)</span>'
           + (q.from_region ? '<a class="rmap" href="' + naverMapUrl(q.from_region) + '" target="_blank" rel="noopener">지도 ↗</a>' : '') + '</div>'
           + '<div class="raddr">' + esc(q.from_region || "미기재") + '</div>'
-          + '<div class="rsub">' + esc(q.from_floor || "층수 미기재") + ' · 엘리베이터 '
-          + (q.from_elevator === "없음" ? '<span class="no-el">없음</span>' : esc(q.from_elevator || "미기재")) + '</div></div>'
+          + rsubHtml(q.from_floor, q.from_elevator) + '</div>'
         : '<div class="route">'
           + '  <div class="rbox">'
           + '    <div class="rbox-top"><span class="rtag from">해체 (출발)</span>'
           + (q.from_region ? '<a class="rmap" href="' + naverMapUrl(q.from_region) + '" target="_blank" rel="noopener">지도 ↗</a>' : '') + '</div>'
           + '    <div class="raddr">' + esc(q.from_region || "미기재") + '</div>'
-          + '    <div class="rsub">' + esc(q.from_floor || "층수 미기재") + ' · 엘리베이터 '
-          + (q.from_elevator === "없음" ? '<span class="no-el">없음</span>' : esc(q.from_elevator || "미기재")) + '</div>'
-          + '  </div>'
+          + rsubHtml(q.from_floor, q.from_elevator) + '</div>'
           + '  <div class="rarrow" aria-hidden="true">→</div>'
           + '  <div class="rbox">'
           + '    <div class="rbox-top"><span class="rtag to">설치 (도착)</span>'
           + (q.to_region ? '<a class="rmap" href="' + naverMapUrl(q.to_region) + '" target="_blank" rel="noopener">지도 ↗</a>' : '') + '</div>'
           + '    <div class="raddr">' + esc(q.to_region || "미기재") + '</div>'
-          + '    <div class="rsub">' + esc(q.to_floor || "층수 미기재") + ' · 엘리베이터 '
-          + (q.to_elevator === "없음" ? '<span class="no-el">없음</span>' : esc(q.to_elevator || "미기재")) + '</div>'
-          + '  </div>'
+          + rsubHtml(q.to_floor, q.to_elevator) + '</div>'
           + '</div>');
 
     /* 시뮬레이터 사양 배지 (있을 때만) */
@@ -7884,7 +8123,7 @@ function qiPreviewModal(cv, name, title){
   }
   function bindApproval(){
     app.addEventListener("click", function(e){
-      var t = e.target && e.target.closest ? e.target.closest("[data-apx-mode],[data-apx-pm],[data-apx-quick],[data-apx-auto],[data-apx-stay],[data-apx-go],[data-apxdoc],[data-apximg],[data-apxpay]") : null;
+      var t = e.target && e.target.closest ? e.target.closest("[data-apx-mode],[data-apx-pm],[data-apx-quick],[data-apx-auto],[data-apx-stay],[data-apx-go],[data-apxdoc],[data-apximg],[data-apxpay],[data-apxcare],[data-apxcare-rec],[data-apxdep],[data-apxdep2],[data-apxdepback]") : null;
       if (!t) return;
       var q = apxQuoteOf(t);
       if (!q) return;
@@ -7945,7 +8184,35 @@ function qiPreviewModal(cv, name, title){
       }
       if (t.hasAttribute("data-apxdoc")){ qiOpen(t.getAttribute("data-apxdoc")); return; }
       if (t.hasAttribute("data-apximg")){ openContractModal(q); return; }
-      if (t.hasAttribute("data-apxpay")){ copyCustomer(apxPayText(q), "결제 안내 복사 완료"); return; }
+      if (t.hasAttribute("data-apxpay")){ copyCustomer(apxPayText(q), "결제 요청 문구 복사 완료 — 고객에게 그대로 보내면 됩니다"); return; }
+      if (t.hasAttribute("data-apxcare")){
+        var ck = Number(t.getAttribute("data-apxcare").split(":")[1]) || 1;
+        copyCustomer(ck === 2 ? apxDepositText(q) : apxCare1Text(q), "케어 " + ck + "단계 안내 문구 복사 완료");
+        return;
+      }
+      if (t.hasAttribute("data-apxcare-rec")){
+        var rk = Number(t.getAttribute("data-apxcare-rec").split(":")[1]) || 1;
+        var had = careStampOf(q, rk);
+        apxRecordCare(q, rk, !had);
+        render();
+        toast(had ? ("케어 " + rk + "단계 보냄 기록을 지웠습니다") : ("케어 " + rk + "단계 보냄으로 기록했습니다 (" + stampNow() + ")"));
+        return;
+      }
+      if (t.hasAttribute("data-apxdep")){
+        t.disabled = true;
+        apxDeposit(q).then(function(r){
+          render();
+          toast("🏦 입금 확인 — 케어 2단계 안내가 준비됐습니다" + (r && r.care1 ? " (케어 1단계도 기록)" : ""));
+        }).catch(function(err){ t.disabled = false; alert(err && err.message ? err.message : "저장하지 못했습니다"); });
+        return;
+      }
+      if (t.hasAttribute("data-apxdep2")){ copyCustomer(apxDepositText(q), "입금 확인 · 시공 준비 안내 문구 복사 완료"); return; }
+      if (t.hasAttribute("data-apxdepback")){
+        t.disabled = true;
+        Promise.resolve(apxDepositBack(q)).then(function(){ render(); toast("입금 확인을 되돌렸습니다 — 다시 결제 요청 단계입니다"); })
+          .catch(function(err){ t.disabled = false; alert(err && err.message ? err.message : "저장하지 못했습니다"); });
+        return;
+      }
     });
 
     var onInput = function(e){

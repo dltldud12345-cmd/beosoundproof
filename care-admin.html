@@ -286,10 +286,12 @@
     }
     return PHASES[0];
   }
-  /* 3단계 고객 케어 — 각 단계가 어느 진행 상태에서 나가는지 */
+  /* 3단계 고객 케어 — 각 단계가 어느 진행 상태에서 나가는지
+     2026-12-09 대표 지시("입금전 입금후 딱딱 바로")로 2단계 이름에 계약금 확인을 앞세웠다.
+     실제 내용은 그대로 ‘최종 도면·3D 확인서’(care-doc.html 02) + 시공 준비 안내다. */
   var CARE = [
     { k: 1, code: "01", title: "웰컴 가이드",           when: "계약 당일",     phase: "contract", doc: "welcome" },
-    { k: 2, code: "02", title: "최종 도면 · 3D 확인서", when: "착공 5~7일 전", phase: "paid",     doc: "confirm" },
+    { k: 2, code: "02", title: "계약금 확인 · 시공 준비", when: "계약금 입금 직후 ~ 착공 5~7일 전", phase: "paid",     doc: "confirm" },
     { k: 3, code: "03", title: "완료 · 사후 관리 보증서",     when: "시공 완료 당일", phase: "done",     doc: "complete" }
   ];
 
@@ -300,7 +302,7 @@
   var FLOOR_LABEL = { oak:"멜로우 오크", pine:"화이트 파인" };
   var WALL_LABEL = { left:"좌측", back:"후면", right:"우측", front:"앞면" };
   var DOOR_LABEL = { left:"좌측 구석", center:"가운데", right:"우측 구석" };
-  var WIN_LABEL = { none:"없음", "600x800":"600×800", "800x800":"800×800", "1200x800":"1200×800", double1200:"이중창 1200" };
+  var WIN_LABEL = { none:"없음", "600x800":"600×800", "800x800":"800×800", "1200x800":"1200×800", double1200:"이중창 1200", casement:"캐스먼트창 600×600" };
   var GRADE_LABEL = { ss:"슈퍼싱글", ssp:"슈퍼싱글 플러스", db:"더블" };
   var BP_GRADE_Q = { ss:"single", ssp:"plus", db:"double" };
   var PAY_OPTS = ["카드결제","세금계산서","현금영수증","현금결제"];
@@ -739,11 +741,17 @@
       lines.push("");
       lines.push("베오방음");
     } else if (k === 2){
-      lines.push("[베오방음] " + name + " 고객님, 시공 전 최종 도면·3D 확인서 보내드립니다.");
+      /* 입금 직후 바로 나가는 문구 — 계약금 확인 → 예약 확정 → 시공 준비·일정 → 도면·3D
+         (admin.html 의 apxDepositText 와 같은 내용. 한쪽 문구를 고칠 때 다른쪽도 같이 고친다.) */
+      var hasDate = !!i.install.date;
+      lines.push("[베오방음] " + name + " 고객님, 계약금 " + (i.money.deposit !== "" ? won(i.money.deposit) : "") + " 입금 확인했습니다. 감사합니다.");
       lines.push("");
-      lines.push(instTxt.slice(0, instTxt.indexOf(" ") > 0 ? instTxt.indexOf(" ") : instTxt.length) + " 시공 예정이고, "
-        + payConfirmTx(i.pay) + "과 함께 아래 사양 그대로 자재 재단이 시작되었습니다. 재단 이후에는 치수·사양 변경이 불가합니다.");
+      lines.push((hasDate ? instTxt + " 시공 예정으로 예약이 확정되었고, " : "예약이 확정되어 ")
+        + "아래 사양 그대로 자재 재단이 시작되었습니다. 시공 전 최종 도면·3D 확인서를 함께 보내드립니다.");
       lines.push("");
+      if (i.money.total !== "") lines.push("· 확정 금액 — " + won(i.money.total) + " (부가세 포함)" + (i.money.balance != null ? " / 잔금 " + won(i.money.balance) : ""));
+      lines.push("· 시공 일정 — " + (hasDate ? instTxt : "협의 중 · 확정되는 대로 바로 안내드립니다"));
+      if (i.addr) lines.push("· 현장 — " + i.addr);
       lines.push("· 평면 도면 — " + blueprintUrl(q));
       lines.push("· 3D 예상 뷰 — " + simulatorUrl(q));
       lines.push("");
@@ -977,7 +985,7 @@
       + '<p>견적 데이터에서 고객 정보를 그대로 불러옵니다. 단계에 맞는 안내 문구를 복사해 보내고, 발송 여부만 눌러 기록하세요.</p>'
       + '<div class="flow">'
       + '<span>01 웰컴 가이드 · 계약 당일</span><i>→</i>'
-      + '<span>02 최종 도면·확인서 · 착공 5~7일 전</span><i>→</i>'
+      + '<span>02 계약금 확인·시공 준비 · 입금 직후 (최종 도면·3D 확인서)</span><i>→</i>'
       + '<span>03 완료·사후 관리 보증서 · 시공 완료 당일</span>'
       + '</div></section>'
       + '<div class="kpis">' + kpis + '</div>'

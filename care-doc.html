@@ -331,7 +331,7 @@
   var FLOOR_LABEL = { oak:"멜로우 오크", pine:"화이트 파인" };
   var WALL_LABEL = { left:"좌측", back:"후면", right:"우측", front:"앞면" };
   var DOOR_LABEL = { left:"좌측 구석", center:"가운데", right:"우측 구석" };
-  var WIN_LABEL = { none:"없음", "600x800":"600 × 800 ㎜", "800x800":"800 × 800 ㎜", "1200x800":"1,200 × 800 ㎜", double1200:"이중창 1,200 ㎜" };
+  var WIN_LABEL = { none:"없음", "600x800":"600 × 800 ㎜", "800x800":"800 × 800 ㎜", "1200x800":"1,200 × 800 ㎜", double1200:"이중창 1,200 ㎜", casement:"캐스먼트창 600 × 600 ㎜" };
   var GRADE_LABEL = { ss:"슈퍼싱글", ssp:"슈퍼싱글 플러스", db:"더블" };
   var ART_HEX = { beige:"#D9B486", white:"#F2EEE5", gray_l:"#CFCCC4", charcoal:"#585C5F", black:"#2B2D2F",
     beige_d:"#B9905F", gray_d:"#8A8B86", orange:"#D08A4E", melon:"#DCA9A0", green:"#7FA487", sky:"#A9C4D6", blue:"#6E8CB0", pink:"#D8AFC0" };
@@ -995,8 +995,14 @@
       L.push("", "시공 전까지 엘리베이터 반입, 주차, 부스 자리 정리만 미리 확인해 주시면 됩니다.");
       L.push("궁금한 점은 언제든 " + SUPPLIER_TEL + "로 연락 주세요.", "", "베오방음");
     } else if (k === 2){
-      L.push("[베오방음] " + name + " 고객님, 시공 전 최종 도면·3D 확인서 보내드립니다.", "");
-      L.push(fmtDay(i.install) + " 시공 예정이고, " + payConfirmTx(i.pay) + "과 함께 아래 사양 그대로 자재 재단이 시작되었습니다. 재단 이후에는 치수·사양 변경이 불가합니다.", "");
+      /* 입금 직후 안내 — 계약금 확인 → 예약 확정 → 시공 준비·일정 → 도면·3D (care-admin·admin 과 같은 문구) */
+      var hasDate = !!i.install;
+      L.push("[베오방음] " + name + " 고객님, 계약금 " + (i.money.deposit !== "" ? won(i.money.deposit) : "") + " 입금 확인했습니다. 감사합니다.", "");
+      L.push((hasDate ? fmtDay(i.install) + " 시공 예정으로 예약이 확정되었고, " : "예약이 확정되어 ")
+        + "아래 사양 그대로 자재 재단이 시작되었습니다. 시공 전 최종 도면·3D 확인서를 함께 보내드립니다.", "");
+      if (i.money.total !== "") L.push("· 확정 금액 — " + won(i.money.total) + " (부가세 포함)" + (i.money.balance != null ? " / 잔금 " + won(i.money.balance) : ""));
+      L.push("· 시공 일정 — " + (hasDate ? fmtDay(i.install) + (i.inst.time ? " " + i.inst.time : "") : "협의 중 · 확정되는 대로 바로 안내드립니다"));
+      if (i.addr) L.push("· 현장 — " + [i.addr, i.floor].filter(Boolean).join(" "));
       L.push("· 평면 도면 — " + i.bpUrl, "· 3D 예상 뷰 — " + i.simUrl, "");
       L.push("문 열림 방향(바깥 열림 · 좌경첩)과 시창 위치를 먼저 봐 주세요.");
       L.push("콘센트는 후면 벽 하단 1구이고, 유선 랜선은 같은 구멍으로 함께 들어갑니다. 공유기에서 부스 안 장비 자리까지 닿는 길이로 준비해 주세요.", "");

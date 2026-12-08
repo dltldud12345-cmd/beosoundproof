@@ -1616,9 +1616,11 @@
     });
 
     /* 접수 규약 — admin.html은 brand에서 '[신규부스]'를 뗀 나머지를 등급으로 읽고,
-       서버 RPC는 booth_type을 '싱글'·'더블'만 그대로 저장하고 나머지는 '기타'로 둔다.
-       그래서 등급은 brand 뒤에 붙이고, booth_type은 서버가 받는 값으로 맞춰 보낸다. */
-    var boothType = (gradeKey === "ss") ? "싱글" : (gradeKey === "double" ? "더블" : grade.type);
+       서버 RPC(relocation_submit)는 booth_type 화이트리스트에서 '싱글'·'더블'만 그대로 저장하고
+       나머지는 '기타'로 바꾼다. 그래서 등급은 brand 뒤에 붙이고(권위),
+       booth_type은 슈퍼싱글 계열(플러스 포함)을 '싱글', 더블을 '더블'로 보낸다.
+       (플러스를 '기타'로 보내면 서버에 계열 정보가 아예 사라진다 — 2026-12-09 교정) */
+    var boothType = (gradeKey === "double") ? "더블" : "싱글";
 
     chain.then(function(){
       msg("접수 내용을 저장하는 중…", "ok");
