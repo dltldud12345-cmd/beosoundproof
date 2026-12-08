@@ -435,7 +435,7 @@ const state = {
   artboard:'beige', slat:'maple', slatPos:'back', molding:'maple', light:'cob4000', floor:'oak', ledTemp:'4000',
   door:'right', hinge:'right', open:false, window:'none', winPos:'right', project:'none', ac:false,
   /* 2026-12-07 대표 지시 — 대기업식 옵션 판매: 개별 옵션 상태와 운송 구간 */
-  flame:false, door2:false, slat2:'', floorvib:false, ship:'metro',
+  flame:false, slat2:'', floorvib:false, ship:'metro',
   /* 룸 어쿠스틱(B&B) — ac 는 에어컨 라인 플래그라 이름을 겹치지 않게 acoustic 으로 둡니다 */
   acoustic:{ use:'vocal', pkg:'none', bass:0, diff:0, cloud:0 },
   view:'exterior'
@@ -479,8 +479,8 @@ let lightAuto = true;   // 지금 조명 선택이 규격 때문에 자동으로
 function dblFace(k){
   if (state.model === 'db') return true;
   if (state.model === 'ssp') return k === 'front';
-  /* 슈퍼싱글에서 ‘도어 2짝’을 고르면 문 면만 2중 벽체 + 안쪽 문 — 플러스와 같은 구조 */
-  if (state.door2 && k === 'front') return true;
+  /* 도어 2짝은 등급(플러스·더블)에 이미 포함된 사양이라 별도 옵션으로 두지 않습니다.
+     2026-12-09 대표 지시(#13209) — 슈퍼싱글은 1중 벽체 그대로입니다. */
   return false;
 }
 /* ---- 등급별 벽체 단면 (2026-12-03 대표 확정 기준) ----
@@ -565,7 +565,7 @@ function simSpec(){
     sl2: state.slat2 || '',
     mo: state.molding || moldForArtboard(state.artboard),
     light: state.light, lt: state.ledTemp, fl: state.floor,
-    door: state.door, hg: state.hinge, d2: !!state.door2, fm: !!state.flame,
+    door: state.door, hg: state.hinge, d2: false, fm: !!state.flame,
     win: state.window, wp: state.winPos || 'left', pr: state.project,
     fv: !!state.floorvib, sh: state.ship,
     ac: { use: state.acoustic.use, pkg: state.acoustic.pkg,
@@ -654,7 +654,6 @@ function assignSpec(sp){
   state.w = fit.w; state.d = fit.d;
   if (sp.sl2 && WALLS3.some(x => x.v === sp.sl2) && sp.sl2 !== sp.sp) state.slat2 = sp.sl2; else state.slat2 = '';
   if (typeof sp.fm === 'boolean') state.flame = sp.fm;
-  if (typeof sp.d2 === 'boolean') state.door2 = sp.d2;
   if (typeof sp.fv === 'boolean') state.floorvib = sp.fv && state.model === 'db';
   if (SHIP.some(x => x.v === sp.sh)) state.ship = sp.sh;
   if (ARTBOARD.some(x => x.v === sp.ab)) state.artboard = sp.ab;
@@ -842,7 +841,6 @@ function buildPanel(){
         ${optRow('project', '천장 프로젝트창', '천장 에어컨 바람을 부스 안으로', 'project')}
         ${optRow('flame', '방염 아트보드', '3면 아트보드를 방염 사양으로', 'flame')}
         ${optRow('slat2', '라인타공 추가 1면', '기본 1면에 한 면 더 · 몰딩 색 자동', 'slat')}
-        ${optRow('door2', '방음도어 2짝', '문 면 2중 벽체 + 안쪽 방음도어', 'door')}
         ${optRow('railu', '레일등 ㄷ자', '문 쪽을 뺀 3면 · 벽 안쪽 400 이격', 'railu')}
         ${optRow('floorvib', '바닥 방진·고출력', '저음·진동까지 잡는 바닥 · 더블 전용', 'floorvib')}
       </div>
@@ -1060,8 +1058,7 @@ function onPanelClick(e){
       /* 등급 전환 — 지금 치수가 그 등급 최소 규격보다 작을 때만 최소치로 올린다(크면 그대로 둔다) */
       const fit = fitDims(state.w, state.d, m.id);
       state.w = fit.w; state.d = fit.d;
-      /* 등급을 바꾸면 그 등급에 없는 옵션은 끕니다 (도어 2짝·바닥 방진는 기본·전용) */
-      if (m.id !== 'ss') state.door2 = false;
+      /* 등급을 바꾸면 그 등급에 없는 옵션은 끕니다 (바닥 방진은 더블 전용) */
       if (m.id !== 'db') state.floorvib = false;
       syncUI(); rebuild();
       showToast(`${m.name} ${fmt(state.w)} × ${fmt(state.d)}`);
@@ -1072,13 +1069,6 @@ function onPanelClick(e){
   const tg = e.target.closest('[data-opt-toggle]');
   if (tg){
     const k = tg.dataset.optToggle;
-    if (k === 'door2'){
-      if (state.model !== 'ss'){ showToast('도어 2짝은 플러스·더블에 기본 포함입니다'); return; }
-      state.door2 = !state.door2;
-      syncUI(); rebuild();
-      showToast(state.door2 ? '문 면 2중 벽체 + 안쪽 방음도어를 넣었습니다 (+900,000원)' : '도어 1짝으로 되돌렸습니다');
-      return;
-    }
     if (k === 'floorvib'){
       if (state.model !== 'db'){ showToast('바닥 방진·고출력은 더블 전용입니다'); return; }
       state.floorvib = !state.floorvib;
@@ -1329,7 +1319,7 @@ function specRows(){
   rows.push({ k:'조명', v:(state.light === 'rail' ? '레일등' : (state.light === 'rail_u' ? '레일등 ㄷ자 · 경첩 쪽 제외' : 'COB 매립등 2구 · 주백색 4000K')), chg:state.light !== defaultLight(), chip:'', sub:(state.light === 'rail_u' ? '경첩 쪽 제외 · 400 이격 · 스팟 '+railUPlan().heads+'개' : (state.light === 'rail' ? (railRequired() ? '내부 '+fmt(slatLineLen())+'mm · 자동 레일' : '천장 트랙') : '')) });
   rows.push({ k:'중앙등', v:pick(LEDTEMP, state.ledTemp).label, chg:state.ledTemp !== DEFAULTS.ledTemp, chip:pick(LEDTEMP, state.ledTemp).hex, sub:'천장 원형' });
   rows.push({ k:'바닥', v:f.label + (state.floorvib ? ' · 방진·고출력' : ''), chg:(state.floor !== DEFAULTS.floor || state.floorvib), chip:f.hex, sub:'강화마루' });
-  rows.push({ k:'문', v:`${d.label} · ${state.hinge === 'right' ? '우경첩' : '좌경첩'} · ${state.model === 'ss' ? (state.door2 ? '2짝' : '1짝') : '2짝'}`, chg:(state.door !== DEFAULTS.door || state.hinge !== 'right' || state.door2), chip:'', sub:'시스템도어' });
+  rows.push({ k:'문', v:`${d.label} · ${state.hinge === 'right' ? '우경첩' : '좌경첩'} · ${state.model === 'ss' ? '1짝' : '2짝'}`, chg:(state.door !== DEFAULTS.door || state.hinge !== 'right'), chip:'', sub:'시스템도어' });
   const winSpec = pick(WINDOWS, state.window);
   const winPosLabel = WALL_LABEL[state.winPos || 'left'];
   rows.push({ k:'시창', v:(state.window === 'none' ? '없음' : (winSpec.isDouble ? '이중창 1,200×800' : `${winSpec.label} 시창`) + ` · ${winPosLabel}`), chg:(state.window !== 'none'), chip:'', sub:(state.window === 'none' ? '' : `${winPosLabel} 벽`) });
@@ -1366,7 +1356,6 @@ function estimate(){
   if (state.project === 'in') items.push({ k:'project', label:'천장 프로젝트창', amount:OPT_PRICE.project });
   if (state.flame) items.push({ k:'flame', label:'방염 아트보드', amount:OPT_PRICE.flame });
   if (slatFaces() > 1) items.push({ k:'slat', label:'라인타공 추가 1면', amount:OPT_PRICE.slat });
-  if (state.door2 && state.model === 'ss') items.push({ k:'door', label:'방음도어 2짝 (문 면 2중 포함)', amount:OPT_PRICE.door });
   if (state.light === 'rail_u') items.push({ k:'railu', label:'레일등 ㄷ자', amount:OPT_PRICE.railu });
   if (state.floorvib && state.model === 'db') items.push({ k:'floorvib', label:'바닥 방진·고출력', amount: floorvibAmount(dim), large: !(dim.w <= 2400 && dim.d <= 2400) });
   const optSum = items.reduce((s, i) => s + i.amount, 0);
@@ -1625,12 +1614,12 @@ function syncEstimate(){
   });
 
   /* 토글 스위치 상태 */
-  const sw = { flame: !!state.flame, door2: state.model !== 'ss' ? true : !!state.door2, slat2: slatFaces() > 1, floorvib: !!state.floorvib };
+  const sw = { flame: !!state.flame, slat2: slatFaces() > 1, floorvib: !!state.floorvib };
   Object.keys(sw).forEach(k => {
     const b = panel.querySelector(`[data-opt-toggle="${k}"]`);
     if (!b) return;
     b.setAttribute('aria-checked', sw[k] ? 'true' : 'false');
-    b.setAttribute('aria-disabled', (k === 'door2' && state.model !== 'ss') || (k === 'floorvib' && state.model !== 'db') ? 'true' : 'false');
+    b.setAttribute('aria-disabled', (k === 'floorvib' && state.model !== 'db') ? 'true' : 'false');
   });
 
   /* 운송 구간 */
@@ -1879,7 +1868,6 @@ function leadMemoText(extra){
   const extraOpts = [];
   if (state.project === 'in') extraOpts.push('프로젝트창 포함');
   if (slatFaces() > 1) extraOpts.push(`라인타공 추가 1면 (${WALL_LABEL[state.slat2]})`);
-  if (state.door2) extraOpts.push(`방음도어 2짝 (＋${fmt(OPT_PRICE.door)}원)`);
   if (state.light === 'rail_u') extraOpts.push('레일등 ㄷ자');
   lines.push('[추가 옵션] ' + (extraOpts.join(' · ') || '없음'));
   if (state.flame) lines.push('[방염 자재] 방염 아트보드 (＋' + fmt(OPT_PRICE.flame) + '원)');
@@ -5140,6 +5128,9 @@ function buildHotspots(walls, slatName, doorName, perp, winWall, winOpen){
 /* ---- 시점 ---- */
 const cam = { theta: 0.62, phi: 1.14, r: 6, ty: 0.9, fov: 38, tx: 0, tz: 0 };
 const camTarget = { ...cam };
+/* 시점 프리셋이 정한 '기본 화각'. 내부에서 축소하면 이 값에서 광각으로 넓어지고,
+   다시 확대하면 이 값으로 돌아옵니다 (2026-12-09 대표 지시 #13209). */
+let camFovBase = cam.fov;
 let camAnim = 0;
 let dragging = false;
 let quickView = '';          // 지금 적용된 빠른 시점 (front·corner·slat·ceiling)
@@ -5286,7 +5277,8 @@ function applyQuickView(id, immediate = false){
   setView(v.view);            // 모드·벽 가시성·조명은 기존 로직으로 맞추고 카메라만 프리셋으로 옮깁니다
   quickView = id;
   camTarget.theta = v.theta; camTarget.phi = v.phi; camTarget.r = v.r;
-  camTarget.ty = v.ty; camTarget.tx = v.tx || 0; camTarget.tz = v.tz || 0; camTarget.fov = v.fov;
+  camTarget.ty = v.ty; camTarget.tx = v.tx || 0; camTarget.tz = v.tz || 0;
+  camFovBase = v.fov; camTarget.fov = v.fov;
   if (immediate){ Object.assign(cam, camTarget); camAnim = 0; }
   else camAnim = performance.now();
   syncQuickViews();
@@ -6048,7 +6040,7 @@ function setView(name, force = false){
   if (isPhotoOut) return;
   const v = viewSettings(name);
   camTarget.theta = v.theta; camTarget.phi = v.phi; camTarget.r = v.r;
-  camTarget.ty = v.ty; camTarget.fov = v.fov; camTarget.tx = v.tx || 0; camTarget.tz = v.tz || 0;
+  camTarget.ty = v.ty; camFovBase = v.fov; camTarget.fov = v.fov; camTarget.tx = v.tx || 0; camTarget.tz = v.tz || 0;
   if (force){
     Object.assign(cam, camTarget);
     camAnim = 0;
@@ -6083,6 +6075,7 @@ function fitCamera(immediate){
   camTarget.ty = v.ty;
   camTarget.tx = v.tx || 0;
   camTarget.tz = v.tz || 0;
+  camFovBase = v.fov;
   camTarget.fov = v.fov;
   if (qv){
     /* 규격이 바뀌어도 빠른 시점의 구도는 그대로 유지 */
@@ -6246,9 +6239,7 @@ function initControls(){
       const [a, b] = [...pointers.values()];
       const dist = Math.hypot(a.x - b.x, a.y - b.y);
       if (lastDist){
-        const k = lastDist / dist;
-        cam.r = clampR(cam.r * k);
-        camTarget.r = cam.r;
+        applyZoomGesture(lastDist / dist);
       }
       lastDist = dist;
     }
@@ -6277,11 +6268,7 @@ function initControls(){
 
   stageEl.addEventListener('wheel', (e) => {
     e.preventDefault();
-    camAnim = 0;
-    if (quickView){ quickView = ''; syncQuickViews(); }
-    cam.r = clampR(cam.r * Math.exp(e.deltaY * 0.0011));
-    camTarget.r = cam.r;
-    invalidate();
+    applyZoomGesture(Math.exp(e.deltaY * 0.0011));
   }, { passive: false });
 
   addEventListener('resize', onResize);
@@ -6294,6 +6281,79 @@ function clampR(r){
   }
   const v = viewSettings(state.view);
   return Math.max(v.r * 0.45, Math.min(v.r * 1.9, r));
+}
+
+/* ---- 내부 광각 줌 (2026-12-09 대표 지시 #13209) ----
+   "부스 내부에서 스와이프 축소가 잘 안 된다. 축소하는 만큼 광각이 되게, 너무 소멸(어안)되면 안 되고
+    부드럽게 터치가 잘 먹게."
+   · 카메라는 벽을 뚫지 않습니다 — 물러날 여유가 있으면 먼저 물러나고, 다 물러났으면 화각을 넓힙니다.
+   · 화각은 1.35배당 한 스텝으로, 넣을수록 둔해지며 상한(95~104°)에 부드럽게 붙습니다(어안 방지).
+   · 확대할 때는 반대로 넓힌 화각을 먼저 되돌리고, 기본 화각이 되면 카메라를 당깁니다. */
+function fovWideCap(base){
+  /* 상한은 화면 비율로 정합니다 — 와이드 모니터에서 세로 화각을 과하게 넓히면
+     가장자리가 늘어나 어안처럼 보입니다(대표님 2026-12-09 "너무 소멸되면 안 되지만"). */
+  const a = camera ? camera.aspect : 1.6;
+  const cap = a >= 1.45 ? 84 : (a >= 1.05 ? 90 : 98);
+  return Math.max(base + 10, cap);
+}
+function interiorMaxR(){
+  /* 프리셋 카메라가 이미 부스 밖(문 밖)에 서 있으면 그 자리를 기준으로 삼습니다 —
+     예전 clampR 은 벽까지 거리로 잘라서 첫 핀치에 카메라가 안쪽으로 튀었습니다. */
+  const rHome = viewSettings('interior').r;
+  const lim = maxInsideR(cam.theta, cam.phi, cam.tx, cam.ty, cam.tz);
+  return Math.max(rHome, Math.min(lim, rHome * 1.3));
+}
+function applyZoomGesture(k){
+  if (!(k > 0) || !isFinite(k)) return;
+  camAnim = 0;
+  if (quickView){ quickView = ''; syncQuickViews(); }
+  const inside = state.view === 'interior';
+  if (inside){
+    const baseFov = camFovBase;
+    const cap = fovWideCap(baseFov);
+    const span = Math.max(0, cap - baseFov);
+    if (span > 0.5){
+      const rHome = interiorMaxR();
+      let t = Math.max(0, Math.min(1, (cam.fov - baseFov) / span));
+      const widen = (rest) => {
+        const step = Math.min(1, Math.abs(Math.log(rest)) / Math.log(1.35)) * 0.55;
+        t = t + (1 - t) * step;
+        cam.fov = camTarget.fov = baseFov + span * t;
+      };
+      if (k > 1){
+        /* 축소 — 넓히는 만큼 카메라도 안으로 들어와, 넓은 화각이 방 밖 풍경을
+           드러내지 않고 부스 안을 가득 담게 합니다(돌리 줌). */
+        let rest = k;
+        if (t < 0.001 && cam.r < rHome - 0.005){
+          const want = Math.min(rHome, cam.r * k);
+          rest = k / Math.max(1e-4, want / cam.r);
+          cam.r = camTarget.r = want;
+        }
+        if (rest > 1.002 && t < 0.995){
+          widen(rest);
+          /* 넓어질수록 카메라도 조금씩 들어와 프레임을 채우지만, 부스 안 조명이 죽는
+             깊이(벽 안쪽)까지 들어가지는 않습니다 (2026-12-09 실측). */
+          cam.r = camTarget.r = rHome * (1 - 0.22 * t);
+        }
+      } else {
+        /* 확대 — 넓힌 화각을 먼저 되돌리고, 기본 화각이 되면 카메라를 당깁니다 */
+        if (t > 0.001){
+          const step = Math.min(1, Math.abs(Math.log(k)) / Math.log(1.35)) * 0.55;
+          t = t * (1 - step);
+          if (t < 0.02) t = 0;
+          cam.fov = camTarget.fov = baseFov + span * t;
+          cam.r = camTarget.r = rHome * (1 - 0.22 * t);
+        } else {
+          cam.r = camTarget.r = Math.max(0.34, cam.r * k);
+        }
+      }
+      invalidate();
+      return;
+    }
+  }
+  /* 그 밖의 시점 — 기존처럼 카메라 거리로 확대·축소 */
+  cam.r = camTarget.r = clampR(cam.r * k);
+  invalidate();
 }
 let resizeRaf = 0;
 function onResize(){
@@ -6374,6 +6434,27 @@ function labPoke(ms = 1300){
   labAnimUntil = Math.max(labAnimUntil, performance.now() + ms);
   invalidate(1);
 }
+/* ---- 살아 있는 연주 모션 (2026-12-09 대표 지시 #13209) ----
+   "모든 연주 모형이 진짜 연주하는 것처럼, 게임같이 자연스럽게" — 악기·사람이 화면에 보이는
+   동안은 labTick 을 계속 돌려 미세한 상체 리듬·손놀림이 이어지게 합니다.
+   · 성능: 내부·컷어웨이 시점에서만, 스테이지가 화면 안에 있을 때만, 탭이 보일 때만 재생합니다.
+   · 기기가 버벅이면(적응형 해상도가 내려가면) 모션 프레임도 30fps 로 줄입니다. */
+const stageVisible = { on: true };
+if (window.IntersectionObserver && stageEl){
+  try {
+    new IntersectionObserver(es => {
+      const e = es[0];
+      stageVisible.on = !!(e && e.isIntersecting);
+      if (stageVisible.on) invalidate(2);
+    }, { threshold: 0.01 }).observe(stageEl);
+  } catch (_) {}
+}
+function labLiveMotion(){
+  if (!lab.on || !lab.char || lab.charOn === false || lab.blocked) return false;
+  if (document.hidden || !stageVisible.on) return false;
+  if (!lab.group || !lab.group.visible) return false;
+  return state.view === 'interior' || state.view === 'cut';
+}
 /* 탭이 백그라운드에 있는 동안 브라우저가 rAF 예약을 취소·지연해도,
    돌아왔을 때 한 번 다시 그려 화각·그림자가 중간 상태로 남지 않게 합니다. */
 document.addEventListener('visibilitychange', () => {
@@ -6441,8 +6522,9 @@ function frame(nowT){
   if (parts.doorPivot && stepDoor(parts.doorPivot, dt)) doorsMoving = true;
   if (parts.innerDoorPivot && stepDoor(parts.innerDoorPivot, dt)) doorsMoving = true;
   if (doorsMoving) shadowDirty = true;
-  /* 캐릭터는 자세가 바뀐 직후 잠깐만 움직입니다 — 유휴에는 프레임을 그리지 않습니다 */
-  const animating = labAnimUntil > nowT && lab.char && !lab.blocked && lab.group && lab.group.visible;
+  /* 캐릭터 — 자세가 바뀐 직후(짧은 전환)에는 항상, 화면에 보이는 동안은 연주 모션을 계속 그립니다.
+     유휴에 프레임을 아끼는 원칙은 그대로 두고, 악기가 놓인 내부·컷어웨이 시점에서만 재생합니다. */
+  const animating = (labAnimUntil > nowT || labLiveMotion()) && lab.char && !lab.blocked && lab.group && lab.group.visible;
   if (animating){
     labTick(dt, nowT);
     moving = true;
@@ -7167,19 +7249,28 @@ function labSaxModel(){
   };
   const s = new THREE.Group();
   /* 몸통관 */
-  const tube = labCyl(0.028, 0.030, 0.40, M.brass, 0, 0.58, 0);
+  const tube = labCyl(0.024, 0.026, 0.40, M.brass, 0, 0.58, 0);
   s.add(tube);
   /* 아래 U */
-  const bow = labMesh(new THREE.TorusGeometry(0.062, 0.028, 10, 20, Math.PI), M.brass, 0, 0.375, 0);
+  const bow = labMesh(new THREE.TorusGeometry(0.058, 0.026, 10, 20, Math.PI), M.brass, 0, 0.378, 0);
   bow.rotation.z = Math.PI;
   s.add(bow);
-  /* 벨 */
-  const bell = labMesh(new THREE.CylinderGeometry(0.086, 0.034, 0.21, 22, 1, true), M.brass, 0.062, 0.50, 0);
+  /* 벨 — U 끝에서 위로 벌어지며 살짝 앞·바꿀으로 (2026-12-09 비율 정리) */
+  const bellGrp = new THREE.Group();
+  bellGrp.position.set(0.058, 0.395, 0);
+  bellGrp.rotation.set(-0.20, 0, -0.08);
+  const bell = labMesh(new THREE.CylinderGeometry(0.068, 0.030, 0.245, 24, 1, true), M.brass, 0, 0.1225, 0);
   bell.material = new THREE.MeshStandardMaterial({
     color: new THREE.Color(LAB_PAL.brass), roughness: 0.26, metalness: 0.96, side: THREE.DoubleSide, envMapIntensity: 1.2
   });
-  s.add(bell);
-  /* 넥 + 마우스피스 */
+  bellGrp.add(bell);
+  const bellRim = labMesh(new THREE.TorusGeometry(0.068, 0.0075, 8, 26), M.brassDk, 0, 0.245, 0);
+  bellRim.rotation.x = Math.PI / 2;
+  bellGrp.add(bellRim);
+  s.add(bellGrp);
+  /* 높이 조절 받침 */
+  s.add(labBox(0.034, 0.046, 0.016, M.brassDk, 0.002, 0.62, 0.028));
+  /* 탈 + 마우스피스 */
   const neck = labCyl(0.013, 0.013, 0.15, M.brassDk, -0.012, 0.83, 0.028);
   neck.rotation.x = 0.55; neck.rotation.z = 0.18;
   s.add(neck);
@@ -7187,13 +7278,14 @@ function labSaxModel(){
   mouth.name = 'sax-mouth';
   mouth.rotation.x = 0.55;
   s.add(mouth);
-  /* 키 · 넥 받침 */
+  /* 키 — 손가락이 짚는 자리 (연주 모션에서 위아래로 눌립니다) */
   for (let i = 0; i < 9; i++){
-    const k = labMesh(new THREE.SphereGeometry(0.0115, 8, 6), M.brassDk, 0.026, 0.44 + i * 0.038, 0.020);
+    const k = labMesh(new THREE.SphereGeometry(0.0105, 8, 6), M.brassDk, 0.022, 0.44 + i * 0.038, 0.018);
     k.scale.set(1, 1, 0.55);
+    k.name = 'sax-key-' + i;
     s.add(k);
   }
-  s.add(labBox(0.052, 0.06, 0.02, M.brassDk, 0.004, 0.66, -0.030));
+  s.add(labBox(0.046, 0.055, 0.018, M.brassDk, 0.004, 0.66, -0.028));
   return s;
 }
 
@@ -7887,6 +7979,7 @@ function labPlaceView(){
   camTarget.ty = v.ty;
   camTarget.tx = 0;
   camTarget.tz = 0;
+  camFovBase = v.fov;
   camTarget.fov = v.fov;
   quickView = '';
   syncQuickViews();
@@ -8253,10 +8346,15 @@ const LAB_ARM_LIFT = {
   vocal:  { shR:[-0.717,  0.676, -1.765], shL:[ 0.234, -0.100, -1.291] },
   digital:{ shR:[-0.622,  0.122, -1.530], shL:[-0.622, -0.058, -1.536] },
   upright:{ shR:[-0.444,  0.139, -1.659], shL:[-0.444, -0.066, -1.665] },
-  sax:    { shR:[-0.181, -0.681, -1.782], shL:[-0.370,  1.570, -2.283] },
+  sax:    { shR:[-0.56, -0.12, -1.60], shL:[-0.72, -0.28, -2.08] },
   desk:   { shR:[-0.858,  0.431, -1.024], shL:[-0.623,  0.538, -1.164] },
   /* 전자드럼 — 의자에 앉아 양손을 패드 위로 내리고 팔꿈치를 살짝 굽힘 */
   drum:   { shR:[-0.940,  0.300, -0.920], shL:[-0.940, -0.300, -0.920] }
+};
+/* 어깨 안쪽 돌림(로컬 Y축) — 색소폰처럼 두 손을 몸 앞 가운데로 모을 때만 씁니다.
+   2026-12-09 대표 지시(#13209) "색소폰 연주 모습이 이상하다" 대응. 다른 악기는 0 입니다. */
+const LAB_ARM_YAW = {
+  sax: { shL: 0.80, shR: -0.60 }
 };
 
 function labGoal(t){
@@ -8269,10 +8367,11 @@ function labGoal(t){
     spine: 0.02 + br * 0.5,
     headX: 0.02,
     headY: Math.sin(t * 0.5) * 0.10,
-    shLx: -0.06, shLz: -0.075, elLx: -0.16,
-    shRx: -0.06, shRz: 0.075, elRx: -0.16,
+    headZ: 0,
+    shLx: -0.06, shLz: -0.075, shLy: 0, elLx: -0.16,
+    shRx: -0.06, shRz: 0.075, shRy: 0, elRx: -0.16,
     hipL: -0.03, hipR: -0.03, kneeL: 0.05, kneeR: 0.05,
-    bodyY: 0
+    bodyZ: 0, bodyY: 0, handLx: 0, handRx: 0
   };
   if (seated){
     goal.spine = 0.10;
@@ -8284,11 +8383,18 @@ function labGoal(t){
   if (play){
     const A = LAB_ARM_LIFT[id] || LAB_ARM_LIFT.digital;
     const sway = Math.sin(t * 2.1);
+    const breath = Math.sin(t * 1.35);         /* 호흡 */
+    const groove = Math.sin(t * 1.05);         /* 무게 중심이 좌우로 */
     goal.spine = (id === 'vocal' ? 0.05 : 0.14) + sway * 0.012;
     goal.headX = (id === 'vocal' ? -0.06 : 0.10) + Math.sin(t * 2.4) * 0.02;
     goal.headY = (id === 'vocal' ? 0.14 : 0) + sway * 0.05;
+    goal.bodyZ = groove * 0.022;               /* 상체가 곡에 맞춰 미세하게 흔들립니다 */
+    goal.headZ = -groove * 0.030;
+    goal.bodyY = breath * 0.004;
     goal.shLx = A.shL[0]; goal.shLz = A.shL[1]; goal.elLx = A.shL[2];
     goal.shRx = A.shR[0]; goal.shRz = A.shR[1]; goal.elRx = A.shR[2];
+    const yaw = LAB_ARM_YAW[id];
+    if (yaw){ goal.shLy = yaw.shL || 0; goal.shRy = yaw.shR || 0; }
     if (LAB_SITTING.has(id)){
       /* 건반을 누르는 정도의 아주 작은 손가락·손목 떨림만 (팔이 허공에서 흔들리지 않게) */
       goal.shLx += Math.sin(t * 5.1) * 0.012;
@@ -8296,9 +8402,23 @@ function labGoal(t){
       goal.elLx += Math.sin(t * 5.1 + 0.5) * 0.020;
       goal.elRx += Math.sin(t * 5.6 + 1.7) * 0.020;
     }
+    if (id === 'digital' || id === 'upright'){
+      /* 피아노 — 두 손이 번갈아 건반을 누릅니다 (한 번 누르고 천천히 풀리는 곡선) */
+      const pL = Math.pow(Math.max(0, Math.sin(t * 4.2)), 2);
+      const pR = Math.pow(Math.max(0, Math.sin(t * 4.2 + 2.3)), 2);
+      goal.shLx -= pL * 0.045; goal.elLx -= pL * 0.055; goal.handLx = pL * 0.55;
+      goal.shRx -= pR * 0.045; goal.elRx -= pR * 0.055; goal.handRx = pR * 0.55;
+      goal.headX += Math.sin(t * 2.1) * 0.030;   /* 건반을 보며 고개를 살짝 */
+      goal.headY += Math.sin(t * 0.62) * 0.045;
+    }
     if (id === 'sax'){
-      goal.shLx += Math.sin(t * 3.4) * 0.015;
-      goal.shRx += Math.sin(t * 3.1 + 0.8) * 0.015;
+      /* 색소폰 — 관을 문 채 상체로 리듬을 타고, 손가락이 키를 눌러 줌니다 */
+      goal.shLx += Math.sin(t * 3.4) * 0.020;
+      goal.shRx += Math.sin(t * 3.1 + 0.8) * 0.020;
+      goal.headX = 0.10 + Math.sin(t * 2.2) * 0.034;
+      goal.headY = 0.06 + Math.sin(t * 0.58) * 0.090;
+      goal.bodyZ = groove * 0.046;
+      goal.spine = 0.13 + breath * 0.018;
     }
     if (id === 'sax'){
       goal.hipL = seated ? -1.42 : -0.10;
@@ -8313,6 +8433,14 @@ function labGoal(t){
       goal.spine = 0.16 + Math.sin(t * 2.2) * 0.010;
       goal.headX = 0.14;
       goal.headY = Math.sin(t * 1.1) * 0.06;
+      goal.bodyZ = Math.sin(t * 2.2) * 0.012;
+    }
+    if (id === 'desk'){
+      /* 미디 책상 — 건반·노브를 만지는 작은 손놀림 */
+      goal.shLx += Math.sin(t * 3.6) * 0.020;
+      goal.shRx += Math.sin(t * 3.1 + 1.4) * 0.018;
+      goal.elLx += Math.sin(t * 7.2) * 0.012;
+      goal.headX += Math.sin(t * 1.4) * 0.020;
     }
   }
   return goal;
@@ -8348,11 +8476,13 @@ function labTick(dt, nowT){
   /* 앉기 비율 */
   const seatK = lab.cur.seat;
   const seatH = target.seatH || 0.46;
-  const bodyY = (1 - seatK) * 0.95 + seatK * ((seatH + 0.100) / s);
+  const bodyY = (1 - seatK) * 0.95 + seatK * ((seatH + 0.100) / s) + (goal.bodyY || 0);
   J.body.position.y += (bodyY - J.body.position.y) * k;
   J.body.rotation.x = lerp(J.body.rotation.x, goal.spine);
+  J.body.rotation.z = lerp(J.body.rotation.z, goal.bodyZ || 0);
   J.head.rotation.x = lerp(J.head.rotation.x, goal.headX);
   J.head.rotation.y = lerp(J.head.rotation.y, goal.headY);
+  J.head.rotation.z = lerp(J.head.rotation.z, goal.headZ || 0);
 
   /* 다리 — 앉으면 허벅지 각을 키에 맞춰 계산해 발이 바닥/발판에 닿게 */
   const legL = 0.46 * s, legS = 0.44 * s;
@@ -8373,13 +8503,17 @@ function labTick(dt, nowT){
   applyLeg(J.hipL, J.knL, -1);
   applyLeg(J.hipR, J.knR, 1);
 
-  const applyArm = (sh, el, gx, gz, ex) => {
+  const applyArm = (sh, el, gx, gz, ex, gy) => {
     sh.rotation.x = lerp(sh.rotation.x, gx);
     sh.rotation.z = lerp(sh.rotation.z, gz);
+    sh.rotation.y = lerp(sh.rotation.y, gy || 0);
     el.rotation.x = lerp(el.rotation.x, ex);
   };
-  applyArm(J.shL, J.elL, goal.shLx, goal.shLz, goal.elLx);
-  applyArm(J.shR, J.elR, goal.shRx, goal.shRz, goal.elRx);
+  applyArm(J.shL, J.elL, goal.shLx, goal.shLz, goal.elLx, goal.shLy);
+  applyArm(J.shR, J.elR, goal.shRx, goal.shRz, goal.elRx, goal.shRy);
+  /* 손목 — 건반을 누를 때 손이 살짝 꺾입니다 */
+  J.handL.rotation.x = lerp(J.handL.rotation.x, goal.handLx || 0);
+  J.handR.rotation.x = lerp(J.handR.rotation.x, goal.handRx || 0);
 
   /* 전자드럼 — 스틱을 쥔 연주 자세 (손은 팔꿈치 그룹 기준 위치).
      스틱 방향은 팔 각도에 끌려 돌지 않게 캐릭터 기준으로 잡습니다. */
@@ -8418,14 +8552,38 @@ function labTick(dt, nowT){
   if (p.id === 'sax'){
     if (!lab.heldSax){
       lab.heldSax = labSaxModel();
-      /* 마우스피스가 입에 닿는 위치 — 몸 기준 좌표 */
-      lab.heldSax.position.set(-0.079, -0.071, 0.522);
-      lab.heldSax.rotation.set(-0.62, 0.10, -0.12);
+      /* 마우스피스가 입에 닿는 위치 — 몸 기준 좌표.
+         2026-12-09 대표 지시(#13209) "색소폰 연주 모습이 이상하다" → 악기를 몸 앞으로 내리고,
+         왼손은 위쪽 관·오른손은 아래쪽 관을 잡도록 팔 자세(LAB_ARM_LIFT.sax)와 함께 다시 맞췄습니다. */
+      lab.heldSax.position.set(0.022, -0.22, 0.437);
+      lab.heldSax.rotation.set(-0.497, -1.087, -0.126);
       lab.heldSax.scale.setScalar(0.92);
       lab.char.userData.j.body.add(lab.heldSax);
     }
     const playing = lab.motion === 'play';
     lab.heldSax.visible = playing;
+    if (playing){
+      /* 연주 중 — 관이 호흡에 맞춰 아주 살짝 뜨고, 손가락이 키를 차례로 눌러 줍니다 */
+      const sax = lab.heldSax;
+      if (!sax.userData.base){ sax.userData.base = { z: sax.rotation.z, y: sax.position.y }; }
+      const b = sax.userData.base;
+      sax.rotation.z = b.z + Math.sin(t * 1.15) * 0.016;
+      sax.position.y = b.y + Math.sin(t * 1.15 + 0.5) * 0.0035;
+      if (!sax.userData.keys){
+        sax.userData.keys = [];
+        sax.traverse(o => {
+          if (o.name && o.name.indexOf('sax-key-') === 0){
+            sax.userData.keys.push({ o, x: o.position.x, i: +o.name.slice(8) });
+          }
+        });
+      }
+      const keys = sax.userData.keys;
+      for (let i = 0; i < keys.length; i++){
+        const kk = keys[i];
+        const press = Math.max(0, Math.sin(t * 6.4 + kk.i * 0.7));
+        kk.o.position.x = kk.x - press * 0.0045;
+      }
+    }
     if (lab._saxStandOn !== !playing){
       lab._saxStandOn = !playing;
       lab.group.traverse(o => {
