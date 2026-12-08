@@ -502,6 +502,27 @@
     .stylecard > .subs{grid-area:subs}
   }
   @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+  /* ---------- 하단 고정 견적 바 (본문만 스크롤 · 금액은 따라온다) ---------- */
+  .qbar{position:fixed;left:0;right:0;bottom:0;z-index:40;
+    padding:7px 14px calc(10px + env(safe-area-inset-bottom,0px));
+    background:rgba(252,250,246,.97);border-top:1px solid var(--line);
+    -webkit-backdrop-filter:saturate(160%) blur(12px);backdrop-filter:saturate(160%) blur(12px);
+    box-shadow:0 -12px 34px -24px rgba(20,23,26,.55)}
+  .qbar-in{max-width:600px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) auto;
+    grid-template-areas:"k v" "s s";column-gap:10px;row-gap:1px;align-items:baseline}
+  .qbar-k{grid-area:k;font-size:10.5px;font-weight:800;letter-spacing:.02em;color:var(--ink2);white-space:nowrap}
+  .qbar-k em{font-style:normal;font-weight:700;color:var(--muted);margin-left:3px}
+  .qbar-v{grid-area:v;justify-self:end;font-size:17px;font-weight:800;line-height:1.2;letter-spacing:-.02em;
+    color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .qbar-v.is-empty{color:#A9A099}
+  .qbar-s{grid-area:s;font-size:10.5px;font-weight:600;line-height:1.35;color:var(--muted);
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .qbar-s.is-split{font-weight:800;color:#7E5A13}
+  @media (min-width:900px){.qbar-in{max-width:860px}}
+  /* 바 높이만큼 본문을 비운다 — 마지막 '견적 신청하기'가 바에 가리지 않게 (JS가 실측해 갱신) */
+  body{padding-bottom:calc(var(--qbar-h,72px) + 10px)}
+  html{scroll-padding-bottom:calc(var(--qbar-h,72px) + 18px)}
 </style>
 <link rel="stylesheet" href="assets/atelier-sub.css?v=20261202b">
 <link rel="stylesheet" href="assets/beta-playground.css?v=20261208c">
@@ -1019,6 +1040,14 @@
     <p class="copy">© 2026 BEO SOUNDPROOF. All rights reserved. 시공 사진은 베오방음이 직접 시공한 현장을 촬영한 자료입니다.</p>
   </div>
 </footer>
+
+<!-- 하단 고정 견적 바 — 본문만 스크롤되고 금액·안내는 바닥에 붙어 따라온다 -->
+<div class="qbar" id="qbar">
+  <div class="qbar-in">
+    <span class="qbar-k">기본 정가 <em>부가세 포함</em></span>
+    <b class="qbar-v is-empty" id="qb-total" aria-live="polite" aria-atomic="true">—</b>
+    <span class="qbar-s" id="qb-sub">등급과 규격을 고르면 바로 계산됩니다</span>
+  </div>
 
 <script>
 (function(){
@@ -1863,6 +1892,7 @@
       if (footTotalEl) footTotalEl.textContent = "—";
       if (footSubEl) footSubEl.textContent = "등급과 규격을 고르면 합계가 여기에도 같은 값으로 표시됩니다.";
       if (footLinesEl) footLinesEl.innerHTML = "";
+      setBar(null);
       return;
     }
 
@@ -1925,6 +1955,8 @@
       footSplitEl.hidden = splitEl ? splitEl.hidden : true;
       footSplitEl.classList.toggle("is-split", splitEl ? splitEl.classList.contains("is-split") : false);
     }
+
+    setBar(total, parts);
   }
 
   /* --- 등급을 바꾸면 그 트림의 최소 규격으로 잠근다 --- */
@@ -2020,6 +2052,52 @@
       }
     }, true);
   }
+
+  /* ---- 하단 고정 바 — 위 카드와 같은 total을 그대로 받아 1원도 다르지 않게 ---- */
+  var barEl = document.getElementById("qbar");
+  var barTotalEl = document.getElementById("qb-total");
+  var barSubEl = document.getElementById("qb-sub");
+
+  function setBar(total, parts) {
+    if (!barTotalEl) return;
+    if (total == null) {
+      barTotalEl.textContent = "—";
+      barTotalEl.classList.add("is-empty");
+      if (barSubEl) {
+        barSubEl.textContent = "등급과 규격을 고르면 바로 계산됩니다";
+        barSubEl.classList.remove("is-split");
+      }
+      return;
+    }
+    barTotalEl.textContent = won(total);
+    barTotalEl.classList.remove("is-empty");
+    if (barSubEl) {
+      var split = !!(parts && parts.ceilingSplit);
+      barSubEl.textContent = (split ? "⚡ 천장 분할 +" + parts.splitPct + "% 포함 · " : "") +
+        "사다리차·방진·특수 치수만 상담에서 확정";
+      barSubEl.classList.toggle("is-split", split);
+    }
+  }
+
+  /* 바 높이 실측 → body padding-bottom·scroll-padding-bottom (마지막 입력·신청 버튼이 가리지 않게) */
+  function measureBar() {
+    var h = 0;
+    if (barEl && !barEl.hidden) h = Math.round(barEl.getBoundingClientRect().height);
+    document.documentElement.style.setProperty("--qbar-h", h + "px");
+  }
+  if (window.ResizeObserver && barEl) new ResizeObserver(measureBar).observe(barEl);
+  else window.addEventListener("resize", measureBar);
+  window.addEventListener("load", measureBar);
+
+  /* 접수 완료 화면에서는 바를 감춘다 */
+  var doneEl = document.getElementById("done");
+  if (doneEl && barEl && window.MutationObserver) {
+    new MutationObserver(function () {
+      barEl.hidden = !doneEl.hidden;
+      measureBar();
+    }).observe(doneEl, { attributes: true, attributeFilter: ["hidden"] });
+  }
+  measureBar();
 
   lockSizes();
   render();
