@@ -91,6 +91,9 @@
   .blink:hover{border-color:var(--ink2);background:var(--soft)}
   .blink:active{background:var(--accent-t);border-color:var(--accent)}
   .blink .bl-ico{font-size:13px;line-height:1}
+  /* 베타 놀이터 — 관리자에서 한 번에 세 베타 화면으로 (2026-12-08 #14571) */
+  .blink-play{border-color:rgba(46,156,134,.42);background:#F1F8F6;color:#1B6D5C}
+  .blink-play:hover{border-color:#2E9C86;background:#E6F4F0;color:#155B4D}
   @media (max-width:480px){
     :root{--pad-x:14px}
     .topbar-in{padding:8px var(--pad-x);gap:8px}
@@ -1296,6 +1299,7 @@
     </div>
   </div>
   <div class="beta-links" aria-label="베타 테스트 바로가기">
+    <a class="blink blink-play" href="beta.html" target="_blank" rel="noopener"><span class="bl-ico" aria-hidden="true">🎮</span>베타 놀이터</a>
     <a class="blink" href="configurator-beta.html" target="_blank" rel="noopener"><span class="bl-ico" aria-hidden="true">🧪</span>3D 베타</a>
     <a class="blink" href="showroom-beta.html" target="_blank" rel="noopener"><span class="bl-ico" aria-hidden="true">🏛️</span>쇼룸 베타</a>
   </div>
@@ -1334,6 +1338,7 @@
     </button>
   </div>
   <div class="rail-foot">
+    <a class="rail-play" href="beta.html" target="_blank" rel="noopener"><span aria-hidden="true">🎮</span>베타 놀이터</a>
     <a href="configurator-beta.html" target="_blank" rel="noopener"><span aria-hidden="true">🧪</span>3D 베타</a>
     <a href="showroom-beta.html" target="_blank" rel="noopener"><span aria-hidden="true">🏛️</span>쇼룸 베타</a>
   </div>
@@ -4310,7 +4315,9 @@ function openContractModal(q){
       + '</div>';
 
     /* 🏗️ 제작·현장 — 카톡 어휘 그대로(주문→출고→상차→…) + 현장 사전 체크 8 + 문 위치·경첩 + 정산 체크 */
-    var chkNow = siteOf(q), chkN = siteCount(chkNow);
+    /* 현장 체크 8항목 UI는 2026-12-08 대표 지시(#14728)로 화면에서 뺐습니다.
+       저장된 [현장] 메모 태그는 지우지 않고 그대로 다시 씁니다(memoPush → siteTagText). */
+    var chkNow = siteOf(q);
     var doorNow = doorOf(q), stlNow = settleOf(q);
     var simD = (pm.sim && pm.sim.door)
       ? { wall: "정면", hinge: pm.sim.hg === "left" ? "좌경첩" : "우경첩", note: DOOR_LABEL[pm.sim.door] || "" }
@@ -4321,8 +4328,7 @@ function openContractModal(q){
       }).join("");
     };
     var siteBoxHtml = '<div class="site-box">'
-      + '<div class="site-hd"><b>🏗️ 제작 · 현장</b><span>박 사장님 보고 어휘</span>'
-      + '<span class="site-sum" data-site-sum="' + esc(q.id) + '">현장 체크 ' + chkN + '/8</span></div>'
+      + '<div class="site-hd"><b>🏗️ 제작 · 현장</b><span>박 사장님 보고 어휘</span></div>'
       + '<div class="prod-bar">' + PROD_STEPS.map(function(s){
           return '<button type="button" class="pp' + (prodNow === s.v ? " on" : "") + '" data-prod-id="' + esc(q.id) + '" data-prod="' + s.v + '">' + s.label + '</button>';
         }).join("") + '</div>'
@@ -4334,9 +4340,6 @@ function openContractModal(q){
       + (simD && !doorNow.wall && !doorNow.hinge && !doorNow.note
           ? '<button type="button" class="site-sim" data-door-sim="' + esc(q.id) + '">🎨 시뮬레이터 사양 넣기 — ' + esc(doorText(simD)) + '</button>'
           : '')
-      + '<div class="chk-grid">' + SITE_CHECKS.map(function(c){
-          return '<label class="chk' + (chkNow[c.k] ? " on" : "") + '"><input type="checkbox" data-chk-id="' + esc(q.id) + '" data-chk="' + c.k + '"' + (chkNow[c.k] ? " checked" : "") + '><span>' + c.label + '<small>' + c.hint + '</small></span></label>';
-        }).join("") + '</div>'
       + '<div class="settle-row"><span class="st-lbl">정산</span>'
       + '  <button type="button" class="st' + (stlNow.pay ? " on" : "") + '" data-settle-id="' + esc(q.id) + '" data-settle="pay">💸 시공비 이체 완료</button>'
       + '  <button type="button" class="st' + (stlNow.tax ? " on" : "") + '" data-settle-id="' + esc(q.id) + '" data-settle="tax">🧾 세금계산서 발행 완료</button>'

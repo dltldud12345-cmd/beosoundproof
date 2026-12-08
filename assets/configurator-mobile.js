@@ -1,0 +1,145 @@
+/* =========================================================================
+   BEO SOUNDPROOF — 3D 견적 시뮬레이터 (베타) : 폰 화면 정리
+   -------------------------------------------------------------------------
+   2026-12-08 대표 지시 (#14748 · #14759)
+     "고객이 드래그해서 내리기 너무 좁다 3D. 안 볼 때는 축소로 할까?"
+     "768px 미만에서는 스크롤 시 3D 자동 축소 + 슬림 하단 바"
+
+   ① 옵션 패널을 내리면 위 3D가 54px 미니 바로 접히고, 맨 위로 올리거나
+      '미리보기 펼치기'를 누르면 원래대로 돌아옵니다.
+   ② 하단 고정 바는 '기본 정가 + 상담 CTA' 한 줄만 남기고,
+      '상담 신청서 · 카카오톡 상담' 두 버튼은 옵션 스크롤 맨 아래로 옮깁니다.
+   ③ 768px 이상(태블릿 좌우 분할)에서는 두 기능 모두 꺼지고 원래 자리로 돌아갑니다.
+
+   본 스크립트는 화면만 다룹니다 — 가격·3D 계산은 건드리지 않습니다.
+   ========================================================================= */
+(function () {
+  'use strict';
+
+  var MQ = window.matchMedia('(max-width: 767px)');
+  var app = document.querySelector('.app');
+  var stage = document.getElementById('stage');
+  var panelBody = document.getElementById('panelBody');
+  var panelFoot = document.querySelector('.panel-foot');
+  var miniBar = document.getElementById('stageMini');
+  var collapseBtn = document.getElementById('stageCollapse');
+  if (!app || !stage || !panelBody || !panelFoot) return;
+
+  var splitNote = panelFoot.querySelector('.pf-split');
+  var pfLinks = panelFoot.querySelector('.pf-links');
+  var manualUntil = 0;
+  var tail = null;
+
+  /* ---------------------------------------------------------------- ② 하단 바 */
+  function buildTail() {
+    if (tail) return tail;
+    tail = document.createElement('div');
+    tail.className = 'pf-tail';
+    tail.setAttribute('aria-label', '상담 신청 · 카카오톡 상담');
+    return tail;
+  }
+  function toMobileFoot() {
+    /* 보조 버튼 두 개를 옵션 스크롤 맨 아래로 옮긴다 (복제 아님 — 같은 노드)
+       패널 본문은 나중에 한 번 더 그려지므로(buildPanel), 그때마다 다시 붙인다. */
+    if (!pfLinks || !panelBody) return;
+    var t = buildTail();
+    if (splitNote) t.appendChild(splitNote);
+    t.appendChild(pfLinks);
+    if (!t.parentNode) panelBody.appendChild(t);
+    else if (t.parentNode !== panelBody) panelBody.appendChild(t);
+  }
+  /* 옵션 패널이 다시 그려져 tail 이 지워지면 곧바로 되붙인다 */
+  if (window.MutationObserver) {
+    var guard = false;
+    new MutationObserver(function () {
+      if (guard || !MQ.matches) return;
+      if (tail && panelBody.contains(tail)) return;
+      guard = true;
+      window.setTimeout(function () { guard = false; toMobileFoot(); }, 0);
+    }).observe(panelBody, { childList: true });
+  }
+  function toDesktopFoot() {
+    if (splitNote && splitNote.parentNode !== panelFoot) {
+      panelFoot.insertBefore(splitNote, pfLinks);
+    }
+    if (pfLinks && pfLinks.parentNode !== panelFoot) {
+      panelFoot.appendChild(pfLinks);
+    }
+    if (tail && tail.parentNode) tail.parentNode.removeChild(tail);
+  }
+
+  /* ---------------------------------------------------------------- ① 3D 접기 */
+  function setMini(on, manual) {
+    if (!MQ.matches) {
+      document.body.classList.remove('is-stage-mini');
+      if (miniBar) miniBar.setAttribute('aria-expanded', 'true');
+      if (collapseBtn) collapseBtn.setAttribute('aria-pressed', 'false');
+      return;
+    }
+    document.body.classList.toggle('is-stage-mini', !!on);
+    if (miniBar) miniBar.setAttribute('aria-expanded', on ? 'false' : 'true');
+    if (collapseBtn) collapseBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    if (manual) manualUntil = Date.now() + 2600;
+    /* 스테이지 높이가 바뀌면 3D 캔버스 비율도 다시 잡아 준다 */
+    window.setTimeout(function () {
+      window.dispatchEvent(new Event('resize'));
+    }, 360);
+  }
+
+  if (miniBar) {
+    miniBar.addEventListener('click', function () {
+      setMini(false, true);
+      if (panelBody) panelBody.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  }
+  if (collapseBtn) {
+    collapseBtn.addEventListener('click', function () {
+      setMini(true, true);
+    });
+  }
+
+  /* 옵션을 내리면 자동으로 접고, 맨 위로 올리면 다시 펼친다 */
+  var ticking = false;
+  panelBody.addEventListener('scroll', function () {
+    if (!MQ.matches) return;
+    if (ticking) return;
+    ticking = true;
+    window.requestAnimationFrame(function () {
+      ticking = false;
+      var y = panelBody.scrollTop;
+      if (Date.now() < manualUntil) return;
+      if (y > 110) setMini(true, false);
+      else if (y < 24) setMini(false, false);
+    });
+  }, { passive: true });
+
+  /* ---------------------------------------------------- 화면 폭이 바뀔 때 정리 */
+  function apply() {
+    if (MQ.matches) {
+      toMobileFoot();
+      setMini(false, false);
+    } else {
+      toDesktopFoot();
+      document.body.classList.remove('is-stage-mini');
+    }
+  }
+  if (MQ.addEventListener) MQ.addEventListener('change', apply);
+  else if (MQ.addListener) MQ.addListener(apply);
+  apply();
+
+  /* ------------------------------------------- 미니 바에 지금 트림·치수 미러링 */
+  var badgeModel = document.getElementById('badgeModel');
+  var badgeDim = document.getElementById('badgeDim');
+  var smModel = document.getElementById('smModel');
+  var smDim = document.getElementById('smDim');
+  function mirror() {
+    if (smModel && badgeModel) smModel.textContent = badgeModel.textContent;
+    if (smDim && badgeDim) smDim.textContent = badgeDim.textContent;
+  }
+  if (window.MutationObserver && badgeModel && badgeDim) {
+    var mo = new MutationObserver(mirror);
+    mo.observe(badgeModel, { childList: true, characterData: true, subtree: true });
+    mo.observe(badgeDim, { childList: true, characterData: true, subtree: true });
+  }
+  mirror();
+})();

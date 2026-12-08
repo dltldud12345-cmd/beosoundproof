@@ -1480,7 +1480,9 @@ body .topbar{
     min-height:36px;padding:0 9px;display:inline-flex;align-items:center;
     background:rgba(16,19,21,.58);font-size:10.5px;
   }
-  .views button{min-height:38px;padding:0 10px;font-size:11.5px}
+  /* 라벨이 버튼 폭에 눌려 옆 라벨과 겹쳐 보이던 문제(2026-12-08) —
+     글자 폭만큼 자리를 주고 줄이지 않게 한다 */
+  .views button{min-height:38px;padding:0 11px;font-size:11.5px;flex:0 0 auto;letter-spacing:-.02em}
   .views button::before{content:"";position:absolute;inset:-4px -1px;border-radius:4px}
   .views button{position:relative}
   .views-wrap{bottom:calc(48px + env(safe-area-inset-bottom,0px))}
@@ -1550,4 +1552,121 @@ body .topbar{
 }
 @media (min-width:521px) and (max-width:900px){
   .lab-place{top:52px}
+}
+
+/* =========================================================================
+   2026-12-08 대표 지시 (#14748 · #14759)
+   -------------------------------------------------------------------------
+   · 768px 이상(아이패드 세로 820 · 가로 1024)은 PC처럼 **좌우 분할**
+     (왼쪽 3D · 오른쪽 옵션). 768~900은 패널 폭을 340~380px로 컴팩트하게.
+   · 768px 미만(폰 390 · 인앱 540)은 위아래 배치 + 옵션을 내리면 3D가
+     미니 바로 접히고, 하단 바는 '기본 정가 + CTA' 한 줄만 남깁니다.
+   ========================================================================= */
+
+/* ---------------- 태블릿(768~900): PC와 같은 좌우 분할 ---------------- */
+@media (min-width:768px) and (max-width:900px){
+  .app{
+    display:grid;grid-template-columns:minmax(0,1fr) clamp(340px,36vw,380px);
+    height:calc(100dvh - var(--head-h));height:calc(100vh - var(--head-h));
+    min-height:420px;overflow:visible;
+  }
+  .stage{
+    flex:none;height:auto;min-height:0;max-height:none;
+    border-bottom:0;
+  }
+  .panel{
+    border-left:1px solid var(--line);
+    box-shadow:-18px 0 44px -34px rgba(20,23,26,.5);
+    overflow:hidden;
+  }
+  .panel-head{padding:16px 18px 13px}
+  .panel-head h1{font-size:18px;letter-spacing:-.03em}
+  .panel-head .sub{display:block;font-size:12px;line-height:1.6;margin-top:8px}
+  /* 3D 위 도구 — 시점 필은 아래에서 한 줄, 유틸 버튼은 그 아래 왼쪽 한 줄 */
+  .views-wrap{left:0;right:0;top:auto;bottom:56px;margin:0 auto;width:max-content;max-width:calc(100% - 16px)}
+  .stage-foot{top:auto;bottom:10px;left:10px;right:10px;gap:8px}
+  .stage-foot .hint{display:none}
+  .stage-foot .foot-btns{flex-wrap:wrap;gap:6px;justify-content:flex-start}
+  .stage-foot .mini{min-height:34px;padding:0 9px;font-size:10.5px;background:rgba(16,19,21,.58)}
+  .fs-btn{top:10px;right:10px}
+}
+
+/* ---------------- 폰(<768): 3D 접기 + 슬림 하단 바 ---------------- */
+@media (max-width:767px){
+  /* 접히는 3D — 기본은 지금처럼 40% 높이 */
+  .stage{
+    flex:0 0 40%;
+    transition:flex-basis .34s var(--ease),min-height .34s var(--ease);
+  }
+  /* 접힌 상태 — 미니 바 한 줄(54px)만 남기고 스테이지 내용은 숨긴다 */
+  body.is-stage-mini .stage{
+    flex:0 0 54px;min-height:54px;
+    cursor:default;touch-action:auto;
+  }
+  body.is-stage-mini .stage > *:not(.stage-mini){opacity:0;pointer-events:none;transition:opacity .18s linear}
+  body.is-stage-mini .stage canvas#scene,
+  body.is-stage-mini .stage canvas#photoStage{visibility:hidden}
+
+  /* 미니 바 */
+  .stage-mini{
+    position:absolute;inset:0;z-index:30;
+    display:none;align-items:center;gap:10px;
+    width:100%;padding:0 14px;
+    border:0;border-bottom:1px solid rgba(255,255,255,.08);
+    background:linear-gradient(180deg,#222A2D,#1B2124);
+    color:#F1EDE4;text-align:left;cursor:pointer;
+  }
+  body.is-stage-mini .stage-mini{display:flex}
+  .stage-mini .sm-ico{
+    flex:0 0 auto;display:inline-grid;place-items:center;
+    width:30px;height:30px;border-radius:8px;
+    background:rgba(46,156,134,.18);border:1px solid rgba(46,156,134,.42);
+    font-size:10.5px;font-weight:900;letter-spacing:.04em;color:#7FE0C8;
+  }
+  .stage-mini .sm-tx{
+    min-width:0;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;
+    font-size:12px;font-weight:700;letter-spacing:-.02em;color:rgba(241,237,228,.72);
+  }
+  .stage-mini .sm-tx b{color:#FBFAF6;font-weight:800}
+  .stage-mini .sm-tx em{font-style:normal;font-variant-numeric:tabular-nums;color:rgba(241,237,228,.6)}
+  .stage-mini .sm-go{
+    margin-left:auto;flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;
+    font-size:11px;font-weight:800;color:#E2C68E;
+  }
+  .stage-mini .sm-go i{font-style:normal;font-size:10px}
+
+  /* 접기 버튼 — 스테이지 위 도구 줄 */
+  .stage-collapse{
+    display:inline-flex;align-items:center;gap:5px;pointer-events:auto;
+    min-height:36px;padding:0 10px;border-radius:999px;
+    border:1px solid rgba(255,255,255,.16);background:rgba(16,19,21,.58);
+    color:rgba(248,246,241,.9);font-size:10.5px;font-weight:800;letter-spacing:-.01em;
+  }
+  .stage-collapse svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+
+  /* 하단 바 — '기본 정가 + CTA' 한 줄만 */
+  .panel-foot{padding:8px 14px calc(8px + env(safe-area-inset-bottom,0px));gap:0}
+  .panel-foot .pf-split,
+  .panel-foot .pf-links{display:none}
+  .pf-row{gap:10px}
+  .pf-price span{font-size:9.5px;letter-spacing:.02em}
+  .pf-price b{font-size:17px}
+  .panel-foot .btn-primary{min-height:46px;font-size:13px;padding:0 14px}
+
+  /* 스크롤 끝으로 내려온 보조 링크 — 옵션 영역 맨 아래 */
+  .pf-tail{
+    display:grid;gap:8px;
+    margin:14px 18px calc(22px + env(safe-area-inset-bottom,0px));
+    padding-top:14px;border-top:1px solid var(--line-soft);
+  }
+  .pf-tail .pf-split{margin:0;font-size:11px;line-height:1.6;color:var(--muted)}
+  .pf-tail .pf-links{display:flex;gap:8px}
+  .pf-tail .pf-link{padding:11px 10px;font-size:12px;border-radius:11px}
+}
+@media (min-width:768px){
+  .stage-mini,.stage-collapse{display:none !important}
+}
+@media (prefers-reduced-motion:reduce){
+  .stage{transition:none !important}
+  body.is-stage-mini .stage > *:not(.stage-mini){transition:none !important}
 }
