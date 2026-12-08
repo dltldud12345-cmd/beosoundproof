@@ -36,7 +36,7 @@ const PRICE_H = 2280;       // 단가표 기준 높이(mm)
 
 /* 옵션 판매가(부가세 포함) — admin.html PS_OPTS 와 같은 금액 */
 const OPT_PRICE = {
-  win600: 240000, win800: 280000, win1200: 350000, dblwin: 450000, casement: 330000,
+  win600: 240000, win800: 280000, win1200: 350000, dblwin: 450000, casement: 380000,
   project: 430000, flame: 220000, door: 900000, slat: 120000, railu: 100000,
   floorvib: 450000, floorvibLarge: 600000
 };
