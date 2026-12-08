@@ -1438,7 +1438,7 @@ function syncUI(){
       + `가로·세로 <b>10cm</b>마다 금액이 달라지고, 면적·벽체가 늘어난 만큼 비례해서 오릅니다. 드럼은 별도 상담으로 안내드립니다.`;
   }
   if ($('#splitNote')){
-    $('#splitNote').textContent = `지금 규격 10cm당 — ${PSP.splitText(GRADE_KEY[state.model] || 'value', state.w, state.d)}`;
+    $('#splitNote').textContent = `지금 규격에서 10cm 키울 때 — ${PSP.splitText(GRADE_KEY[state.model] || 'value', state.w, state.d)}`;
   }
   const innerN = $('#innerNote');
   if (innerN){

@@ -149,11 +149,11 @@
     var x = Math.round(Number(v) / 1000) / 10;
     return (x % 1 === 0 ? x.toFixed(0) : x.toFixed(1)) + '만';
   }
-  /* 화면 안내문용 — "가로 10cm +6.2만 · 세로 10cm +5.7만" (지금 규격 기준) */
+  /* 화면 안내문용 — "가로 +7만 · 세로 +6.5만" (지금 규격에서 10cm 키울 때) */
   function splitText(g, w, d) {
     var m = minOf(g);
     var W = w === undefined ? m.w : w, D = d === undefined ? m.d : d;
-    return '가로 10cm +' + man(stepAdd(g, W, D, 'w')) + ' · 세로 10cm +' + man(stepAdd(g, W, D, 'd'));
+    return '가로 +' + man(stepAdd(g, W, D, 'w')) + ' · 세로 +' + man(stepAdd(g, W, D, 'd'));
   }
 
   return {
