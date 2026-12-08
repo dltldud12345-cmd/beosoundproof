@@ -234,13 +234,23 @@ img{max-width:100%;display:block}
 }
 @media (prefers-reduced-motion: reduce){ .stage-poster{transition:none} }
 
+/* WebGL 폴백 시 시점 탭(z=10)·전체화면(z=12)·하단 바가 폴백 화면을 덮지 않게 z=25로 올리고 숨깁니다 (2026-12-09 5회차) */
 .stage-fallback{
-  position:absolute;inset:0;z-index:6;display:none;
+  position:absolute;inset:0;z-index:25;display:none;
   background:#14181A;color:#EDE9E1;padding:26px;text-align:center;
 }
 .stage-fallback.on{display:grid;place-content:center;gap:12px}
 .stage-fallback img{max-height:46%;margin:0 auto;border-radius:12px;opacity:.9}
 .stage-fallback p{font-size:12.5px;color:rgba(237,233,225,.7);max-width:36em;margin:0 auto}
+.stage:has(.stage-fallback.on) .views-wrap,
+.stage:has(.stage-fallback.on) .fs-btn,
+.stage:has(.stage-fallback.on) .stage-foot{display:none}
+.stage:has(.stage-fallback.on) ~ .panel .panel-skel{display:none}
+@media (max-width: 900px){
+  .stage-fallback{padding:14px 18px;gap:8px}
+  .stage-fallback img{max-height:112px;width:auto}
+  .stage-fallback p{font-size:12px;line-height:1.45}
+}
 
 /* ============================ option panel ============================ */
 .panel{
@@ -266,6 +276,27 @@ img{max-width:100%;display:block}
 .panel-body::-webkit-scrollbar{width:7px}
 .panel-body::-webkit-scrollbar-thumb{background:#DCD5C8;border-radius:99px}
 .panel-body::-webkit-scrollbar-track{background:transparent}
+/* 옵션 패널 로딩 스켈레톤 — JS 파싱 전 빈 여백 방지 (2026-12-09 5회차) */
+.panel-skel{padding:18px 20px 24px;display:grid;gap:22px}
+.sk-sec{display:grid;gap:11px}
+.sk-head{display:flex;justify-content:space-between;align-items:center}
+.sk-bar,.sk-card,.sk-row{
+  border-radius:10px;
+  background:linear-gradient(90deg, #EFEBE2 0%, #E7E1D4 50%, #EFEBE2 100%);
+  background-size:200% 100%;
+  animation:skelShimmer 1.5s ease-in-out infinite;
+}
+.sk-bar{height:14px;border-radius:6px}
+.sk-bar.w35{width:38%}
+.sk-bar.w28{width:30%}
+.sk-bar.w24{width:24%}
+.sk-bar.w20{width:18%}
+.sk-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sk-card{height:108px;border-radius:12px}
+.sk-row{height:44px;border-radius:12px}
+.sk-row.short{width:76%;height:36px}
+@keyframes skelShimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+@media (prefers-reduced-motion: reduce){.sk-bar,.sk-card,.sk-row{animation:none;background:#EFEBE2}}
 
 .sec{padding:0;border-bottom:1px solid var(--line-soft)}
 .sec-h{
