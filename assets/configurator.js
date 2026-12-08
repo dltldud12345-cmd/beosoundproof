@@ -1218,7 +1218,9 @@ async function submitLead(e){
   leadMsg('접수 내용을 저장하는 중…', 'ok');
   const spec = simSpec();
   const gradeName = spec.model === 'db' ? '더블' : (spec.model === 'ssp' ? '슈퍼싱글 플러스' : (spec.model === 'custom' ? '' : '슈퍼싱글'));
-  const boothType = gradeName === '더블' ? '더블' : (gradeName === '슈퍼싱글' ? '싱글' : '기타');
+  /* 서버 화이트리스트는 '싱글'·'더블'만 그대로 저장한다(나머지는 '기타') —
+     슈퍼싱글 플러스도 싱글 계열이라 '싱글'로 보내고, 등급은 brand가 권위 (2026-12-09) */
+  const boothType = gradeName === '더블' ? '더블' : '싱글';
   try {
     const res = await sbRpc('relocation_submit', { p: {
       customer_name: name,

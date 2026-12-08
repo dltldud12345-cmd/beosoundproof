@@ -1102,7 +1102,8 @@ async function submitLead(e){
   btn.textContent = '접수 중…';
   leadMsg('접수 내용을 저장하는 중…', 'ok');
   const spec = simSpec();
-  const boothType = spec.model === 'db' ? '더블' : (spec.model === 'custom' ? '기타' : (spec.model === 'ssp' ? '슈퍼싱글 플러스' : '슈퍼싱글'));
+  /* 서버 화이트리스트는 '싱글'·'더블'만 그대로 저장한다 — 슈퍼싱글 계열(플러스 포함)은 '싱글', 등급은 brand가 권위 (2026-12-09) */
+  const boothType = spec.model === 'db' ? '더블' : (spec.model === 'custom' ? '기타' : '싱글');
   try {
     const res = await sbRpc('relocation_submit', { p: {
       customer_name: name,
