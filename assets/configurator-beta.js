@@ -1459,7 +1459,7 @@ function syncUI(){
   if ($('#splitNote')){
     $('#splitNote').textContent = `지금 규격에서 10cm 키울 때 — ${PSP.splitText(GRADE_KEY[state.model] || 'value', state.w, state.d)}`;
   }
-  /* 여닫이창 안내 — 환기(금지어) 대신 "창을 열어 공기를 바꿀 수 있다"는 사실만 긍정적으로 */
+  /* 여닫이창 안내 — "창을 열어 공기를 바꿀 수 있다"는 사실만 긍정적으로 (금지어 사용 안 함) */
   const winNote = $('#winNote');
   if (winNote){
     const isCasement = state.window === 'casement';
