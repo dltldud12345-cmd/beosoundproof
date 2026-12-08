@@ -1880,6 +1880,9 @@
       label.classList.toggle("is-locked", locked);
       if (locked && inp.checked) currentInvalid = true;
     });
+    /* 등급만 고르고 규격을 아직 안 골랐으면 그 트림의 최소 규격을 바로 잡아 준다
+       (정가 카드가 '—'로 비어 있지 않게) */
+    if (!currentInvalid && g && !document.querySelector('input[name="size"]:checked')) currentInvalid = true;
     if (currentInvalid) {
       /* 지금 고른 규격이 이 트림의 최소보다 작다 → 그 트림의 최소 규격으로 */
       var target = null;
