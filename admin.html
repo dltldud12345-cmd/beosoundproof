@@ -398,6 +398,14 @@
   .apx-3 a.primary{background:var(--accent);border-color:var(--accent);color:#fff}
   .apx-3 a.wide,.apx-3 button.wide{grid-column:1 / -1}
   .apx-note{font-size:10px;font-weight:700;color:#5C7C74;line-height:1.45}
+  /* 추가금(지방 1박) 칩 — 정가·할인과 별도로 확정가에 더해지는 항목 */
+  .apx-fees{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .apx-chip{border:1px dashed #9CCDBF;background:#fff;border-radius:999px;padding:7px 12px;font-size:11.5px;font-weight:900;color:#14584A;white-space:nowrap}
+  .apx-chip b{font-weight:900;color:#A33A1F;margin-left:1px}
+  .apx-chip[aria-pressed="true"]{border-style:solid;border-color:#14584A;background:#14584A;color:#fff}
+  .apx-chip[aria-pressed="true"] b{color:#FFD9C9}
+  .apx-fee-note{font-size:10px;font-weight:700;color:#5C7C74;line-height:1.4}
+  .apx-out b.plus{color:#14584A}
   .apx-err{font-size:10.5px;font-weight:800;color:var(--warn)}
   @media (max-width:430px){
     .apx-modes{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -2331,6 +2339,7 @@
       var payTx = ap.pm === "card" ? "카드·할부(스마트스토어)" : "계좌입금(수수료 없음)";
       lines.push("[승인] " + fmtDate(ap.at) + " · 정가 " + Number(ap.list || 0).toLocaleString("ko-KR")
         + (ap.disc ? " / " + (ap.label || "대표 특별 할인") + " −" + Number(ap.disc).toLocaleString("ko-KR") : "")
+        + (ap.stay ? " / 지방 1박 +" + Number(ap.stayFee || APX_STAY_FEE).toLocaleString("ko-KR") : "")
         + " / 확정 " + Number(ap.final).toLocaleString("ko-KR") + " · " + payTx);
       if (ap.pm === "card" && ap.link) lines.push("[결제링크] " + ap.link);
     }
@@ -2478,6 +2487,13 @@
   var PAY_LINK_DEFAULT = "https://smartstore.naver.com/beosoundproof";
   function apxNum(v){ return Number(v || 0).toLocaleString("ko-KR"); }
   var APX_MODE_LABEL = { none: "할인 없음", amt: "금액", rate: "정률", final: "최종가" };
+  /* 지방 1박 체류비 — 수도권 외 원거리 현장 1박 2일 시공 때 대표가 승인 패널에서 직접 켜고 끈다.
+     사이즈·지역으로 자동 판정하지 않고, 켠 만큼만 확정가에 더한다(할인 계산 뒤 추가금). */
+  var APX_STAY_FEE = 150000;
+  function apxStayOf(d, a){
+    if (d && d.stay !== undefined) return !!d.stay;
+    return !!(a && a.stay);
+  }
 
   function apprOf(q){
     var a = pipeOf(q.id).appr;
@@ -2599,8 +2615,13 @@
     var c = apxCalc(list, mode, val);
     var pm = d.pm || (a && a.pm) || "";
     var link = d.link || (a && a.link) || (pm === "card" ? PAY_LINK_DEFAULT : "");
+    /* 지방 1박(추가금) — 정가·할인으로 계산한 금액 뒤에 더한다: 확정가 = 할인 적용가 + 150,000 */
+    var stay = apxStayOf(d, a);
+    var fee = stay ? APX_STAY_FEE : 0;
+    var final = Math.max(0, c.final + fee);
     return { auto: auto, mode: mode, val: val, c: c, listManual: from === "manual",
              listFromMoney: from === "money", listAuto: from === "auto",
+             stay: stay, fee: fee, final: final,
              pm: pm, link: link, appr: a };
   }
   function apxSaveDraft(q, patch){
@@ -2616,17 +2637,18 @@
     if (cur.pm === "card" && !String(cur.link || "").trim()) return { ok: false, err: "스마트스토어 결제 링크를 넣어 주세요" };
     var inst = installOf(q);
     var dep = moneyOf(q).deposit;
-    if (dep === "" || dep == null) dep = Math.round(c.final / 2);
+    if (dep === "" || dep == null) dep = Math.round(cur.final / 2);
     var payNow = cur.pm === "card" ? "카드결제" : (normalizePay(payOf(q)) === "카드결제" ? "" : payOf(q));
     var link = cur.pm === "card" ? String(cur.link || "").trim() : "";
     var appr = {
       at: new Date().toISOString(),
       list: c.list, base: cur.auto.base, optP: cur.auto.optP, ship: cur.auto.ship,
-      grade: cur.auto.grade || "", mode: c.mode, val: c.val, disc: c.disc, final: c.final,
+      grade: cur.auto.grade || "", mode: c.mode, val: c.val, disc: c.disc, final: cur.final,
+      stay: cur.stay, stayFee: cur.fee,
       pm: cur.pm, link: link, label: psDiscLabel()
     };
     setPipe(q.id, {
-      total: c.final, supply: "", amtBase: "total", deposit: dep, pay: payNow, payLink: link, appr: appr,
+      total: cur.final, supply: "", amtBase: "total", deposit: dep, pay: payNow, payLink: link, appr: appr,
       apprD: null
     });
     q.memo = buildTaggedMemo(q, stageOf(q), inst, moneyOf(q), payNow);
@@ -2647,8 +2669,9 @@
     out.push("[베오방음] " + name + " 고객님, 확정 금액과 결제 방법 안내드립니다.");
     out.push("");
     if (specLine) out.push("· 사양 — " + specLine);
-    if (a && a.list && a.final < a.list) out.push("· 정가 — " + won(a.list) + " (부가세 포함)");
+    if (a && a.list && (a.final < a.list || a.stay)) out.push("· 정가 — " + won(a.list) + " (부가세 포함)");
     if (a && a.disc > 0) out.push("· " + label + " — −" + won(a.disc));
+    if (a && a.stay) out.push("· 지방 1박 체류비 — +" + won(a.stayFee || APX_STAY_FEE) + " (확정 금액에 포함)");
     out.push("· 확정 금액 — " + won(m.total) + " (부가세 포함)");
     if (m.deposit !== "") out.push("· 계약금 — " + won(m.deposit) + (m.balance != null ? " / 잔금 — " + won(m.balance) : ""));
     out.push("");
@@ -2689,7 +2712,7 @@
       : "사양·규격을 읽지 못했습니다 — 정가를 직접 넣어 주세요";
     var optNames = auto.opts.filter(function(o){ return o.p > 0; }).map(function(o){ return o.t; }).join(" · ");
     var resTxt = (a
-      ? "승인 " + fmtDate(a.at) + " · 정가 " + won(a.list) + (a.disc ? " → " + label + " −" + won(a.disc) : "") + " → 확정 " + won(a.final)
+      ? "승인 " + fmtDate(a.at) + " · 정가 " + won(a.list) + (a.disc ? " → " + label + " −" + won(a.disc) : "") + (a.stay ? " + 지방 1박 " + won(a.stayFee || APX_STAY_FEE) : "") + " → 확정 " + won(a.final)
         + " · " + (a.pm === "card" ? "카드·할부" : "계좌입금")
       : "");
 
@@ -2716,8 +2739,15 @@
       + '</div>'
       + '<div class="apx-out">'
       + '<span>' + esc(label) + '<b class="minus" data-apx-out="disc">' + (c.disc ? "−" + won(c.disc) : "없음") + '</b></span>'
-      + '<span>확정가<b class="final" data-apx-out="final">' + won(c.final) + '</b></span>'
-      + '<small data-apx-out="vat">' + vatNoteFor(c.final) + '</small>'
+      + (cur.stay ? '<span>지방 1박<b class="plus" data-apx-out="stay">+' + won(cur.fee) + '</b></span>' : '')
+      + '<span>확정가<b class="final" data-apx-out="final">' + won(cur.final) + '</b></span>'
+      + '<small data-apx-out="vat">' + vatNoteFor(cur.final) + '</small>'
+      + '</div>'
+      + '<div class="apx-fees">'
+      + '<button type="button" class="apx-chip" data-apx-stay="1" aria-pressed="' + (cur.stay ? "true" : "false") + '" aria-label="지방 1박 체류비 15만 원">🌙 지방 1박 <b>(+15만)</b></button>'
+      + '<span class="apx-fee-note">' + (cur.stay
+          ? '확정가에 ' + won(cur.fee) + '원이 더해졌습니다 — 수도권 외 1박 2일 현장'
+          : '수도권 외 원거리 현장 1박 2일 시공이면 켜 주세요 — 확정가에 +15만') + '</span>'
       + '</div>'
       + '<div class="apx-pm">'
       + '<button type="button" data-apx-pm="acct" aria-pressed="' + (cur.pm === "acct" ? "true" : "false") + '">🏦 계좌입금<small>수수료 없음 · 기업은행</small></button>'
@@ -7126,7 +7156,8 @@ function qiOptionDefaults(){
     { label: "방음창 · 단창", on: false },
     { label: "카펫 바닥", on: false },
     { label: "문 위치 변경", on: false },
-    { label: "지방 출장", on: false }
+    { label: "지방 출장", on: false },
+    { label: "지방 1박 (+15만)", on: false }
   ];
 }
 function qiNotesDefault(kind, isNew, pay){
@@ -7243,10 +7274,15 @@ function qiFromQuote(q){
   /* 대표 승인에서 특별할인을 넣었으면 견적서도 “정상가 → 대표 특별 할인 → 최종 특별가”로 그린다.
      품목 금액을 정가(공급가액)로 두고 할인액을 정가에서 역산해, 합계가 확정가와 1원도 안 튀게 맞춘다. */
   var ap = apprOf(q);
+  /* 대표 승인이 지방 1박(+15만)을 포함했으면 계약서·견적서 옵션 사항에도 한 줄 남긴다 */
+  setOpt("지방 1박", !!(ap && ap.stay) || /지방 1박/.test(String(q.memo || "")));
   var amt0 = Number(m.supply) || "";
   var disc0 = 0, discLabel0 = "대표 특별 할인";
+  /* 지방 1박(+15만)을 켜고 승인한 건은 문서의 정상가에 체류비까지 포함해,
+     “정상가 → 할인 → 최종가”가 승인 확정가와 1원도 안 튀게 보이도록 한다. */
+  var apList0 = ap ? (Number(ap.list) || 0) + (ap.stay ? Number(ap.stayFee || APX_STAY_FEE) : 0) : 0;
   if (ap && Number(ap.disc) > 0 && Number(ap.final) > 0){
-    var sup0 = Math.round(Number(ap.list) / 1.1);
+    var sup0 = Math.round(apList0 / 1.1);
     var vat0 = Math.round(sup0 * 0.1);
     var gross0 = sup0 + vat0;
     var dd = gross0 - Number(ap.final);
@@ -7842,14 +7878,16 @@ function qiPreviewModal(cv, name, title){
     if (!box) return;
     var d = box.querySelector('[data-apx-out="disc"]');
     if (d) d.textContent = cur.c.disc ? "−" + won(cur.c.disc) : "없음";
+    var s = box.querySelector('[data-apx-out="stay"]');
+    if (s) s.textContent = "+" + won(cur.fee);
     var f = box.querySelector('[data-apx-out="final"]');
-    if (f) f.textContent = won(cur.c.final);
+    if (f) f.textContent = won(cur.final);
     var v = box.querySelector('[data-apx-out="vat"]');
-    if (v) v.textContent = vatNoteFor(cur.c.final);
+    if (v) v.textContent = vatNoteFor(cur.final);
   }
   function bindApproval(){
     app.addEventListener("click", function(e){
-      var t = e.target && e.target.closest ? e.target.closest("[data-apx-mode],[data-apx-pm],[data-apx-quick],[data-apx-auto],[data-apx-go],[data-apxdoc],[data-apximg],[data-apxpay]") : null;
+      var t = e.target && e.target.closest ? e.target.closest("[data-apx-mode],[data-apx-pm],[data-apx-quick],[data-apx-auto],[data-apx-stay],[data-apx-go],[data-apxdoc],[data-apximg],[data-apxpay]") : null;
       if (!t) return;
       var q = apxQuoteOf(t);
       if (!q) return;
@@ -7873,6 +7911,12 @@ function qiPreviewModal(cv, name, title){
         setPipe(q.id, { apprD: Object.assign({}, d0, { auto: true, mode: d0.mode || "none", val: d0.val || "" }) });
         if (box) box.outerHTML = apxCardHtml(q);
         return;
+      }
+      if (t.hasAttribute("data-apx-stay")){
+        var st = apxCurrent(q);
+        apxSaveDraft(q, { stay: !st.stay });
+        if (box) box.outerHTML = apxCardHtml(q);
+        showErr(""); return;
       }
       if (t.hasAttribute("data-apx-pm")){
         apxSaveDraft(q, { pm: t.getAttribute("data-apx-pm") });
