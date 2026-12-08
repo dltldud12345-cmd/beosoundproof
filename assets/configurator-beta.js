@@ -206,7 +206,7 @@ const WINDOWS = [
   { v:'1200x800',   label:'1200×800',    w:1.2, h:0.8, sub:'600 모듈 2칸' },
   { v:'800x800',    label:'800×800',     w:0.8, h:0.8, sub:'검사시창' },
   { v:'double1200', label:'이중창 1200', w:1.2, h:0.8, sub:'1,200×800 · 돌출', isDouble:true },
-  { v:'casement',   label:'캐스먼트',    w:0.6, h:0.6, sub:'600×600 · 개폐형' }
+  { v:'casement',   label:'여닫이창',    w:0.6, h:0.6, sub:'캐스먼트 600×600 · 직접 개폐' }
 ];
 const PROJECTS = [
   { v:'none', label:'없음' },
