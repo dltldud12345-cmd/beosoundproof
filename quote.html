@@ -531,6 +531,55 @@
     .stylecard > .subs{grid-area:subs}
   }
   @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+  /* ---------- 기본 정가 미리보기 (등급·규격·옵션 → 실시간 계산) ---------- */
+  .pv{margin:0 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;
+    background:linear-gradient(180deg,#fff,#FDFBF7)}
+  .pv-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+  .pv-k{display:inline-flex;align-items:center;gap:7px;font-size:11.5px;font-weight:800;letter-spacing:.02em;color:var(--accent-d)}
+  .pv-k i{width:6px;height:6px;border-radius:999px;background:var(--accent)}
+  .pv-min{font-size:11px;font-weight:700;line-height:1.3;color:var(--muted);text-align:right}
+  .pv-total{margin-top:5px;font-size:clamp(24px,6.4vw,30px);font-weight:800;line-height:1.15;letter-spacing:-.035em;
+    color:var(--ink);font-variant-numeric:tabular-nums}
+  .pv-total.is-empty{font-size:clamp(18px,4.6vw,20px);letter-spacing:-.01em;color:#B4ADA4}
+  .pv-sub{margin-top:4px;font-size:11.5px;font-weight:600;line-height:1.5;color:var(--muted)}
+  .pv-sub b{color:var(--ink2);font-weight:800}
+  .pv-split{margin-top:8px;padding:6px 9px;border:1px solid #EBDCB6;border-radius:9px;background:#FBF4E4;
+    font-size:11px;font-weight:800;line-height:1.5;color:#7E5A13}
+  .pv-split.is-hint{border-color:#CDE5DF;background:var(--accent-t);color:var(--accent-d);font-weight:700}
+  .pv-lines{margin-top:10px;display:grid;gap:5px}
+  .pv-lines li{display:flex;align-items:baseline;justify-content:space-between;gap:10px;
+    font-size:12px;line-height:1.45;color:var(--body)}
+  .pv-lines li > span{min-width:0}
+  .pv-lines li b{flex:0 0 auto;font-weight:800;color:var(--ink2);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .pv-lines li.sub > span{font-size:11.5px;color:var(--muted)}
+  .pv-lines li.sub b{font-weight:700;color:var(--muted)}
+  .pv-lines li.sum{margin-top:2px;padding-top:8px;border-top:1px dashed var(--line);
+    font-size:12.5px;font-weight:800;color:var(--ink)}
+  .pv-lines li.sum b{font-size:14.5px;color:var(--ink)}
+  .pv-note{margin-top:9px;font-size:11px;line-height:1.55;color:var(--muted)}
+  @media (min-width:560px){.pv{padding:16px 18px}}
+
+  /* ---------- 하단 고정 견적 바 (본문만 스크롤 · 금액은 따라온다) ---------- */
+  .qbar{position:fixed;left:0;right:0;bottom:0;z-index:40;
+    padding:7px 14px calc(10px + env(safe-area-inset-bottom,0px));
+    background:rgba(252,250,246,.97);border-top:1px solid var(--line);
+    -webkit-backdrop-filter:saturate(160%) blur(12px);backdrop-filter:saturate(160%) blur(12px);
+    box-shadow:0 -12px 34px -24px rgba(20,23,26,.55)}
+  .qbar-in{max-width:600px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) auto;
+    grid-template-areas:"k v" "s s";column-gap:10px;row-gap:1px;align-items:baseline}
+  .qbar-k{grid-area:k;font-size:10.5px;font-weight:800;letter-spacing:.02em;color:var(--ink2);white-space:nowrap}
+  .qbar-k em{font-style:normal;font-weight:700;color:var(--muted);margin-left:3px}
+  .qbar-v{grid-area:v;justify-self:end;font-size:17px;font-weight:800;line-height:1.2;letter-spacing:-.02em;
+    color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .qbar-v.is-empty{color:#A9A099}
+  .qbar-s{grid-area:s;font-size:10.5px;font-weight:600;line-height:1.35;color:var(--muted);
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .qbar-s.is-split{font-weight:800;color:#7E5A13}
+  @media (min-width:900px){.qbar-in{max-width:860px}}
+  /* 바 높이만큼 본문을 비운다 — 마지막 '견적 신청하기'가 바에 가리지 않게 (JS가 실측해 갱신) */
+  body{padding-bottom:calc(var(--qbar-h,72px) + 10px)}
+  html{scroll-padding-bottom:calc(var(--qbar-h,72px) + 18px)}
 </style>
 <link rel="stylesheet" href="assets/atelier-sub.css?v=20261202b">
 </head>
@@ -638,6 +687,19 @@
         <p class="hint">문이 열리는 쪽입니다. 벽이나 가구에 부딪히면 좌경첩으로, 애매하면 <b>현장 상담</b>으로 두세요.</p>
       </div>
     </fieldset>
+
+    <!-- 기본 정가 미리보기 — 등급·규격·옵션을 고르면 10cm 단위로 바로 계산 (assets/ps-pricing.js 한 곳에서만 계산) -->
+    <section class="pv" id="pv" aria-label="기본 정가 미리보기">
+      <div class="pv-top">
+        <span class="pv-k"><i aria-hidden="true"></i>기본 정가 미리보기</span>
+        <span class="pv-min" id="pv-min"></span>
+      </div>
+      <p class="pv-total is-empty" id="pv-total">—</p>
+      <p class="pv-split" id="pv-split" hidden></p>
+      <p class="pv-sub" id="pv-sub">등급과 규격을 고르면 10cm 단위로 바로 계산됩니다.</p>
+      <ul class="pv-lines" id="pv-lines"></ul>
+      <p class="pv-note">기본 정가(부가세 포함) · 현장 조건(사다리차·방진·특수 치수)만 상담에서 확정</p>
+    </section>
 
     <!-- 03 스타일 -->
     <section class="card stylecard">
@@ -996,6 +1058,15 @@
     <p class="copy">© 2026 BEO SOUNDPROOF. All rights reserved. 시공 사진은 베오방음이 직접 시공한 현장을 촬영한 자료입니다.</p>
   </div>
 </footer>
+
+<!-- 하단 고정 견적 바 — 본문만 스크롤되고 금액·안내는 바닥에 붙어 따라온다 -->
+<div class="qbar" id="qbar">
+  <div class="qbar-in">
+    <span class="qbar-k">기본 정가 <em>부가세 포함</em></span>
+    <b class="qbar-v is-empty" id="qb-total" aria-live="polite" aria-atomic="true">—</b>
+    <span class="qbar-s" id="qb-sub">등급과 규격을 고르면 바로 계산됩니다</span>
+  </div>
+</div>
 
 <script>
 (function(){
@@ -1687,6 +1758,215 @@
   });
 
   renderShots();
+})();
+</script>
+<script src="assets/ps-pricing.js?v=20261209a"></script>
+<script>
+/* =========================================================================
+   기본 정가 미리보기 + 하단 고정 견적 바 (2026-12-09)
+   -------------------------------------------------------------------------
+   · 계산은 assets/ps-pricing.js 한 곳에서만 한다(3D·관리자와 같은 함수).
+     10cm 분할 단가·천장 분할 누진 할증·등급 배율을 여기서 다시 만들지 않는다.
+   · 옵션 금액은 admin.html PS_OPTS · configurator-beta.js OPT_PRICE 와 같은 값.
+   · 접수 폼 필드·검증·전송 로직은 건드리지 않는다 — 화면 표시만 더한다.
+   ========================================================================= */
+(function () {
+  "use strict";
+  var PS = window.PSPricing;
+  var card = document.getElementById("pv");
+  if (!PS || !card) return;
+
+  var GRADE_KEY = { ss: "value", ssp: "standard", double: "premium" };
+  var PRESET = {
+    "1500x1800": { w: 1500, d: 1800 },
+    "2000x2000": { w: 2000, d: 2000 },
+    "2200x2400": { w: 2200, d: 2400 }
+  };
+  /* 옵션 판매가(부가세 포함) — admin.html PS_OPTS · configurator-beta.js OPT_PRICE 와 동일 */
+  var WIN = {
+    "벽면 시창 (600×800)":   { label: "시창 600×800",    price: 240000 },
+    "벽면 시창 (800×800)":   { label: "시창 800×800",    price: 280000 },
+    "벽면 시창 (1,200×800)": { label: "시창 1,200×800",  price: 350000 },
+    "이중창 (1,200×800)":    { label: "이중창 1,200×800", price: 450000 },
+    "캐스먼트창 (600×600)":  { label: "여닫이창 600×600", price: 380000 }
+  };
+  var P_PROJECT = 430000, P_FLAME = 220000, P_RAILU = 100000, P_VIB = 450000, P_VIB_LARGE = 600000;
+
+  function $(id) { return document.getElementById(id); }
+  var el = {
+    total: $("pv-total"), sub: $("pv-sub"), min: $("pv-min"),
+    lines: $("pv-lines"), split: $("pv-split"),
+    bar: $("qbar"), barTotal: $("qb-total"), barSub: $("qb-sub")
+  };
+
+  function checked(name) {
+    var e = document.querySelector('input[name="' + name + '"]:checked');
+    return e ? e.value : "";
+  }
+  function checkedList(name) {
+    return Array.prototype.map.call(document.querySelectorAll('input[name="' + name + '"]:checked'), function (e) { return e.value; });
+  }
+  function num(v) { return Number(String(v == null ? "" : v).replace(/[^0-9]/g, "")); }
+  function won(n) { return Math.round(n).toLocaleString("ko-KR") + "원"; }
+
+  function dims() {
+    var key = checked("size");
+    if (key === "custom") {
+      var cw = $("cw"), cd = $("cd");
+      var w = num(cw && cw.value), d = num(cd && cd.value);
+      if (!w || !d) return null;
+      return { w: w, d: d };
+    }
+    var p = PRESET[key];
+    return p ? { w: p.w, d: p.d } : null;
+  }
+
+  /* 화면에 고른 옵션만 — 금액이 정해진 것만 더한다 */
+  function options(dim, gkey) {
+    var out = [];
+    checkedList("win").forEach(function (v) {
+      var o = WIN[v];
+      if (o) out.push({ label: o.label, amount: o.price });
+    });
+    checkedList("opt").forEach(function (v) {
+      if (v === "천장 프로젝트창 (시스템에어컨 연동)") out.push({ label: "천장 프로젝트창", amount: P_PROJECT });
+      /* '에어컨 라인 벽체 매설'은 협력업체 시공·별도 협의(admin PS_OPTS price 0)라 금액을 붙이지 않는다 */
+    });
+    if (checkedList("fire").length) out.push({ label: "방염 자재", amount: P_FLAME });
+    if (gkey === "premium" && checkedList("vib").length) {
+      var large = dim.w > 2400 || dim.d > 2400;
+      out.push({ label: "바닥 방진·고출력" + (large ? " (2,400 초과)" : ""), amount: large ? P_VIB_LARGE : P_VIB });
+    }
+    if (checked("light") === "레일등 ㄷ자 (3면)") out.push({ label: "레일등 ㄷ자 (3면)", amount: P_RAILU });
+    return out;
+  }
+
+  function setBar(total, parts) {
+    if (!el.barTotal) return;
+    if (total == null) {
+      el.barTotal.textContent = "—";
+      el.barTotal.classList.add("is-empty");
+      if (el.barSub) {
+        el.barSub.textContent = "등급과 규격을 고르면 바로 계산됩니다";
+        el.barSub.classList.remove("is-split");
+      }
+      return;
+    }
+    el.barTotal.textContent = won(total);
+    el.barTotal.classList.remove("is-empty");
+    if (el.barSub) {
+      var split = !!(parts && parts.ceilingSplit);
+      el.barSub.textContent = (split ? "⚡ 천장 분할 +" + parts.splitPct + "% 포함 · " : "") +
+        "사다리차·방진·특수 치수만 상담에서 확정";
+      el.barSub.classList.toggle("is-split", split);
+    }
+  }
+
+  function render() {
+    var g = checked("grade"), gkey = GRADE_KEY[g] || "";
+    var G = gkey ? PS.GRADES[gkey] : null;
+    var dim = dims();
+
+    if (el.min) {
+      el.min.textContent = G
+        ? G.name + " 최소 " + G.min.w.toLocaleString("ko-KR") + " × " + G.min.d.toLocaleString("ko-KR")
+        : "";
+    }
+
+    if (!G || !dim) {
+      el.total.textContent = "—";
+      el.total.classList.add("is-empty");
+      el.sub.textContent = !G
+        ? "등급과 규격을 고르면 10cm 단위로 바로 계산됩니다."
+        : "규격을 고르거나 가로·세로(mm)를 입력하면 바로 계산됩니다.";
+      el.lines.innerHTML = "";
+      el.split.hidden = true;
+      el.split.textContent = "";
+      setBar(null);
+      return;
+    }
+
+    var parts = PS.parts(gkey, dim.w, dim.d);
+    var opts = options(dim, gkey);
+    var optSum = opts.reduce(function (s, o) { return s + o.amount; }, 0);
+    var total = parts.total + optSum;
+    var belowMin = dim.w < G.min.w || dim.d < G.min.d;
+
+    el.total.textContent = won(total);
+    el.total.classList.remove("is-empty");
+    el.sub.innerHTML = opts.length
+      ? "부스 기본 정가 <b>" + won(parts.total) + "</b> + 옵션 <b>" + won(optSum) + "</b> · 부가세 포함"
+      : "부가세 포함 · 지금은 부스 기본 정가만 계산했습니다";
+
+    var rows = [];
+    rows.push("<li><span>부스 기본 정가 · " + G.name + " " +
+      parts.w.toLocaleString("ko-KR") + " × " + parts.d.toLocaleString("ko-KR") + "</span><b>" + won(parts.total) + "</b></li>");
+    if (parts.grow > 0 && !parts.ceilingSplit) {
+      rows.push('<li class="sub"><span>최소 규격 대비 +' + PS.man(parts.grow) + " (가로 +" + parts.wSteps * 10 +
+        "cm · 세로 +" + parts.dSteps * 10 + "cm)</span><b>포함</b></li>");
+    }
+    if (parts.ceilingSplit) {
+      rows.push('<li class="sub"><span>⚡ 천장 분할 할증 +' + parts.splitPct + "%</span><b>+" + PS.man(parts.splitFee) + " 포함</b></li>");
+    }
+    opts.forEach(function (o) {
+      rows.push("<li><span>" + o.label + "</span><b>+" + won(o.amount) + "</b></li>");
+    });
+    rows.push('<li class="sum"><span>합계 · 부가세 포함</span><b>' + won(total) + "</b></li>");
+    el.lines.innerHTML = rows.join("");
+
+    /* 금액이 왜 올랐는지·어떻게 내리는지 그 자리에서 (숫자를 또 늘어놓지 않고 이유만) */
+    var notice = "", hint = false;
+    if (belowMin) {
+      notice = G.name + " 최소 규격(" + G.min.w.toLocaleString("ko-KR") + " × " + G.min.d.toLocaleString("ko-KR") +
+        ")으로 맞춰 계산했습니다.";
+    }
+    if (parts.ceilingSplit) {
+      notice += (notice ? " " : "") + "짧은 변을 " + PS.SPLIT_LIMIT.toLocaleString("ko-KR") +
+        "mm로 맞추면 천장 분할 할증이 빠집니다.";
+    } else if (PS.splitHint(parts)) {
+      notice = PS.splitHint(parts);
+      hint = true;
+    }
+    el.split.textContent = notice;
+    el.split.hidden = !notice;
+    el.split.classList.toggle("is-hint", hint);
+
+    setBar(total, parts);
+  }
+
+  /* 어떤 클릭·입력에도 다시 계산 (기존 폼 핸들러가 먼저 끝난 뒤 한 프레임 늦게) */
+  var raf = 0;
+  function schedule() {
+    if (raf) return;
+    raf = requestAnimationFrame(function () { raf = 0; render(); });
+  }
+  document.addEventListener("change", schedule, true);
+  document.addEventListener("input", function (e) {
+    var t = e.target;
+    if (t && (t.id === "cw" || t.id === "cd")) schedule();
+  }, true);
+
+  /* 바 높이 실측 → 본문 아래 여백·scroll-padding (버튼이 바에 가리지 않게) */
+  function measure() {
+    var h = 0;
+    if (el.bar && !el.bar.hidden) h = Math.round(el.bar.getBoundingClientRect().height);
+    document.documentElement.style.setProperty("--qbar-h", h + "px");
+  }
+  if (window.ResizeObserver && el.bar) new ResizeObserver(measure).observe(el.bar);
+  else window.addEventListener("resize", measure);
+  window.addEventListener("load", measure);
+
+  /* 접수 완료 화면에서는 바를 감춘다 */
+  var done = $("done");
+  if (done && el.bar && window.MutationObserver) {
+    new MutationObserver(function () {
+      el.bar.hidden = !done.hidden;
+      measure();
+    }).observe(done, { attributes: true, attributeFilter: ["hidden"] });
+  }
+
+  render();
+  measure();
 })();
 </script>
 <script src="assets/atelier-sub.js?v=20261202b" defer></script>
