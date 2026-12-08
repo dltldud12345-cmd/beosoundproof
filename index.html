@@ -973,6 +973,162 @@
     .page.is-active{animation:none !important}
   }
 
+/* ============ 시공사례 다중 컷 갤러리 (assets/case-gallery.js · 베타 구현 그대로) ============ */
+.cg-modal{--cg-gold:#E2C68E;--cg-ease:cubic-bezier(.22,.61,.36,1)}
+/* 카드 위 '3컷' 표시 — 여러 장 있는 현장만 */
+.cg-badge{
+  position:absolute;right:10px;bottom:10px;z-index:2;
+  display:inline-flex;align-items:center;gap:5px;
+  padding:5px 9px 4px;border-radius:999px;
+  background:rgba(16,19,21,.72);color:#F4F0E7;
+  font-size:10.5px;font-weight:800;letter-spacing:.02em;
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  pointer-events:none;
+}
+.cg-badge svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#gallery .shot:hover .cg-badge{background:rgba(201,164,90,.92);color:#191612}
+
+/* 모달 */
+.cg-modal{
+  position:fixed;inset:0;z-index:400;
+  display:none;align-items:center;justify-content:center;
+  padding:clamp(12px,2.4vw,32px);
+  background:rgba(10,11,12,.92);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  opacity:0;transition:opacity .26s var(--cg-ease);
+}
+.cg-modal.is-open{display:flex}
+.cg-modal.is-in{opacity:1}
+.cg-modal *{box-sizing:border-box}
+body.cg-locked{overflow:hidden}
+
+.cg-shell{
+  position:relative;
+  width:min(1180px,100%);height:100%;max-height:100%;
+  display:flex;flex-direction:column;
+  color:#F4F0E7;
+}
+.cg-top{
+  display:flex;align-items:center;gap:12px;
+  padding:0 4px 12px;flex:0 0 auto;
+}
+.cg-kicker{
+  font-size:10px;font-weight:800;letter-spacing:.22em;text-transform:uppercase;
+  color:var(--cg-gold);white-space:nowrap;
+}
+.cg-title{
+  font-size:clamp(14px,2vw,17px);font-weight:800;letter-spacing:-.02em;
+  color:#FBF8F2;margin:0;line-height:1.35;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;
+}
+.cg-count{
+  margin-left:auto;flex:0 0 auto;
+  font-size:11.5px;font-weight:800;letter-spacing:.06em;
+  color:rgba(244,240,231,.62);
+  font-variant-numeric:tabular-nums;
+}
+.cg-count b{color:#F3E5C6}
+.cg-close{
+  flex:0 0 auto;width:38px;height:38px;border-radius:999px;
+  display:grid;place-items:center;
+  border:1px solid rgba(244,240,231,.22);background:rgba(255,255,255,.04);
+  color:#F4F0E7;cursor:pointer;
+  transition:background .18s,border-color .18s,transform .18s;
+}
+.cg-close:hover{background:rgba(255,255,255,.12);border-color:rgba(244,240,231,.44);transform:rotate(90deg)}
+.cg-close svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+
+.cg-stage{
+  position:relative;flex:1 1 auto;min-height:0;
+  display:flex;align-items:center;justify-content:center;
+  border-radius:14px;overflow:hidden;
+  background:radial-gradient(120% 120% at 50% 0%,#1B1E21 0%,#0C0D0E 100%);
+  border:1px solid rgba(244,240,231,.10);
+}
+.cg-track{
+  display:flex;height:100%;width:100%;
+  transition:transform .42s var(--cg-ease);
+  will-change:transform;
+}
+.cg-slide{
+  flex:0 0 100%;height:100%;
+  display:flex;align-items:center;justify-content:center;
+  padding:clamp(6px,1.4vw,16px);
+}
+.cg-slide img{
+  display:block;max-width:100%;max-height:100%;width:auto;height:auto;
+  object-fit:contain;border-radius:8px;
+  box-shadow:0 30px 70px -40px rgba(0,0,0,.9);
+  background:#0C0D0E;
+}
+.cg-stage.is-dragging .cg-track{transition:none}
+
+/* 화살표 */
+.cg-arrow{
+  position:absolute;top:50%;transform:translateY(-50%);z-index:3;
+  width:46px;height:46px;border-radius:999px;
+  display:grid;place-items:center;cursor:pointer;
+  border:1px solid rgba(244,240,231,.26);
+  background:rgba(14,16,18,.66);color:#F7F4ED;
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  transition:background .18s,transform .18s,border-color .18s,opacity .18s;
+}
+.cg-arrow:hover{background:rgba(201,164,90,.9);color:#191612;border-color:transparent}
+.cg-arrow.prev{left:14px}
+.cg-arrow.next{right:14px}
+.cg-arrow svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.cg-arrow[disabled]{opacity:0;pointer-events:none}
+
+/* 아래 정보 + 점 인디케이터 */
+.cg-bottom{
+  flex:0 0 auto;padding:14px 4px 0;
+  display:flex;align-items:flex-start;gap:16px;
+}
+.cg-caption{
+  min-width:0;flex:1 1 auto;
+  font-size:12.5px;line-height:1.65;font-weight:500;
+  color:rgba(244,240,231,.72);
+}
+.cg-caption b{display:block;color:#FBF8F2;font-weight:800;font-size:13.5px;letter-spacing:-.01em;margin-bottom:2px}
+.cg-dots{
+  flex:0 0 auto;display:flex;align-items:center;gap:7px;padding-top:3px;
+}
+.cg-dot{
+  width:7px;height:7px;border-radius:999px;padding:0;cursor:pointer;
+  border:0;background:rgba(244,240,231,.28);
+  transition:width .22s var(--cg-ease),background .22s var(--cg-ease);
+}
+.cg-dot:hover{background:rgba(244,240,231,.55)}
+.cg-dot[aria-current="true"]{width:22px;background:var(--cg-gold)}
+.cg-hint{
+  flex:0 0 auto;font-size:10.5px;font-weight:700;letter-spacing:.08em;
+  color:rgba(244,240,231,.34);padding-top:5px;white-space:nowrap;
+}
+
+@media (max-width:760px){
+  .cg-modal{padding:0}
+  .cg-shell{width:100%;height:100%;max-height:none}
+  .cg-top{padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px;gap:8px}
+  .cg-kicker{display:none}
+  .cg-title{font-size:13.5px}
+  .cg-count{font-size:10.5px}
+  .cg-close{width:34px;height:34px}
+  .cg-stage{border-radius:0;border-left:0;border-right:0}
+  .cg-slide{padding:2px}
+  .cg-slide img{border-radius:0;box-shadow:none}
+  .cg-arrow{width:40px;height:40px;top:auto;bottom:auto;margin-top:0}
+  .cg-arrow.prev{left:8px}
+  .cg-arrow.next{right:8px}
+  .cg-bottom{flex-wrap:wrap;gap:10px;padding:12px 14px calc(16px + env(safe-area-inset-bottom,0px))}
+  .cg-caption{flex:1 1 100%;font-size:12px;order:2}
+  .cg-dots{order:1;flex:1 1 100%;justify-content:center;padding-top:0}
+  .cg-hint{display:none}
+}
+
+@media (prefers-reduced-motion:reduce){
+  .cg-track,.cg-modal,.cg-arrow,.cg-dot,.cg-badge{transition-duration:.01ms !important}
+}
+
   /* ============ lightbox ============ */
   html.lbox-open{overflow:hidden}
   .lbox{
@@ -2384,7 +2540,7 @@
             <figcaption><b>서울 강서구 · 우드 라인타공</b><span>우드 톤 라인타공 한 면과 아트보드 세 면. 세로 2구 콘센트는 기본입니다.</span></figcaption>
           </figure>
 
-          <figure class="shot rv" data-kind="new">
+          <figure data-case="suwon-seoryu" data-cut="0" class="shot rv" data-kind="new">
             <div class="ph"><span class="badge">신규 설치</span><img src="assets/exterior-complete.jpg" alt="수원 세류동 보컬학원 부스 외관. 백색 알판 코너와 시스템도어, 열린 문 너머 내부." loading="lazy"></div>
             <figcaption><b>수원 세류동 · 학원 외관</b><span>백색 알판과 시스템도어. 코너와 모서리까지 같은 톤으로 마감했습니다.</span></figcaption>
           </figure>
@@ -2395,7 +2551,7 @@
           </figure>
 
 
-          <figure class="shot rv" data-kind="new">
+          <figure data-case="cheonan" data-cut="0" class="shot rv" data-kind="new">
             <div class="ph"><span class="badge">신규 설치</span><img src="assets/interior-door.jpg?v=2" alt="천안 아파트 방송용 부스 내부. 세 면은 차콜 아트보드, 한 면은 흰 라인타공, 매립 조명." loading="lazy"></div>
             <figcaption><b>천안 · 방송용 내부</b><span>차콜 아트보드 세 면과 흰 라인타공 한 면, COB 매립등.</span></figcaption>
           </figure>
@@ -2405,7 +2561,7 @@
             <figcaption><b>인천 연수구 · 연구실 내부</b><span>좁은 공간에 맞춰 재단하고 라인타공으로 포인트를 준 내부.</span></figcaption>
           </figure>
 
-          <figure class="shot rv" data-kind="new">
+          <figure data-case="seongdong-window" data-cut="0" class="shot rv" data-kind="new">
             <div class="ph"><span class="badge">프로젝트창</span><img src="assets/project-window-main.jpg" alt="다크 톤 부스 내부. 천장에 개폐형 프로젝트창이 열려 있고 그 너머로 시스템에어컨이 보인다." loading="lazy"></div>
             <figcaption><b>서울 성동구 · 프로젝트창</b><span>다크 아트보드에 화이트 라인타공. 천장 창을 열면 시스템에어컨 바람이 부스 안으로 들어옵니다.</span></figcaption>
           </figure>
@@ -2480,7 +2636,7 @@
             <figcaption><b>경기 부천 중동 · 화이트 리브</b><span>문을 열고 본 내부. 화이트 라인타공 한 면에 선반을 같은 높이로 걸었습니다.</span></figcaption>
           </figure>
 
-          <figure class="shot rv" data-kind="new">
+          <figure data-case="gwangjin-rib" data-cut="0" class="shot rv" data-kind="new">
             <div class="ph"><span class="badge">신규 설치</span><img src="assets/case-white-rib-shelf-pair.jpg" alt="화이트 라인타공 한 면과 아트보드 세 면으로 마감한 내부. 벽마다 선반을 하나씩 달고 천장 매립등을 배치했다." loading="lazy"></div>
             <figcaption><b>서울 광진구 · 화이트 리브</b><span>화이트 라인타공 한 면과 아트보드 세 면. 벽마다 선반을 하나씩 달아 높이를 맞췄습니다.</span></figcaption>
           </figure>
@@ -2521,7 +2677,7 @@
           </figure>
 
 
-          <figure class="shot rv" data-kind="clinic">
+          <figure data-case="gangnam-clinic" data-cut="0" class="shot rv" data-kind="clinic">
             <div class="ph"><span class="badge clinic">청력검사실</span><img src="assets/clinic-exterior.jpg?v=7" alt="청력검사실 부스 외관. 검사시창과 시스템도어가 있는 백색 알판 마감." loading="lazy"></div>
             <figcaption><b>서울 강남구 · 검사실 외관</b><span>검사시창과 시스템도어. 소리를 재는 공간이라 마감과 기밀을 더 꼼꼼히 봤습니다.</span></figcaption>
           </figure>
@@ -2531,13 +2687,13 @@
             <figcaption><b>서울 송파구 · 리브 패널 검사실</b><span>세로 리브를 가로 결로 한 번 끊어 리듬을 준 마감. 가운데 검사시창으로 안을 들여다봅니다.</span></figcaption>
           </figure>
 
-          <figure class="shot rv" data-kind="clinic">
+          <figure data-case="bundang-oak-clinic" data-cut="0" class="shot rv" data-kind="clinic">
             <div class="ph"><span class="badge clinic">청력검사실</span><img src="assets/case-light-oak-corner-door.jpg" alt="연오크 마감 청력검사실 외관. 코너에 오픈 도어와 검사시창, 옆 벽 하단 마감과 같은 우드 톤." loading="lazy"></div>
             <figcaption><b>경기 성남 분당 · 연오크 검사실</b><span>문을 활짝 열어도 프레임과 개구부가 그대로 드러납니다. 옆 벽 마감과 같은 톤으로 맞췄습니다.</span></figcaption>
           </figure>
 
 
-          <figure class="shot rv" data-kind="clinic">
+          <figure data-case="bupyeong-oak-clinic" data-cut="0" class="shot rv" data-kind="clinic">
             <div class="ph"><span class="badge clinic">청력검사실</span><img src="assets/case-oak-front-window.jpg" alt="오크 마감 청력검사실 정면. 검사시창과 패널선, 흰 벽과 유리 파티션." loading="lazy"></div>
             <figcaption><b>인천 부평구 · 오크 검사실</b><span>도어를 측면으로 돌리고 정면에는 검사시창만 남긴 구성. 패널선이 벽과 나란히 떨어집니다.</span></figcaption>
           </figure>
@@ -2628,7 +2784,7 @@
             <figcaption><b>서울 강남 → 수원 영통</b><span>네 면을 다크 네이비로 마감한 작업실. 책상 뒤 우드 패턴 패널 두 장이 포인트입니다.</span></figcaption>
           </figure>
 
-          <figure class="shot rv" data-kind="move">
+          <figure data-case="move-namdong-geumcheon" data-cut="0" class="shot rv" data-kind="move">
             <div class="ph"><span class="badge move">해체 · 이전</span><img src="assets/case-move-12.jpg" alt="사무실에 나란히 다시 세운 블랙 외관 부스 두 실. 두 문이 각각 열려 있다." loading="lazy"></div>
             <figcaption><b>인천 남동 → 서울 금천</b><span>다른 곳에서 해체해 사무실로 옮겨 나란히 다시 세운 두 실. 문 두 짝이 각각 열립니다.</span></figcaption>
           </figure>
@@ -2668,7 +2824,7 @@
             <figcaption><b>서울 강남 → 성남 분당 · 유리 도어</b><span>유리 도어와 라인타공 벽을 그대로 살려 옮긴 내부. 문을 열면 복도 빛이 안까지 들어옵니다.</span></figcaption>
           </figure>
 
-          <figure class="shot rv" data-kind="move">
+          <figure data-case="move-guro-bucheon" data-cut="0" class="shot rv" data-kind="move">
             <div class="ph"><span class="badge move">해체 · 이전</span><img src="assets/case-move-27.jpg" alt="유리 파티션 사무실에 다시 세운 화이트 방음부스. 문을 열어 안쪽이 보인다." loading="lazy"></div>
             <figcaption><b>서울 구로 → 부천 · 사무실 재설치</b><span>유리 파티션 사무실 한쪽에 다시 세운 부스. 기둥과 창 사이 폭에 맞춰 재단했습니다.</span></figcaption>
           </figure>
@@ -3968,9 +4124,14 @@
       shot.setAttribute("tabindex", "0");
       shot.setAttribute("role", "button");
       shot.setAttribute("aria-label", (cap ? cap.textContent + " " : "") + "사진 크게 보기");
-      shot.addEventListener("click", function(){ lboxOpen(shot); });
+      /* 여러 컷이 묶인 현장 카드는 case-gallery 가 맡습니다 — 두 겹으로 열리지 않게 */
+      shot.addEventListener("click", function(){ if (shot.hasAttribute("data-cg")) return; lboxOpen(shot); });
       shot.addEventListener("keydown", function(e){
-        if (e.key === "Enter" || e.key === " " || e.key === "Spacebar") { e.preventDefault(); lboxOpen(shot); }
+        if (e.key === "Enter" || e.key === " " || e.key === "Spacebar") {
+          e.preventDefault();
+          if (shot.hasAttribute("data-cg")) return;
+          lboxOpen(shot);
+        }
       });
     });
     lbox.addEventListener("click", function(e){
@@ -4951,5 +5112,6 @@
   }
 })();
 </script>
+<script src="assets/case-gallery.js?v=20261209b" defer></script>
 </body>
 </html>
