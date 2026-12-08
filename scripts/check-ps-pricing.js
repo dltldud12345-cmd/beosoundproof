@@ -1,0 +1,129 @@
+/* 10cm(100mm) 분할 단가 전수 검증 — 2026-12-08 대표 지시(#14428 · #14668)
+
+   실행 (브라우저: 이 저장소에는 node 가 없습니다)
+     LD_LIBRARY_PATH=/workspace/sysroot/usr/lib/x86_64-linux-gnu \
+       python3 scripts/check-ps-pricing.py
+   이 파일은 assets/ps-pricing.js 를 불러온 페이지에서 그대로 돌아가고,
+   결과를 window.__psCheck 에 담습니다. (node 가 있는 환경에서는 require 로도 동작)
+
+   검사 항목
+   1) 최소 규격 기준가가 정확한가 — 310만 / 480만 / 750만
+   2) 최소 규격부터 가로·세로를 10cm씩 키울 때, 연속된 두 10cm 구간의 금액이 같은 경우 0건
+   3) 금액이 절대 내려가지 않는가 (단조 증가)
+   4) 10cm 증가분이 면적·벽체 증가에 비례하는가 — 큰 규격일수록 10cm당 증가분이 크다
+   5) 모든 금액이 1,000원 단위 정수인가 (10만 원 반올림 없음)
+   6) 최소 규격 아래로 내려간 입력이 최소 규격 금액으로 보정되는가
+   7) 10cm 증가분이 최소 1만 원 이상인가 (반올림에 먹히는 구간 0건)
+*/
+(function () {
+  'use strict';
+  var P = (typeof module !== 'undefined' && typeof require === 'function')
+    ? require('../assets/ps-pricing.js') : window.PSPricing;
+
+  var MIN = { ss: P.GRADES.value, ssp: P.GRADES.standard, db: P.GRADES.premium };
+  var MAX = 3000, STEP = P.STEP;
+  var WANT_MIN = { ss: 3100000, ssp: 4800000, db: 7500000 };
+  /* 확정 단가표의 참고 규격 — 이 값들은 10cm 분할 단가가 만들어 내는 금액이다(값이 바뀌면 문서도 같이 고친다) */
+  var REF = [['ss', 2000, 2000], ['db', 2200, 2400], ['db', 2400, 2400], ['db', 2400, 3000], ['db', 3000, 3000]];
+  var out = [], fail = 0;
+  function log(s) { out.push(s); }
+  function won(v) { return Number(v).toLocaleString('ko-KR'); }
+  function bad(s) { log('  ❌ ' + s); fail++; }
+
+  log('■ 10cm 분할 단가 전수 검증');
+  log('  모듈: assets/ps-pricing.js · step ' + STEP + 'mm · 반올림 ' + won(P.ROUND) + '원 · 범위 최소~' + won(MAX) + 'mm');
+  log('');
+  log('1) 최소 규격 기준가');
+  Object.keys(MIN).forEach(function (id) {
+    var g = MIN[id], p = P.price(g.key, g.min.w, g.min.d), ok = p === WANT_MIN[id];
+    log('  ' + (ok ? '✅' : '❌') + ' ' + g.name + ' ' + won(g.min.w) + '×' + won(g.min.d) + ' → ' + won(p) + '원 (기준 ' + won(WANT_MIN[id]) + '원)');
+    if (!ok) fail++;
+  });
+
+  log('');
+  log('2) 연속된 두 10cm 구간 금액 동일 0건 · 3) 단조 증가 · 5) 1,000원 단위 · 7) 10cm당 최소 1만 원');
+  Object.keys(MIN).forEach(function (id) {
+    var g = MIN[id], cells = 0, sameW = [], sameD = [], down = 0, nonRound = 0, smallStep = [], grid = [];
+    for (var w = g.min.w; w <= MAX; w += STEP) {
+      var row = [];
+      for (var d = g.min.d; d <= MAX; d += STEP) {
+        var p = P.price(g.key, w, d);
+        row.push(p); cells++;
+        if (p % P.ROUND !== 0) nonRound++;
+        if (p < WANT_MIN[id]) nonRound++;
+      }
+      grid.push({ w: w, row: row });
+    }
+    for (var wi = 0; wi < grid.length; wi++) {
+      for (var di = 0; di < grid[wi].row.length; di++) {
+        var cur = grid[wi].row[di];
+        if (wi > 0) {
+          var pw = grid[wi - 1].row[di], dw = cur - pw;
+          if (cur === pw) sameW.push(won(grid[wi - 1].w) + '→' + won(grid[wi].w) + ' (세로 ' + won(g.min.d + di * STEP) + ')');
+          if (cur < pw) down++;
+          if (dw > 0 && dw < 10000) smallStep.push('가로 ' + won(grid[wi].w) + ' +' + won(dw));
+        }
+        if (di > 0) {
+          var pd = grid[wi].row[di - 1], dd = cur - pd;
+          if (cur === pd) sameD.push('세로 ' + won(g.min.d + (di - 1) * STEP) + '→' + won(g.min.d + di * STEP) + ' (가로 ' + won(grid[wi].w) + ')');
+          if (cur < pd) down++;
+          if (dd > 0 && dd < 10000) smallStep.push('세로 ' + won(g.min.d + di * STEP) + ' +' + won(dd));
+        }
+      }
+    }
+    var ok = !sameW.length && !sameD.length && !down && !nonRound && !smallStep.length;
+    log('  ' + (ok ? '✅' : '❌') + ' ' + g.name + ': ' + won(cells) + '칸 · 가로 동일 ' + sameW.length + '건 · 세로 동일 ' + sameD.length + '건 · 금액 하락 ' + down + '건 · 1,000원 단위 아님 ' + nonRound + '건 · 1만원 미만 증가 ' + smallStep.length + '건');
+    if (sameW.length) bad(g.name + ' 가로 동일 예: ' + sameW.slice(0, 5).join(', '));
+    if (sameD.length) bad(g.name + ' 세로 동일 예: ' + sameD.slice(0, 5).join(', '));
+    if (down) bad(g.name + ' 금액 하락 ' + down + '건');
+    if (nonRound) bad(g.name + ' 1,000원 단위 아님 ' + nonRound + '건');
+    if (smallStep.length) bad(g.name + ' 1만원 미만 증가 예: ' + smallStep.slice(0, 5).join(', '));
+  });
+
+  log('');
+  log('4) 면적·벽체 비례 — 큰 규격일수록 10cm당 증가분이 크다');
+  Object.keys(MIN).forEach(function (id) {
+    var g = MIN[id];
+    /* 가로 10cm 증가분은 '세로 길이'에, 세로 10cm 증가분은 '가로 길이'에 비례한다 (늘어나는 바닥·벽 면적) */
+    var w0 = P.stepAdd(g.key, g.min.w, g.min.d, 'w');
+    var d0 = P.stepAdd(g.key, g.min.w, g.min.d, 'd');
+    var w1 = P.stepAdd(g.key, g.min.w, 2900, 'w');
+    var d1 = P.stepAdd(g.key, 2900, g.min.d, 'd');
+    var ok = w1 > w0 && d1 > d0;
+    log('  ' + (ok ? '✅' : '❌') + ' ' + g.name + ' 가로 10cm: 세로 ' + won(g.min.d) + '에서 ' + won(w0) + '원 → 세로 2,900에서 ' + won(w1) + '원');
+    log('     ' + (ok ? '   ' : '   ') + g.name + ' 세로 10cm: 가로 ' + won(g.min.w) + '에서 ' + won(d0) + '원 → 가로 2,900에서 ' + won(d1) + '원');
+    if (!ok) fail++;
+  });
+
+  log('');
+  log('6) 최소 규격 미만 입력 보정');
+  Object.keys(MIN).forEach(function (id) {
+    var g = MIN[id], low = P.parts(g.key, 900, 900);
+    var ok = low.total === WANT_MIN[id] && low.w === g.min.w && low.d === g.min.d;
+    log('  ' + (ok ? '✅' : '❌') + ' ' + g.name + ' 900×900 입력 → ' + won(low.w) + '×' + won(low.d) + ' · ' + won(low.total) + '원');
+    if (!ok) fail++;
+  });
+
+  log('');
+  log('8) 참고 규격 금액 (10cm 분할 단가가 만든 값 — 문서·관리자 표와 같은 숫자여야 한다)');
+  REF.forEach(function (x) {
+    var g = MIN[x[0]];
+    log('  · ' + g.name + ' ' + won(x[1]) + '×' + won(x[2]) + ' → ' + won(P.price(g.key, x[1], x[2])) + '원');
+  });
+
+  log('');
+  log('9) 지금 규격 기준 10cm 안내문 (화면 표기)');
+  Object.keys(MIN).forEach(function (id) {
+    var g = MIN[id];
+    log('  · ' + g.name + ' 최소: ' + P.splitText(g.key));
+  });
+
+  log('');
+  log(fail ? '❌ 실패 ' + fail + '건' : '✅ 전부 통과 — 고정 구간 0건 · 시스템 공용 모듈');
+  window.__psCheck = { fail: fail, lines: out };
+
+  if (typeof module !== 'undefined' && typeof require === 'function') {
+    console.log(out.join('\n'));
+    if (fail) process.exit(1);
+  }
+})();

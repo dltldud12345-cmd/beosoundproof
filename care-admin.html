@@ -442,7 +442,10 @@
   }
   function vatRateFor(pay){ return normalizePay(pay) === "현금결제" ? 0 : 0.1; }
 
-  /* ================= 견적 읽기 (admin.html 과 같은 규칙) ================= */
+  /* ================= 견적 읽기 (admin.html 과 같은 규칙) =================
+     이 화면은 부스 금액을 **계산하지 않는다** — admin.html 이 접수할 때 남긴 [금액] 문자열을 그대로 읽어 보여준다.
+     부스 판매가 계산은 assets/ps-pricing.js(10cm 분할 단가) 한 곳에서만 하고, admin 과 1원 단위로 같다.
+     2026-12-08 대표 지시(#14428·#14668) — 세 시스템 동기화 점검 때 이 화면이 계산식 0건임을 확인했다. */
   function parseMemo(raw){
     var lines = String(raw || "").split(/\r?\n/);
     var out = { stage:"", install:"", money:"", pay:"", sim:null, simUrl:"", bpUrl:"", category:"", note:"",

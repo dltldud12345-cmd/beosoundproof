@@ -1579,7 +1579,7 @@
       <button type="button" class="abtn" id="calc-paste-run">규격 · 지역 읽어서 채우기</button>
       <p class="calc-msg" id="calc-paste-msg"></p>
     </details>
-    <p class="calc-note">등급별 금액은 단가·견적 스튜디오의 확정 기준(부가세 포함)과 같은 금액입니다. 확정가가 있는 규격은 그 금액, 그 밖의 규격은 기준 계수로 계산한 금액을 10만원 단위로 올린 산출가이며, 실제 견적은 현장 조건에 따라 달라질 수 있습니다.</p>
+    <p class="calc-note">등급별 금액은 단가·견적 스튜디오와 같은 10cm 분할 단가(부가세 포함)입니다. 최소 규격 기준가에서 가로·세로 10cm마다 금액이 올라가며, 실제 견적은 현장 조건에 따라 달라질 수 있습니다.</p>
   </div>
 </div>
 
@@ -1597,9 +1597,12 @@
 
 <datalist id="ps-region-list"></datalist>
 
+<!-- 부스 판매가 10cm 분할 단가 엔진 — 3D 시뮬레이터(configurator-beta)와 같은 파일 · 같은 함수 -->
+<script src="assets/ps-pricing.js?v=20261208i"></script>
 <script>
 (function(){
   "use strict";
+  var PSE = window.PSPricing;   // 10cm 분할 단가 엔진 (assets/ps-pricing.js) — PSP(합판 계수)와 이름이 겹치지 않게 PSE
 
   var SB = {
     url: "https://jbqilpvxdzizumjvzgvm.supabase.co",
@@ -2533,7 +2536,7 @@
     if (String(memoField(q, "바닥 방진·고출력") || "").trim()) has("floorvib");
     return keys;
   }
-  /* 정가 — 단가·견적 스튜디오의 확정가·산출가 규칙 그대로 (부가세 포함) */
+  /* 정가 — 단가·견적 스튜디오와 같은 10cm 분할 단가 엔진 (부가세 포함) */
   function apxListPrice(q){
     var gKey = apxGradeKey(q), dim = apxDims(q);
     var out = { known: false, gKey: gKey, dim: dim, base: 0, optP: 0, ship: 0, total: 0, opts: [], grade: "" };
@@ -5156,16 +5159,19 @@ function openContractModal(q){
     { k: "2400x3000", w: 2400, d: 3000, h: 2280, t: "2400×3000", note: "대형" },
     { k: "custom",    w: 0,    d: 0,    h: 2280, t: "직접 입력",  note: "" }
   ];
-  /* 확정 판매가 (부가세 포함) — 여기 없는 조합은 기준 계수 산출가로 자동 계산
-     2026-11-27 1차 인상 (대표 확정): 플러스 420→480만 · 더블 630/720→750/850만, 2000×2000 싱글 360만 유지
-     2026-11-28 최소 제작 확정 (대표 확정): 최소 규격 1,500×1,800 = 310만
-     2026-11-28 2차 (대표 확정): 더블 2400×2400 780만 · 3000×3000 900만 추가 */
-  var PS_PRICE = {
-    value:    { "1500x1800": 3100000, "2000x2000": 3600000 },
-    standard: { "2000x2000": 4800000 },
-    /* 표에 없는 규격은 psFloorPrice 가 같은 등급 확정가를 면적 순으로 훑어 하한을 잡는다 → 큰 규격이 더 싸지는 역전 없음. */
-    premium:  { "2200x2400": 7500000, "2400x2400": 7800000, "2400x3000": 8500000, "3000x3000": 9000000 }
-  };
+  /* 기준가 (부가세 포함) — 2026-12-08 대표 지시(#14428·#14668)로 **10cm 분할 단가 엔진이 계산한 값**을
+     그대로 담는다(손으로 적지 않는다 → 화면과 계산이 어긋날 수 없다). 금액은 assets/ps-pricing.js 가 정한다.
+       · 최소 규격: 슈퍼싱글 1,500×1,800 310만 · 플러스 2,000×2,000 480만 · 더블 2,200×2,400 750만
+       · 참고: 슈퍼싱글 2,000×2,000 360만 · 더블 2,400×3,000 850만 을 그대로 지나간다 */
+  var PS_PRICE = (function(){
+    var t = { value: {}, standard: {}, premium: {} };
+    var list = { value: [[1500,1800],[2000,2000]], standard: [[2000,2000]],
+                 premium: [[2200,2400],[2400,2400],[2400,3000],[3000,3000]] };
+    Object.keys(list).forEach(function(g){
+      list[g].forEach(function(x){ t[g][x[0] + "x" + x[1]] = PSE.price(g, x[0], x[1]); });
+    });
+    return t;
+  })();
   /* 옵션 — 금액은 모두 **부가세 포함(고객 안내가 기준)**입니다. price = 부가세 포함 판매가.
      bp = 산출가 계산에 쓰는 기준 계수(판매가 기준). 옵션별 매입 단가·마진은 이 파일에 두지 않습니다. */
   var PS_OPTS = [
@@ -5370,7 +5376,7 @@ function openContractModal(q){
     for (var i=0;i<PS_SIZES.length;i++) if (PS_SIZES[i].k === PS.size) return { w: PS_SIZES[i].w, d: PS_SIZES[i].d, h: PS_SIZES[i].h };
     return { w: 2000, d: 2000, h: 2280 };
   }
-  /* 산출가 — 확정가 표에 없는 규격의 '고객 안내가'를 만드는 판매가 계수.
+  /* 원가 계수(psBasePrice) — 매입가·마진 계산용. 고객 판매가는 psTablePrice → assets/ps-pricing.js 가 정한다.
      2000×2000 슈퍼싱글(3,600,000원 · 부가세 포함)을 기준점으로 면적·겹수에 비례해 확장한다.
      등급·치수·운송을 인자로 받는다 — 시공일수(PS.day)는 고객가에 넣지 않는다 — 🧮 표준 단가 계산기도 이 함수를 그대로 써서
      스튜디오와 1원도 어긋나지 않게 한다.
@@ -5382,13 +5388,13 @@ function openContractModal(q){
   var PSS = 270600;       // 운송 기본 (수도권 · 내부 계수)
   var PSDY = 541200;      // 현장 시공 1일
   /* 운송 추가금은 psShipAdd() / calcShipAdd() 가 고객 총액 맨 마지막에 더한다 — 기본가에 배수로 섞지 않는다 */
-  /* 대형 부스 완만 누진 — 2026-11-26 대표 확정 (부가세 포함 판매 배수)
+  /* 대형 부스 완만 누진 — 2026-11-26 대표 확정 (계수 산출용 배수)
      · ~ 7.2㎡ 미만 : 1.353 (현행 유지)
      · 7.2㎡ ~ 9.0㎡ : 1.42
      · 9.0㎡ 초과   : 1.52 (2일 기준 고정)
-     고객 판매가는 **규격(면적)만**으로 정해진다 — 동행 1·2·3일이나 직접 시공을 눌러도 고객가는 그대로이고,
-     내부 인건비·마진·마진율만 움직인다 (2026-11-26 대표 지시).
-     이 배수로 2400×2400 이 420 / 520 / 620만, 3000×3000 이 540 / 650 / 790만이 된다. */
+     주의) 2026-12-08 대표 지시(#14428·#14668)부터 **고객 판매가에는 이 배수를 쓰지 않는다** —
+     판매가는 10cm 분할 단가(assets/ps-pricing.js)가 면적·벽체 비례로 연속 계산한다(구간 점프 없음).
+     이 배수는 psBasePrice(원가·마진 화면의 계수)와 시공일수(psAutoDay) 판정에만 남아 있다. */
   var PS_BAND = { base: 1.353, mid: 1.42, big2: 1.52 };
   function psBandOf(dim){
     var a = (dim.w * dim.d) / 1e6;
@@ -5425,41 +5431,29 @@ function openContractModal(q){
              aFloor: base.aFloor, aWall: base.aWall, wallMul: base.wallMul, grade: g, dim: dim,
              band: base.band, bandDays: base.bandDays };
   }
-  function psRound(v){ return Math.round(v / 100000) * 100000; }   // 산출가는 10만 원 단위
-  /* 더블(premium) 단조 하한 — 확정가(면적 순)를 훑어, 이 규격 면적 이하 확정가 중 가장 비싼 금액을 하한으로 쓴다.
-     표에 없는 2400×2400·3000×3000 같은 규격이 작은 확정가보다 싸지는 역전을 막고,
-     인접 확정가 사이에서도 금액이 뒤로 가지 않게 한다. (2026-11-28 2차) */
-  function psFloorPrice(gKey, dim, price){
-    if (gKey !== "premium" || !dim) return price;
-    var a = (dim.w * dim.d) / 1e6, floor = 0;
-    var t = PS_PRICE.premium || {};
-    for (var k in t){
-      var p = String(k).split("x"), kw = Number(p[0]), kd = Number(p[1]);
-      if (!kw || !kd) continue;
-      if ((kw * kd) / 1e6 <= a + 1e-9) floor = Math.max(floor, t[k]);
-    }
-    return Math.max(price, floor);
-  }
-  /* 더블(premium) 산출가는 면적만으로 정한다 — 같은 면적인데 모양이 길쭉하다고 금액이 달라지거나,
-     면적이 큰 쪽이 오히려 싸지는 일이 없게(면적 ↑ → 금액 ↑). 확정가가 있으면 그 금액이 우선. */
-  function psAreaBasis(dim){
-    var s = Math.sqrt(dim.w * dim.d);
-    return psBasePrice(psGradeOf("premium"), { w: s, d: s, h: dim.h }).total;
-  }
+  /* 고객 판매가 — assets/ps-pricing.js 의 10cm 분할 단가 엔진이 유일한 계산처다.
+     2026-12-08 대표 지시(#14428): 규격이 10cm 커질 때마다 금액이 달라져야 한다.
+       판매가 = 최소 규격 기준가(310/480/750만) + 가로 10cm 증가분 + 세로 10cm 증가분
+     예전의 10만 원 반올림(psRound) · 면적 산출가(psAreaBasis) · 확정가 하한(psFloorPrice)은
+     100~200mm 증가분을 반올림이 먹어버려 '가격이 고정되는 구간'을 만들었으므로 없앴다.
+     psBasePrice(원가 계수)는 매입가·마진 계산용으로 그대로 남는다 — 고객가에는 쓰지 않는다. */
   function psTablePrice(gKey, sizeKey, basisTotal, dim){
-    var table = PS_PRICE[gKey] || {};
     var d = dim || psDims();
-    var price = table[sizeKey] ? table[sizeKey] : psRound(gKey === "premium" ? psAreaBasis(d) : basisTotal);
-    return psFloorPrice(gKey, d, price);
+    return PSE.price(gKey, d.w, d.d);
   }
+  /* 검증용 조회 — 공개 가격표와 같은 함수를 그대로 부릅니다(비밀 값 아님).
+     scripts/check-ps-pricing.py · work/ps10/probe_admin_calc.py 가 3D 시뮬레이터와 1원 일치를 확인할 때 씁니다. */
+  window.__psPriceFor = function(gKey, w, d, h){
+    return psTablePrice(gKey, w + "x" + d, 0, { w: w, d: d, h: h || 2280 });
+  };
   function psPrice(){
     var c = psBasis();
     var base;
     if (PS.price > 0) base = PS.price;
-    /* 직접 입력해도 치수가 표준 규격과 같으면 확정가를 쓴다(계산기와 같은 금액) */
+    /* 직접 입력해도 같은 분할 단가 엔진으로 계산한다(계산기와 같은 금액) */
     else base = psTablePrice(PS.grade, PS.size === "custom" ? (c.dim.w + "x" + c.dim.d) : PS.size, c.total, c.dim);
     var optP = c.optPrice, shipAdd = psShipAdd();
-    /* 확정가든 산출가든 운송 추가금은 맨 마지막에 합산 — 고객 총액에 반드시 붙는다 */
+    /* 운송 추가금은 맨 마지막에 합산 — 고객 총액에 반드시 붙는다 */
     var listTotal = base + optP + shipAdd;
     /* 특별 할인 — 정상가에서 빼는 금액(부가세 포함). 정상가를 넘지 않게 막아 0원 밑으로 안 내려간다 */
     var disc = Math.min(Math.max(0, Math.round(Number(PS.disc) || 0)), listTotal);
@@ -5772,7 +5766,7 @@ function openContractModal(q){
         + '</button>';
     }).join("");
     var sizeChips = PS_SIZES.map(function(x){
-      var sub = x.k === "custom" ? "" : (PS_PRICE[PS.grade] && PS_PRICE[PS.grade][x.k] ? "확정가" : (x.note || ""));
+      var sub = x.k === "custom" ? "" : (PS_PRICE[PS.grade] && PS_PRICE[PS.grade][x.k] ? "기준가" : (x.note || ""));
       return '<button type="button" class="ps-chip" data-ps-size="' + x.k + '" aria-pressed="' + (PS.size === x.k ? "true" : "false") + '">'
         + x.t + (sub ? '<small>' + sub + '</small>' : '') + '</button>';
     }).join("");
@@ -5872,7 +5866,7 @@ function openContractModal(q){
       + '      <input id="ps-price" type="number" step="10000" value="' + m.p.base + '">'
       + '      <button type="button" class="ps-mini" data-ps-px="-100000">−10만</button>'
       + '      <button type="button" class="ps-mini" data-ps-px="100000">+10만</button>'
-      + '      <button type="button" class="ps-mini" data-ps-px="reset">확정가로</button></div>'
+      + '      <button type="button" class="ps-mini" data-ps-px="reset">계산가로</button></div>'
       /* 특별 할인 — 정상가에서 깎아 ‘최종 특별가’를 만든다 (고객 문서에도 정상가·할인·특별가로 표기) */
       + '    <div class="ps-disc">'
       + '      <div class="ps-disc-h"><b>🏷️ ' + esc(PS.discLabel || "대표 특별 할인") + '</b><span>정상가에서 빼는 금액 · 부가세 포함</span></div>'
@@ -5899,9 +5893,10 @@ function openContractModal(q){
       + '      <div class="ps-line sum"><span>' + (m.p.disc ? "최종 특별가" : "옵션 포함 총액") + '</span><b data-ps-kpi="final">' + krwPS(m.p.total) + '</b></div>'
 
       + '      <p class="ps-note">· 옵션 금액은 모두 <b>부가세 포함</b> 판매가입니다.<br>'
-      + '      · 확정가 표에 없는 규격은 2000×2000 슈퍼싱글(360만 원)을 기준점으로 면적·겹수에 비례해 계산한 뒤 10만 원 단위로 올린 <b>산출가</b>입니다. 운송 추가금은 확정가·산출가 어느 쪽이든 맨 마지막에 더해집니다.<br>'
-      + '      · 더블은 2400×2400 780만 · 3000×3000 900만 확정가를 추가했고, 표에 없는 규격도 그 면적 이하 확정가보다 싸지지 않게(역전 없이) 잡습니다.<br>'
-      + '      · 대형 부스는 면적 구간별 <b>완만 누진</b> — 7.2㎡ 미만 1.353배 · 7.2~9.0㎡ 1.42배 · 9.0㎡ 초과는 1.52배(2일 기준) 고정.<br>'
+      + '      · 판매가 = 최소 규격 기준가(슈퍼싱글 310만 · 플러스 480만 · 더블 750만) + <b>가로 10cm 증가분</b> + <b>세로 10cm 증가분</b>입니다. 10cm마다 금액이 반드시 달라집니다.<br>'
+      + '      · 확정 참고가(슈퍼싱글 2,000×2,000 360만 · 더블 2,400×3,000 850만)는 그대로 지나가고, 2,400×2,400 775만 · 3,000×3,000 926만처럼 나머지 규격은 분할 단가로 계산됩니다.<br>'
+      + '      · 운송 추가금은 어느 규격이든 맨 마지막에 더해집니다. 계산은 assets/ps-pricing.js 한 곳에서만 합니다(3D 시뮬레이터와 1원 일치).<br>'
+      + '      · 금액은 면적·벽체가 늘어난 만큼 <b>연속으로</b> 오릅니다(구간 점프 없음) — 큰 부스일수록 10cm당 증가분이 커집니다.<br>'
       + '      · 현장 시공(직접 시공 / 동행 1·2·3일)은 <b>고객가를 바꾸지 않습니다</b> — 내부 인건비·마진·마진율에만 반영됩니다.<br>'
       + '      · 2중은 늘어나는 면만 반영합니다 — 슈퍼싱글 플러스는 정면 1면만 2중(1.25배), 더블은 4면 2중(2배).<br>'
       + '      · 실제 발주 전 재단표(도면 A-104)로 장수를 확인하세요.</p>'
@@ -6098,12 +6093,11 @@ function openContractModal(q){
     var dim = { w: w, d: d, h: CALC_H };
     var basis = psBasePrice(g, dim);
     var key = w + "x" + d;
-    var fixed = !!(PS_PRICE[CALC.grade] && PS_PRICE[CALC.grade][key]);
     var base = psTablePrice(CALC.grade, key, basis.total, dim);
     var add = calcShipAdd();
     var total = base + add;
     var supply = Math.round(total / 1.1), vat = total - supply;
-    return { grade: g, dim: dim, base: base, fixed: fixed, add: add, region: CALC.region,
+    return { grade: g, dim: dim, base: base, add: add, region: CALC.region,
              total: total, supply: supply, vat: vat, deposit: Math.round(total / 2) };
   }
   /* 등급 버튼 — 단가 스튜디오의 PS_GRADES를 그대로 쓴다 */
@@ -6163,7 +6157,7 @@ function openContractModal(q){
     }
     var st = calcRegionStep(c.region);
     put("calc-basis", c.grade.t + " · " + calcWon(dim.w) + " × " + calcWon(dim.d)
-      + " · " + (c.fixed ? "확정가" : "산출가(확정가 없는 규격)"));
+      + " · 10cm 분할 단가");
     put("calc-total", krw(c.total));
     put("calc-supply", krw(c.supply));
     put("calc-vat", krw(c.vat));

@@ -11,28 +11,27 @@
 import * as THREE from './three.module.min.js';
 
 /* ============================ [1] 단가 · 판매가 엔진 ============================
-   admin.html 의 ‘단가 · 견적 스튜디오’(확정 단가표 + 산출가 계수)를 그대로 옮겨,
-   관리자 대표 승인 화면과 **1원도 어긋나지 않는** 고객 안내가를 화면에서 바로 냅니다.
-   · 규격이 확정 단가표에 있으면 그 금액
-   · 표에 없으면 기준 계수 산출가를 10만 원 단위로 올림
-   · 더블은 면적 순 확정가를 하한으로 잡아, 규격이 커지는데 싸지는 역전을 막음
+   가격 계산은 **assets/ps-pricing.js** 한 곳에서만 한다 — 2026-12-08 대표 지시(#14428).
+   · 규격이 10cm(100mm) 커질 때마다 금액이 반드시 달라지는 분할 단가 (고정 구간 0)
+   · 최소 규격 기준가 310만 / 480만 / 750만 정확
+   · admin.html(단가·견적 스튜디오 · 표준 단가 계산기 · 접수 정가)도 같은 파일을 쓰므로
+     화면 간 1원 오차가 없다.
    금액은 모두 부가세 포함(고객 안내가 기준)입니다.                                  */
-const GRADE_KEY   = { ss:'value', ssp:'standard', db:'premium' };
-const GRADE_DOORS = { ss:1, ssp:2, db:2 };
-const PS_PRICE = {
-  value:    { '1500x1800': 3100000, '2000x2000': 3600000 },
-  standard: { '2000x2000': 4800000 },
-  premium:  { '2200x2400': 7500000, '2400x2400': 7800000, '2400x3000': 8500000, '3000x3000': 9000000 }
+const GRADE_KEY = { ss:'value', ssp:'standard', db:'premium' };
+const PSP = window.PSPricing;
+if (!PSP) throw new Error('ps-pricing.js 를 먼저 불러와야 합니다');
+const PRICE_H = 2280;       // 단가 기준 높이(mm) — 높이는 판매가에 넣지 않는다
+/* 부스 기본가 — 규격·등급만으로 정해집니다 (운송은 맨 마지막에 따로 더함).
+   최소 규격 아래로 내려간 값은 그 등급 최소 규격 금액으로 보정됩니다. */
+function boothBasePrice(gkey, dim){
+  return PSP.price(gkey, dim.w, dim.d);
+}
+/* 등급별 최소 제작 규격 (등급 카드 안내용) */
+const PS_MIN = {
+  value:    PSP.GRADES.value.min,
+  standard: PSP.GRADES.standard.min,
+  premium:  PSP.GRADES.premium.min
 };
-/* 판매가 기준 계수 (admin.html 과 같은 값) */
-const PS_B  = 1412532;      // 판·마감재 (㎡)
-const PS_W  = 568936.5;     // 재단·제작 공임
-const PS_D  = 633204;       // 방음도어 1짝
-const PS_P  = 175890;       // 합판·부자재
-const PS_S  = 270600;       // 운송 기본(수도권)
-const PS_DY = 541200;       // 현장 시공 1일
-const PS_BAND = { base: 1.353, mid: 1.42, big2: 1.52 };
-const PRICE_H = 2280;       // 단가표 기준 높이(mm)
 
 /* 옵션 판매가(부가세 포함) — admin.html PS_OPTS 와 같은 금액 */
 const OPT_PRICE = {
@@ -49,74 +48,6 @@ const SHIP = [
   { v:'mid',   label:'강릉·충남·전북·경북', sub:'130~220km',               add:300000 },
   { v:'far',   label:'전남·경남·부산', sub:'220km~ · 제주는 별도 협의',     add:400000 }
 ];
-
-/* ---- 등급별 벽 자재 배수 (플러스는 문 면 1면만 2중) ---- */
-function psWallMul(gkey, w, d){
-  if (gkey === 'premium') return 2;
-  if (gkey === 'standard'){
-    const share = w / (2 * (w + d));
-    return 1 + Math.min(0.5, Math.max(0.15, share));
-  }
-  return 1;
-}
-/* ---- 규격 면적에 따른 시공 배수 ---- */
-function psBandOf(w, d){
-  const a = (w * d) / 1e6;
-  if (a > 9.0) return { mul: PS_BAND.big2, days: 2 };
-  if (a >= 7.2) return { mul: PS_BAND.mid, days: 1 };
-  return { mul: PS_BAND.base, days: 1 };
-}
-function psBaseBasis(gkey, dim){
-  const aF = (dim.w * dim.d) / 1e6, aW = (2 * (dim.w + dim.d) * dim.h) / 1e6;
-  const rF = aF / 4, rW = aW / 18.24;
-  const wMul = psWallMul(gkey, dim.w, dim.d);
-  const matF = 0.35 * PS_B * rF;
-  const matW = 0.65 * PS_B * rW * wMul;
-  const work = PS_W * (0.35 * rF + 0.65 * rW * (1 + (wMul - 1) * 0.7));
-  const door = PS_D * (GRADE_DOORS[gradeIdOfKey(gkey)] || 1);
-  const band = psBandOf(dim.w, dim.d);
-  const allIn = matF + matW + work + door + PS_P + PS_S + PS_DY;
-  return allIn * (band.mul / PS_BAND.base) + Math.max(0, band.days - 1) * PS_DY;
-}
-function gradeIdOfKey(gkey){ return gkey === 'premium' ? 'db' : (gkey === 'standard' ? 'ssp' : 'ss'); }
-function psAreaBasis(dim){
-  const s = Math.sqrt(dim.w * dim.d);
-  return psBaseBasis('premium', { w: s, d: s, h: dim.h });
-}
-function psRound100(v){ return Math.round(v / 100000) * 100000; }
-function psFloorPrice(gkey, dim, price){
-  if (gkey !== 'premium') return price;
-  const a = (dim.w * dim.d) / 1e6;
-  let floor = 0;
-  Object.keys(PS_PRICE.premium).forEach(k => {
-    const [kw, kd] = k.split('x').map(Number);
-    if (!kw || !kd) return;
-    if ((kw * kd) / 1e6 <= a + 1e-9) floor = Math.max(floor, PS_PRICE.premium[k]);
-  });
-  return Math.max(price, floor);
-}
-/* 부스 기본가 — 규격·등급만으로 정해집니다 (운송은 맨 마지막에 따로 더함)
-   등급별 최소 제작 규격보다 작은 사이즈는 만들지 않으므로, 그 규격의 확정가를 하한으로 씁니다
-   (2026-12-08 대표 지시 — 슬라이더를 2,000×2,000으로 맞추면 더블 카드도 최소 2,200×2,400 기준 750만 원). */
-const PS_MIN = {
-  value:    { w:1500, d:1800, key:'1500x1800' },
-  standard: { w:2000, d:2000, key:'2000x2000' },
-  premium:  { w:2200, d:2400, key:'2200x2400' }
-};
-function psMinFloor(gkey, dim){
-  const m = PS_MIN[gkey];
-  if (!m || !dim) return 0;
-  if (dim.w * dim.d + 1e-9 >= m.w * m.d) return 0;
-  return (PS_PRICE[gkey] || {})[m.key] || 0;
-}
-function boothBasePrice(gkey, dim){
-  const table = PS_PRICE[gkey] || {};
-  const key = dim.w + 'x' + dim.d;
-  const basis = psBaseBasis(gkey, dim);
-  const price = table[key] ? table[key]
-    : psRound100(gkey === 'premium' ? psAreaBasis(dim) : basis);
-  return Math.max(psFloorPrice(gkey, dim, price), psMinFloor(gkey, dim));
-}
 
 /* ============================ [2] 옵션 정의 ============================ */
 /* 등급별 용도 기준 — 2026-12-06 대표님 확정(3단 라인업).
@@ -516,21 +447,24 @@ const state = {
    configurator.html 의 #modeSwitch hidden/display:none 만 지우면 된다. */
 const PHOTO_MODE_ENABLED = false;
 
-/* ---- 최소 제작 규격 ----
-   한 변은 1,500mm 이상, 두 변 중 긴 변은 1,800mm 이상이어야 한다(최소 1,500×1,800).
-   한 변을 1,500으로 내리면 다른 변은 자동으로 1,800으로 올려, 짧은 변만 남는 조합이
-   선택·복사되지 않게 한다. */
-const MIN_SIDE_MM = 1500;
-const MIN_LONG_MM = 1800;
-function fitDims(w, d, moved){
-  let a = Math.max(MIN_SIDE_MM, +w || MIN_SIDE_MM);
-  let b = Math.max(MIN_SIDE_MM, +d || MIN_SIDE_MM);
-  if (Math.max(a, b) < MIN_LONG_MM){
-    if (moved === 'w') b = MIN_LONG_MM;        // 가로를 내렸으면 세로를 올린다
-    else if (moved === 'd') a = MIN_LONG_MM;   // 세로를 내렸으면 가로를 올린다
-    else b = MIN_LONG_MM;                      // 저장값·링크로 들어온 경우는 세로를 기준으로
-  }
-  return { w: a, d: b };
+/* ---- 최소 제작 규격 (등급별) ----
+   2026-12-08 대표 지시(#14428) — 등급마다 최소 규격이 다르고, 그 아래로는 내려가지 않는다.
+     · 슈퍼싱글       1,500 × 1,800
+     · 슈퍼싱글 플러스 2,000 × 2,000
+     · 더블           2,200 × 2,400
+   가로·세로 각각 그 등급의 최소치로 막는다 — 1,500×2,000 처럼 한 쪽만 큰 조합은 만들 수 있다. */
+const MIN_SIDE_MM = 1500;      // (실험실 장비 배치) 한 변 최소
+const MIN_LONG_MM = 1800;      // (실험실 장비 배치) 긴 변 최소
+function modelMin(model){
+  const g = PSP.GRADES[GRADE_KEY[model || state.model]] || PSP.GRADES.value;
+  return { w: g.min.w, d: g.min.d };
+}
+function fitDims(w, d, model){
+  const m = modelMin(model);
+  return {
+    w: Math.max(m.w, Math.round(Number(w) || m.w)),
+    d: Math.max(m.d, Math.round(Number(d) || m.d))
+  };
 }
 
 /* ---- 조명 규칙 ----
@@ -647,7 +581,7 @@ function specSummary(sp){
   if (!sp) return '';
   const a = pick(ARTBOARD, sp.ab), s = pick(SLAT, sp.sl), f = pick(FLOOR, sp.fl);
   const d = DOORS.find(x => x.v === sp.door) || DOORS[0];
-  const fit = fitDims(sp.w, sp.d, 'none');
+  const fit = fitDims(sp.w, sp.d, sp.model);
   return [
     `${fmt(fit.w)}×${fmt(fit.d)}`,
     `아트보드 ${a.label}`,
@@ -710,20 +644,14 @@ function writeSlots(a){
   try { localStorage.setItem(SLOT_KEY, JSON.stringify(a.slice(0, 3))); } catch (e){}
 }
 function assignSpec(sp){
-  const fit = fitDims(sp.w || state.w, sp.d || state.d, 'none');
-  const w = fit.w, d = fit.d;
   /* 등급(state.model)과 치수(state.w·d)는 서로 다른 축이다 — 2,200×2,400 이 곧 더블이 아니다.
      링크·저장값이 등급을 지정하면 치수가 표준 규격과 달라도 그 등급을 그대로 유지하고,
      등급이 없는 옛 링크·저장값만 치수로 등급을 추정한다. */
   const asked = (sp.model && (sp.model === 'custom' || MODELS.some(x => x.id === sp.model))) ? sp.model : null;
-  if (asked){
-    state.model = asked === 'custom' ? state.model : asked;
-    state.w = w; state.d = d;
-  }
-  else {
-    /* 등급은 모르는 옛 링크·저장값만 치수로 추정 (등급은 그대로). 드럼·특수 용도는 치수만? → 기본 유지 */
-    state.w = w; state.d = d;
-  }
+  if (asked && asked !== 'custom') state.model = asked;
+  /* 치수는 정해진 등급의 최소 규격으로 보정한다 — 등급을 먼저 정하고 치수를 맞춰야 최소치가 어긋나지 않는다 */
+  const fit = fitDims(sp.w || state.w, sp.d || state.d, state.model);
+  state.w = fit.w; state.d = fit.d;
   if (sp.sl2 && WALLS3.some(x => x.v === sp.sl2) && sp.sl2 !== sp.sp) state.slat2 = sp.sl2; else state.slat2 = '';
   if (typeof sp.fm === 'boolean') state.flame = sp.fm;
   if (typeof sp.d2 === 'boolean') state.door2 = sp.d2;
@@ -887,12 +815,13 @@ function buildPanel(){
         </div>
         <div class="sl-row">
           <span class="lb">세로(외경)</span>
-          <input type="range" id="slD" min="1500" max="3000" step="100" value="${state.d}" aria-label="외경 세로 치수(mm)">
+          <input type="range" id="slD" min="1800" max="3000" step="100" value="${state.d}" aria-label="외경 세로 치수(mm)">
           <span class="vl"><b id="vlD">${fmt(state.d)}</b><span> mm</span></span>
         </div>
       </div>
       <p class="note lab-inner-note" id="innerNote"></p>
-      <p class="note">방 치수에 맞춰 재단하며, 최소 제작 규격(외경 1,500×1,800)보다 작게는 만들지 않습니다. 규격을 조정하면 아래 예상 견적도 바로 바뀝니다. 드럼은 별도 상담으로 안내드립니다.</p>
+      <p class="note" id="sizeNote"></p>
+      <p class="note" id="splitNote"></p>
     </section>
 
     <section class="sec opt-sec">
@@ -1026,7 +955,7 @@ function buildPanel(){
         <b>기본 포함 6가지 — 따로 값을 받지 않습니다</b>
         <ul>${INCLUDED.map(i => `<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>${i}</li>`).join('')}</ul>
       </div>
-      <p class="fine">금액은 부가세 포함 예상가입니다. 실제 치수와 현장 조건(층수·이동 거리·엘리베이터)을 확인한 뒤 견적서로 먼저 보여드립니다. 견적서에 없는 비용을 나중에 붙이지 않습니다.</p>
+      <p class="fine">금액은 규격·사양으로 바로 계산한 <b>부가세 포함 기본 정가</b>입니다. 현장 조건(사다리차·바닥 방진·특수 치수)만 상담으로 확정하며, 견적서에 없는 비용을 나중에 붙이지 않습니다.</p>
     </div>
   `;
   $('#slW').addEventListener('input', onSlide);
@@ -1127,12 +1056,14 @@ function onPanelClick(e){
     const m = MODELS.find(x => x.id === gr.dataset.grade);
     if (m){
       state.model = m.id;
-      state.w = m.w; state.d = m.d;
+      /* 등급 전환 — 지금 치수가 그 등급 최소 규격보다 작을 때만 최소치로 올린다(크면 그대로 둔다) */
+      const fit = fitDims(state.w, state.d, m.id);
+      state.w = fit.w; state.d = fit.d;
       /* 등급을 바꾸면 그 등급에 없는 옵션은 끕니다 (도어 2짝·바닥 방진는 기본·전용) */
       if (m.id !== 'ss') state.door2 = false;
       if (m.id !== 'db') state.floorvib = false;
       syncUI(); rebuild();
-      showToast(`${m.name} ${fmt(m.w)} × ${fmt(m.d)}`);
+      showToast(`${m.name} ${fmt(state.w)} × ${fmt(state.d)}`);
     }
     return;
   }
@@ -1297,13 +1228,12 @@ function onPanelClick(e){
 }
 
 function onSlide(e){
-  const moved = (e && e.target && e.target.id === 'slD') ? 'd' : 'w';
   const raw = { w: +$('#slW').value, d: +$('#slD').value };
-  const fit = fitDims(raw.w, raw.d, moved);
+  const fit = fitDims(raw.w, raw.d);
   if (fit.w !== raw.w || fit.d !== raw.d){
     $('#slW').value = fit.w; $('#slD').value = fit.d;
-    const side = fit.w !== raw.w ? '가로' : '세로';
-    showToast(`${side}를 ${fmt(fit.w !== raw.w ? fit.w : fit.d)}mm로 맞췄습니다. 최소 규격은 가로 1,500 × 세로 1,800입니다.`);
+    const m = modelMin();
+    showToast(`${modelName()} 최소 규격은 가로 ${fmt(m.w)} × 세로 ${fmt(m.d)}입니다.`);
   }
   const w = fit.w, d = fit.d;
   /* 치수 슬라이더는 치수만 바꾼다 — 등급은 사용자가 등급 버튼으로 고른 값을 그대로 둔다 */
@@ -1489,10 +1419,27 @@ function syncUI(){
   if (swAc) swAc.setAttribute('aria-checked', state.ac ? 'true' : 'false');
 
   const slW = $('#slW'), slD = $('#slD');
-  if (slW && document.activeElement !== slW) slW.value = state.w;
-  if (slD && document.activeElement !== slD) slD.value = state.d;
+  /* 슬라이더 범위도 등급 최소 규격을 따른다 — 등급을 바꾸면 그 등급 아래로는 못 내려간다 */
+  const mn = modelMin();
+  if (slW){
+    if (+slW.min !== mn.w) slW.min = mn.w;
+    if (slW.max !== '3000') slW.max = 3000;
+    if (document.activeElement !== slW) slW.value = state.w;
+  }
+  if (slD){
+    if (+slD.min !== mn.d) slD.min = mn.d;
+    if (slD.max !== '3000') slD.max = 3000;
+    if (document.activeElement !== slD) slD.value = state.d;
+  }
   if ($('#vlW')) $('#vlW').textContent = fmt(state.w);
   if ($('#vlD')) $('#vlD').textContent = fmt(state.d);
+  if ($('#sizeNote')){
+    $('#sizeNote').innerHTML = `<b>${modelName()}</b> 최소 제작 규격은 외경 <b>${fmt(mn.w)} × ${fmt(mn.d)}</b>입니다. `
+      + `가로·세로 <b>10cm</b>마다 금액이 달라지고, 면적·벽체가 늘어난 만큼 비례해서 오릅니다. 드럼은 별도 상담으로 안내드립니다.`;
+  }
+  if ($('#splitNote')){
+    $('#splitNote').textContent = `지금 규격 10cm당 — ${PSP.splitText(GRADE_KEY[state.model] || 'value', state.w, state.d)}`;
+  }
   const innerN = $('#innerNote');
   if (innerN){
     const inn = innerDims();
@@ -1626,7 +1573,8 @@ function syncEstimate(){
     const note = b.querySelector('[data-grade-note]');
     if (note){
       const mn = PS_MIN[GRADE_KEY[id]];
-      if (mn && curW * curD + 1e-9 < mn.w * mn.d){
+      /* 등급 최소 규격은 가로·세로 각각이다 — 한 축이라도 그 등급 최소보다 작으면 그 등급으로는 못 만든다 */
+      if (mn && (curW < mn.w || curD < mn.d)){
         /* 고객이 지금 고른 사이즈로는 이 등급을 만들 수 없습니다 —
            바로 위 줄이 그 등급의 규격을 이미 보여 주므로 숫자를 또 읽지 않게 짧게 안내합니다. */
         note.textContent = '이 규격부터 제작 · 선택하면 맞춰집니다';
@@ -1709,7 +1657,7 @@ function syncEstimate(){
   /* 견적 박스 */
   if ($('#quoteAmt')) $('#quoteAmt').innerHTML = `${won} <span class="won">VAT 포함</span>`;
   if ($('#quoteNote')) $('#quoteNote').textContent =
-    `운송은 선택한 지역 기준이며, 현장 조건(층수·이동 거리·엘리베이터) 확인 후 견적서로 확정합니다.`;
+    `운송은 선택한 지역 기준입니다. 사다리차·바닥 방진·특수 치수처럼 현장에서만 정해지는 조건만 상담으로 확정합니다.`;
 }
 
 
@@ -1839,9 +1787,9 @@ function specTextValue(){
   if (acActive()) lines.push(`룸 어쿠스틱 금액: ${AC_PRICE_NOTE}`);
   lines.push('');
   const est = estimate();
-  lines.push(`예상 금액: ${fmt(est.total)}원 (부가세 포함 · 운송 ${est.shipLabel}${est.ship ? ' +' + fmt(est.ship) : ' 무료'})`);
+  lines.push(`기본 정가: ${fmt(est.total)}원 (부가세 포함 · 운송 ${est.shipLabel}${est.ship ? ' +' + fmt(est.ship) : ' 무료'})`);
   lines.push(`기본 포함: ${INCLUDED.join(' · ')}`);
-  lines.push('※ 실치수·현장 조건(층수·이동 거리·엘리베이터) 확인 후 견적서로 확정합니다.');
+  lines.push('※ 위 금액은 기본 정가 그대로이며, 현장 조건(사다리차·바닥 방진·특수 치수)만 상담으로 확정합니다.');
   lines.push(`문의 ${PHONE}`);
   return lines.join('\n');
 }
@@ -1922,7 +1870,7 @@ function leadMemoText(extra){
   if (state.floorvib && state.model === 'db') lines.push('[바닥 방진·고출력] ＋' + fmt(floorvibAmount({ w: state.w, d: state.d })) + '원');
   lines.push('[운송] ' + (SHIP.find(s => s.v === state.ship) || SHIP[0]).label);
   const est = estimate();
-  lines.push('[예상 금액] ' + fmt(est.total) + '원 (부가세 포함 · 부스 ' + fmt(est.base) + ' + 옵션 ' + fmt(est.optSum) + ' + 운송 ' + fmt(est.ship) + ')');
+  lines.push('[기본 정가] ' + fmt(est.total) + '원 (부가세 포함 · 부스 ' + fmt(est.base) + ' + 옵션 ' + fmt(est.optSum) + ' + 운송 ' + fmt(est.ship) + ')');
   specRows().filter(r => r.k !== '규격' && r.k !== '시창' && r.k !== '프로젝트창').forEach(r => lines.push(r.k + ': ' + r.v));
   const payEl = $('#leadPay');
   if (payEl) lines.push('[결제·증빙] ' + (payEl.value || '미정/없음'));
@@ -8739,10 +8687,12 @@ function labApplyDoubleGrade(){
   const prevW = state.w, prevD = state.d;
   state.model = 'db';
   const tgt = labDoubleTarget();
-  state.w = tgt.w; state.d = tgt.d;
+  const fitMin = fitDims(tgt.w, tgt.d, 'db');     // 더블 최소 규격(2,200×2,400) 아래로는 내려가지 않는다
+  state.w = fitMin.w; state.d = fitMin.d;
   if (!labFit().fits){
     const rec = labRecOuter();
-    state.w = rec.w; state.d = rec.d;
+    const recFit = fitDims(rec.w, rec.d, 'db');
+    state.w = recFit.w; state.d = recFit.d;
   }
   const grew = state.w !== prevW || state.d !== prevD;
   syncUI();
@@ -8759,7 +8709,8 @@ function labApplyDoubleGrade(){
    목표는 판정 카드의 "추천 외경"과 같은 값이라 두 카드의 숫자가 엇갈리지 않습니다. */
 function labWidenForDrum(){
   const rec = labRecOuter();
-  const w = Math.max(LAB_GRADE_MIN_MM, rec.w), d = Math.max(LAB_GRADE_MIN_MM, rec.d);
+  const fit = fitDims(Math.max(LAB_GRADE_MIN_MM, rec.w), Math.max(LAB_GRADE_MIN_MM, rec.d));
+  const w = fit.w, d = fit.d;
   if (w === state.w && d === state.d){
     labUpdateCard();
     showToast('지금 규격으로도 드럼이 들어갑니다');
@@ -8991,12 +8942,13 @@ function labApplyRecommend(mode){
     return;
   }
   /* 등급(차음 성능)은 그대로 두고 규격만 키웁니다 — 등급과 규격은 독립(2026-12-03 확정) */
-  state.w = rec.w; state.d = rec.d;
+  const fitRec = fitDims(rec.w, rec.d);
+  state.w = fitRec.w; state.d = fitRec.d;
   syncUI();
   rebuild();
   setTimeout(() => {
     labUpdateCard();
-    showToast(`규격을 ${fmt(rec.w)} × ${fmt(rec.d)}으로 키웠습니다`);
+    showToast(`규격을 ${fmt(state.w)} × ${fmt(state.d)}으로 키웠습니다`);
   }, 60);
 }
 
