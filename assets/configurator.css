@@ -121,6 +121,23 @@ img{max-width:100%;display:block}
 .now-model b{font-size:12px;font-weight:800;letter-spacing:-.02em}
 .now-model em{font-style:normal;font-size:11px;font-weight:600;color:var(--muted);letter-spacing:0;font-variant-numeric:tabular-nums}
 .now-model i{width:1px;height:11px;background:var(--line);flex:none}
+/* 상단 현재 규격 옆 예상 금액 배지 — 2026-12-09 라이브 금액 표시 (베타와 같은 모양) */
+.now-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:11px}
+.now-row .now-model{margin-top:0}
+.now-est{
+  margin-left:auto;display:inline-flex;align-items:center;gap:8px;
+  padding:5px 12px 6px;border-radius:12px;
+  background:var(--accent-tint);border:1px solid rgba(46,156,134,.32);
+}
+.now-est .ne-lb{
+  display:inline-flex;flex-direction:column;line-height:1.22;
+  font-size:9.5px;font-weight:800;letter-spacing:.01em;color:var(--accent-dark);white-space:nowrap;
+}
+.now-est .ne-lb em{font-style:normal;font-size:8.5px;font-weight:700;letter-spacing:0;color:#4E8078}
+.now-est .ne-val{
+  font-size:16px;font-weight:800;letter-spacing:-.045em;line-height:1;
+  color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;
+}
 /* 모바일 전용 현재 조합 요약 — 접힌 섹션 사이에서도 지금 고른 색이 보이게 */
 .m-now{display:none}
 
@@ -637,6 +654,11 @@ input[type="range"]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;b
   .btn{padding:12px 16px;font-size:13.5px}
   .now-model{margin-top:7px;padding:4px 10px 4px 8px;font-size:10.5px}
   .now-model b{font-size:11.5px}
+  .now-row{margin-top:7px;gap:6px}
+  .now-est{padding:4px 9px 5px;gap:6px;border-radius:10px}
+  .now-est .ne-lb{font-size:8.5px}
+  .now-est .ne-lb em{font-size:8px}
+  .now-est .ne-val{font-size:15px}
   .stage-legend{top:auto;bottom:96px;right:12px;gap:4px}
   .lg{font-size:10px;padding:4px 8px}
   /* 하단 조작 줄은 아래쪽 미디어 블록에서 한 곳에 정리합니다 (중복 방지) */
@@ -851,6 +873,7 @@ body.fs-lock,html.fs-lock{overflow:hidden!important;overscroll-behavior:none;hei
   .panel-head{padding:9px 16px 8px}
   .panel-head h1{font-size:15px}
   .now-model{margin-top:5px}
+  .now-row{margin-top:5px}
   .panel-foot{padding:7px 12px calc(7px + env(safe-area-inset-bottom,0px));gap:6px}
   .panel-foot .btn{padding:10px 14px;font-size:12.5px}
   .pf-link{padding:5px;font-size:10px}
