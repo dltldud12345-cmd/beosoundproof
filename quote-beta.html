@@ -507,6 +507,14 @@
 </style>
 <link rel="stylesheet" href="assets/atelier-sub.css?v=20261202b">
 <link rel="stylesheet" href="assets/beta-playground.css?v=20261208a">
+<style>
+/* --------------------------------------------------- 맨 밑 최종 정가 요약 */
+#bp-card-bottom{margin-top:clamp(16px,3vw,22px)}
+#bp-card-bottom .bp-total{font-size:clamp(24px,5.6vw,30px)}
+#bp-card-bottom .bp-sub{margin-top:4px}
+#bp-card-bottom .bp-lines li{font-size:12px}
+#bp-card-bottom .bp-lines li.bp-sum b{font-size:17px}
+</style>
 <script src="assets/ps-pricing.js?v=20261208a"></script>
 </head>
 <body>
@@ -942,6 +950,18 @@
           <p>· 자세한 내용은 <a href="privacy.html" target="_blank" rel="noopener"><b>개인정보처리방침</b></a>에서 보실 수 있습니다.</p>
         </div>
       </details>
+    </section>
+
+    <!-- 최종 기본 정가 요약 — 견적 신청하기 바로 위. 위쪽 미리보기(bp-card)와 같은 값으로 그린다 -->
+    <section class="card bp-card" id="bp-card-bottom">
+      <div class="bp-top">
+        <span class="bp-k"><i aria-hidden="true"></i>최종 기본 정가</span>
+        <span class="bp-min" id="bp2-min"></span>
+      </div>
+      <p class="bp-total" id="bp2-total">—</p>
+      <p class="bp-sub" id="bp2-sub">등급과 규격을 고르면 합계가 여기에도 같은 값으로 표시됩니다.</p>
+      <ul class="bp-lines" id="bp2-lines"></ul>
+      <p class="bp-note">기본 정가(부가세 포함) · 현장 조건(사다리차·방진·특수 치수)만 상담</p>
     </section>
 
     <button class="submit" type="submit" id="submit">견적 신청하기</button>
@@ -1730,6 +1750,11 @@
   var subEl = document.getElementById("bp-sub");
   var minEl = document.getElementById("bp-min");
   var linesEl = document.getElementById("bp-lines");
+  /* 맨 밑(견적 신청하기 바로 위) 최종 정가 — 위 카드와 같은 문자열을 그대로 받아 1원도 다르지 않게 */
+  var footTotalEl = document.getElementById("bp2-total");
+  var footSubEl = document.getElementById("bp2-sub");
+  var footMinEl = document.getElementById("bp2-min");
+  var footLinesEl = document.getElementById("bp2-lines");
   var cw = document.getElementById("cw");
   var cd = document.getElementById("cd");
 
@@ -1805,21 +1830,25 @@
     var anyCustom = sizeKey === "custom";
 
     /* --- 최소 규격 안내 --- */
+    var minText = "";
     if (g) {
-      minEl.textContent = PS.GRADES[GRADE_KEY[g]].name + " 최소 " +
+      minText = PS.GRADES[GRADE_KEY[g]].name + " 최소 " +
         MIN[g].w.toLocaleString("ko-KR") + " × " + MIN[g].d.toLocaleString("ko-KR");
       var sh = document.getElementById("bp-sizehint");
       if (sh) sh.innerHTML = "<b>" + PS.GRADES[GRADE_KEY[g]].name + "</b> 최소 규격은 <b>" +
         MIN[g].w.toLocaleString("ko-KR") + " × " + MIN[g].d.toLocaleString("ko-KR") +
         "</b>입니다. 그 아래로는 고를 수 없고, 가로·세로 <b>10cm</b>마다 금액이 정확히 달라집니다.";
-    } else {
-      minEl.textContent = "";
     }
+    minEl.textContent = minText;
+    if (footMinEl) footMinEl.textContent = minText;
 
     if (!g || !sizeKey) {
       totalEl.textContent = "—";
       subEl.textContent = "등급과 규격을 고르면 10cm 단위로 바로 계산됩니다.";
       linesEl.innerHTML = "";
+      if (footTotalEl) footTotalEl.textContent = "—";
+      if (footSubEl) footSubEl.textContent = "등급과 규격을 고르면 합계가 여기에도 같은 값으로 표시됩니다.";
+      if (footLinesEl) footLinesEl.innerHTML = "";
       return;
     }
 
@@ -1830,9 +1859,12 @@
     var total = parts.total + optSum;
 
     totalEl.textContent = won(total);
-    subEl.innerHTML = "부스 기본 정가 <b>" + won(parts.total) + "</b> · " +
+    var subHTML = "부스 기본 정가 <b>" + won(parts.total) + "</b> · " +
       "규격 " + dim.w.toLocaleString("ko-KR") + " × " + dim.d.toLocaleString("ko-KR") +
       " (최소 " + MIN[g].w.toLocaleString("ko-KR") + " × " + MIN[g].d.toLocaleString("ko-KR") + ")";
+    subEl.innerHTML = subHTML;
+    if (footTotalEl) footTotalEl.textContent = won(total);
+    if (footSubEl) footSubEl.innerHTML = subHTML;
 
     var rows = [];
     rows.push('<li><span>부스 기본 정가 · ' + PS.GRADES[GRADE_KEY[g]].name + " " +
@@ -1845,6 +1877,7 @@
     });
     rows.push('<li class="bp-sum"><span>합계 (부가세 포함)</span><b>' + won(total) + "</b></li>");
     linesEl.innerHTML = rows.join("");
+    if (footLinesEl) footLinesEl.innerHTML = linesEl.innerHTML;
 
     /* 10cm 키울 때 얼마씩 오르는지 — 분할 계산이 화면에서 보이게 */
     var stepTx = "지금 규격에서 10cm 키우면 — " + PS.splitText(GRADE_KEY[g], dim.w, dim.d);
