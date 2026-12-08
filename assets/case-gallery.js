@@ -150,18 +150,14 @@
     var idx = 0;
     var lastFocus = null;
 
-    /* 카드마다 갤러리 정보를 붙인다 — data-case 가 있으면 같은 현장 여러 컷,
-       없으면 그 카드 한 장만 */
+    /* 현장별 여러 컷이 묶인 카드만 이 갤러리가 맡는다.
+       data-case 가 없는 카드는 기존 라이트박스(#lbox)가 그대로 열어 전체 사진을 넘겨 봅니다. */
     shots.forEach(function (shot) {
       var img = shot.querySelector('img');
       if (!img) return;
       var caseId = shot.getAttribute('data-case');
       var data = caseId && CASES[caseId];
-      var own = {
-        src: img.getAttribute('src'),
-        alt: img.getAttribute('alt') || '',
-        cap: (shot.querySelector('figcaption span') || {}).textContent || ''
-      };
+      if (!data) return;
       shot.setAttribute('role', 'button');
       shot.setAttribute('tabindex', '0');
       shot.setAttribute('aria-label', ((shot.querySelector('figcaption b') || {}).textContent || '시공사례') + ' 사진 크게 보기');
@@ -169,7 +165,7 @@
          X 를 두 번 눌러야 닫히던 문제 방지 (2026-12-09) */
       shot.setAttribute('data-cg', '1');
 
-      var count = data ? data.cuts.length : 1;
+      var count = data.cuts.length;
       if (count > 1) {
         var badge = document.createElement('span');
         badge.className = 'cg-badge';
@@ -179,15 +175,9 @@
       }
 
       function open() {
-        if (data) {
-          cuts = data.cuts.slice();
-          idx = Math.max(0, Math.min(cuts.length - 1, parseInt(shot.getAttribute('data-cut') || '0', 10) || 0));
-          elTitle.textContent = data.title;
-        } else {
-          cuts = [own];
-          idx = 0;
-          elTitle.textContent = (shot.querySelector('figcaption b') || {}).textContent || '시공사례';
-        }
+        cuts = data.cuts.slice();
+        idx = Math.max(0, Math.min(cuts.length - 1, parseInt(shot.getAttribute('data-cut') || '0', 10) || 0));
+        elTitle.textContent = data.title;
         renderDots();
         go(idx, true);
         openModal();
