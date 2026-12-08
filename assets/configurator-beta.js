@@ -1552,7 +1552,7 @@ function syncSpecSummary(est){
   if (html !== lastSumHTML){ el.innerHTML = html; lastSumHTML = html; }
 }
 
-/* ---- 실시간 예상 견적 · 옵션 배지 · 등급 카드 상태 ---- */
+/* ---- 실시간 기본 정가 · 옵션 배지 · 등급 카드 상태 ---- */
 function syncEstimate(){
   const est = estimate();
   const total = est.total;
