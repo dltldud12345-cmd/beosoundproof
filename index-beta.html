@@ -382,8 +382,15 @@
     background:var(--paper);border-bottom:1px solid var(--line);
     box-shadow:0 24px 40px rgba(20,23,26,.08);
     padding:8px var(--gut) 22px;
+    max-height:calc(100svh - 68px);overflow-y:auto;-webkit-overflow-scrolling:touch;
   }
   .drawer.open{display:block}
+  /* 메뉴가 열린 동안 뒤 배경은 잠금 — 배경이 같이 스크롤되던 문제 (2026-12-09)
+     body 를 fixed 로 옮기면 sticky 헤더까지 화면 밖으로 밀려 메뉴를 닫을 수 없어서,
+     html·body 스크롤을 잠그고 터치 이동만 막는 방식(iOS 포함)을 씁니다. */
+  body.menu-lock{overflow:hidden;overscroll-behavior:none;touch-action:none}
+  /* 서랍 안쪽은 손가락으로 스크롤할 수 있게 (배경만 잠금) */
+  body.menu-lock .drawer{touch-action:pan-y}
   .drawer a{display:block;padding:15px 2px;font-size:16px;font-weight:600;border-bottom:1px solid var(--line-soft)}
   .drawer a:last-of-type{border-bottom:0}
   .drawer .drawer-cta{margin-top:14px;width:100%;border-bottom:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:14px 20px}
@@ -980,10 +987,16 @@
     width:auto;height:auto;max-width:100%;max-height:min(76vh,860px);
     border-radius:12px;background:#0E1113;
     box-shadow:0 28px 70px rgba(0,0,0,.55);
-    transform:scale(.985);transition:transform .3s var(--ease);
+    transform:scale(.985);transition:transform .3s var(--ease),opacity .2s ease-out;
+    will-change:transform,opacity;
+    -webkit-user-drag:none;user-select:none;-webkit-user-select:none;
   }
   .lbox.is-open .lbox-fig img{transform:none}
-  .lbox-fig figcaption{max-width:52ch;text-align:center;color:#B9C2C7;font-size:13px;line-height:1.7}
+  /* 사진을 넘길 때 — 지금 사진을 살짝 죽였다가 새 사진이 오면 부드럽게 올립니다 */
+  .lbox.is-swapping .lbox-fig img{opacity:.25}
+  .lbox.is-swapping .lbox-fig figcaption{opacity:.35}
+  .lbox.is-dragging .lbox-fig img{transition:none}
+  .lbox-fig figcaption{max-width:52ch;text-align:center;color:#B9C2C7;font-size:13px;line-height:1.7;transition:opacity .2s ease-out}
   .lbox-fig figcaption b{display:block;color:#fff;font-size:14.5px;font-weight:700;letter-spacing:-.01em;margin-bottom:4px}
   .lbox-fig figcaption span:empty{display:none}
   .lbox-close{
@@ -1806,7 +1819,7 @@
   }
 </style>
 <link rel="stylesheet" href="assets/beta-playground.css?v=20261208a">
-<script src="assets/case-gallery.js?v=20261208a" defer></script>
+<script src="assets/case-gallery.js?v=20261209a" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">본문으로 바로 가기</a>
@@ -3633,9 +3646,36 @@
 
   function setMenu(open){
     if (!drawer || !burger) return;
+    /* 메뉴가 열리면 뒤 배경 페이지는 스크롤을 잠근다 (스크롤 위치는 기억했다가 원위치)
+       2026-12-09 대표 지시 — "햄버거 눌렀다 밑으로 스크롤하면 뒷배경이 쓸데없이 내려간다" */
+    var wasOpen = drawer.classList.contains("open");
+    if (open && !wasOpen) lockPageScroll();
     drawer.classList.toggle("open", open);
     burger.setAttribute("aria-expanded", open ? "true" : "false");
     burger.setAttribute("aria-label", open ? "메뉴 닫기" : "메뉴 열기");
+    if (!open && wasOpen) unlockPageScroll();
+  }
+
+  var menuLockY = 0;
+  /* 메뉴가 열린 동안 배경 스크롤을 잠근다 — 열 때 위치를 기억, 닫으면 그대로.
+     iOS 바운스는 터치 이동을 막아 잡고, 서랍 안쪽 스크롤은 그대로 둡니다. */
+  function blockMenuTouch(e){
+    if (!drawer || drawer.contains(e.target)) return;
+    if (e.cancelable) e.preventDefault();
+  }
+  function lockPageScroll(){
+    menuLockY = window.pageYOffset || document.documentElement.scrollTop || 0;
+    document.documentElement.classList.add("menu-lock");
+    document.body.classList.add("menu-lock");
+    document.addEventListener("touchmove", blockMenuTouch, {passive:false});
+  }
+  function unlockPageScroll(){
+    if (!document.body.classList.contains("menu-lock")) return;
+    document.documentElement.classList.remove("menu-lock");
+    document.body.classList.remove("menu-lock");
+    document.removeEventListener("touchmove", blockMenuTouch, {passive:false});
+    /* 잠그는 동안 스크롤이 밀렸다면 원래 위치로 */
+    if ((window.pageYOffset || 0) !== menuLockY) window.scrollTo(0, menuLockY);
   }
 
   function show(route, opts){
@@ -3826,6 +3866,7 @@
   var lboxPrev = document.getElementById("lbox-prev");
   var lboxNext = document.getElementById("lbox-next");
   var lboxGroup = [], lboxIdx = 0, lboxFrom = null, lboxTimer = null;
+  if (lboxImg) lboxImg.setAttribute("draggable", "false");   /* 마우스로 끌어 넘길 때 이미지 끌기 방지 */
 
   function shotData(shot){
     var img = shot.querySelector("img");
@@ -3838,15 +3879,43 @@
       desc: s ? s.textContent : ""
     };
   }
-  function lboxRender(){
+  function lboxRender(instant){
     var d = shotData(lboxGroup[lboxIdx]);
-    lboxImg.src = d.src;
-    lboxImg.alt = d.alt;
-    lboxTitle.textContent = d.title;
-    lboxDesc.textContent = d.desc;
     var many = lboxGroup.length > 1;
     lboxPrev.hidden = !many;
     lboxNext.hidden = !many;
+    /* 다음·이전 사진을 미리 받아 두어 넘길 때 빈 화면이 뜨지 않게 */
+    lboxPreload(lboxIdx + 1);
+    lboxPreload(lboxIdx - 1);
+    if (instant || !lbox.classList.contains("is-open")){
+      lboxImg.src = d.src; lboxImg.alt = d.alt;
+      lboxTitle.textContent = d.title; lboxDesc.textContent = d.desc;
+      return;
+    }
+    var token = ++lboxToken;
+    /* 지금 사진은 그대로 두고, 새 사진이 준비되면 짧게 바꿔 끼우다 (배경 유지) */
+    lbox.classList.add("is-swapping");
+    var pre = new Image();
+    var done = function(){
+      if (token !== lboxToken) return;
+      lboxImg.src = d.src; lboxImg.alt = d.alt;
+      lboxTitle.textContent = d.title; lboxDesc.textContent = d.desc;
+      var reveal = function(){ if (token === lboxToken) lbox.classList.remove("is-swapping"); };
+      if (lboxImg.complete) { requestAnimationFrame(reveal); }
+      else { lboxImg.onload = reveal; lboxImg.onerror = reveal; }
+    };
+    pre.onload = done;
+    pre.onerror = done;
+    pre.src = d.src;
+    if (pre.complete) done();
+  }
+  function lboxPreload(i){
+    if (!lboxGroup.length) return;
+    var g = (i + lboxGroup.length) % lboxGroup.length;
+    var d = shotData(lboxGroup[g]);
+    if (!d.src) return;
+    var im = new Image();
+    im.src = d.src;
   }
   function lboxOpen(shot){
     if (!lbox) return;
@@ -3855,7 +3924,7 @@
     });
     lboxIdx = Math.max(0, lboxGroup.indexOf(shot));
     lboxFrom = shot;
-    lboxRender();
+    lboxRender(true);
     if (lboxTimer) { clearTimeout(lboxTimer); lboxTimer = null; }
     lbox.hidden = false;
     var pad = window.innerWidth - document.documentElement.clientWidth;
@@ -3886,21 +3955,64 @@
     lboxIdx = (lboxIdx + n + lboxGroup.length) % lboxGroup.length;
     lboxRender();
   }
+  /* 좌우 스와이프 — 터치·마우스 모두. 48px 넘게 끌면 다음·이전으로 넘깁니다 */
+  var lboxToken = 0, lboxDown = false, lboxSX = 0, lboxSY = 0, lboxDX = 0, lboxDrag = false, lboxSuppressClick = false;
+  function lboxPointerDown(e){
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    if (lboxGroup.length < 2) return;
+    if (e.target.closest(".lbox-close, .lbox-arrow")) return;
+    lboxDown = true; lboxDrag = false; lboxDX = 0;
+    lboxSX = e.clientX; lboxSY = e.clientY;
+  }
+  function lboxPointerMove(e){
+    if (!lboxDown) return;
+    var dx = e.clientX - lboxSX, dy = e.clientY - lboxSY;
+    if (!lboxDrag){
+      if (Math.abs(dx) < 8 || Math.abs(dy) > Math.abs(dx)) return;
+      lboxDrag = true;
+      lbox.classList.add("is-dragging");
+    }
+    lboxDX = dx;
+    lboxImg.style.transition = "none";
+    lboxImg.style.transform = "translateX(" + (dx * 0.55) + "px)";
+  }
+  function lboxPointerEnd(){
+    if (!lboxDown) return;
+    var moved = lboxDrag && Math.abs(lboxDX) > 8;
+    lboxDown = false;
+    lbox.classList.remove("is-dragging");
+    lboxImg.style.transition = "";
+    lboxImg.style.transform = "";
+    if (lboxDrag && Math.abs(lboxDX) > 48) lboxStep(lboxDX < 0 ? 1 : -1);
+    lboxDrag = false; lboxDX = 0;
+    if (moved){ lboxSuppressClick = true; setTimeout(function(){ lboxSuppressClick = false; }, 60); }
+  }
   if (lbox) {
     Array.prototype.forEach.call(document.querySelectorAll(".shot"), function(shot){
       var cap = shot.querySelector("figcaption b");
       shot.setAttribute("tabindex", "0");
       shot.setAttribute("role", "button");
       shot.setAttribute("aria-label", (cap ? cap.textContent + " " : "") + "사진 크게 보기");
-      shot.addEventListener("click", function(){ lboxOpen(shot); });
+      /* 시공사례(#gallery)는 case-gallery.js 가 현장별 여러 컷 갤러리로 엽니다.
+         두 겹으로 열려 X 를 두 번 눌러야 닫히던 문제 — 갤러리가 맡은 카드는 여기서 열지 않습니다. */
+      shot.addEventListener("click", function(){ if (shot.hasAttribute("data-cg")) return; lboxOpen(shot); });
       shot.addEventListener("keydown", function(e){
-        if (e.key === "Enter" || e.key === " " || e.key === "Spacebar") { e.preventDefault(); lboxOpen(shot); }
+        if (e.key === "Enter" || e.key === " " || e.key === "Spacebar") {
+          e.preventDefault();
+          if (shot.hasAttribute("data-cg")) return;
+          lboxOpen(shot);
+        }
       });
     });
     lbox.addEventListener("click", function(e){
       if (e.target.closest(".lbox-close, .lbox-arrow, .lbox-fig img")) return;
+      if (lboxSuppressClick) return;   /* 스와이프 끝의 클릭은 닫기로 보지 않습니다 */
       lboxCloseFn();
     });
+    lbox.addEventListener("pointerdown", lboxPointerDown);
+    lbox.addEventListener("pointermove", lboxPointerMove);
+    lbox.addEventListener("pointerup", lboxPointerEnd);
+    lbox.addEventListener("pointercancel", lboxPointerEnd);
     lboxClose.addEventListener("click", lboxCloseFn);
     lboxPrev.addEventListener("click", function(){ lboxStep(-1); });
     lboxNext.addEventListener("click", function(){ lboxStep(1); });

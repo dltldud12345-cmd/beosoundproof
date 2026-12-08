@@ -181,8 +181,8 @@
   /* 천장 분할 안내 문구 — 3D·빠른견적이 같은 문장을 쓴다 (parts() 결과를 그대로 받는다) */
   function splitNotice(p) {
     if (!p || !p.ceilingSplit) return '';
-    return '⚡ 천장 분할·보강 구간 (+' + p.splitPct + '%, +' + man(p.splitFee) + ') — 한 변을 '
-      + SPLIT_LIMIT.toLocaleString('ko-KR') + 'mm 이하로 맞추면 분할 할증이 빠집니다';
+    return '⚡ 천장 분할(원장 이음) 구간 (+' + p.splitPct + '%, +' + man(p.splitFee) + ') — 짧은 변을 '
+      + SPLIT_LIMIT.toLocaleString('ko-KR') + 'mm로 맞추면 할증이 빠집니다';
   }
   /* 원장 규격 안내 — 짧은 변이 2,300~2,400mm일 때만 (분할 직전 구간) */
   function splitHint(p) {

@@ -809,12 +809,16 @@ function buildPanel(){
       <div class="sliders">
         <div class="sl-row">
           <span class="lb">가로(외경)</span>
+          <button type="button" class="stp" data-dim-step="w" data-step-dir="-1" aria-controls="slW" aria-label="외경 가로 10cm 줄이기">−</button>
           <input type="range" id="slW" min="1500" max="3000" step="100" value="${state.w}" aria-label="외경 가로 치수(mm)">
+          <button type="button" class="stp" data-dim-step="w" data-step-dir="1" aria-controls="slW" aria-label="외경 가로 10cm 늘리기">+</button>
           <span class="vl"><b id="vlW">${fmt(state.w)}</b><span> mm</span></span>
         </div>
         <div class="sl-row">
           <span class="lb">세로(외경)</span>
+          <button type="button" class="stp" data-dim-step="d" data-step-dir="-1" aria-controls="slD" aria-label="외경 세로 10cm 줄이기">−</button>
           <input type="range" id="slD" min="1800" max="3000" step="100" value="${state.d}" aria-label="외경 세로 치수(mm)">
+          <button type="button" class="stp" data-dim-step="d" data-step-dir="1" aria-controls="slD" aria-label="외경 세로 10cm 늘리기">+</button>
           <span class="vl"><b id="vlD">${fmt(state.d)}</b><span> mm</span></span>
         </div>
       </div>
@@ -834,6 +838,7 @@ function buildPanel(){
             <b>${w.isDouble ? '이중창 1200' : (w.v === 'none' ? '없음' : w.label)}</b><i data-win-price="${w.v}"></i>
           </button>`).join('')}
         </div>
+        <p class="note win-note" id="winNote" hidden></p>
         ${posBlock('win')}
       </div>
 
@@ -1362,6 +1367,22 @@ function estimate(){
   const shipRow = SHIP.find(s => s.v === state.ship) || SHIP[0];
   return { base, split: sp, items, optSum, ship: shipRow.add, shipLabel: shipRow.label, total: base + optSum + shipRow.add };
 }
+/* 다른 외경으로 바꿨을 때의 예상 합계 — 추천 두 안(가성비·넉넉)을 같은 옵션 조건으로
+   나란히 비교하려고 estimate()와 같은 순서로 계산합니다. state 는 건드리지 않습니다. */
+function estimateTotalAt(w, d){
+  const gkey = GRADE_KEY[state.model] || 'value';
+  const dim = { w, d };
+  let sum = PSP.price(gkey, w, d, PRICE_H);
+  const winKey = WIN_OPT[state.window] || '';
+  if (winKey && OPT_PRICE[winKey]) sum += OPT_PRICE[winKey];
+  if (state.project === 'in') sum += OPT_PRICE.project;
+  if (state.flame) sum += OPT_PRICE.flame;
+  if (slatFaces() > 1) sum += OPT_PRICE.slat;
+  if (state.light === 'rail_u') sum += OPT_PRICE.railu;
+  if (state.floorvib && state.model === 'db') sum += floorvibAmount(dim);
+  const shipRow = SHIP.find(s => s.v === state.ship) || SHIP[0];
+  return sum + shipRow.add;
+}
 /* 옵션 하나의 금액 (배지 표시용) */
 function optAmountOf(k, dim){
   if (k === 'floorvib') return floorvibAmount(dim || { w: state.w, d: state.d });
@@ -1424,12 +1445,28 @@ function syncUI(){
   }
   if ($('#vlW')) $('#vlW').textContent = fmt(state.w);
   if ($('#vlD')) $('#vlD').textContent = fmt(state.d);
+  /* − / + 버튼도 최소·최대 규격에서 비활성 */
+  panel.querySelectorAll('[data-dim-step]').forEach(b => {
+    const axis = b.dataset.dimStep, dir = +b.dataset.stepDir;
+    const lo = axis === 'w' ? mn.w : mn.d;
+    const cur = axis === 'w' ? state.w : state.d;
+    b.disabled = dir < 0 ? cur <= lo : cur >= 3000;
+  });
   if ($('#sizeNote')){
     $('#sizeNote').innerHTML = `<b>${modelName()}</b> 최소 제작 규격은 외경 <b>${fmt(mn.w)} × ${fmt(mn.d)}</b>입니다. `
       + `가로·세로 <b>10cm</b>마다 금액이 달라지고, 면적·벽체가 늘어난 만큼 비례해서 오릅니다. 드럼은 별도 상담으로 안내드립니다.`;
   }
   if ($('#splitNote')){
     $('#splitNote').textContent = `지금 규격에서 10cm 키울 때 — ${PSP.splitText(GRADE_KEY[state.model] || 'value', state.w, state.d)}`;
+  }
+  /* 여닫이창 안내 — 환기(금지어) 대신 "창을 열어 공기를 바꿀 수 있다"는 사실만 긍정적으로 */
+  const winNote = $('#winNote');
+  if (winNote){
+    const isCasement = state.window === 'casement';
+    winNote.hidden = !isCasement;
+    winNote.textContent = isCasement
+      ? '직접 열고 닫아 바깥 공기를 들일 수 있어요. 연주 중에는 닫아 두고, 쉬는 사이 잠깐 열어 공기를 바꾸는 창입니다.'
+      : '';
   }
   /* 천장 분할 안내 — 슬라이더로 2,400 → 2,500을 넘기는 순간 이유가 같이 보이게 */
   const splitAlert = $('#splitAlert');
@@ -1438,7 +1475,17 @@ function syncUI(){
     const bad = PSP.splitNotice(sp), ok = PSP.splitHint(sp);
     splitAlert.hidden = !bad && !ok;
     splitAlert.classList.toggle('is-split', !!bad);
-    splitAlert.textContent = bad || ok;
+    if (bad){
+      /* 짧은 변을 2,400mm로 내렸을 때의 절약액 — 바로 누를 수 있는 버튼으로 */
+      const cut = labValueOuter({ w: sp.w, d: sp.d });
+      const save = estimateTotalAt(sp.w, sp.d) - estimateTotalAt(cut.w, cut.d);
+      const moved = cut.w !== sp.w || cut.d !== sp.d;
+      const saveTxt = save > 0 ? ` · −${fmt(Math.round(save / 10000))}만 원` : '';
+      splitAlert.innerHTML = `<span class="sa-tx">${bad}</span>`
+        + (moved ? `<button type="button" class="sa-fit" data-split-fit="1">${PSP.SPLIT_LIMIT.toLocaleString('ko-KR')}mm로 맞추기${saveTxt}</button>` : '');
+    } else {
+      splitAlert.textContent = ok || '';
+    }
   }
   const innerN = $('#innerNote');
   if (innerN){
@@ -1637,7 +1684,7 @@ function syncEstimate(){
     const sp = est.split;
     nest.innerHTML = row(`부스 기본 <b>${modelName()}</b>`, est.base, `${dimText()} mm · VAT 포함`)
       + (sp.ceilingSplit
-          ? `<div class="est-row is-split"><dt>천장 분할·보강 <span>짧은 변 ${fmt(sp.shortSide)}mm · +${sp.splitPct}%</span></dt><dd>+${fmt(sp.splitFee)}원 포함</dd></div>`
+          ? `<div class="est-row is-split"><dt>천장 분할(원장 이음) <span>짧은 변 ${fmt(sp.shortSide)}mm · +${sp.splitPct}%</span></dt><dd>+${fmt(sp.splitFee)}원 포함</dd></div>`
           : '')
       + est.items.map(i => row(i.label, i.amount)).join('')
       + row(`운송 <b>${est.shipLabel}</b>`, est.ship, est.ship ? '' : '김포 출발 · 편도 기준')
@@ -1876,7 +1923,7 @@ function leadMemoText(extra){
   const est = estimate();
   lines.push('[기본 정가] ' + fmt(est.total) + '원 (부가세 포함 · 부스 ' + fmt(est.base) + ' + 옵션 ' + fmt(est.optSum) + ' + 운송 ' + fmt(est.ship) + ')');
   if (est.split.ceilingSplit){
-    lines.push('[천장 분할] 짧은 변 ' + fmt(est.split.shortSide) + 'mm — 2,400mm 초과로 원장 이어붙임·보강 (+'
+    lines.push('[천장 분할] 짧은 변 ' + fmt(est.split.shortSide) + 'mm — 2,400mm 초과로 원장 이어붙임 (+'
       + est.split.splitPct + '%, +' + fmt(est.split.splitFee) + '원 포함 · 할증 전 부스 ' + fmt(est.split.beforeSplitTotal) + '원)');
   }
   specRows().filter(r => r.k !== '규격' && r.k !== '시창' && r.k !== '프로젝트창').forEach(r => lines.push(r.k + ': ' + r.v));
@@ -8236,6 +8283,66 @@ function labRecOuter(){
   /* 지금보다 작게 키우는 일은 없게 */
   return labKeepOuter(labOuterFor(needInner));
 }
+
+/* ============================ 천장 원장(2,400mm) 추천 가드 ============================
+   2026-12-09 대표 지시(#15201) — "3000×2500으로 키우는데 분할 천장 때문에 돈이 많이
+   추가된다. 10cm 늘리는 걸 추천하면서 비용이 엄청 늘어나 상술처럼 느껴질 수 있다."
+   · 추천 외경의 짧은 변이 2,400mm를 넘으면 = 천장 원장을 이어 붙이는 구간
+   · 같은 장비를 담으면서 원장 한 장 안에 들어오는 '가성비 안(짧은 변 2,400)'을 함께 계산해
+     두 안의 예상 금액·차액·장비 판정을 나란히 보여 준다
+   · 할증 요율·계산식은 ps-pricing.js 그대로 — 여기서는 보여 주는 문구와 배치만 다룬다. */
+const LAB_PLAN_LABEL = { roomy:'여유', ok:'적정', tight:'빠듯', blocked:'불가' };
+
+/* 어떤 외경에서 장비가 들어가는지 — 지금 배치와 무관하게 내경만으로 판정합니다.
+   (여유: 의자·연주 여유까지 / 적정: 실면적·필요 공간 가능 / 빠듯: 벽 여유 150mm 미만 / 불가) */
+function labStatusFor(outer){
+  const p = labPreset();
+  const inner = innerFor(outer.w, outer.d);
+  const rectSolid = { w: p.solid.w / 1000, d: p.solid.d / 1000 };
+  const rectNeed = { w: p.need.w / 1000, d: p.need.d / 1000 };
+  const a0 = labAabbFor(rectSolid, 0), a90 = labAabbFor(rectSolid, Math.PI / 2);
+  const fits = a => inner.w >= a.hw * 2000 - 0.5 && inner.d >= a.hd * 2000 - 0.5;
+  if (!fits(a0) && !fits(a90)) return 'blocked';
+  const n0 = labAabbFor(rectNeed, 0), n90 = labAabbFor(rectNeed, Math.PI / 2);
+  const needFits = (inner.w >= n0.hw * 2000 - 0.5 && inner.d >= n0.hd * 2000 - 0.5)
+    || (inner.w >= n90.hw * 2000 - 0.5 && inner.d >= n90.hd * 2000 - 0.5);
+  if (inner.w >= p.ideal.w && inner.d >= p.ideal.d) return 'roomy';
+  /* 벽 여유 — 실면적이 가장 적게 차지하는 회전 기준 */
+  const a = (a0.hw * a0.hd <= a90.hw * a90.hd) ? a0 : a90;
+  const sideClear = Math.min(inner.w - a.hw * 2000, inner.d - a.hd * 2000) / 2;
+  if (!needFits || sideClear < LAB_TIGHT_MM) return 'tight';
+  return 'ok';
+}
+
+/* 짧은 변만 2,400mm로 맞춘 외경 — 어느 축을 줄일지는 짧은 변 쪽 */
+function labValueOuter(outer){
+  const LIM = PSP.SPLIT_LIMIT;
+  let w = outer.w, d = outer.d;
+  if (Math.min(w, d) <= LIM) return { w, d };
+  if (w <= d) w = LIM; else d = LIM;
+  return fitDims(w, d);
+}
+
+/* 추천 가드 — 두 안(가성비·넉넉)의 규격·판정·예상 금액·차액과 기본 추천을 돌려줍니다.
+   추천 외경의 짧은 변이 2,400mm 이하면 null (가드가 필요 없는 구간). */
+function labSplitGuard(outer){
+  if (!outer) return null;
+  if (Math.min(outer.w, outer.d) <= PSP.SPLIT_LIMIT) return null;
+  const ample = fitDims(outer.w, outer.d);
+  const value = labValueOuter(ample);
+  if (value.w === ample.w && value.d === ample.d) return null;
+  const vStatus = labStatusFor(value);
+  const aStatus = labStatusFor(ample);
+  const vTotal = estimateTotalAt(value.w, value.d);
+  const aTotal = estimateTotalAt(ample.w, ample.d);
+  return {
+    value, ample, vStatus, aStatus, vTotal, aTotal,
+    diff: Math.max(0, aTotal - vTotal),
+    /* 분할 없는 안으로 장비가 들어가면 그쪽이 기본 추천, 아니면 넉넉한 안 */
+    pick: (vStatus === 'roomy' || vStatus === 'ok') ? 'value' : 'ample',
+    isCurrent: (o) => o.w === state.w && o.d === state.d
+  };
+}
 function labRecommend(){
   const p = labPreset();
   const tW = Math.round((wallStack('left').tTot + wallStack('right').tTot) * 1000);
@@ -8903,6 +9010,33 @@ function labWidenForDrum(){
   }, 60);
 }
 
+/* 두 안 카드 — 가성비(원장 안) vs 넉넉(할증 포함). 금액·차액·장비 판정을 나란히 두고
+   각 카드에서 바로 적용합니다. 고객 문구이므로 공개 금지어를 쓰지 않습니다. */
+function labSplitPlanHTML(g){
+  const card = kind => {
+    const dims = kind === 'value' ? g.value : g.ample;
+    const status = kind === 'value' ? g.vStatus : g.aStatus;
+    const total = kind === 'value' ? g.vTotal : g.aTotal;
+    const pick = g.pick === kind;
+    const cur = dims.w === state.w && dims.d === state.d;
+    const tag = kind === 'value' ? '가성비 안 · 분할 없음' : '넉넉한 안 · 분할 할증 포함';
+    const act = cur
+      ? '<span class="lsg-current">지금 적용 중</span>'
+      : `<button type="button" class="lab-rec${pick ? '' : ' ghost'}" data-lab-plan="${dims.w},${dims.d}">이 안으로 적용 <span aria-hidden="true">${fmt(dims.w)} × ${fmt(dims.d)} →</span></button>`;
+    return `<div class="lsg-plan${pick ? ' is-pick' : ''}">
+      <div class="lsg-top"><span class="lsg-tag">${tag}</span>${pick ? '<span class="lsg-pick">추천</span>' : ''}</div>
+      <div class="lsg-mid"><b>${fmt(dims.w)} × ${fmt(dims.d)}</b><span class="lab-badge ${status}">${LAB_PLAN_LABEL[status] || ''}</span></div>
+      <div class="lsg-money">${fmt(total)}원${kind === 'ample' && g.diff ? `<i>+${fmt(g.diff)}원</i>` : ''}</div>
+      ${act}
+    </div>`;
+  };
+  return `<div class="lsg-guard">
+    <p class="lsg-lead">천장 원장은 2,400mm 한 장으로 깝니다. 짧은 변이 이보다 길면 원장을 이어 붙이고 이음 자리를 마감하는 공정이 더해져 금액이 크게 오릅니다. 짧은 변을 2,400mm로 맞추면 <b>${fmt(g.diff)}원</b>이 빠집니다 — 두 안을 같이 봐 주세요.</p>
+    <div class="lsg-plans">${card('value')}${card('ample')}</div>
+    <p class="lsg-foot">금액은 지금 고른 옵션·운송까지 포함한 예상 합계입니다. 어느 쪽을 누르든 규격·금액·3D가 바로 바뀝니다.</p>
+  </div>`;
+}
+
 function labUpdateCard(){
   const box = $('#labFit');
   if (!box) return;
@@ -8928,6 +9062,12 @@ function labUpdateCard(){
   const idealGrow = labGrows(idealOuter);
   const rec = labRecOuter();
   const recGrow = labGrows(rec);
+  /* 넓히자고 권하는 안이 천장 원장(2,400mm) 구간을 넘으면 가성비 안을 함께 계산합니다 */
+  const cand = (sp.status === 'blocked' || sp.status === 'narrow') ? rec
+    : (sp.status === 'ok' && idealGrow ? idealOuter : null);
+  const guard = (cand && labGrows(cand)) ? labSplitGuard(cand) : null;
+  const guardValue = !!(guard && guard.pick === 'value');
+  const target = guard ? guard.ample : rec;
   const label = LAB_STATUS_LABEL[sp.status];
   const rotDeg = labRotDeg();
   const sizeTxt = size ? `(${fmt(size.w)} × ${fmt(size.d)}mm)` : '';
@@ -8939,26 +9079,33 @@ function labUpdateCard(){
     const bits = [];
     if (b.shortW) bits.push(`가로 ${fmt(b.shortW)}mm`);
     if (b.shortD) bits.push(`세로 ${fmt(b.shortD)}mm`);
-    msg = `지금 내경 ${fmt(inner.w)} × ${fmt(inner.d)}에는 ${p.name}${sizeTxt}${josa(p.name, '이', '가')} 들어가지 않습니다. ${bits.length ? `회전해도 ${bits.join(' · ')} 부족합니다. ` : ''}넉넉한 연주 공간을 위해 추천 외경 ${fmt(rec.w)} × ${fmt(rec.d)}이 필요합니다.`;
+    msg = `지금 내경 ${fmt(inner.w)} × ${fmt(inner.d)}에는 ${p.name}${sizeTxt}${josa(p.name, '이', '가')} 들어가지 않습니다. ${bits.length ? `회전해도 ${bits.join(' · ')} 부족합니다. ` : ''}넉넉한 연주 공간을 위해 추천 외경 ${fmt(target.w)} × ${fmt(target.d)}이 필요합니다.`;
   } else if (sp.status === 'narrow'){
     const clearTxt = `벽과 여유가 ${Math.max(0, Math.round(sp.minClear * 1000))}mm뿐입니다 — 딱 맞습니다.`;
-    msg = recGrow
-      ? `들어가지만 ${clearTxt} 문 여닫이·의자 공간까지 두려면 외경 ${fmt(rec.w)} × ${fmt(rec.d)}을 권합니다.`
-      : `들어가지만 ${clearTxt} 규격은 충분하니 악기를 가운데 쪽으로 조금 옮겨 주세요.`;
+    msg = !recGrow
+      ? `들어가지만 ${clearTxt} 규격은 충분하니 악기를 가운데 쪽으로 조금 옮겨 주세요.`
+      : (guardValue
+          ? `들어가지만 ${clearTxt} 더 넓히면 문 여닫이·의자 공간이 남습니다. 다만 천장 원장을 넘는 규격이라 아래처럼 두 안으로 나뉩니다.`
+          : `들어가지만 ${clearTxt} 문 여닫이·의자 공간까지 두려면 외경 ${fmt(target.w)} × ${fmt(target.d)}을 권합니다.`);
   } else if (sp.doorHit && (lab.edit || state.open)){
     msg = `문 여닫이 90° 반경과 겹칩니다. 문 쪽에서 조금 안쪽으로 옮겨 주세요.`;
   } else if (sp.personGap < 0.03){
     msg = `사람이 벽에 닿습니다. 가운데 쪽으로 조금 옮겨 주세요.`;
   } else if (sp.status === 'ok'){
-    msg = `${nameJosa('은', '는')} 들어갑니다${idealGrow ? ` — 의자 뒤 여유를 넉넉히 두려면 외경 ${fmt(idealOuter.w)} × ${fmt(idealOuter.d)}(내경 ${fmt(idealInner.w)} × ${fmt(idealInner.d)})을 권합니다.` : '. 지금 규격이면 여유가 충분합니다.'}`;
+    msg = !idealGrow
+      ? `${nameJosa('은', '는')} 들어갑니다. 지금 규격이면 여유가 충분합니다.`
+      : (guardValue
+          ? `${nameJosa('은', '는')} 들어갑니다. 의자 뒤 여유를 더 두려면 외경 ${fmt(guard.ample.w)} × ${fmt(guard.ample.d)}까지 키울 수 있지만, 천장 원장을 이어 붙이는 구간이라 아래 두 안으로 비교해 드립니다.`
+          : `${nameJosa('은', '는')} 들어갑니다 — 의자 뒤 여유를 넉넉히 두려면 외경 ${fmt(idealOuter.w)} × ${fmt(idealOuter.d)}(내경 ${fmt(idealInner.w)} × ${fmt(idealInner.d)})을 권합니다.`);
   } else {
     msg = `${nameJosa('은', '는')} 지금 내경에서 여유롭습니다. 의자 뒤 여유 300mm까지 계산한 값입니다.`;
   }
-  const recBtn = (sp.status === 'blocked' || sp.status === 'narrow')
+  const recBtn = guard ? '' : ((sp.status === 'blocked' || sp.status === 'narrow')
     ? (recGrow ? `<button type="button" class="lab-rec" data-lab-rec="1">추천 외경으로 키우고 배치하기 <span aria-hidden="true">${fmt(rec.w)} × ${fmt(rec.d)} →</span></button>` : '')
     : ((sp.status === 'ok' && idealGrow)
         ? `<button type="button" class="lab-rec ghost" data-lab-rec="ideal">여유 있게: 외경 ${fmt(idealOuter.w)} × ${fmt(idealOuter.d)}으로 키우기</button>`
-        : '');
+        : ''));
+  const planBlock = guard ? labSplitPlanHTML(guard) : '';
   const gaps = (lab.pos && sp.clear)
     ? `<div class="lab-gaps" aria-label="장비 기준 벽 여유">
         <span>앞 <b>${labFmtGap(sp.clear.front)}</b></span>
@@ -8981,6 +9128,7 @@ function labUpdateCard(){
     <p class="lab-fit-n">${msg}</p>
     ${sp.status === 'blocked' ? '' : gaps}
     ${sp.status === 'blocked' ? '' : `<p class="lab-free">배치 기준 실제 남는 바닥 <b>${sp.freeArea.toFixed(2)}㎡</b> · 여유 ${sp.freePct}%</p>`}
+    ${planBlock}
     ${recBtn}
   `;
   const hud = $('#labHud');
@@ -9130,6 +9278,60 @@ function labApplyRecommend(mode){
   }, 60);
 }
 
+/* [두 안 중 하나로 적용] — 카드의 규격을 그대로 넣고 규격·금액·3D를 갱신합니다.
+   가성비 안은 지금보다 한 축이 작을 수 있으므로(2,500→2,400) 줄이는 방향도 받습니다. */
+function labApplyPlan(pair){
+  if (!pair) return;
+  const bits = String(pair).split(',');
+  const w = Math.round(+bits[0] || 0), d = Math.round(+bits[1] || 0);
+  if (!w || !d) return;
+  const fit = fitDims(w, d);
+  if (fit.w === state.w && fit.d === state.d){ labUpdateCard(); return; }
+  state.w = fit.w; state.d = fit.d;
+  syncUI();
+  rebuild();
+  setTimeout(() => {
+    labUpdateCard();
+    showToast(`외경 ${fmt(state.w)} × ${fmt(state.d)}으로 적용했습니다`);
+  }, 60);
+}
+
+/* [짧은 변 2,400mm로 맞추기] — 분할 안내 줄의 버튼. 짧은 축만 내립니다. */
+function labFitShortSide(){
+  const value = labValueOuter({ w: state.w, d: state.d });
+  labApplyPlan(`${value.w},${value.d}`);
+}
+
+/* [사이즈 − / + 스텝] — 슬라이더 옆 버튼. 10cm 한 칸, 길게 누르면 연속 증감·가속.
+   슬라이더와 같은 길(state.w·d → syncUI → scheduleRebuild)로 들어갑니다. */
+function stepDim(axis, dir){
+  if (axis !== 'w' && axis !== 'd') return;
+  const m = modelMin();
+  const cur = axis === 'w' ? state.w : state.d;
+  const lo = axis === 'w' ? m.w : m.d;
+  const next = Math.min(3000, Math.max(lo, cur + dir * PSP.STEP));
+  if (next === cur) return;
+  if (axis === 'w') state.w = next; else state.d = next;
+  syncUI();
+  scheduleRebuild();
+}
+let stepHoldTimer = 0;
+function stopStepHold(){
+  if (stepHoldTimer){ clearTimeout(stepHoldTimer); stepHoldTimer = 0; }
+}
+function startStepHold(axis, dir){
+  stopStepHold();
+  stepDim(axis, dir);
+  const t0 = Date.now();
+  const tick = () => {
+    const elapsed = Date.now() - t0;
+    stepDim(axis, dir);
+    /* 0.7초까지 천천히, 그 뒤 두 단계로 가속 */
+    stepHoldTimer = setTimeout(tick, elapsed > 1500 ? 45 : elapsed > 700 ? 85 : 140);
+  };
+  stepHoldTimer = setTimeout(tick, 430);
+}
+
 function initLabUI(){
   const panelEl = $('#panelBody');
   const onClick = e => {
@@ -9274,6 +9476,17 @@ function initUnifiedUI(){
     if (inst){ labEnter(inst.dataset.labInst); labScrollIfTight(); return; }
     const rec = e.target.closest('[data-lab-rec]');
     if (rec){ labApplyRecommend(rec.dataset.labRec); return; }
+    /* 천장 원장 가드 — 두 안 중 하나로 바로 적용 */
+    const plan = e.target.closest('[data-lab-plan]');
+    if (plan){ labApplyPlan(plan.dataset.labPlan); return; }
+    /* 분할 안내 줄 — 짧은 변 2,400mm로 맞추기 */
+    if (e.target.closest('[data-split-fit]')){ labFitShortSide(); return; }
+    /* 사이즈 − / + — 포인터로 누르면 여기서 잡고, 키보드(Enter·Space)는 click(detail 0)으로 */
+    const stp = e.target.closest('[data-dim-step]');
+    if (stp){
+      if (!e.detail) stepDim(stp.dataset.dimStep, +stp.dataset.stepDir);
+      return;
+    }
     const hh = e.target.closest('[data-lab-h]');
     if (hh){ labSetHeight(+hh.dataset.labH); labSyncMotionButtons(); return; }
     const bg = e.target.closest('[data-lab-bg]');
@@ -9335,6 +9548,16 @@ function initUnifiedUI(){
     const head = e.target.closest('.xsec-h');
     if (head && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); xsecToggle(head.closest('.xsec')); }
   });
+  /* 사이즈 − / + 를 길게 누르면 10cm씩 연속으로 움직입니다 (모바일 드래그 대체) */
+  body.addEventListener('pointerdown', e => {
+    const stp = e.target.closest('[data-dim-step]');
+    if (!stp || stp.disabled) return;
+    e.preventDefault();
+    startStepHold(stp.dataset.dimStep, +stp.dataset.stepDir);
+  });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev =>
+    body.addEventListener(ev, stopStepHold));
+  window.addEventListener('blur', stopStepHold);
 
   /* 처음 상태 — 두 섹션은 접힌 채로 */
   document.querySelectorAll('.xsec').forEach(sec => xsecSet(sec, false));

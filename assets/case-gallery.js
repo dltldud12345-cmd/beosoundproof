@@ -165,6 +165,9 @@
       shot.setAttribute('role', 'button');
       shot.setAttribute('tabindex', '0');
       shot.setAttribute('aria-label', ((shot.querySelector('figcaption b') || {}).textContent || '시공사례') + ' 사진 크게 보기');
+      /* 이 카드는 이 갤러리가 맡는다 — index-beta 의 라이트박스(#lbox)가 같이 열려
+         X 를 두 번 눌러야 닫히던 문제 방지 (2026-12-09) */
+      shot.setAttribute('data-cg', '1');
 
       var count = data ? data.cuts.length : 1;
       if (count > 1) {
@@ -188,6 +191,7 @@
         renderDots();
         go(idx, true);
         openModal();
+        preloadAll();
       }
 
       shot.addEventListener('click', function (e) { e.preventDefault(); open(); });
@@ -208,6 +212,13 @@
         b.setAttribute('aria-label', (i + 1) + '번째 사진');
         b.addEventListener('click', function () { go(i); });
         elDots.appendChild(b);
+      });
+    }
+
+    /* 이 현장의 컷을 미리 받아 두어 넘길 때 빈 화면이 뜨지 않게 */
+    function preloadAll() {
+      cuts.forEach(function (c) {
+        if (c && c.src) { var im = new Image(); im.src = c.src; }
       });
     }
 
@@ -236,6 +247,11 @@
       elCount.innerHTML = '<b>' + (idx + 1) + '</b> / ' + cuts.length;
       elPrev.disabled = idx === 0;
       elNext.disabled = idx === cuts.length - 1;
+      /* 양옆 컷도 미리 받아 둔다 */
+      [idx - 1, idx + 1].forEach(function (n) {
+        var c = cuts[n];
+        if (c && c.src) { var im = new Image(); im.src = c.src; }
+      });
       Array.prototype.forEach.call(elDots.children, function (d, n) {
         d.setAttribute('aria-current', n === idx ? 'true' : 'false');
       });
@@ -270,8 +286,12 @@
     elClose.addEventListener('click', closeModal);
     elPrev.addEventListener('click', function () { go(idx - 1); });
     elNext.addEventListener('click', function () { go(idx + 1); });
+    /* 사진 바깥(스테이지 여백·상단 바)을 한 번 누르면 닫힘 — 모바일에선 셸이 화면을 꽉 채워도
+       사진 밖을 누르면 닫히게 (2026-12-09: X 한 번·바깥 한 번·Esc 한 번이면 모두 닫혀야 함) */
     modal.addEventListener('click', function (e) {
-      if (e.target === modal) closeModal();
+      if (tapMoved) return;   /* 스와이프 끝의 클릭은 닫기로 보지 않습니다 */
+      if (e.target.closest('.cg-close, .cg-arrow, .cg-dot, .cg-slide img, .cg-bottom')) return;
+      closeModal();
     });
 
     document.addEventListener('keydown', function (e) {
@@ -282,7 +302,7 @@
     });
 
     /* 좌우 스와이프 — 손가락·마우스 드래그 모두 */
-    var dragX = null, dragY = null, dragging = false;
+    var dragX = null, dragY = null, dragging = false, tapMoved = false;
     elStage.addEventListener('pointerdown', function (e) {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       if (cuts.length < 2) return;
@@ -305,6 +325,9 @@
       } else {
         go(idx);
       }
+      /* 스와이프 뒤에 따라오는 클릭은 '바깥 누르기'로 보지 않습니다 */
+      tapMoved = Math.abs(dx) > 8;
+      window.setTimeout(function () { tapMoved = false; }, 80);
       dragX = dragY = null;
     }
     elStage.addEventListener('pointerup', endDrag);
