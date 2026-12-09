@@ -4642,7 +4642,7 @@ function openContractModal(q){
       + '      <span class="qs-name">' + esc(q.customer_name || "성함 미기재") + '</span>'
       + '      <a class="qs-phone" href="tel:' + esc(phoneDigits) + '">' + esc(q.customer_phone || "연락처 없음") + '</a>'
       + '      <span class="stage-tag" data-st="' + st + '">' + stageLabel(st) + '</span>'
-      + '      <span class="prod-tag" data-prod-tag="' + esc(q.id) + '"' + (prodNow ? '' : ' hidden') + '>' + esc(prodText(prodNow)) + '</span>'
+      + '      <span class="prod-tag" data-prod-tag="' + esc(q.id) + '"' + (isNewTab && prodNow ? '' : ' hidden') + '>' + esc(prodText(prodNow)) + '</span>'
       + (catNow && catNow !== "신규" ? '      <span class="cat-tag" data-cat="' + esc(catNow) + '">' + esc(catNow) + '</span>' : '')
       + (promoOn ? '      <span class="promo-tag">📣 홍보 소재</span>' : '')
       + '    </div>'
@@ -4668,7 +4668,7 @@ function openContractModal(q){
       + simHtml
       + instHtml
       + moneyHtml
-      + siteBoxHtml
+      + (isNewTab ? siteBoxHtml : '')   /* 제작·현장은 신규 제작 탭 전용 — 이전설치 카드 하단에는 붙이지 않는다(2026-12-09 대표 지시) */
       + ((q.__noteOverride != null ? q.__noteOverride : pm.note) ? '<div class="memo-box"><b style="display:block;font-size:11px;color:#8A6A1F;margin-bottom:3px">📝 고객 추가 메모</b>' + linkify(q.__noteOverride != null ? q.__noteOverride : pm.note) + '</div>' : '')
       + (pm.listingUrl ? '<div class="memo-box"><b style="display:block;font-size:11px;color:#8A6A1F;margin-bottom:3px">🔗 매물 링크</b>' + linkify(pm.listingUrl) + '</div>' : '')
       + photosHtml
