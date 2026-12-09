@@ -169,7 +169,7 @@
       if (count > 1) {
         var badge = document.createElement('span');
         badge.className = 'cg-badge';
-        badge.innerHTML = SVG.stack + count + '컷';
+        badge.textContent = '사진 ' + count;
         var ph = shot.querySelector('.ph');
         if (ph) ph.appendChild(badge);
       }
