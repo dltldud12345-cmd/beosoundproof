@@ -50,6 +50,10 @@
     t.appendChild(pfLinks);
     if (!t.parentNode) panelBody.appendChild(t);
     else if (t.parentNode !== panelBody) panelBody.appendChild(t);
+    /* 링크가 문서에 다시 붙었으니 '지금 사양' 주소를 다시 계산하게 알린다
+       (configurator-beta.js — 이동 중에는 #ctaQuote 가 문서에서 떨어져 있어
+        사양이 빈 quote.html 로 남던 문제) */
+    window.dispatchEvent(new CustomEvent('beo:footmoved'));
   }
   /* 옵션 패널이 다시 그려져 tail 이 지워지면 곧바로 되붙인다 */
   if (window.MutationObserver) {

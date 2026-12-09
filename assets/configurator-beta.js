@@ -644,6 +644,9 @@ function simQueryStr(sp){
   sp = sp || simSpec();
   const q = new URLSearchParams();
   q.set('sim', '1');
+  /* 어느 시뮬레이터에서 왔는지 — 상담 신청서의 '3D에서 다시 보기'가
+     같은 시뮬레이터(configurator-beta)로 돌아가도록 (sv=b) */
+  q.set('sv', 'b');
   q.set('w', sp.w); q.set('d', sp.d);
   if (GRADE_Q[sp.model]) q.set('gr', GRADE_Q[sp.model]);
   q.set('da', sp.door); q.set('hg', sp.hg); q.set('lf', sp.sp);
@@ -1955,16 +1958,35 @@ function acNoteText(){
   return msg.join(' ');
 }
 
-/* ---- 원클릭 연동 — 지금 화면의 3D 조합 그대로 상담 신청서로 넘깁니다 ---- */
+/* ---- 원클릭 연동 — 지금 화면의 3D 조합 그대로 상담 신청서로 넘깁니다 ----
+   폰(767px 이하)에서는 configurator-mobile.js 가 '상담 신청서' 링크 묶음(.pf-links)을
+   옵션 스크롤 맨 아래로 옮겼다가 패널이 다시 그려질 때 되붙입니다. 그 사이에는
+   문서에서 잠깐 떨어져 있어 document.querySelector('#ctaQuote') 가 null 이 되고,
+   링크가 기본값(quote.html) 그대로 남아 사양이 하나도 안 넘어갔습니다(2026-12-09 검수).
+   → 노드를 한 번만 찾아 기억하고, 그 노드에 계속 href 를 씁니다. */
+let ctaQuoteEl = null;
+function ctaQuoteNode(){
+  const live = $('#ctaQuote');
+  if (live) ctaQuoteEl = live;                 // 문서에 있으면 그 노드를 쓴다
+  if (!ctaQuoteEl) ctaQuoteEl = document.getElementById('ctaQuote');
+  return ctaQuoteEl;                            // 잠깐 떨어져 있어도 기억한 노드에 쓴다
+}
 function syncCtaLinks(){
   const sp = simSpec();
-  const q = $('#ctaQuote');
+  const q = ctaQuoteNode();
   if (!q) return;
   /* '중앙등만 (요청 시)'은 라이브 견적서에 없는 베타 옵션이라 그때만 베타 견적(quote-beta)으로
      보냅니다. 그 밖의 조합은 지금처럼 라이브 quote.html 로. */
   const target = state.light === 'center' ? 'quote-beta.html' : 'quote.html';
   q.href = target + '?' + simQueryStr(sp);
 }
+/* 폰에서 링크 묶음이 옵션 패널로 옮겨졌다가 되돌아올 때마다 다시 맞춥니다
+   (configurator-mobile.js 가 옮긴 뒤 'beo:footmoved' 를 보냅니다) */
+window.addEventListener('beo:footmoved', syncCtaLinks);
+document.addEventListener('click', e => {
+  const a = e.target && e.target.closest ? e.target.closest('#ctaQuote') : null;
+  if (a) syncCtaLinks();
+}, true);
 
 /* ---- 색 대비 안내 ----------------------------------------------------------
    블랙·차콜 아트보드 + 화이트 계열 라인타공, 화이트·연베이지 아트보드 + 다크 계열
@@ -10253,6 +10275,12 @@ async function start(){
   reflEnabled = !/[?&]refl=0/.test(location.search);
   buildPanel();
   syncUI();
+  /* 폰에서는 '상담 신청서' 링크가 옵션 패널로 옮겨 다니며 잠깐 문서에서 빠집니다.
+     그때 syncUI 가 지나가면 사양이 빈 주소(quote.html)로 남으므로, 배치가 끝난 뒤
+     한 번 더 맞춰 둡니다. */
+  setTimeout(syncCtaLinks, 0);
+  setTimeout(syncCtaLinks, 450);
+  window.addEventListener('load', syncCtaLinks);
   initActions();
   initControls();
   initLabUI();

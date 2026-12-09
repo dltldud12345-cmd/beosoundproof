@@ -877,6 +877,9 @@
           <label class="sw"><input type="radio" name="slat" value="008 다크 월넛"><span class="tile"><span class="c wood" style="--c:#3B302B"></span><span class="nm"><em>008</em><b>다크 월넛</b></span></span></label>
           <label class="sw wide"><input type="radio" name="slat" value="상담 후 결정"><span class="tile"><span class="nm"><b>상담 후 결정</b></span></span></label>
         </div>
+        <div class="chips" id="slat2-chips" style="margin-top:8px">
+          <label class="chip"><input type="checkbox" name="slat2" value="라인타공 추가 1면"><span>라인타공 추가 1면 <em>(+120,000원)</em></span></label>
+        </div>
         <p class="hint">바닥에서 천장까지 세로로 파인 <b>라인타공</b> 마감입니다. 번호(<b>001~008</b>)로 실물 자재표와 똑같이 맞춰 두었으니, 상담 때 번호로 말씀해 주셔도 됩니다.</p>
       </div>
 
@@ -1767,6 +1770,7 @@
     lines.push("[문] " + hinge);
     lines.push("[아트보드 3면] " + board);
     lines.push("[라인타공 1면] " + slat);
+    if (checkedList("slat2").length) lines.push("[라인타공 추가 1면] 적용");
     lines.push("[조명] " + light);
     lines.push("[중앙등] " + cen);
     if (wins.length) lines.push("[창문] " + wins.join(", "));
@@ -1781,6 +1785,12 @@
     if (floorTxt) lines.push("[층수·엘리베이터] " + floorTxt);
     if (when) lines.push("[희망 시기] " + when);
     if (pays.length) lines.push("[결제·증빙] " + pays.join(", "));
+    /* 접수 화면에 보인 금액을 함께 남긴다 — admin.html 대표 승인 패널이 사양 자동 산출과
+       나란히 보여 주고, 어긋나면 바로 보이게 (2026-12-09) */
+    var bpTotalEl = $("bp-total");
+    var bpTotalTxt = bpTotalEl ? String(bpTotalEl.textContent || "").replace(/\s+/g, "").trim() : "";
+    var bpNum = Number((bpTotalTxt.match(/[0-9,]+/) || [""])[0].replace(/,/g, ""));
+    if (bpNum > 0) lines.push("[예상 견적] " + bpTotalTxt + " (부가세 포함)");
     var memo = lines.join("\n");
     if (memoText) memo += "\n\n" + memoText;
     if (memo.length > 2000) memo = memo.slice(0, 2000);
@@ -1996,6 +2006,10 @@
     }
     if (checked("light") === "레일등 ㄷ자 (3면)") {
       out.push({ label: "레일등 ㄷ자 (3면)", amount: 100000 });
+    }
+    /* 라인타공 추가 1면 — 기본 1면 외 한 면 더 (admin PS_OPTS · 3D OPT_PRICE 와 같은 값) */
+    if (checkedList("slat2").length) {
+      out.push({ label: "라인타공 추가 1면", amount: 120000 });
     }
     if (checkedList("fire").length) out.push({ label: "방염 자재", amount: 220000 });
     if (g === "double" && checkedList("vib").length) {
@@ -2365,10 +2379,12 @@
     return false;
   }
 
-  /* 등급(gr)과 규격(w·d)은 따로 넘어온다 — 각자 그 칸만 고른다 */
+  /* 등급(gr)과 규격(w·d)은 따로 넘어온다 — 각자 그 칸만 고른다.
+     3D '커스텀' 진입은 등급을 보내지 않는데, 3D 화면도 그때 슈퍼싱글 기준으로 계산하므로
+     신청서도 같은 등급을 골라 두어야 금액이 어긋나지 않는다. */
   var GQ = { single: "ss", plus: "ssp", double: "double", ss: "ss", ssp: "ssp", db: "double" };
-  var gr = GQ[q.get("gr") || ""];
-  if (gr) pickRadio("grade", gr);
+  var gr = GQ[q.get("gr") || ""] || "ss";
+  pickRadio("grade", gr);
 
   var w = parseInt(q.get("w"), 10), d = parseInt(q.get("d"), 10);
   if (w && d) {
@@ -2401,19 +2417,39 @@
   }
 
   var lm = q.get("lm");
-  pickRadio("light", lm === "rail_u" ? "레일등 ㄷ자 (3면)" : (lm === "rail" ? "레일등" : "COB 매립등 2구 (주백색 4000K)"));
+  var LM = { rail_u: "레일등 ㄷ자 (3면)", rail: "레일등", center: "중앙등만 (요청 시)", cob: "COB 매립등 2구 (주백색 4000K)" };
+  if (lm) pickRadio("light", LM[lm] || LM.cob);
   pickRadio("cen", q.get("lt") === "6500" ? "주광색 (6500K)" : "주백색 (4000K)");
 
   var WIN = {
     "600x800": "벽면 시창 (600×800)",
     "800x800": "벽면 시창 (800×800)",
     "1200x800": "벽면 시창 (1,200×800)",
-    "double1200": "이중창 (1,200×800)"
+    "double1200": "이중창 (1,200×800)",
+    "casement": "캐스먼트창 (600×600)"
   };
   var ws = q.get("ws");
   if (ws && WIN[ws]) setChk("win", WIN[ws]);
   if (q.get("pj") === "in") setChk("opt", "천장 프로젝트창 (시스템에어컨 연동)");
-  if (q.get("iso") === "1") setChk("vib", "바닥 방진·고출력 옵션 (현장 여건별 상담 확정)");
+
+  /* 방염·바닥 방진·라인타공 추가 1면 — 3D에서 켠 옵션은 금액까지 같은 값으로 넘어옵니다 */
+  var fm = q.get("fm") === "1";
+  if (fm) setChk("fire", "적용");
+  var fv = q.get("fv") === "1" || q.get("iso") === "1";   /* fv=3D 베타 · iso=라이브 3D */
+  if (fv) setChk("vib", "바닥 방진·고출력 옵션 (현장 여건별 상담 확정)");
+  var sl2Wall = q.get("sl2") || "";
+  if (sl2Wall) setChk("slat2", "라인타공 추가 1면");
+
+  /* 룸 어쿠스틱 — 3D는 금액을 내지 않고(비앤비 출시 예정) 구성만 넘깁니다. 메모로만 전달 */
+  var acp = q.get("acp") || "";
+  var ACPKG = { value: "실속 패키지", studio: "스튜디오 풀 패키지", custom: "직접 선택" };
+
+  /* 운송 — 3D는 구간 키(metro·near·mid·far·far2)로 넘깁니다. 키가 없으면 3D 기본값(수도권)
+     이므로 3D 화면의 금액과 같은 기준(운송 0원)으로 맞춰 둡니다. */
+  var SHIPNAME = { metro: "수도권", near: "근거리", mid: "중거리", far: "원거리", far2: "초원거리" };
+  var shKey = q.get("sh") || "metro";
+  var shName = SHIPNAME[shKey] || "수도권";
+  pickRadio("region", shName);
 
   /* 한 줄 요약 — 지금 무엇이 넘어왔는지 눈으로 확인 */
   var WALL = { left: "좌측", back: "후면", right: "우측" };
@@ -2421,11 +2457,14 @@
   if (w && d) bits.push(w.toLocaleString("ko-KR") + "×" + d.toLocaleString("ko-KR"));
   if (bb) bits.push(bb);
   if (sl) bits.push(sl + (q.get("lf") ? "·" + (WALL[q.get("lf")] || "") : ""));
-  bits.push(lm === "rail_u" ? "레일등 ㄷ자(3면)" : (lm === "rail" ? "레일등" : "COB 2구"));
+  bits.push(lm === "rail_u" ? "레일등 ㄷ자(3면)" : (lm === "rail" ? "레일등" : (lm === "center" ? "중앙등만" : "COB 2구")));
   if (q.get("fl")) bits.push(q.get("fl"));
-  if (ws && WIN[ws]) bits.push(ws === "double1200" ? "이중창" : "시창");
+  if (ws && WIN[ws]) bits.push(ws === "double1200" ? "이중창" : (ws === "casement" ? "여닫이창" : "시창"));
   if (q.get("pj") === "in") bits.push("프로젝트창");
-  if (q.get("iso") === "1") bits.push("바닥 방진·고출력");
+  if (fm) bits.push("방염");
+  if (fv) bits.push("바닥 방진·고출력");
+  if (sl2Wall) bits.push("라인타공 2면");
+  bits.push("운송 " + shName);
 
   var form = document.getElementById("q-form");
   if (form) {
@@ -2433,7 +2472,7 @@
     note.className = "simnote";
     note.innerHTML = '<b>3D 시뮬레이터에서 넘어온 사양입니다</b>' +
       '<span>' + bits.filter(Boolean).join(" · ") + '</span>' +
-      '<a href="configurator.html?' + q.toString() + '">3D에서 다시 보기</a>';
+      '<a href="' + (q.get("sv") === "b" ? "configurator-beta.html" : "configurator.html") + '?' + q.toString() + '">3D에서 다시 보기</a>';
     note.style.cssText = "display:grid;gap:4px;margin:0 0 12px;padding:13px 15px;border-radius:14px;" +
       "background:#F4F0E7;border:1px solid #E5DFD4;font-size:12px;line-height:1.5;color:#4F585F";
     note.querySelector("b").style.cssText = "font-size:13px;font-weight:800;color:#14171A;letter-spacing:-.02em";
@@ -2447,9 +2486,14 @@
   if (memo && !memo.value.trim()) {
     var line = [];
     if (q.get("fl")) line.push("마루 " + q.get("fl"));
+    if (q.get("mo")) line.push("몰딩 " + q.get("mo"));
     if (sl) line.push("라인타공 " + sl + (q.get("lf") ? "(" + (WALL[q.get("lf")] || "") + " 벽)" : ""));
+    if (sl2Wall) line.push("라인타공 추가 1면(" + (WALL[sl2Wall] || sl2Wall) + " 벽)");
     if (ws && WIN[ws]) line.push("시창 위치 " + (WALL[q.get("wn")] || "좌측") + " 벽");
     if (q.get("da")) line.push("문 위치 " + ({ left: "좌측 구석", center: "가운데", right: "우측 구석" }[q.get("da")] || ""));
+    line.push("운송 " + shName);
+    if (acp) line.push("룸 어쿠스틱 " + (ACPKG[acp] || acp) +
+      "(베이스트랩 " + (q.get("acb") || 0) + " · 디퓨저 " + (q.get("acd") || 0) + " · 클라우드 " + (q.get("acc") || 0) + ") · 금액은 상담 시 안내");
     line.push("3D에서 고른 사양 그대로 접수");
     memo.value = line.filter(Boolean).join(" · ");
   }
