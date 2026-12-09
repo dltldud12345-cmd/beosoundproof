@@ -3702,9 +3702,9 @@ function buildRoomCyclorama(parent){
 function roomSkyTexture(){
   const c = cv2d(96, 128), g = c.getContext('2d');
   const grad = g.createLinearGradient(0, 0, 0, 128);
-  grad.addColorStop(0, '#DDE8F1');
-  grad.addColorStop(0.52, '#F1EFE5');
-  grad.addColorStop(1, '#FFF3DC');
+  grad.addColorStop(0, '#C6D9E8');
+  grad.addColorStop(0.52, '#E4ECEE');
+  grad.addColorStop(1, '#F8EBD2');
   g.fillStyle = grad; g.fillRect(0, 0, 96, 128);
   g.globalAlpha = 0.10; g.fillStyle = '#FFFFFF';
   for (let i = 0; i < 4; i++) g.fillRect(0, 34 + i * 22, 96, 5);
@@ -3777,7 +3777,7 @@ function buildRoomProps(parent){
   const WW = 1.95, WH = 1.32, sill = 0.98, cy = sill + WH / 2;
   /* 창틀 안쪽 어두운 홈 — 창이 벽에 파인 깊이를 만듭니다 */
   win.add(new THREE.Mesh(new THREE.BoxGeometry(WW + 0.06, WH + 0.06, 0.14),
-    stdMat({ color: 0x6D5C48, roughness: 0.95 })).translateY(cy).translateZ(-0.08));
+    stdMat({ color: 0x554738, roughness: 0.95 })).translateY(cy).translateZ(-0.08));
   /* 창 너머 하늘 */
   const sky = new THREE.Mesh(new THREE.PlaneGeometry(WW - 0.02, WH - 0.02),
     new THREE.MeshBasicMaterial({ map: roomSkyTexture(), toneMapped: false }));
@@ -3803,7 +3803,7 @@ function buildRoomProps(parent){
   const halo = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 3.2),
     new THREE.MeshBasicMaterial({
       map: roomHaloTexture(), transparent: true, depthWrite: false,
-      blending: THREE.AdditiveBlending, opacity: 0.55, toneMapped: false
+      blending: THREE.AdditiveBlending, opacity: 0.34, toneMapped: false
     }));
   halo.position.set(0, cy + 0.1, -0.02);
   halo.renderOrder = -9;
