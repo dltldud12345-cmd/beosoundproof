@@ -41,12 +41,14 @@ const OPT_PRICE = {
 };
 /* 창 종류(state.window) → 옵션 키 */
 const WIN_OPT = { none:'', '600x800':'win600', '800x800':'win800', '1200x800':'win1200', double1200:'dblwin', casement:'casement' };
-/* 운송 4구간 — 김포(구래동) 출발 편도 거리 기준 (2026-11-28 대표 확정) */
+/* 운송 5구간 — 김포(구래동) 출발 편도 거리 기준
+   (2026-12-09 대표 확정: 220km~ 를 원거리 220~300km · 초원거리 300km~ 로 분리) */
 const SHIP = [
-  { v:'metro', label:'수도권',        sub:'~60km · 서울·인천·경기',        add:0 },
-  { v:'near',  label:'천안·춘천·충북', sub:'60~130km',                    add:200000 },
-  { v:'mid',   label:'강릉·충남·전북·경북', sub:'130~220km',               add:300000 },
-  { v:'far',   label:'전남·경남·부산', sub:'220km~ · 제주는 별도 협의',     add:400000 }
+  { v:'metro', label:'수도권',   sub:'~60km · 서울·인천·경기',           add:0 },
+  { v:'near',  label:'근거리',   sub:'60~130km · 천안·춘천·충북',        add:200000 },
+  { v:'mid',   label:'중거리',   sub:'130~220km · 강릉·충남·전북·경북',   add:300000 },
+  { v:'far',   label:'원거리',   sub:'220~300km · 대구',                 add:400000 },
+  { v:'far2',  label:'초원거리', sub:'300km~ · 광주·전남·경남·부산·울산', add:500000 }
 ];
 
 /* ============================ [2] 옵션 정의 ============================ */
@@ -472,6 +474,9 @@ function fitDims(w, d, model){
    필수(자동 선택)이고, 그 미만은 COB 매립등 2구가 기본(레일등 선택 가능).
    2026-11-28 대표님 확정 — blueprint.html 과 같은 기준(finOf · 양 끝 벽 두께)을 씁니다. */
 const LIGHT_RAIL_MIN_MM = 2100;
+/* 레일등 ㄷ자(3면) 최소 사이즈 — 짧은 변이 이보다 짧으면 3면 레일이 너무 좁아 고를 수 없습니다
+   (2026-12-09 대표 지시: "레일등 3면 적용 최소사이즈 있어야하나? 너무 좁은데 그거 고르면") */
+const RAIL_U_MIN_SHORT_MM = 2000;
 const FIN_MM = 110;          // 외벽 액자틀 두께 (blueprint CFG.FIN)
 let lightAuto = true;   // 지금 조명 선택이 규격 때문에 자동으로 정해진 것인지(사용자가 누르면 false)
 
@@ -530,6 +535,19 @@ function slatLineLen(){
   return Math.max(300, outer - fin(ends[0]) - fin(ends[1]));
 }
 function railRequired(){ return slatLineLen() >= LIGHT_RAIL_MIN_MM; }
+/* 지금 치수에서 3면 레일등을 고를 수 있는지 — 짧은 변(가로·세로 중 작은 쪽) 기준 */
+function railUAllowed(w, d){
+  return Math.min(w == null ? state.w : w, d == null ? state.d : d) >= RAIL_U_MIN_SHORT_MM;
+}
+/* 이미 3면 레일등을 골랐는데 치수가 줄어 못 쓰게 되면 기본 조명으로 되돌립니다.
+   railRequired()가 참이면 syncUI의 enforceLightRule이 레일등으로 다시 맞춥니다. */
+function guardRailU(notify){
+  if (state.light !== 'rail_u' || railUAllowed()) return false;
+  state.light = railRequired() ? 'rail' : 'cob4000';
+  lightAuto = true;
+  if (notify) showToast('짧은 변이 2,000mm 미만이라 레일등 ㄷ자(3면)를 해제했습니다.');
+  return true;
+}
 function defaultLight(){ return railRequired() ? 'rail' : 'cob4000'; }
 /* 레일 길이 — blueprint 와 같이 내부 길이로 1m / 1.5m / 2m 를 자동 추천하고,
    내부보다 길면 줄인다. 스팟 헤드는 레일 500mm 당 1개(1m 2개 · 1.5m 3개 · 2m 4개). */
@@ -673,6 +691,8 @@ function assignSpec(sp){
   if (state.window !== 'none' && state.winPos === state.slatPos){
     state.winPos = FREE_ORDER.find(w => w !== state.slatPos) || 'left';
   }
+  /* 링크·저장값으로 들어온 조합도 같은 기준 — 짧은 변 2,000mm 미만이면 3면 레일등은 쓰지 않는다 */
+  guardRailU(false);
 }
 function applySpec(sp){ assignSpec(sp); syncUI(); rebuild(); }
 
@@ -787,7 +807,7 @@ function posBlock(kind){
 function buildPanel(){
   const optRow = (k, title, sub, badgeKey) => `
       <div class="opt-row">
-        <div class="otx"><b>${title}</b><small>${sub}</small></div>
+        <div class="otx"><b>${title}</b><small data-opt-sub="${k}">${sub}</small></div>
         <span class="opt-badge" data-opt-price="${badgeKey || k}"></span>
         <button type="button" class="switch" data-opt-toggle="${k}" role="switch" aria-checked="false" aria-label="${title}"><i aria-hidden="true"></i></button>
       </div>`;
@@ -1065,6 +1085,7 @@ function onPanelClick(e){
       state.w = fit.w; state.d = fit.d;
       /* 등급을 바꾸면 그 등급에 없는 옵션은 끕니다 (바닥 방진은 더블 전용) */
       if (m.id !== 'db') state.floorvib = false;
+      guardRailU(true);
       syncUI(); rebuild();
       showToast(`${m.name} ${fmt(state.w)} × ${fmt(state.d)}`);
     }
@@ -1106,6 +1127,10 @@ function onPanelClick(e){
       return;
     }
     if (k === 'railu'){
+      if (state.light !== 'rail_u' && !railUAllowed()){
+        showToast('3면 레일등은 짧은 변 2,000mm 이상부터 선택할 수 있습니다.');
+        return;
+      }
       if (state.light === 'rail_u'){ state.light = railRequired() ? 'rail' : 'cob4000'; }
       else { state.light = 'rail_u'; lightAuto = false; }
       syncUI(); rebuild();
@@ -1180,6 +1205,7 @@ function onPanelClick(e){
       Object.assign(state, p.set);
       /* 프리셋도 조합의 아트보드 색에 맞춰 몰딩을 맞춥니다 (2026-12-05 A안) */
       state.molding = moldForArtboard(state.artboard);
+      guardRailU(true);
       syncUI(); rebuild();
     }
     return;
@@ -1189,7 +1215,7 @@ function onPanelClick(e){
   const { group, value } = btn.dataset;
   if (group === 'model'){
     const m = MODELS.find(x => x.id === value);
-    if (m){ state.model = m.id; state.w = m.w; state.d = m.d; syncUI(); rebuild(); }
+    if (m){ state.model = m.id; state.w = m.w; state.d = m.d; guardRailU(true); syncUI(); rebuild(); }
     return;
   }
   if (group === 'slatPos' || group === 'winPos'){
@@ -1225,6 +1251,14 @@ function onPanelClick(e){
   }
   else if (group === 'project') state.project = value;
   else state[group] = value;
+  /* 레일등 ㄷ자(3면)는 짧은 변 2,000mm 이상에서만 — 조명 세그에서 눌러도 같이 막는다 */
+  if (group === 'light' && value === 'rail_u' && !railUAllowed()){
+    state.light = railRequired() ? 'rail' : 'cob4000';
+    lightAuto = true;
+    syncUI(); rebuild();
+    showToast('3면 레일등은 짧은 변 2,000mm 이상부터 선택할 수 있습니다.');
+    return;
+  }
   /* 몰딩 자동 연동 — 마지막에 고른 자재 색을 따릅니다 (부스 전체 1종, 2026-12-05 대표 승인 A안) */
   if (group === 'artboard') state.molding = moldForArtboard(value);
   else if (group === 'slat') state.molding = moldForSlat(value);
@@ -1248,6 +1282,7 @@ function onSlide(e){
   const w = fit.w, d = fit.d;
   /* 치수 슬라이더는 치수만 바꾼다 — 등급은 사용자가 등급 버튼으로 고른 값을 그대로 둔다 */
   state.w = w; state.d = d;
+  guardRailU(true);
   syncUI();
   scheduleRebuild();
 }
@@ -1405,6 +1440,8 @@ function optAmountOf(k, dim){
 
 /* ---- UI 동기화 ---- */
 function syncUI(){
+  /* 레일등 ㄷ자(3면)는 짧은 변 2,000mm 이상에서만 — 줄어들었으면 먼저 되돌린다 */
+  guardRailU(false);
   /* 라인타공 면 내부 2,100mm 이상이면 레일등 필수 */
   enforceLightRule();
   syncPhotoOutHinge();
@@ -1682,6 +1719,18 @@ function syncEstimate(){
     b.setAttribute('aria-checked', sw[k] ? 'true' : 'false');
     b.setAttribute('aria-disabled', (k === 'floorvib' && state.model !== 'db') ? 'true' : 'false');
   });
+  /* 레일등 ㄷ자 — 짧은 변 2,000mm 미만이면 옵션 줄을 잠그고 이유를 부제에 적는다 */
+  const railuOff = !railUAllowed();
+  const railuRow = panel.querySelector('[data-opt-toggle="railu"]');
+  if (railuRow){
+    railuRow.setAttribute('aria-disabled', railuOff ? 'true' : 'false');
+    const rowEl = railuRow.closest('.opt-row');
+    if (rowEl) rowEl.classList.toggle('is-off', railuOff);
+    const subEl = panel.querySelector('[data-opt-sub="railu"]');
+    if (subEl) subEl.textContent = railuOff
+      ? '짧은 변 2,000mm 이상부터 · 벽 안쪽 400 이격'
+      : '문 쪽을 뺀 3면 · 벽 안쪽 400 이격';
+  }
 
   /* 운송 구간 */
   panel.querySelectorAll('[data-ship]').forEach(b => {
@@ -9745,6 +9794,7 @@ function stepDim(axis, dir){
   const next = Math.min(3000, Math.max(lo, cur + dir * PSP.STEP));
   if (next === cur) return;
   if (axis === 'w') state.w = next; else state.d = next;
+  guardRailU(true);
   syncUI();
   scheduleRebuild();
 }
