@@ -606,6 +606,7 @@
           <button data-v="center" aria-pressed="true">가운데</button>
           <button data-v="right" aria-pressed="false">우측</button>
         </div>
+        <p class="note-small" id="doorPosNote" hidden></p>
       </div>
       <div class="field"><label>문 경첩 <span class="hint">문 밖에서 볼 때</span></label>
         <div class="seg" id="doorHinge">
@@ -1042,6 +1043,7 @@ function buildModel(inp){
   const LSPLIT = inp.lenSplit === 'max' ? 'max' : 'even';
   const dw = +inp.doorW, dh = +inp.doorH;
   const doorSide = inp.doorSide, doorAlign = inp.doorAlign;
+  const doorPos = (inp.doorPos===null || inp.doorPos===undefined || inp.doorPos==='') ? null : +inp.doorPos;   // 실측 문 자리(부스 좌측 끝 → 문 왼쪽)
   const doorHinge = inp.doorHinge==='left' ? 'left' : 'right';   // 문 밖에서 볼 때 경첩 쪽
   const innerW = Math.max(0, W-CFG.FIN*2), innerD = Math.max(0, D-CFG.FIN*2);   // 내부 유효
   /* --- 시창 규격 : 없음 / 600×800(기본) / 800×800(검사시창) / 1200×800 ---
@@ -1277,6 +1279,11 @@ function buildModel(inp){
     return [dblFaces.indexOf(k0)>=0 ? CFG.FIN : 0, dblFaces.indexOf(k1)>=0 ? CFG.FIN : 0];
   })();
   const doorRaw = (sd, al) => {
+    /* 방 꽉 채우기에서 온 실측 문 자리 — 3단 정렬보다 우선 (스팬 좌표로 환산) */
+    if(doorPos !== null && sd.k === doorSide){
+      const base = (sd.off || 0) + (sd.ins0 !== undefined ? sd.ins0 : (sd.len - sd.span)/2);
+      return doorPos - base;
+    }
     const a = al || doorAlign;
     return a==='right' ? sd.span-dw : (a==='center' ? (sd.span-dw)/2 : 0);
   };
@@ -1495,10 +1502,26 @@ function buildModel(inp){
         : (endsK[0] === lineFace);                   // 문이 그 면에 서면 예전처럼 라인타공 쪽
       if(!isDoor && arr.length > 1 && residFirst) arr.reverse();
       if(isDoor){
-        const before = doorAlign==='center' ? Math.ceil(arr.length/2) : (doorAlign==='right' ? arr.length : 0);
-        arr.slice(0,before).forEach(put);
-        put({w:dw, kind:'door', note:'문 개구부'});
-        arr.slice(before).forEach(put);
+        if(doorPos !== null){
+          /* 방 꽉 채우기에서 넘어온 실측 자리 — 3단 정렬 대신 그 자리에서 면을 나눈다 */
+          const dAt = doorClamp(s, doorAlign);
+          const regs = [];
+          if(dAt > 0.5) regs.push({a:0, b:dAt});
+          if(dAt + dw < s.span - 0.5) regs.push({a:dAt+dw, b:s.span});
+          const nf = [];
+          regs.forEach(r=>{
+            let aa = r.a;
+            modSplit(r.b - r.a).forEach(b=>{ nf.push({w:b.w, kind:b.kind, at:aa}); aa += b.w; });
+          });
+          nf.push({w:dw, kind:'door', at:dAt, note:'문 개구부'});
+          nf.sort((x,y)=> x.at-y.at);
+          nf.forEach(p=>{ fixed.push(p); a = Math.max(a, p.at + p.w); });
+        } else {
+          const before = doorAlign==='center' ? Math.ceil(arr.length/2) : (doorAlign==='right' ? arr.length : 0);
+          arr.slice(0,before).forEach(put);
+          put({w:dw, kind:'door', note:'문 개구부'});
+          arr.slice(before).forEach(put);
+        }
       } else arr.forEach(put);
     }
     /* 더블 — 문이 안쪽 내벽 110 을 먹는 자리면(벽 끝에 붙은 문) 110 만큼 띄워
@@ -2314,7 +2337,7 @@ function buildModel(inp){
   ].map(o=>Object.assign(o,{lens: o.ceil? splitCeilLen(o.length) : splitLen(o.length, LSPLIT)}));
 
   return {
-    inp, W, D, H, MOD, JOINT, JOINT_IN, CEIL_2PLY, CEIL_LONG, dw, dh, fillH, sides, opp, doorSide, doorAlign, usedAlign, doorHinge, sideName,
+    inp, W, D, H, MOD, JOINT, JOINT_IN, CEIL_2PLY, CEIL_LONG, dw, dh, fillH, sides, opp, doorSide, doorAlign, usedAlign, doorHinge, doorPos, sideName,
     /* 등급별 벽체 구성 — 평면도·단면도·자재표가 같은 값을 본다 */
     wallCfg: { air: AIR_T, inT: IN_T, outT: CFG.FIN, total: CFG.FIN + AIR_T + IN_T,
                gap: AIR_T > 0, label: grade === 'double' ? '110 + 30 + 80 = 220' : (gradeDef.faces.length ? '110 + 110 = 220' : '110') },
@@ -7489,6 +7512,7 @@ function readInputs(){
     doorSide: state.doorSide || 'front',
     doorAlign: state.doorAlign || 'center',
     doorHinge: state.doorHinge || 'right',
+    doorPos: (state.doorPos===undefined || state.doorPos===null || state.doorPos==='') ? null : +state.doorPos,
     grade: state.grade || 'single',
     winSpec: state.winSpec || 'none',
     winCount: +$('#winCount').value || 1,
@@ -7895,8 +7919,16 @@ function render(){
   const pSum = $('#panelSum');
   if(pSum) pSum.textContent = m.W+'×'+m.D+'×'+m.H+' · '+m.gradeName+' · 문 '+m.sideName[m.doorSide];
 
-  // persist
-  try{ localStorage.setItem('beo-blueprint', JSON.stringify(inp)); }catch(e){}
+  /* 방 꽉 채우기에서 실측 문 자리가 넘어온 경우 — 3단 정렬 대신 그 자리로 그렸다고 알린다 */
+  const dpNote = $('#doorPosNote');
+  if(dpNote){
+    const has = (m.doorPos !== null && m.doorPos !== undefined);
+    dpNote.hidden = !has;
+    if(has) dpNote.innerHTML = '실측 문 자리 <b>' + Math.round(m.doorPos) + ' ㎜</b> (부스 왼쪽 끝 → 문 왼쪽)로 그렸습니다 — 방 꽉 채우기에서 넘어온 값';
+  }
+
+  // persist — 실측 문 자리는 URL로만 넘기고 기기 저장에는 남기지 않는다(다음 기본 도면이 밀리지 않게)
+  try{ const keep = Object.assign({}, inp); delete keep.doorPos; localStorage.setItem('beo-blueprint', JSON.stringify(keep)); }catch(e){}
   syncURL(inp);
   LAST_INPUT_KEY = inputKey();
 }
@@ -7940,6 +7972,7 @@ function verifyHTML(m){
 
 function syncURL(inp){
   const q = new URLSearchParams({w:inp.W,d:inp.D,h:inp.H,ds:inp.doorSide,da:inp.doorAlign,hg:inp.doorHinge,ls:inp.lenSplit});
+  if(inp.doorPos !== null && inp.doorPos !== undefined && inp.doorPos !== '') q.set('dp', Math.round(inp.doorPos));
   if(inp.grade && inp.grade !== 'single') q.set('gr', inp.grade);
   if(inp.lineFace && inp.lineFace !== 'back') q.set('lf', inp.lineFace);
   if(inp.winSpec && inp.winSpec!=='none'){
@@ -8453,6 +8486,9 @@ function init(){
   const pickV = (v, allowed) => (allowed.indexOf(v) >= 0 ? v : null);
   const qW = numOf(q.get('w')), qD = numOf(q.get('d')), qH = numOf(q.get('h'));
   const src = Object.assign({}, saved||{});
+  /* 방 꽉 채우기(floorplan)에서 현장명이 넘어오면 표제란에 그대로 넣는다 */
+  const qName = q.get('customer') || q.get('site') || q.get('nm');
+  if(qName) src.customer = String(qName).slice(0, 40);
   if(qW || qD){
     /* 관리자 견적(또는 시뮬레이터)에서 넘어온 치수 — 저장값보다 우선. 규격은 넘어온 값을 외경으로 쓴다. */
     src.W = qW || (+src.W || 1500);
@@ -8467,6 +8503,9 @@ function init(){
   }
   const qHinge = pickV(q.get('hg') || q.get('hinge'), ['left','right']);
   if(qHinge) src.doorHinge = qHinge;
+  /* 실측 문 자리 — 방 꽉 채우기에서 넘어오면 3단 정렬보다 우선 */
+  const qDp = numOf(q.get('dp'));
+  state.doorPos = (qDp !== null && qDp > 0) ? qDp : null;
   const qGrade = pickV(q.get('gr') || src.grade, ['single','plus','double']);
   if(qGrade) setSeg('#grade','grade', qGrade);
   if(src.W) $('#W').value = src.W;
