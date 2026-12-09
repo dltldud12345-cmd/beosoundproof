@@ -1078,6 +1078,7 @@ function onPanelClick(e){
       if (state.model !== 'db'){ showToast('바닥 방진·고출력은 더블 전용입니다'); return; }
       state.floorvib = !state.floorvib;
       syncUI(); rebuild();
+      cameraFocus('floor');
       showToast(state.floorvib ? `바닥 방진·고출력 ＋${fmt(floorvibAmount({ w: state.w, d: state.d }))}원` : '기본 바닥으로 되돌렸습니다');
       return;
     }
@@ -1092,15 +1093,23 @@ function onPanelClick(e){
         state.slat2 = pick2;
       }
       syncUI(); rebuild();
+      cameraFocus('wall', state.slat2);
       showToast(state.slat2 ? `라인타공을 ${WALL_LABEL[state.slat2]} 벽에 한 면 더 넣었습니다 (+120,000원)` : '라인타공을 1면으로 되돌렸습니다');
       return;
     }
     if (k === 'flame'){ state.flame = !state.flame; syncUI(); rebuild(); showToast(state.flame ? '방염 아트보드 적용 (+220,000원)' : '기본 아트보드'); return; }
-    if (k === 'project'){ state.project = state.project === 'in' ? 'none' : 'in'; syncUI(); rebuild(); showToast(state.project === 'in' ? '천장 프로젝트창 포함 (+430,000원)' : '프로젝트창 제외'); return; }
+    if (k === 'project'){
+      state.project = state.project === 'in' ? 'none' : 'in';
+      syncUI(); rebuild();
+      cameraFocus('ceiling');
+      showToast(state.project === 'in' ? '천장 프로젝트창 포함 (+430,000원)' : '프로젝트창 제외');
+      return;
+    }
     if (k === 'railu'){
       if (state.light === 'rail_u'){ state.light = railRequired() ? 'rail' : 'cob4000'; }
       else { state.light = 'rail_u'; lightAuto = false; }
       syncUI(); rebuild();
+      cameraFocus('ceiling');
       showToast(state.light === 'rail_u' ? '레일등 ㄷ자 · 3면 (+100,000원)' : '기본 조명으로 되돌렸습니다');
       return;
     }
@@ -1202,6 +1211,7 @@ function onPanelClick(e){
     }
     syncUI();
     rebuild();
+    cameraFocus('wall', group === 'winPos' ? state.winPos : state.slatPos);
     return;
   }
   if (group === 'window'){
@@ -1221,6 +1231,10 @@ function onPanelClick(e){
   if (group === 'light') lightAuto = false;
   syncUI();
   rebuild();
+  /* 옵션을 고르면 그 부위로 살짝 시선을 옮깁니다 — 배경이 아니라 부스가 주인공 */
+  if (group === 'window') cameraFocus('wall', state.winPos);
+  else if (group === 'slat') cameraFocus('wall', state.slatPos);
+  else if (group === 'light' || group === 'project') cameraFocus('ceiling');
 }
 
 function onSlide(e){
@@ -1964,7 +1978,9 @@ async function submitLead(e){
   /* 2026-12-07 교차검수(1507b84) 규약 — admin.html 은 brand 에서 '[신규부스]'를 뗀 나머지를 등급으로 읽고,
      서버는 booth_type 을 '싱글'·'더블'만 그대로 저장합니다. 그래서 등급을 brand 뒤에 붙이고 booth_type 도 맞춥니다. */
   const gradeName = spec.model === 'db' ? '더블' : (spec.model === 'ssp' ? '슈퍼싱글 플러스' : '슈퍼싱글');
-  const boothType = spec.model === 'db' ? '더블' : (spec.model === 'ss' ? '싱글' : '기타');
+  /* 2026-12-09 — 슈퍼싱글 플러스도 서버 규약상 '싱글' 로 저장합니다(등급은 brand 에 붙습니다).
+     예전에는 ss 만 '싱글' 이라 플러스 접수가 '기타' 로 떨어졌습니다. */
+  const boothType = spec.model === 'db' ? '더블' : '싱글';
   try {
     const res = await sbRpc('relocation_submit', { p: {
       customer_name: name,
@@ -2189,6 +2205,7 @@ const canvas = $('#scene');
 /* ---------------- 절차적 텍스처 ---------------- */
 const texCache = new Map();
 let maxAniso = 4;
+let reflRT = null;      /* 바닥 반사 텍스처(미러 월드) — 스튜디오 바닥에만 씁니다 */
 
 function rng(seed){
   let a = seed >>> 0;
@@ -2832,6 +2849,14 @@ function initScene(){
   scene = new THREE.Scene();
   camera = new THREE.PerspectiveCamera(38, 1, 0.05, 100);
 
+  /* 바닥 반사(미러 월드)용 렌더 타깃 — 화면의 절반 크기. 매 프레임이 아니라
+     그려야 할 때만(우리 렌더러는 demand 방식) 한 번 더 그립니다. */
+  try {
+    reflRT = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: true, stencilBuffer: false, samples: 0 });
+    reflRT.texture.minFilter = THREE.LinearFilter;
+    reflRT.texture.magFilter = THREE.LinearFilter;
+    reflRT.texture.generateMipmaps = false;
+  } catch (_) { reflRT = null; }
   pmrem = new THREE.PMREMGenerator(renderer);
   pmrem.compileEquirectangularShader();
   const envScene = buildStudioEnv();
@@ -2867,6 +2892,14 @@ function initScene(){
   front.position.set(1.2, 2.0, 9.0);
   scene.add(front);
   parts.frontDir = front;
+
+  /* 큰 소프트박스 하나를 부스 위-앞에 — 방향광만 쓰면 평평한 면이 한 색으로 죽어
+     "CAD 렌더"처럼 보입니다. 가까운 점광원은 거리에 따라 밝기가 떨어져
+     알판·천장·몰딩에 실제 촬영 같은 그라데이션을 만듭니다 (2026-12-09 레이첼). */
+  const soft = new THREE.PointLight(0xfff6ec, 26, 0, 2);
+  soft.position.set(2.6, 4.8, 3.6);
+  scene.add(soft);
+  parts.softLight = soft;
 
   const fill = new THREE.PointLight(0xFFF5E9, TUNE.interiorFill, 9, 2);
   fill.position.set(0, 1.05, 0);
@@ -2934,15 +2967,223 @@ const BG_THEMES = [
 const BG_FLOOR_Y = -0.132;
 
 function bgDispose(){
+  /* 배경을 갈아 끼우면 사이클로라마·스윕 참조도 지웁니다 — 반사 패스가 사라진 메시를 붙들지 않게 */
+  parts.cyclorama = null;
+  parts.sweep = null;
   if (!lab.bgGroup) return;
   labDisposeTree(lab.bgGroup);
   scene.remove(lab.bgGroup);
   lab.bgGroup = null;
 }
 
+/* ============================================================================
+   [STUDIO] 스튜디오 사이클로라마 (2026-12-09 레이첼 · 포르쉐·현대차 컨피규레이터 톤)
+   대표님 지시 — "포르쉐 현대 등등 급으로", "진짜 돈을 바른 수준", "결국 부스가 주인이
+   되고 빛나도록". 그래서 배경은 소품 없이 **바닥이 벽으로 이어지는 한 장의 곡면**만 남기고,
+   색은 조명이 아니라 셰이더로 그렸습니다(부스만 조명을 받아 배경보다 밝게 떠 보입니다).
+   · 라운드 코브(2m) + 15m 벽 — 어느 각도에서 돌려도 이음·모서리가 없습니다
+   · 부스 아래 라이트 풀 + 뒤쪽 소프트 글로우 + 바닥 광택(반사) — "무대에 세워진" 느낌
+   · 큰 면의 그라데이션 밴딩을 막으려고 아주 약한 디더·그레인(64px 1장)을 섞습니다
+   · 그리기 1장 + 반사 1장(절반 해상도, 한 프레임 걸러) — 무거운 후처리는 쓰지 않습니다
+   ============================================================================ */
+const CYCLO = {
+  R: 15,          // 벽 반지름(m) — 가장 큰 규격에서도 카메라가 벽 안쪽에 있습니다
+  cove: 2.0,      // 바닥→벽 라운드 곡면 높이
+  top: 15,        // 벽 높이 — '위' 시점도 벽 안쪽에서 내려다보도록 충분히 높게
+  floor: '#2A3237',
+  pool: '#525F67',
+  coveC: '#2F383D',
+  wall: '#1A2126',
+  wallTop: '#101619',
+  glow: '#8C9BA6'
+};
+/* 바닥 미세 결 — 큰 면이 \"그라데이션 판\"처럼 보이지 않게 아주 옅은 그레인만 깔아 둡니다.
+   64px 한 장을 크게 반복하므로 텍스처 메모리는 사실상 0 입니다. */
+function studioGrainTexture(){
+  const key = 'studioGrain';
+  if (texCache.has(key)) return texCache.get(key);
+  const N = 64;
+  const c = cv2d(N, N), g = c.getContext('2d');
+  const img = g.createImageData(N, N);
+  let seed = 20261209;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  for (let i = 0; i < N * N; i++){
+    const v = 128 + (rnd() - 0.5) * 120;
+    img.data[i*4] = img.data[i*4+1] = img.data[i*4+2] = v;
+    img.data[i*4+3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  const t = makeTex(c, { srgb: false, aniso: false });
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  texCache.set(key, t);
+  return t;
+}
+function buildStudioCyclorama(parent){
+  const { R, cove, top } = CYCLO;
+  const y0 = BG_FLOOR_Y;
+  /* 프로필은 **벽 꼭대기 → 안쪽** 순서. 라떼(회전체)의 앞면이 실내 쪽을 향합니다. */
+  const pts = [new THREE.Vector2(R, y0 + top)];
+  const STEPS = 12;
+  for (let i = 0; i <= STEPS; i++){
+    const a = (i / STEPS) * Math.PI / 2;
+    pts.push(new THREE.Vector2((R - cove) + cove * Math.sin(a), y0 + cove - cove * Math.cos(a)));
+  }
+  pts.push(new THREE.Vector2(R - cove * 0.45, y0));
+  pts.push(new THREE.Vector2(0, y0));
+  const geo = new THREE.LatheGeometry(pts, 96);
+  const mat = new THREE.ShaderMaterial({
+    side: THREE.DoubleSide,
+    uniforms: {
+      uFloor: { value: new THREE.Color(CYCLO.floor) },
+      uPool: { value: new THREE.Color(CYCLO.pool) },
+      uCoveCol: { value: new THREE.Color(CYCLO.coveC) },
+      uWall: { value: new THREE.Color(CYCLO.wall) },
+      uTop: { value: new THREE.Color(CYCLO.wallTop) },
+      uGlow: { value: new THREE.Color(CYCLO.glow) },
+      uGrain: { value: studioGrainTexture() },
+      uY0: { value: y0 },
+      uCove: { value: cove },
+      uPoolC: { value: new THREE.Vector2(0, 0) },
+      uBack: { value: new THREE.Vector2(0, -1) },
+      uRefl: { value: null },
+      uRes: { value: new THREE.Vector2(1, 1) },
+      uReflK: { value: 0.0 },
+      uReflFall: { value: 1.1 }
+    },
+    vertexShader: `
+      varying vec3 vW;
+      void main(){
+        vW = (modelMatrix * vec4(position, 1.0)).xyz;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }`,
+    fragmentShader: `
+      uniform vec3 uFloor, uPool, uCoveCol, uWall, uTop, uGlow;
+      uniform sampler2D uGrain;
+      uniform float uY0, uCove;
+      uniform vec2 uPoolC, uBack;
+      uniform sampler2D uRefl;
+      uniform vec2 uRes;
+      uniform float uReflK, uReflFall;
+      varying vec3 vW;
+      void main(){
+        float h = vW.y - uY0;
+        float r = length(vW.xz - uPoolC);
+        /* 바닥 — 부스 바로 아래는 조명이 떨어지고, 바깥으로 갈수록 조용히 사라집니다 */
+        float core = pow(1.0 - smoothstep(0.0, 3.4, r), 2.2);
+        float spill = pow(1.0 - smoothstep(0.0, 13.0, r), 1.5);
+        vec3 floorCol = mix(uFloor, uPool, clamp(core * 0.95 + spill * 0.45, 0.0, 1.0));
+        /* 벽 — 코브에서 위로 갈수록 어두워지는 스튜디오 톤 */
+        vec3 wallCol = mix(uCoveCol, uWall, smoothstep(uCove, uCove + 2.4, h));
+        wallCol = mix(wallCol, uTop, smoothstep(uCove + 2.2, uCove + 6.8, h));
+        vec3 col = mix(floorCol, wallCol, smoothstep(uCove - 0.45, uCove + 0.45, h));
+        /* 부스 뒤 소프트 글로우 — 카메라 반대쪽(항상 부스 뒤)에 큰 소프트박스가 벽을 씻는 정도.
+           네온·아이돌 조명처럼 보이지 않게 아주 넓고 옅게만 깝니다. */
+        vec2 dir = normalize(vW.xz - uPoolC + vec2(1e-4));
+        float lobe = pow(clamp(dot(dir, uBack), 0.0, 1.0), 2.6);
+        float band = exp(-pow((h - (uCove + 0.55)) / 2.6, 2.0));
+        col += uGlow * lobe * band * 0.085;
+        /* 바닥 미세 결 (월드 좌표 기준 — 카메라가 돌아도 결이 따라 돌지 않습니다) */
+        float g = texture2D(uGrain, vW.xz * 0.16).r;
+        float onFloor = 1.0 - smoothstep(uCove - 0.35, uCove + 0.15, h);
+        col *= mix(1.0, 0.90 + g * 0.22, onFloor * 0.55);
+        /* 그라데이션 밴딩 방지용 디더 */
+        float d = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+        col += (d - 0.5) * 0.008;
+        gl_FragColor = vec4(max(col, 0.0), 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+        /* 광택 바닥 반사 — 바닥에서만, 부스 가까운 곳만. 톤매핑 뒤(화면 기준 색)에 섞습니다 */
+        float onFl = 1.0 - smoothstep(uCove - 0.6, uCove + 0.05, h);
+        if (uReflK > 0.001 && onFl > 0.001){
+          float near = exp(-max(0.0, r - 0.9) / max(0.15, uReflFall));
+          float k = uReflK * onFl * near;
+          if (k > 0.002){
+            vec2 suv = gl_FragCoord.xy / uRes;
+            /* 검은 바닥에 비치는 상 — 원본의 3분의 1 정도 밝기로 깔아 "젖은 바닥" 광택 */
+            vec3 rf = texture2D(uRefl, suv).rgb * 0.55;
+            gl_FragColor.rgb = mix(gl_FragColor.rgb, rf, clamp(k, 0.0, 0.9));
+          }
+        }
+      }`
+  });
+  const cyc = new THREE.Mesh(geo, mat);
+  cyc.name = 'cyclorama';
+  cyc.renderOrder = -10;
+  cyc.frustumCulled = false;
+  parent.add(cyc);
+  parts.cyclorama = cyc;
+}
+
+/* ============================================================================
+   [STUDIO] 포토 스튜디오 스윕 — 부스 뒤에만 서는 부드러운 배경판
+   실물 촬영에서 쓰는 \"픽스드 스튜디오 + 뒤 배경지\"와 같은 구성입니다.
+   · 카메라 반대쪽(항상 부스 뒤) 5.2m 에만 서고, 카메라가 돌면 같이 돌아 항상 등 뒤
+   · 아래는 바닥과 만나고 위는 어둠 속으로 사라져(알파 페이드) 절단선이 없습니다
+   · 아래에서 올라오는 빛만 남겨 바닥 풀과 한 덩어리로 잇습니다 — 배경이 부스를 잡아먹지 않습니다
+   ============================================================================ */
+const SWEEP = { r: 5.2, h: 9.0, arc: Math.PI * 1.12 };
+function buildStudioSweep(parent){
+  const geo = new THREE.CylinderGeometry(SWEEP.r, SWEEP.r, SWEEP.h, 64, 1, true,
+    Math.PI - SWEEP.arc / 2, SWEEP.arc);
+  geo.translate(0, SWEEP.h / 2, 0);
+  const mat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, side: THREE.BackSide,
+    uniforms: {
+      uLow: { value: new THREE.Color('#333D43') },
+      uMid: { value: new THREE.Color('#1B2227') },
+      uHigh: { value: new THREE.Color('#080B0E') },
+      uGlow: { value: new THREE.Color('#9FB0BA') },
+      uArc: { value: SWEEP.arc / 2 }
+    },
+    vertexShader: `
+      varying vec3 vL;
+      void main(){
+        vL = position;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }`,
+    fragmentShader: `
+      uniform vec3 uLow, uMid, uHigh, uGlow;
+      uniform float uArc;
+      varying vec3 vL;
+      void main(){
+        /* 바닥에서 올라오는 빛 — 아래가 가장 밝고 위로 조용히 사라집니다.
+           띠를 따로 두지 않아 바닥 라이트 풀과 한 덩어리로 이어져 훨씬 자연스럽습니다 */
+        float v = clamp(vL.y / 3.4, 0.0, 1.0);
+        vec3 col = mix(uLow, uMid, pow(v, 0.55));
+        col = mix(col, uHigh, smoothstep(0.25, 1.0, v));
+        /* 좌우로도 가운데가 가장 밝게 — 큰 소프트박스가 벽을 씻는 정도만 */
+        float sideSoft = exp(-pow(vL.x / 4.6, 2.0));
+        col += uGlow * sideSoft * exp(-pow(vL.y / 2.2, 2.0)) * 0.05;
+        /* 아크 양 끝·위·아래로 사라지게 */
+        float ang = atan(vL.x, -vL.z);
+        float side = 1.0 - smoothstep(uArc * 0.60, uArc * 0.96, abs(ang));
+        float top = 1.0 - smoothstep(4.6, 6.6, vL.y);
+        float bot = smoothstep(0.0, 0.55, vL.y);
+        float a = side * top * bot;
+        if (a <= 0.002) discard;
+        gl_FragColor = vec4(col, a);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`
+  });
+  const m = new THREE.Mesh(geo, mat);
+  m.name = 'studioSweep';
+  m.renderOrder = -8;
+  parent.add(m);
+  parts.sweep = m;
+}
+
 function bgBuild(kind){
   const g = new THREE.Group();
   g.name = 'bg-' + kind;
+  /* 스튜디오는 사이클로라마 한 장으로 그립니다 — 원통 껍질·평면 바닥·라이트 풀을 따로 두지 않습니다 */
+  if (kind === 'studio'){
+    buildStudioCyclorama(g);
+    buildStudioSweep(g);
+    scene.add(g);
+    lab.bgGroup = g;
+    return;
+  }
   const R = 11;
   const paint = (hex, opts) => new THREE.MeshStandardMaterial(Object.assign({ color: new THREE.Color(hex), roughness: 1, metalness: 0 }, opts || {}));
 
@@ -4495,10 +4736,9 @@ function rebuild(){
     });
   }
 
-  // 스튜디오 접지
+  // 스튜디오 접지 — 부스 발자국 모양으로 (원형이면 네 귀퉁이가 떠 보입니다)
   if (parts.groundContact){
-    const s = Math.max(W, D) * 1.35 + 0.9;
-    parts.groundContact.scale.set(s, s, 1);
+    parts.groundContact.scale.set(W * 1.55 + 1.0, D * 1.55 + 1.0, 1);
     parts.groundBounce.scale.setScalar(Math.max(1, Math.max(W, D) * 0.9));
   }
 
@@ -5178,9 +5418,95 @@ const camTarget = { ...cam };
 /* 시점 프리셋이 정한 '기본 화각'. 내부에서 축소하면 이 값에서 광각으로 넓어지고,
    다시 확대하면 이 값으로 돌아옵니다 (2026-12-09 대표 지시 #13209). */
 let camFovBase = cam.fov;
-let camAnim = 0;
+let camAnim = 0;                 // 트윈 시작 시각 (0 = 이동 없음)
+let camDur = 900;                // 이번 트윈 길이(ms)
+const camFrom = { ...cam };      // 트윈 시작 카메라
 let dragging = false;
 let quickView = '';          // 지금 적용된 빠른 시점 (front·corner·slat·ceiling)
+let autoFocus = true;        // 옵션을 고를 때 그 부위로 살짝 시선을 옮길지 (?nofocus=1 로 끔)
+
+/* ---- 카메라 이동 (2026-12-09 레이첼 · 포르쉐·현대차 컨피규레이터 톤) ----
+   대표님 지시 — "옵션이나 컬러 누를 때 카메라가 그 부위로 스르륵", "뚝 끊기지 않게".
+   · 보간은 easeInOutCubic — 출발·도착이 부드럽고 중간이 빠른, 차량 컨피규레이터가 쓰는 곡선
+   · 회전(theta)은 **최단 방향**으로 돕니다. 350° 도는 대신 10°로 가까운 쪽을 갑니다
+   · 이동량이 크면 조금 더 오래(최대 1.35s), 작으면 짧게(0.62s) — 같은 속도로 보이도록 */
+function camShortest(from, to){
+  let d = (to - from) % (Math.PI * 2);
+  if (d > Math.PI) d -= Math.PI * 2;
+  if (d < -Math.PI) d += Math.PI * 2;
+  return from + d;
+}
+function easeInOutCubic(t){
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+function startCamTween(dur){
+  camFrom.theta = cam.theta; camFrom.phi = cam.phi; camFrom.r = cam.r;
+  camFrom.ty = cam.ty; camFrom.tx = cam.tx; camFrom.tz = cam.tz; camFrom.fov = cam.fov;
+  camTarget.theta = camShortest(cam.theta, camTarget.theta);
+  const span = Math.abs(camTarget.theta - cam.theta)
+             + Math.abs(camTarget.phi - cam.phi) * 1.6
+             + Math.abs(Math.log(Math.max(0.2, camTarget.r) / Math.max(0.2, cam.r))) * 1.5
+             + Math.abs(camTarget.ty - cam.ty) * 0.5;
+  camDur = dur || Math.max(620, Math.min(1350, 560 + span * 320));
+  camAnim = performance.now();
+  invalidate(2);
+}
+/* 회전 관성 — 손을 떼면 잠깐 더 돌다가 부드럽게 멈춥니다 (마우스·터치 공통).
+   각도(rad/ms)를 지수 감쇠로 줄이고, 프레임률과 무관하게 같은 궤적으로 수렴합니다. */
+const orbitVel = { th: 0, ph: 0 };
+let orbitInertia = false;
+let lastPtrT = 0;
+function orbitKick(){
+  const vmax = 0.0021, vmaxPh = 0.0016;
+  orbitVel.th = Math.max(-vmax, Math.min(vmax, orbitVel.th));
+  orbitVel.ph = Math.max(-vmaxPh, Math.min(vmaxPh, orbitVel.ph));
+  if (Math.hypot(orbitVel.th, orbitVel.ph) < 0.00012){ orbitInertia = false; return; }
+  orbitInertia = true;
+  invalidate(2);
+}
+function orbitStop(){
+  orbitInertia = false;
+  orbitVel.th = 0; orbitVel.ph = 0;
+}
+
+/* ---- 옵션 오토포커스 (2026-12-09 레이첼) ----
+   대표님 지시 — "옵션이나 컬러 누를 때 카메라가 그 부위로 스르륵 움직이면서".
+   옵션을 고르면 관련 부위 쪽으로 **살짝만** 시선을 옮깁니다. 뚝 끊기지 않고
+   같은 easeInOutCubic 으로 1초 동안 미끄러지며, 회전은 지금 보는 방향과
+   26° 이상 차이날 때만 (이미 그 면을 보고 있으면 흔들지 않습니다). */
+const WALL_AZ = { front: 0, right: Math.PI / 2, back: Math.PI, left: -Math.PI / 2 };
+function cameraFocus(kind, wallName){
+  if (!autoFocus || !camera) return;
+  if (state.view === 'photo' || state.view === 'photo-out') return;
+  if (lab.edit) return;                       // 배치 중에는 카메라를 건드리지 않습니다
+  const inside = state.view === 'interior' || state.view === 'cut';
+  const t = camTarget;
+  let changed = false;
+  if (kind === 'ceiling'){
+    const phiMin = inside ? 0.58 : 0.34;
+    const up = inside ? 0.17 : 0.05;
+    const nextPhi = Math.max(phiMin, t.phi - up);
+    if (Math.abs(nextPhi - t.phi) > 1e-4){ t.phi = nextPhi; changed = true; }
+    const tyMax = H - 0.15;
+    const nextTy = Math.min(tyMax, t.ty + (inside ? 0.45 : 0.08));
+    if (Math.abs(nextTy - t.ty) > 1e-4){ t.ty = nextTy; changed = true; }
+  } else if (kind === 'floor'){
+    const nextPhi = Math.min(inside ? 1.70 : 1.52, t.phi + (inside ? 0.10 : 0.04));
+    if (Math.abs(nextPhi - t.phi) > 1e-4){ t.phi = nextPhi; changed = true; }
+    const nextTy = Math.max(0.22, t.ty - (inside ? 0.30 : 0.06));
+    if (Math.abs(nextTy - t.ty) > 1e-4){ t.ty = nextTy; changed = true; }
+  } else if (kind === 'wall' && wallName){
+    const az = WALL_AZ[wallName];
+    if (az != null){
+      const delta = camShortest(cam.theta, az) - cam.theta;
+      if (Math.abs(delta) > 0.45){
+        t.theta = cam.theta + delta * 0.45;
+        changed = true;
+      }
+    }
+  }
+  if (changed) startCamTween(1000);
+}
 
 function aspectFactor(){
   const a = camera.aspect;
@@ -5327,7 +5653,7 @@ function applyQuickView(id, immediate = false){
   camTarget.ty = v.ty; camTarget.tx = v.tx || 0; camTarget.tz = v.tz || 0;
   camFovBase = v.fov; camTarget.fov = v.fov;
   if (immediate){ Object.assign(cam, camTarget); camAnim = 0; }
-  else camAnim = performance.now();
+  else startCamTween(1050);
   syncQuickViews();
 }
 /* ---- 실사 보기: 실제 시공 사진(interior-academy.jpg) 기반 실시간 컬러 체인저 ---- */
@@ -6092,7 +6418,7 @@ function setView(name, force = false){
     Object.assign(cam, camTarget);
     camAnim = 0;
   } else {
-    camAnim = performance.now();
+    startCamTween();
   }
   applyViewState();
   /* 벽 가시성·조명이 바뀌었으니 그림자도 다시 계산 */
@@ -6137,7 +6463,8 @@ function fitCamera(immediate){
     if (qv){ cam.theta = v.theta; cam.phi = v.phi; }
     camAnim = 0;
   } else {
-    camAnim = performance.now();
+    /* 규격이 바뀌면 거리·높이만 살짝 — 각도는 그대로 두고 짧게 미끄러집니다 */
+    startCamTween(520);
   }
   invalidate(2);
 }
@@ -6199,6 +6526,7 @@ function applyViewState(){
     parts.fillLight.position.set(0, insideLike ? 1.62 : 1.05, 0);
   }
   if (parts.keyLight) parts.keyLight.intensity = insideLike ? TUNE.key * 0.55 : TUNE.key;
+  if (parts.softLight) parts.softLight.intensity = insideLike ? 6 : 26;
   if (parts.hemi) parts.hemi.intensity = insideLike ? TUNE.hemi * 0.7 : TUNE.hemi;
 }
 
@@ -6268,6 +6596,8 @@ function initControls(){
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     dragging = true;
     camAnim = 0;
+    orbitStop();
+    lastPtrT = performance.now();
     if (quickView){ quickView = ''; syncQuickViews(); }
     /* 배치 모드 — 한 손가락 드래그는 카메라 대신 장비를 옮깁니다 */
     if (lab.edit && pointers.size === 1) labDragStart(e);
@@ -6280,8 +6610,15 @@ function initControls(){
     if (lab.drag){ labDragMove(e); return; }
     if (lab.edit && pointers.size === 1) return;   // 배치 중에는 시점이 돌지 않게
     if (pointers.size === 1){
-      cam.theta -= dx * 0.0075;
-      cam.phi -= dy * 0.0065;
+      const dth = -dx * 0.0075, dph = -dy * 0.0065;
+      cam.theta += dth;
+      cam.phi += dph;
+      /* 회전 속도 기록 — 손을 뗀 순간의 속도로 관성을 이어 갑니다 */
+      const nowP = performance.now();
+      const dtp = Math.max(6, nowP - (lastPtrT || nowP));
+      lastPtrT = nowP;
+      orbitVel.th = orbitVel.th * 0.55 + (dth / dtp) * 0.45;
+      orbitVel.ph = orbitVel.ph * 0.55 + (dph / dtp) * 0.45;
     } else if (pointers.size === 2){
       const [a, b] = [...pointers.values()];
       const dist = Math.hypot(a.x - b.x, a.y - b.y);
@@ -6289,19 +6626,26 @@ function initControls(){
         applyZoomGesture(lastDist / dist);
       }
       lastDist = dist;
+      orbitVel.th = orbitVel.ph = 0;   // 두 손가락은 관성 없음(핀치 중 각도가 튀지 않게)
     }
     invalidate();   // demand 렌더 — 드래그하는 동안만 프레임
   });
   const end = (e) => {
+    const wasDragging = pointers.size > 0;
     if (e && e.pointerId !== undefined) pointers.delete(e.pointerId);
     if (lab.drag) lab.drag = null;
     if (pointers.size < 2) lastDist = 0;
-    if (pointers.size === 0){ dragging = false; }
+    if (pointers.size === 0){
+      dragging = false;
+      /* 손을 뗀 순간의 속도로 관성 — 너무 느리면(거의 멈춰 있으면) 그냥 끝냅니다 */
+      if (wasDragging && !lab.edit && !camAnim) orbitKick();
+    }
   };
   const resetPointers = () => {
     pointers.clear();
     lastDist = 0;
     dragging = false;
+    orbitStop();
     if (lab.drag) lab.drag = null;
   };
   stageEl.addEventListener('pointerup', end);
@@ -6315,7 +6659,8 @@ function initControls(){
 
   stageEl.addEventListener('wheel', (e) => {
     e.preventDefault();
-    applyZoomGesture(Math.exp(e.deltaY * 0.0011));
+    /* 한 번의 휠을 4프레임에 나눠 적용 — 딸깍딸깍 튀지 않고 스르륵 다가갑니다 */
+    smoothZoom(Math.exp(e.deltaY * 0.0011));
   }, { passive: false });
 
   addEventListener('resize', onResize);
@@ -6327,7 +6672,9 @@ function clampR(r){
     return Math.max(0.34, Math.min(lim * 1.75, r));
   }
   const v = viewSettings(state.view);
-  return Math.max(v.r * 0.45, Math.min(v.r * 1.9, r));
+  /* 스튜디오 배경에서는 카메라가 벽 밖으로 나가지 않게 — 벽 밖에서 돌리면 배경이 뒤집혀 보입니다 */
+  const maxR = (lab.bg === 'studio') ? Math.max(v.r * 1.12, CYCLO.R - 2.4) : v.r * 1.9;
+  return Math.max(v.r * 0.45, Math.min(maxR, r));
 }
 
 /* ---- 내부 광각 줌 (2026-12-09 대표 지시 #13209) ----
@@ -6402,6 +6749,18 @@ function applyZoomGesture(k){
   cam.r = camTarget.r = clampR(cam.r * k);
   invalidate();
 }
+/* 휠 줌을 몇 프레임에 나눠 적용 — 한 번에 확 당기지 않고 스르륵 (2026-12-09) */
+function smoothZoom(k){
+  if (!(k > 0) || !isFinite(k)) return;
+  const steps = 4;
+  const kk = Math.pow(k, 1 / steps);
+  let i = 0;
+  const run = () => {
+    applyZoomGesture(kk);
+    if (++i < steps) requestAnimationFrame(run);
+  };
+  run();
+}
 let resizeRaf = 0;
 function onResize(){
   if (resizeRaf) return;
@@ -6418,6 +6777,7 @@ function onResize(){
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+    sizeReflRT();
     fitCamera(true);
     invalidate(2);
   });
@@ -6528,6 +6888,48 @@ function stepDoor(pv, dtMs){
   pv.rotation.y = u.swingFrom + (target - u.swingFrom) * e;
   return true;
 }
+/* ---- 바닥 반사 (미러 월드) ----
+   부스를 바닥 아래로 뒤집어 한 번 더 그린 뒤, 바닥 셰이더가 같은 화면 좌표로 읽습니다.
+   · 진짜 거울 반사와 같은 결과(카메라·바닥이 평면이므로)이면서 셰이더가 단순합니다
+   · 화면의 절반 해상도라 흐릿하게 번진 \"광택 바닥\" 느낌이 나고 비용도 작습니다
+   · 배경(사이클로라마·스윕)·바닥·접지 그림자는 반사에서 빼서 자기 자신이 비치지 않게 */
+function sizeReflRT(){
+  if (!reflRT || !renderer) return;
+  const w = Math.max(2, Math.round(stageEl.clientWidth * renderScale * 0.26));
+  const h = Math.max(2, Math.round(stageEl.clientHeight * renderScale * 0.26));
+  if (reflRT.width !== w || reflRT.height !== h) reflRT.setSize(w, h);
+}
+let reflEnabled = true;      /* ?refl=0 으로 끌 수 있습니다 (성능·취향 대비 스위치) */
+let reflTick = 0;
+function reflectionOn(){
+  if (!reflEnabled || !reflRT || !parts.cyclorama) return false;
+  /* 기기가 버벅여 해상도를 내린 상태면 반사는 끕니다 (프레임 우선) */
+  if (renderScale < 0.85) return false;
+  if (state.view === 'photo' || state.view === 'photo-out') return false;
+  return true;
+}
+const _reflHidden = [];
+function renderReflection(){
+  if (!reflectionOn()) return;
+  const r = renderer;
+  _reflHidden.length = 0;
+  [parts.cyclorama, parts.sweep, parts.ground].forEach(o => {
+    if (o && o.visible){ o.visible = false; _reflHidden.push(o); }
+  });
+  /* 장면을 바닥면 아래로 뒤집습니다 (y → 2y0 - y) */
+  scene.scale.y = -1;
+  scene.position.y = 2 * BG_FLOOR_Y;
+  scene.updateMatrixWorld(true);
+  r.setRenderTarget(reflRT);
+  r.clear();
+  r.render(scene, camera);
+  r.setRenderTarget(null);
+  scene.scale.y = 1;
+  scene.position.y = 0;
+  scene.updateMatrixWorld(true);
+  _reflHidden.forEach(o => { o.visible = true; });
+}
+
 function frame(nowT){
   frameRaf = 0;
   if (!renderer || !scene || !camera){ frameQueue = 0; return; }   // WebGL 을 못 쓰는 화면
@@ -6537,26 +6939,47 @@ function frame(nowT){
   adaptResolution(dt);
   let moving = false;
   if (camAnim){
-    const t = Math.min(1, (nowT - camAnim) / 900);
-    // 프레임률과 무관하게 수렴하도록 시간 기반 보간
-    const k = 1 - Math.exp(-dt / 95);
-    cam.theta += (camTarget.theta - cam.theta) * k;
-    cam.phi += (camTarget.phi - cam.phi) * k;
-    cam.r += (camTarget.r - cam.r) * k;
-    cam.ty += (camTarget.ty - cam.ty) * k;
-    cam.fov += (camTarget.fov - cam.fov) * k;
-    cam.tx += (camTarget.tx - cam.tx) * k;
-    cam.tz += (camTarget.tz - cam.tz) * k;
+    const u = Math.min(1, (nowT - camAnim) / camDur);
+    const e = easeInOutCubic(u);
+    cam.theta = camFrom.theta + (camTarget.theta - camFrom.theta) * e;
+    cam.phi   = camFrom.phi   + (camTarget.phi   - camFrom.phi)   * e;
+    cam.r     = camFrom.r     + (camTarget.r     - camFrom.r)     * e;
+    cam.ty    = camFrom.ty    + (camTarget.ty    - camFrom.ty)    * e;
+    cam.tx    = camFrom.tx    + (camTarget.tx    - camFrom.tx)    * e;
+    cam.tz    = camFrom.tz    + (camTarget.tz    - camFrom.tz)    * e;
+    cam.fov   = camFrom.fov   + (camTarget.fov   - camFrom.fov)   * e;
     moving = true;
-    if (t >= 1){
-      // 느린 기기(프레임이 뜨문뜨문한 환경)에서도 목표 시점을 정확히 맞추도록 마지막에 한 번 맞춤
+    if (u >= 1){
+      // 느린 기기에서도 목표 시점을 정확히 맞추도록 마지막에 한 번 맞춤
       camAnim = 0;
       Object.assign(cam, { theta: camTarget.theta, phi: camTarget.phi, r: camTarget.r, ty: camTarget.ty, fov: camTarget.fov, tx: camTarget.tx, tz: camTarget.tz });
       /* 화각도 목표값으로 확정 — 남은 프레임이 없어도 중간 화각으로 끝나지 않게 */
       if (camera.fov !== cam.fov){ camera.fov = cam.fov; camera.updateProjectionMatrix(); }
     }
   }
+  /* 회전 관성 — 손을 떼고도 잠깐 이어서 돌다가 멈춥니다 */
+  if (orbitInertia && !dragging && !camAnim){
+    const damp = Math.exp(-dt / 210);
+    cam.theta += orbitVel.th * dt;
+    cam.phi += orbitVel.ph * dt;
+    orbitVel.th *= damp; orbitVel.ph *= damp;
+    if (Math.hypot(orbitVel.th, orbitVel.ph) < 0.000012) orbitStop();
+    moving = true;
+  }
   if (updateCameraState()) moving = true;   // 화각 수렴까지 프레임을 이어 그립니다
+  /* 스튜디오 소프트박스는 항상 부스 뒤(카메라 반대쪽)에 — 돌려도 부스가 같은 조명으로 빛납니다 */
+  if (parts.cyclorama && camera){
+    const az = Math.atan2(camera.position.x, camera.position.z);
+    const uni = parts.cyclorama.material.uniforms;
+    if (uni.uBack) uni.uBack.value.set(-Math.sin(az), -Math.cos(az));
+    if (parts.sweep) parts.sweep.rotation.y = az;
+    /* 바닥 반사 텍스처·해상도 (그리기 버퍼 기준) */
+    if (uni.uRefl){
+      uni.uRefl.value = (reflRT && reflectionOn()) ? reflRT.texture : null;
+      uni.uRes.value.set(renderer.domElement.width || 1, renderer.domElement.height || 1);
+      uni.uReflK.value = (reflRT && reflectionOn()) ? 0.20 : 0;
+    }
+  }
   if (state.view === 'interior'){
     visChanged = false;
     updateInteriorVisibility();
@@ -6577,7 +7000,17 @@ function frame(nowT){
     moving = true;
   }
   if (renderer){
-    if (shadowDirty){ renderer.shadowMap.needsUpdate = true; shadowDirty = false; }
+    const wantShadow = shadowDirty;
+    if (wantShadow){ renderer.shadowMap.needsUpdate = true; shadowDirty = false; }
+    if (reflectionOn() && (reflTick++ % 2 === 0)){
+      /* 반사 패스는 뒤집힌 장면이라 그림자맵을 거기서 새로 그리면 안 됩니다 —
+         지난 프레임 그림자맵을 그대로 쓰고, 본 렌더에서만 갱신합니다.
+         한 프레임 걸러 한 번만 그립니다 — 움직임에는 눈에 띄지 않고 비용은 절반. */
+      const keep = renderer.shadowMap.needsUpdate;
+      renderer.shadowMap.needsUpdate = false;
+      renderReflection();
+      renderer.shadowMap.needsUpdate = keep;
+    }
     renderer.render(scene, camera);
   }
   updateHotspots();
@@ -8030,7 +8463,7 @@ function labPlaceView(){
   camTarget.fov = v.fov;
   quickView = '';
   syncQuickViews();
-  camAnim = performance.now();
+  startCamTween(900);
   invalidate(2);
 }
 
@@ -9599,6 +10032,8 @@ async function start(){
     return;
   }
   applyQueryParams();
+  autoFocus = !/[?&]nofocus/.test(location.search);
+  reflEnabled = !/[?&]refl=0/.test(location.search);
   buildPanel();
   syncUI();
   initActions();
@@ -9655,7 +10090,8 @@ async function start(){
   window.__beo = { THREE, scene, camera, renderer, lab, lift: LAB_ARM_LIFT, state, rebuild, setView, cam, camTarget,
                    applyQuickView, quickViewSettings,
     simSpec, simQueryStr, blueprintHref, specSummary, leadMemoText, readSlots,
-    get booth(){ return booth; }, get parts(){ return parts; } };
+    get booth(){ return booth; }, get parts(){ return parts; },
+    get reflRT(){ return reflRT; }, sizeReflRT, get camAnim(){ return camAnim; }, get camDur(){ return camDur; } };
 }
 
 start().catch(err => console.warn('[3D] 시작 중 오류:', err && (err.message || err)));
