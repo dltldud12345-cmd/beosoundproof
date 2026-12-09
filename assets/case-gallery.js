@@ -233,7 +233,18 @@
         });
       }
       elTrack.style.transform = 'translate3d(' + (-100 * idx) + '%,0,0)';
-      elCap.innerHTML = '<b>' + (elTitle.textContent || '') + '</b>' + (cut.cap || '');
+      var capHTML = '<b>' + (elTitle.textContent || '') + '</b>' + (cut.cap || '');
+      if (!silent && modal.classList.contains('is-in') && elCap) {
+        elCap.classList.add('is-switching');
+        clearTimeout(capTimer);
+        capTimer = setTimeout(function () {
+          elCap.innerHTML = capHTML;
+          elCap.classList.remove('is-switching');
+        }, 130);
+      } else {
+        elCap.innerHTML = capHTML;
+        elCap.classList.remove('is-switching');
+      }
       elCount.innerHTML = '<b>' + (idx + 1) + '</b> / ' + cuts.length;
       elPrev.disabled = idx === 0;
       elNext.disabled = idx === cuts.length - 1;
@@ -292,7 +303,7 @@
     });
 
     /* 좌우 스와이프 — 손가락·마우스 드래그 모두 */
-    var dragX = null, dragY = null, dragging = false, tapMoved = false;
+    var dragX = null, dragY = null, dragging = false, tapMoved = false, capTimer = null;
     elStage.addEventListener('pointerdown', function (e) {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       if (cuts.length < 2) return;
@@ -303,14 +314,20 @@
       if (!dragging) return;
       var dx = e.clientX - dragX, dy = e.clientY - dragY;
       if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 24) return;
-      elTrack.style.transform = 'translate3d(calc(' + (-100 * idx) + '% + ' + dx + 'px),0,0)';
+      /* 첫·마지막 컷에서는 손가락이 덜 따라오게(저항) — 끝이라는 느낌을 줍니다 */
+      var atEdge = (idx === 0 && dx > 0) || (idx === cuts.length - 1 && dx < 0);
+      var move = atEdge ? dx * 0.32 : dx;
+      elTrack.style.transform = 'translate3d(calc(' + (-100 * idx) + '% + ' + move + 'px),0,0)';
     });
     function endDrag(e) {
       if (!dragging) return;
       dragging = false;
       elStage.classList.remove('is-dragging');
       var dx = (e.clientX || 0) - dragX;
-      if (Math.abs(dx) > 44) {
+      var atEdge = (idx === 0 && dx > 0) || (idx === cuts.length - 1 && dx < 0);
+      if (atEdge) {
+        go(idx);
+      } else if (Math.abs(dx) > 44) {
         if (dx < 0) go(idx + 1); else go(idx - 1);
       } else {
         go(idx);
