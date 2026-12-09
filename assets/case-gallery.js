@@ -21,7 +21,9 @@
       cuts: [
         { src: A + 'exterior-complete.jpg', alt: '수원 세류동 보컬학원 부스 외관. 백색 알판 코너와 시스템도어, 열린 문 너머 내부.', cap: '복도 외관 — 백색 알판과 시스템도어, 모서리까지 같은 톤' },
         { src: A + 'interior-academy.jpg', alt: '수원 세류동 보컬학원 부스 내부. 메이플 톤 라인타공과 아트보드, 방음창과 매립등.', cap: '내부 — 메이플 라인타공 한 면과 아트보드 세 면, 방음창' },
-        { src: A + 'interior-academy-clean.jpg', alt: '수원 세류동 보컬학원 부스 내부를 반대편에서 본 모습. 라인타공 벽과 아트보드, 창.', cap: '내부 반대편 — 창을 낸 벽과 아트보드 마감' }
+        { src: A + 'interior-academy-clean.jpg', alt: '수원 세류동 보컬학원 부스 내부를 반대편에서 본 모습. 라인타공 벽과 아트보드, 창.', cap: '내부 반대편 — 창을 낸 벽과 아트보드 마감' },
+        { src: A + 'case-suwon-booth-door.jpg', alt: '수원 세류동 학원 부스 앞. 흰 시스템도어를 열어 안쪽이 보인다.', cap: '외관 앞 — 문을 열면 내부 리브 벽이 바로 보입니다' },
+        { src: A + 'case-suwon-interior-window.jpg', alt: '수원 세류동 학원 부스 내부. 창이 난 벽과 우드 톤 라인타공, 매립등.', cap: '내부 — 창 낸 벽과 매립등, 같은 톤 마루' }
       ]
     },
     /* 서울 성동구 프로젝트창 — 천장 개폐 3단 */
@@ -46,7 +48,9 @@
       title: '천안 · 방송용 부스',
       cuts: [
         { src: A + 'interior-door.jpg?v=2', alt: '천안 아파트 방송용 부스 내부. 세 면은 차콜 아트보드, 한 면은 흰 라인타공, 매립 조명.', cap: '내부 — 차콜 아트보드 세 면과 흰 라인타공 한 면' },
-        { src: A + 'case-black-panel-rib.jpg', alt: '천안 부스 내부 정면. 검정 천장과 벽 사이로 흰 라인타공 벽이 서 있다.', cap: '정면 — 검정 패널과 흰 리브, COB 매립등' }
+        { src: A + 'case-black-panel-rib.jpg', alt: '천안 부스 내부 정면. 검정 천장과 벽 사이로 흰 라인타공 벽이 서 있다.', cap: '정면 — 검정 패널과 흰 리브, COB 매립등' },
+        { src: A + 'case-cheonan-exterior-door.jpg', alt: '천안 부스 바깥. 문을 열면 복도 빛이 안쪽까지 들어온다.', cap: '바깥에서 — 문을 열면 복도 빛이 안까지 들어옵니다' },
+        { src: A + 'case-cheonan-rib-light.jpg', alt: '천안 부스 내부. 블랙 벽과 화이트 라인타공, 매립등 두 구.', cap: '내부 — 블랙 벽과 화이트 리브, 매립등 두 구' }
       ]
     },
     /* 경기 성남 분당 연오크 청력검사실 — 도어/창 + 벽 톤 */
@@ -70,7 +74,9 @@
       title: '서울 광진구 · 화이트 리브',
       cuts: [
         { src: A + 'case-white-rib-shelf-pair.jpg', alt: '서울 광진구 화이트 리브 부스 내부. 흰 리브 벽과 선반 두 개, 아트보드.', cap: '내부 — 흰 리브 벽과 선반 두 개' },
-        { src: A + 'case-interior-slat-shelves.jpg', alt: '같은 부스 내부를 다른 각도에서 본 모습. 선반 두 개와 콘센트.', cap: '다른 각도 — 선반과 세로 2구 콘센트' }
+        { src: A + 'case-interior-slat-shelves.jpg', alt: '같은 부스 내부를 다른 각도에서 본 모습. 선반 두 개와 콘센트.', cap: '다른 각도 — 선반과 세로 2구 콘센트' },
+        { src: A + 'case-gwangjin-rib-shelf.jpg', alt: '화이트 라인타공 벽과 선반을 담은 부스 내부.', cap: '내부 — 화이트 리브 벽과 선반' },
+        { src: A + 'case-gwangjin-rib-window.jpg', alt: '창을 낸 벽과 화이트 리브 벽이 만나는 부스 내부.', cap: '창 난 벽 — 리브와 아트보드가 만나는 모서리' }
       ]
     },
     /* 인천 남동 → 서울 금천 이전 설치 — 2컷 */
@@ -86,7 +92,189 @@
       title: '서울 구로 → 부천 · 사무실 재설치',
       cuts: [
         { src: A + 'case-move-27.jpg', alt: '서울 구로에서 옮겨 부천 사무실에 다시 세운 흰 부스. 유리 파티션 옆.', cap: '재설치 — 사무실 유리 파티션 옆에 다시 세운 부스' },
-        { src: A + 'case-move-28.jpg', alt: '같은 부스의 글라스 도어. 문 너머로 조명 켜진 내부.', cap: '글라스 도어 — 문 너머까지 그대로 살린 마감' }
+        { src: A + 'case-move-28.jpg', alt: '같은 부스의 글라스 도어. 문 너머로 조명 켜진 내부.', cap: '글라스 도어 — 문 너머까지 그대로 살린 마감' },
+        { src: A + 'case-move-bucheon-booth.jpg', alt: '사무실 안에 다시 세운 흰 부스와 열린 도어.', cap: '재설치 — 사무실 안에 다시 세운 부스' },
+        { src: A + 'case-move-bucheon-door-open.jpg', alt: '문을 열어 둔 부스. 어두운 안쪽과 책상이 보인다.', cap: '문을 열면 — 안쪽까지 같은 마감' }
+      ]
+    },
+    /* 구리 — 베이지 아트보드 코너 2컷 추가 (2026-12-09) */
+    'guri-beige': {
+      title: '구리 · 베이지 아트보드 코너',
+      cuts: [
+        { src: A + 'case-beige-rib-corner.jpg', alt: '베이지 아트보드와 우드 라인타공이 만나는 코너. 원형등과 매립등, 2구 콘센트.', cap: '코너 — 베이지 아트보드와 우드 리브가 만나는 모서리' },
+        { src: A + 'case-guri-rib-detail.jpg', alt: '부스 내부. 우드 라인타공 벽과 베이지 아트보드, 매립등 두 구.', cap: '내부 — 리브 벽과 아트보드, 매립등 두 구' },
+        { src: A + 'case-guri-rib-window.jpg', alt: '창을 낸 벽과 우드 리브 벽이 만나는 부스 내부 모서리.', cap: '창 난 벽 — 같은 톤으로 맞춘 모서리' }
+      ]
+    },
+    /* 인천 연수구 — 쿨그레이 패널 */
+    'yeonsu-coolgrey': {
+      title: '인천 연수구 · 쿨그레이 패널',
+      cuts: [
+        { src: A + 'case-coolgrey-rib-corner.jpg', alt: '쿨그레이 아트보드와 우드 라인타공이 만나는 부스 내부. 정사각 매립등과 밝은 마루.', cap: '코너 — 쿨그레이 아트보드와 우드 리브' },
+        { src: A + 'case-yeonsu-window-door.jpg', alt: '창과 유리 도어를 한 컷에 담은 부스 내부. 우드 리브 벽과 화이트 패널.', cap: '창과 도어 — 두 면을 한 컷에' },
+        { src: A + 'case-yeonsu-corner-detail.jpg', alt: '우드 리브 벽과 쿨그레이 패널이 만나는 모서리. 매립등 두 구.', cap: '내부 — 리브 벽과 아트보드 마감' }
+      ]
+    },
+    /* 경기 안양 동안 — 창 두 개 */
+    'anyang-window': {
+      title: '경기 안양 동안 · 창 두 개',
+      cuts: [
+        { src: A + 'case-rib-double-window.jpg', alt: '두 면에 창을 낸 부스 내부. 화이트 라인타공 벽과 선반, 창밖으로 도시가 보인다.', cap: '두 면 창 — 화이트 리브와 선반' },
+        { src: A + 'case-anyang-window-rib.jpg', alt: '창 옆 화이트 라인타공 벽과 선반을 담은 부스 내부.', cap: '창 옆 — 리브 벽과 창틀' },
+        { src: A + 'case-anyang-window-side.jpg', alt: '부스 내부를 옆에서 본 모습. 창과 선반, 라인타공 벽.', cap: '다른 각도 — 창과 선반' }
+      ]
+    },
+    /* 남가좌동 — 피아노 스튜디오 */
+    'namgajwa-piano': {
+      title: '남가좌동 · 피아노 스튜디오',
+      cuts: [
+        { src: A + 'case-piano-upright-room.jpg', alt: '업라이트 피아노 정면과 세로 라인타공 벽, 매립등.', cap: '피아노 정면 — 리브 벽과 매립등' },
+        { src: A + 'case-namgajwa-room-wide.jpg', alt: '창 두 개와 업라이트 피아노를 함께 담은 부스 내부.', cap: '넓게 — 창 두 개와 피아노' },
+        { src: A + 'case-namgajwa-piano-window.jpg', alt: '창가 쪽에서 본 부스 내부. 피아노와 창, 리브 벽.', cap: '창가 쪽 — 피아노와 창' }
+      ]
+    },
+    /* 남양주 — 상담실 */
+    'namyangju-consult': {
+      title: '남양주 · 상담실 내부',
+      cuts: [
+        { src: A + 'case-consult-room.jpg', alt: '시창과 유리 도어를 낸 상담실 내부. 창으로 바깥이, 도어 너머로 복도가 보인다.', cap: '시창과 유리 도어 — 복도가 그대로 보입니다' },
+        { src: A + 'case-namyangju-window-door.jpg', alt: '창과 도어를 한 컷에 담은 상담실 내부.', cap: '내부 — 창과 도어를 한 컷에' },
+        { src: A + 'case-namyangju-rib-corner.jpg', alt: '화이트 라인타공 벽과 아트보드가 만나는 상담실 모서리.', cap: '코너 — 리브 벽과 아트보드' }
+      ]
+    },
+    /* 인천 검단 — 피아노방 */
+    'geomdan-piano': {
+      title: '인천 검단 · 피아노방',
+      cuts: [
+        { src: A + 'case-piano-upright.jpg', alt: '업라이트 피아노 뒤로 세로 라인타공 벽과 베이지 아트보드로 마감한 피아노방 내부.', cap: '피아노 — 리브 벽을 등지고' },
+        { src: A + 'case-geomdan-piano-wide.jpg', alt: '피아노 옆 책상까지 한 컷에 담은 피아노방 내부.', cap: '넓게 — 피아노와 책상' },
+        { src: A + 'case-geomdan-door-view.jpg', alt: '문밖에서 본 피아노방. 서가 너머로 부스 문과 피아노가 보인다.', cap: '문밖에서 — 서가 너머 피아노방' }
+      ]
+    },
+    /* 인천 송도 — 연구실 */
+    'songdo-lab': {
+      title: '인천 송도 · 연구실',
+      cuts: [
+        { src: A + 'interior-lab.jpg', alt: '인천 송도 연구실 부스 내부. 라인타공 포인트 벽과 아트보드, 매립 조명.', cap: '내부 — 리브 벽과 회색 패널' },
+        { src: A + 'case-songdo-door-rib.jpg', alt: '도어 안쪽에서 본 연구실 부스. 우드 리브 벽과 밝은 마루.', cap: '도어 안쪽 — 리브 벽과 마루' },
+        { src: A + 'case-songdo-rib-corner.jpg', alt: '우드 리브 벽과 패널이 만나는 연구실 부스 모서리.', cap: '코너 — 리브와 패널이 만나는 자리' }
+      ]
+    },
+    /* 화성 — 작업실 */
+    'hwaseong-workspace': {
+      title: '화성 · 작업실',
+      cuts: [
+        { src: A + 'case-workspace-shelf-desk.jpg', alt: '우드 라인타공 벽에 철제 선반과 나무 상판 책상을 붙인 작업실 내부.', cap: '책상과 선반 — 리브 벽에 붙여 재단' },
+        { src: A + 'case-hwaseong-shelf-desk.jpg', alt: '작업실 내부를 다른 각도에서 본 모습. 선반과 나무 상판 책상, 리브 벽.', cap: '다른 각도 — 선반과 상판' },
+        { src: A + 'case-hwaseong-door-view.jpg', alt: '문밖에서 본 작업실. 유리 도어 너머로 선반과 책상이 보인다.', cap: '문밖에서 — 작은 방 전체' }
+      ]
+    },
+    /* 경기 시흥 — 우드 리브 부스 (2026-12-09 신규 카드) */
+    'siheung-new': {
+      title: '경기 시흥 · 우드 리브 부스',
+      cuts: [
+        { src: A + 'case-siheung-rib-corner.jpg', alt: '우드 라인타공 벽과 화이트 패널이 만나는 부스 내부 코너. 매립등 두 구.', cap: '코너 — 우드 리브와 화이트 패널' },
+        { src: A + 'case-siheung-rib-room.jpg', alt: '우드 라인타공 한 면과 화이트 패널 세 면으로 마감한 부스 내부.', cap: '내부 — 리브 벽과 화이트 패널 마감' },
+        { src: A + 'case-siheung-door-open.jpg', alt: '흰 시스템도어를 열고 본 부스 내부. 유리 도어와 리브 벽.', cap: '문을 열면 — 흰 외관과 유리 도어' }
+      ]
+    },
+    /* 서울 구로 — 피아노 스튜디오 */
+    'guro-piano': {
+      title: '서울 구로 · 피아노 스튜디오',
+      cuts: [
+        { src: A + 'case-guro-piano-room.jpg', alt: '그랜드 피아노와 책상, 우드 라인타공 벽과 창을 담은 부스 내부.', cap: '그랜드 피아노 — 리브 벽과 창' },
+        { src: A + 'case-guro-piano-window.jpg', alt: '창가 쪽에서 본 부스 내부. 그랜드 피아노와 책상, 리브 벽.', cap: '창가 쪽 — 피아노와 책상' }
+      ]
+    },
+    /* 화성 동탄 — 소형 부스 */
+    'dongtan-new': {
+      title: '화성 동탄 · 소형 부스',
+      cuts: [
+        { src: A + 'case-dongtan-door-view.jpg', alt: '유리 도어를 열고 본 소형 부스. 우드 리브 벽과 밝은 마루.', cap: '문을 열면 — 리브 벽이 바로 보입니다' },
+        { src: A + 'case-dongtan-rib-corner.jpg', alt: '우드 리브 벽과 패널이 만나는 소형 부스 모서리.', cap: '내부 — 리브와 패널 모서리' }
+      ]
+    },
+    /* 서울 중구 다산동 — 우드 리브 */
+    'dasan-junggu': {
+      title: '서울 중구 다산동 · 우드 리브',
+      cuts: [
+        { src: A + 'case-dasan-rib-shelf.jpg', alt: '우드 라인타공 벽에 선반을 붙인 부스 내부. 매립등 두 구.', cap: '내부 — 리브 벽과 선반' },
+        { src: A + 'case-dasan-rib-room.jpg', alt: '우드 리브 벽과 화이트 패널이 만나는 부스 코너.', cap: '코너 — 리브와 패널' }
+      ]
+    },
+    /* 경기 광주 — 천장 개폐창 */
+    'gwangju-ceiling': {
+      title: '경기 광주 · 천장 개폐창',
+      cuts: [
+        { src: A + 'case-gwangju-ceiling-open.jpg', alt: '문을 열고 본 부스 내부. 천장 개폐창이 열려 있고 우드 리브 벽이 보인다.', cap: '천장 창 — 열면 위로 바람이 통합니다' },
+        { src: A + 'case-gwangju-ceiling-room.jpg', alt: '천장 개폐창이 열린 부스 내부. 우드 리브 벽과 선반.', cap: '내부 — 리브 벽과 천장 창' }
+      ]
+    },
+    /* 서울 동작 상도동 — 창 낸 부스 */
+    'sangdo-new': {
+      title: '서울 동작 상도동 · 창 낸 부스',
+      cuts: [
+        { src: A + 'case-sangdo-rib-room.jpg', alt: '우드 리브 벽과 매립등, 밝은 마루로 마감한 부스 내부.', cap: '내부 — 리브 벽과 매립등' },
+        { src: A + 'case-sangdo-rib-window.jpg', alt: '창을 낸 벽과 우드 리브 벽을 함께 담은 부스 내부.', cap: '창 난 벽 — 리브와 창틀' }
+      ]
+    },
+    /* 서울 용산 — 유리 도어 부스 */
+    'yongsan-new': {
+      title: '서울 용산 · 유리 도어 부스',
+      cuts: [
+        { src: A + 'case-yongsan-glass-room.jpg', alt: '우드 리브 벽과 유리 도어를 낸 빈 부스 내부. 매립등.', cap: '내부 — 리브 벽과 유리 도어' },
+        { src: A + 'case-yongsan-rib-corner.jpg', alt: '우드 리브 벽과 화이트 패널이 만나는 부스 코너. 창밖 빛.', cap: '코너 — 리브와 패널' }
+      ]
+    },
+    /* 김포 양촌 — 우드 리브 */
+    'gimpo-yangchon': {
+      title: '김포 양촌 · 우드 리브',
+      cuts: [
+        { src: A + 'case-gimpo-rib-room.jpg', alt: '우드 라인타공 벽과 화이트 패널로 마감한 부스 내부. 매립등.', cap: '내부 — 리브 벽과 매립등' },
+        { src: A + 'case-gimpo-rib-corner.jpg', alt: '우드 리브 벽과 패널이 만나는 부스 모서리.', cap: '코너 — 리브와 패널' }
+      ]
+    },
+    /* 경기 부천 — 우드 리브 */
+    'bucheon-new': {
+      title: '경기 부천 · 우드 리브',
+      cuts: [
+        { src: A + 'case-bucheon-rib-room.jpg', alt: '우드 라인타공 벽과 화이트 패널로 마감한 부스 내부. 창 난 쪽.', cap: '내부 — 리브 벽과 창 난 쪽' },
+        { src: A + 'case-bucheon-rib-corner.jpg', alt: '우드 리브 벽과 패널이 만나는 부스 코너.', cap: '코너 — 리브와 패널' }
+      ]
+    },
+    /* 남양주 와부 — 피아노방 */
+    'wabu-piano': {
+      title: '남양주 와부 · 피아노방',
+      cuts: [
+        { src: A + 'case-wabu-piano-room.jpg', alt: '업라이트 피아노와 우드 라인타공 벽, 매립등을 담은 피아노방 내부.', cap: '피아노 — 리브 벽과 매립등' },
+        { src: A + 'case-wabu-piano-door.jpg', alt: '문밖 복도에서 본 피아노방. 열린 문 너머로 피아노가 보인다.', cap: '문밖에서 — 복도 너머 피아노방' }
+      ]
+    },
+    /* 서울 강남 → 성남 분당 — 유리 도어 (추가 컷) */
+    'move-gangnam-bundang': {
+      title: '서울 강남 → 성남 분당',
+      cuts: [
+        { src: A + 'case-move-26.jpg', alt: '유리 도어를 열고 본 부스 내부. 라인타공 벽과 트랙 조명, 밝은 마루.', cap: '유리 도어를 열고 — 안쪽까지' },
+        { src: A + 'case-move-bundang-interior.jpg', alt: '다시 세운 부스 내부. 리브 벽과 매립등, 마루.', cap: '내부 — 리브 벽과 트랙 조명' },
+        { src: A + 'case-move-bundang-window.jpg', alt: '창을 낸 벽과 트랙 조명을 담은 부스 내부.', cap: '창 난 벽 — 리브와 창' }
+      ]
+    },
+    /* 서울 마포 → 김포 — 우드 라인타공 (추가 컷) */
+    'move-mapo-gimpo': {
+      title: '서울 마포 → 김포',
+      cuts: [
+        { src: A + 'case-move-24.jpg', alt: '이전 설치를 마친 부스 내부. 창가 쪽 우드 라인타공 벽과 트랙 조명, 밝은 마루.', cap: '내부 — 창가 리브 벽과 트랙 조명' },
+        { src: A + 'case-move-gimpo-window.jpg', alt: '창을 낸 벽을 마주한 부스 내부. 우드 리브 벽과 창.', cap: '창 난 벽 — 같은 자리로 다시 맞춘 창' },
+        { src: A + 'case-move-gimpo-rib.jpg', alt: '우드 리브 벽이 만나는 부스 코너와 매립등.', cap: '코너 — 리브 벽 마감' }
+      ]
+    },
+    /* 서울 강남 — 기존 부스 이전 (2026-12-09 신규 카드) */
+    'move-gangnam-new': {
+      title: '서울 강남 · 기존 부스 이전',
+      cuts: [
+        { src: A + 'case-gangnam-move-room.jpg', alt: '창가 자리에 다시 세운 흰 부스. 시창이 난 도어와 도시 뷰.', cap: '재설치 — 창가에 다시 세운 부스' },
+        { src: A + 'case-gangnam-move-window.jpg', alt: '흰 부스의 도어와 시창을 옆에서 본 모습. 복도까지 보인다.', cap: '도어와 시창 — 옮겨 온 그대로' },
+        { src: A + 'case-gangnam-move-interior.jpg', alt: '문을 열고 본 부스 내부. 화이트 패널과 매립등.', cap: '내부 — 문을 열면 보이는 마감' }
       ]
     }
   };
