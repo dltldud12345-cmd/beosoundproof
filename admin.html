@@ -487,6 +487,37 @@
   .sedit-quick button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 9px;font-size:11px;font-weight:800;color:var(--ink2);white-space:nowrap}
   .sedit-quick button.clear{border-color:#E4B4AE;background:#FFF6F4;color:#B3261E}
   .sedit-quick button.clear:active{background:#FBE7E3}
+  /* ⏩ 일정 연기 — 원터치 칩 · 변경 전후 표시 (계약 단계와 상관없이 같은 방식) */
+  .delay-box{display:grid;gap:7px;padding:9px 10px;border:1px solid #E7D9BE;border-radius:12px;background:#FFFCF5}
+  .delay-h{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;font-size:11px;font-weight:800;color:#8A6A1F}
+  .delay-h span{font-size:10px;font-weight:700;color:#A68A57}
+  .delay-chips{display:flex;gap:5px;flex-wrap:wrap}
+  .delay-chips button{border:1px solid #E7D9BE;background:#fff;border-radius:999px;padding:7px 12px;font-size:11.5px;font-weight:800;color:#6B4E12;white-space:nowrap;line-height:1;font-family:inherit}
+  .delay-chips button:active{background:#F7EAD2}
+  .delay-chips button.clear{border-color:#E4B4AE;background:#FFF6F4;color:#B3261E}
+  .delay-chips button.clear:active{background:#FBE7E3}
+  .delay-prev{font-size:11px;font-weight:700;color:var(--ink2);line-height:1.5}
+  .delay-prev b{font-weight:900}
+  .delay-prev .was{color:var(--muted);text-decoration:line-through;font-weight:700}
+  .delay-prev .arrow{color:#B98A2E;font-weight:900;padding:0 3px}
+  .delay-prev .sub{display:block;font-size:10px;font-weight:700;color:var(--muted);margin-top:1px}
+  .delay-reason{display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:800;color:#8A6A1F}
+  .delay-reason select{flex:1 1 auto;min-width:0;height:34px;border:1px solid #E7D9BE;background:#fff;border-radius:8px;padding:0 8px;font-size:11.5px;font-weight:700;color:var(--ink2);font-family:inherit;-webkit-appearance:none;appearance:none}
+  .delay-row{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+  .delay-row .dl-lab{font-size:10px;font-weight:800;color:#8A6A1F;letter-spacing:.02em;margin-right:1px}
+  .dl-chip{border:1px solid #E7D9BE;background:#FFFCF5;border-radius:8px;padding:5px 8px;font-size:10.5px;font-weight:800;color:#6B4E12;line-height:1;white-space:nowrap;font-family:inherit;min-height:28px}
+  .dl-chip:active{background:#F7EAD2}
+  .dl-chip.clear{border-color:#E4B4AE;background:#FFF6F4;color:#B3261E}
+  .dl-chip.open{border-color:#E7D9BE;background:#fff;color:#8A6A1F}
+  .delay-line{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11px;font-weight:800;color:#8A6A1F;background:#FFFCF5;border:1px dashed #E7D9BE;border-radius:9px;padding:6px 9px;line-height:1.4}
+  .delay-line .was{color:var(--muted);text-decoration:line-through;font-weight:700}
+  .delay-line .now{color:#5A3E06}
+  .delay-line .arrow{color:#B98A2E;font-weight:900;padding:0 2px}
+  .delay-line button{margin-left:auto;border:1px solid #E7D9BE;background:#fff;border-radius:8px;padding:5px 9px;font-size:10.5px;font-weight:800;color:#6B4E12;white-space:nowrap;font-family:inherit}
+  @media (max-width:400px){
+    .dl-chip{padding:5px 6px;font-size:10px}
+    .delay-chips button{padding:7px 10px;font-size:11px}
+  }
   .sabtn.edit{border-color:#E3D6BF;background:#FFFCF5;color:#8A6A1F;font-weight:800;font-size:11.5px;padding:6px 8px;white-space:nowrap;gap:2px}
   .past-toggle{width:100%;margin:14px 0 7px;border:1px dashed var(--line2);background:#FAF9F6;border-radius:11px;padding:10px 12px;font-size:12px;font-weight:800;color:var(--muted);display:flex;align-items:center;justify-content:space-between;gap:8px}
   .past-toggle i{font-style:normal;font-size:11px}
@@ -1516,10 +1547,21 @@
       <label class="wide">제조사 · 구분<input id="sd-brand" class="sedit-in" autocomplete="off"></label>
     </div>
     <div class="sedit-note">⏰ 일정 시간은 <b>해체 시작(작업 시작)</b> 시각입니다 · 메모 태그는 기존 ‘[설치일]’을 그대로 씁니다.</div>
+    <div class="delay-box">
+      <div class="delay-h"><b>⏩ 일정 연기 · 이동</b><span>누르면 날짜만 밀립니다 · 시간·금액·사양·메모는 그대로</span></div>
+      <div class="delay-chips">
+        <button type="button" data-sd-shift="1">＋1일</button>
+        <button type="button" data-sd-shift="3">＋3일</button>
+        <button type="button" data-sd-shift="7">＋1주</button>
+        <button type="button" data-sd-shift="14">＋2주</button>
+        <button type="button" class="clear" id="sd-clear-when" aria-label="날짜와 시간을 비워 일정 미정으로">🗓️ 일정 미정</button>
+      </div>
+      <div class="delay-prev" id="sd-delay-prev">날짜를 넣으면 변경 전후가 여기에 표시됩니다.</div>
+      <label class="delay-reason">사유<select id="sd-delay-reason"></select></label>
+    </div>
     <div class="sedit-quick">
       <span>도착 기본</span>
       <button type="button" class="sedit-9" data-sd-time="09:00">⏰ 09:00 도착</button>
-      <button type="button" class="sedit-9 clear" id="sd-clear-when" aria-label="날짜와 시간을 비워 일정 미정으로">🗓️ 일정 미정</button>
       <span>· 비워 두면 ‘시간 미정’으로 저장됩니다</span>
     </div>
     <div class="sedit-note" id="sd-date-hint"></div>
@@ -1566,6 +1608,7 @@
     <div class="sedit-copy">
       <button type="button" class="abtn sedit-save" id="sd-copy-quote" style="background:#fff">📝 간단 견적 복사</button>
       <button type="button" class="abtn sedit-save" id="sd-copy-confirm" style="background:#fff">📗 예약 확정 복사</button>
+      <button type="button" class="abtn sedit-save" id="sd-copy-delay" style="background:#FFFCF5;border-color:#E7D9BE;color:#6B4E12">⏩ 일정 변경 안내 복사</button>
     </div>
     <button type="button" class="abtn solid sedit-save" id="sd-save">💾 저장 (일정·달력·계약서에 바로 반영)</button>
     <button type="button" class="abtn sedit-save sedit-del" id="sd-del">🗑️ 이 상담요청서 삭제</button>
@@ -1756,6 +1799,130 @@
       if (t){ var m = t.match(/^(\d{4}-\d{2}-\d{2})\s*(.*)$/); if (m){ date = m[1]; /* 날짜는 메모 태그에서, 시간은 이 기기에서 넣은 값이 있으면 그 값을 지킨다 */ if (!hasOwn.call(p, "installTime")) time = m[2] || ""; } }
     }
     return { date: date, time: time };
+  }
+
+  /* ---------- ⏩ 일정 연기(변경) — 계약 단계와 상관없이 한 번에 ----------
+     날짜·시간만 밀거나 ‘일정 미정’으로 빼고, 금액·사양·주소·메모는 건드리지 않는다.
+     바뀐 내역(전 → 후 · 사유 · 시각)은 이 기기(pipe.delayLog)에 남기고,
+     메모에는 마지막 한 줄만 [일정변경] 으로 다시 썼다 → 다른 기기·케어 화면도 같은 변경을 본다.
+     기존 [설치일] 태그·저장값과 100% 호환 — installOf() 가 그대로 읽는다. */
+  var DELAY_REASONS = ["사유 없음", "고객 요청", "현장 사정", "자재·제작", "기상", "일정 조율"];
+  var DELAY_REASON_KEY = "beo_delay_reason";
+  function delayReasonSaved(){
+    try {
+      var v = String(localStorage.getItem(DELAY_REASON_KEY) || "");
+      return DELAY_REASONS.indexOf(v) >= 0 ? v : "";
+    } catch (e) { return ""; }
+  }
+  function delayReasonSave(v){
+    try { localStorage.setItem(DELAY_REASON_KEY, String(v || "")); } catch (e) {}
+  }
+  /* YYYY-MM-DD 에 일수를 더한다 (한국 달력 그대로 · 월·연 경계 자동) */
+  function ymdAdd(ymd, n){
+    var d = validDay(ymd);
+    if (!d) return "";
+    var p = d.split("-");
+    var dt = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]) + Number(n || 0));
+    var mm = String(dt.getMonth() + 1).padStart(2, "0");
+    var dd = String(dt.getDate()).padStart(2, "0");
+    return dt.getFullYear() + "-" + mm + "-" + dd;
+  }
+  function delayDaysBetween(from, to){
+    var a = validDay(from), b = validDay(to);
+    if (!a || !b) return null;
+    var pa = a.split("-"), pb = b.split("-");
+    var da = new Date(Number(pa[0]), Number(pa[1]) - 1, Number(pa[2]));
+    var db = new Date(Number(pb[0]), Number(pb[1]) - 1, Number(pb[2]));
+    return Math.round((db.getTime() - da.getTime()) / 86400000);
+  }
+  function delayLogOf(id){
+    var l = pipeOf(id).delayLog;
+    return Array.isArray(l) ? l : [];
+  }
+  /* 마지막 일정 변경 내역 — 이 기기 기록 우선, 다른 기기는 메모 [일정변경] 태그에서 읽는다 */
+  function delayOf(q){
+    if (!q) return null;
+    var log = delayLogOf(q.id);
+    var last = log.length ? log[log.length - 1] : null;
+    if (last) return last;
+    var tag = parseMemo(q.memo).delay;
+    if (!tag) return null;
+    /* “2026-12-14 → 2026-12-17 · 고객 요청 · 2026-12-10” */
+    var m = String(tag).match(/(\d{4}-\d{2}-\d{2})?\s*(?:→|->)\s*(\d{4}-\d{2}-\d{2})?/);
+    if (!m) return null;
+    var bits = String(tag).split("·").map(function(s){ return s.trim(); });
+    return { from: validDay(m[1]) || "", to: validDay(m[2]) || "", reason: bits[1] || "", at: bits[2] || "" };
+  }
+  function delayTagText(rec){
+    if (!rec) return "";
+    var f = rec.from ? rec.from : "미정";
+    var t = rec.to ? rec.to : "일정 미정";
+    return f + " → " + t + (rec.reason && rec.reason !== "사유 없음" ? " · " + rec.reason : "")
+      + (rec.at ? " · " + String(rec.at).slice(0, 10) : "");
+  }
+  /* 일정 변경 한 건 기록 + 메모·서버 반영.  days=0 이면 ‘일정 미정’으로 빼기 */
+  function schedShift(q, days, reason){
+    if (!q) return null;
+    var eff = effectiveQuote(q);
+    var inst = installOf(eff);
+    var from = validDay(inst.date) || "";
+    var st = stageOf(eff);
+    var rec, patch;
+    if (Number(days) === 0){
+      rec = { from: from, to: "", time: "", reason: reason || "", at: stampNow(), by: "admin" };
+      patch = { installDate: "", installTime: "", noDate: true };
+    } else {
+      var base = from || todayStr();          /* 날짜가 아직 없으면 오늘부터 민다 */
+      var to = ymdAdd(base, Number(days));
+      if (!to) return null;
+      var time = String(inst.time || "").trim() || "09:00";   /* 시간이 비어 있으면 기본 09:00 도착으로 함께 넣는다 */
+      rec = { from: from, fromTime: String(inst.time || "").trim(), to: to, time: time, reason: reason || "", at: stampNow(), by: "admin" };
+      patch = { installDate: to, installTime: time, noDate: false };
+    }
+    var log = delayLogOf(q.id).concat([rec]).slice(-20);
+    patch.delayLog = log;
+    setPipe(q.id, patch);
+    if (reason) delayReasonSave(reason);   /* 다음 한 번 연기에 그대로 쓸 사유를 기억 */
+    pushQuoteUpdate(q, st);
+    return rec;
+  }
+  function delayPhrase(rec){
+    if (!rec) return "";
+    if (!rec.to) return "일정을 다시 조율 중입니다";
+    var n = delayDaysBetween(rec.from, rec.to);
+    if (n == null) return "새 일정 " + fmtDay(rec.to) + "로 변경";
+    if (n === 0) return "같은 날짜 · 시간만 " + (rec.time || "") + "로 정리";
+    return n > 0 ? (n + "일 연기") : (Math.abs(n) + "일 앞당김");
+  }
+  /* 카드·일정 목록에서 칩 한 번으로 옮기는 길 — 금액·사양·메모는 건드리지 않는다 */
+  function delayOneTouch(id, days, reason){
+    var raw = quoteById(id);
+    if (!raw) return null;
+    if (stageOf(effectiveQuote(raw)) === "done"){
+      toast("설치 완료 건은 일정을 옮길 수 없습니다 — ↩️ 완료 취소 후 다시 잡아 주세요");
+      return null;
+    }
+    var rec = schedShift(raw, days, reason == null ? delayReasonSaved() : reason);
+    if (!rec) return null;
+    toast(days === 0
+      ? "‘일정 미정’으로 옮겼습니다 — 달력·예정에서 빠집니다 · [⏩ 변경 안내 복사]로 고객에게 알리세요"
+      : "일정을 " + fmtDay(rec.from || "미정") + " → " + fmtDay(rec.to) + "로 옮겼습니다 (" + delayPhrase(rec) + ")");
+    return rec;
+  }
+  function copyDelayNotice(id, rec){
+    var q = quoteById(id);
+    if (!q) return;
+    copyCustomer(apxDelayText(q, rec), "일정 변경 안내 복사 완료 — 고객에게 그대로 보내면 됩니다");
+  }
+  /* 날짜 칸을 직접 고쳐도 변경 내역이 남게 — 바뀐 게 없으면 null */
+  function dateChangePatch(id, newDate, reason){
+    var raw = quoteById(id);
+    var prev = raw ? installOf(effectiveQuote(raw)) : { date: "", time: "" };
+    var pd = validDay(prev.date) || "", nd = validDay(newDate) || "";
+    if (pd === nd) return null;
+    var rec = { from: pd, fromTime: String(prev.time || "").trim(), to: nd,
+                time: nd ? String(prev.time || "").trim() : "", reason: reason || "", at: stampNow(), by: "admin" };
+    return { delayLog: delayLogOf(id).concat([rec]).slice(-20) };
   }
 
   /* ---------- 🏗️ 제작·현장 — 읽기(기기 저장 우선, 없으면 메모 태그) ---------- */
@@ -2113,6 +2280,7 @@
     var prod = "", site = "", door = "", settle = "";
     var care = { 1: "", 2: "", 3: "" };   /* [케어1] 발송 기록 — care-admin.html 과 같은 줄 */
     var est = "";                            /* [예상 견적] · [기본 정가] — 접수 화면이 보여 준 금액 */
+    var delay = "";                          /* [일정변경] — 마지막 일정 연기(전 → 후 · 사유) */
     lines.forEach(function(line){
       var t = line.trim();
       if (t.indexOf("[구분]") === 0) category = t.replace("[구분]", "").trim();
@@ -2121,6 +2289,7 @@
       else if (t.indexOf("[결제·증빙]") === 0) pay = t.replace("[결제·증빙]", "").trim();
       else if (t.indexOf("[진행]") === 0) stage = t.replace("[진행]", "").trim();
       else if (t.indexOf("[설치일]") === 0) install = t.replace("[설치일]", "").trim();
+      else if (t.indexOf("[일정변경]") === 0) delay = t.replace("[일정변경]", "").trim();
       else if (t.indexOf("[금액]") === 0) money = t.replace("[금액]", "").trim();
       else if (t.indexOf("[일당]") === 0) dayCost = t.replace("[일당]", "").trim();
       else if (t.indexOf("[경비]") === 0) expense = t.replace("[경비]", "").trim();
@@ -2144,7 +2313,7 @@
     return { listingUrl: listingUrl, aircon: aircon, pay: pay, stage: stage, install: install, money: money,
              dayCost: dayCost, expense: expense, promo: promo, category: category,
              prod: prod, site: site, door: door, settle: settle,
-             care: care, est: est,
+             care: care, est: est, delay: delay,
              sim: sim, simUrl: simUrl, bpUrl: bpUrl, note: rest.join("\n").trim() };
   }
   /* [구분] 값 → 화면·안내문에 쓰는 짧은 이름 (판매 · 철거 → 판매·철거) */
@@ -2358,7 +2527,7 @@
   function buildTaggedMemo(q, stage, inst, money, pay){
     var base = String(q.memo || "").split(/\r?\n/).filter(function(l){
       var t = l.trim();
-      return !(t.indexOf("[진행]") === 0 || t.indexOf("[설치일]") === 0 || t.indexOf("[금액]") === 0 || t.indexOf("[결제·증빙]") === 0
+      return !(t.indexOf("[진행]") === 0 || t.indexOf("[설치일]") === 0 || t.indexOf("[일정변경]") === 0 || t.indexOf("[금액]") === 0 || t.indexOf("[결제·증빙]") === 0
         || t.indexOf("[일당]") === 0 || t.indexOf("[경비]") === 0 || t.indexOf("[홍보]") === 0
         || t.indexOf("[승인]") === 0 || t.indexOf("[결제링크]") === 0
         || t.indexOf("[제작]") === 0 || t.indexOf("[현장]") === 0 || t.indexOf("[문]") === 0 || t.indexOf("[정산]") === 0);
@@ -2372,6 +2541,9 @@
     if (doorText(doorOf(q))) lines.push("[문] " + doorText(doorOf(q)));
     if (settleTagText(settleOf(q))) lines.push("[정산] " + settleTagText(settleOf(q)));
     if (inst && inst.date) lines.push("[설치일]" + inst.date + (inst.time ? " " + inst.time : ""));
+    /* 마지막 일정 변경 한 줄 — 기기 기록(pipe.delayLog) 우선, 없으면 그대로 남지 않고 다음 저장에서 빠진다 */
+    var dlRec = delayOf(q);
+    if (dlRec && dlRec.from !== dlRec.to) lines.push("[일정변경] " + delayTagText(dlRec));
     if (money && (money.supply !== "" || money.deposit !== "")){
       var mparts = [];
       if (money.supply !== "")
@@ -2798,12 +2970,84 @@
     out.push("베오방음 " + SUPPLIER.tel);
     return out.join("\n");
   }
+  /* ⏩ 일정 연기·변경 안내 — 대표님이 일정을 옮긴 직후 고객에게 바로 보내는 문구.
+     신규/이전설치·진행 단계에 따라 문장이 갈리고, 사유가 ‘고객 요청’이면 사과문 대신 확인형으로 쓴다.
+     금액·사양·계약금은 그대로라는 점을 한 줄로 짚는다. */
+  function apxDelayText(q, rec, o){
+    var eff = effectiveQuote(q);
+    var d = customerData(eff, o || {});
+    var name = d.name || "고객";
+    var inst = installOf(eff);
+    var st = stageOf(eff);
+    var isNew = isNewBoothQuote(eff);
+    var cat = catLabel(parseMemo(eff.memo).category);
+    rec = rec || delayOf(eff) || { from: inst.date, fromTime: inst.time, to: inst.date, time: inst.time, reason: "" };
+    var fromTxt = rec.from ? fmtDay(rec.from) + (rec.fromTime ? " " + rec.fromTime : "") : "협의 중";
+    var toTxt = rec.to ? fmtDay(rec.to) + (rec.time ? " " + rec.time : "") : "";
+    var gap = delayDaysBetween(rec.from, rec.to);
+    var custReq = String(rec.reason || "").indexOf("고객") === 0;
+    var out = [];
+    if (!rec.to){
+      out.push(custReq
+        ? "[베오방음] " + name + " 고객님, 말씀하신 대로 시공 일정을 조율 중입니다."
+        : "[베오방음] " + name + " 고객님, 죄송하지만 시공 일정을 다시 조율하게 되어 먼저 말씀드립니다.");
+    } else {
+      out.push(custReq
+        ? "[베오방음] " + name + " 고객님, 말씀하신 대로 시공 일정을 조정했습니다."
+        : "[베오방음] " + name + " 고객님, 시공 일정을 아래와 같이 조정하게 되었습니다.");
+    }
+    out.push("");
+    if (rec.from) out.push("· 기존 일정 — " + fromTxt);
+    out.push("· " + (rec.from ? "변경 일정" : "확정 일정") + " — " + (rec.to
+      ? toTxt + (gap ? (gap > 0 ? " (" + gap + "일 뒤)" : " (" + Math.abs(gap) + "일 앞당김)") : "")
+      : "조율 중 · 새 날짜가 정해지는 대로 바로 안내드리겠습니다"));
+    if (!custReq && rec.reason && rec.reason !== "사유 없음") out.push("· 사유 — " + rec.reason);
+    if (d.to && cat !== "판매·철거") out.push("· 현장 — " + d.to);
+    out.push("");
+    if (!rec.to){
+      out.push("약속드린 날짜에 맞추지 못해 죄송합니다. 새 일정이 정해지면 가장 먼저 안내드리겠습니다.");
+    } else if (isNew){
+      out.push("새 일정에 맞춰 자재 재단과 시공 준비를 다시 맞춰 두겠습니다.");
+    } else if (cat === "판매·철거"){
+      out.push("새 일정에 맞춰 철거 준비와 철거지 방문 일정을 다시 맞춰 두겠습니다.");
+    } else {
+      out.push("새 일정에 맞춰 해체·설치 준비를 다시 맞춰 두겠습니다.");
+    }
+    if (st === "deposit" || st === "reserved") out.push("확정된 사양과 금액(계약금 포함)은 그대로이며, 새 일정에 맞춰 다시 안내드리겠습니다.");
+    if (rec.to) out.push("혹시 이 날짜가 어려우시면 편하게 말씀 주세요 — 다른 날짜로 다시 맞춰 드리겠습니다.");
+    out.push("");
+    out.push("베오방음 " + SUPPLIER.tel);
+    return out.join("\n");
+  }
+  /* 🎉 설치 완료 · 사후 관리 안내 — care-admin.html 3단계 msgOf(q,3) 와 같은 내용.
+     두 화면 문구를 고칠 때는 care-admin.html 도 함께 고친다. */
+  function apxDoneText(q){
+    var eff = effectiveQuote(q);
+    var d = customerData(eff);
+    var inst = installOf(eff);
+    var name = d.name || "고객";
+    var start = validDay(inst.date) || todayStr();
+    var end = start ? ymdAdd(start, 364) : "";
+    var out = [];
+    out.push("[베오방음] " + name + " 고객님, 시공이 끝났습니다. 이용해 주셔서 감사합니다.");
+    out.push("");
+    out.push("완료 사진과 검수 결과, 관리 방법과 1년 사후 관리 안내를 정리해 보내드립니다.");
+    out.push("");
+    out.push("· 1년 사후 관리(추가 비용 없음) — 설치일(" + fmtDay(start) + ")부터" + (end ? " " + fmtDay(end) + "까지" : ""));
+    out.push("· 대상 — 문 처짐, 틈새 벌어짐, 실리콘 들뜸, 조명·콘센트 불량");
+    out.push("· 접수 — " + SUPPLIER.tel + " (사진 함께 보내주시면 빠릅니다)");
+    out.push("");
+    out.push("첫 2~3일은 문을 열어 공기를 바꿔 주시고, 물걸레 대신 마른 천, 습도 40~60%만 지켜 주세요.");
+    out.push("");
+    out.push("베오방음");
+    return out.join("\n");
+  }
   /* 카드 안 5칸 흐름 — 지금 어디이고 다음에 뭐 할지 한 줄로 */
   function apxFlowHtml(q){
     var a = apprOf(q);
     var st = stageOf(q);
     var paid = (st === "deposit" || st === "reserved" || st === "done");
-    var depAt = pipeOf(q.id).depAt || "";    var c1 = careStampOf(q, 1), c2 = careStampOf(q, 2);
+    var depAt = pipeOf(q.id).depAt || "";    var c1 = careStampOf(q, 1), c2 = careStampOf(q, 2), c3 = careStampOf(q, 3);
     var labels = ["접수", "승인", "결제 요청", "입금 확인", "시공·케어"];
     var idx = paid ? 4 : (a ? 3 : 2);   /* 지금 해야 하는 칸 (1~5) */
     var flow = '<div class="apx-flow">' + labels.map(function(lb, i){
@@ -2825,6 +3069,18 @@
         + '<button type="button" data-apxcare="' + esc(q.id) + ':1">💬 케어 1 안내 복사</button>'
         + '<button type="button" data-apxcare-rec="' + esc(q.id) + ':1">' + (c1 ? "✓ 보냄 취소" : "✓ 보냄 기록") + '</button>'
         + '<button type="button" class="wide" data-apxdep="' + esc(q.id) + '">🏦 계약금 입금 확인 → 케어 2단계</button>'
+        + '</div></div>';
+    } else if (st === "done"){
+      /* 설치 완료 단계 — 마지막 원클릭은 ’완료·사후 관리 안내’ */
+      body = '<div class="apx-next paid">'
+        + '<div class="nx-top"><span class="nx-k">설치 완료</span><b>마감 · 완료 안내 보내기</b></div>'
+        + '<div class="nx-sub">'
+        + (c3 ? "✓ 케어 3단계 보냄 " + esc(c3) : "완료 사진·검수 결과·1년 사후 관리 안내를 한 번에 준비했습니다")
+        + '</div>'
+        + '<div class="apx-3">'
+        + '<button type="button" class="wide primary" data-apxdone="' + esc(q.id) + '">💬 완료 · 사후 관리 안내 복사</button>'
+        + '<button type="button" data-apxcare-rec="' + esc(q.id) + ':3">' + (c3 ? "✓ 보냄 취소" : "✓ 보냄 기록") + '</button>'
+        + '<a class="wide" href="care-admin.html?id=' + encodeURIComponent(q.id) + '&care=3&v=20261210a">🛡️ 케어 3단계 열기 →</a>'
         + '</div></div>';
     } else {
       body = '<div class="apx-next paid">'
@@ -3966,8 +4222,42 @@ function openContractModal(q){
     var prCar = document.getElementById("sd-promo");
     prCar.checked = promoOf(q);
     document.getElementById("sd-promo-row").classList.toggle("on", prCar.checked);
+    var rs = document.getElementById("sd-delay-reason");
+    if (rs){
+      rs.innerHTML = DELAY_REASONS.map(function(r){ return '<option value="' + esc(r) + '">' + esc(r) + '</option>'; }).join("");
+      var prevRec = delayOf(q);
+      rs.value = (prevRec && prevRec.reason) || delayReasonSaved() || "사유 없음";
+    }
+    sdDelayPaint();
     schedMoneyPaint();
     document.getElementById("sched-modal").hidden = false;
+  }
+  /* ⏩ 일정 수정 창의 변경 전후 미리보기 — 원래 일정(저장된 값) vs 지금 칩·칸에 적힌 값 */
+  function sdDelayPaint(){
+    var el = document.getElementById("sd-delay-prev");
+    if (!el) return;
+    var raw = quoteById(SEDIT_ID);
+    var orig = raw ? installOf(effectiveQuote(raw)) : { date: "", time: "" };
+    var dv = document.getElementById("sd-date").value || "";
+    var tv = document.getElementById("sd-time").value || "";
+    var origDate = validDay(orig.date) || "";
+    var origTime = String(orig.time || "").trim();
+    var fromTxt = origDate ? korDate(origDate) + (origTime ? " " + origTime : " (시간 미정)") : "일정 미정";
+    if (!dv){
+      el.innerHTML = '<span class="was">' + esc(fromTxt) + '</span><span class="arrow">→</span><b>일정 미정</b>'
+        + '<span class="sub">저장하면 달력·예정에서 빠지고 ‘일정 미정’으로 모입니다 — 금액·사양·메모는 그대로</span>';
+      return;
+    }
+    var toTxt = korDate(dv) + (tv ? " " + tv : " (시간 미정)");
+    var gap = delayDaysBetween(origDate, dv);
+    var same = origDate === dv && origTime === tv;
+    var tail = "";
+    if (!same && gap) tail = gap > 0 ? " · " + gap + "일 연기" : " · " + Math.abs(gap) + "일 앞당김";
+    else if (!same && origDate === dv) tail = " · 시간 " + (origTime || "미정") + " → " + (tv || "미정");
+    el.innerHTML = (same
+        ? '현재 일정 <b>' + esc(toTxt) + '</b> 그대로입니다 — 위 칩을 누르면 변경 전후가 여기에 표시됩니다'
+        : '<span class="was">' + esc(fromTxt) + '</span><span class="arrow">→</span><b>' + esc(toTxt) + '</b>' + esc(tail))
+      + (same ? "" : '<span class="sub">저장을 누르면 달력·계약서·목록에 바로 반영되고, 메모에 [일정변경] 한 줄이 남습니다</span>');
   }
   function saveSchedEdit(){
     var id = SEDIT_ID;
@@ -4012,15 +4302,29 @@ function openContractModal(q){
       promo: !!document.getElementById("sd-promo").checked,
       ov: ov
     };
+    /* ⏩ 날짜가 바뀌었으면 이 기기 기록 + 메모 [일정변경] 에 남긴다 (다른 기기·케어 화면도 확인)
+       — 저장 전에 바꾸기 전 값을 읽어 두어야 한다(setPipe 뒤에는 새 값이 된다) */
+    var prevInst = installOf(effectiveQuote(raw));
+    var prevDate = validDay(prevInst.date) || "";
+    if (dateV !== prevDate){
+      var reasonV = (document.getElementById("sd-delay-reason") || {}).value || "";
+      var rec = { from: prevDate, fromTime: String(prevInst.time || "").trim(), to: dateV || "", time: dateV ? timeV : "",
+                  reason: reasonV, at: stampNow(), by: "admin" };
+      patch.delayLog = delayLogOf(id).concat([rec]).slice(-20);
+      delayReasonSave(reasonV);
+    }
     /* 금액을 비우면 기존 입력값(만 원 단위 등)이 남지 않도록 키를 지운다 */
     setPipe(id, patch);
     pushMemoUpdate(raw, nextStage);
     document.getElementById("sched-modal").hidden = true;
     var clearedWhen = !dateV && !!patch.noDate;
+    var moved = dateV !== prevDate;
     var done = function(){
       toast(clearedWhen
-        ? "일정을 ‘일정 미정’으로 비웠습니다 — 금액 · 결제수단 · 메모는 그대로입니다"
-        : "일정을 수정했습니다 — 달력 · 리스트 · 요약에 바로 반영");
+        ? "일정을 ‘일정 미정’으로 비웠습니다 — 금액 · 결제수단 · 사양 · 메모는 그대로입니다"
+        : (moved
+          ? "일정을 " + fmtDay(prevDate || "미정") + " → " + fmtDay(dateV) + "로 옮겼습니다 · 카드의 [⏩ 변경 안내 복사]로 고객에게 바로 보낼 수 있습니다"
+          : "일정을 수정했습니다 — 달력 · 리스트 · 계약서에 바로 반영"));
       if (nextStage !== before) loadAll();
       else { renderScheduleTab(); updateBadges(); }
     };
@@ -4170,7 +4474,7 @@ function openContractModal(q){
       + '<div class="ss"><b>' + openN + '</b><span>남은 일정</span></div>'
       + '<div class="ss"><b>' + undated.length + '</b><span>일정 미정</span></div>'
       + '</div>'
-      + '<div class="sched-note">⏰ 모든 일정의 시간은 <b>해체 시작(작업 시작)</b> 시각입니다 · 보통 오전 9시 도착으로 안내합니다.<br>🗓️ <b>일정 미정</b>은 날짜·시간이 비었거나 <b>날짜만 있고 시간이 없는</b> 건입니다 — 시간을 넣어야 달력에 올라갑니다.</div>';
+      + '<div class="sched-note">⏰ 모든 일정의 시간은 <b>해체 시작(작업 시작)</b> 시각입니다 · 보통 오전 9시 도착으로 안내합니다.<br>🗓️ <b>일정 미정</b>은 날짜·시간이 비었거나 <b>날짜만 있고 시간이 없는</b> 건입니다 — 시간을 넣어야 달력에 올라갑니다.<br>⏩ <b>연기 칩(+1일 · +1주)</b>은 날짜만 밉니다 — 시간·금액·사양·메모는 그대로이고, 바로 아래 <b>💬 변경 안내 복사</b>로 고객에게 보낼 문자를 받습니다.</div>';
 
     /* 외부 계약 직접 추가 — 홈페이지 접수 없이 들어온 건도 일정에 세운다 */
     html += '<div class="sched-tools">'
@@ -4201,6 +4505,7 @@ function openContractModal(q){
       var rowCat = catLabel(parseMemo(q.memo).category);
       var rowSale = rowCat === "판매·철거" || String(q.to_region || "").trim() === "철거만";
       var addr = rowSale ? ((q.from_region || "철거지 미기재") + " · 철거") : (q.to_region || "설치지 미기재");
+      var dl = delayOf(q);
       return '<div class="srow' + (i.stage === "done" ? " is-done" : "") + '">'
         + '  <div class="srow-top">'
         + '    <div class="srow-left">'
@@ -4235,6 +4540,24 @@ function openContractModal(q){
         + STAGES.map(function(s){ return '<option value="' + s.v + '"' + (i.stage === s.v ? ' selected' : '') + '>' + s.label + '</option>'; }).join("")
         + '    </select>'
         + '  </div>'
+        /* ⏩ 원터치 연기 — 누르면 날짜만 밀린다(시간·금액·사양은 그대로). 설치 완료 건은 완료 취소 후 */
+        + (i.stage !== "done"
+            ? '<div class="delay-row"><span class="dl-lab">⏩ 연기</span>'
+              + [[1, "＋1일"], [3, "＋3일"], [7, "＋1주"], [14, "＋2주"]].map(function(c){
+                  return '<button type="button" class="dl-chip" data-delay-id="' + esc(q.id) + '" data-delay-days="' + c[0] + '" aria-label="' + esc(c[1]) + ' 연기">' + c[1] + '</button>';
+                }).join("")
+              + '<button type="button" class="dl-chip clear" data-delay-clear="' + esc(q.id) + '">미정</button>'
+              + '<button type="button" class="dl-chip open" data-delay-open="' + esc(q.id) + '">✏️ 사유·직접</button>'
+              + '</div>'
+            : '')
+        + (dl
+            ? '<div class="delay-line">⏩ '
+              + (dl.from ? '<span class="was">' + esc(fmtDay(dl.from)) + '</span><span class="arrow">→</span>' : '')
+              + '<span class="now">' + (dl.to ? esc(fmtDay(dl.to)) : '일정 미정') + '</span>'
+              + '<span>' + esc(delayPhrase(dl)) + (dl.reason && dl.reason !== "사유 없음" ? " · " + esc(dl.reason) : "")
+              + (dl.at ? ' <span style="font-weight:700;color:var(--muted)">(' + esc(String(dl.at).slice(5, 10)) + ' 변경)</span>' : '') + '</span>'
+              + '<button type="button" data-dlcopy="' + esc(q.id) + '">💬 변경 안내 복사</button></div>'
+            : '')
         + '</div>';
     };
 
@@ -4380,9 +4703,10 @@ function openContractModal(q){
         var k = inp.getAttribute("data-sch-k");
         var q = state.quotes.filter(function(x){ return String(x.id) === String(id); })[0];
         if (!q) return;
-        setPipe(id, k === "date"
+        var extra = k === "date" ? dateChangePatch(id, inp.value) : null;
+        setPipe(id, Object.assign(k === "date"
           ? { installDate: inp.value || "", noDate: !inp.value }
-          : { installTime: inp.value || "" });
+          : { installTime: inp.value || "" }, extra || {}));
         pushMemoUpdate(q, stageOf(q));
         toast(inp.value ? (k === "date" ? "작업 날짜(해체일) " + inp.value + " 저장" : "해체 시작 시간 " + inp.value + " 저장") : "일정을 비웠습니다");
         renderScheduleTab();
@@ -4396,6 +4720,34 @@ function openContractModal(q){
           toast("진행 단계를 ‘" + stageLabel(v) + "’(으)로 바꿨어요");
           loadAll();
         }).catch(function(err){ alert(err.message); });
+      });
+    });
+    /* ⏩ 원터치 연기 · 일정 미정 · 변경 안내 복사 — 카드마다 바로 */
+    Array.prototype.forEach.call(app.querySelectorAll("[data-delay-id]"), function(b){
+      b.addEventListener("click", function(){
+        var id = b.getAttribute("data-delay-id");
+        var days = Number(b.getAttribute("data-delay-days")) || 0;
+        b.disabled = true;
+        if (delayOneTouch(id, days)) renderScheduleTab();
+        else b.disabled = false;
+      });
+    });
+    Array.prototype.forEach.call(app.querySelectorAll("[data-delay-clear]"), function(b){
+      b.addEventListener("click", function(){
+        var id = b.getAttribute("data-delay-clear");
+        if (!confirm("이 건을 ‘일정 미정’으로 바꿀까요?\n날짜·시간만 비우고 금액·사양·메모는 그대로 둡니다.")) return;
+        b.disabled = true;
+        if (delayOneTouch(id, 0)) renderScheduleTab();
+        else b.disabled = false;
+      });
+    });
+    Array.prototype.forEach.call(app.querySelectorAll("[data-delay-open]"), function(b){
+      b.addEventListener("click", function(){ openSchedEdit(b.getAttribute("data-delay-open")); });
+    });
+    Array.prototype.forEach.call(app.querySelectorAll("[data-dlcopy]"), function(b){
+      b.addEventListener("click", function(){
+        var id = b.getAttribute("data-dlcopy");
+        copyDelayNotice(id, delayOf(quoteById(id)));
       });
     });
     /* ✅ 완료 / ↩️ 완료 취소 — 일정 탭에서도 바로 */
@@ -4597,6 +4949,24 @@ function openContractModal(q){
       + '  <input type="time" class="inst-in" data-inst-id="' + esc(q.id) + '" data-inst-k="time" value="' + esc(inst.time) + '" aria-label="해체 시작 시간">'
       + '  <button type="button" class="abtn ics" data-ics-id="' + esc(q.id) + '">📅 캘린더 추가(.ics)</button>'
       + '</div>';
+    /* ⏩ 원터치 연기 — 카드에서 바로 (일정 탭·수정 창과 같은 기록·같은 [설치일] 태그) */
+    var cardDelay = delayOf(q);
+    var instDelayHtml = (st === "done"
+        ? ''
+        : '<div class="delay-row"><span class="dl-lab">⏩ 연기</span>'
+          + [[1, "＋1일"], [3, "＋3일"], [7, "＋1주"], [14, "＋2주"]].map(function(c){
+              return '<button type="button" class="dl-chip" data-qshift-id="' + esc(q.id) + '" data-qshift-days="' + c[0] + '">' + c[1] + '</button>';
+            }).join("")
+          + '<button type="button" class="dl-chip clear" data-qclearc="' + esc(q.id) + '">미정</button>'
+          + '<button type="button" class="dl-chip open" data-qdelay-open="' + esc(q.id) + '">✏️ 사유·직접</button>'
+          + '</div>')
+      + (cardDelay
+        ? '<div class="delay-line">⏩ '
+          + (cardDelay.from ? '<span class="was">' + esc(fmtDay(cardDelay.from)) + '</span><span class="arrow">→</span>' : '')
+          + '<span class="now">' + (cardDelay.to ? esc(fmtDay(cardDelay.to)) : '일정 미정') + '</span>'
+          + '<span>' + esc(delayPhrase(cardDelay)) + (cardDelay.reason && cardDelay.reason !== "사유 없음" ? " · " + esc(cardDelay.reason) : "") + '</span>'
+          + '<button type="button" data-qdlcopy="' + esc(q.id) + '">💬 변경 안내 복사</button></div>'
+        : '');
 
     var m = moneyOf(q);
     var pay = payOf(q);
@@ -4711,6 +5081,7 @@ function openContractModal(q){
       + routeHtml
       + simHtml
       + instHtml
+      + instDelayHtml
       + moneyHtml
       + (isNewTab ? siteBoxHtml : '')   /* 제작·현장은 신규 제작 탭 전용 — 이전설치 카드 하단에는 붙이지 않는다(2026-12-09 대표 지시) */
       + ((q.__noteOverride != null ? q.__noteOverride : pm.note) ? '<div class="memo-box"><b style="display:block;font-size:11px;color:#8A6A1F;margin-bottom:3px">📝 고객 추가 메모</b>' + linkify(q.__noteOverride != null ? q.__noteOverride : pm.note) + '</div>' : '')
@@ -4724,9 +5095,10 @@ function openContractModal(q){
       + (isNewTab ? '    <a class="abtn" href="configurator.html?' + simQ + '" target="_blank" rel="noopener">🎨 시뮬레이터</a>' : '')
       + (isNewTab ? '    <a class="abtn" href="' + esc(blueprintUrlFor(q)) + '" target="_blank" rel="noopener">📐 이 치수로 도면 열기</a>' : '')
       + (isNewTab ? '    <button type="button" class="abtn" data-qcalc="' + esc(q.id) + '">🧮 단가 계산</button>' : '')
-      + (isNewTab ? '    <a class="abtn carelink" href="care-admin.html?id=' + encodeURIComponent(q.id) + '&v=20261207a">🛡️ 고객 케어</a>' : '')
+      + '    <a class="abtn carelink" href="care-admin.html?id=' + encodeURIComponent(q.id) + '&v=20261210a">🛡️ 고객 케어</a>'
       + '    <button type="button" class="abtn" data-qquote="' + esc(q.id) + '">📝 간단 견적 복사</button>'
       + '    <button type="button" class="abtn" data-qconfirm="' + esc(q.id) + '">📗 예약 확정 복사</button>'
+      + (st === "done" ? '    <button type="button" class="abtn" data-qdonenote="' + esc(q.id) + '">🎉 완료 안내 복사</button>' : '')
       + '    <button type="button" class="abtn" data-qdoc="' + esc(q.id) + '">📄 견적서 · 계약서</button>'
       + '  </div>'
       + '  <div class="qacts">'
@@ -5040,7 +5412,11 @@ function openContractModal(q){
         }
         var patch = {};
         patch[k === "date" ? "installDate" : "installTime"] = inp.value || "";
-        if (k === "date") patch.noDate = !inp.value;
+        if (k === "date"){
+          patch.noDate = !inp.value;
+          var extraD = dateChangePatch(id, inp.value);
+          if (extraD) patch.delayLog = extraD.delayLog;
+        }
         setPipe(id, patch);
         pushMemoUpdate(q, stageOf(q));
         var inst = installOf(q);
@@ -5052,6 +5428,33 @@ function openContractModal(q){
         }
         toast(inst.date ? "작업(해체) 일시 " + inst.date + (inst.time ? " " + inst.time : "") + " 저장" : "작업 일시를 비웠습니다");
       });
+    });
+
+    /* ⏩ 카드 안 원터치 연기 — 일정 탭과 같은 기록을 남기고 카드만 다시 그린다 */
+    Array.prototype.forEach.call(app.querySelectorAll("[data-qshift-id]"), function(b){
+      b.addEventListener("click", function(){
+        var id = b.getAttribute("data-qshift-id");
+        var days = Number(b.getAttribute("data-qshift-days")) || 0;
+        b.disabled = true;
+        if (delayOneTouch(id, days)) render(); else b.disabled = false;
+      });
+    });
+    Array.prototype.forEach.call(app.querySelectorAll("[data-qclearc]"), function(b){
+      b.addEventListener("click", function(){
+        var id = b.getAttribute("data-qclearc");
+        if (!confirm("이 건을 ‘일정 미정’으로 바꿀까요?\n날짜·시간만 비우고 금액·사양·메모는 그대로 둡니다.")) return;
+        b.disabled = true;
+        if (delayOneTouch(id, 0)) render(); else b.disabled = false;
+      });
+    });
+    Array.prototype.forEach.call(app.querySelectorAll("[data-qdlcopy]"), function(b){
+      b.addEventListener("click", function(){
+        var id = b.getAttribute("data-qdlcopy");
+        copyDelayNotice(id, delayOf(quoteById(id)));
+      });
+    });
+    Array.prototype.forEach.call(app.querySelectorAll("[data-qdelay-open]"), function(b){
+      b.addEventListener("click", function(){ openSchedEdit(b.getAttribute("data-qdelay-open")); });
     });
 
     Array.prototype.forEach.call(app.querySelectorAll("[data-money-id]"), function(inp){
@@ -5104,6 +5507,14 @@ function openContractModal(q){
         var q = state.quotes.filter(function(x){ return String(x.id) === String(b.getAttribute("data-qconfirm")); })[0];
         if (!q) return;
         copyCustomer(bookingConfirmMessage(customerData(q)), "예약 확정 복사 완료");
+      });
+    });
+    /* 🎉 설치 완료 단계 원클릭 — 완료 사진·검수·1년 사후 관리 안내 */
+    Array.prototype.forEach.call(app.querySelectorAll("[data-qdonenote]"), function(b){
+      b.addEventListener("click", function(){
+        var q = state.quotes.filter(function(x){ return String(x.id) === String(b.getAttribute("data-qdonenote")); })[0];
+        if (!q) return;
+        copyCustomer(apxDoneText(q), "완료 · 사후 관리 안내 복사 완료 — 고객에게 그대로 보내면 됩니다");
       });
     });
     /* 🧮 단가 계산기 — 툴바(빈 상태) · 신규설치 카드 */
@@ -5377,9 +5788,51 @@ function openContractModal(q){
     var hint = document.getElementById("sd-date-hint");
     if (hint) hint.textContent = "날짜·시간을 비웠습니다. 저장하면 달력·예정 일정에서 빠지고 ‘일정 미정’으로 표시됩니다 — 금액·결제수단·메모는 그대로입니다."
       + (q && q.desired_date ? " (고객 희망일 " + fmtDay(q.desired_date) + "은 참고로만 남고 달력에는 안 잡힙니다)" : "");
+    sdDelayPaint();
     toast("날짜·시간만 비웠습니다 — 저장을 눌러야 반영됩니다");
   }
   document.getElementById("sd-clear-when").addEventListener("click", schedClearWhen);
+  /* ⏩ 원터치 연기 칩 — 누르는 즉시 날짜 칸이 밀리고, 아래에 변경 전후가 보인다 (저장을 누르면 반영) */
+  Array.prototype.forEach.call(document.querySelectorAll("#sched-modal [data-sd-shift]"), function(b){
+    b.addEventListener("click", function(){
+      var n = Number(b.getAttribute("data-sd-shift")) || 0;
+      var dEl = document.getElementById("sd-date"), tEl = document.getElementById("sd-time");
+      var base = validDay(dEl.value) || todayStr();
+      var to = ymdAdd(base, n);
+      if (!to) return;
+      dEl.value = to;
+      if (!String(tEl.value || "").trim()) tEl.value = "09:00";
+      SEDIT_CLEARED = false;
+      sdDelayPaint();
+      toast("날짜를 " + korDate(to) + "로 옮겼습니다 — 저장을 눌러야 달력에 반영됩니다");
+    });
+  });
+  ["sd-date", "sd-time"].forEach(function(fid){
+    var el = document.getElementById(fid);
+    if (el){
+      el.addEventListener("change", sdDelayPaint);
+      el.addEventListener("input", sdDelayPaint);
+    }
+  });
+  document.getElementById("sd-delay-reason").addEventListener("change", function(){
+    delayReasonSave(this.value);
+  });
+  /* ⏩ 일정 변경 안내 복사 — 아직 저장 전이면 저장도 함께 안내한다(보냈는데 달력에 안 남는 일 방지) */
+  document.getElementById("sd-copy-delay").addEventListener("click", function(){
+    var raw = quoteById(SEDIT_ID);
+    if (!raw) return;
+    var prev = installOf(effectiveQuote(raw));
+    var prevDate = validDay(prev.date) || "";
+    var dv = document.getElementById("sd-date").value || "";
+    var tv = String(document.getElementById("sd-time").value || "").trim();
+    if (dv === prevDate && (dv ? tv === String(prev.time || "").trim() : true)){
+      toast("날짜를 먼저 바꿔 주세요 — 위 ⏩ 칩을 누르면 바로 밀립니다");
+      return;
+    }
+    var rec = { from: prevDate, fromTime: String(prev.time || "").trim(), to: dv, time: tv,
+                reason: (document.getElementById("sd-delay-reason") || {}).value || "", at: stampNow() };
+    copyCustomer(apxDelayText(raw, rec), "일정 변경 안내 복사 완료 — 고객에게 그대로 보내면 됩니다 (💾 저장도 함께 눌러 주세요)");
+  });
   document.getElementById("sd-save").addEventListener("click", saveSchedEdit);
   document.getElementById("sd-del").addEventListener("click", function(){
     if (!SEDIT_ID) return;
@@ -7503,10 +7956,11 @@ function qiOptionDefaults(){
 }
 function qiNotesDefault(kind, isNew, pay){
   var out = [];
-  if (kind === "계약서") out.push(pay === "카드결제" ? "계약금 카드결제 시 예약이 확정됩니다." : "계약금 입금 확인 시 예약이 확정됩니다.");
-  else out.push("본 견적서의 유효기간은 작성일로부터 7일간입니다.");
-  out.push("우천·폭설 등 기상 상황에 따라 일정이 연기될 수 있습니다.");
-  out.push("사다리차·양중비가 필요한 경우 해당 비용은 고객 부담입니다.");
+  if (kind === "계약서") out.push(pay === "카드결제" ? "계약금 카드결제가 확인되면 예약이 확정됩니다." : "계약금 입금이 확인되면 예약이 확정됩니다.");
+  else out.push("본 견적서의 유효기간은 작성일로부터 7일입니다.");
+  out.push("우천·폭설 등 기상 상황에 따라 시공 일정이 조정될 수 있으며, 그 경우 새 일정을 바로 안내드립니다.");
+  out.push("사다리차·양중이 필요한 경우 그 비용은 고객 부담입니다.");
+  out.push("시공 일정 변경이 필요하시면 가능한 한 이른 시점에 연락 주시기 바랍니다. 담당자가 확인 후 새 일정을 확정해 드립니다.");
   /* 2026-12-09 대표 지시 — 이전설치(·철거) 기본 특약에서
      ‘맞춤 제작·이전 특성상 … 취소 시 실비’와 ‘1년 사후 관리’ 두 줄만 뺀다.
      앞의 3줄(예약 확정 · 우천·폭설 · 사다리차·양중비)과 신규설치 기본값은 그대로 둔다. */
@@ -8297,7 +8751,7 @@ function qiPreviewModal(cv, name, title){
   }
   function bindApproval(){
     app.addEventListener("click", function(e){
-      var t = e.target && e.target.closest ? e.target.closest("[data-apx-mode],[data-apx-pm],[data-apx-quick],[data-apx-auto],[data-apx-stay],[data-apx-go],[data-apxdoc],[data-apximg],[data-apxpay],[data-apxcare],[data-apxcare-rec],[data-apxdep],[data-apxdep2],[data-apxdepback]") : null;
+      var t = e.target && e.target.closest ? e.target.closest("[data-apx-mode],[data-apx-pm],[data-apx-quick],[data-apx-auto],[data-apx-stay],[data-apx-go],[data-apxdoc],[data-apximg],[data-apxpay],[data-apxcare],[data-apxcare-rec],[data-apxdep],[data-apxdep2],[data-apxdepback],[data-apxdone]") : null;
       if (!t) return;
       var q = apxQuoteOf(t);
       if (!q) return;
@@ -8381,6 +8835,7 @@ function qiPreviewModal(cv, name, title){
         return;
       }
       if (t.hasAttribute("data-apxdep2")){ copyCustomer(apxDepositText(q), "입금 확인 · 시공 준비 안내 문구 복사 완료"); return; }
+      if (t.hasAttribute("data-apxdone")){ copyCustomer(apxDoneText(q), "완료 · 사후 관리 안내 문구 복사 완료 — 고객에게 그대로 보내면 됩니다"); return; }
       if (t.hasAttribute("data-apxdepback")){
         t.disabled = true;
         Promise.resolve(apxDepositBack(q)).then(function(){ render(); toast("입금 확인을 되돌렸습니다 — 다시 결제 요청 단계입니다"); })

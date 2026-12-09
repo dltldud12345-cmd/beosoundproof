@@ -131,6 +131,11 @@
   }
   .c-now .lab{font-size:10.5px;font-weight:800;letter-spacing:.1em;color:var(--care2)}
   .c-now b{font-weight:800;color:var(--ink)}
+  /* ⏩ 일정 변경(연기) — admin.html 에서 옮긴 내역 */
+  .c-now.dly{background:#FFFCF5;border-color:#E7D9BE}
+  .c-now.dly .lab{color:#8A6A1F;letter-spacing:.04em}
+  .c-now .was{color:var(--muted);text-decoration:line-through;font-weight:600}
+  .c-now .abtn{margin-left:auto;padding:5px 9px;font-size:11px;font-weight:800;min-height:0;height:auto;white-space:nowrap}
 
   .c-info{display:grid;grid-template-columns:96px minmax(0,1fr);gap:5px 12px;margin-top:11px;font-size:12.8px}
   .c-info dt{font-size:11.5px;font-weight:700;color:var(--muted);padding-top:2px}
@@ -450,13 +455,14 @@
      2026-12-08 대표 지시(#14428·#14668) — 세 시스템 동기화 점검 때 이 화면이 계산식 0건임을 확인했다. */
   function parseMemo(raw){
     var lines = String(raw || "").split(/\r?\n/);
-    var out = { stage:"", install:"", money:"", pay:"", sim:null, simUrl:"", bpUrl:"", category:"", note:"",
+    var out = { stage:"", install:"", delay:"", money:"", pay:"", sim:null, simUrl:"", bpUrl:"", category:"", note:"",
                 care:{ 1:"", 2:"", 3:"" }, rest:[] };
     lines.forEach(function(line){
       var t = line.trim();
       if (t.indexOf("[구분]") === 0) out.category = t.replace("[구분]", "").trim();
       else if (t.indexOf("[진행]") === 0) out.stage = t.replace("[진행]", "").trim();
       else if (t.indexOf("[설치일]") === 0) out.install = t.replace("[설치일]", "").trim();
+      else if (t.indexOf("[일정변경]") === 0) out.delay = t.replace("[일정변경]", "").trim();   /* admin.html 일정 연기 기록 */
       else if (t.indexOf("[금액]") === 0) out.money = t.replace("[금액]", "").trim();
       else if (t.indexOf("[결제·증빙]") === 0) out.pay = t.replace("[결제·증빙]", "").trim();
       else if (t.indexOf("[케어1]") === 0) out.care[1] = t.replace("[케어1]", "").trim();
@@ -473,6 +479,15 @@
     return out;
   }
   function isNewBooth(q){ return String(q.brand || "").indexOf("[신규부스]") === 0; }
+  /* [구분] 값 → 화면·안내문에 쓰는 짧은 이름 (admin.html catLabel 과 같은 규칙) */
+  function catLabel(v){
+    var s = String(v || "").replace(/\s*·\s*/g, "·").trim();
+    if (!s) return "";
+    if (s.indexOf("판매") === 0) return "판매·철거";
+    if (s.indexOf("중고") === 0) return "중고 구매 후 설치";
+    if (s.indexOf("내 부스") === 0) return "내 부스 이사";
+    return s;
+  }
   function effectiveQuote(q){
     var ov = pipeOf(q.id).ov;
     if (!ov) return q;
@@ -503,6 +518,76 @@
       }
     }
     return { date: validDay(date) ? date : "", time: time };
+  }
+  /* ---------- ⏩ 일정 변경(연기) — admin.html 이 남긴 기록을 같은 규칙으로 읽는다 ----------
+     기기 저장(pipe.delayLog)이 있으면 그것, 다른 기기에서는 메모 [일정변경] 태그.
+     문구·규칙을 고칠 때는 admin.html 의 delayOf · apxDelayText 와 함께 고친다. */
+  function delayLogOf(id){
+    var l = pipeOf(id).delayLog;
+    return Array.isArray(l) ? l : [];
+  }
+  function delayOf(q){
+    if (!q) return null;
+    var log = delayLogOf(q.id);
+    if (log.length) return log[log.length - 1];
+    var tag = parseMemo(q.memo).delay;
+    if (!tag) return null;
+    var m = String(tag).match(/(\d{4}-\d{2}-\d{2})?\s*(?:→|->)\s*(\d{4}-\d{2}-\d{2})?/);
+    if (!m) return null;
+    var bits = String(tag).split("·").map(function(s){ return s.trim(); });
+    return { from: validDay(m[1]) || "", to: validDay(m[2]) || "", reason: bits[1] || "", at: bits[2] || "" };
+  }
+  function delayPhrase(rec){
+    if (!rec) return "";
+    if (!rec.to) return "일정을 다시 조율 중입니다";
+    var n = daysBetween(rec.from, rec.to);
+    if (n == null) return "새 일정 " + fmtDay(rec.to);
+    if (n === 0) return "같은 날짜 · 시간만 정리";
+    return n > 0 ? (n + "일 연기") : (Math.abs(n) + "일 앞당김");
+  }
+  /* 일정 변경 안내 — admin.html apxDelayText 와 같은 내용(신규/이전설치·단계별 분기) */
+  function delayText(q, rec){
+    var i = infoOf(q);
+    var name = (i.name && i.name !== "성함 미기재") ? i.name : "고객";
+    var isNew = isNewBooth(q);
+    var st = stageOf(q);
+    rec = rec || delayOf(q) || { from: i.install.date, fromTime: i.install.time, to: i.install.date, time: i.install.time, reason: "" };
+    var fromTxt = rec.from ? fmtDay(rec.from) + (rec.fromTime ? " " + rec.fromTime : "") : "협의 중";
+    var toTxt = rec.to ? fmtDay(rec.to) + (rec.time ? " " + rec.time : "") : "";
+    var gap = daysBetween(rec.from, rec.to);
+    var custReq = String(rec.reason || "").indexOf("고객") === 0;
+    var lines = [];
+    if (!rec.to){
+      lines.push(custReq
+        ? "[베오방음] " + name + " 고객님, 말씀하신 대로 시공 일정을 조율 중입니다."
+        : "[베오방음] " + name + " 고객님, 죄송하지만 시공 일정을 다시 조율하게 되어 먼저 말씀드립니다.");
+    } else {
+      lines.push(custReq
+        ? "[베오방음] " + name + " 고객님, 말씀하신 대로 시공 일정을 조정했습니다."
+        : "[베오방음] " + name + " 고객님, 시공 일정을 아래와 같이 조정하게 되었습니다.");
+    }
+    lines.push("");
+    if (rec.from) lines.push("· 기존 일정 — " + fromTxt);
+    lines.push("· " + (rec.from ? "변경 일정" : "확정 일정") + " — " + (rec.to
+      ? toTxt + (gap ? (gap > 0 ? " (" + gap + "일 뒤)" : " (" + Math.abs(gap) + "일 앞당김)") : "")
+      : "조율 중 · 새 날짜가 정해지는 대로 바로 안내드리겠습니다"));
+    if (!custReq && rec.reason && rec.reason !== "사유 없음") lines.push("· 사유 — " + rec.reason);
+    if (i.addr && i.category !== "판매·철거") lines.push("· 현장 — " + i.addr);
+    lines.push("");
+    if (!rec.to){
+      lines.push("약속드린 날짜에 맞추지 못해 죄송합니다. 새 일정이 정해지면 가장 먼저 안내드리겠습니다.");
+    } else if (isNew){
+      lines.push("새 일정에 맞춰 자재 재단과 시공 준비를 다시 맞춰 두겠습니다.");
+    } else if (i.category === "판매·철거"){
+      lines.push("새 일정에 맞춰 철거 준비와 철거지 방문 일정을 다시 맞춰 두겠습니다.");
+    } else {
+      lines.push("새 일정에 맞춰 해체·설치 준비를 다시 맞춰 두겠습니다.");
+    }
+    if (st === "deposit" || st === "reserved") lines.push("확정된 사양과 금액(계약금 포함)은 그대로이며, 새 일정에 맞춰 다시 안내드리겠습니다.");
+    if (rec.to) lines.push("혹시 이 날짜가 어려우시면 편하게 말씀 주세요 — 다른 날짜로 다시 맞춰 드리겠습니다.");
+    lines.push("");
+    lines.push("베오방음 010-3001-5906");
+    return lines.join("\n");
   }
   /* 대표 승인 결과 — 기기 저장(pipe.appr) 우선, 없으면 메모 [승인] 태그 */
   function apprOf(q){
@@ -702,6 +787,7 @@
       payLink: payLinkOf(e),
       created: e.created_at,
       memo: pm.note,
+      category: catLabel(pm.category),
       sim: sim
     };
   }
@@ -1060,6 +1146,16 @@
       + '</div>'
       + nowRow
       + (function(){
+          var dl = delayOf(q);
+          if (!dl) return "";
+          return '<div class="c-now dly"><span class="lab">⏩ 일정 변경</span><b>'
+            + (dl.from ? '<span class="was">' + esc(fmtDay(dl.from)) + '</span> → ' : '')
+            + esc(dl.to ? fmtDay(dl.to) : '일정 미정') + '</b>'
+            + '<span style="color:var(--muted)">' + esc(delayPhrase(dl)) + (dl.reason && dl.reason !== "사유 없음" ? ' · ' + esc(dl.reason) : '')
+            + (dl.at ? ' (' + esc(String(dl.at).slice(5, 10)) + ' 변경)' : '') + '</span>'
+            + '<button type="button" class="abtn" data-copy-delay="' + esc(q.id) + '">💬 변경 안내 복사</button></div>';
+        })()
+      + (function(){
           var a = apprOf(q), memo = apprMemoOf(q);
           if (!a && !memo) return "";
           var txt = a
@@ -1109,7 +1205,7 @@
     if (clr) clr.addEventListener("click", function(){ state.query = ""; render(); });
 
     app.addEventListener("click", function(e){
-      var t = e.target.closest ? e.target.closest("[data-kpi],[data-toggle],[data-copy],[data-more]") : null;
+      var t = e.target.closest ? e.target.closest("[data-kpi],[data-toggle],[data-copy],[data-more],[data-copy-delay]") : null;
       if (!t) return;
       if (t.hasAttribute("data-kpi")){
         var k = t.getAttribute("data-kpi");
@@ -1125,6 +1221,11 @@
         var p = t.getAttribute("data-copy").split(":");
         var qq = findQuote(p[0]);
         if (qq) copyText(msgOf(qq, Number(p[1])), CARE[Number(p[1]) - 1].title + " 안내 문구를 복사했습니다");
+        return;
+      }
+      if (t.hasAttribute("data-copy-delay")){
+        var qd = findQuote(t.getAttribute("data-copy-delay"));
+        if (qd) copyText(delayText(qd), "일정 변경 안내 문구를 복사했습니다 — 고객에게 그대로 보내면 됩니다");
         return;
       }
       if (t.hasAttribute("data-toggle")){
