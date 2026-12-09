@@ -28,25 +28,6 @@ const PRICE = {
   acLine:  null
 };
 
-/* ---- 라이브 예상 금액 (2026-12-09 대표 지시 "라이브 3D에도 금액을 표시해 주세요")
-   계산은 베타 3D·빠른 견적과 **같은 파일(assets/ps-pricing.js)의 같은 함수**만 쓴다.
-   기본가는 규격·등급으로 PSP가 계산하고, 옵션은 베타 configurator-beta.js 의
-   OPT_PRICE·WIN_OPT 와 같은 금액만 더한다. 금액은 모두 부가세 포함(고객 안내가).
-   · 높이는 판매가에 넣지 않는다 — 베타·빠른 견적과 같은 단가 기준 높이 2,280mm 를 쓴다
-     (3D 씬의 내부 높이 2.0m 와는 별개).
-   · 운송·어쿠스틱·방염은 이 화면에 선택이 없으므로 더하지 않는다(0원).         */
-const PSP = window.PSPricing;
-if (!PSP) throw new Error('ps-pricing.js 를 먼저 불러와야 합니다');
-const PRICE_H = 2280;                       // 단가 기준 높이(mm) — 베타와 동일
-const GRADE_KEY = { ss:'value', ssp:'standard', db:'premium' };
-const OPT_PRICE = {
-  win600:240000, win800:280000, win1200:350000, dblwin:450000,
-  project:430000, slat:120000, railu:100000,
-  floorvib:450000, floorvibLarge:600000
-};
-/* 창 종류(state.window) → 옵션 키 — 베타 WIN_OPT 와 같은 표 */
-const WIN_OPT = { none:'', '600x800':'win600', '800x800':'win800', '1200x800':'win1200', double1200:'dblwin' };
-
 /* ============================ [2] 옵션 정의 ============================ */
 const MODELS = [
   { id:'ss',  name:'슈퍼싱글',       w:1500, d:1800, tag:'주력',     desc:'통화 · 1인 방송 · 더빙 · 보컬 · 성악 · 기타 · 미디 · 청력검사실' },
@@ -637,7 +618,7 @@ function buildPanel(){
 
     <div class="quote">
       <span class="lab">ESTIMATE</span>
-      <div class="amt" id="quoteAmt">—</div>
+      <div class="amt" id="quoteAmt">상담 시 확정</div>
       <p class="qnote" id="quoteNote"></p>
       <div class="inc">
         <b>기본 포함 6가지 — 따로 값을 받지 않습니다</b>
@@ -956,9 +937,7 @@ function specRows(){
   return rows;
 }
 
-/* ---- 견적 ----
-   옛 단가 테이블(PRICE)은 전부 null 이라 지금은 쓰지 않습니다. 화면 금액은 아래
-   liveEstimate() 가 PS 엔진으로 계산합니다(관리자 단가 입력 전까지 이 함수는 대기). */
+/* ---- 견적 ---- */
 function priceItems(){
   const area = (state.w/1000)*(state.d/1000);
   const items = [
@@ -979,33 +958,6 @@ function totalPrice(){
   const items = priceItems();
   if (items.some(i => i.value == null)) return null;
   return items.reduce((s, i) => s + i.value, 0);
-}
-
-/* ---- 라이브 예상 금액 — 부가세 포함 ----
-   베타 estimate() 와 같은 순서: 부스 기본가 → 옵션. 운송 선택이 없는 라이브는 운송 0원.
-   링크로 등급 없이 '직접 설정'이 된 경우만 치수에 맞는 등급으로 계산합니다. */
-function priceGradeKey(){
-  if (GRADE_KEY[state.model]) return GRADE_KEY[state.model];
-  const fit = ['db', 'ssp', 'ss'].find(id => {
-    const m = MODELS.find(x => x.id === id);
-    return m && state.w >= m.w && state.d >= m.d;
-  });
-  return GRADE_KEY[fit || 'ss'];
-}
-/* 바닥 방진·고출력 2구간 — 가로·세로 모두 2,400mm 이하 45만 / 하나라도 넘으면 60만 (admin·베타 기준) */
-function floorvibAmount(){
-  return (state.w <= 2400 && state.d <= 2400) ? OPT_PRICE.floorvib : OPT_PRICE.floorvibLarge;
-}
-function liveEstimate(){
-  const base = PSP.price(priceGradeKey(), state.w, state.d, PRICE_H);
-  const items = [];
-  const winKey = WIN_OPT[state.window] || '';
-  if (winKey && OPT_PRICE[winKey]) items.push({ label:'시창', amount:OPT_PRICE[winKey] });
-  if (state.project === 'in') items.push({ label:'천장 프로젝트창', amount:OPT_PRICE.project });
-  if (state.light === 'rail_u') items.push({ label:'레일등 ㄷ자', amount:OPT_PRICE.railu });
-  if (state.vib && state.model === 'db') items.push({ label:'바닥 방진·고출력', amount:floorvibAmount() });
-  const optSum = items.reduce((s, i) => s + i.amount, 0);
-  return { base, items, optSum, total: base + optSum };
 }
 
 /* ---- UI 동기화 ---- */
@@ -1081,15 +1033,14 @@ function syncUI(){
       ${r.chg ? '<span class="chg">선택</span>' : ''}
     </dd></div>`).join('');
 
-  /* 예상 금액 — 상단 배지·하단 바·견적 박스에 같은 값을 한 번에 넣습니다 (1원도 어긋나지 않게) */
-  const est = liveEstimate();
-  const total = est.total;
-  if ($('#topPrice')) $('#topPrice').textContent = `${fmt(total)}원`;
-  if ($('#footPrice')) $('#footPrice').textContent = `${fmt(total)}원`;
-  if ($('#quoteAmt')) $('#quoteAmt').innerHTML = `${fmt(total)}원 <span class="won">부가세 포함</span>`;
-  if ($('#quoteNote')) $('#quoteNote').textContent =
-    '선택하신 사양 기준 예상 금액입니다. 사다리차·바닥 방진·특수 치수처럼 현장에서만 정해지는 조건만 상담에서 확정합니다.'
-    + (state.ac ? ' 에어컨 라인은 현장 상담입니다.' : '');
+  const total = totalPrice();
+  if ($('#quoteAmt')) $('#quoteAmt').innerHTML = total == null
+    ? '상담 시 확정 <small>현장 조건 확인 후 견적서</small>'
+    : `${fmt(total)}원 <span class="won">VAT 별도</span>`;
+  if ($('#footPrice')) $('#footPrice').textContent = total == null ? '상담 시 확정' : `${fmt(total)}원`;
+  if ($('#quoteNote')) $('#quoteNote').textContent = total == null
+    ? `선택하신 사양 ${rows.length}개 항목과 기본 포함 6가지를 그대로 견적서에 반영합니다. 화면에 금액을 미리 정해 두지 않고, 사진과 설치 위치 확인 후 금액을 먼저 보여드립니다.`
+    : '선택하신 사양 기준 예상 금액입니다. 실제 치수·층수·이동 거리에 따라 달라질 수 있습니다.';
 
   updateLegend();
   updateToneHint();
