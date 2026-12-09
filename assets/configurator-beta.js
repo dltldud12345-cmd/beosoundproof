@@ -41,15 +41,12 @@ const OPT_PRICE = {
 };
 /* 창 종류(state.window) → 옵션 키 */
 const WIN_OPT = { none:'', '600x800':'win600', '800x800':'win800', '1200x800':'win1200', double1200:'dblwin', casement:'casement' };
-/* 운송 5구간 — 김포(구래동) 출발 편도 거리 기준
+/* 운송 5구간 — 김포(구래동) 출발 편도 거리 기준.
+   표는 assets/ps-regions.js 한 곳에서 온다(빠른 견적·관리자와 같은 값).
    (2026-12-09 대표 확정: 220km~ 를 원거리 220~300km · 초원거리 300km~ 로 분리) */
-const SHIP = [
-  { v:'metro', label:'수도권',   sub:'~60km · 서울·인천·경기',           add:0 },
-  { v:'near',  label:'근거리',   sub:'60~130km · 천안·춘천·충북',        add:200000 },
-  { v:'mid',   label:'중거리',   sub:'130~220km · 강릉·충남·전북·경북',   add:300000 },
-  { v:'far',   label:'원거리',   sub:'220~300km · 대구',                 add:400000 },
-  { v:'far2',  label:'초원거리', sub:'300km~ · 광주·전남·경남·부산·울산', add:500000 }
-];
+const BEO_REGIONS = window.BEO_REGIONS;
+if (!BEO_REGIONS) throw new Error('assets/ps-regions.js 를 먼저 불러와야 합니다');
+const SHIP = BEO_REGIONS.SHIP.map(s => ({ v: s.k, label: s.l, sub: s.d + ' · ' + s.t, add: s.add }));
 
 /* ============================ [2] 옵션 정의 ============================ */
 /* 등급별 용도 기준 — 2026-12-06 대표님 확정(3단 라인업).
@@ -983,6 +980,12 @@ function buildPanel(){
           <b>${s.label}</b><small>${s.sub}</small><em></em>
         </button>`).join('')}
       </div>
+      <div class="ship-q">
+        <input id="shipQ" list="shipList" autocomplete="off" inputmode="search" aria-describedby="shipQMsg"
+               placeholder="시·군·구 검색 (예: 구미, 전주, 분당)">
+        <datalist id="shipList"></datalist>
+        <p class="ship-qmsg" id="shipQMsg" role="status" aria-live="polite">지역 이름을 치면 운송 구간이 자동으로 골라집니다.</p>
+      </div>
       <p class="note">설치 지역까지 편도 거리 기준입니다. 제주·도서는 별도 협의하며, 사다리차가 필요한 현장은 해당 비용이 따로 듭니다.</p>
     </section>
 
@@ -1017,6 +1020,10 @@ function buildPanel(){
   $('#slW').addEventListener('input', onSlide);
   $('#slD').addEventListener('input', onSlide);
   panel.addEventListener('click', onPanelClick);
+  /* 운송 지역 — 지역명 검색. 입력하면 해당 구간을 골라 3D 견적·요약까지 한 번에 바뀐다. */
+  const shipQ = $('#shipQ'), shipList = $('#shipList');
+  if (shipList) shipList.innerHTML = BEO_REGIONS.datalist().map(x => `<option value="${x.n}"></option>`).join('');
+  if (shipQ) shipQ.addEventListener('input', onShipQuery);
   renderSlots();
   initSections();
 }
@@ -1103,6 +1110,23 @@ function syncAccValues(){
     const v = map[sec.dataset.secKey];
     el.textContent = v || '';
   });
+}
+
+/* 운송 지역 검색 — 입력한 시·군·구를 구간으로 바꿔 바로 적용한다.
+   이름이 겹치는 곳(고성·광주)은 임의로 고르지 않고 도·시 이름을 함께 적으라고 안내만 한다. */
+function onShipQuery(e){
+  const q = String(e.target.value || '').trim();
+  const msg = $('#shipQMsg');
+  const say = (text, cls) => { if (msg){ msg.className = 'ship-qmsg' + (cls ? ' ' + cls : ''); msg.textContent = text; } };
+  if (!q){ say('지역 이름을 치면 운송 구간이 자동으로 골라집니다.'); return; }
+  const r = BEO_REGIONS.find(q);
+  if (r.k){
+    state.ship = r.k;
+    syncUI();
+    say(BEO_REGIONS.line(r.k, q), 'on');
+  } else {
+    say(r.msg || '지역을 찾지 못했습니다 — 시·군 이름으로 적어 주세요.', 'warn');
+  }
 }
 
 function onPanelClick(e){

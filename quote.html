@@ -305,6 +305,14 @@
   .chips.grades > .chip.big > span{height:100%}
   .chips.sizes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   /* 설치 지역 — 운송 5구간(수도권 · 근거리 · 중거리 · 원거리 · 초원거리 / 제주·도서는 별도 협의) */
+  /* 설치 지역 — 지역명 검색 (입력하면 운송 구간이 자동으로 골라진다) */
+  .rq{margin:10px 0 2px;padding:11px 12px;border:1px solid rgba(201,164,90,.38);border-radius:12px;background:#FFFDF7}
+  .rq .lb{display:block;margin:0 0 6px;font-size:12px;font-weight:800;letter-spacing:-.01em;color:#6B5324}
+  .rq .lb em{margin-left:4px;font-style:normal;font-weight:700;font-size:11px;color:#9A8A6A}
+  .rq .in{width:100%}
+  .rq-msg{margin:7px 0 0;font-size:12px;font-weight:700;letter-spacing:-.01em;line-height:1.45;color:#8A7A5C}
+  .rq-msg.on{color:#6B5324}
+  .rq-msg.warn{color:#A8452A}
   .chips.regions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .chips.regions > .chip.big > span{height:100%}
   /* 홀수(5구간)라 2열에 하나가 남을 때 반쪽으로 떠 보이지 않게 마지막 칩은 한 줄을 다 쓴다 */
@@ -1010,7 +1018,13 @@
         <label class="chip big"><input type="radio" name="region" value="원거리"><span><b>원거리</b><span class="s">220~300km · 운송 +400,000원</span></span></label>
         <label class="chip big"><input type="radio" name="region" value="초원거리"><span><b>초원거리</b><span class="s">300km~ · 운송 +500,000원</span></span></label>
       </div>
-      <p class="hint">김포(구래동) 출발 편도 거리 기준입니다 — <b>천안·춘천·충북</b> 근거리 · <b>강릉·충남·전북·경북</b> 중거리 · <b>대구</b> 원거리 · <b>광주·전남·경남·부산·울산</b> 초원거리. <b>제주·도서</b>는 별도 협의합니다.</p>
+      <div class="rq" id="rq">
+        <label class="lb" for="region-q">지역명으로 찾기 <em>선택</em></label>
+        <input class="in" id="region-q" list="region-list" autocomplete="off" inputmode="search" placeholder="시·군·구 검색 (예: 구미, 전주, 분당)" aria-describedby="region-q-msg">
+        <datalist id="region-list"></datalist>
+        <p class="rq-msg" id="region-q-msg" role="status" aria-live="polite">지역 이름을 치면 운송 구간이 자동으로 골라집니다.</p>
+      </div>
+      <p class="hint">김포(구래동) 출발 편도 거리 기준입니다 — <b>천안·춘천·충북</b> 근거리 · <b>대전·충남·강원 영서</b> 중거리 · <b>전주·구미·대구·포항</b> 원거리 · <b>광주·전남·경남·부산·울산</b> 초원거리. <b>제주·도서</b>는 별도 협의합니다.</p>
       <div class="field">
         <label class="lb" for="area">상세 지역 <span class="req">*</span></label>
         <input class="in" id="area" maxlength="60" placeholder="예: 고양시 덕양구 화정동 (동·구까지)">
@@ -1863,6 +1877,7 @@
 })();
 </script>
 <script src="assets/ps-pricing.js?v=20261209a"></script>
+<script src="assets/ps-regions.js?v=20261209a"></script>
 <script>
 /* =========================================================================
    빠른 견적 — 10cm 분할 정가 미리보기 + 하단 고정 바 (quote-beta.html 정본)
@@ -1890,16 +1905,13 @@
     "2200x2400": { w: 2200, d: 2400 }
   };
   /* 운송 5구간 — 김포(구래동) 출발 편도 거리 기준.
-     admin.html PS_SHIP · assets/configurator-beta.js SHIP 과 같은 표
-     (2026-12-09 대표 확정: 220km~ 를 원거리 220~300km · 초원거리 300km~ 로 분리).
-     금액 조정은 각 구간의 add 하나만 바꾸면 카드·하단 바·요약이 함께 따라간다. */
-  var SHIP = [
-    { v: "수도권",   sub: "~60km · 서울·인천·경기",          add: 0 },
-    { v: "근거리",   sub: "60~130km · 천안·춘천·충북",        add: 200000 },
-    { v: "중거리",   sub: "130~220km · 강릉·충남·전북·경북",   add: 300000 },
-    { v: "원거리",   sub: "220~300km · 대구",                add: 400000 },
-    { v: "초원거리", sub: "300km~ · 광주·전남·경남·부산·울산", add: 500000 }
-  ];
+     표는 assets/ps-regions.js 한 곳에서 온다(관리자·베타·3D 와 같은 값).
+     금액 조정은 그 파일의 각 구간 add 하나만 바꾸면 카드·하단 바·요약이 함께 따라간다. */
+  var BEO_REGIONS = window.BEO_REGIONS;
+  if (!BEO_REGIONS) throw new Error("assets/ps-regions.js 를 먼저 불러와야 합니다");
+  var SHIP = BEO_REGIONS.SHIP.map(function (s) {
+    return { v: s.l, sub: s.d + " · " + s.t, add: s.add };
+  });
   function shipOf(v) {
     for (var i = 0; i < SHIP.length; i++) { if (SHIP[i].v === v) return SHIP[i]; }
     return null;
@@ -2242,6 +2254,55 @@
       }
     });
   });
+
+  /* ---- 지역명 검색 → 운송 5구간 자동 선택 -------------------------------
+     시·군·구를 치면 해당 구간 라디오를 골라 change를 띄우고(위 폼 핸들러가 render까지 처리),
+     바로 아래에 한 줄로 "구미 → 원거리(220~300km · +400,000원)"을 보여 준다.
+     고성·광주처럼 이름이 겹치으면 임의로 고르지 않고 도·시 이름을 함께 적으라고 안내만 한다. */
+  (function () {
+    var B = window.BEO_REGIONS;
+    var q = document.getElementById("region-q");
+    var msgEl = document.getElementById("region-q-msg");
+    var listEl = document.getElementById("region-list");
+    if (!B || !q) return;
+    var BASE = msgEl ? msgEl.textContent : "";
+    if (listEl) {
+      listEl.innerHTML = B.datalist().map(function (x) {
+        return '<option value="' + String(x.n).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;") + '"></option>';
+      }).join("");
+    }
+    function say(text, cls) {
+      if (!msgEl) return;
+      msgEl.className = "rq-msg" + (cls ? " " + cls : "");
+      msgEl.textContent = text;
+    }
+    function pick(v) {
+      var hit = document.querySelector('#q-form input[name="region"][value="' + v + '"]');
+      if (!hit) return;
+      if (!hit.checked) {
+        hit.checked = true;
+        hit.dispatchEvent(new Event("change", { bubbles: true }));
+      } else {
+        paintRegionChips();
+      }
+    }
+    function run() {
+      var s = String(q.value || "").trim();
+      if (!s) { say(BASE); return; }
+      var r = B.find(s);
+      if (r.k) {
+        pick(B.shipOf(r.k).l);
+        say(B.line(r.k, s), "on");
+        /* 상세 지역이 비어 있으면 친 지역명을 그대로 넣어 둔다(동·구는 나중에 보탬) */
+        var areaEl = document.getElementById("area");
+        if (areaEl && !areaEl.value.trim()) areaEl.value = s;
+      } else {
+        say(r.msg || "지역을 찾지 못했습니다 — 시·군 이름으로 적어 주세요.", "warn");
+      }
+    }
+    q.addEventListener("input", run);
+    q.addEventListener("change", run);   /* datalist 에서 고른 때 */
+  })();
 
   /* 바 높이 실측 → body padding-bottom·scroll-padding-bottom (마지막 입력·신청 버튼이 가리지 않게) */
   function measureBar() {
