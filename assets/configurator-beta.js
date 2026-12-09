@@ -3730,13 +3730,13 @@ function roomRugTexture(){
     for (let x = 0; x < S; x++){
       const dx = (x - S/2) / (S/2), dy = (y - S/2) / (S/2);
       const d = Math.sqrt(dx*dx + dy*dy);
-      const a = Math.max(0, Math.min(1, (1.0 - d) / 0.06));
+      const a = Math.max(0, Math.min(1, (1.0 - d) / 0.035));
       const weave = ((x + y) % 4 < 2 ? 1 : 0) * 0.06 + (rnd() - 0.5) * 0.05;
       const band = Math.max(0, 1 - Math.abs(d - 0.86) / 0.045) * 0.06;
       const i = (y * S + x) * 4;
-      id.data[i]     = Math.min(255, 198 * (1 + weave) + band * 255);
-      id.data[i + 1] = Math.min(255, 172 * (1 + weave) + band * 240);
-      id.data[i + 2] = Math.min(255, 142 * (1 + weave) + band * 210);
+      id.data[i]     = Math.min(255, 152 * (1 + weave) + band * 210);
+      id.data[i + 1] = Math.min(255, 126 * (1 + weave) + band * 195);
+      id.data[i + 2] = Math.min(255, 100 * (1 + weave) + band * 170);
       id.data[i + 3] = Math.round(255 * a);
     }
   }
@@ -3853,14 +3853,16 @@ function buildRoomProps(parent){
   /* ---- 러그 — 부스 앞을 부드럽게 받쳐 주는 자리 ---- */
   const rug = new THREE.Mesh(
     new THREE.CircleGeometry(1.0, 64),
-    new THREE.MeshStandardMaterial({
-      map: roomRugTexture(), transparent: true, depthWrite: false,
-      roughness: 1, metalness: 0, side: THREE.DoubleSide
+    /* 러그는 조명을 세게 받으면 빛나는 판처럼 보입니다 — 무광 원단은 조명 영향 없이
+       텍스처 색 그대로 두는 편이 사진처럼 보입니다 (2026-12-10) */
+    new THREE.MeshBasicMaterial({
+      map: roomRugTexture(), color: 0xB4A28A, transparent: true, opacity: 0.95,
+      depthWrite: false, side: THREE.DoubleSide
     })
   );
   rug.rotation.x = -Math.PI / 2;
-  rug.scale.set(1.10, 0.78, 1);
-  rug.position.set(1.55, BG_FLOOR_Y + 0.004, 2.30);
+  rug.scale.set(0.92, 0.66, 1);
+  rug.position.set(1.35, BG_FLOOR_Y + 0.004, 2.05);
   rug.renderOrder = -6;
   parent.add(rug);
 
