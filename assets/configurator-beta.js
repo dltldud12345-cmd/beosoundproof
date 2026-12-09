@@ -2219,6 +2219,19 @@ async function submitLead(e){
 }
 
 function initActions(){
+  /* 3D 배경 테마 필(뷰포트) — 패널 안 배경 선택과 **같은 [data-lab-bg]** 를 쓰지만,
+     패널 클릭 핸들러는 .panel 안에서만 돌기 때문에 뷰포트 필은 여기서 따로 받습니다.
+     bgApply() 가 모든 [data-lab-bg] 의 aria-pressed 를 다시 맞추므로 양방향 동기화됩니다. */
+  const bgSwitch = document.getElementById('bgSwitch');
+  if (bgSwitch) bgSwitch.addEventListener('click', e => {
+    const b = e.target.closest('[data-lab-bg]');
+    if (!b) return;
+    const kind = b.dataset.labBg;
+    if (kind === lab.bg) return;
+    bgApply(kind);
+    showToast(`배경을 ${BG_THEMES.find(t => t.v === kind).name}로 바꿨습니다`);
+  });
+
   let lastFocus = null;
   const closeModal = () => {
     $('#specModal').classList.remove('on');
@@ -2396,6 +2409,7 @@ const TUNE = {
 };
 
 let renderer, scene, camera, pmrem, envRT;
+let ctxRestoring = false;   /* GPU 컨텍스트를 되찾는 중 — 다음 프레임이 그려지면 로딩 문구를 내립니다 */
 let booth = null, parts = {};
 let hotspots = [];
 let hotspotOn = true;
@@ -3045,6 +3059,29 @@ function initScene(){
      바뀔 때만 shadowMap.needsUpdate 로 한 번 계산합니다 (2026-12-04 다닐 #996 QA) */
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
+
+  /* GPU 컨텍스트 회수 대응 (2026-12-10 — 태블릿 제보 "3D 외관 로딩이 끊긴다").
+     아이패드 사파리는 다른 앱을 다녀오거나 메모리가 부족하면 WebGL 컨텍스트를 회수합니다.
+     그대로 두면 캔버스가 빈 채로 남아 3D 가 '끊긴' 것처럼 보입니다.
+     · 잃는 순간엔 기본 동작을 막고(그래야 복구됩니다) 로딩 문구를 다시 올립니다
+     · 돌아오면 다음 프레임을 예약해 그림을 다시 그리고 문구를 내립니다 */
+  canvas.addEventListener('webglcontextlost', e => {
+    e.preventDefault();
+    ctxRestoring = true;
+    const l = $('#stageLoad');
+    if (l) l.classList.remove('off');
+    stageMsg('3D 화면을 다시 그리고 있습니다');
+  });
+  canvas.addEventListener('webglcontextrestored', () => {
+    sizeReady = false;
+    shadowDirty = true;
+    onResize();
+    setTimeout(() => invalidate(3), 60);
+  });
+  /* 다른 앱·다른 탭에 다녀오면 프레임을 한 번 다시 그립니다 (아이패드에서 멈춰 보이던 증상) */
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) invalidate(2);
+  });
   maxAniso = isTouchDevice() ? Math.min(4, renderer.capabilities.getMaxAnisotropy()) : renderer.capabilities.getMaxAnisotropy();
 
   scene = new THREE.Scene();
@@ -3152,6 +3189,7 @@ function buildStudioGround(){
   parts.ground = g;
   parts.groundContact = contact;
   parts.groundBounce = bounce;
+  parts.shadowCatcher = shadowCatcher;
 }
 
 /* ============================================================================
@@ -3313,6 +3351,7 @@ function buildStudioCyclorama(parent){
   cyc.frustumCulled = false;
   parent.add(cyc);
   parts.cyclorama = cyc;
+  parts.cycloReflK = 0.20;
 }
 
 /* ============================================================================
@@ -3374,6 +3413,469 @@ function buildStudioSweep(parent){
   parts.sweep = m;
 }
 
+/* ============================================================================
+   [BG] 쇼룸 · 내 방 공용 — 바닥이 벽으로 이어지는 한 장의 곡면
+   스튜디오 사이클로라마와 같은 라떼 프로필을 쓰고, 색과 셰이더만 바꿔 갈아 끼웁니다.
+   · 쇼룸: 코브 1.3m 의 여유 있는 갤러리 곡면
+   · 내 방: 코브 2cm 의 또각한 방 모서리 (걸레받이는 셰이더로 그립니다)
+   ============================================================================ */
+function cycloLatheGeometry(R, cove, top, steps){
+  const y0 = BG_FLOOR_Y;
+  const n = steps || 12;
+  const pts = [new THREE.Vector2(R, y0 + top)];
+  for (let i = 0; i <= n; i++){
+    const a = (i / n) * Math.PI / 2;
+    pts.push(new THREE.Vector2((R - cove) + cove * Math.sin(a), y0 + cove - cove * Math.cos(a)));
+  }
+  pts.push(new THREE.Vector2(R - cove * 0.45, y0));
+  pts.push(new THREE.Vector2(0, y0));
+  return new THREE.LatheGeometry(pts, 96);
+}
+
+/* 셰이더 공통 꼬리 — 톤매핑·색공간 뒤에 바닥 반사를 화면 기준으로 얹습니다 */
+const BG_REFL_TAIL = `
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  float onFl = 1.0 - smoothstep(uCove - 0.5, uCove + 0.06, h);
+  if (uReflK > 0.001 && onFl > 0.001){
+    float near = exp(-max(0.0, r - 0.9) / max(0.15, uReflFall));
+    float k = uReflK * onFl * near;
+    if (k > 0.002){
+      vec2 suv = gl_FragCoord.xy / uRes;
+      vec3 rf = texture2D(uRefl, suv).rgb * uReflTint;
+      gl_FragColor.rgb = mix(gl_FragColor.rgb, rf, clamp(k, 0.0, 0.85));
+    }
+  }`;
+
+/* 셰이더 공통 머리 — 큰 면의 밴딩을 막는 아주 옅은 디더 */
+const BG_DITHER = `
+  float dd = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+  col += (dd - 0.5) * 0.006;`;
+
+/* ---- 쇼룸 팔레트 — 밝은 스톤 바닥 + 화이트 갤러리 벽 ---- */
+const SHOW = {
+  R: 15, cove: 1.30, top: 15,
+  floor: '#6A6357', pool: '#8D8577', coveC: '#D6CFC0',
+  wall: '#F0ECE3', wallTop: '#D6D0C3', glow: '#FFFCF2', joint: '#4F4A40'
+};
+
+/* ============================================================================
+   [SHOWROOM] 갤러리형 화이트 쇼룸 (2026-12-10 레이첼)
+   대표님 지시 — "쇼룸도 스튜디오급으로". 그래서 단순 도형 대신 **건축된 갤러리**로:
+   · 1.2m 스톤 대판 바닥(판마다 미세한 톤 차 + 1cm 이음선) + 부드러운 광택 반사
+   · 1.8m 모듈 수직 이음이 있는 화이트 벽면, 코브에서 위로 아주 조금씩 차가워지는 톤
+   · 부스 뒤 큰 소프트 라이트가 벽을 씻는 정도만 — 부스가 배경에 묻히지 않게
+   ============================================================================ */
+function buildShowroomCyclorama(parent){
+  const { R, cove, top } = SHOW;
+  const y0 = BG_FLOOR_Y;
+  const geo = cycloLatheGeometry(R, cove, top, 14);
+  const mat = new THREE.ShaderMaterial({
+    side: THREE.DoubleSide,
+    uniforms: {
+      uFloor: { value: new THREE.Color(SHOW.floor) },
+      uPool: { value: new THREE.Color(SHOW.pool) },
+      uCoveCol: { value: new THREE.Color(SHOW.coveC) },
+      uWall: { value: new THREE.Color(SHOW.wall) },
+      uTop: { value: new THREE.Color(SHOW.wallTop) },
+      uGlow: { value: new THREE.Color(SHOW.glow) },
+      uJoint: { value: new THREE.Color(SHOW.joint) },
+      uGrain: { value: studioGrainTexture() },
+      uY0: { value: y0 },
+      uCove: { value: cove },
+      uPoolC: { value: new THREE.Vector2(0, 0) },
+      uBack: { value: new THREE.Vector2(0, -1) },
+      uRefl: { value: null },
+      uRes: { value: new THREE.Vector2(1, 1) },
+      uReflK: { value: 0.0 },
+      uReflFall: { value: 0.62 },
+      uReflTint: { value: 0.36 }
+    },
+    vertexShader: `
+      varying vec3 vW;
+      void main(){
+        vW = (modelMatrix * vec4(position, 1.0)).xyz;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }`,
+    fragmentShader: `
+      uniform vec3 uFloor, uPool, uCoveCol, uWall, uTop, uGlow, uJoint;
+      uniform sampler2D uGrain;
+      uniform float uY0, uCove, uReflK, uReflFall, uReflTint;
+      uniform vec2 uPoolC, uBack, uRes;
+      uniform sampler2D uRefl;
+      varying vec3 vW;
+      float bgh(vec2 p){
+        p = fract(p * vec2(233.34, 851.73));
+        p += dot(p, p + 23.45);
+        return fract(p.x * p.y);
+      }
+      void main(){
+        float h = vW.y - uY0;
+        vec2 p = vW.xz;
+        float r = length(p - uPoolC);
+
+        /* 바닥 — 1.2m 스톤 대판. 판마다 톤이 아주 조금 다르고 이음선은 1cm 남짓 */
+        vec2 G = p / 1.2;
+        vec2 cell = floor(G);
+        vec2 f = fract(G);
+        vec2 e = min(f, 1.0 - f);
+        float joint = smoothstep(0.0, 0.011, min(e.x, e.y));
+        vec3 stone = uFloor * (0.968 + (bgh(cell) - 0.5) * 0.05);
+        stone = mix(uJoint, stone, joint);
+
+        /* 갤러리 조명 — 부스 발치가 가장 밝고 바깥으로 조용히 사라집니다 */
+        float core = pow(1.0 - smoothstep(0.0, 3.4, r), 2.0);
+        float spill = pow(1.0 - smoothstep(0.0, 13.0, r), 1.5);
+        stone = mix(stone, uPool, clamp(core * 0.30 + spill * 0.15, 0.0, 1.0));
+        /* 대판 스톤의 큰 얼룩 — 아주 옅은 저주파 변화로 '판'이 아니라 '돌'로 */
+        stone *= 0.955 + bgh(floor(p * 0.42)) * 0.075;
+
+        /* 벽 — 코브에서 위로 아주 조금씩 차가워지는 화이트 */
+        vec3 wallCol = mix(uCoveCol, uWall, smoothstep(uCove, uCove + 2.0, h));
+        wallCol = mix(wallCol, uTop, smoothstep(uCove + 3.0, uCove + 7.0, h));
+        /* 건축 벽면 — 1.8m 모듈 수직 이음 (월드 각도 기준, 카메라가 돌아도 결이 따라 돌지 않음) */
+        float s = atan(vW.x, -vW.z) * 15.0;
+        float dSeam = abs(fract(s / 1.8 + 0.5) - 0.5) * 1.8;
+        wallCol *= mix(0.962, 1.0, smoothstep(0.0, 0.016, dSeam));
+
+        /* 바닥과 벽이 만나는 코브 — 벽 발치에만 부드러운 접지 그늘 (마루·바닥은 h=0) */
+        wallCol *= mix(0.86, 1.0, smoothstep(uCove, uCove + 1.30, h));
+        vec3 col = mix(stone, wallCol, smoothstep(uCove - 0.45, uCove + 0.25, h));
+
+        /* 부스 뒤 큰 소프트 라이트 — 갤러리 천장 조명이 벽을 씻는 정도만 */
+        vec2 dir = normalize(p - uPoolC + vec2(1e-4));
+        float lobe = pow(clamp(dot(dir, uBack), 0.0, 1.0), 1.35);
+        float band = exp(-pow((h - (uCove + 2.6)) / 3.4, 2.0));
+        col += uGlow * lobe * band * 0.075;
+
+        /* 큰 면의 밴딩 방지 — 아주 옅은 그레인 */
+        float g = texture2D(uGrain, p * 0.21).r;
+        float onFloor = 1.0 - smoothstep(uCove - 0.3, uCove + 0.1, h);
+        col *= mix(1.0, 0.965 + g * 0.07, onFloor);
+        ${BG_DITHER}
+        gl_FragColor = vec4(max(col, 0.0), 1.0);
+        ${BG_REFL_TAIL}
+      }`
+  });
+  const cyc = new THREE.Mesh(geo, mat);
+  cyc.name = 'cyclorama';
+  cyc.renderOrder = -10;
+  cyc.frustumCulled = false;
+  parent.add(cyc);
+  parts.cyclorama = cyc;
+  parts.cycloReflK = 0.10;
+}
+
+/* ---- 내 방 팔레트 — 따뜻한 원목 마루 + 크림 벽 ---- */
+const ROOM = {
+  R: 12, cove: 0.02, top: 14,
+  plankA: '#9A6C40', plankB: '#6C4B2C', joint: '#3D2A1B',
+  wall: '#E3D9C8', coveC: '#DDD2BF', wallTop: '#BEB29C', base: '#F2ECE0',
+  warm: '#FFD9A3', sun: '#FFE6BC',
+  winAng: -0.55, winR: 11.85, sunX: -4.9, sunZ: -7.9
+};
+
+/* ============================================================================
+   [ROOM] 내 방(원룸) — 부스를 실제 방에 세운 듯한 배경 (2026-12-10 레이첼)
+   · 폭 180mm · 길이 1.5m 엇갈림 원목 마루(결·판 이음·판마다 다른 톤) + 약한 광택
+   · 하단 90mm 걸레받이 띠와 벽지 미세 결이 있는 크림 벽
+   · 창가 방향에서 들어오는 따뜻한 햇살 — 벽 번짐 + 마루 위 사각 패치
+   · 소품은 창·수납장·스탠드·러그·액자 다섯 가지로만 (과하지 않게)
+   ============================================================================ */
+function buildRoomCyclorama(parent){
+  const { R, cove, top } = ROOM;
+  const y0 = BG_FLOOR_Y;
+  const geo = cycloLatheGeometry(R, cove, top, 4);
+  const mat = new THREE.ShaderMaterial({
+    side: THREE.DoubleSide,
+    uniforms: {
+      uPlankA: { value: new THREE.Color(ROOM.plankA) },
+      uPlankB: { value: new THREE.Color(ROOM.plankB) },
+      uJoint: { value: new THREE.Color(ROOM.joint) },
+      uWall: { value: new THREE.Color(ROOM.wall) },
+      uCoveCol: { value: new THREE.Color(ROOM.coveC) },
+      uTop: { value: new THREE.Color(ROOM.wallTop) },
+      uBase: { value: new THREE.Color(ROOM.base) },
+      uWarm: { value: new THREE.Color(ROOM.warm) },
+      uSun: { value: new THREE.Color(ROOM.sun) },
+      uGrain: { value: studioGrainTexture() },
+      uY0: { value: y0 },
+      uCove: { value: cove },
+      uPoolC: { value: new THREE.Vector2(0, 0) },
+      uSunC: { value: new THREE.Vector2(ROOM.sunX, ROOM.sunZ) },
+      uWinAng: { value: ROOM.winAng },
+      uBack: { value: new THREE.Vector2(0, -1) },
+      uRefl: { value: null },
+      uRes: { value: new THREE.Vector2(1, 1) },
+      uReflK: { value: 0.0 },
+      uReflFall: { value: 0.9 },
+      uReflTint: { value: 0.5 }
+    },
+    vertexShader: `
+      varying vec3 vW;
+      void main(){
+        vW = (modelMatrix * vec4(position, 1.0)).xyz;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }`,
+    fragmentShader: `
+      uniform vec3 uPlankA, uPlankB, uJoint, uWall, uCoveCol, uTop, uBase, uWarm, uSun;
+      uniform sampler2D uGrain;
+      uniform float uY0, uCove, uWinAng, uReflK, uReflFall, uReflTint;
+      uniform vec2 uPoolC, uSunC, uBack, uRes;
+      uniform sampler2D uRefl;
+      varying vec3 vW;
+      float bgh(vec2 p){
+        p = fract(p * vec2(233.34, 851.73));
+        p += dot(p, p + 23.45);
+        return fract(p.x * p.y);
+      }
+      void main(){
+        float h = vW.y - uY0;
+        vec2 p = vW.xz;
+        float r = length(p - uPoolC);
+
+        /* 마루 — 폭 180mm · 길이 1.5m 엇갈림. 판마다 색이 조금씩 다르고 결은 x축으로 흐릅니다 */
+        float rowF = p.y / 0.18;
+        float row = floor(rowF);
+        float fy = fract(rowF);
+        float shift = bgh(vec2(row, 7.3)) * 1.5;
+        float colF = (p.x + shift) / 1.5;
+        float ci = floor(colF);
+        float fx = fract(colF);
+        float dSide = min(fy, 1.0 - fy) * 0.18;
+        float dEnd = min(fx, 1.0 - fx) * 1.5;
+        float dmin = min(dSide, dEnd);
+        /* 이음선은 4mm 폭. 멀어질수록 fwidth 로 넓혀 모아레(점선)가 생기지 않게 */
+        float aa = max(0.003, fwidth(dmin) * 0.8);
+        float edge = smoothstep(0.0, aa, dmin);
+        float tone = bgh(vec2(row, ci));
+        vec3 wood = mix(uPlankB, uPlankA, 0.30 + tone * 0.42);
+        float grain = texture2D(uGrain, vec2(p.x * 0.55 + tone * 3.0, p.y * 11.0)).r;
+        wood *= 0.90 + grain * 0.20;
+        wood = mix(mix(wood, uJoint, 0.48), wood, edge);
+
+        /* 창가 햇살 — 마루 위 따뜻한 사각 패치 */
+        vec2 sp = p - uSunC;
+        float sun = exp(-pow(sp.x / 1.15, 2.0)) * exp(-pow(sp.y / 0.95, 2.0));
+        wood += uSun * sun * 0.40;
+        /* 부스 발치 — 닿는 자리가 살짝 밝게 (접지는 그림자 판이 맡습니다) */
+        float core = pow(1.0 - smoothstep(0.0, 3.2, r), 2.0);
+        wood += uWarm * core * 0.055;
+
+        /* 벽 — 크림 톤. 위로 갈수록 천장 그늘 쪽으로 가라앉습니다 */
+        float ang = atan(vW.x, -vW.z);
+        float s = ang * 12.0;
+        vec3 wallCol = mix(uCoveCol, uWall, smoothstep(0.3, 2.4, h));
+        wallCol = mix(wallCol, uTop, smoothstep(2.3, 6.5, h));
+        wallCol *= 0.975 + texture2D(uGrain, vec2(s * 0.8, h * 2.6)).r * 0.05;
+        /* 창 너머 빛이 벽에 부드럽게 퍼지는 자리 */
+        float da = ang - uWinAng;
+        da = atan(sin(da), cos(da));
+        float win = smoothstep(0.44, 0.10, abs(da))
+                  * smoothstep(0.55, 1.05, h)
+                  * (1.0 - smoothstep(2.30, 2.95, h));
+        wallCol += uWarm * win * 0.15;
+        /* 걸레받이 — 하단 90mm 띠 + 윗선의 얇은 그늘 (벽에만) */
+        wallCol = mix(wallCol, uBase, 1.0 - smoothstep(0.086, 0.092, h));
+        wallCol *= 1.0 - (smoothstep(0.092, 0.099, h) * (1.0 - smoothstep(0.099, 0.128, h))) * 0.12;
+        /* 벽 발치 접지 그늘 — 벽에만, 마루는 그대로 */
+        wallCol *= mix(0.90, 1.0, smoothstep(uCove, uCove + 0.22, h));
+
+        /* 마루 ↔ 벽 — 방 모서리에서 또각 끊깁니다 (바닥은 h=0 이므로 경계는 코브 높이) */
+        vec3 col = mix(wood, wallCol, smoothstep(uCove - 0.004, uCove + 0.03, h));
+        ${BG_DITHER}
+        gl_FragColor = vec4(max(col, 0.0), 1.0);
+        ${BG_REFL_TAIL}
+      }`
+  });
+  const cyc = new THREE.Mesh(geo, mat);
+  cyc.name = 'cyclorama';
+  cyc.renderOrder = -10;
+  cyc.frustumCulled = false;
+  parent.add(cyc);
+  parts.cyclorama = cyc;
+  parts.cycloReflK = 0.10;
+}
+
+/* 창 너머 — 흐린 겨울 오후의 하늘. 아주 옅은 결만 넣어 단색 판처럼 보이지 않게 */
+function roomSkyTexture(){
+  const c = cv2d(96, 128), g = c.getContext('2d');
+  const grad = g.createLinearGradient(0, 0, 0, 128);
+  grad.addColorStop(0, '#DDE8F1');
+  grad.addColorStop(0.52, '#F1EFE5');
+  grad.addColorStop(1, '#FFF3DC');
+  g.fillStyle = grad; g.fillRect(0, 0, 96, 128);
+  g.globalAlpha = 0.10; g.fillStyle = '#FFFFFF';
+  for (let i = 0; i < 4; i++) g.fillRect(0, 34 + i * 22, 96, 5);
+  return makeTex(c, { aniso: false });
+}
+function roomHaloTexture(){
+  const c = cv2d(128, 128), g = c.getContext('2d');
+  const grad = g.createRadialGradient(64, 64, 4, 64, 64, 62);
+  grad.addColorStop(0, 'rgba(255,226,176,0.50)');
+  grad.addColorStop(0.48, 'rgba(255,214,152,0.17)');
+  grad.addColorStop(1, 'rgba(255,200,130,0)');
+  g.fillStyle = grad; g.fillRect(0, 0, 128, 128);
+  return makeTex(c, { aniso: false });
+}
+/* 러그 — 짜임 원단. 가장자리로 갈수록 알파가 빠져 바닥에 자연스럽게 얹힙니다 */
+function roomRugTexture(){
+  const S = 256, c = cv2d(S, S), g = c.getContext('2d');
+  g.clearRect(0, 0, S, S);
+  const id = g.createImageData(S, S);
+  let seed = 7712;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  for (let y = 0; y < S; y++){
+    for (let x = 0; x < S; x++){
+      const dx = (x - S/2) / (S/2), dy = (y - S/2) / (S/2);
+      const d = Math.sqrt(dx*dx + dy*dy);
+      const a = Math.max(0, Math.min(1, (1.0 - d) / 0.06));
+      const weave = ((x + y) % 4 < 2 ? 1 : 0) * 0.06 + (rnd() - 0.5) * 0.05;
+      const band = Math.max(0, 1 - Math.abs(d - 0.86) / 0.045) * 0.06;
+      const i = (y * S + x) * 4;
+      id.data[i]     = Math.min(255, 198 * (1 + weave) + band * 255);
+      id.data[i + 1] = Math.min(255, 172 * (1 + weave) + band * 240);
+      id.data[i + 2] = Math.min(255, 142 * (1 + weave) + band * 210);
+      id.data[i + 3] = Math.round(255 * a);
+    }
+  }
+  g.putImageData(id, 0, 0);
+  return makeTex(c);
+}
+/* 액자 속 그림 — 따뜻한 추상 한 장 (사진 대신 톤만) */
+function roomArtTexture(){
+  const W = 96, H = 128, c = cv2d(W, H), g = c.getContext('2d');
+  const grad = g.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, '#E6DCCB');
+  grad.addColorStop(0.6, '#CBB79A');
+  grad.addColorStop(1, '#9C7F5E');
+  g.fillStyle = grad; g.fillRect(0, 0, W, H);
+  g.globalAlpha = 0.42; g.fillStyle = '#F6F0E4';
+  g.beginPath(); g.arc(W * 0.62, H * 0.40, 22, 0, Math.PI * 2); g.fill();
+  g.globalAlpha = 0.35; g.fillStyle = '#7A6247';
+  g.beginPath(); g.moveTo(0, H); g.lineTo(W * 0.42, H * 0.52); g.lineTo(W, H); g.closePath(); g.fill();
+  return makeTex(c);
+}
+
+/* ============================================================================
+   [ROOM] 내 방 소품 — 창문 · 낮은 수납장 · 스탠드 · 러그 · 액자
+   모두 방 중심을 향해 세우고, 부스와 겹치지 않는 반경 7m 밖에만 둡니다.
+   ============================================================================ */
+function buildRoomProps(parent){
+  const ang = ROOM.winAng;
+  const ox = Math.sin(ang), oz = -Math.cos(ang);           // 방 중심 → 창가 벽 방향
+  const cx = ox * ROOM.winR, cz = oz * ROOM.winR;
+  const timber = stdMat({ color: 0xA8825A, roughness: 0.72, metalness: 0.02, envMapIntensity: 0.25 });
+  const timberDark = stdMat({ color: 0x8A6742, roughness: 0.78, metalness: 0.02, envMapIntensity: 0.2 });
+  const trim = stdMat({ color: 0xF4EEE2, roughness: 0.6, metalness: 0.02, envMapIntensity: 0.45 });
+
+  /* ---- 창문 ---- */
+  const win = new THREE.Group();
+  win.position.set(cx, BG_FLOOR_Y, cz);
+  win.rotation.y = -ang;                                    // 로컬 +z 가 방 안쪽을 향하게
+  const WW = 1.95, WH = 1.32, sill = 0.98, cy = sill + WH / 2;
+  /* 창틀 안쪽 어두운 홈 — 창이 벽에 파인 깊이를 만듭니다 */
+  win.add(new THREE.Mesh(new THREE.BoxGeometry(WW + 0.06, WH + 0.06, 0.14),
+    stdMat({ color: 0x6D5C48, roughness: 0.95 })).translateY(cy).translateZ(-0.08));
+  /* 창 너머 하늘 */
+  const sky = new THREE.Mesh(new THREE.PlaneGeometry(WW - 0.02, WH - 0.02),
+    new THREE.MeshBasicMaterial({ map: roomSkyTexture(), toneMapped: false }));
+  sky.position.set(0, cy, 0.002);
+  win.add(sky);
+  /* 창틀 네 짝 + 가운데 창살(십자) */
+  [[0, WH / 2 + 0.03, WW + 0.12, 0.07], [0, -WH / 2 - 0.03, WW + 0.12, 0.07]].forEach(([x, dy, w, h]) => {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.10), trim);
+    b.position.set(x, cy + dy, 0.04); win.add(b);
+  });
+  [[-WW / 2 - 0.03], [WW / 2 + 0.03]].forEach(([dx]) => {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(0.07, WH + 0.13, 0.10), trim);
+    b.position.set(dx, cy, 0.04); win.add(b);
+  });
+  const mv = new THREE.Mesh(new THREE.BoxGeometry(0.045, WH, 0.06), trim);
+  mv.position.set(0, cy, 0.03); win.add(mv);
+  const mh = new THREE.Mesh(new THREE.BoxGeometry(WW, 0.045, 0.06), trim);
+  mh.position.set(0, cy, 0.03); win.add(mh);
+  /* 창대(밖으로 나온 선반) */
+  const sillBoard = new THREE.Mesh(new THREE.BoxGeometry(WW + 0.24, 0.05, 0.22), trim);
+  sillBoard.position.set(0, sill - 0.005, 0.09); win.add(sillBoard);
+  /* 창문에서 번지는 따뜻한 빛 */
+  const halo = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 3.2),
+    new THREE.MeshBasicMaterial({
+      map: roomHaloTexture(), transparent: true, depthWrite: false,
+      blending: THREE.AdditiveBlending, opacity: 0.55, toneMapped: false
+    }));
+  halo.position.set(0, cy + 0.1, -0.02);
+  halo.renderOrder = -9;
+  win.add(halo);
+  parent.add(win);
+
+  /* ---- 창 아래 낮은 수납장 ---- */
+  const cab = new THREE.Group();
+  cab.position.set(ox * (ROOM.winR - 0.24), BG_FLOOR_Y, oz * (ROOM.winR - 0.24));
+  cab.rotation.y = -ang;
+  const cabW = 1.62, cabH = 0.52, cabD = 0.40;
+  const body = new THREE.Mesh(new THREE.BoxGeometry(cabW, cabH, cabD), timber);
+  body.position.set(0, cabH / 2, 0); cab.add(body);
+  const top = new THREE.Mesh(new THREE.BoxGeometry(cabW + 0.06, 0.04, cabD + 0.04), timberDark);
+  top.position.set(0, cabH + 0.02, 0); cab.add(top);
+  /* 문 두 짝 */
+  [[-cabW / 4], [cabW / 4]].forEach(([dx]) => {
+    const d = new THREE.Mesh(new THREE.PlaneGeometry(cabW / 2 - 0.03, cabH - 0.06),
+      stdMat({ color: 0xB08A60, roughness: 0.66 }));
+    d.position.set(dx, cabH / 2, cabD / 2 + 0.002); cab.add(d);
+  });
+  const gap = new THREE.Mesh(new THREE.PlaneGeometry(0.012, cabH - 0.06),
+    stdMat({ color: 0x5E4832, roughness: 1 }));
+  gap.position.set(0, cabH / 2, cabD / 2 + 0.003); cab.add(gap);
+  parent.add(cab);
+
+  /* ---- 바닥 스탠드 (부스 뒤 오른쪽) — 전구 빛이 벽에 은은하게 ---- */
+  const lampAng = 0.66, lampR = 8.4;
+  const lx = Math.sin(lampAng) * lampR, lz = -Math.cos(lampAng) * lampR;
+  const lamp = new THREE.Group();
+  lamp.position.set(lx, BG_FLOOR_Y, lz);
+  const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.19, 0.035, 24), timberDark);
+  foot.position.y = 0.018; lamp.add(foot);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 1.46, 12), timberDark);
+  pole.position.y = 0.75; lamp.add(pole);
+  const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.20, 0.26, 24, 1, true),
+    new THREE.MeshStandardMaterial({
+      color: 0xF6E7CB, roughness: 0.9, metalness: 0,
+      emissive: new THREE.Color(0xFFCE92), emissiveIntensity: 0.55,
+      side: THREE.DoubleSide
+    }));
+  shade.position.y = 1.62; lamp.add(shade);
+  const bulb = new THREE.PointLight(0xFFC98A, 6.0, 6.5, 2);
+  bulb.position.y = 1.60; lamp.add(bulb);
+  parent.add(lamp);
+
+  /* ---- 러그 — 부스 앞을 부드럽게 받쳐 주는 자리 ---- */
+  const rug = new THREE.Mesh(
+    new THREE.CircleGeometry(1.0, 64),
+    new THREE.MeshStandardMaterial({
+      map: roomRugTexture(), transparent: true, depthWrite: false,
+      roughness: 1, metalness: 0, side: THREE.DoubleSide
+    })
+  );
+  rug.rotation.x = -Math.PI / 2;
+  rug.scale.set(1.10, 0.78, 1);
+  rug.position.set(1.55, BG_FLOOR_Y + 0.004, 2.30);
+  rug.renderOrder = -6;
+  parent.add(rug);
+
+  /* ---- 액자 — 창가 오른쪽 벽에 한 점 ---- */
+  const artAng = 0.20;
+  const art = new THREE.Group();
+  art.position.set(Math.sin(artAng) * (ROOM.R - 0.10), BG_FLOOR_Y, -Math.cos(artAng) * (ROOM.R - 0.10));
+  art.rotation.y = -artAng;
+  const afr = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.94, 0.035), timberDark);
+  afr.position.set(0, 1.78, 0); art.add(afr);
+  const print = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.82),
+    new THREE.MeshStandardMaterial({ map: roomArtTexture(), roughness: 0.85, metalness: 0 }));
+  print.position.set(0, 1.78, 0.019); art.add(print);
+  parent.add(art);
+}
+
 function bgBuild(kind){
   const g = new THREE.Group();
   g.name = 'bg-' + kind;
@@ -3385,132 +3887,38 @@ function bgBuild(kind){
     lab.bgGroup = g;
     return;
   }
-  const R = 11;
-  const paint = (hex, opts) => new THREE.MeshStandardMaterial(Object.assign({ color: new THREE.Color(hex), roughness: 1, metalness: 0 }, opts || {}));
-
-  /* 벽(원통 껍질) — 어느 각도에서 돌려도 부스 뒤가 배경으로 채워집니다 */
-  const shellHex = kind === 'showroom' ? '#E7E2D8' : (kind === 'room' ? '#DED2BE' : '#22282B');
-  const shellGeo = new THREE.CylinderGeometry(R, R, 9, 44, 1, true);
-  shellGeo.deleteAttribute('uv');
-  const shell = new THREE.Mesh(shellGeo, paint(shellHex, { side: THREE.BackSide }));
-  shell.position.y = 3.1;
-  g.add(shell);
-
-  /* 바닥 */
-  const floorHex = kind === 'showroom' ? '#DCD7CC' : (kind === 'room' ? '#AD8256' : '#1B2124');
-  const floorGeo = new THREE.CircleGeometry(R, 56);
-  let floorMat;
-  if (kind === 'room'){
-    const set = woodSet('#8E6742', '#66482C', 31, 6);
-    [set.map, set.bump, set.rough].forEach(t => { if (t){ t.wrapS = t.wrapT = THREE.RepeatWrapping; } });
-    set.map.repeat.set(4.4, 4.4); set.bump.repeat.copy(set.map.repeat); set.rough.repeat.copy(set.map.repeat);
-    floorMat = new THREE.MeshStandardMaterial({
-      color: 0xffffff, map: set.map, bumpMap: set.bump, bumpScale: 0.0014,
-      roughnessMap: set.rough, roughness: 0.94, metalness: 0, envMapIntensity: 0.35
-    });
-  } else {
-    floorMat = paint(floorHex, { roughness: 0.96 });
+  if (kind === 'showroom'){
+    buildShowroomCyclorama(g);
+    scene.add(g);
+    lab.bgGroup = g;
+    return;
   }
-  const floor = new THREE.Mesh(floorGeo, floorMat);
-  floor.rotation.x = -Math.PI / 2;
-  floor.position.y = BG_FLOOR_Y;
-  floor.receiveShadow = true;
-  g.add(floor);
-
-  /* 바닥 중심 소프트 라이트 풀 — 부스가 바닥에 앉아 보이게 */
-  const pool = new THREE.Mesh(
-    new THREE.CircleGeometry(7.2, 60),
-    new THREE.MeshBasicMaterial({
-      map: floorGlowTexture(), transparent: true, depthWrite: false,
-      opacity: kind === 'showroom' ? 0.26 : (kind === 'room' ? 0.20 : 0.55),
-      color: kind === 'showroom' ? 0xFFFFFF : (kind === 'room' ? 0xFFE2BC : 0xBFD3DC)
-    })
-  );
-  pool.rotation.x = -Math.PI / 2;
-  pool.position.y = BG_FLOOR_Y + 0.002;
-  pool.renderOrder = -4;
-  g.add(pool);
-
-  const emissive = (hex, power) => new THREE.MeshBasicMaterial({ color: new THREE.Color(hex) });
-  const strip = (w, h, x, y, z, ry, hex) => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), emissive(hex));
-    m.position.set(x, y, z); m.rotation.y = ry;
-    m.material.transparent = true; m.material.opacity = 0.9;
-    g.add(m);
-    return m;
-  };
-
-  if (kind === 'studio'){
-    /* 뒤쪽 벽에 아주 옅은 톤 차이만 — 소품 없이 조용한 스튜디오 */
-    const backWall = new THREE.Mesh(
-      new THREE.CylinderGeometry(R - 0.15, R - 0.15, 7.4, 44, 1, true, Math.PI * 0.78, Math.PI * 0.44),
-      paint('#272E31', { side: THREE.BackSide, roughness: 1 })
-    );
-    backWall.position.y = 2.4;
-    g.add(backWall);
-  } else if (kind === 'showroom'){
-    /* 화이트 쇼룸 — 부스 둘레의 얇은 라인 + 뒤쪽 소프트박스 */
-    const ring = new THREE.Mesh(
-      new THREE.RingGeometry(2.9, 2.98, 72),
-      new THREE.MeshBasicMaterial({ color: 0xB9B3A7, transparent: true, opacity: 0.55, depthWrite: false })
-    );
-    ring.rotation.x = -Math.PI / 2;
-    ring.position.y = BG_FLOOR_Y + 0.004;
-    g.add(ring);
-    strip(7.0, 2.6, 0, 4.4, -9.6, 0, '#FFFFFF');
-    strip(0.4, 6.2, -9.0, 3.2, 0.6, Math.PI * 0.5, '#FFFFFF');
-    strip(0.4, 6.2,  9.0, 3.2, 0.6, -Math.PI * 0.5, '#FDFBF6');
-    /* 벽 하단 걸레받이 라인 */
-    const base = new THREE.Mesh(
-      new THREE.CylinderGeometry(R - 0.02, R - 0.02, 0.10, 44, 1, true),
-      paint('#D8D2C6', { side: THREE.BackSide })
-    );
-    base.position.y = BG_FLOOR_Y + 0.05;
-    g.add(base);
-  } else {
-    /* 내 방(원룸) — 창문 하나, 걸레받이, 낮은 수납장, 러그 */
-    const win = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.25), new THREE.MeshBasicMaterial({ color: 0xE8F3FF }));
-    win.position.set(-4.2, 2.35, -9.4);
-    g.add(win);
-    const frameMat = paint('#F3EFE6', { roughness: 0.7 });
-    [[0, 0.66], [0, -0.66]].forEach(([, dy]) => {
-      const b = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.07, 0.06), frameMat);
-      b.position.set(-4.2, 2.35 + dy, -9.36); g.add(b);
-    });
-    [[-0.78], [0.78]].forEach(([dx]) => {
-      const b = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.38, 0.06), frameMat);
-      b.position.set(-4.2 + dx, 2.35, -9.36); g.add(b);
-    });
-    const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.25, 0.05), frameMat);
-    mullion.position.set(-4.2, 2.35, -9.35); g.add(mullion);
-    /* 걸레받이 */
-    const base = new THREE.Mesh(
-      new THREE.CylinderGeometry(R - 0.02, R - 0.02, 0.09, 44, 1, true),
-      paint('#D7CBB6', { side: THREE.BackSide })
-    );
-    base.position.y = BG_FLOOR_Y + 0.045;
-    g.add(base);
-    /* 낮은 수납장 */
-    const cab = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.62, 0.45), paint('#D9C6A8', { roughness: 0.8 }));
-    cab.position.set(3.6, BG_FLOOR_Y + 0.31, -8.9);
-    cab.castShadow = true; cab.receiveShadow = true;
-    g.add(cab);
-    const cabTop = new THREE.Mesh(new THREE.BoxGeometry(1.68, 0.05, 0.50), paint('#EDE4D4', { roughness: 0.6 }));
-    cabTop.position.set(3.6, BG_FLOOR_Y + 0.645, -8.9);
-    g.add(cabTop);
-    /* 러그 — 부스 앞을 부드럽게 받쳐 주는 낮은 원 */
-    const rug = new THREE.Mesh(
-      new THREE.CircleGeometry(2.75, 48),
-      new THREE.MeshStandardMaterial({ color: new THREE.Color('#C9A98E'), roughness: 1, transparent: true, opacity: 0.55 })
-    );
-    rug.rotation.x = -Math.PI / 2;
-    rug.position.y = BG_FLOOR_Y + 0.003;
-    rug.renderOrder = -3;
-    g.add(rug);
-  }
-
+  /* 내 방(원룸) — 마루·벽은 사이클로라마 한 장, 창·수납장·스탠드·러그·액자는 실제 메시로 */
+  buildRoomCyclorama(g);
+  buildRoomProps(g);
   scene.add(g);
   lab.bgGroup = g;
+}
+
+/* 테마별 조명 — 배경 톤에 맞춰 **부스에 닿는 빛**도 함께 바꿉니다.
+   studio 값이 기준(원래 값)이라 다른 테마에서 돌아오면 그대로 되돌아갑니다.
+   · 쇼룸: 밝은 방에 세운 부스처럼 상단·정면을 조금 더 채워 회색으로 죽지 않게
+   · 내 방: 따뜻한 조명 아래 놓인 부스 — 키를 낮추고 필을 줄여 실내 사진처럼 */
+const BG_LIGHT = {
+  studio:   { hemi: 0.38, sky: 0xf2f6f8, ground: 0x8F877C, key: 2.60, keyCol: 0xfff8ee, front: 0.55, frontCol: 0xfffaf2, soft: 26, softCol: 0xfff6ec, wash: 0.34, shadow: 0.12 },
+  showroom: { hemi: 0.50, sky: 0xffffff, ground: 0xD6CEBE, key: 2.20, keyCol: 0xfffbf2, front: 0.74, frontCol: 0xfffdf8, soft: 20, softCol: 0xfff8ee, wash: 0.30, shadow: 0.19 },
+  room:     { hemi: 0.30, sky: 0xFFEFD8, ground: 0x6B5540, key: 2.05, keyCol: 0xFFF1DA, front: 0.44, frontCol: 0xFFF4E4, soft: 18, softCol: 0xFFE9C9, wash: 0.24, shadow: 0.16 }
+};
+function bgTuneLights(kind){
+  const L = BG_LIGHT[kind] || BG_LIGHT.studio;
+  if (parts.hemi){ parts.hemi.intensity = L.hemi; parts.hemi.color.setHex(L.sky); parts.hemi.groundColor.setHex(L.ground); }
+  if (parts.keyLight){ parts.keyLight.intensity = L.key; parts.keyLight.color.setHex(L.keyCol); }
+  if (parts.frontDir){ parts.frontDir.intensity = L.front; parts.frontDir.color.setHex(L.frontCol); }
+  if (parts.softLight){ parts.softLight.intensity = L.soft; parts.softLight.color.setHex(L.softCol); }
+  if (parts.ceilWash) parts.ceilWash.intensity = L.wash;
+  if (parts.shadowCatcher) parts.shadowCatcher.material.opacity = L.shadow;
+  /* 스튜디오 바닥 반사광은 스튜디오 전용 — 다른 테마는 각자 바닥을 셰이더로 그립니다 */
+  if (parts.groundBounce) parts.groundBounce.visible = (kind === 'studio');
 }
 
 /* 테마 적용 — CSS 분위기(스테이지 그라데이션) + 3D 배경을 함께 바꿉니다 */
@@ -3528,6 +3936,7 @@ function bgApply(kind){
   if (!scene) return;
   bgDispose();
   bgBuild(v);
+  bgTuneLights(v);
   invalidate(2);
 }
 
@@ -5747,7 +6156,9 @@ function cameraFocus(kind, wallName){
 
 function aspectFactor(){
   const a = camera.aspect;
-  return a >= 1 ? 1 : Math.pow(1/a, 0.86);
+  /* 세로로 아주 긴 스테이지(아이패드 세로 820 — 480×1120)에서는 1/a 가 2.3 까지 커져
+     부스가 화면 위쪽에 작게 떠 보였습니다. 폰 세로(0.59)까지는 그대로 두고 그 위만 1.72 로 묶습니다. */
+  return a >= 1 ? 1 : Math.min(1.72, Math.pow(1/a, 0.86));
 }
 function slatWallOfDoor(){ return 'back'; }
 function doorCenterX(){ return -(doorX0Of() + DOOR_W/2); }
@@ -6903,6 +7314,9 @@ function initControls(){
 
   addEventListener('resize', onResize);
   if (window.ResizeObserver) new ResizeObserver(onResize).observe(stageEl);
+  addEventListener('load', onResize);
+  /* 웹폰트가 늦게 붙어 레이아웃이 한 번 더 흔들리는 기기(아이패드 사파리) 대비 */
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => onResize());
 }
 function clampR(r){
   if (state.view === 'interior'){
@@ -7005,7 +7419,7 @@ function onResize(){
   resizeRaf = requestAnimationFrame(() => {
     resizeRaf = 0;
     const w = stageEl.clientWidth, h = stageEl.clientHeight;
-    if (!w || !h || !renderer) return;
+    if (!w || !h || !renderer){ if (firstFrame) setTimeout(onResize, 100); return; }   /* 아직 레이아웃 전이면 잠시 뒤 다시 */
     // 레티나 대응 — 픽셀 상한만 두고 올립니다(터치 기기는 1.5배·예산 3.0M)
     const touch = isTouchDevice();
     const dpr = Math.min(window.devicePixelRatio || 1, pixelRatioCap());
@@ -7017,6 +7431,7 @@ function onResize(){
     camera.updateProjectionMatrix();
     sizeReflRT();
     fitCamera(true);
+    sizeReady = true;
     invalidate(2);
   });
 }
@@ -7027,6 +7442,12 @@ function onResize(){
    고객용 configurator.js(8b6d58e·2d14fcf)와 같은 방식 — 2026-12-04 다닐 #996 QA. */
 const tmpV = new THREE.Vector3();
 let firstFrame = true;
+/* 렌더러가 스테이지의 실제 크기로 한 번이라도 맞춰졌는지 —
+   초기 레이아웃 직후 onResize 가 0×0 을 읽고 지나가면 캔버스가 기본 300×150 인 채로
+   CSS 상자에 늘어나 3D 가 납작하게 보입니다(2026-12-10 태블릿 제보). 그 상태로는
+   포스터를 걷지 않고, 프레임마다 다시 맞춰 봅니다. */
+let sizeReady = false;
+const bootAt = (typeof performance !== 'undefined' && performance.now) ? performance.now() : 0;
 let lastTick = performance.now();
 let tickDt = 16;
 let frameRaf = 0;        // 예약된 프레임 (0 = 대기 없음)
@@ -7215,7 +7636,7 @@ function frame(nowT){
     if (uni.uRefl){
       uni.uRefl.value = (reflRT && reflectionOn()) ? reflRT.texture : null;
       uni.uRes.value.set(renderer.domElement.width || 1, renderer.domElement.height || 1);
-      uni.uReflK.value = (reflRT && reflectionOn()) ? 0.20 : 0;
+      uni.uReflK.value = (reflRT && reflectionOn()) ? (parts.cycloReflK || 0.20) : 0;
     }
   }
   if (state.view === 'interior'){
@@ -7250,9 +7671,21 @@ function frame(nowT){
       renderer.shadowMap.needsUpdate = keep;
     }
     renderer.render(scene, camera);
+    /* 컨텍스트를 되찾아 첫 그림이 나오면 '다시 그리고 있습니다' 를 내립니다 */
+    if (ctxRestoring){
+      ctxRestoring = false;
+      const l = $('#stageLoad');
+      if (l) l.classList.add('off');
+    }
   }
   updateHotspots();
-  if (firstFrame && renderer){
+  if (firstFrame && renderer && !sizeReady){
+    /* 크기부터 맞추고 다음 프레임에 다시. 8초가 지나도 못 맞추면(예외 등) 그냥 보여 줍니다 —
+       포스터에 갇히는 것이 납작한 3D 보다 나쁩니다. */
+    onResize();
+    if (performance.now() - bootAt > 8000) sizeReady = true;
+  }
+  if (firstFrame && renderer && sizeReady){
     firstFrame = false;
     const l = $('#stageLoad');
     if (l) l.classList.add('off');

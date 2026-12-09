@@ -166,6 +166,47 @@ img{max-width:100%;display:block}
 .views-wrap > .views{max-width:none;flex:0 0 auto}
 .views button[aria-pressed="true"]{background:#F7F4ED;color:var(--ink);font-weight:700;box-shadow:0 2px 10px rgba(0,0,0,.25)}
 
+/* ============================ 3D 배경 테마 필 (뷰포트) ============================
+   2026-12-10 — 배경 3종이 패널 03 아코디언 안에 접혀 있어 고객이 찾지 못했습니다.
+   뷰포트 왼쪽 위에 대기업 컨피규레이터의 트림 필처럼 한 줄로 올립니다.
+   · 데스크톱: 왼쪽 위(전체화면 버튼·범례는 오른쪽)
+   · 모바일: 상단 도구 줄(배치·문 열기…) 바로 아래 — 그 줄은 top:8px, 높이 36px */
+.bg-switch{
+  position:absolute;top:16px;left:18px;z-index:11;
+  display:inline-flex;align-items:center;gap:2px;
+  padding:4px;border-radius:999px;
+  background:rgba(16,19,21,.62);
+  border:1px solid rgba(255,255,255,.14);
+  box-shadow:0 16px 34px -24px rgba(0,0,0,.9);
+}
+.bg-switch .bs-lb{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:0 7px 0 9px;
+  font-size:9px;font-weight:800;letter-spacing:.10em;
+  color:rgba(246,243,236,.52);
+}
+.bg-switch .bs-lb::after{content:"";width:1px;height:12px;background:rgba(255,255,255,.16)}
+.bg-switch button{
+  padding:7px 13px;border-radius:999px;
+  font-size:11.5px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;color:rgba(246,243,236,.74);
+  transition:background .2s var(--ease),color .2s;
+}
+.bg-switch button:hover{color:#fff;background:rgba(255,255,255,.08)}
+.bg-switch button[aria-pressed="true"]{background:#F7F4ED;color:var(--ink);box-shadow:0 2px 10px rgba(0,0,0,.28)}
+/* 배치 모드 HUD(top:14)와 겹치지 않게 아래로 — 배치 바가 뜨는 동안엔 잠깐 숨깁니다 */
+.stage:has(.lab-hud.on) .bg-switch{top:52px}
+.stage:has(.lab-place:not([hidden])) .bg-switch,
+.stage:has(.stage-fallback.on) .bg-switch{display:none}
+@media (max-width:900px){
+  .bg-switch{top:52px;left:10px;padding:3px;background:rgba(16,19,21,.74)}
+  .stage:has(.lab-hud.on) .bg-switch{top:52px}
+  .bg-switch .bs-lb{display:none}
+  .bg-switch button{padding:0 10px;min-height:30px;font-size:11px;display:inline-flex;align-items:center}
+}
+@media (max-width:380px){
+  .bg-switch button{padding:0 8px;font-size:10.5px;letter-spacing:-.03em}
+}
+
 /* 빠른 시점 프리셋은 화면에서 쓰지 않습니다 (2026-12-08 정리) — 시점 버튼(외관·컷어웨이·내부·문·위)으로 충분 */
 
 .stage-foot{
