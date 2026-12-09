@@ -5589,6 +5589,8 @@ function openContractModal(q){
                   제주:1, 부산:1, 대구:1, 광주:1, 대전:1, 울산:1, 세종:1 };
   /* 광역시 — "부산 중구"·"부산 강서구"처럼 같은 이름의 구·동(서울 중구·강서구)에 밀리지 않게 광역시를 따른다 */
   var PS_METRO = { 서울:1, 부산:1, 대구:1, 인천:1, 광주:1, 대전:1, 울산:1 };
+  /* 접수 폼(라이브 빠른 견적)이 보내는 구간 이름 → 구간 키 */
+  var PS_SHIP_LABEL = { "수도권": "metro", "근거리": "near", "중거리": "mid", "원거리": "far", "초원거리": "far2" };
   /* 지역 입력 → 운송 구간. 라이브 접수 폼·견적서는 "지역 구분 · 주소" 형태로 저장되므로
      (예: "충청·강원·지방 · 부산 해운대" · "초원거리 · 광주 북구") 뒤쪽 실제 주소부터 본다 —
      앞의 지역 구분(충청·강원·지방)이 주소의 구간을 덮어쓰지 않게. 한 덩이라면 그대로 찾는다. */
@@ -5599,6 +5601,12 @@ function openContractModal(q){
         var r = psRegionFindOne(parts[i]);
         if (r.k || r.amb) return r;   // 뒤쪽이 두 곳이면(고성 등) 임의로 고르지 않고 안내한다
       }
+    }
+    /* 주소에서 못 찾으면 접수할 때 고른 구간 이름(수도권·근거리·중거리·원거리·초원거리)을 쓴다
+       — 접수 폼은 "구간 이름 · 상세 주소"로 저장하므로 주소가 동까지만 적혀도 구간은 남는다 */
+    for (var m = 0; m < parts.length; m++){
+      var lk = PS_SHIP_LABEL[parts[m]];
+      if (lk) return psShipResult(lk, parts[m]);
     }
     return psRegionFindOne(q);
   }
@@ -5635,11 +5643,16 @@ function openContractModal(q){
       var tail = t.indexOf("고성") !== -1 ? " (예: 강원 고성 / 경남 고성)" : "";
       return { k: "", amb: true, msg: "이 이름은 두 곳 이상이라 임의로 고르지 않았습니다 — 도·시 이름을 함께 적어 주세요" + tail + "." };
     }
-    var row = null; PS_SHIP.forEach(function(s){ if (s.k === ks[0]) row = s; });
+    return psShipResult(ks[0], q);
+  }
+  /* 구간 키 → 화면·안내 문구 한 벌 */
+  function psShipResult(k, q){
+    var norm = function(s){ return String(s || "").replace(/[\s\-\.,()]/g, ""); };
+    var row = null; PS_SHIP.forEach(function(s){ if (s.k === k) row = s; });
     var isJeju = (norm(q).indexOf("제주") !== -1 || norm(q).indexOf("서귀포") !== -1);
     var note = isJeju
       ? " · 제주·도서는 도선·항공 조건이 달라 별도 협의입니다(구간표는 +50만 기준 — 협의 금액은 운송비 직접 입력으로)." : "";
-    return { k: ks[0], row: row, msg: "‘" + q + "’ → " + row.d + " " + row.l + (row.t && row.t !== row.l ? "(" + row.t + ")" : "") + " · " + (row.add ? "+" + Math.round(row.add / 10000) + "만" : "+0") + note };
+    return { k: k, row: row, msg: "‘" + q + "’ → " + row.d + " " + row.l + (row.t && row.t !== row.l ? "(" + row.t + ")" : "") + " · " + (row.add ? "+" + Math.round(row.add / 10000) + "만" : "+0") + note };
   }
   function psShipRow(k){
     var row = PS_SHIP[0]; PS_SHIP.forEach(function(s){ if (s.k === (k || PS.ship)) row = s; }); return row;
