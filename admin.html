@@ -499,7 +499,7 @@
   .delay-prev{font-size:11px;font-weight:700;color:var(--ink2);line-height:1.5}
   .delay-prev b{font-weight:900}
   .delay-prev .was{color:var(--muted);text-decoration:line-through;font-weight:700}
-  .delay-prev .arrow{color:#B98A2E;font-weight:900;padding:0 3px}
+  .delay-prev .arrow{color:#B98A2E;font-weight:900;padding:0 6px 0 4px}
   .delay-prev .sub{display:block;font-size:10px;font-weight:700;color:var(--muted);margin-top:1px}
   .delay-reason{display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:800;color:#8A6A1F}
   .delay-reason select{flex:1 1 auto;min-width:0;height:34px;border:1px solid #E7D9BE;background:#fff;border-radius:8px;padding:0 8px;font-size:11.5px;font-weight:700;color:var(--ink2);font-family:inherit;-webkit-appearance:none;appearance:none}
@@ -512,7 +512,7 @@
   .delay-line{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11px;font-weight:800;color:#8A6A1F;background:#FFFCF5;border:1px dashed #E7D9BE;border-radius:9px;padding:6px 9px;line-height:1.4}
   .delay-line .was{color:var(--muted);text-decoration:line-through;font-weight:700}
   .delay-line .now{color:#5A3E06}
-  .delay-line .arrow{color:#B98A2E;font-weight:900;padding:0 2px}
+  .delay-line .arrow{color:#B98A2E;font-weight:900;padding:0 5px 0 3px}
   .delay-line button{margin-left:auto;border:1px solid #E7D9BE;background:#fff;border-radius:8px;padding:5px 9px;font-size:10.5px;font-weight:800;color:#6B4E12;white-space:nowrap;font-family:inherit}
   @media (max-width:400px){
     .dl-chip{padding:5px 6px;font-size:10px}
@@ -4243,6 +4243,12 @@ function openContractModal(q){
     var origDate = validDay(orig.date) || "";
     var origTime = String(orig.time || "").trim();
     var fromTxt = origDate ? korDate(origDate) + (origTime ? " " + origTime : " (시간 미정)") : "일정 미정";
+    /* ⏩ 원래 일정이 비어 있으면 ‘미정→미정’으로 보이지 않게 따로 안내 */
+    if (!origDate && !dv){
+      el.innerHTML = '지금은 <b>일정 미정</b>입니다 — 위 칩(+1일 · +1주)이나 날짜 칸으로 날짜를 넣으면 변경 전후가 여기에 표시됩니다'
+        + '<span class="sub">시간·금액·사양·메모는 그대로이고, 저장하면 달력·계약서·목록에 바로 반영됩니다</span>';
+      return;
+    }
     if (!dv){
       el.innerHTML = '<span class="was">' + esc(fromTxt) + '</span><span class="arrow">→</span><b>일정 미정</b>'
         + '<span class="sub">저장하면 달력·예정에서 빠지고 ‘일정 미정’으로 모입니다 — 금액·사양·메모는 그대로</span>';
@@ -4728,8 +4734,15 @@ function openContractModal(q){
         var id = b.getAttribute("data-delay-id");
         var days = Number(b.getAttribute("data-delay-days")) || 0;
         b.disabled = true;
-        if (delayOneTouch(id, days)) renderScheduleTab();
-        else b.disabled = false;
+        var rec = delayOneTouch(id, days);
+        if (rec){
+          /* 달력 보기에서는 옮긴 날짜로 같이 움직인다 — 연기한 카드가 화면 밖으로 사라지지 않게 */
+          if ((state.schedMode || "cal") === "cal" && rec.to){
+            state.calMonth = rec.to.slice(0, 7);
+            state.calSel = rec.to;
+          }
+          renderScheduleTab();
+        } else b.disabled = false;
       });
     });
     Array.prototype.forEach.call(app.querySelectorAll("[data-delay-clear]"), function(b){
