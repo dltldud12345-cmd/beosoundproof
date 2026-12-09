@@ -1793,3 +1793,23 @@ body .topbar{
   .stage{transition:none !important}
   body.is-stage-mini .stage > *:not(.stage-mini){transition:none !important}
 }
+
+/* =========================================================================
+   2026-12-09 UX 고도화 (레이첼 · 비앤비 미팅 전 실사용 점검)
+   -------------------------------------------------------------------------
+   · ① iOS 는 입력칸 글자가 16px 미만이면 포커스할 때 화면을 확대합니다.
+        견적 신청 폼(성함·연락처·주소·결제증빙·메모)에서 확대/축소가 일어나지
+        않게 모바일 입력 글자를 16px 로 올립니다. (칸 높이는 그대로)
+   · ② 시점 필 '문'·'위'가 33px 폭이라 손가락보다 좁았습니다 — 최소 44px.
+   · ③ 개별 옵션은 스위치(54px)에서만 켜졌습니다. 이름·설명을 눌러도 켜지도록
+        옵션 줄(.opt-row) 전체를 누를 수 있게 했습니다 (JS onPanelClick 위임).
+   ========================================================================= */
+@media (max-width:900px), (pointer:coarse){
+  .lead input[type="text"],.lead input[type="tel"],.lead textarea,.lead select,
+  .ship-q input,.lab-size input,#specText{font-size:16px}
+}
+@media (max-width:900px){
+  .views button{min-width:44px}
+}
+.opt-row{cursor:pointer}
+.opt-row:has(.switch[aria-disabled="true"]){cursor:default}

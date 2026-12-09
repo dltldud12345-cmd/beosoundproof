@@ -3133,12 +3133,16 @@ function syncUI(){
     el.cardSize.textContent = b.size;
     el.cardDesc.textContent = b.desc;
     el.cardTags.innerHTML = b.tags.map(t => `<li>${t}</li>`).join('');
-    el.cardCta.href = b.link;
+    /* 쇼룸에서 고른 등급·규격이 그대로 넘어갔다는 것을 시뮬레이터가 알려 줄 수 있게 표시 (2026-12-09) */
+    el.cardCta.href = b.link + (b.link.indexOf('?') >= 0 ? '&' : '?') + 'from=showroom';
     if (el.cardCtaTx) el.cardCtaTx.textContent = b.cta || '이 등급으로 3D 견적 맞춰보기';
     if (el.cardPos) el.cardPos.textContent = `${view.idx + 1} / ${BOOTHS.length}`;
     const cl = document.getElementById('customLink');
     if (cl) cl.setAttribute('aria-pressed', String(on && view.idx === BOOTHS.length - 1));
-    el.cardNote.textContent = b.note;
+    /* 칩 독이 접히는 폭(≤900)에서는 카드가 유일한 조작부 — 넘기는 방법을 여기서 알려 줍니다 */
+    el.cardNote.textContent = window.matchMedia('(max-width:900px)').matches
+      ? '좌우로 넘겨 다음 부스 · 안을 드래그해 둘러보기'
+      : b.note;
     el.hintTx.textContent = '좌우로 넘겨 다음 부스 · 드래그로 둘러보기';
     requestAnimationFrame(() => el.card.classList.add('is-in'));
   } else {

@@ -737,8 +737,12 @@ function gradeFromQuery(q){
 }
 
 /* 관리자·설계도에서 넘긴 쿼리 파라미터로 시작 상태를 맞춘다 */
+/* 쇼룸 '04 나만의 커스텀'에서 넘어왔는지 — 넘어오면 규격 슬라이더로 안내합니다 */
+let customEntry = false;
+
 function applyQueryParams(){
   const q = new URLSearchParams(location.search);
+  customEntry = gradeFromQuery(q) === 'custom';
   if (!q.has('w') && !q.has('ws') && !q.has('bb') && !q.has('sl') && !q.has('lm')
       && !q.has('gr') && !q.has('grade') && !q.has('model')
       && !q.has('acu') && !q.has('acp')) return;
@@ -1147,8 +1151,14 @@ function onPanelClick(e){
     }
     return;
   }
-  /* ---- 개별 옵션 토글 ---- */
-  const tg = e.target.closest('[data-opt-toggle]');
+  /* ---- 개별 옵션 토글 ----
+     스위치뿐 아니라 옵션 줄(.opt-row)의 이름·설명을 눌러도 켜지게 합니다.
+     손가락으로는 54px 스위치만 정확히 누르기 어렵다는 지적(2026-12-09 UX 점검). */
+  let tg = e.target.closest('[data-opt-toggle]');
+  if (!tg){
+    const row = e.target.closest('.opt-row');
+    if (row) tg = row.querySelector('[data-opt-toggle]');
+  }
   if (tg){
     const k = tg.dataset.optToggle;
     if (k === 'centerlight'){
@@ -1801,8 +1811,17 @@ function syncEstimate(){
     el.textContent = k ? `+${fmt(OPT_PRICE[k])}원` : '기본';
   });
 
-  /* 토글 스위치 상태 */
-  const sw = { flame: !!state.flame, slat2: slatFaces() > 1, floorvib: !!state.floorvib, centerlight: state.light === 'center' };
+  /* 토글 스위치 상태 — optRow 로 만든 스위치는 여섯 개입니다.
+     project·railu 가 빠져 있어서, 켜면 금액은 오르는데 스위치는 꺼진 모양 그대로였습니다
+     (한 번 더 누르면 꺼져서 같은 자리에서 켜짐/꺼짐이 반복됨). 2026-12-09 수정. */
+  const sw = {
+    project: state.project === 'in',
+    flame: !!state.flame,
+    slat2: slatFaces() > 1,
+    railu: state.light === 'rail_u',
+    floorvib: !!state.floorvib,
+    centerlight: state.light === 'center'
+  };
   Object.keys(sw).forEach(k => {
     const b = panel.querySelector(`[data-opt-toggle="${k}"]`);
     if (!b) return;
@@ -2026,13 +2045,13 @@ function updateSpecText(){
 }
 
 /* ---- CTA ---- */
-function showToast(msg){
+function showToast(msg, ms){
   const t = $('#toast');
   if (!t) return;
   t.textContent = msg;
   t.classList.add('on');
   clearTimeout(showToast._t);
-  showToast._t = setTimeout(() => t.classList.remove('on'), 1800);
+  showToast._t = setTimeout(() => t.classList.remove('on'), ms || 1800);
 }
 async function copySpec(){
   const text = currentSpec || specTextValue();
@@ -10252,6 +10271,19 @@ async function start(){
   applyViewParam();                 /* view= 로 들어오면 그 뷰로 */
   /* 룸 어쿠스틱이 실린 링크로 들어오면 장착 상태를 바로 보여 줍니다 */
   if (acActive() && !new URLSearchParams(location.search).get('view')) applyQuickView('acoustic', true);
+  /* 쇼룸에서 넘어온 고객 — 무엇을 이어받았는지, 커스텀이면 어디서 규격을 맞추는지 알려 줍니다.
+     (showroom '04 나만의 커스텀' → model=custom, 01~03 → model·w·d + from=showroom) */
+  if (customEntry){
+    const pb = $('#panelBody');
+    const sl = pb ? pb.querySelector('.sliders') : null;
+    if (pb && sl){
+      /* 패널이 한 번 그려진 뒤에 위치를 잡습니다 (스켈레톤 → 실제 옵션 교체 직후) */
+      requestAnimationFrame(() => { pb.scrollTop = Math.max(0, sl.offsetTop - 96); });
+    }
+    showToast('나만의 커스텀 — 아래 가로·세로를 직접 맞추면 금액이 바로 바뀝니다', 3200);
+  } else if (new URLSearchParams(location.search).get('from') === 'showroom'){
+    showToast(`쇼룸에서 고른 ${modelName()} ${dimText()} 로 열었습니다`, 3200);
+  }
   stageMsg('마감과 조명을 마무리하고 있습니다');
   await nextPaint();          /* 첫 프레임(셰이더 준비) 전에 마지막 문구를 띄웁니다 */
   tick();
