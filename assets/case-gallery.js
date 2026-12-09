@@ -14,6 +14,38 @@
   'use strict';
 
   var A = 'assets/';
+
+  /* 2026-12-10 사진 경량화 — case-*.jpg 는 700w · 1000w WebP 파생본을 함께 둡니다.
+     모달은 크게 보는 화면이라 두 폭을 srcset 으로 넘겨 기기·배율에 맞게 고르게 하고,
+     파생본이 없는 사진(다른 작업 구역의 jpg)은 지금처럼 원본을 그대로 씁니다. */
+  var CAN_WEBP = (function () {
+    try {
+      var c = document.createElement('canvas');
+      c.width = c.height = 1;
+      return c.toDataURL && c.toDataURL('image/webp').indexOf('data:image/webp') === 0;
+    } catch (e) { return false; }
+  })();
+  var WEBP_RE = /^(assets\/case-[a-z0-9-]+)\.jpg(\?[^\s"']*)?$/i;
+  function webpPair(src) {
+    var m = CAN_WEBP ? WEBP_RE.exec(src || '') : null;
+    if (!m) return null;
+    return { small: m[1] + '-700.webp', large: m[1] + '-1000.webp' };
+  }
+  /* srcset 이 있으면 브라우저가 그 후보로 받습니다 — src 는 WebP 를 못 읽는 환경의 폴백 */
+  function setPhoto(im, src) {
+    var p = webpPair(src);
+    if (p) {
+      im.srcset = p.small + ' 700w, ' + p.large + ' 1000w';
+      im.sizes = '(max-width:760px) 100vw, 1000px';
+    }
+    im.src = src;
+  }
+  function preload(src) {
+    if (!src) return;
+    var im = new Image();
+    setPhoto(im, src);
+  }
+
   var CASES = {
     /* 수원 세류동 보컬학원 — 외관 + 내부 2컷 */
     'suwon-seoryu': {
@@ -396,7 +428,7 @@
     /* 이 현장의 컷을 미리 받아 두어 넘길 때 빈 화면이 뜨지 않게 */
     function preloadAll() {
       cuts.forEach(function (c) {
-        if (c && c.src) { var im = new Image(); im.src = c.src; }
+        if (c && c.src) preload(c.src);
       });
     }
 
@@ -414,7 +446,7 @@
           var im = document.createElement('img');
           im.loading = n > 1 ? 'lazy' : 'eager';
           im.decoding = 'async';
-          im.src = c.src;
+          setPhoto(im, c.src);
           im.alt = c.alt || '';
           d.appendChild(im);
           elTrack.appendChild(d);
@@ -439,7 +471,7 @@
       /* 양옆 컷도 미리 받아 둔다 */
       [idx - 1, idx + 1].forEach(function (n) {
         var c = cuts[n];
-        if (c && c.src) { var im = new Image(); im.src = c.src; }
+        if (c && c.src) preload(c.src);
       });
       Array.prototype.forEach.call(elDots.children, function (d, n) {
         d.setAttribute('aria-current', n === idx ? 'true' : 'false');
