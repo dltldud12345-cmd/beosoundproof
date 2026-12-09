@@ -10277,8 +10277,13 @@ async function start(){
     const pb = $('#panelBody');
     const sl = pb ? pb.querySelector('.sliders') : null;
     if (pb && sl){
-      /* 패널이 한 번 그려진 뒤에 위치를 잡습니다 (스켈레톤 → 실제 옵션 교체 직후) */
-      requestAnimationFrame(() => { pb.scrollTop = Math.max(0, sl.offsetTop - 96); });
+      /* 패널이 한 번 그려진 뒤 위치를 잡습니다 (스켈레톤 → 실제 옵션 교체 직후).
+         offsetTop 은 offsetParent 기준이라 스크롤 컨테이너와 어긋날 수 있어,
+         두 요소의 화면 좌표 차이로 계산합니다. */
+      requestAnimationFrame(() => {
+        const pr = pb.getBoundingClientRect(), sr = sl.getBoundingClientRect();
+        pb.scrollTop += (sr.top - pr.top) - 26;
+      });
     }
     showToast('나만의 커스텀 — 아래 가로·세로를 직접 맞추면 금액이 바로 바뀝니다', 3200);
   } else if (new URLSearchParams(location.search).get('from') === 'showroom'){
