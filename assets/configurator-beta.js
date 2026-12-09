@@ -3455,8 +3455,8 @@ const BG_DITHER = `
 /* ---- 쇼룸 팔레트 — 밝은 스톤 바닥 + 화이트 갤러리 벽 ---- */
 const SHOW = {
   R: 15, cove: 1.30, top: 15,
-  floor: '#6A6357', pool: '#8D8577', coveC: '#D6CFC0',
-  wall: '#F0ECE3', wallTop: '#D6D0C3', glow: '#FFFCF2', joint: '#4F4A40'
+  floor: '#716A5D', pool: '#938B7C', coveC: '#DCD5C7',
+  wall: '#F1EDE4', wallTop: '#C9C2B4', glow: '#FFFCF2', joint: '#514C42'
 };
 
 /* ============================================================================
@@ -3531,8 +3531,9 @@ function buildShowroomCyclorama(parent){
         stone *= 0.955 + bgh(floor(p * 0.42)) * 0.075;
 
         /* 벽 — 코브에서 위로 아주 조금씩 차가워지는 화이트 */
-        vec3 wallCol = mix(uCoveCol, uWall, smoothstep(uCove, uCove + 2.0, h));
-        wallCol = mix(wallCol, uTop, smoothstep(uCove + 3.0, uCove + 7.0, h));
+        vec3 wallCol = mix(uCoveCol, uWall, smoothstep(uCove, uCove + 1.1, h));
+        /* 눈높이 위로 천장 쪽이 조금씩 가라앉습니다 — 관람 동선의 벽처럼 보이게 */
+        wallCol = mix(wallCol, uTop, smoothstep(uCove + 1.5, uCove + 4.6, h));
         /* 건축 벽면 — 1.8m 모듈 수직 이음 (월드 각도 기준, 카메라가 돌아도 결이 따라 돌지 않음) */
         float s = atan(vW.x, -vW.z) * 15.0;
         float dSeam = abs(fract(s / 1.8 + 0.5) - 0.5) * 1.8;
@@ -3545,8 +3546,8 @@ function buildShowroomCyclorama(parent){
         /* 부스 뒤 큰 소프트 라이트 — 갤러리 천장 조명이 벽을 씻는 정도만 */
         vec2 dir = normalize(p - uPoolC + vec2(1e-4));
         float lobe = pow(clamp(dot(dir, uBack), 0.0, 1.0), 1.35);
-        float band = exp(-pow((h - (uCove + 2.6)) / 3.4, 2.0));
-        col += uGlow * lobe * band * 0.075;
+        float band = exp(-pow((h - (uCove + 1.9)) / 2.6, 2.0));
+        col += uGlow * lobe * band * 0.090;
 
         /* 큰 면의 밴딩 방지 — 아주 옅은 그레인 */
         float g = texture2D(uGrain, p * 0.21).r;
