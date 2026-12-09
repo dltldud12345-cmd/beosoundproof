@@ -1577,7 +1577,8 @@
       <button type="button" class="pay-chip on" data-calc-region="metro">수도권 +0</button>
       <button type="button" class="pay-chip" data-calc-region="near">천안·춘천·충북 +20만</button>
       <button type="button" class="pay-chip" data-calc-region="mid">강릉·충남·전북·경북 +30만</button>
-      <button type="button" class="pay-chip" data-calc-region="far">전남·경남·부산 +40만</button>
+      <button type="button" class="pay-chip" data-calc-region="far">대구 +40만</button>
+      <button type="button" class="pay-chip" data-calc-region="far2">광주·전남·경남·부산·울산 +50만</button>
     </div>
     <div class="calc-region" style="margin-top:6px">
       <input id="calc-region-q" class="sedit-in" list="ps-region-list" autocomplete="off" placeholder="지역 입력 (예: 강릉, 춘천, 천안)" style="flex:1;min-width:160px">
@@ -5483,12 +5484,15 @@ function openContractModal(q){
   /* 등급 제한(더블 전용) — 다른 등급에서는 선택돼 있어도 계산에 넣지 않는다 */
   function psOptAllowed(o){ return !o.only || PS.grade === o.only; }
   function psOptOn(o){ return !!(o && PS[o.k] && psOptAllowed(o)); }
-  /* 운송 4구간 — 김포(구래동) 출발 편도 km 기준 (2026-11-28 2차 확정) */
+  /* 운송 5구간 — 김포(구래동) 출발 편도 km 기준
+     (2026-12-09 대표 확정: 220km~ 를 원거리 220~300km · 초원거리 300km~ 로 분리 — 베타·케어와 한 벌)
+     l = 구간 이름, t = 대표 지역, d = 거리, add = 추가금. 제주·도서는 별도 협의(내부 기본값은 초원거리). */
   var PS_SHIP = [
-    { k: "metro", d: "~60km",    t: "수도권",              add: 0 },
-    { k: "near",  d: "60~130km", t: "천안·춘천·충북",       add: 200000 },
-    { k: "mid",   d: "130~220km", t: "강릉·충남·전북·경북",  add: 300000 },
-    { k: "far",   d: "220km~",   t: "전남·경남·부산",       add: 400000 }
+    { k: "metro", l: "수도권",   d: "~60km",    t: "수도권",                        add: 0 },
+    { k: "near",  l: "근거리",   d: "60~130km", t: "천안·춘천·충북",                 add: 200000 },
+    { k: "mid",   l: "중거리",   d: "130~220km", t: "강릉·충남·전북·경북",            add: 300000 },
+    { k: "far",   l: "원거리",   d: "220~300km", t: "대구",                          add: 400000 },
+    { k: "far2",  l: "초원거리", d: "300km~",    t: "광주·전남·경남·부산·울산",        add: 500000 }
   ];
   /* 전국 주요 시·군·구 → 운송 구간. 같은 이름이 둘 이상이면(고성 등) 긴 이름이 이긴다:
      "강원 고성"·"경남 고성"처럼 적으면 정확히 잡히고, 그냥 "고성"이면 두 곳을 안내만 한다. */
@@ -5538,20 +5542,22 @@ function openContractModal(q){
     { n: "강릉", k: "mid" }, { n: "속초", k: "mid" }, { n: "동해", k: "mid" }, { n: "삼척", k: "mid" },
     { n: "태백", k: "mid" }, { n: "정선", k: "mid" }, { n: "평창", k: "mid" }, { n: "영월", k: "mid" },
     { n: "강원고성", k: "mid" },
-    /* 원거리 (220km~) */
-    { n: "전남", k: "far" }, { n: "광주", k: "far" }, { n: "대구", k: "far" }, { n: "목포", k: "far" }, { n: "여수", k: "far" },
-    { n: "순천", k: "far" }, { n: "나주", k: "far" }, { n: "광양", k: "far" }, { n: "담양", k: "far" },
-    { n: "곡성", k: "far" }, { n: "구례", k: "far" }, { n: "고흥", k: "far" }, { n: "보성", k: "far" },
-    { n: "화순", k: "far" }, { n: "장흥", k: "far" }, { n: "강진", k: "far" }, { n: "해남", k: "far" },
-    { n: "영암", k: "far" }, { n: "무안", k: "far" }, { n: "함평", k: "far" }, { n: "영광", k: "far" },
-    { n: "장성", k: "far" }, { n: "완도", k: "far" }, { n: "진도", k: "far" }, { n: "신안", k: "far" },
-    { n: "경남", k: "far" }, { n: "부산", k: "far" }, { n: "울산", k: "far" }, { n: "창원", k: "far" },
-    { n: "김해", k: "far" }, { n: "진주", k: "far" }, { n: "양산", k: "far" }, { n: "거제", k: "far" },
-    { n: "통영", k: "far" }, { n: "사천", k: "far" }, { n: "밀양", k: "far" }, { n: "함안", k: "far" },
-    { n: "거창", k: "far" }, { n: "합천", k: "far" }, { n: "창녕", k: "far" }, { n: "남해", k: "far" },
-    { n: "하동", k: "far" }, { n: "산청", k: "far" }, { n: "함양", k: "far" }, { n: "의령", k: "far" },
-    { n: "경남고성", k: "far" }, { n: "고성", k: "mid" }, { n: "고성", k: "far" },
-    { n: "제주", k: "far" }, { n: "서귀포", k: "far" }
+    /* 원거리 (220~300km) — 대구 */
+    { n: "대구", k: "far" },
+    /* 초원거리 (300km~) — 광주·전남·경남·부산·울산. 제주·서귀포는 도선·항공 별도 협의(내부 기본값) */
+    { n: "광주", k: "far2" }, { n: "전남", k: "far2" }, { n: "목포", k: "far2" }, { n: "여수", k: "far2" },
+    { n: "순천", k: "far2" }, { n: "나주", k: "far2" }, { n: "광양", k: "far2" }, { n: "담양", k: "far2" },
+    { n: "곡성", k: "far2" }, { n: "구례", k: "far2" }, { n: "고흥", k: "far2" }, { n: "보성", k: "far2" },
+    { n: "화순", k: "far2" }, { n: "장흥", k: "far2" }, { n: "강진", k: "far2" }, { n: "해남", k: "far2" },
+    { n: "영암", k: "far2" }, { n: "무안", k: "far2" }, { n: "함평", k: "far2" }, { n: "영광", k: "far2" },
+    { n: "장성", k: "far2" }, { n: "완도", k: "far2" }, { n: "진도", k: "far2" }, { n: "신안", k: "far2" },
+    { n: "경남", k: "far2" }, { n: "부산", k: "far2" }, { n: "울산", k: "far2" }, { n: "창원", k: "far2" },
+    { n: "김해", k: "far2" }, { n: "진주", k: "far2" }, { n: "양산", k: "far2" }, { n: "거제", k: "far2" },
+    { n: "통영", k: "far2" }, { n: "사천", k: "far2" }, { n: "밀양", k: "far2" }, { n: "함안", k: "far2" },
+    { n: "거창", k: "far2" }, { n: "합천", k: "far2" }, { n: "창녕", k: "far2" }, { n: "남해", k: "far2" },
+    { n: "하동", k: "far2" }, { n: "산청", k: "far2" }, { n: "함양", k: "far2" }, { n: "의령", k: "far2" },
+    { n: "경남고성", k: "far2" }, { n: "고성", k: "mid" }, { n: "고성", k: "far2" },
+    { n: "제주", k: "far2" }, { n: "서귀포", k: "far2" }
   ];
   var PS = { grade: "value", size: "2000x2000", w: 2000, d: 2000, h: 2280,
              ship: "metro", shipOv: null, regionQ: "", day: 1, price: 0, disc: 0,
@@ -5577,12 +5583,27 @@ function openContractModal(q){
     }catch(e){}
   }
   function psSave(){ try{ localStorage.setItem(PS_KEY, JSON.stringify(PS)); }catch(e){} }
-  var PS_REGION_STEP_K = { metro: 1, near: 1, mid: 1, far: 1 };
+  var PS_REGION_STEP_K = { metro: 1, near: 1, mid: 1, far: 1, far2: 1 };
   /* 도·광역시 이름 — 시·군 이름이 같이 적혀 있으면 시·군 쪽을 따른다("충남 천안" → 천안 근거리) */
   var PS_PROV = { 서울:1, 경기:1, 인천:1, 강원:1, 충북:1, 충남:1, 전북:1, 전남:1, 경북:1, 경남:1,
                   제주:1, 부산:1, 대구:1, 광주:1, 대전:1, 울산:1, 세종:1 };
-  /* 지역 이름 → 운송 구간. 긴 이름·시·군 이름이 이기고(광주시 vs 광주), 구간이 갈리면 안내만 한다(고성). */
+  /* 광역시 — "부산 중구"·"부산 강서구"처럼 같은 이름의 구·동(서울 중구·강서구)에 밀리지 않게 광역시를 따른다 */
+  var PS_METRO = { 서울:1, 부산:1, 대구:1, 인천:1, 광주:1, 대전:1, 울산:1 };
+  /* 지역 입력 → 운송 구간. 라이브 접수 폼·견적서는 "지역 구분 · 주소" 형태로 저장되므로
+     (예: "충청·강원·지방 · 부산 해운대" · "초원거리 · 광주 북구") 뒤쪽 실제 주소부터 본다 —
+     앞의 지역 구분(충청·강원·지방)이 주소의 구간을 덮어쓰지 않게. 한 덩이라면 그대로 찾는다. */
   function psRegionFind(q){
+    var parts = String(q || "").split(/[·ㆍ|\/]/).map(function(s){ return s.trim(); }).filter(Boolean);
+    if (parts.length > 1){
+      for (var i = parts.length - 1; i >= 0; i--){
+        var r = psRegionFindOne(parts[i]);
+        if (r.k || r.amb) return r;   // 뒤쪽이 두 곳이면(고성 등) 임의로 고르지 않고 안내한다
+      }
+    }
+    return psRegionFindOne(q);
+  }
+  /* 지역 이름 → 운송 구간. 긴 이름·시·군 이름이 이기고(광주시 vs 광주), 구간이 갈리면 안내만 한다(고성). */
+  function psRegionFindOne(q){
     var norm = function(s){ return String(s || "").replace(/[\s\-\.,()]/g, ""); };
     var t = norm(q);
     if (!t) return { k: "", msg: "" };
@@ -5593,19 +5614,32 @@ function openContractModal(q){
     });
     if (!hits.length) return { k: "", msg: "‘" + q + "’ 지역을 찾지 못했습니다 — 시·군 이름으로 적거나 운송비를 직접 입력하세요." };
     var city = hits.filter(function(x){ return !PS_PROV[norm(x.n)]; });
-    var pool = city.length ? city : hits;
+    /* 광역시 이름이 주소에 있으면 구·동 이름의 동명 충돌을 광역시 쪽으로 풀어 준다 */
+    var metro = hits.filter(function(x){ return PS_METRO[norm(x.n)]; });
+    var pool = metro.length
+      ? hits.filter(function(x){ return PS_METRO[norm(x.n)] || !PS_PROV[norm(x.n)]; })
+      : (city.length ? city : hits);
     var best = 0;
     pool.forEach(function(x){ best = Math.max(best, norm(x.n).length); });
     hits = pool.filter(function(x){ return norm(x.n).length === best; });
+    /* 같은 길이면 주소에서 먼저 나온 이름을 따른다 — "경남 창원시 상남동"의 ‘남동’(인천)처럼
+       동 이름에 섞인 다른 시·구 이름에 밀리지 않게. 같은 자리에서 갈리면(고성) 그대로 안내만 한다. */
+    if (hits.length > 1){
+      var firstAt = Infinity;
+      hits.forEach(function(x){ var i = t.indexOf(norm(x.n)); if (i >= 0 && i < firstAt) firstAt = i; });
+      var atFirst = hits.filter(function(x){ return t.indexOf(norm(x.n)) === firstAt; });
+      if (atFirst.length) hits = atFirst;
+    }
     var ks = hits.map(function(x){ return x.k; }).filter(function(k, i, arr){ return arr.indexOf(k) === i; });
     if (ks.length > 1){
       var tail = t.indexOf("고성") !== -1 ? " (예: 강원 고성 / 경남 고성)" : "";
       return { k: "", amb: true, msg: "이 이름은 두 곳 이상이라 임의로 고르지 않았습니다 — 도·시 이름을 함께 적어 주세요" + tail + "." };
     }
     var row = null; PS_SHIP.forEach(function(s){ if (s.k === ks[0]) row = s; });
-    var note = (norm(q).indexOf("제주") !== -1 || norm(q).indexOf("서귀포") !== -1)
-      ? " · 제주는 도선·항공 조건이 달라 별도 협의가 필요합니다(구간표는 +40만 기준)." : "";
-    return { k: ks[0], row: row, msg: "‘" + q + "’ → " + row.d + " " + row.t + " (" + (row.add ? "+" + Math.round(row.add / 10000) + "만" : "+0") + ")" + note };
+    var isJeju = (norm(q).indexOf("제주") !== -1 || norm(q).indexOf("서귀포") !== -1);
+    var note = isJeju
+      ? " · 제주·도서는 도선·항공 조건이 달라 별도 협의입니다(구간표는 +50만 기준 — 협의 금액은 운송비 직접 입력으로)." : "";
+    return { k: ks[0], row: row, msg: "‘" + q + "’ → " + row.d + " " + row.l + (row.t && row.t !== row.l ? "(" + row.t + ")" : "") + " · " + (row.add ? "+" + Math.round(row.add / 10000) + "만" : "+0") + note };
   }
   function psShipRow(k){
     var row = PS_SHIP[0]; PS_SHIP.forEach(function(s){ if (s.k === (k || PS.ship)) row = s; }); return row;
@@ -5617,7 +5651,7 @@ function openContractModal(q){
   }
   function psRegionMsgLine(){
     var row = psShipRow();
-    var out = "운송 구간: " + row.d + " " + row.t + " · " + (row.add ? "+" + Math.round(row.add / 10000) + "만" : "+0");
+    var out = "운송 구간: " + row.d + " " + row.l + (row.t && row.t !== row.l ? "(" + row.t + ")" : "") + " · " + (row.add ? "+" + Math.round(row.add / 10000) + "만" : "+0");
     if (PS.shipOv !== null && PS.shipOv !== "") out += " · 직접 입력 " + krwPS(Number(PS.shipOv)) + " 적용 중";
     return out + (PS_REGION_MSG ? " · " + PS_REGION_MSG : "");
   }
@@ -6058,8 +6092,8 @@ function openContractModal(q){
         + '<span class="mt">' + meta + '</span></button>';
     }).join("");
     var shipChips = PS_SHIP.map(function(s){
-      return '<button type="button" class="ps-chip" data-ps-ship="' + s.k + '" aria-pressed="' + (PS.ship === s.k ? "true" : "false") + '">'
-        + s.t + '<small>' + s.d + ' · ' + (s.add ? "+" + Math.round(s.add / 10000) + "만" : "+0") + '</small></button>';
+      return '<button type="button" class="ps-chip" data-ps-ship="' + s.k + '" aria-pressed="' + (PS.ship === s.k ? "true" : "false") + '" title="' + esc(s.d + " · " + s.t) + '">'
+        + s.l + '<small>' + s.d + ' · ' + (s.add ? "+" + Math.round(s.add / 10000) + "만" : "+0") + '</small></button>';
     }).join("");
     var dayChips = [0,1,2,3].map(function(d){
       return '<button type="button" class="ps-chip" data-ps-day="' + d + '" aria-pressed="' + (Number(PS.day) === d ? "true" : "false") + '">'
@@ -6120,8 +6154,9 @@ function openContractModal(q){
       + (PS.aircon
           ? '    <div class="ps-opt-sep"><span>❄</span><span>에어컨 타공·매설은 협력업체 단독 진행(200만원 후반~)으로 견적 합계에 넣지 않습니다. 견적 문구에는 <b>“에어컨: 협력업체 별도 협의”</b>로만 안내됩니다.</span></div>'
           : '')
-      + '    <div class="ps-step" style="margin-top:12px"><span class="t">운송</span><span class="s">김포(구래동) 출발 편도 km · 4구간</span></div>'
+      + '    <div class="ps-step" style="margin-top:12px"><span class="t">운송</span><span class="s">김포(구래동) 출발 편도 km · 5구간</span></div>'
       + '    <div class="ps-chips">' + shipChips + '</div>'
+      + '    <p class="ps-note" style="margin-top:6px">천안·춘천·충북 근거리 · 강릉·충남·전북·경북 중거리 · 대구 원거리 · 광주·전남·경남·부산·울산 초원거리. <b>제주·도서는 별도 협의</b>입니다.</p>'
       + '    <div class="ps-region">'
       + '      <input id="ps-region-q" type="search" list="ps-region-list" autocomplete="off" placeholder="지역 입력 (예: 강릉, 춘천, 천안)" value="' + esc(PS.regionQ || "") + '">'
       + '      <label>운송비 직접 입력 (원)<input id="ps-ship-ovr" type="number" min="0" step="10000" placeholder="예: 250000" value="' + (PS.shipOv === null || PS.shipOv === undefined ? "" : esc(PS.shipOv)) + '"></label>'
@@ -6538,19 +6573,21 @@ function openContractModal(q){
     return null;
   }
   var REGION_METRO = PS_REGIONS.filter(function(x){ return x.k === "metro"; }).map(function(x){ return x.n; });
-  /* 운송비 거리 4단 — 수도권 0 / 근거리(천안·춘천·충북) +20만 / 중거리(강릉·충남·전북·경북) +30만 / 원거리(전남·경남·부산) +40만 */
-  /* 운송 4단 — PS_SHIP과 같은 라벨·금액을 쓴다(스튜디오와 한 벌) */
+  /* 운송비 거리 5단 — 수도권 0 / 근거리(천안·춘천·충북) +20만 / 중거리(강릉·충남·전북·경북) +30만 / 원거리(220~300km·대구) +40만 / 초원거리(300km~·광주·전남·경남·부산·울산) +50만 */
+  /* 운송 5단 — PS_SHIP과 같은 라벨·금액을 쓴다(스튜디오와 한 벌) */
   var REGION_STEPS = PS_SHIP.map(function(s){ return { k: s.k, t: s.t, d: s.d, add: s.add }; });
   var REGION_NEAR = PS_REGIONS.filter(function(x){ return x.k === "near"; }).map(function(x){ return x.n; });
   var REGION_MID  = PS_REGIONS.filter(function(x){ return x.k === "mid"; }).map(function(x){ return x.n; });
   var REGION_FAR  = PS_REGIONS.filter(function(x){ return x.k === "far"; }).map(function(x){ return x.n; });
-  var REGION_LOCAL = REGION_NEAR.concat(REGION_MID, REGION_FAR);
+  var REGION_FAR2 = PS_REGIONS.filter(function(x){ return x.k === "far2"; }).map(function(x){ return x.n; });
+  var REGION_LOCAL = REGION_NEAR.concat(REGION_MID, REGION_FAR, REGION_FAR2);
   function calcRegionOf(txt){
     var r = psRegionFind(txt);
     if (r.k) return r.k;
     if (r.amb) return "";   // 두 곳이 되는 이름(고성 등)은 붙여넣기 해석에서도 임의로 고르지 않는다
     var t = String(txt || "");
     var has = function(list){ return list.some(function(k){ return k && t.indexOf(k) !== -1; }); };
+    if (has(REGION_FAR2)) return "far2";
     if (has(REGION_FAR))  return "far";
     if (has(REGION_MID))  return "mid";
     if (has(REGION_NEAR)) return "near";
