@@ -924,10 +924,24 @@
   .qi-chips{display:flex;gap:5px;flex-wrap:wrap}
   .qi-chip{border:1px solid #E1D9C9;background:#fff;border-radius:8px;padding:6px 11px;font-size:11.5px;font-weight:700;color:#2B2A28;white-space:nowrap}
   .qi-chip.on{background:#14243A;border-color:#14243A;color:#fff}
-  /* 🪜 사다리차 비용 별도 — 해체지·설치지 칩 + 주소에 ‘엘리베이터 없음’이 적힌 쪽 표시 */
-  .qi-lgchip{display:inline-flex;align-items:center;gap:5px}
-  .qi-lgchip .qi-lgf{font-style:normal;font-size:9.5px;font-weight:800;letter-spacing:-.01em;color:#A03A2E;background:#FDF1EC;border:1px solid #F0D3C7;border-radius:5px;padding:1px 5px}
-  .qi-lgchip.on .qi-lgf{color:#FFD9C9;background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.28)}
+  /* 🪜 사다리차 · 양중비 — 해체지/설치지 × 사다리차/양중비 2×2 토글
+     + 주소에 ‘엘리베이터 없음’이 적힌 쪽은 빨간 표시만 (자동으로 켜지 않는다) */
+  .qi-lg2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  #qi-ladderwrap{display:grid;gap:7px}
+  .qi-lgcell{border:1px solid #E1D9C9;background:#fff;border-radius:10px;min-width:0;display:grid;align-content:start;overflow:hidden}
+  .qi-lgcell.on{border-color:#14243A;background:#14243A}
+  .qi-lgtb{display:flex;flex-wrap:wrap;align-items:center;gap:2px 5px;width:100%;border:0;background:transparent;padding:9px 9px 8px;font-family:inherit;font-size:11.5px;font-weight:800;color:#2B2A28;text-align:left;line-height:1.25;min-height:44px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .qi-lgcell.on .qi-lgtb{color:#fff}
+  .qi-lgmk{width:15px;height:15px;border:1.5px solid #CFC6B4;border-radius:4px;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-style:normal;color:transparent;background:#fff;line-height:1}
+  .qi-lgcell.on .qi-lgmk{background:#fff;border-color:#fff;color:#14243A}
+  .qi-lgf{font-style:normal;font-size:9.5px;font-weight:800;letter-spacing:-.01em;color:#A03A2E;background:#FDF1EC;border:1px solid #F0D3C7;border-radius:5px;padding:1px 5px;flex:0 0 auto;width:fit-content;line-height:1.4}
+  .qi-lgcell.on .qi-lgf{color:#FFD9C9;background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.28)}
+  .qi-lgamt{padding:0 8px 8px;display:grid;gap:3px}
+  .qi-lgamt[hidden]{display:none}
+  .qi-lgamt input{height:32px;font-size:12.5px;padding:5px 8px;font-variant-numeric:tabular-nums}
+  .qi-lgamt input:disabled{background:#FBFAF7;color:#B4ADA1}
+  .qi-lgamt small{font-size:9.5px;font-weight:700;color:#9A9488;line-height:1.3}
+  .qi-lgcell.on .qi-lgamt small{color:rgba(244,240,231,.7)}
   /* 최근 문의 고객 — 고객명·연락처 칸 바로 위, 손가락으로 누르기 좋은 가로 스크롤 칩 */
   .qi-recents-wrap{display:grid;gap:5px;min-width:0;max-width:100%}
   .qi-recents-hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:10.5px;font-weight:700;color:#8B857A}
@@ -3113,7 +3127,10 @@ function contractData(q){
     specs: isNewB ? specRowsFor(q) : [],
     notes: notesFor(isNewB, pay),
     supplier: SUPPLIER,
-    date: inst.date ? fmtDay(inst.date) + (inst.time ? " " + inst.time : "") : (q.desired_date ? fmtDay(q.desired_date) + " (희망)" : "확정 예정")
+    date: inst.date ? fmtDay(inst.date) + (inst.time ? " " + inst.time : "") : (q.desired_date ? fmtDay(q.desired_date) + " (희망)" : "확정 예정"),
+    /* 🪜 사다리차·양중비 — 대표님이 견적서·계약서 창에서 켠 항목(이 기기에 저장된 문서 값) */
+    ladRows: qiLadderRows(qdocStore()["q:" + String(q.id || "")] || null),
+    ladTitle: qiLadderTitle(qdocStore()["q:" + String(q.id || "")] || null)
   };
 }
 function payVatLine(d){
@@ -3227,7 +3244,10 @@ function customerData(q, o){
     pay: payOf(q),
     aircon: aircon,
     noFromElv: !isNewB && q.from_elevator === "없음",
-    noToElv: !!toRegion && q.to_elevator === "없음"
+    noToElv: !!toRegion && q.to_elevator === "없음",
+    /* 🪜 사다리차·양중비 — 대표님이 견적서·계약서 창에서 켠 항목(이 기기에 저장된 문서 값)을
+       간단 견적·예약 확정 문구에도 그대로 넣는다. 저장된 문서가 없으면 아무 줄도 넣지 않는다 */
+    lad: qiLadderLines(qdocStore()["q:" + String(q.id || "")] || null)
   };
   if (o) Object.keys(o).forEach(function(k){ if (o[k] !== undefined && o[k] !== null) d[k] = o[k]; });
   return d;
@@ -3263,6 +3283,9 @@ function krwHuman(n){
 function simpleQuoteMessage(d){
   var nm = String(d.name || "").trim();
   var out = ["안녕하세요" + (nm ? " " + nm + "님" : "") + ", 베오방음입니다 :)"];
+  var ladPush = function(){
+    (d.lad || []).forEach(function(l){ out.push("· " + l); });
+  };
   var supply = Number(d.supply) || 0, vat = Number(d.vat) || 0, total = Number(d.total) || 0;
   var finalAmt = d.pay === "현금결제" ? (total || supply) : (total || (supply + vat));
   if (d.isNew){
@@ -3277,6 +3300,7 @@ function simpleQuoteMessage(d){
     } else {
       out.push("말씀 주신 사양 확인했습니다. 견적은 확인되는 대로 바로 안내드리겠습니다.");
     }
+    ladPush();
     out.push("일정도 원하시는 날짜에 최대한 맞춰 드리고 있으니, 예약 원하시면 편하게 말씀 주세요. 카드 결제도 가능합니다!");
     return out.join("\n");
   }
@@ -3286,6 +3310,7 @@ function simpleQuoteMessage(d){
   } else {
     out.push("말씀 주신 내용 확인했습니다. " + jobWord + " 비용은 확인되는 대로 바로 안내드리겠습니다.");
   }
+  ladPush();
   out.push("일정도 원하시는 날짜에 최대한 맞춰 드리고 있으니, 예약 원하시면 편하게 말씀 주세요. 카드 결제도 가능합니다!");
   return out.join("\n");
 }
@@ -3319,7 +3344,8 @@ function bookingConfirmMessage(d){
     out.push("· 입금: 기업은행 301-115608-04-019 (예금주 이시영/베오방음)");
     if (d.pay && d.pay !== "현금결제") out.push("· 증빙: " + d.pay + " 발행");
   }
-  out.push("· 사다리차가 필요한 경우 비용은 고객 부담입니다.");
+  if ((d.lad || []).length) (d.lad || []).forEach(function(l){ out.push("· " + l); });
+  else out.push("· 사다리차·양중비가 필요한 경우 비용은 고객 부담입니다.");
   return out.join("\n");
 }
 function copyCustomer(text, okMsg){
@@ -3580,6 +3606,14 @@ function drawContract(c, W, H, d, q, logo){
     y = sectionLabel("사양 · 옵션", y);
     y += 8;
     y = kvTable(y, d.specs, 196);
+  }
+
+  /* ── 사다리차 · 양중비 (대표님이 켠 항목만) ── */
+  if (d.ladRows && d.ladRows.length){
+    y += 30;
+    y = sectionLabel(d.ladTitle || "사다리차 · 양중비", y);
+    y += 8;
+    y = kvTable(y, d.ladRows.map(function(r){ return [r.l, r.v]; }), 200);
   }
 
   /* ── 계약 금액 표 ── */
@@ -6741,13 +6775,49 @@ function qiTotals(d){
   var vat2 = rate > 0 ? Math.round(grossAfter / 11) : 0;
   return { sum: sum, disc: disc, totalBefore: grossBefore, supply: grossAfter - vat2, vat: vat2, total: grossAfter, rate: rate };
 }
-/* 🪜 사다리차 비용 별도 — 엘리베이터가 없는 해체지·설치지를 각각 켜고 끈다.
-   켠 쪽만 문서에 한 줄로 남기고, 둘 다면 '해체지·설치지'로 합쳐 한 줄로 쓴다.
+/* 🪜 사다리차 · 양중비 — 해체지/설치지 × 사다리차/양중비 4개를 각각 켜고 끈다.
+   켠 항목만 문서에 남기고, 양쪽이 같은 값이면 '해체지·설치지'로 합쳐 한 줄로 쓴다.
    품목 금액에 포함되지 않는 별도 비용이라 ‘옵션 사항(포함)’과 섞지 않고 따로 그린다. */
+function qiCarryAmt(v){
+  var n = Math.round(Number(String(v == null ? "" : v).replace(/[^0-9]/g, "")) || 0);
+  return n > 0 ? n : 0;
+}
+/* 문서·문구에 들어갈 행 — { l: 왼쪽 이름, v: 오른쪽 값 } */
+function qiLadderRows(d){
+  d = d || {};
+  var out = [];
+  var fL = !!d.ladderFrom, tL = !!d.ladderTo;
+  if (fL || tL){
+    out.push({ l: (fL && tL) ? "해체지·설치지 사다리차" : (fL ? "해체지 사다리차" : "설치지 사다리차"), v: "비용 별도" });
+  }
+  var fC = !!d.carryFrom, tC = !!d.carryTo;
+  var aF = qiCarryAmt(d.carryFromAmt), aT = qiCarryAmt(d.carryToAmt);
+  var amtTxt = function(n){ return qiNum(n) + "원 별도"; };
+  if (fC && tC && aF && aT && aF === aT){
+    out.push({ l: "해체지·설치지 양중비", v: amtTxt(aF) });
+  } else {
+    if (fC) out.push({ l: "해체지 양중비", v: aF ? amtTxt(aF) : "별도" });
+    if (tC) out.push({ l: "설치지 양중비", v: aT ? amtTxt(aT) : "별도" });
+  }
+  return out;
+}
+/* 구획 제목 — 켠 항목에 맞춰 '사다리차 비용 (별도)' / '양중비 안내' / '사다리차 · 양중비 안내' */
+function qiLadderTitle(d){
+  var hasL = !!(d && (d.ladderFrom || d.ladderTo));
+  var hasC = !!(d && (d.carryFrom || d.carryTo));
+  if (hasL && hasC) return "사다리차 · 양중비 안내";
+  if (hasC) return "양중비 안내";
+  return "사다리차 비용 (별도)";
+}
+function qiLadderNote(d){
+  var hasL = !!(d && (d.ladderFrom || d.ladderTo));
+  var hasC = !!(d && (d.carryFrom || d.carryTo));
+  var nm = (hasL && hasC) ? "사다리차·양중비" : (hasC ? "양중비" : "사다리차 비용");
+  return "표시된 " + nm + "는 품목 금액에 포함되지 않으며, 현장 여건에 따라 달라질 수 있습니다.";
+}
+/* 복사·문자 문구용 한 줄 문구 */
 function qiLadderLines(d){
-  var f = !!(d && d.ladderFrom), tt = !!(d && d.ladderTo);
-  if (!f && !tt) return [];
-  return [(f && tt ? "해체지·설치지" : (f ? "해체지" : "설치지")) + " 사다리차 비용 별도 (엘리베이터 없음)"];
+  return qiLadderRows(d).map(function(r){ return r.l + " " + r.v; });
 }
 /* 주소에 엘리베이터가 없다고 적혀 있는지 — 자동 체크는 하지 않고 칩에 표시만 한다 */
 function qiNoElevator(txt){
@@ -6769,6 +6839,7 @@ function qiDoc(d){
     fromPlace: qtype === "이전설치" ? qiClean(d.fromPlace).trim() : "",
     workDate: qiDateText(d.workDate),
     ladder: qiLadderLines(d),
+    ladRows: qiLadderRows(d), ladTitle: qiLadderTitle(d), ladNote: qiLadderNote(d),
     items: (d.items || []).map(function(it){
       return { name: qiClean(it.name).trim(), spec: qiClean(it.spec).trim(), qty: it.qty, amt: it.amt };
     }),
@@ -7027,24 +7098,29 @@ function qiDraw(c, W, H, doc, logo){
     y += 32;
   }
 
-  /* ── 사다리차 비용 — 엘리베이터 없는 해체지·설치지.
+  /* ── 사다리차 · 양중비 — 대표님이 켠 항목만, 왼쪽 이름 / 오른쪽 값으로 줄을 맞춰.
      품목 금액에 포함되지 않는 별도 비용이라 ‘옵션 사항(포함)’과 분리해 금색 상자로 한 번 더 눈에 띄게 그린다 ── */
-  if (d.ladder && d.ladder.length){
+  if (d.ladRows && d.ladRows.length){
     y += 24;
-    y = sec(y, "사다리차 비용 (별도)");
-    var ladW = CW - 48;
-    var ladLines = [];
-    d.ladder.forEach(function(s){ ladLines = ladLines.concat(qiWrap(c, s, ladW, qiF(600, 12.5))); });
-    var ladNote = qiWrap(c, "사다리차 비용은 품목 금액에 포함되지 않으며, 현장 여건에 따라 달라질 수 있습니다.", ladW, qiF(500, 10));
-    var ladH = 16 + ladLines.length * 19 + 6 + ladNote.length * 15 + 14;
+    y = sec(y, d.ladTitle || "사다리차 비용 (별도)");
+    var ladRowH = 21;
+    var ladNote = qiWrap(c, d.ladNote || "", CW - 60, qiF(500, 10));
+    var ladH = 14 + d.ladRows.length * ladRowH + 6 + ladNote.length * 15 + 18;
     if (paint){
       c.fillStyle = "#FBF6EA"; c.fillRect(PAD, y, CW, ladH);
       c.strokeStyle = QIC.goldSoft; c.lineWidth = 1; c.strokeRect(PAD + .5, y + .5, CW - 1, ladH - 1);
       c.fillStyle = QIC.gold; c.fillRect(PAD, y, 3, ladH);
-      c.fillStyle = QIC.goldInk2; c.font = qiF(600, 12.5); c.textAlign = "left";
-      ladLines.forEach(function(s, i){ c.fillText(s, PAD + 22, y + 28 + i * 19); });
-      c.fillStyle = QIC.mut; c.font = qiF(500, 10);
-      ladNote.forEach(function(s, i){ c.fillText(s, PAD + 22, y + 34 + ladLines.length * 19 + i * 15); });
+      c.textBaseline = "alphabetic";
+      d.ladRows.forEach(function(r, i){
+        var ry = y + 28 + i * ladRowH;
+        c.textAlign = "left"; c.fillStyle = QIC.goldInk2; c.font = qiF(600, 12.5);
+        c.fillText(r.l, PAD + 22, ry);
+        c.textAlign = "right"; c.fillStyle = QIC.ink; c.font = qiF(800, 13);
+        c.fillText(r.v, RIGHT - 14, ry);
+      });
+      c.textAlign = "left"; c.fillStyle = QIC.mut; c.font = qiF(500, 10);
+      var noteTop = y + 14 + d.ladRows.length * ladRowH + 6;
+      ladNote.forEach(function(s, i){ c.fillText(s, PAD + 22, noteTop + 11 + i * 15); });
     }
     y += ladH + 6;
   }
@@ -7348,7 +7424,7 @@ function qdocPersist(d){
 function qiApplySaved(base, saved, withCustomer){
   var keys = ["kind", "pay", "qtype", "isNew", "items", "options", "notes", "headline", "vatIncluded",
    "deposit", "spec", "fromPlace", "fromSpec", "toSpec", "docNo", "docKey", "simUrl", "disc", "discLabel",
-   "ladderFrom", "ladderTo"];
+   "ladderFrom", "ladderTo", "carryFrom", "carryTo", "carryFromAmt", "carryToAmt"];
   if (withCustomer) keys = keys.concat(["name", "phone", "date", "workDate", "place"]);
   keys.forEach(function(k){
     if (!saved || saved[k] === undefined) return;
@@ -7423,7 +7499,7 @@ function qiNotesDefault(kind, isNew, pay){
   if (kind === "계약서") out.push(pay === "카드결제" ? "계약금 카드결제 시 예약이 확정됩니다." : "계약금 입금 확인 시 예약이 확정됩니다.");
   else out.push("본 견적서의 유효기간은 작성일로부터 7일간입니다.");
   out.push("우천·폭설 등 기상 상황에 따라 일정이 연기될 수 있습니다.");
-  out.push("사다리차 사용이 필요한 경우 해당 비용은 고객 부담입니다.");
+  out.push("사다리차·양중비가 필요한 경우 해당 비용은 고객 부담입니다.");
   out.push(isNew ? "계약금 " + (pay === "카드결제" ? "결제" : "입금") + " 확인 후 바로 자재 재단이 시작됩니다. " + (pay === "카드결제" ? "결제" : "입금") + " 확인 이후에는 치수·사양 변경 및 취소·환불이 불가합니다."
                  : "맞춤 제작·이전 특성상 작업 착수 후 취소 시 실비가 발생할 수 있습니다.");
   out.push("시공 완료일로부터 1년간 사후 관리를 제공합니다.");
@@ -7454,7 +7530,8 @@ function qiBlank(){
     vatIncluded: false, deposit: "", isNew: true,
     options: qiOptionDefaults(),
     notes: qiNotesDefault("견적서", true, "카드결제"),
-    ladderFrom: false, ladderTo: false,
+    ladderFrom: false, ladderTo: false, carryFrom: false, carryTo: false,
+    carryFromAmt: "", carryToAmt: "",
     quoteId: "", docNo: "", docKey: "", disc: 0, discLabel: "대표 특별 할인", simUrl: ""
   };
 }
@@ -7476,9 +7553,8 @@ function qiFromQuote(q){
     var t = (v === true || v === "true" || v === "있음") ? "있음" : ((v === false || v === "false" || v === "없음") ? "없음" : "");
     return t ? "엘리베이터 " + t : "";
   };
-  /* 접수 데이터가 엘리베이터 ‘없음’이라고 답한 쪽은 사다리차 비용 별도를 미리 켜 둔다 — 언제든 끌 수 있다 */
-  var noElv = function(v){ return v === false || v === "false" || v === "없음"; };
-  var ladFrom = !isNew && noElv(q.from_elevator), ladTo = noElv(q.to_elevator);
+  /* 🪜 사다리차·양중비 4개는 미리 켜지 않는다(2026-12-09 지시) — 접수 데이터가 ‘엘리베이터 없음’이어도
+     칩 옆 빨간 표시만 하고, 켜고 끄는 것은 대표님이 직접 한다. 기본값 전부 OFF. */
   /* 이전설치 — 해체 주소(출발지)와 설치 주소(도착지)를 따로 담는다 */
   var fromAddr = isNew ? "" : ([q.from_region, q.from_floor, elvTxt(q.from_elevator)].filter(Boolean).join(" · ") || "출발지 미기재");
   var toRegion = String(q.to_region || "").trim() === "철거만" ? "" : q.to_region;
@@ -7515,7 +7591,8 @@ function qiFromQuote(q){
         items: [{ name: QI_TYPE_ITEM["철거"][0], spec: ironSite, qty: 1, amt: supplyTotal || "" }],
         vatIncluded: false, deposit: m.deposit ? Number(m.deposit) : "", isNew: isNew,
         options: opts, notes: qiNotesDefault("견적서", isNew, pay),
-        ladderFrom: ladFrom, ladderTo: ladTo,
+        ladderFrom: false, ladderTo: false, carryFrom: false, carryTo: false,
+        carryFromAmt: "", carryToAmt: "",
         quoteId: String(raw.id || ""), docNo: "", docKey: "", disc: 0, discLabel: "대표 특별 할인"
       };
     }
@@ -7531,7 +7608,8 @@ function qiFromQuote(q){
       items: [{ name: QI_TYPE_ITEM["이전설치"][0], spec: spec, qty: 1, amt: supplyTotal || "" }],
       vatIncluded: false, deposit: m.deposit ? Number(m.deposit) : "", isNew: isNew,
       options: opts, notes: qiNotesDefault("견적서", isNew, pay),
-      ladderFrom: ladFrom, ladderTo: ladTo,
+      ladderFrom: false, ladderTo: false, carryFrom: false, carryTo: false,
+      carryFromAmt: "", carryToAmt: "",
       quoteId: String(raw.id || ""), docNo: "", docKey: "", disc: 0, discLabel: "대표 특별 할인"
     };
   }
@@ -7565,7 +7643,8 @@ function qiFromQuote(q){
     items: [{ name: work, spec: spec, qty: 1, amt: amt0 }],
     vatIncluded: false, deposit: m.deposit ? Number(m.deposit) : "", isNew: isNew,
     options: opts, notes: qiNotesDefault("견적서", isNew, pay),
-    ladderFrom: ladFrom, ladderTo: ladTo,
+    ladderFrom: false, ladderTo: false, carryFrom: false, carryTo: false,
+    carryFromAmt: "", carryToAmt: "",
     quoteId: String(raw.id || ""), docNo: "", docKey: "", disc: disc0, discLabel: discLabel0
   };
 }
@@ -7605,24 +7684,42 @@ function qiOptsHtml(){
   h.push('</div><button type="button" class="qi-add" data-qi-addopt="1">＋ 옵션 추가</button>');
   return h.join("");
 }
-/* 🪜 사다리차 비용 별도 — 해체지·설치지 각각 독립 토글.
-   주소에 엘리베이터 없음이 적혀 있으면 칩에 표시만 하고, 켜고 끄는 것은 대표님이 직접 한다. */
+/* 🪜 사다리차 · 양중비 — 해체지/설치지 × 사다리차/양중비 4개 독립 토글 (2×2).
+   주소에 엘리베이터 없음이 적혀 있으면 빨간 표시만 하고, 켜고 끄는 것은 대표님이 직접 한다. */
+var QI_LG_CELLS = [
+  { k: "ladderFrom", side: "from", label: "해체지 사다리차", ico: "🪜" },
+  { k: "ladderTo",   side: "to",   label: "설치지 사다리차", ico: "🪜" },
+  { k: "carryFrom",  side: "from", label: "해체지 양중비",   ico: "💪", amt: "carryFromAmt" },
+  { k: "carryTo",    side: "to",   label: "설치지 양중비",   ico: "💪", amt: "carryToAmt" }
+];
 function qiLadderHtml(){
-  var chips = [
-    { k: "from", label: "해체지 (출발지)", on: !!QI.ladderFrom },
-    { k: "to", label: "설치지 (도착지)", on: !!QI.ladderTo }
-  ];
-  return '<div class="qi-chips qi-lgchips">' + chips.map(function(c){
-      return '<button type="button" class="qi-chip qi-lgchip' + (c.on ? " on" : "") + '" data-qi-ladder="' + c.k + '"'
-        + ' aria-pressed="' + (c.on ? "true" : "false") + '">' + qiEsc(c.label)
-        + '<i class="qi-lgf" data-qi-lgf="' + c.k + '" hidden>엘리베이터 없음</i></button>';
-    }).join("") + '</div>'
-    + '<p class="qi-hint">켠 쪽은 견적서·계약서에 <b>해체지·설치지 사다리차 비용 별도 (엘리베이터 없음)</b> 처럼 한 줄로 들어갑니다 · 품목 금액에는 더하지 않습니다.</p>';
+  var cells = QI_LG_CELLS.map(function(c){
+    var on = !!QI[c.k];
+    var amt = c.amt ? String(QI[c.amt] == null ? "" : QI[c.amt]) : "";
+    return '<div class="qi-lgcell' + (on ? " on" : "") + '">'
+      + '<button type="button" class="qi-lgtb" data-qi-lg="' + c.k + '" aria-pressed="' + (on ? "true" : "false") + '">'
+      + '<i class="qi-lgmk">✓</i><span>' + c.ico + " " + qiEsc(c.label) + '</span>'
+      + (!c.amt ? '<i class="qi-lgf" data-qi-lgf="' + c.side + '" hidden>엘리베이터 없음</i>' : '')
+      + '</button>'
+      + (c.amt ? '<label class="qi-lgamt">'
+          + '<input class="qi-in" type="number" min="0" step="10000" inputmode="numeric" data-qi-lgamt="' + c.amt + '"'
+          + (on ? "" : " disabled") + ' value="' + qiEsc(amt) + '" placeholder="금액 (원)">'
+          + '<small>' + (on ? "비우면 ‘양중비 별도’로 표기" : "켜면 금액을 적습니다 (비우면 별도)") + '</small></label>' : '')
+      + '</div>';
+  });
+  var hint = '켠 항목만 견적서·계약서와 복사·문자 문구에 <b>‘해체지 사다리차 비용 별도’</b>처럼 줄을 맞춰 들어갑니다 · 품목 금액에는 더하지 않습니다.';
+  if (QI.qtype === "신규설치") hint += " 신규 설치는 <b>설치지</b> 항목만 켜시면 됩니다.";
+  return '<div class="qi-lg2">' + cells.join("") + '</div>'
+    + '<p class="qi-hint">' + hint + '</p>';
+}
+function qiLadderRefresh(){
+  var wrap = document.getElementById("qi-ladderwrap");
+  if (wrap){ wrap.innerHTML = qiLadderHtml(); qiLadderSync(); }
 }
 function qiLadderSync(){
   ["from", "to"].forEach(function(k){
-    var el = document.querySelector('#qi-body [data-qi-lgf="' + k + '"]');
-    if (el) el.hidden = !qiNoElevator(k === "from" ? QI.fromPlace : QI.place);
+    var show = qiNoElevator(k === "from" ? QI.fromPlace : QI.place);
+    Array.prototype.forEach.call(document.querySelectorAll('#qi-body [data-qi-lgf="' + k + '"]'), function(el){ el.hidden = !show; });
   });
 }
 function qiSumHtml(){
@@ -7708,6 +7805,7 @@ function qiRenderBody(){
   h.push('<div class="qi-sec"><div class="qi-saverow"><h4>저장</h4><span class="qi-status' + (savedRec ? ' saved' : '') + '">'
     + (savedRec ? '✅ 저장됨 · ' + qiEsc(qdocWhen(savedRec.savedAt)) : '아직 저장 전') + '</span></div>'
     + '<div class="qi-chips"><button type="button" class="qi-btn-sm" data-qi-savedoc="1">💾 이 기기에 저장</button>'
+    + '<button type="button" class="qi-chip" data-qi-guidecopy="1">📋 계약 안내 복사</button>'
     + (d.quoteId ? '<button type="button" class="qi-chip" data-qi-reload="1">↩︎ 접수값 불러오기</button>' : '')
     + '</div><p class="qi-hint">' + (d.quoteId
         ? '카드에서 다시 열면 저장한 품목·옵션·특약·유형·결제수단이 그대로 복원됩니다 · 초기화를 누르면 원래 접수값으로 돌아갑니다.'
@@ -7744,7 +7842,7 @@ function qiRenderBody(){
           + qiField("설치 주소 (도착지)", "place", d.place, "text", { full: true, ph: "설치 현장 주소 · 층수 · 엘리베이터" })
         : qiField("설치 장소", "place", d.place, "text", { full: true, ph: "주소 · 층수 · 엘리베이터" }))
     + '</div>');
-  h.push('<div class="qi-sec"><h4>🪜 사다리차 비용 별도</h4><div id="qi-ladderwrap">' + qiLadderHtml() + '</div></div>');
+  h.push('<div class="qi-sec"><h4>🪜 사다리차 · 양중비</h4><div id="qi-ladderwrap">' + qiLadderHtml() + '</div></div>');
   h.push('<div class="qi-sec"><h4>제목 · 품목</h4>'
     + qiField("문서 제목", "headline", d.headline, "text", { full: true, ph: "예: 방음부스 신규 맞춤 제작·설치 · 슈퍼싱글" })
     + qiItemsHtml()
@@ -8125,11 +8223,10 @@ function qiPreviewModal(cv, name, title){
       el.setAttribute("aria-pressed", QI.options[k].on ? "true" : "false");
       qiPrePaint(); return;
     }
-    if (el.hasAttribute("data-qi-ladder")){
-      var lk = el.getAttribute("data-qi-ladder") === "from" ? "ladderFrom" : "ladderTo";
-      QI[lk] = !QI[lk];
-      el.classList.toggle("on", QI[lk]);
-      el.setAttribute("aria-pressed", QI[lk] ? "true" : "false");
+    if (el.hasAttribute("data-qi-lg")){
+      var gk = el.getAttribute("data-qi-lg");
+      QI[gk] = !QI[gk];
+      qiLadderRefresh();
       qiPrePaint(); return;
     }
   });
@@ -8148,6 +8245,10 @@ function qiPreviewModal(cv, name, title){
       var i = +t.getAttribute("data-qi-item"), k = t.getAttribute("data-k");
       QI.items[i][k] = t.value;
       if (k === "qty" || k === "amt") qiPaintSum();
+      qiPrePaint(); return;
+    }
+    if (t.hasAttribute("data-qi-lgamt")){
+      QI[t.getAttribute("data-qi-lgamt")] = t.value;
       qiPrePaint(); return;
     }
     if (t.hasAttribute("data-qi-optlabel")){
