@@ -74,7 +74,6 @@
       title: '서울 광진구 · 화이트 리브',
       cuts: [
         { src: A + 'case-white-rib-shelf-pair.jpg', alt: '서울 광진구 화이트 리브 부스 내부. 흰 리브 벽과 선반 두 개, 아트보드.', cap: '내부 — 흰 리브 벽과 선반 두 개' },
-        { src: A + 'case-interior-slat-shelves.jpg', alt: '같은 부스 내부를 다른 각도에서 본 모습. 선반 두 개와 콘센트.', cap: '다른 각도 — 선반과 세로 2구 콘센트' },
         { src: A + 'case-gwangjin-rib-shelf.jpg', alt: '화이트 라인타공 벽과 선반을 담은 부스 내부.', cap: '내부 — 화이트 리브 벽과 선반' },
         { src: A + 'case-gwangjin-rib-window.jpg', alt: '창을 낸 벽과 화이트 리브 벽이 만나는 부스 내부.', cap: '창 난 벽 — 리브와 아트보드가 만나는 모서리' }
       ]
