@@ -10207,10 +10207,21 @@ function labUpdateCard(){
   } else {
     msg = `${nameJosa('은', '는')} 지금 내경에서 여유롭습니다. 의자 뒤 여유 300mm까지 계산한 값입니다.`;
   }
+  /* 키우기 버튼에 "얼마 오르는지"를 먼저 적어 둡니다 (2026-12-10 대표님 기조 — 금액이 갑자기
+     튀지 않게). 지금 규격 합계와 목표 규격 합계를 같은 옵션·운송 기준으로 계산한 차액입니다. */
+  const curTotal = estimateTotalAt(state.w, state.d);
+  const upDiff = (w, d) => {
+    const t = estimateTotalAt(w, d), diff = t - curTotal;
+    return diff > 0 ? `+${fmt(diff)}원` : '';
+  };
+  const upText = (w, d) => {
+    const diff = upDiff(w, d);
+    return diff ? `${fmt(w)} × ${fmt(d)} · <em>${diff}</em> →` : `${fmt(w)} × ${fmt(d)} →`;
+  };
   const recBtn = guard ? '' : ((sp.status === 'blocked' || sp.status === 'narrow')
-    ? (recGrow ? `<button type="button" class="lab-rec" data-lab-rec="1">추천 외경으로 키우고 배치하기 <span aria-hidden="true">${fmt(rec.w)} × ${fmt(rec.d)} →</span></button>` : '')
+    ? (recGrow ? `<button type="button" class="lab-rec" data-lab-rec="1">추천 외경으로 키우고 배치하기 <span aria-hidden="true">${upText(rec.w, rec.d)}</span></button>` : '')
     : ((sp.status === 'ok' && idealGrow)
-        ? `<button type="button" class="lab-rec ghost" data-lab-rec="ideal">여유 있게: 외경 ${fmt(idealOuter.w)} × ${fmt(idealOuter.d)}으로 키우기</button>`
+        ? `<button type="button" class="lab-rec ghost" data-lab-rec="ideal">여유 있게: 외경 ${fmt(idealOuter.w)} × ${fmt(idealOuter.d)}으로 키우기 <span aria-hidden="true">${upDiff(idealOuter.w, idealOuter.d) ? `<em>${upDiff(idealOuter.w, idealOuter.d)}</em> →` : ''}</span></button>`
         : ''));
   const planBlock = guard ? labSplitPlanHTML(guard) : '';
   const gaps = (lab.pos && sp.clear)
