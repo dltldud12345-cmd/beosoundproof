@@ -71,7 +71,7 @@
     },
     /* 서울 광진구 화이트 리브 — 선반 두 개 벽 */
     'gwangjin-rib': {
-      title: '서울 광진구 · 화이트 리브',
+      title: '서울 광진구 · 청력검사실',
       cuts: [
         { src: A + 'case-white-rib-shelf-pair.jpg', alt: '서울 광진구 화이트 리브 부스 내부. 흰 리브 벽과 선반 두 개, 아트보드.', cap: '내부 — 흰 리브 벽과 선반 두 개' },
         { src: A + 'case-gwangjin-rib-shelf.jpg', alt: '화이트 라인타공 벽과 선반을 담은 부스 내부.', cap: '내부 — 화이트 리브 벽과 선반' },
@@ -114,13 +114,14 @@
         { src: A + 'case-yeonsu-corner-detail.jpg', alt: '우드 리브 벽과 쿨그레이 패널이 만나는 모서리. 매립등 두 구.', cap: '내부 — 리브 벽과 아트보드 마감' }
       ]
     },
-    /* 경기 안양 동안 — 창 두 개 */
+    /* 경기 안양 동안 — 창 두 개 · 문 두 개 (외관 컷 추가 2026-12-09) */
     'anyang-window': {
-      title: '경기 안양 동안 · 창 두 개',
+      title: '경기 안양 동안 · 창 두 개, 문 두 개',
       cuts: [
-        { src: A + 'case-rib-double-window.jpg', alt: '두 면에 창을 낸 부스 내부. 화이트 라인타공 벽과 선반, 창밖으로 도시가 보인다.', cap: '두 면 창 — 화이트 리브와 선반' },
-        { src: A + 'case-anyang-window-rib.jpg', alt: '창 옆 화이트 라인타공 벽과 선반을 담은 부스 내부.', cap: '창 옆 — 리브 벽과 창틀' },
-        { src: A + 'case-anyang-window-side.jpg', alt: '부스 내부를 옆에서 본 모습. 창과 선반, 라인타공 벽.', cap: '다른 각도 — 창과 선반' }
+        { src: A + 'case-anyang-doors.jpg', alt: '경기 안양 동안 검사실 내부. 창 두 개와 문 두 개, 흰 라인타공 벽과 선반, 밝은 마루.', cap: '두 문이 각각 다른 쪽으로 열리는 구조입니다' },
+        { src: A + 'case-anyang-exterior.jpg', alt: '검사실 바깥에서 본 정면. 백색 알판 패널 가운데 검사시창과 아래 우드 걸레받이.', cap: '외관 정면 — 바깥 마감이 걸레받이까지 이어집니다' },
+        { src: A + 'case-anyang-window-rib.jpg', alt: '검사시창 옆 화이트 라인타공 벽과 선반을 담은 청력검사실 내부.', cap: '내부 — 검사시창 옆 리브 벽과 선반' },
+        { src: A + 'case-anyang-window-side.jpg', alt: '청력검사실 내부를 옆에서 본 모습. 창과 선반, 라인타공 벽.', cap: '다른 각도 — 창과 선반' }
       ]
     },
     /* 남가좌동 — 피아노 스튜디오 */
@@ -134,11 +135,11 @@
     },
     /* 남양주 — 상담실 */
     'namyangju-consult': {
-      title: '남양주 · 상담실 내부',
+      title: '남양주 · 검사실 내부',
       cuts: [
-        { src: A + 'case-consult-room.jpg', alt: '시창과 유리 도어를 낸 상담실 내부. 창으로 바깥이, 도어 너머로 복도가 보인다.', cap: '시창과 유리 도어 — 복도가 그대로 보입니다' },
-        { src: A + 'case-namyangju-window-door.jpg', alt: '창과 도어를 한 컷에 담은 상담실 내부.', cap: '내부 — 창과 도어를 한 컷에' },
-        { src: A + 'case-namyangju-rib-corner.jpg', alt: '화이트 라인타공 벽과 아트보드가 만나는 상담실 모서리.', cap: '코너 — 리브 벽과 아트보드' }
+        { src: A + 'case-consult-room.jpg', alt: '청력검사실 내부. 검사시창과 유리 도어를 낸 안쪽, 도어 너머로 복도가 보인다.', cap: '검사시창과 유리 도어 — 복도가 그대로 보입니다' },
+        { src: A + 'case-namyangju-window-door.jpg', alt: '검사시창과 도어를 한 컷에 담은 청력검사실 내부.', cap: '내부 — 시창과 도어를 한 컷에' },
+        { src: A + 'case-namyangju-rib-corner.jpg', alt: '화이트 라인타공 벽과 아트보드가 만나는 청력검사실 모서리.', cap: '코너 — 리브 벽과 아트보드' }
       ]
     },
     /* 인천 검단 — 피아노방 */
