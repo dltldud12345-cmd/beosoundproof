@@ -8486,9 +8486,8 @@ function init(){
   const pickV = (v, allowed) => (allowed.indexOf(v) >= 0 ? v : null);
   const qW = numOf(q.get('w')), qD = numOf(q.get('d')), qH = numOf(q.get('h'));
   const src = Object.assign({}, saved||{});
-  /* 방 꽉 채우기(floorplan)에서 현장명이 넘어오면 표제란 PROJECT·현장에 그대로 넣는다 */
+  /* 방 꽉 채우기(floorplan)에서 온 현장명 — 저장값을 침범하지 않고 그때만 표제란 PROJECT·현장에 넣는다 */
   const qName = q.get('site') || q.get('customer') || q.get('nm');
-  if(qName) src.site = String(qName).slice(0, 40);
   if(qW || qD){
     /* 관리자 견적(또는 시뮬레이터)에서 넘어온 치수 — 저장값보다 우선. 규격은 넘어온 값을 외경으로 쓴다. */
     src.W = qW || (+src.W || 1500);
@@ -8510,7 +8509,7 @@ function init(){
   if(qGrade) setSeg('#grade','grade', qGrade);
   if(src.W) $('#W').value = src.W;
   if(src.customer && $('#customer')) $('#customer').value = src.customer;
-  if(src.site && $('#site')) $('#site').value = src.site;
+  if(qName && $('#site')) $('#site').value = String(qName).slice(0, 40);
   if(src.D) $('#D').value = src.D;
   if(src.H) $('#H').value = src.H;
   if(src.doorSide){
