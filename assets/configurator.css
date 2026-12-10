@@ -286,10 +286,23 @@ img{max-width:100%;display:block}
 }
 .model[aria-pressed="true"] .pill{background:#fff}
 
-/* sliders */
+/* sliders — 가로·세로 슬라이더 양옆에 − / + 스텝 버튼 (2026-12-10 정식 3D에도 베타와 같은 조작)
+   슬라이더를 손가락으로 끌기 미세해서 10cm 한 칸씩 옮길 수 있게 합니다. */
 .sliders{margin-top:12px;display:grid;gap:6px}
-.sl-row{display:grid;grid-template-columns:34px 1fr 84px;align-items:center;gap:10px}
-.sl-row .lb{font-size:11px;font-weight:700;color:var(--body)}
+.sl-row{display:grid;grid-template-columns:34px 26px minmax(0,1fr) 26px 84px;align-items:center;gap:8px}
+.sl-row .lb{font-size:11px;font-weight:700;color:var(--body);white-space:nowrap}
+.stp{
+  width:26px;height:26px;padding:0;border-radius:8px;
+  border:1px solid var(--line);background:#fff;color:var(--ink-2);
+  font-size:15px;font-weight:800;line-height:1;cursor:pointer;
+  display:grid;place-items:center;
+  touch-action:manipulation;-webkit-touch-callout:none;user-select:none;
+  transition:background .16s,border-color .16s,color .16s;
+}
+.stp:hover{border-color:#B9B1A2;background:var(--cream)}
+.stp:active{background:var(--accent-tint);border-color:var(--accent);color:var(--accent-dark)}
+.stp:disabled{opacity:.34;cursor:default;background:#fff;border-color:var(--line);color:var(--muted)}
+.stp:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .sl-row .vl{
   font-size:12px;font-weight:800;letter-spacing:-.01em;text-align:right;
   font-variant-numeric:tabular-nums;color:var(--ink);
@@ -681,6 +694,9 @@ input[type="range"]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;b
   .stage-foot .hint{display:none}
   #resetView{display:none}
   .stage-foot .mini{font-size:10.5px;padding:5px 9px}
+  .sl-row{grid-template-columns:24px 28px minmax(0,1fr) 28px 62px;gap:6px}
+  .sl-row .vl{font-size:11px}
+  .stp{width:28px;height:30px;border-radius:8px}
   .hs span{font-size:10px;padding:2px 6px}
   .modal-card{padding:18px;border-radius:16px}
   .modal-card textarea{height:170px}
@@ -888,4 +904,52 @@ body.fs-lock,html.fs-lock{overflow:hidden!important;overscroll-behavior:none;hei
 .toast{max-width:calc(100vw - 28px);width:max-content}
 @media (max-width:900px){
   .toast{bottom:calc(114px + env(safe-area-inset-bottom,0px));text-align:center;line-height:1.45}
+}
+
+/* ============ 3D 접기 — 모바일 옵션 창을 넓게 (2026-12-10) ============
+   정식 3D는 스테이지 46%로 옵션 목록이 207px 창에 갇혀 있었습니다(약 7화면 스크롤).
+   원하는 사람만 '3D 접기'를 눌러 3D를 한 줄로 남기고 옵션을 화면 거의 전체로 씁니다.
+   2026-12-09 대표 지시대로 스크롤에 따라 저절로 접히지는 않습니다 — 버튼으로만. */
+.stage-collapse,.stage-mini{display:none}
+@media (max-width:900px){
+  .stage{transition:flex-basis .24s var(--ease),min-height .24s var(--ease)}
+  .stage-collapse{
+    pointer-events:auto;display:inline-flex;align-items:center;gap:5px;
+    font-size:10.5px;font-weight:800;letter-spacing:-.01em;color:rgba(248,246,241,.9);
+    padding:5px 9px;border-radius:999px;border:1px solid rgba(255,255,255,.16);
+    background:rgba(16,19,21,.58);
+  }
+  .stage-collapse svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+  body.is-stage-mini .stage{flex:0 0 54px;min-height:54px}
+  body.is-stage-mini .stage > *:not(.stage-mini){opacity:0;pointer-events:none;transition:opacity .16s linear}
+  body.is-stage-mini .stage canvas#scene,
+  body.is-stage-mini .stage canvas#photoStage{visibility:hidden}
+
+  .stage-mini{
+    position:absolute;inset:0;z-index:30;
+    align-items:center;gap:10px;
+    width:100%;padding:0 14px;
+    border:0;border-bottom:1px solid rgba(255,255,255,.08);
+    background:linear-gradient(180deg,#222A2D,#1B2124);
+    color:#F1EDE4;text-align:left;cursor:pointer;
+  }
+  body.is-stage-mini .stage-mini{display:flex}
+  .stage-mini .sm-ico{
+    flex:0 0 auto;display:inline-grid;place-items:center;
+    width:30px;height:30px;border-radius:8px;
+    background:rgba(46,156,134,.18);border:1px solid rgba(46,156,134,.42);
+    font-size:10.5px;font-weight:900;letter-spacing:.04em;color:#7FE0C8;
+  }
+  .stage-mini .sm-tx{
+    min-width:0;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;
+    font-size:12px;font-weight:700;letter-spacing:-.02em;color:rgba(241,237,228,.72);
+  }
+  .stage-mini .sm-tx b{color:#FBFAF6;font-weight:800}
+  .stage-mini .sm-tx em{font-style:normal;font-variant-numeric:tabular-nums;color:rgba(241,237,228,.6)}
+  .stage-mini .sm-go{margin-left:auto;flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:800;color:#E2C68E}
+  .stage-mini .sm-go i{font-style:normal;font-size:10px}
+}
+@media (prefers-reduced-motion:reduce){
+  .stage{transition:none!important}
+  body.is-stage-mini .stage > *:not(.stage-mini){transition:none!important}
 }

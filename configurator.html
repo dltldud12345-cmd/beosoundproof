@@ -75,8 +75,8 @@
 }
 </script>
 <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon-96.png?v=3">
-<link rel="stylesheet" href="assets/configurator.css?v=20261210d">
-<link rel="stylesheet" href="assets/atelier-config.css?v=20261202a">
+<link rel="stylesheet" href="assets/configurator.css?v=20261210n">
+<link rel="stylesheet" href="assets/atelier-config.css?v=20261210m">
 <!-- 3D 엔진을 본 스크립트와 **병렬로** 받습니다 (2026-12-07 모바일 초기 로딩).
      기존에는 모듈 그래프를 따라 본 JS를 받고 파싱한 뒤에야 three.js 요청이 나가
      670KB를 한 줄로 기다렸습니다. 미리 알려 주면 두 파일이 동시에 내려옵니다. -->
@@ -154,6 +154,10 @@
       <button type="button" class="mini" id="doorToggle" aria-pressed="false">문 열기</button>
       <button type="button" class="mini" id="hsToggle" aria-pressed="true">부위 안내</button>
       <button type="button" class="mini" id="resetView">시점 초기화</button>
+      <!-- 3D 접기 — 옵션 목록을 넓게 볼 때 (모바일 전용, 2026-12-10) -->
+      <button type="button" class="stage-collapse" id="stageCollapse" aria-pressed="false" aria-controls="stage">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>3D 접기
+      </button>
     </div>
 
     <div class="stage-load" id="stageLoad"><div style="text-align:center"><div class="ring"></div><span id="stageLoadTxt">3D 모델을 준비하고 있습니다</span></div></div>
@@ -163,6 +167,13 @@
       <p>이 브라우저에서는 3D 미리보기를 열 수 없습니다. 실제 시공 사진으로 확인하시고, 아래 사양으로 상담해 주세요.</p>
       <p style="margin-top:4px"><a class="btn btn-ink2" href="tel:01030015906" style="color:#EDE9E1;border-color:rgba(255,255,255,.3);background:transparent">전화 상담 010-3001-5906</a></p>
     </div>
+
+    <!-- 3D를 접었을 때 남는 한 줄 (모바일 전용) — 누르면 다시 펼칩니다 -->
+    <button type="button" class="stage-mini" id="stageMini" aria-label="3D 미리보기 펼치기" aria-expanded="false">
+      <span class="sm-ico" aria-hidden="true">3D</span>
+      <span class="sm-tx"><b id="smModel">슈퍼싱글</b><em id="smDim">1,500 × 1,800</em></span>
+      <span class="sm-go">미리보기 펼치기<i aria-hidden="true">▾</i></span>
+    </button>
   </section>
 
   <aside class="panel" aria-label="옵션 선택">
@@ -255,7 +266,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="assets/ps-pricing.js?v=20261209a"></script>
-<script type="module" src="assets/configurator.js?v=20261210c"></script>
+<script type="module" src="assets/configurator.js?v=20261210n"></script>
 <noscript>
   <style>.panel-body{display:none}.panel-foot{display:none}</style>
   <p style="padding:20px">3D 견적 시뮬레이터는 자바스크립트가 필요합니다. 전화 상담 <a href="tel:01030015906">010-3001-5906</a> 으로 문의해 주세요.</p>

@@ -161,16 +161,23 @@ const PHOTO_MODE_ENABLED = false;
    선택·복사되지 않게 한다. */
 const MIN_SIDE_MM = 1500;
 const MIN_LONG_MM = 1800;
-function fitDims(w, d, moved){
-  let a = Math.max(MIN_SIDE_MM, +w || MIN_SIDE_MM);
-  let b = Math.max(MIN_SIDE_MM, +d || MIN_SIDE_MM);
-  if (Math.max(a, b) < MIN_LONG_MM){
-    if (moved === 'w') b = MIN_LONG_MM;        // 가로를 내렸으면 세로를 올린다
-    else if (moved === 'd') a = MIN_LONG_MM;   // 세로를 내렸으면 가로를 올린다
-    else b = MIN_LONG_MM;                      // 저장값·링크로 들어온 경우는 세로를 기준으로
-  }
-  return { w: a, d: b };
+/* 등급별 최소 제작 규격 — ps-pricing.js GRADES 와 같은 값(슈퍼싱글 1,500×1,800 ·
+   플러스 2,000×2,000 · 더블 2,200×2,400). 견적이 보정하는 규격과 슬라이더가
+   고를 수 있는 규격을 일치시킵니다 (2026-12-10 — 존재하지 않는 규격 선택 방지). */
+function modelMin(model){
+  const key = GRADE_KEY[model || state.model] || 'value';
+  const g = (typeof PSP !== 'undefined' && PSP && PSP.GRADES) ? PSP.GRADES[key] : null;
+  return g ? { w: g.min.w, d: g.min.d } : { w: MIN_SIDE_MM, d: MIN_LONG_MM };
 }
+function fitDims(w, d, moved, model){
+  const m = modelMin(model);
+  return {
+    w: Math.max(m.w, +w || m.w),
+    d: Math.max(m.d, +d || m.d)
+  };
+}
+/* 10cm 한 칸 — 슬라이더 step·가격 분할 단위와 같은 값 */
+const DIM_STEP = (typeof PSP !== 'undefined' && PSP && PSP.STEP) || 100;
 
 /* ---- 조명 규칙 ----
    매립등은 주백색 4000K 고정. '라인타공 면 내부 유효 길이' 2,100mm 이상이면 레일등이
@@ -351,11 +358,15 @@ function assignSpec(sp){
   const asked = (sp.model && (sp.model === 'custom' || MODELS.some(x => x.id === sp.model))) ? sp.model : null;
   if (asked){
     state.model = asked;
-    state.w = w; state.d = d;
   }
   else {
     state.model = MODELS.find(x => x.w === w && x.d === d)?.id || 'custom';
-    state.w = w; state.d = d;
+  }
+  /* 등급이 정해진 뒤 그 등급의 최소 규격으로 한 번 더 맞춤니다 —
+     더블 링크에 1,500×1,800 이 실려 와도 제작되지 않는 규격을 보여주지 않습니다 */
+  {
+    const m = modelMin(state.model);
+    state.w = Math.max(m.w, w); state.d = Math.max(m.d, d);
   }
   if (ARTBOARD.some(x => x.v === sp.ab)) state.artboard = sp.ab;
   if (SLAT.some(x => x.v === sp.sl)) state.slat = sp.sl;
@@ -497,16 +508,20 @@ function buildPanel(){
       <div class="sliders">
         <div class="sl-row">
           <span class="lb">가로</span>
+          <button type="button" class="stp" data-dim-step="w" data-step-dir="-1" aria-controls="slW" aria-label="가로 10cm 줄이기">−</button>
           <input type="range" id="slW" min="1500" max="3000" step="100" value="${state.w}" aria-label="가로 치수(mm)">
+          <button type="button" class="stp" data-dim-step="w" data-step-dir="1" aria-controls="slW" aria-label="가로 10cm 늘리기">+</button>
           <span class="vl"><b id="vlW">${fmt(state.w)}</b><span> mm</span></span>
         </div>
         <div class="sl-row">
           <span class="lb">세로</span>
+          <button type="button" class="stp" data-dim-step="d" data-step-dir="-1" aria-controls="slD" aria-label="세로 10cm 줄이기">−</button>
           <input type="range" id="slD" min="1500" max="3000" step="100" value="${state.d}" aria-label="세로 치수(mm)">
+          <button type="button" class="stp" data-dim-step="d" data-step-dir="1" aria-controls="slD" aria-label="세로 10cm 늘리기">+</button>
           <span class="vl"><b id="vlD">${fmt(state.d)}</b><span> mm</span></span>
         </div>
       </div>
-      <p class="note">표준 예시입니다. 실제로는 방 치수에 맞춰 재단하고, 최소 제작 규격(1,500×1,800)보다 작게는 만들지 않습니다. 한 변을 1,500mm로 내리면 다른 변은 1,800mm 이상으로 자동 조정됩니다. 정가는 외경 규격 기준이며 가로·세로 10cm마다 달라집니다.</p>
+      <p class="note" id="sizeNote">표준 예시입니다. 실제로는 방 치수에 맞춰 재단하고, 최소 제작 규격(1,500×1,800)보다 작게는 만들지 않습니다. 정가는 외경 규격 기준이며 가로·세로 10cm마다 달라집니다.</p>
     </section>
 
     <section class="sec">
@@ -629,6 +644,20 @@ function buildPanel(){
   `;
   $('#slW').addEventListener('input', onSlide);
   $('#slD').addEventListener('input', onSlide);
+  /* 가로·세로 − / + 버튼 — 포인터는 pointerdown(길게 누르면 연속), 키보드는 click */
+  panel.querySelectorAll('[data-dim-step]').forEach(b => {
+    b.addEventListener('click', e => {
+      if (!e.detail) stepDim(b.dataset.dimStep, +b.dataset.stepDir);
+    });
+  });
+  panel.addEventListener('pointerdown', e => {
+    const stp = e.target.closest('[data-dim-step]');
+    if (!stp || stp.disabled) return;
+    e.preventDefault();
+    startStepHold(stp.dataset.dimStep, +stp.dataset.stepDir);
+  });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => panel.addEventListener(ev, stopStepHold));
+  addEventListener('blur', stopStepHold);
   panel.addEventListener('click', onPanelClick);
   renderSlots();
   initSections();
@@ -833,8 +862,8 @@ function onSlide(e){
   const fit = fitDims(raw.w, raw.d, moved);
   if (fit.w !== raw.w || fit.d !== raw.d){
     $('#slW').value = fit.w; $('#slD').value = fit.d;
-    const side = fit.w !== raw.w ? '가로' : '세로';
-    showToast(`${side}를 ${fmt(fit.w !== raw.w ? fit.w : fit.d)}mm로 맞췄습니다. 최소 규격은 가로 1,500 × 세로 1,800입니다.`);
+    const m = modelMin();
+    showToast(`${state.model === 'custom' ? '' : modelName() + ' '}최소 제작 규격은 ${fmt(m.w)} × ${fmt(m.d)}입니다`);
   }
   const w = fit.w, d = fit.d;
   /* 치수 슬라이더는 치수만 바꾼다 — 등급은 사용자가 등급 버튼으로 고른 값을 그대로 둔다 */
@@ -847,6 +876,36 @@ let rebuildRaf = 0;
 function scheduleRebuild(){
   if (rebuildRaf) return;
   rebuildRaf = requestAnimationFrame(() => { rebuildRaf = 0; rebuild(); });
+}
+
+/* ---- 가로·세로 − / + 스텝 (2026-12-10 베타와 같은 조작을 정식 3D에) ----
+   10cm 한 칸씩, 그 등급의 최소·최대(3,000mm)에서 멈춥니다.
+   길게 누르면 0.7초까지 천천히, 그 뒤 두 단계로 가속하며 이어서 움직입니다. */
+function stepDim(axis, dir){
+  if (axis !== 'w' && axis !== 'd') return;
+  const m = modelMin();
+  const cur = axis === 'w' ? state.w : state.d;
+  const lo = axis === 'w' ? m.w : m.d;
+  const next = Math.min(3000, Math.max(lo, cur + dir * DIM_STEP));
+  if (next === cur) return;
+  if (axis === 'w') state.w = next; else state.d = next;
+  syncUI();
+  scheduleRebuild();
+}
+let stepHoldTimer = 0;
+function stopStepHold(){
+  if (stepHoldTimer){ clearTimeout(stepHoldTimer); stepHoldTimer = 0; }
+}
+function startStepHold(axis, dir){
+  stopStepHold();
+  stepDim(axis, dir);
+  const t0 = Date.now();
+  const tick = () => {
+    const elapsed = Date.now() - t0;
+    stepDim(axis, dir);
+    stepHoldTimer = setTimeout(tick, elapsed > 1500 ? 45 : elapsed > 700 ? 85 : 140);
+  };
+  stepHoldTimer = setTimeout(tick, 430);
 }
 
 /* ---- 조합 저장 슬롯 UI (1안 · 2안 · 3안) ---- */
@@ -1038,10 +1097,30 @@ function syncUI(){
   if (swAc) swAc.setAttribute('aria-checked', state.ac ? 'true' : 'false');
 
   const slW = $('#slW'), slD = $('#slD');
-  if (slW && document.activeElement !== slW) slW.value = state.w;
-  if (slD && document.activeElement !== slD) slD.value = state.d;
+  /* 슬라이더 범위도 등급 최소 규격을 따릅니다 — 더블이면 2,200×2,400 아래로는 못 내려갑니다 */
+  const mn = modelMin();
+  if (slW){
+    if (+slW.min !== mn.w) slW.min = mn.w;
+    if (document.activeElement !== slW) slW.value = state.w;
+  }
+  if (slD){
+    if (+slD.min !== mn.d) slD.min = mn.d;
+    if (document.activeElement !== slD) slD.value = state.d;
+  }
+  /* − / + 버튼도 최소·최대 규격에서 비활성 */
+  panel.querySelectorAll('[data-dim-step]').forEach(b => {
+    const axis = b.dataset.dimStep, dir = +b.dataset.stepDir;
+    const lo = axis === 'w' ? mn.w : mn.d;
+    const cur = axis === 'w' ? state.w : state.d;
+    b.disabled = dir < 0 ? cur <= lo : cur >= 3000;
+  });
   if ($('#vlW')) $('#vlW').textContent = fmt(state.w);
   if ($('#vlD')) $('#vlD').textContent = fmt(state.d);
+  if ($('#sizeNote')) $('#sizeNote').innerHTML =
+    `${state.model === 'custom' ? '' : `<b>${modelName()}</b> `}최소 제작 규격은 ${fmt(mn.w)} × ${fmt(mn.d)}입니다. `
+    + `실제로는 방 치수에 맞춰 재단하고, 정가는 외경 규격 기준으로 가로·세로 <b>10cm</b>마다 달라집니다.`;
+  if ($('#smModel')) $('#smModel').textContent = modelName();
+  if ($('#smDim')) $('#smDim').textContent = `${fmt(state.w)} × ${fmt(state.d)}`;
   if ($('#sizeTag')){
     const preset = MODELS.find(x => x.id === state.model);
     $('#sizeTag').textContent = (preset && preset.w === state.w && preset.d === state.d) ? '표준 예시' : '직접 설정';
@@ -1394,6 +1473,29 @@ function initActions(){
     // 브라우저 자체 ESC/전체화면 해제까지 CSS 전체화면 상태와 맞춥니다
     if (fsOn && !nativeFullscreenOn()){ fsOn = false; applyFsState(); nudgeStageResize(); }
   }));
+
+  /* 3D 접기 — 모바일에서 옵션 창을 넓게 (2026-12-10) */
+  const collapse = $('#stageCollapse'), miniBar = $('#stageMini');
+  if (collapse) collapse.addEventListener('click', () => setStageFold(true));
+  if (miniBar) miniBar.addEventListener('click', () => setStageFold(false));
+  foldMq.addEventListener ? foldMq.addEventListener('change', onFoldMq) : foldMq.addListener(onFoldMq);
+}
+
+/* ---- 3D 접기 상태 (모바일 전용) ----
+   '3D 접기'를 누를 때만 접히고, 미니 바를 누르면 다시 펴집니다.
+   스크롤에 따라 저절로 접히지는 않습니다 (2026-12-09 대표 지시). */
+const foldMq = matchMedia('(max-width:900px)');
+function setStageFold(on){
+  on = !!on && foldMq.matches;
+  document.body.classList.toggle('is-stage-mini', on);
+  const collapse = $('#stageCollapse'), miniBar = $('#stageMini');
+  if (collapse) collapse.setAttribute('aria-pressed', on ? 'true' : 'false');
+  if (miniBar) miniBar.setAttribute('aria-expanded', on ? 'false' : 'true');
+  /* 스테이지 높이가 바뀌면 3D 비율을 다시 잡아 줍니다 (ResizeObserver 와 따로 한 번 더) */
+  setTimeout(onResize, 300);
+}
+function onFoldMq(){
+  if (!foldMq.matches) setStageFold(false);
 }
 
 /* ============================ ⛶ 전체화면 (iOS 사파리 포함) ============================ */
