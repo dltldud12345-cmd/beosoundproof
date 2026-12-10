@@ -230,7 +230,7 @@
     'dasan-junggu': {
       title: '서울 중구 다산동 · 우드 리브',
       cuts: [
-        { src: A + 'case-dasan-rib-shelf.jpg', alt: '우드 라인타공 벽에 선반을 붙인 부스 내부. 매립등 두 구.', cap: '내부 — 리브 벽과 선반' },
+        { src: A + 'case-dasan-rib-shelf.jpg', alt: '우드 라인타공 벽 한 면과 화이트 톤 패널 세 면으로 마감한 부스 내부. 천장 매립등이 켜져 있다.', cap: '내부 — 리브 벽과 매립등' },
         { src: A + 'case-dasan-rib-room.jpg', alt: '우드 리브 벽과 화이트 패널이 만나는 부스 코너.', cap: '코너 — 리브와 패널' }
       ]
     },
