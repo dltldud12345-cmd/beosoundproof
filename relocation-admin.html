@@ -375,6 +375,14 @@
     return { date: date, time: time };
   }
   function stageLabel(v){ return (STAGE_BY_V[v] || STAGE_BY_V.new).label; }
+  /* [동의] 메모 태그 → "2026.12.10 19:42 · 약관 2026-12-10" (동의 기록이 없던 예전 접수는 "-") */
+  function agreeText(ag){
+    if (!ag) return '<span style="color:var(--muted);font-weight:700">-</span>';
+    var at = ag.agree_at ? fmtDate(ag.agree_at) : "";
+    var v = ag.terms_version ? ("약관 " + ag.terms_version) : "";
+    var txt = [at, v].filter(function(x){ return !!x; }).join(" · ");
+    return txt ? esc(txt) : (ag.raw ? esc(String(ag.raw).slice(0, 60)) : '<span style="color:var(--muted);font-weight:700">-</span>');
+  }
   function buildTaggedMemo(q, stage, inst){
     var base = String(q.memo || "").split(/\r?\n/).filter(function(l){
       var t = l.trim();
@@ -511,6 +519,7 @@
     var pay = "";
     var stage = "";
     var install = "";
+    var agree = null;
     var rest = [];
     lines.forEach(function(line){
       var t = line.trim();
@@ -528,6 +537,9 @@
         install = t.replace("[설치일]", "").trim();
       } else if (t.indexOf("[SIM_SPEC]") === 0 || t.indexOf("[시뮬레이터]") === 0 || t.indexOf("[설계도]") === 0 || t.indexOf("[저장 조합") === 0) {
         /* 시뮬레이터 메타 줄은 이 뷰에서는 접지 않고 숨긴다 */
+      } else if (t.indexOf("[동의]") === 0) {
+        /* 접수 시 동의 시각·약관 버전 — 메모 본문에는 남기지 않고 스펙 줄로만 보여 준다 */
+        try { agree = JSON.parse(t.replace("[동의]", "").trim()); } catch (e) { agree = { raw: t.replace("[동의]", "").trim() }; }
       } else {
         rest.push(line);
       }
@@ -538,6 +550,7 @@
       pay: pay,
       stage: stage,
       install: install,
+      agree: agree,
       note: rest.join("\n").trim()
     };
   }
@@ -756,6 +769,7 @@
       + '  <div class="spec-item"><div class="sl">제조사</div><div class="sv">' + esc(q.brand || "미기재") + '</div></div>'
       + '  <div class="spec-item"><div class="sl">외부 크기</div><div class="sv">' + esc(sizeLine(q)) + '</div></div>'
       + '  <div class="spec-item"><div class="sl">설치 예정</div><div class="sv">' + (inst.date ? esc(fmtDay(inst.date)) + (inst.time ? ' ' + esc(inst.time) : '') : (q.desired_date ? esc(fmtDay(q.desired_date)) + ' <small style="color:var(--accent-d)">(희망)</small>' : '<span style="color:var(--muted);font-weight:700">미정</span>')) + '</div></div>'
+      + '  <div class="spec-item"><div class="sl">동의</div><div class="sv">' + agreeText(pm.agree) + '</div></div>'
       + '</div>'
       + routeHtml
       + '<div class="inst-row">'

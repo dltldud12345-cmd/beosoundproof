@@ -2245,6 +2245,17 @@
       + " " + String(o.getUTCHours()).padStart(2,"0") + ":" + String(o.getUTCMinutes()).padStart(2,"0");
   }
   function fmtDay(s){ return s ? String(s).replace(/-/g, ".") : "미정"; }
+  /* [동의] 메모 태그 → "2026.12.10 19:42 · 약관 2026-12-10" (동의 기록이 없던 예전 접수는 "-") */
+  function agreeText(ag){
+    var dash = '<span style="color:var(--muted);font-weight:700">-</span>';
+    if (!ag) return dash;
+    var at = ag.agree_at ? fmtDate(ag.agree_at) : "";
+    var v = ag.terms_version ? ("약관 " + ag.terms_version) : "";
+    if (!at && !v) return ag.raw ? esc(String(ag.raw).slice(0, 60)) : dash;
+    /* 좁은 화면에서 약관 버전이 중간에서 끊기지 않게 시각과 버전을 두 줄로 나눈다 */
+    return (at ? esc(at) : "")
+      + (v ? '<small style="color:var(--muted);font-weight:700;display:block">' + esc(v) + '</small>' : "");
+  }
   /* 날짜로 인정할 값은 실제 달력에 있는 YYYY-MM-DD 뿐 — null · "" · "미정" · 타임스탬프 · 2026-13-45 는 날짜 없음 */
   function validDay(v){
     var s = String(v == null ? "" : v).trim();
@@ -2281,6 +2292,7 @@
     var care = { 1: "", 2: "", 3: "" };   /* [케어1] 발송 기록 — care-admin.html 과 같은 줄 */
     var est = "";                            /* [예상 견적] · [기본 정가] — 접수 화면이 보여 준 금액 */
     var delay = "";                          /* [일정변경] — 마지막 일정 연기(전 → 후 · 사유) */
+    var agree = null;                        /* [동의] — 접수 시 동의 시각·약관 버전(2026-12-10) */
     lines.forEach(function(line){
       var t = line.trim();
       if (t.indexOf("[구분]") === 0) category = t.replace("[구분]", "").trim();
@@ -2308,12 +2320,15 @@
       }
       else if (t.indexOf("[시뮬레이터]") === 0) simUrl = t.replace("[시뮬레이터]", "").trim();
       else if (t.indexOf("[설계도]") === 0) bpUrl = t.replace("[설계도]", "").trim();
+      else if (t.indexOf("[동의]") === 0){
+        try { agree = JSON.parse(t.replace("[동의]", "").trim()); } catch (e) { agree = { raw: t.replace("[동의]", "").trim() }; }
+      }
       else rest.push(line);
     });
     return { listingUrl: listingUrl, aircon: aircon, pay: pay, stage: stage, install: install, money: money,
              dayCost: dayCost, expense: expense, promo: promo, category: category,
              prod: prod, site: site, door: door, settle: settle,
-             care: care, est: est, delay: delay,
+             care: care, est: est, delay: delay, agree: agree,
              sim: sim, simUrl: simUrl, bpUrl: bpUrl, note: rest.join("\n").trim() };
   }
   /* [구분] 값 → 화면·안내문에 쓰는 짧은 이름 (판매 · 철거 → 판매·철거) */
@@ -5144,6 +5159,7 @@ function openContractModal(q){
       + '  <div class="spec-item"><div class="sl">' + (isNewTab ? "구분" : "제조사") + '</div><div class="sv">' + esc(isNewTab ? (String(q.brand || "").replace(/^\[신규부스\]\s*/, "") || "미기재") : (q.brand || "미기재")) + '</div></div>'
       + '  <div class="spec-item spec-wide"><div class="sl">크기</div><div class="sv">' + esc(sizeLine(q)) + '</div></div>'
       + '  <div class="spec-item"><div class="sl">설치 예정</div><div class="sv" data-inst-sv="' + esc(q.id) + '">' + (inst.date ? esc(fmtDay(validDay(inst.date) || inst.date)) + (inst.time ? ' ' + esc(inst.time) : ' <small style="color:#8A6A1F">(시간 미정)</small>') : (validDay(q.desired_date) && !pipeOf(q.id).noDate ? esc(fmtDay(validDay(q.desired_date))) + ' <small style="color:var(--accent-d)">(희망)</small>' : '<span style="color:var(--muted);font-weight:700">미정</span>')) + '</div></div>'
+      + '  <div class="spec-item"><div class="sl">동의</div><div class="sv">' + agreeText(pm.agree) + '</div></div>'
       + '</div>'
       + routeHtml
       + simHtml

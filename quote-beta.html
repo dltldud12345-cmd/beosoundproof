@@ -1123,6 +1123,8 @@
   };
   var MAX_PHOTOS = 4;
   var PHONE = "010-3001-5906";
+  /* 이용약관 버전 — terms.html 시행일. 약관을 개정하면 이 값만 바꾼다. */
+  var TERMS_VERSION = "2026-12-10";
   var NEW_MARK = "[신규부스]";
 
   var state = { picked: [], busy: false };
@@ -1850,6 +1852,13 @@
     var memo = lines.join("\n");
     if (memoText) memo += "\n\n" + memoText;
     if (memo.length > 2000) memo = memo.slice(0, 2000);
+    /* 동의 기록 — 체크한 시각(UTC ISO)과 약관 버전을 메모 메타 [동의] 한 줄로 남긴다.
+       admin.html·care-admin.html 이 이 줄을 읽어 접수 상세에 표시하고,
+       같은 값을 서버 인자(agree_at·terms_version)로도 보낸다. 동의 문구·체크박스는 그대로 1개. */
+    var agreeAt = new Date().toISOString();
+    var agreeLine = "[동의] {\"agree_at\":\"" + agreeAt + "\",\"terms_version\":\"" + TERMS_VERSION + "\"}";
+    if (memo.length > 2000 - agreeLine.length - 1) memo = memo.slice(0, Math.max(0, 2000 - agreeLine.length - 1));
+    memo = memo ? memo + "\n" + agreeLine : agreeLine;
 
     var toRegion = region + " · " + area;
     if (toRegion.length > 60) toRegion = toRegion.slice(0, 60);
@@ -1894,7 +1903,9 @@
         desired_date: "",
         date_flexible: true,
         photos: photos,
-        memo: memo
+        memo: memo,
+        agree_at: agreeAt,
+        terms_version: TERMS_VERSION
       }});
     }).then(function(res){
       if (!res || !res.ok) throw new Error((res && res.error) || "접수에 실패했습니다.");

@@ -423,6 +423,14 @@
     var dt = new Date(+p[0], +p[1] - 1, +p[2]);
     return p[0] + "." + p[1] + "." + p[2] + " (" + WD[dt.getDay()] + ")";
   }
+  /* [동의] 메모 태그 → "2026.12.10 19:42 · 약관 2026-12-10" (동의 기록이 없던 예전 접수는 "-") */
+  function agreeText(ag){
+    if (!ag) return '<span style="color:var(--muted)">-</span>';
+    var at = ag.agree_at ? fmtDate(ag.agree_at) : "";
+    var v = ag.terms_version ? ("약관 " + ag.terms_version) : "";
+    var txt = [at, v].filter(function(x){ return !!x; }).join(" · ");
+    return txt ? esc(txt) : (ag.raw ? esc(String(ag.raw).slice(0, 60)) : '<span style="color:var(--muted)">-</span>');
+  }
   function parseDayLocal(s){ /* "2026-12-18" → 로컬 자정 */
     var v = validDay(s); if (!v) return null;
     var p = v.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]);
@@ -479,7 +487,7 @@
   function parseMemo(raw){
     var lines = String(raw || "").split(/\r?\n/);
     var out = { stage:"", install:"", delay:"", money:"", pay:"", sim:null, simUrl:"", bpUrl:"", category:"", note:"",
-                care:{ 1:"", 2:"", 3:"" }, rest:[] };
+                agree:null, care:{ 1:"", 2:"", 3:"" }, rest:[] };
     lines.forEach(function(line){
       var t = line.trim();
       if (t.indexOf("[구분]") === 0) out.category = t.replace("[구분]", "").trim();
@@ -496,6 +504,9 @@
       }
       else if (t.indexOf("[시뮬레이터]") === 0) out.simUrl = t.replace("[시뮬레이터]", "").trim();
       else if (t.indexOf("[설계도]") === 0) out.bpUrl = t.replace("[설계도]", "").trim();
+      else if (t.indexOf("[동의]") === 0){
+        try { out.agree = JSON.parse(t.replace("[동의]", "").trim()); } catch(e){ out.agree = { raw: t.replace("[동의]", "").trim() }; }
+      }
       else out.rest.push(line);
     });
     out.note = out.rest.join("\n").trim();
@@ -1231,6 +1242,7 @@
       + (i.sim && i.sim.d ? '<small>시뮬레이터 사양 ' + esc(mm(i.sim.w)) + ' × ' + esc(mm(i.sim.d)) + '</small>' : '') + '</dd>'
       + '  <dt>옵션</dt><dd class="opt">' + (i.opts.length ? i.opts.map(function(o){ return '<span>' + esc(o) + '</span>'; }).join("") : '<span style="color:var(--muted)">기본 사양</span>') + '</dd>'
       + '  <dt>계약 · 입금</dt><dd>' + esc(moneyTxt) + (i.pay ? '<small>' + esc(i.pay) + ' · 진행 ' + esc((STAGE_BY_V[cs.stage] || {}).label || "") + '</small>' : '<small>진행 ' + esc((STAGE_BY_V[cs.stage] || {}).label || "") + '</small>') + '</dd>'
+      + '  <dt>동의</dt><dd>' + agreeText(parseMemo(q.memo).agree) + '<small>접수 시 동의 기록 · 이용약관</small></dd>'
       + '</dl>'
       + '<div class="steps">' + CARE.map(function(c){ return stepHtml(q, cs, c); }).join("") + '</div>'
       + '<div class="c-foot">'
