@@ -10,23 +10,21 @@
 
 import * as THREE from './three.module.min.js';
 
-/* ============================ [1] 단가 테이블 ============================
-   숫자(원)를 넣으면 그 항목부터 합산에 포함됩니다.
-   모든 항목이 숫자가 되면 견적 박스가 총액 표시로 전환됩니다.
-   areaRate: ㎡당 단가(원). null 이면 면적 합산을 쓰지 않습니다.            */
-const PRICE = {
-  base:    { ss: null, ssp: null, db: null, custom: null }, // 모델 기본가
-  areaRate: null,
-  artboard:{ beige: null, white: null, gray_l: null, charcoal: null, black: null },
-  slat:    { oak: null, walnut: null, white: null, whitewash: null, maple: null, teak: null, ash: null, dark: null },
-  light:   { cob4000: null, rail: null, rail_u: null },
-  floor:   { oak: null, pine: null },
-  door:    { left: null, center: null, right: null },
-  window1: null,
-  window2: null,
-  project: null,
-  acLine:  null
+/* ============================ [1] 단가 엔진 ============================
+   2026-12-10 대표 지시(#24166) — 베타 3D의 '가격 플러스·마이너스' 표기를 정식 3D에도 넣습니다.
+   가격 계산은 assets/ps-pricing.js 한 곳에서만 합니다(2026-12-08 대표 지시 #14428).
+   · 부스 기본 정가 = 등급(슈퍼싱글·플러스·더블) × 외경 규격 — 가로·세로 10cm마다 달라집니다
+   · 옵션 금액은 admin.html 의 PS_OPTS · configurator-beta.js 의 OPT_PRICE 와 같은 값입니다
+   · 금액은 모두 부가세 포함(고객 안내 기준). 운송비는 지역·현장 조건이라 상담으로 확정합니다 */
+const PSP = window.PSPricing || null;
+const GRADE_KEY = { ss:'value', ssp:'standard', db:'premium' };
+const PRICE_H = 2280;               // 단가 기준 높이(mm) — 높이는 판매가에 넣지 않습니다
+const OPT_PRICE = {
+  win600: 240000, win800: 280000, win1200: 350000, dblwin: 450000,
+  project: 430000, railu: 100000, floorvib: 450000, floorvibLarge: 600000
 };
+/* 창 종류 → 옵션 키 ('없음'은 옵션 금액 0) */
+const WIN_OPT = { none:'', '600x800':'win600', '800x800':'win800', '1200x800':'win1200', double1200:'dblwin' };
 
 /* ============================ [2] 옵션 정의 ============================ */
 const MODELS = [
@@ -508,7 +506,7 @@ function buildPanel(){
           <span class="vl"><b id="vlD">${fmt(state.d)}</b><span> mm</span></span>
         </div>
       </div>
-      <p class="note">표준 예시입니다. 실제로는 방 치수에 맞춰 재단하고, 최소 제작 규격(1,500×1,800)보다 작게는 만들지 않습니다. 한 변을 1,500mm로 내리면 다른 변은 1,800mm 이상으로 자동 조정됩니다.</p>
+      <p class="note">표준 예시입니다. 실제로는 방 치수에 맞춰 재단하고, 최소 제작 규격(1,500×1,800)보다 작게는 만들지 않습니다. 한 변을 1,500mm로 내리면 다른 변은 1,800mm 이상으로 자동 조정됩니다. 정가는 외경 규격 기준이며 가로·세로 10cm마다 달라집니다.</p>
     </section>
 
     <section class="sec">
@@ -541,7 +539,7 @@ function buildPanel(){
     <section class="sec">
       <div class="sec-h"><span class="n">04</span><h2>조명</h2><span class="tag">기본 포함</span></div>
       <div class="seg">
-        ${LIGHT.map(l => `<button type="button" data-group="light" data-value="${l.v}" aria-pressed="false">${l.label}</button>`).join('')}
+        ${LIGHT.map(l => `<button type="button" data-group="light" data-value="${l.v}" aria-pressed="false"${l.v === 'rail_u' ? ' class="has-pp"' : ''}>${l.label}<i class="pp" data-opt-price="${l.v === 'rail_u' ? 'railu' : ''}"></i></button>`).join('')}
       </div>
       <div class="row" style="display:block;padding:10px 0 2px">
         <div class="rl" style="margin-bottom:7px"><b>중앙 LED등 색온도</b><small>천장 중앙 원형등</small></div>
@@ -582,7 +580,7 @@ function buildPanel(){
       <div class="row" style="display:block">
         <div class="rl" style="margin-bottom:8px"><b>벽면 시창 · 이중창</b><small>시창 3종은 돌출 없음 · 이중창은 안·밖 돌출</small></div>
         <div class="seg three">
-          ${WINDOWS.map(w => `<button type="button" data-group="window" data-value="${w.v}" aria-pressed="false">${w.label}</button>`).join('')}
+          ${WINDOWS.map(w => `<button type="button" class="has-pp" data-group="window" data-value="${w.v}" aria-pressed="false">${w.label}<i class="pp" data-opt-price="${WIN_OPT[w.v] || ''}"></i></button>`).join('')}
         </div>
         ${posBlock('win')}
       </div>
@@ -590,14 +588,14 @@ function buildPanel(){
       <div class="row" style="display:block">
         <div class="rl" style="margin-bottom:8px"><b>천장 프로젝트창</b><small>천장 시스템에어컨 바람을 부스 안으로</small></div>
         <div class="seg two">
-          ${PROJECTS.map(p => `<button type="button" data-group="project" data-value="${p.v}" aria-pressed="false">${p.label}</button>`).join('')}
+          ${PROJECTS.map(p => `<button type="button" data-group="project" data-value="${p.v}" aria-pressed="false"${p.v === 'in' ? ' class="has-pp"' : ''}>${p.label}<i class="pp" data-opt-price="${p.v === 'in' ? 'project' : ''}"></i></button>`).join('')}
         </div>
       </div>
 
       <div class="row" style="display:block" id="vibRow" hidden>
         <div class="rl" style="margin-bottom:8px"><b>바닥 방진·고출력</b><small>전자드럼·고출력 악기의 바닥 전달 진동 · 더블 전용 · 현장 여건별 상담 확정</small></div>
         <div class="seg two">
-          <button type="button" data-group="vib" data-value="on" aria-pressed="false">바닥 방진·고출력 추가</button>
+          <button type="button" class="has-pp" data-group="vib" data-value="on" aria-pressed="false">바닥 방진·고출력 추가<i class="pp" data-opt-price="floorvib"></i></button>
         </div>
       </div>
     </section>
@@ -619,12 +617,13 @@ function buildPanel(){
     <div class="quote">
       <span class="lab">ESTIMATE</span>
       <div class="amt" id="quoteAmt">상담 시 확정</div>
+      <dl class="est" id="estList" aria-live="polite"></dl>
       <p class="qnote" id="quoteNote"></p>
       <div class="inc">
         <b>기본 포함 6가지 — 따로 값을 받지 않습니다</b>
         <ul>${INCLUDED.map(i => `<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>${i}</li>`).join('')}</ul>
       </div>
-      <p class="fine">금액은 실제 치수와 현장 조건(층수·이동 거리·창·프로젝트창 위치)을 확인한 뒤 견적서로 먼저 보여드립니다. 견적서에 없는 비용을 나중에 붙이지 않습니다.</p>
+      <p class="fine">표시 금액은 규격·옵션 기준 정가(부가세 포함)입니다. 운송비·사다리차·상하차처럼 현장에서만 정해지는 조건은 상담으로 확정하고, 견적서에 없는 비용을 나중에 붙이지 않습니다.</p>
     </div>
   `;
   $('#slW').addEventListener('input', onSlide);
@@ -938,26 +937,39 @@ function specRows(){
 }
 
 /* ---- 견적 ---- */
-function priceItems(){
-  const area = (state.w/1000)*(state.d/1000);
-  const items = [
-    { label:'기본 부스', value: PRICE.base[state.model] },
-    { label:'아트보드', value: PRICE.artboard[state.artboard] },
-    { label:'라인타공', value: PRICE.slat[state.slat] },
-    { label:'조명', value: PRICE.light[state.light] },
-    { label:'바닥', value: PRICE.floor[state.floor] },
-    { label:'문 위치', value: PRICE.door[state.door] }
-  ];
-  if (PRICE.areaRate != null) items.push({ label:'면적', value: Math.round(area * PRICE.areaRate) });
-  if (state.window !== 'none') items.push({ label:'창호', value: PRICE.window1 });
-  if (state.project === 'in') items.push({ label:'프로젝트창', value: PRICE.project });
-  if (state.ac) items.push({ label:'에어컨 라인', value: PRICE.acLine });
-  return items;
+/* 바닥 방진·고출력 — 더블 전용 2구간제 (2026-12-05 대표 확정)
+   가로·세로 모두 2,400 이하 +450,000원 / 하나라도 넘으면 +600,000원 */
+function floorvibAmount(){
+  return (state.w <= 2400 && state.d <= 2400) ? OPT_PRICE.floorvib : OPT_PRICE.floorvibLarge;
 }
-function totalPrice(){
-  const items = priceItems();
-  if (items.some(i => i.value == null)) return null;
-  return items.reduce((s, i) => s + i.value, 0);
+/* 부스 기본 정가 — 등급 × 외경 규격 (ps-pricing.js). 엔진을 못 읽으면 null → '상담 시 확정' */
+function boothBase(){
+  if (!PSP) return null;
+  const v = PSP.price(GRADE_KEY[state.model] || 'value', state.w, state.d, PRICE_H);
+  return (v == null || isNaN(v)) ? null : v;
+}
+/* 옵션 한 줄의 금액 — 옵션 버튼 배지와 견적 내역이 같은 값을 씁니다 */
+function optAmount(key){
+  if (!key) return 0;
+  if (key === 'floorvib') return floorvibAmount();
+  return OPT_PRICE[key] || 0;
+}
+/* 견적 = 부스 기본 정가 + 옵션 (모두 부가세 포함) */
+function estimate(){
+  const base = boothBase();
+  if (base == null) return null;
+  const items = [];
+  const winKey = WIN_OPT[state.window] || '';
+  const winSpec = pick(WINDOWS, state.window);
+  if (winKey && optAmount(winKey)){
+    const nm = winSpec.isDouble ? '이중창 1,200×800' : `시창 ${winSpec.label}`;
+    items.push({ k:'win', label:nm + ' · ' + WALL_LABEL[state.winPos || 'left'], amount: optAmount(winKey) });
+  }
+  if (state.project === 'in') items.push({ k:'project', label:'천장 프로젝트창', amount: optAmount('project') });
+  if (state.light === 'rail_u') items.push({ k:'railu', label:'레일등 ㄷ자 · 3면', amount: optAmount('railu') });
+  if (state.vib && state.model === 'db') items.push({ k:'floorvib', label:'바닥 방진·고출력', amount: floorvibAmount() });
+  const optSum = items.reduce((s, i) => s + i.amount, 0);
+  return { base, items, optSum, total: base + optSum };
 }
 
 /* ---- UI 동기화 ---- */
@@ -971,17 +983,36 @@ function syncUI(){
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
     b.classList.toggle('on', on);
   });
-  /* 바닥 방진·고출력 칸은 더블에서만 연다 — 등급을 바꾸면 선택도 함께 해제 */
+  /* 바닥 방진·고출력 칸은 더블에서만 연다 — 등급을 바꾸면 선택도 함께 해제
+     (행에 inline display:block 이 있어 [hidden] 만으로는 안 닫혀서 style.display 도 함께 켜고 끕니다) */
   const vibRow = $('#vibRow');
-  if (vibRow) vibRow.hidden = state.model !== 'db';
+  if (vibRow){
+    const showVib = state.model === 'db';
+    vibRow.hidden = !showVib;
+    vibRow.style.display = showVib ? 'block' : 'none';
+  }
   if (state.model !== 'db' && state.vib) state.vib = false;
   /* 배치도·안내문도 현재 선택을 따라갑니다 */
   panel.querySelectorAll('[data-plan]').forEach(el => { el.innerHTML = miniPlan(el.dataset.plan); });
+  /* 시창 없음이면 '시창 위치' 선택을 끕니다 (2026-12-10 대표 지시 #24161)
+     — 시창을 고르면 바로 다시 켜집니다 */
+  const winOff = state.window === 'none';
+  const winPlan = panel.querySelector('.pos-block [data-plan="win"]');
+  if (winPlan){
+    const blk = winPlan.closest('.pos-block');
+    blk.classList.toggle('is-off', winOff);
+    blk.setAttribute('aria-disabled', winOff ? 'true' : 'false');
+    blk.querySelectorAll('[data-group="winPos"]').forEach(b => {
+      b.disabled = winOff;
+      b.setAttribute('aria-disabled', winOff ? 'true' : 'false');
+      b.setAttribute('tabindex', winOff ? '-1' : '0');
+    });
+  }
   panel.querySelectorAll('[data-posnote]').forEach(el => {
     el.textContent = el.dataset.posnote === 'slat'
       ? '시창과 같은 벽이 되면 시창이 옆 벽으로 이동합니다.'
-      : (state.window === 'none'
-          ? '시창 종류를 고르면 선택한 벽에 시공됩니다.'
+      : (winOff
+          ? '시창 없음 — 시창을 고르면 위치를 정할 수 있습니다.'
           : '타공판과 같은 벽이 되면 타공판이 옆 벽으로 이동합니다.');
   });
   const lockRail = railRequired();
@@ -1033,14 +1064,30 @@ function syncUI(){
       ${r.chg ? '<span class="chg">선택</span>' : ''}
     </dd></div>`).join('');
 
-  const total = totalPrice();
+  /* 옵션 가격 배지 — 베타 3D와 같은 표기(+금액 / 기본) (2026-12-10 대표 지시 #24166) */
+  panel.querySelectorAll('[data-opt-price]').forEach(el => {
+    const amt = optAmount(el.dataset.optPrice);
+    el.textContent = amt ? `+${fmt(amt)}원` : '기본';
+    el.classList.toggle('is-base', !amt);
+  });
+
+  const est = estimate();
+  const total = est ? est.total : null;
   if ($('#quoteAmt')) $('#quoteAmt').innerHTML = total == null
     ? '상담 시 확정 <small>현장 조건 확인 후 견적서</small>'
-    : `${fmt(total)}원 <span class="won">VAT 별도</span>`;
+    : `${fmt(total)}원 <span class="won">부가세 포함</span>`;
   if ($('#footPrice')) $('#footPrice').textContent = total == null ? '상담 시 확정' : `${fmt(total)}원`;
+  if ($('#estList')){
+    $('#estList').innerHTML = !est ? '' :
+      `<div class="est-row"><dt>부스 기본 <b>${modelName()}</b><span>${dimText()} mm</span></dt><dd>${fmt(est.base)}원</dd></div>`
+      + est.items.map(i => `<div class="est-row"><dt>${i.label}</dt><dd>+${fmt(i.amount)}원</dd></div>`).join('')
+      + (est.items.length
+          ? `<div class="est-row is-sum"><dt>옵션 합계 <b>${est.items.length}개</b></dt><dd>+${fmt(est.optSum)}원</dd></div>`
+          : `<div class="est-row is-sum"><dt>옵션</dt><dd>없음</dd></div>`);
+  }
   if ($('#quoteNote')) $('#quoteNote').textContent = total == null
     ? `선택하신 사양 ${rows.length}개 항목과 기본 포함 6가지를 그대로 견적서에 반영합니다. 화면에 금액을 미리 정해 두지 않고, 사진과 설치 위치 확인 후 금액을 먼저 보여드립니다.`
-    : '선택하신 사양 기준 예상 금액입니다. 실제 치수·층수·이동 거리에 따라 달라질 수 있습니다.';
+    : '선택하신 규격·옵션 기준 정가입니다(부가세 포함).';
 
   updateLegend();
   updateToneHint();

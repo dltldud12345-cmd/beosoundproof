@@ -1567,11 +1567,24 @@ function syncUI(){
   });
   /* 배치도·안내문도 현재 선택을 따라갑니다 */
   panel.querySelectorAll('[data-plan]').forEach(el => { el.innerHTML = miniPlan(el.dataset.plan); });
+  /* 시창 없음이면 '시창 위치' 선택을 끕니다 (2026-12-10 대표 지시 #24161) */
+  const winOff = state.window === 'none';
+  const winPlan = panel.querySelector('.pos-block [data-plan="win"]');
+  if (winPlan){
+    const blk = winPlan.closest('.pos-block');
+    blk.classList.toggle('is-off', winOff);
+    blk.setAttribute('aria-disabled', winOff ? 'true' : 'false');
+    blk.querySelectorAll('[data-group="winPos"]').forEach(b => {
+      b.disabled = winOff;
+      b.setAttribute('aria-disabled', winOff ? 'true' : 'false');
+      b.setAttribute('tabindex', winOff ? '-1' : '0');
+    });
+  }
   panel.querySelectorAll('[data-posnote]').forEach(el => {
     el.textContent = el.dataset.posnote === 'slat'
       ? '시창과 같은 벽이 되면 시창이 옆 벽으로 이동합니다.'
-      : (state.window === 'none'
-          ? '시창 종류를 고르면 선택한 벽에 시공됩니다.'
+      : (winOff
+          ? '시창 없음 — 시창을 고르면 위치를 정할 수 있습니다.'
           : '타공판과 같은 벽이 되면 타공판이 옆 벽으로 이동합니다.');
   });
   const lockRail = railRequired();

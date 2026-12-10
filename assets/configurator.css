@@ -372,6 +372,11 @@ input[type="range"]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;b
 .seg button:hover{color:var(--ink)}
 .seg button[aria-pressed="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(20,23,26,.12)}
 .seg button:disabled{opacity:.42;cursor:not-allowed;text-decoration:line-through;color:var(--muted)}
+/* 옵션 금액 배지(+금액 / 기본) — 2026-12-10 대표 지시 #24166, 베타 3D와 같은 표기 */
+.seg button.has-pp{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:6px 4px;line-height:1.2}
+.seg button .pp{display:block;font-style:normal;font-size:9px;font-weight:800;letter-spacing:-.02em;color:var(--accent-dark);white-space:nowrap;font-variant-numeric:tabular-nums}
+.seg button .pp:empty{display:none}
+.seg button .pp.is-base{color:var(--muted);font-weight:700}
 .seg.two button{font-size:12px}
 
 /* 위치 선택 — 타공판 · 시창 (배치도 + 세그먼트) */
@@ -387,6 +392,11 @@ input[type="range"]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;b
 .pos-block .pos-h small{font-size:10px;color:var(--muted);font-weight:600;white-space:nowrap}
 .pos-block .pos-note{margin-top:7px;font-size:10px;line-height:1.5;color:var(--muted)}
 .pos-block .seg{background:#fff}
+/* 시창 없음 — 창 위치 선택을 끈 상태 (2026-12-10 대표 지시 #24161) */
+.pos-block.is-off{opacity:.5;background:#F7F4EE}
+.pos-block.is-off .pos-h b{color:var(--muted)}
+.pos-block.is-off .seg button{pointer-events:none;text-decoration:none}
+.pos-block.is-off .seg button[aria-pressed="true"]{background:transparent;box-shadow:none;border-color:transparent;color:var(--muted)}
 
 /* rows / toggle */
 .row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:9px 0}
@@ -436,6 +446,16 @@ input[type="range"]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;b
 .quote .amt{flex-wrap:wrap}
 .quote .amt small{display:block;width:100%;font-size:11px;font-weight:700;color:var(--muted);letter-spacing:0;margin-top:2px}
 .quote .qnote{margin-top:8px;font-size:10.5px;line-height:1.6;color:var(--body)}
+/* 견적 내역 — 부스 기본 + 옵션 플러스 (2026-12-10 대표 지시 #24166) */
+.quote .est{margin-top:10px;padding-top:9px;border-top:1px dashed #DCD3C3;display:grid;gap:4px}
+.quote .est:empty{display:none;margin:0;padding:0;border:0}
+.quote .est-row{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-size:10.5px;line-height:1.45;color:var(--body)}
+.quote .est-row dt{display:flex;align-items:baseline;gap:5px;min-width:0}
+.quote .est-row dt b{font-weight:800;color:var(--ink)}
+.quote .est-row dt span{font-size:9.5px;font-weight:600;color:var(--muted);white-space:nowrap}
+.quote .est-row dd{flex:none;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
+.quote .est-row.is-sum{margin-top:2px;padding-top:4px;border-top:1px solid #EAE3D6;color:var(--muted)}
+.quote .est-row.is-sum dd{color:var(--accent-dark)}
 .quote .inc{margin-top:13px;padding-top:12px;border-top:1px dashed #DCD3C3;display:grid;gap:5px}
 .quote .inc b{font-size:10px;font-weight:800;letter-spacing:.06em;color:var(--muted)}
 .quote .inc ul{display:flex;flex-wrap:wrap;gap:4px 10px}
