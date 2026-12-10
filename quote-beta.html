@@ -294,9 +294,7 @@
   @media (max-width:359px){.chips.regions{grid-template-columns:1fr}}
   .chip.off{opacity:.42;pointer-events:none}
   .chip.off > span{border-style:dashed;color:var(--muted);text-decoration:line-through}
-  /* 중앙등만 — 이름 아래에 할인·조건을 한 줄로 (조명 칩 중 유일한 2줄) */
-  #chip-light-center > span{flex-direction:column;align-items:flex-start;text-align:left;line-height:1.3}
-  #chip-light-center > span .s{text-decoration:none}
+  /* 칩 이름이 긴 조합도 한 줄 안에서 균형 있게 (조명 칩 공통) */
   .combo .chip{flex:1 1 calc(50% - 4px)}
 
   /* ---------- 창문(시창) 카드 — 등급 카드와 같은 그리드 폭·간격·패딩·3줄 리듬 ---------- */
@@ -812,7 +810,6 @@
           <label class="chip"><input type="radio" name="light" value="COB 매립등 2구 (주백색 4000K)" checked><span>COB 매립등 2구 (주백색 4000K)</span></label>
           <label class="chip"><input type="radio" name="light" value="레일등"><span>레일등</span></label>
           <label class="chip"><input type="radio" name="light" value="레일등 ㄷ자 (3면)"><span>레일등 ㄷ자 (3면)</span></label>
-          <label class="chip" id="chip-light-center"><input type="radio" name="light" value="중앙등만 (요청 시)"><span>중앙등만 (요청 시)<span class="s">간접등 없이 중앙 LED 1개 · −50,000원</span></span></label>
           <label class="chip"><input type="radio" name="light" value="상담 후 결정"><span>상담 후 결정</span></label>
         </div>
         <p class="hint" id="light-rule">매립등은 <b>주백색(4000K)</b> 2구로 시공합니다. 원하시면 <b>레일등</b>으로 바꾸실 수 있습니다.</p>
@@ -1334,17 +1331,13 @@
   var LIGHT_COB = "COB 매립등 2구 (주백색 4000K)";
   var LIGHT_RAIL = "레일등";
   var LIGHT_RAIL_U = "레일등 ㄷ자 (3면)";   /* 문 쪽 제외 3면 · 도면 rail_u */
-  var LIGHT_CENTER = "중앙등만 (요청 시)";    /* 간접등 없이 중앙 LED 1개 · −50,000원 (2,000×2,000 미만에서만) */
-  var CENTER_MAX_AREA = 4000000;
-  var LIGHT_CENTER_SAVE = 50000;
   var lightAuto = true;   // 규격 때문에 자동으로 정해진 선택인지(사용자가 직접 누르면 false)
 
   function lightInputs(){
     return {
       cob: document.querySelector('input[name="light"][value="' + LIGHT_COB + '"]'),
       rail: document.querySelector('input[name="light"][value="' + LIGHT_RAIL + '"]'),
-      railU: document.querySelector('input[name="light"][value="' + LIGHT_RAIL_U + '"]'),
-      center: document.querySelector('input[name="light"][value="' + LIGHT_CENTER + '"]')
+      railU: document.querySelector('input[name="light"][value="' + LIGHT_RAIL_U + '"]')
     };
   }
   function selectedLight(){
@@ -1390,27 +1383,10 @@
       if (lbl) lbl.classList.remove("off");
       if (lightAuto && railLike) inp.cob.checked = true;
     }
-    /* 중앙등만 — 2,000×2,000 미만 + 레일 비필수에서만. 커지면 풀사양으로 자동 복귀 */
-    var centerOk = !!dim && (dim.w * dim.d) < CENTER_MAX_AREA && !needRail;
-    if (inp.center){
-      var clbl = inp.center.closest("label");
-      inp.center.disabled = !centerOk;
-      if (clbl) clbl.classList.toggle("off", !centerOk);
-      if (!centerOk && cur === LIGHT_CENTER){
-        if (!needRail){ inp.cob.checked = true; }
-        lightAuto = true;
-      }
-      var sub = inp.center.parentNode ? inp.center.parentNode.querySelector(".s") : null;
-      if (sub) sub.textContent = centerOk
-        ? "간접등 없이 중앙 LED 1개 · −50,000원"
-        : (needRail ? "라인타공 면 내부 2,100mm 이상은 레일등으로 시공합니다" : "2,000 × 2,000 미만에서만 선택할 수 있습니다");
-    }
     var rule = $("light-rule");
     if (rule) rule.innerHTML = needRail
       ? "라인타공 면 내부 <b>" + lineLen.toLocaleString("ko-KR") + "mm(2,100mm 이상)</b> 규격은 천장 트랙을 따라 길게 배치하는 <b>레일등</b>으로 시공합니다. COB 매립등은 이 규격에서 선택할 수 없습니다."
-      : (selectedLight() === LIGHT_CENTER
-          ? "중앙등만 — 간접등(COB·레일) 없이 천장 중앙 LED 1개로 시공합니다. 기본 조합에서 <b>−50,000원</b>입니다."
-          : "매립등은 <b>주백색(4000K)</b> 2구로 시공합니다. 원하시면 <b>레일등</b>으로 바꾸실 수 있습니다.");
+      : "매립등은 <b>주백색(4000K)</b> 2구로 시공합니다. 원하시면 <b>레일등</b>으로 바꾸실 수 있습니다.";
   }
   Array.prototype.forEach.call(document.querySelectorAll('input[name="light"]'), function(r){
     r.addEventListener("change", function(){ if (r.checked) lightAuto = false; syncLightRule(); });
@@ -1956,10 +1932,6 @@
     if (checkedList("slat2").length) {
       out.push({ label: "라인타공 추가 1면", amount: 120000 });
     }
-    /* 중앙등만 — 간접등을 빼고 중앙 LED 1개로 시공 (요청 시, −50,000원) */
-    if (checked("light") === "중앙등만 (요청 시)") {
-      out.push({ label: "중앙등만 (요청 시)", amount: -50000 });
-    }
     if (checkedList("fire").length) out.push({ label: "방염 자재", amount: 220000 });
     if (g === "double" && checkedList("vib").length) {
       var large = w > 2400 || d > 2400;
@@ -2366,7 +2338,7 @@
   }
 
   var lm = q.get("lm");
-  var LM = { rail_u: "레일등 ㄷ자 (3면)", rail: "레일등", center: "중앙등만 (요청 시)", cob: "COB 매립등 2구 (주백색 4000K)" };
+  var LM = { rail_u: "레일등 ㄷ자 (3면)", rail: "레일등", cob: "COB 매립등 2구 (주백색 4000K)" };
   if (lm) pickRadio("light", LM[lm] || LM.cob);
   pickRadio("cen", q.get("lt") === "6500" ? "주광색 (6500K)" : "주백색 (4000K)");
 
@@ -2406,7 +2378,7 @@
   if (w && d) bits.push(w.toLocaleString("ko-KR") + "×" + d.toLocaleString("ko-KR"));
   if (bb) bits.push(bb);
   if (sl) bits.push(sl + (q.get("lf") ? "·" + (WALL[q.get("lf")] || "") : ""));
-  bits.push(lm === "rail_u" ? "레일등 ㄷ자(3면)" : (lm === "rail" ? "레일등" : (lm === "center" ? "중앙등만" : "COB 2구")));
+  bits.push(lm === "rail_u" ? "레일등 ㄷ자(3면)" : (lm === "rail" ? "레일등" : "COB 2구"));
   if (q.get("fl")) bits.push(q.get("fl"));
   if (ws && WIN[ws]) bits.push(ws === "double1200" ? "이중창" : (ws === "casement" ? "여닫이창" : "시창"));
   if (q.get("pj") === "in") bits.push("프로젝트창");

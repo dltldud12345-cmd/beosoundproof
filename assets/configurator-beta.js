@@ -102,10 +102,7 @@ const SLAT = [
 const LIGHT = [
   { v:'cob4000', label:'COB 매립등 4000K', sub:'2구 · 주백색', temp:4000 },
   { v:'rail',    label:'레일등',           sub:'대형 공간',   temp:4000 },
-  { v:'rail_u',  label:'레일등 ㄷ자',      sub:'3면 · 400 이격', temp:4000 },
-  /* 중앙등만 — 기본이 아니라 '요청 시' 선택. 2,000×2,000 미만에서만 고를 수 있습니다
-     (2026-12-09 대표 승인 9점안). 간접등(COB·레일) 없이 천장 중앙 LED 1개만 시공하며 −50,000원. */
-  { v:'center',  label:'중앙등만 (요청 시)', sub:'간접등 없이 중앙 LED 1개 · −50,000원', temp:4000, request:true }
+  { v:'rail_u',  label:'레일등 ㄷ자',      sub:'3면 · 400 이격', temp:4000 }
 ];
 const LEDTEMP = [
   { v:'4000', label:'주백색 4000K', hex:'#FFEFD0', light:'#FFE1B8', wash:'#FFE3BF' },
@@ -477,10 +474,6 @@ const LIGHT_RAIL_MIN_MM = 2100;
 /* 레일등 ㄷ자(3면) 최소 사이즈 — 짧은 변이 이보다 짧으면 3면 레일이 너무 좁아 고를 수 없습니다
    (2026-12-09 대표 지시: "레일등 3면 적용 최소사이즈 있어야하나? 너무 좁은데 그거 고르면") */
 const RAIL_U_MIN_SHORT_MM = 2000;
-/* '중앙등만 (요청 시)' — 2,000×2,000(4,000,000mm²) 미만에서만 고를 수 있습니다.
-   간접등 없이 중앙 LED 1개로 시공하므로 −50,000원 (2026-12-09 대표 승인 9점안). */
-const CENTER_MAX_AREA = 4000000;
-const LIGHT_CENTER_SAVE = 50000;
 const FIN_MM = 110;          // 외벽 액자틀 두께 (blueprint CFG.FIN)
 let lightAuto = true;   // 지금 조명 선택이 규격 때문에 자동으로 정해진 것인지(사용자가 누르면 false)
 
@@ -553,20 +546,6 @@ function guardRailU(notify){
   return true;
 }
 function defaultLight(){ return railRequired() ? 'rail' : 'cob4000'; }
-/* 지금 규칙에서 '중앙등만'을 고를 수 있는지 — 면적 2,000×2,000 미만이고 레일등 필수가 아닐 때 */
-function centerLightAllowed(w, d){
-  const ww = w == null ? state.w : w, dd = d == null ? state.d : d;
-  return ww * dd < CENTER_MAX_AREA && !railRequired();
-}
-/* 면적이 커지거나 레일 필수 규격이 되면 '중앙등만'을 풀사양으로 자동 복귀 */
-function guardCenterLight(notify){
-  if (state.light !== 'center') return false;
-  if (centerLightAllowed()) return false;
-  state.light = defaultLight();
-  lightAuto = true;
-  if (notify) showToast('2,000 × 2,000 미만에서만 고를 수 있어 중앙등만을 해제하고 풀사양으로 되돌렸습니다.');
-  return true;
-}
 /* 레일 길이 — blueprint 와 같이 내부 길이로 1m / 1.5m / 2m 를 자동 추천하고,
    내부보다 길면 줄인다. 스팟 헤드는 레일 500mm 당 1개(1m 2개 · 1.5m 3개 · 2m 4개). */
 function railLenMM(){
@@ -586,9 +565,9 @@ function enforceLightRule(){
 const $ = (s, r = document) => r.querySelector(s);
 const fmt = n => Number(n).toLocaleString('ko-KR');
 const pick = (arr, v) => arr.find(o => o.v === v) || arr[0];
-/* 조명 이름 한 곳에서 — '중앙등만'은 요청 시 옵션 */
+/* 조명 이름 한 곳에서 */
 function lightName(v){
-  return v === 'rail' ? '레일등' : (v === 'rail_u' ? '레일등 ㄷ자' : (v === 'center' ? '중앙등만' : 'COB 2구'));
+  return v === 'rail' ? '레일등' : (v === 'rail_u' ? '레일등 ㄷ자' : 'COB 2구');
 }
 /* 금액 부호 — 할인(−)도 같은 모양으로 */
 const signedWon = n => (n < 0 ? '−' : '+') + fmt(Math.abs(n));
@@ -628,7 +607,7 @@ function specSummary(sp){
     `${fmt(fit.w)}×${fmt(fit.d)}`,
     `아트보드 ${a.label}`,
     `타공 ${s.label}·${WALL_LABEL[sp.sp] || '후면'}`,
-    sp.light === 'rail' ? '레일등' : (sp.light === 'rail_u' ? '레일등 ㄷ자(3면)' : (sp.light === 'center' ? '중앙등만(요청 시)' : 'COB 2구')),
+    sp.light === 'rail' ? '레일등' : (sp.light === 'rail_u' ? '레일등 ㄷ자(3면)' : 'COB 2구'),
     `중앙등 ${sp.lt === '6500' ? '6500K' : '4000K'}`,
     `마루 ${f.label}`,
     `문 ${d.label}·${sp.hg === 'left' ? '좌경첩' : '우경첩'}`,
@@ -650,7 +629,7 @@ function simQueryStr(sp){
   q.set('w', sp.w); q.set('d', sp.d);
   if (GRADE_Q[sp.model]) q.set('gr', GRADE_Q[sp.model]);
   q.set('da', sp.door); q.set('hg', sp.hg); q.set('lf', sp.sp);
-  q.set('lm', sp.light === 'rail_u' ? 'rail_u' : (sp.light === 'rail' ? 'rail' : (sp.light === 'center' ? 'center' : 'cob')));
+  q.set('lm', sp.light === 'rail_u' ? 'rail_u' : (sp.light === 'rail' ? 'rail' : 'cob'));
   if (sp.win && sp.win !== 'none'){ q.set('ws', sp.win); q.set('wc', '1'); q.set('wn', sp.wp); }
   if (sp.pr === 'in') q.set('pj', 'in');
   if (sp.sl2) q.set('sl2', sp.sl2);
@@ -720,8 +699,6 @@ function assignSpec(sp){
   }
   /* 링크·저장값으로 들어온 조합도 같은 기준 — 짧은 변 2,000mm 미만이면 3면 레일등은 쓰지 않는다 */
   guardRailU(false);
-  /* 2,000×2,000 이상이거나 레일 필수 규격이면 '중앙등만'도 쓰지 않는다 */
-  guardCenterLight(false);
 }
 function applySpec(sp){ assignSpec(sp); syncUI(); rebuild(); }
 
@@ -759,7 +736,7 @@ function applyQueryParams(){
     sl: byLabel(SLAT, q.get('sl')) || state.slat,
     mo: byLabel(MOLDING, q.get('mo')),
     sp: q.get('lf') || state.slatPos,
-    light: (q.get('lm') === 'rail' || q.get('lm') === 'cob' || q.get('lm') === 'rail_u' || q.get('lm') === 'center') ? (q.get('lm') === 'rail' ? 'rail' : (q.get('lm') === 'rail_u' ? 'rail_u' : (q.get('lm') === 'center' ? 'center' : 'cob4000'))) : state.light,
+    light: (q.get('lm') === 'rail' || q.get('lm') === 'cob' || q.get('lm') === 'rail_u') ? (q.get('lm') === 'rail' ? 'rail' : (q.get('lm') === 'rail_u' ? 'rail_u' : 'cob4000')) : state.light,
     lt: q.get('lt') === '6500' ? '6500' : '4000',
     fl: byLabel(FLOOR, q.get('fl')) || state.floor,
     door: DOORS.some(x => x.v === q.get('da')) ? q.get('da') : state.door,
@@ -772,7 +749,7 @@ function applyQueryParams(){
     sh: SHIP.some(x => x.v === q.get('sh')) ? q.get('sh') : state.ship
   });
   /* 조명 방식이 파라미터로 명시되면 그 값을 그대로 존중 — 자동 규칙이 처음부터 덮지 않게 */
-  if (q.get('lm') === 'rail' || q.get('lm') === 'cob' || q.get('lm') === 'rail_u' || q.get('lm') === 'center') lightAuto = false;
+  if (q.get('lm') === 'rail' || q.get('lm') === 'cob' || q.get('lm') === 'rail_u') lightAuto = false;
   if (q.has('acu') || q.has('acp')){
     assignAcoustic({
       use: q.get('acu'), pkg: q.get('acp'),
@@ -956,10 +933,7 @@ function buildPanel(){
     <section class="sec">
       <div class="sec-h"><span class="n">08</span><h2>조명</h2><span class="tag">기본 포함</span></div>
       <div class="seg">
-        ${LIGHT.filter(l => !l.request).map(l => `<button type="button" data-group="light" data-value="${l.v}" aria-pressed="false">${l.label}</button>`).join('')}
-      </div>
-      <div class="opt-list">
-        ${optRow('centerlight', '중앙등만 (요청 시)', '간접등 없이 중앙 LED 1개 · −50,000원', 'centerlight')}
+        ${LIGHT.map(l => `<button type="button" data-group="light" data-value="${l.v}" aria-pressed="false">${l.label}</button>`).join('')}
       </div>
       <div class="row" style="display:block;padding:10px 0 2px">
         <div class="rl" style="margin-bottom:7px"><b>중앙 LED등 색온도</b><small>천장 중앙 원형등</small></div>
@@ -1105,7 +1079,7 @@ function syncAccValues(){
     preset: `${PRESETS.length}가지 무드`,
     artboard: `${a.label}${state.flame ? ' · 방염' : ''}`,
     slat: `${s.label} · ${WALL_LABEL[state.slatPos || 'back']}${slatFaces() > 1 ? ' · 2면' : ''}`,
-    light: state.light === 'rail' ? '레일등' : (state.light === 'rail_u' ? '레일등 ㄷ자' : (state.light === 'center' ? '중앙등만' : 'COB 2구 · 4000K')),
+    light: state.light === 'rail' ? '레일등' : (state.light === 'rail_u' ? '레일등 ㄷ자' : 'COB 2구 · 4000K'),
     floor: f.label,
     ship: est.ship ? `${est.shipLabel} +${fmt(est.ship)}` : '수도권 무료',
     slot: `${readSlots().filter(Boolean).length}/3안`,
@@ -1164,27 +1138,6 @@ function onPanelClick(e){
   }
   if (tg){
     const k = tg.dataset.optToggle;
-    if (k === 'centerlight'){
-      /* 중앙등만 — 기본이 아니라 요청 시. 2,000×2,000 미만에서만 */
-      if (state.light === 'center'){
-        state.light = defaultLight();
-        lightAuto = true;
-        showToast('풀사양(COB 매립등 2구 + 중앙 LED)으로 되돌렸습니다');
-      } else {
-        if (!centerLightAllowed()){
-          showToast(railRequired()
-            ? '라인타공 면 내부 2,100mm 이상은 레일등으로 시공합니다.'
-            : '중앙등만은 2,000 × 2,000 미만에서만 선택할 수 있습니다.');
-          return;
-        }
-        state.light = 'center';
-        lightAuto = false;
-        showToast('중앙등만 · 간접등 없이 중앙 LED 1개 (−50,000원)');
-      }
-      syncUI(); rebuild();
-      cameraFocus('ceiling');
-      return;
-    }
     if (k === 'floorvib'){
       if (state.model !== 'db'){ showToast('바닥 방진·고출력은 더블 전용입니다'); return; }
       state.floorvib = !state.floorvib;
@@ -1424,7 +1377,7 @@ function renderCompare(){
     ['규격', sp => `${fmt(sp.w)} × ${fmt(sp.d)}`],
     ['아트보드', sp => pick(ARTBOARD, sp.ab).label],
     ['라인타공', sp => `${pick(SLAT, sp.sl).label} · ${WALL_LABEL[sp.sp] || '후면'}`],
-    ['조명', sp => sp.light === 'rail' ? '레일등' : (sp.light === 'rail_u' ? '레일등 ㄷ자' : (sp.light === 'center' ? '중앙등만 (요청 시)' : 'COB 2구 4000K'))],
+    ['조명', sp => sp.light === 'rail' ? '레일등' : (sp.light === 'rail_u' ? '레일등 ㄷ자' : 'COB 2구 4000K')],
     ['중앙등', sp => sp.lt === '6500' ? '주광색 6500K' : '주백색 4000K'],
     ['바닥 마루', sp => pick(FLOOR, sp.fl).label],
     ['문 · 경첩', sp => `${(DOORS.find(d => d.v === sp.door) || DOORS[0]).label} · ${sp.hg === 'left' ? '좌경첩' : '우경첩'}`],
@@ -1460,7 +1413,7 @@ function specRows(){
   rows.push({ k:'몰딩', v:mold.label, chg:state.molding !== moldForArtboard(DEFAULTS.artboard), chip:mold.hex, sub:'선택 자재 색 연동 자동' });
   const slatPosLabel = state.slatPos === 'left' ? '좌측' : (state.slatPos === 'right' ? '우측' : '후면');
   rows.push({ k:'라인타공', v:`${s.label} · ${slatPosLabel}` + (s.code ? ` (${s.code})` : '') + (slatFaces() > 1 ? ` · ${WALL_LABEL[state.slat2]} 1면 추가` : ''), chg:(state.slat !== DEFAULTS.slat || (state.slatPos && state.slatPos !== 'back') || slatFaces() > 1), chip:s.hex, sub:`${slatFaces()}면` });
-  rows.push({ k:'조명', v:(state.light === 'rail' ? '레일등' : (state.light === 'rail_u' ? '레일등 ㄷ자 · 경첩 쪽 제외' : (state.light === 'center' ? '중앙등만 (요청 시)' : 'COB 매립등 2구 · 주백색 4000K'))), chg:state.light !== defaultLight(), chip:'', sub:(state.light === 'center' ? '간접등 없이 중앙 LED 1개 · −50,000원' : (state.light === 'rail_u' ? '경첩 쪽 제외 · 400 이격 · 스팟 '+railUPlan().heads+'개' : (state.light === 'rail' ? (railRequired() ? '내부 '+fmt(slatLineLen())+'mm · 자동 레일' : '천장 트랙') : ''))) });
+  rows.push({ k:'조명', v:(state.light === 'rail' ? '레일등' : (state.light === 'rail_u' ? '레일등 ㄷ자 · 경첩 쪽 제외' : 'COB 매립등 2구 · 주백색 4000K')), chg:state.light !== defaultLight(), chip:'', sub:(state.light === 'rail_u' ? '경첩 쪽 제외 · 400 이격 · 스팟 '+railUPlan().heads+'개' : (state.light === 'rail' ? (railRequired() ? '내부 '+fmt(slatLineLen())+'mm · 자동 레일' : '천장 트랙') : '')) });
   rows.push({ k:'중앙등', v:pick(LEDTEMP, state.ledTemp).label, chg:state.ledTemp !== DEFAULTS.ledTemp, chip:pick(LEDTEMP, state.ledTemp).hex, sub:'천장 원형' });
   rows.push({ k:'바닥', v:f.label + (state.floorvib ? ' · 방진·고출력' : ''), chg:(state.floor !== DEFAULTS.floor || state.floorvib), chip:f.hex, sub:'강화마루' });
   rows.push({ k:'문', v:`${d.label} · ${state.hinge === 'right' ? '우경첩' : '좌경첩'} · ${state.model === 'ss' ? '1짝' : '2짝'}`, chg:(state.door !== DEFAULTS.door || state.hinge !== 'right'), chip:'', sub:'시스템도어' });
@@ -1501,8 +1454,6 @@ function estimate(){
   if (state.flame) items.push({ k:'flame', label:'방염 아트보드', amount:OPT_PRICE.flame });
   if (slatFaces() > 1) items.push({ k:'slat', label:'라인타공 추가 1면', amount:OPT_PRICE.slat });
   if (state.light === 'rail_u') items.push({ k:'railu', label:'레일등 ㄷ자', amount:OPT_PRICE.railu });
-  /* 중앙등만 — 간접등을 빼고 중앙 LED 1개로 시공 (요청 시, −50,000원) */
-  if (state.light === 'center') items.push({ k:'centerlight', label:'중앙등만 (요청 시)', amount:-LIGHT_CENTER_SAVE });
   if (state.floorvib && state.model === 'db') items.push({ k:'floorvib', label:'바닥 방진·고출력', amount: floorvibAmount(dim), large: !(dim.w <= 2400 && dim.d <= 2400) });
   const optSum = items.reduce((s, i) => s + i.amount, 0);
   const shipRow = SHIP.find(s => s.v === state.ship) || SHIP[0];
@@ -1520,7 +1471,6 @@ function estimateTotalAt(w, d){
   if (state.flame) sum += OPT_PRICE.flame;
   if (slatFaces() > 1) sum += OPT_PRICE.slat;
   if (state.light === 'rail_u') sum += OPT_PRICE.railu;
-  if (state.light === 'center') sum -= LIGHT_CENTER_SAVE;
   if (state.floorvib && state.model === 'db') sum += floorvibAmount(dim);
   const shipRow = SHIP.find(s => s.v === state.ship) || SHIP[0];
   return sum + shipRow.add;
@@ -1535,8 +1485,6 @@ function optAmountOf(k, dim){
 function syncUI(){
   /* 레일등 ㄷ자(3면)는 짧은 변 2,000mm 이상에서만 — 줄어들었으면 먼저 되돌린다 */
   guardRailU(false);
-  /* 중앙등만은 2,000×2,000 미만 + 레일 비필수에서만 — 커졌으면 풀사양으로 되돌린다 */
-  guardCenterLight(false);
   /* 라인타공 면 내부 2,100mm 이상이면 레일등 필수 */
   enforceLightRule();
   syncPhotoOutHinge();
@@ -1563,13 +1511,11 @@ function syncUI(){
   });
   if ($('#lightNote')) $('#lightNote').textContent = lockRail
     ? '라인타공 면 내부 ' + fmt(slatLineLen()) + 'mm(2,100mm 이상)은 레일등(천장 트랙)으로 시공합니다. COB 매립등은 이 규격에서 선택할 수 없습니다.'
-    : (state.light === 'center'
-        ? '중앙등만 — 간접등(COB·레일) 없이 천장 중앙 LED 1개로 시공합니다. −50,000원, 2,000 × 2,000 미만 규격에서만 고를 수 있습니다.'
-        : (state.light === 'rail'
-            ? '레일등을 선택하셨습니다. COB 매립등 2구(주백색 4000K)로 바꾸실 수 있습니다.'
-            : (state.light === 'rail_u'
-                ? '레일등 ㄷ자 — 문 쪽을 뺀 좌·뒤·우 3면에 벽 안쪽면 400mm 이격으로 3줄을 깝니다. ㄱ자 코너 2개 · 스팟 '+railUPlan().heads+'개 + 중앙등 1구.'
-                : 'COB 매립등 2구를 주백색 4000K로 시공합니다. 원하시면 레일등으로 바꾸실 수 있습니다.')));
+    : (state.light === 'rail'
+        ? '레일등을 선택하셨습니다. COB 매립등 2구(주백색 4000K)로 바꾸실 수 있습니다.'
+        : (state.light === 'rail_u'
+            ? '레일등 ㄷ자 — 문 쪽을 뺀 좌·뒤·우 3면에 벽 안쪽면 400mm 이격으로 3줄을 깝니다. ㄱ자 코너 2개 · 스팟 '+railUPlan().heads+'개 + 중앙등 1구.'
+            : 'COB 매립등 2구를 주백색 4000K로 시공합니다. 원하시면 레일등으로 바꾸실 수 있습니다.'));
   panel.querySelectorAll('[data-preset]').forEach(b => {
     const p = PRESETS.find(x => x.id === b.dataset.preset);
     const on = p && Object.keys(p.set).every(k => state[k] === p.set[k]);
@@ -1800,12 +1746,6 @@ function syncEstimate(){
       el.textContent = `+${fmt(OPT_PRICE.slat)}원`;
       return;
     }
-    if (k === 'centerlight'){
-      el.textContent = railRequired()
-        ? '레일등 필수'
-        : (centerLightAllowed() ? `−${fmt(LIGHT_CENTER_SAVE)}원` : '2,000×2,000 미만');
-      return;
-    }
     const v = OPT_PRICE[k] || 0;
     el.textContent = v ? `+${fmt(v)}원` : '기본 포함';
   });
@@ -1814,7 +1754,7 @@ function syncEstimate(){
     el.textContent = k ? `+${fmt(OPT_PRICE[k])}원` : '기본';
   });
 
-  /* 토글 스위치 상태 — optRow 로 만든 스위치는 여섯 개입니다.
+  /* 토글 스위치 상태 — optRow 로 만든 스위치는 다섯 개입니다.
      project·railu 가 빠져 있어서, 켜면 금액은 오르는데 스위치는 꺼진 모양 그대로였습니다
      (한 번 더 누르면 꺼져서 같은 자리에서 켜짐/꺼짐이 반복됨). 2026-12-09 수정. */
   const sw = {
@@ -1822,31 +1762,14 @@ function syncEstimate(){
     flame: !!state.flame,
     slat2: slatFaces() > 1,
     railu: state.light === 'rail_u',
-    floorvib: !!state.floorvib,
-    centerlight: state.light === 'center'
+    floorvib: !!state.floorvib
   };
   Object.keys(sw).forEach(k => {
     const b = panel.querySelector(`[data-opt-toggle="${k}"]`);
     if (!b) return;
     b.setAttribute('aria-checked', sw[k] ? 'true' : 'false');
-    const off = (k === 'floorvib' && state.model !== 'db') || (k === 'centerlight' && !centerLightAllowed() && state.light !== 'center');
-    b.setAttribute('aria-disabled', off ? 'true' : 'false');
+    b.setAttribute('aria-disabled', (k === 'floorvib' && state.model !== 'db') ? 'true' : 'false');
   });
-  /* 중앙등만 — 2,000×2,000 미만이 아니면 잠그고 이유를 부제에 */
-  {
-    const row = panel.querySelector('[data-opt-toggle="centerlight"]');
-    if (row){
-      const off = !centerLightAllowed();
-      const rowEl = row.closest('.opt-row');
-      if (rowEl) rowEl.classList.toggle('is-off', off && state.light !== 'center');
-      const subEl = panel.querySelector('[data-opt-sub="centerlight"]');
-      if (subEl) subEl.textContent = off
-        ? (railRequired()
-            ? '라인타공 면 내부 2,100mm 이상은 레일등으로 시공합니다'
-            : '2,000 × 2,000 미만에서만 · 간접등 없이 중앙 LED 1개 −50,000원')
-        : '간접등 없이 중앙 LED 1개 · −50,000원';
-    }
-  }
   /* 레일등 ㄷ자 — 짧은 변 2,000mm 미만이면 옵션 줄을 잠그고 이유를 부제에 적는다 */
   const railuOff = !railUAllowed();
   const railuRow = panel.querySelector('[data-opt-toggle="railu"]');
@@ -1975,10 +1898,7 @@ function syncCtaLinks(){
   const sp = simSpec();
   const q = ctaQuoteNode();
   if (!q) return;
-  /* '중앙등만 (요청 시)'은 라이브 견적서에 없는 베타 옵션이라 그때만 베타 견적(quote-beta)으로
-     보냅니다. 그 밖의 조합은 지금처럼 라이브 quote.html 로. */
-  const target = state.light === 'center' ? 'quote-beta.html' : 'quote.html';
-  q.href = target + '?' + simQueryStr(sp);
+  q.href = 'quote.html?' + simQueryStr(sp);
 }
 /* 폰에서 링크 묶음이 옵션 패널로 옮겨졌다가 되돌아올 때마다 다시 맞춥니다
    (configurator-mobile.js 가 옮긴 뒤 'beo:footmoved' 를 보냅니다) */
@@ -2035,7 +1955,7 @@ function updateLegend(){
     <span class="lg"><i style="background:${a.hex}"></i>아트보드 ${a.label}${state.flame ? ' · 방염' : ''}</span>
     <span class="lg"><i style="background:${s.hex}"></i>라인타공 ${s.label}${slatFaces() > 1 ? ' · 2면' : ''}</span>
     <span class="lg"><i style="background:${f.hex}"></i>마루 ${f.label}${state.floorvib ? ' · 방진' : ''}</span>
-    <span class="lg"><i style="background:${state.light === 'rail' || state.light === 'rail_u' ? '#C9CDD1' : '#FFF1DC'}"></i>${state.light === 'rail' ? '레일등' : (state.light === 'rail_u' ? '레일등 ㄷ자' : (state.light === 'center' ? '중앙등만' : 'COB 4000K'))}</span>`;
+    <span class="lg"><i style="background:${state.light === 'rail' || state.light === 'rail_u' ? '#C9CDD1' : '#FFF1DC'}"></i>${state.light === 'rail' ? '레일등' : (state.light === 'rail_u' ? '레일등 ㄷ자' : 'COB 4000K')}</span>`;
 }
 
 /* ---- 사양 텍스트 (복사/전달) ---- */
@@ -2130,7 +2050,6 @@ function leadMemoText(extra){
   if (state.project === 'in') extraOpts.push('프로젝트창 포함');
   if (slatFaces() > 1) extraOpts.push(`라인타공 추가 1면 (${WALL_LABEL[state.slat2]})`);
   if (state.light === 'rail_u') extraOpts.push('레일등 ㄷ자');
-  if (state.light === 'center') extraOpts.push('중앙등만 (요청 시) −50,000원');
   lines.push('[추가 옵션] ' + (extraOpts.join(' · ') || '없음'));
   if (state.flame) lines.push('[방염 자재] 방염 아트보드 (＋' + fmt(OPT_PRICE.flame) + '원)');
   if (state.floorvib && state.model === 'db') lines.push('[바닥 방진·고출력] ＋' + fmt(floorvibAmount({ w: state.w, d: state.d })) + '원');
@@ -4707,10 +4626,6 @@ function lightLayout(slatName){
   group.position.set(d.pos[0], 0, d.pos[2]).addScaledVector(wallInward(slatName), d.zIn);
   group.rotation.y = d.rotY;
   group.updateMatrixWorld(true);
-  if (state.light === 'center'){
-    /* 중앙등만 — 간접등(COB·레일) 없이 천장 중앙 LED 하나만. 천장에 구멍도 뚫지 않는다. */
-    return { mode:'center', group, w, cobHoles: [], cobs: [] };
-  }
   if (state.light === 'rail'){
     /* 레일 길이는 도면(blueprint)과 같은 값 — 내부 길이로 1m/1.5m/2m 자동, 내부보다 길면 축소 */
     const railLen = railLenMM() / 1000;
@@ -4808,38 +4723,6 @@ function buildLights(plan){  const w = plan.w;
 
   const warm = lightColor();
   const tempK = 4000;
-
-  if (plan.mode === 'center'){
-    /* --- 중앙 원형 LED 하나 + 그 아래를 넓게 비추는 확산 스팟 --- */
-    const led = buildRoundLed();
-    led.position.set(0, H, 0);
-    booth.add(led);
-    parts.led = led;
-
-    const wp = new THREE.Vector3(0, H - 0.07, 0);
-    const sp = new THREE.SpotLight(warm, TUNE.cob * 2.1, 6.4, 1.24, 1.0, 2);
-    sp.position.copy(wp);
-    sp.target.position.set(0, 0.92, 0);
-    scene.add(sp.target);
-    booth.add(sp);
-
-    /* 바닥 중앙 은은한 빛 웅덩이 — 두 COB를 넣었을 때와 비슷한 밝기로 */
-    const pool = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.5, 1.5),
-      new THREE.MeshBasicMaterial({
-        map: glowTexture(), color: lightGlowColor(), transparent: true,
-        blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.034
-      })
-    );
-    pool.rotation.x = -Math.PI / 2;
-    pool.position.set(0, 0.004, 0);
-    pool.renderOrder = 2;
-    group.add(pool);
-
-    parts.lightAnchor = new THREE.Vector3(0, H - 0.09, 0);
-    parts.lightTemp = tempK;
-    return;
-  }
 
   if (plan.mode === 'rail_u'){
     /* --- 레일등 ㄷ자 : 3줄 트랙 + ㄱ자 코너 2 + 스팟 헤드 + 중앙 원형 LED --- */
@@ -6036,7 +5919,7 @@ function buildHotspots(walls, slatName, doorName, perp, winWall, winOpen){
     addHotspot(new THREE.Vector3(0, 0.10, 0), '바닥 방진', 'in');
   }
   if (parts.lightAnchor){
-    addHotspot(parts.lightAnchor.clone(), state.light === 'rail' ? '레일등' : (state.light === 'rail_u' ? '레일등 ㄷ자' : (state.light === 'center' ? '중앙등만' : 'COB 매립등')), 'in');
+    addHotspot(parts.lightAnchor.clone(), state.light === 'rail' ? '레일등' : (state.light === 'rail_u' ? '레일등 ㄷ자' : 'COB 매립등'), 'in');
   }
   const dw = walls[doorName];
   if (dw){
@@ -6792,9 +6675,9 @@ function renderPhotoStage(){
       cx.drawImage(im, 0, 0, photoCache.w, photoCache.h);
       return cx.getImageData(0, 0, photoCache.w, photoCache.h).data;
     };
-    /* nocob 패치: 레일등·중앙등만일 때는 원본 COB 지우기 + 타공판 다시 얹기,
+    /* nocob 패치: 레일등일 때는 원본 COB 지우기 + 타공판 다시 얹기,
        매립등 + 클린 화이트일 때는 후면 타공판을 화이트로만 다시 얹는다 */
-    const noIndirectLight = (state.light === 'rail' || state.light === 'center');
+    const noIndirectLight = (state.light === 'rail');
     const nocob = (noIndirectLight || whiteSlat) ? toData(srcNocob) : null;
     const sideL = (slatPos === 'left') ? toData(srcSideL) : null;
     const sideR = (slatPos === 'right') ? toData(srcSideR) : null;
