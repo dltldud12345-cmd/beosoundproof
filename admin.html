@@ -1718,9 +1718,9 @@
   /* 진행 단계 — 화면표시 5단계 ↔ DB status(new/contacted/done) 안전 매핑 */
   var STAGES = [
     { v: "new",      label: "신규",        db: "new" },
-    { v: "talk",     label: "상담중",      db: "contacted" },
+    { v: "talk",     label: "상담 중",      db: "contacted" },
     { v: "deposit",  label: "계약금 입금",  db: "contacted" },
-    { v: "reserved", label: "예약중",      db: "contacted" },
+    { v: "reserved", label: "예약 중",      db: "contacted" },
     { v: "done",     label: "설치 완료",    db: "done" }
   ];
   var STAGE_BY_V = {};
@@ -4899,7 +4899,7 @@ function openContractModal(q){
         var id = b.getAttribute("data-qundone");
         b.disabled = true;
         Promise.resolve(saveStage(id, "reserved")).then(function(){
-          toast("설치 완료를 예약중으로 되돌렸습니다");
+          toast("설치 완료를 예약 중으로 되돌렸습니다");
           loadAll();
         }).catch(function(err){ alert(err.message); b.disabled = false; });
       });
@@ -5236,7 +5236,7 @@ function openContractModal(q){
       + '    <button type="button" class="abtn" data-qdoc="' + esc(q.id) + '">📄 견적서 · 계약서</button>'
       + '  </div>'
       + '  <div class="qacts">'
-      + (st === "done" ? '<button type="button" class="abtn undo" data-qundone="' + esc(q.id) + '">↩️ 완료 취소 (예약중으로)</button>' : '')
+      + (st === "done" ? '<button type="button" class="abtn undo" data-qundone="' + esc(q.id) + '">↩️ 완료 취소 (예약 중으로)</button>' : '')
       + (st !== "done" ? '<button type="button" class="abtn done" data-qdone="' + esc(q.id) + '">✅ 설치 완료</button>' : '')
       + '    <button type="button" class="abtn danger" data-qdel="' + esc(q.id) + '">삭제</button>'
       + '  </div>'
@@ -5440,7 +5440,7 @@ function openContractModal(q){
         var id = b.getAttribute("data-qundone");
         b.disabled = true;
         Promise.resolve(saveStage(id, "reserved")).then(function(){
-          toast("설치 완료를 예약중으로 되돌렸습니다 — 금액·설치일을 다시 수정할 수 있습니다");
+          toast("설치 완료를 예약 중으로 되돌렸습니다 — 금액·설치일을 다시 수정할 수 있습니다");
           loadAll();
         }).catch(function(err){ alert(err.message); b.disabled = false; });
       });
