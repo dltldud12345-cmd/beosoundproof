@@ -3000,6 +3000,7 @@ function sheetPlan(m){
     return {horiz:true, x:ox+d0, y:y0, w:len, h:tIn};
   };
   let innerDoorGeo = null;
+  let innerArc = null;                   // 안쪽 문 여닫이 호가 차지하는 사각형 — 가운데 안내문 자리 계산용
   const pendingDoorCellLabels = [];      // 안쪽 문 칸 숫자 — 해치 위에 마지막에 올린다
   innerList.forEach(inf=>{
     const rects = [];
@@ -3074,6 +3075,11 @@ function sheetPlan(m){
     s += P(`M ${n(F[0])} ${n(F[1])} A ${n(R0)} ${n(R0)} 0 0 ${cross>0?1:0} ${n(tip[0])} ${n(tip[1])}`,
            {stroke:'#7FA79E',sw:0.75,dash:'3 2'});
     s += C(H[0],H[1],2.1,{fill:'#fff',stroke:INNER,sw:1.0});
+    /* 여닫이 호의 사각 경계 — 90° 호는 경첩·문틀 시작·문짝 끝 세 점의 사각형 안에 다 들어간다 */
+    innerArc = {
+      x0: Math.min(H[0],F[0],tip[0]) - 5, x1: Math.max(H[0],F[0],tip[0]) + 5,
+      y0: Math.min(H[1],F[1],tip[1]) - 5, y1: Math.max(H[1],F[1],tip[1]) + 5
+    };
     const innerHinge = hingeName(m.doorHinge==='left' ? 'right' : 'left');   /* 안에서 본 경첩 */
     const leafLbl = innerHinge + ' · 안으로 열림';
     /* 라인타공 면이 문 면이면 안쪽 문짝 라벨이 타공 라벨과 겹친다 —
@@ -3421,12 +3427,64 @@ function sheetPlan(m){
   /* 내부 실사용 내경 — 정중앙은 중앙등 기호 자리라 비우고, 문 면·COB 면을 피한 쪽으로 내린다.
      주 수치는 내부 아트보드 9T(양쪽 18)까지 뺀 실제 마감 내경, 아래에 액자틀 기준을 병기한다. */
   const ctrX = ox+pw/2, ctrY = oy+ph/2;
-  const wmX = ctrX;
-  const wmY = ctrY + ph*((m.lineFace==='front') ? -0.22 : 0.22);
-  s += T(wmX, wmY-13, '실사용 내경 (내부 아트보드 9T 포함)', {size:6.4, anchor:'middle', fill:'#BDB6A7', ls:'0.10em'});
-  s += T(wmX, wmY+3, artW+' × '+artD, {size:14.5, weight:800, anchor:'middle', fill:'#D3CCBD', ls:'0.02em'});
-  s += T(wmX, wmY+17, '액자틀 기준 '+clearW+' × '+clearD+' ㎜', {size:6.6, weight:700, anchor:'middle', fill:'#C6BFB0', ls:'0.01em'});
-  s += T(wmX, wmY+27, (hasInner? '벽체 '+(m.grade==='double'?'220×4면 (외벽110+공기층30+내벽80)':'220 '+(m.sideName[m.dblFaces[0]]||'문 면'))+' · ' : '') + '9T×2 = 18 차감' + (m.notch.on? ' · 코너 '+m.notch.cw+'×'+m.notch.cd+' 따냄':''), {size:6.2, anchor:'middle', fill:'#C6BFB0'});
+  const noteA = '실사용 내경 (내부 아트보드 9T 포함)';
+  const noteB = artW+' × '+artD;
+  const noteC = '액자틀 기준 '+clearW+' × '+clearD+' ㎜';
+  const noteD = (hasInner? '벽체 '+(m.grade==='double'?'220×4면 (외벽110+공기층30+내벽80)':'220 '+(m.sideName[m.dblFaces[0]]||'문 면'))+' · ' : '') + '9T×2 = 18 차감' + (m.notch.on? ' · 코너 '+m.notch.cw+'×'+m.notch.cd+' 따냄':'');
+  /* 안내문 네 줄이 차지하는 폭 어림(한글 1.0em · 숫자·영문 0.56em + 자간) — 겹침 판정에만 쓴다 */
+  const estW = (txt, size, ls) => {
+    let w = 0;
+    for(const ch of String(txt)) w += (/[가-힣ㄱ-ㅣ]/.test(ch) ? 1.0 : (ch === ' ' ? 0.34 : 0.56)) * size;
+    return w + String(txt).length * size * (parseFloat(ls || 0) || 0);
+  };
+  const noteHW = Math.max(40, Math.max(
+    estW(noteA,6.4,'0.10em'), estW(noteB,14.5,'0.02em'),
+    estW(noteC,6.6,'0.01em'), estW(noteD,6.2)) / 2 + 7);
+  const dyDef = ph*((m.lineFace==='front') ? -0.22 : 0.22);   /* 타공면 반대쪽 기본 자리 */
+  let wmX = ctrX;
+  let wmY = ctrY + dyDef;
+  /* 더블·플러스의 안쪽 문 회전호가 안내문을 지나가면(레이첼 검수 2026-12-10) 비켜 놓는다.
+     피해야 할 자리 = 안쪽 문 회전호 · 중앙등 기호 · 타공면 쪽 주기(라인타공·COB 라벨) 띠.
+     그 자리를 모두 피하면서 기본 자리에서 가장 가까운 곳을 고른다(가로 이동을 먼저). */
+  if(innerArc){
+    const halfH = 26;
+    const strip = (()=>{                       /* 타공면에서 0.22 깊이까지는 주기·라벨이 산다 */
+      const t = ph*0.22;
+      if(m.lineFace==='back')  return {x0:ox-2, x1:ox+pw+2, y0:oy-2,       y1:oy+t};
+      if(m.lineFace==='front') return {x0:ox-2, x1:ox+pw+2, y0:oy+ph-t,    y1:oy+ph+2};
+      if(m.lineFace==='left')  return {x0:ox-2,      x1:ox+t,    y0:oy-2, y1:oy+ph+2};
+      return {x0:ox+pw-t, x1:ox+pw+2, y0:oy-2, y1:oy+ph+2};
+    })();
+    const boxes = [innerArc, strip, {x0:ctrX-22, x1:ctrX+22, y0:ctrY-22, y1:ctrY+22}];
+    /* 안내문은 벽체 안쪽(클리어) 안에만 둔다 — 외경 끝에 붙이면 벽 해치에 글자가 걸린다 */
+    const ix0 = ox + innerInset('left'), ix1 = ox + pw - innerInset('right');
+    const iy0 = oy + innerInset('back'), iy1 = oy + ph - innerInset('front');
+    const free = (x,y) => {
+      if(!(x-noteHW > ix0+5 && x+noteHW < ix1-5 && y-halfH > iy0+5 && y+halfH < iy1-5)) return false;
+      for(const b of boxes){
+        if(!(x+noteHW < b.x0 || x-noteHW > b.x1 || y+halfH < b.y0 || y-halfH > b.y1)) return false;
+      }
+      return true;
+    };
+    if(!free(wmX,wmY)){
+      let best = null, bestS = Infinity;
+      const step = Math.max(4, Math.round(Math.min(pw,ph)/48));
+      const nx = Math.floor(pw*0.34/step), ny = Math.floor(ph*0.46/step);
+      for(let ix=-nx; ix<=nx; ix++){
+        for(let iy=-ny; iy<=ny; iy++){
+          const dx = ix*step, dy = dyDef + iy*step, x = ctrX+dx, y = ctrY+dy;
+          if(!free(x,y)) continue;
+          const dist = dx*dx + (dy-dyDef)*(dy-dyDef)*2.56;   /* 기본 높이를 지키고 가로로 먼저 */
+          if(dist < bestS){ bestS = dist; best = [x,y]; }
+        }
+      }
+      if(best){ wmX = best[0]; wmY = best[1]; }
+    }
+  }
+  s += T(wmX, wmY-13, noteA, {size:6.4, anchor:'middle', fill:'#BDB6A7', ls:'0.10em'});
+  s += T(wmX, wmY+3, noteB, {size:14.5, weight:800, anchor:'middle', fill:'#D3CCBD', ls:'0.02em'});
+  s += T(wmX, wmY+17, noteC, {size:6.6, weight:700, anchor:'middle', fill:'#C6BFB0', ls:'0.01em'});
+  s += T(wmX, wmY+27, noteD, {size:6.2, anchor:'middle', fill:'#C6BFB0'});
 
   /* ── 코너 기둥(따내기) — 그 코너를 ㄱ자로 비우고 기둥 자리를 표시 ── */
   if(m.notch.on){
@@ -7703,7 +7761,8 @@ function summaryHTML(m){
     ['현장', ((m.inp.site || '').trim() || '현장명 미입력')],
     ['외경 · 층고', m.W + ' × ' + m.D + ' × ' + m.H],
     ['등급 · 도어', m.gradeName + ' · 도어 ' + m.doorCount + '짝'],
-    ['문', m.dw + ' × ' + m.dh + ' · ' + m.sideName[m.doorSide] + ' ' + alignTxt + ' · ' + hingeTxt],
+    ['문', m.dw + ' × ' + m.dh + ' · ' + m.sideName[m.doorSide] + ' ' + alignTxt + ' · ' + hingeTxt
+      + ((m.doorPos !== null && m.doorPos !== undefined) ? ' · 실측 자리 ' + Math.round(m.doorPos).toLocaleString('ko-KR') + ' ㎜' : '')],
     ['시창', winTxt],
     ['타공 · 조명', m.sideName[m.lineFace] + ' · ' + lightTxt],
     ['마감', (m.inp.bbColor || '연베이지') + ' / ' + (m.inp.slatColor || '내추럴 오크') + ' / ' + (m.inp.floorColor || '멜로우 오크')],
@@ -7915,16 +7974,18 @@ function render(){
   // verify
   $('#verify').innerHTML = verifyHTML(m);
 
-  /* 모바일 상세 설정 버튼 — 지금 규격을 한 줄로 보여 준다 */
+  /* 모바일 상세 설정 버튼 — 지금 규격을 한 줄로 보여 준다.
+     방 꽉 채우기에서 온 실측 문 자리도 여기에 적는다(접힌 채 도착해도 보이게 — 레이첼 검수 2026-12-10). */
+  const hasDoorPos = (m.doorPos !== null && m.doorPos !== undefined);
+  const doorPosTxt = hasDoorPos ? ' · 실측 자리 ' + Math.round(m.doorPos).toLocaleString('ko-KR') : '';
   const pSum = $('#panelSum');
-  if(pSum) pSum.textContent = m.W+'×'+m.D+'×'+m.H+' · '+m.gradeName+' · 문 '+m.sideName[m.doorSide];
+  if(pSum) pSum.textContent = m.W+'×'+m.D+'×'+m.H+' · '+m.gradeName+' · 문 '+m.sideName[m.doorSide] + doorPosTxt;
 
   /* 방 꽉 채우기에서 실측 문 자리가 넘어온 경우 — 3단 정렬 대신 그 자리로 그렸다고 알린다 */
   const dpNote = $('#doorPosNote');
   if(dpNote){
-    const has = (m.doorPos !== null && m.doorPos !== undefined);
-    dpNote.hidden = !has;
-    if(has) dpNote.innerHTML = '실측 문 자리 <b>' + Math.round(m.doorPos).toLocaleString('ko-KR') + ' ㎜</b> (부스 왼쪽 끝 → 문 왼쪽)로 그렸습니다 — 방 꽉 채우기에서 넘어온 값';
+    dpNote.hidden = !hasDoorPos;
+    if(hasDoorPos) dpNote.innerHTML = '실측 문 자리 <b>' + Math.round(m.doorPos).toLocaleString('ko-KR') + ' ㎜</b> (부스 왼쪽 끝 → 문 왼쪽)로 그렸습니다 — 방 꽉 채우기에서 넘어온 값';
   }
 
   // persist — 실측 문 자리는 URL로만 넘기고 기기 저장에는 남기지 않는다(다음 기본 도면이 밀리지 않게)
@@ -7979,6 +8040,10 @@ function syncURL(inp){
     q.set('ws', inp.winSpec); q.set('wc', inp.winCount); q.set('wn', inp.winSide);
     if(inp.winCenter!==null && inp.winCenter!==undefined && inp.winCenter!=='') q.set('wp', Math.round(inp.winCenter));
   }
+  /* 현장명 — 기기 저장값에는 남기지 않지만(다음 기본 도면이 밀리지 않게), 새로고침해도
+     표제란 PROJECT·현장이 비지 않도록 주소에는 그대로 남긴다 (레이첼 검수 2026-12-10). */
+  const siteQ = String(inp.site || '').trim();
+  if(siteQ) q.set('site', siteQ.slice(0, 40));
   /* 마감·조명 사양 — 시뮬레이터와 같은 키 이름으로 맞춰 둔다 */
   if(inp.bbColor)    q.set('bb', inp.bbColor);
   if(inp.slatColor)  q.set('sl', inp.slatColor);
