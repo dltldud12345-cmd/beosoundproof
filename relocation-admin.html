@@ -98,7 +98,7 @@
 
   /* KPI & Controls */
   .kpi-row{
-    display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px;
+    display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-bottom:12px;
   }
   .kpi{
     background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 12px 11px;
@@ -279,7 +279,7 @@
     .topbar-in{flex-wrap:wrap;row-gap:8px}
     .brand{flex:1 1 auto;flex-wrap:wrap;row-gap:4px}
     .top-actions{margin-left:auto}
-    .kpi-row{grid-template-columns:repeat(2,1fr)}
+    .kpi-row{grid-template-columns:repeat(3,minmax(0,1fr))}
     .spec-grid{grid-template-columns:repeat(2,1fr)}
     .route{grid-template-columns:1fr;gap:6px}
     .rarrow{display:none}
@@ -335,9 +335,9 @@
   /* 진행 단계 — 화면 5단계 ↔ DB status(new/contacted/done) 매핑 */
   var STAGES = [
     { v: "new",      label: "신규",       db: "new" },
-    { v: "talk",     label: "상담중",     db: "contacted" },
+    { v: "talk",     label: "상담 중",    db: "contacted" },
     { v: "deposit",  label: "계약금 입금", db: "contacted" },
-    { v: "reserved", label: "예약중",     db: "contacted" },
+    { v: "reserved", label: "예약 중",    db: "contacted" },
     { v: "done",     label: "설치 완료",   db: "done" }
   ];
   var STAGE_BY_V = {};
@@ -360,7 +360,7 @@
     if (p.stage && STAGE_BY_V[p.stage]) return p.stage;
     var tag = parseMemo(q.memo).stage;
     if (tag){
-      var hit = STAGES.filter(function(s){ return s.label === tag; })[0];
+      var hit = STAGES.filter(function(s){ return s.label.replace(/\s/g, "") === String(tag).replace(/\s/g, ""); })[0];
       if (hit) return hit.v;
     }
     if ((q.status || "new") === "done") return "done";

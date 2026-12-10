@@ -537,7 +537,7 @@
     if (p.stage && STAGE_BY_V[p.stage]) return p.stage;
     var tag = parseMemo(q.memo).stage;
     if (tag){
-      var hit = STAGES.filter(function(s){ return s.label === tag; })[0];
+      var hit = STAGES.filter(function(s){ return s.label.replace(/\s/g, "") === String(tag).replace(/\s/g, ""); })[0];
       if (hit) return hit.v;
     }
     if ((q.status || "new") === "done") return "done";
@@ -1338,6 +1338,10 @@
     var clr = document.getElementById("q-clr");
     if (clr) clr.addEventListener("click", function(){ state.query = ""; render(); });
 
+    /* render()마다 bind()가 불리므로 app 위임 리스너는 한 번만 등록한다.
+       중복 등록되면 단계 카드 클릭이 여러 번 토글돼 선택 표시가 안 움직인다. */
+    if (bind.done) return;
+    bind.done = true;
     app.addEventListener("click", function(e){
       var t = e.target.closest ? e.target.closest("[data-kpi],[data-toggle],[data-copy],[data-more],[data-copy-delay]") : null;
       if (!t) return;
