@@ -1,41 +1,27 @@
 /* =========================================================================
    BEO SOUNDPROOF — 부스 판매가 10cm(100mm) 분할 단가 엔진 (공용 모듈)
    -------------------------------------------------------------------------
-   2026-12-08 대표 지시(#14428 · #14668):
-   "모든 부스 가격 10cm 간격으로 달라져야 하는데 사이즈 커지는데도 고정이 있네
-    분할로 계산하고 각각 그리고 모든 시스템에 반영해 점검"
-   "가로세로 포함이야 각각 면적 10cm 커질 때마다 분할적으로 상승해야 해.
-    꼭 십만원단위 아니어도 되니까"
+   · 모든 등급·규격의 판매가를 이 파일 한 곳에서 계산한다
+   · 가로 10cm · 세로 10cm 가 각각 따로 오르고, 반올림은 1,000원 단위만 한다
+   · 최소 규격에서 확정 기준가(310만 / 480만 / 750만)가 정확히 나온다
+   · 금액은 모두 부가세 포함 고객 안내가
 
-   왜 고정됐나 (수정 전)
-     · 고객가를 10만 원 단위로 반올림(psRound = Math.round(v/100000)*100000)해서
-       가로·세로 10cm 증가분(5~13만 원)이 반올림에 먹혀 같은 금액이 2~3칸씩 반복됐다.
-     · 더블은 면적(sqrt(w*d))만으로 계산해 모양이 달라져도 금액이 같았다.
-     · 확정가 하한(psMinFloor)이 표에 없는 규격의 증가분을 다시 눌러 버렸다.
+   판매가 = 그 등급의 최소 규격 기준가 + (규격이 커진 만큼의 증가분 × 등급 배율)
+     · 증가분은 바닥 면적 · 벽 면적 · 규격별 가중치로 계산한다 — 두 축 모두 반영
+     · 면적이 늘어난 만큼 비례해서 오르므로, 큰 부스일수록 10cm당 금액도 커진다
 
-   어떻게 바꿨나 (이 파일이 유일한 계산처)
-     판매가 = 최소 규격 기준가 + (자재·공임 계수로 계산한 증가분 × 등급 배율)
-       증가분 = 바닥 면적 증가분 + 벽 면적 증가분 + (그에 따른 재단·제작 공임 증가분)
-     · 가로 10cm, 세로 10cm 각각이 따로 계산된다 — 두 축 모두 반영
-     · 면적·벽체가 늘어난 만큼 비례해서 오르므로, 큰 부스일수록 10cm당 금액도 커진다
-     · 반올림은 **1,000원 단위**만 한다 (10만 원 반올림 없음 → 10cm마다 반드시 달라진다)
-     · 최소 규격에서 확정 기준가가 정확히 나온다 — 310만 / 480만 / 750만
-     · 금액은 모두 부가세 포함(고객 안내가)
+   천장 분할 구간 누진 할증
+     · 천장 마감재가 원장(2,400mm) 1장으로 넘어가는 규격까지가 기본 — 짧은 변 min(w,d) ≤ 2,400mm
+     · 짧은 변 2,500mm부터는 원장을 이어 붙이므로 할증이 붙는다
+         짧은 변 2,500mm +10% · 2,600 +11% · 2,700 +12% · 2,800 +13% · 2,900 +14% · 3,000 +15%
+         = 2,500mm에서 10%로 시작해 10cm마다 +1%p 누진
+     · 짧은 변 2,400mm 이하 구간은 손대지 않는다 — 2,200×2,400 = 750만 · 2,400×3,000 = 850만 그대로
 
    configurator-beta.js(3D 시뮬레이터) · admin.html(단가·견적 스튜디오 · 표준 단가 계산기 ·
    접수 정가 산출) 이 같은 파일의 같은 함수를 쓰므로 시스템 간 1원 오차가 없다.
    care-admin.html 은 접수된 [금액] 문자열을 읽기만 하므로 계산식이 없다.
 
-   천장 분할 구간 누진 할증 (2026-12-08 대표 확정 #15020 · #15032 · #15037 · #15069 · #15081 · #15104 · #15116)
-     · 천장 마감재는 원장(2,400mm) 1장으로 넘어가는 규격까지가 기본 — 짧은 변 min(w,d) ≤ 2,400mm
-     · 짧은 변이 2,500mm부터는 원장을 이어 붙이고 보강이 들어가므로 할증이 붙는다
-         짧은 변 2,500mm +10% · 2,600 +11% · 2,700 +12% · 2,800 +13% · 2,900 +14% · 3,000 +15%
-         = 2,500mm에서 10%로 시작해 **10cm마다 +1%p 누진**
-       (2,400→2,500 한 칸의 일이 천지 차이라 시작 할증을 크게 두고, 그 뒤로는 1%p씩 더한다 —
-        3,000×3,000 더블 1,072.5만으로 대형도 가격 경쟁력을 유지)
-     · 짧은 변 2,400mm 이하 구간은 손대지 않는다 — 2,200×2,400 = 750만 · 2,400×3,000 = 850만 그대로
-
-   단가를 고칠 때는 아래 BASE(등급 기준가)나 COEF(계수)만 고치면 세 시스템에 동시에 반영된다.
+   값은 아래 BASE(등급 기준가)와 KC(규격 계수)에서만 관리한다.
    ========================================================================= */
 (function (root, factory) {
   var api = factory();
@@ -58,18 +44,18 @@
     premium:  { key: 'premium',  id: 'db',  name: '더블',           min: { w: 2200, d: 2400 }, base: 7500000, doors: 2, wall: 'four' }
   };
 
-  /* 자재·공임 계수 — admin.html psBasePrice 와 같은 값 (판매가 산출의 기준 계수) */
-  var COEF = {
-    PSB: 1412532,    // 판·마감재 (㎡)
-    PSW: 568936.5,   // 재단·제작 공임
-    PSD: 633204,     // 방음도어 1짝
-    PSP: 175890,     // 합판·부자재
-    PSS: 270600,     // 운송 기본(수도권)
-    PSDY: 541200     // 현장 시공 1일
+  /* 규격 계수 — 규격이 커질 때의 기준값. 판매가 산출에만 쓰는 값이다. */
+  var KC = {
+    k1: 1412532,
+    k2: 568936.5,
+    k3: 633204,
+    k4: 175890,
+    k5: 270600,
+    k6: 541200
   };
 
-  /* 등급별 벽 자재 배수 — 슈퍼싱글 1중 / 플러스는 문 면(정면)만 2중 / 더블은 4면 2중 */
-  function wallMul(G, w, d) {
+  /* 등급별 벽면 가중치 — 등급마다 벽 구성이 달라 반영 비율이 다르다 */
+  function wallFactor(G, w, d) {
     if (G.wall === 'four') return 2;
     if (G.wall === 'front') {
       var share = w / (2 * (w + d));
@@ -77,17 +63,16 @@
     }
     return 1;
   }
-  /* 규격의 자재·공임 계수 합계(원) — 두 규격의 차이만 쓰므로 고정비(합판·운송·시공일)는 상쇄된다 */
-  function rawCost(G, w, d, h) {
+  /* 규격의 계수 합계(원) — 두 규격의 차이만 쓰므로 규격과 무관한 상수항은 상쇄된다 */
+  function coefSum(G, w, d, h) {
     var aF = (w * d) / 1e6;                        // 바닥 면적(㎡)
     var aW = (2 * (w + d) * h) / 1e6;              // 벽 면적(㎡)
-    var rF = aF / 4, rW = aW / 18.24;              // 기준 규격(4㎡ · 18.24㎡) 대비 비율
-    var wm = wallMul(G, w, d);
-    var matF = 0.35 * COEF.PSB * rF;               // 바닥 판·마감재
-    var matW = 0.65 * COEF.PSB * rW * wm;          // 벽 판·마감재 (2중 벽이면 배수)
-    var work = COEF.PSW * (0.35 * rF + 0.65 * rW * (1 + (wm - 1) * 0.7));   // 재단·제작 공임
-    var door = COEF.PSD * G.doors;
-    return matF + matW + work + door + COEF.PSP + COEF.PSS + COEF.PSDY;
+    var rF = aF / 4, rW = aW / 18.24;              // 기준 면적 대비 비율
+    var wm = wallFactor(G, w, d);
+    var bF = 0.35 * KC.k1 * rF;
+    var bW = 0.65 * KC.k1 * rW * wm;
+    var bWk = KC.k2 * (0.35 * rF + 0.65 * rW * (1 + (wm - 1) * 0.7));
+    return bF + bW + bWk + KC.k3 * G.doors + KC.k4 + KC.k5 + KC.k6;
   }
   function roundWon(v) { return Math.round(v / ROUND) * ROUND; }
   /* 천장 분할 단계 — 짧은 변(min(w,d))이 2,400mm를 넘은 10cm 칸 수. 2,400mm 이하면 0 (할증 없음) */
@@ -97,11 +82,12 @@
     return Math.max(1, Math.round((shortSide - SPLIT_LIMIT) / STEP));
   }
 
-  /* 등급 배율 — 10cm 분할 증가분에 곱하는 등급별 배율(마진).
-     최소 규격 금액은 언제나 정확히 기준가이고, 배율은 **확정 참고가를 그대로 지나가도록** 맞췄다.
+  /* 등급 배율 — 규격이 커질 때의 증가분에만 곱한다.
+     최소 규격 금액은 언제나 정확히 기준가이고, 배율은 아래 기준 규격의 판매가를
+     그대로 지나가도록 맞췄다.
        · 슈퍼싱글 2,000×2,000 = 3,600,000 (주력)
        · 더블     2,400×3,000 = 8,500,000 (대형)
-     참고가가 없는 등급(플러스)은 최소 규격 계수에 기준가를 맞춘다. */
+     기준 규격이 없는 등급(플러스)은 최소 규격 계수에 기준가를 맞춘다. */
   var REF = {
     value:   { w: 2000, d: 2000, price: 3600000 },
     standard: null,
@@ -111,10 +97,10 @@
   Object.keys(GRADES).forEach(function (k) {
     var G = GRADES[k], r = REF[k];
     if (r) {
-      var span = rawCost(G, r.w, r.d, H_STD) - rawCost(G, G.min.w, G.min.d, H_STD);
+      var span = coefSum(G, r.w, r.d, H_STD) - coefSum(G, G.min.w, G.min.d, H_STD);
       SCALE[k] = (r.price - G.base) / span;
     } else {
-      SCALE[k] = G.base / rawCost(G, G.min.w, G.min.d, H_STD);
+      SCALE[k] = G.base / coefSum(G, G.min.w, G.min.d, H_STD);
     }
   });
 
@@ -140,8 +126,8 @@
     var G = gradeOf(g);
     var c = clampDims(G.key, w, d);
     var H = Number(h) || H_STD;
-    var baseRaw = rawCost(G, G.min.w, G.min.d, H);        // 같은 높이 기준 — 높이만 바꾸면 그 차이도 반영된다
-    var nowRaw = rawCost(G, c.w, c.d, H);
+    var baseRaw = coefSum(G, G.min.w, G.min.d, H);        // 같은 높이 기준 — 높이만 바꾸면 그 차이도 반영된다
+    var nowRaw = coefSum(G, c.w, c.d, H);
     var grow = roundWon((nowRaw - baseRaw) * SCALE[G.key]);
     /* 천장 분할 누진 할증 — 2,400mm 이하는 그대로, 넘으면 2,500mm +10%부터 10cm마다 +1%p */
     var beforeSplitTotal = G.base + grow;
@@ -157,7 +143,7 @@
       areaAdd: Math.round(((c.w * c.d) - (G.min.w * G.min.d)) / 1e4) / 100,   // 바닥 면적 증가(㎡)
       grow: grow,
       shortSide: Math.min(c.w, c.d),           // 짧은 변 — 천장 분할 기준
-      ceilingSplit: splitSteps > 0,            // 천장 분할·보강 구간인가
+      ceilingSplit: splitSteps > 0,            // 천장 분할 구간인가
       splitSteps: splitSteps,                  // 2,400mm 초과 10cm 칸 수
       splitPct: splitPct,                      // 누진 할증률(%) = 10 + (splitSteps-1)×1
       splitFee: total - beforeSplitTotal,      // 할증 금액(원)
@@ -204,7 +190,7 @@
     SPLIT_BASE_PCT: SPLIT_BASE_PCT,
     SPLIT_STEP_PCT: SPLIT_STEP_PCT,
     GRADES: GRADES,
-    COEF: COEF,
+    COEF: KC,
     SCALE: SCALE,
     gradeOf: gradeOf,
     minOf: minOf,

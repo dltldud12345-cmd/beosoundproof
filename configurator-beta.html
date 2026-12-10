@@ -66,7 +66,7 @@
 }
 </script>
 <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon-96.png?v=3">
-<link rel="stylesheet" href="assets/configurator-beta.css?v=20261210h">
+<link rel="stylesheet" href="assets/configurator-beta.css?v=20261210i">
 <link rel="stylesheet" href="assets/atelier-config.css?v=20261210m">
 <!-- 3D 엔진을 본 스크립트와 **병렬로** 받습니다 (2026-12-07 3회차 모바일 초기 로딩).
      기존에는 모듈 그래프를 따라 본 JS를 받고 파싱한 뒤에야 three.js 요청이 나가
@@ -292,7 +292,9 @@
         </label>
       </div>
       <label>추가로 알려주실 내용<textarea id="leadMemo" rows="2" placeholder="층수 · 엘리베이터 · 희망 시기 등"></textarea></label>
-      <label class="lead-chk"><input id="leadAgree" type="checkbox"> 개인정보 수집·이용에 동의합니다. <span>(상담 목적으로만 사용)</span></label>
+      <!-- 허니팟 — 화면에 보이지 않는 칸. 여기가 채워지면 사람이 아니므로 조용히 차단한다 (2026-12-10) -->
+      <div class="lead-hp" aria-hidden="true"><input id="leadHp" type="text" tabindex="-1" autocomplete="off" name="beo_ref"></div>
+      <label class="lead-chk"><input id="leadAgree" type="checkbox"> <span class="chk-tx"><b>개인정보 수집·이용에 동의합니다.</b> <span>(상담 목적으로만 사용)</span><br><a class="agree-t" href="terms.html" target="_blank" rel="noopener">이용약관</a> 및 주문제작 청약철회 제한 안내에 동의합니다.</span></label>
       <p class="lead-msg" id="leadMsg"></p>
       <button class="btn btn-primary" id="leadSend" type="submit">이 사양으로 견적 신청</button>
     </form>
@@ -314,10 +316,10 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/ps-pricing.js?v=20261209a"></script>
+<script src="assets/ps-pricing.js?v=20261210b"></script>
 <script src="assets/ps-regions.js?v=20261209a"></script>
 <script src="assets/configurator-mobile.js?v=20261209b" defer></script>
-<script type="module" src="assets/configurator-beta.js?v=20261210h"></script>
+<script type="module" src="assets/configurator-beta.js?v=20261210i"></script>
 <noscript>
   <style>.panel-body{display:none}.panel-foot{display:none}</style>
   <p style="padding:20px">3D 견적 시뮬레이터는 자바스크립트가 필요합니다. 전화 상담 <a href="tel:01030015906">010-3001-5906</a> 으로 문의해 주세요.</p>

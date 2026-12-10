@@ -1297,6 +1297,34 @@ const SB = {
   key: 'sb_publishable_4JZK0mjoMFnkU8A_QbW-Iw_hcd_F3ce'
 };
 let leadBusy = false;
+/* 이용약관 버전 — terms.html 시행일. 약관을 개정하면 이 값만 바꾼다. */
+const TERMS_VERSION = '2026-12-10';
+/* ---- 봇·중복 접수 방지 (2026-12-10) ----
+   · 허니팟: 화면에 없는 칸(#leadHp)이 채워졌으면 사람이 아니다 — 요청을 보내지 않는다
+   · 초고속 제출: 페이지를 연 뒤 2초 안에 제출되면 봇으로 본다
+   · 같은 번호 30초 재접수 제한: 같은 기기에서 30초 안에 또 접수되면 막는다
+   정상 이용자는 어느 것에도 걸리지 않는다(칸이 보이지 않고, 입력에 2초 이상 걸린다). */
+const LEAD_T0 = Date.now();
+const LEAD_MIN_MS = 2000;
+const LEAD_GAP_MS = 30000;
+const LEAD_KEY = 'beo-lead-last';
+function leadBlocked(phone){
+  const hpEl = $('#leadHp');
+  if (hpEl && hpEl.value) return 'hp';
+  if (Date.now() - LEAD_T0 < LEAD_MIN_MS) return 'fast';
+  try {
+    const last = JSON.parse(localStorage.getItem(LEAD_KEY) || 'null');
+    const digits = phone.replace(/[^0-9]/g, '');
+    if (last && last.d === digits && Date.now() - last.t < LEAD_GAP_MS) return 'dup';
+  } catch (e){}
+  return '';
+}
+function leadMark(phone){
+  try { localStorage.setItem(LEAD_KEY, JSON.stringify({ d: phone.replace(/[^0-9]/g, ''), t: Date.now() })); } catch (e){}
+}
+function consentLine(agreeAt){
+  return '[동의] ' + JSON.stringify({ agree_at: agreeAt, terms_version: TERMS_VERSION });
+}
 function sbRpc(name, body){
   return fetch(SB.url + '/rest/v1/rpc/' + name, {
     method: 'POST',
@@ -1314,7 +1342,7 @@ function absoluteBlueprint(sp){
   try { return new URL(blueprintHref(sp), location.href).href; }
   catch (e){ return 'https://beosoundproof.com/' + blueprintHref(sp); }
 }
-function leadMemoText(extra){
+function leadMemoText(extra, agreeAt){
   const spec = simSpec();
   const lines = ['[SIM_SPEC]' + JSON.stringify(spec)];
   lines.push('규격: ' + modelName() + ' ' + dimText() + ' mm');
@@ -1325,7 +1353,12 @@ function leadMemoText(extra){
   lines.push('[시뮬레이터] ' + selfHref(spec));
   lines.push('[설계도] ' + absoluteBlueprint(spec));
   const text = lines.join('\n') + (extra ? '\n\n' + extra : '');
-  return text.length > 2000 ? text.slice(0, 1997) + '…' : text;
+  /* 동의 기록 — 체크한 시각(UTC ISO)과 약관 버전을 메모 끝 [동의] 한 줄로 남긴다.
+     2000자 상한에 걸려도 이 줄은 잘리지 않게 먼저 자리를 비워 둔다. */
+  const agreeLine = consentLine(agreeAt || new Date().toISOString());
+  const budget = 2000 - agreeLine.length - 1;
+  const body = text.length > budget ? text.slice(0, Math.max(0, budget - 1)) + '…' : text;
+  return (body ? body + '\n' : '') + agreeLine;
 }
 function leadMsg(text, kind){
   const el = $('#leadMsg');
@@ -1345,13 +1378,21 @@ async function submitLead(e){
   const agree = $('#leadAgree').checked;
   if (!name){ leadMsg('성함을 입력해 주세요.', 'err'); $('#leadName').focus(); return; }
   if (phone.replace(/[^0-9]/g, '').length < 8){ leadMsg('연락처를 정확히 입력해 주세요.', 'err'); $('#leadPhone').focus(); return; }
-  if (!agree){ leadMsg('개인정보 수집·이용에 동의해 주세요.', 'err'); $('#leadAgree').focus(); return; }
+  if (!agree){ leadMsg('개인정보 수집·이용 및 이용약관 동의에 체크해 주세요.', 'err'); $('#leadAgree').focus(); return; }
+  const block = leadBlocked(phone);
+  if (block){
+    leadMsg(block === 'dup'
+      ? '방금 같은 연락처로 접수된 내용이 있습니다. 30초 뒤에 다시 시도하시거나 010-3001-5906 으로 전화 주세요.'
+      : '접수를 마무리하지 못했습니다. 잠시 뒤 다시 시도하시거나 010-3001-5906 으로 전화 주세요.', 'err');
+    return;
+  }
   const btn = $('#leadSend');
   leadBusy = true;
   btn.disabled = true;
   btn.textContent = '접수 중…';
   leadMsg('접수 내용을 저장하는 중…', 'ok');
   const spec = simSpec();
+  const agreeAt = new Date().toISOString();
   const gradeName = spec.model === 'db' ? '더블' : (spec.model === 'ssp' ? '슈퍼싱글 플러스' : (spec.model === 'custom' ? '' : '슈퍼싱글'));
   /* 서버 화이트리스트는 '싱글'·'더블'만 그대로 저장한다(나머지는 '기타') —
      슈퍼싱글 플러스도 싱글 계열이라 '싱글'로 보내고, 등급은 brand가 권위 (2026-12-09) */
@@ -1374,7 +1415,9 @@ async function submitLead(e){
       desired_date: '',
       date_flexible: true,
       photos: [],
-      memo: leadMemoText(note)
+      memo: leadMemoText(note, agreeAt),
+      agree_at: agreeAt,
+      terms_version: TERMS_VERSION
     } });
     if (!res || !res.ok) throw new Error((res && res.error) || '접수에 실패했습니다.');
     const no = String(res.id || '').slice(0, 8).toUpperCase();
@@ -1383,6 +1426,7 @@ async function submitLead(e){
     $('#leadDone').hidden = false;
     leadMsg('', '');
     showToast('견적 신청이 접수되었습니다');
+    leadMark(phone);
   } catch (err){
     leadMsg(err.message || '접수에 실패했습니다. 잠시 후 다시 시도해 주세요.', 'err');
   } finally {
