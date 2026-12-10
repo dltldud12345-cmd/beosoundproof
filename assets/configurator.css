@@ -446,6 +446,7 @@ input[type="range"]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;b
 .quote .amt{flex-wrap:wrap}
 .quote .amt small{display:block;width:100%;font-size:11px;font-weight:700;color:var(--muted);letter-spacing:0;margin-top:2px}
 .quote .qnote{margin-top:8px;font-size:10.5px;line-height:1.6;color:var(--body)}
+.quote .amt-note{margin-top:5px;font-size:10px;line-height:1.5;font-weight:700;color:#A2611E}
 /* 견적 내역 — 부스 기본 + 옵션 플러스 (2026-12-10 대표 지시 #24166) */
 .quote .est{margin-top:10px;padding-top:9px;border-top:1px dashed #DCD3C3;display:grid;gap:4px}
 .quote .est:empty{display:none;margin:0;padding:0;border:0}
@@ -879,4 +880,12 @@ body.fs-lock,html.fs-lock{overflow:hidden!important;overscroll-behavior:none;hei
   .panel-foot{padding:7px 12px calc(7px + env(safe-area-inset-bottom,0px));gap:6px}
   .panel-foot .btn{padding:10px 14px;font-size:12.5px}
   .pf-link{padding:5px;font-size:10px}
+}
+
+/* 토스트 — 모바일에서 하단 견적 바(약 102px)에 가려 CTA 를 덮던 문제 수정 (2026-12-10)
+   · 화면 절반 폭에서 줄바꿈돼 글자가 답답하던 것을 화면 폭 기준으로 풀고,
+   · 하단 견적 바 위로 띄워 '이 사양으로 견적 상담' 버튼을 가리지 않게 합니다. */
+.toast{max-width:calc(100vw - 28px);width:max-content}
+@media (max-width:900px){
+  .toast{bottom:calc(114px + env(safe-area-inset-bottom,0px));text-align:center;line-height:1.45}
 }

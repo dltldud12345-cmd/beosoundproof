@@ -617,6 +617,7 @@ function buildPanel(){
     <div class="quote">
       <span class="lab">ESTIMATE</span>
       <div class="amt" id="quoteAmt">상담 시 확정</div>
+      <p class="amt-note" id="estWarn" hidden></p>
       <dl class="est" id="estList" aria-live="polite"></dl>
       <p class="qnote" id="quoteNote"></p>
       <div class="inc">
@@ -1073,6 +1074,14 @@ function syncUI(){
 
   const est = estimate();
   const total = est ? est.total : null;
+  /* 등급별 최소 규격 아래로 내려가면 그 등급으로는 제작되지 않습니다 —
+     금액은 ps-pricing.js 가 최소 규격 기준으로 보정하므로, 화면에도 그 사실을 적어 둡니다. */
+  if ($('#estWarn')){
+    const g = PSP && PSP.GRADES[GRADE_KEY[state.model] || 'value'];
+    const below = g && (state.w < g.min.w || state.d < g.min.d);
+    $('#estWarn').hidden = !below;
+    if (below) $('#estWarn').textContent = `${modelName()} 최소 제작 규격은 ${fmt(g.min.w)} × ${fmt(g.min.d)}입니다. 지금 규격은 이 등급으로 제작되지 않아 최소 규격 기준 금액으로 보여 드립니다.`;
+  }
   if ($('#quoteAmt')) $('#quoteAmt').innerHTML = total == null
     ? '상담 시 확정 <small>현장 조건 확인 후 견적서</small>'
     : `${fmt(total)}원 <span class="won">부가세 포함</span>`;
