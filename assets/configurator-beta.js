@@ -1731,6 +1731,21 @@ function setLivePrice(won){
   setLivePrice._t = setTimeout(() => { const el = $('#nowEst'); if (el) el.classList.remove('bump'); }, 620);
 }
 
+/* 악기·장비 배치 체험 중일 때 금액이 부스 단가 기준임을 함께 안내 (2026-12-11 7회차) */
+function syncPriceEquipNote(){
+  const active = !!(lab.on && lab.inst);
+  const pfSpan = document.querySelector('.pf-price span');
+  if (pfSpan){
+    pfSpan.textContent = active ? '부스 기본 정가 · 장비 포함 아님' : '기본 정가 · 부가세 포함';
+    pfSpan.classList.toggle('is-equip', active);
+  }
+  const neEm = document.querySelector('#nowEst .ne-lb em');
+  if (neEm){
+    neEm.textContent = active ? '부가세 포함 · 장비 별도' : '부가세 포함';
+    neEm.classList.toggle('is-equip', active);
+  }
+}
+
 /* ---- 지금 고른 사양 한눈에 보기 ----
    견적 박스(quotePick)와 견적 신청 창(#msum)이 같은 재료를 씁니다.
    등급·규격·내경 → 추가 옵션 → 색·마감 → 운송 → 총액 순서로, 견적 신청 직전까지
@@ -1776,7 +1791,7 @@ function syncSpecSummary(est){
     <div class="ms-row"><span class="ms-k">추가 옵션</span><div class="ms-chips">${optChips}</div></div>
     <div class="ms-row"><span class="ms-k">색 · 마감</span><div class="ms-chips">${colorChips}</div></div>
     <div class="ms-row"><span class="ms-k">운송</span><b>${g.est.shipLabel}</b><em>${g.est.ship ? '+' + fmt(g.est.ship) + '원' : '무료'}</em></div>
-    <div class="ms-total"><span>합계 · 부가세 포함</span><b>${fmt(g.est.total)}원</b></div>`;
+    <div class="ms-total"><span>${lab.on && lab.inst ? '합계 · 부가세 포함 (장비 별도)' : '합계 · 부가세 포함'}</span><b>${fmt(g.est.total)}원</b></div>`;
   if (html !== lastSumHTML){ el.innerHTML = html; lastSumHTML = html; }
 }
 
@@ -10578,6 +10593,8 @@ function labSetOn(on){
     labGuidelineVisibility();
     labSyncMotionButtons();
   }
+  syncPriceEquipNote();
+  syncSpecSummary();
 }
 function labEnter(id){
   if (lab.on && lab.inst === id){       // 같은 악기를 한 번 더 → 끄기
@@ -10591,6 +10608,8 @@ function labEnter(id){
   labBuild();
   labSyncMotionButtons();
   labUpdateCard();
+  syncPriceEquipNote();
+  syncSpecSummary();
   if (state.view !== 'cut' && state.view !== 'interior'){
     setView('cut', true);
     showToast(`${labPreset().name}를 3D 부스에 배치했습니다`);
