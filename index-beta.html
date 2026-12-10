@@ -3349,7 +3349,7 @@
           <div class="mk-top">
             <div class="mk-top-l">
               <b class="mk-h">등록된 매물 <em id="mk-total">0</em>건</b>
-              <span class="mk-sub" id="mk-sub">사장님이 사진과 정보를 확인한 매물만 공개됩니다.</span>
+              <span class="mk-sub" id="mk-sub">대표님이 사진과 정보를 확인한 매물만 공개됩니다.</span>
             </div>
             <button type="button" class="btn btn-primary" id="mk-register">+ 내 부스 무료 등록</button>
           </div>
@@ -3392,9 +3392,9 @@
             <label class="mk-field"><span>상태</span>
               <select class="mk-control" id="mk-status">
                 <option value="">전체 상태</option>
-                <option value="active">판매중</option>
-                <option value="reserved">예약중</option>
-                <option value="sold">거래완료</option>
+                <option value="active">판매 중</option>
+                <option value="reserved">예약 중</option>
+                <option value="sold">거래 완료</option>
               </select>
             </label>
             <label class="mk-field"><span>정렬</span>
@@ -3415,11 +3415,11 @@
               <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5 12 4l9 5.5"/><path d="M5 10v9h14v-9"/><path d="M9.5 19v-5h5v5"/></svg>
             </span>
             <b id="mk-empty-title">아직 공개된 매물이 없습니다</b>
-            <p id="mk-empty-text">첫 매물의 주인이 되어 주세요. 사진과 규격·희망가를 올려 주시면 사장님이 확인한 뒤 공개하고, 사는 분이 문의하면 해체·운반·재설치까지 같은 팀이 맡습니다.</p>
+            <p id="mk-empty-text">첫 매물의 주인이 되어 주세요. 사진과 규격·희망가를 올려 주시면 대표님이 확인한 뒤 공개하고, 사는 분이 문의하면 해체·운반·재설치까지 같은 팀이 맡습니다.</p>
             <button type="button" class="btn btn-primary" id="mk-register-2">+ 첫 매물 무료 등록하기</button>
           </div>
 
-          <p class="mk-help">매물 정보는 등록자 책임으로 올라오며, 베오방음은 매물을 직접 보증 판매하지 않고 <b>매물 연결과 해체·운반·재설치</b>를 맡습니다. 판매자·구매자 연락처는 사장님만 볼 수 있고 방문자 화면에는 표시되지 않습니다.</p>
+          <p class="mk-help">매물 정보는 등록자 책임으로 올라오며, 베오방음은 매물을 직접 보증 판매하지 않고 <b>매물 연결과 해체·운반·재설치</b>를 맡습니다. 판매자·구매자 연락처는 대표님만 볼 수 있고 방문자 화면에는 표시되지 않습니다.</p>
         </div>
       </div>
     </section>
@@ -4257,7 +4257,7 @@
 
   var BRANDS = ["드림디자인","조용한청년들","탐소리큐브","뮤트홈","도피오","베오방음","기타"];
   var SIDO = ["서울","경기","인천","부산","대구","광주","대전","울산","세종","강원","충북","충남","전북","전남","경북","경남","제주"];
-  var LABEL = {active:"판매중", reserved:"예약중", sold:"거래완료", pending:"검수 대기", hidden:"숨김"};
+  var LABEL = {active:"판매 중", reserved:"예약 중", sold:"거래 완료", pending:"검수 대기", hidden:"숨김"};
   var ADMIN_KEY_STORE = "beo_market_admin_key";
 
   var state = { all: [], tab: "pending", adminKey: "", admin: null, cur: null, curIdx: 0, picked: [] };
@@ -4378,10 +4378,10 @@
     var total = $("mk-total");
     if (total) total.textContent = String(state.all.length);
     var sub = $("mk-sub");
-    if (sub) sub.textContent = state.all.length ? "사장님이 사진과 정보를 확인한 매물만 공개됩니다." : "사장님이 사진과 정보를 확인한 매물만 공개됩니다.";
+    if (sub) sub.textContent = state.all.length ? "대표님이 사진과 정보를 확인한 매물만 공개됩니다." : "대표님이 사진과 정보를 확인한 매물만 공개됩니다.";
 
     if (!state.all.length) {
-      showEmpty("아직 공개된 매물이 없습니다", "첫 매물의 주인이 되어 주세요. 사진과 규격·희망가를 올려 주시면 사장님이 확인한 뒤 공개하고, 사는 분이 문의하면 해체·운반·재설치까지 같은 팀이 맡습니다.");
+      showEmpty("아직 공개된 매물이 없습니다", "첫 매물의 주인이 되어 주세요. 사진과 규격·희망가를 올려 주시면 대표님이 확인한 뒤 공개하고, 사는 분이 문의하면 해체·운반·재설치까지 같은 팀이 맡습니다.");
       return;
     }
     var grid = $("mk-grid"), empty = $("mk-empty");
@@ -4500,7 +4500,7 @@
   /* ---------- 등록 ---------- */
   function openRegister(){
     state.picked = [];
-    openModal("내 부스 무료 등록", "등록하면 바로 공개되지 않고, 사장님이 사진과 내용을 확인한 뒤 공개됩니다.", registerHTML());
+    openModal("내 부스 무료 등록", "등록하면 바로 공개되지 않고, 대표님이 사진과 내용을 확인한 뒤 공개됩니다.", registerHTML());
     wireRegister();
   }
   function optionsHTML(arr, sel){
@@ -4535,7 +4535,7 @@
       + '</div>'
       + '<div class="mk-row">'
         + '<label class="mk-label">연락처 <span class="req">*</span><input class="mk-control" id="rg-contact" inputmode="tel" maxlength="30" placeholder="010-0000-0000">'
-          + '<span class="mk-hint">연락처는 사장님만 볼 수 있고 방문자 화면에는 나오지 않습니다.</span></label>'
+          + '<span class="mk-hint">연락처는 대표님만 볼 수 있고 방문자 화면에는 나오지 않습니다.</span></label>'
         + '<label class="mk-label">수정용 PIN(숫자 4자리) <span class="req">*</span><input class="mk-control" id="rg-pin" inputmode="numeric" maxlength="4" placeholder="1234">'
           + '<span class="mk-hint">나중에 매물을 고치거나 내릴 때 쓰는 번호입니다.</span></label>'
       + '</div>'
@@ -4544,7 +4544,7 @@
       + '<p class="mk-hint" style="margin-top:2px">받는 항목·보관 기간은 <a href="privacy.html" target="_blank" rel="noopener" style="color:var(--accent-dark);font-weight:800;text-decoration:underline">개인정보처리방침</a>에서 보실 수 있습니다.</p>'
       + '<p class="mk-msg" id="rg-msg" hidden></p>'
       + '<div class="mk-foot"><button class="btn btn-primary" type="submit" id="rg-submit">등록 신청하기</button>'
-        + '<span class="mk-hint" style="text-align:center">등록은 무료입니다. 검수 후 공개되면 문의가 사장님께 바로 전달됩니다.</span></div>'
+        + '<span class="mk-hint" style="text-align:center">등록은 무료입니다. 검수 후 공개되면 문의가 대표님께 바로 전달됩니다.</span></div>'
     + '</form>';
   }
   function wireRegister(){
@@ -4644,7 +4644,7 @@
       $("mk-modal-body").innerHTML = '<div class="mk-done">'
         + '<span class="ic"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg></span>'
         + '<b>등록이 접수됐습니다</b>'
-        + '<p>사장님이 사진과 내용을 확인한 뒤 공개합니다. 보통 하루 안에 확인하고, 연락처로 먼저 안내드립니다. 수정용 PIN은 <b>' + esc(pin) + '</b> 입니다.</p>'
+        + '<p>대표님이 사진과 내용을 확인한 뒤 공개합니다. 보통 하루 안에 확인하고, 연락처로 먼저 안내드립니다. 수정용 PIN은 <b>' + esc(pin) + '</b> 입니다.</p>'
         + '<button type="button" class="btn btn-line" data-mk-close>닫기</button></div>';
       load();
     }).catch(function(err){
@@ -4690,7 +4690,7 @@
       + (l.description ? '<p class="mk-desc">' + esc(l.description) + '</p>' : '')
       + '<div class="mk-sec">'
         + '<h4>이 부스 구매 · 이전설치 견적 문의</h4>'
-        + '<p>문의를 남겨 주시면 사장님이 매물 상태와 이전 비용을 확인해 연락드립니다. 해체·운반·재설치가 필요하면 같은 팀이 함께 진행합니다.</p>'
+        + '<p>문의를 남겨 주시면 대표님이 매물 상태와 이전 비용을 확인해 연락드립니다. 해체·운반·재설치가 필요하면 같은 팀이 함께 진행합니다.</p>'
         + '<form class="mk-form" id="inq-form" style="margin-top:14px" novalidate>'
           + '<div class="mk-row">'
             + '<label class="mk-label">성함 <span class="req">*</span><input class="mk-control" id="inq-name" maxlength="20" placeholder="예: 김민수"></label>'
@@ -4703,7 +4703,7 @@
           + '<label class="mk-label">문의 내용<textarea class="mk-control" id="inq-msg-text" maxlength="1500" placeholder="이전설치까지 필요한지, 희망하는 거래 시기 등을 적어 주세요."></textarea></label>'
           + '<p class="mk-msg" id="inq-msg" hidden></p>'
           + '<div class="mk-foot"><button class="btn btn-primary" type="submit" id="inq-submit">구매 · 이전설치 문의 보내기</button>'
-            + '<span class="mk-hint" style="text-align:center">연락처는 사장님만 확인합니다.</span></div>'
+            + '<span class="mk-hint" style="text-align:center">연락처는 대표님만 확인합니다.</span></div>'
         + '</form>'
       + '</div>';
   }
@@ -4751,7 +4751,7 @@
         sec.innerHTML = '<div class="mk-done" style="padding-top:4px">'
           + '<span class="ic"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg></span>'
           + '<b>문의가 접수됐습니다</b>'
-          + '<p>사장님이 확인 후 <b>' + esc(contact) + '</b> 로 연락드립니다. 이전설치 비용은 매물 상태와 층수·거리를 보고 견적서로 먼저 안내드립니다.</p>'
+          + '<p>대표님이 확인 후 <b>' + esc(contact) + '</b> 로 연락드립니다. 이전설치 비용은 매물 상태와 층수·거리를 보고 견적서로 먼저 안내드립니다.</p>'
           + '<button type="button" class="btn btn-line" data-mk-close>닫기</button></div>';
       }
     }).catch(function(err){
