@@ -440,6 +440,8 @@
   @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 <link rel="stylesheet" href="assets/atelier-sub.css?v=20261202b">
+<link rel="stylesheet" href="assets/beo-widgets.css?v=20261210b">
+<script src="assets/beo-widgets.js?v=20261210a" defer></script>
 </head>
 <body>
 <div class="progress" id="progress" aria-hidden="true"></div>
@@ -486,6 +488,118 @@
       <li>매물 링크로도 접수</li>
       <li>30초 접수</li>
     </ul>
+  </section>
+
+  <!-- 10초 자가진단 — 엘리베이터·층 네 번의 탭으로 사다리차 필요 여부를 먼저 확인 (2026-12-10) -->
+  <section class="bpw" id="bpw" aria-labelledby="bpwTitle">
+    <p class="bpw-kicker">10초 자가진단</p>
+    <h2 class="bpw-title" id="bpwTitle">사다리차가 필요한지 먼저 확인해 보세요</h2>
+    <p class="bpw-sub">엘리베이터와 층수만 고르시면 사다리차가 필요한지 바로 알려 드리고, 아래 접수 폼의 층수·엘리베이터·메모에 그대로 채워 둡니다.</p>
+
+    <div class="bpw-body">
+      <div class="bpw-top">
+        <div class="bpw-steps" aria-hidden="true"><i class="on"></i><i></i></div>
+        <p class="bpw-step-tx" id="bpwStepTx">1 / 2</p>
+        <button type="button" class="bpw-reset" id="bpwReset" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+          처음부터
+        </button>
+      </div>
+
+      <!-- 1단계 · 해체지 -->
+      <div class="bpw-panel is-on" id="bpwPanel0">
+        <h3 class="bpw-q">지금 부스가 있는 곳</h3>
+        <div class="bpw-row">
+          <p class="bpw-lb">엘리베이터</p>
+          <div class="bpw-opts bpw-2" role="group" aria-label="지금 부스가 있는 곳 엘리베이터 유무">
+            <button type="button" class="bpw-opt" data-site="from" data-field="elev" data-val="있음">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M12 3v18"/><path d="M7.4 9.2 8.9 7.6l1.5 1.6"/><path d="M7.4 14.8 8.9 16.4l1.5-1.6"/><path d="M16.6 7.6l-1.5 1.6 1.5 1.6"/><path d="M15.1 16.4l1.5-1.6-1.5-1.6"/></svg>
+              <span>있음</span>
+            </button>
+            <button type="button" class="bpw-opt" data-site="from" data-field="elev" data-val="없음">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M12 3v18"/><path d="M8 16.5 10 9"/><path d="M14 16.5 16 9"/><path d="M15.6 9h-1.9"/><path d="M8.5 9h1.9"/></svg>
+              <span>없음</span>
+            </button>
+          </div>
+        </div>
+        <div class="bpw-row">
+          <p class="bpw-lb">층</p>
+          <div class="bpw-opts bpw-3" role="group" aria-label="지금 부스가 있는 곳 층수">
+            <button type="button" class="bpw-opt" data-site="from" data-field="floor" data-val="1"><span>1층</span></button>
+            <button type="button" class="bpw-opt" data-site="from" data-field="floor" data-val="2"><span>2층</span></button>
+            <button type="button" class="bpw-opt" data-site="from" data-field="floor" data-val="3"><span>3층 이상</span></button>
+          </div>
+        </div>
+        <p class="bpw-help">엘리베이터가 없으면 계단이나 사다리차로 옮깁니다. 두 가지만 골라 주세요.</p>
+      </div>
+
+      <!-- 2단계 · 설치지 -->
+      <div class="bpw-panel" id="bpwPanel1" aria-hidden="true">
+        <h3 class="bpw-q">새로 놓을 곳</h3>
+        <div class="bpw-row">
+          <p class="bpw-lb">엘리베이터</p>
+          <div class="bpw-opts bpw-2" role="group" aria-label="새로 놓을 곳 엘리베이터 유무">
+            <button type="button" class="bpw-opt" data-site="to" data-field="elev" data-val="있음">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M12 3v18"/><path d="M7.4 9.2 8.9 7.6l1.5 1.6"/><path d="M7.4 14.8 8.9 16.4l1.5-1.6"/><path d="M16.6 7.6l-1.5 1.6 1.5 1.6"/><path d="M15.1 16.4l1.5-1.6-1.5-1.6"/></svg>
+              <span>있음</span>
+            </button>
+            <button type="button" class="bpw-opt" data-site="to" data-field="elev" data-val="없음">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M12 3v18"/><path d="M8 16.5 10 9"/><path d="M14 16.5 16 9"/><path d="M15.6 9h-1.9"/><path d="M8.5 9h1.9"/></svg>
+              <span>없음</span>
+            </button>
+          </div>
+        </div>
+        <div class="bpw-row">
+          <p class="bpw-lb">층</p>
+          <div class="bpw-opts bpw-3" role="group" aria-label="새로 놓을 곳 층수">
+            <button type="button" class="bpw-opt" data-site="to" data-field="floor" data-val="1"><span>1층</span></button>
+            <button type="button" class="bpw-opt" data-site="to" data-field="floor" data-val="2"><span>2층</span></button>
+            <button type="button" class="bpw-opt" data-site="to" data-field="floor" data-val="3"><span>3층 이상</span></button>
+          </div>
+        </div>
+        <p class="bpw-help">복도나 계단 폭이 좁아도 괜찮습니다. 접수 후 사진으로 확인합니다.</p>
+        <button type="button" class="bpw-back" id="bpwBack0">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H6M11 6l-6 6 6 6"/></svg>
+          이전
+        </button>
+      </div>
+
+      <!-- 결과 -->
+      <div class="bpw-panel" id="bpwPanel2" aria-hidden="true" aria-live="polite">
+        <p class="bpw-flag" id="bpwFlag">사다리차 필요</p>
+        <h3 class="bpw-verdict" id="bpwVerdict">해체지에 사다리차가 한 번 들어갑니다.</h3>
+
+        <ul class="bpw-sites">
+          <li>
+            <p class="bpw-site-lb">해체지</p>
+            <p class="bpw-site-tx" id="bpwFromTx">-</p>
+          </li>
+          <li>
+            <p class="bpw-site-lb">설치지</p>
+            <p class="bpw-site-tx" id="bpwToTx">-</p>
+          </li>
+        </ul>
+
+        <ul class="bpw-notes" id="bpwNotes"></ul>
+
+        <p class="bpw-filled" id="bpwFilled" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 13 4 4L19 7"/></svg>
+          <span>아래 접수 폼의 층수·엘리베이터·메모에 방금 진단한 내용을 채워 두었습니다. 직접 고치셔도 됩니다.</span>
+        </p>
+
+        <div class="bpw-cta">
+          <button type="button" class="bpw-go" id="bpwGo">
+            채운 접수 폼 확인하기
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v13M6 12l6 6 6-6"/></svg>
+          </button>
+          <button type="button" class="bpw-copy" id="bpwCopy">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="1.5"/><path d="M15 5.5A1.5 1.5 0 0 0 13.5 4H5.5A1.5 1.5 0 0 0 4 5.5v8A1.5 1.5 0 0 0 5.5 15"/></svg>
+            <span id="bpwCopyTx">진단 요약 복사</span>
+          </button>
+        </div>
+        <p class="bpw-fine" id="bpwFine">진단은 참고용입니다. 실제 운반 방식과 비용은 사진을 보고 견적서에 적어 안내드립니다.</p>
+      </div>
+    </div>
   </section>
 
   <form id="q-form" novalidate autocomplete="on">
@@ -1148,6 +1262,8 @@
       $("done-no").textContent = no;
       $("q-form").hidden = true;
       $("intro").hidden = true;
+      var bpwSec = document.getElementById("bpw");
+      if (bpwSec) bpwSec.hidden = true;
       $("done").hidden = false;
       /* 전환 측정 — 이전설치 접수 완료 */
       if (window.gtag) gtag('event', 'generate_lead', {
@@ -1180,6 +1296,8 @@
     applyScope();
     $("done").hidden = true;
     $("intro").hidden = false;
+    var bpwSec2 = document.getElementById("bpw");
+    if (bpwSec2) bpwSec2.hidden = false;
     form.hidden = false;
     window.scrollTo({top: 0, behavior: "smooth"});
   });
