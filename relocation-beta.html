@@ -111,7 +111,7 @@
   .chip span{display:flex;align-items:center;justify-content:center;min-height:46px;padding:11px 15px;
     border:1px solid var(--line);border-radius:12px;background:#fff;font-size:14.5px;font-weight:600;
     color:var(--ink2);transition:border-color .15s,background .15s,color .15s}
-  .chip input:checked+span{border-color:var(--accent);background:var(--accent-t);color:var(--accent-d);font-weight:800;
+  .chip input:checked+span{border-color:var(--accent);background:#E8F1EE;color:var(--accent-d);font-weight:800;
     box-shadow:inset 0 0 0 1px var(--accent)}
   .chip input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
 
@@ -296,6 +296,23 @@
   }
   @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
+<style>
+  /* 베타 메뉴·자가진단 선택 표시 보정 — 공용 CSS는 정식 페이지와 함께 쓰므로 여기서만 덮는다 */
+  .site-head .nav a.nav-pill[href="quote-beta.html"]{background:var(--ink);border-color:var(--ink);color:#fff}
+  .site-head .nav a.nav-pill[href="quote-beta.html"]:hover{background:#000;border-color:#000;color:#fff}
+  @media (max-width:1120px){
+    .site-head .nav{display:none}
+    .site-head .burger{display:flex}
+  }
+  .bpw .bpw-opt[aria-pressed="true"]{
+    border-color:var(--accent);background:var(--accent-t);color:var(--accent-d);
+    box-shadow:inset 0 0 0 1px var(--accent);font-weight:800;
+  }
+  .bpw .bpw-opt[aria-pressed="true"]::after{
+    content:"\2713";top:4px;right:7px;width:auto;height:auto;border-radius:0;
+    background:none;color:var(--accent-d);font-size:11px;font-weight:900;line-height:1;opacity:1;
+  }
+</style>
 <link rel="stylesheet" href="assets/atelier-sub.css?v=20261202b">
 <link rel="stylesheet" href="assets/beta-playground.css?v=20261209a">
 <link rel="stylesheet" href="assets/beo-widgets.css?v=20261210a">
@@ -311,6 +328,7 @@
       <a href="configurator-beta.html">3D 견적</a>
       <a href="showroom-beta.html">3D 쇼룸</a>
       <a href="relocation-beta.html" aria-current="page">이전설치</a>
+      <a href="floorplan-beta.html">방 꽉 채우기</a>
       <a href="lab-beta.html">랩</a>
       <a href="beta.html">놀이터 안내</a>
     </nav>
@@ -331,6 +349,7 @@
       <a href="index-beta.html#used">중고매물</a>
       <a href="index-beta.html#about">회사소개</a>
       <a class="nav-3d" href="configurator-beta.html">3D 시뮬레이터</a>
+      <a class="nav-3d" href="showroom-beta.html">3D 쇼룸</a>
       <a class="nav-pill" href="quote-beta.html">신규 설치 견적 <span aria-hidden="true">→</span></a>
       <a class="nav-pill" href="relocation-beta.html" aria-current="page">이전설치 견적 <span aria-hidden="true">→</span></a>
     </nav>
@@ -343,6 +362,7 @@
     <a href="index-beta.html#used">중고매물</a>
     <a href="index-beta.html#about">회사소개</a>
     <a class="drawer-pill drawer-3d" href="configurator-beta.html">3D 커스텀 체험 <span aria-hidden="true">→</span></a>
+    <a class="drawer-pill drawer-3d" href="showroom-beta.html">3D 쇼룸 둘러보기 <span aria-hidden="true">→</span></a>
     <a class="drawer-pill" href="quote-beta.html">신규 간편 견적 <span aria-hidden="true">→</span></a>
     <a class="drawer-pill" href="relocation-beta.html">이전설치 간편 견적 <span aria-hidden="true">→</span></a>
     <a class="drawer-cta" href="tel:01030015906">전화 상담 010-3001-5906</a>
@@ -403,7 +423,7 @@
             <button type="button" class="bpw-opt" data-site="from" data-field="floor" data-val="3"><span>3층 이상</span></button>
           </div>
         </div>
-        <p class="bpw-help">엘리베이터가 없으면 계단이나 사다리차로 옮깁니다. 두 가지만 골라 주세요.</p>
+        <p class="bpw-help">엘리베이터가 없으면 계단이나 사다리차로 옮깁니다. 순서와 관계없이 두 가지만 골라 주세요.</p>
       </div>
 
       <!-- 2단계 · 설치지 -->
@@ -653,7 +673,7 @@
 
     <button class="submit" type="submit" id="submit">견적 신청하기</button>
     <p class="msg" id="msg" aria-live="polite" hidden></p>
-    <p class="hint" style="text-align:center;margin-top:10px">접수 후 사장님이 직접 사진을 보고 연락드립니다. 급하시면 <a href="tel:01030015906" style="color:var(--accent-d);font-weight:800;white-space:nowrap">010-3001-5906</a>으로 전화 주시거나 <a href="https://pf.kakao.com/_xgjLvX" target="_blank" rel="noopener" style="color:var(--accent-d);font-weight:800;white-space:nowrap">카카오톡 채널</a>로 문의하셔도 됩니다.</p>
+    <p class="hint" style="text-align:center;margin-top:10px">접수 후 대표님이 직접 사진을 보고 연락드립니다. 급하시면 <a href="tel:01030015906" style="color:var(--accent-d);font-weight:800;white-space:nowrap">010-3001-5906</a>으로 전화 주시거나 <a href="https://pf.kakao.com/_xgjLvX" target="_blank" rel="noopener" style="color:var(--accent-d);font-weight:800;white-space:nowrap">카카오톡 채널</a>로 문의하셔도 됩니다.</p>
   </form>
 
   <!-- 이전 설치 실제 현장 -->
