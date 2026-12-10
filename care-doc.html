@@ -161,7 +161,8 @@
   .linkbox .lb{border:1px solid var(--line2);background:var(--cream);padding:9px 11px}
   .linkbox .lb .k{font-size:8.4px;font-weight:800;letter-spacing:.16em;color:var(--accent2)}
   .linkbox .lb b{display:block;margin-top:3px;font-size:11.6px;font-weight:700;color:var(--ink)}
-  .linkbox .lb .u{display:block;margin-top:3px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:8.4px;line-height:1.5;color:#6E675E;word-break:break-all}
+  .linkbox .lb .u{display:block;margin-top:3px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:8.4px;line-height:1.5;color:#1F7A69;word-break:break-all;text-decoration:underline;text-underline-offset:2px}
+  .linkbox .lb a.u{cursor:pointer}
   .linkbox .hint{font-size:9.4px;line-height:1.6;color:var(--muted);text-align:center}
 
   /* 계약금 · 잔금 */
@@ -405,6 +406,35 @@
     var m = String((q && q.memo) || "").match(new RegExp("\\[" + l + "\\]\\s*([^\\n\\r]+)"));
     return m ? m[1].trim() : "";
   }
+  /* 메모 뒷줄 자유 문장에서 값 뽑기 — '마루 화이트 파인 · 몰딩 화이트 …'
+     처럼 접수 메모에 문장으로만 있는 사양을 문서에 그대로 쓴다. */
+  function memoPhrase(q, label){
+    var m = String((q && q.memo) || "").match(new RegExp(label + "\\s*([^·\\n\\r]+)"));
+    return m ? m[1].replace(/\s*\([^)]*\)\s*$/, "").trim() : "";
+  }
+  /* 라인타공 색 — 접수 메모 '005 메이플' 의 3자리 접두를 떼고 보여 준다 */
+  function slatName(v){ return String(v || "").replace(/^\d{3}\s*/, "").trim(); }
+  /* 문 경첩 — [SIM_SPEC] 우선, 없으면 메모 [문] 값(우경첩 (기본) · 좌경첩 · 현장 상담) */
+  function hingeOf(i){
+    var sim = (i && i.sim) || {};
+    if (sim.hg === "left") return "좌경첩";
+    if (sim.hg === "right") return "우경첩";
+    var t = memoField(i && i.q, "문");
+    if (/좌경첩/.test(t)) return "좌경첩";
+    if (/우경첩/.test(t)) return "우경첩";
+    return "";
+  }
+  /* 창문 태그('벽면 시창 (800×800)') → 시창 키(800x800). 문서 도면이 창 크기를 읽는다 */
+  function winSpecOf(q){
+    var t = memoField(q, "창문");
+    if (!t || /없/.test(t)) return "";
+    if (/이중창/.test(t)) return "double1200";
+    if (/캐스먼트/.test(t)) return "casement";
+    var m = String(t).match(/(\d{3,4})\s*[×xX*]\s*(\d{3,4})/);
+    if (!m) return "";
+    var k = m[1] + "x" + m[2];
+    return (k === "600x800" || k === "800x800" || k === "1200x800") ? k : "";
+  }
   function isNewBooth(q){ return String(q.brand || "").indexOf("[신규부스]") === 0; }
   function effectiveQuote(q){ var ov = pipeOf(q.id).ov; return ov ? Object.assign({}, q, ov) : q; }
   function installOf(q){
@@ -486,11 +516,28 @@
     return out.join(" · ");
   }
 
-  /* 대표 승인 — 기기 저장(pipe.appr) 우선, 없으면 메모 [승인]/[결제링크] 태그 */
+  /* 대표 승인 — 기기 저장(pipe.appr) 우선, 없으면 메모 [승인] 태그 (다른 기기에서 열어도 같은 금액·할인) */
   function apprOf(q){
     var a = pipeOf(q.id).appr;
-    return (a && typeof a === "object") ? a : null;
+    if (a && typeof a === "object") return a;
+    var m = String(q.memo || "").match(/\[승인\]\s*([^\n\r]+)/);
+    if (!m) return null;
+    var t = m[1];
+    var num = function(re){ var x = t.match(re); return x ? Number(String(x[1]).replace(/,/g, "")) : 0; };
+    var list = num(/정가\s*([\d,]+)/);
+    var final = num(/확정\s*([\d,]+)/);
+    var disc = num(/(?:−|-)\s*([\d,]+)/);
+    var stayFee = num(/지방 1박\s*\+\s*([\d,]+)/) || APX_STAY_FEE_CD;
+    var stay = /지방 1박/.test(t);
+    if (!final) return null;
+    var d = t.match(/^\s*(\d{4})\.(\d{2})\.(\d{2})/);
+    var lab = t.match(/·\s*([^/·]+?)\s*(?:−|-)\s*[\d,]+/);
+    return { at: d ? d[1] + "-" + d[2] + "-" + d[3] + "T00:00:00+09:00" : "",
+             list: list, disc: disc || Math.max(0, list - final), final: final,
+             stay: stay, stayFee: stay ? stayFee : 0, pm: /카드/.test(t) ? "card" : "acct",
+             label: lab ? lab[1].trim() : "대표 특별 할인", fromMemo: true };
   }
+  var APX_STAY_FEE_CD = 150000;
   function payLinkOf(q){
     var p = pipeOf(q.id);
     if (p.payLink) return String(p.payLink);
@@ -525,8 +572,35 @@
     return pairs.filter(function(p){ return p[1] !== undefined && p[1] !== null && p[1] !== ""; })
       .map(function(p){ return p[0] + "=" + encodeURIComponent(p[1]); }).join("&");
   }
+  /* 링크용 사양 — [SIM_SPEC] 이 없으면 접수 메모 태그·문장으로 되살린다 */
+  function simForLink(q){
+    var pm = parseMemo(q.memo);
+    if (pm.sim) return pm.sim;
+    var s = {};
+    if (q.width_mm || q.depth_mm){ s.w = q.width_mm; s.d = q.depth_mm; }
+    var abT = memoField(q, "아트보드 3면");
+    for (var k in ARTBOARD_LABEL) if (ARTBOARD_LABEL[k] === abT) s.ab = k;
+    var slT = slatName(memoField(q, "라인타공 1면"));
+    for (var k2 in SLAT_LABEL) if (SLAT_LABEL[k2] === slT) s.sl = k2;
+    var flT = memoField(q, "바닥마감재") || memoPhrase(q, "마루");
+    for (var k3 in FLOOR_LABEL) if (FLOOR_LABEL[k3] === flT) s.fl = k3;
+    var lT = memoField(q, "조명");
+    if (/ㄷ자/.test(lT)) s.light = "rail_u"; else if (/레일등/.test(lT)) s.light = "rail"; else if (/COB/i.test(lT)) s.light = "cob";
+    var cT = memoField(q, "중앙등");
+    if (/6500/.test(cT)) s.lt = "6500"; else if (/4000/.test(cT)) s.lt = "4000";
+    var wv = winSpecOf(q);
+    s.win = wv || (/없/.test(memoField(q, "창문")) ? "none" : "");
+    var wpT = memoPhrase(q, "시창 위치");
+    if (wpT) s.wp = ({ "좌측":"left", "후면":"back", "우측":"right", "앞면":"front" })[wpT] || "";
+    if (/프로젝트창/.test(memoField(q, "추가 옵션"))) s.pr = "in";
+    var hT = memoField(q, "문");
+    if (/좌경첩/.test(hT)) s.hg = "left"; else if (/우경첩/.test(hT)) s.hg = "right";
+    return s;
+  }
   function bpUrlOf(q){
-    var pm = parseMemo(q.memo), sim = pm.sim || {};
+    var pm = parseMemo(q.memo), sim = simForLink(q);
+    /* 접수 때 만든 고객용 도면 링크가 있으면 그대로 — "고객님 사양 그대로"와 화면이 어긋나지 않게 */
+    if (pm.bpUrl) return pm.bpUrl;
     var qs = queryOf([["w", q.width_mm || sim.w || ""], ["d", q.depth_mm || sim.d || ""], ["h", q.height_mm || ""], ["ds","front"],
       ["gr", { ss:"single", ssp:"plus", db:"double" }[sim.model]],
       ["da", sim.door], ["hg", sim.hg], ["lf", sim.sp],
@@ -539,9 +613,11 @@
     return "https://" + SITE + "/blueprint.html" + (qs ? "?" + qs : "");
   }
   function simUrlOf(q){
-    var pm = parseMemo(q.memo), sim = pm.sim || {};
+    var pm = parseMemo(q.memo), sim = simForLink(q);
+    /* 접수 때 만든 고객용 3D 링크가 있으면 그대로 */
+    if (pm.simUrl) return pm.simUrl;
     var qs = queryOf([["sim","1"], ["w", sim.w || q.width_mm], ["d", sim.d || q.depth_mm],
-      ["gr", sim.model], ["da", sim.door], ["hg", sim.hg], ["lf", sim.sp],
+      ["gr", { ss:"single", ssp:"plus", db:"double" }[sim.model]], ["da", sim.door], ["hg", sim.hg], ["lf", sim.sp],
       ["lm", sim.light === "rail_u" ? "rail_u" : (sim.light === "rail" ? "rail" : "cob")],
       ["ws", sim.win && sim.win !== "none" ? sim.win : ""], ["wc", sim.win && sim.win !== "none" ? 1 : ""], ["wn", sim.wp],
       ["bb", sim.ab ? (ARTBOARD_LABEL[sim.ab] || sim.ab) : ""],
@@ -567,6 +643,13 @@
     var rx = ox + bw, ry = oy + bh;
     var dw = doorW * s;
     var doorR = rx - 16, doorL = doorR - dw;
+    /* 문 위치·경첩은 고객이 고른 값 — 기본은 지금까지처럼 정면 오른쪽·오른쪽 경첩 */
+    if (opts.doorAlign === "left"){ doorL = ox + 16; doorR = doorL + dw; }
+    else if (opts.doorAlign === "center"){ doorL = ox + bw / 2 - dw / 2; doorR = doorL + dw; }
+    var hingeLeft = (opts.hinge === "left");
+    var winSide = opts.winSide || "right";
+    /* 후면 벽에 시창이 있으면 콘센트·랜선 표시가 창과 겹치지 않게 왼쪽으로 비켜 그린다 */
+    var outRatio = (opts.win !== "none" && winSide === "back") ? 0.16 : 0.44;
     var wh = Math.min(winW * s, ih * 0.86);
     var wc = oy + bh / 2, wt = wc - wh / 2, wb = wc + wh / 2;
     var INK = "#1A1E22", MUT = "#8A9096", ACC = "#6B2224";
@@ -594,10 +677,20 @@
     }
     var slat = "";
     if (opts.slat){
-      var sx = ix + 2;
-      while (sx < ix + iw - 2){
-        slat += '<line x1="' + f(sx) + '" y1="' + f(oy) + '" x2="' + f(sx) + '" y2="' + f(oy + 6.4) + '" stroke="#B79A6E" stroke-width=".7" opacity=".7"/>';
-        sx += 2.1;
+      var sSide = opts.slatSide || "back";
+      if (sSide === "left" || sSide === "right"){
+        var sxp = (sSide === "left") ? ix : (ix + iw - 6.4);
+        var sy = iy + 2;
+        while (sy < iy + ih - 2){
+          slat += '<line x1="' + f(sxp) + '" y1="' + f(sy) + '" x2="' + f(sxp + 6.4) + '" y2="' + f(sy) + '" stroke="#B79A6E" stroke-width=".7" opacity=".7"/>';
+          sy += 2.1;
+        }
+      } else {
+        var sx = ix + 2;
+        while (sx < ix + iw - 2){
+          slat += '<line x1="' + f(sx) + '" y1="' + f(oy) + '" x2="' + f(sx) + '" y2="' + f(oy + 6.4) + '" stroke="#B79A6E" stroke-width=".7" opacity=".7"/>';
+          sx += 2.1;
+        }
       }
     }
     var doorLeaf = "";
@@ -607,23 +700,41 @@
         + '<rect x="' + f(doorL) + '" y="' + f(ry - T*s + 2.6) + '" width="' + f(dw) + '" height="' + f(T*s - 5.2) + '" fill="none" stroke="#B9AF9F" stroke-width=".45"/>'
         + '<line x1="' + f(doorL) + '" y1="' + f(ry - T*s - 2.4) + '" x2="' + f(doorL) + '" y2="' + f(ry + 2.4) + '" stroke="' + INK + '" stroke-width="1.15"/>'
         + '<line x1="' + f(doorR) + '" y1="' + f(ry - T*s - 2.4) + '" x2="' + f(doorR) + '" y2="' + f(ry + 2.4) + '" stroke="' + INK + '" stroke-width="1.15"/>'
-        + '<path d="M' + f(doorL) + ',' + f(ry) + ' A' + f(dw) + ',' + f(dw) + ' 0 0 0 ' + f(doorR) + ',' + f(ry + dw) + '" fill="none" stroke="' + ACC + '" stroke-width=".6" stroke-dasharray="3 2.2"/>'
-        + '<line x1="' + f(doorR) + '" y1="' + f(ry) + '" x2="' + f(doorR) + '" y2="' + f(ry + dw) + '" stroke="' + ACC + '" stroke-width="1.6"/>'
-        + '<circle cx="' + f(doorR) + '" cy="' + f(ry) + '" r="1.7" fill="' + ACC + '"/>';
+        + (hingeLeft
+          ? '<path d="M' + f(doorR) + ',' + f(ry) + ' A' + f(dw) + ',' + f(dw) + ' 0 0 1 ' + f(doorL) + ',' + f(ry + dw) + '" fill="none" stroke="' + ACC + '" stroke-width=".6" stroke-dasharray="3 2.2"/>'
+            + '<line x1="' + f(doorL) + '" y1="' + f(ry) + '" x2="' + f(doorL) + '" y2="' + f(ry + dw) + '" stroke="' + ACC + '" stroke-width="1.6"/>'
+            + '<circle cx="' + f(doorL) + '" cy="' + f(ry) + '" r="1.7" fill="' + ACC + '"/>'
+          : '<path d="M' + f(doorL) + ',' + f(ry) + ' A' + f(dw) + ',' + f(dw) + ' 0 0 0 ' + f(doorR) + ',' + f(ry + dw) + '" fill="none" stroke="' + ACC + '" stroke-width=".6" stroke-dasharray="3 2.2"/>'
+            + '<line x1="' + f(doorR) + '" y1="' + f(ry) + '" x2="' + f(doorR) + '" y2="' + f(ry + dw) + '" stroke="' + ACC + '" stroke-width="1.6"/>'
+            + '<circle cx="' + f(doorR) + '" cy="' + f(ry) + '" r="1.7" fill="' + ACC + '"/>');
     }
+    /* 시창 — 고른 벽(좌·후·우)에 그린다. 기본은 지금까지처럼 오른쪽 벽 */
     var winPart = "";
     if (opts.win !== "none"){
-      winPart = ''
-        + '<rect x="' + f(rx - T*s) + '" y="' + f(wt) + '" width="' + f(T*s) + '" height="' + f(wh) + '" fill="#FFF"/>'
-        + '<rect x="' + f(rx - T*s + 3.2) + '" y="' + f(wt + 2.2) + '" width="' + f(T*s - 6.4) + '" height="' + f(wh - 4.4) + '" fill="url(#glass)" stroke="#7E8F8D" stroke-width=".7"/>'
-        + '<line x1="' + f(rx - T*s + 3.2) + '" y1="' + f(wc) + '" x2="' + f(rx - 3.2) + '" y2="' + f(wc) + '" stroke="#7E8F8D" stroke-width=".45" opacity=".65"/>'
-        + '<line x1="' + f(rx - T*s - 2.4) + '" y1="' + f(wt) + '" x2="' + f(rx + 2.4) + '" y2="' + f(wt) + '" stroke="' + INK + '" stroke-width="1.15"/>'
-        + '<line x1="' + f(rx - T*s - 2.4) + '" y1="' + f(wb) + '" x2="' + f(rx + 2.4) + '" y2="' + f(wb) + '" stroke="' + INK + '" stroke-width="1.15"/>';
+      if (winSide === "back"){
+        var wwB = Math.min(winW * s, iw * 0.86);
+        var wxb = ox + bw / 2 - wwB / 2, wyb = oy;
+        winPart = ''
+          + '<rect x="' + f(wxb) + '" y="' + f(wyb) + '" width="' + f(wwB) + '" height="' + f(T*s) + '" fill="#FFF"/>'
+          + '<rect x="' + f(wxb + 2.2) + '" y="' + f(wyb + 3.2) + '" width="' + f(wwB - 4.4) + '" height="' + f(T*s - 6.4) + '" fill="url(#glass)" stroke="#7E8F8D" stroke-width=".7"/>'
+          + '<line x1="' + f(wxb + wwB / 2) + '" y1="' + f(wyb + 3.2) + '" x2="' + f(wxb + wwB / 2) + '" y2="' + f(wyb + T*s - 3.2) + '" stroke="#7E8F8D" stroke-width=".45" opacity=".65"/>'
+          + '<line x1="' + f(wxb) + '" y1="' + f(wyb - 2.4) + '" x2="' + f(wxb) + '" y2="' + f(wyb + T*s + 2.4) + '" stroke="' + INK + '" stroke-width="1.15"/>'
+          + '<line x1="' + f(wxb + wwB) + '" y1="' + f(wyb - 2.4) + '" x2="' + f(wxb + wwB) + '" y2="' + f(wyb + T*s + 2.4) + '" stroke="' + INK + '" stroke-width="1.15"/>';
+      } else {
+        var wxl = (winSide === "left") ? ox : (rx - T*s);
+        var tickL = wxl - 2.4, tickR = wxl + T*s + 2.4;
+        winPart = ''
+          + '<rect x="' + f(wxl) + '" y="' + f(wt) + '" width="' + f(T*s) + '" height="' + f(wh) + '" fill="#FFF"/>'
+          + '<rect x="' + f(wxl + 3.2) + '" y="' + f(wt + 2.2) + '" width="' + f(T*s - 6.4) + '" height="' + f(wh - 4.4) + '" fill="url(#glass)" stroke="#7E8F8D" stroke-width=".7"/>'
+          + '<line x1="' + f(wxl + 3.2) + '" y1="' + f(wc) + '" x2="' + f(wxl + T*s - 3.2) + '" y2="' + f(wc) + '" stroke="#7E8F8D" stroke-width=".45" opacity=".65"/>'
+          + '<line x1="' + f(tickL) + '" y1="' + f(wt) + '" x2="' + f(tickR) + '" y2="' + f(wt) + '" stroke="' + INK + '" stroke-width="1.15"/>'
+          + '<line x1="' + f(tickL) + '" y1="' + f(wb) + '" x2="' + f(tickR) + '" y2="' + f(wb) + '" stroke="' + INK + '" stroke-width="1.15"/>';
+      }
     }
     var outlet = ''
-      + '<rect x="' + f(ox + bw * 0.44) + '" y="' + f(oy + T*s - 5.8) + '" width="8" height="8" fill="#FFF" stroke="' + ACC + '" stroke-width=".95"/>'
-      + '<circle cx="' + f(ox + bw * 0.44 + 2.8) + '" cy="' + f(oy + T*s - 1.8) + '" r=".9" fill="' + ACC + '"/>'
-      + '<circle cx="' + f(ox + bw * 0.44 + 5.2) + '" cy="' + f(oy + T*s - 1.8) + '" r=".9" fill="' + ACC + '"/>';
+      + '<rect x="' + f(ox + bw * outRatio) + '" y="' + f(oy + T*s - 5.8) + '" width="8" height="8" fill="#FFF" stroke="' + ACC + '" stroke-width=".95"/>'
+      + '<circle cx="' + f(ox + bw * outRatio + 2.8) + '" cy="' + f(oy + T*s - 1.8) + '" r=".9" fill="' + ACC + '"/>'
+      + '<circle cx="' + f(ox + bw * outRatio + 5.2) + '" cy="' + f(oy + T*s - 1.8) + '" r=".9" fill="' + ACC + '"/>';
 
     return '<svg viewBox="0 0 400 ' + Math.round(oy + bh + dw + 26) + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="부스 평면 도면 ' + esc(mm(w)) + ' 곱하기 ' + esc(mm(d)) + '">'
       + '<defs>'
@@ -640,8 +751,8 @@
       + hdim(ox, rx, oy - 12, mm(w))
       + vdim(oy, ry, ox - 13, mm(d))
       + (opts.door !== false ? '<text x="' + f((doorL+doorR)/2) + '" y="' + f(ry + dw + 12) + '" text-anchor="middle" font-size="8.2" font-weight="700" fill="#6B2224">도어 ' + doorW + ' · 바깥 열림</text>' : '')
-      + '<text x="' + f(rx + 8) + '" y="' + f(wt - 4) + '" font-size="7.6" fill="#7E8F8D">시창 ' + esc(winSpec && winSpec !== "none" ? winSpec.replace("x", "×") : "") + '</text>'
-      + '<text x="' + f(ox + bw * 0.44 + 7) + '" y="' + f(oy + T*s + 10) + '" font-size="7.2" fill="#6B2224">콘센트·랜선</text>'
+      + '<text x="' + f(winSide === "left" ? ox - 4 : rx + 8) + '" y="' + f(winSide === "back" ? oy - 6 : wt - 4) + '"' + (winSide === "left" ? ' text-anchor="end"' : '') + ' font-size="7.6" fill="#7E8F8D">시창 ' + esc(winSpec && winSpec !== "none" ? winSpec.replace("x", "×") : "") + '</text>'
+      + '<text x="' + f(ox + bw * outRatio + 7) + '" y="' + f(oy + T*s + 10) + '" font-size="7.2" fill="#6B2224">콘센트·랜선</text>'
       + '</svg>';
   }
 
@@ -671,29 +782,74 @@
     var sim = i.sim || {};
     var inner = (i.w && i.d) ? (mm(i.w - 220) + " × " + mm(i.d - 220) + " ㎜") : "—";    var door = wantsTwoDoors(i.grade) ? "방음도어 700 ㎜ 2짝" : "방음도어 700 ㎜ 1짝";
     var doorPos = sim.door ? (DOOR_LABEL[sim.door] || sim.door) : "정면 오른쪽";
+    var hinge = hingeOf(i);
     var winTxt = (sim.win && sim.win !== "none")
       ? (WIN_LABEL[sim.win] || sim.win) + (sim.wp ? " · " + (WALL_LABEL[sim.wp] || sim.wp) + " 벽" : "")
-      : (memoField(i.q, "창문") || "오른쪽 벽 800 × 800 ㎜");
-    var light = sim.light === "rail_u" ? "레일등 ㄷ자" : (sim.light === "rail" ? "레일등" : (memoField(i.q, "조명") || "천장 클라우드 중앙등"));
+      : (sim.win === "none" ? "없음"
+      : (memoField(i.q, "창문") || (winSpecOf(i.q) ? (WIN_LABEL[winSpecOf(i.q)] || winSpecOf(i.q)) : "없음")));
+    var light = sim.light === "rail_u" ? "레일등 ㄷ자" : (sim.light === "rail" ? "레일등"
+      : (sim.light === "cob" ? "COB 매립등 2구" : (memoField(i.q, "조명") || "COB 매립등 2구")));
+    var cen = sim.lt ? (sim.lt === "6500" ? "주광색 6500K" : "주백색 4000K") : memoField(i.q, "중앙등");
+    if (cen && /상담/.test(cen)) cen = "";
     var ab = (sim.ab ? (ARTBOARD_LABEL[sim.ab] || sim.ab) : "") || memoField(i.q, "아트보드 3면") || "라이트 오크";
-    var sl = (sim.sl ? (SLAT_LABEL[sim.sl] || sim.sl) : "") || memoField(i.q, "라인타공 1면") || "내추럴 오크";
-    var slFace = sim.sp === "left" ? "좌측" : (sim.sp === "right" ? "우측" : "후면");
-    var fl = (sim.fl ? (FLOOR_LABEL[sim.fl] || sim.fl) : "") || memoField(i.q, "바닥마감재") || "멜로우 오크";
+    var sl = (sim.sl ? (SLAT_LABEL[sim.sl] || sim.sl) : "") || slatName(memoField(i.q, "라인타공 1면")) || "내추럴 오크";
+    var slFace = sim.sp === "left" ? "좌측" : (sim.sp === "right" ? "우측" : (sim.sp === "back" ? "후면" : "후면"));
+    var fl = (sim.fl ? (FLOOR_LABEL[sim.fl] || sim.fl) : "") || memoField(i.q, "바닥마감재") || memoPhrase(i.q, "마루") || "멜로우 오크";
     var money = i.money;
     return ''
       + '<tr><th>등급</th><td><b>' + esc(i.grade || "—") + '</b></td></tr>'
       + '<tr><th>외경 규격</th><td><b>' + (i.w && i.d ? mm(i.w) + " × " + mm(i.d) + " ㎜" : "확인 중") + '</b><span class="tail">' + (i.w === 1500 && i.d === 1800 ? "최소 제작 규격" : "현장 실측 기준") + '</span></td></tr>'
       + '<tr><th>내부 규격</th><td><b>' + inner + '</b></td></tr>'
       + '<tr><th>내부 높이</th><td><b>' + (i.h ? mm(i.h) + " ㎜" : "1,980 ㎜") + '</b></td></tr>'
-      + '<tr><th>도어</th><td><b>' + esc(door) + '</b><span class="tail">' + esc(doorPos) + ' · 바깥 열림</span></td></tr>'
+      + '<tr><th>도어</th><td><b>' + esc(door) + '</b><span class="tail">' + esc(doorPos) + ' · 바깥 열림' + (hinge ? ' · ' + esc(hinge) : '') + '</span></td></tr>'
       + '<tr><th>시창</th><td><b>' + esc(winTxt) + '</b></td></tr>'
-      + '<tr><th>조명</th><td><b>' + esc(light) + '</b></td></tr>'
-      + '<tr><th>내부 마감</th><td><b>아트보드 ' + esc(ab) + '</b><span class="tail">라인타공 ' + esc(slFace) + ' 1면</span></td></tr>'
+      + '<tr><th>조명</th><td><b>' + esc(light + (cen ? " · " + cen : "")) + '</b></td></tr>'
+      + '<tr><th>내부 마감</th><td><b>아트보드 ' + esc(ab) + '</b><span class="tail">라인타공 ' + esc(sl) + ' · ' + esc(slFace) + ' 1면</span></td></tr>'
       + '<tr><th>바닥</th><td><b>강화마루 ' + esc(fl) + '</b></td></tr>'
       + '<tr><th>외부 마감</th><td><b>화이트 판넬 · 백색 4전 몰딩</b></td></tr>'
       + '<tr><th>결제 방법</th><td><b>' + esc(i.pay || "협의") + '</b><span class="tail">' + (i.payLink ? "스마트스토어 결제 링크 · 계약금·잔금 동일" : (i.pay === "카드결제" ? "페이히어 링크 발송 · 계약금·잔금 동일" : (i.pay === "현금결제" ? "부가세 0원" : "계좌 입금 · 증빙 요청 시 발행"))) + '</span></td></tr>'
       + '<tr><th>계약 금액</th><td><b>' + won0(money.total) + '</b><span class="tail">부가세 포함' + (money.deposit !== "" ? ' · 계약금 ' + won(money.deposit) : '') + (money.balance != null ? ' · 잔금 ' + won(money.balance) : '') + '</span>'
       + (i.appr && i.appr.disc ? '<span class="tail">정가 ' + won0(i.appr.list) + ' · ' + esc(i.appr.label || "대표 특별 할인") + ' −' + won0(i.appr.disc) + '</span>' : '') + '</td></tr>';
+  }
+
+  /* 문서에 그리는 사양 — [SIM_SPEC] 우선, 없으면 접수 메모 태그·문장.
+     값을 읽지 못하면 지어내지 않고 그 자리를 숨긴다(하드코딩 기본값이 고객 선택을 덮지 않게). */
+  function visualSpec(i){
+    var sim = i.sim || {};
+    var winSpec = (sim.win && sim.win !== "none") ? sim.win : (winSpecOf(i.q) || "none");
+    var winWall = sim.wp || (winSpec !== "none" ? "right" : "");
+    var memoLight = memoField(i.q, "조명");
+    var light = sim.light === "rail_u" ? "레일등 ㄷ자 (문 쪽 제외)"
+      : (sim.light === "rail" ? "레일등"
+      : (sim.light === "cob" ? "COB 매립등 2구" : memoLight));
+    var cen = sim.lt ? (sim.lt === "6500" ? "주광색 6500K" : "주백색 4000K") : memoField(i.q, "중앙등");
+    if (cen && /상담/.test(cen)) cen = "";
+    var ab = (sim.ab ? (ARTBOARD_LABEL[sim.ab] || sim.ab) : "") || memoField(i.q, "아트보드 3면") || "라이트 오크";
+    var sl = (sim.sl ? (SLAT_LABEL[sim.sl] || sim.sl) : "") || slatName(memoField(i.q, "라인타공 1면")) || "내추럴 오크";
+    var fl = (sim.fl ? (FLOOR_LABEL[sim.fl] || sim.fl) : "") || memoField(i.q, "바닥마감재") || memoPhrase(i.q, "마루") || "멜로우 오크";
+    return {
+      sim: sim,
+      doorPos: sim.door ? (DOOR_LABEL[sim.door] || sim.door) : "정면 오른쪽",
+      doorAlign: sim.door || "right",
+      hinge: hingeOf(i),
+      winSpec: winSpec,
+      winWall: winWall,
+      hasWin: winSpec !== "none",
+      winTxt: winSpec === "none" ? "없음"
+        : (WIN_LABEL[winSpec] || winSpec) + (winWall ? " · " + (WALL_LABEL[winWall] || "오른쪽") + " 벽" : ""),
+      winPhrase: winSpec === "none" ? ""
+        : ((winWall ? (WALL_LABEL[winWall] || "오른쪽") + " 벽 " : "") + (WIN_LABEL[winSpec] || winSpec)),
+      light: light + (cen ? " · " + cen : ""),
+      lightTxt: light,
+      cen: cen,
+      ab: ab,
+      sl: sl,
+      slFace: sim.sp === "left" ? "좌측" : (sim.sp === "right" ? "우측" : "후면"),
+      slSide: sim.sp || "back",
+      fl: fl,
+      abHex: (sim.ab && ART_HEX[sim.ab]) || ({ "연베이지":"#D9B486", "화이트":"#F2EEE5", "라이트그레이":"#CFCCC4", "차콜":"#585C5F", "블랙":"#2B2D2F" })[ab] || "#F2EEE5",
+      slHex: (sim.sl && SLAT_HEX[sim.sl]) || ({ "내추럴 오크":"#C69A6B", "미디엄 월넛":"#7A5537", "화이트":"#EDE9E1", "화이트워시":"#D9CDBC", "메이플":"#DCC199", "티크":"#9C6B41", "애쉬 오크":"#C9B394", "다크 월넛":"#5B4130" })[sl] || "#DCC199"
+    };
   }
 
   /* ---------- 01 웰컴 ---------- */
@@ -796,22 +952,14 @@
 
   /* ---------- 02 최종 확인서 ---------- */
   function doc02(i){
-    var sim = i.sim || {};
-    var winSpec = (sim.win && sim.win !== "none") ? sim.win : "800x800";
-    var plan = (i.w && i.d) ? planSVG(i.w, i.d, { win: winSpec, slat: !!sim.sl || true, grade: i.grade })
+    var sp = visualSpec(i);
+    var plan = (i.w && i.d) ? planSVG(i.w, i.d, { win: sp.winSpec, winSide: sp.winWall || "right",
+        doorAlign: sp.doorAlign, hinge: (sp.sim && sp.sim.hg) || "", slat: true, slatSide: sp.slSide, grade: i.grade })
       : '<div style="padding:16mm 6mm;text-align:center;color:#7B8389;font-size:11.4px;line-height:1.8">규격을 확정한 뒤 이 자리에 평면 도면이 들어갑니다.<br>확정되면 바로 보내드리겠습니다.</div>';
 
-    /* 1쪽 카드(DOOR·WINDOW·OUTLET)와 2쪽 체크리스트가 같은 값을 쓰도록, 화면 조립보다 먼저 계산해 둔다 */
-    var sim2 = i.sim || {};
-    var doorPos = sim2.door ? (DOOR_LABEL[sim2.door] || sim2.door) : "정면 오른쪽";
-    var winTxt = (sim2.win && sim2.win !== "none")
-      ? (WIN_LABEL[sim2.win] || sim2.win) + (sim2.wp ? " · " + (WALL_LABEL[sim2.wp] || sim2.wp) + " 벽" : "")
-      : "오른쪽 벽 800 × 800 ㎜";
-    var light = sim2.light === "rail_u" ? "레일등 ㄷ자 (문 쪽 제외)" : (sim2.light === "rail" ? "레일등" : "천장 클라우드 중앙등");
-    var ab = sim2.ab ? (ARTBOARD_LABEL[sim2.ab] || sim2.ab) : "라이트 오크";
-    var sl = sim2.sl ? (SLAT_LABEL[sim2.sl] || sim2.sl) : "내추럴 오크";
-    var slFace = sim2.sp === "left" ? "좌측" : (sim2.sp === "right" ? "우측" : "후면");
-    var fl = sim2.fl ? (FLOOR_LABEL[sim2.fl] || sim2.fl) : "멜로우 오크";
+    var sim2 = sp.sim;
+    var doorPos = sp.doorPos, winTxt = sp.winTxt, light = sp.light, ab = sp.ab, sl = sp.sl, slFace = sp.slFace, fl = sp.fl;
+    var hinge = sp.hinge;
 
     var p1 = '<div class="page">'
       + headHtml("02", "시공 전 최종 도면·3D 확인서", 2)
@@ -831,18 +979,19 @@
       + '  <div class="plate"><div class="ph"><b>평면 도면</b><span>PLAN · 외경 기준</span></div>'
       + '    <div class="frame">' + plan + '</div>'
       + '    <p class="cap"><b>' + (i.w && i.d ? "외경 " + mm(i.w) + " × " + mm(i.d) + " · 내경 " + mm(i.w - 220) + " × " + mm(i.d - 220) + " ㎜" : "규격 확인 중") + '</b><br>'
-      + '    문은 정면 오른쪽, 바깥으로 열립니다. 시창은 오른쪽 벽 중앙, 콘센트는 후면 하단입니다.</p></div>'
+      + '    문은 ' + esc(doorPos) + (hinge ? ' · ' + esc(hinge) : '') + ', 바깥으로 열립니다.'
+      + (sp.hasWin ? ' 시창은 ' + esc(sp.winPhrase) + ', ' : ' ') + '콘센트는 후면 하단입니다.</p></div>'
       + '  <div class="plate"><div class="ph"><b>3D 예상 뷰</b><span>3D LINK</span></div>'
       + '    <div class="linkbox">'
       + '      <div class="lb"><div class="k">3D SIMULATOR</div><b>고객님 사양 그대로 열립니다</b>'
-      + '        <span class="u">beosoundproof.com/configurator.html</span></div>'
+      + '        <a class="u" href="' + esc(i.simUrl) + '" target="_blank" rel="noopener">' + esc(String(i.simUrl).replace(/^https?:\/\//, "")) + '</a></div>'
       + '      <div class="lb"><div class="k">BLUEPRINT</div><b>도면 크게 보기</b>'
-      + '        <span class="u">beosoundproof.com/blueprint.html</span></div>'
+      + '        <a class="u" href="' + esc(i.bpUrl) + '" target="_blank" rel="noopener">' + esc(String(i.bpUrl).replace(/^https?:\/\//, "")) + '</a></div>'
       + '      <div class="hint">링크는 문자·카카오톡으로 함께 보내드립니다.<br>돌려 보시고 다른 방향이 있으면 알려 주세요.</div>'
       + '    </div></div>'
       + '</div>'
       + '<div class="kv three" style="margin-top:4mm">'
-      + '<div class="b"><div class="k">DOOR</div><p><b>' + esc(doorPos) + ' · 700 ㎜</b><br>바깥 열림 · 좌경첩</p></div>'
+      + '<div class="b"><div class="k">DOOR</div><p><b>' + esc(doorPos) + ' · 700 ㎜</b><br>바깥 열림' + (hinge ? ' · ' + esc(hinge) : '') + '</p></div>'
       + '<div class="b"><div class="k">WINDOW</div><p><b>' + esc(winTxt) + '</b><br>중심 높이 1,050 ㎜</p></div>'
       + '<div class="b"><div class="k">OUTLET</div><p><b>후면 벽 하단 1구 · 220 V</b><br>유선 랜선 같은 구멍으로 인입</p></div>'
       + '</div>'
@@ -851,8 +1000,8 @@
       + footHtml("02", 1, 2) + '</div>';
 
     var chips = ''
-      + '<div class="chip"><i style="background:' + (ART_HEX[sim2.ab] || "#D9B486") + '"></i><span><b>ARTBOARD</b>' + esc(ab) + '</span></div>'
-      + '<div class="chip"><i style="background:' + (SLAT_HEX[sim2.sl] || "#C69A6B") + '"></i><span><b>SLAT</b>' + esc(sl) + '</span></div>'
+      + '<div class="chip"><i style="background:' + sp.abHex + '"></i><span><b>ARTBOARD</b>' + esc(ab) + '</span></div>'
+      + '<div class="chip"><i style="background:' + sp.slHex + '"></i><span><b>SLAT</b>' + esc(sl) + '</span></div>'
       + '<div class="chip"><i style="background:#C69A6B"></i><span><b>FLOOR</b>' + esc(fl) + '</span></div>'
       + '<div class="chip"><i style="background:#EFEAE1"></i><span><b>TRIM</b>백색 몰딩</span></div>';
 
@@ -862,7 +1011,7 @@
       + '<p class="sub">맞으면 오른쪽 칸에 체크해 주세요. 다른 항목만 표시해 주셔도 됩니다.</p>'
       + '<table class="confirm">'
       + '<tr><th>문 위치·폭</th><td class="v"><b>' + esc(doorPos) + ' · 700 ㎜</b> (도면 기준)</td><td class="c"><span class="box"></span></td></tr>'
-      + '<tr><th>문 열림 방향</th><td class="v"><b>바깥 열림 · 좌경첩</b> — 부스 밖으로 열립니다</td><td class="c"><span class="box"></span></td></tr>'
+      + '<tr><th>문 열림 방향</th><td class="v"><b>바깥 열림' + (hinge ? ' · ' + esc(hinge) : '') + '</b> — 부스 밖으로 열립니다</td><td class="c"><span class="box"></span></td></tr>'
       + '<tr><th>시창</th><td class="v"><b>' + esc(winTxt) + '</b>' + (winTxt.indexOf("중심") === -1 ? ' · 중심 높이 1,050 ㎜' : '') + '</td><td class="c"><span class="box"></span></td></tr>'
       + '<tr><th>조명</th><td class="v"><b>' + esc(light) + '</b> · 2,100 ㎜ 기준</td><td class="c"><span class="box"></span></td></tr>'
       + '<tr><th>콘센트</th><td class="v"><b>후면 벽 하단 1구 · 220 V 접지</b><small>마감 없는 알판 벽면 중 좌측·후면 선택 가능 · 유선 랜선은 같은 구멍으로 함께 인입 (고객 사전 구비)</small></td><td class="c"><span class="box"></span></td></tr>'
@@ -891,6 +1040,7 @@
   function doc03(i){
     var done = i.install || todayLocal();
     var end = addDays(addDays(done, 365), -1);
+    var sp = visualSpec(i);
     var p1 = '<div class="page">'
       + headHtml("03", "시공 완료 · 사후 관리 보증 안내서", 3)
       + '<div class="hero"><div>'
@@ -927,16 +1077,16 @@
       + '<p class="sub">부스 안에서 바로 사용하실 수 있도록 네 가지만 확인해 주세요.</p>'
       + '<div class="kv">'
       + '<div class="b"><div class="k">POWER · LAN</div><p>벽면 <b>220 V 접지 콘센트 1구</b>에 멀티탭을 물리고, 유선 랜선은 같은 구멍으로 들어온 선을 공유기와 장비에 연결합니다.</p></div>'
-      + '<div class="b"><div class="k">LIGHT</div><p><b>천장 클라우드 중앙등</b>은 벽 스위치로 켜고 끕니다. 2,100 ㎜ 높이 기준으로 설치되었습니다.</p></div>'
+      + '<div class="b"><div class="k">LIGHT</div><p><b>' + esc(sp.light || "조명") + '</b> — 벽 스위치로 켜고 끕니다. 2,100 ㎜ 높이 기준으로 설치되었습니다.</p></div>'
       + '<div class="b"><div class="k">DOOR</div><p><b>바깥으로 열리는 외여닫이</b>입니다. 닫을 때 손잡이를 끝까지 돌려 기밀을 맞춰 주세요.</p></div>'
       + '<div class="b"><div class="k">AIR</div><p>첫 2~3일은 문을 열어 공기를 바꾸고, 사용 중에도 <b>하루 한 번 짧게</b> 공기를 바꿔 주세요.</p></div>'
       + '</div></section>'
       + '<div class="grow"></div>'
       + '<div class="kv four" style="margin:2mm 0 5mm">'
-      + '<div class="b"><div class="k">DOOR</div><p><b>' + esc(wantsTwoDoors(i.grade) ? "700 ㎜ 2짝" : "700 ㎜ 1짝") + '</b><br>바깥 열림 · 좌경첩</p></div>'
-      + '<div class="b"><div class="k">WINDOW</div><p><b>' + esc((i.sim && i.sim.win && i.sim.win !== "none") ? (WIN_LABEL[i.sim.win] || i.sim.win) : "800 × 800 ㎜") + '</b><br>' + esc((i.sim && i.sim.wp) ? (WALL_LABEL[i.sim.wp] || i.sim.wp) + " 벽" : "오른쪽 벽") + '</p></div>'
-      + '<div class="b"><div class="k">LIGHT</div><p><b>' + esc((i.sim && i.sim.light === "rail") ? "레일등" : ((i.sim && i.sim.light === "rail_u") ? "레일등 ㄷ자" : "COB 매립등 2구")) + '</b><br>' + esc((i.sim && i.sim.lt === "6500") ? "주광색 6500K" : "주백색 4000K") + '</p></div>'
-      + '<div class="b"><div class="k">FINISH</div><p><b>아트보드 ' + esc((i.sim && i.sim.ab) ? (ARTBOARD_LABEL[i.sim.ab] || i.sim.ab) : "라이트 오크") + '</b><br>라인타공 1면</p></div>'
+      + '<div class="b"><div class="k">DOOR</div><p><b>' + esc(wantsTwoDoors(i.grade) ? "700 ㎜ 2짝" : "700 ㎜ 1짝") + '</b><br>바깥 열림' + (sp.hinge ? ' · ' + esc(sp.hinge) : '') + '</p></div>'
+      + '<div class="b"><div class="k">WINDOW</div><p><b>' + esc(sp.hasWin ? (WIN_LABEL[sp.winSpec] || sp.winSpec) : "없음") + '</b><br>' + esc(sp.hasWin && sp.winWall ? (WALL_LABEL[sp.winWall] || sp.winWall) + " 벽" : (sp.hasWin ? "벽면" : "—")) + '</p></div>'
+      + '<div class="b"><div class="k">LIGHT</div><p><b>' + esc(sp.lightTxt || "—") + '</b><br>' + esc(sp.cen || "—") + '</p></div>'
+      + '<div class="b"><div class="k">FINISH</div><p><b>아트보드 ' + esc(sp.ab) + '</b><br>라인타공 1면 · ' + esc(sp.slFace) + '</p></div>'
       + '</div>'
       + '<div class="grow"></div>'
       + footHtml("03", 1, 2) + '</div>';
@@ -1004,7 +1154,7 @@
       L.push("· 시공 일정 — " + (hasDate ? fmtDay(i.install) + (i.inst.time ? " " + i.inst.time : "") : "협의 중 · 확정되는 대로 바로 안내드립니다"));
       if (i.addr) L.push("· 현장 — " + [i.addr, i.floor].filter(Boolean).join(" "));
       L.push("· 평면 도면 — " + i.bpUrl, "· 3D 예상 뷰 — " + i.simUrl, "");
-      L.push("문 열림 방향(바깥 열림 · 좌경첩)과 시창 위치를 먼저 봐 주세요.");
+      L.push("문 열림 방향(바깥 열림" + (hingeOf(i) ? " · " + hingeOf(i) : "") + ")과 시창 위치를 먼저 봐 주세요.");
       L.push("콘센트는 후면 벽 하단 1구이고, 유선 랜선은 같은 구멍으로 함께 들어갑니다. 공유기에서 부스 안 장비 자리까지 닿는 길이로 준비해 주세요.", "");
       L.push("계약 때 말씀하신 내용과 다른 점이 있으면 이 문자에 답 주세요.", "베오방음 " + SUPPLIER_TEL);
     } else {

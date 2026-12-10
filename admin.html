@@ -2353,13 +2353,18 @@
     var mm = function(v){ return Number(v || 0).toLocaleString("ko-KR"); };
     out.push(["규격", mm(sim.w) + " × " + mm(sim.d)]);
     if (sim.ab) out.push(["아트보드", ARTBOARD_LABEL[sim.ab] || sim.ab]);
-    if (sim.sl) out.push(["라인타공", (SLAT_LABEL[sim.sl] || sim.sl) + " · " + (WALL_LABEL[sim.sp] || "후면")]);
-    out.push(["조명", sim.light === "rail" ? "레일등" : (sim.light === "rail_u" ? "레일등 ㄷ자 (경첩 쪽 제외)" : "COB 매립등 2구")]);
-    out.push(["중앙등", sim.lt === "6500" ? "주광색 6500K" : "주백색 4000K"]);
+    if (sim.sl) out.push(["라인타공", (SLAT_LABEL[sim.sl] || sim.sl) + (sim.sp ? " · " + (WALL_LABEL[sim.sp] || "") : "")]);
+    /* 실제로 고른 값만 — 비어 있는데 기본값을 적어 고객 선택처럼 보이게 하지 않는다 */
+    if (sim.light) out.push(["조명", sim.light === "rail" ? "레일등" : (sim.light === "rail_u" ? "레일등 ㄷ자 (경첩 쪽 제외)" : "COB 매립등 2구")]);
+    if (sim.lt) out.push(["중앙등", sim.lt === "6500" ? "주광색 6500K" : "주백색 4000K"]);
     if (sim.fl) out.push(["마루", FLOOR_LABEL[sim.fl] || sim.fl]);
-    out.push(["문", (DOOR_LABEL[sim.door] || sim.door || "-") + " · " + (sim.hg === "left" ? "좌경첩" : "우경첩")]);
-    out.push(["시창", sim.win === "none" || !sim.win ? "없음" : (WIN_LABEL[sim.win] || sim.win) + " · " + (WALL_LABEL[sim.wp] || "좌측")]);
-    out.push(["프로젝트창", sim.pr === "in" ? "포함" : "없음"]);
+    if (sim.door || sim.hg){
+      out.push(["문", [sim.door ? (DOOR_LABEL[sim.door] || sim.door) : "", sim.hg ? (sim.hg === "left" ? "좌경첩" : "우경첩") : ""].filter(Boolean).join(" · ")]);
+    }
+    if (sim.win !== undefined && sim.win !== null){
+      out.push(["시창", sim.win === "none" ? "없음" : (WIN_LABEL[sim.win] || sim.win) + (sim.wp ? " · " + (WALL_LABEL[sim.wp] || "") : "")]);
+    }
+    if (sim.pr) out.push(["프로젝트창", sim.pr === "in" ? "포함" : "없음"]);
     return out;
   }
   /* 시뮬레이터와 설계도가 같이 읽는 쿼리 — configurator.html / blueprint.html 공통 */
@@ -2395,6 +2400,12 @@
     q = effectiveQuote(q);
     var pm = parseMemo(q.memo);
     var sim = pm.sim || null;
+    /* 접수 때 만든 고객용 도면 링크가 있으면 그대로 — 관리자 링크와 문자 링크가 다른 도면을 열지 않게 */
+    if (pm.bpUrl){
+      var cut = String(pm.bpUrl).split("?")[1] || "";
+      cut = cut.split("&").filter(function(x){ return x && x.indexOf("from=") !== 0; }).join("&");
+      return cut ? (cut + "&from=admin") : "from=admin";
+    }
     var p = [];
     var add = function(k, v){ if (v !== undefined && v !== null && v !== "") p.push(k + "=" + encodeURIComponent(v)); };
     /* 규격은 견적서에 적힌 외경(mm)을 그대로 — 시뮬레이터 사양이 있으면 그것도 같이 */
@@ -2403,7 +2414,9 @@
     var h = Number(q.height_mm || 0);
     add("w", w || ""); add("d", d || ""); if (h) add("h", h);
     add("ds", "front");
+    /* 등급 — [SIM_SPEC] 모델 우선, 없으면 brand·booth_type(플러스가 슈퍼싱글로 열리지 않게) */
     if (sim && BP_GRADE_Q[sim.model]) add("gr", BP_GRADE_Q[sim.model]);
+    else { var gk = apxGradeKey(q); if (gk) add("gr", gk === "standard" ? "plus" : (gk === "premium" ? "double" : "single")); }
     if (sim && sim.door) add("da", sim.door);
     if (sim && sim.hg) add("hg", sim.hg);
     if (sim && sim.sp) add("lf", sim.sp);
@@ -2411,11 +2424,17 @@
     var winSpec = sim ? (sim.win || "none") : winSpecFromText(memoField(q, "창문"));
     if (winSpec){
       add("ws", winSpec);
-      if (winSpec !== "none"){ add("wc", 1); add("wn", (sim && sim.wp) || "left"); }
+      if (winSpec !== "none"){
+        /* 시창 벽 — 3D 값 우선, 없으면 메모 '시창 위치 ○○ 벽'. 왼쪽으로 고정하지 않는다 */
+        var wallTxt = memoPhraseOf(q, "시창 위치");
+        var wallKey = { "좌측":"left", "후면":"back", "우측":"right", "앞면":"front" }[wallTxt] || "";
+        add("wc", 1);
+        add("wn", (sim && sim.wp) || wallKey || "");
+      }
     }
     var bb = (sim && sim.ab ? (ARTBOARD_LABEL[sim.ab] || sim.ab) : "") || memoField(q, "아트보드 3면");
-    var sl = (sim && sim.sl ? (SLAT_LABEL[sim.sl] || sim.sl) : "") || memoField(q, "라인타공 1면");
-    var fl = (sim && sim.fl ? (FLOOR_LABEL[sim.fl] || sim.fl) : "") || memoField(q, "바닥마감재");
+    var sl = (sim && sim.sl ? (SLAT_LABEL[sim.sl] || sim.sl) : "") || String(memoField(q, "라인타공 1면")).replace(/^\d{3}\s*/, "");
+    var fl = (sim && sim.fl ? (FLOOR_LABEL[sim.fl] || sim.fl) : "") || memoField(q, "바닥마감재") || memoPhraseOf(q, "마루");
     if (bb) add("bb", bb);
     if (sl) add("sl", sl);
     if (fl) add("fl", fl);
@@ -2423,6 +2442,11 @@
     if (sim && sim.pr === "in") add("pj", "in");
     add("from", "admin");
     return p.join("&");
+  }
+  /* 메모 자유 문장에서 값 뽑기 — '시창 위치 후면 벽 · 마루 화이트 파인 …' */
+  function memoPhraseOf(q, label){
+    var m = String((q && q.memo) || "").match(new RegExp(label + "\\s*([^·\\n\\r]+)"));
+    return m ? m[1].replace(/\s*벽\s*$/, "").replace(/\([^)]*\)/g, "").trim() : "";
   }
   function blueprintUrlFor(q){
     var qs = blueprintQueryFor(q);
@@ -2718,7 +2742,36 @@
 
   function apprOf(q){
     var a = pipeOf(q.id).appr;
-    return (a && typeof a === "object") ? a : null;
+    if (a && typeof a === "object") return a;
+    /* 기기 저장이 없으면(다른 기기·캐시 초기화) 서버 메모의 [승인] 태그를 읽는다 —
+       안 읽으면 승인 패널이 '대기'로 돌아가고 정가가 계약 금액으로 덮여 보인다(2026-12-10) */
+    return apprMemoOf(q);
+  }
+  /* 메모 [승인] 태그 → 승인 정보. buildTaggedMemo 가 남기는 줄:
+     "2026.12.10 09:55 · 정가 5,610,000 / 대표 특별 할인 −100,000 / 확정 5,510,000 · 계좌입금(수수료 없음)" */
+  function apprMemoOf(q){
+    var m = String((q && q.memo) || "").match(/\[승인\]\s*([^\n\r]+)/);
+    if (!m) return null;
+    var t = m[1];
+    var num = function(re){ var x = t.match(re); return x ? Number(String(x[1]).replace(/,/g, "")) : 0; };
+    var list = num(/정가\s*([\d,]+)/);
+    var final = num(/확정\s*([\d,]+)/);
+    if (!final) return null;
+    var stay = /지방 1박/.test(t);
+    var stayFee = num(/지방 1박\s*\+\s*([\d,]+)/) || APX_STAY_FEE;
+    var val = final - (stay ? stayFee : 0);    /* 할인 방식은 메모에 없다 — 정가·확정가로 '최종가' 방식을 되살린다 */
+    var disc = num(/(?:−|-)\s*([\d,]+)/);
+    var lab = t.match(/·\s*([^/·]+?)\s*(?:−|-)\s*[\d,]+/);
+    var d = t.match(/^\s*(\d{4})\.(\d{2})\.(\d{2})\s+(\d{2}):(\d{2})/);
+    var card = /카드/.test(t);
+    return {
+      at: d ? d[1] + "-" + d[2] + "-" + d[3] + "T" + d[4] + ":" + d[5] + ":00+09:00" : "",
+      list: list, base: 0, optP: 0, ship: 0, grade: "", mode: "final", val: val,
+      disc: disc || Math.max(0, list - val), final: final,
+      stay: stay, stayFee: stay ? stayFee : 0,
+      pm: card ? "card" : "acct", link: card ? (payLinkOf(q) || "") : "",
+      label: lab ? lab[1].trim() : "대표 특별 할인", fromMemo: true
+    };
   }
   function apprDraftOf(q){
     var d = pipeOf(q.id).apprD;
@@ -3318,7 +3371,8 @@ function specRowsFor(q){
     rows.push(["내부 규격", mm(Math.max(0, w - 240)) + " × " + mm(Math.max(0, dp - 240)) + " × 2,000 mm (외부 −240mm 기준)"]);
   }
   var ab = (sim && sim.ab ? (ARTBOARD_LABEL[sim.ab] || sim.ab) : "") || memoField(q, "아트보드 3면");
-  var sl = (sim && sim.sl ? (SLAT_LABEL[sim.sl] || sim.sl) : "") || memoField(q, "라인타공 1면");
+  /* 라인타공 '005 메이플' 의 3자리 접두를 떼고 — 도면·견적서가 색 이름만 읽는다 */
+  var sl = (sim && sim.sl ? (SLAT_LABEL[sim.sl] || sim.sl) : "") || String(memoField(q, "라인타공 1면")).replace(/^\d{3}\s*/, "");
   if (ab || sl){
     var fin = [];
     if (ab) fin.push("아트보드 3면 " + ab);
@@ -5912,7 +5966,7 @@ function openContractModal(q){
      (2,200×2,400 이라고 더블로 보이는 일이 없도록). 시뮬레이터는 ss/ssp/db 를,
      도면은 single/plus/double 을 기본으로 읽고 서로의 값을 별칭으로 받는다. */
   var PS_GRADE_Q = { value: "ss", standard: "ssp", premium: "db" };        // 단가 스튜디오·계산기 키
-  var SIM_GRADE_Q = { ss: "ss", ssp: "ssp", db: "db" };                    // 시뮬레이터 [SIM_SPEC] 모델 키
+  var SIM_GRADE_Q = { ss: "single", ssp: "plus", db: "double" };              // 시뮬레이터 [SIM_SPEC] 모델 키 → 3D CTA 와 같은 표기
   var BP_GRADE_Q  = { ss: "single", ssp: "plus", db: "double" };          // 도면 blueprint.html 등급 키
   /* 벽 자재 배수 — 4면 중 정면(문 면) 1면만 2중이면 그 면 몫만큼만 늘어난다
      (2000×2000 이면 정면 1면 = 벽 면적의 1/4 → 1 + 0.25 = 1.25배) */

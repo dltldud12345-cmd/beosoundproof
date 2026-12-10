@@ -1634,6 +1634,130 @@
     });
   }
 
+  /* ============================================================
+     3D 사양을 접수 메모에 구조적으로 남긴다 (2026-12-10)
+     admin.html · care-admin.html · care-doc.html 이 이미 읽는 [SIM_SPEC] JSON 과
+     100% 같은 규격으로 쓴다 — 소비자만 있고 생산자가 없어서 관리자·케어의 3D/도면 링크가
+     고객이 고른 것과 다른 부스를 열던 끊김의 근원이었다.
+     키: model(ss/ssp/db) w d ab sl sp light lt fl door hg win wp pr (+ mo sh sl2)
+     · 폼에 고른 값은 항상 지금 화면이 이긴다.
+     · 폼에 칸이 없는 값(문 위치·시창 벽·라인타공 벽·마루·몰딩·운송)은 3D에서 넘어온 값(window.BEOQ_SIM)을 쓴다.
+     ============================================================ */
+  var AB_KEY = { "연베이지":"beige", "화이트":"white", "라이트그레이":"gray_l", "차콜":"charcoal", "블랙":"black" };
+  var AB_LABEL = { beige:"연베이지", white:"화이트", gray_l:"라이트그레이", charcoal:"차콜", black:"블랙" };
+  var SL_KEY = { "내추럴 오크":"oak", "미디엄 월넛":"walnut", "화이트":"white", "화이트워시":"whitewash",
+                 "메이플":"maple", "티크":"teak", "애쉬 오크":"ash", "다크 월넛":"dark" };
+  var SL_LABEL = { oak:"내추럴 오크", walnut:"미디엄 월넛", white:"화이트", whitewash:"화이트워시",
+                   maple:"메이플", teak:"티크", ash:"애쉬 오크", dark:"다크 월넛" };
+  var FL_LABEL = { oak:"멜로우 오크", pine:"화이트 파인" };
+  var WIN_KEY = { "벽면 시창 (600×800)":"600x800", "벽면 시창 (800×800)":"800x800",
+                  "벽면 시창 (1,200×800)":"1200x800", "이중창 (1,200×800)":"double1200",
+                  "캐스먼트창 (600×600)":"casement" };
+  var WIN_TXT = { "600x800":"600×800 시창", "800x800":"800×800 시창", "1200x800":"1,200×800 시창",
+                  double1200:"이중창 1,200", casement:"캐스먼트창 600×600" };
+  var LIGHT_KEY = { "COB 매립등 2구 (주백색 4000K)":"cob", "레일등":"rail", "레일등 ㄷ자 (3면)":"rail_u" };
+  var MODEL_KEY = { ss:"ss", ssp:"ssp", double:"db" };
+  var MODEL_GR = { ss:"single", ssp:"plus", db:"double" };
+  var WALL_TXT = { left:"좌측", back:"후면", right:"우측" };
+  var DOOR_TXT = { left:"좌측 구석", center:"가운데", right:"우측 구석" };
+  var SHIP_TXT = { metro:"수도권", near:"근거리", mid:"중거리", far:"원거리", far2:"초원거리" };
+  function simExtra(){
+    return (window.BEOQ_SIM && typeof window.BEOQ_SIM === "object") ? window.BEOQ_SIM : {};
+  }
+  /* '005 메이플' → maple — 접수 메모의 3자리 접두를 도면(blueprint)이 색으로 못 읽던 원인 */
+  function slatKey(v){ return SL_KEY[String(v || "").replace(/^\d{3}\s*/, "").trim()] || ""; }
+  function simSpecNow(){
+    var ex = simExtra();
+    var gk = checkedValue("grade") || "";
+    var sizeKey = checkedValue("size") || "";
+    var w = 0, d = 0;
+    if (sizeKey === "custom"){
+      w = Number(digits($("cw") ? $("cw").value : ""));
+      d = Number(digits($("cd") ? $("cd").value : ""));
+    } else if (sizeKey && SIZE[sizeKey]){
+      w = Number(SIZE[sizeKey].w) || 0; d = Number(SIZE[sizeKey].d) || 0;
+    }
+    if (!w || !d){ w = Number(ex.w) || 0; d = Number(ex.d) || 0; }
+    var o = { model: MODEL_KEY[gk] || ex.model || "ss", w: w, d: d };
+    var ab = AB_KEY[checkedValue("board") || ""]; if (ab) o.ab = ab;
+    var sl = slatKey(checkedValue("slat")); if (sl) o.sl = sl;
+    var lk = LIGHT_KEY[checkedValue("light") || ""]; if (lk) o.light = lk;
+    var cen = checkedValue("cen") || "";
+    if (/6500/.test(cen)) o.lt = "6500";
+    else if (/4000/.test(cen)) o.lt = "4000";
+    var wins = checkedList("win"), winKey = "";
+    for (var i = 0; i < wins.length; i++){ if (WIN_KEY[wins[i]]){ winKey = WIN_KEY[wins[i]]; break; } }
+    o.win = winKey || "none";
+    if (checkedList("opt").join(" ").indexOf("프로젝트창") >= 0) o.pr = "in";
+    var hgTxt = checkedValue("hinge") || "";
+    if (/좌경첩/.test(hgTxt)) o.hg = "left";
+    else if (/우경첩/.test(hgTxt)) o.hg = "right";
+    if (ex.door) o.door = ex.door;
+    if (!o.hg && ex.hg) o.hg = ex.hg;
+    if (o.sl && ex.sp) o.sp = ex.sp;
+    if (o.win !== "none" && ex.wp) o.wp = ex.wp;
+    if (ex.fl) o.fl = ex.fl;
+    if (ex.mo) o.mo = ex.mo;
+    if (ex.sh) o.sh = ex.sh;
+    if (checkedList("slat2").length) o.sl2 = 1;
+    return o;
+  }
+  function simParamsOf(spec){
+    var p = [], add = function(k, v){ if (v !== undefined && v !== null && v !== "") p.push(k + "=" + encodeURIComponent(v)); };
+    add("sim", "1"); add("w", spec.w); add("d", spec.d);
+    add("gr", MODEL_GR[spec.model] || "single");
+    add("da", spec.door); add("hg", spec.hg); add("lf", spec.sp);
+    add("lm", spec.light);
+    if (spec.win && spec.win !== "none"){ add("ws", spec.win); add("wc", "1"); add("wn", spec.wp); }
+    if (spec.pr === "in") add("pj", "in");
+    add("bb", AB_LABEL[spec.ab] || spec.ab);
+    add("sl", SL_LABEL[spec.sl] || spec.sl);
+    add("fl", FL_LABEL[spec.fl] || spec.fl);
+    if (spec.lt === "6500") add("lt", "6500");
+    add("sh", spec.sh);
+    return p.join("&");
+  }
+  function bpParamsOf(spec){
+    var p = [], add = function(k, v){ if (v !== undefined && v !== null && v !== "") p.push(k + "=" + encodeURIComponent(v)); };
+    add("w", spec.w); add("d", spec.d); add("ds", "front");
+    add("gr", MODEL_GR[spec.model] || "single");
+    add("da", spec.door); add("hg", spec.hg); add("lf", spec.sp);
+    add("lm", spec.light);
+    if (spec.win && spec.win !== "none"){ add("ws", spec.win); add("wc", "1"); add("wn", spec.wp); }
+    if (spec.pr === "in") add("pj", "in");
+    add("bb", AB_LABEL[spec.ab] || spec.ab);
+    add("sl", SL_LABEL[spec.sl] || spec.sl);   /* 3자리 접두 없이 — 도면은 '005 메이플'을 색으로 못 읽는다 */
+    add("fl", FL_LABEL[spec.fl] || spec.fl);
+    if (spec.lt === "6500") add("lt", "6500");
+    if (spec.mo) add("mc", spec.mo);
+    add("from", "quote");
+    return p.join("&");
+  }
+  function simLinkOf(spec){
+    return "https://beosoundproof.com/configurator-beta.html?" + simParamsOf(spec);
+  }
+  function bpLinkOf(spec){
+    return "https://beosoundproof.com/blueprint.html?" + bpParamsOf(spec);
+  }
+  function simBitsOf(spec){
+    var out = [];
+    if (spec.w && spec.d) out.push(Number(spec.w).toLocaleString("ko-KR") + "×" + Number(spec.d).toLocaleString("ko-KR"));
+    if (spec.ab) out.push(AB_LABEL[spec.ab] || spec.ab);
+    if (spec.sl) out.push((SL_LABEL[spec.sl] || spec.sl) + (spec.sp ? "·" + (WALL_TXT[spec.sp] || "") : ""));
+    if (spec.light) out.push(spec.light === "rail_u" ? "레일등 ㄷ자(3면)" : (spec.light === "rail" ? "레일등" : "COB 2구"));
+    if (spec.lt) out.push(spec.lt === "6500" ? "중앙등 6500K" : "중앙등 4000K");
+    if (spec.fl) out.push("마루 " + (FL_LABEL[spec.fl] || spec.fl));
+    if (spec.win && spec.win !== "none") out.push((WIN_TXT[spec.win] || spec.win) + (spec.wp ? "·" + (WALL_TXT[spec.wp] || "") : ""));
+    if (spec.door) out.push("문 " + (DOOR_TXT[spec.door] || spec.door));
+    if (spec.hg) out.push(spec.hg === "left" ? "좌경첩" : "우경첩");
+    if (spec.pr === "in") out.push("프로젝트창");
+    out.push("운송 " + (SHIP_TXT[spec.sh] || "수도권"));
+    return out.filter(Boolean);
+  }
+  window.BEOQ_SIM_SPEC = simSpecNow;
+  window.BEOQ_SIM_BITS = function(){ return simBitsOf(simSpecNow()); };
+  window.BEOQ_SIM_URL = function(){ return simLinkOf(simSpecNow()); };
+
   /* ---------- 접수 ---------- */
   function submitForm(e){
     e.preventDefault();
@@ -1712,6 +1836,14 @@
     var bpNum = Number((bpTotalTxt.match(/[0-9,]+/) || [""])[0].replace(/,/g, ""));
     if (bpNum > 0){
       lines.push("[예상 견적] " + bpTotalTxt + " (부가세 포함)");
+    }
+    /* 3D 사양 — admin.html·care-admin.html·care-doc.html 이 읽는 [SIM_SPEC] 과 고객에게 보낼 링크 두 줄.
+       3D에서 오지 않은 직접 견적도 지금 화면 값으로 같은 JSON 을 만든다. */
+    var simSpec = simSpecNow();
+    if (simSpec.w && simSpec.d){
+      lines.push("[SIM_SPEC] " + JSON.stringify(simSpec));
+      lines.push("[설계도] " + bpLinkOf(simSpec));
+      lines.push("[시뮬레이터] " + simLinkOf(simSpec));
     }
     var memo = lines.join("\n");
     if (memoText) memo += "\n\n" + memoText;
@@ -2372,37 +2504,52 @@
   var shName = SHIPNAME[shKey] || "수도권";
   pickRadio("region", shName);
 
-  /* 한 줄 요약 — 지금 무엇이 넘어왔는지 눈으로 확인 */
-  var WALL = { left: "좌측", back: "후면", right: "우측" };
-  var bits = [];
-  if (w && d) bits.push(w.toLocaleString("ko-KR") + "×" + d.toLocaleString("ko-KR"));
-  if (bb) bits.push(bb);
-  if (sl) bits.push(sl + (q.get("lf") ? "·" + (WALL[q.get("lf")] || "") : ""));
-  bits.push(lm === "rail_u" ? "레일등 ㄷ자(3면)" : (lm === "rail" ? "레일등" : "COB 2구"));
-  if (q.get("fl")) bits.push(q.get("fl"));
-  if (ws && WIN[ws]) bits.push(ws === "double1200" ? "이중창" : (ws === "casement" ? "여닫이창" : "시창"));
-  if (q.get("pj") === "in") bits.push("프로젝트창");
-  if (fm) bits.push("방염");
-  if (fv) bits.push("바닥 방진·고출력");
-  if (sl2Wall) bits.push("라인타공 2면");
-  bits.push("운송 " + shName);
+  /* 3D에서 온 값 중 상담 폼에 칸이 없는 것(문 위치·시창 벽·라인타공 벽·마루·몰딩·운송)은
+     접수 메모 [SIM_SPEC] 에 함께 남도록 견적서 수집기(window.BEOQ_SIM)로 넘긴다. */
+  window.BEOQ_SIM = {
+    w: w || 0, d: d || 0,
+    model: gr === "ssp" ? "ssp" : (gr === "double" ? "db" : "ss"),
+    door: q.get("da") || "",
+    hg: q.get("hg") || "",
+    sp: q.get("lf") || "",
+    wp: q.get("wn") || "",
+    fl: (function(){ var t = String(q.get("fl") || ""); if (/화이트\s*파인/.test(t)) return "pine"; if (/오크/.test(t)) return "oak"; return ""; })(),
+    mo: q.get("mo") || "",
+    sh: shKey,
+    sv: q.get("sv") || ""
+  };
 
+  /* 한 줄 요약 — 지금 화면에서 고른 값 기준(옵션을 바꾸면 같이 바뀐다) */
   var form = document.getElementById("q-form");
   if (form) {
     var note = document.createElement("div");
     note.className = "simnote";
     note.innerHTML = '<b>3D 시뮬레이터에서 넘어온 사양입니다</b>' +
-      '<span>' + bits.filter(Boolean).join(" · ") + '</span>' +
-      '<a href="configurator-beta.html?' + q.toString() + '">3D에서 다시 보기</a>';
+      '<span></span>' +
+      '<a href="#">3D에서 다시 보기</a>';
     note.style.cssText = "display:grid;gap:4px;margin:0 0 12px;padding:13px 15px;border-radius:14px;" +
       "background:#F4F0E7;border:1px solid #E5DFD4;font-size:12px;line-height:1.5;color:#4F585F";
     note.querySelector("b").style.cssText = "font-size:13px;font-weight:800;color:#14171A;letter-spacing:-.02em";
     note.querySelector("span").style.cssText = "font-weight:700;color:#2E353B";
     note.querySelector("a").style.cssText = "justify-self:start;margin-top:2px;font-size:11.5px;font-weight:800;color:#1F7A69;text-decoration:underline";
     form.insertBefore(note, form.firstChild);
+
+    var paintSimNote = function(){
+      var bits = window.BEOQ_SIM_BITS ? window.BEOQ_SIM_BITS() : [];
+      note.querySelector("span").textContent = bits.filter(Boolean).join(" · ");
+      var a = note.querySelector("a");
+      if (a && window.BEOQ_SIM_URL) a.href = window.BEOQ_SIM_URL();
+    };
+    paintSimNote();
+    form.addEventListener("change", paintSimNote);
+    form.addEventListener("input", function(e){
+      var t = e.target;
+      if (t && (t.id === "cw" || t.id === "cd")) paintSimNote();
+    });
   }
 
   /* 마루 색·벽 위치처럼 상담 폼에 칸이 없는 값은 메모에 한 줄로 */
+  var WALL = { left: "좌측", back: "후면", right: "우측" };
   var memo = document.getElementById("memo");
   if (memo && !memo.value.trim()) {
     var line = [];
