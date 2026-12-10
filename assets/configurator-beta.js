@@ -802,7 +802,7 @@ function miniPlan(kind){
 function posBlock(kind){
   const isSlat = kind === 'slat';
   const group = isSlat ? 'slatPos' : 'winPos';
-  return `<div class="pos-block">
+  const block = `<div class="pos-block">
     <span class="planwrap" data-plan="${kind}">${miniPlan(kind)}</span>
     <div class="pos-body">
       <div class="pos-h"><b>${isSlat ? '라인타공 위치' : '시창 위치'}</b><small>문 기준 · 좌/후/우</small></div>
@@ -812,6 +812,11 @@ function posBlock(kind){
       <p class="pos-note" data-posnote="${kind}"></p>
     </div>
   </div>`;
+  if (isSlat) return block;
+  /* 시창 위치는 '없음'을 고르면 통째로 접힙니다 — 시창이 없는데 어느 벽에 놓을지
+     고르는 줄이 남아 있으면 화면만 복잡해집니다 (2026-12-10 대표님 지시).
+     display:none 대신 높이를 재서 접어야 위아래 요소가 덜컥거리지 않습니다. */
+  return `<div class="pos-fold" data-fold="win"><div class="pos-fold-in">${block}</div></div>`;
 }
 
 function buildPanel(){
@@ -1027,7 +1032,11 @@ function initSections(){
     const key = ACC_KEYS[i] || ('sec' + i);
     const body = document.createElement('div');
     body.className = 'sec-b';
-    [...sec.children].forEach(ch => { if (ch !== head) body.appendChild(ch); });
+    /* 안쪽 상자를 하나 — 접을 때 패딩까지 함께 가려지게 (2026-12-10) */
+    const inner = document.createElement('div');
+    inner.className = 'sec-in';
+    [...sec.children].forEach(ch => { if (ch !== head) inner.appendChild(ch); });
+    body.appendChild(inner);
     sec.appendChild(body);
     sec.dataset.secKey = key;
     sec.classList.add('foldable');
@@ -1040,9 +1049,9 @@ function initSections(){
     head.setAttribute('tabindex', '0');
     head.setAttribute('aria-expanded', 'true');
     const toggle = () => {
-      const closed = sec.classList.toggle('closed');
-      head.setAttribute('aria-expanded', closed ? 'false' : 'true');
-      if (!closed) setTimeout(() => { try { sec.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} }, 30);
+      const open = sec.classList.contains('closed');
+      setSecFold(sec, open);
+      if (open) setTimeout(() => { try { sec.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} }, 30);
     };
     head.addEventListener('click', toggle);
     head.addEventListener('keydown', e => {
@@ -1059,11 +1068,22 @@ function applyFoldDefaults(){
     /* 핵심 3개(규격·아트보드·라인타공)만 펼쳐 두고 나머지는 한 줄로 접습니다.
        PC·모바일 공통 — 오른쪽 값 배지만 보고도 지금 상태를 알 수 있습니다. */
     const closed = !ACC_CORE.has(sec.dataset.secKey);
-    sec.classList.toggle('closed', closed);
-    head.setAttribute('aria-expanded', closed ? 'false' : 'true');
+    setSecFold(sec, !closed, true);
     head.setAttribute('tabindex', '0');
     head.setAttribute('role', 'button');
   });
+}
+
+/* 섹션 접기/펼치기 — 높이를 재서 부드럽게 (2026-12-10).
+   display:none 으로 툭 닫히면 아래 섹션이 갑자기 튀어오릅니다. */
+function setSecFold(sec, open, immediate){
+  if (!sec) return;
+  const body = sec.querySelector('.sec-b');
+  const head = sec.querySelector('.sec-h');
+  if (!body || !head) return;
+  sec.classList.toggle('closed', !open);
+  head.setAttribute('aria-expanded', open ? 'true' : 'false');
+  foldTo(body, open, { immediate: !!immediate });
 }
 
 /* 접힌 줄에 보이는 현재 선택값 */
@@ -1481,6 +1501,57 @@ function optAmountOf(k, dim){
   return OPT_PRICE[k] || 0;
 }
 
+/* ---- 부드러운 접힘 (2026-12-10) ------------------------------------------
+   대표님 지시: "시창 없음 클릭되어 있으면 시창 위치는 사라져야지, 그것도 부드럽게"
+   display:none 으로 툭 사라지면 위아래 요소가 덜컥 튑니다. 실제 높이를 재서
+   height·opacity 를 전이시키고, 다 펼쳐지면 height:auto 로 풀어 내용 변화에
+   다시 맞춥니다. 접힌 동안에는 inert + aria-hidden 으로 탭·스크린리더에서도 빠집니다.
+   prefers-reduced-motion 사용자는 애니메이션 없이 즉시 전환합니다. */
+const FOLD_MS = 300;
+function foldReduced(){
+  return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+function foldA11y(el, open){
+  if (open){ el.removeAttribute('aria-hidden'); } else { el.setAttribute('aria-hidden', 'true'); }
+  if ('inert' in HTMLElement.prototype){ el.inert = !open; return; }
+  /* inert 미지원 브라우저(Safari 15.4 이하)용 — 탭 순서에서만 뺍니다 */
+  el.querySelectorAll('button,input,select,textarea,a[href]').forEach(x => {
+    if (open) x.removeAttribute('tabindex');
+    else if (!x.hasAttribute('tabindex')) x.setAttribute('tabindex', '-1');
+  });
+}
+/* el 에 opt.cls(기본 is-open)를 달고 여닫습니다. opt.immediate 면 애니메이션 없음 */
+function foldTo(el, open, opt){
+  if (!el) return;
+  opt = opt || {};
+  const cls = opt.cls || 'is-open';
+  const want = !!open;
+  const was = el.classList.contains(cls);
+  /* 처음 맞추는 상태(첫 syncUI)는 애니메이션 없이 — 로딩 때 펼쳐지는 움직임 방지 */
+  const first = el.dataset.foldInit !== '1';
+  el.dataset.foldInit = '1';
+  foldA11y(el, want);
+  if ((was === want && !first) && el._foldT) return;   /* 전이 중 — 그대로 둔다 */
+  if (opt.immediate || foldReduced() || first || was === want){
+    clearTimeout(el._foldT);
+    el._foldT = null;
+    el.classList.toggle(cls, want);
+    el.style.height = want ? '' : '0px';
+    return;
+  }
+  const h0 = el.getBoundingClientRect().height;
+  el.style.height = h0 + 'px';
+  void el.offsetHeight;               /* 시작 높이를 먼저 고정해야 전이가 걸립니다 */
+  el.classList.toggle(cls, want);
+  const h1 = want ? el.scrollHeight : 0;
+  el.style.height = h1 + 'px';
+  el._foldT = setTimeout(() => {
+    el._foldT = null;
+    /* 펼친 뒤엔 height:auto — 안쪽 내용이 늘어도 잘리지 않게 */
+    el.style.height = el.classList.contains(cls) ? '' : '0px';
+  }, FOLD_MS + 40);
+}
+
 /* ---- UI 동기화 ---- */
 function syncUI(){
   /* 레일등 ㄷ자(3면)는 짧은 변 2,000mm 이상에서만 — 줄어들었으면 먼저 되돌린다 */
@@ -1553,6 +1624,9 @@ function syncUI(){
   if ($('#splitNote')){
     $('#splitNote').textContent = `지금 규격에서 10cm 키울 때 — ${PSP.splitText(GRADE_KEY[state.model] || 'value', state.w, state.d)}`;
   }
+  /* 시창 위치 블록 — 시창이 '없음'이면 접고, 종류를 고르면 부드럽게 펼침 */
+  const winFold = panel.querySelector('[data-fold="win"]');
+  if (winFold) foldTo(winFold, state.window !== 'none');
   /* 여닫이창 안내 — "창을 열어 공기를 바꿀 수 있다"는 사실만 긍정적으로 (금지어 사용 안 함) */
   const winNote = $('#winNote');
   if (winNote){
@@ -9792,6 +9866,7 @@ function labSectionHTML(){
     <section class="sec xsec xsec-space" data-xsec="space">
       ${xsecHead('03', '내 공간 체험', '악기 · 사람 · 배경', 'xsecSpaceVal')}
       <div class="xsec-b" hidden>
+        <div class="xsec-in">
         <p class="lab-lead">악기를 하나 누르면 그 자리에 바로 서고, 규격이 맞는지 아래에서 확인합니다.</p>
 
         <div class="lab-inst" role="group" aria-label="악기·장비 선택">
@@ -9837,12 +9912,14 @@ function labSectionHTML(){
         <div class="lab-fit" id="labFit" aria-live="polite"></div>
         <div class="lab-grade" id="labGrade" role="status" aria-live="polite" hidden></div>
         <p class="lab-tip">위치·회전은 3D 화면 아래 <b>배치</b> 버튼에서 옮깁니다.</p>
+        </div>
       </div>
     </section>
 
     <section class="sec xsec ac-sec" data-xsec="ac">
       ${xsecHead('04', '룸 어쿠스틱', '베타', 'xsecAcVal')}
       <div class="xsec-b" hidden>
+        <div class="xsec-in">
         <p class="ac-lead">부스 안에서 소리가 울리는 자리를 골라 잡습니다. 용도와 트림만 고르면 3D 부스에 바로 장착됩니다.</p>
 
         <div class="ac-step"><b>STEP 1</b><span>용도</span><i></i></div>
@@ -9892,6 +9969,7 @@ function labSectionHTML(){
 
         <p class="ac-note" id="acNote"></p>
         <button type="button" class="ac-view3d" id="acView3d">3D에서 장착 상태 보기 →</button>
+        </div>
       </div>
     </section>
   `;
@@ -10398,14 +10476,24 @@ function initLabUI(){
 /* ============================================================================
    [UNIFIED] 접이식 섹션 · 악기 온오프 · 키 칩 · 배경 · 캐릭터 · 배치 바
    ============================================================================ */
-function xsecSet(sec, open){
+function xsecSet(sec, open, immediate){
   if (!sec) return;
   const body = sec.querySelector('.xsec-b');
   const head = sec.querySelector('.xsec-h');
   if (!body || !head) return;
-  body.hidden = !open;
-  sec.classList.toggle('open', !!open);
-  head.setAttribute('aria-expanded', open ? 'true' : 'false');
+  const want = !!open;
+  clearTimeout(sec._xsecT);
+  sec.classList.toggle('open', want);
+  head.setAttribute('aria-expanded', want ? 'true' : 'false');
+  /* hidden 이 걸린 몸통은 먼저 높이 0 으로 두고 열어야 전이가 걸립니다 */
+  if (want && body.hidden){ body.style.height = '0px'; body.hidden = false; }
+  foldTo(body, want, { immediate: !!immediate });
+  if (!want){
+    sec._xsecT = setTimeout(() => {
+      sec._xsecT = null;
+      if (!sec.classList.contains('open')) body.hidden = true;
+    }, FOLD_MS + 80);
+  }
 }
 function xsecToggle(sec){
   const open = sec.classList.contains('open');

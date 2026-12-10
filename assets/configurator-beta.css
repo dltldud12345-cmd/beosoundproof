@@ -346,6 +346,7 @@ img{max-width:100%;display:block}
   cursor:pointer;-webkit-tap-highlight-color:transparent;
 }
 .sec.foldable .sec-h:hover{background:#FBF8F1}
+.sec.foldable .sec-h:active{background:#F4EFE4}
 .sec-h .n{flex:none;min-width:25px;font-size:10px;font-weight:800;letter-spacing:.1em;color:var(--accent)}
 .sec-h h2{font-size:13.5px;font-weight:800;letter-spacing:-.02em;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sec-h .tag{flex:none;font-size:10.5px;color:var(--muted);font-weight:600}
@@ -363,8 +364,10 @@ img{max-width:100%;display:block}
   transform:translateY(-1px) rotate(45deg);transition:transform .2s var(--ease);
 }
 .sec.foldable:not(.closed) .sec-h::after{transform:translateY(1px) rotate(-135deg)}
-.sec.closed .sec-b{display:none}
-.sec-b{padding:0 22px 17px}
+/* 접힘은 높이·투명도 전이 — display:none 으로 툭 사라지면 아래 섹션이 튑니다 (2026-12-10) */
+.sec-b{overflow:hidden;transition:height .3s var(--ease)}
+.sec-b > .sec-in{padding:0 22px 17px;transition:opacity .22s var(--ease),transform .3s var(--ease)}
+.sec.closed .sec-b > .sec-in{opacity:0;transform:translateY(-4px)}
 /* 등급 용도 안내 — 3단 라인업 기준 */
 .model-use{margin:10px 0 2px;font-size:10.5px;line-height:1.55;color:var(--body);letter-spacing:-.01em}
 .model-use b{display:block;font-size:10.5px;font-weight:800;color:var(--ink);letter-spacing:-.02em}
@@ -461,8 +464,9 @@ input[type="range"]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;b
 .preset{
   display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;
   padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:#fff;
-  transition:border-color .2s,background .2s,color .2s;
+  transition:border-color .2s,background .2s,color .2s,transform .12s var(--ease);
 }
+.preset:active{transform:scale(.97)}
 .preset .sw{display:flex;gap:2px}
 .preset .sw i{width:9px;height:9px;border-radius:2px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
 .preset:hover{border-color:#CFC7B8;background:var(--cream)}
@@ -473,8 +477,9 @@ input[type="range"]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;b
 .sw{
   display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:11px;
   border:1px solid var(--line);background:#fff;text-align:left;
-  transition:border-color .2s,background .2s,box-shadow .2s;
+  transition:border-color .2s,background .2s,box-shadow .2s,transform .12s var(--ease);
 }
+.sw:active{transform:scale(.985)}
 .sw:hover{border-color:#CFC7B8}
 .sw .dot{
   width:20px;height:20px;border-radius:50%;flex:none;
@@ -494,8 +499,9 @@ input[type="range"]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;b
 .seg{display:flex;gap:3px;padding:3px;border-radius:11px;background:var(--cream);border:1px solid var(--line-soft)}
 .seg button{
   flex:1;padding:7px 6px;border-radius:8px;font-size:11.5px;font-weight:700;color:var(--body);
-  letter-spacing:-.02em;transition:background .2s,color .2s,box-shadow .2s;white-space:nowrap;
+  letter-spacing:-.02em;transition:background .2s,color .2s,box-shadow .2s,transform .12s var(--ease);white-space:nowrap;
 }
+.seg button:active:not(:disabled){transform:scale(.96)}
 .seg button:hover{color:var(--ink)}
 .seg button[aria-pressed="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(20,23,26,.12)}
 .seg button:disabled{opacity:.42;cursor:not-allowed;text-decoration:line-through;color:var(--muted)}
@@ -506,6 +512,19 @@ input[type="range"]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;b
   display:flex;gap:11px;align-items:center;margin-top:11px;padding:10px 10px 9px;
   border-radius:13px;background:var(--cream);border:1px solid var(--line-soft);
 }
+/* 시창 위치 접이 — '없음'이면 높이·투명도로 접힙니다 (2026-12-10).
+   display:none 이 아니라 높이를 재서 접어야 아래 옵션이 덜컥 튀지 않습니다. */
+.pos-fold{overflow:hidden;transition:height .3s var(--ease)}
+.pos-fold > .pos-fold-in{
+  padding-top:11px;
+  transition:opacity .22s var(--ease),transform .3s var(--ease);
+}
+.pos-fold:not(.is-open) > .pos-fold-in{opacity:0;transform:translateY(-6px)}
+.pos-fold .pos-block{margin-top:0}
+/* 조건부로 나타나는 안내·입력 블록 — 툭 나타나지 않고 제자리에서 살짝 떠오릅니다 */
+.win-note,.ac-custom,.lab-size,.lab-grade,.lead-done,#slotCmpOut{animation:softIn .26s var(--ease) both}
+@keyframes softIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.win-note,.ac-custom,.lab-size,.lab-grade,.lead-done,#slotCmpOut{animation:none}}
 .pos-block .planwrap{flex:none;display:block;width:42px;height:55px}
 .pos-block .plan{display:block;width:42px;height:55px}
 .pos-block .pos-body{flex:1;min-width:0}
@@ -732,14 +751,13 @@ input[type="range"]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;b
     transform:translateY(1px) rotate(45deg);transition:transform .2s var(--ease);
   }
   .sec.foldable:not(.closed) .sec-h::after{transform:translateY(1px) rotate(-135deg)}
-  .sec.closed .sec-b{display:none}
   .sec.closed{background:transparent}
   .sec-val{
     display:block;margin-left:auto;max-width:48%;overflow:hidden;text-overflow:ellipsis;
     white-space:nowrap;font-size:11px;font-weight:700;color:var(--muted);letter-spacing:-.02em;
   }
   .sec:not(.closed) .sec-val{color:var(--ink-2)}
-  .sec-b{padding:0 18px 16px}
+  .sec-b > .sec-in{padding:0 18px 16px}
   .quote{margin:10px 12px 16px;padding:12px 13px 11px}
   .quote .amt{font-size:17px}
   .quote .inc{margin-top:9px;padding-top:9px}
@@ -831,6 +849,7 @@ input[type="range"]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;b
 .csw[aria-pressed="true"] .cc{
   box-shadow:0 0 0 2px var(--paper), 0 0 0 3.4px var(--ink), inset 0 0 0 1px rgba(0,0,0,.12);
 }
+.csw:active .cc{transform:scale(.94)}
 .csw[aria-pressed="true"] .cl{color:var(--ink);font-weight:800}
 .csw[aria-pressed="true"] .cc::after{
   content:"";position:absolute;inset:0;border-radius:50%;
@@ -972,8 +991,9 @@ body.fs-lock,html.fs-lock{overflow:hidden!important;overscroll-behavior:none;hei
 .ac-use{
   display:flex;align-items:center;gap:8px;padding:9px 9px;text-align:left;
   border:1px solid var(--line);border-radius:2px;background:#fff;
-  transition:border-color .18s,background .18s,box-shadow .18s;
+  transition:border-color .18s,background .18s,box-shadow .18s,transform .12s var(--ease);
 }
+.ac-use:active{transform:scale(.98)}
 .ac-use svg{width:17px;height:17px;flex:none;color:var(--ink-2);stroke-width:1.7}
 .ac-use .tx{min-width:0}
 .ac-use b{display:block;font-size:11.5px;font-weight:800;letter-spacing:-.03em;line-height:1.25;white-space:nowrap}
@@ -1000,8 +1020,9 @@ body.fs-lock,html.fs-lock{overflow:hidden!important;overscroll-behavior:none;hei
 .ac-pack{
   display:grid;grid-template-columns:14px minmax(0,1fr);gap:8px;align-items:start;
   padding:9px 10px;text-align:left;border:1px solid var(--line);border-radius:2px;background:#fff;
-  transition:border-color .18s,background .18s,box-shadow .18s;
+  transition:border-color .18s,background .18s,box-shadow .18s,transform .12s var(--ease);
 }
+.ac-pack:active{transform:scale(.99)}
 .ac-pack .rd{width:13px;height:13px;margin-top:2px;border:1px solid #C9C1B2;border-radius:50%;background:#fff}
 .ac-pack[aria-pressed="true"]{border-color:var(--ink);background:var(--cream);box-shadow:inset 0 0 0 1px var(--ink)}
 .ac-pack[aria-pressed="true"] .rd{border-color:var(--ink);background:var(--ink);box-shadow:inset 0 0 0 3px #fff}
@@ -1054,11 +1075,13 @@ body.fs-lock,html.fs-lock{overflow:hidden!important;overscroll-behavior:none;hei
 }
 .xsec-arw svg{width:13px;height:13px}
 .sec.xsec.open .xsec-arw{transform:rotate(180deg);background:var(--cream);color:var(--ink)}
-.xsec-b{padding:0 22px 18px}
+.xsec-b{overflow:hidden;transition:height .3s var(--ease)}
+.xsec-b > .xsec-in{padding:0 22px 18px;transition:opacity .22s var(--ease),transform .3s var(--ease)}
+.xsec:not(.open) .xsec-b > .xsec-in{opacity:0;transform:translateY(-4px)}
 .xsec-b[hidden]{display:none}
 @media (max-width:900px){
   .xsec-h{padding:13px 18px;min-height:48px}
-  .xsec-b{padding:0 18px 16px}
+  .xsec-b > .xsec-in{padding:0 18px 16px}
 }
 
 /* 체험 섹션 — 따뜻한 종이 톤 + 왼쪽 라인 */
@@ -1078,6 +1101,7 @@ body.fs-lock,html.fs-lock{overflow:hidden!important;overscroll-behavior:none;hei
   padding:9px 9px;border-radius:12px;border:1px solid var(--line);background:#fff;
   text-align:left;transition:border-color .18s var(--ease),background .18s,box-shadow .18s,transform .18s;
 }
+.lab-inst-b:active{transform:scale(.98)}
 .lab-inst-b svg{grid-row:1/3;width:18px;height:18px;color:#8A8078;transition:color .18s}
 .lab-inst-b b{font-size:11.5px;font-weight:800;letter-spacing:-.03em;line-height:1.25}
 .lab-inst-b small{font-size:9px;color:var(--muted);letter-spacing:-.02em;line-height:1.3;
@@ -1291,6 +1315,10 @@ body.fs-lock,html.fs-lock{overflow:hidden!important;overscroll-behavior:none;hei
   position:absolute;left:50%;transform:translateX(-50%);bottom:112px;z-index:12;
   display:flex;flex-direction:column;align-items:center;gap:6px;max-width:calc(100% - 24px);
 }
+/* 배치 바 — 나타날 때 아래에서 살짝 올라옵니다 (2026-12-10) */
+.lab-place:not([hidden]){animation:lpIn .22s var(--ease) both}
+@keyframes lpIn{from{opacity:0;transform:translateX(-50%) translateY(6px)}to{opacity:1;transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.lab-place:not([hidden]){animation:none}}
 .lab-place[hidden]{display:none}
 .lab-place .lp-tag{
   display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;
@@ -1402,8 +1430,10 @@ body .topbar{
 .trim{
   display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:baseline;
   padding:11px 13px 12px;border:1px solid var(--hair);border-radius:2px;background:#fff;
-  text-align:left;transition:border-color .18s var(--ease),background .18s;
+  text-align:left;transition:border-color .18s var(--ease),background .18s,transform .12s var(--ease);
 }
+/* 누르는 손맛 — 카드가 아주 살짝 내려앉았다가 돌아옵니다 (2026-12-10) */
+.trim:active{transform:scale(.992)}
 .trim:hover{border-color:rgba(16,19,21,.34)}
 .trim[aria-pressed="true"]{border-color:var(--ink);background:var(--cream)}
 .trim-top{display:flex;align-items:center;gap:7px;min-width:0}
@@ -1425,8 +1455,9 @@ body .topbar{
 .opt-chip{
   display:flex;flex-direction:column;gap:1px;padding:8px 8px 7px;border:1px solid var(--hair);
   border-radius:2px;background:#fff;text-align:left;min-width:0;
-  transition:border-color .16s var(--ease),background .16s;
+  transition:border-color .16s var(--ease),background .16s,transform .12s var(--ease);
 }
+.opt-chip:active{transform:scale(.97)}
 .opt-chip b{font-size:11.5px;font-weight:800;letter-spacing:-.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .trim-note{
   display:block;margin-top:1px;font-size:9.5px;font-weight:800;letter-spacing:-.01em;
@@ -1469,8 +1500,9 @@ body .topbar{
 .ship{
   display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 10px;align-items:baseline;
   padding:8px 11px;border:1px solid var(--hair);border-radius:2px;background:#fff;text-align:left;
-  transition:border-color .16s var(--ease),background .16s;
+  transition:border-color .16s var(--ease),background .16s,transform .12s var(--ease);
 }
+.ship:active{transform:scale(.99)}
 .ship b{font-size:11.5px;font-weight:800;letter-spacing:-.02em}
 .ship small{grid-column:1;font-size:9.5px;font-weight:600;color:var(--muted)}
 .ship em{grid-column:2;grid-row:1 / span 2;align-self:center;font-style:normal;font-size:10.5px;font-weight:800;color:var(--accent-dark);white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -1859,3 +1891,19 @@ body .topbar{
 }
 .opt-row{cursor:pointer}
 .opt-row:has(.switch[aria-disabled="true"]){cursor:default}
+
+/* =========================================================================
+   2026-12-10 접힘·클릭 UX (대표님 지시 — "시창 없음이면 시창 위치는 부드럽게
+   사라져야지, 모든 클릭에 대기업 고급이라는 걸 잊지마")
+   -------------------------------------------------------------------------
+   · ① 시창 위치(.pos-fold)·섹션(.sec-b)·체험/룸어쿠스틱(.xsec-b)은 display:none
+        대신 높이를 재서 접습니다. JS configurator-beta.js 의 foldTo() 와 짝.
+   · ② 움직임을 줄이는 설정(prefers-reduced-motion)에서는 접힘도 즉시 전환합니다.
+   ========================================================================= */
+@media (prefers-reduced-motion: reduce){
+  .pos-fold,.pos-fold > .pos-fold-in,
+  .sec-b,.sec-b > .sec-in,
+  .xsec-b,.xsec-b > .xsec-in{transition:none}
+}
+/* 접힌 영역은 스크롤·탭 대상에서 빠집니다 (JS inert 미지원 브라우저 보조) */
+.pos-fold[aria-hidden="true"],.sec-b[aria-hidden="true"],.xsec-b[aria-hidden="true"]{pointer-events:none}
