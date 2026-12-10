@@ -4771,30 +4771,92 @@
       + '<p class="mk-hint">이 기기에서는 한 번 입력하면 기억합니다. 공용 기기에서는 사용 후 로그아웃해 주세요.</p>'
     + '</form>';
   }
+  /* ---------- 관리자 키 무차별 대입 완화 (2026-12-10) ----------
+     틀린 키가 이어지면 시도 사이에 1초씩 지연을 걸고(최대 4초), 연속 5회 틀리면 60초 동안 입력을 잠근다.
+     맞는 키는 지연도 잠금도 없이 그대로 통과한다 — 정상 로그인 흐름과 localStorage 세션은 그대로다.
+     잠금 상태는 저장소에 남겨 새로고침·다른 관리자 화면에서도 그대로 적용된다. */
+  var GATE_KEY = "beo-gate-key";
+  var GATE_MAX = 5, GATE_LOCK_MS = 60000, GATE_STEP_MS = 1000;
+  function gateRead(){
+    try { var v = JSON.parse(localStorage.getItem(GATE_KEY) || "null") || {}; return { n: Number(v.n) || 0, u: Number(v.u) || 0 }; }
+    catch (e) { return { n: 0, u: 0 }; }
+  }
+  function gateWrite(v){ try { localStorage.setItem(GATE_KEY, JSON.stringify(v)); } catch (e) {} }
+  function gateInstall(o){
+    var tick = null;
+    function say(t){ if (o.say) { o.say(t); return; } if (o.msg) o.msg.textContent = t; }
+    function off(b){ if (o.btn) o.btn.disabled = !!b; if (o.input) o.input.disabled = !!b; }
+    function countdown(){
+      clearInterval(tick);
+      var draw = function(){
+        var left = gateRead().u - Date.now();
+        if (left <= 0){ clearInterval(tick); off(false); say(""); if (o.input) o.input.focus(); return; }
+        off(true);
+        say("시도가 많아 잠시 잠갔습니다. " + Math.ceil(left / 1000) + "초 뒤에 다시 시도해 주세요.");
+      };
+      draw();
+      tick = setInterval(draw, 1000);
+    }
+    return {
+      /* 잠겨 있으면 안내만 하고 false. 아니면 (실패가 쌓인 만큼) 지연 뒤 cb() */
+      check: function(cb){
+        var g = gateRead(), left = g.u - Date.now();
+        if (left > 0){ countdown(); return false; }
+        var wait = Math.min(g.n, 4) * GATE_STEP_MS;
+        if (wait > 0){
+          off(true); say("확인 중… (" + Math.ceil(wait / 1000) + "초)");
+          setTimeout(function(){ off(false); cb(); }, wait);
+          return true;
+        }
+        cb(); return true;
+      },
+      /* 실패 기록 — 5회째면 잠금. 돌려주는 값은 이번까지 연속 실패 수(잠겼으면 GATE_MAX) */
+      fail: function(){
+        var g = gateRead();
+        g.n = (Number(g.n) || 0) + 1;
+        if (g.n >= GATE_MAX){ g.n = 0; g.u = Date.now() + GATE_LOCK_MS; gateWrite(g); countdown(); return GATE_MAX; }
+        gateWrite(g); return g.n;
+      },
+      pass: function(){ clearInterval(tick); gateWrite({ n: 0, u: 0 }); }
+    };
+  }
+
   function wireAdminLogin(){
     var form = $("adm-form");
     if (!form) return;
+    var input = $("adm-key");
+    var gate = gateInstall({
+      input: input,
+      btn: form.querySelector('button[type="submit"]'),
+      say: function(t){ msg($("adm-msg"), t, "err"); }
+    });
     form.addEventListener("submit", function(e){
       e.preventDefault();
-      var key = ($("adm-key").value || "").trim();
+      var key = (input.value || "").trim();
       if (!key) { msg($("adm-msg"), "관리자 키를 입력해 주세요.", "err"); return; }
-      state.adminKey = key;
-      msg($("adm-msg"), "확인 중…", "ok");
-      adminFetch(false, function(ok){
-        if (ok) {
-          try { localStorage.setItem(ADMIN_KEY_STORE, key); } catch (err) {}
-          renderAdmin();
-        } else {
+      gate.check(function(){
+        state.adminKey = key;
+        msg($("adm-msg"), "확인 중…", "ok");
+        adminFetch(false, function(ok, err){
+          if (ok) {
+            gate.pass();
+            try { localStorage.setItem(ADMIN_KEY_STORE, key); } catch (err) {}
+            renderAdmin();
+            return;
+          }
           state.adminKey = "";
-          msg($("adm-msg"), "관리자 키가 맞지 않습니다.", "err");
-        }
+          /* 서버에 못 닿은 것은 시도 횟수로 세지 않는다 — 키가 틀렸을 때만 */
+          if (err && err !== "unauthorized") { msg($("adm-msg"), "불러오지 못했습니다. 다시 시도해 주세요.", "err"); return; }
+          var n = gate.fail();
+          if (n < GATE_MAX) msg($("adm-msg"), "관리자 키가 맞지 않습니다. (" + n + "/" + GATE_MAX + ")", "err");
+        });
       });
     });
   }
   function adminFetch(fromSaved, done){
     rpc("market_admin", {p_key: state.adminKey, p_action: "list"}).then(function(res){
       if (!res || !res.ok) {
-        if (done) return done(false);
+        if (done) return done(false, res && res.error);
         try { localStorage.removeItem(ADMIN_KEY_STORE); } catch (e) {}
         state.adminKey = "";
         openModal("관리자", "사장님 전용 화면입니다.", adminLoginHTML());

@@ -160,6 +160,8 @@
   .msg.err{color:var(--warn)}
   .msg.ok{color:var(--accent-d)}
   .agree{display:flex;align-items:flex-start;gap:9px;margin-top:14px;font-size:12.5px;line-height:1.6;color:var(--body)}
+  /* 봇 차단용 허니팟 — 화면 밖(1px·투명·클릭 불가)이라 사람은 채우지 않는다 (2026-12-10) */
+  .hp{position:absolute;left:-9999px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none;clip-path:inset(50%)}
   .agree input{width:20px;height:20px;margin:1px 0 0;flex:0 0 auto;accent-color:var(--accent)}
   .agree b{color:var(--ink2)}
   .agree a.agree-t{color:var(--accent-d);font-weight:800;text-decoration:underline;text-underline-offset:2px}
@@ -474,6 +476,8 @@
   </section>
 
   <form id="q-form" novalidate autocomplete="on">
+    <!-- 허니팟 — 봇만 채우는 칸. 값이 있으면 서버로 보내지 않는다 (2026-12-10) -->
+    <div class="hp" aria-hidden="true"><label for="hp-field">회사 웹사이트</label><input type="text" id="hp-field" name="company_website" tabindex="-1" autocomplete="off" spellcheck="false"></div>
     <!-- 01 진행 구분 -->
     <fieldset class="card" style="border:1px solid var(--line2);margin-inline:0;min-width:0">
       <legend class="sr">진행 구분</legend>
@@ -856,6 +860,32 @@
   /* 이용약관 버전 — terms.html 시행일. 약관을 개정하면 이 값만 바꾼다. */
   var TERMS_VERSION = "2026-12-10";
 
+  /* ---------- 봇·중복 접수 방지 (2026-12-10) ----------
+     · 허니팟: 화면 밖 칸(#hp-field)이 채워졌으면 사람이 아니다 — 서버로 보내지 않고 조용히 막는다
+     · 초고속 제출: 페이지를 연 뒤 3초 안에 제출되면 봇으로 본다(사람은 칸을 채우는 데 그보다 오래 걸린다)
+     · 같은 번호 재접수: 같은 기기에서 10분 안에 같은 번호로 또 접수되면 막는다('새로 접수하기'를 누르면 풀린다)
+     정상 접수 흐름·동의 체크박스 1개·문구는 그대로다. */
+  var LEAD_T0 = Date.now();
+  var LEAD_MIN_MS = 3000;
+  var LEAD_GAP_MS = 600000;
+  var LEAD_STORE = "beo-lead-r";
+  function leadHpFilled(){
+    var el = $("hp-field");
+    return !!(el && String(el.value || "").trim());
+  }
+  function leadTooFast(){ return Date.now() - LEAD_T0 < LEAD_MIN_MS; }
+  function leadDup(phone){
+    try {
+      var last = JSON.parse(localStorage.getItem(LEAD_STORE) || "null");
+      var d = digits(phone);
+      return !!(last && d && last.d === d && Date.now() - Number(last.t || 0) < LEAD_GAP_MS);
+    } catch (e) { return false; }
+  }
+  function leadMark(phone){
+    try { localStorage.setItem(LEAD_STORE, JSON.stringify({ d: digits(phone), t: Date.now() })); } catch (e) {}
+  }
+  function leadForget(){ try { localStorage.removeItem(LEAD_STORE); } catch (e) {} }
+
   var state = { picked: [], busy: false, adminKey: "", quotes: [], tab: "all", limit: 20 };
   var PAGE_SIZE = 20;   /* 관리자 목록 한 번에 그리는 카드 수 — 나머지는 '더 보기'로 */
   var sbReady = /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(SB.url) && SB.key.indexOf("__") !== 0;
@@ -1053,6 +1083,9 @@
   function submitForm(e){
     e.preventDefault();
     if (state.busy) return;
+    /* 봇·중복 접수 차단 — 걸리면 서버로 아무것도 보내지 않는다 */
+    if (leadHpFilled()){ msg("접수를 마무리하지 못했습니다. 잠시 뒤 다시 시도하시거나 " + PHONE + " 으로 전화 주세요.", "err"); return; }
+    if (leadTooFast()){ msg("아직 접수 내용을 확인하는 중입니다. 잠시 뒤 다시 눌러 주세요.", "err"); return; }
     var name = ($("name").value || "").trim();
     var phone = ($("phone").value || "").trim();
     var from = ($("from-region").value || "").trim();
@@ -1063,6 +1096,7 @@
 
     if (!name) { msg("성함을 입력해 주세요.", "err"); $("name").focus(); return; }
     if (digits(phone).length < 8) { msg("연락처를 정확히 입력해 주세요.", "err"); $("phone").focus(); return; }
+    if (leadDup(phone)){ msg("이미 같은 연락처로 접수된 내용이 있습니다. 중복 접수는 저장되지 않으니, 내용을 고치시려면 " + PHONE + " 으로 전화 주세요.", "err"); $("phone").focus(); return; }
     if (!from) { msg(sale ? "철거할 곳(지금 있는 곳) 주소를 입력해 주세요." : "해체 장소(지금 있는 곳) 주소를 입력해 주세요.", "err"); $("from-region").focus(); return; }
     if (!sale && !to) { msg("설치 장소(옮길 곳) 주소를 입력해 주세요.", "err"); $("to-region").focus(); return; }
 
@@ -1143,6 +1177,7 @@
       if (!res || !res.ok) throw new Error((res && res.error) || "접수에 실패했습니다.");
       var no = "접수번호 " + String(res.id || "").slice(0, 8).toUpperCase();
       $("done-no").textContent = no;
+      leadMark(phone);   /* 이 기기에서 같은 번호 재접수 차단 (10분) */
       $("q-form").hidden = true;
       $("intro").hidden = true;
       var bpwSec = document.getElementById("bpw");
@@ -1171,6 +1206,7 @@
 
   var again = $("again");
   if (again) again.addEventListener("click", function(){
+    leadForget();   /* 새로 접수하기 — 일부러 다시 쓰는 것이므로 중복 기록을 지운다 */
     form.reset();
     state.picked.forEach(function(p){ if (p.url) URL.revokeObjectURL(p.url); });
     state.picked = [];
@@ -1232,6 +1268,56 @@
     document.body.style.overflow = "";
     if (location.hash === "#admin") history.replaceState(null, "", location.pathname + location.search);
   }
+  /* ---------- 관리자 키 무차별 대입 완화 (2026-12-10) ----------
+     틀린 키가 이어지면 시도 사이에 1초씩 지연을 걸고(최대 4초), 연속 5회 틀리면 60초 동안 입력을 잠근다.
+     맞는 키는 지연도 잠금도 없이 그대로 통과한다 — 정상 로그인 흐름과 localStorage 세션은 그대로다.
+     잠금 상태는 저장소에 남겨 새로고침·다른 관리자 화면에서도 그대로 적용된다. */
+  var GATE_KEY = "beo-gate-key";
+  var GATE_MAX = 5, GATE_LOCK_MS = 60000, GATE_STEP_MS = 1000;
+  function gateRead(){
+    try { var v = JSON.parse(localStorage.getItem(GATE_KEY) || "null") || {}; return { n: Number(v.n) || 0, u: Number(v.u) || 0 }; }
+    catch (e) { return { n: 0, u: 0 }; }
+  }
+  function gateWrite(v){ try { localStorage.setItem(GATE_KEY, JSON.stringify(v)); } catch (e) {} }
+  function gateInstall(o){
+    var tick = null;
+    function say(t){ if (o.say) { o.say(t); return; } if (o.msg) o.msg.textContent = t; }
+    function off(b){ if (o.btn) o.btn.disabled = !!b; if (o.input) o.input.disabled = !!b; }
+    function countdown(){
+      clearInterval(tick);
+      var draw = function(){
+        var left = gateRead().u - Date.now();
+        if (left <= 0){ clearInterval(tick); off(false); say(""); if (o.input) o.input.focus(); return; }
+        off(true);
+        say("시도가 많아 잠시 잠갔습니다. " + Math.ceil(left / 1000) + "초 뒤에 다시 시도해 주세요.");
+      };
+      draw();
+      tick = setInterval(draw, 1000);
+    }
+    return {
+      /* 잠겨 있으면 안내만 하고 false. 아니면 (실패가 쌓인 만큼) 지연 뒤 cb() */
+      check: function(cb){
+        var g = gateRead(), left = g.u - Date.now();
+        if (left > 0){ countdown(); return false; }
+        var wait = Math.min(g.n, 4) * GATE_STEP_MS;
+        if (wait > 0){
+          off(true); say("확인 중… (" + Math.ceil(wait / 1000) + "초)");
+          setTimeout(function(){ off(false); cb(); }, wait);
+          return true;
+        }
+        cb(); return true;
+      },
+      /* 실패 기록 — 5회째면 잠금. 돌려주는 값은 이번까지 연속 실패 수(잠겼으면 GATE_MAX) */
+      fail: function(){
+        var g = gateRead();
+        g.n = (Number(g.n) || 0) + 1;
+        if (g.n >= GATE_MAX){ g.n = 0; g.u = Date.now() + GATE_LOCK_MS; gateWrite(g); countdown(); return GATE_MAX; }
+        gateWrite(g); return g.n;
+      },
+      pass: function(){ clearInterval(tick); gateWrite({ n: 0, u: 0 }); }
+    };
+  }
+
   function renderLogin(){
     admBody.innerHTML = '<form class="login" id="adm-login">'
       + '<p style="font-size:13.5px;font-weight:700;color:var(--ink2)">사장님 전용 화면입니다</p>'
@@ -1240,20 +1326,29 @@
       + '<p id="adm-msg">이 기기에서는 한 번 입력하면 기억합니다.</p>'
       + '</form>';
     var f = $("adm-login");
+    var input = $("adm-key");
+    var msgEl = $("adm-msg");
+    var gate = gateInstall({ input: input, btn: f.querySelector('button[type="submit"]'), msg: msgEl });
     f.addEventListener("submit", function(e){
       e.preventDefault();
-      var key = ($("adm-key").value || "").trim();
-      if (!key) { $("adm-msg").textContent = "관리자 키를 입력해 주세요."; return; }
-      state.adminKey = key;
-      $("adm-msg").textContent = "확인 중…";
-      fetchQuotes(true, function(ok){
-        if (ok) {
-          try { localStorage.setItem(ADMIN_STORE, key); } catch (e) {}
-          renderList();
-        } else {
+      var key = (input.value || "").trim();
+      if (!key) { msgEl.textContent = "관리자 키를 입력해 주세요."; return; }
+      gate.check(function(){
+        state.adminKey = key;
+        msgEl.textContent = "확인 중…";
+        fetchQuotes(true, function(ok, err){
+          if (ok) {
+            gate.pass();
+            try { localStorage.setItem(ADMIN_STORE, key); } catch (e) {}
+            renderList();
+            return;
+          }
           state.adminKey = "";
-          $("adm-msg").textContent = "관리자 키가 맞지 않습니다.";
-        }
+          /* 서버에 못 닿은 것은 시도 횟수로 세지 않는다 — 키가 틀렸을 때만 */
+          if (err && err !== "unauthorized"){ msgEl.textContent = "불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요."; return; }
+          var n = gate.fail();
+          if (n < GATE_MAX) msgEl.textContent = "관리자 키가 맞지 않습니다. (" + n + "/" + GATE_MAX + ")";
+        });
       });
     });
     var k = $("adm-key");
@@ -1266,7 +1361,7 @@
           try { localStorage.removeItem(ADMIN_STORE); } catch (e) {}
           state.adminKey = "";
         }
-        if (done) return done(false);
+        if (done) return done(false, res && res.error);
         if (!state.adminKey) { renderLogin(); $("adm-msg").textContent = "관리자 키가 만료되었거나 맞지 않습니다. 다시 입력해 주세요."; return; }
         admBody.innerHTML = '<p class="state">불러오지 못했습니다.</p>';
         return;
