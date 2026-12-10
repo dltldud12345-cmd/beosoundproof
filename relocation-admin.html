@@ -132,6 +132,8 @@
 
   /* Quote Sheet Card */
   .grid{display:grid;gap:12px}
+  .qs-toggle{float:right;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:800;cursor:pointer}
+  .btn-more{width:100%;padding:14px;border:1px solid var(--line);border-radius:14px;background:#fff;font-size:14px;font-weight:800;cursor:pointer}
   .qsheet{
     background:#fff;border:1px solid var(--line);border-radius:18px;
     padding:16px;box-shadow:var(--shadow);
@@ -445,6 +447,8 @@
     tab: "all",
     query: "",
     includeNewBooth: false,
+    visibleCount: 20,
+    expanded: {},
     lbPhotos: [],
     lbIdx: 0
   };
@@ -738,8 +742,12 @@
           + '<div class="kl">' + k[1] + '</div><div class="kv">' + k[2] + '</div></button>';
       }).join("");
 
+    var visible = filtered.slice(0, state.visibleCount);
     var cardsHtml = filtered.length
-      ? filtered.map(renderCard).join("")
+      ? visible.map(renderCard).join("")
+        + (filtered.length > visible.length
+          ? '<button type="button" class="btn-more" id="q-more">더 보기 (' + visible.length + ' / ' + filtered.length + '건)</button>'
+          : '')
       : '<div class="empty">' + (base.length ? "조건에 맞는 상담요청서가 없습니다." : "아직 접수된 이전설치 상담요청이 없습니다.") + '</div>';
 
     app.innerHTML = ''
@@ -810,7 +818,9 @@
 
     var phoneDigits = digits(q.customer_phone);
 
+    var open = !!state.expanded[q.id];
     return '<article class="qsheet' + (st === "new" ? " is-new" : "") + '">'
+      + '<button type="button" class="qs-toggle" data-fold="' + esc(q.id) + '" aria-expanded="' + (open ? "true" : "false") + '">' + (open ? "접기" : "펼치기") + '</button>'
       + '<div class="qs-head">'
       + '  <div>'
       + '    <div class="qs-who">'
@@ -821,6 +831,7 @@
       + '    <div class="qs-meta"><span class="qs-id">#' + esc(shortId) + '</span><span>접수 ' + esc(fmtDate(q.created_at)) + '</span><span>사진 ' + photos.length + '장</span></div>'
       + '  </div>'
       + '</div>'
+      + (open ? '<div class="qs-body">' : '<div class="qs-body" hidden>')
       + '<div class="stage-bar">' + statusBtns + '</div>'
       + (alerts.length ? '<div class="alerts">' + alerts.join("") + '</div>' : '')
       + '<div class="spec-grid">'
@@ -849,6 +860,7 @@
       + '    <button type="button" class="abtn danger" data-del="' + esc(q.id) + '">삭제</button>'
       + '  </div>'
       + '</div>'
+      + '</div>'
       + '</article>';
   }
 
@@ -856,6 +868,7 @@
     Array.prototype.forEach.call(app.querySelectorAll("[data-tab]"), function(b){
       b.addEventListener("click", function(){
         state.tab = b.getAttribute("data-tab");
+        state.visibleCount = 20;
         renderDashboard();
       });
     });
@@ -865,6 +878,7 @@
     if (search) {
       search.addEventListener("input", function(){
         state.query = search.value;
+        state.visibleCount = 20;
         var pos = search.selectionStart;
         renderDashboard();
         var s2 = document.getElementById("q-search");
@@ -882,9 +896,25 @@
     if (tnb) {
       tnb.addEventListener("click", function(){
         state.includeNewBooth = !state.includeNewBooth;
+        state.visibleCount = 20;
         renderDashboard();
       });
     }
+
+    var moreBtn = document.getElementById("q-more");
+    if (moreBtn) {
+      moreBtn.addEventListener("click", function(){
+        state.visibleCount += 20;
+        renderDashboard();
+      });
+    }
+    Array.prototype.forEach.call(app.querySelectorAll("[data-fold]"), function(b){
+      b.addEventListener("click", function(){
+        var id = b.getAttribute("data-fold");
+        state.expanded[id] = !state.expanded[id];
+        renderDashboard();
+      });
+    });
 
     Array.prototype.forEach.call(app.querySelectorAll("[data-qstage]"), function(b){
       b.addEventListener("click", function(){
