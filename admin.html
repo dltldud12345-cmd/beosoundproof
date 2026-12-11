@@ -2637,11 +2637,15 @@
       if (line) line.classList.add("off");
     }
     if (noteEl){
-      noteEl.innerHTML = EXP_FUEL_OFF
-        ? "이 건은 유류·하이패스를 빼고 <b>기타 경비만</b> 순수익에서 뺍니다 — 다시 넣으려면 위 체크를 풀고 [주소로 다시 계산]"
-        : "경비 = 기타 경비 <b>" + won(base) + "</b> + ⛽ <b>" + won(f.total) + "</b> = <b>"
+      if (EXP_FUEL_OFF){
+        noteEl.innerHTML = "이 건은 유류·하이패스를 빼고 <b>기타 경비만</b> 순수익에서 뺍니다 — 다시 넣으려면 위 체크를 풀고 [주소로 다시 계산]";
+      } else if (!base && !f.total){
+        noteEl.innerHTML = "해체지·설치지 주소를 넣으면 유류·하이패스가 <b>자동으로</b> 경비에 들어갑니다 — 거리·금액을 직접 넣어도 됩니다";
+      } else {
+        noteEl.innerHTML = "경비 = 기타 경비 <b>" + won(base) + "</b> + ⛽ <b>" + won(f.total) + "</b> = <b>"
           + won(base + f.total) + "</b> · 저장을 누르면 일정·순수익·월 손익에 바로 반영됩니다"
           + (EXP_TOUCH ? "" : " · 거리를 고치면 유류비가 따라 바뀝니다");
+      }
     }
     /* 유류 금액이 바뀌면 순수익도 바로 다시 계산 */
     if (typeof schedMoneyPaint === "function") schedMoneyPaint();
