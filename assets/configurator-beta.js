@@ -4045,7 +4045,8 @@ async function bgPrewarm(){
   if (!parallel || !renderer.compileAsync){ bgWarmDone = true; return; }
   made.forEach(g => { g.visible = true; g.position.y = -400; });
   try { await renderer.compileAsync(scene, camera); } catch (_) {}
-  made.forEach(g => { g.visible = false; g.position.y = 0; });
+  /* 예열 중에 사용자가 배경을 바꿨다면 그 배경은 내리지 않습니다 */
+  made.forEach(g => { g.visible = (g === lab.bgGroup); g.position.y = 0; });
   bgWarmDone = true;
   invalidate(1);
 }
