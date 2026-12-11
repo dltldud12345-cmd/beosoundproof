@@ -75,7 +75,7 @@
 }
 </script>
 <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon-96.png?v=3">
-<link rel="stylesheet" href="assets/configurator.css?v=20261210o">
+<link rel="stylesheet" href="assets/configurator.css?v=20261211a">
 <link rel="stylesheet" href="assets/atelier-config.css?v=20261210m">
 <!-- 3D 엔진을 본 스크립트와 **병렬로** 받습니다 (2026-12-07 모바일 초기 로딩).
      기존에는 모듈 그래프를 따라 본 JS를 받고 파싱한 뒤에야 three.js 요청이 나가
@@ -101,6 +101,17 @@
 
 <main class="app">
   <section class="stage" id="stage" aria-label="방음부스 3D 미리보기">
+    <!-- 로딩 동안 먼저 보이는 실사 컷 (2026-12-08 4회차). 첫 3D 프레임이 나오면 JS가 0.6초 페이드 후 DOM에서 내립니다.
+         자사 시공 확인 컷(assets/exterior-clean.jpg)에서 부스 모서리·문만 4:5로 잘라 450/900px 두 크기로 만들었습니다. -->
+    <div class="stage-poster" id="stagePoster" aria-hidden="true">
+      <picture>
+        <source media="(min-width: 900px)" srcset="assets/load-poster-wide-1200.jpg">
+        <img src="assets/load-poster-450.jpg"
+             srcset="assets/load-poster-450.jpg 450w, assets/load-poster-900.jpg 900w"
+             sizes="100vw"
+             width="900" height="1125" alt="" decoding="async">
+      </picture>
+    </div>
     <canvas id="scene"></canvas>
   <div class="stage-vig" aria-hidden="true"></div>
     <canvas id="photoStage" hidden style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:2;pointer-events:none;transform:scale(1.07);transform-origin:center 52%;"></canvas>
@@ -112,6 +123,8 @@
     </p>
     <div class="hs-layer" id="hsLayer" aria-hidden="true"></div>
 
+    <div class="lab-hud" id="labHud" aria-hidden="true"></div>
+
     <div class="stage-legend" id="legend" aria-hidden="true"></div>
 
     <button type="button" class="fs-btn" id="fsToggle" aria-pressed="false" aria-label="전체화면으로 보기">
@@ -120,7 +133,7 @@
       <span class="fs-tx">전체화면</span>
     </button>
 
-    <div class="views-wrap" style="position:absolute;left:0;right:0;bottom:16px;margin:0 auto;width:max-content;max-width:calc(100% - 24px);z-index:10;display:flex;gap:8px;align-items:center;justify-content:center;">
+    <div class="views-wrap">
       <!-- 실사/3D 전환 토글 — 2026-12-03 3D 단독 모드 배포로 화면에서 숨김(코드·실사 에셋은 그대로 유지).
            실사 모드를 되살릴 때는 아래 hidden·style="display:none" 만 지우고 configurator.js 의 PHOTO_MODE_ENABLED 를 true 로 바꾸면 됩니다. -->
       <div class="views" id="modeSwitch" role="group" aria-label="보기 방식" hidden aria-hidden="true" style="position:static;transform:none;flex-shrink:0;display:none;">
@@ -131,19 +144,19 @@
         <button type="button" data-view="photo" data-group="photo" aria-pressed="false" style="display:none">내부</button>
         <button type="button" data-view="photo-out" data-group="photo" aria-pressed="false" style="display:none">외부</button>
         <button type="button" data-view="exterior" data-group="3d" aria-pressed="true">외관</button>
+        <button type="button" data-view="cut" data-group="3d" aria-pressed="false">컷어웨이</button>
         <button type="button" data-view="interior" data-group="3d" aria-pressed="false">내부</button>
         <button type="button" data-view="door" data-group="3d" aria-pressed="false">문</button>
         <button type="button" data-view="top" data-group="3d" aria-pressed="false">위</button>
       </div>
     </div>
 
-    <div class="quickviews" id="quickViews" role="group" aria-label="빠른 시점" style="display:none">
-      <span class="qv-label" aria-hidden="true">빠른 시점</span>
-      <button type="button" data-qv="front" aria-pressed="false">정면 외관</button>
-      <button type="button" data-qv="corner" aria-pressed="false">내부 코너</button>
-      <button type="button" data-qv="doorin" aria-pressed="false">내부 문</button>
-      <button type="button" data-qv="slat" aria-pressed="false">라인타공 면</button>
-      <button type="button" data-qv="ceiling" aria-pressed="false">천장 조명</button>
+    <!-- 3D 배경 테마 — 뷰포트에서 바로 (2026-12-10). 패널 03 '내 공간 체험'의 배경 선택과
+         같은 [data-lab-bg] 버튼이라, 어느 쪽을 눌러도 두 곳의 선택 표시가 함께 맞습니다. -->
+    <div class="bg-switch" id="bgSwitch" role="group" aria-label="3D 배경 테마">
+      <span class="bs-lb" aria-hidden="true">배경</span>
+      <button type="button" data-lab-bg="studio" aria-pressed="true">스튜디오</button>
+      <button type="button" data-lab-bg="room" aria-pressed="false">내 방</button>
     </div>
 
     <div class="stage-foot">
@@ -151,13 +164,30 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 18 0M3 12a9 9 0 0 0 18 0"/><path d="M12 3v18"/></svg>
         드래그로 회전 · 스크롤로 확대
       </span>
-      <button type="button" class="mini" id="doorToggle" aria-pressed="false">문 열기</button>
+      <span class="foot-btns">
+        <button type="button" class="mini" id="labEditToggle" data-lab-edit aria-pressed="false">배치</button>
+        <button type="button" class="mini" id="doorToggle" aria-pressed="false">문 열기</button>
       <button type="button" class="mini" id="hsToggle" aria-pressed="true">부위 안내</button>
-      <button type="button" class="mini" id="resetView">시점 초기화</button>
-      <!-- 3D 접기 — 옵션 목록을 넓게 볼 때 (모바일 전용, 2026-12-10) -->
-      <button type="button" class="stage-collapse" id="stageCollapse" aria-pressed="false" aria-controls="stage">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>3D 접기
-      </button>
+        <button type="button" class="mini" id="resetView">시점 초기화</button>
+        <button type="button" class="stage-collapse" id="stageCollapse" aria-pressed="false" aria-controls="stage">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>3D 접기
+        </button>
+      </span>
+    </div>
+
+    <div class="lab-place" id="labPlace" hidden aria-label="배치 도구">
+      <span class="lp-tag" aria-hidden="true"><i></i>배치 중 — 장비를 끌어 옮기세요<span id="labPosVal"></span></span>
+      <div class="lp-btns">
+        <span class="lp-seg" role="group" aria-label="자세">
+          <button type="button" class="lp-b" data-lab-motion="stand" aria-pressed="true">서기</button>
+          <button type="button" class="lp-b" data-lab-motion="sit" aria-pressed="false">앉기</button>
+          <button type="button" class="lp-b" data-lab-motion="play" aria-pressed="false">연주</button>
+        </span>
+        <button type="button" class="lp-b" data-lab-rot="-90" title="왼쪽으로 90°">↺</button>
+        <button type="button" class="lp-b" data-lab-rot="90" title="오른쪽으로 90°">↻</button>
+        <button type="button" class="lp-b" data-lab-reset>원래 자리</button>
+        <button type="button" class="lp-b lp-done" data-lab-done>완료</button>
+      </div>
     </div>
 
     <div class="stage-load" id="stageLoad"><div style="text-align:center"><div class="ring"></div><span id="stageLoadTxt">3D 모델을 준비하고 있습니다</span></div></div>
@@ -168,7 +198,7 @@
       <p style="margin-top:4px"><a class="btn btn-ink2" href="tel:01030015906" style="color:#EDE9E1;border-color:rgba(255,255,255,.3);background:transparent">전화 상담 010-3001-5906</a></p>
     </div>
 
-    <!-- 3D를 접었을 때 남는 한 줄 (모바일 전용) — 누르면 다시 펼칩니다 -->
+    <!-- 3D 접힘 미니 바 (폰 <768) — 옵션을 내리면 이 한 줄만 남습니다 (2026-12-08 #14748) -->
     <button type="button" class="stage-mini" id="stageMini" aria-label="3D 미리보기 펼치기" aria-expanded="false">
       <span class="sm-ico" aria-hidden="true">3D</span>
       <span class="sm-tx"><b id="smModel">슈퍼싱글</b><em id="smDim">1,500 × 1,800</em></span>
@@ -180,29 +210,53 @@
     <div class="panel-head">
       <span class="eyebrow">Build your booth</span>
       <h1>신규 방음부스<span>3D 견적 시뮬레이터</span></h1>
-      <div class="now-model" id="nowModel" aria-live="polite">
-        <span class="dot" aria-hidden="true"></span>
-        <b id="badgeModel">슈퍼싱글</b>
-        <i aria-hidden="true"></i>
-        <em id="badgeDim">1,500 × 1,800</em>
+      <div class="now-row">
+        <div class="now-model" id="nowModel" aria-live="polite">
+          <span class="dot" aria-hidden="true"></span>
+          <b id="badgeModel">슈퍼싱글</b>
+          <i aria-hidden="true"></i>
+          <em id="badgeDim">1,500 × 1,800</em>
+        </div>
+        <!-- 상단 실시간 기본 정가 — 하단 바와 같은 문자열을 같은 함수에서 넣습니다(1원 단위 일치) -->
+        <div class="now-est" id="nowEst" title="지금 고른 규격·사양으로 계산한 기본 정가입니다 (부가세 포함)">
+          <span class="ne-lb">기본 정가<em>부가세 포함</em></span>
+          <b class="ne-val" id="topPrice" aria-live="polite">—</b>
+        </div>
       </div>
-      <div class="m-now" id="mNow" aria-hidden="true"></div>
       <p class="sub">옵션을 누르면 3D 부스가 바로 바뀝니다. 마음에 드는 사양을 그대로 견적 상담에 넘겨 드립니다.</p>
     </div>
 
-    <div class="panel-body" id="panelBody"></div>
+    <div class="panel-body" id="panelBody">
+      <!-- JS 초기화 전 흰 여백 방지용 스켈레톤 (2026-12-09 5회차). buildPanel() 실행 시 실제 옵션으로 즉시 교체됩니다. -->
+      <div class="panel-skel" aria-hidden="true">
+        <div class="sk-sec">
+          <div class="sk-head"><span class="sk-bar w35"></span><span class="sk-bar w20"></span></div>
+          <div class="sk-cards">
+            <div class="sk-card"></div>
+            <div class="sk-card"></div>
+            <div class="sk-card"></div>
+          </div>
+        </div>
+        <div class="sk-sec">
+          <div class="sk-head"><span class="sk-bar w28"></span><span class="sk-bar w24"></span></div>
+          <div class="sk-row"></div>
+          <div class="sk-row short"></div>
+        </div>
+      </div>
+    </div>
 
     <div class="panel-foot">
       <div class="pf-row">
         <div class="pf-price">
-          <span>예상 견적</span>
-          <b id="footPrice">상담 시 확정</b>
+          <span>기본 정가 · 부가세 포함</span>
+          <b id="footPrice">—</b>
         </div>
         <button type="button" class="btn btn-primary" id="ctaMain">
           이 사양으로 견적 상담
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M12 5l7 7-7 7"/></svg>
         </button>
       </div>
+      <p class="pf-split" id="footSplit"></p>
       <div class="pf-links">
         <a class="pf-link" id="ctaQuote" href="quote.html" title="지금 화면의 사양 그대로 견적 신청서로 넘어갑니다">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 12h6M9 16h6M7 3h7l4 4v14H7z"/><path d="M14 3v5h4"/></svg>
@@ -221,8 +275,12 @@
 <div class="modal" id="specModal" role="dialog" aria-modal="true" aria-labelledby="specTitle">
   <div class="modal-card">
     <h3 id="specTitle">선택하신 사양입니다</h3>
-    <p class="msub">사양이 복사되었습니다. 전화 상담 때 그대로 읽어 주시거나, 아래에 연락처와 설치 예정 주소만 넣어 견적을 신청하시면 이 사양이 함께 저장됩니다.</p>
-    <textarea id="specText" readonly aria-label="선택한 사양 텍스트"></textarea>
+    <p class="msub">지금 화면의 사양 그대로 상담이 접수됩니다. 연락처와 설치 예정 주소만 넣어 주세요.</p>
+    <div class="msum" id="msum"></div>
+    <details class="ms-more" id="specMore">
+      <summary>사양 텍스트로 보기 · 복사</summary>
+      <textarea id="specText" readonly aria-label="선택한 사양 텍스트"></textarea>
+    </details>
 
     <form class="lead" id="leadForm" novalidate>
       <div class="lead-h"><b>온라인으로 견적 신청</b><span>지금 사양이 그대로 함께 접수됩니다</span></div>
@@ -232,7 +290,7 @@
       </div>
       <label>설치 예정 주소<input id="leadAddr" type="text" autocomplete="street-address" placeholder="예) 서울 마포구 ○○로 12, 3층"></label>
       <div class="lead-grid">
-        <label>결제 증빙
+        <label class="lead-half">결제 증빙
           <select id="leadPay">
             <option value="">선택</option>
             <option value="세금계산서">세금계산서</option>
@@ -241,7 +299,6 @@
             <option value="미정/없음">미정/없음</option>
           </select>
         </label>
-        <label style="align-self:end"><span class="lead-blank">&nbsp;</span></label>
       </div>
       <label>추가로 알려주실 내용<textarea id="leadMemo" rows="2" placeholder="층수 · 엘리베이터 · 희망 시기 등"></textarea></label>
       <!-- 허니팟 — 화면에 보이지 않는 칸. 여기가 채워지면 사람이 아니므로 조용히 차단한다 (2026-12-10) -->
@@ -269,7 +326,9 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="assets/ps-pricing.js?v=20261210b"></script>
-<script type="module" src="assets/configurator.js?v=20261210o"></script>
+<script src="assets/ps-regions.js?v=20261209a"></script>
+<script src="assets/configurator-mobile.js?v=20261209b" defer></script>
+<script type="module" src="assets/configurator.js?v=20261211a"></script>
 <noscript>
   <style>.panel-body{display:none}.panel-foot{display:none}</style>
   <p style="padding:20px">3D 견적 시뮬레이터는 자바스크립트가 필요합니다. 전화 상담 <a href="tel:01030015906">010-3001-5906</a> 으로 문의해 주세요.</p>

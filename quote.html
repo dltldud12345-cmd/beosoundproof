@@ -2592,10 +2592,6 @@
   var sl2Wall = q.get("sl2") || "";
   if (sl2Wall) setChk("slat2", "라인타공 추가 1면");
 
-  /* 룸 어쿠스틱 — 3D는 금액을 내지 않고(비앤비 출시 예정) 구성만 넘깁니다. 메모로만 전달 */
-  var acp = q.get("acp") || "";
-  var ACPKG = { value: "실속 패키지", studio: "스튜디오 풀 패키지", custom: "직접 선택" };
-
   /* 운송 — 3D는 구간 키(metro·near·mid·far·far2)로 넘깁니다. 키가 없으면 3D 기본값(수도권)
      이므로 3D 화면의 금액과 같은 기준(운송 0원)으로 맞춰 둡니다. */
   var SHIPNAME = { metro: "수도권", near: "근거리", mid: "중거리", far: "원거리", far2: "초원거리" };
@@ -2659,8 +2655,6 @@
     if (ws && WIN[ws]) line.push("시창 위치 " + (WALL[q.get("wn")] || "좌측") + " 벽");
     if (q.get("da")) line.push("문 위치 " + ({ left: "좌측 구석", center: "가운데", right: "우측 구석" }[q.get("da")] || ""));
     line.push("운송 " + shName);
-    if (acp) line.push("룸 어쿠스틱 " + (ACPKG[acp] || acp) +
-      "(베이스트랩 " + (q.get("acb") || 0) + " · 디퓨저 " + (q.get("acd") || 0) + " · 클라우드 " + (q.get("acc") || 0) + ") · 금액은 상담 시 안내");
     line.push("3D에서 고른 사양 그대로 접수");
     memo.value = line.filter(Boolean).join(" · ");
   }
