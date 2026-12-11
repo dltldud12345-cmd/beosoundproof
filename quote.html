@@ -282,15 +282,24 @@
     border:1px solid var(--line);background:#fff;text-align:left;cursor:pointer;
     transition:border-color .15s,background .15s,box-shadow .15s,transform .15s}
   .cp-b b{font-size:12px;font-weight:800;letter-spacing:-.03em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .cp-b span{font-size:13.5px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em;color:var(--accent-d);white-space:nowrap}
+  .cp-b span{font-size:13.5px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em;color:#1c1917;white-space:nowrap}
   .cp-b i{font-style:normal;font-size:10.5px;font-weight:700;letter-spacing:-.02em;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .cp-b:hover{border-color:#C9C1B2;transform:translateY(-1px)}
   .cp-b:active{transform:scale(.99)}
   .cp-b[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-t);box-shadow:inset 0 0 0 1px var(--accent)}
+  .cp-b[aria-pressed="true"] span{color:#1c1917}
   .cp-b:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-  .cp-note{margin:8px 0 0;font-size:12px;font-weight:800;line-height:1.5;color:var(--accent-d);letter-spacing:-.01em}
+  .cp-note{margin:8px 0 0;font-size:12px;font-weight:500;line-height:1.6;color:#27272a;letter-spacing:-.01em}
   .cp-note[hidden]{display:none}
-  @media (max-width:359px){.cp-row{grid-template-columns:1fr}}
+  /* 390px — 칩 세 칸에 이름·규격·금액이 잘리지 않고 한 줄씩 들어가도록 */
+  @media (max-width:430px){
+    .cp-row{gap:6px}
+    .cp-b{padding:9px 8px 10px;gap:1px}
+    .cp-b b{font-size:11px;letter-spacing:-.05em;white-space:normal;word-break:keep-all;line-height:1.25;min-height:2.5em}
+    .cp-b span{font-size:12.5px;letter-spacing:-.04em}
+    .cp-b i{font-size:10px;letter-spacing:-.04em}
+  }
+  @media (max-width:359px){.cp-row{grid-template-columns:1fr}.cp-b b{min-height:0}}
   /* 설치 지역 — 운송 5구간(수도권 · 근거리 · 중거리 · 원거리 · 초원거리 / 제주·도서는 별도 협의) */
   /* 설치 지역 — 지역명 검색 (입력하면 운송 구간이 자동으로 골라진다) */
   .rq{margin:10px 0 2px;padding:11px 12px;border:1px solid rgba(201,164,90,.38);border-radius:12px;background:#FFFDF7}
@@ -2365,9 +2374,9 @@
   /* ---------- 등급별 실속 추천 — 짧은 변 2,400mm(원장 1장) 안에서 등급+규격 원터치 ----------
      2026-12-11 대표 지시. 금액은 ps-pricing.js 그대로(부스 기본 정가)로 계산해 칩에 적는다. */
   var COST_PICKS = [
-    { id: "ss",     w: 2000, d: 2000, note: "주력 표준" },
-    { id: "ssp",    w: 2000, d: 2400, note: "원장 1장 실속" },
-    { id: "double", w: 2400, d: 3000, note: "할증 0% 최대" }
+    { id: "ss",     w: 2000, d: 2000, note: "표준" },
+    { id: "ssp",    w: 2000, d: 2400, note: "원장 1장" },
+    { id: "double", w: 2400, d: 3000, note: "할증 0%" }
   ];
   var COST_NAME = { ss: "슈퍼싱글", ssp: "슈퍼싱글 플러스", double: "더블" };
   function costPickOf(id){

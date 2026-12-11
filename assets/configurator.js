@@ -2825,6 +2825,119 @@ function buildStudioEnv(){
   return s;
 }
 
+/* ---- 스튜디오 환경맵(PMREM) + 바닥 반사 타깃 — 처음과 컨텍스트 복구 때 같이 씁니다 ---- */
+function buildStudioEnvironment(){
+  if (!renderer || !scene) return;
+  try {
+    if (reflRT){ reflRT.dispose(); reflRT = null; }
+    reflRT = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: true, stencilBuffer: false, samples: 0 });
+    reflRT.texture.minFilter = THREE.LinearFilter;
+    reflRT.texture.magFilter = THREE.LinearFilter;
+    reflRT.texture.generateMipmaps = false;
+  } catch (_) { reflRT = null; }
+  try {
+    if (pmrem){ pmrem.dispose(); pmrem = null; }
+    if (envRT){ envRT.dispose(); envRT = null; }
+    pmrem = new THREE.PMREMGenerator(renderer);
+    pmrem.compileEquirectangularShader();
+    const envScene = buildStudioEnv();
+    envRT = pmrem.fromScene(envScene, 0.035);
+    scene.environment = envRT.texture;
+    envScene.traverse(o => {
+      if (o.geometry) o.geometry.dispose();
+      if (o.material) o.material.dispose();
+    });
+  } catch (_) { /* 환경맵을 못 구우면 직접 조명만으로 계속 그립니다 */ }
+}
+
+/* 컨텍스트 복구 (2026-12-11) — 컨텍스트를 잃으면 GPU 자원이 통째로 사라집니다. three 는
+   텍스처·셰이더를 다시 올려 주지만, PMREM 환경맵과 반사 타깃은 다시 구워 주지 않아
+   복구 후 화면이 어둡게 죽었습니다. 환경맵을 다시 굽고 부스를 재구성합니다. */
+function restoreGLResources(){
+  if (!renderer || !scene) return;
+  shadowDirty = true;
+  const before = collectSceneTextures();
+  buildStudioEnvironment();
+  /* 절차 텍스처 캐시를 비우고 부스를 새로 만듭니다 — 복구 뒤에는 이미 올린 것으로 기록된
+     텍스처를 다시 올리지 않아, 같은 그림이라도 새 텍스처 객체로 만들어야 살아납니다. */
+  try { texCache.clear(); } catch (_) {}
+  try { rebuild(); } catch (_) {}
+  /* rebuild 가 건드리지 않는 배경·바닥처럼 처음 한 번만 만든 객체의 텍스처는 Source 를 새로 */
+  refreshSceneTextures();
+  releaseUnusedTextures(before);
+  invalidate(3);
+}
+
+/* 씬이 쓰는 Texture 를 모읍니다 */
+function collectSceneTextures(){
+  const set = new Set();
+  if (!scene) return set;
+  scene.traverse(o => {
+    const mats = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+    mats.forEach(m => {
+      if (!m) return;
+      Object.keys(m).forEach(k => { const v = m[k]; if (v && v.isTexture) set.add(v); });
+      if (m.uniforms) Object.keys(m.uniforms).forEach(k => {
+        const v = m.uniforms[k] && m.uniforms[k].value;
+        if (v && v.isTexture) set.add(v);
+      });
+    });
+  });
+  return set;
+}
+
+/* 복구 전에 쓰던 텍스처 중 지금 씬 어느 재질도 쓰지 않고, 그 원본(source)조차 안 쓰는 것만
+   GPU 에서 놓아 줍니다 — 원본을 공유하는 텍스처를 함부로 dispose 하면 살아 있는 벽까지
+   검게 되므로 source 까지 확인합니다. */
+function releaseUnusedTextures(before){
+  if (!scene || !before || !before.size) return;
+  const now = collectSceneTextures();
+  const liveSources = new Set();
+  now.forEach(t => { if (t.source) liveSources.add(t.source); });
+  before.forEach(t => {
+    if (now.has(t)) return;
+    if (t.source && liveSources.has(t.source)) return;
+    try { t.dispose(); } catch (_) {}
+  });
+}
+
+/* 컨텍스트 복구 후 텍스처 다시 올리기 (2026-12-11) — 컨텍스트를 잃으면 GPU 텍스처가 모두
+   사라지는데, three 는 이미 올린 텍스처로 기억해 재질이 텍스처를 다시 올리지 않습니다.
+   그래서 벽·바닥·배경이 통째로 검게 남았습니다. 텍스처 객체와 그림은 그대로 두고 같은
+   그림으로 Source 만 새로 갈아 끼웁니다. 이러면 원본을 clone() 해 쓰는 텍스처들이
+   GPU 텍스처 하나를 공유하던 구조(메모리)도 그대로 유지됩니다. */
+function refreshSceneTextures(){
+  if (!scene) return;
+  const srcMap = new Map();
+  const freshSource = (src) => {
+    if (!src) return src;
+    if (!srcMap.has(src)) srcMap.set(src, new THREE.Source(src.data));
+    return srcMap.get(src);
+  };
+  const seenMat = new Set();
+  const fix = (tex) => {
+    if (!tex || !tex.isTexture || tex.isRenderTargetTexture) return tex;
+    if (!tex.image || !tex.source) return tex;
+    tex.source = freshSource(tex.source);
+    tex.needsUpdate = true;
+    return tex;
+  };
+  scene.traverse(o => {
+    const mats = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+    mats.forEach(m => {
+      if (!m || seenMat.has(m)) return;
+      seenMat.add(m);
+      Object.keys(m).forEach(k => { const v = m[k]; if (v && v.isTexture) m[k] = fix(v); });
+      if (m.uniforms) Object.keys(m.uniforms).forEach(k => {
+        const v = m.uniforms[k] && m.uniforms[k].value;
+        if (v && v.isTexture) m.uniforms[k].value = fix(v);
+      });
+      m.needsUpdate = true;
+    });
+  });
+  /* (texCache 는 복구 때 비우고, 다음 rebuild 부터 캔버스를 새로 그립니다) */
+}
+
 /* ---- 씬 초기화 ---- */
 function initScene(){
   renderer = new THREE.WebGLRenderer({
@@ -2860,8 +2973,13 @@ function initScene(){
   canvas.addEventListener('webglcontextrestored', () => {
     sizeReady = false;
     shadowDirty = true;
-    onResize();
-    setTimeout(() => invalidate(3), 60);
+    /* 복구 직후 같은 틱에서는 렌더러가 아직 새 GL 상태를 다 세우기 전입니다. 한 박자 뒤에
+       환경맵을 다시 굽고 부스를 재구성해야 텍스처가 새 컨텍스트에 정상으로 올라갑니다. */
+    setTimeout(() => {
+      try { restoreGLResources(); } catch (err) { console.warn('[3D] 컨텍스트 복구 중 오류:', err && (err.message || err)); }
+      onResize();
+      invalidate(3);
+    }, 300);
   });
   /* 다른 앱·다른 탭에 다녀오면 프레임을 한 번 다시 그립니다 (아이패드에서 멈춰 보이던 증상) */
   document.addEventListener('visibilitychange', () => {
@@ -2874,21 +2992,7 @@ function initScene(){
 
   /* 바닥 반사(미러 월드)용 렌더 타깃 — 화면의 절반 크기. 매 프레임이 아니라
      그려야 할 때만(우리 렌더러는 demand 방식) 한 번 더 그립니다. */
-  try {
-    reflRT = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: true, stencilBuffer: false, samples: 0 });
-    reflRT.texture.minFilter = THREE.LinearFilter;
-    reflRT.texture.magFilter = THREE.LinearFilter;
-    reflRT.texture.generateMipmaps = false;
-  } catch (_) { reflRT = null; }
-  pmrem = new THREE.PMREMGenerator(renderer);
-  pmrem.compileEquirectangularShader();
-  const envScene = buildStudioEnv();
-  envRT = pmrem.fromScene(envScene, 0.035);
-  scene.environment = envRT.texture;
-  envScene.traverse(o => {
-    if (o.geometry) o.geometry.dispose();
-    if (o.material) o.material.dispose();
-  });
+  buildStudioEnvironment();
 
   const hemi = new THREE.HemisphereLight(0xf2f6f8, 0x8F877C, TUNE.hemi);
   scene.add(hemi);
@@ -4513,8 +4617,7 @@ function buildLights(plan){  const w = plan.w;
         const sp = new THREE.SpotLight(warm, TUNE.rail, 4.4, 0.78, 0.9, 2);
         sp.position.copy(wp);
         sp.target.position.copy(tp);
-        scene.add(sp.target);
-        booth.add(sp);
+        addBoothSpot(sp);
       }
     });
 
@@ -4619,8 +4722,7 @@ function buildLights(plan){  const w = plan.w;
       const sp = new THREE.SpotLight(warm, TUNE.rail, 5.2, 0.80, 0.90, 2);
       sp.position.copy(wp);
       sp.target.position.copy(tp);
-      scene.add(sp.target);
-      booth.add(sp);
+      addBoothSpot(sp);
 
       /* 타공판 벽면에 맺히는 따뜻한 빛 웅덩이 */
       const graze = new THREE.Mesh(
@@ -4661,8 +4763,7 @@ function buildLights(plan){  const w = plan.w;
     const sp = new THREE.SpotLight(warm, TUNE.cob, 5.0, 1.02, 1.0, 2);
     sp.position.copy(wp);
     sp.target.position.copy(tp);
-    scene.add(sp.target);
-    booth.add(sp);
+    addBoothSpot(sp);
     /* 매립등 그림자맵은 끕니다 — 천장 바로 아래에서 벽 상단 몰딩의 10㎜ 윗면을 스치며
        아크니(점선 같은 밝은 얼룩)가 후면·측면 상단에 번졌습니다. 실사 사진의 실내는
        매립등 하나로 인한 진한 그림자가 없어, 그림자 없이 간접광 톤으로 둡니다.
@@ -4694,6 +4795,19 @@ function buildLights(plan){  const w = plan.w;
   parts.lightTemp = tempK;
 }
 
+/* ---- 부스 스포트라이트 등록 ----
+   스팟의 target 은 조명이 아니라 씬에 직접 붙는 Object3D 입니다. booth 안에 있지 않아
+   scene.remove(booth) 로는 걷히지 않으므로, 만들 때 parts.spots 에 등록해 두고 rebuild 마다
+   반드시 같이 제거합니다 (2026-12-11: rebuild 마다 target 이 씬에 쌓이던 결함). */
+function addBoothSpot(sp){
+  if (!sp || !booth || !scene) return sp;
+  sp.target.userData._boothSpot = true;
+  scene.add(sp.target);
+  booth.add(sp);
+  (parts.spots || (parts.spots = [])).push(sp);
+  return sp;
+}
+
 /* ---- 부스 생성 ---- */
 function disposeBooth(){
   if (!booth) return;
@@ -4703,16 +4817,28 @@ function disposeBooth(){
     if (o.material){
       const mats = Array.isArray(o.material) ? o.material : [o.material];
       mats.forEach(m => {
-        ['map','bumpMap','roughnessMap','emissiveMap'].forEach(k => {
-          if (m[k] && m[k].userData && m[k].userData._clone) m[k].dispose();
-        });
+        /* 텍스처는 여기서 dispose 하지 않습니다 — 아트보드·마루 텍스처는 texCache 원본을
+           clone() 해 쓰는데 clone 은 같은 source 를 공유합니다. 클론을 dispose 하면 다음
+           부스가 함께 쓰는 원본의 GPU 텍스처까지 지워져, rebuild 를 반복할수록 벽이 검게
+           죽고 셰이더가 다시 컴파일되며 화면이 어두워졌습니다. 클론 Texture 객체는 참조가
+           끊기면 GC 되고, 원본은 texCache 에 그대로 남습니다 (2026-12-11). */
         m.dispose();
       });
     }
   });
-  // 이전 스포트라이트의 target 정리
-  (parts.spots || []).forEach(sp => { if (sp.target && sp.target.parent) sp.target.parent.remove(sp.target); });
+  /* 이전 스포트라이트의 target 정리 */
+  (parts.spots || []).forEach(sp => {
+    if (sp.target && sp.target.parent) sp.target.parent.remove(sp.target);
+    if (sp.shadow && sp.shadow.map){ sp.shadow.map.dispose(); sp.shadow.map = null; }
+    if (sp.dispose) sp.dispose();
+  });
   parts.spots = [];
+  /* 안전망 — 다른 경로로 씬에 남은 부스 조명 target 까지 걷어, rebuild 를 반복해도 씬 자식 수가
+     늘지 않게 합니다. */
+  for (let i = scene.children.length - 1; i >= 0; i--){
+    const c = scene.children[i];
+    if (c && c.userData && c.userData._boothSpot) scene.remove(c);
+  }
 }
 
 function rebuild(){
@@ -10391,7 +10517,8 @@ async function start(){
   window.__labRotate = labRotate;
   window.__labReset = labResetPlace;
   window.__labNudge = labNudge;
-  window.__beo = { THREE, scene, camera, renderer, lab, lift: LAB_ARM_LIFT, state, rebuild, setView, cam, camTarget,
+  window.__beo = { THREE, scene, camera, renderer, lab, lift: LAB_ARM_LIFT, state, rebuild, setView, cam, camTarget, invalidate,
+                   restoreGLResources, refreshSceneTextures,
                    applyQuickView, quickViewSettings,
     simSpec, simQueryStr, blueprintHref, specSummary, leadMemoText, readSlots,
     get booth(){ return booth; }, get parts(){ return parts; },
