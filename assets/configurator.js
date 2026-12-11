@@ -3829,11 +3829,18 @@ function bgGet(kind){
   if (!cache[kind]) cache[kind] = bgBuildGroup(kind);
   return cache[kind];
 }
-/* 배경 전환 — 만들지 않고 캐시된 그룹의 visible 만 바꿉니다(커스텀 셰이더 재컴파일 0회) */
+/* 배경 전환 — 캐시된 그룹의 visible 만 바꿉니다(커스텀 셰이더 재컴파일 0회).
+   캐시에 없으면(첫 진입 배경·예열 전 클릭) 그 자리에서 한 번만 만들어 캐시합니다.
+   예전에는 `cache[kind] || null` 이라, 첫 화면 배경(쇼룸)과 예열 전에 누른 배경이
+   통째로 비어 있었습니다(2026-12-12 레이첼·아침 스캔). */
 function bgActivate(kind){
-  const cache = lab.bgCache || {};
-  Object.keys(cache).forEach(k => { const g = cache[k]; if (g) g.visible = (k === kind); });
-  const g = cache[kind] || null;
+  const cache = lab.bgCache || (lab.bgCache = {});
+  let g = cache[kind] || null;
+  if (!g){
+    /* 만드는 데 실패해도 전환 자체는 막지 않습니다 — 배경만 비고 부스·조작은 그대로 */
+    try { g = bgGet(kind); } catch (err) { g = null; }
+  }
+  Object.keys(cache).forEach(k => { const c = cache[k]; if (c) c.visible = (c === g); });
   lab.bgGroup = g;
   parts.cyclorama = g ? (g.userData.cyc || null) : null;
   parts.sweep = g ? (g.userData.sweep || null) : null;
