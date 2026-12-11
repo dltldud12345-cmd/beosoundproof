@@ -5107,7 +5107,14 @@ function openContractModal(q){
         if (payOf(i.q) === "현금결제") out.cash += ms; else out.taxed += ms;
       }
       var cc = costOf(i.q);
-      if (cc.hasCost){ out.cost += cc.spend; out.costN++; }
+      if (cc.hasCost){
+        /* ⛽ 자동 유류·하이패스는 ‘실제로 갈 작업’에만 월 손익에 넣는다 —
+           희망일만 있는 미확정 견적(금액·단계 전)까지 차량비를 물리면 매출 없는 달의 순수익이 줄어 보인다.
+           일당·기타 경비를 직접 넣었거나, 금액이 있거나, 계약금 이후 단계면 그대로 센다. */
+        var committed = cc.day !== "" || cc.expenseBase !== "" || (Number(mm.supply) || 0) > 0
+          || ["deposit", "reserved", "done"].indexOf(stageOf(i.q)) >= 0;
+        if (committed){ out.cost += cc.spend; out.costN++; }
+      }
     });
     out.net = out.sales - out.cost;
     return out;
@@ -5119,7 +5126,7 @@ function openContractModal(q){
       + '<div class="mi"><span>인건비 (일당·경비)</span><b>' + won(sum.cost) + '</b></div>'
       + '<div class="mi vat"><span>부가세</span><b>' + won(sum.vat) + '</b></div>'
       + '<div class="mi net' + (sum.net < 0 ? " minus" : "") + '"><span>순수익</span><b>' + profitText(sum.net) + '</b></div>'
-      + '<div class="mcap">매출 = 공급가액 기준(부가세 제외) ' + sum.salesN + '건 · 순수익 = 매출 − 인건비 (일당·경비 ' + sum.costN + '건 · ⛽ 유류·하이패스는 주소가 있으면 자동 포함)</div>'
+      + '<div class="mcap">매출 = 공급가액 기준(부가세 제외) ' + sum.salesN + '건 · 순수익 = 매출 − 인건비 (일당·경비 ' + sum.costN + '건 · ⛽ 유류·하이패스 자동 포함, 희망일만 있는 미확정 건 제외)</div>'
       + (sum.cash || sum.taxed ? '<div class="mcap">💵 현금결제 공급가액 ' + won(sum.cash) + ' (부가세 0) · 💳 그 외 공급가액 ' + won(sum.taxed) + ' (부가세 = 공급가액×10%) · 총 청구액 ' + won(sum.bill) + '</div>' : '')
       + '</div>';
   }
