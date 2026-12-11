@@ -9026,6 +9026,9 @@ function labGoal(t){
     const sway = Math.sin(t * 2.1);
     const breath = Math.sin(t * 1.35);         /* 호흡 */
     const groove = Math.sin(t * 1.05);         /* 무게 중심이 좌우로 */
+    /* 박자에 아주 느린 흔들림을 섞어, 같은 동작이 그대로 반복되는 티를 없앱니다
+       (뮤즈 교차평가 #2086 — 속도·각도를 조금씩 섞어 달라) */
+    const tq = t * (1 + 0.07 * Math.sin(t * 0.37));
     goal.spine = (id === 'vocal' ? 0.05 : 0.14) + sway * 0.012;
     goal.headX = (id === 'vocal' ? -0.06 : 0.10) + Math.sin(t * 2.4) * 0.02;
     goal.headY = (id === 'vocal' ? 0.14 : 0) + sway * 0.05;
@@ -9045,8 +9048,8 @@ function labGoal(t){
     }
     if (id === 'digital' || id === 'upright'){
       /* 피아노 — 두 손이 번갈아 건반을 누릅니다 (한 번 누르고 천천히 풀리는 곡선) */
-      const pL = Math.pow(Math.max(0, Math.sin(t * 4.2)), 2);
-      const pR = Math.pow(Math.max(0, Math.sin(t * 4.2 + 2.3)), 2);
+      const pL = Math.pow(Math.max(0, Math.sin(tq * 4.2)), 2);
+      const pR = Math.pow(Math.max(0, Math.sin(tq * 4.2 + 2.3)), 2);
       goal.shLx -= pL * 0.045; goal.elLx -= pL * 0.055; goal.handLx = pL * 0.55;
       goal.shRx -= pR * 0.045; goal.elRx -= pR * 0.055; goal.handRx = pR * 0.55;
       /* 손목이 살짝 꺾이고 손가락이 접히며, 오른발이 서스테인 페달을 밟습니다 */
@@ -9058,16 +9061,16 @@ function labGoal(t){
     }
     if (id === 'sax'){
       /* 색소폰 — 관을 문 채 상체로 리듬을 타고, 손가락이 키를 눌러 줍니다 */
-      goal.shLx += Math.sin(t * 3.4) * 0.020;
-      goal.shRx += Math.sin(t * 3.1 + 0.8) * 0.020;
+      goal.shLx += Math.sin(tq * 3.4) * 0.020;
+      goal.shRx += Math.sin(tq * 3.1 + 0.8) * 0.020;
       goal.headX = 0.10 + Math.sin(t * 2.2) * 0.034;
       goal.headY = 0.06 + Math.sin(t * 0.58) * 0.090;
       goal.bodyZ = groove * 0.046;
       goal.spine = 0.13 + breath * 0.018;
       /* 아래 관을 잡은 왼손은 키를 빠르게, 위를 감싼 오른손은 살짝 */
-      goal.fingL = -0.30 - Math.abs(Math.sin(t * 9.4)) * 0.42;
-      goal.fingR = -0.26 - Math.abs(Math.sin(t * 7.2 + 1.1)) * 0.30;
-      goal.wrLx = -0.10 - Math.abs(Math.sin(t * 9.4)) * 0.08;
+      goal.fingL = -0.30 - Math.abs(Math.sin(tq * 9.4)) * 0.42;
+      goal.fingR = -0.26 - Math.abs(Math.sin(tq * 7.2 + 1.1)) * 0.30;
+      goal.wrLx = -0.10 - Math.abs(Math.sin(tq * 9.4)) * 0.08;
     }
     if (id === 'sax'){
       goal.hipL = seated ? -1.42 : -0.10;
@@ -9075,27 +9078,27 @@ function labGoal(t){
     }
     if (id === 'drum'){
       /* 스틱을 쥐고 번갈아 내려치는 동작 — 좌우가 반대 위상 */
-      goal.shLx += Math.sin(t * 4.4) * 0.085;
-      goal.shRx += Math.sin(t * 4.4 + Math.PI) * 0.085;
-      goal.elLx += Math.sin(t * 4.4 + 0.4) * 0.120;
-      goal.elRx += Math.sin(t * 4.4 + Math.PI + 0.4) * 0.120;
+      goal.shLx += Math.sin(tq * 4.4) * 0.085;
+      goal.shRx += Math.sin(tq * 4.4 + Math.PI) * 0.085;
+      goal.elLx += Math.sin(tq * 4.4 + 0.4) * 0.120;
+      goal.elRx += Math.sin(tq * 4.4 + Math.PI + 0.4) * 0.120;
       goal.spine = 0.16 + Math.sin(t * 2.2) * 0.010;
       goal.headX = 0.14;
       goal.headY = Math.sin(t * 1.1) * 0.06;
       goal.bodyZ = Math.sin(t * 2.2) * 0.012;
       /* 스틱을 쥔 손 — 손가락이 둥글게 감싸고 손목이 채를 따라 튕깁니다 */
       goal.fingL = -0.62; goal.fingR = -0.62;
-      goal.wrLx = -0.12 + Math.sin(t * 4.4) * 0.10;
-      goal.wrRx = -0.12 + Math.sin(t * 4.4 + Math.PI) * 0.10;
+      goal.wrLx = -0.12 + Math.sin(tq * 4.4) * 0.10;
+      goal.wrRx = -0.12 + Math.sin(tq * 4.4 + Math.PI) * 0.10;
     }
     if (id === 'desk'){
       /* 미디 책상 — 건반·노브를 만지는 작은 손놀림 */
-      goal.shLx += Math.sin(t * 3.6) * 0.020;
-      goal.shRx += Math.sin(t * 3.1 + 1.4) * 0.018;
-      goal.elLx += Math.sin(t * 7.2) * 0.012;
+      goal.shLx += Math.sin(tq * 3.6) * 0.020;
+      goal.shRx += Math.sin(tq * 3.1 + 1.4) * 0.018;
+      goal.elLx += Math.sin(tq * 7.2) * 0.012;
       goal.headX += Math.sin(t * 1.4) * 0.020;
-      goal.fingL = -0.22 - Math.abs(Math.sin(t * 6.4)) * 0.30;
-      goal.fingR = -0.22 - Math.abs(Math.sin(t * 5.8 + 1.3)) * 0.24;
+      goal.fingL = -0.22 - Math.abs(Math.sin(tq * 6.4)) * 0.30;
+      goal.fingR = -0.22 - Math.abs(Math.sin(tq * 5.8 + 1.3)) * 0.24;
     }
   }
   return goal;
