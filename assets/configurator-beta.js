@@ -2433,6 +2433,10 @@ const H = 2.0;        // 내부 높이(m)
 const T = 0.11;       // 외벽 판 한 겹 두께(m) — 등급별 층은 wallLayers() 가 정한다. 값은 화면에 표기하지 않음
 const SKIN = 0.12;    // 천장 구조층
 const WALL_TOP = H + SKIN;
+/* 외피 하단 = 바닥 슬라브 바닥면(지면 접지선). 외벽 판·모서리 트림이 모두 여기까지 내려옵니다. */
+const EXT_BASE_Y = -0.12;
+/* 외부 하단 걸레받이 띠 높이 — 띠의 아래면은 항상 EXT_BASE_Y 에 붙습니다(2026-12-12 정렬 정정) */
+const EXT_SKIRT_H = 0.078;
 const Y_AXIS = new THREE.Vector3(0, 1, 0);
 const isSmall = () => matchMedia('(max-width:900px)').matches;
 /* 터치 기기 판정 — 아이폰·아이패드·터치 노트북은 픽셀비 상한을 1.5로 낮춰
@@ -4332,12 +4336,14 @@ function addOuterTrims(g, width, openings, zBase){
     });
     if (cursor < width/2 - 0.03) segs.push([cursor, width/2 - 0.03]);
   }
-  // 하단
+  /* 하단 걸레받이 — 띠의 아래면을 부스 실제 하단(EXT_BASE_Y)에 딱 맞춥니다.
+     예전에는 y 0~0.078 에 떠 있어 모서리 수직 트림이 띠 아래로 12cm 삐져나온 것처럼 보였습니다
+     (2026-12-12 대표님 "3d 하단 몰딩" 지적). */
   segs.forEach(([x0, x1]) => {
     const sw = x1 - x0;
     if (sw < 0.02) return;
-    const m = new THREE.Mesh(new THREE.BoxGeometry(sw, 0.078, 0.014), mat);
-    m.position.set((x0+x1)/2, 0.039, zOut);
+    const m = new THREE.Mesh(new THREE.BoxGeometry(sw, EXT_SKIRT_H, 0.014), mat);
+    m.position.set((x0+x1)/2, EXT_BASE_Y + EXT_SKIRT_H/2, zOut);
     m.castShadow = true; m.receiveShadow = true;
     g.add(m);
   });
@@ -5717,8 +5723,13 @@ function buildDoor(g, o, slatName){
   // 바깥쪽 아키트레이브 (넓은 몰딩 — 외부 마감은 항상 백색)
   const archMat = extTrimMat();
   const arch = 0.062;
-  [[o.x0 - arch/2 - 0.004, (o.h)/2, arch, o.h + arch],
-   [o.x0 + o.w + arch/2 + 0.004, (o.h)/2, arch, o.h + arch],
+  /* 세로 두 짝의 아래끝은 하단 걸레받이 윗면에 받쳐 서게 합니다(2026-12-12 하단 정렬 정정). */
+  const archTop = (o.h)/2 + (o.h + arch)/2;               // 기존 상단 = o.h + 0.031
+  const archBot = EXT_BASE_Y + EXT_SKIRT_H;               // 걸레받이 윗면 = -0.042
+  const archVH = archTop - archBot;
+  const archVCY = (archTop + archBot)/2;
+  [[o.x0 - arch/2 - 0.004, archVCY, arch, archVH],
+   [o.x0 + o.w + arch/2 + 0.004, archVCY, arch, archVH],
    [o.x0 + o.w/2, o.h - 0.004 + arch/2, o.w + arch*2 + 0.008, arch]].forEach(([x, y, w, h]) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.022), archMat);
     m.position.set(x, y, wd.zOut - 0.011);
