@@ -550,6 +550,33 @@
   .sedit-amt .calc.strong{color:var(--accent-d)}
   .sedit-amt .calc.plus{color:#17663C;border-color:#BFE6CE;background:#EAF7EF}
   .sedit-amt .calc.loss{color:#8E2020;border-color:#F3C4C4;background:#FDECEC}
+  /* ⛽ 유류비 · 하이패스 — 일정 수정 창 계산 상자 + 목록 카드 한 줄 (2026-12-12 대표 지시) */
+  .fuel-box{grid-column:1 / -1;display:grid;gap:7px;padding:10px;border:1px dashed #C9D8E8;background:#F7FAFD;border-radius:11px;min-width:0}
+  .fuel-box .fuel-hd{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+  .fuel-box .fuel-hd b{font-size:11.5px;font-weight:900;color:#1E4C7A;letter-spacing:-.02em}
+  .fuel-box .fuel-hd span{font-size:9.5px;font-weight:700;color:#6C8098}
+  .fuel-route{font-size:10.5px;font-weight:800;color:#274B6E;line-height:1.45;min-width:0}
+  .fuel-route.empty{font-weight:700;color:var(--muted)}
+  .fuel-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;min-width:0}
+  .fuel-grid label{display:grid;gap:3px;min-width:0;font-size:10px;font-weight:800;color:#5E7488}
+  .fuel-grid input{width:100%;min-width:0;height:34px;box-sizing:border-box;border:1px solid #C9D8E8;background:#fff;border-radius:8px;padding:0 8px;font:inherit;font-size:12.5px;font-weight:800;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums;-webkit-appearance:none;appearance:none}
+  .fuel-grid input:focus{outline:0;border-color:var(--accent);background:#fff}
+  .fuel-acts{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .fuel-go{border:0;border-radius:9px;background:#1E4C7A;color:#fff;padding:8px 12px;font-size:12px;font-weight:900;white-space:nowrap}
+  .fuel-go:active{transform:translateY(1px)}
+  .fuel-re{border:1px solid #C9D8E8;background:#fff;border-radius:9px;padding:8px 10px;font-size:11.5px;font-weight:800;color:#274B6E;white-space:nowrap}
+  .fuel-note{font-size:10px;font-weight:700;color:#6C8098;line-height:1.45}
+  .fuel-note b{font-weight:900;color:#14406B}
+  .fuel-card{grid-column:1 / -1;display:flex;align-items:center;gap:5px 8px;flex-wrap:wrap;margin-top:8px;
+    padding:7px 9px;border:1px dashed #C9D8E8;border-radius:10px;background:#F7FAFD;min-width:0;max-width:100%}
+  .fuel-card.on{border-style:solid;border-color:#BFD3E8;background:#F1F7FD}
+  .fuel-card .fk{font-size:11px;font-weight:900;color:#1E4C7A;white-space:nowrap}
+  .fuel-card .frt{font-size:10.5px;font-weight:700;color:#5E7488;flex:1 1 110px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .fuel-card b{font-size:12.5px;font-weight:900;color:#14406B;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .fuel-fill{margin-left:auto;border:1px solid #2E6DA4;background:#fff;color:#1E4C7A;border-radius:8px;
+    padding:5px 9px;font-size:11px;font-weight:900;white-space:nowrap}
+  .fuel-fill.on{border-color:var(--line);color:var(--muted);background:var(--soft)}
+  .fuel-card small{flex:1 1 100%;order:4;font-size:10px;font-weight:700;color:#6C8098;line-height:1.4}
   .spay-profit{background:#EAF7EF!important;border-color:#BFE6CE!important;color:#17663C!important;font-weight:800!important}
   .spay-profit b{color:#0F4C2C!important}
   .spay-profit.minus{background:#FDECEC!important;border-color:#F3C4C4!important;color:#8E2020!important}
@@ -1601,6 +1628,20 @@
         <label style="grid-column:span 2">잔금 (자동)<span class="calc" id="sd-balance">—</span></label>
         <label>일당 · 인건비 (원)<input id="sd-day" type="number" min="0" step="10000" inputmode="numeric" class="sedit-in" placeholder="예: 150000"></label>
         <label>기타 경비 (원)<input id="sd-expense" type="number" min="0" step="10000" inputmode="numeric" class="sedit-in" placeholder="사다리·운반 등"></label>
+        <div class="fuel-box" id="sd-fuel-box">
+          <div class="fuel-hd"><b>⛽ 유류비 · 하이패스 자동 계산</b><span>포터2 1톤 디젤 9km/L · 경유 1,580원/L · 하이패스 1종</span></div>
+          <div class="fuel-route empty" id="sd-fuel-route">해체지·설치지 주소를 넣으면 예상 동선과 거리를 계산합니다</div>
+          <div class="fuel-grid">
+            <label>예상 거리 (km)<input id="sd-fuel-km" type="number" min="0" step="1" inputmode="numeric"></label>
+            <label>유류비 (원)<input id="sd-fuel-cost" type="number" min="0" step="1000" inputmode="numeric"></label>
+            <label>하이패스 (원)<input id="sd-fuel-toll" type="number" min="0" step="1000" inputmode="numeric"></label>
+          </div>
+          <div class="fuel-acts">
+            <button type="button" class="fuel-go" id="sd-fuel-apply">⛽ 경비에 반영</button>
+            <button type="button" class="fuel-re" id="sd-fuel-recalc">↻ 주소로 다시 계산</button>
+          </div>
+          <div class="fuel-note" id="sd-fuel-note"></div>
+        </div>
         <label>순수익<span class="calc" id="sd-profit">—</span></label>
       </div>
       <div class="sedit-note" id="sd-money-note"></div>
@@ -2143,6 +2184,453 @@
     if (v == null) return "—";
     return (v < 0 ? "−" : "") + won(Math.abs(v));
   }
+  /* ---------- ⛽ 유류비 · 하이패스 — 경비 자동 계산 (2026-12-12 대표 지시) ----------
+     “일정에 우리 정산금액에서 경비부분 해체 이전지역을 보고 유류비랑 하이패스 금액 넣어주면 좋겠어”
+     · 출발은 언제나 고양시 덕양구(작업 베이스). 신규설치는 설치지 왕복,
+       이전설치는 해체지 → 이전지 → 복귀 동선으로 예상 주행거리를 잡는다.
+     · 차량: 포터2 1톤 디젤 — 적재 기준 실연비 9km/L · 경유 1,580원/L → 1,000원 단위 반올림.
+     · 하이패스: 1종 통행료. 시·군·구별 편도 통행료 근사표를 왕복으로 두 배.
+     · 거리·통행료는 정산 확정액이 아니라 ‘기본값(추정)’이다 — 창에서 직접 고칠 수 있고,
+       저장은 기존 기타 경비(#sd-expense) · 메모 [경비] · 순수익 계산을 그대로 쓴다(호환 100%). */
+  var EXP_CAR = { kmPerL: 9, wonPerL: 1580, cls: "1종", base: "고양시 덕양구" };
+  /* [지역 이름, 편도 km(고양 덕양 기준), 편도 하이패스 1종(원), 함께 있어야 하는 시·도(애매한 이름만)] */
+  var EXP_CITIES = [
+    ["서울",30,0,"",1],
+    ["종로",25,0],
+    ["용산",25,0],
+    ["성동",27,0],
+    ["광진",27,0],
+    ["동대문",27,0],
+    ["중랑",27,0],
+    ["성북",27,0],
+    ["강북",27,0],
+    ["도봉",27,0],
+    ["노원",27,0],
+    ["은평",22,0],
+    ["서대문",22,0],
+    ["마포",22,0],
+    ["양천",30,0],
+    ["구로",30,0],
+    ["금천",30,0],
+    ["영등포",30,0],
+    ["동작",35,0],
+    ["관악",35,0],
+    ["서초",35,0],
+    ["강남",35,0,"서울"],
+    ["송파",38,0],
+    ["강동",38,0],
+    ["중구",25,0,"서울"],
+    ["중구",46,0,"인천"],
+    ["중구",165,10500,"대전/충남"],
+    ["중구",298,18000,"대구/경북"],
+    ["중구",398,24000,"부산/경남"],
+    ["인천",45,0,"인천"],
+    ["계양",45,0,"인천"],
+    ["부평",45,0,"인천"],
+    ["연수",45,0,"인천"],
+    ["남동",45,0,"인천"],
+    ["미추홀",45,0,"인천"],
+    ["강화",58,0,"인천"],
+    ["옹진",78,0,"인천"],
+    ["강서",30,0,"서울"],
+    ["김포",30,0],
+    ["부천",30,0],
+    ["고양",5,0],
+    ["덕양",5,0],
+    ["일산",8,0],
+    ["파주",28,0],
+    ["의정부",24,0],
+    ["양주",27,0],
+    ["동두천",38,1000],
+    ["포천",46,1500],
+    ["연천",47,1200],
+    ["가평",64,1800],
+    ["남양주",44,0],
+    ["구리",40,0],
+    ["하남",52,1000],
+    ["경기",40,0,"",1],
+    ["경기도광주",62,1500],
+    ["경기광주",62,1500],
+    ["광주시",62,1500,"경기"],
+    ["양평",76,2000],
+    ["여주",104,2800],
+    ["이천",86,2000],
+    ["안성",86,2000],
+    ["평택",86,2000],
+    ["오산",72,1200],
+    ["화성",70,1200],
+    ["수원",55,0],
+    ["용인",64,0],
+    ["수지",62,0],
+    ["성남",51,0],
+    ["분당",51,0],
+    ["판교",51,0],
+    ["안양",44,0],
+    ["안산",47,0],
+    ["시흥",41,0],
+    ["광명",33,0],
+    ["군포",46,0],
+    ["과천",42,0],
+    ["충북",125,7500,"",1],
+    ["청주",125,7500],
+    ["오송",122,7000],
+    ["충주",140,8000],
+    ["제천",170,10000],
+    ["음성",128,7000],
+    ["진천",115,6500],
+    ["괴산",142,8000],
+    ["증평",132,7500],
+    ["단양",185,11000],
+    ["보은",180,10500],
+    ["옥천",190,11000],
+    ["영동",215,12500],
+    ["천안",100,5800],
+    ["아산",105,6000],
+    ["대전",165,10500],
+    ["세종",155,10000],
+    ["공주",150,9500],
+    ["논산",175,10500],
+    ["계룡",172,10500],
+    ["당진",118,7000],
+    ["서산",142,8500],
+    ["보령",188,11000],
+    ["홍성",158,10000],
+    ["예산",135,8000],
+    ["부여",195,11500],
+    ["청양",178,10500],
+    ["태안",162,9500],
+    ["서천",215,12500],
+    ["금산",200,12000],
+    ["충남",130,8000,"",1],
+    ["강원",120,6000,"",1],
+    ["춘천",108,4300],
+    ["원주",150,8000],
+    ["홍천",132,6500],
+    ["횡성",148,7500],
+    ["화천",138,6500],
+    ["양구",158,7500],
+    ["인제",178,9000],
+    ["철원",112,5500],
+    ["강릉",232,12000],
+    ["속초",228,12000],
+    ["양양",232,12000],
+    ["동해",268,14500],
+    ["삼척",282,15000],
+    ["태백",248,13000],
+    ["정선",212,11000],
+    ["평창",192,10000],
+    ["영월",178,9500],
+    ["강원고성",262,13500],
+    ["고성",262,13500,"강원"],
+    ["경북",280,17000,"",1],
+    ["대구",298,18000],
+    ["포항",352,21500],
+    ["구미",268,15500],
+    ["안동",248,15000],
+    ["경주",338,20500],
+    ["김천",258,15500],
+    ["영주",232,14000],
+    ["상주",228,14000],
+    ["영천",318,18500],
+    ["경산",308,18500],
+    ["문경",198,12000],
+    ["의성",282,17000],
+    ["청송",318,19000],
+    ["영양",298,18000],
+    ["영덕",348,21000],
+    ["청도",308,18500],
+    ["고령",298,18000],
+    ["성주",288,17500],
+    ["칠곡",288,17500],
+    ["예천",252,15000],
+    ["봉화",272,16500],
+    ["울진",328,20000],
+    ["전북",220,14000,"",1],
+    ["전주",218,14000],
+    ["익산",212,13500],
+    ["군산",228,14000],
+    ["정읍",248,15000],
+    ["남원",278,16500],
+    ["김제",228,14000],
+    ["완주",218,14000],
+    ["무주",228,14000],
+    ["진안",238,14500],
+    ["장수",248,15000],
+    ["임실",238,14500],
+    ["순창",268,16000],
+    ["고창",268,16000],
+    ["부안",252,15000],
+    ["광주",298,18500,"광주"],
+    ["전남",360,22000,"",1],
+    ["목포",348,21000],
+    ["여수",418,25000],
+    ["순천",398,24000],
+    ["나주",318,19500],
+    ["광양",388,23500],
+    ["담양",288,18000],
+    ["곡성",368,22000],
+    ["구례",358,21500],
+    ["고흥",388,23500],
+    ["보성",378,23000],
+    ["화순",308,19000],
+    ["장흥",358,21500],
+    ["강진",358,21500],
+    ["해남",378,23000],
+    ["영암",338,20500],
+    ["무안",338,20500],
+    ["함평",328,20000],
+    ["영광",318,19500],
+    ["장성",302,18500],
+    ["완도",408,24500],
+    ["진도",388,23500],
+    ["신안",378,23000],
+    ["경남",380,23000,"",1],
+    ["부산",398,24000],
+    ["울산",368,22500],
+    ["창원",398,24000],
+    ["김해",398,24000],
+    ["진주",368,22000],
+    ["양산",378,23000],
+    ["거제",418,25000],
+    ["통영",398,24500],
+    ["사천",388,23000],
+    ["밀양",328,20000],
+    ["함안",368,22000],
+    ["거창",308,19000],
+    ["합천",338,20500],
+    ["창녕",338,20500],
+    ["남해",398,24000],
+    ["하동",378,23000],
+    ["산청",338,20500],
+    ["함양",318,19500],
+    ["의령",358,21500],
+    ["경남고성",388,23500],
+    ["고성",388,23500,"경남"],
+    ["제주",470,0,"제주"],
+    ["서귀포",490,0,"제주"],
+    ["울릉",450,0,"경북"]
+  ];
+  /* 제주·울릉은 배편·항공 조건이 달라 하이패스·유류 계산이 그대로 맞지 않는다 → 화면에 안내만 */
+  var EXP_ISLAND = { "제주": 1, "서귀포": 1, "울릉": 1 };
+  function expNorm(s){ return String(s || "").replace(/[\s\-.,()]/g, ""); }
+  /* 주소 → 지역표 한 줄.
+     주소를 띄어쓰기·구분자로 끊어 ‘토큰 맨 앞’에서 시작하는 이름만 본다 —
+     ‘부산 해운대구’의 ‘대구’, ‘성남시 분당구’의 ‘성남’처럼 다른 말 속 글자에 속지 않게.
+     긴 이름이 이기고, 길이가 같으면 시·도 이름(경기·충남…)보다 실제 시·군·구 이름을 쓴다. */
+  function expCityOf(addr){
+    var raw = String(addr || "").trim();
+    if (!raw) return null;
+    var joined = expNorm(raw);
+    var tokens = raw.split(/[\s,()·\/]+/).filter(Boolean);
+    var best = null, bestLen = -1, bestGeneric = true;
+    tokens.forEach(function(tok){
+      var tk = expNorm(tok);
+      if (!tk) return;
+      EXP_CITIES.forEach(function(c){
+        var n = expNorm(c[0]);
+        if (!n || tk.indexOf(n) !== 0) return;
+        if (c[3]){
+          var ok = false;
+          String(c[3]).split("/").forEach(function(p){ if (p && joined.indexOf(expNorm(p)) !== -1) ok = true; });
+          if (!ok) return;
+        }
+        var generic = !!c[4];
+        if (n.length > bestLen || (n.length === bestLen && bestGeneric && !generic)){
+          best = c; bestLen = n.length; bestGeneric = generic;
+        }
+      });
+    });
+    return best ? { n: best[0], km: best[1], toll: best[2] } : null;
+  }
+  /* 해체지 ↔ 이전지 — 같은 도시면 시내 이동, 수도권끼리는 가까이, 도시간은 조금 넉넉히 */
+  function expHopKm(a, b){
+    if (!a || !b) return 0;
+    if (expNorm(a.n) === expNorm(b.n)) return 20;
+    var far = Math.max(a.km, b.km), diff = Math.abs(a.km - b.km);
+    var extra = (a.km <= 60 && b.km <= 60) ? 15 : 35;
+    return Math.max(15, diff + extra, Math.round(far * 0.55));
+  }
+  /* 도시간 이동 한 구간의 통행료 어림값 (기본 900원 + 58원/km · 1,000원 단위) */
+  function expTollForKm(km){
+    if (!km || km < 30) return 0;
+    return Math.round((900 + 58 * km) / 1000) * 1000;
+  }
+  /* 거리(km)는 금액 칸이 아니다 — amountOf 의 ‘5.8 → 5.8만’ 단축을 쓰지 않고 숫자 그대로 읽는다 */
+  function expKmVal(raw){
+    var t = String(raw == null ? "" : raw).replace(/[^0-9.]/g, "");
+    if (t === "" || t === ".") return "";
+    var n = Number(t);
+    return isFinite(n) && n >= 0 ? Math.round(n) : "";
+  }
+  function expFuelWon(km){
+    var v = (Number(km) || 0) / EXP_CAR.kmPerL * EXP_CAR.wonPerL;
+    return Math.max(0, Math.round(v / 1000) * 1000);
+  }
+  /* 한 건의 예상 동선 — 수정 창·목록 카드·원터치가 모두 이 함수 하나를 본다. */
+  function expPlan(q){
+    if (!q) return { ok: false, why: "건을 찾지 못했습니다" };
+    var isNew = isNewBoothQuote(q);
+    var toAddr = String(q.to_region || "").trim(), fromAddr = String(q.from_region || "").trim();
+    var toCity = expCityOf(toAddr), fromCity = expCityOf(fromAddr);
+    var mode = "", km = 0, toll = 0, hop = 0, route = "";
+    if (isNew){
+      if (!toCity) return { ok: false, why: "설치지 주소에서 지역을 찾지 못했습니다" };
+      mode = "신규"; km = toCity.km * 2; toll = toCity.toll * 2;
+      route = "고양 덕양 ↔ " + toCity.n + " 왕복";
+    } else if (toAddr === "철거만" || (fromCity && !toCity)){
+      if (!fromCity) return { ok: false, why: "해체지 주소에서 지역을 찾지 못했습니다" };
+      /* ‘철거만’이면 철거, 이전지 주소가 아직 비었으면 출발지 왕복으로만 잡는다 */
+      mode = toAddr === "철거만" ? "철거" : "왕복";
+      km = fromCity.km * 2; toll = fromCity.toll * 2;
+      route = "고양 덕양 ↔ " + fromCity.n + " 왕복";
+    } else if (!fromCity){
+      return { ok: false, why: toCity ? "해체지 주소를 넣으면 해체 → 이전 동선으로 계산합니다" : "주소에서 지역을 찾지 못했습니다" };
+    } else {
+      hop = expHopKm(fromCity, toCity);
+      km = fromCity.km + hop + toCity.km;
+      toll = fromCity.toll + toCity.toll + expTollForKm(hop);
+      mode = "이전";
+      route = "고양 덕양 → " + fromCity.n + " → " + toCity.n + " → 복귀";
+    }
+    km = Math.max(0, Math.round(km));
+    toll = Math.max(0, Math.round(toll / 100) * 100);
+    var fuel = expFuelWon(km);
+    var island = (fromCity && EXP_ISLAND[fromCity.n]) || (toCity && EXP_ISLAND[toCity.n]) ? "제주·도서는 배편·항공 별도 협의" : "";
+    return { ok: true, mode: mode, km: km, hop: hop, fuel: fuel, toll: toll, total: fuel + toll,
+             route: route, island: island, fromCity: fromCity, toCity: toCity };
+  }
+  /* 계산 근거 한 줄 — “이전 고양 덕양 → 서울 → 천안 → 복귀 · 285km · 유류 50,000원 + 하이패스 17,000원” */
+  function expBasis(p){
+    if (!p || !p.ok) return "";
+    return p.mode + " " + p.route + " " + p.km + "km · 유류 " + won(p.fuel) + " + 하이패스 " + won(p.toll);
+  }
+  /* 목록 카드의 ⛽ 한 줄 — 주소로 계산이 되면 늘 보이고, 누르면 기타 경비에 바로 들어간다 */
+  function expCardBar(q){
+    var p = expPlan(q);
+    if (!p.ok) return "";
+    var meta = pipeOf(q.id).fuel || null;
+    var applied = !!(meta && Number(meta.applied) > 0);
+    return '<div class="fuel-card' + (applied ? " on" : "") + '">'
+      + '<span class="fk">⛽ 유류·하이패스</span>'
+      + '<span class="frt">' + esc(p.route) + ' ' + p.km + 'km</span>'
+      + '<b>' + won(p.total) + '</b>'
+      + '<button type="button" class="fuel-fill' + (applied ? " on" : "") + '" data-fuelfill="' + esc(q.id) + '">'
+      + (applied ? "↻ 다시 반영" : "경비에 반영") + '</button>'
+      + '<small>유류 ' + won(p.fuel) + ' + 하이패스 ' + won(p.toll) + (applied ? ' · 경비에 반영됨' : ' · 경비 미반영')
+      + (p.island ? ' · ' + esc(p.island) : '') + '</small>'
+      + '</div>';
+  }
+  /* 기타 경비에 유류·하이패스를 얹는다 — 앞서 넣은 금액은 빼고 다시 넣어 두 번 더해지지 않게 한다.
+     (사다리차처럼 다른 경비가 이미 있으면 그 위에 더한다. 저장 경로·[경비] 태그는 그대로) */
+  function expExpenseNext(prevExpense, prevApplied, add){
+    var base = Math.max(0, (Number(prevExpense) || 0) - (Number(prevApplied) || 0));
+    return base + Math.max(0, Number(add) || 0);
+  }
+
+  /* ---------- ⛽ 유류비 · 하이패스 계산 상자 (일정 수정 창) ---------- */
+  var EXP_TOUCH = false;   /* 이 창에서 대표님이 금액을 직접 고쳤는지 — 고쳤으면 주소가 바뀌어도 덮어쓰지 않는다 */
+  var EXP_WROTE = null;    /* 이 창에서 마지막으로 기타 경비에 써 넣은 값 — 그대로면 ‘재반영’(두 배 방지), 고쳤으면 새 기준 */
+  /* 지금 기타 경비에 이미 들어 있는 유류·하이패스 금액 — 두 번 눌러도 두 배가 되지 않게 빼고 다시 넣는다 */
+  function expPrevApplied(){
+    var applied = (SEDIT_FUEL && Number(SEDIT_FUEL.applied)) || Number((pipeOf(SEDIT_ID).fuel || {}).applied) || 0;
+    if (!applied) return 0;
+    var expEl = document.getElementById("sd-expense");
+    var cur = expEl ? (Number(amountOf(expEl.value)) || 0) : 0;
+    return (EXP_WROTE != null && cur === EXP_WROTE) ? applied : 0;
+  }
+  function expFormPlan(){
+    var raw = quoteById(SEDIT_ID);
+    if (!raw) return null;
+    return expPlan(Object.assign({}, effectiveQuote(raw), {
+      from_region: document.getElementById("sd-from").value.trim(),
+      to_region: document.getElementById("sd-to").value.trim()
+    }));
+  }
+  function expFormVals(){
+    var g = function(id){ var el = document.getElementById(id); return el ? el.value : ""; };
+    return { km: g("sd-fuel-km"), fuel: g("sd-fuel-cost"), toll: g("sd-fuel-toll") };
+  }
+  function expFormNote(){
+    var noteEl = document.getElementById("sd-fuel-note");
+    if (!noteEl) return;
+    var v = expFormVals();
+    var add = (Number(amountOf(v.fuel)) || 0) + (Number(amountOf(v.toll)) || 0);
+    var expEl = document.getElementById("sd-expense");
+    var cur = expEl ? (Number(amountOf(expEl.value)) || 0) : 0;
+    var prev = expPrevApplied();
+    var next = expExpenseNext(cur, prev, add);
+    var keep = Math.max(0, cur - prev);
+    if (add && prev && Math.abs(prev - add) < 1){
+      noteEl.innerHTML = "✅ 기타 경비에 <b>" + won(add) + "</b> 반영됨 — ‘저장’을 누르면 순수익까지 확정됩니다";
+      return;
+    }
+    noteEl.innerHTML = add
+      ? "‘경비에 반영’을 누르면 기타 경비가 <b>" + won(next) + "</b>이 됩니다"
+        + (keep ? " (기존 " + won(keep) + " + 유류·하이패스 " + won(add) + ")" : "")
+        + (prev ? " · 앞서 반영한 " + won(prev) + "은 빼고 다시 넣습니다" : "")
+      : "거리를 넣으면 유류비를 다시 계산합니다 — 유류비·하이패스는 직접 고쳐도 됩니다";
+  }
+  function expFormPaint(force){
+    var routeEl = document.getElementById("sd-fuel-route");
+    var kmIn = document.getElementById("sd-fuel-km");
+    var costIn = document.getElementById("sd-fuel-cost");
+    var tollIn = document.getElementById("sd-fuel-toll");
+    if (!routeEl || !kmIn || !costIn || !tollIn) return;
+    if (force) EXP_TOUCH = false;
+    var p = expFormPlan();
+    if (!p || !p.ok){
+      routeEl.className = "fuel-route empty";
+      routeEl.textContent = ((p && p.why) || "주소를 넣으면 예상 동선과 거리를 계산합니다")
+        + " — 거리·유류비·하이패스를 직접 넣어도 됩니다";
+      if (!EXP_TOUCH){ kmIn.value = ""; costIn.value = ""; tollIn.value = ""; }
+      expFormNote();
+      return;
+    }
+    if (!EXP_TOUCH){
+      kmIn.value = String(p.km);
+      costIn.value = String(p.fuel);
+      tollIn.value = String(p.toll);
+    }
+    routeEl.className = "fuel-route";
+    routeEl.textContent = "⛽ " + expBasis(p) + (p.island ? " · " + p.island : "");
+    expFormNote();
+  }
+  /* 기타 경비(#sd-expense)에 유류·하이패스를 넣는다 — 저장은 기존 그대로, 순수익도 바로 다시 계산 */
+  function expApplyFromForm(){
+    if (!SEDIT_ID) return;
+    var v = expFormVals();
+    var fuel = Number(amountOf(v.fuel)) || 0;
+    var toll = Number(amountOf(v.toll)) || 0;
+    var add = fuel + toll;
+    if (!add){ toast("유류비·하이패스가 비어 있습니다 — 거리를 넣거나 금액을 직접 입력해 주세요"); return; }
+    var expEl = document.getElementById("sd-expense");
+    /* 이 창에서 이미 넣은 금액은 빼고 다시 넣는다 — 대표님이 경비 칸을 직접 고쳤으면 그 값이 새 기준 */
+    var prev = expPrevApplied();
+    var next = expExpenseNext(amountOf(expEl.value), prev, add);
+    var kmV = expKmVal(v.km);
+    expEl.value = String(next);
+    EXP_WROTE = next;
+    SEDIT_FUEL = { km: kmV === "" ? 0 : Math.round(Number(kmV)), fuel: fuel, toll: toll,
+                   applied: add, at: stampNow(), route: (document.getElementById("sd-fuel-route").textContent || "").replace(/^⛽ /, "") };
+    schedMoneyPaint();
+    expFormNote();
+    toast("기타 경비에 유류·하이패스 " + won(add) + "을 넣었습니다 — 저장을 누르면 순수익까지 반영됩니다");
+  }
+  /* 목록 카드의 ⛽ 한 줄 → 바로 기타 경비에 반영(저장까지) · [경비] 메모도 함께 갱신 */
+  function expCardApply(id){
+    var q = state.quotes.filter(function(x){ return String(x.id) === String(id); })[0];
+    if (!q) return;
+    var p = expPlan(q);
+    if (!p.ok){ toast("주소로 계산할 수 없습니다 — " + p.why); return; }
+    var c = costOf(q);
+    var prev = Number((pipeOf(id).fuel || {}).applied) || 0;
+    var next = expExpenseNext(c.expense, prev, p.total);
+    setPipe(id, { expense: next, fuel: { km: p.km, fuel: p.fuel, toll: p.toll, applied: p.total,
+                                        at: stampNow(), route: p.route } });
+    pushMemoUpdate(q, stageOf(q));
+    render();
+    toast("기타 경비 " + won(next) + " (유류 " + won(p.fuel) + " + 하이패스 " + won(p.toll) + ") · [경비] 메모에도 남겼습니다");
+  }
   /* ---------- 📣 홍보 소재(블로그·쇼츠) — 이 기기 저장 + 메모 [홍보] 태그 ---------- */
   function promoOf(q){
     if (!q) return false;
@@ -2170,6 +2658,14 @@
     var c = costOf(q);
     if (c.profit != null){
       h += '<span class="spay-profit' + (c.profit < 0 ? " minus" : "") + '" title="공급가액 ' + won(m.supply) + ' − 일당 ' + won(c.day) + ' − 경비 ' + won(c.expense) + '">순수익 <b>' + profitText(c.profit) + '</b></span>';
+    }
+    /* ⛽ 유류·하이패스 — 일정 줄에서 바로 경비에 넣는 원터치 (주소로 계산되는 건만) */
+    var fpl = expPlan(q);
+    if (fpl.ok){
+      var fmeta = pipeOf(q.id).fuel || null;
+      var fApplied = !!(fmeta && Number(fmeta.applied) > 0);
+      h += '<button type="button" class="fuel-fill' + (fApplied ? " on" : "") + '" data-fuelfill="' + esc(q.id) + '" title="' + esc(expBasis(fpl)) + '">'
+        + '⛽ ' + (fApplied ? "재반영 " : "") + won(fpl.total) + '</button>';
     }
     return h + '</div>';
   }
@@ -4250,6 +4746,7 @@ function openContractModal(q){
   var SEDIT_ID = "";
   var SEDIT_PAY = "";
   var SEDIT_BASE = "supply";   /* 이번 수정 창에서 마지막으로 고친 금액 칸 — supply | total */
+  var SEDIT_FUEL = null;       /* 이 수정 창에서 반영한 유류·하이패스 내역 — 저장하면 pipe.fuel 에 함께 남긴다 */
   var SEDIT_CLEARED = false;   /* 이번 수정 창에서 ‘일정 미정’을 직접 누른 경우 */
   var ED_PAY = "";   /* ✏️ 사양 · 주소 수정 모달에서 고른 결제수단(빈 값 = 미정) */
   /* DB는 엘리베이터를 "있음"/"없음" 문자열로, 예전 기기 저장은 true/false로 갖고 있다 — 둘 다 읽는다 */
@@ -4370,6 +4867,11 @@ function openContractModal(q){
     var c = costOf(q);
     document.getElementById("sd-day").value = c.day === "" ? "" : c.day;
     document.getElementById("sd-expense").value = c.expense === "" ? "" : c.expense;
+    /* ⛽ 유류·하이패스 — 저장해 둔 반영 내역을 먼저 읽고, 지금 주소로 예상 금액을 새로 채운다 */
+    var pf = pipeOf(id).fuel;
+    SEDIT_FUEL = (pf && typeof pf === "object") ? pf : null;
+    EXP_WROTE = (pf && Number(pf.applied) > 0 && c.expense !== "") ? Number(c.expense) : null;
+    expFormPaint(true);
     document.getElementById("sd-note").value = q.__noteOverride != null ? q.__noteOverride : (parseMemo(q.memo).note || "");
     var sdDateV = validDay(inst.date), sdTimeV = String(inst.time || "").trim();
     document.getElementById("sd-date-hint").textContent = (sdDateV && !sdTimeV)
@@ -4464,6 +4966,8 @@ function openContractModal(q){
       deposit: m.depositManual === "" ? "" : m.depositManual,
       dayCost: dayV === "" ? "" : Math.round(Number(dayV)),
       expense: expV === "" ? "" : Math.round(Number(expV)),
+      /* ⛽ 유류·하이패스 내역 — 경비가 실제로 들어 있을 때만 남긴다(지우면 함께 지운다) */
+      fuel: (SEDIT_FUEL && expV !== "" && Number(expV) > 0) ? SEDIT_FUEL : "",
       promo: !!document.getElementById("sd-promo").checked,
       ov: ov
     };
@@ -4859,6 +5363,10 @@ function openContractModal(q){
     });
     Array.prototype.forEach.call(app.querySelectorAll("[data-sedit]"), function(b){
       b.addEventListener("click", function(){ openSchedEdit(b.getAttribute("data-sedit")); });
+    });
+    /* ⛽ 유류·하이패스 원터치 — 일정 줄에서 바로 기타 경비로 (저장 + [경비] 메모) */
+    Array.prototype.forEach.call(app.querySelectorAll("[data-fuelfill]"), function(b){
+      b.addEventListener("click", function(){ expCardApply(b.getAttribute("data-fuelfill")); });
     });
     Array.prototype.forEach.call(app.querySelectorAll("[data-sdel]"), function(b){
       b.addEventListener("click", function(){
@@ -5276,6 +5784,7 @@ function openContractModal(q){
       + '    <div class="qs-meta"><span class="qs-id">#' + esc(shortId) + '</span><span>접수 ' + esc(fmtDate(q.created_at)) + '</span><span>사진 ' + photos.length + '장</span></div>'
       + '</div>'
       + keyrowHtml
+      + expCardBar(q)
       + (st === "done" ? '' : stageBarHtml)
       + (isNewTab ? apxCardHtml(q) : '')
       + '<details class="qs-detail" data-qid="' + esc(q.id) + '"' + (detailOpen ? ' open' : '') + '>'
@@ -5700,6 +6209,11 @@ function openContractModal(q){
       });
     });
 
+    /* ⛽ 유류·하이패스 → 기타 경비 원터치 반영 (저장 + [경비] 메모) */
+    Array.prototype.forEach.call(app.querySelectorAll("[data-fuelfill]"), function(b){
+      b.addEventListener("click", function(){ expCardApply(b.getAttribute("data-fuelfill")); });
+    });
+
     Array.prototype.forEach.call(app.querySelectorAll("[data-money-id]"), function(inp){
       inp.addEventListener("input", function(){
         var id = inp.getAttribute("data-money-id");
@@ -6007,6 +6521,31 @@ function openContractModal(q){
       inp.value = v === "" ? "" : String(v);
       schedMoneyPaint();
     });
+  });
+  /* ⛽ 유류·하이패스 — 주소가 바뀌면 동선·거리를 다시 잡고, 금액은 대표님이 고친 값이 있으면 그대로 둔다 */
+  ["sd-from", "sd-to"].forEach(function(fid){
+    var el = document.getElementById(fid);
+    if (!el) return;
+    el.addEventListener("input", function(){ expFormPaint(false); });
+    el.addEventListener("change", function(){ expFormPaint(false); });
+  });
+  ["sd-fuel-km", "sd-fuel-cost", "sd-fuel-toll"].forEach(function(fid){
+    var el = document.getElementById(fid);
+    if (!el) return;
+    el.addEventListener("input", function(){
+      EXP_TOUCH = true;
+      /* 거리를 고치면 유류비만 다시 계산한다(하이패스는 지역표 값 그대로) */
+      if (fid === "sd-fuel-km"){
+        var kmV = amountOf(el.value);
+        if (kmV !== "") document.getElementById("sd-fuel-cost").value = String(expFuelWon(kmV));
+      }
+      expFormNote();
+    });
+  });
+  document.getElementById("sd-fuel-apply").addEventListener("click", expApplyFromForm);
+  document.getElementById("sd-fuel-recalc").addEventListener("click", function(){
+    expFormPaint(true);
+    toast("주소로 유류·하이패스를 다시 계산했습니다 — 저장을 눌러야 경비에 반영됩니다");
   });
   Array.prototype.forEach.call(document.querySelectorAll("#sched-modal [data-sd-time]"), function(b){
     b.addEventListener("click", function(){
