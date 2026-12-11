@@ -3041,6 +3041,14 @@ function initScene(){
   scene.add(fill);
   parts.fillLight = fill;
 
+  /* 내 방 스탠드 전구 — 처음부터 한 개 만들어 두고 내 방일 때만 밝힙니다(intensity 0↔6).
+     배경을 바꿀 때 점광원을 넣었다 뺐다 하면 three 가 씬의 모든 MeshStandardMaterial
+     셰이더를 동기 재컴파일해 모바일에서 크게 멈춥니다(2026-12-12). 조명 개수는 고정입니다. */
+  const roomBulb = new THREE.PointLight(0xFFC98A, 0, 6.5, 2);
+  roomBulb.position.set(Math.sin(0.66) * 8.4, -0.132 + 1.60, -Math.cos(0.66) * 8.4);
+  scene.add(roomBulb);
+  parts.roomBulb = roomBulb;
+
   // 천장을 고르게 씻어 주는 약한 상향광 (사진의 은은한 천장 톤)
   const wash = new THREE.DirectionalLight(0xFFF7EF, 0.34);
   wash.position.set(0.4, -2.4, 0.6);
@@ -3090,24 +3098,36 @@ function buildStudioGround(){
 }
 
 /* ============================================================================
-   [BG] 부스 밖 배경 테마 — 어두운 스튜디오 / 내 방(원룸)
-   2026-12-04 통합. 게임처럼 배경 분위기만 바꿉니다.
+   [BG] 부스 밖 배경 테마 — 화이트 쇼룸 / 어두운 스튜디오 / 내 방(원룸)
+   2026-12-04 통합 · 2026-12-12 대표 지시로 첫 화면 기본값을 '쇼룸'으로.
    · 텍스처는 최소(바닥 그라데이션 한 장 · 내 방 마루 한 장)로 두고 나머지는 색·조명·단순 도형
-   · 안 고른 테마의 메시는 만들지 않습니다(처음 고를 때 한 번만 생성)
+   · 한 번 만든 배경은 버리지 않고 **캐시**해 두었다가 visible 만 바꿉니다.
+     예전에는 배경을 바꿀 때마다 그룹을 dispose 하고 새로 만들었습니다(마루·러그·액자
+     텍스처 생성 + 커스텀 셰이더 컴파일). 그 비용이 '내 방' 클릭 때 그대로 멈춤으로
+     나와서, 2026-12-12 에 캐시 + 조명 개수 고정으로 바꿨습니다.
    ============================================================================ */
 const BG_THEMES = [
+  { v:'showroom', name:'화이트 쇼룸',     short:'쇼룸' },
   { v:'studio',   name:'어두운 스튜디오', short:'스튜디오' },
   { v:'room',     name:'내 방(원룸)',      short:'내 방' }
 ];
+const BG_DEFAULT = 'showroom';   /* 첫 화면 — 대표 지시 2026-12-12 */
 const BG_FLOOR_Y = -0.132;
+/* 내 방 스탠드 전구 자리 — 조명은 씬에 한 개만 두고 밝기만 바꿉니다(아래 ROOM_LAMP) */
+const ROOM_LAMP = { ang: 0.66, r: 8.4, y: BG_FLOOR_Y + 1.60, power: 6.0 };
 
-function bgDispose(){
-  /* 배경을 갈아 끼우면 사이클로라마·스윕 참조도 지웁니다 — 반사 패스가 사라진 메시를 붙들지 않게 */
+/* 배경 캐시를 통째로 버립니다 — 컨텍스트 복구·디버그용. 화면 전환에는 쓰지 않습니다. */
+function bgReset(){
+  const cache = lab.bgCache || {};
+  Object.keys(cache).forEach(k => {
+    const g = cache[k];
+    if (!g) return;
+    if (g.parent) g.parent.remove(g);
+    labDisposeTree(g);
+    delete cache[k];
+  });
   parts.cyclorama = null;
   parts.sweep = null;
-  if (!lab.bgGroup) return;
-  labDisposeTree(lab.bgGroup);
-  scene.remove(lab.bgGroup);
   lab.bgGroup = null;
 }
 
@@ -3347,6 +3367,122 @@ const BG_DITHER = `
   float dd = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
   col += (dd - 0.5) * 0.006;`;
 
+
+/* ---- 쇼룸 팔레트 — 밝은 스톤 바닥 + 화이트 갤러리 벽 (베타에서 이식 2026-12-12) ---- */
+const SHOW = {
+  R: 15, cove: 1.30, top: 15,
+  floor: '#716A5D', pool: '#938B7C', coveC: '#DCD5C7',
+  wall: '#F1EDE4', wallTop: '#C9C2B4', glow: '#FFFCF2', joint: '#514C42'
+};
+
+/* ============================================================================
+   [SHOWROOM] 갤러리형 화이트 쇼룸 (2026-12-10 레이첼 → 2026-12-12 정식 이식)
+   대표님 지시 — "쇼룸도 스튜디오급으로", 그리고 2026-12-12 "기본 배경을 쇼룸으로,
+   10점으로 가자 배경만 바꿔도 살 듯". 단순 도형 대신 **건축된 갤러리**로:
+   · 1.2m 스톤 대판 바닥(판마다 미세한 톤 차 + 1cm 이음선) + 부드러운 광택 반사
+   · 1.8m 모듈 수직 이음이 있는 화이트 벽면, 코브에서 위로 아주 조금씩 차가워지는 톤
+   · 부스 뒤 큰 소프트 라이트가 벽을 씻는 정도만 — 부스가 배경에 묻히지 않게
+   ============================================================================ */
+function buildShowroomCyclorama(parent){
+  const { R, cove, top } = SHOW;
+  const y0 = BG_FLOOR_Y;
+  const geo = cycloLatheGeometry(R, cove, top, 14);
+  const mat = new THREE.ShaderMaterial({
+    side: THREE.DoubleSide,
+    uniforms: {
+      uFloor: { value: new THREE.Color(SHOW.floor) },
+      uPool: { value: new THREE.Color(SHOW.pool) },
+      uCoveCol: { value: new THREE.Color(SHOW.coveC) },
+      uWall: { value: new THREE.Color(SHOW.wall) },
+      uTop: { value: new THREE.Color(SHOW.wallTop) },
+      uGlow: { value: new THREE.Color(SHOW.glow) },
+      uJoint: { value: new THREE.Color(SHOW.joint) },
+      uGrain: { value: studioGrainTexture() },
+      uY0: { value: y0 },
+      uCove: { value: cove },
+      uPoolC: { value: new THREE.Vector2(0, 0) },
+      uBack: { value: new THREE.Vector2(0, -1) },
+      uRefl: { value: null },
+      uRes: { value: new THREE.Vector2(1, 1) },
+      uReflK: { value: 0.0 },
+      uReflFall: { value: 0.62 },
+      uReflTint: { value: 0.36 }
+    },
+    vertexShader: `
+      varying vec3 vW;
+      void main(){
+        vW = (modelMatrix * vec4(position, 1.0)).xyz;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }`,
+    fragmentShader: `
+      uniform vec3 uFloor, uPool, uCoveCol, uWall, uTop, uGlow, uJoint;
+      uniform sampler2D uGrain;
+      uniform float uY0, uCove, uReflK, uReflFall, uReflTint;
+      uniform vec2 uPoolC, uBack, uRes;
+      uniform sampler2D uRefl;
+      varying vec3 vW;
+      float bgh(vec2 p){
+        p = fract(p * vec2(233.34, 851.73));
+        p += dot(p, p + 23.45);
+        return fract(p.x * p.y);
+      }
+      void main(){
+        float h = vW.y - uY0;
+        vec2 p = vW.xz;
+        float r = length(p - uPoolC);
+
+        /* 바닥 — 1.2m 스톤 대판. 판마다 톤이 아주 조금 다르고 이음선은 1cm 남짓 */
+        vec2 G = p / 1.2;
+        vec2 cell = floor(G);
+        vec2 f = fract(G);
+        vec2 e = min(f, 1.0 - f);
+        float joint = smoothstep(0.0, 0.011, min(e.x, e.y));
+        vec3 stone = uFloor * (0.968 + (bgh(cell) - 0.5) * 0.05);
+        stone = mix(uJoint, stone, joint);
+
+        /* 갤러리 조명 — 부스 발치가 가장 밝고 바깥으로 조용히 사라집니다 */
+        float core = pow(1.0 - smoothstep(0.0, 3.4, r), 2.0);
+        float spill = pow(1.0 - smoothstep(0.0, 13.0, r), 1.5);
+        stone = mix(stone, uPool, clamp(core * 0.30 + spill * 0.15, 0.0, 1.0));
+        /* 대판 스톤의 큰 얼룩 — 아주 옅은 저주파 변화로 '판'이 아니라 '돌'로 */
+        stone *= 0.955 + bgh(floor(p * 0.42)) * 0.075;
+
+        /* 벽 — 코브에서 위로 아주 조금씩 차가워지는 화이트 */
+        vec3 wallCol = mix(uCoveCol, uWall, smoothstep(uCove, uCove + 1.1, h));
+        /* 눈높이 위로 천장 쪽이 조금씩 가라앉습니다 — 관람 동선의 벽처럼 보이게 */
+        wallCol = mix(wallCol, uTop, smoothstep(uCove + 1.5, uCove + 4.6, h));
+        /* 건축 벽면 — 1.8m 모듈 수직 이음 (월드 각도 기준, 카메라가 돌아도 결이 따라 돌지 않음) */
+        float s = atan(vW.x, -vW.z) * 15.0;
+        float dSeam = abs(fract(s / 1.8 + 0.5) - 0.5) * 1.8;
+        wallCol *= mix(0.962, 1.0, smoothstep(0.0, 0.016, dSeam));
+
+        /* 바닥과 벽이 만나는 코브 — 벽 발치에만 부드러운 접지 그늘 (마루·바닥은 h=0) */
+        wallCol *= mix(0.86, 1.0, smoothstep(uCove, uCove + 1.30, h));
+        vec3 col = mix(stone, wallCol, smoothstep(uCove - 0.45, uCove + 0.25, h));
+
+        /* 부스 뒤 큰 소프트 라이트 — 갤러리 천장 조명이 벽을 씻는 정도만 */
+        vec2 dir = normalize(p - uPoolC + vec2(1e-4));
+        float lobe = pow(clamp(dot(dir, uBack), 0.0, 1.0), 1.35);
+        float band = exp(-pow((h - (uCove + 1.9)) / 2.6, 2.0));
+        col += uGlow * lobe * band * 0.090;
+
+        /* 큰 면의 밴딩 방지 — 아주 옅은 그레인 */
+        float g = texture2D(uGrain, p * 0.21).r;
+        float onFloor = 1.0 - smoothstep(uCove - 0.3, uCove + 0.1, h);
+        col *= mix(1.0, 0.965 + g * 0.07, onFloor);
+        ${BG_DITHER}
+        gl_FragColor = vec4(max(col, 0.0), 1.0);
+        ${BG_REFL_TAIL}
+      }`
+  });
+  const cyc = new THREE.Mesh(geo, mat);
+  cyc.name = 'cyclorama';
+  cyc.renderOrder = -10;
+  cyc.frustumCulled = false;
+  parent.add(cyc);
+  parts.cyclorama = cyc;
+  parts.cycloReflK = 0.10;
+}
 
 /* ---- 내 방 팔레트 — 따뜻한 원목 마루 + 크림 벽 ---- */
 const ROOM = {
@@ -3612,7 +3748,7 @@ function buildRoomProps(parent){
   parent.add(cab);
 
   /* ---- 바닥 스탠드 (부스 뒤 오른쪽) — 전구 빛이 벽에 은은하게 ---- */
-  const lampAng = 0.66, lampR = 8.4;
+  const lampAng = ROOM_LAMP.ang, lampR = ROOM_LAMP.r;
   const lx = Math.sin(lampAng) * lampR, lz = -Math.cos(lampAng) * lampR;
   const lamp = new THREE.Group();
   lamp.position.set(lx, BG_FLOOR_Y, lz);
@@ -3627,8 +3763,10 @@ function buildRoomProps(parent){
       side: THREE.DoubleSide
     }));
   shade.position.y = 1.62; lamp.add(shade);
-  const bulb = new THREE.PointLight(0xFFC98A, 6.0, 6.5, 2);
-  bulb.position.y = 1.60; lamp.add(bulb);
+  /* 전구는 여기서 새로 만들지 않습니다 — 조명 개수가 바뀌면 three 가 씬의 모든 표준재질
+     셰이더를 다시 컴파일해 '내 방' 클릭이 크게 멈춥니다. 씬에 처음부터 있는 한 개의
+     점광원(parts.roomBulb)을 스탠드 자리로 옮기고, 밝기는 bgTuneLights 가 테마별로 바꿉니다. */
+  if (parts.roomBulb) parts.roomBulb.position.set(lx, ROOM_LAMP.y, lz);
   parent.add(lamp);
 
   /* ---- 러그 — 부스 앞을 부드럽게 받쳐 주는 자리 ---- */
@@ -3660,60 +3798,114 @@ function buildRoomProps(parent){
   parent.add(art);
 }
 
-function bgBuild(kind){
+/* 배경 그룹 만들기 — 지금 보이는 배경과 상관없이 만들 수 있게 parts 참조를 잠깐 비웁니다.
+   만든 그룹은 userData 에 사이클로라마·스윕·반사강도 참조를 담아 두고 숨긴 채 씬에 붙입니다. */
+function bgBuildGroup(kind){
   const g = new THREE.Group();
   g.name = 'bg-' + kind;
+  const prevCyc = parts.cyclorama, prevSweep = parts.sweep, prevK = parts.cycloReflK;
+  parts.cyclorama = null; parts.sweep = null;
   /* 스튜디오는 사이클로라마 한 장으로 그립니다 — 원통 껍질·평면 바닥·라이트 풀을 따로 두지 않습니다 */
   if (kind === 'studio'){
     buildStudioCyclorama(g);
     buildStudioSweep(g);
-    scene.add(g);
-    lab.bgGroup = g;
-    return;
+  } else if (kind === 'showroom'){
+    buildShowroomCyclorama(g);
+  } else {
+    /* 내 방(원룸) — 마루·벽은 사이클로라마 한 장, 창·수납장·스탠드·러그·액자는 실제 메시로 */
+    buildRoomCyclorama(g);
+    buildRoomProps(g);
   }
-  /* 내 방(원룸) — 마루·벽은 사이클로라마 한 장, 창·수납장·스탠드·러그·액자는 실제 메시로 */
-  buildRoomCyclorama(g);
-  buildRoomProps(g);
+  g.userData.cyc = parts.cyclorama;
+  g.userData.sweep = parts.sweep;
+  g.userData.reflK = parts.cycloReflK;
+  parts.cyclorama = prevCyc; parts.sweep = prevSweep; parts.cycloReflK = prevK;
+  g.visible = false;
   scene.add(g);
+  return g;
+}
+function bgGet(kind){
+  const cache = lab.bgCache || (lab.bgCache = {});
+  if (!cache[kind]) cache[kind] = bgBuildGroup(kind);
+  return cache[kind];
+}
+/* 배경 전환 — 만들지 않고 캐시된 그룹의 visible 만 바꿉니다(커스텀 셰이더 재컴파일 0회) */
+function bgActivate(kind){
+  const cache = lab.bgCache || {};
+  Object.keys(cache).forEach(k => { const g = cache[k]; if (g) g.visible = (k === kind); });
+  const g = cache[kind] || null;
   lab.bgGroup = g;
+  parts.cyclorama = g ? (g.userData.cyc || null) : null;
+  parts.sweep = g ? (g.userData.sweep || null) : null;
+  if (g && g.userData.reflK) parts.cycloReflK = g.userData.reflK;
 }
 
 /* 테마별 조명 — 배경 톤에 맞춰 **부스에 닿는 빛**도 함께 바꿉니다.
    studio 값이 기준(원래 값)이라 다른 테마에서 돌아오면 그대로 되돌아갑니다.
-   · 내 방: 따뜻한 조명 아래 놓인 부스 — 키를 낮추고 필을 줄여 실내 사진처럼 */
+   · 쇼룸: 밝은 방에 세운 부스처럼 상단·정면을 조금 더 채워 회색으로 죽지 않게
+   · 내 방: 따뜻한 조명 아래 놓인 부스 — 키를 낮추고 필을 줄여 실내 사진처럼
+   · bulb: 내 방 스탠드 전구 세기. **조명 개수를 바꾸지 않고 밝기만** 바꿉니다 —
+     three 는 점광원 개수가 달라지면 씬의 모든 재질 셰이더를 다시 컴파일합니다. */
 const BG_LIGHT = {
-  studio:   { hemi: 0.38, sky: 0xf2f6f8, ground: 0x8F877C, key: 2.60, keyCol: 0xfff8ee, front: 0.55, frontCol: 0xfffaf2, soft: 26, softCol: 0xfff6ec, wash: 0.34, shadow: 0.12 },
-  room:     { hemi: 0.30, sky: 0xFFEFD8, ground: 0x6B5540, key: 2.05, keyCol: 0xFFF1DA, front: 0.44, frontCol: 0xFFF4E4, soft: 18, softCol: 0xFFE9C9, wash: 0.24, shadow: 0.16 }
+  showroom: { hemi: 0.50, sky: 0xffffff, ground: 0xD6CEBE, key: 2.20, keyCol: 0xfffbf2, front: 0.74, frontCol: 0xfffdf8, soft: 20, softCol: 0xfff8ee, wash: 0.30, shadow: 0.19, bulb: 0 },
+  studio:   { hemi: 0.38, sky: 0xf2f6f8, ground: 0x8F877C, key: 2.60, keyCol: 0xfff8ee, front: 0.55, frontCol: 0xfffaf2, soft: 26, softCol: 0xfff6ec, wash: 0.34, shadow: 0.12, bulb: 0 },
+  room:     { hemi: 0.30, sky: 0xFFEFD8, ground: 0x6B5540, key: 2.05, keyCol: 0xFFF1DA, front: 0.44, frontCol: 0xFFF4E4, soft: 18, softCol: 0xFFE9C9, wash: 0.24, shadow: 0.16, bulb: ROOM_LAMP.power }
 };
 function bgTuneLights(kind){
-  const L = BG_LIGHT[kind] || BG_LIGHT.studio;
+  const L = BG_LIGHT[kind] || BG_LIGHT[BG_DEFAULT];
   if (parts.hemi){ parts.hemi.intensity = L.hemi; parts.hemi.color.setHex(L.sky); parts.hemi.groundColor.setHex(L.ground); }
   if (parts.keyLight){ parts.keyLight.intensity = L.key; parts.keyLight.color.setHex(L.keyCol); }
   if (parts.frontDir){ parts.frontDir.intensity = L.front; parts.frontDir.color.setHex(L.frontCol); }
   if (parts.softLight){ parts.softLight.intensity = L.soft; parts.softLight.color.setHex(L.softCol); }
   if (parts.ceilWash) parts.ceilWash.intensity = L.wash;
   if (parts.shadowCatcher) parts.shadowCatcher.material.opacity = L.shadow;
+  /* 내 방 스탠드 전구 — 씬에 원래 있는 한 개의 밝기만 0↔6 으로 (조명 개수 고정) */
+  if (parts.roomBulb) parts.roomBulb.intensity = L.bulb || 0;
   /* 스튜디오 바닥 반사광은 스튜디오 전용 — 다른 테마는 각자 바닥을 셰이더로 그립니다 */
   if (parts.groundBounce) parts.groundBounce.visible = (kind === 'studio');
 }
 
 /* 테마 적용 — CSS 분위기(스테이지 그라데이션) + 3D 배경을 함께 바꿉니다 */
 function bgApply(kind){
-  const v = BG_THEMES.some(t => t.v === kind) ? kind : 'studio';
+  const v = BG_THEMES.some(t => t.v === kind) ? kind : BG_DEFAULT;
   lab.bg = v;
   const stage = $('#stage');
   if (stage){
-    stage.classList.remove('theme-studio', 'theme-room');
+    stage.classList.remove('theme-showroom', 'theme-studio', 'theme-room');
     stage.classList.add('theme-' + v);
   }
   document.querySelectorAll('[data-lab-bg]').forEach(b => {
     b.setAttribute('aria-pressed', b.dataset.labBg === v ? 'true' : 'false');
   });
   if (!scene) return;
-  bgDispose();
-  bgBuild(v);
+  bgActivate(v);
   bgTuneLights(v);
+  /* 배경이 바뀌면 카메라가 배경 벽 밖으로 나가 있지 않은지 다시 확인 —
+     그대로 두면 벽에 부스가 가려 "부스가 사라진" 화면이 됩니다 (2026-12-12). */
+  cam.r = camTarget.r = clampR(cam.r);
   invalidate(2);
+}
+
+/* 다른 배경을 미리 만들어 두고 셰이더까지 예열합니다 — 첫 클릭이 곷 멈추지 않게.
+   · 메시·텍스처 생성(CPU)은 어느 기기나 유휴 시간에 미리 (`내 방` 클릭 때 만들지 않도록)
+   · 셰이더 컴파일은 병렬 컴파일 확장이 있는 기기만 비동기로 예열합니다 — 없는 기기에서
+     동기 컴파일을 돌리면 그 자리에서 메인 스레드가 멈춥니다(precompileShaders 와 같은 원칙).
+   · 컴파일하는 동안 그룹을 화면 밖(y=-400)으로 내려 두어 한 프레임이 끼어들어도 보이지 않게. */
+let bgWarmDone = false;
+async function bgPrewarm(){
+  if (bgWarmDone || !scene || !renderer || !camera) return;
+  const others = BG_THEMES.map(t => t.v).filter(k => k !== lab.bg);
+  const made = [];
+  others.forEach(k => { try { const g = bgGet(k); if (g) made.push(g); } catch (_) {} });
+  if (!made.length) return;
+  let parallel = false;
+  try { parallel = !!(renderer.extensions && renderer.extensions.has && renderer.extensions.has('KHR_parallel_shader_compile')); } catch (_) {}
+  if (!parallel || !renderer.compileAsync){ bgWarmDone = true; return; }
+  made.forEach(g => { g.visible = true; g.position.y = -400; });
+  try { await renderer.compileAsync(scene, camera); } catch (_) {}
+  made.forEach(g => { g.visible = false; g.position.y = 0; });
+  bgWarmDone = true;
+  invalidate(1);
 }
 
 /* ---- 재질 ---- */
@@ -6685,7 +6877,10 @@ function fitCamera(immediate){
   if (!camera) return;
   const qv = quickView ? quickViewSettings(quickView) : null;
   const v = qv || (lab.edit ? labPlaceViewSpec() : viewSettings(state.view));
-  camTarget.r = v.r;
+  /* 화면 비율이 세로로 길면(아이패드 세로·폰) 같은 부스를 담느라 r 이 커지는데,
+     그대로 두면 배경 벽 밖으로 나가 부스가 벽에 가려집니다. 벽 안쪽 안전 거리로 묶습니다. */
+  const vr = clampR(v.r);
+  camTarget.r = vr;
   camTarget.ty = v.ty;
   camTarget.tx = v.tx || 0;
   camTarget.tz = v.tz || 0;
@@ -6700,7 +6895,7 @@ function fitCamera(immediate){
     camTarget.phi = cam.phi;
   }
   if (immediate){
-    cam.r = v.r; cam.ty = v.ty; cam.tx = camTarget.tx; cam.tz = camTarget.tz; cam.fov = v.fov;
+    cam.r = vr; cam.ty = v.ty; cam.tx = camTarget.tx; cam.tz = camTarget.tz; cam.fov = v.fov;
     if (qv){ cam.theta = v.theta; cam.phi = v.phi; }
     camAnim = 0;
   } else {
@@ -6710,6 +6905,17 @@ function fitCamera(immediate){
   invalidate(2);
 }
 function updateCameraState(){
+  /* NaN·무한대 방어 — 핀치·드래그 도중 한 프레임이라도 값이 깨지면 이후 모든 프레임이
+     빈 화면이 되어 "부스가 통째로 사라진" 것처럼 보입니다(2026-12-12 긴급).
+     값이 깨지면 그 시점의 기본 구도로 되돌립니다. */
+  if (!isFinite(cam.theta) || !isFinite(cam.phi) || !isFinite(cam.r) || !isFinite(cam.ty) || !isFinite(cam.tx) || !isFinite(cam.tz)){
+    const v = viewSettings(state.view);
+    cam.theta = v.theta; cam.phi = v.phi; cam.r = clampR(v.r);
+    cam.ty = v.ty; cam.tx = v.tx || 0; cam.tz = v.tz || 0; cam.fov = v.fov;
+    camTarget.theta = cam.theta; camTarget.phi = cam.phi; camTarget.r = cam.r;
+    camTarget.ty = cam.ty; camTarget.tx = cam.tx; camTarget.tz = cam.tz; camTarget.fov = cam.fov;
+    orbitStop();
+  }
   const inside = state.view === 'interior';
   const phiMin = inside ? 0.55 : 0.08;
   const phiMax = inside ? 1.70 : 1.52;
@@ -6734,6 +6940,9 @@ function updateCameraState(){
 }
 function applyViewState(){
   if (!parts.doorWall) return;
+  /* 시점이 바뀌면 벽 보이기를 여기서 다시 깔아 놓으므로, 아래 캐시된 벽 판정을 무효화합니다
+     (2026-12-12 — 캐시를 안 지우면 cut 진입 후 앞벽이 그대로 남는 버그가 있었습니다) */
+  _wallSig = '';
   const interior = state.view === 'interior';
   const top = state.view === 'top';
   const cut = state.view === 'cut';
@@ -6774,9 +6983,18 @@ function applyViewState(){
 
 /* ---- 내부 보기: 카메라와 방 중심 사이를 가로막는 벽만 숨김 (360° 컷어웨이) ---- */
 const _camW = new THREE.Vector3();
+let _wallSig = '';      /* 벽 판정 캐시 — 카메라가 거의 안 움직였으면 다시 계산하지 않습니다 */
+function wallSig(){
+  return cam.theta.toFixed(3) + ',' + cam.phi.toFixed(3) + ',' + cam.r.toFixed(2) + ',' + cam.ty.toFixed(2) + ',' + cam.tx.toFixed(2);
+}
 function updateInteriorVisibility(){
   const walls = parts.walls;
   if (!walls) return;
+  /* 카메라가 지난 프레임과 사실상 같은 자리면 벽 판정 결과도 같습니다 —
+     회전 중 매 프레임 4면 벽을 다시 판정해 그림자맵까지 다시 그리던 비용을 없뿉니다. */
+  const sig = 'in|' + wallSig();
+  if (sig === _wallSig) return;
+  _wallSig = sig;
   const W = innerDims().w / 1000, D = innerDims().d / 1000;
   ['front','back','left','right'].forEach(name => {
     const g = walls[name];
@@ -6894,14 +7112,24 @@ function initControls(){
   /* 웹폰트가 늦게 붙어 레이아웃이 한 번 더 흔들리는 기기(아이패드 사파리) 대비 */
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => onResize());
 }
+/* 배경 벽 반경 — 배경마다 부스가 갇혀 있는 방(원통)의 크기가 다릅니다.
+   카메라가 이 반경을 벗어나면 벽이 부스를 가려 "부스가 사라진" 화면이 됩니다. */
+function bgWallRadius(){
+  if (lab.bg === 'room') return ROOM.R;            // 내 방 벽 R=12
+  if (lab.bg === 'showroom') return SHOW.R;        // 쇼룸 R=15
+  return CYCLO.R;                                  // 스튜디오 R=15
+}
 function clampR(r){
   if (state.view === 'interior'){
     const lim = maxInsideR(cam.theta, cam.phi, cam.tx, cam.ty, cam.tz);
     return Math.max(0.34, Math.min(lim * 1.75, r));
   }
   const v = viewSettings(state.view);
-  /* 스튜디오 배경에서는 카메라가 벽 밖으로 나가지 않게 — 벽 밖에서 돌리면 배경이 뒤집혀 보입니다 */
-  const maxR = (lab.bg === 'studio') ? Math.max(v.r * 1.12, CYCLO.R - 2.4) : v.r * 1.9;
+  /* 배경 벽 안쪽 안전 거리 — 이 값을 넘으면 벽이 부스를 가립니다.
+     세로로 긴 화면(아이패드 세로)에서는 화면에 맞추느라 v.r 이 벽 가까이까지 가고,
+     거기서 핀치·휠로 조금만 더 밀면 벽 밖으로 나가 부스가 통째로 사라졌습니다(2026-12-12 긴급). */
+  const wall = bgWallRadius();
+  const maxR = Math.min(Math.max(v.r * 1.12, wall - 3.2), wall - 1.8);
   return Math.max(v.r * 0.45, Math.min(maxR, r));
 }
 
@@ -6990,12 +7218,19 @@ function smoothZoom(k){
   run();
 }
 let resizeRaf = 0;
+let resizeMiss = 0;
 function onResize(){
   if (resizeRaf) return;
   resizeRaf = requestAnimationFrame(() => {
     resizeRaf = 0;
     const w = stageEl.clientWidth, h = stageEl.clientHeight;
-    if (!w || !h || !renderer){ if (firstFrame) setTimeout(onResize, 100); return; }   /* 아직 레이아웃 전이면 잠시 뒤 다시 */
+    if (!w || !h || !renderer){   /* 아직 레이아웃 전이면 잠시 뒤 다시 —
+      아이패드 사파이는 첫 레이아웃이 몇 박자 늦게 잡혀 이 시점에 높이가 0인 경우가 있어
+      다시 시도하지 않고 지나가면 캔버스가 빈 채로 남았습니다(2026-12-12). */
+      if (resizeMiss++ < 40) setTimeout(onResize, 120);
+      return;
+    }
+    resizeMiss = 0;
     // 레티나 대응 — 픽셀 상한만 두고 올립니다(터치 기기는 1.5배·예산 3.0M)
     const touch = isTouchDevice();
     const dpr = Math.min(window.devicePixelRatio || 1, pixelRatioCap());
@@ -7047,7 +7282,10 @@ function applyRenderScale(){
   const dpr = Math.min(window.devicePixelRatio || 1, pixelRatioCap());
   const cap = (isSmall() || isTouchDevice()) ? 3.0e6 : 5.6e6;
   const pr = Math.min(dpr, Math.sqrt(cap / (w * h)));
-  renderer.setPixelRatio(Math.max(0.75, Math.max(1, pr) * renderScale));
+  /* 회전·핀치 중에는 해상도를 한 단계 낮춥니다 — 손을 뗀 정지 화면은 다시 최상 화질.
+     (2026-12-12 "아직 약해" — 아이패드·모바일 회전 체감을 프레임 우선으로) */
+  const drag = dragging ? (isTouchDevice() ? 0.78 : 0.90) : 1;
+  renderer.setPixelRatio(Math.max(0.75, Math.max(1, pr) * renderScale * drag));
   renderer.setSize(w, h, false);
   invalidate(2);
 }
@@ -7139,6 +7377,8 @@ function sizeReflRT(){
 }
 let reflEnabled = true;      /* ?refl=0 으로 끌 수 있습니다 (성능·취향 대비 스위치) */
 let reflTick = 0;
+let animTick = 0;
+let dragWas = false;         /* 직전 프레임의 드래그 상태 — 바뀔 때만 해상도를 다시 맞춥니다 */
 function reflectionOn(){
   if (!reflEnabled || !reflRT || !parts.cyclorama) return false;
   /* 첫 프레임 전에는 반사 패스를 그리지 않습니다 (2026-12-11 1단계 모바일 초기 로딩).
@@ -7241,6 +7481,14 @@ function frame(nowT){
   if (animating){
     labTick(dt, nowT);
     moving = true;
+    /* 연주 모션 동안 그림자맵을 매 프레임 다시 그리면 회전할 때 버벅입니다.
+       터치는 4프레임·PC는 2프레임마다만 갱신 — 눈에는 거의 같고 비용은 절반 이하. */
+    if ((animTick++ % (isTouchDevice() ? 4 : 2)) === 0) shadowDirty = true;
+  }
+  /* 드래그·핀치 중에는 해상도를 한 단계 낮춰 프레임을 지키고, 손을 떼면 되돌립니다 */
+  if (dragging !== dragWas){
+    dragWas = dragging;
+    applyRenderScale();
   }
   if (renderer){
     const wantShadow = shadowDirty;
@@ -7262,7 +7510,7 @@ function frame(nowT){
       if (l) l.classList.add('off');
     }
   }
-  updateHotspots();
+  updateHotspots(moving || !!camAnim || doorsMoving, nowT);
   if (firstFrame && renderer && !sizeReady){
     /* 크기부터 맞추고 다음 프레임에 다시. 8초가 지나도 못 맞추면(예외 등) 그냥 보여 줍니다 —
        포스터에 갇히는 것이 납작한 3D 보다 나쁩니다. */
@@ -7295,31 +7543,43 @@ function frame(nowT){
   if (frameQueue > 0){ frameQueue--; frameRaf = requestAnimationFrame(frame); }
 }
 function tick(){ invalidate(2); }
-function updateHotspots(){
+let hsSig = '';
+function updateHotspots(active){
   if (!camera) return;
   const w = stageEl.clientWidth, h = stageEl.clientHeight;
   const view = state.view;
+  /* 카메라·크기·시점이 지난 프레임과 같으면 라벨 자리도 같습니다 — DOM 을 아예 건드리지 않습니다.
+     (회전 중 매 프레임 style 쓰기·offsetWidth 읽기로 레이아웃을 다시 계산하던 것을 없앴습니다) */
+  const sig = view + '|' + w + 'x' + h + '|' + (hotspotOn ? 1 : 0) + '|' +
+    (parts.innerDoor && parts.innerDoor.visible ? 1 : 0) + '|' +
+    cam.theta.toFixed(4) + ',' + cam.phi.toFixed(4) + ',' + cam.r.toFixed(3) + ',' +
+    cam.ty.toFixed(3) + ',' + cam.tx.toFixed(3) + ',' + camera.fov.toFixed(2) + ',' + camera.aspect.toFixed(3);
+  if (!active && sig === hsSig) return;
+  hsSig = sig;
   const show = hotspotOn && view !== 'top' && view !== 'cut';
   /* 좁은 화면에서는 라벨끼리 겹칩니다 — 먼저 놓인 라벨을 기준으로 겹치는 뒤 라벨은 감춥니다 */
   const placed = [];
+  const off = (hs) => { if (hs._on !== false){ hs.el.classList.remove('on'); hs._on = false; } };
   hotspots.forEach(hs => {
     const scoped = hs.scope === 'all' || (hs.scope === 'in' && view === 'interior') || (hs.scope === 'out' && view !== 'interior');
     const innerOk = !hs.needInner || !!(parts.innerDoor && parts.innerDoor.visible);
-    if (!show || !scoped || !innerOk){ hs.el.classList.remove('on'); return; }
+    if (!show || !scoped || !innerOk){ off(hs); return; }
     tmpV.copy(hs.pos).project(camera);
-    if (tmpV.z > 1){ hs.el.classList.remove('on'); return; }
+    if (tmpV.z > 1){ off(hs); return; }
     const x = (tmpV.x * 0.5 + 0.5) * w;
     const y = (-tmpV.y * 0.5 + 0.5) * h;
-    if (x < -40 || x > w + 40 || y < -20 || y > h + 20){ hs.el.classList.remove('on'); return; }
-    hs.el.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
-    hs.el.classList.add('on');
-    const bw = hs.el.offsetWidth || 0, bh = hs.el.offsetHeight || 0;
+    if (x < -40 || x > w + 40 || y < -20 || y > h + 20){ off(hs); return; }
+    /* 라벨 크기는 처음 한 번만 읽습니다 — 매 프레임 offsetWidth 를 읽으면 전체 레이아웃을
+       다시 계산해 아이패드에서 회전이 끊깁니다. 폭은 폰트·화면이 바뀌는 드문 경우만 새로 읽음. */
+    if (!hs._w){ hs._w = hs.el.offsetWidth || 0; hs._h = hs.el.offsetHeight || 0; hs._wAt = w; }
+    else if (hs._wAt !== w){ hs._w = hs.el.offsetWidth || 0; hs._h = hs.el.offsetHeight || 0; hs._wAt = w; }
+    const bw = hs._w, bh = hs._h;
     const r = { l: x - bw / 2 - 3, r: x + bw / 2 + 3, t: y - bh / 2 - 2, b: y + bh / 2 + 2 };
-    if (placed.some(p => !(r.r < p.l || r.l > p.r || r.b < p.t || r.t > p.b))){
-      hs.el.classList.remove('on');
-      return;
-    }
+    if (placed.some(p => !(r.r < p.l || r.l > p.r || r.b < p.t || r.t > p.b))){ off(hs); return; }
     placed.push(r);
+    const tf = 'translate3d(' + x.toFixed(1) + 'px, ' + y.toFixed(1) + 'px, 0) translate(-50%, -50%)';
+    if (hs._tf !== tf){ hs.el.style.transform = tf; hs._tf = tf; }
+    if (hs._on !== true){ hs.el.classList.add('on'); hs._on = true; }
   });
 }
 
@@ -7350,10 +7610,11 @@ const lab = {
   inst: 'vocal',
   h: 175,                 // cm
   motion: 'play',
-  on: false,              // 내 공간 체험을 한 번이라도 켰는지 — 처음엔 3D를 만들지 않습니다(lazy)
+  on: true,               // 내 공간 체험 — 2026-12-12 대표 지시로 첫 화면부터 마네킹·악기 연주 모습 ON
   charOn: true,           // 캐릭터 표시
-  bg: 'studio',           // 배경 테마 (스튜디오 · 내 방)
+  bg: 'showroom',         // 배경 테마 (쇼룸 · 스튜디오 · 내 방) — 2026-12-12 대표 지시로 쇼룸 기본
   bgGroup: null,
+  bgCache: null,          // 한 번 만든 배경 그룹 보관 (전환 시 visible 만 바꿈)
   group: null,            // 리그(옮기고 돌리는 단위)
   inner: null,            // 프리셋을 만든 좌표계(부스 좌표) — 리그 안에서 피벗만큼 이동
   char: null,
@@ -9646,6 +9907,8 @@ function labCutView(W, D){
   const padH = isSmall() ? 0.50 : 1.05;
   const needV = (topY + padV) / (2 * Math.tan(half));
   const needH = (Math.max(W, D) + padH) / (2 * Math.tan(half) * Math.max(0.6, aspect));
+  /* 좁은 화면은 비율을 0.6 으로 묶어 카메라를 너무 멀리 두지 않습니다 — 멀어지면
+     옆벽이 화면을 가려 컷어웨이 첫인상이 나빠집니다(2026-12-12 확인). */
   const r = Math.max(needV, needH) * (isSmall() ? 1.00 : 1.12);
   /* 살짝 비스듬한 3/4 컷 — 벽 두께와 안쪽 마감이 함께 보입니다 */
   return { theta: -0.62, phi: 1.42, r, ty: 1.00, tx: 0, tz: 0, fov };
@@ -9669,6 +9932,10 @@ function labInteriorView(W, D){
 }
 function labCutVisibility(){
   const walls = parts.walls;
+  /* 캐트어웨이도 같은 캐시 — 카메라가 거의 안 움직였으면 다시 판정하지 않습니다(2026-12-12) */
+  const sig = 'cut|' + wallSig();
+  if (sig === _wallSig) return;
+  _wallSig = sig;
   if (walls){
     /* 앞벽은 항상 걷고, 카메라 쪽에 있는(카메라가 바깥에 있는) 옆·뒷벽도 함께 걷어
        인형의 집처럼 부스 안이 한눈에 보이게 합니다. */
@@ -10521,7 +10788,9 @@ async function start(){
     if (ms){ ms.hidden = true; ms.setAttribute('aria-hidden', 'true'); ms.style.display = 'none'; }
   }
   bgApply(lab.bg);
-  setView('exterior', true);        /* 첫 화면은 고객용처럼 3D 외관 */
+  /* 첫 화면 — 2026-12-12 대표 지시: 부스와 안의 연주 모습이 한눈에 보이는 컷어웨이로 엽니다.
+     (?view= 로 들어오면 applyViewParam 이 그 시점으로 다시 잡습니다) */
+  setView('cut', true);
   applyViewParam();                 /* view= 로 들어오면 그 뷰로 */
   /* 규격 커스텀으로 들어온 고객 — 어디서 규격을 맞추는지 알려 줍니다 */
   if (customEntry){
@@ -10542,6 +10811,19 @@ async function start(){
   await precompileShaders(); /* 첫 프레임이 프로그램 컴파일로 멈추지 않게 미리 올립니다 */
   await nextPaint();          /* 첫 프레임(셰이더 준비) 전에 마지막 문구를 띄웁니다 */
   tick();
+  /* 첫 화면이 뜬 뒤 유휴 시간에 다른 배경(내 방·스튜디오)을 미리 만들어 셰이더까지 예열합니다 —
+     고객이 '내 방'을 눌렀을 때 그 자리에서 만들지 않게(2026-12-12). */
+  const warm = () => { try { bgPrewarm(); } catch (_) {} };
+  if (window.requestIdleCallback) requestIdleCallback(warm, { timeout: 2500 });
+  else setTimeout(warm, 1200);
+  /* 첫 화면 안전망 — 아이패드 사파이에서 첫 레이아웃이 늦게 잡혀 캔버스가 빈 채로
+     남는 경우가 있어, load·화면 회전·복귀 시 크기를 한 번 더 맞추고 프레임을 그립니다. */
+  const refit = () => { try { onResize(); invalidate(3); } catch (_) {} };
+  addEventListener('load', refit);
+  addEventListener('pageshow', refit);
+  addEventListener('orientationchange', () => { setTimeout(refit, 260); });
+  if (window.visualViewport) addEventListener('resize', refit);
+  [700, 1800, 3500].forEach(ms => setTimeout(refit, ms));
   window.__labSetInst = labSetInst;
   window.__labSetMotion = labSetMotion;
   window.__labSetHeight = labSetHeight;
