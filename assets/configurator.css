@@ -39,23 +39,8 @@ img{max-width:100%;display:block}
   position:relative;z-index:60;height:var(--head-h);
   display:grid;grid-template-columns:1fr auto 1fr;align-items:center;
   gap:16px;padding:0 clamp(14px,2.4vw,26px);
-  background:rgba(252,250,246,.94);
-  -webkit-backdrop-filter:saturate(150%) blur(12px);backdrop-filter:saturate(150%) blur(12px);
+  background:rgba(252,250,246,.97);
   border-bottom:1px solid var(--line);
-}
-.back{
-  justify-self:start;display:inline-flex;align-items:center;gap:7px;
-  font-size:13px;font-weight:600;color:var(--ink-2);
-  padding:8px 12px 8px 10px;border-radius:999px;border:1px solid transparent;
-  transition:background .2s,border-color .2s,color .2s;
-}
-.back svg{width:14px;height:14px;flex:none}
-.back:hover{background:#fff;border-color:var(--line);color:var(--ink)}
-.wordmark{display:flex;align-items:baseline;gap:10px;justify-self:center;white-space:nowrap}
-.wordmark b{font-size:13.5px;font-weight:800;letter-spacing:.14em}
-.wordmark span{
-  font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--accent-dark);
-  padding:3px 8px;border-radius:999px;background:var(--accent-tint);
 }
 .top-tel{
   justify-self:end;display:inline-flex;align-items:center;gap:7px;white-space:nowrap;
@@ -74,14 +59,13 @@ img{max-width:100%;display:block}
   padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:#fff;
   transition:border-color .2s,background .2s,transform .2s,box-shadow .2s;
 }
-.top-link .tl-ico{font-size:12.5px;line-height:1}
 .top-link:hover{border-color:var(--ink);transform:translateY(-1px);box-shadow:0 6px 14px -10px rgba(20,23,26,.5)}
 .top-link:active{transform:none}
 
 /* ============================ app shell ============================ */
 .app{
   display:grid;grid-template-columns:minmax(0,1fr) var(--panel-w);
-  height:calc(100dvh - var(--head-h));height:calc(100vh - var(--head-h));
+  height:calc(100vh - var(--head-h));height:calc(100dvh - var(--head-h));
   min-height:520px;
 }
 
@@ -108,8 +92,7 @@ img{max-width:100%;display:block}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .stage::after{
   content:"";position:absolute;inset:0;pointer-events:none;
-  background:radial-gradient(115% 85% at 50% 42%, rgba(255,255,255,.05), transparent 62%);
-  mix-blend-mode:screen;
+  background:radial-gradient(115% 85% at 50% 42%, rgba(255,255,255,.035), transparent 62%);
 }
 .now-model{
   display:inline-flex;align-items:center;gap:8px;margin-top:11px;
@@ -121,8 +104,26 @@ img{max-width:100%;display:block}
 .now-model b{font-size:12px;font-weight:800;letter-spacing:-.02em}
 .now-model em{font-style:normal;font-size:11px;font-weight:600;color:var(--muted);letter-spacing:0;font-variant-numeric:tabular-nums}
 .now-model i{width:1px;height:11px;background:var(--line);flex:none}
-/* 모바일 전용 현재 조합 요약 — 접힌 섹션 사이에서도 지금 고른 색이 보이게 */
-.m-now{display:none}
+/* 상단 요약 줄 — 등급·규격 배지와 실시간 예상 견적을 한 줄에 (2026-12-08 대표 지시) */
+.now-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:11px}
+.now-row .now-model{margin-top:0}
+.now-est{
+  margin-left:auto;display:inline-flex;align-items:center;gap:8px;
+  padding:5px 12px 6px;border-radius:12px;
+  background:var(--accent-tint);border:1px solid rgba(46,156,134,.32);
+  transition:background .18s var(--ease),border-color .18s var(--ease),box-shadow .18s var(--ease);
+}
+.now-est .ne-lb{
+  display:inline-flex;flex-direction:column;line-height:1.22;
+  font-size:9.5px;font-weight:800;letter-spacing:.01em;color:var(--accent-dark);white-space:nowrap;
+}
+.now-est .ne-lb em{font-style:normal;font-size:8.5px;font-weight:700;letter-spacing:0;color:#4E8078}
+.now-est .ne-val{
+  font-size:16px;font-weight:800;letter-spacing:-.045em;line-height:1;
+  color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;
+}
+/* 값이 바뀌는 순간(드래그 중 포함) — 시선이 바로 가도록 짧게 강조 */
+.now-est.bump{background:#D6E9E3;border-color:rgba(31,122,105,.55);box-shadow:0 0 0 3px rgba(46,156,134,.12)}
 
 .hs-layer{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}
 .hs{
@@ -138,17 +139,22 @@ img{max-width:100%;display:block}
 .hs span{
   font-size:10.5px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;
   color:#F6F3EC;padding:3px 8px;border-radius:999px;
-  background:rgba(16,19,21,.62);border:1px solid rgba(255,255,255,.12);
-  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  background:rgba(16,19,21,.74);border:1px solid rgba(255,255,255,.12);
 }
 
+/* 시점 전환 필 — 바깥 .views-wrap 이 자리를 잡고, 안의 .views 는 흐름대로 놓입니다
+   (2026-12-08: 안쪽 .views 가 absolute 라 위치가 이중으로 잡혀 모바일에서 필이
+    스테이지 바닥에서 59px 떠 보였습니다. 위치 계산은 바깥 하나로만 합니다.) */
+.views-wrap{
+  position:absolute;left:0;right:0;bottom:58px;margin:0 auto;z-index:10;
+  display:flex;gap:8px;align-items:center;justify-content:center;
+  width:max-content;max-width:calc(100% - 24px);
+}
 .views{
-  position:absolute;left:50%;bottom:56px;transform:translateX(-50%);z-index:4;
-  display:flex;gap:4px;padding:4px;border-radius:999px;
-  background:rgba(16,19,21,.52);border:1px solid rgba(255,255,255,.12);
-  -webkit-backdrop-filter:blur(16px) saturate(150%);backdrop-filter:blur(16px) saturate(150%);
+  position:static;display:flex;gap:4px;padding:4px;border-radius:999px;
+  background:rgba(16,19,21,.78);border:1px solid rgba(255,255,255,.12);
   box-shadow:0 18px 40px -24px rgba(0,0,0,.8);
-  max-width:calc(100% - 24px);
+  max-width:100%;
 }
 .views button{
   padding:8px 15px;border-radius:999px;font-size:12.5px;font-weight:600;
@@ -158,30 +164,51 @@ img{max-width:100%;display:block}
 .views button:hover{color:#fff;background:rgba(255,255,255,.08)}
 /* 3D 단독 모드 — 실사/3D 토글이 빠진 시점 전환 필이 잘리지 않도록 폭 제한은 바깥 .views-wrap 이 맡는다 */
 .views-wrap > .views{max-width:none;flex:0 0 auto}
-.vshort{display:none}
 .views button[aria-pressed="true"]{background:#F7F4ED;color:var(--ink);font-weight:700;box-shadow:0 2px 10px rgba(0,0,0,.25)}
 
-/* 빠른 시점 프리셋 — 3D 모드에서만 보이는 시점 전환 한 줄 */
-.quickviews{
-  position:absolute;left:50%;bottom:112px;transform:translateX(-50%);z-index:5;
-  display:flex;align-items:center;gap:2px;padding:4px 5px 4px 12px;border-radius:999px;
-  background:rgba(16,19,21,.44);border:1px solid rgba(255,255,255,.11);
-  -webkit-backdrop-filter:blur(16px) saturate(150%);backdrop-filter:blur(16px) saturate(150%);
-  box-shadow:0 18px 40px -26px rgba(0,0,0,.8);
-  max-width:calc(100% - 24px);
+/* ============================ 3D 배경 테마 필 (뷰포트) ============================
+   2026-12-10 — 배경 3종이 패널 03 아코디언 안에 접혀 있어 고객이 찾지 못했습니다.
+   뷰포트 왼쪽 위에 대기업 컨피규레이터의 트림 필처럼 한 줄로 올립니다.
+   · 데스크톱: 왼쪽 위(전체화면 버튼·범례는 오른쪽)
+   · 모바일: 상단 도구 줄(배치·문 열기…) 바로 아래 — 그 줄은 top:8px, 높이 36px */
+.bg-switch{
+  position:absolute;top:16px;left:18px;z-index:11;
+  display:inline-flex;align-items:center;gap:2px;
+  padding:4px;border-radius:999px;
+  background:rgba(16,19,21,.62);
+  border:1px solid rgba(255,255,255,.14);
+  box-shadow:0 16px 34px -24px rgba(0,0,0,.9);
 }
-.quickviews .qv-label{
-  font-size:10px;font-weight:600;letter-spacing:.05em;color:rgba(246,243,236,.46);
-  padding:0 9px 0 1px;margin-right:3px;border-right:1px solid rgba(255,255,255,.12);
-  white-space:nowrap;
+.bg-switch .bs-lb{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:0 7px 0 9px;
+  font-size:9px;font-weight:800;letter-spacing:.10em;
+  color:rgba(246,243,236,.52);
 }
-.quickviews button{
-  padding:6px 11px;border-radius:999px;font-size:11.5px;font-weight:600;letter-spacing:-.01em;
-  color:rgba(246,243,236,.74);white-space:nowrap;
-  transition:background .22s var(--ease),color .22s;
+.bg-switch .bs-lb::after{content:"";width:1px;height:12px;background:rgba(255,255,255,.16)}
+.bg-switch button{
+  padding:7px 13px;border-radius:999px;
+  font-size:11.5px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;color:rgba(246,243,236,.74);
+  transition:background .2s var(--ease),color .2s;
 }
-.quickviews button:hover{color:#fff;background:rgba(255,255,255,.08)}
-.quickviews button[aria-pressed="true"]{background:#F7F4ED;color:var(--ink);font-weight:700;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+.bg-switch button:hover{color:#fff;background:rgba(255,255,255,.08)}
+.bg-switch button[aria-pressed="true"]{background:#F7F4ED;color:var(--ink);box-shadow:0 2px 10px rgba(0,0,0,.28)}
+/* 배치 모드 HUD(top:14)와 겹치지 않게 아래로 — 배치 바가 뜨는 동안엔 잠깐 숨깁니다 */
+.stage:has(.lab-hud.on) .bg-switch{top:52px}
+.stage:has(.lab-place:not([hidden])) .bg-switch,
+.stage:has(.stage-fallback.on) .bg-switch{display:none}
+@media (max-width:900px){
+  /* 위 도구 줄(배치·문 열기·부위 안내·3D 접기) 바로 아래 — 그 줄과 붙지 않게 조금 띄웁니다 */
+  .bg-switch{top:54px;left:10px;padding:2px;background:rgba(16,19,21,.74)}
+  .stage:has(.lab-hud.on) .bg-switch{top:54px}
+  .bg-switch .bs-lb{display:none}
+  .bg-switch button{padding:0 9px;min-height:28px;font-size:10.5px;letter-spacing:-.02em;display:inline-flex;align-items:center}
+}
+@media (max-width:380px){
+  .bg-switch button{padding:0 7px;font-size:10px}
+}
+
+/* 빠른 시점 프리셋은 화면에서 쓰지 않습니다 (2026-12-08 정리) — 시점 버튼(외관·컷어웨이·내부·문·위)으로 충분 */
 
 .stage-foot{
   position:absolute;left:18px;right:18px;bottom:18px;z-index:3;
@@ -205,32 +232,67 @@ img{max-width:100%;display:block}
 }
 .lg{
   display:inline-flex;align-items:center;gap:7px;padding:4px 9px;border-radius:999px;
-  background:rgba(16,19,21,.32);border:1px solid rgba(255,255,255,.09);
+  background:rgba(16,19,21,.62);border:1px solid rgba(255,255,255,.09);
   font-size:10.5px;font-weight:600;color:rgba(246,243,236,.8);letter-spacing:.01em;
-  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
 }
 .lg i{width:9px;height:9px;border-radius:3px;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
 
 .stage-load{
   position:absolute;inset:0;z-index:5;display:grid;place-items:center;
-  background:radial-gradient(120% 95% at 26% 4%, #333B3E 0%, #232A2D 38%, #171B1E 72%, #101315 100%);
-  transition:opacity .5s ease,visibility 0s linear 0s;color:rgba(244,241,234,.7);font-size:12.5px;letter-spacing:.06em;
+  background:transparent;
+  transition:opacity .5s ease,visibility 0s linear 0s;color:rgba(248,246,241,.92);font-size:12.5px;letter-spacing:.06em;
+  text-shadow:0 2px 18px rgba(0,0,0,.65), 0 1px 2px rgba(0,0,0,.4);
 }
 /* opacity 만 0 으로 두면 스크린리더가 '3D 모델을 준비하고 있습니다' 를 계속 읽는다 — visibility 로 접근성·클릭 간섭까지 제거 */
 .stage-load.off{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .5s ease,visibility 0s linear .5s}
+/* 로딩 문구는 사진 위에 놓이므로 글자 뒤에 얅은 판을 깔아 대비를 확보합니다 (2026-12-08 4회차).
+   backdrop-filter 는 아이패드 프레임에 부담이 있어 쓰지 않고 단색 판만 씁니다. */
+.stage-load>div{
+  padding:14px 22px 15px;border-radius:16px;background:rgba(11,14,16,.44);
+  box-shadow:0 12px 34px rgba(0,0,0,.26);
+}
 .stage-load .ring{
   width:26px;height:26px;border-radius:50%;margin:0 auto 14px;
   border:2px solid rgba(255,255,255,.16);border-top-color:var(--accent);
   animation:spin 1s linear infinite;
 }
 @keyframes spin{to{transform:rotate(360deg)}}
+/* 로딩 포스터 — 3D 첫 프레임 전까지 실제 시공 컷을 먼저 보여 줍니다 (2026-12-08 4회차).
+   셰이더·재질을 만드는 동안 고객이 보는 것이 빈 어두운 상자가 아니라 우리 부스가 되도록,
+   포스터 위에 어두운 스크림을 한 겹 두고 그 위에 로딩 문구를 올립니다. */
+.stage-poster{
+  position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden;
+  opacity:1;transition:opacity .6s ease;
+}
+.stage-poster.gone{opacity:0}
+.stage-poster img{
+  display:block;width:100%;height:100%;object-fit:cover;object-position:42% 52%;
+}
+.stage-poster picture{display:block;width:100%;height:100%}
+.stage-poster::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(180deg, rgba(10,13,15,.34) 0%, rgba(10,13,15,.46) 55%, rgba(10,13,15,.60) 100%);
+  box-shadow:inset 0 0 160px 24px rgba(6,8,9,.30);
+}
+@media (prefers-reduced-motion: reduce){ .stage-poster{transition:none} }
+
+/* WebGL 폴백 시 시점 탭(z=10)·전체화면(z=12)·하단 바가 폴백 화면을 덮지 않게 z=25로 올리고 숨깁니다 (2026-12-09 5회차) */
 .stage-fallback{
-  position:absolute;inset:0;z-index:6;display:none;
+  position:absolute;inset:0;z-index:25;display:none;
   background:#14181A;color:#EDE9E1;padding:26px;text-align:center;
 }
 .stage-fallback.on{display:grid;place-content:center;gap:12px}
 .stage-fallback img{max-height:46%;margin:0 auto;border-radius:12px;opacity:.9}
 .stage-fallback p{font-size:12.5px;color:rgba(237,233,225,.7);max-width:36em;margin:0 auto}
+.stage:has(.stage-fallback.on) .views-wrap,
+.stage:has(.stage-fallback.on) .fs-btn,
+.stage:has(.stage-fallback.on) .stage-foot{display:none}
+.stage:has(.stage-fallback.on) ~ .panel .panel-skel{display:none}
+@media (max-width: 900px){
+  .stage-fallback{padding:14px 18px;gap:8px}
+  .stage-fallback img{max-height:112px;width:auto}
+  .stage-fallback p{font-size:12px;line-height:1.45}
+}
 
 /* ============================ option panel ============================ */
 .panel{
@@ -256,41 +318,69 @@ img{max-width:100%;display:block}
 .panel-body::-webkit-scrollbar{width:7px}
 .panel-body::-webkit-scrollbar-thumb{background:#DCD5C8;border-radius:99px}
 .panel-body::-webkit-scrollbar-track{background:transparent}
+/* 옵션 패널 로딩 스켈레톤 — JS 파싱 전 빈 여백 방지 (2026-12-09 5회차) */
+.panel-skel{padding:18px 20px 24px;display:grid;gap:22px}
+.sk-sec{display:grid;gap:11px}
+.sk-head{display:flex;justify-content:space-between;align-items:center}
+.sk-bar,.sk-card,.sk-row{
+  border-radius:10px;
+  background:linear-gradient(90deg, #EFEBE2 0%, #E7E1D4 50%, #EFEBE2 100%);
+  background-size:200% 100%;
+  animation:skelShimmer 1.5s ease-in-out infinite;
+}
+.sk-bar{height:14px;border-radius:6px}
+.sk-bar.w35{width:38%}
+.sk-bar.w28{width:30%}
+.sk-bar.w24{width:24%}
+.sk-bar.w20{width:18%}
+.sk-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sk-card{height:108px;border-radius:12px}
+.sk-row{height:44px;border-radius:12px}
+.sk-row.short{width:76%;height:36px}
+@keyframes skelShimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+@media (prefers-reduced-motion: reduce){.sk-bar,.sk-card,.sk-row{animation:none;background:#EFEBE2}}
 
-.sec{padding:17px 22px;border-bottom:1px solid var(--line-soft)}
-.sec-h{display:flex;align-items:baseline;gap:9px;margin-bottom:12px}
-.sec-h .n{font-size:10px;font-weight:800;letter-spacing:.1em;color:var(--accent)}
-.sec-h h2{font-size:13.5px;font-weight:800;letter-spacing:-.02em;flex:1}
-.sec-h .tag{font-size:10.5px;color:var(--muted);font-weight:600}
-/* 번호가 없는 섹션(추천 조합으로 시작)도 01~08 제목과 같은 시작선에 서도록
-   .n 과 같은 폭의 빈 칸을 앞에 둡니다(atelier-config.css가 .n 을 700·.14em로 덮으므로 같은 값). */
-.sec-h:not(:has(.n))::before{content:"01";visibility:hidden;flex:none;font-size:10px;font-weight:700;letter-spacing:.14em}
-.sec-val{display:none}
+.sec{padding:0;border-bottom:1px solid var(--line-soft)}
+.sec-h{
+  display:flex;align-items:center;gap:9px;margin:0;padding:15px 22px 13px;min-height:50px;
+  cursor:pointer;-webkit-tap-highlight-color:transparent;
+}
+.sec.foldable .sec-h:hover{background:#FBF8F1}
+.sec.foldable .sec-h:active{background:#F4EFE4}
+.sec-h .n{flex:none;min-width:25px;font-size:10px;font-weight:800;letter-spacing:.1em;color:var(--accent)}
+.sec-h h2{font-size:13.5px;font-weight:800;letter-spacing:-.02em;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sec-h .tag{flex:none;font-size:10.5px;color:var(--muted);font-weight:600}
+.sec.closed .sec-h .tag{display:none}
+/* 접힌 줄 오른쪽 — 지금 고른 값 배지 */
+.sec-val{
+  flex:none;margin-left:auto;max-width:47%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-size:11px;font-weight:700;color:var(--muted);letter-spacing:-.02em;
+}
+.sec:not(.closed) .sec-val{color:var(--ink-2)}
+/* 접기 화살표 — PC·모바일 공통 */
+.sec.foldable .sec-h::after{
+  content:"";flex:none;width:7px;height:7px;margin:-2px 2px 0 6px;
+  border-right:1.6px solid var(--muted);border-bottom:1.6px solid var(--muted);
+  transform:translateY(-1px) rotate(45deg);transition:transform .2s var(--ease);
+}
+.sec.foldable:not(.closed) .sec-h::after{transform:translateY(1px) rotate(-135deg)}
+/* 접힘은 높이·투명도 전이 — display:none 으로 툭 사라지면 아래 섹션이 튑니다 (2026-12-10) */
+.sec-b{overflow:hidden;transition:height .3s var(--ease)}
+.sec-b > .sec-in{padding:0 22px 17px;transition:opacity .22s var(--ease),transform .3s var(--ease)}
+.sec.closed .sec-b > .sec-in{opacity:0;transform:translateY(-4px)}
+/* 등급 용도 안내 — 3단 라인업 기준 */
+.model-use{margin:10px 0 2px;font-size:10.5px;line-height:1.55;color:var(--body);letter-spacing:-.01em}
+.model-use b{display:block;font-size:10.5px;font-weight:800;color:var(--ink);letter-spacing:-.02em}
+.model-use span{display:block;margin-top:1px;color:var(--muted);font-weight:600}
 
 /* model cards */
-.models{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
-.model{
-  position:relative;text-align:left;padding:11px 10px 10px;border-radius:12px;
-  border:1px solid var(--line);background:#fff;
-  transition:border-color .2s var(--ease),background .2s,box-shadow .2s,transform .2s;
-}
-.model:hover{border-color:#CFC7B8;transform:translateY(-1px)}
-.model b{display:block;font-size:12.5px;font-weight:800;letter-spacing:-.03em}
-.model small{display:block;font-size:10.5px;color:var(--muted);margin-top:3px;letter-spacing:-.01em}
-.model .pill{
-  display:inline-block;margin-top:7px;font-size:9.5px;font-weight:800;letter-spacing:-.01em;
-  color:var(--accent-dark);background:var(--accent-tint);padding:2px 6px;border-radius:5px;
-}
-.model[aria-pressed="true"]{
-  border-color:var(--ink);background:var(--cream);box-shadow:0 0 0 1px var(--ink) inset;
-}
-.model[aria-pressed="true"] .pill{background:#fff}
+/* (2026-12-08) 등급은 01 트림 카드(.trim)로 통합 — 메인 카드형 .model 규칙은 삭제 */
 
-/* sliders — 가로·세로 슬라이더 양옆에 − / + 스텝 버튼 (2026-12-10 정식 3D에도 베타와 같은 조작)
-   슬라이더를 손가락으로 끌기 미세해서 10cm 한 칸씩 옮길 수 있게 합니다. */
+/* sliders */
 .sliders{margin-top:12px;display:grid;gap:6px}
-.sl-row{display:grid;grid-template-columns:34px 26px minmax(0,1fr) 26px 84px;align-items:center;gap:8px}
+.sl-row{display:grid;grid-template-columns:max-content 26px minmax(0,1fr) 26px 84px;align-items:center;gap:8px}
 .sl-row .lb{font-size:11px;font-weight:700;color:var(--body);white-space:nowrap}
+/* 사이즈 ± 스텝 — 슬라이더 옆 작은 버튼. 10cm 한 칸, 길게 누르면 연속 */
 .stp{
   width:26px;height:26px;padding:0;border-radius:8px;
   border:1px solid var(--line);background:#fff;color:var(--ink-2);
@@ -323,6 +413,33 @@ input[type="range"]:active::-webkit-slider-thumb{border-color:var(--accent);tran
 input[type="range"]::-moz-range-track{height:3px;border-radius:2px;background:var(--cream-2)}
 input[type="range"]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#fff;border:1px solid #C9C1B2}
 .note{margin-top:9px;font-size:11px;line-height:1.6;color:var(--muted)}
+/* 천장 분할 안내 — 2,400mm 원장 기준을 넘는 순간 규격 줄 바로 밑에서 이유와 할증률이 보인다 */
+.split-alert{
+  margin-top:9px;padding:8px 10px 8px 11px;border-radius:10px;
+  background:var(--cream);border:1px solid var(--line);
+  font-size:10.5px;font-weight:700;line-height:1.5;letter-spacing:-.01em;color:var(--muted);
+  animation:spIn .24s ease-out both;
+}
+.split-alert.is-split{
+  display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;
+  background:#FCF3E0;border-color:rgba(196,136,28,.38);color:#7B4E08;font-weight:800;
+  box-shadow:inset 3px 0 0 #C4881C;
+}
+.split-alert[hidden]{display:none}
+.split-alert .sa-tx{flex:1 1 210px;min-width:0}
+/* "2,400mm로 맞추기 · −100만 원" — 안내 줄 안의 작은 실행 버튼 */
+.sa-fit{
+  flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;
+  min-height:30px;padding:0 11px;border-radius:999px;
+  border:1px solid #C4881C;background:#fff;color:#7B4E08;
+  font-size:10.5px;font-weight:800;letter-spacing:-.01em;white-space:nowrap;
+  font-variant-numeric:tabular-nums;cursor:pointer;
+  transition:background .16s,transform .16s;
+}
+.sa-fit:hover{background:#FBE9C6}
+.sa-fit:active{transform:translateY(1px)}
+@keyframes spIn{from{opacity:0;transform:translateY(-2px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.split-alert{animation:none}}
 /* 대비 안내 — 아트보드·라인타공 색이 크게 부딪히는 조합에서만 패널 안 한 줄로 뜨는 배지 */
 .tone-hint{
   margin-top:9px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;
@@ -347,8 +464,9 @@ input[type="range"]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;b
 .preset{
   display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;
   padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:#fff;
-  transition:border-color .2s,background .2s,color .2s;
+  transition:border-color .2s,background .2s,color .2s,transform .12s var(--ease);
 }
+.preset:active{transform:scale(.97)}
 .preset .sw{display:flex;gap:2px}
 .preset .sw i{width:9px;height:9px;border-radius:2px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
 .preset:hover{border-color:#CFC7B8;background:var(--cream)}
@@ -359,8 +477,9 @@ input[type="range"]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;b
 .sw{
   display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:11px;
   border:1px solid var(--line);background:#fff;text-align:left;
-  transition:border-color .2s,background .2s,box-shadow .2s;
+  transition:border-color .2s,background .2s,box-shadow .2s,transform .12s var(--ease);
 }
+.sw:active{transform:scale(.985)}
 .sw:hover{border-color:#CFC7B8}
 .sw .dot{
   width:20px;height:20px;border-radius:50%;flex:none;
@@ -380,16 +499,12 @@ input[type="range"]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;b
 .seg{display:flex;gap:3px;padding:3px;border-radius:11px;background:var(--cream);border:1px solid var(--line-soft)}
 .seg button{
   flex:1;padding:7px 6px;border-radius:8px;font-size:11.5px;font-weight:700;color:var(--body);
-  letter-spacing:-.02em;transition:background .2s,color .2s,box-shadow .2s;white-space:nowrap;
+  letter-spacing:-.02em;transition:background .2s,color .2s,box-shadow .2s,transform .12s var(--ease);white-space:nowrap;
 }
+.seg button:active:not(:disabled){transform:scale(.96)}
 .seg button:hover{color:var(--ink)}
 .seg button[aria-pressed="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(20,23,26,.12)}
 .seg button:disabled{opacity:.42;cursor:not-allowed;text-decoration:line-through;color:var(--muted)}
-/* 옵션 금액 배지(+금액 / 기본) — 2026-12-10 대표 지시 #24166, 베타 3D와 같은 표기 */
-.seg button.has-pp{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:6px 4px;line-height:1.2}
-.seg button .pp{display:block;font-style:normal;font-size:9px;font-weight:800;letter-spacing:-.02em;color:var(--accent-dark);white-space:nowrap;font-variant-numeric:tabular-nums}
-.seg button .pp:empty{display:none}
-.seg button .pp.is-base{color:var(--muted);font-weight:700}
 .seg.two button{font-size:12px}
 
 /* 위치 선택 — 타공판 · 시창 (배치도 + 세그먼트) */
@@ -397,6 +512,19 @@ input[type="range"]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;b
   display:flex;gap:11px;align-items:center;margin-top:11px;padding:10px 10px 9px;
   border-radius:13px;background:var(--cream);border:1px solid var(--line-soft);
 }
+/* 시창 위치 접이 — '없음'이면 높이·투명도로 접힙니다 (2026-12-10).
+   display:none 이 아니라 높이를 재서 접어야 아래 옵션이 덜컥 튀지 않습니다. */
+.pos-fold{overflow:hidden;transition:height .3s var(--ease)}
+.pos-fold > .pos-fold-in{
+  padding-top:11px;
+  transition:opacity .22s var(--ease),transform .3s var(--ease);
+}
+.pos-fold:not(.is-open) > .pos-fold-in{opacity:0;transform:translateY(-6px)}
+.pos-fold .pos-block{margin-top:0}
+/* 조건부로 나타나는 안내·입력 블록 — 툭 나타나지 않고 제자리에서 살짝 떠오릅니다 */
+.win-note,.lab-size,.lab-grade,.lead-done,#slotCmpOut{animation:softIn .26s var(--ease) both}
+@keyframes softIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.win-note,.lab-size,.lab-grade,.lead-done,#slotCmpOut{animation:none}}
 .pos-block .planwrap{flex:none;display:block;width:42px;height:55px}
 .pos-block .plan{display:block;width:42px;height:55px}
 .pos-block .pos-body{flex:1;min-width:0}
@@ -451,25 +579,11 @@ input[type="range"]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;b
 }
 .quote .lab{font-size:10px;font-weight:800;letter-spacing:.16em;color:var(--accent-dark)}
 .quote .amt{
-  display:flex;align-items:baseline;gap:8px;margin-top:7px;
+  display:flex;align-items:baseline;gap:8px;margin-top:7px;flex-wrap:wrap;
   font-size:20px;font-weight:800;letter-spacing:-.045em;
 }
-.quote .amt small{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:0}
 .quote .amt .won{font-size:12px;font-weight:700;color:var(--body);font-weight:700}
-.quote .amt{flex-wrap:wrap}
-.quote .amt small{display:block;width:100%;font-size:11px;font-weight:700;color:var(--muted);letter-spacing:0;margin-top:2px}
 .quote .qnote{margin-top:8px;font-size:10.5px;line-height:1.6;color:var(--body)}
-.quote .amt-note{margin-top:5px;font-size:10px;line-height:1.5;font-weight:700;color:#A2611E}
-/* 견적 내역 — 부스 기본 + 옵션 플러스 (2026-12-10 대표 지시 #24166) */
-.quote .est{margin-top:10px;padding-top:9px;border-top:1px dashed #DCD3C3;display:grid;gap:4px}
-.quote .est:empty{display:none;margin:0;padding:0;border:0}
-.quote .est-row{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-size:10.5px;line-height:1.45;color:var(--body)}
-.quote .est-row dt{display:flex;align-items:baseline;gap:5px;min-width:0}
-.quote .est-row dt b{font-weight:800;color:var(--ink)}
-.quote .est-row dt span{font-size:9.5px;font-weight:600;color:var(--muted);white-space:nowrap}
-.quote .est-row dd{flex:none;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
-.quote .est-row.is-sum{margin-top:2px;padding-top:4px;border-top:1px solid #EAE3D6;color:var(--muted)}
-.quote .est-row.is-sum dd{color:var(--accent-dark)}
 .quote .inc{margin-top:13px;padding-top:12px;border-top:1px dashed #DCD3C3;display:grid;gap:5px}
 .quote .inc b{font-size:10px;font-weight:800;letter-spacing:.06em;color:var(--muted)}
 .quote .inc ul{display:flex;flex-wrap:wrap;gap:4px 10px}
@@ -481,8 +595,7 @@ input[type="range"]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;b
 .panel-foot{
   flex:none;display:flex;flex-direction:column;gap:8px;
   padding:11px 18px 12px;border-top:1px solid var(--line);
-  background:rgba(252,250,246,.94);
-  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  background:rgba(252,250,246,.97);
   box-shadow:0 -14px 30px -26px rgba(20,23,26,.5);
 }
 .pf-row{display:flex;align-items:center;gap:12px}
@@ -495,9 +608,6 @@ input[type="range"]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;b
   transition:border-color .18s var(--ease),background .18s,color .18s;
 }
 .pf-link svg{width:12.5px;height:12.5px;flex:none;color:var(--accent-dark)}
-.pf-legal{display:flex;justify-content:center;gap:6px;margin:0;font-size:10px;font-weight:600;color:var(--muted)}
-.pf-legal a{color:inherit;text-decoration:none}
-.pf-legal a:hover{color:var(--ink);text-decoration:underline}
 .pf-link:hover{border-color:var(--ink);color:var(--ink);background:var(--cream)}
 .pf-link:active{transform:translateY(1px)}
 .pf-price{min-width:0;flex:none;white-space:nowrap}
@@ -521,7 +631,7 @@ input[type="range"]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;b
 .modal{
   position:fixed;inset:0;z-index:120;display:none;
   align-items:center;justify-content:center;padding:20px;
-  background:rgba(12,15,17,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  background:rgba(12,15,17,.72);
 }
 .modal.on{display:flex}
 .modal-card{
@@ -595,7 +705,6 @@ input[type="range"]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;b
   font-family:inherit;
 }
 .lead select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%237B8389' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
-.lead .lead-blank{display:block;height:19px}
 .lead textarea{resize:vertical;line-height:1.5}
 .lead input:focus,.lead textarea:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px rgba(46,156,134,.14)}
 .lead-chk{display:flex!important;align-items:flex-start!important;gap:7px;font-size:10.5px!important;font-weight:700!important;color:var(--body)!important;line-height:1.55}
@@ -610,15 +719,9 @@ input[type="range"]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;b
 .lead-msg.ok{color:var(--accent-dark)}
 .lead .btn{width:100%;margin-top:9px;padding:13px 16px}
 .lead-done{margin-top:14px;padding:16px;border-radius:14px;background:var(--accent-tint);border:1px solid #C9E4DC;display:grid;gap:4px}
-/* display:grid 가 [hidden] 을 덮어써서 신청 전에도 '접수되었습니다'가 보이던 문제 */
 .lead-done[hidden]{display:none}
 .lead-done b{font-size:14px;font-weight:800;color:var(--accent-dark)}
 .lead-done span{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;font-weight:700;color:var(--ink-2)}
-
-/* iOS는 입력 폰트가 16px보다 작으면 포커스할 때 화면을 확대해 모달 레이아웃이 깨진다 — 폰에서만 16px */
-@media (max-width:700px){
-  .lead input[type="text"],.lead input[type="tel"],.lead textarea,.lead select{font-size:16px}
-}
 .lead-done p{margin:2px 0 0;font-size:10.5px;color:var(--body);line-height:1.55}
 
 /* ============================ responsive ============================ */
@@ -628,10 +731,9 @@ input[type="range"]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;b
 @media (max-width:900px){
   :root{--head-h:54px}
   .topbar{grid-template-columns:auto minmax(0,1fr) auto;gap:10px}
-  .wordmark{min-width:0;overflow:hidden}
-  .app{display:flex;flex-direction:column;height:calc(100dvh - var(--head-h));height:calc(100vh - var(--head-h));min-height:0;overflow:hidden}
+  .app{display:flex;flex-direction:column;height:calc(100vh - var(--head-h));height:calc(100dvh - var(--head-h));min-height:0;overflow:hidden}
   .stage{
-    position:relative;top:auto;z-index:20;flex:0 0 46%;
+    position:relative;top:auto;z-index:20;flex:0 0 40%;
     height:auto;min-height:230px;max-height:none;
     border-bottom:1px solid var(--line);
   }
@@ -644,16 +746,12 @@ input[type="range"]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;b
   .panel-head h1 span{display:none}
   .panel-head .sub{display:none}
   .panel-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-  /* 모바일 현재 조합 줄 */
-  .m-now{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:8px;font-size:11px;font-weight:700;color:var(--ink-2)}
-  .m-now span{display:inline-flex;align-items:center;gap:5px;min-width:0;max-width:100%}
-  .m-now i{width:9px;height:9px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px rgba(20,23,26,.18)}
   .presets{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px}
   .presets::-webkit-scrollbar{display:none}
   .preset{flex:none}
   /* --- 섹션 접기: 제목 줄만 남기고 나머지는 접기 --- */
   .sec{padding:0}
-  .sec-h{margin:0;padding:14px 18px;align-items:center;gap:8px;min-height:48px}
+  .sec-h{margin:0;padding:11px 18px;align-items:center;gap:8px;min-height:46px}
   .sec-h h2{font-size:14px}
   .sec-h .tag{display:none}
   .sec.foldable .sec-h{cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -662,60 +760,59 @@ input[type="range"]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;b
     border-right:1.6px solid var(--muted);border-bottom:1.6px solid var(--muted);
     transform:translateY(1px) rotate(45deg);transition:transform .2s var(--ease);
   }
-  .sec.foldable.closed .sec-h::after{transform:translateY(-2px) rotate(-45deg)}
-  .sec.closed .sec-b{display:none}
+  .sec.foldable:not(.closed) .sec-h::after{transform:translateY(1px) rotate(-135deg)}
   .sec.closed{background:transparent}
   .sec-val{
     display:block;margin-left:auto;max-width:48%;overflow:hidden;text-overflow:ellipsis;
     white-space:nowrap;font-size:11px;font-weight:700;color:var(--muted);letter-spacing:-.02em;
   }
   .sec:not(.closed) .sec-val{color:var(--ink-2)}
-  .sec-b{padding:0 18px 16px}
-  .quote{margin:14px 18px 22px}
+  .sec-b > .sec-in{padding:0 18px 16px}
+  .quote{margin:10px 12px 16px;padding:12px 13px 11px}
+  .quote .amt{font-size:17px}
+  .quote .inc{margin-top:9px;padding-top:9px}
+  .quote .inc ul{display:grid;grid-template-columns:1fr 1fr;gap:3px 8px}
+  .quote .qnote{font-size:10px;line-height:1.5;margin-top:6px}
+  .quote .fine{margin-top:8px;font-size:9.5px;line-height:1.5}
   .quote .amt{font-size:18px}
   .panel-foot{
-    position:static;z-index:70;gap:7px;flex:none;
-    padding:9px 14px calc(9px + env(safe-area-inset-bottom,0px));
+    /* 2026-12-09 대표 지시 — 모바일에서 하단 바가 화면 맨 아래에서 반쯤 잘린다.
+       화면 아래에 고정하고, 패널 스크롤 영역에 바 높이만큼 여백을 줘 마지막 항목이 가리지 않게. */
+    position:fixed;left:0;right:0;bottom:0;z-index:70;gap:7px;flex:none;
+    padding:9px 14px calc(8px + env(safe-area-inset-bottom,0px));
+    background:rgba(252,250,246,.97);
     box-shadow:0 -10px 30px -18px rgba(20,23,26,.45);
   }
+  .panel-body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+  /* 토스트가 아래 견적 바를 가리지 않게 그 위에 띄웁니다 */
+  .toast{bottom:calc(112px + env(safe-area-inset-bottom,0px));max-width:calc(100% - 28px);text-align:center;line-height:1.45}
   .pf-link{padding:6px;font-size:10.5px;order:1}
   .pf-link svg{width:11px;height:11px}
   .pf-price b{font-size:12.5px}
   .btn{padding:12px 16px;font-size:13.5px}
   .now-model{margin-top:7px;padding:4px 10px 4px 8px;font-size:10.5px}
   .now-model b{font-size:11.5px}
+  .now-est{padding:4px 9px 5px;gap:6px;border-radius:10px}
+  .now-est .ne-lb{font-size:8.5px}
+  .now-est .ne-lb em{font-size:8px}
+  .now-est .ne-val{font-size:15px}
   .stage-legend{top:auto;bottom:96px;right:12px;gap:4px}
   .lg{font-size:10px;padding:4px 8px}
-  /* 하단 조작 줄은 아래쪽 미디어 블록에서 한 곳에 정리합니다 (중복 방지) */
-  .views{bottom:auto;top:10px;right:10px;left:auto;transform:none;flex-wrap:nowrap;justify-content:flex-end;max-width:calc(100% - 132px);gap:2px;padding:3px}
-  .views button{padding:6px 9px;font-size:11px}
-  .vlong{display:none}
-  .vshort{display:inline}
   .stage-legend{display:none}
   .top-tel svg{display:none}
   .top-acts{gap:6px}
   .top-link{padding:6px 10px;font-size:11.5px;gap:5px}
-  .top-link .tl-ico{font-size:11.5px}
-  .back-tx{display:none}
-  .wordmark{gap:6px}
-  .stage-foot{display:flex;gap:6px}
+  .stage-foot{display:flex;left:auto;right:12px;bottom:10px;gap:6px}
   .stage-foot .hint{display:none}
   #resetView{display:none}
   .stage-foot .mini{font-size:10.5px;padding:5px 9px}
-  .sl-row{grid-template-columns:24px 28px minmax(0,1fr) 28px 62px;gap:6px}
-  .sl-row .vl{font-size:11px}
-  .stp{width:28px;height:30px;border-radius:8px}
   .hs span{font-size:10px;padding:2px 6px}
   .modal-card{padding:18px;border-radius:16px}
   .modal-card textarea{height:170px}
 }
-@media (max-width:700px){
-  .wordmark{display:none}
-}
 @media (max-width:560px){
   .topbar{gap:8px;padding:0 12px}
   .top-link{padding:6px 9px;font-size:11px;gap:4px}
-  .top-link .tl-ico{font-size:11px}
   .top-tel{width:34px;height:34px;padding:0;justify-content:center;flex:none}
   .top-tel svg{display:block;width:15px;height:15px}
   .tel-tx{display:none}
@@ -724,14 +821,7 @@ input[type="range"]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;b
   .sw-grid.three{grid-template-columns:repeat(3,1fr)}
   .sw-grid{grid-template-columns:1fr 1fr}
   .sw.tight{padding:7px 8px}
-  .wordmark span{display:none}
-  .wordmark b{font-size:12px;letter-spacing:.1em}
-  .back{padding:8px 8px;font-size:12px}
   .top-tel{padding:7px 10px;font-size:11.5px;white-space:nowrap}
-  .models{gap:5px}
-  .model{padding:9px 8px}
-  .model b{font-size:11.5px}
-  .model small{font-size:9.5px}
   .sw-grid{grid-template-columns:1fr}
 }
 @media (prefers-reduced-motion:reduce){
@@ -769,6 +859,7 @@ input[type="range"]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;b
 .csw[aria-pressed="true"] .cc{
   box-shadow:0 0 0 2px var(--paper), 0 0 0 3.4px var(--ink), inset 0 0 0 1px rgba(0,0,0,.12);
 }
+.csw:active .cc{transform:scale(.94)}
 .csw[aria-pressed="true"] .cl{color:var(--ink);font-weight:800}
 .csw[aria-pressed="true"] .cc::after{
   content:"";position:absolute;inset:0;border-radius:50%;
@@ -789,8 +880,7 @@ input[type="range"]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;b
   display:inline-flex;align-items:center;gap:5px;
   padding:7px 12px 7px 10px;border-radius:999px;
   font-size:11.5px;font-weight:700;letter-spacing:-.01em;color:#F4F1EA;white-space:nowrap;
-  background:rgba(16,19,21,.46);border:1px solid rgba(255,255,255,.15);
-  -webkit-backdrop-filter:blur(12px) saturate(150%);backdrop-filter:blur(12px) saturate(150%);
+  background:rgba(16,19,21,.74);border:1px solid rgba(255,255,255,.15);
   transition:background .2s,border-color .2s,transform .18s var(--ease);
 }
 .fs-btn:hover{background:rgba(16,19,21,.74);border-color:rgba(255,255,255,.4)}
@@ -817,7 +907,6 @@ body.fs-lock,html.fs-lock{overflow:hidden!important;overscroll-behavior:none;hei
   padding:6px 11px 6px 9px;
 }
 .stage.fs .views-wrap{bottom:calc(10px + env(safe-area-inset-bottom,0px))!important}
-.stage.fs .quickviews{bottom:calc(64px + env(safe-area-inset-bottom,0px))}
 .stage.fs .views{padding:3px;gap:2px;background:rgba(16,19,21,.44)}
 .stage.fs .views button{padding:7px 13px;font-size:12px}
 .stage.fs .stage-foot{
@@ -848,10 +937,9 @@ body.fs-lock,html.fs-lock{overflow:hidden!important;overscroll-behavior:none;hei
     display:flex;position:absolute;left:50%;z-index:9;
     bottom:calc(64px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);
     align-items:center;gap:7px;padding:8px 14px;border-radius:999px;
-    background:rgba(16,19,21,.46);border:1px solid rgba(255,255,255,.12);
+    background:rgba(16,19,21,.70);border:1px solid rgba(255,255,255,.12);
     color:rgba(246,243,236,.82);font-size:11px;font-weight:600;letter-spacing:-.01em;
     white-space:nowrap;pointer-events:none;
-    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
   }
   .fs-hint svg{width:13px;height:13px;flex:none;opacity:.8}
 }
@@ -872,70 +960,775 @@ body.fs-lock,html.fs-lock{overflow:hidden!important;overscroll-behavior:none;hei
   }
 }
 
-/* 모바일 스테이지 컨트롤 정리 — 부스 하반부를 가리지 않도록 조작 줄을 스테이지 맨 아래로 내리고,
-   문 열기·부위 안내는 상단 왼쪽으로 올립니다 (2026-12-05 2단계) */
+/* 모바일 스테이지 컨트롤 — 시점 필은 바닥 줄, 유틸 버튼은 그 아래 한 줄 */
 @media (max-width:900px){
-  .views-wrap{bottom:6px!important;left:0!important;right:0!important;width:100%!important;max-width:none!important;margin:0!important;justify-content:center!important;pointer-events:none}
-  .views{
-    pointer-events:auto;left:auto;right:auto;top:auto;bottom:auto;transform:none;
-    max-width:calc(100% - 16px);gap:2px;padding:3px;
-    background:rgba(16,19,21,.58);
+  .views-wrap{
+    left:0;right:0;top:auto;bottom:calc(44px + env(safe-area-inset-bottom,0px));
+    margin:0 auto;width:max-content;max-width:calc(100% - 16px);
   }
-  .views button{padding:6px 9px;font-size:11px}
-  .stage-foot{bottom:auto;top:8px;right:auto;left:10px;gap:6px}
-  /* 전체화면에서도 같은 자리 — 위아래를 동시에 잡으면 세로로 늘어나 부스 위에 걸립니다 */
-  .stage.fs .stage-foot{bottom:auto;top:10px;right:auto;left:10px}
-  .stage-foot .mini{background:rgba(16,19,21,.55);padding:5px 8px}
+  .views{gap:2px;padding:3px;background:rgba(16,19,21,.62)}
+  .views button{padding:8px 9px;font-size:11px}
+  .stage-foot{bottom:calc(8px + env(safe-area-inset-bottom,0px));top:auto;right:10px;left:auto;gap:6px}
+  .stage-foot .mini{background:rgba(16,19,21,.55);padding:6px 8px}
   .hs span{font-size:10px}
-  .quickviews{bottom:40px;left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:calc(100% - 16px);padding:3px;gap:1px;background:rgba(16,19,21,.58);overflow-x:auto;scrollbar-width:none;justify-content:center}
-  .quickviews::-webkit-scrollbar{display:none}
-  .quickviews .qv-label{display:none}
-  .quickviews button{padding:5px 8px;font-size:10.5px}
-  .stage.fs .quickviews{bottom:calc(56px + env(safe-area-inset-bottom,0px))}
 }
 
 /* 아주 작은 화면(가로 900 이하 · 높이 720 이하): 3D와 옵션 영역이 같이 살도록 압축 */
 @media (max-width:900px) and (max-height:720px){
   .stage{flex:0 0 38%;min-height:210px}
-  .m-now{display:none}
   .panel-head{padding:9px 16px 8px}
   .panel-head h1{font-size:15px}
   .now-model{margin-top:5px}
+  .now-row{gap:6px;margin-top:5px}
+  .now-est{margin-left:auto}
   .panel-foot{padding:7px 12px calc(7px + env(safe-area-inset-bottom,0px));gap:6px}
   .panel-foot .btn{padding:10px 14px;font-size:12.5px}
   .pf-link{padding:5px;font-size:10px}
 }
 
-/* 토스트 — 모바일에서 하단 견적 바(약 102px)에 가려 CTA 를 덮던 문제 수정 (2026-12-10)
-   · 화면 절반 폭에서 줄바꿈돼 글자가 답답하던 것을 화면 폭 기준으로 풀고,
-   · 하단 견적 바 위로 띄워 '이 사양으로 견적 상담' 버튼을 가리지 않게 합니다. */
-.toast{max-width:calc(100vw - 28px);width:max-content}
+/* =========================================================
+   2026-12-04 통합 — 접이식 체험 섹션 · 악기 · 캐릭터 · 배경 테마 · 배치
+   ========================================================= */
+
+/* ---------------- 접이식 섹션 (PC·모바일 공통) ---------------- */
+.sec.xsec{padding:0}
+.xsec-h{
+  margin:0;padding:15px 22px 14px;cursor:pointer;-webkit-tap-highlight-color:transparent;
+  align-items:center;gap:8px;
+}
+.xsec-h h2{flex:0 1 auto;white-space:nowrap}
+.xsec-h .tag{margin-right:2px}
+.xsec-h .sec-val{
+  display:inline-block;margin-left:auto;font-size:10.5px;font-weight:700;color:var(--muted);
+  letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46%;
+}
+.xsec-arw{
+  flex:none;display:inline-flex;align-items:center;justify-content:center;
+  width:24px;height:24px;border-radius:50%;border:1px solid var(--line);background:#fff;color:#8A8078;
+  transition:transform .22s var(--ease),background .18s,color .18s;
+}
+.xsec-arw svg{width:13px;height:13px}
+.sec.xsec.open .xsec-arw{transform:rotate(180deg);background:var(--cream);color:var(--ink)}
+.xsec-b{overflow:hidden;transition:height .3s var(--ease)}
+.xsec-b > .xsec-in{padding:0 22px 18px;transition:opacity .22s var(--ease),transform .3s var(--ease)}
+.xsec:not(.open) .xsec-b > .xsec-in{opacity:0;transform:translateY(-4px)}
+.xsec-b[hidden]{display:none}
 @media (max-width:900px){
-  .toast{bottom:calc(114px + env(safe-area-inset-bottom,0px));text-align:center;line-height:1.45}
+  .xsec-h{padding:13px 18px;min-height:48px}
+  .xsec-b > .xsec-in{padding:0 18px 16px}
 }
 
-/* ============ 3D 접기 — 모바일 옵션 창을 넓게 (2026-12-10) ============
-   정식 3D는 스테이지 46%로 옵션 목록이 207px 창에 갇혀 있었습니다(약 7화면 스크롤).
-   원하는 사람만 '3D 접기'를 눌러 3D를 한 줄로 남기고 옵션을 화면 거의 전체로 씁니다.
-   2026-12-09 대표 지시대로 스크롤에 따라 저절로 접히지는 않습니다 — 버튼으로만. */
-.stage-collapse,.stage-mini{display:none}
+/* 체험 섹션 — 따뜻한 종이 톤 + 왼쪽 라인 */
+.xsec-space{background:linear-gradient(180deg,#FBF7F0 0%,var(--paper) 62%)}
+.xsec-space .xsec-h .n{color:#641C26}
+
+.lab-lead{margin:0 0 10px;font-size:11.5px;line-height:1.65;color:var(--body)}
+.lab-pick-note{margin:8px 0 0;font-size:10px;color:var(--muted);letter-spacing:-.01em}
+
+/* 악기 카드 */
+.lab-inst{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.lab-inst-b{
+  display:grid;grid-template-columns:18px 1fr;grid-template-rows:auto auto;
+  align-items:center;column-gap:7px;row-gap:1px;
+  padding:9px 9px;border-radius:12px;border:1px solid var(--line);background:#fff;
+  text-align:left;transition:border-color .18s var(--ease),background .18s,box-shadow .18s,transform .18s;
+}
+.lab-inst-b:active{transform:scale(.98)}
+.lab-inst-b svg{grid-row:1/3;width:18px;height:18px;color:#8A8078;transition:color .18s}
+.lab-inst-b b{font-size:11.5px;font-weight:800;letter-spacing:-.03em;line-height:1.25}
+.lab-inst-b small{font-size:9px;color:var(--muted);letter-spacing:-.02em;line-height:1.3;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lab-inst-b:hover{border-color:#CFC7B8;transform:translateY(-1px)}
+.lab-inst-b[aria-pressed="true"]{
+  border-color:#641C26;background:#FBF3F0;box-shadow:0 0 0 1px #641C26 inset;
+}
+.lab-inst-b[aria-pressed="true"] svg{color:#641C26}
+.lab-inst-b[aria-pressed="true"] b{color:#4A1219}
+
+/* 키 · 캐릭터 */
+.lab-row2{display:grid;grid-template-columns:1.25fr 1fr;gap:10px;margin-top:14px}
+.lab-key-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:6px}
+.lab-key-h b{font-size:12px;font-weight:800;letter-spacing:-.02em}
+.lab-key-h span{font-size:10px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+/* 키 값은 라벨 바로 뒤에 붙여 두고(오른쪽 끝에 몰리면 옆 '캐릭터'와 붙어 보임) */
+.lab-key .lab-key-h{justify-content:flex-start;gap:6px}
+/* 키 슬라이더 — 150~195cm 1cm 단위 (2026-12-04 처남 피드백) */
+.lab-hrange{
+  -webkit-appearance:none;appearance:none;display:block;width:100%;height:22px;margin:1px 0 0;
+  background:transparent;cursor:pointer;touch-action:pan-y;
+}
+.lab-hrange::-webkit-slider-runnable-track{
+  height:4px;border-radius:999px;
+  background:linear-gradient(90deg,#641C26 0%,#641C26 var(--hp,56%),#E4DCCE var(--hp,56%),#E4DCCE 100%);
+}
+.lab-hrange::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;width:16px;height:16px;margin-top:-6px;border-radius:50%;
+  background:#fff;border:2px solid #641C26;box-shadow:0 1px 3px rgba(74,18,25,.28);
+  transition:transform .12s var(--ease);
+}
+.lab-hrange:active::-webkit-slider-thumb{transform:scale(1.08)}
+.lab-hrange::-moz-range-track{height:4px;border-radius:999px;background:#E4DCCE}
+.lab-hrange::-moz-range-progress{height:4px;border-radius:999px;background:#641C26}
+.lab-hrange::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;border:2px solid #641C26}
+.lab-hrange:focus-visible{outline:2px solid #641C26;outline-offset:4px;border-radius:6px}
+.lab-hscale{display:flex;justify-content:space-between;margin-top:-2px;font-size:9px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.lab-hscale span:nth-child(2){transform:translateX(-1px)}
+.lab-char .lab-sw{
+  display:flex;align-items:center;gap:7px;width:100%;padding:5px 9px;border-radius:999px;
+  border:1px solid var(--line);background:#fff;font-size:11px;font-weight:800;color:var(--muted);
+}
+.lab-sw i{
+  width:30px;height:18px;border-radius:999px;background:#D8D2C6;position:relative;flex:none;
+  transition:background .18s var(--ease);
+}
+.lab-sw i::after{
+  content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;
+  background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .18s var(--ease);
+}
+.lab-sw[aria-checked="true"]{color:#4A1219;border-color:#E4CFCB;background:#FBF3F0}
+.lab-sw[aria-checked="true"] i{background:#641C26}
+.lab-sw[aria-checked="true"] i::after{transform:translateX(12px)}
+
+/* 장비 규격 직접 입력 — 피아노·미디 책상 실물 크기 */
+.lab-size{margin-top:12px;padding:10px 11px 11px;border-radius:12px;border:1px solid var(--line);background:#FCFAF6}
+.lab-size[hidden]{display:none}
+.lab-size .lab-key-h{margin-bottom:7px}
+.lab-size-in{display:flex;align-items:center;gap:7px}
+.lab-size-in label{
+  display:flex;align-items:center;gap:6px;flex:1;min-width:0;padding:6px 8px;border-radius:9px;
+  border:1px solid var(--line);background:#fff;
+}
+.lab-size-in label span{font-size:10px;font-weight:800;color:var(--muted);letter-spacing:-.02em;flex:none}
+.lab-size-in input{
+  width:100%;min-width:0;border:0;background:transparent;font-size:12.5px;font-weight:800;
+  letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--ink-2);text-align:right;
+  -moz-appearance:textfield;
+}
+.lab-size-in input::-webkit-outer-spin-button,
+.lab-size-in input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.lab-size-in input:focus{outline:none}
+.lab-size-in label:focus-within{border-color:#641C26;box-shadow:0 0 0 1px #641C26 inset}
+.lab-size-in em{font-style:normal;font-size:9.5px;font-weight:700;color:var(--muted);flex:none}
+.lab-size-in i{font-style:normal;font-size:11px;color:var(--muted);flex:none}
+.lab-size-reset{
+  flex:none;padding:7px 9px;border-radius:9px;border:1px solid var(--line);background:#fff;
+  font-size:10px;font-weight:800;color:#6B6259;letter-spacing:-.02em;white-space:nowrap;
+}
+.lab-size-reset:hover{border-color:#CFC7B8;color:#4A1219}
+.lab-size-note{margin:7px 0 0;font-size:10px;line-height:1.5;color:var(--muted);letter-spacing:-.01em;word-break:keep-all}
+
+/* 배경 테마 */
+.lab-bg{margin-top:13px}
+.lab-bgseg{width:100%;flex-wrap:nowrap}
+.lab-bgseg button{flex:1 1 0;min-width:0;padding:7px 2px;font-size:11px;white-space:nowrap;letter-spacing:-.02em}
+.lab-tip{margin:9px 0 0;font-size:10.5px;color:var(--muted);letter-spacing:-.01em}
+.lab-tip b{color:var(--ink-2);font-weight:800}
+
+/* 판정 카드 */
+.lab-fit{margin-top:13px;border-radius:13px;border:1px solid var(--line);background:#fff;padding:11px 12px 12px}
+.lab-fit-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.lab-fit-h b{font-size:12px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.lab-badge{font-size:10px;font-weight:800;letter-spacing:-.01em;padding:3px 8px;border-radius:999px;color:#fff}
+.lab-badge.roomy{background:#2E9C86}
+.lab-badge.ok{background:#B08C46}
+.lab-badge.narrow{background:#C2762E}
+.lab-badge.tight{background:#A63D4E}
+.lab-badge.blocked{background:#7E1F2B}
+.lab-badge.idle{background:#8A8078}
+.lab-fit-n{margin-top:7px;font-size:11px;line-height:1.62;color:var(--body);word-break:keep-all}
+.lab-inner-n{margin:6px 0 0;font-size:10.5px;color:#4A4640;letter-spacing:-.01em}
+.lab-inner-n b{font-weight:800;color:#5A2029;font-variant-numeric:tabular-nums}
+.lab-gaps{display:flex;gap:8px;margin-top:8px;padding:7px 9px;border-radius:9px;background:#FAF7F1;
+  font-size:10.5px;color:#4A4640;font-variant-numeric:tabular-nums}
+.lab-gaps span{white-space:nowrap}
+.lab-gaps b{font-weight:800;color:#2B2A28}
+.lab-gaps em{font-style:normal;color:var(--muted);margin-left:auto;font-size:9.5px;align-self:center}
+.lab-free{margin-top:6px;font-size:10.5px;color:var(--muted);letter-spacing:-.01em}
+.lab-free b{color:#5A2029;font-weight:800}
+.lab-rec{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+  width:100%;margin-top:10px;padding:10px 12px;border-radius:11px;
+  background:#641C26;color:#FBF6F0;font-size:11.5px;font-weight:800;letter-spacing:-.02em;
+  box-shadow:0 8px 18px -12px rgba(100,28,38,.9);transition:background .18s,transform .18s;
+  text-align:left;
+}
+.lab-rec:hover{background:#521620;transform:translateY(-1px)}
+/* 규격·차액은 둘째 줄 오른쪽에 — 좁은 폰에서 라벨과 겹치거나 잘리지 않게 (2026-12-10) */
+.lab-rec span{flex:1 0 100%;display:block;text-align:right;font-size:10.5px;font-weight:800;opacity:.82;white-space:nowrap;font-variant-numeric:tabular-nums}
+.lab-rec em{font-style:normal;font-weight:900;color:#FFD8A6;letter-spacing:-.02em}
+.lab-rec.ghost{background:#FBF3F0;color:#5A2029;border:1px solid #E4CFCB;box-shadow:none}
+.lab-rec.ghost:hover{background:#F6E9E5}
+.lab-rec.ghost em{color:#A63D4E}
+
+/* 천장 원장 가드 — 가성비 안 vs 넉넉한 안을 같은 조건으로 나란히 (§2026-12-09) */
+.lsg-guard{margin-top:10px;padding:10px 11px 11px;border-radius:12px;border:1px solid #E4D3B4;background:#FFFBF2}
+.lsg-lead{margin:0;font-size:10.5px;line-height:1.62;color:#6B4A12;letter-spacing:-.01em;word-break:keep-all}
+.lsg-lead b{color:#7B4E08;font-weight:800;font-variant-numeric:tabular-nums}
+.lsg-plans{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px}
+.lsg-plan{display:flex;flex-direction:column;gap:6px;padding:9px 9px 10px;border-radius:10px;border:1px solid #E7DBC6;background:#fff}
+.lsg-plan.is-pick{border-color:#B08A56;box-shadow:0 0 0 1px rgba(176,138,86,.28)}
+.lsg-top{display:flex;align-items:center;gap:4px;flex-wrap:wrap;min-height:16px}
+.lsg-tag{font-size:9px;font-weight:800;color:#8A6A2C;letter-spacing:-.02em;line-height:1.3}
+.lsg-pick{margin-left:auto;font-size:8.5px;font-weight:900;color:#FBF6F0;background:#641C26;padding:2px 6px;border-radius:999px;letter-spacing:.02em}
+.lsg-mid{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.lsg-mid b{font-size:12.5px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lsg-mid .lab-badge{font-size:9px;padding:2px 6px}
+.lsg-money{font-size:12px;font-weight:800;color:#2B2A28;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.lsg-money i{display:block;font-style:normal;font-size:9.5px;font-weight:800;color:#A63D4E;letter-spacing:-.01em}
+.lsg-plan .lab-rec{margin-top:auto;padding:7px 8px;font-size:10px;justify-content:center;gap:4px;letter-spacing:-.03em}
+.lsg-plan .lab-rec span{display:none}
+.lsg-current{margin-top:auto;display:block;text-align:center;padding:7px 8px;border-radius:9px;background:var(--accent-tint);color:var(--accent-dark);font-size:10px;font-weight:800;letter-spacing:-.01em}
+.lsg-foot{margin:8px 0 0;font-size:9.5px;color:#8A7A63;line-height:1.5}
+@media (max-width:360px){
+  .lsg-plans{grid-template-columns:1fr}
+  .lsg-plan .lab-rec span{display:inline;margin-left:2px}
+}
+.xsec-space.is-blocked .lab-badge.blocked{box-shadow:0 0 0 3px rgba(126,31,43,.10)}
+.lab-rot-tag{margin-left:auto;font-size:10px;font-weight:800;color:#8A8078;font-variant-numeric:tabular-nums}
+.lab-warn-badge{font-size:9.5px;font-weight:800;letter-spacing:-.01em;padding:3px 7px;border-radius:999px;
+  color:#FFF4F2;background:#A63D4E}
+.lab-warn-badge.soft{background:#B08C46;color:#FFFBF2}
+
+/* 악기 ↔ 등급 추천 배지 (2026-12-05 대표님 지시 — '불가능' 대신 '더블 추천') */
+.lab-grade{margin-top:10px;border-radius:13px;border:1px solid #E7D3C2;background:linear-gradient(180deg,#FFF9F2,#FDF2E7);padding:11px 12px 12px}
+.lab-grade.is-blocked{border-color:#DFC6BA;background:linear-gradient(180deg,#FFF7F2,#FBEEE7)}
+.lg-head{display:flex;gap:9px;align-items:flex-start}
+.lg-ico{flex:none;font-size:17px;line-height:1.2}
+.lg-tx{min-width:0}
+.lg-tx b{display:block;font-size:11.5px;font-weight:800;color:#5A2029;letter-spacing:-.02em}
+.lg-tx p{margin:4px 0 0;font-size:10.8px;line-height:1.62;color:#4A4640;word-break:keep-all}
+.lg-tx p b{display:inline;font-size:inherit;color:#5A2029;font-weight:800}
+.lg-narrow{margin:8px 0 0;font-size:10.5px;line-height:1.55;font-weight:700;color:#8A3D22;word-break:keep-all}
+.lg-go{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  width:100%;margin-top:10px;padding:10px 12px;border-radius:11px;
+  background:#641C26;color:#FBF6F0;font-size:11.5px;font-weight:800;letter-spacing:-.02em;
+  box-shadow:0 8px 18px -12px rgba(100,28,38,.9);transition:background .18s,transform .18s;
+}
+.lg-go:hover{background:#521620;transform:translateY(-1px)}
+.lg-go span{font-size:12px;opacity:.8}
+.lg-widen{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  width:100%;margin-top:7px;padding:9px 12px;border-radius:11px;
+  background:#fff;border:1px solid #E4CFCB;color:#5A2029;
+  font-size:11px;font-weight:800;letter-spacing:-.02em;transition:background .18s,border-color .18s;
+}
+.lg-widen:hover{background:#FBF3F0;border-color:#D9BDB6}
+.lg-widen span{font-size:10.5px;font-weight:800;opacity:.72;white-space:nowrap;font-variant-numeric:tabular-nums}
+@media (max-width:420px){
+  .lg-tx p{font-size:10.4px}
+  .lg-go,.lg-widen{font-size:11px}
+}
+
+/* 스테이지 위 판정 HUD */
+.lab-hud{
+  position:absolute;left:14px;top:14px;z-index:6;
+  display:none;align-items:center;gap:8px;
+  padding:6px 10px 6px 11px;border-radius:999px;
+  background:rgba(20,18,18,.74);border:1px solid rgba(255,255,255,.13);
+  color:#F6F1E7;font-size:11.5px;font-weight:700;letter-spacing:-.01em;
+  max-width:calc(100% - 28px);
+}
+.lab-hud.on{display:inline-flex}
+.lab-hud b{font-weight:800}
+.lab-hud i{font-style:normal;color:rgba(246,241,231,.62);font-weight:600;font-variant-numeric:tabular-nums}
+.lab-hud .lab-badge{font-size:9.5px;padding:2px 7px}
 @media (max-width:900px){
-  .stage{transition:flex-basis .24s var(--ease),min-height .24s var(--ease)}
-  .stage-collapse{
-    pointer-events:auto;display:inline-flex;align-items:center;gap:5px;
-    font-size:10.5px;font-weight:800;letter-spacing:-.01em;color:rgba(248,246,241,.9);
-    padding:5px 9px;border-radius:999px;border:1px solid rgba(255,255,255,.16);
-    background:rgba(16,19,21,.58);
+  .lab-hud{left:10px;top:10px;padding:5px 8px;font-size:10.5px;gap:6px}
+  .lab-hud i{display:none}
+}
+
+/* 하단 버튼 묶음 — 배치 · 문 열기 · 안내 · 초기화 */
+.stage-foot .foot-btns{display:flex;align-items:center;gap:8px;pointer-events:auto}
+.stage-foot .mini:disabled{opacity:.32;cursor:default}
+
+/* 스테이지 위 배치 바 */
+.lab-place{
+  position:absolute;left:50%;transform:translateX(-50%);bottom:112px;z-index:12;
+  display:flex;flex-direction:column;align-items:center;gap:6px;max-width:calc(100% - 24px);
+}
+/* 배치 바 — 나타날 때 아래에서 살짝 올라옵니다 (2026-12-10) */
+.lab-place:not([hidden]){animation:lpIn .22s var(--ease) both}
+@keyframes lpIn{from{opacity:0;transform:translateX(-50%) translateY(6px)}to{opacity:1;transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.lab-place:not([hidden]){animation:none}}
+.lab-place[hidden]{display:none}
+.lab-place .lp-tag{
+  display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;
+  background:rgba(20,18,18,.76);
+  color:#F6F1E7;font-size:10.5px;font-weight:700;white-space:nowrap;
+}
+.lab-place .lp-tag i{width:6px;height:6px;border-radius:50%;background:#E2B85C;box-shadow:0 0 0 3px rgba(226,184,92,.22)}
+.lab-place .lp-tag #labPosVal{color:rgba(246,241,231,.66);font-weight:600;font-variant-numeric:tabular-nums}
+.lab-place .lp-btns{
+  display:flex;align-items:center;gap:6px;padding:6px;border-radius:14px;background:rgba(20,18,18,.76);
+  border:1px solid rgba(255,255,255,.12);
+}
+.lab-place .lp-seg{display:flex;gap:2px;padding:2px;border-radius:9px;background:rgba(255,255,255,.07)}
+.lab-place .lp-b{
+  min-width:38px;padding:7px 9px;border-radius:9px;background:rgba(255,255,255,.08);
+  color:#F6F1E7;font-size:11px;font-weight:700;border:1px solid rgba(255,255,255,.1);
+  white-space:nowrap;flex:0 0 auto;
+}
+.lab-place .lp-b:hover{background:rgba(255,255,255,.18)}
+.lab-place .lp-seg .lp-b{background:transparent;border:0;min-width:34px;padding:5px 7px}
+.lab-place .lp-seg .lp-b[aria-pressed="true"]{background:rgba(255,255,255,.22)}
+.lab-place .lp-done{background:#641C26;border-color:#7A2630}
+@media (max-width:900px){
+  .lab-place{bottom:auto;top:8px;left:50%;transform:translateX(-50%);align-items:center}
+  .lab-place .lp-tag{display:none}
+  .lab-place .lp-btns{padding:4px;gap:3px;border-radius:12px}
+  .lab-place .lp-b{padding:6px 7px;font-size:10.5px;min-width:32px}
+  .lab-place .lp-seg .lp-b{min-width:30px;padding:4px 6px}
+  .stage-foot .foot-btns{gap:4px}
+  .stage-foot .mini{padding:5px 7px;font-size:10px;letter-spacing:-.02em}
+}
+/* 390px급 좁은 화면 — 전체화면 버튼(우상단)을 피해 그 아래로 내리고, 버튼은 한 줄 유지 */
+@media (max-width:520px){
+  .lab-place{
+    top:calc(48px + env(safe-area-inset-top,0px));left:8px;right:8px;transform:none;
+    max-width:none;align-items:stretch;
   }
-  .stage-collapse svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-  body.is-stage-mini .stage{flex:0 0 54px;min-height:54px}
-  body.is-stage-mini .stage > *:not(.stage-mini){opacity:0;pointer-events:none;transition:opacity .16s linear}
+  .lab-place .lp-btns{
+    width:100%;justify-content:space-between;gap:2px;padding:4px 5px;border-radius:12px;
+  }
+  .lab-place .lp-b{min-width:0;padding:6px 5px;font-size:10px}
+  .lab-place .lp-seg{flex:0 0 auto}
+  .lab-place .lp-seg .lp-b{min-width:26px;padding:4px 5px;font-size:9.5px}
+  .lab-place .lp-done{padding:6px 10px}
+}
+@media (max-width:520px){
+  /* 배경 3종(스튜디오·내 방·방 사진)이 390px 한 줄에 들어가도록 */
+  .lab-bgseg button{font-size:10px;padding:7px 1px}
+}
+@media (max-width:380px){
+  .lab-place .lp-b{font-size:9.5px;padding:5px 4px}
+  .lab-place .lp-done{padding:5px 8px}
+  .lab-bgseg button{font-size:9.5px;letter-spacing:-.03em}
+}
+
+/* ---------------- 배경 테마 — 스테이지 분위기 ---------------- */
+.stage.theme-room{
+  background:
+    radial-gradient(56% 48% at 50% 56%, rgba(255,236,208,.55) 0%, rgba(240,214,178,.22) 52%, rgba(120,90,60,0) 78%),
+    radial-gradient(80% 36% at 50% 98%, rgba(214,186,150,.6) 0%, rgba(190,160,124,.28) 46%, rgba(0,0,0,0) 78%),
+    linear-gradient(180deg, #E9DFCE 0%, #E2D6C2 52%, #EADFCC 100%);
+}
+.stage.theme-room .stage-vig{
+  background:radial-gradient(120% 100% at 50% 44%, rgba(0,0,0,0) 54%, rgba(70,48,28,.12) 84%, rgba(70,48,28,.24) 100%);
+}
+.stage.theme-room .hs span{background:rgba(28,24,20,.72)}
+
+@media (max-width:900px){
+  .lab-inst{grid-template-columns:repeat(3,1fr)}
+  .lab-row2{grid-template-columns:1fr 1fr;gap:14px}
+}
+@media (max-width:400px){
+  .lab-inst-b small{display:none}
+  /* 작은 화면에서는 설명줄을 숨기므로 한 줄로 — 아이콘·이름이 카드 가운데에 오도록 */
+  .lab-inst-b{grid-template-columns:16px 1fr;grid-template-rows:auto;row-gap:0;column-gap:6px;padding:9px 7px}
+  .lab-inst-b svg{grid-row:auto;width:16px;height:16px}
+  .lab-inst-b b{font-size:11px}
+}
+
+/* 상단 바 — 공용 atelier-config.css 의 backdrop-filter 는 정식 페이지와 함께 쓰는 규칙이라
+   건드리지 않고, 이 베타 페이지에서만 덮어 끕니다. 스크롤로 3D 캔버스 위를 지나갈 때
+   매 프레임 다시 블러되면 아이패드에서 프레임이 크게 떨어집니다 (2026-12-07). */
+body .topbar{
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+  background:rgba(251,249,245,.98);
+}
+
+/* =========================================================
+   2026-12-07 대기업식 옵션 판매 — 트림 · 패키지 · 옵션 · 견적
+   (atelier 톤에 맞춰 직각 2px 엣지 · 1px 헤어라인 · 잉크 강조)
+   ========================================================= */
+/* ---- 01 트림 (3단) ---- */
+.trims{display:grid;gap:6px;margin-top:2px}
+.trim{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:baseline;
+  padding:11px 13px 12px;border:1px solid var(--hair);border-radius:2px;background:#fff;
+  text-align:left;transition:border-color .18s var(--ease),background .18s,transform .12s var(--ease);
+}
+/* 누르는 손맛 — 카드가 아주 살짝 내려앉았다가 돌아옵니다 (2026-12-10) */
+.trim:active{transform:scale(.992)}
+.trim:hover{border-color:rgba(16,19,21,.34)}
+.trim[aria-pressed="true"]{border-color:var(--ink);background:var(--cream)}
+.trim-top{display:flex;align-items:center;gap:7px;min-width:0}
+.trim-top b{font-size:14px;font-weight:800;letter-spacing:-.03em}
+.trim .pill{font-size:9px;font-weight:800;letter-spacing:.02em;color:var(--ink-2);background:var(--cream-2);border-radius:2px;padding:2px 6px;flex:none}
+.trim[aria-pressed="true"] .pill{background:#fff}
+.trim-size{grid-column:1;font-size:10.5px;font-weight:700;color:var(--muted);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.trim-price{grid-column:2;grid-row:1 / span 2;align-self:center;font-size:14px;font-weight:800;letter-spacing:-.035em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.trim-use{grid-column:1 / -1;margin-top:5px;font-size:10px;line-height:1.5;color:var(--muted);font-weight:600;letter-spacing:-.01em}
+.trim[aria-pressed="true"] .trim-use{color:var(--body)}
+
+/* ---- 02 옵션 (2026-12-08: 원클릭 패키지 .pkg 는 02 압축 때 화면에서 빠져 규칙을 지웠습니다) ---- */
+.opt-grp{padding-top:2px}
+.opt-grp + .opt-grp{margin-top:12px;padding-top:12px;border-top:1px solid var(--hair-soft)}
+.opt-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:7px}
+.opt-h b{font-size:12px;font-weight:800;letter-spacing:-.02em}
+.opt-h small{font-size:9.5px;font-weight:600;color:var(--muted);text-align:right;line-height:1.35}
+.opt-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.opt-chip{
+  display:flex;flex-direction:column;gap:1px;padding:8px 8px 7px;border:1px solid var(--hair);
+  border-radius:2px;background:#fff;text-align:left;min-width:0;
+  transition:border-color .16s var(--ease),background .16s,transform .12s var(--ease);
+}
+.opt-chip:active{transform:scale(.97)}
+.opt-chip b{font-size:11.5px;font-weight:800;letter-spacing:-.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trim-note{
+  display:block;margin-top:1px;font-size:9.5px;font-weight:800;letter-spacing:-.01em;
+  color:var(--accent-dark);font-variant-numeric:tabular-nums;
+}
+.trim-note:empty{display:none}
+.trim-note.is-min{color:var(--muted);font-weight:700}
+/* 옵션 추가금 배지 — 누르기 전에 얼마가 붙는지 바로 보이게 (시인성 최상) */
+.opt-chip i{
+  font-style:normal;font-size:10px;font-weight:800;color:var(--accent-dark);
+  font-variant-numeric:tabular-nums;white-space:nowrap;align-self:flex-start;
+  padding:1px 5px;border-radius:5px;background:rgba(46,156,134,.10);
+}
+.opt-chip[aria-pressed="false"] i{color:#5F8A80;background:rgba(46,156,134,.07)}
+.opt-chip[aria-pressed="true"] i{color:#fff;background:var(--accent-dark)}
+.opt-chip:hover{border-color:rgba(16,19,21,.34)}
+.opt-chip[aria-pressed="true"]{border-color:var(--ink);background:var(--cream)}
+.opt-chip[aria-pressed="true"] i{color:var(--ink)}
+.opt-list{display:grid;margin-top:11px;border-top:1px solid var(--hair-soft)}
+.opt-row{
+  display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:9px;
+  padding:9px 0;border-bottom:1px solid var(--hair-soft);
+}
+.opt-row .otx{min-width:0}
+.opt-row .otx b{display:block;font-size:12px;font-weight:800;letter-spacing:-.025em}
+.opt-row .otx small{display:block;margin-top:1px;font-size:9.5px;font-weight:600;color:var(--muted);line-height:1.4}
+.opt-badge{
+  font-size:11px;font-weight:800;letter-spacing:-.02em;color:var(--accent-dark);white-space:nowrap;
+  font-variant-numeric:tabular-nums;padding:3px 8px;border-radius:999px;background:rgba(46,156,134,.10);
+}
+.opt-row .switch[aria-disabled="true"]{opacity:.38;cursor:not-allowed}
+.opt-row:has(.switch[aria-disabled="true"]) .opt-badge{color:var(--muted);background:var(--cream);font-weight:700}
+/* 규격 때문에 지금 고를 수 없는 옵션 줄 — 레일등 ㄷ자(짧은 변 2,000mm 미만) */
+.opt-row.is-off{opacity:.55}
+.opt-row.is-off .otx b{color:var(--muted)}
+.opt-row.is-off .switch{cursor:not-allowed}
+
+/* ---- 09 운송 ---- */
+.ships{display:grid;grid-template-columns:1fr;gap:4px}
+.ship{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 10px;align-items:baseline;
+  padding:8px 11px;border:1px solid var(--hair);border-radius:2px;background:#fff;text-align:left;
+  transition:border-color .16s var(--ease),background .16s,transform .12s var(--ease);
+}
+.ship:active{transform:scale(.99)}
+.ship b{font-size:11.5px;font-weight:800;letter-spacing:-.02em}
+.ship small{grid-column:1;font-size:9.5px;font-weight:600;color:var(--muted)}
+.ship em{grid-column:2;grid-row:1 / span 2;align-self:center;font-style:normal;font-size:10.5px;font-weight:800;color:var(--accent-dark);white-space:nowrap;font-variant-numeric:tabular-nums}
+.ship[aria-pressed="true"]{border-color:var(--ink);background:var(--cream)}
+.ship[aria-pressed="true"] em{color:var(--ink)}
+/* 운송 지역 — 지역명 검색 (입력하면 구간이 자동으로 골라진다) */
+.ship-q{margin-top:7px}
+.ship-q input{
+  width:100%;height:36px;padding:0 11px;border:1px solid #DCD3C3;border-radius:9px;
+  background:#fff;font:inherit;font-size:11.5px;font-weight:700;letter-spacing:-.01em;color:var(--ink)
+}
+.ship-q input::placeholder{color:var(--muted);font-weight:600}
+.ship-q input:focus{outline:none;border-color:var(--ink)}
+.ship-qmsg{margin:6px 0 0;font-size:10.5px;font-weight:700;line-height:1.45;letter-spacing:-.01em;color:var(--muted)}
+.ship-qmsg.on{color:var(--accent-dark)}
+.ship-qmsg.warn{color:#A8452A}
+
+/* ---- 견적 내역 ---- */
+.est{margin-top:11px;border-top:1px solid var(--hair);padding-top:9px;display:grid;gap:0}
+.est-row{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:3px 0}
+.est-row dt{font-size:11px;font-weight:700;color:var(--body);letter-spacing:-.01em;min-width:0}
+.est-row dt b{font-weight:800;color:var(--ink)}
+.est-row dt span{display:block;font-size:9.5px;font-weight:600;color:var(--muted)}
+.est-row dd{font-size:11.5px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* 천장 분할 안내 줄 — 부스 기본 아래에 붙어 할증률과 금액을 보여 준다 */
+.est-row.is-split{padding-top:0}
+.est-row.is-split dt{color:#8A5A12;font-weight:800}
+.est-row.is-split dt span{color:#9A6A18}
+.est-row.is-split dd{color:#7B4E08;font-size:11px}
+.est-row.total{margin-top:6px;padding-top:8px;border-top:1px solid var(--ink)}
+.est-row.total dt{font-size:12.5px;font-weight:800;color:var(--ink)}
+.est-row.total dd{font-size:17px;letter-spacing:-.04em}
+.est-month{margin-top:6px;font-size:9.5px;line-height:1.5;color:var(--muted);font-weight:600}
+
+/* ---- 하단 견적 바 ---- */
+.pf-split{margin:-2px 0 0;font-size:9.5px;font-weight:700;color:var(--muted);letter-spacing:-.01em;font-variant-numeric:tabular-nums;line-height:1.4}
+.pf-split b{color:var(--ink-2);font-weight:800}
+.panel-foot .pf-price span{letter-spacing:.06em}
+.panel-foot .pf-price b{font-size:15.5px;font-variant-numeric:tabular-nums}
+
+/* 선택한 트림의 용도 줄은 카드 안에 이미 있어 중복 — 카드 바로 아래 반복은 감춥니다 */
+.trim-sec #modelUse{display:none}
+
+@media (max-width:900px){
+  .stage{flex:0 0 34%}
+  .trims{gap:6px}
+  .trim{padding:9px 12px 10px}
+  .trim-top b{font-size:13.5px}
+  .trim-price{font-size:13px}
+  .trim-use{display:none}
+  .trim[aria-pressed="true"] .trim-use{display:block}
+  .panel-foot .pf-price b{font-size:15px}
+  .pf-split{font-size:9px}
+}
+@media (max-height:700px) and (max-width:900px){
+  .stage{flex:0 0 30%}
+}
+@media (max-width:420px){
+  .opt-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .trim-price{font-size:12.5px}
+}
+/* 펼친 섹션에서는 제목 오른쪽 현재값을 감춥니다 — 바로 아래 카드·슬라이더가 같은 값을 이미 보여 줍니다
+   (체험 접이식 섹션은 자체 화살표를 오른쪽 끝에 두어야 해서 제외) */
+@media (min-width:901px){
+  .sec:not(.closed):not(.xsec) .sec-val{display:none}
+}
+
+/* =========================================================
+   2026-12-08 대기업급 UX 마무리
+   ① 견적 박스 안 「지금 고른 사양」 칩 ② 견적 신청 창 요약
+   ③ 토글 스위치 시인성 ④ 모바일 터치 영역·도크 정리
+   ========================================================= */
+
+/* ---- ① 견적 박스: 지금 고른 사양 (등급·규격·내경 → 옵션 → 운송) ---- */
+.quote-pick{margin-top:10px}
+.qp-h{
+  display:flex;align-items:baseline;gap:6px;
+  font-size:9.5px;font-weight:800;letter-spacing:.08em;color:var(--muted);
+}
+.qp-h em{font-style:normal;font-weight:800;letter-spacing:0;color:var(--accent-dark)}
+.qp-list{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.qp{
+  display:inline-flex;align-items:center;gap:5px;padding:4px 8px;
+  border:1px solid var(--hair);border-radius:2px;background:#fff;
+  font-size:10.5px;font-weight:700;letter-spacing:-.02em;color:var(--ink-2);
+  font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.3;
+}
+.qp-key{border-color:var(--ink);color:var(--ink);font-weight:800}
+.qp-in,.qp-none{background:transparent;border-style:dashed;color:var(--muted)}
+.qp-add{background:rgba(46,156,134,.07);border-color:rgba(46,156,134,.28)}
+.qp-add i,.qp-ship i{font-style:normal;font-weight:800;color:var(--accent-dark)}
+
+/* ---- ② 견적 신청 창: 고른 사양 요약 ---- */
+.msum{margin-top:12px;border:1px solid var(--hair);border-radius:2px;background:#fff;padding:0 12px}
+.ms-row{
+  display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;
+  padding:7px 0;border-top:1px solid var(--hair-soft);
+}
+.ms-row:first-child{border-top:0}
+.ms-k{flex:0 0 58px;font-size:10px;font-weight:800;letter-spacing:.02em;color:var(--muted)}
+.ms-row b{font-size:12px;font-weight:800;letter-spacing:-.02em}
+.ms-row em{font-style:normal;margin-left:auto;font-size:10.5px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+.ms-chips{display:flex;flex-wrap:wrap;gap:4px;flex:1 1 auto;min-width:0}
+.ms-c{
+  display:inline-flex;align-items:center;gap:5px;padding:3px 7px;border-radius:2px;background:var(--cream);
+  font-size:10.5px;font-weight:700;letter-spacing:-.02em;color:var(--ink-2);font-variant-numeric:tabular-nums;
+}
+.ms-c i{font-style:normal;font-weight:800;color:var(--accent-dark)}
+.ms-c .ms-sw{width:9px;height:9px;border-radius:1px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.14)}
+.ms-c.ms-none{background:transparent;border:1px dashed var(--hair);color:var(--muted)}
+.ms-total{
+  display:flex;align-items:baseline;justify-content:space-between;gap:10px;
+  margin:2px -12px 0;padding:10px 12px;background:var(--cream);
+}
+.ms-total span{font-size:10.5px;font-weight:800;letter-spacing:.02em;color:var(--muted)}
+.ms-total b{font-size:17px;font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.ms-more{margin-top:10px}
+.ms-more summary{
+  cursor:pointer;list-style:none;padding:7px 0;
+  font-size:11px;font-weight:700;color:var(--muted);
+}
+.ms-more summary::-webkit-details-marker{display:none}
+.ms-more summary::before{content:"＋";margin-right:5px;font-weight:800}
+.ms-more[open] summary::before{content:"－"}
+.modal-card .ms-more textarea{height:148px;margin-top:4px}
+.lead-half{grid-column:1 / -1}
+
+/* ---- ③ 토글 스위치: 꺼짐/켜짐이 한눈에 ---- */
+.switch{border:1px solid rgba(16,19,21,.16);box-shadow:inset 0 1px 2px rgba(16,19,21,.09)}
+.switch::after{box-shadow:0 1px 3px rgba(20,23,26,.32),0 0 0 1px rgba(16,19,21,.05)}
+.switch[aria-checked="true"]{border-color:transparent;box-shadow:none}
+/* 보이는 크기는 그대로 두고 누를 수 있는 범위만 44px 안팎으로 넓힙니다 */
+.switch::before{content:"";position:absolute;inset:-10px -4px;border-radius:6px}
+
+/* ---- ④ 모바일: 터치 영역 · 스테이지 도크 · 헤더 압축 ---- */
+@media (max-width:900px){
+  .stage{flex:0 0 36%}
+  .panel-head{padding:10px 18px 8px}
+  .panel-head h1{font-size:16px}
+  .now-row{margin-top:8px}
+  .views-wrap{bottom:calc(50px + env(safe-area-inset-bottom,0px))}
+  .views button{
+    min-height:44px;padding:0 11px;display:inline-flex;align-items:center;
+    font-size:11.5px;
+  }
+  .stage-foot .mini{
+    min-height:36px;padding:0 9px;display:inline-flex;align-items:center;font-size:10.5px;
+  }
+  /* 유틸 버튼도 44px 안에서 눌리도록 보이지 않는 여백을 더합니다 */
+  .stage-foot .mini{position:relative}
+  .stage-foot .mini::before{content:"";position:absolute;inset:-5px -3px;border-radius:4px}
+  .seg button{min-height:44px}
+  .preset{min-height:44px}
+  .ship{min-height:52px}
+  .top-link,.top-tel{min-height:38px}
+  .sec-h{min-height:48px}
+}
+@media (max-width:900px) and (max-height:720px){
+  /* 짧은 화면에서는 3D 높이를 조금 줄여 옵션 영역을 지킵니다 */
+  .stage{flex:0 0 33%;min-height:200px}
+  .views button{min-height:40px}
+}
+
+/* 모바일 도크 재배치 — 유틸(배치·문 열기·부위 안내)은 3D 위쪽, 시점 필은 아래쪽.
+   부스 아래쪽이 도구 두 줄에 가리지 않도록 한 줄씩만 남깁니다. */
+@media (max-width:900px){
+  .stage-foot{
+    top:calc(8px + env(safe-area-inset-top,0px));bottom:auto;
+    left:10px;right:auto;gap:6px;
+  }
+  .stage-foot .mini{
+    min-height:36px;padding:0 9px;display:inline-flex;align-items:center;
+    background:rgba(16,19,21,.58);font-size:10.5px;
+  }
+  /* 라벨이 버튼 폭에 눌려 옆 라벨과 겹쳐 보이던 문제(2026-12-08) —
+     글자 폭만큼 자리를 주고 줄이지 않게 한다 */
+  .views button{min-height:38px;padding:0 11px;font-size:11.5px;flex:0 0 auto;letter-spacing:-.02em}
+  .views button::before{content:"";position:absolute;inset:-4px -1px;border-radius:4px}
+  .views button{position:relative}
+  .views-wrap{bottom:calc(48px + env(safe-area-inset-bottom,0px))}
+  .fs-btn{min-height:36px;display:inline-flex;align-items:center}
+  .pf-link{min-height:38px}
+  .stage.fs .stage-foot{top:auto;bottom:calc(54px + env(safe-area-inset-bottom,0px));left:calc(10px + env(safe-area-inset-left,0px));right:auto}
+}
+
+/* 스테이지 안쪽 도구는 화면 가장자리가 아닙니다 — safe-area 여백은 전체화면에서만 적용합니다.
+   (모바일에서 env() 를 더하면 3D 필이 부스 아래로 10px 뜨고, 부스 몸통을 가로지릅니다) */
+@media (max-width:900px){
+  .stage-foot{top:8px}
+  .views-wrap{bottom:8px}
+}
+
+/* 견적 신청 창은 조금 더 높게 — 요약 + 폼이 한 화면에 가깝게 */
+.modal-card{max-height:90dvh}
+@supports not (height:90dvh){.modal-card{max-height:88vh}}
+@media (max-width:900px){
+  /* 밝은 부스 위로 필이 지나갈 때도 글자가 읽히게 — 모바일은 배경을 진하게 */
+  .views{background:rgba(16,19,21,.88)}
+  .views button{color:rgba(248,246,241,.9)}
+  .views button[aria-pressed="true"]{color:var(--ink)}
+  .stage-foot .mini{background:rgba(16,19,21,.72);color:rgba(248,246,241,.92)}
+  .stage-foot .mini[aria-pressed="false"]{color:rgba(248,246,241,.6)}
+}
+
+/* 토글 스위치를 한 단계 키우고 꺼짐 트랙을 진하게 — 흰 카드 위에서도 켜짐/꺼짐이 분명하게 */
+.switch{width:46px;height:26px;background:#CBC3B4}
+.switch::after{top:3px;left:3px;box-shadow:0 1px 3px rgba(20,23,26,.38),0 0 0 1px rgba(16,19,21,.07)}
+.switch[aria-checked="true"]::after{transform:translateX(20px)}
+/* 사이즈 슬라이더 — 손가락으로 끌 수 있게 터치 높이 확보 (모바일) */
+@media (max-width:900px){
+  input[type="range"]{height:40px}
+  input[type="range"]::-webkit-slider-thumb{width:22px;height:22px;margin-top:-10px}
+  .sl-row{grid-template-columns:max-content 26px minmax(0,1fr) 26px 66px;gap:6px}
+  .sl-row .vl{font-size:11px}
+  .stp{width:28px;height:30px;border-radius:8px}
+  .lab-hrange{height:40px}
+  .lab-hrange::-webkit-slider-thumb{width:20px;height:20px;margin-top:-8px}
+}
+
+/* 태블릿(601~900)은 화면이 넓어 제목·CTA를 조금 크게, 가로로 늘어나지 않게 */
+@media (min-width:601px) and (max-width:900px){
+  .panel-head h1{font-size:18px}
+  .panel-foot .pf-row .btn-primary{flex:0 1 460px;margin-left:auto}
+}
+
+/* 접이식 섹션(03 체험)의 화살표를 일반 섹션의 캐럿과 같은 오른쪽 끝에 맞춥니다 */
+.xsec-h .sec-val{flex:1 1 auto;max-width:none;margin-left:auto;text-align:right}
+.xsec-arw{margin-left:6px}
+
+/* 전체화면: 시점 필(46px) 위로 유틸 줄을 올려 겹치지 않게 */
+@media (max-width:900px){
+  .stage.fs .stage-foot{bottom:calc(66px + env(safe-area-inset-bottom,0px))}
+}
+
+/* 마지막 터치 영역 정리 — 상단 브랜드·전화 버튼·전체화면 버튼 */
+@media (max-width:900px){
+  .brand{padding:8px 0}
+  .top-tel{min-width:40px;min-height:40px}
+  /* .fs-btn 은 absolute 그대로 — 위치를 relative 로 바꾸면 스테이지 흐름에 끼어듭니다 */
+  .fs-btn::before{content:"";position:absolute;inset:-6px -4px;border-radius:4px}
+}
+
+/* 배치 모드: 판정 HUD와 배치 바가 스테이지 위쪽 도구 줄을 가리지 않게 */
+@media (max-width:900px){
+  .lab-hud{top:auto;bottom:60px;left:10px}
+}
+@media (min-width:521px) and (max-width:900px){
+  .lab-place{top:52px}
+}
+
+/* =========================================================================
+   2026-12-08 대표 지시 (#14748 · #14759)
+   -------------------------------------------------------------------------
+   · 768px 이상(아이패드 세로 820 · 가로 1024)은 PC처럼 **좌우 분할**
+     (왼쪽 3D · 오른쪽 옵션). 768~900은 패널 폭을 340~380px로 컴팩트하게.
+   · 768px 미만(폰 390 · 인앱 540)은 위아래 배치 + 옵션을 내리면 3D가
+     미니 바로 접히고, 하단 바는 '기본 정가 + CTA' 한 줄만 남깁니다.
+   ========================================================================= */
+
+/* ---------------- 태블릿(768~900): PC와 같은 좌우 분할 ---------------- */
+@media (min-width:768px) and (max-width:900px){
+  .app{
+    display:grid;grid-template-columns:minmax(0,1fr) clamp(340px,36vw,380px);
+    height:calc(100vh - var(--head-h));height:calc(100dvh - var(--head-h));
+    min-height:420px;overflow:visible;
+  }
+  .stage{
+    flex:none;height:auto;min-height:0;max-height:none;
+    border-bottom:0;
+  }
+  .panel{
+    border-left:1px solid var(--line);
+    box-shadow:-18px 0 44px -34px rgba(20,23,26,.5);
+    overflow:hidden;
+  }
+  /* 태블릿은 3D가 왼쪽에 있으니 하단 바는 옵션 패널 폭 안에서만 고정 */
+  .panel-foot{left:auto;width:clamp(340px,36vw,380px)}
+  .panel-head{padding:16px 18px 13px}
+  .panel-head h1{font-size:18px;letter-spacing:-.03em}
+  .panel-head .sub{display:block;font-size:12px;line-height:1.6;margin-top:8px}
+  /* 3D 위 도구 — 시점 필은 아래에서 한 줄, 유틸 버튼은 그 아래 왼쪽 한 줄 */
+  .views-wrap{left:0;right:0;top:auto;bottom:56px;margin:0 auto;width:max-content;max-width:calc(100% - 16px)}
+  .stage-foot{top:auto;bottom:10px;left:10px;right:10px;gap:8px}
+  .stage-foot .hint{display:none}
+  .stage-foot .foot-btns{flex-wrap:wrap;gap:6px;justify-content:flex-start}
+  .stage-foot .mini{min-height:34px;padding:0 9px;font-size:10.5px;background:rgba(16,19,21,.58)}
+  .fs-btn{top:10px;right:10px}
+}
+
+/* ---------------- 폰(<768): 3D 접기 + 슬림 하단 바 ---------------- */
+@media (max-width:767px){
+  /* 접히는 3D — 기본은 지금처럼 40% 높이 */
+  .stage{
+    flex:0 0 40%;
+    transition:flex-basis .34s var(--ease),min-height .34s var(--ease);
+  }
+  /* 접힌 상태 — 미니 바 한 줄(54px)만 남기고 스테이지 내용은 숨긴다 */
+  body.is-stage-mini .stage{
+    flex:0 0 54px;min-height:54px;
+    cursor:default;touch-action:auto;
+  }
+  body.is-stage-mini .stage > *:not(.stage-mini){opacity:0;pointer-events:none;transition:opacity .18s linear}
   body.is-stage-mini .stage canvas#scene,
   body.is-stage-mini .stage canvas#photoStage{visibility:hidden}
 
+  /* 미니 바 */
   .stage-mini{
     position:absolute;inset:0;z-index:30;
-    align-items:center;gap:10px;
+    display:none;align-items:center;gap:10px;
     width:100%;padding:0 14px;
     border:0;border-bottom:1px solid rgba(255,255,255,.08);
     background:linear-gradient(180deg,#222A2D,#1B2124);
@@ -954,10 +1747,80 @@ body.fs-lock,html.fs-lock{overflow:hidden!important;overscroll-behavior:none;hei
   }
   .stage-mini .sm-tx b{color:#FBFAF6;font-weight:800}
   .stage-mini .sm-tx em{font-style:normal;font-variant-numeric:tabular-nums;color:rgba(241,237,228,.6)}
-  .stage-mini .sm-go{margin-left:auto;flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:800;color:#E2C68E}
+  .stage-mini .sm-go{
+    margin-left:auto;flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;
+    font-size:11px;font-weight:800;color:#E2C68E;
+  }
   .stage-mini .sm-go i{font-style:normal;font-size:10px}
+
+  /* 접기 버튼 — 스테이지 위 도구 줄 */
+  .stage-collapse{
+    display:inline-flex;align-items:center;gap:5px;pointer-events:auto;
+    min-height:36px;padding:0 10px;border-radius:999px;
+    border:1px solid rgba(255,255,255,.16);background:rgba(16,19,21,.58);
+    color:rgba(248,246,241,.9);font-size:10.5px;font-weight:800;letter-spacing:-.01em;
+  }
+  .stage-collapse svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+
+  /* 하단 바 — '기본 정가 + CTA' 한 줄만 */
+  .panel-foot{padding:8px 14px calc(8px + env(safe-area-inset-bottom,0px));gap:0}
+  .panel-foot .pf-split,
+  .panel-foot .pf-links{display:none}
+  .pf-row{gap:10px}
+  .pf-price span{font-size:9.5px;letter-spacing:.02em}
+  .pf-price b{font-size:17px}
+  .panel-foot .btn-primary{min-height:46px;font-size:13px;padding:0 14px}
+
+  /* 스크롤 끝으로 내려온 보조 링크 — 가격 요약(견적 박스) 바로 아래 */
+  .pf-tail{
+    display:grid;gap:8px;
+    margin:12px 18px calc(30px + env(safe-area-inset-bottom,0px));
+    padding-top:14px;border-top:1px solid var(--line-soft);
+  }
+  .pf-tail .pf-split{margin:0;font-size:11px;line-height:1.6;color:var(--muted)}
+  .pf-tail .pf-links{display:flex;gap:8px}
+  .pf-tail .pf-link{padding:11px 10px;font-size:12px;border-radius:11px}
+}
+@media (min-width:768px){
+  .stage-mini,.stage-collapse{display:none !important}
 }
 @media (prefers-reduced-motion:reduce){
-  .stage{transition:none!important}
-  body.is-stage-mini .stage > *:not(.stage-mini){transition:none!important}
+  .stage{transition:none !important}
+  body.is-stage-mini .stage > *:not(.stage-mini){transition:none !important}
 }
+
+/* =========================================================================
+   2026-12-09 UX 고도화 (레이첼 · 비앤비 미팅 전 실사용 점검)
+   -------------------------------------------------------------------------
+   · ① iOS 는 입력칸 글자가 16px 미만이면 포커스할 때 화면을 확대합니다.
+        견적 신청 폼(성함·연락처·주소·결제증빙·메모)에서 확대/축소가 일어나지
+        않게 모바일 입력 글자를 16px 로 올립니다. (칸 높이는 그대로)
+   · ② 시점 필 '문'·'위'가 33px 폭이라 손가락보다 좁았습니다 — 최소 44px.
+   · ③ 개별 옵션은 스위치(54px)에서만 켜졌습니다. 이름·설명을 눌러도 켜지도록
+        옵션 줄(.opt-row) 전체를 누를 수 있게 했습니다 (JS onPanelClick 위임).
+   ========================================================================= */
+@media (max-width:900px), (pointer:coarse){
+  .lead input[type="text"],.lead input[type="tel"],.lead textarea,.lead select,
+  .ship-q input,.lab-size input,#specText{font-size:16px}
+}
+@media (max-width:900px){
+  .views button{min-width:44px}
+}
+.opt-row{cursor:pointer}
+.opt-row:has(.switch[aria-disabled="true"]){cursor:default}
+
+/* =========================================================================
+   2026-12-10 접힘·클릭 UX (대표님 지시 — "시창 없음이면 시창 위치는 부드럽게
+   사라져야지, 모든 클릭에 대기업 고급이라는 걸 잊지마")
+   -------------------------------------------------------------------------
+   · ① 시창 위치(.pos-fold)·섹션(.sec-b)·체험(.xsec-b)은 display:none
+        대신 높이를 재서 접습니다. JS configurator-beta.js 의 foldTo() 와 짝.
+   · ② 움직임을 줄이는 설정(prefers-reduced-motion)에서는 접힘도 즉시 전환합니다.
+   ========================================================================= */
+@media (prefers-reduced-motion: reduce){
+  .pos-fold,.pos-fold > .pos-fold-in,
+  .sec-b,.sec-b > .sec-in,
+  .xsec-b,.xsec-b > .xsec-in{transition:none}
+}
+/* 접힌 영역은 스크롤·탭 대상에서 빠집니다 (JS inert 미지원 브라우저 보조) */
+.pos-fold[aria-hidden="true"],.sec-b[aria-hidden="true"],.xsec-b[aria-hidden="true"]{pointer-events:none}
