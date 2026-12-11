@@ -33,10 +33,18 @@ begin
   loop
     fn := r.proname || '(' || r.args || ')';
     execute format('alter function beo_private.%s set schema public', fn);
-    -- 20번에서 search_path 를 'beo_private, public' 으로 바꿨다. 원래 값이
-    -- 'public' 이었으므로 되돌린다(00_preflight 0-5 의 config 값과 대조).
-    execute format('alter function public.%s set search_path = public', fn);
+    -- 20번은 원래 값을 읽어 'beo_private, public, <원래 값>' 으로 바꿨다. 되돌릴 때는
+    -- 원래 값인 'public, extensions, pg_temp' 로 돌린다(2026-12-11 DB 확인값).
+    -- 이 DB의 원래 값이 다르다면 이 줄만 그 값으로 고쳐서 실행한다.
+    execute format('alter function public.%s set search_path = public, extensions, pg_temp', fn);
     execute format('grant execute on function public.%s to public', fn);
+    -- 20번이 anon/authenticated 에서도 명시적으로 회수했으므로 함께 되살린다
+    if exists (select 1 from pg_roles where rolname = 'anon') then
+      execute format('grant execute on function public.%s to anon', fn);
+    end if;
+    if exists (select 1 from pg_roles where rolname = 'authenticated') then
+      execute format('grant execute on function public.%s to authenticated', fn);
+    end if;
     raise notice 'restored: %', fn;
   end loop;
 end $$;

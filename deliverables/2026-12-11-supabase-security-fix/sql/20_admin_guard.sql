@@ -13,6 +13,9 @@
 --      "판정 → 원본 호출 → 기록" 만 하는 얇은 껍데기(wrapper)를 같은 이름으로 만든다.
 --   3) 껍데기가 원본보다 먼저 실행되므로, 어떤 경로로 때려도 서버가 시도 횟수를 센다.
 --   4) Edge Function 이 쓸 수 있는 beo_admin_check(p_key) 를 추가한다(성공/실패만 반환).
+--   5) beo_private 스키마와 그 안의 함수(이동한 원본 4개 + 가드 3개)는 anon·authenticated
+--      실행 권한을 회수한다. public 껍데기 4개와 beo_admin_check 는 회수하지 않는다 —
+--      공홈·admin.html 이 publishable(anon) 키로 직접 부르는 정상 경로이기 때문이다.
 --
 -- 안전장치
 --   · 원본 4개 함수의 인자 시그니처가 예상과 다르면 아무것도 바꾸지 않고 예외로 멈춘다.
@@ -26,9 +29,11 @@
 --   · price_admin(p_key text)
 --   · relocation_admin_update(p_key text, p_payload jsonb)
 --   · calls_public_admin_fn = false
---   · config 컬럼(검색경로)에 public 말고 다른 스키마가 있으면, 아래 6번 단계에서
---     'set search_path = beo_private, public' 대신 그 스키마들을 뒤에 붙여 고친다.
---     (예: 원래 'public, extensions' → 'beo_private, public, extensions')
+--   · config 컬럼(검색경로)은 6번 단계가 원래 값을 읽어 그대로 보존하므로 수동 보정이 필요 없다.
+--     앞에 beo_private, public 만 붙는다.
+--     예) 원래 'public, extensions, pg_temp' → 'beo_private, public, extensions, pg_temp'
+--     (2026-12-11 실제 DB 값 = 'public, extensions, pg_temp'. pgcrypto·uuid-ossp 가
+--      extensions 스키마에 있어 이 값을 빼면 원본이 확장 함수를 못 찾는다.)
 --
 -- 실행 위치: Supabase 대시보드 → SQL Editor (postgres 롤)
 -- 되돌리기: 90_rollback_admin_guard.sql
@@ -212,22 +217,85 @@ begin
 end $$;
 
 -- 6) 원본을 beo_private 로 이동 + 권한 회수 -----------------------------------
+--    search_path 는 원래 값을 읽어 그대로 뒤에 붙인다(하드코딩하지 않는다).
+--    앞에 beo_private, public 을 두는 이유: ① 원본이 public 테이블을 그대로 찾고
+--    ② 같은 이름 호출이 껍데기로 되돌아가지 않게 하기 위해서다.
+--    2026-12-11 이 DB의 실제 값은 'public, extensions, pg_temp' 였다.
 do $$
-declare r record; fn text;
+declare r record; fn text; sp text; rest text; new_path text;
 begin
   for r in
-    select p.oid, p.proname, pg_get_function_identity_arguments(p.oid) as args
+    select p.proname, pg_get_function_identity_arguments(p.oid) as args, p.proconfig
       from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace
      where ns.nspname = 'public'
        and p.proname in ('relocation_admin','market_admin','price_admin','relocation_admin_update')
   loop
     fn := r.proname || '(' || r.args || ')';
+
+    -- 지금 함수에 걸린 search_path (없거나 빈 값이면 2026-12-11 DB 기본값으로 본다)
+    sp := null;
+    if r.proconfig is not null then
+      select replace(c, 'search_path=', '') into sp
+        from unnest(r.proconfig) as c
+       where c like 'search_path=%'
+       limit 1;
+    end if;
+    if sp is null or btrim(sp) in ('', '""') then
+      rest := 'public, extensions, pg_temp';
+    else
+      rest := btrim(sp);
+    end if;
+    -- 새 목록 앞에 public 이 이미 있으므로 원래 값의 맨 앞 public 은 떼어 낸다
+    --   'public, extensions, pg_temp' → 'extensions, pg_temp'
+    --   'public'                     → ''
+    if rest like 'public,%' then
+      rest := btrim(substr(rest, 8));
+    elsif rest = 'public' then
+      rest := '';
+    end if;
+    if rest = '' then
+      new_path := 'beo_private, public';
+    else
+      new_path := 'beo_private, public, ' || rest;
+    end if;
+
     execute format('alter function public.%s set schema beo_private', fn);
     -- 원본 안에서 같은 이름을 부를 때 껍데기로 가지 않도록 검색경로를 고정
-    execute format('alter function beo_private.%s set search_path = beo_private, public', fn);
+    execute format('alter function beo_private.%s set search_path = %s', fn, new_path);
     execute format('revoke all on function beo_private.%s from public', fn);
-    raise notice 'moved + locked: %', fn;
+    if exists (select 1 from pg_roles where rolname = 'anon') then
+      execute format('revoke all on function beo_private.%s from anon', fn);
+    end if;
+    if exists (select 1 from pg_roles where rolname = 'authenticated') then
+      execute format('revoke all on function beo_private.%s from authenticated', fn);
+    end if;
+    raise notice 'moved + locked: %  (search_path = %)', fn, new_path;
   end loop;
+end $$;
+
+-- 6-2) beo_private 함수 전체(원본 4 + 가드 3) 권한 회수 -------------------------
+--   · 0단계에서 스키마 USAGE 를 이미 회수했지만(실제 DB 상태와 같다), 함수 EXECUTE 도
+--     명시적으로 회수해 둔다 — 나중에 스키마 USAGE 를 되살려도 함수가 바로 열리지 않게.
+--   · public 껍데기 4개와 beo_admin_check 는 여기서 건드리지 않는다.
+--     (2026-12-11 라이브 확인: anon 키로 public.relocation_admin 빈 키 호출 → 200
+--      {"ok":false,"error":"unauthorized"} — 즉 anon EXECUTE 는 살아 있어야 정상이다.)
+do $$
+declare r record;
+begin
+  for r in
+    select p.oid::regprocedure as sig
+      from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace
+     where ns.nspname = 'beo_private'
+  loop
+    execute format('revoke all on function %s from public', r.sig);
+    if exists (select 1 from pg_roles where rolname = 'anon') then
+      execute format('revoke all on function %s from anon', r.sig);
+    end if;
+    if exists (select 1 from pg_roles where rolname = 'authenticated') then
+      execute format('revoke all on function %s from authenticated', r.sig);
+    end if;
+  end loop;
+  raise notice 'beo_private 함수 EXECUTE 회수 완료 (public/anon/authenticated) — 스키마 USAGE 도 회수 상태';
 end $$;
 
 -- 7) 껍데기(wrapper) — public 이름은 그대로라 프론트엔드는 수정 불필요 ---------
@@ -343,6 +411,16 @@ commit;
 -- 4) 기록 확인(값은 IP 뿐, 고객정보 없음):
 --    select scope, ok, count(*) from beo_private.beo_admin_attempts
 --     group by 1,2 order by 3 desc;
+--
+-- 5) 권한 확인 — beo_private 안의 함수는 anon/authenticated 실행 불가여야 한다:
+--    select p.oid::regprocedure as fn, r.rolname,
+--           has_function_privilege(r.rolname, p.oid, 'EXECUTE') as can_exec
+--      from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace
+--      cross join (values ('anon'), ('authenticated')) as r(rolname)
+--     where ns.nspname = 'beo_private'
+--     order by 1, 2;                       → can_exec 전부 false
+--    같은 방식으로 public 껍데기는 anon = true 여야 한다(프론트가 쓰는 경로):
+--    select has_function_privilege('anon', 'public.relocation_admin(text,text,jsonb)', 'EXECUTE');  → true
 --
 -- 임계값 조정: update beo_private.beo_guard_config set max_fail_per_ip = 10;
 -- =============================================================================

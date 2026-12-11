@@ -1,8 +1,9 @@
 # Supabase 보안 패치 SQL — 실행용 (브랜치 `fix/supabase-security`)
 
 다닐 요청(`#dev #2045`)·대표 승인(`#2021`, `#2055`) 기준으로, 대시보드 SQL Editor 에서
-바로 실행할 수 있는 파일만 모았습니다. **`main` 은 건드리지 않았고, 서버·DB 는 아직 아무것도
-바뀌지 않았습니다.** 이 브랜치의 파일을 실행하는 사람이 실제 변경을 일으킵니다.
+바로 실행할 수 있는 파일만 모았습니다. **`main` 은 건드리지 않았습니다.** 이 파일들은
+2026-12-11 다닐이 실제 DB에 적용·라이브 검증했고(`#dev #2148`), 아래 '실제 DB 적용 상태'에
+적용 결과와 정본 차이를 정리해 두었습니다. 이 폴더는 그 적용분을 따라간 정본입니다.
 
 - 브랜치: `fix/supabase-security` (`main` `0273963` 에서 분기)
 - 작성: 레이첼 · 2026-12-11
@@ -14,8 +15,8 @@
 | 0 | `00_preflight.sql` | 없음 (읽기 전용 현황 점검) | ✅ | — |
 | 1 | `10_p1a_listing_lock.sql` | 익명 **목록 조회**(SELECT) 잠금 + 버킷 5MB·jpeg 제한 | ✅ (이미 실행됨) | 파일 하단 ROLLBACK |
 | 1-2 | `15_upload_scope_anon_insert.sql` | 익명 **업로드(INSERT)** 를 `listing-photos` 한 칸으로 축소 | ✅ (#2048 4항 답) | 파일 하단 ROLLBACK |
-| 2 | `20_admin_guard.sql` | 관리자 RPC 4개에 서버측 시도 제한(얇은 껍데기) + `beo_admin_check` | ✅ | `90_rollback_admin_guard.sql` |
-| 3 | `30_quote_admin.sql` | 없는 `quote_admin` 신설 (프론트 수정 0줄) | ✅ | `drop function public.quote_admin(text,text,jsonb);` |
+| 2 | `20_admin_guard.sql` | 관리자 RPC 4개에 서버측 시도 제한(얇은 껍데기) + `beo_admin_check` | ✅ (적용됨) | `90_rollback_admin_guard.sql` |
+| 3 | `30_quote_admin.sql` | 없는 `quote_admin` 신설 (프론트 수정 0줄) | ✅ (적용됨) | `drop function public.quote_admin(text,text,jsonb);` |
 | — | `90_rollback_admin_guard.sql` | 2번 되돌리기 (껍데기 제거 → 원본 public 복귀) | 비상시에만 | — |
 | 보류 | `11_p1b_quote_photos_bucket.sql` | 비공개 버킷 `quote-photos` + 서명 URL | ❌ **대표가 화면 볼 때** (Edge Function 배포 뒤) | public=true 복원 |
 
@@ -37,6 +38,20 @@ Edge Function(`edge/admin-photo-url`)이 배포되기 전에 실행하면 관리
   이미 좁혀져 있으면 아무것도 지우지 않고 "0건" 만 알립니다(안전).
 - 공홈 업로드 경로는 6개 파일 모두 `/object/listing-photos/…` 하나뿐이라(코드 확인) 축소해도
   화면 영향은 없습니다.
+
+## 실제 DB 적용 상태 (다닐 `#dev #2148`, 2026-12-11 실행·라이브 검증)
+
+적용 뒤 DB와 이 폴더의 정본을 대조해, 아래 2곳만 DB 쪽 보정이 있었고 이 브랜치에 반영했습니다.
+나머지(15·30)는 파일 그대로 적용되어 차이가 없습니다.
+
+| 파일 | DB 적용 결과 | 정본 반영 |
+| --- | --- | --- |
+| `15_upload_scope_anon_insert.sql` | `listing photos anon insert` = roles `{anon}` · with_check `bucket_id='listing-photos'` — 실행 전 정책(`{anon,authenticated}` + mime 3종 제한)을 파일 기준으로 정리 | 변경 없음 |
+| `20_admin_guard.sql` | ① 원본 4개 이동 시 search_path 를 `beo_private, public, extensions, pg_temp` 로 (원래 `public, extensions, pg_temp`) ② `beo_private` 스키마·함수군 `anon`/`authenticated` 실행 권한 회수 | 6번·6-2번 단계로 반영 |
+| `30_quote_admin.sql` | `quotes_table = relocation_quotes` 자동 탐색 · `public.quote_admin(text,text,jsonb)` 생성 | 변경 없음 |
+
+- 20번 6번 단계는 이제 search_path 를 **하드코딩하지 않고 원래 값을 읽어 보존**합니다(`beo_private, public` 앞에 붙임). DB마다 다른 확장 스키마에 수동으로 맞출 필요가 없습니다.
+- `public` 껍데기 4개와 `beo_admin_check` 는 **anon 실행 권한을 회수하지 않습니다.** 공홈·`admin.html` 이 publishable 키로 직접 부르는 정상 경로이고, 실제 DB에서도 anon EXECUTE 가 살아 있음을 확인했습니다(빈 키 호출 → 200 `{"ok":false,"error":"unauthorized"}`). 회수한 것은 `beo_private` 안쪽(이동한 원본·가드 함수)과 스키마 USAGE 입니다.
 
 ## 실행 뒤 확인
 
@@ -65,6 +80,9 @@ curl -s -o /dev/null -w '%{http_code}\n' -X POST "$SB/storage/v1/object/list/lis
 - SQL 은 PostgreSQL 파서(`pglast`) 문법 검사만 통과한 상태입니다. 이 환경에는 Postgres
   서버가 없어 실제 실행 검증은 못 했습니다. 각 파일이 `BEGIN … COMMIT` 한 덩어리라
   실패하면 부분 적용 없이 롤백됩니다.
+- 위 '실제 DB 적용 상태'의 2건은 **다닐이 DB에 먼저 적용하고 라이브 검증한 결과**를 이 브랜치에
+  되돌려 맞춘 것입니다(2026-12-11). 6번 단계는 이제 search_path 를 하드코딩하지 않고 원본 값을
+  읽어 보존하므로, 이 파일을 처음 실행해도 적용된 DB와 같은 상태가 됩니다.
 - 이 저장소는 공개 저장소입니다. 파일에 비밀 키(service_role)나 고객 정보는 넣지 않았고,
   `sb_publishable_…` 는 공홈 소스에 이미 들어 있는 공개용 키입니다. 작업이 끝나면 이 브랜치는
   지워도 됩니다(파일이 필요하면 로컬 `deliverables/` 에 원본이 있습니다).
