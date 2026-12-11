@@ -792,11 +792,11 @@
       </div>
       <!-- 등급별 실속 추천 — 등급과 규격을 한 번에 맞춘다 (2026-12-11) -->
       <div class="cost-picks" id="cost-picks" role="group" aria-label="등급별 실속 추천 규격">
-        <div class="cp-h"><b>실속 추천</b><span>짧은 변 2,400mm 이하 · 천장 원장 1장</span></div>
+        <div class="cp-h"><b>실속 추천</b><span>짧은 변 2,400mm 이하 · 표준 판재 1장</span></div>
         <div class="cp-row">
-          <button type="button" class="cp-b" data-cost-pick="ss"><b>슈퍼싱글</b><span>2,000 × 2,000</span><i>주력 표준</i></button>
-          <button type="button" class="cp-b" data-cost-pick="ssp"><b>슈퍼싱글 플러스</b><span>2,000 × 2,400</span><i>원장 1장 실속</i></button>
-          <button type="button" class="cp-b" data-cost-pick="double"><b>더블</b><span>2,400 × 3,000</span><i>할증 0% 최대</i></button>
+          <button type="button" class="cp-b" data-cost-pick="ss"><b>슈퍼싱글</b><span>2,000 × 2,000</span><i>표준</i></button>
+          <button type="button" class="cp-b" data-cost-pick="ssp"><b>슈퍼싱글 플러스</b><span>2,000 × 2,400</span><i>표준 플러스</i></button>
+          <button type="button" class="cp-b" data-cost-pick="double"><b>더블</b><span>2,400 × 3,000</span><i>표준 최대</i></button>
         </div>
         <p class="cp-note" id="cp-note" hidden></p>
       </div>
@@ -2115,7 +2115,7 @@
   renderShots();
 })();
 </script>
-<script src="assets/ps-pricing.js?v=20261209a"></script>
+<script src="assets/ps-pricing.js?v=20261212a"></script>
 <script src="assets/ps-regions.js?v=20261209a"></script>
 <script>
 /* =========================================================================
@@ -2304,11 +2304,8 @@
     if (parts.grow > 0) {
       rows.push('<li class="bp-sub-line"><span>최소 규격 대비 +' + man(parts.grow) + " (가로 +" + parts.wSteps * 10 + "cm · 세로 +" + parts.dSteps * 10 + "cm)</span><b>포함</b></li>");
     }
-    /* 천장 분할(원장 이음) 할증 — 부스 기본 정가에 들어 있는 금액과 이유를 같이 */
-    if (parts.ceilingSplit) {
-      rows.push('<li class="bp-sub-line is-split"><span>⚡ 천장 분할(원장 이음) 할증 +' + parts.splitPct + "% (짧은 변 " +
-        parts.shortSide.toLocaleString("ko-KR") + "mm)</span><b>+" + man(parts.splitFee) + " 포함</b></li>");
-    }
+    /* 천장 분할(원장 이음) — A안: 금액 내역에는 ‘할증·+%·+금액’ 줄을 넣지 않는다.
+       2,500mm 이상일 때 카드 아래 한 줄(표준 판재 안내)만 남긴다. */
     opts.forEach(function (o) {
       rows.push("<li><span>" + o.label + "</span><b>+" + won(o.amount) + "</b></li>");
     });
@@ -2414,8 +2411,8 @@
      2026-12-11 대표 지시. 금액은 ps-pricing.js 그대로(부스 기본 정가)로 계산해 칩에 적는다. */
   var COST_PICKS = [
     { id: "ss",     w: 2000, d: 2000, note: "표준" },
-    { id: "ssp",    w: 2000, d: 2400, note: "원장 1장" },
-    { id: "double", w: 2400, d: 3000, note: "할증 0%" }
+    { id: "ssp",    w: 2000, d: 2400, note: "표준 플러스" },
+    { id: "double", w: 2400, d: 3000, note: "표준 최대" }
   ];
   var COST_NAME = { ss: "슈퍼싱글", ssp: "슈퍼싱글 플러스", double: "더블" };
   function costPickOf(id){
@@ -2521,13 +2518,12 @@
     barTotalEl.textContent = won(total);
     barTotalEl.classList.remove("is-empty");
     if (barSubEl) {
-      var split = !!(parts && parts.ceilingSplit);
       var shipTx;
       if (!ship) shipTx = "지역을 고르면 운송비까지 반영됩니다 · 도서·산간 별도 협의";
       else if (!ship.add) shipTx = "수도권 운송 포함 · 도서·산간 별도 협의";
       else shipTx = ship.v + " 운송 +" + won(ship.add) + " · 도서·산간 별도 협의";
-      barSubEl.textContent = (split ? "⚡ 천장 분할 +" + parts.splitPct + "% 포함 · " : "") + shipTx;
-      barSubEl.classList.toggle("is-split", split);
+      barSubEl.textContent = shipTx;
+      barSubEl.classList.remove("is-split");
     }
   }
 

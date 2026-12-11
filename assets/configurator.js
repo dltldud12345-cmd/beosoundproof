@@ -62,13 +62,14 @@ const MODELS = [
    천장은 원장(2,400mm) 한 장으로 깝니다. 짧은 변이 그보다 길면 원장을 이어 붙여
    할증(10%부터 10cm마다 +1%p)이 붙으므로, 그 선 안에서 등급마다 가장 실속 있는
    규격을 원터치로 고르게 합니다. 금액은 지금 옵션과 무관한 **부스 기본 정가**입니다.
-     · 슈퍼싱글       2,000 × 2,000  (주력 표준 · 360만)
-     · 슈퍼싱글 플러스 2,000 × 2,400  (원장 1장 실속)
-     · 더블           2,400 × 3,000  (짧은 변 2,400 · 할증 0%에서 가장 넓은 규격 · 850만) */
+     · 슈퍼싱글       2,000 × 2,000  (표준 · 360만)
+     · 슈퍼싱글 플러스 2,000 × 2,400  (표준 플러스)
+     · 더블           2,400 × 3,000  (짧은 변 2,400 · 가장 넓은 표준 규격 · 850만)
+   2026-12-12 A안: 칩 노트는 ‘표준 / 표준 플러스 / 표준 최대’로만 적는다. */
 const COST_PICKS = [
-  { id:'ss',  w:2000, d:2000, note:'주력 표준' },
-  { id:'ssp', w:2000, d:2400, note:'원장 1장 실속' },
-  { id:'db',  w:2400, d:3000, note:'할증 0% 최대' }
+  { id:'ss',  w:2000, d:2000, note:'표준' },
+  { id:'ssp', w:2000, d:2400, note:'표준 플러스' },
+  { id:'db',  w:2400, d:3000, note:'표준 최대' }
 ];
 function costPickOf(id){ return COST_PICKS.find(p => p.id === id) || null; }
 function costPickPrice(p){
@@ -618,7 +619,7 @@ function buildPanel(){
         </div>
       </div>
       <div class="cost-picks" role="group" aria-label="등급별 실속 추천 규격">
-        <div class="cp-h"><b>실속 추천</b><span>짧은 변 2,400mm 이하 · 천장 원장 1장</span></div>
+        <div class="cp-h"><b>실속 추천</b><span>짧은 변 2,400mm 이하 · 표준 판재 1장</span></div>
         <div class="cp-row">
           ${COST_PICKS.map(c => `<button type="button" class="cp-b" data-cost-pick="${c.id}" aria-pressed="false">
             <b>${costPickGradeName(c)}</b>
@@ -1671,11 +1672,7 @@ function syncEstimate(){
   const nest = $('#estList');
   if (nest){
     const row = (label, amount, sub) => `<div class="est-row"><dt>${label}${sub ? `<span>${sub}</span>` : ''}</dt><dd>${amount === 0 ? '무료' : `${amount < 0 ? '−' : ''}${fmt(Math.abs(amount))}원`}</dd></div>`;
-    const sp = est.split;
     nest.innerHTML = row(`부스 기본 <b>${modelName()}</b>`, est.base, `${dimText()} mm · VAT 포함`)
-      + (sp.ceilingSplit
-          ? `<div class="est-row is-split"><dt>천장 분할(원장 이음) <span>짧은 변 ${fmt(sp.shortSide)}mm · +${sp.splitPct}%</span></dt><dd>+${fmt(sp.splitFee)}원 포함</dd></div>`
-          : '')
       + est.items.map(i => row(i.label, i.amount)).join('')
       + row(`운송 <b>${est.shipLabel}</b>`, est.ship, est.ship ? '' : '김포 출발 · 편도 기준')
       + `<div class="est-row total"><dt>합계 <span>부가세 포함</span></dt><dd>${won}</dd></div>`;
@@ -1688,7 +1685,6 @@ function syncEstimate(){
   const split = $('#footSplit');
   if (split){
     split.innerHTML = `부스 <b>${fmt(est.base)}</b>`
-      + (est.split.ceilingSplit ? ` · 천장 분할 +${est.split.splitPct}%` : '')
       + (est.optSum ? ` · 옵션 ${est.items.length}개 <b>${signedWon(est.optSum)}</b>` : ' · 옵션 없음')
       + ` · 운송 <b>${est.ship ? '+' + fmt(est.ship) : '무료'}</b>`;
   }
@@ -9896,7 +9892,7 @@ function labSplitPlanHTML(g){
     const total = kind === 'value' ? g.vTotal : g.aTotal;
     const pick = g.pick === kind;
     const cur = dims.w === state.w && dims.d === state.d;
-    const tag = kind === 'value' ? '가성비 안 · 분할 없음' : '넉넉한 안 · 분할 할증 포함';
+    const tag = kind === 'value' ? '가성비 안 · 분할 없음' : '넉넉한 안 · 천장 이음 포함';
     const act = cur
       ? '<span class="lsg-current">지금 적용 중</span>'
       : `<button type="button" class="lab-rec${pick ? '' : ' ghost'}" data-lab-plan="${dims.w},${dims.d}">이 안으로 적용 <span aria-hidden="true">${fmt(dims.w)} × ${fmt(dims.d)} →</span></button>`;
@@ -10000,7 +9996,7 @@ function labUpdateCard(){
   const cptDiff = estimateTotalAt(cpt.w, cpt.d) - curTotal;
   const cptMoney = cptDiff === 0 ? '' : (cptDiff > 0 ? ` · +${fmt(cptDiff)}원` : ` · −${fmt(Math.abs(cptDiff))}원`);
   const compactBlock = cptSame
-    ? '<p class="lab-compact-now">이 악기 기준 최소 실속 규격입니다 — 의자·동선 여유 포함 · 천장 할증 0%</p>'
+    ? '<p class="lab-compact-now">이 악기 기준 최소 실속 규격입니다 — 의자·동선 여유 포함 · 천장 표준 규격</p>'
     : `<button type="button" class="lab-rec ghost lab-compact" data-lab-compact="1">이 악기 최소 실속 규격으로 맞추기 <span aria-hidden="true">${fmt(cpt.w)} × ${fmt(cpt.d)}${cptMoney} →</span></button>`;
   const gaps = (lab.pos && sp.clear)
     ? `<div class="lab-gaps" aria-label="장비 기준 벽 여유">

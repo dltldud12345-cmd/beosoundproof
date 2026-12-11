@@ -590,12 +590,16 @@
   .msum .mi.net b{color:#17663C}
   .msum .mi.net.minus b{color:#8E2020}
   .msum .mcap{grid-column:1 / -1;font-size:10px;font-weight:700;color:var(--muted);line-height:1.4;margin-top:1px}
+  .msum .mexcl{font-style:normal;font-size:9.5px;font-weight:800;color:#8A6A1F;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .msum .mi.vat b{color:#8A6A1F}
   @media (max-width:560px){
     .msum{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px}
     .msum .mi b{font-size:13px}
   }
   .sedit-note{font-size:10.5px;font-weight:700;color:var(--muted);line-height:1.45}
+  .sedit-note.exp-hint{grid-column:1 / -1;margin-top:-4px}
+  .sedit-note.exp-hint b{color:#8A6A1F}
+  .sedit-note.exp-hint[hidden]{display:none}
   .sedit-save{width:100%;padding:12px;font-size:14px}
   @media (max-width:400px){
     .sedit{padding:13px;gap:9px}
@@ -1630,6 +1634,7 @@
         <label style="grid-column:span 2">잔금 (자동)<span class="calc" id="sd-balance">—</span></label>
         <label>일당 · 인건비 (원)<input id="sd-day" type="number" min="0" step="10000" inputmode="numeric" class="sedit-in" placeholder="예: 150000"></label>
         <label>기타 경비 (추가만)<input id="sd-expense" type="number" min="0" step="10000" inputmode="numeric" class="sedit-in" placeholder="용달·사다리"></label>
+        <div class="sedit-note exp-hint" id="sd-expense-hint"><span>＋ <b>용달·사다리</b> — 차 한 대 더 부른 날만 넣으세요. 트럭·유류·하이패스는 ⛽가 자동으로 넣습니다</span></div>
         <div class="fuel-mini" id="sd-fuel-box">
           <div class="fuel-line" id="sd-fuel-line">
             <span class="fk">⛽ 유류·하이패스</span>
@@ -1755,7 +1760,7 @@
 <datalist id="ps-region-list"></datalist>
 
 <!-- 부스 판매가 10cm 분할 단가 엔진 — 3D 시뮬레이터(configurator-beta)와 같은 파일 · 같은 함수 -->
-<script src="assets/ps-pricing.js?v=20261208m"></script>
+<script src="assets/ps-pricing.js?v=20261212a"></script>
 <script src="assets/ps-regions.js?v=20261209a"></script>
 <!-- 이전설치 참고가(타임트리 2026 중앙값) · 현장 날씨 예보 -->
 <script src="assets/beo-timetree.js?v=20261211"></script>
@@ -2636,6 +2641,9 @@
       if (kmTxt) kmTxt.textContent = EXP_FUEL_OFF ? "기타 경비만" : "";
       if (line) line.classList.add("off");
     }
+    /* ＋ 용달·사다리 힌트 — 칸이 비어 있을 때만 한 번 보여 준다(빈칸이 누락인지 해당 없음인지 구분) */
+    var hintEl = document.getElementById("sd-expense-hint");
+    if (hintEl) hintEl.hidden = !!expEl && String(expEl.value || "").trim() !== "";
     if (noteEl){
       if (EXP_FUEL_OFF){
         noteEl.innerHTML = "이 건은 유류·하이패스를 빼고 <b>기타 경비만</b> 순수익에서 뺍니다 — 다시 넣으려면 위 체크를 풀고 [주소로 다시 계산]";
@@ -5098,7 +5106,7 @@ function openContractModal(q){
   }
   /* 한 달 손익 — 매출 · 인건비(일당+경비) · 부가세 · 순수익 (일정 탭 상단 요약 바 하나로) */
   function monthSum(dated, ym){
-    var out = { sales: 0, vat: 0, bill: 0, cost: 0, salesN: 0, costN: 0, cash: 0, taxed: 0 };
+    var out = { sales: 0, vat: 0, bill: 0, cost: 0, salesN: 0, costN: 0, cash: 0, taxed: 0, exclN: 0, exclWon: 0 };
     dated.forEach(function(i){
       if (i.date.slice(0, 7) !== ym) return;
       var mm = moneyOf(i.q);
@@ -5118,16 +5126,19 @@ function openContractModal(q){
         var committed = cc.day !== "" || cc.expenseBase !== "" || (Number(mm.supply) || 0) > 0
           || ["deposit", "reserved", "done"].indexOf(stageOf(i.q)) >= 0;
         if (committed){ out.cost += cc.spend; out.costN++; }
+        else { out.exclN++; out.exclWon += cc.spend; }
       }
     });
     out.net = out.sales - out.cost;
     return out;
   }
   function monthSumHtml(sum, mm){
-    if (!sum.salesN && !sum.costN) return "";
+    if (!sum.salesN && !sum.costN && !sum.exclN) return "";
     return '<div class="msum">'
       + '<div class="mi"><span>' + mm + '월 매출 (공급가액)</span><b>' + won(sum.sales) + '</b></div>'
-      + '<div class="mi"><span>인건비 (일당·경비)</span><b>' + won(sum.cost) + '</b></div>'
+      + '<div class="mi"><span>인건비 (일당·경비)</span><b>' + won(sum.cost) + '</b>'
+        + (sum.exclN ? '<i class="mexcl" title="희망일만 있는 미확정 ' + sum.exclN + '건 (⛽ ' + won(sum.exclWon) + ')은 이번 달 합계에서 뺐습니다 — 건별 일정 줄에는 그대로 보입니다">미확정 ' + sum.exclN + '건 제외</i>' : '')
+      + '</div>'
       + '<div class="mi vat"><span>부가세</span><b>' + won(sum.vat) + '</b></div>'
       + '<div class="mi net' + (sum.net < 0 ? " minus" : "") + '"><span>순수익</span><b>' + profitText(sum.net) + '</b></div>'
       + '<div class="mcap">매출 = 공급가액 기준(부가세 제외) ' + sum.salesN + '건 · 순수익 = 매출 − 인건비 (일당·경비 ' + sum.costN + '건 · ⛽ 유류·하이패스 자동 포함, 희망일만 있는 미확정 건 제외)</div>'

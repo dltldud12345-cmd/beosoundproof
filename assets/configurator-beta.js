@@ -1882,11 +1882,7 @@ function syncEstimate(){
   const nest = $('#estList');
   if (nest){
     const row = (label, amount, sub) => `<div class="est-row"><dt>${label}${sub ? `<span>${sub}</span>` : ''}</dt><dd>${amount === 0 ? '무료' : `${amount < 0 ? '−' : ''}${fmt(Math.abs(amount))}원`}</dd></div>`;
-    const sp = est.split;
     nest.innerHTML = row(`부스 기본 <b>${modelName()}</b>`, est.base, `${dimText()} mm · VAT 포함`)
-      + (sp.ceilingSplit
-          ? `<div class="est-row is-split"><dt>천장 분할(원장 이음) <span>짧은 변 ${fmt(sp.shortSide)}mm · +${sp.splitPct}%</span></dt><dd>+${fmt(sp.splitFee)}원 포함</dd></div>`
-          : '')
       + est.items.map(i => row(i.label, i.amount)).join('')
       + row(`운송 <b>${est.shipLabel}</b>`, est.ship, est.ship ? '' : '김포 출발 · 편도 기준')
       + `<div class="est-row total"><dt>합계 <span>부가세 포함</span></dt><dd>${won}</dd></div>`;
@@ -1899,7 +1895,6 @@ function syncEstimate(){
   const split = $('#footSplit');
   if (split){
     split.innerHTML = `부스 <b>${fmt(est.base)}</b>`
-      + (est.split.ceilingSplit ? ` · 천장 분할 +${est.split.splitPct}%` : '')
       + (est.optSum ? ` · 옵션 ${est.items.length}개 <b>${signedWon(est.optSum)}</b>` : ' · 옵션 없음')
       + ` · 운송 <b>${est.ship ? '+' + fmt(est.ship) : '무료'}</b>`;
   }
@@ -10155,7 +10150,7 @@ function labSplitPlanHTML(g){
     const total = kind === 'value' ? g.vTotal : g.aTotal;
     const pick = g.pick === kind;
     const cur = dims.w === state.w && dims.d === state.d;
-    const tag = kind === 'value' ? '가성비 안 · 분할 없음' : '넉넉한 안 · 분할 할증 포함';
+    const tag = kind === 'value' ? '가성비 안 · 분할 없음' : '넉넉한 안 · 천장 이음 포함';
     const act = cur
       ? '<span class="lsg-current">지금 적용 중</span>'
       : `<button type="button" class="lab-rec${pick ? '' : ' ghost'}" data-lab-plan="${dims.w},${dims.d}">이 안으로 적용 <span aria-hidden="true">${fmt(dims.w)} × ${fmt(dims.d)} →</span></button>`;
