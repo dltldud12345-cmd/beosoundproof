@@ -413,6 +413,25 @@ input[type="range"]:active::-webkit-slider-thumb{border-color:var(--accent);tran
 input[type="range"]::-moz-range-track{height:3px;border-radius:2px;background:var(--cream-2)}
 input[type="range"]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#fff;border:1px solid #C9C1B2}
 .note{margin-top:9px;font-size:11px;line-height:1.6;color:var(--muted)}
+/* 등급별 실속 추천 — 짧은 변 2,400mm(원장 1장) 안에서 고르는 원터치 규격 (2026-12-11) */
+.cost-picks{margin-top:11px}
+.cp-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:6px}
+.cp-h b{font-size:11px;font-weight:800;letter-spacing:-.02em;color:var(--ink)}
+.cp-h span{font-size:9.5px;font-weight:700;color:var(--muted);letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cp-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.cp-b{
+  display:flex;flex-direction:column;gap:1px;min-width:0;padding:8px 8px 8px;
+  border-radius:11px;border:1px solid var(--line);background:#fff;text-align:left;
+  transition:border-color .16s var(--ease),background .16s,box-shadow .16s,transform .16s;
+}
+.cp-b b{font-size:10.5px;font-weight:800;letter-spacing:-.03em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cp-b span{font-size:11px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em;color:var(--accent-dark);white-space:nowrap}
+.cp-b i{font-style:normal;font-size:9px;font-weight:700;letter-spacing:-.02em;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cp-b:hover{border-color:#CFC7B8;transform:translateY(-1px)}
+.cp-b:active{transform:scale(.99)}
+.cp-b[aria-pressed="true"]{border-color:var(--accent);background:#FBF3F0;box-shadow:0 0 0 1px var(--accent) inset}
+.cp-b[aria-pressed="true"] span{color:var(--accent-dark)}
+.cp-b:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 /* 천장 분할 안내 — 2,400mm 원장 기준을 넘는 순간 규격 줄 바로 밑에서 이유와 할증률이 보인다 */
 .split-alert{
   margin-top:9px;padding:8px 10px 8px 11px;border-radius:10px;
@@ -1116,6 +1135,12 @@ body.fs-lock,html.fs-lock{overflow:hidden!important;overscroll-behavior:none;hei
 }
 .lab-size-reset:hover{border-color:#CFC7B8;color:#4A1219}
 .lab-size-note{margin:7px 0 0;font-size:10px;line-height:1.5;color:var(--muted);letter-spacing:-.01em;word-break:keep-all}
+/* 고객 실측 가이드 — "무엇을 재야 하나"를 한 줄로 (2026-12-11 대표 강조) */
+.lab-size-guide{margin:8px 0 0;padding:7px 9px;border-radius:8px;background:#F4EFE4;border:1px solid #E7DFCE;
+  font-size:10px;font-weight:800;line-height:1.5;color:#5A4A32;letter-spacing:-.02em;word-break:keep-all}
+/* 이 악기 기준 최소 실속 규격에 이미 맞춰져 있을 때의 한 줄 */
+.lab-compact-now{margin:8px 0 0;font-size:10px;font-weight:700;line-height:1.5;color:#2E6B5E;letter-spacing:-.01em;word-break:keep-all}
+.lab-rec.lab-compact{margin-top:8px}
 
 /* 배경 테마 */
 .lab-bg{margin-top:13px}

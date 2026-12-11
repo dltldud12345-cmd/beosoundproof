@@ -272,6 +272,25 @@
   .chips.grades > .chip.big{height:100%}
   .chips.grades > .chip.big > span{height:100%}
   .chips.sizes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  /* ---------- 등급별 실속 추천 — 짧은 변 2,400mm(원장 1장) 안에서 한 번에 (2026-12-11) ---------- */
+  .cost-picks{margin-top:12px}
+  .cost-picks .cp-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:7px}
+  .cost-picks .cp-h b{font-size:12.5px;font-weight:800;letter-spacing:-.02em;color:var(--ink)}
+  .cost-picks .cp-h span{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cp-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+  .cp-b{display:flex;flex-direction:column;gap:2px;min-width:0;padding:10px 10px 11px;border-radius:12px;
+    border:1px solid var(--line);background:#fff;text-align:left;cursor:pointer;
+    transition:border-color .15s,background .15s,box-shadow .15s,transform .15s}
+  .cp-b b{font-size:12px;font-weight:800;letter-spacing:-.03em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cp-b span{font-size:13.5px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em;color:var(--accent-d);white-space:nowrap}
+  .cp-b i{font-style:normal;font-size:10.5px;font-weight:700;letter-spacing:-.02em;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cp-b:hover{border-color:#C9C1B2;transform:translateY(-1px)}
+  .cp-b:active{transform:scale(.99)}
+  .cp-b[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-t);box-shadow:inset 0 0 0 1px var(--accent)}
+  .cp-b:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .cp-note{margin:8px 0 0;font-size:12px;font-weight:800;line-height:1.5;color:var(--accent-d);letter-spacing:-.01em}
+  .cp-note[hidden]{display:none}
+  @media (max-width:359px){.cp-row{grid-template-columns:1fr}}
   /* 설치 지역 — 운송 5구간(수도권 · 근거리 · 중거리 · 원거리 · 초원거리 / 제주·도서는 별도 협의) */
   /* 설치 지역 — 지역명 검색 (입력하면 운송 구간이 자동으로 골라진다) */
   .rq{margin:10px 0 2px;padding:11px 12px;border:1px solid rgba(201,164,90,.38);border-radius:12px;background:#FFFDF7}
@@ -731,6 +750,16 @@
           <input class="in" id="cd" inputmode="numeric" maxlength="4" placeholder="2000" aria-label="맞춤 규격 세로(mm)">
         </div>
         <div class="dim-lb"><span>가로 (mm)</span><span></span><span>세로 (mm)</span></div>
+      </div>
+      <!-- 등급별 실속 추천 — 등급과 규격을 한 번에 맞춘다 (2026-12-11) -->
+      <div class="cost-picks" id="cost-picks" role="group" aria-label="등급별 실속 추천 규격">
+        <div class="cp-h"><b>실속 추천</b><span>짧은 변 2,400mm 이하 · 천장 원장 1장</span></div>
+        <div class="cp-row">
+          <button type="button" class="cp-b" data-cost-pick="ss"><b>슈퍼싱글</b><span>2,000 × 2,000</span><i>주력 표준</i></button>
+          <button type="button" class="cp-b" data-cost-pick="ssp"><b>슈퍼싱글 플러스</b><span>2,000 × 2,400</span><i>원장 1장 실속</i></button>
+          <button type="button" class="cp-b" data-cost-pick="double"><b>더블</b><span>2,400 × 3,000</span><i>할증 0% 최대</i></button>
+        </div>
+        <p class="cp-note" id="cp-note" hidden></p>
       </div>
       <p class="hint">등급과 상관없이 어떤 규격이든 고르실 수 있습니다. 제작 가능한 최소 규격은 <b>가로 1,500 × 세로 1,800</b>입니다. 짧은 변이 1,500mm보다 짧거나 긴 변이 1,800mm보다 짧으면 만들지 않고, 방이 이보다 좁으면 부스를 세우기 어렵습니다. 높이는 바닥·천장 마감을 포함해 현장에 맞춰 정합니다.</p>
       <div class="subopt">
@@ -2172,6 +2201,7 @@
   }
 
   function render() {
+    paintCostPicks();
     var g = gradeKey();
     var sizeKey = checked("size");
     var anyCustom = sizeKey === "custom";
@@ -2273,6 +2303,7 @@
 
     setBar(total, parts, ship);
     paintRegionChips();
+    paintCostPicks();
   }
 
   /* --- 등급을 바꾸면 그 트림의 최소 규격으로 잠근다 --- */
@@ -2330,6 +2361,60 @@
     }
     render();
   }
+
+  /* ---------- 등급별 실속 추천 — 짧은 변 2,400mm(원장 1장) 안에서 등급+규격 원터치 ----------
+     2026-12-11 대표 지시. 금액은 ps-pricing.js 그대로(부스 기본 정가)로 계산해 칩에 적는다. */
+  var COST_PICKS = [
+    { id: "ss",     w: 2000, d: 2000, note: "주력 표준" },
+    { id: "ssp",    w: 2000, d: 2400, note: "원장 1장 실속" },
+    { id: "double", w: 2400, d: 3000, note: "할증 0% 최대" }
+  ];
+  var COST_NAME = { ss: "슈퍼싱글", ssp: "슈퍼싱글 플러스", double: "더블" };
+  function costPickOf(id){
+    for (var i = 0; i < COST_PICKS.length; i++) if (COST_PICKS[i].id === id) return COST_PICKS[i];
+    return null;
+  }
+  function paintCostPicks(){
+    var buttons = document.querySelectorAll("[data-cost-pick]");
+    for (var i = 0; i < buttons.length; i++){
+      var b = buttons[i];
+      var pick = costPickOf(b.getAttribute("data-cost-pick"));
+      if (!pick) continue;
+      var money = PS.price(GRADE_KEY[pick.id], pick.w, pick.d);
+      var noteEl = b.querySelector("i");
+      if (noteEl) noteEl.textContent = Math.round(money / 10000).toLocaleString("ko-KR") + "만 · " + pick.note;
+      var cur = dims();
+      var on = checked("grade") === pick.id && !!cur && cur.w === pick.w && cur.d === pick.d;
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    }
+  }
+  function applyCostPick(pick){
+    if (!pick) return;
+    var grade = document.querySelector('input[name="grade"][value="' + pick.id + '"]');
+    if (!grade) return;
+    grade.checked = true;
+    grade.dispatchEvent(new Event("change", { bubbles: true }));
+    var custom = document.querySelector('input[name="size"][value="custom"]');
+    if (custom){ custom.checked = true; custom.dispatchEvent(new Event("change", { bubbles: true })); }
+    if (cw) cw.value = String(pick.w);
+    if (cd) cd.value = String(pick.d);
+    render();
+    paintCostPicks();
+    var note = document.getElementById("cp-note");
+    if (note){
+      note.textContent = COST_NAME[pick.id] + " 실속 추천 " + pick.w.toLocaleString("ko-KR") + " × " + pick.d.toLocaleString("ko-KR") + "으로 맞췄습니다 · 짧은 변 2,400mm 이하(천장 원장 1장)";
+      note.hidden = false;
+    }
+  }
+  (function(){
+    var wrap = document.getElementById("cost-picks");
+    if (!wrap) return;
+    wrap.addEventListener("click", function(e){
+      var b = e.target && e.target.closest ? e.target.closest("[data-cost-pick]") : null;
+      if (!b) return;
+      applyCostPick(costPickOf(b.getAttribute("data-cost-pick")));
+    });
+  })();
 
   /* 어떤 클릭·입력에도 다시 계산 (기존 quote.html 핸들러 뒤에 붙는다) */
   var form = document.getElementById("q-form");

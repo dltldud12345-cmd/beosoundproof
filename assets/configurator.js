@@ -58,6 +58,27 @@ const MODELS = [
   { id:'db',  name:'더블',           w:2200, d:2400, tag:'고차음',   door:'4면 2중 · 도어 2짝', use:'그랜드피아노 · 큰 금관악기(트롬본 등) · 24시간 심야 연주 · 전문 스튜디오' }
 ];
 
+/* ---- 등급별 '실속 추천' 규격 — 2026-12-11 대표 지시 ----------------------------
+   천장은 원장(2,400mm) 한 장으로 깝니다. 짧은 변이 그보다 길면 원장을 이어 붙여
+   할증(10%부터 10cm마다 +1%p)이 붙으므로, 그 선 안에서 등급마다 가장 실속 있는
+   규격을 원터치로 고르게 합니다. 금액은 지금 옵션과 무관한 **부스 기본 정가**입니다.
+     · 슈퍼싱글       2,000 × 2,000  (주력 표준 · 360만)
+     · 슈퍼싱글 플러스 2,000 × 2,400  (원장 1장 실속)
+     · 더블           2,400 × 3,000  (짧은 변 2,400 · 할증 0%에서 가장 넓은 규격 · 850만) */
+const COST_PICKS = [
+  { id:'ss',  w:2000, d:2000, note:'주력 표준' },
+  { id:'ssp', w:2000, d:2400, note:'원장 1장 실속' },
+  { id:'db',  w:2400, d:3000, note:'할증 0% 최대' }
+];
+function costPickOf(id){ return COST_PICKS.find(p => p.id === id) || null; }
+function costPickPrice(p){
+  return boothBasePrice(GRADE_KEY[p.id] || 'value', { w: p.w, d: p.d });
+}
+function costPickGradeName(p){
+  const m = MODELS.find(x => x.id === p.id);
+  return m ? m.name : '';
+}
+
 /* 색은 여기에 한 줄만 추가하면 패널·3D·사양 요약에 동시에 반영됩니다.
    아트보드 = 실제 멜란지 흡음 펠트 견본 / 라인타공 = RG-LT3203 8종 */
 /* 아트보드 5종 — 수급되는 핵심 단색·뉴트럴만 남깁니다 (주문재 색상은 정리) */
@@ -596,6 +617,16 @@ function buildPanel(){
           <span class="vl"><b id="vlD">${fmt(state.d)}</b><span> mm</span></span>
         </div>
       </div>
+      <div class="cost-picks" role="group" aria-label="등급별 실속 추천 규격">
+        <div class="cp-h"><b>실속 추천</b><span>짧은 변 2,400mm 이하 · 천장 원장 1장</span></div>
+        <div class="cp-row">
+          ${COST_PICKS.map(c => `<button type="button" class="cp-b" data-cost-pick="${c.id}" aria-pressed="false">
+            <b>${costPickGradeName(c)}</b>
+            <span>${fmt(c.w)} × ${fmt(c.d)}</span>
+            <i>${fmt(Math.round(costPickPrice(c) / 10000))}만 · ${c.note}</i>
+          </button>`).join('')}
+        </div>
+      </div>
       <p class="split-alert" id="splitAlert" hidden></p>
       <p class="note lab-inner-note" id="innerNote"></p>
       <p class="note" id="sizeNote"></p>
@@ -869,6 +900,22 @@ function onShipQuery(e){
 }
 
 function onPanelClick(e){
+  /* ---- 실속 추천 (등급별 원장 1장 규격) — 2026-12-11 ----------------------------
+     등급과 규격을 한 번에 맞춥니다. 등급을 바꾸면 벽 두께·도어 수가 달라져 내경도
+     함께 움직이므로 3D 와 판정 카드가 같이 갱신됩니다. */
+  const cp = e.target.closest('[data-cost-pick]');
+  if (cp){
+    const pick = costPickOf(cp.dataset.costPick);
+    if (pick){
+      state.model = pick.id;
+      state.w = pick.w; state.d = pick.d;
+      if (pick.id !== 'db') state.floorvib = false;
+      guardRailU(true);
+      syncUI(); rebuild();
+      showToast(`${costPickGradeName(pick)} 실속 추천 ${fmt(pick.w)} × ${fmt(pick.d)} · ${fmt(Math.round(costPickPrice(pick) / 10000))}만 원`);
+    }
+    return;
+  }
   /* ---- 트림 (등급) ---- */
   const gr = e.target.closest('[data-grade]');
   if (gr){
@@ -1340,6 +1387,13 @@ function syncUI(){
     const p = PRESETS.find(x => x.id === b.dataset.preset);
     const on = p && Object.keys(p.set).every(k => state[k] === p.set[k]);
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  /* 실속 추천 칩 — 지금 등급·규격이 그 칩과 정확히 같을 때만 켜짐 */
+  panel.querySelectorAll('[data-cost-pick]').forEach(b => {
+    const p = costPickOf(b.dataset.costPick);
+    const on = !!(p && state.model === p.id && state.w === p.w && state.d === p.d);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.classList.toggle('on', on);
   });
   const swAc = $('#swAc');
   if (swAc) swAc.setAttribute('aria-checked', state.ac ? 'true' : 'false');
@@ -7193,6 +7247,17 @@ const LAB_INST = [
     seatedNote:'건반 앞 의자에 앉은 자세'
   },
   {
+    /* 베이비그랜드 — 2026-12-11 대표 지시
+       실물 기준 1,500(가로) × 1,550(건반 끝~꼬리) · 높이 약 1,000. 건반이 문 쪽,
+       꼬리가 뒤벽을 향합니다. solid 는 몸통 + 건반 앞 의자까지(뒤벽 기준 mm).
+       need 는 의자 뒤에 일어설 동선 220mm 까지 본 값입니다. */
+    id:'babygrand', name:'베이비그랜드', sub:'그랜드 피아노 · 의자',
+    need:{ w:1750, d:2200 }, ideal:{ w:1950, d:2400 },
+    solid:{ w:1500, d:2000, cx:0, cz:1000 },
+    size:{ w:1500, d:1550, minW:1200, maxW:2100, minD:1200, maxD:2100 },
+    seatedNote:'건반 앞 의자에 앉은 자세'
+  },
+  {
     id:'sax', name:'색소폰', sub:'연주 공간 · 악기 스탠드',
     need:{ w:1200, d:1300 }, ideal:{ w:1450, d:1600 },
     solid:{ w:880, d:760, cx:-110, cz:475 },
@@ -7215,7 +7280,7 @@ const LAB_INST = [
     seatedNote:'드럼 의자에 앉아 스틱으로 연주하는 자세'
   }
 ];
-const LAB_SITTING = new Set(['digital', 'upright', 'desk', 'drum']);
+const LAB_SITTING = new Set(['digital', 'upright', 'babygrand', 'desk', 'drum']);
 
 function labBaseInst(){ return LAB_INST.find(p => p.id === lab.inst) || LAB_INST[0]; }
 /* 사용자가 넣은 규격(없으면 프리셋 기본값). vocal·sax 는 규격 입력이 없습니다. */
@@ -7815,6 +7880,104 @@ function buildUpright(g, backZ, W){
   return {
     stand: { x: Math.min(0.56, W / 2 - 0.24), z: bz + 0.20, rot: Math.PI },
     seat:  { x: 0, z: bz, rot: Math.PI, h: 0.455 }
+  };
+}
+
+/* 베이비그랜드 — 건반이 문 쪽, 꼬리가 뒤벽. 뚜껑은 닫은 상태(작은 방에서 실제 쓰는 모습).
+   2026-12-11 대표 지시. 몸통은 위에서 본 그랜드 실루엣(베이스 쪽 긴 곡선 · 트레블 쪽 직선)을
+   그대로 눌러 세우고, 다리 3개 · 건반 · 악보대 · 페달 · 의자를 한 벌로 세웁니다.
+   실측 규격(가로 × 깊이)을 넣으면 몸통만 그만큼 늘고, 의자는 건반 앞에 붙어 함께 밀립니다. */
+function buildBabyGrand(g, backZ, W){
+  const M = {
+    body:  labStd('#1D1A17', { roughness: 0.24, metalness: 0.08 }),
+    lid:   labStd('#23201C', { roughness: 0.17, metalness: 0.10 }),
+    brass: labMetal(LAB_PAL.brass, 0.28, 0.95),
+    cushion: labStd(LAB_PAL.wine, { roughness: 0.85 }),
+    wood:  labMetal('#3A342E', 0.45, 0.5),
+    sheet: labStd('#FBF8F1', { roughness: 0.9 })
+  };
+  const sz = labSizeOf('babygrand') || { w: 1500, d: 1550 };
+  const kx = sz.w / 1500, kz = sz.d / 1550;
+  const dM = sz.d / 1000;
+  const grp = new THREE.Group();
+  g.add(grp);
+  /* 건반이 앞(+z), 꼬리가 뒤벽 — 몸통은 이 그룹에서 −z 로 1,550mm 뻗습니다 */
+  const dev = new THREE.Group();
+  dev.position.set(0, 0, backZ + dM);
+  dev.scale.set(kx, 1, kz);
+  grp.add(dev);
+
+  const W2 = 0.75, DD = 1.55, H = 0.32;      // 기준 1,500 × 1,550 · 몸통 높이
+  /* 위에서 본 실루엣 — 앞(건반) 쪽 직선, 트레블(오른) 쪽 직선, 꼬리로 좁아지는 곡선 */
+  const outline = () => {
+    const s = new THREE.Shape();
+    s.moveTo(-W2, 0);
+    s.lineTo(W2, 0);
+    s.lineTo(W2, DD * 0.52);
+    s.bezierCurveTo(W2, DD * 0.83, W2 * 0.70, DD, W2 * 0.10, DD);
+    s.bezierCurveTo(-W2 * 0.80, DD, -W2, DD * 0.72, -W2, DD * 0.46);
+    s.lineTo(-W2, 0);
+    return s;
+  };
+  const caseGeo = new THREE.ExtrudeGeometry(outline(), {
+    depth: H, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.008, bevelSegments: 1, curveSegments: 20
+  });
+  const caseMesh = new THREE.Mesh(caseGeo, M.body);
+  caseMesh.rotation.x = -Math.PI / 2;          // (x, y, z) → (x, z, −y): shape 의 +y 가 뒤벽 쪽
+  caseMesh.position.y = 0.66;                  // 다리 0.66 + 몸통 0.32 ≈ 0.98
+  caseMesh.castShadow = true; caseMesh.receiveShadow = true;
+  dev.add(caseMesh);
+  /* 뚜껑 — 닫힌 상태. 몸통 위에 한 장 더 얹혀 림 테두리가 보입니다 */
+  const lidGeo = new THREE.ExtrudeGeometry(outline(), {
+    depth: 0.022, bevelEnabled: true, bevelSize: 0.004, bevelThickness: 0.004, bevelSegments: 1, curveSegments: 20
+  });
+  const lid = new THREE.Mesh(lidGeo, M.lid);
+  lid.rotation.x = -Math.PI / 2;
+  lid.position.y = H + 0.66;
+  lid.castShadow = true;
+  dev.add(lid);
+
+  /* 건반부 — 몸통 앞으로 190mm 나온 건반 베드(그랜드의 특징) */
+  dev.add(labBox(1.34, 0.095, 0.22, M.body, 0, 0.66, 0.095));
+  dev.add(labBox(1.34, 0.045, 0.035, M.body, 0, 0.655, 0.215));
+  const keys = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.26, 0.155),
+    new THREE.MeshStandardMaterial({ map: labKeysTex(), roughness: 0.55 })
+  );
+  keys.rotation.x = -Math.PI / 2;
+  keys.position.set(0, 0.7095, 0.09);
+  dev.add(keys);
+  /* 건반 양옆 첵 블록 */
+  [-1, 1].forEach(s => dev.add(labBox(0.07, 0.075, 0.22, M.body, s * 0.635, 0.75, 0.095)));
+  /* 악보대 · 악보 */
+  const desk = labBox(0.92, 0.02, 0.30, M.body, 0, 0.87, 0.02);
+  desk.rotation.x = -0.22;
+  dev.add(desk);
+  const sheet = labBox(0.82, 0.006, 0.24, M.sheet, 0, 0.888, 0.028);
+  sheet.rotation.x = -0.22;
+  dev.add(sheet);
+  /* 페달 라이어 · 페달 3 */
+  dev.add(labBox(0.07, 0.44, 0.07, M.body, 0, 0.44, 0.16));
+  [-0.07, 0, 0.07].forEach(dx => dev.add(labBox(0.05, 0.016, 0.14, M.brass, dx, 0.20, 0.22)));
+  /* 다리 3개 + 바퀴 — 앞 2 · 꼬리 1 */
+  const leg = (x, z) => {
+    dev.add(labCyl(0.052, 0.038, 0.60, M.body, x, 0.36, z));
+    dev.add(labCyl(0.028, 0.028, 0.06, M.brass, x, 0.03, z));
+  };
+  leg(-0.585, 0.055);
+  leg(0.585, 0.055);
+  leg(0.06, -DD + 0.20);
+
+  /* 의자 — 건반 앞에 바짝. 깊은 피아노면 뒤로 같이 밀립니다 */
+  const bz = backZ + dM + 0.26;
+  grp.add(labBox(0.48, 0.06, 0.34, M.cushion, 0, 0.465, bz));
+  grp.add(labBox(0.44, 0.035, 0.30, M.wood, 0, 0.42, bz));
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sZ]) => {
+    grp.add(labBox(0.032, 0.42, 0.032, M.wood, sx * 0.20, 0.21, bz + sZ * 0.13));
+  });
+  return {
+    stand: { x: Math.min(0.62, W / 2 - 0.26), z: bz + 0.22, rot: Math.PI },
+    seat:  { x: 0, z: bz, rot: Math.PI, h: 0.49 }
   };
 }
 
@@ -8687,6 +8850,7 @@ function labBuild(){
   if (id === 'vocal') anchors = buildVocal(inner, backZ, W, lab.h / 100);
   else if (id === 'digital') anchors = buildDigitalPiano(inner, backZ, W);
   else if (id === 'upright') anchors = buildUpright(inner, backZ, W);
+  else if (id === 'babygrand') anchors = buildBabyGrand(inner, backZ, W);
   else if (id === 'sax') anchors = buildSaxSet(inner, backZ, W);
   else if (id === 'drum') anchors = buildDrumKit(inner, backZ, W);
   else anchors = buildDesk(inner, backZ);
@@ -8853,6 +9017,37 @@ function labValueOuter(outer){
   if (Math.min(w, d) <= LIM) return { w, d };
   if (w <= d) w = LIM; else d = LIM;
   return fitDims(w, d);
+}
+
+/* 이 악기 최소 실속 규격 — 2026-12-11 대표 지시
+   "의자·동선 여유를 지키면서도 천장 할증 0%(2,400mm 이하) & 등급 최소 규격 이상을 만족하는
+    가장 경제적인 외경"을 한 번에 계산합니다.
+     · 출발점: 필요 공간(need = 장비 + 의자·동선 여유)을 담는 가장 작은 외경
+     · 등급 최소 규격(슬라이더 하한) 아래로는 내려가지 않음
+     · 짧은 변이 원장 2,400mm 를 넘으면 장비가 그 안에 들어가는 경우에만 2,400mm 로 줄임 */
+function labCompactOuter(){
+  const p = labPreset();
+  const base = labOuterFor({ w: p.need.w, d: p.need.d });
+  let o = fitDims(base.w, base.d);
+  if (Math.min(o.w, o.d) > PSP.SPLIT_LIMIT){
+    const v = labValueOuter(o);
+    const st = labStatusFor(v);
+    if (st === 'roomy' || st === 'ok') o = fitDims(v.w, v.d);
+  }
+  return o;
+}
+/* 고객 실측 치수 기준으로 최소 실속 규격에 바로 맞춥니다 — 3D·금액·판정이 함께 갱신 */
+function labApplyCompact(){
+  if (!lab.on) return;
+  const tgt = labCompactOuter();
+  const done = () => {
+    labUpdateCard();
+    showToast('실측 치수 기준 최소 여유 규격입니다 · 계약 전 줄자로 한 번 더 확인해 주세요', 4200);
+  };
+  if (tgt.w === state.w && tgt.d === state.d){ done(); return; }
+  state.w = tgt.w; state.d = tgt.d;
+  syncUI(); rebuild();
+  setTimeout(done, 90);
 }
 
 /* 추천 가드 — 두 안(가성비·넉넉)의 규격·판정·예상 금액·차액과 기본 추천을 돌려줍니다.
@@ -9349,6 +9544,7 @@ function labInstIcon(id){
     vocal: '<path d="M12 3v9a3 3 0 0 0 6 0V4"/><path d="M9 18h9"/><path d="M13.5 12v6"/>',
     digital: '<rect x="3" y="8" width="18" height="6" rx="1.5"/><path d="M6 8v6M10 8v6M14 8v6M18 8v6"/><path d="M7 18h10"/>',
     upright: '<rect x="3" y="4" width="18" height="11" rx="1.5"/><path d="M3 15h18"/><path d="M7 15v5M17 15v5"/><path d="M9 11h6"/>',
+    babygrand: '<path d="M4.5 4h9C16.9 4 20 7.1 20 10.5V15c0 2.2-1.8 4-4 4H4.5z"/><path d="M4.5 15h11.5"/><path d="M6.5 15v4M9.5 15v4M12.5 15v4"/>',
     sax: '<path d="M16 3h3l-1 4"/><path d="M17 6c2 4 1 8-2 10s-6 1-6-2 2-4 4-4"/><path d="M9 14c0 3 1 5 3 5 3 0 4-2 4-4"/>',
     desk: '<rect x="3" y="6" width="18" height="9" rx="1.5"/><path d="M8 15v4M16 15v4"/><path d="M3 19h18"/>',
     drum: '<ellipse cx="12" cy="8.4" rx="6.4" ry="2.6"/><path d="M5.6 8.4v5.2c0 1.4 2.9 2.6 6.4 2.6s6.4-1.2 6.4-2.6V8.4"/><path d="M7.4 3.9l2.1 3.5M16.6 3.9l-2.1 3.5"/>'
@@ -9389,6 +9585,7 @@ function labSectionHTML(){
             <label><span>깊이</span><input type="number" id="labSizeD" inputmode="numeric" step="10" aria-label="장비 깊이(mm)"><em>mm</em></label>
             <button type="button" class="lab-size-reset" data-lab-size-reset>기본값</button>
           </div>
+          <p class="lab-size-guide">뚜껑 닫은 가장 넓은 가로 × 건반 끝~꼬리 끝 깊이 (의자·문 여유는 자동 계산)</p>
           <p class="lab-size-note" id="labSizeNote">피아노·책상 실물 크기를 넣으면 3D 크기와 여유 판정이 바로 바뀝니다.</p>
         </div>
 
@@ -9429,7 +9626,9 @@ function labSectionHTML(){
    더블(4면 2중) 등급을 권하고, 버튼 한 번으로 등급과 필요한 규격을 바로 맞춥니다.
    · LAB_LOUD 에 한 줄만 추가하면 같은 안내가 그 악기에도 붙습니다. */
 const LAB_LOUD = {
-  drum: { icon:'🥁', name:'드럼' }
+  drum: { icon:'🥁', name:'드럼', why:'진동·음량이 커서' },
+  /* 베이비그랜드도 4면 2중(더블)을 권합니다 — 저음이 깊고 음량이 커서 (2026-12-11) */
+  babygrand: { icon:'🎹', name:'베이비그랜드', why:'저음이 깊고 음량이 커서' }
 };
 /* 더블을 권할 때 최소 외경(한 변 mm) — 드럼이 실제로 들어가는 선 */
 const LAB_GRADE_MIN_MM = 2000;
@@ -9445,11 +9644,17 @@ function labGradeAdvice(){
   return { loud, grade: LAB_GRADE_NAME[state.model] || '슈퍼싱글', blocked: sp.status === 'blocked' };
 }
 
-/* [더블로 맞추기] 목표 규격 — 더블 표준(2,200 × 2,400)을 기본으로 하고,
-   지금 규격이 더 널으면 그대로 둡니다(작게 줄이지 않음). */
+/* [더블로 맞추기] 목표 규격 — 2026-12-11부터 악기 필요 공간으로 계산합니다:
+   더블 표준(2,200 × 2,400)에 들어가는 악기는 그대로, 더 큰 악기(베이비그랜드)는
+   실제로 들어가는 외경으로 잡습니다. 지금 규격이 더 널으면 줄이지 않습니다. */
 function labDoubleTarget(){
-  const std = MODELS.find(m => m.id === 'db') || { w: 2200, d: 2400 };
-  return { w: Math.max(std.w, state.w), d: Math.max(std.d, state.d) };
+  /* 이 악기가 실제로 들어가는 더블 외경 — 더블은 4면 2중이라 벽이 440mm 들어오므로
+     필요 공간 + 440 을 100 단위로 올려 잡습니다. (2026-12-11 베이비그랜드 —
+     2,200 × 2,400 표준으로는 피아노가 들어가지 않아 버튼 숫자가 어긋났습니다) */
+  const p = labPreset();
+  const up = v => Math.ceil((v + 50) / 100) * 100;
+  const need = { w: Math.max(2200, up(p.need.w + 440)), d: Math.max(2400, up(p.need.d + 440)) };
+  return { w: Math.max(need.w, state.w), d: Math.max(need.d, state.d) };
 }
 
 function labRenderGrade(){
@@ -9473,7 +9678,7 @@ function labRenderGrade(){
       <span class="lg-ico" aria-hidden="true">${adv.loud.icon}</span>
       <div class="lg-tx">
         <b>더블 등급을 추천드려요</b>
-        <p><b>${adv.loud.name}</b>${josa(adv.loud.name, '은', '는')} 진동·음량이 커서 ${adv.grade}에서는 차음이 부족할 수 있어요. 확실한 방음을 위해 <b>더블(4면 2중)</b> 등급을 추천드려요!</p>
+        <p><b>${adv.loud.name}</b>${josa(adv.loud.name, '은', '는')} ${adv.loud.why || '진동·음량이 커서'} ${adv.grade}에서는 차음이 부족할 수 있어요. 확실한 방음을 위해 <b>더블(4면 2중)</b> 등급을 추천드려요!</p>
       </div>
     </div>
     ${adv.blocked ? `<p class="lg-narrow">공간이 좁아 ${adv.loud.name} 배치가 어려워요 — 외경 ${fmt(wide.w)} × ${fmt(wide.d)}으로 넓히면 들어갑니다.</p>` : ''}
@@ -9634,6 +9839,14 @@ function labUpdateCard(){
         ? `<button type="button" class="lab-rec ghost" data-lab-rec="ideal">여유 있게: 외경 ${fmt(idealOuter.w)} × ${fmt(idealOuter.d)}으로 키우기 <span aria-hidden="true">${upDiff(idealOuter.w, idealOuter.d) ? `<em>${upDiff(idealOuter.w, idealOuter.d)}</em> →` : ''}</span></button>`
         : ''));
   const planBlock = guard ? labSplitPlanHTML(guard) : '';
+  /* 이 악기 최소 실속 규격 — 지금 규격이 정답과 다를 때만 버튼으로 (2026-12-11 대표 지시) */
+  const cpt = labCompactOuter();
+  const cptSame = cpt.w === state.w && cpt.d === state.d;
+  const cptDiff = estimateTotalAt(cpt.w, cpt.d) - curTotal;
+  const cptMoney = cptDiff === 0 ? '' : (cptDiff > 0 ? ` · +${fmt(cptDiff)}원` : ` · −${fmt(Math.abs(cptDiff))}원`);
+  const compactBlock = cptSame
+    ? '<p class="lab-compact-now">이 악기 기준 최소 실속 규격입니다 — 의자·동선 여유 포함 · 천장 할증 0%</p>'
+    : `<button type="button" class="lab-rec ghost lab-compact" data-lab-compact="1">이 악기 최소 실속 규격으로 맞추기 <span aria-hidden="true">${fmt(cpt.w)} × ${fmt(cpt.d)}${cptMoney} →</span></button>`;
   const gaps = (lab.pos && sp.clear)
     ? `<div class="lab-gaps" aria-label="장비 기준 벽 여유">
         <span>앞 <b>${labFmtGap(sp.clear.front)}</b></span>
@@ -9658,6 +9871,7 @@ function labUpdateCard(){
     ${sp.status === 'blocked' ? '' : `<p class="lab-free">배치 기준 실제 남는 바닥 <b>${sp.freeArea.toFixed(2)}㎡</b> · 여유 ${sp.freePct}%</p>`}
     ${planBlock}
     ${recBtn}
+    ${compactBlock}
   `;
   const hud = $('#labHud');
   if (hud){
@@ -10015,6 +10229,8 @@ function initUnifiedUI(){
     if (inst){ labEnter(inst.dataset.labInst); labScrollIfTight(); return; }
     const rec = e.target.closest('[data-lab-rec]');
     if (rec){ labApplyRecommend(rec.dataset.labRec); return; }
+    /* 이 악기 최소 실속 규격으로 맞추기 — 2026-12-11 */
+    if (e.target.closest('[data-lab-compact]')){ labApplyCompact(); return; }
     /* 천장 원장 가드 — 두 안 중 하나로 바로 적용 */
     const plan = e.target.closest('[data-lab-plan]');
     if (plan){ labApplyPlan(plan.dataset.labPlan); return; }
