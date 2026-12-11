@@ -2243,7 +2243,11 @@ function makeTex(cv, { rep = [1,1], srgb = true, aniso = true } = {}){
 /* 높이(그레이스케일) 캔버스 → 노멀맵.
    범프만으로는 광원이 움직여도 결이 죽어 있어, 실제 자재처럼 빛의 방향에 따라
    펠트 파일·원목 결이 살아나도록 RGB 노멀맵을 만들어 PBR 재질에 물립니다. */
-function normalFromHeight(cv, strength = 2.6, size = 512){
+/* 노멀맵 해상도 — 터치 기기는 256px (2026-12-11 1단계 모바일 초기 로딩).
+   펠트·원목 결은 저주파라 512² 와 육안 차이가 없고(같은 화면 픽셀 비교 max 6/255),
+   픽셀 수가 1/4 이라 세 장을 만드는 시간이 110ms → 91ms 로 줄었습니다. */
+function normalFromHeight(cv, strength = 2.6, size = 0){
+  size = size || (isTouchDevice() ? 256 : 512);
   const S = size;
   const c0 = cv2d(S, S);
   const g0 = c0.getContext('2d', { willReadFrequently: true });
@@ -6990,7 +6994,10 @@ function onResize(){
     sizeReflRT();
     fitCamera(true);
     sizeReady = true;
-    invalidate(2);
+    /* 부스가 서기 전에는 그리지 않습니다 (2026-12-11 1단계). 예전에는 첫 프레임이 배경만 있는
+       빈 스튜디오로 나가 로딩 포스터가 먼저 걷혔고, 그 프레임의 반사 패스까지 그렸습니다.
+       지금은 rebuild() 끝의 invalidate 가 부스가 선 첫 프레임을 그립니다. */
+    if (booth) invalidate(2);
   });
 }
 
@@ -7120,6 +7127,11 @@ let reflEnabled = true;      /* ?refl=0 으로 끌 수 있습니다 (성능·취
 let reflTick = 0;
 function reflectionOn(){
   if (!reflEnabled || !reflRT || !parts.cyclorama) return false;
+  /* 첫 프레임 전에는 반사 패스를 그리지 않습니다 (2026-12-11 1단계 모바일 초기 로딩).
+     반사는 같은 장면을 뒤집어 한 번 더 그리는 패스라 한 프레임 부하를 거의 2배로 만듭니다.
+     고객이 3D 를 처음 보는 순간(포스터가 걷히는 프레임)에는 빼고, 첫 프레임이 뜬 다음
+     프레임부터 그립니다 — 반사가 화면에 나타나는 시점 차이는 한 프레임(≈16ms)입니다. */
+  if (firstFrame) return false;
   /* 기기가 버벅여 해상도를 내린 상태면 반사는 끕니다 (프레임 우선) */
   if (renderScale < 0.85) return false;
   if (state.view === 'photo' || state.view === 'photo-out') return false;
@@ -7243,7 +7255,10 @@ function frame(nowT){
     onResize();
     if (performance.now() - bootAt > 8000) sizeReady = true;
   }
-  if (firstFrame && renderer && sizeReady){
+  if (firstFrame && renderer && sizeReady && (booth || performance.now() - bootAt > 8000)){
+    /* 포스터는 부스가 실제로 선 다음(booth)에 걷습니다 (2026-12-11 1단계).
+       예전에는 배경만 있는 빈 스튜디오 프레임에서 포스터가 걷혀, 폰에서 부스가 나중에
+       툭 튀어나오는 장면이 보였습니다. 8초를 넘기면(예외·느린 기기) 그냥 보여 줍니다. */
     firstFrame = false;
     const l = $('#stageLoad');
     if (l) l.classList.add('off');
@@ -10421,6 +10436,29 @@ function nextPaint(){
   return new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res)));
 }
 
+/* 셰이더 예열 (2026-12-11 1단계 모바일 초기 로딩).
+   부스를 세우면 재질 종류가 100가지가 넘어 프로그램이 36개 넘게 컴파일됩니다. 그동안
+   메인 스레드가 멈추면 첫 프레임이 늦게 뜨고 포스터가 오래 남습니다. KHR_parallel_shader_compile
+   이 있는 기기는 병렬 컴파일로 메인 스레드 막힘 없이 미리 올리고, 없는 기기는 지금과 같은
+   동기 컴파일로 떨어집니다(결과는 같고 순서만 앞당김). 2.5초를 넘기면 그만 기다리고
+   첫 프레임으로 넘어갑니다 — 느린 기기에서 로딩 화면에 갇히지 않게. */
+async function precompileShaders(){
+  if (!renderer || !scene || !camera) return;
+  /* 병렬 컴파일 확장이 없으면 예열하지 않습니다 — 그 기기에서는 예열해도 결과가
+     같은 동기 컴파일이라, 지금처럼 첫 렌더에서 컴파일하는 편이 더 빠릅니다. */
+  let parallel = false;
+  try { parallel = !!(renderer.extensions && renderer.extensions.has && renderer.extensions.has('KHR_parallel_shader_compile')); } catch (_) {}
+  if (!parallel) return;
+  try {
+    await Promise.race([
+      renderer.compileAsync(scene, camera),
+      new Promise(res => setTimeout(res, 2500))
+    ]);
+  } catch (err){
+    /* 못 미리 해도 첫 렌더에서 그대로 컴파일됩니다 */
+  }
+}
+
 async function start(){
   try {
     if (!window.WebGLRenderingContext) throw new Error('no webgl');
@@ -10461,6 +10499,8 @@ async function start(){
   stageMsg('부스를 세우고 있습니다');
   await nextPaint();
   rebuild();
+  /* rebuild 가 어떤 이유로 부스를 못 세웠다면(예외·씬 없음) 빈 화면에 갇히지 않게 그대로 그립니다 */
+  if (!booth) invalidate(2);
   /* 3D 단독 모드 — 캐시된 옛 HTML로 들어와도 실사/3D 토글이 보이지 않게 JS에서도 숨긴다 */
   if (!PHOTO_MODE_ENABLED){
     const ms = $('#modeSwitch');
@@ -10485,6 +10525,7 @@ async function start(){
     showToast('나만의 커스텀 — 아래 가로·세로를 직접 맞추면 금액이 바로 바뀝니다', 3200);
   }
   stageMsg('마감과 조명을 마무리하고 있습니다');
+  await precompileShaders(); /* 첫 프레임이 프로그램 컴파일로 멈추지 않게 미리 올립니다 */
   await nextPaint();          /* 첫 프레임(셰이더 준비) 전에 마지막 문구를 띄웁니다 */
   tick();
   window.__labSetInst = labSetInst;
