@@ -7278,7 +7278,11 @@ function applyViewState(){
 const _camW = new THREE.Vector3();
 let _wallSig = '';      /* 벽 판정 캐시 — 카메라가 사실상 그대로면 다시 계산하지 않습니다 */
 function wallSig(){
-  return cam.theta.toFixed(3) + ',' + cam.phi.toFixed(3) + ',' + cam.r.toFixed(2) + ',' + cam.ty.toFixed(2) + ',' + cam.tx.toFixed(2);
+  /* 서명에 실제 카메라 좌표까지 넣습니다 — 첫 프레임 전에는 좌표가 아직 이전 값이라
+     각도만으로는 판정이 한 번 어긋난 채로 굳습니다. */
+  const p = camera ? camera.position : { x: 0, y: 0, z: 0 };
+  return [cam.theta.toFixed(3), cam.phi.toFixed(3), cam.r.toFixed(2), cam.ty.toFixed(2), cam.tx.toFixed(2),
+          p.x.toFixed(2), p.y.toFixed(2), p.z.toFixed(2)].join(',');
 }
 function updateInteriorVisibility(){
   const walls = parts.walls;
@@ -9980,15 +9984,14 @@ function labCutVisibility(){
   if (sig === _wallSig) return;
   _wallSig = sig;
   if (walls){
-    /* 앞벽은 항상 걷고, 카메라 쪽에 있는(카메라가 바깥에 있는) 옆·뒷벽도 함께 걷어
-       인형의 집처럼 부스 안이 한눈에 보이게 합니다. */
+    /* 앞벽은 항상 걷고, 옆벽은 카메라가 있는 쪽을 걷습니다 — 어떤 화면비에서도 부스 안이 보이게 */
+    const cx = camera ? camera.position.x : 0;
+    const cz = camera ? camera.position.z : 0;
+    const keep = { back: cz > -0.10, left: cx > 0.10, right: cx < -0.10 };
     ['back', 'left', 'right'].forEach(k => {
       const g = walls[k];
       if (!g) return;
-      const inward = wallInward(k);
-      const inner = wallPoint(k, 0, 0, wallDesc(k).zIn);
-      const d = inward.dot(_camW.copy(camera.position).sub(inner));
-      g.visible = d > 0.14;
+      g.visible = !!keep[k];
       if (g.userData.outer) g.userData.outer.visible = false;
       if (g.userData.outerTrims) g.userData.outerTrims.visible = false;
     });

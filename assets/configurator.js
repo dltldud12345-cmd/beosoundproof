@@ -6987,7 +6987,11 @@ function applyViewState(){
 const _camW = new THREE.Vector3();
 let _wallSig = '';      /* 벽 판정 캐시 — 카메라가 거의 안 움직였으면 다시 계산하지 않습니다 */
 function wallSig(){
-  return cam.theta.toFixed(3) + ',' + cam.phi.toFixed(3) + ',' + cam.r.toFixed(2) + ',' + cam.ty.toFixed(2) + ',' + cam.tx.toFixed(2);
+  /* 벽 판정은 **실제 카메라 좌표**로 하므로 서명에도 좌표를 넣습니다 — 첫 프레임 전에는
+     카메라 좌표가 아직 이전 값이라, cam 각도만 서명에 넣으면 판정이 한 번 어긋난 채로 굳습니다. */
+  const p = camera ? camera.position : { x: 0, y: 0, z: 0 };
+  return [cam.theta.toFixed(3), cam.phi.toFixed(3), cam.r.toFixed(2), cam.ty.toFixed(2), cam.tx.toFixed(2),
+          p.x.toFixed(2), p.y.toFixed(2), p.z.toFixed(2)].join(',');
 }
 function updateInteriorVisibility(){
   const walls = parts.walls;
@@ -9939,15 +9943,18 @@ function labCutVisibility(){
   if (sig === _wallSig) return;
   _wallSig = sig;
   if (walls){
-    /* 앞벽은 항상 걷고, 카메라 쪽에 있는(카메라가 바깥에 있는) 옆·뒷벽도 함께 걷어
-       인형의 집처럼 부스 안이 한눈에 보이게 합니다. */
+    /* 앞벽은 항상 걷습니다. 옆벽은 **카메라가 있는 쪽**을 걷고 반대쪽(부스 뒤의 먼 벽)만 남깁니다 —
+       인형의 집처럼 안이 한눈에 보이는 각도. 바깥면(흰 알판)과 몰딩도 함께 걷습니다.
+       2026-12-12: 내적 판정으로는 세로 화면에서 카메라 쪽 옆벽이 남아 마네킹을 가렸습니다.
+       카메라 좌표 부호로 직접 판정해 어떤 화면비에서도 부스 안이 보이게 합니다. */
+    const W = innerDims().w / 1000, D = innerDims().d / 1000;
+    const cx = camera ? camera.position.x : 0;
+    const cz = camera ? camera.position.z : 0;
+    const keep = { back: cz > -0.10, left: cx > 0.10, right: cx < -0.10 };
     ['back', 'left', 'right'].forEach(k => {
       const g = walls[k];
       if (!g) return;
-      const inward = wallInward(k);
-      const inner = wallPoint(k, 0, 0, wallDesc(k).zIn);
-      const d = inward.dot(_camW.copy(camera.position).sub(inner));
-      g.visible = d > 0.14;
+      g.visible = !!keep[k];
       if (g.userData.outer) g.userData.outer.visible = false;
       if (g.userData.outerTrims) g.userData.outerTrims.visible = false;
     });
