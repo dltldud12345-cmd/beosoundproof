@@ -191,6 +191,12 @@
   .abadge.link:hover{text-decoration:underline}
 
   /* Spec strip */
+  /* 참고 예상가 · 주차 배지 (관리자 전용 · 고객 화면에는 절대 내보내지 않는다) */
+  .tt-line{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px;padding:9px 11px;
+    border:1px dashed #CFE0DA;background:#FAFDFB;border-radius:12px;font-size:12.5px;line-height:1.45}
+  .tt-line .tt-k{font-weight:800;color:var(--accent-d);white-space:nowrap}
+  .tt-line b{font-weight:800;color:var(--ink);white-space:nowrap}
+  .tt-line small{font-size:11.5px;font-weight:700;color:var(--muted)}
   .spec-grid{
     display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;
     margin-top:12px;background:var(--soft);border:1px solid var(--line2);
@@ -322,6 +328,11 @@
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- 이전설치 참고가(타임트리 2026 중앙값) · 현장 날씨 예보 -->
+<script src="assets/ps-regions.js?v=20261209a"></script>
+<script src="assets/beo-timetree.js?v=20261211"></script>
+<script src="assets/beo-weather.js?v=20261211"></script>
 
 <script>
 (function(){
@@ -528,6 +539,7 @@
     var stage = "";
     var install = "";
     var agree = null;
+    var parking = "";
     var rest = [];
     lines.forEach(function(line){
       var t = line.trim();
@@ -537,6 +549,9 @@
         /* 접두어가 `[벽걸이 에어컨]`이면 표시에도 벽걸이를 살린다 */
         var wall = /^\[\s*벽걸이/.test(t) && t.replace(AIRCON_TAG_RE, "").indexOf("벽걸이") === -1;
         aircon = (wall ? "벽걸이 " : "") + t.replace(AIRCON_TAG_RE, "").trim();
+      } else if (t.indexOf("[주차/하차]") === 0) {
+        /* 고객 신청 폼의 주차·하차 환경 — 지하주차장 유무 배지·우천 경고에 쓴다 */
+        parking = t.replace("[주차/하차]", "").trim();
       } else if (t.indexOf("[결제·증빙]") === 0) {
         pay = t.replace("[결제·증빙]", "").trim();
       } else if (t.indexOf("[진행]") === 0) {
@@ -559,8 +574,19 @@
       stage: stage,
       install: install,
       agree: agree,
+      parking: parking,
       note: rest.join("\n").trim()
     };
+  }
+
+  /* 주차·하차 환경 → 표시용. 지하주차장이 없으면(지상 하차) 우천 경고 대상 */
+  function parkOf(pm){
+    var t = String((pm && pm.parking) || "").replace(/\s+/g, " ").trim();
+    if (!t) return { key: "", label: "", ground: false };
+    if (/지하/.test(t) && !/^지상/.test(t)) return { key: "under", label: "지하주차장 있음", ground: false };
+    if (/지상/.test(t) || /지하주차장 없음|지하 없음/.test(t)) return { key: "ground", label: "지상 하차 (지하 없음)", ground: true };
+    if (/모름/.test(t)) return { key: "unknown", label: "주차 환경 미확인", ground: false };
+    return { key: "etc", label: t, ground: false };
   }
 
   /* 에어컨 표기 — 2026-12-04부터 접수 메모가
@@ -599,6 +625,7 @@
     ];
     var inst0 = installOf(q);
     if (inst0.date) out.push("• 설치 예정: " + fmtDay(inst0.date) + (inst0.time ? " " + inst0.time : ""));
+    if (pm.parking) out.push("• 주차/하차: " + pm.parking);
     if (pm.aircon) out.push("• " + airconLabel(pm.aircon));
     if (pm.pay) out.push("• 결제·증빙: " + pm.pay);
     if (pm.listingUrl) out.push("• 매물링크: " + pm.listingUrl);
@@ -764,6 +791,8 @@
       + '<div class="grid">' + cardsHtml + '</div>';
 
     bindEvents();
+    /* 예보 배지 — 그린 뒤 비동기로 채운다(실패하면 그자리를 남기지 않는다) */
+    if (window.BEO_WEATHER) window.BEO_WEATHER.mount(app);
   }
 
   function renderCard(q){
@@ -780,6 +809,35 @@
     if (pm.aircon) alerts.push('<span class="abadge info">❄️ ' + esc(airconLabel(pm.aircon)) + '</span>');
     if (pm.pay) alerts.push('<span class="abadge info">💳 ' + esc(pm.pay) + '</span>');
     if (pm.listingUrl) alerts.push('<a class="abadge link" href="' + esc(pm.listingUrl) + '" target="_blank" rel="noopener">🔗 매물 링크 열기 ↗</a>');
+
+    /* 주차·하차 환경 — 고객이 고른 값이 있을 때만. 카드 머리(접혀 있어도 보이는 곳)에 배지로 */
+    var park = parkOf(pm);
+
+    /* 💡 참고 예상가 — 타임트리 192건 · 2026년 중앙값 기준 (관리자 전용)
+       크기(㎡) 기준 + 이전설치 전용 거리 가산 · 하한 55만. 신규부스·철거만은 표시하지 않는다. */
+    var ttr = null;
+    if (window.BEO_TIMETREE && window.BEO_TIMETREE.applies(q, isNewB)){
+      ttr = window.BEO_TIMETREE.ref({
+        w: q.width_mm, d: q.depth_mm,
+        from: q.from_region, to: q.to_region,
+        fromFloor: q.from_floor, toFloor: q.to_floor
+      });
+    }
+    var ttHtml = (ttr || park.label)
+      ? '<div class="tt-line"' + (ttr ? ' title="' + esc(ttr.title) + '"' : '') + '>'
+        + (park.label ? '<span class="abadge ' + (park.ground ? "warn" : "info") + '" style="padding:3px 8px;font-size:11.5px">🅿️ ' + esc(park.label) + '</span>' : '')
+        + (ttr ? '<span class="tt-k">💡 참고 예상가</span><b>' + esc(ttr.short) + '</b>'
+          + '<small>· ' + esc(ttr.size.range + (ttr.bandUnknown ? " · 거리 미확인" : "") + (ttr.floored ? " · 하한 " + ttr.floor + "만" : "")) + '</small>'
+          + '<small>· 사다리/계단 별도</small>' : '')
+        + '</div>'
+      : '';
+    /* 현장 날씨 — 설치(예정)일이 오늘~16일 안이면 비동기로 채운다. 실패하면 조용히 빠진다. */
+    var wxDate = String((inst && inst.date) || q.desired_date || "").slice(0, 10);
+    var wxRegion = String(q.to_region || "");
+    var wxHtml = (wxDate && wxRegion && wxRegion !== "철거만")
+      ? '<div class="beo-wx" data-wx-region="' + esc(wxRegion) + '" data-wx-date="' + esc(wxDate)
+        + '" data-wx-park="' + (park.ground ? "ground" : (park.key === "under" ? "under" : "")) + '" hidden></div>'
+      : '';
 
     var statusBtns = STAGES.map(function(s){
       return '<button type="button" class="sp' + (st === s.v ? " on" : "") + '" data-qstage="' + s.v + '" data-st="' + s.v + '" data-id="' + esc(q.id) + '">' + s.label + '</button>';
@@ -832,6 +890,8 @@
       + '    <div class="qs-meta"><span class="qs-id">#' + esc(shortId) + '</span><span>접수 ' + esc(fmtDate(q.created_at)) + '</span><span>사진 ' + photos.length + '장</span></div>'
       + '  </div>'
       + '</div>'
+      + ttHtml
+      + wxHtml
       + (open ? '<div class="qs-body">' : '<div class="qs-body" hidden>')
       + '<div class="stage-bar">' + statusBtns + '</div>'
       + (alerts.length ? '<div class="alerts">' + alerts.join("") + '</div>' : '')

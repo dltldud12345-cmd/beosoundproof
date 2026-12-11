@@ -328,6 +328,15 @@
 
   /* 계약 금액 + 계약 안내서 */
   .money-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px;padding:11px 12px;border:1px dashed #E3D6BF;background:#FFFCF5;border-radius:12px;min-width:0;max-width:100%;overflow:hidden}
+  /* 💡 타임트리 참고가 · 기준가 채우기 (2026-12-11) — 관리자 전용, 고객 화면 비노출 */
+  .tt-money{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0;max-width:100%;
+    padding:8px 10px;border:1px dashed #CFE0DA;background:#FAFDFB;border-radius:10px}
+  .tt-money .tt-k{font-size:12px;font-weight:800;color:var(--accent-d);white-space:nowrap}
+  .tt-money b{font-size:13.5px;font-weight:800;color:var(--ink);white-space:nowrap}
+  .tt-money small{font-size:11.5px;font-weight:700;color:var(--muted);flex:1 1 100%;order:3;line-height:1.4}
+  .tt-fill{margin-left:auto;border:1px solid var(--accent);background:#fff;color:var(--accent-d);border-radius:9px;
+    padding:6px 10px;font-size:12px;font-weight:800;white-space:nowrap}
+  .tt-fill[disabled]{border-color:var(--line);color:var(--muted);background:var(--soft)}
   .pay-line{grid-column:1 / -1;display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap;min-width:0}
   .pay-line label{font-size:10.5px;font-weight:800;color:#8A6A1F;flex:0 0 auto}
   .pay-chips{display:flex;gap:5px;flex-wrap:wrap;max-width:100%}
@@ -1698,6 +1707,9 @@
 <!-- 부스 판매가 10cm 분할 단가 엔진 — 3D 시뮬레이터(configurator-beta)와 같은 파일 · 같은 함수 -->
 <script src="assets/ps-pricing.js?v=20261208m"></script>
 <script src="assets/ps-regions.js?v=20261209a"></script>
+<!-- 이전설치 참고가(타임트리 2026 중앙값) · 현장 날씨 예보 -->
+<script src="assets/beo-timetree.js?v=20261211"></script>
+<script src="assets/beo-weather.js?v=20261211"></script>
 <script>
 (function(){
   "use strict";
@@ -2037,6 +2049,7 @@
       if (ms) mSupply = Number(ms[1].replace(/,/g, ""));
       if (mt) mTotal = Number(mt[1].replace(/,/g, ""));
       if (md) mDeposit = Number(md[1].replace(/,/g, ""));
+      if (mDeposit === 0) mDeposit = null;   /* 예전 메모의 ‘계약금 0’은 미입력으로 본다 — 기본값이 살아나게 */
     }
     var total = "", vat = "", supply = "", base = "";
     /* 이 기기에 금액을 저장한 적이 있는지 — 있으면 메모 태그보다 기기 저장값이 우선이라
@@ -2077,10 +2090,23 @@
     }
     if (!base) base = wantBase === "total" ? "total" : "supply";
     var deposit = own("deposit") ? rnd(p.deposit) : (mDeposit != null && !isNaN(mDeposit) ? Math.round(mDeposit) : "");
-    var balance = (total !== "" && deposit !== "") ? Math.max(0, total - deposit) : null;
-    return { supply: supply, vat: vat, total: total, deposit: deposit, balance: balance, base: base };
+    /* 계약금 기본값 (2026-12-11) — 타임트리 192건 관행
+       총액 200만 원 미만은 20만 원, 200만 원 이상은 50%.
+       계약금을 직접 넣지 않았을 때만 기본값을 쓰고(입력·저장값은 건드리지 않는다),
+       한 번 직접 넣으면 그 값이 웃돈다. 칸을 비우면 다시 기본값으로 돌아간다. */
+    var depositAuto = (deposit === "") ? defaultDeposit(total) : "";
+    var depositUse = (deposit !== "") ? deposit : depositAuto;
+    var balance = (total !== "" && depositUse !== "") ? Math.max(0, total - depositUse) : null;
+    return { supply: supply, vat: vat, total: total, deposit: depositUse, depositManual: deposit,
+             depositAuto: depositAuto, balance: balance, base: base };
   }
   function won(v){ return v === "" || v == null || isNaN(v) ? "—" : Number(v).toLocaleString("ko-KR") + "원"; }
+  /* 계약금 기본값 — 총액 200만 원 미만 20만 원 · 200만 원 이상 50% (직접 입력이 우선) */
+  function defaultDeposit(total){
+    var t = Number(total) || 0;
+    if (t <= 0) return "";
+    return t < 2000000 ? 200000 : Math.round(t * 0.5);
+  }
   /* 금액 입력 칸 종류 — supply(공급가액) | total(전체 금액) | deposit(계약금) */
   function moneyKey(inp){
     var k = inp.getAttribute("data-money-k");
@@ -2293,6 +2319,7 @@
     var est = "";                            /* [예상 견적] · [기본 정가] — 접수 화면이 보여 준 금액 */
     var delay = "";                          /* [일정변경] — 마지막 일정 연기(전 → 후 · 사유) */
     var agree = null;                        /* [동의] — 접수 시 동의 시각·약관 버전(2026-12-10) */
+    var parking = "";                        /* [주차/하차] — 지하주차장 유무(2026-12-11) */
     lines.forEach(function(line){
       var t = line.trim();
       if (t.indexOf("[구분]") === 0) category = t.replace("[구분]", "").trim();
@@ -2323,13 +2350,23 @@
       else if (t.indexOf("[동의]") === 0){
         try { agree = JSON.parse(t.replace("[동의]", "").trim()); } catch (e) { agree = { raw: t.replace("[동의]", "").trim() }; }
       }
+      else if (t.indexOf("[주차/하차]") === 0) parking = t.replace("[주차/하차]", "").trim();
       else rest.push(line);
     });
     return { listingUrl: listingUrl, aircon: aircon, pay: pay, stage: stage, install: install, money: money,
              dayCost: dayCost, expense: expense, promo: promo, category: category,
              prod: prod, site: site, door: door, settle: settle,
-             care: care, est: est, delay: delay, agree: agree,
+             care: care, est: est, delay: delay, agree: agree, parking: parking,
              sim: sim, simUrl: simUrl, bpUrl: bpUrl, note: rest.join("\n").trim() };
+  }
+  /* 주차·하차 → { key, label, ground }. 지상 하차(지하 없음)면 ground = true → 우천 경고 대상 */
+  function parkOf(pm){
+    var t = String((pm && pm.parking) || "").replace(/\s+/g, " ").trim();
+    if (!t) return { key: "", label: "", ground: false };
+    if (/지하/.test(t) && !/^지상/.test(t)) return { key: "under", label: "지하주차장 있음", ground: false };
+    if (/지상/.test(t) || /지하주차장 없음|지하 없음/.test(t)) return { key: "ground", label: "지상 하차 (지하 없음)", ground: true };
+    if (/모름/.test(t)) return { key: "unknown", label: "주차 환경 미확인", ground: false };
+    return { key: "etc", label: t, ground: false };
   }
   /* [구분] 값 → 화면·안내문에 쓰는 짧은 이름 (판매 · 철거 → 판매·철거) */
   function catLabel(v){
@@ -2634,14 +2671,16 @@
     /* 마지막 일정 변경 한 줄 — 기기 기록(pipe.delayLog) 우선, 없으면 그대로 남지 않고 다음 저장에서 빠진다 */
     var dlRec = delayOf(q);
     if (dlRec && dlRec.from !== dlRec.to) lines.push("[일정변경] " + delayTagText(dlRec));
-    if (money && (money.supply !== "" || money.deposit !== "")){
+    if (money && (money.supply !== "" || money.depositManual !== "")){
       var mparts = [];
       if (money.supply !== "")
         mparts.push("공급가액 " + money.supply.toLocaleString("ko-KR")
           + " / 부가세 " + (money.vat || 0).toLocaleString("ko-KR")
           + " / 합계 " + (money.total || 0).toLocaleString("ko-KR"));
-      mparts.push("계약금 " + (money.deposit || 0).toLocaleString("ko-KR"));
-      lines.push("[금액]" + mparts.join(" / "));
+      /* 계약금은 직접 넣은 값만 적는다 — 기본값(20만·50%)은 화면·문서가 그때그때 계산한다 */
+      if (money.depositManual !== "" && money.depositManual != null)
+        mparts.push("계약금 " + Number(money.depositManual).toLocaleString("ko-KR"));
+      if (mparts.length) lines.push("[금액]" + mparts.join(" / "));
     }
     if (pay) lines.push("[결제·증빙] " + pay);
     /* 대표 승인 기록 — 확정가·할인 내역·결제수단을 서버 메모에도 남긴다 (다른 기기·케어 문서가 같이 읽음) */
@@ -2712,7 +2751,7 @@
       total: m.total === "" ? null : m.total,
       vat: m.vat === "" ? null : m.vat,
       supply: m.supply === "" ? null : m.supply,
-      deposit: m.deposit === "" ? null : m.deposit,
+      deposit: m.depositManual === "" ? null : m.depositManual,
       day_cost: c.day === "" ? null : c.day,
       expense: c.expense === "" ? null : c.expense,
       memo: buildTaggedMemo(q, st, inst, m, payOf(q))
@@ -4327,7 +4366,7 @@ function openContractModal(q){
     SEDIT_BASE = (m.base === "total") ? "total" : "supply";
     document.getElementById("sd-supply-in").value = m.supply === "" ? "" : m.supply;
     document.getElementById("sd-total-in").value = m.total === "" ? "" : m.total;
-    document.getElementById("sd-deposit").value = m.deposit === "" ? "" : m.deposit;
+    document.getElementById("sd-deposit").value = m.depositManual === "" ? "" : m.depositManual;
     var c = costOf(q);
     document.getElementById("sd-day").value = c.day === "" ? "" : c.day;
     document.getElementById("sd-expense").value = c.expense === "" ? "" : c.expense;
@@ -4422,7 +4461,7 @@ function openContractModal(q){
       supply: (m.base === "supply" && m.supply !== "") ? Math.round(Number(m.supply)) : "",
       total: (m.base === "total" && m.total !== "") ? Math.round(Number(m.total)) : "",
       amtBase: m.base,
-      deposit: m.deposit === "" ? "" : m.deposit,
+      deposit: m.depositManual === "" ? "" : m.depositManual,
       dayCost: dayV === "" ? "" : Math.round(Number(dayV)),
       expense: expV === "" ? "" : Math.round(Number(expV)),
       promo: !!document.getElementById("sd-promo").checked,
@@ -4628,9 +4667,12 @@ function openContractModal(q){
 
     var rowHtml = function(i){
       var q = i.q;
-      var rowCat = catLabel(parseMemo(q.memo).category);
+      var rowPm = parseMemo(q.memo);
+      var rowCat = catLabel(rowPm.category);
+      var rowPark = parkOf(rowPm);
       var rowSale = rowCat === "판매·철거" || String(q.to_region || "").trim() === "철거만";
       var addr = rowSale ? ((q.from_region || "철거지 미기재") + " · 철거") : (q.to_region || "설치지 미기재");
+      var rowWxDate = String(i.date || "").slice(0, 10);
       var dl = delayOf(q);
       return '<div class="srow' + (i.stage === "done" ? " is-done" : "") + '">'
         + '  <div class="srow-top">'
@@ -4642,8 +4684,13 @@ function openContractModal(q){
         + '        <span class="sstage" data-st="' + i.stage + '">' + stageLabel(i.stage) + '</span>'
         + '        <b>' + esc(q.customer_name || "성함 미기재") + '</b>' + (i.tentative ? '<em>희망일</em>' : '')
         + (promoOf(q) ? '<span class="promo-tag">📣</span>' : '')
+        + (rowPark.label ? '<span class="abadge ' + (rowPark.ground ? "warn" : "info") + '" style="padding:2px 7px;font-size:11px">🅿️ ' + esc(rowPark.ground ? "지상 하차" : (rowPark.key === "under" ? "지하주차" : rowPark.label)) + '</span>' : '')
         + '      </div>'
         + '      <div class="saddr">' + esc(addr) + (q.to_floor ? ' · ' + esc(q.to_floor) : '') + '</div>'
+        + (rowWxDate && !rowSale
+            ? '<div class="beo-wx" data-wx-region="' + esc(q.to_region || addr) + '" data-wx-date="' + esc(rowWxDate)
+              + '" data-wx-park="' + (rowPark.ground ? "ground" : (rowPark.key === "under" ? "under" : "")) + '" hidden></div>'
+            : '')
         + (i.dateOnly ? '      <div class="saddr only-date">📌 ' + esc(fmtDay(i.dateOnly)) + ' 날짜만 확인됨 · 시간을 넣으면 달력에 올라갑니다</div>' : '')
         + '    </div>'
         + '    <div class="sacts">'
@@ -4783,6 +4830,7 @@ function openContractModal(q){
     }
     app.innerHTML = html;
     extSchedBind();
+    if (window.BEO_WEATHER) window.BEO_WEATHER.mount(app);
 
     Array.prototype.forEach.call(app.querySelectorAll("[data-smode]"), function(b){
       b.addEventListener("click", function(){ state.schedMode = b.getAttribute("data-smode"); renderScheduleTab(); });
@@ -4987,6 +5035,8 @@ function openContractModal(q){
       + '<div class="grid">' + cardsHtml + '</div>';
 
     bindQuoteEvents();
+    /* 현장 날씨 배지 — 다 그린 뒤 비동기로 채운다 */
+    if (window.BEO_WEATHER) window.BEO_WEATHER.mount(app);
   }
 
   function renderQuoteCard(q, isNewTab){
@@ -5014,6 +5064,15 @@ function openContractModal(q){
     if (airconTxt) alerts.push('<span class="abadge info">❄️ 에어컨: ' + esc(airconTxt) + '</span>');
     if (payNow) alerts.push('<span class="abadge info">' + (payNow === "카드결제" ? "💳 " : "🧾 ") + esc(payNow) + '</span>');
     if (pm.listingUrl) alerts.push('<a class="abadge link" href="' + esc(pm.listingUrl) + '" target="_blank" rel="noopener">🔗 매물 링크 ↗</a>');
+    /* 주차·하차 환경 — 고객이 고른 값이 있을 때만. 지상 하차는 경고색(우천 경고 대상) */
+    var parkNow = parkOf(pm);
+    if (parkNow.label) alerts.push('<span class="abadge ' + (parkNow.ground ? "warn" : "info") + '">🅿️ ' + esc(parkNow.label) + '</span>');
+    /* 현장 날씨 배지 — 설치(예정)일이 오늘~16일 안일 때만. 그리는 것은 BEO_WEATHER가 비동기로 */
+    var wxDateNow = String((inst && inst.date) || q.desired_date || "").slice(0, 10);
+    var wxHtml = (!isNewTab && wxDateNow && q.to_region && String(q.to_region).trim() !== "철거만")
+      ? '<div class="beo-wx" data-wx-region="' + esc(q.to_region) + '" data-wx-date="' + esc(wxDateNow)
+        + '" data-wx-park="' + (parkNow.ground ? "ground" : (parkNow.key === "under" ? "under" : "")) + '" hidden></div>'
+      : '';
 
     var statusBtns = STAGES.map(function(s){
       return '<button type="button" class="sp' + (st === s.v ? " on" : "") + '" data-qstage="' + s.v + '" data-qid="' + esc(q.id) + '" data-st="' + s.v + '">' + s.label + '</button>';
@@ -5105,8 +5164,27 @@ function openContractModal(q){
     var pay = payOf(q);
     var cst = costOf(q);
     var payHintTxt = payHintFor(pay);
+    /* 💡 타임트리 참고가 — 이전설치 건만. 저장된 금액을 덮어쓰지 않는다(빈칸일 때만 채우기 버튼이 산다). */
+    var ttRef = (window.BEO_TIMETREE && window.BEO_TIMETREE.applies(q, isNewTab || saleNow))
+      ? window.BEO_TIMETREE.ref({
+          w: q.width_mm, d: q.depth_mm,
+          from: q.from_region, to: q.to_region,
+          fromFloor: q.from_floor, toFloor: q.to_floor
+        })
+      : null;
+    var hasMoney = (m.supply !== "" || m.total !== "");
+    var ttHtml = ttRef
+      ? '<div class="tt-money" title="' + esc(ttRef.title) + '">'
+        + '<span class="tt-k">💡 타임트리 참고가</span>'
+        + '<b>' + esc(ttRef.amount + "만") + '</b>'
+        + '<small>' + esc((ttRef.band ? ttRef.band.label : "거리 미확인") + " · " + ttRef.size.k + " " + ttRef.size.range + (ttRef.floored ? " · 하한 " + ttRef.floor + "만" : "")) + '</small>'
+        + '<button type="button" class="tt-fill" data-ttfill="' + esc(q.id) + '"' + (hasMoney ? ' disabled' : '') + '>'
+        + (hasMoney ? "금액 입력됨" : "기준가 채우기") + '</button>'
+        + '</div>'
+      : '';
     var moneyHtml = '<div class="money-row">'
       + '  <div class="money-guide">공급가액 또는 전체 금액 중 편한 쪽을 입력하면 나머지(부가세 · 총액 · 잔금)가 자동 계산됩니다</div>'
+      + ttHtml
       + '  <div class="pay-line">'
       + '    <label>결제 증빙</label>'
       + '    <span class="pay-fixed' + (pay ? "" : " unset") + '" data-pay-fixed="' + esc(q.id) + '">' + (pay ? (pay === "카드결제" ? "💳 " : "🧾 ") + esc(pay) : "미정") + '</span>'
@@ -5122,8 +5200,8 @@ function openContractModal(q){
       + '    <input type="number" min="0" step="10000" inputmode="numeric" data-money-id="' + esc(q.id) + '" data-money-k="total" value="' + (m.total === "" ? "" : m.total) + '" placeholder="예: 550000">'
       + '    <div class="money-hint" data-hint="total"></div></div>'
       + '  <div class="money-item"><label>계약금 (원)</label>'
-      + '    <input type="number" min="0" step="10000" inputmode="numeric" data-money-id="' + esc(q.id) + '" data-money-k="deposit" value="' + (m.deposit === "" ? "" : m.deposit) + '" placeholder="0">'
-      + '    <div class="money-hint" data-hint="deposit"></div></div>'
+      + '    <input type="number" min="0" step="10000" inputmode="numeric" data-money-id="' + esc(q.id) + '" data-money-k="deposit" value="' + (m.depositManual === "" ? "" : m.depositManual) + '" placeholder="' + (m.depositAuto ? String(m.depositAuto) : "0") + '">'
+      + '    <div class="money-hint" data-hint="deposit">' + (m.depositAuto ? "기본 " + won(m.depositAuto) + " 적용 중" : "") + '</div></div>'
       + '  <div class="money-item span2"><label>잔금 (자동)</label>'
       + '    <div class="bal" data-amt="balance">' + (m.balance == null ? "—" : won(m.balance)) + '<small>총액 − 계약금</small></div></div>'
       + '  <div class="vat-note">' + moneyNote(m) + '</div>'
@@ -5213,6 +5291,7 @@ function openContractModal(q){
       + '  <div class="spec-item"><div class="sl">동의</div><div class="sv">' + agreeText(pm.agree) + '</div></div>'
       + '</div>'
       + routeHtml
+      + wxHtml
       + simHtml
       + instHtml
       + instDelayHtml
@@ -5589,6 +5668,36 @@ function openContractModal(q){
     });
     Array.prototype.forEach.call(app.querySelectorAll("[data-qdelay-open]"), function(b){
       b.addEventListener("click", function(){ openSchedEdit(b.getAttribute("data-qdelay-open")); });
+    });
+
+    /* 💡 타임트리 기준가 채우기 — 금액이 빈칸일 때만 작동한다.
+       이미 저장된 금액은 절대 덮어쓰지 않는다(버튼도 '금액 입력됨'으로 잠김). */
+    Array.prototype.forEach.call(app.querySelectorAll("[data-ttfill]"), function(b){
+      b.addEventListener("click", function(){
+        var id = b.getAttribute("data-ttfill");
+        var q = state.quotes.filter(function(x){ return String(x.id) === String(id); })[0];
+        if (!q) return;
+        var mm = moneyOf(q);
+        if (mm.supply !== "" || mm.total !== ""){
+          toast("이미 금액이 입력된 건입니다 — 저장된 금액은 덮어쓰지 않습니다");
+          return;
+        }
+        var r = (window.BEO_TIMETREE && window.BEO_TIMETREE.ref({
+          w: q.width_mm, d: q.depth_mm,
+          from: q.from_region, to: q.to_region,
+          fromFloor: q.from_floor, toFloor: q.to_floor
+        })) || null;
+        if (!r){ toast("참고가를 내려면 가로·세로 치수가 필요합니다"); return; }
+        setPipe(id, { supply: window.BEO_TIMETREE.won(r.amount), total: "", amtBase: "supply" });
+        var card = b.closest(".qsheet");
+        if (card) paintMoney(card, moneyOf(q));
+        b.disabled = true;
+        b.textContent = "금액 입력됨";
+        pushMemoUpdate(q, stageOf(q));
+        /* 카드 위 ‘금액 (VAT 포함)’ 줄·계약금까지 함께 갱신한다 */
+        render();
+        toast("참고가 " + r.amount + "만 원을 공급가액에 넣었습니다 (VAT 별도)");
+      });
     });
 
     Array.prototype.forEach.call(app.querySelectorAll("[data-money-id]"), function(inp){
