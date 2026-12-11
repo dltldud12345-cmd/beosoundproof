@@ -28,6 +28,9 @@
 <meta name="twitter:image" content="https://beosoundproof.com/assets/clinic-interior-cob.jpg">
 <link rel="alternate" type="application/rss+xml" title="베오방음 소식" href="https://beosoundproof.com/rss.xml">
 <link rel="canonical" href="https://beosoundproof.com/">
+<!-- 첫 화면(LCP) 사진을 미리 알려 준다 — 기기별로 한 장만 받는다 -->
+<link rel="preload" as="image" href="assets/hero-m-1.webp?v=7" media="(max-width:640px)" fetchpriority="high">
+<link rel="preload" as="image" href="assets/hero-1-1600.webp?v=12" media="(min-width:641px)" fetchpriority="high">
 <link rel="describedby" href="https://beosoundproof.com/llms.txt" type="text/markdown" title="베오방음 AI용 사이트 요약">
 <script type="application/ld+json">
 {
@@ -1939,7 +1942,10 @@ body.cg-locked{overflow:hidden}
     .hero-btn{flex:1 1 0;min-width:0;height:44px;padding:0 10px;font-size:12.6px;letter-spacing:-.01em;white-space:nowrap}
     .hero-meta{margin-top:10px;align-items:flex-end;gap:16px}
     /* 모바일도 태블릿처럼 01~04 인디케이터 옆에 SCROLL 유도 노출 */
-    .hero-dots{order:1}
+    .hero-dots{order:1;align-items:center}
+    /* 손가락으로 찍기 편하게 — 보이는 숫자 크기는 그대로 두고 누를 수 있는 면만 44px 로 넓힌다 */
+    .hero-dot{min-height:44px;display:inline-flex;align-items:center}
+    .hero-dot::after{inset:-8px -6px}
     .hero-scroll{display:flex;order:2;color:rgba(255,255,255,.62)}
     .hero-scroll span{font-size:8.5px;letter-spacing:.3em;line-height:1}
     .hero-scroll i{height:40px}
@@ -2014,6 +2020,7 @@ body.cg-locked{overflow:hidden}
           <picture>
             <source media="(max-width:640px)" type="image/webp" srcset="assets/hero-m-1.webp?v=7">
             <source media="(max-width:640px)" srcset="assets/hero-m-1.jpg?v=7">
+            <source media="(min-width:641px)" type="image/webp" srcset="assets/hero-1-1600.webp?v=12">
             <img src="assets/hero-1.jpg?v=7" alt="청력검사실 내부. 화이트 라인타공 한 면과 COB 매립등 2구, 베이지 아트보드 마감." fetchpriority="high" decoding="async">
           </picture>
         </figure>
@@ -2021,6 +2028,7 @@ body.cg-locked{overflow:hidden}
           <picture>
             <source media="(max-width:640px)" type="image/webp" srcset="assets/hero-m-2.webp?v=8">
             <source media="(max-width:640px)" srcset="assets/hero-m-2.jpg?v=8">
+            <source media="(min-width:641px)" type="image/webp" srcset="assets/hero-2-1600.webp?v=12">
             <img src="assets/hero-2.jpg?v=8" alt="음악 스튜디오 부스 내부. 연베이지 아트보드 세 면과 메이플 톤 라인타공 한 면, COB 매립등 아래 피아노와 바이올린." decoding="async">
           </picture>
         </figure>
@@ -2028,6 +2036,7 @@ body.cg-locked{overflow:hidden}
           <picture>
             <source media="(max-width:640px)" type="image/webp" srcset="assets/hero-m-3.webp?v=7">
             <source media="(max-width:640px)" srcset="assets/hero-m-3.jpg?v=7">
+            <source media="(min-width:641px)" type="image/webp" srcset="assets/hero-3-1600.webp?v=12">
             <img src="assets/hero-3.jpg?v=7" alt="블랙 아트보드 벽면과 화이트 라인타공 한 면, COB 매립등으로 마감한 모던 부스 내부." fetchpriority="low" decoding="async">
           </picture>
         </figure>
@@ -2035,6 +2044,7 @@ body.cg-locked{overflow:hidden}
           <picture>
             <source media="(max-width:640px)" type="image/webp" srcset="assets/hero-m-4.webp?v=7">
             <source media="(max-width:640px)" srcset="assets/hero-m-4.jpg?v=7">
+            <source media="(min-width:641px)" type="image/webp" srcset="assets/clinic-exterior-1600.webp?v=12">
             <img src="assets/clinic-exterior.jpg?v=7" alt="보청기 전문 센터 청력검사실 부스 외관. 미색 커튼과 검사시창, 시스템도어가 있는 백색 알판 마감." fetchpriority="low" decoding="async">
           </picture>
         </figure>
@@ -2123,12 +2133,12 @@ body.cg-locked{overflow:hidden}
 
         <div class="grid-3" style="margin-top:clamp(30px,4vw,44px)">
           <figure class="shot rv">
-            <div class="ph"><span class="badge">신규 설치</span><img src="assets/interior-door.jpg?v=2" alt="천안 아파트 방송용 부스 내부. 세 면은 차콜 아트보드, 한 면은 흰 라인타공, 매립 조명." loading="lazy" decoding="async"></div>
+            <div class="ph"><span class="badge">신규 설치</span><img src="assets/interior-door.jpg?v=2" srcset="assets/interior-door-700.webp 700w, assets/interior-door-1000.webp 1000w" sizes="(max-width:640px) 92vw, (max-width:900px) 48vw, 40vw" alt="천안 아파트 방송용 부스 내부. 세 면은 차콜 아트보드, 한 면은 흰 라인타공, 매립 조명." loading="lazy" decoding="async"></div>
             <figcaption><b>천안 · 방송용 내부</b><span>세 면 차콜 아트보드에 한 면 흰 라인타공. 조명을 켜면 대비가 살아납니다.</span></figcaption>
           </figure>
 
           <figure class="shot rv">
-            <div class="ph"><span class="badge">신규 설치</span><img src="assets/interior-slat.jpg" alt="우드 톤 라인타공 한 면과 아트보드 세 면으로 마감한 부스 내부. 세로 2구 콘센트." loading="lazy" decoding="async"></div>
+            <div class="ph"><span class="badge">신규 설치</span><img src="assets/interior-slat.jpg" srcset="assets/interior-slat-700.webp 700w, assets/interior-slat-1000.webp 1000w" sizes="(max-width:640px) 92vw, (max-width:900px) 48vw, 40vw" alt="우드 톤 라인타공 한 면과 아트보드 세 면으로 마감한 부스 내부. 세로 2구 콘센트." loading="lazy" decoding="async"></div>
             <figcaption><b>서울 강서구 · 우드 라인타공</b><span>우드 톤 라인타공 한 면과 아트보드 세 면. 앉은 자리에서 벽이 한 톤으로 이어집니다.</span></figcaption>
           </figure>
 
@@ -2143,17 +2153,17 @@ body.cg-locked{overflow:hidden}
           </figure>
 
           <figure class="shot rv">
-            <div class="ph"><span class="badge clinic">청력검사실</span><img src="assets/clinic-exterior.jpg?v=7" alt="보청기 전문 센터 청력검사실 부스 외관. 검사시창과 시스템도어가 있는 백색 알판 마감." loading="lazy" fetchpriority="low" decoding="async"></div>
+            <div class="ph"><span class="badge clinic">청력검사실</span><img src="assets/clinic-exterior.jpg?v=7" srcset="assets/clinic-exterior-700.webp 700w, assets/clinic-exterior-1000.webp 1000w" sizes="(max-width:640px) 92vw, (max-width:900px) 48vw, 40vw" alt="보청기 전문 센터 청력검사실 부스 외관. 검사시창과 시스템도어가 있는 백색 알판 마감." loading="lazy" fetchpriority="low" decoding="async"></div>
             <figcaption><b>검사실 외관 · 시스템도어</b><span>검사시창과 시스템도어. 소리를 재는 공간이라 마감과 기밀을 더 꼼꼼히 봤습니다.</span></figcaption>
           </figure>
 
           <figure class="shot rv">
-            <div class="ph"><span class="badge">신규 설치</span><img src="assets/exterior-home.jpg" alt="거실 창가에 세운 방음부스. 문을 열면 연베이지 아트보드와 우드 톤 라인타공 내부가 이어진다." loading="lazy" decoding="async"></div>
+            <div class="ph"><span class="badge">신규 설치</span><img src="assets/exterior-home.jpg" srcset="assets/exterior-home-700.webp 700w, assets/exterior-home-1000.webp 1000w" sizes="(max-width:640px) 92vw, (max-width:900px) 48vw, 40vw" alt="거실 창가에 세운 방음부스. 문을 열면 연베이지 아트보드와 우드 톤 라인타공 내부가 이어진다." loading="lazy" decoding="async"></div>
             <figcaption><b>고양 일산 · 거실 창가</b><span>거실 창가 자리에 맞춰 세우고, 문 너머까지 같은 톤으로 마감했습니다.</span></figcaption>
           </figure>
 
           <figure class="shot rv">
-            <div class="ph"><span class="badge move">해체 · 이전</span><img src="assets/relocation-complete.jpg" alt="파주 운정 이전 설치 완료 부스. 화이트 세로 루버 외관과 유리 도어, 열린 문 너머 내부." loading="lazy" decoding="async"></div>
+            <div class="ph"><span class="badge move">해체 · 이전</span><img src="assets/relocation-complete.jpg" srcset="assets/relocation-complete-700.webp 700w, assets/relocation-complete-1000.webp 1000w" sizes="(max-width:640px) 92vw, (max-width:900px) 48vw, 40vw" alt="파주 운정 이전 설치 완료 부스. 화이트 세로 루버 외관과 유리 도어, 열린 문 너머 내부." loading="lazy" decoding="async"></div>
             <figcaption><b>고양 킨텍스 → 파주 운정</b><span>해체·운반·재설치까지 마친 대형 부스. 문 위치까지 새 집에 맞췄습니다.</span></figcaption>
           </figure>
 
@@ -2163,7 +2173,7 @@ body.cg-locked{overflow:hidden}
           </figure>
 
           <figure class="shot rv">
-            <div class="ph"><span class="badge">신규 설치</span><img src="assets/interior-lab.jpg" alt="인천 연수구 연구실 부스 내부. 라인타공 포인트 벽과 아트보드, 매립 조명." loading="lazy" decoding="async"></div>
+            <div class="ph"><span class="badge">신규 설치</span><img src="assets/interior-lab.jpg" srcset="assets/interior-lab-700.webp 700w, assets/interior-lab-1000.webp 1000w" sizes="(max-width:640px) 92vw, (max-width:900px) 48vw, 40vw" alt="인천 연수구 연구실 부스 내부. 라인타공 포인트 벽과 아트보드, 매립 조명." loading="lazy" decoding="async"></div>
             <figcaption><b>인천 연수구 · 연구실</b><span>좁은 공간에 맞춰 재단한 부스. 라인타공 한 면이 포인트입니다.</span></figcaption>
           </figure>
         </div>
@@ -2346,7 +2356,7 @@ body.cg-locked{overflow:hidden}
           </div>
 
           <a class="cfg-visual rv" href="configurator.html" aria-label="3D 커스텀 체험 열기 — 나만의 방음부스 조합하기">
-            <img src="assets/studio-best.jpg" alt="피아노와 바이올린이 놓인 음악 스튜디오 부스 내부. 연베이지 아트보드 세 면과 메이플 톤 라인타공 한 면, 중앙 LED등과 COB 매립등." loading="lazy" decoding="async">
+            <img src="assets/studio-best.jpg" srcset="assets/studio-best-700.webp 700w, assets/studio-best-1000.webp 1000w, assets/studio-best-1500.webp 1500w" sizes="(max-width:640px) 92vw, (max-width:900px) 48vw, 46vw" alt="피아노와 바이올린이 놓인 음악 스튜디오 부스 내부. 연베이지 아트보드 세 면과 메이플 톤 라인타공 한 면, 중앙 LED등과 COB 매립등." loading="lazy" decoding="async">
             <span class="cfg-flag"><i aria-hidden="true"></i>3D CONFIGURATOR</span>
             <div class="cfg-strip">
               <div class="cfg-model"><b>슈퍼싱글</b><span>1,500 × 1,800</span></div>
@@ -2489,7 +2499,7 @@ body.cg-locked{overflow:hidden}
 
         <div class="clinic-note rv">
           <div class="media">
-            <img src="assets/clinic-exterior.jpg?v=7" alt="보청기 전문 센터 청력검사실 부스 외관. 검사시창과 시스템도어가 있는 백색 알판 마감." loading="lazy" fetchpriority="low" decoding="async">
+            <img src="assets/clinic-exterior.jpg?v=7" srcset="assets/clinic-exterior-700.webp 700w, assets/clinic-exterior-1000.webp 1000w" sizes="(max-width:640px) 92vw, (max-width:900px) 48vw, 40vw" alt="보청기 전문 센터 청력검사실 부스 외관. 검사시창과 시스템도어가 있는 백색 알판 마감." loading="lazy" fetchpriority="low" decoding="async">
           </div>
           <div>
             <span class="eyebrow">Reference</span>
@@ -2515,7 +2525,7 @@ body.cg-locked{overflow:hidden}
 
         <div style="margin-top:clamp(40px,5vw,64px)">
           <div class="feat rv">
-            <div class="feat-media"><img src="assets/exterior-corner.jpg" alt="백색 알판으로 마감한 부스 외관 코너. 측면 창과 시스템도어, 모서리까지 같은 톤." loading="lazy" decoding="async"></div>
+            <div class="feat-media"><img src="assets/exterior-corner.jpg" srcset="assets/exterior-corner-700.webp 700w, assets/exterior-corner-1000.webp 1000w" sizes="(max-width:640px) 92vw, (max-width:900px) 48vw, 40vw" alt="백색 알판으로 마감한 부스 외관 코너. 측면 창과 시스템도어, 모서리까지 같은 톤." loading="lazy" decoding="async"></div>
             <div>
               <span class="num">01</span>
               <h3>방을 재고,<br>그 자리에 맞춰 짓습니다</h3>
@@ -2530,7 +2540,7 @@ body.cg-locked{overflow:hidden}
           </div>
 
           <div class="feat flip rv">
-            <div class="feat-media"><img src="assets/interior-academy-clean.jpg" alt="부스 내부. 한 면은 메이플 톤 라인타공, 세 면은 아트보드, 라인타공 면 위 COB 매립등과 중앙 LED등." loading="lazy" decoding="async"></div>
+            <div class="feat-media"><img src="assets/interior-academy-clean.jpg" srcset="assets/interior-academy-clean-700.webp 700w, assets/interior-academy-clean-1000.webp 1000w" sizes="(max-width:640px) 92vw, (max-width:900px) 48vw, 40vw" alt="부스 내부. 한 면은 메이플 톤 라인타공, 세 면은 아트보드, 라인타공 면 위 COB 매립등과 중앙 LED등." loading="lazy" decoding="async"></div>
             <div>
               <span class="num">02</span>
               <h3>겹으로 채우고,<br>이음매를 막습니다</h3>
@@ -2548,7 +2558,7 @@ body.cg-locked{overflow:hidden}
 
 
           <div class="feat rv">
-            <div class="feat-media contain"><img src="assets/included-options-grid.png" alt="추가금 없는 기본 6가지: 세로 2구 콘센트, 강화마루, 3면 아트보드, 1면 라인타공, COB 매립등, 시스템도어." loading="lazy" decoding="async"></div>
+            <div class="feat-media contain"><picture><source type="image/webp" srcset="assets/included-options-grid.webp"><img src="assets/included-options-grid.png" alt="추가금 없는 기본 6가지: 세로 2구 콘센트, 강화마루, 3면 아트보드, 1면 라인타공, COB 매립등, 시스템도어." loading="lazy" decoding="async"></picture></div>
             <div>
               <span class="num">03</span>
               <h3>기본 6가지를<br>처음부터 넣습니다</h3>
@@ -2562,7 +2572,7 @@ body.cg-locked{overflow:hidden}
           </div>
 
           <div class="feat flip rv">
-            <div class="feat-media"><img src="assets/relocation-complete.jpg" alt="이전 설치를 마친 부스 외관. 화이트 세로 루버 벽과 유리 도어, 열린 문 너머 조명 켜진 내부." loading="lazy" decoding="async"></div>
+            <div class="feat-media"><img src="assets/relocation-complete.jpg" srcset="assets/relocation-complete-700.webp 700w, assets/relocation-complete-1000.webp 1000w" sizes="(max-width:640px) 92vw, (max-width:900px) 48vw, 40vw" alt="이전 설치를 마친 부스 외관. 화이트 세로 루버 벽과 유리 도어, 열린 문 너머 조명 켜진 내부." loading="lazy" decoding="async"></div>
             <div>
               <span class="num">04</span>
               <h3>세운 팀이<br>옮길 때도 옵니다</h3>
@@ -2634,47 +2644,47 @@ body.cg-locked{overflow:hidden}
 
         <div class="gallery" id="gallery">
           <figure class="shot rv" data-kind="new">
-            <div class="ph"><span class="badge">신규 설치</span><img src="assets/exterior-home.jpg" alt="거실 창가에 맞춰 세운 부스. 문을 열면 라인타공 포인트 벽과 아트보드 내부가 보인다." loading="lazy" decoding="async"></div>
+            <div class="ph"><span class="badge">신규 설치</span><img src="assets/exterior-home.jpg" srcset="assets/exterior-home-700.webp 700w, assets/exterior-home-1000.webp 1000w" sizes="(max-width:640px) 92vw, (max-width:900px) 48vw, 40vw" alt="거실 창가에 맞춰 세운 부스. 문을 열면 라인타공 포인트 벽과 아트보드 내부가 보인다." loading="lazy" decoding="async"></div>
             <figcaption><b>고양 일산 · 거실 창가</b><span>거실 창가 자리에 맞춰 세운 부스. 문 너머까지 같은 톤으로 마감해 방을 가르지 않습니다.</span></figcaption>
           </figure>
 
           <figure class="shot rv" data-kind="new">
-            <div class="ph"><span class="badge">신규 설치</span><img src="assets/interior-slat.jpg" alt="우드 톤 라인타공 한 면과 아트보드 세 면으로 마감한 부스 내부. 세로 2구 콘센트." loading="lazy" decoding="async"></div>
+            <div class="ph"><span class="badge">신규 설치</span><img src="assets/interior-slat.jpg" srcset="assets/interior-slat-700.webp 700w, assets/interior-slat-1000.webp 1000w" sizes="(max-width:640px) 92vw, (max-width:900px) 48vw, 40vw" alt="우드 톤 라인타공 한 면과 아트보드 세 면으로 마감한 부스 내부. 세로 2구 콘센트." loading="lazy" decoding="async"></div>
             <figcaption><b>서울 강서구 · 우드 라인타공</b><span>우드 톤 라인타공 한 면과 아트보드 세 면. 세로 2구 콘센트는 기본입니다.</span></figcaption>
           </figure>
 
           <figure data-case="suwon-seoryu" data-cut="0" class="shot rv" data-kind="new">
-            <div class="ph"><span class="badge">신규 설치</span><img src="assets/exterior-complete.jpg" alt="수원 세류동 보컬학원 부스 외관. 백색 알판 코너와 시스템도어, 열린 문 너머 내부." loading="lazy" decoding="async"></div>
+            <div class="ph"><span class="badge">신규 설치</span><img src="assets/exterior-complete.jpg" srcset="assets/exterior-complete-700.webp 700w, assets/exterior-complete-1000.webp 1000w" sizes="(max-width:640px) 92vw, (max-width:900px) 48vw, 40vw" alt="수원 세류동 보컬학원 부스 외관. 백색 알판 코너와 시스템도어, 열린 문 너머 내부." loading="lazy" decoding="async"></div>
             <figcaption><b>수원 세류동 · 학원 외관</b><span>백색 알판과 시스템도어. 코너와 모서리까지 같은 톤으로 마감했습니다.</span></figcaption>
           </figure>
 
           <figure data-case="suwon-seoryu" data-cut="1" class="shot rv" data-kind="new">
-            <div class="ph"><span class="badge">신규 설치</span><img src="assets/interior-academy.jpg" alt="수원 세류동 보컬학원 부스 내부. 메이플 톤 라인타공과 아트보드, 방음창과 매립등." loading="lazy" decoding="async"></div>
+            <div class="ph"><span class="badge">신규 설치</span><img src="assets/interior-academy.jpg" srcset="assets/interior-academy-700.webp 700w, assets/interior-academy-1000.webp 1000w" sizes="(max-width:640px) 92vw, (max-width:900px) 48vw, 40vw" alt="수원 세류동 보컬학원 부스 내부. 메이플 톤 라인타공과 아트보드, 방음창과 매립등." loading="lazy" decoding="async"></div>
             <figcaption><b>수원 세류동 · 학원 내부</b><span>메이플 톤 라인타공 한 면과 아트보드 세 면. 방음창까지 같은 톤으로 맞췄습니다.</span></figcaption>
           </figure>
 
           <figure data-case="cheonan" data-cut="0" class="shot rv" data-kind="new">
-            <div class="ph"><span class="badge">신규 설치</span><img src="assets/interior-door.jpg?v=2" alt="천안 아파트 방송용 부스 내부. 세 면은 차콜 아트보드, 한 면은 흰 라인타공, 매립 조명." loading="lazy" decoding="async"></div>
+            <div class="ph"><span class="badge">신규 설치</span><img src="assets/interior-door.jpg?v=2" srcset="assets/interior-door-700.webp 700w, assets/interior-door-1000.webp 1000w" sizes="(max-width:640px) 92vw, (max-width:900px) 48vw, 40vw" alt="천안 아파트 방송용 부스 내부. 세 면은 차콜 아트보드, 한 면은 흰 라인타공, 매립 조명." loading="lazy" decoding="async"></div>
             <figcaption><b>천안 · 방송용 내부</b><span>차콜 아트보드 세 면과 흰 라인타공 한 면, COB 매립등.</span></figcaption>
           </figure>
 
           <figure data-case="songdo-lab" data-cut="0" class="shot rv" data-kind="new">
-            <div class="ph"><span class="badge">신규 설치</span><img src="assets/interior-lab.jpg" alt="인천 연수구 연구실 부스 내부. 라인타공 포인트 벽과 아트보드, 매립 조명." loading="lazy" decoding="async"></div>
+            <div class="ph"><span class="badge">신규 설치</span><img src="assets/interior-lab.jpg" srcset="assets/interior-lab-700.webp 700w, assets/interior-lab-1000.webp 1000w" sizes="(max-width:640px) 92vw, (max-width:900px) 48vw, 40vw" alt="인천 연수구 연구실 부스 내부. 라인타공 포인트 벽과 아트보드, 매립 조명." loading="lazy" decoding="async"></div>
             <figcaption><b>인천 연수구 · 연구실 내부</b><span>좁은 공간에 맞춰 재단하고 라인타공으로 포인트를 준 내부.</span></figcaption>
           </figure>
 
           <figure data-case="seongdong-window" data-cut="0" class="shot rv" data-kind="new">
-            <div class="ph"><span class="badge">프로젝트창</span><img src="assets/project-window-main.jpg" alt="다크 톤 부스 내부. 천장에 개폐형 프로젝트창이 열려 있고 그 너머로 시스템에어컨이 보인다." loading="lazy" decoding="async"></div>
+            <div class="ph"><span class="badge">프로젝트창</span><img src="assets/project-window-main.jpg" srcset="assets/project-window-main-700.webp 700w, assets/project-window-main-1000.webp 1000w" sizes="(max-width:640px) 92vw, (max-width:900px) 48vw, 40vw" alt="다크 톤 부스 내부. 천장에 개폐형 프로젝트창이 열려 있고 그 너머로 시스템에어컨이 보인다." loading="lazy" decoding="async"></div>
             <figcaption><b>서울 성동구 · 프로젝트창</b><span>다크 아트보드에 화이트 라인타공. 천장 창을 열면 시스템에어컨 바람이 부스 안으로 들어옵니다.</span></figcaption>
           </figure>
 
           <figure data-case="seongdong-window" data-cut="1" class="shot rv" data-kind="new">
-            <div class="ph"><span class="badge">프로젝트창</span><img src="assets/project-window-open.jpg" alt="우드 톤 라인타공 천장에 설치한 프로젝트창이 완전히 열린 모습." loading="lazy" decoding="async"></div>
+            <div class="ph"><span class="badge">프로젝트창</span><img src="assets/project-window-open.jpg" srcset="assets/project-window-open-700.webp 700w, assets/project-window-open-1000.webp 1000w" sizes="(max-width:640px) 92vw, (max-width:900px) 48vw, 40vw" alt="우드 톤 라인타공 천장에 설치한 프로젝트창이 완전히 열린 모습." loading="lazy" decoding="async"></div>
             <figcaption><b>서울 성동구 · 천장 개폐형</b><span>우드 톤 라인타공 천장에 단 프로젝트창. 창 전체가 위로 열립니다.</span></figcaption>
           </figure>
 
           <figure data-case="seongdong-window" data-cut="2" class="shot rv" data-kind="new">
-            <div class="ph"><span class="badge">프로젝트창</span><img src="assets/project-window-closed.jpg" alt="프로젝트창을 닫은 부스 내부. 창 너머로 천장 시스템에어컨 취출구가 보인다." loading="lazy" decoding="async"></div>
+            <div class="ph"><span class="badge">프로젝트창</span><img src="assets/project-window-closed.jpg" srcset="assets/project-window-closed-700.webp 700w, assets/project-window-closed-1000.webp 1000w" sizes="(max-width:640px) 92vw, (max-width:900px) 48vw, 40vw" alt="프로젝트창을 닫은 부스 내부. 창 너머로 천장 시스템에어컨 취출구가 보인다." loading="lazy" decoding="async"></div>
             <figcaption><b>서울 성동구 · 창 닫은 상태</b><span>닫으면 원래의 방음 상태로 돌아갑니다. 창 너머로 천장 시스템에어컨이 보입니다.</span></figcaption>
           </figure>
 
@@ -2819,7 +2829,7 @@ body.cg-locked{overflow:hidden}
           </figure>
 
           <figure data-case="gangnam-clinic" data-cut="0" class="shot rv" data-kind="clinic">
-            <div class="ph"><span class="badge clinic">청력검사실</span><img src="assets/clinic-exterior.jpg?v=7" alt="청력검사실 부스 외관. 검사시창과 시스템도어가 있는 백색 알판 마감." loading="lazy" fetchpriority="low" decoding="async"></div>
+            <div class="ph"><span class="badge clinic">청력검사실</span><img src="assets/clinic-exterior.jpg?v=7" srcset="assets/clinic-exterior-700.webp 700w, assets/clinic-exterior-1000.webp 1000w" sizes="(max-width:640px) 92vw, (max-width:900px) 48vw, 40vw" alt="청력검사실 부스 외관. 검사시창과 시스템도어가 있는 백색 알판 마감." loading="lazy" fetchpriority="low" decoding="async"></div>
             <figcaption><b>서울 강남구 · 검사실 외관</b><span>검사시창과 시스템도어. 소리를 재는 공간이라 마감과 기밀을 더 꼼꼼히 봤습니다.</span></figcaption>
           </figure>
 
@@ -2849,7 +2859,7 @@ body.cg-locked{overflow:hidden}
           </figure>
 
           <figure class="shot rv" data-kind="clinic">
-            <div class="ph"><span class="badge clinic">청력검사실</span><img src="assets/clinic-interior-window.jpg" alt="청력검사실 내부. 3면 베이지 아트보드와 검사시창, 세로 2구 콘센트와 강화마루." loading="lazy" decoding="async"></div>
+            <div class="ph"><span class="badge clinic">청력검사실</span><img src="assets/clinic-interior-window.jpg" srcset="assets/clinic-interior-window-700.webp 700w, assets/clinic-interior-window-1000.webp 1000w" sizes="(max-width:640px) 92vw, (max-width:900px) 48vw, 40vw" alt="청력검사실 내부. 3면 베이지 아트보드와 검사시창, 세로 2구 콘센트와 강화마루." loading="lazy" decoding="async"></div>
             <figcaption><b>서울 강남구 · 검사실 내부</b><span>같은 검사실의 안쪽. 3면 아트보드와 검사시창, 세로 2구 콘센트와 강화마루입니다.</span></figcaption>
           </figure>
 
@@ -2859,12 +2869,12 @@ body.cg-locked{overflow:hidden}
           </figure>
 
           <figure class="shot rv" data-kind="clinic">
-            <div class="ph"><span class="badge clinic">청력검사실</span><img src="assets/clinic-interior-slat.jpg" alt="청력검사실 내부. 1면 라인타공 위 COB 매립등과 중앙 LED등, 시스템도어." loading="lazy" decoding="async"></div>
+            <div class="ph"><span class="badge clinic">청력검사실</span><img src="assets/clinic-interior-slat.jpg" srcset="assets/clinic-interior-slat-700.webp 700w, assets/clinic-interior-slat-1000.webp 1000w" sizes="(max-width:640px) 92vw, (max-width:900px) 48vw, 40vw" alt="청력검사실 내부. 1면 라인타공 위 COB 매립등과 중앙 LED등, 시스템도어." loading="lazy" decoding="async"></div>
             <figcaption><b>고양 일산 · 검사실 내부</b><span>1면 라인타공 위 COB 매립등과 중앙 LED등. 시스템도어까지 같은 톤으로 맞췄습니다.</span></figcaption>
           </figure>
 
           <figure class="shot rv" data-kind="move">
-            <div class="ph"><span class="badge move">해체 · 이전</span><img src="assets/relocation-complete.jpg" alt="파주 운정 이전 설치 완료 부스. 화이트 세로 루버 외관과 유리 도어, 열린 문 너머 내부." loading="lazy" decoding="async"></div>
+            <div class="ph"><span class="badge move">해체 · 이전</span><img src="assets/relocation-complete.jpg" srcset="assets/relocation-complete-700.webp 700w, assets/relocation-complete-1000.webp 1000w" sizes="(max-width:640px) 92vw, (max-width:900px) 48vw, 40vw" alt="파주 운정 이전 설치 완료 부스. 화이트 세로 루버 외관과 유리 도어, 열린 문 너머 내부." loading="lazy" decoding="async"></div>
             <figcaption><b>고양 킨텍스 → 파주 운정</b><span>해체·운반·재설치까지 마친 대형 부스. 문 위치까지 새 집에 맞췄습니다.</span></figcaption>
           </figure>
 
@@ -3327,7 +3337,7 @@ body.cg-locked{overflow:hidden}
 
           <div class="block block-2 rv">
             <div class="included-img">
-              <img src="assets/included-options-grid.png" alt="추가금 없는 기본 6가지: 세로 2구 콘센트, 강화마루, 3면 아트보드, 1면 라인타공, COB 매립등, 시스템도어." loading="lazy" decoding="async">
+              <picture><source type="image/webp" srcset="assets/included-options-grid.webp"><img src="assets/included-options-grid.png" alt="추가금 없는 기본 6가지: 세로 2구 콘센트, 강화마루, 3면 아트보드, 1면 라인타공, COB 매립등, 시스템도어." loading="lazy" decoding="async"></picture>
             </div>
             <div>
               <h4>All included</h4>
@@ -3391,7 +3401,7 @@ body.cg-locked{overflow:hidden}
               </dl>
             </div>
             <figure class="spec-photo">
-              <img src="assets/interior-academy-clean.jpg" alt="시그니처 내부. 메이플 톤 라인타공 한 면과 아트보드 세 면, COB 매립등과 중앙 LED등." loading="lazy" decoding="async">
+              <img src="assets/interior-academy-clean.jpg" srcset="assets/interior-academy-clean-700.webp 700w, assets/interior-academy-clean-1000.webp 1000w" sizes="(max-width:640px) 92vw, (max-width:900px) 48vw, 40vw" alt="시그니처 내부. 메이플 톤 라인타공 한 면과 아트보드 세 면, COB 매립등과 중앙 LED등." loading="lazy" decoding="async">
             </figure>
           </div>
 
@@ -3402,10 +3412,10 @@ body.cg-locked{overflow:hidden}
 
             <div class="option-feature">
               <div class="option-media">
-                <img src="assets/project-window-main.jpg" alt="천장에 개폐형 프로젝트창을 설치한 부스 내부. 창을 열면 천장 시스템에어컨이 보이고, 창문이 위로 열린다." loading="lazy" decoding="async">
+                <img src="assets/project-window-main.jpg" srcset="assets/project-window-main-700.webp 700w, assets/project-window-main-1000.webp 1000w" sizes="(max-width:640px) 92vw, (max-width:900px) 48vw, 40vw" alt="천장에 개폐형 프로젝트창을 설치한 부스 내부. 창을 열면 천장 시스템에어컨이 보이고, 창문이 위로 열린다." loading="lazy" decoding="async">
                 <div class="option-media-pair">
-                  <img src="assets/project-window-open.jpg" alt="우드 톤 라인타공 천장의 프로젝트창이 완전히 열린 모습." loading="lazy" decoding="async">
-                  <img src="assets/project-window-closed.jpg" alt="프로젝트창을 닫은 상태. 창 너머로 천장 시스템에어컨 취출구가 보인다." loading="lazy" decoding="async">
+                  <img src="assets/project-window-open.jpg" srcset="assets/project-window-open-700.webp 700w, assets/project-window-open-1000.webp 1000w" sizes="(max-width:640px) 92vw, (max-width:900px) 48vw, 40vw" alt="우드 톤 라인타공 천장의 프로젝트창이 완전히 열린 모습." loading="lazy" decoding="async">
+                  <img src="assets/project-window-closed.jpg" srcset="assets/project-window-closed-700.webp 700w, assets/project-window-closed-1000.webp 1000w" sizes="(max-width:640px) 92vw, (max-width:900px) 48vw, 40vw" alt="프로젝트창을 닫은 상태. 창 너머로 천장 시스템에어컨 취출구가 보인다." loading="lazy" decoding="async">
                 </div>
               </div>
               <div>
@@ -3467,7 +3477,7 @@ body.cg-locked{overflow:hidden}
 
         <div class="rev-grid">
           <article class="rev rv">
-            <div class="ph"><img src="assets/review-1.jpg" alt="고객이 리뷰에 남긴 시공 사진. 모두 라인타공으로 마감한 부스 내부와 매립 조명." loading="lazy" decoding="async"></div>
+            <div class="ph"><img src="assets/review-1.jpg" srcset="assets/review-1-700.webp 700w" sizes="(max-width:640px) 92vw, (max-width:900px) 48vw, 40vw" alt="고객이 리뷰에 남긴 시공 사진. 모두 라인타공으로 마감한 부스 내부와 매립 조명." loading="lazy" decoding="async"></div>
             <div class="body">
               <span class="stars" aria-label="별점 5점">★★★★★</span>
               <p>“고민을 많이 했는데 설치하고 나니까 너무 깔끔하고 아늑해서 정말 만족스러워요! 내부 마감이 세련된 느낌이고 세로 패턴이라 공간이 답답하게 느껴지지 않는거같아요.”</p>
@@ -3476,7 +3486,7 @@ body.cg-locked{overflow:hidden}
           </article>
 
           <article class="rev rv">
-            <div class="ph"><img src="assets/review-2-clean.jpg?v=1" alt="고객이 리뷰에 남긴 시공 사진. 한 면 라인타공과 나머지 면 아트보드로 마감한 부스 내부." loading="lazy" decoding="async"></div>
+            <div class="ph"><img src="assets/review-2-clean.jpg?v=1" srcset="assets/review-2-clean-700.webp 700w" sizes="(max-width:640px) 92vw, (max-width:900px) 48vw, 40vw" alt="고객이 리뷰에 남긴 시공 사진. 한 면 라인타공과 나머지 면 아트보드로 마감한 부스 내부." loading="lazy" decoding="async"></div>
             <div class="body">
               <span class="stars" aria-label="별점 5점">★★★★★</span>
               <p>“방음부스 신규 설치는 처음이었는데 가격대비 높은 수준의 방음과 깔끔하고 고급스러운 디자인 결과물을 얻어서 매우 만족스럽습니다.”</p>
@@ -3485,7 +3495,7 @@ body.cg-locked{overflow:hidden}
           </article>
 
           <article class="rev rv">
-            <div class="ph"><img src="assets/review-3.jpg" alt="고객이 리뷰에 남긴 시공 사진. 부스 안에 책상과 장비를 놓고 작업실로 쓰는 모습." loading="lazy" decoding="async"></div>
+            <div class="ph"><img src="assets/review-3.jpg" srcset="assets/review-3-700.webp 700w" sizes="(max-width:640px) 92vw, (max-width:900px) 48vw, 40vw" alt="고객이 리뷰에 남긴 시공 사진. 부스 안에 책상과 장비를 놓고 작업실로 쓰는 모습." loading="lazy" decoding="async"></div>
             <div class="body">
               <span class="stars" aria-label="별점 5점">★★★★★</span>
               <p>“작업실 방음 시공을 맡겼는데 너무 마음에 듭니다! 방음 효과가 이렇게까지 체감이 클 줄은 몰랐는데, 시공 후에 외부 소음 걱정이나 야간 작업 심리적 부담이 줄어서 작업 집중도 잘 됩니다.”</p>
@@ -3494,7 +3504,7 @@ body.cg-locked{overflow:hidden}
           </article>
 
           <article class="rev rv">
-            <div class="ph"><img src="assets/review-4.jpg" alt="고객이 리뷰에 남긴 시공 사진. 좁은 팬트리에 맞춰 세운 부스와 우드 톤 라인타공 벽." loading="lazy" decoding="async"></div>
+            <div class="ph"><img src="assets/review-4.jpg" srcset="assets/review-4-700.webp 700w" sizes="(max-width:640px) 92vw, (max-width:900px) 48vw, 40vw" alt="고객이 리뷰에 남긴 시공 사진. 좁은 팬트리에 맞춰 세운 부스와 우드 톤 라인타공 벽." loading="lazy" decoding="async"></div>
             <div class="body">
               <span class="stars" aria-label="별점 5점">★★★★★</span>
               <p>“좁은 거실 팬트리에 설치하는것임에도 불구하고 정말 깔끔하고 사이즈에 맞게 예쁜 디자인으로 설치를 엄청 잘 해주셨습니다. 사장님이 너무너무 친절하시고 상담도 빠르십니다.”</p>
