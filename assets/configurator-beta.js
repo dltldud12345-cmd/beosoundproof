@@ -4026,8 +4026,8 @@ function bgApply(kind){
   if (!scene) return;
   bgActivate(v);
   bgTuneLights(v);
-  /* 배경이 바뀌면 카메라가 배경 벽 밖으로 나가 있지 않은지 다시 확인 */
-  cam.r = camTarget.r = clampR(cam.r);
+  /* 배경이 바뀌면 카메라가 배경 벽 밖으로 나가 있지 않은지 다시 확인 (내부 시점 제외) */
+  if (state.view !== 'interior') cam.r = camTarget.r = clampR(cam.r);
   invalidate(2);
 }
 
@@ -7174,8 +7174,8 @@ function fitCamera(immediate){
   if (!camera) return;
   const qv = quickView ? quickViewSettings(quickView) : null;
   const v = qv || (lab.edit ? labPlaceViewSpec() : viewSettings(state.view));
-  /* 세로로 긴 화면에서 r 이 커져도 배경 벽 안쪽으로만 — 벽 밖에서 돌리면 부스가 벽에 가립니다 */
-  const vr = clampR(v.r);
+  /* 세로로 긴 화면에서 r 이 커져도 배경 벽 안쪽으로만 — '내부' 시점은 문 밖 프리셋 거리 유지 */
+  const vr = (state.view === 'interior') ? v.r : clampR(v.r);
   camTarget.r = vr;
   camTarget.ty = v.ty;
   camTarget.tx = v.tx || 0;
@@ -10890,7 +10890,9 @@ async function start(){
     if (ms){ ms.hidden = true; ms.setAttribute('aria-hidden', 'true'); ms.style.display = 'none'; }
   }
   bgApply(lab.bg);
-  setView('cut', true);             /* 첫 화면 — 부스와 안의 연주 모습이 한눈에 (2026-12-12) */
+  /* 첫 화면 — 부스와 안의 연주 모습이 한눈에. 3D 영역이 납작한 폰은 내부, 아이패드·PC 는 컷어웨이 */
+  const smallStage = stageEl.clientHeight < 460 && stageEl.clientWidth < 520;
+  setView(smallStage ? 'interior' : 'cut', true);
   applyViewParam();                 /* view= 로 들어오면 그 뷰로 */
   /* 룸 어쿠스틱이 실린 링크로 들어오면 장착 상태를 바로 보여 줍니다 */
   if (acActive() && !new URLSearchParams(location.search).get('view')) applyQuickView('acoustic', true);

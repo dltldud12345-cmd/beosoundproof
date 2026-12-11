@@ -3881,8 +3881,9 @@ function bgApply(kind){
   bgActivate(v);
   bgTuneLights(v);
   /* 배경이 바뀌면 카메라가 배경 벽 밖으로 나가 있지 않은지 다시 확인 —
-     그대로 두면 벽에 부스가 가려 "부스가 사라진" 화면이 됩니다 (2026-12-12). */
-  cam.r = camTarget.r = clampR(cam.r);
+     그대로 두면 벽에 부스가 가려 "부스가 사라진" 화면이 됩니다 (2026-12-12).
+     내부 시점은 문 밖 프리셋 거리를 유지합니다. */
+  if (state.view !== 'interior') cam.r = camTarget.r = clampR(cam.r);
   invalidate(2);
 }
 
@@ -6877,9 +6878,10 @@ function fitCamera(immediate){
   if (!camera) return;
   const qv = quickView ? quickViewSettings(quickView) : null;
   const v = qv || (lab.edit ? labPlaceViewSpec() : viewSettings(state.view));
-  /* 화면 비율이 세로로 길면(아이패드 세로·폰) 같은 부스를 담느라 r 이 커지는데,
-     그대로 두면 배경 벽 밖으로 나가 부스가 벽에 가려집니다. 벽 안쪽 안전 거리로 묶습니다. */
-  const vr = clampR(v.r);
+  /* 화면 비율이 세로로 길면 아이패드·폰에서 같은 부스를 담느라 r 이 커지는데,
+     그대로 두면 배경 벽 밖으로 나가 부스가 벽에 가려집니다. 벽 안쪽 안전 거리로 묶습니다.
+     단 '내부' 시점은 문 밖에 서는 구도라 프리셋 거리를 그대로 씨야 합니다(clampR 이 벽까지로 당깁니다). */
+  const vr = (state.view === 'interior') ? v.r : clampR(v.r);
   camTarget.r = vr;
   camTarget.ty = v.ty;
   camTarget.tx = v.tx || 0;
@@ -10788,9 +10790,13 @@ async function start(){
     if (ms){ ms.hidden = true; ms.setAttribute('aria-hidden', 'true'); ms.style.display = 'none'; }
   }
   bgApply(lab.bg);
-  /* 첫 화면 — 2026-12-12 대표 지시: 부스와 안의 연주 모습이 한눈에 보이는 컷어웨이로 엽니다.
+  /* 첫 화면 — 2026-12-12 대표 지시: 부스와 안의 연주 모습이 한눈에 보이게.
+     · 3D 영역이 짧은 휴대폰(가로로 납작한 310px 남짓)은 부스 안 연주 모습이 가득 차는 '내부' —
+       작은 영역에서 컷어웨이는 옆벽이 화면을 가립니다.
+     · 아이패드·PC 는 부스 외곽까지 보이는 '컷어웨이' 3/4 컷.
      (?view= 로 들어오면 applyViewParam 이 그 시점으로 다시 잡습니다) */
-  setView('cut', true);
+  const smallStage = stageEl.clientHeight < 460 && stageEl.clientWidth < 520;
+  setView(smallStage ? 'interior' : 'cut', true);
   applyViewParam();                 /* view= 로 들어오면 그 뷰로 */
   /* 규격 커스텀으로 들어온 고객 — 어디서 규격을 맞추는지 알려 줍니다 */
   if (customEntry){
