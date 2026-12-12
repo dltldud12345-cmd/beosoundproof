@@ -2757,7 +2757,7 @@ function buildCobDownlight(colorTemp){
 
 function ledTempPick(){ return pick(LEDTEMP, state.ledTemp); }
 
-/* ---- 중앙 원형 LED등 (사진의 플러시 원형 조명) ---- */
+/* ---- 중앙 원형 LED등 — 내경 4.0㎡ 미만 (사진의 플러시 원형 조명) ---- */
 function buildRoundLed(){
   const g = new THREE.Group();
   const R = 0.185;
@@ -3017,12 +3017,12 @@ function buildLights(plan){
       /* 레일등은 그림자 없이 (실내에서 아티팩트가 커집니다) */
     }
     parts.lightAnchor = group.localToWorld(new THREE.Vector3(0, H - 0.09, zRail));
-    // 중앙 LED도 함께 (사진처럼 천장 중앙 원형등)
+    // 중앙등도 함께 (내경 4.0㎡ 미만 원형 · 이상 사각 판넬)
     attachCentralLed();
     return;
   }
 
-  /* --- COB 매립등 + 중앙 원형 LED --- */
+  /* --- COB 매립등 + 중앙등(규격에 따라 원형/사각) --- */
   const n = plan.n, spread = plan.spread, zCob = plan.zCob;
 
   for (let i = 0; i < n; i++){
