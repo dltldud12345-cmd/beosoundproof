@@ -938,6 +938,61 @@ const CFG = {
 /* 조명 방식 자동 전환 기준 — 라인타공 면 '내부 유효 길이' 2,100 ㎜ 이상이면 레일등.
    2026-11-28 대표님 확정. quote.html · configurator.js 도 같은 값(2100)을 쓴다. */
 const LIGHT_RAIL_MIN = 2100;
+
+/* ---- 중앙등 분기 — 실내(내경) 면적 4.0㎡ (2026-12-12 대표 확정 · #dev #2360) ----
+   시뮬레이터(configurator.js centralLightPlan)와 같은 기준·같은 치수를 쓴다.
+     · 4.0㎡ 미만 : 원형 중앙등 18~20W (Ø370 플러시)
+     · 4.0㎡ 이상 : 고와트 사각 면조명 40~50W
+          장단비 1.20 미만 → 정사각 600×600 · 50W
+          장단비 1.20 이상 → 직사각 300×1,200 · 40W (긴 변 방향으로 눕힘)
+   면적은 외경이 아니라 안쪽 면 사이 실제 내경(clearW × clearD)으로 잰다. */
+const CEN_MIN_SQM = 4.0, CEN_SQ_RATIO = 1.20;
+function cenPlan(clearW, clearD){
+  const area = (clearW * clearD) / 1e6;
+  const short = Math.max(1, Math.min(clearW, clearD));
+  const ratio = Math.max(clearW, clearD) / short;
+  if(area < CEN_MIN_SQM) return { type:'round', area, ratio, w:370, d:370, watt:'18~20W',
+                                  label:'원형 Ø370 · 18~20W', short:'원형', alongZ:false };
+  if(ratio < CEN_SQ_RATIO) return { type:'square', area, ratio, w:600, d:600, watt:'50W',
+                                    label:'정사각 600×600 · 50W', short:'정사각 600×600', alongZ:false };
+  return { type:'rect', area, ratio, w:300, d:1200, watt:'40W',
+           label:'직사각 300×1,200 · 40W', short:'직사각 300×1,200', alongZ: clearD >= clearW };
+}
+/* 도면에 붙는 이름 — 짧은 이름(기호 옆) / 긴 이름(범례·발주표) */
+function cenShort(p){ return p.short; }
+function cenLabel(p){ return p.label; }
+/* 중앙등 기호 — 원형은 원, 사각·직사각은 장단비를 살린 둥근 사각.
+   실제 치수를 축척대로 그리면 평면의 다른 기호·치수를 덮으므로 기호 크기(r)에 맞춰 줄이고,
+   실제 치수는 글자( cenShort )와 발주표에 적는다. */
+function cenSym(cx, cy, r, p, opt){
+  const o = opt || {};
+  const col = o.col || ACC, fill = o.fill || '#fff', sw = o.sw == null ? 1.0 : o.sw;
+  let s = '', hx = r, hy = r;
+  if(p.type === 'round'){
+    s += C(cx, cy, r, {fill, stroke:col, sw});
+    s += C(cx, cy, r*0.5, {fill:'none', stroke:col, sw:sw*0.5, dash:'1.7 1.1'});
+    s += C(cx, cy, Math.max(0.9, r*0.19), {fill:col, stroke:'none'});
+  } else {
+    /* 장단비는 살리되 3.2 를 넘기지 않는다 — 1:4 판넬을 그대로 줄이면 선처럼 얇아져 기호로 안 읽힙니다 */
+    const lr = Math.max(1, Math.min(3.2, p.ratio || 1));
+    hx = r; hy = Math.max(r * 0.30, r / lr);
+    if(p.alongZ){ const t2 = hx; hx = hy; hy = t2; }
+    s += R(cx-hx, cy-hy, hx*2, hy*2, {fill, stroke:col, sw, rx: Math.min(1.2, hy*0.35)});
+    if(hy > 2.4) s += R(cx-hx*0.70, cy-hy*0.58, hx*1.40, hy*1.16,
+                        {fill:'none', stroke:col, sw:sw*0.5, dash:'1.6 1.1', rx:0.6});
+    s += C(cx, cy, Math.max(0.7, Math.min(hx, hy)*0.22), {fill:col, stroke:'none'});
+  }
+  if(o.ticks !== false){
+    const gp = o.gap == null ? 1.8 : o.gap, ln = o.len == null ? 4.8 : o.len;
+    [[1,0],[-1,0],[0,1],[0,-1]].forEach(d=>{
+      const ax = (p.type === 'round') ? r : hx, ay = (p.type === 'round') ? r : hy;
+      const ux = d[0] ? d[0]*ax : 0, uy = d[1] ? d[1]*ay : 0;
+      s += L(cx+ux+d[0]*gp, cy+uy+d[1]*gp, cx+ux+d[0]*ln, cy+uy+d[1]*ln,
+             {stroke:col, sw:o.tickSw == null ? 0.8 : o.tickSw});
+    });
+  }
+  return s;
+}
 const $ = s => document.querySelector(s);
 const n = v => (Math.round(v*10)/10).toString();
 const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
@@ -1253,6 +1308,8 @@ function buildModel(inp){
   const clearW = Math.max(0, W - finLeft - finRight);
   const clearD = Math.max(0, D - finBack - finFront);
   const ctrX = finLeft + clearW/2, ctrY = finBack + clearD/2;      // 천장 중앙등 (바깥 맨 끝 기준)
+  /* 중앙등 — 실내(내경) 면적 4.0㎡ 로 원형 / 고와트 사각·직사각이 갈린다 (2026-12-12 확정) */
+  const cen = cenPlan(clearW, clearD);
 
   /* --- 라인타공 1면 · COB 매립등 2구 ----------------------------------
      라인타공을 넣는 벽면 1면을 정하고, 그 면의 '내부 유효 길이'를 3등분한
@@ -2341,13 +2398,18 @@ function buildModel(inp){
   const mableFloorSheets = Math.ceil((W*D/1e6) * 1.0 / MARBLE_M2);
   const artSheets = Math.ceil(artArea * 1.1 / (1.22*2.42));
   const plySheets = Math.max(1, Math.round(perimSpan / 8000)) * (CEIL_2PLY ? 2 : 1);   // 천장판 2,400 초과는 세움 띠 2겹
-  /* 조명 발주 문구 — COB 2구 / 레일등 1줄 / 레일등 ㄷ자(경첩 쪽 제외) */
-  const lightBomSpec = lightMode === 'rail_u' ? ('레일등 ㄷ자 (' + railU.runs.length + '면)') : (lightMode === 'rail' ? '레일등' : 'COB 매립등 2구');
+  /* 조명 발주 문구 — COB 2구 / 레일등 1줄 / 레일등 ㄷ자(경첩 쪽 제외)
+     중앙등은 규격(면적 4.0㎡)으로 갈리므로 발주 문구에 근거를 남긴다 — 비고는 한 줄 폭(약 30자)에 맞춘다 */
+  const cenBomSize = cen.type === 'round' ? '원형 Ø370' : (cen.type === 'square' ? '정사각 600×600' : '직사각 300×1,200');
+  const cenBomWatt = cen.type === 'round' ? '18~20W' : cen.watt;
+  const cenBomWhy  = '실내 ' + cen.area.toFixed(2) + '㎡ ' + (cen.type === 'round' ? '(4.0㎡ 미만) 원형' : '(4.0㎡ 이상) 사각');
+  const lightBomSpec = (lightMode === 'rail_u' ? ('레일등 ㄷ자 (' + railU.runs.length + '면)') : (lightMode === 'rail' ? '레일등' : 'COB 매립등 2구'))
+                        + ' + 중앙등 ' + cenBomSize + ' ' + cenBomWatt;
   const lightBomAmt  = lightMode === 'rail_u' ? (railU.heads + '개 + 중앙등 1구')
                       : ((lightMode === 'rail' ? railHeadN + '개' : '2구') + ' + 중앙등 1구');
   const lightBomNote = lightMode === 'rail_u'
-    ? '레일 ' + railU.runs.length + '줄 ' + railU.runs.map(r=> sideName[r.k] + ' ' + r.len).join(' · ') + ' ㎜ (벽 안쪽면 400 이격) · ㄱ자 코너 ' + railU.corners.length + ' · 스팟 ' + railU.heads + '개 · ' + sideName[railU.exK] + '(경첩 쪽) 제외'
-    : ((lightMode === 'rail' ? '스팟 ' + railHeadN + '개 · ' : '') + '중앙등 ' + (inp.ledTemp === '6500' ? '주광색 6500K' : '주백색 4000K') + (projWin === 'in' ? ' · 프로젝트창 개폐형' : ''));
+    ? 'ㄱ자 코너 ' + railU.corners.length + ' · 스팟 ' + railU.heads + '개 · 실내 ' + cen.area.toFixed(2) + '㎡ 중앙등 ' + (cen.type === 'round' ? '원형' : '사각')
+    : ((lightMode === 'rail' ? '스팟 ' + railHeadN + '개 · ' : '') + cenBomWhy + ' · ' + (inp.ledTemp === '6500' ? '주광색 6500K' : '주백색 4000K') + (projWin === 'in' ? ' · 프로젝트창 개폐형' : ''));
   const bom = [
     {mat:'15T 합판 — 바닥 (2겹)', spec:'1220×2440', amount: n(floorArea*2), unit:'㎡', boards: stockCount(cutCells('바닥 15T (2겹 교차)')), note:'1층·2층 교차 재단 · 강화마루 위'},
     {mat:'PB 95T — 벽판 (액자틀 날개)', spec:'95T 적층', amount: n(wallArea), unit:'㎡', boards: stockCount(cutCells('벽판 95T PB')), note:'15T 원판 + 95T 날개 · 18T×5 기준'},
@@ -2400,7 +2462,7 @@ function buildModel(inp){
     lineFace, lineLen, cobDia, cobInset, cobInsetAsked, cobGap, cobPos, cobSegs, cobMoved, cobPerpShift,
     lineFin0, lineFin1, lineStart, clearW, clearD,
     finLeft, finRight, finBack, finFront, ctrX, ctrY,
-    lightMode, railAuto, railKind, railLen, railInset, railGap, railGapB, railTight, railClamp,
+    lightMode, railAuto, railKind, railLen, railInset, railGap, railGapB, railTight, railClamp, cen,
     railHeadN, railHeadK, railU,
     extRows, field, cobFit, ceilAxis, faceAxis, grainParallel, lenJoints, spanJoints, lengthRanges, spanRanges,
     room
@@ -3347,15 +3409,10 @@ function sheetPlan(m){
     const cx = ox + innerInset('left') + cw*sc;          // 바깥 맨 끝 → 좌벽(110/220) + 내부 절반
     const cy = oy + innerInset('back') + cd*sc;
     const r0 = Math.max(7.6, Math.min(10.4, 8.2 + sc*2));
-    s += C(cx, cy, r0, {fill:'#fff', stroke:ACC, sw:1.35});
-    s += C(cx, cy, r0*0.5, {fill:'none', stroke:ACC, sw:0.65, dash:'1.7 1.1'});
-    s += C(cx, cy, Math.max(1.2, r0*0.19), {fill:ACC, stroke:'none'});
-    [[1,0],[-1,0],[0,1],[0,-1]].forEach(d=>{
-      s += L(cx+d[0]*(r0+1.8), cy+d[1]*(r0+1.8), cx+d[0]*(r0+4.8), cy+d[1]*(r0+4.8), {stroke:ACC, sw:0.8});
-    });
+    s += cenSym(cx, cy, r0, m.cen, {sw:1.35});
     const flipL = (m.lightMode==='rail' && m.lineFace==='right');
     const lx0 = flipL ? cx - r0 - 8 : cx + r0 + 8;
-    s += T(lx0, cy + 1.4, '중앙등', {size:8.2, weight:800, fill:ACC, anchor: flipL? 'end':'start'});
+    s += T(lx0, cy + 1.4, '중앙등 ' + cenShort(m.cen), {size: m.cen.type==='round' ? 8.2 : 7.8, weight:800, fill:ACC, anchor: flipL? 'end':'start'});
     s += T(lx0, cy + 11.6, '중심 '+cw+' / '+cd+' ㎜', {size:6.3, weight:700, fill:'#2E353B', anchor: flipL? 'end':'start'});
     /* 중심 치수 — 라인타공 면 반대쪽 내부 면에서 중심까지 (내부 ÷ 2) */
     const dy = cy + r0 + 13, ex = cy + r0 + 4;
@@ -3655,7 +3712,7 @@ function sheetPlan(m){
       : (m.lightMode==='rail_u'
           ? ['railu','레일등 ㄷ자 — 문 면('+m.sideName[m.railU.exK]+') 제외 '+m.railU.runs.length+'면 · 400 이격 · ㄱ자 '+m.railU.corners.length+' · 스팟 '+m.railU.heads+'개']
           : ['cob','COB 매립등 2구 Ø'+m.cobDia+' 타공 — '+m.cobPos[0]+' / '+m.cobPos[1]+' (면 시작 기준)'+(m.cobMoved? ' · 천장판 한 판 안':' · 내부 '+m.lineLen+' ÷ 3')]),
-    ['ctr','중앙등 1구 — 천장 정중앙 (내부 가로·세로 ÷ 2), COB 2구와 별도']
+    ['ctr','중앙등 1구 — ' + cenLabel(m.cen) + ' · 천장 정중앙 (내부 ÷ 2) · 실내 ' + m.cen.area.toFixed(2) + '㎡']
   ];
   if(hasInner) items.splice(1, 0, [tAir>0.2 ? 'hAir' : 'hInner', tAir>0.2
     ? '내벽 80 (60T 마블 1겹) — 외벽 110 + 공기층 30 + 내벽 80 = 220 · 600 모듈 + 자투리 1개'
@@ -3686,9 +3743,7 @@ function sheetPlan(m){
       s += R(bx-0.5, yy0-0.5, 3.4, 3.4, {fill:ACC, stroke:'none'});
       s += R(bx-0.5, yy0+5.1, 3.4, 3.4, {fill:ACC, stroke:'none'});
     } else if(it[0]==='ctr'){
-      s += C(bx+9, yy+5.4, 4.6, {fill:'#fff', stroke:ACC, sw:1.1});
-      s += C(bx+9, yy+5.4, 4.6, {fill:'none', stroke:ACC, sw:0.5, dash:'1.4 0.9'});
-      s += C(bx+9, yy+5.4, 1.0, {fill:ACC, stroke:'none'});
+      s += cenSym(bx+9, yy+5.4, 4.6, m.cen, {sw:1.1, ticks:false});
     } else if(it[0]==='hAir'){
       /* 공기층 — 외벽과 내벽 사이 30 ㎜ 빈 틈 (밝은 회청색 띠) */
       s += R(bx, yy, 7.6, 10, {fill:'url(#hWall)', stroke:LINE, sw:0.7});
@@ -3739,8 +3794,10 @@ function sheetPlan(m){
               : (m.cobInset !== m.cobInsetAsked
                   ? ' · 타공 줄은 판 이음매를 피해 '+m.cobInsetAsked+' → '+m.cobInset+' ㎜로 잡았습니다.'
                   : ' · 좌우 대칭이라 양쪽 끝에서 각 '+m.cobPos[0]+' ㎜씩 재도 같은 자리.')))));
-  notes.push((m.winCount>0? '9. ':'8. ')+'천장 정중앙 중앙등 1구 — 중심 '+Math.round(clearW/2)+' / '+Math.round(clearD/2)
-    + ' ㎜ (내부 '+clearW+'·'+clearD+' ÷ 2'+(hasInner? ' · 2중 벽 안쪽면 기준':'')+'). '+(m.lightMode==='rail_u'? '레일등 ㄷ자와 별도 1구.' : 'COB 2구와 별도 1구.'));
+  notes.push((m.winCount>0? '9. ':'8. ')+'천장 정중앙 중앙등 1구 — '+cenLabel(m.cen)
+    + ' (실내 '+clearW+'·'+clearD+' = '+m.cen.area.toFixed(2)+'㎡ '+(m.cen.type==='round'? '4.0㎡ 미만 → 원형':'4.0㎡ 이상 → 고와트 사각등')+')'
+    + ' — 중심 '+Math.round(clearW/2)+' / '+Math.round(clearD/2)
+    + ' ㎜ (내부 ÷ 2'+(hasInner? ' · 2중 벽 안쪽면 기준':'')+'). '+(m.lightMode==='rail_u'? '레일등 ㄷ자와 별도 1구.' : 'COB 2구와 별도 1구.'));
   /* 내벽 판 분할 · 코너 기둥 요약 */
   if(hasInner){
     const dInf = innerList.find(v=>v.k===m.doorSide) || innerList[0];
@@ -4000,7 +4057,7 @@ function cobCeilPanel(m, x, y, w, h){
   const f = m.lineFace;
   const horiz = (f==='front' || f==='back');
   let s = R(x, y, w, h, {fill:'#FBFAF7', stroke:'#DDD6C8', sw:0.8});
-  s += T(x+9, y+13, '천장 마감 평면 · '+(m.lightMode==='rail'? '레일등':'COB 2구')+' + 중앙등', {size:6, weight:800, fill:SOFT, ls:'0.1em'});
+  s += T(x+9, y+13, '천장 마감 평면 · '+(m.lightMode==='rail'? '레일등':'COB 2구')+' + 중앙등 ' + cenShort(m.cen), {size:6, weight:800, fill:SOFT, ls:'0.1em'});
   s += T(x+9, y+22, m.lightMode==='rail'? '라인타공 면 상단 천장 · 벽 안쪽면 400㎜ 이격 · 가운데 정렬 · 정중앙 중앙등'
                                         : '라인타공 면 상단 천장 · 내부 유효 3등분 지점 · 정중앙 중앙등', {size:5.9, fill:'#7B8389'});
 
@@ -4125,14 +4182,10 @@ function cobCeilPanel(m, x, y, w, h){
   {
     const cx = ox+iw/2, cy = oy+ih/2;
     const rc = Math.max(3.2, Math.min(5.2, rCob*0.72));
-    s += C(cx, cy, rc, {fill:'#fff', stroke:ACC, sw:1.05});
-    s += C(cx, cy, Math.max(0.8, rc*0.26), {fill:ACC, stroke:'none'});
-    [[1,0],[-1,0],[0,1],[0,-1]].forEach(d=>{
-      s += L(cx+d[0]*(rc+0.9), cy+d[1]*(rc+0.9), cx+d[0]*(rc+2.4), cy+d[1]*(rc+2.4), {stroke:ACC, sw:0.7});
-    });
+    s += cenSym(cx, cy, rc, m.cen, {sw:1.05, gap:0.9, len:2.4, tickSw:0.7});
     const flip = (f==='right');
     const txa = flip ? cx - rc - 3.4 : cx + rc + 3.4;
-    s += T(txa, cy - 0.2, '중앙등', {size:5.6, weight:800, fill:ACC, anchor: flip? 'end':'start'});
+    s += T(txa, cy - 0.2, '중앙등 ' + (m.cen.type==='round'? '' : cenShort(m.cen)), {size:5.6, weight:800, fill:ACC, anchor: flip? 'end':'start'});
     s += T(txa, cy + 6.2, ctw+' / '+ctd, {size:4.7, weight:700, fill:'#4F585F', mono:true, anchor: flip? 'end':'start'});
   }
 
@@ -4164,7 +4217,7 @@ function cobCeilPanel(m, x, y, w, h){
     ['스팟 헤드', m.railHeadN + '개 (레일 500 ㎜당 1개)'],
     ['이격', '벽 안쪽면 ' + m.railInset + ' ㎜'],
     ['전선 시작', m.railGap + ' / ' + m.railGapB + ' ㎜'],
-    ['중앙등', '내부 ' + ctw + ' / ' + ctd + ' ㎜ (정중앙)'],
+    ['중앙등 ' + (m.cen.type==='round'? '원형' : cenShort(m.cen)), '내부 ' + ctw + ' / ' + ctd + ' ㎜'],
     ['관통', m.field.wallLayers > 1 ? ((m.wallCfg && m.wallCfg.gap) ? '9T 아트보드 + 내벽 80 + 공기층 30 + 외벽 110' : '9T 아트보드 + 내벽 110 + 외벽 110') : '9T 아트보드 + 45T 마블폼 ×2']
   ] : [
     ['라인타공 면', m.sideName[f]],
@@ -4172,7 +4225,7 @@ function cobCeilPanel(m, x, y, w, h){
     ['등 위치 (한쪽 끝에서)', m.cobPos[0] + ' / ' + m.cobPos[1] + ' ㎜'],
     ['등 간격', m.cobGap + ' ㎜ (' + m.lineLen + ' ÷ 3 · 등 2개)'],
     ['타공', 'Ø' + m.cobDia + ' · 벽 안쪽면 ' + m.cobInset + ' ㎜'],
-    ['중앙등', '내부 ' + ctw + ' / ' + ctd + ' ㎜ (정중앙)'],
+    ['중앙등 ' + (m.cen.type==='round'? '원형' : cenShort(m.cen)), '내부 ' + ctw + ' / ' + ctd + ' ㎜'],
     ['관통', m.field.wallLayers > 1 ? ((m.wallCfg && m.wallCfg.gap) ? '9T 아트보드 + 내벽 80 + 공기층 30 + 외벽 110' : '9T 아트보드 + 내벽 110 + 외벽 110') : '9T 아트보드 + 45T 마블폼 ×2']
   ];
   let ry = y + 36;
@@ -4191,7 +4244,7 @@ function cobCeilPanel(m, x, y, w, h){
 function railUCeilPanel(m, x, y, w, h){
   const U = m.railU;
   let s = R(x, y, w, h, {fill:'#FBFAF7', stroke:'#DDD6C8', sw:0.8});
-  s += T(x+9, y+13, '천장 마감 평면 · 레일등 ㄷ자 + 중앙등', {size:6, weight:800, fill:SOFT, ls:'0.08em'});
+  s += T(x+9, y+13, '천장 마감 평면 · 레일등 ㄷ자 + 중앙등 ' + cenShort(m.cen), {size:6, weight:800, fill:SOFT, ls:'0.08em'});
   s += T(x+9, y+22, '문 면('+m.sideName[U.exK]+') 제외 '+U.sidesTxt+' '+U.runs.length+'면 · 벽 안쪽면 400㎜ 이격 · ㄱ자 '+U.corners.length+' · 정중앙 중앙등', {size:5.4, fill:'#7B8389'});
 
   /* 값 목록을 아래에 두고, 도면은 패널 폭 전체를 쓴다 */
@@ -4201,7 +4254,7 @@ function railUCeilPanel(m, x, y, w, h){
     ...U.runs.map(r=> [(m.sideName[r.k]||r.k).replace('면','') + ' 레일', fmt(r.len) + ' (' + r.mA + '/' + r.mB + ')']),
     ['스팟', U.heads + '개 (500당 1)'],
     ['ㄱ자 코너', U.corners.length + '개'],
-    ['중앙등', fmt(Math.round(m.clearW/2)) + ' / ' + fmt(Math.round(m.clearD/2)) + ' ㎜']
+    ['중앙등 ' + (m.cen.type==='round'? '원형' : cenShort(m.cen)), fmt(Math.round(m.clearW/2)) + ' / ' + fmt(Math.round(m.clearD/2)) + ' ㎜']
   ];
   const rowH = 9.6, rowsPerCol = Math.ceil(rows.length/2);
   const listH = 6 + rowsPerCol*rowH;
@@ -4295,12 +4348,8 @@ function railUCeilPanel(m, x, y, w, h){
   {
     const cx = ox+iw/2, cy = oy+ih/2;
     const rc = Math.max(2.6, Math.min(4.4, 4.6));
-    s += C(cx, cy, rc, {fill:'#fff', stroke:ACC, sw:0.95});
-    s += C(cx, cy, Math.max(0.7, rc*0.28), {fill:ACC, stroke:'none'});
-    [[1,0],[-1,0],[0,1],[0,-1]].forEach(d=>{
-      s += L(cx+d[0]*(rc+0.8), cy+d[1]*(rc+0.8), cx+d[0]*(rc+2.1), cy+d[1]*(rc+2.1), {stroke:ACC, sw:0.6});
-    });
-    s += T(cx, cy - rc - 3.8, '중앙등', {size:4.6, weight:800, fill:ACC, anchor:'middle'});
+    s += cenSym(cx, cy, rc, m.cen, {sw:0.95, gap:0.8, len:2.1, tickSw:0.6});
+    s += T(cx, cy - rc - 3.8, '중앙등 ' + (m.cen.type==='round'? '' : cenShort(m.cen)), {size:4.6, weight:800, fill:ACC, anchor:'middle'});
   }
 
   /* 값 목록 — 아래 두 열 */
@@ -4446,7 +4495,7 @@ function ceilWidthTxt(m){
 
 function sheetFloorCeil(m){
   panelCells.length = 0; bandMarks.length = 0;
-  let s = sheetHead('A-102','바닥 2겹 · 천장 마블폼 45T 2겹 분할도','FLOOR 60T+15T×2 & CEILING 45T×2 · 마블폼 장 575×975 — '+ceilSplitName+' 분할 · 바닥 '+splitModeName(m.lenSplit)+' · '+(m.lightMode==='rail_u'? '레일등 ㄷ자 '+m.railU.runs.length+'면':'레일등')+' + 중앙등 위치');
+  let s = sheetHead('A-102','바닥 2겹 · 천장 마블폼 45T 2겹 분할도','FLOOR 60T+15T×2 & CEILING 45T×2 · 마블폼 장 575×975 — '+ceilSplitName+' 분할 · 바닥 '+splitModeName(m.lenSplit)+' · '+(m.lightMode==='rail_u'? '레일등 ㄷ자 '+m.railU.runs.length+'면':'레일등')+' + 중앙등 ' + cenShort(m.cen) + ' 위치');
   s += pageNo('A-102',sheetSeq('flr'),PAGE_TOTAL);
   const boxW = (SW-2*M-30)/2;
   const xL = M+8, xR = M+8+boxW+14;
@@ -4542,6 +4591,8 @@ function sheetFloorCeil(m){
       calc.push('· 타공 줄 깊이 검산 : 벽 '+wt+' + 이격 '+(m.lightMode==='rail'? 400 : m.cobInset)+' = '+fmt(m.lightMode==='rail'? ff.railDepth : ff.depth)+' ㎜');
       calc.push('· 등 간격 검산 : 내부 '+fmt(m.lineLen)+' ÷ 3 = '+fmt(m.cobSegs[1])+' ㎜ (반대쪽 안쪽면 '+fmt(m.lineLen-m.cobPos[0])+' / '+fmt(m.lineLen-m.cobPos[1])+')');
     }
+    calc.push('· 중앙등 분기 검산 : 내경 '+fmt(m.clearW)+' × '+fmt(m.clearD)+' = '+m.cen.area.toFixed(2)+'㎡ (기준 4.0㎡) · 장단비 '
+      + m.cen.ratio.toFixed(2) + ' (기준 1.20) → ' + cenLabel(m.cen));
     calc.push('· 중앙등 검산 : 내부 '+fmt(m.clearW)+' · '+fmt(m.clearD)+' ÷ 2 = '+Math.round(m.clearW/2)+' / '+Math.round(m.clearD/2)+' ㎜ · 내부 '+fmt(m.clearW)+' + 벽 '+(m.finLeft+m.finRight)+' = '+fmt(m.W));
   }
 
@@ -4572,14 +4623,14 @@ function sheetFloorCeil(m){
     s += T(gbX+9, gbY+40, U.runs.map(r=> m.sideName[r.k]+' '+fmt(r.len)).join(' · ') + ' ㎜ · 이격 '+U.INSET+' ㎜',
       {size:10.4, weight:800, mono:true, fill:'#14171A'});
     s += T(gbX+9, gbY+58, U.runs.map(r=> m.sideName[r.k]+' 여백 '+r.mA+'/'+r.mB).join(' · ') + ' ㎜ · ㄱ자 코너 '+U.corners.length+'개 · 스팟 '+U.heads+'개 (500 ㎜당 1개) · 문 면 제외', {size:8.4, fill:'#5C666D'});
-    s += T(gbX+9, gbY+76, '중앙등  내 '+ctrW+' / '+ctrD+' ㎜ (내부 '+fmt(m.clearW)+'·'+fmt(m.clearD)+' ÷ 2)', {size:8.4, fill:'#5C666D'});
+    s += T(gbX+9, gbY+76, '중앙등 '+cenShort(m.cen)+'  내 '+ctrW+' / '+ctrD+' ㎜ (내부 '+fmt(m.clearW)+'·'+fmt(m.clearD)+' ÷ 2)', {size:8.4, fill:'#5C666D'});
   } else if(m.lightMode === 'rail'){
     s += T(gbX+9, gbY+18, '레일등 가이드 — 외부 · 내부 두 기준 (줄자로 바로 점찍기)', {size:8.6, weight:800, fill:'#1F7A69'});
     s += T(gbX+gbW-9, gbY+18, 'A4 인쇄 기준', {size:7.2, weight:700, fill:'#1F7A69', anchor:'end'});
     s += T(gbX+9, gbY+40, '깊이  외 '+fmt(f.railDepth)+' / 내 '+fmt(m.railInset)+' ㎜ · 레일  외 '+fmt(f.railStart)+' ~ '+fmt(f.railEnd)+' / 내 '+fmt(m.railGap)+' ~ '+fmt(m.railGap+m.railLen)+' ㎜',
       {size:10.4, weight:800, mono:true, fill:'#14171A'});
     s += T(gbX+9, gbY+58, '전선 여백 '+m.railGap+' / '+m.railGapB+' ㎜ · 레일 '+fmt(m.railLen)+' ㎜ 가운데 정렬 · 타공면 '+faceTxt, {size:8.4, fill:'#5C666D'});
-    s += T(gbX+9, gbY+76, '중앙등  외 '+fmt(f.centerAlong)+' / '+fmt(f.centerPerp)+' · 내 '+ctrW+' / '+ctrD+' ㎜ (내부 '+fmt(m.clearW)+'·'+fmt(m.clearD)+')',
+    s += T(gbX+9, gbY+76, '중앙등 '+cenShort(m.cen)+'  외 '+fmt(f.centerAlong)+' / '+fmt(f.centerPerp)+' · 내 '+ctrW+' / '+ctrD+' ㎜ (내부 '+fmt(m.clearW)+'·'+fmt(m.clearD)+')',
       {size:8.4, fill:'#5C666D'});
   } else {
     s += T(gbX+9, gbY+18, 'COB 타공 가이드 — 외부 · 내부 두 기준 (줄자로 바로 점찍기)', {size:8.6, weight:800, fill:'#1F7A69'});
@@ -4587,7 +4638,7 @@ function sheetFloorCeil(m){
     s += T(gbX+9, gbY+40, '깊이  외 '+fmt(f.depth)+' / 내 '+fmt(m.cobInset)+' ㎜ · 등  외 '+fmt(f.pos1)+' · '+fmt(f.pos2)+' / 내 '+fmt(m.cobPos[0])+' · '+fmt(m.cobPos[1])+' ㎜ · Ø'+m.cobDia,
       {size:10.4, weight:800, mono:true, fill:'#14171A'});
     s += T(gbX+9, gbY+58, '반대쪽 안쪽면 '+fmt(m.lineLen-m.cobPos[0])+' / '+fmt(m.lineLen-m.cobPos[1])+' ㎜ · 등 간격 '+fmt(m.cobSegs[1])+' · 타공면 '+faceTxt, {size:8.4, fill:'#5C666D'});
-    s += T(gbX+9, gbY+76, '중앙등  외 '+fmt(f.centerAlong)+' / '+fmt(f.centerPerp)+' · 내 '+ctrW+' / '+ctrD+' ㎜ (내부 '+fmt(m.clearW)+'·'+fmt(m.clearD)+')',
+    s += T(gbX+9, gbY+76, '중앙등 '+cenShort(m.cen)+'  외 '+fmt(f.centerAlong)+' / '+fmt(f.centerPerp)+' · 내 '+ctrW+' / '+ctrD+' ㎜ (내부 '+fmt(m.clearW)+'·'+fmt(m.clearD)+')',
       {size:8.4, fill:'#5C666D'});
   }
 
@@ -5110,7 +5161,7 @@ function sheetBom(m){
   s += pageNo('A-104B',sheetSeq('bom'),PAGE_TOTAL);
 
   /* ---------- 머리 한 줄 요약 ---------- */
-  s += T(M+10, M+88, '등급 '+m.gradeName+' ('+m.gradeSub+') · 아트보드 '+(m.inp.bbColor||'연베이지')+' · 라인타공 '+(m.inp.slatColor||'내추럴 오크')+'('+m.sideName[m.lineFace]+') · 마루 '+(m.inp.floorColor||'멜로우 오크')+' · 중앙등 '+(m.inp.ledTemp==='6500'? '주광색 6500K':'주백색 4000K')+' · 시창 '+winLabel(m)+' · 프로젝트창 '+(m.projWin==='in'? '개폐형 포함':'없음'),
+  s += T(M+10, M+88, '등급 '+m.gradeName+' ('+m.gradeSub+') · 아트보드 '+(m.inp.bbColor||'연베이지')+' · 라인타공 '+(m.inp.slatColor||'내추럴 오크')+'('+m.sideName[m.lineFace]+') · 마루 '+(m.inp.floorColor||'멜로우 오크')+' · 중앙등 '+cenLabel(m.cen)+' '+(m.inp.ledTemp==='6500'? '주광색 6500K':'주백색 4000K')+' · 시창 '+winLabel(m)+' · 프로젝트창 '+(m.projWin==='in'? '개폐형 포함':'없음'),
     {size:8.4, fill:GRY, weight:600});
 
   /* ---------- 자재 산출표 ----------
@@ -5235,7 +5286,7 @@ function sheetField(m){
   let s = sheetHead('A-105','현장 타공 가이드 · 부스 바깥 맨 끝 기준',
     'FIELD DRILL GUIDE · 바깥 맨 끝('+wallTxtLong+') 기준 + 내부 벽면 기준 함께'+(m.notch.on? ' · 코너 기둥 '+m.notch.cw+'×'+m.notch.cd+' 따냄':'')+' · '
     + (rail ? '레일등' : 'COB 매립등 2구 Ø'+m.cobDia) + ' · 타공면 '+m.sideName[m.lineFace]
-    + ' · 중앙등 1구');
+    + ' · 중앙등 1구 ' + cenShort(m.cen));
   s += pageNo('A-105',sheetSeq('fld'),PAGE_TOTAL);
 
   /* ---------- 큰 숫자 타일 ---------- */
@@ -5567,13 +5618,16 @@ function sheetField(m){
   /* 중앙등 */
   {
     const cx = X(m.ctrX), cy = Y(m.ctrY);
-    s += C(cx, cy, Math.max(5.4, 6.6), {fill:'#fff', stroke:ACC, sw:1.5});
-    s += C(cx, cy, Math.max(2.4, 2.9), {fill:'none', stroke:ACC, sw:0.8, dash:'1.8 1.2'});
-    s += L(cx-11, cy, cx-4.4, cy, {stroke:ACC, sw:0.5, dash:'2 1.4'});
-    s += L(cx+4.4, cy, cx+11, cy, {stroke:ACC, sw:0.5, dash:'2 1.4'});
-    s += L(cx, cy-11, cx, cy-4.4, {stroke:ACC, sw:0.5, dash:'2 1.4'});
-    s += L(cx, cy+4.4, cx, cy+11, {stroke:ACC, sw:0.5, dash:'2 1.4'});
-    s += T(cx, cy-11.4, '중앙등', {size:6.6, weight:800, fill:ACC, anchor:'middle'});
+    const rCen = Math.max(5.4, 6.6);
+    s += cenSym(cx, cy, rCen, m.cen, {sw:1.5, ticks:false});
+    /* 원형일 때만 사방 점선 십자 — 사각·직사각은 기호가 이미 각이라 십자가 기호를 덮습니다 */
+    if(m.cen.type === 'round'){
+      s += L(cx-11, cy, cx-4.4, cy, {stroke:ACC, sw:0.5, dash:'2 1.4'});
+      s += L(cx+4.4, cy, cx+11, cy, {stroke:ACC, sw:0.5, dash:'2 1.4'});
+      s += L(cx, cy-11, cx, cy-4.4, {stroke:ACC, sw:0.5, dash:'2 1.4'});
+      s += L(cx, cy+4.4, cx, cy+11, {stroke:ACC, sw:0.5, dash:'2 1.4'});
+    }
+    s += T(cx, cy-11.4, '중앙등 ' + (m.cen.type==='round'? '' : cenShort(m.cen)), {size:6.6, weight:800, fill:ACC, anchor:'middle'});
   }
 
   /* ---------- 타공점 치수 — 바깥 끝 기준(검정 실선) / 안쪽 벽면 기준(주황 점선) ----------
@@ -5907,7 +5961,7 @@ function sheetFieldRailU(m){
   const sideA = runOf(U.sideKs[0]), sideB = runOf(U.sideKs[1]);
   const midLen = mid.len || 0, sideALen = sideA.len || 0, sideBLen = sideB.len || 0;
   let s = sheetHead('A-105','현장 타공 가이드 · 레일등 ㄷ자',
-    'FIELD GUIDE · 경첩 쪽('+m.sideName[U.exK]+') 제외 '+U.sidesTxt+' '+U.runs.length+'면 · 벽 안쪽면 '+U.INSET+' ㎜ 이격 · ㄱ자 코너 '+U.corners.length+'개 · 스팟 '+U.heads+'개 + 중앙등 1구');
+    'FIELD GUIDE · 경첩 쪽('+m.sideName[U.exK]+') 제외 '+U.sidesTxt+' '+U.runs.length+'면 · 벽 안쪽면 '+U.INSET+' ㎜ 이격 · ㄱ자 코너 '+U.corners.length+'개 · 스팟 '+U.heads+'개 + 중앙등 1구 ' + cenShort(m.cen));
   s += pageNo('A-105',sheetSeq('fld'),PAGE_TOTAL);
 
   /* ---------- 큰 숫자 타일 ---------- */
@@ -6051,13 +6105,8 @@ function sheetFieldRailU(m){
   {
     const cx = ix0 + iw/2, cy = iy0 + ih/2;
     const r0 = 9;
-    s += C(cx, cy, r0, {fill:'#fff', stroke:ACC, sw:1.4});
-    s += C(cx, cy, r0*0.5, {fill:'none', stroke:ACC, sw:0.7, dash:'1.7 1.1'});
-    s += C(cx, cy, 1.6, {fill:ACC, stroke:'none'});
-    [[1,0],[-1,0],[0,1],[0,-1]].forEach(d=>{
-      s += L(cx+d[0]*(r0+1.8), cy+d[1]*(r0+1.8), cx+d[0]*(r0+4.8), cy+d[1]*(r0+4.8), {stroke:ACC, sw:0.8});
-    });
-    s += T(cx, cy-r0-6, '중앙등', {size:8.2, weight:800, fill:ACC, anchor:'middle'});
+    s += cenSym(cx, cy, r0, m.cen, {sw:1.4});
+    s += T(cx, cy-r0-6, '중앙등 ' + (m.cen.type==='round'? '' : cenShort(m.cen)), {size:8.2, weight:800, fill:ACC, anchor:'middle'});
     s += T(cx, cy+r0+13, '내부 '+ctrW+' / '+ctrD+' ㎜', {size:6.6, weight:700, fill:'#2E353B', anchor:'middle'});
   }
 
