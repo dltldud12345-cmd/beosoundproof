@@ -164,16 +164,17 @@
     var x = Math.round(Number(v) / 1000) / 10;
     return (x % 1 === 0 ? x.toFixed(0) : x.toFixed(1)) + '만';
   }
-  /* 천장 분할 안내 문구 — 3D·빠른견적이 같은 문장을 쓴다 (parts() 결과를 그대로 받는다) */
+  /* 천장 분할 안내 문구 — 3D·빠른견적이 같은 문장을 쓴다 (parts() 결과를 그대로 받는다)
+     2026-12-12 A안(뮤즈 #2203 ②): 고객 화면에서는 ‘할증’·‘+%’·‘+금액’을 쓰지 않는다.
+     짧은 변이 표준 판재(SPLIT_LIMIT)를 넘었을 때만, 표준 규격을 알려 주는 한 줄만 남긴다.
+     요율·금액·연산식은 그대로다(parts() 의 splitPct·splitFee 는 관리자·내부용으로 계속 산다). */
   function splitNotice(p) {
     if (!p || !p.ceilingSplit) return '';
-    return '⚡ 천장 분할(원장 이음) 구간 (+' + p.splitPct + '%, +' + man(p.splitFee) + ') — 짧은 변을 '
-      + SPLIT_LIMIT.toLocaleString('ko-KR') + 'mm로 맞추면 할증이 빠집니다';
+    return '짧은 변 ' + SPLIT_LIMIT.toLocaleString('ko-KR') + 'mm 이하는 표준 판재 규격이라 가장 합리적입니다';
   }
-  /* 원장 규격 안내 — 짧은 변이 2,300~2,400mm일 때만 (분할 직전 구간) */
+  /* 원장 규격 안내 — A안에서는 표준 판재 안에서 따로 띄우지 않는다(2,500mm 이상 한 줄로 통일) */
   function splitHint(p) {
-    if (!p || p.ceilingSplit || p.shortSide < SPLIT_LIMIT - 100) return '';
-    return '✓ ' + SPLIT_LIMIT.toLocaleString('ko-KR') + 'mm까지 천장 원장 규격 (분할 할증 없음)';
+    return '';
   }
   /* 화면 안내문용 — "가로 +7만 · 세로 +6.5만" (지금 규격에서 10cm 키울 때) */
   function splitText(g, w, d) {
