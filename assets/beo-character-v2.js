@@ -404,9 +404,14 @@ function buildMaterials() {
     map: logoTex(), transparent: true, roughness: 0.9, metalness: 0,
     depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2
   });
-  /* 얼굴 데칼 — 피부 위에 얹는 눈썹·입술·볼터치. 투명 PNG 한 장 */
-  const face = new THREE.MeshStandardMaterial({
-    map: faceTexture(), transparent: true, roughness: 0.62, metalness: 0,
+  /* 얼굴 데칼 — 피부 위에 얹는 눈썹·입술·볼터치. 투명 PNG 한 장.
+     피부와 같은 셰이더(sheen·거칠기)를 써야 데칼 경계가 테두리처럼 보이지 않습니다. */
+  const face = new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color(P.skin),
+    roughness: 0.78, metalness: 0,
+    sheen: 0.06, sheenRoughness: 0.85, sheenColor: new THREE.Color('#E8B694'),
+    clearcoat: 0.02, clearcoatRoughness: 0.8, envMapIntensity: 0.38,
+    map: faceTexture(), transparent: true,
     depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1,
     alphaTest: 0.004
   });
