@@ -42,8 +42,8 @@ const PAL = {
   pantsDk: '#26282C',
   shoe: '#F1ECE1',
   sole: '#D5CDBC',
-  skin: '#C99B7B',
-  skinDk: '#B98A6B',
+  skin: '#B3835F',
+  skinDk: '#96684A',
   skinSh: '#B87C5C',
   hair: '#1B1510',
   hairHi: '#3A2C22',
@@ -310,8 +310,8 @@ function buildMaterials() {
   const skin = new THREE.MeshPhysicalMaterial({
     envMapIntensity: 0.38,
     color: new THREE.Color(P.skin),
-    roughness: 0.74, metalness: 0,
-    sheen: 0.10, sheenRoughness: 0.85, sheenColor: new THREE.Color('#E8B694'),
+    roughness: 0.78, metalness: 0,
+    sheen: 0.06, sheenRoughness: 0.85, sheenColor: new THREE.Color('#E8B694'),
     clearcoat: 0.02, clearcoatRoughness: 0.8,
     normalMap: M.skinN, normalScale: new THREE.Vector2(0.18, 0.18)
   });
