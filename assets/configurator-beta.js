@@ -9,6 +9,9 @@
    ========================================================================= */
 
 import * as THREE from './three.module.min.js';
+/* 캐릭터 v2 — '우드 관절 인형' 지적(#2292~#2295) 대응 고도화 모듈.
+   골격 이름(char-sh-L 등 · userData.j)은 v1과 동일해 기존 모션·IK가 그대로 돕니다. */
+import { buildCharacter as buildCharacterV2, updateCharacter as updateCharacterV2 } from './beo-character-v2.js?v=20261212a';
 
 /* ============================ [1] 단가 · 판매가 엔진 ============================
    가격 계산은 **assets/ps-pricing.js** 한 곳에서만 한다 — 2026-12-08 대표 지시(#14428).
@@ -8161,200 +8164,11 @@ function labShell(r, mat, o){
   return m;
 }
 
+/* 캐릭터 — v2 모듈(assets/beo-character-v2.js)이 만듭니다.
+   v1은 이 파일 안에 직접 구현돼 있었고, lab/configurator/showroom 세 곳에 중복돼 있었습니다.
+   베타 페이지에서만 v2를 쓰고, 라이브(index·configurator)는 건드리지 않습니다. */
 function buildCharacter(){
-  const P = LAB_PAL;
-  const M = {
-    skin:   labStd('#F0C9A8', { roughness: 0.74 }),
-    skinDk: labStd('#E3AE8C', { roughness: 0.6 }),
-    blush:  labStd('#E79C93', { roughness: 0.85 }),
-    top:    labStd(P.wine, { roughness: 0.94 }),
-    topDk:  labStd(P.wineDk, { roughness: 0.94 }),
-    pants:  labStd('#3C3F45', { roughness: 0.94 }),
-    shoe:   labStd(P.ivory, { roughness: 0.6 }),
-    sole:   labStd('#D9D2C3', { roughness: 0.8 }),
-    hair:   labStd('#2A221D', { roughness: 0.8, metalness: 0, side: THREE.DoubleSide }),
-    cup:    labStd('#26292D', { roughness: 0.42, metalness: 0.18 }),
-    pad:    labStd(P.wine, { roughness: 0.8 }),
-    band:   labStd(P.ivory, { roughness: 0.5 }),
-    eye:    labStd('#17130F', { roughness: 0.22 }),
-    mouth:  labStd('#A65B52', { roughness: 0.5 })
-  };
-  const eyeHi = new THREE.MeshBasicMaterial({ color: 0xFFFFFF });
-
-  const root = new THREE.Group();
-  root.name = 'beo-character';
-  const body = new THREE.Group();
-  body.position.y = 0.95;
-  root.add(body);
-
-  /* ---- 골반 — 아담한 차콜 팬츠 ---- */
-  body.add(labBlob(0.118, M.pants, 0, -0.018, 0, 1.06, 0.74, 0.86, 26));
-
-  /* ---- 몸통 — 버건디 스웨트셔츠. 어깨·허리 폭을 실제 성인보다 살짝 좁게(아담) ---- */
-  const torso = labLathe([
-    [0.018, 0.004], [0.104, 0.008], [0.126, 0.030], [0.130, 0.062],
-    [0.129, 0.100], [0.127, 0.140], [0.127, 0.180], [0.130, 0.220],
-    [0.135, 0.258], [0.140, 0.294], [0.142, 0.326], [0.138, 0.356],
-    [0.128, 0.384], [0.110, 0.406], [0.082, 0.424], [0.046, 0.436], [0.018, 0.442]
-  ], M.top, 40);
-  torso.scale.set(1.18, 1, 0.82);
-  body.add(torso);
-
-  /* 크루넥 카라 */
-  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.046, 0.0120, 10, 28), M.topDk);
-  collar.rotation.x = Math.PI / 2;
-  collar.position.set(0, 0.436, 0);
-  collar.castShadow = true;
-  body.add(collar);
-
-  /* ---- 가슴 BEO 로고 (몸통 곡률에 맞춘 곡면) ---- */
-  const chest = new THREE.Group();
-  chest.scale.set(1.18, 1, 0.82);
-  body.add(chest);
-  const logoGeo = new THREE.CylinderGeometry(0.1395, 0.1395, 0.036, 24, 1, true, -0.30, 0.60);
-  const logo = new THREE.Mesh(logoGeo, new THREE.MeshStandardMaterial({
-    map: labLogoTex(), transparent: true, roughness: 0.9, metalness: 0,
-    depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2
-  }));
-  logo.position.set(0, 0.296, 0);
-  logo.castShadow = false; logo.receiveShadow = false;
-  chest.add(logo);
-
-  /* ---- 목 — 가는 목으로 머리를 받칩니다 ---- */
-  body.add(labCyl(0.042, 0.048, 0.086, M.skin, 0, 0.474, 0.004, 20));
-
-  /* ---- 머리 (큰 편이지만 실제 머리 폭 25cm 이하로 아담하게) ---- */
-  const head = new THREE.Group();
-  head.position.set(0, 0.486, 0);
-  body.add(head);
-
-  /* 머리통 */
-  head.add(labBlob(0.134, M.skin, 0, 0.146, 0, 0.94, 1.04, 0.96, 36));
-  /* 볼 */
-  head.add(labBlob(0.098, M.skin, 0, 0.080, 0.028, 1.04, 0.86, 0.96, 26));
-  /* 귀 */
-  [-1, 1].forEach(s => {
-    const ear = labBlob(0.022, M.skin, s * 0.125, 0.146, -0.004, 0.46, 1.00, 0.92, 18);
-    ear.rotation.z = -s * 0.10;
-    head.add(ear);
-  });
-
-  /* 눈 — 큰 타원 점 눈 + 하이라이트 */
-  [-1, 1].forEach(s => {
-    head.add(labBlob(0.0175, M.eye, s * 0.043, 0.146, 0.1255, 1.00, 1.20, 0.66, 20));
-    const hi = labBlob(0.0052, eyeHi, s * 0.0475, 0.1535, 0.1365, 1, 1, 1, 12);
-    hi.castShadow = false;
-    head.add(hi);
-    const bl = labBlob(0.019, M.blush, s * 0.074, 0.098, 0.1205, 1.10, 0.62, 0.24, 18);
-    bl.material = bl.material.clone();
-    bl.material.color = new THREE.Color('#E27C6E');
-    bl.material.transparent = true; bl.material.opacity = 0.38;
-    bl.castShadow = false;
-    head.add(bl);
-  });
-  /* 코 · 미소 */
-  head.add(labBlob(0.0118, M.skinDk, 0, 0.112, 0.1345, 1.00, 0.82, 0.80, 18));
-  const smile = labMesh(new THREE.TorusGeometry(0.0185, 0.0038, 8, 20, Math.PI * 0.80), M.mouth, 0, 0.082, 0.1255);
-  smile.name = 'char-mouth';
-  smile.rotation.z = Math.PI + (Math.PI - Math.PI * 0.80) / 2;
-  head.add(smile);
-
-  /* ---- 헤어 — 둥근 보브 ---- */
-  const FR = Math.PI * 0.5;
-  head.add(labShell(0.136, M.hair, { ts: 0, tl: Math.PI * 0.28, pos: [0, 0.146, -0.004], scale: [0.96, 1.05, 0.98] }));
-  head.add(labShell(0.136, M.hair, {
-    ps: Math.PI, pl: Math.PI, ts: Math.PI * 0.14, tl: Math.PI * 0.72,
-    pos: [0, 0.146, -0.010], scale: [0.98, 1.04, 1.01]
-  }));
-  const fringe = labShell(0.137, M.hair, {
-    ps: FR - Math.PI * 0.80, pl: Math.PI * 1.60, ts: Math.PI * 0.255, tl: Math.PI * 0.20,
-    pos: [0, 0.146, -0.004], scale: [0.97, 1.05, 0.98]
-  });
-  fringe.rotation.z = 0.07;
-  fringe.rotation.x = -0.03;
-  head.add(fringe);
-  [-1, 1].forEach(s => {
-    head.add(labShell(0.137, M.hair, {
-      ps: s < 0 ? Math.PI * 0.86 : Math.PI * 1.10, pl: Math.PI * 0.20,
-      ts: Math.PI * 0.16, tl: Math.PI * 0.40,
-      pos: [0, 0.144, -0.004], scale: [0.97, 1.04, 0.98]
-    }));
-  });
-
-  /* ---- 스튜디오 헤드폰 — 밴드·컵을 머리에 맞춰 조금 작게 ---- */
-  const band = new THREE.Mesh(new THREE.TorusGeometry(0.152, 0.0145, 12, 36, Math.PI), M.band);
-  band.position.set(0, 0.146, -0.004);
-  band.scale.set(1, 1, 1.20);
-  band.castShadow = true;
-  head.add(band);
-  [-1, 1].forEach(s => {
-    head.add(labBox(0.016, 0.046, 0.018, M.band, s * 0.143, 0.130, -0.004));
-    const cup = labCyl(0.054, 0.054, 0.034, M.cup, s * 0.136, 0.146, -0.004, 26);
-    cup.rotation.z = Math.PI / 2;
-    head.add(cup);
-    const pad = labCyl(0.047, 0.047, 0.022, M.pad, s * 0.118, 0.146, -0.004, 26);
-    pad.rotation.z = Math.PI / 2;
-    head.add(pad);
-    const dot = labCyl(0.013, 0.013, 0.005, labStd(P.ivory, { roughness: 0.45 }), s * 0.155, 0.146, -0.004, 16);
-    dot.rotation.z = Math.PI / 2;
-    head.add(dot);
-  });
-
-  /* ---- 팔 — 가는 소매 + 커프스 + 동글한 손 ---- */
-  const arms = {};
-  [-1, 1].forEach(s => {
-    const side = s < 0 ? 'L' : 'R';
-    const sh = new THREE.Group();
-    sh.name = 'char-sh-' + side;
-    sh.position.set(s * 0.156, 0.352, 0);
-    body.add(sh);
-    sh.add(labBlob(0.058, M.top, 0, 0.004, 0, 1.00, 1.00, 1.00, 20));          // 겨드랑이 연결
-    sh.add(labMesh(new THREE.CapsuleGeometry(0.054, 0.180, 6, 20), M.top, 0, -0.148, 0));
-    const el = new THREE.Group();
-    el.position.set(0, -0.288, 0);
-    sh.add(el);
-    el.add(labBlob(0.053, M.top, 0, 0, 0, 1.00, 1.00, 1.00, 20));                // 팔꿈치
-    el.add(labMesh(new THREE.CapsuleGeometry(0.047, 0.166, 6, 20), M.top, 0, -0.126, 0));
-    el.add(labCyl(0.050, 0.047, 0.028, M.topDk, 0, -0.232, 0, 18));              // 소매 커프스
-    const hand = labBlob(0.046, M.skin, 0, -0.272, 0.008, 0.94, 1.02, 0.84, 20); // 손
-    hand.name = 'char-hand-' + side;
-    el.add(hand);
-    el.add(labBlob(0.015, M.skin, -s * 0.026, -0.264, 0.020, 1.00, 0.92, 0.92, 12));
-    arms[side] = { sh, el, hand };
-  });
-
-  /* ---- 다리 — 가는 차콜 팬츠 + 아이보리 스니커즈 ---- */
-  const legs = {};
-  [-1, 1].forEach(s => {
-    const side = s < 0 ? 'L' : 'R';
-    const hip = new THREE.Group();
-    hip.position.set(s * 0.078, -0.006, 0);
-    body.add(hip);
-    hip.add(labBlob(0.074, M.pants, 0, -0.006, 0, 1.00, 0.94, 1.00, 20));
-    hip.add(labMesh(new THREE.CapsuleGeometry(0.070, 0.306, 6, 20), M.pants, 0, -0.230, 0));
-    const kn = new THREE.Group();
-    kn.position.set(0, -0.46, 0);
-    hip.add(kn);
-    kn.add(labBlob(0.068, M.pants, 0, 0, 0, 1.00, 1.00, 1.00, 20));
-    kn.add(labMesh(new THREE.CapsuleGeometry(0.060, 0.310, 6, 20), M.pants, 0, -0.222, 0));
-    kn.add(labCyl(0.058, 0.055, 0.036, M.pants, 0, -0.416, 0, 18));
-    const shoe = new THREE.Group();
-    kn.add(shoe);
-    shoe.add(labBlob(0.062, M.shoe, 0, -0.402, 0.012, 0.88, 0.62, 1.04, 18));
-    shoe.add(labBlob(0.062, M.shoe, 0, -0.428, 0.042, 0.82, 0.60, 1.48, 20));
-    shoe.add(labBlob(0.050, M.shoe, 0, -0.430, 0.112, 0.88, 0.50, 0.64, 18));
-    shoe.add(labBlob(0.062, M.sole, 0, -0.458, 0.048, 0.86, 0.30, 1.80, 22));
-    legs[side] = { hip, kn, shoe };
-  });
-
-  root.userData.j = {
-    root, body, head, torso,
-    shL: arms.L.sh, elL: arms.L.el, handL: arms.L.hand,
-    shR: arms.R.sh, elR: arms.R.el, handR: arms.R.hand,
-    hipL: legs.L.hip, knL: legs.L.kn, hipR: legs.R.hip, knR: legs.R.kn
-  };
-  root.traverse(o => { if (o.isMesh && o.material !== eyeHi){ o.castShadow = true; o.receiveShadow = true; } });
-  return root;
+  return buildCharacterV2();
 }
 
 /* ============================================================================
@@ -9945,6 +9759,16 @@ function labTick(dt, nowT){
       });
     }
   }
+
+  /* 표정 · 호흡 · 방음 체감 리액션 (캐릭터 v2)
+     문이 닫혀 있으면 눈을 반쯤 감고 리듬을 타고, 열리면 고개를 돌려
+     오른쪽 헤드폰 컵을 살짝 들어 바깥 소리를 듣습니다. */
+  updateCharacterV2(ch, t, {
+    open: !!state.open,
+    playing: lab.motion === 'play',
+    stand: lab.motion !== 'play' && lab.motion !== 'sit',
+    dt
+  });
 }
 
 /* ============================================================================
