@@ -1122,15 +1122,20 @@ body.fs-lock,html.fs-lock{overflow:hidden!important;overscroll-behavior:none;hei
 .lab-size{margin-top:12px;padding:10px 11px 11px;border-radius:12px;border:1px solid var(--line);background:#FCFAF6}
 .lab-size[hidden]{display:none}
 .lab-size .lab-key-h{margin-bottom:7px}
-.lab-size-in{display:flex;align-items:center;gap:7px}
+.lab-size-in{
+  display:flex;align-items:center;gap:7px;
+  /* 2026-12-12 대표 지적 "1400이 14mm로 보인다" — 숫자칸이 줄어들 때 잘리지 않도록
+     input 에 최소 폭(4자리+여유)을 주고, 단위(mm)는 줄바꿈·축소 없이 옆에 달아둡니다. */
+}
 .lab-size-in label{
-  display:flex;align-items:center;gap:6px;flex:1;min-width:0;padding:6px 8px;border-radius:9px;
+  display:flex;align-items:center;gap:4px;flex:1 1 0;min-width:0;padding:6px 6px;border-radius:9px;
   border:1px solid var(--line);background:#fff;
 }
 .lab-size-in label span{font-size:10px;font-weight:800;color:var(--muted);letter-spacing:-.02em;flex:none}
 .lab-size-in input{
-  width:100%;min-width:0;border:0;background:transparent;font-size:12.5px;font-weight:800;
+  flex:1 1 auto;width:auto;min-width:4.6ch;border:0;background:transparent;font-size:12.5px;font-weight:800;
   letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--ink-2);text-align:right;
+  padding:0 1px;overflow:visible;
   -moz-appearance:textfield;
 }
 .lab-size-in input::-webkit-outer-spin-button,
@@ -1341,7 +1346,22 @@ body.fs-lock,html.fs-lock{overflow:hidden!important;overscroll-behavior:none;hei
   .lab-bgseg button{font-size:9.5px;letter-spacing:-.03em}
 }
 
-/* ---------------- 배경 테마 — 스테이지 분위기 ---------------- */
+/* 배경 테마 — 스테이지 분위기 */
+.stage.theme-showroom{
+  background:
+    radial-gradient(58% 50% at 50% 54%, rgba(255,255,255,.9) 0%, rgba(238,234,226,.55) 52%, rgba(220,215,205,0) 80%),
+    radial-gradient(80% 36% at 50% 98%, rgba(210,204,193,.55) 0%, rgba(226,221,212,.3) 46%, rgba(0,0,0,0) 78%),
+    linear-gradient(180deg, #F4F1EA 0%, #E9E5DC 56%, #EFEBE3 100%);
+}
+.stage.theme-showroom .stage-vig{
+  background:radial-gradient(120% 100% at 50% 44%, rgba(0,0,0,0) 56%, rgba(80,72,60,.10) 84%, rgba(80,72,60,.18) 100%);
+}
+.stage.theme-showroom .hs span{background:rgba(28,24,20,.72)}
+.stage.theme-showroom .views,
+.stage.theme-showroom .stage-foot .mini,
+.stage.theme-showroom .lab-hud{
+  background:rgba(26,24,22,.62);
+}
 .stage.theme-room{
   background:
     radial-gradient(56% 48% at 50% 56%, rgba(255,236,208,.55) 0%, rgba(240,214,178,.22) 52%, rgba(120,90,60,0) 78%),
@@ -1731,7 +1751,18 @@ body .topbar{
     overflow:hidden;
   }
   /* 태블릿은 3D가 왼쪽에 있으니 하단 바는 옵션 패널 폭 안에서만 고정 */
-  .panel-foot{left:auto;width:clamp(340px,36vw,380px)}
+  /* 2026-12-12 — 위 모바일 규칙의 position:fixed 를 그대로 물려받아, 패널 아래 옵션 목록 위에
+     '이용약관·개인정보처리방침'이 겹에 보였습니다. 좌우 분할에서는 패널이 flex 열이므로
+     하단 바를 일반 흐름으로 돌려 목록 끝에 붙입니다. */
+  .panel-foot{
+    position:static;left:auto;right:auto;bottom:auto;width:auto;z-index:auto;
+    flex:none;border-top:1px solid var(--line);
+    box-shadow:0 -14px 30px -26px rgba(20,23,26,.5);
+    padding:11px 18px 12px;
+  }
+  .panel-body{padding-bottom:0}
+  .panel-foot .pf-split,
+  .panel-foot .pf-links{display:flex}
   .panel-head{padding:16px 18px 13px}
   .panel-head h1{font-size:18px;letter-spacing:-.03em}
   .panel-head .sub{display:block;font-size:12px;line-height:1.6;margin-top:8px}
