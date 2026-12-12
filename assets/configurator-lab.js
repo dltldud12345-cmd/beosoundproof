@@ -204,6 +204,41 @@ function innerDims(){
     d: Math.max(700, Math.round(state.d - tD))
   };
 }
+
+/* ---- 중앙등 분기 — 실내(내경) 면적 기준 (2026-12-12 대표 확정 · #dev #2360) ----
+   · 4.0㎡ 미만 : 원형 중앙등 18~20W (Ø370 플러시 — 지금까지 쓰던 등)
+   · 4.0㎡ 이상 : 고와트 사각 면조명 40~50W
+        장단비 1.20 미만 → 정사각 600×600 · 50W
+        장단비 1.20 이상 → 직사각 300×1,200 · 40W (긴 변 방향으로 눕힘)
+   면적은 외경이 아니라 안쪽 면 사이 실제 내경(innerDims)으로 잰다 —
+   2,400×3,000 더블이면 내경 1,960×2,560 = 5.02㎡ 라 사각등, 2,200×2,400 더블은
+   1,760×1,960 = 3.45㎡ 라 원형등, 싱글 2,000×2,000 은 1,780×1,780 = 3.17㎡ 라 원형등이다. */
+const CEN_LIGHT_MIN_SQM = 4.0;      /* 이 면적부터 고와트 사각등 */
+const CEN_SQUARE_MAX_RATIO = 1.20;  /* 이 장단비까지 정사각, 넘으면 직사각 */
+function centralLightPlan(){
+  const inn = innerDims();
+  const area = (inn.w * inn.d) / 1e6;
+  const short = Math.max(1, Math.min(inn.w, inn.d));
+  const ratio = Math.max(inn.w, inn.d) / short;
+  if (area < CEN_LIGHT_MIN_SQM){
+    return { type:'round', area, ratio, w:0.37, d:0.37, watt:'18~20W', size:'Ø370',
+             label:'원형 18~20W', short:'원형', longAlongZ:false, gain:1 };
+  }
+  if (ratio < CEN_SQUARE_MAX_RATIO){
+    return { type:'square', area, ratio, w:0.60, d:0.60, watt:'50W', size:'600×600',
+             label:'사각 600×600 50W', short:'사각 면조명', longAlongZ:false, gain:1.12 };
+  }
+  return { type:'rect', area, ratio, w:0.30, d:1.20, watt:'40W', size:'300×1,200',
+           label:'직사각 300×1,200 40W', short:'직사각 면조명', longAlongZ: inn.d >= inn.w, gain:1.07 };
+}
+/* 중앙등 한 줄 이름 — 패널·사양 카드·3D 머리말이 같은 말을 쓴다 */
+function centralLightLabel(){ const p = centralLightPlan(); return p.label + ' · 실내 ' + p.area.toFixed(2) + '㎡'; }
+
+/* 중앙등 소제목 — 규격이 바뀔 때마다 지금 형태·면적으로 (rebuild 마다 돈다) */
+function syncCenNote(){
+  const el = $('#cenLedNote');
+  if (el) el.textContent = '천장 중앙 ' + centralLightLabel();
+}
 function outerDims(){ return { w: state.w, d: state.d }; }
 
 /* 라인타공 면의 내부 유효 길이(mm) — 그 면 양 끝의 벽 두께를 뺀다.
@@ -499,7 +534,7 @@ function buildPanel(){
         ${LIGHT.map(l => `<button type="button" data-group="light" data-value="${l.v}" aria-pressed="false">${l.label}</button>`).join('')}
       </div>
       <div class="row" style="display:block;padding:10px 0 2px">
-        <div class="rl" style="margin-bottom:7px"><b>중앙 LED등 색온도</b><small>천장 중앙 원형등</small></div>
+        <div class="rl" style="margin-bottom:7px"><b>중앙등 색온도</b><small id="cenLedNote">천장 중앙 원형등</small></div>
         <div class="seg two">
           ${LEDTEMP.map(t => `<button type="button" data-group="ledTemp" data-value="${t.v}" aria-pressed="false">${t.label}</button>`).join('')}
         </div>
@@ -851,7 +886,7 @@ function specRows(){
   const slatPosLabel = state.slatPos === 'left' ? '좌측' : (state.slatPos === 'right' ? '우측' : '후면');
   rows.push({ k:'라인타공', v:`${s.label} · ${slatPosLabel}` + (s.code ? ` (${s.code})` : ''), chg:(state.slat !== DEFAULTS.slat || (state.slatPos && state.slatPos !== 'back')), chip:s.hex, sub:'1면' });
   rows.push({ k:'조명', v:(state.light === 'rail' ? '레일등' : 'COB 매립등 2구 · 주백색 4000K'), chg:state.light !== defaultLight(), chip:'', sub:(state.light === 'rail' ? (railRequired() ? '내부 '+fmt(slatLineLen())+'mm · 자동 레일' : '천장 트랙') : '') });
-  rows.push({ k:'중앙등', v:pick(LEDTEMP, state.ledTemp).label, chg:state.ledTemp !== DEFAULTS.ledTemp, chip:pick(LEDTEMP, state.ledTemp).hex, sub:'천장 원형' });
+  rows.push({ k:'중앙등', v:pick(LEDTEMP, state.ledTemp).label, chg:state.ledTemp !== DEFAULTS.ledTemp, chip:pick(LEDTEMP, state.ledTemp).hex, sub:'천장 ' + centralLightPlan().label });
   rows.push({ k:'바닥', v:f.label, chg:state.floor !== DEFAULTS.floor, chip:f.hex, sub:'강화마루' });
   rows.push({ k:'문', v:`${d.label} · ${state.hinge === 'right' ? '우경첩' : '좌경첩'}`, chg:(state.door !== DEFAULTS.door || state.hinge !== 'right'), chip:'', sub:'시스템도어' });
   const winSpec = pick(WINDOWS, state.window);
@@ -922,6 +957,7 @@ function syncUI(){
     b.disabled = lock;
     b.setAttribute('aria-disabled', lock ? 'true' : 'false');
   });
+  syncCenNote();
   if ($('#lightNote')) $('#lightNote').textContent = lockRail
     ? '라인타공 면 내부 ' + fmt(slatLineLen()) + 'mm(2,100mm 이상)은 레일등(천장 트랙)으로 시공합니다. COB 매립등은 이 규격에서 선택할 수 없습니다.'
     : (state.light === 'rail'
@@ -2721,7 +2757,7 @@ function buildCobDownlight(colorTemp){
 
 function ledTempPick(){ return pick(LEDTEMP, state.ledTemp); }
 
-/* ---- 중앙 원형 LED등 (사진의 플러시 원형 조명) ---- */
+/* ---- 중앙 원형 LED등 — 내경 4.0㎡ 미만 (사진의 플러시 원형 조명) ---- */
 function buildRoundLed(){
   const g = new THREE.Group();
   const R = 0.185;
@@ -2767,6 +2803,72 @@ function buildRoundLed(){
   g.userData.diff = diff;
   g.userData.halo = halo;
   return g;
+}
+
+/* ---- 고와트 사각·직사각 면조명 (실내 4.0㎡ 이상) — 천장 밀착 판넬 ----
+   알루미늄 테두리 + 균일 발광 확산판. 원형등보다 발광 면적이 커서 같은 노출에서도
+   천장과 방이 더 환하게 읽힙니다(광량은 applyViewState 의 gain 이 함께 올립니다). */
+function buildPanelLed(plan){
+  const g = new THREE.Group();
+  const sx = plan.longAlongZ ? plan.w : plan.d;      // 가로(X) — 직사각은 긴 변 방향으로 눕힘
+  const sz = plan.longAlongZ ? plan.d : plan.w;      // 세로(Z)
+  const edge = 0.030;                                 // 테두리 폭
+  const frameMat = stdMat({ color: 0xF3EFE7, roughness: 0.40, metalness: 0.03, envMapIntensity: 0.9 });
+  /* 천장 마감판이 y = H 한 장으로 위를 덮습니다 — 조명 몸체는 천장면 아래로 내려와야 보입니다.
+     테두리는 4짝으로 둘러 가운데를 비웁니다(상자 하나면 바닥면이 확산판을 가립니다).
+     천장면 기준 −4 ㎜(노출) ~ +22 ㎜(천장 속) 로 두어 실제 매립 판넬처럼 4 ㎜만 내려옵니다. */
+  const fy = 0.009;
+  [[0, -1], [0, 1]].forEach(([, s]) => {
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(sx, 0.026, edge), frameMat);
+    bar.position.set(0, fy, s * (sz - edge) / 2);
+    g.add(bar);
+  });
+  [[-1], [1]].forEach(([s]) => {
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(edge, 0.026, Math.max(0.02, sz - 2*edge)), frameMat);
+    bar.position.set(s * (sx - edge) / 2, fy, 0);
+    g.add(bar);
+  });
+  /* 확산판 — 테두리 안쪽, 천장면 1.5 ㎜ 아래 */
+  const diff = new THREE.Mesh(
+    new THREE.PlaneGeometry(Math.max(0.05, sx - edge*2), Math.max(0.05, sz - edge*2)),
+    new THREE.MeshStandardMaterial({
+      color: 0xFFFDF8, emissive: ledTempPick().hex,
+      emissiveIntensity: state.ledTemp === '6500' ? 1.90 : 1.60,
+      emissiveMap: diffuserTexture(), roughness: 0.58, metalness: 0
+    })
+  );
+  diff.rotation.x = Math.PI / 2;
+  diff.position.y = -0.0015;
+  g.add(diff);
+  /* 빛 번짐 — 판넬 모양을 따라 넓게 */
+  const halo = new THREE.Mesh(
+    new THREE.PlaneGeometry(sx * 1.55, sz * 1.45),
+    new THREE.MeshBasicMaterial({
+      map: glowTexture(), color: ledTempPick().hex, transparent: true,
+      blending: THREE.AdditiveBlending, depthWrite: false,
+      opacity: state.ledTemp === '6500' ? 0.15 : 0.13
+    })
+  );
+  halo.rotation.x = Math.PI / 2;
+  halo.position.y = -0.004;
+  halo.renderOrder = 3;
+  g.add(halo);
+  g.userData.diff = diff;
+  g.userData.halo = halo;
+  g.userData.plan = plan;
+  return g;
+}
+
+/* 천장 정중앙 등 — 실내 면적 4.0㎡ 로 원형/사각이 갈린다 (도면·발주표와 같은 기준) */
+function attachCentralLed(){
+  const plan = centralLightPlan();
+  const led = plan.type === 'round' ? buildRoundLed() : buildPanelLed(plan);
+  led.userData.plan = plan;
+  led.position.set(0, H, 0);
+  booth.add(led);
+  parts.led = led;
+  parts.cenPlan = plan;
+  return led;
 }
 
 /* ---- 조명 배치 계획 (천장 홀 · 실제 조명이 같은 좌표를 씁니다) ---- */
@@ -2915,15 +3017,12 @@ function buildLights(plan){
       /* 레일등은 그림자 없이 (실내에서 아티팩트가 커집니다) */
     }
     parts.lightAnchor = group.localToWorld(new THREE.Vector3(0, H - 0.09, zRail));
-    // 중앙 LED도 함께 (사진처럼 천장 중앙 원형등)
-    const led = buildRoundLed();
-    led.position.set(0, H, 0);
-    booth.add(led);
-    parts.led = led;
+    // 중앙등도 함께 (내경 4.0㎡ 미만 원형 · 이상 사각 판넬)
+    attachCentralLed();
     return;
   }
 
-  /* --- COB 매립등 + 중앙 원형 LED --- */
+  /* --- COB 매립등 + 중앙등(규격에 따라 원형/사각) --- */
   const n = plan.n, spread = plan.spread, zCob = plan.zCob;
 
   for (let i = 0; i < n; i++){
@@ -2961,10 +3060,7 @@ function buildLights(plan){
     group.add(pool);
   }
 
-  const led = buildRoundLed();
-  led.position.set(0, H, 0);
-  booth.add(led);
-  parts.led = led;
+  attachCentralLed();
 
   parts.lightAnchor = group.localToWorld(new THREE.Vector3(0, H - 0.06, zCob));
   parts.lightTemp = tempK;
@@ -3185,7 +3281,7 @@ function rebuild(){
   if (parts.ceilWash){
     const wc = new THREE.Color(ledTempPick().wash || ledTempPick().light).lerp(new THREE.Color(0xFFFFFF), 0.90);
     parts.ceilWash.color.copy(wc);
-    parts.ceilWash.intensity = state.ledTemp === '6500' ? 0.44 : 0.42;
+    parts.ceilWash.intensity = (state.ledTemp === '6500' ? 0.44 : 0.42) * centralLightPlan().gain;
   }
   buildLights(plan);
 
@@ -3215,6 +3311,7 @@ function rebuild(){
   buildHotspots(walls, slatName, doorName, perp, winWall);
   buildDimensions(W, D);
   applyViewState();
+  syncCenNote();          // 규격이 바뀌면 중앙등 소제목도 같이 (원형 ↔ 사각 4.0㎡)
   scene.add(booth);
   fitCamera(false);
   labBuild();
@@ -4728,7 +4825,9 @@ function applyViewState(){
   if (state.view === 'cut') labCutVisibility();
   if (lab.group) lab.group.visible = (state.view === 'cut' || state.view === 'interior' || state.view === 'top');
   if (parts.fillLight){
-    parts.fillLight.intensity = insideLike ? TUNE.interiorFill : TUNE.interiorFill * 0.16;
+    /* 고와트 사각등(실내 4.0㎡ 이상)은 같은 세기로 두면 큰 방이 어둡게 보여 gain 만큼 올립니다 */
+    const cGain = insideLike ? centralLightPlan().gain : 1;
+    parts.fillLight.intensity = (insideLike ? TUNE.interiorFill : TUNE.interiorFill * 0.16) * cGain;
     /* 실사는 조명이 천장 가까이 있어 벽 상단이 밝고 바닥 쪽이 살짝 가라앉습니다.
        점광원을 1.05m(허리 높이)에 두면 역제곱 감쇠로 벽 상단만 어두운 띠가 졌습니다. */
     parts.fillLight.position.set(0, insideLike ? 1.62 : 1.05, 0);
