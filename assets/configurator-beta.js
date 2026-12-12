@@ -1682,6 +1682,7 @@ function syncUI(){
     dtBtn.textContent = state.open ? '문 닫기' : '문 열기';
   }
   if ($('#badgeModel')) $('#badgeModel').textContent = modelName();
+  if ($('#smModel')) $('#smModel').textContent = modelName();
   if ($('#modelUse')){
     const md = MODELS.find(m => m.id === state.model);
     $('#modelUse').innerHTML = md
@@ -1689,6 +1690,7 @@ function syncUI(){
       : '';
   }
   if ($('#badgeDim')) $('#badgeDim').textContent = dimText();
+  if ($('#smDim')) $('#smDim').textContent = dimText();
 
   const rows = specRows();
   const changed = rows.filter(r => r.chg).length;
@@ -10179,6 +10181,8 @@ function labUpdateCard(){
       <p class="lab-fit-n">위에서 악기를 하나 누르면 그 자리에 바로 배치하고, 규격(외경) 대비 실제 내경 여유와 남는 바닥을 계산해 드립니다.</p>`;
     const v = $('#xsecSpaceVal');
     if (v) v.textContent = '악기 없음';
+    const smLab = $('#smLab');
+    if (smLab){ smLab.hidden = true; smLab.innerHTML = ''; }
     labRenderGrade();
     return;
   }
@@ -10276,6 +10280,12 @@ function labUpdateCard(){
   const hud = $('#labHud');
   if (hud){
     hud.innerHTML = `<b>${p.name}</b><i>필요(내경) ${fmt(need.w)} × ${fmt(need.d)}</i><span class="lab-badge ${sp.status}">${LAB_STATUS_SHORT[sp.status] || label}</span>`;
+  }
+  const smLab = $('#smLab');
+  if (smLab){
+    const stTxt = LAB_STATUS_SHORT[sp.status] || label;
+    smLab.innerHTML = `<span class="sm-lab-name">${p.name}</span><span class="lab-badge ${sp.status}">${stTxt}</span>`;
+    smLab.hidden = false;
   }
   lab.lastStatus = sp.status;
   labApplyBlocked();
