@@ -7,6 +7,11 @@
      Open-Meteo 지오코딩은 '전주'를 평안북도로 돌려주는 식이라 쓰지 않는다).
    · 오늘~16일 뒤까지만 조회한다(API 제공 범위 — 오늘 포함 16일). 그 밖의 날짜는 조용히 건너뛴다.
    · 호출이 실패하거나 지역을 못 찾으면 아무것도 그리지 않는다 — 기존 화면을 깨뜨리지 않는다.
+   · 좌표가 유효하지 않거나(누락·null·NaN·범위 초과) 응답이 400/429/5xx·JSON 파싱
+     실패면 API를 부르지 않거나 '-'로 끝내고 배지를 숨긴다(콘솔 에러·빈칸 없음).
+   · Open-Meteo 예보 허용 범위는 서버(UTC) 기준 오늘~+15일인데 화면 날짜는 KST다.
+     KST 00~09시에는 UTC 날짜가 하루 이르러 end_date가 범위를 넘고 모든 현장이 400이
+     났다 — 조회 범위를 UTC 기준으로 잘라 보내고, 그래도 막히면 forecast_days로 한 번 더.
 
    화면에 놓는 자리(값은 페이지가 채운다):
      <span data-wx-region="서울 송파구" data-wx-date="2026-12-13" data-wx-park="ground" hidden></span>
@@ -160,25 +165,74 @@
     } catch (e) {}
   }
 
+  /* ---- [2-1] 좌표·조회 범위 방어 ----------------------------------------- */
+  /* 실패는 모두 이 모양으로 끝난다 — mount는 days만 읽으므로 배지가 그려지지 않는다 */
+  var EMPTY = { at: 0, days: {} };
+
+  /* "위도,경도" → { lat, lon }. 유한한 숫자이면서 실제 범위 안일 때만 통과. */
+  function parseCoord(coord) {
+    var parts = String(coord == null ? "" : coord).split(",");
+    if (parts.length !== 2) return null;
+    var a = parts[0].trim(), b = parts[1].trim();
+    if (!a || !b) return null;
+    var lat = Number(a), lon = Number(b);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+    if (lat < -90 || lat > 90 || lon < -180 || lon > 180) return null;
+    return { lat: lat, lon: lon };
+  }
+
+  /* Open-Meteo는 서버(UTC) 기준 '오늘~+15일'만 준다. 화면 날짜는 KST라 KST 00~09시에
+     end_date가 하루 넘어 400이 난다 → UTC 기준 한계로 자른다. 범위 밖이면 ""(조회 안 함). */
+  function safeEnd(startIso, endIso) {
+    var s = String(startIso || ""), e = String(endIso || "");
+    if (!s || !e) return "";
+    var limit = addDays(new Date().toISOString().slice(0, 10), 15);
+    if (!limit) return "";
+    var fixed = (e > limit) ? limit : e;
+    return (fixed < s) ? "" : fixed;
+  }
+
+  function buildUrl(lat, lon, start, end) {
+    var url = API + "?latitude=" + lat + "&longitude=" + lon
+      + "&daily=precipitation_probability_max,weathercode&timezone=Asia%2FSeoul";
+    return (start && end) ? url + "&start_date=" + start + "&end_date=" + end
+                          : url + "&forecast_days=16";
+  }
+
+  /* 400·429·5xx·JSON 파싱 실패·네트워크 실패를 모두 null로 — 던지지 않는다 */
+  function getJson(url) {
+    return fetch(url, { cache: "no-store" }).then(function (r) {
+      if (!r.ok) return null;
+      return r.json().catch(function () { return null; });
+    }).catch(function () { return null; });
+  }
+
+  function readDaily(j) {
+    var d = (j && j.daily) || {};
+    var t = d.time || [];
+    if (!t.length) return null;
+    var pp = d.precipitation_probability_max || [], wc = d.weathercode || [];
+    var days = {};
+    for (var i = 0; i < t.length; i++) {
+      days[t[i]] = { p: (pp[i] == null ? NaN : Number(pp[i])),
+                     c: (wc[i] == null ? NaN : Number(wc[i])) };
+    }
+    return { at: Date.now(), days: days };
+  }
+
   function fetchCoord(coord, start, end) {
+    var pos = parseCoord(coord);
+    if (!pos) return Promise.resolve(EMPTY);      /* 유효하지 않은 좌표 — 호출하지 않는다 */
     var hit = cacheGet(coord);
     if (hit) return Promise.resolve(hit);
-    var parts = coord.split(",");
-    var url = API + "?latitude=" + parts[0] + "&longitude=" + parts[1]
-      + "&daily=precipitation_probability_max,weathercode&timezone=Asia%2FSeoul"
-      + "&start_date=" + start + "&end_date=" + end;
-    return fetch(url, { cache: "no-store" }).then(function (r) {
-      if (!r.ok) throw new Error("weather " + r.status);
-      return r.json();
+    var safe = safeEnd(start, end);
+    if (!safe) return Promise.resolve(EMPTY);     /* 조회 가능한 날짜 범위 밖 */
+    return getJson(buildUrl(pos.lat, pos.lon, start, safe)).then(function (j) {
+      /* 그래도 막히면 forecast_days=16(항상 허용)으로 한 번만 더 — 서버 범위가 또 바뀌어도 견딘다 */
+      return j || getJson(buildUrl(pos.lat, pos.lon, "", ""));
     }).then(function (j) {
-      var days = {};
-      var d = (j && j.daily) || {};
-      var t = d.time || [];
-      for (var i = 0; i < t.length; i++) {
-        days[t[i]] = { p: Number(d.precipitation_probability_max ? d.precipitation_probability_max[i] : NaN),
-                       c: Number(d.weathercode ? d.weathercode[i] : NaN) };
-      }
-      var data = { at: Date.now(), days: days };
+      var data = readDaily(j);
+      if (!data) return EMPTY;                    /* 실패는 캐시하지 않는다 — 다음 마운트에서 재시도 */
       cachePut(coord, data);
       return data;
     });
@@ -235,8 +289,9 @@
     var els = Array.prototype.slice.call(rootEl.querySelectorAll("[data-wx-region][data-wx-date]"));
     if (!els.length) return;
     var today = opts.today || todayKst();
-    /* Open-Meteo는 오늘부터 16일(오늘 포함)까지 준다 — end_date는 오늘+15가 한계 */
-    var last = addDays(today, 15);
+    /* Open-Meteo는 오늘부터 16일(오늘 포함)까지 준다 — end_date는 오늘+15가 한계.
+       서버(UTC) 기준이라 넘지 않게 자른 값을 조회·표시 한계로 같이 쓴다 */
+    var last = safeEnd(today, addDays(today, 15)) || addDays(today, 15);
 
     var jobs = {};   /* 좌표 → [요소들] */
     els.forEach(function (el) {
@@ -250,10 +305,11 @@
 
     Object.keys(jobs).forEach(function (coord) {
       fetchCoord(coord, today, last).then(function (data) {
+        var days = (data && data.days) || {};   /* 실패·빈 응답이면 그냥 배지를 숨긴다 */
         ensureCss(doc);
         jobs[coord].forEach(function (el) {
           var date = String(el.getAttribute("data-wx-date") || "").slice(0, 10);
-          var day = data.days[date];
+          var day = days[date];
           var kind = kindOf(day);
           var park = el.getAttribute("data-wx-park") || "";
           var html = "";
@@ -273,7 +329,8 @@
     });
   }
 
-  var api = { coordOf: coordOf, mount: mount, todayKst: todayKst, addDays: addDays, kindOf: kindOf, COORD: COORD };
+  var api = { coordOf: coordOf, mount: mount, todayKst: todayKst, addDays: addDays, kindOf: kindOf,
+              parseCoord: parseCoord, safeEnd: safeEnd, fetchCoord: fetchCoord, COORD: COORD };
   root.BEO_WEATHER = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

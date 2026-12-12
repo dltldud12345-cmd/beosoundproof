@@ -1,25 +1,19 @@
-import re, json
+#!/usr/bin/env python3
+"""예전 GEO JSON-LD 검사 — 이제 `check-seo-jsonld.py`로 넘긴다.
 
-files = ['index.html','quote.html','relocation.html','configurator.html']
-ok = True
-for f in files:
-    s = open(f, encoding='utf-8').read()
-    blocks = re.findall(r'<script type="application/ld\+json">(.*?)</script>', s, re.S)
-    for i, b in enumerate(blocks):
-        try:
-            d = json.loads(b)
-        except Exception as e:
-            print(f'{f} block{i}: JSON ERROR {e}'); ok = False; continue
-        nodes = d.get('@graph', [d])
-        types = []
-        for n in nodes:
-            t = n.get('@type')
-            types.append(t if isinstance(t, str) else '+'.join(t))
-        print(f'{f} block{i}: OK nodes={len(nodes)} types={sorted(set(map(str, types)))}')
-        txt = json.dumps(nodes, ensure_ascii=False)
-        for bad in ['"price"', '"priceRange"', '"lowPrice"', '"highPrice"', '"priceCurrency"']:
-            if bad in txt:
-                print('  !! price key found:', bad); ok = False
-        for m in re.findall(r'\d[\d,]{2,}\s*원', txt):
-            print('  !! currency in LD:', m); ok = False
-print('RESULT', 'PASS' if ok else 'FAIL')
+이 파일은 2026-12-04 `1f7a78c`에서 4개 파일의 가격 키만 확인하려고 만들어졌다.
+그 검사로는 가격 없는 Product/Offer(2026-12-10 Search Console 경고 원인)를
+잡지 못했으므로, 실제 검사는 저장소 전 페이지를 보는
+`scripts/check-seo-jsonld.py`가 맡는다. 이 파일은 옛 명령을 그대로 써도
+같은 결과가 나오도록 넘겨주기만 한다.
+"""
+
+import os
+import subprocess
+import sys
+
+TARGET = os.path.join(os.path.dirname(os.path.abspath(__file__)), "check-seo-jsonld.py")
+
+if __name__ == "__main__":
+    print("[안내] scripts/check-geo-jsonld.py → check-seo-jsonld.py 로 검사합니다.")
+    sys.exit(subprocess.call([sys.executable, TARGET, *sys.argv[1:]]))
