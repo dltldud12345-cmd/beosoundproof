@@ -11,7 +11,7 @@
 import * as THREE from './three.module.min.js';
 /* 캐릭터 v2 — '우드 관절 인형' 지적(#2292~#2295) 대응 고도화 모듈.
    골격 이름(char-sh-L 등 · userData.j)은 v1과 동일해 기존 모션·IK가 그대로 돕니다. */
-import { buildCharacter as buildCharacterV2, updateCharacter as updateCharacterV2 } from './beo-character-v2.js?v=20261212a';
+import { buildCharacter as buildCharacterV2, updateCharacter as updateCharacterV2 } from './beo-character-v2.js?v=20261212b';
 
 /* ============================ [1] 단가 · 판매가 엔진 ============================
    가격 계산은 **assets/ps-pricing.js** 한 곳에서만 한다 — 2026-12-08 대표 지시(#14428).
