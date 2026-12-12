@@ -37,6 +37,10 @@ create table if not exists beo_private.beo_settings (
   updated_at timestamptz not null default now()
 );
 
+-- 실 DB 와 동일하게 RLS 켜기 (2026-12-11 대시보드 'Run and enable RLS' 로 적용된 상태 · 정책 0건)
+--   접근은 전부 security definer(소유자 postgres) 함수 안에서 이뤄져 소유자가 RLS 를 우회한다.
+alter table beo_private.beo_settings enable row level security;
+
 -- 1) 접수 테이블 자동 탐색 ----------------------------------------------------
 --    customer_name·customer_phone·memo·status·photos 를 함께 가진 public 테이블이
 --    정확히 1개일 때만 자동 설정한다. 2개 이상이면 멈추고 수동 지정을 요구한다.

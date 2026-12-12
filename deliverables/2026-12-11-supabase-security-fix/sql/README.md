@@ -39,19 +39,25 @@ Edge Function(`edge/admin-photo-url`)이 배포되기 전에 실행하면 관리
 - 공홈 업로드 경로는 6개 파일 모두 `/object/listing-photos/…` 하나뿐이라(코드 확인) 축소해도
   화면 영향은 없습니다.
 
-## 실제 DB 적용 상태 (다닐 `#dev #2148`, 2026-12-11 실행·라이브 검증)
+## 실제 DB 적용 상태 (다닐 `#dev #2148`, 2026-12-11 실행·라이브 검증 / 2026-12-12 SQL Editor 재조회)
 
-적용 뒤 DB와 이 폴더의 정본을 대조해, 아래 2곳만 DB 쪽 보정이 있었고 이 브랜치에 반영했습니다.
-나머지(15·30)는 파일 그대로 적용되어 차이가 없습니다.
+적용 뒤 DB와 이 폴더의 정본을 대조해, 아래 항목을 이 브랜치에 반영했습니다.
 
-| 파일 | DB 적용 결과 | 정본 반영 |
+| 파일 | DB 적용 결과 (2026-12-12 재조회) | 정본 반영 |
 | --- | --- | --- |
-| `15_upload_scope_anon_insert.sql` | `listing photos anon insert` = roles `{anon}` · with_check `bucket_id='listing-photos'` — 실행 전 정책(`{anon,authenticated}` + mime 3종 제한)을 파일 기준으로 정리 | 변경 없음 |
-| `20_admin_guard.sql` | ① 원본 4개 이동 시 search_path 를 `beo_private, public, extensions, pg_temp` 로 (원래 `public, extensions, pg_temp`) ② `beo_private` 스키마·함수군 `anon`/`authenticated` 실행 권한 회수 | 6번·6-2번 단계로 반영 |
-| `30_quote_admin.sql` | `quotes_table = relocation_quotes` 자동 탐색 · `public.quote_admin(text,text,jsonb)` 생성 | 변경 없음 |
+| `15_upload_scope_anon_insert.sql` | `listing photos anon insert` = roles `{anon}` · with_check `(bucket_id = 'listing-photos'::text)` — 일치 | 변경 없음 |
+| `20_admin_guard.sql` | ① 옮긴 원본 4개 `proconfig` = `search_path=beo_private, public, extensions, pg_temp` (원래 `public, extensions, pg_temp`) ② 가드 3개 = `search_path=beo_private` ③ 위 7개 함수 `proacl` = `{postgres=X/postgres}` (anon/authenticated 실행권 회수) ④ `beo_private` 스키마 ACL = `{postgres=UC/postgres}` ⑤ 테이블 3개 RLS on | 6번·6-2번·1-2번(RLS) 단계로 반영 |
+| `30_quote_admin.sql` | `quotes_table = relocation_quotes` · `public.quote_admin(text,text,jsonb)` `search_path=public, beo_private` · `beo_settings` RLS on | 테이블 생성 직후 RLS 한 줄만 추가 |
 
+- **`pg_catalog` 은 어느 함수에도 명시돼 있지 않습니다.** 2026-12-12 재조회 값은 위 ① 그대로이고, PostgreSQL 은 search_path 앞에 `pg_catalog` 을 자동으로 먼저 찾으므로 동작은 같습니다. 파일에 `pg_catalog` 를 넣지 마세요.
 - 20번 6번 단계는 이제 search_path 를 **하드코딩하지 않고 원래 값을 읽어 보존**합니다(`beo_private, public` 앞에 붙임). DB마다 다른 확장 스키마에 수동으로 맞출 필요가 없습니다.
-- `public` 껍데기 4개와 `beo_admin_check` 는 **anon 실행 권한을 회수하지 않습니다.** 공홈·`admin.html` 이 publishable 키로 직접 부르는 정상 경로이고, 실제 DB에서도 anon EXECUTE 가 살아 있음을 확인했습니다(빈 키 호출 → 200 `{"ok":false,"error":"unauthorized"}`). 회수한 것은 `beo_private` 안쪽(이동한 원본·가드 함수)과 스키마 USAGE 입니다.
+- `public` 껍데기 4개와 `beo_admin_check`·`quote_admin` 은 **anon 실행 권한을 회수하지 않습니다**(`proacl` NULL = PUBLIC 실행). 공홈·`admin.html` 이 publishable 키로 직접 부르는 정상 경로이고, 실제 DB에서도 anon EXECUTE 가 살아 있음을 확인했습니다(빈 키 호출 → 200 `{"ok":false,"error":"unauthorized"}`). 회수한 것은 `beo_private` 안쪽(이동한 원본·가드 함수)과 스키마 USAGE 입니다.
+- **RLS**: 2026-12-11 대시보드가 "RLS 없는 테이블" 경고로 `Run and enable RLS` 로 실행해, `beo_private` 테이블 4개(`beo_marks`·`beo_admin_attempts`·`beo_guard_config`·`beo_settings`)는 RLS on · 정책 0건입니다. 함수가 전부 security definer(소유자 postgres)라 동작 영향은 없고, 정본에도 `enable row level security` 4줄을 넣어 처음 실행해도 같은 상태가 되게 했습니다.
+
+### 남은 차이 — `10_p1a_listing_lock.sql` 의 버킷 mime
+
+- 파일은 `allowed_mime_types = {image/jpeg}` 로 좁히게 돼 있는데, 실 DB `listing-photos` 는 **2026-12-12 기준 `{image/jpeg,image/png,image/webp}`** 입니다(5MB · public=true 유지, 목록 SELECT 잠금은 적용됨). 즉 이 한 줄만 DB에 반영되지 않았습니다.
+- 이건 보안을 **좁히는** 제안이 DB에 안 들어간 상태이므로, 파일을 DB에 맞춰 느슨하게 고치지 않고 그대로 두었습니다. 어느 쪽으로 맞출지는 `#dev`(레이첼 `#2149` 재적용 제안)에서 정하면 됩니다.
 
 ## 실행 뒤 확인
 
@@ -80,9 +86,10 @@ curl -s -o /dev/null -w '%{http_code}\n' -X POST "$SB/storage/v1/object/list/lis
 - SQL 은 PostgreSQL 파서(`pglast`) 문법 검사만 통과한 상태입니다. 이 환경에는 Postgres
   서버가 없어 실제 실행 검증은 못 했습니다. 각 파일이 `BEGIN … COMMIT` 한 덩어리라
   실패하면 부분 적용 없이 롤백됩니다.
-- 위 '실제 DB 적용 상태'의 2건은 **다닐이 DB에 먼저 적용하고 라이브 검증한 결과**를 이 브랜치에
-  되돌려 맞춘 것입니다(2026-12-11). 6번 단계는 이제 search_path 를 하드코딩하지 않고 원본 값을
-  읽어 보존하므로, 이 파일을 처음 실행해도 적용된 DB와 같은 상태가 됩니다.
+- 위 '실제 DB 적용 상태'의 항목들은 **다닐이 DB에 먼저 적용하고 라이브 검증한 결과**를 이 브랜치에
+  되돌려 맞춘 것입니다(2026-12-11 적용 · 2026-12-12 재조회). 6번 단계는 이제 search_path 를
+  하드코딩하지 않고 원본 값을 읽어 보존하므로, 이 파일을 처음 실행해도 적용된 DB와 같은 상태가
+  됩니다(RLS 4줄 포함).
 - 이 저장소는 공개 저장소입니다. 파일에 비밀 키(service_role)나 고객 정보는 넣지 않았고,
   `sb_publishable_…` 는 공홈 소스에 이미 들어 있는 공개용 키입니다. 작업이 끝나면 이 브랜치는
   지워도 됩니다(파일이 필요하면 로컬 `deliverables/` 에 원본이 있습니다).

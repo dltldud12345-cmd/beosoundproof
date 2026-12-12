@@ -35,6 +35,16 @@
 --     (2026-12-11 실제 DB 값 = 'public, extensions, pg_temp'. pgcrypto·uuid-ossp 가
 --      extensions 스키마에 있어 이 값을 빼면 원본이 확장 함수를 못 찾는다.)
 --
+-- 실 DB 적용 상태 (2026-12-11 적용 · 2026-12-12 SQL Editor 에서 재조회해 확인)
+--   · 옮긴 원본 4개  proconfig = 'search_path=beo_private, public, extensions, pg_temp'
+--     (pg_catalog 은 명시돼 있지 않다 — PostgreSQL 이 항상 앞에서 찾는 내장 동작일 뿐)
+--   · 가드 3개      proconfig = 'search_path=beo_private'
+--   · 위 7개 함수    proacl  = {postgres=X/postgres} → anon·authenticated·public 실행권 없음
+--   · public 껍데기 4개 + beo_admin_check : proacl NULL(= PUBLIC 실행) — 프론트가 anon 키로 부르는 정상 경로
+--   · beo_private 스키마 ACL = {postgres=UC/postgres}, anon/authenticated USAGE 없음
+--   · 테이블 3개(beo_marks·beo_admin_attempts·beo_guard_config) RLS on · 정책 0건 (아래 1-2 단계)
+--   → 이 파일을 처음 실행해도 위와 같은 상태가 되도록 맞춰 두었다.
+--
 -- 실행 위치: Supabase 대시보드 → SQL Editor (postgres 롤)
 -- 되돌리기: 90_rollback_admin_guard.sql
 -- =============================================================================
@@ -88,6 +98,15 @@ create table if not exists beo_private.beo_guard_config (
   retention_hours    int not null default 24     -- 기록 보존(개인정보 최소화)
 );
 insert into beo_private.beo_guard_config default values on conflict do nothing;
+
+-- 1-2) RLS 켜기 ----------------------------------------------------------------
+--   2026-12-11 대시보드가 "RLS 없는 테이블" 경고를 띄워 'Run and enable RLS' 로 실행했고,
+--   실 DB 의 세 테이블은 RLS on · 정책 0건 상태다. 파일을 처음 실행해도 같은 상태가 되게 맞춘다.
+--   (beo_private 스키마는 USAGE 자체가 회수돼 있고, 함수는 전부 security definer(소유자 postgres)라
+--    테이블 소유자가 RLS 를 우회하므로 동작 영향은 없다 — 2026-12-12 라이브 확인.)
+alter table beo_private.beo_marks          enable row level security;
+alter table beo_private.beo_admin_attempts enable row level security;
+alter table beo_private.beo_guard_config   enable row level security;
 
 -- 2) 클라이언트 IP (프록시가 붙인 마지막 값 = 실제 접속 IP) -------------------
 create or replace function beo_private.beo_client_ip()
