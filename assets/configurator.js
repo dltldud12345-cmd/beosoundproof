@@ -550,7 +550,14 @@ function assignSpec(sp){
   /* 몰딩은 링크·저장값에 실린 색을 그대로 따릅니다(없는 옛 링크는 아트보드 색으로 계산) */
   state.molding = MOLDING.some(x => x.v === sp.mo) ? sp.mo : moldForArtboard(state.artboard);
   if (WALLS3.some(x => x.v === sp.sp)) state.slatPos = sp.sp;
-  if (LIGHT.some(x => x.v === sp.light)) state.light = sp.light;
+  /* 저장한 조합·링크가 조명을 지정했으면 그 값을 사용자의 선택으로 봅니다 (2026-12-14 수정).
+     예전에는 지정 값만 넣고 lightAuto 를 그대로 둬서, 저장해 둔 '레일등 ㄷ자' 조합을
+     불러오면 enforceLightRule 이 곧바로 COB 로 되돌렸습니다 — 불러온 안과 비교표 금액이
+     100,000원 어긋나던 원인입니다. (applyQueryParams 의 lm 처리와 같은 기준) */
+  if (LIGHT.some(x => x.v === sp.light)){
+    if (state.light !== sp.light) lightAuto = false;
+    state.light = sp.light;
+  }
   if (LEDTEMP.some(x => x.v === sp.lt)) state.ledTemp = sp.lt;
   if (FLOOR.some(x => x.v === sp.fl)) state.floor = sp.fl;
   if (DOORS.some(x => x.v === sp.door)) state.door = sp.door;
