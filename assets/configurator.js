@@ -2136,6 +2136,51 @@ let fsOn = false;
 function nativeFullscreenOn(){
   return !!(document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement);
 }
+/* ---- 전체화면 위에서 '3D 접기' (2026-12-13) ----
+   전체화면은 .stage 가 z-index 9999 로 화면을 전부 덮는 고정 레이어입니다(position:fixed).
+   그 위에서 그대로 접으면 미니 바(inset:0)가 화면 전체를 덮고 옵션 패널은 스크롤도 되지
+   않아 '까맣게' 멈춘 화면이 됩니다. → 접기 전에 전체화면을 먼저 닫고, 브라우저 전체화면
+   해제가 끝난 뒤에 접습니다. (fullscreenchange 이벤트가 늦거나 오지 않는 브라우저가 있어
+   상태를 짧은 간격으로 확인하고, 3초 안에 풀리지 않으면 접지 않습니다 — 검은 화면보다 낫습니다) */
+let collapseAfterFs = 0;
+document.addEventListener('click', (e) => {
+  const btn = e.target && e.target.closest ? e.target.closest('#stageCollapse') : null;
+  if (!btn || !fsOn) return;                 // 전체화면일 때만 가로챕니다
+  e.preventDefault();
+  e.stopPropagation();                       // configurator-mobile.js 의 접기 처리를 잠시 보류
+  if (collapseAfterFs) return;
+  collapseAfterFs = 1;
+  const t0 = Date.now();
+  const collapse = () => {
+    if (!document.body.classList.contains('is-stage-mini')) btn.click();   // 이번엔 그대로 접힙니다
+  };
+  const stop = () => {
+    document.removeEventListener('fullscreenchange', tryNow);
+    document.removeEventListener('webkitfullscreenchange', tryNow);
+  };
+  const tryNow = () => {
+    if (!collapseAfterFs) return;
+    if (nativeFullscreenOn()){
+      if (Date.now() - t0 < 3000) setTimeout(tryNow, 50);
+      else { collapseAfterFs = 0; stop(); }
+      return;
+    }
+    collapseAfterFs = 0;
+    stop();
+    requestAnimationFrame(collapse);         // 전체화면이 풀린 레이아웃을 한 프레임 그린 뒤
+  };
+  document.addEventListener('fullscreenchange', tryNow);
+  document.addEventListener('webkitfullscreenchange', tryNow);
+  exitFullscreenView();
+  if (!nativeFullscreenOn()) requestAnimationFrame(collapse);   // CSS 전체화면(iOS)은 곧바로
+  else setTimeout(tryNow, 30);
+}, true);
+
+/* 다른 경로로 접혀도(키보드·프로그램) 전체화면이 남아 검은 화면이 되지 않게 */
+addEventListener('beo:stagemini', (e) => {
+  if (e && e.detail && e.detail.on && (fsOn || nativeFullscreenOn())) exitFullscreenView();
+});
+
 function applyFsState(){
   stageEl.classList.toggle('fs', fsOn);
   document.body.classList.toggle('fs-lock', fsOn);
@@ -2149,10 +2194,16 @@ function applyFsState(){
   }
 }
 function nudgeStageResize(){
-  // 전체화면 진입·종료 직후 캔버스·카메라 비율을 곧바로 맞춥니다
+  // 전체화면 진입·종료 직후 캔버스·카메라 비율을 맞춥니다.
+  // 브라우저 전체화면 전환이 몇 백 ms 걸리는 기기가 있어, 크기가 같아질 때까지
+  // 1.2초 동안 짧은 간격으로 확인합니다 (같은 크기는 applyStageSize 가 걸러 냅니다).
   requestAnimationFrame(onResize);
-  setTimeout(onResize, 80);
-  setTimeout(onResize, 300);
+  const t0 = performance.now();
+  const tick = () => {
+    onResize();
+    if (performance.now() - t0 < 1200) setTimeout(tick, 120);
+  };
+  setTimeout(tick, 80);
 }
 function enterFullscreenView(){
   if (fsOn) return;
@@ -7319,12 +7370,49 @@ function smoothZoom(k){
   };
   run();
 }
+/* ---- 3D 접기·펴기 전환 동안의 리사이즈 폭주 차단 (2026-12-13) ----
+   폰(<768)에서 접기는 .stage 의 flex-basis 0.34s 전환으로 높이가 매 프레임 바뀝니다.
+   그때마다 ResizeObserver 가 onResize 를 불러 renderer.setSize 로 그리기 버퍼를 다시
+   만들었습니다 — 실측 접기 한 번에 setSize 28회(그리기 버퍼 28회 재할당). 폰 GPU 에서는
+   이 재할당이 그대로 프레임 드랍이 됩니다. 전환 중에는 미루고, 끝난 뒤 한 번만 맞춥니다. */
+const STAGE_TWEEN_MS = 380;
+let stageTweenUntil = 0;
+let stageDeferTimer = 0;
+let stageTweenTimer = 0;
+function stageSizing(){ return performance.now() < stageTweenUntil; }
+function isStageMini(){ return document.body.classList.contains('is-stage-mini'); }
+function deferStageResize(){
+  clearTimeout(stageDeferTimer);
+  stageDeferTimer = setTimeout(onResize, Math.max(60, stageTweenUntil - performance.now() + 40));
+}
+addEventListener('beo:stagemini', (e) => {
+  stageTweenUntil = performance.now() + STAGE_TWEEN_MS;
+  stageEl.classList.add('stage-tween');
+  clearTimeout(stageTweenTimer);
+  stageTweenTimer = setTimeout(() => stageEl.classList.remove('stage-tween'), STAGE_TWEEN_MS);
+  /* 펼 때는 전환 시작에 최종 크기로 버퍼를 한 번만 잡습니다 — 전환 내내 다시 만들지 않고,
+     CSS(object-fit:cover)가 장면을 잘라 키우며 드러냅니다. */
+  if (e && e.detail && !e.detail.on) applyStageTargetSize();
+  deferStageResize();
+});
+
+/* 같은 크기·같은 픽셀비로 다시 잡는 호출은 건너뜁니다.
+   전체화면 진입·종료 때 nudgeStageResize·ResizeObserver·resize 이벤트가 겹쳐
+   같은 setSize 가 6~8번 반복되면 그만큼 그리기 버퍼를 다시 만듭니다. */
+let applyW = 0, applyH = 0, applyPr = 0;
+function setRendererSize(w, h, pr){
+  renderer.setPixelRatio(pr);
+  renderer.setSize(w, h, false);
+  applyW = w; applyH = h; applyPr = pr;
+}
+
 let resizeRaf = 0;
 let resizeMiss = 0;
 function onResize(){
   if (resizeRaf) return;
   resizeRaf = requestAnimationFrame(() => {
     resizeRaf = 0;
+    if (stageSizing()){ deferStageResize(); return; }   // 접기·펴기 전환 중 — 끝에 한 번만
     const w = stageEl.clientWidth, h = stageEl.clientHeight;
     if (!w || !h || !renderer){   /* 아직 레이아웃 전이면 잠시 뒤 다시 —
       아이패드 사파이는 첫 레이아웃이 몇 박자 늦게 잡혀 이 시점에 높이가 0인 경우가 있어
@@ -7333,23 +7421,39 @@ function onResize(){
       return;
     }
     resizeMiss = 0;
-    // 레티나 대응 — 픽셀 상한만 두고 올립니다(터치 기기는 1.5배·예산 3.0M)
-    const touch = isTouchDevice();
-    const dpr = Math.min(window.devicePixelRatio || 1, pixelRatioCap());
-    const cap = (isSmall() || touch) ? 3.0e6 : 5.6e6;
-    const pr = Math.min(dpr, Math.sqrt(cap / (w * h)));
-    renderer.setPixelRatio(Math.max(0.75, Math.max(1, pr) * renderScale));
-    renderer.setSize(w, h, false);
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
-    sizeReflRT();
-    fitCamera(true);
-    sizeReady = true;
-    /* 부스가 서기 전에는 그리지 않습니다 (2026-12-11 1단계). 예전에는 첫 프레임이 배경만 있는
-       빈 스튜디오로 나가 로딩 포스터가 먼저 걷혔고, 그 프레임의 반사 패스까지 그렸습니다.
-       지금은 rebuild() 끝의 invalidate 가 부스가 선 첫 프레임을 그립니다. */
-    if (booth) invalidate(2);
+    applyStageSize(w, h);
   });
+}
+/* 스테이지 상자 크기(w×h)에 맞춰 그리기 버퍼·카메라 비율을 잡습니다.
+   onResize 는 이 함수를 부르고, 3D 를 펼 때는 전환 시작에 최종 크기로 미리 한 번 부릅니다. */
+function applyStageSize(w, h){
+  if (!w || !h || !renderer) return;
+  // 레티나 대응 — 픽셀 상한만 두고 올립니다(터치 기기는 1.5배·예산 3.0M)
+  const touch = isTouchDevice();
+  const dpr = Math.min(window.devicePixelRatio || 1, pixelRatioCap());
+  const cap = (isSmall() || touch) ? 3.0e6 : 5.6e6;
+  const pr = Math.min(dpr, Math.sqrt(cap / (w * h)));
+  const wantPr = Math.max(0.75, Math.max(1, pr) * renderScale);
+  /* 1px 차이는 같은 크기로 봅니다 — 전체화면 100dvh 가 844↔843 으로 흔들려
+     같은 그리기 버퍼를 두 번 만들던 것을 막습니다 */
+  if (sizeReady && Math.abs(w - applyW) <= 1 && Math.abs(h - applyH) <= 1
+      && Math.abs(wantPr - applyPr) < 0.001) return;
+  setRendererSize(w, h, wantPr);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  sizeReflRT();
+  fitCamera(true);
+  sizeReady = true;
+  if (booth) invalidate(2);
+}
+/* 3D 를 펼 때, 전환이 시작되기 전에 최종 높이로 그리기 버퍼를 한 번만 잡습니다.
+   (전환 0.34s 동안 버퍼를 다시 만들지 않고 CSS 가 캔버스를 키우며 장면이 드러납니다) */
+function applyStageTargetSize(){
+  const app = stageEl.parentElement;
+  const ratio = matchMedia('(max-width:900px) and (max-height:720px)').matches ? 0.38 : 0.4;
+  const w = stageEl.clientWidth;
+  const h = app ? Math.round(app.clientHeight * ratio) : stageEl.clientHeight;
+  applyStageSize(w, h);
 }
 
 /* ---- 루프 (demand 렌더) ----
@@ -7387,12 +7491,12 @@ function applyRenderScale(){
   /* 회전·핀치 중에는 해상도를 한 단계 낮춥니다 — 손을 뗀 정지 화면은 다시 최상 화질.
      (2026-12-12 "아직 약해" — 아이패드·모바일 회전 체감을 프레임 우선으로) */
   const drag = dragging ? (isTouchDevice() ? 0.78 : 0.90) : 1;
-  renderer.setPixelRatio(Math.max(0.75, Math.max(1, pr) * renderScale * drag));
-  renderer.setSize(w, h, false);
+  setRendererSize(w, h, Math.max(0.75, Math.max(1, pr) * renderScale * drag));
   invalidate(2);
 }
 function adaptResolution(dtMs){
   if (!isTouchDevice()) return;
+  if (stageSizing()) { scaleAcc = 0; scaleN = 0; return; }   // 접기·펴기 전환 프레임으로 화질을 깎지 않습니다
   if (/noadapt/.test(location.search)) return;
   if (scaleCool > 0){ scaleCool -= dtMs; return; }
   scaleAcc += dtMs; scaleN++;
@@ -7435,6 +7539,7 @@ if (window.IntersectionObserver && stageEl){
   } catch (_) {}
 }
 function labLiveMotion(){
+  if (isStageMini()) return false;          // 접힌 3D — 연주 모션도 멈춥니다
   if (!lab.on || !lab.char || lab.charOn === false || lab.blocked) return false;
   if (document.hidden || !stageVisible.on) return false;
   if (!lab.group || !lab.group.visible) return false;
@@ -7518,6 +7623,10 @@ function renderReflection(){
 function frame(nowT){
   frameRaf = 0;
   if (!renderer || !scene || !camera){ frameQueue = 0; return; }   // WebGL 을 못 쓰는 화면
+  /* 접힌 3D — 캔버스가 visibility:hidden 이라 그려도 보이지 않습니다.
+     예전에는 이 상태에서도 화면 밖 3D 를 초당 60프레임 그대로 그려 GPU·배터리를 썼습니다
+     (2026-12-13 실측: 접고 나서 1.6초에 374프레임). 다시 펼 때 onResize 가 한 번 그립니다. */
+  if (isStageMini()){ frameQueue = 0; return; }
   const dt = Math.min(120, Math.max(1, nowT - lastTick));
   lastTick = nowT;
   tickDt = dt;
