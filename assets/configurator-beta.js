@@ -4056,35 +4056,53 @@ async function bgPrewarm(){
 }
 
 /* ---- 재질 ---- */
+const _sharedMats = Object.create(null);
+function sharedMat(key, factory){
+  let m = _sharedMats[key];
+  if (!m){
+    m = factory();
+    m.userData = Object.assign({}, m.userData, { _keep: true });
+    _sharedMats[key] = m;
+  }
+  return m;
+}
 function stdMat(opts){ return new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.9, metalness: 0 }, opts)); }
 
-function artboardMaterial(hex, rough){
+function artboardMaterial(hex, rough, opts){
   /* 화이트·라이트그레이처럼 밝은 아트보드는 질감이 날아가 희게만 뜨므로
      이음선·펠트 눌림이 강화된 텍스처를 쓰고 범프·반사도 조금 올립니다 */
-  const n = parseInt(String(hex).replace('#',''), 16);
-  const lum = ((n >> 16 & 255) * 0.299 + (n >> 8 & 255) * 0.587 + (n & 255) * 0.114) / 255;
-  const strong = lum > 0.72;
-  const set = fabricSet(strong);
-  const map = set.map.clone(); map.userData._clone = true; map.needsUpdate = true;
-  const bump = set.bump.clone(); bump.userData._clone = true; bump.needsUpdate = true;
-  const rgh = set.rough.clone(); rgh.userData._clone = true; rgh.needsUpdate = true;
-  map.repeat.set(1/0.9, 1/1.9); bump.repeat.copy(map.repeat); rgh.repeat.copy(map.repeat);
-  return stdMat({
-    color: new THREE.Color(hex), map,
-    bumpMap: bump, bumpScale: strong ? 0.0042 : 0.0022,
-    roughnessMap: rgh, roughness: Math.min(1, strong ? rough - 0.06 : rough),
-    metalness: 0.0, envMapIntensity: strong ? 0.42 : 0.28
+  const rx = (opts && opts.rx) || 1 / 0.9;
+  const ry = (opts && opts.ry) || 1 / 1.9;
+  const side = (opts && opts.side) || THREE.FrontSide;
+  const key = `ab:${hex}:${rough}:${rx.toFixed(4)}:${ry.toFixed(4)}:${side}`;
+  return sharedMat(key, () => {
+    const n = parseInt(String(hex).replace('#',''), 16);
+    const lum = ((n >> 16 & 255) * 0.299 + (n >> 8 & 255) * 0.587 + (n & 255) * 0.114) / 255;
+    const strong = lum > 0.72;
+    const set = fabricSet(strong);
+    const map = set.map.clone(); map.userData._clone = true; map.needsUpdate = true;
+    const bump = set.bump.clone(); bump.userData._clone = true; bump.needsUpdate = true;
+    const rgh = set.rough.clone(); rgh.userData._clone = true; rgh.needsUpdate = true;
+    map.repeat.set(rx, ry); bump.repeat.copy(map.repeat); rgh.repeat.copy(map.repeat);
+    return stdMat({
+      color: new THREE.Color(hex), map,
+      bumpMap: bump, bumpScale: strong ? 0.0042 : 0.0022,
+      roughnessMap: rgh, roughness: Math.min(1, strong ? rough - 0.06 : rough),
+      metalness: 0.0, envMapIntensity: strong ? 0.42 : 0.28, side
+    });
   });
 }
 function skinMaterial(){
-  const set = skinSet();
-  const map = set.map.clone(); map.userData._clone = true; map.needsUpdate = true;
-  const bump = set.bump.clone(); bump.userData._clone = true; bump.needsUpdate = true;
-  map.repeat.set(1/0.6, 1/WALL_TOP); bump.repeat.copy(map.repeat);
-  return stdMat({
-    color: 0xECE7DC, map,
-    bumpMap: bump, bumpScale: 0.0011,
-    roughness: 0.55, metalness: 0.04, envMapIntensity: 0.7
+  return sharedMat('skin', () => {
+    const set = skinSet();
+    const map = set.map.clone(); map.userData._clone = true; map.needsUpdate = true;
+    const bump = set.bump.clone(); bump.userData._clone = true; bump.needsUpdate = true;
+    map.repeat.set(1/0.6, 1/WALL_TOP); bump.repeat.copy(map.repeat);
+    return stdMat({
+      color: 0xECE7DC, map,
+      bumpMap: bump, bumpScale: 0.0011,
+      roughness: 0.55, metalness: 0.04, envMapIntensity: 0.7
+    });
   });
 }
 /* 천장 안쪽 마감 — 벽 아트보드와 **같은 색·같은 펠트 재질**로 통일합니다.
@@ -4094,42 +4112,41 @@ function skinMaterial(){
    다르게 두는 것은 텍스처 반복 크기(천장 1.2m 모듈)뿐입니다. */
 function ceilMaterial(){
   const ab = pick(ARTBOARD, state.artboard);
-  const m = artboardMaterial(ab.hex, ab.rough);
-  ['map','bumpMap','roughnessMap','normalMap'].forEach(k => {
-    if (m[k]){ m[k].repeat.set(1/1.2, 1/1.2); m[k].needsUpdate = true; }
-  });
-  return m;
+  return artboardMaterial(ab.hex, ab.rough, { rx: 1/1.2, ry: 1/1.2 });
 }
-function coreMaterial(){ return stdMat({ color: 0xEDEAE2, roughness: 0.88 }); }
+function coreMaterial(){ return sharedMat('core', () => stdMat({ color: 0xEDEAE2, roughness: 0.88 })); }
 function glassMaterial(){
-  return new THREE.MeshPhysicalMaterial({
+  return sharedMat('glass', () => new THREE.MeshPhysicalMaterial({
     color: 0xBFCFD2, metalness: 0.0, roughness: 0.04,
     transparent: true, opacity: 0.30,
     side: THREE.DoubleSide, envMapIntensity: 1.6,
     clearcoat: 1, clearcoatRoughness: 0.05, depthWrite: false
-  });
+  }));
 }
-function metalMat(){ return new THREE.MeshStandardMaterial({ color: 0xC2C6CA, metalness: 0.95, roughness: 0.24, envMapIntensity: 1.15 }); }
-function darkMetalMat(){ return new THREE.MeshStandardMaterial({ color: 0x33363A, metalness: 0.85, roughness: 0.34, envMapIntensity: 1.0 }); }
+function metalMat(){ return sharedMat('metal', () => new THREE.MeshStandardMaterial({ color: 0xC2C6CA, metalness: 0.95, roughness: 0.24, envMapIntensity: 1.15 })); }
+function darkMetalMat(){ return sharedMat('darkMetal', () => new THREE.MeshStandardMaterial({ color: 0x33363A, metalness: 0.85, roughness: 0.34, envMapIntensity: 1.0 })); }
 /* 몰딩 재질 — 아트보드 색에 따라 블랙·화이트·메이플 중 자동 선택 */
 function trimsMat(){
   const m = moldingPick();
-  return stdMat({ color: m.hex, roughness: m.rough, metalness: 0.02, envMapIntensity: 0.28 });
+  return sharedMat(`trim:${m.v}`, () => stdMat({ color: m.hex, roughness: m.rough, metalness: 0.02, envMapIntensity: 0.28 }));
 }
 /* 몰딩 이음 실밥 — 몰딩이 벽·천장과 만나는 자리의 1~2㎜ 그림자 선.
    실사 사진(interior-lab·interior-academy)에서는 이 자리가 검은 띠가 아니라
    아주 얇은 음영 한 줄로만 보입니다. 몰딩 색을 어둡게 내린 톤만 씁니다. */
 function jointLineMat(){
-  const base = new THREE.Color(moldingPick().hex);
-  const hsl = {}; base.getHSL(hsl);
-  const c = new THREE.Color().setHSL(hsl.h, Math.max(0, hsl.s * 0.7), Math.max(0.02, hsl.l * 0.40));
-  return stdMat({ color: c, roughness: 0.96, metalness: 0 });
+  const m = moldingPick();
+  return sharedMat(`joint:${m.v}`, () => {
+    const base = new THREE.Color(m.hex);
+    const hsl = {}; base.getHSL(hsl);
+    const c = new THREE.Color().setHSL(hsl.h, Math.max(0, hsl.s * 0.7), Math.max(0.02, hsl.l * 0.40));
+    return stdMat({ color: c, roughness: 0.96, metalness: 0 });
+  });
 }
 /* 외부 마감 재질 — 조합(아트보드 색)과 무관하게 항상 백색.
    외관은 백색 알판 + 백색 몰딩 단일 사양이므로 내부 몰딩과 분리해 고정합니다. */
 const EXT_TRIM = MOLDING.find(x => x.v === 'white') || { hex:'#F3EFE6', rough:0.5 };
 function extTrimMat(){
-  return stdMat({ color: EXT_TRIM.hex, roughness: EXT_TRIM.rough, metalness: 0.03, envMapIntensity: 0.35 });
+  return sharedMat('extTrim', () => stdMat({ color: EXT_TRIM.hex, roughness: EXT_TRIM.rough, metalness: 0.03, envMapIntensity: 0.35 }));
 }
 
 /* ---- 벽 ---- */
@@ -5156,6 +5173,7 @@ function disposeBooth(){
     if (o.material){
       const mats = Array.isArray(o.material) ? o.material : [o.material];
       mats.forEach(m => {
+        if (m.userData && m.userData._keep) return;
         ['map','bumpMap','roughnessMap','emissiveMap'].forEach(k => {
           if (m[k] && m[k].userData && m[k].userData._clone) m[k].dispose();
         });
@@ -5650,8 +5668,7 @@ function buildInnerDoor(g, o){
   hole.moveTo(o.x0, o.y0); hole.lineTo(o.x0, o.y0 + o.h); hole.lineTo(o.x0 + o.w, o.y0 + o.h); hole.lineTo(o.x0 + o.w, o.y0);
   hole.closePath();
   shape.holes.push(hole);
-  const faceMat = artboardMaterial(ab.hex, ab.rough);
-  faceMat.side = THREE.DoubleSide;      // 컴테어웨이로 바깥 벽을 걷어 낸 뒤 바깥에서도 안쪽 벽면이 보이도록
+  const faceMat = artboardMaterial(ab.hex, ab.rough, { side: THREE.DoubleSide });
   const face = new THREE.Mesh(new THREE.ShapeGeometry(shape, 10), faceMat);
   face.position.z = zFace + 0.0012;
   face.receiveShadow = true;
