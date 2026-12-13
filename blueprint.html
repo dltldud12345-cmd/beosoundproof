@@ -1388,15 +1388,25 @@ function buildModel(inp){
     return out.length ? out : [{a:0, b:sd.span}];
   };
   const doorAt = (sd, al) => doorClamp(sd, al);
-  const modSplit = w => {                     // 폭 → 600 모듈 + 자투리 (합 = w)
+  const modSplit = w => {                     // 폭 → 600 모듈 + 자투리 (합 = w, 어떤 판도 600 초과 금지)
     let cnt = Math.max(0, Math.floor(w/MOD));
     let rest = w - cnt*MOD;
-    if(rest > 0 && rest < 40 && cnt > 0){ cnt -= 1; rest += MOD; }
+    /* 600 판 하나에 40 미만 자투리를 얹어 620 한 장으로 만들면 원판(600)보다 큰 판이
+       도면·재단표에 나갑니다 (2026-12-13 대표님 제보 — 시창을 끌어 자투리가 20일 때).
+       600 판을 한 장 빼고 그 자리(MOD+rest = 601~639)를 반으로 나눕니다 — 620 → 310 + 310. */
+    const pair = (rest > 0.5 && rest < 40 && cnt > 0);
+    if(pair) cnt -= 1;
     const out = [];
     for(let i=0;i<cnt;i++) out.push({w:MOD, kind:'mod'});
+    if(pair){
+      const tot = MOD + rest;
+      const a = Math.round(tot/2/5)*5;
+      out.push({w:a, kind:'mod'});
+      out.push({w:tot - a, kind:'mod'});
+    }
     /* 600 모듈 없이 40 미만만 남는 경우(예: 18)에도 버리지 않는다 —
        버리면 벽에 빈틈이 생기고 치수 합이 외경과 어긋난다. */
-    if(rest >= 40 || cnt === 0) if(rest > 0.5) out.push({w:rest, kind:'resid'});
+    else if(rest > 0.5) out.push({w:rest, kind:'resid'});
     return out;
   };
   /* 채움판 폭 → 원판 600 폭 안에서 재단 (합 = w). 40 미만 자투리는 두 장 균등 분할 */
@@ -1562,12 +1572,9 @@ function buildModel(inp){
       a = fixed.reduce((t,b)=> t+b.w, 0);
     } else {
       const avail = s.span - (isDoor ? dw : 0);   // 남는 폭을 그대로 자투리로 → 합이 스팬과 정확히 일치
-      let cnt = Math.max(0, Math.floor(avail/MOD));
-      let rest = avail - cnt*MOD;
-      if(rest > 0 && rest < 40 && cnt > 0){ cnt -= 1; rest += MOD; }
-      const arr = [];
-      for(let i=0;i<cnt;i++) arr.push({w:MOD, kind:'mod'});
-      if(rest >= 40 || cnt === 0) if(rest > 0.5) arr.push({w:rest, kind:'resid'});
+      /* 분할 규칙은 modSplit 한 곳에만 둔다 — 여기서 따로 계산하던 예전 코드가
+         620 한 장(600 초과)을 만들어 냈습니다 (2026-12-13 대표님 제보). */
+      const arr = modSplit(avail);
       /* 자투리(200 등)는 문 반대쪽 끝에 놓는다 — 600 본판이 문 면 쪽에서 시작해
          문 하중을 600 판이 받는다. 좌·우 벽은 문이 앞면에 있으면 자투리가 항상
          맨 상단(뒷면)이고, 라인타공 면이 어디로 옮겨 가도 순서를 뒤집지 않는다.
@@ -1747,8 +1754,16 @@ function buildModel(inp){
       cols.push({a:u[i], b:u[i+1], w:u[i+1]-u[i]});
     }
     if(cols.length>1 && cols[cols.length-1].w < 40){
-      const last = cols.pop();
-      cols[cols.length-1].b = last.b; cols[cols.length-1].w += last.w;
+      const last = cols.pop(), prev = cols[cols.length-1];
+      const tot = prev.w + last.w;
+      if(tot <= MOD + 0.5){ prev.b = last.b; prev.w = tot; }
+      else {
+        /* 두 열을 합치면 600 을 넘는다(예: 600 + 20) — 반으로 나눠 둘 다 600 이하로.
+           열 폭 합은 그대로라 바닥 판·재단 치수가 어긋나지 않는다 (2026-12-13). */
+        const a = Math.round(tot/2/5)*5;
+        prev.b = prev.a + a; prev.w = a;
+        cols.push({a:prev.b, b:last.b, w:tot - a});
+      }
     }
     return cols;
   };
@@ -1819,7 +1834,25 @@ function buildModel(inp){
   const cRestW = cRest - JOINT*cN;          // 자투리 판 폭 (이음 공제 후)
   if(cN === 0){ cWidths.push(cSpan); }                                                     // 600 미만 폭은 한 장
   else if(cRestW >= 30){ for(let i=0;i<cN;i++) cWidths.push(MOD); cWidths.push(cRestW); }   // 자투리 판
-  else { for(let i=0;i<cN-1;i++) cWidths.push(MOD); cWidths.push(MOD + cRest - JOINT*(cN-1)); }  // 600 한 장 줄여 합침
+  else {
+    /* 600 한 장을 줄여 마지막 판에 합칩니다. 그 판이 600 을 넘을 때(예: 620)는
+       마지막 두 자리를 반으로 나눠 600 이하 두 장으로 만듭니다 —
+       판 폭 합 + 이음 폭 합 = 천장 폭 은 그대로입니다 (2026-12-13). */
+    const merged = MOD + cRest - JOINT*(cN-1);
+    if(merged <= MOD + 0.5){
+      for(let i=0;i<cN-1;i++) cWidths.push(MOD);
+      cWidths.push(merged);
+    } else {
+      /* 600 이하로 담으려면 몇 장이 필요한지 — 이음 폭까지 계산해 균등 분할 */
+      const n = Math.max(1, Math.ceil((cSpan + JOINT) / (MOD + JOINT) - 1e-9));
+      const room = cSpan - JOINT*(n-1);         // 판 폭 합
+      let acc = 0;
+      for(let i=0;i<n;i++){
+        const w = (i === n-1) ? Math.round(room - acc) : Math.round((room/n)/5)*5;
+        cWidths.push(w); acc += w;
+      }
+    }
+  }
   const ceilLens = splitCeilLen(cLen);
   /* 600 폭 열은 모두 같은 길이 분할을 쓴다 — 이음선이 열마다 일자로 이어진다 */
   /* 코너 기둥을 따낸 천장 — 600 열마다 실제로 덮이는 구간만 45T 2겹으로 재단.

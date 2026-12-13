@@ -6049,7 +6049,8 @@ function startCamTween(dur){
    각도(rad/ms)를 지수 감쇠로 줄이고, 프레임률과 무관하게 같은 궤적으로 수렴합니다. */
 const orbitVel = { th: 0, ph: 0 };
 let orbitInertia = false;
-let lastPtrT = 0;
+/* 이번 프레임에 반영할 드래그 회전량 — pointermove 마다 더해 두고 frame() 에서 한 번에 씁니다 */
+const dragAcc = { th: 0, ph: 0 };
 function orbitKick(){
   const vmax = 0.0021, vmaxPh = 0.0016;
   orbitVel.th = Math.max(-vmax, Math.min(vmax, orbitVel.th));
@@ -6062,6 +6063,11 @@ function orbitStop(){
   orbitInertia = false;
   orbitVel.th = 0; orbitVel.ph = 0;
 }
+/* 카메라가 손으로 움직이는 중인가(드래그·관성) — 이 동안에는 반사를 다시 그리지 않고
+   그림자 갱신도 줄입니다. 회전 중에는 그림자·바닥 반사의 '내용'이 카메라와 무관해
+   다시 그릴 이유가 거의 없습니다 (아이패드 드래그 렉 — 2026-12-13).
+   시점 전환 트윈(camAnim)은 화면이 통째로 바뀌는 연출이라 여기에 넣지 않습니다. */
+function cameraMoving(){ return dragging || orbitInertia; }
 
 /* ---- 옵션 오토포커스 (2026-12-09 레이첼) ----
    대표님 지시 — "옵션이나 컬러 누를 때 카메라가 그 부위로 스르륵 움직이면서".
@@ -7201,9 +7207,9 @@ function initControls(){
     try { stageEl.setPointerCapture(e.pointerId); } catch (_) {}
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     dragging = true;
+    dragAcc.th = 0; dragAcc.ph = 0;   // 새 제스처 — 지난 드래그의 남은 회전량은 버립니다
     camAnim = 0;
     orbitStop();
-    lastPtrT = performance.now();
     if (quickView){ quickView = ''; syncQuickViews(); }
     /* 배치 모드 — 한 손가락 드래그는 카메라 대신 장비를 옮깁니다 */
     if (lab.edit && pointers.size === 1) labDragStart(e);
@@ -7216,15 +7222,12 @@ function initControls(){
     if (lab.drag){ labDragMove(e); return; }
     if (lab.edit && pointers.size === 1) return;   // 배치 중에는 시점이 돌지 않게
     if (pointers.size === 1){
-      const dth = -dx * 0.0075, dph = -dy * 0.0065;
-      cam.theta += dth;
-      cam.phi += dph;
-      /* 회전 속도 기록 — 손을 뗀 순간의 속도로 관성을 이어 갑니다 */
-      const nowP = performance.now();
-      const dtp = Math.max(6, nowP - (lastPtrT || nowP));
-      lastPtrT = nowP;
-      orbitVel.th = orbitVel.th * 0.55 + (dth / dtp) * 0.45;
-      orbitVel.ph = orbitVel.ph * 0.55 + (dph / dtp) * 0.45;
+      /* 이벤트마다 카메라를 돌리지 않고, 쌓아 두었다가 프레임당 한 번만 반영합니다.
+         아이패드는 pointermove 가 초당 120회까지 올라오는데 프레임은 그보다 적어,
+         이벤트마다 각도·관성을 계산하면 같은 회전을 여러 번 나눠 계산하게 됩니다
+         (아이패드 드래그 렉 — 2026-12-13). */
+      dragAcc.th += -dx * 0.0075;
+      dragAcc.ph += -dy * 0.0065;
     } else if (pointers.size === 2){
       const [a, b] = [...pointers.values()];
       const dist = Math.hypot(a.x - b.x, a.y - b.y);
@@ -7243,6 +7246,12 @@ function initControls(){
     if (pointers.size < 2) lastDist = 0;
     if (pointers.size === 0){
       dragging = false;
+      /* 손을 떼는 순간 아직 반영하지 않은 회전량이 있으면 버리지 않고 마저 돌립니다 */
+      if (dragAcc.th || dragAcc.ph){
+        cam.theta += dragAcc.th; cam.phi += dragAcc.ph;
+        dragAcc.th = 0; dragAcc.ph = 0;
+        invalidate(1);
+      }
       /* 손을 뗀 순간의 속도로 관성 — 너무 느리면(거의 멈춰 있으면) 그냥 끝냅니다 */
       if (wasDragging && !lab.edit && !camAnim) orbitKick();
     }
@@ -7251,6 +7260,7 @@ function initControls(){
     pointers.clear();
     lastDist = 0;
     dragging = false;
+    dragAcc.th = 0; dragAcc.ph = 0;
     orbitStop();
     if (lab.drag) lab.drag = null;
   };
@@ -7454,6 +7464,7 @@ function applyStageSize(w, h){
   sizeReflRT();
   fitCamera(true);
   sizeReady = true;
+  stageW = w; stageH = h;          // 매 프레임 레이아웃을 다시 읽지 않도록 캐시 (핫스팟 라벨)
   if (booth) invalidate(2);
 }
 /* 3D 를 펼 때, 전환이 시작되기 전에 최종 높이로 그리기 버퍼를 한 번만 잡습니다.
@@ -7477,6 +7488,7 @@ let firstFrame = true;
    CSS 상자에 늘어나 3D 가 납작하게 보입니다(2026-12-10 태블릿 제보). 그 상태로는
    포스터를 걷지 않고, 프레임마다 다시 맞춰 봅니다. */
 let sizeReady = false;
+let stageW = 0, stageH = 0;      /* 마지막으로 잡은 스테이지 상자 크기 */
 const bootAt = (typeof performance !== 'undefined' && performance.now) ? performance.now() : 0;
 let lastTick = performance.now();
 let tickDt = 16;
@@ -7485,41 +7497,61 @@ let frameQueue = 0;      // 남은 렌더 횟수 — 1회성 갱신이 늦게 �
 let shadowDirty = true;  // 다음 렌더에서 그림자맵을 다시 계산할지
 let visChanged = false;
 let labAnimUntil = 0;    // 이 시각까지는 캐릭터 자세를 이어서 그립니다
+let wasMovingFrame = false;   // 지난 프레임이 이동 중이었는지 — 멈춘 순간을 한 번 잡기 위해
+/* 정지 화질 복구 — 손을 떼자마자 버퍼를 다시 만들면 그 순간이 끊겨서,
+   잠시(420ms) 조용하면 한 번만 최고 해상도로 돌려놓습니다. */
+let qualityTimer = 0;
+function scheduleQualityRestore(){
+  if (qualityTimer) return;
+  qualityTimer = setTimeout(() => {
+    qualityTimer = 0;
+    if (cameraMoving() || camAnim || stageSizing()) return;
+    applyRenderScale();
+  }, 420);
+}
 
 /* ---------- 적응형 해상도 (터치 기기) ----------
    기기·발열 상태에 따라 렌더 예산이 다르다. 움직이는 동안 프레임 시간이 20ms 를 넘으면
-   그리기 해상도를 낮추고(최저 0.7배), 여유가 생기면 되돌립니다. 멈추면 다시 최상 해상도로
-   한 장 그려 화질을 지킵니다 (2026-12-07 대표님 "태블릿 아직 버벅이던데"). */
-let renderScale = 1;
-let scaleAcc = 0, scaleN = 0, scaleCool = 0;
+   그리기 해상도를 낮추고(최저 0.70배), 여유가 생기면 되돌립니다. 멈추면 다시 최상 해상도로
+   한 장 그려 화질을 지킵니다 (2026-12-07 대표님 "태블릿 아직 버벅이던데").
+
+   2026-12-13 아이패드 렉 — 두 가지를 바꿨습니다.
+   ① 예전에는 멈출 때마다 배율이 1 로 되돌아가, 드래그를 시작할 때마다 최고 해상도로
+      한 장(가장 무거운 프레임) 그린 뒤 다시 낮췄습니다. 이제 기기가 한 번 느리다고
+      판정한 배율(moveScale)을 세션에 남겨, 다음 드래그는 당장 그 배율로 시작합니다.
+   ② 배율 적용(setPixelRatio + setSize)은 그리기 버퍼를 새로 만드는 일이라, 드래그 도중에
+      하면 그 프레임이 통째로 끊깁니다. 이동 중에는 '학습'만 하고, 버퍼 교체는
+      이동이 시작될 때와 멈춘 뒤 화질 복구 때 두 번만 합니다.
+   정지 화면은 한 장만 그리므로 항상 최고 화질로 돌려놓습니다. */
+let renderScale = 1;        // 지금 그리기 버퍼에 적용된 배율 (반사·해상도 판정에 쓸 값)
+let moveScale = 1;          // 이동 중 배율 기억값 — 기기 체감을 세션 안에서 학습합니다
+let scaleAcc = 0, scaleN = 0;
+/* 이동/정지에 맞는 배율을 버퍼에 적용합니다. 배율이 그대로면 버퍼를 다시 만들지 않습니다. */
 function applyRenderScale(){
   const w = stageEl.clientWidth, h = stageEl.clientHeight;
   if (!w || !h || !renderer) return;
   const dpr = Math.min(window.devicePixelRatio || 1, pixelRatioCap());
   const cap = (isSmall() || isTouchDevice()) ? 3.0e6 : 5.6e6;
   const pr = Math.min(dpr, Math.sqrt(cap / (w * h)));
-  /* 회전·핀치 중에는 해상도를 한 단계 낮춥니다 — 손을 뗀 정지 화면은 다시 최상 화질.
-     (2026-12-12 "아직 약해" — 아이패드·모바일 회전 체감을 프레임 우선으로) */
-  const drag = dragging ? (isTouchDevice() ? 0.78 : 0.90) : 1;
-  setRendererSize(w, h, Math.max(0.75, Math.max(1, pr) * renderScale * drag));
+  const k = cameraMoving() ? Math.max(0.70, moveScale) : 1;
+  if (Math.abs(k - renderScale) < 0.001 && sizeReady) return;   // 같은 배율 — 버퍼 재할당 생략
+  renderScale = k;
+  setRendererSize(w, h, Math.max(0.75, Math.max(1, pr) * k));
   invalidate(2);
 }
 function adaptResolution(dtMs){
   if (!isTouchDevice()) return;
   if (stageSizing()) { scaleAcc = 0; scaleN = 0; return; }   // 접기·펴기 전환 프레임으로 화질을 깎지 않습니다
   if (/noadapt/.test(location.search)) return;
-  if (scaleCool > 0){ scaleCool -= dtMs; return; }
+  /* 정지 프레임(한 장)은 화질 판단에 쓰지 않습니다 — 의미 있는 건 움직일 때의 프레임 시간 */
+  if (!cameraMoving()) { scaleAcc = 0; scaleN = 0; return; }
   scaleAcc += dtMs; scaleN++;
   if (scaleAcc < 900) return;
   const avg = scaleAcc / scaleN;
   scaleAcc = 0; scaleN = 0;
-  if (avg > 20 && renderScale > 0.72){
-    renderScale = Math.max(0.70, renderScale - 0.16);
-    scaleCool = 1400; applyRenderScale();
-  } else if (avg < 13 && renderScale < 1){
-    renderScale = Math.min(1, renderScale + 0.08);
-    scaleCool = 2200; applyRenderScale();
-  }
+  if (avg > 20 && moveScale > 0.72) moveScale = Math.max(0.70, moveScale - 0.14);
+  else if (avg < 13 && moveScale < 1) moveScale = Math.min(1, moveScale + 0.08);
+  /* 배율은 다음 이동 시작(또는 화질 복구) 때 적용 — 드래그 도중 버퍼 재할당 금지 */
 }
 
 /* 화면을 다시 그려야 할 때 한 번 부릅니다. frames 를 2로 주면 레이아웃·텍스처가
@@ -7595,7 +7627,9 @@ function sizeReflRT(){
 let reflEnabled = true;      /* ?refl=0 으로 끌 수 있습니다 (성능·취향 대비 스위치) */
 let reflTick = 0;
 let animTick = 0;
+let shadowTick = 0;
 let dragWas = false;         /* 직전 프레임의 드래그 상태 — 바뀔 때만 해상도를 다시 맞춥니다 */
+let reflDrawn = false;       /* 반사 텍스처를 한 번이라도 그렸는지 — 안 그린 RT 를 바닥에 물리면 검게 번집니다 */
 function reflectionOn(){
   if (!reflEnabled || !reflRT || !parts.cyclorama) return false;
   /* 첫 프레임 전에는 반사 패스를 그리지 않습니다 (2026-12-11 1단계 모바일 초기 로딩).
@@ -7603,9 +7637,17 @@ function reflectionOn(){
      고객이 3D 를 처음 보는 순간(포스터가 걷히는 프레임)에는 빼고, 첫 프레임이 뜬 다음
      프레임부터 그립니다 — 반사가 화면에 나타나는 시점 차이는 한 프레임(≈16ms)입니다. */
   if (firstFrame) return false;
-  /* 기기가 버벅여 해상도를 내린 상태면 반사는 끕니다 (프레임 우선) */
-  if (renderScale < 0.85) return false;
   if (state.view === 'photo' || state.view === 'photo-out') return false;
+  return true;
+}
+/* 이 프레임에 반사를 '다시' 그릴까 — 이동 중에는 마지막 반사 텍스처를 그대로 쓰고 건너뜁니다.
+   반사 한 장은 장면을 한 번 더 그리는 일(드로우콜 + 행렬 갱신 2회)이라, 회전하는 동안
+   바닥 광택을 매 프레임 새로 그리는 값이 체감보다 큽니다. 손을 떼면 한 번 새로 그립니다
+   (아이패드 드래그 렉 — 2026-12-13). */
+function reflectionRefresh(){
+  if (!reflectionOn()) return false;
+  if (renderScale < 0.85) return false;      /* 기기가 버벅여 해상도를 내린 상태 — 프레임 우선 */
+  if (cameraMoving()) return false;
   return true;
 }
 const _reflHidden = [];
@@ -7628,6 +7670,7 @@ function renderReflection(){
   scene.position.y = 0;
   scene.updateMatrixWorld(true);
   _reflHidden.forEach(o => { o.visible = true; });
+  reflDrawn = true;
 }
 
 function frame(nowT){
@@ -7661,6 +7704,17 @@ function frame(nowT){
       if (camera.fov !== cam.fov){ camera.fov = cam.fov; camera.updateProjectionMatrix(); }
     }
   }
+  /* 드래그 중 쌓인 회전량을 프레임당 한 번 적용 — 같은 프레임에 도착한 pointermove 를 합칩니다.
+     관성 속도도 이 프레임의 회전량과 시간으로 계산해, 이벤트 간격이 들쭉날쭉해도 튀지 않습니다. */
+  if (dragging && !lab.drag && (dragAcc.th || dragAcc.ph)){
+    cam.theta += dragAcc.th;
+    cam.phi += dragAcc.ph;
+    const dtp = Math.max(6, dt);
+    orbitVel.th = orbitVel.th * 0.55 + (dragAcc.th / dtp) * 0.45;
+    orbitVel.ph = orbitVel.ph * 0.55 + (dragAcc.ph / dtp) * 0.45;
+    dragAcc.th = 0; dragAcc.ph = 0;
+    moving = true;
+  }
   /* 회전 관성 — 손을 떼고도 잠깐 이어서 돌다가 멈춥니다 */
   if (orbitInertia && !dragging && !camAnim){
     const damp = Math.exp(-dt / 210);
@@ -7679,16 +7733,18 @@ function frame(nowT){
     if (parts.sweep) parts.sweep.rotation.y = az;
     /* 바닥 반사 텍스처·해상도 (그리기 버퍼 기준) */
     if (uni.uRefl){
-      uni.uRefl.value = (reflRT && reflectionOn()) ? reflRT.texture : null;
+      uni.uRefl.value = (reflDrawn && reflectionOn()) ? reflRT.texture : null;
       uni.uRes.value.set(renderer.domElement.width || 1, renderer.domElement.height || 1);
-      uni.uReflK.value = (reflRT && reflectionOn()) ? (parts.cycloReflK || 0.20) : 0;
+      uni.uReflK.value = (reflDrawn && reflectionOn()) ? (parts.cycloReflK || 0.20) : 0;
     }
   }
   if (state.view === 'interior'){
     visChanged = false;
     updateInteriorVisibility();
-    /* 벽을 걷어 내면 그 벽 그림자도 같이 걷혀야 합니다 */
-    if (visChanged) shadowDirty = true;
+    /* 벽을 걷어 내면 그 벽 그림자도 같이 걷혀야 합니다.
+       이동 중에는 3프레임에 한 번만 — 벽이 바뀔 때마다 1024² 그림자맵을 다시 그리면
+       회전이 무거워집니다. 손을 뗄 때 한 번 맞추므로 눈에 띄지 않습니다. */
+    if (visChanged && (!cameraMoving() || (++shadowTick % 3) === 0)) shadowDirty = true;
   } else if (state.view === 'cut' && !lab.edit){
     labCutVisibility();
   }
@@ -7703,18 +7759,21 @@ function frame(nowT){
     labTick(dt, nowT);
     moving = true;
     /* 연주 모션 동안 그림자맵을 매 프레임 다시 그리면 회전할 때 버벅입니다.
-       터치는 4프레임·PC는 2프레임마다만 갱신 — 눈에는 거의 같고 비용은 절반 이하. */
-    if ((animTick++ % (isTouchDevice() ? 4 : 2)) === 0) shadowDirty = true;
+       터치는 4프레임·PC는 2프레임마다만 갱신 — 눈에는 거의 같고 비용은 절반 이하.
+       드래그 중에는 8프레임으로 더 줄입니다(그림자맵 갱신은 장면 전체를 한 번 더 그리는 일). */
+    const shadowCad = cameraMoving() ? 8 : (isTouchDevice() ? 4 : 2);
+    if ((animTick++ % shadowCad) === 0) shadowDirty = true;
   }
-  /* 드래그·핀치 중에는 해상도를 한 단계 낮춰 프레임을 지키고, 손을 떼면 되돌립니다 */
+  /* 드래그·핀치 시작/끝 — 시작할 때 기기가 감당하는 배율로 한 번 맞추고,
+     끝나면 화질 복구를 잠시 뒤로 미릅니다(연달아 돌릴 때 버퍼를 왕복시키지 않도록) */
   if (dragging !== dragWas){
     dragWas = dragging;
-    applyRenderScale();
+    if (dragging) applyRenderScale(); else scheduleQualityRestore();
   }
   if (renderer){
     const wantShadow = shadowDirty;
     if (wantShadow){ renderer.shadowMap.needsUpdate = true; shadowDirty = false; }
-    if (reflectionOn() && (reflTick++ % 2 === 0)){
+    if (reflectionRefresh() && (reflTick++ % 2 === 0)){
       /* 반사 패스는 뒤집힌 장면이라 그림자맵을 거기서 새로 그리면 안 됩니다 —
          지난 프레임 그림자맵을 그대로 쓰고, 본 렌더에서만 갱신합니다.
          한 프레임 걸러 한 번만 그립니다 — 움직임에는 눈에 띄지 않고 비용은 절반. */
@@ -7756,18 +7815,25 @@ function frame(nowT){
     }
   }
   if (moving || doorsMoving) frameQueue = Math.max(frameQueue, 1);
-  /* 멈추면 해상도를 최상으로 복구 — 정지 화면은 화질 우선 */
-  if (!moving && !doorsMoving && frameQueue === 0 && renderScale < 0.999){
-    renderScale = 1;
-    applyRenderScale();
+  /* 손을 뗀 뒤 한 프레임 — 회전 중에 미뤄 둔 반사·그림자를 마지막 시점으로 새로 그립니다.
+     이걸 빼먹으면 바닥 반사와 벽 그림자가 회전 전 상태로 남습니다. */
+  if (wasMovingFrame && !moving && !doorsMoving && frameQueue === 0){
+    shadowDirty = true;
+    invalidate(2);
   }
+  wasMovingFrame = moving || doorsMoving;
+  /* 멈추면 해상도를 최상으로 복구 — 정지 화면은 화질 우선.
+     손을 떼자마자 버퍼를 다시 만들면 그 순간이 끊기므로 잠시 뒤에 한 번만 바꿉니다. */
+  if (!moving && !doorsMoving && renderScale < 0.999) scheduleQualityRestore();
   if (frameQueue > 0){ frameQueue--; frameRaf = requestAnimationFrame(frame); }
 }
 function tick(){ invalidate(2); }
 let hsSig = '';
 function updateHotspots(active){
   if (!camera) return;
-  const w = stageEl.clientWidth, h = stageEl.clientHeight;
+  /* 스테이지 크기는 리사이즈 때 캐시해 둔 값을 씁니다 — 매 프레임 clientWidth 를 읽으면
+     라벨 transform 을 쓴 직후 레이아웃을 다시 계산하게 됩니다(드래그 중 프레임 비용). */
+  const w = stageW || stageEl.clientWidth, h = stageH || stageEl.clientHeight;
   const view = state.view;
   /* 카메라·크기·시점이 지난 프레임과 같으면 라벨 자리도 같습니다 — DOM 을 아예 건드리지 않습니다.
      (회전 중 매 프레임 style 쓰기·offsetWidth 읽기로 레이아웃을 다시 계산하던 것을 없앴습니다) */
