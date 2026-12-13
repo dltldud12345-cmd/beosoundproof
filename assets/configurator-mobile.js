@@ -31,6 +31,7 @@
   var splitNote = panelFoot.querySelector('.pf-split');
   var pfLinks = panelFoot.querySelector('.pf-links');
   var manualUntil = 0;
+  var miniOn = false;
   var tail = null;
 
   /* ---------------------------------------------------------------- ② 하단 바 */
@@ -87,6 +88,14 @@
     if (miniBar) miniBar.setAttribute('aria-expanded', on ? 'false' : 'true');
     if (collapseBtn) collapseBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
     if (manual) manualUntil = Date.now() + 2600;
+    /* 3D 모듈(configurator.js · configurator-beta.js)에 접힘 상태 변화를 알립니다 —
+       전환 동안의 리사이즈 폭주 차단, 접힌 동안 렌더 정지, 전체화면 우선 해제에 씁니다.
+       상태가 실제로 바뀔 때만 보냅니다(첫 진입의 setMini(false) 는 보내지 않음). */
+    if (miniOn !== !!on) {
+      miniOn = !!on;
+      try { window.dispatchEvent(new CustomEvent('beo:stagemini', { detail: { on: !!on } })); } catch (_) {}
+    }
+
     /* 스테이지 높이가 바뀌면 3D 캔버스 비율도 다시 잡아 준다 */
     window.setTimeout(function () {
       window.dispatchEvent(new Event('resize'));
