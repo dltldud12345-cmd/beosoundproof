@@ -2143,6 +2143,8 @@ function nativeFullscreenOn(){
    해제가 끝난 뒤에 접습니다. (fullscreenchange 이벤트가 늦거나 오지 않는 브라우저가 있어
    상태를 짧은 간격으로 확인하고, 3초 안에 풀리지 않으면 접지 않습니다 — 검은 화면보다 낫습니다) */
 let collapseAfterFs = 0;
+let collapseSeq = 0;       // 접기 요청마다 증가 — 늦게 도착한 이전 요청의 타이머·이벤트를 무시
+let collapsePoll = 0;
 document.addEventListener('click', (e) => {
   const btn = e.target && e.target.closest ? e.target.closest('#stageCollapse') : null;
   if (!btn || !fsOn) return;                 // 전체화면일 때만 가로챕니다
@@ -2150,30 +2152,38 @@ document.addEventListener('click', (e) => {
   e.stopPropagation();                       // configurator-mobile.js 의 접기 처리를 잠시 보류
   if (collapseAfterFs) return;
   collapseAfterFs = 1;
+  const seq = ++collapseSeq;
   const t0 = Date.now();
+  const alive = () => collapseAfterFs && seq === collapseSeq;
   const collapse = () => {
+    if (seq !== collapseSeq) return;
     if (!document.body.classList.contains('is-stage-mini')) btn.click();   // 이번엔 그대로 접힙니다
   };
   const stop = () => {
+    if (collapsePoll){ clearTimeout(collapsePoll); collapsePoll = 0; }
     document.removeEventListener('fullscreenchange', tryNow);
     document.removeEventListener('webkitfullscreenchange', tryNow);
   };
+  /* 접기 요청을 반드시 초기화합니다 — 상태가 0 으로 돌아가지 않으면
+     펴기 → 다시 전체화면 → 접기 2회차가 `if (collapseAfterFs) return` 에 걸립니다 */
+  const finish = () => { collapseAfterFs = 0; stop(); };
   const tryNow = () => {
-    if (!collapseAfterFs) return;
+    if (!alive()) return;
     if (nativeFullscreenOn()){
-      if (Date.now() - t0 < 3000) setTimeout(tryNow, 50);
-      else { collapseAfterFs = 0; stop(); }
+      if (Date.now() - t0 < 3000) collapsePoll = setTimeout(tryNow, 50);
+      else finish();                         // 3초 안에 풀리지 않으면 접지 않음(검은 화면보다 안전)
       return;
     }
-    collapseAfterFs = 0;
-    stop();
+    finish();
     requestAnimationFrame(collapse);         // 전체화면이 풀린 레이아웃을 한 프레임 그린 뒤
   };
   document.addEventListener('fullscreenchange', tryNow);
   document.addEventListener('webkitfullscreenchange', tryNow);
   exitFullscreenView();
-  if (!nativeFullscreenOn()) requestAnimationFrame(collapse);   // CSS 전체화면(iOS)은 곧바로
-  else setTimeout(tryNow, 30);
+  if (!nativeFullscreenOn()){
+    finish();                                // CSS 전체화면(iOS)은 fullscreenchange 가 오지 않습니다
+    requestAnimationFrame(collapse);         // — 여기서 정리해야 2회차에도 접힙니다
+  } else collapsePoll = setTimeout(tryNow, 30);
 }, true);
 
 /* 다른 경로로 접혀도(키보드·프로그램) 전체화면이 남아 검은 화면이 되지 않게 */
