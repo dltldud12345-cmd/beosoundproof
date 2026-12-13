@@ -1537,7 +1537,7 @@ function renderCompareBody(out){
     priced.map(p => {
       if (typeof p.total !== 'number' || !isFinite(p.total)) return `<b><span>금액 확인 중</span></b>`;
       const diff = p.total - low;
-      const sub = multi ? `<span>${diff === 0 ? '최저가' : '+' + fmt(diff) + '원'}</span>` : '';
+      const sub = multi ? `<span>${diff === 0 ? '세 안 중 최저' : '+' + fmt(diff) + '원'}</span>` : '';
       return `<b${diff === 0 ? ' class="low"' : ''}>${fmt(p.total)}원${sub}</b>`;
     }).join('') + `</div>`;
   out.innerHTML = `<div class="cmp-table" style="--n:${cols.length}">${head}${body}${priceRow}</div>`;
