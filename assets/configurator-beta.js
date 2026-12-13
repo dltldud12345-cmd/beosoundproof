@@ -6369,6 +6369,77 @@ function orbitStop(){
   orbitVel.th = 0; orbitVel.ph = 0;
 }
 
+/* ---- 용도·악기 전환 트랜지션 (2026-12-13 #2547 / #2548) ----
+   대표님 지시 — "용도를 고르면 3D 부스가 좌우로 부드럽게 교체되면서 궤도로 돌아가게".
+   용도(보컬·피아노·미디·드럼)를 누르면 그 용도의 어쿠스틱 구성이 **옆에서 미끄러져 들어오고**
+   새 구성이 자리를 잡는 동안 카메라가 살짝 궤도를 그리며 돌아옵니다.
+   · 새 에셋 없음 — 이미 만들어진 `parts.acoustic` / `lab.group` 그룹을 그대로 움직입니다
+     (재질은 `sharedMat` 캐시 공유라 opacity·color 를 건드리면 다른 부품까지 바뀝니다 → 위치·스케일만)
+   · 0.36초 easeOutCubic · 프레임률과 무관하게 같은 시간에 끝납니다
+   · `prefers-reduced-motion` 사용자는 애니메이션 없이 바로 적용 */
+const SWAP_MS = 360;
+const swapFx = { t0: 0, dir: 1, grp: null, base: null, baseS: 1, amp: 0, slide: 0.22, swing: 0 };
+function swapReduced(){
+  try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+  catch (_) { return false; }
+}
+/* 그룹을 좌우에서 밀어 넣고 카메라 궤도 스윙을 겁니다. dir=+1 이면 오른쪽에서 들어옵니다. */
+function swapKick(grp, dir, amp, slide){
+  if (!grp || swapReduced()){ return; }
+  /* 앞 전환이 아직 도는 중이면 먼저 그 그룹을 제자리로 되돌립니다 — 두 번 연달아 눌러도
+     밀린 자리가 기준이 되어 장비가 옆으로 남는 일이 없게 */
+  if (swapFx.grp && swapFx.base){
+    if (swapFx.grp === grp){
+      /* 같은 그룹이 아직 날아오는 중 — 기준 자리는 그대로 두고 연출만 다시 시작 */
+      swapFx.dir = dir >= 0 ? 1 : -1;
+      swapFx.slide = slide == null ? 0.22 : slide;
+      swapFx.amp = amp == null ? 0.075 : amp;
+      swapFx.t0 = performance.now();
+      invalidate(2);
+      return;
+    }
+    swapFx.grp.position.copy(swapFx.base);
+    swapFx.grp.scale.setScalar(swapFx.baseS);
+  }
+  swapFx.grp = grp;
+  swapFx.base = grp.position.clone();
+  swapFx.baseS = grp.scale.x || 1;
+  swapFx.dir = dir >= 0 ? 1 : -1;
+  swapFx.slide = slide == null ? 0.22 : slide;
+  swapFx.amp = amp == null ? 0.075 : amp;
+  swapFx.swing = 0;
+  swapFx.t0 = performance.now();
+  invalidate(2);
+}
+/* 클릭한 카드의 순서 차이로 어느 쪽에서 들어올지 정합니다 (오른쪽 카드 → 오른쪽에서) */
+function swapDirOf(list, from, to){
+  const a = list.indexOf(from), b = list.indexOf(to);
+  if (a < 0 || b < 0 || a === b) return 1;
+  return b > a ? 1 : -1;
+}
+/* 프레임마다 한 번 — 끝나면 스스로 정리하고 false 를 돌려줍니다 */
+function stepSwapFx(nowT){
+  if (!swapFx.t0) return false;
+  const u = Math.min(1, (nowT - swapFx.t0) / SWAP_MS);
+  const e = 1 - Math.pow(1 - u, 3);                 // easeOutCubic — 들어올 때 빠르고 앉을 때 부드럽게
+  if (swapFx.grp && swapFx.base){
+    const off = swapFx.dir * swapFx.slide * (1 - e);
+    swapFx.grp.position.set(swapFx.base.x + off, swapFx.base.y, swapFx.base.z);
+    swapFx.grp.scale.setScalar(swapFx.baseS * (0.965 + 0.035 * e));
+  }
+  /* 궤도 스윙 — 0 → 최대 → 0 으로 돌아오므로 시점 각도는 원래대로 남습니다 */
+  swapFx.swing = Math.sin(u * Math.PI) * swapFx.amp * swapFx.dir;
+  if (u >= 1){
+    if (swapFx.grp && swapFx.base){
+      swapFx.grp.position.copy(swapFx.base);
+      swapFx.grp.scale.setScalar(swapFx.baseS);
+    }
+    swapFx.t0 = 0; swapFx.grp = null; swapFx.base = null; swapFx.amp = 0; swapFx.swing = 0;
+    return true;                                    // 마지막 자리도 한 프레임 그립니다
+  }
+  return true;
+}
+
 /* ---- 옵션 오토포커스 (2026-12-09 레이첼) ----
    대표님 지시 — "옵션이나 컬러 누를 때 카메라가 그 부위로 스르륵 움직이면서".
    옵션을 고르면 관련 부위 쪽으로 **살짝만** 시선을 옮깁니다. 뚝 끊기지 않고
@@ -7389,10 +7460,12 @@ function updateCameraState(){
   cam.phi = Math.max(phiMin, Math.min(phiMax, cam.phi));
   const v = cam;
   const sp = Math.sin(v.phi);
+  /* 용도 전환 스윙은 cam.theta 를 건드리지 않고 이 프레임의 각도에만 더합니다 */
+  const sw = swapFx.swing || 0;
   camera.position.set(
-    v.tx + Math.sin(v.theta) * sp * v.r,
+    v.tx + Math.sin(v.theta + sw) * sp * v.r,
     v.ty + Math.cos(v.phi) * v.r,
-    v.tz + Math.cos(v.theta) * sp * v.r
+    v.tz + Math.cos(v.theta + sw) * sp * v.r
   );
   camera.lookAt(v.tx, v.ty, v.tz);
   let settling = false;
@@ -7982,6 +8055,7 @@ function frame(nowT){
     if (Math.hypot(orbitVel.th, orbitVel.ph) < 0.000012) orbitStop();
     moving = true;
   }
+  if (stepSwapFx(nowT)) moving = true;      // 용도 전환 — 장비 그룹 슬라이드·궤도 스윙
   if (updateCameraState()) moving = true;   // 화각 수렴까지 프레임을 이어 그립니다
   /* 스튜디오 소프트박스는 항상 부스 뒤(카메라 반대쪽)에 — 돌려도 부스가 같은 조명으로 빛납니다 */
   if (parts.cyclorama && camera){
@@ -10987,7 +11061,16 @@ function initUnifiedUI(){
 
     /* 내 공간 체험 — 악기 · 키 · 배경 · 캐릭터 */
     const inst = e.target.closest('[data-lab-inst]');
-    if (inst){ labEnter(inst.dataset.labInst); labScrollIfTight(); return; }
+    if (inst){
+      const prevInst = lab.inst;
+      labEnter(inst.dataset.labInst);
+      /* 용도 카드와 같은 교체 연출 — 새 악기가 옆에서 들어와 자리를 잡습니다 */
+      if (lab.on && lab.group){
+        swapKick(lab.group, swapDirOf(LAB_INST.map(p => p.id), prevInst, lab.inst), 0.07, 0.26);
+      }
+      labScrollIfTight();
+      return;
+    }
     const rec = e.target.closest('[data-lab-rec]');
     if (rec){ labApplyRecommend(rec.dataset.labRec); return; }
     /* 천장 원장 가드 — 두 안 중 하나로 바로 적용 */
@@ -11030,6 +11113,7 @@ function initUnifiedUI(){
     if (acUse){
       /* STEP 1(용도)만 눌러도 그 용도의 추천 패키지가 바로 3D에 장착됩니다
          (2026-12-04 처남 피드백 — STEP 2를 눌러야 바뀌어 헷갈리던 문제) */
+      const prevUse = state.acoustic.use;
       state.acoustic.use = acUse.dataset.acUse;
       state.acoustic.pkg = ACOUSTIC_REC[state.acoustic.use] || 'value';
       acApply();
@@ -11037,6 +11121,8 @@ function initUnifiedUI(){
       if (acActive() && (state.view === 'exterior' || state.view === 'door' || state.view === 'photo' || state.view === 'photo-out')){
         applyQuickView('acoustic', true);
       }
+      /* 용도 교체 연출 — 새 구성이 좌우에서 미끄러져 들어오고 카메라가 궤도로 한 번 돕니다 */
+      swapKick(parts.acoustic, swapDirOf(ACOUSTIC_USES.map(u => u.v), prevUse, state.acoustic.use), 0.085, 0.22);
       return;
     }
     const acPkg = e.target.closest('[data-ac-pkg]');
@@ -11048,14 +11134,15 @@ function initUnifiedUI(){
         applyQuickView('acoustic', true);
         showToast('부스 안 장착 상태로 전환했습니다');
       }
+      swapKick(parts.acoustic, 1, 0.055, 0.20);
       return;
     }
     const acBass = e.target.closest('[data-ac-bass]');
-    if (acBass){ state.acoustic.pkg = 'custom'; state.acoustic.bass = +acBass.dataset.acBass; acShowApplied(false); acApply(); return; }
+    if (acBass){ state.acoustic.pkg = 'custom'; state.acoustic.bass = +acBass.dataset.acBass; acShowApplied(false); acApply(); swapKick(parts.acoustic, 1, 0.035, 0.16); return; }
     const acDiff = e.target.closest('[data-ac-diff]');
-    if (acDiff){ state.acoustic.pkg = 'custom'; state.acoustic.diff = +acDiff.dataset.acDiff; acShowApplied(false); acApply(); return; }
+    if (acDiff){ state.acoustic.pkg = 'custom'; state.acoustic.diff = +acDiff.dataset.acDiff; acShowApplied(false); acApply(); swapKick(parts.acoustic, 1, 0.035, 0.16); return; }
     const acCloud = e.target.closest('[data-ac-cloud]');
-    if (acCloud){ state.acoustic.pkg = 'custom'; state.acoustic.cloud = +acCloud.dataset.acCloud; acShowApplied(false); acApply(); return; }
+    if (acCloud){ state.acoustic.pkg = 'custom'; state.acoustic.cloud = +acCloud.dataset.acCloud; acShowApplied(false); acApply(); swapKick(parts.acoustic, 1, 0.035, 0.16); return; }
   };
   body.addEventListener('click', onClick);
   body.addEventListener('keydown', e => {
