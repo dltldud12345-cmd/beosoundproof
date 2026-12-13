@@ -1401,8 +1401,8 @@ function buildModel(inp){
     if(pair){
       const tot = MOD + rest;
       const a = Math.round(tot/2/5)*5;
-      out.push({w:a, kind:'mod'});
-      out.push({w:tot - a, kind:'mod'});
+      out.push({w:a, kind:'mod', note:'600 모듈 반분'});
+      out.push({w:tot - a, kind:'mod', note:'600 모듈 반분'});
     }
     /* 600 모듈 없이 40 미만만 남는 경우(예: 18)에도 버리지 않는다 —
        버리면 벽에 빈틈이 생기고 치수 합이 외경과 어긋난다. */
@@ -4813,9 +4813,11 @@ function sheetElevation(m){
       const parts = [];
       if(i0 > 0.5) parts.push('110');
       let run = 0;
-      const flush = () => { if(run===1) parts.push('600'); else if(run>1) parts.push(run+'×600'); run = 0; };
+      /* 600 모듈만 묶어 '3×600' 으로 씁니다 — 600 판을 반으로 나눈 310 같은 판은
+         폭을 그대로 적습니다(2026-12-13 판 폭 상한 수정과 함께). */
+      const flush = () => { if(run===1) parts.push(String(m.MOD)); else if(run>1) parts.push(run+'×'+m.MOD); run = 0; };
       layout.forEach(it=>{
-        if(it.kind==='mod'){ run++; return; }
+        if(it.kind==='mod' && Math.round(it.w) === m.MOD){ run++; return; }
         flush();
         parts.push(String(Math.round(it.w)) + (it.kind==='door' ? ' 문' : ''));
       });
