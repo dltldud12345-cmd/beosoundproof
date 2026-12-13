@@ -308,6 +308,32 @@
         { src: A + 'case-gangnam-move-window.jpg', alt: '흰 부스의 도어와 시창을 옆에서 본 모습. 복도까지 보인다.', cap: '도어와 시창 — 옮겨 온 그대로' },
         { src: A + 'case-gangnam-move-interior.jpg', alt: '문을 열고 본 부스 내부. 화이트 패널과 매립등.', cap: '내부 — 문을 열면 보이는 마감' }
       ]
+    },
+    /* 서울 성북구 — 블랙 아트보드 + 화이트 세로 리브 (2026-12-14 신규) */
+    'seongbuk-panel': {
+      title: '서울 성북구 · 블랙 패널',
+      cuts: [
+        { src: A + 'case-seongbuk-panel-room.jpg', alt: '서울 성북구 부스 내부. 검정 아트보드 세 면과 천장, 흰 세로 리브 벽에 검정 선반 두 개.', cap: '내부 — 검정 아트보드 세 면과 흰 세로 리브, 검정 선반 두 개' },
+        { src: A + 'case-seongbuk-door-view.jpg', alt: '문을 열고 본 같은 부스. 흰 세로 리브 벽과 검정 선반, 안쪽 검정 벽과 매립등.', cap: '문을 열면 — 흰 리브와 검정 벽이 바로 보입니다' }
+      ]
+    },
+    /* 전남 광양 — 우드 라인타공 + 유리 도어 (2026-12-14 신규) */
+    'gwangyang-rib': {
+      title: '전남 광양 · 우드 리브',
+      cuts: [
+        { src: A + 'case-gwangyang-rib-room.jpg', alt: '전남 광양 부스 내부. 우드 라인타공 한 면과 크림 톤 아트보드 세 면, 밝은 마루.', cap: '내부 — 우드 라인타공 한 면과 크림 아트보드' },
+        { src: A + 'case-gwangyang-glass-door.jpg', alt: '우드 라인타공 벽과 유리 도어를 함께 담은 같은 부스 내부.', cap: '유리 도어 — 우드 톤 문틀까지 같은 결' },
+        { src: A + 'case-gwangyang-door-outside.jpg', alt: '문밖에서 문을 열고 본 부스 내부. 우드 라인타공 벽과 밝은 마루.', cap: '문밖에서 — 열린 문 너머로 우드 톤' }
+      ]
+    },
+    /* 전북 정읍 — 화이트 세로 리브 (2026-12-14 신규) */
+    'jeongeup-rib': {
+      title: '전북 정읍 · 화이트 리브',
+      cuts: [
+        { src: A + 'case-jeongeup-rib-room.jpg', alt: '전북 정읍 부스 내부. 흰 세로 리브 한 면과 화이트 아트보드 세 면, 천장 원형등.', cap: '내부 — 흰 세로 리브 한 면과 화이트 패널' },
+        { src: A + 'case-jeongeup-panel-corner.jpg', alt: '같은 부스 내부를 문 쪽에서 본 모습. 흰 리브 벽과 화이트 패널이 만나는 모서리.', cap: '코너 — 리브 벽과 패널이 만나는 자리' },
+        { src: A + 'case-jeongeup-door-view.jpg', alt: '문을 열고 본 같은 부스. 흰 리브 벽과 화이트 패널, 밝은 마루.', cap: '문을 열면 — 흰 톤으로 정리된 내부' }
+      ]
     }
   };
 
