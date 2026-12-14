@@ -4138,6 +4138,19 @@ async function bgPrewarm(){
 }
 
 /* ---- 재질 ---- */
+/* 재질 캐시 (2026-12-15) — 옵션을 바꿀 때마다 부스를 통째로 다시 만들면서 같은 재질을
+   수십 개씩 새로 만들어 셰이더를 다시 컴파일하던 비용을 줄입니다. 생성 비용이 큰 재질만
+   키 단위로 한 번 만들어 재사용하고, _keep 표시로 disposeBooth 가 지우지 않게 합니다. */
+const _sharedMats = Object.create(null);
+function sharedMat(key, factory){
+  let m = _sharedMats[key];
+  if (!m){
+    m = factory();
+    m.userData = Object.assign({}, m.userData, { _keep: true });
+    _sharedMats[key] = m;
+  }
+  return m;
+}
 function stdMat(opts){ return new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.9, metalness: 0 }, opts)); }
 
 function artboardMaterial(hex, rough){
@@ -4247,16 +4260,16 @@ function boothFootprint(){
 function layerMaterials(kind){
   const sideHex = kind === 'outer' ? 0xD9D2BE : (kind === 'inner' ? 0xF0ECE2 : 0xEDEAE2);
   const topHex  = kind === 'outer' ? 0xB39663 : (kind === 'inner' ? 0xF1E8D6 : 0xEDEAE2);
-  const side = stdMat({ color: sideHex, roughness: 0.9 });
-  const top = stdMat({ color: topHex, roughness: 0.97 });
+  const side = sharedMat(`layerArrSide:${kind}`, () => stdMat({ color: sideHex, roughness: 0.9 }));
+  const top = sharedMat(`layerArrTop:${kind}`, () => stdMat({ color: topHex, roughness: 0.97 }));
   return [side, side, top, side, side, side];
 }
 function layerMaterial(kind){
-  if (kind === 'outer') return stdMat({ color: 0xD8D0BE, roughness: 0.93 });
-  if (kind === 'inner') return stdMat({ color: 0xF0ECE2, roughness: 0.88 });
+  if (kind === 'outer') return sharedMat('layer:outer', () => stdMat({ color: 0xD8D0BE, roughness: 0.93 }));
+  if (kind === 'inner') return sharedMat('layer:inner', () => stdMat({ color: 0xF0ECE2, roughness: 0.88 }));
   return coreMaterial();
 }
-function gapMaterial(){ return stdMat({ color: 0x2B2A26, roughness: 1 }); }
+function gapMaterial(){ return sharedMat('gap', () => stdMat({ color: 0x2B2A26, roughness: 1 })); }
 function wallPoint(name, lx, ly, lz){
   const d = wallDesc(name);
   return new THREE.Vector3(lx, ly, lz).applyAxisAngle(Y_AXIS, d.rotY)
@@ -4645,21 +4658,24 @@ function addBaseShadow(parent, width, zFront){
 function buildSlatWall(g, width, hex, grain){
   const inner = new THREE.Group();
   const T2 = (g.userData && g.userData.tIn != null) ? g.userData.tIn/2 : T/2;
-  const felt = fabricSet();
-  const feltMap = felt.map.clone(); feltMap.userData._clone = true; feltMap.needsUpdate = true;
-  feltMap.repeat.set((width-0.006)/0.9, WALL_TOP/1.9);
-  const feltNrm = felt.nrm.clone(); feltNrm.userData._clone = true; feltNrm.needsUpdate = true;
-  feltNrm.repeat.copy(feltMap.repeat);
   /* 라인타공 사이로 보이는 바탕 — 순검정 판이 아니라 실제 흑색 흡음 펠트입니다.
      순검정으로 두면 틈이 종이처럼 납작해 보입니다. */
-  const plate = new THREE.Mesh(
-    new THREE.PlaneGeometry(width - 0.006, WALL_TOP),
-    new THREE.MeshPhysicalMaterial({
+  const plateMat = sharedMat('slatFelt:' + width.toFixed(2), () => {
+    const felt = fabricSet();
+    const feltMap = felt.map.clone(); feltMap.userData._clone = true; feltMap.needsUpdate = true;
+    feltMap.repeat.set((width-0.006)/0.9, WALL_TOP/1.9);
+    const feltNrm = felt.nrm.clone(); feltNrm.userData._clone = true; feltNrm.needsUpdate = true;
+    feltNrm.repeat.copy(feltMap.repeat);
+    return new THREE.MeshPhysicalMaterial({
       color: 0x171614, map: feltMap, normalMap: feltNrm,
       normalScale: new THREE.Vector2(0.7, 0.7),
       roughness: 0.98, metalness: 0, envMapIntensity: 0.20,
       sheen: 0.45, sheenRoughness: 0.95, sheenColor: new THREE.Color(0xC9C1B2)
-    })
+    });
+  });
+  const plate = new THREE.Mesh(
+    new THREE.PlaneGeometry(width - 0.006, WALL_TOP),
+    plateMat
   );
   plate.position.set(0, WALL_TOP / 2, T2 + 0.004);
   plate.receiveShadow = true;
@@ -4670,18 +4686,20 @@ function buildSlatWall(g, width, hex, grain){
   const count = Math.max(2, Math.floor(usable / step));
   const total = count * step - gap;
   const x0 = -total/2 + slatW/2;
-  const set = slatSet(hex, grain);
   /* 우레탄 마감 목재 — 결을 따라 가는 노멀맵 + 얅은 클리어코트로
      스치는 빛에서만 결이 반짝이게 합니다. */
-  const mat = new THREE.MeshPhysicalMaterial({
-    color: 0xffffff,
-    map: set.map,
-    normalMap: set.nrm, normalScale: new THREE.Vector2(0.85, 0.85),
-    bumpMap: set.bump, bumpScale: 0.0014,
-    roughness: hex === '#EBE7DE' ? 0.40 : 0.48,
-    metalness: 0.02,
-    envMapIntensity: 0.55,
-    clearcoat: 0.34, clearcoatRoughness: 0.38
+  const mat = sharedMat('slatWood:' + hex + ':' + (grain ? 1 : 0), () => {
+    const set = slatSet(hex, grain);
+    return new THREE.MeshPhysicalMaterial({
+      color: 0xffffff,
+      map: set.map,
+      normalMap: set.nrm, normalScale: new THREE.Vector2(0.85, 0.85),
+      bumpMap: set.bump, bumpScale: 0.0014,
+      roughness: hex === '#EBE7DE' ? 0.40 : 0.48,
+      metalness: 0.02,
+      envMapIntensity: 0.55,
+      clearcoat: 0.34, clearcoatRoughness: 0.38
+    });
   });
   const y0 = 0.024, y1 = WALL_TOP - 0.03;   // 실사처럼 걸레받이 위에서 바로 라인타공이 시작 (예전엔 72㎜ 아래에 검정 펠트가 드러났습니다)
   const geo = new THREE.BoxGeometry(slatW, y1 - y0, 0.020);
@@ -5306,6 +5324,9 @@ function disposeBooth(){
     if (o.material){
       const mats = Array.isArray(o.material) ? o.material : [o.material];
       mats.forEach(m => {
+        /* sharedMat 캐시 재질은 지우지 않습니다 — 지우면 다음 rebuild 가 이미 dispose 된
+           재질을 그대로 쓰게 되어 벽이 검게 죽습니다 (2026-12-15). */
+        if (m.userData && m.userData._keep) return;
         /* 텍스처는 여기서 dispose 하지 않습니다 — 아트보드·마루 텍스처는 texCache 원본을
            clone() 해 쓰는데 clone 은 같은 source 를 공유합니다. 클론을 dispose 하면 다음
            부스가 함께 쓰는 원본의 GPU 텍스처까지 지워져, rebuild 를 반복할수록 벽이 검게
