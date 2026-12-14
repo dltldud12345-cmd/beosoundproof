@@ -4927,21 +4927,24 @@ function addBaseShadow(parent, width, zFront){
 function buildSlatWall(g, width, hex, grain){
   const inner = new THREE.Group();
   const T2 = (g.userData && g.userData.tIn != null) ? g.userData.tIn/2 : T/2;
-  const felt = fabricSet();
-  const feltMap = felt.map.clone(); feltMap.userData._clone = true; feltMap.needsUpdate = true;
-  feltMap.repeat.set((width-0.006)/0.9, WALL_TOP/1.9);
-  const feltNrm = felt.nrm.clone(); feltNrm.userData._clone = true; feltNrm.needsUpdate = true;
-  feltNrm.repeat.copy(feltMap.repeat);
   /* 라인타공 사이로 보이는 바탕 — 순검정 판이 아니라 실제 흑색 흡음 펠트입니다.
      순검정으로 두면 틈이 종이처럼 납작해 보입니다. */
-  const plate = new THREE.Mesh(
-    new THREE.PlaneGeometry(width - 0.006, WALL_TOP),
-    new THREE.MeshPhysicalMaterial({
+  const plateMat = sharedMat('slatFelt:' + width.toFixed(2), () => {
+    const felt = fabricSet();
+    const feltMap = felt.map.clone(); feltMap.userData._clone = true; feltMap.needsUpdate = true;
+    feltMap.repeat.set((width-0.006)/0.9, WALL_TOP/1.9);
+    const feltNrm = felt.nrm.clone(); feltNrm.userData._clone = true; feltNrm.needsUpdate = true;
+    feltNrm.repeat.copy(feltMap.repeat);
+    return new THREE.MeshPhysicalMaterial({
       color: 0x171614, map: feltMap, normalMap: feltNrm,
       normalScale: new THREE.Vector2(0.7, 0.7),
       roughness: 0.98, metalness: 0, envMapIntensity: 0.20,
       sheen: 0.45, sheenRoughness: 0.95, sheenColor: new THREE.Color(0xC9C1B2)
-    })
+    });
+  });
+  const plate = new THREE.Mesh(
+    new THREE.PlaneGeometry(width - 0.006, WALL_TOP),
+    plateMat
   );
   plate.position.set(0, WALL_TOP / 2, T2 + 0.004);
   plate.receiveShadow = true;
@@ -4952,18 +4955,20 @@ function buildSlatWall(g, width, hex, grain){
   const count = Math.max(2, Math.floor(usable / step));
   const total = count * step - gap;
   const x0 = -total/2 + slatW/2;
-  const set = slatSet(hex, grain);
   /* 우레탄 마감 목재 — 결을 따라 가는 노멀맵 + 얅은 클리어코트로
      스치는 빛에서만 결이 반짝이게 합니다. */
-  const mat = new THREE.MeshPhysicalMaterial({
-    color: 0xffffff,
-    map: set.map,
-    normalMap: set.nrm, normalScale: new THREE.Vector2(0.85, 0.85),
-    bumpMap: set.bump, bumpScale: 0.0014,
-    roughness: hex === '#EBE7DE' ? 0.40 : 0.48,
-    metalness: 0.02,
-    envMapIntensity: 0.55,
-    clearcoat: 0.34, clearcoatRoughness: 0.38
+  const mat = sharedMat('slatWood:' + hex + ':' + (grain ? 1 : 0), () => {
+    const set = slatSet(hex, grain);
+    return new THREE.MeshPhysicalMaterial({
+      color: 0xffffff,
+      map: set.map,
+      normalMap: set.nrm, normalScale: new THREE.Vector2(0.85, 0.85),
+      bumpMap: set.bump, bumpScale: 0.0014,
+      roughness: hex === '#EBE7DE' ? 0.40 : 0.48,
+      metalness: 0.02,
+      envMapIntensity: 0.55,
+      clearcoat: 0.34, clearcoatRoughness: 0.38
+    });
   });
   const y0 = 0.024, y1 = WALL_TOP - 0.03;   // 실사처럼 걸레받이 위에서 바로 라인타공이 시작 (예전엔 72㎜ 아래에 검정 펠트가 드러났습니다)
   const geo = new THREE.BoxGeometry(slatW, y1 - y0, 0.020);
