@@ -1103,6 +1103,18 @@ function buildPanel(){
       <p class="qnote" id="quoteNote"></p>
       <dl class="est" id="estList"></dl>
       <p class="est-month" id="estMonth"></p>
+      <div class="pay-zone" id="payZone">
+        <div class="pz-top">
+          <span class="pz-k">계약금만 결제하고 일정 확정</span>
+          <span class="pz-chip">3D 사양 그대로</span>
+        </div>
+        <div class="pz-row"><span>오늘 결제 · 계약금</span><b id="pzDep">—</b></div>
+        <button type="button" class="pz-btn" id="ctaDeposit" data-checkout-3d>
+          이 구성으로 계약금 결제하기
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M12 5l7 7-7 7"/></svg>
+        </button>
+        <p class="pz-note">이름·연락처·설치 지역 세 칸만 적으면 됩니다. 잔금은 실측 후 총액에서 계약금을 뺀 금액으로 안내드립니다.</p>
+      </div>
       <div class="inc">
         <b>기본 포함 6가지 — 따로 값을 받지 않습니다</b>
         <ul>${INCLUDED.map(i => `<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>${i}</li>`).join('')}</ul>
@@ -2061,6 +2073,8 @@ function syncEstimate(){
   if ($('#quoteAmt')) $('#quoteAmt').innerHTML = `${won} <span class="won">VAT 포함</span>`;
   if ($('#quoteNote')) $('#quoteNote').textContent =
     `운송은 선택한 지역 기준입니다. 사다리차·바닥 방진·특수 치수처럼 현장에서만 정해지는 조건만 상담으로 확정합니다.`;
+
+  syncPayZone(est);
 }
 
 
@@ -2143,6 +2157,114 @@ window.addEventListener('beo:footmoved', syncCtaLinks);
 document.addEventListener('click', e => {
   const a = e.target && e.target.closest ? e.target.closest('#ctaQuote') : null;
   if (a) syncCtaLinks();
+}, true);
+
+/* ---- 3D 구성 → 계약금 결제 (2026-12-14 대표 지시 "자연스럽게 넘어가게 해줘") ----------
+   지금 화면에서 맞춘 사양을 그대로 주문서(checkout-beta.html)로 넘깁니다.
+   · 넘기는 값: 등급 · 가로×세로×높이(mm) · 옵션 이름 · 예상 총액 · 등급별 계약금
+   · 두 길로 함께 넘겨서 어느 하나가 막혀도 복원됩니다
+       sessionStorage 'beo_checkout_from_3d'  ← 썸네일까지 (같은 탭)
+       URL ?from=3d&tier=…&w=…&d=…&h=…&total=…&dep=…  ← 주소만으로도 금액 복원
+   · 3D 썸네일은 지금 카메라에 보이는 화면 그대로 한 장. preserveDrawingBuffer:false
+     라서 render() 직후 같은 tick 안에서 toDataURL 해야 버퍼가 살아 있습니다.
+     컨텍스트 손실·캡처 실패·용량 초과 때는 썸네일 없이 그대로 진행합니다. */
+const DEPOSIT_BY_MODEL = { ss: 1500000, ssp: 2000000, db: 2500000 };
+const CHECKOUT_KEY = 'beo_checkout_from_3d';
+const CHECKOUT_FILE = 'checkout-beta.html';
+function depositOf(model){ return DEPOSIT_BY_MODEL[model] || DEPOSIT_BY_MODEL.ss; }
+
+function captureStageThumb(){
+  try {
+    if (!renderer || !scene || !camera || !canvas) return '';
+    if (!canvas.width || !canvas.height) return '';
+    renderer.render(scene, camera);            /* 같은 tick — 이 순간에만 버퍼가 남아 있다 */
+    const maxW = 1000;
+    const scale = Math.min(1, maxW / canvas.width);
+    const out = document.createElement('canvas');
+    out.width = Math.max(1, Math.round(canvas.width * scale));
+    out.height = Math.max(1, Math.round(canvas.height * scale));
+    const g = out.getContext('2d');
+    if (!g) return '';
+    g.fillStyle = '#14171A';                   /* alpha:true 라 투명한 곳을 메웁니다 */
+    g.fillRect(0, 0, out.width, out.height);
+    g.drawImage(canvas, 0, 0, out.width, out.height);
+    const url = out.toDataURL('image/jpeg', 0.82);
+    return (url && url.length > 4000) ? url : '';
+  } catch (e){ return ''; }
+}
+
+function checkoutChips(){
+  const a = pick(ARTBOARD, state.artboard), s = pick(SLAT, state.slat), f = pick(FLOOR, state.floor);
+  const d = pick(DOORS, state.door);
+  const pos = state.slatPos === 'left' ? '좌측' : (state.slatPos === 'right' ? '우측' : '후면');
+  const win = pick(WINDOWS, state.window);
+  const acPkg = (state.acoustic && state.acoustic.pkg && state.acoustic.pkg !== 'none')
+    ? (typeof AC_PKG_LABEL !== 'undefined' ? (AC_PKG_LABEL[state.acoustic.pkg] || '포함') : '포함') : '';
+  return [
+    `아트보드 ${a.label}${state.flame ? ' · 방염' : ''}`,
+    `라인타공 ${s.label} ${pos}${slatFaces() > 1 ? ' · 2면' : ''}`,
+    state.light === 'rail' ? '레일등' : (state.light === 'rail_u' ? '레일등 ㄷ자' : 'COB 매립등'),
+    `마루 ${f.label}${state.floorvib ? ' · 방진' : ''}`,
+    `문 ${d.label} · ${state.hinge === 'right' ? '우경첩' : '좌경첩'}`,
+    (state.window === 'none' || !win) ? '' : `시창 ${win.isDouble ? '이중창 1,200' : win.label}`,
+    state.project === 'in' ? '천장 프로젝트창' : '',
+    acPkg ? `룸튜닝 ${acPkg}` : ''
+  ].filter(Boolean);
+}
+
+function checkoutData(){
+  const est = estimate();
+  const inn = innerDims();
+  const dep = depositOf(state.model);
+  return {
+    v: 1, ts: Date.now(), from: '3d', sv: 'b',
+    tier: state.model, tierName: modelName(),
+    w: state.w, d: state.d, h: PRICE_H,
+    innerW: inn.w, innerD: inn.d,
+    total: est.total, deposit: dep, balance: Math.max(0, est.total - dep),
+    optCount: est.items.length,
+    chips: checkoutChips(),
+    optSummary: specSummary(simSpec()),
+    specText: currentSpec || '',
+    shipLabel: est.shipLabel,
+    thumb: captureStageThumb()
+  };
+}
+
+function goCheckout(){
+  const data = checkoutData();
+  try { sessionStorage.setItem(CHECKOUT_KEY, JSON.stringify(data)); }
+  catch (e){ /* 용량·보안 설정으로 저장이 막혀도 URL 로 그대로 넘어갑니다 */ }
+  const q = new URLSearchParams();
+  q.set('from', '3d');
+  q.set('tier', data.tier);
+  q.set('w', String(data.w));
+  q.set('d', String(data.d));
+  q.set('h', String(data.h));
+  q.set('total', String(data.total));
+  q.set('dep', String(data.deposit));
+  window.location.href = CHECKOUT_FILE + '?' + q.toString();
+}
+
+/* 견적 박스의 결제 줄 — 금액이 바뀔 때마다 등급별 계약금을 다시 맞춥니다 */
+function syncPayZone(est){
+  const dep = $('#pzDep');
+  if (!dep) return;
+  const d = depositOf(state.model);
+  dep.textContent = fmt(d) + '원';
+  const note = $('#payZone .pz-note');
+  if (note && est && est.total){
+    const bal = Math.max(0, est.total - d);
+    note.textContent = `잔금 ${fmt(bal)}원은 실측·사양 확정 후 정산합니다.`;
+  }
+}
+
+/* 버튼은 패널이 다시 그려져도 살아 있게 문서 단위로 받습니다 */
+document.addEventListener('click', e => {
+  const b = e.target && e.target.closest ? e.target.closest('[data-checkout-3d]') : null;
+  if (!b) return;
+  e.preventDefault();
+  goCheckout();
 }, true);
 
 /* ---- 색 대비 안내 ----------------------------------------------------------
