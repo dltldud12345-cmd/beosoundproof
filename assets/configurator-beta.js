@@ -4530,16 +4530,16 @@ function boothFootprint(){
 function layerMaterials(kind){
   const sideHex = kind === 'outer' ? 0xD9D2BE : (kind === 'inner' ? 0xF0ECE2 : 0xEDEAE2);
   const topHex  = kind === 'outer' ? 0xB39663 : (kind === 'inner' ? 0xF1E8D6 : 0xEDEAE2);
-  const side = stdMat({ color: sideHex, roughness: 0.9 });
-  const top = stdMat({ color: topHex, roughness: 0.97 });
+  const side = sharedMat(`layerArrSide:${kind}`, () => stdMat({ color: sideHex, roughness: 0.9 }));
+  const top = sharedMat(`layerArrTop:${kind}`, () => stdMat({ color: topHex, roughness: 0.97 }));
   return [side, side, top, side, side, side];
 }
 function layerMaterial(kind){
-  if (kind === 'outer') return stdMat({ color: 0xD8D0BE, roughness: 0.93 });
-  if (kind === 'inner') return stdMat({ color: 0xF0ECE2, roughness: 0.88 });
+  if (kind === 'outer') return sharedMat('layer:outer', () => stdMat({ color: 0xD8D0BE, roughness: 0.93 }));
+  if (kind === 'inner') return sharedMat('layer:inner', () => stdMat({ color: 0xF0ECE2, roughness: 0.88 }));
   return coreMaterial();
 }
-function gapMaterial(){ return stdMat({ color: 0x2B2A26, roughness: 1 }); }
+function gapMaterial(){ return sharedMat('gap', () => stdMat({ color: 0x2B2A26, roughness: 1 })); }
 function wallPoint(name, lx, ly, lz){
   const d = wallDesc(name);
   return new THREE.Vector3(lx, ly, lz).applyAxisAngle(Y_AXIS, d.rotY)
@@ -4927,21 +4927,24 @@ function addBaseShadow(parent, width, zFront){
 function buildSlatWall(g, width, hex, grain){
   const inner = new THREE.Group();
   const T2 = (g.userData && g.userData.tIn != null) ? g.userData.tIn/2 : T/2;
-  const felt = fabricSet();
-  const feltMap = felt.map.clone(); feltMap.userData._clone = true; feltMap.needsUpdate = true;
-  feltMap.repeat.set((width-0.006)/0.9, WALL_TOP/1.9);
-  const feltNrm = felt.nrm.clone(); feltNrm.userData._clone = true; feltNrm.needsUpdate = true;
-  feltNrm.repeat.copy(feltMap.repeat);
   /* 라인타공 사이로 보이는 바탕 — 순검정 판이 아니라 실제 흑색 흡음 펠트입니다.
      순검정으로 두면 틈이 종이처럼 납작해 보입니다. */
-  const plate = new THREE.Mesh(
-    new THREE.PlaneGeometry(width - 0.006, WALL_TOP),
-    new THREE.MeshPhysicalMaterial({
+  const plateMat = sharedMat('slatFelt:' + width.toFixed(2), () => {
+    const felt = fabricSet();
+    const feltMap = felt.map.clone(); feltMap.userData._clone = true; feltMap.needsUpdate = true;
+    feltMap.repeat.set((width-0.006)/0.9, WALL_TOP/1.9);
+    const feltNrm = felt.nrm.clone(); feltNrm.userData._clone = true; feltNrm.needsUpdate = true;
+    feltNrm.repeat.copy(feltMap.repeat);
+    return new THREE.MeshPhysicalMaterial({
       color: 0x171614, map: feltMap, normalMap: feltNrm,
       normalScale: new THREE.Vector2(0.7, 0.7),
       roughness: 0.98, metalness: 0, envMapIntensity: 0.20,
       sheen: 0.45, sheenRoughness: 0.95, sheenColor: new THREE.Color(0xC9C1B2)
-    })
+    });
+  });
+  const plate = new THREE.Mesh(
+    new THREE.PlaneGeometry(width - 0.006, WALL_TOP),
+    plateMat
   );
   plate.position.set(0, WALL_TOP / 2, T2 + 0.004);
   plate.receiveShadow = true;
@@ -4952,18 +4955,20 @@ function buildSlatWall(g, width, hex, grain){
   const count = Math.max(2, Math.floor(usable / step));
   const total = count * step - gap;
   const x0 = -total/2 + slatW/2;
-  const set = slatSet(hex, grain);
   /* 우레탄 마감 목재 — 결을 따라 가는 노멀맵 + 얅은 클리어코트로
      스치는 빛에서만 결이 반짝이게 합니다. */
-  const mat = new THREE.MeshPhysicalMaterial({
-    color: 0xffffff,
-    map: set.map,
-    normalMap: set.nrm, normalScale: new THREE.Vector2(0.85, 0.85),
-    bumpMap: set.bump, bumpScale: 0.0014,
-    roughness: hex === '#EBE7DE' ? 0.40 : 0.48,
-    metalness: 0.02,
-    envMapIntensity: 0.55,
-    clearcoat: 0.34, clearcoatRoughness: 0.38
+  const mat = sharedMat('slatWood:' + hex + ':' + (grain ? 1 : 0), () => {
+    const set = slatSet(hex, grain);
+    return new THREE.MeshPhysicalMaterial({
+      color: 0xffffff,
+      map: set.map,
+      normalMap: set.nrm, normalScale: new THREE.Vector2(0.85, 0.85),
+      bumpMap: set.bump, bumpScale: 0.0014,
+      roughness: hex === '#EBE7DE' ? 0.40 : 0.48,
+      metalness: 0.02,
+      envMapIntensity: 0.55,
+      clearcoat: 0.34, clearcoatRoughness: 0.38
+    });
   });
   const y0 = 0.024, y1 = WALL_TOP - 0.03;   // 실사처럼 걸레받이 위에서 바로 라인타공이 시작 (예전엔 72㎜ 아래에 검정 펠트가 드러났습니다)
   const geo = new THREE.BoxGeometry(slatW, y1 - y0, 0.020);
@@ -5598,42 +5603,49 @@ function acTrapMaterial(){
   const ab = pick(ARTBOARD, state.artboard);
   const n = parseInt(String(ab.hex).replace('#',''), 16);
   const lum = ((n >> 16 & 255) * 0.299 + (n >> 8 & 255) * 0.587 + (n & 255) * 0.114) / 255;
-  /* 벽 색과 같은 계열의 웜그레이 펠트 — 어떤 아트보드 색에서도 제품 윤곽이 읽힙니다.
-     (블랙·차콜 벽에서는 한 단계 밝게, 베이지·화이트 벽에서는 한 단계 어둡게) */
-  const c = new THREE.Color(lum < 0.34 ? 0xB7B0A2 : 0xC9C2B3);
-  const strong = lum > 0.72;
-  const set = fabricSet(strong);
-  const map = set.map.clone(); map.userData._clone = true; map.needsUpdate = true;
-  const bump = set.bump.clone(); bump.userData._clone = true; bump.needsUpdate = true;
-  const rgh = set.rough.clone(); rgh.userData._clone = true; rgh.needsUpdate = true;
-  [map, bump, rgh].forEach(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; });
-  map.repeat.set(1/0.55, 1/0.85); bump.repeat.copy(map.repeat); rgh.repeat.copy(map.repeat);
-  return stdMat({
-    color: c, map, bumpMap: bump, bumpScale: 0.0030, roughnessMap: rgh,
-    roughness: 0.97, metalness: 0, envMapIntensity: 0.26
+  const tone = lum < 0.34 ? 'd' : (lum > 0.72 ? 's' : 'm');
+  return sharedMat(`acTrap:${tone}`, () => {
+    /* 벽 색과 같은 계열의 웜그레이 펠트 — 어떤 아트보드 색에서도 제품 윤곽이 읽힙니다.
+       (블랙·차콜 벽에서는 한 단계 밝게, 베이지·화이트 벽에서는 한 단계 어둡게) */
+    const c = new THREE.Color(lum < 0.34 ? 0xB7B0A2 : 0xC9C2B3);
+    const strong = lum > 0.72;
+    const set = fabricSet(strong);
+    const map = set.map.clone(); map.userData._clone = true; map.needsUpdate = true;
+    const bump = set.bump.clone(); bump.userData._clone = true; bump.needsUpdate = true;
+    const rgh = set.rough.clone(); rgh.userData._clone = true; rgh.needsUpdate = true;
+    [map, bump, rgh].forEach(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; });
+    map.repeat.set(1/0.55, 1/0.85); bump.repeat.copy(map.repeat); rgh.repeat.copy(map.repeat);
+    return stdMat({
+      color: c, map, bumpMap: bump, bumpScale: 0.0030, roughnessMap: rgh,
+      roughness: 0.97, metalness: 0, envMapIntensity: 0.26
+    });
   });
 }
 function acWoodMaterial(){
-  const set = woodSet('#AE8153', '#7C5630', 23, 3);
-  const map = set.map.clone(); map.userData._clone = true; map.needsUpdate = true;
-  const bump = set.bump.clone(); bump.userData._clone = true; bump.needsUpdate = true;
-  const rgh = set.rough.clone(); rgh.userData._clone = true; rgh.needsUpdate = true;
-  [map, bump, rgh].forEach(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; });
-  map.repeat.set(1/0.5, 1/0.45); bump.repeat.copy(map.repeat); rgh.repeat.copy(map.repeat);
-  return stdMat({
-    color: 0xffffff, map, bumpMap: bump, bumpScale: 0.0016, roughnessMap: rgh,
-    roughness: 0.58, metalness: 0.02, envMapIntensity: 0.55
+  return sharedMat('acWood', () => {
+    const set = woodSet('#AE8153', '#7C5630', 23, 3);
+    const map = set.map.clone(); map.userData._clone = true; map.needsUpdate = true;
+    const bump = set.bump.clone(); bump.userData._clone = true; bump.needsUpdate = true;
+    const rgh = set.rough.clone(); rgh.userData._clone = true; rgh.needsUpdate = true;
+    [map, bump, rgh].forEach(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; });
+    map.repeat.set(1/0.5, 1/0.45); bump.repeat.copy(map.repeat); rgh.repeat.copy(map.repeat);
+    return stdMat({
+      color: 0xffffff, map, bumpMap: bump, bumpScale: 0.0016, roughnessMap: rgh,
+      roughness: 0.58, metalness: 0.02, envMapIntensity: 0.55
+    });
   });
 }
 function acCloudMaterial(){
-  const set = fabricSet(false);
-  const map = set.map.clone(); map.userData._clone = true; map.needsUpdate = true;
-  const bump = set.bump.clone(); bump.userData._clone = true; bump.needsUpdate = true;
-  [map, bump].forEach(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; });
-  map.repeat.set(1/0.7, 1/0.7); bump.repeat.copy(map.repeat);
-  /* 천장 바로 아래에 매달린 판이라 위에서 볼 때 윗면이 새까맣게 죽지 않게 아주 옅은 자체광 */
-  return stdMat({ color: 0xB3AA9B, map, bumpMap: bump, bumpScale: 0.0026, roughness: 0.98, envMapIntensity: 0.32,
-                  emissive: new THREE.Color(0x2A2620), emissiveIntensity: 0.55 });
+  return sharedMat('acCloud', () => {
+    const set = fabricSet(false);
+    const map = set.map.clone(); map.userData._clone = true; map.needsUpdate = true;
+    const bump = set.bump.clone(); bump.userData._clone = true; bump.needsUpdate = true;
+    [map, bump].forEach(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; });
+    map.repeat.set(1/0.7, 1/0.7); bump.repeat.copy(map.repeat);
+    /* 천장 바로 아래에 매달린 판이라 위에서 볼 때 윗면이 새까맣게 죽지 않게 아주 옅은 자체광 */
+    return stdMat({ color: 0xB3AA9B, map, bumpMap: bump, bumpScale: 0.0026, roughness: 0.98, envMapIntensity: 0.32,
+                    emissive: new THREE.Color(0x2A2620), emissiveIntensity: 0.55 });
+  });
 }
 /* 모서리에 세우는 삼각 기둥 — (0,0) 모서리에서 +x 로 lx, +z 로 lz, 높이 h */
 function acPrismGeo(lx, lz, h){
@@ -5652,9 +5664,12 @@ function buildAcousticGroup(){
   const trapMat = acTrapMaterial();
 
   /* 코너 베이스트랩 — 위·아래 8mm 목재 캡 + 세로 원단 이음선으로 가구처럼 보이게 */
-  const base = new THREE.Color(pick(ARTBOARD, state.artboard).hex);
-  const seamCol = base.clone().multiplyScalar(0.86);
-  const seamMat = stdMat({ color: seamCol, roughness: 0.99, metalness: 0 });
+  const abObj = pick(ARTBOARD, state.artboard);
+  const seamMat = sharedMat(`acSeam:${abObj.hex}`, () => {
+    const base = new THREE.Color(abObj.hex);
+    const seamCol = base.clone().multiplyScalar(0.86);
+    return stdMat({ color: seamCol, roughness: 0.99, metalness: 0 });
+  });
   L.traps.forEach(t => {
     const geo = acPrismGeo(t.lx, t.lz, t.h);
     const m = new THREE.Mesh(geo, trapMat);
@@ -5687,8 +5702,8 @@ function buildAcousticGroup(){
   if (L.diff){
     const d = L.diff;
     const wood = acWoodMaterial();
-    const plateMat = stdMat({ color: 0x2A241C, roughness: 0.92 });
-    const railMat = stdMat({ color: 0x6E4C2A, roughness: 0.9, metalness: 0 });
+    const plateMat = sharedMat('acPlate', () => stdMat({ color: 0x2A241C, roughness: 0.92 }));
+    const railMat = sharedMat('acRail', () => stdMat({ color: 0x6E4C2A, roughness: 0.9, metalness: 0 }));
     const grp = new THREE.Group();
     grp.name = 'acoustic-diffuser';
     const topY = d.cy + d.totalH / 2;
@@ -5738,7 +5753,7 @@ function buildAcousticGroup(){
        (천장 아래 매달린 판이라 직접광을 가리는 각도가 생깁니다). */
     body.castShadow = false; body.receiveShadow = true;
     grp.add(body);
-    const frameMat = stdMat({ color: 0x2B2E31, roughness: 0.55, metalness: 0.25, envMapIntensity: 0.6 });
+    const frameMat = sharedMat('acFrame', () => stdMat({ color: 0x2B2E31, roughness: 0.55, metalness: 0.25, envMapIntensity: 0.6 }));
     [[c.w, 0.018, 0.018, 0, -(c.d/2 - 0.009)], [c.w, 0.018, 0.018, 0, c.d/2 - 0.009],
      [0.018, 0.018, c.d - 0.018, -(c.w/2 - 0.009), 0], [0.018, 0.018, c.d - 0.018, c.w/2 - 0.009, 0]
     ].forEach(([bw, bh, bd, bx, bz]) => {
