@@ -123,9 +123,7 @@
       title: '서울 구로 → 부천 · 사무실 재설치',
       cuts: [
         { src: A + 'case-move-27.jpg', alt: '서울 구로에서 옮겨 부천 사무실에 다시 세운 흰 부스. 유리 파티션 옆.', cap: '재설치 — 사무실 유리 파티션 옆에 다시 세운 부스' },
-        { src: A + 'case-move-28.jpg', alt: '같은 부스의 글라스 도어. 문 너머로 조명 켜진 내부.', cap: '글라스 도어 — 문 너머까지 그대로 살린 마감' },
-        { src: A + 'case-move-bucheon-booth.jpg', alt: '사무실 안에 다시 세운 흰 부스와 열린 도어.', cap: '재설치 — 사무실 안에 다시 세운 부스' },
-        { src: A + 'case-move-bucheon-door-open.jpg', alt: '문을 열어 둔 부스. 어두운 안쪽과 책상이 보인다.', cap: '문을 열면 — 안쪽까지 같은 마감' }
+        { src: A + 'case-move-28.jpg', alt: '같은 부스의 글라스 도어. 문 너머로 조명 켜진 내부.', cap: '글라스 도어 — 문 너머까지 그대로 살린 마감' }
       ]
     },
     /* 구리 — 베이지 아트보드 코너 2컷 추가 (2026-12-09) */
@@ -215,7 +213,9 @@
       title: '서울 구로 · 피아노 스튜디오',
       cuts: [
         { src: A + 'case-guro-piano-room.jpg', alt: '그랜드 피아노와 책상, 우드 라인타공 벽과 창을 담은 부스 내부.', cap: '그랜드 피아노 — 리브 벽과 창' },
-        { src: A + 'case-guro-piano-window.jpg', alt: '창가 쪽에서 본 부스 내부. 그랜드 피아노와 책상, 리브 벽.', cap: '창가 쪽 — 피아노와 책상' }
+        { src: A + 'case-guro-piano-window.jpg', alt: '창가 쪽에서 본 부스 내부. 그랜드 피아노와 책상, 리브 벽.', cap: '창가 쪽 — 피아노와 책상' },
+        { src: A + 'case-guro-grand-bench.jpg', alt: '그랜드 피아노 옆 검정 벤치와 창, 우드 라인타공 벽을 담은 부스 내부.', cap: '벤치 쪽 — 피아노 옆 검정 상판과 창' },
+        { src: A + 'case-guro-grand-window.jpg', alt: '창가 쪽에서 그랜드 피아노를 정면으로 담은 부스 내부.', cap: '피아노 정면 — 창과 리브 벽, 밝은 마루' }
       ]
     },
     /* 화성 동탄 — 소형 부스 */
@@ -334,8 +334,156 @@
         { src: A + 'case-jeongeup-panel-corner.jpg', alt: '같은 부스 내부를 문 쪽에서 본 모습. 흰 리브 벽과 화이트 패널이 만나는 모서리.', cap: '코너 — 리브 벽과 패널이 만나는 자리' },
         { src: A + 'case-jeongeup-door-view.jpg', alt: '문을 열고 본 같은 부스. 흰 리브 벽과 화이트 패널, 밝은 마루.', cap: '문을 열면 — 흰 톤으로 정리된 내부' }
       ]
-    }
-  };
+    },
+
+    /* 서울 연남동 · 오크 라인타공 (2026-12-14 추가) */
+    'yeonnam-oak': {
+      title: '서울 연남동 · 오크 라인타공',
+      cuts: [
+        { src: A + 'case-yeonnam-door.jpg', alt: '서울 연남동 부스 앞. 글라스 도어를 열어 오크 라인타공 내부가 보인다.', cap: '외관 — 글라스 도어를 열면 오크 리브 벽이 바로 보입니다' },
+        { src: A + 'case-yeonnam-rib.jpg', alt: '서울 연남동 부스 내부. 오크 라인타공 한 면과 아이보리 아트보드 세 면, 매립등과 밝은 마루.', cap: '내부 — 오크 라인타공 한 면과 아이보리 패널' }
+      ]
+    },
+    /* 서울 은평 연신내 · 화이트 리브 (2026-12-14 추가) */
+    'yeonsinnae-rib': {
+      title: '서울 은평 연신내 · 화이트 리브',
+      cuts: [
+        { src: A + 'case-yeonsinnae-rib.jpg', alt: '서울 은평 연신내 부스 내부. 화이트 라인타공 한 면과 아이보리 아트보드 세 면, 매립등과 밝은 마루.', cap: '내부 — 화이트 리브 한 면과 아이보리 패널 세 면' }
+      ]
+    },
+    /* 경기 동두천 · 라운지 부스 (2026-12-14 추가) */
+    'dongducheon-lounge': {
+      title: '경기 동두천 · 라운지 부스',
+      cuts: [
+        { src: A + 'case-dongducheon-door.jpg', alt: '경기 동두천 라운지에 세운 부스 외관. 글라스 도어 너머로 우드 톤 내부가 보인다.', cap: '외관 — 글라스 도어 너머 우드 톤 내부' },
+        { src: A + 'case-dongducheon-rib.jpg', alt: '경기 동두천 부스 내부. 우드 라인타공 벽과 베이지 아트보드, 매립등.', cap: '내부 — 우드 라인타공과 베이지 패널' },
+        { src: A + 'case-dongducheon-room.jpg', alt: '경기 동두천 부스 내부를 다른 각도에서 본 모습. 리브 벽과 매립등, 밝은 마루.', cap: '내부 — 리브 벽이 만나는 모서리' }
+      ]
+    },
+    /* 충남 서산 · 사무실 부스 (2026-12-14 추가) */
+    'seosan-office': {
+      title: '충남 서산 · 사무실 부스',
+      cuts: [
+        { src: A + 'case-seosan-interior.jpg', alt: '충남 서산 사무실 부스 내부. 화이트 라인타공 벽과 선반 두 개, 매립등.', cap: '내부 — 화이트 리브와 선반 두 개' }
+      ]
+    },
+    /* 천안 · 블랙 스터디룸 (2026-12-14 추가) */
+    'cheonan-black-study': {
+      title: '천안 · 블랙 스터디룸',
+      cuts: [
+        { src: A + 'case-cheonan-black-room.jpg', alt: '천안 스터디룸 부스 내부. 검정 아트보드 벽과 창, 트랙 조명 두 구.', cap: '내부 — 블랙 아트보드와 창, 트랙 조명' },
+        { src: A + 'case-cheonan-black-window.jpg', alt: '천안 스터디룸 부스 내부를 창 쪽에서 본 모습. 검정 벽과 우드 포인트.', cap: '창 쪽 — 블랙 벽과 우드 포인트' },
+        { src: A + 'case-cheonan-black-corner.jpg', alt: '천안 스터디룸 부스 내부 모서리. 검정 아트보드와 우드 라인타공 포인트.', cap: '코너 — 블랙 벽과 리브 포인트' }
+      ]
+    },
+    /* 서울 동작구 · 홈 스튜디오 (2026-12-14 추가) */
+    'dongjak-studio': {
+      title: '서울 동작구 · 홈 스튜디오',
+      cuts: [
+        { src: A + 'case-dongjak-studio.jpg', alt: '서울 동작구 홈 스튜디오 내부. 책상과 모니터, 화이트 패널 벽과 창.', cap: '내부 — 책상과 모니터, 화이트 패널' }
+      ]
+    },
+    /* 인천 연수구 · 화이트 도어 (2026-12-14 추가) */
+    'yeonsu-white': {
+      title: '인천 연수구 · 화이트 도어',
+      cuts: [
+        { src: A + 'case-yeonsu-white-door.jpg', alt: '인천 연수구 부스 외관. 흰 패널과 글라스 도어, 옆면 창.', cap: '외관 — 글라스 도어와 옆 창' },
+        { src: A + 'case-yeonsu-white-rib.jpg', alt: '인천 연수구 부스 내부. 우드 라인타공 벽과 아이보리 패널, 밝은 마루.', cap: '내부 — 우드 리브와 아이보리 패널' },
+        { src: A + 'case-yeonsu-white-room.jpg', alt: '인천 연수구 부스 내부를 다른 각도에서 본 모습. 우드 라인타공과 아이보리 패널, 매립등.', cap: '내부 — 리브 벽과 매립등' }
+      ]
+    },
+    /* 화성 · 화이트 도어 (2026-12-14 추가) */
+    'hwaseong-white': {
+      title: '화성 · 화이트 도어',
+      cuts: [
+        { src: A + 'case-hwaseong-white-door.jpg', alt: '화성 부스 문을 열고 본 안쪽. 흰 도어와 우드 라인타공 내부.', cap: '문을 열면 — 우드 톤 내부' }
+      ]
+    },
+    /* 경기 광주 · 우드 리브 (2026-12-14 추가) */
+    'gwangju-rib': {
+      title: '경기 광주 · 우드 리브',
+      cuts: [
+        { src: A + 'case-gwangju-rib-room.jpg', alt: '경기 광주 부스 내부. 우드 라인타공 한 면과 아이보리 패널, 천장 매립등.', cap: '내부 — 우드 리브 한 면과 아이보리 패널' },
+        { src: A + 'case-gwangju-rib-door.jpg', alt: '경기 광주 부스 내부를 문 쪽에서 본 모습. 리브 벽과 복도가 보인다.', cap: '문 쪽 — 리브 벽과 복도' }
+      ]
+    },
+    /* 청주 · 이전 설치 (2026-12-14 추가) */
+    'cheongju-move': {
+      title: '청주 · 이전 설치',
+      cuts: [
+        { src: A + 'case-cheongju-move-booth.jpg', alt: '청주 사무실에 다시 세운 우드 톤 부스. 시창과 글라스 도어.', cap: '재설치 — 사무실 안에 다시 세운 부스' },
+        { src: A + 'case-cheongju-move-door.jpg', alt: '청주 부스 문을 열고 본 새 자리. 화이트 패널과 선반, 밝은 마루.', cap: '문을 열고 — 새 자리 안쪽' },
+        { src: A + 'case-cheongju-move-interior.jpg', alt: '청주 부스 내부. 우드 라인타공 벽과 화이트 패널, 선반 두 개.', cap: '내부 — 우드 리브와 선반' }
+      ]
+    },
+    /* 서울 마포 · 오피스 부스 이전 (2026-12-14 추가) */
+    'mapo-office-move': {
+      title: '서울 마포 · 오피스 부스 이전',
+      cuts: [
+        { src: A + 'case-mapo-office-pair.jpg', alt: '서울 마포 오피스에 다시 세운 부스 두 대. 나란히 놓인 글라스 도어.', cap: '재설치 — 두 대를 나란히' },
+        { src: A + 'case-mapo-office-window.jpg', alt: '서울 마포 오피스 창가에 다시 세운 부스. 도어 너머 책상과 도시 뷰.', cap: '외관 — 창가 쪽 부스' },
+        { src: A + 'case-mapo-office-desk.jpg', alt: '서울 마포 오피스 부스 문을 열면 책상과 사무 공간이 보인다.', cap: '문을 열면 — 책상과 사무 공간' }
+      ]
+    },
+    /* 경기 시흥 · 기존 부스 이전 (2026-12-14 추가) */
+    'siheung-move': {
+      title: '경기 시흥 · 기존 부스 이전',
+      cuts: [
+        { src: A + 'case-siheung-pink-booth.jpg', alt: '경기 시흥에 다시 세운 기존 부스. 블랙 프레임과 코랄 톤 패널.', cap: '재설치 — 기존 부스를 그대로 옮겨 세웠습니다' },
+        { src: A + 'case-siheung-pink-interior.jpg', alt: '경기 시흥 부스 내부. 헤링본 마루와 블랙 트림, 패널 벽.', cap: '내부 — 헤링본 마루와 패널' }
+      ]
+    },
+    /* 인천 부평 · 이전 설치 (2026-12-14 추가) */
+    'bupyeong-move': {
+      title: '인천 부평 · 이전 설치',
+      cuts: [
+        { src: A + 'case-bupyeong-move-view.jpg', alt: '인천 부평 창가에 다시 세운 부스. 도어 너머로 도시 뷰가 보인다.', cap: '재설치 — 창가 자리에 다시 세운 부스' }
+      ]
+    },
+    /* 서울 강남 · 로비 부스 이전 (2026-12-14 추가) */
+    'gangnam-lobby-move': {
+      title: '서울 강남 · 로비 부스 이전',
+      cuts: [
+        { src: A + 'case-gangnam-lobby.jpg', alt: '서울 강남 로비에 다시 세운 부스. 블랙 패널과 우드 톤 내부, 유리 출입문 옆.', cap: '재설치 — 로비 유리문 옆 자리' }
+      ]
+    },
+    /* 인천 · 이전 설치 (2026-12-14 추가) */
+    'incheon-move': {
+      title: '인천 · 이전 설치',
+      cuts: [
+        { src: A + 'case-incheon-move-booth.jpg', alt: '인천 사무실에 다시 세운 흰 부스. 도어를 열면 우드 톤 내부가 보인다.', cap: '재설치 — 도어를 열면 우드 톤 내부' },
+        { src: A + 'case-incheon-move-rib.jpg', alt: '인천 부스 내부. 우드 라인타공 벽과 아이보리 패널, 트랙 조명.', cap: '내부 — 우드 리브와 트랙 조명' }
+      ]
+    },
+    /* 경기 용인 · 이전 설치 (2026-12-14 추가) */
+    'yongin-move': {
+      title: '경기 용인 · 이전 설치',
+      cuts: [
+        { src: A + 'case-yongin-move-booth.jpg', alt: '경기 용인에 다시 세운 흰 부스. 창 난 도어와 매립 조명.', cap: '재설치 — 창 난 도어와 흰 패널' }
+      ]
+    },
+    /* 전주 · 기존 부스 이전 (2026-12-14 추가) */
+    'jeonju-move': {
+      title: '전주 · 기존 부스 이전',
+      cuts: [
+        { src: A + 'case-jeonju-move-booth.jpg', alt: '전주 복도에 다시 세운 기존 부스. 시창이 난 도어와 체커 마루.', cap: '재설치 — 기존 부스 그대로' },
+        { src: A + 'case-jeonju-move-interior.jpg', alt: '전주 부스 내부. 우드 라인타공 벽과 트랙 조명, 밝은 마루.', cap: '내부 — 리브 벽과 트랙 조명' }
+      ]
+    },
+    /* 경기 수원 · 이전 설치 (2026-12-14 추가) */
+    'suwon-move': {
+      title: '경기 수원 · 이전 설치',
+      cuts: [
+        { src: A + 'case-suwon-move-door.jpg', alt: '경기 수원에 다시 세운 흰 부스. 도어와 화이트 패널.', cap: '재설치 — 도어와 화이트 패널' }
+      ]
+    },
+    /* 고양 일산 · 이전 설치 (2026-12-14 추가) */
+    'ilsan-move': {
+      title: '고양 일산 · 이전 설치',
+      cuts: [
+        { src: A + 'case-ilsan-move-booth.jpg', alt: '고양 일산에 다시 세운 흰 부스. 글라스 도어와 흰 패널.', cap: '재설치 — 글라스 도어 부스' }
+      ]
+    }  };
 
   function ready(fn) {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn);
