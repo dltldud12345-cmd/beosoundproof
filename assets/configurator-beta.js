@@ -689,14 +689,83 @@ function selfHref(sp){
   return base + '?' + simQueryStr(sp);
 }
 
+/* ---- 저장 조합 읽기·쓰기 (2026-12-14 안정화) — 정식 configurator.js 와 같은 규칙 ----------
+   localStorage 값은 언제든 깨질 수 있습니다(다른 탭이 반쯤 쓴 값·옛 버전 키).
+     · JSON 이 깨지면 원본을 `beo-sim-slots-v1-broken` 에 보관하고 빈 목록 — 화면은 그대로
+     · 배열이 아니면 무시, 3칸을 넘으면 자름
+     · 각 안은 slotSpec() 으로 정규화 — 빠진 키는 기본값, 범위를 벗어난 수치는 등급 최소 규격
+   베타는 룸 어쿠스틱까지 저장하므로 그 값(ac)도 같이 정규화합니다. */
+const SLOT_BROKEN_KEY = SLOT_KEY + '-broken';
+function slotNum(v, fb){
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0 ? Math.round(n) : fb;
+}
+function slotPick(list, v, fb){ return list.some(x => x.v === v) ? v : fb; }
+function gradeForDims(w, d){
+  if (w >= PSP.GRADES.premium.min.w && d >= PSP.GRADES.premium.min.d) return 'db';
+  if (w >= PSP.GRADES.standard.min.w && d >= PSP.GRADES.standard.min.d) return 'ssp';
+  return 'ss';
+}
+function slotAc(raw){
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const a = state.acoustic;
+  return {
+    use: ACOUSTIC_USES.some(x => x.v === raw.use) ? raw.use : a.use,
+    pkg: ['none','value','studio','custom'].includes(raw.pkg) ? raw.pkg : 'none',
+    bass: acNearest(raw.bass, AC_BASS_STEPS),
+    diff: acNearest(raw.diff, AC_DIFF_STEPS),
+    cloud: acNearest(raw.cloud, AC_CLOUD_STEPS)
+  };
+}
+function slotSpec(raw){
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const w = slotNum(raw.w, 0), d = slotNum(raw.d, 0);
+  if (!w || !d) return null;
+  const model = MODELS.some(x => x.id === raw.model) ? raw.model : gradeForDims(w, d);
+  const fit = fitDims(w, d, model);
+  const sp = slotPick(WALLS3, raw.sp, 'back');
+  const ab = slotPick(ARTBOARD, raw.ab, DEFAULTS.artboard);
+  const light = slotPick(LIGHT, raw.light, 'cob4000');
+  return {
+    w: fit.w, d: fit.d, model,
+    ab,
+    sl: slotPick(SLAT, raw.sl, DEFAULTS.slat),
+    sp,
+    sl2: (WALLS3.some(x => x.v === raw.sl2) && raw.sl2 !== sp) ? raw.sl2 : '',
+    mo: slotPick(MOLDING, raw.mo, moldForArtboard(ab)),
+    light: (light === 'rail_u' && Math.min(fit.w, fit.d) < RAIL_U_MIN_SHORT_MM) ? 'cob4000' : light,
+    lt: slotPick(LEDTEMP, raw.lt, DEFAULTS.ledTemp),
+    fl: slotPick(FLOOR, raw.fl, DEFAULTS.floor),
+    door: slotPick(DOORS, raw.door, DEFAULTS.door),
+    hg: slotPick(HINGES, raw.hg, 'right'),
+    win: slotPick(WINDOWS, raw.win, 'none'),
+    wp: slotPick(WALLS3, raw.wp, 'left'),
+    pr: slotPick(PROJECTS, raw.pr, 'none'),
+    fm: raw.fm === true,
+    fv: raw.fv === true,
+    sh: slotPick(SHIP, raw.sh, SHIP[0].v),
+    ac: slotAc(raw.ac)
+  };
+}
 function readSlots(){
-  try {
-    const a = JSON.parse(localStorage.getItem(SLOT_KEY) || '[]');
-    return Array.isArray(a) ? a.slice(0, 3) : [];
-  } catch (e){ return []; }
+  let raw = null;
+  try { raw = localStorage.getItem(SLOT_KEY); }
+  catch (e){ return []; }
+  if (!raw) return [];
+  let a;
+  try { a = JSON.parse(raw); }
+  catch (e){
+    console.warn('[저장 조합] 저장값이 깨져 초기화합니다:', e && (e.message || e));
+    try { localStorage.setItem(SLOT_BROKEN_KEY, String(raw).slice(0, 4000)); } catch (_){}
+    try { localStorage.removeItem(SLOT_KEY); } catch (_){}
+    return [];
+  }
+  if (!Array.isArray(a)) return [];
+  return a.slice(0, 3).map(slotSpec);
 }
 function writeSlots(a){
-  try { localStorage.setItem(SLOT_KEY, JSON.stringify(a.slice(0, 3))); } catch (e){}
+  try { localStorage.setItem(SLOT_KEY, JSON.stringify((Array.isArray(a) ? a : []).slice(0, 3))); }
+  catch (e){ console.warn('[저장 조합] 이 브라우저에 저장하지 못했습니다:', e && (e.message || e)); }
 }
 function assignSpec(sp){
   /* 등급(state.model)과 치수(state.w·d)는 서로 다른 축이다 — 2,200×2,400 이 곧 더블이 아니다.
@@ -716,7 +785,14 @@ function assignSpec(sp){
   /* 몰딩은 링크·저장값에 실린 색을 그대로 따릅니다(없는 옛 링크는 아트보드 색으로 계산) */
   state.molding = MOLDING.some(x => x.v === sp.mo) ? sp.mo : moldForArtboard(state.artboard);
   if (WALLS3.some(x => x.v === sp.sp)) state.slatPos = sp.sp;
-  if (LIGHT.some(x => x.v === sp.light)) state.light = sp.light;
+  /* 저장한 조합·링크가 조명을 지정했으면 그 값을 사용자의 선택으로 봅니다 (2026-12-14 수정).
+     예전에는 지정 값만 넣고 lightAuto 를 그대로 둬서, 저장해 둔 '레일등 ㄷ자' 조합을
+     불러오면 enforceLightRule 이 곧바로 COB 로 되돌렸습니다 — 불러온 안과 비교표 금액이
+     100,000원 어긋나던 원인입니다. (applyQueryParams 의 lm 처리와 같은 기준) */
+  if (LIGHT.some(x => x.v === sp.light)){
+    if (state.light !== sp.light) lightAuto = false;
+    state.light = sp.light;
+  }
   if (LEDTEMP.some(x => x.v === sp.lt)) state.ledTemp = sp.lt;
   if (FLOOR.some(x => x.v === sp.fl)) state.floor = sp.fl;
   if (DOORS.some(x => x.v === sp.door)) state.door = sp.door;
@@ -1421,6 +1497,14 @@ function renderSlots(){
 function renderCompare(){
   const out = $('#slotCmpOut');
   if (!out) return;
+  try { renderCompareBody(out); }
+  catch (err){
+    /* 한 안의 저장값이 이상해도 패널 전체를 잃지 않습니다 — 비교표만 안내로 바꿉니다 */
+    console.warn('[비교표] 그리지 못했습니다:', err && (err.message || err));
+    out.innerHTML = '<p class="cmp-fail">비교표를 열지 못했습니다. 저장한 조합을 다시 저장하면 정상으로 돌아갑니다.</p>';
+  }
+}
+function renderCompareBody(out){
   const a = readSlots();
   const cols = [];
   a.forEach((sp, i) => { if (sp) cols.push({ sp, name: `${i + 1}안` }); });
@@ -1442,7 +1526,21 @@ function renderCompare(){
     const diff = new Set(vals).size > 1;
     return `<div class="cmp-row${diff ? ' diff' : ''}"><span>${label}</span>${vals.map(v => `<i>${escHtml(v)}</i>`).join('')}</div>`;
   }).join('');
-  out.innerHTML = `<div class="cmp-table" style="--n:${cols.length}">${head}${body}</div>`;
+  /* 예상 금액 — 2026-12-14 대표 지시: 비교표 맨 아래에 1·2·3안 금액을 나란히.
+     estimate() 와 같은 공식·같은 순서(기본가 → 옵션 → 운송), 부가세 포함.
+     가장 낮은 안을 기준으로 차액을 적어 어느 안이 얼마나 다른지 바로 읽힙니다. */
+  const priced = cols.map(c => ({ name: c.name, total: estimateForSpec(c.sp) }));
+  const known = priced.map(p => p.total).filter(t => typeof t === 'number' && isFinite(t));
+  const low = known.length ? Math.min.apply(null, known) : 0;
+  const multi = priced.length > 1;
+  const priceRow = `<div class="cmp-row cmp-price"><span>예상 금액<em>부가세 포함</em></span>` +
+    priced.map(p => {
+      if (typeof p.total !== 'number' || !isFinite(p.total)) return `<b><span>금액 확인 중</span></b>`;
+      const diff = p.total - low;
+      const sub = multi ? `<span>${diff === 0 ? '세 안 중 최저' : '+' + fmt(diff) + '원'}</span>` : '';
+      return `<b${diff === 0 ? ' class="low"' : ''}>${fmt(p.total)}원${sub}</b>`;
+    }).join('') + `</div>`;
+  out.innerHTML = `<div class="cmp-table" style="--n:${cols.length}">${head}${body}${priceRow}</div>`;
 }
 
 function modelName(){
@@ -1509,6 +1607,29 @@ function estimate(){
   const optSum = items.reduce((s, i) => s + i.amount, 0);
   const shipRow = SHIP.find(s => s.v === state.ship) || SHIP[0];
   return { base, split: sp, items, optSum, ship: shipRow.add, shipLabel: shipRow.label, total: base + optSum + shipRow.add };
+}
+/* 저장된 한 안의 예상 금액 — estimate() 와 같은 공식·같은 순서(기본가 → 옵션 → 운송),
+   state 는 건드리지 않고 정규화된 저장 스펙만 씁니다. 룸 어쿠스틱은 아직 금액 연동 전
+   (AC_PRICE_NOTE = BNB 출시 연동 예정)이라 estimate() 와 마찬가지로 금액을 더하지 않습니다.
+   옛 저장값에 키가 빠져 있어도 slotSpec() 이 기본값을 채우므로 NaN 이 끼지 않습니다. */
+function estimateForSpec(spRaw){
+  const sp = slotSpec(spRaw);
+  if (!sp) return null;
+  const dim = { w: sp.w, d: sp.d, h: PRICE_H };
+  const gkey = GRADE_KEY[sp.model] || 'value';
+  const total = PSP.parts(gkey, dim.w, dim.d, PRICE_H).total;
+  if (typeof total !== 'number' || !isFinite(total)) return null;
+  let sum = total;
+  const winKey = WIN_OPT[sp.win] || '';
+  if (winKey && OPT_PRICE[winKey]) sum += OPT_PRICE[winKey];
+  if (sp.pr === 'in') sum += OPT_PRICE.project;
+  if (sp.fm) sum += OPT_PRICE.flame;
+  if (sp.sl2) sum += OPT_PRICE.slat;
+  if (sp.light === 'rail_u') sum += OPT_PRICE.railu;
+  if (sp.fv && sp.model === 'db') sum += floorvibAmount(dim);
+  const shipRow = SHIP.find(s => s.v === sp.sh) || SHIP[0];   /* 저장 스펙의 운송 키는 sh */
+  const out = sum + (shipRow ? shipRow.add : 0);
+  return isFinite(out) ? out : null;
 }
 /* 다른 외경으로 바꿨을 때의 예상 합계 — 추천 두 안(가성비·넉넉)을 같은 옵션 조건으로
    나란히 비교하려고 estimate()와 같은 순서로 계산합니다. state 는 건드리지 않습니다. */
@@ -3209,18 +3330,30 @@ function initScene(){
      그대로 두면 캔버스가 빈 채로 남아 3D 가 '끊긴' 것처럼 보입니다.
      · 잃는 순간엔 기본 동작을 막고(그래야 복구됩니다) 로딩 문구를 다시 올립니다
      · 돌아오면 다음 프레임을 예약해 그림을 다시 그리고 문구를 내립니다 */
+  let ctxLostT = 0;             /* 복구를 기다리는 타이머 — 끝내 안 돌아오면 로딩 화면에 갇히지 않게 */
   canvas.addEventListener('webglcontextlost', e => {
     e.preventDefault();
     ctxRestoring = true;
     const l = $('#stageLoad');
     if (l) l.classList.remove('off');
     stageMsg('3D 화면을 다시 그리고 있습니다');
+    clearTimeout(ctxLostT);
+    ctxLostT = setTimeout(() => {
+      if (!ctxRestoring) return;
+      ctxRestoring = false;
+      const ld = $('#stageLoad');
+      if (ld) ld.classList.add('off');
+      stageMsg('3D 화면을 되찾지 못했습니다 — 새로 고침하면 이어집니다. 옵션과 견적은 그대로 쓸 수 있습니다');
+    }, 12000);
   });
   canvas.addEventListener('webglcontextrestored', () => {
+    clearTimeout(ctxLostT);
     sizeReady = false;
     shadowDirty = true;
-    onResize();
-    setTimeout(() => invalidate(3), 60);
+    /* 복구의 어느 단계가 실패해도 다음 프레임은 반드시 예약합니다 — 안 그러면
+       '다시 그리고 있습니다' 문구가 영원히 남습니다 (2026-12-14 안정화) */
+    try { onResize(); } catch (err) { console.warn('[3D] 복구 후 크기 조정 실패:', err && (err.message || err)); }
+    finally { setTimeout(() => invalidate(3), 60); }
   });
   /* 다른 앱·다른 탭에 다녀오면 프레임을 한 번 다시 그립니다 (아이패드에서 멈춰 보이던 증상) */
   document.addEventListener('visibilitychange', () => {
@@ -7826,14 +7959,20 @@ function onResize(){
   if (resizeRaf) return;
   resizeRaf = requestAnimationFrame(() => {
     resizeRaf = 0;
-    if (stageSizing()){ deferStageResize(); return; }   // 접기·펴기 전환 중 — 끝에 한 번만
+    /* 리사이즈·화면 회전 중 예외가 나도 페이지와 옵션 패널은 계속 돌아가게 (2026-12-14 안정화) */
+    try { if (stageSizing()){ deferStageResize(); return; } }   // 접기·펴기 전환 중 — 끝에 한 번만
+    catch (err){ console.warn('[3D] 펼침 전환 중 크기 조정을 건너뜁니다:', err && (err.message || err)); return; }
     const w = stageEl.clientWidth, h = stageEl.clientHeight;
     if (!w || !h || !renderer){   /* 아직 레이아웃 전이면 잠시 뒤 다시 — (아이패드 사파이 첫 레이아웃 지연) */
       if (resizeMiss++ < 40) setTimeout(onResize, 120);
       return;
     }
     resizeMiss = 0;
-    applyStageSize(w, h);
+    try { applyStageSize(w, h); }
+    catch (err){
+      console.warn('[3D] 화면 크기를 맞추지 못했습니다:', err && (err.message || err));
+      sizeReady = false;          /* 다음 기회에 다시 맞춥니다 — 캔버스가 굳은 채로 남지 않게 */
+    }
   });
 }
 /* 스테이지 상자 크기(w×h)에 맞춰 그리기 버퍼·카메라 비율을 잡습니다.
@@ -8060,7 +8199,27 @@ function renderReflection(){
   reflDrawn = true;
 }
 
+/* 프레임 한 장 — 예외가 나도 탭 전체가 멈추지 않게 감쌈 (2026-12-14 안정화).
+   rAF 콜백이 예외를 던지면 다음 프레임 예약까지 못 가 3D가 조용히 멈췄습니다.
+   잠깐 끊긴 것(컨텍스트 복구 등)은 몇 번 다시 시도하고, 계속 실패하면 포스터를 거둔 뒤
+   안내만 남겨 옵션 패널·견적은 그대로 쓸 수 있게 합니다. */
+let frameFails = 0;
 function frame(nowT){
+  try {
+    frameBody(nowT);
+    frameFails = 0;
+  } catch (err){
+    frameFails++;
+    frameRaf = 0;
+    frameQueue = 0;
+    if (frameFails === 1) console.warn('[3D] 프레임을 그리지 못했습니다:', err && (err.message || err));
+    if (frameFails < 3){ invalidate(1); return; }
+    const l = $('#stageLoad');
+    if (l) l.classList.add('off');
+    stageMsg('3D 화면을 다시 열어 주세요 — 옵션과 견적은 그대로 쓸 수 있습니다');
+  }
+}
+function frameBody(nowT){
   frameRaf = 0;
   if (!renderer || !scene || !camera){ frameQueue = 0; return; }   // WebGL 을 못 쓰는 화면
   /* 접힌 3D — 캔버스가 visibility:hidden 이라 그려도 보이지 않습니다.
@@ -11264,6 +11423,23 @@ async function start(){
       fb.classList.add('on');
       const im = fb.querySelector('img[data-src]');
       if (im && !im.getAttribute('src')) im.setAttribute('src', im.dataset.src);
+    }
+    /* 3D 가 없어도 옵션·견적은 그대로 쓸 수 있게 패널은 세웁니다 (2026-12-14 안정화).
+       예전에는 여기서 끝나 옵션 패널이 스켈레톤 빈 채로 남아, 3D를 못 여는 기기에서는
+       규격·옵션·금액을 아예 볼 수 없었습니다. */
+    try {
+      applyQueryParams();
+      buildPanel();
+      syncUI();
+      initActions();
+      initControls();
+      setTimeout(syncCtaLinks, 0);
+      setTimeout(syncCtaLinks, 450);
+      window.addEventListener('load', syncCtaLinks);
+      const ms = $('#modeSwitch');
+      if (ms){ ms.hidden = true; ms.setAttribute('aria-hidden', 'true'); ms.style.display = 'none'; }
+    } catch (e){
+      console.warn('[3D] 3D 없이 화면을 세우지 못했습니다:', e && (e.message || e));
     }
     return;
   }

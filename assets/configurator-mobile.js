@@ -67,11 +67,15 @@
     }).observe(panelBody, { childList: true });
   }
   function toDesktopFoot() {
-    if (splitNote && splitNote.parentNode !== panelFoot) {
-      panelFoot.insertBefore(splitNote, pfLinks);
-    }
+    /* 순서를 지켜야 합니다 (2026-12-14 안정화) — pfLinks 가 tail 안에 있는 상태에서
+       insertBefore(splitNote, pfLinks) 를 부르면 '그 노드는 이 부모의 자식이 아니다' 로
+       던지고, 아래 줄이 실행되지 않아 하단 바가 tail 에 남는 채로 깨졌습니다.
+       먼저 pfLinks 를 panelFoot 으로 옮기고, 그 다음 splitNote 를 그 앞에 꿒습니다. */
     if (pfLinks && pfLinks.parentNode !== panelFoot) {
       panelFoot.appendChild(pfLinks);
+    }
+    if (splitNote && splitNote.parentNode !== panelFoot) {
+      panelFoot.insertBefore(splitNote, pfLinks || null);
     }
     if (tail && tail.parentNode) tail.parentNode.removeChild(tail);
   }
