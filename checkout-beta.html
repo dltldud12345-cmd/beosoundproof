@@ -262,6 +262,10 @@
   .pm-t[data-pm="toss"]{--brand:#3182F6}
   .pm-note{margin-top:9px;font-size:11.5px;line-height:1.6;color:var(--muted)}
   .pm-note b{color:var(--ink2)}
+  /* 간편결제 — 가맹 심사 후 연동 (테스트 단계 오인 방지용 작은 라벨) */
+  .pm-tag{display:inline-block;margin-top:3px;padding:1px 6px 1.5px;border-radius:999px;
+    background:#F2ECDF;color:#8B7A5C;font-size:9px;font-weight:800;letter-spacing:-.01em;line-height:1.45;white-space:nowrap}
+  .pm-t input:checked + .pm-in .pm-tag{background:#ECE3D0;color:#7A6A4C}
 
   /* ---------- 동의 ---------- */
   .agree{margin-top:12px;display:grid;gap:9px}
@@ -294,6 +298,7 @@
   .sum .calc div{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
   .sum .calc dt{color:rgba(255,255,255,.6)}
   .sum .calc dd{font-weight:700;color:rgba(255,255,255,.92);font-variant-numeric:tabular-nums}
+  .sum .calc-note{margin-top:7px;font-size:10px;line-height:1.5;font-weight:600;color:rgba(255,255,255,.5);letter-spacing:-.01em}
   .sum .today{margin-top:13px;font-size:11.5px;font-weight:800;color:rgba(255,255,255,.66)}
   .sum .won{margin-top:3px;font-size:31px;font-weight:800;letter-spacing:-.05em;font-variant-numeric:tabular-nums;line-height:1.12}
   .sum .won small{font-size:14px;font-weight:800;letter-spacing:0;margin-left:2px;color:rgba(255,255,255,.72)}
@@ -303,6 +308,7 @@
     transition:background .18s}
   .sum .pay:active{background:var(--accent-d)}
   .sum .pay[disabled]{background:#4A5358;color:rgba(255,255,255,.5);box-shadow:none}
+  .sum .pay-note{margin-top:7px;font-size:10.5px;font-weight:700;text-align:center;line-height:1.45;color:rgba(255,255,255,.62);letter-spacing:-.01em}
   .sum .msg{margin-top:8px;font-size:11.5px;font-weight:700;text-align:center;line-height:1.5;color:#FFB9A9}
   .sum .msg:empty{display:none}
   .sum .safe{margin-top:10px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:10.5px;font-weight:700;color:rgba(255,255,255,.52)}
@@ -496,7 +502,7 @@
               <div class="dep"><dt>오늘 결제할 계약금</dt><dd id="p3dDep">—</dd></div>
               <div><dt>실측 후 잔금</dt><dd id="p3dBal">—</dd></div>
             </dl>
-            <p class="p3d-note" id="p3dNote">총액은 지금 고른 규격·사양 기준이며, 실측에서 현장 조건만 확인해 확정합니다.</p>
+            <p class="p3d-note" id="p3dNote">총액은 지금 고른 규격·사양 기준입니다. 현장 반입 조건·사양 변경으로 금액이 조정되면 사전 안내 후 동의를 받고 진행합니다.</p>
             <div class="p3d-links">
               <a class="p3d-back" id="p3dBack" href="configurator-beta.html">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
@@ -613,21 +619,21 @@
             <input type="radio" name="paym" value="naverpay">
             <span class="pm-in">
               <span class="pm-ico">N</span>
-              <span class="pm-tx"><b>네이버페이</b><em>포인트 · 간편결제</em></span>
+              <span class="pm-tx"><b>네이버페이</b><em>포인트 · 간편결제</em><span class="pm-tag" data-easy-pending>심사 후 연동</span></span>
             </span>
           </label>
           <label class="pm-t" data-pm="kakao">
             <input type="radio" name="paym" value="kakaopay">
             <span class="pm-in">
               <span class="pm-ico">K</span>
-              <span class="pm-tx"><b>카카오페이</b><em>카톡으로 결제</em></span>
+              <span class="pm-tx"><b>카카오페이</b><em>카톡으로 결제</em><span class="pm-tag" data-easy-pending>심사 후 연동</span></span>
             </span>
           </label>
           <label class="pm-t" data-pm="toss">
             <input type="radio" name="paym" value="tosspay">
             <span class="pm-in">
               <span class="pm-ico">T</span>
-              <span class="pm-tx"><b>토스페이</b><em>토스 앱 결제</em></span>
+              <span class="pm-tx"><b>토스페이</b><em>토스 앱 결제</em><span class="pm-tag" data-easy-pending>심사 후 연동</span></span>
             </span>
           </label>
         </div>
@@ -660,10 +666,12 @@
             <div><dt>예상 총액</dt><dd id="mTotal">—</dd></div>
             <div><dt>실측 후 잔금</dt><dd id="mBal">—</dd></div>
           </dl>
+          <p class="calc-note" id="mCalcNote" hidden>현장 반입 조건·사양 변경으로 금액이 조정되면 사전 안내 후 동의를 받고 진행합니다.</p>
           <p class="today">오늘 결제 금액</p>
           <p class="won" id="mWon">1,500,000<small>원</small></p>
           <p class="vat">부가세 포함 · <span id="mMethod">신용카드</span></p>
           <button class="pay" type="button" data-pay id="mPay">신용카드로 1,500,000원 결제하기</button>
+          <p class="pay-note">맞춤 제작 착수 후에는 단순 변심 취소·환불이 제한됩니다</p>
           <p class="msg" data-msg role="alert"></p>
           <p class="safe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4.3-2.9 7.7-7 9-4.1-1.3-7-4.7-7-9V6l7-3Z"/><path d="M9 12l2 2 4-4"/></svg> 결제대행사 보안 결제 · 카드 정보는 저장되지 않습니다</p>
         </div>
@@ -696,10 +704,12 @@
           <div><dt>예상 총액</dt><dd id="pTotal">—</dd></div>
           <div><dt>실측 후 잔금</dt><dd id="pBal">—</dd></div>
         </dl>
+        <p class="calc-note" id="pCalcNote" hidden>현장 반입 조건·사양 변경으로 금액이 조정되면 사전 안내 후 동의를 받고 진행합니다.</p>
         <p class="today">오늘 결제 금액</p>
         <p class="won" id="pWon">1,500,000<small>원</small></p>
         <p class="vat">부가세 포함 · <span id="pMethod">신용카드</span></p>
         <button class="pay" type="button" data-pay id="pPay">신용카드로 1,500,000원 결제하기</button>
+        <p class="pay-note">맞춤 제작 착수 후에는 단순 변심 취소·환불이 제한됩니다</p>
         <p class="msg" data-msg role="alert"></p>
         <p class="safe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4.3-2.9 7.7-7 9-4.1-1.3-7-4.7-7-9V6l7-3Z"/><path d="M9 12l2 2 4-4"/></svg> 결제대행사 보안 결제 · 카드 정보는 저장되지 않습니다</p>
       </div>
@@ -863,7 +873,8 @@
     easypayScript: "",                  // 이지페이 결제 스크립트 주소 (예: https://pg.easypay.co.kr/...js)
     portoneStoreId: "",                 // 포트원 storeId
     portoneChannelKey: "",              // 포트원 채널키(이지페이 채널)
-    portoneSdk: "https://cdn.portone.io/v2/browser-sdk.js"
+    portoneSdk: "https://cdn.portone.io/v2/browser-sdk.js",
+    easyPayReady: false                 // 간편결제(네이버페이·카카오페이·토스페이) 가맹 코드 확정 후 true
   };
 
   var LEAD_DAYS = 21;
@@ -876,6 +887,10 @@
   if (PG_LIVE) {
     document.querySelectorAll("[data-test-only]").forEach(function(el){ el.remove(); });
     document.documentElement.classList.add("live-pg");
+  }
+  /* 간편결제 가맹 코드가 확정되면 타일의 '심사 후 연동' 라벨을 지웁니다 */
+  if (PG.easyPayReady) {
+    document.querySelectorAll("[data-easy-pending]").forEach(function(el){ el.remove(); });
   }
 
   var $ = function(id){ return document.getElementById(id); };
@@ -890,19 +905,20 @@
                 button: function(a){ return "신용카드로 " + a + "원 결제하기"; },
                 note: "결제 금액은 <b>계약금</b>만입니다. 잔금은 실측·사양 확정 후 견적서로 안내드리고 시공 완료 후 정산합니다.",
                 ship: "결제대행사 보안 결제창으로 이어집니다." },
-    naverpay: { name: "네이버페이", short: "네이버페이", label: "네이버페이 결제", brand: "#03C75A", brandTx: "#fff", mark: "N",
+    naverpay: { name: "네이버페이", short: "네이버페이", label: "네이버페이 결제", brand: "#03C75A", brandTx: "#fff", mark: "N", easy: true,
                 button: function(a){ return "네이버페이로 " + a + "원 결제하기"; },
                 note: "네이버페이 포인트로 결제할 수 있습니다. 금액은 <b>계약금</b>만이며 잔금은 실측 후 정산합니다.",
                 ship: "네이버페이 결제창에서 비밀번호만 확인하면 끝납니다." },
-    kakaopay: { name: "카카오페이", short: "카카오페이", label: "카카오페이 결제", brand: "#FEE500", brandTx: "#3C1E1E", mark: "K",
+    kakaopay: { name: "카카오페이", short: "카카오페이", label: "카카오페이 결제", brand: "#FEE500", brandTx: "#3C1E1E", mark: "K", easy: true,
                 button: function(a){ return "카카오페이로 " + a + "원 결제하기"; },
                 note: "카카오톡으로 결제를 승인합니다. 금액은 <b>계약금</b>만이며 잔금은 실측 후 정산합니다.",
                 ship: "카카오페이 결제창에서 카톡 알림으로 승인합니다." },
-    tosspay:  { name: "토스페이", short: "토스페이", label: "토스페이 결제", brand: "#3182F6", brandTx: "#fff", mark: "T",
+    tosspay:  { name: "토스페이", short: "토스페이", label: "토스페이 결제", brand: "#3182F6", brandTx: "#fff", mark: "T", easy: true,
                 button: function(a){ return "토스페이로 " + a + "원 결제하기"; },
                 note: "토스 앱에서 결제를 승인합니다. 금액은 <b>계약금</b>만이며 잔금은 실측 후 정산합니다.",
                 ship: "토스페이 결제창에서 토스 앱으로 승인합니다." }
   };
+  var EASY_PENDING_NOTE = "<br>간편결제는 PG 가맹 심사 후 연동되며, 지금은 결제 흐름 확인용 테스트 결제로 진행됩니다.";
   var METHOD_KEYS = ["card", "naverpay", "kakaopay", "tosspay"];
 
   var state = {
@@ -1088,12 +1104,13 @@
     ["pPay","mPay"].forEach(function(id){ if ($(id)) $(id).textContent = m.button(amtTx); });
     if ($("barWon")) $("barWon").textContent = amtTx + "원";
     if ($("ovAmt")) $("ovAmt").textContent = amtTx + "원";
-    if ($("pmNote")) $("pmNote").innerHTML = m.note;
+    if ($("pmNote")) $("pmNote").innerHTML = m.note + ((m.easy && !PG.easyPayReady) ? EASY_PENDING_NOTE : "");
     if ($("p3dDep")) $("p3dDep").textContent = amtTx + "원";
 
     /* 예상 총액 · 잔금 (3D 구성일 때만) */
     var calc3d = is3d ? false : true;
     ["pCalc","mCalc"].forEach(function(id){ if ($(id)) $(id).hidden = calc3d; });
+    ["pCalcNote","mCalcNote"].forEach(function(id){ if ($(id)) $(id).hidden = calc3d; });
     if (is3d){
       var tot = won(state.total) + "원";
       var bal = won(state.balance || 0) + "원";
@@ -1103,7 +1120,7 @@
       if ($("mBal")) $("mBal").textContent = bal;
       if ($("p3dTotal")) $("p3dTotal").textContent = tot;
       if ($("p3dBal")) $("p3dBal").textContent = bal;
-      if ($("p3dNote")) $("p3dNote").textContent = "총액은 3D에서 고른 사양 기준입니다. 실측에서 현장 조건만 확인해 확정하며, 계약금은 총액에서 차감합니다.";
+      if ($("p3dNote")) $("p3dNote").textContent = "총액은 3D에서 고른 사양 기준입니다. 현장 반입 조건·사양 변경으로 금액이 조정되면 사전 안내 후 동의를 받고 진행합니다.";
     } else if (state.from3d){
       if ($("p3dTotal")) $("p3dTotal").textContent = "실측 후 확정";
       if ($("p3dBal")) $("p3dBal").textContent = "—";
