@@ -10,7 +10,7 @@
 (function () {
   "use strict";
   window.BEO_BIZ = window.BEO_BIZ || {
-    reportNo: "",          /* 예: "제2026-경기김포-0000호" — 발급번호 확인 후 기재 */
+    reportNo: "제2026-경기김포-7317호",  /* 2026-12-15 김포시 신고·등록 (공정위 조회 확인) */
     reportAgency: "김포시청"
   };
 
