@@ -184,6 +184,9 @@ h1 em{font-style:normal}
   -webkit-background-clip:text;background-clip:text;color:transparent;
 }
 .voucher.is-off{display:none}
+.v-medal.is-wide{font-size:10px;letter-spacing:-.05em}
+/* 바우처 미적용(0원)일 때 숨김 — display:flex 규칙을 이기도록 */
+.is-hide{display:none!important}
 
 .p-final{
   display:flex;align-items:flex-end;justify-content:space-between;gap:10px;
@@ -539,7 +542,7 @@ footer{border-top:1px solid var(--hair);background:#F7F4ED;padding:38px 0 46px;m
         <b class="p-base num" id="pBase">—</b>
 
         <div class="voucher" id="voucher">
-          <span class="v-medal" aria-hidden="true">10만</span>
+          <span class="v-medal" id="vMedal" aria-hidden="true">10만</span>
           <div class="v-body">
             <b class="v-k" id="vName">12월 맞춤 상담 바우처</b>
             <span class="v-s" id="vSerial">BEO · 2026.12 · NO. 0000</span>
@@ -547,15 +550,16 @@ footer{border-top:1px solid var(--hair);background:#F7F4ED;padding:38px 0 46px;m
           <span class="v-amt num" id="vAmt">− 100,000원</span>
         </div>
 
-        <div class="p-final">
+        <div class="p-final" id="pFinalRow">
           <span>최종 혜택가</span>
           <b class="num" id="pFinal" aria-live="polite">—</b>
         </div>
-        <p class="p-valid">
+        <p class="p-valid" id="vValid">
           <span>바우처 사용 기한 <b id="vUntil">12월 31일</b></span>
           <span class="dday" id="vDday">D-16</span>
         </p>
-        <p class="p-note" id="vCapNote" hidden>바우처는 상담 확정 건 기준 금액(최대 200,000원)으로 계산했습니다.</p>
+        <p class="p-note is-hide" id="vZeroNote">이번 달 상담 바우처를 적용하지 않은 정가 견적입니다.</p>
+        <p class="p-note is-hide" id="vCapNote">바우처는 상담 확정 건 기준 금액(최대 200,000원)으로 계산했습니다.</p>
 
         <a class="btn btn-ink" href="tel:01030015906">이 견적으로 상담 받기</a>
         <a class="palt" href="https://pf.kakao.com/_xgjLvX" target="_blank" rel="noopener">카카오톡 채널로 보내기</a>
@@ -659,12 +663,17 @@ footer{border-top:1px solid var(--hair);background:#F7F4ED;padding:38px 0 46px;m
   <section class="sec">
     <div class="wrap">
       <div class="terms">
-        <h3>바우처 안내</h3>
-        <ul>
+        <h3 id="termsHead">바우처 안내</h3>
+        <ul id="termsVou">
           <li><b id="tMonth">12월</b> 문의 건에 한해 견적 금액에서 <b id="tAmt">100,000원</b>을 차감합니다.</li>
           <li>사용 기한은 <b id="tUntil">12월 31일</b>까지이며, 기한이 지나면 자동으로 사라집니다.</li>
           <li>다른 혜택과 중복 적용되지 않고, 한 견적에 한 번만 적용됩니다.</li>
           <li>표시 금액은 부가세 포함입니다. 견적서에 없는 비용을 나중에 붙이지 않습니다.</li>
+        </ul>
+        <ul id="termsPlain" class="is-hide">
+          <li>이 견적에는 <b>이번 달 상담 바우처를 적용하지 않았습니다</b>. 표시 금액이 부가세 포함 정가입니다.</li>
+          <li>표시 금액은 부가세 포함이며, 견적서에 없는 비용을 나중에 붙이지 않습니다.</li>
+          <li>방문 실측과 3D 예상 뷰·제작 도면은 상담에 함께 드립니다.</li>
         </ul>
         <p>이 페이지는 링크를 받은 분께 보내는 개인 견적입니다. 치수를 바꾸면 금액도 함께 바뀝니다.</p>
       </div>
@@ -765,6 +774,13 @@ footer{border-top:1px solid var(--hair);background:#F7F4ED;padding:38px 0 46px;m
   var WON = function (n) { return Math.round(n).toLocaleString("ko-KR"); };
   var MAN = function (n) { return P.man(n); };
   var numOf = function (v) { var n = Number(String(v == null ? "" : v).replace(/[^0-9.]/g, "")); return (isFinite(n) && n > 0) ? n : 0; };
+  /* 메달 표기 — 실제 바우처 금액을 따라간다 (10만 하드코딩 제거, 2026-12-16)
+     200000 → 20만 · 100000 → 10만 · 15000 → 1.5만 · 5000 → 5천 · 0 → 빈칸 */
+  function medalText(v) {
+    if (v >= 10000) return MAN(v);
+    if (v >= 1000) return WON(v / 1000) + "천";
+    return "";
+  }
 
   /* 등급 별칭 */
   var ALIAS = { value: "value", ss: "value", single: "value",
@@ -846,11 +862,24 @@ footer{border-top:1px solid var(--hair);background:#F7F4ED;padding:38px 0 46px;m
                  WON(p.w) + "×" + WON(p.d) + " · " + p.grade;
     document.getElementById("vSerial").textContent = serial;
     document.getElementById("vAmt").textContent = "− " + WON(voucher) + "원";
-    document.getElementById("voucher").classList.toggle("is-off", !p.vApplied);
+    var medal = document.getElementById("vMedal");
+    var medalTxt = medalText(voucher);
+    medal.textContent = medalTxt;
+    medal.classList.toggle("is-wide", medalTxt.length > 3);
+    /* 바우처 0원·미적용이면 메달·바우처 카드·최종 혜택가·사용기한을 모두 감추고 정가 견적으로 전환 */
+    var hasVou = p.vApplied;
+    document.getElementById("voucher").classList.toggle("is-off", !hasVou);
+    document.getElementById("pFinalRow").classList.toggle("is-hide", !hasVou);
+    document.getElementById("vValid").classList.toggle("is-hide", !hasVou);
+    document.getElementById("vZeroNote").classList.toggle("is-hide", hasVou);
+    document.getElementById("vCapNote").classList.toggle("is-hide", !(vAsked > MAX_VOUCHER));
+    document.getElementById("termsVou").classList.toggle("is-hide", !hasVou);
+    document.getElementById("termsPlain").classList.toggle("is-hide", hasVou);
+    document.getElementById("termsHead").textContent = hasVou ? "바우처 안내" : "금액 안내";
+    document.getElementById("mbarK").textContent = hasVou ? "최종 혜택가" : "정가";
     document.getElementById("pFinal").textContent = WON(p.final) + "원";
     document.getElementById("vUntil").textContent = untilText;
     document.getElementById("vDday").textContent = "D-" + dday;
-    document.getElementById("vCapNote").hidden = !(vAsked > MAX_VOUCHER);
     document.getElementById("mbarV").textContent = WON(p.final) + "원";
     document.getElementById("tMonth").textContent = monthName;
     document.getElementById("tAmt").textContent = WON(voucher) + "원";
@@ -860,7 +889,7 @@ footer{border-top:1px solid var(--hair);background:#F7F4ED;padding:38px 0 46px;m
     sub.innerHTML = "<b>" + WON(p.w) + " × " + WON(p.d) + "mm · " + p.grade + "</b>" +
       (useLabel ? " · " + useLabel + " 용도" : "") +
       "로 문의 주셨습니다. " + (p.wClamped || p.dClamped ? "최소 제작 규격에 맞춰 <b>" + WON(p.w) + " × " + WON(p.d) + "mm</b>로 계산했고, " : "치수를 50mm 단위까지 그대로 넣어 ") +
-      "이번 달 맞춤 바우처를 얹었습니다.";
+      (hasVou ? "이번 달 맞춤 바우처를 얹었습니다." : "부가세 포함 정가로 계산했습니다.");
     buildGrades();
     render3D(p);
     renderPlan(p);
@@ -884,9 +913,11 @@ footer{border-top:1px solid var(--hair);background:#F7F4ED;padding:38px 0 46px;m
         '<span class="g-spec">' + g.spec + "</span>" +
         '<span class="g-dim num' + (clamped ? " is-clamp" : "") + '">' + WON(p.w) + " × " + WON(p.d) + " mm" + (clamped ? " · 최소 규격" : "") + "</span>" +
         '<span class="g-price">' +
-          '<span class="g-row"><span>정가</span><s class="num">' + WON(p.total) + "원</s></span>" +
-          (p.vApplied ? '<span class="g-row v"><span>' + monthName + " 바우처</span><s class='num'>− " + WON(voucher) + "원</s></span>" : "") +
-          '<span class="g-final"><span>최종</span><b class="num">' + WON(p.final) + "원</b></span>" +
+          (p.vApplied
+            ? '<span class="g-row"><span>정가</span><s class="num">' + WON(p.total) + "원</s></span>" +
+              '<span class="g-row v"><span>' + monthName + " 바우처</span><s class='num'>− " + WON(voucher) + "원</s></span>" +
+              '<span class="g-final"><span>최종</span><b class="num">' + WON(p.final) + "원</b></span>"
+            : '<span class="g-final"><span>정가</span><b class="num">' + WON(p.total) + "원</b></span>") +
         "</span>" +
         '<span class="g-go">이 안으로 3D 보기' +
           '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M12 5l7 7-7 7"/></svg>' +
