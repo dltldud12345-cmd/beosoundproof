@@ -6088,6 +6088,8 @@ function rebuild(){
   scene.add(booth);
   fitCamera(false);
   if (lab.on) labBuild();
+  buildRoomBoundary();
+  roomRenderCard();
   if (state.view === 'photo') renderPhotoStage();
   shadowDirty = true;       // 구조가 바뀌었으니 그림자맵을 한 번 다시 계산
   invalidate(2);
@@ -10823,6 +10825,28 @@ function labSectionHTML(){
           </div>
         </div>
 
+        <div class="lab-room" id="labRoom">
+          <div class="lab-room-h">
+            <div class="lab-key-h"><b>내 방 크기</b><span>바닥 경계선 · 문 열림 여유</span></div>
+            <button type="button" class="lab-sw" id="roomToggle" role="switch" aria-checked="false" aria-label="내 방 크기 표시">
+              <i aria-hidden="true"></i><span>꺼짐</span>
+            </button>
+          </div>
+          <div class="lab-room-body" id="roomBody" hidden>
+            <div class="lab-room-pre" role="group" aria-label="방 크기 예시">
+              <button type="button" data-room-preset="small" aria-pressed="false">작은방<small>2,400×3,000</small></button>
+              <button type="button" data-room-preset="medium" aria-pressed="true">보통방<small>3,000×3,400</small></button>
+              <button type="button" data-room-preset="large" aria-pressed="false">큰방<small>3,600×4,200</small></button>
+            </div>
+            <div class="lab-size-in lab-room-in">
+              <label><span>가로</span><input type="number" id="roomW" inputmode="numeric" step="100" min="1500" max="8000" value="3000" aria-label="내 방 가로(mm)"><em>mm</em></label>
+              <i aria-hidden="true">×</i>
+              <label><span>세로</span><input type="number" id="roomD" inputmode="numeric" step="100" min="1500" max="8000" value="3400" aria-label="내 방 세로(mm)"><em>mm</em></label>
+            </div>
+            <div class="lab-room-res" id="roomRes" aria-live="polite"></div>
+          </div>
+        </div>
+
         <div class="lab-fit" id="labFit" aria-live="polite"></div>
         <div class="lab-grade" id="labGrade" role="status" aria-live="polite" hidden></div>
         <p class="lab-tip">위치·회전은 3D 화면 아래 <b>배치</b> 버튼에서 옮깁니다.</p>
@@ -10915,6 +10939,167 @@ function labGradeAdvice(){
 function labDoubleTarget(){
   const std = MODELS.find(m => m.id === 'db') || { w: 2200, d: 2400 };
   return { w: Math.max(std.w, state.w), d: Math.max(std.d, state.d) };
+}
+
+/* ---- 내 방 크기 확인 (2026-12-16 12회차) — 방 바닥 경계선 + 문 열림 여유 판정 ---- */
+const ROOM_PRESETS = [
+  { id: 'small',  label: '작은방', w: 2400, d: 3000 },
+  { id: 'medium', label: '보통방', w: 3000, d: 3400 },
+  { id: 'large',  label: '큰방',   w: 3600, d: 4200 }
+];
+const roomCheck = { on: false, w: 3000, d: 3400, group: null };
+
+function roomCheckEval(){
+  const out = outerDims();
+  const rw = roomCheck.w, rd = roomCheck.d;
+  const gapW = rw - out.w, gapD = rd - out.d;
+  const doorWall = 'front';
+  const doorGap = gapD;
+  let status = 'ok';
+  if (gapW < 0 || gapD < 0) status = 'over';
+  else if (gapW < 100 || gapD < 100 || doorGap < 750) status = 'tight';
+  return { status, gapW, gapD, doorGap, doorWall, out, rw, rd };
+}
+
+function disposeGroupMeshes(g){
+  if (!g) return;
+  g.traverse(o => {
+    if (o.geometry) o.geometry.dispose();
+    if (o.material){
+      const arr = Array.isArray(o.material) ? o.material : [o.material];
+      arr.forEach(m => m && m.dispose && m.dispose());
+    }
+  });
+}
+
+function buildRoomBoundary(){
+  if (!scene) return;
+  if (roomCheck.group){
+    scene.remove(roomCheck.group);
+    disposeGroupMeshes(roomCheck.group);
+    roomCheck.group = null;
+  }
+  if (!roomCheck.on) return;
+
+  const fp = boothFootprint();
+  const ev = roomCheckEval();
+  const colorHex = ev.status === 'ok' ? 0x1F8A5B : (ev.status === 'tight' ? 0xC26D18 : 0xB42318);
+  const rwM = ev.rw / 1000, rdM = ev.rd / 1000;
+  const y = EXT_BASE_Y + 0.004;
+
+  const g = new THREE.Group();
+  g.name = 'roomBoundary';
+
+  /* 방 바닥 영역 (반투명) */
+  const fill = new THREE.Mesh(
+    new THREE.PlaneGeometry(rwM, rdM),
+    new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.08, side: THREE.DoubleSide, depthWrite: false })
+  );
+  fill.rotation.x = -Math.PI / 2;
+  fill.position.set(fp.cx, y, fp.cz);
+  g.add(fill);
+
+  /* 방 외곽 테두리 */
+  const hw = rwM / 2, hd = rdM / 2;
+  const pts = [
+    new THREE.Vector3(fp.cx - hw, y + 0.002, fp.cz - hd),
+    new THREE.Vector3(fp.cx + hw, y + 0.002, fp.cz - hd),
+    new THREE.Vector3(fp.cx + hw, y + 0.002, fp.cz + hd),
+    new THREE.Vector3(fp.cx - hw, y + 0.002, fp.cz + hd)
+  ];
+  const border = new THREE.LineLoop(
+    new THREE.BufferGeometry().setFromPoints(pts),
+    new THREE.LineBasicMaterial({ color: colorHex, transparent: true, opacity: 0.92 })
+  );
+  g.add(border);
+
+  /* 바깥 문 열림·출입 공간 반원 존 (반경 0.82m) */
+  const wd = wallDesc(ev.doorWall);
+  const doorCenterLocal = doorX0Of() + 0.85 / 2;
+  const doorZone = new THREE.Mesh(
+    new THREE.CircleGeometry(0.82, 24, 0, Math.PI),
+    new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false })
+  );
+  doorZone.rotation.x = -Math.PI / 2;
+  if (ev.doorWall === 'front'){
+    doorZone.position.set(-doorCenterLocal, y + 0.003, fp.z1);
+    doorZone.rotation.z = 0;
+  } else if (ev.doorWall === 'left'){
+    doorZone.position.set(fp.x0, y + 0.003, -doorCenterLocal);
+    doorZone.rotation.z = -Math.PI / 2;
+  } else {
+    doorZone.position.set(fp.x1, y + 0.003, doorCenterLocal);
+    doorZone.rotation.z = Math.PI / 2;
+  }
+  g.add(doorZone);
+
+  scene.add(g);
+  roomCheck.group = g;
+  invalidate(2);
+}
+
+function roomSyncUI(){
+  const sw = $('#roomToggle');
+  const body = $('#roomBody');
+  if (sw){
+    sw.setAttribute('aria-checked', roomCheck.on ? 'true' : 'false');
+    const sp = sw.querySelector('span');
+    if (sp) sp.textContent = roomCheck.on ? '켜짐' : '꺼짐';
+  }
+  if (body) body.hidden = !roomCheck.on;
+  const iw = $('#roomW'), id = $('#roomD');
+  if (iw && document.activeElement !== iw) iw.value = String(roomCheck.w);
+  if (id && document.activeElement !== id) id.value = String(roomCheck.d);
+  document.querySelectorAll('[data-room-preset]').forEach(b => {
+    const p = ROOM_PRESETS.find(x => x.id === b.dataset.roomPreset);
+    b.setAttribute('aria-pressed', (p && p.w === roomCheck.w && p.d === roomCheck.d) ? 'true' : 'false');
+  });
+}
+
+function roomRenderCard(){
+  roomSyncUI();
+  const box = $('#roomRes');
+  if (!box || !roomCheck.on) return;
+  const ev = roomCheckEval();
+  const badgeCls = ev.status === 'ok' ? 'room-ok' : (ev.status === 'tight' ? 'room-tight' : 'room-over');
+  const badgeTxt = ev.status === 'ok' ? '설치 가능' : (ev.status === 'tight' ? '여유 빠듯' : '방보다 큼');
+  let desc = '';
+  if (ev.status === 'over'){
+    const overW = ev.gapW < 0 ? `가로 ${fmt(-ev.gapW)}mm` : '';
+    const overD = ev.gapD < 0 ? `세로 ${fmt(-ev.gapD)}mm` : '';
+    const partsTxt = [overW, overD].filter(Boolean).join(' · ');
+    desc = `부스 외경(${fmt(ev.out.w)}×${fmt(ev.out.d)})이 방보다 <b>${partsTxt}</b> 더 커서 들어가지 않아요.`;
+  } else if (ev.status === 'tight'){
+    desc = ev.doorGap < 750
+      ? `부스는 들어가지만 문 앞 여유가 <b>${fmt(ev.doorGap)}mm</b>로 좁아요. 문 방향이나 부스 위치를 조정해 보세요.`
+      : `부스는 들어가지만 벽 이격 여유(가로 ${fmt(ev.gapW)}mm · 세로 ${fmt(ev.gapD)}mm)가 빠듯해요. 현장 실측 확인을 권해요.`;
+  } else {
+    desc = `좌우 합 <b>${fmt(ev.gapW)}mm</b> · 앞뒤 합 <b>${fmt(ev.gapD)}mm</b> 여유가 남아 문 열림까지 무리 없어요.`;
+  }
+  box.innerHTML = `<div class="lab-room-top"><span class="lab-badge ${badgeCls}">${badgeTxt}</span><b>방 ${fmt(ev.rw)}×${fmt(ev.rd)} vs 부스 ${fmt(ev.out.w)}×${fmt(ev.out.d)}</b></div><p>${desc}</p>`;
+}
+
+function roomToggle(on){
+  roomCheck.on = (on === undefined) ? !roomCheck.on : !!on;
+  if (roomCheck.on && state.view === 'interior') setView('cut', true);
+  buildRoomBoundary();
+  roomRenderCard();
+  if (roomCheck.on){
+    const ev = roomCheckEval();
+    showToast(ev.status === 'ok' ? '내 방 경계선을 바닥에 표시했습니다' : (ev.status === 'tight' ? '방 여유가 빠듯합니다 — 바닥 경계선을 확인하세요' : '부스가 방 크기보다 큽니다'));
+  } else {
+    invalidate(2);
+  }
+}
+
+function roomSetSize(w, d){
+  const nw = Math.max(1500, Math.min(8000, Math.round(w)));
+  const nd = Math.max(1500, Math.min(8000, Math.round(d)));
+  roomCheck.w = nw;
+  roomCheck.d = nd;
+  if (!roomCheck.on) roomCheck.on = true;
+  buildRoomBoundary();
+  roomRenderCard();
 }
 
 function labRenderGrade(){
@@ -11519,6 +11704,13 @@ function initUnifiedUI(){
     }
     if (e.target.closest('#labCharToggle')){ labSetCharOn(!lab.charOn); return; }
     if (e.target.closest('[data-lab-size-reset]')){ labResetSize(); return; }
+    if (e.target.closest('#roomToggle')){ roomToggle(); return; }
+    const rPre = e.target.closest('[data-room-preset]');
+    if (rPre){
+      const p = ROOM_PRESETS.find(x => x.id === rPre.dataset.roomPreset);
+      if (p) roomSetSize(p.w, p.d);
+      return;
+    }
 
     /* 악기 ↔ 등급 자동 추천 — 더블로 바로 맞추기 / 공간만 넓히기 */
     const grd = e.target.closest('[data-lab-grade]');
@@ -11569,6 +11761,21 @@ function initUnifiedUI(){
     if (acCloud){ state.acoustic.pkg = 'custom'; state.acoustic.cloud = +acCloud.dataset.acCloud; acShowApplied(false); acApply(); swapKick(parts.acoustic, 1, 0.035, 0.16); return; }
   };
   body.addEventListener('click', onClick);
+  body.addEventListener('input', e => {
+    if (e.target && (e.target.id === 'roomW' || e.target.id === 'roomD')){
+      const iw = $('#roomW'), id = $('#roomD');
+      const w = parseInt(iw && iw.value, 10), d = parseInt(id && id.value, 10);
+      if (w >= 1500 && w <= 8000 && d >= 1500 && d <= 8000) roomSetSize(w, d);
+    }
+  });
+  body.addEventListener('change', e => {
+    if (e.target && (e.target.id === 'roomW' || e.target.id === 'roomD')){
+      const iw = $('#roomW'), id = $('#roomD');
+      const w = parseInt(iw && iw.value, 10) || roomCheck.w;
+      const d = parseInt(id && id.value, 10) || roomCheck.d;
+      roomSetSize(w, d);
+    }
+  });
   body.addEventListener('keydown', e => {
     const head = e.target.closest('.xsec-h');
     if (head && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); xsecToggle(head.closest('.xsec')); }
