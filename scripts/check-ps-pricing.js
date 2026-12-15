@@ -14,7 +14,8 @@
    5) 모든 금액이 1,000원 단위 정수인가 (10만 원 반올림 없음)
    6) 최소 규격 아래로 내려간 입력이 최소 규격 금액으로 보정되는가
    7) 10cm 증가분이 최소 1만 원 이상인가 (반올림에 먹히는 구간 0건)
-   8) 천장 분할 누진 할증 — 2,400mm 이하 0%, 2,500 +10%부터 10cm마다 +1%p
+   8) 천장 분할 누진 할증 — 2,400mm 이하 0%, 2,500 +10%부터 10cm마다 +1%p, 3,100mm부터 15% 상한
+   9) 4,000×4,000mm 확장 — 전 격자 검증 + 5cm(50mm) 직접 입력
 */
 (function () {
   'use strict';
@@ -22,10 +23,11 @@
     ? require('../assets/ps-pricing.js') : window.PSPricing;
 
   var MIN = { ss: P.GRADES.value, ssp: P.GRADES.standard, db: P.GRADES.premium };
-  var MAX = 3000, STEP = P.STEP;
+  var MAX = P.MAX_DIM || 4000, STEP = P.STEP;
   var WANT_MIN = { ss: 3100000, ssp: 4800000, db: 7500000 };
   /* 확정 단가표의 참고 규격 — 이 값들은 10cm 분할 단가가 만들어 내는 금액이다(값이 바뀌면 문서도 같이 고친다) */
-  var REF = [['ss', 2000, 2000], ['db', 2200, 2400], ['db', 2400, 2400], ['db', 2400, 3000], ['db', 3000, 3000]];
+  var REF = [['ss', 2000, 2000], ['db', 2200, 2400], ['db', 2400, 2400], ['db', 2400, 3000], ['db', 3000, 3000],
+    ['ss', 3500, 3500], ['ss', 4000, 4000], ['ssp', 4000, 4000], ['db', 3500, 3500], ['db', 4000, 4000]];
   var out = [], fail = 0;
   function log(s) { out.push(s); }
   function won(v) { return Number(v).toLocaleString('ko-KR'); }
@@ -128,7 +130,12 @@
     ['db', 2500, 3000, 10, 9502000],
     ['db', 3000, 3000, 15, 10725000],
     ['ss', 2400, 4000, 0, 5534000],
-    ['ss', 2500, 4000, 10, 6212000]
+    ['ss', 2500, 4000, 10, 6212000],
+    ['ss', 3500, 3500, 15, 7197000],
+    ['ss', 4000, 4000, 15, 8436000],
+    ['ssp', 4000, 4000, 15, 9983000],
+    ['db', 3500, 3500, 15, 12367000],
+    ['db', 4000, 4000, 15, 14130000]
   ];
   SPLIT_WANT.forEach(function (x) {
     var g = MIN[x[0]], q = P.parts(g.key, x[1], x[2]);
@@ -146,7 +153,9 @@
     for (var w = g.min.w; w <= MAX; w += STEP) {
       for (var d = g.min.d; d <= MAX; d += STEP) {
         var q = P.parts(g.key, w, d), short = Math.min(w, d);
-        var want = short <= 2400 ? 0 : 10 + (Math.round((short - 2400) / STEP) - 1) * 1;
+        var steps = short <= 2400 ? 0 : Math.max(1, Math.ceil((short - 2400) / STEP));
+        /* 2,500 +10%부터 10cm당 +1%p, 3,000mm(=15%)에서 상한 — 2026-12-15 A안 */
+        var want = steps ? Math.min(15, 10 + (steps - 1) * 1) : 0;
         if (q.splitPct !== want) leak++;
         if (short <= 2400 && q.splitFee !== 0) leak++;
       }
@@ -154,6 +163,43 @@
   });
   log('  ' + (leak ? '❌' : '✅') + ' 전 규격 할증률 검산 — 어긋난 칸 ' + leak + '건');
   if (leak) fail++;
+
+  /* 11) 5cm(50mm) 직접 입력 — 슬라이더는 10cm, 숫자 입력은 5cm 단위까지 (2026-12-15) */
+  log('');
+  log('11) 5cm(50mm) 직접 입력');
+  var snapOk = P.STEP_FINE === 50 && P.MAX_DIM === 4000;
+  log('  ' + (snapOk ? '✅' : '❌') + ' 입력 단위 ' + P.STEP_FINE + 'mm · 최대 ' + won(P.MAX_DIM) + 'mm');
+  if (!snapOk) fail++;
+  var FINE = [
+    ['db', 2250, 2350, 0], ['db', 2450, 3000, 10], ['db', 3950, 3950, 15],
+    ['ss', 2050, 2050, 0], ['ssp', 2050, 2050, 0], ['ss', 1750, 1850, 0]
+  ];
+  FINE.forEach(function (x) {
+    var g = MIN[x[0]], q = P.parts(g.key, x[1], x[2]);
+    var okFine = q.w % 50 === 0 && q.d % 50 === 0 && q.w <= P.MAX_DIM && q.d <= P.MAX_DIM && q.total % P.ROUND === 0;
+    log('  ' + (okFine ? '✅' : '❌') + ' ' + g.name + ' ' + won(x[1]) + '×' + won(x[2]) + ' → ' + won(q.w) + '×' + won(q.d) + ' · ' + won(q.total) + '원');
+    if (!okFine) fail++;
+  });
+  var snapWant = [[1525, 1500, 1550], [1526, 1500, 1550], [4200, 1500, 4000], [2440, 2200, 2450], [0, 1500, 1500]];
+  snapWant.forEach(function (x) {
+    var got = P.snapDim(x[0], x[1]);
+    var ok2 = got === x[2];
+    log('  ' + (ok2 ? '✅' : '❌') + ' snapDim(' + x[0] + ', 최소 ' + x[1] + ') → ' + got + ' (기대 ' + x[2] + ')');
+    if (!ok2) fail++;
+  });
+  /* 50mm 입력에서도 금액은 절대 내려가지 않는다 */
+  var fineDown = 0;
+  Object.keys(MIN).forEach(function (id) {
+    var g = MIN[id];
+    for (var w = g.min.w; w < P.MAX_DIM; w += 50) {
+      for (var d = g.min.d; d < P.MAX_DIM; d += 50) {
+        if (P.price(g.key, w, d + 50) < P.price(g.key, w, d)) fineDown++;
+        if (P.price(g.key, w + 50, d) < P.price(g.key, w, d)) fineDown++;
+      }
+    }
+  });
+  log('  ' + (fineDown ? '❌' : '✅') + ' 5cm 격자 금액 하락 ' + fineDown + '건');
+  if (fineDown) fail++;
 
   log('');
   log(fail ? '❌ 실패 ' + fail + '건' : '✅ 전부 통과 — 고정 구간 0건 · 시스템 공용 모듈');

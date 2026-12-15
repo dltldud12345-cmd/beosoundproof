@@ -1704,12 +1704,14 @@
         <option value="2400x2600">2400 × 2600</option>
         <option value="3000x1800">3000 × 1800</option>
         <option value="3000x3000">3000 × 3000</option>
+        <option value="3500x3500">3500 × 3500 (대형)</option>
+        <option value="4000x4000">4000 × 4000 (최대)</option>
         <option value="custom">직접 입력 (규격 외)</option>
       </select>
     </label>
     <div class="calc-dim">
-      <label class="calc-f">가로 (mm)<input id="calc-w" type="number" inputmode="numeric" min="0" step="10" class="sedit-in" value="2000"></label>
-      <label class="calc-f">세로 (mm)<input id="calc-d" type="number" inputmode="numeric" min="0" step="10" class="sedit-in" value="2000"></label>
+      <label class="calc-f">가로 (mm)<input id="calc-w" type="number" inputmode="numeric" min="0" max="4000" step="50" class="sedit-in" value="2000"></label>
+      <label class="calc-f">세로 (mm)<input id="calc-d" type="number" inputmode="numeric" min="0" max="4000" step="50" class="sedit-in" value="2000"></label>
     </div>
     <div class="calc-region">
       <span class="calc-region-lb">운송 지역</span>
@@ -1748,7 +1750,8 @@
       <button type="button" class="abtn" id="calc-paste-run">규격 · 지역 읽어서 채우기</button>
       <p class="calc-msg" id="calc-paste-msg"></p>
     </details>
-    <p class="calc-note">등급별 금액은 단가·견적 스튜디오와 같은 10cm 분할 단가(부가세 포함)입니다. 최소 규격 기준가에서 가로·세로 10cm마다 금액이 올라가며, 실제 견적은 현장 조건에 따라 달라질 수 있습니다.</p>
+    <p class="calc-note">등급별 금액은 단가·견적 스튜디오와 같은 10cm 분할 단가(부가세 포함)입니다. 최소 규격 기준가에서 가로·세로 10cm마다 금액이 올라가며, 직접 입력은 <b>5cm(50mm) 단위</b>·최대 <b>4,000×4,000mm</b>까지입니다. 실제 견적은 현장 조건에 따라 달라질 수 있습니다.</p>
+    <p class="calc-note" style="color:#7B4E08">※ <b>1,500만 원 이상</b> 구성은 실내건축업 면허 기준(1,500만 원 미만)을 지키기 위해 <b>부스 본체</b>만 계약하고 <b>음향·별도 품목은 분리 계약</b>으로 안내합니다. 금액을 지우지 말고 고객전용 견적에서 두 줄로 나누어 적어 주세요.</p>
   </div>
 </div>
 
@@ -1767,7 +1770,7 @@
 <datalist id="ps-region-list"></datalist>
 
 <!-- 부스 판매가 10cm 분할 단가 엔진 — 3D 시뮬레이터(configurator-beta)와 같은 파일 · 같은 함수 -->
-<script src="assets/ps-pricing.js?v=20261212a"></script>
+<script src="assets/ps-pricing.js?v=20261215a"></script>
 <script src="assets/ps-regions.js?v=20261209a"></script>
 <!-- 이전설치 참고가(타임트리 2026 중앙값) · 현장 날씨 예보 -->
 <script src="assets/beo-timetree.js?v=20261211"></script>
@@ -6849,6 +6852,9 @@ function openContractModal(q){
     { k: "2000x2000", w: 2000, d: 2000, h: 2280, t: "2000×2000", note: "주력 360만" },
     { k: "2200x2400", w: 2200, d: 2400, h: 2280, t: "2200×2400", note: "" },
     { k: "2400x3000", w: 2400, d: 3000, h: 2280, t: "2400×3000", note: "대형" },
+    { k: "3000x3000", w: 3000, d: 3000, h: 2280, t: "3000×3000", note: "9㎡" },
+    { k: "3500x3500", w: 3500, d: 3500, h: 2280, t: "3500×3500", note: "12㎡" },
+    { k: "4000x4000", w: 4000, d: 4000, h: 2280, t: "4000×4000", note: "최대 16㎡" },
     { k: "custom",    w: 0,    d: 0,    h: 2280, t: "직접 입력",  note: "" }
   ];
   /* 기준가 (부가세 포함) — 2026-12-08 대표 지시(#14428·#14668)로 **10cm 분할 단가 엔진이 계산한 값**을
@@ -6857,8 +6863,8 @@ function openContractModal(q){
        · 참고: 슈퍼싱글 2,000×2,000 360만 · 더블 2,400×3,000 850만 을 그대로 지나간다 */
   var PS_PRICE = (function(){
     var t = { value: {}, standard: {}, premium: {} };
-    var list = { value: [[1500,1800],[2000,2000]], standard: [[2000,2000]],
-                 premium: [[2200,2400],[2400,2400],[2400,3000],[3000,3000]] };
+    var list = { value: [[1500,1800],[2000,2000],[2400,3000],[3000,3000],[3500,3500],[4000,4000]], standard: [[2000,2000],[2400,3000],[3000,3000],[3500,3500],[4000,4000]],
+                 premium: [[2200,2400],[2400,2400],[2400,3000],[3000,3000],[3500,3500],[4000,4000]] };
     Object.keys(list).forEach(function(g){
       list[g].forEach(function(x){ t[g][x[0] + "x" + x[1]] = PSE.price(g, x[0], x[1]); });
     });
@@ -7041,7 +7047,7 @@ function openContractModal(q){
   }
   function psGradeOf(k){ for (var i=0;i<PS_GRADES.length;i++) if (PS_GRADES[i].k===k) return PS_GRADES[i]; return PS_GRADES[0]; }
   function psDims(){
-    if (PS.size === "custom") return { w: Math.max(800, Number(PS.w)||2000), d: Math.max(800, Number(PS.d)||2000), h: Math.max(1900, Number(PS.h)||2280) };
+    if (PS.size === "custom") return { w: Math.min(4000, Math.max(800, Number(PS.w)||2000)), d: Math.min(4000, Math.max(800, Number(PS.d)||2000)), h: Math.max(1900, Number(PS.h)||2280) };
     for (var i=0;i<PS_SIZES.length;i++) if (PS_SIZES[i].k === PS.size) return { w: PS_SIZES[i].w, d: PS_SIZES[i].d, h: PS_SIZES[i].h };
     return { w: 2000, d: 2000, h: 2280 };
   }
@@ -7502,8 +7508,8 @@ function openContractModal(q){
       + '  <div class="ps-card"><div class="ps-step"><span class="n">2</span><span class="t">규격</span><span class="s">외경 mm · 층고 2280 기준</span></div>'
       + '    <div class="ps-chips">' + sizeChips + '</div>'
       + (PS.size === "custom"
-          ? '<div class="ps-custom"><label>가로<input id="ps-w" type="number" value="' + PS.w + '"></label>'
-          + '<label>세로<input id="ps-d" type="number" value="' + PS.d + '"></label>'
+          ? '<div class="ps-custom"><label>가로<input id="ps-w" type="number" min="800" max="4000" step="50" value="' + PS.w + '"></label>'
+          + '<label>세로<input id="ps-d" type="number" min="800" max="4000" step="50" value="' + PS.d + '"></label>'
           + '<label>높이<input id="ps-h" type="number" value="' + PS.h + '"></label></div>'
           : '')
       + '</div>'
@@ -7620,7 +7626,12 @@ function openContractModal(q){
       var key = sel.slice(4);
       el.addEventListener("input", function(){ PS[key] = Number(el.value) || 0; PS.price = 0; psSave(); psRefreshNumbers(); });
       /* 입력을 마치면 상단 규격 태그·산출가 기준까지 다시 그린다(입력 중 포커스는 유지) */
-      el.addEventListener("change", function(){ PS[key] = Number(el.value) || 0; PS.price = 0; psSave(); render(); });
+      el.addEventListener("change", function(){
+        var v = Number(el.value) || 0;
+        /* 직접 입력은 5cm(50mm) 단위 · 최대 4,000mm 로 다듬는다 (2026-12-15) */
+        if (key === "w" || key === "d"){ v = Math.min(4000, Math.round(v / 50) * 50); el.value = v; }
+        PS[key] = v; PS.price = 0; psSave(); render();
+      });
     });
     Array.prototype.forEach.call(app.querySelectorAll("[data-ps-opt]"), function(b){
       b.addEventListener("click", function(){
@@ -7809,8 +7820,9 @@ function openContractModal(q){
     return out.join("\n");
   }
   function calcRead(){
-    var w = Math.max(0, Math.round(Number(document.getElementById("calc-w").value) || 0));
-    var d = Math.max(0, Math.round(Number(document.getElementById("calc-d").value) || 0));
+    var snap50 = function(v){ return Math.min(4000, Math.round((Number(v) || 0) / 50) * 50); };
+    var w = snap50(document.getElementById("calc-w").value);
+    var d = snap50(document.getElementById("calc-d").value);
     CALC.w = w; CALC.d = d;
     return { w: w, d: d };
   }
