@@ -196,6 +196,7 @@ h1 em{font-style:normal}
   font-size:12px;color:var(--muted);
 }
 .p-valid b{color:#7C5E27;font-weight:700}
+.p-note{margin:7px 0 0;font-size:11px;line-height:1.5;color:#8A6C31}
 .p-valid .dday{
   display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:2px;
   background:rgba(176,138,71,.14);color:#7C5E27;font-size:10.5px;font-weight:700;letter-spacing:.06em;
@@ -546,6 +547,7 @@ footer{border-top:1px solid var(--hair);background:#F7F4ED;padding:38px 0 46px;m
           <span>바우처 사용 기한 <b id="vUntil">12월 31일</b></span>
           <span class="dday" id="vDday">D-16</span>
         </p>
+        <p class="p-note" id="vCapNote" hidden>바우처는 상담 확정 건 기준 금액(최대 200,000원)으로 계산했습니다.</p>
 
         <a class="btn btn-ink" href="tel:01030015906">이 견적으로 상담 받기</a>
         <a class="palt" href="https://pf.kakao.com/_xgjLvX" target="_blank" rel="noopener">카카오톡 채널로 보내기</a>
@@ -680,7 +682,7 @@ footer{border-top:1px solid var(--hair);background:#F7F4ED;padding:38px 0 46px;m
       </div>
       <div class="gen-f"><label for="gUse">용도</label><input id="gUse" type="text" maxlength="12" placeholder="보컬"></div>
       <div class="gen-f"><label for="gName">성함(선택)</label><input id="gName" type="text" maxlength="10" placeholder="홍길동"></div>
-      <div class="gen-f"><label for="gVoucher">바우처(원)</label><input id="gVoucher" type="number" step="10000" min="0" value="100000"></div>
+      <div class="gen-f"><label for="gVoucher">바우처(원)</label><input id="gVoucher" type="number" step="10000" min="0" max="200000" value="100000"></div>
     </div>
     <div class="gen-url">
       <input id="gUrl" type="text" readonly aria-label="생성된 링크">
@@ -769,7 +771,10 @@ footer{border-top:1px solid var(--hair);background:#F7F4ED;padding:38px 0 46px;m
   var H = hIn ? Math.min(4000, Math.max(2000, Math.round(hIn / 10) * 10)) : P.HEIGHT;
   var useLabel = String(q.get("use") || "").trim().slice(0, 14);
   var whoName = String(q.get("name") || "").trim().slice(0, 10);
-  var voucher = q.has("voucher") ? Math.max(0, Math.round(numOf(q.get("voucher")) / 1000) * 1000) : 100000;
+  /* 바우처 상한 — 주소로 임의 금액을 넣어 최종가를 낮춰 찍는 것을 막는다 (2026-12-15 뮤즈 검수 반영) */
+  var MAX_VOUCHER = 200000;
+  var vAsked = q.has("voucher") ? Math.max(0, Math.round(numOf(q.get("voucher")) / 1000) * 1000) : 100000;
+  var voucher = Math.min(MAX_VOUCHER, vAsked);
 
   /* 이번 달 */
   var now = new Date();
@@ -837,6 +842,7 @@ footer{border-top:1px solid var(--hair);background:#F7F4ED;padding:38px 0 46px;m
     document.getElementById("pFinal").textContent = WON(p.final) + "원";
     document.getElementById("vUntil").textContent = untilText;
     document.getElementById("vDday").textContent = "D-" + dday;
+    document.getElementById("vCapNote").hidden = !(vAsked > MAX_VOUCHER);
     document.getElementById("mbarV").textContent = WON(p.final) + "원";
     document.getElementById("tMonth").textContent = monthName;
     document.getElementById("tAmt").textContent = WON(voucher) + "원";
@@ -1024,7 +1030,7 @@ footer{border-top:1px solid var(--hair);background:#F7F4ED;padding:38px 0 46px;m
     var g = document.getElementById("gGrade").value || "value";
     var use = document.getElementById("gUse").value.trim().slice(0, 14);
     var nm = document.getElementById("gName").value.trim().slice(0, 10);
-    var v = Math.max(0, Math.round(numOf(document.getElementById("gVoucher").value) / 1000) * 1000);
+    var v = Math.min(MAX_VOUCHER, Math.max(0, Math.round(numOf(document.getElementById("gVoucher").value) / 1000) * 1000));
     var u = new URL(location.href);
     u.search = "";
     u.hash = "";
