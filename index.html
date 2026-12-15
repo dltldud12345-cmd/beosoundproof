@@ -1215,6 +1215,10 @@ body.cg-locked{overflow:hidden}
     .grid-3,.gallery{grid-template-columns:1fr 1fr}
     .stats div{padding:22px 16px 24px}
     .feat-media img{max-height:380px}
+    /* 820px 안팎: 칩 4개가 왼쪽에만 붙어 오른쪽이 비던 줄 — 같은 폭 4칸으로 줄을 채웁니다 */
+    .chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:30px 0 26px}
+    .chip{display:inline-flex;align-items:center;justify-content:center;width:100%;min-height:46px;padding:10px 8px;border-radius:10px;font-size:13.5px;letter-spacing:-.01em}
+    .chip em{margin-left:5px;font-size:11.5px;opacity:.5}
   }
   @media (max-width:640px){
     body{font-size:16px;line-height:1.8}
@@ -1230,9 +1234,10 @@ body.cg-locked{overflow:hidden}
     .gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
     .grid-4{grid-template-columns:1fr}
     .shot .ph{aspect-ratio:4/3}
-    .chips{gap:6px;margin:28px 0 26px}
-    .chip{padding:8px 13px;font-size:13px}
-    .chip em{display:none}
+    /* 모바일: 4칸을 2×2로 — 좁은 폭에서 '해체 · 이전'이 잘리지 않고, 분류별 개수도 함께 보입니다 */
+    .chips{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:26px 0 24px}
+    .chip{min-height:44px;padding:9px 6px;font-size:13px}
+    .chip em{margin-left:5px;font-size:11px}
     .rev-grid{grid-template-columns:1fr}
     .stats{grid-template-columns:1fr;border-bottom:0}
     .stats div{border-left:0;border-top:1px solid var(--line);padding:18px 0}
