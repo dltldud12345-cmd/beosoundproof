@@ -1779,8 +1779,10 @@ function syncSpecSummary(est){
 }
 
 /* ---- 실시간 기본 정가 · 옵션 배지 · 등급 카드 상태 ---- */
+let lastEst = null;   // syncEstimate 가 계산한 마지막 견적 — 상담·결제 링크가 같은 금액을 씁니다
 function syncEstimate(){
   const est = estimate();
+  lastEst = est;
   const total = est.total;
   const won = `${fmt(total)}원`;
 
@@ -1929,7 +1931,68 @@ function syncCtaLinks(){
   const q = ctaQuoteNode();
   if (!q) return;
   q.href = 'quote.html?' + simQueryStr(sp);
+  syncDepositCta();
 }
+
+/* ---- 3D 구성 → 착수 계약금 결제 (2026-12-16 대표 지시) ----------------------
+   지금 고른 치수·등급·옵션·예상 금액을 그대로 주문서(checkout.html)로 넘깁니다.
+   · 주소   : 등급·규격·금액 — 주소만으로도 금액이 복원됩니다
+   · 저장소 : 옵션 이름·돌아갈 링크 (같은 탭, beo-checkout-link.js 가 키를 정합니다)
+   · 금액은 화면의 예상 견적과 같은 estimate().total — 1원도 어긋나지 않게.
+   · 상담 신청서(ctaQuote)와 같은 방식으로 노드를 기억해 쓰므로, 폰에서 링크 묶음이
+     옵션 패널로 옴겨졌다 돌아와도 주소가 그대로 남습니다. */
+const CHECKOUT_FROM = '3d';
+function depositChips(){
+  const a = pick(ARTBOARD, state.artboard), s = pick(SLAT, state.slat), f = pick(FLOOR, state.floor);
+  const d = DOORS.find(x => x.v === state.door) || DOORS[0];
+  const pos = state.slatPos === 'left' ? '좌측' : (state.slatPos === 'right' ? '우측' : '후면');
+  const win = pick(WINDOWS, state.window);
+  return [
+    `아트보드 ${a.label}${state.flame ? ' · 방염' : ''}`,
+    `라인타공 ${s.label} ${pos}${slatFaces() > 1 ? ' · 2면' : ''}`,
+    state.light === 'rail' ? '레일등' : (state.light === 'rail_u' ? '레일등 ㄷ자' : 'COB 매립등 2구'),
+    `마루 ${f.label}${state.floorvib ? ' · 방진' : ''}`,
+    `문 ${d.label} · ${state.hinge === 'right' ? '우경첩' : '좌경첩'}`,
+    (state.window === 'none' || !win) ? '' : `시창 ${win.isDouble ? '이중창 1,200' : win.label}`,
+    state.project === 'in' ? '천장 프로젝트창' : '',
+    state.ship && state.ship !== 'metro' ? `운송 ${(SHIP.find(x => x.v === state.ship) || {}).label || ''}` : ''
+  ].filter(Boolean).slice(0, 8);
+}
+function depositSpec(){
+  const est = lastEst || estimate();
+  return {
+    from: CHECKOUT_FROM,
+    tier: state.model,
+    w: state.w, d: state.d, h: PRICE_H,
+    total: est.total,
+    chips: depositChips(),
+    back: selfHref(simSpec())
+  };
+}
+let ctaDepositEls = {};
+function ctaDepositNode(id){
+  const live = document.getElementById(id);
+  if (live) ctaDepositEls[id] = live;
+  return ctaDepositEls[id] || null;
+}
+function syncDepositCta(){
+  if (!window.BEO_CHECKOUT) return;
+  const spec = depositSpec();
+  const href = window.BEO_CHECKOUT.FILE + '?' + window.BEO_CHECKOUT.query(spec);
+  ['ctaDeposit','ctaDepositModal'].forEach(id => {
+    const el = ctaDepositNode(id);
+    if (el) el.href = href;
+  });
+  const dep = document.getElementById('payDepTx');
+  if (dep) dep.textContent = fmt(window.BEO_CHECKOUT.depositOf(state.model)) + '원';
+}
+/* 버튼을 누르는 순간 옵션 이름·돌아갈 링크를 한 번만 저장합니다
+   (슬라이더를 끄는 동안 sessionStorage 를 계속 건드리지 않게) */
+document.addEventListener('click', e => {
+  const a = e.target && e.target.closest ? e.target.closest('#ctaDeposit, #ctaDepositModal') : null;
+  if (!a || !window.BEO_CHECKOUT) return;
+  window.BEO_CHECKOUT.save(depositSpec());
+}, true);
 /* 폰에서 링크 묶음이 옵션 패널로 옮겨졌다가 되돌아올 때마다 다시 맞춥니다
    (configurator-mobile.js 가 옮긴 뒤 'beo:footmoved' 를 보냅니다) */
 window.addEventListener('beo:footmoved', syncCtaLinks);

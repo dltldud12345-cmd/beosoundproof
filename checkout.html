@@ -236,27 +236,43 @@
   .bar button:active{background:var(--accent-d)}
   @media(min-width:900px){.bar{display:none}}
 
-  /* ---------- test pay overlay ---------- */
-  .ov{position:fixed;inset:0;z-index:80;display:none;background:rgba(10,12,13,.62);
-    -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);padding:16px;overflow:auto}
-  .ov.on{display:grid;place-items:center}
-  .ov-in{width:100%;max-width:420px;background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 40px 80px -40px rgba(0,0,0,.6)}
-  .ov-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line2);background:var(--paper)}
-  .ov-h b{font-size:14px}
-  .ov-h .b{font-size:10.5px;font-weight:800;color:var(--accent-d);background:var(--accent-t);border-radius:999px;padding:4px 9px}
-  .ov-h button{border:0;background:transparent;font-size:20px;line-height:1;color:var(--muted);padding:2px 4px}
-  .ov-body{padding:16px}
-  .ov-body .amt{text-align:center;padding:8px 0 14px;border-bottom:1px dashed var(--line)}
-  .ov-body .amt span{display:block;font-size:11.5px;font-weight:700;color:var(--muted)}
-  .ov-body .amt b{display:block;margin-top:4px;font-size:27px;font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
-  .ov-body .fld{margin-top:13px}
-  .ov-body .warns{margin-top:14px;background:#FFF7F3;border:1px solid #F3D9CE;border-radius:12px;padding:11px 12px;
-    font-size:11.5px;line-height:1.6;color:#8A3B25}
-  .ov-body .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
-  .ov-body .acts button{min-height:50px;border-radius:13px;font-size:14.5px;font-weight:800;border:1px solid transparent}
-  .ov-body .acts .no{background:#fff;border-color:var(--line);color:var(--ink2)}
-  .ov-body .acts .yes{background:var(--accent);color:#fff}
-  .ov-body .fine{margin-top:11px;font-size:10.5px;line-height:1.55;color:var(--muted);text-align:center}
+  /* ---------- 결제 연동 상태 띠 (테스트 채널일 때만) ---------- */
+  .pgbar{display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap;margin-top:12px;
+    border:1px solid #E6D6AE;background:#FBF3DE;border-radius:12px;padding:9px 12px;
+    font-size:11.5px;line-height:1.55;color:#7A5A16;font-weight:600}
+  .pgbar b{flex:0 0 auto;font-size:10.5px;font-weight:800;letter-spacing:.04em;color:#7A5A16;
+    background:#fff;border:1px solid #E6D6AE;border-radius:999px;padding:3px 8px}
+  html.live-pg .pgbar{display:none}
+
+  /* ---------- 선택한 사양 (3D·견적에서 그대로 넘어왔을 때) ---------- */
+  .spec{margin-top:14px;border:1px solid var(--line);border-radius:16px;background:var(--paper);padding:15px 14px}
+  .spec[hidden]{display:none}
+  .spec-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+  .spec-nm b{display:block;font-size:16.5px;letter-spacing:-.03em}
+  .spec-nm span{display:block;margin-top:3px;font-size:13px;font-weight:800;color:var(--ink2);font-variant-numeric:tabular-nums}
+  .spec-back{flex:0 0 auto;font-size:11.5px;font-weight:800;color:var(--accent-d);
+    text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
+  .spec-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:11px}
+  .spec-chips span{font-size:11px;font-weight:700;color:var(--ink2);background:#fff;
+    border:1px solid var(--line2);border-radius:999px;padding:5px 9px}
+  .spec-chips:empty{display:none}
+  .spec-money{margin-top:13px;border-top:1px dashed var(--line)}
+  .spec-money div{display:flex;align-items:baseline;justify-content:space-between;gap:10px;
+    padding:8px 0;border-bottom:1px solid var(--line2)}
+  .spec-money div:last-child{border-bottom:0}
+  .spec-money span{font-size:12px;font-weight:700;color:var(--muted)}
+  .spec-money b{font-size:14px;font-weight:800;font-variant-numeric:tabular-nums}
+  .spec-money div:first-child b{font-size:17px}
+  .spec-note{margin-top:11px;font-size:11.5px;line-height:1.62;color:var(--body)}
+  .spec-note b{color:var(--ink2)}
+  .spec-swap{margin-top:12px;width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;
+    background:#fff;font-size:12.5px;font-weight:800;color:var(--ink2)}
+  .spec-swap:hover{border-color:#CFC7B8}
+  @media(min-width:560px){.spec-swap{width:auto;min-width:180px;padding:0 18px}}
+  .pk[hidden]{display:none}
+
+  /* ---------- done · 테스트 결제 안내 ---------- */
+  .done .pgbar{margin-top:14px;text-align:left}
 
   /* ---------- done ---------- */
   .done{display:none;padding:8px 0 4px;scroll-margin-top:84px}
@@ -292,10 +308,12 @@
 <main class="co" id="top">
   <p class="crumbs"><a href="index.html">홈</a> · <a href="index.html#home-products">제품안내</a> · <b>맞춤 제작 착수 계약금</b></p>
 
+  <p class="pgbar" data-test-only><b>테스트 결제</b><span>지금은 결제 연동을 확인하는 단계입니다. 카드 승인·출금이 실제로 이루어지지 않습니다. (KG이니시스 테스트 채널 · INIpayTest)</span></p>
+
   <section class="intro">
     <p class="eyebrow">Contract Deposit · Order</p>
-    <h1>맞춤 제작 착수 계약금 <br>온라인 결제</h1>
-    <p class="lead">방음부스는 주문 후 실측과 사양 확정을 거쳐 제작하는 <b>맞춤 제작 상품</b>입니다. 아래에서 규격을 고르고 착수 계약금을 결제하시면 제작 일정이 확정됩니다. 회원가입 없이 비회원으로 주문하실 수 있습니다.</p>
+    <h1 id="introTitle">맞춤 제작 착수 계약금 <br>온라인 결제</h1>
+    <p class="lead" id="introLead">방음부스는 주문 후 실측과 사양 확정을 거쳐 제작하는 <b>맞춤 제작 상품</b>입니다. 아래에서 규격을 고르고 착수 계약금을 결제하시면 제작 일정이 확정됩니다. 회원가입 없이 비회원으로 주문하실 수 있습니다.</p>
     <ul class="facts">
       <li>비회원 주문</li>
       <li>부가세 포함 금액</li>
@@ -319,7 +337,24 @@
       <section class="card" aria-labelledby="h1p">
         <div class="card-h"><span class="n">01</span><h2 id="h1p">상품 선택</h2><span class="req">*</span></div>
         <p class="hint">규격별 <b>맞춤 제작 착수 계약금</b>입니다. 세부 치수와 옵션에 관계없이 계약금은 정액이며, 총액에서 계약금을 뺀 금액을 잔금으로 정산합니다.</p>
-        <div class="pk" role="radiogroup" aria-labelledby="h1p">
+
+        <!-- 3D · 간편견적에서 고른 사양이 넘어오면 이 카드가 먼저 보입니다 -->
+        <div class="spec" id="specBox" hidden>
+          <div class="spec-top">
+            <div class="spec-nm"><b id="specTier">슈퍼싱글</b><span id="specDim">—</span></div>
+            <a class="spec-back" id="specBack" href="configurator.html">사양 다시 보기</a>
+          </div>
+          <div class="spec-chips" id="specChips"></div>
+          <div class="spec-money">
+            <div><span>예상 총액 · 부가세 포함</span><b id="specTotal">—</b></div>
+            <div><span>지금 결제 · 착수 계약금</span><b id="specDep">—</b></div>
+            <div><span>잔금 (예상)</span><b id="specBal">—</b></div>
+          </div>
+          <p class="spec-note"><b id="specFromTx">3D 시뮬레이터</b>에서 고른 사양 그대로입니다. 방문 실측과 사양 확정 뒤 최종 견적서로 안내드리고, 결제하신 계약금은 총액에서 그대로 차감합니다.</p>
+          <button type="button" class="spec-swap" id="specSwap">다른 규격으로 변경</button>
+        </div>
+
+        <div class="pk" id="pkGrid" role="radiogroup" aria-labelledby="h1p">
           <label>
             <input type="radio" name="sku" value="ss" data-name="맞춤 제작 착수 계약금 · 슈퍼싱글" data-amt="1500000" data-spc="최소 규격 1,500 × 1,800mm 기준" checked>
             <span class="top"><span class="nm">슈퍼싱글</span><span class="tick"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg></span></span>
@@ -445,7 +480,8 @@
           <dl>
             <div><dt>주문 방식</dt><dd>비회원 주문</dd></div>
             <div><dt>이행 기간</dt><dd>결제일 기준 최대 21영업일</dd></div>
-            <div><dt>잔금</dt><dd>총액 − 계약금</dd></div>
+            <div id="mTotalRow" hidden><dt>예상 총액</dt><dd id="mTotal">—</dd></div>
+            <div><dt>잔금</dt><dd id="mBal">총액 − 계약금</dd></div>
           </dl>
           <button class="pay" type="button" data-pay>계약금 결제하기</button>
           <p class="msg" data-msg role="alert"></p>
@@ -484,7 +520,8 @@
         <dl>
           <div><dt>주문 방식</dt><dd>비회원 주문</dd></div>
           <div><dt>이행 기간</dt><dd>결제일 기준 최대 21영업일</dd></div>
-          <div><dt>잔금</dt><dd>총액 − 계약금</dd></div>
+          <div id="pTotalRow" hidden><dt>예상 총액</dt><dd id="pTotal">—</dd></div>
+          <div><dt>잔금</dt><dd id="pBal">총액 − 계약금</dd></div>
         </dl>
         <button class="pay" type="button" data-pay>계약금 결제하기</button>
         <p class="msg" data-msg role="alert"></p>
@@ -496,15 +533,17 @@
   <!-- 주문 완료 -->
   <section class="done" id="done" aria-live="polite">
     <div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg></div>
-    <h2>계약금 결제가 완료되었습니다</h2>
+    <h2 id="doneTitle">계약금 결제가 완료되었습니다</h2>
     <p class="no" id="doneNo">주문번호 BEO-00000000-0000</p>
-    <p class="lead">제작 일정이 확정되었습니다. 영업일 1일 안에 담당자가 연락드려 <b>방문 실측 일정</b>을 잡아 드립니다.</p>
+    <p class="lead" id="doneLead">제작 일정이 확정되었습니다. 영업일 1일 안에 담당자가 연락드려 <b>방문 실측 일정</b>을 잡아 드립니다.</p>
     <dl>
       <div><dt>상품</dt><dd id="doneName">맞춤 제작 착수 계약금 · 슈퍼싱글</dd></div>
+      <div id="doneSpecRow" hidden><dt>사양</dt><dd id="doneSpec">—</dd></div>
       <div><dt>결제 금액</dt><dd id="doneAmt">1,500,000원</dd></div>
       <div><dt>결제 수단</dt><dd>신용카드 (일시불)</dd></div>
       <div><dt>이행 기간</dt><dd>결제일 기준 최대 21영업일</dd></div>
     </dl>
+    <p class="pgbar" data-test-only><b>테스트 결제</b><span>테스트 채널로 진행한 결제입니다. 실제 카드 승인·출금은 없었고, 제작 일정도 확정되지 않았습니다.</span></p>
     <div class="acts">
       <a class="s1" href="tel:01030015906">전화 상담 010-3001-5906</a>
       <a class="s2" href="index.html">홈페이지로 돌아가기</a>
@@ -533,71 +572,44 @@
   <button type="button" data-pay>결제하기</button>
 </div>
 
-<!-- ============================================================
-     심사용 테스트 결제창
-     · 실제 카드 승인 없이 주문 완료 화면까지 흐름을 확인하는 창입니다.
-     · 실결제 연동 시 아래 PG 설정만 채우면 이 창 대신 결제대행사 창이 열립니다.
-     ============================================================ -->
-<div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="ovTitle">
-  <div class="ov-in">
-    <div class="ov-h">
-      <b id="ovTitle">신용카드 결제</b>
-      <span class="b" data-test-only>심사용 테스트</span>
-      <button type="button" id="ovClose" aria-label="닫기">×</button>
-    </div>
-    <div class="ov-body">
-      <div class="amt"><span>결제 금액</span><b id="ovAmt">1,500,000원</b></div>
-      <div class="fld">
-        <label class="lb" for="ovCard">카드사</label>
-        <select id="ovCard">
-          <option>KB국민카드</option><option>신한카드</option><option>삼성카드</option>
-          <option>현대카드</option><option>롯데카드</option><option>하나카드</option><option>우리카드</option>
-        </select>
-      </div>
-      <div class="fld">
-        <label class="lb" for="ovInst">할부</label>
-        <select id="ovInst"><option>일시불</option><option>2개월</option><option>3개월</option></select>
-      </div>
-      <div class="warns" data-test-only>이 화면은 결제 연동 전 <b>주문 흐름 확인용</b>입니다. 실제 카드 승인·출금은 이루어지지 않습니다.</div>
-      <div class="acts">
-        <button type="button" class="no" id="ovCancel">취소</button>
-        <button type="button" class="yes" id="ovOk">결제 승인</button>
-      </div>
-      <p class="fine">승인 시 주문번호가 발급되고 결제 완료 화면으로 이동합니다.</p>
-    </div>
-  </div>
-</div>
-
+<script src="assets/beo-checkout-link.js?v=20261216a"></script>
 <script src="assets/beo-biz.js?v=20261215a" defer></script>
 <script>
 (function(){
   "use strict";
 
   /* ============================================================
-     결제 연동 설정 — 이 객체 값만 바꾸면 실결제로 전환됩니다.
-     · provider: "easypay"  → 이지페이 결제창 (MID 발급 후)
-                 "portone"  → 포트원 V2 결제창 (채널키 발급 후)
-                 ""         → 심사용 테스트 결제창(현재)
+     포트원 V2 결제 설정 — 아래 mode 한 줄로 테스트 ↔ 실결제가 바뀝니다.
+     · mode:"test" → KG이니시스 테스트 채널(INIpayTest). 카드 승인·출금 없음 (지금)
+     · mode:"live" → KG이니시스 실결제 채널(MID MOI7315201). 실제 승인·출금
+     · storeId 는 테스트·실결제가 같은 스토어이고, 채널키만 다릅니다.
+     · 실결제 전환 순서(docs/payment.md): 포트원 콘솔 실연동 채널 저장 →
+       KG이니시스 전자계약 서명 → 소액 실결제 → 주문 금액 서버 재검증.
      ============================================================ */
-  var PG = {
-    provider: "",                       // "easypay" | "portone" | ""
-    mid: "",                            // 이지페이 가맹점 ID (예: "BEO0001")
-    easypayScript: "",                  // 이지페이 결제 스크립트 주소 (예: https://pg.easypay.co.kr/...js)
-    portoneStoreId: "",                 // 포트원 storeId
-    portoneChannelKey: "",              // 포트원 채널키(이지페이 채널)
-    portoneSdk: "https://cdn.portone.io/v2/browser-sdk.js"
+  var PORTONE = {
+    mode: "test",
+    storeId: "store-53adf131-6bdd-48e9-b4c9-7678dbed1ba5",
+    sdk: "https://cdn.portone.io/v2/browser-sdk.js",
+    channel: {
+      test: {
+        key: "channel-key-c928b2b5-74df-44f2-8d4e-a5a2e0fb4f55",
+        name: "KG이니시스 테스트 · INIpayTest"
+      },
+      live: {
+        key: "channel-key-49a037e1-b158-4eb3-8607-1c65767f4a15",
+        name: "KG이니시스 이니페이 · MOI7315201"
+      }
+    }
   };
+  var PA = PORTONE.channel[PORTONE.mode] || PORTONE.channel.test;
+  var IS_TEST = PORTONE.mode !== "live";
+  var PAY_READY = !!(PORTONE.storeId && PA.key);
 
   /* 이행 기간 — 약관·회신 문안과 같은 값을 씁니다 */
   var LEAD_DAYS = 21;                   // 결제일 기준 최대 영업일
 
-  /* 실결제(PG.provider 지정)가 연결되면 심사용 테스트 표기·경고 배너를 화면에서 자동 제거합니다. */
-  var PG_LIVE = !!(PG.provider && String(PG.provider).trim());
-  var PG_READY = PG_LIVE && (
-    (PG.provider === "easypay" && !!(PG.mid && PG.easypayScript)) ||
-    (PG.provider === "portone" && !!(PG.portoneStoreId && PG.portoneChannelKey))
-  );
-  if (PG_LIVE) {
+  /* 실결제(live)로 바뀌면 테스트 표기·안내 띠를 화면에서 자동 제거합니다. */
+  if (!IS_TEST) {
     document.querySelectorAll("[data-test-only]").forEach(function(el){ el.remove(); });
     document.documentElement.classList.add("live-pg");
   }
@@ -608,7 +620,110 @@
   function esc(v){ return String(v == null ? "" : v).replace(/[&<>"']/g, function(c){
     return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
 
-  var state = { sku: "ss", name: "맞춤 제작 착수 계약금 · 슈퍼싱글", spc: "최소 규격 1,500 × 1,800mm 기준", amt: 1500000, busy: false };
+  var state = { sku: "ss", name: "맞춤 제작 착수 계약금 · 슈퍼싱글", spc: "최소 규격 1,500 × 1,800mm 기준", amt: 1500000, spec: null, busy: false };
+
+  /* ============================================================
+     3D · 간편견적에서 넘어온 사양 읽기
+     · 주소  ?from=3d|quote|offer & tier=ss|ssp|db & w= & d= & h= & total= & dep=
+     · 저장  sessionStorage 'beo_checkout_spec_v1' (옵션 이름·돌아갈 링크)
+       3시간이 지난 저장값은 쓰지 않습니다(다른 날 옛 구성이 뜨지 않게).
+     · 금액(total)이 없으면 일반 주문서(세 가지 규격)로 그대로 보입니다.
+     ============================================================ */
+  var LINK = window.BEO_CHECKOUT || null;
+  var TIERS = {
+    ss:  { name: "슈퍼싱글", sku: "ss", dep: 1500000 },
+    ssp: { name: "슈퍼싱글 플러스", sku: "ssp", dep: 2000000 },
+    db:  { name: "더블", sku: "db", dep: 2500000 }
+  };
+  var FROM_TX = { "3d": "3D 시뮬레이터", quote: "간편 견적", offer: "맞춤 견적 제안" };
+
+  function readSpec(){
+    var q = null;
+    try { q = new URLSearchParams(location.search); } catch(e){ q = null; }
+    var data = null;
+    if (LINK && LINK.KEY){
+      try {
+        var raw = sessionStorage.getItem(LINK.KEY);
+        if (raw){
+          var p = JSON.parse(raw);
+          if (p && p.ts && (Date.now() - p.ts) < LINK.TTL && TIERS[p.tier]) data = p;
+        }
+      } catch(e){ data = null; }
+    }
+    if (q && (q.get("from") || q.get("tier"))){
+      data = data || {};
+      var t = q.get("tier");
+      if (TIERS[t]) data.tier = t;
+      if (q.get("from")) data.from = q.get("from");
+      ["w","d","h","total","dep"].forEach(function(k){
+        var n = Number(q.get(k));
+        if (n > 0) data[k] = Math.round(n);
+      });
+    }
+    if (!data || !TIERS[data.tier]) return null;
+    if (!(Number(data.total) > 0)) return null;
+    data.dep = Number(data.dep) > 0 ? Number(data.dep) : TIERS[data.tier].dep;
+    data.total = Math.round(Number(data.total));
+    data.balance = Math.max(0, data.total - data.dep);
+    data.chips = Array.isArray(data.chips) ? data.chips.slice(0, 8) : [];
+    return data;
+  }
+  state.spec = readSpec();
+
+  function dimText(w, d, h){
+    var t = won(w) + " × " + won(d);
+    if (h) t += " × " + won(h);
+    return t + " mm";
+  }
+
+  /* 예상 총액 · 잔금 줄 — 사양에서 넘어온 금액이 있을 때만 켭니다 */
+  function setTotals(total, amt, on){
+    ["p","m"].forEach(function(k){
+      var row = $(k + "TotalRow");
+      if (row) row.hidden = !on;
+      if (!on) return;
+      if ($(k + "Total")) $(k + "Total").textContent = won(total) + "원";
+      if ($(k + "Bal")) $(k + "Bal").textContent = won(Math.max(0, total - amt)) + "원 (예상)";
+    });
+    if (!on){
+      if ($("pBal")) $("pBal").textContent = "총액 − 계약금";
+      if ($("mBal")) $("mBal").textContent = "총액 − 계약금";
+    }
+  }
+
+  /* 넘어온 사양을 화면에 붙입니다 — 등급 라디오·규격 카드·머리글까지 같은 값으로 */
+  function applySpec(){
+    var s = state.spec;
+    if (!s) return;
+    var tier = TIERS[s.tier];
+    document.body.classList.add("has-spec");
+
+    if ($("specBox")) $("specBox").hidden = false;
+    if ($("specTier")) $("specTier").textContent = tier.name;
+    if ($("specDim")) $("specDim").textContent = dimText(s.w, s.d, s.h);
+    if ($("specChips")) $("specChips").innerHTML = s.chips.map(function(t){ return "<span>" + esc(t) + "</span>"; }).join("");
+    if ($("specTotal")) $("specTotal").textContent = won(s.total) + "원";
+    if ($("specDep")) $("specDep").textContent = won(s.dep) + "원";
+    if ($("specBal")) $("specBal").textContent = won(s.balance) + "원";
+    if ($("specFromTx")) $("specFromTx").textContent = FROM_TX[s.from] || FROM_TX["3d"];
+
+    var back = $("specBack");
+    if (back){
+      back.href = s.back || (s.from === "quote" ? "quote.html" : (s.from === "offer" ? "offer-beta.html" : "configurator.html"));
+      back.textContent = (s.from === "quote") ? "견적 페이지로"
+        : (s.from === "offer" ? "제안 페이지로" : "3D에서 다시 보기");
+    }
+
+    /* 규격 세 가지 카드는 접어 두고, '다른 규격으로 변경'으로만 펼칩니다 */
+    if ($("pkGrid")) $("pkGrid").hidden = true;
+
+    var r = document.querySelector('input[name="sku"][value="' + s.tier + '"]');
+    if (r) r.checked = true;
+
+    if ($("introTitle")) $("introTitle").innerHTML = "이 사양 그대로, <br>착수 계약금만 결제";
+    if ($("introLead")) $("introLead").innerHTML = (FROM_TX[s.from] || FROM_TX["3d"]) +
+      "에서 고르신 <b>" + tier.name + " " + dimText(s.w, s.d, s.h) + "</b> 구성을 그대로 가져왔습니다. 주문자 정보 세 칸을 적고 결제하시면 됩니다.";
+  }
 
   /* ---------- 상품 선택 ---------- */
   function syncSku(){
@@ -619,6 +734,14 @@
     state.spc = r.dataset.spc;
     state.amt = Number(r.dataset.amt) || 0;
     var label = state.name.replace("맞춤 제작 착수 계약금 · ", "");
+    /* 넘어온 사양과 같은 등급이면 규격·금액은 그 사양 그대로, 다른 등급을 고르면 '실측 후 확정' */
+    var s = state.spec;
+    if (s && s.tier === r.value){
+      state.spc = dimText(s.w, s.d, s.h);
+      setTotals(s.total, state.amt, true);
+    } else if (s){
+      setTotals(0, state.amt, false);
+    }
     ["pName","mName","doneName"].forEach(function(id){ if ($(id)) $(id).textContent = state.name; });
     ["pSpc","mSpc"].forEach(function(id){ if ($(id)) $(id).textContent = state.spc; });
     ["pWon","mWon"].forEach(function(id){
@@ -626,7 +749,6 @@
       $(id).innerHTML = won(state.amt) + "<small>원</small>";
     });
     if ($("barWon")) $("barWon").textContent = won(state.amt) + "원";
-    if ($("ovAmt")) $("ovAmt").textContent = won(state.amt) + "원";
     document.querySelectorAll(".sum [data-pay]").forEach(function(b){
       b.textContent = label + " 계약금 결제";
     });
@@ -704,67 +826,52 @@
       orderId: orderId(),
       orderName: state.name,
       amount: state.amt,
+      spec: state.spec ? {
+        from: state.spec.from, tier: state.spec.tier,
+        w: state.spec.w, d: state.spec.d, h: state.spec.h, total: state.spec.total
+      } : null,
       buyer: { name: $("name").value.trim(), tel: $("tel").value.trim(), email: $("email").value.trim() },
       area: $("area").value, addr: $("addr").value.trim(), memo: $("memo").value.trim()
     };
 
-    /* 실결제 설정이 덜 채워진 상태에서는 가짜 승인 창을 열지 않는다 */
-    if (PG_LIVE && !PG_READY) {
+    if (!PAY_READY) {
       showMsg("결제 설정을 확인하고 있습니다. 잠시 후 다시 시도하시거나 전화 상담으로 도와드리겠습니다.");
       return;
     }
 
-    /* --- ① 이지페이 결제창 (MID 발급 후) --- */
-    if (PG.provider === "easypay" && PG.mid && PG.easypayScript) {
-      loadScript(PG.easypayScript).then(function(){
-        if (window.easypay && typeof window.easypay.paypopup === "function") {
-          window.easypay.paypopup({
-            mid: PG.mid,
-            orderid: payload.orderId,
-            goodsname: payload.orderName,
-            amt: payload.amount,
-            buyer_name: payload.buyer.name,
-            buyer_tel: payload.buyer.tel,
-            buyer_email: payload.buyer.email,
-            paymethod: "CARD"
-          });
-        } else {
-          showMsg("결제 모듈을 불러오지 못했습니다. 잠시 후 다시 시도하시거나 전화 상담으로 도와드리겠습니다.");
-        }
-      }).catch(function(){
-        showMsg("결제 모듈을 불러오지 못했습니다. 잠시 후 다시 시도하시거나 전화 상담으로 도와드리겠습니다.");
-      });
-      return;
-    }
+    /* --- 포트원 V2 결제창 — 테스트 채널(INIpayTest) 또는 실결제 채널 --- */
+    var btns = [].slice.call(document.querySelectorAll("[data-pay]"));
+    state.busy = true;
+    btns.forEach(function(b){ b.disabled = true; });
+    function unlock(){ state.busy = false; btns.forEach(function(b){ b.disabled = false; }); }
 
-    /* --- ② 포트원 V2 결제창 (채널키 발급 후) --- */
-    if (PG.provider === "portone" && PG.portoneStoreId && PG.portoneChannelKey) {
-      loadScript(PG.portoneSdk).then(function(){
-        if (!window.PortOne) {
-          showMsg("결제 모듈을 불러오지 못했습니다. 잠시 후 다시 시도하시거나 전화 상담으로 도와드리겠습니다.");
-          return;
+    loadScript(PORTONE.sdk).then(function(){
+      if (!window.PortOne) throw new Error("sdk");
+      return window.PortOne.requestPayment({
+        storeId: PORTONE.storeId,
+        channelKey: PA.key,
+        paymentId: payload.orderId,
+        orderName: payload.orderName,
+        totalAmount: payload.amount,
+        currency: "KRW",
+        payMethod: "CARD",
+        customer: {
+          fullName: payload.buyer.name,
+          phoneNumber: payload.buyer.tel,
+          email: payload.buyer.email || undefined
         }
-        window.PortOne.requestPayment({
-          storeId: PG.portoneStoreId,
-          channelKey: PG.portoneChannelKey,
-          paymentId: payload.orderId,
-          orderName: payload.orderName,
-          totalAmount: payload.amount,
-          currency: "KRW",
-          payMethod: "CARD",
-          customer: { fullName: payload.buyer.name, phoneNumber: payload.buyer.tel, email: payload.buyer.email }
-        }).then(function(r){
-          if (r && r.code) { showMsg("결제가 취소되었거나 승인되지 않았습니다. (" + r.code + ")"); return; }
-          finish(payload);
-        }).catch(function(){ showMsg("결제창을 여는 중 문제가 생겼습니다. 전화 상담으로 도와드리겠습니다."); });
-      }).catch(function(){
-        showMsg("결제 모듈을 불러오지 못했습니다. 잠시 후 다시 시도하시거나 전화 상담으로 도와드리겠습니다.");
       });
-      return;
-    }
-
-    /* --- ③ 심사용 테스트 결제창 --- */
-    openTestWindow(payload);
+    }).then(function(r){
+      unlock();
+      if (r && r.code){
+        showMsg("결제가 취소되었거나 승인되지 않았습니다." + (r.message ? " (" + r.message + ")" : ""));
+        return;
+      }
+      finish(payload);
+    }).catch(function(){
+      unlock();
+      showMsg("결제창을 여는 중 문제가 생겼습니다. 잠시 후 다시 시도하시거나 전화 상담으로 도와드리겠습니다.");
+    });
   }
 
   function loadScript(src){
@@ -777,24 +884,23 @@
     });
   }
 
-  var pending = null;
-  function openTestWindow(payload){
-    pending = payload;
-    $("ovAmt").textContent = won(payload.amount) + "원";
-    $("ov").classList.add("on");
-    document.body.style.overflow = "hidden";
-    var b = $("ovOk"); if (b) b.focus({preventScroll:true});
-  }
-  function closeTestWindow(){
-    $("ov").classList.remove("on");
-    document.body.style.overflow = "";
-  }
   function finish(payload){
-    closeTestWindow();
     var d = $("done");
     $("doneNo").textContent = "주문번호 " + payload.orderId;
     $("doneName").textContent = payload.orderName;
     $("doneAmt").textContent = won(payload.amount) + "원";
+    /* 넘어온 사양이 있으면 완료 화면에도 규격을 남깁니다 */
+    if (payload.spec && payload.spec.w && payload.spec.d){
+      var row = $("doneSpecRow"), el = $("doneSpec");
+      if (row) row.hidden = false;
+      if (el) el.textContent = TIERS[payload.spec.tier].name + " " +
+        dimText(payload.spec.w, payload.spec.d, payload.spec.h);
+    }
+    /* 테스트 결제에서는 '일정 확정'을 말하지 않습니다 */
+    if (IS_TEST){
+      if ($("doneTitle")) $("doneTitle").textContent = "테스트 결제가 완료되었습니다";
+      if ($("doneLead")) $("doneLead").innerHTML = "결제 흐름을 확인한 <b>테스트 결제</b>입니다. 실제 카드 승인·출금은 없었고, 제작 일정도 확정되지 않았습니다.";
+    }
     document.querySelectorAll("[data-pay]").forEach(function(b){ b.disabled = true; });
     if ($("bar")) $("bar").classList.remove("on");
     if (d) {
@@ -802,22 +908,23 @@
       document.querySelector(".co").classList.add("is-done");
       d.scrollIntoView({behavior:"smooth", block:"start"});
     }
-    if (window.gtag) gtag("event", "purchase", { transaction_id: payload.orderId, value: payload.amount, currency: "KRW", items: [{ item_name: payload.orderName }] });
+    /* GA 구매 이벤트는 실결제에서만 — 테스트 결제가 매출로 잡히지 않게 */
+    if (!IS_TEST && window.gtag) gtag("event", "purchase", { transaction_id: payload.orderId, value: payload.amount, currency: "KRW", items: [{ item_name: payload.orderName }] });
   }
 
   document.querySelectorAll("[data-pay]").forEach(function(b){
     b.addEventListener("click", startPay);
   });
-  if ($("ovOk")) $("ovOk").addEventListener("click", function(){
-    if (!pending) return;
-    state.busy = true;
-    var p = pending;
-    setTimeout(function(){ state.busy = false; finish(p); }, 420);
+
+  /* ---------- 규격 선택 접기/펄치기 (사양이 넘어왔을 때) ---------- */
+  var swapBtn = $("specSwap");
+  if (swapBtn) swapBtn.addEventListener("click", function(){
+    var grid = $("pkGrid");
+    if (!grid) return;
+    grid.hidden = !grid.hidden;
+    swapBtn.textContent = grid.hidden ? "다른 규격으로 변경" : "규격 선택 접기";
+    if (!grid.hidden) grid.scrollIntoView({behavior:"smooth", block:"nearest"});
   });
-  if ($("ovCancel")) $("ovCancel").addEventListener("click", function(){ closeTestWindow(); });
-  if ($("ovClose")) $("ovClose").addEventListener("click", function(){ closeTestWindow(); });
-  $("ov").addEventListener("click", function(e){ if (e.target === $("ov")) closeTestWindow(); });
-  document.addEventListener("keydown", function(e){ if (e.key === "Escape" && $("ov").classList.contains("on")) closeTestWindow(); });
 
   /* ---------- 하단 결제바 (모바일) ---------- */
   var bar = $("bar");
@@ -840,6 +947,8 @@
   }, true);
 
   syncSku();
+  applySpec();
+  if (state.spec) syncSku();
   barSync();
 })();
 </script>

@@ -211,6 +211,9 @@ h1 em{font-style:normal}
   border:1px solid var(--hair);border-radius:var(--r);background:transparent;
 }
 .price .palt:hover{border-color:rgba(16,19,21,.4)}
+/* 이 견적 그대로 착수 계약금 결제 — 상담 버튼 아래 보조 동작 (2026-12-16) */
+.price .palt-dep{border-style:dashed;color:var(--ink);font-weight:800}
+.price .palt-dep:hover{border-style:solid;background:var(--cream)}
 .p-foot{margin:14px 0 0;font-size:11px;line-height:1.6;color:var(--muted);text-align:center}
 
 /* ---------------- trust strip ---------------- */
@@ -563,6 +566,7 @@ footer{border-top:1px solid var(--hair);background:#F7F4ED;padding:38px 0 46px;m
 
         <a class="btn btn-ink" href="tel:01030015906">이 견적으로 상담 받기</a>
         <a class="palt" href="https://pf.kakao.com/_xgjLvX" target="_blank" rel="noopener">카카오톡 채널로 보내기</a>
+        <a class="palt palt-dep" id="ctaDeposit" href="checkout.html">이 견적 그대로 착수 계약금 결제</a>
         <p class="p-foot">표시 금액은 부가세 포함 기본 정가입니다.<br>사다리차·바닥 방진·특수 치수 같은 현장 조건만 상담에서 확정합니다.</p>
       </aside>
     </div>
@@ -753,6 +757,7 @@ footer{border-top:1px solid var(--hair);background:#F7F4ED;padding:38px 0 46px;m
 </div>
 
 <script src="assets/ps-pricing.js?v=20261215a"></script>
+<script src="assets/beo-checkout-link.js?v=20261216a"></script>
 <script src="assets/beo-biz.js?v=20261215a"></script>
 <script>
 /* ==========================================================================
@@ -852,6 +857,32 @@ footer{border-top:1px solid var(--hair);background:#F7F4ED;padding:38px 0 46px;m
     chips.appendChild(chip("바닥", area.toFixed(2) + " ㎡", true));
   }
 
+  /* 맞춤 견적 → 착수 계약금 결제 (2026-12-16 대표 지시)
+     지금 고른 안의 등급·규격·최종 금액(바우처 반영)을 그대로 주문서
+     (checkout.html)로 넘깁니다. 금액은 화면에 적힌 p.final 과 같은 값
+     (바우처 0원 정가 모드에서는 p.final = p.total). */
+  var TIER_OF = { value: "ss", standard: "ssp", premium: "db" };
+  function depositSpec(p){
+    if (!p) return null;
+    var list = [p.grade + " " + WON(p.w) + " × " + WON(p.d) + "mm"];
+    if (useLabel) list.push(useLabel + " 용도");
+    if (p.vApplied) list.push(monthName + " 바우처 −" + WON(voucher) + "원");
+    return { from: "offer", tier: TIER_OF[current] || "ss", w: p.w, d: p.d, h: p.h,
+             total: p.final, chips: list, back: location.pathname + location.search };
+  }
+  function syncDepositCta(p){
+    var a = document.getElementById("ctaDeposit");
+    if (!a || !window.BEO_CHECKOUT) return;
+    var s = depositSpec(p);
+    if (s) a.href = window.BEO_CHECKOUT.FILE + "?" + window.BEO_CHECKOUT.query(s);
+  }
+  document.addEventListener("click", function(e){
+    var a = e.target && e.target.closest ? e.target.closest("#ctaDeposit") : null;
+    if (!a || !window.BEO_CHECKOUT) return;
+    var s = depositSpec(results[current]);
+    if (s) window.BEO_CHECKOUT.save(s);
+  }, true);
+
   function renderHero() {
     var p = results[current];
     document.getElementById("ebTail").textContent = whoName ? whoName + "님 맞춤 견적" : "맞춤 견적 제안";
@@ -891,6 +922,7 @@ footer{border-top:1px solid var(--hair);background:#F7F4ED;padding:38px 0 46px;m
       "로 문의 주셨습니다. " + (p.wClamped || p.dClamped ? "최소 제작 규격에 맞춰 <b>" + WON(p.w) + " × " + WON(p.d) + "mm</b>로 계산했고, " : "치수를 50mm 단위까지 그대로 넣어 ") +
       (hasVou ? "이번 달 맞춤 바우처를 얹었습니다." : "부가세 포함 정가로 계산했습니다.");
     buildGrades();
+    syncDepositCta(p);
     render3D(p);
     renderPlan(p);
     if (window.__offerAdmin) renderGen();

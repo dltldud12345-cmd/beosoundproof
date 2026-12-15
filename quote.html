@@ -493,6 +493,14 @@
     font-size:16.5px;font-weight:800;letter-spacing:-.01em;box-shadow:0 12px 24px -14px rgba(46,156,134,.9)}
   .submit:active{transform:translateY(1px);background:var(--accent-d)}
   .submit[disabled]{background:#B9C7C2;box-shadow:none}
+  /* 착수 계약금 결제 연결 — 고른 사양 그대로 주문서로 (2026-12-16) */
+  .checkout-link{display:grid;gap:3px;margin-top:10px;padding:13px 16px 14px;border-radius:15px;
+    border:1px solid var(--line);background:#fff;text-align:center;transition:border-color .18s,background .18s}
+  .checkout-link[hidden]{display:none}
+  .checkout-link b{font-size:14px;font-weight:800;letter-spacing:-.02em;color:var(--ink2)}
+  .checkout-link b::after{content:" →";color:var(--accent-d)}
+  .checkout-link span{font-size:11.5px;font-weight:700;color:var(--muted)}
+  .checkout-link:hover{border-color:var(--accent);background:var(--accent-t)}
   .msg{margin-top:10px;font-size:13px;font-weight:700;text-align:center;line-height:1.5}
   .msg.err{color:var(--warn)}
   .msg.ok{color:var(--accent-d)}
@@ -1176,6 +1184,10 @@
     </section>
 
     <button class="submit" type="submit" id="submit">견적 신청하기</button>
+    <a class="checkout-link" id="cta-checkout" href="checkout.html" hidden>
+      <b>이 사양으로 착수 계약금 결제</b>
+      <span>규격별 정액 · 부가세 포함 · 결제 후 방문 실측 → 잔금 정산</span>
+    </a>
     <p class="msg" id="msg" aria-live="polite" hidden></p>
     <p class="hint" style="text-align:center;margin-top:10px">접수 후 대표님이 직접 확인하고 연락드립니다. 급하시면 <a href="tel:01030015906" style="color:var(--accent-d);font-weight:800;white-space:nowrap">010-3001-5906</a>으로 전화 주시거나 <a href="https://pf.kakao.com/_xgjLvX" target="_blank" rel="noopener" style="color:var(--accent-d);font-weight:800;white-space:nowrap">카카오톡 채널</a>로 문의하셔도 됩니다.</p>
   </form>
@@ -2651,6 +2663,7 @@
   render();
 })();
 </script>
+<script src="assets/beo-checkout-link.js?v=20261216a"></script>
 <script src="assets/beo-biz.js?v=20261215a" defer></script>
 <script src="assets/atelier-sub.js?v=20261202b" defer></script>
 <script>
@@ -2816,6 +2829,100 @@
     line.push("3D에서 고른 사양 그대로 접수");
     memo.value = line.filter(Boolean).join(" · ");
   }
+})();
+</script>
+<script>
+/* ==========================================================================
+   간편 견적 → 착수 계약금 결제 (2026-12-16 대표 지시)
+   --------------------------------------------------------------------------
+   고른 등급·규격·마감·옵션·운송 구간을 그대로 주문서(checkout.html)로 넘깁니다.
+   · 금액은 화면에 적힌 최종 합계(#bp-total)를 그대로 읽어 1원도 다르지 않게
+     씁니다. 계산식은 위 정가 미리보기 엔진 한 곳에서만 돕니다.
+   · 등급·규격을 아직 고르지 않았으면 버튼을 감춥니다(잘못된 금액으로 넘기지 않게).
+   ========================================================================== */
+(function(){
+  "use strict";
+  var form = document.getElementById("q-form");
+  var cta = document.getElementById("cta-checkout");
+  var LINK = window.BEO_CHECKOUT;
+  var PS = window.PSPricing;
+  if (!form || !cta || !LINK || !PS) return;
+
+  var GRADE2KEY = { ss: "value", ssp: "standard", double: "premium" };
+  var TIER = { ss: "ss", ssp: "ssp", double: "db" };
+  var PRESET = {
+    "1500x1800": [1500, 1800], "2000x2000": [2000, 2000], "2200x2400": [2200, 2400],
+    "2400x3000": [2400, 3000], "3000x3000": [3000, 3000], "4000x4000": [4000, 4000]
+  };
+  var MAXD = PS.MAX_DIM || 4000;
+
+  function val(name){
+    var el = form.querySelector('input[name="' + name + '"]:checked');
+    return el ? el.value : "";
+  }
+  function vals(name){
+    return [].map.call(form.querySelectorAll('input[name="' + name + '"]:checked'),
+      function(el){ return el.value; });
+  }
+  function num(v){ return Number(String(v == null ? "" : v).replace(/[^0-9]/g, "")) || 0; }
+  function grade(){ var g = val("grade"); return GRADE2KEY[g] ? g : ""; }
+
+  function dims(){
+    var g = grade(); if (!g) return null;
+    var min = PS.GRADES[GRADE2KEY[g]].min;
+    var key = val("size"); if (!key) return null;
+    if (key === "custom"){
+      var cw = document.getElementById("cw"), cd = document.getElementById("cd");
+      var w = num(cw && cw.value), d = num(cd && cd.value);
+      if (!w || !d) return null;
+      return { w: Math.min(MAXD, Math.max(min.w, w)), d: Math.min(MAXD, Math.max(min.d, d)) };
+    }
+    var p = PRESET[key]; if (!p) return null;
+    return { w: Math.max(min.w, p[0]), d: Math.max(min.d, p[1]) };
+  }
+  function total(){
+    var el = document.getElementById("bp-total");
+    return el ? num(el.textContent) : 0;
+  }
+  /* 주문서 카드와 같은 말로 옵션을 추립니다(주소에는 등급·규격·금액만, 이 목록은 같은 탭 저장) */
+  function chips(dim){
+    var out = ["규격 " + dim.w.toLocaleString("ko-KR") + " × " + dim.d.toLocaleString("ko-KR") + "mm"];
+    var combo = val("combo"); if (combo && combo !== "직접 고르기") out.push("스타일 " + combo);
+    var board = val("board"); if (board && board !== "상담 후 결정") out.push("아트보드 " + board);
+    var slat = val("slat"); if (slat) out.push("라인타공 " + slat);
+    var light = val("light"); if (light && light !== "상담 후 결정") out.push(light);
+    var win = vals("win");
+    win.forEach(function(v){ out.push(v.replace(/\s*\(.*\)$/, "")); });
+    vals("opt").forEach(function(v){ out.push(v.replace(/\s*\(.*\)$/, "")); });
+    if (vals("fire").length) out.push("방염 자재");
+    if (vals("vib").length) out.push("바닥 방진·고출력");
+    if (vals("slat2").length) out.push("라인타공 추가 1면");
+    var region = val("region"); if (region) out.push("운송 " + region);
+    return out.slice(0, 8);
+  }
+  function spec(){
+    var g = grade(), dim = dims(), t = total();
+    if (!g || !dim || !t) return null;
+    return { from: "quote", tier: TIER[g], w: dim.w, d: dim.d, total: t, chips: chips(dim), back: "quote.html" };
+  }
+  function sync(){
+    var s = spec();
+    if (!s){ cta.hidden = true; return; }
+    cta.hidden = false;
+    cta.href = LINK.FILE + "?" + LINK.query(s);
+  }
+  /* 정가 미리보기 엔진이 먼저 그리고 난 다음에 읽도록 한 프레임 뒤에 맞춥니다 */
+  function later(){ requestAnimationFrame(sync); }
+  form.addEventListener("change", later);
+  form.addEventListener("input", later);
+  window.addEventListener("load", later);
+  document.addEventListener("click", function(e){
+    var b = e.target && e.target.closest ? e.target.closest("#cta-checkout") : null;
+    if (!b) return;
+    var s = spec();
+    if (s) LINK.save(s);      /* 옵션 이름·돌아갈 링크까지 함께 */
+  }, true);
+  sync();
 })();
 </script>
 </body>

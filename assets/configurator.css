@@ -642,8 +642,9 @@ input[type="range"]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;b
   box-shadow:0 -14px 30px -26px rgba(20,23,26,.5);
 }
 .pf-row{display:flex;align-items:center;gap:12px}
-/* 원클릭 연동 — 지금 3D 조합을 상담 신청서로 그대로 넘김 */
-.pf-links{display:flex;gap:6px}
+/* 원클릭 연동 — 지금 3D 조합을 상담 신청서·착수 계약금 결제로 그대로 넘김
+   3개를 한 줄에 밀어 넣으면 글자가 잘려(2026-12-16 확인) 결제 링크는 자기 줄을 씁니다. */
+.pf-links{display:flex;flex-wrap:wrap;gap:6px}
 .pf-link{
   flex:1 1 0;display:inline-flex;align-items:center;justify-content:center;gap:5px;
   padding:7px 8px;border-radius:9px;border:1px solid var(--line);background:#fff;
@@ -653,6 +654,8 @@ input[type="range"]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;b
 .pf-link svg{width:12.5px;height:12.5px;flex:none;color:var(--accent-dark)}
 .pf-link:hover{border-color:var(--ink);color:var(--ink);background:var(--cream)}
 .pf-link:active{transform:translateY(1px)}
+/* 착수 계약금 결제 — 자기 줄 전체, 테두리로 한 단계 눈에 띄게 */
+.pf-link.pf-deposit{flex:1 1 100%;border-color:#CFC7B8;color:var(--ink);font-weight:800}
 .pf-price{min-width:0;flex:none;white-space:nowrap}
 .pf-price span{display:block;font-size:9.5px;font-weight:800;letter-spacing:.1em;color:var(--muted)}
 .pf-price b{display:block;font-size:14px;font-weight:800;letter-spacing:-.035em;margin-top:1px;white-space:nowrap}
@@ -695,6 +698,16 @@ input[type="range"]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;b
 .modal-acts .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .modal-acts .btn{width:100%;padding:13px 16px}
 .modal-tip{margin-top:10px;font-size:10.5px;color:var(--muted);line-height:1.6}
+/* 견적 창 안 — '이 사양으로 착수 계약금 결제' (2026-12-16) */
+.modal-pay{
+  display:grid;gap:2px;margin-top:16px;padding:13px 15px 14px;border-radius:13px;
+  background:var(--ink);color:#fff;transition:background .18s var(--ease);
+}
+.modal-pay:hover{background:#0C0F11}
+.modal-pay .mp-k{font-size:9.5px;font-weight:800;letter-spacing:.16em;color:#8CDFCB}
+.modal-pay b{font-size:14px;font-weight:800;letter-spacing:-.02em}
+.modal-pay .mp-s{font-size:10.5px;font-weight:600;color:rgba(255,255,255,.66);line-height:1.5}
+.modal-pay .mp-s em{font-style:normal;color:#8CDFCB;font-weight:800}
 .toast{
   position:fixed;left:50%;bottom:26px;transform:translate(-50%,14px);z-index:200;
   padding:10px 16px;border-radius:999px;background:var(--ink);color:#fff;
