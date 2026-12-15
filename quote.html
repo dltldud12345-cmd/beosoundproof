@@ -792,11 +792,11 @@
       </div>
       <!-- 등급별 실속 추천 — 등급과 규격을 한 번에 맞춘다 (2026-12-11) -->
       <div class="cost-picks" id="cost-picks" role="group" aria-label="등급별 실속 추천 규격">
-        <div class="cp-h"><b>실속 추천</b><span>짧은 변 2,400mm 이하 · 표준 판재 1장</span></div>
+        <div class="cp-h"><b>실속 추천</b><span>짧은 변 2,400mm 이하 · 천장 이음 없음</span></div>
         <div class="cp-row">
-          <button type="button" class="cp-b" data-cost-pick="ss"><b>슈퍼싱글</b><span>2,000 × 2,000</span><i>표준</i></button>
-          <button type="button" class="cp-b" data-cost-pick="ssp"><b>슈퍼싱글 플러스</b><span>2,000 × 2,400</span><i>표준 플러스</i></button>
-          <button type="button" class="cp-b" data-cost-pick="double"><b>더블</b><span>2,400 × 3,000</span><i>표준 최대</i></button>
+          <button type="button" class="cp-b" data-cost-pick="ss" aria-label="슈퍼싱글 2,000 × 2,000 실속 추천"><b>슈퍼싱글</b><span>2,000 × 2,000</span><i>360만 원</i></button>
+          <button type="button" class="cp-b" data-cost-pick="ssp" aria-label="슈퍼싱글 플러스 2,000 × 2,400 실속 추천"><b>슈퍼싱글 플러스</b><span>2,000 × 2,400</span><i>508만 원</i></button>
+          <button type="button" class="cp-b" data-cost-pick="double" aria-label="더블 2,400 × 3,000 실속 추천"><b>더블</b><span>2,400 × 3,000</span><i>850만 원</i></button>
         </div>
         <p class="cp-note" id="cp-note" hidden></p>
       </div>
@@ -2411,10 +2411,13 @@
 
   /* ---------- 등급별 실속 추천 — 짧은 변 2,400mm(원장 1장) 안에서 등급+규격 원터치 ----------
      2026-12-11 대표 지시. 금액은 ps-pricing.js 그대로(부스 기본 정가)로 계산해 칩에 적는다. */
+  /* 2026-12-15: 칩 라벨은 등급·규격·금액 세 줄만 둔다(뮤즈 #2203 ② — 긴 설명은 칩 밖 한 줄로).
+     '표준 / 표준 플러스 / 표준 최대'는 등급명(슈퍼싱글 플러스)과 겹쳐 읽혀 감점된 자리라,
+     왜 실속인지(짧은 변 2,400mm 이하 · 천장 이음 없음)는 위 머리줄 한 줄이 맡는다. */
   var COST_PICKS = [
-    { id: "ss",     w: 2000, d: 2000, note: "표준" },
-    { id: "ssp",    w: 2000, d: 2400, note: "표준 플러스" },
-    { id: "double", w: 2400, d: 3000, note: "표준 최대" }
+    { id: "ss",     w: 2000, d: 2000 },
+    { id: "ssp",    w: 2000, d: 2400 },
+    { id: "double", w: 2400, d: 3000 }
   ];
   var COST_NAME = { ss: "슈퍼싱글", ssp: "슈퍼싱글 플러스", double: "더블" };
   function costPickOf(id){
@@ -2429,7 +2432,9 @@
       if (!pick) continue;
       var money = PS.price(GRADE_KEY[pick.id], pick.w, pick.d);
       var noteEl = b.querySelector("i");
-      if (noteEl) noteEl.textContent = Math.round(money / 10000).toLocaleString("ko-KR") + "만 · " + pick.note;
+      if (noteEl) noteEl.textContent = Math.round(money / 10000).toLocaleString("ko-KR") + "만 원";
+      b.setAttribute("aria-label", COST_NAME[pick.id] + " " + pick.w.toLocaleString("ko-KR") + " × "
+        + pick.d.toLocaleString("ko-KR") + " 실속 추천 · " + Math.round(money / 10000).toLocaleString("ko-KR") + "만 원");
       var cur = dims();
       var on = checked("grade") === pick.id && !!cur && cur.w === pick.w && cur.d === pick.d;
       b.setAttribute("aria-pressed", on ? "true" : "false");
@@ -2449,7 +2454,7 @@
     paintCostPicks();
     var note = document.getElementById("cp-note");
     if (note){
-      note.textContent = COST_NAME[pick.id] + " 실속 추천 " + pick.w.toLocaleString("ko-KR") + " × " + pick.d.toLocaleString("ko-KR") + "으로 맞췄습니다 · 짧은 변 2,400mm 이하(천장 원장 1장)";
+      note.textContent = COST_NAME[pick.id] + " " + pick.w.toLocaleString("ko-KR") + " × " + pick.d.toLocaleString("ko-KR") + "으로 맞췄습니다 · 짧은 변 2,400mm 이하(천장 이음 없음)";
       note.hidden = false;
     }
   }
