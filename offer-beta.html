@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>맞춤 견적 제안 | 베오방음</title>
+<meta name="description" content="문의하신 치수 그대로 계산한 베오방음 맞춤 견적입니다. 같은 치수의 세 가지 안, 3D 뷰, 평면 도면을 한 링크에서 확인하세요.">
+<!-- 베타 · 고객에게 링크로만 보내는 개인 견적 페이지. 검색 노출하지 않습니다. -->
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="theme-color" content="#101315">
+<link rel="icon" type="image/png" sizes="96x96" href="assets/favicon-96.png?v=3">
+<style>
+/* ==========================================================================
+   BEO SOUNDPROOF — 맞춤 견적 제안 (치수 연동 · 월별 바우처)
+   tone: BEO ATELIER — 종이(#FBF9F5) · 잉크(#101315) · 헤어라인 · 직각 2px
+   ========================================================================== */
+:root{
+  --ink:#101315;
+  --ink-2:#2B3237;
+  --body:#4C565C;
+  --muted:#6E757B;
+  --line:#E3DCD0;
+  --line-soft:#EEE9DF;
+  --paper:#FBF9F5;
+  --cream:#F3EFE6;
+  --cream-2:#E9E2D5;
+  --white:#FFFDF9;
+  --accent:#2E9C86;
+  --accent-dark:#1E7566;
+  --gold:#B08A47;
+  --gold-2:#D8B678;
+  --gold-soft:#EFE2C6;
+  --hair:rgba(16,19,21,.12);
+  --hair-soft:rgba(16,19,21,.07);
+  --r:2px;
+  --head-h:64px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  background:var(--paper);
+  color:var(--ink);
+  font-family:"Pretendard","Pretendard Variable",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;
+  letter-spacing:-.004em;
+  line-height:1.5;
+  word-break:keep-all;
+  overflow-wrap:break-word;
+  -webkit-font-smoothing:antialiased;
+  font-feature-settings:"tnum" 0;
+}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;color:inherit}
+:focus-visible{outline:1px solid var(--ink);outline-offset:3px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 28px}
+.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+
+/* ---------------- top ---------------- */
+.top{
+  position:sticky;top:0;z-index:40;height:var(--head-h);
+  display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:18px;
+  padding:0 28px;background:rgba(251,249,245,.94);
+  border-bottom:1px solid var(--hair);
+  -webkit-backdrop-filter:saturate(140%) blur(16px);backdrop-filter:saturate(140%) blur(16px);
+}
+.brand{display:inline-flex;align-items:center}
+.brand img{height:23px;width:auto;display:block}
+.crumb{
+  justify-self:center;font-size:11px;font-weight:700;letter-spacing:.24em;
+  text-transform:uppercase;color:var(--muted);white-space:nowrap;
+}
+.top-acts{display:flex;align-items:center;gap:8px;justify-self:end}
+.top-link{
+  height:36px;padding:0 14px;display:inline-flex;align-items:center;gap:7px;
+  border:1px solid var(--hair);border-radius:var(--r);background:transparent;
+  font-size:12.5px;font-weight:700;letter-spacing:.01em;
+  transition:border-color .18s,background .18s;
+}
+.top-link:hover{border-color:rgba(16,19,21,.4);background:rgba(16,19,21,.035)}
+.top-link svg{width:13px;height:13px}
+.top-link.primary{background:var(--ink);border-color:var(--ink);color:#fff}
+.top-link.primary:hover{background:#000;border-color:#000}
+
+/* ---------------- hero ---------------- */
+.hero{padding:56px 0 20px}
+.hero-in{display:grid;grid-template-columns:1.06fr .94fr;gap:54px;align-items:start}
+.eyebrow{
+  margin:0 0 18px;display:flex;align-items:center;gap:10px;
+  font-size:11.5px;font-weight:700;letter-spacing:.26em;text-transform:uppercase;color:var(--muted);
+}
+.eyebrow i{width:26px;height:1px;background:var(--gold);display:inline-block}
+.eyebrow b{color:var(--gold);font-weight:700;letter-spacing:.2em}
+h1{
+  margin:0 0 20px;font-size:clamp(30px,3.55vw,46px);line-height:1.18;
+  letter-spacing:-.05em;font-weight:700;
+}
+h1 em{font-style:normal}
+.hrule{width:46px;height:2px;background:var(--gold);margin:0 0 22px}
+.hero-sub{margin:0 0 22px;font-size:15px;line-height:1.72;color:var(--body);max-width:44ch}
+.hero-sub b{color:var(--ink);font-weight:700}
+
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 26px}
+.chip{
+  display:inline-flex;align-items:center;gap:7px;height:33px;padding:0 12px;
+  border:1px solid var(--hair);border-radius:var(--r);background:rgba(255,255,255,.55);
+  font-size:12.5px;font-weight:600;color:var(--ink-2);
+}
+.chip span{font-size:10.5px;font-weight:700;letter-spacing:.14em;color:var(--muted)}
+.chip b{font-weight:700}
+.chip.is-key{border-color:rgba(176,138,71,.5);background:rgba(239,226,198,.35)}
+.chip.is-key b{color:#7C5E27}
+
+.hero-cta{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 14px}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  height:52px;padding:0 24px;border-radius:var(--r);border:1px solid transparent;
+  font-size:14.5px;font-weight:700;letter-spacing:.01em;cursor:pointer;
+  transition:background .18s,border-color .18s,color .18s;
+  white-space:nowrap;
+}
+.btn svg{width:15px;height:15px}
+.btn-ink{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn-ink:hover{background:#000;border-color:#000}
+.btn-line{background:transparent;color:var(--ink);border-color:rgba(16,19,21,.28)}
+.btn-line:hover{border-color:var(--ink);background:rgba(16,19,21,.04)}
+.btn-kakao{background:#FAE100;color:#3C1E1E;border-color:#FAE100}
+.btn-kakao:hover{background:#F2D900;border-color:#F2D900}
+.hero-note{margin:0;font-size:12px;color:var(--muted);letter-spacing:.005em}
+.hero-note b{color:var(--ink-2);font-weight:600}
+
+/* ---------------- price card ---------------- */
+.price{
+  position:relative;padding:26px 24px 22px;background:var(--white);
+  border:1px solid var(--hair);border-radius:var(--r);
+}
+.price::before{
+  content:"";position:absolute;inset:6px;border:1px solid rgba(176,138,71,.28);
+  border-radius:1px;pointer-events:none;
+}
+.price>*{position:relative}
+.p-lab{
+  display:flex;align-items:baseline;justify-content:space-between;gap:12px;
+  font-size:11.5px;font-weight:700;letter-spacing:.2em;color:var(--muted);text-transform:uppercase;
+}
+.p-lab em{font-style:normal;font-size:10.5px;letter-spacing:.06em;color:var(--muted);text-transform:none;font-weight:600}
+.p-base{
+  display:block;margin:8px 0 0;font-size:27px;font-weight:700;letter-spacing:-.035em;color:var(--ink-2);
+}
+.p-base s{text-decoration:none;color:var(--muted);font-size:15px;font-weight:600;letter-spacing:0;margin-left:6px}
+
+/* 바우처 — 수표/기프트카드처럼 */
+.voucher{
+  position:relative;margin:20px -4px 0;padding:15px 20px 15px 16px;
+  display:grid;grid-template-columns:38px 1fr auto;align-items:center;gap:12px;
+  border-radius:2px;
+  background:
+    radial-gradient(circle at 0 50%, var(--white) 0 6.5px, transparent 6.6px),
+    radial-gradient(circle at 100% 50%, var(--white) 0 6.5px, transparent 6.6px),
+    linear-gradient(132deg,#1A1F23 0%,#0C0F11 52%,#161B1E 100%);
+  border:1px solid rgba(216,182,120,.42);
+  overflow:hidden;
+}
+.voucher::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(115deg,rgba(216,182,120,.16) 0%,rgba(216,182,120,0) 34%,rgba(216,182,120,.1) 62%,rgba(216,182,120,0) 78%);
+}
+.v-medal{
+  width:38px;height:38px;display:grid;place-items:center;border-radius:50%;
+  background:radial-gradient(circle at 34% 28%,#EFD7A4,#C7A059 58%,#8E6C2F);
+  color:#231B0B;font-size:12px;font-weight:800;letter-spacing:-.02em;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.35),0 1px 3px rgba(0,0,0,.4);
+}
+.v-body{min-width:0}
+.v-k{
+  display:block;font-size:13.5px;font-weight:700;color:#F6EBD3;letter-spacing:-.01em;
+}
+.v-s{
+  display:block;margin-top:3px;font-size:10.5px;font-weight:600;letter-spacing:.08em;
+  color:rgba(216,182,120,.78);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.v-amt{
+  font-size:16px;font-weight:700;letter-spacing:-.02em;white-space:nowrap;
+  background:linear-gradient(180deg,#F7E7C4,#D8B678 60%,#B08A47);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.voucher.is-off{display:none}
+
+.p-final{
+  display:flex;align-items:flex-end;justify-content:space-between;gap:10px;
+  margin-top:18px;padding-top:16px;border-top:1px solid var(--hair-soft);
+}
+.p-final span{font-size:11.5px;font-weight:700;letter-spacing:.2em;color:var(--muted);text-transform:uppercase;padding-bottom:6px}
+.p-final b{font-size:clamp(27px,3.05vw,39px);line-height:1;font-weight:700;letter-spacing:-.045em}
+.p-valid{
+  margin:9px 0 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  font-size:12px;color:var(--muted);
+}
+.p-valid b{color:#7C5E27;font-weight:700}
+.p-note{margin:7px 0 0;font-size:11px;line-height:1.5;color:#8A6C31}
+.p-valid .dday{
+  display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:2px;
+  background:rgba(176,138,71,.14);color:#7C5E27;font-size:10.5px;font-weight:700;letter-spacing:.06em;
+}
+.price .btn{width:100%;margin-top:18px;height:50px}
+.price .palt{
+  display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:8px;
+  height:42px;font-size:12.5px;font-weight:700;color:var(--ink-2);
+  border:1px solid var(--hair);border-radius:var(--r);background:transparent;
+}
+.price .palt:hover{border-color:rgba(16,19,21,.4)}
+.p-foot{margin:14px 0 0;font-size:11px;line-height:1.6;color:var(--muted);text-align:center}
+
+/* ---------------- trust strip ---------------- */
+.trust{border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);background:rgba(243,239,230,.5)}
+.trust-in{display:grid;grid-template-columns:repeat(3,1fr)}
+.trust-item{
+  display:flex;align-items:center;gap:10px;padding:16px 22px;
+  font-size:12.5px;font-weight:600;color:var(--ink-2);
+}
+.trust-item+.trust-item{border-left:1px solid var(--hair-soft)}
+.trust-item b{font-weight:700;color:var(--ink)}
+.trust-item span{color:var(--muted);font-weight:600}
+.trust-dot{width:5px;height:5px;border-radius:50%;background:var(--gold);flex:0 0 auto}
+
+/* ---------------- section ---------------- */
+.sec{padding:56px 0}
+.sec+.sec{border-top:1px solid var(--hair)}
+.sec-h{margin:0 0 26px;display:grid;grid-template-columns:56px 1fr;gap:0 14px;align-items:start}
+.sec-h .n{
+  font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--gold);
+  padding-top:8px;
+}
+.sec-h h2{margin:0;font-size:clamp(21px,2.1vw,27px);font-weight:700;letter-spacing:-.04em}
+.sec-h p{margin:8px 0 0;font-size:13.5px;line-height:1.7;color:var(--body);max-width:62ch;grid-column:2}
+
+/* ---------------- grades ---------------- */
+.grades{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.grade{
+  position:relative;padding:22px 20px 20px;text-align:left;
+  background:var(--white);border:1px solid var(--hair);border-radius:var(--r);
+  cursor:pointer;transition:border-color .18s,box-shadow .18s,transform .18s;
+  display:flex;flex-direction:column;
+}
+.grade:hover{border-color:rgba(16,19,21,.42)}
+.grade[aria-pressed="true"]{
+  border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);
+}
+.grade[aria-pressed="true"]::after{
+  content:"이 안으로 보는 중";position:absolute;top:14px;right:14px;
+  height:20px;display:inline-flex;align-items:center;padding:0 7px;border-radius:2px;
+  background:var(--ink);color:#fff;font-size:9.5px;font-weight:700;letter-spacing:.08em;
+}
+.g-name{display:block;font-size:11px;font-weight:700;letter-spacing:.2em;color:var(--muted);text-transform:uppercase}
+.g-title{display:block;margin:7px 0 0;font-size:20px;font-weight:700;letter-spacing:-.03em}
+.g-spec{display:block;margin:6px 0 16px;font-size:12px;line-height:1.55;color:var(--body);min-height:37px}
+.g-dim{
+  display:inline-flex;align-items:center;gap:6px;align-self:flex-start;
+  margin:0 0 14px;padding:3px 8px;border-radius:2px;background:var(--cream);
+  font-size:11px;font-weight:700;color:var(--ink-2);letter-spacing:.02em;
+}
+.g-dim.is-clamp{background:rgba(176,138,71,.14);color:#7C5E27}
+.g-price{display:block;margin-top:auto;padding-top:14px;border-top:1px solid var(--hair-soft)}
+.g-row{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted)}
+[hidden]{display:none!important}
+.g-row s{text-decoration:none;font-size:12px;color:var(--muted)}
+.g-row.v{color:#7C5E27;font-weight:700}
+.g-final{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:8px}
+.g-final span{font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--muted);text-transform:uppercase}
+.g-final b{font-size:22px;font-weight:700;letter-spacing:-.035em}
+.g-go{
+  margin-top:14px;height:38px;padding:0 14px;display:flex;align-items:center;justify-content:space-between;gap:7px;
+  border:1px solid var(--hair);border-radius:var(--r);font-size:12px;font-weight:700;color:var(--ink);
+}
+.g-go:hover{border-color:var(--ink);background:rgba(16,19,21,.03)}
+.g-go svg{width:12px;height:12px;opacity:.55}
+
+/* ---------------- views ---------------- */
+.views{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.vcard{
+  display:flex;flex-direction:column;background:var(--white);
+  border:1px solid var(--hair);border-radius:var(--r);overflow:hidden;
+}
+.vc-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 18px 14px}
+.vc-head b{font-size:14px;font-weight:700;letter-spacing:-.02em}
+.vc-head span{font-size:10.5px;font-weight:700;letter-spacing:.16em;color:var(--muted);text-transform:uppercase}
+.vc-media{position:relative;display:block;aspect-ratio:16/10;background:var(--ink);overflow:hidden}
+.vc-media img{width:100%;height:100%;object-fit:cover;display:block;opacity:.92}
+.vc-media::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(12,15,17,.05) 0%,rgba(12,15,17,.55) 100%)}
+.vc-badge{
+  position:absolute;top:14px;left:14px;z-index:2;height:24px;padding:0 9px;display:inline-flex;align-items:center;
+  border-radius:2px;background:rgba(12,15,17,.62);border:1px solid rgba(216,182,120,.45);
+  color:#F2E4C8;font-size:10.5px;font-weight:700;letter-spacing:.14em;
+}
+.vc-open{
+  position:absolute;left:16px;right:16px;bottom:14px;z-index:2;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  color:#fff;font-size:13px;font-weight:700;
+}
+.vc-open i{
+  width:30px;height:30px;display:grid;place-items:center;border-radius:50%;
+  border:1px solid rgba(255,255,255,.5);font-style:normal;font-size:12px;
+  transition:background .18s,color .18s;
+}
+.vc-media:hover .vc-open i{background:#fff;color:var(--ink);border-color:#fff}
+.vc-body{padding:14px 18px 18px;display:flex;flex-direction:column;gap:10px}
+.vc-body p{margin:0;font-size:12.5px;line-height:1.65;color:var(--body)}
+.vc-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:2px}
+.vc-acts a,.vc-acts button{
+  height:36px;padding:0 13px;display:inline-flex;align-items:center;gap:7px;
+  border:1px solid var(--hair);border-radius:var(--r);background:transparent;
+  font-size:12px;font-weight:700;cursor:pointer;
+}
+.vc-acts a:hover,.vc-acts button:hover{border-color:var(--ink);background:rgba(16,19,21,.03)}
+.vc-acts .is-ink{background:var(--ink);border-color:var(--ink);color:#fff}
+.vc-acts .is-ink:hover{background:#000;border-color:#000;color:#fff}
+.vc-acts svg{width:12px;height:12px;opacity:.7}
+
+.vc-tip{font-size:11px;color:var(--muted);align-self:center}
+
+/* 2D 도면 */
+.plan{
+  position:relative;aspect-ratio:16/10;background:#FCFAF4;
+  background-image:
+    linear-gradient(rgba(16,19,21,.045) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(16,19,21,.045) 1px,transparent 1px);
+  background-size:22px 22px;
+  border-bottom:1px solid var(--hair-soft);
+  display:grid;place-items:center;overflow:hidden;
+}
+.plan svg{width:100%;height:100%;display:block}
+.plan-zoom{
+  position:fixed;inset:0;z-index:60;display:none;
+  background:rgba(11,14,16,.82);padding:24px;
+}
+.plan-zoom.is-open{display:grid;place-items:center}
+.pz-card{width:min(900px,100%);background:var(--white);border:1px solid var(--hair);border-radius:2px;overflow:hidden}
+.pz-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid var(--hair)}
+.pz-head b{font-size:13px;font-weight:700}
+.pz-head button{height:32px;padding:0 12px;border:1px solid var(--hair);border-radius:2px;background:transparent;font-size:12px;font-weight:700;cursor:pointer}
+.pz-body{background:#FCFAF4;padding:8px}
+
+/* ---------------- included ---------------- */
+.inc{display:grid;grid-template-columns:1.15fr .85fr;gap:40px}
+.inc-h{font-size:11px;font-weight:700;letter-spacing:.2em;color:var(--muted);text-transform:uppercase;margin:0 0 12px}
+.inc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--hair-soft);border:1px solid var(--hair-soft)}
+.inc-item{background:var(--white);padding:15px 14px}
+.inc-item b{display:block;font-size:12.5px;font-weight:700;letter-spacing:-.01em}
+.inc-item span{display:block;margin-top:4px;font-size:11px;color:var(--muted)}
+.inc-list{margin:0;padding:0;list-style:none}
+.inc-list li{
+  display:flex;gap:10px;padding:12px 0;border-bottom:1px solid var(--hair-soft);
+  font-size:13px;color:var(--ink-2);
+}
+.inc-list li:first-child{padding-top:0}
+.inc-list li:last-child{border-bottom:0}
+.inc-list li b{font-weight:700}
+.inc-list li span{color:var(--muted);font-size:12px}
+.inc-list .dot{
+  flex:0 0 auto;width:5px;height:5px;margin-top:7px;border-radius:50%;background:var(--gold);
+}
+
+/* ---------------- terms ---------------- */
+.terms{background:var(--cream);border:1px solid var(--line);border-radius:var(--r);padding:26px 26px 22px}
+.terms h3{margin:0 0 12px;font-size:13px;font-weight:700;letter-spacing:.14em;color:var(--ink);text-transform:uppercase}
+.terms ul{margin:0;padding:0 0 0 15px;color:var(--body)}
+.terms li{font-size:12.5px;line-height:1.75;margin:0 0 4px}
+.terms li::marker{color:var(--gold)}
+.terms p{margin:12px 0 0;font-size:11.5px;color:var(--muted)}
+
+/* ---------------- admin generator ---------------- */
+.gen{margin:0 auto 60px;max-width:1180px;padding:0 28px}
+.gen-in{border:1px dashed rgba(16,19,21,.28);border-radius:var(--r);background:#FFFDF6;padding:20px}
+.gen-in h3{margin:0 0 4px;font-size:13px;font-weight:700;letter-spacing:.1em;color:#7C5E27;text-transform:uppercase}
+.gen-in p.gsub{margin:0 0 16px;font-size:12px;color:var(--body)}
+.gen-row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:12px}
+.gen-f{display:flex;flex-direction:column;gap:5px;min-width:104px}
+.gen-f label{font-size:10.5px;font-weight:700;letter-spacing:.12em;color:var(--muted);text-transform:uppercase}
+.gen-f input,.gen-f select{
+  height:38px;padding:0 10px;border:1px solid var(--hair);border-radius:2px;background:#fff;
+  font-size:13px;font-weight:600;font-family:inherit;color:var(--ink);
+}
+.gen-f input:focus,.gen-f select:focus{outline:1px solid var(--ink);outline-offset:-1px}
+.gen-url{
+  display:flex;gap:8px;align-items:stretch;margin-top:4px;
+}
+.gen-url input{
+  flex:1;height:40px;padding:0 12px;border:1px solid var(--hair);border-radius:2px;background:#fff;
+  font-size:12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink-2);
+}
+.gen-url button{
+  height:40px;padding:0 16px;border:1px solid var(--ink);border-radius:2px;background:var(--ink);color:#fff;
+  font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;
+}
+.gen-out{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:11.5px;color:var(--body)}
+.gen-out b{color:var(--ink);font-weight:700}
+.gen-msg{margin-top:14px;padding-top:14px;border-top:1px dashed rgba(16,19,21,.18)}
+.gen-msg label{display:block;font-size:10.5px;font-weight:700;letter-spacing:.12em;color:var(--muted);text-transform:uppercase;margin-bottom:6px}
+.gen-msg textarea{
+  width:100%;min-height:104px;padding:11px 12px;border:1px solid var(--hair);border-radius:2px;
+  background:#fff;font-family:inherit;font-size:12.5px;line-height:1.65;color:var(--ink-2);resize:vertical;
+}
+.gen-msg button{
+  margin-top:8px;height:36px;padding:0 14px;border:1px solid var(--ink);border-radius:2px;
+  background:var(--ink);color:#fff;font-size:12px;font-weight:700;cursor:pointer;
+}
+
+/* ---------------- footer ---------------- */
+footer{border-top:1px solid var(--hair);background:#F7F4ED;padding:38px 0 46px;margin-top:20px}
+.foot-in{display:grid;grid-template-columns:1fr auto;gap:28px;align-items:end}
+.foot-brand img{height:20px;width:auto;margin-bottom:14px}
+.foot-info{font-size:11.5px;line-height:1.9;color:var(--muted)}
+.foot-info b{color:var(--ink-2);font-weight:700;margin-right:5px}
+.foot-info a{border-bottom:1px solid rgba(16,19,21,.2)}
+.foot-links{display:flex;flex-wrap:wrap;gap:14px;justify-content:flex-end;font-size:11.5px;font-weight:700;color:var(--ink-2)}
+.foot-links a{border-bottom:1px solid rgba(16,19,21,.22)}
+.foot-mark{
+  margin:26px 0 0;font-size:clamp(28px,5vw,44px);font-weight:800;letter-spacing:-.04em;
+  color:rgba(16,19,21,.06);line-height:1;white-space:nowrap;
+}
+.copy{margin:10px 0 0;font-size:10.5px;color:var(--muted)}
+
+/* ---------------- mobile bottom bar ---------------- */
+.mbar{
+  display:none;position:fixed;left:0;right:0;bottom:0;z-index:50;
+  background:rgba(251,249,245,.97);border-top:1px solid var(--hair);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  padding:10px 16px calc(10px + env(safe-area-inset-bottom));
+  align-items:center;gap:12px;
+}
+.mbar-k{font-size:10px;font-weight:700;letter-spacing:.14em;color:var(--muted);text-transform:uppercase;display:block}
+.mbar-v{font-size:20px;font-weight:700;letter-spacing:-.03em}
+.mbar .btn{flex:0 0 auto;height:46px;padding:0 18px;font-size:13.5px}
+
+/* ---------------- responsive ---------------- */
+@media (max-width:1020px){
+  .hero-in{gap:36px}
+  .grades{gap:10px}
+}
+@media (max-width:900px){
+  :root{--head-h:58px}
+  .wrap{padding:0 20px}
+  .top{padding:0 20px;gap:12px}
+  .crumb{display:none}
+  .hero{padding:34px 0 12px}
+  .hero-in{grid-template-columns:1fr;gap:24px}
+  .hero-sub{max-width:none}
+  .price{margin-top:2px}
+  .sec{padding:44px 0}
+  .sec-h{grid-template-columns:1fr;gap:8px}
+  .sec-h .n{padding-top:0}
+  .sec-h p{grid-column:1}
+  .grades{grid-template-columns:1fr}
+  .trust-in{grid-template-columns:1fr}
+  .trust-item{padding:11px 20px;font-size:12px}
+  .trust-item+.trust-item{border-left:0;border-top:1px solid var(--hair-soft)}
+  .grade{padding:18px 16px}
+  .grade[aria-pressed="true"]::after{top:12px}
+  .g-spec{min-height:0}
+  .views{grid-template-columns:1fr}
+  .plan{aspect-ratio:4/3}
+  .inc{grid-template-columns:1fr;gap:26px}
+  .inc-grid{grid-template-columns:1fr 1fr}
+  .foot-in{grid-template-columns:1fr;gap:16px}
+  .foot-links{justify-content:flex-start}
+  .mbar{display:flex}
+  body{padding-bottom:76px}
+  .gen{padding:0 20px}
+}
+@media (max-width:700px){
+  /* 폰에서는 첫 화면에서 금액이 먼저 보이도록 소개 블록을 조인다 (전화 버튼은 하단 고정 바에 있다) */
+  .hero-cta{display:none}
+  .hero{padding:26px 0 10px}
+  .hero-sub{margin-bottom:16px}
+  .hrule{margin-bottom:16px}
+  .chips{margin-bottom:18px}
+}
+@media (max-width:560px){
+  .wrap{padding:0 16px}
+  .top{padding:0 16px}
+  .brand img{height:21px}
+  .top-link{padding:0 11px;font-size:11.5px;height:33px}
+  .top-link.ghost{display:none}
+  h1{font-size:29px}
+  .hero-cta .btn{flex:1 1 auto;padding:0 14px;font-size:13.5px;height:50px}
+  .price{padding:22px 18px 18px}
+  .p-base{font-size:24px}
+  .p-final b{font-size:33px}
+  .voucher{grid-template-columns:32px 1fr auto;padding:13px 18px 13px 12px;gap:10px;margin:16px -2px 0}
+  .v-medal{width:32px;height:32px;font-size:10.5px}
+  .v-k{font-size:12.5px}
+  .v-amt{font-size:14.5px}
+  .g-final b{font-size:20px}
+  .gen-row{gap:8px}
+  .gen-f{flex:1 1 30%;min-width:0}
+  .terms{padding:20px 18px 18px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition:none!important;animation:none!important}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <a class="brand" href="index.html" aria-label="베오방음 홈페이지">
+    <img src="assets/logo-horizontal.png" alt="베오방음 BEO SOUNDPROOF">
+  </a>
+  <span class="crumb">맞춤 견적 제안서</span>
+  <div class="top-acts">
+    <a class="top-link ghost" href="https://pf.kakao.com/_xgjLvX" target="_blank" rel="noopener">카카오톡</a>
+    <a class="top-link primary" href="tel:01030015906">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg>
+      010-3001-5906
+    </a>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap hero-in">
+      <div>
+        <p class="eyebrow"><b id="mLabel">12월</b><i></i><span id="ebTail">맞춤 견적 제안</span></p>
+        <h1>문의하신 치수로<br><em>바로 계산한 견적</em>입니다</h1>
+        <div class="hrule" aria-hidden="true"></div>
+        <p class="hero-sub" id="heroSub">치수를 50mm 단위까지 그대로 넣어 계산했습니다. 같은 치수의 세 가지 안과 3D·도면을 한 링크에 담았습니다.</p>
+        <div class="chips" id="chips"></div>
+        <div class="hero-cta">
+          <a class="btn btn-ink" href="tel:01030015906">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg>
+            대표에게 바로 전화
+          </a>
+          <a class="btn btn-line" href="https://pf.kakao.com/_xgjLvX" target="_blank" rel="noopener">카카오톡으로 문의</a>
+        </div>
+        <p class="hero-note"><b>방문 실측</b>은 수도권·신규 설치에 한해 무료입니다. 문 위치와 마감은 상담에서 함께 정합니다.</p>
+      </div>
+
+      <aside class="price" aria-label="가격 요약">
+        <div class="p-lab"><span>이 사양 정가</span><em>부가세 포함</em></div>
+        <b class="p-base num" id="pBase">—</b>
+
+        <div class="voucher" id="voucher">
+          <span class="v-medal" aria-hidden="true">10만</span>
+          <div class="v-body">
+            <b class="v-k" id="vName">12월 맞춤 상담 바우처</b>
+            <span class="v-s" id="vSerial">BEO · 2026.12 · NO. 0000</span>
+          </div>
+          <span class="v-amt num" id="vAmt">− 100,000원</span>
+        </div>
+
+        <div class="p-final">
+          <span>최종 혜택가</span>
+          <b class="num" id="pFinal" aria-live="polite">—</b>
+        </div>
+        <p class="p-valid">
+          <span>바우처 사용 기한 <b id="vUntil">12월 31일</b></span>
+          <span class="dday" id="vDday">D-16</span>
+        </p>
+        <p class="p-note" id="vCapNote" hidden>바우처는 상담 확정 건 기준 금액(최대 200,000원)으로 계산했습니다.</p>
+
+        <a class="btn btn-ink" href="tel:01030015906">이 견적으로 상담 받기</a>
+        <a class="palt" href="https://pf.kakao.com/_xgjLvX" target="_blank" rel="noopener">카카오톡 채널로 보내기</a>
+        <p class="p-foot">표시 금액은 부가세 포함 기본 정가입니다.<br>사다리차·바닥 방진·특수 치수 같은 현장 조건만 상담에서 확정합니다.</p>
+      </aside>
+    </div>
+  </section>
+
+  <section class="trust" aria-label="베오방음 기준">
+    <div class="wrap trust-in">
+      <div class="trust-item"><i class="trust-dot" aria-hidden="true"></i><div><b>직영 시공 10년+</b> <span>· 한 팀이 끝까지</span></div></div>
+      <div class="trust-item"><i class="trust-dot" aria-hidden="true"></i><div><b>방문 실측 무료</b> <span>· 수도권 신규 설치</span></div></div>
+      <div class="trust-item"><i class="trust-dot" aria-hidden="true"></i><div><b>견적서에 없는 비용 없음</b></div></div>
+    </div>
+  </section>
+
+  <section class="sec" id="gradesSec">
+    <div class="wrap">
+      <div class="sec-h">
+        <span class="n">01</span>
+        <h2>같은 치수, 세 가지 안</h2>
+        <p>규격은 그대로 두고 벽체 구성만 달리한 세 가지입니다. 카드를 누르면 위 금액과 3D·도면이 그 안으로 바뀝니다.</p>
+      </div>
+      <div class="grades" id="grades" role="group" aria-label="등급 세 가지 안"></div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="wrap">
+      <div class="sec-h">
+        <span class="n">02</span>
+        <h2>3D와 도면으로 같은 사양 확인</h2>
+        <p>지금 보고 계신 치수·등급 그대로 열립니다. 3D는 마감과 조명까지 바꿔 볼 수 있고, 도면은 평면 크기와 문 위치를 보여 줍니다.</p>
+      </div>
+      <div class="views">
+        <article class="vcard" id="v3dCard">
+          <div class="vc-head"><b>3D 뷰</b><span>입체</span></div>
+          <a class="vc-media" id="v3dMedia" href="configurator.html" target="_blank" rel="noopener">
+            <img src="assets/studio-cob-mood.jpg" alt="베오방음 방음부스 내부 시공 사례">
+            <span class="vc-badge">3D</span>
+            <span class="vc-open"><span id="v3dLabel">내 치수로 3D 열기</span><i aria-hidden="true">↗</i></span>
+          </a>
+          <div class="vc-body">
+            <p>돌려 보면서 아트보드 색·라인타공·조명을 바꿀 수 있습니다. 지금 사양이 그대로 들어가 있어 처음 화면부터 고객님 치수입니다.</p>
+            <div class="vc-acts">
+              <a class="is-ink" id="v3dOpen" href="configurator.html" target="_blank" rel="noopener">내 치수로 3D 열기
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
+              </a>
+              <span class="vc-tip">새 창에서 열립니다</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="vcard">
+          <div class="vc-head"><b>2D 평면 도면</b><span>평면</span></div>
+          <div class="plan" id="planBox"></div>
+          <div class="vc-body">
+            <p id="planNote">외경 기준 평면입니다. 문 위치와 열리는 방향은 현장에 맞춰 상담에서 정합니다.</p>
+            <div class="vc-acts">
+              <button type="button" id="planZoom">도면 크게 보기</button>
+              <a id="planBp" href="blueprint.html" target="_blank" rel="noopener" hidden>제작 도면</a>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="wrap">
+      <div class="sec-h">
+        <span class="n">03</span>
+        <h2>가격에 들어 있는 것</h2>
+        <p>기본 6가지는 모든 안에 그대로 포함입니다. 필요한 것만 견적서에 따로 적어 미리 보여 드립니다.</p>
+      </div>
+      <div class="inc">
+        <div>
+          <p class="inc-h">기본 6가지 포함</p>
+          <div class="inc-grid">
+            <div class="inc-item"><b>세로 2구 콘센트</b><span>벽체 매립</span></div>
+            <div class="inc-item"><b>강화마루</b><span>바닥 마감</span></div>
+            <div class="inc-item"><b>3면 아트보드</b><span>내부 마감</span></div>
+            <div class="inc-item"><b>1면 라인타공</b><span>흡음 마감</span></div>
+            <div class="inc-item"><b>COB 매립등</b><span>천장 조명</span></div>
+            <div class="inc-item"><b>시스템도어</b><span>출입문</span></div>
+          </div>
+        </div>
+        <div>
+          <p class="inc-h">상담에 함께 드리는 것</p>
+          <ul class="inc-list">
+            <li><i class="dot" aria-hidden="true"></i><div><b>방문 실측</b> <span>— 수도권·신규 설치에 한해 무료</span></div></li>
+            <li><i class="dot" aria-hidden="true"></i><div><b>3D 예상 뷰</b> <span>— 이 치수·등급 그대로, 마감까지</span></div></li>
+            <li><i class="dot" aria-hidden="true"></i><div><b>제작 도면</b> <span>— 평면·입면과 문 위치</span></div></li>
+            <li><i class="dot" aria-hidden="true"></i><div><b>현장 조건 확인</b> <span>— 층수·엘리베이터·문 간섭</span></div></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="wrap">
+      <div class="terms">
+        <h3>바우처 안내</h3>
+        <ul>
+          <li><b id="tMonth">12월</b> 문의 건에 한해 견적 금액에서 <b id="tAmt">100,000원</b>을 차감합니다.</li>
+          <li>사용 기한은 <b id="tUntil">12월 31일</b>까지이며, 기한이 지나면 자동으로 사라집니다.</li>
+          <li>다른 혜택과 중복 적용되지 않고, 한 견적에 한 번만 적용됩니다.</li>
+          <li>표시 금액은 부가세 포함입니다. 견적서에 없는 비용을 나중에 붙이지 않습니다.</li>
+        </ul>
+        <p>이 페이지는 링크를 받은 분께 보내는 개인 견적입니다. 치수를 바꾸면 금액도 함께 바뀝니다.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- 관리자용 링크 생성기 — 주소에 admin=1 을 붙였을 때만 보입니다 -->
+<section class="gen" id="gen" hidden>
+  <div class="gen-in">
+    <h3>관리자용 · 링크 생성기</h3>
+    <p class="gsub">숨고·카톡 문의의 치수와 등급을 넣고 링크를 복사해 그대로 보내면 됩니다. 금액은 <b>assets/ps-pricing.js</b> 공식 엔진이 계산합니다.</p>
+    <div class="gen-row">
+      <div class="gen-f"><label for="gW">가로(mm)</label><input id="gW" type="number" step="50" min="1500" max="4000" value="3000"></div>
+      <div class="gen-f"><label for="gD">세로(mm)</label><input id="gD" type="number" step="50" min="1500" max="4000" value="4000"></div>
+      <div class="gen-f"><label for="gH">높이(mm)</label><input id="gH" type="number" step="50" min="2000" max="4000" value="2280"></div>
+      <div class="gen-f"><label for="gGrade">등급</label>
+        <select id="gGrade">
+          <option value="value">슈퍼싱글</option>
+          <option value="standard">슈퍼싱글 플러스</option>
+          <option value="premium" selected>더블</option>
+        </select>
+      </div>
+      <div class="gen-f"><label for="gUse">용도</label><input id="gUse" type="text" maxlength="12" placeholder="보컬"></div>
+      <div class="gen-f"><label for="gName">성함(선택)</label><input id="gName" type="text" maxlength="10" placeholder="홍길동"></div>
+      <div class="gen-f"><label for="gVoucher">바우처(원)</label><input id="gVoucher" type="number" step="10000" min="0" max="200000" value="100000"></div>
+    </div>
+    <div class="gen-url">
+      <input id="gUrl" type="text" readonly aria-label="생성된 링크">
+      <button type="button" id="gCopy">링크 복사</button>
+    </div>
+    <div class="gen-out" id="gOut"></div>
+    <div class="gen-msg">
+      <label for="gMsg">보낼 문자 문구</label>
+      <textarea id="gMsg" rows="4" readonly></textarea>
+      <button type="button" id="gMsgCopy">문구 복사</button>
+    </div>
+  </div>
+</section>
+
+<div class="plan-zoom" id="planZoomBox" role="dialog" aria-modal="true" aria-label="평면 도면 크게 보기">
+  <div class="pz-card">
+    <div class="pz-head"><b id="pzTitle">평면 도면</b><button type="button" id="pzClose">닫기</button></div>
+    <div class="pz-body" id="pzBody"></div>
+  </div>
+</div>
+
+<footer>
+  <div class="wrap foot-in">
+    <div>
+      <div class="foot-brand"><img src="assets/logo-horizontal.png" alt="베오방음"></div>
+      <div class="foot-info">
+        <div><b>상호</b> 베오방음 (BEO SOUNDPROOF) · <b>대표</b> 이시영 · <b>사업자등록번호</b> 412-29-01799</div>
+        <div data-biz-report style="display:none"><b>통신판매업 신고번호</b> <span data-biz-report-no></span></div>
+        <div><b>주소</b> 경기 김포시 김포한강10로133번길 127, 530-AC06호 (구래동)</div>
+        <div><b>전화</b> <a href="tel:01030015906">010-3001-5906</a> · <b>이메일</b> danielee96@naver.com</div>
+      </div>
+    </div>
+    <div class="foot-links">
+      <a href="terms.html">이용약관</a>
+      <a href="privacy.html">개인정보처리방침</a>
+      <a href="https://pf.kakao.com/_xgjLvX" target="_blank" rel="noopener">카카오톡 채널</a>
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="foot-mark" aria-hidden="true">BEO SOUNDPROOF</div>
+    <p class="copy">© 2026 BEO SOUNDPROOF. 시공 사진은 베오방음이 직접 시공한 현장을 촬영한 자료입니다.</p>
+  </div>
+</footer>
+
+<div class="mbar" aria-label="가격과 상담">
+  <div>
+    <span class="mbar-k" id="mbarK">최종 혜택가</span>
+    <b class="mbar-v num" id="mbarV">—</b>
+  </div>
+  <a class="btn btn-ink" href="tel:01030015906">전화 상담</a>
+</div>
+
+<script src="assets/ps-pricing.js?v=20261215a"></script>
+<script src="assets/beo-biz.js?v=20261215a"></script>
+<script>
+/* ==========================================================================
+   맞춤 견적 제안 — URL 파라미터
+     w, d      가로·세로 외경(mm, 50mm 단위로 맞춤, 1,500~4,000)
+     h         높이(mm, 기본 2,280)
+     grade     value | standard | premium  (= ss | ssp | db)
+     use       용도(보컬·드럼·피아노·작업실 등, 표기용)
+     voucher   차감 금액(기본 100,000원) — 이번 달 자동 반영
+     admin=1   관리자용 링크 생성기 표시
+   금액은 assets/ps-pricing.js 한 곳에서만 계산합니다(3D·관리자와 같은 함수).
+   ========================================================================== */
+(function () {
+  "use strict";
+  var P = window.PSPricing;
+  if (!P) return;
+
+  var q = new URLSearchParams(location.search);
+  var WON = function (n) { return Math.round(n).toLocaleString("ko-KR"); };
+  var MAN = function (n) { return P.man(n); };
+  var numOf = function (v) { var n = Number(String(v == null ? "" : v).replace(/[^0-9.]/g, "")); return (isFinite(n) && n > 0) ? n : 0; };
+
+  /* 등급 별칭 */
+  var ALIAS = { value: "value", ss: "value", single: "value",
+                standard: "standard", ssp: "standard", plus: "standard",
+                premium: "premium", db: "premium", double: "premium" };
+  var rawGrade = String(q.get("grade") || q.get("gr") || q.get("model") || "value").trim().toLowerCase();
+  var gradeKey = ALIAS[rawGrade] || "value";
+
+  var wIn = numOf(q.get("w"));
+  var dIn = numOf(q.get("d"));
+  var hIn = numOf(q.get("h"));
+  var H = hIn ? Math.min(4000, Math.max(2000, Math.round(hIn / 10) * 10)) : P.HEIGHT;
+  var useLabel = String(q.get("use") || "").trim().slice(0, 14);
+  var whoName = String(q.get("name") || "").trim().slice(0, 10);
+  /* 바우처 상한 — 주소로 임의 금액을 넣어 최종가를 낮춰 찍는 것을 막는다 (2026-12-15 뮤즈 검수 반영) */
+  var MAX_VOUCHER = 200000;
+  var vAsked = q.has("voucher") ? Math.max(0, Math.round(numOf(q.get("voucher")) / 1000) * 1000) : 100000;
+  var voucher = Math.min(MAX_VOUCHER, vAsked);
+
+  /* 이번 달 */
+  var now = new Date();
+  var month = now.getMonth() + 1;
+  var year = now.getFullYear();
+  var lastDay = new Date(year, month, 0).getDate();
+  var dday = Math.max(0, lastDay - now.getDate());
+  var monthName = month + "월";
+  var untilText = month + "월 " + lastDay + "일";
+
+  /* 규격 맞춤 — 50mm 단위 */
+  var wBase = wIn ? P.snapDim(wIn, 0) : 0;
+  var dBase = dIn ? P.snapDim(dIn, 0) : 0;
+
+  var GRADES = [
+    { key: "value",    name: "슈퍼싱글",       spec: "벽 한 겹 · 도어 1짝",        tag: "기본" },
+    { key: "standard", name: "슈퍼싱글 플러스", spec: "정면 2중 벽체 · 도어 2짝", tag: "균형" },
+    { key: "premium",  name: "더블",          spec: "4면 2중 벽체 · 도어 2짝",   tag: "완전 차단" }
+  ];
+
+  function calc(key) {
+    var m = P.minOf(key);
+    var p = P.parts(key, wBase || m.w, dBase || m.d, H);
+    p.base = p.total;
+    p.final = Math.max(0, p.total - voucher);
+    p.vApplied = voucher > 0 && p.total > voucher;
+    return p;
+  }
+  var results = {};
+  GRADES.forEach(function (g) { results[g.key] = calc(g.key); });
+
+  var current = gradeKey;
+  if (!results[current]) current = "value";
+
+  /* ---------- 상단 텍스트 ---------- */
+  var chips = document.getElementById("chips");
+  function chip(label, value, key) {
+    var s = document.createElement("span");
+    s.className = "chip" + (key ? " is-key" : "");
+    s.innerHTML = "<span>" + label + "</span><b class='num'>" + value + "</b>";
+    return s;
+  }
+  function renderChips(p) {
+    chips.innerHTML = "";
+    chips.appendChild(chip("가로", WON(p.w) + " mm"));
+    chips.appendChild(chip("세로", WON(p.d) + " mm"));
+    chips.appendChild(chip("높이", WON(p.h) + " mm"));
+    chips.appendChild(chip("등급", p.grade));
+    if (useLabel) chips.appendChild(chip("용도", useLabel));
+    var area = Math.round(p.w * p.d / 1e4) / 100;
+    chips.appendChild(chip("바닥", area.toFixed(2) + " ㎡", true));
+  }
+
+  function renderHero() {
+    var p = results[current];
+    document.getElementById("ebTail").textContent = whoName ? whoName + "님 맞춤 견적" : "맞춤 견적 제안";
+    renderChips(p);
+    document.getElementById("pBase").textContent = WON(p.total) + "원";
+    document.getElementById("vName").textContent = monthName + " 맞춤 상담 바우처";
+    var serial = "BEO · " + year + "." + String(month).padStart(2, "0") + " · " +
+                 WON(p.w) + "×" + WON(p.d) + " · " + p.grade;
+    document.getElementById("vSerial").textContent = serial;
+    document.getElementById("vAmt").textContent = "− " + WON(voucher) + "원";
+    document.getElementById("voucher").classList.toggle("is-off", !p.vApplied);
+    document.getElementById("pFinal").textContent = WON(p.final) + "원";
+    document.getElementById("vUntil").textContent = untilText;
+    document.getElementById("vDday").textContent = "D-" + dday;
+    document.getElementById("vCapNote").hidden = !(vAsked > MAX_VOUCHER);
+    document.getElementById("mbarV").textContent = WON(p.final) + "원";
+    document.getElementById("tMonth").textContent = monthName;
+    document.getElementById("tAmt").textContent = WON(voucher) + "원";
+    document.getElementById("tUntil").textContent = untilText;
+    document.getElementById("v3dLabel").textContent = p.grade + " · " + WON(p.w) + "×" + WON(p.d) + " 3D";
+    var sub = document.getElementById("heroSub");
+    sub.innerHTML = "<b>" + WON(p.w) + " × " + WON(p.d) + "mm · " + p.grade + "</b>" +
+      (useLabel ? " · " + useLabel + " 용도" : "") +
+      "로 문의 주셨습니다. " + (p.wClamped || p.dClamped ? "최소 제작 규격에 맞춰 <b>" + WON(p.w) + " × " + WON(p.d) + "mm</b>로 계산했고, " : "치수를 50mm 단위까지 그대로 넣어 ") +
+      "이번 달 맞춤 바우처를 얹었습니다.";
+    buildGrades();
+    render3D(p);
+    renderPlan(p);
+    if (window.__offerAdmin) renderGen();
+  }
+
+  /* ---------- 세 가지 안 ---------- */
+  function buildGrades() {
+    var host = document.getElementById("grades");
+    host.innerHTML = "";
+    GRADES.forEach(function (g) {
+      var p = results[g.key];
+      var el = document.createElement("button");
+      el.type = "button";
+      el.className = "grade";
+      el.setAttribute("aria-pressed", String(g.key === current));
+      var clamped = (p.wClamped || p.dClamped);
+      el.innerHTML =
+        '<span class="g-name">' + g.name + " · " + g.tag + "</span>" +
+        '<span class="g-title">' + g.name + "</span>" +
+        '<span class="g-spec">' + g.spec + "</span>" +
+        '<span class="g-dim num' + (clamped ? " is-clamp" : "") + '">' + WON(p.w) + " × " + WON(p.d) + " mm" + (clamped ? " · 최소 규격" : "") + "</span>" +
+        '<span class="g-price">' +
+          '<span class="g-row"><span>정가</span><s class="num">' + WON(p.total) + "원</s></span>" +
+          (p.vApplied ? '<span class="g-row v"><span>' + monthName + " 바우처</span><s class='num'>− " + WON(voucher) + "원</s></span>" : "") +
+          '<span class="g-final"><span>최종</span><b class="num">' + WON(p.final) + "원</b></span>" +
+        "</span>" +
+        '<span class="g-go">이 안으로 3D 보기' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M12 5l7 7-7 7"/></svg>' +
+        "</span>";
+      el.addEventListener("click", function (e) {
+        /* '3D 보기'를 눌렀으면 새 창으로 바로, 카드를 눌렀으면 그 안으로 선택 */
+        var go = e.target.closest(".g-go");
+        select(g.key);
+        if (go) window.open(configuratorUrl(g.key), "_blank", "noopener");
+      });
+      host.appendChild(el);
+    });
+  }
+  function select(key) {
+    if (!results[key]) return;
+    current = key;
+    try {
+      var u = new URL(location.href);
+      u.searchParams.set("grade", key);
+      history.replaceState(null, "", u.toString());
+    } catch (e) {}
+    renderHero();
+  }
+
+  /* ---------- 3D ---------- */
+  function configuratorUrl(key) {
+    var p = results[key || current];
+    return "configurator.html?w=" + p.w + "&d=" + p.d + "&grade=" + p.key + "&view=exterior&nofocus";
+  }
+  function blueprintUrl(key) {
+    var map = { value: "single", standard: "plus", premium: "double" };
+    var p = results[key || current];
+    return "blueprint.html?w=" + p.w + "&d=" + p.d + "&h=" + p.h + "&gr=" + map[p.key];
+  }
+  function render3D(p) {
+    var url = configuratorUrl(p.key);
+    document.getElementById("v3dOpen").setAttribute("href", url);
+    document.getElementById("v3dMedia").setAttribute("href", url);
+    document.getElementById("planBp").setAttribute("href", blueprintUrl(p.key));
+  }
+
+  /* ---------- 2D 도면 (SVG를 치수에 맞춰 그림) ---------- */
+  function planSVG(p, big) {
+    var CW = 560, CH = 420;
+    var areaX = 108, areaY = 82, areaW = 344, areaH = 292;
+    var s = Math.min(areaW / p.w, areaH / p.d);
+    var bw = p.w * s, bh = p.d * s;
+    var x0 = areaX + (areaW - bw) / 2, y0 = areaY + (areaH - bh) / 2;
+    var x1 = x0 + bw, y1 = y0 + bh;
+    var wall = 6;
+    var area = (p.w * p.d) / 1e6;
+
+    /* 문 — 아래(정면) 벽, 폭은 900mm 비율로 그리되 화면에서 너무 작지 않게 */
+    var doorMM = Math.min(900, p.w * .34);
+    var dW = Math.max(30, doorMM * s);
+    var dL = x1 - dW - Math.max(10, bw * .07), dR = dL + dW;
+    var leaf = Math.min(dW, bh * .62);
+    var ang = 74 * Math.PI / 180;
+    var lx = dL + leaf * Math.cos(ang), ly = y1 - leaf * Math.sin(ang);
+
+    var fs = big ? 15 : 12;
+    var fs2 = big ? 12 : 10.5;
+
+    function dimH(xa, xb, y, label) {
+      return '<g stroke="#9C8F79" stroke-width="1" fill="none">' +
+        '<path d="M' + xa + ' ' + (y - 7) + 'v15M' + xb + ' ' + (y - 7) + 'v15"/>' +
+        '<path d="M' + xa + ' ' + y + 'h' + (xb - xa) + '"/>' +
+        '</g>' +
+        '<text x="' + ((xa + xb) / 2) + '" y="' + (y - 12) + '" text-anchor="middle" font-size="' + fs + '" font-weight="700" fill="#101315" letter-spacing="-.02em">' + label + '</text>';
+    }
+    function dimV(ya, yb, x, label) {
+      return '<g stroke="#9C8F79" stroke-width="1" fill="none">' +
+        '<path d="M' + (x - 7) + ' ' + ya + 'h15M' + (x - 7) + ' ' + yb + 'h15"/>' +
+        '<path d="M' + x + ' ' + ya + 'v' + (yb - ya) + '"/>' +
+        '</g>' +
+        '<text x="' + (x + 14) + '" y="' + ((ya + yb) / 2) + '" text-anchor="start" font-size="' + fs + '" font-weight="700" fill="#101315" letter-spacing="-.02em" transform="rotate(90 ' + (x + 14) + ' ' + ((ya + yb) / 2) + ')" dy="4">' + label + '</text>';
+    }
+
+    return '<svg viewBox="0 0 ' + CW + ' ' + CH + '" role="img" aria-label="' + WON(p.w) + ' 곱하기 ' + WON(p.d) + ' 밀리미터 평면 도면">' +
+      /* 벽체 */
+      '<rect x="' + x0 + '" y="' + y0 + '" width="' + bw + '" height="' + bh + '" fill="rgba(46,156,134,.05)" stroke="#101315" stroke-width="2"/>' +
+      '<rect x="' + (x0 + wall) + '" y="' + (y0 + wall) + '" width="' + (bw - wall * 2) + '" height="' + (bh - wall * 2) + '" fill="none" stroke="#4C565C" stroke-width="1" stroke-opacity=".55"/>' +
+      /* 문 개구부 — 아래 벽을 끊고 문짝+여닫이 호 */
+      '<path d="M' + x0 + ' ' + y1 + 'h' + (dL - x0) + '" stroke="#101315" stroke-width="2" fill="none"/>' +
+      '<path d="M' + dR + ' ' + y1 + 'h' + (x1 - dR) + '" stroke="#101315" stroke-width="2" fill="none"/>' +
+      '<path d="M' + dL + ' ' + y1 + 'L' + lx + ' ' + ly + '" stroke="#B08A47" stroke-width="2" fill="none" stroke-linecap="round"/>' +
+      '<path d="M' + dR + ' ' + y1 + ' A' + leaf + ' ' + leaf + ' 0 0 0 ' + lx + ' ' + ly + '" stroke="#B08A47" stroke-width="1" fill="none" stroke-dasharray="3 3" stroke-opacity=".8"/>' +
+      /* 면적 */
+      '<text x="' + (x0 + bw / 2) + '" y="' + (y0 + bh / 2 - 2) + '" text-anchor="middle" font-size="' + (big ? 17 : 14) + '" font-weight="700" fill="#101315" letter-spacing="-.03em">' + area.toFixed(2) + ' ㎡</text>' +
+      '<text x="' + (x0 + bw / 2) + '" y="' + (y0 + bh / 2 + (big ? 17 : 14)) + '" text-anchor="middle" font-size="' + fs2 + '" font-weight="600" fill="#6E757B">' + p.grade + '</text>' +
+      /* 치수선 */
+      dimH(x0, x1, y0 - 26, WON(p.w)) +
+      dimV(y0, y1, x1 + 34, WON(p.d)) +
+      /* 문 표시 */
+      '<text x="' + ((dL + dR) / 2) + '" y="' + (y1 + (big ? 26 : 22)) + '" text-anchor="middle" font-size="' + fs2 + '" font-weight="700" fill="#8A6C31" letter-spacing=".08em">문</text>' +
+      /* 기준 표기 */
+      '<text x="' + x0 + '" y="' + (CH - 18) + '" font-size="' + fs2 + '" font-weight="600" fill="#6E757B">외경 기준 · 단위 mm</text>' +
+      '<text x="' + (CW - 24) + '" y="' + (CH - 18) + '" text-anchor="end" font-size="' + fs2 + '" font-weight="600" fill="#9C8F79" letter-spacing=".12em">BEO PLAN</text>' +
+      '</svg>';
+  }
+  function renderPlan(p) {
+    document.getElementById("planBox").innerHTML = planSVG(p, false);
+    document.getElementById("pzBody").innerHTML = planSVG(p, true);
+    document.getElementById("pzTitle").textContent = "평면 도면 · " + WON(p.w) + " × " + WON(p.d) + "mm · " + p.grade;
+    var note = document.getElementById("planNote");
+    var extra = "";
+    if (p.ceilingSplit) extra = " 짧은 변이 " + WON(P.SPLIT_LIMIT) + "mm를 넘어 천장 마감을 이어 붙이는 구간입니다.";
+    note.textContent = "외경 기준 평면입니다. 문 위치와 열리는 방향은 현장에 맞춰 상담에서 정합니다." + extra;
+  }
+  var pz = document.getElementById("planZoomBox");
+  document.getElementById("planZoom").addEventListener("click", function () { pz.classList.add("is-open"); });
+  document.getElementById("pzClose").addEventListener("click", function () { pz.classList.remove("is-open"); });
+  pz.addEventListener("click", function (e) { if (e.target === pz) pz.classList.remove("is-open"); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") pz.classList.remove("is-open"); });
+
+  /* ---------- 관리자 링크 생성기 ---------- */
+  var isAdmin = q.get("admin") === "1" || location.hash === "#admin";
+  window.__offerAdmin = isAdmin;
+  var gen = document.getElementById("gen");
+  if (isAdmin) {
+    gen.hidden = false;
+    ["gW", "gD", "gH", "gGrade", "gUse", "gName", "gVoucher"].forEach(function (id) {
+      document.getElementById(id).addEventListener("input", renderGen);
+      document.getElementById(id).addEventListener("change", renderGen);
+    });
+    document.getElementById("gCopy").addEventListener("click", function () {
+      copyFrom("gUrl", this, "복사됨");
+    });
+    document.getElementById("gMsgCopy").addEventListener("click", function () {
+      copyFrom("gMsg", this, "복사됨");
+    });
+  }
+  function copyFrom(id, btn, doneText) {
+    var inp = document.getElementById(id);
+    inp.select();
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) {}
+    if (!ok && navigator.clipboard) navigator.clipboard.writeText(inp.value).then(function(){}, function(){});
+    var old = btn.textContent;
+    btn.textContent = doneText;
+    setTimeout(function () { btn.textContent = old; }, 1600);
+  }
+  function renderGen() {
+    if (!isAdmin) return;
+    var w = P.snapDim(numOf(document.getElementById("gW").value) || 1500, 1500);
+    var d = P.snapDim(numOf(document.getElementById("gD").value) || 1800, 1500);
+    var hRaw = numOf(document.getElementById("gH").value) || 2280;
+    var h = Math.min(4000, Math.max(2000, Math.round(hRaw / 10) * 10));
+    var g = document.getElementById("gGrade").value || "value";
+    var use = document.getElementById("gUse").value.trim().slice(0, 14);
+    var nm = document.getElementById("gName").value.trim().slice(0, 10);
+    var v = Math.min(MAX_VOUCHER, Math.max(0, Math.round(numOf(document.getElementById("gVoucher").value) / 1000) * 1000));
+    var u = new URL(location.href);
+    u.search = "";
+    u.hash = "";
+    u.searchParams.set("w", w);
+    u.searchParams.set("d", d);
+    if (h !== 2280) u.searchParams.set("h", h);
+    u.searchParams.set("grade", g);
+    if (use) u.searchParams.set("use", use);
+    if (nm) u.searchParams.set("name", nm);
+    if (v !== 100000) u.searchParams.set("voucher", v);
+    document.getElementById("gUrl").value = u.toString();
+
+    var out = [];
+    GRADES.forEach(function (x) {
+      var pp = P.parts(x.key, w, d, h);
+      out.push("<span>" + x.name + " <b>" + WON(pp.total) + "원</b> → " + WON(Math.max(0, pp.total - v)) + "원</span>");
+    });
+    document.getElementById("gOut").innerHTML = out.join("");
+
+    var link = u.toString();
+    var msg = "[베오방음] " + (nm ? nm + "님, " : "") + "문의하신 " + WON(w) + "×" + WON(d) + "mm 기준으로 견적 링크 보내드립니다.\n" +
+      "· " + GRADES[0].name + " ~ " + GRADES[2].name + " 세 가지 안·3D·도면이 한 번에 열립니다.\n" +
+      (v > 0 ? "· " + GRADES.find(function(x){return x.key===g;}).name + " 기준 " + WON(Math.max(0, P.parts(g, w, d, h).total - v)) + "원 (이번 달 상담 바우처 " + WON(v) + "원 적용)\n" : "") +
+      link + "\n급하시면 010-3001-5906으로 전화 주셔도 됩니다.";
+    document.getElementById("gMsg").value = msg;
+  }
+  if (isAdmin) renderGen();
+
+  /* ---------- 시작 ---------- */
+  renderHero();
+})();
+</script>
+<noscript>
+  <div style="max-width:640px;margin:40px auto;padding:0 20px;font-size:14px;line-height:1.7;color:#2B3237">
+    이 견적 페이지는 금액 계산에 자바스크립트를 사용합니다. 전화 상담 <a href="tel:01030015906" style="font-weight:700;border-bottom:1px solid #B08A47">010-3001-5906</a>으로 문의해 주세요.
+  </div>
+</noscript>
+</body>
+</html>
