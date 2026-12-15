@@ -760,6 +760,7 @@
   .pager button:hover{border-color:var(--ink)}
   .pager button[aria-current="page"]{background:var(--ink);border-color:var(--ink);color:#fff;cursor:default}
   .pager button:disabled{opacity:.3;cursor:default;border-color:var(--line)}
+  .pager-count{min-width:64px;text-align:center;font-size:13px;font-weight:700;color:var(--ink-2);font-variant-numeric:tabular-nums;letter-spacing:.02em}
 
   /* ============ products page ============ */
   .lineup{margin-top:clamp(34px,4vw,48px)}
@@ -4580,6 +4581,7 @@ body.cg-locked{overflow:hidden}
   var shots = Array.prototype.slice.call(document.querySelectorAll("#gallery .shot"));
   var pager = document.getElementById("pager");
   var PAGE_SIZE = 12;
+  var compactPager = window.matchMedia("(max-width:640px)");
   var galFilter = "all";
   var galPage = 1;
 
@@ -4620,8 +4622,16 @@ body.cg-locked{overflow:hidden}
       return b;
     }
     pager.appendChild(pageBtn("‹", galPage - 1, {aria:"이전 페이지", disabled: galPage === 1}));
-    for (var pi = 1; pi <= pages; pi++) {
-      pager.appendChild(pageBtn(String(pi), pi, {aria: pi + "페이지", current: pi === galPage}));
+    if (compactPager.matches) {
+      /* 모바일: 페이지 번호 10개가 두 줄로 넘치던 자리 — '현재 / 전체' 한 칸으로 */
+      var counter = document.createElement("span");
+      counter.className = "pager-count";
+      counter.textContent = galPage + " / " + pages;
+      pager.appendChild(counter);
+    } else {
+      for (var pi = 1; pi <= pages; pi++) {
+        pager.appendChild(pageBtn(String(pi), pi, {aria: pi + "페이지", current: pi === galPage}));
+      }
     }
     pager.appendChild(pageBtn("›", galPage + 1, {aria:"다음 페이지", disabled: galPage === pages}));
   }
@@ -4635,6 +4645,7 @@ body.cg-locked{overflow:hidden}
       galRender();
     });
   });
+  if (compactPager.addEventListener) compactPager.addEventListener("change", galRender);
   galRender();
 
   /* ---------- top button ---------- */
