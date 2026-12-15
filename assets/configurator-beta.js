@@ -1103,6 +1103,18 @@ function buildPanel(){
       <p class="qnote" id="quoteNote"></p>
       <dl class="est" id="estList"></dl>
       <p class="est-month" id="estMonth"></p>
+      <div class="pay-zone" id="payZone">
+        <div class="pz-top">
+          <span class="pz-k">계약금만 결제하고 일정 확정</span>
+          <span class="pz-chip">3D 사양 그대로</span>
+        </div>
+        <div class="pz-row"><span>오늘 결제 · 계약금</span><b id="pzDep">—</b></div>
+        <button type="button" class="pz-btn" id="ctaDeposit" data-checkout-3d>
+          이 구성으로 계약금 결제하기
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M12 5l7 7-7 7"/></svg>
+        </button>
+        <p class="pz-note">이름·연락처·설치 지역 세 칸만 적으면 됩니다. 잔금은 실측 후 총액에서 계약금을 뺀 금액으로 안내드립니다.</p>
+      </div>
       <div class="inc">
         <b>기본 포함 6가지 — 따로 값을 받지 않습니다</b>
         <ul>${INCLUDED.map(i => `<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>${i}</li>`).join('')}</ul>
@@ -2061,6 +2073,8 @@ function syncEstimate(){
   if ($('#quoteAmt')) $('#quoteAmt').innerHTML = `${won} <span class="won">VAT 포함</span>`;
   if ($('#quoteNote')) $('#quoteNote').textContent =
     `운송은 선택한 지역 기준입니다. 사다리차·바닥 방진·특수 치수처럼 현장에서만 정해지는 조건만 상담으로 확정합니다.`;
+
+  syncPayZone(est);
 }
 
 
@@ -2143,6 +2157,114 @@ window.addEventListener('beo:footmoved', syncCtaLinks);
 document.addEventListener('click', e => {
   const a = e.target && e.target.closest ? e.target.closest('#ctaQuote') : null;
   if (a) syncCtaLinks();
+}, true);
+
+/* ---- 3D 구성 → 계약금 결제 (2026-12-14 대표 지시 "자연스럽게 넘어가게 해줘") ----------
+   지금 화면에서 맞춘 사양을 그대로 주문서(checkout-beta.html)로 넘깁니다.
+   · 넘기는 값: 등급 · 가로×세로×높이(mm) · 옵션 이름 · 예상 총액 · 등급별 계약금
+   · 두 길로 함께 넘겨서 어느 하나가 막혀도 복원됩니다
+       sessionStorage 'beo_checkout_from_3d'  ← 썸네일까지 (같은 탭)
+       URL ?from=3d&tier=…&w=…&d=…&h=…&total=…&dep=…  ← 주소만으로도 금액 복원
+   · 3D 썸네일은 지금 카메라에 보이는 화면 그대로 한 장. preserveDrawingBuffer:false
+     라서 render() 직후 같은 tick 안에서 toDataURL 해야 버퍼가 살아 있습니다.
+     컨텍스트 손실·캡처 실패·용량 초과 때는 썸네일 없이 그대로 진행합니다. */
+const DEPOSIT_BY_MODEL = { ss: 1500000, ssp: 2000000, db: 2500000 };
+const CHECKOUT_KEY = 'beo_checkout_from_3d';
+const CHECKOUT_FILE = 'checkout-beta.html';
+function depositOf(model){ return DEPOSIT_BY_MODEL[model] || DEPOSIT_BY_MODEL.ss; }
+
+function captureStageThumb(){
+  try {
+    if (!renderer || !scene || !camera || !canvas) return '';
+    if (!canvas.width || !canvas.height) return '';
+    renderer.render(scene, camera);            /* 같은 tick — 이 순간에만 버퍼가 남아 있다 */
+    const maxW = 1000;
+    const scale = Math.min(1, maxW / canvas.width);
+    const out = document.createElement('canvas');
+    out.width = Math.max(1, Math.round(canvas.width * scale));
+    out.height = Math.max(1, Math.round(canvas.height * scale));
+    const g = out.getContext('2d');
+    if (!g) return '';
+    g.fillStyle = '#14171A';                   /* alpha:true 라 투명한 곳을 메웁니다 */
+    g.fillRect(0, 0, out.width, out.height);
+    g.drawImage(canvas, 0, 0, out.width, out.height);
+    const url = out.toDataURL('image/jpeg', 0.82);
+    return (url && url.length > 4000) ? url : '';
+  } catch (e){ return ''; }
+}
+
+function checkoutChips(){
+  const a = pick(ARTBOARD, state.artboard), s = pick(SLAT, state.slat), f = pick(FLOOR, state.floor);
+  const d = pick(DOORS, state.door);
+  const pos = state.slatPos === 'left' ? '좌측' : (state.slatPos === 'right' ? '우측' : '후면');
+  const win = pick(WINDOWS, state.window);
+  const acPkg = (state.acoustic && state.acoustic.pkg && state.acoustic.pkg !== 'none')
+    ? (typeof AC_PKG_LABEL !== 'undefined' ? (AC_PKG_LABEL[state.acoustic.pkg] || '포함') : '포함') : '';
+  return [
+    `아트보드 ${a.label}${state.flame ? ' · 방염' : ''}`,
+    `라인타공 ${s.label} ${pos}${slatFaces() > 1 ? ' · 2면' : ''}`,
+    state.light === 'rail' ? '레일등' : (state.light === 'rail_u' ? '레일등 ㄷ자' : 'COB 매립등'),
+    `마루 ${f.label}${state.floorvib ? ' · 방진' : ''}`,
+    `문 ${d.label} · ${state.hinge === 'right' ? '우경첩' : '좌경첩'}`,
+    (state.window === 'none' || !win) ? '' : `시창 ${win.isDouble ? '이중창 1,200' : win.label}`,
+    state.project === 'in' ? '천장 프로젝트창' : '',
+    acPkg ? `룸튜닝 ${acPkg}` : ''
+  ].filter(Boolean);
+}
+
+function checkoutData(){
+  const est = estimate();
+  const inn = innerDims();
+  const dep = depositOf(state.model);
+  return {
+    v: 1, ts: Date.now(), from: '3d', sv: 'b',
+    tier: state.model, tierName: modelName(),
+    w: state.w, d: state.d, h: PRICE_H,
+    innerW: inn.w, innerD: inn.d,
+    total: est.total, deposit: dep, balance: Math.max(0, est.total - dep),
+    optCount: est.items.length,
+    chips: checkoutChips(),
+    optSummary: specSummary(simSpec()),
+    specText: currentSpec || '',
+    shipLabel: est.shipLabel,
+    thumb: captureStageThumb()
+  };
+}
+
+function goCheckout(){
+  const data = checkoutData();
+  try { sessionStorage.setItem(CHECKOUT_KEY, JSON.stringify(data)); }
+  catch (e){ /* 용량·보안 설정으로 저장이 막혀도 URL 로 그대로 넘어갑니다 */ }
+  const q = new URLSearchParams();
+  q.set('from', '3d');
+  q.set('tier', data.tier);
+  q.set('w', String(data.w));
+  q.set('d', String(data.d));
+  q.set('h', String(data.h));
+  q.set('total', String(data.total));
+  q.set('dep', String(data.deposit));
+  window.location.href = CHECKOUT_FILE + '?' + q.toString();
+}
+
+/* 견적 박스의 결제 줄 — 금액이 바뀔 때마다 등급별 계약금을 다시 맞춥니다 */
+function syncPayZone(est){
+  const dep = $('#pzDep');
+  if (!dep) return;
+  const d = depositOf(state.model);
+  dep.textContent = fmt(d) + '원';
+  const note = $('#payZone .pz-note');
+  if (note && est && est.total){
+    const bal = Math.max(0, est.total - d);
+    note.textContent = `잔금 ${fmt(bal)}원은 실측·사양 확정 후 정산합니다.`;
+  }
+}
+
+/* 버튼은 패널이 다시 그려져도 살아 있게 문서 단위로 받습니다 */
+document.addEventListener('click', e => {
+  const b = e.target && e.target.closest ? e.target.closest('[data-checkout-3d]') : null;
+  if (!b) return;
+  e.preventDefault();
+  goCheckout();
 }, true);
 
 /* ---- 색 대비 안내 ----------------------------------------------------------
@@ -4408,16 +4530,16 @@ function boothFootprint(){
 function layerMaterials(kind){
   const sideHex = kind === 'outer' ? 0xD9D2BE : (kind === 'inner' ? 0xF0ECE2 : 0xEDEAE2);
   const topHex  = kind === 'outer' ? 0xB39663 : (kind === 'inner' ? 0xF1E8D6 : 0xEDEAE2);
-  const side = stdMat({ color: sideHex, roughness: 0.9 });
-  const top = stdMat({ color: topHex, roughness: 0.97 });
+  const side = sharedMat(`layerArrSide:${kind}`, () => stdMat({ color: sideHex, roughness: 0.9 }));
+  const top = sharedMat(`layerArrTop:${kind}`, () => stdMat({ color: topHex, roughness: 0.97 }));
   return [side, side, top, side, side, side];
 }
 function layerMaterial(kind){
-  if (kind === 'outer') return stdMat({ color: 0xD8D0BE, roughness: 0.93 });
-  if (kind === 'inner') return stdMat({ color: 0xF0ECE2, roughness: 0.88 });
+  if (kind === 'outer') return sharedMat('layer:outer', () => stdMat({ color: 0xD8D0BE, roughness: 0.93 }));
+  if (kind === 'inner') return sharedMat('layer:inner', () => stdMat({ color: 0xF0ECE2, roughness: 0.88 }));
   return coreMaterial();
 }
-function gapMaterial(){ return stdMat({ color: 0x2B2A26, roughness: 1 }); }
+function gapMaterial(){ return sharedMat('gap', () => stdMat({ color: 0x2B2A26, roughness: 1 })); }
 function wallPoint(name, lx, ly, lz){
   const d = wallDesc(name);
   return new THREE.Vector3(lx, ly, lz).applyAxisAngle(Y_AXIS, d.rotY)
@@ -4805,21 +4927,24 @@ function addBaseShadow(parent, width, zFront){
 function buildSlatWall(g, width, hex, grain){
   const inner = new THREE.Group();
   const T2 = (g.userData && g.userData.tIn != null) ? g.userData.tIn/2 : T/2;
-  const felt = fabricSet();
-  const feltMap = felt.map.clone(); feltMap.userData._clone = true; feltMap.needsUpdate = true;
-  feltMap.repeat.set((width-0.006)/0.9, WALL_TOP/1.9);
-  const feltNrm = felt.nrm.clone(); feltNrm.userData._clone = true; feltNrm.needsUpdate = true;
-  feltNrm.repeat.copy(feltMap.repeat);
   /* 라인타공 사이로 보이는 바탕 — 순검정 판이 아니라 실제 흑색 흡음 펠트입니다.
      순검정으로 두면 틈이 종이처럼 납작해 보입니다. */
-  const plate = new THREE.Mesh(
-    new THREE.PlaneGeometry(width - 0.006, WALL_TOP),
-    new THREE.MeshPhysicalMaterial({
+  const plateMat = sharedMat('slatFelt:' + width.toFixed(2), () => {
+    const felt = fabricSet();
+    const feltMap = felt.map.clone(); feltMap.userData._clone = true; feltMap.needsUpdate = true;
+    feltMap.repeat.set((width-0.006)/0.9, WALL_TOP/1.9);
+    const feltNrm = felt.nrm.clone(); feltNrm.userData._clone = true; feltNrm.needsUpdate = true;
+    feltNrm.repeat.copy(feltMap.repeat);
+    return new THREE.MeshPhysicalMaterial({
       color: 0x171614, map: feltMap, normalMap: feltNrm,
       normalScale: new THREE.Vector2(0.7, 0.7),
       roughness: 0.98, metalness: 0, envMapIntensity: 0.20,
       sheen: 0.45, sheenRoughness: 0.95, sheenColor: new THREE.Color(0xC9C1B2)
-    })
+    });
+  });
+  const plate = new THREE.Mesh(
+    new THREE.PlaneGeometry(width - 0.006, WALL_TOP),
+    plateMat
   );
   plate.position.set(0, WALL_TOP / 2, T2 + 0.004);
   plate.receiveShadow = true;
@@ -4830,18 +4955,20 @@ function buildSlatWall(g, width, hex, grain){
   const count = Math.max(2, Math.floor(usable / step));
   const total = count * step - gap;
   const x0 = -total/2 + slatW/2;
-  const set = slatSet(hex, grain);
   /* 우레탄 마감 목재 — 결을 따라 가는 노멀맵 + 얅은 클리어코트로
      스치는 빛에서만 결이 반짝이게 합니다. */
-  const mat = new THREE.MeshPhysicalMaterial({
-    color: 0xffffff,
-    map: set.map,
-    normalMap: set.nrm, normalScale: new THREE.Vector2(0.85, 0.85),
-    bumpMap: set.bump, bumpScale: 0.0014,
-    roughness: hex === '#EBE7DE' ? 0.40 : 0.48,
-    metalness: 0.02,
-    envMapIntensity: 0.55,
-    clearcoat: 0.34, clearcoatRoughness: 0.38
+  const mat = sharedMat('slatWood:' + hex + ':' + (grain ? 1 : 0), () => {
+    const set = slatSet(hex, grain);
+    return new THREE.MeshPhysicalMaterial({
+      color: 0xffffff,
+      map: set.map,
+      normalMap: set.nrm, normalScale: new THREE.Vector2(0.85, 0.85),
+      bumpMap: set.bump, bumpScale: 0.0014,
+      roughness: hex === '#EBE7DE' ? 0.40 : 0.48,
+      metalness: 0.02,
+      envMapIntensity: 0.55,
+      clearcoat: 0.34, clearcoatRoughness: 0.38
+    });
   });
   const y0 = 0.024, y1 = WALL_TOP - 0.03;   // 실사처럼 걸레받이 위에서 바로 라인타공이 시작 (예전엔 72㎜ 아래에 검정 펠트가 드러났습니다)
   const geo = new THREE.BoxGeometry(slatW, y1 - y0, 0.020);
@@ -5476,42 +5603,49 @@ function acTrapMaterial(){
   const ab = pick(ARTBOARD, state.artboard);
   const n = parseInt(String(ab.hex).replace('#',''), 16);
   const lum = ((n >> 16 & 255) * 0.299 + (n >> 8 & 255) * 0.587 + (n & 255) * 0.114) / 255;
-  /* 벽 색과 같은 계열의 웜그레이 펠트 — 어떤 아트보드 색에서도 제품 윤곽이 읽힙니다.
-     (블랙·차콜 벽에서는 한 단계 밝게, 베이지·화이트 벽에서는 한 단계 어둡게) */
-  const c = new THREE.Color(lum < 0.34 ? 0xB7B0A2 : 0xC9C2B3);
-  const strong = lum > 0.72;
-  const set = fabricSet(strong);
-  const map = set.map.clone(); map.userData._clone = true; map.needsUpdate = true;
-  const bump = set.bump.clone(); bump.userData._clone = true; bump.needsUpdate = true;
-  const rgh = set.rough.clone(); rgh.userData._clone = true; rgh.needsUpdate = true;
-  [map, bump, rgh].forEach(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; });
-  map.repeat.set(1/0.55, 1/0.85); bump.repeat.copy(map.repeat); rgh.repeat.copy(map.repeat);
-  return stdMat({
-    color: c, map, bumpMap: bump, bumpScale: 0.0030, roughnessMap: rgh,
-    roughness: 0.97, metalness: 0, envMapIntensity: 0.26
+  const tone = lum < 0.34 ? 'd' : (lum > 0.72 ? 's' : 'm');
+  return sharedMat(`acTrap:${tone}`, () => {
+    /* 벽 색과 같은 계열의 웜그레이 펠트 — 어떤 아트보드 색에서도 제품 윤곽이 읽힙니다.
+       (블랙·차콜 벽에서는 한 단계 밝게, 베이지·화이트 벽에서는 한 단계 어둡게) */
+    const c = new THREE.Color(lum < 0.34 ? 0xB7B0A2 : 0xC9C2B3);
+    const strong = lum > 0.72;
+    const set = fabricSet(strong);
+    const map = set.map.clone(); map.userData._clone = true; map.needsUpdate = true;
+    const bump = set.bump.clone(); bump.userData._clone = true; bump.needsUpdate = true;
+    const rgh = set.rough.clone(); rgh.userData._clone = true; rgh.needsUpdate = true;
+    [map, bump, rgh].forEach(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; });
+    map.repeat.set(1/0.55, 1/0.85); bump.repeat.copy(map.repeat); rgh.repeat.copy(map.repeat);
+    return stdMat({
+      color: c, map, bumpMap: bump, bumpScale: 0.0030, roughnessMap: rgh,
+      roughness: 0.97, metalness: 0, envMapIntensity: 0.26
+    });
   });
 }
 function acWoodMaterial(){
-  const set = woodSet('#AE8153', '#7C5630', 23, 3);
-  const map = set.map.clone(); map.userData._clone = true; map.needsUpdate = true;
-  const bump = set.bump.clone(); bump.userData._clone = true; bump.needsUpdate = true;
-  const rgh = set.rough.clone(); rgh.userData._clone = true; rgh.needsUpdate = true;
-  [map, bump, rgh].forEach(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; });
-  map.repeat.set(1/0.5, 1/0.45); bump.repeat.copy(map.repeat); rgh.repeat.copy(map.repeat);
-  return stdMat({
-    color: 0xffffff, map, bumpMap: bump, bumpScale: 0.0016, roughnessMap: rgh,
-    roughness: 0.58, metalness: 0.02, envMapIntensity: 0.55
+  return sharedMat('acWood', () => {
+    const set = woodSet('#AE8153', '#7C5630', 23, 3);
+    const map = set.map.clone(); map.userData._clone = true; map.needsUpdate = true;
+    const bump = set.bump.clone(); bump.userData._clone = true; bump.needsUpdate = true;
+    const rgh = set.rough.clone(); rgh.userData._clone = true; rgh.needsUpdate = true;
+    [map, bump, rgh].forEach(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; });
+    map.repeat.set(1/0.5, 1/0.45); bump.repeat.copy(map.repeat); rgh.repeat.copy(map.repeat);
+    return stdMat({
+      color: 0xffffff, map, bumpMap: bump, bumpScale: 0.0016, roughnessMap: rgh,
+      roughness: 0.58, metalness: 0.02, envMapIntensity: 0.55
+    });
   });
 }
 function acCloudMaterial(){
-  const set = fabricSet(false);
-  const map = set.map.clone(); map.userData._clone = true; map.needsUpdate = true;
-  const bump = set.bump.clone(); bump.userData._clone = true; bump.needsUpdate = true;
-  [map, bump].forEach(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; });
-  map.repeat.set(1/0.7, 1/0.7); bump.repeat.copy(map.repeat);
-  /* 천장 바로 아래에 매달린 판이라 위에서 볼 때 윗면이 새까맣게 죽지 않게 아주 옅은 자체광 */
-  return stdMat({ color: 0xB3AA9B, map, bumpMap: bump, bumpScale: 0.0026, roughness: 0.98, envMapIntensity: 0.32,
-                  emissive: new THREE.Color(0x2A2620), emissiveIntensity: 0.55 });
+  return sharedMat('acCloud', () => {
+    const set = fabricSet(false);
+    const map = set.map.clone(); map.userData._clone = true; map.needsUpdate = true;
+    const bump = set.bump.clone(); bump.userData._clone = true; bump.needsUpdate = true;
+    [map, bump].forEach(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; });
+    map.repeat.set(1/0.7, 1/0.7); bump.repeat.copy(map.repeat);
+    /* 천장 바로 아래에 매달린 판이라 위에서 볼 때 윗면이 새까맣게 죽지 않게 아주 옅은 자체광 */
+    return stdMat({ color: 0xB3AA9B, map, bumpMap: bump, bumpScale: 0.0026, roughness: 0.98, envMapIntensity: 0.32,
+                    emissive: new THREE.Color(0x2A2620), emissiveIntensity: 0.55 });
+  });
 }
 /* 모서리에 세우는 삼각 기둥 — (0,0) 모서리에서 +x 로 lx, +z 로 lz, 높이 h */
 function acPrismGeo(lx, lz, h){
@@ -5530,9 +5664,12 @@ function buildAcousticGroup(){
   const trapMat = acTrapMaterial();
 
   /* 코너 베이스트랩 — 위·아래 8mm 목재 캡 + 세로 원단 이음선으로 가구처럼 보이게 */
-  const base = new THREE.Color(pick(ARTBOARD, state.artboard).hex);
-  const seamCol = base.clone().multiplyScalar(0.86);
-  const seamMat = stdMat({ color: seamCol, roughness: 0.99, metalness: 0 });
+  const abObj = pick(ARTBOARD, state.artboard);
+  const seamMat = sharedMat(`acSeam:${abObj.hex}`, () => {
+    const base = new THREE.Color(abObj.hex);
+    const seamCol = base.clone().multiplyScalar(0.86);
+    return stdMat({ color: seamCol, roughness: 0.99, metalness: 0 });
+  });
   L.traps.forEach(t => {
     const geo = acPrismGeo(t.lx, t.lz, t.h);
     const m = new THREE.Mesh(geo, trapMat);
@@ -5565,8 +5702,8 @@ function buildAcousticGroup(){
   if (L.diff){
     const d = L.diff;
     const wood = acWoodMaterial();
-    const plateMat = stdMat({ color: 0x2A241C, roughness: 0.92 });
-    const railMat = stdMat({ color: 0x6E4C2A, roughness: 0.9, metalness: 0 });
+    const plateMat = sharedMat('acPlate', () => stdMat({ color: 0x2A241C, roughness: 0.92 }));
+    const railMat = sharedMat('acRail', () => stdMat({ color: 0x6E4C2A, roughness: 0.9, metalness: 0 }));
     const grp = new THREE.Group();
     grp.name = 'acoustic-diffuser';
     const topY = d.cy + d.totalH / 2;
@@ -5616,7 +5753,7 @@ function buildAcousticGroup(){
        (천장 아래 매달린 판이라 직접광을 가리는 각도가 생깁니다). */
     body.castShadow = false; body.receiveShadow = true;
     grp.add(body);
-    const frameMat = stdMat({ color: 0x2B2E31, roughness: 0.55, metalness: 0.25, envMapIntensity: 0.6 });
+    const frameMat = sharedMat('acFrame', () => stdMat({ color: 0x2B2E31, roughness: 0.55, metalness: 0.25, envMapIntensity: 0.6 }));
     [[c.w, 0.018, 0.018, 0, -(c.d/2 - 0.009)], [c.w, 0.018, 0.018, 0, c.d/2 - 0.009],
      [0.018, 0.018, c.d - 0.018, -(c.w/2 - 0.009), 0], [0.018, 0.018, c.d - 0.018, c.w/2 - 0.009, 0]
     ].forEach(([bw, bh, bd, bx, bz]) => {
