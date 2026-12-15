@@ -62,14 +62,16 @@ const MODELS = [
    천장은 원장(2,400mm) 한 장으로 깝니다. 짧은 변이 그보다 길면 원장을 이어 붙여
    할증(10%부터 10cm마다 +1%p)이 붙으므로, 그 선 안에서 등급마다 가장 실속 있는
    규격을 원터치로 고르게 합니다. 금액은 지금 옵션과 무관한 **부스 기본 정가**입니다.
-     · 슈퍼싱글       2,000 × 2,000  (표준 · 360만)
-     · 슈퍼싱글 플러스 2,000 × 2,400  (표준 플러스)
-     · 더블           2,400 × 3,000  (짧은 변 2,400 · 가장 넓은 표준 규격 · 850만)
-   2026-12-12 A안: 칩 노트는 ‘표준 / 표준 플러스 / 표준 최대’로만 적는다. */
+     · 슈퍼싱글       2,000 × 2,000  (360만 원)
+     · 슈퍼싱글 플러스 2,000 × 2,400  (508만 원)
+     · 더블           2,400 × 3,000  (짧은 변 2,400 · 가장 넓은 표준 규격 · 850만 원)
+   2026-12-15: 칩 라벨은 등급·규격·금액 세 줄만 둔다(뮤즈 #2203 ② — 긴 설명은 칩 밖 한 줄로).
+   ‘표준 / 표준 플러스 / 표준 최대’는 등급명(슈퍼싱글 플러스)과 겹쳐 읽혀 감점된 자리라,
+   왜 실속인지(짧은 변 2,400mm 이하 · 천장 이음 없음)는 위 머리줄 한 줄이 맡는다. */
 const COST_PICKS = [
-  { id:'ss',  w:2000, d:2000, note:'표준' },
-  { id:'ssp', w:2000, d:2400, note:'표준 플러스' },
-  { id:'db',  w:2400, d:3000, note:'표준 최대' }
+  { id:'ss',  w:2000, d:2000 },
+  { id:'ssp', w:2000, d:2400 },
+  { id:'db',  w:2400, d:3000 }
 ];
 function costPickOf(id){ return COST_PICKS.find(p => p.id === id) || null; }
 function costPickPrice(p){
@@ -722,12 +724,12 @@ function buildPanel(){
         </div>
       </div>
       <div class="cost-picks" role="group" aria-label="등급별 실속 추천 규격">
-        <div class="cp-h"><b>실속 추천</b><span>짧은 변 2,400mm 이하 · 표준 판재 1장</span></div>
+        <div class="cp-h"><b>실속 추천</b><span>짧은 변 2,400mm 이하 · 천장 이음 없음</span></div>
         <div class="cp-row">
-          ${COST_PICKS.map(c => `<button type="button" class="cp-b" data-cost-pick="${c.id}" aria-pressed="false">
+          ${COST_PICKS.map(c => `<button type="button" class="cp-b" data-cost-pick="${c.id}" aria-pressed="false" aria-label="${costPickGradeName(c)} ${fmt(c.w)} × ${fmt(c.d)} 실속 추천">
             <b>${costPickGradeName(c)}</b>
             <span>${fmt(c.w)} × ${fmt(c.d)}</span>
-            <i>${fmt(Math.round(costPickPrice(c) / 10000))}만 · ${c.note}</i>
+            <i>${fmt(Math.round(costPickPrice(c) / 10000))}만 원</i>
           </button>`).join('')}
         </div>
       </div>

@@ -9,9 +9,10 @@
    · 호출이 실패하거나 지역을 못 찾으면 아무것도 그리지 않는다 — 기존 화면을 깨뜨리지 않는다.
    · 좌표가 유효하지 않거나(누락·null·NaN·범위 초과) 응답이 400/429/5xx·JSON 파싱
      실패면 API를 부르지 않거나 '-'로 끝내고 배지를 숨긴다(콘솔 에러·빈칸 없음).
-   · Open-Meteo 예보 허용 범위는 서버(UTC) 기준 오늘~+15일인데 화면 날짜는 KST다.
-     KST 00~09시에는 UTC 날짜가 하루 이르러 end_date가 범위를 넘고 모든 현장이 400이
-     났다 — 조회 범위를 UTC 기준으로 잘라 보내고, 그래도 막히면 forecast_days로 한 번 더.
+   · 2026-12-15: 조회는 forecast_days만 쓴다. start_date·end_date를 보내면 서버 허용 범위를
+     조금만 넘어도 400이 나고 그 400은 브라우저 콘솔에 빨간 오류로 남았다(KST 00~09시 날짜
+     경계 문제도 이것으로 사라졌다). 실패는 10분 동안 기억해 화면을 다시 그릴 때 같은
+     요청을 반복하지 않는다.
 
    화면에 놓는 자리(값은 페이지가 채운다):
      <span data-wx-region="서울 송파구" data-wx-date="2026-12-13" data-wx-park="ground" hidden></span>
@@ -104,6 +105,19 @@
 
   function norm(s) { return String(s == null ? "" : s).replace(/[\s\-.,()]/g, ""); }
 
+  /* "위도,경도" 두 좌표 사이 거리(km) — 이름이 갈릴 때 어느 쪽이 그 동네인지 가른다 */
+  function kmBetween(a, b) {
+    var pa = String(a == null ? "" : a).split(","), pb = String(b == null ? "" : b).split(",");
+    if (pa.length !== 2 || pb.length !== 2) return Infinity;
+    var la1 = Number(pa[0]), lo1 = Number(pa[1]), la2 = Number(pb[0]), lo2 = Number(pb[1]);
+    if (!isFinite(la1) || !isFinite(lo1) || !isFinite(la2) || !isFinite(lo2)) return Infinity;
+    var R = 6371;
+    var dLa = (la2 - la1) * Math.PI / 180, dLo = (lo2 - lo1) * Math.PI / 180;
+    var h = Math.sin(dLa / 2) * Math.sin(dLa / 2)
+          + Math.cos(la1 * Math.PI / 180) * Math.cos(la2 * Math.PI / 180) * Math.sin(dLo / 2) * Math.sin(dLo / 2);
+    return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+  }
+
   /* 주소 문자열 → "위도,경도". 못 찾으면 "" (그때는 배지를 그리지 않는다) */
   function coordOf(text) {
     var t = norm(text);
@@ -124,8 +138,16 @@
     if (hits.length > 1) {
       var cs = hits.map(function (n) { return COORD[n]; }).filter(function (c, i, a) { return a.indexOf(c) === i; });
       if (cs.length === 1) return cs[0];
-      /* 같은 길이로 갈리면(중구·강서구 등) 광역시 이름이 함께 적힌 쪽을 따른다 */
-      for (var j = 0; j < hits.length; j++) { if (METRO[hits[j]]) return COORD[hits[j]]; }
+      /* 같은 길이로 갈리면(서울 + 송파구 등) 구 단위를 먼저 믿는다 — 광역시 이름만 쓰면
+         구가 빠진 중심 좌표가 잡혀 현장과 20~30km 어긋난다. 다만 그 구 좌표가 광역시에서
+         60km 넘게 떨어져 있으면(부산 중구 ↔ 표에 있는 서울 중구) 도시 이름 쪽을 따른다. */
+      var metroHit = "", distHit = "";
+      for (var j = 0; j < hits.length; j++) { if (METRO[hits[j]]) { metroHit = hits[j]; break; } }
+      for (var j2 = 0; j2 < hits.length; j2++) {
+        if (!METRO[hits[j2]] && !PROV[hits[j2]]) { distHit = hits[j2]; break; }
+      }
+      if (distHit && metroHit && kmBetween(COORD[metroHit], COORD[distHit]) <= 60) return COORD[distHit];
+      if (metroHit) return COORD[metroHit];
       /* 도 이름(충남)과 시 이름(천안)이 같이 잡히면 시 쪽을 따른다 */
       for (var k2 = 0; k2 < hits.length; k2++) { if (!PROV[hits[k2]]) return COORD[hits[k2]]; }
       return "";
@@ -141,19 +163,32 @@
   /* ---- [2] 예보 조회 --------------------------------------------------- */
   var API = "https://api.open-meteo.com/v1/forecast";
   var TTL = 30 * 60 * 1000;          /* 30분 캐시 */
+  var FAIL_TTL = 10 * 60 * 1000;     /* 실패 기억 10분 */
   var MEM = {};                      /* key(좌표) → { at, days:{날짜:{p,c}} } */
   var SKEY = "beo_wx_v1";
 
   function cacheGet(key) {
     var c = MEM[key];
-    if (c && Date.now() - c.at < TTL) return c;
+    if (c && Date.now() - c.at < (c.fail ? FAIL_TTL : TTL)) return c;
     try {
       var all = JSON.parse(sessionStorage.getItem(SKEY) || "{}");
       var s = all[key];
-      if (s && Date.now() - s.at < TTL) { MEM[key] = s; return s; }
+      if (s && Date.now() - s.at < (s.fail ? FAIL_TTL : TTL)) { MEM[key] = s; return s; }
     } catch (e) {}
     return null;
   }
+  /* 실패(400·429·5xx·오프라인)는 10분만 기억한다 — 관리자 화면은 다시 그릴 때마다 mount가
+     불리므로, 기억하지 않으면 같은 실패 요청을 반복해 콘솔에 오류만 쌓인다. */
+  function failPut(key) {
+    var rec = { at: Date.now(), fail: 1, days: {} };
+    MEM[key] = rec;
+    try {
+      var all = JSON.parse(sessionStorage.getItem(SKEY) || "{}");
+      all[key] = rec;
+      sessionStorage.setItem(SKEY, JSON.stringify(all));
+    } catch (e) {}
+  }
+
   function cachePut(key, data) {
     MEM[key] = data;
     try {
@@ -181,8 +216,8 @@
     return { lat: lat, lon: lon };
   }
 
-  /* Open-Meteo는 서버(UTC) 기준 '오늘~+15일'만 준다. 화면 날짜는 KST라 KST 00~09시에
-     end_date가 하루 넘어 400이 난다 → UTC 기준 한계로 자른다. 범위 밖이면 ""(조회 안 함). */
+  /* 이제 조회에는 쓰지 않는다(호환용) — 화면 날짜 한계는 mount가 today+15로 직접 잡는다.
+     KST 00~09시에 end_date가 서버 범위를 넘던 계산은 forecast_days 전환으로 사라졌다. */
   function safeEnd(startIso, endIso) {
     var s = String(startIso || ""), e = String(endIso || "");
     if (!s || !e) return "";
@@ -192,11 +227,14 @@
     return (fixed < s) ? "" : fixed;
   }
 
-  function buildUrl(lat, lon, start, end) {
-    var url = API + "?latitude=" + lat + "&longitude=" + lon
-      + "&daily=precipitation_probability_max,weathercode&timezone=Asia%2FSeoul";
-    return (start && end) ? url + "&start_date=" + start + "&end_date=" + end
-                          : url + "&forecast_days=16";
+  /* 예보는 언제나 forecast_days로만 받는다 — 날짜 범위(start_date·end_date)를 보내면 서버의
+     허용 범위를 조금만 넘어도 400이 나고, 그 400은 브라우저 콘솔에 빨간 오류로 남는다.
+     forecast_days는 0~16이면 언제나 정상 응답이라 날짜 경계(KST 00~09시)도 함께 사라졌다.
+     화면에 쓸 날짜는 mount가 today~+15일로 직접 자른다. */
+  function buildUrl(lat, lon, days) {
+    return API + "?latitude=" + lat + "&longitude=" + lon
+      + "&daily=precipitation_probability_max,weathercode&timezone=Asia%2FSeoul"
+      + "&forecast_days=" + (days || 16);
   }
 
   /* 400·429·5xx·JSON 파싱 실패·네트워크 실패를 모두 null로 — 던지지 않는다 */
@@ -220,19 +258,17 @@
     return { at: Date.now(), days: days };
   }
 
-  function fetchCoord(coord, start, end) {
+  function fetchCoord(coord) {
     var pos = parseCoord(coord);
     if (!pos) return Promise.resolve(EMPTY);      /* 유효하지 않은 좌표 — 호출하지 않는다 */
     var hit = cacheGet(coord);
-    if (hit) return Promise.resolve(hit);
-    var safe = safeEnd(start, end);
-    if (!safe) return Promise.resolve(EMPTY);     /* 조회 가능한 날짜 범위 밖 */
-    return getJson(buildUrl(pos.lat, pos.lon, start, safe)).then(function (j) {
-      /* 그래도 막히면 forecast_days=16(항상 허용)으로 한 번만 더 — 서버 범위가 또 바뀌어도 견딘다 */
-      return j || getJson(buildUrl(pos.lat, pos.lon, "", ""));
+    if (hit) return Promise.resolve(hit.fail ? EMPTY : hit);
+    return getJson(buildUrl(pos.lat, pos.lon, 16)).then(function (j) {
+      /* 16일이 막히면 7일로 한 번만 더 — 그보다 짧은 범위는 언제나 허용된다 */
+      return j || getJson(buildUrl(pos.lat, pos.lon, 7));
     }).then(function (j) {
       var data = readDaily(j);
-      if (!data) return EMPTY;                    /* 실패는 캐시하지 않는다 — 다음 마운트에서 재시도 */
+      if (!data) { failPut(coord); return EMPTY; }  /* 실패는 10분 기억 — 같은 요청 반복 없음 */
       cachePut(coord, data);
       return data;
     });
@@ -289,9 +325,8 @@
     var els = Array.prototype.slice.call(rootEl.querySelectorAll("[data-wx-region][data-wx-date]"));
     if (!els.length) return;
     var today = opts.today || todayKst();
-    /* Open-Meteo는 오늘부터 16일(오늘 포함)까지 준다 — end_date는 오늘+15가 한계.
-       서버(UTC) 기준이라 넘지 않게 자른 값을 조회·표시 한계로 같이 쓴다 */
-    var last = safeEnd(today, addDays(today, 15)) || addDays(today, 15);
+    /* forecast_days=16이라 오늘부터 15일 뒤까지 들어온다 — 화면에 쓰는 날짜도 같은 선으로 자른다 */
+    var last = addDays(today, 15) || today;
 
     var jobs = {};   /* 좌표 → [요소들] */
     els.forEach(function (el) {
@@ -304,7 +339,7 @@
     });
 
     Object.keys(jobs).forEach(function (coord) {
-      fetchCoord(coord, today, last).then(function (data) {
+      fetchCoord(coord).then(function (data) {
         var days = (data && data.days) || {};   /* 실패·빈 응답이면 그냥 배지를 숨긴다 */
         ensureCss(doc);
         jobs[coord].forEach(function (el) {
@@ -330,7 +365,7 @@
   }
 
   var api = { coordOf: coordOf, mount: mount, todayKst: todayKst, addDays: addDays, kindOf: kindOf,
-              parseCoord: parseCoord, safeEnd: safeEnd, fetchCoord: fetchCoord, COORD: COORD };
+              parseCoord: parseCoord, safeEnd: safeEnd, kmBetween: kmBetween, fetchCoord: fetchCoord, COORD: COORD };
   root.BEO_WEATHER = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
