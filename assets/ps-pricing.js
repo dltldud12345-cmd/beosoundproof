@@ -15,6 +15,9 @@
      · 짧은 변 2,500mm부터는 원장을 이어 붙이므로 할증이 붙는다
          짧은 변 2,500mm +10% · 2,600 +11% · 2,700 +12% · 2,800 +13% · 2,900 +14% · 3,000 +15%
          = 2,500mm에서 10%로 시작해 10cm마다 +1%p 누진
+     · 2026-12-15: 최대 규격을 4,000×4,000mm까지 넓히면서 할증은 **3,000mm +15%에서 멈춘다(상한 15%)**.
+       3,100mm 이상은 기본 면적·벽체 증가분만 오르고 할증률은 15% 고정 — 4,000mm에서 +25%로
+       급하게 뛰어 아무도 사지 않는 가격이 되던 것을 막는다.
      · 짧은 변 2,400mm 이하 구간은 손대지 않는다 — 2,200×2,400 = 750만 · 2,400×3,000 = 850만 그대로
 
    configurator-beta.js(3D 시뮬레이터) · admin.html(단가·견적 스튜디오 · 표준 단가 계산기 ·
@@ -31,11 +34,14 @@
   'use strict';
 
   var STEP = 100;               // 10cm — 슬라이더 step·가격 분할 단위(mm)
+  var STEP_FINE = 50;           // 5cm — 숫자 직접 입력 단위(mm). 3D 설정의 나눔값·여유 계산도 이 배수로 맞춘다
+  var MAX_DIM = 4000;           // 최대 외경(mm) — 2026-12-15 4,000×4,000mm까지 확장
   var H_STD = 2280;             // 단가 기준 높이(mm)
   var ROUND = 1000;             // 반올림 단위(원) — 1,000원
   var SPLIT_LIMIT = 2400;       // 천장 원장 1장 기준(mm) — 짧은 변이 이하면 천장 분할 없음
   var SPLIT_BASE_PCT = 10;      // 천장 분할 첫 구간(2,500mm) 할증(%)
   var SPLIT_STEP_PCT = 1;       // 그 위로 10cm마다 더하는 누진(%p) — 2,600 +11% · 3,000 +15%
+  var SPLIT_CAP_PCT = 15;       // 할증 상한(%) — 3,100mm 이상은 이 값에서 멈춘다 (2026-12-15 대표 지시)
 
   /* 등급(트림) — 최소 제작 규격과 그 규격의 확정 기준가(부가세 포함) */
   var GRADES = {
@@ -75,11 +81,29 @@
     return bF + bW + bWk + KC.k3 * G.doors + KC.k4 + KC.k5 + KC.k6;
   }
   function roundWon(v) { return Math.round(v / ROUND) * ROUND; }
-  /* 천장 분할 단계 — 짧은 변(min(w,d))이 2,400mm를 넘은 10cm 칸 수. 2,400mm 이하면 0 (할증 없음) */
+  /* 천장 분할 단계 — 짧은 변(min(w,d))이 2,400mm를 넘은 10cm 칸 수. 2,400mm 이하면 0 (할증 없음)
+     5cm 직접 입력(2,450mm 등)도 같은 칸으로 계산하도록 올림을 쓴다 */
   function splitStepsOf(w, d) {
     var shortSide = Math.min(Number(w) || 0, Number(d) || 0);
     if (shortSide <= SPLIT_LIMIT) return 0;
-    return Math.max(1, Math.round((shortSide - SPLIT_LIMIT) / STEP));
+    return Math.max(1, Math.ceil((shortSide - SPLIT_LIMIT) / STEP));
+  }
+  /* 천장 분할 할증률(%) — 2,500mm +10%부터 10cm마다 +1%p, 3,100mm부터는 SPLIT_CAP_PCT(15%) 상한 */
+  function splitPctOf(shortSide) {
+    var steps = splitStepsOf(shortSide, shortSide);
+    if (!steps) return 0;
+    return Math.min(SPLIT_CAP_PCT, SPLIT_BASE_PCT + (steps - 1) * SPLIT_STEP_PCT);
+  }
+  /* 숫자 직접 입력값을 규격으로 다듬는다 — 5cm(50mm) 단위 반올림 + 최소(lo)·최대(4,000mm) 사이로 보정
+     lo 를 주지 않으면 등급의 짧은 쪽 최소값을 쓴다(가로·세로 각 축의 최소는 화면이 넘겨 준다) */
+  function snapDim(v, lo) {
+    var n = Number(v);
+    var floor = Number(lo) || 0;
+    if (!isFinite(n) || n <= 0) return floor;
+    n = Math.round(n / STEP_FINE) * STEP_FINE;
+    if (floor && n < floor) n = floor;
+    if (n > MAX_DIM) n = MAX_DIM;
+    return n;
   }
 
   /* 등급 배율 — 규격이 커질 때의 증가분에만 곱한다.
@@ -132,7 +156,7 @@
     /* 천장 분할 누진 할증 — 2,400mm 이하는 그대로, 넘으면 2,500mm +10%부터 10cm마다 +1%p */
     var beforeSplitTotal = G.base + grow;
     var splitSteps = splitStepsOf(c.w, c.d);
-    var splitPct = splitSteps ? SPLIT_BASE_PCT + (splitSteps - 1) * SPLIT_STEP_PCT : 0;
+    var splitPct = splitSteps ? Math.min(SPLIT_CAP_PCT, SPLIT_BASE_PCT + (splitSteps - 1) * SPLIT_STEP_PCT) : 0;
     var total = splitSteps ? roundWon(beforeSplitTotal * (1 + splitPct / 100)) : beforeSplitTotal;
     return {
       key: G.key, grade: G.name,
@@ -145,7 +169,7 @@
       shortSide: Math.min(c.w, c.d),           // 짧은 변 — 천장 분할 기준
       ceilingSplit: splitSteps > 0,            // 천장 분할 구간인가
       splitSteps: splitSteps,                  // 2,400mm 초과 10cm 칸 수
-      splitPct: splitPct,                      // 누진 할증률(%) = 10 + (splitSteps-1)×1
+      splitPct: splitPct,                      // 누진 할증률(%) = 10 + (splitSteps-1)×1, 상한 SPLIT_CAP_PCT(15%)
       splitFee: total - beforeSplitTotal,      // 할증 금액(원)
       beforeSplitTotal: beforeSplitTotal,      // 할증 전 기본 정가(원) = base + grow
       total: total
@@ -185,11 +209,16 @@
 
   return {
     STEP: STEP,
+    STEP_FINE: STEP_FINE,
+    MAX_DIM: MAX_DIM,
     HEIGHT: H_STD,
     ROUND: ROUND,
     SPLIT_LIMIT: SPLIT_LIMIT,
     SPLIT_BASE_PCT: SPLIT_BASE_PCT,
     SPLIT_STEP_PCT: SPLIT_STEP_PCT,
+    SPLIT_CAP_PCT: SPLIT_CAP_PCT,
+    snapDim: snapDim,
+    splitPctOf: splitPctOf,
     GRADES: GRADES,
     COEF: KC,
     SCALE: SCALE,

@@ -21,6 +21,13 @@ const GRADE_KEY = { ss:'value', ssp:'standard', db:'premium' };
 const PSP = window.PSPricing;
 if (!PSP) throw new Error('ps-pricing.js 를 먼저 불러와야 합니다');
 const PRICE_H = 2280;       // 단가 기준 높이(mm) — 높이는 판매가에 넣지 않는다
+/* 2026-12-15 대표 지시 — 최대 규격을 4,000×4,000mm까지 넓히고,
+   슬라이더(10cm)는 그대로 두되 숫자를 직접 눌러 5cm(50mm) 단위로도 넣을 수 있게 한다. */
+const MAX_DIM = PSP.MAX_DIM || 4000;
+const DIM_FINE = PSP.STEP_FINE || 50;
+/* 실내건축업 면허 기준(1,500만 원 미만) 유지 — 총액이 이 금액 이상이면 부스 본체와
+   음향·추가 품목을 분리해 맞춤 상담으로 안내한다(2026-12-15 대표 지시 · 결제를 막지는 않는다). */
+const BIG_CONTRACT_MIN = 15000000;
 /* 부스 기본가 — 규격·등급만으로 정해집니다 (운송은 맨 마지막에 따로 더함).
    최소 규격 아래로 내려간 값은 그 등급 최소 규격 금액으로 보정됩니다. */
 function boothBasePrice(gkey, dim){
@@ -244,8 +251,8 @@ function modelMin(model){
 function fitDims(w, d, model){
   const m = modelMin(model);
   return {
-    w: Math.max(m.w, Math.round(Number(w) || m.w)),
-    d: Math.max(m.d, Math.round(Number(d) || m.d))
+    w: Math.min(MAX_DIM, Math.max(m.w, Math.round(Number(w) || m.w))),
+    d: Math.min(MAX_DIM, Math.max(m.d, Math.round(Number(d) || m.d)))
   };
 }
 
@@ -711,18 +718,19 @@ function buildPanel(){
         <div class="sl-row">
           <span class="lb">가로(외경)</span>
           <button type="button" class="stp" data-dim-step="w" data-step-dir="-1" aria-controls="slW" aria-label="외경 가로 10cm 줄이기">−</button>
-          <input type="range" id="slW" min="1500" max="3000" step="100" value="${state.w}" aria-label="외경 가로 치수(mm)">
+          <input type="range" id="slW" min="1500" max="${MAX_DIM}" step="100" value="${state.w}" aria-label="외경 가로 치수(mm)">
           <button type="button" class="stp" data-dim-step="w" data-step-dir="1" aria-controls="slW" aria-label="외경 가로 10cm 늘리기">+</button>
-          <span class="vl"><b id="vlW">${fmt(state.w)}</b><span> mm</span></span>
+          <span class="vl"><input type="number" class="vl-in" id="inW" inputmode="numeric" min="1000" max="${MAX_DIM}" step="${DIM_FINE}" value="${state.w}" aria-label="외경 가로 직접 입력(mm)"><span>mm</span></span>
         </div>
         <div class="sl-row">
           <span class="lb">세로(외경)</span>
           <button type="button" class="stp" data-dim-step="d" data-step-dir="-1" aria-controls="slD" aria-label="외경 세로 10cm 줄이기">−</button>
-          <input type="range" id="slD" min="1800" max="3000" step="100" value="${state.d}" aria-label="외경 세로 치수(mm)">
+          <input type="range" id="slD" min="1800" max="${MAX_DIM}" step="100" value="${state.d}" aria-label="외경 세로 치수(mm)">
           <button type="button" class="stp" data-dim-step="d" data-step-dir="1" aria-controls="slD" aria-label="외경 세로 10cm 늘리기">+</button>
-          <span class="vl"><b id="vlD">${fmt(state.d)}</b><span> mm</span></span>
+          <span class="vl"><input type="number" class="vl-in" id="inD" inputmode="numeric" min="1000" max="${MAX_DIM}" step="${DIM_FINE}" value="${state.d}" aria-label="외경 세로 직접 입력(mm)"><span>mm</span></span>
         </div>
       </div>
+      <p class="sl-hint">슬라이더는 <b>10cm</b>씩 — 오른쪽 숫자를 직접 눌러 <b>5cm(50mm)</b> 단위로도 넣을 수 있습니다. 최대 <b>4,000 × 4,000mm</b>.</p>
       <div class="cost-picks" role="group" aria-label="등급별 실속 추천 규격">
         <div class="cp-h"><b>실속 추천</b><span>짧은 변 2,400mm 이하 · 천장 이음 없음</span></div>
         <div class="cp-row">
@@ -870,6 +878,7 @@ function buildPanel(){
       <div class="amt" id="quoteAmt">—</div>
       <div class="quote-pick" id="quotePick"></div>
       <p class="qnote" id="quoteNote"></p>
+      <p class="big-note" id="bigNote" hidden>대형 규격·옵션 구성은 부스 본체와 음향·추가 품목을 분리해 맞춤 상담으로 안내드립니다.</p>
       <dl class="est" id="estList"></dl>
       <p class="est-month" id="estMonth"></p>
       <div class="inc">
@@ -881,6 +890,16 @@ function buildPanel(){
   `;
   $('#slW').addEventListener('input', onSlide);
   $('#slD').addEventListener('input', onSlide);
+  /* 숫자 직접 입력 — 5cm(50mm) 단위로 다듬어 3D·견적에 바로 반영 (2026-12-15) */
+  const inW = $('#inW'), inD = $('#inD');
+  if (inW) inW.addEventListener('input', onDimType);
+  if (inD) inD.addEventListener('input', onDimType);
+  [inW, inD].forEach((el) => {
+    if (!el) return;
+    el.addEventListener('blur', onDimCommit);
+    el.addEventListener('change', onDimCommit);
+    el.addEventListener('keydown', (e) => { if (e.key === 'Enter'){ e.preventDefault(); el.blur(); } });
+  });
   panel.addEventListener('click', onPanelClick);
   /* 운송 지역 — 지역명 검색. 입력하면 해당 구간을 골라 3D 견적·요약까지 한 번에 바뀐다. */
   const shipQ = $('#shipQ'), shipList = $('#shipList');
@@ -1225,6 +1244,34 @@ function onPanelClick(e){
   else if (group === 'light' || group === 'project') cameraFocus('ceiling');
 }
 
+/* 직접 입력칸 — 타이핑 중에도 5cm(50mm) 단위·최소~최대 안에서 바로 3D·금액에 반영한다 */
+function dimFieldInfo(el){
+  const axis = el && el.id === 'inD' ? 'd' : 'w';
+  const m = modelMin();
+  return { axis: axis, lo: axis === 'w' ? m.w : m.d };
+}
+function onDimType(e){
+  const info = dimFieldInfo(e.target);
+  const raw = String(e.target.value || '').replace(/[^0-9]/g, '');
+  if (!raw) return;                       // 지우고 다시 적는 중에는 건드리지 않는다
+  const v = PSP.snapDim(raw, info.lo);
+  if (!v) return;
+  if (info.axis === 'w') state.w = v; else state.d = v;
+  guardRailU(true);
+  syncUI();
+  scheduleRebuild();
+}
+function onDimCommit(e){
+  const info = dimFieldInfo(e.target);
+  const v = PSP.snapDim(String(e.target.value || '').replace(/[^0-9]/g, ''), info.lo);
+  if (!v) return;
+  if (info.axis === 'w') state.w = v; else state.d = v;
+  e.target.value = v;                     // 5cm 단위로 다듬은 값을 칸에 되돌려 적는다
+  guardRailU(true);
+  syncUI();
+  scheduleRebuild();
+}
+
 function onSlide(e){
   const raw = { w: +$('#slW').value, d: +$('#slD').value };
   const fit = fitDims(raw.w, raw.d);
@@ -1555,22 +1602,32 @@ function syncUI(){
   const mn = modelMin();
   if (slW){
     if (+slW.min !== mn.w) slW.min = mn.w;
-    if (slW.max !== '3000') slW.max = 3000;
+    if (+slW.max !== MAX_DIM) slW.max = MAX_DIM;
     if (document.activeElement !== slW) slW.value = state.w;
   }
   if (slD){
     if (+slD.min !== mn.d) slD.min = mn.d;
-    if (slD.max !== '3000') slD.max = 3000;
+    if (+slD.max !== MAX_DIM) slD.max = MAX_DIM;
     if (document.activeElement !== slD) slD.value = state.d;
   }
-  if ($('#vlW')) $('#vlW').textContent = fmt(state.w);
-  if ($('#vlD')) $('#vlD').textContent = fmt(state.d);
+  /* 직접 입력칸 — 슬라이더와 같은 값을 보여 준다(입력 중에는 건드리지 않는다) */
+  const inW = $('#inW'), inD = $('#inD');
+  if (inW){
+    if (+inW.min !== mn.w) inW.min = mn.w;
+    inW.max = MAX_DIM;
+    if (document.activeElement !== inW) inW.value = state.w;
+  }
+  if (inD){
+    if (+inD.min !== mn.d) inD.min = mn.d;
+    inD.max = MAX_DIM;
+    if (document.activeElement !== inD) inD.value = state.d;
+  }
   /* − / + 버튼도 최소·최대 규격에서 비활성 */
   panel.querySelectorAll('[data-dim-step]').forEach(b => {
     const axis = b.dataset.dimStep, dir = +b.dataset.stepDir;
     const lo = axis === 'w' ? mn.w : mn.d;
     const cur = axis === 'w' ? state.w : state.d;
-    b.disabled = dir < 0 ? cur <= lo : cur >= 3000;
+    b.disabled = dir < 0 ? cur <= lo : cur >= MAX_DIM;
   });
   if ($('#sizeNote')){
     $('#sizeNote').innerHTML = `<b>${modelName()}</b> 최소 제작 규격은 외경 <b>${fmt(mn.w)} × ${fmt(mn.d)}</b>입니다. `
@@ -1847,6 +1904,9 @@ function syncEstimate(){
   if ($('#quoteAmt')) $('#quoteAmt').innerHTML = `${won} <span class="won">VAT 포함</span>`;
   if ($('#quoteNote')) $('#quoteNote').textContent =
     `운송은 선택한 지역 기준입니다. 사다리차·바닥 방진·특수 치수처럼 현장에서만 정해지는 조건만 상담으로 확정합니다.`;
+  /* 1,500만 원 이상 — 분리 계약 안내 한 줄 (막지 않고 안내만) */
+  const bigNote = $('#bigNote');
+  if (bigNote) bigNote.hidden = !(Number(total) >= BIG_CONTRACT_MIN);
 }
 
 
@@ -10943,7 +11003,7 @@ function stepDim(axis, dir){
   const m = modelMin();
   const cur = axis === 'w' ? state.w : state.d;
   const lo = axis === 'w' ? m.w : m.d;
-  const next = Math.min(3000, Math.max(lo, cur + dir * PSP.STEP));
+  const next = Math.min(MAX_DIM, Math.max(lo, cur + dir * PSP.STEP));
   if (next === cur) return;
   if (axis === 'w') state.w = next; else state.d = next;
   guardRailU(true);
