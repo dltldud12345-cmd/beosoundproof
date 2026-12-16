@@ -464,6 +464,8 @@
   .stitle em{font-style:normal;font-size:10px;font-weight:800;color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:1px 5px}
   .stype{font-size:10.5px;font-weight:800;padding:2px 6px;border-radius:5px;background:#FEF3C7;color:#92400E}
   .stype.new{background:var(--accent-t);color:var(--accent-d)}
+  .stype.ext{background:#FFF0DE;color:#8A5A00}
+  .srow.ext{border-left:3px solid var(--accent)}
   .saddr{margin-top:4px;font-size:12.5px;color:var(--body);line-height:1.35}
   .spay{display:flex;flex-wrap:wrap;gap:4px;margin-top:-1px}
   .spay > span{font-size:11px;font-weight:700;color:var(--body);background:#FAF9F6;border:1px solid var(--line);border-radius:6px;padding:2px 6px;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -632,6 +634,7 @@
   .cal-pill{font-size:9.5px;font-weight:800;padding:2px 3px;border-radius:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15}
   .cal-pill.move{background:#FEF3C7;color:#92400E}
   .cal-pill.new{background:#E7F2EF;color:#0F766E}
+  .cal-pill.ext{background:#FFF0DE;color:#8A5A00;box-shadow:inset 0 0 0 1px #E7C68E}
   .cal-pill.done{opacity:.5;text-decoration:line-through}
 
   @media (max-width:680px){
@@ -1508,21 +1511,36 @@
 <div class="lb" id="ext-modal" hidden style="z-index:96">
   <div style="width:min(460px,94vw);max-height:90dvh;overflow:auto;background:#fff;border-radius:18px;padding:16px;display:grid;gap:9px">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-      <b style="font-size:15px;font-weight:800">📌 외부 계약 일정 추가</b>
+      <b style="font-size:15px;font-weight:800" id="ext-title">📌 외부 계약 일정 추가</b>
       <button type="button" class="tbtn" id="ext-close">닫기</button>
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px;font-weight:700;color:var(--muted)">
-      <label style="display:grid;gap:4px">고객명<input id="ext-name" class="inst-in" style="text-align:left;padding:0 10px"></label>
-      <label style="display:grid;gap:4px">연락처<input id="ext-phone" class="inst-in" style="text-align:left;padding:0 10px" inputmode="tel"></label>
+      <label style="display:grid;gap:4px">고객명<input id="ext-name" class="inst-in" style="text-align:left;padding:0 10px" placeholder="홍길동"></label>
+      <label style="display:grid;gap:4px">연락처<input id="ext-phone" class="inst-in" style="text-align:left;padding:0 10px" inputmode="tel" placeholder="010-0000-0000"></label>
       <label style="display:grid;gap:4px">구분<select id="ext-kind" class="inst-in"><option>신규</option><option>이전</option><option>판매·철거</option><option>기타</option></select></label>
       <label style="display:grid;gap:4px">해체(작업)일<input id="ext-date" type="date" class="inst-in"></label>
       <label style="display:grid;gap:4px">시작 시간<input id="ext-time" type="time" class="inst-in" value="09:00"></label>
       <label style="display:grid;gap:4px">금액 (부가세 포함)<input id="ext-total" type="number" step="10000" class="inst-in" placeholder="3600000"></label>
+      <label style="display:grid;gap:4px">계약금<input id="ext-deposit" type="number" step="10000" class="inst-in" placeholder="500000"></label>
+      <label style="display:flex;align-items:center;gap:6px;padding-top:16px;font-size:12.5px;font-weight:800;color:var(--ink2)"><input id="ext-done" type="checkbox" style="width:18px;height:18px"> 완료로 표시</label>
+    </div>
+    <div style="display:grid;gap:5px;font-size:12px;font-weight:700;color:var(--muted)">결제수단
+      <div class="pay-chips" id="ext-pay-chips">
+        <button type="button" class="pay-chip" data-ext-pay="카드결제">카드결제</button>
+        <button type="button" class="pay-chip" data-ext-pay="세금계산서">세금계산서</button>
+        <button type="button" class="pay-chip" data-ext-pay="현금영수증">현금영수증</button>
+        <button type="button" class="pay-chip" data-ext-pay="현금결제">현금결제</button>
+        <button type="button" class="pay-chip" data-ext-pay="">미정</button>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px;font-weight:700;color:var(--muted)">
+      <label style="display:grid;gap:4px">출발지 (해체 주소)<input id="ext-from" class="inst-in" style="text-align:left;padding:0 10px" placeholder="김포시 풍무동 3층"></label>
+      <label style="display:grid;gap:4px">도착지 (설치 주소)<input id="ext-to" class="inst-in" style="text-align:left;padding:0 10px" placeholder="서울 강서구 2층"></label>
     </div>
     <label style="display:grid;gap:4px;font-size:12px;font-weight:700;color:var(--muted)">주소 · 메모
       <textarea id="ext-memo" rows="2" style="border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;font-family:inherit"></textarea>
     </label>
-    <p style="margin:0;font-size:10.5px;font-weight:700;color:var(--muted);line-height:1.5">이 기기에만 저장됩니다(외부 전송 없음). 홈페이지 접수 건과 별도로 표시되며, 삭제는 카드의 🗑️로 합니다.</p>
+    <p style="margin:0;font-size:10.5px;font-weight:700;color:var(--muted);line-height:1.5">이 기기에만 저장됩니다(외부 전송 없음). 저장하면 설치 일정 달력 · 오늘/남은 일정 · 그 달 매출 합계에 일반 일정과 똑같이 잡힙니다.</p>
     <button type="button" class="abtn solid" id="ext-save" style="width:100%;padding:12px;font-size:14px">저장</button>
   </div>
 </div>
@@ -4897,7 +4915,7 @@ function openContractModal(q){
       }
       return { q: q, stage: stage, date: date, time: time,
                dateOnly: dateOnly, tentative: tentative, isNew: isNewBoothQuote(q) };
-    });
+    }).concat(extSchedItems());   /* 📌 직접 등록한 외부 계약도 같은 목록에 섞인다 — 달력 · 카운트 · 월 매출까지 */
   }
 
   /* ---------- ✏️ 일정 탭에서 바로 수정 ---------- */
@@ -5188,6 +5206,17 @@ function openContractModal(q){
     var out = { sales: 0, vat: 0, bill: 0, cost: 0, salesN: 0, costN: 0, cash: 0, taxed: 0, exclN: 0, exclWon: 0 };
     dated.forEach(function(i){
       if (i.date.slice(0, 7) !== ym) return;
+      /* 📌 외부 계약 일정 — 입력한 금액이 ‘부가세 포함’ 총액이라 공급가액·부가세를 역산해 합계에 넣는다
+         (인건비 기록이 없는 건이라 인건비·순수이익 계산에는 잡히지 않는다) */
+      if (i.ext){
+        var em = extMoney(i.e);
+        if (em.total > 0){
+          out.sales += em.supply; out.salesN++;
+          out.vat += em.vat; out.bill += em.total;
+          if (em.pay === "현금결제") out.cash += em.supply; else out.taxed += em.supply;
+        }
+        return;
+      }
       var mm = moneyOf(i.q);
       var ms = Number(mm.supply) || 0;
       if (ms > 0){
@@ -5258,60 +5287,225 @@ function openContractModal(q){
         if (btn) btn.disabled = false;
       });
   }
-  /* ---------- 외부 계약 일정 (이 기기 저장) ---------- */
+  /* ---------- 외부 계약 일정 (이 기기 저장) ----------
+     홈페이지 접수 없이 들어온 외부 계약도 일반 일정과 똑같이 달력 · 오늘/남은 일정 · 월 매출에 잡히게,
+     extSchedItems() 가 일반 일정과 같은 모양({ date, time, stage, q })으로 바꿔 schedItems() 에 얹는다.
+     저장 구조는 예전 ext_... 를 그대로 읽고, 새 칸(계약금 · 결제수단 · 출발지/도착지 · 완료)만 덧붙인다. */
   var EXT_KEY = "beo_ext_sched";
+  var EXT_EDIT_ID = "";     /* ✏️ 수정 중인 외부 일정 id (빈 값이면 새로 추가) */
+  var EXT_PAY = "";         /* 모달에서 고른 결제수단 (빈 값 = 미정) */
+  var EXT_MODAL_BOUND = false;   /* 모달의 정적 버튼은 한 번만 묶는다 — 다시 그릴 때마다 묶으면 저장이 여러 번 된다 */
   function extSchedAll(){
     try{ var v = JSON.parse(localStorage.getItem(EXT_KEY) || "[]"); return Array.isArray(v) ? v : []; }catch(e){ return []; }
   }
   function extSchedSave(list){ try{ localStorage.setItem(EXT_KEY, JSON.stringify(list)); }catch(e){} }
-  function extSchedHtml(){
-    var list = extSchedAll();
-    if (!list.length) return '<div class="sched-note" style="color:var(--muted)">직접 등록한 외부 계약이 없습니다 — <b>＋ 일정 추가</b>로 넣을 수 있습니다.</div>';
-    list.sort(function(a,b){ return String(a.date||"9999").localeCompare(String(b.date||"9999")); });
-    return '<div class="sched-list">' + list.map(function(e){
-      var money = Number(e.total) || 0;
-      return '<div class="srow" style="border-left:3px solid var(--accent)">'
-        + '<div class="srow-top"><div class="srow-left"><div class="stitle">'
-        + '<span class="stime">' + esc(e.time || "시간 미정") + '</span>'
-        + '<span class="stype new">외부</span>'
-        + '<span class="sstage">' + esc(e.kind || "기타") + '</span>'
-        + '<b>' + esc(e.name || "이름 없음") + '</b></div>'
-        + '<div class="saddr">' + esc(e.date || "날짜 미정") + (e.memo ? " · " + esc(e.memo) : "") + '</div>'
-        + (money ? '<div class="saddr">' + krw(money) + ' (부가세 포함)</div>' : '') + '</div>'
-        + '<div class="sacts">'
-        + (e.phone ? '<a class="sabtn" href="tel:' + esc(digits(e.phone)) + '">📞</a>' : '')
-        + (e.phone ? '<a class="sabtn" href="sms:' + esc(digits(e.phone)) + '">💬</a>' : '')
-        + '<button type="button" class="sabtn del" data-ext-del="' + esc(e.id) + '">🗑️</button>'
-        + '</div></div></div>';
-    }).join("") + '</div>';
+  function extById(id){
+    return extSchedAll().filter(function(e){ return String(e.id) === String(id); })[0] || null;
+  }
+  function extPayOf(e){ return normalizePay(e && e.pay); }
+  /* 금액 칸은 ‘부가세 포함’ 총액 — 현금결제만 부가세 0원, 나머지는 총액÷11을 부가세로 나눈다 */
+  function extMoney(e){
+    var pay = extPayOf(e);
+    var total = Math.round(Number(e && e.total) || 0);
+    var vat = vatRateFor(pay) ? Math.round(total / 11) : 0;
+    return { total: total, vat: vat, supply: Math.max(0, total - vat), pay: pay };
+  }
+  function extDep(e){
+    var v = Math.round(Number(e && e.deposit) || 0);
+    return v > 0 ? v : 0;
+  }
+  function extAddr(e){
+    var from = String((e && e.from) || "").trim(), to = String((e && e.to) || "").trim();
+    return [from, to].filter(function(x){ return !!x; }).join(" → ");
+  }
+  function extSchedItems(){
+    return extSchedAll().map(function(e){
+      var kind = String(e.kind || "기타");
+      return {
+        ext: true, id: String(e.id || ""), e: e,
+        q: { id: String(e.id || ""), customer_name: String(e.name || ""), customer_phone: String(e.phone || "") },
+        stage: e.done ? "done" : "reserved",
+        date: validDay(e.date), time: String(e.time || "").trim(),
+        dateOnly: "", tentative: false, isNew: kind === "신규"
+      };
+    });
+  }
+  /* 📗 계약 안내 문자 — 일반 일정의 ‘예약 확정 복사’와 같은 10점판(bookingConfirmMessage) 그대로 */
+  function extContractMessage(e){
+    var em = extMoney(e);
+    var dep = extDep(e);
+    var kind = String((e && e.kind) || "기타");
+    var isNew = kind === "신규", isSale = kind === "판매·철거";
+    return bookingConfirmMessage({
+      isNew: isNew,
+      cat: isSale ? "판매·철거" : (isNew ? "신규" : "이전설치"),
+      date: validDay(e && e.date), time: String((e && e.time) || ""),
+      desired: "",
+      from: isSale ? String(e.from || "") : (isNew ? "" : String(e.from || "")),
+      to: isSale ? "" : String(e.to || ""),
+      supply: em.supply, vat: em.vat, total: em.total,
+      deposit: dep, balance: Math.max(0, em.total - dep),
+      pay: em.pay, lad: []
+    });
+  }
+  function extPaySet(pay){
+    EXT_PAY = normalizePay(pay || "");
+    Array.prototype.forEach.call(document.querySelectorAll("#ext-pay-chips [data-ext-pay]"), function(b){
+      b.classList.toggle("on", (b.getAttribute("data-ext-pay") || "") === EXT_PAY);
+    });
+  }
+  function extFormClear(){
+    ["ext-name","ext-phone","ext-total","ext-deposit","ext-from","ext-to","ext-memo"].forEach(function(id){
+      var el = document.getElementById(id); if (el) el.value = "";
+    });
+    var kind = document.getElementById("ext-kind"); if (kind) kind.value = "신규";
+    var time = document.getElementById("ext-time"); if (time) time.value = "09:00";
+    var done = document.getElementById("ext-done"); if (done) done.checked = false;
+    extPaySet("");
+  }
+  function extModalShow(title, saveText){
+    var t = document.getElementById("ext-title"); if (t) t.textContent = title;
+    var s = document.getElementById("ext-save"); if (s) s.textContent = saveText;
+    var box = document.getElementById("ext-modal");
+    if (!box) return;
+    box.hidden = false;
+    var sc = box.firstElementChild;
+    if (sc) sc.scrollTop = 0;
+  }
+  function extOpenAdd(){
+    var d = new Date(); d.setDate(d.getDate() + 3);
+    EXT_EDIT_ID = "";
+    extFormClear();
+    var dateEl = document.getElementById("ext-date");
+    if (dateEl) dateEl.value = d.toISOString().slice(0, 10);
+    extModalShow("📌 외부 계약 일정 추가", "저장");
+  }
+  function extOpenEdit(id){
+    var e = extById(id);
+    if (!e){ toast("수정할 외부 일정을 찾지 못했습니다"); return; }
+    EXT_EDIT_ID = String(e.id);
+    extFormClear();
+    var put = function(elId, v){ var el = document.getElementById(elId); if (el) el.value = (v == null ? "" : String(v)); };
+    put("ext-name", e.name); put("ext-phone", e.phone);
+    var kind = document.getElementById("ext-kind"); if (kind) kind.value = String(e.kind || "기타");
+    put("ext-date", validDay(e.date) || String(e.date || ""));
+    put("ext-time", e.time);
+    put("ext-total", Number(e.total) ? String(Number(e.total)) : "");
+    put("ext-deposit", Number(e.deposit) ? String(Number(e.deposit)) : "");
+    put("ext-from", e.from); put("ext-to", e.to); put("ext-memo", e.memo);
+    var done = document.getElementById("ext-done"); if (done) done.checked = !!e.done;
+    extPaySet(e.pay || "");
+    extModalShow("✏️ 외부 계약 일정 수정", "수정 저장");
+  }
+  /* 한 건 저장 — 기존 값(모르는 칸 포함)은 그대로 두고 아는 칸만 덮는다(예전 ext_... 데이터 100% 호환) */
+  function extSaveForm(){
+    var g = function(id){ var el = document.getElementById(id); return el ? String(el.value || "").trim() : ""; };
+    if (!g("ext-name") && !g("ext-date")){ toast("고객명이나 작업일을 넣어 주세요"); return; }
+    var rec = {
+      name: g("ext-name"), phone: g("ext-phone"), kind: g("ext-kind") || "기타",
+      date: g("ext-date"), time: g("ext-time"),
+      total: amountOf(g("ext-total")) || 0,
+      deposit: amountOf(g("ext-deposit")) || 0,
+      pay: EXT_PAY, from: g("ext-from"), to: g("ext-to"), memo: g("ext-memo"),
+      done: !!(document.getElementById("ext-done") && document.getElementById("ext-done").checked),
+      at: new Date().toISOString()
+    };
+    var list = extSchedAll(), editId = EXT_EDIT_ID;
+    if (editId){
+      list = list.map(function(e){ return String(e.id) === editId ? Object.assign({}, e, rec) : e; });
+    } else {
+      rec.id = "ext_" + Date.now();
+      list.push(rec);
+    }
+    extSchedSave(list);
+    var box = document.getElementById("ext-modal"); if (box) box.hidden = true;
+    EXT_EDIT_ID = "";
+    toast(editId ? "외부 계약 일정을 수정했습니다 — 달력 · 합계에 바로 반영" : "외부 계약 일정을 추가했습니다");
+    render();
+  }
+  function extToggleDone(id, done){
+    extSchedSave(extSchedAll().map(function(e){
+      return String(e.id) === String(id) ? Object.assign({}, e, { done: !!done, at: new Date().toISOString() }) : e;
+    }));
+    toast(done ? "외부 일정을 완료로 마감했습니다" : "완료를 되돌렸습니다 — 다시 진행 중으로 봅니다");
+    render();
+  }
+  /* 외부 일정 카드 — 일반 일정 카드와 같은 골격에 ‘외부’ 배지만 다르다 */
+  function extRowHtml(i){
+    var e = i.e || {};
+    var em = extMoney(e);
+    var dep = extDep(e);
+    var addr = extAddr(e);
+    var done = i.stage === "done";
+    var id = esc(String(e.id || ""));
+    return '<div class="srow ext' + (done ? " is-done" : "") + '">'
+      + '  <div class="srow-top">'
+      + '    <div class="srow-left">'
+      + '      <div class="stitle">'
+      + '        <span class="stime">' + (i.time ? esc(i.time) : '<span style="color:var(--muted)">시간 미정</span>') + '</span>'
+      + '        <span class="stype ext">외부</span>'
+      + '        <span class="sstage" data-st="' + i.stage + '">' + (done ? "완료" : "진행 중") + '</span>'
+      + '        <b>' + esc(e.name || "이름 없음") + '</b>'
+      + '        <em>' + esc(String(e.kind || "기타")) + '</em>'
+      + '      </div>'
+      + '      <div class="saddr">' + (i.date ? esc(fmtDay(i.date)) : "날짜 미정") + (addr ? " · " + esc(addr) : "") + '</div>'
+      + (em.total ? '      <div class="saddr">' + krw(em.total) + ' (부가세 포함)' + (em.pay ? " · " + esc(em.pay) : "") + '</div>' : '')
+      + (dep ? '      <div class="saddr">계약금 ' + krw(dep) + ' · 잔금 ' + krw(Math.max(0, em.total - dep)) + '</div>' : '')
+      + (e.memo ? '      <div class="saddr">' + esc(e.memo) + '</div>' : '')
+      + '    </div>'
+      + '    <div class="sacts">'
+      + (digits(e.phone) ? '<a class="sabtn" href="tel:' + esc(digits(e.phone)) + '" aria-label="전화">📞</a>' : '')
+      + (digits(e.phone) ? '<a class="sabtn" href="sms:' + esc(digits(e.phone)) + '" aria-label="문자">💬</a>' : '')
+      + '<button type="button" class="sabtn" data-ext-contract="' + id + '" aria-label="계약 안내 문자 복사" title="계약 안내 문자 복사">📗</button>'
+      + '<button type="button" class="sabtn edit" data-ext-edit="' + id + '" aria-label="수정">✏️ 수정</button>'
+      + (done
+          ? '<button type="button" class="sabtn undo" data-ext-undone="' + id + '" aria-label="완료 취소">↩️</button>'
+          : '<button type="button" class="sabtn done" data-ext-done="' + id + '" aria-label="완료">✅</button>')
+      + '<button type="button" class="sabtn del" data-ext-del="' + id + '" aria-label="삭제">🗑️</button>'
+      + '    </div>'
+      + '  </div>'
+      + '</div>';
+  }
+  /* 모달의 정적 버튼(닫기 · 저장 · 결제수단 칩)은 첫 렌더에서 한 번만 묶는다 */
+  function extBindModalOnce(){
+    if (EXT_MODAL_BOUND) return;
+    EXT_MODAL_BOUND = true;
+    var close = document.getElementById("ext-close");
+    if (close) close.addEventListener("click", function(){
+      var box = document.getElementById("ext-modal"); if (box) box.hidden = true;
+      EXT_EDIT_ID = "";
+    });
+    var save = document.getElementById("ext-save");
+    if (save) save.addEventListener("click", extSaveForm);
+    Array.prototype.forEach.call(document.querySelectorAll("#ext-pay-chips [data-ext-pay]"), function(b){
+      b.addEventListener("click", function(){ extPaySet(b.getAttribute("data-ext-pay") || ""); });
+    });
   }
   function extSchedBind(){
+    extBindModalOnce();
     var add = document.getElementById("ext-add");
-    if (add) add.addEventListener("click", function(){
-      var d = new Date(); d.setDate(d.getDate() + 3);
-      document.getElementById("ext-date").value = d.toISOString().slice(0,10);
-      document.getElementById("ext-modal").hidden = false;
+    if (add) add.addEventListener("click", extOpenAdd);
+    Array.prototype.forEach.call(app.querySelectorAll("[data-ext-edit]"), function(b){
+      b.addEventListener("click", function(){ extOpenEdit(b.getAttribute("data-ext-edit")); });
     });
-    var close = document.getElementById("ext-close");
-    if (close) close.addEventListener("click", function(){ document.getElementById("ext-modal").hidden = true; });
-    var save = document.getElementById("ext-save");
-    if (save) save.addEventListener("click", function(){
-      var g = function(id){ return (document.getElementById(id).value || "").trim(); };
-      if (!g("ext-name") && !g("ext-date")){ toast("고객명이나 날짜를 넣어 주세요"); return; }
-      var list = extSchedAll();
-      list.push({ id: "ext_" + Date.now(), name: g("ext-name"), phone: g("ext-phone"), kind: g("ext-kind"),
-                  date: g("ext-date"), time: g("ext-time"), total: Number(g("ext-total")) || 0, memo: g("ext-memo") });
-      extSchedSave(list);
-      document.getElementById("ext-modal").hidden = true;
-      ["ext-name","ext-phone","ext-total","ext-memo"].forEach(function(id){ document.getElementById(id).value = ""; });
-      toast("외부 계약 일정을 추가했습니다");
-      render();
+    Array.prototype.forEach.call(app.querySelectorAll("[data-ext-done]"), function(b){
+      b.addEventListener("click", function(){ extToggleDone(b.getAttribute("data-ext-done"), true); });
+    });
+    Array.prototype.forEach.call(app.querySelectorAll("[data-ext-undone]"), function(b){
+      b.addEventListener("click", function(){ extToggleDone(b.getAttribute("data-ext-undone"), false); });
+    });
+    Array.prototype.forEach.call(app.querySelectorAll("[data-ext-contract]"), function(b){
+      b.addEventListener("click", function(){
+        var e = extById(b.getAttribute("data-ext-contract"));
+        if (!e){ toast("외부 일정을 찾지 못했습니다"); return; }
+        copyCustomer(extContractMessage(e), "계약 안내 문자 복사 완료");
+      });
     });
     Array.prototype.forEach.call(app.querySelectorAll("[data-ext-del]"), function(b){
       b.addEventListener("click", function(){
         var id = b.getAttribute("data-ext-del");
         if (!confirm("이 외부 계약 일정을 삭제할까요?")) return;
-        extSchedSave(extSchedAll().filter(function(e){ return e.id !== id; }));
+        extSchedSave(extSchedAll().filter(function(e){ return String(e.id) !== String(id); }));
         toast("삭제했습니다"); render();
       });
     });
@@ -5338,9 +5532,9 @@ function openContractModal(q){
     html += '<div class="sched-tools">'
       + '<div class="stool"><span class="stool-t">📄 견적서 · 계약서</span><span class="stool-d">새 견적서·계약서를 바로 만듭니다</span>'
       + '<button type="button" class="abtn" id="qdoc-new-sched">새로 만들기</button></div>'
-      + '<div class="stool"><span class="stool-t">📌 외부 계약 (직접 등록)</span><span class="stool-d">직접 등록한 외부 계약 일정은 아래에 나눕니다</span>'
+      + '<div class="stool"><span class="stool-t">📌 외부 계약 (직접 등록)</span><span class="stool-d">달력 · 일정 카운트 · 월 매출에 함께 잡힙니다</span>'
       + '<button type="button" class="abtn" id="ext-add">일정 추가</button></div>'
-      + '</div>' + extSchedHtml();
+      + '</div>';
 
     var ymTop = state.calMonth || today.slice(0, 7);
     html += monthSumHtml(monthSum(dated, ymTop), parseInt(ymTop.split("-")[1], 10));
@@ -5358,7 +5552,7 @@ function openContractModal(q){
       + '<button type="button" class="' + (mode === "list" ? "on" : "") + '" data-smode="list">📋 리스트</button>'
       + '</div>';
 
-    var rowHtml = function(i){
+    var quoteRowHtml = function(i){
       var q = i.q;
       var rowPm = parseMemo(q.memo);
       var rowCat = catLabel(rowPm.category);
@@ -5426,6 +5620,8 @@ function openContractModal(q){
             : '')
         + '</div>';
     };
+    /* 외부 계약 일정은 같은 목록에 섞여 오므로 카드만 갈라 그린다 */
+    var rowHtml = function(i){ return i.ext ? extRowHtml(i) : quoteRowHtml(i); };
 
     if (mode === "cal"){
       var ym = ymTop;
@@ -5465,7 +5661,7 @@ function openContractModal(q){
         var cls = "cal-cell" + (dow === 0 ? " sun" : (dow === 6 ? " sat" : "")) + (dStr === today ? " is-today" : "") + (dStr === sel ? " is-sel" : "");
         html += '<button type="button" class="' + cls + '" data-cal-day="' + dStr + '"><span class="cal-num">' + dNum + '</span>'
           + listD.slice(0, 2).map(function(it){
-              return '<span class="cal-pill ' + (it.isNew ? "new" : "move") + (it.stage === "done" ? " done" : "") + '">' + esc(it.q.customer_name || "고객") + '</span>';
+              return '<span class="cal-pill ' + (it.ext ? "ext" : (it.isNew ? "new" : "move")) + (it.stage === "done" ? " done" : "") + '">' + esc(it.q.customer_name || "고객") + '</span>';
             }).join("")
           + (listD.length > 2 ? '<span class="cal-pill" style="background:#eee;color:#555">+' + (listD.length - 2) + '</span>' : '')
           + '</button>';
@@ -9461,31 +9657,73 @@ function qiSmsKindText(d){
   if (t === "철거") return "철거 견적서";
   return "신규 맞춤 견적서";
 }
-function qiSmsSpec(d){
-  if (String(d.qtype || "") === "철거") return "";
+function qiSmsSpecLines(d){
+  if (String(d.qtype || "") === "철거") return [];
   var raw = String(d.spec || "").trim() || String(((d.items || [])[0] || {}).spec || "").trim();
-  if (!raw) return "";
-  return raw.split(/\s*·\s*/).filter(function(s){ return s && !/운송/.test(s); }).slice(0, 2).join(" · ");
+  if (!raw) return [];
+  return raw.split(/\s*·\s*/).map(function(s){
+    s = String(s || "").trim();
+    /* 높이는 집집마다 층고가 달라 문자에는 뺀다 — 간단 견적 문구와 같은 규칙(가로 × 세로만) */
+    return s.replace(/\s*×\s*[?\d,.]+\s*mm\s*$/, " mm");
+  }).filter(function(s){ return s && !/운송/.test(s); }).slice(0, 2);
+}
+function qiSmsSpec(d){ return qiSmsSpecLines(d).join(" · "); }
+/* 문자용 사다리차·양중비 한 줄 — '해체지·설치지'를 '해체·설치'로, 금액은 만원 단위로 줄여 말풍선 폭 안에 넣는다 */
+function qiSmsLadderLines(d){
+  return qiLadderRows(d).map(function(r){
+    var v = String(r.v || "").replace(/([\d,]{4,})\uc6d0/g, function(m, n){ return krwHuman(Number(String(n).replace(/,/g, ""))); });
+    return "· " + String(r.l || "").replace("해체지·설치지 ", "해체·설치 ") + " " + v;
+  });
 }
 function qiSmsBody(d){
-  d = d || QI;
-  var t = qiTotals(d);
-  var name = String(d.name || "").trim();
-  var disc = Number(t.disc) || 0;
-  var out = [];
-  out.push(name ? ("안녕하세요, " + name + "님! 베오방음입니다.") : "안녕하세요, 베오방음입니다.");
-  if (disc > 0){
-    out.push("요청하신 사양에 " + (d.discLabel || "대표 특별 할인") + "(−" + qiNum(disc) + "원)을 적용한 " + qiSmsKindText(d) + " 보내드립니다.");
-  } else {
-    out.push("요청하신 사양으로 " + qiSmsKindText(d) + " 보내드립니다.");
+  d = d || QI || {};
+  /* 계약서는 계약 안내 10점판(bookingConfirmMessage)과 똑같이 나간다 —
+     같은 문서인데 ‘이미지 저장’과 ‘문자 바로 보내기’의 문구가 갈리지 않게. */
+  if (String(d.kind || "") === "계약서"){
+    var cm = qiContractMessage(d);
+    if (cm) return qiClean(cm);
   }
-  var spec = qiSmsSpec(d);
-  if (spec) out.push("· 사양: " + spec);
-  if (disc > 0) out.push("· 금액: 정상가 " + qiNum(t.totalBefore) + "원 → 특별가 " + qiNum(t.total) + "원 (부가세 포함)");
-  else if (t.total) out.push("· 금액: " + qiNum(t.total) + "원 (부가세 포함)");
-  qiLadderLines(d).forEach(function(s){ out.push("· " + s); });
-  if (d.simUrl) out.push("▶ 이 사양 3D로 미리보기: " + d.simUrl);
-  out.push("함께 보내드리는 견적서 이미지 확인해 보시고 편하실 때 연락 주세요 :)");
+  /* 견적서 — 재인사 없이 사양·금액부터. 고정 문구는 아이폰 말풍선(235px 이하 ≈ 15자 안팎)에서
+     꺾이지 않게 문구 단위로 줄을 나눈다 — "(부가세 / 포함)"처럼 잘리면 바로 티가 난다. */
+  var t = qiTotals(d);
+  var disc = Number(t.disc) || 0;
+  var total = Number(t.total) || 0;
+  var out = ["[방음부스 " + qiSmsKindText(d) + "]"];
+  var parts = qiSmsSpecLines(d);
+  if (parts.length > 1){
+    out.push("· 사양: " + parts[0]);
+    out.push("· 규격: " + parts[1]);
+  } else if (parts.length){
+    out.push("· 사양: " + parts[0]);
+  }
+  if (total > 0){
+    if (disc > 0){
+      out.push("· 정상가 " + krwHuman(t.totalBefore));
+      out.push("· " + (String(d.discLabel || "").trim() || "대표 특별 할인") + " −" + krwHuman(disc));
+      out.push("· 특별가 " + krwHuman(total) + " (부가세 포함)");
+    } else {
+      out.push("· 금액 " + krwHuman(total) + " (부가세 포함)");
+    }
+  } else {
+    out.push("· 금액");
+    out.push("확인 후 안내드리겠습니다.");
+  }
+  qiSmsLadderLines(d).forEach(function(s){ out.push(s); });
+  if (total > 0){
+    /* 사다리차·양중비를 뺀 나머지는 추가비용이 없다는 안심 한 줄 */
+    out.push("별도 추가 작업 없으면");
+    out.push("안내 금액 외 추가비용 없음!");
+  }
+  out.push("카드·현금영수증·세금계산서");
+  out.push("모두 가능합니다");
+  out.push("(카드 수수료 베오방음 부담)");
+  if (d.simUrl){
+    out.push("· 3D 미리보기");
+    out.push(String(d.simUrl));
+  }
+  out.push("원하시는 날짜에 맞춰 드리고");
+  out.push("있으니, 결제 방법 정해지시면");
+  out.push("계약 진행 도와드리겠습니다!");
   return qiClean(out.join("\n"));
 }
 function qiSmsOpen(){
