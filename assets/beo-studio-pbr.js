@@ -502,9 +502,488 @@ function placeShadows({ THREE, parts, fp, lab, live }) {
 }
 
 /* ============================================================================
+   [4] 2단계 실사 고도화 (2026-12-17)
+   ----------------------------------------------------------------------------
+   · 아트보드 **직조 결** — 멜란지 펠트 위에 씨실·날실이 엇갈리는 미세 직조를
+     높이지도(height)로 만들고 노멀·러프니스까지 한 번에 뽑습니다.
+   · **강화마루 결** — 넓은 판재 · 판마다 다른 톤 · 결 방향 기공 · 판 이음 베벨.
+   · **브러시드 메탈** — 도어 손잡이·경첩·창 손잡이의 결 방향 미세선.
+   · **이중유리** — Physical 유리(굴절률 1.52 · 클리어코트 · 환경 반사) + 유리
+     끝면 틴트 + 이중창 알루미늄 스페이서.
+   · **접합부 AO** — 천장 몰딩 아래·걸레받이 위로 스며드는 부드러운 접지 음영.
+   속도 원칙은 그대로: 모든 생성물은 TEX 캐시에 최초 1회만 만들고, 옵션 전환·
+   규격 드래그 중에는 텍스처를 다시 만들지 않습니다(생성 횟수를 STATS 로 남깁니다).
+   ========================================================================= */
+
+const STATS = { tex: {}, geo: 0 };
+function bumpStat(kind) {
+  STATS.tex[kind] = (STATS.tex[kind] || 0) + 1;
+}
+
+/* 값 노이즈 — 큰 얼룩(멜란지 구름)을 저해상 격자에서 부드럽게 보간합니다 */
+function cloudField(seed, n) {
+  const rand = rng(seed);
+  const g = new Float32Array(n * n);
+  for (let i = 0; i < g.length; i++) g[i] = rand();
+  return (u, v) => {                       /* u,v: 0..1 (타일 경계 연속) */
+    const x = u * n, y = v * n;
+    const x0 = Math.floor(x), y0 = Math.floor(y);
+    const fx = x - x0, fy = y - y0;
+    const i00 = ((y0 % n) * n) + (x0 % n);
+    const i10 = ((y0 % n) * n) + ((x0 + 1) % n);
+    const i01 = (((y0 + 1) % n) * n) + (x0 % n);
+    const i11 = (((y0 + 1) % n) * n) + ((x0 + 1) % n);
+    const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+    const a = g[i00] * (1 - sx) + g[i10] * sx;
+    const b = g[i01] * (1 - sx) + g[i11] * sx;
+    return a * (1 - sy) + b * sy;
+  };
+}
+
+/* 아트보드 — 직조 결 + 멜란지 펠트. map · normal · roughness 3종을 한 번에
+   (색은 캔버스에, 높이는 캔버스 + 직조 계산 한 번의 패스로. 노멀은 512²) */
+function weaveSet(THREE, strong, maxAniso) {
+  const key = strong ? 'weave:strong' : 'weave';
+  if (TEX.has(key)) return TEX.get(key);
+  bumpStat('weave');
+  const t0 = nowMs();
+  const S = 1024;
+  const rand = rng(13);
+  /* --- 1) 색: 거의 흰 펠트 + 멜란지 구름 + 잔털 --- */
+  const cC = cv2d(S, S), c = cC.getContext('2d');
+  c.fillStyle = strong ? '#fbfaf7' : '#ffffff'; c.fillRect(0, 0, S, S);
+  for (let i = 0; i < 210; i++) {
+    const x = rand() * S, y = rand() * S, r = 14 + rand() * 52;
+    const dark = rand() < 0.52;
+    const g = c.createRadialGradient(x, y, 0, x, y, r);
+    const al = 0.006 + rand() * 0.016;
+    g.addColorStop(0, dark ? `rgba(0,0,0,${al.toFixed(3)})` : `rgba(255,255,255,${(al * 1.3).toFixed(3)})`);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+  }
+  if (strong) {
+    for (let i = 0; i < 90; i++) {
+      const x = rand() * S, y = rand() * S, r = 22 + rand() * 70;
+      const g2 = c.createRadialGradient(x, y, 0, x, y, r);
+      const al = 0.010 + rand() * 0.018;
+      g2.addColorStop(0, `rgba(120,112,96,${al.toFixed(3)})`);
+      g2.addColorStop(1, 'rgba(120,112,96,0)');
+      c.fillStyle = g2; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+    }
+  }
+  /* --- 2) 높이: 펠트 잔털을 캔버스에 그리고(빠름) 직조는 아래 패스에서 더합니다 --- */
+  const cH = cv2d(S, S), hc = cH.getContext('2d', { willReadFrequently: true });
+  hc.fillStyle = '#808080'; hc.fillRect(0, 0, S, S);
+  const FIB = 20000;
+  for (let i = 0; i < FIB; i++) {
+    const x = rand() * S, y = rand() * S;
+    const len = 1.6 + rand() * 6.5, ang = rand() * Math.PI;
+    const dark = rand() < 0.55;
+    const al = 0.02 + rand() * 0.07;
+    const x1 = x + Math.cos(ang) * len, y1 = y + Math.sin(ang) * len;
+    if (!dark) {
+      const stroke = 'rgba(0,0,0,' + al.toFixed(3) + ')';
+      c.strokeStyle = stroke; c.lineWidth = 0.5 + rand() * 0.8;
+      c.beginPath(); c.moveTo(x, y); c.lineTo(x1, y1); c.stroke();
+      hc.strokeStyle = 'rgba(212,212,212,' + (al * 2.2).toFixed(3) + ')';
+      hc.lineWidth = c.lineWidth;
+      hc.beginPath(); hc.moveTo(x, y); hc.lineTo(x1, y1); hc.stroke();
+    } else {
+      c.strokeStyle = 'rgba(255,255,255,' + (al * 0.8).toFixed(3) + ')';
+      c.lineWidth = 0.5 + rand() * 0.8;
+      c.beginPath(); c.moveTo(x, y); c.lineTo(x1, y1); c.stroke();
+      hc.strokeStyle = 'rgba(48,48,48,' + (al * 2.4).toFixed(3) + ')';
+      hc.lineWidth = c.lineWidth;
+      hc.beginPath(); hc.moveTo(x, y); hc.lineTo(x1, y1); hc.stroke();
+    }
+  }
+  /* 니들펀치 자국 — 아트보드 특유의 바늘 구멍 결 */
+  for (let i = 0; i < 2600; i++) {
+    const x = rand() * S, y = rand() * S, rr = 0.7 + rand() * 1.5;
+    c.fillStyle = `rgba(0,0,0,${(0.018 + rand() * 0.045).toFixed(3)})`;
+    c.beginPath(); c.arc(x, y, rr, 0, Math.PI * 2); c.fill();
+    c.fillStyle = `rgba(255,255,255,${(0.008 + rand() * 0.014).toFixed(3)})`;
+    c.beginPath(); c.arc(x + rr * 0.9, y + rr * 0.9, rr * 0.7, 0, Math.PI * 2); c.fill();
+    hc.fillStyle = `rgba(40,40,40,${(0.10 + rand() * 0.22).toFixed(3)})`;
+    hc.beginPath(); hc.arc(x, y, rr, 0, Math.PI * 2); hc.fill();
+  }
+  /* --- 3) 직조 — 씨실·날실이 2픽셀(≈1.8㎜)마다 엇갈립니다. 실사 펠트에서 결은
+         '보이는 무늬'가 아니라 빛을 받을 때만 드러나는 결이라 진폭을 아주 낮춥니다. --- */
+  const hImg = hc.getImageData(0, 0, S, S);
+  const hd = hImg.data;
+  const cR = cv2d(S, S), rc = cR.getContext('2d');
+  const rImg = rc.createImageData(S, S);
+  const rd = rImg.data;
+  /* 2px(1.8㎜)은 화면에서 나이퀄라이즈 주파수에 걸려 벽에 세로 줄무늬로 뜹니다
+     (2026-12-17 확인). 6px(5.3㎜)로 올리고 진폭을 낮춰, 멀리서는 결이 아니라
+     빛을 받을 때만 드러나는 은은한 직조로 읽히게 합니다. */
+  const P = 6.0;                       /* 한 올의 폭(px) */
+  const lift = strong ? 1.0 : 0.85;
+  const inv = 1 / P;
+  for (let y = 0; y < S; y++) {
+    const iy = Math.floor(y * inv), uy = y * inv - iy;
+    const weft = Math.sin(Math.PI * uy);
+    for (let x = 0; x < S; x++) {
+      const p = (y * S + x) * 4;
+      const ix = Math.floor(x * inv), ux = x * inv - ix;
+      const warp = Math.sin(Math.PI * ux);
+      const over = ((ix + iy) & 1) === 0;
+      const top = over ? warp : weft;
+      /* 높이 캔버스의 펠트 요철 위에 결을 얹습니다 (진폭 0.045 = 12/255) */
+      const base = hd[p];
+      let h = base + (top - 0.55) * 8 * lift;
+      hd[p] = hd[p + 1] = hd[p + 2] = h < 0 ? 0 : (h > 255 ? 255 : h);
+      /* 러프니스: 펠트는 거의 완전 무광(0.96), 올 마루만 아주 살짝 매끈 */
+      let ro = 0.965 - (top - 0.55) * 0.018;
+      const r8 = ro * 255 < 0 ? 0 : (ro * 255 > 255 ? 255 : ro * 255);
+      rd[p] = rd[p + 1] = rd[p + 2] = r8; rd[p + 3] = 255;
+    }
+  }
+  hc.putImageData(hImg, 0, 0);
+  rc.putImageData(rImg, 0, 0);
+  const set = {
+    map: texFrom(THREE, cC, { srgb: true, aniso: maxAniso }),
+    bump: texFrom(THREE, cH, { aniso: 0 }),
+    /* 노멀 512² — 2px 결의 방향 정보는 남기고 연산은 1/4 */
+    nrm: texFrom(THREE, normalFromHeight(THREE, halfRes(cH, 512, 512), 1.15), { aniso: maxAniso }),
+    rough: texFrom(THREE, cR, { aniso: 0 })
+  };
+  TEX.set(key, set);
+  TIMING.weave = Math.round(nowMs() - t0);
+  return set;
+}
+
+/* 강화마루 · 원목 — 넓은 판재 + 결 + 기공 + 판 이음 베벨 (1024²) */
+function woodBoardSet(THREE, base, grain, seed, planks, maxAniso) {
+  const key = `board:${base}:${grain}:${seed}:${planks}`;
+  if (TEX.has(key)) return TEX.get(key);
+  bumpStat('board');
+  const t0 = nowMs();
+  const S = 1024, rowH = S / planks;
+  const cA = cv2d(S, S), a = cA.getContext('2d');
+  const cB = cv2d(S, S), b = cB.getContext('2d');
+  const cR = cv2d(S, S), ro = cR.getContext('2d');
+  const rand = rng(seed);
+  const [gr, gg, gb] = hexRgb(grain);
+  a.fillStyle = base; a.fillRect(0, 0, S, S);
+  b.fillStyle = '#808080'; b.fillRect(0, 0, S, S);
+  ro.fillStyle = '#6c6c6c'; ro.fillRect(0, 0, S, S);
+  for (let i = 0; i < planks; i++) {
+    const y = i * rowH;
+    const tone = (rand() * 2 - 1) * 0.058;
+    a.fillStyle = shade(base, tone); a.fillRect(0, y, S, rowH);
+    ro.fillStyle = shade('#6c6c6c', tone * 0.7 + (rand() * 2 - 1) * 0.045); ro.fillRect(0, y, S, rowH);
+    /* 결 — 길게 흐르는 목리 (굵은 선 + 가는 선 두 겹) */
+    for (let k = 0; k < 96; k++) {
+      const gy = y + rand() * rowH;
+      const dark = rand() < 0.66;
+      const al = 0.028 + rand() * 0.10;
+      a.strokeStyle = dark ? `rgba(${gr},${gg},${gb},${al.toFixed(3)})` : `rgba(255,247,233,${(al * 0.8).toFixed(3)})`;
+      a.lineWidth = 0.4 + rand() * 1.7;
+      b.strokeStyle = dark ? `rgba(30,30,30,${(al * 2.2).toFixed(3)})` : `rgba(220,220,220,${(al * 1.4).toFixed(3)})`;
+      b.lineWidth = a.lineWidth;
+      let x = -30, yy = gy;
+      a.beginPath(); b.beginPath(); a.moveTo(x, yy); b.moveTo(x, yy);
+      while (x < S + 30) {
+        x += 40 + rand() * 120;
+        yy = gy + Math.sin(x * 0.011 + k * 0.7) * (1.0 + rand() * 2.2) + (rand() - 0.5) * 1.6;
+        a.lineTo(x, yy); b.lineTo(x, yy);
+      }
+      a.stroke(); b.stroke();
+    }
+    /* 미세 결 — 1px 실선을 촘촘히. 사진에서 판이 '플라스틱'이 아닌 이유 */
+    for (let k = 0; k < 260; k++) {
+      const gy = y + rand() * rowH;
+      const al = 0.014 + rand() * 0.035;
+      a.strokeStyle = `rgba(${gr},${gg},${gb},${al.toFixed(3)})`;
+      a.lineWidth = 0.35 + rand() * 0.5;
+      let x = -10, yy = gy;
+      a.beginPath(); a.moveTo(x, yy);
+      while (x < S + 10) { x += 90 + rand() * 220; yy = gy + (rand() - 0.5) * 1.2; a.lineTo(x, yy); }
+      a.stroke();
+    }
+    /* 옹이 — 아주 드물게 */
+    if (rand() < 0.32) {
+      const kx = rand() * S, ky = y + rowH * (0.25 + rand() * 0.5);
+      for (let q = 0; q < 3; q++) {
+        a.strokeStyle = `rgba(${gr},${gg},${gb},0.05)`;
+        a.lineWidth = 1.4;
+        a.beginPath(); a.ellipse(kx, ky, 5 + q * 7, 2.4 + q * 3, 0, 0, Math.PI * 2); a.stroke();
+      }
+    }
+    /* 기공 — 결 방향 짧은 구멍 */
+    for (let k = 0; k < 700; k++) {
+      const px2 = rand() * S, py2 = y + rand() * rowH;
+      const ln = 1.2 + rand() * 4.4;
+      a.fillStyle = `rgba(${gr},${gg},${gb},${(0.05 + rand() * 0.11).toFixed(3)})`;
+      a.fillRect(px2, py2, ln, 0.7 + rand() * 0.8);
+      b.fillStyle = `rgba(24,24,24,${(0.10 + rand() * 0.20).toFixed(3)})`;
+      b.fillRect(px2, py2, ln, 0.9);
+    }
+    /* 판 이음 — 4면 베벨: 어두운 골 + 바로 위 1px 하이라이트 */
+    a.fillStyle = 'rgba(38,26,16,0.34)'; a.fillRect(0, y + rowH - 3, S, 3);
+    a.fillStyle = 'rgba(255,255,255,0.075)'; a.fillRect(0, y + rowH - 4.6, S, 1.4);
+    b.fillStyle = 'rgba(16,16,16,0.92)'; b.fillRect(0, y + rowH - 3, S, 3);
+    b.fillStyle = 'rgba(236,236,236,0.55)'; b.fillRect(0, y + rowH - 4.6, S, 1.2);
+    ro.fillStyle = 'rgba(40,40,40,0.55)'; ro.fillRect(0, y + rowH - 3, S, 3);
+    /* 판 끝 이음(세로) — 엇갈리게 */
+    const jx = (i % 2 ? 0.28 : 0.72) * S + (rand() - 0.5) * 60;
+    a.fillStyle = 'rgba(38,26,16,0.30)'; a.fillRect(jx, y, 3, rowH);
+    a.fillStyle = 'rgba(255,255,255,0.06)'; a.fillRect(jx + 3, y, 1.2, rowH);
+    b.fillStyle = 'rgba(16,16,16,0.85)'; b.fillRect(jx, y, 3, rowH);
+  }
+  const set = {
+    map: texFrom(THREE, cA, { srgb: true, aniso: maxAniso }),
+    bump: texFrom(THREE, cB, { aniso: 0 }),
+    nrm: texFrom(THREE, normalFromHeight(THREE, halfRes(cB, 512, 512), 1.9), { aniso: maxAniso }),
+    rough: texFrom(THREE, cR, { aniso: 0 })
+  };
+  TEX.set(key, set);
+  TIMING.board = Math.round(nowMs() - t0);
+  return set;
+}
+
+/* 브러시드 메탈 — 결 방향 미세선(러프니스·노멀) */
+function brushedSet(THREE, dark, maxAniso) {
+  const key = dark ? 'brush:dark' : 'brush';
+  if (TEX.has(key)) return TEX.get(key);
+  bumpStat('brush');
+  const t0 = nowMs();
+  const S = 512;
+  const cR = cv2d(S, S), rc = cR.getContext('2d');
+  const cB = cv2d(S, S), bc = cB.getContext('2d');
+  const rand = rng(dark ? 31 : 17);
+  rc.fillStyle = dark ? '#5c5c5c' : '#4a4a4a'; rc.fillRect(0, 0, S, S);
+  bc.fillStyle = '#808080'; bc.fillRect(0, 0, S, S);
+  /* 가로 방향 브러시 결 — 손잡이 축과 나란합니다 */
+  for (let i = 0; i < 2600; i++) {
+    const y = rand() * S;
+    const al = 0.02 + rand() * 0.09;
+    const lw = 0.4 + rand() * 1.3;
+    const light = rand() < 0.5;
+    rc.strokeStyle = light ? `rgba(255,255,255,${al.toFixed(3)})` : `rgba(0,0,0,${(al * 1.6).toFixed(3)})`;
+    rc.lineWidth = lw;
+    bc.strokeStyle = light ? `rgba(210,210,210,${(al * 1.4).toFixed(3)})` : `rgba(40,40,40,${(al * 1.8).toFixed(3)})`;
+    bc.lineWidth = lw;
+    const x0 = rand() * S * 0.5, x1 = x0 + S * (0.5 + rand() * 0.7);
+    rc.beginPath(); rc.moveTo(x0, y); rc.lineTo(x1, y + (rand() - 0.5) * 0.8); rc.stroke();
+    bc.beginPath(); bc.moveTo(x0, y); bc.lineTo(x1, y + (rand() - 0.5) * 0.8); bc.stroke();
+  }
+  /* 손자국·미세 스크래치 */
+  for (let i = 0; i < 90; i++) {
+    const x = rand() * S, y = rand() * S, r = 3 + rand() * 14;
+    const g2 = rc.createRadialGradient(x, y, 0, x, y, r);
+    g2.addColorStop(0, `rgba(255,255,255,${(0.02 + rand() * 0.05).toFixed(3)})`);
+    g2.addColorStop(1, 'rgba(255,255,255,0)');
+    rc.fillStyle = g2; rc.beginPath(); rc.arc(x, y, r, 0, Math.PI * 2); rc.fill();
+  }
+  const set = {
+    rough: texFrom(THREE, cR, { aniso: 0 }),
+    nrm: texFrom(THREE, normalFromHeight(THREE, cB, 0.9), { aniso: maxAniso })
+  };
+  TEX.set(key, set);
+  TIMING.brush = Math.round(nowMs() - t0);
+  return set;
+}
+
+/* 유리 — Physical(굴절률·클리어코트·환경 반사). 투과 패스(transmission)는
+   프레임마다 장면을 한 번 더 그려야 해서 쓰지 않습니다 — 속도 사수(2026-12-17). */
+function glassMat(THREE) {
+  if (!PBR_ON) return null;
+  if (TEX.has('glassMat')) return TEX.get('glassMat');
+  bumpStat('glassMat');
+  const m = new THREE.MeshPhysicalMaterial({
+    color: 0xE4EEEF, metalness: 0.0, roughness: 0.026,
+    ior: 1.52, reflectivity: 0.55, specularIntensity: 1.0,
+    transparent: true, opacity: 0.20, side: THREE.DoubleSide,
+    envMapIntensity: 1.9, clearcoat: 1, clearcoatRoughness: 0.02,
+    depthWrite: false
+  });
+  m.userData = Object.assign({}, m.userData, { _keep: true });
+  TEX.set('glassMat', m);
+  return m;
+}
+
+/* 브러시드 메탈 재질 — 도어 손잡이·경첩·창 손잡이가 모두 이걸 씁니다 */
+function metalMat(THREE, dark) {
+  if (!PBR_ON) return null;
+  const key = dark ? 'metalMat:dark' : 'metalMat';
+  if (TEX.has(key)) return TEX.get(key);
+  const set = brushedSet(THREE, dark, 8);
+  const rgh = set.rough.clone(); rgh.userData._clone = true; rgh.repeat.set(1, 3); rgh.needsUpdate = true;
+  const nrm = set.nrm.clone(); nrm.userData._clone = true; nrm.repeat.set(1, 3); nrm.needsUpdate = true;
+  const m = new THREE.MeshPhysicalMaterial({
+    color: dark ? 0x3A3E42 : 0xC9CDD1,
+    metalness: 0.96, roughness: 0.30,
+    roughnessMap: rgh, normalMap: nrm, normalScale: new THREE.Vector2(0.22, 0.22),
+    envMapIntensity: 1.45, clearcoat: 0.30, clearcoatRoughness: 0.28
+  });
+  m.userData = Object.assign({}, m.userData, { _keep: true });
+  TEX.set(key, m);
+  return m;
+}
+
+/* 시창 마감 — 유리 끝면 틴트(초록빛 회색) + 이중창 알루미늄 스페이서.
+   addWindow() 가 창 그룹을 다 만든 뒤 한 번 부릅니다. 창마다 생성은 groups 뿐이고
+   지오메트리·재질은 캐시에서 꺼내 씁니다. */
+function dressWindow({ THREE, group, cx, cy, zc, w, h, double, zInner }) {
+  if (!PBR_ON || !group) return;
+  const key = 'winEdgeMat';
+  let edgeMat = TEX.get(key);
+  if (!edgeMat) {
+    bumpStat('winEdge');
+    edgeMat = new THREE.MeshPhysicalMaterial({
+      color: 0x6C8B84, metalness: 0.0, roughness: 0.05,
+      ior: 1.52, transparent: true, opacity: 0.72,
+      envMapIntensity: 1.8, clearcoat: 1, clearcoatRoughness: 0.04, depthWrite: false
+    });
+    TEX.set(key, edgeMat);
+  }
+  /* 지오메트리는 1×1 단위만 한 번 만들어 두고 scale 로 늘립니다 — 재조립마다
+     BufferGeometry 를 새로 만들지 않습니다(속도 조건, 2026-12-17). */
+  const UNIT = unitGeo(THREE);
+  const t = 0.0065;                       /* 유리 두께(끝면) */
+  const zi = double ? 0.028 : 0.004;      /* 이중창은 바깥 유리 끝면에 그립니다 */
+  const bars = [
+    [w, t, 0, h / 2 - t / 2], [w, t, 0, -h / 2 + t / 2],
+    [t, h - t * 2, -w / 2 + t / 2, 0], [t, h - t * 2, w / 2 - t / 2, 0]
+  ];
+  bars.forEach(([bw, bh, bx, by]) => {
+    const m = new THREE.Mesh(UNIT.plane, edgeMat);
+    m.scale.set(bw, bh, 1);
+    m.position.set(cx + bx, cy + by, zc + zi + 0.0012);
+    m.renderOrder = 5;
+    m.userData._noFlash = true;
+    group.add(m);
+  });
+  if (double) {
+    /* 이중창 알루미늄 스페이서 — 두 유리 사이를 도는 얇은 띠(유리 너머로 보입니다) */
+    const sp = metalMat(THREE, true);
+    const sw = 0.010;
+    [[w - 0.02, sw, 0, h / 2 - 0.05], [w - 0.02, sw, 0, -h / 2 + 0.05],
+     [sw, h - 0.10, -w / 2 + 0.05, 0], [sw, h - 0.10, w / 2 - 0.05, 0]].forEach(([bw, bh, bx, by]) => {
+      const m = new THREE.Mesh(UNIT.box, sp);
+      m.scale.set(bw, bh, 0.014);
+      m.position.set(cx + bx, cy + by, zc);
+      m.userData._noFlash = true;
+      group.add(m);
+    });
+  }
+  /* 개구부 둘레 접지 음영 — 창틀이 벽 아트보드와 만나는 자리에서 바깥으로 4.5㎝
+     스며드는 얇은 그늘. 실사 사진(anyang-doors)에서 창 둘레가 흰 선으로 떠 보이지
+     않는 이유가 이 그늘입니다. 텍스처·재질은 방향별 4장을 한 번만 만듭니다. */
+  if (zInner != null) {
+    const BAND = 0.045;
+    const mkMat = (name, horiz, darkEnd) => {
+      const key2 = `reveal:${name}`;
+      let m = TEX.get(key2);
+      if (m) return m;
+      bumpStat('reveal');
+      const W = horiz ? 8 : 64, H = horiz ? 64 : 8;
+      const cv = cv2d(W, H), g2 = cv.getContext('2d');
+      const gr = horiz ? g2.createLinearGradient(0, 0, 0, H) : g2.createLinearGradient(0, 0, W, 0);
+      const stops = darkEnd === 1 ? [[0, 0], [0.3, 0.03], [0.66, 0.12], [1, 0.34]]
+                                 : [[0, 0.34], [0.34, 0.12], [0.7, 0.03], [1, 0]];
+      stops.forEach(([p2, al]) => gr.addColorStop(p2, `rgba(10,11,10,${al})`));
+      g2.fillStyle = gr; g2.fillRect(0, 0, W, H);
+      const t2 = texFrom(THREE, cv, { aniso: 0 });
+      t2.wrapS = t2.wrapT = THREE.ClampToEdgeWrapping;
+      m = new THREE.MeshBasicMaterial({ map: t2, transparent: true, depthWrite: false, opacity: 0.9 });
+      m.userData._noFlash = true;
+      TEX.set(key2, m);
+      return m;
+    };
+    /* 위(그늘은 아래쪽) · 아래(그늘은 위쪽) · 좌(그늘은 오른쪽) · 우(그늘은 왼쪽) */
+    const sides = [
+      { mat: mkMat('top', true, 1), w: w + BAND * 2, h: BAND, x: 0, y: h / 2 + BAND / 2 },
+      { mat: mkMat('bottom', true, 0), w: w + BAND * 2, h: BAND, x: 0, y: -h / 2 - BAND / 2 },
+      { mat: mkMat('left', false, 1), w: BAND, h: h, x: -w / 2 - BAND / 2, y: 0 },
+      { mat: mkMat('right', false, 0), w: BAND, h: h, x: w / 2 + BAND / 2, y: 0 }
+    ];
+    sides.forEach(sd => {
+      const m = new THREE.Mesh(UNIT.plane, sd.mat);
+      m.scale.set(sd.w, sd.h, 1);
+      m.position.set(cx + sd.x, cy + sd.y, zInner);
+      m.renderOrder = 2;
+      m.userData._noFlash = true;
+      group.add(m);
+    });
+  }
+}
+
+/* 단위 지오메트리 캐시 — 재조립 때마다 BufferGeometry 를 만들지 않기 위한 것 */
+function unitGeo(THREE) {
+  if (TEX.has('unitGeo')) return TEX.get('unitGeo');
+  STATS.geo++;
+  const u = { plane: new THREE.PlaneGeometry(1, 1), box: new THREE.BoxGeometry(1, 1, 1) };
+  TEX.set('unitGeo', u);
+  return u;
+}
+
+/* 접합부 AO — 천장 몰딩 아래 · 걸레받이 위로 스미는 부드러운 음영.
+   벽 그룹(로컬 좌표) 안에 붙이므로 벽과 함께 돌고, 문 개구부는 비워 둡니다. */
+function aoBandTex(THREE, flip) {
+  const key = flip ? 'aoBand:bottom' : 'aoBand:top';
+  if (TEX.has(key)) return TEX.get(key);
+  bumpStat('aoBand');
+  const W = 8, H = 96;
+  const c = cv2d(W, H), g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 0, H);
+  const stops = flip
+    ? [[0, 0.42], [0.32, 0.16], [0.68, 0.035], [1, 0]]
+    : [[0, 0], [0.32, 0.035], [0.68, 0.16], [1, 0.42]];
+  stops.forEach(([p, al]) => gr.addColorStop(p, `rgba(9,10,9,${al})`));
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  const t = texFrom(THREE, c, { aniso: 0 });
+  t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+  TEX.set(key, t);
+  return t;
+}
+function dressWall({ THREE, group, width, z, top, openings }) {
+  if (!PBR_ON || !group) return;
+  const topTex = aoBandTex(THREE, false), botTex = aoBandTex(THREE, true);
+  const topMat = new THREE.MeshBasicMaterial({ map: topTex, transparent: true, depthWrite: false, opacity: 0.9 });
+  const botMat = new THREE.MeshBasicMaterial({ map: botTex, transparent: true, depthWrite: false, opacity: 0.82 });
+  topMat.userData._noFlash = true; botMat.userData._noFlash = true;
+  const H_TOP = 0.055, H_BOT = 0.042;
+  const holes = (openings || []).filter(o => o.y0 < 0.01 || o.y0 + o.h > top - 0.2);
+  const segs = [];
+  if (!holes.length) segs.push([-width / 2, width / 2]);
+  else {
+    let cursor = -width / 2;
+    holes.slice().sort((a, b) => a.x0 - b.x0).forEach(o => {
+      if (o.x0 > cursor) segs.push([cursor, o.x0]);
+      cursor = Math.max(cursor, o.x0 + o.w);
+    });
+    if (cursor < width / 2) segs.push([cursor, width / 2]);
+  }
+  segs.forEach(([x0, x1]) => {
+    const sw = x1 - x0;
+    if (sw < 0.02) return;
+    const cxs = (x0 + x1) / 2;
+    const U = unitGeo(THREE);
+    const a1 = new THREE.Mesh(U.plane, topMat);
+    a1.scale.set(sw, H_TOP, 1);
+    a1.position.set(cxs, top - 0.026 - H_TOP / 2, z);
+    a1.renderOrder = 2; a1.userData._noFlash = true;
+    group.add(a1);
+    const b1 = new THREE.Mesh(U.plane, botMat);
+    b1.scale.set(sw, H_BOT, 1);
+    b1.position.set(cxs, 0.021 + H_BOT / 2, z);
+    b1.renderOrder = 2; b1.userData._noFlash = true;
+    group.add(b1);
+  });
+}
+
+/* ============================================================================
    공개 API — configurator-beta.js 는 이 다섯 개만 부릅니다.
    ========================================================================= */
 export const BEO_PBR = {
+  get stats() { return { tex: Object.assign({}, STATS.tex), geo: STATS.geo }; },
+  dressWindow,
+  dressWall,
+  glassMaterial: glassMat,
+  metalMaterial: metalMat,
   enabled: PBR_ON,
   get envMap() { return MESH.env; },
   get timings() { return Object.assign({}, TIMING); },
@@ -513,6 +992,8 @@ export const BEO_PBR = {
     if (!PBR_ON) return null;
     if (kind === 'slat') return slatSet(THREE, opts.base, opts.grain, maxAniso);
     if (kind === 'skin') return skinSet(THREE, maxAniso);
+    if (kind === 'fabric') return weaveSet(THREE, !!opts.strong, maxAniso);
+    if (kind === 'wood') return woodBoardSet(THREE, opts.base, opts.grain, opts.seed, opts.planks, maxAniso);
     return null;
   },
   installEnv,
