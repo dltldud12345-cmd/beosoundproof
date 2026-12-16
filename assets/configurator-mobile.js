@@ -30,6 +30,10 @@
 
   var splitNote = panelFoot.querySelector('.pf-split');
   var pfLinks = panelFoot.querySelector('.pf-links');
+  /* 2026-12-16 사업자정보 고지(이용약관 링크 + 상호·사업자등록번호·통신판매업 신고번호·주소)
+     — 폰에서는 하단 고정 바가 두꺼워지지 않도록, 옵션 스크롤 맨 아래(tail)로 같이 옮깁니다. */
+  var pfLegal = panelFoot.querySelector('.pf-legal');
+  var pfBiz = panelFoot.querySelector('.pf-biz');
   var manualUntil = 0;
   var miniOn = false;
   var tail = null;
@@ -49,6 +53,8 @@
     var t = buildTail();
     if (splitNote) t.appendChild(splitNote);
     t.appendChild(pfLinks);
+    if (pfLegal) t.appendChild(pfLegal);
+    if (pfBiz) t.appendChild(pfBiz);
     if (!t.parentNode) panelBody.appendChild(t);
     else if (t.parentNode !== panelBody) panelBody.appendChild(t);
     /* 링크가 문서에 다시 붙었으니 '지금 사양' 주소를 다시 계산하게 알린다
@@ -77,6 +83,9 @@
     if (splitNote && splitNote.parentNode !== panelFoot) {
       panelFoot.insertBefore(splitNote, pfLinks || null);
     }
+    /* 고지 두 줄은 panelFoot 의 마지막 자식 순서(legal → biz)를 그대로 되돌립니다 */
+    if (pfLegal && pfLegal.parentNode !== panelFoot) panelFoot.appendChild(pfLegal);
+    if (pfBiz && pfBiz.parentNode !== panelFoot) panelFoot.appendChild(pfBiz);
     if (tail && tail.parentNode) tail.parentNode.removeChild(tail);
   }
 
