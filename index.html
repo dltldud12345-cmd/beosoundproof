@@ -1967,6 +1967,86 @@ body.cg-locked{overflow:hidden}
     .hero-scroll i{animation:none}
   }
 
+  /* ==========================================================================
+     사용 자재 정품·친환경 인증 (홈 하단 신뢰 섹션 · 2026-12-16)
+     --------------------------------------------------------------------------
+     · 베오방음 자체 특허가 아니라, 시공에 쓰는 자재(한솔홈데코 강화마루 ·
+       (주)윈체 문·창세트 · (주)비앤비 아트보드)의 제조사 인증서를 그대로 밝히는 섹션.
+     · 카드를 추가하려면 아래 .mcert-card 블록을 통째로 복사하고
+       .mcert-part / h3 / .mcert-list / .mcert-doc 만 바꾸면 됩니다(격자 자동 맞춤).
+     · 인증서 이미지는 assets/cert/ 에 있고, 카드의 '원본 보기' 버튼(data-cert)을 눌러
+       모달로 띄웁니다. 이미지는 <template> 안에 있어 열기 전에는 내려받지 않습니다.
+     ========================================================================== */
+  .mcert{
+    --mc-gold:#C0A57C; --mc-gold-dim:rgba(192,165,124,.72);
+    --mc-fg:#F3F0E9; --mc-dim:rgba(243,240,233,.72); --mc-line:rgba(243,240,233,.17);
+    position:relative;background:var(--ink);color:var(--mc-fg);overflow:hidden;
+  }
+  section.band.mcert{padding:clamp(60px,7.4vw,104px) 0}
+  .mcert::before{content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(115% 78% at 10% -6%,rgba(192,165,124,.13),rgba(192,165,124,0) 60%)}
+  .mcert .wrap{position:relative}
+  .mcert-top{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:clamp(20px,3.6vw,56px);align-items:end}
+  .mcert .eyebrow{color:var(--mc-gold)}
+  .mcert h2{margin-top:16px;color:#fff;font-size:clamp(23px,3.1vw,36px);line-height:1.32;letter-spacing:-.035em;font-weight:800}
+  .mcert h2 em{font-style:normal;color:var(--mc-gold)}
+  .mcert-lead{margin:0;font-size:14.2px;line-height:1.85;color:var(--mc-dim);word-break:keep-all}
+  .mcert-lead b{color:#fff;font-weight:700}
+  .mcert-stamp{display:flex;align-items:center;gap:10px;margin-top:clamp(18px,2.4vw,26px);
+    padding-top:14px;border-top:1px solid var(--mc-line);font-size:11.5px;letter-spacing:.02em;color:var(--mc-dim)}
+  .mcert-stamp i{width:6px;height:6px;flex:0 0 6px;border-radius:50%;background:var(--mc-gold)}
+  .mcert-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:clamp(12px,1.5vw,18px);margin-top:clamp(28px,3.6vw,42px)}
+  .mcert-card{display:flex;flex-direction:column;padding:clamp(20px,2.1vw,26px);
+    background:rgba(255,255,255,.032);border:1px solid var(--mc-line);border-radius:12px;
+    transition:border-color .3s ease,background .3s ease}
+  .mcert-card:hover{border-color:rgba(192,165,124,.38);background:rgba(255,255,255,.055)}
+  .mcert-kicker{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+  .mcert-part{font-size:10.5px;font-weight:800;letter-spacing:.22em;text-transform:uppercase;color:var(--mc-gold)}
+  .mcert-idx{font-size:10.5px;font-weight:700;letter-spacing:.14em;color:rgba(243,240,233,.35);font-variant-numeric:tabular-nums}
+  .mcert-card h3{margin-top:12px;font-size:19px;line-height:1.34;letter-spacing:-.03em;color:#fff;font-weight:800}
+  .mcert-card h3 em{display:block;margin-bottom:5px;font-style:normal;font-size:11.5px;font-weight:600;letter-spacing:.01em;color:var(--mc-gold-dim)}
+  .mcert-desc{margin-top:10px;font-size:12.6px;line-height:1.78;color:var(--mc-dim);word-break:keep-all}
+  .mcert-list{margin:18px 0 0;padding:0;border-top:1px solid var(--mc-line)}
+  .mcert-list>div{display:grid;grid-template-columns:minmax(0,1fr);gap:3px;padding:11px 0;border-bottom:1px solid var(--mc-line)}
+  .mcert-list dt{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--mc-gold-dim)}
+  .mcert-list dd{margin:0;font-size:12.6px;line-height:1.6;color:#F3F0E9;word-break:keep-all}
+  .mcert-list dd b{font-weight:700;color:#fff}
+  .mcert-list dd i{display:block;margin-top:2px;font-style:normal;font-size:11.4px;color:var(--mc-dim)}
+  .mcert-list dd em{display:block;margin-top:2px;font-style:normal;font-size:11.4px;color:var(--mc-dim);font-variant-numeric:tabular-nums}
+  .mcert-doc{display:flex;margin-top:auto;padding-top:14px}
+  .mcert-doc-btn{display:inline-flex;align-items:center;gap:7px;cursor:pointer;font:inherit;
+    padding:8px 13px 8px 12px;border:1px solid rgba(243,240,233,.22);border-radius:999px;background:transparent;
+    font-size:11.5px;font-weight:700;letter-spacing:-.01em;color:#F3F0E9;
+    transition:border-color .25s,background .25s,color .25s}
+  .mcert-doc-btn:hover{border-color:var(--mc-gold);background:rgba(192,165,124,.12);color:#fff}
+  .mcert-doc-btn:focus-visible{outline:2px solid var(--mc-gold);outline-offset:2px}
+  .mcert-doc-btn i{font-style:normal;font-size:13px;line-height:1;color:var(--mc-gold)}
+  /* 인증서 원본 모달 — 사이트 공통 .mk-modal/.mk-sheet 를 그대로 쓰고 폭만 좁힙니다 */
+  .mcert-sheet{width:min(600px,100%)}
+  .mcert-sheet .mk-sheet-body{padding:clamp(14px,2.4vw,20px)}
+  .mcert-fig{margin:0}
+  .mcert-fig+.mcert-fig{margin-top:16px}
+  .mcert-fig img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+  .mcert-fig figcaption{margin-top:8px;font-size:12px;line-height:1.65;color:var(--muted)}
+  .mcert-fig a{color:var(--accent-dark);border-bottom:1px solid rgba(46,156,134,.4)}
+  .mcert-foot{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:clamp(14px,2vw,28px);align-items:center;
+    margin-top:clamp(24px,3vw,34px);padding-top:clamp(20px,2.4vw,26px);border-top:1px solid var(--mc-line)}
+  .mcert-foot p{margin:0;font-size:11.8px;line-height:1.8;color:var(--mc-dim);word-break:keep-all}
+  .mcert-cta{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;
+    font-size:12.5px;font-weight:700;color:#fff;border-bottom:1px solid var(--mc-gold);padding-bottom:4px}
+  .mcert-cta:hover{color:var(--mc-gold)}
+  @media (max-width:860px){
+    .mcert-top{grid-template-columns:minmax(0,1fr)}
+    .mcert-lead{font-size:13.4px}
+    .mcert-foot{grid-template-columns:minmax(0,1fr)}
+    .mcert-cta{justify-content:flex-start;justify-self:start}
+  }
+  @media (max-width:560px){
+    .mcert-card{padding:20px 18px}
+    .mcert-card h3{font-size:17.5px}
+    .mcert-doc-btn{width:100%;justify-content:space-between}
+  }
+
   /* ---------------- 완제품 전액 결제 온라인 주문 (PG 심사용 진입점) ---------------- */
   .bgc-order{margin-top:clamp(16px,2.4vw,22px);display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
   .bgc-order-btn{display:inline-flex;align-items:center;gap:9px;min-height:46px;padding:0 20px;
@@ -2479,6 +2559,157 @@ body.cg-locked{overflow:hidden}
 
         <div class="faq-more">
           <a class="btn btn-ink" href="#contact">상담하기 <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         사용 자재 정품·친환경 인증
+         베오방음 자체 특허가 아니라 '시공에 쓰는 자재'의 제조사 인증입니다.
+         인증서·성적서는 제조사가 공인기관에서 받은 원본을 그대로 옮겼습니다.
+         ============================================================ -->
+    <section class="band mcert" id="home-materials" aria-labelledby="mcertTitle">
+      <div class="wrap">
+        <div class="mcert-top rv">
+          <div>
+            <span class="eyebrow">Materials &amp; Certification</span>
+            <h2 id="mcertTitle">쓰는 자재를<br><em>인증서로</em> 확인합니다</h2>
+            <div class="mcert-stamp"><i aria-hidden="true"></i><span>2026년 12월 확인 기준 · 제조사 발급 원본</span></div>
+          </div>
+          <p class="mcert-lead">방음부스에 들어가는 <b>바닥재·출입문·흡음 마감재</b>는 제조사가 공인기관에서 받은 인증서와 시험성적서로 확인합니다. 베오방음이 받은 특허나 자체 인증이 아니라, 어느 회사의 어떤 자재를 쓰는지 그대로 밝히는 자료입니다.</p>
+        </div>
+
+        <div class="mcert-grid rv">
+
+          <article class="mcert-card">
+            <div class="mcert-kicker"><span class="mcert-part">바닥재</span><span class="mcert-idx">01</span></div>
+            <h3><em>한솔홈데코</em>강화마루</h3>
+            <p class="mcert-desc">부스 바닥 마감에 쓰는 강화마루. 실내용 바닥장식재 환경표지 인증과 KS 제품인증, 공인기관 시험성적서를 함께 갖춘 제품으로 시공합니다.</p>
+            <dl class="mcert-list">
+              <div>
+                <dt>환경표지 인증</dt>
+                <dd><b>제32766호</b><i>한국환경산업기술원</i><em>2025.03.24 ~ 2028.03.23</em></dd>
+              </div>
+              <div>
+                <dt>KS 제품인증 · KS F 3126</dt>
+                <dd><b>제2018-0044호</b><i>한국임업진흥원</i><em>2027.05.27까지</em></dd>
+              </div>
+              <div>
+                <dt>시험성적서</dt>
+                <dd><b>TAK-2025-045068</b><i>한국화학융합시험연구원(KTR)</i><em>2025.04.29</em></dd>
+              </div>
+            </dl>
+            <div class="mcert-doc">
+              <button class="mcert-doc-btn" type="button" data-cert="mcert-tpl-hansol"
+                      data-cert-title="한솔홈데코 환경표지 인증서"
+                      data-cert-desc="제32766호 · 한국환경산업기술원 · 2025.03.25 발급" aria-haspopup="dialog">
+                인증서 원본 보기 <i aria-hidden="true">+</i>
+              </button>
+            </div>
+          </article>
+
+          <article class="mcert-card">
+            <div class="mcert-kicker"><span class="mcert-part">출입문 · 창</span><span class="mcert-idx">02</span></div>
+            <h3><em>(주)윈체</em>문세트 · 창세트</h3>
+            <p class="mcert-desc">부스 출입문과 시창에 쓰는 합성수지 문·창세트. 문세트와 창세트 모두 KS 제품인증을 받은 제품입니다.</p>
+            <dl class="mcert-list">
+              <div>
+                <dt>KS 제품인증 · KS F 3109 문세트</dt>
+                <dd><b>제KCL-17-533호</b><i>한국건설생활환경시험연구원</i><em>합성수지문 · 보통문</em></dd>
+              </div>
+              <div>
+                <dt>KS 제품인증 · KS F 3117 창세트</dt>
+                <dd><b>제KCL-17-562호</b><i>한국건설생활환경시험연구원</i><em>합성수지재창 · 보통창</em></dd>
+              </div>
+            </dl>
+            <div class="mcert-doc">
+              <button class="mcert-doc-btn" type="button" data-cert="mcert-tpl-winche"
+                      data-cert-title="윈체 KS 제품인증서"
+                      data-cert-desc="문세트 KS F 3109 · 창세트 KS F 3117 · 한국건설생활환경시험연구원" aria-haspopup="dialog">
+                인증서 2건 보기 <i aria-hidden="true">+</i>
+              </button>
+            </div>
+          </article>
+
+          <article class="mcert-card">
+            <div class="mcert-kicker"><span class="mcert-part">흡음 마감재</span><span class="mcert-idx">03</span></div>
+            <h3><em>(주)비앤비</em>아트보드</h3>
+            <p class="mcert-desc">벽체 흡음 마감에 쓰는 폴리에스터 아트보드. 흡음 성능과 방염 성능을 공인기관 시험으로 확인한 자재입니다.</p>
+            <dl class="mcert-list">
+              <div>
+                <dt>KS 인증 · KS F 5660</dt>
+                <dd><b>폴리에스터 흡음 단열재</b><i>제조사 인증현황 기준</i></dd>
+              </div>
+              <div>
+                <dt>흡음 성능 시험</dt>
+                <dd><b>CT26-041874K</b><i>한국건설생활환경시험연구원</i><em>흡음계수 산술평균 0.34 · 2026.06.23</em></dd>
+              </div>
+              <div>
+                <dt>방염 성능</dt>
+                <dd><b>KFI 방염필증</b><i>한국소방산업기술원</i></dd>
+              </div>
+            </dl>
+            <div class="mcert-doc">
+              <button class="mcert-doc-btn" type="button" data-cert="mcert-tpl-bnb"
+                      data-cert-title="비앤비 KCL 흡음성적서"
+                      data-cert-desc="CT26-041874K · 한국건설생활환경시험연구원 · 2026.06.23" aria-haspopup="dialog">
+                성적서 원본 보기 <i aria-hidden="true">+</i>
+              </button>
+            </div>
+          </article>
+
+          <!-- ─ 자재 카드 추가 슬롯 ─────────────────────────────────────────
+               한경희 라인타공 등 인증서가 확인되면 아래 <article class="mcert-card">
+               한 블록을 통째로 복사해 .mcert-part · h3 · .mcert-list · .mcert-doc 만
+               바꾸면 4번째 카드로 붙습니다(격자가 auto-fit 이라 자동으로 한 줄에 맞춰집니다).
+               인증서 이미지는 assets/cert/ 에 넣고, 아래처럼 <template> 으로 감싼 뒤
+               카드 버튼의 data-cert 에 그 template id 를 적으면 모달로 열립니다.
+
+               <article class="mcert-card">
+                 <div class="mcert-kicker"><span class="mcert-part">마감재</span><span class="mcert-idx">04</span></div>
+                 <h3><em>제조사명</em>제품명</h3>
+                 <p class="mcert-desc">한 줄 설명</p>
+                 <dl class="mcert-list">
+                   <div><dt>인증명</dt><dd><b>인증번호</b><i>발급기관</i><em>유효기간</em></dd></div>
+                 </dl>
+                 <div class="mcert-doc">
+                   <button class="mcert-doc-btn" type="button" data-cert="mcert-tpl-새자재"
+                           data-cert-title="제조사 인증서" data-cert-desc="번호 · 기관 · 날짜" aria-haspopup="dialog">
+                     인증서 원본 보기 <i aria-hidden="true">+</i>
+                   </button>
+                 </div>
+               </article>
+               ─────────────────────────────────────────────────────────────── -->
+
+        </div>
+
+        <!-- 인증서 원본 모달에 넣을 이미지 — <template> 안이라 열기 전에는 내려받지 않습니다 -->
+        <template id="mcert-tpl-hansol">
+          <figure class="mcert-fig">
+            <img src="assets/cert/hansol-ecomark-32766.jpg" alt="한솔홈데코 환경표지 인증서 제32766호 — 한국환경산업기술원" loading="lazy" decoding="async" width="1000" height="1413">
+            <figcaption>환경표지 인증서 제32766호 · (주)한솔홈데코 · 한국환경산업기술원 · 2025.03.25 발급</figcaption>
+          </figure>
+        </template>
+        <template id="mcert-tpl-winche">
+          <figure class="mcert-fig">
+            <img src="assets/cert/winche-ks-f3109.jpg" alt="(주)윈체 KS 제품인증서 제KCL-17-533호 — 문세트 KS F 3109" loading="lazy" decoding="async" width="860" height="1215">
+            <figcaption>제품인증서 제KCL-17-533호 · 문세트 KS F 3109 · 합성수지문·보통문 · 2018.01.02</figcaption>
+          </figure>
+          <figure class="mcert-fig">
+            <img src="assets/cert/winche-ks-f3117.jpg" alt="(주)윈체 KS 제품인증서 제KCL-17-562호 — 창세트 KS F 3117" loading="lazy" decoding="async" width="860" height="1215">
+            <figcaption>제품인증서 제KCL-17-562호 · 창세트 KS F 3117 · 합성수지재창·보통창 · 2018.01.02</figcaption>
+          </figure>
+        </template>
+        <template id="mcert-tpl-bnb">
+          <figure class="mcert-fig">
+            <img src="assets/cert/bnb-kcl-absorption-ct26-041874k.jpg" alt="(주)비앤비 아트보드 KCL 흡음성적서 CT26-041874K 결과 페이지 — 흡음계수 산술평균 0.34" loading="lazy" decoding="async" width="724" height="1024">
+            <figcaption>흡음성적서 CT26-041874K 결과 · 한국건설생활환경시험연구원 · 2026.06.23 · <a href="https://b-b.kr/certifications" target="_blank" rel="noopener">제조사 인증현황</a></figcaption>
+          </figure>
+        </template>
+
+        <div class="mcert-foot rv">
+          <p>인증서·성적서는 제조사가 공인기관에서 받은 문서이며, 요청하시면 원본을 보내드립니다. 자재는 수급 상황에 따라 동등 이상 사양으로 바뀔 수 있고, 바뀌는 경우 시공 전에 먼저 알려드립니다.</p>
+          <a class="mcert-cta" href="#contact">자재·인증 자료 요청하기 <span aria-hidden="true">→</span></a>
         </div>
       </div>
     </section>
@@ -4660,6 +4891,75 @@ body.cg-locked{overflow:hidden}
     <div class="mk-sheet-body" id="mk-modal-body"></div>
   </div>
 </div>
+
+<!-- 사용 자재 인증서 원본 보기 (홈 자재 섹션 전용) -->
+<div class="mk-modal" id="mcert-modal" hidden>
+  <div class="mk-modal-bg" data-mcert-close></div>
+  <div class="mk-sheet mcert-sheet" role="dialog" aria-modal="true" aria-labelledby="mcert-modal-title">
+    <div class="mk-sheet-head">
+      <div>
+        <h3 id="mcert-modal-title">인증서 원본</h3>
+        <p id="mcert-modal-desc"></p>
+      </div>
+      <button type="button" class="mk-x" id="mcert-modal-x" aria-label="닫기" data-mcert-close>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="mk-sheet-body" id="mcert-modal-body"></div>
+  </div>
+</div>
+<script>
+/* 자재 인증서 원본 — 버튼의 data-cert 가 가리키는 <template> 을 모달에 붙입니다.
+   (사이트 공통 모달 스타일 .mk-modal/.mk-sheet 재사용 · ESC·배경 클릭으로 닫힘) */
+(function () {
+  "use strict";
+  var modal = document.getElementById("mcert-modal");
+  if (!modal) return;
+  var body = document.getElementById("mcert-modal-body");
+  var title = document.getElementById("mcert-modal-title");
+  var desc = document.getElementById("mcert-modal-desc");
+  var lastFocus = null;
+
+  function open(id, heading, sub, btn) {
+    var tpl = document.getElementById(id);
+    if (!tpl) return;
+    lastFocus = btn || null;
+    title.textContent = heading || "인증서 원본";
+    desc.textContent = sub || "";
+    desc.hidden = !sub;
+    body.innerHTML = "";
+    body.appendChild(tpl.content.cloneNode(true));
+    modal.hidden = false;
+    document.documentElement.classList.add("mk-open");
+    void modal.offsetWidth;
+    modal.classList.add("is-open");
+    document.getElementById("mcert-modal-x").focus();
+  }
+  function close() {
+    if (modal.hidden) return;
+    modal.classList.remove("is-open");
+    document.documentElement.classList.remove("mk-open");
+    setTimeout(function () {
+      if (!modal.classList.contains("is-open")) {
+        modal.hidden = true;
+        body.innerHTML = "";
+        if (lastFocus) lastFocus.focus();
+      }
+    }, 220);
+  }
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest("[data-cert]");
+    if (t) {
+      open(t.getAttribute("data-cert"), t.getAttribute("data-cert-title"), t.getAttribute("data-cert-desc"), t);
+      return;
+    }
+    if (e.target.closest("[data-mcert-close]")) close();
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && !modal.hidden) close();
+  });
+})();
+</script>
 
 <script>
 (function(){
