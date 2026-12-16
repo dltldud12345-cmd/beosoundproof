@@ -5959,7 +5959,8 @@ function openContractModal(q){
       return [q.customer_name, q.customer_phone, q.brand, q.booth_type, q.from_region, q.to_region, q.memo, q.id].join(" ").toLowerCase().indexOf(qLower) !== -1;
     });
 
-    var kpis = [["all", "전체", counts.all]].concat(STAGES.map(function(s){ return [s.v, s.label, counts[s.v]]; }))
+    var kpiDefs = [["all", "전체", counts.all]].concat(STAGES.map(function(s){ return [s.v, s.label, counts[s.v]]; }));
+    var kpis = kpiDefs
       .map(function(k){
         return '<button type="button" class="kpi" data-qtab="' + k[0] + '" aria-pressed="' + (state.qStatus === k[0] ? "true" : "false") + '">'
           + '<div class="kl">' + k[1] + '</div><div class="kv">' + k[2] + '</div></button>';
@@ -5986,7 +5987,7 @@ function openContractModal(q){
           + '<span>계약 · 입금 · 시공 3단계 안내 문구와 케어 문서를 고객별로 한 번에</span></span>'
           + '<span class="go">바로 열기 →</span>'
           + '</a>' : '')
-      + '<div class="kpi-row" style="--kn:' + kpis.length + '">' + kpis + '</div>'
+      + '<div class="kpi-row" style="--kn:' + kpiDefs.length + '">' + kpis + '</div>'
       + '<div class="toolbar">'
       + '  <div class="search-wrap">'
       + '    <input id="q-search" type="search" placeholder="고객명, 연락처, 지역, 메모 검색…" value="' + esc(state.query) + '">'
