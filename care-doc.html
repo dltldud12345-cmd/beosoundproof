@@ -319,12 +319,21 @@
 
   var Q = null, INFO = null, STAGE = 1, ALL = [];
 
+  /* admin.html 4단계(2026-12-16 계약금 입금·예약 중 → 예약확정) — 옛 값·옛 라벨도 같이 읽는다 */
   var STAGES = [
     { v:"new", label:"신규", db:"new" }, { v:"talk", label:"상담중", db:"contacted" },
-    { v:"deposit", label:"계약금 입금", db:"contacted" }, { v:"reserved", label:"예약중", db:"contacted" },
-    { v:"done", label:"설치 완료", db:"done" }
+    { v:"reserved", label:"예약확정", db:"contacted" }, { v:"done", label:"설치 완료", db:"done" }
   ];
   var STAGE_BY_V = {}; STAGES.forEach(function(s){ STAGE_BY_V[s.v] = s; });
+  var STAGE_ALIAS = { deposit:"reserved", "계약금":"reserved", "계약금입금":"reserved", "예약":"reserved", "예약중":"reserved", "예약확정":"reserved",
+    "신규":"new", "상담":"talk", "상담중":"talk", "연락완료":"talk", "설치완료":"done", "완료":"done" };
+  function normStage(v){
+    var s = String(v == null ? "" : v).replace(/^\s+|\s+$/g, "");
+    if (!s) return "";
+    if (STAGE_BY_V[s]) return s;
+    var k = s.replace(/[\[\]]/g, "").replace(/^진행/, "").replace(/\s/g, "");
+    return STAGE_ALIAS[k] || "";
+  }
   var ARTBOARD_LABEL = { beige:"연베이지", white:"화이트", gray_l:"라이트그레이", charcoal:"차콜", black:"블랙",
     beige_d:"진베이지", gray_d:"진그레이", orange:"오렌지", melon:"메론", green:"그린", sky:"스카이블루", blue:"블루", pink:"핑크" };
   var SLAT_LABEL = { oak:"내추럴 오크", walnut:"미디엄 월넛", white:"화이트", whitewash:"화이트워시",
@@ -491,9 +500,10 @@
   }
   function stageOf(q){
     var p = pipeOf(q.id);
-    if (p.stage && STAGE_BY_V[p.stage]) return p.stage;
+    var own = normStage(p.stage);
+    if (own) return own;
     var tag = parseMemo(q.memo).stage;
-    if (tag){ var hit = STAGES.filter(function(s){ return s.label === tag; })[0]; if (hit) return hit.v; }
+    if (tag){ var hit = normStage(tag); if (hit) return hit; }
     if ((q.status || "new") === "done") return "done";
     if (q.status === "contacted") return "talk";
     return "new";

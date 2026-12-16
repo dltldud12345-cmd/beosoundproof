@@ -303,21 +303,30 @@
   var CARE_URL  = "https://beosoundproof.com/care-beta.html";
   var V         = "20261207a";
 
-  /* 관리자 admin.html 과 같은 진행 단계 (화면 5단계 ↔ DB status 3종) */
+  /* 관리자 admin.html 과 같은 진행 단계 (화면 4단계 ↔ DB status 3종) — 2026-12-16 계약금 입금·예약 중을 ‘예약확정’으로 통합 */
   var STAGES = [
     { v: "new",      label: "신규",       db: "new" },
-    { v: "talk",     label: "상담 중",     db: "contacted" },
-    { v: "deposit",  label: "계약금 입금", db: "contacted" },
-    { v: "reserved", label: "예약 중",     db: "contacted" },
-    { v: "done",     label: "설치 완료",   db: "done" }
+    { v: "talk",     label: "상담중",     db: "contacted" },
+    { v: "reserved", label: "예약확정",   db: "contacted" },
+    { v: "done",     label: "설치 완료",  db: "done" }
   ];
   var STAGE_BY_V = {};
   STAGES.forEach(function(s){ STAGE_BY_V[s.v] = s; });
+  /* 🔁 예전 5단계 하위 호환 — 기기 저장에 남은 옛 값(deposit)·메모 옛 라벨(계약금 입금·예약 중)도 예약확정으로 읽는다 */
+  var STAGE_ALIAS = { deposit:"reserved", "계약금":"reserved", "계약금입금":"reserved", "예약":"reserved", "예약중":"reserved", "예약확정":"reserved",
+    "신규":"new", "상담":"talk", "상담중":"talk", "연락완료":"talk", "설치완료":"done", "완료":"done" };
+  function normStage(v){
+    var s = String(v == null ? "" : v).replace(/^\s+|\s+$/g, "");
+    if (!s) return "";
+    if (STAGE_BY_V[s]) return s;
+    var k = s.replace(/[\[\]]/g, "").replace(/^진행/, "").replace(/\s/g, "");
+    return STAGE_ALIAS[k] || "";
+  }
 
   /* 대표 지시(#12068) — 계약 중 / 입금 완료 / 시공 완료 */
   var PHASES = [
     { k: "contract", label: "계약 중",   stages: ["new", "talk"] },
-    { k: "paid",     label: "입금 완료", stages: ["deposit", "reserved"] },
+    { k: "paid",     label: "입금 완료", stages: ["reserved"] },
     { k: "done",     label: "시공 완료", stages: ["done"] }
   ];
   function phaseOf(stage){
@@ -564,11 +573,12 @@
   }
   function stageOf(q){
     var p = pipeOf(q.id);
-    if (p.stage && STAGE_BY_V[p.stage]) return p.stage;
+    var own = normStage(p.stage);
+    if (own) return own;
     var tag = parseMemo(q.memo).stage;
     if (tag){
-      var hit = STAGES.filter(function(s){ return s.label.replace(/\s/g, "") === String(tag).replace(/\s/g, ""); })[0];
-      if (hit) return hit.v;
+      var hit = normStage(tag);
+      if (hit) return hit;
     }
     if ((q.status || "new") === "done") return "done";
     if (q.status === "contacted") return "talk";
@@ -652,7 +662,7 @@
     } else {
       lines.push("새 일정에 맞춰 해체·설치 준비를 다시 맞춰 두겠습니다.");
     }
-    if (st === "deposit" || st === "reserved") lines.push("확정된 사양과 금액(계약금 포함)은 그대로이며, 새 일정에 맞춰 다시 안내드리겠습니다.");
+    if (st === "reserved") lines.push("확정된 사양과 금액(계약금 포함)은 그대로이며, 새 일정에 맞춰 다시 안내드리겠습니다.");
     if (rec.to) lines.push("혹시 이 날짜가 어려우시면 편하게 말씀 주세요 — 다른 날짜로 다시 맞춰 드리겠습니다.");
     lines.push("");
     lines.push("베오방음 010-3001-5906");

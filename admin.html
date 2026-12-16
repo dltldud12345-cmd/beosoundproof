@@ -141,7 +141,7 @@
   .login-msg{margin-top:10px;font-size:12.5px;color:var(--warn);min-height:18px}
 
   /* KPI & Toolbar */
-  .kpi-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+  .kpi-row{display:grid;grid-template-columns:repeat(var(--kn,3),minmax(0,1fr));gap:8px;margin-bottom:12px}
   .kpi{
     background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 12px 10px;
     text-align:left;min-width:0;
@@ -210,7 +210,6 @@
   .sp.on[data-st="pending"]{background:var(--warn-bg);border-color:#F3CFC6;color:var(--warn)}
   .sp.on[data-st="hidden"]{background:var(--soft);border-color:var(--line);color:var(--muted)}
   .sp.on[data-st="talk"]{background:var(--blue-bg);border-color:#93C5FD;color:var(--blue)}
-  .sp.on[data-st="deposit"]{background:#FFF7E6;border-color:#F2C877;color:#8A5A00}
   .sp.on[data-st="reserved"]{background:#F1EEFB;border-color:#C4B5FD;color:#5B3FB8}
   .sp.on[data-st="done"]{background:var(--ink);border-color:var(--ink);color:#fff}
   .stage-bar{display:flex;gap:4px;flex-wrap:nowrap;margin-top:10px;width:100%;max-width:100%;min-width:0}
@@ -244,7 +243,6 @@
   .stage-bar .sp{flex:0 0 auto;min-width:0;padding:6px 9px;font-size:12.5px;letter-spacing:-.02em;white-space:nowrap;text-align:center}
   .stage-tag{font-size:11px;font-weight:800;padding:3px 8px;border-radius:7px;background:var(--accent-t);color:var(--accent-d)}
   .stage-tag[data-st="talk"]{background:var(--blue-bg);color:var(--blue)}
-  .stage-tag[data-st="deposit"]{background:#FFF7E6;color:#8A5A00}
   .stage-tag[data-st="reserved"]{background:#F1EEFB;color:#5B3FB8}
   .stage-tag[data-st="done"]{background:var(--ink);color:#fff}
 
@@ -477,7 +475,6 @@
   @media (max-width:480px){ .spay-br{display:block;flex:0 0 100%;height:0} }
   .sstage{display:inline-block;font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:6px;background:var(--accent-t);color:var(--accent-d)}
   .sstage[data-st="talk"]{background:var(--blue-bg);color:var(--blue)}
-  .sstage[data-st="deposit"]{background:#FFF7E6;color:#8A5A00}
   .sstage[data-st="reserved"]{background:#F1EEFB;color:#5B3FB8}
   .sstage[data-st="done"]{background:var(--ink);color:#fff}
   .sinline{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1.05fr) minmax(0,.9fr);gap:6px;align-items:center;width:100%;max-width:100%;overflow:hidden}
@@ -799,7 +796,7 @@
     .spec-item .sv{font-size:12.2px;letter-spacing:-.02em;line-height:1.35}
     .route{grid-template-columns:1fr;gap:6px}
     .rarrow{display:none}
-    /* 진행 단계 5버튼(신규·상담중·계약금 입금·예약중·설치 완료)을 한 줄에 유지 */
+    /* 진행 단계 4버튼(신규·상담중·예약확정·설치 완료)을 390px 한 줄에 유지 */
     .stage-bar{gap:3px}
     .stage-bar .sp{padding:5px 7px;font-size:11.5px;letter-spacing:-.03em}
   }
@@ -813,7 +810,7 @@
     .bnav-btn{font-size:10.5px;padding:8px 2px 7px}
     .bnav-ico{font-size:18px}
   }
-  /* 아주 좁은 화면(320~360px)에서도 5단계 버튼 한 줄 유지 */
+  /* 아주 좁은 화면(320~360px)에서도 4단계 버튼 한 줄 유지 */
   @media (max-width:360px){
     .stage-bar .sp{padding:4px 4px;font-size:10.5px}
     .kpi .kl{font-size:10px}
@@ -1380,15 +1377,15 @@
     .kpi .kv{font-size:20px}
   }
   @media (max-width:1023px){
-    .kpi-row{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .kpi-row{grid-template-columns:repeat(var(--kn,3),minmax(0,1fr))}
     .kpi:nth-child(3n){border-right:0}
     .kpi:nth-child(n+4){border-top:1px solid var(--line2)}
   }
   @media (max-width:680px){
     .kpi-row{margin-bottom:12px;border-radius:13px}
-    .kpi{padding:10px 12px 9px}
-    .kpi .kl{font-size:10.5px}
-    .kpi .kv{font-size:19px;margin-top:2px;letter-spacing:-.04em}
+    .kpi{padding:9px 8px 8px}
+    .kpi .kl{font-size:10px;letter-spacing:-.01em}
+    .kpi .kv{font-size:18px;margin-top:2px;letter-spacing:-.04em}
     .qs-keyrow{grid-template-columns:1fr 1fr;margin-top:11px}
     .kf{padding:8px 11px}
     .kf:nth-child(2n){border-right:0}
@@ -1849,19 +1846,41 @@
   var QUOTE_LABEL = { new: "신규", contacted: "연락완료", done: "설치 완료" };
   var MARKET_LABEL = { active: "판매 중", reserved: "예약 중", sold: "판매 완료", hidden: "숨김", pending: "검수 대기" };
   var INQ_LABEL = { new: "신규", contacted: "연락완료", done: "완료" };
-  /* 진행 단계 — 화면표시 5단계 ↔ DB status(new/contacted/done) 안전 매핑 */
+  /* 진행 단계 — 화면표시 4단계 ↔ DB status(new/contacted/done) 안전 매핑
+     (2026-12-16) 계약금 입금·예약 중이 하던 일이 같아 ‘예약확정’ 하나로 합쳤다.
+     저장값은 그대로 reserved — 기존 deposit/reserved 데이터는 아래 STAGE_ALIAS 로 읽는다. */
   var STAGES = [
     { v: "new",      label: "신규",        db: "new" },
-    { v: "talk",     label: "상담 중",      db: "contacted" },
-    { v: "deposit",  label: "계약금 입금",  db: "contacted" },
-    { v: "reserved", label: "예약 중",      db: "contacted" },
+    { v: "talk",     label: "상담중",      db: "contacted" },
+    { v: "reserved", label: "예약확정",    db: "contacted" },
     { v: "done",     label: "설치 완료",    db: "done" }
   ];
   var STAGE_BY_V = {};
   STAGES.forEach(function(s){ STAGE_BY_V[s.v] = s; });
+  /* 🔁 예전 5단계 하위 호환 — 기기 저장(pipe.stage)·메모 [진행] 태그에 남은 옛 값을
+     통합 단계로 읽는다. ‘계약금 입금’과 ‘예약 중’은 둘 다 예약확정이다. */
+  var STAGE_ALIAS = {
+    deposit: "reserved", "계약금": "reserved", "계약금입금": "reserved", "계약금 입금": "reserved",
+    reserved: "reserved", "예약": "reserved", "예약중": "reserved", "예약 중": "reserved",
+    "예약확정": "reserved", "예약 확정": "reserved",
+    new: "new", "신규": "new",
+    talk: "talk", "상담": "talk", "상담중": "talk", "상담 중": "talk", "연락완료": "talk",
+    done: "done", "설치완료": "done", "설치 완료": "done", "완료": "done"
+  };
+  function normStage(v){
+    var s = String(v == null ? "" : v).replace(/^\s+|\s+$/g, "");
+    if (!s) return "";
+    if (STAGE_BY_V[s]) return s;
+    var keys = [s, s.replace(/\s/g, ""), s.replace(/[\[\]]/g, "").replace(/^진행/, "").replace(/\s/g, "")];
+    for (var i = 0; i < keys.length; i++){
+      var k = keys[i];
+      if (k && STAGE_ALIAS[k]) return STAGE_ALIAS[k];
+    }
+    return "";
+  }
 
   /* 🏗️ 제작·현장 진행 — 박 사장님 카톡 실무 어휘 그대로 (2026-12-08)
-     위 STAGES(신규→상담중→계약금→예약중→설치 완료)는 ‘영업 접수 단계’이고, 이건 ‘발주·제작·시공이 어디까지 갔나’다.
+     위 STAGES(신규→상담중→예약확정→설치 완료)는 ‘영업 접수 단계’이고, 이건 ‘발주·제작·시공이 어디까지 갔나’다.
      둘은 따로 산다 — DB status·기존 단계·라벨은 손대지 않으므로 예전 데이터·다른 화면과 그대로 호환된다.
      값은 이 기기 저장(pipe.prod) + 메모 [제작] 태그에 남아 다른 기기·케어 문서도 같이 읽는다. */
   var PROD_STEPS = [
@@ -1911,11 +1930,12 @@
   }
   function stageOf(q){
     var p = pipeOf(q.id);
-    if (p.stage && STAGE_BY_V[p.stage]) return p.stage;
+    var own = normStage(p.stage);          /* 이 기기 저장 — 옛 deposit/reserved 도 예약확정으로 읽는다 */
+    if (own) return own;
     var tag = parseMemo(q.memo).stage;
     if (tag){
-      var hit = STAGES.filter(function(s){ return s.label.replace(/\s/g, "") === String(tag).replace(/\s/g, ""); })[0];
-      if (hit) return hit.v;
+      var hit = normStage(tag);            /* 메모 [진행] 태그 — 옛 라벨(계약금 입금·예약 중)도 포함 */
+      if (hit) return hit;
     }
     if ((q.status || "new") === "done") return "done";
     if (q.status === "contacted") return "talk";
@@ -3139,7 +3159,7 @@
     var qs = blueprintQueryFor(q);
     return "blueprint.html" + (qs ? "?" + qs : "");
   }
-  function stageLabel(v){ return (STAGE_BY_V[v] || STAGE_BY_V.new).label; }
+  function stageLabel(v){ var n = normStage(v) || "new"; return (STAGE_BY_V[n] || STAGE_BY_V.new).label; }
   function saveKey(k){
     try { localStorage.setItem(KEY_RELOC, k); localStorage.setItem(KEY_MARKET, k); } catch (e) {}
   }
@@ -3385,7 +3405,7 @@
       to_region: q.to_region || "",
       to_floor: q.to_floor || "",
       to_elevator: q.to_elevator || "",
-      status: (STAGE_BY_V[st] || STAGE_BY_V.new).db,
+      status: (STAGE_BY_V[normStage(st) || "new"] || STAGE_BY_V.new).db,
       install_date: validDay(inst.date) || "",
       install_time: inst.time || "",
       pay: payOf(q) || "",
@@ -3432,9 +3452,10 @@
   function pushMemoUpdate(q, stage){ pushQuoteUpdate(q, stage); }
   function saveStage(id, stage){
     var q = state.quotes.filter(function(x){ return String(x.id) === String(id); })[0];
-    var s = STAGE_BY_V[stage] || STAGE_BY_V.new;
-    setPipe(id, { stage: stage });
-    if (q) pushMemoUpdate(q, stage);
+    var stg = normStage(stage) || "new";   /* 옛 값(deposit)이 들어와도 통합 단계로 저장 — 화면·메모·DB가 같이 맞춘다 */
+    var s = STAGE_BY_V[stg] || STAGE_BY_V.new;
+    setPipe(id, { stage: stg });
+    if (q) pushMemoUpdate(q, stg);
     if (q && (q.status || "new") !== s.db){
       return rpc("relocation_admin", { p_key: state.adminKey, p_action: "status", p_payload: { id: id, status: s.db } })
         .then(function(res){
@@ -3813,7 +3834,7 @@
     } else {
       out.push("새 일정에 맞춰 해체·설치 준비를 다시 맞춰 두겠습니다.");
     }
-    if (st === "deposit" || st === "reserved") out.push("확정된 사양과 금액(계약금 포함)은 그대로이며, 새 일정에 맞춰 다시 안내드리겠습니다.");
+    if (st === "reserved") out.push("확정된 사양과 금액(계약금 포함)은 그대로이며, 새 일정에 맞춰 다시 안내드리겠습니다.");
     if (rec.to) out.push("혹시 이 날짜가 어려우시면 편하게 말씀 주세요 — 다른 날짜로 다시 맞춰 드리겠습니다.");
     out.push("");
     out.push("베오방음 " + SUPPLIER.tel);
@@ -3867,7 +3888,7 @@
   function apxFlowHtml(q){
     var a = apprOf(q);
     var st = stageOf(q);
-    var paid = (st === "deposit" || st === "reserved" || st === "done");
+    var paid = (st === "reserved" || st === "done");   /* 통합 단계 — 예약확정 이후는 계약금이 들어온 건 */
     var depAt = pipeOf(q.id).depAt || "";    var c1 = careStampOf(q, 1), c2 = careStampOf(q, 2), c3 = careStampOf(q, 3);
     var labels = ["접수", "승인", "결제 요청", "입금 확인", "시공·케어"];
     var idx = paid ? 4 : (a ? 3 : 2);   /* 지금 해야 하는 칸 (1~5) */
@@ -3924,17 +3945,17 @@
       + '</div>';
     return flow + body + docs;
   }
-  /* 계약금 입금 확인 — 진행 단계를 ‘계약금 입금’으로 올리고, 케어 1단계가 미기록이면 함께 기록한다
+  /* 계약금 입금 확인 — 진행 단계를 통합 ‘예약확정’으로 올리고, 케어 1단계가 미기록이면 함께 기록한다
      (결제 요청을 보낸 뒤 돈이 들어온 것이므로, 기록이 비어 있어도 케어 흐름이 멈추지 않게) */
   function apxDeposit(q){
     var hadCare1 = careStampOf(q, 1);
     if (!hadCare1) apxRecordCare(q, 1, true);
-    setPipe(q.id, { stage: "deposit", depAt: stampNow() });
-    q.memo = buildTaggedMemo(q, "deposit", installOf(q), moneyOf(q), payOf(q));
-    var st = STAGE_BY_V.deposit;
-    var done = (q.status === st.db) ? Promise.resolve({ ok: true }) : saveStage(q.id, "deposit");
+    setPipe(q.id, { stage: "reserved", depAt: stampNow() });
+    q.memo = buildTaggedMemo(q, "reserved", installOf(q), moneyOf(q), payOf(q));
+    var st = STAGE_BY_V.reserved;
+    var done = (q.status === st.db) ? Promise.resolve({ ok: true }) : saveStage(q.id, "reserved");
     return Promise.resolve(done).then(function(){
-      q.__stage = "deposit";
+      q.__stage = "reserved";
       state.pulse = true;
       return { ok: true, care1: !hadCare1 };
     });
@@ -5272,7 +5293,7 @@ function openContractModal(q){
            희망일만 있는 미확정 견적(금액·단계 전)까지 차량비를 물리면 매출 없는 달의 순수익이 줄어 보인다.
            일당·기타 경비를 직접 넣었거나, 금액이 있거나, 계약금 이후 단계면 그대로 센다. */
         var committed = cc.day !== "" || cc.expenseBase !== "" || (Number(mm.supply) || 0) > 0
-          || ["deposit", "reserved", "done"].indexOf(stageOf(i.q)) >= 0;
+          || ["reserved", "done"].indexOf(stageOf(i.q)) >= 0;
         if (committed){ out.cost += cc.spend; out.costN++; }
         else { out.exclN++; out.exclWon += cc.spend; }
       }
@@ -5889,7 +5910,7 @@ function openContractModal(q){
         var id = b.getAttribute("data-qundone");
         b.disabled = true;
         Promise.resolve(saveStage(id, "reserved")).then(function(){
-          toast("설치 완료를 예약 중으로 되돌렸습니다");
+          toast("설치 완료를 예약확정으로 되돌렸습니다");
           loadAll();
         }).catch(function(err){ alert(err.message); b.disabled = false; });
       });
@@ -5965,7 +5986,7 @@ function openContractModal(q){
           + '<span>계약 · 입금 · 시공 3단계 안내 문구와 케어 문서를 고객별로 한 번에</span></span>'
           + '<span class="go">바로 열기 →</span>'
           + '</a>' : '')
-      + '<div class="kpi-row">' + kpis + '</div>'
+      + '<div class="kpi-row" style="--kn:' + kpis.length + '">' + kpis + '</div>'
       + '<div class="toolbar">'
       + '  <div class="search-wrap">'
       + '    <input id="q-search" type="search" placeholder="고객명, 연락처, 지역, 메모 검색…" value="' + esc(state.query) + '">'
@@ -6259,7 +6280,7 @@ function openContractModal(q){
       + '    <button type="button" class="abtn" data-qdoc="' + esc(q.id) + '">📄 견적서 · 계약서</button>'
       + '  </div>'
       + '  <div class="qacts">'
-      + (st === "done" ? '<button type="button" class="abtn undo" data-qundone="' + esc(q.id) + '">↩️ 완료 취소 (예약 중으로)</button>' : '')
+      + (st === "done" ? '<button type="button" class="abtn undo" data-qundone="' + esc(q.id) + '">↩️ 완료 취소 (예약확정으로)</button>' : '')
       + (st !== "done" ? '<button type="button" class="abtn done" data-qdone="' + esc(q.id) + '">✅ 설치 완료</button>' : '')
       + '    <button type="button" class="abtn danger" data-qdel="' + esc(q.id) + '">삭제</button>'
       + '  </div>'
@@ -6463,7 +6484,7 @@ function openContractModal(q){
         var id = b.getAttribute("data-qundone");
         b.disabled = true;
         Promise.resolve(saveStage(id, "reserved")).then(function(){
-          toast("설치 완료를 예약 중으로 되돌렸습니다 — 금액·설치일을 다시 수정할 수 있습니다");
+          toast("설치 완료를 예약확정으로 되돌렸습니다 — 금액·설치일을 다시 수정할 수 있습니다");
           loadAll();
         }).catch(function(err){ alert(err.message); b.disabled = false; });
       });
