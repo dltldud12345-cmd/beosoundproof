@@ -614,6 +614,10 @@
   function isNewBoothQuote(q){
     return String(q.brand || "").indexOf("[신규부스]") === 0;
   }
+  /* 📌 외부 계약 일정([외부계약] 마커)은 이전설치 관리 목록에서 뺀다 — admin.html 외부 계약 탭에서 다룬다 */
+  function isExtQuote(q){
+    return String((q && q.memo) || "").split(/\r?\n/).some(function(l){ return l.trim().indexOf("[외부계약]") === 0; });
+  }
 
   function formatCopyText(q){
     var pm = parseMemo(q.memo);
@@ -737,7 +741,7 @@
         renderLogin("관리자 키가 만료되었거나 맞지 않습니다.");
         return;
       }
-      state.quotes = Array.isArray(res.quotes) ? res.quotes : [];
+      state.quotes = (Array.isArray(res.quotes) ? res.quotes : []).filter(function(q){ return !isExtQuote(q); });
       if (cb) return cb(true);
       renderDashboard();
     }).catch(function(err){

@@ -557,6 +557,8 @@
     return out;
   }
   function isNewBooth(q){ return String(q.brand || "").indexOf("[신규부스]") === 0; }
+  /* 📌 외부 계약 일정으로 직접 등록한 접수([외부계약] 마커)는 고객 케어 목록에서 뺀다 — admin.html 외부 계약 탭에서만 다룬다 */
+  function isExtQuote(q){ return String((q && q.memo) || "").split(/\r?\n/).some(function(l){ return l.trim().indexOf("[외부계약]") === 0; }); }
   /* [구분] 값 → 화면·안내문에 쓰는 짧은 이름 (admin.html catLabel 과 같은 규칙) */
   function catLabel(v){
     var s = String(v || "").replace(/\s*·\s*/g, "·").trim();
@@ -1204,7 +1206,7 @@
         renderGate(err === "unauthorized" ? "관리자 키가 만료되었거나 맞지 않습니다." : err);
         return;
       }
-      state.quotes = (Array.isArray(r.quotes) ? r.quotes : []).filter(isNewBooth);
+      state.quotes = (Array.isArray(r.quotes) ? r.quotes : []).filter(function(q){ return isNewBooth(q) && !isExtQuote(q); });
       /* 전용 링크·문의는 따로 불러온다 — SQL 실행 전이어도 위 고객 목록은 그대로 보인다 */
       careLoad(function(){
         if (cb) return cb(true);
