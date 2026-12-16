@@ -489,9 +489,24 @@
     .srow-left{flex:1 1 100%}
     .sacts{width:100%;order:2;margin-top:2px;gap:6px}
     .sacts .sabtn{min-width:36px;height:34px;box-sizing:border-box}
+    .sacts .sabtn.share{flex:1 1 100%;min-width:0;height:38px;order:-1;justify-content:center;font-size:13px}
   }
   .sabtn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:6px 9px;font-size:13px;line-height:1;display:inline-flex;align-items:center;justify-content:center}
   .sabtn.done{border-color:var(--accent);background:var(--accent);color:#fff}
+  /* 📤 계약서+문자 바로 보내기 — 일정 카드 첫 버튼(원탭 공유 시트) */
+  .sabtn.share{border-color:#2E9C86;background:#2E9C86;color:#fff;font-weight:900;font-size:12.5px;padding:7px 11px;gap:3px;white-space:nowrap;box-shadow:0 4px 12px -8px rgba(46,156,134,.9)}
+  .sabtn.share:active{background:#237C6A}
+  .sabtn.share:disabled{opacity:.6}
+  /* 💡 참고 평균 단가 — 금액 입력 칸 아래 작은 한 줄 참고용(자동 반영 없음) */
+  .price-tip{margin:0;padding:7px 9px;border:1px dashed #E3D6BF;border-radius:9px;background:#FFFCF5;font-size:10.5px;font-weight:700;color:#7A6746;line-height:1.5;word-break:keep-all}
+  /* 📋 문자·주소 한 번에 붙여넣기 — 자동 분리 파서 */
+  .paste-box{display:grid;gap:6px;padding:9px 10px;border:1px dashed #9CCDBF;border-radius:12px;background:#F2FAF7;min-width:0}
+  .paste-box .pb-hd{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:11.5px;font-weight:900;color:#14584A;line-height:1.3}
+  .paste-box .pb-hd small{font-size:9.5px;font-weight:700;color:#5C7C74}
+  .paste-ta{width:100%;min-width:0;box-sizing:border-box;border:1px solid #C9DFD7;border-radius:9px;background:#fff;padding:8px 9px;font-size:12.5px;font-family:inherit;line-height:1.45;resize:vertical;color:var(--ink2)}
+  .paste-ta:focus{outline:0;border-color:#2E9C86}
+  .paste-go{justify-self:start;border:0;border-radius:9px;background:#14584A;color:#fff;font-size:12px;font-weight:900;padding:9px 14px;white-space:nowrap;font-family:inherit}
+  .paste-go:active{transform:translateY(1px)}
   .sched-mode{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px;background:#F3F1EC;padding:4px;border-radius:12px;border:1px solid var(--line)}
   .sched-mode button{border:0;background:transparent;border-radius:9px;padding:8px;font-size:12.5px;font-weight:800;color:var(--muted)}
   .sched-mode button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
@@ -1064,8 +1079,9 @@
   .qi-chk.on{background:#14243A;border-color:#14243A;color:#fff}
   .qi-opt .qi-in{flex:1 1 auto;height:34px;font-size:12.5px;padding:6px 8px}
   .qi-warn{margin:0;padding:9px 11px;border-radius:10px;background:#FDF1EC;border:1px solid #F0D3C7;color:#96351F;font-size:11px;font-weight:700;line-height:1.5}
-  .qi-foot{display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:7px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #E3DDD3}
-  .qi-btn{border:1px solid #E1D9C9;background:#fff;border-radius:11px;padding:12px 6px;font-size:12.5px;font-weight:800;color:#2B2A28;white-space:nowrap}
+  .qi-foot{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #E3DDD3}
+  .qi-btn{border:1px solid #E1D9C9;background:#fff;border-radius:11px;padding:12px 6px;font-size:12.5px;font-weight:800;color:#2B2A28;white-space:nowrap;min-width:0}
+  .qi-foot .qi-btn{padding:12px 4px;font-size:12px}
   .qi-saverow{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
   .qi-status{font-size:10.5px;font-weight:700;color:#8B857A}
   .qi-status.saved{color:#3F7A5E}
@@ -1078,8 +1094,12 @@
   .qi-savedbtn small{font-weight:600;color:#8B857A;font-size:10px;flex:0 0 auto}
   .qi-drop{border:0;background:#F6EEE9;color:#A03A2E;border-radius:8px;width:28px;font-size:14px;font-weight:800;flex:0 0 auto}
   .qi-btn.solid{background:#14243A;border-color:#14243A;color:#fff}
-  /* 문자 보내기 — 주 action이라 푸터 위쫙을 한 줄 다 쓰고, 390px에서도 양 옆 칸이 눌리지 않게 한다 */
-  .qi-foot .qi-btn.sms{grid-column:1 / -1;background:#2E9C86;border-color:#2E9C86;color:#fff;padding:12px 8px;font-size:13px}
+  /* 📤 이미지+문자 바로 보내기 — 주 action. 푸터 맨 앞 위쪽 한 줄을 다 쓰고, 나머지는 그 뒤 보조 버튼 */
+  .qi-foot .qi-btn.share{grid-column:1 / -1;background:#2E9C86;border-color:#2E9C86;color:#fff;padding:13px 8px;font-size:13.5px;font-weight:900;letter-spacing:-.01em;box-shadow:0 6px 16px -10px rgba(46,156,134,.9)}
+  .qi-foot .qi-btn.share:active{background:#237C6A}
+  .qi-foot .qi-btn.sms,.qi-foot .qi-btn.copytxt,.qi-foot .qi-btn.saveimg{grid-column:span 2}
+  .qi-foot .qi-btn.util{grid-column:span 3;color:#6C6557;font-weight:800;font-size:11.5px;padding:10px 4px}
+  @media (max-width:350px){ .qi-foot{gap:5px;padding-left:8px;padding-right:8px} .qi-foot .qi-btn{padding:12px 2px;font-size:11px} .qi-foot .qi-btn.share{font-size:12.5px} }
   .qi-btn:disabled{opacity:.55}
 
   /* ============================================================
@@ -1500,10 +1520,12 @@
     </div>
     <div class="qi-body" id="qi-body"></div>
     <div class="qi-foot">
-      <button type="button" class="qi-btn sms" id="qi-sms">💬 문자 바로 보내기</button>
-      <button type="button" class="qi-btn" id="qi-savedoc">💾 저장</button>
-      <button type="button" class="qi-btn" id="qi-zoom">🔍 크게 보기</button>
-      <button type="button" class="qi-btn solid" id="qi-save">🖼️ 이미지 저장</button>
+      <button type="button" class="qi-btn share" id="qi-share">📤 이미지+문자 바로 보내기</button>
+      <button type="button" class="qi-btn sms" id="qi-sms">💬 문자만</button>
+      <button type="button" class="qi-btn copytxt" id="qi-copy">📋 문구 복사</button>
+      <button type="button" class="qi-btn saveimg" id="qi-save">🖼️ 이미지만 저장</button>
+      <button type="button" class="qi-btn util" id="qi-savedoc">💾 저장</button>
+      <button type="button" class="qi-btn util" id="qi-zoom">🔍 크게 보기</button>
     </div>
   </div>
 </div>
@@ -1524,6 +1546,7 @@
       <label style="display:grid;gap:4px">계약금<input id="ext-deposit" type="number" step="10000" class="inst-in" placeholder="500000"></label>
       <label style="display:flex;align-items:center;gap:6px;padding-top:16px;font-size:12.5px;font-weight:800;color:var(--ink2)"><input id="ext-done" type="checkbox" style="width:18px;height:18px"> 완료로 표시</label>
     </div>
+    <p class="price-tip">💡 참고 평균 단가(실거래 192건): 싱글 65.5·세미 85·더블 117.5만 · 크기(㎡) S 60·M 75·L 100·XL 155만 · 130km~ +20~40만 · 하한 45~60만 · 사다리차·양중비 별도 · 금액 입력엔 자동 반영 안 됨</p>
     <div style="display:grid;gap:5px;font-size:12px;font-weight:700;color:var(--muted)">결제수단
       <div class="pay-chips" id="ext-pay-chips">
         <button type="button" class="pay-chip" data-ext-pay="카드결제">카드결제</button>
@@ -1532,6 +1555,11 @@
         <button type="button" class="pay-chip" data-ext-pay="현금결제">현금결제</button>
         <button type="button" class="pay-chip" data-ext-pay="">미정</button>
       </div>
+    </div>
+    <div class="paste-box" id="ext-paste-box">
+      <div class="pb-hd"><span>📋 문자·주소 한 번에 붙여넣기</span><small>자동 분리 · 주소·층수·엘베·규격·날짜·연락처</small></div>
+      <textarea id="ext-paste" class="paste-ta" rows="2" placeholder="고객이 보낸 문자를 통째로 붙여넣으세요 — 주소·층수·엘베·규격·날짜·연락처 자동 분리"></textarea>
+      <button type="button" class="paste-go" id="ext-paste-go">자동 채우기</button>
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px;font-weight:700;color:var(--muted)">
       <label style="display:grid;gap:4px">출발지 (해체 주소)<input id="ext-from" class="inst-in" style="text-align:left;padding:0 10px" placeholder="김포시 풍무동 3층"></label>
@@ -1575,6 +1603,11 @@
       </div>
       <label style="display:grid;gap:4px">에어컨<input id="ed-aircon" class="inst-in" style="text-align:left;padding:0 10px" placeholder="없음 / 해체만(+30,000원) / 해체·이동(+50,000원)"></label>
       <div style="font-size:10.5px;font-weight:700;color:var(--muted);line-height:1.35">카드의 📋 고객 조건 · 요청사항에 그대로 표시됩니다 · 비우면 고객이 적은 내용으로 돌아갑니다</div>
+    </div>
+    <div class="paste-box" id="ed-paste-box">
+      <div class="pb-hd"><span>📋 문자·주소 한 번에 붙여넣기</span><small>자동 분리 · 주소·층수·엘베·규격·날짜·연락처</small></div>
+      <textarea id="ed-paste" class="paste-ta" rows="2" placeholder="고객이 보낸 문자를 통째로 붙여넣으세요 — 주소·층수·엘베·규격·날짜·연락처 자동 분리"></textarea>
+      <button type="button" class="paste-go" id="ed-paste-go">자동 채우기</button>
     </div>
     <div id="ed-from-wrap" style="display:grid;gap:6px;padding:10px;border:1px solid var(--line);border-radius:12px;background:#FAF9F6;font-size:12px;font-weight:700;color:var(--muted)">
       <label style="display:grid;gap:4px">해체(출발지) 주소<input id="ed-from" class="inst-in" style="text-align:left;padding:0 10px"></label>
@@ -1632,6 +1665,11 @@
       <span>· 비워 두면 ‘시간 미정’으로 저장됩니다</span>
     </div>
     <div class="sedit-note" id="sd-date-hint"></div>
+    <div class="paste-box" id="sd-paste-box">
+      <div class="pb-hd"><span>📋 문자·주소 한 번에 붙여넣기</span><small>자동 분리 · 주소·층수·엘베·규격·날짜·연락처</small></div>
+      <textarea id="sd-paste" class="paste-ta" rows="2" placeholder="고객이 보낸 문자를 통째로 붙여넣으세요 — 주소·층수·엘베·규격·날짜·연락처 자동 분리"></textarea>
+      <button type="button" class="paste-go" id="sd-paste-go">자동 채우기</button>
+    </div>
     <div class="sedit-box from" id="sd-from-wrap">
       <span class="cap">해체 (출발지)</span>
       <label>주소<input id="sd-from" class="sedit-in" autocomplete="off"></label>
@@ -1683,6 +1721,7 @@
         </div>
         <label>순수익<span class="calc" id="sd-profit">—</span></label>
       </div>
+      <p class="price-tip">💡 참고 평균 단가(실거래 192건): 싱글 65.5·세미 85·더블 117.5만 · 크기(㎡) S 60·M 75·L 100·XL 155만 · 130km~ +20~40만 · 하한 45~60만 · 사다리차·양중비 별도 · 금액 입력엔 자동 반영 안 됨</p>
       <div class="sedit-note" id="sd-money-note"></div>
       <div class="sedit-note" id="sd-profit-note"></div>
     </div>
@@ -5016,6 +5055,7 @@ function openContractModal(q){
     var m = moneyOf(q);
     SEDIT_ID = String(id);
     SEDIT_CLEARED = false;
+    var sdPaste = document.getElementById("sd-paste"); if (sdPaste) sdPaste.value = "";
     document.getElementById("sched-sub").textContent = "#" + String(id).slice(0, 8).toUpperCase()
       + " · 접수 " + (fmtDate(raw.created_at) || "-") + (isNewBoothQuote(q) ? " · 신규설치" : " · 이전설치");
     document.getElementById("sd-date").value = inst.date || "";
@@ -5376,6 +5416,7 @@ function openContractModal(q){
     var d = new Date(); d.setDate(d.getDate() + 3);
     EXT_EDIT_ID = "";
     extFormClear();
+    var extPasteA = document.getElementById("ext-paste"); if (extPasteA) extPasteA.value = "";
     var dateEl = document.getElementById("ext-date");
     if (dateEl) dateEl.value = d.toISOString().slice(0, 10);
     extModalShow("📌 외부 계약 일정 추가", "저장");
@@ -5385,6 +5426,7 @@ function openContractModal(q){
     if (!e){ toast("수정할 외부 일정을 찾지 못했습니다"); return; }
     EXT_EDIT_ID = String(e.id);
     extFormClear();
+    var extPasteE = document.getElementById("ext-paste"); if (extPasteE) extPasteE.value = "";
     var put = function(elId, v){ var el = document.getElementById(elId); if (el) el.value = (v == null ? "" : String(v)); };
     put("ext-name", e.name); put("ext-phone", e.phone);
     var kind = document.getElementById("ext-kind"); if (kind) kind.value = String(e.kind || "기타");
@@ -5454,6 +5496,7 @@ function openContractModal(q){
       + (e.memo ? '      <div class="saddr">' + esc(e.memo) + '</div>' : '')
       + '    </div>'
       + '    <div class="sacts">'
+      + '<button type="button" class="sabtn share" data-ext-share="' + id + '" aria-label="계약서+문자 바로 보내기">📤 계약서+문자 바로 보내기</button>'
       + (digits(e.phone) ? '<a class="sabtn" href="tel:' + esc(digits(e.phone)) + '" aria-label="전화">📞</a>' : '')
       + (digits(e.phone) ? '<a class="sabtn" href="sms:' + esc(digits(e.phone)) + '" aria-label="문자">💬</a>' : '')
       + '<button type="button" class="sabtn" data-ext-contract="' + id + '" aria-label="계약 안내 문자 복사" title="계약 안내 문자 복사">📗</button>'
@@ -5512,6 +5555,7 @@ function openContractModal(q){
   }
 
   function renderScheduleTab(){
+    qiShareCardCacheReset();
     var items = schedItems();
     var dated = items.filter(function(i){ return i.date; })
       .sort(function(a, b){ return (a.date + a.time).localeCompare(b.date + b.time); });
@@ -5581,6 +5625,7 @@ function openContractModal(q){
         + (i.dateOnly ? '      <div class="saddr only-date">📌 ' + esc(fmtDay(i.dateOnly)) + ' 날짜만 확인됨 · 시간을 넣으면 달력에 올라갑니다</div>' : '')
         + '    </div>'
         + '    <div class="sacts">'
+        + '<button type="button" class="sabtn share" data-qshare="' + esc(q.id) + '" aria-label="계약서+문자 바로 보내기">📤 계약서+문자 바로 보내기</button>'
         + (digits(q.customer_phone) ? '<a class="sabtn" href="tel:' + esc(digits(q.customer_phone)) + '" aria-label="전화">📞</a>' : '')
         + (digits(q.customer_phone) ? '<a class="sabtn" href="sms:' + esc(digits(q.customer_phone)) + '" aria-label="문자">💬</a>' : '')
         + (q.to_region && !rowSale ? '<a class="sabtn" href="' + naverMapUrl(q.to_region) + '" target="_blank" rel="noopener" aria-label="지도">🗺️</a>' : (rowSale && q.from_region ? '<a class="sabtn" href="' + naverMapUrl(q.from_region) + '" target="_blank" rel="noopener" aria-label="지도">🗺️</a>' : ''))
@@ -5746,6 +5791,14 @@ function openContractModal(q){
     Array.prototype.forEach.call(app.querySelectorAll("[data-qdoc]"), function(b){
       b.addEventListener("click", function(){ qiOpen(b.getAttribute("data-qdoc")); });
     });
+    /* 📤 계약서+문자 원탭 공유 — 일정 카드 맨 앞 버튼 (미리 만든 PNG로 한 번에 공유 시트) */
+    Array.prototype.forEach.call(app.querySelectorAll("[data-qshare]"), function(b){
+      b.addEventListener("click", function(){ qiShareCardClick("q", b.getAttribute("data-qshare"), b); });
+    });
+    Array.prototype.forEach.call(app.querySelectorAll("[data-ext-share]"), function(b){
+      b.addEventListener("click", function(){ qiShareCardClick("ext", b.getAttribute("data-ext-share"), b); });
+    });
+    qiWarmScheduleShares();
     Array.prototype.forEach.call(app.querySelectorAll("[data-sedit]"), function(b){
       b.addEventListener("click", function(){ openSchedEdit(b.getAttribute("data-sedit")); });
     });
@@ -6688,6 +6741,7 @@ function openContractModal(q){
         document.getElementById("ed-note").value = q.__noteOverride != null ? q.__noteOverride : (pm.note || "");
         edPaySet(payOf(q));
         document.getElementById("ed-aircon").value = (q.__airconOverride != null ? q.__airconOverride : pm.aircon) || "";
+        var edPaste = document.getElementById("ed-paste"); if (edPaste) edPaste.value = "";
         em.hidden = false;
       });
     });
@@ -6797,6 +6851,374 @@ function openContractModal(q){
     document.body.appendChild(ta); ta.select();
     try { document.execCommand("copy"); toast(msg || "복사 완료!"); } catch (e) { alert("복사 실패"); }
     document.body.removeChild(ta);
+  }
+
+  /* ============================================================
+     📋 고객 문자·주소 한 번에 붙여넣기 — 자동 분리 파서 (순수 JS)
+     · 라벨(출발/해체/기존/현재/빼는곳 vs 도착/설치/새집/가는곳)
+     · 화살표(→, ->) · “A에서 B로” · “A 에서 B” · 두 줄 나열
+     · 층수(3층·지하 2층·B1·반지하)·엘리베이터(있음/없음/가능/불가/O/X)
+     · 고객명·연락처·부스 유형·규격(mm)·희망 날짜
+     ============================================================ */
+  var PM_NAME_STOP = /^(예약|견적|문의|방음부스|방음|부스|이전|이전설치|신규|신규설치|설치|해체|철거|출발|도착|오전|오후|오늘|내일|모레|가능|부탁|감사|감사합니다|안녕|안녕하세요|고객|고객님|상담|연락|주소|날짜|시간|희망|작업|현장|이사|계약|입금|계좌|문자|전화|통화|답장|회신|확인|진행|예정|문제|지역|아파트|빌라|오피스텔|상가|주택|원룸|투룸|층수|엘리베이터|엘베|평수|규격|가격|금액|견적서|계약서|사진|영상|링크|홈페이지|네이버|카톡|여기|저희|우리|제가|그냥|이번|다음|주말|평일|당일|새벽|아침|점심|저녁|밤|서울|경기|인천|부산|대구|대전|광주|울산|세종|제주|강원|충북|충남|전북|전남|경북|경남|김포|부천|일산|고양)$/;
+  function pmPad(n){ return String(n).padStart(2, "0"); }
+  function pmClean(s){ return String(s == null ? "" : s).replace(/\s+/g, " ").trim(); }
+  function pmLabelSide(word){
+    var w = String(word || "").replace(/\s+/g, "");
+    if (/^(출발지|출발|해체현장|해체주소|해체지|해체|기존집|기존주소|기존|현재집|현재주소|현재|빼는곳|빼는데)$/.test(w)) return "from";
+    if (/^(도착지|도착|설치현장|설치주소|설치지|설치|새집|새주소|가는곳)$/.test(w)) return "to";
+    return "";
+  }
+  function pmLooksLikePlace(s){
+    var t = String(s || "").trim();
+    if (t.length < 2) return false;
+    if (/\d/.test(t)) return true;
+    return /(시|도|구|군|동|읍|면|로|길|번지|층|아파트|빌라|오피스텔|호)/.test(t);
+  }
+  /* 줄 맨 앞 라벨: “출발 김포시 …” / “도착: 서울 …” / “전: …” */
+  function pmLeadingLabel(s){
+    var m = String(s || "").match(/^(출발지|출발|해체\s?현장|해체\s?주소|해체지|해체|기존\s?집|기존\s?주소|기존|현재\s?집|현재\s?주소|현재|빼는\s?곳|도착지|도착|설치\s?현장|설치\s?주소|설치지|설치|새\s?집|새\s?주소|가는\s?곳)\s*[:：]?\s*(.*)$/);
+    if (m){
+      var side = pmLabelSide(m[1]);
+      if (side && pmLooksLikePlace(m[2].trim())) return { side: side, text: m[2].trim() };
+    }
+    var m2 = String(s || "").match(/^(전|후)\s*[:：]\s*(.+)$/);
+    if (m2 && pmLooksLikePlace(m2[2].trim())) return { side: m2[1] === "전" ? "from" : "to", text: m2[2].trim() };
+    return null;
+  }
+  /* 한 줄 안 라벨 분리 — “출발 김포 … 도착 서울 …”, 줄 끝 라벨 “서울 2층 설치” */
+  function pmInlineSplit(line){
+    var re = /(출발지|출발|해체\s?현장|해체\s?주소|해체지|해체|기존\s?집|기존\s?주소|기존|현재\s?집|현재\s?주소|현재|빼는\s?곳|도착지|도착|설치\s?현장|설치\s?주소|설치지|설치|새\s?집|새\s?주소|가는\s?곳)/g;
+    var hits = [], m;
+    while ((m = re.exec(line))){
+      var idx = m.index;
+      var before = idx > 0 ? line.charAt(idx - 1) : "";
+      var after = line.charAt(idx + m[0].length);
+      if (before && !/[\s,;/|·:：>]/.test(before)) continue;
+      if (after && !/[\s:：,;/|·>]/.test(after)) continue;   /* 설치가능·설치비용 같은 단어 제외 */
+      var side = pmLabelSide(m[0]);
+      if (!side) continue;
+      hits.push({ side: side, idx: idx, end: re.lastIndex });
+    }
+    if (!hits.length) return null;
+    var segs = [], prev = 0;
+    for (var i = 0; i < hits.length; i++){
+      var h = hits[i];
+      var next = i + 1 < hits.length ? hits[i + 1].idx : line.length;
+      var txt = line.slice(h.end, next).replace(/^[\s:：\-]+/, "").replace(/[\s,;/|·]+$/, "").trim();
+      if (!txt) txt = line.slice(prev, h.idx).replace(/^[\s,;/|·]+|[\s,;/|·]+$/g, "").trim();   /* 줄 끝 라벨 */
+      if (txt) segs.push({ side: h.side, text: txt });
+      prev = next;
+    }
+    return segs;
+  }
+  /* 구간 하나 → { addr, floor, elv } */
+  function pmParsePlace(seg){
+    var s = pmClean(seg);
+    var elv = "";
+    if (/(?:엘리베이터|엘베|엘레베이터)\s*[:：]?\s*[OXoOxX]\s*\/\s*[OXoOxX]/.test(s)){
+      s = s.replace(/(?:엘리베이터|엘베|엘레베이터)\s*[:：]?\s*[OXoOxX]\s*\/\s*[OXoOxX]/, " ");   /* O/X 혼합은 미확인 */
+    } else {
+      var noRx = /(?:엘리베이터|엘베|엘레베이터)\s*(?:사용\s*)?[:：]?\s*(?:없음|없어요|없습니다|없어|없고|없|불가능|불가|안됨|안돼요|안돼|무|X|x|✕|✗|❌|아니요|아니오)/;
+      var yesRx = /(?:엘리베이터|엘베|엘레베이터)\s*(?:사용\s*)?[:：]?\s*(?:있음|있어요|있습니다|있어|있고|있|가능해요|가능합니다|가능함|가능|됨|유|O|o|○|⭕|✓|네요|네)/;
+      var mn = s.match(noRx), my = null;
+      if (mn){ elv = "없음"; s = s.replace(mn[0], " "); }
+      else if ((my = s.match(yesRx))){ elv = "있음"; s = s.replace(my[0], " "); }
+    }
+    s = s.replace(/(?:엘리베이터|엘레베이터|엘베)\s*(?:사용)?\s*[:：]?/g, " ").replace(/\s{2,}/g, " ").trim();
+    /* 층수 */
+    var floor = "";
+    var fm = s.match(/(?:지하|지하\s?층)\s*(\d{1,2})\s*층?/);
+    if (fm){ floor = "지하 " + fm[1] + "층"; s = s.replace(fm[0], " "); }
+    else if (/(^|\s)(반지하)(?=\s|$|[,.])/.test(s)){ floor = "반지하"; s = s.replace(/반지하/, " "); }
+    else if ((fm = s.match(/(^|\s)(?:지상\s*)?(\d{1,2})\s*층/))){ floor = fm[2] + "층"; s = s.replace(fm[0], " "); }
+    else if ((fm = s.match(/(^|\s)B\s?(\d{1,2})\s?층?(?=\s|$|[,.])/i))){ floor = "지하 " + fm[2] + "층"; s = s.replace(fm[0], " "); }
+    else if ((fm = s.match(/(^|\s)(\d{1,2})\s?F(?=\s|$|[,.])/i))){ floor = fm[2] + "층"; s = s.replace(fm[0], " "); }
+    s = s.replace(/[,;/|·]+/g, " ").replace(/\s{2,}/g, " ").trim();
+    s = s.replace(/^[\s\-–—:：·]+|[\s\-–—:：·]+$/g, "").trim();
+    return { addr: s, floor: floor, elv: elv };
+  }
+  function pmExtractPlaces(text){
+    var out = { from: null, to: null };
+    var lines = text.split("\n").map(function(l){ return l.trim(); }).filter(Boolean);
+    /* 1) 화살표 — 화살표가 있는 줄 */
+    var arrowLine = null;
+    for (var i = 0; i < lines.length; i++){ if (lines[i].indexOf("→") >= 0){ arrowLine = lines[i]; break; } }
+    if (arrowLine){
+      var ai = arrowLine.indexOf("→");
+      var L = arrowLine.slice(0, ai).trim(), R = arrowLine.slice(ai + 1).replace(/→/g, " ").trim();
+      var lLab = pmLeadingLabel(L), rLab = pmLeadingLabel(R);
+      if (lLab) L = lLab.text;
+      if (rLab) R = rLab.text;
+      var f = L, t = R;
+      if ((lLab && lLab.side === "to") || (rLab && rLab.side === "from")){ f = R; t = L; }
+      if (f && pmLooksLikePlace(f)) out.from = pmParsePlace(f);
+      if (t && pmLooksLikePlace(t)) out.to = pmParsePlace(t);
+      return out;
+    }
+    /* 2) “A에서 B로” / “A 에서 B” (줄 단위) */
+    for (var li = 0; li < lines.length; li++){
+      var em = lines[li].match(/^(.+?)\s?에서\s+(.+)$/);
+      if (!em) continue;
+      var eL = em[1].trim();
+      var eR = em[2].trim().replace(/\s*으로\s*$/, "").replace(/([동읍면리가호층])로\s*$/, "$1").replace(/\s*까지\s*$/, "").trim();
+      var a1 = pmLeadingLabel(eL); if (a1) eL = a1.text;
+      var a2 = pmLeadingLabel(eR); if (a2) eR = a2.text;
+      if (pmLooksLikePlace(eL) && pmLooksLikePlace(eR)){
+        out.from = pmParsePlace(eL); out.to = pmParsePlace(eR); return out;
+      }
+    }
+    /* 3) 라벨 — 줄 앞 라벨 · 한 줄 안 라벨 · 줄 끝 라벨 */
+    var fromParts = [], toParts = [], unknown = [];
+    lines.forEach(function(line){
+      var lab = pmLeadingLabel(line);
+      if (lab){ (lab.side === "to" ? toParts : fromParts).push(lab.text); return; }
+      var segs = pmInlineSplit(line);
+      if (segs && segs.length){
+        segs.forEach(function(sg){ if (pmLooksLikePlace(sg.text)) (sg.side === "to" ? toParts : fromParts).push(sg.text); });
+        return;
+      }
+      unknown.push(line);
+    });
+    var fTxt = fromParts.join(" ").trim(), tTxt = toParts.join(" ").trim();
+    if (fTxt || tTxt){
+      var uq = unknown.filter(pmLooksLikePlace);
+      if (!fTxt && uq.length) fTxt = uq.shift();
+      if (!tTxt && uq.length) tTxt = uq.shift();
+      if (fTxt) out.from = pmParsePlace(fTxt);
+      if (tTxt) out.to = pmParsePlace(tTxt);
+      return out;
+    }
+    /* 4) 라벨 없음 — 줄(또는 / |) 나열: 1번째=출발지, 2번째=설치지 */
+    var chunks = [];
+    lines.forEach(function(line){
+      line.split(/\s*[\/|]\s*/).forEach(function(x){ if (pmClean(x)) chunks.push(x.trim()); });
+    });
+    var pc = chunks.filter(pmLooksLikePlace);
+    if (pc.length >= 2){ out.from = pmParsePlace(pc[0]); out.to = pmParsePlace(pc[1]); }
+    else if (pc.length === 1){ out.to = pmParsePlace(pc[0]); }
+    return out;
+  }
+  function pmValidName(c){
+    var s = String(c || "").trim();
+    if (!/^[가-힣]{2,5}$/.test(s)) return false;
+    if (PM_NAME_STOP.test(s)) return false;
+    if (/(시|구|군|읍|면|로|길|층|호|번지|아파트|빌라|오피스텔)$/.test(s)) return false;
+    return true;
+  }
+  function pmExtractName(text){
+    var t = String(text || "");
+    var pats = [
+      /(?:성함|이름|고객명|예약자|주문자|신청자|받는\s?분|받으실\s?분|예약\s?이름)\s*(?:은|는)?\s*[:：]?\s*([가-힣]{2,5})/,
+      /(?:저는|제\s?이름은|제\s?성함은)\s*([가-힣]{2,5})/,
+      /([가-힣]{2,5})\s*(?:이라고|라고)\s*(?:합니다|해요|해|요)/,
+      /([가-힣]{2,5})\s*(?:입니다|이에요|예요|인데요|이고요)/,
+      /(?:^|\n)\s*([가-힣]{2,5})\s*[/,·|\s]\s*(?:\+?82[\s-]?)?0?1[016789][\s.\-]?\d{3,4}/,
+      /(?:^|\n)\s*([가-힣]{2,4})\s+(?=[^\n]*0?1[016789][\s.\-]?\d{3,4}[\s.\-]?\d{4})/,
+      /([가-힣]{2,5})\s*(?:고객님|님)(?=[\s,.]|$)/
+    ];
+    for (var i = 0; i < pats.length; i++){
+      var rx = new RegExp(pats[i].source, "g"), mm;
+      while ((mm = rx.exec(t))){
+        var cand = String(mm[1] || "").replace(/(?:고객님|님)$/, "").trim();
+        if (pmValidName(cand)) return cand;
+        if (mm.index === rx.lastIndex) rx.lastIndex++;
+      }
+    }
+    return "";
+  }
+  function pmFormatPhone(g1, g2, g3){
+    var n = String(g1) + String(g2) + String(g3);
+    if (n.length === 10 && n.charAt(0) !== "0") n = "0" + n;
+    if (n.length === 11) return n.slice(0, 3) + "-" + n.slice(3, 7) + "-" + n.slice(7);
+    if (n.length === 10) return n.slice(0, 3) + "-" + n.slice(3, 6) + "-" + n.slice(6);
+    return n;
+  }
+  function pmExtractDate(text){
+    var today = new Date(); today.setHours(0, 0, 0, 0);
+    var y = 0, mo = 0, d = 0, m = null, yearFixed = false;
+    m = text.match(/(20\d{2})\s*[.\-\/년]\s*(\d{1,2})\s*[.\-\/월]\s*(\d{1,2})\s*일?/);
+    if (m){ y = +m[1]; mo = +m[2]; d = +m[3]; yearFixed = true; }
+    if (!mo){
+      m = text.match(/(\d{1,2})\s*월\s*(\d{1,2})\s*일/);
+      if (m){ mo = +m[1]; d = +m[2]; }
+    }
+    if (!mo){
+      var rx = /(\d{1,2})\s*[\/.]\s*(\d{1,2})(?!\d)/g, mm;
+      while ((mm = rx.exec(text))){
+        var pre = mm.index > 0 ? text.charAt(mm.index - 1) : "";
+        if (/\d/.test(pre)) continue;
+        var tail = text.slice(mm.index + mm[0].length, mm.index + mm[0].length + 3);
+        if (/^\s*(?:mm|m\b|x|×|\*|%|만|원)/i.test(tail)) continue;
+        var a = +mm[1], b = +mm[2];
+        if (a >= 1 && a <= 12 && b >= 1 && b <= 31){ mo = a; d = b; break; }
+      }
+    }
+    if (!mo){
+      var rx2 = /(?:^|[^\d])(\d{1,2})-(\d{1,2})(?![\d\-])/g, mm2;
+      while ((mm2 = rx2.exec(text))){
+        var a2 = +mm2[1], b2 = +mm2[2];
+        if (a2 >= 1 && a2 <= 12 && b2 >= 1 && b2 <= 31){ mo = a2; d = b2; break; }
+      }
+    }
+    if (!mo || !d || d < 1 || d > 31) return "";
+    if (!y) y = today.getFullYear();
+    var dt = new Date(y, mo - 1, d);
+    if (dt.getMonth() !== mo - 1 || dt.getDate() !== d) return "";
+    if (!yearFixed && dt.getTime() < today.getTime()) dt = new Date(y + 1, mo - 1, d);
+    return dt.getFullYear() + "-" + pmPad(dt.getMonth() + 1) + "-" + pmPad(dt.getDate());
+  }
+  function pmMm(v){
+    var s = String(v).trim(), n;
+    if (/^\d{1,2},\d{3}$/.test(s)) n = Number(s.replace(",", ""));
+    else n = Number(s.replace(",", "."));
+    if (!isFinite(n)) return 0;
+    if (n < 100) n = n * 1000;
+    n = Math.round(n);
+    if (n < 600 || n > 8000) return 0;
+    return n;
+  }
+  function pmExtractSpec(text){
+    var out = { type: "", w: "", d: "", h: "" };
+    if (/슈퍼\s?싱글\s?플러스|싱글\s?플러스/.test(text)) out.type = "슈퍼싱글 플러스";
+    else if (/더블\s?프리미어/.test(text)) out.type = "더블 프리미어";
+    else if (/더블/.test(text)) out.type = "더블";
+    else if (/슈퍼\s?싱글/.test(text)) out.type = "슈퍼싱글";
+    else if (/싱글/.test(text)) out.type = "슈퍼싱글";
+    var mw = text.match(/가로\s*[:：]?\s*(\d[\d,.]{1,5})\s*(?:mm|밀리미터?)?/i);
+    var md = text.match(/세로\s*[:：]?\s*(\d[\d,.]{1,5})\s*(?:mm|밀리미터?)?/i);
+    var mh = text.match(/높이\s*[:：]?\s*(\d[\d,.]{1,5})\s*(?:mm|밀리미터?)?/i);
+    var w = mw ? pmMm(mw[1]) : 0, d = md ? pmMm(md[1]) : 0, h = mh ? pmMm(mh[1]) : 0;
+    if (!w || !d){
+      var rx = /(\d{1,2}(?:[.,]\d{1,3})?|\d{3,4})\s*(?:mm|밀리미터?)?\s*[x×X✕*]\s*(\d{1,2}(?:[.,]\d{1,3})?|\d{3,4})\s*(?:mm|밀리미터?)?(?:\s*[x×X✕*]\s*(\d{1,2}(?:[.,]\d{1,3})?|\d{3,4})\s*(?:mm|밀리미터?)?)?/g, mm;
+      while ((mm = rx.exec(text))){
+        var ta = mm.index > 0 ? text.charAt(mm.index - 1) : "";
+        if (/\d/.test(ta)) continue;
+        var a = pmMm(mm[1]), b = pmMm(mm[2]), c = mm[3] ? pmMm(mm[3]) : 0;
+        if (a && b){ w = a; d = b; h = c || h; break; }
+      }
+    }
+    if (w) out.w = String(w);
+    if (d) out.d = String(d);
+    if (h) out.h = String(h);
+    return out;
+  }
+  function pmParseAll(raw){
+    var text = String(raw == null ? "" : raw).replace(/\r/g, "\n").replace(/\t/g, " ").trim();
+    var out = { from: null, to: null, name: "", phone: "", date: "", type: "", w: "", d: "", h: "" };
+    if (!text) return out;
+    text = text.split("\n").map(function(l){ return l.replace(/^\s*(?:[-•*●▶▸>]+)\s*/, "").trim(); })
+               .filter(Boolean).join("\n");
+    text = text.replace(/[➔➡⟶➜➤➣►]/g, "→").replace(/(?:->|=>|~>|—>|–>|⇒)/g, "→");
+    var ph = text.match(/(?:\+?82[\s\-]?)?(0?1[016789])[\s.\-]?(\d{3,4})[\s.\-]?(\d{4})(?!\d)/);
+    if (ph) out.phone = pmFormatPhone(ph[1], ph[2], ph[3]);
+    out.name = pmExtractName(text);
+    out.date = pmExtractDate(text);
+    var sp = pmExtractSpec(text);
+    out.type = sp.type; out.w = sp.w; out.d = sp.d; out.h = sp.h;
+    var pl = pmExtractPlaces(text);
+    out.from = pl.from; out.to = pl.to;
+    return out;
+  }
+  var PASTE_CFG = {
+    ed: { paste: "ed-paste", fromWrap: "ed-from-wrap", from: "ed-from", fromFloor: "ed-ffl", fromElv: "ed-fel",
+          to: "ed-to", toFloor: "ed-tfl", toElv: "ed-tel",
+          name: "ed-name", phone: "ed-phone", type: "ed-type", w: "ed-w", d: "ed-d", h: "ed-h" },
+    sd: { paste: "sd-paste", fromWrap: "sd-from-wrap", from: "sd-from", fromFloor: "sd-ffl", fromElv: "sd-fel",
+          to: "sd-to", toFloor: "sd-tfl", toElv: "sd-tel",
+          name: "sd-name", phone: "sd-phone", type: "sd-type", date: "sd-date" },
+    ext:{ paste: "ext-paste", from: "ext-from", to: "ext-to",
+          name: "ext-name", phone: "ext-phone", date: "ext-date", memo: "ext-memo", extCompose: true }
+  };
+  function pmSetVal(id, v){
+    if (!id || v == null || v === "") return false;
+    var el = document.getElementById(id);
+    if (!el) return false;
+    el.value = v;
+    return true;
+  }
+  function pmSetSel(id, v){
+    if (!id || !v) return false;
+    var el = document.getElementById(id);
+    if (!el) return false;
+    el.value = v;
+    return el.value === v;
+  }
+  function pmExtText(pl){
+    /* 외부 일정은 층수·엘베 칸이 따로 없어 주소 칸에 함께 적는다 */
+    if (!pl) return "";
+    var parts = [];
+    if (pl.addr) parts.push(pl.addr);
+    if (pl.floor) parts.push(pl.floor);
+    if (pl.elv) parts.push(pl.elv === "있음" ? "엘베O" : "엘베X");
+    return parts.join(" ").trim();
+  }
+  function pmApplyToModal(kind){
+    var cfg = PASTE_CFG[kind];
+    if (!cfg) return;
+    var ta = document.getElementById(cfg.paste);
+    var raw = ta ? ta.value : "";
+    if (!String(raw || "").trim()){ toast("붙여넣을 문자를 먼저 넣어 주세요"); return; }
+    var r = pmParseAll(raw);
+    var filled = [];
+    if (r.name && pmSetVal(cfg.name, r.name)) filled.push("고객명");
+    if (r.phone && pmSetVal(cfg.phone, r.phone)) filled.push("연락처");
+    if (r.date && cfg.date && pmSetVal(cfg.date, r.date)) filled.push("희망일 " + r.date.slice(5).replace("-", "/"));
+    if (r.type && cfg.type && pmSetVal(cfg.type, r.type)) filled.push("부스 유형");
+    var dim = (r.w && r.d) ? Number(r.w).toLocaleString("ko-KR") + "×" + Number(r.d).toLocaleString("ko-KR") + (r.h ? "×" + Number(r.h).toLocaleString("ko-KR") : "") + "mm" : "";
+    if (cfg.w && r.w && r.d){
+      if (pmSetVal(cfg.w, r.w)) filled.push("규격");
+      pmSetVal(cfg.d, r.d);
+      if (r.h) pmSetVal(cfg.h, r.h);
+    }
+    if (cfg.extCompose && (r.type || dim)){
+      var memoEl = document.getElementById(cfg.memo);
+      if (memoEl){
+        var specTxt = "부스: " + [r.type, dim].filter(Boolean).join(" · ");
+        if (memoEl.value.indexOf(specTxt) < 0){
+          memoEl.value = (memoEl.value ? memoEl.value.replace(/\s+$/, "") + " / " : "") + specTxt;
+          filled.push("규격(메모)");
+        }
+      }
+    }
+    var fromVisible = true;
+    if (cfg.fromWrap){
+      var fw = document.getElementById(cfg.fromWrap);
+      fromVisible = !fw || fw.style.display !== "none";
+    }
+    if (r.from && fromVisible){
+      if (cfg.extCompose){
+        if (pmSetVal(cfg.from, pmExtText(r.from))) filled.push("출발지");
+      } else {
+        if (r.from.addr && pmSetVal(cfg.from, r.from.addr)) filled.push("출발지");
+        if (r.from.floor && pmSetVal(cfg.fromFloor, r.from.floor)) filled.push("출발 층수");
+        if (r.from.elv && pmSetSel(cfg.fromElv, r.from.elv)) filled.push("출발 엘베");
+      }
+    }
+    if (r.to){
+      if (cfg.extCompose){
+        if (pmSetVal(cfg.to, pmExtText(r.to))) filled.push("설치지");
+      } else {
+        if (r.to.addr && pmSetVal(cfg.to, r.to.addr)) filled.push("설치지");
+        if (r.to.floor && pmSetVal(cfg.toFloor, r.to.floor)) filled.push("설치 층수");
+        if (r.to.elv && pmSetSel(cfg.toElv, r.to.elv)) filled.push("설치 엘베");
+      }
+    }
+    if (kind === "sd" && r.date && typeof sdDelayPaint === "function"){ try { sdDelayPaint(); } catch (e){} }
+    if (!filled.length){ toast("자동으로 채울 주소·규격·날짜·연락처를 찾지 못했습니다"); return; }
+    toast("📋 자동 입력 완료 — " + filled.join(" · "));
+  }
+  function bindPasteParsers(){
+    ["ed", "sd", "ext"].forEach(function(k){
+      var cfg = PASTE_CFG[k];
+      var ta = document.getElementById(cfg.paste);
+      var btn = document.getElementById(cfg.paste + "-go");
+      if (!ta || !btn) return;
+      btn.addEventListener("click", function(){ pmApplyToModal(k); });
+      ta.addEventListener("paste", function(){
+        setTimeout(function(){ if (String(ta.value || "").trim()) pmApplyToModal(k); }, 30);
+      });
+    });
   }
 
   var lb = document.getElementById("lb"), lbImg = document.getElementById("lb-img"), lbCount = document.getElementById("lb-count");
@@ -9528,6 +9950,7 @@ function qiRenderBody(){
     + qiField("계약금 (선택)", "deposit", d.deposit, "number", { full: true, ph: "입력하면 계약금·잔금이 문서에 표시됩니다", num: true })
     + qiField("특별 할인 (원 · 부가세 포함)", "disc", d.disc || "", "number", { full: true, ph: "정상가에서 뺄 금액 — 비우면 할인이 없는 문서", num: true })
     + qiField("할인 문구", "discLabel", d.discLabel || "대표 특별 할인", "text", { full: true, ph: "대표 특별 할인" })
+    + (d.qtype === "이전설치" ? '<p class="price-tip">💡 참고 평균 단가(실거래 192건): 싱글 65.5·세미 85·더블 117.5만 · 크기(㎡) S 60·M 75·L 100·XL 155만 · 130km~ +20~40만 · 하한 45~60만 · 사다리차·양중비 별도 · 금액 입력엔 자동 반영 안 됨</p>' : '')
     + '</div>');
   if (d.qtype === "신규설치") h.push('<div class="qi-sec"><h4>옵션 사항</h4><div id="qi-optswrap">' + qiOptsHtml() + '</div></div>');
   h.push('<div class="qi-sec"><h4>비고 · 특약</h4><label class="qi-f qi-full"><span>한 줄에 하나씩 — 번호가 자동으로 붙습니다</span>'
@@ -9569,6 +9992,7 @@ function qiPreview(){
 function qiPrePaint(){
   clearTimeout(QI_TIMER);
   QI_TIMER = setTimeout(qiPreview, 300);
+  qiShareWarmModal();
 }
 function qiRenderItems(){
   var w = document.querySelector("#qi-body #qi-items");
@@ -9733,8 +10157,221 @@ function qiSmsOpen(){
   window.location.href = "sms:" + (tel ? tel + "?&body=" : "?body=") + encodeURIComponent(body);
 }
 function qiSaveName(){
-  var d = qiDoc(QI);
-  return "베오방음_" + d.kind + "_" + (String(QI.name || "").replace(/[\\/:*?"<>|\s]/g, "") || "고객") + "_" + String(QI.date || "").replace(/-/g, "") + ".png";
+  return qiDocFileName({ kind: qiDoc(QI).kind, name: QI.name, date: QI.date });
+}
+function qiDocFileName(d){
+  d = d || {};
+  return "베오방음_" + (d.kind || "견적서") + "_" + (String(d.name || "").replace(/[\\/:*?"<>|\s]/g, "") || "고객") + "_" + String(d.date || "").replace(/-/g, "") + ".png";
+}
+/* 카드 한 건 → 계약서 문서값 — 저장한 문서(q:<id>)가 있으면 그 값을 쓰고,
+   견적서로 저장돼 있으면 계약서 사본으로 바꿔 그린다(저장된 견적서는 건드리지 않는다). */
+function qiQuoteContractDoc(q){
+  var d = qiFromQuote(q);
+  var saved = qdocStore()["q:" + String(q.id)];
+  if (saved) qiApplySaved(d, saved);
+  d.quoteId = String(q.id);
+  if (d.kind !== "계약서"){
+    var prevDef = qiNotesDefault(d.kind, !!d.isNew, d.pay);
+    var wasDef = String(d.notes || "").indexOf(prevDef) === 0;
+    var rest = String(d.notes || "").slice(prevDef.length);
+    d.kind = "계약서";
+    if (d.docNo) d.docNo = String(d.docNo).replace(/^BEO-Q-/, "BEO-C-");
+    if (wasDef) d.notes = qiNotesDefault("계약서", !!d.isNew, d.pay) + rest;
+  }
+  if (!d.docNo) d.docNo = qiDocNo("계약서");
+  return d;
+}
+/* 외부 계약 일정(ext) → 계약서 문서값 (qiCanvas로 그릴 수 있는 모양으로) */
+function qiExtContractDoc(e){
+  e = e || {};
+  var em = extMoney(e), dep = extDep(e);
+  var kind = String(e.kind || "기타");
+  var isNew = kind === "신규", isSale = kind === "판매·철거";
+  var qtype = isNew ? "신규설치" : (isSale ? "철거" : "이전설치");
+  var pay = em.pay && QI_PAYS.indexOf(em.pay) >= 0 ? em.pay : "세금계산서";
+  var work = isNew ? "방음부스 신규 맞춤 제작·설치" : (isSale ? "방음부스 철거" : "방음부스 이전 설치");
+  var fromAddr = String(e.from || "").trim(), toAddr = String(e.to || "").trim();
+  var place = isNew ? toAddr : (isSale ? fromAddr : toAddr);
+  return {
+    kind: "계약서", pay: pay, qtype: qtype,
+    name: String(e.name || ""), phone: qiPhone(e.phone),
+    date: qiToday(), workDate: validDay(e.date) || String(e.date || ""),
+    place: place, fromPlace: isNew ? "" : fromAddr,
+    headline: work, spec: "",
+    items: [{ name: work, spec: "", qty: 1, amt: em.supply || "" }],
+    vatIncluded: false, deposit: dep ? dep : "", isNew: isNew,
+    options: qiOptionDefaults(), notes: qiNotesDefault("계약서", isNew, pay),
+    ladderFrom: false, ladderTo: false, carryFrom: false, carryTo: false,
+    carryFromAmt: "", carryToAmt: "",
+    quoteId: "", docNo: qiDocNo("계약서"), docKey: "", disc: 0, discLabel: "대표 특별 할인", simUrl: ""
+  };
+}
+/* 2배 해상도 캔버스 → PNG Blob + File (공유 페이로드) */
+function qiDocShareBuild(doc, msg, name, title){
+  return qiCanvas(qiDoc(doc), 2).then(function(cv){
+    return canvasFile(cv, name).then(function(res){
+      return { blob: res.blob, file: res.file, name: name, msg: msg || "", title: title || "베오방음" };
+    });
+  });
+}
+/* 📤 공유 실행 — 반드시 클릭 제스처 안에서(미리 만든 payload로) 호출한다.
+   1) 문구를 먼저 클립보드에 복사 2) PNG 파일로 navigator.share 3) 미지원/실패는 다운로드 fallback.
+   ※ iOS Safari는 파일과 text를 동시에 공유하면 text가 버려져서, 문구는 클립보드로 넘긴다. */
+function qiSharePayload(payload){
+  payload = payload || {};
+  var msg = String(payload.msg || "");
+  var blob = payload.blob || null, file = payload.file || null, name = payload.name || "베오방음.png";
+  var title = payload.title || "베오방음";
+  var canShareFile = false;
+  if (file && navigator.share && navigator.canShare){
+    try { canShareFile = !!navigator.canShare({ files: [file] }); } catch (e){ canShareFile = false; }
+  }
+  var copied = msg ? ctCopyPlain(msg) : Promise.resolve(false);
+  return copied.then(function(ok){
+    if (!canShareFile || !navigator.share || !file){
+      if (blob) ctDownloadBlob(blob, name);
+      toast(msg
+        ? (ok ? "문구 복사 완료! 공유 시트를 지원하지 않아 이미지를 저장했어요" : "공유 시트를 지원하지 않아 이미지를 저장했어요 — ‘📋 문구 복사’로 문구를 복사해 주세요")
+        : "이 브라우저는 공유 시트 대신 이미지를 저장했어요");
+      return { shared: false, copied: ok };
+    }
+    toast(msg
+      ? (ok ? "문구 복사 완료! 공유 시트에서 문자·카톡을 고르세요" : "공유 시트에서 문자·카톡을 고르세요 (문구 자동 복사는 실패 — ‘📋 문구 복사’를 눌러 주세요)")
+      : "공유 시트에서 문자·카톡을 고르세요");
+    var p;
+    try { p = navigator.share({ files: [file], title: title }); }
+    catch (err){
+      if (blob) ctDownloadBlob(blob, name);
+      toast("공유 창을 열지 못해 이미지를 저장했어요" + (msg ? " — 문구는 복사됐습니다" : ""));
+      return { shared: false, error: err };
+    }
+    return Promise.resolve(p).then(function(){ return { shared: true }; }, function(err){
+      if (err && err.name === "AbortError") return { shared: false, cancelled: true };
+      if (blob) ctDownloadBlob(blob, name);
+      toast("공유 창을 열지 못해 이미지를 저장했어요" + (msg ? " — 문구는 복사됐습니다" : ""));
+      return { shared: false, error: err };
+    });
+  });
+}
+/* ---------- 📤 일정 카드 원탭 공유 — 미리 만들어 둔 PNG로 제스처(transient activation) 안에 바로 공유 ---------- */
+var QI_CARD_SHARE = {};
+var QI_SHARE_GEN = 0;
+var QI_SHARE_WARM_T = 0;
+function qiShareCardCacheReset(){
+  QI_CARD_SHARE = {};
+  QI_SHARE_GEN++;
+  clearTimeout(QI_SHARE_WARM_T);
+  clearTimeout(QI_SHARE_MODAL_T);
+}
+function qiPrepareCardShare(kind, id){
+  var key = kind + ":" + id;
+  if (QI_CARD_SHARE[key]) return QI_CARD_SHARE[key];
+  var entry = { payload: null, promise: null };
+  QI_CARD_SHARE[key] = entry;
+  entry.promise = Promise.resolve().then(function(){
+    if (kind === "ext"){
+      var e = extById(id);
+      if (!e) throw new Error("ext not found");
+      var doc = qiExtContractDoc(e);
+      var msg = extContractMessage(e);
+      if (bannedWordsIn(msg).length) msg = sanitizeCustomerText(msg);
+      return qiDocShareBuild(doc, msg, qiDocFileName(doc), "계약서 · 베오방음");
+    }
+    var q = quoteById(id);
+    if (!q) throw new Error("quote not found");
+    var doc2 = qiQuoteContractDoc(q);
+    var msg2 = qiContractMessage(doc2);
+    if (bannedWordsIn(msg2).length) msg2 = sanitizeCustomerText(msg2);
+    return qiDocShareBuild(doc2, msg2, qiDocFileName(doc2), "계약서 · 베오방음");
+  }).then(function(p){ entry.payload = p; return p; });
+  return entry;
+}
+function qiShareCardClick(kind, id, btn){
+  var entry = qiPrepareCardShare(kind, id);
+  if (entry.payload){
+    qiSharePayload(entry.payload);
+    return;
+  }
+  if (btn && btn.disabled) return;
+  var oldTxt = btn ? btn.textContent : "";
+  if (btn){ btn.disabled = true; btn.textContent = "계약서 만드는 중…"; }
+  entry.promise.then(function(p){
+    if (btn){ btn.disabled = false; btn.textContent = oldTxt; }
+    return qiSharePayload(p);
+  }).catch(function(){
+    if (btn){ btn.disabled = false; btn.textContent = oldTxt; }
+    toast("계약서 이미지를 만들지 못했습니다");
+  });
+}
+/* 일정 탭을 그린 뒤 화면 카드부터 조용히 PNG를 미리 만들어 둔다(최대 6장, 하나씩) */
+function qiWarmScheduleShares(){
+  clearTimeout(QI_SHARE_WARM_T);
+  var gen = QI_SHARE_GEN;
+  var btns = app.querySelectorAll("[data-qshare],[data-ext-share]");
+  var jobs = [];
+  for (var i = 0; i < btns.length && jobs.length < 6; i++){
+    var b = btns[i];
+    if (b.hasAttribute("data-qshare")) jobs.push(["q", b.getAttribute("data-qshare")]);
+    else jobs.push(["ext", b.getAttribute("data-ext-share")]);
+  }
+  if (!jobs.length) return;
+  var run = function(idx){
+    if (gen !== QI_SHARE_GEN || idx >= jobs.length) return;
+    var en = qiPrepareCardShare(jobs[idx][0], jobs[idx][1]);
+    en.promise.catch(function(){}).then(function(){
+      if (gen !== QI_SHARE_GEN) return;
+      QI_SHARE_WARM_T = setTimeout(function(){ run(idx + 1); }, 80);
+    });
+  };
+  QI_SHARE_WARM_T = setTimeout(function(){ run(0); }, 300);
+}
+/* ---------- 📤 견적서·계약서 모달 — 현재 편집 중 문서를 2배 캔버스로 미리 생성해 두고 바로 공유 ---------- */
+var QI_SHARE_WARM = null;
+var QI_SHARE_MODAL_T = 0;
+function qiShareModalSig(){ return JSON.stringify(qiDoc(QI)) + "|" + qiSaveName(); }
+function qiShareEnsureModal(){
+  var sig = qiShareModalSig();
+  if (QI_SHARE_WARM && QI_SHARE_WARM.sig === sig) return QI_SHARE_WARM.promise;
+  var docSnap = JSON.parse(JSON.stringify(QI));
+  var docOut = qiDoc(docSnap);
+  var msg = qiSmsBody(QI);
+  var name = qiSaveName();
+  var entry = { sig: sig, payload: null, promise: null };
+  entry.promise = qiCanvas(docOut, 2).then(function(cv){
+    return canvasFile(cv, name).then(function(res){
+      return { blob: res.blob, file: res.file, name: name, msg: msg || "", title: (docOut.kind || "문서") + " · 베오방음" };
+    });
+  }).then(function(p){ entry.payload = p; return p; });
+  QI_SHARE_WARM = entry;
+  return entry.promise;
+}
+function qiShareWarmModal(){
+  clearTimeout(QI_SHARE_MODAL_T);
+  var m = document.getElementById("qi-modal");
+  if (!QI || !m || m.hidden) return;
+  QI_SHARE_MODAL_T = setTimeout(function(){
+    var m2 = document.getElementById("qi-modal");
+    if (!QI || !m2 || m2.hidden) return;
+    try { qiShareEnsureModal().catch(function(){}); } catch (e){}
+  }, 420);
+}
+function qiShareModalClick(){
+  var btn = document.getElementById("qi-share");
+  if (!btn || btn.disabled) return;
+  var sig = qiShareModalSig();
+  if (QI_SHARE_WARM && QI_SHARE_WARM.sig === sig && QI_SHARE_WARM.payload){
+    qiSharePayload(QI_SHARE_WARM.payload);
+    return;
+  }
+  var oldTxt = btn.textContent;
+  btn.disabled = true; btn.textContent = "만드는 중…";
+  qiShareEnsureModal().then(function(p){
+    btn.disabled = false; btn.textContent = oldTxt;
+    return qiSharePayload(p);
+  }).catch(function(){
+    btn.disabled = false; btn.textContent = oldTxt;
+    toast("이미지를 만들지 못했습니다");
+  });
 }
 /* 📤 견적서·계약서 편집 창의 계약서 이미지 → ‘바로 공유’가 함께 복사할 계약 안내 문구
    (bookingConfirmMessage 그대로 — 편집 중인 문서 값으로 만든다. 견적서는 빈 값) */
@@ -9781,11 +10418,13 @@ function qiSaveDoc(){
   var wasNew = !qdocKeyOf(QI);
   qdocPersist(QI);
   psDocCountSync();
+  qiShareCardCacheReset();
   toast(wasNew ? "저장했습니다 — ‘저장한 문서’에서 다시 열 수 있습니다" : "저장했습니다 — 다음에 열면 이 내용으로 뜹니다");
   var body = document.getElementById("qi-body");
   var y = body ? body.scrollTop : 0;
   qiRenderBody();
   if (body) body.scrollTop = y;
+  qiWarmScheduleShares();
 }
 function qiZoom(){
   qiCanvas(qiDoc(QI), 2).then(function(cv){
@@ -9854,34 +10493,9 @@ function qiPreviewModal(cv, name, title, shareMsg){
     shEl.onclick = function(){
       if (shEl.disabled) return;
       shEl.disabled = true;
-      /* 1) 공유 시트보다 먼저 계약 안내 문구를 클립보드에 자동 복사 */
-      var copied = msg ? ctCopyPlain(msg) : Promise.resolve(false);
-      copied.then(function(ok){
-        /* 2) PNG 파일 공유 — 미지원이면 다운로드 fallback */
-        if (!canShareFile){
-          ctDownloadBlob(blob, name);
-          toast(msg
-            ? (ok ? "문구 복사 완료! 공유 시트를 지원하지 않아 이미지를 저장했어요" : "공유 시트를 지원하지 않아 이미지를 저장했어요 — 문구는 ‘예약 확정 복사’로 복사해 주세요")
-            : "이 브라우저는 공유 시트 대신 이미지를 저장했어요");
-          return;
-        }
-        /* 3) 안내 토스트 — 공유 시트에서 문자·카톡을 고른다 */
-        toast(msg
-          ? (ok ? "문구 복사 완료! 공유 시트에서 문자·카톡을 고르세요" : "공유 시트에서 문자·카톡을 고르세요 (문구 자동 복사는 실패 — ‘예약 확정 복사’를 눌러 주세요)")
-          : "공유 시트에서 문자·카톡을 고르세요");
-        var p;
-        try { p = navigator.share({ files: [file], title: title || "베오방음" }); }
-        catch (err){
-          ctDownloadBlob(blob, name);
-          toast("공유 창을 열지 못해 이미지를 저장했어요" + (msg ? " — 문구는 복사됐습니다" : ""));
-          return;
-        }
-        return Promise.resolve(p).catch(function(err){
-          if (err && err.name === "AbortError") return;   /* 사용자가 공유 창을 닫은 정상 취소 */
-          ctDownloadBlob(blob, name);
-          toast("공유 창을 열지 못해 이미지를 저장했어요" + (msg ? " — 문구는 복사됐습니다" : ""));
-        });
-      }).then(function(){ shEl.disabled = false; }, function(){ shEl.disabled = false; });
+      /* 공유 실행은 qiSharePayload 하나로 통일 — 클립보드 문구 복사 → PNG 파일 공유 → 다운로드 fallback */
+      Promise.resolve(qiSharePayload({ blob: blob, file: file, name: name, msg: msg, title: title || "베오방음" }))
+        .then(function(){ shEl.disabled = false; }, function(){ shEl.disabled = false; });
     };
     dlEl.disabled = false;
     dlEl.onclick = function(){
@@ -9922,6 +10536,10 @@ function qiPreviewModal(cv, name, title, shareMsg){
   modal.addEventListener("click", function(e){ if (e.target === modal){ modal.hidden = true; psDocCountSync(); } });
   document.getElementById("qi-save").addEventListener("click", qiSave);
   document.getElementById("qi-sms").addEventListener("click", qiSmsOpen);
+  document.getElementById("qi-share").addEventListener("click", qiShareModalClick);
+  document.getElementById("qi-copy").addEventListener("click", function(){
+    copyCustomer(qiSmsBody(QI), "문구 복사 완료");
+  });
   document.getElementById("qi-zoom").addEventListener("click", qiZoom);
   document.getElementById("qi-savedoc").addEventListener("click", qiSaveDoc);
 
@@ -10242,6 +10860,7 @@ function qiPreviewModal(cv, name, title, shareMsg){
     return Math.round(n);
   }
   bindApproval();
+  bindPasteParsers();
 
   state.adminKey = loadSavedKey();
   if (!state.adminKey) renderLogin();
