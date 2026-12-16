@@ -222,6 +222,34 @@
   .more{display:flex;justify-content:center;padding:6px 0 4px}
   .more button{height:44px;min-width:200px;border:1px solid var(--line);border-radius:12px;background:#fff;font-weight:800;font-size:13px;color:var(--accent-d)}
 
+  /* ---------- 전용 케어 링크 · 고객 문의 (2026-12-16) ---------- */
+  .c-care{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:9px;padding-top:9px;border-top:1px dashed var(--line2)}
+  .c-care .abtn{flex:0 1 auto}
+  .c-care .abtn.solid{background:var(--care);border-color:var(--care);color:#fff}
+  .c-care .st{font-size:11.5px;font-weight:700;color:var(--muted)}
+  .c-care .st.on{color:var(--accent-d)}
+  .c-care .st .n{display:inline-block;margin-left:2px;background:var(--accent);color:#fff;border-radius:999px;padding:1px 7px;font-size:10.5px}
+  .careurl{flex:1 1 220px;min-width:0;height:32px;border:1px solid var(--line2);border-radius:9px;background:var(--soft);
+    padding:0 9px;font-size:11px;color:var(--ink2);font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .inq{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px 15px;margin:0 0 12px;box-shadow:var(--shadow)}
+  .inq-h{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;margin-bottom:9px}
+  .inq-h b{font-size:15px;font-weight:800;letter-spacing:-.02em}
+  .inq-h span{font-size:12px;color:var(--muted);font-weight:700}
+  .inq-note{font-size:12.5px;line-height:1.75;color:var(--muted);font-weight:700}
+  .inq-note b{color:var(--ink2)}
+  .inq-item{border:1px solid var(--line2);border-radius:13px;padding:10px 12px;background:#FDFCFA}
+  .inq-item + .inq-item{margin-top:8px}
+  .inq-item.done{background:#F7FBFA;border-color:#CFE7DF}
+  .inq-top{display:flex;flex-wrap:wrap;align-items:center;gap:7px;font-size:12px;font-weight:800;color:var(--ink2)}
+  .inq-top .ph{font-weight:700;color:var(--muted)}
+  .inq-top .tag{margin-left:auto;border-radius:999px;padding:1px 8px;font-size:10.5px;font-weight:800;background:var(--soft);color:var(--muted)}
+  .inq-top .tag.new{background:var(--accent);color:#fff}
+  .inq-msg{margin-top:6px;font-size:13px;line-height:1.72;color:var(--ink);white-space:pre-wrap;word-break:break-word}
+  .inq-reply{margin-top:8px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+  .inq-reply textarea{min-height:40px;border:1px solid var(--line);border-radius:10px;padding:7px 9px;font-size:12.5px;font-family:inherit;resize:vertical}
+  .inq-reply .abtn{align-self:stretch;height:auto;min-height:40px}
+  .inq-done{margin-top:7px;font-size:12px;line-height:1.68;color:var(--accent-d);background:#F1FAF7;border-left:2px solid var(--accent);padding:6px 9px;white-space:pre-wrap}
+
   @media (max-width:720px){
     .kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
     .kpis .kpi:nth-child(4){grid-column:span 1}
@@ -271,6 +299,8 @@
   var CARE_KEY  = "beo-care-v1";
   var CAP_KEY   = "beo-pipeline-db-cap";
   var DOC_URL   = "care-doc.html";
+  /* 고객이 열 전용 케어 페이지 (토큰 링크) */
+  var CARE_URL  = "https://beosoundproof.com/care-beta.html";
   var V         = "20261207a";
 
   /* 관리자 admin.html 과 같은 진행 단계 (화면 5단계 ↔ DB status 3종) */
@@ -1014,7 +1044,11 @@
     query: "",
     limit: 30,
     focusId: "",
-    focusCare: 0
+    focusCare: 0,
+    careMap: {},      /* 주문 id → {token, inquiries_new, inquiries_all...} */
+    careInq: [],      /* 고객 문의 (최신순) */
+    careReady: null,  /* null=아직, true=사용 가능, false=SQL 실행 전 */
+    inqLimit: 5
   };
   var app = document.getElementById("app");
 
@@ -1138,12 +1172,95 @@
         return;
       }
       state.quotes = (Array.isArray(r.quotes) ? r.quotes : []).filter(isNewBooth);
-      if (cb) return cb(true);
-      render();
+      /* 전용 링크·문의는 따로 불러온다 — SQL 실행 전이어도 위 고객 목록은 그대로 보인다 */
+      careLoad(function(){
+        if (cb) return cb(true);
+        render();
+      });
     }).catch(function(e){
       if (cb) return cb(false, e.message);
       app.innerHTML = '<div class="empty"><b>불러오지 못했습니다</b>' + esc(e.message) + '</div>';
     });
+  }
+
+  /* ================= 전용 케어 링크 · 고객 문의 (2026-12-16) ================= */
+  function careCall(action, payload){
+    return rpc("care_admin", { p_key: savedKey(), p_action: action, p_payload: payload || {} });
+  }
+  function careInfoOf(id){ return state.careMap[String(id)] || null; }
+  function careLinkOf(q){
+    var c = careInfoOf(q.id);
+    return (c && c.token) ? CARE_URL + "?token=" + c.token : "";
+  }
+  function careLoad(cb){
+    careCall("state").then(function(r){
+      state.careReady = true;
+      state.careMap = {};
+      (Array.isArray(r && r.orders) ? r.orders : []).forEach(function(o){ state.careMap[String(o.id)] = o; });
+      return careCall("inquiries");
+    }).then(function(r2){
+      state.careInq = Array.isArray(r2 && r2.inquiries) ? r2.inquiries : [];
+      if (cb) cb(true);
+    }).catch(function(){
+      /* supabase/05-care-token.sql 실행 전이면 함수가 없다 — 화면은 그대로 두고 안내만 남긴다 */
+      state.careReady = false;
+      state.careMap = {};
+      state.careInq = [];
+      if (cb) cb(false);
+    });
+  }
+  function careRowHtml(q){
+    var info = careInfoOf(q.id);
+    var link = careLinkOf(q);
+    var st;
+    if (state.careReady === false){
+      st = '<span class="st">전용 링크 · SQL(05-care-token.sql) 실행 후 켜짐</span>';
+    } else if (!link){
+      st = '<span class="st">아직 링크 없음</span>';
+    } else {
+      var n = (info && info.inquiries_all) || 0;
+      var nw = (info && info.inquiries_new) || 0;
+      st = '<span class="st on">링크 발급됨' + (n ? ' · 문의 ' + n + '건' : '') + '</span>'
+        + (nw ? '<span class="st"><b class="n">새 문의 ' + nw + '</b></span>' : '');
+    }
+    return '<div class="c-care">'
+      + '<button type="button" class="abtn solid" data-carelink="' + esc(q.id) + '">🔗 전용 케어 링크 복사</button>'
+      + (link ? '<button type="button" class="abtn" data-carelink-new="' + esc(q.id) + '" title="기존 링크를 끄고 새 링크를 만듭니다">↻ 새로</button>' : '')
+      + st
+      + (link ? '<input class="careurl" readonly value="' + esc(link) + '" aria-label="전용 케어 링크">' : '')
+      + '</div>';
+  }
+  function inqPanelHtml(){
+    if (state.careReady === false){
+      return '<div class="inq"><div class="inq-h"><b>고객 문의</b></div>'
+        + '<div class="inq-note">전용 케어 링크와 고객 문의는 Supabase에 <b>supabase/05-care-token.sql</b>을 실행한 뒤 켜집니다. 아직 실행 전이라 이 칸은 비어 있습니다.</div></div>';
+    }
+    var list = state.careInq || [];
+    if (!list.length){
+      return '<div class="inq"><div class="inq-h"><b>고객 문의</b><span>전용 페이지에서 남긴 문의가 여기에 바로 쌓입니다 · 0건</span></div></div>';
+    }
+    var shown = list.slice(0, state.inqLimit || 5);
+    var html = shown.map(function(x){
+      var done = !!x.replied_at;
+      return '<div class="inq-item' + (done ? ' done' : '') + '">'
+        + '<div class="inq-top">' + esc(x.customer_name || "고객")
+        + '<span class="ph">' + esc(x.customer_phone || "") + '</span>'
+        + '<span class="ph">' + esc(fmtDate(x.created_at)) + '</span>'
+        + '<span class="tag' + (x.status === 'new' ? ' new' : '') + '">'
+        + (done ? "답변 완료" : (x.status === 'read' ? "읽음" : "새 문의")) + '</span></div>'
+        + '<div class="inq-msg">' + esc(x.message) + '</div>'
+        + (done
+            ? '<div class="inq-done">' + esc(x.reply || "") + '</div>'
+            : '<div class="inq-reply"><textarea id="reply-' + esc(x.id) + '" placeholder="답변을 적으면 고객 페이지에 그대로 보입니다">' + esc(x.reply || "") + '</textarea>'
+              + '<button type="button" class="abtn solid" data-inq-reply="' + esc(x.id) + '">답변 저장</button></div>')
+        + '</div>';
+    }).join("");
+    if (list.length > shown.length){
+      html += '<div class="more"><button type="button" data-inq-more="1">문의 더 보기 (' + shown.length + ' / ' + list.length + ')</button></div>';
+    }
+    var nw = list.filter(function(x){ return x.status === 'new'; }).length;
+    return '<div class="inq"><div class="inq-h"><b>고객 문의</b><span>'
+      + (nw ? "새 문의 " + nw + "건 · " : "") + "전체 " + list.length + '건</span></div>' + html + '</div>';
   }
 
   function counts(){
@@ -1213,6 +1330,7 @@
       + '  <button type="button" class="clr' + (state.query ? " show" : "") + '" id="q-clr" aria-label="지우기">×</button></div>'
       + '  <select class="sel" id="sort-note" aria-label="정렬 기준" disabled><option>설치일 임박순 · 고정</option></select>'
       + '</div>'
+      + inqPanelHtml()
       + '<div class="grid">' + body + '</div>';
 
     bind();
@@ -1298,6 +1416,7 @@
           return '<div class="c-now apxrow"><span class="lab">✅ 대표 승인</span><b>' + esc(txt) + '</b>'
             + (pm ? '<span class="pm">' + esc(pm) + '</span>' : '') + '</div>';
         })()
+      + careRowHtml(q)
       + '<dl class="c-info">'
       + '  <dt>설치 주소</dt><dd>' + (i.addr ? esc(i.addr) + '<a class="lnk" href="' + esc(naverMapUrl(i.addr)) + '" target="_blank" rel="noopener">지도</a>' : '<span style="color:var(--muted)">미기재</span>') + '</dd>'
       + '  <dt>등급 · 규격</dt><dd>' + esc(i.grade || "—") + ' · ' + esc(i.size)
@@ -1343,7 +1462,7 @@
     if (bind.done) return;
     bind.done = true;
     app.addEventListener("click", function(e){
-      var t = e.target.closest ? e.target.closest("[data-kpi],[data-toggle],[data-copy],[data-more],[data-copy-delay]") : null;
+      var t = e.target.closest ? e.target.closest("[data-kpi],[data-toggle],[data-copy],[data-more],[data-copy-delay],[data-carelink],[data-carelink-new],[data-inq-reply],[data-inq-more]") : null;
       if (!t) return;
       if (t.hasAttribute("data-kpi")){
         var k = t.getAttribute("data-kpi");
@@ -1364,6 +1483,62 @@
       if (t.hasAttribute("data-copy-delay")){
         var qd = findQuote(t.getAttribute("data-copy-delay"));
         if (qd) copyText(delayText(qd), "일정 변경 안내 문구를 복사했습니다 — 고객에게 그대로 보내면 됩니다");
+        return;
+      }
+      if (t.hasAttribute("data-carelink")){
+        var qc = findQuote(t.getAttribute("data-carelink"));
+        if (!qc) return;
+        if (state.careReady === false){ toast("전용 링크는 Supabase SQL(05-care-token.sql) 실행 후 켜집니다"); return; }
+        var link = careLinkOf(qc);
+        if (link){ copyText(link, "전용 케어 링크를 복사했습니다 — 문자로 보내면 고객이 바로 열 수 있습니다"); return; }
+        t.disabled = true;
+        careCall("issue", { id: qc.id, link_3d: simulatorUrl(qc), link_bp: blueprintUrl(qc) }).then(function(r){
+          t.disabled = false;
+          if (!r || !r.ok){ toast("링크를 만들지 못했습니다: " + ((r && r.error) || "오류")); return; }
+          state.careMap[String(qc.id)] = Object.assign({}, state.careMap[String(qc.id)] || {}, { id: qc.id, token: r.token });
+          copyText(CARE_URL + "?token=" + r.token, "전용 케어 링크를 만들었습니다 — 고객에게 이 링크를 보내면 됩니다");
+          render();
+        }).catch(function(e){ t.disabled = false; toast("링크를 만들지 못했습니다: " + e.message); });
+        return;
+      }
+      if (t.hasAttribute("data-carelink-new")){
+        var qn = findQuote(t.getAttribute("data-carelink-new"));
+        if (!qn) return;
+        if (!window.confirm("지금 링크는 바로 열리지 않게 됩니다. 새 링크를 만들까요?\n(이미 문자로 보낸 링크는 죽습니다)")) return;
+        t.disabled = true;
+        careCall("revoke", { id: qn.id }).then(function(){
+          return careCall("issue", { id: qn.id, link_3d: simulatorUrl(qn), link_bp: blueprintUrl(qn) });
+        }).then(function(r){
+          t.disabled = false;
+          if (!r || !r.ok){ toast("새 링크를 만들지 못했습니다"); return; }
+          state.careMap[String(qn.id)] = Object.assign({}, state.careMap[String(qn.id)] || {}, { id: qn.id, token: r.token });
+          copyText(CARE_URL + "?token=" + r.token, "새 전용 케어 링크를 만들어 복사했습니다");
+          render();
+        }).catch(function(e){ t.disabled = false; toast("새 링크를 만들지 못했습니다: " + e.message); });
+        return;
+      }
+      if (t.hasAttribute("data-inq-reply")){
+        var iid = t.getAttribute("data-inq-reply");
+        var ta = document.getElementById("reply-" + iid);
+        var txt = ta ? String(ta.value || "").trim() : "";
+        if (!txt){ toast("답변을 적어 주세요"); if (ta) ta.focus(); return; }
+        t.disabled = true;
+        careCall("reply", { id: iid, reply: txt }).then(function(r){
+          t.disabled = false;
+          if (!r || !r.ok){ toast("답변을 저장하지 못했습니다"); return; }
+          state.careInq = state.careInq.map(function(x){
+            return String(x.id) === String(iid)
+              ? Object.assign({}, x, { reply: txt, replied_at: new Date().toISOString(), status: "replied" })
+              : x;
+          });
+          render();
+          toast("답변을 저장했습니다 — 고객 페이지에 바로 보입니다");
+        }).catch(function(e){ t.disabled = false; toast("답변을 저장하지 못했습니다: " + e.message); });
+        return;
+      }
+      if (t.hasAttribute("data-inq-more")){
+        state.inqLimit = (state.inqLimit || 5) + 5;
+        render();
         return;
       }
       if (t.hasAttribute("data-toggle")){

@@ -195,6 +195,71 @@
   .plan-foot .hint{margin-left:auto;font-size:11.5px;color:var(--muted);display:inline-flex;align-items:center;gap:6px}
   .plan-foot .hint svg{width:13px;height:13px}
 
+  /* ---------- 평면 그림 크게 보기 (전체 화면, 2026-12-16) ---------- */
+  .fsbtn{
+    display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:8px;
+    border:1px solid var(--line);background:#fff;font-size:11.5px;font-weight:800;color:var(--ink2);white-space:nowrap;
+    transition:border-color .15s ease,color .15s ease;
+  }
+  .fsbtn:hover{border-color:#C9AFA4;color:var(--accent)}
+  .fsbtn svg{width:12px;height:12px}
+  .plan-h .live{margin-left:0}
+  .plan-h .fsbtn{margin-left:auto}
+  .plan-card.is-fs{
+    position:fixed;inset:0;z-index:120;border-radius:0;border:0;background:#fff;
+    padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);
+  }
+  .plan-card.is-fs .plan-h{padding:11px 14px}
+  .plan-card.is-fs .plan-body{padding:0;align-items:stretch}
+  .plan-card.is-fs #plan{height:100%;width:100%}
+  .plan-card.is-fs .plan-foot{flex:none;gap:8px 14px;padding:10px 14px 12px}
+  .plan-foot .fs-hint{display:none;width:100%;font-size:11px;font-weight:700;color:var(--muted)}
+  @media (max-width:700px) and (orientation:portrait){
+    .plan-card.is-fs .plan-foot .fs-hint{display:block}
+  }
+  body.fs-lock{overflow:hidden}
+
+  /* ---------- 계약자 확인 게이트 · 안내 카드 ---------- */
+  .pvbar{
+    background:#FBF3E4;border-bottom:1px solid #EEDFC2;color:#7A5310;
+    font-size:12px;font-weight:700;line-height:1.6;text-align:center;padding:8px 16px;
+  }
+  .pvbar[hidden]{display:none}
+  .pvbar b{font-weight:900}
+  .gate-wrap{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;
+    padding:20px;background:rgba(20,23,26,.5);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+  .gate-wrap[hidden]{display:none}
+  .gate-card{width:100%;max-width:380px;background:#fff;border-radius:18px;padding:26px 22px;text-align:center;
+    box-shadow:0 24px 60px -20px rgba(0,0,0,.45)}
+  .gate-card .ic{width:44px;height:44px;margin:0 auto;border-radius:12px;background:var(--tint);display:grid;place-items:center;color:var(--accent)}
+  .gate-card .ic svg{width:22px;height:22px}
+  .gate-card h2{margin:12px 0 0;font-size:20px}
+  .gate-card p{margin:8px 0 0;font-size:13px;line-height:1.7;color:var(--body)}
+  .gate-card p b{color:var(--ink);font-weight:800}
+  .gate-card .p4{display:flex;gap:8px;margin-top:16px}
+  .gate-card input{
+    flex:1;min-width:0;height:46px;border:1px solid var(--line);border-radius:11px;padding:0 12px;font-size:17px;
+    letter-spacing:.32em;text-align:center;font-weight:800;
+  }
+  .gate-card button{height:46px;padding:0 16px;border:0;border-radius:11px;background:var(--ink);color:#fff;font-size:14px;font-weight:800;white-space:nowrap}
+  .gate-card button:disabled{opacity:.55}
+  .gate-card .err{min-height:18px;margin-top:9px;font-size:12.5px;font-weight:800;color:var(--bad)}
+  .gate-card .who{margin-top:12px;font-size:11.5px;color:var(--muted);line-height:1.6}
+  .state-card{max-width:520px;margin:56px auto;background:#fff;border:1px solid var(--line);border-radius:18px;padding:30px 24px;text-align:center}
+  .state-card h2{margin:10px 0 0;font-size:20px}
+  .state-card p{margin:9px 0 0;font-size:13.4px;line-height:1.78;color:var(--body)}
+  .state-card a{display:inline-block;margin-top:16px;font-size:13px;font-weight:800;color:var(--accent)}
+
+  /* ---------- 내가 남긴 문의 · 답변 ---------- */
+  .myinq{margin-top:14px;display:grid;gap:8px}
+  .myinq[hidden]{display:none}
+  .myinq .hd{font-size:10.5px;font-weight:900;letter-spacing:.16em;color:var(--accent2)}
+  .myinq .it{border:1px solid var(--line2);border-radius:12px;padding:10px 12px;background:#FDFBF6}
+  .myinq .it .k{font-size:10.5px;font-weight:800;letter-spacing:.06em;color:var(--muted)}
+  .myinq .it .m{margin-top:3px;font-size:12.8px;line-height:1.7;color:var(--ink2);white-space:pre-wrap;word-break:break-word}
+  .myinq .it .r{margin-top:7px;border-left:2px solid var(--accent);background:#F7EEE9;padding:6px 9px;font-size:12.4px;line-height:1.7;color:var(--ink);white-space:pre-wrap}
+  .myinq .it .r b{display:block;font-size:10.5px;letter-spacing:.1em;color:var(--accent);font-weight:900;margin-bottom:2px}
+
   .panel{display:flex;flex-direction:column;gap:12px;min-width:0}
   .result{background:#fff;border:1px solid var(--line);border-left:3px solid var(--ok);border-radius:16px;padding:18px 18px 16px;box-shadow:var(--shadow)}
   .result[data-s="warn"]{border-left-color:var(--warn)}
@@ -359,10 +424,14 @@
 </head>
 <body>
 
+<div class="pvbar" id="pvbar" hidden>
+  <b>미리보기 시안</b>입니다 · 이름·사양·금액은 예시이고, 실제 고객 링크(<b>?token=…</b>)에서는 그 주문 데이터로 바뀝니다.
+</div>
+
 <header class="top">
   <div class="top-in">
     <a href="index.html" aria-label="베오방음 홈페이지"><img class="brand" src="assets/logo-horizontal.png" alt="베오방음 BEO SOUNDPROOF"></a>
-    <span class="who">김민수 님 전용 <b>제작 페이지</b></span>
+    <span class="who" id="whoTop">김민수 님 전용 <b>제작 페이지</b></span>
     <div class="top-r">
       <span class="pill"><i class="dot" aria-hidden="true"></i><span class="tx">제작 중<span class="en"> · IN PRODUCTION</span></span></span>
       <a class="tel" href="tel:01030015906">
@@ -382,7 +451,7 @@
           <span class="stamp"><span aria-hidden="true">✓</span>FINAL SPEC · IN PRODUCTION</span>
         </div>
         <h1>
-          <span>김민수 님 전용</span>
+          <span id="heroName">김민수 님 전용</span>
           <span class="sub">베오방음 <em>제작 페이지</em></span>
         </h1>
         <p class="lead">
@@ -390,16 +459,16 @@
           아래 그림에서 부스가 놓일 자리와 문이 열리는 방향을 먼저 확인해 보세요.
         </p>
         <div class="hero-meta">
-          <span class="meta-chip"><i>확정</i><b>2026. 12. 16</b></span>
-          <span class="meta-chip"><i>출고·설치</i><b>일정 조율 중</b></span>
+          <span class="meta-chip" id="chipConfirmed"><i>확정</i><b>2026. 12. 16</b></span>
+          <span class="meta-chip" id="chipInstall"><i>출고·설치</i><b>일정 조율 중</b></span>
           <span class="meta-chip inst"><i>시공</i><b>2인 · 1일</b></span>
         </div>
         <div class="hero-links">
-          <a class="hlink" href="configurator.html?w=2000&amp;d=2000&amp;gr=ssp&amp;bb=연베이지&amp;sl=메이플&amp;lf=back&amp;lm=cob&amp;lt=4000&amp;fl=멜로우 오크&amp;da=center&amp;hg=right&amp;ws=800x800&amp;wn=right&amp;view=3d&amp;nofocus&amp;refl=0" target="_blank" rel="noopener">
+          <a class="hlink" id="link3d" href="configurator.html?w=2000&amp;d=2000&amp;gr=ssp&amp;bb=연베이지&amp;sl=메이플&amp;lf=back&amp;lm=cob&amp;lt=4000&amp;fl=멜로우 오크&amp;da=center&amp;hg=right&amp;ws=800x800&amp;wn=right&amp;view=3d&amp;nofocus&amp;refl=0" target="_blank" rel="noopener">
             <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3 3 7.5v9L12 21l9-4.5v-9L12 3Z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/></svg></span>
             <span><b>확정 사양 3D로 보기</b><small>돌려서 확인</small></span>
           </a>
-          <a class="hlink" href="blueprint.html?w=2000&amp;d=2000&amp;h=2280&amp;ds=front&amp;da=center&amp;hg=right&amp;gr=plus&amp;ws=800x800&amp;wn=right" target="_blank" rel="noopener">
+          <a class="hlink" id="linkBp" href="blueprint.html?w=2000&amp;d=2000&amp;h=2280&amp;ds=front&amp;da=center&amp;hg=right&amp;gr=plus&amp;ws=800x800&amp;wn=right" target="_blank" rel="noopener">
             <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3.5" y="3" width="17" height="18" rx="1.6"/><path d="M7 8h10M7 12h10M7 16h6"/></svg></span>
             <span><b>제작 도면 크게 보기</b><small>치수·재단 기준</small></span>
           </a>
@@ -414,7 +483,7 @@
 
       <aside class="spec" id="spec" aria-label="확정 사양 요약">
         <div class="spec-h"><b>확정 사양</b><small>FINAL SPEC</small></div>
-        <dl>
+        <dl id="specRows">
           <div class="row"><dt>등급</dt><dd><b>슈퍼싱글 플러스</b><small>도어 2짝 · 정면 2중</small></dd></div>
           <div class="row"><dt>규격</dt><dd><b>외경 2,000 × 2,000 ㎜</b><small>내경 1,780 × 1,780 ㎜</small></dd></div>
           <div class="row"><dt>문</dt><dd><b>가운데 · 700 ㎜ · 2짝</b><small>바깥 열림 · 경첩 오른쪽</small></dd></div>
@@ -423,7 +492,7 @@
           <div class="row"><dt>조명</dt><dd><b>COB 매립등 · 4,000 K</b><small>중앙등 원형 Ø370 · 주백색</small></dd></div>
           <div class="row"><dt>바닥</dt><dd><b>강화마루 멜로우 오크</b><small>몰딩 백색</small></dd></div>
         </dl>
-        <div class="pay">
+        <div class="pay" id="payBlock">
           <div class="t">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
             계약금 1,500,000원 입금 확인
@@ -436,7 +505,7 @@
   </section>
 
   <section class="rail-wrap wrap" aria-label="제작 진행 단계">
-    <ol class="rail">
+    <ol class="rail" id="rail">
       <li class="done"><span class="d" aria-hidden="true">✓</span><b>계약금 확인</b><small>12. 16</small></li>
       <li class="done"><span class="d" aria-hidden="true">✓</span><b>최종 사양 확정</b><small>12. 16</small></li>
       <li class="now"><span class="d" aria-hidden="true"><span></span></span><b>자재 재단</b><small>진행 중</small></li>
@@ -464,6 +533,10 @@
         <div class="plan-h">
           <b>평면 그림 · 위에서 본 모습</b>
           <span class="live"><i aria-hidden="true"></i>실시간</span>
+          <button type="button" class="fsbtn" id="planFs" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+            크게 보기
+          </button>
         </div>
         <div class="plan-body">
           <svg id="plan" viewBox="0 0 760 520" role="img" aria-label="내 방과 방음부스 배치 평면 그림. 부스를 끌어 옮기고 문이 열릴 면을 눌러 확인할 수 있습니다."></svg>
@@ -476,6 +549,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h13M9 6l-5 6 5 6"/><path d="M18 4v16"/></svg>
             부스를 끌면 이동 · 문이 열릴 면을 누르면 방향이 바뀝니다
           </span>
+          <span class="fs-hint">휴대폰을 가로로 돌리면 그림이 더 크게 보입니다.</span>
         </div>
       </div>
 
@@ -545,7 +619,7 @@
       <form class="form-card" id="askForm" novalidate>
         <div class="form-h">
           <b>대표님께 남길 내용</b>
-          <span class="badge" title="계약자 전화번호 뒤 4자리로 확인했습니다">
+          <span class="badge" id="whoBadge" title="계약자 전화번호 뒤 4자리로 확인했습니다">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
             계약자 확인 · 010-****-4821
           </span>
@@ -558,6 +632,7 @@
         <p class="form-err" id="err" hidden>내용을 조금만 더 적어 주세요. (5자 이상)</p>
         <p class="form-done" id="done" hidden>전달되었습니다. 확인하는 대로 답을 드리겠습니다.</p>
         <p class="form-note">답은 보통 영업일 기준 하루 안에, 카카오톡이나 문자로 드립니다.</p>
+        <div class="myinq" id="myInq" hidden></div>
       </form>
 
       <aside class="ask-side">
@@ -581,7 +656,7 @@
       <div class="foot-info">
         <div><b>상호</b> 베오방음 (BEO SOUNDPROOF) · <b>대표</b> 이시영 · <b>사업자등록번호</b> 412-29-01799 · <b>통신판매업</b> 제2026-경기김포-7317호</div>
         <div><b>주소</b> 경기 김포시 김포한강10로133번길 127, 530-AC06호 (구래동) · <b>전화</b> 010-3001-5906</div>
-        <div class="pv">미리보기 시안 · 고객 정보와 금액은 예시입니다. 실제 전송·결제는 연결되지 않습니다.</div>
+        <div class="pv" id="footPv">미리보기 시안 · 고객 정보와 금액은 예시입니다. 실제 전송·결제는 연결되지 않습니다.</div>
       </div>
     </div>
     <div class="foot-r">
@@ -662,10 +737,24 @@
 
   /* ---------- layout ---------- */
   function layout(){
+    var card = document.querySelector('.plan-card');
+    var fs = !!(card && card.classList.contains('is-fs'));
     var mob = window.innerWidth < 700;
-    var vbW = mob ? 470 : 760;
-    var vbH = Math.round(vbW * (mob ? 0.82 : 0.69));
-    var pad = mob ? { l:28, r:24, t:40, b:48 } : { l:50, r:44, t:44, b:58 };
+    var vbW, vbH, pad;
+    if (fs){
+      /* 전체 화면 — 그림이 놓인 칸의 실제 비율에 맞춰 viewBox 를 잡는다 */
+      var box = svg.getBoundingClientRect();
+      var bw = Math.max(260, Math.round(box.width || window.innerWidth));
+      var bh = Math.max(260, Math.round(box.height || window.innerHeight * 0.72));
+      var ratio = clamp(bh / bw, 0.42, 2.1);
+      vbW = mob ? 540 : 920;
+      vbH = Math.round(vbW * ratio);
+      pad = mob ? { l:22, r:20, t:26, b:30 } : { l:38, r:34, t:36, b:46 };
+    } else {
+      vbW = mob ? 470 : 760;
+      vbH = Math.round(vbW * (mob ? 0.82 : 0.69));
+      pad = mob ? { l:28, r:24, t:40, b:48 } : { l:50, r:44, t:44, b:58 };
+    }
     var aw = vbW - pad.l - pad.r, ah = vbH - pad.t - pad.b;
     /* 부스가 방보다 큰 경우에도 둘 다 보이게 — 방과 부스를 함께 담고 맞춘다 */
     var ux = Math.max(st.room.w, st.booth.x + BOOTH.w);
@@ -1128,6 +1217,40 @@
     rt = setTimeout(render, 120);
   });
 
+  /* ---------- 평면 그림 크게 보기 ---------- */
+  var planCard = document.querySelector('.plan-card');
+  var planFs = document.getElementById('planFs');
+  var FS_OPEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>크게 보기';
+  var FS_CLOSE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v3a2 2 0 0 1-2 2H3M16 3v3a2 2 0 0 0 2 2h3M8 21v-3a2 2 0 0 0-2-2H3M16 21v-3a2 2 0 0 1 2-2h3"/></svg>닫기';
+  function setFs(on){
+    if (!planCard || !planFs) return;
+    planCard.classList.toggle('is-fs', !!on);
+    document.body.classList.toggle('fs-lock', !!on);
+    planFs.setAttribute('aria-pressed', on ? 'true' : 'false');
+    planFs.innerHTML = on ? FS_CLOSE : FS_OPEN;
+    render();
+  }
+  if (planFs){
+    planFs.addEventListener('click', function(){
+      setFs(!planCard.classList.contains('is-fs'));
+    });
+  }
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape' && planCard && planCard.classList.contains('is-fs')) setFs(false);
+  });
+  window.addEventListener('orientationchange', function(){ setTimeout(render, 200); });
+
+  /* 실데이터 연동 스크립트가 부스 치수를 바꾸고 다시 그릴 수 있게 열어 둔다 */
+  window.BEOCARE = {
+    setBooth: function(w, d){
+      if (w >= 1200 && d >= 1200){ BOOTH.w = Math.round(w); BOOTH.d = Math.round(d); }
+      st.booth.x = Math.max(0, Math.min(st.booth.x, Math.max(0, st.room.w - BOOTH.w)));
+      st.booth.y = Math.max(0, Math.min(st.booth.y, Math.max(0, st.room.d - BOOTH.d)));
+      render();
+    },
+    rerender: function(){ render(); }
+  };
+
   /* ---------- 문의 폼 ---------- */
   var form = document.getElementById('askForm');
   var msg = document.getElementById('msg');
@@ -1143,6 +1266,11 @@
       return;
     }
     err.hidden = true;
+    /* 실데이터 연동 스크립트가 맡을 수 있으면 그쪽으로 넘긴다 */
+    if (typeof window.BEOAsk === 'function'){
+      window.BEOAsk(v, { msg: msg, err: err, done: done });
+      return;
+    }
     done.hidden = false;
     done.textContent = '전달되었습니다. 확인하는 대로 답을 드리겠습니다.';
     msg.value = '';
@@ -1151,6 +1279,374 @@
 
   /* 첫 그림 */
   render();
+})();
+</script>
+
+<div class="gate-wrap" id="gate" hidden>
+  <div class="gate-card" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
+    <div class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
+    <h2 id="gateTitle">계약자 확인</h2>
+    <p>이 페이지는 계약하신 고객님께만 열립니다.<br><b>전화번호 뒤 4자리</b>를 넣어 주세요.</p>
+    <div class="p4">
+      <input id="p4" type="tel" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="0000" aria-label="전화번호 뒤 4자리">
+      <button type="button" id="p4go">열기</button>
+    </div>
+    <div class="err" id="gateErr" role="status" aria-live="polite"></div>
+    <div class="who">확인이 어려우면 010-3001-5906 으로 연락 주세요.</div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   실데이터 토큰 연동 (2026-12-16)
+   - ?token=…        주문별 토큰 → get_customer_care 로 그 주문 1건만 받는다
+   - 전화번호 뒤 4자리 확인(주문별 옵션) → 통과하면 이 페이지에 값이 채워진다
+   - 하단 문의 → care_inquiry_submit 으로 저장, 답변은 같은 페이지에 보인다
+   - 토큰이 없으면 기존 시안(예시 데이터) 그대로 — 미리보기 배너로 구분한다
+   ============================================================ */
+(function(){
+  'use strict';
+
+  var SB = { url: "https://jbqilpvxdzizumjvzgvm.supabase.co", key: "sb_publishable_4JZK0mjoMFnkU8A_QbW-Iw_hcd_F3ce" };
+  var TOKEN = "", P4 = "";
+
+  function $(id){ return document.getElementById(id); }
+  function esc(v){ return String(v == null ? "" : v).replace(/[&<>"']/g, function(c){ return { "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]; }); }
+  function won(v){ return Number(v || 0).toLocaleString("ko-KR") + "원"; }
+  function num(v){ return Number(v || 0).toLocaleString("ko-KR"); }
+  var WD = ["일","월","화","수","목","금","토"];
+  function dayKr(s){
+    var m = String(s || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (!m) return "";
+    var d = new Date(+m[1], +m[2] - 1, +m[3]);
+    return (+m[1]) + ". " + (+m[2]) + ". " + (+m[3]) + " (" + WD[d.getDay()] + ")";
+  }
+  function shortKr(s){
+    var m = String(s || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return m ? (+m[2]) + ". " + (+m[3]) : "";
+  }
+  function timeKr(iso){
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return "";
+    var k = new Date(d.getTime() + 9 * 3600 * 1000);
+    return k.getUTCFullYear() + ". " + String(k.getUTCMonth() + 1).padStart(2, "0") + ". "
+      + String(k.getUTCDate()).padStart(2, "0") + " " + String(k.getUTCHours()).padStart(2, "0")
+      + ":" + String(k.getUTCMinutes()).padStart(2, "0");
+  }
+
+  /* ---------- 사양 이름표 (care-doc.html 과 같은 표기) ---------- */
+  var GRADE_LABEL = { ss:"슈퍼싱글", ssp:"슈퍼싱글 플러스", db:"더블" };
+  var ARTBOARD_LABEL = { beige:"연베이지", white:"화이트", gray_l:"라이트그레이", charcoal:"차콜", black:"블랙",
+    beige_d:"진베이지", gray_d:"진그레이", orange:"오렌지", melon:"메론", green:"그린", sky:"스카이블루", blue:"블루", pink:"핑크" };
+  var SLAT_LABEL = { oak:"내추럴 오크", walnut:"미디엄 월넛", white:"화이트", whitewash:"화이트워시",
+    maple:"메이플", teak:"티크", ash:"애쉬 오크", dark:"다크 월넛" };
+  var FLOOR_LABEL = { oak:"멜로우 오크", pine:"화이트 파인" };
+  var WALL_LABEL = { left:"좌측", back:"후면", right:"우측", front:"앞면" };
+  var DOOR_LABEL = { left:"좌측 구석", center:"가운데", right:"우측 구석" };
+  var WIN_LABEL = { none:"없음", "600x800":"600 × 800 ㎜", "800x800":"800 × 800 ㎜",
+    "1200x800":"1,200 × 800 ㎜", double1200:"이중창 1,200 ㎜", casement:"캐스먼트창 600 × 600 ㎜" };
+  var LIGHT_LABEL = { rail_u:"레일등 ㄷ자", rail:"레일등", cob:"COB 매립등 · 2구" };
+
+  function parseMemo(raw){
+    var out = { sim: null, tags: {} };
+    String(raw || "").split(/\r?\n/).forEach(function(line){
+      var m = line.trim().match(/^\[([^\]]+)\]\s*([\s\S]*)$/);
+      if (!m) return;
+      var key = m[1], val = m[2].trim();
+      if (key === "SIM_SPEC"){ try { out.sim = JSON.parse(val); } catch(e){ out.sim = null; } }
+      else out.tags[key] = val;
+    });
+    return out;
+  }
+  function moneyOf(pm){
+    var t = pm.tags["금액"] || "";
+    var pick = function(re){ var m = t.match(re); return m ? Number(String(m[1]).replace(/,/g, "")) : 0; };
+    return { total: pick(/(?:합계|총)\s*([\d,]+)/), supply: pick(/(?:공급가액|공급가)\s*([\d,]+)/), deposit: pick(/계약금\s*([\d,]+)/) };
+  }
+  function gradeOf(o, sim){
+    if (sim && sim.model && GRADE_LABEL[sim.model]) return GRADE_LABEL[sim.model];
+    var t = String(o.brand || "").replace(/^\[[^\]]+\]\s*/, ""), b = String(o.booth_type || "");
+    if (/더블|프리미어/.test(b + t)) return "더블";
+    if (/플러스/.test(b + t)) return "슈퍼싱글 플러스";
+    if (/싱글/.test(b + t)) return "슈퍼싱글";
+    return b || t || "";
+  }
+
+  /* ---------- 화면에 채우기 ---------- */
+  function specRow(dt, dd, smalls){
+    return '<div class="row"><dt>' + esc(dt) + '</dt><dd><b>' + esc(dd) + '</b>'
+      + (smalls && smalls.length ? '<small>' + esc(smalls.join(" · ")) + '</small>' : '') + '</dd></div>';
+  }
+
+  function bindOrder(o){
+    var pm = parseMemo(o.memo);
+    var sim = pm.sim || o.sim || {};
+    var name = String(o.name || "고객").trim() || "고객";
+    var w = Number(o.width_mm || sim.w || 0), d = Number(o.depth_mm || sim.d || 0);
+    var grade = gradeOf(o, sim);
+    var two = /플러스|더블/.test(grade);
+
+    document.title = name + " 님 전용 제작 페이지 · 베오방음";
+    if ($("whoTop")) $("whoTop").innerHTML = esc(name) + " 님 전용 <b>제작 페이지</b>";
+    if ($("heroName")) $("heroName").textContent = name + " 님 전용";
+
+    /* 확정일 · 설치일 */
+    var made = String(o.created_at || "").slice(0, 10);
+    var instRaw = String(pm.tags["설치일"] || "").trim();
+    var instDate = (instRaw.match(/\d{4}-\d{2}-\d{2}/) || [""])[0] || String(o.desired_date || "");
+    var instTime = instRaw.replace(/\d{4}-\d{2}-\d{2}/, "").trim();
+    if ($("chipConfirmed")) $("chipConfirmed").innerHTML = '<i>확정</i><b>' + esc(dayKr(made) || "—") + '</b>';
+    if ($("chipInstall")) $("chipInstall").innerHTML = '<i>출고·설치</i><b>'
+      + esc(instDate ? (dayKr(instDate) + (instTime ? " " + instTime : "")) : "일정 조율 중") + '</b>';
+
+    /* 확정 사양 */
+    var rows = [];
+    rows.push(specRow("등급", grade || "확인 중", [two ? "도어 2짝" : "도어 1짝"]));
+    rows.push(specRow("규격", (w && d) ? ("외경 " + num(w) + " × " + num(d) + " ㎜") : "확인 중",
+      (w && d) ? ["내경 " + num(w - 220) + " × " + num(d - 220) + " ㎜"] : []));
+    var hinge = sim.hg === "left" ? "좌경첩" : (sim.hg === "right" ? "우경첩"
+      : (/좌경첩/.test(pm.tags["문"] || "") ? "좌경첩" : (/우경첩/.test(pm.tags["문"] || "") ? "우경첩" : "")));
+    var doorPos = sim.door ? (DOOR_LABEL[sim.door] || "") : "";
+    rows.push(specRow("문", (doorPos ? doorPos + " · " : "") + "700 ㎜" + (two ? " · 2짝" : " · 1짝"),
+      ["바깥 열림" + (hinge ? " · " + hinge : "")]));
+    var winKey = (sim.win && sim.win !== "none") ? sim.win
+      : (pm.tags["창문"] ? (Object.keys(WIN_LABEL).filter(function(k){ return WIN_LABEL[k] === pm.tags["창문"]; })[0] || "") : "");
+    var winTxt = sim.win === "none" ? "없음"
+      : (WIN_LABEL[winKey] || pm.tags["창문"] || "확인 중");
+    var winWall = sim.wp ? (WALL_LABEL[sim.wp] || "") : "";
+    rows.push(specRow("시창", winTxt + (winWall ? " · " + winWall + " 벽" : ""), ["중심 높이 1,050 ㎜"]));
+    var ab = (sim.ab && ARTBOARD_LABEL[sim.ab]) || pm.tags["아트보드 3면"] || "";
+    var sl = (sim.sl && SLAT_LABEL[sim.sl]) || String(pm.tags["라인타공 1면"] || "").replace(/^\d{3}\s*/, "");
+    rows.push(specRow("내부 마감", "아트보드 " + (ab || "확인 중"),
+      sl ? ["라인타공 " + sl + " · " + (sim.sp === "left" ? "좌측" : (sim.sp === "right" ? "우측" : "후면")) + " 1면"] : []));
+    var light = (sim.light && LIGHT_LABEL[sim.light]) || pm.tags["조명"] || "";
+    var cen = sim.lt ? (sim.lt === "6500" ? "주광색 6500K" : "주백색 4000K") : (pm.tags["중앙등"] || "");
+    rows.push(specRow("조명", light || "확인 중", cen ? [cen] : []));
+    var fl = (sim.fl && FLOOR_LABEL[sim.fl]) || pm.tags["바닥마감재"] || "";
+    rows.push(specRow("바닥", "강화마루 " + (fl || "확인 중"), ["몰딩 백색"]));
+    if ($("specRows")) $("specRows").innerHTML = rows.join("");
+
+    /* 계약금 */
+    var money = moneyOf(pm);
+    var check = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+    var head = money.deposit ? ("계약금 " + won(money.deposit) + " 입금 확인")
+      : (money.total ? ("확정 금액 " + won(money.total)) : "확정 사양으로 제작 중");
+    var sub = [];
+    if (money.total && money.deposit) sub.push("총 " + won(money.total));
+    sub.push("자재 재단 반영");
+    if ($("payBlock")){
+      $("payBlock").innerHTML = '<div class="t">' + check + esc(head) + '</div>'
+        + '<div class="s">' + esc(sub.join(" · ")) + '</div>'
+        + '<div class="n">재단이 시작된 뒤에는 치수·사양 변경이 어렵습니다. 다른 점이 보이면 아래에서 바로 알려 주세요.</div>';
+    }
+
+    /* 제작 단계 */
+    var stepNow = o.status === "done" ? 5 : (money.deposit ? 2 : 1);
+    var steps = [
+      { b:"계약금 확인", s:shortKr(made) },
+      { b:"최종 사양 확정", s:shortKr(made) },
+      { b:"자재 재단", s:"진행 중" },
+      { b:"제작", s:"약 2주" },
+      { b:"출고 · 설치", s:(instDate ? shortKr(instDate) : "일정 조율") },
+      { b:"설치 완료", s:"보증 안내" }
+    ];
+    if ($("rail")){
+      $("rail").innerHTML = steps.map(function(x, i){
+        var cls = i < stepNow ? "done" : (i === stepNow ? "now" : "todo");
+        var dot = i < stepNow ? "✓" : (i === stepNow ? "<span></span>" : String(i + 1));
+        return '<li class="' + cls + '"><span class="d" aria-hidden="true">' + dot + '</span><b>' + esc(x.b)
+          + '</b><small>' + esc(x.s) + '</small></li>';
+      }).join("");
+    }
+
+    /* 3D · 도면 — 관리자 화면이 문자로 보낸 그 링크 */
+    if (o.link_3d && $("link3d")) $("link3d").href = o.link_3d; else if ($("link3d")) $("link3d").hidden = true;
+    if (o.link_bp && $("linkBp")) $("linkBp").href = o.link_bp; else if ($("linkBp")) $("linkBp").hidden = true;
+
+    /* 계약자 확인 배지 */
+    if ($("whoBadge") && o.phone_masked){
+      $("whoBadge").innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>계약자 확인 · '
+        + esc(o.phone_masked);
+    }
+
+    /* 평면 그림의 부스를 확정 규격으로 */
+    if (window.BEOCARE && w && d) window.BEOCARE.setBooth(w, d);
+  }
+
+  /* ---------- 내가 남긴 문의 · 답변 ---------- */
+  function renderMyInq(list){
+    var box = $("myInq");
+    if (!box) return;
+    list = Array.isArray(list) ? list : [];
+    if (!list.length){ box.hidden = true; box.innerHTML = ""; return; }
+    box.hidden = false;
+    box.innerHTML = '<div class="hd">내가 남긴 문의 · ' + list.length + '건</div>'
+      + list.map(function(x){
+          return '<div class="it"><div class="k">' + esc(timeKr(x.at)) + '</div>'
+            + '<div class="m">' + esc(x.message) + '</div>'
+            + (x.reply ? '<div class="r"><b>대표님 답변</b>' + esc(x.reply) + '</div>' : '')
+            + '</div>';
+        }).join("");
+  }
+
+  /* ---------- 게이트 · 안내 · 로딩 ---------- */
+  function openGate(msg){
+    var g = $("gate");
+    if (!g) return;
+    $("gateErr").textContent = msg || "";
+    g.hidden = false;
+    var i = $("p4");
+    if (i){ try { i.value = ""; } catch(e){} setTimeout(function(){ try { i.focus(); } catch(e){} }, 40); }
+  }
+  function closeGate(){ var g = $("gate"); if (g) g.hidden = true; }
+
+  function finishLoad(){
+    var mask = $("loadMask");
+    if (mask) mask.remove();
+    var main = document.querySelector("main");
+    if (main) main.style.visibility = "";
+  }
+  function showState(title, msg){
+    closeGate();
+    var mask = $("loadMask");
+    if (mask) mask.remove();
+    var main = document.querySelector("main");
+    if (!main) return;
+    main.style.visibility = "";
+    main.innerHTML = '<div class="state-card"><div class="kicker">BEO SOUNDPROOF · CARE</div>'
+      + '<h2>' + esc(title) + '</h2><p>' + msg + '</p>'
+      + '<a href="tel:01030015906">010-3001-5906 로 문의하기</a></div>';
+  }
+
+  /* ---------- 서버 ---------- */
+  function rpc(name, body){
+    return fetch(SB.url + "/rest/v1/rpc/" + name, {
+      method: "POST",
+      headers: { "apikey": SB.key, "Authorization": "Bearer " + SB.key, "Content-Type": "application/json" },
+      body: JSON.stringify(body || {}),
+      cache: "no-store"
+    }).then(function(res){
+      return res.text().then(function(t){
+        var d = null;
+        try { d = t ? JSON.parse(t) : null; } catch(e){ d = null; }
+        if (!res.ok){
+          if (d && String(d.code || "").indexOf("PGRST202") >= 0) throw new Error("not_ready");
+          throw new Error((d && (d.message || d.error)) || ("요청 실패 (" + res.status + ")"));
+        }
+        if (!d) throw new Error("응답을 읽지 못했습니다");
+        return d;
+      });
+    });
+  }
+
+  function load(p4){
+    return rpc("get_customer_care", { p_token: TOKEN, p_phone4: p4 || null }).then(function(d){
+      if (!d.ok){
+        if (d.error === "need_phone4"){ openGate(""); return; }
+        if (d.error === "bad_phone4"){ openGate("전화번호 뒤 4자리가 맞지 않습니다. 계약하실 때 쓰신 번호로 다시 확인해 주세요."); return; }
+        if (d.error === "not_found" || d.error === "invalid_token"){
+          showState("링크를 확인해 주세요", "이 링크는 정확하지 않거나 닫힌 링크입니다.<br>문자로 받으신 주소를 그대로 다시 열어 보시고, 계속 안 되면 대표님께 알려 주세요.");
+          return;
+        }
+        showState("페이지를 열지 못했습니다", "잠시 뒤 다시 시도해 주세요. 계속 안 되면 대표님께 알려 주세요.");
+        return;
+      }
+      P4 = p4 || "";
+      try { sessionStorage.setItem("beo-care-p4:" + TOKEN.slice(0, 10), P4); } catch(e){}
+      closeGate();
+      bindOrder(d.order || {});
+      renderMyInq(d.inquiries);
+      finishLoad();
+      if ($("pvbar")) $("pvbar").hidden = true;
+      if ($("footPv")) $("footPv").hidden = true;
+    }).catch(function(e){
+      if (e && e.message === "not_ready"){
+        showState("아직 연결 전입니다", "전용 케어 페이지가 준비 중입니다.<br>확정 사양과 일정은 문자로 보내 드렸으니, 급한 일은 대표님께 바로 연락 주세요.");
+        return;
+      }
+      showState("불러오지 못했습니다", "네트워크 상태를 확인한 뒤 다시 열어 주세요.<br>" + esc((e && e.message) || ""));
+    });
+  }
+
+  /* ---------- 문의 전송 ---------- */
+  window.BEOAsk = function(text, ui){
+    if (!TOKEN){
+      ui.done.hidden = false;
+      ui.done.textContent = "미리보기 시안이라 실제로 전송되지는 않습니다. 실제 고객 링크(?token=…)에서는 대표님께 바로 전달됩니다.";
+      return;
+    }
+    if (!P4){ openGate(""); return; }
+    ui.err.hidden = true;
+    ui.done.hidden = false;
+    ui.done.textContent = "보내는 중…";
+    rpc("care_inquiry_submit", { p_token: TOKEN, p_phone4: P4, p_message: text }).then(function(d){
+      if (!d || !d.ok){
+        var code = d && d.error;
+        ui.done.hidden = true;
+        ui.err.hidden = false;
+        ui.err.textContent = code === "too_many" ? "짧은 사이에 여러 번 보냈습니다. 잠시 뒤에 다시 남겨 주세요."
+          : (code === "bad_phone4" || code === "need_phone4" ? "계약자 확인이 풀렸습니다. 페이지를 다시 열어 주세요."
+          : "전달하지 못했습니다. 잠시 뒤에 다시 시도해 주세요.");
+        return;
+      }
+      ui.msg.value = "";
+      ui.done.hidden = false;
+      ui.done.textContent = "전달되었습니다. 확인하는 대로 답을 드리겠습니다.";
+      return rpc("get_customer_care", { p_token: TOKEN, p_phone4: P4 }).then(function(r){
+        if (r && r.ok) renderMyInq(r.inquiries);
+      });
+    }).catch(function(){
+      ui.done.hidden = true;
+      ui.err.hidden = false;
+      ui.err.textContent = "전달하지 못했습니다. 네트워크를 확인한 뒤 다시 시도해 주세요.";
+    });
+  };
+
+  /* ---------- 시작 ---------- */
+  (function boot(){
+    var q = new URLSearchParams(location.search);
+    TOKEN = String(q.get("token") || "").trim();
+    var p4 = String(q.get("p4") || "").replace(/\D/g, "").slice(0, 4);
+
+    if (!TOKEN){
+      /* 토큰이 없으면 기존 시안 그대로 — 미리보기임을 배너로 분명히 한다 */
+      if ($("pvbar")) $("pvbar").hidden = false;
+      return;
+    }
+
+    /* 실제 링크 — 예시 화면이 잠겐 보이지 않게 먼저 가린다 */
+    var main = document.querySelector("main");
+    if (main) main.style.visibility = "hidden";
+    var mask = document.createElement("div");
+    mask.id = "loadMask";
+    mask.style.cssText = "position:fixed;inset:0;z-index:150;display:flex;align-items:center;justify-content:center;background:var(--paper);font-size:13.5px;font-weight:800;color:var(--muted)";
+    mask.textContent = "불러오는 중…";
+    document.body.appendChild(mask);
+    if ($("footPv")) $("footPv").hidden = true;
+
+    var saved = "";
+    try { saved = sessionStorage.getItem("beo-care-p4:" + TOKEN.slice(0, 10)) || ""; } catch(e){}
+    if (!p4 && saved) p4 = saved;
+
+    if (p4) load(p4); else openGate("");
+
+    var go = function(){
+      var i = $("p4");
+      var v = i ? String(i.value || "").replace(/\D/g, "") : "";
+      if (v.length !== 4){ $("gateErr").textContent = "전화번호 뒤 4자리를 넣어 주세요."; if (i) i.focus(); return; }
+      var btn = $("p4go");
+      if (btn) btn.disabled = true;
+      $("gateErr").textContent = "";
+      load(v).then(function(){ if (btn) btn.disabled = false; }, function(){ if (btn) btn.disabled = false; });
+    };
+    var btn = $("p4go");
+    if (btn) btn.addEventListener("click", go);
+    var inp = $("p4");
+    if (inp){
+      inp.addEventListener("keydown", function(e){ if (e.key === "Enter"){ e.preventDefault(); go(); } });
+      inp.addEventListener("input", function(){ this.value = String(this.value || "").replace(/\D/g, "").slice(0, 4); });
+    }
+  })();
 })();
 </script>
 </body>
