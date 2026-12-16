@@ -69,7 +69,11 @@
     display:inline-flex;align-items:center;gap:6px;height:29px;padding:0 11px;border-radius:999px;
     border:1px solid var(--line);background:#fff;font-size:11.5px;font-weight:800;color:var(--ink2);white-space:nowrap;
   }
-  .pill .dot{width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px rgba(46,107,87,.14)}
+  .pill .dot{width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px rgba(46,107,87,.14);position:relative}
+  .pill.live .dot{animation:care-blink 1.9s ease-in-out infinite}
+  .pill.live .dot::after{
+    content:"";position:absolute;inset:-4px;border-radius:50%;animation:care-ring 2.3s ease-out infinite;
+  }
   .top a.tel{
     display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:10px;
     background:var(--ink);color:#F7F3EA;font-size:12.5px;font-weight:800;white-space:nowrap;
@@ -92,7 +96,7 @@
   .lead{margin-top:22px;font-size:clamp(15px,1.3vw,16.5px);line-height:1.85;color:var(--body);max-width:44ch}
   .lead b{color:var(--ink);font-weight:700}
   .hero-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
-  .hero-links{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:22px;max-width:430px}
+  .hero-links{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;margin-top:22px;max-width:320px}
   .hlink{
     display:flex;align-items:center;gap:10px;padding:11px 13px;border-radius:12px;border:1px solid var(--line);
     background:#fff;transition:border-color .16s ease, transform .16s ease;
@@ -139,14 +143,15 @@
   .rail-wrap{padding-top:clamp(20px,3vw,34px);padding-bottom:clamp(30px,4vw,46px)}
   .rail{
     position:relative;display:grid;grid-template-columns:repeat(6,1fr);margin:0;padding:0;list-style:none;
+    --done:2;
     background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px 18px 16px;box-shadow:var(--shadow);
   }
   .rail::before{
     content:"";position:absolute;left:calc(18px + 9.5px);right:calc(18px + 9.5px);top:29px;height:1px;background:var(--line);
   }
   .rail::after{
-    content:"";position:absolute;left:calc(18px + 9.5px);top:29px;height:1px;width:calc(((100% - 36px) / 6) * 2 + 0px);
-    background:linear-gradient(90deg,var(--accent),#B98C80);
+    content:"";position:absolute;left:calc(18px + 9.5px);top:29px;height:1px;width:calc(((100% - 36px) / 6) * var(--done));
+    background:linear-gradient(90deg,var(--accent),#B98C80);transition:width .8s ease;
   }
   .rail li{position:relative;padding-top:26px;min-width:0}
   .rail .d{
@@ -155,15 +160,80 @@
     font-size:9.5px;font-weight:900;color:var(--muted);font-family:var(--sans);z-index:1;
   }
   .rail li.done .d{background:var(--accent);border-color:var(--accent);color:#fff}
-  .rail li.now .d{background:#fff;border-color:var(--accent);color:var(--accent);box-shadow:0 0 0 4px rgba(107,34,36,.1)}
-  .rail li.now .d::before{content:"";position:absolute;width:7px;height:7px;border-radius:50%;background:var(--accent)}
+  .rail li.now .d{background:#fff;border-color:var(--accent);color:var(--accent);box-shadow:0 0 0 4px rgba(107,34,36,.1);animation:care-pulse 2.2s ease-out infinite}
+  .rail li.now .d::before{content:"";position:absolute;width:7px;height:7px;border-radius:50%;background:var(--accent);animation:care-blink 1.7s ease-in-out infinite}
   .rail li.now .d span{display:none}
+  .rail li.now b{display:inline-flex;align-items:center;gap:6px}
+  .rail li.now b::after{
+    content:"진행 중";font-family:var(--sans);font-size:9px;font-weight:900;letter-spacing:.06em;color:#fff;
+    background:var(--accent);border-radius:999px;padding:1.5px 6px;
+  }
   .rail b{display:block;font-size:12.6px;font-weight:800;color:var(--ink2);letter-spacing:-.01em}
   .rail li.now b{color:var(--accent)}
   .rail li.todo b{color:var(--muted);font-weight:700}
   .rail small{display:block;font-size:11px;color:var(--muted);margin-top:1px;font-weight:600}
   .rail-note{margin-top:12px;font-size:12px;color:var(--muted);display:flex;gap:8px;align-items:flex-start}
   .rail-note svg{width:13px;height:13px;margin-top:3px;flex:none;color:var(--accent2)}
+
+  /* ---------- 지금 어디까지 왔는지 (제작·배송 추적 느낌) ---------- */
+  @keyframes care-pulse{
+    0%{box-shadow:0 0 0 0 rgba(107,34,36,.42)}
+    70%{box-shadow:0 0 0 10px rgba(107,34,36,0)}
+    100%{box-shadow:0 0 0 0 rgba(107,34,36,0)}
+  }
+  @keyframes care-ring{
+    0%{box-shadow:0 0 0 0 rgba(46,107,87,.45)}
+    70%{box-shadow:0 0 0 9px rgba(46,107,87,0)}
+    100%{box-shadow:0 0 0 0 rgba(46,107,87,0)}
+  }
+  @keyframes care-blink{0%,100%{opacity:1}50%{opacity:.32}}
+  .livebar{
+    margin-top:12px;display:flex;align-items:center;gap:9px 12px;flex-wrap:wrap;
+    background:var(--ink);color:#F7F3EA;border-radius:14px;padding:12px 15px;
+    box-shadow:0 14px 30px -24px rgba(20,23,26,.8);
+  }
+  .livebar .lb-dot{position:relative;width:9px;height:9px;border-radius:50%;background:#5FD3A8;flex:none}
+  .livebar .lb-dot::after{content:"";position:absolute;inset:-4px;border-radius:50%;animation:care-ring 2s ease-out infinite}
+  .livebar b{font-size:13px;font-weight:800;letter-spacing:-.01em}
+  .livebar .s{font-size:11.5px;color:#AFB8BC;font-weight:600}
+  .livebar .tag{
+    margin-left:auto;font-size:10px;font-weight:900;letter-spacing:.12em;color:#7FE0BC;
+    background:rgba(95,211,168,.12);border:1px solid rgba(95,211,168,.3);border-radius:999px;padding:3px 9px;
+  }
+  .livebar.done{background:#2E6B57}
+  .livebar.done .lb-dot{background:#EAF7F1}
+  .livebar.done .lb-dot::after{animation:none}
+  .livebar.done .tag{color:#D8F3E7;border-color:rgba(216,243,231,.35);background:rgba(255,255,255,.1)}
+  @media (prefers-reduced-motion: reduce){
+    .pill.live .dot,.rail li.now .d,.rail li.now .d::before,.livebar .lb-dot::after{animation:none !important}
+  }
+
+  /* ---------- 설치 전 준비 ---------- */
+  .prep{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:clamp(18px,2.4vw,26px)}
+  .prep .p{
+    background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;
+    display:flex;gap:12px;align-items:flex-start;box-shadow:var(--shadow);
+  }
+  .prep .p .n{
+    flex:none;width:24px;height:24px;border-radius:8px;background:var(--tint);color:var(--accent);
+    display:grid;place-items:center;font-size:11.5px;font-weight:900;margin-top:1px;
+  }
+  .prep .p b{display:block;font-size:13.2px;font-weight:800;color:var(--ink);letter-spacing:-.01em}
+  .prep .p span{display:block;margin-top:3px;font-size:12.3px;line-height:1.7;color:var(--body)}
+  .prep-day{
+    margin-top:10px;display:grid;grid-template-columns:repeat(4,1fr);gap:0;
+    background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:var(--shadow);
+  }
+  .prep-day div{padding:12px 14px;border-left:1px solid var(--line2)}
+  .prep-day div:first-child{border-left:0}
+  .prep-day b{display:block;font-size:11.5px;font-weight:900;color:var(--accent);letter-spacing:.02em}
+  .prep-day span{display:block;margin-top:2px;font-size:11.6px;color:var(--body);line-height:1.55}
+  @media (max-width:700px){
+    .prep{grid-template-columns:1fr}
+    .prep-day{grid-template-columns:1fr 1fr}
+    .prep-day div:nth-child(3){border-left:0}
+    .prep-day div:nth-child(n+3){border-top:1px solid var(--line2)}
+  }
 
   /* ---------------- sections ---------------- */
   .sec{padding-top:clamp(34px,5vw,64px);padding-bottom:clamp(34px,5vw,64px)}
@@ -433,7 +503,7 @@
     <a href="index.html" aria-label="베오방음 홈페이지"><img class="brand" src="assets/logo-horizontal.png" alt="베오방음 BEO SOUNDPROOF"></a>
     <span class="who" id="whoTop">김민수 님 전용 <b>제작 페이지</b></span>
     <div class="top-r">
-      <span class="pill"><i class="dot" aria-hidden="true"></i><span class="tx">제작 중<span class="en"> · IN PRODUCTION</span></span></span>
+      <span class="pill live" id="pillState"><i class="dot" aria-hidden="true"></i><span class="tx">제작 중<span class="en"> · IN PRODUCTION</span></span></span>
       <a class="tel" href="tel:01030015906">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg>
         010-3001-5906
@@ -448,7 +518,7 @@
       <div class="hero-l">
         <div class="krow">
           <span class="kicker">BEO SOUNDPROOF · CARE</span>
-          <span class="stamp"><span aria-hidden="true">✓</span>FINAL SPEC · IN PRODUCTION</span>
+          <span class="stamp" id="stampState"><span aria-hidden="true">✓</span>FINAL SPEC · IN PRODUCTION</span>
         </div>
         <h1>
           <span id="heroName">김민수 님 전용</span>
@@ -468,16 +538,13 @@
             <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3 3 7.5v9L12 21l9-4.5v-9L12 3Z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/></svg></span>
             <span><b>확정 사양 3D로 보기</b><small>돌려서 확인</small></span>
           </a>
-          <a class="hlink" id="linkBp" href="blueprint.html?w=2000&amp;d=2000&amp;h=2280&amp;ds=front&amp;da=center&amp;hg=right&amp;gr=plus&amp;ws=800x800&amp;wn=right" target="_blank" rel="noopener">
-            <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3.5" y="3" width="17" height="18" rx="1.6"/><path d="M7 8h10M7 12h10M7 16h6"/></svg></span>
-            <span><b>제작 도면 크게 보기</b><small>치수·재단 기준</small></span>
-          </a>
-          <div class="hero-links-note">문자로 보낸 링크와 같은 화면입니다. 3D의 금액은 정가 기준입니다.</div>
+          <div class="hero-links-note">아래 그림에서 부스가 놓일 자리와 문 열림을 바로 확인하실 수 있습니다.</div>
         </div>
         <ul class="toc">
           <li><a href="#spec"><span class="n">01</span><b>확정 사양과 제작 단계</b><small>바뀌면 바로 반영</small></a></li>
           <li><a href="#room"><span class="n">02</span><b>내 방에 놓아 보기</b><small>문 열림 그림으로</small></a></li>
-          <li><a href="#ask"><span class="n">03</span><b>대표님께 바로 문의</b><small>계약자 확인 배지</small></a></li>
+          <li><a href="#prep"><span class="n">03</span><b>설치 전 준비사항</b><small>네 가지만</small></a></li>
+          <li><a href="#ask"><span class="n">04</span><b>대표님께 바로 문의</b><small>계약자 확인 배지</small></a></li>
         </ul>
       </div>
 
@@ -517,6 +584,12 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg>
       <span>설치일은 자재 입고 뒤 문자로 확정해 드립니다. 결제일 기준 최대 21영업일 안에 설치합니다.</span>
     </p>
+    <div class="livebar" id="livebar" role="status" aria-live="polite">
+      <span class="lb-dot" aria-hidden="true"></span>
+      <b id="liveTitle">지금 자재 재단 중입니다</b>
+      <span class="s" id="liveSub">확정 사양 그대로 제작에 들어갔습니다</span>
+      <span class="tag">LIVE</span>
+    </div>
   </section>
 
   <div class="wrap"><div class="rule"></div></div>
@@ -608,9 +681,33 @@
 
   <div class="wrap"><div class="rule"></div></div>
 
+  <section class="sec wrap" id="prep">
+    <header class="sec-head">
+      <span class="kicker">STEP 03 · BEFORE INSTALL</span>
+      <h2>설치 전, <em>이 네 가지만</em> 확인해 주세요</h2>
+      <p>당일이 매끄럽게 끝나도록 준비해 주실 것은 네 가지입니다. <b>미리 확인이 어려우면 알려 주세요</b> — 함께 맞춰 보겠습니다.</p>
+    </header>
+
+    <div class="prep">
+      <div class="p"><span class="n" aria-hidden="true">1</span><div><b>반입 경로</b><span>엘리베이터 문 폭과 내부 길이에 자재가 들어가는지, 관리사무소에 반입 신고를 미리 알려 두시면 됩니다.</span></div></div>
+      <div class="p"><span class="n" aria-hidden="true">2</span><div><b>주차</b><span>시공 차량 1대가 2~3시간 머뭅니다. 방문 차량 등록이 필요하면 미리 말씀해 주세요.</span></div></div>
+      <div class="p"><span class="n" aria-hidden="true">3</span><div><b>부스 자리</b><span>부스가 들어갈 자리 주변 가구와 집을 사방 1 m 정도 비워 주세요.</span></div></div>
+      <div class="p"><span class="n" aria-hidden="true">4</span><div><b>전원 · 인터넷</b><span>부스 벽면 가까이 220 V 콘센트 1구, 유선 랜선은 공유기에서 부스 안 장비 자리까지 닿는 길이로 준비해 주세요.</span></div></div>
+    </div>
+
+    <div class="prep-day" aria-label="시공 당일 흐름">
+      <div><b>09:00</b><span>자재 반입 · 보양</span></div>
+      <div><b>10:30</b><span>현장 설치 시작</span></div>
+      <div><b>14:00</b><span>마감 · 정리</span></div>
+      <div><b>17:00</b><span>검수 · 사용 안내</span></div>
+    </div>
+  </section>
+
+  <div class="wrap"><div class="rule"></div></div>
+
   <section class="sec wrap" id="ask">
     <header class="sec-head">
-      <span class="kicker">STEP 03 · ANY QUESTION</span>
+      <span class="kicker">STEP 04 · ANY QUESTION</span>
       <h2>궁금한 점은 <em>여기서 바로</em> 남겨 주세요</h2>
       <p>확인하시다가 걸리는 게 있으면 적어 주세요. <b>대표님이 직접 읽고</b> 답을 드립니다.</p>
     </header>
@@ -1372,6 +1469,37 @@
     return b || t || "";
   }
 
+  /* 지금 어느 단계인지 — 배송 추적처럼 한 줄로 보여 준다 (2026-12-16 대표님 지시) */
+  function daysTo(dateStr){
+    var m = String(dateStr || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (!m) return null;
+    var t = new Date();
+    var today = new Date(t.getFullYear(), t.getMonth(), t.getDate());
+    var d = new Date(+m[1], +m[2] - 1, +m[3]);
+    return Math.round((d - today) / 86400000);
+  }
+  function stageInfo(o, money, instDate){
+    var dd = daysTo(instDate);
+    if (o.status === "done"){
+      return { key:"done", now:6, pill:"설치 완료", en:"COMPLETE",
+               live:"설치가 끝났습니다", sub:"사후 관리·보증 안내를 함께 보내 드렸습니다" };
+    }
+    if (!money.deposit){
+      return { key:"wait", now:0, pill:"계약 확인 중", en:"CONFIRMING",
+               live:"계약금 확인을 기다리고 있습니다", sub:"입금이 확인되는 대로 자재 재단이 시작됩니다" };
+    }
+    if (dd !== null && dd <= 2){
+      return { key:"ship", now:4, pill:"출고·설치 준비", en:"READY TO INSTALL",
+               live:"출고·설치 준비 중입니다", sub:(instDate ? dayKr(instDate) : "일정") + " 설치 예정 · 하루 전 연락드립니다" };
+    }
+    if (dd !== null && dd <= 7){
+      return { key:"near", now:3, pill:"제작 마무리", en:"FINALIZING",
+               live:"제작 마무리 단계입니다", sub:(instDate ? dayKr(instDate) : "일정") + " 설치 예정 · 마감 전 마지막 확인을 드립니다" };
+    }
+    return { key:"make", now:2, pill:"제작 중", en:"IN PRODUCTION",
+             live:"지금 제작 중입니다", sub:"확정 사양 그대로 재단·제작이 진행되고 있습니다" };
+  }
+
   /* ---------- 화면에 채우기 ---------- */
   function specRow(dt, dd, smalls){
     return '<div class="row"><dt>' + esc(dt) + '</dt><dd><b>' + esc(dd) + '</b>'
@@ -1441,11 +1569,12 @@
     }
 
     /* 제작 단계 */
-    var stepNow = o.status === "done" ? 5 : (money.deposit ? 2 : 1);
+    var stage = stageInfo(o, money, instDate);
+    var stepNow = stage.now;
     var steps = [
       { b:"계약금 확인", s:shortKr(made) },
       { b:"최종 사양 확정", s:shortKr(made) },
-      { b:"자재 재단", s:"진행 중" },
+      { b:"자재 재단", s:(stepNow > 2 ? "완료" : "진행 중") },
       { b:"제작", s:"약 2주" },
       { b:"출고 · 설치", s:(instDate ? shortKr(instDate) : "일정 조율") },
       { b:"설치 완료", s:"보증 안내" }
@@ -1457,11 +1586,27 @@
         return '<li class="' + cls + '"><span class="d" aria-hidden="true">' + dot + '</span><b>' + esc(x.b)
           + '</b><small>' + esc(x.s) + '</small></li>';
       }).join("");
+      $("rail").style.setProperty("--done", String(Math.min(6, Math.max(0, stepNow))));
+    }
+    /* 상단 상태 배지 · 아래 LIVE 줄 — 지금 어느 단계인지 */
+    if ($("pillState")){
+      var tx = $("pillState").querySelector(".tx");
+      if (tx) tx.innerHTML = esc(stage.pill) + '<span class="en"> · ' + esc(stage.en) + '</span>';
+      $("pillState").classList.toggle("live", stage.key !== "done");
+    }
+    if ($("stampState")) $("stampState").innerHTML = '<span aria-hidden="true">✓</span>FINAL SPEC · ' + esc(stage.en);
+    if ($("liveTitle")) $("liveTitle").textContent = stage.live;
+    if ($("liveSub")) $("liveSub").textContent = stage.sub;
+    if ($("livebar")){
+      $("livebar").classList.toggle("done", stage.key === "done");
+      var tag = $("livebar").querySelector(".tag");
+      if (tag) tag.textContent = stage.key === "done" ? "완료" : "LIVE";
+      var dotEl = $("livebar").querySelector(".lb-dot");
+      if (dotEl) dotEl.style.animation = stage.key === "done" ? "none" : "";
     }
 
-    /* 3D · 도면 — 관리자 화면이 문자로 보낸 그 링크 */
+    /* 3D — 관리자 화면이 문자로 보낸 그 링크 (제작 도면은 고객 페이지에 두지 않는다) */
     if (o.link_3d && $("link3d")) $("link3d").href = o.link_3d; else if ($("link3d")) $("link3d").hidden = true;
-    if (o.link_bp && $("linkBp")) $("linkBp").href = o.link_bp; else if ($("linkBp")) $("linkBp").hidden = true;
 
     /* 계약자 확인 배지 */
     if ($("whoBadge") && o.phone_masked){

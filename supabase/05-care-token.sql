@@ -19,13 +19,12 @@ create extension if not exists pgcrypto;
 
 -- ---------------- 1. 주문별 케어 토큰 · 링크 ----------------
 -- care_phone4 : 전화번호 뒤 4자리 확인을 요구할지 (주문별 옵션, 기본 켜짐)
--- care_link_3d · care_link_bp : 관리자 화면이 문자로 보내는 그 3D·도면 링크를 그대로 저장해
---   고객 페이지가 같은 화면을 열게 합니다(고객 페이지가 링크를 새로 만들지 않음).
+-- care_link_3d : 관리자 화면이 문자로 보내는 그 3D 링크를 그대로 저장해 고객 페이지가 같은 화면을 열게 합니다.
+--   (제작 도면 링크는 고객 페이지에 두지 않습니다 — 2026-12-16 대표님 지시)
 alter table public.relocation_quotes add column if not exists care_token    text;
 alter table public.relocation_quotes add column if not exists care_token_at timestamptz;
 alter table public.relocation_quotes add column if not exists care_phone4   boolean not null default true;
 alter table public.relocation_quotes add column if not exists care_link_3d  text;
-alter table public.relocation_quotes add column if not exists care_link_bp  text;
 
 create unique index if not exists relocation_care_token_key
   on public.relocation_quotes (care_token)
@@ -144,7 +143,6 @@ begin
       'memo',           v_memo,
       'sim',            coalesce(v_sim, '{}'::jsonb),
       'link_3d',        coalesce(v_q.care_link_3d, ''),
-      'link_bp',        coalesce(v_q.care_link_bp, ''),
       'phone_checked',  coalesce(v_q.care_phone4, true)
     ),
     'inquiries', v_inq
@@ -258,7 +256,6 @@ begin
        set care_token    = coalesce(q.care_token, encode(extensions.gen_random_bytes(16), 'hex')),
            care_token_at = coalesce(q.care_token_at, now()),
            care_link_3d  = coalesce(nullif(btrim(coalesce(p_payload->>'link_3d', '')), ''), q.care_link_3d),
-           care_link_bp  = coalesce(nullif(btrim(coalesce(p_payload->>'link_bp', '')), ''), q.care_link_bp),
            updated_at    = now()
      where q.id = v_id
     returning q.care_token into v_token;
@@ -297,14 +294,13 @@ begin
              'token_at', s.care_token_at,
              'phone4', s.care_phone4,
              'has_3d', (s.care_link_3d is not null and s.care_link_3d <> ''),
-             'has_bp', (s.care_link_bp is not null and s.care_link_bp <> ''),
              'inquiries_new', s.inquiries_new,
              'inquiries_all', s.inquiries_all,
              'last_inquiry_at', s.last_inquiry_at
            )), '[]'::jsonb)
       into v_out
       from (
-        select q.id, q.care_token, q.care_token_at, q.care_phone4, q.care_link_3d, q.care_link_bp,
+        select q.id, q.care_token, q.care_token_at, q.care_phone4, q.care_link_3d,
                (select count(*) from public.care_inquiries ci
                  where ci.quote_id = q.id and ci.status = 'new') as inquiries_new,
                (select count(*) from public.care_inquiries ci2
