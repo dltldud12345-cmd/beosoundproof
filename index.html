@@ -2041,6 +2041,18 @@ body.cg-locked{overflow:hidden}
     .mcert-foot{grid-template-columns:minmax(0,1fr)}
     .mcert-cta{justify-content:flex-start;justify-self:start}
   }
+  /* 2열로 떨어지는 폭(아이패드 세로 등)에서는 마지막 카드가 혼자 남지 않게 가로로 펼칩니다 */
+  @media (min-width:561px) and (max-width:877px){
+    .mcert-card:last-child:nth-child(odd){
+      grid-column:1/-1;display:grid;align-content:start;
+      grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);column-gap:clamp(18px,3vw,34px);
+      grid-template-areas:"kick list" "head list" "desc list" "btn list"}
+    .mcert-card:last-child:nth-child(odd) .mcert-kicker{grid-area:kick}
+    .mcert-card:last-child:nth-child(odd) h3{grid-area:head}
+    .mcert-card:last-child:nth-child(odd) .mcert-desc{grid-area:desc}
+    .mcert-card:last-child:nth-child(odd) .mcert-list{grid-area:list;margin-top:0;align-self:start}
+    .mcert-card:last-child:nth-child(odd) .mcert-doc{grid-area:btn;margin-top:16px}
+  }
   @media (max-width:560px){
     .mcert-card{padding:20px 18px}
     .mcert-card h3{font-size:17.5px}
