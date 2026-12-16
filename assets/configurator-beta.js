@@ -10825,7 +10825,7 @@ function labSectionHTML(){
           </div>
         </div>
 
-        <div class="lab-room" id="labRoom" hidden>
+        <div class="lab-room" id="labRoom">
           <div class="lab-room-h">
             <div class="lab-key-h"><b>내 방 크기</b><span>바닥 경계선 · 문 열림 여유</span></div>
             <button type="button" class="lab-sw" id="roomToggle" role="switch" aria-checked="false" aria-label="내 방 크기 표시">
@@ -11090,44 +11090,6 @@ function roomToggle(on){
   } else {
     invalidate(2);
   }
-}
-
-/* ---- 상담 전용 링크 (?rw=3000&rd=3400) ----
-   2026-12-16 대표님 지시: 일반 고객에게는 '내 방 크기' UI를 노출하지 않고,
-   상담원이 방 치수를 실어 보낸 링크로 들어온 경우에만 바닥 경계선과 여유 판정을 보여 줍니다.
-   파라미터가 없으면 카드 자체를 숨겨 기능의 흔적을 남기지 않습니다. */
-function roomConsultParams(){
-  const q = new URLSearchParams(location.search);
-  const dim = v => {
-    const n = parseInt(v, 10);
-    return (Number.isFinite(n) && n >= 1000 && n <= 10000) ? n : null;
-  };
-  const w = dim(q.get('rw')), d = dim(q.get('rd'));
-  return (w && d) ? { w: w, d: d } : null;
-}
-
-function roomApplyConsult(){
-  const card = $('#labRoom');
-  const p = roomConsultParams();
-  if (!p){
-    if (card) card.hidden = true;
-    roomCheck.on = false;
-    return false;
-  }
-  roomCheck.w = p.w;
-  roomCheck.d = p.d;
-  roomCheck.on = true;
-  if (card){
-    card.hidden = false;
-    card.dataset.consult = '1';
-    const sub = card.querySelector('.lab-key-h span');
-    if (sub) sub.textContent = '상담 전용 · 링크에 담긴 방 치수';
-    const sec = card.closest('.xsec');
-    if (sec && !sec.classList.contains('open')) xsecSet(sec, true, true);
-  }
-  roomSyncUI();
-  roomRenderCard();
-  return true;
 }
 
 function roomSetSize(w, d){
@@ -11873,7 +11835,6 @@ async function start(){
       applyQueryParams();
       buildPanel();
       syncUI();
-      roomApplyConsult();
       initActions();
       initControls();
       setTimeout(syncCtaLinks, 0);
@@ -11901,9 +11862,6 @@ async function start(){
   initControls();
   initLabUI();
   initUnifiedUI();
-  /* 상담 전용 링크(?rw=&rd=)일 때만 '내 방 크기' 카드를 켭니다.
-     initLabUI 가 모든 접이식 섹션을 접으므로 그 뒤에 적용해야 카드가 보입니다. */
-  roomApplyConsult();
   onResize();
   stageMsg('부스를 세우고 있습니다');
   await nextPaint();
