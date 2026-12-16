@@ -531,7 +531,8 @@
   function parseMemo(raw){
     var lines = String(raw || "").split(/\r?\n/);
     var out = { stage:"", install:"", delay:"", money:"", pay:"", sim:null, simUrl:"", bpUrl:"", category:"", note:"",
-                agree:null, care:{ 1:"", 2:"", 3:"" }, rest:[] };
+                agree:null, care:{ 1:"", 2:"", 3:"" }, rest:[],
+                offerUrl:"", offerVoucher:"", offerEst:"" };   /* 🎁 offer-beta 제안 링크로 접수된 건(2026-12-16) */
     lines.forEach(function(line){
       var t = line.trim();
       if (t.indexOf("[구분]") === 0) out.category = t.replace("[구분]", "").trim();
@@ -551,6 +552,9 @@
       else if (t.indexOf("[동의]") === 0){
         try { out.agree = JSON.parse(t.replace("[동의]", "").trim()); } catch(e){ out.agree = { raw: t.replace("[동의]", "").trim() }; }
       }
+      else if (t.indexOf("[제안 링크]") === 0) out.offerUrl = t.replace("[제안 링크]", "").trim();
+      else if (t.indexOf("[제안 바우처]") === 0) out.offerVoucher = t.replace("[제안 바우처]", "").trim();
+      else if (t.indexOf("[제안 견적]") === 0) out.offerEst = t.replace("[제안 견적]", "").trim();
       else out.rest.push(line);
     });
     out.note = out.rest.join("\n").trim();
@@ -1450,6 +1454,13 @@
           var pm = a ? (a.pm === "card" ? "카드·할부" : "계좌입금") : "";
           return '<div class="c-now apxrow"><span class="lab">✅ 대표 승인</span><b>' + esc(txt) + '</b>'
             + (pm ? '<span class="pm">' + esc(pm) + '</span>' : '') + '</div>';
+        })()
+      + (function(){
+          var pm2 = parseMemo(q.memo);
+          if (!pm2.offerEst && !pm2.offerVoucher && !pm2.offerUrl) return "";
+          var txt = [pm2.offerEst, pm2.offerVoucher].filter(Boolean).join(" · ");
+          return '<div class="c-now apxrow"><span class="lab">🎁 제안 견적</span><b>' + esc(txt || "제안 링크로 접수")
+            + '</b>' + (pm2.offerUrl ? '<a class="pm" href="' + esc(pm2.offerUrl) + '" target="_blank" rel="noopener">링크</a>' : '') + '</div>';
         })()
       + careRowHtml(q)
       + '<dl class="c-info">'

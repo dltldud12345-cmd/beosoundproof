@@ -1463,6 +1463,70 @@
     .qs-name{font-size:15.5px}
     .qs-phone{font-size:11.5px;padding:3px 8px}
   }
+
+  /* ---------- 🎁 맞춤 견적 링크 생성기 (offer-beta) ---------- */
+  #og-modal{z-index:97}
+  .og-sheet{
+    width:min(620px,96vw);max-height:92dvh;overflow:auto;overflow-x:hidden;background:#fff;border-radius:18px;
+    box-shadow:0 24px 60px -24px rgba(16,19,21,.45);display:grid;
+  }
+  .og-h{
+    position:sticky;top:0;z-index:2;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;
+    padding:16px 18px 13px;background:#fff;border-bottom:1px solid var(--line);
+  }
+  .og-h b{display:block;font-size:15.5px;font-weight:800;letter-spacing:-.02em;color:var(--ink)}
+  .og-h small{display:block;margin-top:3px;font-size:11.5px;font-weight:600;color:var(--muted);line-height:1.5}
+  .og-body{padding:14px 18px 18px;display:grid;gap:12px}
+  .og-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .og-grid label{display:grid;gap:4px;font-size:11px;font-weight:800;letter-spacing:.02em;color:var(--muted)}
+  .og-grid label.wide{grid-column:span 3}
+  .og-grid input,.og-grid select{
+    height:40px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:#fff;
+    font-size:13.5px;font-weight:700;font-family:inherit;color:var(--ink);min-width:0;
+  }
+  .og-grid input:focus,.og-grid select:focus{outline:2px solid rgba(31,122,105,.45);outline-offset:-1px}
+  .og-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .og-chips span{font-size:11px;font-weight:800;color:var(--muted);margin-right:2px}
+  .og-chips button{
+    height:32px;padding:0 11px;border:1px solid var(--line);border-radius:999px;background:#fff;
+    font-size:12px;font-weight:800;color:var(--ink2);cursor:pointer;
+  }
+  .og-chips button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+  .og-sum{
+    margin:0;display:flex;flex-wrap:wrap;gap:6px 14px;padding:11px 13px;border-radius:12px;
+    background:#FFFCF5;border:1px solid #EADFC8;font-size:12.5px;font-weight:700;color:var(--ink2);line-height:1.5;
+  }
+  .og-sum b{font-weight:800;color:var(--ink)}
+  .og-sum .fin{color:#1E7566;font-weight:800;font-size:14px}
+  .og-sum .exp{color:#B4451F;font-weight:800}
+  .og-url{display:flex;gap:6px}
+  .og-url input{
+    flex:1;min-width:0;height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;
+    background:#FAF9F6;font-size:12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink2);
+  }
+  .og-btn{
+    height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:#fff;
+    font-size:12.5px;font-weight:800;color:var(--ink);cursor:pointer;white-space:nowrap;font-family:inherit;
+  }
+  .og-btn.ink{background:var(--ink);border-color:var(--ink);color:#fff}
+  .og-btn.ink:hover{background:#222A2E}
+  .og-msg{display:grid;gap:6px}
+  .og-msg > label{font-size:11px;font-weight:800;letter-spacing:.02em;color:var(--muted)}
+  .og-msg textarea{
+    width:100%;min-height:106px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;
+    background:#fff;font-family:inherit;font-size:12.5px;line-height:1.62;color:var(--ink2);resize:vertical;
+  }
+  .og-msg-btns{display:flex;flex-wrap:wrap;gap:6px}
+  .og-note{margin:0;font-size:11px;line-height:1.6;color:var(--muted)}
+  @media (max-width:560px){
+    .og-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .og-grid label.wide{grid-column:span 2}
+    .og-body{padding:13px 14px 16px}
+    /* 폰에서는 링크 칸과 버튼을 두 줄로 — 시트 밖으로 밀리지 않게 */
+    .og-url{flex-wrap:wrap}
+    .og-url input{flex:1 1 100%}
+    .og-url .og-btn{flex:1 1 auto}
+  }
 </style>
 </head>
 <body>
@@ -1683,6 +1747,61 @@
       <textarea id="ed-note" rows="3" style="border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;font-family:inherit"></textarea>
     </label>
     <button type="button" class="abtn solid" id="edit-save" style="width:100%;padding:12px;font-size:14px">💾 수정 내용 저장 (계약서·일정 자동 반영)</button>
+  </div>
+</div>
+
+<div class="lb" id="og-modal" hidden style="z-index:97">
+  <div class="og-sheet" role="dialog" aria-modal="true" aria-labelledby="og-title">
+    <div class="og-h">
+      <div>
+        <b id="og-title">🎁 맞춤 견적 링크</b>
+        <small>offer-beta.html · 고객에게 보내는 개인 견적 링크를 1초에 복사합니다. 링크를 받은 고객은 이 사양·바우처 그대로 보고 상담 신청(quote.html)이나 계약금 결제(checkout-beta.html)로 이어집니다.</small>
+      </div>
+      <button type="button" class="tbtn" id="og-close">닫기</button>
+    </div>
+    <div class="og-body">
+      <div class="og-grid">
+        <label>등급
+          <select id="og-grade">
+            <option value="value">슈퍼싱글</option>
+            <option value="standard">슈퍼싱글 플러스</option>
+            <option value="premium" selected>더블</option>
+          </select>
+        </label>
+        <label>가로(mm)<input id="og-w" type="number" step="50" min="1500" max="4000" value="3000" inputmode="numeric"></label>
+        <label>세로(mm)<input id="og-d" type="number" step="50" min="1500" max="4000" value="4000" inputmode="numeric"></label>
+        <label>높이(mm)<input id="og-h" type="number" step="10" min="2000" max="4000" value="2280" inputmode="numeric"></label>
+        <label>용도<input id="og-use" type="text" maxlength="14" placeholder="보컬"></label>
+        <label>고객명<input id="og-name" type="text" maxlength="10" placeholder="홍길동"></label>
+        <label>바우처(원)<input id="og-voucher" type="number" step="10000" min="0" max="200000" value="100000" inputmode="numeric"></label>
+        <label>발급 월<input id="og-vm" type="month"></label>
+        <label>바우처 이름(선택)<input id="og-vname" type="text" maxlength="30" placeholder="12월 맞춤 상담 바우처"></label>
+        <label class="wide">메모(선택 · 링크에 싣지 않고 문자 문구에만)<input id="og-memo" type="text" maxlength="60" placeholder="예: 이번 주 안에 실측 가능"></label>
+      </div>
+      <div class="og-chips" id="og-vchips">
+        <span>바우처</span>
+        <button type="button" data-ogv="0">미적용</button>
+        <button type="button" data-ogv="50000">5만</button>
+        <button type="button" data-ogv="100000" aria-pressed="true">10만</button>
+        <button type="button" data-ogv="150000">15만</button>
+        <button type="button" data-ogv="200000">20만</button>
+      </div>
+      <p class="og-sum" id="og-sum">—</p>
+      <div class="og-url">
+        <input id="og-url" type="text" readonly aria-label="생성된 맞춤 견적 링크">
+        <button type="button" class="og-btn ink" id="og-copy">링크 복사</button>
+        <button type="button" class="og-btn" id="og-open">열어 보기</button>
+      </div>
+      <div class="og-msg">
+        <label for="og-text">보낼 문자 문구</label>
+        <textarea id="og-text" rows="4" readonly></textarea>
+        <div class="og-msg-btns">
+          <button type="button" class="og-btn ink" id="og-textcopy">문구 복사</button>
+          <button type="button" class="og-btn" id="og-sms">문자 앱으로 열기</button>
+        </div>
+      </div>
+      <p class="og-note">금액은 <b>assets/ps-pricing.js</b> 한 곳에서 계산합니다(3D·관리자·고객 링크가 같은 값). 발급 월을 넣으면 그 달 바우처 이름·기한이 링크에 박혀, 보낸 달이 지나도 금액이 조용히 바뀌지 않습니다.</p>
+    </div>
   </div>
 </div>
 
@@ -3033,6 +3152,7 @@
     var delay = "";                          /* [일정변경] — 마지막 일정 연기(전 → 후 · 사유) */
     var agree = null;                        /* [동의] — 접수 시 동의 시각·약관 버전(2026-12-10) */
     var parking = "";                        /* [주차/하차] — 지하주차장 유무(2026-12-11) */
+    var offerUrl = "", offerVoucher = "", offerEst = "";   /* 🎁 offer-beta 제안 링크로 접수된 건(2026-12-16) */
     lines.forEach(function(line){
       var t = line.trim();
       if (t.indexOf("[구분]") === 0) category = t.replace("[구분]", "").trim();
@@ -3065,12 +3185,16 @@
         try { agree = JSON.parse(t.replace("[동의]", "").trim()); } catch (e) { agree = { raw: t.replace("[동의]", "").trim() }; }
       }
       else if (t.indexOf("[주차/하차]") === 0) parking = t.replace("[주차/하차]", "").trim();
+      else if (t.indexOf("[제안 링크]") === 0) offerUrl = t.replace("[제안 링크]", "").trim();
+      else if (t.indexOf("[제안 바우처]") === 0) offerVoucher = t.replace("[제안 바우처]", "").trim();
+      else if (t.indexOf("[제안 견적]") === 0) offerEst = t.replace("[제안 견적]", "").trim();
       else rest.push(line);
     });
     return { listingUrl: listingUrl, aircon: aircon, pay: pay, stage: stage, install: install, money: money,
              dayCost: dayCost, expense: expense, fuelTag: fuelTag, promo: promo, category: category,
              prod: prod, site: site, door: door, settle: settle,
              care: care, est: est, delay: delay, agree: agree, parking: parking,
+             offerUrl: offerUrl, offerVoucher: offerVoucher, offerEst: offerEst,
              sim: sim, simUrl: simUrl, bpUrl: bpUrl, note: rest.join("\n").trim() };
   }
   /* 주차·하차 → { key, label, ground }. 지상 하차(지하 없음)면 ground = true → 우천 경고 대상 */
@@ -6447,6 +6571,7 @@ function openContractModal(q){
       + '    <button type="button" class="search-clear' + (state.query ? ' show' : '') + '" id="q-clear" aria-label="지우기">×</button>'
       + '  </div>'
       + '  <button type="button" class="calc-open" id="qdoc-new">📄 새 견적서·계약서</button>'
+      + '  <button type="button" class="calc-open" id="offer-new">🎁 제안 링크</button>'
       + '  <button type="button" class="calc-open" id="calc-open">🧮 단가 계산</button>'
       + '</div>'
       + '<div class="grid">' + cardsHtml + '</div>';
@@ -6542,6 +6667,18 @@ function openContractModal(q){
         + '  <div class="sim-grid">' + badges.map(function(b){
             return '<div class="sim-item"><span>' + esc(b[0]) + '</span><b>' + esc(b[1]) + '</b></div>';
           }).join("") + '</div>'
+        + '</div>'
+      : '';
+
+    var offerHtml = (pm.offerUrl || pm.offerEst || pm.offerVoucher)
+      ? '<div class="sim-box">'
+        + '  <div class="sim-h"><b>🎁 제안 링크로 본 견적</b><span>' + esc(pm.offerVoucher || "바우처 미적용") + '</span></div>'
+        + (pm.offerEst ? '  <div class="sim-grid"><div class="sim-item" style="grid-column:1 / -1"><span>제안 견적</span><b style="font-weight:800">' + esc(pm.offerEst) + '</b></div></div>' : '')
+        + (pm.offerUrl
+            ? '  <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:11.5px;font-weight:700">'
+              + '<a href="' + esc(pm.offerUrl) + '" target="_blank" rel="noopener" style="color:#1F7A69;text-decoration:underline">고객이 받은 링크 열기</a>'
+              + '<span style="color:var(--muted)">· 링크를 다시 보내려면 아래 🎁 제안 링크</span></div>'
+            : '')
         + '</div>'
       : '';
 
@@ -6688,6 +6825,10 @@ function openContractModal(q){
       + '      <span class="prod-tag" data-prod-tag="' + esc(q.id) + '"' + (isNewTab && prodNow ? '' : ' hidden') + '>' + esc(prodText(prodNow)) + '</span>'
       + (catNow && catNow !== "신규" ? '      <span class="cat-tag" data-cat="' + esc(catNow) + '">' + esc(catNow) + '</span>' : '')
       + (promoOn ? '      <span class="promo-tag">📣 홍보 소재</span>' : '')
+      /* 🎁 맞춤 견적 링크로 접수된 건 — 접힌 카드에서도 한눈에 (마우스를 올리면 바우처 조건) */
+      + ((pm.offerUrl || pm.offerVoucher)
+          ? '      <span title="' + esc(pm.offerVoucher || "제안 링크로 접수") + '" style="height:22px;display:inline-flex;align-items:center;gap:4px;padding:0 8px;border-radius:999px;background:#FFF6E2;border:1px solid #E7D3A6;color:#8A6A1F;font-size:11px;font-weight:800;white-space:nowrap">🎁 제안 링크</span>'
+          : '')
       + '    </div>'
       + '    <button type="button" class="pay-chip qs-edit" data-qedit="' + esc(q.id) + '">✏️ 수정</button>'
       + '  </div>'
@@ -6712,6 +6853,7 @@ function openContractModal(q){
       + routeHtml
       + wxHtml
       + simHtml
+      + offerHtml
       + instHtml
       + instDelayHtml
       + moneyHtml
@@ -6727,6 +6869,7 @@ function openContractModal(q){
       + (isNewTab ? '    <a class="abtn" href="configurator.html?' + simQ + '" target="_blank" rel="noopener">🎨 시뮬레이터</a>' : '')
       + (isNewTab ? '    <a class="abtn" href="' + esc(blueprintUrlFor(q)) + '" target="_blank" rel="noopener">📐 이 치수로 도면 열기</a>' : '')
       + (isNewTab ? '    <button type="button" class="abtn" data-qcalc="' + esc(q.id) + '">🧮 단가 계산</button>' : '')
+      + (isNewTab ? '    <button type="button" class="abtn" data-qoffer="' + esc(q.id) + '">🎁 제안 링크</button>' : '')
       + (isNewTab ? '    <a class="abtn carelink" href="care-admin.html?id=' + encodeURIComponent(q.id) + '&v=20261210a">🛡️ 고객 케어</a>' : '')   /* 고객 케어는 신규설치 전용 — 이전설치 카드에는 두지 않는다(2026-12-10 대표 지시) */
       + '    <button type="button" class="abtn" data-qquote="' + esc(q.id) + '">📝 간단 견적 복사</button>'
       + '    <button type="button" class="abtn" data-qconfirm="' + esc(q.id) + '">📗 예약 확정 복사</button>'
@@ -6858,6 +7001,10 @@ function openContractModal(q){
       + '  <a class="hub-card" href="quote.html" target="_blank" rel="noopener">'
       + '    <div class="hub-ico">🏗️</div><div class="hub-t">신규부스 고객 접수폼</div>'
       + '    <div class="hub-d">고객에게 링크 전달용 (접수 시 신규설치 탭에 표시)</div>'
+      + '  </a>'
+      + '  <a class="hub-card" href="offer-beta.html?admin=1" target="_blank" rel="noopener">'
+      + '    <div class="hub-ico">🎁</div><div class="hub-t">맞춤 견적 제안 링크</div>'
+      + '    <div class="hub-d">치수·등급·바우처를 넣어 고객에게 보낼 개인 견적 링크 만들기</div>'
       + '  </a>'
       + '  <a class="hub-card" href="https://smartstore.naver.com/beosoundproof" target="_blank" rel="noopener">'
       + '    <div class="hub-ico">🛒</div><div class="hub-t">네이버 스마트스토어</div>'
@@ -7187,6 +7334,16 @@ function openContractModal(q){
     });
     var qdocNew = document.getElementById("qdoc-new");
     if (qdocNew) qdocNew.addEventListener("click", function(){ qiOpen("", "", state.nav === "newbooth" ? "신규설치" : "이전설치"); });
+    /* 🎁 맞춤 견적 링크 — 툴바(빈 값) · 신규설치 카드(그 고객 사양으로 채워서) */
+    var offerNew = document.getElementById("offer-new");
+    if (offerNew) offerNew.addEventListener("click", function(){ ogOpen(null); });
+    Array.prototype.forEach.call(app.querySelectorAll("[data-qoffer]"), function(b){
+      b.addEventListener("click", function(){
+        var id = b.getAttribute("data-qoffer");
+        var q = state.quotes.filter(function(x){ return String(x.id) === String(id); })[0];
+        ogOpen(q || null);
+      });
+    });
     Array.prototype.forEach.call(app.querySelectorAll("[data-qdoc]"), function(b){
       b.addEventListener("click", function(){ qiOpen(b.getAttribute("data-qdoc")); });
     });
@@ -11808,8 +11965,192 @@ function qiPreviewModal(cv, name, title, shareMsg){
     if (n > 0 && n < 1000) return Math.round(n * 10000);
     return Math.round(n);
   }
+  /* ============================================================
+     🎁 맞춤 견적 링크 생성기 (offer-beta.html)
+     · 대표·팀원이 고객에게 보낼 개인 견적 링크를 1초에 복사한다
+     · 금액은 PSE(assets/ps-pricing.js) 한 곳에서 계산 — 고객 링크·3D·이 화면이 같은 값
+     · 신규설치 카드의 🎁 제안 링크는 그 고객 이름·치수·등급으로 미리 채운다
+     ============================================================ */
+  var OG_MAXV = 200000;
+  var OG_LABEL = { value: "슈퍼싱글", standard: "슈퍼싱글 플러스", premium: "더블" };
+  var OG_TIER = { value: "ss", standard: "ssp", premium: "db" };
+  var OG_BY_TIER = { ss: "value", single: "value", ssp: "standard", plus: "standard", db: "premium", double: "premium" };
+  var ogLastMsg = "";
+
+  function ogPad(n){ return String(n).padStart(2, "0"); }
+  function ogToday(){ var d = new Date(); return d.getFullYear() + "-" + ogPad(d.getMonth() + 1); }
+  function ogWon(n){ return Number(n || 0).toLocaleString("ko-KR"); }
+  function ogBaseUrl(){
+    var dir = location.pathname.replace(/[^/]*$/, "");
+    return /^https?:/.test(location.protocol) ? (location.origin + dir + "offer-beta.html")
+                                              : "https://beosoundproof.com/offer-beta.html";
+  }
+  function ogVal(id){ var el = document.getElementById(id); return el ? String(el.value || "").trim() : ""; }
+  function ogNumOf(id, dflt){
+    var n = Number(ogVal(id).replace(/[^0-9.]/g, ""));
+    return (isFinite(n) && n > 0) ? n : dflt;
+  }
+  function ogDim(v, min){ return PSE.snapDim(Math.max(min || 1500, Number(v) || min || 1500), min || 1500); }
+
+  /* 접수 카드 → 생성기 기본값 (이름·치수·등급·용도) */
+  function ogPrefillOfQuote(q){
+    var out = { name: "", w: 3000, d: 4000, h: 2280, grade: "premium", use: "" };
+    if (!q) return out;
+    var e = effectiveQuote(q);
+    var pm = parseMemo(e.memo);
+    var sim = pm.sim || {};
+    out.name = e.customer_name || "";
+    out.w = Number(e.width_mm || sim.w || 0) || out.w;
+    out.d = Number(e.depth_mm || sim.d || 0) || out.d;
+    out.h = Number(e.height_mm || sim.h || 0) || 2280;
+    var brand = String(e.brand || "").replace(/^\[신규부스\]\s*/, "") || String(e.booth_type || "");
+    var memoGrade = memoField(e, "등급");
+    var key = OG_BY_TIER[String(sim.model || "").toLowerCase()] || "";
+    if (!key) {
+      if (/더블|double|db/.test(brand) || /더블/.test(memoGrade)) key = "premium";
+      else if (/플러스|plus|ssp/.test(brand) || /플러스/.test(memoGrade)) key = "standard";
+      else if (/싱글|single|슈퍼싱글/.test(brand + memoGrade)) key = "value";
+    }
+    out.grade = key || "premium";
+    return out;
+  }
+
+  function ogOpen(q){
+    if (!document.getElementById("og-modal")) return;
+    var pre = ogPrefillOfQuote(q);
+    document.getElementById("og-grade").value = pre.grade;
+    document.getElementById("og-w").value = pre.w;
+    document.getElementById("og-d").value = pre.d;
+    document.getElementById("og-h").value = pre.h;
+    document.getElementById("og-name").value = pre.name;
+    document.getElementById("og-use").value = pre.use;
+    document.getElementById("og-voucher").value = OG_MAXV ? 100000 : 0;
+    document.getElementById("og-vm").value = ogToday();
+    document.getElementById("og-vname").value = "";
+    document.getElementById("og-memo").value = "";
+    var m = document.getElementById("og-modal");
+    m.hidden = false;
+    document.body.style.overflow = "hidden";
+    ogSyncChips();
+    ogRender();
+    var first = document.getElementById("og-w");
+    if (first) first.focus({ preventScroll: true });
+  }
+  function ogClose(){
+    var m = document.getElementById("og-modal");
+    if (m) m.hidden = true;
+    document.body.style.overflow = "";
+  }
+  function ogSyncChips(){
+    var v = Math.min(OG_MAXV, Math.max(0, Math.round(ogNumOf("og-voucher", 0) / 1000) * 1000));
+    Array.prototype.forEach.call(document.querySelectorAll("#og-vchips [data-ogv]"), function(b){
+      b.setAttribute("aria-pressed", String(Number(b.getAttribute("data-ogv")) === v));
+    });
+  }
+  /* 생성기 현재 값 → {p, url, msg} */
+  function ogBuild(){
+    var grade = ogVal("og-grade") || "premium";
+    var w = ogDim(ogNumOf("og-w", 3000), 1500);
+    var d = ogDim(ogNumOf("og-d", 4000), 1500);
+    var hRaw = ogNumOf("og-h", 2280);
+    var h = Math.min(4000, Math.max(2000, Math.round(hRaw / 10) * 10));
+    var use = ogVal("og-use").slice(0, 14);
+    var nm = ogVal("og-name").slice(0, 10);
+    var v = Math.min(OG_MAXV, Math.max(0, Math.round(ogNumOf("og-voucher", 0) / 1000) * 1000));
+    var vm = ogVal("og-vm");
+    if (!/^\d{4}-\d{1,2}$/.test(vm)) vm = ogToday();
+    var vmM = Number(vm.split("-")[1]) || (new Date().getMonth() + 1);
+    var vmY = Number(vm.split("-")[0]) || new Date().getFullYear();
+    var until = vmM + "월 " + new Date(vmY, vmM, 0).getDate() + "일";
+    var vname = ogVal("og-vname").slice(0, 30);
+    var memo = ogVal("og-memo").slice(0, 60);
+
+    var u = ogBaseUrl() + "?";
+    var qs = ["w=" + w, "d=" + d, "grade=" + grade];
+    if (h !== 2280) qs.push("h=" + h);
+    if (use) qs.push("use=" + encodeURIComponent(use));
+    if (nm) qs.push("name=" + encodeURIComponent(nm));
+    qs.push("voucher=" + v);
+    if (v > 0) qs.push("vm=" + vmY + "-" + ogPad(vmM));
+    if (vname) qs.push("vname=" + encodeURIComponent(vname));
+    var url = u + qs.join("&");
+
+    var pp = PSE.parts(grade, w, d, h);
+    var final = Math.max(0, pp.total - v);
+    var vLabel = vname || (vmM + "월 맞춤 상담 바우처");
+
+    var msg = "[베오방음] " + (nm ? nm + "님, " : "") + "문의하신 " + ogWon(w) + "×" + ogWon(d) + "mm 기준으로 견적 링크 보내드립니다.\n"
+      + "· " + OG_LABEL[grade] + " 기준 " + ogWon(final) + "원"
+      + (v > 0 ? " (" + vLabel + " " + ogWon(v) + "원 적용 · " + until + "까지)" : " (부가세 포함 · 바우처 미적용)") + "\n"
+      + "· 세 가지 안·3D·도면이 한 번에 열리고, 링크에서 바로 상담 신청하실 수 있습니다.\n"
+      + url + "\n"
+      + (memo ? "· " + memo + "\n" : "")
+      + "급하시면 010-3001-5906으로 전화 주셔도 됩니다.";
+
+    return { grade: grade, w: w, d: d, h: h, use: use, nm: nm, v: v, vmM: vmM, until: until,
+             vLabel: vLabel, total: pp.total, final: final, clamped: !!(pp.wClamped || pp.dClamped),
+             url: url, msg: msg, memo: memo };
+  }
+  function ogRender(){
+    if (!document.getElementById("og-url")) return;
+    var b = ogBuild();
+    document.getElementById("og-url").value = b.url;
+    ogLastMsg = b.msg;
+    document.getElementById("og-text").value = b.msg;
+
+    var bits = [];
+    bits.push("<span>" + esc(OG_LABEL[b.grade]) + " <b>" + ogWon(b.w) + " × " + ogWon(b.d) + " × " + ogWon(b.h) + "mm</b></span>");
+    if (b.use) bits.push("<span>용도 <b>" + esc(b.use) + "</b></span>");
+    bits.push("<span>정가 <b>" + ogWon(b.total) + "원</b></span>");
+    if (b.v > 0) bits.push("<span>" + esc(b.vLabel) + " <b>− " + ogWon(b.v) + "원</b> · " + esc(b.until) + "까지</span>");
+    bits.push("<span class='fin'>혜택가 " + ogWon(b.final) + "원</span>");
+    if (b.vmM !== (new Date().getMonth() + 1)) bits.push("<span class='exp'>발급 월 바우처 — 기한 지나면 링크는 정가로 열립니다</span>");
+    if (b.clamped) bits.push("<span class='exp'>선택한 등급의 최소 규격보다 작아 최소 규격으로 계산했습니다</span>");
+    document.getElementById("og-sum").innerHTML = bits.join("");
+    ogSyncChips();
+  }
+
+  function bindOfferGen(){
+    var modal = document.getElementById("og-modal");
+    if (!modal) return;
+    ["og-grade", "og-w", "og-d", "og-h", "og-use", "og-name", "og-voucher", "og-vm", "og-vname", "og-memo"].forEach(function(id){
+      var el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener("input", ogRender);
+      el.addEventListener("change", ogRender);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("#og-vchips [data-ogv]"), function(b){
+      b.addEventListener("click", function(){
+        document.getElementById("og-voucher").value = b.getAttribute("data-ogv");
+        ogRender();
+      });
+    });
+    var close = document.getElementById("og-close");
+    if (close) close.addEventListener("click", ogClose);
+    modal.addEventListener("click", function(e){ if (e.target === modal) ogClose(); });
+    document.addEventListener("keydown", function(e){ if (e.key === "Escape" && !modal.hidden) ogClose(); });
+    var copy = document.getElementById("og-copy");
+    if (copy) copy.addEventListener("click", function(){
+      copyText(document.getElementById("og-url").value, "🎁 맞춤 견적 링크 복사 완료 — 그대로 붙여 넣어 보내세요");
+    });
+    var tcopy = document.getElementById("og-textcopy");
+    if (tcopy) tcopy.addEventListener("click", function(){
+      copyText(ogLastMsg, "문자 문구 복사 완료 — 문자·카톡에 그대로 붙여 넣으세요");
+    });
+    var open = document.getElementById("og-open");
+    if (open) open.addEventListener("click", function(){
+      window.open(document.getElementById("og-url").value, "_blank", "noopener");
+    });
+    var sms = document.getElementById("og-sms");
+    if (sms) sms.addEventListener("click", function(){
+      var b = ogBuild();
+      window.location.href = "sms:?&body=" + encodeURIComponent(b.msg);
+    });
+  }
+
   bindApproval();
   bindPasteParsers();
+  bindOfferGen();
 
   state.adminKey = loadSavedKey();
   if (!state.adminKey) renderLogin();

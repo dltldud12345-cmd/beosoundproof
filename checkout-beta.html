@@ -492,7 +492,7 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 21 7.4v9.2L12 21.2 3 16.6V7.4Z"/><path d="M3 7.4l9 4.6 9-4.6M12 12v9.2"/></svg>
               <span id="p3dPhTx">3D 미리보기</span>
             </div>
-            <span class="p3d-badge"><i aria-hidden="true"></i>3D에서 맞춘 구성</span>
+            <span class="p3d-badge"><i aria-hidden="true"></i><span id="p3dBadgeTx">3D에서 맞춘 구성</span></span>
           </div>
           <div class="p3d-body">
             <div class="p3d-top"><b id="p3dName">슈퍼싱글</b><span id="p3dDim">1,500 × 1,800 × 2,280mm</span></div>
@@ -948,18 +948,33 @@
   function readFrom3d(){
     var q;
     try { q = new URLSearchParams(location.search); } catch(e){ q = null; }
-    var byQuery = !!(q && q.get("from") === "3d");
+    var fromQ = q ? String(q.get("from") || "") : "";
+    var byQuery = fromQ === "3d" || fromQ === "offer";   /* offer = 맞춤 견적 제안(offer-beta) */
     var data = null;
-    try {
-      var raw = sessionStorage.getItem(CHECKOUT_KEY);
-      if (raw){
-        var parsed = JSON.parse(raw);
-        if (parsed && parsed.ts && (Date.now() - parsed.ts) < 1000 * 60 * 180) data = parsed;
-      }
-    } catch(e){ data = null; }
+    /* 제안 링크(from=offer)는 주소에 담긴 사양만 쓴다 —
+       이 기기에 남아 있던 다른 3D 구성(썸네일·옵션 칩)이 섞이지 않게 */
+    if (fromQ !== "offer") {
+      try {
+        var raw = sessionStorage.getItem(CHECKOUT_KEY);
+        if (raw){
+          var parsed = JSON.parse(raw);
+          if (parsed && parsed.ts && (Date.now() - parsed.ts) < 1000 * 60 * 180) data = parsed;
+        }
+      } catch(e){ data = null; }
+    }
     if (!byQuery && !data) return null;
-    if (!data) data = { v: 1, from: "3d" };
+    if (!data) data = { v: 1, from: fromQ || "3d" };
     if (q && byQuery){
+      if (fromQ === "offer") {
+        /* 제안 링크에서 온 경우 — 출처·돌아갈 곳·성함·바우처를 함께 받는다 */
+        data.from = "offer";
+        var backQ = String(q.get("back") || "").trim();
+        if (/^https?:\/\//.test(backQ)) data.backUrl = backQ;
+        var nmQ = String(q.get("name") || "").trim().slice(0, 30);
+        if (nmQ) data.custName = nmQ;
+        var vq = Number(q.get("voucher"));
+        if (vq > 0) data.voucher = vq;
+      }
       var t = q.get("tier");
       if (t && TIERS[t]) data.tier = t;
       var w = Number(q.get("w")), d = Number(q.get("d")), h = Number(q.get("h"));
@@ -981,6 +996,21 @@
     if (!d) return;
     document.body.classList.add("is-3d");
     var tier = TIERS[d.tier];
+    var isOffer = d.from === "offer";
+    if (isOffer) document.body.classList.add("is-offer");
+
+    /* 제안 링크로 온 경우 — 배지·돌아갈 링크·안내 문구를 출처에 맞춘다 */
+    if (isOffer) {
+      var badgeTx = $("p3dBadgeTx");
+      if (badgeTx) badgeTx.textContent = "보내드린 제안 견적";
+      var backTx = $("p3dBack");
+      if (backTx && d.backUrl) {
+        backTx.href = d.backUrl;
+        backTx.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg> 제안 견적 다시 보기';
+      }
+      var nmEl = $("name");
+      if (nmEl && !nmEl.value.trim() && d.custName) nmEl.value = d.custName;
+    }
 
     var thumb = $("p3dThumb"), ph = $("p3dThumbPh");
     if (d.thumb && thumb){
@@ -993,7 +1023,7 @@
       });
     } else {
       var tx = $("p3dPhTx");
-      if (tx) tx.textContent = tier.name + " · 3D 구성";
+      if (tx) tx.textContent = tier.name + (isOffer ? " · 제안 견적" : " · 3D 구성");
     }
 
     if ($("p3dName")) $("p3dName").textContent = tier.name;
@@ -1009,15 +1039,20 @@
       chips.hidden = !list.length;
     }
 
-    /* 3D에서 다시 보기 — 같은 사양으로 돌아갑니다 */
+    /* 3D에서 다시 보기 — 같은 사양으로 돌아갑니다
+       제안 링크(from=offer)로 온 경우에는 보내드린 견적 링크로 돌아갑니다 */
     var back = $("p3dBack");
     if (back){
-      var qp = new URLSearchParams();
-      qp.set("from", "checkout");
-      if (d.tier) qp.set("gr", d.tier);
-      if (d.w) qp.set("w", d.w);
-      if (d.d) qp.set("d", d.d);
-      back.href = "configurator-beta.html?" + qp.toString();
+      if (isOffer && d.backUrl){
+        back.href = d.backUrl;
+      } else {
+        var qp = new URLSearchParams();
+        qp.set("from", "checkout");
+        if (d.tier) qp.set("gr", d.tier);
+        if (d.w) qp.set("w", d.w);
+        if (d.d) qp.set("d", d.d);
+        back.href = "configurator-beta.html?" + qp.toString();
+      }
     }
 
     /* 3D 구성 카드에서는 '다른 규격' 그리드를 접어 둡니다 (심사관이 직접 들어오면 그대로 보임) */
@@ -1027,8 +1062,10 @@
     if ($("prodHint")) $("prodHint").hidden = true;
 
     /* 헤드라인 */
-    if ($("introTitle")) $("introTitle").textContent = "이 구성 그대로, 계약금만 결제합니다";
-    if ($("introLead")) $("introLead").textContent = "3D에서 맞춘 사양을 그대로 가져왔습니다. 세 칸만 적고 결제하시면 제작 일정이 확정됩니다.";
+    if ($("introTitle")) $("introTitle").textContent = isOffer ? "이 견적 그대로, 계약금만 결제합니다" : "이 구성 그대로, 계약금만 결제합니다";
+    if ($("introLead")) $("introLead").textContent = isOffer
+      ? "보내드린 맞춤 견적의 사양과 총액을 그대로 가져왔습니다. 세 칸만 적고 결제하시면 제작 일정이 확정됩니다."
+      : "3D에서 맞춘 사양을 그대로 가져왔습니다. 세 칸만 적고 결제하시면 제작 일정이 확정됩니다.";
 
     /* 등급 라디오를 3D 등급에 맞춰 둡니다 (다른 규격으로 바꾸면 그때 다시 계산) */
     var r = document.querySelector('input[name="sku"][value="' + d.tier + '"]');
@@ -1120,7 +1157,10 @@
       if ($("mBal")) $("mBal").textContent = bal;
       if ($("p3dTotal")) $("p3dTotal").textContent = tot;
       if ($("p3dBal")) $("p3dBal").textContent = bal;
-      if ($("p3dNote")) $("p3dNote").textContent = "총액은 3D에서 고른 사양 기준입니다. 현장 반입 조건·사양 변경으로 금액이 조정되면 사전 안내 후 동의를 받고 진행합니다.";
+      var srcNote = (state.from3d && state.from3d.from === "offer")
+        ? "총액은 보내드린 맞춤 견적(바우처 반영) 기준입니다. 현장 반입 조건·사양 변경으로 금액이 조정되면 사전 안내 후 동의를 받고 진행합니다."
+        : "총액은 3D에서 고른 사양 기준입니다. 현장 반입 조건·사양 변경으로 금액이 조정되면 사전 안내 후 동의를 받고 진행합니다.";
+      if ($("p3dNote")) $("p3dNote").textContent = srcNote;
     } else if (state.from3d){
       if ($("p3dTotal")) $("p3dTotal").textContent = "실측 후 확정";
       if ($("p3dBal")) $("p3dBal").textContent = "—";
