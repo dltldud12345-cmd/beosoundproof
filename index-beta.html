@@ -1490,6 +1490,35 @@
   .hero-slide img{will-change:transform,opacity}
   /* 아주 느린 켄번즈 — 전환은 페이드가 주인공, 줌은 숨 쉬는 정도만 */
   .hero-slide.is-ken img{animation:beoKenA 16s cubic-bezier(.25,.1,.3,1) both}
+  /* --- 시네마틱 히어로: 실사 시공 영상 레이어 + 고화질 포스터(영상 준비 전 LCP) --- */
+  .hero-slide--film{background:#0B0D0F}
+  .hero-slide--film .hero-film-poster{object-position:50% 52%}
+  .hero-film{position:absolute;inset:0;z-index:2;width:100%;height:100%;object-fit:cover;object-position:50% 52%;opacity:0;transition:opacity 1.1s var(--ease);pointer-events:none}
+  .hero-slide--film.is-live .hero-film{opacity:1}
+  .hero-slide--film[data-hp="1"] .hero-film-poster{object-position:50% 52%}
+  .hero-slide--film[data-hp="1"] .hero-film{object-position:50% 52%}
+  @media (max-width:640px){
+    .hero-slide--film[data-hp="1"] .hero-film-poster{object-position:62% 56%}
+    .hero-slide--film[data-hp="1"] .hero-film{object-position:62% 56%}
+    /* 밝은 라인타공벽 위에서도 제목이 또렷하게 */
+    .hero.is-cine .hero-title{text-shadow:0 1px 3px rgba(0,0,0,.5),0 6px 30px rgba(0,0,0,.5)}
+    .hero.is-cine .hero-sub{color:rgba(255,255,255,.86);text-shadow:0 1px 3px rgba(0,0,0,.55),0 4px 18px rgba(0,0,0,.45)}
+    .hero.is-cine .hero-kicker{color:rgba(255,255,255,.9);text-shadow:0 1px 4px rgba(0,0,0,.5)}
+    /* 세로 화면은 제목이 밝은 타공벽까지 걸쳐서 아래쪽 스크림을 더 준다 */
+  }
+  @media (prefers-reduced-motion:reduce){.hero-film{transition:none}}
+  /* 영상 슬라이드는 이미 어두워서 스크림을 조금만 */
+  .hero.is-cine::after{background:
+      linear-gradient(180deg,rgba(8,10,12,.34) 0%,rgba(8,10,12,.08) 16%,rgba(8,10,12,0) 30%),
+      linear-gradient(0deg,rgba(8,10,12,.68) 0%,rgba(8,10,12,.26) 22%,rgba(8,10,12,.02) 52%,rgba(8,10,12,0) 66%),
+      linear-gradient(96deg,rgba(8,10,12,.40) 0%,rgba(8,10,12,.14) 34%,rgba(8,10,12,0) 60%),
+      radial-gradient(78% 62% at 2% 96%,rgba(6,8,10,.62) 0%,rgba(6,8,10,.22) 46%,rgba(6,8,10,0) 74%)}
+  @media (max-width:640px){
+    .hero.is-cine::after{background:
+        linear-gradient(180deg,rgba(8,10,12,.30) 0%,rgba(8,10,12,.05) 14%,rgba(8,10,12,0) 26%),
+        linear-gradient(0deg,rgba(8,10,12,.88) 0%,rgba(8,10,12,.62) 24%,rgba(8,10,12,.24) 46%,rgba(8,10,12,0) 68%),
+        radial-gradient(130% 62% at 0% 90%,rgba(6,8,10,.58) 0%,rgba(6,8,10,.18) 52%,rgba(6,8,10,0) 80%)}
+  }
   .hero-slide[data-hp="2"].is-ken img{animation-name:beoKenB}
   .hero-slide[data-hp="3"].is-ken img{animation-name:beoKenC}
   .hero-slide[data-hp="4"].is-ken img{animation-name:beoKenB}
@@ -1885,19 +1914,16 @@
   <div class="page" id="page-home" data-page="home">
 
     <section class="hero">
-      <div class="hero-slides" id="heroTrack" role="group" aria-roledescription="사진 갤러리" aria-label="시공 사진 4장">
-        <figure class="hero-slide is-active" data-hp="1">
-          <picture>
-            <source media="(max-width:640px)" type="image/webp" srcset="assets/hero-m-1.webp?v=7">
-            <source media="(max-width:640px)" srcset="assets/hero-m-1.jpg?v=7">
-            <img src="assets/hero-1.jpg?v=7" alt="청력검사실 내부. 화이트 라인타공 한 면과 COB 매립등 2구, 베이지 아트보드 마감." fetchpriority="high" decoding="async">
-          </picture>
+      <div class="hero-slides" id="heroTrack" role="group" aria-roledescription="시공 갤러리" aria-label="시공 영상과 사진 4컷">
+        <figure class="hero-slide hero-slide--film is-active" data-hp="1">
+          <img class="hero-film-poster" src="assets/hero-cinematic-1920.jpg?v=1" srcset="assets/hero-cinematic-960.jpg?v=1 960w, assets/hero-cinematic-1920.jpg?v=1 1920w" sizes="100vw" alt="음악 스튜디오 방음부스 내부. 메이플 라인타공 한 면과 아이보리 아트보드, 사각 매립등 불빛 아래 업라이트 피아노와 바이올린." fetchpriority="high" decoding="async">
+          <video class="hero-film" id="heroFilm" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
         </figure>
         <figure class="hero-slide" data-hp="2" aria-hidden="true">
           <picture>
-            <source media="(max-width:640px)" type="image/webp" srcset="assets/hero-m-2.webp?v=8">
-            <source media="(max-width:640px)" srcset="assets/hero-m-2.jpg?v=8">
-            <img src="assets/hero-2.jpg?v=8" alt="음악 스튜디오 부스 내부. 연베이지 아트보드 세 면과 메이플 톤 라인타공 한 면, COB 매립등 아래 피아노와 바이올린." decoding="async">
+            <source media="(max-width:640px)" type="image/webp" srcset="assets/hero-m-1.webp?v=7">
+            <source media="(max-width:640px)" srcset="assets/hero-m-1.jpg?v=7">
+            <img src="assets/hero-1.jpg?v=7" alt="청력검사실 내부. 화이트 라인타공 한 면과 COB 매립등 2구, 베이지 아트보드 마감." decoding="async">
           </picture>
         </figure>
         <figure class="hero-slide" data-hp="3" aria-hidden="true">
@@ -1936,7 +1962,7 @@
               <i aria-hidden="true"></i>
             </a>
             <div class="hero-dots" aria-label="히어로 사진 선택">
-              <button class="hero-dot is-active" type="button" aria-label="1번째 사진 보기" aria-current="true"><span>01</span></button>
+              <button class="hero-dot is-active" type="button" aria-label="시네마틱 시공 영상 보기" aria-current="true"><span>01</span></button>
               <button class="hero-dot" type="button" aria-label="2번째 사진 보기"><span>02</span></button>
               <button class="hero-dot" type="button" aria-label="3번째 사진 보기"><span>03</span></button>
               <button class="hero-dot" type="button" aria-label="4번째 사진 보기"><span>04</span></button>
@@ -4054,7 +4080,7 @@
     document.title = (META[route] && META[route].t) || META.home.t;
     setMenu(false);
     if (lbox && !lbox.hidden) { lboxCloseFn(); }
-    if (route === "home") { heroStart(); heroRelayout(); } else { heroStop(); }
+    if (route === "home") { heroStart(); heroRelayout(); } else { heroStop(); heroFilmPlay(false); }
     if (!(opts && opts.keepScroll)) { window.scrollTo(0,0); }
     revealAll();
   }
@@ -4102,6 +4128,40 @@
   var heroIdle = null;
   var heroIdx = 0;
 
+  /* ---------- 시네마틱 히어로 영상 — 첫 장에서만 재생, 나머지 장에서는 멈춤(CPU·발열 절약) ---------- */
+  var heroFilm = document.getElementById("heroFilm");
+  var heroFilmArmed = false;
+  var heroLite = false;
+  try {
+    var hc = navigator.connection || {};
+    heroLite = window.matchMedia("(max-width:640px)").matches || hc.saveData === true;
+  } catch (e) {}
+  function heroFilmArm(){
+    if (!heroFilm || heroFilmArmed) return;
+    heroFilmArmed = true;
+    heroFilm.setAttribute("src", heroLite ? "assets/hero-cinematic-960.mp4?v=1" : "assets/hero-cinematic-1600.mp4?v=1");
+    heroFilm.preload = "auto";
+    heroFilm.addEventListener("playing", function(){
+      heroFilm.classList.add("is-live");
+      heroFilm.parentNode.classList.add("is-live");
+    }, { once: true });
+    heroFilm.load();
+  }
+  function heroFilmPlay(on){
+    if (!heroFilm) return;
+    if (!on || reduce || document.hidden) { try { heroFilm.pause(); } catch (e) {} return; }
+    if (!heroFilmArmed) return;   // 첫 화면(LCP) 이후에 장전된다
+    var pr = heroFilm.play();
+    if (pr && pr.catch) pr.catch(function(){});
+  }
+  window.addEventListener("load", function(){
+    setTimeout(function(){ heroFilmArm(); heroFilmPlay(heroIdx === 0); }, 120);
+  });
+  document.addEventListener("visibilitychange", function(){
+    if (document.hidden) { try { if (heroFilm) heroFilm.pause(); } catch (e) {} }
+    else if (heroIdx === 0) { heroFilmPlay(true); }
+  });
+
   // idx 번째 사진으로 — 크로스페이드(95s 아님, .95s) 로만 넘어간다
   function heroShow(idx, animate){
     if (!heroCount) return;
@@ -4125,6 +4185,8 @@
       heroCapText.style.setProperty("--cap-o", capOn ? "1" : "0");
       heroCapText.style.setProperty("--cap-y", capOn ? "0px" : "12px");
     }
+    if (hero) hero.classList.toggle("is-cine", heroIdx === 0);
+    heroFilmPlay(heroIdx === 0);
     if (animate === false && hero) { void hero.offsetWidth; }
   }
 
