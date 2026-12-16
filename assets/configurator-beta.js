@@ -9,6 +9,9 @@
    ========================================================================= */
 
 import * as THREE from './three.module.min.js';
+/* 실사 PBR 시안(스튜디오 HDRI · 고해상도 텍스처 · 접촉 그림자) — 2026-12-17 레이첼.
+   ?pbr=0 으로 끄면 예전 화면 그대로입니다. 자세한 원칙은 모듈 머리말 참고. */
+import { BEO_PBR } from './beo-studio-pbr.js?v=20261217a';
 
 /* ============================ [1] 단가 · 판매가 엔진 ============================
    가격 계산은 **assets/ps-pricing.js** 한 곳에서만 한다 — 2026-12-08 대표 지시(#14428).
@@ -3258,6 +3261,9 @@ function fabricSet(strong){
 
 /* 외부 백색 알판 — 0.6m 판 이음 + 무광 오렌지필 (1024²) */
 function skinSet(){
+  /* 실사 PBR 시안 — 오렌지필 노멀·러프니스 세트 */
+  const pbr = BEO_PBR.tex('skin', {}, THREE, maxAniso);
+  if (pbr) return pbr;
   const key = 'skin';
   if (texCache.has(key)) return texCache.get(key);
   const S = 1024;
@@ -3305,6 +3311,9 @@ function ceilSkinSet(){
 
 /* 라인타공 세로 결 */
 function slatSet(base, grain){
+  /* 실사 PBR 시안 — 512×2048 결 + 노멀·러프니스 (모듈에서 1회 생성 후 캐시) */
+  const pbr = BEO_PBR.tex('slat', { base, grain }, THREE, maxAniso);
+  if (pbr) return pbr;
   const key = `slat:${base}:${grain}`;
   if (texCache.has(key)) return texCache.get(key);
   const W = 256, Hh = 1024;
@@ -3718,6 +3727,11 @@ function initScene(){
     if (o.geometry) o.geometry.dispose();
     if (o.material) o.material.dispose();
   });
+  /* 실사 PBR 시안 — 절차적 Studio HDRI(중립 주광)로 교체. 실패하면 기존 환경맵 유지 */
+  if (window.BEO_PBR){
+    const pbrRT = window.BEO_PBR.installEnv({ THREE, renderer, pmrem, scene, oldRT: envRT });
+    if (pbrRT) envRT = pbrRT;   /* 컨텍스트 복구 뒤에도 유효한 환경맵을 가리키게 */
+  }
 
   const hemi = new THREE.HemisphereLight(0xf2f6f8, 0x8F877C, TUNE.hemi);
   scene.add(hemi);
@@ -4554,6 +4568,8 @@ function bgActivate(kind){
   parts.cyclorama = g ? (g.userData.cyc || null) : null;
   parts.sweep = g ? (g.userData.sweep || null) : null;
   if (g && g.userData.reflK) parts.cycloReflK = g.userData.reflK;
+  /* 실사 PBR 시안 — 쇼룸 배경을 중립 쿨그레이 스톤으로 (메시 재생성 없이 유니폼 색만) */
+  if (g && window.BEO_PBR) window.BEO_PBR.tintBackground(g, kind);
 }
 
 /* 테마별 조명 — 배경 톤에 맞춰 **부스에 닿는 빛**도 함께 바꿉니다.
@@ -4576,6 +4592,8 @@ function bgTuneLights(kind){
   if (parts.roomBulb) parts.roomBulb.intensity = L.bulb || 0;
   /* 스튜디오 바닥 반사광은 스튜디오 전용 — 다른 테마는 각자 바닥을 셰이더로 그립니다 */
   if (parts.groundBounce) parts.groundBounce.visible = (kind === 'studio');
+  /* 실사 PBR 시안 — 중립 주광 톤 (조명 개수는 그대로, 색·세기·노출만) */
+  if (window.BEO_PBR) window.BEO_PBR.tuneLights({ renderer, parts, kind });
 }
 
 /* 테마 적용 — CSS 분위기(스테이지 그라데이션) + 3D 배경을 함께 바꿉니다 */
@@ -4661,10 +4679,16 @@ function skinMaterial(){
     const map = set.map.clone(); map.userData._clone = true; map.needsUpdate = true;
     const bump = set.bump.clone(); bump.userData._clone = true; bump.needsUpdate = true;
     map.repeat.set(1/0.6, 1/WALL_TOP); bump.repeat.copy(map.repeat);
+    /* 실사 PBR 시안 — 오렌지필 노멀·러프니스 (같은 반복 크기) */
+    let nrm = null, rgh = null;
+    if (set.nrm){ nrm = set.nrm.clone(); nrm.userData._clone = true; nrm.needsUpdate = true; nrm.repeat.copy(map.repeat); }
+    if (set.rough){ rgh = set.rough.clone(); rgh.userData._clone = true; rgh.needsUpdate = true; rgh.repeat.copy(map.repeat); }
     return stdMat({
-      color: 0xECE7DC, map,
+      color: BEO_PBR.enabled ? 0xF3F2ED : 0xECE7DC, map,
       bumpMap: bump, bumpScale: 0.0011,
-      roughness: 0.55, metalness: 0.04, envMapIntensity: 0.7
+      normalMap: nrm, normalScale: nrm ? new THREE.Vector2(0.35, 0.35) : undefined,
+      roughnessMap: rgh,
+      roughness: rgh ? 1.0 : 0.55, metalness: 0.04, envMapIntensity: 0.8
     });
   });
 }
@@ -5179,7 +5203,8 @@ function buildSlatWall(g, width, hex, grain){
       map: set.map,
       normalMap: set.nrm, normalScale: new THREE.Vector2(0.85, 0.85),
       bumpMap: set.bump, bumpScale: 0.0014,
-      roughness: hex === '#EBE7DE' ? 0.40 : 0.48,
+      roughnessMap: set.rough || null,
+      roughness: set.rough ? 1.0 : (hex === '#EBE7DE' ? 0.40 : 0.48),
       metalness: 0.02,
       envMapIntensity: 0.55,
       clearcoat: 0.34, clearcoatRoughness: 0.38
@@ -6138,6 +6163,8 @@ function rebuild(){
     parts.groundContact.scale.set(W * 1.55 + 1.0, D * 1.55 + 1.0, 1);
     parts.groundBounce.scale.setScalar(Math.max(1, Math.max(W, D) * 0.9));
   }
+  /* 실사 PBR 시안 — 발자국에 붙는 접촉 그림자 (텍스처 1장·메시 1개, 크기만 갱신) */
+  if (window.BEO_PBR) window.BEO_PBR.placeShadows({ THREE, parts, fp, lab, live });
 
   // 천장
   const ceilGroup = new THREE.Group();
