@@ -1585,6 +1585,7 @@ function onDimCommit(e){
 }
 
 function onSlide(e){
+  cancelSizeEase();
   const raw = { w: +$('#slW').value, d: +$('#slD').value };
   const fit = fitDims(raw.w, raw.d);
   if (fit.w !== raw.w || fit.d !== raw.d){
@@ -1596,15 +1597,73 @@ function onSlide(e){
   /* 치수 슬라이더는 치수만 바꾼다 — 등급은 사용자가 등급 버튼으로 고른 값을 그대로 둔다 */
   state.w = w; state.d = d;
   guardRailU(true);
-  syncUI();
+  syncUI(true);                 /* 드래그 중 — 숫자·금액만, 요약·판정 카드는 손 뗀 뒤 */
   scheduleRebuild();
   gaSizeChanged('slider');
 }
 
 let rebuildRaf = 0;
+function cancelSizeEase(){
+  if (sizeEaseRaf){ cancelAnimationFrame(sizeEaseRaf); sizeEaseRaf = 0; }
+}
 function scheduleRebuild(){
+  /* 규격 조작 — 드래그 중에는 '가벼운 규격 반영'만 프레임마다, 손을 뗀 뒤 정밀 조립 한 번 */
+  sizeLive = true;
+  markSizeGesture();
+  armSizeSettle();
   if (rebuildRaf) return;
   rebuildRaf = requestAnimationFrame(() => { rebuildRaf = 0; rebuild(); });
+}
+function armSizeSettle(){
+  if (sizeSettleTimer) clearTimeout(sizeSettleTimer);
+  sizeSettleTimer = setTimeout(settleSize, 140);
+}
+function settleSize(){
+  if (sizeSettleTimer){ clearTimeout(sizeSettleTimer); sizeSettleTimer = 0; }
+  if (!sizeLive) return;
+  sizeLive = false;
+  sizeGestureUntil = 0;
+  syncUI();
+  rebuild();
+  shadowDirty = true;
+  invalidate(2);
+}
+
+/* 큰 규격 변화 버튼은 220ms easeOutCubic 으로 스르륵 — 작은 변화(10cm 스텝)는 즉시 */
+function easeSizeTo(w, d, ms){
+  w = Math.round(w); d = Math.round(d);
+  const w0 = state.w, d0 = state.d;
+  if (!w || !d || (w === w0 && d === d0)) return false;
+  if (sizeEaseRaf){ cancelAnimationFrame(sizeEaseRaf); sizeEaseRaf = 0; }
+  const dist = Math.max(Math.abs(w - w0), Math.abs(d - d0));
+  if (dist < 200){
+    state.w = w; state.d = d;
+    guardRailU(true);
+    syncUI(true);
+    scheduleRebuild();
+    return true;
+  }
+  ms = ms || 220;
+  const t0 = performance.now();
+  sizeLive = true;
+  markSizeGesture(ms + 260);
+  armSizeSettle();
+  const step = now => {
+    const u = Math.min(1, Math.max(0, (now - t0) / ms));
+    const e = 1 - Math.pow(1 - u, 3);
+    state.w = Math.round((w0 + (w - w0) * e) / 50) * 50;
+    state.d = Math.round((d0 + (d - d0) * e) / 50) * 50;
+    guardRailU(true);
+    syncUI(true);
+    rebuild();
+    if (u < 1){ sizeEaseRaf = requestAnimationFrame(step); return; }
+    sizeEaseRaf = 0;
+    state.w = w; state.d = d;
+    guardRailU(true);
+    settleSize();
+  };
+  sizeEaseRaf = requestAnimationFrame(step);
+  return true;
 }
 
 /* ---- 조합 저장 슬롯 UI (1안 · 2안 · 3안) ---- */
@@ -1849,7 +1908,8 @@ function foldTo(el, open, opt){
 }
 
 /* ---- UI 동기화 ---- */
-function syncUI(){
+function syncUI(light){
+  /* light = 규격 조작 중 — 숫자·금액만 맞추고 무거운 DOM 재조립은 손 뗀 뒤로 미룹니다 */
   /* 레일등 ㄷ자(3면)는 짧은 변 2,000mm 이상에서만 — 줄어들었으면 먼저 되돌린다 */
   guardRailU(false);
   /* 라인타공 면 내부 2,100mm 이상이면 레일등 필수 */
@@ -1862,7 +1922,7 @@ function syncUI(){
     b.classList.toggle('on', on);
   });
   /* 배치도·안내문도 현재 선택을 따라갑니다 */
-  panel.querySelectorAll('[data-plan]').forEach(el => { el.innerHTML = miniPlan(el.dataset.plan); });
+  if (!light) panel.querySelectorAll('[data-plan]').forEach(el => { el.innerHTML = miniPlan(el.dataset.plan); });
   /* 시창 없음이면 '시창 위치' 선택을 끕니다 (2026-12-10 대표 지시 #24161) */
   const winOff = state.window === 'none';
   const winPlan = panel.querySelector('.pos-block [data-plan="win"]');
@@ -1946,7 +2006,7 @@ function syncUI(){
   }
   /* 시창 위치 블록 — 시창이 '없음'이면 접고, 종류를 고르면 부드럽게 펼침 */
   const winFold = panel.querySelector('[data-fold="win"]');
-  if (winFold) foldTo(winFold, state.window !== 'none');
+  if (winFold && !light) foldTo(winFold, state.window !== 'none');
   /* 여닫이창 안내 — "창을 열어 공기를 바꿀 수 있다"는 사실만 긍정적으로 (금지어 사용 안 함) */
   const winNote = $('#winNote');
   if (winNote){
@@ -1999,6 +2059,7 @@ function syncUI(){
   if ($('#badgeDim')) $('#badgeDim').textContent = dimText();
   if ($('#smDim')) $('#smDim').textContent = dimText();
 
+  if (!light){
   const rows = specRows();
   const changed = rows.filter(r => r.chg).length;
   if ($('#sumCount')) $('#sumCount').textContent = changed ? `${changed}개 변경` : '기본 사양';
@@ -2009,15 +2070,19 @@ function syncUI(){
       ${r.chg ? '<span class="chg">선택</span>' : ''}
     </dd></div>`).join('');
 
-  syncEstimate();
+  }
 
+  syncEstimate();
   syncAcoustic();
-  updateLegend();
-  updateToneHint();
-  updateSpecText();
-  syncAccValues();
-  syncCtaLinks();
-  labUpdateCard();
+
+  if (!light){
+    updateLegend();
+    updateToneHint();
+    updateSpecText();
+    syncAccValues();
+    syncCtaLinks();
+    labUpdateCard();
+  }
 }
 
 /* ---- 실시간 금액 표시 — 상단 요약(3D 아래 헤더)과 하단 바에 같은 문자열을 넣습니다 ----
@@ -5724,6 +5789,21 @@ function buildLights(plan){  const w = plan.w;
   parts.lightTemp = tempK;
 }
 
+/* ============================================================================
+   [규격 실시간 반영] — 2026-12-16 대표 지시 #27074
+   "부스 사이즈가 2,000에서 4,000으로 커질 때 매끄럽게 바로 안 커지고 딜레이가 있다"
+   규격이 바뀔 때마다 악기·캐릭터 리그(labBuild)·카메라 520ms 트윈·그림자까지 전부 다시
+   만들던 것을, 규격만 바뀌는 동안(sizeLive)은 벽·바닥·천장·조명·핫스팟만 다시 세우고
+   악기 리그는 뒤벽 따라 옮기기만 하도록 나눕니다. 손을 뗀 뒤 140ms 조용해지면 한 번만
+   정밀 조립(labBuild·정밀 치수·그림자)을 합니다. (configurator.html 과 같은 방식)
+   ============================================================================ */
+let sizeLive = false;
+let sizeSettleTimer = 0;
+let sizeGestureUntil = 0;
+let sizeEaseRaf = 0;
+function sizeGesture(){ return performance.now() < sizeGestureUntil; }
+function markSizeGesture(ms){ sizeGestureUntil = Math.max(sizeGestureUntil, performance.now() + (ms || 260)); }
+
 /* ---- 부스 생성 ---- */
 function disposeBooth(){
   if (!booth) return;
@@ -5926,6 +6006,8 @@ function buildAcousticGroup(){
 
 function rebuild(){
   if (!scene) return;
+  /* 규격만 바뀐 프레임(드래그 중) — 악기·캐릭터 리그와 카메라 트윈은 건드리지 않습니다 */
+  const live = sizeLive;
   disposeBooth();
   hotspots.forEach(h => h.el.remove());
   hotspots = [];
@@ -6176,8 +6258,13 @@ function rebuild(){
   applyViewState();
   syncCenNote();          // 규격이 바뀌면 중앙등 소제목도 같이 (원형 ↔ 사각 4.0㎡)
   scene.add(booth);
-  fitCamera(false);
-  if (lab.on) labBuild();
+  /* 규격만 바뀐 프레임은 카메라가 520ms 트윈으로 뒤따라가면 부스가 늦게 커지는 것처럼 보입니다 */
+  fitCamera(!!live);
+  if (lab.on){
+    if (!(live && labRefitSize())) labBuild();
+  } else if (!live){
+    labBuild();
+  }
   buildRoomBoundary();
   roomRenderCard();
   if (state.view === 'photo') renderPhotoStage();
@@ -8519,6 +8606,8 @@ function frameBody(nowT){
   lastTick = nowT;
   tickDt = dt;
   adaptResolution(dt);
+  /* 규격을 조작하는 동안은 그림자맵·바닥 반사를 매 프레임 다시 그리지 않고 손을 뗀 뒤 한 번에 */
+  const sizeBusy = sizeLive || sizeGesture();   /* 규격을 만지는 중 — 그림자·반사는 손 뗀 뒤 한 번 */
   let moving = false;
   if (camAnim){
     const u = Math.min(1, (nowT - camAnim) / camDur);
@@ -8596,7 +8685,7 @@ function frameBody(nowT){
     moving = true;
     /* 연주 모션 중 그림자맵은 터치 4프레임·PC 2프레임마다만 — 회전 체감을 지킵니다.
        드래그 중에는 8프레임으로 더 줄입니다(그림자맵 갱신은 장면 전체를 한 번 더 그리는 일). */
-    const shadowCad = cameraMoving() ? 8 : (isTouchDevice() ? 4 : 2);
+    const shadowCad = sizeBusy ? 1000 : (cameraMoving() ? 8 : (isTouchDevice() ? 4 : 2));
     if ((animTick++ % shadowCad) === 0) shadowDirty = true;
   }
   /* 드래그·핀치 시작/끝 — 시작할 때 기기가 감당하는 배율로 한 번 맞추고,
@@ -8606,9 +8695,9 @@ function frameBody(nowT){
     if (dragging) applyRenderScale(); else scheduleQualityRestore();
   }
   if (renderer){
-    const wantShadow = shadowDirty;
+    const wantShadow = shadowDirty && !sizeBusy;
     if (wantShadow){ renderer.shadowMap.needsUpdate = true; shadowDirty = false; }
-    if (reflectionRefresh() && (reflTick++ % 2 === 0)){
+    if (reflectionRefresh() && (reflTick++ % (sizeBusy ? 4 : 2) === 0)){
       /* 반사 패스는 뒤집힌 장면이라 그림자맵을 거기서 새로 그리면 안 됩니다 —
          지난 프레임 그림자맵을 그대로 쓰고, 본 렌더에서만 갱신합니다.
          한 프레임 걸러 한 번만 그립니다 — 움직임에는 눈에 띄지 않고 비용은 절반. */
@@ -10265,7 +10354,36 @@ function labBuild(){
   labGuidelineVisibility();
   labSyncMotionButtons();
   labPoke(1500);            // 캐릭터가 새 자리·자세로 잠깐 움직입니다
+  lab._backZ = backZ;       // 이 리그를 세운 뒤벽 위치 — 규격만 바뀔 때 이 차이만큼만 옮깁니다
   invalidate(2);
+}
+
+/* 규격만 바뀐 프레임 — 악기·캐릭터 리그를 다시 만들지 않고 뒤벽이 움직인 만큼만 옮깁니다.
+   악기·의자·사람 자리는 모두 뒤벽(backZ = -D/2) 기준이므로, 뒤벽이 움직인 거리만큼 리그
+   배치를 통째로 옮기면 장면이 정확히 같습니다. 필요 공간 사각형·문 안내선만 새 규격으로
+   다시 그리고, 자리 한계·설치 판정을 다시 잡습니다. 리그가 없으면 false → 정밀 조립. */
+function labRefitSize(){
+  if (!lab.group || !lab.pos || lab._backZ == null) return false;
+  const backZ = -innerDims().d / 1000;
+  const dz = backZ - lab._backZ;
+  if (dz){
+    lab.pos.z += dz;
+    if (lab.home) lab.home.z += dz;
+    lab._backZ = backZ;
+  }
+  labDrawFloor();
+  labDrawGuide();
+  lab.pos = labClampPos(lab.pos);
+  lab.group.position.set(lab.pos.x, 0, lab.pos.z);
+  lab.group.rotation.y = lab.pos.rot;
+  lab.group.updateMatrixWorld(true);
+  const sp = labSpace();
+  lab.space = sp;
+  labPaintFloor(sp);
+  labApplyBlocked();
+  labMeasure();
+  labGuidelineVisibility();
+  return true;
 }
 
 /* 캐릭터 위치·자세 (리그 로컬 좌표) */
