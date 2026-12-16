@@ -4288,71 +4288,116 @@ function krwHuman(n){
   return cheon + "천원";
 }
 function simpleQuoteMessage(d){
-  var nm = String(d.name || "").trim();
-  var out = ["안녕하세요" + (nm ? " " + nm + "님" : "") + ", 베오방음입니다 :)"];
-  var ladPush = function(){
-    (d.lad || []).forEach(function(l){ out.push("· " + l); });
-  };
+  /* 2026-12-16 대표 승인 · 10점판 + 아이폰 문자 말풍선(390px) 기준
+     ㆍ이미 대화 중인 고객에게 보내는 문자라 재인사 없이 금액부터 시작한다.
+     ㆍ사다리/양중 뒤 '추가비용 없음' 안심 한 줄, 결제수단 3종 안내로 닫는다.
+     ㆍ한 줄이 말풍선 폭(약 20~24자)에서 꺾이면 "(부가세 / 포함)"처럼 어색하게 잘리므로
+       문구 단위로 미리 줄을 나눠 둔다 — 변수(규격·주소)만 단어 경계에서 자연히 넘어간다. */
+  var out = [];
   var supply = Number(d.supply) || 0, vat = Number(d.vat) || 0, total = Number(d.total) || 0;
   var finalAmt = d.pay === "현금결제" ? (total || supply) : (total || (supply + vat));
+  var amtLine = (d.pay === "현금결제" ? "현금결제 " : "부가세 포함 ") + krwHuman(finalAmt) + "입니다!";
+  var jobWord = d.cat === "판매·철거" ? "철거" : (d.cat === "중고 구매 후 설치" ? "설치" : "이전설치");
   if (d.isNew){
     /* 높이는 집마다 층고가 달라 고객 문구에는 적지 않는다 — 신규는 가로 × 세로만 */
     var sizeRaw = String(d.size || "").replace(/\s*×\s*[?\d,.]+\s*mm\s*$/, " mm");
     var sizeOk = sizeRaw && sizeRaw.indexOf("미기재") === -1;
     var size = sizeOk ? sizeRaw.replace(/\s*mm\s*$/, "") : "";
     var grade = String(d.grade || "").trim();
-    var specPrefix = size ? size + (grade ? " " + grade : "") + " 기준 " : (grade ? grade + " 기준 " : "");
+    var spec = [size, grade].filter(function(x){ return !!x; }).join(" ");
     if (finalAmt > 0){
-      out.push(specPrefix + (d.pay === "현금결제" ? "현금결제 " : "부가세 포함 ") + krwHuman(finalAmt) + "입니다.");
+      if (spec) out.push(spec);
+      out.push(amtLine);
     } else {
-      out.push("말씀 주신 사양 확인했습니다. 견적은 확인되는 대로 바로 안내드리겠습니다.");
+      out.push("말씀 주신 사양 확인했습니다.");
+      out.push("견적은 확인 후");
+      out.push("바로 안내드리겠습니다.");
     }
-    ladPush();
-    out.push("일정도 원하시는 날짜에 최대한 맞춰 드리고 있으니, 예약 원하시면 편하게 말씀 주세요. 카드 결제도 가능합니다!");
-    return out.join("\n");
-  }
-  var jobWord = d.cat === "판매·철거" ? "철거" : (d.cat === "중고 구매 후 설치" ? "설치" : "이전설치");
-  if (finalAmt > 0){
-    out.push("말씀 주신 내용으로는 " + jobWord + " 비용이 " + (d.pay === "현금결제" ? "현금결제 " : "부가세 포함 ") + krwHuman(finalAmt) + "입니다.");
+  } else if (finalAmt > 0){
+    out.push(jobWord + " 비용은");
+    out.push(amtLine);
   } else {
-    out.push("말씀 주신 내용 확인했습니다. " + jobWord + " 비용은 확인되는 대로 바로 안내드리겠습니다.");
+    out.push("말씀 주신 내용 확인했습니다.");
+    out.push(jobWord + " 비용은 확인 후");
+    out.push("바로 안내드리겠습니다.");
   }
-  ladPush();
-  out.push("일정도 원하시는 날짜에 최대한 맞춰 드리고 있으니, 예약 원하시면 편하게 말씀 주세요. 카드 결제도 가능합니다!");
+  (d.lad || []).forEach(function(l){ out.push("· " + l); });
+  if (finalAmt > 0){
+    out.push("별도 추가 작업 없으면");
+    out.push("안내 금액 외 추가비용 없음!");
+  }
+  out.push("카드·현금영수증·세금계산서");
+  out.push("모두 가능합니다");
+  out.push("(카드 수수료 베오방음 부담)");
+  out.push("원하시는 날짜에 맞춰 드리고");
+  out.push("있으니, 결제 방법 정해지시면");
+  out.push("계약 진행 도와드리겠습니다!");
   return out.join("\n");
 }
 function bookingConfirmMessage(d){
-  var nm = String(d.name || "").trim();
-  var out = ["안녕하세요" + (nm ? " " + nm + "님" : "") + ", 베오방음입니다. 예약 확정 안내드립니다."];
-  var when = korDate(d.date);
-  if (when) out.push("· 일정: " + when + (d.time ? " " + d.time : "") + " 작업 시작");
-  else if (korDate(d.desired)) out.push("· 희망일: " + korDate(d.desired) + " — 날짜는 협의 후 확정해 드리겠습니다.");
-  else out.push("· 일정: 협의 후 확정해 드리겠습니다.");
-  if (d.isNew){
-    if (d.to) out.push("· 장소: " + d.to);
-  } else {
-    if (d.from) out.push((d.cat === "판매·철거" ? "· 철거: " : "· 해체: ") + d.from);
-    if (d.cat !== "판매·철거" && d.to) out.push("· 설치: " + d.to);
-  }
+  /* 2026-12-16 대표 승인 · 10점판 + 아이폰 문자 말풍선 기준
+     ㆍ고객이 "예약 부탁드립니다" 했을 때 계약서와 함께 나가는 문자 — 재인사 없이 계약 안내 제목부터.
+     ㆍ결제 방식에 따라 안내가 갈린다: 카드결제는 링크만(계좌 비노출), 그 외는 계좌 + 증빙.
+     ㆍ계좌번호는 한 줄에 통째로(절대 꺾이지 않게) — 은행명은 라벨 줄에, 예금주는 별도 줄. */
   var supply = Number(d.supply) || 0, vat = Number(d.vat) || 0, total = Number(d.total) || 0;
-  if (supply || total){
-    if (d.pay === "현금결제") out.push("· 총액: " + krw(total || supply) + " (현금결제 · 부가세 없음)");
-    else if (d.isNew) out.push("· 총액: " + krw(total || (supply + vat)) + " (부가세 포함)");
-    else if (supply && vat) out.push("· 총액: " + krw(total || (supply + vat)) + " (공급가액 " + krw(supply) + " + 부가세 " + krw(vat) + ")");
-    else out.push("· 총액: " + krw(total || supply));
-    var dep = Number(d.deposit) || 0;
-    var bal = (d.balance == null || isNaN(Number(d.balance))) ? Math.max(0, (total || supply) - dep) : Number(d.balance);
-    if (dep) out.push("· 계약금: " + krw(dep) + " / 잔금: " + krw(bal));
+  var finalAmt = d.pay === "현금결제" ? (total || supply) : (total || (supply + vat));
+  var dep = Number(d.deposit) || 0;
+  var bal = (d.balance == null || d.balance === "" || isNaN(Number(d.balance)))
+    ? Math.max(0, finalAmt - dep) : Number(d.balance);
+  var out = [d.isNew ? "[방음부스 신규제작 계약 안내]"
+    : "[방음부스 " + (d.cat === "판매·철거" ? "철거" : "이전설치") + " 계약 안내]"];
+  if (finalAmt > 0){
+    if (d.pay === "현금결제"){
+      out.push("· 총 공사비 " + krwHuman(finalAmt));
+      out.push("(현금결제 · 부가세 없음)");
+    } else {
+      out.push("· 총 공사비 " + krwHuman(finalAmt) + " (VAT 포함)");
+    }
+    if (dep){
+      out.push("1. 계약금 " + krwHuman(dep));
+      out.push("2. 잔금 " + krwHuman(bal));
+      out.push("· 잔금: 작업 완료 후 현장 결제");
+    } else {
+      /* 계약금 칸이 비어 있는 예외 건 — 번호 없이 잔금 한 줄만 */
+      out.push("· 잔금 " + krwHuman(bal));
+    }
   } else {
-    out.push("· 금액: 확인 후 안내드리겠습니다.");
+    out.push("· 총 공사비");
+    out.push("확인 후 안내드리겠습니다.");
   }
-  if (d.pay === "카드결제") out.push("· 결제: 페이히어(PayHere) 비대면 카드결제 링크를 이 번호로 보내드립니다. (계약금·잔금 동일)");
-  else {
-    out.push("· 입금: 기업은행 301-115608-04-019 (예금주 이시영/베오방음)");
+  /* 작업 정보 — 날짜·시각과 장소를 각각 한 줄로 (한 줄에 몰면 말풍선에서 꺾인다) */
+  out.push("· 작업 정보");
+  var whenNote = "";
+  if (korDate(d.date)){
+    out.push(korDate(d.date) + (d.time ? " " + d.time : "") + " 시작");
+  } else if (korDate(d.desired)){
+    out.push(korDate(d.desired) + " 희망일");
+    whenNote = "날짜는 협의 후 확정합니다";
+  } else {
+    whenNote = "협의 후 확정해 드리겠습니다";
+  }
+  var placeTxt = d.isNew ? String(d.to || "")
+    : [String(d.from || ""), String(d.to || "")].filter(function(x){ return !!x; }).join(" → ");
+  if (placeTxt) out.push(placeTxt);
+  if (whenNote) out.push(whenNote);
+  /* 결제 방식 분기 — 카드는 링크 안내만, 그 외는 계좌 + 증빙 안내만 */
+  if (d.pay === "카드결제"){
+    out.push("· 결제 방법: 비대면 카드결제");
+    out.push("이 번호로 링크 보내드립니다");
+    out.push("(카드 수수료 베오방음 부담)");
+  } else {
+    out.push("· 입금 계좌: 기업은행");
+    out.push("301-115608-04-019");
+    out.push("예금주 이시영/베오방음");
     if (d.pay && d.pay !== "현금결제") out.push("· 증빙: " + d.pay + " 발행");
   }
   if ((d.lad || []).length) (d.lad || []).forEach(function(l){ out.push("· " + l); });
-  else out.push("· 사다리차·양중비가 필요한 경우 비용은 고객 부담입니다.");
+  else {
+    out.push("· 사다리차·양중비 필요 시");
+    out.push("고객 부담");
+  }
+  out.push(dep ? "계약금 " + krwHuman(dep) + " 입금해 주시면" : "계약금 입금해 주시면");
+  out.push("바로 예약 확정됩니다!");
   return out.join("\n");
 }
 function copyCustomer(text, okMsg){
