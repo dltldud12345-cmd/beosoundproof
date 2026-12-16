@@ -447,6 +447,73 @@ const state = {
   view:'exterior'
 };
 
+/* ---- GA4 이벤트 (2026-12-16) -------------------------------------------------
+   3D 안에서 실제로 무엇을 누르고 어디서 멈추는지 단계별로 남깁니다.
+   · gtag 가 없거나(광고 차단·스크립트 실패) 오류가 나도 화면 동작은 그대로입니다.
+   · 이름·전화번호·주소 같은 개인정보는 파라미터에 절대 넣지 않습니다.
+   · 슬라이더·드래그처럼 잦은 조작은 손을 뗀 뒤 마지막 값으로 한 번만 보냅니다(GA4 쿼터).
+   베타는 page_variant='beta' 로 보내 정식 트래픽과 섞이지 않게 합니다. */
+const GA_VARIANT = /configurator-beta\.html/.test(location.pathname) ? 'beta' : 'live';
+function gaEvent(name, params){
+  try {
+    if (typeof window.gtag !== 'function') return;   // 분석 스크립트가 없으면 조용히 넘어갑니다
+    window.gtag('event', name, Object.assign({
+      page_variant: GA_VARIANT,
+      booth_tier: state.model,
+      booth_w: state.w,
+      booth_d: state.d
+    }, params || {}));
+  } catch (e){ /* 분석이 화면을 막지 않습니다 */ }
+}
+function gaOption(option, value, on){
+  gaEvent('booth_option_toggle', { option: option, value: String(value == null ? '' : value), on: !!on });
+}
+function gaView(action, value){
+  gaEvent('booth_preset_or_view', { action: action, value: String(value == null ? '' : value) });
+}
+function gaCta(cta, placement, extra){
+  gaEvent('booth_quote_cta_click', Object.assign({ cta: cta, placement: placement }, extra || {}));
+}
+/* 규격 변경 — 슬라이더·드래그·숫자 입력은 멈춘 뒤 한 번만 */
+let gaSizeTimer = 0;
+function gaSizeChanged(source){
+  if (gaSizeTimer) clearTimeout(gaSizeTimer);
+  gaSizeTimer = setTimeout(() => {
+    gaSizeTimer = 0;
+    gaEvent('booth_size_change', { source: source, w: state.w, d: state.d, tier: state.model });
+  }, 900);
+}
+/* 체험 조작(키 슬라이더·장비 규격) — 연속 입력을 한 번으로 묶습니다 */
+let gaViewTimer = 0;
+function gaViewChanged(action, value){
+  if (gaViewTimer) clearTimeout(gaViewTimer);
+  gaViewTimer = setTimeout(() => {
+    gaViewTimer = 0;
+    gaView(action, value);
+  }, 900);
+}
+/* 견적·상담으로 나가는 링크는 한 곳에서 셉니다 — 전화 · 문자 · 카톡 · 견적서 · 이전설치 · 결제 */
+document.addEventListener('click', e => {
+  const a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+  if (!a) return;
+  const href = a.getAttribute('href') || '';
+  let cta = '';
+  if (/^tel:/i.test(href)) cta = 'tel';
+  else if (/^sms:/i.test(href)) cta = 'sms';
+  else if (/pf\.kakao\.com/i.test(href)) cta = 'kakao';
+  else if (/quote(-\w+)?\.html/i.test(href)) cta = 'quote_form';
+  else if (/relocation(-\w+)?\.html/i.test(href)) cta = 'relocation_form';
+  else if (/checkout(-\w+)?\.html/i.test(href)) cta = 'checkout';
+  if (!cta) return;
+  const placement = a.closest('.panel-foot') ? 'panel_foot'
+    : a.closest('.modal') ? 'modal'
+    : a.closest('.topbar') ? 'header'
+    : a.closest('.stage') ? 'stage'
+    : a.closest('.panel') ? 'panel'
+    : 'other';
+  gaCta(cta, placement);
+}, true);
+
 /* 실사 모드 사용 여부 — 2026-12-03 대표 승인으로 3D 단독 모드 배포.
    화면의 실사/3D 토글은 숨겼고, 실사 코드·에셋은 그대로 남겨 둔다.
    새 촬영본으로 실사 모드를 되살릴 때는 이 값을 true 로 바꾸고
@@ -1283,6 +1350,7 @@ function onPanelClick(e){
       guardRailU(true);
       syncUI(); rebuild();
       showToast(`${m.name} ${fmt(state.w)} × ${fmt(state.d)}`);
+      gaEvent('booth_tier_select', { tier: m.id, tier_name: m.name, w: state.w, d: state.d, trigger: 'grade' });
     }
     return;
   }
@@ -1302,6 +1370,7 @@ function onPanelClick(e){
       syncUI(); rebuild();
       cameraFocus('floor');
       showToast(state.floorvib ? `바닥 방진·고출력 ＋${fmt(floorvibAmount({ w: state.w, d: state.d }))}원` : '기본 바닥으로 되돌렸습니다');
+      gaOption('floorvib', state.floorvib, state.floorvib);
       return;
     }
     if (k === 'slat2'){
@@ -1317,14 +1386,16 @@ function onPanelClick(e){
       syncUI(); rebuild();
       cameraFocus('wall', state.slat2);
       showToast(state.slat2 ? `라인타공을 ${WALL_LABEL[state.slat2]} 벽에 한 면 더 넣었습니다 (+120,000원)` : '라인타공을 1면으로 되돌렸습니다');
+      gaOption('slat2', state.slat2 || 'none', !!state.slat2);
       return;
     }
-    if (k === 'flame'){ state.flame = !state.flame; syncUI(); rebuild(); showToast(state.flame ? '방염 아트보드 적용 (+220,000원)' : '기본 아트보드'); return; }
+    if (k === 'flame'){ state.flame = !state.flame; syncUI(); rebuild(); showToast(state.flame ? '방염 아트보드 적용 (+220,000원)' : '기본 아트보드'); gaOption('flame', state.flame, state.flame); return; }
     if (k === 'project'){
       state.project = state.project === 'in' ? 'none' : 'in';
       syncUI(); rebuild();
       cameraFocus('ceiling');
       showToast(state.project === 'in' ? '천장 프로젝트창 포함 (+430,000원)' : '프로젝트창 제외');
+      gaOption('project', state.project, state.project === 'in');
       return;
     }
     if (k === 'railu'){
@@ -1337,6 +1408,7 @@ function onPanelClick(e){
       syncUI(); rebuild();
       cameraFocus('ceiling');
       showToast(state.light === 'rail_u' ? '레일등 ㄷ자 · 3면 (+100,000원)' : '기본 조명으로 되돌렸습니다');
+      gaOption('railu', state.light, state.light === 'rail_u');
       return;
     }
     return;
@@ -1348,6 +1420,7 @@ function onPanelClick(e){
     syncUI();
     const s = SHIP.find(x => x.v === state.ship);
     showToast(s.add ? `운송 ${s.label} +${fmt(s.add)}원` : '운송 수도권 무료');
+    gaOption('ship', state.ship, true);
     return;
   }
   /* 조합 저장 슬롯 */
@@ -1360,6 +1433,7 @@ function onPanelClick(e){
     writeSlots(a);
     renderSlots();
     showToast(`${i + 1}안에 지금 조합을 저장했습니다`);
+    gaView('slot_save', i + 1);
     return;
   }
   const ld = e.target.closest('[data-slot-load]');
@@ -1368,6 +1442,7 @@ function onPanelClick(e){
     if (!sp) return;
     applySpec(sp);
     showToast(`${+ld.dataset.slotLoad + 1}안을 불러왔습니다`);
+    gaView('slot_load', +ld.dataset.slotLoad + 1);
     return;
   }
   const dl = e.target.closest('[data-slot-del]');
@@ -1392,6 +1467,7 @@ function onPanelClick(e){
     state.molding = moldForArtboard(state.artboard);
     syncUI(); rebuild();
     showToast(`${p.label} 조합으로 맞췄습니다`);
+    gaView('tone_fix', p.id);
     return;
   }
   if (e.target.closest('#toneHintX')){
@@ -1408,6 +1484,7 @@ function onPanelClick(e){
       state.molding = moldForArtboard(state.artboard);
       guardRailU(true);
       syncUI(); rebuild();
+      gaView('preset', p.id);
     }
     return;
   }
@@ -1416,7 +1493,10 @@ function onPanelClick(e){
   const { group, value } = btn.dataset;
   if (group === 'model'){
     const m = MODELS.find(x => x.id === value);
-    if (m){ state.model = m.id; state.w = m.w; state.d = m.d; guardRailU(true); syncUI(); rebuild(); }
+    if (m){
+      state.model = m.id; state.w = m.w; state.d = m.d; guardRailU(true); syncUI(); rebuild();
+      gaEvent('booth_tier_select', { tier: m.id, tier_name: m.name, w: state.w, d: state.d, trigger: 'model' });
+    }
     return;
   }
   if (group === 'slatPos' || group === 'winPos'){
@@ -1436,6 +1516,7 @@ function onPanelClick(e){
     if (group === 'winPos' && state.window === 'none'){
       showToast(`${WALL_LABEL[value]} 벽으로 지정했습니다. 시창 종류를 고르면 그 벽에 시공됩니다.`);
     }
+    gaOption(group === 'slatPos' ? 'slat_position' : 'window_position', value, true);
     syncUI();
     rebuild();
     cameraFocus('wall', group === 'winPos' ? state.winPos : state.slatPos);
@@ -1464,6 +1545,7 @@ function onPanelClick(e){
   if (group === 'artboard') state.molding = moldForArtboard(value);
   else if (group === 'slat') state.molding = moldForSlat(value);
   if (group === 'light') lightAuto = false;
+  gaOption(group, value, true);
   syncUI();
   rebuild();
   /* 옵션을 고르면 그 부위로 살짝 시선을 옮깁니다 — 배경이 아니라 부스가 주인공 */
@@ -1488,6 +1570,7 @@ function onDimType(e){
   guardRailU(true);
   syncUI();
   scheduleRebuild();
+  gaSizeChanged('input');
 }
 function onDimCommit(e){
   const info = dimFieldInfo(e.target);
@@ -1498,6 +1581,7 @@ function onDimCommit(e){
   guardRailU(true);
   syncUI();
   scheduleRebuild();
+  gaSizeChanged('input_commit');
 }
 
 function onSlide(e){
@@ -1514,6 +1598,7 @@ function onSlide(e){
   guardRailU(true);
   syncUI();
   scheduleRebuild();
+  gaSizeChanged('slider');
 }
 
 let rebuildRaf = 0;
@@ -2324,6 +2409,7 @@ document.addEventListener('click', e => {
   const b = e.target && e.target.closest ? e.target.closest('[data-checkout-3d]') : null;
   if (!b) return;
   e.preventDefault();
+  gaCta('checkout_deposit', b.closest('.modal') ? 'modal' : (b.closest('.panel-foot') ? 'panel_foot' : 'panel'));
   goCheckout();
 }, true);
 
@@ -2591,8 +2677,10 @@ async function submitLead(e){
     leadMsg('', '');
     showToast('견적 신청이 접수되었습니다');
     leadMark(phone);
+    gaCta('lead_submit', 'modal', { result: 'success', tier: spec.model, w: spec.w, d: spec.d });
   } catch (err){
     leadMsg(err.message || '접수에 실패했습니다. 잠시 후 다시 시도해 주세요.', 'err');
+    gaCta('lead_submit', 'modal', { result: 'error' });
   } finally {
     leadBusy = false;
     btn.disabled = false;
@@ -2611,6 +2699,7 @@ function initActions(){
     const kind = b.dataset.labBg;
     if (kind === lab.bg) return;
     bgApply(kind);
+    gaView('background', kind);
     showToast(`배경을 ${BG_THEMES.find(t => t.v === kind).name}로 바꿨습니다`);
   });
 
@@ -2636,7 +2725,7 @@ function initActions(){
     if (!window.matchMedia('(max-width:900px)').matches && $('#leadName')) $('#leadName').focus({ preventScroll: true });
     if (!ok) showToast('사양은 상담 신청서에 그대로 함께 저장됩니다');
   };
-  $('#ctaMain').addEventListener('click', open);
+  $('#ctaMain').addEventListener('click', () => { gaCta('spec_modal', 'panel_foot'); open(); });
   const leadForm = $('#leadForm');
   if (leadForm) leadForm.addEventListener('submit', submitLead);
   const slotSave = $('#slotSave');
@@ -2664,20 +2753,21 @@ function initActions(){
   });
 
   document.querySelectorAll('#modeSwitch button').forEach(b => {
-    b.addEventListener('click', () => setView(b.dataset.mode === 'photo' ? 'photo' : 'exterior', true));
+    b.addEventListener('click', () => { setView(b.dataset.mode === 'photo' ? 'photo' : 'exterior', true); gaView('mode', b.dataset.mode); });
   });
   document.querySelectorAll('#subViews button').forEach(b => {
-    b.addEventListener('click', () => setView(b.dataset.view));
+    b.addEventListener('click', () => { setView(b.dataset.view); gaView('view', b.dataset.view); });
   });
   document.querySelectorAll('#quickViews button[data-qv]').forEach(b => {
-    b.addEventListener('click', () => applyQuickView(b.dataset.qv));
+    b.addEventListener('click', () => { applyQuickView(b.dataset.qv); gaView('quick_view', b.dataset.qv); });
   });
-  $('#resetView').addEventListener('click', () => setView(state.view, true));
+  $('#resetView').addEventListener('click', () => { setView(state.view, true); gaView('view_reset', state.view); });
   const dt = $('#doorToggle');
   if (dt) dt.addEventListener('click', () => {
     state.open = !state.open;
     syncUI();
     invalidate();   // 문 여닫이 애니메이션은 프레임 루프가 이어서 그립니다
+    gaView('door_toggle', state.open ? 'open' : 'closed');
   });
   $('#hsToggle').addEventListener('click', (e) => {
     const b = e.currentTarget;
@@ -11365,6 +11455,7 @@ function labSetSize(w, d){
   if (cw === cur.w && cd === cur.d) return;
   lab.dims[p.id] = { w: cw, d: cd };
   labSyncSizeUI();
+  gaViewChanged('instrument_size', `${p.id} ${cw}x${cd}`);
   clearTimeout(lab.sizeTimer);
   lab.sizeTimer = setTimeout(() => {
     if (!lab.on) return;
@@ -11421,6 +11512,7 @@ function labSetInst(id){
 }
 function labSetMotion(m){
   lab.motion = m;
+  gaView('motion', m);
   labPlace(false);
   labSyncMotionButtons();
   labRefreshSoon();
@@ -11429,6 +11521,7 @@ function labSetMotion(m){
 function labSetHeight(v){
   /* 2026-12-04 처남 피드백 — 150~195cm 1cm 단위 슬라이더 */
   lab.h = Math.max(150, Math.min(195, Math.round(v)));
+  gaViewChanged('height', lab.h);
   if (lab.char) lab.char.scale.setScalar(lab.h / 175);
   labMeasure();
   labSyncMotionButtons();
@@ -11501,6 +11594,7 @@ function stepDim(axis, dir){
   guardRailU(true);
   syncUI();
   scheduleRebuild();
+  gaSizeChanged('step');
 }
 let stepHoldTimer = 0;
 function stopStepHold(){
@@ -11678,6 +11772,7 @@ function initUnifiedUI(){
         swapKick(lab.group, swapDirOf(LAB_INST.map(p => p.id), prevInst, lab.inst), 0.07, 0.26);
       }
       labScrollIfTight();
+      gaView('instrument', inst.dataset.labInst);
       return;
     }
     const rec = e.target.closest('[data-lab-rec]');
@@ -11699,11 +11794,12 @@ function initUnifiedUI(){
     if (bg){
       const kind = bg.dataset.labBg;
       bgApply(kind);
+      gaView('background', kind);
       showToast(`배경을 ${BG_THEMES.find(t => t.v === kind).name}로 바꿨습니다`);
       return;
     }
-    if (e.target.closest('#labCharToggle')){ labSetCharOn(!lab.charOn); return; }
-    if (e.target.closest('[data-lab-size-reset]')){ labResetSize(); return; }
+    if (e.target.closest('#labCharToggle')){ const on = !lab.charOn; labSetCharOn(on); gaView('character', on ? 'on' : 'off'); return; }
+    if (e.target.closest('[data-lab-size-reset]')){ labResetSize(); gaView('instrument_size', 'reset'); return; }
     if (e.target.closest('#roomToggle')){ roomToggle(); return; }
     const rPre = e.target.closest('[data-room-preset]');
     if (rPre){
@@ -11714,9 +11810,9 @@ function initUnifiedUI(){
 
     /* 악기 ↔ 등급 자동 추천 — 더블로 바로 맞추기 / 공간만 넓히기 */
     const grd = e.target.closest('[data-lab-grade]');
-    if (grd){ labApplyDoubleGrade(); return; }
+    if (grd){ labApplyDoubleGrade(); gaEvent('booth_tier_select', { tier: state.model, w: state.w, d: state.d, trigger: 'lab_grade' }); return; }
     const wid = e.target.closest('[data-lab-widen]');
-    if (wid){ labWidenForDrum(); return; }
+    if (wid){ labWidenForDrum(); gaEvent('booth_size_change', { source: 'lab_widen', w: state.w, d: state.d, tier: state.model }); return; }
 
     /* 룸 어쿠스틱 */
     if (e.target.closest('#acView3d')){
