@@ -953,17 +953,40 @@
       lines.push("계약 때 말씀하신 내용과 다른 점이 있으면 이 문자에 답 주세요.");
       lines.push("베오방음 010-3001-5906");
     } else {
+      /* 3단계 완료·사후 관리 안내 — admin.html apxDoneText · care-doc.html msgOf(…,3) 과 같은 내용.
+         2026-12-16 대표 승인 문구(실제 완료 문자 말투 + 1년 사후 관리 + 네이버 리뷰·소식 링크).
+         고정 문구는 아이폰 말풍선(390px) 폭 235px 이하에서 줄이 꺾이지 않게 나눴다. */
       var start = i.install.date || todayLocal();
       var end = addDays(start, 365) ? addDays(addDays(start, 365), -1) : "";
-      lines.push("[베오방음] " + name + " 고객님, 시공이 끝났습니다.");
+      var dotDay = function(s){ return String(s || "").replace(/-/g, "."); };
+      lines.push("[베오방음] " + name + " 고객님,");
+      lines.push("시공이 끝났습니다!");
+      lines.push("이용해 주셔서 감사합니다.");
       lines.push("");
-      lines.push("완료 사진과 검수 결과, 관리 방법과 1년 사후 관리 안내를 정리해 보내드립니다.");
+      lines.push("방음부스 잘 쓰시고,");
+      lines.push("쓰시다가 불편하거나");
+      lines.push("궁금한 점 있으면");
+      lines.push("언제든지 연락 주세요!");
       lines.push("");
-      lines.push("· 1년 사후 관리(비용 없음) — 설치일(" + fmtDay(start) + ")부터" + (end ? " " + fmtDay(end) + "까지" : ""));
-      lines.push("· 대상 — 문 처짐, 틈새 벌어짐, 실리콘 들뜸, 조명·콘센트 불량");
-      lines.push("· 접수 — 010-3001-5906 (사진 함께 보내주시면 빠릅니다)");
+      lines.push("완료 사진과 검수 결과,");
+      lines.push("관리 방법을 함께 보내드립니다.");
       lines.push("");
-      lines.push("첫 2~3일은 문을 열어 공기를 바꿔 주시고, 물걸레 대신 마른 천, 습도 40~60%만 지켜 주세요.");
+      lines.push("· 1년 사후 관리(추가 비용 없음)");
+      lines.push("  " + dotDay(start) + (end ? " ~ " + dotDay(end) : ""));
+      lines.push("· 대상: 문 처짐, 틈새 벌어짐,");
+      lines.push("  실리콘 들뜸, 조명·콘센트 불량");
+      lines.push("· 접수: 010-3001-5906");
+      lines.push("  사진 함께 보내주시면 빠릅니다");
+      lines.push("");
+      lines.push("첫 2~3일은 문을 열어");
+      lines.push("공기를 바꿔 주시고,");
+      lines.push("물걸레 대신 마른 천,");
+      lines.push("습도 40~60%만 지켜 주세요.");
+      lines.push("");
+      lines.push("만족하셨다면 리뷰도");
+      lines.push("남겨 주시면 감사드리겠습니다!");
+      lines.push("네이버 리뷰·소식 보기");
+      lines.push("https://m.place.naver.com/place/2092039434");
       lines.push("");
       lines.push("베오방음");
     }

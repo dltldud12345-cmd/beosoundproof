@@ -3762,8 +3762,10 @@
     out.push("베오방음 " + SUPPLIER.tel);
     return out.join("\n");
   }
-  /* 🎉 설치 완료 · 사후 관리 안내 — care-admin.html 3단계 msgOf(q,3) 와 같은 내용.
-     두 화면 문구를 고칠 때는 care-admin.html 도 함께 고친다. */
+  /* 🎉 설치 완료 · 사후 관리 안내 — care-admin.html·care-doc.html 3단계 msgOf(q,3) 와 같은 내용.
+     대표님 실제 완료 문자 말투(2026-12-12 문자 분석)를 살려 다시 썼다 (2026-12-16).
+     세 화면 문구를 고칠 때는 admin.html · care-admin.html · care-doc.html 을 함께 고친다.
+     고정 문구는 아이폰 말풍선(390px) 폭 235px 이하에서 줄이 꺾이지 않게 문구 단위로 나눴다. */
   function apxDoneText(q){
     var eff = effectiveQuote(q);
     var d = customerData(eff);
@@ -3772,15 +3774,34 @@
     var start = validDay(inst.date) || todayStr();
     var end = start ? ymdAdd(start, 364) : "";
     var out = [];
-    out.push("[베오방음] " + name + " 고객님, 시공이 끝났습니다. 이용해 주셔서 감사합니다.");
+    out.push("[베오방음] " + name + " 고객님,");
+    out.push("시공이 끝났습니다!");
+    out.push("이용해 주셔서 감사합니다.");
     out.push("");
-    out.push("완료 사진과 검수 결과, 관리 방법과 1년 사후 관리 안내를 정리해 보내드립니다.");
+    out.push("방음부스 잘 쓰시고,");
+    out.push("쓰시다가 불편하거나");
+    out.push("궁금한 점 있으면");
+    out.push("언제든지 연락 주세요!");
     out.push("");
-    out.push("· 1년 사후 관리(추가 비용 없음) — 설치일(" + fmtDay(start) + ")부터" + (end ? " " + fmtDay(end) + "까지" : ""));
-    out.push("· 대상 — 문 처짐, 틈새 벌어짐, 실리콘 들뜸, 조명·콘센트 불량");
-    out.push("· 접수 — " + SUPPLIER.tel + " (사진 함께 보내주시면 빠릅니다)");
+    out.push("완료 사진과 검수 결과,");
+    out.push("관리 방법을 함께 보내드립니다.");
     out.push("");
-    out.push("첫 2~3일은 문을 열어 공기를 바꿔 주시고, 물걸레 대신 마른 천, 습도 40~60%만 지켜 주세요.");
+    out.push("· 1년 사후 관리(추가 비용 없음)");
+    out.push("  " + fmtDay(start) + (end ? " ~ " + fmtDay(end) : ""));
+    out.push("· 대상: 문 처짐, 틈새 벌어짐,");
+    out.push("  실리콘 들뜸, 조명·콘센트 불량");
+    out.push("· 접수: " + SUPPLIER.tel);
+    out.push("  사진 함께 보내주시면 빠릅니다");
+    out.push("");
+    out.push("첫 2~3일은 문을 열어");
+    out.push("공기를 바꿔 주시고,");
+    out.push("물걸레 대신 마른 천,");
+    out.push("습도 40~60%만 지켜 주세요.");
+    out.push("");
+    out.push("만족하셨다면 리뷰도");
+    out.push("남겨 주시면 감사드리겠습니다!");
+    out.push("네이버 리뷰·소식 보기");
+    out.push("https://m.place.naver.com/place/2092039434");
     out.push("");
     out.push("베오방음");
     return out.join("\n");
@@ -7846,22 +7867,34 @@ function openContractModal(q){
   function calcWon(v){ return Number(v).toLocaleString("ko-KR"); }
   /* 고객에게 그대로 붙여넣는 기본부스 견적 — 규격 · 등급 · 총액(부가세 포함)만.
      · 높이는 집마다 층고가 달라 적지 않는다 (가로 × 세로만)
-     · 라인업 설명·공급가/부가세 내역은 넣지 않는다 (신규 견적은 부가세 포함 총액 기준) */
+     · 라인업 설명·공급가/부가세 내역은 넣지 않는다 (신규 견적은 부가세 포함 총액 기준)
+     · 2026-12-16 대표 승인 · 10점판 + 아이폰 문자 말풍선(390px) 기준: 재인사·소개 줄을 빼고
+       규격·금액부터 시작한다. simpleQuoteMessage 와 같은 기준(추가비용 없음 안심 한 줄,
+       결제수단 3종 안내, 카드 수수료 베오방음 부담)으로 닫고, 고정 문구는 말풍선 폭
+       (약 235px)에서 꺾이지 않게 문구 단위로 미리 줄을 나눠 둔다. */
   function calcCustomerText(w, d){
     var c = calcPrice(w, d);
     if (!c) return "";
     var g = c.grade, st = calcRegionStep(c.region);
     var out = [];
-    out.push("안녕하세요, 베오방음입니다 :)");
-    out.push("방음부스 견적 안내드립니다.");
-    out.push("");
-    out.push("· 규격: " + calcWon(w) + " × " + calcWon(d) + " · " + g.t);
-    out.push("· 기본 포함: 방음도어 " + g.doors + "짝 · 아트보드 3면 · 라인타공 1면 · 강화마루 · LED 조명");
-    out.push("· 총액: " + krw(c.total) + " (부가세 포함" + (c.add ? " · " + (CALC.ovr !== null && CALC.ovr !== "" ? "운송" : st.t + " 운송") + " 포함)" : ")"));
-    out.push("· 계약금 50%: " + krw(c.deposit));
-    out.push("");
-    out.push("3D로 미리 보기 — https://beosoundproof.com/configurator.html?sim=1&w=" + w + "&d=" + d + "&gr=" + (PS_GRADE_Q[CALC.grade] || "ss"));
-    out.push("진행 원하시면 편한 날짜 알려주세요 :)");
+    out.push(calcWon(w) + " × " + calcWon(d));
+    out.push(g.t);
+    out.push("부가세 포함 " + krwHuman(c.total) + "입니다!");
+    out.push("· 기본 포함: 방음도어 " + g.doors + "짝");
+    out.push("  아트보드 3면 · 라인타공 1면");
+    out.push("  강화마루 · LED 조명");
+    out.push("· 계약금 50%: " + krwHuman(c.deposit));
+    if (c.add) out.push("· 운송비 포함" + (CALC.ovr !== null && CALC.ovr !== "" ? "" : ": " + st.t));
+    out.push("별도 추가 작업 없으면");
+    out.push("안내 금액 외 추가비용 없음!");
+    out.push("카드·현금영수증·세금계산서");
+    out.push("모두 가능합니다");
+    out.push("(카드 수수료 베오방음 부담)");
+    out.push("원하시는 날짜에 맞춰 드리고");
+    out.push("있으니, 결제 방법 정해지시면");
+    out.push("계약 진행 도와드리겠습니다!");
+    out.push("3D로 미리 보기");
+    out.push("https://beosoundproof.com/configurator.html?sim=1&w=" + w + "&d=" + d + "&gr=" + (PS_GRADE_Q[CALC.grade] || "ss"));
     return out.join("\n");
   }
   function calcRead(){
