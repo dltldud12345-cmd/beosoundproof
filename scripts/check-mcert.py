@@ -86,6 +86,19 @@ def main():
             cards = page.locator("#home-materials .mcert-card").count()
             btns = page.locator("#home-materials .mcert-doc-btn").count()
             section_h = round(page.evaluate("() => document.getElementById('home-materials').getBoundingClientRect().height"))
+            # 목록형(≤877px) / 3열 카드(≥878px) 레이아웃 판정
+            layout = page.evaluate("""() => {
+              const vis = el => !!el && getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().height > 0;
+              const sec = document.getElementById('home-materials');
+              const cards = [...sec.querySelectorAll('.mcert-card')];
+              return {
+                sumShown: [...sec.querySelectorAll('.mcert-msum')].filter(vis).length,
+                listShown: vis(sec.querySelector('.mcert-list')),
+                descShown: vis(sec.querySelector('.mcert-desc')),
+                cardH: cards.map(c => Math.round(c.getBoundingClientRect().height)),
+                rows: new Set(cards.map(c => Math.round(c.getBoundingClientRect().top))).size,
+              };
+            }""")
 
             # 모달 열기 — 인증서 이미지가 실제로 로드되는지
             page.add_style_tag(content=HIDE_FIXED)
@@ -124,12 +137,22 @@ def main():
                 bad.append(f"가로 넘침 {overflow['docW']}>{overflow['winW']} {overflow['wide']}")
             if cards != 3 or btns != 3:
                 bad.append(f"카드 {cards} · 버튼 {btns}")
+            if w <= 877:
+                # 모바일·태블릿: 원장형 3줄 요약 리스트 (세로로 쌓지 않고 한 화면에)
+                if layout["sumShown"] != 3 or layout["listShown"] or layout["descShown"]:
+                    bad.append(f"목록형 아님 {layout}")
+                if section_h > 620:
+                    bad.append(f"섹션 높이 {section_h}px > 620px")
+            else:
+                # PC: 기존 3열 카드 그리드 유지
+                if layout["sumShown"] or not layout["listShown"] or layout["rows"] != 1:
+                    bad.append(f"PC 3열 그리드 아님 {layout}")
             if not modal["open"] or not modal["imgW"] or not modal["inView"]:
                 bad.append(f"모달 {modal}")
             if not closed["hidden"] or not closed["focusBtn"] or closed["body"]:
                 bad.append(f"모달 닫기 {closed}")
 
-            print(f"[{name}] {w}x{h} · 섹션 {section_h}px · 카드 {cards} · 문서폭 {overflow['docW']}/{overflow['winW']} · "
+            print(f"[{name}] {w}x{h} · 섹션 {section_h}px · 카드 {cards} · 행높이 {layout['cardH']} · 문서폭 {overflow['docW']}/{overflow['winW']} · "
                   f"모달 {modal['title']} img {modal['imgW']}px · {'OK' if not bad else ' | '.join(bad)}")
             if bad:
                 fails.append(f"{name}: {' | '.join(bad)}")

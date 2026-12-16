@@ -1973,7 +1973,8 @@ body.cg-locked{overflow:hidden}
      · 베오방음 자체 특허가 아니라, 시공에 쓰는 자재(한솔홈데코 강화마루 ·
        (주)윈체 문·창세트 · (주)비앤비 아트보드)의 제조사 인증서를 그대로 밝히는 섹션.
      · 카드를 추가하려면 아래 .mcert-card 블록을 통째로 복사하고
-       .mcert-part / h3 / .mcert-list / .mcert-doc 만 바꾸면 됩니다(격자 자동 맞춤).
+       .mcert-part / h3 / .mcert-msum(모바일 요약줄) / .mcert-list / .mcert-doc 만 바꾸면 됩니다
+       (PC ≥878px 는 auto-fit 격자, 모바일·태블릿 ≤877px 은 3줄 요약 리스트로 자동 펼쳐집니다).
      · 인증서 이미지는 assets/cert/ 에 있고, 카드의 '원본 보기' 버튼(data-cert)을 눌러
        모달로 띄웁니다. 이미지는 <template> 안에 있어 열기 전에는 내려받지 않습니다.
      ========================================================================== */
@@ -2035,28 +2036,50 @@ body.cg-locked{overflow:hidden}
   .mcert-cta{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;
     font-size:12.5px;font-weight:700;color:#fff;border-bottom:1px solid var(--mc-gold);padding-bottom:4px}
   .mcert-cta:hover{color:var(--mc-gold)}
+  /* 모바일 전용 요약줄(<=877px)과 모바일용 짧은 버튼 라벨 — PC 카드에는 보이지 않습니다 */
+  .mcert-msum,.mcert-doc-short{display:none}
   @media (max-width:860px){
     .mcert-top{grid-template-columns:minmax(0,1fr)}
     .mcert-lead{font-size:13.4px}
     .mcert-foot{grid-template-columns:minmax(0,1fr)}
     .mcert-cta{justify-content:flex-start;justify-self:start}
   }
-  /* 2열로 떨어지는 폭(아이패드 세로 등)에서는 마지막 카드가 혼자 남지 않게 가로로 펼칩니다 */
-  @media (min-width:561px) and (max-width:877px){
-    .mcert-card:last-child:nth-child(odd){
-      grid-column:1/-1;display:grid;align-content:start;
-      grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);column-gap:clamp(18px,3vw,34px);
-      grid-template-areas:"kick list" "head list" "desc list" "btn list"}
-    .mcert-card:last-child:nth-child(odd) .mcert-kicker{grid-area:kick}
-    .mcert-card:last-child:nth-child(odd) h3{grid-area:head}
-    .mcert-card:last-child:nth-child(odd) .mcert-desc{grid-area:desc}
-    .mcert-card:last-child:nth-child(odd) .mcert-list{grid-area:list;margin-top:0;align-self:start}
-    .mcert-card:last-child:nth-child(odd) .mcert-doc{grid-area:btn;margin-top:16px}
+  /* ≤877px(태블릿·모바일) — 카드 3장을 세로로 쌓지 않고, 한 화면에 3건이 다 들어오는
+     '원장형 3줄 요약 리스트'로 압축합니다. 자재명·적용 부위 / 핵심 인증번호 1~2줄 / 원본 보기 버튼 */
+  @media (max-width:877px){
+    section.band.mcert{padding:clamp(20px,4.6vw,48px) 0}
+    .mcert-top{gap:5px}
+    .mcert h2{margin-top:7px;font-size:clamp(20px,4.5vw,28px);line-height:1.26}
+    .mcert-stamp{margin-top:4px;padding-top:7px;font-size:10.5px}
+    .mcert-lead{font-size:12.3px;line-height:1.55}
+    .mcert-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;margin-top:8px}
+    .mcert-card{
+      display:grid;grid-template-columns:auto minmax(0,1fr) auto;
+      grid-template-areas:"kick head doc" "sum sum doc";
+      align-items:center;column-gap:9px;row-gap:3px;padding:12px 13px}
+    .mcert-kicker{grid-area:kick;justify-content:flex-start;gap:5px;letter-spacing:.12em}
+    .mcert-idx{font-size:10px}
+    .mcert-card h3{grid-area:head;margin-top:0;font-size:14px;line-height:1.28;letter-spacing:-.025em}
+    .mcert-card h3 em{display:inline;margin:0 4px 0 0;font-size:10.5px;vertical-align:1px}
+    .mcert-desc,.mcert-list{display:none}
+    .mcert-msum{display:block;grid-area:sum;margin:0;font-size:11px;line-height:1.55;color:var(--mc-dim);
+      word-break:keep-all;font-variant-numeric:tabular-nums}
+    .mcert-msum b{color:#fff;font-weight:700}
+    .mcert-doc{grid-area:doc;margin:0;padding:0}
+    .mcert-doc-btn{width:auto;justify-content:center;padding:6px 10px;font-size:10.8px;white-space:nowrap;gap:5px}
+    .mcert-doc-long{display:none}
+    .mcert-doc-short{display:inline}
+    .mcert-foot{margin-top:8px;padding-top:8px;gap:5px}
+    .mcert-foot p{font-size:10.6px;line-height:1.5}
+    .mcert-cta{font-size:11.5px;padding-bottom:3px}
   }
-  @media (max-width:560px){
-    .mcert-card{padding:20px 18px}
-    .mcert-card h3{font-size:17.5px}
-    .mcert-doc-btn{width:100%;justify-content:space-between}
+  /* 375px 이하(iPhone mini·SE 등)에서도 자재명이 한 줄에 들어오도록 */
+  @media (max-width:389px){
+    .mcert-kicker{letter-spacing:.06em}
+    .mcert-card h3{font-size:13.4px}
+    .mcert-card h3 em{font-size:10px;margin-right:3px}
+    .mcert-card{column-gap:7px}
+    .mcert-doc-btn{padding:6px 9px;font-size:10.4px}
   }
 
   /* ---------------- 완제품 전액 결제 온라인 주문 (PG 심사용 진입점) ---------------- */
@@ -2597,6 +2620,7 @@ body.cg-locked{overflow:hidden}
             <div class="mcert-kicker"><span class="mcert-part">바닥재</span><span class="mcert-idx">01</span></div>
             <h3><em>한솔홈데코</em>강화마루</h3>
             <p class="mcert-desc">부스 바닥 마감에 쓰는 강화마루. 실내용 바닥장식재 환경표지 인증과 KS 제품인증, 공인기관 시험성적서를 함께 갖춘 제품으로 시공합니다.</p>
+            <p class="mcert-msum">환경표지 <b>제32766호</b> · KS F 3126 <b>제2018-0044호</b> · KTR <b>TAK-2025-045068</b></p>
             <dl class="mcert-list">
               <div>
                 <dt>환경표지 인증</dt>
@@ -2615,7 +2639,7 @@ body.cg-locked{overflow:hidden}
               <button class="mcert-doc-btn" type="button" data-cert="mcert-tpl-hansol"
                       data-cert-title="한솔홈데코 환경표지 인증서"
                       data-cert-desc="제32766호 · 한국환경산업기술원 · 2025.03.25 발급" aria-haspopup="dialog">
-                인증서 원본 보기 <i aria-hidden="true">+</i>
+                <span class="mcert-doc-long">인증서 원본 보기</span><span class="mcert-doc-short">원본 보기</span> <i aria-hidden="true">+</i>
               </button>
             </div>
           </article>
@@ -2624,6 +2648,7 @@ body.cg-locked{overflow:hidden}
             <div class="mcert-kicker"><span class="mcert-part">출입문 · 창</span><span class="mcert-idx">02</span></div>
             <h3><em>(주)윈체</em>문세트 · 창세트</h3>
             <p class="mcert-desc">부스 출입문과 시창에 쓰는 합성수지 문·창세트. 문세트와 창세트 모두 KS 제품인증을 받은 제품입니다.</p>
+            <p class="mcert-msum">KS F 3109 문세트 <b>제KCL-17-533호</b> · KS F 3117 창세트 <b>제KCL-17-562호</b></p>
             <dl class="mcert-list">
               <div>
                 <dt>KS 제품인증 · KS F 3109 문세트</dt>
@@ -2638,7 +2663,7 @@ body.cg-locked{overflow:hidden}
               <button class="mcert-doc-btn" type="button" data-cert="mcert-tpl-winche"
                       data-cert-title="윈체 KS 제품인증서"
                       data-cert-desc="문세트 KS F 3109 · 창세트 KS F 3117 · 한국건설생활환경시험연구원" aria-haspopup="dialog">
-                인증서 2건 보기 <i aria-hidden="true">+</i>
+                <span class="mcert-doc-long">인증서 2건 보기</span><span class="mcert-doc-short">원본 2건</span> <i aria-hidden="true">+</i>
               </button>
             </div>
           </article>
@@ -2647,6 +2672,7 @@ body.cg-locked{overflow:hidden}
             <div class="mcert-kicker"><span class="mcert-part">흡음 마감재</span><span class="mcert-idx">03</span></div>
             <h3><em>(주)비앤비</em>아트보드</h3>
             <p class="mcert-desc">벽체 흡음 마감에 쓰는 폴리에스터 아트보드. 흡음 성능과 방염 성능을 공인기관 시험으로 확인한 자재입니다.</p>
+            <p class="mcert-msum">KS F 5660 · 흡음성적서 <b>CT26-041874K</b> · KFI 방염필증</p>
             <dl class="mcert-list">
               <div>
                 <dt>KS 인증 · KS F 5660</dt>
@@ -2665,15 +2691,15 @@ body.cg-locked{overflow:hidden}
               <button class="mcert-doc-btn" type="button" data-cert="mcert-tpl-bnb"
                       data-cert-title="비앤비 KCL 흡음성적서"
                       data-cert-desc="CT26-041874K · 한국건설생활환경시험연구원 · 2026.06.23" aria-haspopup="dialog">
-                성적서 원본 보기 <i aria-hidden="true">+</i>
+                <span class="mcert-doc-long">성적서 원본 보기</span><span class="mcert-doc-short">원본 보기</span> <i aria-hidden="true">+</i>
               </button>
             </div>
           </article>
 
           <!-- ─ 자재 카드 추가 슬롯 ─────────────────────────────────────────
                한경희 라인타공 등 인증서가 확인되면 아래 <article class="mcert-card">
-               한 블록을 통째로 복사해 .mcert-part · h3 · .mcert-list · .mcert-doc 만
-               바꾸면 4번째 카드로 붙습니다(격자가 auto-fit 이라 자동으로 한 줄에 맞춰집니다).
+               한 블록을 통째로 복사해 .mcert-part · h3 · .mcert-msum(모바일 요약 1~2줄) ·
+               .mcert-list · .mcert-doc 만 바꾸면 4번째 카드로 붙습니다(격자가 auto-fit 이라 자동으로 한 줄에 맞춰집니다).
                인증서 이미지는 assets/cert/ 에 넣고, 아래처럼 <template> 으로 감싼 뒤
                카드 버튼의 data-cert 에 그 template id 를 적으면 모달로 열립니다.
 
@@ -2681,6 +2707,7 @@ body.cg-locked{overflow:hidden}
                  <div class="mcert-kicker"><span class="mcert-part">마감재</span><span class="mcert-idx">04</span></div>
                  <h3><em>제조사명</em>제품명</h3>
                  <p class="mcert-desc">한 줄 설명</p>
+                 <p class="mcert-msum">모바일 요약: 인증명 <b>제00000호</b> · 인증명 <b>제00000호</b></p>
                  <dl class="mcert-list">
                    <div><dt>인증명</dt><dd><b>인증번호</b><i>발급기관</i><em>유효기간</em></dd></div>
                  </dl>
