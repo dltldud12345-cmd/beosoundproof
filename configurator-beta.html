@@ -7,18 +7,7 @@
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
-  /* 자동화·내부 점검 트래픽 표시 — GA4 'Internal Traffic' 데이터 필터가 이 표시가 붙은 적중을 보고서에서 제외한다.
-     일반 방문자에게는 영향이 없다. (?internal=1 로 열거나 콘솔에서 localStorage.setItem('beo_internal','1') 로도 표시) */
-  var beoInternal = false;
-  try {
-    beoInternal = navigator.webdriver === true
-      || /[?&]internal=1(&|$)/.test(location.search)
-      || localStorage.getItem('beo_internal') === '1';
-  } catch (e) {
-    try { beoInternal = navigator.webdriver === true; } catch (e2) {}
-  }
-  if (beoInternal) { gtag('set', { 'traffic_type': 'internal' }); }
-  gtag('config', 'G-R6BJY75WQN', beoInternal ? { 'traffic_type': 'internal' } : {});
+  gtag('config', 'G-R6BJY75WQN');
 </script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
