@@ -2773,13 +2773,17 @@
   };
 
   /* 한 줄 요약 — 지금 화면에서 고른 값 기준(옵션을 바꾸면 같이 바뀐다) */
+  var fromOffer = q.get("from") === "offer" || q.get("offer") === "1";
+  var offerBack = fromOffer ? String(q.get("back") || "").trim() : "";
   var form = document.getElementById("q-form");
   if (form) {
     var note = document.createElement("div");
     note.className = "simnote";
-    note.innerHTML = '<b>3D 시뮬레이터에서 넘어온 사양입니다</b>' +
+    /* offer-beta(맞춤 견적 제안)에서 온 접수도 같은 규약(sim=1)을 쓴다 —
+       출처에 따라 안내 문구와 '다시 보기' 링크만 바꾼다 (2026-12-16) */
+    note.innerHTML = '<b>' + (fromOffer ? "보내드린 제안 견적의 사양입니다" : "3D 시뮬레이터에서 넘어온 사양입니다") + '</b>' +
       '<span></span>' +
-      '<a href="#">3D에서 다시 보기</a>';
+      '<a href="#">' + (fromOffer ? "제안 견적 다시 보기" : "3D에서 다시 보기") + '</a>';
     note.style.cssText = "display:grid;gap:4px;margin:0 0 12px;padding:13px 15px;border-radius:14px;" +
       "background:#F4F0E7;border:1px solid #E5DFD4;font-size:12px;line-height:1.5;color:#4F585F";
     note.querySelector("b").style.cssText = "font-size:13px;font-weight:800;color:#14171A;letter-spacing:-.02em";
@@ -2791,7 +2795,8 @@
       var bits = window.BEOQ_SIM_BITS ? window.BEOQ_SIM_BITS() : [];
       note.querySelector("span").textContent = bits.filter(Boolean).join(" · ");
       var a = note.querySelector("a");
-      if (a && window.BEOQ_SIM_URL) a.href = window.BEOQ_SIM_URL();
+      if (a && offerBack && /^https?:\/\//.test(offerBack)) a.href = offerBack;
+      else if (a && window.BEOQ_SIM_URL) a.href = window.BEOQ_SIM_URL();
     };
     paintSimNote();
     form.addEventListener("change", paintSimNote);
@@ -2815,6 +2820,82 @@
     line.push("운송 " + shName);
     line.push("3D에서 고른 사양 그대로 접수");
     memo.value = line.filter(Boolean).join(" · ");
+  }
+})();
+</script>
+<script>
+/* ==========================================================================
+   맞춤 견적 제안(offer-beta.html) → 상담 신청서 인수
+   offer-beta 의 '이 견적으로 상담 신청'이 넘긴 규격·등급·바우처·금액을
+   이 접수에 그대로 남긴다.
+     · 규격·등급은 위쪽 3D 연동 블록(sim=1)이 같은 규약으로 폼에 골라 둔다.
+     · 여기서는 성함을 채우고, 관리자 화면(admin.html · care-admin.html)이 읽는
+       메모 태그 세 줄을 남긴다 — [제안 링크] · [제안 바우처] · [제안 견적]
+     · 금액은 offer-beta 가 계산한 정가·혜택가를 그대로 적는다(다시 계산하지 않는다).
+   ========================================================================== */
+(function () {
+  "use strict";
+  var q = new URLSearchParams(location.search);
+  if (!(q.get("from") === "offer" || q.get("offer") === "1")) return;
+  var won = function (n) { return Number(n || 0).toLocaleString("ko-KR"); };
+  var num = function (v) { var n = Number(String(v == null ? "" : v).replace(/[^0-9.]/g, "")); return isFinite(n) ? n : 0; };
+
+  /* 성함 — 비어 있을 때만 채운다(고객이 직접 고친 값을 덮지 않는다) */
+  var nm = String(q.get("name") || "").trim().slice(0, 10);
+  var nameEl = document.getElementById("name");
+  if (nm && nameEl && !nameEl.value.trim()) nameEl.value = nm;
+
+  var w = num(q.get("w")), d = num(q.get("d")), h = num(q.get("h"));
+  var list = num(q.get("list")), fin = num(q.get("final"));
+  var vAmt = num(q.get("voucher"));
+  var vName = String(q.get("vname") || "").trim().slice(0, 30);
+  var until = String(q.get("until") || "").trim().slice(0, 20);
+  var back = String(q.get("back") || "").trim();
+  var use = String(q.get("use") || "").trim().slice(0, 14);
+  var GE = { ss: "슈퍼싱글", ssp: "슈퍼싱글 플러스", db: "더블", double: "더블" };
+  var grade = GE[q.get("gr")] || "";
+
+  var lines = [];
+  if (back && /^https?:\/\//.test(back)) lines.push("[제안 링크] " + back);
+  if (vAmt > 0){
+    lines.push("[제안 바우처] " + (vName || "월 맞춤 상담 바우처") + " · " + won(vAmt) + "원" + (until ? " · 기한 " + until : ""));
+  } else if (q.has("voucher")){
+    lines.push("[제안 바우처] 없음 (정가 견적)");
+  }
+  if (list > 0 || fin > 0){
+    var dim = (w && d) ? won(w) + "×" + won(d) + (h ? "×" + won(h) : "") + "mm" : "";
+    lines.push("[제안 견적] " + [grade, dim, use ? use + " 용도" : ""].filter(Boolean).join(" · ") +
+      " · 정가 " + won(list) + "원 → 혜택가 " + won(fin) + "원 (부가세 포함)");
+  }
+  if (!lines.length) return;
+
+  var memoEl = document.getElementById("memo");
+  if (memoEl){
+    var cur = memoEl.value.trim();
+    memoEl.value = (cur ? cur + "\n" : "") + lines.join("\n");
+  }
+
+  /* 고객이 본 링크의 혜택가를 이 화면에서도 한 줄로 보여 준다 —
+     접수 폼은 자체 '기본 정가'를 그리므로, 링크 금액과 어긋나 보이지 않게. */
+  if (fin > 0){
+    var noteEl = document.querySelector(".simnote");
+    var box = document.createElement("div");
+    box.id = "offerPriceNote";
+    box.style.cssText = "margin:-6px 0 14px;padding:12px 15px;border-radius:14px;background:#EEF7F2;" +
+      "border:1px solid #CFE6DB;font-size:12.5px;font-weight:700;line-height:1.55;color:#1E7566";
+    box.innerHTML = (list > 0 ? "정가 " + won(list) + "원 → " : "보내드린 링크 기준 ")
+      + "<b style=\"font-size:15px;font-weight:800\">" + won(fin) + "원</b>"
+      + (vAmt > 0 ? " <span style=\"font-weight:700;color:#2F6B58\">(" + esc0(vName || "맞춤 상담 바우처") + " " + won(vAmt) + "원 반영)</span>" : "")
+      + "<span style=\"display:block;margin-top:3px;font-size:11px;font-weight:600;color:#4C7A6C\">"
+      + "접수 후 방문 실측에서 이 금액 그대로 확정합니다. 견적서에 없는 비용은 나중에 붙이지 않습니다.</span>";
+    if (noteEl && noteEl.parentNode) noteEl.parentNode.insertBefore(box, noteEl.nextSibling);
+    else if (memoEl && memoEl.form) memoEl.form.insertBefore(box, memoEl.form.firstChild);
+  }
+
+  function esc0(v){
+    return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
   }
 })();
 </script>
