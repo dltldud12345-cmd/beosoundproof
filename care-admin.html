@@ -737,8 +737,14 @@
     }
     if (!base) base = wantBase === "total" ? "total" : "supply";
     var deposit = has("deposit") ? rnd(p.deposit) : (mDeposit != null && !isNaN(mDeposit) ? Math.round(mDeposit) : "");
-    var balance = (total !== "" && deposit !== "") ? Math.max(0, total - deposit) : null;
-    return { supply: supply, vat: vat, total: total, deposit: deposit, balance: balance, base: base };
+    /* 계약금 기본값 (2026-12-16) — 주문서(checkout.html)·약관과 같은 규격별 착수 계약금 정액.
+       화면·고객 문자는 depositUse(직접 넣은 값이 없을 때 기본값)를 쓴다.
+       DB·메모에는 직접 넣은 값(deposit)만 넘긴다 — 계산한 기본값이 서버에 굳지 않게. */
+    var depositAuto = (deposit === "") ? depositDefault(total, gradeOf(q)) : "";
+    var depositUse = (deposit !== "") ? deposit : depositAuto;
+    var balance = (total !== "" && depositUse !== "") ? Math.max(0, total - depositUse) : null;
+    return { supply: supply, vat: vat, total: total, deposit: deposit, depositUse: depositUse,
+             depositAuto: depositAuto, balance: balance, base: base };
   }
   function boothLabel(v){
     var s = String(v == null ? "" : v).trim();
@@ -756,6 +762,18 @@
     if (/플러스/.test(b + t)) return "슈퍼싱글 플러스";
     if (/싱글/.test(b + t)) return "슈퍼싱글";
     return b || t || "";
+  }
+  /* 착수 계약금 정액 — 주문서(checkout.html)·약관 제5조와 같은 금액(부가세 포함). 2026-12-16 정합:
+     슈퍼싱글 150만 · 슈퍼싱글 플러스 200만 · 더블 250만. care-admin 은 신규설치 건만 본다. */
+  var DEPOSIT_FLAT = { "슈퍼싱글": 1500000, "슈퍼싱글 플러스": 2000000, "더블": 2500000 };
+  /* 계약금 기본값 (직접 입력이 우선) — 등급을 못 읽는 예전 건은 종전 관행
+     (총액 200만 원 미만 20만 원 · 200만 원 이상 50%). 총액이 정액보다 작으면 총액까지만. */
+  function depositDefault(total, grade){
+    var t = Math.round(Number(total) || 0);
+    if (t <= 0) return "";
+    var flat = DEPOSIT_FLAT[String(grade || "")] || 0;
+    if (flat) return Math.min(flat, t);
+    return t < 2000000 ? Math.min(200000, t) : Math.round(t * 0.5);
   }
   function careOfQuote(q, k){
     /* 이 기기 저장이 있으면 우선, 없으면 메모의 [케어] 태그 */
@@ -923,7 +941,7 @@
       lines.push("");
       if (i.grade || i.size) lines.push("· 확정 사양 — " + [i.grade, i.size].filter(Boolean).join(" / "));
       lines.push("· 설치 예정 — " + instTxt);
-      if (i.money.total !== "") lines.push("· 계약 금액 — " + won(i.money.total) + " (부가세 포함)" + (i.money.deposit !== "" ? " · 계약금 " + won(i.money.deposit) : ""));
+      if (i.money.total !== "") lines.push("· 계약 금액 — " + won(i.money.total) + " (부가세 포함)" + (i.money.depositUse !== "" ? " · 계약금 " + won(i.money.depositUse) : ""));
       /* 대표 승인에서 정한 결제수단 하나만 안내한다 — 계좌입금(수수료 없음) 또는 카드·할부(스마트스토어 링크) */
       if (i.appr && i.appr.final){
         if (i.appr.disc) lines.push("· " + (i.appr.label || "대표 특별 할인") + " 반영 — 정가 " + won(i.appr.list) + " → 확정 " + won(i.appr.final));
@@ -948,7 +966,7 @@
       /* 입금 직후 바로 나가는 문구 — 계약금 확인 → 예약 확정 → 시공 준비·일정 → 도면·3D
          (admin.html 의 apxDepositText 와 같은 내용. 한쪽 문구를 고칠 때 다른쪽도 같이 고친다.) */
       var hasDate = !!i.install.date;
-      lines.push("[베오방음] " + name + " 고객님, 계약금 " + (i.money.deposit !== "" ? won(i.money.deposit) : "") + " 입금 확인했습니다. 감사합니다.");
+      lines.push("[베오방음] " + name + " 고객님, 계약금 " + (i.money.depositUse !== "" ? won(i.money.depositUse) : "") + " 입금 확인했습니다. 감사합니다.");
       lines.push("");
       lines.push((hasDate ? instTxt + " 시공 예정으로 예약이 확정되었고, " : "예약이 확정되어 ")
         + "아래 사양 그대로 자재 재단이 시작되었습니다. 시공 전 최종 도면·3D 확인서를 함께 보내드립니다.");
@@ -1044,6 +1062,7 @@
       total: m.total === "" ? null : m.total,
       vat: m.vat === "" ? null : m.vat,
       supply: m.supply === "" ? null : m.supply,
+      /* 계약금은 직접 넣은 값만 저장한다 — 기본값(규격별 정액)은 화면·문자가 그때그때 계산 */
       deposit: m.deposit === "" ? null : m.deposit,
       memo: memo
     };
@@ -1417,7 +1436,7 @@
       : '<div class="c-now"><span class="lab">케어 발송</span><b>3단계 모두 발송 완료</b></div>';
     var phone = digits(i.phone);
     var moneyTxt = (i.money.total !== "")
-      ? won(i.money.total) + (i.money.deposit !== "" ? " · 계약금 " + won(i.money.deposit) + (i.money.balance != null ? " · 잔금 " + won(i.money.balance) : "") : "")
+      ? won(i.money.total) + (i.money.depositUse !== "" ? " · 계약금 " + won(i.money.depositUse) + (i.money.balance != null ? " · 잔금 " + won(i.money.balance) : "") : "")
       : "금액 미입력";
     var savedServer = memoSaveCap() && memoSaveCap() !== "none";
 

@@ -1846,7 +1846,7 @@
       <div class="calc-line"><span>부가세 (공급가액 × 10%)</span><b id="calc-vat">—</b></div>
       <div class="calc-line"><span>운송</span><b id="calc-ship">—</b></div>
       <div class="calc-line"><span>매입가 · 마진</span><b id="calc-margin">—</b></div>
-      <div class="calc-line"><span>계약금 50%</span><b id="calc-deposit">—</b></div>
+      <div class="calc-line"><span>계약금 (규격별 정액)</span><b id="calc-deposit">—</b></div>
     </div>
     <div class="calc-acts">
       <button type="button" class="abtn solid" id="calc-copy-customer">💬 고객전용 견적 복사</button>
@@ -2291,22 +2291,29 @@
     }
     if (!base) base = wantBase === "total" ? "total" : "supply";
     var deposit = own("deposit") ? rnd(p.deposit) : (mDeposit != null && !isNaN(mDeposit) ? Math.round(mDeposit) : "");
-    /* 계약금 기본값 (2026-12-11) — 타임트리 192건 관행
-       총액 200만 원 미만은 20만 원, 200만 원 이상은 50%.
+    /* 계약금 기본값 (2026-12-16) — 주문서(checkout.html)·약관과 같은 규격별 착수 계약금 정액.
        계약금을 직접 넣지 않았을 때만 기본값을 쓰고(입력·저장값은 건드리지 않는다),
        한 번 직접 넣으면 그 값이 웃돈다. 칸을 비우면 다시 기본값으로 돌아간다. */
-    var depositAuto = (deposit === "") ? defaultDeposit(total) : "";
+    var depositAuto = (deposit === "") ? defaultDeposit(total, apxGradeKey(q), isNewBoothQuote(q)) : "";
     var depositUse = (deposit !== "") ? deposit : depositAuto;
     var balance = (total !== "" && depositUse !== "") ? Math.max(0, total - depositUse) : null;
     return { supply: supply, vat: vat, total: total, deposit: depositUse, depositManual: deposit,
              depositAuto: depositAuto, balance: balance, base: base };
   }
   function won(v){ return v === "" || v == null || isNaN(v) ? "—" : Number(v).toLocaleString("ko-KR") + "원"; }
-  /* 계약금 기본값 — 총액 200만 원 미만 20만 원 · 200만 원 이상 50% (직접 입력이 우선) */
-  function defaultDeposit(total){
-    var t = Number(total) || 0;
+  /* 착수 계약금 정액 — 주문서(checkout.html)·약관 제5조와 같은 금액(부가세 포함).
+     2026-12-16 정합: 슈퍼싱글 150만 · 슈퍼싱글 플러스 200만 · 더블 250만. */
+  var DEPOSIT_FLAT = { value: 1500000, standard: 2000000, premium: 2500000 };
+  /* 계약금 기본값 (직접 입력이 우선)
+     · 신규설치(온라인 주문서와 같은 건)는 규격별 착수 계약금 정액 — 12,307,000원 건이면 더블 250만.
+     · 이전설치·등급 미상은 종전 관행 그대로(총액 200만 원 미만 20만 원 · 200만 원 이상 50%).
+     · 총액이 정액보다 작으면 총액까지만 — 잔금이 음수가 되지 않게 방어한다. */
+  function defaultDeposit(total, gradeKey, isNew){
+    var t = Math.round(Number(total) || 0);
     if (t <= 0) return "";
-    return t < 2000000 ? 200000 : Math.round(t * 0.5);
+    var flat = (isNew && DEPOSIT_FLAT[gradeKey]) ? DEPOSIT_FLAT[gradeKey] : 0;
+    if (flat) return Math.min(flat, t);
+    return t < 2000000 ? Math.min(200000, t) : Math.round(t * 0.5);
   }
   /* 금액 입력 칸 종류 — supply(공급가액) | total(전체 금액) | deposit(계약금) */
   function moneyKey(inp){
@@ -2885,7 +2892,7 @@
     return h + '</div>';
   }
   function moneyNote(m){
-    if (!m || (m.total === "" && m.supply === "")) return "공급가액 또는 전체 금액 중 편한 쪽을 입력하면 나머지가 자동 계산됩니다 · 계약금 기본 20만(200만↑ 50%) · 직접 수정 가능";
+    if (!m || (m.total === "" && m.supply === "")) return "공급가액 또는 전체 금액 중 편한 쪽을 입력하면 나머지가 자동 계산됩니다 · 계약금은 규격별 정액(슈퍼싱글 150만 · 플러스 200만 · 더블 250만) 기본 · 직접 수정 가능";
     if (!m.vat) return "현금결제 — 부가세 0원 · 공급가액 " + won(m.supply) + " = 전체 금액";
     if (m.base === "total") return "전체 금액 " + won(m.total) + " 입력 → 공급가액 " + won(m.supply) + " + 부가세 " + won(m.vat) + " (역산)";
     return "공급가액 " + won(m.supply) + " + 부가세 " + won(m.vat) + " (10%) = 전체 금액 " + won(m.total);
@@ -3405,7 +3412,7 @@
         mparts.push("공급가액 " + money.supply.toLocaleString("ko-KR")
           + " / 부가세 " + (money.vat || 0).toLocaleString("ko-KR")
           + " / 합계 " + (money.total || 0).toLocaleString("ko-KR"));
-      /* 계약금은 직접 넣은 값만 적는다 — 기본값(20만·50%)은 화면·문서가 그때그때 계산한다 */
+      /* 계약금은 직접 넣은 값만 적는다 — 기본값(규격별 정액)은 화면·문서가 그때그때 계산한다 */
       if (money.depositManual !== "" && money.depositManual != null)
         mparts.push("계약금 " + Number(money.depositManual).toLocaleString("ko-KR"));
       if (mparts.length) lines.push("[금액]" + mparts.join(" / "));
@@ -4069,7 +4076,7 @@
     if (cur.pm === "card" && !String(cur.link || "").trim()) return { ok: false, err: "스마트스토어 결제 링크를 넣어 주세요" };
     var inst = installOf(q);
     var dep = moneyOf(q).deposit;
-    if (dep === "" || dep == null) dep = Math.round(cur.final / 2);
+    if (dep === "" || dep == null) dep = defaultDeposit(cur.final, cur.auto.gKey, isNewBoothQuote(q));
     var payNow = cur.pm === "card" ? "카드결제" : (normalizePay(payOf(q)) === "카드결제" ? "" : payOf(q));
     var link = cur.pm === "card" ? String(cur.link || "").trim() : "";
     var appr = {
@@ -4093,7 +4100,12 @@
     var a = cur.appr || { list: cur.c.list, disc: cur.c.disc, final: cur.c.final, pm: cur.pm, link: cur.link, label: psDiscLabel() };
     var d = customerData(q);
     var m = moneyOf(q);
-    if (m.total === "" || m.total == null) m = Object.assign({}, m, { total: a.final, vat: Math.round(a.final / 11), supply: a.final - Math.round(a.final / 11), deposit: Math.round(a.final / 2), balance: a.final - Math.round(a.final / 2) });
+    if (m.total === "" || m.total == null){
+      /* 금액을 아직 안 넣었을 때도 문자 속 계약금은 주문서와 같은 정액 — 50%를 지어내지 않는다 */
+      var aDep = defaultDeposit(a.final, cur.auto.gKey, isNewBoothQuote(q));
+      m = Object.assign({}, m, { total: a.final, vat: Math.round(a.final / 11), supply: a.final - Math.round(a.final / 11),
+        deposit: aDep, balance: aDep === "" ? null : Math.max(0, a.final - aDep) });
+    }
     var name = d.name || "고객";
     var specLine = [(cur.auto.grade || boothLabel(q.booth_type)), sizeLine(q)].filter(Boolean).join(" / ");
     var label = (a && a.label) || psDiscLabel();
@@ -8382,7 +8394,7 @@ function openContractModal(q){
   function psQuoteInfo(){
     var p = psPrice();
     var supply = Math.round(p.total / 1.1);
-    return { p: p, supply: supply, vat: p.total - supply, deposit: Math.round(p.total / 2) };
+    return { p: p, supply: supply, vat: p.total - supply, deposit: defaultDeposit(p.total, PS.grade, true) };
   }
   function psOptionList(){
     var out = [];
@@ -8435,7 +8447,7 @@ function openContractModal(q){
         out.push("· 총액: " + krwPS(m.p.total) + " (부가세 포함)");
       }
       out.push("· 3D 미리보기: " + psSimUrl());
-      out.push("· 계약금: " + krwPS(Math.round(m.p.total * 0.5)) + " / 잔금: " + krwPS(m.p.total - Math.round(m.p.total * 0.5)));
+      out.push("· 계약금: " + krwPS(m.deposit) + " / 잔금: " + krwPS(m.p.total - m.deposit));
       out.push("· 입금: 기업은행 301-115608-04-019 (예금주 이시영/베오방음)");
       out.push("· 제작·설치 약 2주 소요, 일정은 협의 후 확정됩니다.");
     } else {
@@ -8448,7 +8460,7 @@ function openContractModal(q){
       } else {
         out.push("· 총액: 부가세 포함 " + krwPS(m.p.total));
       }
-      out.push("· 계약금 50%: " + krwPS(Math.round(m.p.total * 0.5)));
+      out.push("· 계약금: " + krwPS(m.deposit) + " (규격별 정액)");
       out.push("· 3D 미리보기: " + psSimUrl());
       out.push("· 진행 원하시면 편한 날짜 알려주세요 :)");
     }
@@ -8518,7 +8530,7 @@ function openContractModal(q){
      스튜디오의 현재 값(PS · psPrice · psQuoteInfo)을 그대로 ‘견적서 · 계약서’ 모달로 넘긴다.
      · 총액(부가세 포함)을 그대로 넣고 vatIncluded=true → 공급가액·부가세가 기존 산식
        (supply = round(total/1.1), vat = total − supply)과 1원도 어긋나지 않는다.
-     · 계약금은 총액의 50% — 스튜디오 KPI의 계약금과 같은 금액.
+     · 계약금은 규격별 착수 계약금 정액(주문서와 같은 150·200·250만) — 스튜디오 KPI와 같은 금액.
      · 인건비·매입가는 고객 문서에 절대 넣지 않는다(관리자 매입가 카드 전용). */
   var PS_DOC_OPTS = {
     win600: "시창 600×800", win800: "시창 800×800 (검사창)", win1200: "시창 1200×800",
@@ -8596,7 +8608,7 @@ function openContractModal(q){
     /* 특별 할인 — 품목은 정상가 그대로 두고, 문서에서 할인줄·최종 특별가를 따로 그린다 */
     d.disc = m.p.disc;
     d.discLabel = psDiscLabel();
-    d.deposit = Math.round(m.p.total / 2);
+    d.deposit = m.deposit;
     d.options = psDocOptions();
     d.notes = psDocNotes();
     d.quoteId = ""; d.docKey = "";
@@ -8675,13 +8687,13 @@ function openContractModal(q){
       + '    <div class="ps-kpi main"><span class="pslb">고객 안내가 (부가세 포함)</span>'
       + '      <span class="v" data-ps-kpi="total">' + krwPS(m.p.total) + '</span>'
       + '      <span class="sub" data-ps-kpi="supply">공급가 ' + krwPS(m.supply) + ' · 부가세 ' + krwPS(m.vat) + '</span>'
-      + '      <span class="sub" data-ps-kpi="deposit">계약금 50% ' + krwPS(Math.round(m.p.total / 2)) + '</span>'
+      + '      <span class="sub" data-ps-kpi="deposit">계약금 ' + krwPS(m.deposit) + '</span>'
       + '      <span class="sub ps-discsum" data-ps-kpi="disc"' + (m.p.disc ? '' : ' hidden') + '>' + psDiscLine(m.p) + '</span></div>'
       + '    <div class="ps-kpi money"><span class="pslb">공급가액 (부가세 제외)</span>' 
       + '      <span class="v">' + krwPS(m.supply) + '</span>' 
       + '      <span class="sub">부가세 ' + krwPS(m.vat) + '</span>' 
       + '      <span class="sub">바닥 ' + m.p.basis.aFloor.toFixed(2) + '㎡ · 벽 ' + m.p.basis.aWall.toFixed(2) + '㎡' + (m.p.basis.wallMul>1? ' · 벽 '+Math.round(m.p.basis.wallMul*100)+'%':'') + '</span></div>' 
-      + '    <div class="ps-kpi mine"><span class="pslb">계약금 · 잔금 (50%)</span>' 
+      + '    <div class="ps-kpi mine"><span class="pslb">계약금 · 잔금 (규격별 정액)</span>'
       + '      <span class="v">' + krwPS(m.deposit) + '</span>' 
       + '      <span class="sub">잔금 ' + krwPS(m.p.total - m.deposit) + '</span>' 
       + '      <span class="sub">부가세 포함 총액 기준</span></div>' 
@@ -8910,7 +8922,7 @@ function openContractModal(q){
     var setK = function(k, txt){ var el = app.querySelector('[data-ps-kpi="' + k + '"]'); if (el) el.textContent = txt; };
     setK("total", krwPS(m.p.total));
     setK("supply", "공급가 " + krwPS(m.supply) + " · 부가세 " + krwPS(m.vat));
-    setK("deposit", "계약금 50% " + krwPS(m.deposit));
+    setK("deposit", "계약금 " + krwPS(m.deposit));
     setK("listTotal", krwPS(m.p.listTotal));
     setK("discAmt", "−" + krwPS(m.p.disc));
     setK("final", krwPS(m.p.total));
@@ -8970,7 +8982,7 @@ function openContractModal(q){
     var total = base + add;
     var supply = Math.round(total / 1.1), vat = total - supply;
     return { grade: g, dim: dim, base: base, add: add, region: CALC.region,
-             total: total, supply: supply, vat: vat, deposit: Math.round(total / 2) };
+             total: total, supply: supply, vat: vat, deposit: defaultDeposit(total, CALC.grade, true) };
   }
   /* 등급 버튼 — 단가 스튜디오의 PS_GRADES를 그대로 쓴다 */
   function calcRenderGrades(){
@@ -9007,7 +9019,7 @@ function openContractModal(q){
     out.push("· 기본 포함: 방음도어 " + g.doors + "짝");
     out.push("  아트보드 3면 · 라인타공 1면");
     out.push("  강화마루 · LED 조명");
-    out.push("· 계약금 50%: " + krwHuman(c.deposit));
+    out.push("· 계약금: " + krwHuman(c.deposit) + " (규격별 정액)");
     if (c.add) out.push("· 운송비 포함" + (CALC.ovr !== null && CALC.ovr !== "" ? "" : ": " + st.t));
     out.push("별도 추가 작업 없으면");
     out.push("안내 금액 외 추가비용 없음!");
