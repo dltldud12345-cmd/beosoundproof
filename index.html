@@ -2097,6 +2097,59 @@ body.cg-locked{overflow:hidden}
     .bgc-order-note{text-align:center}
   }
 </style>
+<style id="process-layer">
+  /* ==========================================================================
+     PROCESS — 부스 한 대가 완성되기까지 (scrollama v3.2.0 · 2026-12-17)
+     왼쪽(모바일 위) 사진 sticky + 오른쪽 단계 텍스트. 다크 밴드.
+     ========================================================================== */
+  #home-process{background:#0E1113;color:#F4F1EA;position:relative;padding:clamp(68px,8.4vw,118px) 0 clamp(56px,7vw,96px)}
+  #home-process::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;
+    background:linear-gradient(90deg,transparent,rgba(201,164,90,.55),transparent)}
+  #home-process .eyebrow{color:#C9A45A}
+  #home-process .sec-head h2{color:#FFFDF8}
+  #home-process .sec-head p{color:#AEB7BC}
+  .proc{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1fr);gap:clamp(28px,4.6vw,64px);
+    align-items:start;margin-top:clamp(28px,4vw,52px)}
+  .proc-media{position:sticky;top:88px;z-index:2;align-self:start;background:#0E1113}
+  .proc-frame{position:relative;overflow:hidden;border-radius:8px;aspect-ratio:4/5;background:#171B1E;
+    box-shadow:0 30px 60px -34px rgba(0,0,0,.85)}
+  .proc-frame::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+    background:linear-gradient(180deg,rgba(8,10,12,.24) 0%,rgba(8,10,12,0) 26%,rgba(8,10,12,0) 62%,rgba(8,10,12,.66) 100%)}
+  .proc-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.045);
+    transition:opacity .6s cubic-bezier(.4,0,.2,1),transform 1.1s cubic-bezier(.22,1,.36,1);will-change:opacity,transform}
+  .proc-img.is-active{opacity:1;transform:none}
+  .proc-badge{position:absolute;left:18px;bottom:16px;z-index:2;display:flex;align-items:baseline;gap:6px;line-height:1}
+  .proc-badge .n{font-size:32px;font-weight:800;letter-spacing:-.04em;color:#fff;font-variant-numeric:tabular-nums}
+  .proc-badge .of{font-size:11px;font-weight:700;letter-spacing:.14em;color:rgba(255,255,255,.62)}
+  .proc-badge .lbl{margin-left:8px;font-size:12px;font-weight:800;letter-spacing:.02em;color:#E2C68E}
+  .proc-dots{display:flex;gap:6px;margin:12px 0 0;padding:0;list-style:none}
+  .proc-dots li{flex:1;height:2px;background:rgba(255,255,255,.14);border-radius:99px;overflow:hidden}
+  .proc-dots li i{display:block;height:100%;width:0;background:#C9A45A;transition:width .45s cubic-bezier(.4,0,.2,1)}
+  .proc-dots li.is-done i{width:100%}
+  .proc-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+  .proc-step{min-height:62vh;display:flex;flex-direction:column;justify-content:center;padding:10px 0;
+    opacity:.34;transform:translateY(8px);transition:opacity .45s ease,transform .45s ease}
+  .proc-step.is-active{opacity:1;transform:none}
+  .proc-step.is-past{opacity:.4}
+  .proc-k{font-size:10px;font-weight:800;letter-spacing:.22em;color:#C9A45A}
+  .proc-step h3{margin-top:12px;font-size:clamp(22px,2.4vw,32px);font-weight:700;letter-spacing:-.045em;line-height:1.2;color:#FFFDF8}
+  .proc-step .proc-t{margin-top:8px;font-size:clamp(13.5px,1.2vw,15px);font-weight:800;color:#E2C68E;letter-spacing:-.01em}
+  .proc-step p.proc-d{margin:12px 0 0;font-size:clamp(13.5px,1.05vw,15px);line-height:1.85;color:#AEB7BC;max-width:30em;word-break:keep-all}
+  @media (max-width:900px){
+    .proc{grid-template-columns:1fr;gap:0;margin-top:22px}
+    .proc-media{top:64px;z-index:5;padding-bottom:8px}
+    .proc-frame{aspect-ratio:16/9}
+    .proc-dots{margin-top:8px}
+    .proc-step{min-height:46vh;padding:16px 0 24px}
+    .proc-step p.proc-d{max-width:none}
+    .proc-badge{left:12px;bottom:10px}
+    .proc-badge .n{font-size:24px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .proc-img{transition:none;transform:none}
+    .proc-step{transition:none;transform:none}
+  }
+</style>
 <link rel="stylesheet" href="assets/beo-widgets.css?v=20261210b">
 <script src="assets/beo-widgets.js?v=20261210a" defer></script>
 </head>
@@ -2306,6 +2359,68 @@ body.cg-locked{overflow:hidden}
             <div class="ph"><span class="badge">신규 설치</span><img src="assets/interior-lab.jpg" srcset="assets/interior-lab-700.webp 700w, assets/interior-lab-1000.webp 1000w" sizes="(max-width:640px) 92vw, (max-width:900px) 48vw, 40vw" alt="인천 연수구 연구실 부스 내부. 라인타공 포인트 벽과 아트보드, 매립 조명." loading="lazy" decoding="async"></div>
             <figcaption><b>인천 연수구 · 연구실</b><span>좁은 공간에 맞춰 재단한 부스. 라인타공 한 면이 포인트입니다.</span></figcaption>
           </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================ PROCESS · 부스 한 대가 완성되기까지 (scrollama v3.2.0) ============================ -->
+    <section class="band" id="home-process" aria-labelledby="processTitle">
+      <div class="wrap">
+        <div class="sec-head rv">
+          <span class="eyebrow">Process</span>
+          <h2 id="processTitle">부스 한 대가 완성되기까지</h2>
+          <p>주문하신 규격에 맞춰 벽체를 세우고, 마감과 조명, 문과 창을 차례로 맞춥니다. 다섯 단계로 완성되는 과정을 사진으로 따라가 보세요.</p>
+        </div>
+
+        <div class="proc" id="proc">
+          <div class="proc-media" aria-hidden="true">
+            <div class="proc-frame">
+              <img class="proc-img is-active" data-step="1" src="assets/case-black-panel-rib-700.webp" srcset="assets/case-black-panel-rib-700.webp 700w, assets/case-black-panel-rib-1000.webp 1000w" sizes="(max-width:900px) 92vw, 480px" width="1000" height="750" alt="천장과 세 면을 블랙으로 마감하고 정면에 화이트 라인타공을 세운 부스 내부. 매립등 두 구와 큰 다운라이트." decoding="async">
+              <img class="proc-img" data-step="2" src="assets/case-interior-slat-cob-700.webp" srcset="assets/case-interior-slat-cob-700.webp 700w, assets/case-interior-slat-cob-1000.webp 1000w" sizes="(max-width:900px) 92vw, 480px" width="1000" height="750" alt="베이지 아트보드 벽과 화이트 세로 라인타공 벽이 만나는 부스 내부 코너. 천장 매립등이 켜져 있다." loading="lazy" decoding="async">
+              <img class="proc-img" data-step="3" src="assets/case-beige-rib-corner-700.webp" srcset="assets/case-beige-rib-corner-700.webp 700w, assets/case-beige-rib-corner-1000.webp 1000w" sizes="(max-width:900px) 92vw, 480px" width="1000" height="750" alt="베이지 아트보드와 우드 라인타공이 만나는 코너. 천장 원형등과 매립등, 라인타공 벽에 2구 콘센트." loading="lazy" decoding="async">
+              <img class="proc-img" data-step="4" src="assets/case-consult-room-700.webp" srcset="assets/case-consult-room-700.webp 700w, assets/case-consult-room-1000.webp 1000w" sizes="(max-width:900px) 92vw, 480px" width="1000" height="750" alt="청력검사실 내부. 검사시창과 유리 도어를 낸 안쪽, 도어 너머로 복도가 보인다." loading="lazy" decoding="async">
+              <img class="proc-img" data-step="5" src="assets/case-living-window-night-700.webp" srcset="assets/case-living-window-night-700.webp 700w, assets/case-living-window-night-1000.webp 1000w" sizes="(max-width:900px) 92vw, 480px" width="1000" height="750" alt="아파트 거실 창가에 세운 부스 외관. 열린 문 너머로 우드 톤 내부가 보인다." loading="lazy" decoding="async">
+              <div class="proc-badge">
+                <span class="n" id="procBadgeN">01</span><span class="of">/ 05</span><span class="lbl" id="procBadgeL">벽체 설계</span>
+              </div>
+            </div>
+            <ol class="proc-dots" aria-hidden="true">
+              <li class="is-done"><i></i></li><li><i></i></li><li><i></i></li><li><i></i></li><li><i></i></li>
+            </ol>
+          </div>
+
+          <ol class="proc-steps">
+            <li class="proc-step is-active" data-step="1" data-label="벽체 설계">
+              <span class="proc-k">STEP 01</span>
+              <h3>벽체 설계</h3>
+              <p class="proc-t">단일 벽체 · 정면 2중 설계</p>
+              <p class="proc-d">방의 용도와 들리는 소리를 먼저 듣고 벽체 구조를 정합니다. 슈퍼싱글은 단일 벽체, 슈퍼싱글 플러스는 정면 2중, 더블은 4면 2중 구조로 필요에 맞게 세웁니다.</p>
+            </li>
+            <li class="proc-step" data-step="2" data-label="마감">
+              <span class="proc-k">STEP 02</span>
+              <h3>마감</h3>
+              <p class="proc-t">아트보드 3면 · 라인타공 1면</p>
+              <p class="proc-d">세 면은 매끄러운 아트보드로, 한 면은 세로 라인타공으로 마감합니다. 고르신 색과 결이 조명 아래에서 그대로 살아납니다.</p>
+            </li>
+            <li class="proc-step" data-step="3" data-label="조명">
+              <span class="proc-k">STEP 03</span>
+              <h3>조명</h3>
+              <p class="proc-t">COB 매립등 · 중앙 LED</p>
+              <p class="proc-d">천장에는 COB 매립등 두 구와 중앙 LED등을 넣습니다. 주백색 빛으로 공간 전체를 고르게 밝혀 오래 머물러도 편안합니다.</p>
+            </li>
+            <li class="proc-step" data-step="4" data-label="도어 · 창">
+              <span class="proc-k">STEP 04</span>
+              <h3>도어 · 창</h3>
+              <p class="proc-t">시스템도어 · 시창</p>
+              <p class="proc-d">문틈을 현장에서 마감한 시스템도어와 벽 안에 매립한 시창을 답니다. 문을 닫으면 풍경은 남고, 소리는 문 안에 머뭅니다.</p>
+            </li>
+            <li class="proc-step" data-step="5" data-label="완성">
+              <span class="proc-k">STEP 05</span>
+              <h3>완성</h3>
+              <p class="proc-t">완성 외관과 실내</p>
+              <p class="proc-d">마감과 조명, 문과 창이 제자리에 들어오면 부스 한 대가 완성됩니다. 놓인 자리의 톤에 맞춰 마무리하고, 완성된 모습을 사진으로 남깁니다.</p>
+            </li>
+          </ol>
         </div>
       </div>
     </section>
@@ -5904,5 +6019,80 @@ body.cg-locked{overflow:hidden}
 </script>
 <script src="assets/beo-biz.js?v=20261215a" defer></script>
 <script src="assets/case-gallery.js?v=20261214b" defer></script>
+<script src="assets/vendor/scrollama.min.js?v=3.2.0" defer></script>
+<script>
+/* 부스 한 대가 완성되기까지 — 스크롤 스토리 (scrollama v3.2.0 · assets/vendor) */
+(function () {
+  "use strict";
+  function init() {
+    var root = document.getElementById("proc");
+    if (!root) return;
+    var steps = Array.prototype.slice.call(root.querySelectorAll(".proc-step"));
+    var imgs = Array.prototype.slice.call(root.querySelectorAll(".proc-img"));
+    var dots = Array.prototype.slice.call(root.querySelectorAll(".proc-dots li"));
+    var badgeN = document.getElementById("procBadgeN");
+    var badgeL = document.getElementById("procBadgeL");
+    var cur = -1;
+
+    function setStep(idx) {
+      idx = Math.max(0, Math.min(steps.length - 1, idx));
+      if (idx === cur) return;
+      cur = idx;
+      steps.forEach(function (s, i) {
+        s.classList.toggle("is-active", i === idx);
+        s.classList.toggle("is-past", i < idx);
+      });
+      imgs.forEach(function (im, i) { im.classList.toggle("is-active", i === idx); });
+      dots.forEach(function (d, i) { d.classList.toggle("is-done", i <= idx); });
+      if (badgeN) badgeN.textContent = ("0" + (idx + 1)).slice(-2);
+      if (badgeL) badgeL.textContent = steps[idx].getAttribute("data-label") || "";
+    }
+
+    /* scrollama가 없거나 로드 전일 때의 단순 폴백 — 같은 기준선(뷰포트 62%)으로 단계 계산 */
+    function calcByLine() {
+      var line = window.innerHeight * 0.62;
+      var best = 0;
+      for (var i = 0; i < steps.length; i++) {
+        var r = steps[i].getBoundingClientRect();
+        if (r.top + r.height / 2 <= line) best = i;
+      }
+      setStep(best);
+    }
+
+    if (typeof window.scrollama === "function" && "IntersectionObserver" in window) {
+      var sc = window.scrollama();
+      sc.setup({
+        step: "#proc .proc-step",
+        offset: 0.62,
+        progress: false,
+        debug: false
+      }).onStepEnter(function (res) {
+        var i = parseInt(res.element.getAttribute("data-step"), 10);
+        if (!isNaN(i)) setStep(i - 1);
+      });
+      /* 모바일 주소창 높이 변화로는 다시 계산하지 않는다 — 가로 폭이 바뀔 때만 (튐 방지) */
+      var lastW = window.innerWidth;
+      window.addEventListener("resize", function () {
+        if (window.innerWidth !== lastW) { lastW = window.innerWidth; sc.resize(); }
+      });
+      /* 해시 라우팅으로 다른 페이지에 다녀오면 위치를 다시 잡아 준다 */
+      window.addEventListener("hashchange", function () {
+        setTimeout(function () { sc.resize(); calcByLine(); }, 140);
+      });
+      setTimeout(function () { sc.resize(); calcByLine(); }, 250);
+    } else {
+      var raf = 0;
+      window.addEventListener("scroll", function () {
+        if (raf) return;
+        raf = requestAnimationFrame(function () { raf = 0; calcByLine(); });
+      }, { passive: true });
+      calcByLine();
+    }
+    setStep(0);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+})();
+</script>
 </body>
 </html>
