@@ -7115,8 +7115,12 @@ function cameraFocus(kind, wallName){
         t.theta = cam.theta + delta * k;
         changed = true;
       }
-      /* 그 면을 조금 더 가까이 — 과하지 않게 6%만 당깁니다 */
-      const near = cam.r * 0.94;
+      /* 그 면을 조금 더 가까이 — 한 번에 6%만, 그리고 그 시점의 기준 거리의 86% 아래로는
+         당기지 않습니다. 같은 자리에서 창호 종류·위치를 여러 번 누르면 누를 때마다 6%씩
+         줄어들어(6.5m → 0.95m) 결국 벽이 화면을 다 덮거나 아무것도 안 보이던 문제(2026-12-17). */
+      const baseR = (quickView ? quickViewSettings(quickView) : viewSettings(state.view)).r;
+      const floorR = baseR * 0.86;
+      const near = (cam.r <= floorR) ? cam.r : Math.max(floorR, cam.r * 0.94);
       if (near > 0.9 && Math.abs(near - t.r) > 1e-3){ t.r = near; changed = true; }
     }
   }
