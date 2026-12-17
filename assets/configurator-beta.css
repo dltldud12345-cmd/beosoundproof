@@ -645,7 +645,10 @@ input[type="range"]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;b
 }
 .pf-row{display:flex;align-items:center;gap:12px}
 /* 원클릭 연동 — 지금 3D 조합을 상담 신청서로 그대로 넘김 */
-.pf-links{display:flex;gap:6px}
+/* 꾸민 상태 한 줄 공유(2026-12-18) — '공유 링크 복사'는 긴 버튼이라 한 줄을 다 씁니다.
+   폰(390px)에서도 세 버튼이 한 줄에 눌려 넘치지 않게 wrap + 100% 로 내립니다. */
+.pf-links{display:flex;flex-wrap:wrap;gap:6px}
+.pf-share{flex:1 1 100%;order:2}
 .pf-link{
   flex:1 1 0;display:inline-flex;align-items:center;justify-content:center;gap:5px;
   padding:7px 8px;border-radius:9px;border:1px solid var(--line);background:#fff;
@@ -2011,8 +2014,9 @@ body .topbar{
     padding-top:14px;border-top:1px solid var(--line-soft);
   }
   .pf-tail .pf-split{margin:0;font-size:11px;line-height:1.6;color:var(--muted)}
-  .pf-tail .pf-links{display:flex;gap:8px}
+  .pf-tail .pf-links{display:flex;gap:8px;flex-wrap:wrap}
   .pf-tail .pf-link{padding:11px 10px;font-size:12px;border-radius:11px}
+  .pf-tail .pf-share{flex:1 1 100%}
 }
 @media (min-width:768px){
   .stage-mini,.stage-collapse{display:none !important}
