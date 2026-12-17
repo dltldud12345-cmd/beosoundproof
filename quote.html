@@ -227,6 +227,23 @@
     border-radius:999px;padding:7px 8px;white-space:nowrap}
   @media (max-width:359px){.facts li{font-size:10.5px;padding:7px 6px}}
 
+  /* ---------- 간편 견적(P0) 진입 띠 ----------
+     긴 폼은 그대로 두고, 빠르게 접수하려는 고객이 스스로 고르는 길만 위에 얹는다.
+     폼·계산·제출 로직과 무관 — 링크 하나뿐이다. (2026-12-18) */
+  .p0link{display:flex;align-items:center;gap:12px;margin:14px 16px 0;padding:12px 14px;text-decoration:none;
+    border:1px solid rgba(46,156,134,.42);border-radius:14px;
+    background:linear-gradient(180deg,#F4FAF8,#EAF4F0);
+    transition:border-color .18s ease,background .18s ease,transform .18s ease}
+  .p0link:hover{border-color:var(--accent);background:linear-gradient(180deg,#EAF4F0,#E1F0EB);transform:translateY(-1px)}
+  .p0link:focus-visible{outline:2px solid var(--accent-d);outline-offset:2px}
+  .p0link .p0k{flex:0 0 auto;font-size:10.5px;font-weight:800;letter-spacing:.14em;color:var(--accent-d);
+    background:#fff;border:1px solid rgba(46,156,134,.3);border-radius:999px;padding:5px 9px;white-space:nowrap}
+  .p0link .p0t{flex:1 1 auto;min-width:0}
+  .p0link .p0t b{display:block;font-size:14.5px;font-weight:800;line-height:1.35;color:var(--ink)}
+  .p0link .p0t em{display:block;margin-top:3px;font-style:normal;font-size:12px;line-height:1.45;color:var(--body)}
+  .p0link .p0go{flex:0 0 auto;font-size:17px;font-weight:800;color:var(--accent-d)}
+  @media (max-width:359px){.p0link .p0t em{display:none}}
+
   form{padding:18px 12px 8px}
   .card{background:#fff;border:1px solid var(--line2);border-radius:16px;padding:16px 14px;margin:0 0 10px}
   .step-h{display:flex;align-items:center;gap:9px}
@@ -555,6 +572,7 @@
 
   @media (min-width:560px){
     .intro{padding:34px 22px 6px}
+    .p0link{margin:18px 22px 0;padding:13px 16px}
     .facts{display:flex;flex-wrap:nowrap;justify-content:flex-start}
     .facts li{font-size:12px;padding:7px 11px;white-space:nowrap}
     form{padding:20px 18px 8px}
@@ -794,6 +812,13 @@
 </header>
 
 <div class="wrap">
+
+  <!-- 간편 견적(P0 베타) 진입 — 30초 접수. 아래 긴 폼은 그대로 쓸 수 있다. -->
+  <a class="p0link" href="quote-beta-p0.html">
+    <span class="p0k">간편 견적</span>
+    <span class="p0t"><b>30초 만에 간편 견적 접수하기</b><em>연락처·지역·용도만 4칸 · 상세 사양은 접이식</em></span>
+    <span class="p0go" aria-hidden="true">→</span>
+  </a>
 
   <section class="intro" id="intro">
     <p class="eyebrow">New Booth Quote</p>
