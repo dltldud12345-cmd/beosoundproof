@@ -51,6 +51,8 @@
   }
   .bbtn.pri{background:#fff;border-color:#fff;color:var(--ink)}
   .bbtn:active{transform:translateY(1px)}
+  /* 고객이 지정되지 않은 빈 상태(문서를 열 수 없음)에서는 저장 버튼을 숨긴다 */
+  .bbtn[hidden]{display:none}
 
   /* ---------- 문서 ---------- */
   .pages{display:flex;flex-direction:column;align-items:center;gap:9mm;padding:6px 0 0}
@@ -297,9 +299,9 @@
     <div class="tabs" id="tabs">
       <a href="#" data-st="1">01</a><a href="#" data-st="2">02</a><a href="#" data-st="3">03</a>
     </div>
-    <button type="button" class="bbtn" id="btn-copy">멘트 복사</button>
-    <button type="button" class="bbtn" id="btn-png">이미지 저장</button>
-    <button type="button" class="bbtn pri" id="btn-pdf">PDF 저장</button>
+    <button type="button" class="bbtn" id="btn-copy" hidden>멘트 복사</button>
+    <button type="button" class="bbtn" id="btn-png" hidden>이미지 저장</button>
+    <button type="button" class="bbtn pri" id="btn-pdf" hidden>PDF 저장</button>
   </div>
 </div>
 
@@ -1227,7 +1229,14 @@
     if (STAGE === 2) return doc02(INFO);
     return doc03(INFO);
   }
+  /* 저장 버튼 3종은 고객 데이터가 실제로 로드된 뒤에만 노출한다 */
+  function actions(on){
+    ["btn-copy", "btn-png", "btn-pdf"].forEach(function(id){
+      var el = document.getElementById(id); if (el) el.hidden = !on;
+    });
+  }
   function render(){
+    actions(!!INFO);
     document.getElementById("who").innerHTML = INFO
       ? '<b>' + esc(INFO.rawName) + '</b> · ' + ["01 웰컴", "02 확인서", "03 완료"][STAGE - 1]
       : "고객 케어 문서";
@@ -1239,6 +1248,7 @@
     app.innerHTML = '<div class="pages" id="pages">' + pageHtml() + '</div>';
   }
   function gate(msg){
+    actions(false);
     app.innerHTML = '<div class="pages"><div class="gate"><h2>문서를 열 수 없습니다</h2>'
       + '<p>' + esc(msg || "관리자 키가 필요합니다. admin.html에서 로그인한 뒤 다시 열어 주세요.") + '</p>'
       + '<a href="care-admin.html">고객 케어 센터로 →</a></div></div>';
