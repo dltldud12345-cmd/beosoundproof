@@ -2970,7 +2970,13 @@
       return res.text().then(function(t){
         var d = null;
         try { d = t ? JSON.parse(t) : null; } catch (e) {}
-        if (!res.ok) throw new Error((d && (d.message || d.error)) || ("요청 실패 (" + res.status + ")"));
+        if (!res.ok) {
+          /* 상태코드를 붙여 던진다 — 저장 경로가 "서버가 이 액션을 모른다(404)"와
+             "잠깐 끊겼다"를 구분해, 일시 오류로 저장을 꺼 버리지 않게 하기 위해서다. */
+          var err = new Error((d && (d.message || d.error)) || ("요청 실패 (" + res.status + ")"));
+          err.status = res.status;
+          throw err;
+        }
         return d;
       });
     });
@@ -3444,12 +3450,15 @@
     } catch (e) {}
   }
   /* ---------- 서버 저장 경로 (한 곳에서 관리) ----------
-     지금 Supabase는 relocation_admin 의 list/status/delete 만 열려 있어 수정 저장은 기기(이 브라우저)에만 남는다.
-     서버에 수정 액션이 생기면 아래 목록의 첫 성공 경로로 자동 전환된다 — 호출부는 그대로 두면 된다.
-       ① relocation_admin + p_action "update"
-       ② relocation_admin_update(p_key, p_payload)
-       ③ quote_admin + p_action "update"
-     보내는 payload 는 화면에서 고칠 수 있는 모든 항목 + 메모 태그라서, 서버가 항목을 늘려도 그대로 쓰인다. */
+     수정 저장은 서버(Postgres)로 올라간다 — 2026-12-17 실측(라이브 저장 → DB 반영 확인).
+       ① relocation_admin + p_action "update"   ← 서버에서 ②와 같은 함수로 넘긴다(2026-12-17 개통)
+       ② relocation_admin_update(p_key, p_payload)  ← 실제 수정 로직이 있는 곳
+       ③ quote_admin + p_action "update"        ← 예전 이름(호환용, 지금은 쓰지 않는다)
+     아래 목록을 위에서부터 시도해 처음 성공한 경로를 기억(cap)하고, 그다음부터는 그 경로만 부른다.
+     보내는 payload 는 화면에서 고칠 수 있는 모든 항목 + 메모 태그라서, 서버가 항목을 늘려도 그대로 쓰인다.
+     ※ 서버가 실제로 받는 컬럼은 relocation_quotes 의 21개뿐이다 — 설치일·금액·결제수단·경비는
+       DB 컬럼이 아니라 memo 태그([설치일]·[금액]·[결제·증빙]·[유류]…)로 함께 저장된다.
+     ※ 어느 경로도 실패하면 화면에 경고를 띄운다(예전에는 성공 토스트만 떠서 조용히 기기에만 남았다). */
   function buildQuotePatch(q, stage){
     var inst = installOf(q);
     var m = moneyOf(q);
@@ -3502,16 +3511,26 @@
     var payload = buildQuotePatch(q, stage);
     var routes = cap ? QUOTE_UPDATE_ROUTES.filter(function(r){ return r.key === cap; }) : QUOTE_UPDATE_ROUTES;
     if (!routes.length) routes = QUOTE_UPDATE_ROUTES;
-    var tryFrom = function(i){
-      if (i >= routes.length){ markMemoCap("none"); return; }
+    /* 서버가 "이 액션은 없다"고 분명히 답했을 때만 '이 기기 저장'으로 넘긴다.
+       네트워크·일시 오류까지 없음으로 기억해 두면 24시간 동안 저장이 조용히 건너뛰어진다. */
+    var absentReply = function(res, err){
+      if (res) return res.error === "unknown action" || res.status === 404;
+      return !!(err && err.status === 404);
+    };
+    var tryFrom = function(i, absent){
+      if (i >= routes.length){
+        if (absent >= routes.length) markMemoCap("none");
+        toast("서버 저장 실패 — 이 기기에만 저장됐습니다. 잠시 뒤 한 번 더 저장해 주세요");
+        return;
+      }
       var r = routes[i];
       r.call(payload).then(function(res){
         if (res && res.ok){ markMemoCap(r.key); q.memo = payload.memo; return; }
         if (res && res.error === "unauthorized"){ markMemoCap("none"); return; }
-        tryFrom(i + 1);
-      }).catch(function(){ tryFrom(i + 1); });
+        tryFrom(i + 1, absent + (absentReply(res, null) ? 1 : 0));
+      }).catch(function(err){ tryFrom(i + 1, absent + (absentReply(null, err) ? 1 : 0)); });
     };
-    tryFrom(0);
+    tryFrom(0, 0);
   }
   /* 예전 이름 — 저장 호출부가 그대로 부를 수 있게 남겨 둔다 */
   function pushMemoUpdate(q, stage){ pushQuoteUpdate(q, stage); }
