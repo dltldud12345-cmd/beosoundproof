@@ -3405,12 +3405,16 @@ function openMore(){ var d = document.getElementById("more"); if (d && !d.open) 
     function tick() {
       var txt = (val.textContent || "").trim();
       var empty = val.classList.contains("is-empty") || !/[0-9]/.test(txt);
-      var hide = empty || btnVisible;   /* 첫 화면에서는 접수 버튼을 가리지 않는다 */
+      var done = document.getElementById("done");
+      var finished = !!(done && !done.hidden);   /* 접수 완료 화면에서는 바를 감춘다 */
+      var hide = empty || btnVisible || finished;   /* 첫 화면에서는 접수 버튼을 가리지 않는다 */
       if (bar.hidden !== hide) bar.hidden = hide;
       var h = bar.hidden ? 0 : Math.round(bar.getBoundingClientRect().height);
       document.documentElement.style.setProperty("--qbar-h", h + "px");
     }
     if (window.MutationObserver) new MutationObserver(tick).observe(val, { attributes: true, childList: true, characterData: true, subtree: true });
+    var doneEl = document.getElementById("done");
+    if (doneEl && window.MutationObserver) new MutationObserver(tick).observe(doneEl, { attributes: true, attributeFilter: ["hidden"] });
     if (btn && window.IntersectionObserver) {
       new IntersectionObserver(function (es) {
         btnVisible = es[0] ? es[0].isIntersecting : false;
