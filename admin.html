@@ -5085,6 +5085,11 @@ function openContractModal(q){
     if (v === false || v === "false" || v === "없음") return "없음";
     return "";
   }
+  /* DB 저장용 값 — 컬럼은 "있음"/"없음" 또는 NULL 만 받는다(체크 제약 relocation_fromel_chk·relocation_toel_chk).
+     미확인을 빈 문자열 ""로 보내면 제약 위반으로 저장이 통째로 실패하므로 null 로 보낸다. */
+  function elvDb(v){
+    return elvVal(v) || null;
+  }
   function quoteById(id){
     return state.quotes.filter(function(x){ return String(x.id) === String(id); })[0];
   }
@@ -5536,9 +5541,9 @@ function openContractModal(q){
       customer_name: String(e.name || ""), customer_phone: String(e.phone || ""),
       booth_type: "기타", brand: (kind === "신규" ? "[신규부스]" : ""),
       width_mm: null, depth_mm: null, height_mm: null,
-      from_region: String(e.from || ""), from_floor: String(e.fromFloor || ""), from_elevator: String(e.fromElv || ""),
+      from_region: String(e.from || ""), from_floor: String(e.fromFloor || ""), from_elevator: elvDb(e.fromElv),
       to_region: String(e.to || "") || (kind === "판매·철거" ? "철거만" : ""),
-      to_floor: String(e.toFloor || ""), to_elevator: String(e.toElv || ""),
+      to_floor: String(e.toFloor || ""), to_elevator: elvDb(e.toElv),
       desired_date: validDay(e.date) || "", date_flexible: false,
       /* 공개 접수 폼과 같은 메타 — 서버가 동의 시각·약관 버전을 요구해도 빠지지 않게 */
       agree_at: new Date().toISOString(), terms_version: "2026-12-10",
@@ -5554,9 +5559,9 @@ function openContractModal(q){
       customer_name: String(e.name || ""), customer_phone: String(e.phone || ""),
       booth_type: "기타", brand: (kind === "신규" ? "[신규부스]" : ""),
       width_mm: null, depth_mm: null, height_mm: null,
-      from_region: String(e.from || ""), from_floor: String(e.fromFloor || ""), from_elevator: String(e.fromElv || ""),
+      from_region: String(e.from || ""), from_floor: String(e.fromFloor || ""), from_elevator: elvDb(e.fromElv),
       to_region: String(e.to || "") || (kind === "판매·철거" ? "철거만" : ""),
-      to_floor: String(e.toFloor || ""), to_elevator: String(e.toElv || ""),
+      to_floor: String(e.toFloor || ""), to_elevator: elvDb(e.toElv),
       status: e.done ? "done" : "new",
       install_date: validDay(e.date) || "", install_time: String(e.time || ""),
       pay: extPayOf(e) || "",
