@@ -1398,7 +1398,7 @@ function onPanelClick(e){
     if (k === 'project'){
       state.project = state.project === 'in' ? 'none' : 'in';
       syncUI(); rebuild();
-      cameraFocus('ceiling');
+      cameraFocus('project');
       flashOption('ceiling');
       showToast(state.project === 'in' ? '천장 프로젝트창 포함 (+430,000원)' : '프로젝트창 제외');
       gaOption('project', state.project, state.project === 'in');
@@ -1412,7 +1412,7 @@ function onPanelClick(e){
       if (state.light === 'rail_u'){ state.light = railRequired() ? 'rail' : 'cob4000'; }
       else { state.light = 'rail_u'; lightAuto = false; }
       syncUI(); rebuild();
-      cameraFocus('ceiling');
+      cameraFocus('light');
       flashOption('light');
       showToast(state.light === 'rail_u' ? '레일등 ㄷ자 · 3면 (+100,000원)' : '기본 조명으로 되돌렸습니다');
       gaOption('railu', state.light, state.light === 'rail_u');
@@ -1563,10 +1563,10 @@ function onPanelClick(e){
      — "방금 이게 바뀌었구나"가 바로 보이도록 (2026-12-16 대표님 지시 #27379) */
   if (group === 'window'){ cameraFocus('wall', state.winPos); flashOption('window'); }
   else if (group === 'slat'){ cameraFocus('wall', state.slatPos); flashOption('slat'); }
-  else if (group === 'artboard') flashOption('artboard');
+  else if (group === 'artboard'){ cameraFocus('artboard'); flashOption('artboard'); }
   else if (group === 'floor'){ cameraFocus('floor'); flashOption('floor'); }
-  else if (group === 'light' || group === 'ledTemp'){ cameraFocus('ceiling'); flashOption('light'); }
-  else if (group === 'project'){ cameraFocus('ceiling'); flashOption('ceiling'); }
+  else if (group === 'light' || group === 'ledTemp'){ cameraFocus('light'); flashOption('light'); }
+  else if (group === 'project'){ cameraFocus('project'); flashOption('ceiling'); }
 }
 
 /* 직접 입력칸 — 타이핑 중에도 5cm(50mm) 단위·최소~최대 안에서 바로 3D·금액에 반영한다 */
@@ -7072,27 +7072,102 @@ function stepSwapFx(nowT){
    같은 easeInOutCubic 으로 1초 동안 미끄러지며, 회전은 지금 보는 방향과
    26° 이상 차이날 때만 (이미 그 면을 보고 있으면 흔들지 않습니다). */
 const WALL_AZ = { front: 0, right: Math.PI / 2, back: Math.PI, left: -Math.PI / 2 };
+/* 등기구 폭 — 화면에 '전체'가 들어오도록 카메라 거리를 잡는 기준 (m) */
+function lightFixtureSpan(){
+  if (state.light === 'rail') return railLenMM() / 1000;
+  if (state.light === 'rail_u'){
+    const W = innerDims().w / 1000, D = innerDims().d / 1000;
+    return Math.max(W, D) * 0.94;
+  }
+  return wallDesc(state.slatPos || 'back').innerW;
+}
+/* ★ 2026-12-17 대표님 지적 — "레일등도 위에서 보는게 아니고 아래에서 레일등 전체 딱 나오게".
+   예전 조명 포커스는 phi 를 낮춰 카메라를 **천장 위로** 올렸습니다(내부 시점 카메라 y=2.41m).
+   그러면 천장 상판·지붕이 등기구를 덮어 '지붕을 위에서 보는' 화면이 됩니다.
+   지금은 등기구 **반대편 낮은 자리**(y≈0.575H)로 내려가 아래에서 위로 올려다보고,
+   등기구 폭이 화면 가로에 다 들어오는 거리를 화면비로 계산합니다.
+   컷어웨이·내부는 앞벽이 걷히므로 필요하면 벽 너머까지 물러섭니다 — 벽에 가리지 않습니다. */
+function lightLookUpPose(anchor, span, centered){
+  const W = innerDims().w / 1000, D = innerDims().d / 1000;
+  const a = anchor ? anchor.clone() : new THREE.Vector3(0, H - 0.10, 0);
+  const tx = centered ? 0 : a.x;
+  const tz = centered ? 0 : a.z;
+  const ty = Math.max(0.45, Math.min(H - 0.06, a.y));
+  /* 등기구가 걸린 쪽의 '반대' 수평 방향에서 등기구를 마주 봅니다 */
+  let ux = -a.x, uz = -a.z;
+  const hl = Math.hypot(ux, uz);
+  if (hl < 0.06){ ux = 0; uz = 1; } else { ux /= hl; uz /= hl; }
+  const fov = isSmall() ? 74 : 58;
+  const aspect = camera ? camera.aspect : 1.6;
+  const halfH = Math.atan(Math.tan(fov * Math.PI / 360) * Math.max(0.34, aspect));
+  /* 목표에서 '반대쪽 벽'까지 거리 — 그 벽 0.5m 밖에서 올려다보면 천장이 천장처럼 보입니다.
+     (벽 바로 아래면 천장이 화면을 가로지르는 벽처럼 보이고, 너무 멀면 등기구가 작아집니다) */
+  const twX = Math.abs(ux) > 1e-4 ? (W / 2 - ux * tx) / Math.abs(ux) : Infinity;
+  const twZ = Math.abs(uz) > 1e-4 ? (D / 2 - uz * tz) / Math.abs(uz) : Infinity;
+  const tw = Math.max(0.35, Math.min(twX, twZ));
+  /* 등기구 폭이 화면 가로에 다 들어오는 거리 (여유 0.22m) */
+  const need = ((span || 1.6) / 2 + 0.22) / Math.tan(halfH);
+  const d = Math.min(Math.max(tw + 0.50, need, 0.90), tw + 1.80);
+  const py = Math.max(0.70, Math.min(1.30, H * 0.575));
+  const px = tx + ux * d, pz = tz + uz * d;
+  const dx = px - tx, dy = py - ty, dz = pz - tz;
+  const r = Math.max(0.42, Math.hypot(dx, dy, dz));
+  return { theta: Math.atan2(dx, dz), phi: Math.acos(Math.max(-1, Math.min(1, dy / r))),
+           r, ty, tx, tz, fov };
+}
+/* 마루 — 바닥 가운데를 위에서 비스듬히 내려다보는 구도.
+   예전엔 phi 를 올려(카메라를 내려) 바닥을 옆에서 스치듯 봤습니다. */
+function floorLookPose(){
+  const W = innerDims().w / 1000, D = innerDims().d / 1000;
+  const ty = 0.08;
+  /* 세로로 긴 화면(폰)은 같은 구도로는 바닥이 잘리므로 되물러섭니다 (천장 위로는 안 감) */
+  const af = (camera && camera.aspect < 1) ? Math.min(1.35, Math.pow(1 / camera.aspect, 0.6)) : 1;
+  const r = Math.max(1.25, Math.min(2.30, 1.10 * Math.max(W, D))) * af;
+  const py = Math.min(1.25, H * 0.62);
+  const phi = Math.acos(Math.max(0.12, Math.min(1, (py - ty) / r)));
+  return { theta: 0, phi, r, ty, tx: 0, tz: 0, fov: isSmall() ? 72 : 58 };
+}
+function camApplyPose(p, dur){
+  if (!p) return false;
+  const t = camTarget;
+  t.theta = p.theta; t.phi = p.phi; t.r = p.r;
+  t.ty = p.ty; t.tx = p.tx || 0; t.tz = p.tz || 0;
+  if (p.fov){ camFovBase = p.fov; t.fov = p.fov; }
+  startCamTween(dur || 1000);
+  return true;
+}
 function cameraFocus(kind, wallName){
   if (!autoFocus || !camera) return;
   if (state.view === 'photo' || state.view === 'photo-out') return;
   if (lab.edit) return;                       // 배치 중에는 카메라를 건드리지 않습니다
+  /* '위'(평면) 시점은 도면 확인용이라 카메라를 옮기지 않습니다 — 등기구도 위에서 그대로 보입니다 */
+  if (state.view === 'top') return;
+  /* 내부에서만 보이는 옵션(조명·프로젝트창·마루·아트보드)은 외관·문 시점에서 누르면
+     벽과 지붕에 가려 하나도 안 보입니다. 그때만 컷어웨이로 한 번 넘겨 안을 보여 줍니다. */
+  if ((kind === 'light' || kind === 'project' || kind === 'floor' || kind === 'artboard') &&
+      (state.view === 'exterior' || state.view === 'door')){
+    setView('cut', true);
+  }
+  if (kind === 'light'){
+    return camApplyPose(lightLookUpPose(parts.lightAnchor, lightFixtureSpan(), state.light === 'rail_u'), 1050);
+  }
+  if (kind === 'project'){
+    const a = parts.projectAnchor ? new THREE.Vector3(parts.projectAnchor.x, H - 0.05, parts.projectAnchor.z) : null;
+    return camApplyPose(lightLookUpPose(a, 1.35, false), 1050);
+  }
+  if (kind === 'floor'){
+    return camApplyPose(floorLookPose(), 1000);
+  }
+  if (kind === 'artboard'){
+    return cameraFocus('wall', 'back');
+  }
   const inside = state.view === 'interior' || state.view === 'cut';
   const t = camTarget;
+  /* 조명 앙각에서 돌아올 때는 그 시점의 기본 화각으로 되돌립니다 */
+  const vf = viewSettings(state.view).fov;
+  if (Math.abs(t.fov - vf) > 0.5){ camFovBase = vf; t.fov = vf; }
   let changed = false;
-  if (kind === 'ceiling'){
-    const phiMin = inside ? 0.58 : 0.34;
-    const up = inside ? 0.17 : 0.05;
-    const nextPhi = Math.max(phiMin, t.phi - up);
-    if (Math.abs(nextPhi - t.phi) > 1e-4){ t.phi = nextPhi; changed = true; }
-    const tyMax = H - 0.15;
-    const nextTy = Math.min(tyMax, t.ty + (inside ? 0.45 : 0.08));
-    if (Math.abs(nextTy - t.ty) > 1e-4){ t.ty = nextTy; changed = true; }
-  } else if (kind === 'floor'){
-    const nextPhi = Math.min(inside ? 1.70 : 1.52, t.phi + (inside ? 0.10 : 0.04));
-    if (Math.abs(nextPhi - t.phi) > 1e-4){ t.phi = nextPhi; changed = true; }
-    const nextTy = Math.max(0.22, t.ty - (inside ? 0.30 : 0.06));
-    if (Math.abs(nextTy - t.ty) > 1e-4){ t.ty = nextTy; changed = true; }
-  } else if (kind === 'wall' && wallName){
+  if (kind === 'wall' && wallName){
     const az = WALL_AZ[wallName];
     if (az != null){
       /* ★ 2026-12-16 대표님 지적(#27379) 정정 —
@@ -8245,8 +8320,17 @@ function updateCameraState(){
     orbitStop();
   }
   const inside = state.view === 'interior';
+  const insideLike = inside || state.view === 'cut';
   const phiMin = inside ? 0.55 : 0.08;
-  const phiMax = inside ? 1.70 : 1.52;
+  /* ★ 2026-12-17 — 예전 상한(내부 1.70 · 컷 1.52)은 '카메라가 목표보다 아래에서 올려다보는'
+     앙각을 막아 레일등 포커스가 지붕 위에서 내려다보게 만들었습니다.
+     상한을 각도가 아니라 **바닥 높이(0.30m)** 로 잡으면, 아래에서 얼마든지 올려다보면서도
+     카메라가 바닥 밑으로 내려가 바닥 단면을 보는 일은 없습니다.
+     거리(r)·목표높이(ty)가 트윈 중이면 도착값 기준으로 상한을 열어 두어 끊김이 없게 합니다. */
+  const gy = camAnim ? camTarget.ty : cam.ty;
+  const gr = camAnim ? camTarget.r : cam.r;
+  const floorGuard = Math.acos(Math.max(-1, Math.min(1, (0.30 - gy) / Math.max(0.20, gr))));
+  const phiMax = insideLike ? Math.max(inside ? 1.70 : 1.52, floorGuard) : 1.52;
   cam.phi = Math.max(phiMin, Math.min(phiMax, cam.phi));
   const v = cam;
   const sp = Math.sin(v.phi);
