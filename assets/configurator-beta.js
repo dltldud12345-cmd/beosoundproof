@@ -3163,6 +3163,15 @@ function initActions(){
     hotspotOn = on;
     invalidate();
   });
+  /* 3D 치수 가이드 토글 (2026-12-18) — 기본 OFF, 켜면 외경 치수선·문 열림 스윙을 그립니다 */
+  const dmg = $('#dimToggle');
+  if (dmg) dmg.addEventListener('click', () => {
+    dimGuide.on = !dimGuide.on;
+    dmg.setAttribute('aria-pressed', dimGuide.on ? 'true' : 'false');
+    syncDimGuide();
+    invalidate(2);
+    gaEvent('dim_guide_toggle', { on: dimGuide.on });
+  });
 
   /* ⛶ 전체화면 토글 */
   const fsBtn = $('#fsToggle');
@@ -6667,6 +6676,7 @@ function rebuild(opts){
   booth.updateMatrixWorld(true);
   buildHotspots(walls, slatName, doorName, perp, winWall, winOpen);
   buildDimensions(W, D);
+  syncDimGuide();          // 치수 가이드 토글 — 규격·문·경첩이 바뀌면 같이 다시 그립니다
   applyViewState();
   syncCenNote();          // 규격이 바뀌면 중앙등 소제목도 같이 (원형 ↔ 사각 4.0㎡)
   scene.add(booth);
@@ -7146,7 +7156,7 @@ function addProjectWindow(parent, h){
 
 /* ---- 치수선 ---- */
 let dimGroup = null;
-function spriteLabel(text){
+function spriteLabel(text, scale){
   const c = cv2d(384, 96);
   const g = c.getContext('2d');
   g.clearRect(0, 0, 384, 96);
@@ -7156,9 +7166,12 @@ function spriteLabel(text){
   g.fillText(text, 192, 50);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
+  /* _clone 표기 — disposeBooth 의 텍스처 폐기 경로가 캔버스 라벨도 치우게 (2026-12-18) */
+  t.userData._clone = true;
   const m = new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, depthTest: false });
   const s = new THREE.Sprite(m);
-  s.scale.set(0.78, 0.195, 1);
+  const sc = scale === undefined ? 1 : scale;
+  s.scale.set(0.78 * sc, 0.195 * sc, 1);
   s.renderOrder = 5;
   return s;
 }
@@ -7189,6 +7202,243 @@ function buildDimensions(W, D){
   g.add(l2);
   booth.add(g);
   dimGroup = g;
+}
+
+/* ---- 3D 치수 가이드 (2026-12-18 13회차) ----
+   스테이지 도구의 `치수` 토글(기본 OFF) — 켜면 부스 바깥에 외경 가로·깊이·높이 치수선
+   (눈금·화살촉·라벨)과 정면 문 열림 스윙(경첩 축 · 반경 820mm · 실제 열림 각도)을 그려
+   출입 동선을 한눈에 보여 줍니다.
+   · 규격·문 위치·경첩이 바뀌면 rebuild() 마다 다시 그려 즉시 따라갑니다.
+   · booth 의 자식으로 붙여 disposeBooth() 에서 같이 정리되고, 토글로 끄면 그 자리에서 폐기합니다.
+   · 내부 시점에서는 벽에 가려 의미가 없어 그리지 않고, '위' 시점의 기존 치수선과
+     겹치지 않게 기존 dimGroup 을 숨깁니다. */
+const dimGuide = { on: false, group: null };
+const DIM_GUIDE_H_MM = 2280;    /* 외경 높이 표기 — 도면(blueprint) 기준 층고 2,280 (PRICE_H 와 같은 값) */
+function disposeDimGuideGroup(g){
+  g.traverse(o => {
+    if (o.geometry) o.geometry.dispose();
+    if (o.material){
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      mats.forEach(m => {
+        if (m.map && m.map.userData && m.map.userData._clone) m.map.dispose();
+        m.dispose();
+      });
+    }
+  });
+}
+function dimGuideMat(color, op){ return new THREE.LineBasicMaterial({ color, transparent: true, opacity: op }); }
+/* 치수 가이드 전용 라벨 — 어두운 알약 배경(흰 벽·바닥 위에서도 읽히게) + 깊이 판정 켜기.
+   기존 spriteLabel(위 시점 치수선)은 그대로 둡니다. */
+function guideLabel(text, scale = 1){
+  const c = cv2d(384, 96);
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, 384, 96);
+  g.font = '600 44px Pretendard, "Apple SD Gothic Neo", system-ui, sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  const w = Math.min(372, Math.ceil(g.measureText(text).width) + 40), r = 22, h = 66, x = 192 - w / 2, yy = 15;
+  g.fillStyle = 'rgba(24,22,20,0.66)';
+  g.beginPath();
+  g.moveTo(x + r, yy); g.arcTo(x + w, yy, x + w, yy + h, r); g.arcTo(x + w, yy + h, x, yy + h, r);
+  g.arcTo(x, yy + h, x, yy, r); g.arcTo(x, yy, x + w, yy, r); g.closePath();
+  g.fill();
+  g.fillStyle = 'rgba(248,245,238,0.97)';
+  g.fillText(text, 192, 50);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.userData._clone = true;
+  const m = new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, depthTest: true });
+  const s = new THREE.Sprite(m);
+  s.scale.set(0.78 * scale, 0.195 * scale, 1);
+  s.renderOrder = 5;
+  return s;
+}
+/* (u,v) 평면 한 변 + 양 끝 화살촉(선 안쪽 25° 두 획) + 끝·중앙 눈금.
+   pt(u, v) 가 평면 좌표를 3D 로 옮깁니다 — 바닥(xz)·세운 선(xy) 모두 같은 도우미로. */
+function dimGuideSegment(g, mat, a, b, pt, tick){
+  const seg = (p, q) => g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([pt(p.u, p.v), pt(q.u, q.v)]), mat));
+  seg(a, b);
+  const du = b.u - a.u, dv = b.v - a.v, L = Math.hypot(du, dv) || 1;
+  const ux = du / L, uy = dv / L;      /* 선 방향 */
+  const nx = -uy, ny = ux;             /* 눈금·화살촉이 뻗는 법선 */
+  [a, b].forEach(p => seg({ u: p.u - nx * tick, v: p.v - ny * tick }, { u: p.u + nx * tick, v: p.v + ny * tick }));
+  seg({ u: (a.u + b.u) / 2 - nx * tick * 0.7, v: (a.v + b.v) / 2 - ny * tick * 0.7 },
+      { u: (a.u + b.u) / 2 + nx * tick * 0.7, v: (a.v + b.v) / 2 + ny * tick * 0.7 });
+  const ah = tick * 1.8, rot = 0.44;   /* 화살촉 길이 · 25° */
+  [a, b].forEach((p, i) => {
+    const sg = i === 0 ? 1 : -1;       /* 선 안쪽을 향한 화살촉 */
+    const bx = sg * ux, by = sg * uy;
+    [1, -1].forEach(s => {
+      const qx = (bx * Math.cos(rot) + nx * s * Math.sin(rot)) * ah;
+      const qy = (by * Math.cos(rot) + ny * s * Math.sin(rot)) * ah;
+      seg({ u: p.u, v: p.v }, { u: p.u + qx, v: p.v + qy });
+    });
+  });
+}
+function buildDimGuide(){
+  const fp = boothFootprint();
+  const g = new THREE.Group();
+  g.name = 'dimGuide';
+  const y = 0.014;                     /* 바닥 치수선 높이 — 접지 음영 위 */
+  const ly = 0.10;                     /* 라벨 높이 — 스프라이트 아래꼬리가 바닥에 파묻히지 않게 */
+  const off = 0.34;                    /* 부스 외곽에서 물리는 간격 (기존 치수선과 같은 값) */
+  const tick = 0.07;
+  /* 밝은 흰색 벽 실루엣과 겹쳐도 읽히게 — 치수선은 진한 골드앰버, 문 열림 스윙은 밝은 앰버 */
+  const mat = dimGuideMat(0xC9962F, 0.95);
+
+  /* 외경 가로(W) — 정면 앞 바닥 */
+  {
+    const zf = fp.z1 + off;
+    dimGuideSegment(g, mat, { u: fp.x0, v: zf }, { u: fp.x1, v: zf }, (u, v) => new THREE.Vector3(u, y, v), tick);
+    const l1 = guideLabel(`가로 ${fmt(state.w)}mm`, 0.86);
+    /* 가운데 대신 왼쪽 3분의 1 — 컷어웨이·문 시점의 하단 도구 줄과 겹치지 않게 */
+    l1.position.set(fp.x0 + (fp.x1 - fp.x0) * 0.26, ly, zf + 0.18);
+    g.add(l1);
+  }
+  /* 외경 깊이(D) — 왼쪽·오른쪽 옆 바닥 두 줄 — 시점(외관↔컷어웨이)이 바뀌어도 한 줄은 항상 카메라 쪽 */
+  [fp.x0 - off, fp.x1 + off].forEach(xl => {
+    const outside = xl < 0 ? -1 : 1;
+    dimGuideSegment(g, mat, { u: fp.z0, v: xl }, { u: fp.z1, v: xl }, (u, v) => new THREE.Vector3(v, y, u), tick);
+    const l2 = guideLabel(`깊이 ${fmt(state.d)}mm`, 0.86);
+    l2.position.set(xl + outside * 0.20, ly, (fp.z0 + fp.z1) / 2);
+    g.add(l2);
+  });
+  /* 외경 높이(H) — 오른쪽 앞 모서리 대각선 바깥, 서 있는 선 */
+  {
+    const xh = fp.x1 + 0.52, zh = fp.z1 + 0.52;
+    dimGuideSegment(g, mat, { u: EXT_BASE_Y, v: 0 }, { u: WALL_TOP, v: 0 }, (u, v) => new THREE.Vector3(xh + v, u, zh), tick);
+    const l3 = guideLabel(`높이 ${fmt(DIM_GUIDE_H_MM)}mm`, 0.86);
+    l3.position.set(xh + 0.02, (EXT_BASE_Y + WALL_TOP) / 2 + 0.10, zh + 0.12);
+    g.add(l3);
+  }
+  /* 문 열림 스윙 — 정면 문은 항상 정면 벽(front), 문 위치(state.door)·경첩(state.hinge)을 따라갑니다.
+     front 벽은 rotY=π 이므로 로컬 x 부호가 월드 x 와 반대입니다(문짝 회전과 같은 기준). */
+  {
+    const R = 0.82;                    /* 문짝 스윙 반경 820mm */
+    const ang = DOOR_OPEN;             /* 실제 열림 각도(≈110°, 바깥으로) */
+    const x0 = doorX0Of();
+    const hingeRight = state.hinge === 'right';
+    const hx = -(x0 + (hingeRight ? 0.015 : DOOR_W - 0.015));   /* 경첩 축 월드 x */
+    const hz = fp.z1;                  /* 정면 벽 바깥면 */
+    const yz = EXT_BASE_Y + 0.006;
+    const dirC = hingeRight ? -1 : 1;  /* 닫힌 문짝 방향(경첩 → 자유단) */
+    const pAt = a => new THREE.Vector3(hx + Math.cos(a) * R * dirC, yz, hz + Math.sin(a) * R);
+    const N = 22;
+    /* 부채꼴 채움 — 바닥에 은은하게 */
+    const fanPos = [];
+    for (let i = 0; i < N; i++){
+      const p1 = pAt(ang * i / N), p2 = pAt(ang * (i + 1) / N);
+      fanPos.push(hx, yz, hz, p1.x, p1.y, p1.z, p2.x, p2.y, p2.z);
+    }
+    const fanGeo = new THREE.BufferGeometry();
+    fanGeo.setAttribute('position', new THREE.Float32BufferAttribute(fanPos, 3));
+    const fan = new THREE.Mesh(fanGeo, new THREE.MeshBasicMaterial({
+      color: 0xE2B85C, transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false
+    }));
+    fan.renderOrder = 2;
+    g.add(fan);
+    /* 부채꼴 호 + 닫힌 문짝 선 + 활짝 열린 문짝 선 */
+    const arcPts = [];
+    for (let i = 0; i <= N; i++) arcPts.push(pAt(ang * i / N));
+    g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(arcPts), dimGuideMat(0xE2B85C, 0.95)));
+    const rayMat = dimGuideMat(0xE2B85C, 0.8);
+    [0, ang].forEach(a => {
+      const p = pAt(a);
+      g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(hx, yz, hz), p]), rayMat));
+    });
+    /* 경첩 축 점 */
+    const dot = new THREE.Mesh(new THREE.CircleGeometry(0.035, 16), new THREE.MeshBasicMaterial({
+      color: 0xE2B85C, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false
+    }));
+    dot.rotation.x = -Math.PI / 2;
+    dot.position.set(hx, yz + 0.002, hz);
+    g.add(dot);
+    /* 라벨 — 스윙 중간 각도 바깥쪽 */
+    const la = ang / 2;
+    const l4 = guideLabel('문 열림 820mm', 0.8);
+    l4.position.set(hx + Math.cos(la) * (R + 0.34) * dirC, yz + 0.02, hz + Math.sin(la) * (R + 0.34));
+    g.add(l4);
+  }
+  return g;
+}
+function applyDimGuideVisibility(){
+  if (!dimGuide.on) return;
+  if (state.view === 'interior'){
+    if (dimGuide.group) dimGuide.group.visible = false;
+    return;
+  }
+  /* 내부 시점 동안 규격을 바꿔 그룹이 걷혔으면, 나올 때 다시 세운다 */
+  if (!dimGuide.group && booth && scene){
+    dimGuide.group = buildDimGuide();
+    booth.add(dimGuide.group);
+  }
+  if (dimGuide.group) dimGuide.group.visible = true;
+}
+function syncDimGuide(){
+  if (dimGuide.group){
+    if (booth) booth.remove(dimGuide.group);
+    disposeDimGuideGroup(dimGuide.group);
+    dimGuide.group = null;
+  }
+  if (!dimGuide.on || !booth || !scene) return;
+  if (state.view === 'interior') return;   /* 내부 시점에서는 벽에 가려 그리지 않는다 */
+  dimGuide.group = buildDimGuide();
+  booth.add(dimGuide.group);
+  applyDimGuideVisibility();
+}
+
+/* ---- 규격 자동 프레이밍 (2026-12-18 13회차) ----
+   규격을 키우거나 등급을 더블로 바꿔 부스가 커졌을 때 화면 밖으로 잘리지 않게
+   카메라 거리를 부스 크기에 맞춰 물립니다.
+   · 부스 외경 박스 8귀퉁이를 목표 카메라 자세로 투영해 화면(FOV·화면비)에 다 들어오는지 실측 —
+     다 들어오면 아무것도 하지 않으므로 기본 구도는 한 픽셀도 바뀌지 않습니다.
+   · 작아졌을 때 당기지 않고, 필요할 때만 필요한 만큼 물립니다.
+   · 배경 벽 안쪽 한도(clampR 상한)까지 물러도 부족하면 화각(FOV)을 넓혀 마저 맞춥니다.
+   · 빠른 시점·배치 시점은 각자의 구도를 유지하고, 내부 시점은 부스 안이라 제외합니다. */
+function boothAutoFit(r0, t){
+  if (!camera || !isFinite(r0) || r0 <= 0) return { r: r0 };
+  const fp = boothFootprint();
+  const corners = [];
+  [fp.cx - fp.w / 2, fp.cx + fp.w / 2].forEach(x => {
+    [EXT_BASE_Y, WALL_TOP].forEach(yy => {
+      [fp.cz - fp.d / 2, fp.cz + fp.d / 2].forEach(zz => corners.push(new THREE.Vector3(x, yy, zz)));
+    });
+  });
+  const sp = Math.sin(t.phi);
+  const cpos = new THREE.Vector3(
+    t.tx + Math.sin(t.theta) * sp * r0,
+    t.ty + Math.cos(t.phi) * r0,
+    t.tz + Math.cos(t.theta) * sp * r0
+  );
+  const fwd = new THREE.Vector3(t.tx - cpos.x, t.ty - cpos.y, t.tz - cpos.z);
+  if (fwd.lengthSq() < 1e-6) return { r: r0 };
+  fwd.normalize();
+  const tanV = Math.tan(Math.max(1, (t.fov || camera.fov || 38)) * Math.PI / 360);
+  const tanH = tanV * Math.max(0.2, camera.aspect);
+  const upW = new THREE.Vector3(0, 1, 0);
+  const right = new THREE.Vector3().crossVectors(fwd, upW);
+  if (right.lengthSq() < 1e-6) right.set(1, 0, 0);
+  right.normalize();
+  const upv = new THREE.Vector3().crossVectors(right, fwd).normalize();
+  const tmp = new THREE.Vector3();
+  let f = 1;
+  for (let i = 0; i < corners.length; i++){
+    tmp.copy(corners[i]).sub(cpos);
+    const z = tmp.dot(fwd);
+    if (z <= 0.05){ f = 99; break; }        /* 귀퉁이가 카메라 뒤 — 물러나야 한다 */
+    f = Math.max(f,
+      Math.abs(tmp.dot(right)) / (z * tanH),
+      Math.abs(tmp.dot(upv)) / (z * tanV));
+  }
+  if (f <= 1.0) return { r: r0 };
+  const rNeed = Math.min(r0 * f * 1.05, r0 + 14);
+  const wall = bgWallRadius();
+  const vBase = viewSettings(state.view);
+  const rMax = Math.min(Math.max(vBase.r * 1.12, wall - 3.2), wall - 1.8);
+  if (rNeed <= rMax) return { r: rNeed };
+  /* 벽 때문에 더 물러날 수 없으면 화각을 넓혀 맞춘다 — tan(fov/2) 은 필요 여유에 비례 */
+  const rUse = Math.max(r0, rMax);
+  const fovNeed = 2 * Math.atan(Math.tan(Math.max(1, (t.fov || 38)) * Math.PI / 360) * f * r0 / rUse) * 180 / Math.PI;
+  return { r: rUse, fov: Math.min(70, fovNeed) };
 }
 
 /* ---- 부위 안내 ---- */
@@ -8540,7 +8790,7 @@ function setView(name, force = false){
   syncPhotoOutHinge();
   const hs = $('#hsLayer');
   if (hs) hs.style.display = isAnyPhoto ? 'none' : '';
-  ['doorToggle', 'hsToggle', 'resetView'].forEach(id => {
+  ['doorToggle', 'hsToggle', 'resetView', 'dimToggle'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.style.display = isAnyPhoto ? 'none' : '';
   });
@@ -8592,7 +8842,7 @@ function fitCamera(immediate){
   const qv = quickView ? quickViewSettings(quickView) : null;
   const v = qv || (lab.edit ? labPlaceViewSpec() : viewSettings(state.view));
   /* 세로로 긴 화면에서 r 이 커져도 배경 벽 안쪽으로만 — '내부' 시점은 문 밖 프리셋 거리 유지 */
-  const vr = (state.view === 'interior') ? v.r : clampR(v.r);
+  let vr = (state.view === 'interior') ? v.r : clampR(v.r);
   camTarget.r = vr;
   camTarget.ty = v.ty;
   camTarget.tx = v.tx || 0;
@@ -8607,8 +8857,18 @@ function fitCamera(immediate){
     camTarget.theta = cam.theta;
     camTarget.phi = cam.phi;
   }
+  /* 규격 키우기·등급 변경으로 부스가 커졌을 때 화면 밖으로 잘리지 않게 — 필요할 때만 물러납니다
+     (2026-12-18 13회차). 다 들어오면 아무것도 하지 않으므로 기본 구도는 그대로입니다. */
+  if (!qv && state.view !== 'interior'){
+    const fit = boothAutoFit(vr, camTarget);
+    if (fit.r > vr){
+      vr = fit.r;
+      camTarget.r = vr;
+      if (fit.fov && fit.fov > camTarget.fov){ camFovBase = fit.fov; camTarget.fov = fit.fov; }
+    }
+  }
   if (immediate){
-    cam.r = vr; cam.ty = v.ty; cam.tx = camTarget.tx; cam.tz = camTarget.tz; cam.fov = v.fov;
+    cam.r = vr; cam.ty = v.ty; cam.tx = camTarget.tx; cam.tz = camTarget.tz; cam.fov = camTarget.fov;
     if (qv){ cam.theta = v.theta; cam.phi = v.phi; }
     camAnim = 0;
   } else {
@@ -8672,7 +8932,8 @@ function applyViewState(){
   if (parts.cap) parts.cap.visible = !top && !interior && !cut;
   if (parts.ceilFrame) parts.ceilFrame.visible = top || cut;
   if (parts.projectGroup) parts.projectGroup.visible = true;
-  if (dimGroup) dimGroup.visible = top;
+  if (dimGroup) dimGroup.visible = top && !dimGuide.on;   // 치수 가이드가 켜졌으면 겹치지 않게 기존 위 시점 치수선은 숨김
+  applyDimGuideVisibility();
   if (parts.lightGroup) parts.lightGroup.visible = true;
   if (!interior && parts.walls){
     Object.keys(parts.walls).forEach(k => {
