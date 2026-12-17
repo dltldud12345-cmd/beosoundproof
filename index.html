@@ -2203,7 +2203,7 @@ body.cg-locked{overflow:hidden}
   <!-- ============================ HOME ============================ -->
   <div class="page" id="page-home" data-page="home">
 
-    <section class="hero">
+    <section class="hero" data-ga-sec="hero" data-ga-name="히어로">
       <div class="hero-slides" id="heroTrack" role="group" aria-roledescription="사진 갤러리" aria-label="시공 사진 4장">
         <figure class="hero-slide is-active" data-hp="1">
           <picture>
@@ -2309,7 +2309,7 @@ body.cg-locked{overflow:hidden}
       </div>
     </section>
 
-    <section class="band" id="home-portfolio">
+    <section class="band" id="home-portfolio" data-ga-sec="portfolio_top" data-ga-name="대표 시공사례">
       <div class="wrap">
         <div class="sec-top rv">
           <div class="sec-head">
@@ -2370,7 +2370,7 @@ body.cg-locked{overflow:hidden}
     </section>
 
     <!-- ============================ PROCESS · 부스 한 대가 완성되기까지 (scrollama v3.2.0) ============================ -->
-    <section class="band" id="home-process" aria-labelledby="processTitle">
+    <section class="band" id="home-process" data-ga-sec="process" data-ga-name="제작 5단계" aria-labelledby="processTitle">
       <div class="wrap">
         <div class="sec-head rv">
           <span class="eyebrow">Process</span>
@@ -2431,7 +2431,7 @@ body.cg-locked{overflow:hidden}
       </div>
     </section>
 
-    <section class="band band-cream" id="home-products">
+    <section class="band band-cream" id="home-products" data-ga-sec="lineup" data-ga-name="라인업 4종">
       <div class="wrap">
         <div class="sec-top rv">
           <div class="sec-head">
@@ -2605,7 +2605,7 @@ body.cg-locked{overflow:hidden}
     </section>
 
     <!-- 3D 커스텀 체험 — 포르쉐 Build Your Own 감성의 다크 배너 -->
-    <section class="cfg-band" id="home-3d" aria-labelledby="cfgTitle">
+    <section class="cfg-band" id="home-3d" data-ga-sec="simulator" data-ga-name="3D 시뮬레이터" aria-labelledby="cfgTitle">
       <div class="wrap">
         <div class="cfg-in">
           <div class="cfg-head rv">
@@ -2724,7 +2724,7 @@ body.cg-locked{overflow:hidden}
          베오방음 자체 특허가 아니라 '시공에 쓰는 자재'의 제조사 인증입니다.
          인증서·성적서는 제조사가 공인기관에서 받은 원본을 그대로 옮겼습니다.
          ============================================================ -->
-    <section class="band mcert" id="home-materials" aria-labelledby="mcertTitle">
+    <section class="band mcert" id="home-materials" data-ga-sec="materials" data-ga-name="자재 인증" aria-labelledby="mcertTitle">
       <div class="wrap">
         <div class="mcert-top rv">
           <div>
@@ -3041,7 +3041,7 @@ body.cg-locked{overflow:hidden}
 
   <!-- ============================ PORTFOLIO ============================ -->
   <div class="page" id="page-portfolio" data-page="portfolio">
-    <section class="band" id="cases">
+    <section class="band" id="cases" data-ga-sec="cases" data-ga-name="시공사례">
       <div class="wrap">
         <div class="sec-head rv">
           <span class="eyebrow">Portfolio</span>
@@ -4082,7 +4082,7 @@ body.cg-locked{overflow:hidden}
 
   <!-- ============================ REVIEWS ============================ -->
   <div class="page" id="page-reviews" data-page="reviews">
-    <section class="band">
+    <section class="band" data-ga-sec="reviews" data-ga-name="사용후기">
       <div class="wrap">
         <div class="sec-head rv">
           <span class="eyebrow">Reviews</span>
@@ -4338,7 +4338,7 @@ body.cg-locked{overflow:hidden}
 
   <!-- ============================ CONTACT ============================ -->
   <div class="page" id="page-contact" data-page="contact">
-    <section class="band">
+    <section class="band" data-ga-sec="contact" data-ga-name="상담문의">
       <div class="wrap contact-grid">
         <div class="rv">
           <span class="eyebrow">Contact</span>
@@ -6108,6 +6108,62 @@ body.cg-locked{overflow:hidden}
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
+})();
+</script>
+<script>
+/* ===== GA4 구간 도달(home_section_view) — 2026-12-18 =====
+   index.html 은 해시 라우팅 SPA 라 한 번의 page_view 로는 "어디까지 내려왔는지"가 안 남는다.
+   [data-ga-sec] 가 붙은 주요 구간이 화면 가운데 띠(위 15%~아래 30% 제외)에 처음 걸린 순간
+   1회만 home_section_view 를 보낸다. 화면이 긴 구간(시공사례 등)도 놓치지 않도록
+   threshold 0 + rootMargin 띠 방식으로 잰다.
+   · 내부 트래픽은 코드 파라미터가 아니라 GA4 속성의 IP 규칙 + 필터(2026-12-17 21:35 활성)가
+     거르므로 여기서 traffic_type 을 붙이지 않는다. (PR #64 → #65 되돌림 결정과 같음)
+   · 파라미터 section_id · section_name · page_id · view_order · elapsed_ms ·
+     spa_path 는 GA4 관리자 > 맞춤 측정기준에 같은 이름으로 등록해야 보고서에 뜬다. */
+(function () {
+  "use strict";
+  if (!("IntersectionObserver" in window) || !window.dataLayer) return;
+  var nodes = document.querySelectorAll("[data-ga-sec]");
+  if (!nodes.length) return;
+  var t0 = (window.performance && performance.now) ? performance.now() : Date.now();
+  var seen = {};
+  var order = 0;
+  function nowMs() {
+    return (window.performance && performance.now) ? performance.now() : Date.now();
+  }
+  function fire(el) {
+    var id = el.getAttribute("data-ga-sec");
+    if (!id || seen[id]) return;
+    seen[id] = 1;
+    order += 1;
+    var name = el.getAttribute("data-ga-name") || id;
+    var pageId = "";
+    var holder = el.parentNode;
+    while (holder && holder.getAttribute) {
+      if (holder.getAttribute("data-page")) { pageId = holder.getAttribute("data-page"); break; }
+      holder = holder.parentNode;
+    }
+    if (window.gtag) {
+      window.gtag("event", "home_section_view", {
+        section_id: id,
+        section_name: name,
+        page_id: pageId,
+        view_order: order,
+        elapsed_ms: Math.round(nowMs() - t0),
+        spa_path: (location.hash || "#home"),
+        viewport_w: window.innerWidth
+      });
+    }
+  }
+  var io = new IntersectionObserver(function (entries) {
+    for (var i = 0; i < entries.length; i++) {
+      if (entries[i].isIntersecting) {
+        fire(entries[i].target);
+        io.unobserve(entries[i].target);
+      }
+    }
+  }, { root: null, rootMargin: "-15% 0px -30% 0px", threshold: 0 });
+  for (var i = 0; i < nodes.length; i++) io.observe(nodes[i]);
 })();
 </script>
 </body>
