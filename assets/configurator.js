@@ -9,6 +9,11 @@
    ========================================================================= */
 
 import * as THREE from './three.module.min.js';
+/* 2026-12-18 — 베타에서 검증한 실사 PBR 요소(중립 5600K 주광 · 접촉 그림자 · 이중유리 ·
+   브러시드 메탈)만 정식으로 옮겨 옵니다. ?pbr=0 으로 끄면 예전 화면 그대로(롤백 스위치).
+   텍스처(라인타공·펠트·마루)와 쇼룸 배경 팔레트는 정식 값을 그대로 씁니다 — 터치 기기
+   256px 노멀맵과 브랜드 톤을 건드리지 않기 위해서입니다. */
+import { BEO_PBR } from './beo-studio-pbr.js?v=20261218a';
 
 /* ============================ [1] 단가 · 판매가 엔진 ============================
    가격 계산은 **assets/ps-pricing.js** 한 곳에서만 한다 — 2026-12-08 대표 지시(#14428).
@@ -3335,6 +3340,10 @@ function buildStudioEnvironment(){
     const envScene = buildStudioEnv();
     envRT = pmrem.fromScene(envScene, 0.035);
     scene.environment = envRT.texture;
+    /* 2026-12-18 — 중립 주광(5600K) Studio HDRI 로 교체. 실패하면 위에서 구운 환경맵을
+       그대로 씁니다(베타에서 검증된 폴백 경로와 같습니다). */
+    const pbrEnv = BEO_PBR.installEnv({ THREE, renderer, pmrem, scene, oldRT: envRT });
+    if (pbrEnv) envRT = pbrEnv;      /* 컨텍스트 복구 뒤에도 유효한 환경맵을 가리키게 */
     envScene.traverse(o => {
       if (o.geometry) o.geometry.dispose();
       if (o.material) o.material.dispose();
@@ -3350,6 +3359,10 @@ function restoreGLResources(){
   shadowDirty = true;
   const before = collectSceneTextures();
   buildStudioEnvironment();
+  /* 2026-12-18 — PBR 모듈이 캐시한 재질·텍스처와 접촉 그림자 메시도 함께 버립니다.
+     컨텍스트를 잃으면 GPU 셰이더 프로그램·텍스처가 사라져, 캐시된 재질을 그대로 쓰면
+     복구 뒤 검게 남을 수 있습니다(아래 _sharedMats 를 비우는 것과 같은 원칙). */
+  try { BEO_PBR.resetGL(scene); } catch (_) {}
   /* 절차 텍스처 캐시를 비우고 부스를 새로 만듭니다 — 복구 뒤에는 이미 올린 것으로 기록된
      텍스처를 다시 올리지 않아, 같은 그림이라도 새 텍스처 객체로 만들어야 살아납니다. */
   try { texCache.clear(); } catch (_) {}
@@ -4374,6 +4387,9 @@ function bgTuneLights(kind){
   if (parts.roomBulb) parts.roomBulb.intensity = L.bulb || 0;
   /* 스튜디오 바닥 반사광은 스튜디오 전용 — 다른 테마는 각자 바닥을 셰이더로 그립니다 */
   if (parts.groundBounce) parts.groundBounce.visible = (kind === 'studio');
+  /* 2026-12-18 — 중립 주광 톤. 조명 개수는 그대로 두고 색·세기·노출만 바꿉니다
+     (개수를 바꾸면 씬의 모든 재질 셰이더가 다시 컴파일됩니다). 내 방은 원래 따뜻한 톤 유지 */
+  try { BEO_PBR.tuneLights({ renderer, parts, kind }); } catch (_) {}
 }
 
 /* 테마 적용 — CSS 분위기(스테이지 그라데이션) + 3D 배경을 함께 바꿉니다 */
@@ -4508,6 +4524,10 @@ function ceilMaterial(){
 }
 function coreMaterial(){ return sharedMat('core', () => stdMat({ color: 0xEDEAE2, roughness: 0.88 })); }
 function glassMaterial(){
+  /* 2026-12-18 — 이중유리를 위한 Physical 유리(굴절률 1.52 · 클리어코트 · 환경 반사).
+     투과(transmission) 패스는 프레임마다 장면을 한 번 더 그려야 해서 쓰지 않습니다 — 속도 사수 */
+  const g = BEO_PBR.glassMaterial(THREE);
+  if (g) return g;
   return sharedMat('glass', () => rawPhysMat({
     color: 0xBFCFD2, metalness: 0.0, roughness: 0.04,
     transparent: true, opacity: 0.30,
@@ -4524,8 +4544,18 @@ function doorGlassMaterial(){
     clearcoat: 1, clearcoatRoughness: 0.05, depthWrite: false
   }));
 }
-function metalMat(){ return sharedMat('metal', () => rawStdMat({ color: 0xC2C6CA, metalness: 0.95, roughness: 0.24, envMapIntensity: 1.15 })); }
-function darkMetalMat(){ return sharedMat('darkMetal', () => rawStdMat({ color: 0x33363A, metalness: 0.85, roughness: 0.34, envMapIntensity: 1.0 })); }
+/* 2026-12-18 — 손잡이·경첩은 브러시드 메탈(결 방향 미세선 · 노멀·러프니스 1회 생성 후 캐시) */
+function metalMat(){
+  /* 터치 기기는 노멀맵 256 — 정식의 '터치 256px' 원칙을 PBR 메탈에도 그대로 적용 */
+  const m = BEO_PBR.metalMaterial(THREE, false, isTouchDevice() ? 256 : 512);
+  if (m) return m;
+  return sharedMat('metal', () => rawStdMat({ color: 0xC2C6CA, metalness: 0.95, roughness: 0.24, envMapIntensity: 1.15 }));
+}
+function darkMetalMat(){
+  const m = BEO_PBR.metalMaterial(THREE, true, isTouchDevice() ? 256 : 512);
+  if (m) return m;
+  return sharedMat('darkMetal', () => rawStdMat({ color: 0x33363A, metalness: 0.85, roughness: 0.34, envMapIntensity: 1.0 }));
+}
 /* 몰딩 재질 — 아트보드 색에 따라 블랙·화이트·메이플 중 자동 선택 */
 function trimsMat(){
   const m = moldingPick();
@@ -4726,6 +4756,11 @@ function buildWallGroup(name, openings, opts){
   if (!opts || !opts.noInner){
     addSkirting(g, d.innerW, openings, zIn);
     addCeilReveal(g, d.innerW, zIn);
+    /* 2026-12-18 — 천장 몰딩 아래·걸레받이 위로 스미는 접합부 음영. 규격 드래그 중에는
+       건너뛰고 손을 뗀 재조립에서 한 번만 붙입니다(프레임마다 메시 수십 개 생성 방지). */
+    if (!sizeLive){
+      try { BEO_PBR.dressWall({ THREE, group: g, width: d.innerW, z: zIn + 0.0028, top: WALL_TOP, openings }); } catch (_) {}
+    }
   }
   return g;
 }
@@ -4937,6 +4972,14 @@ function addWindow(parent, o, opts = {}){
     const knob = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.016, 0.016), metalMat());
     knob.position.set(cx, o.y0 + 0.05, zc + 0.032);
     g.add(knob);
+  }
+  /* 2026-12-18 — 유리 끝면 틴트 · 이중창 알루미늄 스페이서 · 개구부 둘레 그늘.
+     규격을 끌어 옮기는 동안(sizeLive)에는 건너뛰고, 손을 뗀 재조립에서 한 번만 붙입니다. */
+  if (!sizeLive){
+    try {
+      BEO_PBR.dressWindow({ THREE, group: g, cx, cy, zc, w: o.w, h: o.h, double: isDouble,
+                            zInner: zc - wallT / 2 + 0.0025      /* 벽 안쪽 아트보드 면 바로 앞 */ });
+    } catch (_) {}
   }
   parent.add(g);
   return g;
@@ -5822,6 +5865,11 @@ function rebuild(opts){
   if (parts.groundContact){
     parts.groundContact.scale.set(W * 1.55 + 1.0, D * 1.55 + 1.0, 1);
     parts.groundBounce.scale.setScalar(Math.max(1, Math.max(W, D) * 0.9));
+  }
+  /* 2026-12-18 — 발자국에 붙는 접촉 그림자. 텍스처 1장·메시 1개를 돌려 쓰고 규격이
+     바뀌면 위치·크기만 갱신합니다. 기존 원형 블롭은 겹치면 회색 안개가 되어 끕니다. */
+  if (parts.ground){
+    try { BEO_PBR.placeShadows({ THREE, parts, fp, lab, live }); } catch (_) {}
   }
 
   // 천장

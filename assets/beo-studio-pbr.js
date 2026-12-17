@@ -743,13 +743,16 @@ function woodBoardSet(THREE, base, grain, seed, planks, maxAniso) {
   return set;
 }
 
-/* 브러시드 메탈 — 결 방향 미세선(러프니스·노멀) */
-function brushedSet(THREE, dark, maxAniso) {
-  const key = dark ? 'brush:dark' : 'brush';
+/* 브러시드 메탈 — 결 방향 미세선(러프니스·노멀)
+   size 는 노멀·러프니스 해상도입니다. 정식 configurator 는 터치 기기에서 256 을 넘겨
+   '터치 256px 노멀맵' 원칙을 그대로 지킵니다(2026-12-18). 기본값 512 는 베타 그대로. */
+function brushedSet(THREE, dark, maxAniso, size) {
+  const S1 = size || 512;
+  const key = (dark ? 'brush:dark' : 'brush') + ':' + S1;
   if (TEX.has(key)) return TEX.get(key);
   bumpStat('brush');
   const t0 = nowMs();
-  const S = 512;
+  const S = S1;
   const cR = cv2d(S, S), rc = cR.getContext('2d');
   const cB = cv2d(S, S), bc = cB.getContext('2d');
   const rand = rng(dark ? 31 : 17);
@@ -805,11 +808,12 @@ function glassMat(THREE) {
 }
 
 /* 브러시드 메탈 재질 — 도어 손잡이·경첩·창 손잡이가 모두 이걸 씁니다 */
-function metalMat(THREE, dark) {
+function metalMat(THREE, dark, size) {
   if (!PBR_ON) return null;
-  const key = dark ? 'metalMat:dark' : 'metalMat';
+  const S = size || 512;
+  const key = (dark ? 'metalMat:dark' : 'metalMat') + ':' + S;
   if (TEX.has(key)) return TEX.get(key);
-  const set = brushedSet(THREE, dark, 8);
+  const set = brushedSet(THREE, dark, 8, S);
   const rgh = set.rough.clone(); rgh.userData._clone = true; rgh.repeat.set(1, 3); rgh.needsUpdate = true;
   const nrm = set.nrm.clone(); nrm.userData._clone = true; nrm.repeat.set(1, 3); nrm.needsUpdate = true;
   const m = new THREE.MeshPhysicalMaterial({
@@ -976,9 +980,38 @@ function dressWall({ THREE, group, width, z, top, openings }) {
 }
 
 /* ============================================================================
+   GPU 컨텍스트 복구용 — 2026-12-18 정식 configurator 이식 때 추가.
+   ----------------------------------------------------------------------------
+   컨텍스트를 잃으면 GPU 셰이더 프로그램과 텍스처가 통째로 사라집니다. 이 모듈은
+   재질·텍스처·접촉 그림자 메시를 캐시하므로, 캐시를 그대로 쓰면 복구 뒤 검게
+   남을 수 있습니다(정식 configurator 의 _sharedMats 를 비우는 것과 같은 원칙).
+   부르지 않으면 예전과 똑같이 동작합니다(베타는 부르지 않습니다).
+   ========================================================================= */
+function disposeCached(v) {
+  if (!v) return;
+  try {
+    if (v.isTexture || v.isMaterial || v.isBufferGeometry) { v.dispose(); return; }
+    if (typeof v === 'object') {
+      ['map', 'bump', 'nrm', 'rough'].forEach(k => { if (v[k] && v[k].dispose) v[k].dispose(); });
+      if (v.plane && v.plane.dispose) v.plane.dispose();
+      if (v.box && v.box.dispose) v.box.dispose();
+    }
+  } catch (_) {}
+}
+function resetGL(scene) {
+  try {
+    [MESH.contact, MESH.prop].forEach(m => { if (m && m.parent) m.parent.remove(m); });
+  } catch (_) {}
+  MESH.contact = null; MESH.prop = null; MESH.env = null;
+  try { TEX.forEach(disposeCached); } catch (_) {}
+  TEX.clear();
+}
+
+/* ============================================================================
    공개 API — configurator-beta.js 는 이 다섯 개만 부릅니다.
    ========================================================================= */
 export const BEO_PBR = {
+  resetGL,
   get stats() { return { tex: Object.assign({}, STATS.tex), geo: STATS.geo }; },
   dressWindow,
   dressWall,
