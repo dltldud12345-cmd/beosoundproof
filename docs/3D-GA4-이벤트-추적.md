@@ -42,6 +42,12 @@
 - `placement`: `panel_foot` · `modal` · `header` · `stage` · `panel` · `other`
 - 상담 신청서 제출 결과는 `result`: `success` / `error` (`lead_submit` 일 때)
 
+### `booth_share_copy` (2026-12-18 · 베타만)
+'꾸민 3D 한 줄 공유' 링크 복사. `placement`, `result`
+- `placement`: `panel`(옵션 패널 하단 '공유 링크 복사') · `modal`
+- `result`: `ok` / `fail`(클립보드 차단 등)
+- 주소 형식·항목은 [3D-꾸민상태-공유-URL-규격.md](3D-꾸민상태-공유-URL-규격.md)
+
 ## GA4 화면에서 보려면
 
 이벤트는 바로 **실시간(Realtime)** 과 **DebugView** 에서 보입니다. 보고서에서 `tier`·`option`·`cta` 같은

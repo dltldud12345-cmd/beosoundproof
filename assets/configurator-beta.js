@@ -906,6 +906,18 @@ let customEntry = false;
 
 function applyQueryParams(){
   const q = new URLSearchParams(location.search);
+  /* 꾸민 상태 공유 링크(?s=…) — 있으면 이 값이 최우선입니다(예전 파라미터는 읽지 않습니다).
+     깨진 값이면 조용히 기본 사양으로 열고, 아래 예전 경로를 그대로 탑니다. */
+  if (q.get(SHARE_PARAM)){
+    const shared = decodeShare(q.get(SHARE_PARAM));
+    if (shared){
+      applyShareSpec(shared);
+      shareIn = shared;
+      customEntry = false;
+      return;
+    }
+    console.warn('[공유 링크] 주소가 손상되어 기본 사양으로 엽니다');
+  }
   customEntry = gradeFromQuery(q) === 'custom';
   if (!q.has('w') && !q.has('ws') && !q.has('bb') && !q.has('sl') && !q.has('lm')
       && !q.has('gr') && !q.has('grade') && !q.has('model')
@@ -952,6 +964,296 @@ function applyViewParam(){
   setView(target, true);
   return true;
 }
+
+/* ============================ [2-D] 꾸민 상태 한 줄 공유 (?s=) ============================
+   2026-12-18 대표 지시 — "3D에서 꾸민 그대로를 카톡 한 줄로 보내고, 받은 사람이 같은 화면을 보게".
+   GitHub 오픈소스(RoomCraft 등)의 URL 상태 압축 공유 방식을 베오방음 3D에 맞게 옮겼습니다.
+
+   · 정식(configurator.html)은 건드리지 않습니다 — 베타에서만 동작합니다.
+   · 외부 CDN·압축 라이브러리를 쓰지 않습니다. 값 배열을 JSON 한 줄로 만들고
+     UTF-8 안전 base64url 로 감쌉니다(TextEncoder → btoa). 지금 값은 모두 영문 코드지만,
+     나중에 한글 값이 들어와도 btoa 가 깨지지 않게 인코딩을 거칩니다. 오프라인·모바일에서도 즉시 동작.
+   · 주소는 ?s=... 하나뿐입니다. 예전 링크(?sim=1&w=…&bb=…)도 그대로 열립니다 — s 가 있으면 s 가 우선.
+   · 깨진 값(잘린 주소·옛 버전·범위 밖 숫자)은 조용히 기본값으로 돌아갑니다. 화면은 멈추지 않습니다.
+   · **항목 순서가 곧 형식입니다.** 항목을 더할 때는 반드시 맨 뒤에 넣고 SHARE_VERSION 을 올립니다.
+     (앞에 끼워 넣으면 지난주에 보낸 카톡 링크가 다른 사양으로 열립니다)                      */
+const SHARE_VERSION = 1;
+const SHARE_PARAM = 's';
+const SHARE_FILE = 'configurator-beta.html';
+const SHARE_VIEWS = ['exterior', 'cut', 'interior', 'door', 'top'];
+const SHARE_MOTIONS = ['play', 'sit', 'stand'];
+const SHARE_AC_PKGS = ['none', 'value', 'studio', 'custom'];
+/* list 는 함수로 둡니다 — BG_THEMES·LAB_INST 는 이 파일 아래쪽에서 정의되므로
+   여기서 바로 읽으면 TDZ 오류로 3D 가 통째로 열리지 않습니다. 처음 쓸 때 한 번만 읽습니다. */
+const SHARE_FIELDS = [
+  { k:'w',      kind:'num',  def:1500, min:600, max:4000 },
+  { k:'d',      kind:'num',  def:1800, min:600, max:4000 },
+  { k:'model',  kind:'list', list: () => MODELS.map(x => x.id),        def:'ss' },
+  { k:'ab',     kind:'list', list: () => ARTBOARD.map(x => x.v),       def:'beige' },
+  { k:'sl',     kind:'list', list: () => SLAT.map(x => x.v),           def:'maple' },
+  { k:'sp',     kind:'list', list: () => WALLS3.map(x => x.v),         def:'back' },   // 라인타공 면
+  { k:'sl2',    kind:'list', list: () => [''].concat(WALLS3.map(x => x.v)), def:'' }, // 라인타공 추가 면
+  { k:'mo',     kind:'list', list: () => MOLDING.map(x => x.v),        def:'maple' },
+  { k:'light',  kind:'list', list: () => LIGHT.map(x => x.v),          def:'cob4000' },
+  { k:'lt',     kind:'list', list: () => LEDTEMP.map(x => x.v),        def:'4000' },
+  { k:'fl',     kind:'list', list: () => FLOOR.map(x => x.v),          def:'oak' },
+  { k:'door',   kind:'list', list: () => DOORS.map(x => x.v),          def:'right' },
+  { k:'hg',     kind:'list', list: () => HINGES.map(x => x.v),         def:'right' },
+  { k:'win',    kind:'list', list: () => WINDOWS.map(x => x.v),        def:'none' },
+  { k:'wp',     kind:'list', list: () => WALLS3.map(x => x.v),         def:'right' },  // 시창 벽
+  { k:'pr',     kind:'list', list: () => PROJECTS.map(x => x.v),       def:'none' },
+  { k:'fm',     kind:'bit' },                                    // 방염 아트보드
+  { k:'fv',     kind:'bit' },                                    // 바닥 방진·고출력
+  { k:'sh',     kind:'list', list: () => SHIP.map(x => x.v),           def:'metro' },
+  { k:'acu',    kind:'list', list: () => ACOUSTIC_USES.map(x => x.v),  def:'vocal' },
+  { k:'acp',    kind:'list', list: () => SHARE_AC_PKGS,                def:'none' },
+  { k:'acb',    kind:'num',  def:0, min:0, max:8 },              // 베이스트랩 수량
+  { k:'acd',    kind:'num',  def:0, min:0, max:4 },              // 디퓨저 수량
+  { k:'acc',    kind:'num',  def:0, min:0, max:1 },              // 천장 클라우드 수량
+  { k:'view',   kind:'list', list: () => SHARE_VIEWS,                  def:'cut' },    // 3D 시점
+  { k:'open',   kind:'bit' },                                    // 문 열기
+  { k:'labOn',  kind:'bit' },                                    // 내 공간 체험(악기 배치) 켜짐
+  { k:'inst',   kind:'list', list: () => LAB_INST.map(x => x.id),      def:'vocal' },
+  { k:'h',      kind:'num',  def:175, min:150, max:195 },        // 캐릭터 키(cm)
+  { k:'motion', kind:'list', list: () => SHARE_MOTIONS,                def:'play' },
+  { k:'charOn', kind:'bit' },                                    // 캐릭터 표시
+  { k:'bg',     kind:'list', list: () => BG_THEMES.map(x => x.v),      def:'showroom' },
+  { k:'px',     kind:'num',  def:0, min:-4000, max:4000 },       // 악기 자리 x(mm · 부스 좌표)
+  { k:'pz',     kind:'num',  def:0, min:-4000, max:4000 },       // 악기 자리 z(mm)
+  { k:'rot',    kind:'num',  def:0, min:-360, max:360 },         // 악기 회전(도)
+  { k:'dims',   kind:'str' }                                     // 직접 넣은 악기 규격 "digital:1320x380"
+];
+function shareList(f){
+  if (!f._list) f._list = (typeof f.list === 'function' ? f.list() : (f.list || []));
+  return f._list;
+}
+
+/* ---- UTF-8 안전 base64url (외부 라이브러리 없음) ---- */
+function b64uEncode(str){
+  try {
+    const bytes = new TextEncoder().encode(String(str));
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 0x8000){
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    }
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  } catch (e){ return ''; }
+}
+function b64uDecode(s){
+  if (!s || typeof s !== 'string') return '';
+  const b = s.trim().replace(/-/g, '+').replace(/_/g, '/').replace(/[^A-Za-z0-9+/=]/g, '');
+  if (!b) return '';
+  const pad = b.length % 4 ? '='.repeat(4 - (b.length % 4)) : '';
+  let bin;
+  try { bin = atob(b + pad); } catch (e){ return ''; }
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  try { return new TextDecoder().decode(bytes); } catch (e){ return ''; }
+}
+
+/* ---- 악기 직접 규격(가로×깊이 mm) — 쓰는 악기만 "id:가로x깊이" 로 ---- */
+function shareDimsStr(){
+  const out = [];
+  const dims = lab.dims || {};
+  Object.keys(dims).forEach(id => {
+    const d = dims[id];
+    if (!d || !(+d.w > 0) || !(+d.d > 0)) return;
+    out.push(id + ':' + Math.round(+d.w) + 'x' + Math.round(+d.d));
+  });
+  return out.join(',');
+}
+function shareParseDims(str){
+  const out = {};
+  String(str || '').split(',').forEach(part => {
+    const m = /^([a-z]+):(\d{2,4})x(\d{2,4})$/.exec(part.trim());
+    if (!m) return;
+    const w = Math.round(+m[2]), d = Math.round(+m[3]);
+    if (!(w > 0) || !(d > 0)) return;
+    out[m[1]] = { w, d };
+  });
+  return out;
+}
+
+/* ---- 지금 화면의 모든 값 (state + 내 공간 체험 lab + 시점) ---- */
+function shareSnapshot(){
+  return {
+    w: state.w, d: state.d, model: state.model,
+    ab: state.artboard, sl: state.slat,
+    sp: state.slatPos || 'back', sl2: state.slat2 || '',
+    mo: state.molding || moldForArtboard(state.artboard),
+    light: state.light, lt: state.ledTemp, fl: state.floor,
+    door: state.door, hg: state.hinge,
+    win: state.window, wp: state.winPos || 'left', pr: state.project,
+    fm: !!state.flame, fv: !!state.floorvib, sh: state.ship,
+    acu: state.acoustic.use, acp: state.acoustic.pkg,
+    acb: state.acoustic.bass, acd: state.acoustic.diff, acc: state.acoustic.cloud,
+    view: SHARE_VIEWS.includes(state.view) ? state.view : 'exterior',
+    open: !!state.open,
+    labOn: !!lab.on, inst: lab.inst, h: lab.h, motion: lab.motion, charOn: !!lab.charOn,
+    bg: lab.bg,
+    px: lab.pos ? Math.round(lab.pos.x * 1000) : 0,
+    pz: lab.pos ? Math.round(lab.pos.z * 1000) : 0,
+    rot: lab.pos ? Math.round(lab.pos.rot * 180 / Math.PI) : 0,
+    dims: shareDimsStr()
+  };
+}
+
+/* ---- 값 → 한 줄 코드 (배열 순서 고정) ---- */
+function encodeShare(snap){
+  const s = snap || shareSnapshot();
+  const arr = [SHARE_VERSION];
+  SHARE_FIELDS.forEach(f => {
+    const v = s[f.k];
+    if (f.kind === 'bit') arr.push(v ? 1 : 0);
+    else if (f.kind === 'num') arr.push(Number.isFinite(+v) ? Math.round(+v) : f.def);
+    else if (f.kind === 'str') arr.push(typeof v === 'string' ? v : '');
+    else {
+      const list = shareList(f);
+      let i = list.indexOf(v);
+      if (i < 0) i = list.indexOf(f.def);
+      arr.push(i < 0 ? 0 : i);
+    }
+  });
+  return b64uEncode(JSON.stringify(arr));
+}
+
+/* ---- 한 줄 코드 → 값 (없는 항목·범위 밖 값은 기본값) ---- */
+function decodeShare(raw){
+  const txt = b64uDecode(raw);
+  if (!txt) return null;
+  let arr;
+  try { arr = JSON.parse(txt); } catch (e){ return null; }
+  if (!Array.isArray(arr) || !arr.length) return null;
+  if (Math.round(+arr[0]) !== SHARE_VERSION) return null;   // 다른 버전 → 옛 링크는 기본값으로
+  const out = {};
+  SHARE_FIELDS.forEach((f, i) => {
+    const v = arr[i + 1];
+    if (v === undefined || v === null){
+      out[f.k] = f.kind === 'bit' ? false : (f.kind === 'str' ? '' : f.def);
+      return;
+    }
+    if (f.kind === 'bit') out[f.k] = (v === 1 || v === true || v === '1');
+    else if (f.kind === 'num'){
+      const n = Math.round(+v);
+      out[f.k] = Number.isFinite(n) ? Math.max(f.min, Math.min(f.max, n)) : f.def;
+    } else if (f.kind === 'str') out[f.k] = typeof v === 'string' ? v.slice(0, 200) : '';
+    else {
+      const list = shareList(f);
+      const idx = Math.round(+v);
+      out[f.k] = (Number.isFinite(idx) && idx >= 0 && idx < list.length) ? list[idx] : f.def;
+    }
+  });
+  return out;
+}
+
+/* ---- 값 → 화면 (state 쪽: 옵션·규격·마감·시창·어쿠스틱) ---- */
+function applyShareSpec(o){
+  if (!o) return;
+  assignSpec({
+    w: o.w, d: o.d, model: o.model,
+    ab: o.ab, sl: o.sl, sp: o.sp, sl2: o.sl2 && o.sl2 !== o.sp ? o.sl2 : '', mo: o.mo,
+    light: o.light, lt: o.lt, fl: o.fl, door: o.door, hg: o.hg,
+    win: o.win, wp: o.wp, pr: o.pr, fm: !!o.fm, fv: !!o.fv, sh: o.sh,
+    ac: { use: o.acu, pkg: o.acp, bass: o.acb, diff: o.acd, cloud: o.acc }
+  });
+  /* 링크가 지정한 조명은 사용자의 선택으로 봅니다 — 자동 규칙이 곧바로 덮지 않게 */
+  if (LIGHT.some(x => x.v === o.light)) lightAuto = false;
+  state.open = !!o.open;
+}
+
+/* ---- 값 → 3D (악기·사람·배경·시점) — 3D 씬이 선 뒤에만 부를 수 있습니다 ---- */
+function applyShareLab(o){
+  if (!o || !scene) return false;
+  if (BG_THEMES.some(t => t.v === o.bg)) bgApply(o.bg);
+  lab.motion = SHARE_MOTIONS.includes(o.motion) ? o.motion : lab.motion;
+  lab.h = Math.max(150, Math.min(195, Math.round(+o.h) || 175));
+  lab.charOn = !!o.charOn;
+  if (o.labOn){
+    lab.inst = LAB_INST.some(p => p.id === o.inst) ? o.inst : lab.inst;
+    /* 직접 넣은 악기 규격은 악기를 세우기 전에 넣어야 그 크기로 만들어집니다 */
+    const dims = shareParseDims(o.dims);
+    Object.keys(dims).forEach(id => { lab.dims[id] = dims[id]; });
+    lab.on = true;
+    labBuild();
+    /* 자리·회전 — 좌표는 부스 좌표(규격이 같으므로 그대로 살아납니다). 벽을 넘지 않게 한 번 더 잡습니다. */
+    if (lab.pos){
+      lab.pos = labClampPos({ x: (+o.px || 0) / 1000, z: (+o.pz || 0) / 1000, rot: (+o.rot || 0) * Math.PI / 180 });
+      labApplyPlace();
+      labMeasure();
+    }
+    /* 펼침 섹션 '내 공간 체험' 을 열어 둡니다 — 받은 사람이 바로 악기·키를 보게 */
+    const sec = document.querySelector('[data-xsec="space"]');
+    if (sec) xsecSet(sec, true, true);
+  } else {
+    lab.on = false;
+    labBuild();
+  }
+  labSyncMotionButtons();
+  labUpdateCard();
+  setView(SHARE_VIEWS.includes(o.view) ? o.view : 'exterior', true);
+  return true;
+}
+
+/* 링크로 들어온 공유 상태 — start() 가 3D 를 세운 뒤 악기 배치까지 되살립니다 */
+let shareIn = null;
+
+/* ---- 주소 만들기 · 주소창 맞추기 ---- */
+function shareBaseUrl(){
+  try {
+    if (/^https?:/.test(location.protocol)) return location.origin + location.pathname;
+    return location.href.split(/[?#]/)[0];
+  } catch (e){ return 'https://beosoundproof.com/' + SHARE_FILE; }
+}
+function shareUrl(){ return shareBaseUrl() + '?' + SHARE_PARAM + '=' + encodeShare(); }
+let shareUrlTimer = 0;
+let shareUrlLast = '';
+function shareUrlSoon(){
+  clearTimeout(shareUrlTimer);
+  shareUrlTimer = setTimeout(shareUrlSync, 400);
+}
+function shareUrlSync(){
+  clearTimeout(shareUrlTimer);
+  shareUrlTimer = 0;
+  if (!/^https?:/.test(location.protocol)) return;      // 파일로 열었을 때는 주소를 건드리지 않음
+  const url = shareUrl();
+  if (!url || url === shareUrlLast || url === location.href){ shareUrlLast = url; return; }
+  shareUrlLast = url;
+  try { history.replaceState(history.state, '', url); } catch (e){ /* 주소를 못 바꿔도 화면은 그대로 */ }
+}
+
+/* ---- 공유 링크 복사 (버튼 한 곳에서) ---- */
+function shareFallbackCopy(text){
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return ok;
+  } catch (e){ return false; }
+}
+async function copyShareLink(placement){
+  shareUrlSync();                       // 주소창을 지금 사양으로 먼저 맞춥니다
+  const url = shareUrl();
+  let ok = false;
+  try { await navigator.clipboard.writeText(url); ok = true; }
+  catch (e){ ok = shareFallbackCopy(url); }
+  showToast(ok
+    ? '공유 링크를 복사했습니다 · 카톡·문자에 붙여넣으면 이 3D 화면 그대로 열립니다'
+    : '복사가 막혔습니다 · 주소창의 주소를 복사해 주세요', ok ? 3000 : 3600);
+  gaEvent('booth_share_copy', { placement: placement || 'panel', result: ok ? 'ok' : 'fail' });
+}
+/* 패널·모달 어느 버튼을 눌러도 같은 곳으로 — 폰에서 버튼 묶음이 옮겨 다녀도 살아 있습니다 */
+document.addEventListener('click', e => {
+  const b = e.target && e.target.closest ? e.target.closest('[data-copy-share]') : null;
+  if (!b) return;
+  e.preventDefault();
+  copyShareLink(b.getAttribute('data-copy-share') || 'panel');
+});
 
 /* ============================ [3] UI ============================ */
 const panel = $('#panelBody');
@@ -2098,6 +2400,8 @@ function syncUI(light){
     syncCtaLinks();
     labUpdateCard();
   }
+  /* 사양이 바뀌면 공유 주소도 따라갑니다(0.4초 묶어서) — 주소창 복사도 같은 화면 */
+  shareUrlSoon();
 }
 
 /* ---- 실시간 금액 표시 — 상단 요약(3D 아래 헤더)과 하단 바에 같은 문자열을 넣습니다 ----
@@ -2562,6 +2866,8 @@ function specTextValue(){
   lines.push(`기본 포함: ${INCLUDED.join(' · ')}`);
   lines.push('※ 위 금액은 기본 정가 그대로이며, 현장 조건(사다리차·바닥 방진·특수 치수)만 상담으로 확정합니다.');
   lines.push(`문의 ${PHONE}`);
+  /* 사양 복사에도 지금 화면 링크를 함께 — 카톡·문자에 붙여넣으면 같은 3D 화면이 열립니다 (2026-12-18) */
+  try { lines.push(`[공유 링크] ${shareUrl()}`); } catch (e){}
   return lines.join('\n');
 }
 let currentSpec = '';
@@ -4664,6 +4970,7 @@ function bgApply(kind){
   /* 배경이 바뀌면 카메라가 배경 벽 밖으로 나가 있지 않은지 다시 확인 (내부 시점 제외) */
   if (state.view !== 'interior') cam.r = camTarget.r = clampR(cam.r);
   invalidate(2);
+  shareUrlSoon();          // 배경 테마도 공유 항목입니다
 }
 
 /* 다른 배경을 미리 만들어 두고 셰이더까지 예열 — 첫 클릭이 곷 멈추지 않게.
@@ -8263,6 +8570,7 @@ function setView(name, force = false){
   /* 벽 가시성·조명이 바뀌었으니 그림자도 다시 계산 */
   shadowDirty = true;
   invalidate(2);
+  shareUrlSoon();          // 시점도 공유 항목입니다
 }
 /* 도어 유리 농도 — 바깥 시점에서는 반사를 줄이고 투명하게 */
 function setDoorGlassClear(on){
@@ -10425,6 +10733,7 @@ function labApplyPlace(){
   labSyncPlaceUI();
   shadowDirty = true;
   invalidate(2);
+  shareUrlSoon();          // 악기 자리·회전도 공유 항목입니다
 }
 
 /* ---- 배치 UI·조작 ---------------------------------------------------------- */
@@ -10993,6 +11302,7 @@ function labMeasure(){
   hl.position.set(gx + 0.20, hM + 0.09, gz);
   g.add(hl);
   invalidate(1);
+  shareUrlSoon();          // 키·악기 규격도 공유 항목입니다
 }
 
 /* ============================================================================
@@ -12456,8 +12766,14 @@ async function start(){
   const smallStage = stageEl.clientHeight < 460 && stageEl.clientWidth < 520;
   setView(smallStage ? 'interior' : 'cut', true);
   applyViewParam();                 /* view= 로 들어오면 그 뷰로 */
-  /* 룸 어쿠스틱이 실린 링크로 들어오면 장착 상태를 바로 보여 줍니다 */
-  if (acActive() && !new URLSearchParams(location.search).get('view')) applyQuickView('acoustic', true);
+  /* 꾸민 상태 공유 링크(?s=…) — state 쪽은 applyQueryParams 에서 이미 넣었고,
+     악기·사람·배경·시점은 3D 씬이 선 지금에야 되살릴 수 있습니다. */
+  if (shareIn){
+    try { applyShareLab(shareIn); }
+    catch (e){ console.warn('[공유 링크] 악기 배치를 되살리지 못했습니다:', e && (e.message || e)); }
+  }
+  /* 룸 어쿠스틱이 실린 링크로 들어오면 장착 상태를 바로 보여 줍니다 (꾸민 상태 링크는 그 시점을 따릅니다) */
+  if (!shareIn && acActive() && !new URLSearchParams(location.search).get('view')) applyQuickView('acoustic', true);
   /* 쇼룸에서 넘어온 고객 — 무엇을 이어받았는지, 커스텀이면 어디서 규격을 맞추는지 알려 줍니다.
      (showroom '04 나만의 커스텀' → model=custom, 01~03 → model·w·d + from=showroom) */
   if (customEntry){
@@ -12491,6 +12807,8 @@ async function start(){
   addEventListener('orientationchange', () => { setTimeout(refit, 260); });
   if (window.visualViewport) addEventListener('resize', refit);
   [700, 1800, 3500].forEach(ms => setTimeout(refit, ms));
+  /* 첫 화면이 다 선 뒤 주소창을 지금 사양으로 맞춰 둡니다 — 주소창을 그대로 복사해도 같은 화면이 열립니다 */
+  shareUrlSync();
   window.__labSetInst = labSetInst;
   window.__labSetMotion = labSetMotion;
   window.__labSetHeight = labSetHeight;
@@ -12521,6 +12839,10 @@ async function start(){
   window.__labRotate = labRotate;
   window.__labReset = labResetPlace;
   window.__labNudge = labNudge;
+  /* 꾸민 상태 공유 — 검수·디버그용 (주소 만들기 · 코드 ↔ 값) */
+  window.__share = { url: shareUrl, encode: encodeShare, decode: decodeShare, snapshot: shareSnapshot,
+                     applySpec: applyShareSpec, applyLab: applyShareLab, sync: shareUrlSync,
+                     get incoming(){ return shareIn; } };
   window.__beo = { THREE, scene, camera, renderer, lab, lift: LAB_ARM_LIFT, state, rebuild, setView, cam, camTarget,
                    applyQuickView, quickViewSettings,
     simSpec, simQueryStr, blueprintHref, specSummary, leadMemoText, readSlots,
