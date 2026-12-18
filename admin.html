@@ -1074,12 +1074,21 @@
   .qi-rc.on .qi-rc-tag{color:rgba(244,240,231,.64)}
   .qi-rc.on .qi-rc-nm{color:#fff}
   .qi-rc.on .qi-rc-sub{color:rgba(244,240,231,.74)}
-  .qi-g2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-  .qi-f{display:grid;gap:3px;font-size:10.5px;font-weight:700;color:#8B857A;min-width:0}
+  /* 2칸 그리드(작성일·작업일)는 iOS Safari <input type="date">의 기본 최소 너비가 부모 카드를 뚫고 나오지 않게 minmax(0,1fr)+min-width:0 */
+  .qi-g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;min-width:0;max-width:100%}
+  .qi-g2>*{min-width:0;max-width:100%}
+  .qi-f{display:grid;grid-template-columns:minmax(0,1fr);gap:3px;font-size:10.5px;font-weight:700;color:#8B857A;min-width:0;max-width:100%}
   .qi-full{grid-column:1 / -1}
-  .qi-in{border:1px solid #E1D9C9;border-radius:9px;padding:8px 9px;font-size:13px;font-weight:600;color:#2B2A28;background:#fff;width:100%;min-width:0;height:38px;font-family:inherit}
+  .qi-in{border:1px solid #E1D9C9;border-radius:9px;padding:8px 9px;font-size:13px;font-weight:600;color:#2B2A28;background:#fff;width:100%;min-width:0;max-width:100%;box-sizing:border-box;height:38px;font-family:inherit}
   .qi-in:focus{outline:0;border-color:#14243A}
+  /* 날짜 칸 전용 — appearance:none으로 WebKit 고유 너비를 없애고 100%만 차지하게 */
+  .qi-in[type="date"]{-webkit-appearance:none;appearance:none;display:block;min-width:0;width:100%;max-width:100%;box-sizing:border-box;text-align:left}
+  .qi-in[type="date"]::-webkit-date-and-time-value{text-align:left}
   .qi-ta{height:auto;line-height:1.6;font-size:12.5px;resize:vertical}
+  /* 📋 qi-modal 붙여넣기 박스 — ext/ed/sd와 같은 3버튼 + 넉넉한 4줄 높이 */
+  .qi-tip .paste-box{padding:8px;margin:0 0 6px}
+  .qi-paste-ta{min-height:104px;line-height:1.5;font-size:13px;padding:9px 10px}
+  .qi-paste-ta::placeholder{white-space:pre-wrap}
   .qi-item{border:1px solid #EFE9DD;border-radius:10px;padding:8px;display:grid;gap:6px;background:#FDFCF8}
   .qi-item-hd{display:flex;align-items:center;justify-content:space-between}
   .qi-item-hd b{font-size:10.5px;font-weight:800;color:#8B857A}
@@ -1128,7 +1137,8 @@
   .qi-subhd{display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:800;letter-spacing:.02em;color:#5F5A52}
   .qi-subhd b{color:#14243A;font-size:10.5px}
   .qi-subhd span{margin-left:auto;font-size:10px;font-weight:700;color:#8B857A}
-  .qi-dim3{display:grid;grid-template-columns:1fr 1fr .84fr;gap:6px}
+  .qi-dim3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.84fr);gap:6px;min-width:0}
+  .qi-dim3>*{min-width:0}
   .qi-dim3 .qi-f span{font-size:10px;white-space:nowrap}
   .qi-specprev{border:1px dashed #D8CFBB;background:#FBF8EE;border-radius:9px;padding:8px 10px;font-size:11.5px;font-weight:800;color:#14243A;line-height:1.45;word-break:keep-all}
   .qi-out{border:1px dashed #CFE0DA;background:#F3FAF7;border-radius:11px;padding:9px 11px;display:grid;gap:3px}
@@ -7875,9 +7885,23 @@ function openContractModal(q){
     if (!yearFixed && dt.getTime() < today.getTime()) dt = new Date(y + 1, mo - 1, d);
     return dt.getFullYear() + "-" + pmPad(dt.getMonth() + 1) + "-" + pmPad(dt.getDate());
   }
+  /* 금액 — “금액 360만원”·“360만원”·“3,600,000원” 같은 표기만 원 단위 숫자로 (규격·전화번호 오인 방지) */
+  function pmExtractAmount(text){
+    var t = String(text || "");
+    var m = t.match(/(?:금액|견적가|견적|총액|가격|비용|합계)\s*[:：]?\s*([\d,]+(?:\.\d+)?)\s*(만\s*원|만|원)/);
+    if (!m) m = t.match(/(?:^|[^\d])([\d,]+(?:\.\d+)?)\s*(만\s*원|만)/);
+    if (!m) m = t.match(/(?:^|[^\d])([\d,]{5,})\s*원/);
+    if (!m) return "";
+    var n = Number(String(m[1]).replace(/,/g, ""));
+    if (!isFinite(n) || n <= 0) return "";
+    if (/^만/.test(String(m[2] || "").replace(/\s+/g, ""))) n = n * 10000;
+    n = Math.round(n);
+    if (n < 10000 || n > 200000000) return "";
+    return String(n);
+  }
   function pmParseAll(raw){
     var text = String(raw == null ? "" : raw).replace(/\r/g, "\n").replace(/\t/g, " ").trim();
-    var out = { from: null, to: null, name: "", phone: "", phones: [], date: "", type: "", typeRaw: "", brand: "", w: "", d: "", h: "", options: [] };
+    var out = { from: null, to: null, name: "", phone: "", phones: [], date: "", amount: "", type: "", typeRaw: "", brand: "", w: "", d: "", h: "", options: [] };
     if (!text) return out;
     text = text.split("\n").map(function(l){ return l.replace(/^\s*(?:[-•*●▶▸>]+)\s*/, "").trim(); })
                .filter(Boolean).join("\n");
@@ -7892,6 +7916,7 @@ function openContractModal(q){
     if (out.phones.length) out.phone = out.phones[0];
     out.name = pmExtractName(text);
     out.date = pmExtractDate(text);
+    out.amount = pmExtractAmount(text);
     var sp = pmExtractSpec(text);
     out.type = sp.type; out.typeRaw = sp.typeRaw;
     out.brand = sp.brand || pmExtractBrand(text);
@@ -7995,6 +8020,7 @@ function openContractModal(q){
     return added;
   }
   var PASTE_CFG = {
+    qi: { paste: "qi-paste" },
     ed: { paste: "ed-paste", fromWrap: "ed-from-wrap", from: "ed-from", fromFloor: "ed-ffl", fromElv: "ed-fel",
           to: "ed-to", toFloor: "ed-tfl", toElv: "ed-tel",
           name: "ed-name", phone: "ed-phone", type: "ed-type", brand: "ed-brand", w: "ed-w", d: "ed-d", h: "ed-h" },
@@ -8029,7 +8055,12 @@ function openContractModal(q){
     if (pl.elv) parts.push(pl.elv === "있음" ? "엘베O" : "엘베X");
     return parts.join(" ").trim();
   }
-  function pmApplyToModal(kind){
+  function pmApplyToModal(kind, fromOcr){
+    if (kind === "qi"){
+      var qta = document.getElementById("qi-paste");
+      if (typeof qiPasteApplyRaw === "function") qiPasteApplyRaw(qta ? qta.value : "", !!fromOcr);
+      return;
+    }
     var cfg = PASTE_CFG[kind];
     if (!cfg) return;
     var ta = document.getElementById(cfg.paste);
@@ -8230,7 +8261,7 @@ function openContractModal(q){
         ta.value = prev ? (prev + "\n" + s) : s;
       }
       busy(false, "📷 사진에서 글씨를 읽었습니다 — 아래 내용을 확인하세요");
-      pmApplyToModal(kind);
+      pmApplyToModal(kind, true);
     }).catch(function(err){
       PM_OCR_RUNNING[kind] = false;
       PM_OCR_WORKER = null;
@@ -10735,6 +10766,8 @@ var QI_MAKERS = ["베오방음", "드림디자인", "조용한청년들", "소�
 var QI_GRADE_UI = ["싱글", "슈퍼싱글", "슈퍼싱글 플러스", "더블"];
 var QI_DIM_PRESETS = [[1500, 1800], [1800, 1800], [2000, 2000], [2000, 2500]];
 var QI_FOLD = {};   /* 접이식 구획(사다리차·문서 설정 …) 열림 상태 — 다시 그려도 유지 */
+var QI_PASTE_RAW = "";      /* qi-modal 붙여넣기 칸 내용 — 다시 그려도 유지(글 + 사진 OCR 누적) */
+var QI_PASTE_STATUS = "";   /* qi-modal 붙여넣기 상태 문구 */
 var QI_ETC = { maker: false, grade: false };   /* ‘기타’ 직접입력 칸을 연 상태 */
 function qiMm(v){
   var n = Math.round(Number(String(v == null ? "" : v).replace(/[^0-9]/g, "")) || 0);
@@ -11281,12 +11314,19 @@ function qiRenderBody(){
     + qiField("작성일", "date", d.date, "date")
     + qiField("작업일", "workDate", d.workDate, "date")
     + '</div>'
-    + '<details class="qi-tip" data-qifold="paste"' + (QI_FOLD.paste ? " open" : "") + '>'
-    + '<summary>📋 문자·주소 붙여넣기 (자동 분류)</summary>'
+    + '<details class="qi-tip qi-paste-tip" data-qifold="paste"' + (QI_FOLD.paste ? " open" : "") + '>'
+    + '<summary>📋 문자·주소·부스 사진 붙여넣기 (자동 분류)</summary>'
     + qiRecentsHtml()
-    + '<textarea id="qi-paste" class="qi-in qi-ta" rows="2" placeholder="고객이 보낸 문자를 통째로 붙여넣으세요 — 해체지·설치지·층수·엘베·희망일·연락처를 자동으로 나눕니다"></textarea>'
-    + '<div class="qi-chips" style="margin-top:6px"><button type="button" class="qi-btn-sm" data-qi-paste="1">자동 채우기</button></div>'
-    + '<p class="qi-hint" style="margin:6px 0 8px">주소가 두 곳이면 <b>이전설치</b>로 바꾸고 해체지(출발) → 설치지(도착)로 나눠 넣습니다.</p>'
+    + '<div class="paste-box" id="qi-paste-box">'
+    + '<textarea id="qi-paste" class="paste-ta qi-paste-ta" rows="4" placeholder="고객이 보낸 문자·부스 사진을 통째로 붙여넣으세요 — 해체지·설치지·층수·엘베·날짜·연락처·제조사·유형·규격·옵션을 자동으로 나눕니다">' + qiEsc(QI_PASTE_RAW) + '</textarea>'
+    + '<div class="paste-acts">'
+    + '<button type="button" class="paste-go" id="qi-paste-go" data-qi-paste="1">자동 채우기</button>'
+    + '<label class="paste-go paste-photo" id="qi-paste-photo-btn" for="qi-paste-photo">📷 사진으로 채우기</label>'
+    + '<input type="file" id="qi-paste-photo" accept="image/*" hidden>'
+    + '<button type="button" class="paste-go paste-clear" id="qi-paste-clear">초기화</button>'
+    + '<span class="paste-status" id="qi-paste-status">' + qiEsc(QI_PASTE_STATUS) + '</span>'
+    + '</div></div>'
+    + '<p class="qi-hint" style="margin:6px 0 8px">주소가 두 곳이면 <b>이전설치</b>로 바꿔 해체지(출발) → 설치지(도착)로 나눠 넣습니다. 사진은 먼저 적어 둔 글 뒤에 이어 붙여 함께 분류합니다.</p>'
     + '</details></div>');
   /* ③ 제품 사양 — 제조사 · 부스 유형 · 가로 × 세로 */
   h.push(qiSpecSecHtml());
@@ -11388,6 +11428,7 @@ function qiOpen(id, docKey, newType){
     if (sub) sub.textContent = "새 문서 · ☁️ 저장하면 서버에 (팀 폰 함께)";
   }
   if (!QI.qtype) QI.qtype = QI.isNew === false ? "이전설치" : "신규설치";
+  QI_PASTE_RAW = ""; QI_PASTE_STATUS = "";
   document.getElementById("qi-modal").hidden = false;
   document.getElementById("qi-body").scrollTop = 0;
   qiRenderBody();
@@ -11400,6 +11441,7 @@ function qiOpenDoc(d, subText){
   if (!QI.docNo) QI.docNo = qiDocNo(QI.kind);
   var sub = document.getElementById("qi-sub");
   if (sub) sub.textContent = subText || ((QI.kind || "견적서") + " · " + (QI.name || "고객명 미기재"));
+  QI_PASTE_RAW = ""; QI_PASTE_STATUS = "";
   document.getElementById("qi-modal").hidden = false;
   document.getElementById("qi-body").scrollTop = 0;
   qiRenderBody();
@@ -11952,6 +11994,97 @@ function qiPreviewModal(cv, name, title, shareMsg){
     };
   });
 }
+/* ---------- 📋 qi-modal(견적서·계약서) 붙여넣기·사진 OCR → 모든 입력칸에 반영 ----------
+   ext/ed/sd와 같은 통합 파서(pmParseAll)를 쓰되, qi-modal은 칸 이름(data-qi)이 달라 QI 객체에 직접 넣는다.
+   고객명·연락처·작업일·구분(신규/이전)·제조사·부스 유형·규격(가로·세로·높이)·해체지/설치지·금액·옵션·메모까지. */
+var QI_OPT_RULES = [
+  { re: /시스템\s?도어|방음\s?도어|이중\s?도어/, label: "시스템도어" },
+  { re: /시창/, label: "시창" },
+  { re: /에어컨|냉방/, label: "에어컨 라인" },
+  { re: /LED|조명/i, label: "COB 매립등" },
+  { re: /콘센트/, label: "세로 2구 콘센트" },
+  { re: /라인\s?타공/, label: "라인타공" },
+  { re: /카펫/, label: "카펫 바닥" }
+];
+function qiPasteApplyRaw(raw, fromOcr){
+  var body = document.getElementById("qi-body");
+  var y = body ? body.scrollTop : 0;
+  var text = String(raw == null ? "" : raw);
+  if (!text.trim()){ toast("붙여넣을 문자를 먼저 넣어 주세요"); return false; }
+  var r = pmParseAll(text);
+  var got = [];
+  var fromTxt = r.from ? pmExtText(r.from) : "";
+  var toTxt = r.to ? pmExtText(r.to) : "";
+  if (r.name){ QI.name = r.name; got.push("고객명"); }
+  if (r.phone){ QI.phone = r.phone; got.push("연락처"); }
+  if (r.date){ QI.workDate = r.date; got.push("작업일 " + r.date.slice(5).replace("-", "/")); }
+  /* 주소가 두 곳이거나 이사·해체 문구가 있으면 이전설치로 바꾸고 해체지·설치지로 나눈다 */
+  var wantsMove = !!(r.from && r.to) || /이전\s?설치|이전\s?이사|이사\s?문의|해체\s?(?:후|해서|하고)|철거\s?(?:후|하고)|옮(?:겨|기)/.test(text);
+  if (wantsMove && QI.qtype !== "이전설치"){
+    var wasDefT = QI.notes === qiNotesDefault(QI.kind, !!QI.isNew, QI.pay);
+    qiApplyType(QI, "이전설치");
+    if (wasDefT) QI.notes = qiNotesDefault(QI.kind, !!QI.isNew, QI.pay);
+    got.push("이전설치");
+  }
+  if (QI.qtype === "이전설치"){
+    if (fromTxt){ QI.fromPlace = fromTxt; got.push("해체지"); }
+    if (toTxt){ QI.place = toTxt; got.push("설치지"); }
+  } else {
+    if (toTxt){ QI.place = toTxt; got.push("설치지"); }
+    else if (fromTxt){ QI.place = fromTxt; got.push("설치지"); }
+  }
+  if (r.brand){ QI.maker = r.brand; QI_ETC.maker = QI_MAKERS.indexOf(r.brand) < 0; got.push("제조사 " + r.brand); }
+  if (r.type){ QI.grade = r.type; QI_ETC.grade = QI_GRADE_UI.indexOf(r.type) < 0; got.push("부스 유형 " + r.type); }
+  if (r.w && r.d){
+    QI.wmm = String(r.w); QI.dmm = String(r.d);
+    if (r.h) QI.hmm = String(r.h);
+    got.push("규격 " + Number(r.w).toLocaleString("ko-KR") + "×" + Number(r.d).toLocaleString("ko-KR") + (r.h ? "×" + Number(r.h).toLocaleString("ko-KR") : ""));
+  }
+  if (r.amount && QI.items && QI.items.length){
+    QI.items[0].amt = r.amount;
+    got.push("금액 " + qiNum(Number(r.amount)) + "원");
+  }
+  /* 부스 옵션 — 신규설치 옵션 목록의 이름은 켜고, 목록에 없는 옵션은 비고·특약에 한 줄로 */
+  var extraOpts = [];
+  (r.options || []).forEach(function(o){
+    var hit = "";
+    QI_OPT_RULES.forEach(function(rule){ if (!hit && rule.re.test(o)) hit = rule.label; });
+    if (hit){
+      var turned = false;
+      (QI.options || []).forEach(function(op){ if (op.label.indexOf(hit) === 0){ op.on = true; turned = true; } });
+      if (turned) got.push("옵션 " + o); else extraOpts.push(o);
+    } else extraOpts.push(o);
+  });
+  if (/카펫/.test(text)){
+    (QI.options || []).forEach(function(op){ if (op.label.indexOf("카펫") === 0 && !op.on){ op.on = true; got.push("옵션 카펫"); } });
+  }
+  var p2 = (r.phones && r.phones.length > 1) ? r.phones[1] : "";
+  var noteAdd = [];
+  if (extraOpts.length) noteAdd.push("부스 옵션: " + extraOpts.join(" · "));
+  if (p2) noteAdd.push("도착지 연락처: " + p2);
+  if (noteAdd.length){
+    var cur = String(QI.notes || "");
+    noteAdd.forEach(function(line){
+      var key = line.split(":")[0] + ":";
+      var rx = new RegExp(key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "[^\\n]*");
+      cur = rx.test(cur) ? cur.replace(rx, line) : ((cur ? cur.replace(/\s+$/, "") + "\n" : "") + line);
+    });
+    QI.notes = cur;
+    got.push(extraOpts.length ? "옵션(비고)" : "도착지 연락처(비고)");
+  }
+  QI_PASTE_RAW = text;
+  if (!got.length){
+    QI_PASTE_STATUS = fromOcr ? "📷 사진에서 글씨를 읽었습니다 — 아래 내용을 확인하세요" : "";
+    toast("자동으로 채울 주소·규격·날짜·연락처를 찾지 못했습니다");
+    return false;
+  }
+  qiSpecApply();
+  QI_PASTE_STATUS = fromOcr ? "📷 사진에서 글씨를 읽었습니다 — 아래 내용을 확인하세요" : "✅ 자동 분류 완료";
+  qiRenderBody();
+  if (body) body.scrollTop = y;
+  toast("📋 자동 분류 완료 — " + got.join(" · "));
+  return true;
+}
 (function qiBindUi(){
   var modal = document.getElementById("qi-modal");
   var body = document.getElementById("qi-body");
@@ -11964,33 +12097,35 @@ function qiPreviewModal(cv, name, title, shareMsg){
   /* 📋 문자·주소 붙여넣기 → 견적서·계약서 항목 자동 채우기 (해체지·설치지 자동 분류) */
   function qiPasteApply(){
     var ta = document.getElementById("qi-paste");
-    var raw = ta ? ta.value : "";
-    if (!String(raw || "").trim()){ toast("붙여넣을 문자를 먼저 넣어 주세요"); return; }
-    var r = pmParseAll(raw);
-    var got = [];
-    var fromTxt = r.from ? pmExtText(r.from) : "";
-    var toTxt = r.to ? pmExtText(r.to) : "";
-    if (r.name){ QI.name = r.name; got.push("고객명"); }
-    if (r.phone){ QI.phone = r.phone; got.push("연락처"); }
-    if (r.date){ QI.workDate = r.date; got.push("작업일 " + r.date.slice(5).replace("-", "/")); }
-    /* 주소가 둘 다 있으면 이전설치로 바꾸고 해체지·설치지로 나눈다 */
-    if (fromTxt && toTxt && QI.qtype !== "이전설치"){
-      var wasDefT = QI.notes === qiNotesDefault(QI.kind, !!QI.isNew, QI.pay);
-      qiApplyType(QI, "이전설치");
-      if (wasDefT) QI.notes = qiNotesDefault(QI.kind, !!QI.isNew, QI.pay);
-      got.push("이전설치");
-    }
-    if (QI.qtype === "이전설치"){
-      if (fromTxt){ QI.fromPlace = fromTxt; got.push("해체지"); }
-      if (toTxt){ QI.place = toTxt; got.push("설치지"); }
-    } else {
-      if (toTxt){ QI.place = toTxt; got.push("설치지"); }
-      else if (fromTxt){ QI.place = fromTxt; got.push("설치지"); }
-    }
-    if (!got.length){ toast("자동으로 채울 주소·날짜·연락처를 찾지 못했습니다"); return; }
-    refresh();
-    toast("📋 자동 분류 완료 — " + got.join(" · "));
+    var raw = ta ? ta.value : QI_PASTE_RAW;
+    QI_PASTE_RAW = String(raw || "");
+    qiPasteApplyRaw(QI_PASTE_RAW, false);
   }
+  /* 📋 qi-modal 붙여넣기 박스 — 글을 고치면 기억하고, 이미지가 붙으면 OCR, 사진 파일을 고르면 OCR */
+  body.addEventListener("paste", function(e){
+    var t = e.target;
+    if (!t || t.id !== "qi-paste") return;
+    var items = e.clipboardData && e.clipboardData.items ? e.clipboardData.items : [];
+    for (var i = 0; i < items.length; i++){
+      if (items[i].type && items[i].type.indexOf("image/") === 0){
+        var f = items[i].getAsFile && items[i].getAsFile();
+        if (f){ e.preventDefault(); pmOcrIntoModal("qi", f); return; }
+      }
+    }
+    setTimeout(function(){
+      var ta = document.getElementById("qi-paste");
+      if (ta) QI_PASTE_RAW = ta.value;
+      if (String(QI_PASTE_RAW || "").trim()) qiPasteApplyRaw(QI_PASTE_RAW, false);
+    }, 30);
+  });
+  body.addEventListener("change", function(e){
+    var t = e.target;
+    if (t && t.id === "qi-paste-photo"){
+      var f = t.files && t.files[0];
+      if (f) pmOcrIntoModal("qi", f);
+      t.value = "";
+    }
+  });
   document.getElementById("qi-close").addEventListener("click", function(){ modal.hidden = true; psDocCountSync(); });
   modal.addEventListener("click", function(e){ if (e.target === modal){ modal.hidden = true; psDocCountSync(); } });
   document.getElementById("qi-save").addEventListener("click", qiSave);
@@ -12078,6 +12213,15 @@ function qiPreviewModal(cv, name, title, shareMsg){
       el.classList.add("on");
       qiRecentsSync();
       qiPrePaint();
+      return;
+    }
+    if (el.id === "qi-paste-clear"){
+      var clTa = document.getElementById("qi-paste");
+      if (clTa) clTa.value = "";
+      QI_PASTE_RAW = ""; QI_PASTE_STATUS = "";
+      var clSt = document.getElementById("qi-paste-status");
+      if (clSt) clSt.textContent = "";
+      if (clTa) try { clTa.focus(); } catch (err){}
       return;
     }
     if (el.hasAttribute("data-qi-paste")){ qiPasteApply(); return; }
@@ -12172,6 +12316,7 @@ function qiPreviewModal(cv, name, title, shareMsg){
   });
 
   function onEdit(t){
+    if (t && t.id === "qi-paste"){ QI_PASTE_RAW = t.value; return; }
     if (t.hasAttribute("data-qi")){
       var qk = t.getAttribute("data-qi");
       QI[qk] = t.value;
