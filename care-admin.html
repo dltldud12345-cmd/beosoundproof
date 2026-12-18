@@ -1225,6 +1225,9 @@
         renderGate(err === "unauthorized" ? "관리자 키가 만료되었거나 맞지 않습니다." : err);
         return;
       }
+      /* 게이트에서 처음 입력한 키도 careLoad 의 care_admin 호출이 savedKey() 로 바로 읽도록 먼저 저장한다 —
+         saveKey 가 로그인 콜백에서만 불리면 첫 로그인 때 care_admin 이 빈 p_key 로 나가 링크·문의가 빈 채로 보였다 */
+      saveKey(key);
       state.quotes = (Array.isArray(r.quotes) ? r.quotes : []).filter(function(q){ return isNewBooth(q) && !isExtQuote(q); });
       /* 전용 링크·문의는 따로 불러온다 — SQL 실행 전이어도 위 고객 목록은 그대로 보인다 */
       careLoad(function(){
