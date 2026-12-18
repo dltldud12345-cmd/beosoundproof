@@ -1713,7 +1713,7 @@ function onPanelClick(e){
       }
       if (state.light === 'rail_u'){ state.light = railRequired() ? 'rail' : 'cob4000'; }
       else { state.light = 'rail_u'; lightAuto = false; }
-      syncUI(); rebuild();
+      syncUI(); swapLightOnly();
       cameraFocus('light');
       flashOption('light');
       showToast(state.light === 'rail_u' ? '레일등 ㄷ자 · 3면 (+100,000원)' : '기본 조명으로 되돌렸습니다');
@@ -1860,7 +1860,9 @@ function onPanelClick(e){
   syncUI();
   /* 색만 바뀌는 옵션은 그림자맵을 다시 그릴 이유가 없습니다 (2026-12-16) */
   const colorOnly = (group === 'artboard' || group === 'slat' || group === 'floor' || group === 'ledTemp');
-  rebuild({ noShadow: colorOnly });
+  /* 조명만 바뀌는 클릭은 천장 판·조명 기구만 갈아 끼웁니다 (2026-12-18) */
+  if (group === 'light') swapLightOnly();
+  else rebuild({ noShadow: colorOnly });
   /* 옵션을 고르면 그 부위로 살짝 시선을 옮기고, 그 부위만 은은하게 한 번 빛냅니다
      — "방금 이게 바뀌었구나"가 바로 보이도록 (2026-12-16 대표님 지시 #27379) */
   if (group === 'window'){ cameraFocus('wall', state.winPos); flashOption('window'); }
@@ -5950,32 +5952,163 @@ function buildRailHead(warm, trackMat){
   halo.rotation.x = -Math.PI / 2; halo.position.y = -0.052; halo.renderOrder = 3; head.add(halo);
   return head;
 }
-/* ---- 조명 예산 (2026-12-07) ----
-   레일등·COB 는 헤드마다 실제 SpotLight 를 하나씩 만들어, 1500×1800 기준으로도
-   스팟이 10기를 넘습니다. 벽면 빛 웅덩이·헤일로·빛기둥은 이미 평면(additive)으로
-   그려져 있으므로, 실제 조명은 같은 간격으로 솎아 내도 화면이 거의 그대로입니다.
-   아이패드 Safari 는 프래그먼트마다 모든 조명을 계산해 프레임이 크게 떨어집니다. */
-function pruneBoothSpots(){
-  const spots = [];
-  booth.traverse(o => { if (o.isSpotLight) spots.push(o); });
-  const railLike = spots.filter(s => s.intensity >= TUNE.rail * 0.9 || s.intensity >= TUNE.cob * 0.9);
-  const budget = isTouchDevice() ? 5 : 10;
-  if (railLike.length <= budget) return;
-  /* 광원이 몰려 있는 쪽만 남기는 게 아니라, 높이·방향을 고려해 균등 간격으로 고름 */
-  railLike.sort((a, b) => (a.position.x - b.position.x) || (a.position.z - b.position.z));
-  const keep = new Set();
-  const step = railLike.length / budget;
-  for (let i = 0; i < budget; i++) keep.add(railLike[Math.min(railLike.length - 1, Math.round(i * step))]);
-  railLike.forEach(s => {
-    if (keep.has(s)) return;
-    s.visible = false;
-    if (s.parent) s.parent.remove(s);
-    if (s.target && s.target.parent) s.target.parent.remove(s.target);
+/* ---- 스포트라이트 고정 풀 (2026-12-18) ----
+   레일등 ↔ COB 매립등을 바꿀 때마다 스포트를 지웠다 새로 만들면 씬의 스포트 개수가
+   달라지고, Three.js 는 조명 개수를 셰이더 프로그램 키에 넣기 때문에 모든 재질의
+   프로그램을 다시 링크합니다(실측: 레일등 클릭 1회에 프로그램 3~6개 재생성).
+   개수를 기기 예산(터치 5 · PC 10)으로 고정해 두고 위치·세기만 갈아 끼우면
+   조명을 바꿔도 재링크가 0회입니다. 예전 pruneBoothSpots 와 같은 개수·같은 균등 간격입니다. */
+let spotPool = null;
+let spotWanted = [];
+let _lightVariants = Object.create(null);
+function spotBudget(){ return isTouchDevice() ? 5 : 10; }
+function ensureSpotPool(){
+  if (spotPool) return spotPool;
+  spotPool = [];
+  for (let i = 0; i < spotBudget(); i++){
+    const sp = new THREE.SpotLight(0xFFFFFF, 0, 5, 0.9, 0.9, 2);
+    sp.name = 'boothSpot' + i;
+    sp.userData._poolSpot = true;
+    sp.castShadow = false;
+    sp.position.set(0, H, 0);
+    sp.target.userData._poolSpot = true;
+    sp.target.position.set(0, 1.2, 0);
+    scene.add(sp.target);
+    scene.add(sp);
+    spotPool.push(sp);
+  }
+  return spotPool;
+}
+/* 조명 기구를 만들면서 '여기에 스포트가 필요하다'만 모아 둡니다 */
+function wantSpot(wp, tp, color, intensity, distance, angle, penumbra, decay){
+  spotWanted.push({ wp: wp.clone(), tp: tp.clone(), color, intensity, distance, angle, penumbra, decay });
+}
+/* 모인 요청을 풀에 배분 — 요청이 예산보다 많으면 고르게 솎아 냅니다 */
+function applySpotPool(){
+  const pool = ensureSpotPool();
+  const want = spotWanted;
+  spotWanted = [];
+  let pick = want;
+  if (want.length > pool.length){
+    pick = [];
+    const step = want.length / pool.length;
+    for (let i = 0; i < pool.length; i++) pick.push(want[Math.min(want.length - 1, Math.round(i * step))]);
+  }
+  pool.forEach((sp, i) => {
+    const w = pick[i];
+    if (!w){
+      sp.intensity = 0;
+      sp.position.set(0, H, 0);
+      sp.target.position.set(0, 1.2, 0);
+      return;
+    }
+    if (w.color != null) sp.color.set(w.color);
+    sp.intensity = w.intensity;
+    sp.distance = w.distance;
+    sp.angle = w.angle;
+    sp.penumbra = w.penumbra;
+    sp.decay = w.decay;
+    sp.position.copy(w.wp);
+    sp.target.position.copy(w.tp);
+    sp.target.updateMatrixWorld();
   });
-  window.__cfgSpotsPruned = railLike.length - keep.size;
+  window.__cfgSpotsPruned = Math.max(0, want.length - pick.length);
+  window.__cfgSpots = pick.length;
+}
+function pruneBoothSpots(){ applySpotPool(); }
+/* ============================================================================
+   [조명 옵션 전환 — 부스 전체를 다시 짓지 않습니다] 2026-12-18 대표님 지적
+   "아직도 레일등 누르면 딜레이"
+   레일등 ↔ COB 매립등은 천장 판의 매립등 구멍과 조명 기구만 다릅니다. 그런데 지금까지는
+   rebuild() 로 벽·바닥·천장·악기 리그를 통째로 다시 만들어, 클릭마다 지오메트리 200여 개를
+   GPU 에 다시 올리고 카메라를 520ms 트윈으로 돌렸습니다(그 사이 화면이 멈춘 듯 보임).
+   여기서는 ① 천장 판 1장의 지오메트리 ② 조명 기구 그룹 ③ 중앙등 ④ 스포트 배분만
+   갈아 끼웁니다 — 구조는 그대로 두므로 지오메트리 재업로드도, 카메라 트윈도 없습니다.
+   ============================================================================ */
+function lightModeKey(){ return state.light === 'rail_u' ? 'rail_u' : (state.light === 'rail' ? 'rail' : 'cob4000'); }
+function registerLightVariant(mode, group, anchor, holes){
+  _lightVariants[mode] = { group, anchor, spots: spotWanted.slice(), holes: (holes || []) };
+  return _lightVariants[mode];
+}
+/* 모드별 조명 기구 — 없는 것만 만듭니다(있으면 그대로 재사용, 셰이더·지오메트리 재생성 없음) */
+function lightVariant(mode){
+  const hit = _lightVariants[mode];
+  if (hit && hit.group && hit.group.parent === booth) return hit;
+  const keepLight = state.light, keepAnchor = parts.lightAnchor, keepWanted = spotWanted;
+  state.light = mode;
+  spotWanted = [];
+  const plan = lightLayout(state.slatPos || 'back');
+  const group = buildLights(plan);
+  const entry = registerLightVariant(mode, group, parts.lightAnchor, plan.cobHoles);
+  spotWanted = keepWanted;
+  state.light = keepLight;
+  parts.lightAnchor = keepAnchor;
+  return entry;
+}
+/* 조명 옵션 전환 — 천장 판 구멍 + 기구 표시 + 스포트 배분만 (구조 재생성 없음) */
+function swapLightOnly(){
+  if (!booth || !parts.ceiling || !parts.ceilFace){ rebuild({ noShadow: true }); return; }
+  const mode = lightModeKey();
+  const v = lightVariant(mode);
+  Object.keys(_lightVariants).forEach(m => {
+    const g = _lightVariants[m].group;
+    if (g && g.parent === booth) g.visible = (m === mode);
+  });
+  parts.lightGroup = v.group;
+  parts.lightAnchor = v.anchor;
+  const W = innerDims().w / 1000, D = innerDims().d / 1000;
+  const projHole = state.project === 'in' ? projectWindowRect(W, D) : null;
+  parts.ceilFace.geometry.dispose();
+  parts.ceilFace.geometry = ceilingFaceGeometry(W, D, projHole, v.holes);
+  spotWanted = v.spots.slice();
+  applySpotPool();
+  if (parts.hsLight && parts.lightAnchor){
+    parts.hsLight.pos.copy(parts.lightAnchor);
+    const lb = parts.hsLight.el.querySelector('span');
+    if (lb) lb.textContent = state.light === 'rail' ? '레일등' : (state.light === 'rail_u' ? '레일등 ㄷ자' : 'COB 매립등');
+  }
+  syncCenNote();
+  /* rebuild 와 같은 카메라 목표로 맞추되 520ms 트윈 없이 즉시 — 클릭할 때마다 화면이 0.5초 미끄러지지 않게 */
+  fitCamera(true);
+  shadowDirty = true;
+  invalidate(2);
+}
+/* 유휴 시간에 나머지 조명 모드를 미리 만들고 셰이더까지 컴파일해 둡니다 — 첫 클릭도 0ms 대기 */
+let lightWarmTimer = 0;
+function scheduleLightWarmup(){
+  clearTimeout(lightWarmTimer);
+  lightWarmTimer = setTimeout(() => {
+    if (document.hidden) return;
+    try { warmLightModes(); } catch (e) {}
+  }, 1500);
+}
+function warmLightModes(){
+  if (!booth || !scene || !renderer || !renderer.compile) return;
+  const cur = lightModeKey();
+  let built = false;
+  ['cob4000', 'rail', 'rail_u'].forEach(m => {
+    if (m === cur) return;
+    if (m === 'rail_u' && !railUAllowed()) return;
+    const hit = _lightVariants[m];
+    if (hit && hit.group && hit.group.parent === booth) return;
+    const v = lightVariant(m);
+    if (v && v.group){ v.group.visible = false; built = true; }
+  });
+  if (!built) return;
+  /* 현재 모드로 되돌린 뒤 장면 전체 재질을 미리 컴파일 */
+  const curV = _lightVariants[cur];
+  if (curV){ parts.lightGroup = curV.group; parts.lightAnchor = curV.anchor; curV.group.visible = true; }
+  spotWanted = curV ? curV.spots.slice() : [];
+  applySpotPool();
+  try { renderer.compile(scene, camera); } catch (e) {}
+  window.__cfgLightWarm = true;
 }
 
-function buildLights(plan){  const w = plan.w;
+
+
+function buildLights(plan){
+  spotWanted = [];
+  const w = plan.w;
   const group = plan.group;
   booth.add(group);
   booth.updateMatrixWorld(true);
@@ -6028,11 +6161,7 @@ function buildLights(plan){  const w = plan.w;
 
         const wp = new THREE.Vector3(px, H - 0.085, pz);
         const tp = new THREE.Vector3(px + r.ax*0.5, 1.12, pz + r.az*0.5);
-        const sp = new THREE.SpotLight(warm, TUNE.rail, 4.4, 0.78, 0.9, 2);
-        sp.position.copy(wp);
-        sp.target.position.copy(tp);
-        scene.add(sp.target);
-        booth.add(sp);
+        wantSpot(wp, tp, warm, TUNE.rail, 4.4, 0.78, 0.9, 2);
       }
     });
 
@@ -6058,8 +6187,8 @@ function buildLights(plan){  const w = plan.w;
     });
 
     parts.lightAnchor = new THREE.Vector3((rb ? (rb.x0 + rb.x1)/2 : 0), H - 0.09, (rb ? rb.z0 : -U.D/2 + U.INSET));
-    attachCentralLed();
-    return;
+    if (!parts.led) attachCentralLed();
+    return group;
   }
 
   if (plan.mode === 'rail'){
@@ -6131,11 +6260,7 @@ function buildLights(plan){  const w = plan.w;
 
       const wp = group.localToWorld(new THREE.Vector3(x, H - 0.085, zRail));
       const tp = group.localToWorld(new THREE.Vector3(x, 1.18, 0.05));
-      const sp = new THREE.SpotLight(warm, TUNE.rail, 5.2, 0.80, 0.90, 2);
-      sp.position.copy(wp);
-      sp.target.position.copy(tp);
-      scene.add(sp.target);
-      booth.add(sp);
+      wantSpot(wp, tp, warm, TUNE.rail, 5.2, 0.80, 0.90, 2);
 
       /* 타공판 벽면에 맺히는 따뜻한 빛 웅덩이 */
       const graze = new THREE.Mesh(
@@ -6155,8 +6280,8 @@ function buildLights(plan){  const w = plan.w;
     }
     parts.lightAnchor = group.localToWorld(new THREE.Vector3(0, H - 0.09, zRail));
     // 중앙등도 함께 (내경 4.0㎡ 미만 원형 · 이상 사각 판넬)
-    attachCentralLed();
-    return;
+    if (!parts.led) attachCentralLed();
+    return group;
   }
 
   /* --- COB 매립등 + 중앙등(규격에 따라 원형/사각) --- */
@@ -6170,11 +6295,7 @@ function buildLights(plan){  const w = plan.w;
 
     const wp = group.localToWorld(new THREE.Vector3(t, H - 0.08, zCob));
     const tp = group.localToWorld(new THREE.Vector3(t, 1.16, 0.05));
-    const sp = new THREE.SpotLight(warm, TUNE.cob, 5.0, 1.02, 1.0, 2);
-    sp.position.copy(wp);
-    sp.target.position.copy(tp);
-    scene.add(sp.target);
-    booth.add(sp);
+    wantSpot(wp, tp, warm, TUNE.cob, 5.0, 1.02, 1.0, 2);
     /* 매립등 그림자맵은 끕니다 — 천장 바로 아래에서 벽 상단 몰딩의 10㎜ 윗면을 스치며
        아크니(점선 같은 밝은 얼룩)가 후면·측면 상단에 번졌습니다. 실사 사진의 실내는
        매립등 하나로 인한 진한 그림자가 없어, 그림자 없이 간접광 톤으로 둡니다.
@@ -6197,10 +6318,11 @@ function buildLights(plan){  const w = plan.w;
     group.add(pool);
   }
 
-  attachCentralLed();
+  if (!parts.led) attachCentralLed();
 
   parts.lightAnchor = group.localToWorld(new THREE.Vector3(0, H - 0.06, zCob));
   parts.lightTemp = tempK;
+  return group;
 }
 
 /* ============================================================================
@@ -6238,6 +6360,8 @@ function disposeBooth(){
   // 이전 스포트라이트의 target 정리
   (parts.spots || []).forEach(sp => { if (sp.target && sp.target.parent) sp.target.parent.remove(sp.target); });
   parts.spots = [];
+  _lightVariants = Object.create(null);      // 기구는 booth 와 함께 사라집니다
+  clearTimeout(lightWarmTimer);
 }
 
 /* ============================ [4-B] 룸 어쿠스틱 3D ============================
@@ -6635,8 +6759,9 @@ function rebuild(opts){
     parts.ceilWash.color.copy(wc);
     parts.ceilWash.intensity = (state.ledTemp === '6500' ? 0.44 : 0.42) * centralLightPlan().gain;
   }
-  buildLights(plan);
+  registerLightVariant(lightModeKey(), buildLights(plan), parts.lightAnchor, plan.cobHoles);
   pruneBoothSpots();
+  scheduleLightWarmup();
 
   // 콘센트 · 스위치
   if (walls[slatName]){
@@ -6988,7 +7113,9 @@ function buildDoor(g, o, slatName){
 }
 
 /* ---- 천장 (COB 매립홀 · 프로젝트창 개구부를 실제로 뚫습니다) ---- */
-function buildCeilingFace(parent, W, D, projHole, cobHoles){
+/* 천장 안쪽 판 지오메트리 — 매립등 구멍(COB)과 프로젝트창 개구부만 다릅니다.
+   조명 옵션 전환(swapLightOnly)에서 이 지오메트리만 갈아 끼웁니다. */
+function ceilingFaceGeometry(W, D, projHole, cobHoles){
   const shape = new THREE.Shape();
   shape.moveTo(-W/2, -D/2);
   shape.lineTo( W/2, -D/2);
@@ -7009,13 +7136,18 @@ function buildCeilingFace(parent, W, D, projHole, cobHoles){
     p.absarc(c.x, c.z, 0.0535, 0, Math.PI * 2, true);
     shape.holes.push(p);
   });
-  const geo = new THREE.ShapeGeometry(shape, 20);
+  return new THREE.ShapeGeometry(shape, 20);
+}
+
+function buildCeilingFace(parent, W, D, projHole, cobHoles){
+  const geo = ceilingFaceGeometry(W, D, projHole, cobHoles);
   const face = new THREE.Mesh(geo, ceilMaterial());
   face.rotation.x = Math.PI / 2;   // shape의 y → world z, 법선은 아래
   face.position.y = H;
   face.receiveShadow = true;
   face.castShadow = true;          // 실내로 외부광이 새지 않게
   parent.add(face);
+  parts.ceilFace = face;           // 조명 전환 때 이 판의 구멍만 다시 뚫습니다
 
   // 천장 구조층(상부) — 위에서 볼 때만 보입니다
   const topShape = new THREE.Shape();
@@ -7197,7 +7329,9 @@ function addHotspot(pos, label, scope = 'all', needInner = false){
   el.className = 'hs';
   el.innerHTML = `<i></i><span>${label}</span>`;
   $('#hsLayer').appendChild(el);
-  hotspots.push({ el, pos, scope, needInner });
+  const entry = { el, pos, scope, needInner };
+  hotspots.push(entry);
+  return entry;
 }
 function buildHotspots(walls, slatName, doorName, perp, winWall, winOpen){
   const slat = walls[slatName];
@@ -7214,7 +7348,7 @@ function buildHotspots(walls, slatName, doorName, perp, winWall, winOpen){
     addHotspot(new THREE.Vector3(0, 0.10, 0), '바닥 방진', 'in');
   }
   if (parts.lightAnchor){
-    addHotspot(parts.lightAnchor.clone(), state.light === 'rail' ? '레일등' : (state.light === 'rail_u' ? '레일등 ㄷ자' : 'COB 매립등'), 'in');
+    parts.hsLight = addHotspot(parts.lightAnchor.clone(), state.light === 'rail' ? '레일등' : (state.light === 'rail_u' ? '레일등 ㄷ자' : 'COB 매립등'), 'in');
   }
   const dw = walls[doorName];
   if (dw){
