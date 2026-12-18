@@ -250,6 +250,17 @@
     border-radius:999px;padding:7px 8px;white-space:nowrap}
   @media (max-width:359px){.facts li{font-size:10.5px;padding:7px 6px}}
 
+  /* ---------- 데스크톱 첫 화면 CTA (≥761px) ----------
+     1440px 첫 화면에 바로 누를 버튼이 없던 자리를 덮는다(2026-12-18 QA 지적).
+     견적 신청 섹션으로 내려가기 · 카톡 상담 · 전화 상담 세 가지.
+     모바일(≤760px)은 하단 고정 바(.mcta)가 같은 역할을 해서 숨긴다. */
+  .intro-cta{display:none}
+  @media (min-width:761px){
+    .intro-cta{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+    .intro-cta .btn{padding:0 20px;min-height:48px;font-size:13.5px}
+    #q-form{scroll-margin-top:84px}
+  }
+
   form{padding:18px 12px 8px}
   .card{background:#fff;border:1px solid var(--line2);border-radius:16px;padding:16px 14px;margin:0 0 10px}
   .step-h{display:flex;align-items:center;gap:9px}
@@ -569,6 +580,11 @@
       <li>매물 링크로도 접수</li>
       <li>30초 접수</li>
     </ul>
+    <div class="intro-cta" role="group" aria-label="빠른 상담">
+      <a class="btn btn-solid" href="#q-form" data-icta="quote">이전설치 견적 신청하기</a>
+      <a class="btn btn-line" href="https://pf.kakao.com/_xgjLvX" target="_blank" rel="noopener" data-icta="kakao">카톡 상담</a>
+      <a class="btn btn-line" href="tel:01030015906" data-icta="tel">전화 상담 010-3001-5906</a>
+    </div>
   </section>
 
   <!-- 10초 자가진단 — 엘리베이터·층 네 번의 탭으로 사다리차 필요 여부를 먼저 확인 (2026-12-10) -->
@@ -1863,6 +1879,18 @@
     if (!a || !window.gtag) return;
     gtag('event', 'relocation_sticky_' + a.getAttribute('data-mcta'), {
       event_category: 'lead', event_label: 'mobile_sticky_bar'
+    });
+  });
+})();
+/* 데스크톱 첫 화면 CTA — 누른 버튼을 GA4 이벤트로 남겨 전환 기여를 본다. */
+(function () {
+  var hero = document.querySelector('.intro-cta');
+  if (!hero) return;
+  hero.addEventListener('click', function (e) {
+    var a = e.target.closest ? e.target.closest('a[data-icta]') : null;
+    if (!a || !window.gtag) return;
+    gtag('event', 'relocation_hero_' + a.getAttribute('data-icta'), {
+      event_category: 'lead', event_label: 'desktop_hero_cta'
     });
   });
 })();
