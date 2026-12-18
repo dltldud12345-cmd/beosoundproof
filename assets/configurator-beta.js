@@ -63,9 +63,9 @@ const SHIP = BEO_REGIONS.SHIP.map(s => ({ v: s.k, label: s.l, sub: s.d + ' · ' 
    · 01 도어 1짝 · 02 정면 2중·도어 2짝 · 03 4면 2중·도어 2짝 (그 위 등급 표기는 넣지 않음)
    · 드럼은 등급 표에 넣지 않고 별도 상담으로 안내합니다 */
 const MODELS = [
-  { id:'ss',  name:'슈퍼싱글',       w:1500, d:1800, tag:'주력',     door:'도어 1짝',          use:'통화 · 1인 방송 · 더빙 · 보컬 · 성악 · 기타 · 청력검사실' },
-  { id:'ssp', name:'슈퍼싱글 플러스', w:2000, d:2000, tag:'차음 상위', door:'정면 2중 · 도어 2짝', use:'색소폰 등 목관악기 · 현악기(바이올린·첼로) · 피아노 · 미디 · 일반 시간대 관악' },
-  { id:'db',  name:'더블',           w:2200, d:2400, tag:'고차음',   door:'4면 2중 · 도어 2짝', use:'그랜드피아노 · 큰 금관악기(트롬본 등) · 24시간 심야 연주 · 미디 · 전문 스튜디오' }
+  { id:'ss',  name:'슈퍼싱글',       w:1500, d:1800, tag:'주력',     door:'도어 1짝',          use:'보컬·성악·방송·청력검사실 · 주간 피아노·현악' },
+  { id:'ssp', name:'슈퍼싱글 플러스', w:2000, d:2000, tag:'차음 상위', door:'정면 2중 · 도어 2짝', use:'문 방향 소리 2중 차단 · 피아노·현악·목관·미디' },
+  { id:'db',  name:'더블',           w:2200, d:2400, tag:'고차음',   door:'4면 2중 · 도어 2짝', use:'24시간 심야 연주 · 그랜드피아노·금관·스튜디오' }
 ];
 
 /* 색은 여기에 한 줄만 추가하면 패널·3D·사양 요약에 동시에 반영됩니다.
@@ -2399,7 +2399,7 @@ function syncUI(light){
       const cut = labValueOuter({ w: sp.w, d: sp.d });
       const save = estimateTotalAt(sp.w, sp.d) - estimateTotalAt(cut.w, cut.d);
       const moved = cut.w !== sp.w || cut.d !== sp.d;
-      const saveTxt = save > 0 ? ` · −${fmt(Math.round(save / 10000))}만 원` : '';
+      const saveTxt = save > 0 ? ` · −${PSP.man(save)} 원` : '';
       splitAlert.innerHTML = `<span class="sa-tx">${bad}</span>`
         + (moved ? `<button type="button" class="sa-fit" data-split-fit="1">${PSP.SPLIT_LIMIT.toLocaleString('ko-KR')}mm로 맞추기${saveTxt}</button>` : '');
     } else {

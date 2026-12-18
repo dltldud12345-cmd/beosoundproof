@@ -65,9 +65,9 @@ const SHIP = BEO_REGIONS.SHIP.map(s => ({ v: s.k, label: s.l, sub: s.d + ' · ' 
    · 01 도어 1짝 · 02 정면 2중·도어 2짝 · 03 4면 2중·도어 2짝 (그 위 등급 표기는 넣지 않음)
    · 드럼은 등급 표에 넣지 않고 별도 상담으로 안내합니다 */
 const MODELS = [
-  { id:'ss',  name:'슈퍼싱글',       w:1500, d:1800, tag:'주력',     door:'도어 1짝',          use:'통화 · 1인 방송 · 더빙 · 보컬 · 성악 · 기타 · 청력검사실' },
-  { id:'ssp', name:'슈퍼싱글 플러스', w:2000, d:2000, tag:'차음 상위', door:'정면 2중 · 도어 2짝', use:'색소폰 등 목관악기 · 현악기(바이올린·첼로) · 피아노 · 미디 · 일반 시간대 관악' },
-  { id:'db',  name:'더블',           w:2200, d:2400, tag:'고차음',   door:'4면 2중 · 도어 2짝', use:'그랜드피아노 · 큰 금관악기(트롬본 등) · 24시간 심야 연주 · 미디 · 전문 스튜디오' }
+  { id:'ss',  name:'슈퍼싱글',       w:1500, d:1800, tag:'주력',     door:'도어 1짝',          use:'보컬·성악·방송·청력검사실 · 주간 피아노·현악' },
+  { id:'ssp', name:'슈퍼싱글 플러스', w:2000, d:2000, tag:'차음 상위', door:'정면 2중 · 도어 2짝', use:'문 방향 소리 2중 차단 · 피아노·현악·목관·미디' },
+  { id:'db',  name:'더블',           w:2200, d:2400, tag:'고차음',   door:'4면 2중 · 도어 2짝', use:'24시간 심야 연주 · 그랜드피아노·금관·스튜디오' }
 ];
 
 /* ---- 등급별 '실속 추천' 규격 — 2026-12-11 대표 지시 ----------------------------
@@ -75,7 +75,7 @@ const MODELS = [
    할증(10%부터 10cm마다 +1%p)이 붙으므로, 그 선 안에서 등급마다 가장 실속 있는
    규격을 원터치로 고르게 합니다. 금액은 지금 옵션과 무관한 **부스 기본 정가**입니다.
      · 슈퍼싱글       2,000 × 2,000  (360만 원)
-     · 슈퍼싱글 플러스 2,000 × 2,400  (508만 원)
+     · 슈퍼싱글 플러스 2,000 × 2,400  (508.3만 원)
      · 더블           2,400 × 3,000  (짧은 변 2,400 · 가장 넓은 표준 규격 · 850만 원)
    2026-12-15: 칩 라벨은 등급·규격·금액 세 줄만 둔다(뮤즈 #2203 ② — 긴 설명은 칩 밖 한 줄로).
    ‘표준 / 표준 플러스 / 표준 최대’는 등급명(슈퍼싱글 플러스)과 겹쳐 읽혀 감점된 자리라,
@@ -808,7 +808,7 @@ function buildPanel(){
           ${COST_PICKS.map(c => `<button type="button" class="cp-b" data-cost-pick="${c.id}" aria-pressed="false" aria-label="${costPickGradeName(c)} ${fmt(c.w)} × ${fmt(c.d)} 실속 추천">
             <b>${costPickGradeName(c)}</b>
             <span>${fmt(c.w)} × ${fmt(c.d)}</span>
-            <i>${fmt(Math.round(costPickPrice(c) / 10000))}만 원</i>
+            <i>${PSP.man(costPickPrice(c))} 원</i>
           </button>`).join('')}
         </div>
       </div>
@@ -1112,7 +1112,7 @@ function onPanelClick(e){
         state.w = fitPick.w; state.d = fitPick.d;
         syncUI(); rebuild();
       }
-      showToast(`${costPickGradeName(pick)} 실속 추천 ${fmt(pick.w)} × ${fmt(pick.d)} · ${fmt(Math.round(costPickPrice(pick) / 10000))}만 원`);
+      showToast(`${costPickGradeName(pick)} 실속 추천 ${fmt(pick.w)} × ${fmt(pick.d)} · ${PSP.man(costPickPrice(pick))} 원`);
       gaEvent('booth_tier_select', { tier: pick.id, tier_name: costPickGradeName(pick), w: pick.w, d: pick.d, trigger: 'cost_pick' });
     }
     return;
@@ -1850,7 +1850,7 @@ function syncUI(light){
       const cut = labValueOuter({ w: sp.w, d: sp.d });
       const save = estimateTotalAt(sp.w, sp.d) - estimateTotalAt(cut.w, cut.d);
       const moved = cut.w !== sp.w || cut.d !== sp.d;
-      const saveTxt = save > 0 ? ` · −${fmt(Math.round(save / 10000))}만 원` : '';
+      const saveTxt = save > 0 ? ` · −${PSP.man(save)} 원` : '';
       splitAlert.innerHTML = `<span class="sa-tx">${bad}</span>`
         + (moved ? `<button type="button" class="sa-fit" data-split-fit="1">${PSP.SPLIT_LIMIT.toLocaleString('ko-KR')}mm로 맞추기${saveTxt}</button>` : '');
     } else {
