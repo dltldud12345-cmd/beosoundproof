@@ -1292,6 +1292,8 @@ function onPanelClick(e){
     return;
   }
   if (group === 'slatPos' || group === 'winPos'){
+    const prevWinWall = state.window !== 'none' ? winWallOf() : '';
+    const prevSlatPos = state.slatPos;
     state[group] = value;
     /* 라인타공 추가 면이 같은 벽이 되면 다른 빈 벽으로 */
     if (state.slat2 && state.slat2 === value){
@@ -1310,11 +1312,14 @@ function onPanelClick(e){
     }
     gaOption(group === 'slatPos' ? 'slat_position' : 'window_position', value, true);
     syncUI();
-    rebuild({ noShadow: true });
+    /* 창호 위치만 바뀌었고 라인타공 면이 그대로면 바뀐 벽만 교체 (2026-12-19) */
+    const winSwap = (group === 'winPos' && state.slatPos === prevSlatPos) ? swapWindowOnly(prevWinWall) : false;
+    if (!winSwap) rebuild({ noShadow: true });
     cameraFocus('wall', group === 'winPos' ? state.winPos : state.slatPos);
     flashOption(group === 'winPos' ? 'window' : 'slat');
     return;
   }
+  const prevWinWall = state.window !== 'none' ? winWallOf() : '';
   if (group === 'window'){
     state.window = value;
     /* 시창을 고르면 타공판과 겹치지 않는 벽으로 바로 잡아 줍니다 */
@@ -1344,6 +1349,8 @@ function onPanelClick(e){
   const colorOnly = (group === 'artboard' || group === 'slat' || group === 'floor' || group === 'ledTemp');
   /* 조명만 바뀌는 클릭은 천장 판·조명 기구만 갈아 끼웁니다 (2026-12-18) */
   if (group === 'light') swapLightOnly();
+  else if (group === 'window' && swapWindowOnly(prevWinWall)) { /* 바뀐 벽만 교체 */ }
+  else if ((group === 'door' || group === 'hinge') && swapDoorOnly()) { /* 문 면만 교체 */ }
   else rebuild({ noShadow: colorOnly });
   /* 옵션을 고르면 그 부위로 살짝 시선을 옮기고, 그 부위만 은은하게 한 번 빛냅니다
      — "방금 이게 바뀌었구나"가 바로 보이도록 (2026-12-16 대표님 지시 #27379) */
@@ -5573,6 +5580,123 @@ function warmLightModes(){
   window.__cfgLightWarm = true;
 }
 
+/* ============================================================================
+   [창호·문 옵션 — 바뀐 벽만 다시 세웁니다] 2026-12-19
+   창호 종류/위치와 문 위치·경첩은 벽 한 면(창호는 최대 두 면)만 바뀌는데,
+   2026-12-18 조명 전환까지도 rebuild() 로 부스 전체(지오메트리 170~200개)를
+   dispose → 재생성했습니다. 여기서는 바뀐 벽 그룹만 갈아 끼워 그 비용을 없앱니다.
+   · swapLightOnly 와 같은 원칙: 구조 그대로, 셰이더·지오메트리 재사용, 카메라 트윈 없음.
+   · 베타에서 룸 어쿠스틱이 켜져 있으면 배치(디퓨저·코너 트랩)가 창호·문 위치에
+     의존하므로 이 경우엔 기존 rebuild() 로 넘깁니다.
+   ============================================================================ */
+function disposeWallGroup(g){
+  if (!g) return;
+  if (g.parent) g.parent.remove(g);
+  g.traverse(o => {
+    if (o.geometry && !o.geometry.userData._keep) o.geometry.dispose();
+    if (o.material){
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      mats.forEach(m => { if (!(m.userData && m.userData._keep)) m.dispose(); });
+    }
+  });
+}
+function currentWindowOpening(){
+  const wSpec = pick(WINDOWS, state.window);
+  const winWall = winWallOf();
+  const D = innerDims().d / 1000;
+  const winAvail = Math.max(0.4, (wallDesc(winWall).innerW || D) - 0.36);
+  const winW = (wSpec && wSpec.w > 0) ? Math.min(wSpec.w, winAvail) : 0;
+  const winOpen = winW > 0 ? { x0: windowX0For(winWall, wallDesc(winWall).innerW || D, winW), y0: 1.08, w: winW, h: wSpec.h } : null;
+  return { winWall, winOpen, wSpec };
+}
+function refreshHotspotsAfterSwap(winWall, winOpen){
+  hotspots.forEach(h => h.el.remove());
+  hotspots = [];
+  parts.hsLight = null;
+  booth.updateMatrixWorld(true);
+  buildHotspots(parts.walls, state.slatPos || 'back', 'front', ['left', 'right'], winWall, winOpen);
+  applyViewState();
+  shadowDirty = true;
+  fitCamera(true);
+  invalidate(2);
+}
+/* 바뀐 벽 한 면을 새로 만들고 booth 안의 같은 이름 그룹과 맞바꿉니다 */
+function rebuildWallInPlace(name, winWall, winOpen, withDoor){
+  const walls = parts.walls;
+  if (!walls || !booth) return false;
+  const doorName = 'front';
+  const slatNames = [state.slatPos || 'back'].concat(state.slat2 ? [state.slat2] : []);
+  const isSlat = slatNames.indexOf(name) >= 0;
+  const isDblDoorWall = (name === doorName) && dblFace(doorName);
+  const openings = [];
+  if (name === doorName) openings.push({ x0: doorX0Of(), y0: 0, w: DOOR_W, h: H });
+  if (winOpen && name === winWall) openings.push(winOpen);
+  const g = buildWallGroup(name, openings, (isSlat || isDblDoorWall) ? { noInner: true } : {
+    innerHex: pick(ARTBOARD, state.artboard).hex,
+    innerRough: pick(ARTBOARD, state.artboard).rough
+  });
+  if (isSlat){
+    buildSlatWall(g, wallDesc(name).innerW, pick(SLAT, state.slat).hex, pick(SLAT, state.slat).grain);
+    g.userData.slatWall = true;
+  }
+  if (withDoor) buildDoor(g, openings[0], state.slatPos || 'back');
+  let wg = null;
+  if (winOpen && name === winWall){
+    const wSpec = pick(WINDOWS, state.window);
+    wg = addWindow(g, winOpen, { double: !!wSpec.isDouble, tot: wallDesc(name).tTot, zc: (wallDesc(name).zIn + wallDesc(name).zOut) / 2 });
+  }
+  const old = walls[name];
+  if (old && old.parent === booth) disposeWallGroup(old);
+  booth.add(g);
+  walls[name] = g;
+  if (isSlat){
+    parts.slatGroups = (parts.slatGroups || []).filter(x => x !== old);
+    parts.slatGroups.push(g);
+  }
+  if (name === doorName){ parts.doorWall = g; parts.doorWallName = doorName; }
+  if (winOpen && name === winWall) parts.windowGroup = wg;
+  return true;
+}
+/* 창호(시창) 옵션 — 바뀐 벽(이전 시창 벽 + 새 시창 벽)만 교체 */
+function swapWindowOnly(oldWinWall){
+  if (!booth || !parts.walls) return false;
+  if (typeof acActive === 'function' && acActive()) return false;   /* 베타: 어쿠스틱 배치가 창호에 의존 */
+  const cw = currentWindowOpening();
+  const newWin = state.window !== 'none' && cw.winOpen ? cw.winWall : '';
+  const affected = [];
+  if (oldWinWall) affected.push(oldWinWall);
+  if (newWin && affected.indexOf(newWin) < 0) affected.push(newWin);
+  parts.windowGroup = null;
+  affected.forEach(name => { if (!rebuildWallInPlace(name, newWin, newWin ? cw.winOpen : null, false)) return; });
+  refreshHotspotsAfterSwap(cw.winWall, cw.winOpen);
+  return true;
+}
+/* 문 위치·경첩 옵션 — 정면(문) 벽 한 면만 교체 (+ 2중 벽 등급의 안쪽 문) */
+function swapDoorOnly(){
+  if (!booth || !parts.walls || !parts.walls.front) return false;
+  if (typeof acActive === 'function' && acActive()) return false;   /* 베타: 코너 트랩이 문 위치에 의존 */
+  const doorOpen = { x0: doorX0Of(), y0: 0, w: DOOR_W, h: H };
+  if (!rebuildWallInPlace('front', '', null, true)) return false;
+  if (dblFace('front')){
+    const fd = wallDesc('front');
+    const ig = new THREE.Group();
+    ig.rotation.y = fd.rotY;
+    ig.position.set(fd.pos[0], fd.pos[1], fd.pos[2]);
+    ig.name = 'innerDoorWall';
+    const ipv = buildInnerDoor(ig, doorOpen);
+    if (parts.innerDoor) disposeWallGroup(parts.innerDoor);
+    booth.add(ig);
+    parts.innerDoor = ig;
+    parts.innerDoorPivot = ipv;
+  }
+  /* 스위치 판 — rebuild() 와 같은 자리 (2중 벽은 안쪽 문 벽면) */
+  const swX = state.door === 'right' ? doorOpen.x0 + DOOR_W + 0.13 : doorOpen.x0 - 0.13;
+  addPlate(parts.innerDoor || parts.walls.front, swX, 1.14, 'switch');
+  const cw = currentWindowOpening();
+  refreshHotspotsAfterSwap(cw.winWall, cw.winOpen);
+  return true;
+}
+
 
 function buildLights(plan){
   spotWanted = [];
@@ -6098,8 +6222,12 @@ function rebuild(opts){
 
   parts.walls = walls;
   booth.updateMatrixWorld(true);
-  buildHotspots(walls, slatName, doorName, perp, winWall, winOpen);
-  buildDimensions(W, D);
+  /* 규격 드래그 중(live)에는 라벨·치수선 DOM/지오메트리를 매 프레임 다시 만들지 않고,
+     손을 뗀 settleSize 의 전체 rebuild 에서 한 번만 다시 세웁니다 (2026-12-19). */
+  if (!live){
+    buildHotspots(walls, slatName, doorName, perp, winWall, winOpen);
+    buildDimensions(W, D);
+  }
   applyViewState();
   syncCenNote();          // 규격이 바뀌면 중앙등 소제목도 같이 (원형 ↔ 사각 4.0㎡)
   scene.add(booth);
@@ -8378,7 +8506,7 @@ function scheduleQualityRestore(){
       이동이 시작될 때와 멈춘 뒤 화질 복구 때 두 번만 합니다.
    정지 화면은 한 장만 그리므로 항상 최고 화질로 돌려놓습니다. */
 let renderScale = 1;        // 지금 그리기 버퍼에 적용된 배율 (반사·해상도 판정에 쓸 값)
-let moveScale = 1;          // 이동 중 배율 기억값 — 기기 체감을 세션 안에서 학습합니다
+let moveScale = isTouchDevice() ? 0.85 : 1;   // 이동 중 배율 기억값 — 터치 기기는 첫 드래그부터 0.85(≈DPR 1.28)로 시작해 GPU 픽셀 부하를 줄입니다 (2026-12-19)
 let scaleAcc = 0, scaleN = 0;
 /* 이동/정지에 맞는 배율을 버퍼에 적용합니다. 배율이 그대로면 버퍼를 다시 만들지 않습니다. */
 function applyRenderScale(){
@@ -8640,8 +8768,12 @@ function frameBody(nowT){
     /* 연주 모션 동안 그림자맵을 매 프레임 다시 그리면 회전할 때 버벅입니다.
        터치는 4프레임·PC는 2프레임마다만 갱신 — 눈에는 거의 같고 비용은 절반 이하.
        드래그 중에는 8프레임으로 더 줄입니다(그림자맵 갱신은 장면 전체를 한 번 더 그리는 일). */
-    const shadowCad = sizeBusy ? 1000 : (cameraMoving() ? 8 : (isTouchDevice() ? 4 : 2));
-    if ((animTick++ % shadowCad) === 0) shadowDirty = true;
+    /* 드래그·관성 이동 중에는 그림자맵을 다시 그리지 않습니다 — 손을 뗀 첫 프레임
+       (wasMovingFrame 블록)에서 한 번만 갱신합니다 (2026-12-19). */
+    if (!cameraMoving()){
+      const shadowCad = sizeBusy ? 1000 : (isTouchDevice() ? 4 : 2);
+      if ((animTick++ % shadowCad) === 0) shadowDirty = true;
+    }
   }
   /* 드래그·핀치 시작/끝 — 시작할 때 기기가 감당하는 배율로 한 번 맞추고,
      끝나면 화질 복구를 잠시 뒤로 미릅니다(연달아 돌릴 때 버퍼를 왕복시키지 않도록) */
@@ -9299,7 +9431,19 @@ function buildCharacter(){
     hipL: legs.L.hip, knL: legs.L.kn, footL: legs.L.foot,
     hipR: legs.R.hip, knR: legs.R.kn, footR: legs.R.foot
   };
-  root.traverse(o => { if (o.isMesh && o.material !== eyeHi){ o.castShadow = true; o.receiveShadow = true; } });
+  /* 손가락·손목·손 같은 작은 부속은 그림자 패스에서 뺍니다 — 본체·머리·팔다리만
+     그림자를 던지면 실루엣은 그대로면서 그림자맵 재계산 비용이 줄어듭니다 (2026-12-19). */
+  root.traverse(o => {
+    if (!o.isMesh || o.material === eyeHi) return;
+    let detail = false, q = o;
+    while (q && q !== root){
+      const nm = q.name || '';
+      if (nm.indexOf('char-fingers') === 0 || nm.indexOf('char-wrist') === 0 || nm.indexOf('char-hand') === 0){ detail = true; break; }
+      q = q.parent;
+    }
+    o.castShadow = !detail;
+    o.receiveShadow = true;
+  });
   return root;
 }
 
@@ -10835,24 +10979,24 @@ const LAB_ARM_YAW = {
   sax: { shL: 0.80, shR: -0.60 }
 };
 
+/* 매 프레임 새 객체를 만들지 않고 하나를 돌려 씁니다 (2026-12-19 — 캐릭터 GC 끊김 방지) */
+const _labGoal = { spine:0, headX:0, headY:0, headZ:0, shLx:0, shLz:0, shLy:0, elLx:0,
+  shRx:0, shRz:0, shRy:0, elRx:0, hipL:0, hipR:0, kneeL:0, kneeR:0, bodyZ:0, bodyY:0,
+  handLx:0, handRx:0, wrLx:0, wrRx:0, fingL:0, fingR:0, pedal:0 };
 function labGoal(t){
   const p = labPreset();
   const id = p.id;
   const seated = lab.motion === 'sit' || (lab.motion === 'play' && LAB_SITTING.has(id));
   const play = lab.motion === 'play';
   const br = Math.sin(t * 1.5) * 0.012;
-  const goal = {
-    spine: 0.02 + br * 0.5,
-    headX: 0.02,
-    headY: Math.sin(t * 0.5) * 0.10,
-    headZ: 0,
-    shLx: -0.06, shLz: -0.075, shLy: 0, elLx: -0.16,
-    shRx: -0.06, shRz: 0.075, shRy: 0, elRx: -0.16,
-    hipL: -0.03, hipR: -0.03, kneeL: 0.05, kneeR: 0.05,
-    bodyZ: 0, bodyY: 0, handLx: 0, handRx: 0,
-    /* 2026-12-11 — 관절 마네킹 디테일: 손목·손가락·페달 발 */
-    wrLx: 0, wrRx: 0, fingL: -0.18, fingR: -0.18, pedal: 0
-  };
+  const goal = _labGoal;
+  goal.spine = 0.02 + br * 0.5;
+  goal.headX = 0.02; goal.headY = Math.sin(t * 0.5) * 0.10; goal.headZ = 0;
+  goal.shLx = -0.06; goal.shLz = -0.075; goal.shLy = 0; goal.elLx = -0.16;
+  goal.shRx = -0.06; goal.shRz = 0.075; goal.shRy = 0; goal.elRx = -0.16;
+  goal.hipL = -0.03; goal.hipR = -0.03; goal.kneeL = 0.05; goal.kneeR = 0.05;
+  goal.bodyZ = 0; goal.bodyY = 0; goal.handLx = 0; goal.handRx = 0;
+  goal.wrLx = 0; goal.wrRx = 0; goal.fingL = -0.18; goal.fingR = -0.18; goal.pedal = 0;
   if (seated){
     goal.spine = 0.10;
     goal.hipL = goal.hipR = -1.48;
@@ -10945,6 +11089,7 @@ function labGoal(t){
 
 function labTick(dt, nowT){
   if (!lab.char || !lab.cur) return false;
+  dt = Math.min(50, Math.max(1, dt));   // 프레임이 크게 튀어도 자세가 툭 끊기지 않게 (2026-12-19)
   if (lab.blocked || !lab.group || !lab.group.visible) return false;
   const t = nowT / 1000;
   const ch = lab.char;
@@ -11172,17 +11317,27 @@ function labCutVisibility(){
     const W = innerDims().w / 1000, D = innerDims().d / 1000;
     const cx = camera ? camera.position.x : 0;
     const cz = camera ? camera.position.z : 0;
-    const keep = { back: cz > -0.10, left: cx > 0.10, right: cx < -0.10 };
-    ['back', 'left', 'right'].forEach(k => {
+    /* 2026-12-19 — 카메라가 부스 뒤 정면(cz < -0.10, |cx| <= 0.10)에 오면
+       back 은 카메라 쪽이라 걷히고, left/right 도 cx 부호 조건에 걸려 모두 걷혀
+       남는 벽이 하나도 없어 빈 배경만 보였습니다 (실측: cut 시점 theta 180°).
+       뒤에서는 먼 벽인 front 안쪽 면을 남기고, 2중 벽 등급은 innerDoor 그룹을 씁니다. */
+    const behind = cz < -0.10;
+    const keep = {
+      front: behind,
+      back: !behind && cz > -0.10,
+      left: cx > 0.10,
+      right: cx < -0.10
+    };
+    ['front', 'back', 'left', 'right'].forEach(k => {
       const g = walls[k];
       if (!g) return;
       g.visible = !!keep[k];
       if (g.userData.outer) g.userData.outer.visible = false;
       if (g.userData.outerTrims) g.userData.outerTrims.visible = false;
     });
-    if (walls.front) walls.front.visible = false;
   }
-  if (parts.innerDoor) parts.innerDoor.visible = false;
+  /* 뒤에서 볼 때 보이는 앞벽은 2중 벽 등급에서 안쪽 면·안쪽 문이 innerDoor 그룹에 있습니다 */
+  if (parts.innerDoor) parts.innerDoor.visible = !!(walls && walls.front && walls.front.visible);
   if (parts.ceiling) parts.ceiling.visible = true;
   if (parts.projectGroup) parts.projectGroup.visible = true;
   if (parts.cap) parts.cap.visible = false;

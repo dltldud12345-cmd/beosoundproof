@@ -131,6 +131,14 @@ function isTouchDevice(){
     || window.innerWidth < 1100;
 }
 function pixelRatioCap(){ return isTouchDevice() ? 2.0 : 1.85; }
+/* 화면 전체 캔버스 픽셀 예산 — 정식 3D 와 같은 기준(터치 3.0M · PC 5.6M).
+   아이패드 세로(820×1180)에서 상한 2.0 을 그대로 쓰면 3.9M 픽셀로 예산을 넘어
+   그림자·환경반사가 겹칠 때 프레임이 떨어졌습니다. (2026-12-19) */
+function pixelRatioFor(w, h){
+  const dpr = Math.min(window.devicePixelRatio || 1, pixelRatioCap());
+  const cap = isTouchDevice() ? 3.0e6 : 5.6e6;
+  return Math.max(0.75, Math.min(dpr, Math.sqrt(cap / Math.max(1, w * h))));
+}
 /* MSAA·그림자 필터처럼 «보이는 품질»을 낮추는 판단은 진짜 터치 기기에서만 한다
    (좁은 데스크톱 창까지 끄면 계단이 보인다) */
 function isCoarsePointer(){
@@ -484,8 +492,10 @@ function makeRenderer(){
   /* 터치 기기(아이패드·아이폰)는 MSAA 를 끈다 — 화면 전체 픽셀에 곱해지는 비용이
      크고, 픽셀비 1.5 로 이미 충분히 매끄럽다. 데스크톱은 그대로 켠다. */
   const touch = isCoarsePointer();
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, pixelRatioCap()));
+  /* 주석대로 터치 기기는 MSAA 를 끕니다 — 예전 코드는 antialias:true 가 고정이라
+     아이패드·아이폰에서 화면 전체 픽셀에 MSAA 비용을 그대로 냈습니다 (2026-12-19). */
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: !touch, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(pixelRatioFor(window.innerWidth, window.innerHeight));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.06;
@@ -3348,7 +3358,7 @@ let renderScale = 1;
 let scaleAcc = 0, scaleN = 0, scaleCool = 0;
 function applyRenderScale(){
   if (!renderer) return;
-  const base = Math.min(window.devicePixelRatio || 1, pixelRatioCap());
+  const base = pixelRatioFor(window.innerWidth, window.innerHeight);
   renderer.setPixelRatio(Math.max(0.75, base * renderScale));
   renderer.setSize(window.innerWidth, window.innerHeight, false);
   camera.aspect = window.innerWidth / Math.max(1, window.innerHeight);
@@ -3432,8 +3442,7 @@ function loop(t){
        멈춘 화면은 화질이 우선(기기가 느리면 다시 자동으로 내려간다) */
     if (renderScale < 0.999){
       renderScale = 1;
-      const base = Math.min(window.devicePixelRatio || 1, pixelRatioCap());
-      renderer.setPixelRatio(Math.max(0.75, base));
+      renderer.setPixelRatio(pixelRatioFor(window.innerWidth, window.innerHeight));
       renderer.setSize(window.innerWidth, window.innerHeight, false);
     }
     renderer.shadowMap.needsUpdate = true;
@@ -3459,7 +3468,7 @@ function invalidate(n = 1){
 
 function resize(){
   const w = window.innerWidth, h = window.innerHeight;
-  renderer.setPixelRatio(Math.max(0.75, Math.min(window.devicePixelRatio || 1, pixelRatioCap()) * renderScale));
+  renderer.setPixelRatio(Math.max(0.75, pixelRatioFor(w, h) * renderScale));
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
