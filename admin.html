@@ -8140,11 +8140,127 @@ function openContractModal(q){
   var PM_OCR_WORKER = null;
   function pmOcrWorker(T){
     if (PM_OCR_WORKER) return PM_OCR_WORKER;
-    /* 사양표·캡처처럼 한 덩어리 글은 psm 6(단일 블록)이 한글 인식률이 가장 좋다 — 실사진 검증 */
+    /* 사양표·스크린샷처럼 줄이 촘촘한 문서는 psm 4(가변 크기 텍스트의 단일 열)가 한글·숫자 인식률이 가장 좋다 — IMG_3982 실측 */
     PM_OCR_WORKER = T.createWorker("kor+eng", 1).then(function(w){
-      return w.setParameters({ tessedit_pageseg_mode: "6" }).then(function(){ return w; });
+      return w.setParameters({ tessedit_pageseg_mode: "4" }).then(function(){ return w; });
     }).catch(function(e){ PM_OCR_WORKER = null; throw e; });
     return PM_OCR_WORKER;
+  }
+  /* ---------- 사진 OCR 전처리 — 세로로 긴 스크린샷은 상하 타일로 나눈다 ----------
+     · iOS Safari 캔버스 한계(한 변 4096px)를 넘기면 캔버스가 잘려 상단 상태바만 읽혔다(IMG_1791 실기기).
+     · 가로 2,200~2,400px까지 확대하고 높이 2,800px 이하 타일로 나눈 뒤, 겹친 부분은 줄 단위로 합친다.
+     · 타일마다 그레이스케일 + 1~99% 명암 펼침 + 언샤프 마스크(선명화)를 적용한다. */
+  var PM_OCR_MAX_W = 2400, PM_OCR_MAX_H = 2800, PM_OCR_OVERLAP_OUT = 110;
+  function pmOcrTileScale(nw){
+    if (nw < 500) return 4;
+    if (nw < 1000) return 3;
+    return Math.min(3, 2200 / nw);   /* 1,000px 이상은 가로 2,200px 기준, 아주 큰 사진은 줄인다 */
+  }
+  function pmOcrDarkRows(img, nw, nh){
+    /* 타일 경계를 글줄 사이 빈 행에 맞추기 위한 행별 어두운 픽셀 수 */
+    try {
+      var c = document.createElement("canvas"); c.width = nw; c.height = nh;
+      var x = c.getContext("2d"); x.drawImage(img, 0, 0);
+      var d = x.getImageData(0, 0, nw, nh).data;
+      var rows = new Uint16Array(nh), i;
+      for (var y = 0; y < nh; y++){
+        var cnt = 0, base = y * nw * 4;
+        for (var xx = 0; xx < nw; xx++){
+          i = base + xx * 4;
+          if (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2] < 145) cnt++;
+        }
+        rows[y] = cnt;
+      }
+      return rows;
+    } catch (e){ return null; }
+  }
+  function pmOcrBoxBlur(g, w, h, r){
+    /* 분리형 박스 블러 2회 — 언샤프 마스크용 (가우시안 근사) */
+    var a = Float32Array.from(g), b = new Float32Array(w * h);
+    var win = 2 * r + 1, pass, y, x, k, sum, row, xo, xi, yo, yi;
+    for (pass = 0; pass < 2; pass++){
+      for (y = 0; y < h; y++){
+        row = y * w; sum = 0;
+        for (k = -r; k <= r; k++) sum += a[row + (k < 0 ? 0 : (k >= w ? w - 1 : k))];
+        for (x = 0; x < w; x++){
+          b[row + x] = sum / win;
+          xo = x + r + 1; if (xo >= w) xo = w - 1;
+          xi = x - r; if (xi < 0) xi = 0;
+          sum += a[row + xo] - a[row + xi];
+        }
+      }
+      for (x = 0; x < w; x++){
+        sum = 0;
+        for (k = -r; k <= r; k++) sum += b[(k < 0 ? 0 : (k >= h ? h - 1 : k)) * w + x];
+        for (y = 0; y < h; y++){
+          a[y * w + x] = sum / win;
+          yo = y + r + 1; if (yo >= h) yo = h - 1;
+          yi = y - r; if (yi < 0) yi = 0;
+          sum += b[yo * w + x] - b[yi * w + x];
+        }
+      }
+    }
+    return a;
+  }
+  function pmOcrMakeTiles(img){
+    var nw = img.naturalWidth || img.width || 800, nh = img.naturalHeight || img.height || 800;
+    var scale = pmOcrTileScale(nw);
+    if (nw * scale > PM_OCR_MAX_W) scale = PM_OCR_MAX_W / nw;
+    var outW = Math.max(1, Math.round(nw * scale));
+    var nTiles = Math.max(1, Math.ceil(nh * scale / PM_OCR_MAX_H));
+    /* 타일 경계 — 같은 길이로 나누되 글줄을 가로지르지 않는 빈 행을 고른다 */
+    var cuts = [], rows = nTiles > 1 ? pmOcrDarkRows(img, nw, nh) : null;
+    for (var ti = 1; ti < nTiles; ti++){
+      var ideal = Math.round(nh * ti / nTiles);
+      var span = Math.max(8, Math.round(nh / nTiles * 0.12));
+      var best = ideal, bestV = rows ? 0x7fffffff : -1;
+      if (rows){
+        for (var yy = Math.max(1, ideal - span); yy <= Math.min(nh - 1, ideal + span); yy++){
+          if (rows[yy] < bestV){ bestV = rows[yy]; best = yy; if (rows[yy] === 0) break; }
+        }
+      }
+      cuts.push(best);
+    }
+    var overlapSrc = Math.max(8, Math.round(PM_OCR_OVERLAP_OUT / scale));
+    var tiles = [];
+    for (var i = 0; i < nTiles; i++){
+      var y0 = i === 0 ? 0 : Math.max(0, cuts[i - 1] - overlapSrc);
+      var y1 = i === nTiles - 1 ? nh : Math.min(nh, cuts[i] + overlapSrc);
+      var sh = Math.max(1, y1 - y0);
+      var w = outW, h = Math.max(1, Math.round(sh * scale));
+      if (h > 4000) h = 4000;   /* iOS Safari 한 변 한계 안쪽으로 */
+      var cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+      var ctx = cv.getContext("2d");
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(img, 0, y0, nw, sh, 0, 0, w, h);
+      var id = ctx.getImageData(0, 0, w, h), d = id.data;
+      var n = w * h, g = new Float32Array(n), hist = new Uint32Array(256), j, k2, v0;
+      for (j = 0, k2 = 0; j < d.length; j += 4, k2++){
+        v0 = 0.299 * d[j] + 0.587 * d[j + 1] + 0.114 * d[j + 2];
+        g[k2] = v0;
+        var hv = Math.round(v0); if (hv < 0) hv = 0; else if (hv > 255) hv = 255;
+        hist[hv]++;
+      }
+      /* 1~99% 분위수로 명암 펼침 — 흰 여백·반짝임 한 점에 휘둘리지 않는다 */
+      var cutP = Math.floor(n * 0.01), lo = 0, hi = 255, acc = 0;
+      for (j = 0; j < 256; j++){ acc += hist[j]; if (acc > cutP){ lo = j; break; } }
+      acc = 0;
+      for (j = 255; j >= 0; j--){ acc += hist[j]; if (acc > cutP){ hi = j; break; } }
+      if (hi - lo < 40){ lo = 0; hi = 255; }
+      var span2 = (hi - lo) || 1;
+      for (j = 0; j < n; j++){ var vv = (g[j] - lo) * 255 / span2; g[j] = vv < 0 ? 0 : (vv > 255 ? 255 : vv); }
+      /* 언샤프 마스크 — 작은 표 글씨 획을 살린다 */
+      var rad = w >= 1400 ? 2 : 1, amt = 0.6;
+      var blur = pmOcrBoxBlur(g, w, h, rad);
+      for (j = 0; j < n; j++){ var sv = g[j] + amt * (g[j] - blur[j]); g[j] = sv < 0 ? 0 : (sv > 255 ? 255 : sv); }
+      for (j = 0, k2 = 0; j < d.length; j += 4, k2++){
+        var gv = Math.round(g[k2]);
+        d[j] = gv; d[j + 1] = gv; d[j + 2] = gv; d[j + 3] = 255;
+      }
+      ctx.putImageData(id, 0, 0);
+      tiles.push(cv);
+    }
+    return tiles;
   }
   function pmOcrPreprocess(file){
     return new Promise(function(resolve, reject){
@@ -8152,84 +8268,116 @@ function openContractModal(q){
       var img = new Image();
       img.onload = function(){
         try {
-          /* 작은 카톡 캡처는 3배 업스케일 (실사진 검증: 664px→1992px에서 한글 인식률이 가장 좋음) */
-          var nw = img.naturalWidth || 800, nh = img.naturalHeight || 800;
-          var scale = nw < 800 ? 3 : (nw < 1400 ? 2 : 1.5);
-          if (nw * scale > 2600) scale = 2600 / nw;
-          var w = Math.max(1, Math.round(nw * scale)), h = Math.max(1, Math.round(nh * scale));
-          var cv = document.createElement("canvas"); cv.width = w; cv.height = h;
-          var ctx = cv.getContext("2d");
-          if (scale > 1.05 && w * h <= 12000000){
-            /* Lanczos-3 업스케일 + 자동 명암 보정 — 기본 캔버스 스케일보다 한글 인식률이 높다(실사진 검증) */
-            var c0 = document.createElement("canvas"); c0.width = nw; c0.height = nh;
-            var x0 = c0.getContext("2d"); x0.drawImage(img, 0, 0);
-            var sd = x0.getImageData(0, 0, nw, nh).data;
-            var g = new Float32Array(nw * nh), lo = 255, hi = 0, i, j;
-            for (i = 0, j = 0; i < sd.length; i += 4, j++){
-              var v0 = 0.299 * sd[i] + 0.587 * sd[i + 1] + 0.114 * sd[i + 2];
-              g[j] = v0; if (v0 < lo) lo = v0; if (v0 > hi) hi = v0;
-            }
-            if (hi - lo < 40){ lo = 0; hi = 255; }
-            var span0 = (hi - lo) || 1;
-            for (j = 0; j < g.length; j++){ var vv = (g[j] - lo) * 255 / span0; g[j] = vv < 0 ? 0 : (vv > 255 ? 255 : vv); }
-            var lanc = function(x, a){ if (x === 0) return 1; var px = Math.PI * x; return (Math.sin(px) / px) * (Math.sin(px / a) / (px / a)); };
-            var A = 3, K = 2 * A, sxRatio = nw / w, syRatio = nh / h;
-            var tmp = new Float32Array(w * nh), ws = new Float64Array(K);
-            var x, y, k, acc, ix, iy, sum, dd;
-            for (x = 0; x < w; x++){
-              var sx = (x + 0.5) * sxRatio - 0.5; ix = Math.floor(sx); sum = 0;
-              for (k = 0; k < K; k++){ dd = (ix + k - A + 1) - sx; ws[k] = lanc(dd, A); sum += ws[k]; }
-              for (k = 0; k < K; k++) ws[k] /= sum;
-              for (y = 0; y < nh; y++){
-                acc = 0;
-                for (k = 0; k < K; k++){ var xk = ix + k - A + 1; if (xk < 0) xk = 0; else if (xk >= nw) xk = nw - 1; acc += g[y * nw + xk] * ws[k]; }
-                tmp[y * w + x] = acc < 0 ? 0 : (acc > 255 ? 255 : acc);
-              }
-            }
-            var out = new Uint8ClampedArray(w * h * 4);
-            for (y = 0; y < h; y++){
-              var sy = (y + 0.5) * syRatio - 0.5; iy = Math.floor(sy); sum = 0;
-              for (k = 0; k < K; k++){ dd = (iy + k - A + 1) - sy; ws[k] = lanc(dd, A); sum += ws[k]; }
-              for (k = 0; k < K; k++) ws[k] /= sum;
-              for (x = 0; x < w; x++){
-                acc = 0;
-                for (k = 0; k < K; k++){ var yk = iy + k - A + 1; if (yk < 0) yk = 0; else if (yk >= nh) yk = nh - 1; acc += tmp[yk * w + x] * ws[k]; }
-                var v = acc < 0 ? 0 : (acc > 255 ? 255 : acc), o = (y * w + x) * 4;
-                out[o] = out[o + 1] = out[o + 2] = v; out[o + 3] = 255;
-              }
-            }
-            ctx.putImageData(new ImageData(out, w, h), 0, 0);
-          } else {
-            ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
-            ctx.drawImage(img, 0, 0, w, h);
-            var id = ctx.getImageData(0, 0, w, h), d = id.data, i2;
-            var hist = new Array(256);
-            for (i2 = 0; i2 < 256; i2++) hist[i2] = 0;
-            for (i2 = 0; i2 < d.length; i2 += 4){
-              var g0 = Math.round(0.299 * d[i2] + 0.587 * d[i2 + 1] + 0.114 * d[i2 + 2]);
-              if (g0 < 0) g0 = 0; else if (g0 > 255) g0 = 255;
-              hist[g0]++;
-            }
-            var lo2 = 0, hi2 = 255;
-            for (i2 = 0; i2 < 256; i2++){ if (hist[i2] > 0){ lo2 = i2; break; } }
-            for (i2 = 255; i2 >= 0; i2--){ if (hist[i2] > 0){ hi2 = i2; break; } }
-            if (hi2 - lo2 < 40){ lo2 = 0; hi2 = 255; }
-            var span = (hi2 - lo2) || 1;
-            for (i2 = 0; i2 < d.length; i2 += 4){
-              var gg = 0.299 * d[i2] + 0.587 * d[i2 + 1] + 0.114 * d[i2 + 2];
-              gg = (gg - lo2) * 255 / span;
-              if (gg < 0) gg = 0; else if (gg > 255) gg = 255;
-              d[i2] = gg; d[i2 + 1] = gg; d[i2 + 2] = gg;
-            }
-            ctx.putImageData(id, 0, 0);
-          }
+          var tiles = pmOcrMakeTiles(img);
           URL.revokeObjectURL(url);
-          resolve(cv);
+          resolve(tiles);
         } catch (e){ URL.revokeObjectURL(url); reject(e); }
       };
       img.onerror = function(){ URL.revokeObjectURL(url); reject(new Error("이미지를 읽지 못했습니다 — 다른 사진으로 다시 시도해 주세요")); };
       img.src = url;
     });
+  }
+  /* ---------- OCR 결과 정리 — 타일 겹침 중복 제거 + 상태바·깨진 조각 제거 + 규격 문구 복원 ---------- */
+  function pmOcrLineScore(s){
+    var h = (s.match(/[가-힣]/g) || []).length;
+    var a = (s.match(/[0-9A-Za-z]/g) || []).length;
+    var junk = (s.match(/[^0-9A-Za-z가-힣\s.,:;()\[\]×x~+\-%\/·±]/g) || []).length;
+    return h * 2 + a - junk * 2;
+  }
+  function pmOcrBigrams(c){
+    var out = {}, i;
+    for (i = 0; i < c.length - 1; i++){ var bg = c.slice(i, i + 2); out[bg] = (out[bg] || 0) + 1; }
+    return out;
+  }
+  function pmOcrSimilar(a, b){
+    var ca = String(a || "").replace(/[^0-9a-z가-힣]/gi, "").toLowerCase();
+    var cb = String(b || "").replace(/[^0-9a-z가-힣]/gi, "").toLowerCase();
+    if (!ca || !cb) return false;
+    if (ca === cb) return true;
+    if (ca.length < 6 || cb.length < 6) return false;
+    if (ca.indexOf(cb) >= 0 || cb.indexOf(ca) >= 0) return Math.min(ca.length, cb.length) / Math.max(ca.length, cb.length) >= 0.85;
+    var A = pmOcrBigrams(ca), B = pmOcrBigrams(cb), inter = 0, na = 0, nb = 0, k;
+    for (k in A) na += A[k];
+    for (k in B) nb += B[k];
+    for (k in A){ if (B[k]) inter += Math.min(A[k], B[k]); }
+    return (2 * inter) / (na + nb) >= 0.78;
+  }
+  function pmOcrRepairLine(s){
+    var t = String(s || "").replace(/\s+/g, " ").trim();
+    var low = t.toLowerCase();
+    /* 로고 줄 — 상태바 찌꺼기가 섞여도 SOUNDFREE만 남긴다 */
+    if (/sound\s*free/i.test(low)){
+      var rest = t.replace(/sound\s*free/ig, " ").replace(/[^가-힣A-Za-z0-9]/g, "");
+      if (rest.length < 4) return "SOUNDFREE";
+    }
+    /* 외부·내부 규격 줄 — 축(W/D/H)·단위 표기가 깨져도 숫자 3개를 규격 형식으로 복원 */
+    if (/(?:외부|외경|내부|내경|outer|inner)/i.test(t)){
+      var nums = (t.match(/\d{3,4}/g) || []).filter(function(n){ var v = +n; return v >= 600 && v <= 4000; });
+      var looksSize = /(?:사이즈|규격|치수|외경|내경|[WwDdHh]\s*[\)）]|[×xX]\s*\d|\d\s*[×xX]\s*\d|mm)/.test(t) || /[^\d]{1,10}\d{3,4}[^\d]{1,12}\d{3,4}/.test(t);
+      if (nums.length >= 3 && looksSize){
+        var whom = /(?:내부|내경|inner)/i.test(t) ? "내부" : "외부";
+        return whom + " 사이즈: " + nums[0] + "(W) × " + nums[1] + "(D) × " + nums[2] + "(H) mm";
+      }
+      t = t.replace(/(외부|내부)\s*[^\s:：]{0,8}\s*[:：]/, function(m, a){ return a + " 사이즈:"; });
+    }
+    /* LED 조명 — Tesseract가 '16ㅁ조명·Ｌ6ㅁ조명·LED XY'로 흘리는 것을 복원 */
+    if (/(?:콘센트|환풍기|환기\s?팬)/.test(t) && /조명|LED/i.test(t)){
+      t = t.replace(/[^\s,，]{0,8}조명/, "LED 조명");
+      if (!/조명/.test(t)) t = t.replace(/LED\s+[^\s,，]{1,5}(?=\s*[,，])/i, "LED 조명");
+      t = t.replace(/\s*,\s*/g, ", ");
+    }
+    /* 작업용 책상 배치 문구 — '넉넉한 1인 구조'가 자주 깨진다 */
+    if (/책상/.test(t) && /배치/.test(t) && /구조/.test(t) && !/2\s?인/.test(t) && !/넉넉한\s*1인\s*구조/.test(t)){
+      t = "작업용 책상 배치가 가능한 넉넉한 1인 구조";
+    }
+    /* ±5mm 오차 문구 */
+    if (/오차/.test(t) && /마감재/.test(t)){
+      t = t.replace(/(?:[±+*$]|[A-Za-z])?\s*\d?[5６]?\s*[0-9O]{0,2}\s*7\s*[0-9O]{1,3}\s*(?=오차)/, "±5mm ");
+      t = t.replace(/마감재\s*적용으로/g, "마감재 적용으로").replace(/발생할\s?수\s?있/g, "발생할 수 있").replace(/사이스는/g, "사이즈는");
+    }
+    t = t.replace(/수\s?있습니다/g, "수 있습니다").replace(/\s+/g, " ").trim();
+    return t;
+  }
+  var PM_OCR_CUE = /(?:sound\s?free|사운드프리|베오방음|닥터방음|뮤지쿠스|드림디자인|조용한청년들|소리지오|탐소리큐브|드림방음|소리박스|방음|부스|구조|1\s?인|2\s?인|싱글|더블|청력|이중|단층|미니|외부|내부|외경|내경|사이즈|규격|치수|가로|세로|높이|\bmm\b|\bcm\b|\d\s*[×xX]\s*\d|도어|시창|유리\s?창|에어컨|냉방|LED|조명|콘센트|환풍기|환기\s?팬|타공|방진|레일\s?등|마감|커스터마이징|옵션|작업용|책상|설치|이전|신규|철거|해체|도착|출발|견적|금액|가격|비용|입금|계약|연락처|전화|번호|주소|아파트|빌라|오피스텔|상가|주택|원룸|투룸|빌딩|건물|사무실|매장|병원|학교|학원|호텔|공장|창고|센터|프라자|번지|단지|\d{1,2}\s*층|\d{1,4}\s*호|[가-힣]{1,4}(?:로|길)\s?\d|(?:시|도|구|군|읍|면|동|리)(?=\s|\d|$)|0?1[016789][\s.\-]?\d{3,4}[\s.\-]?\d{4}|\d{1,4}\s*[년.\/\-]\s*\d{1,2}\s*[월.\/\-]\s*\d{1,2}|\d{1,2}\s*월\s*\d{1,2}\s*일|\d{1,2}\s*[:：]\s*\d{2}|(?:오전|오후)\s*\d{1,2}\s*시|오늘|내일|모레|이번\s?주|다음\s?주|평일|주말|요일|\d[\d,]*\s*(?:만\s?원|만|원))/i;
+  function pmOcrNoiseLine(t){
+    if (!t) return true;
+    if (/(?:LTE|5G|Wi-?Fi|SKT|LG\s?U\+|U\+|배터리)/i.test(t) && (t.match(/[가-힣]/g) || []).length < 3) return true;
+    if (/^(?:(?:오전|오후)\s*)?\d{1,2}[:：]\s*\d{2}\s*(?:AM|PM)?$/i.test(t)) return true;
+    if (/^\d{1,3}\s*(?:%|퍼센트)?$/.test(t)) return true;
+    var alnum = (t.match(/[0-9A-Za-z가-힣]/g) || []).length;
+    if (alnum < 3) return true;   /* '—', '기', '| 토개', '20' 같은 파편 */
+    if (PM_OCR_CUE.test(t)) return false;
+    /* 고객이 보낸 일반 문자 캡처의 정상 한글 문장은 살린다 */
+    var hangul = (t.match(/[가-힣]/g) || []).length;
+    var compactLen = t.replace(/\s+/g, "").length;
+    if (hangul >= 4 && alnum / Math.max(1, compactLen) >= 0.6
+        && /(?:요|니다|습니다|까요|세요|어요|아요|해요|지요|죠|네요|입니다|합니다|드립니다|부탁)[.!?]?$/.test(t)) return false;
+    if (hangul >= 4 && /\s/.test(t) && alnum / Math.max(1, compactLen) >= 0.6) return false;
+    return true;
+  }
+  function pmCleanOcrText(raw){
+    var lines = String(raw == null ? "" : raw).replace(/\r/g, "\n").split("\n");
+    var out = [];
+    for (var i = 0; i < lines.length; i++){
+      var t = lines[i].replace(/[\u200B-\u200D\uFEFF]/g, "").replace(/\s+/g, " ").trim();
+      if (!t) continue;
+      /* 글머리 기호 제거 — • · * ● ○ ▶ 등, OCR이 'o'/'eo'로 읽은 글머리 포함 */
+      t = t.replace(/^(?:[-–—•·*●○◦▶▸►>»]+\s*)+/, "");
+      t = t.replace(/^(?:o|O|eo|0)\s+(?=[가-힣A-Za-z(*])/, "");
+      t = t.replace(/^\*+\s*/, "").trim();
+      if (!t) continue;
+      t = pmOcrRepairLine(t);
+      if (pmOcrNoiseLine(t)) continue;
+      /* 같은 줄 중복(타일 겹침·OCR 반복) — 더 온전한 쪽을 남긴다 */
+      var dup = -1;
+      for (var k = 0; k < out.length; k++){ if (pmOcrSimilar(out[k], t)){ dup = k; break; } }
+      if (dup >= 0){
+        if (pmOcrLineScore(t) > pmOcrLineScore(out[dup])) out[dup] = t;
+        continue;
+      }
+      out.push(t);
+    }
+    return out.join("\n");
   }
   var PM_OCR_RUNNING = {};
   function pmOcrIntoModal(kind, file){
@@ -8246,13 +8394,22 @@ function openContractModal(q){
       if (st) st.textContent = msg || "";
     }
     busy(true, "📷 사진 글씨 읽는 중…");
-    pmOcrPreprocess(file).then(function(cv){
+    pmOcrPreprocess(file).then(function(tiles){
       busy(true, "📷 사진 글씨 읽는 중… (인식 모듈 준비)");
       return pmLoadOcr().then(function(T){
-        return pmOcrWorker(T).then(function(w){ return w.recognize(cv); }).then(function(res){ return res && res.data ? res.data.text : ""; });
+        return pmOcrWorker(T).then(function(w){
+          var texts = [], p = Promise.resolve();
+          tiles.forEach(function(tileCv, idx){
+            p = p.then(function(){
+              busy(true, "📷 사진 글씨 읽는 중… (" + (idx + 1) + "/" + tiles.length + ")");
+              return w.recognize(tileCv).then(function(res){ texts.push(res && res.data ? res.data.text : ""); });
+            });
+          });
+          return p.then(function(){ return texts.join("\n"); });
+        });
       });
     }).then(function(txt){
-      var s = String(txt || "").replace(/\r/g, "\n").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+      var s = pmCleanOcrText(txt);
       PM_OCR_RUNNING[kind] = false;
       if (!s){ busy(false, ""); toast("사진에서 글씨를 찾지 못했습니다 — 더 선명한 사진으로 다시 시도해 주세요"); return; }
       /* 글과 사진(여러 장)을 함께 보내는 경우 — 기존 글은 지우지 않고 줄바꿈으로 이어 붙인다 */
