@@ -4091,8 +4091,7 @@
     if (!hadCare1) apxRecordCare(q, 1, true);
     setPipe(q.id, { stage: "reserved", depAt: stampNow() });
     q.memo = buildTaggedMemo(q, "reserved", installOf(q), moneyOf(q), payOf(q));
-    var st = STAGE_BY_V.reserved;
-    var done = (q.status === st.db) ? Promise.resolve({ ok: true }) : saveStage(q.id, "reserved");
+    var done = saveStage(q.id, "reserved");
     return Promise.resolve(done).then(function(){
       q.__stage = "reserved";
       state.pulse = true;
