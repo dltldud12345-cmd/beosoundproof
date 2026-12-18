@@ -358,7 +358,7 @@
   .wsz{display:block;margin-top:3px;font-size:11.5px;font-weight:700;line-height:1.35;letter-spacing:.01em;
     color:var(--ink2);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .wd{display:block;margin-top:3px;font-size:11.5px;font-weight:600;line-height:1.35;letter-spacing:-.01em;
-    color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    color:var(--muted);white-space:normal}
   .wtick{position:absolute;top:11px;right:11px;z-index:1;width:16px;height:16px;border-radius:2px;
     background:var(--ink);color:#fff;font-size:10px;font-weight:700;line-height:16px;text-align:center;
     opacity:0;transform:scale(.82);transition:opacity .16s,transform .16s}
@@ -888,7 +888,7 @@
         <div class="cp-h"><b>실속 추천</b><span>짧은 변 2,400mm 이하 · 천장 이음 없음</span></div>
         <div class="cp-row">
           <button type="button" class="cp-b" data-cost-pick="ss" aria-label="슈퍼싱글 2,000 × 2,000 실속 추천"><b>슈퍼싱글</b><span>2,000 × 2,000</span><i>360만 원</i></button>
-          <button type="button" class="cp-b" data-cost-pick="ssp" aria-label="슈퍼싱글 플러스 2,000 × 2,400 실속 추천"><b>슈퍼싱글 플러스</b><span>2,000 × 2,400</span><i>508만 원</i></button>
+          <button type="button" class="cp-b" data-cost-pick="ssp" aria-label="슈퍼싱글 플러스 2,000 × 2,400 실속 추천 · 508.3만 원"><b>슈퍼싱글 플러스</b><span>2,000 × 2,400</span><i>508.3만 원</i></button>
           <button type="button" class="cp-b" data-cost-pick="double" aria-label="더블 2,400 × 3,000 실속 추천"><b>더블</b><span>2,400 × 3,000</span><i>850만 원</i></button>
         </div>
         <p class="cp-note" id="cp-note" hidden></p>
@@ -1067,7 +1067,7 @@
             <span class="wbody">
               <span class="wt">벽면 시창</span>
               <span class="wsz">800 × 800</span>
-              <span class="wd">정사각 고정창 · 채광과 개방감 균형</span>
+              <span class="wd">정사각 고정창 · 채광과 개방감</span>
               <span class="wtick" aria-hidden="true">✓</span>
             </span>
           </label>
@@ -2545,9 +2545,10 @@
       if (!pick) continue;
       var money = PS.price(GRADE_KEY[pick.id], pick.w, pick.d);
       var noteEl = b.querySelector("i");
-      if (noteEl) noteEl.textContent = Math.round(money / 10000).toLocaleString("ko-KR") + "만 원";
+      var priceTx = PS.man(money) + " 원";   /* 5,083,000 → 508.3만 원 — 반올림으로 1만 원 어긋나지 않게 */
+      if (noteEl) noteEl.textContent = priceTx;
       b.setAttribute("aria-label", COST_NAME[pick.id] + " " + pick.w.toLocaleString("ko-KR") + " × "
-        + pick.d.toLocaleString("ko-KR") + " 실속 추천 · " + Math.round(money / 10000).toLocaleString("ko-KR") + "만 원");
+        + pick.d.toLocaleString("ko-KR") + " 실속 추천 · " + priceTx);
       var cur = dims();
       var on = checked("grade") === pick.id && !!cur && cur.w === pick.w && cur.d === pick.d;
       b.setAttribute("aria-pressed", on ? "true" : "false");
