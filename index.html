@@ -818,6 +818,10 @@
   .lineup-move .lm-t{flex:1 1 260px;min-width:0;font-size:13.6px;line-height:1.6;color:#BFC7CC}
   .lineup-move .lm-t b{margin-right:9px;font-size:15px;font-weight:800;letter-spacing:-.02em;color:#fff}
   .lineup-move .lm-a{font-size:13px;font-weight:800;color:#8CDFCB;white-space:nowrap}
+  /* 아이패드(761~1100px): 우측 하단 플로팅 도크가 '이전 안내 →'를 가리지 않게 오른쪽 여백 확보 (2026-12-19) */
+  @media (min-width:761px) and (max-width:1100px){
+    .lineup-move{padding-right:calc(clamp(18px,2.4vw,26px) + 96px)}
+  }
   /* 규격 · 조건 표 */
   .spectab{margin-top:20px;border-top:1px solid var(--line-soft)}
   .spectab div{display:grid;grid-template-columns:96px 1fr;gap:14px;padding:12px 0;border-bottom:1px solid var(--line-soft);font-size:13.6px;line-height:1.65;word-break:keep-all}
@@ -2127,7 +2131,7 @@ body.cg-locked{overflow:hidden}
     box-shadow:0 30px 60px -34px rgba(0,0,0,.85)}
   .proc-frame::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
     background:linear-gradient(180deg,rgba(8,10,12,.24) 0%,rgba(8,10,12,0) 26%,rgba(8,10,12,0) 62%,rgba(8,10,12,.66) 100%)}
-  .proc-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.045);
+  .proc-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 35%;opacity:0;transform:scale(1.045);
     transition:opacity .6s cubic-bezier(.4,0,.2,1),transform 1.1s cubic-bezier(.22,1,.36,1);will-change:opacity,transform}
   .proc-img.is-active{opacity:1;transform:none}
   .proc-badge{position:absolute;left:18px;bottom:16px;z-index:2;display:flex;align-items:baseline;gap:6px;line-height:1}
@@ -2149,8 +2153,10 @@ body.cg-locked{overflow:hidden}
   .proc-step p.proc-d{margin:12px 0 0;font-size:clamp(13.5px,1.05vw,15px);line-height:1.85;color:#AEB7BC;max-width:30em;word-break:keep-all}
   @media (max-width:900px){
     .proc{grid-template-columns:1fr;gap:0;margin-top:22px}
-    .proc-media{top:64px;z-index:5;padding-bottom:8px}
-    .proc-frame{aspect-ratio:16/9}
+    /* 고정 헤더 아래 여백 — 스크롤로 내릴 때 사진 윗부분이 헤더에 가리지 않게 (2026-12-19) */
+    .proc-media{top:76px;z-index:5;padding-bottom:8px}
+    .proc-frame{aspect-ratio:16/10}
+    .proc-img{object-position:center 35%}
     .proc-dots{margin-top:8px}
     .proc-step{min-height:46vh;padding:16px 0 24px}
     .proc-step p.proc-d{max-width:none}
@@ -2162,7 +2168,7 @@ body.cg-locked{overflow:hidden}
     .proc-step{transition:none;transform:none}
   }
 </style>
-<link rel="stylesheet" href="assets/beo-widgets.css?v=20261210b">
+<link rel="stylesheet" href="assets/beo-widgets.css?v=20261219a">
 <script src="assets/beo-widgets.js?v=20261210a" defer></script>
 </head>
 <body>
@@ -2387,7 +2393,7 @@ body.cg-locked{overflow:hidden}
         <div class="proc" id="proc">
           <div class="proc-media" aria-hidden="true">
             <div class="proc-frame">
-              <img class="proc-img is-active" data-step="1" src="assets/case-black-panel-rib-700.webp" srcset="assets/case-black-panel-rib-700.webp 700w, assets/case-black-panel-rib-1000.webp 1000w" sizes="(max-width:900px) 92vw, 480px" width="1000" height="750" alt="천장과 세 면을 블랙으로 마감하고 정면에 화이트 라인타공을 세운 부스 내부. 매립등 두 구와 큰 다운라이트." decoding="async">
+              <img class="proc-img is-active" data-step="1" src="assets/case-jeongeup-panel-corner-700.webp" srcset="assets/case-jeongeup-panel-corner-700.webp 700w, assets/case-jeongeup-panel-corner-1000.webp 1000w" sizes="(max-width:900px) 92vw, 480px" width="1000" height="750" alt="화이트 세로 라인타공 벽체와 아트보드 패널이 맞닿는 코너. 천장 원형등이 켜진 깔끔한 벽체 마감." decoding="async">
               <img class="proc-img" data-step="2" src="assets/case-interior-slat-cob-700.webp" srcset="assets/case-interior-slat-cob-700.webp 700w, assets/case-interior-slat-cob-1000.webp 1000w" sizes="(max-width:900px) 92vw, 480px" width="1000" height="750" alt="베이지 아트보드 벽과 화이트 세로 라인타공 벽이 만나는 부스 내부 코너. 천장 매립등이 켜져 있다." loading="lazy" decoding="async">
               <img class="proc-img" data-step="3" src="assets/case-beige-rib-corner-700.webp" srcset="assets/case-beige-rib-corner-700.webp 700w, assets/case-beige-rib-corner-1000.webp 1000w" sizes="(max-width:900px) 92vw, 480px" width="1000" height="750" alt="베이지 아트보드와 우드 라인타공이 만나는 코너. 천장 원형등과 매립등, 라인타공 벽에 2구 콘센트." loading="lazy" decoding="async">
               <img class="proc-img" data-step="4" src="assets/case-consult-room-700.webp" srcset="assets/case-consult-room-700.webp 700w, assets/case-consult-room-1000.webp 1000w" sizes="(max-width:900px) 92vw, 480px" width="1000" height="750" alt="청력검사실 내부. 검사시창과 유리 도어를 낸 안쪽, 도어 너머로 복도가 보인다." loading="lazy" decoding="async">
@@ -3056,10 +3062,10 @@ body.cg-locked{overflow:hidden}
         </div>
 
         <div class="chips" role="group" aria-label="시공사례 분류">
-          <button class="chip" type="button" data-filter="all" aria-pressed="true">전체<em>112</em></button>
-          <button class="chip" type="button" data-filter="new" aria-pressed="false">신규 설치<em>58</em></button>
+          <button class="chip" type="button" data-filter="all" aria-pressed="true">전체<em>111</em></button>
+          <button class="chip" type="button" data-filter="new" aria-pressed="false">신규 설치<em>54</em></button>
           <button class="chip" type="button" data-filter="clinic" aria-pressed="false">청력검사실<em>14</em></button>
-          <button class="chip" type="button" data-filter="move" aria-pressed="false">해체 · 이전<em>40</em></button>
+          <button class="chip" type="button" data-filter="move" aria-pressed="false">해체 · 이전<em>43</em></button>
         </div>
 
         <div class="gallery" id="gallery">
@@ -3323,24 +3329,19 @@ body.cg-locked{overflow:hidden}
             <figcaption><b>충남 서산 · 내부</b><span>내부 — 화이트 리브와 선반 두 개</span></figcaption>
           </figure>
 
-          <figure data-case="cheonan-black-study" data-cut="0" class="shot rv" data-kind="new">
-            <div class="ph"><span class="badge">신규 설치</span><img src="assets/case-cheonan-black-room.jpg" srcset="assets/case-cheonan-black-room-400.webp 400w, assets/case-cheonan-black-room-700.webp 700w, assets/case-cheonan-black-room-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 26px), (max-width:880px) calc(46vw - 10px), (max-width:1180px) 29vw, 346px" alt="천안 스터디룸 부스 내부. 검정 아트보드 벽과 창, 트랙 조명 두 구." loading="lazy" decoding="async"></div>
-            <figcaption><b>천안 · 블랙 스터디룸</b><span>내부 — 블랙 아트보드와 창, 트랙 조명</span></figcaption>
+          <figure data-case="cheonan-black-study" data-cut="0" class="shot rv" data-kind="move">
+            <div class="ph"><span class="badge move">해체 · 이전</span><img src="assets/case-cheonan-black-room.jpg" srcset="assets/case-cheonan-black-room-400.webp 400w, assets/case-cheonan-black-room-700.webp 700w, assets/case-cheonan-black-room-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 26px), (max-width:880px) calc(46vw - 10px), (max-width:1180px) 29vw, 346px" alt="천안 스터디룸 부스 내부. 조용한청년들 이전설치 현장으로 검정 아트보드 벽과 창, 트랙 조명 두 구." loading="lazy" decoding="async"></div>
+            <figcaption><b>천안 · 블랙 스터디룸 (이전설치)</b><span>이전설치 · 조용한청년들 — 내부 블랙 아트보드와 창, 트랙 조명</span></figcaption>
           </figure>
 
-          <figure data-case="cheonan-black-study" data-cut="1" class="shot rv" data-kind="new">
-            <div class="ph"><span class="badge">신규 설치</span><img src="assets/case-cheonan-black-window.jpg" srcset="assets/case-cheonan-black-window-400.webp 400w, assets/case-cheonan-black-window-700.webp 700w, assets/case-cheonan-black-window-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 26px), (max-width:880px) calc(46vw - 10px), (max-width:1180px) 29vw, 346px" alt="천안 스터디룸 부스 내부를 창 쪽에서 본 모습. 검정 벽과 우드 포인트." loading="lazy" decoding="async"></div>
-            <figcaption><b>천안 · 스터디룸 창가</b><span>창 쪽 — 블랙 벽과 우드 포인트</span></figcaption>
+          <figure data-case="cheonan-black-study" data-cut="1" class="shot rv" data-kind="move">
+            <div class="ph"><span class="badge move">해체 · 이전</span><img src="assets/case-cheonan-black-window.jpg" srcset="assets/case-cheonan-black-window-400.webp 400w, assets/case-cheonan-black-window-700.webp 700w, assets/case-cheonan-black-window-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 26px), (max-width:880px) calc(46vw - 10px), (max-width:1180px) 29vw, 346px" alt="천안 스터디룸 부스 내부를 창 쪽에서 본 모습. 조용한청년들 이전설치 현장, 검정 벽과 우드 포인트." loading="lazy" decoding="async"></div>
+            <figcaption><b>천안 · 스터디룸 창가 (이전설치)</b><span>이전설치 · 조용한청년들 — 창 쪽 블랙 벽과 우드 포인트</span></figcaption>
           </figure>
 
-          <figure data-case="cheonan-black-study" data-cut="2" class="shot rv" data-kind="new">
-            <div class="ph"><span class="badge">신규 설치</span><img src="assets/case-cheonan-black-corner.jpg" srcset="assets/case-cheonan-black-corner-400.webp 400w, assets/case-cheonan-black-corner-700.webp 700w, assets/case-cheonan-black-corner-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 26px), (max-width:880px) calc(46vw - 10px), (max-width:1180px) 29vw, 346px" alt="천안 스터디룸 부스 내부 모서리. 검정 아트보드와 우드 라인타공 포인트." loading="lazy" decoding="async"></div>
-            <figcaption><b>천안 · 스터디룸 코너</b><span>코너 — 블랙 벽과 리브 포인트</span></figcaption>
-          </figure>
-
-          <figure data-case="dongjak-studio" data-cut="0" class="shot rv" data-kind="new">
-            <div class="ph"><span class="badge">신규 설치</span><img src="assets/case-dongjak-studio.jpg" srcset="assets/case-dongjak-studio-400.webp 400w, assets/case-dongjak-studio-700.webp 700w, assets/case-dongjak-studio-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 26px), (max-width:880px) calc(46vw - 10px), (max-width:1180px) 29vw, 346px" alt="서울 동작구 홈 스튜디오 내부. 책상과 모니터, 화이트 패널 벽과 창." loading="lazy" decoding="async"></div>
-            <figcaption><b>서울 동작구 · 홈 스튜디오</b><span>내부 — 책상과 모니터, 화이트 패널</span></figcaption>
+          <figure data-case="cheonan-black-study" data-cut="2" class="shot rv" data-kind="move">
+            <div class="ph"><span class="badge move">해체 · 이전</span><img src="assets/case-cheonan-black-corner.jpg" srcset="assets/case-cheonan-black-corner-400.webp 400w, assets/case-cheonan-black-corner-700.webp 700w, assets/case-cheonan-black-corner-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 26px), (max-width:880px) calc(46vw - 10px), (max-width:1180px) 29vw, 346px" alt="천안 스터디룸 부스 내부 모서리. 조용한청년들 이전설치 현장으로 검정 아트보드와 우드 라인타공 포인트." loading="lazy" decoding="async"></div>
+            <figcaption><b>천안 · 스터디룸 코너 (이전설치)</b><span>이전설치 · 조용한청년들 — 코너 블랙 벽과 리브 포인트</span></figcaption>
           </figure>
 
           <figure data-case="yeonsu-white" data-cut="0" class="shot rv" data-kind="new">
@@ -6040,7 +6041,7 @@ body.cg-locked{overflow:hidden}
 })();
 </script>
 <script src="assets/beo-biz.js?v=20261215a" defer></script>
-<script src="assets/case-gallery.js?v=20261219a" defer></script>
+<script src="assets/case-gallery.js?v=20261219b" defer></script>
 <script src="assets/vendor/scrollama.min.js?v=3.2.0" defer></script>
 <script>
 /* 부스 한 대가 완성되기까지 — 스크롤 스토리 (scrollama v3.2.0 · assets/vendor) */
