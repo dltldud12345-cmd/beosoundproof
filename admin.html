@@ -798,7 +798,10 @@
     background:var(--ink);color:#fff;padding:10px 16px;border-radius:16px;
     font-size:13px;font-weight:700;opacity:0;pointer-events:none;
     max-width:calc(100vw - 32px);text-align:center;line-height:1.4;
-    transition:opacity .2s,transform .2s;z-index:90;
+    transition:opacity .2s,transform .2s;
+    /* 모달(.lb z-index 80~97) 위에 떠야 한다 — 아래(z-index 90)에 두면
+       외부 계약 일정 추가처럼 모달을 연 채 띄우는 안내·오류 토스트가 모달 뒤에 가려 보이지 않는다 */
+    z-index:120;
   }
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
@@ -5518,6 +5521,7 @@ function openContractModal(q){
   var EXT_KEY = "beo_ext_sched";          /* 예전 기기 저장(레거시) — 서버로 옮기고 비운다 */
   var EXT_CACHE_KEY = "beo_ext_cache";    /* 서버에서 받은 목록의 사본 — 오프라인 표시용 */
   var EXT_MARK = "[외부계약]";
+  var EXT_NEW_FROM = "신규설치";   /* 구분 '신규'는 해체지가 없다 — 서버 접수 RPC가 해체·설치 주소를 모두 요구해 빈 from_region 대신 넣는 값 */
   var EXT_EDIT_ID = "";     /* ✏️ 수정 중인 외부 일정 id (빈 값이면 새로 추가) */
   var EXT_PAY = "";         /* 모달에서 고른 결제수단 (빈 값 = 미정) */
   var EXT_ELV = { from: "", to: "" };   /* 모달에서 고른 해체지·설치지 엘리베이터 (있음/없음/빈 값) */
@@ -5553,6 +5557,9 @@ function openContractModal(q){
     var m = extMarkOf(q && q.memo) || {};
     var kind = String(m.kind || "기타");
     var to = String(q.to_region || "");
+    var from = String(q.from_region || "");
+    /* 구분 '신규' 저장 때 채워 보낸 자리표시(EXT_NEW_FROM)는 화면 주소로 쓰지 않는다 */
+    if (kind === "신규" && from === EXT_NEW_FROM) from = "";
     return {
       server: true, id: String(q.id || ""),
       name: String(q.customer_name || ""), phone: String(q.customer_phone || ""),
@@ -5560,7 +5567,7 @@ function openContractModal(q){
       date: validDay(m.date) || validDay(q.desired_date) || "",
       time: String(m.time || "").trim(),
       total: Math.round(Number(m.total) || 0), deposit: Math.round(Number(m.deposit) || 0), pay: normalizePay(m.pay || ""),
-      from: String(q.from_region || ""), fromFloor: String(q.from_floor || ""), fromElv: elvVal(q.from_elevator) || String(m.fromElv || ""),
+      from: from, fromFloor: String(q.from_floor || ""), fromElv: elvVal(q.from_elevator) || String(m.fromElv || ""),
       to: (to === "철거만" ? "" : to), toFloor: String(q.to_floor || ""), toElv: elvVal(q.to_elevator) || String(m.toElv || ""),
       ladderFrom: !!(m.ladderFrom), ladderTo: !!(m.ladderTo),
       carryFrom: !!(m.carryFrom), carryTo: !!(m.carryTo),
@@ -5593,6 +5600,13 @@ function openContractModal(q){
     var note = String(e.memo || "").trim();
     return EXT_MARK + " " + JSON.stringify(m) + (note ? "\n" + note : "");
   }
+  /* 접수 RPC로 보내는 해체지 주소 — 구분 '신규'는 해체지 칸이 없어 비어 있는데,
+     서버(relocation_submit)가 해체·설치 주소를 모두 요구하므로 자리표시(EXT_NEW_FROM)를 넣는다 */
+  function extFromRegionOf(e){
+    var v = String((e && e.from) || "").trim();
+    if (!v && String((e && e.kind) || "기타") === "신규") return EXT_NEW_FROM;
+    return v;
+  }
   /* 신규 접수 RPC에 보내는 값 — 고객 이전설치 접수와 같은 필드 이름을 쓴다 */
   function extSubmitPayload(e){
     var kind = String(e.kind || "기타");
@@ -5600,7 +5614,7 @@ function openContractModal(q){
       customer_name: String(e.name || ""), customer_phone: String(e.phone || ""),
       booth_type: "기타", brand: (kind === "신규" ? "[신규부스]" : ""),
       width_mm: null, depth_mm: null, height_mm: null,
-      from_region: String(e.from || ""), from_floor: String(e.fromFloor || ""), from_elevator: elvDb(e.fromElv),
+      from_region: extFromRegionOf(e), from_floor: String(e.fromFloor || ""), from_elevator: elvDb(e.fromElv),
       to_region: String(e.to || "") || (kind === "판매·철거" ? "철거만" : ""),
       to_floor: String(e.toFloor || ""), to_elevator: elvDb(e.toElv),
       desired_date: validDay(e.date) || "", date_flexible: false,
@@ -5618,7 +5632,7 @@ function openContractModal(q){
       customer_name: String(e.name || ""), customer_phone: String(e.phone || ""),
       booth_type: "기타", brand: (kind === "신규" ? "[신규부스]" : ""),
       width_mm: null, depth_mm: null, height_mm: null,
-      from_region: String(e.from || ""), from_floor: String(e.fromFloor || ""), from_elevator: elvDb(e.fromElv),
+      from_region: extFromRegionOf(e), from_floor: String(e.fromFloor || ""), from_elevator: elvDb(e.fromElv),
       to_region: String(e.to || "") || (kind === "판매·철거" ? "철거만" : ""),
       to_floor: String(e.toFloor || ""), to_elevator: elvDb(e.toElv),
       status: e.done ? "done" : "new",
@@ -5928,13 +5942,19 @@ function openContractModal(q){
   var EXT_SAVING = false;
   function extSaveForm(){
     if (EXT_SAVING) return;
+    /* 안내 토스트 + 빠진 칸으로 초점을 옮겨 무엇을 채워야 하는지 바로 보이게 */
+    var warn = function(msg, fieldId){
+      toast(msg);
+      var f = fieldId ? document.getElementById(fieldId) : null;
+      if (f){ try { f.focus(); } catch (err) {} }
+    };
     var e = extFormNow();
-    if (!e.name){ toast("고객명을 넣어 주세요 — 서비스 접수에 성함이 필요합니다"); return; }
+    if (!e.name){ warn("고객명을 넣어 주세요 — 서비스 접수에 성함이 필요합니다", "ext-name"); return; }
     var sides = relocSides(e.kind);
-    if (sides.from && sides.to && !e.from && !e.to){ toast("해체지 · 설치지 주소를 넣어 주세요"); return; }
-    if (sides.from && !sides.to && !e.from){ toast("철거지 주소를 넣어 주세요"); return; }
-    if (sides.to && !e.to && !e.from){ toast("설치지(도착) 주소를 넣어 주세요"); return; }
-    if (!String(e.phone || "").replace(/[^0-9]/g, "")){ toast("연락처를 넣어 주세요 — 서버 접수에 성함·연락처가 필요합니다"); return; }
+    if (sides.from && sides.to && !e.from && !e.to){ warn("해체지 · 설치지 주소를 넣어 주세요", "ext-from"); return; }
+    if (sides.from && !sides.to && !e.from){ warn("철거지 주소를 넣어 주세요", "ext-from"); return; }
+    if (sides.to && !e.to && !e.from){ warn("설치지(도착) 주소를 넣어 주세요", "ext-to"); return; }
+    if (!String(e.phone || "").replace(/[^0-9]/g, "")){ warn("연락처를 넣어 주세요 — 서버 접수에 성함·연락처가 필요합니다", "ext-phone"); return; }
     var btn = document.getElementById("ext-save");
     var editId = EXT_EDIT_ID;
     /* 아직 서버로 안 올라간 기기 저장분을 수정 중이면 서버에 새로 만들고 그 기기 항목을 지운다 */
