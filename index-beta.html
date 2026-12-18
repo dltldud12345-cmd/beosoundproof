@@ -153,8 +153,11 @@
   .menu-nav a i{font-style:normal;font-size:11px;letter-spacing:.16em;color:rgba(244,241,234,.42);font-weight:600}
   .menu-cta{margin-top:26px;display:flex;flex-direction:column;gap:10px}
   .menu-cta .btn{width:100%}
-  .menu-foot{margin-top:auto;padding-top:30px;font-size:12.5px;line-height:1.7;color:rgba(244,241,234,.55);display:flex;flex-direction:column;gap:6px}
-  .menu-foot a{color:var(--on-dark);font-weight:600}
+  .menu-foot{margin-top:auto;padding-top:30px;display:flex;flex-wrap:wrap;gap:8px}
+  .menu-chip{display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:0 16px;border:1px solid rgba(244,241,234,.2);border-radius:999px;background:rgba(244,241,234,.05);font-size:12.5px;font-weight:600;letter-spacing:-.01em;color:rgba(244,241,234,.9);white-space:nowrap;transition:background .2s var(--ease),border-color .2s var(--ease)}
+  .menu-chip b{font-weight:700;color:#fff}
+  .menu-chip i{font-style:normal;font-size:11px;opacity:.55;margin-left:2px}
+  .menu-chip:hover{background:rgba(244,241,234,.13);border-color:rgba(244,241,234,.45)}
 
   /* ============ buttons ============ */
   .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:0 27px;border-radius:999px;border:1px solid transparent;font-size:15px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;cursor:pointer;transition:background .25s,color .25s,border-color .25s,transform .25s var(--ease)}
@@ -172,8 +175,14 @@
 
   /* ============ hero ============ */
   .hero{position:relative;min-height:100svh;display:flex;color:var(--on-dark);overflow:hidden;isolation:isolate;background:#080A09}
-  .hero-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;z-index:-2;animation:heroIn 2.6s var(--ease) both}
-  @keyframes heroIn{from{transform:scale(1.06);opacity:.5}to{transform:scale(1);opacity:1}}
+  .hero-slides{position:absolute;inset:0;z-index:-2}
+  .hero-slide{position:absolute;inset:0;opacity:0;transition:opacity 1.3s var(--ease);pointer-events:none}
+  .hero-slide.is-active{opacity:1}
+  .hero-slide img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%}
+  .hero-slide[data-hp="2"] img{object-position:50% 46%}
+  .hero-slide[data-hp="3"] img{object-position:50% 44%}
+  .hero-slide.is-active img{animation:heroIn 2.6s var(--ease) both}
+  @keyframes heroIn{from{transform:scale(1.06)}to{transform:scale(1)}}
   .hero::after{content:"";position:absolute;inset:0;z-index:-1;background:
     linear-gradient(180deg,rgba(6,8,7,.72) 0%,rgba(6,8,7,.3) 28%,rgba(6,8,7,.46) 55%,rgba(6,8,7,.93) 100%),
     linear-gradient(90deg,rgba(6,8,7,.93) 0%,rgba(6,8,7,.72) 32%,rgba(6,8,7,.3) 56%,rgba(6,8,7,.08) 82%,rgba(6,8,7,.26) 100%)}
@@ -192,6 +201,14 @@
   .hero-scroll{display:inline-flex;align-items:center;gap:10px;font-size:10.5px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:rgba(244,241,234,.55);white-space:nowrap}
   .hero-scroll i{display:block;width:1px;height:26px;background:linear-gradient(rgba(244,241,234,.75),rgba(244,241,234,0));animation:drop 2.4s var(--ease) infinite}
   @keyframes drop{0%{transform:scaleY(0);transform-origin:top}45%{transform:scaleY(1);transform-origin:top}55%{transform:scaleY(1);transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+  .hero-foot-r{display:flex;align-items:center;gap:24px}
+  .hero-dots{display:flex;align-items:center;gap:0}
+  .hero-dot{position:relative;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px}
+  .hero-dot::before{content:"";width:6px;height:6px;border-radius:999px;background:rgba(244,241,234,.42);transition:width .35s var(--ease),background .35s var(--ease)}
+  .hero-dot::after{content:"";position:absolute;inset:-8px}
+  .hero-dot:hover::before{background:rgba(244,241,234,.82)}
+  .hero-dot.is-active::before{width:22px;background:var(--accent-light)}
+  .hero-dot:focus-visible{outline:2px solid var(--accent-light);outline-offset:2px}
 
   /* ============ shared section ============ */
   .sec{position:relative;padding:clamp(88px,11vw,168px) 0}
@@ -242,6 +259,7 @@
   .tier-plan .pw{fill:none;stroke:rgba(244,241,234,.88);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
   .tier-plan .pd{fill:none;stroke:var(--accent-light);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
   .tier-plan .pl{fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round}
+  .tier-plan .pl.pin{stroke:var(--accent-light)}
   .tier-plan .pa{fill:none;stroke:rgba(244,241,234,.5);stroke-width:1.5;stroke-dasharray:3 3}
   .tier-price{margin-top:20px;padding-top:22px;border-top:1px solid rgba(244,241,234,.14)}
   .price-main{display:flex;align-items:baseline;gap:7px;font-weight:600;letter-spacing:-.045em;line-height:1}
@@ -271,7 +289,9 @@
   /* ============ 3d configurator ============ */
   .cfg-grid{display:grid;grid-template-columns:minmax(0,1.42fr) minmax(0,.78fr);gap:clamp(20px,3vw,46px);align-items:stretch}
   .cfg-media{position:relative;display:block;border-radius:var(--r);overflow:hidden;border:1px solid var(--line);background:#E3DDD1;box-shadow:0 34px 80px -56px rgba(14,16,15,.5)}
-  .cfg-media video{display:block;width:100%;height:auto;aspect-ratio:870/642;object-fit:cover;background:#E3DDD1}
+  .cfg-frame{position:relative;display:block;width:100%;aspect-ratio:870/642;background:#E3DDD1}
+  .cfg-shot{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.1s var(--ease)}
+  .cfg-shot.is-active{opacity:1}
   .cfg-live{position:absolute;top:14px;left:50%;transform:translateX(-50%);display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;background:rgba(8,10,9,.62);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fff;font-size:10px;font-weight:600;letter-spacing:.14em;line-height:1.2;white-space:nowrap}
   .cfg-live i{width:6px;height:6px;border-radius:50%;background:var(--accent-light);animation:pulse 2s infinite}
   @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
@@ -289,7 +309,7 @@
     .cfg-side .btn{margin-top:22px}
   }
   @media (max-width:640px){
-      .cfg-media video{aspect-ratio:4/3}
+      .cfg-frame{aspect-ratio:4/3}
   }
 
   /* ============ materials ============ */
@@ -474,7 +494,8 @@
     .brand img{height:22px}
     .hero-eyebrow{letter-spacing:.2em}
     .he-extra{display:none}
-    .hero-bg{object-position:52% 50%}
+    .hero-slide img,.hero-slide[data-hp="2"] img,.hero-slide[data-hp="3"] img{object-position:52% 50%}
+    .hero-foot-r{gap:10px}
     .hero::after{background:
       linear-gradient(180deg,rgba(6,8,7,.72) 0%,rgba(6,8,7,.34) 22%,rgba(6,8,7,.62) 50%,rgba(6,8,7,.95) 100%),
       linear-gradient(90deg,rgba(6,8,7,.7) 0%,rgba(6,8,7,.3) 55%,rgba(6,8,7,.1) 100%)}
@@ -524,7 +545,7 @@
       <img src="assets/logo-horizontal-white.png" alt="베오방음 BEO SOUNDPROOF" width="1280" height="322">
     </a>
     <nav class="nav" aria-label="주요 섹션">
-      <a href="#why">왜 베오방음</a>
+      <a href="#why">베오방음 소개</a>
       <a href="#lineup">라인업</a>
       <a href="#configurator">3D 시뮬레이터</a>
       <a href="#materials">자재 인증</a>
@@ -544,7 +565,7 @@
 <div class="menu" id="menu" role="dialog" aria-modal="true" aria-label="메뉴">
   <div class="menu-inner">
     <nav class="menu-nav" aria-label="모바일 메뉴">
-      <a href="#why">왜 베오방음 <i>01</i></a>
+      <a href="#why">베오방음 소개 <i>01</i></a>
       <a href="#lineup">라인업 <i>02</i></a>
       <a href="#configurator">3D 시뮬레이터 <i>03</i></a>
       <a href="#materials">자재 인증 <i>04</i></a>
@@ -556,10 +577,12 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
       </a>
       <a class="btn btn-ghost" href="quote.html">간편 견적 받기</a>
+      <a class="btn btn-ghost" href="relocation.html">이전설치 견적</a>
     </div>
     <div class="menu-foot">
-      <span>전화 상담 <a href="tel:01030015906">010-3001-5906</a></span>
-      <span>카카오톡 채널 · 네이버 스마트스토어에서도 상담하실 수 있습니다.</span>
+      <a class="menu-chip" href="tel:01030015906">전화 상담 <b>010-3001-5906</b></a>
+      <a class="menu-chip" href="https://pf.kakao.com/_xgjLvX" target="_blank" rel="noopener">카카오톡 채널<i aria-hidden="true">↗</i></a>
+      <a class="menu-chip" href="https://smartstore.naver.com/beosoundproof" target="_blank" rel="noopener">네이버 스마트스토어<i aria-hidden="true">↗</i></a>
     </div>
   </div>
 </div>
@@ -567,10 +590,27 @@
 <main id="main">
 <!-- ================= HERO ================= -->
 <section class="hero" id="top" aria-label="베오방음 소개">
-  <img class="hero-bg" src="assets/studio-best-1500.webp"
-       srcset="assets/studio-best-700.webp 700w, assets/studio-best-1000.webp 1000w, assets/studio-best-1500.webp 1500w"
-       sizes="100vw" width="1500" height="1125" alt="우드 라인타공 벽과 매립 조명, 업라이트 피아노가 놓인 베오방음 부스 내부"
-       fetchpriority="high" decoding="async">
+  <div class="hero-slides" aria-hidden="true">
+    <figure class="hero-slide is-active" data-hp="1">
+      <img src="assets/studio-best-1500.webp"
+           srcset="assets/studio-best-700.webp 700w, assets/studio-best-1000.webp 1000w, assets/studio-best-1500.webp 1500w"
+           sizes="100vw" width="1500" height="1125" alt="" fetchpriority="high" decoding="async">
+    </figure>
+    <figure class="hero-slide" data-hp="2">
+      <picture>
+        <source media="(max-width:640px)" type="image/webp" srcset="assets/hero-m-1.webp">
+        <source media="(min-width:641px)" type="image/webp" srcset="assets/hero-1-1600.webp">
+        <img src="assets/hero-1-1600.webp" width="1600" height="1200" alt="" fetchpriority="low" decoding="async">
+      </picture>
+    </figure>
+    <figure class="hero-slide" data-hp="3">
+      <picture>
+        <source media="(max-width:640px)" type="image/webp" srcset="assets/hero-m-2.webp">
+        <source media="(min-width:641px)" type="image/webp" srcset="assets/hero-2-1600.webp">
+        <img src="assets/hero-2-1600.webp" width="1600" height="1200" alt="" fetchpriority="low" decoding="async">
+      </picture>
+    </figure>
+  </div>
   <div class="hero-inner">
     <div class="hero-copy">
       <p class="hero-eyebrow">BEO SOUNDPROOF<span class="he-extra"> · Custom Acoustic Booth</span></p>
@@ -593,7 +633,14 @@
         <li><b>시공</b>1~2일</li>
         <li><b>직영 시공</b>10년+</li>
       </ul>
-      <span class="hero-scroll" aria-hidden="true">Scroll <i></i></span>
+      <div class="hero-foot-r">
+        <div class="hero-dots" role="group" aria-label="히어로 배경 사진 선택">
+          <button class="hero-dot is-active" type="button" aria-label="1번째 배경 사진" aria-current="true"></button>
+          <button class="hero-dot" type="button" aria-label="2번째 배경 사진"></button>
+          <button class="hero-dot" type="button" aria-label="3번째 배경 사진"></button>
+        </div>
+        <span class="hero-scroll" aria-hidden="true">Scroll <i></i></span>
+      </div>
     </div>
   </div>
 </section>
@@ -604,7 +651,7 @@
   <div class="wrap">
     <div class="sec-head rv">
       <div>
-        <p class="eyebrow">Why BEO — 01</p>
+        <p class="eyebrow">About BEO — 01</p>
         <h2 id="whyTitle">소리가 새지 않는 데는,<br>이유가 있습니다.</h2>
       </div>
       <p class="sec-lead">방음부스는 인테리어 소품이 아니라 소리를 막는 구조물입니다. 그래서 베오방음은 짓기 전에 네 가지를 먼저 증명합니다.</p>
@@ -699,7 +746,7 @@
         <h3>슈퍼싱글 플러스</h3>
         <p class="tier-tag">피아노가 들어오는 넓이, 정면 한 겹 더</p>
         <div class="tier-plan">
-          <svg viewBox="0 0 170 136" aria-hidden="true" focusable="false"><path class="pw" d="M30 12 H130 M30 12 V102 M130 12 V102 M30 102 H58 M82 102 H96 M120 102 H130"/><path class="pd" d="M30 95 H58 M82 95 H96 M120 95 H130"/><path class="pl" d="M58 102 V126 M120 102 V126"/><path class="pa" d="M82 102 A24 24 0 0 1 58 126 M96 102 A24 24 0 0 0 120 126"/></svg>
+          <svg viewBox="0 0 170 136" aria-hidden="true" focusable="false"><path class="pw" d="M30 12 H130 M30 12 V102 M130 12 V102 M30 102 H94 M122 102 H130"/><path class="pd" d="M30 95 H94 M122 95 H130"/><path class="pl" d="M122 102 V130"/><path class="pa" d="M94 102 A28 28 0 0 0 122 130"/><path class="pl pin" d="M94 95 V67"/><path class="pa" d="M122 95 A28 28 0 0 0 94 67"/></svg>
           <div class="tier-plan-t"><span>단면 구성</span><b>정면 2중 · 도어 2짝</b></div>
         </div>
         <div class="tier-price">
@@ -728,7 +775,7 @@
         <h3>더블</h3>
         <p class="tier-tag">부스 안에 부스, 네 면 모두 2중</p>
         <div class="tier-plan">
-          <svg viewBox="0 0 170 136" aria-hidden="true" focusable="false"><path class="pw" d="M30 12 H130 M30 12 V102 M130 12 V42 M130 70 V102 M30 102 H94 M122 102 H130"/><path class="pd" d="M37 19 H123 M37 19 V95 M123 19 V42 M123 70 V95 M37 95 H94"/><path class="pl" d="M122 102 V130 M130 70 H158"/><path class="pa" d="M94 102 A28 28 0 0 0 122 130 M130 42 A28 28 0 0 1 158 70"/></svg>
+          <svg viewBox="0 0 170 136" aria-hidden="true" focusable="false"><path class="pw" d="M30 12 H130 M30 12 V102 M130 12 V102 M30 102 H94 M122 102 H130"/><path class="pd" d="M38 94 V20 H122 V94 M38 94 H94"/><path class="pl" d="M122 102 V130"/><path class="pa" d="M94 102 A28 28 0 0 0 122 130"/><path class="pl pin" d="M94 94 V66"/><path class="pa" d="M122 94 A28 28 0 0 0 94 66"/></svg>
           <div class="tier-plan-t"><span>단면 구성</span><b>4면 2중 · 도어 2짝</b></div>
         </div>
         <div class="tier-price">
@@ -783,11 +830,20 @@
 
     <div class="cfg-grid">
       <a class="cfg-media rv" href="configurator.html" aria-label="3D 시뮬레이터 열기 — 3D로 내 방 맞추기">
-        <video id="cfgVideo" muted loop playsinline preload="none"
-               poster="assets/index-beta-3d-loop-poster.webp" width="870" height="642"
-               aria-label="3D 시뮬레이터에서 부스 외관·내부와 아트보드 색상, 무드를 바꾸는 장면">
-          <source data-src="assets/index-beta-3d-loop.mp4" type="video/mp4">
-        </video>
+        <span class="cfg-frame" aria-hidden="true">
+          <img class="cfg-shot is-active" src="assets/index-beta-3d-01-exterior-1200.webp"
+               srcset="assets/index-beta-3d-01-exterior-640.webp 640w, assets/index-beta-3d-01-exterior-1200.webp 1200w"
+               sizes="(max-width:640px) 94vw, 860px" width="1200" height="885" alt="" loading="lazy" decoding="async">
+          <img class="cfg-shot" src="assets/index-beta-3d-02-cutaway-1200.webp"
+               srcset="assets/index-beta-3d-02-cutaway-640.webp 640w, assets/index-beta-3d-02-cutaway-1200.webp 1200w"
+               sizes="(max-width:640px) 94vw, 860px" width="1200" height="885" alt="" loading="lazy" decoding="async">
+          <img class="cfg-shot" src="assets/index-beta-3d-03-charcoal-1200.webp"
+               srcset="assets/index-beta-3d-03-charcoal-640.webp 640w, assets/index-beta-3d-03-charcoal-1200.webp 1200w"
+               sizes="(max-width:640px) 94vw, 860px" width="1200" height="885" alt="" loading="lazy" decoding="async">
+          <img class="cfg-shot" src="assets/index-beta-3d-04-white-1200.webp"
+               srcset="assets/index-beta-3d-04-white-640.webp 640w, assets/index-beta-3d-04-white-1200.webp 1200w"
+               sizes="(max-width:640px) 94vw, 860px" width="1200" height="885" alt="" loading="lazy" decoding="async">
+        </span>
         <span class="cfg-live" aria-hidden="true"><i></i>LIVE 3D</span>
       </a>
 
@@ -1292,6 +1348,44 @@
   var burger = document.getElementById('burger');
   var docEl = document.documentElement;
 
+  /* ---------- hero 배경 실사 3장 크로스페이드 (4.5초, 점 인디케이터) ---------- */
+  (function(){
+    var track = document.querySelector('.hero-slides');
+    if (!track) return;
+    var slides = Array.prototype.slice.call(track.querySelectorAll('.hero-slide'));
+    var dots = Array.prototype.slice.call(document.querySelectorAll('.hero-dot'));
+    var n = slides.length;
+    if (n < 2) return;
+    var idx = 0, timer = null, idle = null;
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var INTERVAL = 4500;
+    function show(k){
+      idx = ((k % n) + n) % n;
+      slides.forEach(function(s, j){ s.classList.toggle('is-active', j === idx); });
+      dots.forEach(function(d, j){
+        var on = j === idx;
+        d.classList.toggle('is-active', on);
+        if (on) d.setAttribute('aria-current', 'true'); else d.removeAttribute('aria-current');
+      });
+    }
+    function stop(){ if (timer) { clearInterval(timer); timer = null; } }
+    function start(){
+      stop();
+      if (reduce || document.hidden) return;
+      timer = setInterval(function(){ show(idx + 1); }, INTERVAL);
+    }
+    function touch(){ stop(); if (idle) clearTimeout(idle); idle = setTimeout(start, INTERVAL); }
+    dots.forEach(function(d, j){ d.addEventListener('click', function(){ show(j); touch(); }); });
+    document.addEventListener('visibilitychange', function(){ if (document.hidden) stop(); else start(); });
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function(entries){
+        entries.forEach(function(e){ if (e.isIntersecting) start(); else stop(); });
+      }, {threshold: 0.05}).observe(track);
+    } else {
+      start();
+    }
+  })();
+
   /* ---------- header: transparent over hero → solid glass ---------- */
   function onScroll(){
     var h = hero ? hero.offsetHeight : window.innerHeight;
@@ -1463,29 +1557,28 @@
     if (e.target === lbox || e.target.classList.contains('lbox-inner')) closeLbox();
   });
 
-  /* ---------- 3D loop video: only load near viewport, skip on reduced motion ---------- */
-  var cfgVideo = document.getElementById('cfgVideo');
-  if (cfgVideo) {
-    var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var loadCfgVideo = function(){
-      if (cfgVideo.getAttribute('data-loaded') === '1') return;
-      var src = cfgVideo.querySelector('source[data-src]');
-      if (!src) return;
-      src.src = src.getAttribute('data-src');
-      cfgVideo.setAttribute('data-loaded', '1');
-      cfgVideo.load();
-      var p = cfgVideo.play();
-      if (p && p.catch) p.catch(function(){});
+  /* ---------- 3D 시뮬레이터 스틸 4컷 크로스페이드 (가벼운 WebP · 60fps opacity) ---------- */
+  var cfgShots = Array.prototype.slice.call(document.querySelectorAll('.cfg-shot'));
+  if (cfgShots.length > 1) {
+    var cReduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var cIdx = 0, cTimer = null;
+    var cShow = function(k){
+      cIdx = ((k % cfgShots.length) + cfgShots.length) % cfgShots.length;
+      cfgShots.forEach(function(s, j){ s.classList.toggle('is-active', j === cIdx); });
     };
-    if (!reduceMotion) {
-      if ('IntersectionObserver' in window) {
-        var vio = new IntersectionObserver(function(entries){
-          entries.forEach(function(en){
-            if (en.isIntersecting) { loadCfgVideo(); vio.disconnect(); }
-          });
-        }, {rootMargin:'600px 0px'});
-        vio.observe(cfgVideo);
-      } else { loadCfgVideo(); }
+    var cStop = function(){ if (cTimer) { clearInterval(cTimer); cTimer = null; } };
+    var cStart = function(){
+      cStop();
+      if (cReduce || document.hidden) return;
+      cTimer = setInterval(function(){ cShow(cIdx + 1); }, 3200);
+    };
+    document.addEventListener('visibilitychange', function(){ if (document.hidden) cStop(); else cStart(); });
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function(entries){
+        entries.forEach(function(en){ if (en.isIntersecting) cStart(); else cStop(); });
+      }, {rootMargin: '300px 0px'}).observe(cfgShots[0]);
+    } else {
+      cStart();
     }
   }
 
