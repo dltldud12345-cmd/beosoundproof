@@ -504,6 +504,12 @@
   .paste-ta:focus{outline:0;border-color:#2E9C86}
   .paste-go{justify-self:start;border:0;border-radius:9px;background:#14584A;color:#fff;font-size:12px;font-weight:900;padding:9px 14px;white-space:nowrap;font-family:inherit}
   .paste-go:active{transform:translateY(1px)}
+  .paste-acts{display:flex;gap:6px;flex-wrap:wrap;align-items:center;min-width:0}
+  .paste-go.paste-photo,.paste-go.paste-clear{display:inline-flex;align-items:center;gap:4px;background:#fff;color:#14584A;border:1px solid #9CCDBF;cursor:pointer;box-sizing:border-box}
+  .paste-go.paste-clear{color:#6B7F79;border-color:#C9DFD7;padding:9px 10px}
+  .paste-go.paste-photo.busy{opacity:.6;pointer-events:none}
+  .paste-status{font-size:10.5px;font-weight:800;color:#5C7C74;line-height:1.35;word-break:keep-all}
+  .paste-ta::placeholder{white-space:pre-wrap}
   .sched-mode{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px;background:#F3F1EC;padding:4px;border-radius:12px;border:1px solid var(--line)}
   .sched-mode button{border:0;background:transparent;border-radius:9px;padding:8px;font-size:12.5px;font-weight:800;color:var(--muted)}
   .sched-mode button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
@@ -1588,9 +1594,15 @@
       </div>
     </div>
     <div class="paste-box" id="ext-paste-box">
-      <div class="pb-hd"><span>📋 문자·주소 한 번에 붙여넣기</span><small>자동 분리 · 주소·층수·엘베·규격·날짜·연락처</small></div>
-      <textarea id="ext-paste" class="paste-ta" rows="2" placeholder="고객이 보낸 문자를 통째로 붙여넣으세요 — 주소·층수·엘베·규격·날짜·연락처 자동 분리"></textarea>
-      <button type="button" class="paste-go" id="ext-paste-go">자동 채우기</button>
+      <div class="pb-hd"><span>📋 문자·주소·부스 사진 한 번에 붙여넣기</span><small>자동 분리 · 주소·층수·엘베·부스(제조사·유형·규격·옵션)·날짜·연락처</small></div>
+      <textarea id="ext-paste" class="paste-ta" rows="3" placeholder="고객이 보낸 문자·부스 사진을 통째로 붙여넣으세요 — 주소·층수·엘베·부스 정보(제조사·유형·규격·옵션)·날짜·연락처 자동 분리"></textarea>
+      <div class="paste-acts">
+        <button type="button" class="paste-go" id="ext-paste-go">자동 채우기</button>
+        <label class="paste-go paste-photo" id="ext-paste-photo-btn" for="ext-paste-photo">📷 사진으로 채우기</label>
+        <input type="file" id="ext-paste-photo" accept="image/*" hidden>
+        <button type="button" class="paste-go paste-clear" id="ext-paste-clear">초기화</button>
+        <span class="paste-status" id="ext-paste-status"></span>
+      </div>
     </div>
     <div style="display:grid;gap:7px;padding:9px;border:1px solid var(--line);border-radius:12px;background:#FFFCF5">
       <div style="display:grid;gap:3px">
@@ -1661,9 +1673,15 @@
       <div style="font-size:10.5px;font-weight:700;color:var(--muted);line-height:1.35">카드의 📋 고객 조건 · 요청사항에 그대로 표시됩니다 · 비우면 고객이 적은 내용으로 돌아갑니다</div>
     </div>
     <div class="paste-box" id="ed-paste-box">
-      <div class="pb-hd"><span>📋 문자·주소 한 번에 붙여넣기</span><small>자동 분리 · 주소·층수·엘베·규격·날짜·연락처</small></div>
-      <textarea id="ed-paste" class="paste-ta" rows="2" placeholder="고객이 보낸 문자를 통째로 붙여넣으세요 — 주소·층수·엘베·규격·날짜·연락처 자동 분리"></textarea>
-      <button type="button" class="paste-go" id="ed-paste-go">자동 채우기</button>
+      <div class="pb-hd"><span>📋 문자·주소·부스 사진 한 번에 붙여넣기</span><small>자동 분리 · 주소·층수·엘베·부스(제조사·유형·규격·옵션)·날짜·연락처</small></div>
+      <textarea id="ed-paste" class="paste-ta" rows="3" placeholder="고객이 보낸 문자·부스 사진을 통째로 붙여넣으세요 — 주소·층수·엘베·부스 정보(제조사·유형·규격·옵션)·날짜·연락처 자동 분리"></textarea>
+      <div class="paste-acts">
+        <button type="button" class="paste-go" id="ed-paste-go">자동 채우기</button>
+        <label class="paste-go paste-photo" id="ed-paste-photo-btn" for="ed-paste-photo">📷 사진으로 채우기</label>
+        <input type="file" id="ed-paste-photo" accept="image/*" hidden>
+        <button type="button" class="paste-go paste-clear" id="ed-paste-clear">초기화</button>
+        <span class="paste-status" id="ed-paste-status"></span>
+      </div>
     </div>
     <div id="ed-from-wrap" style="display:grid;gap:6px;padding:10px;border:1px solid var(--line);border-radius:12px;background:#FAF9F6;font-size:12px;font-weight:700;color:var(--muted)">
       <label style="display:grid;gap:4px">해체(출발지) 주소<input id="ed-from" class="inst-in" style="text-align:left;padding:0 10px"></label>
@@ -1722,9 +1740,15 @@
     </div>
     <div class="sedit-note" id="sd-date-hint"></div>
     <div class="paste-box" id="sd-paste-box">
-      <div class="pb-hd"><span>📋 문자·주소 한 번에 붙여넣기</span><small>자동 분리 · 주소·층수·엘베·규격·날짜·연락처</small></div>
-      <textarea id="sd-paste" class="paste-ta" rows="2" placeholder="고객이 보낸 문자를 통째로 붙여넣으세요 — 주소·층수·엘베·규격·날짜·연락처 자동 분리"></textarea>
-      <button type="button" class="paste-go" id="sd-paste-go">자동 채우기</button>
+      <div class="pb-hd"><span>📋 문자·주소·부스 사진 한 번에 붙여넣기</span><small>자동 분리 · 주소·층수·엘베·부스(제조사·유형·규격·옵션)·날짜·연락처</small></div>
+      <textarea id="sd-paste" class="paste-ta" rows="3" placeholder="고객이 보낸 문자·부스 사진을 통째로 붙여넣으세요 — 주소·층수·엘베·부스 정보(제조사·유형·규격·옵션)·날짜·연락처 자동 분리"></textarea>
+      <div class="paste-acts">
+        <button type="button" class="paste-go" id="sd-paste-go">자동 채우기</button>
+        <label class="paste-go paste-photo" id="sd-paste-photo-btn" for="sd-paste-photo">📷 사진으로 채우기</label>
+        <input type="file" id="sd-paste-photo" accept="image/*" hidden>
+        <button type="button" class="paste-go paste-clear" id="sd-paste-clear">초기화</button>
+        <span class="paste-status" id="sd-paste-status"></span>
+      </div>
     </div>
     <div class="sedit-box from" id="sd-from-wrap">
       <span class="cap">해체 (출발지)</span>
@@ -7371,7 +7395,7 @@ function openContractModal(q){
      · 층수(3층·지하 2층·B1·반지하)·엘리베이터(있음/없음/가능/불가/O/X)
      · 고객명·연락처·부스 유형·규격(mm)·희망 날짜
      ============================================================ */
-  var PM_NAME_STOP = /^(예약|견적|문의|방음부스|방음|부스|이전|이전설치|신규|신규설치|설치|해체|철거|출발|도착|오전|오후|오늘|내일|모레|가능|부탁|감사|감사합니다|안녕|안녕하세요|고객|고객님|상담|연락|주소|날짜|시간|희망|작업|현장|이사|계약|입금|계좌|문자|전화|통화|답장|회신|확인|진행|예정|문제|지역|아파트|빌라|오피스텔|상가|주택|원룸|투룸|층수|엘리베이터|엘베|평수|규격|가격|금액|견적서|계약서|사진|영상|링크|홈페이지|네이버|카톡|여기|저희|우리|제가|그냥|이번|다음|주말|평일|당일|새벽|아침|점심|저녁|밤|서울|경기|인천|부산|대구|대전|광주|울산|세종|제주|강원|충북|충남|전북|전남|경북|경남|김포|부천|일산|고양)$/;
+  var PM_NAME_STOP = /^(예약|견적|문의|방음부스|방음|부스|이전|이전설치|신규|신규설치|설치|해체|철거|출발|도착|오전|오후|오늘|내일|모레|가능|부탁|감사|감사합니다|안녕|안녕하세요|고객|고객님|상담|연락|주소|날짜|시간|희망|작업|현장|이사|계약|입금|계좌|문자|전화|통화|답장|회신|확인|진행|예정|문제|지역|아파트|빌라|오피스텔|상가|주택|원룸|투룸|층수|엘리베이터|엘베|평수|규격|가격|금액|견적서|계약서|사진|영상|링크|홈페이지|네이버|카톡|여기|저희|우리|제가|그냥|이번|다음|주말|평일|당일|새벽|아침|점심|저녁|밤|서울|경기|인천|부산|대구|대전|광주|울산|세종|제주|강원|충북|충남|전북|전남|경북|경남|김포|부천|일산|고양|출발지|도착지|해체지|설치지|기존지|새주소|현재주소|연락처|휴대폰|전화번호|번호|주소지|외부|내부)$/;
   function pmPad(n){ return String(n).padStart(2, "0"); }
   function pmClean(s){ return String(s == null ? "" : s).replace(/\s+/g, " ").trim(); }
   function pmLabelSide(word){
@@ -7380,11 +7404,258 @@ function openContractModal(q){
     if (/^(도착지|도착|설치현장|설치주소|설치지|설치|새집|새주소|가는곳)$/.test(w)) return "to";
     return "";
   }
+  /* ---------- 부스 정보(제조사·유형·규격·옵션) 사전 — 고객 문자 전체에서 자동 분류 ---------- */
+  var PM_BRANDS = ["베오방음","닥터방음","뮤지쿠스","조용한청년들","지이방음","소리박스","세이브존","우드사운드","방음나라","큐브방음","큐브","아지트","피아노방음","어쿠스틱스","하모니방음","사운드프리","드림방음","에이원방음","드림디자인","소리지오","탐소리큐브"];
+  var PM_BRAND_RE_SRC = "(?:베오방음|닥터방음|뮤지쿠스|조용한청년들|지이방음|소리박스|세이브존|우드사운드|방음나라|큐브방음|큐브|아지트|피아노방음|어쿠스틱스|하모니방음|사운드프리|드림방음|에이원방음|드림디자인|소리지오|탐소리큐브)";
+  var PM_BRAND_STOP = /^(?:타사|기타|미상|없음|모름|자사|부스|방음부스|방음|제조사|브랜드|중고|신규|이전|이전설치|신규설치|유형|규격|옵션|기존|현재)$/;
+  var PM_UNIT_SRC = "(?:mm|cm|센티미터|센티|밀리미터|밀리|m)";
+  var PM_NUM_SRC = "(?:\\d{3,4}|\\d{1,2}(?:[.,]\\d{1,3})?)(?!\\d)";
+  var PM_BRAND_EN = [["beosoundproof","베오방음"],["soundfree","사운드프리"],["drsound","닥터방음"],["musicus","뮤지쿠스"],["soundbox","소리박스"],["beo","베오방음"]];
+  function pmBrandEnMatch(spacedLower){
+    var best = null;
+    for (var i = 0; i < PM_BRAND_EN.length; i++){
+      var al = PM_BRAND_EN[i][0];
+      /* 띄어쓰기 변형(SOUND FREE 등)까지 잡고, 앞뒤가 다른 영문자면 제외 */
+      var pat = al.split("").join("\\s*");
+      var rx = new RegExp("(?:^|[^a-z])" + pat + "(?:[^a-z]|$)");
+      var m = rx.exec(spacedLower);
+      if (m && (!best || m.index < best.idx || (m.index === best.idx && al.length > best.len))) best = { ko: PM_BRAND_EN[i][1], idx: m.index, len: al.length };
+    }
+    return best;
+  }
+  function pmNormBrand(v){
+    var s = pmClean(v).replace(/^[,:：\-\/]+|[.,:：\-\/]+$/g, "");
+    if (!s || s.length > 16) return "";
+    var compact = s.replace(/\s+/g, "");
+    var lc = compact.toLowerCase();
+    for (var e = 0; e < PM_BRAND_EN.length; e++){ if (lc === PM_BRAND_EN[e][0]) return PM_BRAND_EN[e][1]; }
+    for (var i = 0; i < PM_BRANDS.length; i++){ if (compact === PM_BRANDS[i]) return PM_BRANDS[i]; }
+    if (PM_BRAND_STOP.test(compact)) return "";
+    if (!/^[가-힣A-Za-z0-9]{2,14}$/.test(compact)) return "";
+    return s;
+  }
+  function pmExtractBrand(text){
+    var t = String(text || "");
+    var lab = t.match(/(?:제조사|브랜드|메이커|제작사)\s*[:：]?\s*([가-힣A-Za-z0-9&.\-]{2,16})/);
+    if (lab){
+      var b = pmNormBrand(lab[1]);
+      if (b) return b;
+    }
+    var compact = t.replace(/\s+/g, "");
+    var best = "", bestIdx = -1;
+    for (var i = 0; i < PM_BRANDS.length; i++){
+      var nm = PM_BRANDS[i], idx = compact.indexOf(nm);
+      if (idx < 0) continue;
+      if (bestIdx < 0 || idx < bestIdx || (idx === bestIdx && nm.length > best.length)){ best = nm; bestIdx = idx; }
+    }
+    var en = pmBrandEnMatch(t.toLowerCase().replace(/\s+/g, " "));
+    if (en && !best) return en.ko;
+    return best;
+  }
+  var PM_TYPE_RULES = [
+    { re: /슈퍼\s?싱글\s?플러스|싱글\s?플러스/, val: "슈퍼싱글 플러스" },
+    { re: /더블\s?프리미어/, val: "더블 프리미어" },
+    { re: /세미\s?더블/, val: "세미더블" },
+    { re: /청력\s?검사\s?실/, val: "청력검사실" },
+    { re: /(?:^|[\s,·\/])1\s?인\s?(?:구조|용|부스)/, val: "슈퍼싱글" },
+    { re: /(?:^|[\s,·\/])2\s?인\s?(?:구조|용|부스)/, val: "더블" },
+    { re: /이중\s?부스|2\s?중\s?부스|이중(?!\s?(?:도어|문|창|유리))|2\s?중(?!\s?(?:도어|문|창))/, val: "이중부스" },
+    { re: /(?:^|[\s,·\/])(?:단층(?:\s?부스)?|1\s?중)(?=$|[\s,·\/])/, val: "단층" },
+    { re: /더블/, val: "더블" },
+    { re: /슈퍼\s?싱글/, val: "슈퍼싱글" },
+    { re: /(?:^|[\s,·\/])미니(?:\s?부스)?(?=$|[\s,·\/])/, val: "미니" },
+    { re: /싱글/, val: "슈퍼싱글" }
+  ];
+  function pmExtractType(text){
+    var t = String(text || "");
+    for (var i = 0; i < PM_TYPE_RULES.length; i++){
+      var m = t.match(PM_TYPE_RULES[i].re);
+      if (m){
+        var raw = pmClean(m[0]).replace(/^[\s,·\/]+|[\s,·\/]+$/g, "");
+        return { type: PM_TYPE_RULES[i].val, raw: raw };
+      }
+    }
+    return { type: "", raw: "" };
+  }
+  function pmExtractOptions(text){
+    var t = String(text || "");
+    var opts = [];
+    function add(v){ if (v && opts.indexOf(v) < 0) opts.push(v); }
+    if (/시스템\s?도어/.test(t)) add("시스템도어");
+    if (/방음\s?도어/.test(t)) add("방음도어");
+    if (/이중\s?도어/.test(t)) add("이중도어");
+    if (/목문/.test(t)) add("목문");
+    if (/시창|유리\s?창/.test(t)) add(/시창/.test(t) ? "시창" : "유리창");
+    var am = t.match(/(?:에어컨|냉방)/);
+    if (am){
+      var win = t.slice(Math.max(0, am.index - 10), am.index + am[0].length + 12);
+      var st = /타공/.test(win) ? "타공" : (/없(?:음|어|습니다|이|고)?/.test(win) ? "없음" : (/설치/.test(win) ? "설치" : ""));
+      add("에어컨" + (st ? " " + st : ""));
+    }
+    if (/LED|조명/i.test(t)) add("LED 조명");
+    if (/콘센트/.test(t)) add("콘센트");
+    if (/(?:환기\s?팬|환풍기)/.test(t)) add("환기팬");
+    if (/라인\s?타공/.test(t)) add("라인타공");
+    if (/바닥\s?방진/.test(t)) add("바닥방진");
+    else if (/방진/.test(t)) add("방진");
+    if (/레일\s?등/.test(t)) add("레일등");
+    return opts;
+  }
+  /* 단위·표기(100 150cm mm m, 2.0, 1,500)를 모두 mm 로 */
+  function pmToMm(numStr, unit){
+    var s = String(numStr == null ? "" : numStr).replace(/\s/g, "");
+    if (!s) return 0;
+    var n;
+    if (/^\d{1,2},\d{3}$/.test(s)) n = Number(s.replace(",", ""));
+    else n = Number(s.replace(",", "."));
+    if (!isFinite(n) || n <= 0) return 0;
+    var u = String(unit || "").toLowerCase();
+    if (u === "cm" || u.indexOf("센티") === 0) n = n * 10;
+    else if (u === "mm" || u.indexOf("밀리") === 0) n = n;
+    else if (u === "m") n = n * 1000;
+    else if (n < 100) n = n * 1000;
+    else if (n < 600) n = n * 10;
+    n = Math.round(n);
+    if (n < 600 || n > 8000) return 0;
+    return n;
+  }
+  /* 전화·날짜·시간·금액은 규격 숫자로 읽지 않는다 */
+  function pmMaskNonDim(text){
+    var s = String(text || "");
+    s = s.replace(/(?:\+?82[\s\-]?)?0?1[016789][\s.\-]?\d{3,4}[\s.\-]?\d{4}/g, " ");
+    s = s.replace(/\d{4}\s*[.\-\/년]\s*\d{1,2}\s*[.\-\/월]\s*\d{1,2}\s*일?/g, " ");
+    s = s.replace(/\d{1,2}\s*월\s*\d{1,2}\s*일/g, " ");
+    s = s.replace(/\d{1,2}\s*:\s*\d{2}/g, " ");
+    s = s.replace(/(?:오전|오후)\s*\d{1,2}\s*시(?:\s*\d{1,2}\s*분)?/g, " ");
+    s = s.replace(/\d[\d,.]*\s*(?:만\s*원|원|%|개|명|회|차)/g, " ");
+    return s;
+  }
+  var PM_AXIS_SRC = "\\s*[\\(（]\\s*[^()（），,]{1,6}\\s*[\\)）]";
+  function pmDropInnerDims(s){
+    var lines = String(s || "").split("\n");
+    var hasOuter = false;
+    for (var i = 0; i < lines.length; i++){ if (/(?:외부|외경|outer)/i.test(lines[i])){ hasOuter = true; break; } }
+    if (!hasOuter) return s;
+    return lines.filter(function(l){ return !/(?:내부|내경|inner)/i.test(l); }).join("\n");
+  }
+  function pmDimPairRegex(){
+    return new RegExp("(" + PM_NUM_SRC + ")(" + PM_AXIS_SRC + ")?\\s*(" + PM_UNIT_SRC + ")?(\\s*[x×X✕*]\\s*|\\s+)(" + PM_NUM_SRC + ")(" + PM_AXIS_SRC + ")?\\s*(" + PM_UNIT_SRC + ")?(?:(?:\\s*[x×X✕*]\\s*)(" + PM_NUM_SRC + ")(" + PM_AXIS_SRC + ")?\\s*(" + PM_UNIT_SRC + ")?)?", "g");
+  }
+  function pmAxisKey(ax){
+    if (!ax) return "";
+    var s = String(ax).toUpperCase();
+    if (/W|가로/.test(s)) return "w";
+    if (/D|세로/.test(s)) return "d";
+    if (/H|높이/.test(s)) return "h";
+    return "";
+  }
+  function pmDimCheck(n1, ax1, u1, sep, n2, ax2, u2, n3, ax3, u3, pre, post){
+    if (!n1 || !n2) return null;
+    if (pre && /[\d.,\-\/]/.test(pre)) return null;
+    if (post && /^\d/.test(post)) return null;
+    if (post && /^\s*(?:층|호|일|월|년|개|명|회|차|%|원|만)/.test(post)) return null;
+    var sepIsX = /[x×X✕*]/.test(sep || "");
+    if (!sepIsX){
+      /* 공백만으로 이어진 숫자는 3~4자리 규격이거나 단위가 있을 때만 (번지+층·전화·금액 오인 방지) */
+      var anyUnit = !!(u1 || u2 || u3);
+      if (!anyUnit && !(/^\d{3,4}$/.test(n1) && /^\d{3,4}$/.test(n2))) return null;
+    }
+    var groupUnit = u1 || u2 || u3 || "";
+    var a = pmToMm(n1, u1 || groupUnit);
+    var b = pmToMm(n2, u2 || groupUnit);
+    var c = n3 ? pmToMm(n3, u3 || groupUnit) : 0;
+    if (!a || !b) return null;
+    var res = { w: 0, d: 0, h: 0 };
+    var toks = [{ v: a, k: pmAxisKey(ax1) }, { v: b, k: pmAxisKey(ax2) }];
+    if (c) toks.push({ v: c, k: pmAxisKey(ax3) });
+    /* (W)/(D)/(H)·(가로)/(세로)/(높이) 축 표시가 있으면 그 축에 맞춰 넣는다 */
+    toks.forEach(function(o){ if (o.k && o.v && !res[o.k]) res[o.k] = o.v; });
+    toks.forEach(function(o){
+      if (!o.v) return;
+      if (o.k && res[o.k] === o.v) return;
+      if (!res.w) res.w = o.v; else if (!res.d) res.d = o.v; else if (!res.h) res.h = o.v;
+    });
+    if (!res.w || !res.d) return null;
+    return { w: res.w, d: res.d, h: res.h || 0 };
+  }
+  function pmExtractSpec(text){
+    var t = String(text || "");
+    var bt = pmExtractType(t);
+    var out = { type: bt.type, typeRaw: bt.raw, brand: pmExtractBrand(t), w: "", d: "", h: "", options: pmExtractOptions(t) };
+    var s0 = pmMaskNonDim(t);
+    /* 외부 사이즈(외경)가 있으면 내부 사이즈(내경)는 규격에서 빼고 외경을 쓴다 */
+    var s = pmDropInnerDims(s0);
+    var mw = s.match(new RegExp("(?:가로|넓이|폭)\\s*[:：]?\\s*(" + PM_NUM_SRC + ")\\s*(" + PM_UNIT_SRC + ")?", "i"));
+    var md = s.match(new RegExp("(?:세로|깊이)\\s*[:：]?\\s*(" + PM_NUM_SRC + ")\\s*(" + PM_UNIT_SRC + ")?", "i"));
+    var mh = s.match(new RegExp("높이\\s*[:：]?\\s*(" + PM_NUM_SRC + ")\\s*(" + PM_UNIT_SRC + ")?", "i"));
+    var w = mw ? pmToMm(mw[1], mw[2] || "") : 0;
+    var d = md ? pmToMm(md[1], md[2] || "") : 0;
+    var h = mh ? pmToMm(mh[1], mh[2] || "") : 0;
+    if (!w || !d || !h){
+      var rx = pmDimPairRegex(), mm;
+      while ((mm = rx.exec(s))){
+        var pre = mm.index > 0 ? s.charAt(mm.index - 1) : "";
+        var post = s.slice(mm.index + mm[0].length);
+        var info = pmDimCheck(mm[1], mm[2], mm[3], mm[4], mm[5], mm[6], mm[7], mm[8], mm[9], mm[10], pre, post);
+        if (info){
+          if (!w) w = info.w;
+          if (!d) d = info.d;
+          if (!h && info.h) h = info.h;
+          if (w && d) break;
+        }
+        if (mm.index === rx.lastIndex) rx.lastIndex++;
+      }
+    }
+    if (w) out.w = String(w);
+    if (d) out.d = String(d);
+    if (h) out.h = String(h);
+    return out;
+  }
+  /* 주소 구간에서 부스 정보·전화·날짜·금액 꼬리를 떼어 낸다 */
+  function pmStripBooth(s){
+    var out = String(s == null ? "" : s);
+    out = out.replace(/(?:^|[\s,;·\/|])(?:(?:기존|현재)\s?)?부스\s?(?:정보|사양|종류|유형|모델)?\s*[:：].*$/i, " ");
+    out = out.replace(/(?:^|[\s,;·\/|])부스\s?(?:정보|사양|종류|유형|모델)\s*.*$/i, " ");
+    out = out.replace(/(?:^|[\s,;·\/|])(?:제조사|브랜드|규격|사이즈|옵션|사양)\s*[:：].*$/i, " ");
+    out = out.replace(/(?:^|[\s,;·\/|])(?:제조사|브랜드|메이커|옵션|사양)\s+\S.*$/i, " ");
+    out = pmDropInnerDims(pmMaskNonDim(out));
+    out = out.replace(/\d{1,2}\s*\/\s*\d{1,2}(?!\d)/g, " ");
+    out = out.replace(pmDimPairRegex(), function(m, n1, ax1, u1, sep, n2, ax2, u2, n3, ax3, u3, off, str){
+      var pre = off > 0 ? str.charAt(off - 1) : "";
+      var post = str.slice(off + m.length);
+      return pmDimCheck(n1, ax1, u1, sep, n2, ax2, u2, n3, ax3, u3, pre, post) ? " " : m;
+    });
+    out = out.replace(new RegExp("(?:가로|세로|높이|외경|내경|넓이|폭|깊이)\\s*[:：]?\\s*" + PM_NUM_SRC + "\\s*" + PM_UNIT_SRC + "?", "gi"), " ");
+    out = out.replace(/(?:외부|내부)\s*(?:사이즈|치수)?/g, " ");
+    out = out.replace(new RegExp(PM_BRAND_RE_SRC, "g"), " ");
+    out = out.replace(/\bsound\s?free\b|\bdr\s?sound\b|\bmusicus\b|\bbeo\b/gi, " ");
+    out = out.replace(/(?:^|[\s,·\/])1\s?인\s?(?:구조|용|부스)|(?:^|[\s,·\/])2\s?인\s?(?:구조|용|부스)/g, " ");
+    out = out.replace(/슈퍼\s?싱글\s?플러스|싱글\s?플러스|더블\s?프리미어|세미\s?더블|청력\s?검사\s?실|이중\s?도어|이중\s?문|이중\s?창|이중\s?부스|이중|2\s?중|단층\s?부스|단층|1\s?중|더블|슈퍼\s?싱글|싱글|미니\s?부스|미니/g, " ");
+    out = out.replace(/시스템\s?도어|방음\s?도어|목문|시창|유리\s?창|에어컨|냉방|타공|환기\s?팬|환풍기|라인\s?타공|바닥\s?방진|방진|레일\s?등|LED\s?조명|콘센트/gi, " ");
+    return pmClean(out);
+  }
+  var PM_PLACE_WORD_STOP = { "혹시":1, "잠시":1, "당시":1, "실시":1, "무시":1, "개시":1, "제시":1, "과시":1, "도시":1, "이동":1, "행동":1, "활동":1, "운동":1, "자동":1, "공동":1, "변동":1, "진동":1, "노동":1, "감동":1, "협동":1, "부동":1, "유동":1, "연구":1, "친구":1, "도구":1, "기구":1, "식구":1, "축구":1, "야구":1, "농구":1, "화면":1, "장면":1, "측면":1, "전면":1, "후면":1, "표면":1, "이면":1, "체면":1, "사면":1, "단면":1, "유리":1, "정리":1, "처리":1, "관리":1, "요리":1, "거리":1, "자리":1, "무리":1, "소리":1, "미리":1, "다리":1, "머리":1, "허리":1, "논리":1, "분리":1, "권리":1 };
+  function pmHasPlaceCue(core){
+    if (/(?:아파트|빌라|오피스텔|상가|주택|원룸|투룸|빌딩|건물|타워|사무실|매장|병원|학교|학원|호텔|모텔|공장|창고|센터|프라자|번지|단지)/.test(core)) return true;
+    if (/(?:지하\s*\d{0,2}\s*층|반지하|(?:^|\s)\d{1,2}\s*층|B\s?\d{1,2}(?=\s|$|[,.])|(?:^|\s)\d{1,4}\s*호(?=\s|$|[,.])|(?:지하\s?\d{1,2}(?=\s|$)))/.test(core)) return true;
+    if (/[가-힣]{1,4}(?:로|길)\s?\d/.test(core)) return true;
+    var m, rx = /([가-힣]{1,4})(시|도|구|군|읍|면|동|리)(?=\s|$|[,.\/·\d])/g;
+    while ((m = rx.exec(core))){
+      if (!PM_PLACE_WORD_STOP[m[1] + m[2]]) return true;
+    }
+    return false;
+  }
   function pmLooksLikePlace(s){
-    var t = String(s || "").trim();
+    var t = pmClean(s);
     if (t.length < 2) return false;
-    if (/\d/.test(t)) return true;
-    return /(시|도|구|군|동|읍|면|로|길|번지|층|아파트|빌라|오피스텔|호)/.test(t);
+    var core = pmStripBooth(t);
+    if (!core || core.length < 2) return false;
+    if (!pmHasPlaceCue(core)) return false;
+    if (!/[가-힣A-Za-z]/.test(core)) return false;
+    if (/(?:\?|？)\s*$/.test(core)
+        && !/(?:아파트|빌라|오피스텔|상가|번지|[가-힣]{1,4}(?:로|길)\s?\d)/.test(core)
+        && !/(?:^|\s)\d{1,2}\s*층/.test(core)) return false;
+    return true;
   }
   /* 줄 맨 앞 라벨: “출발 김포시 …” / “도착: 서울 …” / “전: …” */
   function pmLeadingLabel(s){
@@ -7425,7 +7696,7 @@ function openContractModal(q){
   }
   /* 구간 하나 → { addr, floor, elv } */
   function pmParsePlace(seg){
-    var s = pmClean(seg);
+    var s = pmClean(pmStripBooth(seg));
     var elv = "";
     if (/(?:엘리베이터|엘베|엘레베이터)\s*[:：]?\s*[OXoOxX]\s*\/\s*[OXoOxX]/.test(s)){
       s = s.replace(/(?:엘리베이터|엘베|엘레베이터)\s*[:：]?\s*[OXoOxX]\s*\/\s*[OXoOxX]/, " ");   /* O/X 혼합은 미확인 */
@@ -7452,7 +7723,7 @@ function openContractModal(q){
   function pmExtractPlaces(text){
     var out = { from: null, to: null };
     var lines = text.split("\n").map(function(l){ return l.trim(); }).filter(Boolean);
-    /* 1) 화살표 — 화살표가 있는 줄 */
+    /* 1) 화살표 — 화살표가 있는 줄 (같은 줄에 섞인 부스 정보·날짜·연락처는 떼어 낸다) */
     var arrowLine = null;
     for (var i = 0; i < lines.length; i++){ if (lines[i].indexOf("→") >= 0){ arrowLine = lines[i]; break; } }
     if (arrowLine){
@@ -7463,6 +7734,7 @@ function openContractModal(q){
       if (rLab) R = rLab.text;
       var f = L, t = R;
       if ((lLab && lLab.side === "to") || (rLab && rLab.side === "from")){ f = R; t = L; }
+      f = pmStripBooth(f); t = pmStripBooth(t);
       if (f && pmLooksLikePlace(f)) out.from = pmParsePlace(f);
       if (t && pmLooksLikePlace(t)) out.to = pmParsePlace(t);
       return out;
@@ -7475,6 +7747,7 @@ function openContractModal(q){
       var eR = em[2].trim().replace(/\s*으로\s*$/, "").replace(/([동읍면리가호층])로\s*$/, "$1").replace(/\s*까지\s*$/, "").trim();
       var a1 = pmLeadingLabel(eL); if (a1) eL = a1.text;
       var a2 = pmLeadingLabel(eR); if (a2) eR = a2.text;
+      eL = pmStripBooth(eL); eR = pmStripBooth(eR);
       if (pmLooksLikePlace(eL) && pmLooksLikePlace(eR)){
         out.from = pmParsePlace(eL); out.to = pmParsePlace(eR); return out;
       }
@@ -7483,17 +7756,24 @@ function openContractModal(q){
     var fromParts = [], toParts = [], unknown = [];
     lines.forEach(function(line){
       var lab = pmLeadingLabel(line);
-      if (lab){ (lab.side === "to" ? toParts : fromParts).push(lab.text); return; }
+      if (lab){
+        var lt = pmStripBooth(lab.text);
+        if (lt && pmLooksLikePlace(lt)) (lab.side === "to" ? toParts : fromParts).push(lt);
+        return;
+      }
       var segs = pmInlineSplit(line);
       if (segs && segs.length){
-        segs.forEach(function(sg){ if (pmLooksLikePlace(sg.text)) (sg.side === "to" ? toParts : fromParts).push(sg.text); });
+        segs.forEach(function(sg){
+          var st = pmStripBooth(sg.text);
+          if (st && pmLooksLikePlace(st)) (sg.side === "to" ? toParts : fromParts).push(st);
+        });
         return;
       }
       unknown.push(line);
     });
     var fTxt = fromParts.join(" ").trim(), tTxt = toParts.join(" ").trim();
     if (fTxt || tTxt){
-      var uq = unknown.filter(pmLooksLikePlace);
+      var uq = unknown.map(pmStripBooth).filter(function(x){ return x && pmLooksLikePlace(x); });
       if (!fTxt && uq.length) fTxt = uq.shift();
       if (!tTxt && uq.length) tTxt = uq.shift();
       if (fTxt) out.from = pmParsePlace(fTxt);
@@ -7505,7 +7785,7 @@ function openContractModal(q){
     lines.forEach(function(line){
       line.split(/\s*[\/|]\s*/).forEach(function(x){ if (pmClean(x)) chunks.push(x.trim()); });
     });
-    var pc = chunks.filter(pmLooksLikePlace);
+    var pc = chunks.filter(function(x){ return pmLooksLikePlace(x); });
     if (pc.length >= 2){ out.from = pmParsePlace(pc[0]); out.to = pmParsePlace(pc[1]); }
     else if (pc.length === 1){ out.to = pmParsePlace(pc[0]); }
     return out;
@@ -7524,8 +7804,8 @@ function openContractModal(q){
       /(?:저는|제\s?이름은|제\s?성함은)\s*([가-힣]{2,5})/,
       /([가-힣]{2,5})\s*(?:이라고|라고)\s*(?:합니다|해요|해|요)/,
       /([가-힣]{2,5})\s*(?:입니다|이에요|예요|인데요|이고요)/,
-      /(?:^|\n)\s*([가-힣]{2,5})\s*[/,·|\s]\s*(?:\+?82[\s-]?)?0?1[016789][\s.\-]?\d{3,4}/,
-      /(?:^|\n)\s*([가-힣]{2,4})\s+(?=[^\n]*0?1[016789][\s.\-]?\d{3,4}[\s.\-]?\d{4})/,
+      /(?:^|[\n\/|·,])\s*([가-힣]{2,5})\s*[/,·|\s]\s*(?:\+?82[\s-]?)?0?1[016789][\s.\-]?\d{3,4}/,
+      /(?:^|[\n\/|·,])\s*([가-힣]{2,4})\s+(?=[^\n]*0?1[016789][\s.\-]?\d{3,4}[\s.\-]?\d{4})/,
       /* 번호 뒤에 붙는 이름 — “010-1234-5678 박영희” (문자에서 흔한 순서) */
       /(?:\+?82[\s-]?)?0?1[016789][\s.\-]?\d{3,4}[\s.\-]?\d{4}\s*[/,·|]?\s*([가-힣]{2,4})(?=[\s,.\n]|$)/,
       /([가-힣]{2,5})\s*(?:고객님|님)(?=[\s,.]|$)/
@@ -7581,65 +7861,132 @@ function openContractModal(q){
     if (!yearFixed && dt.getTime() < today.getTime()) dt = new Date(y + 1, mo - 1, d);
     return dt.getFullYear() + "-" + pmPad(dt.getMonth() + 1) + "-" + pmPad(dt.getDate());
   }
-  function pmMm(v){
-    var s = String(v).trim(), n;
-    if (/^\d{1,2},\d{3}$/.test(s)) n = Number(s.replace(",", ""));
-    else n = Number(s.replace(",", "."));
-    if (!isFinite(n)) return 0;
-    if (n < 100) n = n * 1000;
-    n = Math.round(n);
-    if (n < 600 || n > 8000) return 0;
-    return n;
-  }
-  function pmExtractSpec(text){
-    var out = { type: "", w: "", d: "", h: "" };
-    if (/슈퍼\s?싱글\s?플러스|싱글\s?플러스/.test(text)) out.type = "슈퍼싱글 플러스";
-    else if (/더블\s?프리미어/.test(text)) out.type = "더블 프리미어";
-    else if (/더블/.test(text)) out.type = "더블";
-    else if (/슈퍼\s?싱글/.test(text)) out.type = "슈퍼싱글";
-    else if (/싱글/.test(text)) out.type = "슈퍼싱글";
-    var mw = text.match(/가로\s*[:：]?\s*(\d[\d,.]{1,5})\s*(?:mm|밀리미터?)?/i);
-    var md = text.match(/세로\s*[:：]?\s*(\d[\d,.]{1,5})\s*(?:mm|밀리미터?)?/i);
-    var mh = text.match(/높이\s*[:：]?\s*(\d[\d,.]{1,5})\s*(?:mm|밀리미터?)?/i);
-    var w = mw ? pmMm(mw[1]) : 0, d = md ? pmMm(md[1]) : 0, h = mh ? pmMm(mh[1]) : 0;
-    if (!w || !d){
-      var rx = /(\d{1,2}(?:[.,]\d{1,3})?|\d{3,4})\s*(?:mm|밀리미터?)?\s*[x×X✕*]\s*(\d{1,2}(?:[.,]\d{1,3})?|\d{3,4})\s*(?:mm|밀리미터?)?(?:\s*[x×X✕*]\s*(\d{1,2}(?:[.,]\d{1,3})?|\d{3,4})\s*(?:mm|밀리미터?)?)?/g, mm;
-      while ((mm = rx.exec(text))){
-        var ta = mm.index > 0 ? text.charAt(mm.index - 1) : "";
-        if (/\d/.test(ta)) continue;
-        var a = pmMm(mm[1]), b = pmMm(mm[2]), c = mm[3] ? pmMm(mm[3]) : 0;
-        if (a && b){ w = a; d = b; h = c || h; break; }
-      }
-    }
-    if (w) out.w = String(w);
-    if (d) out.d = String(d);
-    if (h) out.h = String(h);
-    return out;
-  }
   function pmParseAll(raw){
     var text = String(raw == null ? "" : raw).replace(/\r/g, "\n").replace(/\t/g, " ").trim();
-    var out = { from: null, to: null, name: "", phone: "", date: "", type: "", w: "", d: "", h: "" };
+    var out = { from: null, to: null, name: "", phone: "", phones: [], date: "", type: "", typeRaw: "", brand: "", w: "", d: "", h: "", options: [] };
     if (!text) return out;
     text = text.split("\n").map(function(l){ return l.replace(/^\s*(?:[-•*●▶▸>]+)\s*/, "").trim(); })
                .filter(Boolean).join("\n");
     text = text.replace(/[➔➡⟶➜➤➣►]/g, "→").replace(/(?:->|=>|~>|—>|–>|⇒)/g, "→");
-    var ph = text.match(/(?:\+?82[\s\-]?)?(0?1[016789])[\s.\-]?(\d{3,4})[\s.\-]?(\d{4})(?!\d)/);
-    if (ph) out.phone = pmFormatPhone(ph[1], ph[2], ph[3]);
+    var prx = /(?:\+?82[\s\-]?)?(0?1[016789])[\s.\-]?(\d{3,4})[\s.\-]?(\d{4})(?!\d)/g, pm2;
+    while ((pm2 = prx.exec(text))){
+      if (pm2.index > 0 && /\d/.test(text.charAt(pm2.index - 1))) continue;
+      var fph = pmFormatPhone(pm2[1], pm2[2], pm2[3]);
+      if (out.phones.indexOf(fph) < 0) out.phones.push(fph);
+      if (pm2.index === prx.lastIndex) prx.lastIndex++;
+    }
+    if (out.phones.length) out.phone = out.phones[0];
     out.name = pmExtractName(text);
     out.date = pmExtractDate(text);
     var sp = pmExtractSpec(text);
-    out.type = sp.type; out.w = sp.w; out.d = sp.d; out.h = sp.h;
+    out.type = sp.type; out.typeRaw = sp.typeRaw;
+    out.brand = sp.brand || pmExtractBrand(text);
+    out.w = sp.w; out.d = sp.d; out.h = sp.h;
+    out.options = sp.options || [];
     var pl = pmExtractPlaces(text);
     out.from = pl.from; out.to = pl.to;
     return out;
   }
+  /* 부스 요약 한 줄 — “닥터방음 더블 2000×2,000mm (시스템도어 · 시창 · 에어컨 타공)” */
+  function pmBoothSummary(r){
+    if (!r) return "";
+    var head = [];
+    if (r.brand) head.push(r.brand);
+    var t = r.type || "";
+    if (t && r.typeRaw && r.typeRaw.replace(/\s+/g, "") !== t.replace(/\s+/g, "")) t = t + "(" + r.typeRaw + ")";
+    if (t) head.push(t);
+    if (r.w && r.d) head.push(Number(r.w).toLocaleString("ko-KR") + "×" + Number(r.d).toLocaleString("ko-KR") + (r.h ? "×" + Number(r.h).toLocaleString("ko-KR") : "") + "mm");
+    var s = head.join(" ").trim();
+    if (r.options && r.options.length) s += (s ? " " : "") + "(" + r.options.join(" · ") + ")";
+    return s.trim();
+  }
+  /* 기존 부스 줄이 있으면 더 풍부한 쪽으로 갱신하되, 기존에만 있던 항목(사용자가 덧붙인 말 포함)은 괄호로 보존 */
+  function pmMergeBoothText(curLine, newLine, prefix){
+    var body = function(x){ return String(x || "").replace(new RegExp("^" + prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*"), "").trim(); };
+    var curBody = body(curLine), newBody = body(newLine);
+    if (curBody === newBody) return curLine;
+    var tok = function(s){ return s.replace(/[(),·\/]/g, " ").split(/\s+/).filter(Boolean); };
+    var nt = tok(newBody), ct = tok(curBody);
+    var missing = ct.filter(function(x){ return nt.indexOf(x) < 0; });
+    if (!missing.length) return newLine;
+    if (!newBody) return curLine;
+    return prefix + " " + newBody + " (" + missing.join(" ") + ")";
+  }
+  function pmSetMemoLine(elId, prefix, line){
+    var el = document.getElementById(elId);
+    if (!el) return false;
+    var v = String(el.value || "");
+    var idx = v.indexOf(prefix);
+    if (idx >= 0){
+      var nl = v.indexOf("\n", idx), nl2 = v.indexOf(" / ", idx);
+      var end = nl >= 0 ? nl : v.length;
+      if (nl2 >= 0 && nl2 < end) end = nl2;
+      var cur = v.slice(idx, end).trim();
+      var merged = /^부스/.test(prefix) ? pmMergeBoothText(cur, line, prefix) : line;
+      if (merged === cur) return false;
+      el.value = v.slice(0, idx) + merged + v.slice(end);
+      return true;
+    }
+    el.value = (v ? v.replace(/\s+$/, "") + "\n" : "") + line;
+    return true;
+  }
+  function pmApplyBoothToNote(kind, r){
+    var added = [];
+    var summary = pmBoothSummary(r);
+    var p2 = (r.phones && r.phones.length > 1) ? r.phones[1] : "";
+    if (kind === "ext"){
+      var memo = document.getElementById("ext-memo");
+      if (!memo) return added;
+      if (summary){
+        var line = "부스: " + summary;
+        var mv = String(memo.value || "");
+        var rxB = /부스\s*[:：][^\n]*/;
+        if (rxB.test(mv)){
+          var cur = mv.match(rxB)[0].trim();
+          var merged = pmMergeBoothText(cur, line, "부스:");
+          if (merged !== cur){ memo.value = mv.replace(rxB, merged); added.push("부스 정보(메모)"); }
+        } else {
+          memo.value = (mv ? mv.replace(/\s+$/, "") + " / " : "") + line;
+          added.push("부스 정보(메모)");
+        }
+      }
+      if (p2){
+        var mv2 = String(memo.value || "");
+        var rxP = /도착지\s?연락처\s*[:：][^\/\n]*/;
+        var line2 = "도착지 연락처: " + p2;
+        if (rxP.test(mv2)){
+          var cur2 = mv2.match(rxP)[0].trim();
+          if (cur2 !== line2){ memo.value = mv2.replace(rxP, line2); added.push("도착지 연락처(메모)"); }
+        } else {
+          memo.value = (mv2 ? mv2.replace(/\s+$/, "") + " / " : "") + line2;
+          added.push("도착지 연락처(메모)");
+        }
+      }
+      return added;
+    }
+    if (kind === "ed"){
+      /* 제조사·유형·규격은 칸이 따로 있어 옵션·원문 유형만 메모에 */
+      var tDiff = !!(r.type && r.typeRaw && r.typeRaw.replace(/\s+/g, "") !== r.type.replace(/\s+/g, ""));
+      if (tDiff && pmSetMemoLine("ed-note", "부스 유형:", "부스 유형: " + r.type + "(" + r.typeRaw + ")")) added.push("부스 유형(메모)");
+      if (r.options && r.options.length && pmSetMemoLine("ed-note", "부스 옵션:", "부스 옵션: " + r.options.join(" · "))) added.push("부스 옵션(메모)");
+      if (p2 && pmSetMemoLine("ed-note", "도착지 연락처:", "도착지 연락처: " + p2)) added.push("도착지 연락처(메모)");
+      return added;
+    }
+    if (kind === "sd"){
+      /* 일정 수정 모달에는 규격 칸이 없어 부스 요약 전체를 메모에 남긴다 */
+      if (summary && pmSetMemoLine("sd-note", "부스:", "부스: " + summary)) added.push("부스 정보(메모)");
+      if (p2 && pmSetMemoLine("sd-note", "도착지 연락처:", "도착지 연락처: " + p2)) added.push("도착지 연락처(메모)");
+      return added;
+    }
+    return added;
+  }
   var PASTE_CFG = {
     ed: { paste: "ed-paste", fromWrap: "ed-from-wrap", from: "ed-from", fromFloor: "ed-ffl", fromElv: "ed-fel",
           to: "ed-to", toFloor: "ed-tfl", toElv: "ed-tel",
-          name: "ed-name", phone: "ed-phone", type: "ed-type", w: "ed-w", d: "ed-d", h: "ed-h" },
+          name: "ed-name", phone: "ed-phone", type: "ed-type", brand: "ed-brand", w: "ed-w", d: "ed-d", h: "ed-h" },
     sd: { paste: "sd-paste", fromWrap: "sd-from-wrap", from: "sd-from", fromFloor: "sd-ffl", fromElv: "sd-fel",
           to: "sd-to", toFloor: "sd-tfl", toElv: "sd-tel",
-          name: "sd-name", phone: "sd-phone", type: "sd-type", date: "sd-date" },
+          name: "sd-name", phone: "sd-phone", type: "sd-type", brand: "sd-brand", date: "sd-date" },
     ext:{ paste: "ext-paste", from: "ext-from", fromFloor: "ext-ffl", to: "ext-to", toFloor: "ext-tfl",
           name: "ext-name", phone: "ext-phone", date: "ext-date", memo: "ext-memo", extElv: true, extMemoSpec: true }
   };
@@ -7647,6 +7994,7 @@ function openContractModal(q){
     if (!id || v == null || v === "") return false;
     var el = document.getElementById(id);
     if (!el) return false;
+    if (String(el.value) === String(v)) return false;
     el.value = v;
     return true;
   }
@@ -7654,6 +8002,7 @@ function openContractModal(q){
     if (!id || !v) return false;
     var el = document.getElementById(id);
     if (!el) return false;
+    if (el.value === v) return false;
     el.value = v;
     return el.value === v;
   }
@@ -7678,21 +8027,15 @@ function openContractModal(q){
     if (r.phone && pmSetVal(cfg.phone, r.phone)) filled.push("연락처");
     if (r.date && cfg.date && pmSetVal(cfg.date, r.date)) filled.push("희망일 " + r.date.slice(5).replace("-", "/"));
     if (r.type && cfg.type && pmSetVal(cfg.type, r.type)) filled.push("부스 유형");
-    var dim = (r.w && r.d) ? Number(r.w).toLocaleString("ko-KR") + "×" + Number(r.d).toLocaleString("ko-KR") + (r.h ? "×" + Number(r.h).toLocaleString("ko-KR") : "") + "mm" : "";
-    if (cfg.w && r.w && r.d){
+    if (r.brand && cfg.brand && pmSetVal(cfg.brand, r.brand)) filled.push("제조사");
+    if (cfg.w && cfg.d && r.w && r.d){
       if (pmSetVal(cfg.w, r.w)) filled.push("규격");
-      pmSetVal(cfg.d, r.d);
+      if (pmSetVal(cfg.d, r.d)) filled.push("규격");
       if (r.h) pmSetVal(cfg.h, r.h);
     }
-    if (cfg.extMemoSpec && (r.type || dim)){
-      var memoEl = document.getElementById(cfg.memo);
-      if (memoEl){
-        var specTxt = "부스: " + [r.type, dim].filter(Boolean).join(" · ");
-        if (memoEl.value.indexOf(specTxt) < 0){
-          memoEl.value = (memoEl.value ? memoEl.value.replace(/\s+$/, "") + " / " : "") + specTxt;
-          filled.push("규격(메모)");
-        }
-      }
+    if (kind === "ext" || kind === "sd" || kind === "ed"){
+      var memoAdded = pmApplyBoothToNote(kind, r);
+      if (memoAdded.length) filled = filled.concat(memoAdded);
     }
     var fromVisible = true;
     if (cfg.fromWrap){
@@ -7702,19 +8045,21 @@ function openContractModal(q){
     if (r.from && fromVisible){
       if (r.from.addr && pmSetVal(cfg.from, r.from.addr)) filled.push("해체지");
       if (r.from.floor && pmSetVal(cfg.fromFloor, r.from.floor)) filled.push("해체지 층수");
-      if (r.from.elv && cfg.extElv){ EXT_ELV.from = r.from.elv; filled.push("해체지 엘베"); }
+      if (r.from.elv && cfg.extElv){ if (EXT_ELV.from !== r.from.elv){ EXT_ELV.from = r.from.elv; filled.push("해체지 엘베"); } }
       else if (r.from.elv && pmSetSel(cfg.fromElv, r.from.elv)) filled.push("출발 엘베");
     }
     if (r.to){
       if (r.to.addr && pmSetVal(cfg.to, r.to.addr)) filled.push("설치지");
       if (r.to.floor && pmSetVal(cfg.toFloor, r.to.floor)) filled.push("설치지 층수");
-      if (r.to.elv && cfg.extElv){ EXT_ELV.to = r.to.elv; filled.push("설치지 엘베"); }
+      if (r.to.elv && cfg.extElv){ if (EXT_ELV.to !== r.to.elv){ EXT_ELV.to = r.to.elv; filled.push("설치지 엘베"); } }
       else if (r.to.elv && pmSetSel(cfg.toElv, r.to.elv)) filled.push("설치 엘베");
     }
     if (cfg.extElv){
-      /* 주소가 두 곳이면 구분을 ‘이전설치’로 자동 분류 — 신규로 열어 둔 채 붙여넣어도 바로 맞춘다 */
+      /* 주소가 두 곳이면 구분을 ‘이전설치’로 자동 분류 — 신규로 열어 둔 채 붙여넣어도 바로 맞춘다
+         주소가 한 곳이어도 문자에 ‘이전설치·해체 후·옮겨’가 있으면 이전으로 분류 */
       var kSel2 = document.getElementById("ext-kind");
-      if (kSel2 && r.from && r.to && kSel2.value === "신규"){ kSel2.value = "이전"; filled.push("이전설치로 분류"); }
+      var wantsMove = !!(r.from && r.to) || /이전\s?설치|이전\s?이사|이사\s?문의|해체\s?(?:후|해서|하고)|철거\s?(?:후|하고)|옮(?:겨|기)/.test(raw);
+      if (kSel2 && wantsMove && kSel2.value === "신규"){ kSel2.value = "이전"; filled.push("이전설치로 분류"); }
       /* 주소가 한 곳뿐인데 구분이 신규면 설치지 칸으로 옮긴다(해체지 칸을 비운다) */
       var fEl = document.getElementById(cfg.from), tEl = document.getElementById(cfg.to);
       if (fEl && tEl && fEl.value && !tEl.value && extKindNow() === "신규"){
@@ -7726,6 +8071,159 @@ function openContractModal(q){
     if (!filled.length){ toast("자동으로 채울 주소·규격·날짜·연락처를 찾지 못했습니다"); return; }
     toast("📋 자동 입력 완료 — " + filled.join(" · "));
   }
+  /* ---------- 📷 부스 정보·사양표 사진 OCR (Tesseract.js v5 · 지연 로드 · 비용 0원) ---------- */
+  var PM_OCR_SRC = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+  var PM_OCR_LOADING = null;
+  function pmLoadOcr(){
+    if (window.Tesseract) return Promise.resolve(window.Tesseract);
+    if (PM_OCR_LOADING) return PM_OCR_LOADING;
+    PM_OCR_LOADING = new Promise(function(resolve, reject){
+      var sc = document.createElement("script");
+      sc.src = PM_OCR_SRC; sc.async = true;
+      sc.onload = function(){
+        if (window.Tesseract) resolve(window.Tesseract);
+        else { PM_OCR_LOADING = null; reject(new Error("사진 글씨 인식 모듈을 불러오지 못했습니다 — 문자를 직접 붙여넣어 주세요")); }
+      };
+      sc.onerror = function(){
+        PM_OCR_LOADING = null;
+        reject(new Error("사진 글씨 인식 모듈(CDN)에 연결하지 못했습니다 — 인터넷 연결을 확인하거나 문자를 직접 붙여넣어 주세요"));
+      };
+      document.head.appendChild(sc);
+    });
+    return PM_OCR_LOADING;
+  }
+  var PM_OCR_WORKER = null;
+  function pmOcrWorker(T){
+    if (PM_OCR_WORKER) return PM_OCR_WORKER;
+    /* 사양표·캡처처럼 한 덩어리 글은 psm 6(단일 블록)이 한글 인식률이 가장 좋다 — 실사진 검증 */
+    PM_OCR_WORKER = T.createWorker("kor+eng", 1).then(function(w){
+      return w.setParameters({ tessedit_pageseg_mode: "6" }).then(function(){ return w; });
+    }).catch(function(e){ PM_OCR_WORKER = null; throw e; });
+    return PM_OCR_WORKER;
+  }
+  function pmOcrPreprocess(file){
+    return new Promise(function(resolve, reject){
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function(){
+        try {
+          /* 작은 카톡 캡처는 3배 업스케일 (실사진 검증: 664px→1992px에서 한글 인식률이 가장 좋음) */
+          var nw = img.naturalWidth || 800, nh = img.naturalHeight || 800;
+          var scale = nw < 800 ? 3 : (nw < 1400 ? 2 : 1.5);
+          if (nw * scale > 2600) scale = 2600 / nw;
+          var w = Math.max(1, Math.round(nw * scale)), h = Math.max(1, Math.round(nh * scale));
+          var cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+          var ctx = cv.getContext("2d");
+          if (scale > 1.05 && w * h <= 12000000){
+            /* Lanczos-3 업스케일 + 자동 명암 보정 — 기본 캔버스 스케일보다 한글 인식률이 높다(실사진 검증) */
+            var c0 = document.createElement("canvas"); c0.width = nw; c0.height = nh;
+            var x0 = c0.getContext("2d"); x0.drawImage(img, 0, 0);
+            var sd = x0.getImageData(0, 0, nw, nh).data;
+            var g = new Float32Array(nw * nh), lo = 255, hi = 0, i, j;
+            for (i = 0, j = 0; i < sd.length; i += 4, j++){
+              var v0 = 0.299 * sd[i] + 0.587 * sd[i + 1] + 0.114 * sd[i + 2];
+              g[j] = v0; if (v0 < lo) lo = v0; if (v0 > hi) hi = v0;
+            }
+            if (hi - lo < 40){ lo = 0; hi = 255; }
+            var span0 = (hi - lo) || 1;
+            for (j = 0; j < g.length; j++){ var vv = (g[j] - lo) * 255 / span0; g[j] = vv < 0 ? 0 : (vv > 255 ? 255 : vv); }
+            var lanc = function(x, a){ if (x === 0) return 1; var px = Math.PI * x; return (Math.sin(px) / px) * (Math.sin(px / a) / (px / a)); };
+            var A = 3, K = 2 * A, sxRatio = nw / w, syRatio = nh / h;
+            var tmp = new Float32Array(w * nh), ws = new Float64Array(K);
+            var x, y, k, acc, ix, iy, sum, dd;
+            for (x = 0; x < w; x++){
+              var sx = (x + 0.5) * sxRatio - 0.5; ix = Math.floor(sx); sum = 0;
+              for (k = 0; k < K; k++){ dd = (ix + k - A + 1) - sx; ws[k] = lanc(dd, A); sum += ws[k]; }
+              for (k = 0; k < K; k++) ws[k] /= sum;
+              for (y = 0; y < nh; y++){
+                acc = 0;
+                for (k = 0; k < K; k++){ var xk = ix + k - A + 1; if (xk < 0) xk = 0; else if (xk >= nw) xk = nw - 1; acc += g[y * nw + xk] * ws[k]; }
+                tmp[y * w + x] = acc < 0 ? 0 : (acc > 255 ? 255 : acc);
+              }
+            }
+            var out = new Uint8ClampedArray(w * h * 4);
+            for (y = 0; y < h; y++){
+              var sy = (y + 0.5) * syRatio - 0.5; iy = Math.floor(sy); sum = 0;
+              for (k = 0; k < K; k++){ dd = (iy + k - A + 1) - sy; ws[k] = lanc(dd, A); sum += ws[k]; }
+              for (k = 0; k < K; k++) ws[k] /= sum;
+              for (x = 0; x < w; x++){
+                acc = 0;
+                for (k = 0; k < K; k++){ var yk = iy + k - A + 1; if (yk < 0) yk = 0; else if (yk >= nh) yk = nh - 1; acc += tmp[yk * w + x] * ws[k]; }
+                var v = acc < 0 ? 0 : (acc > 255 ? 255 : acc), o = (y * w + x) * 4;
+                out[o] = out[o + 1] = out[o + 2] = v; out[o + 3] = 255;
+              }
+            }
+            ctx.putImageData(new ImageData(out, w, h), 0, 0);
+          } else {
+            ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+            ctx.drawImage(img, 0, 0, w, h);
+            var id = ctx.getImageData(0, 0, w, h), d = id.data, i2;
+            var hist = new Array(256);
+            for (i2 = 0; i2 < 256; i2++) hist[i2] = 0;
+            for (i2 = 0; i2 < d.length; i2 += 4){
+              var g0 = Math.round(0.299 * d[i2] + 0.587 * d[i2 + 1] + 0.114 * d[i2 + 2]);
+              if (g0 < 0) g0 = 0; else if (g0 > 255) g0 = 255;
+              hist[g0]++;
+            }
+            var lo2 = 0, hi2 = 255;
+            for (i2 = 0; i2 < 256; i2++){ if (hist[i2] > 0){ lo2 = i2; break; } }
+            for (i2 = 255; i2 >= 0; i2--){ if (hist[i2] > 0){ hi2 = i2; break; } }
+            if (hi2 - lo2 < 40){ lo2 = 0; hi2 = 255; }
+            var span = (hi2 - lo2) || 1;
+            for (i2 = 0; i2 < d.length; i2 += 4){
+              var gg = 0.299 * d[i2] + 0.587 * d[i2 + 1] + 0.114 * d[i2 + 2];
+              gg = (gg - lo2) * 255 / span;
+              if (gg < 0) gg = 0; else if (gg > 255) gg = 255;
+              d[i2] = gg; d[i2 + 1] = gg; d[i2 + 2] = gg;
+            }
+            ctx.putImageData(id, 0, 0);
+          }
+          URL.revokeObjectURL(url);
+          resolve(cv);
+        } catch (e){ URL.revokeObjectURL(url); reject(e); }
+      };
+      img.onerror = function(){ URL.revokeObjectURL(url); reject(new Error("이미지를 읽지 못했습니다 — 다른 사진으로 다시 시도해 주세요")); };
+      img.src = url;
+    });
+  }
+  var PM_OCR_RUNNING = {};
+  function pmOcrIntoModal(kind, file){
+    var cfg = PASTE_CFG[kind];
+    if (!cfg || !file) return;
+    if (!/^image\//.test(file.type || "")){ toast("이미지 파일만 읽을 수 있습니다"); return; }
+    if (PM_OCR_RUNNING[kind]) return;
+    PM_OCR_RUNNING[kind] = true;
+    var btn = document.getElementById(cfg.paste + "-photo-btn");
+    var st = document.getElementById(cfg.paste + "-status");
+    var ta = document.getElementById(cfg.paste);
+    function busy(on, msg){
+      if (btn) btn.classList.toggle("busy", !!on);
+      if (st) st.textContent = msg || "";
+    }
+    busy(true, "📷 사진 글씨 읽는 중…");
+    pmOcrPreprocess(file).then(function(cv){
+      busy(true, "📷 사진 글씨 읽는 중… (인식 모듈 준비)");
+      return pmLoadOcr().then(function(T){
+        return pmOcrWorker(T).then(function(w){ return w.recognize(cv); }).then(function(res){ return res && res.data ? res.data.text : ""; });
+      });
+    }).then(function(txt){
+      var s = String(txt || "").replace(/\r/g, "\n").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+      PM_OCR_RUNNING[kind] = false;
+      if (!s){ busy(false, ""); toast("사진에서 글씨를 찾지 못했습니다 — 더 선명한 사진으로 다시 시도해 주세요"); return; }
+      /* 글과 사진(여러 장)을 함께 보내는 경우 — 기존 글은 지우지 않고 줄바꿈으로 이어 붙인다 */
+      if (ta){
+        var prev = String(ta.value || "").replace(/\s+$/, "");
+        ta.value = prev ? (prev + "\n" + s) : s;
+      }
+      busy(false, "📷 사진에서 글씨를 읽었습니다 — 아래 내용을 확인하세요");
+      pmApplyToModal(kind);
+    }).catch(function(err){
+      PM_OCR_RUNNING[kind] = false;
+      PM_OCR_WORKER = null;
+      busy(false, "📷 사진 글씨 인식 실패");
+      toast((err && err.message) || "사진 글씨를 읽지 못했습니다 — 문자를 직접 붙여넣어 주세요");
+    });
+  }
   function bindPasteParsers(){
     ["ed", "sd", "ext"].forEach(function(k){
       var cfg = PASTE_CFG[k];
@@ -7733,12 +8231,35 @@ function openContractModal(q){
       var btn = document.getElementById(cfg.paste + "-go");
       if (!ta || !btn) return;
       btn.addEventListener("click", function(){ pmApplyToModal(k); });
-      ta.addEventListener("paste", function(){
+      ta.addEventListener("paste", function(e){
+        var items = e.clipboardData && e.clipboardData.items ? e.clipboardData.items : [];
+        for (var i = 0; i < items.length; i++){
+          if (items[i].type && items[i].type.indexOf("image/") === 0){
+            var f = items[i].getAsFile && items[i].getAsFile();
+            if (f){ e.preventDefault(); pmOcrIntoModal(k, f); return; }
+          }
+        }
         setTimeout(function(){ if (String(ta.value || "").trim()) pmApplyToModal(k); }, 30);
       });
+      var photo = document.getElementById(cfg.paste + "-photo");
+      if (photo){
+        photo.addEventListener("change", function(){
+          var f = photo.files && photo.files[0];
+          if (f) pmOcrIntoModal(k, f);
+          photo.value = "";
+        });
+      }
+      var clr = document.getElementById(cfg.paste + "-clear");
+      if (clr){
+        clr.addEventListener("click", function(){
+          ta.value = "";
+          var st = document.getElementById(cfg.paste + "-status");
+          if (st) st.textContent = "";
+          try { ta.focus(); } catch (e){}
+        });
+      }
     });
   }
-
   var lb = document.getElementById("lb"), lbImg = document.getElementById("lb-img"), lbCount = document.getElementById("lb-count");
   function openLb(photos, idx){
     state.lbPhotos = photos; state.lbIdx = Math.max(0, Math.min(idx, photos.length - 1));
