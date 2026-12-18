@@ -48,7 +48,9 @@ SCRIPT_RE = re.compile(
 )
 
 # Search Console 경고를 만드는 Product/Offer 계열 — 있으면 실패
-FORBIDDEN_TYPES = {"Product", "Offer", "AggregateOffer", "OfferCatalog"}
+FORBIDDEN_TYPES = {
+    "Product", "ProductGroup", "Offer", "AggregateOffer", "OfferCatalog",
+}
 FORBIDDEN_KEYS = {
     "offers",
     "price",
@@ -57,6 +59,15 @@ FORBIDDEN_KEYS = {
     "lowPrice",
     "highPrice",
     "hasOfferCatalog",
+    # 2026-12-10 GSC 비심각(권장) 경고 계열 — 다시 들어오면 잡는다 (2026-12-19)
+    "aggregateRating",
+    "review",
+    "shippingDetails",
+    "hasMerchantReturnPolicy",
+    "priceValidUntil",
+    "itemCondition",
+    "availability",
+    "hasShippingService",
 }
 
 # 공개 페이지에 쓰지 않는 금지어(개인번호 포함)
