@@ -1613,6 +1613,12 @@ body.cg-locked{overflow:hidden}
   .site-head .inner{height:68px;transition:height .32s var(--ease)}
   .site-head.is-scrolled .inner{height:60px}
   .site-head.is-scrolled{background:rgba(251,249,245,.94);border-bottom-color:rgba(16,19,21,.09);box-shadow:0 12px 30px -26px rgba(16,19,21,.4)}
+  /* 앵커로 바로 들어올 때(#home-products·#contact …) 목적지 윗부분이 sticky 헤더에 가리지 않게.
+     해더 68px + 여유 20px. 스크롤해 헤더가 60px로 줄어도 여유가 남는다. (2026-12-18) */
+  html{scroll-padding-top:88px}
+  /* #contact 첫 화면 제목: line-height 1.24에서 첫 줄 윗동(ㅅ·ㅈ 받침 위)이 글자 상자 박으로 나가
+     잘리던 것 — 아주 작은 윗여백으로 상자 안에 들인다 (2026-12-18) */
+  #page-contact .band h2{padding-top:.14em}
   .brand img{height:26px;transition:height .32s var(--ease),filter .32s ease}
   .nav{gap:clamp(15px,1.9vw,28px);font-size:13.5px;font-weight:600;letter-spacing:.005em}
   .nav a::after{height:1px;bottom:-2px}

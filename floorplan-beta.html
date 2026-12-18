@@ -686,6 +686,13 @@
   };
 
   var $ = function(s){ return document.querySelector(s); };
+  /* 오늘 날짜 (YYYY-MM-DD, KST) — 도면 머리글·요약·저장 파일명이 언제 열어도 오늘을 가리키게 한다.
+     기기 시간대가 달라도(UTC 해외 출장·원격 PC) 한국 날짜로 찍는다. 2026-12-18 */
+  var todayKst = function(sep){
+    var k = new Date(Date.now() + 9 * 3600 * 1000);   // UTC + 9h = KST
+    var s = sep === undefined ? '-' : sep;
+    return k.getUTCFullYear() + s + ('0' + (k.getUTCMonth() + 1)).slice(-2) + s + ('0' + k.getUTCDate()).slice(-2);
+  };
   var fmt = function(n){ return (Math.round(n*10)/10).toLocaleString('ko-KR'); };
   var floor10 = function(v){ return Math.floor(v/100)*100; };
   var clamp = function(v,a,b){ return Math.min(Math.max(v,a),b); };
@@ -1156,7 +1163,7 @@
          (m.site ? esc(m.site) : (compact ? '베오방음' : '베오방음 BEO SOUNDPROOF')) + '</text>';
     if(!compact){
       H += '<text x="5" y="34" font-size="'+10*FS+'" font-weight="700" fill="#1F7A69" dominant-baseline="central">걸레받이 안쪽 기준 · 벽 이격 ' + gap + 'mm 사방 · 문은 아래(앞) 벽 · 방문 탈거</text>';
-      H += '<text x="'+(pxW-5)+'" y="34" font-size="'+10*FS+'" font-weight="700" fill="'+muted+'" text-anchor="end" dominant-baseline="central">2D 배치도 · mm · BETA · 2026-12-09</text>';
+      H += '<text x="'+(pxW-5)+'" y="34" font-size="'+10*FS+'" font-weight="700" fill="'+muted+'" text-anchor="end" dominant-baseline="central">2D 배치도 · mm · BETA · ' + todayKst() + '</text>';
     }
     H += '</g>';
 
@@ -1187,8 +1194,7 @@
         (c.fix && c.level!=='ok' && c.level!=='skip' ? '<em>' + c.fix + '</em>' : '') + '</div></li>';
     }).join('');
 
-    var d = new Date();
-    var stamp = d.getFullYear() + '-' + ('0'+(d.getMonth()+1)).slice(-2) + '-' + ('0'+d.getDate()).slice(-2);
+    var stamp = todayKst();   // 기기 시간대와 무관하게 한국 날짜
     $('#sumDate').textContent = stamp + ' · BEO';
     $('#printDate').textContent = stamp;
     $('#printSite').textContent = state.site ? state.site : '';
@@ -1592,7 +1598,7 @@
       c.toBlob(function(b){
         var m = window.__fp || {};
         var name = 'beo-floorplan-' + (m.bw||'') + 'x' + (m.bd||'') + '-' + (m.g ? m.g.short : '') + '-' +
-          new Date().toISOString().slice(0,10).replace(/-/g,'') + '.png';
+          todayKst('') + '.png';   // 저장 파일명도 한국 날짜 (UTC로 찍으면 새벽에 전날이 된다)
         var a = document.createElement('a');
         a.href = URL.createObjectURL(b);
         a.download = name;
