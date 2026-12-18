@@ -482,6 +482,26 @@
   .login{max-width:340px;margin:26px auto 0;text-align:center}
   .login p{font-size:13px;color:var(--muted);margin-top:8px}
 
+  /* ---------- 모바일 하단 상담 바 (≤760px) ----------
+     폼이 9단계라 전화·톡 상담이 화면 아래로 밀리는 문제를 덮는다.
+     견적 신청 버튼과 접수 완료 화면이 보이면 스스로 숨어 그 버튼을 가리지 않는다. */
+  .mcta{display:none}
+  @media (max-width:760px){
+    .mcta{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:55;gap:6px;
+      padding:8px 10px calc(8px + env(safe-area-inset-bottom));
+      background:rgba(252,250,246,.96);
+      -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+      border-top:1px solid var(--line);transition:transform .22s ease}
+    .mcta.hide{transform:translateY(115%)}
+    .mcta a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+      min-height:52px;border-radius:12px;font-size:10.5px;font-weight:700;letter-spacing:-.01em;color:var(--ink2)}
+    .mcta a svg{width:19px;height:19px}
+    .mcta a.primary{flex:1.4;background:var(--accent);color:#fff}
+    .mcta a:active{transform:translateY(1px)}
+    .site-foot{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+    #q-form{scroll-margin-top:76px}
+  }
+
   @media (min-width:560px){
     .intro{padding:34px 22px 6px}
     .facts{display:flex;flex-wrap:nowrap;justify-content:flex-start}
@@ -897,51 +917,75 @@
     <p class="cases-lead">부스를 해체해 새 자리에 다시 세운 현장들입니다. 사진은 현장에서 찍은 그대로이고, 현장마다 치수와 마감이 다릅니다.</p>
     <div class="cases-grid">
       <figure>
-        <img src="assets/case-move-2.jpg" alt="사무실에 세운 블랙 프레임·화이트 아트보드 방음부스 정면. 도어가 열려 내부 라인타공 마감이 보인다." loading="lazy">
+        <img srcset="assets/case-move-2-400.webp 400w, assets/case-move-2-700.webp 700w, assets/case-move-2-1000.webp 1000w"
+               sizes="(max-width:559px) calc(50vw - 24px), (max-width:899px) calc(33vw - 18px), 236px"
+               src="assets/case-move-2.jpg" alt="사무실에 세운 블랙 프레임·화이트 아트보드 방음부스 정면. 도어가 열려 내부 라인타공 마감이 보인다." loading="lazy">
         <figcaption>사무실 · 정면</figcaption>
       </figure>
       <figure>
-        <img src="assets/case-move-3.jpg" alt="보컬 연습용 부스 내부. 상단 우드 톤 라인타공 띠와 천장 매립등, 시창이 보인다." loading="lazy">
+        <img srcset="assets/case-move-3-400.webp 400w, assets/case-move-3-700.webp 700w, assets/case-move-3-1000.webp 1000w"
+               sizes="(max-width:559px) calc(50vw - 24px), (max-width:899px) calc(33vw - 18px), 236px"
+               src="assets/case-move-3.jpg" alt="보컬 연습용 부스 내부. 상단 우드 톤 라인타공 띠와 천장 매립등, 시창이 보인다." loading="lazy">
         <figcaption>보컬 연습 · 내부</figcaption>
       </figure>
       <figure>
-        <img src="assets/case-move-4.jpg" alt="방송·작업용 부스 내부. 블랙 천장과 밝은 아트보드 벽, 양쪽 라인타공 패널과 책상." loading="lazy">
+        <img srcset="assets/case-move-4-400.webp 400w, assets/case-move-4-700.webp 700w, assets/case-move-4-1000.webp 1000w"
+               sizes="(max-width:559px) calc(50vw - 24px), (max-width:899px) calc(33vw - 18px), 236px"
+               src="assets/case-move-4.jpg" alt="방송·작업용 부스 내부. 블랙 천장과 밝은 아트보드 벽, 양쪽 라인타공 패널과 책상." loading="lazy">
         <figcaption>방송·작업 · 내부</figcaption>
       </figure>
       <figure>
-        <img src="assets/case-move-6.jpg" alt="업라이트 피아노가 놓인 방음부스 내부. 밝은 아트보드 벽과 블루 카펫, 천장 등." loading="lazy">
+        <img srcset="assets/case-move-6-400.webp 400w, assets/case-move-6-700.webp 700w, assets/case-move-6-1000.webp 1000w"
+               sizes="(max-width:559px) calc(50vw - 24px), (max-width:899px) calc(33vw - 18px), 236px"
+               src="assets/case-move-6.jpg" alt="업라이트 피아노가 놓인 방음부스 내부. 밝은 아트보드 벽과 블루 카펫, 천장 등." loading="lazy">
         <figcaption>피아노방 · 내부</figcaption>
       </figure>
       <figure>
-        <img src="assets/case-move-1.jpg" alt="회색 아트보드 외벽에 우드 프레임 시창을 낸 방음부스 외관. 옆 서가와 마루가 함께 보인다." loading="lazy">
+        <img srcset="assets/case-move-1-400.webp 400w, assets/case-move-1-700.webp 700w, assets/case-move-1-1000.webp 1000w"
+               sizes="(max-width:559px) calc(50vw - 24px), (max-width:899px) calc(33vw - 18px), 236px"
+               src="assets/case-move-1.jpg" alt="회색 아트보드 외벽에 우드 프레임 시창을 낸 방음부스 외관. 옆 서가와 마루가 함께 보인다." loading="lazy">
         <figcaption>주거 공간 · 외관</figcaption>
       </figure>
       <figure>
-        <img src="assets/case-move-7.jpg" alt="해체한 방음부스 패널을 적재하고 그물로 고정한 차량. 주차장에서 출발 전 모습." loading="lazy">
+        <img srcset="assets/case-move-7-400.webp 400w, assets/case-move-7-700.webp 700w, assets/case-move-7-1000.webp 1000w"
+               sizes="(max-width:559px) calc(50vw - 24px), (max-width:899px) calc(33vw - 18px), 236px"
+               src="assets/case-move-7.jpg" alt="해체한 방음부스 패널을 적재하고 그물로 고정한 차량. 주차장에서 출발 전 모습." loading="lazy">
         <figcaption>해체 · 운반</figcaption>
       </figure>
       <figure>
-        <img src="assets/case-move-14.jpg" alt="블랙 천장과 우드 라인타공 패널로 마감한 부스 내부. 헤링본 마루와 매립 조명." loading="lazy">
+        <img srcset="assets/case-move-14-400.webp 400w, assets/case-move-14-700.webp 700w, assets/case-move-14-1000.webp 1000w"
+               sizes="(max-width:559px) calc(50vw - 24px), (max-width:899px) calc(33vw - 18px), 236px"
+               src="assets/case-move-14.jpg" alt="블랙 천장과 우드 라인타공 패널로 마감한 부스 내부. 헤링본 마루와 매립 조명." loading="lazy">
         <figcaption>작업실 · 우드 라인타공</figcaption>
       </figure>
       <figure>
-        <img src="assets/case-move-15.jpg" alt="블랙 패널에 화이트 몰딩을 두른 부스 외관. 창과 유리 도어를 같은 선으로 맞췄다." loading="lazy">
+        <img srcset="assets/case-move-15-400.webp 400w, assets/case-move-15-700.webp 700w, assets/case-move-15-1000.webp 1000w"
+               sizes="(max-width:559px) calc(50vw - 24px), (max-width:899px) calc(33vw - 18px), 236px"
+               src="assets/case-move-15.jpg" alt="블랙 패널에 화이트 몰딩을 두른 부스 외관. 창과 유리 도어를 같은 선으로 맞췄다." loading="lazy">
         <figcaption>사무실 · 블랙 외관</figcaption>
       </figure>
       <figure>
-        <img src="assets/case-move-16.jpg" alt="블랙 벽에 우드 라인타공 패널 세 장을 띄워 걸고 스포트 조명을 비춘 내부." loading="lazy">
+        <img srcset="assets/case-move-16-400.webp 400w, assets/case-move-16-700.webp 700w, assets/case-move-16-1000.webp 1000w"
+               sizes="(max-width:559px) calc(50vw - 24px), (max-width:899px) calc(33vw - 18px), 236px"
+               src="assets/case-move-16.jpg" alt="블랙 벽에 우드 라인타공 패널 세 장을 띄워 걸고 스포트 조명을 비춘 내부." loading="lazy">
         <figcaption>블랙 벽 · 우드 패널</figcaption>
       </figure>
       <figure>
-        <img src="assets/case-move-17.jpg" alt="창을 낸 부스 내부. 상단에 베이지 톤 띠를 두르고 벽은 회색 패널로 마감했다." loading="lazy">
+        <img srcset="assets/case-move-17-400.webp 400w, assets/case-move-17-700.webp 700w, assets/case-move-17-1000.webp 1000w"
+               sizes="(max-width:559px) calc(50vw - 24px), (max-width:899px) calc(33vw - 18px), 236px"
+               src="assets/case-move-17.jpg" alt="창을 낸 부스 내부. 상단에 베이지 톤 띠를 두르고 벽은 회색 패널로 마감했다." loading="lazy">
         <figcaption>작업실 · 창과 상단 띠</figcaption>
       </figure>
       <figure>
-        <img src="assets/case-move-18.jpg" alt="한 면을 라인타공으로 채우고 트랙 조명을 단 부스 내부. 나머지 면은 매트한 아트보드." loading="lazy">
+        <img srcset="assets/case-move-18-400.webp 400w, assets/case-move-18-700.webp 700w, assets/case-move-18-1000.webp 1000w"
+               sizes="(max-width:559px) calc(50vw - 24px), (max-width:899px) calc(33vw - 18px), 236px"
+               src="assets/case-move-18.jpg" alt="한 면을 라인타공으로 채우고 트랙 조명을 단 부스 내부. 나머지 면은 매트한 아트보드." loading="lazy">
         <figcaption>라인타공 벽 · 트랙 조명</figcaption>
       </figure>
       <figure>
-        <img src="assets/case-move-19.jpg" alt="거실 한쪽에 세운 회색 톤 부스 외관. 유리 도어 너머로 안쪽 마감이 보인다." loading="lazy">
+        <img srcset="assets/case-move-19-400.webp 400w, assets/case-move-19-700.webp 700w, assets/case-move-19-1000.webp 1000w"
+               sizes="(max-width:559px) calc(50vw - 24px), (max-width:899px) calc(33vw - 18px), 236px"
+               src="assets/case-move-19.jpg" alt="거실 한쪽에 세운 회색 톤 부스 외관. 유리 도어 너머로 안쪽 마감이 보인다." loading="lazy">
         <figcaption>아파트 · 외관</figcaption>
       </figure>
     </div>
@@ -952,22 +996,30 @@
       <div class="steps s4">
         <figure>
           <span class="n">01</span>
-          <img src="assets/reloc-step-1.jpg?v=20261204s4" alt="컨테이너 안에 세워 적재한 부스 패널과 문틀, 흡음 패널." loading="lazy">
+          <img srcset="assets/reloc-step-1-400.webp 400w, assets/reloc-step-1-700.webp 700w, assets/reloc-step-1-1000.webp 1000w"
+               sizes="(max-width:559px) calc(50vw - 24px), (max-width:899px) calc(33vw - 18px), 180px"
+               src="assets/reloc-step-1.jpg?v=20261204s4" alt="컨테이너 안에 세워 적재한 부스 패널과 문틀, 흡음 패널." loading="lazy">
           <figcaption><b>해체 · 운반</b><span>기존 자리에서 해체한 패널과 문틀을 컨테이너에 세워 싣습니다. 마감 면이 서로 닿지 않게 사이를 띄웁니다.</span></figcaption>
         </figure>
         <figure>
           <span class="n">02</span>
-          <img src="assets/reloc-step-2.jpg?v=20261204s4" alt="새 현장 발코니 창가에 세워 둔 우드 패널과 흡음 패널." loading="lazy">
+          <img srcset="assets/reloc-step-2-400.webp 400w, assets/reloc-step-2-700.webp 700w, assets/reloc-step-2-1000.webp 1000w"
+               sizes="(max-width:559px) calc(50vw - 24px), (max-width:899px) calc(33vw - 18px), 180px"
+               src="assets/reloc-step-2.jpg?v=20261204s4" alt="새 현장 발코니 창가에 세워 둔 우드 패널과 흡음 패널." loading="lazy">
           <figcaption><b>반입</b><span>새 현장 발코니에 패널과 문틀을 세워 둡니다. 좁은 동선은 세워 두고 반입 순서를 맞춥니다.</span></figcaption>
         </figure>
         <figure>
           <span class="n">03</span>
-          <img src="assets/reloc-step-3.jpg?v=20261204s4" alt="새 자리 거실 바닥에 앉힌 부스 하부 골조와 세워 둔 패널." loading="lazy">
+          <img srcset="assets/reloc-step-3-400.webp 400w, assets/reloc-step-3-700.webp 700w, assets/reloc-step-3-1000.webp 1000w"
+               sizes="(max-width:559px) calc(50vw - 24px), (max-width:899px) calc(33vw - 18px), 180px"
+               src="assets/reloc-step-3.jpg?v=20261204s4" alt="새 자리 거실 바닥에 앉힌 부스 하부 골조와 세워 둔 패널." loading="lazy">
           <figcaption><b>골조</b><span>바닥 골조를 먼저 앉히고 벽체를 세웁니다. 문과 창 위치는 새 자리 기준으로 다시 잡습니다.</span></figcaption>
         </figure>
         <figure>
           <span class="n">04</span>
-          <img src="assets/reloc-step-4.jpg?v=20261204s4" alt="새 자리에 다시 세운 부스 외관. 우드 패널과 시창, 흡음 타공 패널." loading="lazy">
+          <img srcset="assets/reloc-step-4-400.webp 400w, assets/reloc-step-4-700.webp 700w, assets/reloc-step-4-1000.webp 1000w"
+               sizes="(max-width:559px) calc(50vw - 24px), (max-width:899px) calc(33vw - 18px), 180px"
+               src="assets/reloc-step-4.jpg?v=20261204s4" alt="새 자리에 다시 세운 부스 외관. 우드 패널과 시창, 흡음 타공 패널." loading="lazy">
           <figcaption><b>재설치</b><span>패널과 창호를 새 자리 기준으로 다시 맞춰 세웁니다. 해체한 그 부스가 하루 만에 다시 서는 순간입니다.</span></figcaption>
         </figure>
       </div>
@@ -979,8 +1031,12 @@
       <div class="ba">
         <div class="ba-wrap">
           <img-comparison-slider class="ba-slider" value="50" aria-label="같은 자리 시공 전과 시공 후 비교 — 좌우로 끌어 움직입니다">
-            <img slot="first" src="assets/reloc-ba-before.jpg" alt="부스를 세우기 전, 바닥에 골재만 깔린 빈 방." loading="lazy" decoding="async">
-            <img slot="second" src="assets/reloc-ba-after.jpg" alt="같은 자리에 완성한 블랙 부스 외관. 유리 도어와 창." loading="lazy" decoding="async">
+            <img slot="first" srcset="assets/reloc-ba-before-400.webp 400w, assets/reloc-ba-before-700.webp 700w, assets/reloc-ba-before-1000.webp 1000w"
+               sizes="(max-width:520px) calc(100vw - 40px), 460px"
+               src="assets/reloc-ba-before.jpg" alt="부스를 세우기 전, 바닥에 골재만 깔린 빈 방." loading="lazy" decoding="async">
+            <img slot="second" srcset="assets/reloc-ba-after-400.webp 400w, assets/reloc-ba-after-700.webp 700w, assets/reloc-ba-after-1000.webp 1000w"
+               sizes="(max-width:520px) calc(100vw - 40px), 460px"
+               src="assets/reloc-ba-after.jpg" alt="같은 자리에 완성한 블랙 부스 외관. 유리 도어와 창." loading="lazy" decoding="async">
             <span slot="handle" class="ba-handle" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6-5 6 5 6M15 6l5 6-5 6"/></svg>
             </span>
@@ -1032,6 +1088,22 @@
       </div>
     </div>
   </details>
+</div>
+
+<!-- 모바일 하단 상담 바 (≤760px) — PC·태블릿에서는 CSS 로 숨는다 -->
+<div class="mcta" id="mcta" aria-label="빠른 상담">
+  <a href="https://pf.kakao.com/_xgjLvX" target="_blank" rel="noopener" data-mcta="kakao">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5c-5 0-9 3.1-9 7 0 2.5 1.7 4.7 4.2 6-.2.8-.7 2.4-.8 2.8-.1.5.2.5.4.4.3-.1 3.1-2 3.6-2.4.5.1 1.1.1 1.6.1 5 0 9-3.1 9-7s-4-6.9-9-6.9Z"/></svg>
+    카톡 상담
+  </a>
+  <a href="#q-form" data-mcta="quote">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h9l5 5v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z"/><path d="M14 4v5h5M8 13h8M8 16.5h5"/></svg>
+    견적 신청
+  </a>
+  <a class="primary" href="tel:01030015906" data-mcta="tel">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg>
+    전화 상담
+  </a>
 </div>
 
 <footer class="site-foot">
@@ -1764,6 +1836,34 @@
 
   renderShots();
   applyScope();
+})();
+</script>
+<script>
+/* 모바일 하단 상담 바 — 견적 신청 버튼·접수 완료 화면이 들어오면 스스로 가린다.
+   누른 버튼은 GA4 이벤트로 남겨 바가 실제로 전환에 쓰이는지 볼 수 있게 한다. */
+(function () {
+  var bar = document.getElementById('mcta');
+  if (!bar) return;
+  var watch = ['submit', 'done'].map(function (id) { return document.getElementById(id); }).filter(Boolean);
+  if ('IntersectionObserver' in window) {
+    var on = [];
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        var i = on.indexOf(e.target);
+        if (e.isIntersecting && i < 0) on.push(e.target);
+        else if (!e.isIntersecting && i > -1) on.splice(i, 1);
+      });
+      bar.classList.toggle('hide', on.length > 0);
+    }, { threshold: 0.02 });
+    watch.forEach(function (t) { io.observe(t); });
+  }
+  bar.addEventListener('click', function (e) {
+    var a = e.target.closest ? e.target.closest('a[data-mcta]') : null;
+    if (!a || !window.gtag) return;
+    gtag('event', 'relocation_sticky_' + a.getAttribute('data-mcta'), {
+      event_category: 'lead', event_label: 'mobile_sticky_bar'
+    });
+  });
 })();
 </script>
 <script src="assets/atelier-sub.js?v=20261202b" defer></script>
