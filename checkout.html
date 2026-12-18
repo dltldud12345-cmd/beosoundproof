@@ -743,8 +743,8 @@
           showMsg("결제 모듈을 불러오지 못했습니다. 잠시 후 다시 시도하시거나 전화 상담으로 도와드리겠습니다.");
           return;
         }
-        var customer = { fullName: payload.buyer.name, phoneNumber: payload.buyer.tel };
-        if (payload.buyer.email) customer.email = payload.buyer.email;   // 선택 항목 — 비어 있으면 포트원이 형식 오류(BadRequest)를 내므로 생략
+        /* KG이니시스 V2 일반결제는 구매자 이메일이 필수 — 화면의 이메일은 선택 항목이라 비어 있으면 매장 대표 이메일로 대체 */
+        var customer = { fullName: payload.buyer.name, phoneNumber: payload.buyer.tel, email: payload.buyer.email || "danielee96@naver.com" };
         window.PortOne.requestPayment({
           storeId: PG.portoneStoreId,
           channelKey: PG.portoneChannelKey,
