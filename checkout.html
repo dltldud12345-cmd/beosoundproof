@@ -743,6 +743,8 @@
           showMsg("결제 모듈을 불러오지 못했습니다. 잠시 후 다시 시도하시거나 전화 상담으로 도와드리겠습니다.");
           return;
         }
+        var customer = { fullName: payload.buyer.name, phoneNumber: payload.buyer.tel };
+        if (payload.buyer.email) customer.email = payload.buyer.email;   // 선택 항목 — 비어 있으면 포트원이 형식 오류(BadRequest)를 내므로 생략
         window.PortOne.requestPayment({
           storeId: PG.portoneStoreId,
           channelKey: PG.portoneChannelKey,
@@ -751,7 +753,7 @@
           totalAmount: payload.amount,
           currency: "KRW",
           payMethod: "CARD",
-          customer: { fullName: payload.buyer.name, phoneNumber: payload.buyer.tel, email: payload.buyer.email }
+          customer: customer
         }).then(function(r){
           if (r && r.code) { showMsg("결제가 취소되었거나 승인되지 않았습니다. (" + r.code + ")"); return; }
           finish(payload);
