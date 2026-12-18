@@ -197,6 +197,26 @@ const AC_TRAP_LEG = 0.36;
 const AC_TRAP_H = 0.66;
 const AC_TRAP_TOP = 1.90;
 const AC_TRAP_BOT = 0.06;
+/* 뒷벽 디퓨저 기본 하단 높이(m) — 눈높이 900~1,700 */
+const AC_DIFF_BOTTOM = 1.10;
+/* 3D 악기·가구의 윗면 높이(m). 뒤벽에 놓인 장비가 디퓨저를 가리면 그 위로 올립니다.
+   2026-12-16 대표 확인 — 미디 책상 모니터(3D 기준 1.33 m)가 원목 디퓨저를 통째로 가렸습니다.
+   목소리·색소폰은 얇은 스탠드라 목록에 없습니다(올리지 않음). */
+const AC_LAB_TOP = { desk: 1.36, drum: 1.34, upright: 1.28, digital: 0.98 };
+/* 디퓨저 하단 높이 — 장비가 뒤벽에 있으면 그 윗면 위로, 천장 여유(H−0.06) 안까지만 */
+function acDiffBottom(totalH){
+  const labTop = (lab.on && AC_LAB_TOP[lab.inst]) ? AC_LAB_TOP[lab.inst] : 0;
+  const wantBottom = labTop ? labTop + 0.02 : AC_DIFF_BOTTOM;
+  return Math.min(wantBottom, Math.max(AC_DIFF_BOTTOM, H - 0.06 - totalH));
+}
+/* 이미 놓인 디퓨저의 높이만 다시 맞춥니다 — 악기·가구를 바꿀 때 3D를 통째로 다시 만들지 않고 */
+function syncDiffuserY(){
+  const g = parts.acoustic && parts.acoustic.getObjectByName('acoustic-diffuser');
+  const u = g && g.userData.acDiff;
+  if (!u) return;
+  const y = acDiffBottom(u.totalH) - u.base;
+  if (Math.abs(g.position.y - y) > 0.0005){ g.position.y = y; invalidate(2); }
+}
 
 /* ---- 룸 어쿠스틱: 상태 · 문구 · 배치 계산 ---- */
 function acUseInfo(){ return ACOUSTIC_USES.find(u => u.v === state.acoustic.use) || ACOUSTIC_USES[0]; }
@@ -346,8 +366,12 @@ function acLayout(){
       } else {
         const totalW = cols * panelW + gap;
         const totalH = rows * 0.40 + (rows - 1) * gap;
+        /* 장비가 뒤벽을 쓰고 있으면 그 윗면 위로 올립니다 — 천장 여유(H−0.06) 안까지만.
+           2단(4장)은 올릴 자리가 모자라 아랫줄이 책상 뒤로 들어가고 윗줄만 드러납니다. */
+        const bottom = acDiffBottom(totalH);
         diff = { cols, rows, panelW, panelH:0.40, gap, totalW, totalH,
-                 cx: (leftEdge + rightEdge) / 2, cy: 1.30, z: -D/2 + 0.012, count: c.diff };
+                 cx: (leftEdge + rightEdge) / 2, cy: bottom + totalH / 2,
+                 z: -D/2 + 0.012, count: c.diff };
       }
     }
   }
@@ -6507,6 +6531,8 @@ function buildAcousticGroup(){
       }
     }
     g.add(grp);
+    /* 나중에 악기·가구를 바꿨을 때 높이만 다시 맞출 수 있게 기준값을 남깁니다 */
+    grp.userData.acDiff = { totalH: d.totalH, base: d.cy - d.totalH / 2 };
   }
 
   /* 천장 클라우드 — 천장 중앙에서 살짝 띄운 사각 흡음 패널 */
@@ -11096,6 +11122,7 @@ function labBuild(){
     labClear();
     labClearMeasure();
     lab._builtSig = labBuildSig();
+    syncDiffuserY();      /* 악기를 끄면 디퓨저도 제 높이로 돌아갑니다 */
     return;
   }
   const prevInst = lab._inst;
@@ -11163,6 +11190,7 @@ function labBuild(){
   labPoke(1500);            // 캐릭터가 새 자리·자세로 잠깐 움직입니다
   lab._backZ = backZ;       // 이 리그를 세운 뒤벽 위치 — 규격만 바뀔 때 이 차이만큼만 옮깁니다
   lab._builtSig = labBuildSig();
+  syncDiffuserY();          /* 미디 책상·피아노가 뒤벽을 쓰면 원목 디퓨저가 그 위로 */
   invalidate(2);
 }
 
@@ -11909,7 +11937,7 @@ function labSectionHTML(){
             </div>
           </div>
           <div class="ac-crow">
-            <div class="lb">뒷벽 원목 디퓨저<small>눈높이 900~1,700mm</small></div>
+            <div class="lb">뒷벽 원목 디퓨저<small>눈높이 900~1,700mm · 책상 있으면 그 위로</small></div>
             <div class="seg" role="group" aria-label="뒷벽 디퓨저 장수">
               ${AC_DIFF_STEPS.map(n => `<button type="button" data-ac-diff="${n}" aria-pressed="false">${n}</button>`).join('')}
             </div>
