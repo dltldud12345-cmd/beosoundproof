@@ -2079,3 +2079,30 @@ body .topbar{
 .pf-tail .pf-biz{text-align:left;font-size:8.5px;line-height:1.5}
 .pf-biz p{white-space:nowrap}
 @media (max-width:767px){ .pf-biz p{white-space:normal} }
+
+/* =========================================================
+   2026-12-19 — 짧은 뷰포트(1280×599 등) 하단 상담 바 가림 수정 (뮤즈 #3296)
+   ---------------------------------------------------------
+   높이 700px 이하 좌우 분할(데스크톱·가로 태블릿)에서는 머리(타이틀·설명)와 하단
+   상담 바가 화면을 너무 많이 먹어 옵션 목록(.panel-body)이 109px 토막으로 줄고,
+   등급 카드·슬라이더가 바의 위쪽 경계에서 잘려 보이던 문제(2026-12-19 실측).
+   · 머리: 아이브로우·설명·영문 캡션을 숨기고 여백을 줄여 높이를 209 → 약 80px
+   · 하단 바: 보조 링크·법적 고지 여백을 압축(표기 자체는 유지)해 221 → 약 140px
+   · 옵션 목록에는 아래 여백(padding-bottom)을 줘 마지막 항목까지 온전히 스크롤됩니다
+   ========================================================= */
+@media (min-width:901px) and (max-height:700px){
+  .app{min-height:0}
+  .panel-head{padding:10px 18px 8px}
+  .panel-head .eyebrow{display:none}
+  .panel-head h1{font-size:17px;margin-top:0}
+  .panel-head h1 span{display:none}
+  .panel-head .sub{display:none}
+  .now-row{margin-top:7px}
+  .panel-body{padding-bottom:22px;scroll-padding-bottom:22px}
+  .panel-foot{padding:8px 18px 9px;gap:5px}
+  .panel-foot .btn{padding:10px 18px;font-size:13px}
+  .panel-foot .pf-links{gap:5px}
+  .panel-foot .pf-link{padding:5px 8px;font-size:10px}
+  .pf-legal{font-size:9px}
+  .pf-biz{display:flex;flex-wrap:wrap;justify-content:center;gap:0 10px;font-size:8px;line-height:1.4}
+}
