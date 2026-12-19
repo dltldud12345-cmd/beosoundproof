@@ -14,6 +14,9 @@ import * as THREE from './three.module.min.js';
    텍스처(라인타공·펠트·마루)와 쇼룸 배경 팔레트는 정식 값을 그대로 씁니다 — 터치 기기
    256px 노멀맵과 브랜드 톤을 건드리지 않기 위해서입니다. */
 import { BEO_PBR } from './beo-studio-pbr.js?v=20261218a';
+/* 캐릭터 v2 — 우드 관절 인형 지적(#dev #2292~#2295) 대응 고도화 모듈 (2026-12-19 정식 반영).
+   골격 이름(char-sh-L 등 · userData.j)은 기존과 동일해 기존 모션·IK·페달이 그대로 돕니다. */
+import { buildCharacter as buildCharacterV2, updateCharacter as updateCharacterV2 } from './beo-character-v2.js?v=20261219a';
 
 /* ============================ [1] 단가 · 판매가 엔진 ============================
    가격 계산은 **assets/ps-pricing.js** 한 곳에서만 한다 — 2026-12-08 대표 지시(#14428).
@@ -2494,6 +2497,15 @@ function initActions(){
     hotspots.forEach(h => { if (!on) h.el.classList.remove('on'); });
     hotspotOn = on;
     invalidate();
+  });
+  /* 3D 치수 가이드 토글 (2026-12-19 정식 반영) — 기본 OFF, 켜면 외경 치수선·문 열림 스윙을 그립니다 */
+  const dmg = $('#dimToggle');
+  if (dmg) dmg.addEventListener('click', () => {
+    dimGuide.on = !dimGuide.on;
+    dmg.setAttribute('aria-pressed', dimGuide.on ? 'true' : 'false');
+    syncDimGuide();
+    invalidate(2);
+    gaEvent('dim_guide_toggle', { on: dimGuide.on });
   });
 
   /* ⛶ 전체화면 토글 */
@@ -5982,6 +5994,9 @@ function rebuild(opts){
   /* 규격만 바뀐 프레임(드래그 중) — 악기·캐릭터 리그와 카메라 트윈은 건드리지 않습니다 */
   const live = sizeLive;
   disposeBooth();
+  /* 이전 치수 가이드는 disposeBooth 가 booth 자식째 걷어 가지만, 캔버스 라벨 텍스처는
+     정식 disposeBooth 가 일부러 건드리지 않으므로(공유 클론 보호) 여기서 확실히 폐기합니다. */
+  if (dimGuide.group){ disposeDimGuideGroup(dimGuide.group); dimGuide.group = null; }
   hotspots.forEach(h => h.el.remove());
   hotspots = [];
   parts = Object.assign({}, parts);
@@ -6227,6 +6242,7 @@ function rebuild(opts){
   if (!live){
     buildHotspots(walls, slatName, doorName, perp, winWall, winOpen);
     buildDimensions(W, D);
+    syncDimGuide();          // 치수 가이드 토글 — 규격·문·경첩이 바뀌면 같이 다시 그립니다 (2026-12-19)
   }
   applyViewState();
   syncCenNote();          // 규격이 바뀌면 중앙등 소제목도 같이 (원형 ↔ 사각 4.0㎡)
@@ -6768,6 +6784,253 @@ function buildDimensions(W, D){
   g.add(l2);
   booth.add(g);
   dimGroup = g;
+}
+
+/* ---- 3D 치수 가이드 (2026-12-19 정식·베타 공통 — 13회차 구현을 정식에 반영) ----
+   스테이지 도구의 `치수` 토글(기본 OFF) — 켜면 부스 바깥에 외경 가로·깊이·높이 치수선
+   (눈금·화살촉·라벨)과 정면 문 열림 스윙(경첩 축 · 반경 820mm · 실제 열림 각도)을 그려
+   출입 동선을 한눈에 보여 줍니다.
+   · 규격·문 위치·경첩이 바뀌면 rebuild() 마다 다시 그려 즉시 따라갑니다.
+   · booth 의 자식으로 붙여 disposeBooth() 에서 같이 정리되고, 토글로 끄면 그 자리에서 폐기합니다.
+   · 내부 시점에서는 벽에 가려 의미가 없어 그리지 않고, '위' 시점의 기존 치수선과
+     겹치지 않게 기존 dimGroup 을 숨깁니다.
+   · 높이 라벨은 **외경 층고 2,280mm** — 도면(blueprint.html 층고 기본값 2,280) ·
+     단가 기준 높이(PRICE_H 2,280) · 주문서(checkout 1,500×1,800×2,280mm)와 같은 값입니다.
+     3D 코드의 높이 로직: 내부 높이 H = 2.0m(내경), 천장 구조층 SKIN = 0.12m, 외피 하단
+     EXT_BASE_Y = −0.12m → 화면용 셸은 2.12 − (−0.12) = 2.24m 근사치입니다.
+     치수선은 셸의 외피 하단(EXT_BASE_Y)에서 지붕 상단(WALL_TOP)까지 그리고, 라벨은 제품
+     외경 층고(2,280mm) 기준으로 표기합니다. 계획서에 적혔던 2,180mm 는 어느 코드에도
+     없는 오기입니다(내경 2,000 + 천장 180 이 아님). */
+const dimGuide = { on: false, group: null };
+const DIM_GUIDE_H_MM = PRICE_H;    /* 외경 층고 2,280mm — blueprint 층고 · PRICE_H · 주문서 공통값 */
+function disposeDimGuideGroup(g){
+  g.traverse(o => {
+    if (o.geometry) o.geometry.dispose();
+    if (o.material){
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      mats.forEach(m => {
+        if (m.map && m.map.userData && m.map.userData._clone) m.map.dispose();
+        m.dispose();
+      });
+    }
+  });
+}
+function dimGuideMat(color, op){ return new THREE.LineBasicMaterial({ color, transparent: true, opacity: op }); }
+/* 치수 가이드 전용 라벨 — 어두운 알약 배경(흰 벽·바닥 위에서도 읽히게) + 깊이 판정 켜기.
+   기존 spriteLabel(위 시점 치수선)은 그대로 둡니다. */
+function guideLabel(text, scale = 1){
+  const c = cv2d(384, 96);
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, 384, 96);
+  g.font = '600 44px Pretendard, "Apple SD Gothic Neo", system-ui, sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  const w = Math.min(372, Math.ceil(g.measureText(text).width) + 40), r = 22, h = 66, x = 192 - w / 2, yy = 15;
+  g.fillStyle = 'rgba(24,22,20,0.66)';
+  g.beginPath();
+  g.moveTo(x + r, yy); g.arcTo(x + w, yy, x + w, yy + h, r); g.arcTo(x + w, yy + h, x, yy + h, r);
+  g.arcTo(x, yy + h, x, yy, r); g.arcTo(x, yy, x + w, yy, r); g.closePath();
+  g.fill();
+  g.fillStyle = 'rgba(248,245,238,0.97)';
+  g.fillText(text, 192, 50);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  /* _clone 표기 — disposeDimGuideGroup(그리고 베타의 disposeBooth) 이 캔버스 라벨 텍스처까지 치웁니다 */
+  t.userData._clone = true;
+  const m = new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, depthTest: true });
+  const s = new THREE.Sprite(m);
+  s.scale.set(0.78 * scale, 0.195 * scale, 1);
+  s.renderOrder = 5;
+  return s;
+}
+/* (u,v) 평면 한 변 + 양 끝 화살촉(선 안쪽 25° 두 획) + 끝·중앙 눈금.
+   pt(u, v) 가 평면 좌표를 3D 로 옮깁니다 — 바닥(xz)·세운 선(xy) 모두 같은 도우미로. */
+function dimGuideSegment(g, mat, a, b, pt, tick){
+  const seg = (p, q) => g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([pt(p.u, p.v), pt(q.u, q.v)]), mat));
+  seg(a, b);
+  const du = b.u - a.u, dv = b.v - a.v, L = Math.hypot(du, dv) || 1;
+  const ux = du / L, uy = dv / L;      /* 선 방향 */
+  const nx = -uy, ny = ux;             /* 눈금·화살촉이 뻗는 법선 */
+  [a, b].forEach(p => seg({ u: p.u - nx * tick, v: p.v - ny * tick }, { u: p.u + nx * tick, v: p.v + ny * tick }));
+  seg({ u: (a.u + b.u) / 2 - nx * tick * 0.7, v: (a.v + b.v) / 2 - ny * tick * 0.7 },
+      { u: (a.u + b.u) / 2 + nx * tick * 0.7, v: (a.v + b.v) / 2 + ny * tick * 0.7 });
+  const ah = tick * 1.8, rot = 0.44;   /* 화살촉 길이 · 25° */
+  [a, b].forEach((p, i) => {
+    const sg = i === 0 ? 1 : -1;       /* 선 안쪽을 향한 화살촉 */
+    const bx = sg * ux, by = sg * uy;
+    [1, -1].forEach(s => {
+      const qx = (bx * Math.cos(rot) + nx * s * Math.sin(rot)) * ah;
+      const qy = (by * Math.cos(rot) + ny * s * Math.sin(rot)) * ah;
+      seg({ u: p.u, v: p.v }, { u: p.u + qx, v: p.v + qy });
+    });
+  });
+}
+function buildDimGuide(){
+  const fp = boothFootprint();
+  const g = new THREE.Group();
+  g.name = 'dimGuide';
+  const y = 0.014;                     /* 바닥 치수선 높이 — 접지 음영 위 */
+  const ly = 0.10;                     /* 라벨 높이 — 스프라이트 아래꼬리가 바닥에 파묻히지 않게 */
+  const off = 0.34;                    /* 부스 외곽에서 물리는 간격 (기존 치수선과 같은 값) */
+  const tick = 0.07;
+  /* 밝은 흰색 벽 실루엣과 겹쳐도 읽히게 — 치수선은 진한 골드앰버, 문 열림 스윙은 밝은 앰버 */
+  const mat = dimGuideMat(0xC9962F, 0.95);
+
+  /* 외경 가로(W) — 정면 앞 바닥 */
+  {
+    const zf = fp.z1 + off;
+    dimGuideSegment(g, mat, { u: fp.x0, v: zf }, { u: fp.x1, v: zf }, (u, v) => new THREE.Vector3(u, y, v), tick);
+    const l1 = guideLabel(`가로 ${fmt(state.w)}mm`, 0.86);
+    /* 가운데 대신 왼쪽 3분의 1 — 컷어웨이·문 시점의 하단 도구 줄과 겹치지 않게 */
+    l1.position.set(fp.x0 + (fp.x1 - fp.x0) * 0.26, ly, zf + 0.18);
+    g.add(l1);
+  }
+  /* 외경 깊이(D) — 왼쪽·오른쪽 옆 바닥 두 줄 — 시점(외관↔컷어웨이)이 바뀌어도 한 줄은 항상 카메라 쪽 */
+  [fp.x0 - off, fp.x1 + off].forEach(xl => {
+    const outside = xl < 0 ? -1 : 1;
+    dimGuideSegment(g, mat, { u: fp.z0, v: xl }, { u: fp.z1, v: xl }, (u, v) => new THREE.Vector3(v, y, u), tick);
+    const l2 = guideLabel(`깊이 ${fmt(state.d)}mm`, 0.86);
+    l2.position.set(xl + outside * 0.20, ly, (fp.z0 + fp.z1) / 2);
+    g.add(l2);
+  });
+  /* 외경 높이(H) — 오른쪽 앞 모서리 대각선 바깥, 서 있는 선 */
+  {
+    const xh = fp.x1 + 0.52, zh = fp.z1 + 0.52;
+    dimGuideSegment(g, mat, { u: EXT_BASE_Y, v: 0 }, { u: WALL_TOP, v: 0 }, (u, v) => new THREE.Vector3(xh + v, u, zh), tick);
+    const l3 = guideLabel(`높이 ${fmt(DIM_GUIDE_H_MM)}mm`, 0.86);
+    l3.position.set(xh + 0.02, (EXT_BASE_Y + WALL_TOP) / 2 + 0.10, zh + 0.12);
+    g.add(l3);
+  }
+  /* 문 열림 스윙 — 정면 문은 항상 정면 벽(front), 문 위치(state.door)·경첩(state.hinge)을 따라갑니다.
+     front 벽은 rotY=π 이므로 로컬 x 부호가 월드 x 와 반대입니다(문짝 회전과 같은 기준). */
+  {
+    const R = 0.82;                    /* 문짝 스윙 반경 820mm */
+    const ang = DOOR_OPEN;             /* 실제 열림 각도(≈110°, 바깥으로) */
+    const x0 = doorX0Of();
+    const hingeRight = state.hinge === 'right';
+    const hx = -(x0 + (hingeRight ? 0.015 : DOOR_W - 0.015));   /* 경첩 축 월드 x */
+    const hz = fp.z1;                  /* 정면 벽 바깥면 */
+    const yz = EXT_BASE_Y + 0.006;
+    const dirC = hingeRight ? -1 : 1;  /* 닫힌 문짝 방향(경첩 → 자유단) */
+    const pAt = a => new THREE.Vector3(hx + Math.cos(a) * R * dirC, yz, hz + Math.sin(a) * R);
+    const N = 22;
+    /* 부채꼴 채움 — 바닥에 은은하게 */
+    const fanPos = [];
+    for (let i = 0; i < N; i++){
+      const p1 = pAt(ang * i / N), p2 = pAt(ang * (i + 1) / N);
+      fanPos.push(hx, yz, hz, p1.x, p1.y, p1.z, p2.x, p2.y, p2.z);
+    }
+    const fanGeo = new THREE.BufferGeometry();
+    fanGeo.setAttribute('position', new THREE.Float32BufferAttribute(fanPos, 3));
+    const fan = new THREE.Mesh(fanGeo, new THREE.MeshBasicMaterial({
+      color: 0xE2B85C, transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false
+    }));
+    fan.renderOrder = 2;
+    g.add(fan);
+    /* 부채꼴 호 + 닫힌 문짝 선 + 활짝 열린 문짝 선 */
+    const arcPts = [];
+    for (let i = 0; i <= N; i++) arcPts.push(pAt(ang * i / N));
+    g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(arcPts), dimGuideMat(0xE2B85C, 0.95)));
+    const rayMat = dimGuideMat(0xE2B85C, 0.8);
+    [0, ang].forEach(a => {
+      const p = pAt(a);
+      g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(hx, yz, hz), p]), rayMat));
+    });
+    /* 경첩 축 점 */
+    const dot = new THREE.Mesh(new THREE.CircleGeometry(0.035, 16), new THREE.MeshBasicMaterial({
+      color: 0xE2B85C, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false
+    }));
+    dot.rotation.x = -Math.PI / 2;
+    dot.position.set(hx, yz + 0.002, hz);
+    g.add(dot);
+    /* 라벨 — 스윙 중간 각도 바깥쪽 */
+    const la = ang / 2;
+    const l4 = guideLabel('문 열림 820mm', 0.8);
+    l4.position.set(hx + Math.cos(la) * (R + 0.34) * dirC, yz + 0.02, hz + Math.sin(la) * (R + 0.34));
+    g.add(l4);
+  }
+  return g;
+}
+function applyDimGuideVisibility(){
+  if (!dimGuide.on) return;
+  if (state.view === 'interior'){
+    if (dimGuide.group) dimGuide.group.visible = false;
+    return;
+  }
+  /* 내부 시점 동안 규격을 바꿔 그룹이 걷혔으면, 나올 때 다시 세운다.
+     규격 드래그 중(sizeLive)에는 만들지 않는다 — 손을 뗀 settle rebuild 에서 한 번만 (2026-12-19). */
+  if (!dimGuide.group && booth && scene){
+    if (sizeLive) return;
+    dimGuide.group = buildDimGuide();
+    booth.add(dimGuide.group);
+  }
+  if (dimGuide.group) dimGuide.group.visible = true;
+}
+function syncDimGuide(){
+  if (dimGuide.group){
+    if (booth) booth.remove(dimGuide.group);
+    disposeDimGuideGroup(dimGuide.group);
+    dimGuide.group = null;
+  }
+  if (!dimGuide.on || !booth || !scene) return;
+  if (state.view === 'interior') return;   /* 내부 시점에서는 벽에 가려 그리지 않는다 */
+  dimGuide.group = buildDimGuide();
+  booth.add(dimGuide.group);
+  applyDimGuideVisibility();
+}
+
+/* ---- 규격 자동 프레이밍 (2026-12-19 정식·베타 공통 — 13회차 구현을 정식에 반영) ----
+   규격을 키우거나 등급을 더블로 바꿔 부스가 커졌을 때 화면 밖으로 잘리지 않게
+   카메라 거리를 부스 크기에 맞춰 물립니다.
+   · 부스 외경 박스 8귀퉁이를 목표 카메라 자세로 투영해 화면(FOV·화면비)에 다 들어오는지 실측 —
+     다 들어오면 아무것도 하지 않으므로 기본 구도는 한 픽셀도 바뀌지 않습니다.
+   · 작아졌을 때 당기지 않고, 필요할 때만 필요한 만큼 물립니다.
+   · 배경 벽 안쪽 한도(clampR 상한)까지 물러도 부족하면 화각(FOV)을 넓혀 마저 맞춥니다.
+   · 빠른 시점·배치 시점은 각자의 구도를 유지하고, 내부 시점은 부스 안이라 제외합니다. */
+function boothAutoFit(r0, t){
+  if (!camera || !isFinite(r0) || r0 <= 0) return { r: r0 };
+  const fp = boothFootprint();
+  const corners = [];
+  [fp.cx - fp.w / 2, fp.cx + fp.w / 2].forEach(x => {
+    [EXT_BASE_Y, WALL_TOP].forEach(yy => {
+      [fp.cz - fp.d / 2, fp.cz + fp.d / 2].forEach(zz => corners.push(new THREE.Vector3(x, yy, zz)));
+    });
+  });
+  const sp = Math.sin(t.phi);
+  const cpos = new THREE.Vector3(
+    t.tx + Math.sin(t.theta) * sp * r0,
+    t.ty + Math.cos(t.phi) * r0,
+    t.tz + Math.cos(t.theta) * sp * r0
+  );
+  const fwd = new THREE.Vector3(t.tx - cpos.x, t.ty - cpos.y, t.tz - cpos.z);
+  if (fwd.lengthSq() < 1e-6) return { r: r0 };
+  fwd.normalize();
+  const tanV = Math.tan(Math.max(1, (t.fov || camera.fov || 38)) * Math.PI / 360);
+  const tanH = tanV * Math.max(0.2, camera.aspect);
+  const upW = new THREE.Vector3(0, 1, 0);
+  const right = new THREE.Vector3().crossVectors(fwd, upW);
+  if (right.lengthSq() < 1e-6) right.set(1, 0, 0);
+  right.normalize();
+  const upv = new THREE.Vector3().crossVectors(right, fwd).normalize();
+  const tmp = new THREE.Vector3();
+  let f = 1;
+  for (let i = 0; i < corners.length; i++){
+    tmp.copy(corners[i]).sub(cpos);
+    const z = tmp.dot(fwd);
+    if (z <= 0.05){ f = 99; break; }        /* 귀퉁이가 카메라 뒤 — 물러나야 한다 */
+    f = Math.max(f,
+      Math.abs(tmp.dot(right)) / (z * tanH),
+      Math.abs(tmp.dot(upv)) / (z * tanV));
+  }
+  if (f <= 1.0) return { r: r0 };
+  const rNeed = Math.min(r0 * f * 1.05, r0 + 14);
+  const wall = bgWallRadius();
+  const vBase = viewSettings(state.view);
+  const rMax = Math.min(Math.max(vBase.r * 1.12, wall - 3.2), wall - 1.8);
+  if (rNeed <= rMax) return { r: rNeed };
+  /* 벽 때문에 더 물러날 수 없으면 화각을 넓혀 맞춘다 — tan(fov/2) 은 필요 여유에 비례 */
+  const rUse = Math.max(r0, rMax);
+  const fovNeed = 2 * Math.atan(Math.tan(Math.max(1, (t.fov || 38)) * Math.PI / 360) * f * r0 / rUse) * 180 / Math.PI;
+  return { r: rUse, fov: Math.min(70, fovNeed) };
 }
 
 /* ---- 부위 안내 ---- */
@@ -7965,7 +8228,7 @@ function setView(name, force = false){
   syncPhotoOutHinge();
   const hs = $('#hsLayer');
   if (hs) hs.style.display = isAnyPhoto ? 'none' : '';
-  ['doorToggle', 'hsToggle', 'resetView'].forEach(id => {
+  ['doorToggle', 'hsToggle', 'resetView', 'dimToggle'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.style.display = isAnyPhoto ? 'none' : '';
   });
@@ -8018,7 +8281,7 @@ function fitCamera(immediate){
   /* 화면 비율이 세로로 길면 아이패드·폰에서 같은 부스를 담느라 r 이 커지는데,
      그대로 두면 배경 벽 밖으로 나가 부스가 벽에 가려집니다. 벽 안쪽 안전 거리로 묶습니다.
      단 '내부' 시점은 문 밖에 서는 구도라 프리셋 거리를 그대로 씨야 합니다(clampR 이 벽까지로 당깁니다). */
-  const vr = (state.view === 'interior') ? v.r : clampR(v.r);
+  let vr = (state.view === 'interior') ? v.r : clampR(v.r);
   camTarget.r = vr;
   camTarget.ty = v.ty;
   camTarget.tx = v.tx || 0;
@@ -8033,8 +8296,18 @@ function fitCamera(immediate){
     camTarget.theta = cam.theta;
     camTarget.phi = cam.phi;
   }
+  /* 규격 키우기·등급 변경으로 부스가 커졌을 때 화면 밖으로 잘리지 않게 — 필요할 때만 물러납니다
+     (2026-12-19 정식 반영). 다 들어오면 아무것도 하지 않으므로 기본 구도는 그대로입니다. */
+  if (!qv && state.view !== 'interior'){
+    const fit = boothAutoFit(vr, camTarget);
+    if (fit.r > vr){
+      vr = fit.r;
+      camTarget.r = vr;
+      if (fit.fov && fit.fov > camTarget.fov){ camFovBase = fit.fov; camTarget.fov = fit.fov; }
+    }
+  }
   if (immediate){
-    cam.r = vr; cam.ty = v.ty; cam.tx = camTarget.tx; cam.tz = camTarget.tz; cam.fov = v.fov;
+    cam.r = vr; cam.ty = v.ty; cam.tx = camTarget.tx; cam.tz = camTarget.tz; cam.fov = camTarget.fov;
     if (qv){ cam.theta = v.theta; cam.phi = v.phi; }
     camAnim = 0;
   } else {
@@ -8090,7 +8363,8 @@ function applyViewState(){
   if (parts.cap) parts.cap.visible = !top && !interior && !cut;
   if (parts.ceilFrame) parts.ceilFrame.visible = top || cut;
   if (parts.projectGroup) parts.projectGroup.visible = true;
-  if (dimGroup) dimGroup.visible = top;
+  if (dimGroup) dimGroup.visible = top && !dimGuide.on;   // 치수 가이드가 켜졌으면 겹치지 않게 기존 위 시점 치수선은 숨김
+  applyDimGuideVisibility();
   if (parts.lightGroup) parts.lightGroup.visible = true;
   if (!interior && parts.walls){
     Object.keys(parts.walls).forEach(k => {
@@ -9194,257 +9468,10 @@ function labShell(r, mat, o){
 }
 
 function buildCharacter(){
-  const P = LAB_PAL;
-  /* 2026-12-11 대표 지시(안 A) — 건축·전시용 고급 마네킹.
-     색을 칠한 사람 대신 **매트 세라믹 몸 + 우드 톤 관절**로 바꿔, 전시 마네킹처럼
-     차분하고 고급스럽게 보이게 합니다. 손·발·머리는 밝은 세라믹, 옷은 한 톤 어두운
-     세라믹, 관절선·몰딩·헤드폰은 월넛 톤입니다. 추가 다운로드(GLB·텍스처)는 없습니다. */
-  const M = {
-    skin:   labStd('#EFE9DE', { roughness: 0.86 }),          // 세라믹 (얼굴·손)
-    skinDk: labStd('#DFD6C6', { roughness: 0.88 }),          // 세라믹 그늘 (코·귀)
-    blush:  labStd('#E27C6E', { roughness: 0.9, transparent: true, opacity: 0.38 }),   // 볼터치 (반투명 — 캐시 재질이라 clone 대신 옵션으로 직접)
-    top:    labStd('#E4DCCB', { roughness: 0.9 }),           // 세라믹 상의
-    topDk:  labStd('#7A5C3D', { roughness: 0.62 }),          // 월넛 (카라·커프스)
-    pants:  labStd('#57554F', { roughness: 0.9 }),           // 스톤 세라믹 하의
-    shoe:   labStd('#3E3C38', { roughness: 0.78 }),          // 차콜 세라믹 슈즈
-    sole:   labStd('#8B6C48', { roughness: 0.66 }),          // 우드 톤 밑창
-    hair:   labStd('#D8CEBB', { roughness: 0.9, metalness: 0, side: THREE.DoubleSide }),
-    cup:    labStd('#7A5C3D', { roughness: 0.62, metalness: 0.06 }),
-    pad:    labStd('#4A3A2C', { roughness: 0.8 }),
-    band:   labStd('#C9B492', { roughness: 0.55 }),
-    eye:    labStd('#2B2722', { roughness: 0.35 }),
-    mouth:  labStd('#8A6A58', { roughness: 0.6 }),
-    /* 관절 — 우드 톤 링과 어두운 조인트 구. 이음선이 보여야 '관절 인형'으로 읽힙니다. */
-    wood:   labStd('#8A6A45', { roughness: 0.58 }),
-    woodDk: labStd('#6B4F33', { roughness: 0.55 }),
-    joint:  labStd('#3B3833', { roughness: 0.5, metalness: 0.12 })
-  };
-  /* 관절 이음선 — 팔·다리 축을 감는 얇은 링 (우드 톤) */
-  const seam = (r, tube, mat, pos, rot) => {
-    const m = new THREE.Mesh(new THREE.TorusGeometry(r, tube, 8, 26), mat);
-    m.rotation.x = Math.PI / 2;
-    m.position.set(pos[0], pos[1], pos[2]);
-    if (rot) m.rotation.set(rot[0], rot[1], rot[2]);
-    m.castShadow = true; m.receiveShadow = true;
-    return m;
-  };
-  const eyeHi = rawBasicMat({ color: 0xFFFFFF });
-
-  const root = new THREE.Group();
-  root.name = 'beo-character';
-  const body = new THREE.Group();
-  body.position.y = 0.95;
-  root.add(body);
-
-  /* ---- 골반 — 아담한 차콜 팬츠 ---- */
-  body.add(labBlob(0.118, M.pants, 0, -0.018, 0, 1.06, 0.74, 0.86, 26));
-
-  /* ---- 몸통 — 버건디 스웨트셔츠. 어깨·허리 폭을 실제 성인보다 살짝 좁게(아담) ---- */
-  const torso = labLathe([
-    [0.018, 0.004], [0.104, 0.008], [0.126, 0.030], [0.130, 0.062],
-    [0.129, 0.100], [0.127, 0.140], [0.127, 0.180], [0.130, 0.220],
-    [0.135, 0.258], [0.140, 0.294], [0.142, 0.326], [0.138, 0.356],
-    [0.128, 0.384], [0.110, 0.406], [0.082, 0.424], [0.046, 0.436], [0.018, 0.442]
-  ], M.top, 40);
-  torso.scale.set(1.18, 1, 0.82);
-  body.add(torso);
-
-  /* 크루넥 카라 */
-  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.046, 0.0120, 10, 28), M.topDk);
-  collar.rotation.x = Math.PI / 2;
-  collar.position.set(0, 0.436, 0);
-  collar.castShadow = true;
-  body.add(collar);
-
-  /* ---- 가슴 BEO 로고 (몸통 곡률에 맞춘 곡면) ---- */
-  const chest = new THREE.Group();
-  chest.scale.set(1.18, 1, 0.82);
-  body.add(chest);
-  const logoGeo = new THREE.CylinderGeometry(0.1395, 0.1395, 0.036, 24, 1, true, -0.30, 0.60);
-  const logo = new THREE.Mesh(logoGeo, rawStdMat({
-    map: labLogoTex(), transparent: true, roughness: 0.9, metalness: 0,
-    depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2
-  }));
-  logo.position.set(0, 0.296, 0);
-  logo.castShadow = false; logo.receiveShadow = false;
-  chest.add(logo);
-
-  /* ---- 목 — 가는 목으로 머리를 받칩니다 (아래·위에 관절 이음선) ---- */
-  body.add(labCyl(0.042, 0.048, 0.086, M.skin, 0, 0.474, 0.004, 20));
-  body.add(seam(0.052, 0.0055, M.wood, [0, 0.446, 0.004]));
-  body.add(seam(0.050, 0.0050, M.woodDk, [0, 0.508, 0.004]));
-
-  /* ---- 머리 (큰 편이지만 실제 머리 폭 25cm 이하로 아담하게) ---- */
-  const head = new THREE.Group();
-  head.position.set(0, 0.486, 0);
-  body.add(head);
-
-  /* 머리통 */
-  head.add(labBlob(0.134, M.skin, 0, 0.146, 0, 0.94, 1.04, 0.96, 36));
-  /* 볼 */
-  head.add(labBlob(0.098, M.skin, 0, 0.080, 0.028, 1.04, 0.86, 0.96, 26));
-  /* 귀 */
-  [-1, 1].forEach(s => {
-    const ear = labBlob(0.022, M.skin, s * 0.125, 0.146, -0.004, 0.46, 1.00, 0.92, 18);
-    ear.rotation.z = -s * 0.10;
-    head.add(ear);
-  });
-
-  /* 눈 — 큰 타원 점 눈 + 하이라이트 */
-  [-1, 1].forEach(s => {
-    head.add(labBlob(0.0175, M.eye, s * 0.043, 0.146, 0.1255, 1.00, 1.20, 0.66, 20));
-    const hi = labBlob(0.0052, eyeHi, s * 0.0475, 0.1535, 0.1365, 1, 1, 1, 12);
-    hi.castShadow = false;
-    head.add(hi);
-    const bl = labBlob(0.019, M.blush, s * 0.074, 0.098, 0.1205, 1.10, 0.62, 0.24, 18);
-    bl.castShadow = false;
-    head.add(bl);
-  });
-  /* 코 · 미소 */
-  head.add(labBlob(0.0118, M.skinDk, 0, 0.112, 0.1345, 1.00, 0.82, 0.80, 18));
-  const smile = labMesh(new THREE.TorusGeometry(0.0185, 0.0038, 8, 20, Math.PI * 0.80), M.mouth, 0, 0.082, 0.1255);
-  smile.name = 'char-mouth';
-  smile.rotation.z = Math.PI + (Math.PI - Math.PI * 0.80) / 2;
-  head.add(smile);
-
-  /* ---- 헤어 — 둥근 보브 ---- */
-  const FR = Math.PI * 0.5;
-  head.add(labShell(0.136, M.hair, { ts: 0, tl: Math.PI * 0.28, pos: [0, 0.146, -0.004], scale: [0.96, 1.05, 0.98] }));
-  head.add(labShell(0.136, M.hair, {
-    ps: Math.PI, pl: Math.PI, ts: Math.PI * 0.14, tl: Math.PI * 0.72,
-    pos: [0, 0.146, -0.010], scale: [0.98, 1.04, 1.01]
-  }));
-  const fringe = labShell(0.137, M.hair, {
-    ps: FR - Math.PI * 0.80, pl: Math.PI * 1.60, ts: Math.PI * 0.255, tl: Math.PI * 0.20,
-    pos: [0, 0.146, -0.004], scale: [0.97, 1.05, 0.98]
-  });
-  fringe.rotation.z = 0.07;
-  fringe.rotation.x = -0.03;
-  head.add(fringe);
-  [-1, 1].forEach(s => {
-    head.add(labShell(0.137, M.hair, {
-      ps: s < 0 ? Math.PI * 0.86 : Math.PI * 1.10, pl: Math.PI * 0.20,
-      ts: Math.PI * 0.16, tl: Math.PI * 0.40,
-      pos: [0, 0.144, -0.004], scale: [0.97, 1.04, 0.98]
-    }));
-  });
-
-  /* ---- 스튜디오 헤드폰 — 밴드·컵을 머리에 맞춰 조금 작게 ---- */
-  const band = new THREE.Mesh(new THREE.TorusGeometry(0.152, 0.0145, 12, 36, Math.PI), M.band);
-  band.position.set(0, 0.146, -0.004);
-  band.scale.set(1, 1, 1.20);
-  band.castShadow = true;
-  head.add(band);
-  [-1, 1].forEach(s => {
-    head.add(labBox(0.016, 0.046, 0.018, M.band, s * 0.143, 0.130, -0.004));
-    const cup = labCyl(0.054, 0.054, 0.034, M.cup, s * 0.136, 0.146, -0.004, 26);
-    cup.rotation.z = Math.PI / 2;
-    head.add(cup);
-    const pad = labCyl(0.047, 0.047, 0.022, M.pad, s * 0.118, 0.146, -0.004, 26);
-    pad.rotation.z = Math.PI / 2;
-    head.add(pad);
-    const dot = labCyl(0.013, 0.013, 0.005, labStd(P.ivory, { roughness: 0.45 }), s * 0.155, 0.146, -0.004, 16);
-    dot.rotation.z = Math.PI / 2;
-    head.add(dot);
-  });
-
-  /* ---- 팔 — 가는 소매 + 커프스 + 동글한 손 ---- */
-  const arms = {};
-  [-1, 1].forEach(s => {
-    const side = s < 0 ? 'L' : 'R';
-    const sh = new THREE.Group();
-    sh.name = 'char-sh-' + side;
-    sh.position.set(s * 0.156, 0.352, 0);
-    body.add(sh);
-    sh.add(labBlob(0.058, M.top, 0, 0.004, 0, 1.00, 1.00, 1.00, 20));          // 겨드랑이 연결
-    sh.add(labBlob(0.040, M.joint, 0, 0.004, 0, 1.00, 1.00, 1.00, 16));         // 어깨 관절 구
-    sh.add(labMesh(new THREE.CapsuleGeometry(0.054, 0.180, 6, 20), M.top, 0, -0.148, 0));
-    sh.add(seam(0.056, 0.0055, M.wood, [0, -0.026, 0]));                        // 어깨 이음선
-    const el = new THREE.Group();
-    el.position.set(0, -0.288, 0);
-    sh.add(el);
-    el.add(labBlob(0.053, M.top, 0, 0, 0, 1.00, 1.00, 1.00, 20));                // 팔꿈치
-    el.add(labBlob(0.036, M.joint, 0, 0, 0, 1.00, 1.00, 1.00, 16));              // 팔꿈치 관절 구
-    el.add(seam(0.054, 0.0055, M.woodDk, [0, 0, 0]));                           // 팔꿈치 이음선
-    el.add(labMesh(new THREE.CapsuleGeometry(0.047, 0.166, 6, 20), M.top, 0, -0.126, 0));
-    el.add(labCyl(0.050, 0.047, 0.028, M.topDk, 0, -0.232, 0, 18));              // 소매 커프스
-    /* 손목 관절 — 손은 이 그룹에서 함께 돕니다(이음선이 손목 위치를 보여 줍니다) */
-    const wr = new THREE.Group();
-    wr.position.set(0, -0.248, 0);
-    wr.name = 'char-wrist-' + side;
-    el.add(wr);
-    wr.add(seam(0.042, 0.0060, M.wood, [0, 0, 0]));
-    wr.add(labBlob(0.030, M.joint, 0, 0, 0, 1.00, 1.00, 1.00, 14));
-    const hand = labBlob(0.046, M.skin, 0, -0.024, 0.008, 0.94, 1.02, 0.84, 20);  // 손
-    hand.name = 'char-hand-' + side;
-    wr.add(hand);
-    wr.add(labBlob(0.015, M.skin, -s * 0.026, -0.016, 0.020, 1.00, 0.92, 0.92, 12));
-    /* 손가락 — 건반·키를 누를 때 접히는 네 덩이 (관절 인형다운 디테일) */
-    const fingers = new THREE.Group();
-    fingers.position.set(s * 0.006, -0.052, 0.028);
-    fingers.name = 'char-fingers-' + side;
-    wr.add(fingers);
-    for (let i = 0; i < 4; i++){
-      const fx = -0.024 + i * 0.016;
-      fingers.add(labBox(0.012, 0.030, 0.016, M.skin, fx, -0.012, 0));
-      fingers.add(labBox(0.011, 0.022, 0.014, M.skinDk, fx, -0.036, 0.004));
-    }
-    const thumb = labBox(0.014, 0.012, 0.030, M.skin, -s * 0.030, -0.028, 0.014);
-    wr.add(thumb);
-    arms[side] = { sh, el, wr, hand, fingers };
-  });
-
-  /* ---- 다리 — 가는 차콜 팬츠 + 아이보리 스니커즈 ---- */
-  const legs = {};
-  [-1, 1].forEach(s => {
-    const side = s < 0 ? 'L' : 'R';
-    const hip = new THREE.Group();
-    hip.position.set(s * 0.078, -0.006, 0);
-    body.add(hip);
-    hip.add(labBlob(0.074, M.pants, 0, -0.006, 0, 1.00, 0.94, 1.00, 20));
-    hip.add(labMesh(new THREE.CapsuleGeometry(0.070, 0.306, 6, 20), M.pants, 0, -0.230, 0));
-    const kn = new THREE.Group();
-    kn.position.set(0, -0.46, 0);
-    hip.add(kn);
-    kn.add(labBlob(0.068, M.pants, 0, 0, 0, 1.00, 1.00, 1.00, 20));
-    kn.add(labBlob(0.044, M.joint, 0, 0, 0, 1.00, 1.00, 1.00, 16));               // 무릎 관절 구
-    kn.add(seam(0.070, 0.0055, M.woodDk, [0, 0, 0]));                            // 무릎 이음선
-    kn.add(labMesh(new THREE.CapsuleGeometry(0.060, 0.310, 6, 20), M.pants, 0, -0.222, 0));
-    kn.add(labCyl(0.058, 0.055, 0.036, M.pants, 0, -0.416, 0, 18));
-    /* 발목 — 발은 이 그룹에서만 돕니다(피아노 페달 밟기) */
-    const foot = new THREE.Group();
-    foot.position.set(0, -0.430, 0);
-    foot.name = 'char-foot-' + side;
-    kn.add(foot);
-    foot.add(seam(0.048, 0.0055, M.wood, [0, 0, 0.004]));
-    foot.add(labBlob(0.062, M.shoe, 0, 0.028, 0.012, 0.88, 0.62, 1.04, 18));
-    foot.add(labBlob(0.062, M.shoe, 0, 0.002, 0.042, 0.82, 0.60, 1.48, 20));
-    foot.add(labBlob(0.050, M.shoe, 0, 0.000, 0.112, 0.88, 0.50, 0.64, 18));
-    foot.add(labBlob(0.062, M.sole, 0, -0.028, 0.048, 0.86, 0.30, 1.80, 22));
-    legs[side] = { hip, kn, foot };
-  });
-
-  root.userData.j = {
-    root, body, head, torso,
-    shL: arms.L.sh, elL: arms.L.el, wrL: arms.L.wr, handL: arms.L.hand, fingL: arms.L.fingers,
-    shR: arms.R.sh, elR: arms.R.el, wrR: arms.R.wr, handR: arms.R.hand, fingR: arms.R.fingers,
-    hipL: legs.L.hip, knL: legs.L.kn, footL: legs.L.foot,
-    hipR: legs.R.hip, knR: legs.R.kn, footR: legs.R.foot
-  };
-  /* 손가락·손목·손 같은 작은 부속은 그림자 패스에서 뺍니다 — 본체·머리·팔다리만
-     그림자를 던지면 실루엣은 그대로면서 그림자맵 재계산 비용이 줄어듭니다 (2026-12-19). */
-  root.traverse(o => {
-    if (!o.isMesh || o.material === eyeHi) return;
-    let detail = false, q = o;
-    while (q && q !== root){
-      const nm = q.name || '';
-      if (nm.indexOf('char-fingers') === 0 || nm.indexOf('char-wrist') === 0 || nm.indexOf('char-hand') === 0){ detail = true; break; }
-      q = q.parent;
-    }
-    o.castShadow = !detail;
-    o.receiveShadow = true;
-  });
-  return root;
+  /* 2026-12-19 — 2026-12-11 '안 A(우드 관절 마네킹)'에서 캐릭터 v2 모듈로 교체.
+     관절 구·링 없이 소매·바지가 이어지는 연속 곡면 · 성인 비율 · 표정·깜빡임 ·
+     문 열림 리액션(헤드폰 컵) · 코드 생성 PBR 맵. 골격(userData.j)은 기존과 동일합니다. */
+  return buildCharacterV2();
 }
 
 /* ============================================================================
@@ -10075,7 +10102,9 @@ function labDisposeTree(root){
           /* 공유 캐시 재질(_keep)은 그대로 둡니다 — 여기서 dispose 하면 다음 리그가
              쓴 재질·셰이더가 끊겨 등급 전환마다 다시 링크됩니다 (2026-12-17). */
           if (m.userData && m.userData._keep) return;
-          if (m.map) m.map.dispose(); m.dispose();
+          /* 캐릭터 v2 모듈의 공용 캔버스 텍스처(_keep)는 지우지 않습니다 — 다음 리그가 그대로 씁니다 (2026-12-19). */
+          if (m.map && !(m.map.userData && m.map.userData._keep)) m.map.dispose();
+          m.dispose();
         });
       }
     }
@@ -11263,6 +11292,16 @@ function labTick(dt, nowT){
       });
     }
   }
+
+  /* 표정 · 호흡 · 방음 체감 리액션 (캐릭터 v2)
+     문이 닫혀 있으면 눈을 반쯤 감고 리듬을 타고, 열리면 고개를 돌려
+     오른쪽 헤드폰 컵을 살짝 들어 바깥 소리를 듣습니다. */
+  updateCharacterV2(ch, t, {
+    open: !!state.open,
+    playing: lab.motion === 'play',
+    stand: lab.motion !== 'play' && lab.motion !== 'sit',
+    dt
+  });
 }
 
 /* ============================================================================
@@ -12269,7 +12308,8 @@ async function start(){
                    applyQuickView, quickViewSettings,
     simSpec, simQueryStr, blueprintHref, specSummary, leadMemoText, readSlots,
     get booth(){ return booth; }, get parts(){ return parts; },
-    get reflRT(){ return reflRT; }, sizeReflRT, get camAnim(){ return camAnim; }, get camDur(){ return camDur; } };
+    get reflRT(){ return reflRT; }, sizeReflRT, get camAnim(){ return camAnim; }, get camDur(){ return camDur; },
+    get dimGuide(){ return dimGuide; } };
 }
 
 start().catch(err => console.warn('[3D] 시작 중 오류:', err && (err.message || err)));

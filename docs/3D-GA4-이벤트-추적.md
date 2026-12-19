@@ -48,6 +48,9 @@
 - `result`: `ok` / `fail`(클립보드 차단 등)
 - 주소 형식·항목은 [3D-꾸민상태-공유-URL-규격.md](3D-꾸민상태-공유-URL-규격.md)
 
+### `dim_guide_toggle` (2026-12-19 · 정식·베타)
+스테이지 도구 `치수` 토글(외경 치수선·문 열림 820mm 스윙). `on`(`true` / `false`)
+
 ## GA4 화면에서 보려면
 
 이벤트는 바로 **실시간(Realtime)** 과 **DebugView** 에서 보입니다. 보고서에서 `tier`·`option`·`cta` 같은
