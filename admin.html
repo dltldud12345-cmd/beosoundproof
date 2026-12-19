@@ -5238,6 +5238,8 @@ function openContractModal(q){
     var m = moneyOf(q);
     SEDIT_ID = String(id);
     SEDIT_CLEARED = false;
+    /* 삭제 성공 후 비활성으로 남은 버튼을 다시 열 때마다 되살린다 */
+    var sdDelBtn = document.getElementById("sd-del"); if (sdDelBtn) sdDelBtn.disabled = false;
     var sdPaste = document.getElementById("sd-paste"); if (sdPaste) sdPaste.value = "";
     document.getElementById("sched-sub").textContent = "#" + String(id).slice(0, 8).toUpperCase()
       + " · 접수 " + (fmtDate(raw.created_at) || "-") + (isNewBoothQuote(q) ? " · 신규설치" : " · 이전설치");
@@ -5492,6 +5494,7 @@ function openContractModal(q){
       if (String(SEDIT_ID) === id) SEDIT_ID = "";
       var m = document.getElementById("sched-modal");
       if (m) m.hidden = true;
+      if (btn) btn.disabled = false;
       toast("이 상담요청서를 삭제했습니다");
       if (done) done();
       else loadAll();
@@ -5951,7 +5954,7 @@ function openContractModal(q){
     var e = extFormNow();
     if (!e.name){ warn("고객명을 넣어 주세요 — 서비스 접수에 성함이 필요합니다", "ext-name"); return; }
     var sides = relocSides(e.kind);
-    if (sides.from && sides.to && !e.from && !e.to){ warn("해체지 · 설치지 주소를 넣어 주세요", "ext-from"); return; }
+    if (sides.from && sides.to && (!e.from || !e.to)){ warn("해체지 · 설치지 주소를 넣어 주세요", !e.from ? "ext-from" : "ext-to"); return; }
     if (sides.from && !sides.to && !e.from){ warn("철거지 주소를 넣어 주세요", "ext-from"); return; }
     if (sides.to && !e.to && !e.from){ warn("설치지(도착) 주소를 넣어 주세요", "ext-to"); return; }
     if (!String(e.phone || "").replace(/[^0-9]/g, "")){ warn("연락처를 넣어 주세요 — 서버 접수에 성함·연락처가 필요합니다", "ext-phone"); return; }
@@ -12018,6 +12021,8 @@ function qiDocExtObj(){
   var qtype = String(d.qtype || "신규설치");
   var kind = qtype === "신규설치" ? "신규" : (qtype === "철거" ? "판매·철거" : "이전");
   var sides = relocSides(kind);
+  /* 철거 유형은 ‘철거 주소’ 칸이 d.place 에 묶여 있다(qiAddrSecHtml) — d.fromPlace 는 늘 비어 있어 place 를 먼저 읽는다 */
+  var fromAddr = (qtype === "철거" || qtype === "판매·철거") ? String(d.place || d.fromPlace || "") : String(d.fromPlace || "");
   var doc = JSON.parse(JSON.stringify(d));
   doc.docKey = d.docKey || "";
   return {
@@ -12029,7 +12034,7 @@ function qiDocExtObj(){
     total: Math.round(Number(t.total) || 0),
     deposit: Math.round(Number(d.deposit) || 0),
     pay: String(d.pay || ""),
-    from: sides.from ? String(d.fromPlace || "") : "",
+    from: sides.from ? fromAddr : "",
     to: sides.to ? String(d.place || "") : "",
     done: false, memo: "",
     docOnly: true, doc: doc
