@@ -1088,6 +1088,8 @@
   .qi-in[type="date"]{-webkit-appearance:none;appearance:none;display:block;min-width:0;width:100%;max-width:100%;box-sizing:border-box;text-align:left}
   .qi-in[type="date"]::-webkit-date-and-time-value{text-align:left}
   .qi-ta{height:auto;line-height:1.6;font-size:12.5px;resize:vertical}
+  /* 주소 입력칸 — 긴 주소(동·호수·층수·엘베)가 한 줄에서 잘리지 않게 2줄 텍스트박스로, 내용에 맞춰 높이 자동 확장 */
+  .qi-addr{height:auto;min-height:58px;line-height:1.45;padding:8px 9px;resize:none;overflow:hidden;display:block;word-break:break-word;overflow-wrap:anywhere;-webkit-appearance:none;appearance:none}
   /* 📋 qi-modal 붙여넣기 박스 — ext/ed/sd와 같은 3버튼 + 넉넉한 4줄 높이 */
   .qi-tip .paste-box{padding:8px;margin:0 0 6px}
   .qi-paste-ta{min-height:104px;line-height:1.5;font-size:13px;padding:9px 10px}
@@ -7605,12 +7607,46 @@ function openContractModal(q){
   var PM_NAME_STOP = /^(예약|견적|문의|방음부스|방음|부스|이전|이전설치|신규|신규설치|설치|해체|철거|출발|도착|오전|오후|오늘|내일|모레|가능|부탁|감사|감사합니다|안녕|안녕하세요|고객|고객님|상담|연락|주소|날짜|시간|희망|작업|현장|이사|계약|입금|계좌|문자|전화|통화|답장|회신|확인|진행|예정|문제|지역|아파트|빌라|오피스텔|상가|주택|원룸|투룸|층수|엘리베이터|엘베|평수|규격|가격|금액|견적서|계약서|사진|영상|링크|홈페이지|네이버|카톡|여기|저희|우리|제가|그냥|이번|다음|주말|평일|당일|새벽|아침|점심|저녁|밤|서울|경기|인천|부산|대구|대전|광주|울산|세종|제주|강원|충북|충남|전북|전남|경북|경남|김포|부천|일산|고양|출발지|도착지|해체지|설치지|기존지|새주소|현재주소|연락처|휴대폰|전화번호|번호|주소지|외부|내부)$/;
   function pmPad(n){ return String(n).padStart(2, "0"); }
   function pmClean(s){ return String(s == null ? "" : s).replace(/\s+/g, " ").trim(); }
+  /* 해체(출발) 쪽 라벨 / 설치(도착) 쪽 라벨.
+     긴 표기를 앞에 두어 ‘설치’가 ‘설치하는곳’의 앞만 먹고 ‘하는곳:’을 남기는 일이 없게 한다.
+     (2026-12-20 아이폰 캡처: 이전하는곳: 그대로 남고 설치하는곳: → 하는곳: 로 잘림) */
+  var PM_LABEL_FROM = [
+    "출발\\s?하는\\s?곳", "출발\\s?하는\\s?집", "출발\\s?할\\s?곳", "출발\\s?현장", "출발\\s?주소", "출발\\s?장소", "출발지", "출발",
+    "해체\\s?하는\\s?곳", "해체\\s?하는\\s?집", "해체\\s?할\\s?곳", "해체\\s?현장", "해체\\s?주소", "해체\\s?장소", "해체지", "해체",
+    "철거\\s?하는\\s?곳", "철거\\s?하는\\s?집", "철거\\s?할\\s?곳", "철거\\s?현장", "철거\\s?주소", "철거\\s?장소", "철거지", "철거",
+    "기존\\s?집", "기존\\s?주소", "기존\\s?장소", "기존지", "기존",
+    "현재\\s?집", "현재\\s?주소", "현재\\s?장소", "현재지", "현재",
+    "빼는\\s?곳", "빼는\\s?집", "빼는지", "빼는데",
+    "이전\\s?하는\\s?곳", "이전\\s?하는\\s?집", "이전\\s?할\\s?곳", "이전\\s?현장", "이전\\s?주소", "이전\\s?장소", "이전",
+    "보내는\\s?곳", "보내는\\s?집", "가져가는\\s?곳"
+  ];
+  var PM_LABEL_TO = [
+    "도착\\s?하는\\s?곳", "도착\\s?하는\\s?집", "도착\\s?할\\s?곳", "도착\\s?현장", "도착\\s?주소", "도착\\s?장소", "도착지", "도착",
+    "설치\\s?하는\\s?곳", "설치\\s?하는\\s?집", "설치\\s?할\\s?곳", "설치\\s?현장", "설치\\s?주소", "설치\\s?장소", "설치지", "설치",
+    "새\\s?집\\s?주소", "새\\s?집", "새\\s?주소", "새\\s?장소", "새지",
+    "가는\\s?곳", "가는\\s?집", "가는지",
+    "놓는\\s?곳", "놓는\\s?집", "놓는지",
+    "받는\\s?곳", "받는\\s?집",
+    "옮겨\\s?놓는\\s?곳", "옮기는\\s?곳", "옮기는\\s?집", "옮길\\s?곳"
+  ];
+  function pmLabelCompact(src){ return String(src).replace(/\\s\?/g, ""); }
+  var PM_LABEL_FROM_SET = {}, PM_LABEL_TO_SET = {};
+  PM_LABEL_FROM.forEach(function(x){ PM_LABEL_FROM_SET[pmLabelCompact(x)] = 1; });
+  PM_LABEL_TO.forEach(function(x){ PM_LABEL_TO_SET[pmLabelCompact(x)] = 1; });
+  /* 긴 표기가 먼저 오도록 정렬 — 정규식 alternation 이 ‘설치’를 ‘설치하는곳’보다 먼저 맞추지 않게 */
+  var PM_LABEL_SRC = PM_LABEL_FROM.concat(PM_LABEL_TO).sort(function(a, b){
+    return pmLabelCompact(b).length - pmLabelCompact(a).length;
+  }).join("|");
   function pmLabelSide(word){
     var w = String(word || "").replace(/\s+/g, "");
-    if (/^(출발지|출발|해체현장|해체주소|해체지|해체|기존집|기존주소|기존|현재집|현재주소|현재|빼는곳|빼는데)$/.test(w)) return "from";
-    if (/^(도착지|도착|설치현장|설치주소|설치지|설치|새집|새주소|가는곳)$/.test(w)) return "to";
+    if (PM_LABEL_FROM_SET[w]) return "from";
+    if (PM_LABEL_TO_SET[w]) return "to";
     return "";
   }
+  /* 라벨 뒤 경계 — 라벨 낱말이 다른 낱말의 앞부분(설치가능·이전설치 문의)이면 라벨로 보지 않는다 */
+  var PM_LABEL_AFTER = "(?=[\\s:：,;/|·>]|$)";
+  var PM_LABEL_LEAD_RE = new RegExp("^(" + PM_LABEL_SRC + ")" + PM_LABEL_AFTER + "\\s*[:：]?\\s*(.*)$");
+  var PM_LABEL_INLINE_RE = new RegExp("(" + PM_LABEL_SRC + ")", "g");
   /* ---------- 부스 정보(제조사·유형·규격·옵션) 사전 — 고객 문자 전체에서 자동 분류 ---------- */
   var PM_BRANDS = ["베오방음","닥터방음","뮤지쿠스","조용한청년들","지이방음","소리박스","세이브존","우드사운드","방음나라","큐브방음","큐브","아지트","피아노방음","어쿠스틱스","하모니방음","사운드프리","드림방음","에이원방음","드림디자인","소리지오","탐소리큐브"];
   var PM_BRAND_RE_SRC = "(?:베오방음|닥터방음|뮤지쿠스|조용한청년들|지이방음|소리박스|세이브존|우드사운드|방음나라|큐브방음|큐브|아지트|피아노방음|어쿠스틱스|하모니방음|사운드프리|드림방음|에이원방음|드림디자인|소리지오|탐소리큐브)";
@@ -7841,6 +7877,96 @@ function openContractModal(q){
     out = out.replace(/시스템\s?도어|방음\s?도어|목문|시창|유리\s?창|에어컨|냉방|타공|환기\s?팬|환풍기|라인\s?타공|바닥\s?방진|방진|레일\s?등|LED\s?조명|콘센트/gi, " ");
     return pmClean(out);
   }
+  /* 주소 칸에 섞여 들어온 잡음(전화번호·날짜·시간·금액·이름·인사말·라벨)을 걷어 낸다.
+     실제 시공에 필요한 동·호수·층수(지하1층·B1)·엘베/계단/사다리차·(102동)·A동 은 건드리지 않는다. */
+  var PM_PHONE_SRC = "(?:\\+?82[\\s.\\-]?)?0?1[016789][\\s.\\-]?\\d{3,4}[\\s.\\-]?\\d{4}(?!\\d)|0(?:2|[3-6]\\d|70)[\\s.\\-]?\\d{3,4}[\\s.\\-]?\\d{4}(?!\\d)|1[5-8]\\d{2}[\\s.\\-]?\\d{4}(?!\\d)";
+  var PM_ADDR_KEEP_WORDS = { "엘베":1, "엘리베이터":1, "계단":1, "사다리차":1, "지하":1, "옥상":1, "주차":1, "주차장":1, "출입구":1, "정문":1, "후문":1, "경비실":1, "반지하":1, "지상":1, "본관":1, "신관":1, "별관":1, "현장":1, "공장":1, "창고":1, "상가":1, "아파트":1, "빌라":1, "오피스텔":1, "주택":1, "원룸":1, "투룸":1, "단지":1, "타워":1, "프라자":1, "건물":1, "빌딩":1, "센터":1, "사무실":1, "매장":1, "학교":1, "학원":1, "병원":1, "호텔":1, "모텔":1, "가능":1,
+    "수원":1, "성남":1, "부천":1, "김포":1, "인천":1, "서울":1, "화성":1, "용인":1, "안양":1, "안산":1, "고양":1, "일산":1, "파주":1, "의정부":1, "남양주":1, "하남":1,
+    "래미안":1, "자이":1, "힐스테이트":1, "푸르지오":1, "아이파크":1, "한신":1, "우성":1, "현대":1, "삼성":1, "대우":1, "롯데캐슬":1, "더샵":1, "아크로":1, "주공":1, "한양":1, "두산위브":1, "벽산":1, "경남":1, "대림":1, "하늘채":1, "꿈에그린":1, "반포자이":1, "파크리오":1, "엘시티":1, "편한세상":1, "휴먼시아":1, "부영":1, "호반":1, "중흥":1, "풍경채":1, "해모로":1, "디에이치":1 };
+  var PM_ADDR_NOISE = { "안녕하세요":1, "안녕하십니까":1, "안녕하세용":1, "감사합니다":1, "감사해요":1, "감사드립니다":1, "고맙습니다":1, "고마워요":1, "부탁드립니다":1, "부탁드려요":1, "부탁해요":1, "부탁해":1, "수고하세요":1, "수고하셨습니다":1, "죄송합니다":1, "죄송해요":1, "미안합니다":1, "문의드립니다":1, "문의드려요":1, "문의합니다":1, "문의":1, "여쭤봅니다":1, "여쭙니다":1, "궁금합니다":1, "가능할까요":1, "가능한가요":1, "가능해요":1, "가능합니다":1, "가능":1, "될까요":1, "확인부탁":1, "확인부탁드립니다":1, "답장":1, "회신":1, "연락주세요":1, "연락바랍니다":1, "감사":1, "부탁":1, "안녕":1, "네":1, "네네":1, "넵":1, "넵넵":1, "좋아요":1, "알겠습니다":1, "알려주세요":1, "드립니다":1, "합니다":1, "해요":1, "입니다":1, "이에요":1, "예요":1,
+    "희망일":1, "희망":1, "날짜":1, "작업일":1, "일정":1, "시간":1, "금액":1, "견적가":1, "견적서":1, "견적":1, "계약서":1, "가격":1, "비용":1, "총액":1, "계약금":1, "예약금":1, "잔금":1, "입금":1, "할인":1, "출장비":1, "유류비":1,
+    "연락처":1, "전화번호":1, "휴대폰":1, "핸드폰":1, "전화":1, "번호":1, "성함":1, "이름":1, "고객명":1, "고객님":1, "예약자":1, "주문자":1, "신청자":1, "받는분":1, "받으실분":1, "보내는분":1, "보내실분":1, "담당자":1, "기사님":1, "사장님":1, "대표님":1 };
+  var PM_ADDR_NAME_LABELS = { "성함":1, "이름":1, "고객명":1, "예약자":1, "주문자":1, "신청자":1, "받는분":1, "받으실분":1, "보내는분":1, "보내실분":1, "담당자":1, "고객님":1, "기사님":1, "사장님":1, "대표님":1 };
+  function pmAddrLikePerson(tok){
+    var t = String(tok || "");
+    if (!/^[가-힣]{2,4}$/.test(t)) return false;
+    if (PM_ADDR_KEEP_WORDS[t] || PM_ADDR_NOISE[t]) return false;
+    if (/(?:시|도|구|군|읍|면|동|리|로|길|층|호|번지)$/.test(t)) return false;
+    if (/(?:해체|설치|이전|철거|현재|기존|빼는|놓는|옮기는)(?:지|곳|집)$/.test(t)) return false;
+    if (/(?:아파트|빌라|타워|단지|캐슬|파크|상가|건물|현장|병원|학교|센터|프라자)/.test(t)) return false;
+    return true;
+  }
+  /* 호칭(고객님·기사님…) 바로 앞에 붙은 이름 — ‘동’으로 끝나는 이름(길동)도 잡도록 조금 넓게 본다 */
+  function pmAddrHonorName(tok){
+    var t = String(tok || "").replace(/^[.,!?'"()\-]+|[.,!?'"()\-]+$/g, "");
+    if (!/^[가-힣]{2,4}$/.test(t)) return false;
+    if (PM_ADDR_KEEP_WORDS[t] || PM_ADDR_NOISE[t]) return false;
+    if (/(?:시|도|구|군|읍|면|리|로|길|층|호|번지)$/.test(t)) return false;
+    if (/(?:아파트|빌라|타워|단지|상가|건물)/.test(t)) return false;
+    return true;
+  }
+  function pmSanitizeAddr(text){
+    var s = String(text == null ? "" : text);
+    if (!s.trim()) return "";
+    /* 1) 전화번호 옆에 붙은 이름 — “010-1234-5678 김철수” / “김철수 010-1234-5678” */
+    var rxAfter = new RegExp("(" + PM_PHONE_SRC + ")\\s+([가-힣]{2,4})(?=\\s|$|[.,!?~])", "g");
+    s = s.replace(rxAfter, function(m, ph, nm, off, str){
+      if (!pmAddrLikePerson(nm)) return m;
+      if (/^\s*(?:아파트|단지|빌라|타워)/.test(str.slice(off + m.length))) return m;
+      return " ";
+    });
+    var rxBefore = new RegExp("(^|[\\s,./()])([가-힣]{2,4})\\s+(" + PM_PHONE_SRC + ")", "g");
+    s = s.replace(rxBefore, function(m, pre, nm, ph){
+      if (!pmAddrLikePerson(nm)) return m;
+      return pre + " ";
+    });
+    /* 2) 전화번호 — 휴대폰·지역번호·대표번호, 하이픈/공백/점 유무 모두 */
+    s = s.replace(new RegExp(PM_PHONE_SRC, "g"), " ");
+    /* 3) 괄호 안 잡담만 제거 — (102동)·(A동)·(3층)·(엘베있음) 같은 주소 정보는 유지 */
+    s = s.replace(/\(([^)]*)\)/g, function(m, inner){
+      if (!/[0-9]|시|일|분|연락|전화|문의|가능|감사|부탁|안녕|님|오전|오후|금액|견적|요일/.test(inner)) return m;
+      if (/(?:동|호|층|번지|번길|엘베|엘리베이터|계단|사다리|주차|출입구)/.test(inner)) return m;
+      return " ";
+    });
+    /* 4) 날짜·시간·요일·금액 */
+    s = s.replace(/20\d{2}\s*[.\-\/년]\s*\d{1,2}\s*[.\-\/월]\s*\d{1,2}\s*일?/g, " ");
+    s = s.replace(/\d{1,2}\s*월\s*\d{1,2}\s*일(?:\s*\(?[월화수목금토일]요일?\)?)?/g, " ");
+    s = s.replace(/\d{1,2}\s*[\/.]\s*\d{1,2}(?!\d)/g, " ");
+    s = s.replace(/(?:오전|오후)\s*\d{1,2}\s*시(?:\s*\d{1,2}\s*분)?\s*(?:부터|까지|쯤|경|에|반)?/g, " ");
+    s = s.replace(/(^|[^\d])(\d{1,2})\s*시(?=\s|$|[,.~]|쯤|경|에|부터|까지)/g, "$1 ");
+    s = s.replace(/\d{1,2}\s*:\s*\d{2}(?:\s*~\s*\d{1,2}\s*:\s*\d{2})?/g, " ");
+    s = s.replace(/(?:오늘|내일|모레|글피|이번\s?주|다음\s?주|주말|평일|월요일|화요일|수요일|목요일|금요일|토요일|일요일)/g, " ");
+    s = s.replace(/\d[\d,.]*\s*(?:만\s*원|만원|원|%|개|명|회)/g, " ");
+    /* 5) 주소 라벨·구분자 — 콜론·슬래시 등은 경계로 바꿔 낱말 단위로 거른다 */
+    s = s.replace(/[:：\/,;|·•~^_=+]+/g, " ");
+    var out = [], prevNameLabel = false;
+    s.split(/\s+/).forEach(function(tok){
+      var t = tok.replace(/^[.,!?'"()\-]+|[.,!?'"()\-]+$/g, "");
+      if (!t) return;
+      if (prevNameLabel){ prevNameLabel = false; if (pmAddrLikePerson(t)) return; }
+      if (PM_ADDR_NOISE[t]){
+        /* “홍길동 고객님” — 호칭 앞에 붙은 이름은 같이 뺀다 */
+        if (PM_ADDR_NAME_LABELS[t]){
+          if (out.length && pmAddrHonorName(out[out.length - 1])) out.pop();
+          prevNameLabel = true;
+        }
+        return;
+      }
+      if (pmLabelSide(t) || /^(?:하는|할)(?:곳|집)$/.test(t) || t === "이전지") return;
+      if (t === "님"){ if (out.length && pmAddrHonorName(out[out.length - 1])) out.pop(); return; }
+      if (/^[가-힣]{2,5}님$/.test(t)) return;
+      if (/^\d{1,2}(?:월|일|시|분)$/.test(t) || /^(?:오전|오후)$/.test(t)) return;
+      if (/(?:안녕하세요|감사합니다|부탁드립니다|문의드립니다|가능할까요|수고하세요|죄송합니다)(?:요|용)?$/.test(t)) return;
+      if (/(?:입니다|이에요|예요|합니다|해요)$/.test(t) && t.length <= 7) return;
+      out.push(tok);
+    });
+    s = out.join(" ");
+    /* 7) 주소에 쓰지 않는 문자(이모지·자모·기호) 제거 — 한글·영문·숫자·공백·하이픈·괄호만 남긴다 */
+    s = s.replace(/[^\uAC00-\uD7A3 A-Za-z0-9\-().]/g, " ");
+    s = s.replace(/\s{2,}/g, " ").trim();
+    s = s.replace(/^[\s\-.]+|[\s\-.]+$/g, "").trim();
+    return s;
+  }
   var PM_PLACE_WORD_STOP = { "혹시":1, "잠시":1, "당시":1, "실시":1, "무시":1, "개시":1, "제시":1, "과시":1, "도시":1, "이동":1, "행동":1, "활동":1, "운동":1, "자동":1, "공동":1, "변동":1, "진동":1, "노동":1, "감동":1, "협동":1, "부동":1, "유동":1, "연구":1, "친구":1, "도구":1, "기구":1, "식구":1, "축구":1, "야구":1, "농구":1, "화면":1, "장면":1, "측면":1, "전면":1, "후면":1, "표면":1, "이면":1, "체면":1, "사면":1, "단면":1, "유리":1, "정리":1, "처리":1, "관리":1, "요리":1, "거리":1, "자리":1, "무리":1, "소리":1, "미리":1, "다리":1, "머리":1, "허리":1, "논리":1, "분리":1, "권리":1 };
   function pmHasPlaceCue(core){
     if (/(?:아파트|빌라|오피스텔|상가|주택|원룸|투룸|빌딩|건물|타워|사무실|매장|병원|학교|학원|호텔|모텔|공장|창고|센터|프라자|번지|단지)/.test(core)) return true;
@@ -7864,21 +7990,23 @@ function openContractModal(q){
         && !/(?:^|\s)\d{1,2}\s*층/.test(core)) return false;
     return true;
   }
-  /* 줄 맨 앞 라벨: “출발 김포시 …” / “도착: 서울 …” / “전: …” */
+  /* 줄 맨 앞 라벨: “출발 김포시 …” / “도착: 서울 …” / “이전하는곳: …” / “전: …”
+     라벨 뒤에는 반드시 경계(공백·콜론·끝)가 있어야 한다 — ‘설치하는곳’의 ‘설치’만 떼어 ‘하는곳:’을 남기지 않도록. */
   function pmLeadingLabel(s){
-    var m = String(s || "").match(/^(출발지|출발|해체\s?현장|해체\s?주소|해체지|해체|기존\s?집|기존\s?주소|기존|현재\s?집|현재\s?주소|현재|빼는\s?곳|도착지|도착|설치\s?현장|설치\s?주소|설치지|설치|새\s?집|새\s?주소|가는\s?곳)\s*[:：]?\s*(.*)$/);
+    var line = String(s || "").replace(/^[\s\-–—•·*]+/, "");
+    var m = line.match(PM_LABEL_LEAD_RE);
     if (m){
       var side = pmLabelSide(m[1]);
       if (side && pmLooksLikePlace(m[2].trim())) return { side: side, text: m[2].trim() };
     }
-    var m2 = String(s || "").match(/^(전|후)\s*[:：]\s*(.+)$/);
+    var m2 = line.match(/^(전|후)\s*[:：]\s*(.+)$/);
     if (m2 && pmLooksLikePlace(m2[2].trim())) return { side: m2[1] === "전" ? "from" : "to", text: m2[2].trim() };
     return null;
   }
   /* 한 줄 안 라벨 분리 — “출발 김포 … 도착 서울 …”, 줄 끝 라벨 “서울 2층 설치” */
   function pmInlineSplit(line){
-    var re = /(출발지|출발|해체\s?현장|해체\s?주소|해체지|해체|기존\s?집|기존\s?주소|기존|현재\s?집|현재\s?주소|현재|빼는\s?곳|도착지|도착|설치\s?현장|설치\s?주소|설치지|설치|새\s?집|새\s?주소|가는\s?곳)/g;
-    var hits = [], m;
+    var re = PM_LABEL_INLINE_RE, hits = [], m;
+    re.lastIndex = 0;
     while ((m = re.exec(line))){
       var idx = m.index;
       var before = idx > 0 ? line.charAt(idx - 1) : "";
@@ -7901,9 +8029,30 @@ function openContractModal(q){
     }
     return segs;
   }
+  /* 주소 앞에 남은 라벨 꼬리 제거 — ‘하는곳:’, ‘이전하는곳:’, ‘주소:’ 처럼 잘려 남은 표기와 선행 공백·구두점.
+     라벨 낱말이 아니어도 ‘짧은 한글 낱말 + 콜론’이면 라벨로 보고 벗긴다(주소에는 콜론이 쓰이지 않는다). */
+  var PM_LEAD_LABEL_RE = new RegExp("^(" + PM_LABEL_SRC + ")" + PM_LABEL_AFTER + "\\s*[:：]?\\s*");
+  function pmStripLeadLabels(s){
+    var t = String(s == null ? "" : s).replace(/^[\s\-–—•·*]+/, "");
+    var guard = 0;
+    while (t && guard++ < 4){
+      var m = t.match(PM_LEAD_LABEL_RE);
+      if (m && pmLabelSide(m[1])){ t = t.slice(m[0].length); continue; }
+      var m2 = t.match(/^하는\s?(?:곳|집)\s*[:：]?\s*/);
+      if (m2){ t = t.slice(m2[0].length); continue; }
+      var m3 = t.match(/^[가-힣]{1,8}\s*[:：]\s*/);
+      if (m3){ t = t.slice(m3[0].length); continue; }
+      break;
+    }
+    return t.replace(/^[\s\-–—•·*:：]+/, "").trim();
+  }
   /* 구간 하나 → { addr, floor, elv } */
   function pmParsePlace(seg){
-    var s = pmClean(pmStripBooth(seg));
+    /* 잡음 정리를 먼저 한 번 — 전화번호 옆 이름(rxAfter/rxBefore)은 전화번호가 지워지기 전에 떼어내야 한다 */
+    var s = pmClean(pmStripLeadLabels(seg));
+    s = pmSanitizeAddr(s);
+    s = pmClean(pmStripBooth(s));
+    s = pmSanitizeAddr(s);
     var elv = "";
     if (/(?:엘리베이터|엘베|엘레베이터)\s*[:：]?\s*[OXoOxX]\s*\/\s*[OXoOxX]/.test(s)){
       s = s.replace(/(?:엘리베이터|엘베|엘레베이터)\s*[:：]?\s*[OXoOxX]\s*\/\s*[OXoOxX]/, " ");   /* O/X 혼합은 미확인 */
@@ -7924,6 +8073,8 @@ function openContractModal(q){
     else if ((fm = s.match(/(^|\s)B\s?(\d{1,2})\s?층?(?=\s|$|[,.])/i))){ floor = "지하 " + fm[2] + "층"; s = s.replace(fm[0], " "); }
     else if ((fm = s.match(/(^|\s)(\d{1,2})\s?F(?=\s|$|[,.])/i))){ floor = fm[2] + "층"; s = s.replace(fm[0], " "); }
     s = s.replace(/[,;/|·]+/g, " ").replace(/\s{2,}/g, " ").trim();
+    s = pmStripLeadLabels(s);
+    s = pmSanitizeAddr(s);
     s = s.replace(/^[\s\-–—:：·]+|[\s\-–—:：·]+$/g, "").trim();
     return { addr: s, floor: floor, elv: elv };
   }
@@ -7941,6 +8092,7 @@ function openContractModal(q){
       if (rLab) R = rLab.text;
       var f = L, t = R;
       if ((lLab && lLab.side === "to") || (rLab && rLab.side === "from")){ f = R; t = L; }
+      f = pmSanitizeAddr(f); t = pmSanitizeAddr(t);
       f = pmStripBooth(f); t = pmStripBooth(t);
       if (f && pmLooksLikePlace(f)) out.from = pmParsePlace(f);
       if (t && pmLooksLikePlace(t)) out.to = pmParsePlace(t);
@@ -7951,28 +8103,39 @@ function openContractModal(q){
       var em = lines[li].match(/^(.+?)\s?에서\s+(.+)$/);
       if (!em) continue;
       var eL = em[1].trim();
-      var eR = em[2].trim().replace(/\s*으로\s*$/, "").replace(/([동읍면리가호층])로\s*$/, "$1").replace(/\s*까지\s*$/, "").trim();
+      var eR = em[2].trim().replace(/\s*으로\s*$/, "").replace(/\s+로\s*$/, "").replace(/([동읍면리가호층])로\s*$/, "$1").replace(/\s*까지\s*$/, "").trim();
       var a1 = pmLeadingLabel(eL); if (a1) eL = a1.text;
       var a2 = pmLeadingLabel(eR); if (a2) eR = a2.text;
+      eL = pmSanitizeAddr(eL); eR = pmSanitizeAddr(eR);
       eL = pmStripBooth(eL); eR = pmStripBooth(eR);
       if (pmLooksLikePlace(eL) && pmLooksLikePlace(eR)){
         out.from = pmParsePlace(eL); out.to = pmParsePlace(eR); return out;
       }
     }
-    /* 3) 라벨 — 줄 앞 라벨 · 한 줄 안 라벨 · 줄 끝 라벨 */
+    /* 3) 라벨 — 한 줄 안 라벨(두 곳 이상) → 줄 앞 라벨 → 한 곳 라벨(줄 끝 라벨 포함) */
     var fromParts = [], toParts = [], unknown = [];
     lines.forEach(function(line){
-      var lab = pmLeadingLabel(line);
-      if (lab){
-        var lt = pmStripBooth(lab.text);
-        if (lt && pmLooksLikePlace(lt)) (lab.side === "to" ? toParts : fromParts).push(lt);
+      var segs = pmInlineSplit(line);
+      if (segs && segs.length >= 2){
+        segs.forEach(function(sg){
+          var raw = pmSanitizeAddr(pmStripLeadLabels(sg.text));
+          var st = pmClean(pmStripBooth(raw));
+          if (st && pmLooksLikePlace(st)) (sg.side === "to" ? toParts : fromParts).push(raw);
+        });
         return;
       }
-      var segs = pmInlineSplit(line);
+      var lab = pmLeadingLabel(line);
+      if (lab){
+        var rawL = pmSanitizeAddr(lab.text);
+        var lt = pmClean(pmStripBooth(rawL));
+        if (lt && pmLooksLikePlace(lt)) (lab.side === "to" ? toParts : fromParts).push(rawL);
+        return;
+      }
       if (segs && segs.length){
         segs.forEach(function(sg){
-          var st = pmStripBooth(sg.text);
-          if (st && pmLooksLikePlace(st)) (sg.side === "to" ? toParts : fromParts).push(st);
+          var raw2 = pmSanitizeAddr(pmStripLeadLabels(sg.text));
+          var st = pmClean(pmStripBooth(raw2));
+          if (st && pmLooksLikePlace(st)) (sg.side === "to" ? toParts : fromParts).push(raw2);
         });
         return;
       }
@@ -7980,7 +8143,10 @@ function openContractModal(q){
     });
     var fTxt = fromParts.join(" ").trim(), tTxt = toParts.join(" ").trim();
     if (fTxt || tTxt){
-      var uq = unknown.map(pmStripBooth).filter(function(x){ return x && pmLooksLikePlace(x); });
+      var uq = unknown.map(function(x){ return pmSanitizeAddr(x); }).filter(function(x){
+        var chk = pmClean(pmStripBooth(x));
+        return chk && pmLooksLikePlace(chk);
+      });
       if (!fTxt && uq.length) fTxt = uq.shift();
       if (!tTxt && uq.length) tTxt = uq.shift();
       if (fTxt) out.from = pmParsePlace(fTxt);
@@ -10208,6 +10374,8 @@ function qiClean(t){
     .replace(/A\/S\s*1년|A\/S/g, "사후 관리");
   return sanitizeCustomerText(s).replace(/[ \t]{2,}/g, " ");
 }
+/* 주소를 문서·문자·서버값용 한 줄로 — 주소 칸(textarea)에 줄바꿈이 들어가도 목록·문자 형식이 깨지지 않게 */
+function qiAddrFlat(t){ return qiClean(t).replace(/\s+/g, " ").trim(); }
 function qiDateText(ds){
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(ds || ""))) return "";
   var p = String(ds).split("-");
@@ -10367,8 +10535,8 @@ function qiDoc(d){
     kind: d.kind === "계약서" ? "계약서" : "견적서", qtype: qtype,
     pay: d.pay, name: qiClean(d.name).trim(), phone: String(d.phone || "").trim(),
     dateText: qiDateText(d.date), docNo: d.docNo,
-    headline: qiClean(d.headline).trim(), place: qiClean(d.place).trim(),
-    fromPlace: qtype === "이전설치" ? qiClean(d.fromPlace).trim() : "",
+    headline: qiClean(d.headline).trim(), place: qiAddrFlat(d.place),
+    fromPlace: qtype === "이전설치" ? qiAddrFlat(d.fromPlace) : "",
     workDate: qiDateText(d.workDate),
     ladder: qiLadderLines(d),
     ladRows: qiLadderRows(d), ladTitle: qiLadderTitle(d), ladNote: qiLadderNote(d),
@@ -11345,10 +11513,25 @@ function qiFromQuote(q){
 }
 /* ---------- 편집 창 ---------- */
 function qiField(label, key, val, type, opt){
+  var ph = (opt && opt.ph) ? ' placeholder="' + qiEsc(opt.ph) + '"' : "";
+  if (opt && opt.area){
+    return '<label class="qi-f' + (opt.full ? " qi-full" : "") + '"><span>' + label + '</span>'
+      + '<textarea class="qi-in qi-addr" data-qi="' + key + '" rows="2"' + ph + '>' + qiEsc(val == null ? "" : val) + '</textarea></label>';
+  }
   return '<label class="qi-f' + (opt && opt.full ? " qi-full" : "") + '"><span>' + label + '</span>'
     + '<input class="qi-in" type="' + (type || "text") + '" data-qi="' + key + '" value="' + qiEsc(val == null ? "" : val) + '"'
-    + (opt && opt.ph ? ' placeholder="' + qiEsc(opt.ph) + '"' : "")
+    + ph
     + (opt && opt.num ? ' inputmode="numeric"' : "") + '></label>';
+}
+/* 주소 텍스트박스 높이를 내용에 맞춰 늘린다 — 최소 2줄(.qi-addr min-height 58px) */
+function qiAddrGrow(el){
+  if (!el || !el.classList || !el.classList.contains("qi-addr")) return;
+  el.style.height = "auto";
+  el.style.height = Math.max(el.scrollHeight + 2, 58) + "px";
+}
+function qiAddrGrowAll(){
+  var list = document.querySelectorAll("#qi-body textarea.qi-addr");
+  for (var i = 0; i < list.length; i++) qiAddrGrow(list[i]);
 }
 function qiItemsHtml(){
   var h = ['<div id="qi-items">'];
@@ -11516,16 +11699,16 @@ function qiAddrSecHtml(){
   var d = QI;
   if (d.qtype === "이전설치"){
     return '<div class="qi-sec" id="qi-addr"><div class="qi-sec-hd"><h4>해체지 · 설치지</h4><span>층수·엘베까지 한 칸</span></div>'
-      + qiField("해체 주소 (출발지)", "fromPlace", d.fromPlace, "text", { full: true, ph: "해체 현장 주소 · 층수 · 엘리베이터" })
-      + qiField("설치 주소 (도착지)", "place", d.place, "text", { full: true, ph: "설치 현장 주소 · 층수 · 엘리베이터" })
+      + qiField("해체 주소 (출발지)", "fromPlace", d.fromPlace, "text", { full: true, area: true, ph: "해체 현장 주소 · 층수 · 엘리베이터" })
+      + qiField("설치 주소 (도착지)", "place", d.place, "text", { full: true, area: true, ph: "설치 현장 주소 · 층수 · 엘리베이터" })
       + '</div>';
   }
   if (d.qtype === "철거"){
     return '<div class="qi-sec" id="qi-addr"><h4>철거지</h4>'
-      + qiField("철거 주소", "place", d.place, "text", { full: true, ph: "철거 현장 주소 · 층수 · 엘리베이터" }) + '</div>';
+      + qiField("철거 주소", "place", d.place, "text", { full: true, area: true, ph: "철거 현장 주소 · 층수 · 엘리베이터" }) + '</div>';
   }
   return '<div class="qi-sec" id="qi-addr"><h4>설치 장소</h4>'
-    + qiField("설치 장소", "place", d.place, "text", { full: true, ph: "주소 · 층수 · 엘리베이터" }) + '</div>';
+    + qiField("설치 장소", "place", d.place, "text", { full: true, area: true, ph: "주소 · 층수 · 엘리베이터" }) + '</div>';
 }
 /* 금액 입력 — 품목이 하나면 ‘금액’ 한 칸, 여러 개면 품목별 칸 */
 function qiAmtInputsHtml(){
@@ -11698,6 +11881,7 @@ function qiRenderBody(){
   qiLadderSync();
   qiCheck();
   qiPrePaint();
+  qiAddrGrowAll();
 }
 function qiCheck(){
   var el = document.getElementById("qi-warn");
@@ -11793,8 +11977,8 @@ function qiGuideText(d){
   var spec = String(d.spec || "").trim() || String(((d.items || [])[0] || {}).spec || "").trim();
   if (spec) out.push("· 사양: " + qiClean(spec).trim());
   if (d.qtype === "이전설치"){
-    var fp = qiClean(d.fromPlace || "").trim();
-    var tp = qiClean(d.place || "").trim();
+    var fp = qiAddrFlat(d.fromPlace || "");
+    var tp = qiAddrFlat(d.place || "");
     if (fp && fp !== "-") out.push("· 해체 주소: " + fp);
     if (tp && tp !== "-") out.push("· 설치 주소: " + tp);
   }
@@ -12144,8 +12328,8 @@ function qiContractMessage(d){
     date: String(d.workDate || ""),
     time: time,
     desired: "",
-    from: isSale ? String(d.place || "") : (isNew ? "" : String(d.fromPlace || "")),
-    to: isSale ? "" : String(d.place || ""),
+    from: isSale ? qiAddrFlat(d.place || "") : (isNew ? "" : qiAddrFlat(d.fromPlace || "")),
+    to: isSale ? "" : qiAddrFlat(d.place || ""),
     supply: t.supply, vat: t.vat, total: total,
     deposit: dep, balance: Math.max(0, total - dep),
     pay: String(d.pay || ""),
@@ -12183,7 +12367,7 @@ function qiDocExtObj(){
   var kind = qtype === "신규설치" ? "신규" : (qtype === "철거" ? "판매·철거" : "이전");
   var sides = relocSides(kind);
   /* 철거 유형은 ‘철거 주소’ 칸이 d.place 에 묶여 있다(qiAddrSecHtml) — d.fromPlace 는 늘 비어 있어 place 를 먼저 읽는다 */
-  var fromAddr = (qtype === "철거" || qtype === "판매·철거") ? String(d.place || d.fromPlace || "") : String(d.fromPlace || "");
+  var fromAddr = (qtype === "철거" || qtype === "판매·철거") ? qiAddrFlat(d.place || d.fromPlace || "") : qiAddrFlat(d.fromPlace || "");
   var doc = JSON.parse(JSON.stringify(d));
   doc.docKey = d.docKey || "";
   return {
@@ -12196,7 +12380,7 @@ function qiDocExtObj(){
     deposit: Math.round(Number(d.deposit) || 0),
     pay: String(d.pay || ""),
     from: sides.from ? fromAddr : "",
-    to: sides.to ? String(d.place || "") : "",
+    to: sides.to ? qiAddrFlat(d.place || "") : "",
     done: false, memo: "",
     docOnly: true, doc: doc
   };
@@ -12662,6 +12846,7 @@ function qiPasteApplyRaw(raw, fromOcr){
     if (t.hasAttribute("data-qi")){
       var qk = t.getAttribute("data-qi");
       QI[qk] = t.value;
+      qiAddrGrow(t);
       /* 제조사 · 부스 유형 · 가로×세로 — 규격·제목·품목에 바로 조립 */
       if (qk === "maker" || qk === "grade" || qk === "wmm" || qk === "dmm" || qk === "hmm"){ qiSpecApply(); return; }
       if (qk !== "name" && qk !== "phone") qiCheck();
@@ -12698,6 +12883,7 @@ function qiPasteApplyRaw(raw, fromOcr){
   }, true);
   body.addEventListener("input", function(e){ onEdit(e.target); });
   body.addEventListener("change", function(e){ onEdit(e.target); });
+  window.addEventListener("resize", function(){ qiAddrGrowAll(); });
 })();
 
 
