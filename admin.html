@@ -1085,8 +1085,8 @@
   .qi-in{border:1px solid #E1D9C9;border-radius:9px;padding:8px 9px;font-size:13px;font-weight:600;color:#2B2A28;background:#fff;width:100%;min-width:0;max-width:100%;box-sizing:border-box;height:38px;font-family:inherit}
   .qi-in:focus{outline:0;border-color:#14243A}
   /* 날짜 칸 전용 — appearance:none으로 WebKit 고유 너비를 없애고 100%만 차지하게 */
-  .qi-in[type="date"]{-webkit-appearance:none;appearance:none;display:block;min-width:0;width:100%;max-width:100%;box-sizing:border-box;text-align:left}
-  .qi-in[type="date"]::-webkit-date-and-time-value{text-align:left}
+  .qi-in[type="date"],.qi-in[type="time"]{-webkit-appearance:none;appearance:none;display:block;min-width:0;width:100%;max-width:100%;box-sizing:border-box;text-align:left}
+  .qi-in[type="date"]::-webkit-date-and-time-value,.qi-in[type="time"]::-webkit-date-and-time-value{text-align:left}
   .qi-ta{height:auto;line-height:1.6;font-size:12.5px;resize:vertical}
   /* 주소 입력칸 — 긴 주소(동·호수·층수·엘베)가 한 줄에서 잘리지 않게 2줄 텍스트박스로, 내용에 맞춰 높이 자동 확장 */
   .qi-addr{height:auto;min-height:58px;line-height:1.45;padding:8px 9px;resize:none;overflow:hidden;display:block;word-break:break-word;overflow-wrap:anywhere;-webkit-appearance:none;appearance:none}
@@ -1112,7 +1112,7 @@
   .qi-chk.on{background:#14243A;border-color:#14243A;color:#fff}
   .qi-opt .qi-in{flex:1 1 auto;height:34px;font-size:12.5px;padding:6px 8px}
   .qi-warn{margin:0;padding:9px 11px;border-radius:10px;background:#FDF1EC;border:1px solid #F0D3C7;color:#96351F;font-size:11px;font-weight:700;line-height:1.5}
-  .qi-foot{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #E3DDD3}
+  .qi-foot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #E3DDD3}
   .qi-btn{border:1px solid #E1D9C9;background:#fff;border-radius:11px;padding:12px 6px;font-size:12.5px;font-weight:800;color:#2B2A28;white-space:nowrap;min-width:0}
   .qi-foot .qi-btn{padding:12px 4px;font-size:12px}
   .qi-saverow{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
@@ -1130,9 +1130,9 @@
   /* 📤 이미지+문자 바로 보내기 — 주 action. 푸터 맨 앞 위쪽 한 줄을 다 쓰고, 나머지는 그 뒤 보조 버튼 */
   .qi-foot .qi-btn.share{grid-column:1 / -1;background:#2E9C86;border-color:#2E9C86;color:#fff;padding:13px 8px;font-size:13.5px;font-weight:900;letter-spacing:-.01em;box-shadow:0 6px 16px -10px rgba(46,156,134,.9)}
   .qi-foot .qi-btn.share:active{background:#237C6A}
-  .qi-foot .qi-btn.sms,.qi-foot .qi-btn.copytxt,.qi-foot .qi-btn.saveimg{grid-column:span 2}
-  .qi-foot .qi-btn.util{grid-column:span 3;color:#6C6557;font-weight:800;font-size:11.5px;padding:10px 4px}
-  @media (max-width:350px){ .qi-foot{gap:5px;padding-left:8px;padding-right:8px} .qi-foot .qi-btn{padding:12px 2px;font-size:11px} .qi-foot .qi-btn.share{font-size:12.5px} }
+  /* 2줄 — 3등분 보조 버튼(☁️ 저장 · 📅 일정 추가 · 🔍 미리보기)이 좁은 화면에서도 줄바꿈·잘림 없이 한 줄에 */
+  .qi-foot .qi-btn.tool{grid-column:span 1;min-width:0;padding:11px 4px;font-size:11.5px;font-weight:800;color:#2B2A28;overflow:hidden;text-overflow:ellipsis}
+  @media (max-width:350px){ .qi-foot{gap:5px;padding-left:8px;padding-right:8px} .qi-foot .qi-btn{padding:12px 2px;font-size:11px} .qi-foot .qi-btn.tool{font-size:10.5px;padding:11px 2px} .qi-foot .qi-btn.share{font-size:12.5px} }
   .qi-btn:disabled{opacity:.55}
   /* ---------- 2026-12-16 · 이전설치 견적서를 신규설치 제작 견적과 같은 톤으로 ---------- */
   .qi-savebar{margin:0;font-size:10.5px;font-weight:700;color:#6C6557;line-height:1.45;padding:7px 10px;border:1px dashed #D8CFBB;background:#FBF8EE;border-radius:9px}
@@ -1738,12 +1738,10 @@
     </div>
     <div class="qi-body" id="qi-body"></div>
     <div class="qi-foot">
-      <button type="button" class="qi-btn share" id="qi-share">📤 이미지+문자 바로 보내기</button>
-      <button type="button" class="qi-btn sms" id="qi-sms">💬 문자만</button>
-      <button type="button" class="qi-btn copytxt" id="qi-copy">📋 문구 복사</button>
-      <button type="button" class="qi-btn saveimg" id="qi-save">🖼️ 이미지만 저장</button>
-      <button type="button" class="qi-btn util" id="qi-savedoc">☁️ 저장</button>
-      <button type="button" class="qi-btn util" id="qi-zoom">🔍 크게 보기</button>
+      <button type="button" class="qi-btn share" id="qi-share">📤 이미지+문자 보내기</button>
+      <button type="button" class="qi-btn tool" id="qi-savedoc">☁️ 저장</button>
+      <button type="button" class="qi-btn tool" id="qi-addsched">📅 일정 추가</button>
+      <button type="button" class="qi-btn tool" id="qi-zoom">🔍 미리보기</button>
     </div>
   </div>
 </div>
@@ -2497,11 +2495,14 @@
     if (!base) base = wantBase === "total" ? "total" : "supply";
     var deposit = own("deposit") ? rnd(p.deposit) : (mDeposit != null && !isNaN(mDeposit) ? Math.round(mDeposit) : "");
     /* 계약금 기본값 (2026-12-16) — 주문서(checkout.html)·약관과 같은 규격별 착수 계약금 정액.
-       계약금을 직접 넣지 않았을 때만 기본값을 쓰고(입력·저장값은 건드리지 않는다),
-       한 번 직접 넣으면 그 값이 웃돈다. 칸을 비우면 다시 기본값으로 돌아간다. */
+       2026-12-20 대표님 지적(잔금 불일치): 잔금은 **화면에 보이는 계약금 입력칸 값**으로만 계산한다.
+       칸이 비어 있으면 0원으로 보고 잔금 = 전체 금액. 기본값(depositAuto)은 참고 힌트로만 보여 주고
+       입력칸에 적히지 않은 채로 잔금에서 몰래 빼지 않는다. */
     var depositAuto = (deposit === "") ? defaultDeposit(total, apxGradeKey(q), isNewBoothQuote(q)) : "";
-    var depositUse = (deposit !== "") ? deposit : depositAuto;
-    var balance = (total !== "" && depositUse !== "") ? Math.max(0, total - depositUse) : null;
+    var depositUse = deposit;   /* 입력칸에 보이는 값 그대로(빈칸 = 0원) */
+    var depositNum = (depositUse === "" || depositUse == null) ? 0 : Number(depositUse);
+    if (isNaN(depositNum)) depositNum = 0;
+    var balance = (total !== "" && total != null) ? Math.max(0, Number(total) - depositNum) : null;
     return { supply: supply, vat: vat, total: total, deposit: depositUse, depositManual: deposit,
              depositAuto: depositAuto, balance: balance, base: base };
   }
@@ -3121,6 +3122,14 @@
     }
     var bal = card.querySelector('[data-amt="balance"]');
     if (bal) bal.innerHTML = (m.balance == null ? "—" : won(m.balance)) + '<small>총액 − 계약금</small>';
+    /* 계약금 칸 — 빈칸은 0원(placeholder 0)이라는 표시와 기본 참고 힌트를 숫자와 함께 맞춘다 */
+    var dIn = card.querySelector('[data-money-k="deposit"]');
+    if (dIn){
+      dIn.placeholder = "0";
+      if (opts.focus !== "deposit") dIn.value = m.depositManual === "" ? "" : String(m.depositManual);
+    }
+    var dh = card.querySelector('[data-hint="deposit"]');
+    if (dh && opts.focus !== "deposit") dh.textContent = m.depositManual === "" ? ("빈칸 = 0원" + (m.depositAuto ? " · 기본 참고 " + won(m.depositAuto) : "")) : "";
     var pl = card.querySelector('[data-amt="profit"]');
     if (pl){
       var dV = pl.getAttribute("data-day") || "", eV = pl.getAttribute("data-exp") || "";
@@ -3224,11 +3233,15 @@
     return m[1] + "-" + m[2] + "-" + m[3];
   }
   function sizeLine(q){
-    /* 높이는 접수 폼이 받지 않는다(기본 2,280) — 비어 있을 때 ‘× ? mm’로 보이지 않게 높이만 생략한다 */
+    /* 높이는 접수 폼이 받지 않는다(기본 2,280) — 비어 있을 때 ‘× ? mm’로 보이지 않게 높이만 생략한다.
+       2026-12-20: 한쪽 치수만 있을 때는 ‘1,100 × ? mm’ 대신 ‘가로 1,100 mm’처럼 어느 쪽인지 밝혀 적는다 */
     var w = q.width_mm, d = q.depth_mm, h = q.height_mm;
-    if (!w && !d) return h ? Number(h).toLocaleString("ko-KR") + " mm" : "크기 미기재";
-    var p = [w, d].map(function(v){ return v ? Number(v).toLocaleString("ko-KR") : "?"; });
-    if (h) p.push(Number(h).toLocaleString("ko-KR"));
+    var n = function(v){ return Number(v).toLocaleString("ko-KR"); };
+    if (!w && !d) return h ? "높이 " + n(h) + " mm" : "크기 미기재";
+    if (w && !d) return "가로 " + n(w) + " mm" + (h ? " · 높이 " + n(h) + " mm" : "");
+    if (!w && d) return "세로 " + n(d) + " mm" + (h ? " · 높이 " + n(h) + " mm" : "");
+    var p = [n(w), n(d)];
+    if (h) p.push(n(h));
     return p.join(" × ") + " mm";
   }
   function naverMapUrl(addr){
@@ -4635,15 +4648,12 @@ function customerData(q, o){
   var fe = elvVal(q.from_elevator), te = elvVal(q.to_elevator);
   /* [에어컨] 태그가 없어도 메모 본문에 적힌 에어컨 이야기는 안내에 넣는다 */
   var aircon = pm.aircon || (/에어컨/.test(pm.note || "") ? "상담" : "");
-  var place = function(region, floor, elv){
-    var s = String(region || "").trim();
-    if (floor) s += " " + floor;
-    if (elv) s += " (엘리베이터 " + elv + ")";
-    return s.trim();
-  };
+  var face = function(region, floor, elv){ return qiCleanPlaceSeg(region, floor, elv); };
   var cat = catLabel(pm.category);
   /* 판매·철거는 도착지가 “철거만”으로 저장되므로 안내문에 설치 장소로 쓰지 않는다 */
   var toRegion = String(q.to_region || "").trim() === "철거만" ? "" : q.to_region;
+  var fromP = isNewB ? { text: "" } : face(q.from_region, q.from_floor, fe);
+  var toP = face(toRegion, q.to_floor, te);
   var d = {
     isNew: isNewB,
     cat: cat,
@@ -4651,8 +4661,8 @@ function customerData(q, o){
     booth: isNewB ? "" : boothLabel(q.booth_type),
     size: sizeLine(q),
     grade: isNewB ? String(q.brand || "").replace(/^\[신규부스\]\s*/, "").trim() : "",
-    from: isNewB ? "" : place(q.from_region, q.from_floor, fe),
-    to: (isNewB || cat === "판매·철거") ? (isNewB ? place(toRegion, q.to_floor, te) : "") : place(toRegion, q.to_floor, te),
+    from: isNewB ? "" : (fromP.text || ""),
+    to: (isNewB || cat === "판매·철거") ? (isNewB ? (toP.text || "") : "") : (toP.text || ""),
     date: inst.date || "",
     time: inst.time || "",
     desired: q.desired_date || "",
@@ -4697,6 +4707,38 @@ function krwHuman(n){
   if (man) return man + "만원";
   return cheon + "천원";
 }
+/* 결제수단 맞춤 꼬리 문구 — 결제·증빙이 정해져 있으면 그 수단 한 줄만, 미정일 때만 3종 나열 */
+function msgPayLines(pay){
+  var p = normalizePay(pay || "");
+  if (p === "카드결제") return ["결제: 카드결제 (별도 수수료 없음)"];
+  if (p === "세금계산서") return ["결제: 세금계산서 발행"];
+  if (p === "현금영수증") return ["결제: 현금영수증 발행"];
+  if (p === "현금결제") return ["결제: 현금결제 (부가세 없음)"];
+  return ["카드·현금영수증·세금계산서", "모두 가능합니다", "(별도 수수료 없음)"];
+}
+function msgCloseLines(pay){
+  if (normalizePay(pay || "")) return ["원하시는 날짜에 맞춰 드리고", "있으니, 계약 진행 도와드리겠습니다!"];
+  return ["원하시는 날짜에 맞춰 드리고", "있으니, 결제 방법 정해지시면", "계약 진행 도와드리겠습니다!"];
+}
+/* 주소 → 동네·구 짧은 이름 (출발 → 도착 요약 한 줄용) */
+function qiAreaShort(addr){
+  var s = String(addr || "").replace(/·/g, " ").replace(/\s+/g, " ").trim();
+  if (!s) return "";
+  var skip = /^(?:서울|서울시|경기|경기도|인천|인천시|부산|부산시|대구|대구시|대전|대전시|광주|광주시|울산|울산시|세종|세종시|충북|충청북도|충남|충청남도|전북|전라북도|전남|전라남도|경북|경상북도|경남|경상남도|제주|제주도|제주특별자치도)$/;
+  var gu = "", si = "", dong = "", first = "";
+  s.split(" ").forEach(function(t){
+    if (!t) return;
+    if (!first && !skip.test(t)) first = t;
+    if (!gu && /[가-힣]{1,5}(?:구|군)$/.test(t)) gu = t;
+    if (!si && /[가-힣]{1,6}시$/.test(t) && !skip.test(t)) si = t;
+    if (!dong && /[가-힣]{1,5}(?:동|읍|면)$/.test(t)) dong = t;
+  });
+  return gu || si || dong || first || "";
+}
+function qiRouteShort(from, to){
+  var a = qiAreaShort(from), b = qiAreaShort(to);
+  return (a && b) ? (a + " → " + b) : "";
+}
 function simpleQuoteMessage(d){
   /* 2026-12-16 대표 승인 · 10점판 + 아이폰 문자 말풍선(390px) 기준
      ㆍ이미 대화 중인 고객에게 보내는 문자라 재인사 없이 금액부터 시작한다.
@@ -4712,7 +4754,7 @@ function simpleQuoteMessage(d){
     /* 높이는 집마다 층고가 달라 고객 문구에는 적지 않는다 — 신규는 가로 × 세로만 */
     var sizeRaw = String(d.size || "").replace(/\s*×\s*[?\d,.]+\s*mm\s*$/, " mm");
     var sizeOk = sizeRaw && sizeRaw.indexOf("미기재") === -1;
-    var size = sizeOk ? sizeRaw.replace(/\s*mm\s*$/, "") : "";
+    var size = sizeOk ? (/^(?:가로|세로|높이)/.test(sizeRaw) ? sizeRaw : sizeRaw.replace(/\s*mm\s*$/, "")) : "";
     var grade = String(d.grade || "").trim();
     var spec = [size, grade].filter(function(x){ return !!x; }).join(" ");
     if (finalAmt > 0){
@@ -4732,16 +4774,16 @@ function simpleQuoteMessage(d){
     out.push("바로 안내드리겠습니다.");
   }
   (d.lad || []).forEach(function(l){ out.push("· " + l); });
+  if (!d.isNew && d.cat !== "판매·철거"){
+    var rt = qiRouteShort(d.from, d.to);
+    if (rt) out.push("· 구간: " + rt);
+  }
   if (finalAmt > 0){
     out.push("별도 추가 작업 없으면");
     out.push("안내 금액 외 추가비용 없음!");
   }
-  out.push("카드·현금영수증·세금계산서");
-  out.push("모두 가능합니다");
-  out.push("(카드 수수료 베오방음 부담)");
-  out.push("원하시는 날짜에 맞춰 드리고");
-  out.push("있으니, 결제 방법 정해지시면");
-  out.push("계약 진행 도와드리겠습니다!");
+  msgPayLines(d.pay).forEach(function(l){ out.push(l); });
+  msgCloseLines(d.pay).forEach(function(l){ out.push(l); });
   return out.join("\n");
 }
 function bookingConfirmMessage(d){
@@ -4767,10 +4809,8 @@ function bookingConfirmMessage(d){
       out.push("1. 계약금 " + krwHuman(dep));
       out.push("2. 잔금 " + krwHuman(bal));
       out.push("· 잔금: 작업 완료 후 현장 결제");
-    } else {
-      /* 계약금 칸이 비어 있는 예외 건 — 번호 없이 잔금 한 줄만 */
-      out.push("· 잔금 " + krwHuman(bal));
     }
+    /* 계약금이 0원(빈칸)이면 계약금·잔금 줄을 적지 않는다 — 총 공사비 한 줄로 끝낸다 */
   } else {
     out.push("· 총 공사비");
     out.push("확인 후 안내드리겠습니다.");
@@ -4794,7 +4834,7 @@ function bookingConfirmMessage(d){
   if (d.pay === "카드결제"){
     out.push("· 결제 방법: 비대면 카드결제");
     out.push("이 번호로 링크 보내드립니다");
-    out.push("(카드 수수료 베오방음 부담)");
+    out.push("(별도 수수료 없음)");
   } else {
     out.push("· 입금 계좌: 기업은행");
     out.push("301-115608-04-019");
@@ -4806,8 +4846,12 @@ function bookingConfirmMessage(d){
     out.push("· 사다리차·양중비 필요 시");
     out.push("고객 부담");
   }
-  out.push(dep ? "계약금 " + krwHuman(dep) + " 입금해 주시면" : "계약금 입금해 주시면");
-  out.push("바로 예약 확정됩니다!");
+  if (dep) {
+    out.push("계약금 " + krwHuman(dep) + " 입금해 주시면");
+    out.push("바로 예약 확정됩니다!");
+  } else {
+    out.push("진행 원하시면 편하게 알려 주세요!");
+  }
   return out.join("\n");
 }
 function copyCustomer(text, okMsg){
@@ -5343,7 +5387,9 @@ function openContractModal(q){
     }
     var deposit = amountOf(document.getElementById("sd-deposit").value);
     deposit = (deposit === "" || isNaN(deposit)) ? "" : Math.round(deposit);
-    var balance = (total !== "" && deposit !== "") ? Math.max(0, total - deposit) : null;
+    /* 빈칸은 0원 — 잔금 = 전체 금액 − 화면에 보이는 계약금 */
+    var depN = (deposit === "") ? 0 : Number(deposit);
+    var balance = (total !== "") ? Math.max(0, Number(total) - (isNaN(depN) ? 0 : depN)) : null;
     return { total: total, vat: vat, supply: supply, deposit: deposit, balance: balance, cash: rate === 0, unset: !SEDIT_PAY, base: base };
   }
   function schedMoneyPaint(opts){
@@ -6886,8 +6932,8 @@ function openContractModal(q){
       + '    <input type="number" min="0" step="10000" inputmode="numeric" data-money-id="' + esc(q.id) + '" data-money-k="total" value="' + (m.total === "" ? "" : m.total) + '" placeholder="예: 550000">'
       + '    <div class="money-hint" data-hint="total"></div></div>'
       + '  <div class="money-item"><label>계약금 (원)</label>'
-      + '    <input type="number" min="0" step="10000" inputmode="numeric" data-money-id="' + esc(q.id) + '" data-money-k="deposit" value="' + (m.depositManual === "" ? "" : m.depositManual) + '" placeholder="' + (m.depositAuto ? String(m.depositAuto) : "0") + '">'
-      + '    <div class="money-hint" data-hint="deposit">' + (m.depositAuto ? "기본 " + won(m.depositAuto) + " 적용 중" : "") + '</div></div>'
+      + '    <input type="number" min="0" step="10000" inputmode="numeric" data-money-id="' + esc(q.id) + '" data-money-k="deposit" value="' + (m.depositManual === "" ? "" : m.depositManual) + '" placeholder="0">'
+      + '    <div class="money-hint" data-hint="deposit">' + (m.depositManual === "" ? ("빈칸 = 0원" + (m.depositAuto ? " · 기본 참고 " + won(m.depositAuto) : "")) : "") + '</div></div>'
       + '  <div class="money-item span2"><label>잔금 (자동)</label>'
       + '    <div class="bal" data-amt="balance">' + (m.balance == null ? "—" : won(m.balance)) + '<small>총액 − 계약금</small></div></div>'
       + '  <div class="vat-note">' + moneyNote(m) + '</div>'
@@ -7403,7 +7449,7 @@ function openContractModal(q){
         var small = (v !== "" && rawNum > 0 && rawNum < 1000);
         paintMoney(inp.closest(".qsheet"), moneyOf(q), { focus: k, small: small });
         var hint = inp.parentNode.querySelector(".money-hint");
-        if (hint) hint.textContent = small ? ("→ " + won(v) + " (만 원 단위)") : "";
+        if (hint) hint.textContent = small ? ("→ " + won(v) + " (만 원 단위)") : ((k === "deposit" && v === "") ? "빈칸 = 0원" : "");
       });
       inp.addEventListener("change", function(){
         var id = inp.getAttribute("data-money-id");
@@ -10096,16 +10142,11 @@ function openContractModal(q){
     out.push("· 기본 포함: 방음도어 " + g.doors + "짝");
     out.push("  아트보드 3면 · 라인타공 1면");
     out.push("  강화마루 · LED 조명");
-    out.push("· 계약금: " + krwHuman(c.deposit) + " (규격별 정액)");
     if (c.add) out.push("· 운송비 포함" + (CALC.ovr !== null && CALC.ovr !== "" ? "" : ": " + st.t));
     out.push("별도 추가 작업 없으면");
     out.push("안내 금액 외 추가비용 없음!");
-    out.push("카드·현금영수증·세금계산서");
-    out.push("모두 가능합니다");
-    out.push("(카드 수수료 베오방음 부담)");
-    out.push("원하시는 날짜에 맞춰 드리고");
-    out.push("있으니, 결제 방법 정해지시면");
-    out.push("계약 진행 도와드리겠습니다!");
+    msgPayLines("").forEach(function(l){ out.push(l); });
+    msgCloseLines("").forEach(function(l){ out.push(l); });
     out.push("3D로 미리 보기");
     out.push("https://beosoundproof.com/configurator.html?sim=1&w=" + w + "&d=" + d + "&gr=" + (PS_GRADE_Q[CALC.grade] || "ss"));
     return out.join("\n");
@@ -10524,6 +10565,13 @@ function qiSpecRows(d){
   if (dim) rows.push(["외부 규격", dim]);
   return rows;
 }
+/* 견적서 · 계약서 금액 구분 (2026-12-20 대표님 확정)
+   · 견적서에는 계약금·잔금을 쓰지 않는다 — 입력칸·이미지·문자 모두에서 빼고, 예전 저장값이 남아도 무시한다.
+   · 계약서에서만 계약금을 쓰고, 잔금은 언제나 “전체 금액 − 화면에 보이는 계약금(빈칸이면 0)”이다. */
+function qiDepositOf(d){
+  if (String((d && d.kind) || "") !== "계약서") return 0;
+  return Math.max(0, Math.round(Number(d && d.deposit) || 0));
+}
 function qiDoc(d){
   var t = qiTotals(d);
   var qtype = d.qtype || (d.isNew === false ? "이전설치" : "신규설치");
@@ -10543,7 +10591,7 @@ function qiDoc(d){
     items: (d.items || []).map(function(it){
       return { name: qiClean(it.name).trim(), spec: qiClean(it.spec).trim(), qty: it.qty, amt: it.amt };
     }),
-    options: opts, notes: notes, t: t, vatIncluded: !!d.vatIncluded, deposit: Number(d.deposit) || 0,
+    options: opts, notes: notes, t: t, vatIncluded: !!d.vatIncluded, deposit: qiDepositOf(d),
     specRows: qiSpecRows(d),
     disc: t.disc, discLabel: qiClean(d.discLabel || "대표 특별 할인").trim() || "대표 특별 할인"
   };
@@ -10569,7 +10617,8 @@ function qiDraw(c, W, H, doc, logo){
   var isContract = d.kind === "계약서";
   var kindEN = isContract ? "CONTRACT" : "QUOTATION";
   var moneyOn = t.total > 0;
-  var dep0 = d.deposit > 0 && d.deposit <= t.total ? d.deposit : 0;
+  /* 계약서만: 화면의 계약금(빈칸=0) 그대로, 잔금 = 전체 금액 − 계약금 (0 아래로 안 내려간다) */
+  var dep0 = isContract ? Math.max(0, Math.round(Number(d.deposit) || 0)) : 0;
   var bal0 = moneyOn ? Math.max(0, t.total - dep0) : 0;
   function hair(x1, x2, y, col, w){
     if (!paint) return;
@@ -10616,24 +10665,40 @@ function qiDraw(c, W, H, doc, logo){
   }
   y += hlLines.length * 21.5 + 22;
 
-  /* ── 요약 밴드 — 카톡 미리보기에서도 핵심이 한눈에 ── */
+  /* 요약 밴드 — 카톡 미리보기에서도 핵심이 한눈에
+     · 견적서: 총 견적 금액 · 결제 방법 · 작업 일정 (계약금·잔금 칸 자체가 없다)
+     · 계약서: 총 계약 금액 · 계약금 · 잔금 · 작업 일정 (계약금이 0이면 계약금 ‘—’, 잔금 = 전체 금액) */
   var bandH = 100;
   if (paint){
     c.fillStyle = QIC.navy; c.fillRect(PAD, y, CW, bandH);
     c.strokeStyle = QIC.gold; c.lineWidth = 1; c.strokeRect(PAD + .5, y + .5, CW - 1, bandH - 1);
   }
-  var colX = [PAD + 22, PAD + 330, PAD + 482, PAD + 634];
   var vatCap = t.rate === 0 ? "VAT 없음" : "VAT 포함";
-  var labels = [t.disc > 0 ? "최종 특별가" : (isContract ? "총 계약 금액" : "총 견적 금액"), "계약금", "잔금", "작업 일정"];
-  var vals = [
-    moneyOn ? qiNum(t.total) + " 원" : "금액 협의",
-    dep0 ? qiNum(dep0) + " 원" : "—",
-    moneyOn ? (bal0 === 0 ? "완납" : qiNum(bal0) + " 원") : "—",
-    d.workDate || "일정 협의"
-  ];
+  var payLabel = d.pay || "결제 협의";
+  var labels, vals, colX, divides;
+  if (isContract && dep0 > 0){
+    colX = [PAD + 22, PAD + 330, PAD + 482, PAD + 634];
+    divides = [PAD + 312, PAD + 464, PAD + 616];
+    labels = [t.disc > 0 ? "최종 특별가" : "총 계약 금액", "계약금", "잔금", "작업 일정"];
+    vals = [
+      moneyOn ? qiNum(t.total) + " 원" : "금액 협의",
+      qiNum(dep0) + " 원",
+      moneyOn ? (bal0 === 0 ? "완납" : qiNum(bal0) + " 원") : "—",
+      d.workDate || "일정 협의"
+    ];
+  } else {
+    colX = [PAD + 22, PAD + 400, PAD + 630];
+    divides = [PAD + 382, PAD + 612];
+    labels = [t.disc > 0 ? "최종 특별가" : (isContract ? "총 계약 금액" : "총 견적 금액"), "결제 방법", "작업 일정"];
+    vals = [
+      moneyOn ? qiNum(t.total) + " 원" : "금액 협의",
+      payLabel,
+      d.workDate || "일정 협의"
+    ];
+  }
   labels.forEach(function(lb, i){
     qiTxt(c, lb, colX[i], y + 28, { f: qiF(600, 9.4), c: QIC.goldSoft, ls: 2 });
-    var vf = i === 0 ? qiF(800, moneyOn ? 27 : 17) : (i === 3 ? qiF(600, 12.5) : qiF(700, 17));
+    var vf = i === 0 ? qiF(800, moneyOn ? 27 : 17) : (i === labels.length - 1 ? qiF(600, 12.5) : qiF(700, isContract ? 17 : 15));
     qiTxt(c, vals[i], colX[i], y + 64, { f: vf, c: QIC.white });
     if (i === 0 && moneyOn){
       /* 할인 건은 정상가를 취소선으로 깔아 ‘정가 → 특별가’ 대비가 바로 보이게 한다 */
@@ -10643,7 +10708,7 @@ function qiDraw(c, W, H, doc, logo){
   });
   if (paint){
     c.strokeStyle = "rgba(255,255,255,.16)"; c.lineWidth = 1;
-    [PAD + 312, PAD + 464, PAD + 616].forEach(function(x){
+    divides.forEach(function(x){
       c.beginPath(); c.moveTo(x + .5, y + 20); c.lineTo(x + .5, y + bandH - 20); c.stroke();
     });
   }
@@ -10891,7 +10956,7 @@ function qiDraw(c, W, H, doc, logo){
   y = sec(y, "결제 안내");
   var isCard = d.pay === "카드결제";
   var payMain = isCard ? "페이히어(PayHere) 비대면 카드결제" : "기업은행 301-115608-04-019";
-  var paySub = isCard ? "계약금 · 잔금 모두 동일한 링크로 결제합니다" : "예금주 이시영 (베오방음)";
+  var paySub = isCard ? ((isContract && dep0 > 0) ? "계약금 · 잔금 모두 동일한 링크로 결제합니다" : "한 번의 결제로 진행합니다") : "예금주 이시영 (베오방음)";
   var payNotes = [];
   if (isCard){
     payNotes.push("결제 링크를 고객님 연락처로 발송해 드리며, 결제 확인 후 예약이 확정됩니다.");
@@ -11148,7 +11213,7 @@ function qdocPersist(d){
 function qiApplySaved(base, saved, withCustomer){
   var keys = ["kind", "pay", "qtype", "isNew", "items", "options", "notes", "headline", "vatIncluded",
    "deposit", "spec", "fromPlace", "fromSpec", "toSpec", "docNo", "docKey", "simUrl", "disc", "discLabel",
-   "maker", "grade", "wmm", "dmm", "hmm", "serverDocId",
+   "maker", "grade", "wmm", "dmm", "hmm", "serverDocId", "schedId", "workTime",
    "ladderFrom", "ladderTo", "carryFrom", "carryTo", "carryFromAmt", "carryToAmt"];
   if (withCustomer) keys = keys.concat(["name", "phone", "date", "workDate", "place"]);
   keys.forEach(function(k){
@@ -11156,6 +11221,8 @@ function qiApplySaved(base, saved, withCustomer){
     base[k] = (saved[k] && typeof saved[k] === "object") ? JSON.parse(JSON.stringify(saved[k])) : saved[k];
   });
   if (!base.qtype) base.qtype = base.isNew === false ? "이전설치" : "신규설치";
+  /* 견적서에는 계약금이 없다 — 예전 저장 문서에 남은 값은 버린다 */
+  if (String(base.kind || "견적서") !== "계약서") base.deposit = "";
   /* 예전 이전설치 문서 되살리기 — 해체 주소는 fromSpec에, 금액은 2줄로 나뉘어 저장돼 있었다.
      해체 주소는 해체 주소 칸으로 옮기고, 두 줄 품목은 1품목으로 합쳐 금액을 더한다. */
   if (base.qtype === "이전설치"){
@@ -11245,8 +11312,8 @@ function qiNotesSwap(prevKind, kind, pay){
   QI.notes = qiNotesDefault(kind, !!QI.isNew, pay) + cur.slice(prev.length);
   return true;
 }
-function qiPayHint(p){
-  if (p === "카드결제") return "💳 페이히어(PayHere) 비대면 카드결제 링크 안내로 표시됩니다 · 계약금·잔금 동일";
+function qiPayHint(p, kind){
+  if (p === "카드결제") return "💳 페이히어(PayHere) 비대면 카드결제 링크 안내로 표시됩니다" + (kind === "계약서" ? " · 계약금·잔금 동일" : "");
   if (p === "현금결제") return "💵 부가세 0원 — 입력한 금액이 그대로 청구 금액이 됩니다";
   if (p === "현금영수증") return "🏦 기업은행 301-115608-04-019 계좌 + 현금영수증 발행으로 표시됩니다";
   return "🏦 기업은행 301-115608-04-019 예금주 이시영(베오방음)이 자동으로 표시됩니다";
@@ -11254,7 +11321,7 @@ function qiPayHint(p){
 function qiBlank(){
   return {
     kind: "견적서", pay: "카드결제", qtype: "신규설치",
-    name: "", phone: "", date: qiToday(), workDate: "",
+    name: "", phone: "", date: qiToday(), workDate: "", workTime: "09:00",
     place: "", fromPlace: "", headline: qiTypeHeadline("신규설치", ""),
     spec: "", fromSpec: "", toSpec: "",
     maker: "", grade: "", wmm: "", dmm: "", hmm: "",
@@ -11284,8 +11351,11 @@ function qiMm(v){
 function qiDimText(d){
   d = d || {};
   var w = qiMm(d.wmm), dp = qiMm(d.dmm), h = qiMm(d.hmm);
-  if (!w && !dp) return h ? qiNum(h) + " mm" : "";
-  var p = [w ? qiNum(w) : "?", dp ? qiNum(dp) : "?"];
+  /* 한쪽 치수만 있을 때 ‘1,100 × ? mm’처럼 보이지 않게 어느 쪽인지 밝혀 적는다 */
+  if (!w && !dp) return h ? "높이 " + qiNum(h) + " mm" : "";
+  if (w && !dp) return "가로 " + qiNum(w) + " mm" + (h ? " · 높이 " + qiNum(h) + " mm" : "");
+  if (!w && dp) return "세로 " + qiNum(dp) + " mm" + (h ? " · 높이 " + qiNum(h) + " mm" : "");
+  var p = [qiNum(w), qiNum(dp)];
   if (h) p.push(qiNum(h));
   return p.join(" × ") + " mm";
 }
@@ -11304,7 +11374,10 @@ function qiTypeItemIdx(d){
   for (var i = 0; i < items.length; i++) if (qiItemIsType(items[i] && items[i].name)) return i;
   return items.length ? 0 : -1;
 }
-/* 접수 카드 · 견적 스튜디오 → 제조사·부스 유형·규격 기본값 */
+/* 접수 카드 · 견적 스튜디오 → 제조사·부스 유형·규격 기본값
+   2026-12-20 대표님 지시: 고객이 주소·사이즈를 자유롭게 적었어도 PR #113 자동분류 파서로 정리해
+   부스 유형·규격(mm)·제조사를 깔끔하게 꺼낸다. 이미 구조화된 값(DB 칸)이 있으면 그게 우선이고,
+   비어 있을 때만 메모·규격 줄·자유 입력 글에서 파서 결과로 채운다. */
 function qiSpecFromQuote(q){
   var isNew = isNewBoothQuote(q);
   var pm = parseMemo(q.memo), sim = pm.sim || null;
@@ -11312,11 +11385,50 @@ function qiSpecFromQuote(q){
   var w = Number(q.width_mm || (sim && sim.w) || 0);
   var dp = Number(q.depth_mm || (sim && sim.d) || 0);
   var h = Number(q.height_mm || 0);
+  /* 파서로 읽을 원문 — 메모의 자유 글(태그 줄 제외) + 브랜드·부스 유형 글. 주소 칸은 동·호수 숫자가
+     규격으로 오인될 수 있어 넣지 않는다. */
+  var rawSpec = [String(pm.note || ""), brand, String(q.booth_type || "")].filter(function(s){ return s && s !== "기타" && s !== "잘 모름"; }).join("\n");
+  var sp = rawSpec ? pmExtractSpec(rawSpec) : { type: "", brand: "", w: "", d: "", h: "", options: [] };
+  var gradeRaw = isNew ? brand : boothLabel(q.booth_type);
+  if (gradeRaw === "기타" || gradeRaw === "잘 모름") gradeRaw = "";
+  var maker = isNew ? "" : (brand || sp.brand || "");
+  var grade = gradeRaw || sp.type || "";
+  if (!w && sp.w) w = Number(sp.w);
+  if (!dp && sp.d) dp = Number(sp.d);
+  if (!h && sp.h) h = Number(sp.h);
   return {
-    maker: isNew ? "" : String(q.brand || "").trim(),
-    grade: isNew ? brand : boothLabel(q.booth_type),
-    wmm: w ? String(w) : "", dmm: dp ? String(dp) : "", hmm: h ? String(h) : ""
+    maker: maker,
+    grade: grade,
+    wmm: w ? String(w) : "", dmm: dp ? String(dp) : "", hmm: h ? String(h) : "",
+    options: sp.options || []
   };
+}
+/* 접수 카드의 주소 칸 하나(주소 + 층) → 깨끗한 “주소 · 층 · 엘리베이터 있음/없음” 한 줄.
+   ‘이전하는곳:’·‘하는곳:’ 라벨, 전화번호, 이름, 날짜, 잡담, 규격·부스 설명을 떼어 내고 동·호수·층·엘베는 남긴다. */
+function qiCleanPlaceSeg(addr, floor, elvDbVal){
+  var raw = [String(addr || "").trim(), String(floor || "").trim()].filter(Boolean).join(" ").trim();
+  var dbElv = (elvDbVal === true || elvDbVal === "true" || elvDbVal === "있음") ? "있음" : ((elvDbVal === false || elvDbVal === "false" || elvDbVal === "없음") ? "없음" : "");
+  if (!raw) return { text: "", addr: "", floor: "", elv: dbElv };
+  var s = pmClean(pmStripLeadLabels(raw));
+  var pl = pmParsePlace(s);
+  var a = String(pl.addr || "").replace(/\s*(?:이상|이하)\s*$/, "").trim();
+  if (!a) a = pmClean(pmSanitizeAddr(s));
+  var fl = String(pl.floor || "").trim();
+  var e = pl.elv || dbElv;
+  var parts = [a, fl, e === "있음" ? "엘리베이터 있음" : (e === "없음" ? "엘리베이터 없음" : "")].filter(Boolean);
+  return { text: parts.join(" · "), addr: a, floor: fl, elv: e };
+}
+/* 접수 메모의 고객 자유 글만 추린다 — 자동 진단([사전 진단]·· 줄)·태그 줄([등급]·[금액]…)은 뺀다 */
+function qiQuoteFreeNote(pm){
+  var lines = String((pm && pm.note) || "").split(/\r?\n/);
+  var out = [];
+  lines.forEach(function(l){
+    var t = l.trim();
+    if (!t) return;
+    if (t.charAt(0) === "[" || t.charAt(0) === "·") return;
+    out.push(t);
+  });
+  return out.join("\n").trim();
 }
 function qiHeadlineFor(qtype, spec){
   return [qiTypeWork(qtype), String(spec || "").trim()].filter(Boolean).join(" · ");
@@ -11400,28 +11512,39 @@ function qiFromQuote(q){
   var pay = payOf(q);
   var isNew = isNewBoothQuote(q);
   var pm = parseMemo(q.memo);
-  var grade = String(q.brand || "").replace(/^\[신규부스\]\s*/, "").trim();
+  /* 제조사 · 부스 유형 · 규격 — 구조화 값이 우선, 비면 자동분류 파서로 채운다 */
+  var spr = qiSpecFromQuote(q);
+  var grade = spr.grade || String(q.brand || "").replace(/^\[신규부스\]\s*/, "").trim();
   var size = sizeLine(q);
   var cat = catOf(q);
   var work = isNew ? "방음부스 신규 맞춤 제작·설치"
     : (cat === "판매·철거" ? "방음부스 철거" : "방음부스 이전 설치");
-  var spec = [isNew ? grade : boothLabel(q.booth_type), size].filter(function(s){ return s && s !== "크기 미기재"; }).join(" · ");
-  /* 제조사 · 부스 유형 · 규격 — 접수값에서 그대로 채우고, 규격 한 줄도 같은 순서로 맞춘다 */
-  var spr = qiSpecFromQuote(q);
-  spec = qiSpecLine(spr) || spec;
-  var elvTxt = function(v){
-    var t = (v === true || v === "true" || v === "있음") ? "있음" : ((v === false || v === "false" || v === "없음") ? "없음" : "");
-    return t ? "엘리베이터 " + t : "";
-  };
+  var spec = qiSpecLine(spr);
+  if (!spec) spec = [isNew ? grade : boothLabel(q.booth_type), size].filter(function(s){ return s && s !== "크기 미기재"; }).join(" · ");
+  /* 고객이 자유롭게 적은 주소·층 — 라벨(이전하는곳:/하는곳:)·전화번호·날짜·잡담을 걷어 내고 층수·엘베를 살린다 */
+  var fromP = isNew ? { text: "" } : qiCleanPlaceSeg(q.from_region, q.from_floor, q.from_elevator);
+  var toRegion = String(q.to_region || "").trim() === "철거만" ? "" : q.to_region;
+  var toP = qiCleanPlaceSeg(toRegion, q.to_floor, q.to_elevator);
   /* 🪜 사다리차·양중비 4개는 미리 켜지 않는다(2026-12-09 지시) — 접수 데이터가 ‘엘리베이터 없음’이어도
      칩 옆 빨간 표시만 하고, 켜고 끄는 것은 대표님이 직접 한다. 기본값 전부 OFF. */
   /* 이전설치 — 해체 주소(출발지)와 설치 주소(도착지)를 따로 담는다 */
-  var fromAddr = isNew ? "" : ([q.from_region, q.from_floor, elvTxt(q.from_elevator)].filter(Boolean).join(" · ") || "출발지 미기재");
-  var toRegion = String(q.to_region || "").trim() === "철거만" ? "" : q.to_region;
-  var toAddr = isNew ? "" : [toRegion, q.to_floor, elvTxt(q.to_elevator)].filter(Boolean).join(" · ");
-  var place = isNew ? (q.to_region || "")
+  var fromAddr = isNew ? "" : (fromP.text || "출발지 미기재");
+  var toAddr = isNew ? "" : (toP.text || "");
+  var place = isNew ? (toP.text || q.to_region || "")
     : (cat === "판매·철거" ? (fromAddr !== "출발지 미기재" ? fromAddr : (toAddr || "")) : toAddr);
+  /* 고객명·연락처 — 접수 칸이 비거나 망가졌으면 메모 글에서 같은 파서로 찾는다 */
+  var custName = String(q.customer_name || "").trim();
+  var custPhone = qiPhone(q.customer_phone);
+  var phoneDigits = String(q.customer_phone || "").replace(/[^0-9]/g, "").length;
+  if (!custName || phoneDigits < 9){
+    var pAll = pmParseAll(String(q.memo || ""));
+    if (!custName && pAll.name) custName = pAll.name;
+    if (phoneDigits < 9 && pAll.phone) custPhone = pAll.phone;
+  }
   var inst = installOf(q);
+  /* 작업일 — 저장된 설치일 우선, 없으면 고객 희망일(desired_date) */
+  var workDate = validDay(inst.date) || validDay(q.desired_date) || "";
+  var workTime = String(inst.time || "").trim() || "09:00";
   var opts = qiOptionDefaults();
   var setOpt = function(key, on){
     opts.forEach(function(o){ if (o.label.indexOf(key) === 0) o.on = on; });
@@ -11435,6 +11558,15 @@ function qiFromQuote(q){
   }
   if (/에어컨/.test(String(q.memo || ""))) setOpt("에어컨 라인", true);
   if (/카펫/.test(String(q.memo || ""))) setOpt("카펫", true);
+  /* 파서가 찾은 옵션(시스템도어·시창·에어컨 타공·콘센트·라인타공…)도 반영 */
+  var optText = [String(pm.note || ""), String(q.memo || "")].join(" ");
+  (typeof QI_OPT_RULES !== "undefined" ? QI_OPT_RULES : []).forEach(function(rule){
+    if (rule.re.test(optText)) opts.forEach(function(o){ if (o.label.indexOf(rule.label) === 0) o.on = true; });
+  });
+  /* 비고·특약 — 고객이 직접 쓴 추가 요청이 있으면 기본 특약 뒤에 덧붙인다 */
+  var notesBase = qiNotesDefault("견적서", isNew, pay);
+  var freeNote = qiQuoteFreeNote(pm);
+  if (freeNote) notesBase += "\n\n[고객 요청사항]\n" + freeNote.slice(0, 400);
   if (!isNew){
     var supplyTotal = Number(m.supply) || 0;
     if (cat === "판매·철거"){
@@ -11444,14 +11576,14 @@ function qiFromQuote(q){
         kind: "견적서",
         pay: QI_PAYS.indexOf(pay) >= 0 ? pay : "세금계산서",
         qtype: "철거",
-        name: q.customer_name || "", phone: qiPhone(q.customer_phone),
-        date: qiToday(), workDate: (inst.date || ""),
+        name: custName, phone: custPhone,
+        date: qiToday(), workDate: workDate, workTime: workTime,
         place: place, fromPlace: "", headline: [work, spec].filter(Boolean).join(" · "),
         spec: spec,
         maker: spr.maker, grade: spr.grade, wmm: spr.wmm, dmm: spr.dmm, hmm: spr.hmm,
         items: [{ name: QI_TYPE_ITEM["철거"][0], spec: ironSite, qty: 1, amt: supplyTotal || "" }],
-        vatIncluded: false, deposit: m.deposit ? Number(m.deposit) : "", isNew: isNew,
-        options: opts, notes: qiNotesDefault("견적서", isNew, pay),
+        vatIncluded: false, deposit: "", isNew: isNew,
+        options: opts, notes: notesBase,
         ladderFrom: false, ladderTo: false, carryFrom: false, carryTo: false,
         carryFromAmt: "", carryToAmt: "",
         quoteId: String(raw.id || ""), docNo: "", docKey: "", disc: 0, discLabel: "대표 특별 할인"
@@ -11462,14 +11594,14 @@ function qiFromQuote(q){
       kind: "견적서",
       pay: QI_PAYS.indexOf(pay) >= 0 ? pay : "세금계산서",
       qtype: "이전설치",
-      name: q.customer_name || "", phone: qiPhone(q.customer_phone),
-      date: qiToday(), workDate: (inst.date || ""),
+      name: custName, phone: custPhone,
+      date: qiToday(), workDate: workDate, workTime: workTime,
       place: place, fromPlace: fromAddr, headline: [work, spec].filter(Boolean).join(" · "),
       spec: spec,
       maker: spr.maker, grade: spr.grade, wmm: spr.wmm, dmm: spr.dmm, hmm: spr.hmm,
       items: [{ name: QI_TYPE_ITEM["이전설치"][0], spec: spec, qty: 1, amt: supplyTotal || "" }],
-      vatIncluded: false, deposit: m.deposit ? Number(m.deposit) : "", isNew: isNew,
-      options: opts, notes: qiNotesDefault("견적서", isNew, pay),
+      vatIncluded: false, deposit: "", isNew: isNew,
+      options: opts, notes: notesBase,
       ladderFrom: false, ladderTo: false, carryFrom: false, carryTo: false,
       carryFromAmt: "", carryToAmt: "",
       quoteId: String(raw.id || ""), docNo: "", docKey: "", disc: 0, discLabel: "대표 특별 할인"
@@ -11498,14 +11630,14 @@ function qiFromQuote(q){
     kind: "견적서",
     pay: QI_PAYS.indexOf(pay) >= 0 ? pay : "세금계산서",
     qtype: "신규설치",
-    name: q.customer_name || "", phone: qiPhone(q.customer_phone),
-    date: qiToday(), workDate: (inst.date || ""),
-    place: place, headline: [work, grade, size].filter(Boolean).join(" · "),
+    name: custName, phone: custPhone,
+    date: qiToday(), workDate: workDate, workTime: workTime,
+    place: place, headline: [work, spr.grade || grade, size].filter(function(s){ return s && s !== "크기 미기재"; }).join(" · "),
     spec: spec, fromPlace: "",
     maker: spr.maker, grade: spr.grade, wmm: spr.wmm, dmm: spr.dmm, hmm: spr.hmm,
     items: [{ name: work, spec: spec, qty: 1, amt: amt0 }],
-    vatIncluded: false, deposit: m.deposit ? Number(m.deposit) : "", isNew: isNew,
-    options: opts, notes: qiNotesDefault("견적서", isNew, pay),
+    vatIncluded: false, deposit: "", isNew: isNew,
+    options: opts, notes: notesBase,
     ladderFrom: false, ladderTo: false, carryFrom: false, carryTo: false,
     carryFromAmt: "", carryToAmt: "",
     quoteId: String(raw.id || ""), docNo: "", docKey: "", disc: disc0, discLabel: discLabel0
@@ -11614,9 +11746,12 @@ function qiSumHtml(){
   out.push('<div class="qi-line"><span>공급가액</span><b>' + won(t.supply) + '</b></div>');
   out.push('<div class="qi-line"><span>부가세' + (rate === 0 ? ' (현금결제 · 없음)' : ' (공급가액 × 10%)') + '</span><b>' + won(t.vat) + '</b></div>');
   out.push('<div class="qi-line"><span>합계 (청구 금액)</span><b>' + won(t.total) + '</b></div>');
-  if (dep > 0 && has){
-    out.push('<div class="qi-line"><span>계약금</span><b>' + qiNum(dep) + '원</b></div>');
-    out.push('<div class="qi-line"><span>잔금</span><b>' + qiNum(Math.max(0, (Number(t.total) || 0) - dep)) + '원</b></div>');
+  /* 2026-12-20 확정: 계약서만 계약금 입력칸·잔금(자동) 행을 두고, 견적서에는 아예 없다.
+     잔금 = 전체 금액 − 화면에 보이는 계약금(빈칸이면 0원). */
+  if (String(QI.kind || "") === "계약서"){
+    var dep = Math.max(0, Math.round(Number(QI.deposit) || 0));
+    if (dep > 0 && has) out.push('<div class="qi-line"><span>계약금</span><b>' + qiNum(dep) + '원</b></div>');
+    out.push('<div class="qi-line"><span>잔금 (자동) <small style="font-weight:600;color:#6B665C;font-size:10px">총액 − 계약금</small></span><b>' + (has ? (qiNum(Math.max(0, (Number(t.total) || 0) - dep)) + '원') : '—') + '</b></div>');
   }
   out.push('</div>');
   return out.join("");
@@ -11732,17 +11867,24 @@ function qiMoneySecHtml(){
     + QI_PAYS.map(function(p){
         return '<button type="button" class="qi-chip' + (d.pay === p ? " on" : "") + '" data-qi-pay="' + qiEsc(p) + '">' + p + '</button>';
       }).join("") + '</div>'
-    + '<p class="qi-hint">' + qiPayHint(d.pay) + '</p>');
+    + '<p class="qi-hint">' + qiPayHint(d.pay, d.kind) + '</p>');
   h.push('<div class="qi-subhd">부가세</div><div class="qi-chips">'
     + '<button type="button" class="qi-chip' + (d.vatIncluded ? " on" : "") + '" data-qi-vatmode="inc">부가세 포함</button>'
     + '<button type="button" class="qi-chip' + (!d.vatIncluded ? " on" : "") + '" data-qi-vatmode="exc">부가세 별도</button>'
     + '</div>');
   h.push(qiAmtInputsHtml());
   h.push('<div id="qi-sumwrap">' + qiSumHtml() + '</div>');
-  h.push('<div class="qi-g2">'
-    + qiField("계약금 (선택)", "deposit", d.deposit, "number", { ph: "계약금", num: true })
-    + qiField("특별 할인 (원)", "disc", d.disc || "", "number", { ph: "뺄 금액", num: true })
-    + '</div>');
+  if (String(d.kind || "") === "계약서"){
+    /* 계약서 모드에서만 계약금 입력칸 — 견적서에서는 실수로 쓸 수 없게 아예 그리지 않는다 */
+    h.push('<div class="qi-g2">'
+      + qiField("계약금 (원)", "deposit", d.deposit, "number", { ph: "0", num: true })
+      + qiField("특별 할인 (원)", "disc", d.disc || "", "number", { ph: "뺄 금액", num: true })
+      + '</div>');
+  } else {
+    h.push('<div class="qi-g2">'
+      + qiField("특별 할인 (원)", "disc", d.disc || "", "number", { ph: "뺄 금액", num: true })
+      + '</div>');
+  }
   if (Number(d.disc) > 0) h.push(qiField("할인 문구", "discLabel", d.discLabel || "대표 특별 할인", "text", { full: true, ph: "대표 특별 할인" }));
   if (d.qtype === "이전설치"){
     h.push('<details class="qi-tip"><summary>💡 참고 평균 단가 (실거래 192건)</summary>'
@@ -11827,15 +11969,16 @@ function qiRenderBody(){
     + '<summary>🖼️ 문서 미리보기<small>' + qiEsc(qdocLabel(d)) + '</small></summary>'
     + '<div class="qi-foldin"><div class="qi-prev"><img id="qi-prev" alt="문서 미리보기">'
     + '<p class="qi-hint">탭하면 2배 해상도로 크게 봅니다 — 카톡·문자로 바로 보낼 수 있습니다</p></div>'
-    + '<p class="qi-hint">' + qiEsc(savedRec ? ("이 기기 사본 · " + qdocWhen(savedRec.savedAt)) : "아직 저장 전") + (srvOn ? " · ☁️ 서버에 저장됨" : "") + '</p>'
+    + '<p class="qi-hint">' + qiEsc(savedRec ? ("이 기기 사본 · " + qdocWhen(savedRec.savedAt)) : "아직 저장 전") + (srvOn ? " · ☁️ 서버 저장됨 (다른 폰에서 불러오기 가능)" : "") + (d.schedId ? " · 📅 일정 연결됨" : "") + '</p>'
     + '</div></details>');
   /* ② 고객 + 문자·주소 붙여넣기 */
   h.push('<div class="qi-sec"><div class="qi-sec-hd"><h4>고객</h4><span>' + (d.quoteId ? '접수 카드와 연결됨' : '') + '</span></div>'
     + '<div class="qi-g2">'
     + qiField("고객명", "name", d.name, "text", { ph: "성함" })
     + qiField("연락처", "phone", d.phone, "tel", { ph: "010-0000-0000" })
-    + qiField("작성일", "date", d.date, "date")
     + qiField("작업일", "workDate", d.workDate, "date")
+    + qiField("작업 시간", "workTime", d.workTime, "time")
+    + qiField("작성일", "date", d.date, "date")
     + '</div>'
     + '<details class="qi-tip qi-paste-tip" data-qifold="paste"' + (QI_FOLD.paste ? " open" : "") + '>'
     + '<summary>📋 문자·주소·부스 사진 붙여넣기 (자동 분류)</summary>'
@@ -11933,14 +12076,20 @@ function qiOpen(id, docKey, newType){
     QI.docKey = docKey;
     QI.quoteId = String((rec && rec.quoteId) || "");
     if (!QI.docNo) QI.docNo = qiDocNo(QI.kind);
-    if (sub) sub.textContent = rec ? ("서버 문서 · " + qdocLabel(rec)) : "새 문서 · ☁️ 저장하면 서버에 (팀 폰 함께)";
+    if (sub) sub.textContent = rec ? ((rec.serverDocId ? "☁️ 서버 저장본 · " : "저장한 문서 · ") + qdocLabel(rec)) : "새 문서 · ☁️ 저장하면 서버에 (팀 폰 함께)";
   } else if (q){
     QI = qiFromQuote(q);
     var saved = qdocStore()["q:" + String(q.id)];
     if (saved) qiApplySaved(QI, saved);
+    /* 다른 폰에서 ☁️ 저장해 둔 같은 접수 카드 문서가 있으면 그걸 불러온다(이 기기에 서버 미저장 사본이 있을 땐 보존) */
+    var srvHit = null;
+    if (!(saved && !saved.serverDocId)){
+      srvHit = qiSrvDocs().filter(function(s){ return s.doc && String(s.doc.quoteId || "") === String(q.id); })[0] || null;
+    }
+    if (srvHit){ qiApplySaved(QI, srvHit.doc); QI.serverDocId = String(srvHit.id); }
     QI.quoteId = String(q.id);
     if (!QI.docNo) QI.docNo = qiDocNo(QI.kind);
-    if (sub) sub.textContent = "카드 문서 · " + (q.customer_name || "고객명 미기재") + (saved ? " · 저장한 내용 복원" : "");  } else {
+    if (sub) sub.textContent = "카드 문서 · " + (q.customer_name || "고객명 미기재") + (srvHit ? " · ☁️ 서버 저장본" : (saved ? " · 저장한 내용 복원" : ""));  } else {
     QI = qiBlank();
     /* 이전설치 탭에서 열면 이전설치로 시작한다 — 대표님이 탭을 고르게 하지 않는다 */
     var nt = (newType === "신규설치" || newType === "이전설치" || newType === "철거") ? newType : "이전설치";
@@ -11952,6 +12101,7 @@ function qiOpen(id, docKey, newType){
     if (sub) sub.textContent = "새 문서 · ☁️ 저장하면 서버에 (팀 폰 함께)";
   }
   if (!QI.qtype) QI.qtype = QI.isNew === false ? "이전설치" : "신규설치";
+  if (!QI.workTime) QI.workTime = "09:00";
   QI_PASTE_RAW = ""; QI_PASTE_STATUS = "";
   document.getElementById("qi-modal").hidden = false;
   document.getElementById("qi-body").scrollTop = 0;
@@ -11962,6 +12112,7 @@ function qiOpen(id, docKey, newType){
 function qiOpenDoc(d, subText){
   QI = d || qiBlank();
   if (!QI.qtype) QI.qtype = QI.isNew === false ? "이전설치" : "신규설치";
+  if (!QI.workTime) QI.workTime = "09:00";
   if (!QI.docNo) QI.docNo = qiDocNo(QI.kind);
   var sub = document.getElementById("qi-sub");
   if (sub) sub.textContent = subText || ((QI.kind || "견적서") + " · " + (QI.name || "고객명 미기재"));
@@ -12006,14 +12157,26 @@ function qiSmsSpecLines(d){
   if (String(d.qtype || "") === "철거") return [];
   var raw = String(d.spec || "").trim() || String(((d.items || [])[0] || {}).spec || "").trim();
   if (!raw) return [];
-  /* 제조사 · 부스 유형은 한 줄, 가로 × 세로는 다음 줄 — 높이는 집마다 층고가 달라 문자에서 뺄다 */
+  /* 제조사 · 부스 유형은 한 줄, 규격(가로 × 세로)은 다음 줄 — 높이는 집마다 층고가 달라 문자에서 뺍다.
+     한쪽 치수만 있을 때는 “가로 1,100 mm”·“세로 1,500 mm” 그대로 규격 줄에 넣는다. */
   var parts = raw.split(/\s*·\s*/).map(function(s){ return String(s || "").trim(); }).filter(Boolean);
-  var dimRe = /×\s*[?\d,.]+\s*mm/, specParts = [], dims = "";
+  var dimRe = /×\s*[?\d,.]+\s*mm|^(?:가로|세로|높이)\s*[\d,.]+\s*mm/;
+  var specParts = [], dims = "";
   parts.forEach(function(s){ if (dimRe.test(s)) dims = s; else specParts.push(s); });
   var out = [];
   var head = specParts.join(" · ").trim();
   if (head && !/운송/.test(head)) out.push(head);
-  if (dims) out.push(dims.replace(/\s*×\s*[?\d,.]+\s*mm\s*$/, " mm"));
+  if (dims){ dims = dims.replace(/^([\d,.?]+\s*×\s*[\d,.?]+)\s*×\s*[\d,.]+\s*mm$/, "$1 mm"); }
+  /* 규격이 한쪽뿐일 때(head에 섞여 들어온 ‘가로 1,100 mm’)도 규격 줄로 분리 */
+  if (!dims && head && /(?:가로|세로|높이)\s*[\d,.]+\s*mm/.test(head)){
+    var dm = head.match(/(?:가로|세로|높이)\s*[\d,.]+\s*mm/);
+    if (dm){
+      dims = dm[0];
+      var rest = head.replace(dm[0], "").replace(/\s*·\s*$/, "").replace(/^(?:\s*·\s*)/, "").trim();
+      if (rest) out[0] = rest; else out.shift();
+    }
+  }
+  if (dims) out.push(dims);
   return out.slice(0, 2);
 }
 function qiSmsSpec(d){ return qiSmsSpecLines(d).join(" · "); }
@@ -12033,25 +12196,34 @@ function qiSmsBody(d){
     if (cm) return qiClean(cm);
   }
   /* 견적서 — 재인사 없이 사양·금액부터. 고정 문구는 아이폰 말풍선(235px 이하 ≈ 15자 안팎)에서
-     꺾이지 않게 문구 단위로 줄을 나눈다 — "(부가세 / 포함)"처럼 잘리면 바로 티가 난다. */
+     꺾이지 않게 문구 단위로 줄을 나눈다 — "(부가세 / 포함)"처럼 잘리면 바로 티가 난다.
+     2026-12-20: 견적서에는 계약금·잔금 줄을 쓰지 않는다(계약서 모드에서만) · 선택된 결제수단 한 줄만 ·
+     구간 요약 한 줄 · 단일 치수 표기 정리. */
   var t = qiTotals(d);
   var disc = Number(t.disc) || 0;
   var total = Number(t.total) || 0;
+  var payNorm = normalizePay(d.pay || "");
+  var vatCap = payNorm === "현금결제" ? "(현금결제 · 부가세 없음)" : "(부가세 포함)";
   var out = ["[방음부스 " + qiSmsKindText(d) + "]"];
   var parts = qiSmsSpecLines(d);
   if (parts.length > 1){
     out.push("· 사양: " + parts[0]);
     out.push("· 규격: " + parts[1]);
   } else if (parts.length){
-    out.push("· 사양: " + parts[0]);
+    out.push(/^(?:가로|세로|높이)\s*[\d,.]+\s*mm$/.test(parts[0]) ? ("· 규격: " + parts[0]) : ("· 사양: " + parts[0]));
+  }
+  /* 출발 → 도착 동네/구 요약 한 줄 */
+  if (String(d.qtype || "") === "이전설치"){
+    var rt = qiRouteShort(d.fromPlace, d.place);
+    if (rt) out.push("· 구간: " + rt);
   }
   if (total > 0){
     if (disc > 0){
       out.push("· 정상가 " + krwHuman(t.totalBefore));
       out.push("· " + (String(d.discLabel || "").trim() || "대표 특별 할인") + " −" + krwHuman(disc));
-      out.push("· 특별가 " + krwHuman(total) + " (부가세 포함)");
+      out.push("· 특별가 " + krwHuman(total) + " " + vatCap);
     } else {
-      out.push("· 금액 " + krwHuman(total) + " (부가세 포함)");
+      out.push("· 금액 " + krwHuman(total) + " " + vatCap);
     }
   } else {
     out.push("· 금액");
@@ -12063,16 +12235,12 @@ function qiSmsBody(d){
     out.push("별도 추가 작업 없으면");
     out.push("안내 금액 외 추가비용 없음!");
   }
-  out.push("카드·현금영수증·세금계산서");
-  out.push("모두 가능합니다");
-  out.push("(카드 수수료 베오방음 부담)");
+  msgPayLines(d.pay).forEach(function(l){ out.push(l); });
   if (d.simUrl){
     out.push("· 3D 미리보기");
     out.push(String(d.simUrl));
   }
-  out.push("원하시는 날짜에 맞춰 드리고");
-  out.push("있으니, 결제 방법 정해지시면");
-  out.push("계약 진행 도와드리겠습니다!");
+  msgCloseLines(d.pay).forEach(function(l){ out.push(l); });
   return qiClean(out.join("\n"));
 }
 function qiSmsOpen(){
@@ -12094,6 +12262,8 @@ function qiQuoteContractDoc(q){
   var d = qiFromQuote(q);
   var saved = qdocStore()["q:" + String(q.id)];
   if (saved) qiApplySaved(d, saved);
+  /* 계약서로 바꿀 때 접수 카드의 계약금(직접 입력한 값)을 계약서에 그대로 싣는다 — 견적서에는 쓰지 않는다 */
+  if (!d.deposit){ var qm = moneyOf(q); if (qm.deposit) d.deposit = Number(qm.deposit); }
   d.quoteId = String(q.id);
   if (d.kind !== "계약서"){
     var prevDef = qiNotesDefault(d.kind, !!d.isNew, d.pay);
@@ -12123,7 +12293,7 @@ function qiExtContractDoc(e){
   return {
     kind: "계약서", pay: pay, qtype: qtype,
     name: String(e.name || ""), phone: qiPhone(e.phone),
-    date: qiToday(), workDate: validDay(e.date) || String(e.date || ""),
+    date: qiToday(), workDate: validDay(e.date) || String(e.date || ""), workTime: String(e.time || "").trim() || "09:00",
     place: place, fromPlace: fromPlace,
     headline: work, spec: "",
     maker: "", grade: "", wmm: "", dmm: "", hmm: "",
@@ -12162,12 +12332,12 @@ function qiSharePayload(payload){
     if (!canShareFile || !navigator.share || !file){
       if (blob) ctDownloadBlob(blob, name);
       toast(msg
-        ? (ok ? "문구 복사 완료! 공유 시트를 지원하지 않아 이미지를 저장했어요" : "공유 시트를 지원하지 않아 이미지를 저장했어요 — ‘📋 문구 복사’로 문구를 복사해 주세요")
+        ? (ok ? "문구 복사 완료! 공유 시트를 지원하지 않아 이미지를 저장했어요" : "공유 시트를 지원하지 않아 이미지를 저장했어요 — 문구를 복사하지 못했으니 문자 앱에 직접 붙여넣어 주세요")
         : "이 브라우저는 공유 시트 대신 이미지를 저장했어요");
       return { shared: false, copied: ok };
     }
     toast(msg
-      ? (ok ? "문구 복사 완료! 공유 시트에서 문자·카톡을 고르세요" : "공유 시트에서 문자·카톡을 고르세요 (문구 자동 복사는 실패 — ‘📋 문구 복사’를 눌러 주세요)")
+      ? (ok ? "문구 복사 완료! 공유 시트에서 문자·카톡을 고르세요" : "공유 시트에서 문자·카톡을 고르세요 (문구 자동 복사는 실패 — 문자 앱에 직접 붙여넣어 주세요)")
       : "공유 시트에서 문자·카톡을 고르세요");
     var p;
     try { p = navigator.share({ files: [file], title: title }); }
@@ -12314,11 +12484,11 @@ function qiContractMessage(d){
   var isNew = qtype === "신규설치";
   var isSale = qtype === "철거";
   var total = t.total || 0;
-  var dep = Number(d.deposit) || 0;
+  var dep = qiDepositOf(d);   /* 계약서 모드의 화면 계약금 그대로(빈칸 = 0원) */
   /* 연결된 카드가 같은 작업일이면 설치 시간만 가져와 ‘09:00 시작’을 살린다 */
-  var time = "";
+  var time = String(d.workTime || "").trim();
   var q = d.quoteId ? quoteById(d.quoteId) : null;
-  if (q){
+  if (!time && q){
     var inst = installOf(effectiveQuote(q));
     if (inst.date && String(inst.date) === String(d.workDate || "") && inst.time) time = inst.time;
   }
@@ -12345,7 +12515,10 @@ function qiSave(){
   }).catch(function(){ toast("이미지를 만들지 못했습니다"); })
     .then(function(){ if (btn){ btn.disabled = false; btn.textContent = "🖼️ 이미지 저장"; } });
 }
+var QI_DOC_BUSY = false;   /* 서버 저장 중 중복 탭 방지 — 두 번 눌러 서버에 같은 문서가 두 줄 생기는 걸 막는다 */
 function qiSaveDoc(){
+  if (QI_DOC_BUSY) return;
+  var btn = document.getElementById("qi-savedoc");
   var wasNew = !qdocKeyOf(QI);
   qdocPersist(QI);
   psDocCountSync();
@@ -12355,7 +12528,20 @@ function qiSaveDoc(){
   qiRenderBody();
   if (body) body.scrollTop = y;
   qiWarmScheduleShares();
-  qiSaveDocServer(wasNew);
+  if (!state.adminKey){
+    var subL = document.getElementById("qi-sub");
+    if (subL) subL.textContent = "💾 이 기기에만 저장됨 · 서버 저장은 관리자 키 로그인 후";
+    toast("이 기기에만 저장했습니다 — 서버 저장은 관리자 키로 들어오면 함께 됩니다");
+    return;
+  }
+  QI_DOC_BUSY = true;
+  if (btn && btn.id === "qi-savedoc"){ btn.disabled = true; btn.textContent = "저장 중…"; }
+  var unlock = function(){
+    QI_DOC_BUSY = false;
+    var b2 = document.getElementById("qi-savedoc");
+    if (b2){ b2.disabled = false; b2.textContent = "☁️ 저장"; }
+  };
+  qiSaveDocServer(wasNew).then(unlock, unlock);
 }
 /* 문서 한 건 → [외부계약] 서버 기록.
    PR #49 의 외부 계약과 같은 경로(relocation_submit → relocation_admin update)를 쓴다 —
@@ -12370,14 +12556,15 @@ function qiDocExtObj(){
   var fromAddr = (qtype === "철거" || qtype === "판매·철거") ? qiAddrFlat(d.place || d.fromPlace || "") : qiAddrFlat(d.fromPlace || "");
   var doc = JSON.parse(JSON.stringify(d));
   doc.docKey = d.docKey || "";
+  doc.serverDocId = String(d.serverDocId || "");
   return {
     id: String(d.serverDocId || ""),
     name: String(d.name || "").trim() || "고객명 미기재",
     phone: String(d.phone || ""),
     kind: kind,
-    date: String(d.workDate || ""), time: "",
+    date: String(d.workDate || ""), time: qiSchedTimeOf(d),
     total: Math.round(Number(t.total) || 0),
-    deposit: Math.round(Number(d.deposit) || 0),
+    deposit: qiDepositOf(d),
     pay: String(d.pay || ""),
     from: sides.from ? fromAddr : "",
     to: sides.to ? qiAddrFlat(d.place || "") : "",
@@ -12386,11 +12573,109 @@ function qiDocExtObj(){
   };
 }
 function qiSaveDocServer(wasNew){
-  if (!state.adminKey){
-    toast("이 기기에 저장했습니다 — 서버 저장은 관리자 키로 들어오면 함께 됩니다");
-    return;
-  }
   var e = qiDocExtObj(), editId = e.id;
+  var repaint = function(){
+    var body = document.getElementById("qi-body");
+    var y = body ? body.scrollTop : 0;
+    qiRenderBody();
+    if (body) body.scrollTop = y;
+  };
+  var subEl = document.getElementById("qi-sub");
+  return extServerSave(e, editId).then(function(id){
+    var sid = String(id || editId || "");
+    if (!sid) throw new Error("서버가 문서 번호를 돌려주지 않았습니다");
+    QI.serverDocId = sid;
+    var docNow = JSON.parse(JSON.stringify(QI));
+    docNow.serverDocId = sid;
+    var rec = {
+      server: true, id: sid, name: e.name, phone: e.phone, kind: e.kind,
+      date: e.date, time: e.time || "", total: e.total, deposit: e.deposit, pay: e.pay,
+      from: e.from, fromFloor: "", fromElv: "", to: e.to, toFloor: "", toElv: "",
+      ladderFrom: false, ladderTo: false, carryFrom: false, carryTo: false,
+      carryFromAmt: "", carryToAmt: "", fuel: null, done: false, memo: "",
+      at: new Date().toISOString(), doc: docNow, docOnly: true
+    };
+    EXT_LIST = (EXT_LIST || []).filter(function(x){ return String(x.id) !== sid; }).concat([rec]);
+    extCacheSave(EXT_LIST);
+    qdocPersist(QI);   /* 기기 사본에도 서버 id 를 적어 목록에서 두 번 보이지 않게 */
+    if (subEl){
+      var nm = String(QI.name || "").trim() || "고객명 미기재";
+      subEl.textContent = "☁️ 서버 저장 완료 · " + qiDoc(QI).kind + " · " + nm;
+    }
+    repaint();
+    toast(wasNew ? "☁️ 서버 저장 완료 — 다른 폰에서도 불러올 수 있어요" : "☁️ 서버 저장 완료 — 다른 폰에도 최신 내용으로 보입니다");
+    return { ok: true, id: sid };
+  }).catch(function(err){
+    var msg = (err && err.message) ? err.message : "연결을 확인해 주세요";
+    if (subEl) subEl.textContent = "⚠️ 서버 저장 실패 — 이 기기에만 저장됨";
+    repaint();
+    toast("서버 저장 실패: " + msg + " — 이 기기에는 저장했습니다");
+    return { ok: false, error: msg };
+  });
+}
+/* ---------- 📅 견적서·계약서 → 일정 탭에 바로 추가 ----------
+   외부 계약 일정과 같은 서버 경로(relocation_submit → relocation_admin update)를 그대로 쓴다.
+   한 번 추가한 문서는 QI.schedId 를 기억해 두 번째 탭부터는 같은 일정을 최신 내용으로 업데이트한다. */
+var QI_SCHED_BUSY = false;
+function qiSchedTimeOf(d){
+  d = d || QI || {};
+  var t = String(d.workTime || "").trim();
+  if (t) return t;
+  var q = d.quoteId ? quoteById(d.quoteId) : null;
+  if (q){
+    var inst = installOf(effectiveQuote(q));
+    if (inst.date && String(inst.date) === String(d.workDate || "") && inst.time) return String(inst.time);
+  }
+  return "";
+}
+function qiSchedObj(){
+  var d = QI, t = qiTotals(d);
+  var qtype = String(d.qtype || "신규설치");
+  var kind = qtype === "신규설치" ? "신규" : (qtype === "철거" ? "판매·철거" : "이전");
+  var sides = relocSides(kind);
+  var fromAddr = qtype === "철거" ? qiAddrFlat(d.place || d.fromPlace || "") : qiAddrFlat(d.fromPlace || "");
+  var spec = String(d.spec || "").trim() || String(((d.items || [])[0] || {}).spec || "").trim() || String(d.headline || "").trim();
+  var memo = "📄 " + String(d.kind || "견적서") + (spec ? " · " + spec : "");
+  return {
+    id: String(d.schedId || ""),
+    name: String(d.name || "").trim(), phone: qiPhone(d.phone), kind: kind,
+    date: validDay(d.workDate) || "", time: qiSchedTimeOf(d),
+    total: Math.round(Number(t.total) || 0), deposit: qiDepositOf(d), pay: normalizePay(d.pay || ""),
+    from: sides.from ? fromAddr : "", fromFloor: "", fromElv: "",
+    to: sides.to ? qiAddrFlat(d.place || "") : "", toFloor: "", toElv: "",
+    ladderFrom: !!d.ladderFrom && sides.from, ladderTo: !!d.ladderTo && sides.to,
+    carryFrom: !!d.carryFrom && sides.from, carryTo: !!d.carryTo && sides.to,
+    carryFromAmt: d.carryFromAmt == null ? "" : String(d.carryFromAmt),
+    carryToAmt: d.carryToAmt == null ? "" : String(d.carryToAmt),
+    memo: memo, done: false, at: new Date().toISOString()
+  };
+}
+function qiSchedFocus(key){
+  var el = document.querySelector('#qi-body [data-qi="' + key + '"]');
+  if (!el) return;
+  try { if (el.scrollIntoView) el.scrollIntoView({ block: "center" }); } catch (e) {}
+  try { el.focus(); } catch (e) {}
+}
+function qiAddSched(){
+  if (QI_SCHED_BUSY) return;
+  if (!state.adminKey){ toast("일정은 관리자 키로 로그인하면 서버 일정에 저장됩니다"); return; }
+  /* 작업일이 비면 엉뚱한 날짜로 넣지 않고 바로 그 칸으로 초점을 옮긴다 */
+  if (!String(QI.workDate || "").trim()){ toast("작업일을 먼저 입력해 주세요"); qiSchedFocus("workDate"); return; }
+  if (!String(QI.name || "").trim()){ toast("고객명을 먼저 입력해 주세요"); qiSchedFocus("name"); return; }
+  if (!String(QI.phone || "").replace(/[^0-9]/g, "")){ toast("연락처를 먼저 입력해 주세요"); qiSchedFocus("phone"); return; }
+  var e = qiSchedObj(), sides = relocSides(e.kind);
+  if (sides.from && sides.to && (!e.from || !e.to)){ toast(sides.fromLabel + " · " + sides.toLabel + " 주소를 먼저 넣어 주세요"); qiSchedFocus(!e.from ? "fromPlace" : "place"); return; }
+  if (sides.from && !sides.to && !e.from){ toast(sides.fromLabel + " 주소를 먼저 넣어 주세요"); qiSchedFocus("place"); return; }
+  if (sides.to && !e.to){ toast(sides.toLabel + " 주소를 먼저 넣어 주세요"); qiSchedFocus("place"); return; }
+  var editId = e.id, wasEdit = !!editId;
+  var btn = document.getElementById("qi-addsched");
+  QI_SCHED_BUSY = true;
+  if (btn){ btn.disabled = true; btn.textContent = wasEdit ? "일정 수정 중…" : "일정 넣는 중…"; }
+  var unlock = function(){
+    QI_SCHED_BUSY = false;
+    var b2 = document.getElementById("qi-addsched");
+    if (b2){ b2.disabled = false; b2.textContent = "📅 일정 추가"; }
+  };
   var repaint = function(){
     var body = document.getElementById("qi-body");
     var y = body ? body.scrollTop : 0;
@@ -12399,28 +12684,18 @@ function qiSaveDocServer(wasNew){
   };
   extServerSave(e, editId).then(function(id){
     var sid = String(id || editId || "");
-    if (sid) QI.serverDocId = sid;
-    var rec = {
-      server: true, id: sid, name: e.name, phone: e.phone, kind: e.kind,
-      date: e.date, time: "", total: e.total, deposit: e.deposit, pay: e.pay,
-      from: e.from, fromFloor: "", fromElv: "", to: e.to, toFloor: "", toElv: "",
-      ladderFrom: false, ladderTo: false, carryFrom: false, carryTo: false,
-      carryFromAmt: "", carryToAmt: "", fuel: null, done: false, memo: "",
-      at: new Date().toISOString(), doc: e.doc, docOnly: true
-    };
-    EXT_LIST = (EXT_LIST || []).filter(function(x){ return String(x.id) !== sid; }).concat([rec]);
-    extCacheSave(EXT_LIST);
-    qdocPersist(QI);   /* 기기 사본에도 서버 id 를 적어 목록에서 두 번 보이지 않게 */
-    var subEl = document.getElementById("qi-sub");
-    if (subEl){
-      var nm = String(QI.name || "").trim() || "고객명 미기재";
-      subEl.textContent = "☁️ 서버 저장됨 · " + qiDoc(QI).kind + " · " + nm;
-    }
+    if (!sid) throw new Error("서버가 일정 번호를 돌려주지 않았습니다");
+    QI.schedId = sid;
+    qdocPersist(QI);
+    /* 서버에 저장해 둔 문서에도 연결 일정 id 를 남긴다 — 다른 폰에서 같은 일정을 중복으로 만들지 않게 */
+    if (QI.serverDocId){ try { extServerSave(qiDocExtObj(), QI.serverDocId).catch(function(){}); } catch (err) {} }
+    unlock();
     repaint();
-    toast(wasNew ? "☁️ 서버에 저장했습니다 — 팀 폰에서도 같은 문서를 엽니다" : "☁️ 서버에 저장했습니다 — 다른 폰에도 함께 보입니다");
+    toast(wasEdit ? "📅 연결된 일정을 최신 내용으로 업데이트했습니다" : "📅 일정으로 추가했습니다 — 일정 탭에서 보입니다");
+    try { loadAll(); } catch (err) {}
   }).catch(function(err){
-    repaint();
-    toast("이 기기에 저장했습니다 — 서버 저장 실패: " + (err && err.message ? err.message : "연결을 확인해 주세요"));
+    unlock();
+    toast("일정을 저장하지 못했습니다: " + (err && err.message ? err.message : "서버 응답이 없습니다"));
   });
 }
 function qiZoom(){
@@ -12654,14 +12929,11 @@ function qiPasteApplyRaw(raw, fromOcr){
   });
   document.getElementById("qi-close").addEventListener("click", function(){ modal.hidden = true; psDocCountSync(); });
   modal.addEventListener("click", function(e){ if (e.target === modal){ modal.hidden = true; psDocCountSync(); } });
-  document.getElementById("qi-save").addEventListener("click", qiSave);
-  document.getElementById("qi-sms").addEventListener("click", qiSmsOpen);
-  document.getElementById("qi-share").addEventListener("click", qiShareModalClick);
-  document.getElementById("qi-copy").addEventListener("click", function(){
-    copyCustomer(qiSmsBody(QI), "문구 복사 완료");
+  /* 하단 4버튼 — 📤 이미지+문자 보내기 / ☁️ 저장 · 📅 일정 추가 · 🔍 미리보기 (없는 버튼은 조용히 건너뜀) */
+  [["qi-share", qiShareModalClick], ["qi-zoom", qiZoom], ["qi-savedoc", qiSaveDoc], ["qi-addsched", qiAddSched]].forEach(function(pair){
+    var b = document.getElementById(pair[0]);
+    if (b) b.addEventListener("click", pair[1]);
   });
-  document.getElementById("qi-zoom").addEventListener("click", qiZoom);
-  document.getElementById("qi-savedoc").addEventListener("click", qiSaveDoc);
 
   body.addEventListener("click", function(e){
     var el = e.target.closest ? e.target.closest("button") : null;
@@ -12720,7 +12992,7 @@ function qiPasteApplyRaw(raw, fromOcr){
         if (!res || !res.ok) throw new Error((res && res.error) || "서버에서 지우지 못했습니다");
         EXT_LIST = (EXT_LIST || []).filter(function(e2){ return String(e2.id) !== String(did); });
         extCacheSave(EXT_LIST);
-        if (String(QI.serverDocId) === String(did)) QI.serverDocId = "";
+        if (String(QI.serverDocId) === String(did)){ QI.serverDocId = ""; qdocPersist(QI); }
         toast("서버 문서를 지웠습니다"); refresh();
       }).catch(function(err){ toast(err && err.message ? err.message : "지우지 못했습니다"); });
       return;
@@ -12790,6 +13062,8 @@ function qiPasteApplyRaw(raw, fromOcr){
       QI.docNo = String(QI.docNo || "").replace(/^BEO-[QC]-/, "BEO-" + (v === "계약서" ? "C" : "Q") + "-");
       qiNotesSwap(prevKind, v, QI.pay);
       QI.kind = v;
+      /* 견적서로 돌리면 계약금은 지운다 — 숨은 값이 나중에 계약서로 바꿀 때 되살아나지 않게 */
+      if (v === "견적서") QI.deposit = "";
       refresh(); return;
     }
     if (el.hasAttribute("data-qi-pay")){
