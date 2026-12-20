@@ -25,7 +25,7 @@
       return c.toDataURL && c.toDataURL('image/webp').indexOf('data:image/webp') === 0;
     } catch (e) { return false; }
   })();
-  var WEBP_RE = /^(assets\/case-[a-z0-9-]+)\.jpg(\?[^\s"']*)?$/i;
+  var WEBP_RE = /^(assets\/(?:case|bcase)-[a-z0-9-]+)\.jpg(\?[^\s"']*)?$/i;
   function webpPair(src) {
     var m = CAN_WEBP ? WEBP_RE.exec(src || '') : null;
     if (!m) return null;
@@ -58,13 +58,13 @@
         { src: A + 'case-suwon-interior-window.jpg', alt: '수원 세류동 학원 부스 내부. 창이 난 벽과 우드 톤 라인타공, 매립등.', cap: '내부 — 창 낸 벽과 매립등, 같은 톤 마루' }
       ]
     },
-    /* 서울 성동구 프로젝트창 — 천장 개폐 3단 */
+    /* 서울 성동구 프로젝트창 — 2025-09-22 현장 (2026-12-21 1현장 1카드 정정) */
     'seongdong-window': {
       title: '서울 성동구 · 프로젝트창',
       cuts: [
         { src: A + 'project-window-main.jpg', alt: '다크 톤 부스 내부. 천장에 개폐형 프로젝트창이 열려 있고 그 너머로 시스템에어컨이 보인다.', cap: '천장 개폐형 프로젝트창 — 열어 두면 시스템에어컨 바람이 들어옵니다' },
-        { src: A + 'project-window-open.jpg', alt: '우드 톤 라인타공 천장에 설치한 프로젝트창이 완전히 열린 모습.', cap: '창 전체를 위로 열어 둔 상태' },
-        { src: A + 'project-window-closed.jpg', alt: '프로젝트창을 닫은 부스 내부. 창 너머로 천장 시스템에어컨 취출구가 보인다.', cap: '닫으면 원래 방음 상태로 — 창 너머로 취출구가 보입니다' }
+        { src: A + 'bcase-seongdong-window-1.jpg', alt: '서울 성동구 프로젝트창 현장. 천장 창이 열린 내부.', cap: '천장 프로젝트창 — 열린 상태' },
+        { src: A + 'bcase-seongdong-window-2.jpg', alt: '서울 성동구 프로젝트창 현장 내부. 화이트 라인타공과 매립등.', cap: '내부 — 화이트 라인타공과 매립등' }
       ]
     },
     /* 서울 강남구 청력검사실 — 외관 + 내부(검사시창) */
@@ -121,7 +121,8 @@
       cuts: [
         { src: A + 'case-white-rib-shelf-pair.jpg', alt: '서울 광진구 화이트 리브 부스 내부. 흰 리브 벽과 선반 두 개, 아트보드.', cap: '내부 — 흰 리브 벽과 선반 두 개' },
         { src: A + 'case-gwangjin-rib-shelf.jpg', alt: '화이트 라인타공 벽과 선반을 담은 부스 내부.', cap: '내부 — 화이트 리브 벽과 선반' },
-        { src: A + 'case-gwangjin-rib-window.jpg', alt: '창을 낸 벽과 화이트 리브 벽이 만나는 부스 내부.', cap: '창 난 벽 — 리브와 아트보드가 만나는 모서리' }
+        { src: A + 'case-gwangjin-rib-window.jpg', alt: '창을 낸 벽과 화이트 리브 벽이 만나는 부스 내부.', cap: '창 난 벽 — 리브와 아트보드가 만나는 모서리' },
+        { src: A + 'case-shelf-1in.jpg', alt: '화이트 라인타공 벽과 벽걸이 선반을 둔 서울 광진구 청력검사실 내부.', cap: '내부 — 화이트 리브 벽에 선반을 같은 높이로' }
       ]
     },
     /* 서울 영등포구 · 1인 부스 — 화이트 리브와 벽선반 2개 (2026-12-19 미사용 컷 2장 보충) */
@@ -276,6 +277,8 @@
       title: '경기 광주 · 천장 개폐창',
       cuts: [
         { src: A + 'case-gwangju-ceiling-open.jpg', alt: '문을 열고 본 부스 내부. 천장 개폐창이 열려 있고 우드 리브 벽이 보인다.', cap: '천장 창 — 열면 위로 바람이 통합니다' },
+        { src: A + 'project-window-open.jpg', alt: '우드 톤 라인타공 천장에 설치한 개폐창이 완전히 열린 모습.', cap: '개폐창 — 활짝 연 상태' },
+        { src: A + 'project-window-closed.jpg', alt: '개폐창을 닫은 부스 내부.', cap: '개폐창 — 닫은 상태' },
         { src: A + 'case-gwangju-ceiling-room.jpg', alt: '천장 개폐창이 열린 부스 내부. 우드 리브 벽과 선반.', cap: '내부 — 리브 벽과 천장 창' }
       ]
     },
@@ -437,13 +440,15 @@
         { src: A + 'case-gwangju-rib-door.jpg', alt: '경기 광주 부스 내부를 문 쪽에서 본 모습. 리브 벽과 복도가 보인다.', cap: '문 쪽 — 리브 벽과 복도' }
       ]
     },
-    /* 청주 · 이전 설치 (2026-12-14 추가) */
-    'cheongju-move': {
-      title: '청주 · 이전 설치',
+    /* 청주 · 보청기센터 청력검사실 (2026-12-21 분류 정정 — Drive 2026-05-07 현장, 신규 설치 청력검사실) */
+    'cheongju-clinic': {
+      title: '청주 · 보청기센터 청력검사실',
       cuts: [
-        { src: A + 'case-cheongju-move-booth.jpg', alt: '청주 사무실에 다시 세운 우드 톤 부스. 시창과 글라스 도어.', cap: '재설치 — 사무실 안에 다시 세운 부스' },
-        { src: A + 'case-cheongju-move-door.jpg', alt: '청주 부스 문을 열고 본 새 자리. 화이트 패널과 선반, 밝은 마루.', cap: '문을 열고 — 새 자리 안쪽' },
-        { src: A + 'case-cheongju-move-interior.jpg', alt: '청주 부스 내부. 우드 라인타공 벽과 화이트 패널, 선반 두 개.', cap: '내부 — 우드 리브와 선반' }
+        { src: A + 'case-oak-office-booth.jpg', alt: '보청기센터 청력검사실로 쓴 오크 마감 방음부스 외관. 가운데 시창에 블라인드를 달았다.', cap: '외관 — 오크 마감과 검사시창' },
+        { src: A + 'case-oak-window-front.jpg', alt: '오크 아트보드로 마감한 검사실 외관. 가운데 검사시창에 블라인드를 달았다.', cap: '시창 — 가운데 창과 블라인드' },
+        { src: A + 'case-cheongju-move-booth.jpg', alt: '청주 보청기센터 청력검사실 정면. 시창과 글라스 도어.', cap: '정면 — 문을 닫은 모습' },
+        { src: A + 'case-cheongju-move-door.jpg', alt: '청주 보청기센터 청력검사실 문을 연 모습. 프레임과 개구부, 화이트 패널 내부.', cap: '문을 열면 — 프레임과 개구부' },
+        { src: A + 'case-cheongju-move-interior.jpg', alt: '청주 보청기센터 청력검사실 내부. 화이트 라인타공 벽과 선반.', cap: '내부 — 화이트 라인타공과 선반' }
       ]
     },
     /* 서울 마포 · 오피스 부스 이전 (2026-12-14 추가) */
