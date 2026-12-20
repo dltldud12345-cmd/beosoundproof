@@ -929,15 +929,48 @@
   function digits(v){ return String(v || "").replace(/[^0-9]/g, ""); }
   function num(v){ var n = Number(digits(v)); return n > 0 ? n : null; }
 
+  /* ---------- 요청 시간 제한 (2026-12-20) ----------
+     숨고·당근·카톡 인앱 브라우저나 LTE 전환 중에는 요청 하나가 끝나지 않고 멈출 수 있다.
+     시간 제한이 없으면 버튼이 '접수 중…' 잠김 상태로 영구히 남으므로 모든 요청에 상한을 건다. */
+  var TIMEOUT_RPC_MS = 20000;      /* 접수 저장 */
+  var TIMEOUT_UPLOAD_MS = 30000;   /* 사진 1장 업로드 */
+  var TIMEOUT_COMPRESS_MS = 15000; /* 사진 1장 변환 */
+  var FAIL_GUIDE = " 계속 안 되면 010-3001-5906 전화나 카카오톡 채널로 연락 주세요.";
+  function failMsg(err){
+    var m = (err && err.message) || "접수에 실패했습니다. 잠시 후 다시 시도해 주세요.";
+    return m.indexOf("010-3001-5906") === -1 ? m + FAIL_GUIDE : m;
+  }
+  function fetchT(url, opts, ms, label){
+    opts = opts || {};
+    function timedOut(){ return new Error(label + " 시간이 초과되었습니다." + FAIL_GUIDE); }
+    if (typeof AbortController === "function") {
+      var ctrl = new AbortController();
+      opts.signal = ctrl.signal;
+      var t = setTimeout(function(){ ctrl.abort(); }, ms);
+      return fetch(url, opts).then(function(res){ clearTimeout(t); return res; }, function(err){
+        clearTimeout(t);
+        if (err && err.name === "AbortError") throw timedOut();
+        throw err;
+      });
+    }
+    /* AbortController가 없는 구형 인앱 브라우저 — 응답을 기다리지 않고 시간만 재다가 끊는다 */
+    return new Promise(function(resolve, reject){
+      var done = false;
+      var t = setTimeout(function(){ if (done) return; done = true; reject(timedOut()); }, ms);
+      fetch(url, opts).then(function(res){ if (done) return; done = true; clearTimeout(t); resolve(res); },
+        function(err){ if (done) return; done = true; clearTimeout(t); reject(err); });
+    });
+  }
+
   /* ---------- Supabase REST ---------- */
   function api(path, opts){
     opts = opts || {};
     var headers = {"apikey": SB.key, "Authorization": "Bearer " + SB.key};
     if (opts.headers) { for (var k in opts.headers) headers[k] = opts.headers[k]; }
     if (opts.body && !headers["Content-Type"]) headers["Content-Type"] = "application/json";
-    return fetch(SB.url + path, {
+    return fetchT(SB.url + path, {
       method: opts.method || "GET", headers: headers, body: opts.body, cache: "no-store"
-    }).then(function(res){
+    }, TIMEOUT_RPC_MS, "접수 연결").then(function(res){
       return res.text().then(function(t){
         var data = null;
         try { data = t ? JSON.parse(t) : null; } catch (e) { data = null; }
@@ -957,6 +990,14 @@
   function compress(file){
     return new Promise(function(resolve, reject){
       var url = URL.createObjectURL(file);
+      var settled = false, guard = 0;
+      function ok(b){ if (settled) return; settled = true; clearTimeout(guard); resolve(b); }
+      function no(e){ if (settled) return; settled = true; clearTimeout(guard); reject(e); }
+      /* HEIC·대용량 사진이 인앱 브라우저에서 onload·toBlob 콜백 없이 멈추는 경우를 끊는다 */
+      guard = setTimeout(function(){
+        URL.revokeObjectURL(url);
+        no(new Error("사진 처리 시간이 초과되었습니다." + FAIL_GUIDE));
+      }, TIMEOUT_COMPRESS_MS);
       var img = new Image();
       img.onload = function(){
         try {
@@ -971,17 +1012,17 @@
           ctx.drawImage(img, 0, 0, cv.width, cv.height);
           cv.toBlob(function(blob){
             URL.revokeObjectURL(url);
-            blob ? resolve(blob) : reject(new Error("사진 변환에 실패했습니다."));
+            blob ? ok(blob) : no(new Error("사진 변환에 실패했습니다."));
           }, "image/jpeg", 0.82);
-        } catch (err) { URL.revokeObjectURL(url); reject(err); }
+        } catch (err) { URL.revokeObjectURL(url); no(err); }
       };
-      img.onerror = function(){ URL.revokeObjectURL(url); reject(new Error("사진을 읽지 못했습니다.")); };
+      img.onerror = function(){ URL.revokeObjectURL(url); no(new Error("사진을 읽지 못했습니다.")); };
       img.src = url;
     });
   }
   function uploadPhoto(blob){
     var path = "relocation/" + new Date().getFullYear() + "/" + uid() + ".jpg";
-    return fetch(SB.url + "/storage/v1/object/listing-photos/" + path, {
+    return fetchT(SB.url + "/storage/v1/object/listing-photos/" + path, {
       method: "POST",
       headers: {
         "apikey": SB.key,
@@ -990,7 +1031,7 @@
         "x-upsert": "false"
       },
       body: blob
-    }).then(function(res){
+    }, TIMEOUT_UPLOAD_MS, "사진 업로드").then(function(res){
       if (!res.ok) {
         return res.text().then(function(){ throw new Error("사진 업로드에 실패했습니다. (" + res.status + ")"); });
       }
@@ -1025,13 +1066,17 @@
   if (fileEl) {
     fileEl.addEventListener("change", function(){
       var files = Array.prototype.slice.call(fileEl.files || []);
+      var skipped = 0;
       files.forEach(function(f){
-        if (state.picked.length >= MAX_PHOTOS) return;
-        if (!/^image\//.test(f.type)) return;
+        if (state.picked.length >= MAX_PHOTOS) { skipped++; return; }
+        /* 인앱 브라우저·파일 앱은 사진 종류(type)를 빈 값으로 넘기기도 한다 — 확장자로도 사진인지 본다 */
+        var isImg = f.type ? /^image\//.test(f.type) : /\.(jpe?g|png|gif|webp|bmp|heic|heif|tiff?)$/i.test(f.name || "");
+        if (!isImg) { skipped++; return; }
         state.picked.push({file: f, url: URL.createObjectURL(f)});
       });
       fileEl.value = "";
       renderShots();
+      if (skipped) msg(skipped + "장은 사진 파일이 아니거나 최대 " + MAX_PHOTOS + "장을 넘어 빠졌습니다.", "err");
     });
   }
 
@@ -1162,6 +1207,14 @@
     btn.disabled = true;
     btn.textContent = "접수 중…";
 
+    /* 무슨 일이 있어도 버튼·busy 잠금을 풀어 준다 */
+    function finish(){
+      state.busy = false;
+      btn.disabled = false;
+      btn.textContent = "견적 신청하기";
+    }
+
+    try {
     var photos = [];
     var chain = Promise.resolve();
     state.picked.forEach(function(p, i){
@@ -1204,23 +1257,25 @@
       var bpwSec = document.getElementById("bpw");
       if (bpwSec) bpwSec.hidden = true;
       $("done").hidden = false;
-      /* 전환 측정 — 이전설치 접수 완료 */
-      if (window.gtag) gtag('event', 'generate_lead', {
-        method: 'relocation_form',
-        grade: typeRaw || '기타',
-        value: 1,
-        currency: 'KRW'
-      });
-      if (window.karrotPixel) window.karrotPixel.track('SubmitApplication');
+      /* 전환 측정 — 이전설치 접수 완료 (측정 스크립트 오류가 접수 완료 화면을 깨지 않게 격리) */
+      try {
+        if (window.gtag) gtag('event', 'generate_lead', {
+          method: 'relocation_form',
+          grade: typeRaw || '기타',
+          value: 1,
+          currency: 'KRW'
+        });
+      } catch (e) {}
+      try { if (window.karrotPixel) window.karrotPixel.track('SubmitApplication'); } catch (e) {}
       msg("", "");
       window.scrollTo({top: 0, behavior: "smooth"});
     }).catch(function(err){
-      msg(err.message || "접수에 실패했습니다. 잠시 후 다시 시도해 주세요.", "err");
-    }).then(function(){
-      state.busy = false;
-      btn.disabled = false;
-      btn.textContent = "견적 신청하기";
-    });
+      msg(failMsg(err), "err");
+    }).then(finish, finish);
+    } catch (err) {
+      msg(failMsg(err), "err");
+      finish();
+    }
   }
   var form = $("q-form");
   if (form) form.addEventListener("submit", submitForm);
