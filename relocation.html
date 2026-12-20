@@ -344,6 +344,16 @@
   .msg{margin-top:10px;font-size:13px;font-weight:700;text-align:center;line-height:1.5}
   .msg.err{color:var(--warn)}
   .msg.ok{color:var(--accent-d)}
+  /* ---------- 접수 안내 토스트 · 잘못된 칸 표시 (2026-12-21 UX) ----------
+     검증에 걸려 화면을 위로 옮겨도, 왜 멈췄는지가 눈앞에 남도록 상단에 띄운다. */
+  #beo-toast{position:fixed;left:50%;top:78px;transform:translateX(-50%);z-index:60;
+    max-width:min(92vw,440px);margin:0;padding:11px 15px;border-radius:12px;
+    background:#B4462F;color:#fff;font-size:12.5px;font-weight:700;line-height:1.45;text-align:center;
+    word-break:keep-all;box-shadow:0 14px 30px -18px rgba(0,0,0,.7)}
+  #beo-toast[hidden]{display:none}
+  .in.is-invalid,.in.is-invalid:focus,#q-form .in.is-invalid:focus{border-color:#C4452F;box-shadow:0 0 0 3px rgba(196,69,47,.12);outline:0}
+  .agree.is-invalid{color:#A33A26}
+  .agree.is-invalid input{outline:2px solid #C4452F;outline-offset:2px}
   .agree{display:flex;align-items:flex-start;gap:9px;margin-top:14px;font-size:12.5px;line-height:1.6;color:var(--body)}
   /* 봇 차단용 허니팟 — 화면 밖(1px·투명·클릭 불가)이라 사람은 채우지 않는다 (2026-12-10) */
   .hp{position:absolute;left:-9999px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none;clip-path:inset(50%)}
@@ -1159,6 +1169,8 @@
   </div>
 </footer>
 
+<div id="beo-toast" role="alert" aria-live="assertive" hidden></div>
+
 <!-- 관리자 -->
 <div id="admin" hidden>
   <div class="adm-head">
@@ -1437,13 +1449,51 @@
   }
 
   /* ---------- 메시지 ---------- */
+  var _toastT = null;
+  function toast(text){
+    var t = document.getElementById("beo-toast");
+    if (!t) return;
+    t.hidden = !text;
+    t.textContent = text || "";
+    clearTimeout(_toastT);
+    if (text) _toastT = setTimeout(function(){ t.hidden = true; }, 7000);
+  }
   function msg(text, kind){
     var el = $("msg");
     if (!el) return;
     el.textContent = text || "";
     el.className = "msg " + (kind || "");
     el.hidden = !text;
+    /* 오류는 화면을 옮긴 뒤에도 눈앞에 남게 — 맨 아래 문구를 상단 토스트로 한 번 더 */
+    if (kind === "err" && text) toast(text);
+    else if (kind !== "err") toast("");
   }
+  /* 잘못된 칸 표시 — 값을 고치면 바로 지운다 */
+  function flagInvalid(target){
+    var el = (typeof target === "string") ? document.getElementById(target) : target;
+    if (!el) return;
+    el.classList.add("is-invalid");
+    el.setAttribute("aria-invalid", "true");
+  }
+  function clearInvalid(){
+    Array.prototype.forEach.call(document.querySelectorAll("#q-form .is-invalid"), function(el){
+      el.classList.remove("is-invalid"); el.removeAttribute("aria-invalid");
+    });
+  }
+  (function(){
+    var f = document.getElementById("q-form");
+    if (!f) return;
+    var soften = function(e){
+      var t = e.target;
+      if (!t) return;
+      if (t.classList) t.classList.remove("is-invalid");
+      if (t.removeAttribute) t.removeAttribute("aria-invalid");
+      var p = t.closest ? t.closest(".is-invalid") : null;
+      if (p) { p.classList.remove("is-invalid"); p.removeAttribute("aria-invalid"); }
+    };
+    f.addEventListener("input", soften);
+    f.addEventListener("change", soften);
+  })();
 
   /* ---------- 접수 ---------- */
   function checkedValue(name){
@@ -1465,23 +1515,26 @@
     var sale = isSaleScope();
     var agree = $("agree").checked;
 
-    if (!name) { msg("성함을 입력해 주세요.", "err"); $("name").focus(); return; }
-    if (digits(phone).length < 8) { msg("연락처를 정확히 입력해 주세요.", "err"); $("phone").focus(); return; }
-    if (leadDup(phone)){ msg("이미 같은 연락처로 접수된 내용이 있습니다. 중복 접수는 저장되지 않으니, 내용을 고치시려면 " + PHONE + " 으로 전화 주세요.", "err"); $("phone").focus(); return; }
-    if (!from) { msg(sale ? "철거할 곳(지금 있는 곳) 주소를 입력해 주세요." : "해체 장소(지금 있는 곳) 주소를 입력해 주세요.", "err"); $("from-region").focus(); return; }
-    if (!sale && !to) { msg("설치 장소(옮길 곳) 주소를 입력해 주세요.", "err"); $("to-region").focus(); return; }
+    clearInvalid();
+    if (!name) { flagInvalid($("name")); msg("성함을 입력해 주세요.", "err"); $("name").focus(); return; }
+    if (digits(phone).length < 8) { flagInvalid($("phone")); msg("연락처를 정확히 입력해 주세요.", "err"); $("phone").focus(); return; }
+    if (leadDup(phone)){ flagInvalid($("phone")); msg("이미 같은 연락처로 접수된 내용이 있습니다. 중복 접수는 저장되지 않으니, 내용을 고치시려면 " + PHONE + " 으로 전화 주세요.", "err"); $("phone").focus(); return; }
+    if (!from) { flagInvalid($("from-region")); msg(sale ? "철거할 곳(지금 있는 곳) 주소를 입력해 주세요." : "해체 장소(지금 있는 곳) 주소를 입력해 주세요.", "err"); $("from-region").focus(); return; }
+    if (!sale && !to) { flagInvalid($("to-region")); msg("설치 장소(옮길 곳) 주소를 입력해 주세요.", "err"); $("to-region").focus(); return; }
 
     var link = ($("listing-link").value || "").trim();
     if (link && !/^https?:\/\//i.test(link)) link = "https://" + link;
     if (link && !/^https?:\/\/[^\s/.]+\.[^\s]+/i.test(link)) {
+      flagInvalid($("listing-link"));
       msg("매물 링크 주소를 확인해 주세요. 보시던 페이지 주소를 그대로 붙여넣으시면 됩니다.", "err");
       $("listing-link").focus(); return;
     }
     if (!state.picked.length && !link) {
+      flagInvalid($("listing-link"));
       msg("사진이나 매물 링크 중 하나는 입력해 주세요.", "err");
       $("listing-link").focus(); return;
     }
-    if (!agree) { msg("개인정보 수집·이용 및 이용약관 동의에 체크해 주세요.", "err"); $("agree").focus(); return; }
+    if (!agree) { flagInvalid($("agree").closest(".agree") || $("agree")); msg("개인정보 수집·이용 및 이용약관 동의에 체크해 주세요.", "err"); $("agree").focus(); return; }
     if (!sbReady) { msg("지금은 접수 연결을 준비 중입니다. " + PHONE + " 으로 전화 주세요.", "err"); return; }
 
     var brand = checkedValue("brand");
