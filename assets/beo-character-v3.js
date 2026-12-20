@@ -1,5 +1,5 @@
 /* ============================================================================
-   BEO SOUNDPROOF — 3D 캐릭터 v3 'BEO 토이'  (2026-12-21)
+   BEO SOUNDPROOF — 3D 캐릭터 v3 'BEO 토이'  (2026-12-21b)
    대표 지시: "너무 기괴하고 무서우니까 완전 싹 바꿔. 저번에 말한 피규어로
    9.5점 이상으로 피규어로 바꾸든지."
    ----------------------------------------------------------------------------
@@ -14,7 +14,7 @@
    ========================================================================= */
 import * as THREE from './three.module.min.js';
 
-export const CHAR_V3_VERSION = '2026-12-21';
+export const CHAR_V3_VERSION = '2026-12-21b';
 
 /* v2와 동일한 골격 계약 — 관절 좌표를 바꾸면 연주 모션·악기 접점이 어긋납니다. */
 export const RIG = {
@@ -79,8 +79,8 @@ function blob(parent, mat, x, y, z, rx, ry, rz, seg = 12, name) {
 }
 
 /* y축을 따라 내려가는 둥근 소매/바지 통 — CapsuleGeometry */
-function capsule(parent, mat, r, len, y, z = 0, seg = 8) {
-  const g = new THREE.CapsuleGeometry(r, len, 4, seg);
+function capsule(parent, mat, r, len, y, z = 0, seg = 8, capSeg = 4) {
+  const g = new THREE.CapsuleGeometry(r, len, capSeg, seg);
   const m = new THREE.Mesh(g, mat);
   m.position.set(0, y, z);
   m.castShadow = true; m.receiveShadow = true;
@@ -88,10 +88,39 @@ function capsule(parent, mat, r, len, y, z = 0, seg = 8) {
   return m;
 }
 
-/* 회전체 — 몸통·목 */
+/* 회전체 — 몸통·목
+   THREE.LatheGeometry 는 phi=0(정면) 과 phi=2π 에 같은 정점 열을 두 벌로 복제해 두어,
+   정면 가슴 한가운데에 얇은 세로 이음선이 보였습니다(대표 육안 검수 2026-12-21).
+   여기서는 둘레 열을 한 바퀴 공유(정점 복제 0)하는 회전체를 직접 만들고
+   정점 노멀을 computeVertexNormals 로 이어 붙여, 이음선이 생길 정점 자체를 없앴습니다. */
 function lathe(parent, pts, mat, seg = 24, scale) {
-  const v = pts.map(([r, y]) => new THREE.Vector2(Math.max(0.0008, r), y));
-  const m = new THREE.Mesh(new THREE.LatheGeometry(v, seg), mat);
+  const P = pts.length;
+  const N = Math.max(3, Math.floor(seg));
+  const pos = new Float32Array(N * P * 3);
+  const idx = [];
+  for (let i = 0; i < N; i++) {
+    const phi = (i / N) * Math.PI * 2;
+    const sin = Math.sin(phi), cos = Math.cos(phi);
+    for (let j = 0; j < P; j++) {
+      const rr = Math.max(0.0008, pts[j][0]);
+      const o = (i * P + j) * 3;
+      pos[o] = rr * sin;
+      pos[o + 1] = pts[j][1];
+      pos[o + 2] = rr * cos;
+    }
+  }
+  for (let i = 0; i < N; i++) {
+    const i2 = (i + 1) % N;                 /* 마지막 열이 첫 열로 되돌아와 닫힘 — 복제 없음 */
+    for (let j = 0; j < P - 1; j++) {
+      const s = i * P + j, a = i2 * P + j, l = i * P + j + 1, o = i2 * P + j + 1;
+      idx.push(s, a, l, o, l, a);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, mat);
   if (scale) m.scale.set(scale[0], scale[1], scale[2]);
   m.castShadow = true; m.receiveShadow = true;
   parent.add(m);
@@ -120,21 +149,29 @@ function buildMaterials() {
 
 /* ============================ 몸통 (오버핏 버건디 니트) ============================ */
 function buildTorso(body, M) {
+  /* 오버핏 니트 실루엣 — 어깨(0.345)가 가장 넓고 아래로 둥글게 떨어지는 에그 셰이프.
+     어깨 높이의 반폭(0.1943 × 1.08 ≈ 0.210)을 소매 바깥면(0.156 + 0.051 = 0.207)과 거의 맞춰,
+     소매가 몸통 실루엣에서 각짐 없이 자연스럽게 이어져 나오도록 했습니다.
+     어깨 위쪽(0.355~0.403)은 소매 캡슐 캡(반지름 0.051, 중심 0.352) 바깥을 지나도록 다듬어
+     소매가 몸통 위로 튀어나와 생기던 '어깨 뿔' 을 없앴습니다. */
   const torso = lathe(body, [
-    [0.1120, -0.075], [0.1250, -0.055], [0.1310, 0.010],
-    [0.1370, 0.095], [0.1450, 0.180], [0.1530, 0.255],
-    [0.1630, 0.315], [0.1700, 0.350], [0.1650, 0.382],
-    [0.1500, 0.408], [0.1200, 0.430], [0.0700, 0.449], [0.0008, 0.452]
-  ], M.knit, 22, [1.08, 1, 0.82]);
+    [0.1150, -0.075], [0.1280, -0.050], [0.1370, 0.010],
+    [0.1470, 0.095], [0.1580, 0.180], [0.1680, 0.230],
+    [0.1780, 0.270], [0.1860, 0.300], [0.1905, 0.320],
+    [0.1933, 0.335], [0.1943, 0.345], [0.1941, 0.355],
+    [0.1912, 0.370], [0.1843, 0.385], [0.1741, 0.395],
+    [0.1593, 0.403], [0.1324, 0.415], [0.1000, 0.428],
+    [0.0685, 0.440], [0.0444, 0.449], [0.0008, 0.452]
+  ], M.knit, 36, [1.08, 1, 0.82]);
   torso.name = 'char-torso';
 
   /* 밑단 리브 */
   lathe(body, [
     [0.1180, -0.082], [0.1260, -0.072], [0.1310, -0.052], [0.1270, -0.040]
-  ], M.knitDk, 18, [1.08, 1, 0.82]);
+  ], M.knitDk, 28, [1.08, 1, 0.82]);
 
   /* 롤 칼라 — 턱 밑을 감싸 목 노출을 최소화 */
-  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.060, 0.0225, 8, 20), M.knitDk);
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.060, 0.0225, 10, 28), M.knitDk);
   collar.position.set(0, 0.453, 0.004);
   collar.rotation.x = Math.PI / 2;
   collar.scale.set(1.03, 0.98, 1);     // Torus 평면 기준: x 가로, y(z 깊이) 로 살짝 납작
@@ -145,7 +182,7 @@ function buildTorso(body, M) {
   /* 목 — 칼라·두상 안쪽에 거의 숨는 짧은 기둥 */
   lathe(body, [
     [0.0490, 0.400], [0.0470, 0.440], [0.0450, 0.470], [0.0430, 0.495], [0.0008, 0.505]
-  ], M.skin, 12);
+  ], M.skin, 16);
 
   /* 가슴 미니 배지 — 작은 아이보리 알약 (브랜드 포인트) */
   const badge = new THREE.Mesh(new THREE.CapsuleGeometry(0.0055, 0.012, 3, 8), M.badge);
@@ -267,20 +304,23 @@ function buildArm(body, M, s) {
   sh.position.set(s * RIG.shoulder.x, RIG.shoulder.y, 0);
   body.add(sh);
 
-  /* 윗소매 — 어깨 끝까지 부드럽게 덮는 오버핏 캡슐 */
-  const upper = capsule(sh, M.knit, 0.0495, 0.190, -0.150, 0, 9);
+  /* 윗소매 — 캡슐 윗 반구의 중심을 어깨 피벗(=관절 좌표 0,0,0)에 그대로 맞춥니다.
+     반구가 어깨 관절을 감싸는 둥근 덩어리가 되고, 어깨를 어느 각도로 돌려도
+     반구는 피벗을 중심으로 제자리 회전하므로 각짐·단차·틈이 생기지 않습니다.
+     (y = -len/2 → 윗 반구 중심 0 · 아래 반구 중심 -len, 팔꿈치 -0.288 을 덮습니다) */
+  const upper = capsule(sh, M.knit, 0.051, 0.240, -0.120, 0, 12, 5);
   upper.name = 'char-upper-arm-' + side;
 
   const el = new THREE.Group();
   el.position.set(0, RIG.elbowY, 0);
   sh.add(el);
 
-  /* 아랫소매 */
-  capsule(el, M.knit, 0.0465, 0.185, -0.132, 0, 9);
+  /* 아랫소매 — 같은 방식으로 윗 반구 중심을 팔꿈치 피벗에 맞춰 팔꿈치도 매끈하게 */
+  capsule(el, M.knit, 0.048, 0.228, -0.114, 0, 12, 4);
   /* 소매 커프스 */
-  const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.0335, 0.0125, 6, 14), M.knitDk);
+  const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.037, 0.013, 8, 20), M.knitDk);
   cuff.rotation.x = Math.PI / 2;
-  cuff.position.set(0, -0.252, 0);
+  cuff.position.set(0, -0.256, 0);
   cuff.castShadow = true; cuff.receiveShadow = true;
   el.add(cuff);
 
