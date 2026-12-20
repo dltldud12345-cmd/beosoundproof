@@ -1,0 +1,9 @@
+# 베오방음 · Supabase 프로젝트 설정 (Edge Function 전용 추가분 · 2026-12-20)
+# 프로젝트: beo-used-market (jbqilpvxdzizumjvzgvm)
+project_id = "jbqilpvxdzizumjvzgvm"
+
+# fetch-listing 은 admin.html(정적 페이지)에서 publishable 키(apikey 헤더)만으로 부른다.
+# publishable 키는 JWT 가 아니라서 플랫폼 JWT 검증을 끈다(함수 안에서 호스트 화이트리스트·CORS 로 보호).
+[functions.fetch-listing]
+enabled = true
+verify_jwt = false
