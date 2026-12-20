@@ -496,6 +496,11 @@
   .msg{margin-top:10px;font-size:13px;font-weight:700;text-align:center;line-height:1.5}
   .msg.err{color:var(--warn)}
   .msg.ok{color:var(--accent-d)}
+  /* 잘못된 칸 표시 (2026-12-21 UX) — 값을 고치면 바로 지운다 */
+  .chips.is-invalid > .chip > span,.qk-uses.is-invalid .qk-use{border-color:#C4452F;box-shadow:inset 0 0 0 1px #C4452F}
+  .in.is-invalid,.in.is-invalid:focus,#q-form .in.is-invalid:focus{border-color:#C4452F;box-shadow:0 0 0 3px rgba(196,69,47,.12);outline:0}
+  .agree.is-invalid{color:#A33A26}
+  .agree.is-invalid input{outline:2px solid #C4452F;outline-offset:2px}
   .agree{display:flex;align-items:flex-start;gap:9px;margin-top:14px;font-size:12.5px;line-height:1.6;color:var(--body)}
   /* 봇 차단용 허니팟 — 화면 밖(1px·투명·클릭 불가)이라 사람은 채우지 않는다 (2026-12-10) */
   .hp{position:absolute;left:-9999px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none;clip-path:inset(50%)}
@@ -788,10 +793,10 @@
 /* 설치 지역 5구간 — atelier-sub.css 의 .chip.big 규칙(id 없음)보다 세게 */
 #region-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
 #region-chips .chip{flex:0 0 auto;min-width:0}
-#region-chips .chip > span{min-height:0;min-width:0;padding:6px 10px;font-size:11.5px;font-weight:700;
+#region-chips .chip > span{min-height:38px;min-width:0;padding:9px 12px;font-size:12px;font-weight:700;
   border-radius:999px;justify-content:center;text-align:center}
 #region-chips .chip .s{display:none}
-#region-chips .chip > span b{font-size:11.5px;font-weight:700}
+#region-chips .chip > span b{font-size:12px;font-weight:700}
 
 .qk-uses{margin-top:9px}
 .qk-use-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}
@@ -836,10 +841,10 @@
 /* 가격이 아직 없을 때는 하단 고정 바를 모은다 — 첫 화면에서 신청 버튼을 가리지 않게 */
 .qbar[hidden]{display:none!important}
 
-#qk-toast{position:fixed;left:50%;transform:translateX(-50%);top:64px;z-index:60;
-  max-width:min(92vw,420px);margin:0;padding:10px 14px;border-radius:12px;
-  background:#B4462F;color:#fff;font-size:12.5px;font-weight:700;line-height:1.45;
-  box-shadow:0 14px 30px -18px rgba(0,0,0,.7)}
+#qk-toast{position:fixed;left:50%;transform:translateX(-50%);top:78px;z-index:60;
+  max-width:min(92vw,440px);margin:0;padding:11px 15px;border-radius:12px;
+  background:#B4462F;color:#fff;font-size:12.5px;font-weight:700;line-height:1.45;text-align:center;
+  word-break:keep-all;box-shadow:0 14px 30px -18px rgba(0,0,0,.7)}
 #qk-toast[hidden]{display:none}
 @media (max-width:430px){
   .qk-use b{font-size:11.5px}
@@ -2052,12 +2057,36 @@
     el.textContent = text || "";
     el.className = "msg " + (kind || "");
     el.hidden = !text;
-    /* 베타 P0 — 입력란이 접이식 안에 있어 안내가 화면 밖일 수 있다. 그때만 위쪽에 한 번 더 */
-    if (kind === "err" && text){
-      var r = el.getBoundingClientRect();
-      if (r.bottom < 0 || r.top > (window.innerHeight || 0)) toast(text);
-    }
+    /* 오류는 접이식 안·화면 밖에서도 눈앞에 남게 — 상단 토스트로 한 번 더 */
+    if (kind === "err" && text) toast(text);
+    else if (kind !== "err") toast("");
   }
+  /* 잘못된 칸 표시 — 값을 고치면 바로 지운다 */
+  function flagInvalid(target){
+    var el = (typeof target === "string") ? document.getElementById(target) : target;
+    if (!el) return;
+    el.classList.add("is-invalid");
+    el.setAttribute("aria-invalid", "true");
+  }
+  function clearInvalid(){
+    Array.prototype.forEach.call(document.querySelectorAll("#q-form .is-invalid"), function(el){
+      el.classList.remove("is-invalid"); el.removeAttribute("aria-invalid");
+    });
+  }
+  (function(){
+    var f = document.getElementById("q-form");
+    if (!f) return;
+    var soften = function(e){
+      var t = e.target;
+      if (!t) return;
+      if (t.classList) t.classList.remove("is-invalid");
+      if (t.removeAttribute) t.removeAttribute("aria-invalid");
+      var p = t.closest ? t.closest(".is-invalid") : null;
+      if (p) { p.classList.remove("is-invalid"); p.removeAttribute("aria-invalid"); }
+    };
+    f.addEventListener("input", soften);
+    f.addEventListener("change", soften);
+  })();
   function toast(text){
     var t = document.getElementById("qk-toast");
     if (!t) return;
@@ -2213,30 +2242,31 @@
     if (leadTooFast()){ msg("아직 접수 내용을 확인하는 중입니다. 잠시 뒤 다시 눌러 주세요.", "err"); return; }
 
     var gradeKey = checkedValue("grade");
-    if (!gradeKey || !GRADE[gradeKey]) { msg("부스 용도를 골라 주세요. (아래 상세에서 등급을 직접 고르셔도 됩니다.)", "err"); var uk = document.getElementById("qk-uses"); if (uk) uk.scrollIntoView({block:"center"}); return; }
+    clearInvalid();
+    if (!gradeKey || !GRADE[gradeKey]) { flagInvalid("qk-uses"); msg("부스 용도를 골라 주세요. (아래 상세에서 등급을 직접 고르셔도 됩니다.)", "err"); var uk = document.getElementById("qk-uses"); if (uk) uk.scrollIntoView({block:"center"}); return; }
     var sizeKey = checkedValue("size");
-    if (!sizeKey || !SIZE[sizeKey]) { msg("규격을 골라 주세요.", "err"); openMore(); document.getElementById("size-chips").scrollIntoView({block:"center"}); return; }
+    if (!sizeKey || !SIZE[sizeKey]) { flagInvalid("size-chips"); msg("규격을 골라 주세요.", "err"); openMore(); document.getElementById("size-chips").scrollIntoView({block:"center"}); return; }
     var grade = GRADE[gradeKey];
     var w = SIZE[sizeKey].w, d = SIZE[sizeKey].d;
     if (sizeKey === "custom") {
       w = Number(digits($("cw").value));
       d = Number(digits($("cd").value));
-      if (!w || !d) { msg("맞춤 규격은 가로·세로를 mm로 입력해 주세요.", "err"); $("cw").focus(); return; }
-      if (Math.min(w, d) < 1500 || Math.max(w, d) < 1800) { msg("최소 규격은 가로 1,500 × 세로 1,800입니다. 짧은 변 1,500mm·긴 변 1,800mm보다 작으면 제작할 수 없습니다.", "err"); $("cw").focus(); return; }
-      if (w > 5000 || d > 5000) { msg("가로·세로는 5,000mm까지 입력하실 수 있습니다. 그보다 크면 전화로 상담해 주세요.", "err"); $("cw").focus(); return; }
+      if (!w || !d) { flagInvalid($("cw")); flagInvalid($("cd")); msg("맞춤 규격은 가로·세로를 mm로 입력해 주세요.", "err"); $("cw").focus(); return; }
+      if (Math.min(w, d) < 1500 || Math.max(w, d) < 1800) { flagInvalid($("cw")); flagInvalid($("cd")); msg("최소 규격은 가로 1,500 × 세로 1,800입니다. 짧은 변 1,500mm·긴 변 1,800mm보다 작으면 제작할 수 없습니다.", "err"); $("cw").focus(); return; }
+      if (w > 5000 || d > 5000) { flagInvalid($("cw")); flagInvalid($("cd")); msg("가로·세로는 5,000mm까지 입력하실 수 있습니다. 그보다 크면 전화로 상담해 주세요.", "err"); $("cw").focus(); return; }
     }
 
     var region = checkedValue("region");
-    if (!region) { msg("설치 지역을 골라 주세요.", "err"); document.getElementById("region-chips").scrollIntoView({block:"center"}); return; }
+    if (!region) { flagInvalid("region-chips"); msg("설치 지역을 골라 주세요.", "err"); document.getElementById("region-chips").scrollIntoView({block:"center"}); return; }
     var area = ($("area").value || "").trim();
-    if (area.length < 2) { msg("상세 지역을 입력해 주세요. (동·구까지)", "err"); $("area").focus(); return; }
+    if (area.length < 2) { flagInvalid($("area")); msg("상세 지역을 입력해 주세요. (동·구까지)", "err"); $("area").focus(); return; }
 
     var name = ($("name").value || "").trim();
     var phone = ($("phone").value || "").trim();
-    if (!name) { msg("성함을 입력해 주세요.", "err"); $("name").focus(); return; }
-    if (digits(phone).length < 8) { msg("연락처를 정확히 입력해 주세요.", "err"); $("phone").focus(); return; }
-    if (leadDup(phone)){ msg("이미 같은 연락처로 접수된 내용이 있습니다. 중복 접수는 저장되지 않으니, 내용을 고치시려면 " + PHONE + " 으로 전화 주세요.", "err"); $("phone").focus(); return; }
-    if (!$("agree").checked) { msg("개인정보 수집·이용 및 이용약관 동의에 체크해 주세요.", "err"); $("agree").focus(); return; }
+    if (!name) { flagInvalid($("name")); msg("성함을 입력해 주세요.", "err"); $("name").focus(); return; }
+    if (digits(phone).length < 8) { flagInvalid($("phone")); msg("연락처를 정확히 입력해 주세요.", "err"); $("phone").focus(); return; }
+    if (leadDup(phone)){ flagInvalid($("phone")); msg("이미 같은 연락처로 접수된 내용이 있습니다. 중복 접수는 저장되지 않으니, 내용을 고치시려면 " + PHONE + " 으로 전화 주세요.", "err"); $("phone").focus(); return; }
+    if (!$("agree").checked) { flagInvalid($("agree").closest(".agree") || $("agree")); msg("개인정보 수집·이용 및 이용약관 동의에 체크해 주세요.", "err"); $("agree").focus(); return; }
     if (!sbReady) { msg("지금은 접수 연결을 준비 중입니다. " + PHONE + " 으로 전화 주세요.", "err"); return; }
 
     var board = checkedValue("board") || "상담 후 결정";
@@ -3407,6 +3437,8 @@ function openMore(){ var d = document.getElementById("more"); if (d && !d.open) 
         g.dispatchEvent(new Event("change", { bubbles: true }));
       }
       paintUse();
+      var ukEl = document.getElementById("qk-uses");
+      if (ukEl) { ukEl.classList.remove("is-invalid"); ukEl.removeAttribute("aria-invalid"); }
       sayUse(USE_TXT[id] + "으로 잡았습니다 · 상담에서 확정");
     });
   }
