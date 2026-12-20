@@ -85,6 +85,26 @@
   input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-t)}
   .seg{display:grid;grid-auto-flow:column;gap:5px;background:var(--cream);padding:4px;border-radius:10px}
   .seg.s5 button{font-size:11.5px;padding:7px 2px;letter-spacing:-.03em}
+  .seg.s4 button{font-size:12px;padding:7px 2px;letter-spacing:-.02em}
+  /* 천장 프로젝트창(시스템에어컨) 도해 입력 */
+  .pj-diagram{background:#F7F4EE;border:1px solid var(--line);border-radius:11px;padding:4px 4px 2px;overflow:hidden}
+  .pj-diagram svg{display:block;width:100%;height:auto}
+  .pj-legend{display:flex;flex-wrap:wrap;gap:4px 11px;margin:5px 1px 0;font-size:10.5px;color:#4F585F;font-weight:600;line-height:1.4}
+  .pj-legend i{display:inline-block;width:12px;height:8px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+  .pj-legend .lg-vent{background:#DCE8EE;border:1px solid #55778A}
+  .pj-legend .lg-wind{background:transparent;border:0;border-top:2px solid var(--dim);height:0;width:13px;border-radius:0}
+  .pj-legend .lg-hinge{background:transparent;border:0;border-top:3px solid var(--warn);height:0;width:13px;border-radius:0}
+  .pj-status{margin-top:10px;padding:9px 10px;border-radius:10px;background:var(--accent-t);border:1px solid #B9DCD3;font-size:11.5px;line-height:1.58;color:#21362F}
+  .pj-status .pj-row{display:flex;gap:6px;margin-bottom:3px}
+  .pj-status .pj-row:last-child{margin-bottom:0}
+  .pj-status .k{flex:none;min-width:45px;font-weight:800;color:var(--accent-d)}
+  .pj-status .v{min-width:0;word-break:keep-all;overflow-wrap:anywhere}
+  .pj-status .no{color:#A3441B;font-weight:800}
+  .pj-status .ok{color:#1B7A5F;font-weight:800}
+  .pj-status .pj-warn{padding:5px 7px;margin-top:5px;border-radius:7px;background:#FFF2E8;border:1px solid #E8B99A;color:#8A3A14;font-weight:700;font-size:11px;line-height:1.5}
+  .pj-size-row{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0}
+  .pj-chips .chip{padding:5px 8px;font-size:11.5px}
+  [data-v="none"] .pj-hide{display:none}
   .seg button{appearance:none;border:0;background:transparent;font:inherit;font-size:13px;font-weight:600;color:var(--body);padding:7px 4px;border-radius:7px;cursor:pointer;transition:.14s}
   .seg button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(20,23,26,.13)}
   .note-small{margin:9px 0 0;font-size:11.5px;color:#6C757C;line-height:1.62}
@@ -752,11 +772,49 @@
           <button data-v="6500" aria-pressed="false">주광색 6500K</button>
         </div>
       </div>
-      <div class="field"><label>천장 프로젝트창</label>
+      <div class="field"><label>천장 프로젝트창 <span class="hint">시스템에어컨 토출</span></label>
         <div class="seg" id="projectWin">
           <button data-v="none" aria-pressed="true">없음</button>
-          <button data-v="in" aria-pressed="false">포함</button>
+          <button data-v="in" aria-pressed="false">에어컨 포함</button>
         </div>
+      </div>
+      <div id="pjFields" style="display:none;margin:2px 0 4px;padding-top:10px;border-top:1px dashed #D8D2C6">
+        <div id="pjDiagram" class="pj-diagram"></div>
+        <div class="pj-legend"><span><i class="lg-vent"></i>에어컨 바람 날개</span><span><i class="lg-wind"></i>바람 방향</span><span><i class="lg-hinge"></i>창 경첩(열림)</span></div>
+        <p class="note-small" style="margin:7px 0 9px">방을 위에서 내려다본 그림입니다. <b>① 뒷벽·② 옆벽에서 에어컨 바람 날개 중앙까지</b> 대략 재어 넣으면, 부스 벽 이격(<b>50㎜</b>)과 벽체 두께를 빼서 창 자리를 자동으로 잡습니다. 1㎜까지 맞출 필요 없습니다.</p>
+        <div class="row2">
+          <div class="field"><label for="pjBack">① 뒷벽에서 <span class="hint">mm</span></label><input type="number" id="pjBack" value="500" min="0" max="12000" step="10" inputmode="numeric"></div>
+          <div class="field"><label for="pjDist">② <span id="pjSideLbl">왼쪽</span> 벽에서 <span class="hint">mm</span></label><input type="number" id="pjDist" value="800" min="0" max="12000" step="10" inputmode="numeric"></div>
+        </div>
+        <div class="field"><label>② 기준 벽</label>
+          <div class="seg" id="pjSide">
+            <button data-v="left" aria-pressed="true">왼쪽 벽</button>
+            <button data-v="right" aria-pressed="false">오른쪽 벽</button>
+          </div>
+          <div class="posbar"><span>오른쪽 벽 기준은 방 가로(부스+양쪽 이격)에서 자동 환산</span><button type="button" id="pjCenter" class="mini">옆벽 중앙 맞춤</button></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label for="pjW">③ 창 가로 <span class="hint">mm · 날개 폭</span></label><input type="number" id="pjW" value="1200" min="200" max="3000" step="50" inputmode="numeric"></div>
+          <div class="field"><label for="pjH">창 세로 <span class="hint">mm · 바람길</span></label><input type="number" id="pjH" value="600" min="200" max="3000" step="50" inputmode="numeric"></div>
+        </div>
+        <div class="pj-size-row"><div class="chips pj-chips" id="pjPresets">
+          <button type="button" class="chip" data-w="1200" data-h="600">1200×600</button>
+          <button type="button" class="chip" data-w="1000" data-h="500">1000×500</button>
+          <button type="button" class="chip" data-w="900" data-h="600">900×600</button>
+          <button type="button" class="chip" data-w="1500" data-h="600">1500×600</button>
+          <button type="button" class="chip" data-w="600" data-h="600">600×600</button>
+        </div></div>
+        <div class="field" style="margin-top:11px"><label>④ 에어컨 바람 방향 <span class="hint">날개에서 공기가 나가는 쪽</span></label>
+          <div class="seg s4" id="pjWind">
+            <button data-v="front" aria-pressed="true">↓ 앞</button>
+            <button data-v="back" aria-pressed="false">↑ 뒤</button>
+            <button data-v="left" aria-pressed="false">← 좌</button>
+            <button data-v="right" aria-pressed="false">→ 우</button>
+          </div>
+        </div>
+        <div class="field"><label for="pjGap">부스–방 벽 이격 <span class="hint">mm · 좌·뒤·우 고정</span></label><input type="number" id="pjGap" value="50" min="0" max="300" step="5" inputmode="numeric"></div>
+        <div class="pj-status" id="pjStatus"></div>
+        <p class="note-small" style="margin-top:8px">· 창 가로×세로는 <b>날개 폭 × 바람길</b>이고, 바람이 좌·우면 도면에서 자동으로 돌려 그립니다.<br>· 부스 자리와 에어컨 자리 둘 다 고정이라 부스를 미는 대신, <b>창 자리를 먼저 비우고</b> 양옆·앞뒤 자투리 천장판을 재단합니다.<br>· 경첩은 바람이 가는 쪽 모서리 — 창을 내리면 바람을 막지 않고 바로 부스 안으로 들어옵니다.</p>
       </div>
       <p class="note-small" id="finishNote">선택한 마감은 도면 표제부·천장 평면·자재 산출표에 그대로 표기됩니다. 시뮬레이터에서 넘어오면 이 값들이 자동으로 맞춰집니다.</p>
     </section>
@@ -1078,6 +1136,27 @@ function splitArtLen(L){
   let used = 0;
   for(let i=0;i<k-1;i++){ out.push(base); used += base; }
   out.push(L - used);
+  return out;
+}
+/* 천장 폭 분할(프로젝트창 자투리 구역용) — 600 모듈 + 자투리, 이음 띠 J 포함 합 = L.
+   기존 cWidths 계산과 같은 규칙: 자투리 30 미만이면 600 한 장을 줄여 합치고, 600을 넘으면 균등 분할. */
+function splitCeilSpan(L, J){
+  L = Math.round(L);
+  if(!(L > 0.5)) return [];
+  const MOD = 600;
+  let n = Math.floor(L/MOD), rest = L - n*MOD;
+  if(n === 0) return [L];
+  const restW = rest - J*n;
+  if(restW >= 30){ const out = Array(n).fill(MOD); out.push(Math.round(restW)); return out; }
+  const merged = MOD + rest - J*(n-1);
+  if(merged <= MOD + 0.5){ const out = Array(Math.max(0, n-1)).fill(MOD); out.push(Math.round(merged)); return out; }
+  const cnt = Math.max(1, Math.ceil((L + J)/(MOD + J) - 1e-9));
+  const room = L - J*(cnt-1);
+  const out = []; let acc = 0;
+  for(let i=0;i<cnt;i++){
+    const w = (i === cnt-1) ? Math.round(room - acc) : Math.round((room/cnt)/5)*5;
+    out.push(w); acc += w;
+  }
   return out;
 }
 const ceilSplitName = '1,950(975×2) + 자투리';
@@ -2260,6 +2339,203 @@ function buildModel(inp){
     });
   });
 
+  /* --- 천장 프로젝트창(시스템에어컨 토출구 아래) ---------------------------
+     2026-12-21 대표 확정 — 현장 실무 그대로
+       · 부스는 방 좌·뒤·우 벽에서 50㎜ 띄운 고정 자리, 에어컨도 설계상 고정
+       · 방 뒷벽·옆벽에서 잰 '바람 날개(토출구) 중앙' 거리로 창 자리를 잡는다
+       · 창(기본 1200×600) 자리를 먼저 비우고, 남은 양옆·앞뒤 자투리 천장판을 재단
+       · 경첩은 바람이 가는 쪽 모서리 — 창을 내리면 바람을 막지 않고 안으로 받는다
+       · 중앙등·COB·레일등과 겹치면 경고 + 최소 이동 회피 가이드
+     옵션을 끄면(on:false) 기존 계산·도면을 하나도 건드리지 않는다.               */
+  const projWin = inp.projectWin === 'in' ? 'in' : 'none';
+  const pj = (()=>{
+    if(projWin !== 'in') return {on:false};
+    const WINDS = ['front','back','left','right'];
+    const gap = Math.max(0, Math.min(300, Math.round(inp.pjGap === '' || inp.pjGap === undefined || inp.pjGap === null ? 50 : (+inp.pjGap || 0))));
+    const wind = WINDS.indexOf(inp.pjWind) >= 0 ? inp.pjWind : 'front';
+    const sideRef = inp.pjSide === 'right' ? 'right' : 'left';
+    const wAlong = Math.max(200, Math.min(3000, Math.round(+inp.pjW || 1200)));   // 날개 폭(바람과 직각)
+    const wFlow  = Math.max(200, Math.min(3000, Math.round(+inp.pjH || 600)));    // 바람길(바람 방향)
+    const backD  = Math.max(0, Math.min(12000, Math.round(inp.pjBack === '' || inp.pjBack === undefined || inp.pjBack === null ? 500 : (+inp.pjBack || 0))));
+    const sideD  = Math.max(0, Math.min(12000, Math.round(inp.pjDist === '' || inp.pjDist === undefined || inp.pjDist === null ? 800 : (+inp.pjDist || 0))));
+    const horizFlow = (wind === 'front' || wind === 'back');   // 바람이 앞/뒤로 → 창 가로 = 날개 폭
+    const winW = horizFlow ? wAlong : wFlow;                   // 부스 x 방향 창 크기
+    const winH = horizFlow ? wFlow : wAlong;                   // 부스 y 방향 창 크기
+    /* 방 기준 → 부스 외경 기준. 방 가로 = 좌우 벽 이격 2×gap 을 더한 W + 2·gap */
+    const roomW = W + 2*gap;
+    const leftFromRoom = (sideRef === 'left') ? sideD : (roomW - sideD);
+    const cxBooth = leftFromRoom - gap;          // 부스 외경 왼쪽 끝에서 창(날개) 중심까지
+    const cyBooth = backD - gap;                 // 부스 외경 뒤쪽 끝에서 창(날개) 중심까지
+    const rawX0 = cxBooth - winW/2, rawY0 = cyBooth - winH/2;
+    const fitW = Math.min(winW, W), fitH = Math.min(winH, D);
+    const x0 = Math.max(0, Math.min(W - fitW, rawX0));
+    const y0 = Math.max(0, Math.min(D - fitH, rawY0));
+    const x1 = x0 + fitW, y1 = y0 + fitH;
+    const clamped = Math.abs(x0 - rawX0) > 0.5 || Math.abs(y0 - rawY0) > 0.5;
+    const cX0 = finLeft, cX1 = W - finRight, cY0 = finBack, cY1 = D - finFront;
+    const hitFrame = (x0 < cX0 - 0.5 || x1 > cX1 + 0.5 || y0 < cY0 - 0.5 || y1 > cY1 + 0.5);
+    const frameAmt = hitFrame ? Math.round(Math.max(cX0 - x0, x1 - cX1, cY0 - y0, y1 - cY1, 0)) : 0;
+    const WIND_TXT = {front:'앞 ↓', back:'뒤 ↑', left:'좌 ←', right:'우 →'};
+    const HINGE_TXT = {front:'앞쪽(문 쪽)', back:'뒤쪽(뒷벽 쪽)', left:'좌측 모서리', right:'우측 모서리'};
+    const windTxt = WIND_TXT[wind], hingeTxt = HINGE_TXT[wind];
+    /* 경첩 = 바람이 가는 쪽(아래류) 모서리 — 창을 내리면 그 모서리에 걸려 공기를 안으로 받는다 */
+    const hinge = wind;
+
+    /* 창을 먼저 비운 뒤의 4개 자투리 구역(부스 외경 좌표) */
+    const zones = [];
+    const addZone = (key, label, zx, zy, zw, zh) => { if(zw > 0.5 && zh > 0.5) zones.push({key, label, x:zx, y:zy, w:zw, h:zh}); };
+    addZone('back',  '뒤 채움',   0, 0, W, y0);
+    addZone('front', '앞 채움',   0, y1, W, D - y1);
+    addZone('left',  '좌 자투리', 0, y0, x0, y1 - y0);
+    addZone('right', '우 자투리', x1, y0, W - x1, y1 - y0);
+
+    /* 각 구역을 기존 천장 규칙(600 모듈 폭 열 + JOINT 띠 · 1,950 판 + 자투리)으로 재단 */
+    const grainX = (ceilGrainAxis === 'x');
+    const gJ = JOINT, gMod = MOD;
+    const spanSplit = L => {
+      L = Math.round(L);
+      if(!(L > 0.5)) return [];
+      let n = Math.floor(L/gMod), rest = L - n*gMod;
+      if(n === 0) return [L];
+      const restW = rest - gJ*n;
+      if(restW >= 30){ const o = Array(n).fill(gMod); o.push(Math.round(restW)); return o; }
+      const merged = gMod + rest - gJ*(n-1);
+      if(merged <= gMod + 0.5){ const o = Array(Math.max(0, n-1)).fill(gMod); o.push(Math.round(merged)); return o; }
+      const cnt = Math.max(1, Math.ceil((L + gJ)/(gMod + gJ) - 1e-9));
+      const room = L - gJ*(cnt-1);
+      const o = []; let acc = 0;
+      for(let i=0;i<cnt;i++){ const wv = (i === cnt-1) ? Math.round(room - acc) : Math.round((room/cnt)/5)*5; o.push(wv); acc += wv; }
+      return o;
+    };
+    const ceilPieces = [], pjBands = [];
+    zones.forEach(z=>{
+      const alongLen = grainX ? z.w : z.h;
+      const spanLen  = grainX ? z.h : z.w;
+      const cols = spanSplit(spanLen);
+      const lens = splitCeilLen(alongLen);
+      let sa = 0;
+      cols.forEach((cw, ci)=>{
+        let la = 0;
+        lens.forEach(len=>{
+          ceilPieces.push({
+            w: Math.round(cw), l: Math.round(len), sheets: splitMarbleLen(len),
+            zone: z.key, zoneLabel: z.label,
+            gx: grainX ? (z.x + la) : (z.x + sa),
+            gy: grainX ? (z.y + sa) : (z.y + la),
+            gw: grainX ? len : cw,
+            gh: grainX ? cw : len
+          });
+          la += len;
+        });
+        sa += cw;
+        if(ci < cols.length - 1){
+          pjBands.push({
+            w: gJ, l: Math.round(alongLen), plies: CEIL_2PLY ? 2 : 1, zone: z.key,
+            gx: grainX ? z.x : (z.x + sa), gy: grainX ? (z.y + sa) : z.y,
+            gw: grainX ? alongLen : gJ, gh: grainX ? gJ : alongLen,
+            at: Math.round(grainX ? (z.y + sa) : (z.x + sa))
+          });
+          sa += gJ;
+        }
+      });
+    });
+
+    /* 천장 조명 위치(내부 좌표: 좌벽 안쪽면 0 · 뒷벽 안쪽면 0) — 창과 겹침 판정용 */
+    const winI = {x0: x0 - finLeft, y0: y0 - finBack, x1: x1 - finLeft, y1: y1 - finBack};
+    const lights = [];
+    { /* 중앙등 */
+      const hw = cen.w/2, hd = cen.d/2;
+      lights.push({id:'cen', short:'중앙등', label:'중앙등 ' + (cen.type === 'round' ? '원형 Ø' + cen.w : '정사각 ' + cen.w + '×' + cen.d),
+        kind: cen.type === 'round' ? 'circle' : 'rect',
+        cx: clearW/2, cy: clearD/2, r: hw,
+        x0: clearW/2 - hw, y0: clearD/2 - hd, x1: clearW/2 + hw, y1: clearD/2 + hd});
+    }
+    if(lightMode === 'cob'){
+      [[alongHole1, 1], [alongHole2, 2]].forEach(([t, i])=>{
+        const ab = holeAbsOf(t);
+        const ix = ab.x - finLeft, iy = ab.y - finBack, rr = cobDia/2;
+        lights.push({id:'cob'+i, short:'COB '+i+'구', label:'COB 매립등 ' + i + '구 Ø' + cobDia, kind:'circle',
+          cx: ix, cy: iy, r: rr, x0: ix-rr, y0: iy-rr, x1: ix+rr, y1: iy+rr});
+      });
+    } else if(lightMode === 'rail'){
+      const th = 15;   // 레일 폭 30㎜ 가정
+      let rx0, ry0, rx1, ry1;
+      if(lineFace === 'back'){ rx0 = railGap; rx1 = railGap + railLen; ry0 = railInset - th; ry1 = railInset + th; }
+      else if(lineFace === 'front'){ rx0 = railGap; rx1 = railGap + railLen; ry0 = clearD - railInset - th; ry1 = clearD - railInset + th; }
+      else if(lineFace === 'left'){ ry0 = railGap; ry1 = railGap + railLen; rx0 = railInset - th; rx1 = railInset + th; }
+      else { ry0 = railGap; ry1 = railGap + railLen; rx0 = clearW - railInset - th; rx1 = clearW - railInset + th; }
+      lights.push({id:'rail', short:'레일등', label:'레일등 ' + (Math.round(railLen/100)/10) + 'm', kind:'rect',
+        x0: rx0, y0: ry0, x1: rx1, y1: ry1, cx:(rx0+rx1)/2, cy:(ry0+ry1)/2});
+    } else if(lightMode === 'rail_u'){
+      railU.runs.forEach((r, i)=>{
+        const th = 15;
+        const rx0 = Math.min(r.x0, r.x1) - (Math.abs(r.x1-r.x0) > 1 ? 0 : th);
+        const rx1 = Math.max(r.x0, r.x1) + (Math.abs(r.x1-r.x0) > 1 ? 0 : th);
+        const ry0 = Math.min(r.y0, r.y1) - (Math.abs(r.y1-r.y0) > 1 ? 0 : th);
+        const ry1 = Math.max(r.y0, r.y1) + (Math.abs(r.y1-r.y0) > 1 ? 0 : th);
+        lights.push({id:'railU'+i, short:'레일 ' + sideName[r.k].replace('면',''), label:'레일등 ㄷ자 ' + sideName[r.k] + ' ' + modLabel(r.len),
+          kind:'rect', x0:rx0, y0:ry0, x1:rx1, y1:ry1, cx:(rx0+rx1)/2, cy:(ry0+ry1)/2});
+      });
+    }
+    const eps = 0.5, mask = 30;   // 겹침 판정 여유 0.5㎜ · 회피 이동 여유 30㎜
+    const overlaps = [];
+    lights.forEach(L=>{
+      let hit = false, depth = 0;
+      if(L.kind === 'circle'){
+        const nx = Math.max(winI.x0, Math.min(L.cx, winI.x1));
+        const ny = Math.max(winI.y0, Math.min(L.cy, winI.y1));
+        const dd = Math.hypot(L.cx - nx, L.cy - ny);
+        if(dd < L.r - eps){ hit = true; depth = Math.max(1, Math.round(L.r - dd)); }
+      } else {
+        const ox2 = Math.min(L.x1, winI.x1) - Math.max(L.x0, winI.x0);
+        const oy2 = Math.min(L.y1, winI.y1) - Math.max(L.y0, winI.y0);
+        if(ox2 > eps && oy2 > eps){ hit = true; depth = Math.max(1, Math.round(Math.min(ox2, oy2))); }
+      }
+      if(!hit) return;
+      /* 자동 회피 가이드 — 조명을 상·하·좌·우 중 가장 짧게 벗어나는 쪽으로 (천장 안에 남는 쪽만) */
+      const bb = {x0:L.x0, y0:L.y0, x1:L.x1, y1:L.y1};
+      const cands = [];
+      const tryMove = (dx, dy, dirTxt) => {
+        if(Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return;
+        const nbx0 = bb.x0 + dx, nbx1 = bb.x1 + dx, nby0 = bb.y0 + dy, nby1 = bb.y1 + dy;
+        if(nbx0 < -0.5 || nbx1 > clearW + 0.5 || nby0 < -0.5 || nby1 > clearD + 0.5) return;
+        const ox2 = Math.min(nbx1, winI.x1) - Math.max(nbx0, winI.x0);
+        const oy2 = Math.min(nby1, winI.y1) - Math.max(nby0, winI.y0);
+        if(ox2 > eps && oy2 > eps) return;
+        cands.push({dx, dy, dist: Math.abs(dx) + Math.abs(dy), dir: dirTxt});
+      };
+      tryMove(winI.x0 - bb.x1 - mask, 0, '좌측');
+      tryMove(winI.x1 - bb.x0 + mask, 0, '우측');
+      tryMove(0, winI.y0 - bb.y1 - mask, '뒤쪽(뒷벽 쪽)');
+      tryMove(0, winI.y1 - bb.y0 + mask, '앞쪽(문 쪽)');
+      cands.sort((a,b)=> a.dist - b.dist);
+      let avoid = null;
+      if(cands.length){
+        const c2 = cands[0];
+        avoid = {dx: Math.round(c2.dx), dy: Math.round(c2.dy), dist: Math.round(c2.dist),
+                 dir: c2.dir, txt: c2.dir + ' ' + Math.round(c2.dist) + ' ㎜ 이동',
+                 nx: L.cx + Math.round(c2.dx), ny: L.cy + Math.round(c2.dy)};
+      }
+      overlaps.push({id:L.id, short:L.short, label:L.label, kind:L.kind, depth, avoid,
+                     bbox:{x0: Math.max(bb.x0, winI.x0), y0: Math.max(bb.y0, winI.y0),
+                           x1: Math.min(bb.x1, winI.x1), y1: Math.min(bb.y1, winI.y1)},
+                     lx: L.cx, ly: L.cy, lr: L.r || 0,
+                     lb:{x0:bb.x0, y0:bb.y0, x1:bb.x1, y1:bb.y1}});
+    });
+    const zoneTxt = zones.map(z=> z.label + ' ' + Math.round(z.w) + '×' + Math.round(z.h)).join(' · ');
+    return {
+      on: true, gap, wind, windTxt, sideRef, backD, sideD, wAlong, wFlow, winW, winH,
+      w: Math.round(fitW), h: Math.round(fitH), x0, y0, x1, y1,
+      ix0: x0 - finLeft, iy0: y0 - finBack, ix1: x1 - finLeft, iy1: y1 - finBack,
+      centerX: Math.round(x0 + fitW/2), centerY: Math.round(y0 + fitH/2),
+      cxBooth, cyBooth, roomW, leftFromRoom, clamped, hitFrame, frameAmt,
+      hinge, hingeTxt, zones, zoneTxt, ceilPieces, bands: pjBands,
+      lights, overlaps, hasOverlap: overlaps.length > 0,
+      lightTxt: lightMode === 'rail_u' ? '레일등 ㄷ자' : (lightMode === 'rail' ? '레일등' : 'COB 2구')
+    };
+  })();
+  const pjCeilMode = !!(pj.on && !notch.on);   // 코너 기둥(따내기)이 있는 천장은 기존 분할 유지+안내
+
   /* --- 재단표 --------------------------------------------------------- */
   const cut = [];
   const add = (group,w,l,qty,note,sep)=>cut.push({group,w,l,qty,note,sep:sep||''});
@@ -2267,8 +2543,13 @@ function buildModel(inp){
   /* 바닥 — 1층·2층을 각각 600×2400 재단 치수로 분해 */
   merge(cellsOf(f1)).forEach(p=>add('바닥 15T (2겹 교차)', p.w, p.l, p.qty, '1층(세로 결)'));
   merge(cellsOf(f2)).forEach(p=>add('바닥 15T (2겹 교차)', p.w, p.l, p.qty, '2층(가로 결)'));
-  /* 천장 */
-  merge(cellsOf(ceilPieces, 'sheets')).forEach(p=>add('천장 마블폼 45T', p.w, p.l, p.qty*2, '45T · 2겹 · 결 ' + (ceilAlongLong?'긴 변':'짧은 변') + ' · 마블폼 장 '+CFG.MARBLE_W+'×'+CFG.MARBLE_L));
+  /* 천장 — 프로젝트창 자리를 먼저 비운 자투리 판(옵션 켜짐) 또는 기존 분할 */
+  if(pjCeilMode){
+    merge(cellsOf(pj.ceilPieces, 'sheets')).forEach(p=>add('천장 마블폼 45T', p.w, p.l, p.qty*2,
+      '45T · 2겹 · 결 ' + (ceilAlongLong?'긴 변':'짧은 변') + ' · 프로젝트창 자리 제외 · 마블폼 장 '+CFG.MARBLE_W+'×'+CFG.MARBLE_L));
+  } else {
+    merge(cellsOf(ceilPieces, 'sheets')).forEach(p=>add('천장 마블폼 45T', p.w, p.l, p.qty*2, '45T · 2겹 · 결 ' + (ceilAlongLong?'긴 변':'짧은 변') + ' · 마블폼 장 '+CFG.MARBLE_W+'×'+CFG.MARBLE_L));
+  }
   /* 천장 아트보드 — 천장 먼저 시공 기준: 내부에서 가로·세로 각 5㎜ 작게(BNB.GAP) 발주.
      600 폭 열 × 길이는 2400 넘으면 반씩 대칭 분할 (2475 → 1238 + 1237) */
   const artShort = Math.round(Math.min(clearW, clearD) - BNB.GAP);
@@ -2348,10 +2629,9 @@ function buildModel(inp){
       });
     });
   }
-  /* 프로젝트창 — 천장 개폐형 개구부 600×600 */
-  const projWin = inp.projectWin === 'in' ? 'in' : 'none';
-  if(projWin === 'in'){
-    add('문·개구부', 600, 600, 1, '프로젝트창 개구부 600×600 · 천장 개폐형 · 유리 5mm + 프레임');
+  /* 프로젝트창 — 천장 개폐형 개구부 (시스템에어컨 날개 아래 선확보) */
+  if(pj.on){
+    add('문·개구부', pj.wAlong, pj.wFlow, 1, '프로젝트창 개구부 '+pj.wAlong+'×'+pj.wFlow+' · 천장 개폐형 · 경첩 '+pj.hingeTxt+' · 바람 '+pj.windTxt+' · 유리 5mm + 프레임');
   }
   /* 외벽 알판 — 층고가 2400을 넘으면 길이(높이) 방향 분할 */
   merge2(extRows.filter(r=>r.w>40)).forEach(p=>{
@@ -2455,7 +2735,9 @@ function buildModel(inp){
   const mableOutSheets = Math.ceil(wallArea * 2 * 1.1 / MARBLE_M2);
   const mableInSheets  = dblArea ? Math.ceil(dblArea * (grade === 'double' ? 1 : 2) * 1.1 / MARBLE_M2) : 0;
   const mableWallSheets = mableOutSheets + mableInSheets;   // 합계(예전 호환)
-  const mableCeilSheets = Math.ceil((W*D/1e6) * 2 * 1.1 / MARBLE_M2);
+  /* 프로젝트창 자리(개구부)를 뺀 천장 마블폼 면적 */
+  const ceilNetArea = (W*D - (pj.on ? pj.w*pj.h : 0));
+  const mableCeilSheets = Math.ceil((ceilNetArea/1e6) * 2 * 1.1 / MARBLE_M2);
   const mableFloorSheets = Math.ceil((W*D/1e6) * 1.0 / MARBLE_M2);
   const artSheets = Math.ceil(artArea * 1.1 / (1.22*2.42));
   const plySheets = Math.max(1, Math.round(perimSpan / 8000)) * (CEIL_2PLY ? 2 : 1);   // 천장판 2,400 초과는 세움 띠 2겹
@@ -2470,7 +2752,8 @@ function buildModel(inp){
                       : ((lightMode === 'rail' ? railHeadN + '개' : '2구') + ' + 중앙등 1구');
   const lightBomNote = lightMode === 'rail_u'
     ? 'ㄱ자 코너 ' + railU.corners.length + ' · 스팟 ' + railU.heads + '개 · 400 이격 · 실내 ' + cen.area.toFixed(2) + '㎡ 중앙등 ' + (cen.type === 'round' ? '원형' : '사각')
-    : ((lightMode === 'rail' ? '스팟 ' + railHeadN + '개 · ' : '') + cenBomWhy + ' · ' + (inp.ledTemp === '6500' ? '주광색 6500K' : '주백색 4000K') + (projWin === 'in' ? ' · 프로젝트창 개폐형' : ''));
+    : ((lightMode === 'rail' ? '스팟 ' + railHeadN + '개 · ' : '') + cenBomWhy + ' · ' + (inp.ledTemp === '6500' ? '주광색 6500K' : '주백색 4000K') + (pj.on ? ' · 프로젝트창 ' + pj.wAlong + '×' + pj.wFlow : ''));
+  const lightBomNotePj = lightBomNote + (pj.on && pj.hasOverlap ? ' · ⚠ 프로젝트창과 겹침: ' + pj.overlaps.map(o=>o.short).join('·') : '');
   const bom = [
     {mat:'15T 합판 — 바닥 (2겹)', spec:'1220×2440', amount: n(floorArea*2), unit:'㎡', boards: stockCount(cutCells('바닥 15T (2겹 교차)')), note:'1층·2층 교차 재단 · 강화마루 위'},
     {mat:'PB 95T — 벽판 (액자틀 날개)', spec:'95T 적층', amount: n(wallArea), unit:'㎡', boards: stockCount(cutCells('벽판 95T PB')), note:'15T 원판 + 95T 날개 · 18T×5 기준'},
@@ -2487,7 +2770,8 @@ function buildModel(inp){
     {mat:'45T 몰딩', spec:'2.4m', amount: n((innerW+innerD)*2*2/1000), unit:'m', boards: null, note:'바닥+천장'},
     {mat:'시스템도어', spec: dw+'×'+dh, amount: doorCount+' 세트', unit:'', boards: null, note:'문 위판 '+dw+'×'+fillH+(doorCount>1? ' · 외벽·내벽 2짝':'')},
     {mat:'시창', spec: winW+'×'+winH, amount: winCount? winCount+' 개':'—', unit:'', boards: null, note: winCount? ('유리 5mm + 창틀 · '+(winDouble? '이중창 · 안·밖 돌출 · 샷시 2mm':(winBig?'좌우 대칭 · 샷시 2mm':'샷시 2mm'))):'미적용'},
-    {mat:'조명', spec: lightBomSpec, amount: lightBomAmt, unit:'', boards: null, note: lightBomNote}
+    pj.on && {mat:'프로젝트창 (시스템에어컨)', spec: pj.wAlong+'×'+pj.wFlow, amount:'1 세트', unit:'', boards: null, note:'천장 개폐형 · 경첩 '+pj.hingeTxt+' · 바람 '+pj.windTxt+' · 유리 5mm + 프레임'},
+    {mat:'조명', spec: lightBomSpec, amount: lightBomAmt, unit:'', boards: null, note: lightBomNotePj}
   ].filter(Boolean);
 
   /* 원판 600×2400 환산 총괄 */
@@ -2507,7 +2791,7 @@ function buildModel(inp){
     innerGroup: grade === 'double' ? '내벽 80T (공기층 30 · 60T 마블 1겹)' : '내벽 95T PB (2중)',
     notch, steps, allSegs, innerInfo, doorShifted: (sides.find(x=>x.k===doorSide)||{}).k ? doorShifted(sides.find(x=>x.k===doorSide)) : false, dPad, segs: allSegs,
     grade, gradeName: gradeDef.name, gradeSub: gradeDef.sub, doorCount, dblFaces, dblArea,
-    winSpec, winDef, winCount, winSide, winSideKey, winMoved, winDoorMoved, winTight, winDouble, projWin,
+    winSpec, winDef, winCount, winSide, winSideKey, winMoved, winDoorMoved, winTight, winDouble, projWin, pj, pjCeilMode,
     winPlaced, winCountCut, minWinSide: winSideMin, winSidePref: MIN_WIN_SIDE, winSideFloor: WIN_SIDE_FLOOR,
     winW, winH, winCols, winPositions, winSideObj, winRegion, winJoints,
     winFillL, winFillR, winCenterEff, winCenterMin, winCenterMax, needW,
@@ -4217,6 +4501,207 @@ function ceilSplitPanel(m, x, y, w, h){
   return s;
 }
 
+/* A-102 천장 마블폼 45T 2겹 — 프로젝트창(시스템에어컨) 자리를 먼저 비운 분할 (2026-12-21)
+   · 창 자리(기본 1200×600)를 비우고 남은 좌/우 자투리·앞/뒤 채움 구역을
+     기존 규칙(600 모듈 폭 열 + JOINT 띠 · 975 두 장 = 1,950 판)으로 재단
+   · 도면은 부스 기준(뒤=위 · 앞=아래) — 입력 도해와 같은 방향
+   · 바람 화살표·경첩 모서리·천장 조명(중앙등·COB·레일등) 겹침/회피 표시      */
+function ceilSplitPanelPj(m, x, y, w, h){
+  const PJ = m.pj;
+  if(!PJ || !PJ.on) return ceilSplitPanel(m, x, y, w, h);
+  const along = (m.ceil.axis === 'x');
+  const J = m.JOINT, JT = m.CEIL_2PLY ? '15T×2' : '15T';
+  const padL = 26, padR = 44, padT = 50, padB = 42;
+  const sc = Math.min((w-padL-padR)/m.W, (h-padT-padB)/m.D);
+  const ox = x + padL, oy = y + padT;
+  const pw = m.W*sc, ph = m.D*sc;
+  const X = v => ox + v*sc, Y = v => oy + v*sc;
+  const WARN2 = '#B4622A', BAND = '#D99A4E', SHEAM = '#9A7B4F';
+
+  let s = T(x+2, y+8, '천장 마블폼 45T 분할 · 프로젝트창 자리 선확보', {size:8.4, weight:800});
+  const zTxt = PJ.zones.map(z=> z.label.replace(' ','') + ' ' + Math.round(z.w) + '×' + Math.round(z.h)).join(' · ');
+  s += T(x+2, y+17, '창 ' + PJ.wAlong + '×' + PJ.wFlow + ' (' + PJ.windTxt.replace(' ','') + ' 바람) · 결 ' + (m.ceil.grainTxt||'') + ' · ' + zTxt, {size:5.4, fill:'#7B8389'});
+  const ovTxt = PJ.hasOverlap ? ('⚠ 조명 겹침 — ' + PJ.overlaps.map(o=>o.short).join('·')) : '✓ 조명 겹침 없음';
+  const frTxt = PJ.clamped ? (' · ⚠ 부스 밖 → 천장 안으로 맞춤') : (PJ.hitFrame ? (' · ⚠ 창이 벽체에 ' + PJ.frameAmt + '㎜ 걸침') : '');
+  s += T(x+2, y+26, '경첩 ' + PJ.hingeTxt + ' 모서리 · 바람 ' + PJ.windTxt + ' · ' + ovTxt + frTxt,
+    {size:5.4, fill:(PJ.hasOverlap || PJ.hitFrame) ? WARN2 : '#2E7D6E', weight:700});
+  s += R(x+2, y+32, 7, 4.4, {fill:BAND, stroke:'#8A5A20', sw:0.5});
+  s += T(x+12, y+36, '창 ' + PJ.wAlong + '×' + PJ.wFlow + ' 자리를 먼저 비우고 나머지 양옆·앞뒤 자투리 판을 600 모듈·975 장 규칙으로 재단 (창 안은 판 없음)', {size:5.1, fill:'#6B3E0E'});
+
+  /* 바탕 */
+  s += R(ox, oy, pw, ph, {fill:'url(#hCeil)', stroke:INK, sw:1.2});
+
+  /* 자투리 구역 판 — 마블폼 장(975) 재단선 + 규격 라벨 */
+  PJ.ceilPieces.forEach(st=>{
+    const rx = X(st.gx), ry = Y(st.gy), rw = st.gw*sc, rh = st.gh*sc;
+    s += R(rx, ry, rw, rh, {fill:'#FFFDF8', stroke:INK, sw:0.65, op:0.94});
+    let la = 0;
+    (st.sheets||[st.l]).forEach((len,k)=>{
+      if(k > 0){
+        if(along) s += L(rx + la*sc, ry, rx + la*sc, ry + rh, {stroke:SHEAM, sw:0.7});
+        else      s += L(rx, ry + la*sc, rx + rw, ry + la*sc, {stroke:SHEAM, sw:0.7});
+      }
+      la += len;
+    });
+    la = 0;
+    (st.sheets||[st.l]).forEach(len=>{
+      const cL = along ? len*sc : rw, cH = along ? rh : len*sc;
+      const cx = along ? rx + (la+len/2)*sc : rx + rw/2;
+      const cy = along ? ry + rh/2 : ry + (la+len/2)*sc;
+      const lbl = Math.round(st.w) + '×' + Math.round(len);
+      const fit = cellLabelFit(lbl, cL, cH, 5.2, 0);
+      if(cL >= 5 && cH >= 5){
+        if(fit.rot) s += `<g transform="rotate(-90 ${n(cx)} ${n(cy)})">${T(cx, cy + fit.size*0.3, lbl, {size:fit.size, anchor:'middle', mono:true, fill:'#3B4248'})}</g>`;
+        else s += T(cx, cy + fit.size*0.3, lbl, {size:fit.size, anchor:'middle', mono:true, fill:'#3B4248'});
+      }
+      la += len;
+    });
+  });
+
+  /* 15T 합판 세움 띠 */
+  PJ.bands.forEach(b=>{
+    let rx = X(b.gx), ry = Y(b.gy), rw = b.gw*sc, rh = b.gh*sc;
+    if(b.gw < b.gh){ const rw2 = Math.max(rw, 2.8); rx -= (rw2-rw)/2; rw = rw2; }
+    else { const rh2 = Math.max(rh, 2.8); ry -= (rh2-rh)/2; rh = rh2; }
+    s += R(rx, ry, rw, rh, {fill:BAND, stroke:'#8A5A20', sw:0.4, op:0.97});
+  });
+
+  /* 프로젝트창 자리 — 창 안은 판 없음 */
+  const hx = X(PJ.x0), hy = Y(PJ.y0), hw = PJ.w*sc, hh = PJ.h*sc;
+  s += R(hx, hy, hw, hh, {fill:'#EAF5F2', stroke:ACC, sw:1.3});
+  s += L(hx, hy, hx+hw, hy+hh, {stroke:'#8FD0C4', sw:0.5, dash:'2.4 2'});
+  s += L(hx+hw, hy, hx, hy+hh, {stroke:'#8FD0C4', sw:0.5, dash:'2.4 2'});
+  const cxh = hx+hw/2, cyh = hy+hh/2;
+  const W2 = PJ.wind;
+  const ux = W2==='right'?1:(W2==='left'?-1:0), uy = W2==='front'?1:(W2==='back'?-1:0);
+  const halfS = (W2==='front'||W2==='back') ? hh/2 : hw/2;
+  const ax0 = cxh - ux*halfS*0.70, ay0 = cyh - uy*halfS*0.70, ax1 = cxh + ux*halfS*0.70, ay1 = cyh + uy*halfS*0.70;
+  s += L(ax0, ay0, ax1, ay1, {stroke:ACC, sw:1.0});
+  { const ah = Math.min(5.2, Math.max(2.6, halfS*0.28)), aw = ah*0.6;
+    s += P(`M ${n(ax1)} ${n(ay1)} L ${n(ax1-ux*ah-uy*aw)} ${n(ay1-uy*ah+ux*aw)} L ${n(ax1-ux*ah+uy*aw)} ${n(ay1-uy*ah-ux*aw)} Z`, {fill:ACC, stroke:'none'}); }
+  /* 경첩 — 바람 가는 쪽 모서리 */
+  if(W2==='front') s += L(hx, hy+hh, hx+hw, hy+hh, {stroke:WARN2, sw:2.4});
+  else if(W2==='back') s += L(hx, hy, hx+hw, hy, {stroke:WARN2, sw:2.4});
+  else if(W2==='left') s += L(hx, hy, hx, hy+hh, {stroke:WARN2, sw:2.4});
+  else s += L(hx+hw, hy, hx+hw, hy+hh, {stroke:WARN2, sw:2.4});
+  /* 창 라벨 */
+  const winLbl = '프로젝트창 ' + PJ.wAlong + '×' + PJ.wFlow;
+  const wlblSize = (hw >= tagWidth(winLbl, 6.0) && hh >= 24) ? 6.0 : 4.8;
+  s += T(hx + 4, hy + 4 + wlblSize*1.15, winLbl, {size:wlblSize, weight:800, fill:'#1F564C', halo: 2.2});
+  /* 경첩 태그 */
+  const hgLbl = '경첩(열림)';
+  if(W2==='front') s += tag(cxh, hy+hh-6, hgLbl, {size:4.4, fill:'#8A3A14', bg:'#FFF1E6', bgop:0.96, weight:800, stroke:'#E0A98A', sw:0.35});
+  else if(W2==='back') s += tag(cxh, hy+6, hgLbl, {size:4.4, fill:'#8A3A14', bg:'#FFF1E6', bgop:0.96, weight:800, stroke:'#E0A98A', sw:0.35});
+  else if(W2==='left') s += tag(hx+6, cyh, hgLbl, {size:4.4, fill:'#8A3A14', bg:'#FFF1E6', bgop:0.96, weight:800, stroke:'#E0A98A', sw:0.35});
+  else s += tag(hx+hw-6, cyh, hgLbl, {size:4.4, fill:'#8A3A14', bg:'#FFF1E6', bgop:0.96, weight:800, stroke:'#E0A98A', sw:0.35});
+
+  /* 천장 조명 위치를 옅게 겹쳐 — 겹치면 주황 경고 + 회피 화살표 */
+  PJ.lights.forEach(L=>{
+    const ovl = PJ.overlaps.find(o=> o.id === L.id);
+    const col = ovl ? '#C0392B' : '#8A939A';
+    if(L.kind === 'circle'){
+      s += C(X(L.cx + m.finLeft), Y(L.cy + m.finBack), Math.max(2.2, L.r*sc),
+        {fill:'none', stroke:col, sw: ovl ? 1.15 : 0.7, dash: ovl ? '2.6 1.8' : '2 1.7'});
+    } else {
+      const rx = X(L.x0 + m.finLeft), ry = Y(L.y0 + m.finBack);
+      const rw = Math.max(1.6, (L.x1-L.x0)*sc), rh = Math.max(1.6, (L.y1-L.y0)*sc);
+      s += R(rx, ry, rw, rh, {fill:'none', stroke:col, sw: ovl ? 1.15 : 0.7, dash: ovl ? '2.6 1.8' : '2 1.7'});
+    }
+  });
+  PJ.overlaps.forEach(o=>{
+    const lx = X(o.lx + m.finLeft), ly = Y(o.ly + m.finBack);
+    s += tag(lx, ly, '⚠ ' + o.short, {size:4.2, fill:'#8A1F12', bg:'#FFF1E6', bgop:0.96, weight:800, stroke:'#E0A98A', sw:0.35});
+    if(o.avoid){
+      const tx = X(o.avoid.nx + m.finLeft), ty = Y(o.avoid.ny + m.finBack);
+      s += L(lx, ly, tx, ty, {stroke:'#C0392B', sw:0.9, dash:'2 1.5'});
+      const ang = Math.atan2(ty-ly, tx-lx), hh2 = 3.2;
+      s += L(tx, ty, tx-hh2*Math.cos(ang-0.42), ty-hh2*Math.sin(ang-0.42), {stroke:'#C0392B', sw:0.9});
+      s += L(tx, ty, tx-hh2*Math.cos(ang+0.42), ty-hh2*Math.sin(ang+0.42), {stroke:'#C0392B', sw:0.9});
+      s += tag(tx, ty, '회피 ' + (o.avoid.dx ? (o.avoid.dx<0?'좌 ':'우 ') + Math.abs(o.avoid.dx) : (o.avoid.dy<0?'뒤 ':'앞 ') + Math.abs(o.avoid.dy)), {size:4.0, fill:'#8A1F12', bg:'#FFF6EF', bgop:0.96, weight:800, stroke:'#E0A98A', sw:0.35});
+    }
+  });
+
+  /* 치수선 — 양옆·앞뒤 자투리 폭 + 전체 */
+  const xSegs = [[0, PJ.x0], [PJ.x0, PJ.x1], [PJ.x1, m.W]];
+  xSegs.forEach(([a,b])=>{
+    if(b - a < 25) return;
+    s += dimH(X(a), X(b), oy+ph+12, String(Math.round(b-a)), {size:5.4, ext1:oy+ph});
+  });
+  s += dimH(ox, ox+pw, oy+ph+24, String(Math.round(m.W)), {size:6.0, ext1:oy+ph});
+  const ySegs = [[0, PJ.y0], [PJ.y0, PJ.y1], [PJ.y1, m.D]];
+  ySegs.forEach(([a,b])=>{
+    if(b - a < 25) return;
+    s += dimV(Y(a), Y(b), ox-11, String(Math.round(b-a)), {size:5.4, labelX: ox-11});
+  });
+  s += dimV(oy, oy+ph, ox+pw+15, String(Math.round(m.D)), {size:6.0, ext1:ox+pw, labelX: ox+pw+15});
+  return s;
+}
+
+/* A-102 천장 마감 평면용 프로젝트창 표시(내부 좌표) — 바람 화살표·경첩·라벨
+   compact=true 이면 작은 천장 마감 평면용 — 경첩 글자 태그를 줄이고 라벨을 위쪽으로 */
+function pjWindowPlanMark(m, ox, oy, sc, compact){
+  const PJ = m.pj;
+  if(!PJ || !PJ.on) return '';
+  const px = ox + PJ.ix0*sc, py = oy + PJ.iy0*sc, pw = PJ.w*sc, ph = PJ.h*sc;
+  let s = '';
+  s += R(px, py, pw, ph, {fill:'#EAF5F2', stroke:ACC, sw:0.95, dash:'3 2'});
+  s += L(px, py, px+pw, py+ph, {stroke:'#7FC2B5', sw:0.45, dash:'2 2'});
+  s += L(px+pw, py, px, py+ph, {stroke:'#7FC2B5', sw:0.45, dash:'2 2'});
+  const cx = px + pw/2, cy = py + ph/2;
+  const W2 = PJ.wind;
+  const ux = W2==='right'?1:(W2==='left'?-1:0), uy = W2==='front'?1:(W2==='back'?-1:0);
+  const half = (W2==='front'||W2==='back') ? ph/2 : pw/2;
+  const a0x = cx - ux*half*0.78, a0y = cy - uy*half*0.78, a1x = cx + ux*half*0.78, a1y = cy + uy*half*0.78;
+  s += L(a0x, a0y, a1x, a1y, {stroke:ACC, sw:0.85, dash:'2.4 1.6'});
+  const ah = Math.min(3.4, Math.max(2.0, half*0.32)), aw = ah*0.62;
+  s += P(`M ${n(a1x)} ${n(a1y)} L ${n(a1x-ux*ah-uy*aw)} ${n(a1y-uy*ah+ux*aw)} L ${n(a1x-ux*ah+uy*aw)} ${n(a1y-uy*ah-ux*aw)} Z`, {fill:ACC, stroke:'none'});
+  /* 경첩 — 바람 가는 쪽 모서리 */
+  if(W2==='front') s += L(px, py+ph, px+pw, py+ph, {stroke:WARN, sw:1.8});
+  else if(W2==='back') s += L(px, py, px+pw, py, {stroke:WARN, sw:1.8});
+  else if(W2==='left') s += L(px, py, px, py+ph, {stroke:WARN, sw:1.8});
+  else s += L(px+pw, py, px+pw, py+ph, {stroke:WARN, sw:1.8});
+  /* 창 라벨 — 작은 평면에서는 창 왼쪽 위에 작게 */
+  const lbl = (compact ? '창 ' : '프로젝트창 ') + PJ.wAlong + '×' + PJ.wFlow;
+  if(compact){
+    if(pw > 30 && ph > 12) s += T(px + 2.5, py + 7.5, lbl, {size:4.0, weight:800, fill:'#1F564C', halo: 1.8});
+  } else if(pw >= tagWidth(lbl, 4.2)+2 && ph >= 10){
+    s += tag(px+pw/2, py+ph/2, lbl, {size:4.2, fill:ACC, weight:800, bg:'#fff', bgop:0.9});
+  } else {
+    s += tag(px+pw+3, py+ph/2, '프로젝트창', {size:4.2, fill:ACC, weight:800, bg:'#fff', bgop:0.9});
+  }
+  /* 경첩 태그 — 작은 평면은 오른쪽 값 목록의 '경첩' 줄로 대신 */
+  if(!compact){
+    if(W2==='front') s += tag(cx, py+ph+4, '경첩', {size:4.0, fill:'#8A3A14', weight:800, bg:'#FFF1E6', bgop:0.95});
+    else if(W2==='back') s += tag(cx, py-4, '경첩', {size:4.0, fill:'#8A3A14', weight:800, bg:'#FFF1E6', bgop:0.95});
+    else if(W2==='left') s += tag(px-6, cy, '경첩', {size:4.0, fill:'#8A3A14', weight:800, bg:'#FFF1E6', bgop:0.95});
+    else s += tag(px+pw+6, cy, '경첩', {size:4.0, fill:'#8A3A14', weight:800, bg:'#FFF1E6', bgop:0.95});
+  }
+  return s;
+}
+
+/* A-102 천장 마감 평면 — 조명·프로젝트창 겹침 경고 + 회피 화살표 */
+function pjOverlapPlanMark(m, ox, oy, sc){
+  const PJ = m.pj;
+  if(!PJ || !PJ.on || !PJ.hasOverlap) return '';
+  const X = v => ox + v*sc, Y = v => oy + v*sc;
+  let s = '';
+  PJ.overlaps.forEach(o=>{
+    const bx = X(o.bbox.x0), by = Y(o.bbox.y0), bw = (o.bbox.x1-o.bbox.x0)*sc, bh = (o.bbox.y1-o.bbox.y0)*sc;
+    s += R(bx, by, Math.max(2,bw), Math.max(2,bh), {fill:'#C0392B', op:0.18, stroke:'#C0392B', sw:0.8, dash:'2 1.5'});
+    if(o.avoid){
+      const x0 = X(o.lx), y0 = Y(o.ly), x1 = X(o.avoid.nx), y1 = Y(o.avoid.ny);
+      s += L(x0, y0, x1, y1, {stroke:'#C0392B', sw:0.85, dash:'2.2 1.6'});
+      const ang = Math.atan2(y1-y0, x1-x0), hh = 3.0;
+      s += L(x1, y1, x1-hh*Math.cos(ang-0.42), y1-hh*Math.sin(ang-0.42), {stroke:'#C0392B', sw:0.85});
+      s += L(x1, y1, x1-hh*Math.cos(ang+0.42), y1-hh*Math.sin(ang+0.42), {stroke:'#C0392B', sw:0.85});
+    }
+    const tx = X((o.bbox.x0+o.bbox.x1)/2), ty = Y(o.bbox.y0) - 4.5;
+    s += tag(tx, ty, '⚠ ' + o.short.replace(/\s+/g,''),
+      {size:4.0, fill:'#8A1F12', bg:'#FFF1E6', bgop:0.96, weight:800, stroke:'#E0A98A', sw:0.35});
+  });
+  return s;
+}
+
 /* A-102 부속 — 천장 마감 평면 : 라인타공 1면 · COB 매립등 2구 타공 위치
    내부 유효 길이를 3등분한 1/3·2/3 지점에 2구를 두고, 면 시작에서의 거리로
    치수선(593 · 594 · 593)을 건다. 2000 부스 → 1780 ÷ 3 = 593 ㎜ 간격.      */
@@ -4266,16 +4751,8 @@ function cobCeilPanel(m, x, y, w, h){
   }[f];
   s += tag(tagPos[0], tagPos[1], '라인타공', {size:5.6, fill:ACC, weight:800, rot:tagPos[2], bg:'#fff', bgop:0.92});
 
-  /* 천장 프로젝트창(개폐형) — 앞면·좌측 안쪽 모서리에서 40㎜ 띄운 600×600 */
-  if(m.projWin === 'in'){
-    const ins = 40*sc;
-    const side = Math.min(600, m.clearW, m.clearD)*sc;
-    const px = ox + ins, py = oy + ih - ins - side;
-    s += R(px, py, side, side, {fill:'#F3F8F6', stroke:ACC, sw:0.9, dash:'3 2'});
-    s += L(px, py, px+side, py+side, {stroke:ACC, sw:0.5, dash:'2 2'});
-    s += L(px+side, py, px, py+side, {stroke:ACC, sw:0.5, dash:'2 2'});
-    s += tag(px + side + 3, py + side/2, '프로젝트창 600', {size:5.2, fill:ACC, weight:800, bg:'#fff', bgop:0.9});
-  }
+  /* 천장 프로젝트창(시스템에어컨 날개 아래) — 방 뒷벽·옆벽 실측 위치에 선확보한 창 */
+  if(m.pj && m.pj.on) s += pjWindowPlanMark(m, ox, oy, sc, true);
 
   /* 면 시작(좌·상)에서 t ㎜, 벽 안쪽면에서 안쪽으로 inn ㎜ */
   const pt = (tmm, inn) => {
@@ -4387,6 +4864,9 @@ function cobCeilPanel(m, x, y, w, h){
   }
   }
 
+  /* 프로젝트창–조명 겹침 경고 + 회피 화살표 */
+  if(m.pj && m.pj.on) s += pjOverlapPlanMark(m, ox, oy, sc);
+
   /* 오른쪽 값 목록 */
   const tx0 = x + Math.min(160, w*0.45) + 6, tx1 = x + w - 10;
   const rows = m.lightMode==='rail' ? [
@@ -4407,11 +4887,17 @@ function cobCeilPanel(m, x, y, w, h){
     ['중앙등 ' + (m.cen.type==='round'? '원형' : cenShort(m.cen)), '내부 ' + ctw + ' / ' + ctd + ' ㎜'],
     ['관통', m.field.wallLayers > 1 ? ((m.wallCfg && m.wallCfg.gap) ? '9T 아트보드 + 내벽 80 + 공기층 30 + 외벽 110' : '9T 아트보드 + 내벽 110 + 외벽 110') : '9T 아트보드 + 45T 마블폼 ×2']
   ];
+  if(m.pj && m.pj.on){
+    const hShort = m.pj.hingeTxt.replace(/\(.*\)/,'').replace(' 모서리','').replace('쪽','');
+    rows.push(['프로젝트창', m.pj.wAlong + '×' + m.pj.wFlow + ' · 경첩 ' + hShort]);
+    if(m.pj.hasOverlap) rows.push(['⚠ 겹침', m.pj.overlaps.map(o=> o.short.replace(/\s+/g,'') + ' ' + (o.avoid ? (o.avoid.dx ? (o.avoid.dx<0?'좌':'우') + Math.abs(o.avoid.dx) : (o.avoid.dy<0?'뒤':'앞') + Math.abs(o.avoid.dy)) : o.depth + '㎜')).join(' · ')]);
+  }
+  const rowStep = (m.pj && m.pj.on) ? 9.6 : 11.4;
   let ry = y + 36;
   rows.forEach(r=>{
     s += T(tx0, ry, r[0], {size:5.8, fill:SOFT, weight:700});
-    s += T(tx1, ry, r[1], {size:6.2, fill:'#2E353B', weight:700, anchor:'end', mono:true});
-    ry += 11.4;
+    s += T(tx1, ry, r[1], {size:(m.pj && m.pj.on && r[0].indexOf('⚠')===0) ? 5.3 : 6.2, fill:'#2E353B', weight:700, anchor:'end', mono:true});
+    ry += rowStep;
   });
   s += T(tx0, ry+4, m.lightMode==='rail'? '내부 길이 가운데 정렬 · 양쪽 여백 = 전선 시작점' : (m.cobMoved? '2구를 천장판 한 판 안에 모음 · 판 기준 1/3 · 2/3' : '면 1/3 · 2/3 지점에 2구를 나란히'), {size:5.6, fill:'#8A939A'});
   return s;
@@ -4435,6 +4921,11 @@ function railUCeilPanel(m, x, y, w, h){
     ['ㄱ자 코너', U.corners.length + '개'],
     ['중앙등 ' + (m.cen.type==='round'? '원형' : cenShort(m.cen)), fmt(Math.round(m.clearW/2)) + ' / ' + fmt(Math.round(m.clearD/2)) + ' ㎜']
   ];
+  if(m.pj && m.pj.on){
+    const hShort = m.pj.hingeTxt.replace(/\(.*\)/,'').replace(' 모서리','').replace('쪽','');
+    rows.push(['프로젝트창', m.pj.wAlong + '×' + m.pj.wFlow + ' · 경첩 ' + hShort]);
+    if(m.pj.hasOverlap) rows.push(['⚠ 겹침', m.pj.overlaps.map(o=> o.short.replace(/\s+/g,'') + ' ' + (o.avoid ? (o.avoid.dx ? (o.avoid.dx<0?'좌':'우') + Math.abs(o.avoid.dx) : (o.avoid.dy<0?'뒤':'앞') + Math.abs(o.avoid.dy)) : o.depth + '㎜')).join(' · ')]);
+  }
   const rowH = 9.6, rowsPerCol = Math.ceil(rows.length/2);
   const listH = 6 + rowsPerCol*rowH;
   const dx0 = x + 14, dx1 = x + w - 10, dy0 = y + 34, dy1 = y + h - listH - 12;
@@ -4469,13 +4960,8 @@ function railUCeilPanel(m, x, y, w, h){
              :               {x:ox+iw, y:b0, w:bw, h:b1-b0};
     s += R(bb.x, bb.y, Math.max(2, bb.w), Math.max(2, bb.h), {fill:'#FFFDF7', stroke:'#8A4210', sw:0.8});
   }
-  /* 천장 프로젝트창 */
-  if(m.projWin === 'in'){
-    const side = Math.min(600, m.clearW, m.clearD)*sc;
-    const px = ox + 40*sc, py = oy + ih - 40*sc - side;
-    s += R(px, py, side, side, {fill:'#F3F8F6', stroke:ACC, sw:0.8, dash:'3 2'});
-    s += tag(px + side/2, py + side/2, '프로젝트창', {size:4.2, fill:ACC, weight:800, bg:'#fff', bgop:0.9});
-  }
+  /* 천장 프로젝트창(시스템에어컨 날개 아래) */
+  if(m.pj && m.pj.on) s += pjWindowPlanMark(m, ox, oy, sc, true);
 
   /* 레일 3줄 */
   U.runs.forEach(r=>{
@@ -4556,6 +5042,9 @@ function railUCeilPanel(m, x, y, w, h){
     s += cenSym(cx, cy, rc, m.cen, {sw:0.95, gap:0.8, len:2.1, tickSw:0.6});
     s += T(cx, cy - rc - 3.8, '중앙등 ' + (m.cen.type==='round'? '' : cenShort(m.cen)), {size:4.6, weight:800, fill:ACC, anchor:'middle'});
   }
+
+  /* 프로젝트창–조명 겹침 경고 + 회피 화살표 */
+  if(m.pj && m.pj.on) s += pjOverlapPlanMark(m, ox, oy, sc);
 
   /* 값 목록 — 아래 두 열 */
   const ly0 = y + h - listH - 2;
@@ -4725,8 +5214,9 @@ function sheetFloorCeil(m){
   s += breakdown(m.W, m.D, m.floor.l1, 'v', {x:xL, y:ROW1_Y, w:boxW, h:ROW1_H, title:'바닥 1층 (하판)', sub:'세로 결 · 폭 '+m.MOD+' 모듈 · 길이 '+m.D, hatch:'#fff'});
   s += breakdown(m.W, m.D, m.floor.l2, 'h', {x:xR, y:ROW1_Y, w:boxW, h:ROW1_H, title:'바닥 2층 (상판)', sub:'가로 결 · 1층과 교차 · 길이 '+m.W, hatch:'#FBF8F2'});
 
-  /* 천장 — 600 폭 열 · 마블폼 장 975 두 장 = 1,950 판 + 자투리 */
-  s += ceilSplitPanel(m, xL, ROW2_Y, boxW, CEIL_H);
+  /* 천장 — 600 폭 열 · 마블폼 장 975 두 장 = 1,950 판 + 자투리
+     프로젝트창(시스템에어컨) 옵션이 켜지면 창 자리를 먼저 비운 분할을 그린다 */
+  s += (m.pj && m.pj.on) ? ceilSplitPanelPj(m, xL, ROW2_Y, boxW, CEIL_H) : ceilSplitPanel(m, xL, ROW2_Y, boxW, CEIL_H);
   }
 
   /* 요약 표 (분할 수량) */
@@ -4740,16 +5230,18 @@ function sheetFloorCeil(m){
   rows.push({type:'group', label:'천장 마블폼 45T · 15T 띠'});
   m.cut.filter(c=>c.group==='천장 마블폼 45T').forEach(p=>rows.push({cells:['45T×2', p.w+'×'+p.l, p.qty+' 장', p.note.indexOf('긴 변')>=0? '긴 변 결':'짧은 변 결']}));
   /* 15T 세움 띠 수량 — 판 이음마다 (규격 띠 폭 × 길이 · 1겹/2겹) */
-  merge((m.ceilBands||[]).map(b=>({w:b.w, l:b.l}))).forEach(b=>{
-    const plies = (m.ceilBands.find(x=>x.w===b.w && x.l===b.l)||{}).plies || (m.CEIL_2PLY?2:1);
+  const bandSrc = (m.pjCeilMode && m.pj.bands) ? m.pj.bands : (m.ceilBands||[]);
+  merge(bandSrc.map(b=>({w:b.w, l:b.l}))).forEach(b=>{
+    const plies = (bandSrc.find(x=>x.w===b.w && x.l===b.l)||{}).plies || (m.CEIL_2PLY?2:1);
     rows.push({band:true, cells:['15T'+(plies>1?'×2':''), b.w+'×'+b.l, b.qty+' 장',
       (plies>1? '2겹(30)':'1겹(15)')+' · 600 열 이음'+(b.l>2400? ' · 원판 이음':'')]});
   });
 
   const tRows = rows.length;
+  const tRowH = (m.pjCeilMode || (m.pj && m.pj.on)) ? (tRows>26? 9.2 : (tRows>20? 10.6 : 12.0)) : (tRows>20? 11.2 : 12.6);
   const t = svgTable(xR, ROW2_Y, boxW, [
       {label:'부위', w:1.0},{label:'규격 (㎜)', w:1.45},{label:'수량', w:.7},{label:'비고', w:1.15}
-    ], rows, {rowH: tRows>20? 11.2 : 12.6, fs:6.4});
+    ], rows, {rowH: tRowH, fs:6.4});
   s += t.svg;
   const tblBottom = ROW2_Y + t.height;
 
@@ -4766,22 +5258,51 @@ function sheetFloorCeil(m){
   if(multiFloor.length) calc.push('· 원판 600×2400 — 바닥·알판 2400 초과 '+splitModeName(m.lenSplit)+' : '+multiFloor.map(o=>o.label+' '+o.length+' → '+o.lens.join(' + ')).join(' / '));
   calc.push('· 바닥 1층 : 가로 '+m.W+' ÷ 600 → '+m.floor.l1.map(p=>p.w).join(' + ')+'  (길이 '+m.D+' 재단)');
   calc.push('· 바닥 2층 : 세로 '+m.D+' ÷ 600 → '+m.floor.l2.map(p=>p.w).join(' + ')+'  (길이 '+m.W+' 재단) — 1층과 90° 교차');
-  calc.push(m.ceil.cols
-    ? '· 천장 마블폼 45T : 폭 '+m.ceil.span+' → '+m.ceil.cols.map(c=>Math.round(c.w)).join(' + ')
-      +' + 이음 띠 '+m.JOINT+'×'+m.ceil.cols.filter(c=>c.bandAfter).length
-      +' = '+m.ceil.span+' (판 폭 합 + 띠 두께 합 = 외경) · 길이 '+m.ceil.len+' 재단'
-    : '· 천장 마블폼 45T : 폭 '+m.ceil.span+' ÷ 600 → '+m.ceil.pieces.map(p=>p.w).join(' + ')+'  (길이 '+m.ceil.len+' 재단)');
-  calc.push(m.ceilLens.length>1
-    ? '· 천장 '+m.ceil.len+' → '+m.ceilLens.join(' + ')+'  — 마블폼 장 975 두 장(1,950)을 한 판으로 깔고 나머지는 자투리 판'
-    : '· 천장 '+m.ceil.len+' (1,950 이하 — 판 분할 없음) · 마블폼 장 재단 '+splitMarbleLen(m.ceil.len).join(' + ')+' · 600 폭 열 '+m.ceil.pieces.length+'개');
-  calc.push('· 천장 마블폼 45T 2겹 — 실제 장 규격 575×975 기준 : '+m.ceil.len+' → '+splitMarbleLen(m.ceil.len).join(' + ')
-    +' (장 '+splitMarbleLen(m.ceil.len).length+'장 × 2겹 = '+splitMarbleLen(m.ceil.len).length*2+'장/열) · 975 이음 '+Math.max(0,splitMarbleLen(m.ceil.len).length-1)+'곳');
-  calc.push('· 천장 판 이음은 1,950(975×2) 고정 — 매립등 2구는 한 판 안에 떨어지게 배치'+(m.cobMoved? ' (타공점 '+(m.cobMoved==='length'?'길이':'폭')+' 방향 보정)':' (3등분 그대로)'));
-  { const bnd = merge((m.ceilBands||[]).map(b=>({w:b.w, l:b.l})));
+  if(m.pj && m.pj.on){
+    const P = m.pj;
+    calc.push('· 프로젝트창 : ' + P.wAlong + '×' + P.wFlow + ' (창 가로×바람길) · 바람 ' + P.windTxt + ' → 경첩 ' + P.hingeTxt + ' 모서리');
+    calc.push('· 방 실측 → 부스 좌표 : 뒷벽 ' + fmt(P.backD) + ' − 이격 ' + P.gap + ' = ' + fmt(P.cyBooth) + ' · '
+      + (P.sideRef==='left' ? '왼쪽 벽 ' + fmt(P.sideD) : '오른쪽 벽 ' + fmt(P.sideD) + ' (방 가로 ' + fmt(P.roomW) + ' → 왼쪽 벽 ' + fmt(P.leftFromRoom) + ')')
+      + ' − 이격 ' + P.gap + ' = ' + fmt(P.cxBooth) + ' ㎜ (부스 외경 기준 창 중심)');
+    calc.push('· 부스 천장 창 자리 : 왼쪽 ' + fmt(P.x0) + '~' + fmt(P.x1) + ' · 뒤쪽 ' + fmt(P.y0) + '~' + fmt(P.y1) + ' ㎜ (창 ' + P.w + '×' + P.h + ')');
+    calc.push('· 창 자리 먼저 비운 자투리 : ' + P.zones.map(z=> z.label + ' ' + Math.round(z.w) + '×' + Math.round(z.h)).join(' · '));
+    if(m.pjCeilMode){
+      P.zones.forEach(z=>{
+        const ps = P.ceilPieces.filter(p=> p.zone === z.key);
+        const ws = [...new Set(ps.map(p=>p.w))];
+        const ls = [...new Set(ps.map(p=>p.l))];
+        const sh = [...new Set(ps.flatMap(p=>p.sheets))];
+        calc.push('   - ' + z.label + ' ' + Math.round(z.w) + '×' + Math.round(z.h) + ' → 폭 ' + ws.join('+') + ' · 길이 ' + ls.join('+') + ' (975 장 재단 ' + sh.join('+') + ')');
+      });
+      const bndPj = merge((m.pj.bands||[]).map(b=>({w:b.w, l:b.l})));
+      if(bndPj.length) calc.push('· 천장 15T 세움 띠(창 자리 제외) : 이음 ' + m.pj.bands.length + '줄 → '
+        + bndPj.map(b=>b.w+'×'+b.l+' '+b.qty+'장').join(' · ')
+        + (m.CEIL_2PLY? ' (2,400 초과 15T×2겹 · 이음매 30)':' (2,400 이하 15T 1겹 · 이음매 15)'));
+    } else {
+      calc.push('· ⚠ 코너 기둥(따내기)과 함께 켜짐 — 천장 판 분할은 기존 코너 분할 유지(자투리 재산은 현장 확인). 창 자리·경첩·조명 겹침은 천장 마감 평면에 표시.');
+    }
+    if(P.clamped) calc.push('· ⚠ 입력 거리로는 창이 부스 밖으로 나가 천장 안으로 맞췄습니다 — 방 뒷벽·옆벽 거리와 창 크기를 확인하세요');
+    if(P.hitFrame) calc.push('· ⚠ 창이 천장 내부 유효면 밖(벽체 쪽)으로 ' + P.frameAmt + ' ㎜ 걸침 — 방 거리나 창 크기를 조정하세요');
+    if(P.hasOverlap) calc.push('· ⚠ 프로젝트창과 조명 겹침 : ' + P.overlaps.map(o=> o.label + ' ' + o.depth + ' ㎜ 겹침' + (o.avoid ? ' → ' + o.avoid.txt : ' (천장 안 이동 불가 — 창·조명 재검토)')).join(' / '));
+    else calc.push('· 프로젝트창 ↔ 천장 조명(' + P.lightTxt + '·중앙등) 겹침 없음');
+  } else {
+    calc.push(m.ceil.cols
+      ? '· 천장 마블폼 45T : 폭 '+m.ceil.span+' → '+m.ceil.cols.map(c=>Math.round(c.w)).join(' + ')
+        +' + 이음 띠 '+m.JOINT+'×'+m.ceil.cols.filter(c=>c.bandAfter).length
+        +' = '+m.ceil.span+' (판 폭 합 + 띠 두께 합 = 외경) · 길이 '+m.ceil.len+' 재단'
+      : '· 천장 마블폼 45T : 폭 '+m.ceil.span+' ÷ 600 → '+m.ceil.pieces.map(p=>p.w).join(' + ')+'  (길이 '+m.ceil.len+' 재단)');
+    calc.push(m.ceilLens.length>1
+      ? '· 천장 '+m.ceil.len+' → '+m.ceilLens.join(' + ')+'  — 마블폼 장 975 두 장(1,950)을 한 판으로 깔고 나머지는 자투리 판'
+      : '· 천장 '+m.ceil.len+' (1,950 이하 — 판 분할 없음) · 마블폼 장 재단 '+splitMarbleLen(m.ceil.len).join(' + ')+' · 600 폭 열 '+m.ceil.pieces.length+'개');
+    calc.push('· 천장 마블폼 45T 2겹 — 실제 장 규격 575×975 기준 : '+m.ceil.len+' → '+splitMarbleLen(m.ceil.len).join(' + ')
+      +' (장 '+splitMarbleLen(m.ceil.len).length+'장 × 2겹 = '+splitMarbleLen(m.ceil.len).length*2+'장/열) · 975 이음 '+Math.max(0,splitMarbleLen(m.ceil.len).length-1)+'곳');
+    calc.push('· 천장 판 이음은 1,950(975×2) 고정 — 매립등 2구는 한 판 안에 떨어지게 배치'+(m.cobMoved? ' (타공점 '+(m.cobMoved==='length'?'길이':'폭')+' 방향 보정)':' (3등분 그대로)'));
+    const bnd = merge((m.ceilBands||[]).map(b=>({w:b.w, l:b.l})));
     const nJoint = new Set((m.ceilBands||[]).map(b=>b.at)).size;   // 띠 한 줄이 기둥 자리에서 끊겨도 이음은 한 곳
     if(bnd.length) calc.push('· 천장 15T 세움 띠 : 600 열 이음 '+nJoint+'곳 → '
       + bnd.map(b=>b.w+'×'+b.l+' '+b.qty+'장').join(' · ')
-      + (m.CEIL_2PLY? ' (2,400 초과 15T×2겹 · 이음매 30)':' (2,400 이하 15T 1겹 · 이음매 15)')); }
+      + (m.CEIL_2PLY? ' (2,400 초과 15T×2겹 · 이음매 30)':' (2,400 이하 15T 1겹 · 이음매 15)'));
+  }
   calc.push('· 자투리 판 폭이 30㎜ 미만이면 600 판 한 장을 줄여 그 판에 합쳐 재단');
   calc.push('· 시공 순서 : 바닥 1층 깔기 → 2층 교차 → 벽체 → 천장 마블폼 45T');
   /* 도면 아래 띠에서 뺀 검산식 — 인쇄물에는 나가지 않고 여기에만 남긴다 */
@@ -5369,7 +5890,7 @@ function sheetBom(m){
   s += pageNo('A-104B',sheetSeq('bom'),PAGE_TOTAL);
 
   /* ---------- 머리 한 줄 요약 ---------- */
-  s += T(M+10, M+88, '등급 '+m.gradeName+' ('+m.gradeSub+') · 아트보드 '+(m.inp.bbColor||'연베이지')+' · 라인타공 '+(m.inp.slatColor||'내추럴 오크')+'('+m.sideName[m.lineFace]+') · 마루 '+(m.inp.floorColor||'멜로우 오크')+' · 중앙등 '+cenLabel(m.cen)+' '+(m.inp.ledTemp==='6500'? '주광색 6500K':'주백색 4000K')+' · 시창 '+winLabel(m)+' · 프로젝트창 '+(m.projWin==='in'? '개폐형 포함':'없음'),
+  s += T(M+10, M+88, '등급 '+m.gradeName+' ('+m.gradeSub+') · 아트보드 '+(m.inp.bbColor||'연베이지')+' · 라인타공 '+(m.inp.slatColor||'내추럴 오크')+'('+m.sideName[m.lineFace]+') · 마루 '+(m.inp.floorColor||'멜로우 오크')+' · 중앙등 '+cenLabel(m.cen)+' '+(m.inp.ledTemp==='6500'? '주광색 6500K':'주백색 4000K')+' · 시창 '+winLabel(m)+' · 프로젝트창 '+(m.pj && m.pj.on ? (m.pj.wAlong+'×'+m.pj.wFlow+' · 경첩 '+m.pj.hingeTxt+' · 바람 '+m.pj.windTxt) : '없음'),
     {size:8.4, fill:GRY, weight:600});
 
   /* ---------- 자재 산출표 ----------
@@ -7957,6 +8478,14 @@ function readInputs(){
     moldColor: ($('#moldColor') ? ($('#moldColor').value || '').trim() : ''),
     ledTemp: state.ledTemp || '4000',
     projectWin: state.projectWin || 'none',
+    /* 천장 프로젝트창(시스템에어컨) — 도해 입력값 */
+    pjBack: $('#pjBack') ? $('#pjBack').value : '',
+    pjDist: $('#pjDist') ? $('#pjDist').value : '',
+    pjW: $('#pjW') ? $('#pjW').value : '',
+    pjH: $('#pjH') ? $('#pjH').value : '',
+    pjGap: ($('#pjGap') && $('#pjGap').value !== '') ? +$('#pjGap').value : 50,
+    pjSide: state.pjSide || 'left',
+    pjWind: state.pjWind || 'front',
     /* 방 배치 참고도 (선택) */
     fieldSteps: !!($('#fieldSteps') && $('#fieldSteps').checked),
     roomOn: !!($('#roomOn') && $('#roomOn').checked),
@@ -7975,6 +8504,134 @@ function readInputs(){
     /* 외부 마감 면 — 9T 알판을 붙이는 면 (기본 2면 · 앞+좌). 외부 몰딩도 이 면을 그대로 따른다 */
     extFaces: normExtList(state.extFaces)
   };
+}
+
+/* --- 천장 프로젝트창(시스템에어컨) 도해 — 방을 위에서 본 미니 SVG ------------ */
+function pjDiagramSVG(m){
+  const PJ = m.pj;
+  if(!PJ || !PJ.on) return '';
+  const VBW = 302, VBH = 280;
+  const g = PJ.gap, W = m.W, D = m.D;
+  const roomW = W + 2*g, roomD = D + 2*g;
+  const AX0 = 50, AX1 = VBW - 32, AY0 = 44, AY1 = VBH - 18;
+  const sc = Math.min((AX1-AX0)/roomW, (AY1-AY0)/roomD);
+  const rw = roomW*sc, rd = roomD*sc;
+  const rx0 = AX0 + ((AX1-AX0) - rw)/2, ry0 = AY0 + ((AY1-AY0) - rd)/2;
+  const XR = v => rx0 + v*sc, YR = v => ry0 + v*sc;
+  const BX = v => XR(g + v), BY = v => YR(g + v);
+  const BLUE = '#2E6FA3', HINGE = '#B4622A';
+  let s = '';
+  /* 방 바닥 + 벽 (뒷벽·좌·우) */
+  s += `<rect x="${n(rx0)}" y="${n(ry0)}" width="${n(rw)}" height="${n(rd)}" fill="#FBFAF7"/>`;
+  s += L(rx0, ry0, rx0+rw, ry0, {stroke:INK, sw:3.0, cap:'square'});
+  s += L(rx0, ry0, rx0, ry0+rd, {stroke:INK, sw:3.0, cap:'square'});
+  s += L(rx0+rw, ry0, rx0+rw, ry0+rd, {stroke:INK, sw:3.0, cap:'square'});
+  s += L(rx0, ry0+rd, rx0+rw, ry0+rd, {stroke:'#B9B1A3', sw:1.1, dash:'3 3'});
+  /* 벽 이름 — 벽 선 바깥에 그려 부스·창에 가리지 않게 */
+  s += T(rx0+rw, ry0-7, '뒷벽', {size:9.5, weight:800, anchor:'end', fill:'#3C454B'});
+  s += `<g transform="rotate(-90 ${n(rx0-10)} ${n(ry0+rd*0.62)})">${T(rx0-10, ry0+rd*0.62, '왼쪽 벽', {size:9.2, weight:800, anchor:'middle', fill:'#3C454B'})}</g>`;
+  s += `<g transform="rotate(90 ${n(rx0+rw+15)} ${n(ry0+rd*0.62)})">${T(rx0+rw+15, ry0+rd*0.62, '오른쪽 벽', {size:9.2, weight:800, anchor:'middle', fill:'#3C454B'})}</g>`;
+  s += T(rx0+rw/2, ry0+rd+12, '방 앞쪽 (문 쪽)', {size:8, fill:'#8A939A', anchor:'middle'});
+  /* 부스 천장(고정 자리 — 좌·뒤·우 벽에서 gap 이격) */
+  s += R(BX(0), BY(0), W*sc, D*sc, {fill:'#FFFFFF', stroke:'#8A939A', sw:1.0, rx:1});
+  s += T(BX(5), BY(D)-5, '부스 천장', {size:8, fill:'#8A939A', weight:600});
+  /* 프로젝트창 자리 */
+  const wx = BX(PJ.x0), wy = BY(PJ.y0), ww = PJ.w*sc, wh = PJ.h*sc;
+  const wcx = wx+ww/2, wcy = wy+wh/2;
+  s += R(wx, wy, ww, wh, {fill:'#EAF5F2', stroke:ACC, sw:1.4});
+  /* 에어컨 바람 날개 — 바람이 시작되는 쪽(상류) */
+  const th = 10;
+  let vx, vy, vw2, vh2;
+  if(PJ.wind === 'front'){ vw2 = Math.max(18, ww*0.82); vh2 = th; vx = wcx - vw2/2; vy = wcy - wh*0.22 - vh2/2; }
+  else if(PJ.wind === 'back'){ vw2 = Math.max(18, ww*0.82); vh2 = th; vx = wcx - vw2/2; vy = wcy + wh*0.22 - vh2/2; }
+  else if(PJ.wind === 'right'){ vh2 = Math.max(18, wh*0.82); vw2 = th; vy = wcy - vh2/2; vx = wcx - ww*0.22 - vw2/2; }
+  else { vh2 = Math.max(18, wh*0.82); vw2 = th; vy = wcy - vh2/2; vx = wcx + ww*0.22 - vw2/2; }
+  s += R(vx, vy, vw2, vh2, {fill:'#DCE8EE', stroke:'#55778A', sw:1.1, rx:2.4});
+  const horizVent = (vw2 >= vh2);
+  for(let i=1;i<=4;i++){
+    if(horizVent){ const yy = vy + vh2*i/5; s += L(vx+2.5, yy, vx+vw2-2.5, yy, {stroke:'#7C9AAA', sw:0.65}); }
+    else { const xx = vx + vw2*i/5; s += L(xx, vy+2.5, xx, vy+vh2-2.5, {stroke:'#7C9AAA', sw:0.65}); }
+  }
+  /* 바람 방향 굵은 화살표 — 날개에서 창 아래류 끝까지 */
+  const ux = PJ.wind==='right'?1:(PJ.wind==='left'?-1:0), uy = PJ.wind==='front'?1:(PJ.wind==='back'?-1:0);
+  const vcx = vx + vw2/2, vcy = vy + vh2/2;
+  const reach = (ux ? ww : wh)/2;
+  const ax0 = vcx + ux*5, ay0 = vcy + uy*5;
+  const ax1 = wcx + ux*(reach-6), ay1 = wcy + uy*(reach-6);
+  s += L(ax0, ay0, ax1, ay1, {stroke:BLUE, sw:2.0, cap:'round'});
+  { const ah = 7, aw = 4.2;
+    s += P(`M ${n(ax1)} ${n(ay1)} L ${n(ax1-ux*ah-uy*aw)} ${n(ay1-uy*ah+ux*aw)} L ${n(ax1-ux*ah+uy*aw)} ${n(ay1-uy*ah-ux*aw)} Z`, {fill:BLUE, stroke:'none'}); }
+  /* 경첩 모서리 — 바람이 가는 쪽 */
+  if(PJ.wind==='front') s += L(wx, wy+wh, wx+ww, wy+wh, {stroke:HINGE, sw:3.0, cap:'square'});
+  else if(PJ.wind==='back') s += L(wx, wy, wx+ww, wy, {stroke:HINGE, sw:3.0, cap:'square'});
+  else if(PJ.wind==='left') s += L(wx, wy, wx, wy+wh, {stroke:HINGE, sw:3.0, cap:'square'});
+  else s += L(wx+ww, wy, wx+ww, wy+wh, {stroke:HINGE, sw:3.0, cap:'square'});
+  /* 창 규격 태그 — 바람 가는 쪽(아래류) 바깥에 */
+  const stag = String(PJ.wAlong + '×' + PJ.wFlow);
+  const tcx = Math.max(rx0+24, Math.min(rx0+rw-24, wcx + ux*(reach+15)));
+  const tcy = Math.max(ry0+14, Math.min(ry0+rd-9, wcy + uy*(reach+15)));
+  s += tag(tcx, tcy, stag, {size:8.4, fill:'#1F7A69', weight:800, bg:'#FFFFFF', bgop:0.96, stroke:'#9FC6BC', sw:0.5});
+  /* 경첩 태그 */
+  if(PJ.wind==='front' || PJ.wind==='back'){
+    const hy2 = PJ.wind==='front' ? wy+wh-9 : wy+9;
+    s += tag(wx + Math.min(24, ww*0.24), hy2, '경첩', {size:7.4, fill:'#8A3A14', weight:800, bg:'#FFF1E6', bgop:0.97});
+  } else {
+    const hx2 = PJ.wind==='left' ? wx+9 : wx+ww-9;
+    s += tag(hx2, wy + Math.min(18, wh*0.22), '경첩', {size:7.4, fill:'#8A3A14', weight:800, bg:'#FFF1E6', bgop:0.97});
+  }
+  /* 바람 라벨 */
+  const amx = (ax0+ax1)/2, amy = (ay0+ay1)/2;
+  if(ux === 0) s += T(amx + 7, amy + 1, '바람', {size:8.2, weight:800, fill:BLUE, halo:2.4});
+  else s += T(amx, amy - 7, '바람', {size:8.2, weight:800, fill:BLUE, anchor:'middle', halo:2.4});
+  /* ① 뒷벽 → 날개 중심 (세로) */
+  s += dimV(ry0, vcy, rx0-26, '① ' + PJ.backD, {size:8.0, color:BLUE, labelX: rx0-26});
+  /* ② 옆벽 → 날개 중심 (가로) */
+  if(PJ.sideRef === 'left'){
+    s += dimH(rx0, vcx, ry0-18, '② 왼쪽 ' + PJ.sideD, {size:8.0, color:BLUE, ext1:ry0-6, labelY: ry0-21});
+  } else {
+    s += dimH(vcx, rx0+rw, ry0-18, '② 오른쪽 ' + PJ.sideD, {size:8.0, color:BLUE, ext1:ry0-6, labelY: ry0-21});
+  }
+  /* 경고 (벽체 걸침·부스 밖 보정) */
+  if(PJ.clamped || PJ.hitFrame){
+    const msg = PJ.clamped ? '⚠ 창이 부스 밖 — 천장 안으로 맞춤' : ('⚠ 창이 벽체에 ' + PJ.frameAmt + '㎜ 걸침');
+    s += tag(rx0+rw/2, ry0+rd-10, msg, {size:7.6, fill:'#8A3A14', weight:800, bg:'#FFF1E6', bgop:0.97, stroke:'#E0A98A', sw:0.4});
+  }
+  return `<svg viewBox="0 0 ${VBW} ${VBH}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="방 뒷벽·옆벽과 에어컨 바람 날개·프로젝트창 위치 도해" font-family="Pretendard,Apple SD Gothic Neo,Malgun Gothic,sans-serif">${s}</svg>`;
+}
+
+/* --- 천장 프로젝트창 UI — 켜짐일 때만 도해·상태 표시 ------------------------- */
+function syncPjUI(m){
+  const box = $('#pjFields');
+  if(!box) return;
+  const on = !!(m.pj && m.pj.on);
+  box.style.display = on ? '' : 'none';
+  const sideLbl = $('#pjSideLbl');
+  if(sideLbl) sideLbl.textContent = (state.pjSide === 'right') ? '오른쪽' : '왼쪽';
+  if(!on) return;
+  const P = m.pj;
+  const dg = $('#pjDiagram');
+  if(dg) dg.innerHTML = pjDiagramSVG(m);
+  document.querySelectorAll('#pjPresets .chip').forEach(b=>{
+    b.setAttribute('aria-pressed', String(+b.dataset.w === P.wAlong && +b.dataset.h === P.wFlow));
+  });
+  const st = $('#pjStatus');
+  if(!st) return;
+  const measTxt = (P.sideRef === 'left'
+      ? '뒷벽 ' + fmt(P.backD) + ' · 왼쪽 벽 ' + fmt(P.sideD)
+      : '뒷벽 ' + fmt(P.backD) + ' · 오른쪽 벽 ' + fmt(P.sideD) + ' (방 가로 ' + fmt(P.roomW) + ' → 왼쪽 ' + fmt(P.leftFromRoom) + ')');
+  let h = '';
+  h += '<div class="pj-row"><span class="k">변환</span><span class="v">' + measTxt + ' → 이격 ' + P.gap + ' 빼고 <b>부스 뒤끝 ' + fmt(P.cyBooth) + ' · 왼끝 ' + fmt(P.cxBooth) + ' ㎜</b></span></div>';
+  h += '<div class="pj-row"><span class="k">창 자리</span><span class="v">부스 왼끝 <b>' + fmt(P.x0) + '~' + fmt(P.x1) + '</b> · 뒤끝 <b>' + fmt(P.y0) + '~' + fmt(P.y1) + ' ㎜</b> (' + P.wAlong + '×' + P.wFlow + ')</span></div>';
+  h += '<div class="pj-row"><span class="k">빈 자리</span><span class="v">' + (P.zoneTxt || '창이 천장을 꽉 채움') + '</span></div>';
+  h += '<div class="pj-row"><span class="k">경첩</span><span class="v"><b>' + P.hingeTxt + ' 모서리</b> · 바람 ' + P.windTxt + ' — 창을 내리면 바람을 막지 않고 부스 안으로</span></div>';
+  if(P.hasOverlap){
+    h += '<div class="pj-warn">⚠ 조명 겹침 — ' + P.overlaps.map(o=> o.label + ' <b>' + o.depth + '㎜ 겹침</b>' + (o.avoid ? ' → ' + o.avoid.txt : ' (천장 안 이동 불가 — 창·조명 재검토)')).join('<br>⚠ ') + '</div>';
+  } else {
+    h += '<div class="pj-row"><span class="k">조명</span><span class="v"><span class="ok">✓ ' + P.lightTxt + '·중앙등과 겹치지 않습니다</span></span></div>';
+  }
+  if(P.clamped) h += '<div class="pj-warn">⚠ 입력 거리로는 창이 부스 밖으로 나가 천장 안으로 맞췄습니다 — 뒷벽·옆벽 거리와 창 크기를 확인하세요.</div>';
+  else if(P.hitFrame) h += '<div class="pj-warn">⚠ 창이 천장 내부 유효면 밖(벽체 쪽)으로 ' + P.frameAmt + '㎜ 걸칩니다 — 거리나 창 크기를 조정하세요.</div>';
+  st.innerHTML = h;
 }
 
 /* --- 시창 패널 UI (슬라이더 · 채움 치수 · 경고) ---------------------------- */
@@ -8215,6 +8872,7 @@ function render(){
     if(da) da.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.v===m.usedAlign)));
   }
   syncWinUI(m);
+  syncPjUI(m);
   syncCobUI(m);
   syncFieldUI(m);
   syncCornerUI(m);
@@ -8413,7 +9071,16 @@ function syncURL(inp){
   if(inp.slatColor)  q.set('sl', inp.slatColor);
   if(inp.floorColor) q.set('fl', inp.floorColor);
   if(inp.ledTemp && inp.ledTemp !== '4000') q.set('lt', inp.ledTemp);
-  if(inp.projectWin === 'in') q.set('pj', 'in');
+  if(inp.projectWin === 'in'){
+    q.set('pj', 'in');
+    if(inp.pjW) q.set('pjw', Math.round(+inp.pjW));
+    if(inp.pjH) q.set('pjh', Math.round(+inp.pjH));
+    if(inp.pjBack !== '' && inp.pjBack !== undefined) q.set('pjb', Math.round(+inp.pjBack));
+    if(inp.pjDist !== '' && inp.pjDist !== undefined) q.set('pjd', Math.round(+inp.pjDist));
+    if(inp.pjSide && inp.pjSide !== 'left') q.set('pjs', inp.pjSide);
+    if(inp.pjWind && inp.pjWind !== 'front') q.set('pjv', inp.pjWind);
+    if(+inp.pjGap !== 50) q.set('pjg', Math.round(+inp.pjGap));
+  }
   /* 코너 기둥(따내기) */
   if(inp.cornerPos && inp.cornerPos !== 'none'){
     q.set('cp', inp.cornerPos); q.set('cw', inp.cornerW); q.set('cd', inp.cornerD);
@@ -8819,6 +9486,23 @@ function init(){
   segInit('#lightMode','lightMode','cob', (v)=>{ state.autoRail = false; state.lightManual = v; });
   segInit('#ledTemp','ledTemp','4000');
   segInit('#projectWin','projectWin','none');
+  /* 천장 프로젝트창(시스템에어컨) 도해 입력 — 기준 벽·바람 방향·창 크기 프리셋·옆벽 중앙 맞춤 */
+  segInit('#pjSide','pjSide','left');
+  segInit('#pjWind','pjWind','front');
+  (function(){
+    const pre = $('#pjPresets');
+    if(pre) pre.addEventListener('click', e=>{
+      const b = e.target.closest('.chip'); if(!b) return;
+      $('#pjW').value = b.dataset.w; $('#pjH').value = b.dataset.h; render();
+    });
+    const cen = $('#pjCenter');
+    if(cen) cen.addEventListener('click', ()=>{
+      const Wv = +$('#W').value || 1500;
+      const gv = ($('#pjGap').value === '' ? 50 : +$('#pjGap').value) || 0;
+      $('#pjDist').value = Math.round((Wv + 2*gv)/2);
+      render();
+    });
+  })();
   segInit('#bbFlame','bbFlame','non');
   segInit('#winSpec','winSpec','none', ()=>{ state.winCenter = null; });
   /* 방 배치 참고도 — 기본 OFF, 방 치수 들었을 때만 켠다 */
@@ -8846,7 +9530,8 @@ function init(){
 
   ['#site','#customer','#date','#dwgNo','#W','#D','#H','#doorW','#doorH','#winCount','#winSide','#mod','#joint','#ceilDir','#lenSplit',
    '#cobDia','#cobInset','#railSpec','#bbColor','#bbAddr','#slatColor','#floorColor','#moldColor',
-   '#roomW','#roomD','#roomDoorW','#boothClear','#boothAnchor','#cornerW','#cornerD']
+   '#roomW','#roomD','#roomDoorW','#boothClear','#boothAnchor','#cornerW','#cornerD',
+   '#pjBack','#pjDist','#pjW','#pjH','#pjGap']
     .forEach(s=>{ const el=$(s); if(!el) return;
       const re = ()=>{ if(inputKey() !== LAST_INPUT_KEY) render(); };
       el.addEventListener('input', re); el.addEventListener('change', re); });
@@ -8999,6 +9684,15 @@ function init(){
   if(qLt==='4000' || qLt==='6500') setSeg('#ledTemp','ledTemp', qLt);
   const qPj = q.get('pj') || src.projectWin;
   if(qPj==='in' || qPj==='none') setSeg('#projectWin','projectWin', qPj);
+  /* 천장 프로젝트창(시스템에어컨) 도해 입력값 복원 */
+  const qPjSide = q.get('pjs') || src.pjSide;
+  setSeg('#pjSide','pjSide', qPjSide==='right' ? 'right' : 'left');
+  const qPjWind = q.get('pjv') || src.pjWind;
+  setSeg('#pjWind','pjWind', ['front','back','left','right'].indexOf(qPjWind)>=0 ? qPjWind : 'front');
+  [['pjw','#pjW'],['pjh','#pjH'],['pjb','#pjBack'],['pjd','#pjDist'],['pjg','#pjGap']].forEach(([qk, sel])=>{
+    const v = q.get(qk) !== null ? q.get(qk) : src[{pjw:'pjW',pjh:'pjH',pjb:'pjBack',pjd:'pjDist',pjg:'pjGap'}[qk]];
+    if(v !== undefined && v !== null && v !== '' && isFinite(+v)) $(sel).value = Math.round(+v);
+  });
   if(q.get('sim') === '1' || q.get('from') === 'admin'){
     if($('#simNote')) $('#simNote').hidden = false;
   }
