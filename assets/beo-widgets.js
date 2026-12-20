@@ -339,6 +339,44 @@
       });
     });
 
+    /* '처음부터' — 자가진단이 접수 폼에 채워 둔 값(해체지·설치지 층수·엘리베이터,
+       메모의 [사전 진단] 요약)을 함께 비운다. 사용자가 직접 쓴 메모 본문·이름·연락처는 남긴다. */
+    function clearFilled() {
+      ['from-floor', 'to-floor'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (!el) return;
+        el.value = '';
+        el.removeAttribute('data-bpw');
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      ['from_elevator', 'to_elevator'].forEach(function (name) {
+        Array.prototype.forEach.call(
+          document.querySelectorAll('input[name="' + name + '"]'),
+          function (el) {
+            if (!el.checked) return;
+            el.checked = false;
+            el.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+        );
+      });
+      var memo = document.getElementById('memo');
+      if (memo) {
+        var prev = root.getAttribute('data-bpw-memo') || '';
+        var rest = memo.value || '';
+        if (prev && rest.indexOf(prev) !== -1) {
+          rest = rest.replace(prev, '').replace(/^\n+/, '').replace(/\n{2,}/g, '\n\n').replace(/\s+$/, '');
+        }
+        if (prev) memo.value = rest;
+        memo.removeAttribute('data-bpw');
+        if (prev) {
+          memo.dispatchEvent(new Event('input', { bubbles: true }));
+          memo.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      }
+      root.removeAttribute('data-bpw-memo');
+    }
+
     function reset() {
       clearTimeout(timer);
       state.from = { elev: null, floor: null };
@@ -347,6 +385,7 @@
       if (copyBtn) copyBtn.classList.remove('is-done');
       if (copyTx) copyTx.textContent = '진단 요약 복사';
       if (filledEl) filledEl.hidden = true;
+      clearFilled();
       show(0);
     }
     if (resetBtn) resetBtn.addEventListener('click', reset);
