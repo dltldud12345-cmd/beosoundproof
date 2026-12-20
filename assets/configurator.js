@@ -14,11 +14,10 @@ import * as THREE from './three.module.min.js';
    텍스처(라인타공·펠트·마루)와 쇼룸 배경 팔레트는 정식 값을 그대로 씁니다 — 터치 기기
    256px 노멀맵과 브랜드 톤을 건드리지 않기 위해서입니다. */
 import { BEO_PBR } from './beo-studio-pbr.js?v=20261218a';
-/* 2026-12-21 대표 지시 — 새 9.5점+ 피규어가 완성되기 전까지 3D 캐릭터를 내립니다(임시).
-   · 화면에는 부스·악기만 서고 캐릭터는 만들지 않습니다(에러 없이 미생성).
-   · 되살릴 때: LAB_CHARACTER_ENABLED = true, 위 beo-character-v2.js import 복원,
-     labTick 의 updateCharacterV2 호출 복원, 캐릭터 토글 마크업 복원. */
-const LAB_CHARACTER_ENABLED = false;
+/* 2026-12-21 — 미니멀 디자이너 토이 피규어 v3 (assets/beo-character-v3.js) 미리보기.
+   사람 얼굴 흉내를 버린 매트 세라믹 토이 피규어 · 골격 계약(userData.j 20키)은 v2와 동일. */
+import { buildCharacter as buildCharacterV2, updateCharacter as updateCharacterV2 } from './beo-character-v3.js?v=20261221b';
+const LAB_CHARACTER_ENABLED = true;
 
 /* ============================ [1] 단가 · 판매가 엔진 ============================
    가격 계산은 **assets/ps-pricing.js** 한 곳에서만 한다 — 2026-12-08 대표 지시(#14428).
@@ -9186,7 +9185,7 @@ const lab = {
   h: 175,                 // cm
   motion: 'play',
   on: true,               // 내 공간 체험 — 2026-12-12 대표 지시로 첫 화면부터 마네킹·악기 연주 모습 ON
-  charOn: false,          // 2026-12-21 대표 지시 — 새 피규어 완성 전까지 캐릭터 내림(임시)
+  charOn: true,           // 캐릭터 표시
   bg: 'showroom',         // 배경 테마 (쇼룸 · 스튜디오 · 내 방) — 2026-12-12 대표 지시로 쇼룸 기본
   bgGroup: null,
   bgCache: null,          // 한 번 만든 배경 그룹 보관 (전환 시 visible 만 바꿈)
@@ -9470,10 +9469,8 @@ function labShell(r, mat, o){
 }
 
 function buildCharacter(){
-  /* 2026-12-21 대표 지시 — 새 피규어 완성 전까지 3D 캐릭터 임시 내림.
-     되살릴 때는 LAB_CHARACTER_ENABLED = true 와 beo-character-v2.js import 를 복원합니다. */
-  if (!LAB_CHARACTER_ENABLED) return null;
-  return null;
+  /* 미니멀 디자이너 토이 피규어 v3 — beo-character-v3.js */
+  return LAB_CHARACTER_ENABLED ? buildCharacterV2() : null;
 }
 
 /* ============================================================================
@@ -11295,9 +11292,13 @@ function labTick(dt, nowT){
     }
   }
 
-  /* 2026-12-21 대표 지시 — 새 피규어 완성 전까지 캐릭터 임시 내림(updateCharacterV2 호출 보류).
-     되살릴 때: updateCharacterV2(ch, t, { open: !!state.open, playing: lab.motion === 'play',
-     stand: lab.motion !== 'play' && lab.motion !== 'sit', dt }); */
+  /* 표정 · 깜빡임 · 문 열림 리액션 (토이 피규어 v3) */
+  updateCharacterV2(ch, t, {
+    open: !!state.open,
+    playing: lab.motion === 'play',
+    stand: lab.motion !== 'play' && lab.motion !== 'sit',
+    dt
+  });
 }
 
 /* ============================================================================
@@ -11408,7 +11409,7 @@ function xsecHead(n, title, tag, valId){
 function labSectionHTML(){
   return `
     <section class="sec xsec xsec-space" data-xsec="space">
-      ${xsecHead('03', '내 공간 체험', '악기 · 배경', 'xsecSpaceVal')}
+      ${xsecHead('03', '내 공간 체험', '악기 · 사람 · 배경', 'xsecSpaceVal')}
       <div class="xsec-b" hidden>
         <div class="xsec-in">
         <p class="lab-lead">악기를 하나 누르면 그 자리에 바로 서고, 규격이 맞는지 아래에서 확인합니다.</p>
@@ -11432,12 +11433,18 @@ function labSectionHTML(){
           <p class="lab-size-note" id="labSizeNote">피아노·책상 실물 크기를 넣으면 3D 크기와 여유 판정이 바로 바뀝니다.</p>
         </div>
 
-        <div class="lab-row2" style="grid-template-columns:1fr">
+        <div class="lab-row2">
           <div class="lab-key">
             <div class="lab-key-h"><b>키</b><span id="labHVal">175 cm</span></div>
             <input type="range" class="lab-hrange" id="labH" min="150" max="195" step="1" value="175"
-                   aria-label="사람 키 기준(150~195cm)" aria-valuetext="175cm">
+                   aria-label="캐릭터 키(150~195cm)" aria-valuetext="175cm">
             <div class="lab-hscale" aria-hidden="true"><span>150</span><span>175</span><span>195</span></div>
+          </div>
+          <div class="lab-char">
+            <div class="lab-key-h"><b>캐릭터</b><span>사람 미리보기</span></div>
+            <button type="button" class="lab-sw" id="labCharToggle" role="switch" aria-checked="true" aria-label="캐릭터 표시">
+              <i aria-hidden="true"></i><span>켜짐</span>
+            </button>
           </div>
         </div>
 
