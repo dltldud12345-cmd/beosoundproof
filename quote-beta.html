@@ -535,22 +535,21 @@
   body{padding-bottom:calc(var(--qbar-h,72px) + 10px)}
   html{scroll-padding-bottom:calc(var(--qbar-h,72px) + 18px)}
 
-  /* 짧은 문의 입구 (베타 시험 화면, 제출 없음) */
+  /* 사진 견적 안내 카드 (베타 시험 — 접수 전 안내만, 중복 입력란 없음) */
   .qi-card{background:#fff;border:1px solid var(--line2,#E3E8E5);border-radius:18px;padding:20px;margin:0 0 18px;box-shadow:0 8px 24px rgba(20,40,35,.06)}
   .qi-card h2{font-size:20px;margin:0 0 8px;letter-spacing:-.02em}
   .qi-card p{margin:0 0 14px;line-height:1.6;color:#42514C}
-  .qi-types{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
-  .qi-types button{border:1px solid var(--line2,#E3E8E5);background:#fff;border-radius:999px;padding:9px 14px;font-weight:800;cursor:pointer}
-  .qi-types button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
-  .qi-photo{display:block;border:1.5px dashed #B9C7C2;border-radius:14px;padding:16px;text-align:center;cursor:pointer;margin-bottom:12px;color:#42514C}
-  .qi-photo b{display:block;color:var(--accent-d);margin-bottom:4px}
-  .qi-card label.qi-lab{display:block;font-weight:800;margin:12px 0 6px}
-  .qi-card input[type="tel"]{width:100%;box-sizing:border-box;padding:13px 14px;border:1px solid var(--line2,#E3E8E5);border-radius:12px;font-size:16px}
-  .qi-agree{display:flex;gap:8px;align-items:flex-start;margin:14px 0;line-height:1.55;color:#42514C}
-  .qi-submit{width:100%;height:54px;border:0;border-radius:14px;background:var(--accent);color:#fff;font-size:16px;font-weight:800;cursor:pointer}
-  .qi-submit[disabled]{background:#B9C7C2;cursor:default}
+  .qi-card p.qi-tag{display:inline-flex;align-items:center;gap:6px;margin:0 0 10px;padding:5px 10px;border-radius:999px;
+    background:#FBF3DE;border:1px solid rgba(196,136,28,.34);font-size:11px;font-weight:800;letter-spacing:.02em;color:#7B4E08}
+  .qi-card p.qi-tag::before{content:"";width:6px;height:6px;border-radius:999px;background:#C98A1C}
+  .qi-jump{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;box-sizing:border-box;
+    min-height:54px;border-radius:14px;background:var(--accent);color:#fff;font-size:16px;font-weight:800;
+    text-decoration:none;box-shadow:0 10px 22px -14px rgba(46,156,134,.9);transition:background .18s,transform .18s}
+  .qi-jump:hover{background:var(--accent-d)}
+  .qi-jump:active{transform:translateY(1px)}
+  .qi-jump:focus-visible{outline:2px solid var(--accent-d);outline-offset:2px}
   .qi-sub{font-size:13.5px;text-align:center;margin-top:12px}
-  .qi-note{display:block;background:var(--accent-t);border-radius:12px;padding:12px 14px;margin-top:12px;line-height:1.6}
+  #q-form{scroll-margin-top:84px}
 </style>
 <style>
   /* 베타 메뉴 통일 보정 — 공용 atelier-sub.css는 정식 페이지와 함께 쓰므로 여기서만 덮는다 */
@@ -668,24 +667,12 @@
   </section>
 
 
-  <!-- 짧은 문의 입구 베타 시험: 접수 흐름 확정 전이라 제출 없이 화면만 표시 -->
-  <section class="qi-card" data-photo-required="false" aria-label="사진 한 장으로 먼저 확인하기">
-    <h2>사진 한 장으로 먼저 확인합니다.</h2>
-    <p>설치할 방이나 지금 있는 부스 사진을 보내 주세요. 가능 여부와 다음 순서를 확인해 연락드립니다. 규격과 마감은 상담 뒤에 정하셔도 됩니다.</p>
-    <div class="qi-types" role="group" aria-label="문의 종류">
-      <button type="button" aria-pressed="true">신규 설치</button>
-      <button type="button" aria-pressed="false">이전·해체</button>
-      <button type="button" aria-pressed="false">중고 구매·처분</button>
-      <button type="button" aria-pressed="false">기타 상담</button>
-    </div>
-    <label class="qi-photo" for="qi-photo"><b>사진 선택하기 (선택)</b><span id="qi-photo-name">방 전체나 부스 정면이 보이는 사진이면 충분합니다.</span></label>
-    <input id="qi-photo" type="file" accept="image/*" hidden>
-    <label class="qi-lab" for="qi-phone">연락처</label>
-    <input id="qi-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="휴대전화 번호">
-    <label class="qi-agree"><input type="checkbox" id="qi-agree">
-      <span>개인정보 수집·이용에 동의합니다. 수집 항목과 보관 기준은 <a href="privacy.html" target="_blank" rel="noopener">개인정보처리방침</a>에서 확인할 수 있습니다.</span></label>
-    <button class="qi-submit" type="button" id="qi-submit" disabled>짧게 문의 남기기</button>
-    <div class="qi-note" id="qi-note">베타 시험 화면입니다. 아직 이 카드로는 접수되지 않습니다. 아래 견적 신청을 완료하시거나 전화로 먼저 상담해 주세요.</div>
+  <!-- 사진 견적 입구 베타 시험: 접수 흐름 확정 전이라 입력란 없이 안내·본 폼 바로가기만 표시 -->
+  <section class="qi-card" aria-label="사진 견적 카드 안내">
+    <p class="qi-tag">베타 안내</p>
+    <h2>사진 견적은 아래 견적 신청에서 받습니다</h2>
+    <p>이 카드로는 아직 접수되지 않습니다. 아래 <b>견적 신청</b>에서 설치할 공간 사진(최대 4장)과 성함·연락처를 함께 받으니, 입력을 두 번 하지 마시고 아래 폼으로 바로 내려가 주세요.</p>
+    <a class="qi-jump" href="#q-form">아래 견적 신청으로 바로 가기 <span aria-hidden="true">↓</span></a>
     <p class="qi-sub">사진을 보내기 어려우시면 전화로 먼저 상담하실 수 있습니다.<br>
       <a href="tel:01030015906">010-3001-5906</a> · beosoundproof.com</p>
   </section>
@@ -2745,21 +2732,5 @@
 })();
 </script>
 
-<script>
-(function(){
-  var types=document.querySelectorAll(".qi-types button");
-  Array.prototype.forEach.call(types,function(b){b.addEventListener("click",function(){
-    Array.prototype.forEach.call(types,function(x){x.setAttribute("aria-pressed","false")});
-    b.setAttribute("aria-pressed","true");
-  })});
-  var photo=document.getElementById("qi-photo"),phone=document.getElementById("qi-phone"),
-      agree=document.getElementById("qi-agree"),btn=document.getElementById("qi-submit"),
-      note=document.getElementById("qi-note"),name=document.getElementById("qi-photo-name");
-  function sync(){btn.disabled=!(phone.value.replace(/[^0-9]/g,"").length>=10&&agree.checked)}
-  photo.addEventListener("change",function(){if(photo.files&&photo.files[0])name.textContent=photo.files[0].name});
-  phone.addEventListener("input",sync);agree.addEventListener("change",sync);
-  btn.addEventListener("click",function(){note.style.display="block";note.scrollIntoView({behavior:"smooth",block:"center"})});
-})();
-</script>
 </body>
 </html>
