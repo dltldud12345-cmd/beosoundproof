@@ -792,19 +792,19 @@ function buildPanel(){
         <div class="sl-row">
           <span class="lb">가로(외경)</span>
           <button type="button" class="stp" data-dim-step="w" data-step-dir="-1" aria-controls="slW" aria-label="외경 가로 10cm 줄이기">−</button>
-          <input type="range" id="slW" min="1500" max="${MAX_DIM}" step="100" value="${state.w}" aria-label="외경 가로 치수(mm)">
+          <input type="range" id="slW" min="1500" max="${MAX_DIM}" step="${DIM_FINE}" value="${state.w}" aria-label="외경 가로 치수(mm)">
           <button type="button" class="stp" data-dim-step="w" data-step-dir="1" aria-controls="slW" aria-label="외경 가로 10cm 늘리기">+</button>
           <span class="vl"><input type="number" class="vl-in" id="inW" inputmode="numeric" min="1000" max="${MAX_DIM}" step="${DIM_FINE}" value="${state.w}" aria-label="외경 가로 직접 입력(mm)"><span>mm</span></span>
         </div>
         <div class="sl-row">
           <span class="lb">세로(외경)</span>
           <button type="button" class="stp" data-dim-step="d" data-step-dir="-1" aria-controls="slD" aria-label="외경 세로 10cm 줄이기">−</button>
-          <input type="range" id="slD" min="1800" max="${MAX_DIM}" step="100" value="${state.d}" aria-label="외경 세로 치수(mm)">
+          <input type="range" id="slD" min="1800" max="${MAX_DIM}" step="${DIM_FINE}" value="${state.d}" aria-label="외경 세로 치수(mm)">
           <button type="button" class="stp" data-dim-step="d" data-step-dir="1" aria-controls="slD" aria-label="외경 세로 10cm 늘리기">+</button>
           <span class="vl"><input type="number" class="vl-in" id="inD" inputmode="numeric" min="1000" max="${MAX_DIM}" step="${DIM_FINE}" value="${state.d}" aria-label="외경 세로 직접 입력(mm)"><span>mm</span></span>
         </div>
       </div>
-      <p class="sl-hint">슬라이더는 <b>10cm</b>씩 — 오른쪽 숫자를 직접 눌러 <b>5cm(50mm)</b> 단위로도 넣을 수 있습니다. 최대 <b>4,000 × 4,000mm</b>.</p>
+      <p class="sl-hint">슬라이더와 오른쪽 숫자 입력 모두 <b>5cm(50mm)</b> 단위로 움직입니다. <b>−/+</b> 버튼은 10cm씩 — 최대 <b>4,000 × 4,000mm</b>.</p>
       <div class="cost-picks" role="group" aria-label="등급별 실속 추천 규격">
         <div class="cp-h"><b>실속 추천</b><span>짧은 변 2,400mm 이하 · 천장 이음 없음</span></div>
         <div class="cp-row">
@@ -11904,6 +11904,12 @@ function stepDim(axis, dir){
   if (axis === 'w') state.w = next; else state.d = next;
   guardRailU(true);
   syncUI(true);
+  /* +/− 버튼은 pointerdown preventDefault 로 입력칸·슬라이더 포커스가 남아 있어
+     syncUI 가 그 칸 갱신을 건너뛴다 — 방금 바꾼 값으로 입력칸·슬라이더를 함께 맞춘다 (2026-12-20) */
+  const sl = $(axis === 'w' ? '#slW' : '#slD');
+  const inp = $(axis === 'w' ? '#inW' : '#inD');
+  if (sl) sl.value = state[axis];
+  if (inp) inp.value = state[axis];
   scheduleRebuild();
   gaSizeChanged('step');
 }
