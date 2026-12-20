@@ -14,7 +14,7 @@ import * as THREE from './three.module.min.js';
 import { BEO_PBR } from './beo-studio-pbr.js?v=20261217a';
 /* 캐릭터 v2 — 우드 관절 인형 지적(#dev #2292~#2295) 대응 고도화 모듈 (2026-12-19 정식 공용 반영).
    골격 이름(char-sh-L 등 · userData.j)은 v1과 동일해 기존 모션·IK가 그대로 돕니다. */
-import { buildCharacter as buildCharacterV2, updateCharacter as updateCharacterV2 } from './beo-character-v2.js?v=20261219a';
+import { buildCharacter as buildCharacterV2, updateCharacter as updateCharacterV2 } from './beo-character-v2.js?v=20261220a';
 
 /* ============================ [1] 단가 · 판매가 엔진 ============================
    가격 계산은 **assets/ps-pricing.js** 한 곳에서만 한다 — 2026-12-08 대표 지시(#14428).
