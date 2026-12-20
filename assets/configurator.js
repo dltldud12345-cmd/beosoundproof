@@ -5356,7 +5356,9 @@ function attachCentralLed(){
   const plan = centralLightPlan();
   const led = plan.type === 'round' ? buildRoundLed() : buildPanelLed(plan);
   led.userData.plan = plan;
-  led.position.set(0, H, 0);
+  /* 프로젝트창이 켜지면 창과 겹치지 않게 LED 를 뒤(-z)로 비켜 세운다 (2026-12-21) */
+  const lo = centralLedOffset();
+  led.position.set(lo.x, H, lo.z);
   booth.add(led);
   parts.led = led;
   parts.cenPlan = plan;
@@ -6180,6 +6182,9 @@ function rebuild(opts){
     cap.position.y = WALL_TOP + 0.004;
     cap.castShadow = true; cap.receiveShadow = false;
     capGroup.add(cap);
+    /* 지붕 상판에도 천장판 분할 홈 — 위에서 내려다볼 때(외관 위쪽 시점) 도면 A-102 와 같은 분할 */
+    addCeilingSplitLines(capGroup, { x0: fp.x0 + 0.014, x1: fp.x1 - 0.014, z0: fp.z0 + 0.014, z1: fp.z1 - 0.014 },
+                         projHole, WALL_TOP + 0.004 + 0.0008, true);
     /* 상판 테두리 — 벽 상단과 상판 사이 틈을 가리고 외부 마감을 이어 줍니다 */
     const rimMat = skinMaterial();
     const rimH = 0.022, rimT = 0.012;
@@ -6568,6 +6573,136 @@ function buildDoor(g, o, slatName){
   if (!dblFace('front')) addDoorHeadFinish(g, o);
 }
 
+/* ============================================================================
+   천장판 분할 — blueprint.html A-102(천장 마블폼 45T 2겹)와 같은 규칙 (2026-12-21)
+   대표 지시: "3D 천장을 봤을 때도 위에서 봤을 때 분할을 동일시하게 해 줘."
+   · 외경(W×D) 기준. 결(판 길이) 방향은 라인타공 면을 따르고(auto), COB 2구가
+     판(1,950)을 가르거나 판 끝 여유(41.5㎜)에 걸리면 짧은 변 방향으로 돌린다.
+     정사각 천장(W=D)은 라인타공 면 방향으로 고정 — 도면 buildModel 과 같은 판정.
+   · 600 폭 열 + 판 사이 15T 합판 띠(결이 2,400 초과면 30) + 마블폼 장 975×2 = 1,950 판.
+     판 폭 합 + 띠 두께 합 = 외경, 자투리는 마지막 열에 둔다.
+   · 값(widths · panels · sheets · joint · axis · len · span)은 도면 m.ceil 과 1:1.
+   ============================================================================ */
+const CEIL_SPLIT = { mod: 600, panel: 1950, sheet: 975, joint: 15, joint2: 30 };
+function ceilPanelLens(L){
+  const out = []; let rest = Math.round(L);
+  while (rest > CEIL_SPLIT.panel + 0.5){ out.push(CEIL_SPLIT.panel); rest -= CEIL_SPLIT.panel; }
+  out.push(rest); return out;
+}
+function ceilSheetLens(L){
+  const out = []; let rest = Math.round(L);
+  while (rest > CEIL_SPLIT.sheet + 0.5){ out.push(CEIL_SPLIT.sheet); rest -= CEIL_SPLIT.sheet; }
+  out.push(rest); return out;
+}
+function ceilSplitPlan(){
+  const Wm = Math.round(state.w), Dm = Math.round(state.d);        /* 외경 mm */
+  const face = (state.slatPos === 'left' || state.slatPos === 'right') ? state.slatPos : 'back';
+  const faceAxis = (face === 'back') ? 'x' : 'y';                  /* 라인타공 면 방향 */
+  const ends = face === 'back' ? ['left', 'right'] : ['back', 'front'];
+  const fin0 = Math.round(wallStack(ends[0]).tTot * 1000);
+  const fin1 = Math.round(wallStack(ends[1]).tTot * 1000);
+  const lineOuter = face === 'back' ? Wm : Dm;
+  const lineLen = Math.max(300, lineOuter - fin0 - fin1);
+  const cobPos = [Math.round(lineLen / 3), Math.round(lineLen * 2 / 3)];
+  const holeClear = 55 / 2 + 12 + 2;                              /* 도면 기본 타공 Ø55 + 여유 14 */
+  const h1 = fin0 + cobPos[0], h2 = fin0 + cobPos[1];
+  const pIdx = v => Math.floor((v + 0.5) / CEIL_SPLIT.panel);
+  const pGap = v => { const k = pIdx(v) * CEIL_SPLIT.panel; return Math.min(v - k, k + CEIL_SPLIT.panel - v); };
+  const onePanel = pIdx(h1) === pIdx(h2) && pGap(h1) >= holeClear && pGap(h2) >= holeClear;
+  const shortAxis = (Math.min(Wm, Dm) === Wm) ? 'x' : 'y';
+  const axis = (Wm === Dm) ? faceAxis : (onePanel ? faceAxis : shortAxis);
+  const len = axis === 'x' ? Wm : Dm;
+  const span = axis === 'x' ? Dm : Wm;
+  const twoPly = len > 2400.5;
+  const joint = twoPly ? CEIL_SPLIT.joint2 : CEIL_SPLIT.joint;
+  const n = Math.floor(span / CEIL_SPLIT.mod), rest = span - n * CEIL_SPLIT.mod;
+  const restW = rest - joint * n;
+  const widths = [];
+  if (n === 0) widths.push(span);
+  else if (restW >= 30){ for (let i = 0; i < n; i++) widths.push(CEIL_SPLIT.mod); widths.push(restW); }
+  else {
+    const merged = CEIL_SPLIT.mod + rest - joint * (n - 1);
+    if (merged <= CEIL_SPLIT.mod + 0.5){ for (let i = 0; i < n - 1; i++) widths.push(CEIL_SPLIT.mod); widths.push(merged); }
+    else {
+      const nn = Math.max(1, Math.ceil((span + joint) / (CEIL_SPLIT.mod + joint) - 1e-9));
+      const room = span - joint * (nn - 1);
+      let acc = 0;
+      for (let i = 0; i < nn; i++){
+        const w = (i === nn - 1) ? Math.round(room - acc) : Math.round((room / nn) / 5) * 5;
+        widths.push(w); acc += w;
+      }
+    }
+  }
+  const panels = ceilPanelLens(len);
+  const sheets = ceilSheetLens(len);
+  const colJoints = [];         /* 폭 열 사이 합판 띠 — span 좌표(mm, 외곽 0 기준) [a,b] */
+  { let p = 0; widths.forEach((w, i) => { p += w; if (i < widths.length - 1){ colJoints.push({ a: p, b: p + joint }); p += joint; } }); }
+  const lenLines = [];          /* 길이 방향 이음 — 975 장 이음(가는 홈) · 1,950 판 이음(굵은 홈) */
+  { let u = 0; sheets.forEach((s, i) => {
+      if (i < sheets.length - 1){ u += s;
+        lenLines.push({ at: u, panel: Math.abs(u / CEIL_SPLIT.panel - Math.round(u / CEIL_SPLIT.panel)) < 0.002 }); } }); }
+  return { Wm, Dm, axis, len, span, joint, twoPly, widths, panels, sheets, colJoints, lenLines, face };
+}
+/* 천장 분할 홈 한 줄의 폭·재질 — 도면의 가는 장 이음(975)과 굵은 판 이음(1,950)을 구분 */
+const CEIL_SEAM_W = { col: 0.022, panel: 0.027, sheet: 0.011 };
+function ceilSeamMat(alongX, kind){
+  const key = 'ceilseam:' + (alongX ? 1 : 0) + ':' + kind;
+  const op = kind === 'sheet' ? 0.5 : (kind === 'panel' ? 1 : 0.95);
+  return sharedMat(key, () => rawBasicMat({
+    map: seamBandTexture(alongX), transparent: true, depthWrite: false, opacity: op
+  }));
+}
+/* 분할 홈 구간 — bounds(로컬 m) 안으로 자르고 프로젝트창 개구부에 걸리는 구간은 비운다 */
+function ceilingSplitSegments(bounds, projHole){
+  const plan = ceilSplitPlan();
+  const w2 = plan.Wm / 2000, d2 = plan.Dm / 2000;
+  const MX = mm => mm / 1000 - w2;      /* 외곽 x 0(왼) → 3D 로컬 x */
+  const MZ = mm => mm / 1000 - d2;      /* 외곽 y 0(뒤) → 3D 로컬 z */
+  const alongX = plan.axis === 'x';
+  const out = [];
+  const push = (kind, along, at, from, to) => {
+    const lo = along ? bounds.x0 : bounds.z0;
+    const hi = along ? bounds.x1 : bounds.z1;
+    const a = Math.max(from, lo), b = Math.min(to, hi);
+    if (b - a < 0.06) return;
+    const holeHit = projHole && (along
+      ? (at > projHole.z0 - 0.012 && at < projHole.z0 + projHole.d + 0.012)
+      : (at > projHole.x0 - 0.012 && at < projHole.x0 + projHole.w + 0.012));
+    if (!holeHit){ out.push({ kind, along, at, from: a, to: b }); return; }
+    const h0 = along ? projHole.x0 : projHole.z0;
+    const h1 = along ? projHole.x0 + projHole.w : projHole.z0 + projHole.d;
+    if (a < h0 - 0.01) out.push({ kind, along, at, from: a, to: Math.min(b, h0) });
+    if (b > h1 + 0.01) out.push({ kind, along, at, from: Math.max(a, h1), to: b });
+  };
+  /* 1) 600 폭 열 사이 합판 띠 — 띠 가운데에 홈 한 줄 */
+  plan.colJoints.forEach(j => {
+    const c = (j.a + j.b) / 2;
+    if (alongX) push('col', true, MZ(c), MX(0), MX(plan.len));
+    else        push('col', false, MX(c), MZ(0), MZ(plan.len));
+  });
+  /* 2) 길이 방향 — 975 장 이음(가는 홈) · 1,950 판 이음(굵은 홈) */
+  plan.lenLines.forEach(l => {
+    const kind = l.panel ? 'panel' : 'sheet';
+    if (alongX) push(kind, false, MX(l.at), MZ(0), MZ(plan.span));
+    else        push(kind, true, MZ(l.at), MX(0), MX(plan.span));
+  });
+  return out;
+}
+function addCeilingSplitLines(parent, bounds, projHole, y, up){
+  const segs = ceilingSplitSegments(bounds, projHole);
+  segs.forEach(s => {
+    const len = s.to - s.from;
+    const wBand = CEIL_SEAM_W[s.kind];
+    const geo = s.along ? new THREE.PlaneGeometry(len, wBand) : new THREE.PlaneGeometry(wBand, len);
+    const m = new THREE.Mesh(geo, ceilSeamMat(s.along, s.kind));
+    m.rotation.x = up ? -Math.PI / 2 : Math.PI / 2;
+    m.position.set(s.along ? (s.from + s.to) / 2 : s.at, y, s.along ? s.at : (s.from + s.to) / 2);
+    m.renderOrder = 3;
+    parent.add(m);
+  });
+  return segs.length;
+}
+
 /* ---- 천장 (COB 매립홀 · 프로젝트창 개구부를 실제로 뚫습니다) ---- */
 /* 천장 안쪽 판 지오메트리 — 매립등 구멍(COB)과 프로젝트창 개구부만 다릅니다.
    조명 옵션 전환(swapLightOnly)에서 이 지오메트리만 갈아 끼웁니다. */
@@ -6605,13 +6740,22 @@ function buildCeilingFace(parent, W, D, projHole, cobHoles){
   parent.add(face);
   parts.ceilFace = face;           // 조명 전환 때 이 판의 구멍만 다시 뚫습니다
 
-  // 천장 구조층(상부) — 위에서 볼 때만 보입니다
+  // 천장 구조층(상부) — 위에서 볼 때만 보입니다 (프로젝트창 자리는 뚫어 둡니다 — 위 시점에서 창이 보이게)
   const topShape = new THREE.Shape();
   topShape.moveTo(-W/2, -D/2);
   topShape.lineTo( W/2, -D/2);
   topShape.lineTo( W/2,  D/2);
   topShape.lineTo(-W/2,  D/2);
   topShape.closePath();
+  if (projHole){
+    /* rotation.x = -π/2 이라 shape 의 y 가 world -z 로 갑니다 (지붕 상판과 같은 규칙) */
+    const hy0 = -projHole.z0 - projHole.d, hy1 = -projHole.z0;
+    const hp = new THREE.Path();
+    hp.moveTo(projHole.x0, hy0); hp.lineTo(projHole.x0, hy1);
+    hp.lineTo(projHole.x0 + projHole.w, hy1); hp.lineTo(projHole.x0 + projHole.w, hy0);
+    hp.closePath();
+    topShape.holes.push(hp);
+  }
   const topGeo = new THREE.ShapeGeometry(topShape, 8);
   const topFace = new THREE.Mesh(topGeo, ceilMaterial());
   topFace.rotation.x = -Math.PI / 2;
@@ -6632,101 +6776,138 @@ function buildCeilingFace(parent, W, D, projHole, cobHoles){
   });
   band.geometry.dispose();
 
-  // 천장 아트보드 이음 — 실제 자재 규격대로 (600 모듈 폭 + 2,400 초과 반 분할)
-  /* 결(판 길이)은 라인타공 면과 나란히 — COB 2구가 한 판에 들어가게 하는 현장 규칙.
-     폭은 600 모듈마다 줄눈이 서고, 결 길이가 2,400을 넘으면 한가운데에서 반씩 나뉩니다.
-     프로젝트창 개구부 자리는 줄눈을 긋지 않습니다. */
-  const grainX = (state.slatPos !== 'left' && state.slatPos !== 'right');   // 결 = x방향
-  const grainLen = grainX ? W : D;
-  const acrossLen = grainX ? D : W;
-  const addSeam = (from, to, at, alongX) => {
-    const len = to - from;
-    if (len < 0.08) return;
-    const geo = alongX ? new THREE.PlaneGeometry(len, SEAM_BAND)
-                       : new THREE.PlaneGeometry(SEAM_BAND, len);
-    const seam = new THREE.Mesh(geo, seamBandMat(alongX));
-    seam.rotation.x = Math.PI / 2;                    // 천장면에 눕힌다 (법선 아래)
-    seam.position.set(alongX ? (from + to)/2 : at, H - 0.0008, alongX ? at : (from + to)/2);
-    seam.renderOrder = 3;
-    parent.add(seam);
-  };
-  const spansAlongX = z => (projHole && z > projHole.z0 - 0.012 && z < projHole.z0 + projHole.d + 0.012)
-    ? [[-W/2 + 0.01, projHole.x0], [projHole.x0 + projHole.w, W/2 - 0.01]]
-    : [[-W/2 + 0.01, W/2 - 0.01]];
-  const spansAlongZ = x => (projHole && x > projHole.x0 - 0.012 && x < projHole.x0 + projHole.w + 0.012)
-    ? [[-D/2 + 0.01, projHole.z0], [projHole.z0 + projHole.d, D/2 - 0.01]]
-    : [[-D/2 + 0.01, D/2 - 0.01]];
-  if (grainX){
-    /* 폭 = 깊이(D) — 라인타공 면(뒤/앞)부터 600 모듈로 깐다 */
-    const fromPlusZ = (state.slatPos === 'front');
-    for (let a = 0.6; a < acrossLen - 0.05; a += 0.6){
-      const z = fromPlusZ ? (D/2 - a) : (-D/2 + a);
-      spansAlongX(z).forEach(([p0, p1]) => addSeam(p0, p1, z, true));
-    }
-    /* 결이 x — 2,400 초과면 반 분할선은 결을 가로지르는 z방향(x=0에서) */
-    if (grainLen > 2.4 + 1e-6) spansAlongZ(0).forEach(([p0, p1]) => addSeam(p0, p1, 0, false));
-  } else {
-    /* 폭 = 가로(W) — 라인타공 면(좌/우)부터 600 모듈로 깐다 */
-    const fromPlusX = (state.slatPos === 'right');
-    for (let a = 0.6; a < acrossLen - 0.05; a += 0.6){
-      const x = fromPlusX ? (W/2 - a) : (-W/2 + a);
-      spansAlongZ(x).forEach(([p0, p1]) => addSeam(p0, p1, x, false));
-    }
-    /* 결이 z — 2,400 초과면 반 분할선은 x방향(z=0에서) */
-    if (grainLen > 2.4 + 1e-6) spansAlongX(0).forEach(([p0, p1]) => addSeam(p0, p1, 0, true));
-  }
+  /* 천장판 분할 홈 — blueprint.html A-102 천장 마블폼 45T 분할과 같은 자리 (2026-12-21)
+     · 실내 천장면(y=H, 아래를 봄)과 위에서 내려다보는 윗면(y=H+SKIN)에 같은 선을 긋는다
+     · 600 폭 열 사이 합판 띠(15/30) · 975 마블폼 장 이음(가는 홈) · 1,950 판 이음(굵은 홈)
+     · 프로젝트창 개구부 자리는 홈을 끊는다 */
+  const csBounds = { x0: -W/2 + 0.01, x1: W/2 - 0.01, z0: -D/2 + 0.01, z1: D/2 - 0.01 };
+  addCeilingSplitLines(parent, csBounds, projHole, H - 0.0008, false);
+  addCeilingSplitLines(parent, csBounds, projHole, H + SKIN + 0.0008, true);
 }
 
-/* ---- 프로젝트창(천장 개폐창) 자리 ----------------
-   천장 가운데 원형 LED(반지름 0.185m)와 COB 매립등(문 맞은편 벽 쪽 z≈-0.48m)을
-   피해서 왼쪽·문 쪽 구석에 비켜 놓습니다. 규격이 작아 구석까지 거리가 모자라면
-   LED와 여유 간격이 살아날 때까지 개구부를 조금씩 줄입니다. */
-const PROJ_SIZE = 0.6;     // 표준 프로젝트창 한 변(m)
-const PROJ_INSET = 0.04;   // 천장 안쪽 면에서 띄우는 값(m)
-const PROJ_CLEAR = 0.26;   // 중앙 LED 중심 ~ 개구부 모서리 최소 거리(m)
+/* ---- 프로젝트창(천장 개폐창) 자리 — 실사 기준 재배치 (2026-12-21 대표 지시) ----------
+   실사 사진(project-window-*.jpg): 천장 시스템 에어컨 바로 아래로 창이 오게, 창은 벽 구석이
+   아니라 **천장 중앙선(x=0) · 문 쪽(+z) 벽에서 띄운 자리**에 반듯하게 앉습니다.
+   · 앞(문 쪽) 벽 안쪽 면에서 PROJ_GAP(30cm) 이상 띄운다 — 벽에 붙은 개구부처럼 보이지 않게
+   · 가운데 LED(원형 반지름 185 · 사각 반지름 320)와 겹치면 LED 를 뒤(-z)로 비켜 세운다
+   · 규격이 좁으면 벽 이격을 조금 줄이고, 그래도 모자라면 창을 조금씩 줄인다
+   ------------------------------------------------------------------------------------ */
+const PROJ_SIZE = 0.6;       /* 표준 프로젝트창 한 변(m) — 도면 600×600 */
+const PROJ_GAP = 0.30;       /* 문 쪽 벽 안쪽 면 ~ 창 앞선 기본 이격(m) */
+const PROJ_GAP_MIN = 0.22;   /* 좁은 규격에서 줄일 수 있는 최소 이격(m) */
+const PROJ_CLEAR = 0.06;     /* 가운데 LED 외곽 ~ 창 테두리 최소 간격(m) */
 function projectWindowRect(W, D){
-  const x0 = -W/2 + PROJ_INSET;
-  const z1 = D/2 - PROJ_INSET;
-  let s = Math.min(PROJ_SIZE, W - PROJ_INSET*2, D - PROJ_INSET*2);
-  s = Math.round(s * 100) / 100;
-  while (s > 0.34){
-    if (Math.hypot(x0 + s, z1 - s) >= PROJ_CLEAR) break;
-    s = Math.round((s - 0.02) * 100) / 100;
+  const lp = centralLightPlan();
+  const ledR = lp.type === 'round' ? 0.185 : Math.max(lp.w, lp.d) / 2;
+  let gap = PROJ_GAP;
+  let s = Math.round(Math.min(PROJ_SIZE, W - 0.16) * 100) / 100;
+  let ledZ = 0;
+  for (let k = 0; k < 30; k++){
+    const z1 = D/2 - gap, z0 = z1 - s;
+    const maxLedZ = z0 - PROJ_CLEAR - ledR;          /* LED 중심이 이보다 앞이면 창과 겹침 */
+    const minLedZ = -D/2 + ledR + 0.05;              /* 뒤 벽 안쪽 면 여유 */
+    ledZ = Math.max(minLedZ, Math.min(0, maxLedZ));
+    if (ledZ <= maxLedZ + 1e-6 && z0 >= -D/2 + 0.05) break;
+    if (gap > PROJ_GAP_MIN + 1e-6){ gap = Math.max(PROJ_GAP_MIN, Math.round((gap - 0.04) * 100) / 100); continue; }
+    if (s > 0.42){ s = Math.round((s - 0.02) * 100) / 100; continue; }
+    break;
   }
-  return { x0, z0: Math.round((z1 - s) * 1000) / 1000, w: s, d: s };
+  const z1 = D/2 - gap;
+  const z0 = Math.round((z1 - s) * 1000) / 1000;
+  return { x0: Math.round((-s / 2) * 1000) / 1000, z0, w: s, d: s,
+           cx: 0, cz: Math.round((z0 + s / 2) * 1000) / 1000,
+           gap: Math.round(gap * 100) / 100, ledZ: Math.round(ledZ * 1000) / 1000 };
+}
+/* 가운데 LED 자리 — 프로젝트창이 켜지면 창과 안 겹치게 뒤로 비켜 섭니다 */
+function centralLedOffset(){
+  if (state.project !== 'in') return { x: 0, z: 0 };
+  const W = innerDims().w / 1000, D = innerDims().d / 1000;
+  const h = projectWindowRect(W, D);
+  return { x: 0, z: h.ledZ || 0 };
 }
 
+/* 프로젝트창 유리 — 실사처럼 환한 바깥 빛이 비치는 틴트 유리 (조명에 하얗게 날아가지 않게 무광 처리) */
+function projGlassTex(){
+  const c = cv2d(128, 128), g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 100, 128);
+  gr.addColorStop(0, '#D4E4EA'); gr.addColorStop(0.45, '#A5BFCB'); gr.addColorStop(0.56, '#8BA9B7'); gr.addColorStop(1, '#B6CED8');
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  g.strokeStyle = 'rgba(255,255,255,0.34)'; g.lineWidth = 7;
+  g.beginPath(); g.moveTo(16, 120); g.lineTo(92, 16); g.stroke();
+  g.strokeStyle = 'rgba(255,255,255,0.18)'; g.lineWidth = 4;
+  g.beginPath(); g.moveTo(44, 126); g.lineTo(118, 22); g.stroke();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.userData._keep = true;
+  return t;
+}
+/* 프로젝트창 재질 — 흰색 시스템 창틀 · 창짝 · 고무 씰 · 밝은 유리 (모두 공유 캐시) */
+function projWinMat(key, opts){ return sharedMat('projwin:' + key, () => new THREE.MeshStandardMaterial(opts)); }
 function addProjectWindow(parent, h){
   const g = new THREE.Group();
-  const cx = h.x0 + h.w/2, cz = h.z0 + h.d/2;
-  const fw = 0.032, depth = SKIN + 0.024;
-  const frameMat = extTrimMat();
-  const y = H + SKIN/2;
-  [[h.w + fw*2, fw, cx, h.z0 - fw/2], [h.w + fw*2, fw, cx, h.z0 + h.d + fw/2],
-   [fw, h.d, h.x0 - fw/2, cz], [fw, h.d, h.x0 + h.w + fw/2, cz]].forEach(([bw, bd, bx, bz]) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(bw, depth, bd), frameMat);
-    m.position.set(bx, y, bz);
-    m.castShadow = true; m.receiveShadow = true;
+  g.name = 'projectWindow';
+  const cx = h.x0 + h.w / 2, cz = h.z0 + h.d / 2;
+  const s = h.w;
+  const fw = 0.05;                                   /* 흰색 창틀 테두리 폭 50㎜ */
+  const frameMat = projWinMat('frame', { color: 0xFBFAF6, roughness: 0.44, metalness: 0.02, envMapIntensity: 0.8 });
+  const sashMat  = projWinMat('sash',  { color: 0xEAE7DF, roughness: 0.40, metalness: 0.03, envMapIntensity: 0.9 });
+  const sealMat  = projWinMat('seal',  { color: 0x1C1F22, roughness: 0.92, metalness: 0 });
+  const glassMat = sharedMat('projwin:glass', () => new THREE.MeshBasicMaterial({
+    map: projGlassTex(), toneMapped: false, side: THREE.DoubleSide
+  }));
+
+  /* 1) 바깥 흰색 창틀 — 천장 개구부(s×s) 둘레 안쪽을 채우는 4짝 (천장 안쪽 면보다 8㎜ 내려온 앞턱) */
+  const fDepth = SKIN + 0.012, fy = H - 0.008 + fDepth / 2;
+  [[s, fw, cx, h.z0 + fw / 2], [s, fw, cx, h.z0 + h.d - fw / 2]].forEach(([bw, bd, bx, bz]) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(bw, fDepth, bd), frameMat);
+    m.position.set(bx, fy, bz); m.receiveShadow = true; g.add(m);
+  });
+  [[fw, h.x0 + fw / 2], [fw, h.x0 + h.w - fw / 2]].forEach(([bw, bx]) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(bw, fDepth, Math.max(0.02, s - fw * 2)), frameMat);
+    m.position.set(bx, fy, cz); m.receiveShadow = true; g.add(m);
+  });
+  /* 2) 창틀 안쪽 검은 고무 씰 한 줄 — 창짝이 닿는 자리 (실사 창호의 얇은 검은 홈) */
+  const inS = s - fw * 2;
+  const sealB = 0.006, sealY = H + 0.004;
+  [[inS - 0.004, sealB, cx, h.z0 + fw + 0.002], [inS - 0.004, sealB, cx, h.z0 + h.d - fw - 0.002]].forEach(([bw, bd, bx, bz]) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.008, bd), sealMat);
+    m.position.set(bx, sealY, bz); g.add(m);
+  });
+  [[sealB, h.x0 + fw + 0.002], [sealB, h.x0 + h.w - fw - 0.002]].forEach(([bw, bx]) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.008, inS - 0.004), sealMat);
+    m.position.set(bx, sealY, cz); g.add(m);
+  });
+  /* 3) 안쪽 창짝(사시) — 흰 테두리 42㎜ + 유리, 천장 안쪽 면에서 살짝 들어가 앉는다 */
+  const so = inS - 0.004, sw = 0.042, sd = 0.028, sy = H + 0.026;
+  [[so, sw, cx, cz - so / 2 + sw / 2], [so, sw, cx, cz + so / 2 - sw / 2]].forEach(([bw, bd, bx, bz]) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(bw, sd, bd), sashMat);
+    m.position.set(bx, sy, bz); m.receiveShadow = true; g.add(m);
+  });
+  [[sw, cx - so / 2 + sw / 2], [sw, cx + so / 2 - sw / 2]].forEach(([bw, bx]) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(bw, sd, Math.max(0.02, so - sw * 2)), sashMat);
+    m.position.set(bx, sy, cz); m.receiveShadow = true; g.add(m);
+  });
+  /* 4) 유리 — 실사처럼 환한 바깥 빛이 비치는 창 (천장 안쪽에서 올려다봐도, 위에서 내려다봐도 보임) */
+  const gl = so - sw * 2;
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(Math.max(0.05, gl), Math.max(0.05, gl)), glassMat);
+  glass.rotation.x = Math.PI / 2;
+  glass.position.set(cx, sy - 0.002, cz);
+  glass.renderOrder = 1;
+  g.add(glass);
+  /* 5) 손잡이 — 문 쪽(앞) 창짝 가운데에 흰색 레버 (실사: ㄱ자 손잡이) */
+  const hz = cz + so / 2 - sw / 2, hy = sy - sd / 2 - 0.010;
+  const handleMat = projWinMat('handle', { color: 0xDAD7CE, roughness: 0.38, metalness: 0.05, envMapIntensity: 0.9 });
+  const hBase = new THREE.Mesh(new THREE.BoxGeometry(0.062, 0.018, 0.034), handleMat);
+  hBase.position.set(cx, hy + 0.006, hz); g.add(hBase);
+  const hLever = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.014, 0.10), handleMat);
+  hLever.position.set(cx + 0.018, hy - 0.006, hz - 0.05); g.add(hLever);
+  /* 6) 경첩 2개 — 뒤쪽(가운데 LED 쪽) 창짝·창틀 사이 (창을 아래로 열 때 도는 축) */
+  const hingeMat = projWinMat('hinge', { color: 0x565C63, roughness: 0.42, metalness: 0.75, envMapIntensity: 1.0 });
+  [-1, 1].forEach(sd2 => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.014, 0.024), hingeMat);
+    m.position.set(cx + sd2 * so * 0.3, sy + 0.006, h.z0 + fw + 0.012);
     g.add(m);
   });
-  // 개구부 안쪽 밝은 리빌
-  const reveal = new THREE.Mesh(
-    new THREE.BoxGeometry(h.w, 0.01, h.d),
-    rawStdMat({ color: 0xF6F2E8, emissive: 0xFFF6E4, emissiveIntensity: 0.35, roughness: 0.8 })
-  );
-  reveal.position.set(cx, H + 0.004, cz);
-  g.add(reveal);
-  const glass = new THREE.Mesh(new THREE.PlaneGeometry(h.w - 0.012, h.d - 0.012), glassMaterial());
-  glass.rotation.x = Math.PI / 2;
-  glass.position.set(cx, H + 0.002, cz);
-  g.add(glass);
-  const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, h.w * 0.8, 16), metalMat());
-  hinge.rotation.z = Math.PI / 2;
-  hinge.position.set(cx, H + SKIN - 0.03, h.z0 + 0.02);
-  g.add(hinge);
-  const knob = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.013, 0.013), metalMat());
-  knob.position.set(cx, H + 0.014, h.z0 + h.d - 0.07);
-  g.add(knob);
   parent.add(g);
   parts.projectAnchor = new THREE.Vector3(cx, H + 0.03, cz);
   return g;
@@ -7146,6 +7327,8 @@ function orbitStop(){
    다시 그릴 이유가 거의 없습니다 (아이패드 드래그 렉 — 2026-12-13).
    시점 전환 트윈(camAnim)은 화면이 통째로 바뀌는 연출이라 여기에 넣지 않습니다. */
 function cameraMoving(){ return dragging || orbitInertia; }
+/* 사용자가 지금 3D 를 만지고 있는 중인지 — 예열(유휴) 작업을 멈추는 기준 (2026-12-21) */
+function userBusy(){ return dragging || orbitInertia || !!camAnim || sizeLive || !!sizeSettleTimer || sizeGesture(); }
 
 /* ---- 옵션 오토포커스 (2026-12-09 레이첼) ----
    대표님 지시 — "옵션이나 컬러 누를 때 카메라가 그 부위로 스르륵 움직이면서".
@@ -7336,7 +7519,9 @@ function warmOptionTextures(){
   jobs.push(() => { floorAoTexture(); });
   const next = () => {
     if (!jobs.length) return;
-    if (document.hidden){ setTimeout(next, 1200); return; }
+    /* 드래그·시점 이동·규격 조작 중에는 예열을 멈춥니다 — 첫 드래그가 텍스처 생성에 막혀
+       '살짝씩 딜레이'가 생기던 것을 없앴습니다 (2026-12-21) */
+    if (document.hidden || userBusy()){ setTimeout(next, 600); return; }
     const job = jobs.shift();
     try { job(); } catch (e) {}
     if (!jobs.length) return;
@@ -8330,8 +8515,10 @@ function updateCameraState(){
     orbitStop();
   }
   const inside = state.view === 'interior';
-  const phiMin = inside ? 0.55 : 0.08;
-  const phiMax = inside ? 1.70 : 1.52;
+  /* 2026-12-21 — 내부 시점 상하 회전 여유를 넓혔습니다 (위 0.55→0.40 · 아래 1.70→1.80) —
+     조금만 밀어도 각도가 끝에 걸려 '뻑뻑'하던 것을 없앱니다 */
+  const phiMin = inside ? 0.40 : 0.08;
+  const phiMax = inside ? 1.80 : 1.52;
   cam.phi = Math.max(phiMin, Math.min(phiMax, cam.phi));
   const v = cam;
   const sp = Math.sin(v.phi);
@@ -8360,7 +8547,8 @@ function applyViewState(){
   const top = state.view === 'top';
   const cut = state.view === 'cut';
   const insideLike = interior || cut;
-  if (parts.ceiling) parts.ceiling.visible = !top;
+  /* 위 시점에서도 천장을 그대로 보여 줍니다 — 천장판 분할(도면 A-102)을 위에서 확인 (2026-12-21) */
+  if (parts.ceiling) parts.ceiling.visible = true;
   if (parts.cap) parts.cap.visible = !top && !interior && !cut;
   if (parts.ceilFrame) parts.ceilFrame.visible = top || cut;
   if (parts.projectGroup) parts.projectGroup.visible = true;
@@ -8477,8 +8665,10 @@ function initControls(){
          아이패드는 pointermove 가 초당 120회까지 올라오는데 프레임은 그보다 적어,
          이벤트마다 각도·관성을 계산하면 같은 회전을 여러 번 나눠 계산하게 됩니다
          (아이패드 드래그 렉 — 2026-12-13). */
-      dragAcc.th += -dx * 0.0075;
-      dragAcc.ph += -dy * 0.0065;
+      /* 내부 시점은 카메라가 방 안 가까이 있어 같은 손 이동에도 덜 돌아 '뻑뻑'했습니다 — 감도 1.22배 (2026-12-21) */
+      const kRot = state.view === 'interior' ? 1.22 : 1;
+      dragAcc.th += -dx * 0.0075 * kRot;
+      dragAcc.ph += -dy * 0.0065 * kRot;
     } else if (pointers.size === 2){
       const [a, b] = [...pointers.values()];
       const dist = Math.hypot(a.x - b.x, a.y - b.y);
@@ -8782,6 +8972,9 @@ function scheduleQualityRestore(){
    정지 화면은 한 장만 그리므로 항상 최고 화질로 돌려놓습니다. */
 let renderScale = 1;        // 지금 그리기 버퍼에 적용된 배율 (반사·해상도 판정에 쓸 값)
 let moveScale = isTouchDevice() ? 0.85 : 1;   // 이동 중 배율 기억값 — 터치 기기는 첫 드래그부터 0.85(≈DPR 1.28)로 시작해 GPU 픽셀 부하를 줄입니다 (2026-12-19)
+/* 이동 중 배율 하한 — 내부 시점은 방 안이 화면을 꽉 채워 픽셀 부하가 커 더 낮춥니다 (2026-12-21) */
+function moveScaleFloor(){ return state.view === 'interior' ? 0.56 : 0.70; }
+function moveScaleStart(){ return state.view === 'interior' ? (isTouchDevice() ? 0.78 : 1) : (isTouchDevice() ? 0.85 : 1); }
 let scaleAcc = 0, scaleN = 0;
 /* 이동/정지에 맞는 배율을 버퍼에 적용합니다. 배율이 그대로면 버퍼를 다시 만들지 않습니다. */
 function applyRenderScale(){
@@ -8790,14 +8983,14 @@ function applyRenderScale(){
   const dpr = Math.min(window.devicePixelRatio || 1, pixelRatioCap());
   const cap = (isSmall() || isTouchDevice()) ? 3.0e6 : 5.6e6;
   const pr = Math.min(dpr, Math.sqrt(cap / (w * h)));
-  const k = cameraMoving() ? Math.max(0.70, moveScale) : 1;
+  const k = cameraMoving() ? Math.max(moveScaleFloor(), Math.min(moveScale, moveScaleStart())) : 1;
   if (Math.abs(k - renderScale) < 0.001 && sizeReady) return;   // 같은 배율 — 버퍼 재할당 생략
   renderScale = k;
   setRendererSize(w, h, Math.max(0.75, Math.max(1, pr) * k));
   invalidate(2);
 }
 function adaptResolution(dtMs){
-  if (!isTouchDevice()) return;
+  /* 2026-12-21 — 터치 기기뿐 아니라 PC(저사양 노트북)도 같은 규칙으로 배율을 학습합니다 */
   if (stageSizing()) { scaleAcc = 0; scaleN = 0; return; }   // 접기·펴기 전환 프레임으로 화질을 깎지 않습니다
   if (/noadapt/.test(location.search)) return;
   /* 정지 프레임(한 장)은 화질 판단에 쓰지 않습니다 — 의미 있는 건 움직일 때의 프레임 시간 */
@@ -8806,7 +8999,9 @@ function adaptResolution(dtMs){
   if (scaleAcc < 900) return;
   const avg = scaleAcc / scaleN;
   scaleAcc = 0; scaleN = 0;
-  if (avg > 20 && moveScale > 0.72) moveScale = Math.max(0.70, moveScale - 0.14);
+  const floor = moveScaleFloor();
+  const step = state.view === 'interior' ? 0.16 : 0.14;
+  if (avg > 20 && moveScale > floor + 1e-3) moveScale = Math.max(floor, moveScale - step);
   else if (avg < 13 && moveScale < 1) moveScale = Math.min(1, moveScale + 0.08);
   /* 배율은 다음 이동 시작(또는 화질 복구) 때 적용 — 드래그 도중 버퍼 재할당 금지 */
 }
@@ -9000,7 +9195,7 @@ function frameBody(nowT){
   }
   /* 회전 관성 — 손을 떼고도 잠깐 이어서 돌다가 멈춥니다 */
   if (orbitInertia && !dragging && !camAnim){
-    const damp = Math.exp(-dt / 210);
+    const damp = Math.exp(-dt / (state.view === 'interior' ? 170 : 210));
     cam.theta += orbitVel.th * dt;
     cam.phi += orbitVel.ph * dt;
     orbitVel.th *= damp; orbitVel.ph *= damp;
@@ -9027,7 +9222,9 @@ function frameBody(nowT){
     /* 벽을 걷어 내면 그 벽 그림자도 같이 걷혀야 합니다.
        이동 중에는 3프레임에 한 번만 — 벽이 바뀔 때마다 1024² 그림자맵을 다시 그리면
        회전이 무거워집니다. 손을 뗄 때 한 번 맞추므로 눈에 띄지 않습니다. */
-    if (visChanged && (!cameraMoving() || (++shadowTick % 3) === 0)) shadowDirty = true;
+    /* 2026-12-21 — 회전 중에는 그림자맵을 다시 그리지 않습니다. 벽 가시성이 바뀌어도 손을 뗀 뒤
+       (wasMovingFrame 블록) 한 번에 갱신 — 3프레임마다 그림자맵 전체를 다시 그려 프레임이 끊겼습니다 */
+    if (visChanged && !cameraMoving()) shadowDirty = true;
   } else if (state.view === 'cut' && !lab.edit){
     labCutVisibility();
   }
@@ -12282,7 +12479,7 @@ async function start(){
   tick();
   /* 첫 화면이 뜬 뒤 유휴 시간에 다른 배경(내 방·스튜디오)을 미리 만들어 셰이더까지 예열합니다 —
      고객이 '내 방'을 눌렀을 때 그 자리에서 만들지 않게(2026-12-12). */
-  const warm = () => { try { bgPrewarm(); } catch (_) {} };
+  const warm = () => { if (userBusy()){ setTimeout(warm, 800); return; } try { bgPrewarm(); } catch (_) {} };
   if (window.requestIdleCallback) requestIdleCallback(warm, { timeout: 2500 });
   else setTimeout(warm, 1200);
   /* 첫 화면 안전망 — 아이패드 사파이에서 첫 레이아웃이 늦게 잡혀 캔버스가 빈 채로
@@ -12329,7 +12526,7 @@ async function start(){
     simSpec, simQueryStr, blueprintHref, specSummary, leadMemoText, readSlots,
     get booth(){ return booth; }, get parts(){ return parts; },
     get reflRT(){ return reflRT; }, sizeReflRT, get camAnim(){ return camAnim; }, get camDur(){ return camDur; },
-    get dimGuide(){ return dimGuide; } };
+    get dimGuide(){ return dimGuide; }, ceilSplitPlan, projectWindowRect, centralLedOffset };
 }
 
 start().catch(err => console.warn('[3D] 시작 중 오류:', err && (err.message || err)));
