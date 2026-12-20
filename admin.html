@@ -1664,6 +1664,35 @@
     .sinline{grid-template-columns:minmax(0,1.15fr) minmax(0,1.15fr) minmax(0,.9fr)}
     .sinline .sin,.sstage-sel{height:42px}
   }
+
+  /* ---------- 2026-12-21 · 모달 열림 중 배경 스크롤 잠금 ---------- */
+  html.admin-modal-open,html.admin-modal-open body{overflow:hidden}
+
+  /* ---------- 2026-12-21 · 모바일 터치 영역 2차 (≤520) — 남은 40px 미만 버튼·칩·입력칸 ---------- */
+  @media (max-width:520px){
+    .tbtn{min-height:40px;padding:0 11px}
+    .beta-links .blink{height:40px}
+    .sp{min-height:40px;padding:0 10px}
+    .stab{min-height:40px}
+    .dl-chip{min-height:40px;font-size:11px}
+    .apx-mini{min-height:40px;font-size:11px}
+    .apx-chip{min-height:40px}
+    .apx-modes button{min-height:40px}
+    .prod-bar .pp,.settle-row .st,.tt-fill{min-height:40px}
+    .sacts .sabtn{min-width:40px}
+    .stool .abtn{min-height:40px}
+    .ps-mini{min-height:40px}
+    .ps-chip{height:40px;min-height:40px}
+    .inst-in,.sedit-in,.sin,.sstage-sel{min-height:40px}
+    .money-item input,.apx-listin input,.apx-in input,.site-row select,.site-row input,
+    #ps-region-q,#ps-ship-ovr,#ps-price,#ps-disc,#ps-disclabel{min-height:40px}
+    .calc-paste > summary,.ps-detail summary{min-height:40px;display:flex;align-items:center}
+    /* 인라인 링크는 줄 높이를 그대로 두고 투명 ::after 로 상하 히트 영역만 40px 로 넓힌다 */
+    .qs-phone,.abadge.link,.rmap,.memo-box a{position:relative}
+    .qs-phone::after,.abadge.link::after,.rmap::after,.memo-box a::after{content:"";position:absolute;left:-6px;right:-6px;top:50%;height:40px;transform:translateY(-50%)}
+    /* 가독성 — 10px 안팎 라벨은 11px 로 */
+    .money-item label,.dl-lab,.cat-tag.sm,.sstage,.rtag,.spec-item .sl,.kpi .kl{font-size:11px}
+  }
 </style>
 </head>
 <body>
@@ -2187,11 +2216,23 @@
   var DOOR_HINGES = ["좌경첩", "우경첩"];
 
   /* ---------- 이 기기 저장 (진행 단계 · 설치 일시) ---------- */
+  /* 2026-12-21 · 성능 — 한 화면을 그릴 때 pipeOf()가 수백~천 번 불리며 매번 JSON.parse 하던 것을
+     원문 문자열 캐시로 바꾼다. 다른 탭·다른 기기에서 값이 바뀌어 원문이 달라지면 그대로 다시 읽는다. */
+  var _pipeRaw = null, _pipeObj = null;
   function readPipe(){
-    try { return JSON.parse(localStorage.getItem(PIPE_KEY) || "{}") || {}; } catch (e) { return {}; }
+    var raw;
+    try { raw = localStorage.getItem(PIPE_KEY) || "{}"; } catch (e) { return {}; }
+    if (_pipeObj && raw === _pipeRaw) return _pipeObj;
+    try { _pipeObj = JSON.parse(raw) || {}; } catch (e) { _pipeObj = {}; raw = "{}"; }
+    _pipeRaw = raw;
+    return _pipeObj;
   }
   function writePipe(o){
-    try { localStorage.setItem(PIPE_KEY, JSON.stringify(o)); } catch (e) {}
+    try {
+      var raw = JSON.stringify(o);
+      localStorage.setItem(PIPE_KEY, raw);
+      _pipeRaw = raw; _pipeObj = o;
+    } catch (e) {}
   }
   function pipeOf(id){ return readPipe()[id] || {}; }
   function setPipe(id, patch){
@@ -7213,17 +7254,29 @@ function openContractModal(q){
     });
     var search = document.getElementById("q-search");
     var clearBtn = document.getElementById("q-clear");
+    var searchTimer = null;
+    /* 2026-12-21 · 성능 — 글자 하나마다 카드 20장을 다시 그리지 않도록 입력이 멈춘 뒤 110ms 뒤에 한 번만 그린다.
+       지우기 버튼은 기다리지 않고 바로 비운다. */
     if (search) {
       search.addEventListener("input", function(){
-        state.query = search.value;
-        state.qLimit = 20;
-        var pos = search.selectionStart;
-        render();
-        var s2 = document.getElementById("q-search");
-        if (s2) { s2.focus(); try { s2.setSelectionRange(pos, pos); } catch (e) {} }
+        var val = search.value;
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(function(){
+          if (state.query === val) return;
+          state.query = val;
+          state.qLimit = 20;
+          var s0 = document.getElementById("q-search");
+          var pos = s0 ? s0.selectionStart : 0;
+          render();
+          var s2 = document.getElementById("q-search");
+          if (s2) { s2.focus(); try { s2.setSelectionRange(pos, pos); } catch (e) {} }
+        }, 110);
       });
     }
-    if (clearBtn) clearBtn.addEventListener("click", function(){ state.query = ""; state.qLimit = 20; render(); });
+    if (clearBtn) clearBtn.addEventListener("click", function(){
+      clearTimeout(searchTimer);
+      state.query = ""; state.qLimit = 20; render();
+    });
 
     /* 카드 상세 펼침/접힘 기억 — 단계를 바꿔 다시 그려도 펼친 카드는 유지 */
     Array.prototype.forEach.call(app.querySelectorAll("details.qs-detail"), function(d){
@@ -13342,6 +13395,99 @@ function qiPasteApplyRaw(raw, fromOcr){
   }
   bindApproval();
   bindPasteParsers();
+
+  /* ---------- 2026-12-21 · 모달 공통 동작 ----------
+     Esc 닫기 · 열 때 초점 들어감 / 닫을 때 연 버튼으로 복원 · 배경 스크롤 잠금 · Tab 이 모달 밖으로 못 나감.
+     기존 hidden 속성 토글은 그대로 두고 MutationObserver 로 감지만 한다(각 모달의 닫기 버튼 클릭을 그대로 실행). */
+  (function(){
+    var MODALS = Array.prototype.slice.call(document.querySelectorAll(".lb"));
+    if (!MODALS.length) return;
+    var stack = [];          /* 열린 모달 [{el, opener}] */
+    var lastTrigger = null;
+    document.addEventListener("click", function(e){
+      var t = e.target && e.target.closest ? e.target.closest("button,a[href],[role=button],summary") : null;
+      if (t) lastTrigger = t;
+    }, true);
+    function focusables(el){
+      return Array.prototype.filter.call(el.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'), function(x){
+        if (x.hidden) return false;
+        var r = x.getBoundingClientRect();
+        return r.width > 0 && r.height > 0;
+      });
+    }
+    function firstField(el){
+      var list = el.querySelectorAll('input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([disabled]),select:not([disabled]),textarea:not([disabled])');
+      for (var i = 0; i < list.length; i++){
+        var r = list[i].getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) return list[i];
+      }
+      return null;
+    }
+    function lockScroll(on){
+      if (on){
+        var sw = window.innerWidth - document.documentElement.clientWidth;
+        document.documentElement.classList.add("admin-modal-open");
+        if (sw > 0) document.body.style.paddingRight = sw + "px";
+      } else {
+        document.documentElement.classList.remove("admin-modal-open");
+        document.body.style.paddingRight = "";
+      }
+    }
+    function onOpen(el){
+      if (stack.some(function(s){ return s.el === el; })) return;
+      var ae = document.activeElement;
+      var opener = (ae && ae !== document.body && !el.contains(ae)) ? ae : lastTrigger;
+      if (!el.querySelector('[role="dialog"]')){
+        el.setAttribute("role", "dialog");
+        el.setAttribute("aria-modal", "true");
+        var hd = el.querySelector("b,h1,h2,h3");
+        if (hd && !el.hasAttribute("aria-label") && !el.hasAttribute("aria-labelledby")) el.setAttribute("aria-label", String(hd.textContent || "").trim().slice(0, 60));
+      }
+      stack.push({ el: el, opener: opener });
+      lockScroll(true);
+      if (!el.contains(document.activeElement)){
+        var target = el.querySelector("[data-autofocus]") || firstField(el) || focusables(el)[0];
+        if (target){ try { target.focus({ preventScroll: true }); } catch (e) { try { target.focus(); } catch (e2) {} } }
+      }
+    }
+    function onClose(el){
+      var idx = -1;
+      for (var k = stack.length - 1; k >= 0; k--) if (stack[k].el === el){ idx = k; break; }
+      if (idx < 0) return;
+      var rec = stack.splice(idx, 1)[0];
+      lockScroll(stack.length > 0);
+      var active = document.activeElement;
+      if ((!active || active === document.body || el.contains(active)) && rec.opener && rec.opener.focus && document.contains(rec.opener)){
+        try { rec.opener.focus({ preventScroll: true }); } catch (e) {}
+      }
+    }
+    MODALS.forEach(function(el){
+      new MutationObserver(function(muts){
+        muts.forEach(function(m){
+          if (m.attributeName !== "hidden") return;
+          if (!el.hidden) onOpen(el); else onClose(el);
+        });
+      }).observe(el, { attributes: true, attributeFilter: ["hidden"] });
+    });
+    document.addEventListener("keydown", function(e){
+      if (!stack.length) return;
+      var top = stack[stack.length - 1].el;
+      if (e.key === "Escape" || e.key === "Esc" || e.keyCode === 27){
+        var btn = top.querySelector('[id$="-close"]');
+        if (btn){ e.preventDefault(); e.stopPropagation(); btn.click(); }
+        return;
+      }
+      if (e.key === "Tab" || e.keyCode === 9){
+        var f = focusables(top);
+        if (!f.length){ e.preventDefault(); return; }
+        var first = f[0], last = f[f.length - 1];
+        var a = document.activeElement;
+        if (!top.contains(a)){ e.preventDefault(); first.focus(); return; }
+        if (e.shiftKey && a === first){ e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && a === last){ e.preventDefault(); first.focus(); }
+      }
+    });
+  })();
 
   state.adminKey = loadSavedKey();
   if (!state.adminKey) renderLogin();
