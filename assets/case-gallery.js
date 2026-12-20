@@ -72,7 +72,19 @@
       title: '서울 강남구 · 청력검사실',
       cuts: [
         { src: A + 'clinic-exterior.jpg?v=7', alt: '서울 강남구 청력검사실 부스 외관. 흰 창틀 검사시창과 시스템도어, 우드 톤 하부 마감.', cap: '외관 — 흰 창틀 검사시창과 시스템도어' },
-        { src: A + 'clinic-interior-window.jpg', alt: '청력검사실 내부. 검사시창과 선반, 화이트 라인타공 벽.', cap: '내부 — 검사시창 맞은편 선반과 라인타공 마감' }
+        { src: A + 'clinic-interior-window.jpg', alt: '청력검사실 내부. 검사시창과 선반, 화이트 라인타공 벽.', cap: '내부 — 검사시창 맞은편 선반과 라인타공 마감' },
+        { src: A + 'case-clinic-hana-wall.jpg', alt: '청력검사실 내부. 화이트 라인타공 벽과 천장 매립등 두 구.', cap: '내부 — 화이트 라인타공 벽과 매립등' },
+        { src: A + 'case-clinic-hana-rib.jpg', alt: '청력검사실 내부. 화이트 라인타공 벽이 매립등 빛을 받는 모습.', cap: '내부 — 라인타공 벽과 매립등' },
+        { src: A + 'case-clinic-hana-corner.jpg', alt: '청력검사실 내부 코너. 화이트 라인타공 벽과 아트보드 벽이 만나는 모서리.', cap: '코너 — 리브 벽과 아트보드' }
+      ]
+    },
+    /* 서울 강남구 청력검사실 — 창가 코너 (2026-12-21 Drive 미사용 컷 추가) */
+    'gangnam-clinic-window': {
+      title: '서울 강남구 · 창가 청력검사실',
+      cuts: [
+        { src: A + 'case-clinic-window-corner.jpg', alt: '큰 창가 옆에 세운 화이트 청력검사실. 도어와 검사시창, 창밖 도시 전경.', cap: '창가 코너 — 큰 창 옆에 세운 검사실' },
+        { src: A + 'case-clinic-window-door.jpg', alt: '같은 창가 청력검사실을 다른 각도에서 본 모습. 도어와 검사시창.', cap: '다른 각도 — 도어와 검사시창' },
+        { src: A + 'case-clinic-window-side.jpg', alt: '창가 청력검사실 도어 쪽 클로즈업. 유리 도어와 복도.', cap: '도어 쪽 — 유리 도어와 복도' }
       ]
     },
     /* 천안 — 방송용 내부 + 블랙 패널/화이트 리브 */
@@ -98,7 +110,9 @@
       title: '인천 부평구 · 오크 검사실',
       cuts: [
         { src: A + 'case-oak-front-window.jpg', alt: '오크로 마감한 인천 부평구 검사실 외관. 가운데 창에 흰 블라인드.', cap: '정면 — 오크 아트보드와 블라인드 창' },
-        { src: A + 'case-oak-corner-door-window.jpg', alt: '같은 오크 검사실을 코너에서 본 모습. 열린 도어와 창.', cap: '코너 — 열린 도어 너머까지 같은 오크 톤' }
+        { src: A + 'case-oak-corner-door-window.jpg', alt: '같은 오크 검사실을 코너에서 본 모습. 열린 도어와 창.', cap: '코너 — 열린 도어 너머까지 같은 오크 톤' },
+        { src: A + 'case-oak-side.jpg', alt: '오크 마감 검사실을 옆에서 본 모습. 도어와 시창, 흰 벽.', cap: '옆면 — 도어와 시창, 오크 패널' },
+        { src: A + 'case-oak-corner.jpg', alt: '오크 검사실 앞면. 도어와 시창을 함께 둔 구성.', cap: '정면 — 도어와 시창, 오크 패널' }
       ]
     },
     /* 서울 광진구 화이트 리브 — 선반 두 개 벽 */
@@ -180,7 +194,9 @@
       cuts: [
         { src: A + 'case-consult-room.jpg', alt: '청력검사실 내부. 검사시창과 유리 도어를 낸 안쪽, 도어 너머로 복도가 보인다.', cap: '검사시창과 유리 도어 — 복도가 그대로 보입니다' },
         { src: A + 'case-namyangju-window-door.jpg', alt: '검사시창과 도어를 한 컷에 담은 청력검사실 내부.', cap: '내부 — 시창과 도어를 한 컷에' },
-        { src: A + 'case-namyangju-rib-corner.jpg', alt: '화이트 라인타공 벽과 아트보드가 만나는 청력검사실 모서리.', cap: '코너 — 리브 벽과 아트보드' }
+        { src: A + 'case-namyangju-rib-corner.jpg', alt: '화이트 라인타공 벽과 아트보드가 만나는 청력검사실 모서리.', cap: '코너 — 리브 벽과 아트보드' },
+        { src: A + 'case-namyangju-window-view.jpg', alt: '검사실 내부. 화이트 라인타공 벽과 검사시창, 창밖 거리.', cap: '창가 — 시창 밖으로 보이는 거리' },
+        { src: A + 'case-namyangju-rib-wall.jpg', alt: '검사실 내부. 화이트 라인타공 벽과 베이지 아트보드가 만나는 모서리.', cap: '내부 — 화이트 라인타공 벽과 아트보드' }
       ]
     },
     /* 남양주 · 검사실 외관 — 통창 앞 + 독립형 2컷 (2026-12-19 독립형 컷 보충) */
@@ -188,7 +204,9 @@
       title: '남양주 · 검사실',
       cuts: [
         { src: A + 'case-white-glass-door.jpg', alt: '화이트 패널 청력검사실 외관. 유리 도어와 검사시창, 뒤로 통창과 도시 전경.', cap: '외관 — 유리 도어와 검사시창' },
-        { src: A + 'case-white-freestanding.jpg', alt: '빈 사무실 한가운데 세운 화이트 청력검사실 독립형. 유리 도어와 검사시창.', cap: '독립형 — 방 한가운데 세운 구성' }
+        { src: A + 'case-white-freestanding.jpg', alt: '빈 사무실 한가운데 세운 화이트 청력검사실 독립형. 유리 도어와 검사시창.', cap: '독립형 — 방 한가운데 세운 구성' },
+        { src: A + 'case-namyangju-wide.jpg', alt: '큰 통창 옆에 세운 화이트 검사실 전경. 도어와 검사시창, 사무실 바닥.', cap: '전체 — 큰 창가에 세운 검사실' },
+        { src: A + 'case-namyangju-corner.jpg', alt: '통창 앞 검사실을 가까이에서 본 모습. 유리 도어와 검사시창.', cap: '가까이 — 유리 도어와 검사시창' }
       ]
     },
     /* 인천 검단 — 피아노방 */
