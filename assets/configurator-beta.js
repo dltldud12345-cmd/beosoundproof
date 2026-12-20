@@ -9787,6 +9787,7 @@ let reflTick = 0;
 let animTick = 0;
 let shadowTick = 0;
 let dragWas = false;
+let idleMotionAcc = 0;       /* 유휴 모션(호흡·연주) 30fps 상한용 누적 시간 (2026-12-21) */
 let reflDrawn = false;       /* 반사 텍스처를 한 번이라도 그렸는지 — 안 그린 RT 를 바닥에 물리면 검게 번집니다 */
 function reflectionOn(){
   if (!reflEnabled || !reflRT || !parts.cyclorama) return false;
@@ -9931,8 +9932,18 @@ function frameBody(nowT){
   if (doorsMoving) shadowDirty = true;
   /* 캐릭터 — 자세가 바뀐 직후(짧은 전환)에는 항상, 화면에 보이는 동안은 연주 모션을 계속 그립니다.
      유휴에 프레임을 아끼는 원칙은 그대로 두고, 악기가 놓인 내부·컷어웨이 시점에서만 재생합니다. */
-  const animating = (labAnimUntil > nowT || labLiveMotion()) && lab.char && !lab.blocked && lab.group && lab.group.visible;
-  if (animating){
+  const liveNow = labLiveMotion() && lab.char && !lab.blocked && lab.group && lab.group.visible;
+  const animating = (labAnimUntil > nowT || liveNow) && lab.char && !lab.blocked && lab.group && lab.group.visible;
+  /* 유휴 모션 30fps 상한 (2026-12-21) — 캐릭터 호흡·연주처럼 변화가 아주 작은 유휴 대기
+     구간은 매 rAF(60fps)를 다 그리지 않고 두 프레임에 한 번(≈30fps)만 그립니다.
+     드래그·카메라 이동·문·규격 조작·자세 전환 중에는 그대로 60fps 로 이어 갑니다. */
+  let idleSkip = false;
+  if (animating && liveNow && labAnimUntil <= nowT && !firstFrame
+      && !moving && !doorsMoving && !sizeBusy && !dragging && !camAnim && !orbitInertia && !ctxRestoring){
+    idleMotionAcc += dt;
+    if (idleMotionAcc < 31) idleSkip = true; else idleMotionAcc = 0;
+  } else idleMotionAcc = 0;
+  if (animating && !idleSkip){
     labTick(dt, nowT);
     moving = true;
     /* 연주 모션 중 그림자맵은 터치 4프레임·PC 2프레임마다만 — 회전 체감을 지킵니다.
@@ -9950,7 +9961,7 @@ function frameBody(nowT){
     dragWas = dragging;
     if (dragging) applyRenderScale(); else scheduleQualityRestore();
   }
-  if (renderer){
+  if (renderer && !idleSkip){
     const wantShadow = shadowDirty && !sizeBusy;
     if (wantShadow){ renderer.shadowMap.needsUpdate = true; shadowDirty = false; }
     if (reflectionRefresh() && (reflTick++ % (sizeBusy ? 4 : 2) === 0)){
@@ -9970,7 +9981,7 @@ function frameBody(nowT){
       if (l) l.classList.add('off');
     }
   }
-  updateHotspots(moving || !!camAnim || doorsMoving);
+  if (!idleSkip) updateHotspots(moving || !!camAnim || doorsMoving);
   if (firstFrame && renderer && !sizeReady){
     /* 크기부터 맞추고 다음 프레임에 다시. 8초가 지나도 못 맞추면(예외 등) 그냥 보여 줍니다 —
        포스터에 갇히는 것이 납작한 3D 보다 나쁩니다. */
@@ -9992,7 +10003,7 @@ function frameBody(nowT){
       setTimeout(kill, 1200);
     }
   }
-  if (moving || doorsMoving) frameQueue = Math.max(frameQueue, 1);
+  if (moving || doorsMoving || idleSkip) frameQueue = Math.max(frameQueue, 1);
   /* 손을 뗀 뒤 한 프레임 — 회전 중에 미뤄 둔 반사·그림자를 마지막 시점으로 새로 그립니다.
      이걸 빼먹으면 바닥 반사와 벽 그림자가 회전 전 상태로 남습니다. */
   if (wasMovingFrame && !moving && !doorsMoving && frameQueue === 0){
@@ -10003,7 +10014,13 @@ function frameBody(nowT){
   /* 멈추면 해상도를 최상으로 복구 — 정지 화면은 화질 우선.
      손을 떼자마자 버퍼를 다시 만들면 그 순간이 끊기므로 잠시 뒤에 한 번만 바꿉니다. */
   if (!moving && !doorsMoving && renderScale < 0.999) scheduleQualityRestore();
-  if (frameQueue > 0){ frameQueue--; frameRaf = requestAnimationFrame(frame); }
+  if (frameQueue > 0){
+    frameQueue--;
+    /* 이 프레임 안에서 invalidate() 가 이미 다음 프레임을 예약했으면(applyRenderScale 등)
+       여기서 또 예약하지 않습니다 — rAF 체인이 둘이 되면 같은 프레임을 두 번 그려
+       드래그 구간 렌더가 2배(실측 2.01회/프레임)가 됐습니다 (2026-12-21). */
+    if (!frameRaf) frameRaf = requestAnimationFrame(frame);
+  }
 }
 function tick(){ invalidate(2); }
 let hsSig = '';
