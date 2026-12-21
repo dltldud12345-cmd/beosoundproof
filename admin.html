@@ -2605,6 +2605,7 @@
   }
 
 </style>
+<link rel="stylesheet" href="assets/beo-photo-viewer.css?v=20261221a">
 </head>
 <body>
 <header class="topbar">
@@ -3025,13 +3026,15 @@
   </div>
 </div>
 
-<div class="lb" id="lb" hidden>
-  <img id="lb-img" alt="사진 크게 보기">
-  <div class="lb-bar">
-    <button type="button" id="lb-prev">이전</button>
-    <span id="lb-count">1 / 1</span>
-    <button type="button" id="lb-next">다음</button>
-    <button type="button" id="lb-close">닫기</button>
+<div class="lb beo-pv" id="lb" hidden>
+  <div class="beo-pv-track" id="lb-track" data-pv-track tabindex="0" aria-label="사진 목록"></div>
+  <button type="button" class="beo-pv-arrow prev" id="lb-arrow-prev" data-pv-prev aria-label="이전 사진">‹</button>
+  <button type="button" class="beo-pv-arrow next" id="lb-arrow-next" data-pv-next aria-label="다음 사진">›</button>
+  <div class="lb-bar beo-pv-bar">
+    <button type="button" id="lb-prev" data-pv-prev>이전</button>
+    <span id="lb-count" data-pv-count>1 / 1</span>
+    <button type="button" id="lb-next" data-pv-next>다음</button>
+    <button type="button" id="lb-close" data-pv-close aria-label="사진 뷰어 닫기">✕ 닫기</button>
   </div>
 </div>
 
@@ -3045,6 +3048,7 @@
 <!-- 이전설치 참고가(타임트리 2026 중앙값) · 현장 날씨 예보 -->
 <script src="assets/beo-timetree.js?v=20261211"></script>
 <script src="assets/beo-weather.js?v=20261215a"></script>
+<script src="assets/beo-photo-viewer.js?v=20261221a"></script>
 <script>
 (function(){
   "use strict";
@@ -9841,19 +9845,12 @@ function openContractModal(q){
       }
     });
   }
-  var lb = document.getElementById("lb"), lbImg = document.getElementById("lb-img"), lbCount = document.getElementById("lb-count");
+  /* 🖼️ 사진 뷰어 — 좌우 스와이프·화살표·키보드(←/→/Esc)·배경 클릭 닫기 (assets/beo-photo-viewer.js)
+     기존 이전/다음/1 / N/닫기 버튼 ID는 그대로 유지한다. */
+  var lbViewer = window.BeoPhotoViewer.init(document.getElementById("lb"));
   function openLb(photos, idx){
-    state.lbPhotos = photos; state.lbIdx = Math.max(0, Math.min(idx, photos.length - 1));
-    updateLb(); lb.hidden = false;
+    if (lbViewer) lbViewer.open(photos, idx);
   }
-  function updateLb(){
-    lbImg.src = state.lbPhotos[state.lbIdx];
-    lbCount.textContent = (state.lbIdx + 1) + " / " + state.lbPhotos.length;
-  }
-  document.getElementById("lb-prev").addEventListener("click", function(){ state.lbIdx = (state.lbIdx - 1 + state.lbPhotos.length) % state.lbPhotos.length; updateLb(); });
-  document.getElementById("lb-next").addEventListener("click", function(){ state.lbIdx = (state.lbIdx + 1) % state.lbPhotos.length; updateLb(); });
-  document.getElementById("lb-close").addEventListener("click", function(){ lb.hidden = true; });
-  lb.addEventListener("click", function(e){ if (e.target === lb) lb.hidden = true; });
   document.getElementById("ct-close").addEventListener("click", function(){ document.getElementById("ct-modal").hidden = true; });
   document.getElementById("ct-modal").addEventListener("click", function(e){
     if (e.target === document.getElementById("ct-modal")) e.currentTarget.hidden = true;
