@@ -2046,6 +2046,14 @@
     font-size:11.5px;font-weight:600;color:var(--body);line-height:1.65;padding:11px 13px;margin-bottom:12px;
   }
   .sched-note b{color:var(--ink);font-weight:800}
+  /* 2026-12-22 · 일정 탭 안내 접힘(fold) — 하단 요약 1줄만 보이고 탭하면 기존 4줄 안내가 펼쳐진다 */
+  .sched-note-fold{margin-top:14px;border:1px solid var(--line2);border-radius:12px;background:#FBFAF7;overflow:hidden}
+  .sched-note-fold>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:9px 13px;box-sizing:border-box;cursor:pointer;list-style:none;font-size:11.5px;font-weight:700;color:var(--muted);line-height:1.4}
+  .sched-note-fold>summary::-webkit-details-marker{display:none}
+  .sched-note-fold>summary::after{content:"▼";font-size:9px;color:var(--muted);transition:transform .2s ease;flex:none}
+  .sched-note-fold[open]>summary{color:var(--ink2);border-bottom:1px solid var(--line2)}
+  .sched-note-fold[open]>summary::after{transform:rotate(180deg)}
+  .sched-note-fold .sched-note{margin:0;border:0;border-radius:0;background:transparent;padding:10px 13px 12px}
   .sched-tools{gap:10px}
   .stool{
     border:1px solid var(--line);border-radius:16px;background:#fff;box-shadow:var(--shadow);
@@ -7407,13 +7415,18 @@ function openContractModal(q){
     var todayN = dated.filter(function(i){ return i.date === today && i.stage !== "done"; }).length;
     var openN = dated.filter(function(i){ return i.stage !== "done"; }).length;
 
+    /* 2026-12-22 · 대표님 지시 — 4줄 안내 박스가 모바일 첫 화면(12월 매출·달력)을 가리지 않도록 일정 탭 맨 아래 접힘으로 내린다(기본 접힘 · 탭하면 펼침) */
+    var schedFoldHtml = '<details class="sched-note-fold">'
+      + '<summary>ℹ️ 일정·연기·숨김 건 안내' + (SCHED_HIDDEN ? ' (지금 ' + SCHED_HIDDEN + '건 숨김)' : '') + '</summary>'
+      + '<div class="sched-note"><b>📌 예약확정 · 설치 완료 · 외부 계약</b>만 일정에 표시됩니다 — 신규 · 상담중 건은 이전설치 · 신규설치 탭에서 확인하세요'
+      + (SCHED_HIDDEN ? ' <b>(지금 ' + SCHED_HIDDEN + '건 숨김)</b>' : '') + '.<br>⏰ 모든 일정의 시간은 <b>해체 시작(작업 시작)</b> 시각입니다 · 보통 오전 9시 도착으로 안내합니다.<br>🗓️ <b>일정 미정</b>은 날짜·시간이 비었거나 <b>날짜만 있고 시간이 없는</b> 건입니다 — 시간을 넣어야 달력에 올라갑니다.<br>⏩ <b>연기 칩(+1일 · +1주)</b>은 날짜만 밉니다 — 시간·금액·사양·메모는 그대로이고, 바로 아래 <b>💬 변경 안내 복사</b>로 고객에게 보낼 문자를 받습니다.</div>'
+      + '</details>';
+
     var html = '<div class="sched-sum">'
       + '<div class="ss"><b>' + todayN + '</b><span>오늘 일정</span></div>'
       + '<div class="ss"><b>' + openN + '</b><span>남은 일정</span></div>'
       + '<div class="ss"><b>' + undated.length + '</b><span>일정 미정</span></div>'
-      + '</div>'
-      + '<div class="sched-note"><b>📌 예약확정 · 설치 완료 · 외부 계약</b>만 일정에 표시됩니다 — 신규 · 상담중 건은 이전설치 · 신규설치 탭에서 확인하세요'
-      + (SCHED_HIDDEN ? ' <b>(지금 ' + SCHED_HIDDEN + '건 숨김)</b>' : '') + '.<br>⏰ 모든 일정의 시간은 <b>해체 시작(작업 시작)</b> 시각입니다 · 보통 오전 9시 도착으로 안내합니다.<br>🗓️ <b>일정 미정</b>은 날짜·시간이 비었거나 <b>날짜만 있고 시간이 없는</b> 건입니다 — 시간을 넣어야 달력에 올라갑니다.<br>⏩ <b>연기 칩(+1일 · +1주)</b>은 날짜만 밉니다 — 시간·금액·사양·메모는 그대로이고, 바로 아래 <b>💬 변경 안내 복사</b>로 고객에게 보낼 문자를 받습니다.</div>';
+      + '</div>';
 
     /* 외부 계약 직접 추가 — 홈페이지 접수 없이 들어온 건도 일정에 세운다 */
     html += '<div class="sched-tools">'
@@ -7430,6 +7443,7 @@ function openContractModal(q){
       html += '<div class="empty">' + (state.quotes.length
         ? '예약확정 · 설치 완료된 일정이 아직 없습니다.' + (SCHED_HIDDEN ? '<br><small style="color:var(--muted);font-weight:700">신규 · 상담중 ' + SCHED_HIDDEN + '건은 일정에 표시하지 않습니다 — 이전설치 · 신규설치 탭에서 확인하세요.</small>' : '')
         : '아직 접수된 견적 요청이 없습니다.') + '</div>';
+      html += schedFoldHtml;
       app.innerHTML = html;
       extSchedBind();
       return;
@@ -7607,6 +7621,7 @@ function openContractModal(q){
         if (pastOn) pastGroups.forEach(function(g){ html += dayHtml(g); });
       }
     }
+    html += schedFoldHtml;   /* 안내는 달력·목록 맨 아래 접힘으로 — 첫 화면은 요약·견적서·매출·달력이 먼저 보인다 */
     app.innerHTML = html;
     extSchedBind();
     if (window.BEO_WEATHER) window.BEO_WEATHER.mount(app);
