@@ -2113,3 +2113,95 @@ body .topbar{
   .views button{min-height:40px;height:40px}
   .bg-switch button{min-height:40px}
 }
+
+/* =========================================================================
+   2026-12-22 10점 마감 — WCAG 대비 AA · 44px 터치 · 3D 오버레이 가독성 ·
+   스킵링크 · 포커스 링 · 모달 포커스 트랩
+   -------------------------------------------------------------------------
+   · atelier-config.css 의 --muted(#6E757B) 는 종이(#FBF9F5) 4.44:1 ·
+     크림(#F3EFE6) 4.07:1 로 AA(4.5:1) 에 못 미침 → body 스코프로 #5F666C.
+   · 3D 위 반투명 오버레이(시점 필·도구·배경 칩·범례·힌트)는 밝은 부스
+     (연베이지·화이트) 위에서도 본문 4.5:1 이상이 나오게 판·글자 불투명도 상향.
+   · 폰(≤900) 터치 타깃 44×44 미만: 헤더 링크·± 버튼·슬라이더·직접입력·
+     악기 칩·보조 링크·법적 고지 링크 보정.
+   ========================================================================= */
+
+/* ---- 1) 보조 텍스트 대비 ---- */
+body{--muted:#5F666C}
+.now-est .ne-lb em{color:#356B62}
+.lab-badge.roomy{background:#1F7A6B}
+.lab-badge.ok{background:#8A6120}
+.lab-badge.caution{background:#9A5212}
+.lab-badge.narrow{background:#8C5318}
+.lab-badge.idle{background:#6F6660}
+.opt-chip[aria-pressed="false"] i{color:#2F675E;background:rgba(46,156,134,.10)}
+.opt-chip[aria-pressed="true"] i{color:#fff;background:var(--accent-dark)}
+
+/* ---- 2) 3D 오버레이 가독성 ----
+   기존 `.stage.theme-showroom .views / .stage-foot .mini`(구체도 0,3~4,0)가
+   뒤에 오는 일반 규칙을 이기므로, 테마 3종을 :is() 로 묶어 같은 구체도로 덮습니다.
+   (쇼룸 테마의 반투명 판 rgba(26,24,22,.62)는 밝은 부스 위에서 AA 미달이었음) */
+.stage:is(.theme-showroom,.theme-studio,.theme-room) .views{background:rgba(16,19,21,.88)}
+.stage:is(.theme-showroom,.theme-studio,.theme-room) .views button:not([aria-pressed="true"]){color:rgba(248,246,241,.88)}
+.stage:is(.theme-showroom,.theme-studio,.theme-room) .stage-foot .mini{background:rgba(16,19,21,.70);color:rgba(248,246,241,.92)}
+.stage:is(.theme-showroom,.theme-studio,.theme-room) .stage-foot .mini[aria-pressed="false"]{opacity:1;background:rgba(16,19,21,.66);color:rgba(248,246,241,.88)}
+.stage:is(.theme-showroom,.theme-studio,.theme-room) .stage-foot .mini[aria-pressed="true"]{background:#F7F4ED;color:#14171A;border-color:transparent;font-weight:800;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+.stage .bg-switch{background:rgba(16,19,21,.84)}
+.stage .bg-switch .bs-lb{color:rgba(246,243,236,.72)}
+.stage .bg-switch button:not([aria-pressed="true"]){color:rgba(248,246,241,.9)}
+.stage-foot .hint{
+  padding:5px 11px;border-radius:999px;background:rgba(16,19,21,.64);
+  color:rgba(248,246,241,.92);
+}
+.stage-legend .lg{background:rgba(16,19,21,.78);color:rgba(246,243,236,.92)}
+
+/* ---- 3) 폰 44px 터치 타깃 ---- */
+@media (max-width:900px){
+  .topbar .brand{padding:10px 0;min-height:44px}
+  .topbar .top-link{height:44px}
+  .topbar .top-tel{min-height:44px}
+  /* 규격 슬라이더 줄 — ± 버튼 44px, 직접 입력 44px 높이 */
+  .sl-row{gap:4px;grid-template-columns:max-content 44px minmax(0,1fr) 44px 82px}
+  .stp{width:44px;height:44px;font-size:17px;border-radius:10px}
+  .sl-row input[type="range"]{height:44px}
+  .sl-row .vl input.vl-in{width:56px;min-height:44px;padding:8px 2px}
+  /* 배치 악기 칩 */
+  .ifb-chip{min-height:44px;padding:9px 12px}
+  /* 하단 보조 링크·법적 고지 링크 */
+  .pf-link{min-height:44px}
+  .pf-tail .pf-legal a,.pf-tail .pf-biz a{display:inline-flex;align-items:center;min-height:44px}
+  .pf-tail .pf-legal a{padding:0 6px;margin:0 -2px}
+  /* 모달 동의 약관 링크 — 글자 줄 높이를 키우지 않고 누를 범위만 넓힘 */
+  .lead-chk a.agree-t{display:inline-block;padding:11px 2px;margin:-11px 0}
+}
+@media (max-width:560px){
+  .topbar .top-tel{width:44px;height:44px;min-width:44px;padding:0;justify-content:center}
+}
+@media (max-width:900px){
+  .stage-foot .mini{min-width:44px;flex:none}
+  .stage-collapse{flex:none;white-space:nowrap}
+}
+@media (max-width:767px){
+  .stage-foot .foot-btns{gap:3px}
+  .stage-foot .mini{padding:0 7px}
+}
+
+/* ---- 4) 스킵링크 · 포커스 링 ---- */
+.skip-link{
+  position:fixed;top:8px;left:8px;z-index:400;transform:translateY(-160%);
+  display:inline-flex;align-items:center;min-height:44px;
+  padding:11px 16px;border-radius:10px;background:var(--ink);color:#fff;
+  font-size:13px;font-weight:800;text-decoration:none;box-shadow:0 10px 24px -12px rgba(0,0,0,.6);
+  transition:transform .16s var(--ease);
+}
+.skip-link:focus,.skip-link:focus-visible{transform:none;outline:2px solid #fff;outline-offset:2px}
+/* atelier-config.css 의 1px 잉크 링은 어두운 3D 위에서 보이지 않음 → 2px 링,
+   스테이지 위에서는 밝은 링으로 반전 */
+body :focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.stage :focus-visible,.stage:focus-visible{outline:2px solid #F7F4ED;outline-offset:2px}
+/* 크리림색으로 켜진 버튼은 잉크 링으로 대비를 잡습니다 */
+.stage .views button[aria-pressed="true"]:focus-visible,
+.stage .bg-switch button[aria-pressed="true"]:focus-visible,
+.stage-foot .mini[aria-pressed="true"]:focus-visible{outline-color:#14171A}
+.panel-body:focus{outline:none}
+.panel-body:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
