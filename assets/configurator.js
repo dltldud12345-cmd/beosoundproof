@@ -16,7 +16,7 @@ import * as THREE from './three.module.min.js';
 import { BEO_PBR } from './beo-studio-pbr.js?v=20261218a';
 /* 2026-12-21 — 미니멀 디자이너 토이 피규어 v3 (assets/beo-character-v3.js) 미리보기.
    사람 얼굴 흉내를 버린 매트 세라믹 토이 피규어 · 골격 계약(userData.j 20키)은 v2와 동일. */
-import { buildCharacter as buildCharacterV2, updateCharacter as updateCharacterV2 } from './beo-character-v3.js?v=20261221c';
+import { buildCharacter as buildCharacterV2, updateCharacter as updateCharacterV2 } from './beo-character-v3.js?v=20261221d';
 const LAB_CHARACTER_ENABLED = true;
 
 /* ============================ [1] 단가 · 판매가 엔진 ============================

@@ -1,12 +1,12 @@
 /* ============================================================================
-   BEO SOUNDPROOF — 3D 캐릭터 v3 'BEO 토이'  (2026-12-21c)
+   BEO SOUNDPROOF — 3D 캐릭터 v3 'BEO 토이'  (2026-12-21d)
    대표 지시: "너무 기괴하고 무서우니까 완전 싹 바꿔. 저번에 말한 피규어로
    9.5점 이상으로 피규어로 바꾸든지."
    ----------------------------------------------------------------------------
    · 사람 얼굴 흉내(아몬드 눈·눈꺼풀·속눈썹·코·입술·볼살)를 전부 버리고
      매트 세라믹/비닐 질감의 미니멀 디자이너 토이 피규어로 새로 만듭니다.
    · 깔짝한 둥근 두상 + 알약형 도트 눈(#1E1815) + 코 생략 + 짧은 미소
-     + 가르마 볼륨 컷 헤어(2026-12-21c: 왼쪽 가르마에서 오른쪽으로 넘는 쉼표 앞머리·구레나룻·뒤통수 레이어)
+     + 볼륨 가르마 헤어(2026-12-21d: 두상 밖 18~28mm 입체 덩어리 + 가르마에서 오른쪽으로 넘는 두툼한 쉼표 앞머리·구레나룻·뒤통수 레이어, 밴드는 헤어 위로 걸침)
      + 스튜디오 헤드폰 + 오버핏 버건디 니트 + 바지.
    · 목 노출 최소화 — 턱 밑을 롤 칼라가 감쌉니다.
    · 골격 계약(root.userData.j 20개 키)과 관절 좌표·뼈 길이는 v2와 100% 동일.
@@ -15,7 +15,7 @@
    ========================================================================= */
 import * as THREE from './three.module.min.js';
 
-export const CHAR_V3_VERSION = '2026-12-21c';
+export const CHAR_V3_VERSION = '2026-12-21d';
 
 /* v2와 동일한 골격 계약 — 관절 좌표를 바꾸면 연주 모션·악기 접점이 어긋납니다. */
 export const RIG = {
@@ -233,67 +233,99 @@ function buildHead(body, M) {
   smile.castShadow = false; smile.receiveShadow = false;
   head.add(smile);
 
-  /* ── 가르마 볼륨 컷 헤어 (2026-12-21, 대표님 승인 9.6점) ──
-     스컬 타원체(중심 (0,0.144,0.004), 반지름 0.12154·0.12744·0.118) 위에
-     ① 헤어라인 셸(이마·구레나룻·이어컵 위·뒤통수 단차·목덜미) + ② 그 위 쉼표 스윕(가르마 앞머리 2가닥).
-     θ=정수리에서 잰 극각(도), φ=정면(+z)에서 캐릭터 오른쪽(+x)으로 도는 방위각(도).
-     밴드 아치 통로(|z-0.002|<=0.024)에서는 셸 두께를 밴드 안쪽 타원(0.1205,0.13255) 안으로 자동 축소 → 관통 0.
-     파트 좌표·치수 단일 원본: deliverables/2026-12-21-char-hair/hairgen.py */
-  const HAIR_PHI = [-180.0, -162.0, -146.0, -132.0, -120.0, -110.0, -106.0, -102.0, -98.0, -94.0, -90.0, -86.0, -82.0, -78.0, -74.0, -70.0, -66.0, -62.0, -58.0, -54.0, -50.0, -46.0, -42.0, -38.0, -34.0, -30.0, -26.0, -22.0, -18.0, -14.0, -10.0, -6.0, -2.0, 2.0, 6.0, 10.0, 14.0, 18.0, 22.0, 26.0, 30.0, 34.0, 38.0, 42.0, 46.0, 50.0, 54.0, 58.0, 62.0, 66.0, 70.0, 74.0, 78.0, 82.0, 86.0, 90.0, 94.0, 98.0, 102.0, 106.0, 110.0, 120.0, 132.0, 146.0, 162.0, 180.0];
-  const HAIRLINE = [[-180,131],[-165,124],[-146,108],[-132,92],[-120,78],[-110,71],[-102,68],[-94,68],[-86,69],[-78,70],[-72,71],[-67,74],[-62,82],[-56,86],[-48,80],[-40,76],[-30,73],[-18,71],[-8,69.5],[0,69],[10,69.5],[20,72],[30,74.5],[40,75.5],[48,76.5],[54,78],[58,82],[62,92],[65,104],[67,108],[69,76],[72,70.5],[78,69.5],[85,68.5],[94,68],[102,68.5],[110,71],[120,78],[132,92],[146,108],[165,124],[180,131]];
-  const HAIR_BACK = [[96,0.065,9.0,180,72],[113,0.052,8.0,180,58],[125,0.03,6.0,180,40]];
+  /* ── 볼륨 가르마 헤어 v2 (2026-12-21, '헬멧 느낌' 제거 재작업) ──
+     ① 두꺼운 입체 헤어 덩어리: 스컬 바깥 18~28mm 의 두께장 T(θ,φ) + 뒤통수 레이어 ridge,
+        헤어라인 0.84 부근에서 부풀었다가 u=1 에서 스컬로 말려 닫히는 롤드 림(얇은 판 끝 없음).
+     ② 가르마(-34°)→오른쪽 관자로 흐르는 두툼한 쉼표 앞머리 + 왼쪽 짧은 로크(베이스에 반쯤 묻힘).
+     밴드 통로를 파내지 않음 — 헤드폰 밴드가 헤어 정수리 위로 걸침.
+     θ=정수리에서 잰 극각(도), φ=정면(+z)에서 캐릭터 왼쪽(+x, 화면 오른쪽)으로 도는 방위각(도).
+     단일 원본: deliverables/2026-12-21-char-hair-v2/hairgen.py */
+  const HAIR_PHI = [-177.0, -173.0, -168.0, -162.0, -156.0, -150.0, -144.0, -138.0, -132.0, -126.0, -121.0, -116.0, -112.0, -110.0, -106.0, -102.0, -98.0, -94.0, -90.0, -86.0, -82.0, -78.0, -76.0, -74.0, -72.5, -71.0, -70.0, -69.5, -68.0, -66.5, -66.0, -65.0, -63.5, -62.0, -60.5, -59.0, -58.0, -57.5, -56.0, -54.0, -52.0, -50.0, -48.0, -46.0, -44.0, -42.0, -40.0, -38.0, -34.0, -30.0, -26.0, -22.0, -18.0, -14.0, -10.0, -6.0, -2.0, 2.0, 6.0, 10.0, 14.0, 18.0, 22.0, 26.0, 30.0, 34.0, 38.0, 40.0, 42.0, 44.0, 46.0, 48.0, 50.0, 52.0, 54.0, 56.0, 57.5, 58.0, 59.0, 60.5, 62.0, 63.5, 65.0, 66.0, 66.5, 68.0, 69.5, 70.0, 71.0, 72.5, 74.0, 76.0, 78.0, 82.0, 86.0, 90.0, 94.0, 98.0, 102.0, 106.0, 110.0, 112.0, 116.0, 121.0, 126.0, 132.0, 138.0, 144.0, 150.0, 156.0, 162.0, 168.0, 173.0, 177.0];
+  const HAIRLINE = [[-180,122],[-165,118],[-150,113],[-138,107],[-126,99],[-118,92],[-112,80],[-106,73],[-102,69],[-98,67],[-94,66],[-90,65.5],[-84,66],[-78,67],[-74,68],[-72,69],[-70,69.5],[-69,70],[-67.5,96],[-66.5,107],[-65,107],[-63,100],[-61,88],[-58,78],[-54,72],[-48,69],[-42,67.5],[-34,66.5],[-24,66],[-12,66],[0,66],[12,66.5],[24,67],[34,67.5],[42,68.5],[48,70],[54,72.5],[58,78.5],[61,89],[63,101],[65,107],[66.5,107],[67.5,96],[69,70],[70,69.5],[72,69],[74,68],[78,67],[84,66],[90,65.5],[94,66],[98,67],[102,69],[106,73],[112,80],[118,92],[126,99],[138,108],[150,113],[165,118],[180,122]];
+  const HAIR_BUMPS = [[10,30,0,105,0.03],[32,24,12,46,0.072],[44,20,55,30,0.044],[96,30,180,62,0.058],[118,15,180,48,0.03],[62,14,90,15,0.01],[62,14,-90,15,0.01],[30,26,-34,8,-0.03]];
+  const HAIR_RIDGES = [[86,7.0,0.034,180,74],[104,7.0,0.038,180,60],[120,6.0,0.028,180,44]];
+  const BAND_PTS = [[-0.131,0.16,0.002], [-0.13,0.1844,0.002], [-0.127,0.2061,0.002], [-0.122,0.2263,0.002], [-0.1151,0.245,0.002], [-0.1064,0.2621,0.002], [-0.0959,0.2774,0.002], [-0.0838,0.2906,0.002], [-0.0702,0.3017,0.002], [-0.0552,0.3105,0.002], [-0.0388,0.3169,0.002], [-0.021,0.3207,0.002], [0.0,0.322,0.002], [0.021,0.3207,0.002], [0.0388,0.3169,0.002], [0.0552,0.3105,0.002], [0.0702,0.3017,0.002], [0.0838,0.2906,0.002], [0.0959,0.2774,0.002], [0.1064,0.2621,0.002], [0.1151,0.245,0.002], [0.122,0.2263,0.002], [0.127,0.2061,0.002], [0.13,0.1844,0.002], [0.131,0.16,0.002]];
+  const BAND_TUBE = 0.0105;
   {
-    const HR = { a: 0.12154, b: 0.12744, c: 0.118, cy: 0.144, cz: 0.004, nT: 16 };
+    const HR = { a: 0.12154, b: 0.12744, c: 0.118, cy: 0.144, cz: 0.004, nT: 22 };
     const D2R = Math.PI / 180;
-    const tabLin = (tab, x, col) => {
-      if (x <= tab[0][0]) return tab[0][col];
-      if (x >= tab[tab.length - 1][0]) return tab[tab.length - 1][col];
+    const tabLin = (tab, x) => {
+      if (x <= tab[0][0]) return tab[0][1];
+      if (x >= tab[tab.length - 1][0]) return tab[tab.length - 1][1];
       for (let i = 0; i < tab.length - 1; i++) {
         const x0 = tab[i][0], x1 = tab[i + 1][0];
-        if (x >= x0 && x <= x1) return tab[i][col] + (tab[i + 1][col] - tab[i][col]) * ((x - x0) / (x1 - x0 || 1));
+        if (x >= x0 && x <= x1) return tab[i][1] + (tab[i + 1][1] - tab[i][1]) * ((x - x0) / (x1 - x0 || 1));
       }
-      return tab[tab.length - 1][col];
+      return tab[tab.length - 1][1];
     };
     const smooth = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
-    const thick = (th, phi, thmax) => {
-      const u = thmax > 0 ? th / thmax : 0;
-      let t = 0.02 + 0.048 * smooth((1 - u) / 0.22);
-      for (let i = 0; i < HAIR_BACK.length; i++) {
-        const r = HAIR_BACK[i], dp = Math.abs(((phi - r[3] + 180) % 360 + 360) % 360 - 180);
-        if (dp < r[4]) { const w = smooth((r[4] - dp) / 16), dd = th - r[0]; if (Math.abs(dd) < r[2]) t += r[1] * w * Math.cos(Math.PI * 0.5 * dd / r[2]) * Math.cos(Math.PI * 0.5 * dd / r[2]); }
+    const angD = (a, b) => ((a - b + 540) % 360) - 180;
+    const baseT = (th, phi) => {
+      let tb = 0;
+      for (let i = 0; i < HAIR_BUMPS.length; i++) {
+        const q = HAIR_BUMPS[i];
+        tb += q[4] * Math.exp(-0.5 * ((th - q[0]) / q[1]) ** 2) * Math.exp(-0.5 * (angD(phi, q[2]) / q[3]) ** 2);
+      }
+      for (let i = 0; i < HAIR_RIDGES.length; i++) {
+        const r = HAIR_RIDGES[i], dp = Math.abs(angD(phi, r[3]));
+        if (dp < r[4]) tb += r[2] * smooth((r[4] - dp) / 14) * Math.exp(-0.5 * ((th - r[0]) / r[1]) ** 2);
+      }
+      return 0.17 + tb * smooth(th / 22);
+    };
+    const uPeak = (phi) => {
+      const g = Math.max(Math.exp(-0.5 * (angD(phi, 90) / 24.0) ** 2), Math.exp(-0.5 * (angD(phi, -90) / 24.0) ** 2));
+      return 0.84 - 0.32 * g;
+    };
+    const env = (u, phi) => {
+      const up = uPeak(phi);
+      if (u <= up) return 1 + 0.08 * Math.sin(Math.PI * 0.5 * Math.min(1, u / up));
+      const x = Math.min(1, (u - up) / (1 - up));
+      const c = Math.max(0, Math.cos(Math.PI * 0.5 * x));
+      return 0.06 + 1.02 * c;
+    };
+    /* 밴드가 닿는 곳만 부드럽게 눌러 앉히는 밴드 시트 (통로 파내기 아님) */
+    const bandGap = (x, y, z) => {
+      let best = 9;
+      for (let i = 0; i < BAND_PTS.length - 1; i++) {
+        const a = BAND_PTS[i], b = BAND_PTS[i + 1];
+        const vx = b[0] - a[0], vy = b[1] - a[1], vz = b[2] - a[2], wx = x - a[0], wy = y - a[1], wz = z - a[2];
+        const L2 = vx * vx + vy * vy + vz * vz;
+        let k = L2 > 0 ? (wx * vx + wy * vy + wz * vz) / L2 : 0; k = k < 0 ? 0 : (k > 1 ? 1 : k);
+        const dx = wx - vx * k, dy = wy - vy * k, dz = wz - vz * k, d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (d < best) best = d;
+      }
+      return best - BAND_TUBE;
+    };
+    const ptAt = (th, phi, t) => {
+      const s = 1 + t, st = Math.sin(th * D2R), ct = Math.cos(th * D2R), sp = Math.sin(phi * D2R), cp = Math.cos(phi * D2R);
+      return [HR.a * st * sp * s, HR.cy + HR.b * ct * s, HR.cz + HR.c * st * cp * s];
+    };
+    const shellT = (th, phi, u) => {
+      const e = env(u, phi), tRaw = baseT(th, phi) * e, k = Math.min(1, e / 0.8), floor = tRaw * 0.55;
+      let t = tRaw;
+      for (let i = 0; i < 5; i++) {
+        const p = ptAt(th, phi, t), g = bandGap(p[0], p[1], p[2]);
+        if (g >= 0.02) break;
+        t = Math.max(floor, tRaw - 0.085 * smooth((0.02 - g) / 0.02) * k);
       }
       return t;
     };
-    /* 밴드 아치 통로 — 밴드 안쪽 타원 안으로 반지름 배율 s 제한 */
-    const clampBand = (th, phi, s) => {
-      const st = Math.sin(th * D2R), ct = Math.cos(th * D2R), sp = Math.sin(phi * D2R), cp = Math.cos(phi * D2R);
-      const z0 = HR.cz + HR.c * st * cp * s, zc = Math.abs(z0 - 0.002);
-      if (zc >= 0.024) return s;
-      const zone = zc <= 0.012 ? 1 : 1 - (zc - 0.012) / 0.012;
-      const qx = HR.a * st * sp, qy = HR.b * ct, qT = 0.972;
-      const A = (qx / 0.1205) * (qx / 0.1205) + (qy / 0.13255) * (qy / 0.13255);
-      const B = 2 * (HR.cy - 0.160) * qy / (0.13255 * 0.13255);
-      const C0 = ((HR.cy - 0.160) / 0.13255) * ((HR.cy - 0.160) / 0.13255) - qT * qT;
-      const disc = B * B - 4 * A * C0;
-      if (disc <= 0 || A <= 0) return s;
-      const sMax = Math.max(1.0, (-B + Math.sqrt(disc)) / (2 * A));
-      return s > sMax ? s + (sMax - s) * zone : s;
-    };
-    /* ① 헤어라인 셸 */
+    /* ① 입체 헤어 덩어리 */
     const nP = HAIR_PHI.length, nT = HR.nT, pos = [], idx = [];
     for (let i = 0; i < nP; i++) {
-      const phi = HAIR_PHI[i], thmax = tabLin(HAIRLINE, phi, 1);
+      const phi = HAIR_PHI[i], thmax = tabLin(HAIRLINE, phi);
       for (let j = 0; j < nT; j++) {
         const th = thmax * (j / (nT - 1));
-        let s = 1 + thick(th, phi, thmax);
-        s = clampBand(th, phi, s);
-        const st = Math.sin(th * D2R), ct = Math.cos(th * D2R), sp = Math.sin(phi * D2R), cp = Math.cos(phi * D2R);
-        pos.push(HR.a * st * sp * s, HR.cy + HR.b * ct * s, HR.cz + HR.c * st * cp * s);
+        const p = ptAt(th, phi, shellT(th, phi, j / (nT - 1)));
+        pos.push(p[0], p[1], p[2]);
       }
     }
-    for (let i = 0; i < nP - 1; i++) for (let j = 0; j < nT - 1; j++) {
-      const s = i * nT + j, a = (i + 1) * nT + j, l = i * nT + j + 1, o = (i + 1) * nT + j + 1;
-      idx.push(s, l, a, a, l, o);   /* 바깥 법선(φ증가 × θ증가 반대) = 스컬 바깥 */
+    for (let i = 0; i < nP; i++) {
+      const i2 = (i + 1) % nP;   /* 마지막 열(φ=177°) → 첫 열(φ=-177°)로 되돌아와 뒤통수 이음선 없음 */
+      for (let j = 0; j < nT - 1; j++) {
+        const s = i * nT + j, a = i2 * nT + j, l = i * nT + j + 1, o = i2 * nT + j + 1;
+        idx.push(s, l, a, a, l, o);   /* 바깥 법선 */
+      }
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -304,15 +336,15 @@ function buildHead(body, M) {
     hairMesh.castShadow = true; hairMesh.receiveShadow = true;
     head.add(hairMesh);
   }
-  /* ② 쉼표 스윕 — 두상 표면을 따라 흐르는 타원 단면 튜브(가르마 앞머리·옆머리) */
+  /* ② 쉼표 로크 — 베이스 헤어 표면에 반쯤 묻혀 흐르는 두툼한 타원 단면 튜브 */
   {
     const D2R = Math.PI / 180;
     const skullPt = (phi, th, off) => {
       const f = 1 + off / 0.12, p = phi * D2R, t = th * D2R;
       return new THREE.Vector3(0.12154 * Math.sin(t) * Math.sin(p) * f, 0.144 + 0.12744 * Math.cos(t) * f, 0.004 + 0.118 * Math.sin(t) * Math.cos(p) * f);
     };
-    const sweep = (nm, ctrl, wArr, hArr, off, nRing, nRad) => {
-      const curve = new THREE.CatmullRomCurve3(ctrl.map(c => skullPt(c[0], c[1], off)), false, 'centripetal', 0.5);
+    const sweep = (nm, ctrl, offs, wArr, hArr, nRing, nRad) => {
+      const curve = new THREE.CatmullRomCurve3(ctrl.map((c, k) => skullPt(c[0], c[1], offs[k])), false, 'centripetal', 0.5);
       const pr = (arr, u) => { const f = Math.min(0.9999, Math.max(0, u)) * (arr.length - 1); const i = Math.floor(f); return arr[i] + (arr[i + 1] - arr[i]) * (f - i); };
       const c = new THREE.Vector3(), T = new THREE.Vector3(), N = new THREE.Vector3(), B = new THREE.Vector3(), pos = [], idx = [];
       for (let i = 0; i < nRing; i++) {
@@ -345,8 +377,8 @@ function buildHead(body, M) {
       m.name = nm; m.userData.hair = true; m.castShadow = true; m.receiveShadow = true;
       head.add(m);
     };
-    sweep('char-hair-fringe', [[-27, 28], [-20, 36], [-8, 45], [6, 51], [20, 55], [34, 58], [47, 61], [57, 65], [64, 70], [69, 76]], [0.006, 0.016, 0.024, 0.028, 0.028, 0.025, 0.02, 0.014, 0.009, 0.003], [0.006, 0.014, 0.021, 0.023, 0.022, 0.019, 0.015, 0.011, 0.007, 0.003], 0.0075, 30, 10);
-    sweep('char-hair-side', [[-31, 30], [-38, 40], [-48, 48], [-59, 54], [-68, 59], [-73, 63]], [0.006, 0.013, 0.017, 0.016, 0.012, 0.004], [0.005, 0.01, 0.012, 0.011, 0.008, 0.003], 0.005, 20, 10);
+    sweep('char-hair-fringe', [[-36, 13], [-27, 18], [-14, 24], [2, 31], [18, 38], [34, 45], [49, 52], [59, 61], [65, 71], [67, 81]], [0.0148, 0.0212, 0.0262, 0.0286, 0.0297, 0.0305, 0.0286, 0.0254, 0.0241, 0.0167], [0.008, 0.022, 0.03, 0.036, 0.038, 0.037, 0.033, 0.027, 0.02, 0.008], [0.005, 0.011, 0.015, 0.017, 0.017, 0.016, 0.015, 0.013, 0.011, 0.005], 36, 12);
+    sweep('char-hair-side', [[-39, 13], [-48, 21], [-55, 30], [-60, 41], [-63, 53], [-64.5, 65]], [0.0169, 0.0242, 0.0245, 0.0246, 0.0234, 0.0226], [0.005, 0.013, 0.016, 0.016, 0.013, 0.005], [0.004, 0.008, 0.01, 0.01, 0.009, 0.004], 24, 12);
   }
   /* ── 헤어 끝 ── */
 
@@ -354,11 +386,19 @@ function buildHead(body, M) {
   const phones = new THREE.Group();
   phones.name = 'char-headphones';
   head.add(phones);
-  const band = new THREE.Mesh(new THREE.TorusGeometry(0.131, 0.0105, 6, 20, Math.PI), M.band);
-  band.position.set(0, HEAD_C.y + 0.016, HEAD_C.z - 0.002);
-  band.scale.set(1.0, 1.10, 1.0);
-  band.castShadow = true; band.receiveShadow = true;
-  phones.add(band);
+  /* ── 헤드폰 밴드 — 헤어 볼륨 위로 걸치는 아치 (2026-12-21 v2) ──
+     타원 아치 A=0.131 B=0.162 중심 y=0.16 z=0.002 · 양 끝 (±0.131, 0.16) 는 기존 요크·컵 앵커 그대로,
+     정수리 높이만 헤어 볼륨(최고 y≈0.30) 위로 올려 밴드 통로를 파낼 필요를 없앤 것. 튜브 반지름 0.0105 균일.
+     BAND_PTS·BAND_TUBE 는 헤어 블록의 밴드 시트 계산과 공유. 단일 원본: deliverables/2026-12-21-char-hair-v2/hairgen.py */
+  {
+    const curve = new THREE.CatmullRomCurve3(BAND_PTS.map(p => new THREE.Vector3(p[0], p[1], p[2])), false, 'centripetal', 0.5);
+    const band = new THREE.Mesh(new THREE.TubeGeometry(curve, 56, BAND_TUBE, 8, false), M.band);
+    band.name = 'char-band';
+    band.userData.bandPts = BAND_PTS; band.userData.bandTube = BAND_TUBE;
+    band.castShadow = true; band.receiveShadow = true;
+    phones.add(band);
+  }
+  /* ── 밴드 끝 ── */
   /* 밴드 끝 → 컵 연결 요크 */
   [-1, 1].forEach(s => {
     const yoke = new THREE.Mesh(new THREE.BoxGeometry(0.010, 0.032, 0.016), M.metal);
