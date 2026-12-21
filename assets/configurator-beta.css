@@ -2126,3 +2126,113 @@ body .topbar{
   .pf-legal{font-size:9px}
   .pf-biz{display:flex;flex-wrap:wrap;justify-content:center;gap:0 10px;font-size:8px;line-height:1.4}
 }
+
+/* =========================================================================
+   2026-12-22 3D 모바일 첫 진입 UX · 가독성 · 터치 타깃 44px+ 고도화
+   -------------------------------------------------------------------------
+   · 390px 폰에서 상단 도구 줄(배치·문 열기·부위 안내·치수·3D 접기)과 전체화면,
+     배경 칩(쇼룸·스튜디오·내 방), 하단 시점 탭(외관·컷어웨이·내부·문·위)을
+     모두 44px 이상 터치 타깃으로 올리고 반투명도를 높여 밝은 부스 위에서도 읽히게.
+   · 꺼진 도구는 opacity 로 흐리게 하는 대신 테두리·배경 명암으로 구분합니다.
+   · 첫 진입에만 한 번 뜨는 터치 조작 힌트(.touch-hint) — 순수 opacity 전환이라
+     프레임 루프(단일 rAF·유휴 30fps)에 부하를 더하지 않습니다.
+   ========================================================================= */
+
+/* 터치 조작 힌트 — 기본은 숨김, .on 일 때만 나타납니다 */
+.touch-hint{
+  display:none;
+  position:absolute;left:50%;bottom:64px;z-index:9;transform:translateX(-50%);
+  align-items:center;gap:7px;margin:0;padding:8px 14px 8px 11px;border-radius:999px;
+  background:rgba(16,19,21,.84);border:1px solid rgba(255,255,255,.18);
+  box-shadow:0 14px 30px -18px rgba(0,0,0,.9);
+  color:rgba(248,246,241,.95);font-size:11.5px;font-weight:600;letter-spacing:-.02em;
+  white-space:nowrap;pointer-events:none;
+  opacity:0;transition:opacity .45s ease,visibility 0s linear .45s;visibility:hidden;
+}
+.touch-hint b{font-weight:800;color:#fff}
+.touch-hint svg{width:15px;height:15px;flex:none;color:#E2C68E;animation:thNudge 2.4s ease-in-out infinite}
+.touch-hint.on{opacity:1;visibility:visible;transition:opacity .45s ease,visibility 0s linear 0s}
+@keyframes thNudge{0%,100%{transform:translateX(-2px)}50%{transform:translateX(2px)}}
+@media (prefers-reduced-motion:reduce){ .touch-hint svg{animation:none} }
+@media (min-width:901px){ .touch-hint{display:none!important} }
+@media (max-width:900px){ .touch-hint{display:inline-flex} }
+
+/* 꺼진 도구 버튼 — 데스크톱에서도 읽히게 조금만 흐리게 */
+@media (min-width:901px){
+  .stage-foot .mini[aria-pressed="false"]{opacity:.74}
+}
+
+/* 태블릿(768~900): 버튼 글자·명암을 한 단계 올림 */
+@media (min-width:768px) and (max-width:900px){
+  .stage-foot .mini{min-height:40px;font-size:11px;background:rgba(16,19,21,.66);color:rgba(248,246,241,.9)}
+  .stage-foot .mini[aria-pressed="false"]{opacity:1;color:rgba(248,246,241,.76);background:rgba(16,19,21,.5);border-color:rgba(255,255,255,.2)}
+  .views button{min-height:44px;font-size:12px}
+  .bg-switch button{min-height:36px;font-size:11.5px}
+}
+
+/* 폰(<768): 상단 도구 줄 44px · 배경 칩 44px · 시점 탭 44px */
+@media (max-width:767px){
+  /* 상단 도구 줄 — 오른쪽 전체화면 버튼(폭 ~80px) 자리를 비우고 한 줄에 */
+  .stage-foot{top:8px;left:8px;right:calc(8px + 84px);bottom:auto;justify-content:flex-start;gap:6px}
+  .stage-foot .foot-btns{width:100%;justify-content:flex-start;gap:4px;flex-wrap:nowrap}
+  .stage-foot .mini{
+    min-height:44px;height:44px;padding:0 8px;border-radius:12px;
+    font-size:11.5px;font-weight:700;letter-spacing:-.03em;
+    background:rgba(16,19,21,.66);color:rgba(248,246,241,.90);border:1px solid rgba(255,255,255,.16);
+  }
+  .stage-foot .mini::before{inset:0}
+  .stage-foot .mini[aria-pressed="false"]{opacity:1;color:rgba(248,246,241,.78);background:rgba(16,19,21,.50);border-color:rgba(255,255,255,.20)}
+  .stage-foot .mini[aria-pressed="true"]{opacity:1;background:#F7F4ED;color:#14171A;border-color:transparent;font-weight:800;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+  .stage-collapse{
+    min-height:44px;height:44px;padding:0 8px;border-radius:12px;font-size:11.5px;
+    background:rgba(16,19,21,.66);border:1px solid rgba(255,255,255,.16);
+  }
+  .fs-btn{
+    top:8px;right:8px;min-height:44px;height:44px;padding:0 10px 0 8px;border-radius:12px;
+    font-size:11px;background:rgba(16,19,21,.74);
+  }
+  .fs-btn::before{inset:0}
+
+  /* 배경 칩 — 도구 줄 바로 아래, 44px 터치 영역 */
+  .bg-switch{top:58px;left:8px;padding:2px;background:rgba(16,19,21,.84);border-color:rgba(255,255,255,.16)}
+  .stage:has(.lab-hud.on) .bg-switch{top:58px}
+  .bg-switch button{
+    min-height:44px;padding:0 12px;position:relative;font-size:11.5px;font-weight:700;
+    letter-spacing:-.02em;color:rgba(248,246,241,.82);
+  }
+  .bg-switch button::before{content:"";position:absolute;inset:0;border-radius:999px}
+  .bg-switch button[aria-pressed="true"]{background:#F7F4ED;color:#14171A}
+
+  /* 하단 시점 필 — 44px 탭 · 진한 판 위 흰 글자 */
+  .views-wrap{bottom:8px;max-width:calc(100% - 12px)}
+  .views{padding:3px;gap:2px;border-radius:16px;background:rgba(16,19,21,.90);border-color:rgba(255,255,255,.14)}
+  .views button{
+    min-height:44px;height:44px;padding:0 11px;border-radius:12px;
+    font-size:12px;font-weight:700;letter-spacing:-.03em;color:rgba(248,246,241,.88);
+  }
+  .views button::before{inset:0}
+  .views button[aria-pressed="true"]{border-radius:12px;background:#F7F4ED;color:#14171A;font-weight:800}
+
+  .hs span{font-size:10.5px;background:rgba(16,19,21,.80)}
+  .touch-hint{bottom:62px;font-size:11.5px;padding:7px 12px 7px 10px;max-width:calc(100% - 16px)}
+  /* 배치 바 — 44px 도구 줄 바로 아래로 (기존 48px 는 36px 도구 줄 기준이었습니다) */
+  .lab-place{top:calc(56px + env(safe-area-inset-top,0px))}
+  /* 짧은 화면(가로 767 이하 · 높이 720 이하): 3D 영역이 도구에 다 먹히지 않게 최소 높이 */
+  .stage:not(.fs){min-height:250px}
+}
+@media (max-width:520px){
+  /* lpIn 애니메이션의 fill-mode(both)가 끝나도 transform:translateX(-50%) 를 불잡고 있어
+     좁은 화면의 left:8px/right:8px 배치 바가 왼쪽으로 187px 밀려 잘렸습니다 — "서기·앉기·연주"가
+     화면 밖으로 나가던 원인. 좌우 꽉 찬 바에서는 등장 애니메이션 덕지 않게 끕니다. */
+  .lab-place:not([hidden]){animation:none}
+}
+@media (max-width:380px){
+  .stage-foot .mini,.stage-collapse{padding:0 7px;font-size:11px}
+}
+@media (max-width:767px) and (max-height:720px){
+  .stage{flex:0 0 40%;min-height:250px}
+  .bg-switch{top:54px}
+  .stage-foot .mini,.stage-collapse,.fs-btn{min-height:40px;height:40px}
+  .views button{min-height:40px;height:40px}
+  .bg-switch button{min-height:40px}
+}
