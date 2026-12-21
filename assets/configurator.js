@@ -8767,17 +8767,18 @@ function applyViewState(){
   const cut = state.view === 'cut';
   const insideLike = interior || cut;
   /* 위 시점에서도 천장을 그대로 보여 줍니다 — 천장판 분할(도면 A-102)을 위에서 확인 (2026-12-21)
-     2026-12-22 대표 지시 — 컷어웨이는 천장을 열어(숨김) 위에서 내려다볼 때 천장 판이 내부를
-     덮지 않게 합니다. 내부·위·외관에서는 천장을 그대로 보여 줍니다(내부는 아랫면). */
-  if (parts.ceiling) parts.ceiling.visible = !cut;
+     2026-12-22 대표님 지시 — 컷어웨이에서도 내부 천장·천장 프레임·프로젝트창·조명(COB/레일등)·
+     중앙등을 다시 보여 줍니다(#175에서 걷어 두었던 표시 복구). 앞·옆벽만 걷는 컷어웨이 구조는
+     그대로이고, 카메라가 천장 위로 올라가 내려다보는 각도(#3588: 천장 윗면이 내부를 덮던 증상)의
+     가시성은 아래 labCutVisibility() 가 내부 시점과 같은 카메라 높이(H−0.02) 기준으로 판정합니다. */
+  if (parts.ceiling) parts.ceiling.visible = true;
   if (parts.cap) parts.cap.visible = !top && !interior && !cut;
-  if (parts.ceilFrame) parts.ceilFrame.visible = top;
-  if (parts.projectGroup) parts.projectGroup.visible = !cut;
+  if (parts.ceilFrame) parts.ceilFrame.visible = top || cut;
+  if (parts.projectGroup) parts.projectGroup.visible = true;
   if (dimGroup) dimGroup.visible = top && !dimGuide.on;   // 치수 가이드가 켜졌으면 겹치지 않게 기존 위 시점 치수선은 숨김
   applyDimGuideVisibility();
-  if (parts.lightGroup) parts.lightGroup.visible = !cut;
-  /* 컷어웨이는 천장과 함께 등기구도 걷어 내부가 깔끔하게 보이게 (스포트 풀은 별도라 조명은 그대로) */
-  if (parts.led) parts.led.visible = !cut;
+  if (parts.lightGroup) parts.lightGroup.visible = true;
+  if (parts.led) parts.led.visible = true;
   if (!interior && parts.walls){
     Object.keys(parts.walls).forEach(k => {
       const g = parts.walls[k];
@@ -12029,13 +12030,17 @@ function labCutVisibility(){
   }
   /* 뒤에서 볼 때 보이는 앞벽은 2중 벽 등급에서 안쪽 면·안쪽 문이 innerDoor 그룹에 있습니다 */
   if (parts.innerDoor) parts.innerDoor.visible = !!(walls && walls.front && walls.front.visible);
-  /* 2026-12-22 대표 지시 (#3588) — 컷어웨이는 천장 판뿐 아니라 천장 프레임·프로젝트창·조명 기구·
-     중앙등까지 함께 걷어 내부가 훤히 보이게 (스포트 풀은 별도라 빛은 그대로) */
-  if (parts.ceiling) parts.ceiling.visible = false;
-  if (parts.ceilFrame) parts.ceilFrame.visible = false;
-  if (parts.projectGroup) parts.projectGroup.visible = false;
-  if (parts.lightGroup) parts.lightGroup.visible = false;
-  if (parts.led) parts.led.visible = false;
+  /* 2026-12-22 대표님 지시 — 컷어웨이에서도 내부 천장·천장 프레임·프로젝트창·조명 기구(COB/레일등)·
+     중앙등을 다시 보여 줍니다(앞·옆벽만 걷는 컷어웨이 구조는 그대로, 스포트 풀은 별도라 빛도 그대로).
+     단, 카메라가 천장 판 높이(H) 위로 올라가 내려다보면(#3588: 천장 윗면이 내부를 덮던 증상) 천장
+     윗면이 내부를 가리므로, 내부 시점 updateInteriorVisibility() 와 같은 기준(카메라 y < H−0.02)일
+     때만 보여 줍니다. 카메라가 다시 내려오면 천장 아랫면·등기구가 그대로 되살아납니다. */
+  const ceilOn = camera ? camera.position.y < H - 0.02 : true;
+  if (parts.ceiling) parts.ceiling.visible = ceilOn;
+  if (parts.ceilFrame) parts.ceilFrame.visible = ceilOn;
+  if (parts.projectGroup) parts.projectGroup.visible = ceilOn;
+  if (parts.lightGroup) parts.lightGroup.visible = ceilOn;
+  if (parts.led) parts.led.visible = ceilOn;
   if (parts.cap) parts.cap.visible = false;
 }
 
