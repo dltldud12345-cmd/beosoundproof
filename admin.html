@@ -329,15 +329,6 @@
 
   /* 계약 금액 + 계약 안내서 */
   .money-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px;padding:11px 12px;border:1px dashed #E3D6BF;background:#FFFCF5;border-radius:12px;min-width:0;max-width:100%;overflow:hidden}
-  /* 💡 타임트리 참고가 · 기준가 채우기 (2026-12-11) — 관리자 전용, 고객 화면 비노출 */
-  .tt-money{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0;max-width:100%;
-    padding:8px 10px;border:1px dashed #CFE0DA;background:#FAFDFB;border-radius:10px}
-  .tt-money .tt-k{font-size:12px;font-weight:800;color:var(--accent-d);white-space:nowrap}
-  .tt-money b{font-size:13.5px;font-weight:800;color:var(--ink);white-space:nowrap}
-  .tt-money small{font-size:11.5px;font-weight:700;color:var(--muted);flex:1 1 100%;order:3;line-height:1.4}
-  .tt-fill{margin-left:auto;border:1px solid var(--accent);background:#fff;color:var(--accent-d);border-radius:9px;
-    padding:6px 10px;font-size:12px;font-weight:800;white-space:nowrap}
-  .tt-fill[disabled]{border-color:var(--line);color:var(--muted);background:var(--soft)}
   .pay-line{grid-column:1 / -1;display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap;min-width:0}
   .pay-line label{font-size:10.5px;font-weight:800;color:#8A6A1F;flex:0 0 auto}
   .pay-chips{display:flex;gap:5px;flex-wrap:wrap;max-width:100%}
@@ -508,8 +499,6 @@
   .sabtn.share{border-color:#2E9C86;background:#2E9C86;color:#fff;font-weight:900;font-size:12.5px;padding:7px 11px;gap:3px;white-space:nowrap;box-shadow:0 4px 12px -8px rgba(46,156,134,.9)}
   .sabtn.share:active{background:#237C6A}
   .sabtn.share:disabled{opacity:.6}
-  /* 💡 참고 평균 단가 — 금액 입력 칸 아래 작은 한 줄 참고용(자동 반영 없음) */
-  .price-tip{margin:0;padding:7px 9px;border:1px dashed #E3D6BF;border-radius:9px;background:#FFFCF5;font-size:10.5px;font-weight:700;color:#7A6746;line-height:1.5;word-break:keep-all}
   /* 📋 문자·주소 한 번에 붙여넣기 — 자동 분리 파서 */
   .paste-box{display:grid;gap:6px;padding:9px 10px;border:1px dashed #9CCDBF;border-radius:12px;background:#F2FAF7;min-width:0}
   .paste-box .pb-hd{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:11.5px;font-weight:900;color:#14584A;line-height:1.3}
@@ -1167,7 +1156,6 @@
   .qi-tip{border:1px dashed #E1D9C9;border-radius:9px;padding:0 10px;background:#FDFCF8}
   .qi-tip>summary{cursor:pointer;list-style:none;padding:8px 0;font-size:10.5px;font-weight:800;color:#6B665C}
   .qi-tip>summary::-webkit-details-marker{display:none}
-  .qi-tip .price-tip{margin:0 0 8px;font-size:10px;font-weight:700;color:#6B665C;line-height:1.45}
 
   /* ============================================================
      2026-12-08 · 프리미엄 관리자 UI 레이어 (대표님: "더 고급스럽게")
@@ -1620,7 +1608,6 @@
   .rbox{border:1px solid var(--line2);border-radius:11px;padding:9px 11px;background:#FCFBF8}
   .inst-row{margin-top:12px;border:1px solid #D8EAE4;border-radius:11px;padding:9px 11px;background:#FAFDFB}
   .money-row{margin-top:12px;border:1px solid #EFE4CC;border-radius:13px;padding:11px 12px;gap:8px;background:#FFFCF5}
-  .tt-money{padding:8px 10px;border:1px solid #CFE0DA;border-radius:10px;background:#fff}
   .site-box{margin-top:12px;border:1px solid var(--line2);border-radius:13px;padding:11px 12px 12px;background:#FAF9F6}
   .sim-box{margin-top:12px;border:1px solid #D3E7E0;border-radius:12px;padding:10px 12px;background:#F5FBF9}
   .memo-box{border:1px solid #F0E7D6;border-radius:11px}
@@ -1679,7 +1666,7 @@
     .apx-mini{min-height:40px;font-size:11px}
     .apx-chip{min-height:40px}
     .apx-modes button{min-height:40px}
-    .prod-bar .pp,.settle-row .st,.tt-fill{min-height:40px}
+    .prod-bar .pp,.settle-row .st{min-height:40px}
     .sacts .sabtn{min-width:40px}
     .stool .abtn{min-height:40px}
     .ps-mini{min-height:40px}
@@ -1972,16 +1959,6 @@
   .pay-fixed.unset{color:var(--muted);font-weight:700}
   .pay-note{font-size:10.5px;font-weight:700;color:var(--muted)}
   .pay-hint{font-size:10.5px;font-weight:700;color:#6B5014;line-height:1.45}
-  .tt-money{padding:9px 11px;border:1px solid #D3E5DF;border-radius:11px;background:#fff}
-  .tt-money .tt-k{font-size:12px;font-weight:800;color:var(--accent-d)}
-  .tt-money b{font-size:14px;font-weight:800}
-  .tt-money small{font-size:11px;font-weight:700;color:var(--muted)}
-  .tt-fill{
-    min-height:36px;padding:0 12px;border-radius:9px;border:1px solid var(--accent);
-    background:#fff;color:var(--accent-d);font-size:12px;font-weight:800;
-  }
-  .tt-fill[disabled]{border-color:var(--line);color:var(--muted);background:var(--soft)}
-
   .sim-box{margin-top:12px;border:1px solid #D2E6DF;border-radius:13px;padding:11px 13px;background:#F5FBF9}
   .sim-h b{font-size:12.5px;font-weight:800;color:var(--accent-d)}
   .sim-h span{font-size:11px;font-weight:700;color:var(--muted)}
@@ -2114,7 +2091,6 @@
   .sabtn.undo{background:#FFF9EC;border-color:#EBD7A8;color:#6B5014}
   .sabtn.edit{border-color:#E8D5AC;background:#FFFCF5;color:#6B5014;font-weight:800;font-size:12px}
   .sabtn.del{color:#9A3520;border-color:#EBD1C9;background:#FFF7F5}
-  .price-tip{border:1px solid #EDE2CC;background:#FFFCF5;border-radius:10px;font-size:11px;font-weight:700;color:#6B5014;line-height:1.55}
 
   /* ---------- 단가 · 견적 스튜디오 ---------- */
   .ps-wrap{gap:13px}
@@ -2392,7 +2368,7 @@
   .qi-chip:active, .qi-btn:active, .qi-rc:active, .qi-lgcell:active, .cal-nav button:active,
   .sched-mode button:active, .delay-chips button:active, .sedit-quick button:active, .fuel-tog:active, .fuel-re:active,
   .paste-go:active, .qi-del:active, .qi-drop:active, .qi-chk:active, .qi-add:active, .qi-savedbtn:active, .qi-btn-sm:active,
-  .prod-bar .pp:active, .settle-row .st:active, .tt-fill:active, .apx-mini:active, .apx-chip:active, .apx-modes button:active,
+  .prod-bar .pp:active, .settle-row .st:active, .apx-mini:active, .apx-chip:active, .apx-modes button:active,
   .apx-pm button:active, .apx-go:active, .qmore:active, .calc-open:active, .search-clear:active, .past-toggle:active{
     transform:scale(.97);
     transition-duration:var(--dur),var(--dur),var(--dur),var(--dur),90ms;
@@ -2596,7 +2572,6 @@
     .calc-nav,.cal-nav button{min-height:42px}
     .calc-gbtn{min-height:56px}
     .sabtn.edit{font-size:12px}
-    .tt-fill{min-height:42px}
     .apx-back{min-height:40px;padding:8px 12px}
     .qs-foot .qacts:first-child{grid-template-columns:repeat(2,minmax(0,1fr))}
     .money-item label,.dl-lab,.cat-tag.sm,.sstage,.rtag,.spec-item .sl,.kpi .kl{font-size:11px}
@@ -2824,7 +2799,6 @@
       <label style="display:grid;gap:4px">계약금<input id="ext-deposit" type="number" step="10000" class="inst-in" placeholder="500000"></label>
       <label style="display:flex;align-items:center;gap:6px;padding-top:16px;font-size:12.5px;font-weight:800;color:var(--ink2)"><input id="ext-done" type="checkbox" style="width:18px;height:18px"> 완료로 표시</label>
     </div>
-    <p class="price-tip">💡 참고 평균 단가(실거래 192건): 싱글 65.5·세미 85·더블 117.5만 · 크기(㎡) S 60·M 75·L 100·XL 155만 · 130km~ +20~40만 · 하한 45~60만 · 사다리차·양중비 별도 · 금액 입력엔 자동 반영 안 됨</p>
     <div style="display:grid;gap:5px;font-size:12px;font-weight:700;color:var(--muted)">결제수단
       <div class="pay-chips pay5" id="ext-pay-chips">
         <button type="button" class="pay-chip" data-ext-pay="카드결제">카드결제</button>
@@ -3056,7 +3030,6 @@
         </div>
         <label>순수익<span class="calc" id="sd-profit">—</span></label>
       </div>
-      <p class="price-tip">💡 참고 평균 단가(실거래 192건): 싱글 65.5·세미 85·더블 117.5만 · 크기(㎡) S 60·M 75·L 100·XL 155만 · 130km~ +20~40만 · 하한 45~60만 · 사다리차·양중비 별도 · 금액 입력엔 자동 반영 안 됨</p>
       <div class="sedit-note" id="sd-money-note"></div>
       <div class="sedit-note" id="sd-profit-note"></div>
     </div>
@@ -3166,8 +3139,7 @@
 <!-- 부스 판매가 10cm 분할 단가 엔진 — 3D 시뮬레이터(configurator-beta)와 같은 파일 · 같은 함수 -->
 <script src="assets/ps-pricing.js?v=20261215a"></script>
 <script src="assets/ps-regions.js?v=20261209a"></script>
-<!-- 이전설치 참고가(타임트리 2026 중앙값) · 현장 날씨 예보 -->
-<script src="assets/beo-timetree.js?v=20261211"></script>
+<!-- 현장 날씨 예보 -->
 <script src="assets/beo-weather.js?v=20261215a"></script>
 <script src="assets/beo-photo-viewer.js?v=20261221a"></script>
 <script src="assets/beo-offer.js?v=20261222a"></script>
@@ -8077,27 +8049,8 @@ function openContractModal(q){
     var pay = payOf(q);
     var cst = costOf(q);
     var payHintTxt = payHintFor(pay);
-    /* 💡 타임트리 참고가 — 이전설치 건만. 저장된 금액을 덮어쓰지 않는다(빈칸일 때만 채우기 버튼이 산다). */
-    var ttRef = (window.BEO_TIMETREE && window.BEO_TIMETREE.applies(q, isNewTab || saleNow))
-      ? window.BEO_TIMETREE.ref({
-          w: q.width_mm, d: q.depth_mm,
-          from: q.from_region, to: q.to_region,
-          fromFloor: q.from_floor, toFloor: q.to_floor
-        })
-      : null;
-    var hasMoney = (m.supply !== "" || m.total !== "");
-    var ttHtml = ttRef
-      ? '<div class="tt-money" title="' + esc(ttRef.title) + '">'
-        + '<span class="tt-k">💡 타임트리 참고가</span>'
-        + '<b>' + esc(ttRef.amount + "만") + '</b>'
-        + '<small>' + esc((ttRef.band ? ttRef.band.label : "거리 미확인") + " · " + ttRef.size.k + " " + ttRef.size.range + (ttRef.floored ? " · 하한 " + ttRef.floor + "만" : "")) + '</small>'
-        + '<button type="button" class="tt-fill" data-ttfill="' + esc(q.id) + '"' + (hasMoney ? ' disabled' : '') + '>'
-        + (hasMoney ? "금액 입력됨" : "기준가 채우기") + '</button>'
-        + '</div>'
-      : '';
     var moneyHtml = '<div class="money-row">'
       + '  <div class="money-guide">공급가액 또는 전체 금액 중 편한 쪽을 입력하면 나머지(부가세 · 총액 · 잔금)가 자동 계산됩니다</div>'
-      + ttHtml
       + '  <div class="pay-line">'
       + '    <label>결제 증빙</label>'
       + '    <span class="pay-fixed' + (pay ? "" : " unset") + '" data-pay-fixed="' + esc(q.id) + '">' + (pay ? (pay === "카드결제" ? "💳 " : "🧾 ") + esc(pay) : "미정") + '</span>'
@@ -8628,36 +8581,6 @@ function openContractModal(q){
     });
     Array.prototype.forEach.call(app.querySelectorAll("[data-qdelay-open]"), function(b){
       b.addEventListener("click", function(){ openSchedEdit(b.getAttribute("data-qdelay-open")); });
-    });
-
-    /* 💡 타임트리 기준가 채우기 — 금액이 빈칸일 때만 작동한다.
-       이미 저장된 금액은 절대 덮어쓰지 않는다(버튼도 '금액 입력됨'으로 잠김). */
-    Array.prototype.forEach.call(app.querySelectorAll("[data-ttfill]"), function(b){
-      b.addEventListener("click", function(){
-        var id = b.getAttribute("data-ttfill");
-        var q = state.quotes.filter(function(x){ return String(x.id) === String(id); })[0];
-        if (!q) return;
-        var mm = moneyOf(q);
-        if (mm.supply !== "" || mm.total !== ""){
-          toast("이미 금액이 입력된 건입니다 — 저장된 금액은 덮어쓰지 않습니다");
-          return;
-        }
-        var r = (window.BEO_TIMETREE && window.BEO_TIMETREE.ref({
-          w: q.width_mm, d: q.depth_mm,
-          from: q.from_region, to: q.to_region,
-          fromFloor: q.from_floor, toFloor: q.to_floor
-        })) || null;
-        if (!r){ toast("참고가를 내려면 가로·세로 치수가 필요합니다"); return; }
-        setPipe(id, { supply: window.BEO_TIMETREE.won(r.amount), total: "", amtBase: "supply" });
-        var card = b.closest(".qsheet");
-        if (card) paintMoney(card, moneyOf(q));
-        b.disabled = true;
-        b.textContent = "금액 입력됨";
-        pushMemoUpdate(q, stageOf(q));
-        /* 카드 위 ‘금액 (VAT 포함)’ 줄·계약금까지 함께 갱신한다 */
-        render();
-        toast("참고가 " + r.amount + "만 원을 공급가액에 넣었습니다 (VAT 별도)");
-      });
     });
 
     Array.prototype.forEach.call(app.querySelectorAll("[data-money-id]"), function(inp){
@@ -13155,10 +13078,6 @@ function qiMoneySecHtml(){
       + '</div>');
   }
   if (Number(d.disc) > 0) h.push(qiField("할인 문구", "discLabel", d.discLabel || "대표 특별 할인", "text", { full: true, ph: "대표 특별 할인" }));
-  if (d.qtype === "이전설치"){
-    h.push('<details class="qi-tip"><summary>💡 참고 평균 단가 (실거래 192건)</summary>'
-      + '<p class="price-tip">싱글 65.5·세미 85·더블 117.5만 · 크기(㎡) S 60·M 75·L 100·XL 155만 · 130km~ +20~40만 · 하한 45~60만 · 사다리차·양중비 별도 · 금액 입력엔 자동 반영 안 됨</p></details>');
-  }
   h.push('</div>');
   return h.join("");
 }
