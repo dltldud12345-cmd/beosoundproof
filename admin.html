@@ -2732,6 +2732,19 @@
     .crew-row{grid-template-columns:minmax(0,1fr) 88px auto 44px}
     .ct-btn{font-size:10px}
   }
+  /* ---------- ⏰ 출발 알람 — 기상·출발 시각 칩 + 집→현장 길찾기 (2026-12-22) ---------- */
+  .alarm-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}
+  .alarm-chip{display:inline-flex;align-items:center;min-height:40px;padding:0 11px;border-radius:999px;background:var(--accent-t);border:1px solid #B9DDD3;color:#14584A;font-size:12.5px;font-weight:800;line-height:1.2;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .alarm-go{display:inline-flex;align-items:center;min-height:40px;padding:0 11px;border-radius:999px;background:#fff;border:1px solid var(--line);color:var(--accent-d);font-size:12.5px;font-weight:800;line-height:1.2;text-decoration:none;white-space:nowrap}
+  .alarm-go:active{background:var(--accent-t)}
+  .alarm-box{background:#F3FAF7;border-color:#B9DDD3}
+  .alarm-box .cap{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#14584A}
+  .alarm-sum{font-style:normal;font-size:12px;font-weight:800;color:var(--accent-d);font-variant-numeric:tabular-nums}
+  .alarm-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  .alarm-links{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .alarm-map{display:inline-flex;align-items:center;justify-content:center;flex:1 1 0;min-width:76px;min-height:40px;padding:0 10px;border-radius:10px;border:1px solid #B9DDD3;background:#fff;color:#14584A;font-size:12.5px;font-weight:800;text-decoration:none;white-space:nowrap}
+  .alarm-map:active{background:var(--accent-t)}
+  .alarm-map[hidden]{display:none}
 
 </style>
 <link rel="stylesheet" href="assets/beo-photo-viewer.css?v=20261221a">
@@ -2903,6 +2916,20 @@
     </div>
     <!-- 👷 인력 · 일당 — sd 와 같은 공용 컴포넌트 (crewMount 가 채운다) -->
     <div class="crew-box" id="ext-crew-box"></div>
+    <div class="sedit-box alarm-box" id="ext-alarm-box">
+      <span class="cap">⏰ 출발 알람 <em class="alarm-sum" id="ext-alarm-sum">—</em></span>
+      <div class="alarm-grid">
+        <label>기상<input id="ext-wake" type="time" class="sedit-in"></label>
+        <label>출발<input id="ext-depart" type="time" class="sedit-in"></label>
+        <label>소요 (분)<input id="ext-mins" type="number" min="0" step="5" inputmode="numeric" class="sedit-in" placeholder="80"></label>
+        <label>거리 (km)<input id="ext-km" type="number" min="0" step="0.1" inputmode="decimal" class="sedit-in" placeholder="30.9"></label>
+      </div>
+      <div class="alarm-links">
+        <a class="alarm-map" id="ext-map-naver" target="_blank" rel="noopener">네이버</a>
+        <a class="alarm-map" id="ext-map-kakao" target="_blank" rel="noopener">카카오</a>
+        <a class="alarm-map" id="ext-map-tmap">티맵</a>
+      </div>
+    </div>
     <label style="display:grid;gap:4px;font-size:11.5px;font-weight:800;color:var(--muted)">메모
       <textarea id="ext-memo" rows="2" style="border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;font-family:inherit;background:#FAF9F6"></textarea>
     </label>
@@ -3048,6 +3075,20 @@
       <div class="sedit-grid">
         <label>층수<input id="sd-tfl" class="sedit-in" autocomplete="off"></label>
         <label>엘리베이터<select id="sd-tel" class="sedit-in"><option value="">미확인</option><option value="있음">있음</option><option value="없음">없음</option></select></label>
+      </div>
+    </div>
+    <div class="sedit-box alarm-box" id="sd-alarm-box">
+      <span class="cap">⏰ 출발 알람 <em class="alarm-sum" id="sd-alarm-sum">—</em></span>
+      <div class="alarm-grid">
+        <label>기상<input id="sd-wake" type="time" class="sedit-in"></label>
+        <label>출발<input id="sd-depart" type="time" class="sedit-in"></label>
+        <label>소요 (분)<input id="sd-mins" type="number" min="0" step="5" inputmode="numeric" class="sedit-in" placeholder="80"></label>
+        <label>거리 (km)<input id="sd-km" type="number" min="0" step="0.1" inputmode="decimal" class="sedit-in" placeholder="30.9"></label>
+      </div>
+      <div class="alarm-links">
+        <a class="alarm-map" id="sd-map-naver" target="_blank" rel="noopener">네이버</a>
+        <a class="alarm-map" id="sd-map-kakao" target="_blank" rel="noopener">카카오</a>
+        <a class="alarm-map" id="sd-map-tmap">티맵</a>
       </div>
     </div>
     <div class="sedit-box" style="background:#FFFCF5;border-color:#E3D6BF">
@@ -3348,6 +3389,136 @@
     if (crews !== null) return crews;
     var c = costOf(q);
     return (c.day !== "" && c.day != null) ? [{ name: "", amount: Number(c.day), type: "cash" }] : [];
+  }
+  /* ---------- ⏰ 출발 알람(기상·출발 시각 + 집→해체지 길찾기) — 관리자 전용 · 2026-12-22 ----------
+     새 DB 컬럼 없이 기존 relocation_quotes.memo 의 [출발알람] JSON 한 줄로 저장한다(외부 계약은 [외부계약] JSON 의 alarm).
+     구조: {"wake":"07:35","depart":"08:20","mins":80,"km":30.9,"arr":"09:50","note":"…"} — 모두 선택.
+     이 기기 저장(pipe.alarm)이 있으면 그 값(비운 것도 ‘비움’), 없으면 메모 태그를 읽는다. */
+  var ALARM_TAG = "[출발알람]";
+  /* 출발지 기본값 — 집(대곡역두산위브 · 경기도 고양시 덕양구 호수로 6) */
+  var ALARM_HOME = { name: "대곡역두산위브", addr: "경기도 고양시 덕양구 호수로 6", lat: 37.6250, lon: 126.8162 };
+  function alarmNorm(o){
+    if (!o || typeof o !== "object") return null;
+    var hhmm = function(v){
+      var m = String(v == null ? "" : v).trim().match(/^(\d{1,2}):(\d{2})$/);
+      if (!m) return "";
+      var h = Number(m[1]), mi = Number(m[2]);
+      return (h > 23 || mi > 59) ? "" : pad2(h) + ":" + m[2];
+    };
+    var a = { wake: hhmm(o.wake), depart: hhmm(o.depart), mins: "", km: "", arr: hhmm(o.arr),
+              note: String(o.note == null ? "" : o.note).replace(/[\r\n]+/g, " ").trim().slice(0, 60) };
+    var mins = Number(o.mins);
+    if (o.mins !== "" && o.mins != null && isFinite(mins) && mins > 0 && mins <= 600) a.mins = Math.round(mins);
+    var km = Number(o.km);
+    if (o.km !== "" && o.km != null && isFinite(km) && km > 0 && km <= 1000) a.km = Math.round(km * 10) / 10;
+    /* 도착 시각은 따로 안 적었으면 출발 + 소요로 채운다 */
+    if (!a.arr && a.depart && a.mins){
+      var pm = a.depart.split(":");
+      var tot = Number(pm[0]) * 60 + Number(pm[1]) + a.mins;
+      a.arr = pad2(Math.floor((tot % 1440) / 60)) + ":" + pad2(tot % 60);
+    }
+    if (!a.wake && !a.depart && !a.mins && !a.km) return null;
+    return a;
+  }
+  function alarmFromMemo(memo){
+    var lines = String(memo || "").split(/\r?\n/);
+    for (var i = 0; i < lines.length; i++){
+      var t = lines[i].trim();
+      if (t.indexOf(ALARM_TAG) !== 0) continue;
+      try { return alarmNorm(JSON.parse(t.slice(ALARM_TAG.length).trim())); } catch (e) { return null; }
+    }
+    return null;
+  }
+  function alarmOf(q){
+    if (!q) return null;
+    var p = pipeOf(q.id);
+    if (Object.prototype.hasOwnProperty.call(p, "alarm")) return alarmNorm(p.alarm);
+    return alarmFromMemo(q.memo);
+  }
+  function extAlarm(e){ return alarmNorm(e && e.alarm); }
+  function alarmTag(a){ a = alarmNorm(a); return a ? ALARM_TAG + " " + JSON.stringify(a) : ""; }
+  /* 카드 한 줄 칩 — “07:35 기상 · 08:20 출발” */
+  function alarmChipText(a){
+    if (!a) return "";
+    var t = [];
+    if (a.wake) t.push(a.wake + " 기상");
+    if (a.depart) t.push(a.depart + " 출발");
+    return t.join(" · ");
+  }
+  /* 모달 요약 — “약 80분 · 30.9km” */
+  function alarmSummary(a){
+    if (!a) return "";
+    var b = [];
+    if (a.mins) b.push("약 " + a.mins + "분");
+    if (a.km) b.push(String(a.km).replace(/\.0$/, "") + "km");
+    return b.join(" · ");
+  }
+  function alarmFieldsRead(prefix){
+    var g = function(k){ var el = document.getElementById(prefix + k); return el ? el.value : ""; };
+    return alarmNorm({ wake: g("-wake"), depart: g("-depart"), mins: g("-mins"), km: g("-km") });
+  }
+  /* 작업 시작지 — 이전 · 판매·철거는 해체지(철거지), 신규는 설치지 */
+  function alarmRouteDest(q){
+    var toReg = String((q && q.to_region) || "").trim(), fromReg = String((q && q.from_region) || "").trim();
+    var sale = catLabel(parseMemo((q && q.memo) || "").category) === "판매·철거" || toReg === "철거만";
+    if (sale) return fromReg || toReg;
+    if (isNewBoothQuote(q || {})) return toReg || fromReg;
+    return fromReg || toReg;
+  }
+  function extAlarmDest(e){
+    var k = String((e && e.kind) || "");
+    var from = String((e && e.from) || "").trim(), to = String((e && e.to) || "").trim();
+    if (k === "신규") return to || from;
+    return from || to;
+  }
+  /* 출발지(집) → 현장 길찾기 URL — 네이버지도(웹 길찾기 · 경도,위도) · 카카오맵(공식 link/by/car · 위도,경도) · 티맵(앱 스킴)
+     현장 좌표는 날씨 배지와 같은 시·군·구 대표 좌표(BEO_WEATHER.coordOf)를 쓴다 — 키 없이 동작. 주소에서 지역을 못 찾으면 검색 링크. */
+  function alarmRouteUrls(destAddr){
+    var d = String(destAddr || "").trim();
+    if (!d) return { dest: "", naver: "", kakao: "", tmap: "" };
+    var s = ALARM_HOME, c = "";
+    try { c = (window.BEO_WEATHER && window.BEO_WEATHER.coordOf) ? window.BEO_WEATHER.coordOf(d) : ""; } catch (e) { c = ""; }
+    var parts = String(c || "").split(",");
+    var dlat = Number(parts[0]), dlon = Number(parts[1]);
+    var hasD = parts.length === 2 && c !== "" && isFinite(dlat) && isFinite(dlon);
+    var enc = encodeURIComponent;
+    var nm = function(v){ return String(v || "").replace(/,/g, " ").trim(); };
+    if (!hasD){
+      return { dest: d, naver: "https://map.naver.com/p/search/" + enc(d),
+               kakao: "https://map.kakao.com/link/search/" + enc(d), tmap: "" };
+    }
+    return {
+      dest: d,
+      naver: "https://map.naver.com/p/directions/" + s.lon + "," + s.lat + "," + enc(s.name) + ",,"
+        + "/" + dlon + "," + dlat + "," + enc(nm(d)) + ",,/-/car",
+      kakao: "https://map.kakao.com/link/by/car/" + enc(s.name) + "," + s.lat + "," + s.lon
+        + "/" + enc(nm(d)) + "," + dlat + "," + dlon,
+      tmap: "tmap://route?startname=" + enc(s.name) + "&startx=" + s.lon + "&starty=" + s.lat
+        + "&goalname=" + enc(nm(d)) + "&goalx=" + dlon + "&goaly=" + dlat
+    };
+  }
+  /* 리스트 카드 한 줄 — 알람 칩 + 작은 길찾기 링크 (둘 다 40px 터치) */
+  function schedAlarmRowHtml(a, destAddr){
+    var chip = alarmChipText(a);
+    var r = alarmRouteUrls(destAddr);
+    if (!chip && !r.naver) return "";
+    return '<div class="alarm-row">'
+      + (chip ? '<span class="alarm-chip">⏰ ' + esc(chip) + '</span>' : '')
+      + (r.naver ? '<a class="alarm-go" href="' + esc(r.naver) + '" target="_blank" rel="noopener" aria-label="' + esc("집 → " + r.dest + " 길찾기") + '">🧭 길찾기</a>' : '')
+      + '</div>';
+  }
+  /* 모달의 알람 요약·길찾기 링크를 입력값에 맞춰 다시 그린다 */
+  function alarmLinksPaint(prefix, destAddr){
+    var a = alarmFieldsRead(prefix);
+    var sum = document.getElementById(prefix + "-alarm-sum");
+    if (sum) sum.textContent = alarmSummary(a) || "—";
+    var r = alarmRouteUrls(destAddr);
+    ["naver", "kakao", "tmap"].forEach(function(k){
+      var el = document.getElementById(prefix + "-map-" + k);
+      if (!el) return;
+      if (r[k]){ el.href = r[k]; el.hidden = false; el.title = "집 → " + r.dest; }
+      else { el.removeAttribute("href"); el.hidden = true; }
+    });
   }
   function stageOf(q){
     var p = pipeOf(q.id);
@@ -4444,6 +4615,7 @@
     var delay = "";                          /* [일정변경] — 마지막 일정 연기(전 → 후 · 사유) */
     var agree = null;                        /* [동의] — 접수 시 동의 시각·약관 버전(2026-12-10) */
     var parking = "";                        /* [주차/하차] — 지하주차장 유무(2026-12-11) */
+    var alarm = null;                        /* [출발알람] — 기상·출발 시각 JSON (2026-12-22) */
     lines.forEach(function(line){
       var t = line.trim();
       if (t.indexOf("[구분]") === 0) category = t.replace("[구분]", "").trim();
@@ -4478,12 +4650,15 @@
         try { agree = JSON.parse(t.replace("[동의]", "").trim()); } catch (e) { agree = { raw: t.replace("[동의]", "").trim() }; }
       }
       else if (t.indexOf("[주차/하차]") === 0) parking = t.replace("[주차/하차]", "").trim();
+      else if (t.indexOf("[출발알람]") === 0){
+        try { alarm = JSON.parse(t.replace("[출발알람]", "").trim()) || null; } catch (e) { alarm = null; }
+      }
       else rest.push(line);
     });
     return { listingUrl: listingUrl, aircon: aircon, pay: pay, stage: stage, install: install, money: money,
              dayCost: dayCost, expense: expense, fuelTag: fuelTag, promo: promo, category: category,
              prod: prod, site: site, door: door, settle: settle,
-             care: care, est: est, delay: delay, agree: agree, parking: parking, offer: offerTag, labor: laborTag,
+             care: care, est: est, delay: delay, agree: agree, parking: parking, offer: offerTag, alarm: alarm, labor: laborTag,
              sim: sim, simUrl: simUrl, bpUrl: bpUrl, note: rest.join("\n").trim() };
   }
   /* 주차·하차 → { key, label, ground }. 지상 하차(지하 없음)면 ground = true → 우천 경고 대상 */
@@ -4793,13 +4968,16 @@
         || t.indexOf("[일당]") === 0 || t.indexOf("[경비]") === 0 || t.indexOf("[유류]") === 0 || t.indexOf("[홍보]") === 0
         || t.indexOf("[승인]") === 0 || t.indexOf("[결제링크]") === 0
         || t.indexOf("[제작]") === 0 || t.indexOf("[현장]") === 0 || t.indexOf("[문]") === 0 || t.indexOf("[정산]") === 0
-        || t.indexOf("[제시]") === 0 || t.indexOf("[인건비]") === 0);
+        || t.indexOf("[제시]") === 0 || t.indexOf("[출발알람]") === 0 || t.indexOf("[인건비]") === 0);
     }).join("\n").trim();
     var lines = [];
     if (base) lines.push(base);
     /* 💰 제시가 — 메모 [제시] 태그 한 줄(관리자 전용 · 고객 케어 화이트리스트 밖) */
     var offLine = (OFF && OFF.line(offerOf(q))) || "";
     if (offLine) lines.push(offLine);
+    /* ⏰ 출발 알람 — 메모 [출발알람] JSON 한 줄(관리자 전용 · 고객 케어 화이트리스트 밖) */
+    var alLine = alarmTag(alarmOf(q));
+    if (alLine) lines.push(alLine);
     lines.push("[진행]" + stageLabel(stage));
     /* 제작·현장 진행 · 현장 체크 · 문 위치 · 정산 — 기기 저장이 없으면 메모 태그에서 읽어 와 그대로 다시 쓴다(다른 기기에서 지워지지 않게) */
     if (prodOf(q)) lines.push("[제작]" + prodText(prodOf(q)));
@@ -6559,6 +6737,7 @@ function openContractModal(q){
   var SEDIT_PAY = "";
   var SEDIT_BASE = "supply";   /* 이번 수정 창에서 마지막으로 고친 금액 칸 — supply | total */
   var SEDIT_CLEARED = false;   /* 이번 수정 창에서 ‘일정 미정’을 직접 누른 경우 */
+  var SD_ALARM_NOTE = "";      /* 일정 수정 창에서 그대로 두는 출발 알람 메모 */
   var ED_PAY = "";   /* ✏️ 사양 · 주소 수정 모달에서 고른 결제수단(빈 값 = 미정) */
   /* DB는 엘리베이터를 "있음"/"없음" 문자열로, 예전 기기 저장은 true/false로 갖고 있다 — 둘 다 읽는다 */
   function elvVal(v){
@@ -6846,6 +7025,14 @@ function openContractModal(q){
     document.getElementById("sd-to").value = q.to_region || "";
     document.getElementById("sd-tfl").value = q.to_floor || "";
     document.getElementById("sd-tel").value = elvVal(q.to_elevator);
+    /* ⏰ 출발 알람 — 이 기기 저장 · 메모 [출발알람] 차례로 읽어 채운다 */
+    var al0 = alarmOf(q) || {};
+    SD_ALARM_NOTE = String(al0.note || "");
+    document.getElementById("sd-wake").value = al0.wake || "";
+    document.getElementById("sd-depart").value = al0.depart || "";
+    document.getElementById("sd-mins").value = al0.mins ? String(al0.mins) : "";
+    document.getElementById("sd-km").value = al0.km ? String(al0.km) : "";
+    schedAlarmPaint();
     document.getElementById("sd-pay-chips").innerHTML = PAY_OPTS.map(function(p){
       return '<button type="button" class="pay-chip" data-sd-pay="' + p + '">' + p + '</button>';
     }).join("") + '<button type="button" class="pay-chip" data-sd-pay="">미정</button>';
@@ -6896,6 +7083,19 @@ function openContractModal(q){
     sdDelayPaint();
     schedMoneyPaint();
     document.getElementById("sched-modal").hidden = false;
+  }
+  /* ⏰ 출발 알람 — 입력칸 → 요약(약 80분 · 30.9km · 09:50 도착) + 집→해체지 길찾기 링크 */
+  function schedAlarmPaint(){
+    var raw = quoteById(SEDIT_ID);
+    var brandEl = document.getElementById("sd-brand");
+    var fromEl = document.getElementById("sd-from");
+    var toEl = document.getElementById("sd-to");
+    alarmLinksPaint("sd", alarmRouteDest({
+      brand: (brandEl && brandEl.value) || (raw && raw.brand) || "",
+      from_region: fromEl ? fromEl.value : "",
+      to_region: toEl ? toEl.value : "",
+      memo: raw ? raw.memo : ""
+    }));
   }
   /* ⏩ 일정 수정 창의 변경 전후 미리보기 — 원래 일정(저장된 값) vs 지금 칩·칸에 적힌 값 */
   function sdDelayPaint(){
@@ -6981,6 +7181,8 @@ function openContractModal(q){
       fuelOv: expFuel.fuelOv,
       fuel: "",
       promo: !!document.getElementById("sd-promo").checked,
+      /* ⏰ 출발 알람 — 비우면 null (메모 [출발알람] 줄도 지워진다) */
+      alarm: (function(){ var a = alarmFieldsRead("sd"); return a ? alarmNorm(Object.assign({}, a, { note: SD_ALARM_NOTE })) : null; })(),
       ov: ov
     };
     /* ⏩ 날짜가 바뀌었으면 이 기기 기록 + 메모 [일정변경] 에 남긴다 (다른 기기·케어 화면도 확인)
@@ -7124,6 +7326,7 @@ function openContractModal(q){
   var EXT_BASE = "supply";  /* 모달에서 마지막으로 고친 금액 칸 — supply(공급가액) | total(전체 금액, 부가세 포함) */
   var EXT_ELV = { from: "", to: "" };   /* 모달에서 고른 해체지·설치지 엘리베이터 (있음/없음/빈 값) */
   var EXT_LG = { ladderFrom: false, ladderTo: false, carryFrom: false, carryTo: false, carryFromAmt: "", carryToAmt: "" };
+  var EXT_ALARM_NOTE = "";   /* 모달에서 고치지 않고 그대로 두는 알람 메모(함께 저장) */
   var EXT_LIST = extCacheAll();   /* 시작은 기기 사본 → 로그인 응답으로 덮어쓴다 */
   var EXT_MIGRATING = false;
   var EXT_MODAL_BOUND = false;   /* 모달의 정적 버튼은 한 번만 묶는다 — 다시 그릴 때마다 묶으면 저장이 여러 번 된다 */
@@ -7184,6 +7387,7 @@ function openContractModal(q){
       doc: (m.doc && typeof m.doc === "object") ? m.doc : null,
       docOnly: !!m.docOnly,
       fuel: (m.fuel && typeof m.fuel === "object") ? m.fuel : null,
+      alarm: alarmNorm(m.alarm),
       done: String(q.status || "") === "done" || !!m.done,
       memo: extNoteOf(q.memo), at: String(q.created_at || m.at || "")
     };
@@ -7206,6 +7410,9 @@ function openContractModal(q){
     };
     if (e.expense !== "" && e.expense != null && !isNaN(Number(e.expense)) && Number(e.expense) > 0) m.expense = Math.round(Number(e.expense));
     if (e.fuel && typeof e.fuel === "object") m.fuel = e.fuel;
+    /* ⏰ 출발 알람(기상·출발 시각·소요/거리) — 같은 JSON 마커 안에 담아 다른 폰도 그대로 본다 */
+    var al = alarmNorm(e.alarm);
+    if (al) m.alarm = al;
     /* 문서 저장([외부계약] 한 건) — doc 에 견적서·계약서 값 전체를 담아 다른 폰이 그대로 연다.
        docOnly = 일정·매출 목록에는 올리지 않고 ‘저장한 문서’로만 쓰는 기록 */
     if (e.doc && typeof e.doc === "object"){ m.doc = e.doc; if (e.docOnly) m.docOnly = 1; }
@@ -7525,6 +7732,7 @@ function openContractModal(q){
       carryFrom: !!EXT_LG.carryFrom && sides.from, carryTo: !!EXT_LG.carryTo && sides.to,
       carryFromAmt: EXT_LG.carryFromAmt, carryToAmt: EXT_LG.carryToAmt,
       memo: g("ext-memo"),
+      alarm: (function(){ var a = alarmFieldsRead("ext"); return a ? alarmNorm(Object.assign({}, a, { note: EXT_ALARM_NOTE })) : null; })(),
       done: st === "done", paid: st === "paid",
       fuel: fuelSnap,
       at: new Date().toISOString()
@@ -7605,9 +7813,10 @@ function openContractModal(q){
     crewLivePaint("ext", { supply: m.supply, day: dayN, expense: (Number(exp) || 0), cash: m.cash, unset: m.unset });
   }
   function extFormClear(){
-    ["ext-name","ext-phone","ext-supply-in","ext-total-in","ext-deposit","ext-expense","ext-from","ext-ffl","ext-to","ext-tfl","ext-memo"].forEach(function(id){
+    ["ext-name","ext-phone","ext-supply-in","ext-total-in","ext-deposit","ext-expense","ext-from","ext-ffl","ext-to","ext-tfl","ext-memo","ext-wake","ext-depart","ext-mins","ext-km"].forEach(function(id){
       var el = document.getElementById(id); if (el) el.value = "";
     });
+    EXT_ALARM_NOTE = "";
     var kind = document.getElementById("ext-kind"); if (kind) kind.value = "신규";
     var time = document.getElementById("ext-time"); if (time) time.value = "09:00";
     var stSel = document.getElementById("ext-status"); if (stSel) stSel.value = "pre";
@@ -7630,6 +7839,11 @@ function openContractModal(q){
     extSidePaint();
     extElvSet();
     extMoneyPaint();
+    extAlarmPaint();
+  }
+  /* 모달의 출발 알람 요약·길찾기 링크 — 지금 입력된 주소 기준(집 → 해체지/설치지) */
+  function extAlarmPaint(){
+    alarmLinksPaint("ext", extAlarmDest(extFormNow()));
   }
   function extOpenAdd(){
     var d = new Date(); d.setDate(d.getDate() + 3);
@@ -7666,6 +7880,10 @@ function openContractModal(q){
     put("ext-from", e.from); put("ext-ffl", e.fromFloor);
     put("ext-to", e.to); put("ext-tfl", e.toFloor);
     put("ext-memo", e.memo);
+    var alE = extAlarm(e) || {};
+    EXT_ALARM_NOTE = String(alE.note || "");
+    put("ext-wake", alE.wake); put("ext-depart", alE.depart);
+    put("ext-mins", alE.mins ? String(alE.mins) : ""); put("ext-km", alE.km ? String(alE.km) : "");
     EXT_ELV = { from: elvVal(e.fromElv) || "", to: elvVal(e.toElv) || "" };
     EXT_LG = { ladderFrom: !!e.ladderFrom, ladderTo: !!e.ladderTo,
                carryFrom: !!e.carryFrom, carryTo: !!e.carryTo,
@@ -7762,6 +7980,7 @@ function openContractModal(q){
       + addrLines.map(function(l){ return '      <div class="saddr ext-side">' + esc(l) + '</div>'; }).join("")
       + (ladder.length ? ladder.map(function(l){ return '      <div class="saddr">🪜 ' + esc(l) + '</div>'; }).join("") : '')
       + (e.memo ? '      <div class="saddr">' + esc(e.memo) + '</div>' : '')
+      + '      ' + schedAlarmRowHtml(extAlarm(e), extAlarmDest(e))
       + '    </div>'
       + '    <div class="sacts">'
       + '<button type="button" class="sabtn share" data-ext-share="' + id + '" aria-label="계약서+문자 바로 보내기">📤 계약서+문자 바로 보내기</button>'
@@ -7798,7 +8017,7 @@ function openContractModal(q){
     });
     /* 🧭 구분을 바꾸면 해체지/설치지 중 안 쓰는 쪽을 접고 라벨·사다리차 칸을 다시 그린다 */
     var kind = document.getElementById("ext-kind");
-    if (kind) kind.addEventListener("change", function(){ extSidePaint(); });
+    if (kind) kind.addEventListener("change", function(){ extSidePaint(); extAlarmPaint(); });
     var modal = document.getElementById("ext-modal");
     if (modal) modal.addEventListener("click", function(ev){
       var lg = ev.target.closest ? ev.target.closest("[data-ext-lg]") : null;
@@ -7812,7 +8031,8 @@ function openContractModal(q){
       var t = ev.target;
       if (!t) return;
       if (t.hasAttribute && t.hasAttribute("data-ext-lgamt")){ EXT_LG[t.getAttribute("data-ext-lgamt")] = t.value; return; }
-      if (t.id === "ext-from" || t.id === "ext-to" || t.id === "ext-ffl" || t.id === "ext-tfl"){ extFuelPaint(); return; }
+      if (t.id === "ext-from" || t.id === "ext-to" || t.id === "ext-ffl" || t.id === "ext-tfl"){ extFuelPaint(); extAlarmPaint(); return; }
+      if (t.id === "ext-wake" || t.id === "ext-depart" || t.id === "ext-mins" || t.id === "ext-km"){ extAlarmPaint(); return; }
       if (t.id === "ext-supply-in" || t.id === "ext-total-in"){
         var v = amountOf(t.value);
         var raw = Number(String(t.value).replace(/[^0-9.]/g, ""));
@@ -7965,6 +8185,7 @@ function openContractModal(q){
               + '" data-wx-park="' + (rowPark.ground ? "ground" : (rowPark.key === "under" ? "under" : "")) + '" hidden></div>'
             : '')
         + (i.dateOnly ? '      <div class="saddr only-date">📌 ' + esc(fmtDay(i.dateOnly)) + ' 날짜만 확인됨 · 시간을 넣으면 달력에 올라갑니다</div>' : '')
+        + '      ' + schedAlarmRowHtml(alarmOf(q), alarmRouteDest(q))
         + '    </div>'
         + '    <div class="sacts">'
         + '<button type="button" class="sabtn share" data-qshare="' + esc(q.id) + '" aria-label="계약서+문자 바로 보내기">📤 계약서+문자 바로 보내기</button>'
@@ -10593,9 +10814,20 @@ function openContractModal(q){
   ["sd-from", "sd-to"].forEach(function(fid){
     var el = document.getElementById(fid);
     if (!el) return;
-    el.addEventListener("input", function(){ expFormPaint(false); });
-    el.addEventListener("change", function(){ expFormPaint(false); });
+    el.addEventListener("input", function(){ expFormPaint(false); schedAlarmPaint(); });
+    el.addEventListener("change", function(){ expFormPaint(false); schedAlarmPaint(); });
   });
+  /* ⏰ 출발 알람 — 입력하면 모달 요약과 길찾기 링크가 바로 바뀐다 */
+  ["sd-wake", "sd-depart", "sd-mins", "sd-km"].forEach(function(fid){
+    var el = document.getElementById(fid);
+    if (el) el.addEventListener("input", schedAlarmPaint);
+  });
+  (function(){
+    var b = document.getElementById("sd-brand");
+    var t = document.getElementById("sd-type");
+    if (b) b.addEventListener("change", schedAlarmPaint);
+    if (t) t.addEventListener("change", schedAlarmPaint);
+  })();
   ["sd-fuel-km", "sd-fuel-cost", "sd-fuel-toll"].forEach(function(fid){
     var el = document.getElementById(fid);
     if (!el) return;
