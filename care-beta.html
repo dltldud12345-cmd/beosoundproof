@@ -3,303 +3,150 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>김민수 님 전용 제작 페이지 · 베오방음</title>
-<meta name="description" content="계약금 입금이 확인된 고객님을 위한 전용 페이지. 확정 사양과 제작 단계, 부스가 놓일 자리와 문 열림을 그림으로 확인합니다.">
+<title>김민수 님 전용 · 베오방음</title>
+<meta name="description" content="베오방음 확정 사양과 설치 일정을 한눈에 확인하는 고객 전용 페이지입니다.">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#FCFAF6">
 <link rel="icon" type="image/png" sizes="96x96" href="assets/favicon-96.png">
 <style>
   :root{
     --ink:#14171A; --ink2:#2E353B; --body:#4B555D; --muted:#7B8389;
-    --line:#E3DCD0; --line2:#EFE9DE; --paper:#FCFAF6; --cream:#F5F0E6; --cream2:#EDE6D8;
+    --line:#E3DCD0; --line2:#EFE9DE; --paper:#FCFAF6; --cream:#F5F0E6;
     --accent:#6B2224; --accent2:#9A6A5C; --tint:#F7EEE9;
     --ok:#2E6B57; --ok-bg:#EBF3EF;
-    --warn:#8A5A00; --warn-bg:#FBF3E4;
-    --bad:#B94A2F; --bad-bg:#FBEDE9;
-    --sand:#A9825A;
+    --bad:#B94A2F;
     --serif:"AppleMyungjo","Nanum Myeongjo","Noto Serif CJK KR","NanumMyeongjo",Georgia,serif;
     --sans:"Pretendard",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;
-    --shadow:0 1px 2px rgba(20,23,26,.035), 0 22px 48px -34px rgba(20,23,26,.42);
-    --max:1180px;
-    --gut:clamp(20px,4.4vw,40px);
+    --shadow:0 1px 2px rgba(20,23,26,.035), 0 22px 48px -34px rgba(20,23,26,.4);
+    --max:760px;
+    --gut:clamp(18px,5vw,28px);
   }
   *,*::before,*::after{box-sizing:border-box}
-  html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+  html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;overflow-x:clip}
   body{
     margin:0;background:var(--paper);color:var(--ink);
-    font-family:var(--sans);font-size:16px;line-height:1.8;letter-spacing:-.012em;
+    font-family:var(--sans);font-size:16px;line-height:1.7;letter-spacing:-.012em;
     word-break:keep-all;overflow-wrap:break-word;overflow-x:hidden;
     -webkit-font-smoothing:antialiased;
   }
   body::before{
     content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
     background:
-      radial-gradient(1100px 520px at 72% -8%, #F7F0E4 0%, rgba(247,240,228,0) 62%),
-      radial-gradient(700px 420px at 4% 6%, #FBF5EA 0%, rgba(251,245,234,0) 58%);
+      radial-gradient(1100px 520px at 76% -8%, #F7F0E4 0%, rgba(247,240,228,0) 62%),
+      radial-gradient(700px 420px at 0% 10%, #FBF5EA 0%, rgba(251,245,234,0) 58%);
   }
-  h1,h2,h3{font-family:var(--serif);font-weight:400;margin:0;letter-spacing:-.03em;line-height:1.32}
-  #spec,#room,#ask{scroll-margin-top:82px}
-  h1 em,h2 em{font-style:normal;color:var(--accent)}
+  h1,h2{font-family:var(--serif);font-weight:400;margin:0;letter-spacing:-.03em;line-height:1.3}
   p{margin:0}
   a{color:inherit;text-decoration:none}
   img{display:block;max-width:100%}
-  button,input,textarea{font:inherit;color:inherit}
-  button{cursor:pointer}
-  :focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
+  button{font:inherit;color:inherit;cursor:pointer}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:8px}
+  [hidden]{display:none !important}
 
   .wrap{max-width:var(--max);margin:0 auto;padding:0 var(--gut)}
-  .kicker{font-size:11.5px;font-weight:800;letter-spacing:.2em;color:var(--accent2);text-transform:uppercase}
 
-  /* ---------------- top bar ---------------- */
+  /* ---------------- top ---------------- */
   .top{
-    position:sticky;top:0;z-index:60;padding-top:env(safe-area-inset-top);
-    background:rgba(252,250,246,.88);-webkit-backdrop-filter:saturate(180%) blur(14px);
+    position:sticky;top:0;z-index:40;padding-top:env(safe-area-inset-top);
+    background:rgba(252,250,246,.9);-webkit-backdrop-filter:saturate(180%) blur(14px);
     backdrop-filter:saturate(180%) blur(14px);border-bottom:1px solid rgba(227,220,208,.85);
   }
-  .top-in{max-width:var(--max);margin:0 auto;padding:0 var(--gut);height:62px;display:flex;align-items:center;gap:14px}
-  .top img.brand{height:19px;width:auto}
-  .top .who{
-    display:flex;align-items:center;gap:8px;min-width:0;
-    font-size:13px;font-weight:700;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  .top-in{max-width:var(--max);margin:0 auto;padding:0 var(--gut);height:58px;display:flex;align-items:center;gap:12px}
+  .top img.brand{height:18px;width:auto}
+  .top .tel{
+    margin-left:auto;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border-radius:11px;
+    font-size:12.5px;font-weight:800;color:var(--ink2);letter-spacing:0;
   }
-  .top .who::before{content:"";width:1px;height:14px;background:var(--line);flex:none}
-  .top .who b{font-weight:800;color:var(--ink)}
-  .top-r{margin-left:auto;display:flex;align-items:center;gap:10px}
-  .pill{
-    display:inline-flex;align-items:center;gap:6px;height:29px;padding:0 11px;border-radius:999px;
-    border:1px solid var(--line);background:#fff;font-size:11.5px;font-weight:800;color:var(--ink2);white-space:nowrap;
-  }
-  .pill .dot{width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px rgba(46,107,87,.14);position:relative}
-  .pill.live .dot{animation:care-blink 1.9s ease-in-out infinite}
-  .pill.live .dot::after{
-    content:"";position:absolute;inset:-4px;border-radius:50%;animation:care-ring 2.3s ease-out infinite;
-  }
-  .top a.tel{
-    display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:10px;
-    background:var(--ink);color:#F7F3EA;font-size:12.5px;font-weight:800;white-space:nowrap;
-  }
-  .top a.tel svg{width:13px;height:13px}
+  .top .tel svg{width:14px;height:14px;color:var(--accent)}
 
   /* ---------------- hero ---------------- */
-  .hero{padding-top:clamp(38px,6vw,74px);padding-bottom:clamp(26px,3.4vw,40px)}
-  .hero-grid{display:grid;grid-template-columns:1.06fr .94fr;gap:clamp(24px,4vw,56px);align-items:start}
-  .hero-l .krow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:18px}
-  .stamp{
-    display:inline-flex;align-items:center;gap:7px;height:27px;padding:0 11px;border-radius:6px;
-    background:var(--tint);border:1px solid #E9DAD1;color:var(--accent);
-    font-size:10.5px;font-weight:900;letter-spacing:.13em;white-space:nowrap;
-  }
-  .hero h1{font-size:clamp(31px,4.5vw,54px)}
-  .hero h1 span{display:block}
-  .hero h1 .sub{font-size:.62em;color:var(--ink2);letter-spacing:-.02em;margin-top:.28em}
-  .hero h1 .sub em{color:var(--accent)}
-  .lead{margin-top:22px;font-size:clamp(15px,1.3vw,16.5px);line-height:1.85;color:var(--body);max-width:44ch}
-  .lead b{color:var(--ink);font-weight:700}
-  .hero-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
-  .hero-links{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;margin-top:22px;max-width:320px}
-  .hlink{
-    display:flex;align-items:center;gap:10px;padding:11px 13px;border-radius:12px;border:1px solid var(--line);
-    background:#fff;transition:border-color .16s ease, transform .16s ease;
-  }
-  .hlink:hover{border-color:#C9AFA4;transform:translateY(-1px)}
-  .hlink .ic{width:26px;height:26px;border-radius:8px;background:var(--tint);display:grid;place-items:center;flex:none;color:var(--accent)}
-  .hlink .ic svg{width:14px;height:14px}
-  .hlink b{display:block;font-size:12.4px;font-weight:800;color:var(--ink);line-height:1.35}
-  .hlink small{display:block;font-size:10.6px;color:var(--muted);margin-top:1px}
-  .hero-links-note{grid-column:1/-1;font-size:10.8px;color:var(--muted);margin-top:2px;padding-left:2px}
-  .toc{list-style:none;margin:26px 0 0;padding:0;border-top:1px solid var(--line);max-width:430px}
-  .toc li{border-bottom:1px solid var(--line2)}
-  .toc a{display:flex;align-items:baseline;gap:12px;padding:11px 2px}
-  .toc .n{font-family:var(--serif);font-size:12px;color:var(--accent2);letter-spacing:.06em;flex:none;width:18px}
-  .toc b{font-size:12.8px;font-weight:800;color:var(--ink2)}
-  .toc small{margin-left:auto;font-size:11px;color:var(--muted)}
-  .toc a:hover b{color:var(--accent)}
-  .meta-chip{
-    display:inline-flex;align-items:baseline;gap:7px;padding:8px 13px;border-radius:10px;
-    background:#fff;border:1px solid var(--line);font-size:12.5px;color:var(--body);
-  }
-  .meta-chip i{font-style:normal;font-size:10.5px;font-weight:800;letter-spacing:.11em;color:var(--muted);text-transform:uppercase}
-  .meta-chip b{font-weight:800;color:var(--ink)}
+  .hero{padding-top:clamp(26px,5vw,44px)}
+  .kicker{font-size:11px;font-weight:800;letter-spacing:.2em;color:var(--accent2);text-transform:uppercase}
+  .hero h1{margin-top:10px;font-size:clamp(28px,7.2vw,42px)}
+  .hero h1 em{font-style:normal;color:var(--accent)}
+  .hero .sub{margin-top:10px;font-size:14px;color:var(--body)}
 
-  /* spec card */
-  .spec{background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);overflow:hidden}
-  .spec-h{display:flex;align-items:center;gap:10px;padding:16px 20px;border-bottom:1px solid var(--line2);background:linear-gradient(180deg,#FFFDF9,#FFFFFF)}
-  .spec-h b{font-family:var(--serif);font-size:16.5px;font-weight:400;letter-spacing:-.02em}
-  .spec-h small{margin-left:auto;font-size:10px;font-weight:900;letter-spacing:.16em;color:var(--accent2)}
-  .spec dl{margin:0;padding:6px 20px 4px}
-  .spec .row{display:grid;grid-template-columns:82px 1fr;gap:12px;padding:10px 0;border-bottom:1px dashed var(--line2)}
+  /* summary — 등급 · 규격 · 설치일 3줄 */
+  .summary{margin-top:22px;background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);overflow:hidden}
+  .s-row{display:grid;grid-template-columns:58px minmax(0,1fr);align-items:baseline;gap:14px;padding:17px 20px;border-bottom:1px solid var(--line2)}
+  .s-row:last-child{border-bottom:0}
+  .s-k{font-size:11px;font-weight:800;letter-spacing:.14em;color:var(--muted)}
+  .s-v{font-size:clamp(20px,5.6vw,26px);font-weight:800;letter-spacing:-.035em;color:var(--ink);line-height:1.28;font-variant-numeric:tabular-nums}
+  .s-v small{display:block;margin-top:4px;font-size:12.5px;font-weight:600;color:var(--muted);letter-spacing:0}
+
+  /* 담백한 1줄 상태 안내 */
+  .state{display:flex;align-items:center;gap:10px;margin-top:12px;padding:13px 14px;border-radius:16px;background:var(--ok-bg);border:1px solid #D6E6DF}
+  .state .ic{width:26px;height:26px;border-radius:50%;background:var(--ok);color:#fff;display:grid;place-items:center;flex:none}
+  .state .ic svg{width:14px;height:14px}
+  .state b{font-size:15px;font-weight:800;letter-spacing:-.03em;color:#1F4B3D;line-height:1.4}
+  .state .tag{margin-left:auto;font-size:10.5px;font-weight:900;letter-spacing:.04em;color:var(--ok);background:#fff;border:1px solid #CFE3DA;border-radius:999px;padding:4px 9px;white-space:nowrap}
+  .state.wip{background:var(--cream);border-color:#E7DCC8}
+  .state.wip .ic{background:var(--accent)}
+  .state.wip b{color:var(--ink)}
+  .state.wip .tag{color:var(--accent);border-color:#E3CEC2}
+
+  /* 확정 3D 보기 — 대표 버튼 */
+  .cta3d{
+    display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:56px;margin-top:12px;padding:0 18px;
+    border-radius:16px;background:var(--ink);color:#F9F5EC;font-size:15.5px;font-weight:800;letter-spacing:-.01em;
+    transition:transform .15s ease;
+  }
+  .cta3d:active{transform:translateY(1px)}
+  .cta3d svg{width:18px;height:18px;flex:none}
+
+  /* ---------------- 도면 · 배치 ---------------- */
+  .plan{margin-top:22px;background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);overflow:hidden}
+  .plan-h{display:flex;align-items:baseline;gap:10px;padding:15px 20px 13px;border-bottom:1px solid var(--line2)}
+  .plan-h b{font-size:13px;font-weight:800;letter-spacing:.01em;color:var(--ink2)}
+  .plan-h .k{margin-left:auto;font-size:10.5px;font-weight:800;letter-spacing:.16em;color:var(--accent2)}
+  .plan-body{padding:8px 12px 2px;background:linear-gradient(180deg,#FDFBF6,#FBF7EE)}
+  .plan-body svg{display:block;width:100%;height:auto;max-height:400px}
+  .plan-note{padding:9px 20px 0;font-size:12px;color:var(--muted);text-align:center;letter-spacing:0}
+  .plan-f{display:flex;gap:8px;padding:12px 16px 14px}
+  .gbtn{
+    flex:1;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:48px;padding:0 14px;
+    border:1px solid var(--line);border-radius:12px;background:#fff;font-size:13.5px;font-weight:800;color:var(--ink2);
+    white-space:nowrap;
+  }
+  .gbtn svg{width:14px;height:14px;flex:none}
+  .gbtn[aria-expanded="true"]{background:var(--tint);border-color:#E3CEC2;color:var(--accent)}
+
+  /* 확정 사양 보기 — 접힘 */
+  .spec{border-top:1px solid var(--line2);padding:4px 20px 8px;background:#fff}
+  .spec dl{margin:0}
+  .spec .row{display:grid;grid-template-columns:76px minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px dashed var(--line2)}
   .spec .row:last-child{border-bottom:0}
-  .spec dt{font-size:11px;font-weight:800;letter-spacing:.1em;color:var(--muted);padding-top:3px;text-transform:uppercase}
-  .spec dd{margin:0;font-size:13.6px;line-height:1.6;color:var(--ink)}
+  .spec dt{font-size:11px;font-weight:800;letter-spacing:.1em;color:var(--muted);padding-top:3px}
+  .spec dd{margin:0;font-size:13.5px;line-height:1.55;color:var(--ink)}
   .spec dd b{font-weight:800}
   .spec dd small{display:block;font-size:11.8px;color:var(--muted);margin-top:2px;font-weight:500}
-  .spec .pay{margin:6px 14px 14px;padding:12px 13px;border-radius:13px;background:var(--ok-bg);border:1px solid #D6E6DF}
-  .spec .pay .t{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:800;color:var(--ok)}
-  .spec .pay .t svg{width:15px;height:15px;flex:none}
-  .spec .pay .s{font-size:11.5px;color:#4F6B60;margin-top:3px}
-  .spec .pay .n{font-size:11.5px;color:var(--muted);margin-top:6px;line-height:1.6}
 
-  /* ---------------- rail ---------------- */
-  .rail-wrap{padding-top:clamp(20px,3vw,34px);padding-bottom:clamp(30px,4vw,46px)}
-  .rail{
-    position:relative;display:grid;grid-template-columns:repeat(6,1fr);margin:0;padding:0;list-style:none;
-    --done:2;
-    background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px 18px 16px;box-shadow:var(--shadow);
+  /* ---------------- 문의하기 ---------------- */
+  .ask{margin-top:30px}
+  .ask h2{font-size:clamp(20px,5.2vw,26px)}
+  .ask .sub{margin-top:6px;font-size:13.5px;color:var(--muted)}
+  .ask-btns{display:grid;gap:10px;margin-top:14px}
+  .abtn{
+    display:flex;align-items:center;justify-content:center;gap:9px;min-height:56px;padding:0 18px;border-radius:16px;
+    font-size:15.5px;font-weight:800;letter-spacing:-.01em;transition:transform .15s ease;
   }
-  .rail::before{
-    content:"";position:absolute;left:calc(18px + 9.5px);right:calc(18px + 9.5px);top:29px;height:1px;background:var(--line);
-  }
-  .rail::after{
-    content:"";position:absolute;left:calc(18px + 9.5px);top:29px;height:1px;width:calc(((100% - 36px) / 6) * var(--done));
-    background:linear-gradient(90deg,var(--accent),#B98C80);transition:width .8s ease;
-  }
-  .rail li{position:relative;padding-top:26px;min-width:0}
-  .rail .d{
-    position:absolute;top:0;left:0;width:19px;height:19px;border-radius:50%;
-    border:1px solid var(--line);background:#fff;display:grid;place-items:center;
-    font-size:9.5px;font-weight:900;color:var(--muted);font-family:var(--sans);z-index:1;
-  }
-  .rail li.done .d{background:var(--accent);border-color:var(--accent);color:#fff}
-  .rail li.now .d{background:#fff;border-color:var(--accent);color:var(--accent);box-shadow:0 0 0 4px rgba(107,34,36,.1);animation:care-pulse 2.2s ease-out infinite}
-  .rail li.now .d::before{content:"";position:absolute;width:7px;height:7px;border-radius:50%;background:var(--accent);animation:care-blink 1.7s ease-in-out infinite}
-  .rail li.now .d span{display:none}
-  .rail li.now b{display:inline-flex;align-items:center;gap:6px}
-  .rail li.now b::after{
-    content:"진행 중";font-family:var(--sans);font-size:9px;font-weight:900;letter-spacing:.06em;color:#fff;
-    background:var(--accent);border-radius:999px;padding:1.5px 6px;
-  }
-  .rail b{display:block;font-size:12.6px;font-weight:800;color:var(--ink2);letter-spacing:-.01em}
-  .rail li.now b{color:var(--accent)}
-  .rail li.todo b{color:var(--muted);font-weight:700}
-  .rail small{display:block;font-size:11px;color:var(--muted);margin-top:1px;font-weight:600}
-  .rail-note{margin-top:12px;font-size:12px;color:var(--muted);display:flex;gap:8px;align-items:flex-start}
-  .rail-note svg{width:13px;height:13px;margin-top:3px;flex:none;color:var(--accent2)}
+  .abtn:active{transform:translateY(1px)}
+  .abtn svg{width:18px;height:18px;flex:none}
+  .abtn.kakao{background:var(--accent);color:#FBF5EE}
+  .abtn.tel{background:#fff;border:1px solid var(--line);color:var(--ink)}
+  .abtn.tel svg{color:var(--accent)}
 
-  /* ---------- 지금 어디까지 왔는지 (제작·배송 추적 느낌) ---------- */
-  @keyframes care-pulse{
-    0%{box-shadow:0 0 0 0 rgba(107,34,36,.42)}
-    70%{box-shadow:0 0 0 10px rgba(107,34,36,0)}
-    100%{box-shadow:0 0 0 0 rgba(107,34,36,0)}
-  }
-  @keyframes care-ring{
-    0%{box-shadow:0 0 0 0 rgba(46,107,87,.45)}
-    70%{box-shadow:0 0 0 9px rgba(46,107,87,0)}
-    100%{box-shadow:0 0 0 0 rgba(46,107,87,0)}
-  }
-  @keyframes care-blink{0%,100%{opacity:1}50%{opacity:.32}}
-  .livebar{
-    margin-top:12px;display:flex;align-items:center;gap:9px 12px;flex-wrap:wrap;
-    background:var(--ink);color:#F7F3EA;border-radius:14px;padding:12px 15px;
-    box-shadow:0 14px 30px -24px rgba(20,23,26,.8);
-  }
-  .livebar .lb-dot{position:relative;width:9px;height:9px;border-radius:50%;background:#5FD3A8;flex:none}
-  .livebar .lb-dot::after{content:"";position:absolute;inset:-4px;border-radius:50%;animation:care-ring 2s ease-out infinite}
-  .livebar b{font-size:13px;font-weight:800;letter-spacing:-.01em}
-  .livebar .s{font-size:11.5px;color:#AFB8BC;font-weight:600}
-  .livebar .tag{
-    margin-left:auto;font-size:10px;font-weight:900;letter-spacing:.12em;color:#7FE0BC;
-    background:rgba(95,211,168,.12);border:1px solid rgba(95,211,168,.3);border-radius:999px;padding:3px 9px;
-  }
-  .livebar.done{background:#2E6B57}
-  .livebar.done .lb-dot{background:#EAF7F1}
-  .livebar.done .lb-dot::after{animation:none}
-  .livebar.done .tag{color:#D8F3E7;border-color:rgba(216,243,231,.35);background:rgba(255,255,255,.1)}
-  @media (prefers-reduced-motion: reduce){
-    .pill.live .dot,.rail li.now .d,.rail li.now .d::before,.livebar .lb-dot::after{animation:none !important}
-  }
+  /* ---------------- footer ---------------- */
+  footer{margin-top:38px;border-top:1px solid var(--line);background:#FAF7F0;padding:24px 0 calc(34px + env(safe-area-inset-bottom))}
+  .foot-in img{height:16px;opacity:.9}
+  .foot-info{margin-top:10px;font-size:11.3px;line-height:1.85;color:var(--muted)}
+  .foot-info b{color:var(--body);font-weight:700}
+  .foot-info .pv{margin-top:6px;color:#9A938A}
 
-  /* ---------- 설치 전 준비 ---------- */
-  .prep{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:clamp(18px,2.4vw,26px)}
-  .prep .p{
-    background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;
-    display:flex;gap:12px;align-items:flex-start;box-shadow:var(--shadow);
-  }
-  .prep .p .n{
-    flex:none;width:24px;height:24px;border-radius:8px;background:var(--tint);color:var(--accent);
-    display:grid;place-items:center;font-size:11.5px;font-weight:900;margin-top:1px;
-  }
-  .prep .p b{display:block;font-size:13.2px;font-weight:800;color:var(--ink);letter-spacing:-.01em}
-  .prep .p span{display:block;margin-top:3px;font-size:12.3px;line-height:1.7;color:var(--body)}
-  .prep-day{
-    margin-top:10px;display:grid;grid-template-columns:repeat(4,1fr);gap:0;
-    background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:var(--shadow);
-  }
-  .prep-day div{padding:12px 14px;border-left:1px solid var(--line2)}
-  .prep-day div:first-child{border-left:0}
-  .prep-day b{display:block;font-size:11.5px;font-weight:900;color:var(--accent);letter-spacing:.02em}
-  .prep-day span{display:block;margin-top:2px;font-size:11.6px;color:var(--body);line-height:1.55}
-  @media (max-width:700px){
-    .prep{grid-template-columns:1fr}
-    .prep-day{grid-template-columns:1fr 1fr}
-    .prep-day div:nth-child(3){border-left:0}
-    .prep-day div:nth-child(n+3){border-top:1px solid var(--line2)}
-  }
-
-  /* ---------------- sections ---------------- */
-  .sec{padding-top:clamp(34px,5vw,64px);padding-bottom:clamp(34px,5vw,64px)}
-  .sec-head{max-width:860px}
-  .sec-head h2{font-size:clamp(25px,3.1vw,37px);margin-top:12px}
-  .sec-head p{margin-top:14px;font-size:15px;line-height:1.85;color:var(--body);max-width:660px}
-  .sec-head p b{color:var(--ink);font-weight:700}
-  .rule{height:1px;background:var(--line);margin:clamp(30px,4vw,52px) 0 0}
-
-  /* room check */
-  .room-grid{display:grid;grid-template-columns:1.22fr .78fr;gap:clamp(18px,2.6vw,30px);margin-top:clamp(24px,3vw,34px);align-items:stretch}
-  .plan-card{
-    display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:20px;
-    box-shadow:var(--shadow);overflow:hidden;min-width:0;
-  }
-  .plan-h{display:flex;align-items:center;gap:10px;padding:13px 18px;border-bottom:1px solid var(--line2)}
-  .plan-h b{font-size:12.5px;font-weight:800;color:var(--ink2);letter-spacing:-.01em}
-  .plan-h .live{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:800;color:var(--muted);letter-spacing:.06em}
-  .plan-h .live i{width:5px;height:5px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px rgba(46,107,87,.12)}
-  .plan-body{padding:4px 8px;background:linear-gradient(180deg,#FDFBF6,#FBF7EE);position:relative;flex:1;min-height:0;
-    display:flex;align-items:center;justify-content:center}
-  #plan{display:block;width:100%;height:auto;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
-  #plan.dragging{cursor:grabbing}
-  .plan-foot{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;padding:12px 18px 14px;border-top:1px solid var(--line2);background:#fff}
-  .lg{display:inline-flex;align-items:center;gap:7px;font-size:11.5px;color:var(--body);font-weight:600}
-  .lg i{width:18px;height:0;border-top:2px solid var(--accent);flex:none;border-radius:2px}
-  .lg.room i{border-top-color:var(--sand)}
-  .lg.path i{border-top:2px dashed #8E8775}
-  .plan-foot .hint{margin-left:auto;font-size:11.5px;color:var(--muted);display:inline-flex;align-items:center;gap:6px}
-  .plan-foot .hint svg{width:13px;height:13px}
-
-  /* ---------- 평면 그림 크게 보기 (전체 화면, 2026-12-16) ---------- */
-  .fsbtn{
-    display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:8px;
-    border:1px solid var(--line);background:#fff;font-size:11.5px;font-weight:800;color:var(--ink2);white-space:nowrap;
-    transition:border-color .15s ease,color .15s ease;
-  }
-  .fsbtn:hover{border-color:#C9AFA4;color:var(--accent)}
-  .fsbtn svg{width:12px;height:12px}
-  .plan-h .live{margin-left:0}
-  .plan-h .fsbtn{margin-left:auto}
-  .plan-card.is-fs{
-    position:fixed;inset:0;z-index:120;border-radius:0;border:0;background:#fff;
-    padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);
-  }
-  .plan-card.is-fs .plan-h{padding:11px 14px}
-  .plan-card.is-fs .plan-body{padding:0;align-items:stretch}
-  .plan-card.is-fs #plan{height:100%;width:100%}
-  .plan-card.is-fs .plan-foot{flex:none;gap:8px 14px;padding:10px 14px 12px}
-  .plan-foot .fs-hint{display:none;width:100%;font-size:11px;font-weight:700;color:var(--muted)}
-  @media (max-width:700px) and (orientation:portrait){
-    .plan-card.is-fs .plan-foot .fs-hint{display:block}
-  }
-  body.fs-lock{overflow:hidden}
-
-  /* ---------- 계약자 확인 게이트 · 안내 카드 ---------- */
-  .pvbar{
-    background:#FBF3E4;border-bottom:1px solid #EEDFC2;color:#7A5310;
-    font-size:12px;font-weight:700;line-height:1.6;text-align:center;padding:8px 16px;
-  }
-  .pvbar[hidden]{display:none}
-  .pvbar b{font-weight:900}
+  /* ---------------- 계약자 확인 게이트 · 상태 카드 ---------------- */
   .gate-wrap{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;
     padding:20px;background:rgba(20,23,26,.5);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
-  .gate-wrap[hidden]{display:none}
-  .gate-card{width:100%;max-width:380px;background:#fff;border-radius:18px;padding:26px 22px;text-align:center;
+  .gate-card{width:100%;max-width:380px;background:#fff;border-radius:20px;padding:26px 22px;text-align:center;
     box-shadow:0 24px 60px -20px rgba(0,0,0,.45)}
   .gate-card .ic{width:44px;height:44px;margin:0 auto;border-radius:12px;background:var(--tint);display:grid;place-items:center;color:var(--accent)}
   .gate-card .ic svg{width:22px;height:22px}
@@ -308,1076 +155,129 @@
   .gate-card p b{color:var(--ink);font-weight:800}
   .gate-card .p4{display:flex;gap:8px;margin-top:16px}
   .gate-card input{
-    flex:1;min-width:0;height:46px;border:1px solid var(--line);border-radius:11px;padding:0 12px;font-size:17px;
+    flex:1;min-width:0;height:48px;border:1px solid var(--line);border-radius:11px;padding:0 12px;font-size:17px;
     letter-spacing:.32em;text-align:center;font-weight:800;
   }
-  .gate-card button{height:46px;padding:0 16px;border:0;border-radius:11px;background:var(--ink);color:#fff;font-size:14px;font-weight:800;white-space:nowrap}
+  .gate-card button{height:48px;padding:0 16px;border:0;border-radius:11px;background:var(--ink);color:#fff;font-size:14px;font-weight:800;white-space:nowrap}
   .gate-card button:disabled{opacity:.55}
   .gate-card .err{min-height:18px;margin-top:9px;font-size:12.5px;font-weight:800;color:var(--bad)}
   .gate-card .who{margin-top:12px;font-size:11.5px;color:var(--muted);line-height:1.6}
-  .state-card{max-width:520px;margin:56px auto;background:#fff;border:1px solid var(--line);border-radius:18px;padding:30px 24px;text-align:center}
+  .state-card{max-width:480px;margin:56px auto;background:#fff;border:1px solid var(--line);border-radius:20px;padding:30px 24px;text-align:center}
   .state-card h2{margin:10px 0 0;font-size:20px}
-  .state-card p{margin:9px 0 0;font-size:13.4px;line-height:1.78;color:var(--body)}
-  .state-card a{display:inline-block;margin-top:16px;font-size:13px;font-weight:800;color:var(--accent)}
+  .state-card p{margin:9px 0 0;font-size:13.5px;line-height:1.78;color:var(--body)}
+  .state-card a{display:inline-flex;align-items:center;min-height:44px;margin-top:14px;font-size:13.5px;font-weight:800;color:var(--accent)}
 
-  /* ---------- 내가 남긴 문의 · 답변 ---------- */
-  .myinq{margin-top:14px;display:grid;gap:8px}
-  .myinq[hidden]{display:none}
-  .myinq .hd{font-size:10.5px;font-weight:900;letter-spacing:.16em;color:var(--accent2)}
-  .myinq .it{border:1px solid var(--line2);border-radius:12px;padding:10px 12px;background:#FDFBF6}
-  .myinq .it .k{font-size:10.5px;font-weight:800;letter-spacing:.06em;color:var(--muted)}
-  .myinq .it .m{margin-top:3px;font-size:12.8px;line-height:1.7;color:var(--ink2);white-space:pre-wrap;word-break:break-word}
-  .myinq .it .r{margin-top:7px;border-left:2px solid var(--accent);background:#F7EEE9;padding:6px 9px;font-size:12.4px;line-height:1.7;color:var(--ink);white-space:pre-wrap}
-  .myinq .it .r b{display:block;font-size:10.5px;letter-spacing:.1em;color:var(--accent);font-weight:900;margin-bottom:2px}
-
-  .panel{display:flex;flex-direction:column;gap:12px;min-width:0}
-  .result{background:#fff;border:1px solid var(--line);border-left:3px solid var(--ok);border-radius:16px;padding:18px 18px 16px;box-shadow:var(--shadow)}
-  .result[data-s="warn"]{border-left-color:var(--warn)}
-  .result[data-s="bad"]{border-left-color:var(--bad)}
-  .result[data-s="none"]{border-left-color:var(--muted)}
-  .result .k{font-size:10.5px;font-weight:900;letter-spacing:.15em;color:var(--muted);text-transform:uppercase}
-  .result .v{display:flex;align-items:baseline;gap:6px;margin-top:4px;font-family:var(--serif);letter-spacing:-.03em}
-  .result .v b{font-size:clamp(34px,4vw,44px);font-weight:400;color:var(--ink);line-height:1.05;font-variant-numeric:tabular-nums}
-  .result .v span{font-size:13px;color:var(--muted);font-weight:700;font-family:var(--sans)}
-  .result .st{display:inline-flex;align-items:center;gap:5px;margin-top:2px;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:900;background:var(--ok-bg);color:var(--ok)}
-  .result[data-s="warn"] .st{background:var(--warn-bg);color:var(--warn)}
-  .result[data-s="bad"] .st{background:var(--bad-bg);color:var(--bad)}
-  .result[data-s="none"] .st{background:#F1EFEA;color:var(--muted)}
-  .result .say{margin-top:9px;font-size:13.4px;line-height:1.72;color:var(--body)}
-  .result .say b{color:var(--ink);background:linear-gradient(transparent 62%, #F2E4DA 62%);font-weight:800}
-
-  .metrics{margin:0;padding:0;list-style:none;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
-  .metrics li{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;padding:11px 16px;border-bottom:1px solid var(--line2)}
-  .metrics li:last-child{border-bottom:0}
-  .metrics .lbl{font-size:12.8px;color:var(--body);font-weight:600}
-  .metrics .val{font-size:13.2px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;display:inline-flex;align-items:center;gap:6px}
-  .metrics .val i{width:6px;height:6px;border-radius:50%;background:var(--ok);flex:none}
-  .metrics .val[data-s="warn"] i{background:var(--warn)}
-  .metrics .val[data-s="bad"] i{background:var(--bad)}
-  .metrics .val[data-s="none"] i{background:var(--muted)}
-  .metrics .sub{grid-column:1/-1;font-size:11.2px;color:var(--muted);line-height:1.5;margin-top:-2px}
-
-  .ctrl{background:#fff;border:1px solid var(--line);border-radius:16px;padding:15px 16px 14px}
-  .ctrl-h{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
-  .ctrl-h b{font-size:12.5px;font-weight:800;color:var(--ink2)}
-  .ctrl-h small{font-size:11.2px;color:var(--muted)}
-  .dims{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}
-  .dim{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:11px;padding:0 10px;height:42px;background:#FFFDF9}
-  .dim:focus-within{border-color:#C9AFA4;background:#fff}
-  .dim span{font-size:11px;font-weight:800;color:var(--muted);flex:none}
-  .dim input{
-    width:100%;min-width:0;border:0;background:transparent;font-size:15px;font-weight:800;color:var(--ink);
-    font-variant-numeric:tabular-nums;text-align:right;letter-spacing:-.01em;padding:0;
-  }
-  .dim input:focus{outline:none}
-  .dim input::-webkit-outer-spin-button,.dim input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
-  .dim input[type="number"]{-moz-appearance:textfield;appearance:textfield}
-  .dim em{font-style:normal;font-size:10.5px;font-weight:800;color:var(--muted);flex:none}
-  .presets{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
-  .presets button{
-    height:28px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:#FFFDF9;
-    font-size:11.5px;font-weight:700;color:var(--body);font-variant-numeric:tabular-nums;
-  }
-  .presets button[aria-pressed="true"]{background:var(--tint);border-color:#E3CEC2;color:var(--accent)}
-  .ctrl-foot{display:flex;align-items:center;gap:8px;margin-top:11px;padding-top:10px;border-top:1px dashed var(--line2)}
-  .ctrl-foot p{font-size:11.2px;color:var(--muted);line-height:1.55}
-  .ctrl-foot button{
-    margin-left:auto;flex:none;height:26px;padding:0 9px;border-radius:7px;border:1px solid var(--line);
-    background:#fff;font-size:11px;font-weight:800;color:var(--body);
-  }
-  .hintline{font-size:11.5px;color:var(--warn);background:var(--warn-bg);border:1px solid #F1E2C6;border-radius:9px;padding:8px 10px;line-height:1.5}
-  .hintline[hidden]{display:none}
-  .caveat{margin-top:12px;font-size:11.6px;color:var(--muted);line-height:1.7;display:flex;gap:7px}
-  .caveat svg{width:13px;height:13px;margin-top:3px;flex:none;color:var(--accent2)}
-
-  /* ask */
-  .ask-grid{display:grid;grid-template-columns:1.32fr .68fr;gap:clamp(18px,2.6vw,30px);margin-top:clamp(24px,3vw,34px);align-items:start}
-  .form-card{background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:clamp(17px,2.2vw,24px)}
-  .form-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-  .form-h b{font-size:14px;font-weight:800;color:var(--ink)}
-  .badge{
-    display:inline-flex;align-items:center;gap:5px;margin-left:auto;padding:5px 10px;border-radius:999px;
-    background:var(--ok-bg);border:1px solid #D6E6DF;color:var(--ok);font-size:11px;font-weight:800;white-space:nowrap;
-  }
-  .badge svg{width:12px;height:12px}
-  .form-card textarea{
-    width:100%;min-height:132px;margin-top:12px;padding:13px 14px;border-radius:12px;border:1px solid var(--line);
-    background:#FFFDF9;font-size:14px;line-height:1.75;color:var(--ink);resize:vertical;
-  }
-  .form-card textarea::placeholder{color:#A9A29A}
-  .form-card textarea:focus{outline:none;border-color:#C9AFA4;background:#fff}
-  .form-f{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:11px}
-  .form-f .hint{font-size:11.4px;color:var(--muted);line-height:1.55;flex:1 1 200px}
-  .btn{
-    display:inline-flex;align-items:center;justify-content:center;gap:7px;height:46px;padding:0 20px;border-radius:12px;
-    border:1px solid var(--ink);background:var(--ink);color:#F9F5EC;font-size:13.5px;font-weight:800;white-space:nowrap;
-    transition:transform .16s ease, background .16s ease;
-  }
-  .btn:hover{transform:translateY(-1px)}
-  .btn.primary{background:var(--accent);border-color:var(--accent)}
-  .btn.ghost{background:#fff;border-color:var(--line);color:var(--ink2)}
-  .btn.ghost:hover{border-color:#C9AFA4}
-  .form-note{font-size:11.4px;color:var(--muted);margin-top:9px}
-  .form-done{
-    margin-top:12px;padding:12px 13px;border-radius:11px;background:var(--ok-bg);border:1px solid #D6E6DF;
-    font-size:12.8px;color:#2A5B4A;font-weight:700;line-height:1.6;
-  }
-  .form-done[hidden]{display:none}
-  .form-err{margin-top:8px;font-size:12px;color:var(--bad);font-weight:700}
-  .form-err[hidden]{display:none}
-
-  .ask-side{background:#fff;border:1px solid var(--line);border-radius:20px;padding:clamp(17px,2.2vw,22px);box-shadow:var(--shadow)}
-  .ask-side .k{font-size:10.5px;font-weight:900;letter-spacing:.16em;color:var(--accent2)}
-  .ask-side .num{display:block;margin-top:5px;font-family:var(--serif);font-size:clamp(24px,2.6vw,30px);letter-spacing:-.02em;color:var(--ink)}
-  .ask-side .time{font-size:12px;color:var(--muted);margin-top:2px}
-  .ask-side .btn{width:100%;margin-top:14px}
-  .ask-side .two{margin-top:16px;padding-top:13px;border-top:1px dashed var(--line2)}
-  .ask-side .two p{font-size:12.2px;line-height:1.75;color:var(--body)}
-  .ask-side .two p b{color:var(--ink);font-weight:800}
-  .ask-side .two p + p{margin-top:6px}
-
-  /* footer */
-  footer{border-top:1px solid var(--line);margin-top:clamp(20px,3vw,36px);padding:30px 0 42px;background:#FAF7F0}
-  .foot-in{display:grid;grid-template-columns:1fr auto;gap:18px;align-items:end}
-  .foot-in img{height:17px;opacity:.9}
-  .foot-info{margin-top:12px;font-size:11.4px;line-height:1.9;color:var(--muted)}
-  .foot-info b{color:var(--body);font-weight:700}
-  .foot-info .pv{margin-top:8px;color:#9A938A}
-  .foot-r{text-align:right;font-size:11.4px;color:var(--muted)}
-  .foot-r .copy{font-family:var(--serif);font-size:15px;letter-spacing:.16em;color:#C9BFB1}
-
-  /* ---------------- responsive ---------------- */
-  @media (max-width: 1000px){
-    .hero-grid{grid-template-columns:1fr;gap:26px}
-    .hero h1{font-size:clamp(30px,6vw,44px)}
-    .lead{max-width:none}
-    .room-grid{grid-template-columns:1fr;gap:14px}
-    .ask-grid{grid-template-columns:1fr;gap:14px}
-  }
-  @media (max-width: 860px){
-    .top .who{display:none}
-    .rail{grid-template-columns:repeat(3,1fr);row-gap:16px;padding:16px 16px 14px}
-    .rail::before,.rail::after{display:none}
-    .rail li{padding-top:24px}
-  }
-  @media (max-width: 640px){
-    body{font-size:15px}
-    .top-in{height:56px;gap:10px}
-    .top img.brand{height:17px}
-    .top .pill .en{display:none}
-    .top .pill{padding:0 9px}
-    .hero{padding-top:26px}
-    .hero h1{font-size:clamp(27px,7.6vw,34px);line-height:1.34}
-    .hero-meta{gap:6px}
-    .meta-chip{font-size:11.6px;padding:7px 10px}
-    .meta-chip.inst{display:none}
-    .spec dl{padding:2px 15px}
-    .spec .row{grid-template-columns:70px 1fr;padding:9px 0}
-    .spec dd{font-size:12.8px}
-    .rail{grid-template-columns:repeat(2,1fr);border-radius:16px}
-    .rail b{font-size:12px}
-    .sec-head h2{font-size:clamp(23px,5.6vw,28px)}
-    .sec-head p{font-size:14px}
-    .plan-body{padding:2px 2px 0}
-    .plan-foot{padding:10px 13px 12px;gap:8px 12px}
-    .plan-foot .hint{margin-left:0;width:100%;font-size:11px}
-    .dims{grid-template-columns:1fr 1fr;gap:7px}
-    .dim{height:44px;padding:0 9px}
-    .dim input{font-size:15px}
-    .form-h .badge{margin-left:0}
-    .form-f .btn{width:100%}
-    .foot-in{grid-template-columns:1fr}
-    .foot-r{text-align:left}
+  @media (min-width:720px){
+    .hero{padding-top:56px}
+    .summary{margin-top:26px}
+    .s-row{padding:20px 26px;grid-template-columns:72px minmax(0,1fr)}
+    .ask-btns{grid-template-columns:1fr 1fr}
+    .plan-f{padding:14px 20px 16px}
   }
   @media (prefers-reduced-motion: reduce){*{transition:none !important;scroll-behavior:auto}}
 </style>
 </head>
 <body>
 
-<div class="pvbar" id="pvbar" hidden>
-  <b>미리보기 시안</b>입니다 · 이름·사양·금액은 예시이고, 실제 고객 링크(<b>?token=…</b>)에서는 그 주문 데이터로 바뀝니다.
-</div>
-
 <header class="top">
   <div class="top-in">
     <a href="index.html" aria-label="베오방음 홈페이지"><img class="brand" src="assets/logo-horizontal.png" alt="베오방음 BEO SOUNDPROOF"></a>
-    <span class="who" id="whoTop">김민수 님 전용 <b>제작 페이지</b></span>
-    <div class="top-r">
-      <span class="pill live" id="pillState"><i class="dot" aria-hidden="true"></i><span class="tx">제작 중<span class="en"> · IN PRODUCTION</span></span></span>
-      <a class="tel" href="tel:01030015906">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg>
-        010-3001-5906
-      </a>
-    </div>
+    <a class="tel" href="tel:01030015906" aria-label="베오방음 대표 전화">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg>
+      010-3001-5906
+    </a>
   </div>
 </header>
 
-<main>
-  <section class="hero wrap">
-    <div class="hero-grid">
-      <div class="hero-l">
-        <div class="krow">
-          <span class="kicker">BEO SOUNDPROOF · CARE</span>
-          <span class="stamp" id="stampState"><span aria-hidden="true">✓</span>FINAL SPEC · IN PRODUCTION</span>
-        </div>
-        <h1>
-          <span id="heroName">김민수 님 전용</span>
-          <span class="sub">베오방음 <em>제작 페이지</em></span>
-        </h1>
-        <p class="lead">
-          계약금 입금이 확인되어 <b>확정된 사양 그대로 제작</b>이 시작되었습니다.
-          아래 그림에서 부스가 놓일 자리와 문이 열리는 방향을 먼저 확인해 보세요.
-        </p>
-        <div class="hero-meta">
-          <span class="meta-chip" id="chipConfirmed"><i>확정</i><b>2026. 12. 16</b></span>
-          <span class="meta-chip" id="chipInstall"><i>출고·설치</i><b>일정 조율 중</b></span>
-          <span class="meta-chip inst"><i>시공</i><b>2인 · 1일</b></span>
-        </div>
-        <div class="hero-links">
-          <a class="hlink" id="link3d" href="configurator.html?w=2000&amp;d=2000&amp;gr=ssp&amp;bb=연베이지&amp;sl=메이플&amp;lf=back&amp;lm=cob&amp;lt=4000&amp;fl=멜로우 오크&amp;da=center&amp;hg=right&amp;ws=800x800&amp;wn=right&amp;view=3d&amp;nofocus&amp;refl=0" target="_blank" rel="noopener">
-            <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3 3 7.5v9L12 21l9-4.5v-9L12 3Z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/></svg></span>
-            <span><b>확정 사양 3D로 보기</b><small>돌려서 확인</small></span>
-          </a>
-          <div class="hero-links-note">아래 그림에서 부스가 놓일 자리와 문 열림을 바로 확인하실 수 있습니다.</div>
-        </div>
-        <ul class="toc">
-          <li><a href="#spec"><span class="n">01</span><b>확정 사양과 제작 단계</b><small>바뀌면 바로 반영</small></a></li>
-          <li><a href="#room"><span class="n">02</span><b>내 방에 놓아 보기</b><small>문 열림 그림으로</small></a></li>
-          <li><a href="#prep"><span class="n">03</span><b>설치 전 준비사항</b><small>네 가지만</small></a></li>
-          <li><a href="#ask"><span class="n">04</span><b>대표님께 바로 문의</b><small>계약자 확인 배지</small></a></li>
-        </ul>
+<main class="wrap">
+  <section class="hero" aria-label="고객 확정 안내">
+    <span class="kicker">BEO SOUNDPROOF · CONFIRMED</span>
+    <h1 id="heroName">김민수 님의 <em>방음부스</em></h1>
+    <p class="sub" id="heroSub">확정 사양과 설치 일정입니다.</p>
+
+    <div class="summary" aria-label="확정 요약">
+      <div class="s-row">
+        <span class="s-k">등급</span>
+        <span class="s-v" id="sumGrade">슈퍼싱글 플러스</span>
       </div>
-
-      <aside class="spec" id="spec" aria-label="확정 사양 요약">
-        <div class="spec-h"><b>확정 사양</b><small>FINAL SPEC</small></div>
-        <dl id="specRows">
-          <div class="row"><dt>등급</dt><dd><b>슈퍼싱글 플러스</b><small>도어 2짝 · 정면 2중</small></dd></div>
-          <div class="row"><dt>규격</dt><dd><b>외경 2,000 × 2,000 ㎜</b><small>내경 1,780 × 1,780 ㎜</small></dd></div>
-          <div class="row"><dt>문</dt><dd><b>가운데 · 700 ㎜ · 2짝</b><small>바깥 열림 · 경첩 오른쪽</small></dd></div>
-          <div class="row"><dt>시창</dt><dd><b>800 × 800 ㎜ · 우측 벽</b><small>중심 높이 1,050 ㎜</small></dd></div>
-          <div class="row"><dt>내부 마감</dt><dd><b>아트보드 연베이지</b><small>라인타공 메이플 · 후면 1면</small></dd></div>
-          <div class="row"><dt>조명</dt><dd><b>COB 매립등 · 4,000 K</b><small>중앙등 원형 Ø370 · 주백색</small></dd></div>
-          <div class="row"><dt>바닥</dt><dd><b>강화마루 멜로우 오크</b><small>몰딩 백색</small></dd></div>
-        </dl>
-        <div class="pay" id="payBlock">
-          <div class="t">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
-            계약금 1,500,000원 입금 확인
-          </div>
-          <div class="s">2026. 12. 16 08:41 · 자재 재단 반영</div>
-          <div class="n">재단이 시작된 뒤에는 치수·사양 변경이 어렵습니다. 다른 점이 보이면 아래에서 바로 알려 주세요.</div>
-        </div>
-      </aside>
-    </div>
-  </section>
-
-  <section class="rail-wrap wrap" aria-label="제작 진행 단계">
-    <ol class="rail" id="rail">
-      <li class="done"><span class="d" aria-hidden="true">✓</span><b>계약금 확인</b><small>12. 16</small></li>
-      <li class="done"><span class="d" aria-hidden="true">✓</span><b>최종 사양 확정</b><small>12. 16</small></li>
-      <li class="now"><span class="d" aria-hidden="true"><span></span></span><b>자재 재단</b><small>진행 중</small></li>
-      <li class="todo"><span class="d" aria-hidden="true">4</span><b>제작</b><small>약 2주</small></li>
-      <li class="todo"><span class="d" aria-hidden="true">5</span><b>출고 · 설치</b><small>일정 조율</small></li>
-      <li class="todo"><span class="d" aria-hidden="true">6</span><b>설치 완료</b><small>보증 안내</small></li>
-    </ol>
-    <p class="rail-note">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg>
-      <span>설치일은 자재 입고 뒤 문자로 확정해 드립니다. 결제일 기준 최대 21영업일 안에 설치합니다.</span>
-    </p>
-    <div class="livebar" id="livebar" role="status" aria-live="polite">
-      <span class="lb-dot" aria-hidden="true"></span>
-      <b id="liveTitle">지금 자재 재단 중입니다</b>
-      <span class="s" id="liveSub">확정 사양 그대로 제작에 들어갔습니다</span>
-      <span class="tag">LIVE</span>
-    </div>
-  </section>
-
-  <div class="wrap"><div class="rule"></div></div>
-
-  <section class="sec wrap" id="room">
-    <header class="sec-head">
-      <span class="kicker">STEP 02 · ROOM CHECK</span>
-      <h2>내 방에 놓으면, <em>문이 이렇게 열립니다</em></h2>
-      <p>방 가로·세로를 맞추면 그림이 바로 따라옵니다. <b>부스를 끌어 옮겨 보고, 문이 열릴 면을 눌러</b> 보세요. 방 문은 벽을 누르면 그 자리에 생깁니다. 숫자를 몰라도 그림만 보면 됩니다.</p>
-    </header>
-
-    <div class="room-grid">
-      <div class="plan-card">
-        <div class="plan-h">
-          <b>평면 그림 · 위에서 본 모습</b>
-          <span class="live"><i aria-hidden="true"></i>실시간</span>
-          <button type="button" class="fsbtn" id="planFs" aria-pressed="false">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
-            크게 보기
-          </button>
-        </div>
-        <div class="plan-body">
-          <svg id="plan" viewBox="0 0 760 520" role="img" aria-label="내 방과 방음부스 배치 평면 그림. 부스를 끌어 옮기고 문이 열릴 면을 눌러 확인할 수 있습니다."></svg>
-        </div>
-        <div class="plan-foot">
-          <span class="lg"><i aria-hidden="true"></i>부스 문 · 바깥 열림</span>
-          <span class="lg room"><i aria-hidden="true"></i>방 문</span>
-          <span class="lg path"><i aria-hidden="true"></i>들어오는 길</span>
-          <span class="hint">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h13M9 6l-5 6 5 6"/><path d="M18 4v16"/></svg>
-            부스를 끌면 이동 · 문이 열릴 면을 누르면 방향이 바뀝니다
-          </span>
-          <span class="fs-hint">휴대폰을 가로로 돌리면 그림이 더 크게 보입니다.</span>
-        </div>
+      <div class="s-row">
+        <span class="s-k">규격</span>
+        <span class="s-v" id="sumSize">외경 2,000 × 2,000 ㎜</span>
       </div>
-
-      <div class="panel">
-        <div class="result" id="result" data-s="ok" aria-live="polite">
-          <div class="k">부스 문 앞 여유</div>
-          <div class="v"><b id="clearVal">1,000</b><span>㎜</span></div>
-          <div class="st" id="clearSt">충분해요</div>
-          <p class="say" id="clearSay">부스 문 앞으로 1,000㎜가 비어 있어요. 문을 열고 들어가기에 충분합니다.</p>
-        </div>
-
-        <ul class="metrics">
-          <li>
-            <span class="lbl">문 열림 여유</span>
-            <span class="val" id="mDoor" data-s="ok"><i aria-hidden="true"></i>1,000 ㎜</span>
-            <span class="sub">700 ㎜ 도어가 완전히 열리는 거리입니다. 900 ㎜ 이상이면 넉넉합니다.</span>
-          </li>
-          <li>
-            <span class="lbl">부스 옆 통로</span>
-            <span class="val" id="mAisle" data-s="ok"><i aria-hidden="true"></i>1,400 ㎜</span>
-            <span class="sub">부스를 옆으로 지나갈 때 남는 폭입니다. 700 ㎜ 이상이면 지나갈 수 있습니다.</span>
-          </li>
-          <li>
-            <span class="lbl">방 문 → 부스 문</span>
-            <span class="val" id="mPath" data-s="ok"><i aria-hidden="true"></i>2.7 m</span>
-            <span class="sub">판재와 자재를 나르는 길입니다. 이 길이 부스에 막히면 안 됩니다.</span>
-          </li>
-        </ul>
-
-        <div class="ctrl">
-          <div class="ctrl-h"><b>방 크기</b><small>줄자로 잰 값이 있으면 그대로 넣어 주세요</small></div>
-          <div class="dims">
-            <label class="dim" for="rw"><span>가로</span><input id="rw" type="number" inputmode="numeric" min="1500" max="6000" step="10" value="3400" aria-label="방 가로 mm"><em>㎜</em></label>
-            <label class="dim" for="rd"><span>세로</span><input id="rd" type="number" inputmode="numeric" min="1500" max="6000" step="10" value="3000" aria-label="방 세로 mm"><em>㎜</em></label>
-          </div>
-          <div class="presets" id="presets">
-            <button type="button" data-w="2400" data-d="3000">2.4 × 3.0</button>
-            <button type="button" data-w="2600" data-d="3200">2.6 × 3.2</button>
-            <button type="button" data-w="3000" data-d="3600">3.0 × 3.6</button>
-            <button type="button" data-w="3400" data-d="3000" aria-pressed="true">3.4 × 3.0</button>
-          </div>
-          <div class="ctrl-foot">
-            <p>부스를 눌러 끌면 그 자리로 옮겨집니다.</p>
-            <button type="button" id="reset">처음 배치</button>
-          </div>
-          <p class="hintline" id="hint" hidden></p>
-        </div>
-
-        <p class="caveat">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5M12 8h.01"/></svg>
-          <span>이 그림은 배치를 확인하기 위한 것입니다. 부스 치수와 사양은 확정된 그대로이며, 현장 실측에서 문제가 보이면 대표님이 먼저 연락드립니다.</span>
-        </p>
+      <div class="s-row">
+        <span class="s-k">설치일</span>
+        <span class="s-v" id="sumDate">2026. 12. 22 (화)</span>
       </div>
     </div>
-  </section>
 
-  <div class="wrap"><div class="rule"></div></div>
-
-  <section class="sec wrap" id="prep">
-    <header class="sec-head">
-      <span class="kicker">STEP 03 · BEFORE INSTALL</span>
-      <h2>설치 전, <em>이 네 가지만</em> 확인해 주세요</h2>
-      <p>당일이 매끄럽게 끝나도록 준비해 주실 것은 네 가지입니다. <b>미리 확인이 어려우면 알려 주세요</b> — 함께 맞춰 보겠습니다.</p>
-    </header>
-
-    <div class="prep">
-      <div class="p"><span class="n" aria-hidden="true">1</span><div><b>반입 경로</b><span>엘리베이터 문 폭과 내부 길이에 자재가 들어가는지, 관리사무소에 반입 신고를 미리 알려 두시면 됩니다.</span></div></div>
-      <div class="p"><span class="n" aria-hidden="true">2</span><div><b>주차</b><span>시공 차량 1대가 2~3시간 머뭅니다. 방문 차량 등록이 필요하면 미리 말씀해 주세요.</span></div></div>
-      <div class="p"><span class="n" aria-hidden="true">3</span><div><b>부스 자리</b><span>부스가 들어갈 자리 주변 가구와 집을 사방 1 m 정도 비워 주세요.</span></div></div>
-      <div class="p"><span class="n" aria-hidden="true">4</span><div><b>전원 · 인터넷</b><span>부스 벽면 가까이 220 V 콘센트 1구, 유선 랜선은 공유기에서 부스 안 장비 자리까지 닿는 길이로 준비해 주세요.</span></div></div>
+    <div class="state" id="stateBox" role="status" aria-live="polite">
+      <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+      <b id="stateLine">시공이 정상 완료되었습니다.</b>
+      <span class="tag" id="stateTag">시공 완료</span>
     </div>
 
-    <div class="prep-day" aria-label="시공 당일 흐름">
-      <div><b>09:00</b><span>자재 반입 · 보양</span></div>
-      <div><b>10:30</b><span>현장 설치 시작</span></div>
-      <div><b>14:00</b><span>마감 · 정리</span></div>
-      <div><b>17:00</b><span>검수 · 사용 안내</span></div>
+    <a class="cta3d" id="link3d" href="configurator.html?sim=1&amp;w=2000&amp;d=2000&amp;gr=plus&amp;da=center&amp;hg=right&amp;lf=back&amp;lm=cob&amp;ws=800x800&amp;wc=1&amp;wn=right&amp;bb=연베이지&amp;sl=메이플&amp;fl=멜로우 오크" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 3 7.5v9L12 21l9-4.5v-9L12 3Z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/></svg>
+      확정 3D 보기
+    </a>
+  </section>
+
+  <section class="plan" aria-label="도면과 배치 확인">
+    <div class="plan-h">
+      <b>도면 · 배치</b>
+      <span class="k">PLAN VIEW</span>
+    </div>
+    <div class="plan-body" id="planBox"></div>
+    <p class="plan-note">위에서 본 배치 도면입니다.</p>
+    <div class="plan-f">
+      <a class="gbtn" id="linkPlan" href="#" target="_blank" rel="noopener" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M4 10h16M10 4v16"/></svg>
+        도면 보기
+      </a>
+      <button type="button" class="gbtn" id="btnSpec" aria-expanded="false" aria-controls="specSheet">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        <span id="btnSpecTx">확정 사양 보기</span>
+      </button>
+    </div>
+    <div class="spec" id="specSheet" hidden>
+      <dl id="specRows">
+        <div class="row"><dt>등급</dt><dd><b>슈퍼싱글 플러스</b><small>도어 2짝</small></dd></div>
+        <div class="row"><dt>규격</dt><dd><b>외경 2,000 × 2,000 ㎜</b><small>내경 1,780 × 1,780 ㎜</small></dd></div>
+        <div class="row"><dt>문</dt><dd><b>가운데 · 700 ㎜ · 2짝</b><small>바깥 열림 · 우경첩</small></dd></div>
+        <div class="row"><dt>시창</dt><dd><b>800 × 800 ㎜ · 우측 벽</b></dd></div>
+        <div class="row"><dt>내부 마감</dt><dd><b>아트보드 연베이지</b><small>라인타공 메이플 · 후면 1면</small></dd></div>
+        <div class="row"><dt>조명</dt><dd><b>COB 매립등 · 2구</b><small>주백색 4000K</small></dd></div>
+        <div class="row"><dt>바닥</dt><dd><b>강화마루 멜로우 오크</b></dd></div>
+      </dl>
     </div>
   </section>
 
-  <div class="wrap"><div class="rule"></div></div>
-
-  <section class="sec wrap" id="ask">
-    <header class="sec-head">
-      <span class="kicker">STEP 04 · ANY QUESTION</span>
-      <h2>궁금한 점은 <em>여기서 바로</em> 남겨 주세요</h2>
-      <p>확인하시다가 걸리는 게 있으면 적어 주세요. <b>대표님이 직접 읽고</b> 답을 드립니다.</p>
-    </header>
-
-    <div class="ask-grid">
-      <form class="form-card" id="askForm" novalidate>
-        <div class="form-h">
-          <b>대표님께 남길 내용</b>
-          <span class="badge" id="whoBadge" title="계약자 전화번호 뒤 4자리로 확인했습니다">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
-            계약자 확인 · 010-****-4821
-          </span>
-        </div>
-        <textarea id="msg" name="message" placeholder="예) 방 문 폭이 780㎜인데, 부스를 들고 들어갈 수 있을까요?" aria-label="대표님께 남길 내용"></textarea>
-        <div class="form-f">
-          <span class="hint">사진이 있으면 카카오톡으로 함께 보내 주시면 더 빠릅니다.</span>
-          <button class="btn primary" type="submit">대표님께 전달</button>
-        </div>
-        <p class="form-err" id="err" hidden>내용을 조금만 더 적어 주세요. (5자 이상)</p>
-        <p class="form-done" id="done" hidden>전달되었습니다. 확인하는 대로 답을 드리겠습니다.</p>
-        <p class="form-note">답은 보통 영업일 기준 하루 안에, 카카오톡이나 문자로 드립니다.</p>
-        <div class="myinq" id="myInq" hidden></div>
-      </form>
-
-      <aside class="ask-side">
-        <div class="k">DIRECT LINE · 대표 직통</div>
-        <a class="num" href="tel:01030015906">010-3001-5906</a>
-        <div class="time">평일 09:00 – 19:00 · 시공 당일은 현장에서 받지 못할 수 있습니다</div>
-        <a class="btn ghost" href="https://pf.kakao.com/_xgjLvX" target="_blank" rel="noopener">카카오톡 채널로 보내기</a>
-        <div class="two">
-          <p><b>시공 전 확인은 두 가지</b>입니다 — 반입 경로(엘리베이터·문 폭)와 부스 자리 정리.</p>
-          <p>도면은 문자로 함께 보내 드렸습니다. 같은 도면을 3D로 돌려 보실 수도 있습니다.</p>
-        </div>
-      </aside>
+  <section class="ask" aria-label="문의하기">
+    <h2>문의하기</h2>
+    <p class="sub">궁금한 점은 카카오톡이나 전화로 바로 연락 주세요.</p>
+    <div class="ask-btns">
+      <a class="abtn kakao" href="https://pf.kakao.com/_xgjLvX" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3C6.9 3 2.8 6.2 2.8 10.2c0 2.5 1.6 4.7 4.1 6.1-.2.7-.7 2.5-.8 2.9-.1.5.2.5.4.4.2-.1 2.7-1.8 3.8-2.6.5.1 1.1.1 1.7.1 5.1 0 9.2-3.2 9.2-7.2S17.1 3 12 3Z"/></svg>
+        카카오톡으로 문의
+      </a>
+      <a class="abtn tel" href="tel:01030015906">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg>
+        전화로 문의 · 010-3001-5906
+      </a>
     </div>
   </section>
 </main>
 
 <footer>
   <div class="wrap foot-in">
-    <div>
-      <img src="assets/logo-horizontal.png" alt="베오방음 BEO SOUNDPROOF">
-      <div class="foot-info">
-        <div><b>상호</b> 베오방음 (BEO SOUNDPROOF) · <b>대표</b> 이시영 · <b>사업자등록번호</b> 412-29-01799 · <b>통신판매업</b> 제2026-경기김포-7317호</div>
-        <div><b>주소</b> 경기 김포시 김포한강10로133번길 127, 530-AC06호 (구래동) · <b>전화</b> 010-3001-5906 · <b>이메일</b> danielee96@naver.com</div>
-        <div class="pv" id="footPv">미리보기 시안 · 고객 정보와 금액은 예시입니다. 실제 전송·결제는 연결되지 않습니다.</div>
-      </div>
-    </div>
-    <div class="foot-r">
-      <div class="copy">BEO CARE</div>
-      <div>beosoundproof.com</div>
+    <img src="assets/logo-horizontal.png" alt="베오방음 BEO SOUNDPROOF">
+    <div class="foot-info">
+      <div><b>상호</b> 베오방음 (BEO SOUNDPROOF) · <b>대표</b> 이시영 · <b>사업자등록번호</b> 412-29-01799 · <b>통신판매업</b> 제2026-경기김포-7317호</div>
+      <div><b>주소</b> 경기 김포시 김포한강10로133번길 127, 530-AC06호 (구래동) · <b>전화</b> 010-3001-5906 · <b>이메일</b> danielee96@naver.com</div>
+      <div class="pv" id="footPv" hidden>미리보기 · 예시 데이터입니다.</div>
     </div>
   </div>
 </footer>
-
-<script>
-(function(){
-  'use strict';
-
-  /* ---------- 확정 사양 ---------- */
-  var BOOTH = { w:2000, d:2000, wall:110, door:700 };
-
-  var st = {
-    room:{ w:3400, d:3000 },
-    booth:{ x:1400, y:0 },
-    door:'south',
-    roomDoor:{ side:'south', pos:600 }
-  };
-
-  var G = { s:1, ox:0, oy:0, vbW:760, vbH:520, fs:1 };
-  var svg = document.getElementById('plan');
-  var els = {
-    rw:document.getElementById('rw'), rd:document.getElementById('rd'),
-    clearVal:document.getElementById('clearVal'), clearSt:document.getElementById('clearSt'),
-    clearSay:document.getElementById('clearSay'), result:document.getElementById('result'),
-    mDoor:document.getElementById('mDoor'), mAisle:document.getElementById('mAisle'), mPath:document.getElementById('mPath'),
-    hint:document.getElementById('hint'), presets:document.getElementById('presets'),
-    reset:document.getElementById('reset')
-  };
-
-  var ROOM_DOOR = 900;
-  var MIN_ROOM = 1500, MAX_ROOM = 6000;
-
-  /* ---------- helpers ---------- */
-  function n(v){ var x = Math.round(Number(v) || 0); return x.toLocaleString('en-US'); }
-  function clamp(v, a, b){ return v < a ? a : (v > b ? b : v); }
-  function X(mm){ return G.ox + mm * G.s; }
-  function Y(mm){ return G.oy + mm * G.s; }
-
-  function faceInfo(side){
-    var b = st.booth, W = BOOTH.w, D = BOOTH.d;
-    if (side === 'north') return { cx:b.x + W/2, cy:b.y,     nx:0,  ny:-1, tx:1,  ty:0,  len:W };
-    if (side === 'south') return { cx:b.x + W/2, cy:b.y + D, nx:0,  ny:1,  tx:1,  ty:0,  len:W };
-    if (side === 'west')  return { cx:b.x,     cy:b.y + D/2, nx:-1, ny:0,  tx:0,  ty:1,  len:D };
-    return                       { cx:b.x + W, cy:b.y + D/2, nx:1,  ny:0,  tx:0,  ty:1,  len:D };
-  }
-  function roomFaceInfo(side){
-    var r = st.room;
-    if (side === 'north') return { cx:st.roomDoor.pos, cy:0,     nx:0,  ny:1,  tx:1, ty:0, len:r.w };
-    if (side === 'south') return { cx:st.roomDoor.pos, cy:r.d,   nx:0,  ny:-1, tx:1, ty:0, len:r.w };
-    if (side === 'west')  return { cx:0,     cy:st.roomDoor.pos, nx:1,  ny:0,  tx:0, ty:1, len:r.d };
-    return                       { cx:r.w,   cy:st.roomDoor.pos, nx:-1, ny:0,  tx:0, ty:1, len:r.d };
-  }
-
-  function clearance(side){
-    var b = st.booth, r = st.room;
-    if (side === 'north') return b.y;
-    if (side === 'south') return r.d - (b.y + BOOTH.d);
-    if (side === 'west')  return b.x;
-    return r.w - (b.x + BOOTH.w);
-  }
-  function aisle(){
-    var b = st.booth, r = st.room;
-    return Math.max(b.x, r.w - (b.x + BOOTH.w));
-  }
-  function fits(){ return st.room.w >= BOOTH.w && st.room.d >= BOOTH.d; }
-
-  function stateOf(mm, warnAt, okAt){
-    if (!(mm > 0)) return 'bad';
-    if (mm >= okAt) return 'ok';
-    if (mm >= warnAt) return 'warn';
-    return 'bad';
-  }
-
-  /* ---------- layout ---------- */
-  function layout(){
-    var card = document.querySelector('.plan-card');
-    var fs = !!(card && card.classList.contains('is-fs'));
-    var mob = window.innerWidth < 700;
-    var vbW, vbH, pad;
-    if (fs){
-      /* 전체 화면 — 그림이 놓인 칸의 실제 비율에 맞춰 viewBox 를 잡는다 */
-      var box = svg.getBoundingClientRect();
-      var bw = Math.max(260, Math.round(box.width || window.innerWidth));
-      var bh = Math.max(260, Math.round(box.height || window.innerHeight * 0.72));
-      var ratio = clamp(bh / bw, 0.42, 2.1);
-      vbW = mob ? 540 : 920;
-      vbH = Math.round(vbW * ratio);
-      pad = mob ? { l:22, r:20, t:26, b:30 } : { l:38, r:34, t:36, b:46 };
-    } else {
-      vbW = mob ? 470 : 760;
-      vbH = Math.round(vbW * (mob ? 0.82 : 0.69));
-      pad = mob ? { l:28, r:24, t:40, b:48 } : { l:50, r:44, t:44, b:58 };
-    }
-    var aw = vbW - pad.l - pad.r, ah = vbH - pad.t - pad.b;
-    /* 부스가 방보다 큰 경우에도 둘 다 보이게 — 방과 부스를 함께 담고 맞춘다 */
-    var ux = Math.max(st.room.w, st.booth.x + BOOTH.w);
-    var uy = Math.max(st.room.d, st.booth.y + BOOTH.d);
-    var s = Math.min(aw / ux, ah / uy);
-    if (!isFinite(s) || s <= 0) s = 0.1;
-    G.s = s; G.vbW = vbW; G.vbH = vbH;
-    G.ox = pad.l + (aw - ux * s) / 2;
-    G.oy = pad.t + (ah - uy * s) / 2;
-    G.fs = mob ? 1.06 : 1;
-    svg.setAttribute('viewBox', '0 0 ' + vbW + ' ' + vbH);
-  }
-
-  /* ---------- geometry pieces ---------- */
-  function gapPolygon(cx, cy, tx, ty, nx, ny, width, depth){
-    var h = width / 2;
-    var a = [cx - tx*h, cy - ty*h];
-    var b = [cx + tx*h, cy + ty*h];
-    var c = [b[0] - nx*depth, b[1] - ny*depth];
-    var d = [a[0] - nx*depth, a[1] - ny*depth];
-    return [a, b, c, d].map(function(p){ return X(p[0]) + ',' + Y(p[1]); }).join(' ');
-  }
-
-  function drawBooth(){
-    var b = st.booth, W = BOOTH.w, D = BOOTH.d;
-    var x0 = X(b.x), y0 = Y(b.y), w = W * G.s, h = D * G.s;
-    var wall = BOOTH.wall * G.s;
-    var out = [];
-    out.push('<g id="boothG">');
-    out.push('<rect x="' + x0 + '" y="' + y0 + '" width="' + w + '" height="' + h + '" rx="1.5" fill="#F3ECDF" stroke="' + (fits() ? '#2B3034' : '#B94A2F') + '" stroke-width="1.9"/>');
-    out.push('<rect x="' + (x0 + wall) + '" y="' + (y0 + wall) + '" width="' + (w - wall*2) + '" height="' + (h - wall*2) + '" fill="#FBF5E8" stroke="#CFC3AE" stroke-width=".7"/>');
-    /* 내부 바닥 결 */
-    out.push('<g stroke="#EADFC8" stroke-width=".55" opacity=".9">');
-    for (var i = 1; i <= 7; i++){
-      var yy = y0 + wall + (h - wall*2) * i / 8;
-      out.push('<line x1="' + (x0 + wall) + '" y1="' + yy + '" x2="' + (x0 + w - wall) + '" y2="' + yy + '"/>');
-    }
-    out.push('</g>');
-    out.push('<text x="' + (x0 + w/2) + '" y="' + (y0 + h/2 - 2) + '" text-anchor="middle" font-size="' + (12*G.fs) + '" font-weight="800" fill="#8A8072">부스</text>');
-    out.push('<text x="' + (x0 + w/2) + '" y="' + (y0 + h/2 + 12*G.fs) + '" text-anchor="middle" font-size="' + (9.4*G.fs) + '" fill="#A79E90">내경 1,780 × 1,780</text>');
-    out.push('</g>');
-    return out.join('');
-  }
-
-  function drawBoothDoor(){
-    var f = faceInfo(st.door);
-    var half = BOOTH.door / 2;
-    var wall = BOOTH.wall;
-    var hingeSide = -1; /* -t 쪽 경첩 */
-    var hx = f.cx + f.tx * half * hingeSide, hy = f.cy + f.ty * half * hingeSide;
-    var closeX = f.cx - f.tx * half * hingeSide, closeY = f.cy - f.ty * half * hingeSide;
-    var openX = hx + f.nx * BOOTH.door, openY = hy + f.ny * BOOTH.door;
-    var cross = f.tx * f.ny - f.ty * f.nx;
-    var sweep = cross > 0 ? 1 : 0;
-
-    var out = [];
-    /* 문틈 — 벽을 지운다 */
-    out.push('<polygon points="' + gapPolygon(f.cx, f.cy, f.tx, f.ty, f.nx, f.ny, BOOTH.door, wall) + '" fill="#FBF7EE"/>');
-    /* 문틀 기둥 */
-    out.push('<g stroke="#2B3034" stroke-width="2.1" stroke-linecap="round">');
-    out.push('<line x1="' + X(hx + f.nx*3) + '" y1="' + Y(hy + f.ny*3) + '" x2="' + X(hx - f.nx*wall) + '" y2="' + Y(hy - f.ny*wall) + '"/>');
-    out.push('<line x1="' + X(closeX + f.nx*3) + '" y1="' + Y(closeY + f.ny*3) + '" x2="' + X(closeX - f.nx*wall) + '" y2="' + Y(closeY - f.ny*wall) + '"/>');
-    out.push('</g>');
-    /* 문짝(열린 상태) + 궤적 */
-    out.push('<line x1="' + X(hx) + '" y1="' + Y(hy) + '" x2="' + X(openX) + '" y2="' + Y(openY) + '" stroke="#6B2224" stroke-width="2.6" stroke-linecap="round"/>');
-    out.push('<path d="M' + X(closeX) + ',' + Y(closeY) + ' A' + (BOOTH.door*G.s) + ',' + (BOOTH.door*G.s) + ' 0 0 ' + sweep + ' ' + X(openX) + ',' + Y(openY) + '" fill="none" stroke="#6B2224" stroke-width="1.1" stroke-dasharray="3.4 2.6" opacity=".92"/>');
-    out.push('<circle cx="' + X(hx) + '" cy="' + Y(hy) + '" r="2" fill="#6B2224"/>');
-    /* 문 라벨 — 부스 안쪽에 작게 */
-    var lx = f.cx - f.nx * 168, ly = f.cy - f.ny * 168;
-    out.push('<text x="' + X(lx) + '" y="' + Y(ly) + '" text-anchor="middle" font-size="' + (8.8*G.fs) + '" font-weight="800" fill="#8C4A45">문 700</text>');
-    return out.join('');
-  }
-
-  function drawRoomDoor(){
-    var f = roomFaceInfo(st.roomDoor.side);
-    var half = ROOM_DOOR / 2;
-    var wallD = 5.4;
-    var hx = f.cx + f.tx * half, hy = f.cy + f.ty * half;
-    var out = [];
-    out.push('<polygon points="' + gapPolygon(f.cx, f.cy, f.tx, f.ty, f.nx, f.ny, ROOM_DOOR, wallD + 1.2) + '" fill="#FCFAF6"/>');
-    out.push('<g stroke="#2B3034" stroke-width="2.4" stroke-linecap="round">');
-    out.push('<line x1="' + X(hx) + '" y1="' + Y(hy) + '" x2="' + X(hx - f.nx*11) + '" y2="' + Y(hy - f.ny*11) + '"/>');
-    out.push('<line x1="' + X(f.cx - f.tx*half) + '" y1="' + Y(f.cy - f.ty*half) + '" x2="' + X(f.cx - f.tx*half - f.nx*11) + '" y2="' + Y(f.cy - f.ty*half - f.ny*11) + '"/>');
-    out.push('</g>');
-    /* 문짝은 90도 열린 모습 — 부스 문과 같은 표기 */
-    var leaf = 850;
-    var ex = hx + f.nx * leaf, ey = hy + f.ny * leaf;
-    var cross2 = f.tx * f.ny - f.ty * f.nx;
-    out.push('<path d="M' + X(f.cx - f.tx*half) + ',' + Y(f.cy - f.ty*half) + ' A' + (leaf*G.s) + ',' + (leaf*G.s) + ' 0 0 ' + (cross2 > 0 ? 1 : 0) + ' ' + X(ex) + ',' + Y(ey) + '" fill="none" stroke="#B08A62" stroke-width=".7" stroke-dasharray="2.4 3" opacity=".45"/>');
-    out.push('<line x1="' + X(hx) + '" y1="' + Y(hy) + '" x2="' + X(ex) + '" y2="' + Y(ey) + '" stroke="#A9825A" stroke-width="2.1" stroke-linecap="round"/>');
-    out.push('<circle cx="' + X(hx) + '" cy="' + Y(hy) + '" r="1.8" fill="#A9825A"/>');
-    out.push('<text x="' + X(f.cx - f.nx * (18/G.s)) + '" y="' + Y(f.cy - f.ny * (18/G.s)) + '" text-anchor="middle" font-size="' + (9.4*G.fs) + '" font-weight="800" fill="#B08A62">방 문</text>');
-    return out.join('');
-  }
-
-  function boothDoorPoint(){
-    var f = faceInfo(st.door);
-    return { x:f.cx + f.nx * 300, y:f.cy + f.ny * 300, nx:f.nx, ny:f.ny };
-  }
-  function roomDoorPoint(){
-    var f = roomFaceInfo(st.roomDoor.side);
-    /* 걸어 들어오는 선 — 경힌 쪽을 피해 반대쪽 자밈으로 비켜 */
-    return { x:f.cx + f.nx * 280 + f.tx * 150, y:f.cy + f.ny * 280 + f.ty * 150 };
-  }
-
-  function segHitsRect(x1,y1,x2,y2, r){
-    /* 축에 나란한 선분만 다룬다 */
-    var minX = Math.min(x1,x2), maxX = Math.max(x1,x2);
-    var minY = Math.min(y1,y2), maxY = Math.max(y1,y2);
-    return !(maxX < r.x1 || minX > r.x2 || maxY < r.y1 || minY > r.y2);
-  }
-
-  function route(){
-    var a = roomDoorPoint(), b = boothDoorPoint();
-    var rect = { x1:st.booth.x - 40, y1:st.booth.y - 40, x2:st.booth.x + BOOTH.w + 40, y2:st.booth.y + BOOTH.d + 40 };
-    var opts = [
-      { c:{ x:a.x, y:b.y }, len:Math.abs(a.y - b.y) + Math.abs(b.x - a.x), s1:[a.x,a.y,a.x,b.y], s2:[a.x,b.y,b.x,b.y] },
-      { c:{ x:b.x, y:a.y }, len:Math.abs(a.x - b.x) + Math.abs(b.y - a.y), s1:[a.x,a.y,b.x,a.y], s2:[b.x,a.y,b.x,b.y] }
-    ];
-    var ok = opts.filter(function(o){
-      return !segHitsRect(o.s1[0],o.s1[1],o.s1[2],o.s1[3], rect) && !segHitsRect(o.s2[0],o.s2[1],o.s2[2],o.s2[3], rect);
-    });
-    if (!ok.length) return { blocked:true, a:a, b:b, len:0 };
-    ok.sort(function(p,q){ return p.len - q.len; });
-    var pick = ok[0];
-    /* 두 점이 부스 안쪽이면 길이를 조금 보정 */
-    pick.a = a; pick.b = b;
-    return pick;
-  }
-
-  function drawRoute(){
-    var r = route();
-    if (r.blocked){
-      return '<circle cx="' + X(r.a.x) + '" cy="' + Y(r.a.y) + '" r="3" fill="#B94A2F"/>';
-    }
-    var pts = [[r.a.x, r.a.y], [r.c.x, r.c.y], [r.b.x, r.b.y]];
-    var d = pts.map(function(p, i){ return (i ? 'L' : 'M') + X(p[0]) + ' ' + Y(p[1]); }).join(' ');
-    var out = [];
-    out.push('<path d="' + d + '" fill="none" stroke="#8E8775" stroke-width="1.5" stroke-dasharray="5 4" stroke-linecap="round" stroke-linejoin="round" opacity=".95"/>');
-    /* 도착 화살표 */
-    var ang = Math.atan2(r.b.y - r.c.y, r.b.x - r.c.x);
-    var ax = X(r.b.x - Math.cos(ang) * 42), ay = Y(r.b.y - Math.sin(ang) * 42);
-    out.push('<circle cx="' + X(r.b.x) + '" cy="' + Y(r.b.y) + '" r="3" fill="#8E8775"/>');
-    out.push('<path d="M' + (ax + Math.cos(ang + 2.5)*8) + ',' + (ay + Math.sin(ang + 2.5)*8) + ' L' + ax + ',' + ay + ' L' + (ax + Math.cos(ang - 2.5)*8) + ',' + (ay + Math.sin(ang - 2.5)*8) + '" fill="none" stroke="#8E8775" stroke-width="1.8" stroke-linecap="round"/>');
-    var mx = r.c.x, my = r.c.y;
-    return out.join('');
-  }
-  function drawClearZone(clear, stt){
-    var f = faceInfo(st.door);
-    var depth = clamp(clear, 0, 1400);
-    if (depth < 10) return '';
-    var hw = 450;
-    var p1 = [f.cx - f.tx*hw, f.cy - f.ty*hw];
-    var p2 = [f.cx + f.tx*hw, f.cy + f.ty*hw];
-    var p3 = [p2[0] + f.nx*depth, p2[1] + f.ny*depth];
-    var p4 = [p1[0] + f.nx*depth, p1[1] + f.ny*depth];
-    var col = stt === 'ok' ? '#2E6B57' : (stt === 'warn' ? '#A97A16' : '#B94A2F');
-    return '<polygon points="' + [p1,p2,p3,p4].map(function(p){ return X(p[0])+','+Y(p[1]); }).join(' ') + '" fill="' + col + '" opacity=".085"/>'
-      + '<polygon points="' + [p1,p2,p3,p4].map(function(p){ return X(p[0])+','+Y(p[1]); }).join(' ') + '" fill="none" stroke="' + col + '" stroke-width=".9" stroke-dasharray="4 3" opacity=".55"/>';
-  }
-
-  function drawClearDim(clear, stt){
-    var f = faceInfo(st.door);
-    if (!(clear > 30)) return '';
-    var col = stt === 'ok' ? '#2E6B57' : (stt === 'warn' ? '#A97A16' : '#B94A2F');
-    var out = [];
-    var a = [f.cx + f.nx * 14, f.cy + f.ny * 14];
-    var b = [f.cx + f.nx * (clear - 14), f.cy + f.ny * (clear - 14)];
-    if (clear > 150){
-      out.push('<line x1="' + X(a[0]) + '" y1="' + Y(a[1]) + '" x2="' + X(b[0]) + '" y2="' + Y(b[1]) + '" stroke="' + col + '" stroke-width=".9" stroke-dasharray="2.4 3" opacity=".5"/>');
-    }
-    var t = clamp(clear * 0.52, 80, Math.max(80, clear - 80));
-    var cx = X(f.cx + f.nx * t), cy = Y(f.cy + f.ny * t);
-    var label = n(clear) + ' ㎜';
-    var w = label.length * 5.6 * G.fs + 15;
-    var h = 17 * G.fs;
-    out.push('<rect x="' + (cx - w/2) + '" y="' + (cy - h/2) + '" width="' + w + '" height="' + h + '" rx="' + (h/2) + '" fill="#FFFDF8" fill-opacity=".95" stroke="' + col + '" stroke-width=".9"/>');
-    out.push('<text x="' + cx + '" y="' + (cy + 3.4*G.fs) + '" text-anchor="middle" font-size="' + (10.2*G.fs) + '" font-weight="900" fill="' + col + '">' + label + '</text>');
-    return out.join('');
-  }
-
-  function dims(){
-    var r = st.room, out = [];
-    var y = Y(0) - (window.innerWidth < 700 ? 12 : 15);
-    out.push('<g stroke="#A79E90" stroke-width=".85" fill="none">');
-    out.push('<line x1="' + X(0) + '" y1="' + y + '" x2="' + X(r.w) + '" y2="' + y + '"/>');
-    out.push('<line x1="' + X(0) + '" y1="' + (y-4) + '" x2="' + X(0) + '" y2="' + (y+4) + '"/>');
-    out.push('<line x1="' + X(r.w) + '" y1="' + (y-4) + '" x2="' + X(r.w) + '" y2="' + (y+4) + '"/>');
-    out.push('<line x1="' + (X(0)-12) + '" y1="' + Y(0) + '" x2="' + (X(0)-12) + '" y2="' + Y(r.d) + '"/>');
-    out.push('<line x1="' + (X(0)-16) + '" y1="' + Y(0) + '" x2="' + (X(0)-8) + '" y2="' + Y(0) + '"/>');
-    out.push('<line x1="' + (X(0)-16) + '" y1="' + Y(r.d) + '" x2="' + (X(0)-8) + '" y2="' + Y(r.d) + '"/>');
-    out.push('</g>');
-    out.push('<text x="' + (X(r.w/2)) + '" y="' + (y - 6) + '" text-anchor="middle" font-size="' + (11*G.fs) + '" font-weight="800" fill="#6B655B" paint-order="stroke" stroke="#FCFAF6" stroke-width="3">' + n(r.w) + '</text>');
-    var cx = X(0) - 19, cy = Y(r.d/2);
-    out.push('<text x="' + cx + '" y="' + cy + '" text-anchor="middle" font-size="' + (11*G.fs) + '" font-weight="800" fill="#6B655B" transform="rotate(-90 ' + cx + ' ' + cy + ')" paint-order="stroke" stroke="#FCFAF6" stroke-width="3">' + n(r.d) + '</text>');
-    out.push('<text x="' + X(0) + '" y="' + (Y(0) - 30*G.fs) + '" font-size="' + (9.4*G.fs) + '" font-weight="800" fill="#A79E90" letter-spacing="1.2">내 방</text>');
-    return out.join('');
-  }
-
-  function grid(){
-    var r = st.room, out = [];
-    var step = 500;
-    if (step * G.s < 7) step = 1000;
-    out.push('<g stroke="#EDE5D6" stroke-width=".7">');
-    for (var gx = step; gx < r.w; gx += step){
-      out.push('<line x1="' + X(gx) + '" y1="' + Y(0) + '" x2="' + X(gx) + '" y2="' + Y(r.d) + '"/>');
-    }
-    for (var gy = step; gy < r.d; gy += step){
-      out.push('<line x1="' + X(0) + '" y1="' + Y(gy) + '" x2="' + X(r.w) + '" y2="' + Y(gy) + '"/>');
-    }
-    out.push('</g>');
-    return out.join('');
-  }
-
-  function render(){
-    layout();
-    var clear = clearance(st.door);
-    var stt = fits() ? stateOf(clear, 700, 900) : 'none';
-
-    var s = [];
-    s.push('<rect x="0" y="0" width="' + G.vbW + '" height="' + G.vbH + '" fill="none"/>');
-    s.push('<rect x="' + X(0) + '" y="' + Y(0) + '" width="' + (st.room.w*G.s) + '" height="' + (st.room.d*G.s) + '" fill="#FBF7EE" stroke="none"/>');
-    s.push(grid());
-    s.push('<rect x="' + X(0) + '" y="' + Y(0) + '" width="' + (st.room.w*G.s) + '" height="' + (st.room.d*G.s) + '" fill="none" stroke="' + (fits() ? '#252A2E' : '#B94A2F') + '" stroke-width="5"/>');
-    s.push(drawRoomDoor());
-    if (fits()) s.push(drawClearZone(clear, stt));
-    s.push(drawRoute());
-    s.push(drawBooth());
-    s.push(drawBoothDoor());
-    s.push(drawClearDim(clear, stt));
-    s.push(dims());
-
-    svg.innerHTML = s.join('');
-    paint(clear, stt);
-  }
-
-  function setVal(el, txt, stt){
-    el.innerHTML = '<i aria-hidden="true"></i>' + txt;
-    el.setAttribute('data-s', stt);
-  }
-
-  function paint(clear, stt){
-    var f = fits();
-    var aisleW = aisle();
-    var r = route();
-    var pathStt = r.blocked ? 'bad' : (r.len >= 600 ? 'ok' : 'warn');
-
-    if (!f){
-      els.result.setAttribute('data-s', 'none');
-      els.clearVal.textContent = '—';
-      els.clearSt.textContent = '치수 확인 필요';
-      els.clearSay.innerHTML = '방(' + n(st.room.w) + ' × ' + n(st.room.d) + '㎜)이 부스(2,000 × 2,000㎜)보다 좁습니다. 다시 재 보시고, 맞다면 <b>대표님께 알려 주세요</b>.';
-    } else if (clear <= 0){
-      els.result.setAttribute('data-s', 'bad');
-      els.clearVal.textContent = '0';
-      els.clearSt.textContent = '막혀 있어요';
-      els.clearSay.innerHTML = '문이 <b>벽 쪽을 향하고 있어 열 수 없어요</b>. 부스를 조금 떼거나, 다른 면을 눌러 문 방향을 바꿔 주세요.';
-    } else if (clear < 700){
-      els.result.setAttribute('data-s', 'bad');
-      els.clearVal.textContent = n(clear);
-      els.clearSt.textContent = '부족해요';
-      els.clearSay.innerHTML = '문 앞이 <b>' + n(clear) + '㎜뿐</b>이에요. 문은 열려도 사람이 지나가기 어렵습니다. 부스를 옮기거나 문 방향을 바꿔 보세요.';
-    } else if (clear < 900){
-      els.result.setAttribute('data-s', 'warn');
-      els.clearVal.textContent = n(clear);
-      els.clearSt.textContent = '조금 빠듯';
-      els.clearSay.innerHTML = '문 앞 여유가 <b>' + n(clear) + '㎜</b>예요. 열리긴 하지만 지나가기엔 조금 좁습니다. 100㎜만 더 비우면 편해집니다.';
-    } else {
-      els.result.setAttribute('data-s', 'ok');
-      els.clearVal.textContent = n(clear);
-      els.clearSt.textContent = '충분해요';
-      els.clearSay.innerHTML = '부스 문 앞으로 <b>' + n(clear) + '㎜</b>가 비어 있어요. 문을 열고 들어가기에 충분합니다.';
-    }
-
-    setVal(els.mDoor, f ? n(Math.max(0, clear)) + ' ㎜' : '—', f ? stt : 'none');
-    setVal(els.mAisle, f ? n(aisleW) + ' ㎜' : '—', f ? stateOf(aisleW, 500, 700) : 'none');
-    setVal(els.mPath, r.blocked ? '막힘' : (r.len / 1000).toFixed(1).replace(/\.0$/, '') + ' m', f ? pathStt : 'none');
-
-    /* 프리셋 활성 */
-    var btns = els.presets.querySelectorAll('button');
-    for (var i = 0; i < btns.length; i++){
-      var b = btns[i];
-      var on = Number(b.dataset.w) === st.room.w && Number(b.dataset.d) === st.room.d;
-      b.setAttribute('aria-pressed', on ? 'true' : 'false');
-    }
-    els.rw.value = st.room.w;
-    els.rd.value = st.room.d;
-  }
-
-  /* ---------- interaction ---------- */
-  function clientToMm(ev){
-    var pt = svg.createSVGPoint();
-    pt.x = ev.clientX; pt.y = ev.clientY;
-    var ctm = svg.getScreenCTM();
-    if (!ctm) return { x:0, y:0 };
-    var p = pt.matrixTransform(ctm.inverse());
-    return { x:(p.x - G.ox) / G.s, y:(p.y - G.oy) / G.s };
-  }
-
-  function inBooth(x, y, pad){
-    pad = pad || 0;
-    return x >= st.booth.x - pad && x <= st.booth.x + BOOTH.w + pad &&
-           y >= st.booth.y - pad && y <= st.booth.y + BOOTH.d + pad;
-  }
-
-  function snapPos(x, y){
-    var r = st.room;
-    var maxX = Math.max(0, r.w - BOOTH.w), maxY = Math.max(0, r.d - BOOTH.d);
-    x = clamp(x, 0, maxX); y = clamp(y, 0, maxY);
-    var T = 130;
-    if (x < T) x = 0;
-    if (maxX - x < T) x = maxX;
-    if (y < T) y = 0;
-    if (maxY - y < T) y = maxY;
-    return { x:Math.round(x / 10) * 10, y:Math.round(y / 10) * 10 };
-  }
-
-  var drag = null;
-  var raf = 0;
-
-  function scheduleRender(){
-    if (raf) return;
-    raf = requestAnimationFrame(function(){ raf = 0; render(); });
-  }
-
-  function nearestFace(x, y){
-    var b = st.booth;
-    var d = {
-      north: Math.abs(y - b.y),
-      south: Math.abs(y - (b.y + BOOTH.d)),
-      west: Math.abs(x - b.x),
-      east: Math.abs(x - (b.x + BOOTH.w))
-    };
-    var best = 'north';
-    Object.keys(d).forEach(function(k){ if (d[k] < d[best]) best = k; });
-    return best;
-  }
-
-  function showHint(txt){
-    els.hint.textContent = txt;
-    els.hint.hidden = false;
-    clearTimeout(showHint.t);
-    showHint.t = setTimeout(function(){ els.hint.hidden = true; }, 3400);
-  }
-
-  svg.addEventListener('pointerdown', function(ev){
-    if (ev.button !== undefined && ev.button !== 0) return;
-    var m = clientToMm(ev);
-    if (!inBooth(m.x, m.y, 60)) { drag = null; return; }
-    drag = {
-      id:ev.pointerId, sx:ev.clientX, sy:ev.clientY, moved:0,
-      gx:m.x - st.booth.x, gy:m.y - st.booth.y
-    };
-    try { svg.setPointerCapture(ev.pointerId); } catch (e) {}
-    svg.classList.add('dragging');
-  });
-
-  svg.addEventListener('pointermove', function(ev){
-    if (!drag || ev.pointerId !== drag.id) return;
-    drag.moved = Math.max(drag.moved, Math.abs(ev.clientX - drag.sx) + Math.abs(ev.clientY - drag.sy));
-    if (drag.moved < 4) return;
-    var m = clientToMm(ev);
-    var p = snapPos(m.x - drag.gx, m.y - drag.gy);
-    if (p.x === st.booth.x && p.y === st.booth.y) return;
-    st.booth.x = p.x; st.booth.y = p.y;
-    scheduleRender();
-  });
-
-  function endDrag(ev){
-    if (!drag || ev.pointerId !== drag.id) { drag = null; return; }
-    var moved = drag.moved;
-    drag = null;
-    svg.classList.remove('dragging');
-    try { svg.releasePointerCapture(ev.pointerId); } catch (e) {}
-    if (moved >= 6) return;
-
-    var m = clientToMm(ev);
-    if (inBooth(m.x, m.y, 0)){
-      var face = nearestFace(m.x, m.y);
-      var clear = (function(side){
-        var b2 = st.booth, r2 = st.room;
-        if (side === 'north') return b2.y;
-        if (side === 'south') return r2.d - (b2.y + BOOTH.d);
-        if (side === 'west') return b2.x;
-        return r2.w - (b2.x + BOOTH.w);
-      })(face);
-      if (clear < 60){
-        showHint('그 면은 벽에 붙어 있어 문이 열리지 않습니다. 다른 면을 눌러 보세요.');
-        return;
-      }
-      if (st.door !== face){ st.door = face; render(); }
-      return;
-    }
-
-    /* 방 문 — 벽 근처를 누르면 그 벽으로 */
-    var dists = [
-      { side:'north', d:Math.abs(m.y), pos:m.x },
-      { side:'south', d:Math.abs(m.y - st.room.d), pos:m.x },
-      { side:'west', d:Math.abs(m.x), pos:m.y },
-      { side:'east', d:Math.abs(m.x - st.room.w), pos:m.y }
-    ].sort(function(a,b){ return a.d - b.d; });
-    if (dists[0].d < 420){
-      var wall = dists[0];
-      var len = (wall.side === 'north' || wall.side === 'south') ? st.room.w : st.room.d;
-      var minP = ROOM_DOOR / 2 + 40, maxP = len - ROOM_DOOR / 2 - 40;
-      if (maxP < minP) { minP = maxP = len / 2; }
-      st.roomDoor.side = wall.side;
-      st.roomDoor.pos = Math.round(clamp(wall.pos, minP, maxP) / 10) * 10;
-      render();
-      return;
-    }
-    showHint('부스를 끌어 옮기고, 문이 열릴 면을 눌러 보세요.');
-  }
-  svg.addEventListener('pointerup', endDrag);
-  svg.addEventListener('pointercancel', function(ev){ drag = null; svg.classList.remove('dragging'); });
-
-  function setRoom(w, d){
-    st.room.w = clamp(Math.round(w / 10) * 10, MIN_ROOM, MAX_ROOM);
-    st.room.d = clamp(Math.round(d / 10) * 10, MIN_ROOM, MAX_ROOM);
-    st.booth.x = Math.min(st.booth.x, Math.max(0, st.room.w - BOOTH.w));
-    st.booth.y = Math.min(st.booth.y, Math.max(0, st.room.d - BOOTH.d));
-    var p = snapPos(st.booth.x, st.booth.y);
-    st.booth.x = p.x; st.booth.y = p.y;
-    var len = (st.roomDoor.side === 'north' || st.roomDoor.side === 'south') ? st.room.w : st.room.d;
-    st.roomDoor.pos = clamp(st.roomDoor.pos, ROOM_DOOR / 2 + 40, Math.max(ROOM_DOOR / 2 + 40, len - ROOM_DOOR / 2 - 40));
-    render();
-  }
-
-  els.rw.addEventListener('input', function(){
-    var v = Number(els.rw.value);
-    if (!v) return;
-    setRoom(v, st.room.d);
-  });
-  els.rd.addEventListener('input', function(){
-    var v = Number(els.rd.value);
-    if (!v) return;
-    setRoom(st.room.w, v);
-  });
-  els.rw.addEventListener('blur', function(){ els.rw.value = st.room.w; });
-  els.rd.addEventListener('blur', function(){ els.rd.value = st.room.d; });
-
-  els.presets.addEventListener('click', function(ev){
-    var b = ev.target.closest('button');
-    if (!b || !b.dataset.w) return;
-    setRoom(Number(b.dataset.w), Number(b.dataset.d));
-  });
-
-  els.reset.addEventListener('click', function(){
-    st.room = { w:3400, d:3000 };
-    st.booth = { x:1400, y:0 };
-    st.door = 'south';
-    st.roomDoor = { side:'south', pos:600 };
-    els.hint.hidden = true;
-    render();
-  });
-
-  var rt = 0;
-  window.addEventListener('resize', function(){
-    clearTimeout(rt);
-    rt = setTimeout(render, 120);
-  });
-
-  /* ---------- 평면 그림 크게 보기 ---------- */
-  var planCard = document.querySelector('.plan-card');
-  var planFs = document.getElementById('planFs');
-  var FS_OPEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>크게 보기';
-  var FS_CLOSE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v3a2 2 0 0 1-2 2H3M16 3v3a2 2 0 0 0 2 2h3M8 21v-3a2 2 0 0 0-2-2H3M16 21v-3a2 2 0 0 1 2-2h3"/></svg>닫기';
-  function setFs(on){
-    if (!planCard || !planFs) return;
-    planCard.classList.toggle('is-fs', !!on);
-    document.body.classList.toggle('fs-lock', !!on);
-    planFs.setAttribute('aria-pressed', on ? 'true' : 'false');
-    planFs.innerHTML = on ? FS_CLOSE : FS_OPEN;
-    render();
-  }
-  if (planFs){
-    planFs.addEventListener('click', function(){
-      setFs(!planCard.classList.contains('is-fs'));
-    });
-  }
-  document.addEventListener('keydown', function(e){
-    if (e.key === 'Escape' && planCard && planCard.classList.contains('is-fs')) setFs(false);
-  });
-  window.addEventListener('orientationchange', function(){ setTimeout(render, 200); });
-
-  /* 실데이터 연동 스크립트가 부스 치수를 바꾸고 다시 그릴 수 있게 열어 둔다 */
-  window.BEOCARE = {
-    setBooth: function(w, d){
-      if (w >= 1200 && d >= 1200){ BOOTH.w = Math.round(w); BOOTH.d = Math.round(d); }
-      st.booth.x = Math.max(0, Math.min(st.booth.x, Math.max(0, st.room.w - BOOTH.w)));
-      st.booth.y = Math.max(0, Math.min(st.booth.y, Math.max(0, st.room.d - BOOTH.d)));
-      render();
-    },
-    rerender: function(){ render(); }
-  };
-
-  /* ---------- 문의 폼 ---------- */
-  var form = document.getElementById('askForm');
-  var msg = document.getElementById('msg');
-  var err = document.getElementById('err');
-  var done = document.getElementById('done');
-  form.addEventListener('submit', function(ev){
-    ev.preventDefault();
-    var v = (msg.value || '').trim();
-    if (v.length < 5){
-      err.hidden = false;
-      done.hidden = true;
-      msg.focus();
-      return;
-    }
-    err.hidden = true;
-    /* 실데이터 연동 스크립트가 맡을 수 있으면 그쪽으로 넘긴다 */
-    if (typeof window.BEOAsk === 'function'){
-      window.BEOAsk(v, { msg: msg, err: err, done: done });
-      return;
-    }
-    done.hidden = false;
-    done.textContent = '전달되었습니다. 확인하는 대로 답을 드리겠습니다.';
-    msg.value = '';
-  });
-  msg.addEventListener('input', function(){ if (!err.hidden) err.hidden = true; });
-
-  /* 첫 그림 */
-  render();
-})();
-</script>
 
 <div class="gate-wrap" id="gate" hidden>
   <div class="gate-card" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
@@ -1395,11 +295,10 @@
 
 <script>
 /* ============================================================
-   실데이터 토큰 연동 (2026-12-16)
-   - ?token=…        주문별 토큰 → get_customer_care 로 그 주문 1건만 받는다
-   - 전화번호 뒤 4자리 확인(주문별 옵션) → 통과하면 이 페이지에 값이 채워진다
-   - 하단 문의 → care_inquiry_submit 으로 저장, 답변은 같은 페이지에 보인다
-   - 토큰이 없으면 기존 시안(예시 데이터) 그대로 — 미리보기 배너로 구분한다
+   고객 전용 페이지 — 확정 사양 · 도면 · 상태 · 문의
+   - ?token=…  주문별 토큰 → get_customer_care 로 그 주문 1건만 받는다
+   - 전화번호 뒤 4자리 확인 → 통과하면 이 페이지에 값이 채워진다
+   - 토큰이 없으면 예시 데이터로 미리보기
    ============================================================ */
 (function(){
   'use strict';
@@ -1409,7 +308,6 @@
 
   function $(id){ return document.getElementById(id); }
   function esc(v){ return String(v == null ? "" : v).replace(/[&<>"']/g, function(c){ return { "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]; }); }
-  function won(v){ return Number(v || 0).toLocaleString("ko-KR") + "원"; }
   function num(v){ return Number(v || 0).toLocaleString("ko-KR"); }
   var WD = ["일","월","화","수","목","금","토"];
   function dayKr(s){
@@ -1418,20 +316,8 @@
     var d = new Date(+m[1], +m[2] - 1, +m[3]);
     return (+m[1]) + ". " + (+m[2]) + ". " + (+m[3]) + " (" + WD[d.getDay()] + ")";
   }
-  function shortKr(s){
-    var m = String(s || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
-    return m ? (+m[2]) + ". " + (+m[3]) : "";
-  }
-  function timeKr(iso){
-    var d = new Date(iso);
-    if (isNaN(d.getTime())) return "";
-    var k = new Date(d.getTime() + 9 * 3600 * 1000);
-    return k.getUTCFullYear() + ". " + String(k.getUTCMonth() + 1).padStart(2, "0") + ". "
-      + String(k.getUTCDate()).padStart(2, "0") + " " + String(k.getUTCHours()).padStart(2, "0")
-      + ":" + String(k.getUTCMinutes()).padStart(2, "0");
-  }
 
-  /* ---------- 사양 이름표 (care-doc.html 과 같은 표기) ---------- */
+  /* ---------- 사양 이름표 ---------- */
   var GRADE_LABEL = { ss:"슈퍼싱글", ssp:"슈퍼싱글 플러스", db:"더블" };
   var ARTBOARD_LABEL = { beige:"연베이지", white:"화이트", gray_l:"라이트그레이", charcoal:"차콜", black:"블랙",
     beige_d:"진베이지", gray_d:"진그레이", orange:"오렌지", melon:"메론", green:"그린", sky:"스카이블루", blue:"블루", pink:"핑크" };
@@ -1458,7 +344,7 @@
   function moneyOf(pm){
     var t = pm.tags["금액"] || "";
     var pick = function(re){ var m = t.match(re); return m ? Number(String(m[1]).replace(/,/g, "")) : 0; };
-    return { total: pick(/(?:합계|총)\s*([\d,]+)/), supply: pick(/(?:공급가액|공급가)\s*([\d,]+)/), deposit: pick(/계약금\s*([\d,]+)/) };
+    return { total: pick(/(?:합계|총)\s*([\d,]+)/), deposit: pick(/계약금\s*([\d,]+)/) };
   }
   function gradeOf(o, sim){
     if (sim && sim.model && GRADE_LABEL[sim.model]) return GRADE_LABEL[sim.model];
@@ -1469,7 +355,7 @@
     return b || t || "";
   }
 
-  /* 지금 어느 단계인지 — 배송 추적처럼 한 줄로 보여 준다 (2026-12-16 대표님 지시) */
+  /* 지금 어느 단계인지 — 담백한 한 줄 */
   function daysTo(dateStr){
     var m = String(dateStr || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
     if (!m) return null;
@@ -1480,24 +366,130 @@
   }
   function stageInfo(o, money, instDate){
     var dd = daysTo(instDate);
-    if (o.status === "done"){
-      return { key:"done", now:6, pill:"설치 완료", en:"COMPLETE",
-               live:"설치가 끝났습니다", sub:"사후 관리·보증 안내를 함께 보내 드렸습니다" };
+    if (o.status === "done") return { key:"done", line:"시공이 정상 완료되었습니다.", tag:"시공 완료" };
+    if (!money.deposit) return { key:"wait", line:"예약 확인 중입니다.", tag:"입금 전" };
+    if (dd !== null && dd <= 2) return { key:"ship", line:"출고·설치 준비가 완료되었습니다.", tag:"진행 상태" };
+    if (dd !== null && dd <= 7) return { key:"near", line:"제작 마무리 단계입니다.", tag:"진행 상태" };
+    return { key:"make", line:"제작이 정상 진행 중입니다.", tag:"진행 상태" };
+  }
+
+  /* ---------- 도면 SVG (확정 사양 그대로, 위에서 본 모습) ---------- */
+  function planSVG(w, d, sim){
+    w = Number(w) || 2000; d = Number(d) || 2000;
+    sim = sim || {};
+    var doorW = 700;
+    var winKey = sim.win || "none";
+    var winW = winKey === "600x800" ? 600 : (winKey === "1200x800" || winKey === "double1200" ? 1200 : 800);
+    var T = 110;
+    var boxW = 292, boxH = 300;
+    var s = Math.min(boxW / w, boxH / d);
+    var bw = w * s, bh = d * s;
+    var ox = (400 - bw) / 2, oy = 32;
+    var ix = ox + T * s, iy = oy + T * s, iw = bw - 2 * T * s, ih = bh - 2 * T * s;
+    var rx = ox + bw, ry = oy + bh;
+    var dw = doorW * s;
+    var doorR = rx - 16, doorL = doorR - dw;
+    if (sim.door === "left"){ doorL = ox + 16; doorR = doorL + dw; }
+    else if (sim.door === "center"){ doorL = ox + bw / 2 - dw / 2; doorR = doorL + dw; }
+    var hingeLeft = (sim.hg === "left");
+    var winSide = sim.wp || "right";
+    var wh = Math.min(winW * s, ih * 0.86);
+    var wc = oy + bh / 2, wt = wc - wh / 2, wb = wc + wh / 2;
+    var INK = "#1A1E22", MUT = "#8A9096", ACC = "#6B2224";
+    var f = function(n){ return n.toFixed(2); };
+
+    var hdim = function(x1, x2, y, label){
+      return '<g stroke="' + MUT + '" stroke-width=".55" fill="none">'
+        + '<line x1="' + f(x1) + '" y1="' + y + '" x2="' + f(x2) + '" y2="' + y + '"/>'
+        + '<line x1="' + f(x1) + '" y1="' + (y-4) + '" x2="' + f(x1) + '" y2="' + (y+4) + '"/>'
+        + '<line x1="' + f(x2) + '" y1="' + (y-4) + '" x2="' + f(x2) + '" y2="' + (y+4) + '"/></g>'
+        + '<text x="' + f((x1+x2)/2) + '" y="' + (y-3.4) + '" text-anchor="middle" font-size="11" font-weight="700" fill="' + INK + '">' + esc(label) + '</text>';
+    };
+    var vdim = function(y1, y2, x, label){
+      var cy = (y1+y2)/2;
+      return '<g stroke="' + MUT + '" stroke-width=".55" fill="none">'
+        + '<line x1="' + x + '" y1="' + f(y1) + '" x2="' + x + '" y2="' + f(y2) + '"/>'
+        + '<line x1="' + (x-4) + '" y1="' + f(y1) + '" x2="' + (x+4) + '" y2="' + f(y1) + '"/>'
+        + '<line x1="' + (x-4) + '" y1="' + f(y2) + '" x2="' + (x+4) + '" y2="' + f(y2) + '"/></g>'
+        + '<text x="' + x + '" y="' + f(cy) + '" text-anchor="middle" font-size="11" font-weight="700" fill="' + INK + '" transform="rotate(-90 ' + x + ' ' + f(cy) + ') translate(0 -3.4)">' + esc(label) + '</text>';
+    };
+    var plank = "", i;
+    for (i = 1; i <= 5; i++){
+      var py = iy + ih * i / 6;
+      plank += '<line x1="' + f(ix) + '" y1="' + f(py) + '" x2="' + f(ix+iw) + '" y2="' + f(py) + '" stroke="#E6D8C2" stroke-width=".7"/>';
     }
-    if (!money.deposit){
-      return { key:"wait", now:0, pill:"계약 확인 중", en:"CONFIRMING",
-               live:"계약금 확인을 기다리고 있습니다", sub:"입금이 확인되는 대로 자재 재단이 시작됩니다" };
+    var slat = "";
+    if (sim.sl){
+      var sSide = sim.sp || "back";
+      if (sSide === "left" || sSide === "right"){
+        var sxp = (sSide === "left") ? ix : (ix + iw - 6.4);
+        var sy = iy + 2;
+        while (sy < iy + ih - 2){
+          slat += '<line x1="' + f(sxp) + '" y1="' + f(sy) + '" x2="' + f(sxp + 6.4) + '" y2="' + f(sy) + '" stroke="#B79A6E" stroke-width=".7" opacity=".7"/>';
+          sy += 2.1;
+        }
+      } else {
+        var sx = ix + 2;
+        while (sx < ix + iw - 2){
+          slat += '<line x1="' + f(sx) + '" y1="' + f(oy) + '" x2="' + f(sx) + '" y2="' + f(oy + 6.4) + '" stroke="#B79A6E" stroke-width=".7" opacity=".7"/>';
+          sx += 2.1;
+        }
+      }
     }
-    if (dd !== null && dd <= 2){
-      return { key:"ship", now:4, pill:"출고·설치 준비", en:"READY TO INSTALL",
-               live:"출고·설치 준비 중입니다", sub:(instDate ? dayKr(instDate) : "일정") + " 설치 예정 · 하루 전 연락드립니다" };
+    var doorLeaf = '<rect x="' + f(doorL) + '" y="' + f(ry - T*s) + '" width="' + f(dw) + '" height="' + f(T*s) + '" fill="#FFF"/>'
+      + '<rect x="' + f(doorL) + '" y="' + f(ry - T*s + 2.6) + '" width="' + f(dw) + '" height="' + f(T*s - 5.2) + '" fill="none" stroke="#B9AF9F" stroke-width=".45"/>'
+      + '<line x1="' + f(doorL) + '" y1="' + f(ry - T*s - 2.4) + '" x2="' + f(doorL) + '" y2="' + f(ry + 2.4) + '" stroke="' + INK + '" stroke-width="1.15"/>'
+      + '<line x1="' + f(doorR) + '" y1="' + f(ry - T*s - 2.4) + '" x2="' + f(doorR) + '" y2="' + f(ry + 2.4) + '" stroke="' + INK + '" stroke-width="1.15"/>'
+      + (hingeLeft
+        ? '<path d="M' + f(doorR) + ',' + f(ry) + ' A' + f(dw) + ',' + f(dw) + ' 0 0 1 ' + f(doorL) + ',' + f(ry + dw) + '" fill="none" stroke="' + ACC + '" stroke-width=".6" stroke-dasharray="3 2.2"/>'
+          + '<line x1="' + f(doorL) + '" y1="' + f(ry) + '" x2="' + f(doorL) + '" y2="' + f(ry + dw) + '" stroke="' + ACC + '" stroke-width="1.6"/>'
+          + '<circle cx="' + f(doorL) + '" cy="' + f(ry) + '" r="1.7" fill="' + ACC + '"/>'
+        : '<path d="M' + f(doorL) + ',' + f(ry) + ' A' + f(dw) + ',' + f(dw) + ' 0 0 0 ' + f(doorR) + ',' + f(ry + dw) + '" fill="none" stroke="' + ACC + '" stroke-width=".6" stroke-dasharray="3 2.2"/>'
+          + '<line x1="' + f(doorR) + '" y1="' + f(ry) + '" x2="' + f(doorR) + '" y2="' + f(ry + dw) + '" stroke="' + ACC + '" stroke-width="1.6"/>'
+          + '<circle cx="' + f(doorR) + '" cy="' + f(ry) + '" r="1.7" fill="' + ACC + '"/>');
+    var winPart = "";
+    if (winKey !== "none"){
+      if (winSide === "back"){
+        var wwB = Math.min(winW * s, iw * 0.86);
+        var wxb = ox + bw / 2 - wwB / 2, wyb = oy;
+        winPart = '<rect x="' + f(wxb) + '" y="' + f(wyb) + '" width="' + f(wwB) + '" height="' + f(T*s) + '" fill="#FFF"/>'
+          + '<rect x="' + f(wxb + 2.2) + '" y="' + f(wyb + 3.2) + '" width="' + f(wwB - 4.4) + '" height="' + f(T*s - 6.4) + '" fill="url(#glassG)" stroke="#7E8F8D" stroke-width=".7"/>'
+          + '<line x1="' + f(wxb + wwB / 2) + '" y1="' + f(wyb + 3.2) + '" x2="' + f(wxb + wwB / 2) + '" y2="' + f(wyb + T*s - 3.2) + '" stroke="#7E8F8D" stroke-width=".45" opacity=".65"/>'
+          + '<line x1="' + f(wxb) + '" y1="' + f(wyb - 2.4) + '" x2="' + f(wxb) + '" y2="' + f(wyb + T*s + 2.4) + '" stroke="' + INK + '" stroke-width="1.15"/>'
+          + '<line x1="' + f(wxb + wwB) + '" y1="' + f(wyb - 2.4) + '" x2="' + f(wxb + wwB) + '" y2="' + f(wyb + T*s + 2.4) + '" stroke="' + INK + '" stroke-width="1.15"/>';
+      } else {
+        var wxl = (winSide === "left") ? ox : (rx - T*s);
+        var tickL = wxl - 2.4, tickR = wxl + T*s + 2.4;
+        winPart = '<rect x="' + f(wxl) + '" y="' + f(wt) + '" width="' + f(T*s) + '" height="' + f(wh) + '" fill="#FFF"/>'
+          + '<rect x="' + f(wxl + 3.2) + '" y="' + f(wt + 2.2) + '" width="' + f(T*s - 6.4) + '" height="' + f(wh - 4.4) + '" fill="url(#glassG)" stroke="#7E8F8D" stroke-width=".7"/>'
+          + '<line x1="' + f(wxl + 3.2) + '" y1="' + f(wc) + '" x2="' + f(wxl + T*s - 3.2) + '" y2="' + f(wc) + '" stroke="#7E8F8D" stroke-width=".45" opacity=".65"/>'
+          + '<line x1="' + f(tickL) + '" y1="' + f(wt) + '" x2="' + f(tickR) + '" y2="' + f(wt) + '" stroke="' + INK + '" stroke-width="1.15"/>'
+          + '<line x1="' + f(tickL) + '" y1="' + f(wb) + '" x2="' + f(tickR) + '" y2="' + f(wb) + '" stroke="' + INK + '" stroke-width="1.15"/>';
+      }
     }
-    if (dd !== null && dd <= 7){
-      return { key:"near", now:3, pill:"제작 마무리", en:"FINALIZING",
-               live:"제작 마무리 단계입니다", sub:(instDate ? dayKr(instDate) : "일정") + " 설치 예정 · 마감 전 마지막 확인을 드립니다" };
-    }
-    return { key:"make", now:2, pill:"제작 중", en:"IN PRODUCTION",
-             live:"지금 제작 중입니다", sub:"확정 사양 그대로 재단·제작이 진행되고 있습니다" };
+    var winTxt = WIN_LABEL[winKey] || "";
+    return '<svg viewBox="0 0 400 ' + Math.round(oy + bh + dw + 30) + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="부스 확정 도면 ' + esc(num(w)) + ' 곱하기 ' + esc(num(d)) + ' 밀리미터, 위에서 본 모습">'
+      + '<defs>'
+      + '<pattern id="whH" width="3" height="3" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">'
+      + '<line x1="0" y1="0" x2="0" y2="3" stroke="#B3AA9A" stroke-width=".55" opacity=".5"/></pattern>'
+      + '<linearGradient id="glassG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#EAF1F0"/><stop offset="1" stop-color="#D3E1DF"/></linearGradient>'
+      + '</defs>'
+      + '<rect x="' + f(ix) + '" y="' + f(iy) + '" width="' + f(iw) + '" height="' + f(ih) + '" fill="#FBF4E7"/>'
+      + plank + slat
+      + '<path d="M' + f(ox) + ',' + f(oy) + ' H' + f(rx) + ' V' + f(ry) + ' H' + f(ox) + ' Z M' + f(ix) + ',' + f(iy) + ' H' + f(ix+iw) + ' V' + f(iy+ih) + ' H' + f(ix) + ' Z" fill="#EFEAE1" fill-rule="evenodd" stroke="' + INK + '" stroke-width="1.3"/>'
+      + '<path d="M' + f(ox) + ',' + f(oy) + ' H' + f(rx) + ' V' + f(ry) + ' H' + f(ox) + ' Z M' + f(ix) + ',' + f(iy) + ' H' + f(ix+iw) + ' V' + f(iy+ih) + ' H' + f(ix) + ' Z" fill="url(#whH)" fill-rule="evenodd"/>'
+      + doorLeaf + winPart
+      + hdim(ox, rx, oy - 12, num(w))
+      + vdim(oy, ry, ox - 13, num(d))
+      + '<text x="' + f((doorL+doorR)/2) + '" y="' + f(ry + dw + 13) + '" text-anchor="middle" font-size="10.2" font-weight="700" fill="#6B2224">도어 700 · 바깥 열림</text>'
+      + (winKey !== "none" && winTxt ? (function(){
+          var lp;
+          if (winSide === "back") lp = 'x="' + f(ox + bw / 2) + '" y="' + f(oy - 6) + '" text-anchor="middle"';
+          else if (winSide === "left") lp = 'x="' + f(ix + 6) + '" y="' + f(wt - 5) + '" text-anchor="start"';
+          else lp = 'x="' + f(rx - T*s - 6) + '" y="' + f(wt - 5) + '" text-anchor="end"';
+          return '<text ' + lp + ' font-size="10" fill="#5C7370">시창 ' + esc(winTxt.replace(/ ㎜$/, "")) + '</text>';
+        })() : '')
+      + '</svg>';
   }
 
   /* ---------- 화면에 채우기 ---------- */
@@ -1513,125 +505,76 @@
     var w = Number(o.width_mm || sim.w || 0), d = Number(o.depth_mm || sim.d || 0);
     var grade = gradeOf(o, sim);
     var two = /플러스|더블/.test(grade);
-
-    document.title = name + " 님 전용 제작 페이지 · 베오방음";
-    if ($("whoTop")) $("whoTop").innerHTML = esc(name) + " 님 전용 <b>제작 페이지</b>";
-    if ($("heroName")) $("heroName").textContent = name + " 님 전용";
-
-    /* 확정일 · 설치일 */
-    var made = String(o.created_at || "").slice(0, 10);
     var instRaw = String(pm.tags["설치일"] || "").trim();
     var instDate = (instRaw.match(/\d{4}-\d{2}-\d{2}/) || [""])[0] || String(o.desired_date || "");
     var instTime = instRaw.replace(/\d{4}-\d{2}-\d{2}/, "").trim();
-    if ($("chipConfirmed")) $("chipConfirmed").innerHTML = '<i>확정</i><b>' + esc(dayKr(made) || "—") + '</b>';
-    if ($("chipInstall")) $("chipInstall").innerHTML = '<i>출고·설치</i><b>'
-      + esc(instDate ? (dayKr(instDate) + (instTime ? " " + instTime : "")) : "일정 조율 중") + '</b>';
 
-    /* 확정 사양 */
+    document.title = name + " 님 전용 · 베오방음";
+    document.documentElement.setAttribute("data-care-loaded", "1");
+    if ($("heroName")) $("heroName").innerHTML = esc(name) + ' 님의 <em>방음부스</em>';
+
+    /* 3줄 요약 — 등급 · 규격 · 설치일 */
+    if ($("sumGrade")) $("sumGrade").textContent = grade || "확인 중";
+    if ($("sumSize")){
+      if (w && d){
+        var smalls = [];
+        if (o.height_mm) smalls.push("높이 " + num(o.height_mm) + " ㎜");
+        smalls.push("내경 " + num(w - 220) + " × " + num(d - 220) + " ㎜");
+        $("sumSize").innerHTML = esc("외경 " + num(w) + " × " + num(d) + " ㎜") + '<small>' + esc(smalls.join(" · ")) + '</small>';
+      } else {
+        $("sumSize").textContent = "확인 중";
+      }
+    }
+    if ($("sumDate")){
+      $("sumDate").innerHTML = instDate
+        ? esc(dayKr(instDate)) + (instTime ? '<small>' + esc(instTime) + " 설치</small>" : "")
+        : "일정 조율 중";
+    }
+
+    /* 지금 상태 — 담백한 한 줄 */
+    var money = moneyOf(pm);
+    var stage = stageInfo(o, money, instDate);
+    if ($("stateLine")) $("stateLine").textContent = stage.line;
+    if ($("stateTag")) $("stateTag").textContent = stage.tag;
+    if ($("stateBox")) $("stateBox").classList.toggle("wip", stage.key !== "done");
+
+    /* 확정 3D 보기 — 관리자 화면이 저장한 그 링크 */
+    if ($("link3d")){
+      if (o.link_3d){ $("link3d").href = o.link_3d; $("link3d").hidden = false; }
+      else $("link3d").hidden = true;
+    }
+
+    /* 도면 — 확정 규격·사양 그대로 */
+    if ($("planBox")) $("planBox").innerHTML = planSVG(w, d, sim);
+    var bp = pm.tags["설계도"] || "";
+    if ($("linkPlan")){
+      if (/^https?:\/\//i.test(bp) || /^[a-z0-9-]+\.html/i.test(bp)){ $("linkPlan").href = bp; $("linkPlan").hidden = false; }
+      else $("linkPlan").hidden = true;
+    }
+
+    /* 확정 사양 보기 — 접힘 목록 */
     var rows = [];
     rows.push(specRow("등급", grade || "확인 중", [two ? "도어 2짝" : "도어 1짝"]));
     rows.push(specRow("규격", (w && d) ? ("외경 " + num(w) + " × " + num(d) + " ㎜") : "확인 중",
       (w && d) ? ["내경 " + num(w - 220) + " × " + num(d - 220) + " ㎜"] : []));
-    var hinge = sim.hg === "left" ? "좌경첩" : (sim.hg === "right" ? "우경첩"
-      : (/좌경첩/.test(pm.tags["문"] || "") ? "좌경첩" : (/우경첩/.test(pm.tags["문"] || "") ? "우경첩" : "")));
+    var hinge = sim.hg === "left" ? "좌경첩" : (sim.hg === "right" ? "우경첩" : "");
     var doorPos = sim.door ? (DOOR_LABEL[sim.door] || "") : "";
     rows.push(specRow("문", (doorPos ? doorPos + " · " : "") + "700 ㎜" + (two ? " · 2짝" : " · 1짝"),
       ["바깥 열림" + (hinge ? " · " + hinge : "")]));
-    var winKey = (sim.win && sim.win !== "none") ? sim.win
-      : (pm.tags["창문"] ? (Object.keys(WIN_LABEL).filter(function(k){ return WIN_LABEL[k] === pm.tags["창문"]; })[0] || "") : "");
-    var winTxt = sim.win === "none" ? "없음"
-      : (WIN_LABEL[winKey] || pm.tags["창문"] || "확인 중");
+    var winKey = (sim.win && sim.win !== "none") ? sim.win : "";
+    var winTxt = sim.win === "none" ? "없음" : (WIN_LABEL[winKey] || "확인 중");
     var winWall = sim.wp ? (WALL_LABEL[sim.wp] || "") : "";
-    rows.push(specRow("시창", winTxt + (winWall ? " · " + winWall + " 벽" : ""), ["중심 높이 1,050 ㎜"]));
-    var ab = (sim.ab && ARTBOARD_LABEL[sim.ab]) || pm.tags["아트보드 3면"] || "";
-    var sl = (sim.sl && SLAT_LABEL[sim.sl]) || String(pm.tags["라인타공 1면"] || "").replace(/^\d{3}\s*/, "");
+    rows.push(specRow("시창", winTxt + (winWall ? " · " + winWall + " 벽" : ""), []));
+    var ab = (sim.ab && ARTBOARD_LABEL[sim.ab]) || "";
+    var sl = (sim.sl && SLAT_LABEL[sim.sl]) || "";
     rows.push(specRow("내부 마감", "아트보드 " + (ab || "확인 중"),
       sl ? ["라인타공 " + sl + " · " + (sim.sp === "left" ? "좌측" : (sim.sp === "right" ? "우측" : "후면")) + " 1면"] : []));
-    var light = (sim.light && LIGHT_LABEL[sim.light]) || pm.tags["조명"] || "";
-    var cen = sim.lt ? (sim.lt === "6500" ? "주광색 6500K" : "주백색 4000K") : (pm.tags["중앙등"] || "");
+    var light = (sim.light && LIGHT_LABEL[sim.light]) || "";
+    var cen = sim.lt ? (sim.lt === "6500" ? "주광색 6500K" : "주백색 4000K") : "";
     rows.push(specRow("조명", light || "확인 중", cen ? [cen] : []));
-    var fl = (sim.fl && FLOOR_LABEL[sim.fl]) || pm.tags["바닥마감재"] || "";
-    rows.push(specRow("바닥", "강화마루 " + (fl || "확인 중"), ["몰딩 백색"]));
+    var fl = (sim.fl && FLOOR_LABEL[sim.fl]) || "";
+    rows.push(specRow("바닥", "강화마루 " + (fl || "확인 중"), []));
     if ($("specRows")) $("specRows").innerHTML = rows.join("");
-
-    /* 계약금 */
-    var money = moneyOf(pm);
-    var check = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
-    var head = money.deposit ? ("계약금 " + won(money.deposit) + " 입금 확인")
-      : (money.total ? ("확정 금액 " + won(money.total)) : "확정 사양으로 제작 중");
-    var sub = [];
-    if (money.total && money.deposit) sub.push("총 " + won(money.total));
-    sub.push("자재 재단 반영");
-    if ($("payBlock")){
-      $("payBlock").innerHTML = '<div class="t">' + check + esc(head) + '</div>'
-        + '<div class="s">' + esc(sub.join(" · ")) + '</div>'
-        + '<div class="n">재단이 시작된 뒤에는 치수·사양 변경이 어렵습니다. 다른 점이 보이면 아래에서 바로 알려 주세요.</div>';
-    }
-
-    /* 제작 단계 */
-    var stage = stageInfo(o, money, instDate);
-    var stepNow = stage.now;
-    var steps = [
-      { b:"계약금 확인", s:shortKr(made) },
-      { b:"최종 사양 확정", s:shortKr(made) },
-      { b:"자재 재단", s:(stepNow > 2 ? "완료" : "진행 중") },
-      { b:"제작", s:"약 2주" },
-      { b:"출고 · 설치", s:(instDate ? shortKr(instDate) : "일정 조율") },
-      { b:"설치 완료", s:"보증 안내" }
-    ];
-    if ($("rail")){
-      $("rail").innerHTML = steps.map(function(x, i){
-        var cls = i < stepNow ? "done" : (i === stepNow ? "now" : "todo");
-        var dot = i < stepNow ? "✓" : (i === stepNow ? "<span></span>" : String(i + 1));
-        return '<li class="' + cls + '"><span class="d" aria-hidden="true">' + dot + '</span><b>' + esc(x.b)
-          + '</b><small>' + esc(x.s) + '</small></li>';
-      }).join("");
-      $("rail").style.setProperty("--done", String(Math.min(6, Math.max(0, stepNow))));
-    }
-    /* 상단 상태 배지 · 아래 LIVE 줄 — 지금 어느 단계인지 */
-    if ($("pillState")){
-      var tx = $("pillState").querySelector(".tx");
-      if (tx) tx.innerHTML = esc(stage.pill) + '<span class="en"> · ' + esc(stage.en) + '</span>';
-      $("pillState").classList.toggle("live", stage.key !== "done");
-    }
-    if ($("stampState")) $("stampState").innerHTML = '<span aria-hidden="true">✓</span>FINAL SPEC · ' + esc(stage.en);
-    if ($("liveTitle")) $("liveTitle").textContent = stage.live;
-    if ($("liveSub")) $("liveSub").textContent = stage.sub;
-    if ($("livebar")){
-      $("livebar").classList.toggle("done", stage.key === "done");
-      var tag = $("livebar").querySelector(".tag");
-      if (tag) tag.textContent = stage.key === "done" ? "완료" : "LIVE";
-      var dotEl = $("livebar").querySelector(".lb-dot");
-      if (dotEl) dotEl.style.animation = stage.key === "done" ? "none" : "";
-    }
-
-    /* 3D — 관리자 화면이 문자로 보낸 그 링크 (제작 도면은 고객 페이지에 두지 않는다) */
-    if (o.link_3d && $("link3d")) $("link3d").href = o.link_3d; else if ($("link3d")) $("link3d").hidden = true;
-
-    /* 계약자 확인 배지 */
-    if ($("whoBadge") && o.phone_masked){
-      $("whoBadge").innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>계약자 확인 · '
-        + esc(o.phone_masked);
-    }
-
-    /* 평면 그림의 부스를 확정 규격으로 */
-    if (window.BEOCARE && w && d) window.BEOCARE.setBooth(w, d);
-  }
-
-  /* ---------- 내가 남긴 문의 · 답변 ---------- */
-  function renderMyInq(list){
-    var box = $("myInq");
-    if (!box) return;
-    list = Array.isArray(list) ? list : [];
-    if (!list.length){ box.hidden = true; box.innerHTML = ""; return; }
-    box.hidden = false;
-    box.innerHTML = '<div class="hd">내가 남긴 문의 · ' + list.length + '건</div>'
-      + list.map(function(x){
-          return '<div class="it"><div class="k">' + esc(timeKr(x.at)) + '</div>'
-            + '<div class="m">' + esc(x.message) + '</div>'
-            + (x.reply ? '<div class="r"><b>대표님 답변</b>' + esc(x.reply) + '</div>' : '')
-            + '</div>';
-        }).join("");
   }
 
   /* ---------- 게이트 · 안내 · 로딩 ---------- */
@@ -1658,7 +601,7 @@
     var main = document.querySelector("main");
     if (!main) return;
     main.style.visibility = "";
-    main.innerHTML = '<div class="state-card"><div class="kicker">BEO SOUNDPROOF · CARE</div>'
+    main.innerHTML = '<div class="state-card"><span class="kicker">BEO SOUNDPROOF · CARE</span>'
       + '<h2>' + esc(title) + '</h2><p>' + msg + '</p>'
       + '<a href="tel:01030015906">010-3001-5906 로 문의하기</a></div>';
   }
@@ -1700,9 +643,7 @@
       try { sessionStorage.setItem("beo-care-p4:" + TOKEN.slice(0, 10), P4); } catch(e){}
       closeGate();
       bindOrder(d.order || {});
-      renderMyInq(d.inquiries);
       finishLoad();
-      if ($("pvbar")) $("pvbar").hidden = true;
       if ($("footPv")) $("footPv").hidden = true;
     }).catch(function(e){
       if (e && e.message === "not_ready"){
@@ -1713,53 +654,41 @@
     });
   }
 
-  /* ---------- 문의 전송 ---------- */
-  window.BEOAsk = function(text, ui){
-    if (!TOKEN){
-      ui.done.hidden = false;
-      ui.done.textContent = "미리보기 시안이라 실제로 전송되지는 않습니다. 실제 고객 링크(?token=…)에서는 대표님께 바로 전달됩니다.";
-      return;
-    }
-    if (!P4){ openGate(""); return; }
-    ui.err.hidden = true;
-    ui.done.hidden = false;
-    ui.done.textContent = "보내는 중…";
-    rpc("care_inquiry_submit", { p_token: TOKEN, p_phone4: P4, p_message: text }).then(function(d){
-      if (!d || !d.ok){
-        var code = d && d.error;
-        ui.done.hidden = true;
-        ui.err.hidden = false;
-        ui.err.textContent = code === "too_many" ? "짧은 사이에 여러 번 보냈습니다. 잠시 뒤에 다시 남겨 주세요."
-          : (code === "bad_phone4" || code === "need_phone4" ? "계약자 확인이 풀렸습니다. 페이지를 다시 열어 주세요."
-          : "전달하지 못했습니다. 잠시 뒤에 다시 시도해 주세요.");
-        return;
-      }
-      ui.msg.value = "";
-      ui.done.hidden = false;
-      ui.done.textContent = "전달되었습니다. 확인하는 대로 답을 드리겠습니다.";
-      return rpc("get_customer_care", { p_token: TOKEN, p_phone4: P4 }).then(function(r){
-        if (r && r.ok) renderMyInq(r.inquiries);
-      });
-    }).catch(function(){
-      ui.done.hidden = true;
-      ui.err.hidden = false;
-      ui.err.textContent = "전달하지 못했습니다. 네트워크를 확인한 뒤 다시 시도해 주세요.";
+  /* ---------- 확정 사양 보기 접기/펼치기 ---------- */
+  function wireToggle(){
+    var btn = $("btnSpec"), sheet = $("specSheet"), tx = $("btnSpecTx");
+    if (!btn || !sheet) return;
+    btn.addEventListener("click", function(){
+      var open = sheet.hidden;
+      sheet.hidden = !open;
+      btn.setAttribute("aria-expanded", open ? "true" : "false");
+      if (tx) tx.textContent = open ? "접기" : "확정 사양 보기";
     });
+  }
+
+  /* ---------- 미리보기 예시 (토큰 없을 때) ---------- */
+  var SAMPLE = {
+    name: "김민수", status: "done", created_at: "2026-12-16T08:41:00+09:00",
+    width_mm: 2000, depth_mm: 2000, height_mm: 2280,
+    link_3d: "configurator.html?sim=1&w=2000&d=2000&gr=plus&da=center&hg=right&lf=back&lm=cob&ws=800x800&wc=1&wn=right&bb=연베이지&sl=메이플&fl=멜로우 오크&nofocus&refl=0",
+    memo: "[SIM_SPEC] {\"model\":\"ssp\",\"w\":2000,\"d\":2000,\"ab\":\"beige\",\"sl\":\"maple\",\"sp\":\"back\",\"light\":\"cob\",\"lt\":\"4000\",\"win\":\"800x800\",\"wp\":\"right\",\"hg\":\"right\",\"door\":\"center\",\"fl\":\"oak\"}\n[설치일] 2026-12-22 10:00\n[금액] 공급가액 4,836,364 · 합계 5,320,000 · 계약금 2,000,000"
   };
 
   /* ---------- 시작 ---------- */
   (function boot(){
+    wireToggle();
     var q = new URLSearchParams(location.search);
     TOKEN = String(q.get("token") || "").trim();
     var p4 = String(q.get("p4") || "").replace(/\D/g, "").slice(0, 4);
 
     if (!TOKEN){
-      /* 토큰이 없으면 기존 시안 그대로 — 미리보기임을 배너로 분명히 한다 */
-      if ($("pvbar")) $("pvbar").hidden = false;
+      /* 토큰이 없으면 예시 데이터로 미리보기 */
+      bindOrder(SAMPLE);
+      if ($("footPv")) $("footPv").hidden = false;
       return;
     }
 
-    /* 실제 링크 — 예시 화면이 잠겐 보이지 않게 먼저 가린다 */
+    /* 실제 링크 — 예시 화면이 잠깐 보이지 않게 먼저 가린다 */
     var main = document.querySelector("main");
     if (main) main.style.visibility = "hidden";
     var mask = document.createElement("div");
