@@ -400,6 +400,84 @@
   .consult-ways .cw-meta div{grid-template-columns:58px minmax(0,1fr);gap:6px}
 }
 </style>
+
+<style id="conversion-layer">
+/* ---------- 전환 동선 · 시공사례 탐색 (2026-12-22) ---------- */
+.pf-find{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:-10px 0 22px}
+.pf-search{position:relative;flex:0 1 340px;min-width:220px}
+.pf-search svg{position:absolute;left:13px;top:50%;width:16px;height:16px;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+.pf-search input{width:100%;height:44px;padding:0 42px 0 37px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);font:inherit;font-size:13.5px;font-weight:600;letter-spacing:-.01em;-webkit-appearance:none;appearance:none}
+.pf-search input::placeholder{color:var(--muted);font-weight:500}
+.pf-search input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(46,156,134,.16)}
+.pf-search input::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
+.pf-qclr{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:32px;height:32px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted);font-size:13px;cursor:pointer}
+.pf-qclr:hover{background:var(--cream);color:var(--ink)}
+.pf-qclr:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.pf-qclr[hidden]{display:none}
+.pf-uses{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.pf-uses-k{font-size:10.5px;font-weight:800;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);margin-right:6px}
+.uchip{display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 12px;border-radius:999px;border:1px solid transparent;background:transparent;color:var(--body);font-size:12.5px;font-weight:700;letter-spacing:-.01em;cursor:pointer;transition:color .2s var(--ease-out),background .2s var(--ease-out),border-color .2s var(--ease-out)}
+.uchip em{font-style:normal;font-size:11px;font-weight:700;color:var(--muted)}
+.uchip:hover{border-color:var(--line);color:var(--ink)}
+.uchip[aria-pressed="true"]{background:var(--accent-tint);border-color:rgba(46,156,134,.35);color:var(--accent-dark)}
+.uchip[aria-pressed="true"] em{color:var(--accent-dark);opacity:.75}
+.uchip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pf-count{margin:0 0 0 auto;font-size:12.5px;font-weight:700;color:var(--accent-dark);letter-spacing:-.01em}
+.pf-count:empty{display:none}
+.pf-empty{grid-column:1/-1;margin:6px 0 0;padding:38px 20px;border:1px dashed var(--line);border-radius:12px;text-align:center;background:#fff}
+.pf-empty b{display:block;font-size:15.5px;font-weight:800;letter-spacing:-.02em;color:var(--ink)}
+.pf-empty p{margin-top:6px;font-size:13px;color:var(--muted)}
+.pf-empty .btn{margin-top:14px;min-height:42px;padding:0 18px;font-size:13px}
+.pf-empty[hidden]{display:none}
+.pf-next{margin-top:clamp(36px,4.6vw,56px);padding:clamp(22px,3vw,30px) clamp(20px,3vw,34px);display:flex;align-items:center;justify-content:space-between;gap:18px 28px;flex-wrap:wrap;background:var(--ink);color:#fff;border-radius:18px}
+.pf-next-k{font-size:10.5px;font-weight:800;letter-spacing:.24em;text-transform:uppercase;color:#8CDFCB}
+.pf-next-t b{display:block;margin-top:8px;font-size:clamp(18px,2vw,22px);font-weight:700;letter-spacing:-.03em;color:#fff}
+.pf-next-t span{display:block;margin-top:6px;font-size:13px;line-height:1.6;color:#B7C1C5}
+.pf-next-b{display:flex;flex-wrap:wrap;gap:8px}
+.pf-next-a{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius:999px;font-size:13.5px;font-weight:800;letter-spacing:-.01em;white-space:nowrap;transition:background .2s var(--ease-out),border-color .2s var(--ease-out)}
+.pf-next-a.solid{background:#fff;color:var(--ink)}
+.pf-next-a.solid:hover{background:rgba(255,255,255,.86)}
+.pf-next-a.line{border:1px solid rgba(255,255,255,.42);color:#fff}
+.pf-next-a.line:hover{border-color:#fff;background:rgba(255,255,255,.08)}
+.pf-next-a span{transition:transform .2s var(--ease-out)}
+.pf-next-a:hover span{transform:translateX(4px)}
+.pf-next-a:focus-visible{outline:2px solid #8CDFCB;outline-offset:3px}
+/* 라이트박스 캡션 아래 전환 링크 */
+.lbox-cta{display:flex;width:fit-content;align-items:center;gap:6px;margin:12px auto 0;padding:8px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.38);color:#fff;font-size:12px;font-weight:700;letter-spacing:-.01em;text-decoration:none;transition:background .2s var(--ease-out),border-color .2s var(--ease-out)}
+.lbox-cta:hover{background:rgba(255,255,255,.12);border-color:#fff}
+.lbox-cta:focus-visible{outline:2px solid #8CDFCB;outline-offset:3px}
+.lbox-cta span{transition:transform .2s var(--ease-out)}
+.lbox-cta:hover span{transform:translateX(3px)}
+/* 시공사례 사이트 갤러리(모달) 하단 전환 바 */
+.cg-cta{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px 18px;flex-wrap:wrap;margin-top:12px;padding:11px 14px;border-radius:12px;border:1px solid rgba(244,240,231,.14);background:rgba(255,255,255,.045)}
+.cg-cta-t{min-width:0}
+.cg-cta-t b{display:block;font-size:12.5px;font-weight:800;letter-spacing:-.01em;color:#FBF8F2}
+.cg-cta-t span{display:block;margin-top:2px;font-size:11px;line-height:1.5;color:rgba(244,240,231,.56)}
+.cg-cta-b{display:flex;flex-wrap:wrap;gap:8px}
+.cg-cta-a{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:0 16px;border-radius:999px;font-size:12px;font-weight:800;letter-spacing:-.01em;white-space:nowrap;transition:background .18s,border-color .18s}
+.cg-cta-a.solid{background:#E2C68E;color:#191612}
+.cg-cta-a.solid:hover{background:#F0D9A8}
+.cg-cta-a.line{border:1px solid rgba(244,240,231,.34);color:#F4F0E7}
+.cg-cta-a.line:hover{border-color:rgba(244,240,231,.7);background:rgba(255,255,255,.08)}
+.cg-cta-a:focus-visible{outline:2px solid #E2C68E;outline-offset:2px}
+@media (max-width:760px){
+  .pf-find{gap:8px}
+  .pf-search{flex:1 1 100%}
+  .pf-uses{width:100%}
+  .pf-uses-k{width:100%;margin:2px 0 2px}
+  .uchip{height:36px}
+  .pf-count{flex:1 1 100%;margin-left:0;text-align:right}
+  .pf-next{border-radius:14px}
+  .pf-next-b{width:100%}
+  .pf-next-a{flex:1 1 100%;min-height:48px}
+  .cg-bottom{padding-bottom:10px}
+  .cg-cta{margin-top:8px;padding:9px 10px calc(10px + env(safe-area-inset-bottom,0px));gap:8px}
+  .cg-cta-t{flex:1 1 100%}
+  .cg-cta-t span{display:none}
+  .cg-cta-b{width:100%;gap:6px}
+  .cg-cta-a{flex:1 1 0;min-height:42px;padding:0 8px;font-size:11.5px;gap:4px}
+}
+</style>
 </head>
 <body>
 <a class="skip" href="#main">본문으로 바로 가기</a>
@@ -1269,6 +1347,25 @@
           <button class="chip" type="button" data-filter="move" aria-pressed="false">해체 · 이전<em>40</em></button>
         </div>
 
+        <!-- 용도별 빠른 찾기 · 지역·용도 검색 (2026-12-22) -->
+        <div class="pf-find">
+          <label class="pf-search">
+            <span class="sr">시공사례 지역·용도 검색</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
+            <input id="gal-q" type="search" autocomplete="off" enterkeyhint="search" placeholder="지역·용도로 찾기 (예: 강남, 피아노, 검사실)">
+            <button class="pf-qclr" id="gal-qclear" type="button" aria-label="검색어 지우기" hidden>✕</button>
+          </label>
+          <div class="pf-uses" role="group" aria-label="용도별 빠른 찾기">
+            <span class="pf-uses-k">용도별</span>
+            <button class="uchip" type="button" data-use="all" aria-pressed="true">전체</button>
+            <button class="uchip" type="button" data-use="piano" aria-pressed="false">피아노·악기</button>
+            <button class="uchip" type="button" data-use="vocal" aria-pressed="false">보컬·방송·학원</button>
+            <button class="uchip" type="button" data-use="office" aria-pressed="false">사무실·작업실</button>
+            <button class="uchip" type="button" data-use="study" aria-pressed="false">스터디·라운지</button>
+          </div>
+          <p class="pf-count" id="gal-count" role="status" aria-live="polite"></p>
+        </div>
+
         <!-- 청력검사실 상담 전 확인 6가지 — B2B 도입 담당자가 상담 전에 정리해 보내면 견적이 빨라지는 항목 (2026-12-21, #3435 뮤즈 제안) -->
         <aside class="clinic-check" id="clinic-check" aria-labelledby="clinic-check-title" hidden>
           <span class="eyebrow">Audiology Checklist</span>
@@ -1341,22 +1438,22 @@
             <figcaption><b>서울 강서구 · 우드 라인타공</b><span>우드 톤 라인타공 한 면과 아트보드 세 면. 세로 2구 콘센트는 기본입니다.</span></figcaption>
           </figure>
 
-          <figure data-case="suwon-seoryu" data-cut="0" class="shot rv" data-kind="new">
+          <figure data-case="suwon-seoryu" data-cut="0" class="shot rv" data-kind="new" data-use="vocal">
             <div class="ph"><span class="badge">신규 설치</span><img fetchpriority="low" src="assets/exterior-complete.jpg" srcset="assets/exterior-complete-400.webp 400w, assets/exterior-complete-700.webp 700w, assets/exterior-complete-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 26px), (max-width:880px) calc(46vw - 10px), (max-width:1180px) 29vw, 346px" alt="수원 세류동 보컬학원 부스 외관. 백색 알판 코너와 시스템도어, 열린 문 너머 내부." loading="lazy" decoding="async" width="1500" height="1125"></div>
             <figcaption><b>수원 세류동 · 학원 외관</b><span>백색 알판과 시스템도어. 코너와 모서리까지 같은 톤으로 마감했습니다.</span></figcaption>
           </figure>
 
-          <figure data-case="suwon-seoryu" data-cut="1" class="shot rv" data-kind="new">
+          <figure data-case="suwon-seoryu" data-cut="1" class="shot rv" data-kind="new" data-use="vocal">
             <div class="ph"><span class="badge">신규 설치</span><img fetchpriority="low" src="assets/interior-academy.jpg" srcset="assets/interior-academy-400.webp 400w, assets/interior-academy-700.webp 700w, assets/interior-academy-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 26px), (max-width:880px) calc(46vw - 10px), (max-width:1180px) 29vw, 346px" alt="수원 세류동 보컬학원 부스 내부. 메이플 톤 라인타공과 아트보드, 방음창과 매립등." loading="lazy" decoding="async" width="1500" height="1125"></div>
             <figcaption><b>수원 세류동 · 학원 내부</b><span>메이플 톤 라인타공 한 면과 아트보드 세 면. 방음창까지 같은 톤으로 맞췄습니다.</span></figcaption>
           </figure>
 
-          <figure data-case="cheonan" data-cut="0" class="shot rv" data-kind="new">
+          <figure data-case="cheonan" data-cut="0" class="shot rv" data-kind="new" data-use="vocal">
             <div class="ph"><span class="badge">신규 설치</span><img fetchpriority="low" src="assets/interior-door.jpg?v=2" srcset="assets/interior-door-400.webp 400w, assets/interior-door-700.webp 700w, assets/interior-door-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 26px), (max-width:880px) calc(46vw - 10px), (max-width:1180px) 29vw, 346px" alt="천안 아파트 방송용 부스 내부. 세 면은 차콜 아트보드, 한 면은 흰 라인타공, 매립 조명." loading="lazy" decoding="async" width="1234" height="925"></div>
             <figcaption><b>천안 · 방송용 내부</b><span>차콜 아트보드 세 면과 흰 라인타공 한 면, COB 매립등.</span></figcaption>
           </figure>
 
-          <figure data-case="songdo-lab" data-cut="0" class="shot rv" data-kind="new">
+          <figure data-case="songdo-lab" data-cut="0" class="shot rv" data-kind="new" data-use="office">
             <div class="ph"><span class="badge">신규 설치</span><img fetchpriority="low" src="assets/interior-lab.jpg" srcset="assets/interior-lab-400.webp 400w, assets/interior-lab-700.webp 700w, assets/interior-lab-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 26px), (max-width:880px) calc(46vw - 10px), (max-width:1180px) 29vw, 346px" alt="인천 연수구 연구실 부스 내부. 라인타공 포인트 벽과 아트보드, 매립 조명." loading="lazy" decoding="async" width="1500" height="1125"></div>
             <figcaption><b>인천 연수구 · 연구실 내부</b><span>좁은 공간에 맞춰 재단하고 라인타공으로 포인트를 준 내부.</span></figcaption>
           </figure>
@@ -1376,17 +1473,17 @@
             <figcaption><b>경기 광주 · 창 닫은 상태</b><span>닫으면 원래의 방음 상태로 돌아갑니다. 창 너머로 천장 시스템에어컨이 보입니다.</span></figcaption>
           </figure>
 
-          <figure class="shot rv" data-kind="new">
+          <figure class="shot rv" data-kind="new" data-use="office">
             <div class="ph"><span class="badge">신규 설치</span><img fetchpriority="low" src="assets/case-workspace-1in.jpg" srcset="assets/case-workspace-1in-400.webp 400w, assets/case-workspace-1in-700.webp 700w, assets/case-workspace-1in-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 26px), (max-width:880px) calc(46vw - 10px), (max-width:1180px) 29vw, 346px" alt="우드 라인타공 벽 가운데 회색 패널, 흰 책상과 의자를 놓은 1인 작업실 내부." loading="lazy" decoding="async" width="1600" height="1200"></div>
             <figcaption><b>서울 송파구 · 1인 작업실</b><span>우드 라인타공 벽 사이에 회색 패널을 넣고 책상과 의자를 놓았습니다.</span></figcaption>
           </figure>
 
-          <figure data-case="geomdan-piano" data-cut="0" class="shot rv" data-kind="new">
+          <figure data-case="geomdan-piano" data-cut="0" class="shot rv" data-kind="new" data-use="piano">
             <div class="ph"><span class="badge">신규 설치</span><img fetchpriority="low" src="assets/case-piano-upright.jpg" srcset="assets/case-piano-upright-400.webp 400w, assets/case-piano-upright-700.webp 700w, assets/case-piano-upright-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 26px), (max-width:880px) calc(46vw - 10px), (max-width:1180px) 29vw, 346px" alt="업라이트 피아노 뒤로 세로 라인타공 벽과 베이지 아트보드로 마감한 피아노방 내부." loading="lazy" decoding="async" width="1600" height="1200"></div>
             <figcaption><b>인천 검단 · 피아노방</b><span>업라이트 피아노가 들어간 부스. 피아노 뒤로 세로 라인타공 벽을 세웠습니다.</span></figcaption>
           </figure>
 
-          <figure class="shot rv" data-kind="new">
+          <figure class="shot rv" data-kind="new" data-use="piano">
             <div class="ph"><span class="badge">신규 설치</span><img fetchpriority="low" src="assets/case-piano-grand.jpg" srcset="assets/case-piano-grand-400.webp 400w, assets/case-piano-grand-700.webp 700w, assets/case-piano-grand-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 26px), (max-width:880px) calc(46vw - 10px), (max-width:1180px) 29vw, 346px" alt="그랜드피아노와 책상, 시창을 낸 피아노방 내부. 우드 톤 라인타공 벽." loading="lazy" decoding="async" width="1600" height="1200"></div>
             <figcaption><b>서울 구로 · 그랜드 피아노</b><span>그랜드피아노와 책상까지 들어간 공간. 시창을 내 답답함을 덜었습니다.</span></figcaption>
           </figure>
@@ -1411,7 +1508,7 @@
             <figcaption><b>경기 성남 분당 · 서재</b><span>우드 라인타공 한 면과 매트한 아트보드 마감. 판재 이음매와 콘센트 자리까지 정리했습니다.</span></figcaption>
           </figure>
 
-          <figure data-case="hwaseong-workspace" data-cut="0" class="shot rv" data-kind="new">
+          <figure data-case="hwaseong-workspace" data-cut="0" class="shot rv" data-kind="new" data-use="office">
             <div class="ph"><span class="badge">신규 설치</span><img fetchpriority="low" src="assets/case-workspace-shelf-desk.jpg" srcset="assets/case-workspace-shelf-desk-400.webp 400w, assets/case-workspace-shelf-desk-700.webp 700w, assets/case-workspace-shelf-desk-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 26px), (max-width:880px) calc(46vw - 10px), (max-width:1180px) 29vw, 346px" alt="우드 라인타공 벽에 철제 선반과 나무 상판 책상을 붙인 작업실 내부." loading="lazy" decoding="async" width="1600" height="1200"></div>
             <figcaption><b>화성 · 작업실</b><span>우드 라인타공 벽에 철제 선반과 책상을 붙여 넣은 작업실. 자리 폭에 맞춰 재단했습니다.</span></figcaption>
           </figure>
@@ -1436,12 +1533,12 @@
             <figcaption><b>경기 안양 동안 · 창 두 개, 문 두 개</b><span>창 두 개, 문 두 개. 문 두 개가 각각 다른 쪽으로 열리고, 바깥 마감까지 끝까지 맞췄습니다.</span></figcaption>
           </figure>
 
-          <figure data-case="cheonan" data-cut="1" class="shot rv" data-kind="new">
+          <figure data-case="cheonan" data-cut="1" class="shot rv" data-kind="new" data-use="vocal">
             <div class="ph"><span class="badge">신규 설치</span><img fetchpriority="low" src="assets/case-black-panel-rib.jpg" srcset="assets/case-black-panel-rib-400.webp 400w, assets/case-black-panel-rib-700.webp 700w, assets/case-black-panel-rib-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 26px), (max-width:880px) calc(46vw - 10px), (max-width:1180px) 29vw, 346px" alt="천장과 세 면을 블랙으로 마감하고 정면에 화이트 라인타공을 세운 부스 내부. 매립등 두 구와 큰 다운라이트." loading="lazy" decoding="async" width="1600" height="1200"></div>
             <figcaption><b>천안 · 블랙 패널과 화이트 리브</b><span>천장과 세 면은 블랙, 정면은 화이트 라인타공. 매립등 빛이 패널 결을 따라 내려옵니다.</span></figcaption>
           </figure>
 
-          <figure data-case="namgajwa-piano" data-cut="0" class="shot rv" data-kind="new">
+          <figure data-case="namgajwa-piano" data-cut="0" class="shot rv" data-kind="new" data-use="piano">
             <div class="ph"><span class="badge">신규 설치</span><img fetchpriority="low" src="assets/case-piano-upright-room.jpg" srcset="assets/case-piano-upright-room-400.webp 400w, assets/case-piano-upright-room-700.webp 700w, assets/case-piano-upright-room-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 26px), (max-width:880px) calc(46vw - 10px), (max-width:1180px) 29vw, 346px" alt="업라이트 피아노와 의자를 들인 피아노방 내부. 피아노 뒤로 우드 라인타공 벽, 왼쪽에 창과 아트보드." loading="lazy" decoding="async" width="1600" height="1200"></div>
             <figcaption><b>남가좌동 · 피아노 스튜디오</b><span>업라이트 피아노 뒤로 우드 라인타공. 창가 쪽은 아트보드로 마감한 피아노 스튜디오입니다.</span></figcaption>
           </figure>
@@ -1471,7 +1568,7 @@
             <figcaption><b>경기 시흥 · 우드 리브 부스</b><span>우드 리브 한 면과 화이트 패널 세 면. 작은 방에 맞춰 재단한 부스입니다.</span></figcaption>
           </figure>
 
-          <figure data-case="guro-piano" data-cut="0" class="shot rv" data-kind="new">
+          <figure data-case="guro-piano" data-cut="0" class="shot rv" data-kind="new" data-use="piano">
             <div class="ph"><span class="badge">신규 설치</span><img fetchpriority="low" src="assets/case-guro-piano-room.jpg" srcset="assets/case-guro-piano-room-400.webp 400w, assets/case-guro-piano-room-700.webp 700w, assets/case-guro-piano-room-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 26px), (max-width:880px) calc(46vw - 10px), (max-width:1180px) 29vw, 346px" alt="그랜드 피아노와 책상, 우드 라인타공 벽과 창을 담은 부스 내부." loading="lazy" decoding="async" width="1600" height="1200"></div>
             <figcaption><b>서울 구로 · 피아노 스튜디오</b><span>그랜드 피아노가 들어간 부스. 피아노 뒤와 옆을 리브 벽으로 감쌌습니다.</span></figcaption>
           </figure>
@@ -1511,7 +1608,7 @@
             <figcaption><b>경기 부천 · 우드 리브</b><span>우드 리브 벽과 화이트 패널. 창 난 쪽까지 같은 톤으로 맞췄습니다.</span></figcaption>
           </figure>
 
-          <figure data-case="wabu-piano" data-cut="0" class="shot rv" data-kind="new">
+          <figure data-case="wabu-piano" data-cut="0" class="shot rv" data-kind="new" data-use="piano">
             <div class="ph"><span class="badge">신규 설치</span><img fetchpriority="low" src="assets/case-wabu-piano-room.jpg" srcset="assets/case-wabu-piano-room-400.webp 400w, assets/case-wabu-piano-room-700.webp 700w, assets/case-wabu-piano-room-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 26px), (max-width:880px) calc(46vw - 10px), (max-width:1180px) 29vw, 346px" alt="업라이트 피아노와 우드 라인타공 벽, 매립등을 담은 피아노방 내부." loading="lazy" decoding="async" width="1600" height="1200"></div>
             <figcaption><b>남양주 와부 · 피아노방</b><span>업라이트 피아노가 들어간 방. 피아노 뒤로 리브 벽을 세웠습니다.</span></figcaption>
           </figure>
@@ -1571,37 +1668,37 @@
             <figcaption><b>서울 은평 연신내 · 화이트 리브</b><span>내부 — 화이트 리브 한 면과 아이보리 패널 세 면</span></figcaption>
           </figure>
 
-          <figure data-case="dongducheon-lounge" data-cut="0" class="shot rv" data-kind="new">
+          <figure data-case="dongducheon-lounge" data-cut="0" class="shot rv" data-kind="new" data-use="study">
             <div class="ph"><span class="badge">신규 설치</span><img fetchpriority="low" src="assets/case-dongducheon-door.jpg" srcset="assets/case-dongducheon-door-400.webp 400w, assets/case-dongducheon-door-700.webp 700w, assets/case-dongducheon-door-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 26px), (max-width:880px) calc(46vw - 10px), (max-width:1180px) 29vw, 346px" alt="경기 동두천 라운지에 세운 부스 외관. 글라스 도어 너머로 우드 톤 내부가 보인다." loading="lazy" decoding="async" width="1600" height="1200"></div>
             <figcaption><b>경기 동두천 · 외관</b><span>외관 — 글라스 도어 너머 우드 톤 내부</span></figcaption>
           </figure>
 
-          <figure data-case="dongducheon-lounge" data-cut="1" class="shot rv" data-kind="new">
+          <figure data-case="dongducheon-lounge" data-cut="1" class="shot rv" data-kind="new" data-use="study">
             <div class="ph"><span class="badge">신규 설치</span><img fetchpriority="low" src="assets/case-dongducheon-rib.jpg" srcset="assets/case-dongducheon-rib-400.webp 400w, assets/case-dongducheon-rib-700.webp 700w, assets/case-dongducheon-rib-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 26px), (max-width:880px) calc(46vw - 10px), (max-width:1180px) 29vw, 346px" alt="경기 동두천 부스 내부. 우드 라인타공 벽과 베이지 아트보드, 매립등." loading="lazy" decoding="async" width="1600" height="1200"></div>
             <figcaption><b>경기 동두천 · 내부</b><span>내부 — 우드 라인타공과 베이지 패널</span></figcaption>
           </figure>
 
-          <figure data-case="dongducheon-lounge" data-cut="2" class="shot rv" data-kind="new">
+          <figure data-case="dongducheon-lounge" data-cut="2" class="shot rv" data-kind="new" data-use="study">
             <div class="ph"><span class="badge">신규 설치</span><img fetchpriority="low" src="assets/case-dongducheon-room.jpg" srcset="assets/case-dongducheon-room-400.webp 400w, assets/case-dongducheon-room-700.webp 700w, assets/case-dongducheon-room-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 26px), (max-width:880px) calc(46vw - 10px), (max-width:1180px) 29vw, 346px" alt="경기 동두천 부스 내부를 다른 각도에서 본 모습. 리브 벽과 매립등, 밝은 마루." loading="lazy" decoding="async" width="1600" height="1200"></div>
             <figcaption><b>경기 동두천 · 다른 각도</b><span>내부 — 리브 벽이 만나는 모서리</span></figcaption>
           </figure>
 
-          <figure data-case="seosan-office" data-cut="0" class="shot rv" data-kind="new">
+          <figure data-case="seosan-office" data-cut="0" class="shot rv" data-kind="new" data-use="office">
             <div class="ph"><span class="badge">신규 설치</span><img fetchpriority="low" src="assets/case-seosan-interior.jpg" srcset="assets/case-seosan-interior-400.webp 400w, assets/case-seosan-interior-700.webp 700w, assets/case-seosan-interior-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 26px), (max-width:880px) calc(46vw - 10px), (max-width:1180px) 29vw, 346px" alt="충남 서산 사무실 부스 내부. 화이트 라인타공 벽과 선반 두 개, 매립등." loading="lazy" decoding="async" width="1600" height="1200"></div>
             <figcaption><b>충남 서산 · 내부</b><span>내부 — 화이트 리브와 선반 두 개</span></figcaption>
           </figure>
 
-          <figure data-case="cheonan-black-study" data-cut="0" class="shot rv" data-kind="move">
+          <figure data-case="cheonan-black-study" data-cut="0" class="shot rv" data-kind="move" data-use="study">
             <div class="ph"><span class="badge move">해체 · 이전</span><img fetchpriority="low" src="assets/case-cheonan-black-room.jpg" srcset="assets/case-cheonan-black-room-400.webp 400w, assets/case-cheonan-black-room-700.webp 700w, assets/case-cheonan-black-room-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 26px), (max-width:880px) calc(46vw - 10px), (max-width:1180px) 29vw, 346px" alt="천안 스터디룸 부스 내부. 조용한청년들 이전설치 현장으로 검정 아트보드 벽과 창, 트랙 조명 두 구." loading="lazy" decoding="async" width="1600" height="1200"></div>
             <figcaption><b>천안 · 블랙 스터디룸 (이전설치)</b><span>이전설치 · 조용한청년들 — 내부 블랙 아트보드와 창, 트랙 조명</span></figcaption>
           </figure>
 
-          <figure data-case="cheonan-black-study" data-cut="1" class="shot rv" data-kind="move">
+          <figure data-case="cheonan-black-study" data-cut="1" class="shot rv" data-kind="move" data-use="study">
             <div class="ph"><span class="badge move">해체 · 이전</span><img fetchpriority="low" src="assets/case-cheonan-black-window.jpg" srcset="assets/case-cheonan-black-window-400.webp 400w, assets/case-cheonan-black-window-700.webp 700w, assets/case-cheonan-black-window-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 26px), (max-width:880px) calc(46vw - 10px), (max-width:1180px) 29vw, 346px" alt="천안 스터디룸 부스 내부를 창 쪽에서 본 모습. 조용한청년들 이전설치 현장, 검정 벽과 우드 포인트." loading="lazy" decoding="async" width="1600" height="1200"></div>
             <figcaption><b>천안 · 스터디룸 창가 (이전설치)</b><span>이전설치 · 조용한청년들 — 창 쪽 블랙 벽과 우드 포인트</span></figcaption>
           </figure>
 
-          <figure data-case="cheonan-black-study" data-cut="2" class="shot rv" data-kind="move">
+          <figure data-case="cheonan-black-study" data-cut="2" class="shot rv" data-kind="move" data-use="study">
             <div class="ph"><span class="badge move">해체 · 이전</span><img fetchpriority="low" src="assets/case-cheonan-black-corner.jpg" srcset="assets/case-cheonan-black-corner-400.webp 400w, assets/case-cheonan-black-corner-700.webp 700w, assets/case-cheonan-black-corner-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 26px), (max-width:880px) calc(46vw - 10px), (max-width:1180px) 29vw, 346px" alt="천안 스터디룸 부스 내부 모서리. 조용한청년들 이전설치 현장으로 검정 아트보드와 우드 라인타공 포인트." loading="lazy" decoding="async" width="1600" height="1200"></div>
             <figcaption><b>천안 · 스터디룸 코너 (이전설치)</b><span>이전설치 · 조용한청년들 — 코너 블랙 벽과 리브 포인트</span></figcaption>
           </figure>
@@ -1696,17 +1793,17 @@
             <figcaption><b>인천 계양 → 김포 장기동</b><span>회색 아트보드 외벽에 우드 프레임 시창을 냈습니다. 창으로 들어온 빛이 마루까지 내려앉습니다.</span></figcaption>
           </figure>
 
-          <figure class="shot rv" data-kind="move">
+          <figure class="shot rv" data-kind="move" data-use="office">
             <div class="ph"><span class="badge move">해체 · 이전</span><img fetchpriority="low" src="assets/case-move-2.jpg" srcset="assets/case-move-2-400.webp 400w, assets/case-move-2-700.webp 700w, assets/case-move-2-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 26px), (max-width:880px) calc(46vw - 10px), (max-width:1180px) 29vw, 346px" alt="사무실에 세운 블랙 프레임·화이트 아트보드 방음부스 정면. 도어가 열려 내부 라인타공 마감이 보인다." loading="lazy" decoding="async" width="1400" height="1050"></div>
             <figcaption><b>서울 영등포 → 서울 구로</b><span>블랙 프레임에 화이트 아트보드를 붙인 부스. 문을 열면 내부 마감과 바닥이 그대로 이어집니다.</span></figcaption>
           </figure>
 
-          <figure class="shot rv" data-kind="move">
+          <figure class="shot rv" data-kind="move" data-use="vocal">
             <div class="ph"><span class="badge move">해체 · 이전</span><img fetchpriority="low" src="assets/case-move-3.jpg" srcset="assets/case-move-3-400.webp 400w, assets/case-move-3-700.webp 700w, assets/case-move-3-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 26px), (max-width:880px) calc(46vw - 10px), (max-width:1180px) 29vw, 346px" alt="보컬 연습용 부스 내부. 상단 우드 톤 라인타공 띠와 천장 매립등, 시창이 보인다." loading="lazy" decoding="async" width="1400" height="1050"></div>
             <figcaption><b>부천 중동 → 서울 강서</b><span>상단에 우드 톤 라인타공을 띠로 두른 내부. 천장 매립등이 바닥까지 고르게 내려옵니다.</span></figcaption>
           </figure>
 
-          <figure class="shot rv" data-kind="move">
+          <figure class="shot rv" data-kind="move" data-use="vocal">
             <div class="ph"><span class="badge move">해체 · 이전</span><img fetchpriority="low" src="assets/case-move-4.jpg" srcset="assets/case-move-4-400.webp 400w, assets/case-move-4-700.webp 700w, assets/case-move-4-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 26px), (max-width:880px) calc(46vw - 10px), (max-width:1180px) 29vw, 346px" alt="방송·작업용 부스 내부. 블랙 천장과 밝은 아트보드 벽, 양쪽 라인타공 패널과 책상." loading="lazy" decoding="async" width="1400" height="1050"></div>
             <figcaption><b>서울 은평 → 고양 덕양</b><span>천장은 블랙, 벽은 밝은 아트보드. 양쪽 벽에 라인타공 패널을 대고 책상을 놓았습니다.</span></figcaption>
           </figure>
@@ -1716,7 +1813,7 @@
             <figcaption><b>하남 미사 → 서울 송파</b><span>블랙 벽에 라인타공을 세로로 세우고 헤링본 마루를 깐 내부. 천장 매립등 세 구로 마감했습니다.</span></figcaption>
           </figure>
 
-          <figure class="shot rv" data-kind="move">
+          <figure class="shot rv" data-kind="move" data-use="piano">
             <div class="ph"><span class="badge move">해체 · 이전</span><img fetchpriority="low" src="assets/case-move-6.jpg" srcset="assets/case-move-6-400.webp 400w, assets/case-move-6-700.webp 700w, assets/case-move-6-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 26px), (max-width:880px) calc(46vw - 10px), (max-width:1180px) 29vw, 346px" alt="업라이트 피아노가 놓인 방음부스 내부. 밝은 아트보드 벽과 블루 카펫, 천장 등." loading="lazy" decoding="async" width="1400" height="1050"></div>
             <figcaption><b>고양 일산 → 김포 운양</b><span>업라이트 피아노를 들여놓은 부스. 벽은 밝은 아트보드, 바닥은 블루 카펫입니다.</span></figcaption>
           </figure>
@@ -1726,7 +1823,7 @@
             <figcaption><b>서울 송파 → 경기 성남</b><span>해체한 패널과 부재를 차량에 실어 옮기는 중입니다. 층수와 거리에 따라 사다리차가 함께 들어갑니다.</span></figcaption>
           </figure>
 
-          <figure class="shot rv" data-kind="move">
+          <figure class="shot rv" data-kind="move" data-use="office">
             <div class="ph"><span class="badge move">해체 · 이전</span><img fetchpriority="low" src="assets/case-move-9.jpg" srcset="assets/case-move-9-400.webp 400w, assets/case-move-9-700.webp 700w, assets/case-move-9-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 26px), (max-width:880px) calc(46vw - 10px), (max-width:1180px) 29vw, 346px" alt="블랙 문틀 너머로 보이는 작업실 내부. 베이지 아트보드 양옆에 라인타공 패널, 헤링본 마루와 매립등." loading="lazy" decoding="async" width="1600" height="1200"></div>
             <figcaption><b>서울 강서 → 부평 · 블랙 몰딩</b><span>블랙 몰딩으로 문틀을 잡고 라인타공 패널을 세운 작업실. 헤링본 마루와 낮춘 조명이 공간을 깊게 만듭니다.</span></figcaption>
           </figure>
@@ -1736,17 +1833,17 @@
             <figcaption><b>서울 마포 → 서울 용산</b><span>블랙 아트보드 벽에 우드 흡음판을 건 스튜디오. 모서리와 천장까지 블랙으로 떨어뜨려 빛과 소리가 가라앉습니다.</span></figcaption>
           </figure>
 
-          <figure class="shot rv" data-kind="move">
+          <figure class="shot rv" data-kind="move" data-use="office">
             <div class="ph"><span class="badge move">해체 · 이전</span><img fetchpriority="low" src="assets/case-move-11.jpg" srcset="assets/case-move-11-400.webp 400w, assets/case-move-11-700.webp 700w, assets/case-move-11-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 26px), (max-width:880px) calc(46vw - 10px), (max-width:1180px) 29vw, 346px" alt="다크 네이비 벽으로 마감한 작업실 내부. 블랙 책상과 모니터, 벽면에 우드 패턴 패널 두 장." loading="lazy" decoding="async" width="1600" height="1200"></div>
             <figcaption><b>서울 강남 → 수원 영통</b><span>네 면을 다크 네이비로 마감한 작업실. 책상 뒤 우드 패턴 패널 두 장이 포인트입니다.</span></figcaption>
           </figure>
 
-          <figure data-case="move-namdong-geumcheon" data-cut="0" class="shot rv" data-kind="move">
+          <figure data-case="move-namdong-geumcheon" data-cut="0" class="shot rv" data-kind="move" data-use="office">
             <div class="ph"><span class="badge move">해체 · 이전</span><img fetchpriority="low" src="assets/case-move-12.jpg" srcset="assets/case-move-12-400.webp 400w, assets/case-move-12-700.webp 700w, assets/case-move-12-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 26px), (max-width:880px) calc(46vw - 10px), (max-width:1180px) 29vw, 346px" alt="사무실에 나란히 다시 세운 블랙 외관 부스 두 실. 두 문이 각각 열려 있다." loading="lazy" decoding="async" width="1600" height="1200"></div>
             <figcaption><b>인천 남동 → 서울 금천 · 외관</b><span>다른 곳에서 해체해 사무실로 옮겨 나란히 다시 세운 두 실. 문 두 짝이 각각 열립니다.</span></figcaption>
           </figure>
 
-          <figure data-case="move-namdong-geumcheon" data-cut="1" class="shot rv" data-kind="move">
+          <figure data-case="move-namdong-geumcheon" data-cut="1" class="shot rv" data-kind="move" data-use="office">
             <div class="ph"><span class="badge move">해체 · 이전</span><img fetchpriority="low" src="assets/case-move-13.jpg" srcset="assets/case-move-13-400.webp 400w, assets/case-move-13-700.webp 700w, assets/case-move-13-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 26px), (max-width:880px) calc(46vw - 10px), (max-width:1180px) 29vw, 346px" alt="모니터 두 대와 책상을 놓은 사무실 부스 내부. 밝은 우드 마감과 매립등." loading="lazy" decoding="async" width="1600" height="1200"></div>
             <figcaption><b>인천 남동 → 서울 금천 · 내부</b><span>모니터 두 대를 놓은 안쪽. 옮겨 세운 뒤에도 책상과 배선을 그대로 맞췄습니다.</span></figcaption>
           </figure>
@@ -1761,7 +1858,7 @@
             <figcaption><b>서울 구로 → 인천 · 우드 타공</b><span>이전 설치를 마친 내부. 우드 타공 패널과 베이지 아트보드, 짙은 카펫으로 마감했습니다.</span></figcaption>
           </figure>
 
-          <figure class="shot rv" data-kind="move">
+          <figure class="shot rv" data-kind="move" data-use="office">
             <div class="ph"><span class="badge move">해체 · 이전</span><img fetchpriority="low" src="assets/case-move-22.jpg" srcset="assets/case-move-22-400.webp 400w, assets/case-move-22-700.webp 700w, assets/case-move-22-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 26px), (max-width:880px) calc(46vw - 10px), (max-width:1180px) 29vw, 346px" alt="로프트 사무실에 세운 블랙·화이트 투톤 부스. 문을 연 안쪽과 창밖 도시가 함께 보인다." loading="lazy" decoding="async" width="1600" height="1200"></div>
             <figcaption><b>성남 분당 → 강남 · 로프트</b><span>블랙과 화이트를 나눠 세운 부스. 로프트 사무실 창가에서 바깥 도시와 톤이 겹칩니다.</span></figcaption>
           </figure>
@@ -1781,7 +1878,7 @@
             <figcaption><b>서울 강남 → 성남 분당 · 유리 도어</b><span>유리 도어와 라인타공 벽을 그대로 살려 옮긴 내부. 문을 열면 복도 빛이 안까지 들어옵니다.</span></figcaption>
           </figure>
 
-          <figure data-case="move-guro-bucheon" data-cut="0" class="shot rv" data-kind="move">
+          <figure data-case="move-guro-bucheon" data-cut="0" class="shot rv" data-kind="move" data-use="office">
             <div class="ph"><span class="badge">해체 · 이전</span><img fetchpriority="low" src="assets/case-move-27.jpg" srcset="assets/case-move-27-400.webp 400w, assets/case-move-27-700.webp 700w, assets/case-move-27-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 26px), (max-width:880px) calc(46vw - 10px), (max-width:1180px) 29vw, 346px" alt="서울 구로에서 옮겨 부천 사무실에 다시 세운 흰 부스. 사무실 유리 파티션 옆, 글라스 도어 너머로 조명 켜진 내부." loading="lazy" decoding="async" width="1600" height="1200"></div>
             <figcaption><b>서울 구로 → 부천 · 사무실 재설치</b><span>사무실 유리 파티션 옆에 다시 세운 부스. 글라스 도어 너머까지 같은 마감으로 살렸습니다.</span></figcaption>
           </figure>
@@ -1821,17 +1918,17 @@
             <figcaption><b>청주 · 검사실 내부</b><span>화이트 라인타공 벽과 선반. 검사 공간을 밝고 정돈했습니다.</span></figcaption>
           </figure>
 
-          <figure data-case="mapo-office-move" data-cut="0" class="shot rv" data-kind="move">
+          <figure data-case="mapo-office-move" data-cut="0" class="shot rv" data-kind="move" data-use="office">
             <div class="ph"><span class="badge">해체 · 이전</span><img fetchpriority="low" src="assets/case-mapo-office-pair.jpg" srcset="assets/case-mapo-office-pair-400.webp 400w, assets/case-mapo-office-pair-700.webp 700w, assets/case-mapo-office-pair-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 26px), (max-width:880px) calc(46vw - 10px), (max-width:1180px) 29vw, 346px" alt="서울 마포 오피스에 다시 세운 부스 두 대. 나란히 놓인 글라스 도어." loading="lazy" decoding="async" width="1600" height="1200"></div>
             <figcaption><b>서울 마포 · 오피스 이전</b><span>재설치 — 두 대를 나란히</span></figcaption>
           </figure>
 
-          <figure data-case="mapo-office-move" data-cut="1" class="shot rv" data-kind="move">
+          <figure data-case="mapo-office-move" data-cut="1" class="shot rv" data-kind="move" data-use="office">
             <div class="ph"><span class="badge">해체 · 이전</span><img fetchpriority="low" src="assets/case-mapo-office-window.jpg" srcset="assets/case-mapo-office-window-400.webp 400w, assets/case-mapo-office-window-700.webp 700w, assets/case-mapo-office-window-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 26px), (max-width:880px) calc(46vw - 10px), (max-width:1180px) 29vw, 346px" alt="서울 마포 오피스 창가에 다시 세운 부스. 도어 너머 책상과 도시 뷰." loading="lazy" decoding="async" width="1600" height="1200"></div>
             <figcaption><b>서울 마포 · 창가 부스</b><span>외관 — 창가 쪽 부스</span></figcaption>
           </figure>
 
-          <figure data-case="mapo-office-move" data-cut="2" class="shot rv" data-kind="move">
+          <figure data-case="mapo-office-move" data-cut="2" class="shot rv" data-kind="move" data-use="office">
             <div class="ph"><span class="badge">해체 · 이전</span><img fetchpriority="low" src="assets/case-mapo-office-desk.jpg" srcset="assets/case-mapo-office-desk-400.webp 400w, assets/case-mapo-office-desk-700.webp 700w, assets/case-mapo-office-desk-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 26px), (max-width:880px) calc(46vw - 10px), (max-width:1180px) 29vw, 346px" alt="서울 마포 오피스 부스 문을 열면 책상과 사무 공간이 보인다." loading="lazy" decoding="async" width="1600" height="1200"></div>
             <figcaption><b>서울 마포 · 문을 열면</b><span>문을 열면 — 책상과 사무 공간</span></figcaption>
           </figure>
@@ -1856,12 +1953,12 @@
             <figcaption><b>서울 강남 · 로비 이전</b><span>재설치 — 로비 유리문 옆 자리</span></figcaption>
           </figure>
 
-          <figure data-case="incheon-move" data-cut="0" class="shot rv" data-kind="move">
+          <figure data-case="incheon-move" data-cut="0" class="shot rv" data-kind="move" data-use="office">
             <div class="ph"><span class="badge">해체 · 이전</span><img fetchpriority="low" src="assets/case-incheon-move-booth.jpg" srcset="assets/case-incheon-move-booth-400.webp 400w, assets/case-incheon-move-booth-700.webp?v=20261222 700w, assets/case-incheon-move-booth-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 26px), (max-width:880px) calc(46vw - 10px), (max-width:1180px) 29vw, 346px" alt="인천 사무실에 다시 세운 흰 부스. 도어를 열면 우드 톤 내부가 보인다." loading="lazy" decoding="async" width="1600" height="1200"></div>
             <figcaption><b>인천 · 이전 설치</b><span>재설치 — 도어를 열면 우드 톤 내부</span></figcaption>
           </figure>
 
-          <figure data-case="incheon-move" data-cut="1" class="shot rv" data-kind="move">
+          <figure data-case="incheon-move" data-cut="1" class="shot rv" data-kind="move" data-use="office">
             <div class="ph"><span class="badge">해체 · 이전</span><img fetchpriority="low" src="assets/case-incheon-move-rib.jpg" srcset="assets/case-incheon-move-rib-400.webp 400w, assets/case-incheon-move-rib-700.webp 700w, assets/case-incheon-move-rib-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 26px), (max-width:880px) calc(46vw - 10px), (max-width:1180px) 29vw, 346px" alt="인천 부스 내부. 우드 라인타공 벽과 아이보리 패널, 트랙 조명." loading="lazy" decoding="async" width="1600" height="1200"></div>
             <figcaption><b>인천 · 이전 내부</b><span>내부 — 우드 리브와 트랙 조명</span></figcaption>
           </figure>
@@ -1893,7 +1990,26 @@
 
         </div>
 
+        <div class="pf-empty" id="gal-empty" hidden>
+          <b>조건에 맞는 시공사례가 없습니다.</b>
+          <p>다른 검색어나 분류로 다시 찾아보세요.</p>
+          <button class="btn btn-line" id="gal-reset" type="button">검색 조건 초기화</button>
+        </div>
+
         <nav class="pager" id="pager" aria-label="시공사례 페이지"></nav>
+
+        <!-- 전환 CTA — 시공사례를 본 뒤 견적·3D로 이어지는 구간 (2026-12-22) -->
+        <div class="pf-next rv" role="region" aria-label="견적 · 3D로 이어가기">
+          <div class="pf-next-t">
+            <span class="pf-next-k">Next Step</span>
+            <b>마음에 드는 분위기, 내 공간에 맞춰 볼까요?</b>
+            <span>등급·규격을 고르면 기본 정가(부가세 포함)가 바로 계산됩니다 · 3D로 내 방에 먼저 놓아볼 수도 있습니다.</span>
+          </div>
+          <div class="pf-next-b">
+            <a class="pf-next-a solid" href="quote.html?from=portfolio">이 분위기로 견적 신청 <span aria-hidden="true">→</span></a>
+            <a class="pf-next-a line" href="configurator.html?from=portfolio">3D로 내 방에 놓아보기</a>
+          </div>
+        </div>
       </div>
     </section>
   </div>
@@ -2823,7 +2939,7 @@
   </button>
   <figure class="lbox-fig">
     <img id="lbox-img" alt="" decoding="async">
-    <figcaption><b id="lbox-title"></b><span id="lbox-desc"></span></figcaption>
+    <figcaption><b id="lbox-title"></b><span id="lbox-desc"></span><a class="lbox-cta" id="lbox-cta" href="quote.html?from=portfolio-lightbox">이런 시공으로 견적 보기 <span aria-hidden="true">→</span></a></figcaption>
   </figure>
   <button class="lbox-arrow next" id="lbox-next" type="button" aria-label="다음 사진">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
@@ -2895,7 +3011,7 @@
     if (caseGalleryLoaded) return;
     caseGalleryLoaded = true;
     var cs = document.createElement("script");
-    cs.src = "assets/case-gallery.js?v=20261221a";
+    cs.src = "assets/case-gallery.js?v=20261222a";
     cs.async = true;
     document.head.appendChild(cs);
   }
@@ -3188,6 +3304,8 @@
     });
     lboxIdx = Math.max(0, lboxGroup.indexOf(shot));
     lboxFrom = shot;
+    var lboxCta = document.getElementById("lbox-cta");
+    if (lboxCta) lboxCta.href = "quote.html?from=" + (routeFromHash() === "portfolio" ? "portfolio-lightbox" : "home-lightbox");
     lboxRender(true);
     if (lboxTimer) { clearTimeout(lboxTimer); lboxTimer = null; }
     lbox.hidden = false;
@@ -3314,19 +3432,51 @@
     });
   }
 
-  /* ---------- portfolio filter + pagination ---------- */
+  /* ---------- portfolio filter + 용도별 찾기 + 검색 + pagination (2026-12-22) ---------- */
   var chips = Array.prototype.slice.call(document.querySelectorAll(".chip"));
   var shots = Array.prototype.slice.call(document.querySelectorAll("#gallery .shot"));
   var pager = document.getElementById("pager");
   var PAGE_SIZE = 12;
   var compactPager = window.matchMedia("(max-width:640px)");
   var galFilter = "all";
+  var galUse = "all";
+  var galQuery = "";
   var galPage = 1;
-
+  var uChips = Array.prototype.slice.call(document.querySelectorAll(".uchip"));
+  var galQEl = document.getElementById("gal-q");
+  var galQClear = document.getElementById("gal-qclear");
+  var galCountEl = document.getElementById("gal-count");
+  var galEmptyEl = document.getElementById("gal-empty");
+  var galResetEl = document.getElementById("gal-reset");
+  /* 카드 글(제목·설명)과 alt 를 검색 대상으로 — 배지 문구는 뺀다 */
+  var shotText = shots.map(function(s){
+    var cap = s.querySelector("figcaption");
+    var im = s.querySelector("img");
+    return (((cap ? cap.textContent : "") + " " + (im ? (im.getAttribute("alt") || "") : ""))).replace(/\s+/g, " ").toLowerCase();
+  });
+  function galTokens(){ return galQuery.trim().toLowerCase().split(/\s+/).filter(Boolean); }
   function galList(){
-    return shots.filter(function(s){
-      return galFilter === "all" || s.getAttribute("data-kind") === galFilter;
+    var tk = galTokens();
+    return shots.filter(function(s, i){
+      if (galFilter !== "all" && s.getAttribute("data-kind") !== galFilter) return false;
+      if (galUse !== "all" && s.getAttribute("data-use") !== galUse) return false;
+      for (var k = 0; k < tk.length; k++) if (shotText[i].indexOf(tk[k]) < 0) return false;
+      return true;
     });
+  }
+  /* 용도별 칩 숫자 — 지금 목록에 실제로 들어 있는 카드 수로 채운다 */
+  uChips.forEach(function(c){
+    var u = c.getAttribute("data-use");
+    if (u === "all") return;
+    var n = shots.filter(function(s){ return s.getAttribute("data-use") === u; }).length;
+    if (!n) return;
+    var em = document.createElement("em");
+    em.textContent = n;
+    c.appendChild(em);
+  });
+  function paintChips(){
+    chips.forEach(function(c){ c.setAttribute("aria-pressed", c.getAttribute("data-filter") === galFilter ? "true" : "false"); });
+    uChips.forEach(function(c){ c.setAttribute("aria-pressed", c.getAttribute("data-use") === galUse ? "true" : "false"); });
   }
   function galRender(){
     var list = galList();
@@ -3340,6 +3490,13 @@
       s.hidden = false;
       s.classList.add("instant", "in");
     });
+    if (galEmptyEl) galEmptyEl.hidden = list.length !== 0;
+    if (galCountEl) {
+      var tk = galTokens();
+      if (tk.length || galUse !== "all") galCountEl.textContent = (tk.length ? "‘" + galQuery.trim() + "’ " : "") + "검색 결과 " + list.length + "건";
+      else galCountEl.textContent = "";
+    }
+    if (galQClear) galQClear.hidden = !galQuery.trim();
     if (!pager) return;
     pager.innerHTML = "";
     if (pages < 2) return;
@@ -3375,22 +3532,59 @@
     }
     pager.appendChild(pageBtn("›", galPage + 1, {aria:"다음 페이지", disabled: galPage === pages}));
   }
+  /* 분류(신규·청력·이전)와 용도는 한 번에 하나만 — 한쪽을 고르면 다른 쪽은 '전체'로 돌린다 */
   chips.forEach(function(chip){
     chip.addEventListener("click", function(){
       var f = chip.getAttribute("data-filter");
-      if (galFilter === f) return;
+      if (galFilter === f && galUse === "all") return;
       galFilter = f;
+      galUse = "all";
       galPage = 1;
-      chips.forEach(function(c){ c.setAttribute("aria-pressed", c === chip ? "true" : "false"); });
+      paintChips();
       galRender();
     });
+  });
+  uChips.forEach(function(uc){
+    uc.addEventListener("click", function(){
+      var u = uc.getAttribute("data-use");
+      if (galUse === u && galFilter === "all") return;
+      galUse = u;
+      galFilter = "all";
+      galPage = 1;
+      paintChips();
+      galRender();
+    });
+  });
+  function galApplyQuery(v, now){
+    galQuery = String(v == null ? "" : v);
+    galPage = 1;
+    clearTimeout(galQTimer);
+    if (now) galRender(); else galQTimer = setTimeout(galRender, 120);
+  }
+  var galQTimer = null;
+  if (galQEl) {
+    galQEl.addEventListener("input", function(){ galApplyQuery(galQEl.value, false); });
+    galQEl.addEventListener("keydown", function(e){
+      if (e.key === "Enter") { e.preventDefault(); galApplyQuery(galQEl.value, true); }
+      if (e.key === "Escape" && galQEl.value) { e.preventDefault(); galQEl.value = ""; galApplyQuery("", true); }
+    });
+  }
+  if (galQClear) galQClear.addEventListener("click", function(){
+    if (!galQEl) return;
+    galQEl.value = ""; galApplyQuery("", true); galQEl.focus();
+  });
+  if (galResetEl) galResetEl.addEventListener("click", function(){
+    galFilter = "all"; galUse = "all"; galQuery = ""; galPage = 1;
+    if (galQEl) galQEl.value = "";
+    paintChips();
+    galRender();
   });
   Array.prototype.slice.call(document.querySelectorAll("[data-gal-filter]")).forEach(function(link){
     link.addEventListener("click", function(){
       var f = link.getAttribute("data-gal-filter");
       setTimeout(function(){
         var target = chips.filter(function(c){ return c.getAttribute("data-filter") === f; })[0];
-        if (target && galFilter !== f) target.click();
+        if (target) target.click();
         var card = document.getElementById("clinic-check");
         if (card && !card.hidden) {
           var y = card.getBoundingClientRect().top + window.pageYOffset - 84;
