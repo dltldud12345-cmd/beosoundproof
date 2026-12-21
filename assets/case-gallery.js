@@ -562,6 +562,13 @@
           '<div class="cg-dots" id="cgDots" role="tablist" aria-label="사진 선택"></div>' +
           '<span class="cg-hint">좌우로 넘겨 보세요</span>' +
         '</div>' +
+        '<div class="cg-cta" id="cgCta">' +
+          '<div class="cg-cta-t"><b>이 현장, 내 공간에 맞춰 만들면?</b><span>같은 톤·마감으로 내 방 치수에 맞춘 기본 정가를 바로 확인해 보세요.</span></div>' +
+          '<div class="cg-cta-b">' +
+            '<a class="cg-cta-a solid" id="cgQuote" href="quote.html?from=portfolio-modal">견적 신청 <span aria-hidden="true">→</span></a>' +
+            '<a class="cg-cta-a line" id="cg3d" href="configurator.html?from=portfolio-modal">3D로 내 방에 놓아보기</a>' +
+          '</div>' +
+        '</div>' +
       '</div>';
     document.body.appendChild(modal);
 
@@ -720,7 +727,7 @@
        사진 밖을 누르면 닫히게 (2026-12-09: X 한 번·바깥 한 번·Esc 한 번이면 모두 닫혀야 함) */
     modal.addEventListener('click', function (e) {
       if (tapMoved) return;   /* 스와이프 끝의 클릭은 닫기로 보지 않습니다 */
-      if (e.target.closest('.cg-close, .cg-arrow, .cg-dot, .cg-slide img, .cg-bottom')) return;
+      if (e.target.closest('.cg-close, .cg-arrow, .cg-dot, .cg-slide img, .cg-bottom, .cg-cta')) return;
       closeModal();
     });
 

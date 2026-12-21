@@ -756,6 +756,42 @@
   .nav a:focus-visible,.drawer a:focus-visible,.brand:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:6px}
 </style>
 <link rel="stylesheet" href="assets/atelier-sub.css?v=20261219a">
+
+<style id="conversion-quote-layer">
+/* ---------- 전환 동선 · 선택 요약 (2026-12-22) ---------- */
+.qbar-in{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"k v cta" "s s cta"}
+.qbar-cta{grid-area:cta;align-self:center;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 14px;border:0;border-radius:999px;background:var(--ink);color:#fff;font:inherit;font-size:12.5px;font-weight:800;letter-spacing:-.01em;line-height:1;white-space:nowrap;cursor:pointer;transition:background .18s,box-shadow .18s}
+.qbar-cta i{font-style:normal;display:inline-block;transition:transform .18s}
+.qbar-cta:hover{background:#000}
+.qbar-cta:hover i{transform:translateX(2px)}
+.qbar-cta:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.qbar-cta.is-go{background:linear-gradient(180deg,#37B79D,#2E9C86)}
+.qbar-cta.is-go:hover{background:var(--accent-d)}
+@media (max-width:380px){.qbar-cta{padding:0 11px;font-size:12px}}
+@media (max-width:340px){.qbar-k em{display:none}}
+/* 지금 고른 사양 요약 — 최종 정가 카드 바로 위 */
+#bsum-card{margin-top:clamp(14px,2.4vw,18px);padding:15px 18px 10px;background:#fff;border:1px solid var(--line);border-radius:16px}
+.bsum-h{display:flex;align-items:baseline;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;padding-bottom:8px;border-bottom:1px solid var(--line2)}
+.bsum-h b{font-size:13.5px;font-weight:800;letter-spacing:-.02em;color:var(--ink)}
+.bsum-h span{font-size:11px;font-weight:600;color:var(--muted)}
+.bsum-list{margin:0}
+.bsum-row{display:grid;grid-template-columns:76px minmax(0,1fr) auto;align-items:baseline;gap:8px;padding:9px 0;border-bottom:1px solid var(--line2)}
+.bsum-row:last-child{border-bottom:0;padding-bottom:2px}
+.bsum-row dt{font-size:11.5px;font-weight:800;letter-spacing:.01em;color:var(--muted);white-space:nowrap}
+.bsum-row dd{min-width:0;margin:0;font-size:12.5px;font-weight:700;line-height:1.55;color:var(--ink);word-break:keep-all}
+.bsum-row.is-missing dd{color:#A9A099;font-weight:600}
+.bsum-go{flex:none;border:0;background:transparent;padding:4px 2px;font:inherit;font-size:11.5px;font-weight:800;color:var(--accent-d);cursor:pointer;white-space:nowrap;text-decoration:underline;text-underline-offset:2px}
+.bsum-go:hover{color:var(--ink)}
+.bsum-go:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+#sec-grade,#sec-size,#sec-style,#sec-opt,#sec-region,#sec-pay,#sec-photo,#sec-contact{scroll-margin-top:88px}
+@media (max-width:520px){
+  #bsum-card{padding:13px 14px 9px}
+  .bsum-row{grid-template-columns:64px minmax(0,1fr) auto;gap:6px}
+  .bsum-row dt{font-size:11px}
+  .bsum-row dd{font-size:12px}
+}
+@media (prefers-reduced-motion:reduce){.qbar-cta,.qbar-cta i{transition:none}}
+</style>
 </head>
 <body>
 <a class="skip" href="#main">본문으로 바로 가기</a>
@@ -831,7 +867,7 @@
     </section>
 
     <!-- 01 등급 (벽체 구조·도어만 — 규격과 무관) -->
-    <fieldset class="card" style="border:1px solid var(--line2);margin-inline:0;min-width:0">
+    <fieldset class="card" id="sec-grade" style="border:1px solid var(--line2);margin-inline:0;min-width:0">
       <legend class="sr">등급 선택</legend>
       <div class="step-h"><span class="n">1</span><b>등급 선택</b><span class="req">*</span></div>
       <div class="chips grades" id="grade-chips">
@@ -843,7 +879,7 @@
     </fieldset>
 
     <!-- 02 규격 (가로×세로만 — 등급과 무관) -->
-    <fieldset class="card" style="border:1px solid var(--line2);margin-inline:0;min-width:0">
+    <fieldset class="card" id="sec-size" style="border:1px solid var(--line2);margin-inline:0;min-width:0">
       <legend class="sr">규격 선택</legend>
       <div class="step-h"><span class="n">2</span><b>규격 선택</b><span class="req">*</span></div>
       <div class="chips sizes" id="size-chips">
@@ -905,7 +941,7 @@
     </section>
 
     <!-- 03 스타일 -->
-    <section class="card stylecard">
+    <section class="card stylecard"> id="sec-style"
       <div class="sh">
         <div class="step-h"><span class="n">3</span><b>인테리어 스타일 · 마감</b></div>
         <p class="hint">추천 조합을 고르면 <b>아트보드 3면 · 라인타공 1면</b> 색이 함께 정해지고, 그 조합의 <b>실제 시공 사진</b>이 바로 옆(PC) · 아래(모바일)에 함께 나옵니다. 따로 고르셔도 됩니다. (실물 자재표 기준)</p>
@@ -1027,7 +1063,7 @@
     </section>
 
     <!-- 04 추가 옵션 -->
-    <section class="card">
+    <section class="card"> id="sec-opt"
       <div class="step-h"><span class="n">4</span><b>추가 옵션</b><span class="opt">선택 · 여러 개 가능</span></div>
 
       <div class="subopt" style="margin-top:2px;padding-top:0;border-top:0">
@@ -1138,7 +1174,7 @@
     </section>
 
     <!-- 05 설치 지역 -->
-    <section class="card">
+    <section class="card"> id="sec-region"
       <div class="step-h"><span class="n">5</span><b>설치 지역 · 방문 실측</b><span class="req">*</span></div>
       <div class="chips regions" id="region-chips">
         <label class="chip big"><input type="radio" name="region" value="수도권"><span><b>수도권</b><span class="s">~60km · 운송 포함</span></span></label>
@@ -1177,7 +1213,7 @@
     </section>
 
     <!-- 06 결제 · 증빙 -->
-    <section class="card">
+    <section class="card"> id="sec-pay"
       <div class="step-h"><span class="n">6</span><b>결제 · 증빙 희망</b><span class="opt">선택</span></div>
       <div class="chips" id="pay-chips">
         <label class="chip"><input type="checkbox" name="pay" value="카드결제"><span>카드결제</span></label>
@@ -1189,7 +1225,7 @@
     </section>
 
     <!-- 07 설치할 공간 사진 (선택) -->
-    <section class="card">
+    <section class="card"> id="sec-photo"
       <div class="step-h"><span class="n">7</span><b>설치할 공간 사진</b><span class="opt">선택 · 최대 4장</span></div>
       <p class="hint">방이나 설치 예정 공간 사진을 올려 주시면 상담이 더 빨라져요. 없으시면 건너뛰셔도 됩니다.</p>
       <div class="shots" id="shots"></div>
@@ -1197,7 +1233,7 @@
     </section>
 
     <!-- 08 연락처 -->
-    <section class="card">
+    <section class="card"> id="sec-contact"
       <div class="step-h"><span class="n">8</span><b>성함 · 연락처 · 추가 메모</b><span class="req">*</span></div>
       <div class="field" style="margin-top:10px">
         <label class="lb" for="name">성함 <span class="req">*</span></label>
@@ -1228,6 +1264,12 @@
     </section>
 
     <!-- 최종 기본 정가 요약 — 견적 신청하기 바로 위. 위쪽 미리보기(bp-card)와 같은 값으로 그린다 -->
+    <!-- 지금 고른 사양 요약 — 최종 정가·신청 바로 위에서 한 번 더 확인 (2026-12-22) -->
+    <section class="card" id="bsum-card" aria-labelledby="bsum-title">
+      <div class="bsum-h"><b id="bsum-title">지금 고른 사양</b><span>항목을 누르면 그 칸으로 이동합니다</span></div>
+      <dl class="bsum-list" id="bsum-list"></dl>
+    </section>
+
     <section class="card bp-card" id="bp-card-bottom">
       <div class="bp-top">
         <span class="bp-k"><i aria-hidden="true"></i>최종 기본 정가</span>
@@ -1328,6 +1370,7 @@
   <div class="qbar-in">
     <span class="qbar-k">기본 정가 <em>부가세 포함</em></span>
     <b class="qbar-v is-empty" id="qb-total" aria-live="polite" aria-atomic="true">—</b>
+    <button class="qbar-cta" id="qbar-cta" type="button" aria-label="다음 단계로 이동: 등급 선택"><span id="qbar-cta-t">등급 선택</span><i aria-hidden="true">→</i></button>
     <span class="qbar-s" id="qb-sub">등급과 규격을 고르면 바로 계산됩니다</span>
   </div>
 </div>
@@ -2520,6 +2563,8 @@
       if (footLinesEl) footLinesEl.innerHTML = "";
       setBar(null, null, shipOf(checked("region")));
       paintRegionChips();
+      paintSummary();
+      paintQbarCta();
       return;
     }
 
@@ -2593,6 +2638,8 @@
     setBar(total, parts, ship);
     paintRegionChips();
     paintCostPicks();
+    paintSummary();
+    paintQbarCta();
   }
 
   /* --- 등급을 바꾸면 그 트림의 최소 규격으로 잠근다 --- */
@@ -2719,8 +2766,12 @@
       render();
     });
     form.addEventListener("input", function (e) {
-      if (e.target === cw || e.target === cd) render();
+      if (e.target === cw || e.target === cd) { render(); return; }
+      var id = e.target && e.target.id;
+      if (id === "name" || id === "phone" || id === "area") { paintSummary(); paintQbarCta(); }
     });
+    /* '새로 접수하기'(form.reset) 뒤에도 정가·선택 요약·하단 단계가 초기 상태로 돌아오게 */
+    form.addEventListener("reset", function () { setTimeout(function () { render(); }, 0); });
   }
   /* 접수 직전 최소 규격 한 번 더 확인 — 트림 최소보다 작으면 막는다 */
   if (form) {
@@ -2776,6 +2827,122 @@
       barSubEl.classList.remove("is-split");
     }
   }
+
+  /* ---- 지금 고른 사양 요약 + 하단 바 '다음 단계' CTA (2026-12-22) ---- */
+  var dgt = function(v){ return String(v || "").replace(/[^0-9]/g, ""); };
+  var bsumList = document.getElementById("bsum-list");
+  var qbarCta = document.getElementById("qbar-cta");
+  var qbarCtaT = document.getElementById("qbar-cta-t");
+  var shortLight = function(v){
+    return String(v || "").replace(/\s*\(주백색 4000K\)\s*$/, "").replace(/\s*\(주광색 6500K\)\s*$/, "").replace(/\s*\(3면\)\s*$/, "");
+  };
+  function bsumRow(k, v, goto, missing, goLabel){
+    return '<div class="bsum-row' + (missing ? " is-missing" : "") + '">' +
+      '<dt>' + k + '</dt><dd>' + v + '</dd>' +
+      '<button type="button" class="bsum-go" data-goto="' + goto + '" aria-label="' + k + ' 칸으로 이동">' + (goLabel || (missing ? "선택" : "변경")) + ' →</button></div>';
+  }
+  function paintSummary(){
+    if (!bsumList) return;
+    var g = gradeKey();
+    var sizeKey = checked("size");
+    var rows = [];
+    /* 1) 등급·규격 */
+    var gs = "", gsMiss = true, gsGo = "#grade-chips";
+    if (g) {
+      gs = PS.GRADES[GRADE_KEY[g]].name;
+      if (sizeKey) {
+        var dm = dims();
+        gs += " · " + dm.w.toLocaleString("ko-KR") + " × " + dm.d.toLocaleString("ko-KR") + " mm";
+        gsMiss = false;
+        gsGo = "#size-chips";
+      } else {
+        gs += " · 규격 선택 전";
+        gsGo = "#size-chips";
+      }
+    }
+    rows.push(bsumRow("등급·규격", gs || "선택 전", gsGo, gsMiss));
+
+    /* 2) 스타일·조명 */
+    var combo = checked("combo"), board = checked("board"), slat = checked("slat");
+    var light = checked("light"), cen = checked("cen");
+    var st = "";
+    if (combo && combo !== "직접 고르기") st = combo;
+    else if (board || slat) st = "직접 고르기" + (board ? " · 아트보드 " + board : "") + (slat ? " · 라인타공 " + slat : "");
+    var stBits = [];
+    if (st) stBits.push(st);
+    if (light) stBits.push(shortLight(light));
+    if (cen) stBits.push("중앙등 " + String(cen).replace(/\s*\(.*?\)\s*$/, "").replace("상담 후 결정", "상담 후 결정"));
+    var stTxt = stBits.join(" · ");
+    rows.push(bsumRow("스타일·조명", stTxt || "선택 전", "#combo-chips", !stTxt));
+
+    /* 3) 창·옵션 */
+    var ob = [];
+    checkedList("win").forEach(function(v){ ob.push((WIN_PRICE[v] && WIN_PRICE[v].label) || v); });
+    checkedList("opt").forEach(function(v){ if (v.indexOf("천장 프로젝트창") >= 0) ob.push("천장 프로젝트창"); else ob.push(v); });
+    checkedList("slat2").forEach(function(){ ob.push("라인타공 추가 1면"); });
+    checkedList("fire").forEach(function(){ ob.push("방염 자재"); });
+    checkedList("vib").forEach(function(){ ob.push("바닥 방진·고출력"); });
+    var acv = checked("ac"); if (acv) ob.push("에어컨 상담");
+    rows.push(bsumRow("창·옵션", ob.length ? ob.join(" · ") : "기본 포함 6가지 그대로", "#sec-opt", false));
+
+    /* 4) 설치 지역 */
+    var reg = checked("region"), areaV = String((document.getElementById("area") || {}).value || "").trim();
+    var rg = reg ? (reg + (areaV.length >= 2 ? " · " + areaV : " · 상세 지역 입력 전")) : "선택 전";
+    rows.push(bsumRow("설치 지역", rg, "#region-chips", !reg || areaV.length < 2));
+
+    /* 5) 신청자 */
+    var nameV = String((document.getElementById("name") || {}).value || "").trim();
+    var phoneV = String((document.getElementById("phone") || {}).value || "").trim();
+    var who = (nameV && dgt(phoneV).length >= 8) ? (nameV + " · " + phoneV) : (nameV || phoneV ? (nameV || "성함 입력 전") + " · " + (dgt(phoneV).length >= 8 ? phoneV : "연락처 입력 전") : "입력 전");
+    rows.push(bsumRow("신청자", who, "#sec-contact", !nameV || dgt(phoneV).length < 8));
+
+    bsumList.innerHTML = rows.join("");
+  }
+  function qbarNext(){
+    if (!gradeKey()) return {t:"등급 선택", el: document.getElementById("grade-chips"), go:false};
+    var sizeKey = checked("size");
+    if (!sizeKey) return {t:"규격 선택", el: document.getElementById("size-chips"), go:false};
+    if (sizeKey === "custom") {
+      var wv = String((cw && cw.value) || "").replace(/[^0-9]/g, "");
+      var dv = String((cd && cd.value) || "").replace(/[^0-9]/g, "");
+      if (!wv || !dv) return {t:"규격 입력", el: cw, go:false};
+    }
+    if (!checked("region")) return {t:"지역 선택", el: document.getElementById("region-chips"), go:false};
+    var areaV = String((document.getElementById("area") || {}).value || "").trim();
+    if (areaV.length < 2) return {t:"상세 지역", el: document.getElementById("area"), go:false};
+    var nameV = String((document.getElementById("name") || {}).value || "").trim();
+    if (!nameV) return {t:"성함 입력", el: document.getElementById("name"), go:false};
+    var phoneV = String((document.getElementById("phone") || {}).value || "");
+    if (dgt(phoneV).length < 8) return {t:"연락처 입력", el: document.getElementById("phone"), go:false};
+    if (!(document.getElementById("agree") && document.getElementById("agree").checked)) return {t:"동의 체크", el: document.getElementById("agree"), go:false};
+    return {t:"견적 신청하기", el: document.getElementById("submit"), go:true};
+  }
+  function paintQbarCta(){
+    if (!qbarCta || !qbarCtaT) return;
+    var n = qbarNext();
+    if (qbarCtaT.textContent !== n.t) qbarCtaT.textContent = n.t;
+    qbarCta.classList.toggle("is-go", !!n.go);
+    qbarCta.setAttribute("aria-label", (n.go ? "아래 견적 신청 버튼으로 이동" : "다음 단계로 이동: " + n.t));
+  }
+  if (qbarCta) qbarCta.addEventListener("click", function(){
+    var n = qbarNext();
+    var el = n.el;
+    if (!el) return;
+    var rm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var block = el.closest ? (el.closest("section.card, fieldset.card") || el) : el;
+    (block || el).scrollIntoView({behavior: rm ? "auto" : "smooth", block: "center"});
+    if (el.matches && el.matches("input,textarea,select")) {
+      try { el.focus({preventScroll: true}); } catch (e) {}
+    }
+  });
+  if (bsumList) bsumList.addEventListener("click", function(e){
+    var b = e.target && e.target.closest ? e.target.closest("[data-goto]") : null;
+    if (!b) return;
+    var tgt = document.querySelector(b.getAttribute("data-goto"));
+    if (!tgt) return;
+    var rm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    tgt.scrollIntoView({behavior: rm ? "auto" : "smooth", block: "center"});
+  });
 
   /* ---- 최종 카드의 설치 지역 칩 ↔ 5단계 name="region" 라디오 양방향 동기화 ----
      칩을 누르면 5단계 라디오도 선택되고, 5단계 라디오를 바꾸면 이 칩도 따라온다.
