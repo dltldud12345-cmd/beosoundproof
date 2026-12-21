@@ -2600,6 +2600,80 @@
   .fuel-badge span,.fuel-line .fkm{color:#4C6379}
   .fuel-line.off .fkm,.fuel-badge span{color:#4C6379}
 
+  /* ============================================================
+     2026-12-22 · admin 운영 허브 고도화
+     ① 도면·사이트 — 연습실 다중부스 도면 바로 열기 (카드 + 프리셋)
+     ② 검색·상태 필터 — 결과 요약 · 한 번에 초기화 · 키보드(/ · Esc)
+     ③ 카드 도면·견적 액션 가독성
+     ============================================================ */
+
+  /* ① 연습실 다중부스 도면 (floorplan-beta ?mode=studio) */
+  .hub-studio{
+    flex-direction:column;gap:8px;border-color:#BFDDD4;
+    background:linear-gradient(180deg,#FFFFFF 0%,#F1FAF7 100%);
+  }
+  .hub-studio:hover{border-color:var(--accent)}
+  .hub-studio .hub-ico{background:#E4F4EF;border-color:#BFE0D7}
+  .hub-new{
+    display:inline-flex;align-items:center;height:20px;padding:0 7px;margin-left:6px;border-radius:999px;
+    background:var(--accent-d);color:#fff;font-size:11px;font-weight:800;letter-spacing:.04em;vertical-align:2px;
+  }
+  .hub-studio .hub-go{
+    margin-top:2px;font-size:12.5px;font-weight:800;color:var(--accent-d);
+    display:inline-flex;align-items:center;gap:4px;
+  }
+  .hub-presets{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
+  .hub-presets .hp-lb{font-size:11px;font-weight:800;color:var(--muted);letter-spacing:.04em;margin-right:2px}
+  .hp-chip{
+    display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 12px;
+    border:1px solid var(--line);border-radius:999px;background:#fff;
+    font-size:12.5px;font-weight:700;color:var(--ink2);white-space:nowrap;
+  }
+  .hp-chip:hover{border-color:var(--accent);color:var(--accent-d);background:var(--accent-t)}
+  @media (min-width:1024px){
+    .hub-studio{flex-direction:row;align-items:center;gap:14px;padding:18px 20px}
+    .hub-studio .hub-ico{flex:0 0 auto}
+    .hub-studio-tx{flex:1 1 auto;min-width:0}
+    .hub-studio .hub-go{margin-top:0;white-space:nowrap}
+  }
+  @media (max-width:520px){
+    .hub-presets .hp-lb{flex:0 0 100%}
+    .hp-chip{min-height:42px;padding:0 10px;font-size:12px}
+  }
+
+  /* ② 검색·상태 필터 */
+  .search-wrap input[type="search"]::-webkit-search-cancel-button,
+  .search-wrap input[type="search"]::-webkit-search-decoration{-webkit-appearance:none;appearance:none;display:none}
+  .search-kbd{
+    position:absolute;right:12px;top:50%;transform:translateY(-50%);
+    display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;
+    border:1px solid var(--line);border-radius:6px;background:var(--soft);
+    font:700 11px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--muted);pointer-events:none;
+  }
+  .search-wrap.has-val .search-kbd,.search-wrap input:focus ~ .search-kbd{display:none}
+  .filter-info{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+    margin:-4px 0 10px;padding:8px 10px 8px 12px;border:1px solid #BFDDD4;background:#F2FAF7;border-radius:12px;
+    font-size:12.5px;font-weight:700;color:var(--body);line-height:1.45;
+  }
+  .filter-info b{color:var(--ink);font-weight:800}
+  .filter-info .fi-cnt{color:var(--accent-d);margin-left:4px;font-variant-numeric:tabular-nums}
+  .fi-reset{
+    flex:0 0 auto;min-height:36px;padding:0 12px;border:1px solid #9FD3C6;border-radius:9px;
+    background:#fff;color:var(--accent-d);font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;
+  }
+  .fi-reset:hover{background:var(--accent-t)}
+  @media (max-width:680px){.search-kbd{display:none}}
+  @media (max-width:520px){.fi-reset{min-height:42px}}
+
+  /* ③ 카드 도면·견적 액션 가독성 */
+  .abtn.doc{background:#F3F8FC;border-color:#C5D9E8;color:#17516E;font-weight:800}
+  .abtn.doc:hover{background:#E8F2FA;border-color:#9CC0D8}
+  .abtn.doc:active{background:#DFEDF8}
+  .abtn.keyquote{background:var(--accent-t);border-color:#9FD3C6;color:#135F51;font-weight:800}
+  .abtn.keyquote:hover{background:#DDF0EA;border-color:var(--accent)}
+  .abtn.keyquote:active{background:#D2EBE4}
+
   @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}
   }
@@ -7724,6 +7798,18 @@ function openContractModal(q){
                 ? '<div class="qmore-end">' + filtered.length + '건 모두 표시했습니다</div>' : ''))
       : '<div class="empty">' + (base.length ? "조건에 맞는 요청이 없습니다." : (isNewTab ? "신규 부스 견적 요청이 없습니다." : "이전설치 견적 요청이 없습니다.")) + '</div>';
 
+    /* 2026-12-22 · 검색·상태 필터가 걸려 있을 때만 결과 요약 + 한 번에 초기화 줄을 보여 준다 */
+    var filterParts = [];
+    if (qLower) filterParts.push('검색 <b>“' + esc(state.query.trim()) + '”</b>');
+    if (state.qStatus !== "all") filterParts.push('상태 <b>' + esc(stageLabel(state.qStatus)) + '</b>');
+    var filterHtml = filterParts.length
+      ? '<div class="filter-info" role="status" aria-live="polite">'
+        + '<span class="fi-txt"><span aria-hidden="true">🔎</span> ' + filterParts.join(' · ')
+        + ' <span class="fi-cnt">결과 <b>' + filtered.length + '</b>건 / 전체 ' + base.length + '건</span></span>'
+        + '<button type="button" class="fi-reset" id="q-reset">↺ 검색·필터 초기화</button>'
+        + '</div>'
+      : '';
+
     app.innerHTML = ''
       + (isNewTab ? '<a class="care-hero" href="care-admin.html">'
           + '<span class="ic">🛡️</span>'
@@ -7733,13 +7819,15 @@ function openContractModal(q){
           + '</a>' : '')
       + '<div class="kpi-row" style="--kn:' + kpiDefs.length + '">' + kpis + '</div>'
       + '<div class="toolbar">'
-      + '  <div class="search-wrap">'
-      + '    <input id="q-search" type="search" placeholder="고객명, 연락처, 지역, 메모 검색…" value="' + esc(state.query) + '">'
-      + '    <button type="button" class="search-clear' + (state.query ? ' show' : '') + '" id="q-clear" aria-label="지우기">×</button>'
+      + '  <div class="search-wrap' + (state.query ? ' has-val' : '') + '">'
+      + '    <input id="q-search" type="search" placeholder="고객명, 연락처, 지역, 메모 검색…" aria-label="고객명, 연락처, 지역, 메모 검색" title="검색 ( / )" autocomplete="off" spellcheck="false" enterkeyhint="search" value="' + esc(state.query) + '">'
+      + '    <span class="search-kbd" aria-hidden="true">/</span>'
+      + '    <button type="button" class="search-clear' + (state.query ? ' show' : '') + '" id="q-clear" aria-label="검색어 지우기">×</button>'
       + '  </div>'
       + '  <button type="button" class="calc-open" id="qdoc-new">📄 새 견적서·계약서</button>'
       + '  <button type="button" class="calc-open" id="calc-open">🧮 단가 계산</button>'
       + '</div>'
+      + filterHtml
       + '<div class="grid">' + cardsHtml + '</div>';
 
     bindQuoteEvents();
@@ -8015,14 +8103,14 @@ function openContractModal(q){
       + '  <div class="qacts">'
       + (phoneDigits ? '<a class="abtn solid" href="tel:' + esc(phoneDigits) + '">📞 전화</a>' : '')
       + (phoneDigits ? '<a class="abtn" href="sms:' + esc(phoneDigits) + '">💬 문자</a>' : '')
-      + (isNewTab ? '    <a class="abtn" href="configurator.html?' + simQ + '" target="_blank" rel="noopener">🎨 시뮬레이터</a>' : '')
-      + (isNewTab ? '    <a class="abtn" href="' + esc(blueprintUrlFor(q)) + '" target="_blank" rel="noopener">📐 이 치수로 도면 열기</a>' : '')
-      + (isNewTab ? '    <button type="button" class="abtn" data-qcalc="' + esc(q.id) + '">🧮 단가 계산</button>' : '')
+      + (isNewTab ? '    <a class="abtn doc" href="configurator.html?' + simQ + '" target="_blank" rel="noopener">🎨 시뮬레이터</a>' : '')
+      + (isNewTab ? '    <a class="abtn doc" href="' + esc(blueprintUrlFor(q)) + '" target="_blank" rel="noopener">📐 이 치수로 도면 열기</a>' : '')
+      + (isNewTab ? '    <button type="button" class="abtn doc" data-qcalc="' + esc(q.id) + '">🧮 단가 계산</button>' : '')
       + (isNewTab ? '    <a class="abtn carelink" href="care-admin.html?id=' + encodeURIComponent(q.id) + '&v=20261210a">🛡️ 고객 케어</a>' : '')   /* 고객 케어는 신규설치 전용 — 이전설치 카드에는 두지 않는다(2026-12-10 대표 지시) */
       + '    <button type="button" class="abtn" data-qquote="' + esc(q.id) + '">📝 간단 견적 복사</button>'
       + '    <button type="button" class="abtn" data-qconfirm="' + esc(q.id) + '">📗 예약 확정 복사</button>'
       + (st === "done" ? '    <button type="button" class="abtn" data-qdonenote="' + esc(q.id) + '">🎉 완료 안내 복사</button>' : '')
-      + '    <button type="button" class="abtn" data-qdoc="' + esc(q.id) + '">📄 견적서 · 계약서</button>'
+      + '    <button type="button" class="abtn keyquote" data-qdoc="' + esc(q.id) + '">📄 견적서 · 계약서</button>'
       + '  </div>'
       + '  <div class="qacts">'
       + (st === "done" ? '<button type="button" class="abtn undo" data-qundone="' + esc(q.id) + '">↩️ 완료 취소 (예약확정으로)</button>' : '')
@@ -8120,7 +8208,24 @@ function openContractModal(q){
   }
 
   function renderHubTab(){
+    /* 2026-12-22 · 연습실 다중부스 도면(floorplan-beta) 프리셋 — 1탭으로 ?mode=studio&n=..&lay=.. 진입 */
+    var studioPresets = [["2대 1열", 2, "row"], ["3대 1열", 3, "row"], ["4대 1열", 4, "row"], ["4대 2열", 4, "grid"], ["6대 1열", 6, "row"]];
+    var studioPresetHtml = studioPresets.map(function(p){
+      return '<a class="hp-chip" href="floorplan-beta.html?mode=studio&n=' + p[1] + '&lay=' + p[2] + '" target="_blank" rel="noopener">' + p[0] + '</a>';
+    }).join("");
     app.innerHTML = ''
+      + '<div class="hub-sec-title">연습실 · 다중부스 도면</div>'
+      + '<a class="hub-card hub-studio" href="floorplan-beta.html?mode=studio&n=3&lay=row" target="_blank" rel="noopener">'
+      + '  <div class="hub-ico">🎼</div>'
+      + '  <div class="hub-studio-tx">'
+      + '    <div class="hub-t">연습실 다중배치 도면 <span class="hub-new">NEW</span></div>'
+      + '    <div class="hub-d">연습실·학원·가정집 4대 문의 — 부스 2~6대 1열·2열 배치도, 방 벽·중간 공기층(mm), 사이 알판·세로 몰딩·상하 통몰딩 자재 산출을 한 화면에서</div>'
+      + '  </div>'
+      + '  <span class="hub-go">3대 1열 기본으로 열기 →</span>'
+      + '</a>'
+      + '<div class="hub-presets" aria-label="연습실 다중배치 도면 프리셋">'
+      + '  <span class="hp-lb">프리셋</span>' + studioPresetHtml
+      + '</div>'
       + '<div class="hub-sec-title">제작 · 현장 도구</div>'
       + '<div class="hub-grid">'
       + '  <a class="hub-card" href="blueprint.html" target="_blank" rel="noopener">'
@@ -8193,10 +8298,25 @@ function openContractModal(q){
           if (s2) { s2.focus(); try { s2.setSelectionRange(pos, pos); } catch (e) {} }
         }, 110);
       });
+      /* Esc — 검색어만 바로 비우고 목록을 되돌린다(초점은 검색칸에 유지) */
+      search.addEventListener("keydown", function(e){
+        if ((e.key === "Escape" || e.key === "Esc") && search.value){
+          e.preventDefault(); e.stopPropagation();
+          clearTimeout(searchTimer);
+          state.query = ""; state.qLimit = 20; render();
+          var s3 = document.getElementById("q-search");
+          if (s3) { try { s3.focus({ preventScroll: true }); } catch (err) {} }
+        }
+      });
     }
     if (clearBtn) clearBtn.addEventListener("click", function(){
       clearTimeout(searchTimer);
       state.query = ""; state.qLimit = 20; render();
+    });
+    var resetBtn = document.getElementById("q-reset");
+    if (resetBtn) resetBtn.addEventListener("click", function(){
+      clearTimeout(searchTimer);
+      state.query = ""; state.qStatus = "all"; state.qLimit = 20; render();
     });
 
     /* 카드 상세 펼침/접힘 기억 — 단계를 바꿔 다시 그려도 펼친 카드는 유지 */
@@ -14402,6 +14522,20 @@ function qiPasteApplyRaw(raw, fromOcr){
       }
     });
   })();
+
+  /* 2026-12-22 · 키보드 — 목록 탭에서 "/"를 누르면 검색칸으로 바로 이동 (입력 중·모달 열림 제외) */
+  document.addEventListener("keydown", function(e){
+    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key !== "/" && e.key !== "Slash") return;
+    if (document.documentElement.classList.contains("admin-modal-open")) return;
+    var t = e.target, tag = (t && t.tagName || "").toLowerCase();
+    if (tag === "input" || tag === "textarea" || tag === "select" || (t && t.isContentEditable)) return;
+    var s = document.getElementById("q-search");
+    if (!s) return;
+    e.preventDefault();
+    s.focus();
+    try { s.select(); } catch (err) {}
+  });
 
   state.adminKey = loadSavedKey();
   if (!state.adminKey) renderLogin();
