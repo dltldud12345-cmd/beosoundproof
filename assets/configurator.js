@@ -2215,10 +2215,11 @@ function updateSpecText(){
 }
 
 /* ---- CTA ---- */
-function showToast(msg, ms){
+function showToast(msg, ms, kind){
   const t = $('#toast');
   if (!t) return;
   t.textContent = msg;
+  t.classList.toggle('warn', kind === 'warn');
   t.classList.add('on');
   clearTimeout(showToast._t);
   showToast._t = setTimeout(() => t.classList.remove('on'), ms || 1800);
@@ -8568,7 +8569,7 @@ function applyViewState(){
   }
   if (interior) updateInteriorVisibility();
   if (state.view === 'cut') labCutVisibility();
-  if (lab.group) lab.group.visible = !lab.blocked && labViewShowable();
+  if (lab.group) lab.group.visible = labViewShowable();   /* 설치 불가는 반투명 경고로 보여 줍니다 */
   /* 바깥에서 볼 때(외관·문)는 도어 유리를 더 투명하게 —
      유리 너머로 내부 악기·캐릭터가 비쳐 보이게 합니다 (2026-12-04 처남 피드백) */
   setDoorGlassClear(state.view === 'exterior' || state.view === 'door');
@@ -10326,6 +10327,7 @@ function labDisposeTree(root){
 }
 
 function labClear(){
+  if (lab.inner) labGhostSet(false);       /* 반투명 경고 재질을 원래 재질로 돌려놓고 정리 */
   if (lab.group){ labDisposeTree(lab.group); scene.remove(lab.group); }
   [lab.gauge, lab.guide].forEach(gr => { if (gr){ labDisposeTree(gr); scene.remove(gr); } });
   lab.group = null; lab.inner = null; lab.char = null; lab.anchors = null; lab.heldSax = null;
@@ -10396,22 +10398,32 @@ function labClampPos(pos){
   return { x: cx - c.x, z: cz - c.z, rot };
 }
 
-/* 문 여닫이 — 경첩에서 문짝 폭 반경으로 안쪽 90° 부채꼴 */
-function labDoorFan(){
-  const D = innerDims().d / 1000;
-  const x0 = doorX0Of();
+/* 문 여닫이 — 경첩에서 문짝 폭 반경으로 안쪽 90° 부채꼴.
+   안쪽 문짝은 2짝 도어(플러스·더블)에만 있습니다 — 슈퍼싱글 1짝 문은 3D 에서 바깥으로 110° 열려
+   실내 여닫이 공간이 없습니다 (2026-12-21 #3516: 문짝과 판정 기준을 3D 와 같게). */
+function labHasInnerSwing(){ return dblFace('front'); }
+function labDoorFanFor(Wm, Dm){
+  if (!labHasInnerSwing()) return null;
+  const x0 = state.door === 'left' ? (Wm / 2 - T - 0.02 - DOOR_W)
+    : (state.door === 'right' ? (-Wm / 2 + T + 0.02) : (-DOOR_W / 2));
   const hingeLocal = state.hinge === 'right' ? (x0 + 0.015) : (x0 + DOOR_W - 0.015);
   const hx = -hingeLocal;                       // 정면 벽은 rotY=π → 월드 x 부호 반전
   const cx = -(x0 + DOOR_W / 2);                // 문 개구부 중심
-  return { x: hx, z: D / 2 - 0.02, r: LAB_DOOR_LEAF, sx: Math.sign(cx - hx) || 1 };
+  return { x: hx, z: Dm / 2 - 0.02, r: LAB_DOOR_LEAF, sx: Math.sign(cx - hx) || 1 };
+}
+function labDoorFan(){
+  const inn = innerDims();
+  return labDoorFanFor(inn.w / 1000, inn.d / 1000);
 }
 function labInFan(px, pz, f){
+  if (!f) return false;
   const dx = px - f.x, dz = pz - f.z;
   if (dz > 0.005) return false;
   if (dx * f.sx < -0.005) return false;
   return dx * dx + dz * dz <= f.r * f.r;
 }
 function labRectFanHit(rect, fan){
+  if (!fan) return false;
   const N = 8;
   for (let i = 0; i <= N; i++){
     for (let j = 0; j <= N; j++){
@@ -10448,7 +10460,7 @@ function labSpace(){
   const freeArea = Math.max(0, floorArea - solidArea);
   const freePct = floorArea > 0 ? Math.max(0, Math.min(99, Math.round(freeArea / floorArea * 100))) : 0;
   const fan = labDoorFan();
-  const doorHit = lab.pos ? labRectFanHit(labSolidWorld(), fan) : false;
+  const doorHit = (fan && lab.pos) ? labRectFanHit(labSolidWorld(), fan) : false;
   const pw = labPersonWorld();
   let personGap = 9;
   if (pw){
@@ -10459,15 +10471,17 @@ function labSpace(){
   const clear = labSolidClear();
   const sideClear = Math.min(clear.left, clear.right);
   const minClear = sideClear;
+  const minAny = Math.min(clear.left, clear.right, clear.back, clear.front);
   let status = 'ok';
   if (!fit.fits) status = 'blocked';
   else if (sideClear < LAB_TIGHT_MM / 1000 || personGap < 0.03) status = 'narrow';
+  else if (doorHit || minAny + 1e-4 < LAB_MIN_CLEAR_MM / 1000) status = 'caution';
   else if (fit.roomy) status = 'roomy';
-  /* 문 간섭은 배치 모드이거나 문을 열었을 때만 경고로 띄웁니다 (기본 화면은 깔끔하게) */
+  /* 문짝 충돌·수 mm 벽 여유는 배치 모드가 아니어도 '주의'로 알립니다 — 배지와 경고가 어긋나지 않게 */
   const warn = [];
-  if (doorHit && (lab.edit || state.open)) warn.push('door');
+  if (doorHit) warn.push('door');
   if (personGap < 0.03) warn.push('person');
-  return { status, gap, minGap, minClear, clear, freeArea, freePct, doorHit, personHit: false, personGap, fit, need, warn };
+  return { status, gap, minGap, minClear, minAny, clear, freeArea, freePct, doorHit, personHit: false, personGap, fit, need, warn };
 }
 
 /* ---- 바닥 표시 ---- */
@@ -10534,33 +10548,37 @@ function labDrawGuide(){
   labAddLoop(gr, [[-W/2 + 0.03, -D/2 + 0.03], [W/2 - 0.03, -D/2 + 0.03], [W/2 - 0.03, D/2 - 0.03], [-W/2 + 0.03, D/2 - 0.03]], 0x8C7B68, true, 0.7, 0.015);
 
   const fan = labDoorFan();
-  const seg = 26;
-  const verts = [];
-  const arc = [];
-  for (let i = 0; i <= seg; i++){
-    const t = i / seg * Math.PI / 2;
-    const x = fan.x + fan.sx * fan.r * Math.cos(t);
-    const z = fan.z - fan.r * Math.sin(t);
-    arc.push([x, z]);
-    if (i < seg){
-      verts.push(fan.x, 0.008, fan.z, x, 0.008, z,
-        fan.x + fan.sx * fan.r * Math.cos(t + Math.PI / (2 * seg)), 0.008, fan.z - fan.r * Math.sin(t + Math.PI / (2 * seg)));
+  if (fan){
+    const seg = 26;
+    const verts = [];
+    const arc = [];
+    for (let i = 0; i <= seg; i++){
+      const t = i / seg * Math.PI / 2;
+      const x = fan.x + fan.sx * fan.r * Math.cos(t);
+      const z = fan.z - fan.r * Math.sin(t);
+      arc.push([x, z]);
+      if (i < seg){
+        verts.push(fan.x, 0.008, fan.z, x, 0.008, z,
+          fan.x + fan.sx * fan.r * Math.cos(t + Math.PI / (2 * seg)), 0.008, fan.z - fan.r * Math.sin(t + Math.PI / (2 * seg)));
+      }
     }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+    const fanMesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
+      color: 0xB08C46, transparent: true, opacity: 0.20, side: THREE.DoubleSide, depthWrite: false
+    }));
+    fanMesh.renderOrder = 2;
+    gr.add(fanMesh);
+    lab.fanMesh = fanMesh;
+    lab.fanArc = labAddLoop(gr, arc, 0xB08C46, false, 0.95, 0.016);
+    const hinge = new THREE.Mesh(new THREE.CircleGeometry(0.028, 14), new THREE.MeshBasicMaterial({ color: 0xB08C46 }));
+    hinge.rotation.x = -Math.PI / 2;
+    hinge.position.set(fan.x, 0.018, fan.z);
+    gr.add(hinge);
+    lab.fanHinge = hinge;
+  } else {
+    lab.fanMesh = null; lab.fanArc = null; lab.fanHinge = null;
   }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
-  const fanMesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
-    color: 0xB08C46, transparent: true, opacity: 0.20, side: THREE.DoubleSide, depthWrite: false
-  }));
-  fanMesh.renderOrder = 2;
-  gr.add(fanMesh);
-  lab.fanMesh = fanMesh;
-  lab.fanArc = labAddLoop(gr, arc, 0xB08C46, false, 0.95, 0.016);
-  const hinge = new THREE.Mesh(new THREE.CircleGeometry(0.028, 14), new THREE.MeshBasicMaterial({ color: 0xB08C46 }));
-  hinge.rotation.x = -Math.PI / 2;
-  hinge.position.set(fan.x, 0.018, fan.z);
-  gr.add(hinge);
-  lab.fanHinge = hinge;
   gr.visible = !!lab.edit;
 }
 
@@ -10601,13 +10619,36 @@ function labViewShowable(){
   return state.view === 'cut' || state.view === 'interior' || state.view === 'top'
       || state.view === 'exterior' || state.view === 'door';
 }
+/* 설치 불가(blocked) — 3D 에서 악기를 통째로 숨기지 않고 붉은 반투명으로 남겨
+   왜 안 들어가는지(벽을 뚫는 부분)를 눈으로 보게 합니다 (2026-12-21 #3516). */
+let labGhostMats = null;
+function labGhostSet(on){
+  if (!lab.inner) return;
+  if (!labGhostMats){
+    const fill = new THREE.MeshBasicMaterial({ color: 0xA63D4E, transparent: true, opacity: 0.34, depthWrite: false });
+    fill.userData._keep = true;
+    labGhostMats = { fill };
+  }
+  lab.inner.traverse(o => {
+    if (!o.isMesh) return;
+    if (on){
+      if (!o.userData._ghostOrig) o.userData._ghostOrig = o.material;
+      o.material = labGhostMats.fill;
+    } else if (o.userData._ghostOrig){
+      o.material = o.userData._ghostOrig;
+      delete o.userData._ghostOrig;
+    }
+  });
+}
 function labApplyBlocked(){
   const blocked = !!(lab.space && lab.space.status === 'blocked');
   const changed = blocked !== lab.blocked;
   lab.blocked = blocked;
   if (lab.group){
-    lab.group.visible = !blocked && labViewShowable();
+    lab.group.visible = labViewShowable();     /* 설치 불가여도 반투명 경고로 보여 줍니다 */
   }
+  labGhostSet(blocked);
+  if (lab.char) lab.char.visible = !blocked;
   if (blocked){
     if (lab.gauge) lab.gauge.visible = false;
     if (lab.floor) lab.floor.visible = false;
@@ -10665,7 +10706,7 @@ function labSetEdit(on){
     return;
   }
   if (on && lab.blocked){
-    showToast('지금 규격에는 이 악기가 들어가지 않습니다 · 추천 외경으로 키운 뒤 배치하세요');
+    showToast(`지금 규격에는 이 악기가 들어가지 않습니다 · 추천 외경 ${labRecText()}으로 키운 뒤 배치하세요`, 3600, 'warn');
     const sec = document.querySelector('[data-xsec="space"]');
     if (sec){ xsecSet(sec, true); }
     return;
@@ -10862,11 +10903,13 @@ function labBuild(){
   lab.char = ch;
   lab.mic = null;
 
-  /* 배치 위치 — 악기를 바꾸면 원래 자리, 옵션만 바꾸면 쓰던 자리 유지 */
+  /* 배치 위치 — 악기를 바꾸면 원래 자리, 옵션만 바꾸면 쓰던 자리 유지.
+     기본 자리는 뒤벽에서 LAB_HOME_STANDOFF(50mm) 띄웁니다 — '뒤 4mm' 밀착 표기와 수 mm 여유를 없앱니다. */
   const sameInst = prevInst === id;
-  let pos = sameInst && prevPos ? prevPos : { x: 0, z: lab.pivot.z, rot: 0 };
+  const homePos = { x: 0, z: lab.pivot.z + LAB_HOME_STANDOFF, rot: 0 };
+  let pos = sameInst && prevPos ? prevPos : homePos;
   lab.pos = labClampPos(pos);
-  lab.home = labClampPos({ x: 0, z: lab.pivot.z, rot: 0 });
+  lab.home = labClampPos(homePos);
   lab._inst = id;
 
   /* 바닥 표시(리그) · 문 안내(씬) · 키 자(씬) */
@@ -10996,15 +11039,133 @@ function labKeepOuter(base){
 function labGrows(target){
   return target.w > state.w || target.d > state.d;
 }
-/* 추천 외경 — 장비가 벽에서 150mm 이상 떨어지고 의자·연주 여유(필요 공간)까지 남는 규격 */
+/* ---- 놓을 수 있는 규격·자리 탐색 (2026-12-21 #3516) ----------------------------
+   · 최소 실속 규격·추천 외경은 "놓을 수 있는 자리가 있는 규격"만 고릅니다:
+     벽 여유 ≥ LAB_MIN_CLEAR_MM(50mm) · 좌우 여유 ≥ LAB_TIGHT_MM(150mm) · 안쪽 문짝 충돌 없음.
+   · 판정·후보 계산은 회전 0° 기준이며, 결과 자리는 labSettlePlace 가 실제 배치에 적용합니다. */
+function labPlaceSig(){
+  const sz = labSizeOf(lab.inst);
+  return [lab.inst || '', sz ? (sz.w + 'x' + sz.d) : '', state.model, state.door, state.hinge, labHasInnerSwing() ? 1 : 0].join('|');
+}
+/* 후보 외경에서 악기를 놓을 수 있는 가장 여유 있는 자리 — 없으면 null */
+function labBestPlaceAt(wOuter, dOuter){
+  const sig = 'P|' + wOuter + 'x' + dOuter + '|' + labPlaceSig();
+  const memo = lab._memo || (lab._memo = {});
+  if (Object.prototype.hasOwnProperty.call(memo, sig)) return memo[sig];
+  if (Object.keys(memo).length > 800){ for (const k in memo) delete memo[k]; }
+  const inner = innerFor(wOuter, dOuter);
+  const Wi = inner.w / 1000, Di = inner.d / 1000;
+  const o = labLocalOcc(), sl = labLocalSolid();
+  const halfX = Wi / 2 - LAB_PAD - o.w / 2;
+  const halfZ = Di / 2 - LAB_PAD - o.d / 2;
+  let best = null;
+  if (halfX >= 0 && halfZ >= 0){
+    const xlo = -halfX - o.x, xhi = halfX - o.x;
+    const zlo = -halfZ - o.z, zhi = halfZ - o.z;
+    const fan = labDoorFanFor(Wi, Di);
+    const minC = LAB_MIN_CLEAR_MM / 1000;
+    const sideC = LAB_TIGHT_MM / 1000;
+    const N = 12;
+    for (let i = 0; i <= N; i++){
+      const px = xlo + (xhi - xlo) * i / N;
+      for (let j = 0; j <= N; j++){
+        const pz = zlo + (zhi - zlo) * j / N;
+        const sx = px + sl.x, sz = pz + sl.z;
+        const cl = {
+          left: (sx - sl.w / 2) + Wi / 2,
+          right: Wi / 2 - (sx + sl.w / 2),
+          back: (sz - sl.d / 2) + Di / 2,
+          front: Di / 2 - (sz + sl.d / 2)
+        };
+        const minc = Math.min(cl.left, cl.right, cl.back, cl.front);
+        if (minc + 1e-4 < minC) continue;
+        if (Math.min(cl.left, cl.right) + 1e-4 < sideC) continue;
+        if (fan && labRectFanHit({ x: sx, z: sz, w: sl.w, d: sl.d, rot: 0 }, fan)) continue;
+        const sideMin = Math.min(cl.left, cl.right);
+        /* 1순위 벽 여유 최소값, 같으면 좌우가 더 고른(가운데에 가까운) 자리 */
+        if (!best || minc > best.score + 1e-9
+            || (Math.abs(minc - best.score) <= 1e-9 && sideMin > best.side + 1e-9)){
+          best = { x: px, z: pz, rot: 0, score: minc, side: sideMin };
+        }
+      }
+    }
+  }
+  memo[sig] = best;
+  return best;
+}
+/* minW×minD 이상(100mm 단위)에서 가장 저렴한 "놓을 수 있는" 외경 */
+function labSearchOuter(minW, minD){
+  const m = modelMin();
+  const bw = Math.max(m.w, Math.ceil((minW || m.w) / 100) * 100);
+  const bd = Math.max(m.d, Math.ceil((minD || m.d) / 100) * 100);
+  const list = [];
+  for (let w = bw; w <= MAX_DIM; w += 100)
+    for (let d = bd; d <= MAX_DIM; d += 100)
+      list.push({ w, d, price: estimateTotalAt(w, d) });
+  list.sort((a, b) => (a.price - b.price) || (a.w * a.d - b.w * b.d));
+  for (let i = 0; i < list.length; i++){
+    const c = list[i];
+    if (labBestPlaceAt(c.w, c.d)) return { w: c.w, d: c.d };
+  }
+  return null;
+}
+function labEnsurePlaceable(outer){
+  const sig = 'E|' + outer.w + 'x' + outer.d + '|' + labPlaceSig();
+  const memo = lab._memo || (lab._memo = {});
+  if (Object.prototype.hasOwnProperty.call(memo, sig)) return memo[sig];
+  let out = outer;
+  if (!labBestPlaceAt(outer.w, outer.d)){
+    const r = labSearchOuter(outer.w, outer.d);
+    if (r) out = r;
+  }
+  memo[sig] = out;
+  return out;
+}
+function labRecText(){
+  const r = labRecOuter();
+  return `${fmt(r.w)} × ${fmt(r.d)}`;
+}
+/* 규격 이징·정밀 조립이 끝난 뒤에 한 번 — 목표 규격에 도달했고 규격 조작이 멈추면 실행 */
+function labAfterSize(tgtW, tgtD, fn){
+  const t0 = performance.now();
+  const tick = () => {
+    if (state.w === tgtW && state.d === tgtD && !sizeEaseRaf && !sizeLive){
+      syncUI(); rebuild();          /* 이징 마지막 프레임이 정밀 조립을 건너뛴 경우까지 규격·3D·금액을 목표값으로 */
+      fn(); return;
+    }
+    if (performance.now() - t0 > 3000){ fn(); return; }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+/* 규격을 바꾼 뒤 악기를 가장 여유 있는 자리로 — 규격·자리를 함께 적용해 '적정'을 보장 */
+function labSettlePlace(wOuter, dOuter){
+  if (!lab.on || !lab.pos) return false;
+  const best = labBestPlaceAt(wOuter, dOuter);
+  if (!best) return false;
+  const cur = lab.pos;
+  if (Math.abs(cur.x - best.x) < 0.005 && Math.abs(cur.z - best.z) < 0.005 && Math.abs(cur.rot) < 1e-4) return false;
+  lab.pos = labClampPos({ x: best.x, z: best.z, rot: 0 });
+  labApplyPlace();
+  labMeasure();
+  labGuidelineVisibility();
+  return true;
+}
+/* 추천 외경 — 장비가 벽에서 150mm 이상 떨어지고 의자·연주 여유(필요 공간)까지 남고,
+   안쪽 문이 있는 등급이면 문짝 여유까지 두는 자리가 있는 규격 */
 function labRecOuter(){
+  const sig = 'R|' + labPlaceSig() + '|' + state.w + 'x' + state.d;
+  const memo = lab._memo || (lab._memo = {});
+  if (Object.prototype.hasOwnProperty.call(memo, sig)) return memo[sig];
   const p = labPreset();
   const needInner = {
     w: Math.max(p.need.w + 80, p.solid.w + LAB_TIGHT_MM * 2),
     d: Math.max(p.need.d + 80, p.solid.d + LAB_TIGHT_MM * 2)
   };
-  /* 지금보다 작게 키우는 일은 없게 */
-  return labKeepOuter(labOuterFor(needInner));
+  /* 지금보다 작게 키우는 일은 없게 — 놓을 수 있는 규격만 */
+  const out = labEnsurePlaceable(labKeepOuter(labOuterFor(needInner)));
+  memo[sig] = out;
+  return out;
 }
 
 /* ============================ 천장 원장(2,400mm) 추천 가드 ============================
@@ -11014,7 +11175,7 @@ function labRecOuter(){
    · 같은 장비를 담으면서 원장 한 장 안에 들어오는 '가성비 안(짧은 변 2,400)'을 함께 계산해
      두 안의 예상 금액·차액·장비 판정을 나란히 보여 준다
    · 할증 요율·계산식은 ps-pricing.js 그대로 — 여기서는 보여 주는 문구와 배치만 다룬다. */
-const LAB_PLAN_LABEL = { roomy:'여유', ok:'적정', tight:'빠듯', blocked:'불가' };
+const LAB_PLAN_LABEL = { roomy:'여유', ok:'적정', caution:'주의', tight:'빠듯', blocked:'불가' };
 
 /* 어떤 외경에서 장비가 들어가는지 — 지금 배치와 무관하게 내경만으로 판정합니다.
    (여유: 의자·연주 여유까지 / 적정: 실면적·필요 공간 가능 / 빠듯: 벽 여유 150mm 미만 / 불가) */
@@ -11029,11 +11190,12 @@ function labStatusFor(outer){
   const n0 = labAabbFor(rectNeed, 0), n90 = labAabbFor(rectNeed, Math.PI / 2);
   const needFits = (inner.w >= n0.hw * 2000 - 0.5 && inner.d >= n0.hd * 2000 - 0.5)
     || (inner.w >= n90.hw * 2000 - 0.5 && inner.d >= n90.hd * 2000 - 0.5);
-  if (inner.w >= p.ideal.w && inner.d >= p.ideal.d) return 'roomy';
   /* 벽 여유 — 실면적이 가장 적게 차지하는 회전 기준 */
   const a = (a0.hw * a0.hd <= a90.hw * a90.hd) ? a0 : a90;
   const sideClear = Math.min(inner.w - a.hw * 2000, inner.d - a.hd * 2000) / 2;
   if (!needFits || sideClear < LAB_TIGHT_MM) return 'tight';
+  if (!labBestPlaceAt(outer.w, outer.d)) return 'caution';
+  if (inner.w >= p.ideal.w && inner.d >= p.ideal.d) return 'roomy';
   return 'ok';
 }
 
@@ -11053,29 +11215,33 @@ function labValueOuter(outer){
      · 등급 최소 규격(슬라이더 하한) 아래로는 내려가지 않음
      · 짧은 변이 원장 2,400mm 를 넘으면 장비가 그 안에 들어가는 경우에만 2,400mm 로 줄임 */
 function labCompactOuter(){
-  const p = labPreset();
-  const base = labOuterFor({ w: p.need.w, d: p.need.d });
-  let o = fitDims(base.w, base.d);
-  if (Math.min(o.w, o.d) > PSP.SPLIT_LIMIT){
-    const v = labValueOuter(o);
-    const st = labStatusFor(v);
-    if (st === 'roomy' || st === 'ok') o = fitDims(v.w, v.d);
+  const sig = 'C|' + labPlaceSig();
+  const memo = lab._memo || (lab._memo = {});
+  if (Object.prototype.hasOwnProperty.call(memo, sig)) return memo[sig];
+  const m = modelMin();
+  /* 최소 가격이면서 실제로 '적정'으로 놓을 수 있는(벽 여유 50mm · 좌우 150mm · 문짝 여유) 규격.
+     천장 원장(2,400mm) 할증은 가격에 반영돼 있어 저렴한 안이 먼저 고려됩니다. */
+  let out = labSearchOuter(m.w, m.d);
+  if (!out){
+    const p = labPreset();
+    out = fitDims(labOuterFor({ w: p.need.w, d: p.need.d }));
   }
-  return o;
+  memo[sig] = out;
+  return out;
 }
 /* 고객 실측 치수 기준으로 최소 실속 규격에 바로 맞춥니다 — 3D·금액·판정이 함께 갱신 */
 function labApplyCompact(){
   if (!lab.on) return;
   const tgt = labCompactOuter();
   const done = () => {
+    labSettlePlace(tgt.w, tgt.d);
     labUpdateCard();
     showToast('실측 치수 기준 최소 여유 규격입니다 · 계약 전 줄자로 한 번 더 확인해 주세요', 4200);
   };
   if (tgt.w === state.w && tgt.d === state.d){ done(); return; }
   /* 추천 규격으로 크게 벌어지는 버튼 — 짧은 이징으로 스르륵 (2026-12-16) */
-  const big = Math.max(Math.abs(tgt.w - state.w), Math.abs(tgt.d - state.d)) >= 200;
   if (!easeSizeTo(tgt.w, tgt.d, 220)){ state.w = tgt.w; state.d = tgt.d; syncUI(); rebuild(); }
-  setTimeout(done, big ? 300 : 90);
+  labAfterSize(tgt.w, tgt.d, done);
 }
 
 /* 추천 가드 — 두 안(가성비·넉넉)의 규격·판정·예상 금액·차액과 기본 추천을 돌려줍니다.
@@ -11133,12 +11299,16 @@ function josa(word, withBatchim, noBatchim){
   return (code - 0xAC00) % 28 ? withBatchim : noBatchim;
 }
 
-const LAB_STATUS_LABEL = { roomy: '여유', ok: '적정', narrow: '딱 맞음(좁음)', tight: '좁음', blocked: '설치 불가 (공간 부족)' };
+const LAB_STATUS_LABEL = { roomy: '여유', ok: '적정', caution: '주의', narrow: '딱 맞음(좁음)', tight: '좁음', blocked: '설치 불가 (공간 부족)' };
 /* 접이식 섹션 머리·HUD 처럼 좁은 자리에 쓰는 짧은 표기 */
-const LAB_STATUS_SHORT = { roomy: '여유', ok: '적정', narrow: '딱 맞음', tight: '좁음', blocked: '설치 불가' };
-const LAB_STATUS_HEX = { roomy: 0x2E9C86, ok: 0xC2A15A, narrow: 0xC2762E, tight: 0xA63D4E, blocked: 0x7E1F2B };
+const LAB_STATUS_SHORT = { roomy: '여유', ok: '적정', caution: '주의', narrow: '딱 맞음', tight: '좁음', blocked: '설치 불가' };
+const LAB_STATUS_HEX = { roomy: 0x2E9C86, ok: 0xC2A15A, caution: 0xBF6F2E, narrow: 0xC2762E, tight: 0xA63D4E, blocked: 0x7E1F2B };
 /* 이보다 벽에 가까우면 '딱 맞음(좁음)' — 2026-12-04 대표님 지시 150mm */
 const LAB_TIGHT_MM = 150;
+/* 벽 여유가 이보다 좁으면(수 mm 수준) '적정' 대신 '주의' — 2026-12-21 #3516 */
+const LAB_MIN_CLEAR_MM = 50;
+/* 기본 배치 — 뒤벽에서 50mm 띄워 밀착(4mm) 표기·수 mm 여유를 없앱니다 */
+const LAB_HOME_STANDOFF = 0.05;
 
 /* 바닥 필요 공간 표시 + 키 표시선 */
 /* 키 자 — 부스 왼쪽 벽에 세로 눈금 + 머리 높이 수평 점선 (사람을 가리지 않게) */
@@ -11839,13 +12009,13 @@ function labUpdateCard(){
   const p = labPreset();
   const size = p.size || null;
   const idealBase = labOuterFor(fit.ideal);
-  const idealOuter = labKeepOuter(idealBase);
+  const idealOuter = labEnsurePlaceable(labKeepOuter(idealBase));
   const idealInner = innerFor(idealOuter.w, idealOuter.d);
   const idealGrow = labGrows(idealOuter);
   const rec = labRecOuter();
   const recGrow = labGrows(rec);
   /* 넓히자고 권하는 안이 천장 원장(2,400mm) 구간을 넘으면 가성비 안을 함께 계산합니다 */
-  const cand = (sp.status === 'blocked' || sp.status === 'narrow') ? rec
+  const cand = (sp.status === 'blocked' || sp.status === 'narrow' || sp.status === 'caution') ? rec
     : (sp.status === 'ok' && idealGrow ? idealOuter : null);
   const guard = (cand && labGrows(cand)) ? labSplitGuard(cand) : null;
   const guardValue = !!(guard && guard.pick === 'value');
@@ -11869,8 +12039,10 @@ function labUpdateCard(){
       : (guardValue
           ? `들어가지만 ${clearTxt} 더 넓히면 문 여닫이·의자 공간이 남습니다. 다만 천장 원장을 넘는 규격이라 아래처럼 두 안으로 나뉩니다.`
           : `들어가지만 ${clearTxt} 문 여닫이·의자 공간까지 두려면 외경 ${fmt(target.w)} × ${fmt(target.d)}을 권합니다.`);
-  } else if (sp.doorHit && (lab.edit || state.open)){
-    msg = `문 여닫이 90° 반경과 겹칩니다. 문 쪽에서 조금 안쪽으로 옮겨 주세요.`;
+  } else if (sp.status === 'caution'){
+    msg = sp.doorHit
+      ? `문 여닫이 90° 반경과 겹칩니다. 문 쪽에서 조금 안쪽으로 옮기거나 규격을 넓혀 주세요.`
+      : `벽 여유가 ${Math.max(0, Math.round(sp.minAny * 1000))}mm뿐입니다 — 문 여닫이·의자 공간이 빠듯합니다. 가운데 쪽으로 옮기거나 규격을 조금 넓혀 주세요.`;
   } else if (sp.personGap < 0.03){
     msg = `사람이 벽에 닿습니다. 가운데 쪽으로 조금 옮겨 주세요.`;
   } else if (sp.status === 'ok'){
@@ -11893,7 +12065,7 @@ function labUpdateCard(){
     const diff = upDiff(w, d);
     return diff ? `${fmt(w)} × ${fmt(d)} · <em>${diff}</em> →` : `${fmt(w)} × ${fmt(d)} →`;
   };
-  const recBtn = guard ? '' : ((sp.status === 'blocked' || sp.status === 'narrow')
+  const recBtn = guard ? '' : ((sp.status === 'blocked' || sp.status === 'narrow' || sp.status === 'caution')
     ? (recGrow ? `<button type="button" class="lab-rec" data-lab-rec="1">추천 외경으로 키우고 배치하기 <span aria-hidden="true">${upText(rec.w, rec.d)}</span></button>` : '')
     : ((sp.status === 'ok' && idealGrow)
         ? `<button type="button" class="lab-rec ghost" data-lab-rec="ideal">여유 있게: 외경 ${fmt(idealOuter.w)} × ${fmt(idealOuter.d)}으로 키우기 <span aria-hidden="true">${upDiff(idealOuter.w, idealOuter.d) ? `<em>${upDiff(idealOuter.w, idealOuter.d)}</em> →` : ''}</span></button>`
@@ -12059,7 +12231,8 @@ function labSetInst(id){
   labSyncMotionButtons();
   labScrollIfTight();
   flashOption('character');
-  showToast(`${labPreset().name} 배치로 바꿨습니다`);
+  if (lab.space && lab.space.status === 'blocked') showToast(`${labPreset().name} 설치 불가 · 추천 외경 ${labRecText()}`, 3600, 'warn');
+  else showToast(`${labPreset().name} 배치로 바꿨습니다`);
 }
 function labSetMotion(m){
   lab.motion = m;
@@ -12090,7 +12263,7 @@ function labApplyRecommend(mode){
   /* 여유(ideal)·적정 상태는 'ideal' 목표, 설치 불가·딱 맞음은 최소 필요 규격을 목표로 합니다.
      둘 다 지금 규격보다 작아지지 않게 잡고(부족한 축만 키움), 이미 넉넉하면 아무것도 바꾸지 않습니다. */
   const rec = (mode === 'ideal')
-    ? labKeepOuter(labOuterFor(fit.ideal))
+    ? labEnsurePlaceable(labKeepOuter(labOuterFor(fit.ideal)))
     : labRecOuter();
   if (!labGrows(rec)){
     labUpdateCard();
@@ -12100,10 +12273,11 @@ function labApplyRecommend(mode){
   /* 등급(차음 성능)은 그대로 두고 규격만 키웁니다 — 등급과 규격은 독립(2026-12-03 확정) */
   const fitRec = fitDims(rec.w, rec.d);
   if (!easeSizeTo(fitRec.w, fitRec.d, 220)){ state.w = fitRec.w; state.d = fitRec.d; syncUI(); rebuild(); }
-  setTimeout(() => {
+  labAfterSize(fitRec.w, fitRec.d, () => {
+    labSettlePlace(state.w, state.d);
     labUpdateCard();
     showToast(`규격을 ${fmt(state.w)} × ${fmt(state.d)}으로 키웠습니다`);
-  }, 300);
+  });
 }
 
 /* [두 안 중 하나로 적용] — 카드의 규격을 그대로 넣고 규격·금액·3D를 갱신합니다.
@@ -12116,10 +12290,11 @@ function labApplyPlan(pair){
   const fit = fitDims(w, d);
   if (fit.w === state.w && fit.d === state.d){ labUpdateCard(); return; }
   if (!easeSizeTo(fit.w, fit.d, 220)){ state.w = fit.w; state.d = fit.d; syncUI(); rebuild(); }
-  setTimeout(() => {
+  labAfterSize(fit.w, fit.d, () => {
+    labSettlePlace(state.w, state.d);
     labUpdateCard();
     showToast(`외경 ${fmt(state.w)} × ${fmt(state.d)}으로 적용했습니다`);
-  }, 300);
+  });
 }
 
 /* [짧은 변 2,400mm로 맞추기] — 분할 안내 줄의 버튼. 짧은 축만 내립니다. */
@@ -12289,11 +12464,16 @@ function labEnter(id){
   labBuild();
   labSyncMotionButtons();
   labUpdateCard();
+  const pName = labPreset().name;
+  const blockedNow = !!(lab.space && lab.space.status === 'blocked');
   if (state.view !== 'cut' && state.view !== 'interior'){
     setView('cut', true);
-    showToast(`${labPreset().name}를 3D 부스에 배치했습니다`);
+    if (blockedNow) showToast(`${pName} 설치 불가 · 추천 외경 ${labRecText()}`, 3600, 'warn');
+    else showToast(`${pName}를 3D 부스에 배치했습니다`);
+  } else if (blockedNow){
+    showToast(`${pName} 설치 불가 · 추천 외경 ${labRecText()}`, 3600, 'warn');
   } else {
-    showToast(`${labPreset().name} 배치로 바꿨습니다`);
+    showToast(`${pName} 배치로 바꿨습니다`);
   }
 }
 function labSetCharOn(on){
