@@ -2794,14 +2794,24 @@
   /* ---- 지역명 검색 → 운송 5구간 자동 선택 -------------------------------
      시·군·구를 치면 해당 구간 라디오를 골라 change를 띄우고(위 폼 핸들러가 render까지 처리),
      바로 아래에 한 줄로 "구미 → 원거리(220~300km · +400,000원)"을 보여 준다.
-     고성·광주처럼 이름이 겹치으면 임의로 고르지 않고 도·시 이름을 함께 적으라고 안내만 한다. */
+     고성·광주처럼 이름이 겹치면 임의로 고르지 않고 도·시 이름을 함께 적으라고 안내만 한다.
+     [2026-12-21] 세 곳(운송 구간 라디오·하단 칩 · 지역명 검색 안내 · 상세 지역)이
+     항상 같은 지역·구간을 가리키도록 한 상태로 묶어 동기화한다.
+     · 검색이 라디오를 바꿀 때만 autoPick으로 표시하고, 사용자가 라디오·하단 칩을 직접 바꾸면
+       검색칸·안내 문구를 비우고 검색이 자동으로 채운 상세 지역도 함께 비운다.
+     · 상세 지역을 직접 고치면 autoArea를 풀고 검색칸·안내를 초기화하며, 비우면 검색칸도 비운다.
+     · 직접 입력한 상세 지역이 고른 구간과 다르면 안내 문구로 알려 준다(값은 덮어쓰지 않는다). */
   (function () {
     var B = window.BEO_REGIONS;
     var q = document.getElementById("region-q");
     var msgEl = document.getElementById("region-q-msg");
     var listEl = document.getElementById("region-list");
+    var areaEl = document.getElementById("area");
+    var qform = document.getElementById("q-form");
     if (!B || !q) return;
     var BASE = msgEl ? msgEl.textContent : "";
+    var autoPick = false;   /* 검색이 라디오를 바꾸는 중 — 사용자 직접 변경과 구분 */
+    var autoArea = false;   /* 상세 지역 값이 검색으로 채워졌는지 */
     if (listEl) {
       listEl.innerHTML = B.datalist().map(function (x) {
         return '<option value="' + String(x.n).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;") + '"></option>';
@@ -2817,24 +2827,72 @@
       if (!hit) return;
       if (!hit.checked) {
         hit.checked = true;
-        hit.dispatchEvent(new Event("change", { bubbles: true }));
+        autoPick = true;
+        try { hit.dispatchEvent(new Event("change", { bubbles: true })); }
+        finally { autoPick = false; }
       } else {
         paintRegionChips();
       }
     }
+    function areaKey() {
+      if (!areaEl) return "";
+      var av = String(areaEl.value || "").trim();
+      if (!av) return "";
+      var ar = B.find(av);
+      return ar && ar.k ? ar.k : "";
+    }
+    function conflictNote() {
+      var ak = areaKey();
+      var cur = checked("region");
+      if (!ak || !cur) return "";
+      var want = B.shipOf(ak).l;
+      return want !== cur ? "상세 지역은 " + want + " 구간입니다 — 위에서 ‘" + want + "’ 구간을 골라 주세요." : "";
+    }
     function run() {
       var s = String(q.value || "").trim();
-      if (!s) { say(BASE); return; }
+      if (!s) {
+        if (areaEl && autoArea) { areaEl.value = ""; autoArea = false; }
+        say(BASE);
+        return;
+      }
       var r = B.find(s);
       if (r.k) {
         pick(B.shipOf(r.k).l);
-        say(B.line(r.k, s), "on");
-        /* 상세 지역이 비어 있으면 친 지역명을 그대로 넣어 둔다(동·구는 나중에 보탬) */
-        var areaEl = document.getElementById("area");
-        if (areaEl && !areaEl.value.trim()) areaEl.value = s;
+        /* 상세 지역이 비어 있거나 검색으로 채워진 값이면 새 지역명으로 맞춘다.
+           사용자가 직접 타이핑한 값은 덮어쓰지 않는다. */
+        if (areaEl && (!areaEl.value.trim() || autoArea)) {
+          areaEl.value = s;
+          autoArea = true;
+        }
+        var note = conflictNote();
+        if (note) say(B.line(r.k, s) + " · " + note, "warn");
+        else say(B.line(r.k, s), "on");
       } else {
         say(r.msg || "지역을 찾지 못했습니다 — 시·군 이름으로 적어 주세요.", "warn");
       }
+    }
+    /* 사용자가 라디오·하단 칩으로 구간을 직접 바꾸면 검색칸·안내를 비우고,
+       검색이 자동으로 채운 상세 지역도 함께 비운다(직접 입력한 값은 그대로 둔다). */
+    if (qform) {
+      qform.addEventListener("change", function (e) {
+        if (!e.target || e.target.name !== "region" || !e.target.checked || autoPick) return;
+        if (q.value) q.value = "";
+        if (areaEl && autoArea) { areaEl.value = ""; autoArea = false; }
+        var note = conflictNote();
+        if (note) say(note, "warn");
+        else say(BASE);
+      });
+    }
+    /* 상세 지역을 직접 고치면 검색칸·안내를 초기화하고, 구간과 다르면 안내만 한다. */
+    if (areaEl) {
+      areaEl.addEventListener("input", function () {
+        autoArea = false;
+        if (q.value) q.value = "";
+        if (!String(areaEl.value || "").trim()) { say(BASE); return; }
+        var note = conflictNote();
+        if (note) say(note, "warn");
+        else say(BASE);
+      });
     }
     q.addEventListener("input", run);
     q.addEventListener("change", run);   /* datalist 에서 고른 때 */
