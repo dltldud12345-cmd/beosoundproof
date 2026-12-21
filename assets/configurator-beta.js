@@ -1395,6 +1395,7 @@ function buildPanel(){
       <p class="sl-hint">슬라이더와 오른쪽 숫자 입력 모두 <b>5cm(50mm)</b> 단위로 움직입니다. <b>−/+</b> 버튼은 10cm씩 — 최대 <b>4,000 × 4,000mm</b>.</p>
       <p class="split-alert" id="splitAlert" hidden></p>
       <p class="note lab-inner-note" id="innerNote"></p>
+      <div class="inner-fit-bar" id="innerFitBar" hidden></div>
       <p class="note" id="sizeNote"></p>
       <p class="note" id="splitNote"></p>
     </section>
@@ -12594,6 +12595,7 @@ function roomRenderCard(){
     desc = `좌우 합 <b>${fmt(ev.gapW)}mm</b> · 앞뒤 합 <b>${fmt(ev.gapD)}mm</b> 여유가 남아 문 열림까지 무리 없어요.`;
   }
   box.innerHTML = `<div class="lab-room-top"><span class="lab-badge ${badgeCls}">${badgeTxt}</span><b>방 ${fmt(ev.rw)}×${fmt(ev.rd)} vs 부스 ${fmt(ev.out.w)}×${fmt(ev.out.d)}</b></div><p>${desc}</p>`;
+  syncInnerFitBar();
 }
 
 function roomToggle(on){
@@ -12605,6 +12607,7 @@ function roomToggle(on){
     const ev = roomCheckEval();
     showToast(ev.status === 'ok' ? '내 방 경계선을 바닥에 표시했습니다' : (ev.status === 'tight' ? '방 여유가 빠듯합니다 — 바닥 경계선을 확인하세요' : '부스가 방 크기보다 큽니다'));
   } else {
+    syncInnerFitBar();
     invalidate(2);
   }
 }
@@ -12735,6 +12738,7 @@ function labUpdateCard(){
     const smLab = $('#smLab');
     if (smLab){ smLab.hidden = true; smLab.innerHTML = ''; }
     labRenderGrade();
+    syncInnerFitBar();
     return;
   }
   const sp = labSpace();
@@ -12841,6 +12845,38 @@ function labUpdateCard(){
   lab.lastStatus = sp.status;
   labApplyBlocked();
   labRenderGrade();
+  syncInnerFitBar();
+}
+
+/* 01 규격 내경 안내 바로 아래 — 현재 악기 배치 + 내 방 크기 판정을 실시간 배지로 보여 주고,
+   누르면 03 내 공간 체험의 해당 카드로 바로 이동합니다 (2026-12-21 14회차) */
+function syncInnerFitBar(){
+  const bar = $('#innerFitBar');
+  if (!bar) return;
+  const chips = [];
+  if (lab.on && lab.inst && lab.space){
+    const p = labPreset();
+    const st = lab.space.status;
+    const stTxt = LAB_STATUS_SHORT[st] || LAB_STATUS_LABEL[st] || '';
+    chips.push(`<button type="button" class="ifb-chip" data-jump-space="fit" title="내 공간 체험 · 악기 판정으로 이동">
+      <span class="ifb-k">배치 악기</span><b>${p.name}</b><span class="lab-badge ${st}">${stTxt}</span>
+    </button>`);
+  }
+  if (roomCheck.on){
+    const ev = roomCheckEval();
+    const badgeCls = ev.status === 'ok' ? 'room-ok' : (ev.status === 'tight' ? 'room-tight' : 'room-over');
+    const badgeTxt = ev.status === 'ok' ? '설치 가능' : (ev.status === 'tight' ? '여유 빠듯' : '방보다 큼');
+    chips.push(`<button type="button" class="ifb-chip" data-jump-space="room" title="내 공간 체험 · 내 방 크기로 이동">
+      <span class="ifb-k">내 방</span><b>${fmt(ev.rw)}×${fmt(ev.rd)}</b><span class="lab-badge ${badgeCls}">${badgeTxt}</span>
+    </button>`);
+  }
+  if (!chips.length){
+    bar.hidden = true;
+    bar.innerHTML = '';
+    return;
+  }
+  bar.innerHTML = chips.join('');
+  bar.hidden = false;
 }
 
 function labSyncSizeUI(){
@@ -13289,6 +13325,27 @@ function initUnifiedUI(){
     if (acDiff){ state.acoustic.pkg = 'custom'; state.acoustic.diff = +acDiff.dataset.acDiff; acShowApplied(false); acApply(); swapKick(parts.acoustic, 1, 0.035, 0.16); return; }
     const acCloud = e.target.closest('[data-ac-cloud]');
     if (acCloud){ state.acoustic.pkg = 'custom'; state.acoustic.cloud = +acCloud.dataset.acCloud; acShowApplied(false); acApply(); swapKick(parts.acoustic, 1, 0.035, 0.16); return; }
+    const jump = e.target.closest('[data-jump-space]');
+    if (jump){
+      const sec = document.querySelector('.xsec-space');
+      const body = sec && sec.querySelector('.xsec-b');
+      const targetEl = $(jump.dataset.jumpSpace === 'room' ? '#labRoom' : '#labFit');
+      if (targetEl){
+        const go = () => targetEl.scrollIntoView({ behavior:'smooth', block:'center' });
+        if (body && body.hidden){
+          xsecToggle(sec);             /* 03 내 공간 체험 자동 펼침 */
+          /* 펼침 높이 전이(.3s)가 끝난 뒤 목표 카드로 — 전이 전 좌표로 스크롤하면 카드가 화면 밖에 남습니다 */
+          let done = false;
+          const fin = () => { if (done) return; done = true; body.removeEventListener('transitionend', onEnd); go(); };
+          const onEnd = ev => { if (ev.target === body) fin(); };
+          body.addEventListener('transitionend', onEnd);
+          setTimeout(fin, FOLD_MS + 120);
+        } else {
+          requestAnimationFrame(go);
+        }
+      }
+      return;
+    }
   };
   body.addEventListener('click', onClick);
   body.addEventListener('input', e => {
