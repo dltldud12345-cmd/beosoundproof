@@ -418,6 +418,8 @@
       else if (t.indexOf("[SIM_SPEC]") === 0){ try { out.sim = JSON.parse(t.replace("[SIM_SPEC]","").trim()); } catch(e){ out.sim = null; } }
       else if (t.indexOf("[시뮬레이터]") === 0) out.simUrl = t.replace("[시뮬레이터]","").trim();
       else if (t.indexOf("[설계도]") === 0) out.bpUrl = t.replace("[설계도]","").trim();
+      /* 👷 [인건비] — 관리자 전용 인력·일당 기록. 고객용 케어 문서에 절대 내보내지 않는다 */
+      else if (t.indexOf("[인건비]") === 0){ }
       else out.rest.push(line);
     });
     out.note = out.rest.join("\n").trim();

@@ -2686,6 +2686,52 @@
     .offer-in{font-size:16px}   /* iOS 키보드 자동 확대 방지 */
   }
 
+  /* ---------- 👷 인력 · 일당 · 예상 순수익 (관리자 전용 · 2026-12-22) ----------
+     메인 일정(sd)·외부 계약 일정(ext) 모달이 같은 컴포넌트를 쓴다 — 고객 화면 비노출 */
+  .crew-box{margin-top:10px;padding:11px 12px;border:1px solid #D9E4F0;border-radius:12px;background:#F7FAFD;display:grid;gap:8px;min-width:0}
+  .crew-hd{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px}
+  .crew-hd b{font-size:12.5px;font-weight:800;color:#1E4C7A}
+  .crew-hd small{font-size:11px;font-weight:700;color:var(--muted)}
+  .crew-quick{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+  .crew-quick > span{font-size:10.5px;font-weight:800;color:#5E7488;margin-right:1px}
+  .crew-chip{min-height:32px;padding:0 10px;border:1px solid #C9D8E8;background:#fff;border-radius:999px;font-size:11.5px;font-weight:800;color:#274B6E;white-space:nowrap;font-family:inherit}
+  .crew-chip:active{background:#EDF4FB}
+  .crew-rows{display:grid;gap:6px;min-width:0}
+  .crew-rows:empty{display:none}
+  .crew-row{display:grid;grid-template-columns:minmax(0,1fr) 104px auto 40px;gap:5px;align-items:center;min-width:0}
+  .crew-name,.crew-amt{width:100%;min-width:0;height:38px;box-sizing:border-box;border:1px solid #C9D8E8;background:#fff;border-radius:9px;padding:0 9px;font-size:12.5px;font-weight:700;color:var(--ink);font-family:inherit;-webkit-appearance:none;appearance:none}
+  .crew-amt{text-align:right;font-variant-numeric:tabular-nums}
+  .crew-name:focus,.crew-amt:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px rgba(30,142,120,.12)}
+  .crew-type{display:grid;grid-template-columns:1fr 1fr;gap:3px}
+  .ct-btn{min-height:38px;padding:0 6px;border:1px solid #C9D8E8;background:#fff;border-radius:9px;font-size:10.5px;font-weight:800;color:#5E7488;white-space:nowrap;font-family:inherit}
+  .ct-btn[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+  .crew-del{width:40px;height:38px;border:1px solid #E4B4AE;background:#FFF6F4;border-radius:9px;color:#B3261E;font-size:13px;font-weight:800;line-height:1}
+  .crew-add{justify-self:start;min-height:36px;padding:0 12px;border:1px dashed #9DB8D2;background:#fff;border-radius:9px;font-size:11.5px;font-weight:800;color:#274B6E;font-family:inherit}
+  .crew-sum{font-size:11px;font-weight:800;color:#274B6E;line-height:1.45;word-break:keep-all}
+  .crew-live{font-size:11.5px;font-weight:800;color:#155F51;background:#fff;border:1px dashed #9AD3C5;border-radius:9px;padding:7px 9px;line-height:1.45;word-break:keep-all;font-variant-numeric:tabular-nums}
+  .crew-live.minus{color:#8E2020;border-color:#F3C4C4;background:#FDECEC}
+  .crew-live.idle{color:var(--muted);border-color:var(--line2);background:#FBFAF7;font-weight:700}
+  .spay-labor{background:#EEF4FB!important;border-color:#C9D8E8!important;color:#1E4C7A!important;font-weight:800!important;gap:3px!important}
+  .spay-labor b{color:#14406B!important}
+  .sstage[data-st="paid"]{background:#E6F3EF;color:#155F51}
+  @media (max-width:520px){
+    .crew-box{padding:10px 9px}
+    .crew-name,.crew-amt{height:44px;font-size:13.5px}
+    .ct-btn{min-height:44px;font-size:10.5px;padding:0 4px}
+    .crew-del{width:44px;height:44px}
+    .crew-chip{min-height:44px;padding:0 12px;font-size:12px}
+    .crew-add{min-height:44px;padding:0 14px;font-size:12px}
+    .crew-row{grid-template-columns:minmax(0,1fr) 88px auto 44px;gap:4px}
+    /* 모달 안 주요 버튼·결제 칩도 44px 터치 영역 */
+    #ext-modal .tbtn, #sched-modal .tbtn{min-height:44px}
+    #ext-modal .pay-chips.pay5 .pay-chip, #sched-modal .pay-chips.pay5 .pay-chip{height:44px;min-height:44px}
+    #ext-modal .abtn.sedit-save, #sched-modal .abtn.sedit-save{min-height:48px}
+    #ext-modal .paste-go, #sched-modal .paste-go{min-height:44px}
+  }
+  @media (max-width:360px){
+    .crew-row{grid-template-columns:minmax(0,1fr) 88px auto 44px}
+    .ct-btn{font-size:10px}
+  }
   /* ---------- ⏰ 출발 알람 — 기상·출발 시각 칩 + 집→현장 길찾기 (2026-12-22) ---------- */
   .alarm-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}
   .alarm-chip{display:inline-flex;align-items:center;min-height:40px;padding:0 11px;border-radius:999px;background:var(--accent-t);border:1px solid #B9DDD3;color:#14584A;font-size:12.5px;font-weight:800;line-height:1.2;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -2798,29 +2844,19 @@
 </div>
 
 <div class="lb" id="ext-modal" hidden style="z-index:96">
-  <div class="sheet-basic" style="width:min(460px,94vw);max-height:90dvh;overflow:auto;background:#fff;border-radius:18px;padding:16px;display:grid;gap:9px">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-      <b style="font-size:15px;font-weight:800" id="ext-title">📌 외부 계약 일정 추가</b>
+  <div class="sheet-basic" id="ext-sheet" role="dialog" aria-modal="true" aria-labelledby="ext-title" style="width:min(520px,94vw);max-height:92dvh;overflow:auto;background:#fff;border-radius:18px;padding:16px;display:grid;gap:10px">
+    <div class="sedit-h">
+      <b id="ext-title">📌 외부 계약 일정 추가</b>
       <button type="button" class="tbtn" id="ext-close">닫기</button>
     </div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px;font-weight:700;color:var(--muted)">
-      <label style="display:grid;gap:4px">고객명<input id="ext-name" class="inst-in" style="text-align:left;padding:0 10px" placeholder="홍길동"></label>
-      <label style="display:grid;gap:4px">연락처<input id="ext-phone" class="inst-in" style="text-align:left;padding:0 10px" inputmode="tel" placeholder="010-0000-0000"></label>
-      <label style="display:grid;gap:4px">구분<select id="ext-kind" class="inst-in"><option>신규</option><option>이전</option><option>판매·철거</option><option>기타</option></select></label>
-      <label style="display:grid;gap:4px">해체(작업)일<input id="ext-date" type="date" class="inst-in"></label>
-      <label style="display:grid;gap:4px">시작 시간<input id="ext-time" type="time" class="inst-in" value="09:00"></label>
-      <label style="display:grid;gap:4px">금액 (부가세 포함)<input id="ext-total" type="number" step="10000" class="inst-in" placeholder="3600000"></label>
-      <label style="display:grid;gap:4px">계약금<input id="ext-deposit" type="number" step="10000" class="inst-in" placeholder="500000"></label>
-      <label style="display:flex;align-items:center;gap:6px;padding-top:16px;font-size:12.5px;font-weight:800;color:var(--ink2)"><input id="ext-done" type="checkbox" style="width:18px;height:18px"> 완료로 표시</label>
-    </div>
-    <div style="display:grid;gap:5px;font-size:12px;font-weight:700;color:var(--muted)">결제수단
-      <div class="pay-chips pay5" id="ext-pay-chips">
-        <button type="button" class="pay-chip" data-ext-pay="카드결제">카드결제</button>
-        <button type="button" class="pay-chip" data-ext-pay="세금계산서">세금계산서</button>
-        <button type="button" class="pay-chip" data-ext-pay="현금영수증">현금영수증</button>
-        <button type="button" class="pay-chip" data-ext-pay="현금결제">현금결제</button>
-        <button type="button" class="pay-chip" data-ext-pay="">미정</button>
-      </div>
+    <!-- 🗓️ 기본 정보 — 메인 일정 수정 창(sd)과 같은 칸·같은 이름 -->
+    <div class="sedit-grid">
+      <label>고객명<input id="ext-name" class="sedit-in" autocomplete="off" placeholder="홍길동"></label>
+      <label>연락처<input id="ext-phone" class="sedit-in" type="tel" inputmode="tel" autocomplete="off" placeholder="010-0000-0000"></label>
+      <label>구분<select id="ext-kind" class="sedit-in"><option>신규</option><option>이전</option><option>판매·철거</option><option>기타</option></select></label>
+      <label>작업 날짜 (해체일)<input id="ext-date" type="date" class="sedit-in"></label>
+      <label>시작 시간<input id="ext-time" type="time" class="sedit-in" value="09:00"></label>
+      <label>상태<select id="ext-status" class="sedit-in"><option value="pre">입금 전</option><option value="paid">입금 완료</option><option value="done">시공 완료</option></select></label>
     </div>
     <div class="paste-box" id="ext-paste-box">
       <div class="pb-hd"><span>📋 문자·주소·부스 사진 한 번에 붙여넣기</span><small>자동 분리 · 주소·층수·엘베·부스(제조사·유형·규격·옵션)·날짜·연락처</small></div>
@@ -2833,35 +2869,53 @@
         <span class="paste-status" id="ext-paste-status"></span>
       </div>
     </div>
-    <div style="display:grid;gap:7px;padding:9px;border:1px solid var(--line);border-radius:12px;background:#FFFCF5">
-      <div style="display:grid;gap:3px">
-        <b style="font-size:12px;font-weight:800;color:var(--ink2)">🧭 해체지 · 설치지 <span style="font-weight:700;color:var(--muted)">자동 분류</span></b>
-        <span id="ext-side-sum" style="font-size:10.5px;font-weight:700;color:var(--muted);line-height:1.45;word-break:keep-all"></span>
+    <!-- 🧭 출발지 · 설치지 — sd 와 같은 sedit-box / 층수 · 엘리베이터 -->
+    <div class="sedit-box from" id="ext-side-from">
+      <span class="cap" id="ext-from-lb">해체지 (출발지)</span>
+      <label>주소<input id="ext-from" class="sedit-in" autocomplete="off" placeholder="김포시 풍무동 123-4"></label>
+      <div class="sedit-grid">
+        <label>층수<input id="ext-ffl" class="sedit-in" autocomplete="off" placeholder="3층"></label>
+        <label>엘리베이터<select id="ext-fel" class="sedit-in"><option value="">미확인</option><option value="있음">있음</option><option value="없음">없음</option></select></label>
       </div>
-      <div class="ext-side" id="ext-side-from" style="display:grid;grid-template-columns:auto minmax(0,1fr) 56px;gap:5px;align-items:center">
-        <b id="ext-from-lb" style="font-size:11.5px;font-weight:800;color:var(--muted)">해체지</b>
-        <input id="ext-from" class="inst-in" style="width:100%;min-width:0;text-align:left;padding:0 10px;font-size:12.5px" placeholder="김포시 풍무동 123-4">
-        <input id="ext-ffl" class="inst-in" style="width:100%;min-width:0;text-align:center;padding:0 4px;font-size:12px" placeholder="3층">
-        <div class="pay-chips" id="ext-fel-chips" style="grid-column:2 / -1">
-          <button type="button" class="pay-chip" data-ext-elv="from" data-v="있음">엘베 있음</button>
-          <button type="button" class="pay-chip" data-ext-elv="from" data-v="없음">엘베 없음</button>
-        </div>
-      </div>
-      <div class="ext-side" id="ext-side-to" style="display:grid;grid-template-columns:auto minmax(0,1fr) 56px;gap:5px;align-items:center">
-        <b id="ext-to-lb" style="font-size:11.5px;font-weight:800;color:var(--muted)">설치지</b>
-        <input id="ext-to" class="inst-in" style="width:100%;min-width:0;text-align:left;padding:0 10px;font-size:12.5px" placeholder="서울 강서구 567-8">
-        <input id="ext-tfl" class="inst-in" style="width:100%;min-width:0;text-align:center;padding:0 4px;font-size:12px" placeholder="2층">
-        <div class="pay-chips" id="ext-tel-chips" style="grid-column:2 / -1">
-          <button type="button" class="pay-chip" data-ext-elv="to" data-v="있음">엘베 있음</button>
-          <button type="button" class="pay-chip" data-ext-elv="to" data-v="없음">엘베 없음</button>
-        </div>
-      </div>
-      <div style="display:grid;gap:4px">
-        <b style="font-size:11.5px;font-weight:800;color:var(--muted)">🪜 사다리차 · 양중비 <span style="font-weight:700">켠 항목만 계약서·문자에 들어갑니다 (금액은 품목에 더하지 않음)</span></b>
-        <div id="ext-lg-wrap" class="qi-lg2"></div>
-      </div>
-      <div id="ext-fuel-line" style="font-size:10.5px;font-weight:700;color:var(--muted);line-height:1.45">⛽ 해체지·설치지 주소를 넣으면 예상 유류·하이패스를 계산합니다</div>
     </div>
+    <div class="sedit-box to" id="ext-side-to">
+      <span class="cap" id="ext-to-lb">설치지 (도착지)</span>
+      <label>주소<input id="ext-to" class="sedit-in" autocomplete="off" placeholder="서울 강서구 567-8"></label>
+      <div class="sedit-grid">
+        <label>층수<input id="ext-tfl" class="sedit-in" autocomplete="off" placeholder="2층"></label>
+        <label>엘리베이터<select id="ext-tel" class="sedit-in"><option value="">미확인</option><option value="있음">있음</option><option value="없음">없음</option></select></label>
+      </div>
+    </div>
+    <div class="sedit-note" id="ext-side-sum">주소를 넣으면 자동 분류</div>
+    <div class="sedit-box" style="background:#FFFCF5;border-color:#E3D6BF">
+      <span class="cap" style="color:#8A6A1F">🪜 사다리차 · 양중비 · ⛽ 유류·하이패스</span>
+      <div id="ext-lg-wrap" class="qi-lg2"></div>
+      <div class="fuel-line" id="ext-fuel-line">⛽ 해체지·설치지 주소를 넣으면 예상 유류·하이패스를 계산합니다</div>
+    </div>
+    <!-- 💰 결제 · 금액 — sd 와 같은 공급가액/전체 금액/계약금/잔금/경비/순수익 계산 -->
+    <div class="sedit-box" style="background:#FFFCF5;border-color:#E3D6BF">
+      <span class="cap" style="color:#8A6A1F">결제 · 금액</span>
+      <div class="pay-chips pay5" id="ext-pay-chips">
+        <button type="button" class="pay-chip" data-ext-pay="카드결제">카드결제</button>
+        <button type="button" class="pay-chip" data-ext-pay="세금계산서">세금계산서</button>
+        <button type="button" class="pay-chip" data-ext-pay="현금영수증">현금영수증</button>
+        <button type="button" class="pay-chip" data-ext-pay="현금결제">현금결제</button>
+        <button type="button" class="pay-chip" data-ext-pay="">미정</button>
+      </div>
+      <div class="sedit-amt">
+        <label>공급가액 (원 · 부가세 별도)<input id="ext-supply-in" type="number" min="0" step="10000" inputmode="numeric" class="sedit-in" placeholder="예: 1000000"></label>
+        <label><span id="ext-vat-label">부가세 (공급가액×10%)</span><span class="calc" id="ext-vat">—</span></label>
+        <label>전체 금액 (부가세 포함)<input id="ext-total-in" type="number" min="0" step="10000" inputmode="numeric" class="sedit-in" placeholder="예: 1100000"></label>
+        <label>계약금 (원)<input id="ext-deposit" type="number" min="0" step="10000" inputmode="numeric" class="sedit-in" placeholder="0"></label>
+        <label style="grid-column:span 2">잔금 (자동)<span class="calc" id="ext-balance">—</span></label>
+        <label>기타 경비 (추가만)<input id="ext-expense" type="number" min="0" step="10000" inputmode="numeric" class="sedit-in" placeholder="용달·사다리"></label>
+        <label style="grid-column:span 2">예상 순수익<span class="calc" id="ext-profit">—</span></label>
+      </div>
+      <div class="sedit-note" id="ext-money-note"></div>
+      <div class="sedit-note" id="ext-profit-note"></div>
+    </div>
+    <!-- 👷 인력 · 일당 — sd 와 같은 공용 컴포넌트 (crewMount 가 채운다) -->
+    <div class="crew-box" id="ext-crew-box"></div>
     <div class="sedit-box alarm-box" id="ext-alarm-box">
       <span class="cap">⏰ 출발 알람 <em class="alarm-sum" id="ext-alarm-sum">—</em></span>
       <div class="alarm-grid">
@@ -2876,11 +2930,11 @@
         <a class="alarm-map" id="ext-map-tmap">티맵</a>
       </div>
     </div>
-    <label style="display:grid;gap:4px;font-size:12px;font-weight:700;color:var(--muted)">메모
-      <textarea id="ext-memo" rows="2" style="border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;font-family:inherit"></textarea>
+    <label style="display:grid;gap:4px;font-size:11.5px;font-weight:800;color:var(--muted)">메모
+      <textarea id="ext-memo" rows="2" style="border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;font-family:inherit;background:#FAF9F6"></textarea>
     </label>
     <p style="margin:0;font-size:10.5px;font-weight:700;color:var(--muted);line-height:1.5">☁️ 서버에 저장됩니다 — 대표님·릴로·다니엘 어느 폰에서 열어도 같은 일정이 보입니다. 인터넷이 없으면 이 기기에 임시로 두었다가 다음에 올립니다.</p>
-    <button type="button" class="abtn solid" id="ext-save" style="width:100%;padding:12px;font-size:14px">저장</button>
+    <button type="button" class="abtn solid sedit-save" id="ext-save">저장</button>
   </div>
 </div>
 
@@ -3046,7 +3100,6 @@
         <label>전체 금액 (부가세 포함)<input id="sd-total-in" type="number" min="0" step="10000" inputmode="numeric" class="sedit-in" placeholder="예: 550000"></label>
         <label>계약금 (원)<input id="sd-deposit" type="number" min="0" step="10000" inputmode="numeric" class="sedit-in" placeholder="0"></label>
         <label style="grid-column:span 2">잔금 (자동)<span class="calc" id="sd-balance">—</span></label>
-        <label>일당 · 인건비 (원)<input id="sd-day" type="number" min="0" step="10000" inputmode="numeric" class="sedit-in" placeholder="예: 150000"></label>
         <label>기타 경비 (추가만)<input id="sd-expense" type="number" min="0" step="10000" inputmode="numeric" class="sedit-in" placeholder="용달·사다리"></label>
         <div class="sedit-note exp-hint" id="sd-expense-hint"><span>＋ <b>용달·사다리</b> — 차 한 대 더 부른 날만 넣으세요. 트럭·유류·하이패스는 ⛽가 자동으로 넣습니다</span></div>
         <div class="fuel-mini" id="sd-fuel-box">
@@ -3075,6 +3128,8 @@
       <div class="sedit-note" id="sd-money-note"></div>
       <div class="sedit-note" id="sd-profit-note"></div>
     </div>
+    <!-- 👷 인력 · 일당 — 외부 계약 일정(ext)과 같은 공용 컴포넌트 (crewMount 가 채운다) -->
+    <div class="crew-box" id="sd-crew-box"></div>
     <label style="display:grid;gap:4px;font-size:11.5px;font-weight:800;color:var(--muted)">메모
       <textarea id="sd-note" rows="3" style="border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;font-family:inherit;background:#FAF9F6"></textarea>
     </label>
@@ -3182,14 +3237,21 @@
 <script src="assets/ps-pricing.js?v=20261215a"></script>
 <script src="assets/ps-regions.js?v=20261209a"></script>
 <!-- 현장 날씨 예보 -->
+<datalist id="crew-names">
+  <option value="박 사장님"></option>
+  <option value="이한용"></option>
+  <option value="일홍지"></option>
+</datalist>
 <script src="assets/beo-weather.js?v=20261215a"></script>
 <script src="assets/beo-photo-viewer.js?v=20261221a"></script>
 <script src="assets/beo-offer.js?v=20261222a"></script>
+<script src="assets/beo-labor.js?v=20261222a"></script>
 <script>
 (function(){
   "use strict";
   var PSE = window.PSPricing;   // 10cm 분할 단가 엔진 (assets/ps-pricing.js) — PSP(합판 계수)와 이름이 겹치지 않게 PSE
   var OFF = window.BEO_OFFER;   // 💰 제시가 기록 (assets/beo-offer.js) — admin.html · relocation-admin.html 공용
+  var LABOR = window.BEO_LABOR; // 👷 인력 · 일당 기록 (assets/beo-labor.js) — 관리자 전용 · 메모 [인건비] 태그
 
   var SB = {
     url: "https://jbqilpvxdzizumjvzgvm.supabase.co",
@@ -3309,6 +3371,24 @@
       return (o && typeof o === "object") ? o : null;
     }
     return (OFF && OFF.fromMemo(q.memo)) || null;
+  }
+  /* ---------- 👷 인력 · 일당 — 관리자 전용 · 2026-12-22 ----------
+     새 DB 컬럼 없이 기존 relocation_quotes.memo 의 [인건비] 태그 한 줄로 서버에 저장한다
+     ([제시]·[금액] 태그와 같은 방식 · 고객 케어 화이트리스트 밖).
+     이 기기 저장(pipe.labor)이 있으면 그 값(빈 배열 = 지움도 지킨다), 없으면 메모 [인건비] 태그를 읽는다.
+     null = 기록 자체가 없음(옛 [일당] 한 칸만 있는 건은 costOf 가 그 값을 그대로 읽는다). */
+  function laborOf(q){
+    if (!q) return null;
+    var p = pipeOf(q.id);
+    if (Object.prototype.hasOwnProperty.call(p, "labor")) return LABOR.norm(p.labor);
+    return LABOR.fromMemo(q.memo);
+  }
+  /* 수정 창에 채울 인력 행 — [인건비] 가 없고 옛 [일당] 한 칸만 있으면 그 값을 한 행으로 보여 준다 */
+  function laborRowsForEdit(q){
+    var crews = laborOf(q);
+    if (crews !== null) return crews;
+    var c = costOf(q);
+    return (c.day !== "" && c.day != null) ? [{ name: "", amount: Number(c.day), type: "cash" }] : [];
   }
   /* ---------- ⏰ 출발 알람(기상·출발 시각 + 집→해체지 길찾기) — 관리자 전용 · 2026-12-22 ----------
      새 DB 컬럼 없이 기존 relocation_quotes.memo 의 [출발알람] JSON 한 줄로 저장한다(외부 계약은 [외부계약] JSON 의 alarm).
@@ -3792,7 +3872,10 @@
     var p = pipeOf(q.id);
     var pm = parseMemo(q.memo);
     var own = function(k){ return Object.prototype.hasOwnProperty.call(p, k); };
-    var day = own("dayCost") ? p.dayCost : parseWonTag(pm.dayCost);
+    var crews = laborOf(q);   /* [인건비] 배열 — null 이면 옛 [일당] 한 칸 */
+    var day = crews !== null
+      ? (LABOR.total(crews) || "")
+      : (own("dayCost") ? p.dayCost : parseWonTag(pm.dayCost));
     /* 기타 경비 = 사다리차·용달비처럼 대표님이 직접 넣은 추가 경비만.
        ⛽ 유류·하이패스는 fuelOf()가 자동으로 더한다 — 2026-12-12 대표님 “차 한대 더 불렀을 때만 용달비 내가 넣으면 되니까” */
     var base = own("expense") ? p.expense : parseWonTag(pm.expense);
@@ -3806,7 +3889,7 @@
     var vat = Number(m.vat) || 0;
     var hasCost = day !== "" || exp !== "";
     var spend = (Number(day) || 0) + (Number(exp) || 0);
-    return { day: day, expense: exp, expenseBase: base, fuel: fp, fuelWon: fuelWon,
+    return { day: day, crews: crews || [], expense: exp, expenseBase: base, fuel: fp, fuelWon: fuelWon,
              spend: spend, hasCost: hasCost, vat: vat,
              profit: (hasCost && total > 0) ? total - vat - spend : null };
   }
@@ -4314,38 +4397,54 @@
     if (Object.prototype.hasOwnProperty.call(p, "promo")) return !!p.promo;
     return !!parseMemo(q.memo).promo;
   }
-  function schedPayLine(q){
-    var pay = payOf(q);
-    var m = moneyOf(q);
-    var total = Number(m.total) || 0;
+  /* 💰 금액·비용 한 줄 — 메인 일정(q)과 외부 계약 일정(ext) 카드가 같은 렌더러를 쓴다.
+     d = { pay, supply, vat, total, deposit, balance, day, crews, expense, expenseBase, fuelWon, fuel, profit } */
+  function payLineHtml(d){
+    d = d || {};
+    var pay = d.pay || "";
+    var total = Number(d.total) || 0;
     var icon = pay === "카드결제" ? "💳 " : (pay ? "🧾 " : "");
     var h = '<div class="spay">'
       + '<span class="spay-m' + (pay ? "" : " unset") + '">' + icon + (pay ? esc(pay) : "결제수단 미정") + '</span>';
     if (total > 0){
       h += '<i class="spay-br" aria-hidden="true"></i>'
-        + '<span>공급 <b>' + won(m.supply) + '</b></span>'
-        + '<span>부가세 <b>' + won(m.vat) + '</b></span>'
-        + '<span>총 <b>' + won(m.total) + '</b></span>'
-        +  '<span>계약금 <b>' + (Number(m.deposit) > 0 ? won(m.deposit) : "미입력") + '</b></span>'
-        +  '<span>잔금 <b>' + (m.balance == null ? "미정" : won(m.balance)) + '</b></span>';
+        + '<span>공급 <b>' + won(d.supply) + '</b></span>'
+        + '<span>부가세 <b>' + won(d.vat) + '</b></span>'
+        + '<span>총 <b>' + won(d.total) + '</b></span>'
+        +  '<span>계약금 <b>' + (Number(d.deposit) > 0 ? won(d.deposit) : "미입력") + '</b></span>'
+        +  '<span>잔금 <b>' + (d.balance == null ? "미정" : won(d.balance)) + '</b></span>';
     } else {
       h += '<span class="muted"><b>금액 미입력</b></span>';
     }
-    var c = costOf(q);
-    /* 경비 합계(기타 + ⛽ 자동 유류·하이패스) — 따로 누를 것 없이 이미 계산에 들어 있다 */
-    if (c.expense !== ""){
-      h += '<span title="기타 경비 ' + won(c.expenseBase || 0) + ' + ⛽ 유류·하이패스 ' + won(c.fuelWon || 0) + '">경비 <b>' + won(c.expense) + '</b></span>';
+    /* 👷 인력·일당 컴팩트 뱃지 — 예: 👷 일당 64만 (누르면 설명은 title) */
+    if (d.day !== "" && d.day != null && Number(d.day) > 0){
+      var labTip = laborTitle(d.crews, d.day);
+      h += '<span class="spay-labor" title="' + esc(labTip) + '">👷 일당 <b>' + LABOR.man(d.day) + '</b></span>';
     }
-    if (c.profit != null){
-      h += '<span class="spay-profit' + (c.profit < 0 ? " minus" : "") + '" title="공급가액 ' + won(m.supply) + ' − 일당 ' + won(c.day) + ' − 경비 ' + won(c.expense) + '">순수익 <b>' + profitText(c.profit) + '</b></span>';
+    /* 경비 합계(기타 + ⛽ 자동 유류·하이패스) — 따로 누를 것 없이 이미 계산에 들어 있다 */
+    if (d.expense !== "" && d.expense != null){
+      h += '<span title="기타 경비 ' + won(d.expenseBase || 0) + ' + ⛽ 유류·하이패스 ' + won(d.fuelWon || 0) + '">경비 <b>' + won(d.expense) + '</b></span>';
+    }
+    if (d.profit != null){
+      h += '<span class="spay-profit' + (d.profit < 0 ? " minus" : "") + '" title="공급가액 ' + won(d.supply) + ' − 일당 ' + won(d.day) + ' − 경비 ' + won(d.expense) + '">순수익 <b>' + profitText(d.profit) + '</b></span>';
     }
     /* ⛽ 자동 반영 배지 — 버튼이 아니라 ‘이미 포함됐다’는 표시만 */
-    if (c.fuel && c.fuel.on && c.fuelWon > 0){
-      h += '<span class="fuel-tag" title="' + esc("유류 " + won(c.fuel.fuel) + " + 하이패스 " + won(c.fuel.toll)
-        + (c.fuel.km ? " · " + c.fuel.km + "km" : "") + (c.fuel.route ? " · " + c.fuel.route : "") + " · 경비에 자동 포함") + '">'
-        + '⛽ ' + fuelMan(c.fuelWon) + ' 포함</span>';
+    if (d.fuel && d.fuel.on && d.fuelWon > 0){
+      h += '<span class="fuel-tag" title="' + esc("유류 " + won(d.fuel.fuel) + " + 하이패스 " + won(d.fuel.toll)
+        + (d.fuel.km ? " · " + d.fuel.km + "km" : "") + (d.fuel.route ? " · " + d.fuel.route : "") + " · 경비에 자동 포함") + '">'
+        + '⛽ ' + fuelMan(d.fuelWon) + ' 포함</span>';
     }
     return h + '</div>';
+  }
+  function laborTitle(crews, day){
+    var t = LABOR.text(crews);
+    return "일당 합계 " + (Number(day) || LABOR.total(crews)).toLocaleString("ko-KR") + "원" + (t ? " · " + t : "") + " · 고객 화면 비노출";
+  }
+  function schedPayLine(q){
+    var m = moneyOf(q);
+    var c = costOf(q);
+    return payLineHtml({ pay: payOf(q), supply: m.supply, vat: m.vat, total: m.total, deposit: m.deposit, balance: m.balance,
+      day: c.day, crews: c.crews, expense: c.expense, expenseBase: c.expenseBase, fuelWon: c.fuelWon, fuel: c.fuel, profit: c.profit });
   }
   function moneyNote(m){
     if (!m || (m.total === "" && m.supply === "")) return "공급가액 또는 전체 금액 중 편한 쪽을 입력하면 나머지가 자동 계산됩니다 · 계약금은 규격별 정액(슈퍼싱글 150만 · 플러스 200만 · 더블 250만) 기본 · 직접 수정 가능";
@@ -4512,6 +4611,7 @@
     var care = { 1: "", 2: "", 3: "" };   /* [케어1] 발송 기록 — care-admin.html 과 같은 줄 */
     var est = "";                            /* [예상 견적] · [기본 정가] — 접수 화면이 보여 준 금액 */
     var offerTag = "";                       /* [제시] — 관리자 전용 제시가·확정가·제시일·메모 (고객 메모로 새지 않게 소비) */
+    var laborTag = "";                       /* [인건비] — 관리자 전용 인력·일당 (고객 메모로 새지 않게 소비 · 고객 케어 화이트리스트 밖) */
     var delay = "";                          /* [일정변경] — 마지막 일정 연기(전 → 후 · 사유) */
     var agree = null;                        /* [동의] — 접수 시 동의 시각·약관 버전(2026-12-10) */
     var parking = "";                        /* [주차/하차] — 지하주차장 유무(2026-12-11) */
@@ -4525,6 +4625,7 @@
       else if (t.indexOf("[진행]") === 0) stage = t.replace("[진행]", "").trim();
       else if (t.indexOf("[설치일]") === 0) install = t.replace("[설치일]", "").trim();
       else if (t.indexOf("[제시]") === 0) offerTag = t.replace("[제시]", "").trim();
+      else if (t.indexOf("[인건비]") === 0) laborTag = t.replace("[인건비]", "").trim();
       else if (t.indexOf("[일정변경]") === 0) delay = t.replace("[일정변경]", "").trim();
       else if (t.indexOf("[금액]") === 0) money = t.replace("[금액]", "").trim();
       else if (t.indexOf("[일당]") === 0) dayCost = t.replace("[일당]", "").trim();
@@ -4557,7 +4658,7 @@
     return { listingUrl: listingUrl, aircon: aircon, pay: pay, stage: stage, install: install, money: money,
              dayCost: dayCost, expense: expense, fuelTag: fuelTag, promo: promo, category: category,
              prod: prod, site: site, door: door, settle: settle,
-             care: care, est: est, delay: delay, agree: agree, parking: parking, offer: offerTag, alarm: alarm,
+             care: care, est: est, delay: delay, agree: agree, parking: parking, offer: offerTag, alarm: alarm, labor: laborTag,
              sim: sim, simUrl: simUrl, bpUrl: bpUrl, note: rest.join("\n").trim() };
   }
   /* 주차·하차 → { key, label, ground }. 지상 하차(지하 없음)면 ground = true → 우천 경고 대상 */
@@ -4867,7 +4968,7 @@
         || t.indexOf("[일당]") === 0 || t.indexOf("[경비]") === 0 || t.indexOf("[유류]") === 0 || t.indexOf("[홍보]") === 0
         || t.indexOf("[승인]") === 0 || t.indexOf("[결제링크]") === 0
         || t.indexOf("[제작]") === 0 || t.indexOf("[현장]") === 0 || t.indexOf("[문]") === 0 || t.indexOf("[정산]") === 0
-        || t.indexOf("[제시]") === 0 || t.indexOf("[출발알람]") === 0);
+        || t.indexOf("[제시]") === 0 || t.indexOf("[출발알람]") === 0 || t.indexOf("[인건비]") === 0);
     }).join("\n").trim();
     var lines = [];
     if (base) lines.push(base);
@@ -4912,6 +5013,9 @@
     if (promoOf(q)) lines.push("[홍보] 블로그·쇼츠");
     var cost = costOf(q);
     if (cost.day !== "") lines.push("[일당] " + Number(cost.day).toLocaleString("ko-KR"));
+    /* 👷 인력 · 일당 상세 — [일당] 합계와 별도로 사람별·지급 구분 한 줄(관리자 전용 · 고객 케어 화이트리스트 밖) */
+    var labLine = LABOR.line(laborOf(q));
+    if (labLine) lines.push(labLine);
     /* [경비] 는 ‘기타 경비(사다리·용달 등)’만 — ⛽ 유류·하이패스는 [유류] 로 따로 적어
        이중 합산을 막고, 주소를 못 읽는 다른 기기·케어 화면도 마지막 금액을 그대로 본다 */
     if (cost.expenseBase !== "") lines.push("[경비] " + Number(cost.expenseBase).toLocaleString("ko-KR"));
@@ -6661,14 +6765,170 @@ function openContractModal(q){
       b.classList.toggle("on", (b.getAttribute("data-ed-pay") || "") === ED_PAY);
     });
   }
-  function schedMoneyCalc(){
-    var rate = vatRateFor(SEDIT_PAY);
-    var sv = amountOf(document.getElementById("sd-supply-in").value);
-    var tv = amountOf(document.getElementById("sd-total-in").value);
+  /* ============================================================
+     👷 인력 · 일당 공용 UI (관리자 전용 · 2026-12-22)
+     - 메인 일정 수정 창(sd)과 외부 계약 일정 창(ext)이 이 컴포넌트 하나를 쓴다.
+     - 저장: 기존 memo 컬럼 [인건비] 태그 한 줄 (assets/beo-labor.js)
+     - 표시: 카드 컴팩트 뱃지(👷 일당 64만) + 모달 실시간 예상 순수익 1줄
+     ============================================================ */
+  var CREW_HOOK = {};   /* prefix → 인력 입력이 바뀌면 다시 계산할 함수 */
+  function crewRowHtml(prefix, c){
+    c = c || {};
+    var amt = c.amount ? Number(c.amount).toLocaleString("ko-KR") : "";
+    var type = LABOR.normType(c.type);
+    return '<div class="crew-row" data-crew-row>'
+      + '<input type="text" class="crew-name" value="' + esc(c.name || "") + '" placeholder="이름 (직접 입력)" aria-label="인력 이름" list="crew-names" autocomplete="off" maxlength="24">'
+      + '<input type="text" class="crew-amt" value="' + esc(amt) + '" placeholder="일당 (원)" aria-label="일당 (원)" inputmode="numeric" autocomplete="off">'
+      + '<div class="crew-type" role="group" aria-label="지급 구분">'
+      + '<button type="button" class="ct-btn" data-crew-type="cash" aria-pressed="' + (type === "cash" ? "true" : "false") + '">현금</button>'
+      + '<button type="button" class="ct-btn" data-crew-type="tax" aria-pressed="' + (type === "tax" ? "true" : "false") + '">계산서</button>'
+      + '</div>'
+      + '<button type="button" class="crew-del" data-crew-del aria-label="이 인력 삭제">✕</button>'
+      + '</div>';
+  }
+  function crewBoxInner(prefix){
+    var quick = LABOR.QUICK.map(function(n){
+      return '<button type="button" class="crew-chip" data-crew-add="' + esc(n) + '">＋ ' + esc(n) + '</button>';
+    }).join("");
+    return '<div class="crew-hd"><b>👷 인력 · 일당</b><small>현금 / 세금계산서 · 고객 화면에는 보이지 않습니다</small></div>'
+      + '<div class="crew-quick" role="group" aria-label="빠른 인력 선택"><span>빠른 선택</span>' + quick + '</div>'
+      + '<div class="crew-rows" id="' + prefix + '-crew-rows"></div>'
+      + '<button type="button" class="crew-add" data-crew-add="">＋ 인력 추가 (직접 입력)</button>'
+      + '<div class="crew-sum" id="' + prefix + '-crew-sum">일당 없음 — ＋ 로 인력을 추가하세요</div>'
+      + '<div class="crew-live idle" id="' + prefix + '-crew-live">공급가액을 입력하면 예상 순수익이 바로 계산됩니다 · 부가세 별도(공급가액) 기준</div>';
+  }
+  function crewFormatMoney(el){
+    var raw = String(el.value || "");
+    var caret = (typeof el.selectionStart === "number") ? el.selectionStart : raw.length;
+    var before = raw.slice(0, caret).replace(/[^0-9]/g, "").length;
+    var d = raw.replace(/[^0-9]/g, "").slice(0, 10);
+    el.value = d ? Number(d).toLocaleString("ko-KR") : "";
+    var pos = 0, seen = 0;
+    while (pos < el.value.length && seen < before){ if (/[0-9]/.test(el.value.charAt(pos))) seen++; pos++; }
+    try { el.setSelectionRange(pos, pos); } catch (e) {}
+  }
+  /* 일당 칸 읽기 — 기존 금액 규칙 그대로: 1000 미만 입력은 만 원 단위(15 → 150,000) */
+  function crewAmtOf(raw){
+    var v = amountOf(raw);
+    return (v === "" || isNaN(v)) ? 0 : Math.round(Number(v));
+  }
+  function crewMount(prefix, boxId, hook){
+    var box = document.getElementById(boxId);
+    if (!box) return;
+    CREW_HOOK[prefix] = hook || null;
+    box.innerHTML = crewBoxInner(prefix);
+    var recalc = function(){ crewPaint(prefix); if (CREW_HOOK[prefix]) CREW_HOOK[prefix](); };
+    box.addEventListener("click", function(ev){
+      var t = ev.target;
+      if (!t || !t.closest) return;
+      var add = t.closest("[data-crew-add]");
+      if (add){ crewAdd(prefix, add.getAttribute("data-crew-add") || ""); recalc(); return; }
+      var tp = t.closest("[data-crew-type]");
+      if (tp){
+        var row = tp.closest("[data-crew-row]");
+        var want = tp.getAttribute("data-crew-type") === "tax" ? "tax" : "cash";
+        if (row) Array.prototype.forEach.call(row.querySelectorAll("[data-crew-type]"), function(b){
+          b.setAttribute("aria-pressed", b.getAttribute("data-crew-type") === want ? "true" : "false");
+        });
+        recalc(); return;
+      }
+      var del = t.closest("[data-crew-del]");
+      if (del){
+        var r = del.closest("[data-crew-row]");
+        if (r && r.parentNode) r.parentNode.removeChild(r);
+        recalc();
+      }
+    });
+    box.addEventListener("input", function(ev){
+      var t = ev.target;
+      if (!t) return;
+      if (t.classList && t.classList.contains("crew-amt")) crewFormatMoney(t);
+      if (t.classList && (t.classList.contains("crew-amt") || t.classList.contains("crew-name"))) recalc();
+    });
+    box.addEventListener("change", function(ev){
+      var t = ev.target;
+      if (t && t.classList && t.classList.contains("crew-amt")){
+        var v = crewAmtOf(t.value);
+        t.value = v ? v.toLocaleString("ko-KR") : "";
+        recalc();
+      }
+    });
+  }
+  function crewAdd(prefix, name){
+    var rowsEl = document.getElementById(prefix + "-crew-rows");
+    if (!rowsEl) return;
+    /* 같은 이름이 이미 있으면 새 행을 만들지 않고 그 칸으로 초점을 옮긴다 */
+    if (name){
+      var dup = Array.prototype.filter.call(rowsEl.querySelectorAll(".crew-name"), function(i){ return i.value.trim() === name; })[0];
+      if (dup){ try { dup.focus(); } catch (e) {} return; }
+    }
+    rowsEl.insertAdjacentHTML("beforeend", crewRowHtml(prefix, { name: name || "", amount: "", type: "cash" }));
+    var amts = rowsEl.querySelectorAll(".crew-amt");
+    var names = rowsEl.querySelectorAll(".crew-name");
+    if (name && amts.length){ try { amts[amts.length - 1].focus(); } catch (e) {} }
+    else if (names.length){ try { names[names.length - 1].focus(); } catch (e) {} }
+  }
+  function crewSet(prefix, crews){
+    var rowsEl = document.getElementById(prefix + "-crew-rows");
+    if (!rowsEl) return;
+    rowsEl.innerHTML = LABOR.norm(crews).map(function(c){ return crewRowHtml(prefix, c); }).join("");
+    crewPaint(prefix);
+  }
+  /* 화면의 인력 행을 읽는다 — [{name, amount, type}] */
+  function crewRead(prefix){
+    var rowsEl = document.getElementById(prefix + "-crew-rows");
+    if (!rowsEl) return [];
+    var out = [];
+    Array.prototype.forEach.call(rowsEl.querySelectorAll("[data-crew-row]"), function(row){
+      var nm = row.querySelector(".crew-name");
+      var am = row.querySelector(".crew-amt");
+      var tp = row.querySelector('[data-crew-type][aria-pressed="true"]');
+      var amount = crewAmtOf(am ? am.value : "");
+      var name = LABOR.cleanName(nm ? nm.value : "");
+      if (!name && !amount) return;
+      out.push({ name: name, amount: amount, type: tp ? tp.getAttribute("data-crew-type") : "cash" });
+    });
+    return out;
+  }
+  function crewPaint(prefix){
+    var crews = crewRead(prefix);
+    var t = LABOR.total(crews);
+    var sumEl = document.getElementById(prefix + "-crew-sum");
+    if (sumEl){
+      sumEl.textContent = crews.length
+        ? "일당 합계 " + won(t) + " · " + crews.length + "명" + (LABOR.text(crews) ? " (" + LABOR.text(crews) + ")" : "")
+        : "일당 없음 — ＋ 로 인력을 추가하세요";
+    }
+    return t;
+  }
+  /* 실시간 예상 순수익 1줄 — 매출(공급가액) − 일당 − 경비 = 예상 순수익 (부가세 기준 명확히) */
+  function crewLivePaint(prefix, o){
+    var el = document.getElementById(prefix + "-crew-live");
+    if (!el) return;
+    o = o || {};
+    var supply = (o.supply === "" || o.supply == null) ? "" : Math.round(Number(o.supply));
+    var day = Number(o.day) || 0;
+    var exp = Number(o.expense) || 0;
+    if (supply === ""){
+      el.className = "crew-live idle";
+      el.textContent = "공급가액을 입력하면 예상 순수익이 바로 계산됩니다 · 부가세 별도(공급가액) 기준";
+      return;
+    }
+    var net = supply - day - exp;
+    var txt = "매출(공급가액) " + won(supply) + " − 일당 " + won(day) + (exp ? " − 경비 " + won(exp) : "") + " = 예상 순수익 " + profitText(net);
+    var basis = o.cash ? " · 현금결제 부가세 0 기준" : (o.unset ? " · 부가세 미정(10%) 기준" : " · 부가세 별도(공급가액) 기준");
+    el.className = "crew-live" + (net < 0 ? " minus" : "");
+    el.textContent = txt + basis;
+  }
+  /* 금액 계산 핵심 — sd(메인 일정) 와 ext(외부 계약 일정) 이 같은 함수를 쓴다 */
+  function moneyCalcCore(pay, supplyRaw, totalRaw, depositRaw, baseWant){
+    var rate = vatRateFor(pay);
+    var sv = amountOf(supplyRaw);
+    var tv = amountOf(totalRaw);
     sv = (sv === "" || isNaN(sv)) ? "" : Math.round(Number(sv));
     tv = (tv === "" || isNaN(tv)) ? "" : Math.round(Number(tv));
     /* 마지막으로 고친 칸이 기준 — 전체 금액을 고쳤으면 총액을 그대로 두고 공급가액·부가세를 역산한다 */
-    var base = SEDIT_BASE === "total" ? "total" : "supply";
+    var base = baseWant === "total" ? "total" : "supply";
     if (base === "total" && tv === "" && sv !== "") base = "supply";
     if (base === "supply" && sv === "" && tv !== "") base = "total";
     var supply = "", vat = "", total = "";
@@ -6681,12 +6941,19 @@ function openContractModal(q){
       vat = rate === 0 ? 0 : Math.round(supply * rate);
       total = supply + vat;
     }
-    var deposit = amountOf(document.getElementById("sd-deposit").value);
+    var deposit = amountOf(depositRaw);
     deposit = (deposit === "" || isNaN(deposit)) ? "" : Math.round(deposit);
     /* 빈칸은 0원 — 잔금 = 전체 금액 − 화면에 보이는 계약금 */
     var depN = (deposit === "") ? 0 : Number(deposit);
     var balance = (total !== "") ? Math.max(0, Number(total) - (isNaN(depN) ? 0 : depN)) : null;
-    return { total: total, vat: vat, supply: supply, deposit: deposit, balance: balance, cash: rate === 0, unset: !SEDIT_PAY, base: base };
+    return { total: total, vat: vat, supply: supply, deposit: deposit, balance: balance, cash: rate === 0, unset: !normalizePay(pay), base: base };
+  }
+  function schedMoneyCalc(){
+    return moneyCalcCore(SEDIT_PAY,
+      document.getElementById("sd-supply-in").value,
+      document.getElementById("sd-total-in").value,
+      document.getElementById("sd-deposit").value,
+      SEDIT_BASE);
   }
   function schedMoneyPaint(opts){
     opts = opts || {};
@@ -6705,10 +6972,11 @@ function openContractModal(q){
       if (sIn && opts.focus !== "supply" && document.activeElement !== sIn) sIn.value = m.supply === "" ? "" : String(m.supply);
       if (tIn && opts.focus !== "total" && document.activeElement !== tIn) tIn.value = m.total === "" ? "" : String(m.total);
     }
-    /* 순수익 = 공급가액 − 일당 − 경비 (경비 = 기타 경비 + ⛽ 유류·하이패스 자동 · 부가세는 고객에게 받아 넘기는 돈이라 손익에서 빠진다) */
-    var day = amountOf(document.getElementById("sd-day").value);
+    /* 순수익 = 공급가액 − 일당 − 경비 (일당 = 👷 인력 행 합계 · 경비 = 기타 경비 + ⛽ 유류·하이패스 자동)
+       부가세는 고객에게 받아 넘기는 돈이라 손익에서 빠진다 */
+    var dayN = LABOR.total(crewRead("sd"));
+    var day = dayN > 0 ? dayN : "";
     var expBase = amountOf(document.getElementById("sd-expense").value);
-    day = day === "" ? "" : Math.round(Number(day));
     expBase = expBase === "" ? "" : Math.round(Number(expBase));
     var fuelLive = expLiveFuel();
     var fuelWon = fuelLive.total || 0;
@@ -6722,9 +6990,10 @@ function openContractModal(q){
     pel.classList.toggle("plus", profit != null && profit >= 0);
     put("sd-profit-note", profit == null
       ? "일당·경비를 입력하면 순수익(공급가액 − 일당 − 경비)이 바로 계산됩니다. ⛽ 유류·하이패스는 주소만 있으면 자동으로 들어갑니다."
-      : "순수익 = 공급가액 " + won(m.supply) + " − 일당 " + won(day) + " − 경비 " + won(exp)
+      : "순수익 = 매출(공급가액 " + won(m.supply) + " · 부가세 별도 기준) − 일당 " + won(day) + " − 경비 " + won(exp)
         + (fuelWon && expBase !== "" ? " (기타 " + won(expBase) + " + ⛽ " + won(fuelWon) + ")" : (fuelWon ? " (⛽ 유류·하이패스 포함)" : ""))
         + " = " + profitText(profit) + (profit < 0 ? " · 적자" : " · 흑자"));
+    crewLivePaint("sd", { supply: m.supply, day: dayN, expense: (Number(exp) || 0), cash: m.cash, unset: m.unset });
   }
   function openSchedEdit(id){
     var raw = quoteById(id);
@@ -6773,7 +7042,7 @@ function openContractModal(q){
     document.getElementById("sd-total-in").value = m.total === "" ? "" : m.total;
     document.getElementById("sd-deposit").value = m.depositManual === "" ? "" : m.depositManual;
     var c = costOf(q);
-    document.getElementById("sd-day").value = c.day === "" ? "" : c.day;
+    crewSet("sd", laborRowsForEdit(q));
     /* 기타 경비 칸에는 ‘추가 경비’만 넣는다 — ⛽ 유류·하이패스는 자동으로 더해진다 */
     document.getElementById("sd-expense").value = c.expenseBase === "" ? "" : c.expenseBase;
     /* ⛽ 유류·하이패스 — 기본은 한 줄로 접어 두고, 지금 주소로 금액을 채운다 */
@@ -6869,7 +7138,9 @@ function openContractModal(q){
     if (dateV && !/^\d{4}-\d{2}-\d{2}$/.test(dateV)){ toast("날짜를 연도 4자리로 다시 확인해 주세요"); return; }
     var timeV = document.getElementById("sd-time").value || "";
     var m = schedMoneyCalc();
-    var dayV = amountOf(document.getElementById("sd-day").value);
+    var dayCrews = crewRead("sd");
+    var dayTotal = LABOR.total(dayCrews);
+    var dayV = dayTotal > 0 ? dayTotal : "";
     var expV = amountOf(document.getElementById("sd-expense").value);
     var expFuel = expSaveFuel();
     var nextStage = document.getElementById("sd-stage").value;
@@ -6901,6 +7172,8 @@ function openContractModal(q){
       amtBase: m.base,
       deposit: m.depositManual === "" ? "" : m.depositManual,
       dayCost: dayV === "" ? "" : Math.round(Number(dayV)),
+      /* 👷 인력 · 일당 — 이 기기 저장(pipe.labor) + 메모 [인건비] 태그(합계는 [일당]에도 함께 남김) */
+      labor: dayCrews,
       /* 기타 경비 = 사다리차·용달비 등 ‘추가’ 경비만 (⛽ 는 자동으로 더해진다) */
       expense: expV === "" ? "" : Math.round(Number(expV)),
       /* ⛽ 유류·하이패스 — 직접 고친 값만 이 기기에 고정하고, 아니면 주소 동선 계산을 그대로 따라간다 */
@@ -6953,8 +7226,7 @@ function openContractModal(q){
     var out = { sales: 0, vat: 0, bill: 0, cost: 0, salesN: 0, costN: 0, cash: 0, taxed: 0, exclN: 0, exclWon: 0 };
     dated.forEach(function(i){
       if (i.date.slice(0, 7) !== ym) return;
-      /* 📌 외부 계약 일정 — 입력한 금액이 ‘부가세 포함’ 총액이라 공급가액·부가세를 역산해 합계에 넣는다
-         (인건비 기록이 없는 건이라 인건비·순수이익 계산에는 잡히지 않는다) */
+      /* 📌 외부 계약 일정 — 메인 일정과 같은 모델(공급가/총액 기준 · 인력·일당 · 경비 · ⛽ 유류)로 매출·인건비·순수익에 함께 잡는다 */
       if (i.ext){
         var em = extMoney(i.e);
         if (em.total > 0){
@@ -6962,6 +7234,8 @@ function openContractModal(q){
           out.vat += em.vat; out.bill += em.total;
           if (em.pay === "현금결제") out.cash += em.supply; else out.taxed += em.supply;
         }
+        var xc = extCost(i.e);
+        if (xc.hasCost){ out.cost += xc.spend; out.costN++; }
         return;
       }
       var mm = moneyOf(i.q);
@@ -7049,6 +7323,7 @@ function openContractModal(q){
   var EXT_NEW_FROM = "신규설치";   /* 구분 '신규'는 해체지가 없다 — 서버 접수 RPC가 해체·설치 주소를 모두 요구해 빈 from_region 대신 넣는 값 */
   var EXT_EDIT_ID = "";     /* ✏️ 수정 중인 외부 일정 id (빈 값이면 새로 추가) */
   var EXT_PAY = "";         /* 모달에서 고른 결제수단 (빈 값 = 미정) */
+  var EXT_BASE = "supply";  /* 모달에서 마지막으로 고친 금액 칸 — supply(공급가액) | total(전체 금액, 부가세 포함) */
   var EXT_ELV = { from: "", to: "" };   /* 모달에서 고른 해체지·설치지 엘리베이터 (있음/없음/빈 값) */
   var EXT_LG = { ladderFrom: false, ladderTo: false, carryFrom: false, carryTo: false, carryFromAmt: "", carryToAmt: "" };
   var EXT_ALARM_NOTE = "";   /* 모달에서 고치지 않고 그대로 두는 알람 메모(함께 저장) */
@@ -7076,7 +7351,10 @@ function openContractModal(q){
   function isExtQuote(q){ return !!extMarkOf(q && q.memo); }
   function extNoteOf(memo){
     return String(memo || "").split(/\r?\n/)
-      .filter(function(l){ return l.trim().indexOf(EXT_MARK) !== 0; }).join("\n").trim();
+      .filter(function(l){
+        var t = l.trim();
+        return t.indexOf(EXT_MARK) !== 0 && t.indexOf("[인건비]") !== 0;
+      }).join("\n").trim();
   }
   /* 서버 접수 1건(마커 행) → 이 화면이 쓰는 외부 일정 모양 */
   function extFromQuote(q){
@@ -7092,7 +7370,13 @@ function openContractModal(q){
       kind: kind,
       date: validDay(m.date) || validDay(q.desired_date) || "",
       time: String(m.time || "").trim(),
-      total: Math.round(Number(m.total) || 0), deposit: Math.round(Number(m.deposit) || 0), pay: normalizePay(m.pay || ""),
+      total: Math.round(Number(m.total) || 0),
+      supply: Math.round(Number(m.supply) || 0),
+      amtBase: (m.amtBase === "supply" || m.amtBase === "total") ? m.amtBase : "",
+      expense: (m.expense == null || m.expense === "") ? "" : Math.round(Number(m.expense) || 0),
+      deposit: Math.round(Number(m.deposit) || 0), pay: normalizePay(m.pay || ""),
+      paid: !!m.paid,
+      labor: LABOR.fromMemo(q.memo) || [],
       from: from, fromFloor: String(q.from_floor || ""), fromElv: elvVal(q.from_elevator) || String(m.fromElv || ""),
       to: (to === "철거만" ? "" : to), toFloor: String(q.to_floor || ""), toElv: elvVal(q.to_elevator) || String(m.toElv || ""),
       ladderFrom: !!(m.ladderFrom), ladderTo: !!(m.ladderTo),
@@ -7108,18 +7392,23 @@ function openContractModal(q){
       memo: extNoteOf(q.memo), at: String(q.created_at || m.at || "")
     };
   }
-  /* 외부 일정 → 메모 첫 줄 마커(금액·결제수단·사다리차·양중비·완료까지 여기 담는다) */
+  /* 외부 일정 → 메모 첫 줄 마커(금액·결제수단·입금상태·사다리차·양중비·완료까지 여기 담는다)
+     + [인건비] 태그 한 줄(공용 helpers) + 자유 메모 — 2,000자 안에 들어가게 자유 메모만 잘라 낸다 */
   function extMemoOf(e){
+    var amtBase = (e.amtBase === "supply" || e.amtBase === "total") ? e.amtBase : ((Number(e.supply) > 0 && !Number(e.total)) ? "supply" : "total");
     var m = {
-      v: 2, kind: String(e.kind || "기타"),
+      v: 3, kind: String(e.kind || "기타"),
       date: validDay(e.date) || "", time: String(e.time || ""),
-      total: Math.round(Number(e.total) || 0), deposit: Math.round(Number(e.deposit) || 0), pay: extPayOf(e),
+      total: Math.round(Number(e.total) || 0), supply: Math.round(Number(e.supply) || 0), amtBase: amtBase,
+      deposit: Math.round(Number(e.deposit) || 0), pay: extPayOf(e),
+      paid: !!e.paid,
       fromElv: String(e.fromElv || ""), toElv: String(e.toElv || ""),
       ladderFrom: !!e.ladderFrom, ladderTo: !!e.ladderTo,
       carryFrom: !!e.carryFrom, carryTo: !!e.carryTo,
       carryFromAmt: String(e.carryFromAmt || ""), carryToAmt: String(e.carryToAmt || ""),
       done: !!e.done, at: String(e.at || new Date().toISOString())
     };
+    if (e.expense !== "" && e.expense != null && !isNaN(Number(e.expense)) && Number(e.expense) > 0) m.expense = Math.round(Number(e.expense));
     if (e.fuel && typeof e.fuel === "object") m.fuel = e.fuel;
     /* ⏰ 출발 알람(기상·출발 시각·소요/거리) — 같은 JSON 마커 안에 담아 다른 폰도 그대로 본다 */
     var al = alarmNorm(e.alarm);
@@ -7127,8 +7416,12 @@ function openContractModal(q){
     /* 문서 저장([외부계약] 한 건) — doc 에 견적서·계약서 값 전체를 담아 다른 폰이 그대로 연다.
        docOnly = 일정·매출 목록에는 올리지 않고 ‘저장한 문서’로만 쓰는 기록 */
     if (e.doc && typeof e.doc === "object"){ m.doc = e.doc; if (e.docOnly) m.docOnly = 1; }
+    var labLine = LABOR.line(e.labor || []);
+    var head = EXT_MARK + " " + JSON.stringify(m) + (labLine ? "\n" + labLine : "");
     var note = String(e.memo || "").trim();
-    return EXT_MARK + " " + JSON.stringify(m) + (note ? "\n" + note : "");
+    var room = Math.max(0, 2000 - head.length - 1);
+    if (note.length > room) note = note.slice(0, room);
+    return head + (note ? "\n" + note : "");
   }
   /* 접수 RPC로 보내는 해체지 주소 — 구분 '신규'는 해체지 칸이 없어 비어 있는데,
      서버(relocation_submit)가 해체·설치 주소를 모두 요구하므로 자리표시(EXT_NEW_FROM)를 넣는다 */
@@ -7156,6 +7449,7 @@ function openContractModal(q){
   /* 수정 RPC(relocation_admin update)가 받는 모양 — 기존 견적 수정(buildQuotePatch)과 같은 키 */
   function extPatchPayload(e){
     var em = extMoney(e);
+    var xc = extCost(e);
     var kind = String(e.kind || "기타");
     return {
       id: String(e.id || ""),
@@ -7169,7 +7463,10 @@ function openContractModal(q){
       install_date: validDay(e.date) || "", install_time: String(e.time || ""),
       pay: extPayOf(e) || "",
       total: em.total || null, vat: em.vat, supply: em.supply,
-      deposit: extDep(e) || null, day_cost: null, expense: null,
+      deposit: extDep(e) || null,
+      /* 메인 일정과 같은 손익 열 — 일당 합계([인건비] 합)·총 경비(기타 + ⛽ 유류·하이패스) */
+      day_cost: xc.day === "" ? null : xc.day,
+      expense: xc.expense === "" ? null : xc.expense,
       memo: extMemoOf(e)
     };
   }
@@ -7237,16 +7534,55 @@ function openContractModal(q){
     return extSchedAll().filter(function(e){ return String(e.id) === String(id); })[0] || null;
   }
   function extPayOf(e){ return normalizePay(e && e.pay); }
-  /* 금액 칸은 ‘부가세 포함’ 총액 — 현금결제만 부가세 0원, 나머지는 총액÷11을 부가세로 나눈다 */
+  /* 금액 — 공급가액 기준(amtBase="supply")이면 부가세=공급가×10%, 총액 기준이면 총액÷11 역산 (메인 일정과 같은 규칙).
+     현금결제는 부가세 0원. 예전 저장본(amtBase 없음·total 만 있음)은 총액 기준으로 그대로 읽는다. */
   function extMoney(e){
     var pay = extPayOf(e);
+    var rate = vatRateFor(pay);
+    var base = (e && e.amtBase === "supply") ? "supply" : "total";
     var total = Math.round(Number(e && e.total) || 0);
-    var vat = vatRateFor(pay) ? Math.round(total / 11) : 0;
-    return { total: total, vat: vat, supply: Math.max(0, total - vat), pay: pay };
+    var supply = Math.round(Number(e && e.supply) || 0);
+    var vat;
+    if (base === "supply" && supply > 0){
+      vat = rate === 0 ? 0 : Math.round(supply * rate);
+      total = supply + vat;
+    } else {
+      base = "total";
+      vat = rate === 0 ? 0 : Math.round(total / 11);
+      supply = Math.max(0, total - vat);
+    }
+    return { total: total, vat: vat, supply: supply, pay: pay, base: base };
   }
   function extDep(e){
     var v = Math.round(Number(e && e.deposit) || 0);
     return v > 0 ? v : 0;
+  }
+  /* 👷 인력·일당 · 경비(기타 + ⛽ 유류·하이패스) — 메인 일정 costOf 와 같은 규칙 */
+  function extCost(e){
+    e = e || {};
+    var crews = LABOR.norm(e.labor);
+    var day = LABOR.total(crews) || "";
+    var expBase = (e.expense === "" || e.expense == null || isNaN(Number(e.expense))) ? "" : Math.round(Number(e.expense));
+    var fp = extFuelPlan(e);
+    var fw = 0;
+    if (fp && fp.ok) fw = Number(fp.total) || 0;
+    else if (e.fuel && typeof e.fuel === "object") fw = Number(e.fuel.total) || 0;
+    var exp = (expBase === "" && !fw) ? "" : (Number(expBase) || 0) + fw;
+    var spend = (Number(day) || 0) + (Number(exp) || 0);
+    var hasCost = day !== "" || exp !== "";
+    var em = extMoney(e);
+    var profit = (hasCost && em.supply > 0) ? em.supply - spend : null;
+    var fuelObj = (fp && fp.ok) ? { on: fw > 0, total: fw, km: fp.km, fuel: fp.fuel, toll: fp.toll, route: fp.route } : null;
+    return { crews: crews, day: day, expenseBase: expBase, expense: exp, fuelTotal: fw, fuel: fuelObj,
+             spend: spend, hasCost: hasCost, profit: profit };
+  }
+  /* 카드·월 손익이 같이 보는 통합 모델 — 공용 payLineHtml 에 그대로 들어간다 */
+  function extModel(e){
+    var em = extMoney(e), xc = extCost(e), dep = extDep(e);
+    return { pay: em.pay, supply: em.supply, vat: em.vat, total: em.total, base: em.base,
+             deposit: dep, balance: em.total ? Math.max(0, em.total - dep) : null,
+             day: xc.day, crews: xc.crews, expense: xc.expense, expenseBase: xc.expenseBase,
+             fuelWon: xc.fuelTotal, fuel: xc.fuel, profit: xc.profit };
   }
   /* 🧭 해체지·설치지 자동 분류 — 구분에 따라 어느 쪽 주소를 쓰는지 정한다.
      신규 = 설치지만 · 판매·철거 = 해체지(철거지)만 · 이전·기타 = 둘 다. */
@@ -7336,11 +7672,8 @@ function openContractModal(q){
     return sel ? String(sel.value || "기타") : "기타";
   }
   function extElvSet(){
-    ["from", "to"].forEach(function(side){
-      Array.prototype.forEach.call(document.querySelectorAll('#ext-modal [data-ext-elv="' + side + '"]'), function(b){
-        b.classList.toggle("on", (b.getAttribute("data-v") || "") === EXT_ELV[side]);
-      });
-    });
+    var f = document.getElementById("ext-fel"); if (f) f.value = elvVal(EXT_ELV.from);
+    var t = document.getElementById("ext-tel"); if (t) t.value = elvVal(EXT_ELV.to);
   }
   function extLgPaint(){
     var wrap = document.getElementById("ext-lg-wrap");
@@ -7376,18 +7709,32 @@ function openContractModal(q){
     var g = function(id){ var el = document.getElementById(id); return el ? String(el.value || "").trim() : ""; };
     var kind = extKindNow() || "기타";
     var sides = relocSides(kind);
+    var mm = extMoneyCalc();
+    var expV = amountOf(g("ext-expense"));
+    expV = (expV === "" || isNaN(expV)) ? "" : Math.round(Number(expV));
+    var st = g("ext-status") || "pre";
+    var fromV = sides.from ? g("ext-from") : "", toV = sides.to ? g("ext-to") : "";
+    var fuelSnap = null;
+    var fp = extFuelPlan({ id: EXT_EDIT_ID || "form", kind: kind, from: fromV, to: toV });
+    if (fp && fp.ok && fp.total > 0) fuelSnap = { km: fp.km, fuel: fp.fuel, toll: fp.toll, total: fp.total, route: fp.route };
     return {
       id: EXT_EDIT_ID, name: g("ext-name"), phone: g("ext-phone"), kind: kind,
       date: g("ext-date"), time: g("ext-time"),
-      total: amountOf(g("ext-total")) || 0, deposit: amountOf(g("ext-deposit")) || 0, pay: EXT_PAY,
-      from: sides.from ? g("ext-from") : "", fromFloor: sides.from ? g("ext-ffl") : "", fromElv: sides.from ? EXT_ELV.from : "",
-      to: sides.to ? g("ext-to") : "", toFloor: sides.to ? g("ext-tfl") : "", toElv: sides.to ? EXT_ELV.to : "",
+      supply: mm.supply === "" ? 0 : Number(mm.supply),
+      total: mm.total === "" ? 0 : Number(mm.total),
+      amtBase: mm.base,
+      deposit: mm.deposit === "" ? 0 : Number(mm.deposit), pay: EXT_PAY,
+      expense: expV,
+      labor: crewRead("ext"),
+      from: fromV, fromFloor: sides.from ? g("ext-ffl") : "", fromElv: sides.from ? g("ext-fel") : "",
+      to: toV, toFloor: sides.to ? g("ext-tfl") : "", toElv: sides.to ? g("ext-tel") : "",
       ladderFrom: !!EXT_LG.ladderFrom && sides.from, ladderTo: !!EXT_LG.ladderTo && sides.to,
       carryFrom: !!EXT_LG.carryFrom && sides.from, carryTo: !!EXT_LG.carryTo && sides.to,
       carryFromAmt: EXT_LG.carryFromAmt, carryToAmt: EXT_LG.carryToAmt,
       memo: g("ext-memo"),
       alarm: (function(){ var a = alarmFieldsRead("ext"); return a ? alarmNorm(Object.assign({}, a, { note: EXT_ALARM_NOTE })) : null; })(),
-      done: !!(document.getElementById("ext-done") && document.getElementById("ext-done").checked),
+      done: st === "done", paid: st === "paid",
+      fuel: fuelSnap,
       at: new Date().toISOString()
     };
   }
@@ -7405,24 +7752,81 @@ function openContractModal(q){
     extSideSumPaint();
     var p = extFuelPlan(Object.assign({}, e, { id: e.id || "form" }));
     if (p && p.ok){
-      el.innerHTML = "⛽ 예상 유류·하이패스 <b>" + won(p.total) + "</b> · " + esc(p.route) + " " + p.km + "km (자동 계산)";
+      el.className = "fuel-line";
+      el.innerHTML = '<span class="fk">⛽ 예상 유류·하이패스</span><b>' + won(p.total) + '</b><span class="fkm">' + esc(p.route) + " " + p.km + 'km (자동 계산 · 경비 포함)</span>';
     } else {
-      el.innerHTML = "⛽ 해체지·설치지 주소를 넣으면 예상 유류·하이패스를 계산합니다"
-        + (p && p.why ? " <span style=\"color:#B04A2F\">— " + esc(p.why) + "</span>" : "");
+      el.className = "fuel-line off";
+      el.innerHTML = '<span class="fk">⛽ 유류·하이패스</span><span class="fkm">해체지·설치지 주소를 넣으면 계산합니다'
+        + (p && p.why ? ' — ' + esc(p.why) : '') + '</span>';
     }
+    extMoneyPaint();
+  }
+  /* 금액 계산 — 메인 일정과 같은 공용 core (공급가액 | 전체 금액 기준) */
+  function extMoneyCalc(){
+    return moneyCalcCore(EXT_PAY,
+      (document.getElementById("ext-supply-in") || {}).value,
+      (document.getElementById("ext-total-in") || {}).value,
+      (document.getElementById("ext-deposit") || {}).value,
+      EXT_BASE);
+  }
+  function extMoneyPaint(opts){
+    opts = opts || {};
+    var m = extMoneyCalc();
+    var put = function(sel, txt){ var el = document.getElementById(sel); if (el) el.textContent = txt; };
+    put("ext-vat", m.vat === "" ? "—" : won(m.vat));
+    put("ext-balance", m.balance == null ? "—" : won(m.balance));
+    put("ext-vat-label", m.cash ? "부가세 (현금 · 0원)" : (m.unset ? "부가세 (미정 · 10%)" : "부가세 (공급가액×10%)"));
+    put("ext-money-note", (m.supply === "" && m.total === "")
+      ? "공급가액 또는 전체 금액 중 편한 쪽을 입력하면 나머지가 자동 계산됩니다 · 계약금을 비우면 잔금 = 전체 금액"
+      : moneyNote(m));
+    if (!opts.small){
+      var sIn = document.getElementById("ext-supply-in");
+      var tIn = document.getElementById("ext-total-in");
+      if (sIn && opts.focus !== "supply" && document.activeElement !== sIn) sIn.value = m.supply === "" ? "" : String(m.supply);
+      if (tIn && opts.focus !== "total" && document.activeElement !== tIn) tIn.value = m.total === "" ? "" : String(m.total);
+    }
+    /* 예상 순수익 = 공급가액 − 일당(인력 행 합계) − 경비(기타 + ⛽ 유류·하이패스) */
+    var crews = crewRead("ext");
+    var dayN = LABOR.total(crews);
+    var expBase = amountOf((document.getElementById("ext-expense") || {}).value);
+    expBase = expBase === "" ? "" : Math.round(Number(expBase));
+    var fuelWon = 0;
+    var fp = extFuelPlan({ id: EXT_EDIT_ID || "form", kind: extKindNow() || "기타",
+      from: extKindNow() === "신규" ? "" : ((document.getElementById("ext-from") || {}).value || ""),
+      to: ((document.getElementById("ext-to") || {}).value || "") });
+    if (fp && fp.ok) fuelWon = Number(fp.total) || 0;
+    var exp = (expBase === "" && !fuelWon) ? "" : (Number(expBase) || 0) + fuelWon;
+    var spend = (dayN || 0) + (Number(exp) || 0);
+    var hasCost = dayN > 0 || exp !== "";
+    var profit = (hasCost && m.supply !== "") ? Number(m.supply) - spend : null;
+    var pel = document.getElementById("ext-profit");
+    if (pel){
+      pel.textContent = profit == null ? "—" : profitText(profit);
+      pel.classList.toggle("loss", profit != null && profit < 0);
+      pel.classList.toggle("plus", profit != null && profit >= 0);
+    }
+    put("ext-profit-note", profit == null
+      ? "일당·경비를 입력하면 예상 순수익(공급가액 − 일당 − 경비)이 바로 계산됩니다. ⛽ 유류·하이패스는 주소만 있으면 자동으로 들어갑니다."
+      : "예상 순수익 = 매출(공급가액 " + won(m.supply) + " · 부가세 별도 기준) − 일당 " + won(dayN) + " − 경비 " + won(exp)
+        + (fuelWon && expBase !== "" ? " (기타 " + won(expBase) + " + ⛽ " + won(fuelWon) + ")" : (fuelWon ? " (⛽ 유류·하이패스 포함)" : ""))
+        + " = " + profitText(profit) + (profit < 0 ? " · 적자" : " · 흑자"));
+    crewLivePaint("ext", { supply: m.supply, day: dayN, expense: (Number(exp) || 0), cash: m.cash, unset: m.unset });
   }
   function extFormClear(){
-    ["ext-name","ext-phone","ext-total","ext-deposit","ext-from","ext-ffl","ext-to","ext-tfl","ext-memo","ext-wake","ext-depart","ext-mins","ext-km"].forEach(function(id){
+    ["ext-name","ext-phone","ext-supply-in","ext-total-in","ext-deposit","ext-expense","ext-from","ext-ffl","ext-to","ext-tfl","ext-memo","ext-wake","ext-depart","ext-mins","ext-km"].forEach(function(id){
       var el = document.getElementById(id); if (el) el.value = "";
     });
     EXT_ALARM_NOTE = "";
     var kind = document.getElementById("ext-kind"); if (kind) kind.value = "신규";
     var time = document.getElementById("ext-time"); if (time) time.value = "09:00";
-    var done = document.getElementById("ext-done"); if (done) done.checked = false;
+    var stSel = document.getElementById("ext-status"); if (stSel) stSel.value = "pre";
+    EXT_BASE = "supply";
     EXT_ELV = { from: "", to: "" };
     EXT_LG = { ladderFrom: false, ladderTo: false, carryFrom: false, carryTo: false, carryFromAmt: "", carryToAmt: "" };
     extPaySet("");
     extElvSet();
+    crewSet("ext", []);
+    extMoneyPaint();
   }
   function extModalShow(title, saveText){
     var t = document.getElementById("ext-title"); if (t) t.textContent = title;
@@ -7434,6 +7838,7 @@ function openContractModal(q){
     if (sc) sc.scrollTop = 0;
     extSidePaint();
     extElvSet();
+    extMoneyPaint();
     extAlarmPaint();
   }
   /* 모달의 출발 알람 요약·길찾기 링크 — 지금 입력된 주소 기준(집 → 해체지/설치지) */
@@ -7455,13 +7860,22 @@ function openContractModal(q){
     EXT_EDIT_ID = String(e.id);
     extFormClear();
     var extPasteE = document.getElementById("ext-paste"); if (extPasteE) extPasteE.value = "";
-    var put = function(elId, v){ var el = document.getElementById(elId); if (el) el.value = (v == null ? "" : String(v)); };
+    var put = function(elId, v){ var el = document.getElementById(elId); if (el && v != null) el.value = String(v); };
     put("ext-name", e.name); put("ext-phone", e.phone);
     var kind = document.getElementById("ext-kind"); if (kind) kind.value = String(e.kind || "기타");
     put("ext-date", validDay(e.date) || String(e.date || ""));
-    put("ext-time", e.time);
-    put("ext-total", Number(e.total) ? String(Number(e.total)) : "");
+    put("ext-time", e.time || "");
+    /* 금액 — 마지막으로 고친 기준(amtBase)이 있으면 그 칸만 채우고 나머지는 paint 가 맞춘다 */
+    EXT_BASE = (e.amtBase === "supply") ? "supply" : "total";
+    if (EXT_BASE === "supply"){
+      put("ext-supply-in", Number(e.supply) ? String(Number(e.supply)) : "");
+      put("ext-total-in", "");
+    } else {
+      put("ext-total-in", Number(e.total) ? String(Number(e.total)) : "");
+      put("ext-supply-in", "");
+    }
     put("ext-deposit", Number(e.deposit) ? String(Number(e.deposit)) : "");
+    put("ext-expense", (e.expense === "" || e.expense == null) ? "" : String(e.expense));
     /* 예전 기기 저장본은 주소 칸에 ‘주소 3층 엘베X’가 한데 붙어 있을 수 있다 — 그대로 보여 주고 고칠 수 있게 둔다 */
     put("ext-from", e.from); put("ext-ffl", e.fromFloor);
     put("ext-to", e.to); put("ext-tfl", e.toFloor);
@@ -7475,8 +7889,10 @@ function openContractModal(q){
                carryFrom: !!e.carryFrom, carryTo: !!e.carryTo,
                carryFromAmt: e.carryFromAmt == null ? "" : String(e.carryFromAmt),
                carryToAmt: e.carryToAmt == null ? "" : String(e.carryToAmt) };
-    var done = document.getElementById("ext-done"); if (done) done.checked = !!e.done;
+    var stSel = document.getElementById("ext-status");
+    if (stSel) stSel.value = e.done ? "done" : (e.paid ? "paid" : "pre");
     extPaySet(e.pay || "");
+    crewSet("ext", e.labor || []);
     extModalShow("✏️ 외부 계약 일정 수정", "수정 저장");
   }
   /* 서버에 저장 — 새 건은 접수(relocation_submit) + 수정(update), 기존 건은 update 한 번 */
@@ -7539,15 +7955,16 @@ function openContractModal(q){
       loadAll();
     }).catch(function(err){ alert(err.message || "완료 상태를 저장하지 못했습니다"); });
   }
-  /* 외부 일정 카드 — 일반 일정 카드와 같은 골격에 ‘외부’ 배지만 다르다 */
+  /* 외부 일정 카드 — 메인 일정 카드와 같은 골격(공용 payLineHtml) · ‘외부’ 배지 · 상태(입금 전/입금 완료/시공 완료) */
   function extRowHtml(i){
     var e = i.e || {};
-    var em = extMoney(e);
-    var dep = extDep(e);
+    var x = extModel(e);
     var addrLines = extAddrLines(e);
     var ladder = extLadderLines(e);
-    var fp = extFuelPlan(e);
     var done = i.stage === "done";
+    var paid = !!e.paid;
+    var stKey = done ? "done" : (paid ? "paid" : "reserved");
+    var stTxt = done ? "시공 완료" : (paid ? "입금 완료" : "입금 전");
     var id = esc(String(e.id || ""));
     return '<div class="srow ext' + (done ? " is-done" : "") + '">'
       + '  <div class="srow-top">'
@@ -7555,16 +7972,13 @@ function openContractModal(q){
       + '      <div class="stitle">'
       + '        <span class="stime">' + (i.time ? esc(i.time) : '<span style="color:var(--muted)">시간 미정</span>') + '</span>'
       + '        <span class="stype ext">외부</span>'
-      + '        <span class="sstage" data-st="' + i.stage + '">' + (done ? "완료" : "진행 중") + '</span>'
+      + '        <span class="sstage" data-st="' + stKey + '">' + stTxt + '</span>'
       + '        <b>' + esc(e.name || "이름 없음") + '</b>'
       + '        <em>' + esc(String(e.kind || "기타")) + '</em>'
       + '      </div>'
       + '      <div class="saddr">' + (i.date ? esc(fmtDay(i.date)) : "날짜 미정") + '</div>'
       + addrLines.map(function(l){ return '      <div class="saddr ext-side">' + esc(l) + '</div>'; }).join("")
       + (ladder.length ? ladder.map(function(l){ return '      <div class="saddr">🪜 ' + esc(l) + '</div>'; }).join("") : '')
-      + (em.total ? '      <div class="saddr">' + krw(em.total) + ' (부가세 포함)' + (em.pay ? " · " + esc(em.pay) : "") + '</div>' : '')
-      + (dep ? '      <div class="saddr">계약금 ' + krw(dep) + ' · 잔금 ' + krw(Math.max(0, em.total - dep)) + '</div>' : '')
-      + (fp && fp.ok && fp.total ? '      <div class="saddr">⛽ 예상 유류·하이패스 ' + won(fp.total) + ' · ' + esc(fp.route) + ' ' + fp.km + 'km</div>' : '')
       + (e.memo ? '      <div class="saddr">' + esc(e.memo) + '</div>' : '')
       + '      ' + schedAlarmRowHtml(extAlarm(e), extAlarmDest(e))
       + '    </div>'
@@ -7580,9 +7994,10 @@ function openContractModal(q){
       + '<button type="button" class="sabtn del" data-ext-del="' + id + '" aria-label="삭제">🗑️</button>'
       + '    </div>'
       + '  </div>'
+      + payLineHtml(x)
       + '</div>';
   }
-  /* 모달의 정적 버튼(닫기 · 저장 · 결제수단 칩 · 엘베 칩 · 사다리차 토글 · 구분 셀렉트)은 첫 렌더에서 한 번만 묶는다 */
+  /* 모달의 정적 버튼(닫기 · 저장 · 결제수단 칩 · 사다리차 토글 · 구분 셀렉트 · 금액 입력)은 첫 렌더에서 한 번만 묶는다 */
   function extBindModalOnce(){
     if (EXT_MODAL_BOUND) return;
     EXT_MODAL_BOUND = true;
@@ -7594,34 +8009,52 @@ function openContractModal(q){
     var save = document.getElementById("ext-save");
     if (save) save.addEventListener("click", extSaveForm);
     Array.prototype.forEach.call(document.querySelectorAll("#ext-pay-chips [data-ext-pay]"), function(b){
-      b.addEventListener("click", function(){ extPaySet(b.getAttribute("data-ext-pay") || ""); });
+      b.addEventListener("click", function(){
+        var p = b.getAttribute("data-ext-pay") || "";
+        extPaySet(EXT_PAY === p ? "" : p);
+        extMoneyPaint();
+      });
     });
     /* 🧭 구분을 바꾸면 해체지/설치지 중 안 쓰는 쪽을 접고 라벨·사다리차 칸을 다시 그린다 */
     var kind = document.getElementById("ext-kind");
     if (kind) kind.addEventListener("change", function(){ extSidePaint(); extAlarmPaint(); });
-    /* 엘베 칩 — 같은 값을 다시 누르면 해제(미확인) */
     var modal = document.getElementById("ext-modal");
     if (modal) modal.addEventListener("click", function(ev){
-      var b = ev.target.closest ? ev.target.closest("[data-ext-elv]") : null;
-      if (b){
-        var side = b.getAttribute("data-ext-elv") || "from";
-        var v = b.getAttribute("data-v") || "";
-        EXT_ELV[side] = (EXT_ELV[side] === v) ? "" : v;
-        extElvSet(); extFuelPaint(); return;
-      }
       var lg = ev.target.closest ? ev.target.closest("[data-ext-lg]") : null;
       if (lg){
         var k = lg.getAttribute("data-ext-lg");
         EXT_LG[k] = !EXT_LG[k];
-        extLgPaint(); return;
+        extLgPaint();
       }
     });
     if (modal) modal.addEventListener("input", function(ev){
       var t = ev.target;
       if (!t) return;
       if (t.hasAttribute && t.hasAttribute("data-ext-lgamt")){ EXT_LG[t.getAttribute("data-ext-lgamt")] = t.value; return; }
-      if (t.id === "ext-from" || t.id === "ext-to" || t.id === "ext-ffl" || t.id === "ext-tfl"){ extFuelPaint(); extAlarmPaint(); }
-      if (t.id === "ext-wake" || t.id === "ext-depart" || t.id === "ext-mins" || t.id === "ext-km") extAlarmPaint();
+      if (t.id === "ext-from" || t.id === "ext-to" || t.id === "ext-ffl" || t.id === "ext-tfl"){ extFuelPaint(); extAlarmPaint(); return; }
+      if (t.id === "ext-wake" || t.id === "ext-depart" || t.id === "ext-mins" || t.id === "ext-km"){ extAlarmPaint(); return; }
+      if (t.id === "ext-supply-in" || t.id === "ext-total-in"){
+        var v = amountOf(t.value);
+        var raw = Number(String(t.value).replace(/[^0-9.]/g, ""));
+        var opts = {};
+        opts.focus = (t.id === "ext-total-in") ? "total" : "supply";
+        opts.small = (v !== "" && raw > 0 && raw < 1000);
+        EXT_BASE = opts.focus;   /* 이번에 고친 칸이 계산 기준 */
+        extMoneyPaint(opts);
+        return;
+      }
+      if (t.id === "ext-deposit" || t.id === "ext-expense"){ extMoneyPaint(); return; }
+    });
+    if (modal) modal.addEventListener("change", function(ev){
+      var t = ev.target;
+      if (!t) return;
+      if (t.id === "ext-fel"){ EXT_ELV.from = t.value || ""; extFuelPaint(); return; }
+      if (t.id === "ext-tel"){ EXT_ELV.to = t.value || ""; extFuelPaint(); return; }
+      if (t.id === "ext-supply-in" || t.id === "ext-total-in" || t.id === "ext-deposit" || t.id === "ext-expense"){
+        var v = amountOf(t.value);
+        t.value = v === "" ? "" : String(v);
+        extMoneyPaint();
+      }
     });
   }
   function extSchedBind(){
@@ -9801,8 +10234,9 @@ function openContractModal(q){
     sd: { paste: "sd-paste", fromWrap: "sd-from-wrap", from: "sd-from", fromFloor: "sd-ffl", fromElv: "sd-fel",
           to: "sd-to", toFloor: "sd-tfl", toElv: "sd-tel",
           name: "sd-name", phone: "sd-phone", type: "sd-type", brand: "sd-brand", date: "sd-date" },
-    ext:{ paste: "ext-paste", from: "ext-from", fromFloor: "ext-ffl", to: "ext-to", toFloor: "ext-tfl",
-          name: "ext-name", phone: "ext-phone", date: "ext-date", memo: "ext-memo", extElv: true, extMemoSpec: true }
+    ext:{ paste: "ext-paste", from: "ext-from", fromFloor: "ext-ffl", fromElv: "ext-fel",
+          to: "ext-to", toFloor: "ext-tfl", toElv: "ext-tel",
+          name: "ext-name", phone: "ext-phone", date: "ext-date", memo: "ext-memo", extMemoSpec: true }
   };
   function pmSetVal(id, v){
     if (!id || v == null || v === "") return false;
@@ -9864,16 +10298,14 @@ function openContractModal(q){
     if (r.from && fromVisible){
       if (r.from.addr && pmSetVal(cfg.from, r.from.addr)) filled.push("해체지");
       if (r.from.floor && pmSetVal(cfg.fromFloor, r.from.floor)) filled.push("해체지 층수");
-      if (r.from.elv && cfg.extElv){ if (EXT_ELV.from !== r.from.elv){ EXT_ELV.from = r.from.elv; filled.push("해체지 엘베"); } }
-      else if (r.from.elv && pmSetSel(cfg.fromElv, r.from.elv)) filled.push("출발 엘베");
+      if (r.from.elv && pmSetSel(cfg.fromElv, r.from.elv)) filled.push("출발 엘베");
     }
     if (r.to){
       if (r.to.addr && pmSetVal(cfg.to, r.to.addr)) filled.push("설치지");
       if (r.to.floor && pmSetVal(cfg.toFloor, r.to.floor)) filled.push("설치지 층수");
-      if (r.to.elv && cfg.extElv){ if (EXT_ELV.to !== r.to.elv){ EXT_ELV.to = r.to.elv; filled.push("설치지 엘베"); } }
-      else if (r.to.elv && pmSetSel(cfg.toElv, r.to.elv)) filled.push("설치 엘베");
+      if (r.to.elv && pmSetSel(cfg.toElv, r.to.elv)) filled.push("설치 엘베");
     }
-    if (cfg.extElv){
+    if (kind === "ext"){
       /* 주소가 두 곳이면 구분을 ‘이전설치’로 자동 분류 — 신규로 열어 둔 채 붙여넣어도 바로 맞춘다
          주소가 한 곳이어도 문자에 ‘이전설치·해체 후·옮겨’가 있으면 이전으로 분류 */
       var kSel2 = document.getElementById("ext-kind");
@@ -9884,7 +10316,9 @@ function openContractModal(q){
       if (fEl && tEl && fEl.value && !tEl.value && extKindNow() === "신규"){
         tEl.value = fEl.value; fEl.value = ""; filled.push("설치지로 이동");
       }
-      extElvSet(); extSidePaint();
+      EXT_ELV.from = (document.getElementById("ext-fel") || {}).value || "";
+      EXT_ELV.to = (document.getElementById("ext-tel") || {}).value || "";
+      extSidePaint();
     }
     if (kind === "sd" && r.date && typeof sdDelayPaint === "function"){ try { sdDelayPaint(); } catch (e){} }
     if (!filled.length){ toast("자동으로 채울 주소·규격·날짜·연락처를 찾지 못했습니다"); return; }
@@ -10352,7 +10786,7 @@ function openContractModal(q){
   document.getElementById("sched-modal").addEventListener("click", function(e){
     if (e.target === document.getElementById("sched-modal")) e.currentTarget.hidden = true;
   });
-  Array.prototype.forEach.call(["sd-supply-in", "sd-total-in", "sd-deposit", "sd-day", "sd-expense"], function(fid){
+  Array.prototype.forEach.call(["sd-supply-in", "sd-total-in", "sd-deposit", "sd-expense"], function(fid){
     var inp = document.getElementById(fid);
     inp.addEventListener("input", function(){
       var opts = {};
@@ -10373,6 +10807,9 @@ function openContractModal(q){
       schedMoneyPaint();
     });
   });
+  /* 👷 인력 · 일당 공용 컴포넌트 — 메인 일정(sd) · 외부 계약 일정(ext) 모달에 한 번만 붙인다 */
+  crewMount("sd", "sd-crew-box", function(){ schedMoneyPaint(); });
+  crewMount("ext", "ext-crew-box", function(){ extMoneyPaint(); });
   /* ⛽ 유류·하이패스 — 주소가 바뀌면 동선·거리를 다시 잡고, 금액은 대표님이 고친 값이 있으면 그대로 둔다 */
   ["sd-from", "sd-to"].forEach(function(fid){
     var el = document.getElementById(fid);
