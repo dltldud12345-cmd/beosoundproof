@@ -2686,6 +2686,31 @@
     *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}
   }
 
+  /* ---------- 💰 제시가 기록 (관리자 전용 · 2026-12-22) ---------- */
+  .offer-badge{display:inline-flex;align-items:center;gap:3px;font-size:11.5px;font-weight:800;line-height:1.2;
+    padding:4px 8px;border-radius:999px;background:#FFF7E6;border:1px solid #F2C877;color:#8A5A00;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .offer-badge.final{background:var(--accent-t);border-color:#9AD3C5;color:var(--accent-d)}
+  .offer-box{margin-top:10px;padding:11px 12px;border:1px solid #EADFC8;border-radius:12px;background:#FFFCF5}
+  .offer-hd{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px}
+  .offer-hd b{font-size:12.5px;font-weight:800;color:#8A5A00}
+  .offer-hd small{font-size:11px;font-weight:700;color:var(--muted)}
+  .offer-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:9px}
+  .offer-grid label{display:grid;gap:4px;font-size:11.5px;font-weight:700;color:var(--muted);min-width:0}
+  .offer-grid label.wide{grid-column:1 / -1}
+  .offer-in{width:100%;min-width:0;height:44px;border:1px solid var(--line);background:#fff;border-radius:10px;
+    padding:0 11px;font-size:15px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;-webkit-appearance:none;appearance:none}
+  .offer-in:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px rgba(46,156,134,.15)}
+  .offer-in[type="date"]{display:block;text-align:left}
+  .offer-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:9px}
+  .offer-save{min-height:44px;padding:0 16px;border-radius:10px;font-size:13px;font-weight:800}
+  .offer-save[disabled]{opacity:.55}
+  .offer-st{font-size:12px;font-weight:800;color:var(--muted);min-height:18px;line-height:1.35}
+  .offer-st.ok{color:var(--accent-d)}
+  .offer-st.err{color:var(--warn)}
+  @media (max-width:680px){
+    .offer-in{font-size:16px}   /* iOS 키보드 자동 확대 방지 */
+  }
+
 </style>
 <link rel="stylesheet" href="assets/beo-photo-viewer.css?v=20261221a">
 </head>
@@ -2916,6 +2941,20 @@
     <label style="display:grid;gap:4px;font-size:12px;font-weight:700;color:var(--muted)">고객 추가 메모
       <textarea id="ed-note" rows="3" style="border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;font-family:inherit"></textarea>
     </label>
+    <!-- 💰 제시가 기록 — 고객에게 제시한 금액·최종 확정가를 관리자만 적어 두는 칸 (고객 화면·케어 페이지에는 안 보임) -->
+    <div class="offer-box" id="ed-offer">
+      <div class="offer-hd"><b>💰 제시가 기록</b><small>관리자 전용 · 고객 화면·케어 페이지에는 보이지 않습니다</small></div>
+      <div class="offer-grid">
+        <label>제시가 (원)<input id="ed-offer-price" class="offer-in" type="text" inputmode="numeric" autocomplete="off" placeholder="예: 990,000"></label>
+        <label>최종 확정가 (원)<input id="ed-offer-final" class="offer-in" type="text" inputmode="numeric" autocomplete="off" placeholder="선택 · 예: 950,000"></label>
+        <label>제시일<input id="ed-offer-date" class="offer-in" type="date"></label>
+        <label class="wide">견적 메모<input id="ed-offer-memo" class="offer-in" type="text" maxlength="160" autocomplete="off" placeholder="할인 사유 · 조건 · 운송비 포함 여부 등"></label>
+      </div>
+      <div class="offer-foot">
+        <button type="button" class="abtn solid offer-save" id="ed-offer-save">저장</button>
+        <span class="offer-st" id="ed-offer-st" role="status" aria-live="polite"></span>
+      </div>
+    </div>
     <button type="button" class="abtn solid" id="edit-save" style="width:100%;padding:12px;font-size:14px">💾 수정 내용 저장 (계약서·일정 자동 반영)</button>
   </div>
 </div>
@@ -3131,10 +3170,12 @@
 <script src="assets/beo-timetree.js?v=20261211"></script>
 <script src="assets/beo-weather.js?v=20261215a"></script>
 <script src="assets/beo-photo-viewer.js?v=20261221a"></script>
+<script src="assets/beo-offer.js?v=20261222a"></script>
 <script>
 (function(){
   "use strict";
   var PSE = window.PSPricing;   // 10cm 분할 단가 엔진 (assets/ps-pricing.js) — PSP(합판 계수)와 이름이 겹치지 않게 PSE
+  var OFF = window.BEO_OFFER;   // 💰 제시가 기록 (assets/beo-offer.js) — admin.html · relocation-admin.html 공용
 
   var SB = {
     url: "https://jbqilpvxdzizumjvzgvm.supabase.co",
@@ -3241,6 +3282,19 @@
     var ov = pipeOf(q.id).ov;
     if (!ov) return q;
     return Object.assign({}, q, ov);
+  }
+  /* ---------- 💰 제시가(고객에게 제시한 금액) — 관리자 전용 · 2026-12-22 ----------
+     새 DB 컬럼 없이 기존 relocation_quotes.memo 의 [제시] 태그 한 줄로 서버에 저장한다
+     (기존 [금액]·[승인] 태그와 같은 방식 · 고객 케어 화이트리스트 밖).
+     이 기기 저장(pipe.offer)이 있으면 그 값(비운 것도 ‘비움’으로 지킨다), 없으면 메모 태그를 읽는다. */
+  function offerOf(q){
+    if (!q) return null;
+    var p = pipeOf(q.id);
+    if (Object.prototype.hasOwnProperty.call(p, "offer")){
+      var o = p.offer;
+      return (o && typeof o === "object") ? o : null;
+    }
+    return (OFF && OFF.fromMemo(q.memo)) || null;
   }
   function stageOf(q){
     var p = pipeOf(q.id);
@@ -4313,6 +4367,7 @@
     var prod = "", site = "", door = "", settle = "";
     var care = { 1: "", 2: "", 3: "" };   /* [케어1] 발송 기록 — care-admin.html 과 같은 줄 */
     var est = "";                            /* [예상 견적] · [기본 정가] — 접수 화면이 보여 준 금액 */
+    var offerTag = "";                       /* [제시] — 관리자 전용 제시가·확정가·제시일·메모 (고객 메모로 새지 않게 소비) */
     var delay = "";                          /* [일정변경] — 마지막 일정 연기(전 → 후 · 사유) */
     var agree = null;                        /* [동의] — 접수 시 동의 시각·약관 버전(2026-12-10) */
     var parking = "";                        /* [주차/하차] — 지하주차장 유무(2026-12-11) */
@@ -4324,6 +4379,7 @@
       else if (t.indexOf("[결제·증빙]") === 0) pay = t.replace("[결제·증빙]", "").trim();
       else if (t.indexOf("[진행]") === 0) stage = t.replace("[진행]", "").trim();
       else if (t.indexOf("[설치일]") === 0) install = t.replace("[설치일]", "").trim();
+      else if (t.indexOf("[제시]") === 0) offerTag = t.replace("[제시]", "").trim();
       else if (t.indexOf("[일정변경]") === 0) delay = t.replace("[일정변경]", "").trim();
       else if (t.indexOf("[금액]") === 0) money = t.replace("[금액]", "").trim();
       else if (t.indexOf("[일당]") === 0) dayCost = t.replace("[일당]", "").trim();
@@ -4353,7 +4409,7 @@
     return { listingUrl: listingUrl, aircon: aircon, pay: pay, stage: stage, install: install, money: money,
              dayCost: dayCost, expense: expense, fuelTag: fuelTag, promo: promo, category: category,
              prod: prod, site: site, door: door, settle: settle,
-             care: care, est: est, delay: delay, agree: agree, parking: parking,
+             care: care, est: est, delay: delay, agree: agree, parking: parking, offer: offerTag,
              sim: sim, simUrl: simUrl, bpUrl: bpUrl, note: rest.join("\n").trim() };
   }
   /* 주차·하차 → { key, label, ground }. 지상 하차(지하 없음)면 ground = true → 우천 경고 대상 */
@@ -4662,10 +4718,14 @@
       return !(t.indexOf("[진행]") === 0 || t.indexOf("[설치일]") === 0 || t.indexOf("[일정변경]") === 0 || t.indexOf("[금액]") === 0 || t.indexOf("[결제·증빙]") === 0
         || t.indexOf("[일당]") === 0 || t.indexOf("[경비]") === 0 || t.indexOf("[유류]") === 0 || t.indexOf("[홍보]") === 0
         || t.indexOf("[승인]") === 0 || t.indexOf("[결제링크]") === 0
-        || t.indexOf("[제작]") === 0 || t.indexOf("[현장]") === 0 || t.indexOf("[문]") === 0 || t.indexOf("[정산]") === 0);
+        || t.indexOf("[제작]") === 0 || t.indexOf("[현장]") === 0 || t.indexOf("[문]") === 0 || t.indexOf("[정산]") === 0
+        || t.indexOf("[제시]") === 0);
     }).join("\n").trim();
     var lines = [];
     if (base) lines.push(base);
+    /* 💰 제시가 — 메모 [제시] 태그 한 줄(관리자 전용 · 고객 케어 화이트리스트 밖) */
+    var offLine = (OFF && OFF.line(offerOf(q))) || "";
+    if (offLine) lines.push(offLine);
     lines.push("[진행]" + stageLabel(stage));
     /* 제작·현장 진행 · 현장 체크 · 문 위치 · 정산 — 기기 저장이 없으면 메모 태그에서 읽어 와 그대로 다시 쓴다(다른 기기에서 지워지지 않게) */
     if (prodOf(q)) lines.push("[제작]" + prodText(prodOf(q)));
@@ -4781,10 +4841,14 @@
         return rpc("quote_admin", { p_key: state.adminKey, p_action: "update", p_payload: payload });
       } }
   ];
-  function pushQuoteUpdate(q, stage){
-    if (!q) return;
+  /* 저장 결과를 돌려주는 버전 — 제시가 저장은 성공·실패를 인라인으로 알려야 한다 */
+  function pushQuoteUpdateAsync(q, stage){
+    if (!q) return Promise.reject(new Error("상담요청서를 찾지 못했습니다"));
     var cap = memoCapable();
-    if (cap === "none") return;
+    if (cap === "none"){
+      var e0 = new Error("서버 저장 경로를 찾지 못했습니다"); e0.silent = true;
+      return Promise.reject(e0);
+    }
     var payload = buildQuotePatch(q, stage);
     var routes = cap ? QUOTE_UPDATE_ROUTES.filter(function(r){ return r.key === cap; }) : QUOTE_UPDATE_ROUTES;
     if (!routes.length) routes = QUOTE_UPDATE_ROUTES;
@@ -4797,17 +4861,30 @@
     var tryFrom = function(i, absent){
       if (i >= routes.length){
         if (absent >= routes.length) markMemoCap("none");
-        toast("서버 저장 실패 — 이 기기에만 저장됐습니다. 잠시 뒤 한 번 더 저장해 주세요");
-        return;
+        return Promise.reject(new Error("서버 저장에 실패했습니다 — 잠시 뒤 한 번 더 저장해 주세요"));
       }
       var r = routes[i];
-      r.call(payload).then(function(res){
-        if (res && res.ok){ markMemoCap(r.key); q.memo = payload.memo; return; }
-        if (res && res.error === "unauthorized"){ markMemoCap("none"); return; }
-        tryFrom(i + 1, absent + (absentReply(res, null) ? 1 : 0));
-      }).catch(function(err){ tryFrom(i + 1, absent + (absentReply(null, err) ? 1 : 0)); });
+      return r.call(payload).then(function(res){
+        if (res && res.ok){ markMemoCap(r.key); q.memo = payload.memo; return res; }
+        if (res && res.error === "unauthorized"){
+          markMemoCap("none");
+          var eu = new Error("관리자 키가 만료되었거나 맞지 않습니다"); eu.silent = true;
+          throw eu;
+        }
+        return tryFrom(i + 1, absent + (absentReply(res, null) ? 1 : 0));
+      }, function(err){
+        return tryFrom(i + 1, absent + (absentReply(null, err) ? 1 : 0));
+      });
     };
-    tryFrom(0, 0);
+    return tryFrom(0, 0);
+  }
+  function pushQuoteUpdate(q, stage){
+    if (!q) return;
+    if (memoCapable() === "none") return;
+    pushQuoteUpdateAsync(q, stage).catch(function(err){
+      if (err && err.silent) return;
+      toast("서버 저장 실패 — 이 기기에만 저장됐습니다. 잠시 뒤 한 번 더 저장해 주세요");
+    });
   }
   /* 예전 이름 — 저장 호출부가 그대로 부를 수 있게 남겨 둔다 */
   function pushMemoUpdate(q, stage){ pushQuoteUpdate(q, stage); }
@@ -7882,6 +7959,7 @@ function openContractModal(q){
     var photos = Array.isArray(q.photos) ? q.photos : [];
     var shortId = String(q.id || "").slice(0, 8).toUpperCase();
     var phoneDigits = digits(q.customer_phone);
+    var offerNow = offerOf(q);   /* 💰 제시가 — 메모 [제시] 태그·이 기기 저장(관리자 전용) */
     var sim = pm.sim || (q.width_mm || q.depth_mm ? { w: q.width_mm, d: q.depth_mm } : null);
     var simQ = simQuery(sim);
     var promoOn = promoOf(q);
@@ -8103,6 +8181,7 @@ function openContractModal(q){
       + '      <span class="qs-name">' + esc(q.customer_name || "성함 미기재") + '</span>'
       + '      <a class="qs-phone" href="tel:' + esc(phoneDigits) + '">' + esc(q.customer_phone || "연락처 없음") + '</a>'
       + '      <span class="stage-tag" data-st="' + st + '">' + stageLabel(st) + '</span>'
+      + (offerNow && OFF ? OFF.badgeHtml(offerNow) : '')
       + '      <span class="prod-tag" data-prod-tag="' + esc(q.id) + '"' + (isNewTab && prodNow ? '' : ' hidden') + '>' + esc(prodText(prodNow)) + '</span>'
       + (catNow && catNow !== "신규" ? '      <span class="cat-tag" data-cat="' + esc(catNow) + '">' + esc(catNow) + '</span>' : '')
       + (promoOn ? '      <span class="promo-tag">📣 홍보 소재</span>' : '')
@@ -8678,6 +8757,14 @@ function openContractModal(q){
         document.getElementById("ed-note").value = q.__noteOverride != null ? q.__noteOverride : (pm.note || "");
         edPaySet(payOf(q));
         document.getElementById("ed-aircon").value = (q.__airconOverride != null ? q.__airconOverride : pm.aircon) || "";
+        /* 💰 제시가 기록 — 이 기기 저장(pipe.offer) 우선, 없으면 메모 [제시] 태그. 없으면 제시일 기본 오늘 */
+        var of0 = offerOf({ id: id, memo: q.memo });
+        document.getElementById("ed-offer-price").value = (of0 && of0.price) ? of0.price.toLocaleString("ko-KR") : "";
+        document.getElementById("ed-offer-final").value = (of0 && of0.final) ? of0.final.toLocaleString("ko-KR") : "";
+        document.getElementById("ed-offer-date").value = of0 ? (of0.date || "") : (OFF ? OFF.todayYmd() : "");
+        document.getElementById("ed-offer-memo").value = of0 ? (of0.memo || "") : "";
+        var edOffSt = document.getElementById("ed-offer-st");
+        if (edOffSt){ edOffSt.textContent = ""; edOffSt.className = "offer-st"; }
         var edPaste = document.getElementById("ed-paste"); if (edPaste) edPaste.value = "";
         em.hidden = false;
       });
@@ -10023,6 +10110,47 @@ function openContractModal(q){
   document.getElementById("edit-modal").addEventListener("click", function(e){
     if (e.target === document.getElementById("edit-modal")) e.currentTarget.hidden = true;
   });
+  /* 💰 제시가 기록 — 수정 모달의 4칸을 offer 객체로 (제시가·확정가 둘 다 비면 null) */
+  function readEdOffer(){
+    if (!OFF) return null;
+    var v = function(elId){ var el = document.getElementById(elId); return el ? el.value : ""; };
+    return OFF.fromInputs(v("ed-offer-price"), v("ed-offer-final"), v("ed-offer-date"), v("ed-offer-memo"));
+  }
+  (function(){
+    if (!OFF) return;
+    OFF.bindMoneyInput(document.getElementById("ed-offer-price"));
+    OFF.bindMoneyInput(document.getElementById("ed-offer-final"));
+  })();
+  /* 제시가만 바로 저장 — 결과를 버튼 옆에 인라인으로 알린다(alert/confirm 없음) */
+  (function(){
+    var btn = document.getElementById("ed-offer-save");
+    if (!btn) return;
+    btn.addEventListener("click", function(){
+      var em = document.getElementById("edit-modal");
+      var id = em.getAttribute("data-edit-id");
+      if (!id) return;
+      var rq = quoteById(id);
+      if (!rq || !OFF) return;
+      var stEl = document.getElementById("ed-offer-st");
+      var say = function(msg, cls){ if (!stEl) return; stEl.textContent = msg; stEl.className = "offer-st" + (cls ? " " + cls : ""); };
+      var dateRaw = (document.getElementById("ed-offer-date") || {}).value || "";
+      if (dateRaw && !OFF.validDay(dateRaw)){ say("제시일을 날짜로 입력해 주세요 (예: 2026-12-22)", "err"); return; }
+      var o = readEdOffer();
+      setPipe(id, { offer: o });
+      var q = effectiveQuote(rq);
+      btn.disabled = true;
+      say("저장 중…", "");
+      pushQuoteUpdateAsync(q, stageOf(q)).then(function(){
+        btn.disabled = false;
+        say(o ? ("✓ 저장했어요 · " + OFF.text(o)) : "✓ 제시가 기록을 비웠습니다", "ok");
+        toast(o ? ("제시가 저장됨 · " + OFF.text(o)) : "제시가 기록을 비웠습니다");
+        render();
+      }).catch(function(err){
+        btn.disabled = false;
+        say("⚠ " + ((err && err.message) || "저장에 실패했습니다") + " — 이 기기에만 저장됐습니다", "err");
+      });
+    });
+  })();
   document.getElementById("edit-save").addEventListener("click", function(){
     var em = document.getElementById("edit-modal");
     var id = em.getAttribute("data-edit-id");
@@ -10053,7 +10181,8 @@ function openContractModal(q){
     /* 결제수단을 바꾸면 부가세·총액을 지금 입력된 공급가액 기준으로 다시 계산한다
        (공급가액은 그대로, 현금 0원 / 그 외 부가세 10%가 붙어 청구 총액이 바뀐다) */
     var beforeM = moneyOf(quoteById(id) || {});
-    var patch = { ov: ov, pay: ED_PAY };
+    /* 💰 제시가 칸도 같이 저장한다 — 제시가만 따로 저장하지 않고 수정 저장을 눌러도 반영되게 */
+    var patch = { ov: ov, pay: ED_PAY, offer: readEdOffer() };
     /* 결제수단이 바뀌면 부가세·총액을 ‘마지막으로 고친 금액 칸’ 기준으로 다시 계산한다
        (전체 금액을 넣었으면 총액이 그대로, 공급가액을 넣었으면 공급가액이 그대로) */
     if (beforeM.total !== "" && beforeM.base === "total" && !isNaN(Number(beforeM.total))){
