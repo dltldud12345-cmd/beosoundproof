@@ -191,12 +191,9 @@
   .abadge.link:hover{text-decoration:underline}
 
   /* Spec strip */
-  /* 참고 예상가 · 주차 배지 (관리자 전용 · 고객 화면에는 절대 내보내지 않는다) */
+  /* 주차 배지 (관리자 전용 · 고객 화면에는 절대 내보내지 않는다) */
   .tt-line{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px;padding:9px 11px;
     border:1px dashed #CFE0DA;background:#FAFDFB;border-radius:12px;font-size:12.5px;line-height:1.45}
-  .tt-line .tt-k{font-weight:800;color:var(--accent-d);white-space:nowrap}
-  .tt-line b{font-weight:800;color:var(--ink);white-space:nowrap}
-  .tt-line small{font-size:11.5px;font-weight:700;color:var(--muted)}
   .spec-grid{
     display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;
     margin-top:12px;background:var(--soft);border:1px solid var(--line2);
@@ -292,6 +289,31 @@
     .route{grid-template-columns:1fr;gap:6px}
     .rarrow{display:none}
   }
+
+  /* ---------- 💰 제시가 기록 (관리자 전용 · 2026-12-22) ---------- */
+  .offer-badge{display:inline-flex;align-items:center;gap:3px;font-size:11.5px;font-weight:800;line-height:1.2;
+    padding:4px 8px;border-radius:999px;background:#FFF7E6;border:1px solid #F2C877;color:#8A5A00;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .offer-badge.final{background:var(--accent-t);border-color:#9AD3C5;color:var(--accent-d)}
+  .offer-box{margin-top:10px;padding:11px 12px;border:1px solid #EADFC8;border-radius:12px;background:#FFFCF5}
+  .offer-hd{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px}
+  .offer-hd b{font-size:12.5px;font-weight:800;color:#8A5A00}
+  .offer-hd small{font-size:11px;font-weight:700;color:var(--muted)}
+  .offer-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:9px}
+  .offer-grid label{display:grid;gap:4px;font-size:11.5px;font-weight:700;color:var(--muted);min-width:0}
+  .offer-grid label.wide{grid-column:1 / -1}
+  .offer-in{width:100%;min-width:0;height:44px;border:1px solid var(--line);background:#fff;border-radius:10px;
+    padding:0 11px;font-size:15px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;-webkit-appearance:none;appearance:none}
+  .offer-in:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px rgba(46,156,134,.15)}
+  .offer-in[type="date"]{display:block;text-align:left}
+  .offer-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:9px}
+  .offer-save{min-height:44px;padding:0 16px;border-radius:10px;font-size:13px;font-weight:800}
+  .offer-save[disabled]{opacity:.55}
+  .offer-st{font-size:12px;font-weight:800;color:var(--muted);min-height:18px;line-height:1.35}
+  .offer-st.ok{color:var(--accent-d)}
+  .offer-st.err{color:var(--warn)}
+  @media (max-width:680px){
+    .offer-in{font-size:16px}   /* iOS 키보드 자동 확대 방지 */
+  }
 </style>
 <link rel="stylesheet" href="assets/beo-photo-viewer.css?v=20261221a">
 </head>
@@ -332,15 +354,18 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<!-- 이전설치 참고가(타임트리 2026 중앙값) · 현장 날씨 예보 -->
+<!-- 현장 날씨 예보 -->
 <script src="assets/ps-regions.js?v=20261209a"></script>
-<script src="assets/beo-timetree.js?v=20261211"></script>
 <script src="assets/beo-weather.js?v=20261215a"></script>
 <script src="assets/beo-photo-viewer.js?v=20261221a"></script>
+<script src="assets/beo-offer.js?v=20261222a"></script>
 
 <script>
 (function(){
   "use strict";
+
+  var OFF = window.BEO_OFFER;
+  function offerOf(q){ return (OFF && q) ? OFF.fromMemo(q.memo) : null; }
 
   var SB = {
     url: "https://jbqilpvxdzizumjvzgvm.supabase.co",
@@ -410,40 +435,59 @@
   function buildTaggedMemo(q, stage, inst){
     var base = String(q.memo || "").split(/\r?\n/).filter(function(l){
       var t = l.trim();
-      return !(t.indexOf("[진행]") === 0 || t.indexOf("[설치일]") === 0);
+      return !(t.indexOf("[진행]") === 0 || t.indexOf("[설치일]") === 0 || t.indexOf("[제시]") === 0);
     }).join("\n").trim();
     var lines = [];
     if (base) lines.push(base);
+    /* 💰 제시가 — 메모 [제시] 태그 한 줄로 다른 기기·관리자 화면과 같이 본다 */
+    var offLine = (OFF && OFF.line(OFF.fromMemo(q.memo))) || "";
+    if (offLine) lines.push(offLine);
     lines.push("[진행]" + stageLabel(stage));
     if (inst && inst.date) lines.push("[설치일]" + inst.date + (inst.time ? " " + inst.time : ""));
     return lines.join("\n").slice(0, 2000);
   }
   function memoCapable(){
-    try { return localStorage.getItem(CAP_KEY) || ""; } catch (e) { return ""; }
+    try {
+      var v = localStorage.getItem(CAP_KEY) || "";
+      /* 서버가 아직 수정 액션을 안 열었더라도 하루 뒤에는 다시 확인한다 (admin.html 과 같은 규칙) */
+      if (v === "none"){
+        var at = Number(localStorage.getItem(CAP_KEY + "-at") || 0);
+        if (!at || Date.now() - at > 24 * 3600 * 1000) return "";
+      }
+      return v;
+    } catch (e) { return ""; }
   }
   function markMemoCap(ok){
-    try { localStorage.setItem(CAP_KEY, ok); } catch (e) {}
+    try { localStorage.setItem(CAP_KEY, ok); localStorage.setItem(CAP_KEY + "-at", String(Date.now())); } catch (e) {}
   }
-  function pushMemoUpdate(q, stage){
+  /* 메모 저장(성공·실패를 돌려준다). 제시가 저장은 결과를 받아 인라인으로 알려야 한다.
+     되돌릴 수 없는 ‘저장 경로 없음(none)’은 서버가 권한을 거부했을 때만 기억한다 — 일시 오류로 막히지 않게. */
+  function pushMemoUpdateAsync(q, stage){
     var cap = memoCapable();
-    if (cap === "none") return;
+    if (cap === "none") return Promise.reject(new Error("서버 저장 경로를 찾지 못했습니다 — 새로고침 후 다시 시도해 주세요"));
     var memo = buildTaggedMemo(q, stage, installOf(q));
     var tryAlt = function(){
-      rpc("relocation_admin_update", { p_key: state.adminKey, p_payload: { id: q.id, memo: memo } })
+      return rpc("relocation_admin_update", { p_key: state.adminKey, p_payload: { id: q.id, memo: memo } })
         .then(function(res){
-          if (res && res.ok){ markMemoCap("relocation_admin_update"); q.memo = memo; }
-          else markMemoCap("none");
-        })
-        .catch(function(){ markMemoCap("none"); });
+          if (res && res.ok){ markMemoCap("relocation_admin_update"); q.memo = memo; return res; }
+          if (res && res.error === "unauthorized") markMemoCap("none");
+          throw new Error(res && res.error === "unauthorized" ? "관리자 키가 만료되었거나 맞지 않습니다" : ((res && (res.error || res.message)) || "저장에 실패했습니다"));
+        });
     };
-    if (cap === "relocation_admin_update"){ tryAlt(); return; }
-    rpc("relocation_admin", { p_key: state.adminKey, p_action: "update", p_payload: { id: q.id, memo: memo } })
+    if (cap === "relocation_admin_update") return tryAlt();
+    return rpc("relocation_admin", { p_key: state.adminKey, p_action: "update", p_payload: { id: q.id, memo: memo } })
       .then(function(res){
-        if (res && res.ok){ markMemoCap("relocation_admin"); q.memo = memo; return; }
-        if (res && /unknown action/i.test(String(res.error || ""))) tryAlt();
-        else markMemoCap("none");
-      })
-      .catch(function(){ tryAlt(); });
+        if (res && res.ok){ markMemoCap("relocation_admin"); q.memo = memo; return res; }
+        if (res && /unknown action/i.test(String(res.error || ""))) return tryAlt();
+        if (res && res.error === "unauthorized") markMemoCap("none");
+        throw new Error(res && res.error === "unauthorized" ? "관리자 키가 만료되었거나 맞지 않습니다" : ((res && (res.error || res.message)) || "저장에 실패했습니다"));
+      }, function(){
+        return tryAlt();
+      });
+  }
+  function pushMemoUpdate(q, stage){
+    if (memoCapable() === "none") return;
+    pushMemoUpdateAsync(q, stage).catch(function(){});
   }
   function saveStage(id, stage){
     var q = state.quotes.filter(function(x){ return String(x.id) === String(id); })[0];
@@ -547,6 +591,7 @@
     var install = "";
     var agree = null;
     var parking = "";
+    var offerTag = "";   /* [제시] — 관리자 전용 제시가·확정가·제시일·메모 (고객 메모로 새지 않게 소비) */
     var rest = [];
     lines.forEach(function(line){
       var t = line.trim();
@@ -565,6 +610,8 @@
         stage = t.replace("[진행]", "").trim();
       } else if (t.indexOf("[설치일]") === 0) {
         install = t.replace("[설치일]", "").trim();
+      } else if (t.indexOf("[제시]") === 0) {
+        offerTag = t.replace("[제시]", "").trim();
       } else if (t.indexOf("[SIM_SPEC]") === 0 || t.indexOf("[시뮬레이터]") === 0 || t.indexOf("[설계도]") === 0 || t.indexOf("[저장 조합") === 0) {
         /* 시뮬레이터 메타 줄은 이 뷰에서는 접지 않고 숨긴다 */
       } else if (t.indexOf("[동의]") === 0) {
@@ -582,6 +629,7 @@
       install: install,
       agree: agree,
       parking: parking,
+      offer: offerTag,
       note: rest.join("\n").trim()
     };
   }
@@ -813,6 +861,7 @@
     var photos = Array.isArray(q.photos) ? q.photos : [];
     var isNewB = isNewBoothQuote(q);
     var shortId = String(q.id || "").slice(0, 8).toUpperCase();
+    var offNow = offerOf(q);   /* 💰 제시가 — 메모 [제시] 태그(관리자 전용) */
 
     var alerts = [];
     if (!isNewB && q.from_elevator === "없음") alerts.push('<span class="abadge warn">⚠️ 해체지 엘베 없음</span>');
@@ -824,22 +873,10 @@
     /* 주차·하차 환경 — 고객이 고른 값이 있을 때만. 카드 머리(접혀 있어도 보이는 곳)에 배지로 */
     var park = parkOf(pm);
 
-    /* 💡 참고 예상가 — 타임트리 192건 · 2026년 중앙값 기준 (관리자 전용)
-       크기(㎡) 기준 + 이전설치 전용 거리 가산 · 하한 55만. 신규부스·철거만은 표시하지 않는다. */
-    var ttr = null;
-    if (window.BEO_TIMETREE && window.BEO_TIMETREE.applies(q, isNewB)){
-      ttr = window.BEO_TIMETREE.ref({
-        w: q.width_mm, d: q.depth_mm,
-        from: q.from_region, to: q.to_region,
-        fromFloor: q.from_floor, toFloor: q.to_floor
-      });
-    }
-    var ttHtml = (ttr || park.label)
-      ? '<div class="tt-line"' + (ttr ? ' title="' + esc(ttr.title) + '"' : '') + '>'
-        + (park.label ? '<span class="abadge ' + (park.ground ? "warn" : "info") + '" style="padding:3px 8px;font-size:11.5px">🅿️ ' + esc(park.label) + '</span>' : '')
-        + (ttr ? '<span class="tt-k">💡 참고 예상가</span><b>' + esc(ttr.short) + '</b>'
-          + '<small>· ' + esc(ttr.size.range + (ttr.bandUnknown ? " · 거리 미확인" : "") + (ttr.floored ? " · 하한 " + ttr.floor + "만" : "")) + '</small>'
-          + '<small>· 사다리/계단 별도</small>' : '')
+    /* 주차 배지 — 참고가 박스는 2026-12-22 대표 지시로 제거 */
+    var parkHtml = park.label
+      ? '<div class="tt-line">'
+        + '<span class="abadge ' + (park.ground ? "warn" : "info") + '" style="padding:3px 8px;font-size:11.5px">🅿️ ' + esc(park.label) + '</span>'
         + '</div>'
       : '';
     /* 현장 날씨 — 설치(예정)일이 오늘~16일 안이면 비동기로 채운다. 실패하면 조용히 빠진다. */
@@ -888,6 +925,22 @@
 
     var phoneDigits = digits(q.customer_phone);
 
+    /* 💰 제시가 기록 — 고객에게 제시한 금액·최종 확정가를 관리자만 적어 두는 칸.
+       고객 화면·케어 페이지에는 내보내지 않는다([제시] 태그는 고객 케어 화이트리스트 밖). */
+    var offHtml = '<div class="offer-box" data-offer-id="' + esc(q.id) + '">'
+      + '<div class="offer-hd"><b>💰 제시가 기록</b><small>관리자 전용 · 고객 화면·케어 페이지에 보이지 않습니다</small></div>'
+      + '<div class="offer-grid">'
+      + '  <label>제시가 (원)<input type="text" inputmode="numeric" autocomplete="off" class="offer-in" data-offer-k="price" value="' + esc(offNow && offNow.price ? offNow.price.toLocaleString("ko-KR") : "") + '" placeholder="예: 990,000"></label>'
+      + '  <label>최종 확정가 (원)<input type="text" inputmode="numeric" autocomplete="off" class="offer-in" data-offer-k="final" value="' + esc(offNow && offNow.final ? offNow.final.toLocaleString("ko-KR") : "") + '" placeholder="선택 · 예: 950,000"></label>'
+      + '  <label>제시일<input type="date" class="offer-in" data-offer-k="date" value="' + esc(offNow ? (offNow.date || "") : (OFF ? OFF.todayYmd() : "")) + '"></label>'
+      + '  <label class="wide">견적 메모<input type="text" class="offer-in" data-offer-k="memo" maxlength="160" autocomplete="off" value="' + esc(offNow ? (offNow.memo || "") : "") + '" placeholder="할인 사유 · 조건 · 운송비 포함 여부 등"></label>'
+      + '</div>'
+      + '<div class="offer-foot">'
+      + '  <button type="button" class="abtn solid offer-save" data-offer-save="' + esc(q.id) + '">저장</button>'
+      + '  <span class="offer-st" data-offer-st="' + esc(q.id) + '" role="status" aria-live="polite"></span>'
+      + '</div>'
+      + '</div>';
+
     var open = !!state.expanded[q.id];
     return '<article class="qsheet' + (st === "new" ? " is-new" : "") + '">'
       + '<button type="button" class="qs-toggle" data-fold="' + esc(q.id) + '" aria-expanded="' + (open ? "true" : "false") + '">' + (open ? "접기" : "펼치기") + '</button>'
@@ -897,11 +950,12 @@
       + '      <span class="qs-name">' + esc(q.customer_name || "성함 미기재") + '</span>'
       + '      <a class="qs-phone" href="tel:' + esc(phoneDigits) + '">' + esc(q.customer_phone || "연락처 없음") + '</a>'
       + '      <span class="stage-tag" data-st="' + st + '">' + stageLabel(st) + '</span>'
+      + (offNow && OFF ? OFF.badgeHtml(offNow) : '')
       + '    </div>'
       + '    <div class="qs-meta"><span class="qs-id">#' + esc(shortId) + '</span><span>접수 ' + esc(fmtDate(q.created_at)) + '</span><span>사진 ' + photos.length + '장</span></div>'
       + '  </div>'
       + '</div>'
-      + ttHtml
+      + parkHtml
       + wxHtml
       + (open ? '<div class="qs-body">' : '<div class="qs-body" hidden>')
       + '<div class="stage-bar">' + statusBtns + '</div>'
@@ -919,6 +973,7 @@
       + '  <input type="date" class="inst-in" data-inst-id="' + esc(q.id) + '" data-inst-k="date" value="' + esc(inst.date) + '" aria-label="설치 예정일">'
       + '  <input type="time" class="inst-in" data-inst-id="' + esc(q.id) + '" data-inst-k="time" value="' + esc(inst.time) + '" aria-label="설치 시간">'
       + '</div>'
+      + offHtml
       + (pm.note ? '<div class="memo-box">' + linkify(pm.note) + '</div>' : '')
       + photosHtml
       + '<div class="qs-foot">'
@@ -1030,6 +1085,38 @@
         var inst = installOf(q);
         toast(inst.date ? "설치 일정 " + inst.date + (inst.time ? " " + inst.time : "") + " 저장" : "설치 일정을 비웠습니다");
         renderDashboard();
+      });
+    });
+
+    /* 💰 제시가 기록 — 숫자 칸은 천단위 콘마, 저장 결과는 버튼 옆에 인라인으로 */
+    Array.prototype.forEach.call(app.querySelectorAll(".offer-in[data-offer-k='price'],.offer-in[data-offer-k='final']"), function(el){
+      if (OFF) OFF.bindMoneyInput(el);
+    });
+    Array.prototype.forEach.call(app.querySelectorAll("[data-offer-save]"), function(b){
+      b.addEventListener("click", function(){
+        var id = b.getAttribute("data-offer-save");
+        var q = state.quotes.filter(function(x){ return String(x.id) === String(id); })[0];
+        if (!q || !OFF) return;
+        var box = b.closest(".offer-box");
+        var val = function(k){ var el = box ? box.querySelector('[data-offer-k="' + k + '"]') : null; return el ? el.value : ""; };
+        var stEl = box ? box.querySelector("[data-offer-st]") : null;
+        var say = function(msg, cls){ if (!stEl) return; stEl.textContent = msg; stEl.className = "offer-st" + (cls ? " " + cls : ""); };
+        var dateRaw = val("date");
+        if (dateRaw && !OFF.validDay(dateRaw)){ say("제시일을 날짜로 입력해 주세요 (예: 2026-12-22)", "err"); return; }
+        var o = OFF.fromInputs(val("price"), val("final"), dateRaw, val("memo"));
+        var tmp = Object.assign({}, q, { memo: OFF.withMemo(q.memo, o) });
+        b.disabled = true;
+        say("저장 중…", "");
+        pushMemoUpdateAsync(tmp, stageOf(q)).then(function(){
+          q.memo = tmp.memo;
+          renderDashboard();
+          var st2 = app.querySelector('[data-offer-st="' + id + '"]');
+          if (st2){ st2.textContent = o ? ("✓ 저장했어요 · " + OFF.text(o)) : "✓ 제시가 기록을 비웠습니다"; st2.className = "offer-st ok"; }
+          toast(o ? ("제시가 저장됨 · " + OFF.text(o)) : "제시가 기록을 비웠습니다");
+        }).catch(function(err){
+          b.disabled = false;
+          say("⚠ 저장 실패 — " + ((err && err.message) || "네트워크를 확인해 주세요"), "err");
+        });
       });
     });
 
