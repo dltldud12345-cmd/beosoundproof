@@ -542,14 +542,20 @@
     .steps.s4{grid-template-columns:repeat(4,1fr)}
   }
   @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+  /* 접근성 — 본문 바로가기 · 키보드 포커스 표시 */
+  main.wrap{padding:0}
+  .skip{position:absolute;left:-9999px}
+  .skip:focus{left:16px;top:16px;background:#fff;padding:10px 16px;border-radius:8px;z-index:300}
+  .nav a:focus-visible,.drawer a:focus-visible,.brand:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:6px}
 </style>
 <link rel="stylesheet" href="assets/atelier-sub.css?v=20261219a">
 <link rel="stylesheet" href="assets/beo-widgets.css?v=20261219a">
 <link rel="stylesheet" href="assets/beo-photo-viewer.css?v=20261221a">
-<script src="assets/beo-photo-viewer.js?v=20261221a"></script>
+<script src="assets/beo-photo-viewer.js?v=20261221a" defer></script>
 <script src="assets/beo-widgets.js?v=20261220a" defer></script>
 </head>
 <body>
+<a class="skip" href="#main">본문으로 바로 가기</a>
 <div class="progress" id="progress" aria-hidden="true"></div>
 
 <header class="site-head" id="siteHead">
@@ -582,7 +588,7 @@
   </div>
 </header>
 
-<div class="wrap">
+<main class="wrap" id="main">
 
   <section class="intro" id="intro">
     <p class="eyebrow">Relocation Quote</p>
@@ -802,10 +808,10 @@
         <div class="place from">
           <div class="ph"><i></i>해체 장소<em>지금 있는 곳</em></div>
           <div class="field" style="margin-top:10px">
-            <input class="in" id="from-region" maxlength="60" placeholder="예: 고양시 덕양구 화정동 (동·구까지)">
+            <input class="in" id="from-region" maxlength="60" aria-label="해체 장소 주소" placeholder="예: 고양시 덕양구 화정동 (동·구까지)">
           </div>
           <div class="field" style="margin-top:8px">
-            <input class="in" id="from-floor" maxlength="40" placeholder="예: 3층 (지하·반지하도 그대로)">
+            <input class="in" id="from-floor" maxlength="40" aria-label="해체 장소 층수" placeholder="예: 3층 (지하·반지하도 그대로)">
           </div>
           <div class="seg" id="from-el">
             <label class="chip"><input type="radio" name="from_elevator" value="있음"><span>엘리베이터 있음</span></label>
@@ -815,10 +821,10 @@
         <div class="place to" id="to-place">
           <div class="ph"><i></i>설치 장소<em>옮길 곳</em></div>
           <div class="field" style="margin-top:10px">
-            <input class="in" id="to-region" maxlength="60" placeholder="예: 파주시 운정동 (동·구까지)">
+            <input class="in" id="to-region" maxlength="60" aria-label="설치 장소 주소" placeholder="예: 파주시 운정동 (동·구까지)">
           </div>
           <div class="field" style="margin-top:8px">
-            <input class="in" id="to-floor" maxlength="40" placeholder="예: 1층 (지하·반지하도 그대로)">
+            <input class="in" id="to-floor" maxlength="40" aria-label="설치 장소 층수" placeholder="예: 1층 (지하·반지하도 그대로)">
           </div>
           <div class="seg" id="to-el">
             <label class="chip"><input type="radio" name="to_elevator" value="있음"><span>엘리베이터 있음</span></label>
@@ -1183,7 +1189,7 @@
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg>
     전화 상담
   </a>
-</div>
+</main>
 
 <footer class="site-foot">
   <div class="inner">

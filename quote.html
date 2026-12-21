@@ -749,16 +749,22 @@
     body.pdf-printing>.pdf-sheet{display:block!important;position:static!important;left:auto!important;width:100%!important;z-index:auto!important;padding:0!important}
     body.pdf-printing{background:#fff!important;padding:0!important}
   }
+  /* 접근성 — 본문 바로가기 · 키보드 포커스 표시 */
+  main.wrap{padding:0}
+  .skip{position:absolute;left:-9999px}
+  .skip:focus{left:16px;top:16px;background:#fff;padding:10px 16px;border-radius:8px;z-index:300}
+  .nav a:focus-visible,.drawer a:focus-visible,.brand:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:6px}
 </style>
 <link rel="stylesheet" href="assets/atelier-sub.css?v=20261219a">
 </head>
 <body>
+<a class="skip" href="#main">본문으로 바로 가기</a>
 <div class="progress" id="progress" aria-hidden="true"></div>
 
 <header class="site-head" id="siteHead">
   <div class="inner">
     <a class="brand" href="index.html" aria-label="베오방음 홈페이지">
-      <img src="assets/logo-horizontal.png" alt="베오방음 BEO SOUNDPROOF">
+      <picture style="display:contents"><source type="image/webp" srcset="assets/logo-horizontal.webp?v=1"><img src="assets/logo-horizontal.png" alt="베오방음 BEO SOUNDPROOF" width="1280" height="322" fetchpriority="high" decoding="async"></picture>
     </a>
     <nav class="nav" aria-label="주요 메뉴">
       <a href="index.html#products">제품안내</a>
@@ -785,7 +791,7 @@
   </div>
 </header>
 
-<div class="wrap">
+<main class="wrap" id="main">
 
   <!-- 간편 견적(P0 베타) 진입 — 30초 접수. 아래 긴 폼은 그대로 쓸 수 있다. -->
   <a class="p0link" href="quote-beta-p0.html">
@@ -947,8 +953,8 @@
 
       <aside class="ref" id="combo-ref">
         <div class="stage">
-          <img class="on" src="assets/studio-best-1000.webp" alt="피아노와 바이올린이 놓인 음악 스튜디오 내부. 연베이지 아트보드 세 면과 005 메이플 라인타공 한 면, 중앙 LED등과 매립등으로 마감한 실제 시공" loading="lazy" width="1500" height="1125">
-          <img alt="" aria-hidden="true" loading="lazy">
+          <img class="on" src="assets/studio-best-1000.webp" srcset="assets/studio-best-700.webp 700w, assets/studio-best-1000.webp 1000w" sizes="(min-width:900px) 336px, (min-width:560px) calc(100vw - 170px), calc(100vw - 80px)" alt="피아노와 바이올린이 놓인 음악 스튜디오 내부. 연베이지 아트보드 세 면과 005 메이플 라인타공 한 면, 중앙 LED등과 매립등으로 마감한 실제 시공" loading="lazy" decoding="async" width="1500" height="1125">
+          <img alt="" aria-hidden="true" loading="lazy" decoding="async" width="1500" height="1125" sizes="(min-width:900px) 336px, (min-width:560px) calc(100vw - 170px), calc(100vw - 80px)">
           <div class="cv" aria-hidden="true">
             <i style="--c:#DCC9A9"><em>아트보드 3면</em></i>
             <i class="wood" style="--c:#D8C8B2"><em>1면</em></i>
@@ -1278,7 +1284,7 @@
       <button class="btn btn-line" type="button" id="again">새로 접수하기</button>
     </div>
   </section>
-</div>
+</main>
 
 <footer class="site-foot">
   <div class="inner">
@@ -1501,7 +1507,7 @@
     var box = $("shots");
     if (!box) return;
     var html = state.picked.map(function(p, i){
-      return '<figure><img src="' + esc(p.url) + '" alt="설치 공간 사진 ' + (i+1) + '">'
+      return '<figure><img src="' + esc(p.url) + '" alt="설치 공간 사진 ' + (i+1) + '" loading="lazy" decoding="async">'
         + '<button type="button" class="rm" data-rm="' + i + '" aria-label="사진 삭제">×</button></figure>';
     }).join("");
     if (state.picked.length < MAX_PHOTOS) {
@@ -1851,6 +1857,8 @@
     }
     img.onload = function(){ img.onload = null; done(); };
     img.alt = item.alt || "";
+    var low = item.img.replace("-1000.webp", "-700.webp");
+    img.srcset = low !== item.img ? low + " 700w, " + item.img + " 1000w" : "";
     img.src = item.img;
     if (img.complete && img.naturalWidth) done();
   }
@@ -1872,7 +1880,8 @@
     if (!g) return;
     if (!refGalleryBuilt){
       g.innerHTML = REF_GALLERY.map(function(it){
-        return '<figure><img src="' + it.img + '" alt="' + esc(it.alt) + '" loading="lazy"><figcaption>'
+        var low = it.img.replace("-1000.webp", "-700.webp");
+        return '<figure><img src="' + low + '" srcset="' + low.replace("-700.webp", "-400.webp") + ' 400w, ' + low + ' 700w" sizes="(min-width:900px) 100px, 30vw" alt="' + esc(it.alt) + '" loading="lazy" decoding="async"><figcaption>'
           + esc(it.cap) + '</figcaption></figure>';
       }).join("");
       refGalleryBuilt = true;
