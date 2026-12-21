@@ -209,6 +209,7 @@
   @media (min-width:680px){
     .touchpad{grid-template-columns:1.18fr 1fr;gap:12px 18px;padding:14px 16px 15px}
     .touchpad > .drag-hint{grid-column:1/-1}
+    .touchpad > .tp-wide{grid-column:1/-1}
   }
   .drag-hint{display:flex;align-items:center;gap:7px;margin:0;padding:9px 11px;border-radius:10px;
     background:var(--gold-t);border:1px solid rgba(201,164,90,.5);font-size:11px;font-weight:800;color:#7A5C21;line-height:1.45}
@@ -452,7 +453,7 @@
       걸레받이 안쪽 가로·세로와 기존 문틀 위치만 넣으면, 방 벽 공기층 50mm를 뺀 <b>최대 부스 외경</b>을 잡고
       2D 배치도에 문틀·90° 회전 반경·천장까지 그려 판정합니다. 기존 방문짝은 <b>탈거</b>한 기준이고, 부스 문이
       문틀을 지나 복도로 90° 열리는 <b>바깥 열림</b>이 기본입니다. 싱글·플러스는 <b>안쪽 열림</b>도 고를 수 있습니다
-      (그때는 바깥 문틀·복도 판정 제외).<br>
+      (그때는 바깥 문틀·복도 판정 제외). 부스 문 자리는 <b>우측 구석</b>, 경첩은 <b>우경첩</b>이 기본이고 도면 아래 버튼으로 바로 바꿉니다.<br>
       <b>연습실 다중 모드</b>에서는 한 방에 부스를 2~6대(1열 나란히·2열) 배치하고, 방 벽 공기층과 부스 사이 중간 공기층(mm)을 직접 정해 분리합니다.
       정면은 <b>사이 마감 알판 + 세로 몰딩 + 상·하 가로 통몰딩</b>으로 이어 붙여 하나의 부스처럼 마감하고, 정면 입면도와 연결 마감 자재 산출표까지 자동으로 뽑습니다.
     </p>
@@ -713,10 +714,10 @@
           </p>
 
           <div class="tp-only-single">
-            <div class="tp-lb">문 위치 <span id="dSFrom">왼쪽 모서리부터</span><em id="dSPos">1,500mm</em></div>
+            <div class="tp-lb">기존 방 문틀 위치 <span id="dSFrom">왼쪽 모서리부터</span><em id="dSPos">1,530mm</em></div>
             <div class="stepper">
               <button type="button" class="stepbtn" data-door="-100" aria-label="문 위치 10cm 왼쪽으로"><b aria-hidden="true">◀</b> 10cm</button>
-              <span class="posv"><input id="dS" type="number" inputmode="numeric" min="0" max="9000" step="10" value="1500" aria-label="문틀 내경 시작점 mm"><em>mm</em></span>
+              <span class="posv"><input id="dS" type="number" inputmode="numeric" min="0" max="9000" step="10" value="1530" aria-label="문틀 내경 시작점 mm"><em>mm</em></span>
               <button type="button" class="stepbtn" data-door="100" aria-label="문 위치 10cm 오른쪽으로">10cm <b aria-hidden="true">▶</b></button>
             </div>
             <p class="note" id="wallHint" style="margin-top:5px"></p>
@@ -734,6 +735,21 @@
             </div>
           </div>
 
+          <div class="tp-wide">
+            <div class="tp-lb">부스 문 자리 <span>모서리 여유</span><em id="doorPosNow">우측 구석</em></div>
+            <div class="seg c3" id="doorPosChips" role="radiogroup" aria-label="부스 문 위치">
+              <label class="tbtn2"><input type="radio" name="doorpos" value="left">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="1.6"/><rect x="5.5" y="8" width="4.6" height="11.5" rx=".8" fill="currentColor" stroke="none"/></svg>
+                <b>좌측 구석</b><i>왼쪽 모서리</i></label>
+              <label class="tbtn2"><input type="radio" name="doorpos" value="center">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="1.6"/><rect x="9.7" y="8" width="4.6" height="11.5" rx=".8" fill="currentColor" stroke="none"/></svg>
+                <b>가운데</b><i>정중앙</i></label>
+              <label class="tbtn2"><input type="radio" name="doorpos" value="right" checked>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="1.6"/><rect x="13.9" y="8" width="4.6" height="11.5" rx=".8" fill="currentColor" stroke="none"/></svg>
+                <b>우측 구석</b><i>오른쪽 모서리</i></label>
+            </div>
+          </div>
+
           <div>
             <div class="tp-lb">문 열림 방향 <span id="swingNow">바깥(복도) 90°</span></div>
             <div class="seg c2" id="swingChips" role="radiogroup" aria-label="부스 문 열림 방향">
@@ -747,15 +763,15 @@
           </div>
 
           <div>
-            <div class="tp-lb">경첩 <span>문이 달린 쪽</span><em id="hingeNow">자동 · 우경첩</em></div>
+            <div class="tp-lb">경첩 <span>문이 달린 쪽</span><em id="hingeNow">우경첩</em></div>
             <div class="seg c3" id="hingeChips" role="radiogroup" aria-label="부스 문 경첩 방향">
               <label class="tbtn2"><input type="radio" name="hinge" value="start">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="18.5" r="2.2"/><path d="M5.5 16.3V4.5"/><path d="M5.5 4.5A14 14 0 0 1 19.5 18.5"/></svg>
                 <b>좌경첩</b><i>왼쪽에 경첩</i></label>
-              <label class="tbtn2"><input type="radio" name="hinge" value="end">
+              <label class="tbtn2"><input type="radio" name="hinge" value="end" checked>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18.5" cy="18.5" r="2.2"/><path d="M18.5 16.3V4.5"/><path d="M18.5 4.5A14 14 0 0 0 4.5 18.5"/></svg>
                 <b>우경첩</b><i>오른쪽에 경첩</i></label>
-              <label class="tbtn2"><input type="radio" name="hinge" value="auto" checked>
+              <label class="tbtn2"><input type="radio" name="hinge" value="auto">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20.5 3.5v4.6h-4.6"/></svg>
                 <b>자동</b><i>여유 있는 쪽</i></label>
             </div>
@@ -847,7 +863,7 @@
     w:2600, d:2800, gap:50, grade:'db', vibe:false,
     smode:'auto', bw:2500, bd:2700,
     ceiling:null,
-    wall:'back', dref:'left', ds:1500, dw:900, hinge:'auto', swing:'out', cor:1000, bdw:702,
+    wall:'back', dref:'left', ds:1530, dw:900, hinge:'end', swing:'out', cor:1000, bdw:702, doorPos:'right',
     site:''
   };
 
@@ -874,6 +890,7 @@
     var side = dref === 'right' ? '오른쪽' : '왼쪽';
     return '기존 방 문은 <b>도면 아래쪽(앞)</b> 고정 — <b>' + side + ' 걸레받이 안쪽 모서리부터</b> 문틀 빈 공간 시작점을 잽니다.';
   };
+  var DOOR_POS_LBL = { left:'좌측 구석', center:'가운데', right:'우측 구석', custom:'직접 지정' };
 
   /* ================================================================ 모델 */
   function model(){
@@ -912,14 +929,34 @@
     var spanA0 = horiz ? bx0 : by0;
     var spanA1 = spanA0 + (horiz ? bw : bd);
     var bdw = Math.max(300, num(state.bdw,702));
-    var maxDoor = spanA1 - spanA0 - 2*PIER;
+    /* 모서리 여유 — 문 면이 2중(tw 220)이면 내벽 여유까지 두는 blueprint.html의 문 자리 제한과 같은 값 */
+    var pier = Math.max(PIER, tw[wall]);
+    var maxDoor = spanA1 - spanA0 - 2*pier;
     if(bdw > maxDoor) bdw = Math.max(300, maxDoor);
     var opCenter = ds + dw/2;
-    var lo = spanA0 + PIER, hi = spanA1 - PIER - bdw;
-    var bds = hi < lo ? (spanA0 + spanA1 - bdw)/2 : clamp(opCenter - bdw/2, lo, hi);
+    var lo = spanA0 + pier, hi = spanA1 - pier - bdw;
+    var centerBds = (spanA0 + spanA1 - bdw)/2;
+    /* 부스 문 자리 — 기본 우측 구석. 구석·가운데를 고르면 기존 방 문틀도 그 중심으로 따라오고,
+       문틀을 직접 옮기면(state.doorPos='custom') 실측 문틀 자리 기준으로 정렬한다. */
+    var dpMode = state.doorPos;
+    var doorSnap = hi >= lo && (dpMode === 'left' || dpMode === 'center' || dpMode === 'right');
+    var bds;
+    if(doorSnap){
+      bds = dpMode === 'left' ? lo : (dpMode === 'right' ? hi : centerBds);
+      var dsT = Math.round((bds + bdw/2 - dw/2)/10)*10;
+      ds = clamp(dsT, 0, Math.max(0, wallLen - dw));
+      endGap = wallLen - ds - dw;
+    } else {
+      bds = hi < lo ? centerBds : clamp(opCenter - bdw/2, lo, hi);
+    }
     var leftGap = bds - ds;
     var rightGap = (ds + dw) - (bds + bdw);
     var sideGap = Math.min(leftGap, rightGap);
+    var geomPos = hi < lo ? 'center'
+      : (Math.abs(bds - lo) <= 1 ? 'left'
+      : (Math.abs(bds - hi) <= 1 ? 'right'
+      : (Math.abs(bds - centerBds) <= 1 ? 'center' : 'custom')));
+    var dsRef = state.dref === 'right' ? Math.max(0, wallLen - ds - dw) : ds;
 
     var hinge = state.hinge;
     var autoHinge = ds >= endGap ? 'start' : 'end';
@@ -1054,8 +1091,9 @@
       W:W, D:D, gap:gap, g:g, bw:bw, bd:bd, bx0:bx0, by0:by0, maxW:maxW, maxD:maxD,
       fits:fits, belowMin:belowMin, auto:auto,
       tw:tw, innerW:innerW, innerD:innerD, h:h, ceil:ceil, margin:margin,
-      wall:wall, horiz:horiz, wallLen:wallLen, ds:ds, dsRef:dsRaw, dref:state.dref, dw:dw, endGap:endGap,
+      wall:wall, horiz:horiz, wallLen:wallLen, ds:ds, dsRef:dsRef, dref:state.dref, dw:dw, endGap:endGap,
       bds:bds, bdw:bdw, sideGap:sideGap, leftGap:leftGap, rightGap:rightGap,
+      doorSnap:doorSnap, geomPos:geomPos,
       hinge:hinge, autoHinge:autoHinge, swing:swing,
       checks:checks, bad:bad, warn:warn, level:level, price:price
     };
@@ -1347,7 +1385,7 @@
       ['부스 내경', fmt(m.innerW) + ' × ' + fmt(m.innerD) + ' mm'],
       ['부스 외고', fmt(m.h) + ' mm' + (state.grade==='db'&&state.vibe ? ' <span style="font-weight:700;color:#5F676D">(방진 +10)</span>' : '')],
       ['기존 방문', '도면 아래(앞) 벽 · ' + (m.dref === 'right' ? '오른쪽 ' : '왼쪽 ') + fmt(m.dsRef) + '에서 · 문틀 ' + fmt(m.dw) + ' · 문짝 탈거'],
-      ['부스 문', (m.swing === 'out' ? '바깥(복도)' : '안쪽(부스)') + ' 90° · R' + fmt(m.bdw) + ' · 복도 ' + fmt(state.cor)],
+      ['부스 문', (m.swing === 'out' ? '바깥(복도)' : '안쪽(부스)') + ' 90° · R' + fmt(m.bdw) + ' · 복도 ' + fmt(state.cor) + ' · ' + (DOOR_POS_LBL[m.geomPos] || DOOR_POS_LBL.custom) + ' · ' + (m.hinge === 'start' ? '좌경첩' : '우경첩')],
       ['천장 최저', m.ceil===null ? '미입력' : fmt(m.ceil) + ' → 여유 ' + fmt(m.margin) + ' mm']
     ];
     $('#sumTable').innerHTML = rows.map(function(r){
@@ -1426,6 +1464,7 @@
 
   function nudgeDoor(delta){
     var inp = $('#dS');
+    state.doorPos = 'custom';
     inp.value = Math.round(clamp(Math.round(num(inp.value, 0) + delta), 0, maxDoorStart()));
     render();
   }
@@ -1539,6 +1578,10 @@
     return 'blueprint.html?v=20261213g&' + q.toString();
   }
   /* 연습실 다중 — 부스 한 대(번호 b.idx)의 제작 도면 링크 */
+  function doorAlignForBooth(b){
+    var c = (b.ba0 + b.bdw/2 - b.x0) / (b.x1 - b.x0);
+    return c < 0.38 ? 'left' : (c > 0.62 ? 'right' : 'center');
+  }
   function blueprintURLForBooth(m, b){
     var gr = { ss:'single', ssp:'plus', db:'double' }[m.g.id] || 'single';
     var q = new URLSearchParams();
@@ -1546,8 +1589,8 @@
     q.set('d', Math.round(m.bd));
     q.set('gr', gr);
     q.set('ds', 'front');
-    q.set('da', 'center');
-    q.set('dp', Math.round(b.ba0 - b.x0));
+    q.set('da', doorAlignForBooth(b));
+    q.set('dp', Math.round(b.ba0 - b.x0));                 // 부스 왼쪽 끝 → 문 왼쪽 (2D 배치도와 같은 자리)
     q.set('hg', b.hinge === 'start' ? 'left' : 'right');
     q.set('op', b.swing);
     if(state.site) q.set('site', state.site);
@@ -1606,7 +1649,10 @@
     var swing = state.swing;
     if(swing === 'in' && state.grade === 'db') swing = 'out';
 
-    var bdw = Math.min(bdwReq, Math.max(300, bw - 2*PIER));
+    var pierS = Math.max(PIER, tw.back);   // 문 면 벽 두께 (110 / 220) — blueprint 문 자리 제한과 같은 여유
+    var bdw = Math.min(bdwReq, Math.max(300, bw - 2*pierS));
+    /* 부스 문 자리 — 기본 우측 구석(모서리 여유만 둔 자리). 좌측 구석·가운데 선택도 유지. */
+    var doorPosMode = (state.doorPos === 'left' || state.doorPos === 'center') ? state.doorPos : 'right';
     var h = g.h + (state.grade === 'db' && state.vibe ? 10 : 0);
     var ceil = state.ceiling;
     var margin = ceil === null ? null : ceil - h;
@@ -1623,7 +1669,8 @@
       for(var j = 0; j < k; j++){
         var bx0 = rx0 + j*(bw + mGap), bx1 = bx0 + bw;
         var cx = bx0 + bw/2;
-        var ba0 = clamp(cx - bdw/2, bx0 + PIER, bx1 - PIER - bdw);
+        var loD = bx0 + pierS, hiD = Math.max(loD, bx1 - pierS - bdw);
+        var ba0 = clamp(doorPosMode === 'left' ? loD : (doorPosMode === 'right' ? hiD : cx - bdw/2), bx0, Math.max(bx0, bx1 - bdw));
         var ba1 = ba0 + bdw;
         var clearance = (r === 0) ? (D - y1) : rowGap;
         var inter = swing === 'out' && clearance < bdw - 0.5;
@@ -1743,7 +1790,7 @@
       studio:true, W:W, D:D, gap:gap, mGap:mGap, aisle:aisle, count:count, layout:layout,
       rowCounts:rowCounts, rowGap:rowGap, rows:rowBooths, booths:booths, maxCols:maxCols,
       g:g, bw:bw, bd:bd, bwFit:bwFit, bdFit:bdFit, innerW:innerW, innerD:innerD, tw:tw, h:h, ceil:ceil, margin:margin,
-      hinge:hinge, swing:swing, bdw:bdw, auto:auto,
+      hinge:hinge, swing:swing, bdw:bdw, auto:auto, doorPos:doorPosMode, geomPos:doorPosMode,
       fitsW:fitsW, fitsD:fitsD, fits:fits, belowMin:belowMin,
       needW:needW, needD:needD, maxRowW:maxRowW, facadeW:maxRowW,
       dsRef:num(state.ds,0), ds:num(state.ds,0), dw:num(state.dw,900), wallLen:W,
@@ -2008,14 +2055,15 @@
       for(var j = 0; j < k; j++){
         var bx = fx0 + j*(boothPx + gapPx);
         add('<rect x="'+(bx+1)+'" y="'+(fy0+1)+'" width="'+(boothPx-2)+'" height="'+(facH-2)+'" fill="url(#boothP)" stroke="none"/>');
-        var doorWpx = Math.max(12, boothPx * (m.bdw / m.bw));
+        var bS = rw.booths[j];
+        var doorWpx = Math.max(8, boothPx * (m.bdw / m.bw));
         var doorHpx = Math.round(facH * 0.78);
-        var dx = bx + (boothPx - doorWpx)/2;
+        var dx = bx + (bS.ba0 - bS.x0) * (boothPx / m.bw);   // 2D 배치도의 문 자리(좌·우 구석/가운데)와 같은 비율
         var dy = fy1 - hmPx - Math.round(facH * 0.04) - doorHpx;
         add('<rect x="'+dx+'" y="'+dy+'" width="'+doorWpx+'" height="'+doorHpx+'" rx="2" fill="rgba(255,255,255,.55)" stroke="#8C9196" stroke-width="1"/>');
         add('<line x1="'+dx+'" y1="'+dy+'" x2="'+(dx+doorWpx)+'" y2="'+dy+'" stroke="#8C9196" stroke-width="1.4"/>');
-        var hingeLeft = rw.booths[j].hinge === 'start';
-        var hkx = hingeLeft ? (dx + doorWpx - 5) : (dx + 5);
+        var hingeLeft = bS.hinge === 'start';
+        var hkx = hingeLeft ? (dx + 5) : (dx + doorWpx - 5);   // 좌경첩=문 왼쪽, 우경첩=문 오른쪽
         add('<circle cx="'+hkx+'" cy="'+(dy + doorHpx*0.55)+'" r="1.8" fill="#5E686F"/>');
         add('<circle cx="'+(bx+14)+'" cy="'+(fy0+hmPx+15)+'" r="9" fill="#fff" stroke="'+ink+'" stroke-width="1.4"/>');
         add(T(bx+14, fy0+hmPx+15, rw.booths[j].idx, 9.5, ink, 900));
@@ -2114,7 +2162,7 @@
     rows.push(['일체형 외관', fmt(m.facadeW) + ' × ' + fmt(Math.round(m.h)) + ' mm <span style="font-weight:700;color:#5F676D">(전체 폭 × 높이)</span>']);
     rows.push(['부스 내경', fmt(m.innerW) + ' × ' + fmt(m.innerD) + ' mm']);
     rows.push(['부스 외고', fmt(m.h) + ' mm' + (state.grade==='db'&&state.vibe ? ' <span style="font-weight:700;color:#5F676D">(방진 +10)</span>' : '')]);
-    rows.push(['부스 문', (m.swing === 'out' ? '바깥(통로)' : '안쪽(부스)') + ' 90° · R' + fmt(m.bdw) + ' × ' + m.count + '대']);
+    rows.push(['부스 문', (m.swing === 'out' ? '바깥(통로)' : '안쪽(부스)') + ' 90° · R' + fmt(m.bdw) + ' × ' + m.count + '대 · ' + (DOOR_POS_LBL[m.doorPos] || DOOR_POS_LBL.right) + ' · ' + (m.hinge === 'start' ? '좌경첩' : '우경첩')]);
     rows.push(['천장 최저', m.ceil===null ? '미입력' : fmt(m.ceil) + ' → 여유 ' + fmt(m.margin) + ' mm']);
 
     $('#sumTable').innerHTML = rows.map(function(r){
@@ -2240,6 +2288,16 @@
       var studio = state.bmode === 'studio';
       var m = studio ? modelStudio() : model();
       window.__fp = m;
+      /* 부스 문 자리 칩 상태 + 구석·가운데 스냅이면 문틀 실측칸도 같이 따라온다 */
+      var gpos = m.geomPos || 'custom';
+      document.querySelectorAll('input[name="doorpos"]').forEach(function(r){ r.checked = (r.value === gpos); });
+      var dpNow = $('#doorPosNow');
+      if(dpNow) dpNow.textContent = DOOR_POS_LBL[gpos] || DOOR_POS_LBL.custom;
+      if(!studio && m.doorSnap){
+        var dsi = $('#dS');
+        var refTxt = String(Math.round(m.dsRef));
+        if(dsi && String(dsi.value) !== refTxt) dsi.value = refTxt;
+      }
       var bpa = $('#toBlueprint');
       if(studio){
         paintVerdictStudio(m);
@@ -2324,6 +2382,34 @@
     doorPadEl.addEventListener('change', render);
   }
 
+  /* 부스 문 자리 칩 — 구석·가운데를 고르면 기존 방 문틀도 그 자리로 맞춘다 */
+  var doorPosBox = $('#doorPosChips');
+  if(doorPosBox){
+    doorPosBox.addEventListener('change', function(e){
+      var t = e.target;
+      if(t && t.name === 'doorpos' && t.checked) state.doorPos = t.value;
+    });
+    /* 이미 선택된 칩을 다시 눌러도(실측으로 문틀을 옮겼다가) 그 자리로 다시 스냅 */
+    doorPosBox.addEventListener('click', function(e){
+      var t = e.target;
+      if(t && t.name === 'doorpos'){
+        state.doorPos = t.value;
+        render();
+      }
+    });
+  }
+  /* 기존 방 문틀을 직접 옮기면(입력·10cm·드래그) 부스 문은 실측 문틀 기준으로 정렬 */
+  var dSInput = $('#dS');
+  if(dSInput){
+    dSInput.addEventListener('input', function(){ state.doorPos = 'custom'; });
+    dSInput.addEventListener('change', function(){ state.doorPos = 'custom'; });
+  }
+
+  function setDoorPos(v){
+    state.doorPos = v;
+    document.querySelectorAll('input[name="doorpos"]').forEach(function(r){ r.checked = (r.value === v); });
+  }
+
   /* 방 크기 — 프리셋 · 슬라이더 · 스텝퍼 */
   document.querySelectorAll('#roomSets button').forEach(function(b){
     b.addEventListener('click', function(){
@@ -2401,6 +2487,7 @@
     raw = Math.round(raw);
     var inp = $('#dS');
     if(Math.round(num(inp.value, 0)) !== raw){
+      state.doorPos = 'custom';
       inp.value = raw;
       render();
     }
@@ -2439,18 +2526,18 @@
       if(p === 'a'){
         set('#rW', 2600); set('#rD', 2800);
         pick('gap','50'); pick('grade','db'); pick('smode','auto');
-        set('#dS', 1500); set('#dW', 900);
-        pick('hinge','auto'); pick('swing','out'); set('#cor', 1000); set('#cH', 2400);
+        set('#dW', 900); setDoorPos('right');
+        pick('hinge','end'); pick('swing','out'); set('#cor', 1000); set('#cH', 2400);
       } else if(p === 'b'){
         set('#rW', 2600); set('#rD', 2800);
         pick('gap','50'); pick('grade','db'); pick('smode','auto');
-        set('#dS', 40); set('#dW', 900);
+        set('#dS', 105); set('#dW', 900); setDoorPos('custom');
         pick('hinge','start'); pick('swing','out'); set('#cor', 820); set('#cH', 2230);
       } else {
         set('#rW', 2300); set('#rD', 2400);
         pick('gap','50'); pick('grade','db'); pick('smode','auto');
-        set('#dS', 300); set('#dW', 900);
-        pick('hinge','auto'); pick('swing','out'); set('#cor', 900); set('#cH', 2150);
+        set('#dS', 300); set('#dW', 900); setDoorPos('custom');
+        pick('hinge','end'); pick('swing','out'); set('#cor', 900); set('#cH', 2150);
       }
       render();
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -2609,6 +2696,9 @@
       if(el) el.checked = true;
     };
     pickQ('gap','gap'); pickQ('grade','grade'); pickQ('wall','wall'); pickQ('swing','swing'); pickQ('hinge','hinge');
+    if(q.has('start')) state.doorPos = 'custom';     // 실측 문틀 시작점을 넘기면 그 자리 기준
+    var qdp = q.get('doorpos');
+    if(qdp === 'left' || qdp === 'center' || qdp === 'right') state.doorPos = qdp;
     if(q.has('bw')){
       document.querySelector('input[name="smode"][value="manual"]').checked = true;
       setV('#bW','bw'); setV('#bD','bd');
