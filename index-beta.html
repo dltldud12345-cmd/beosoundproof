@@ -574,7 +574,8 @@
   .care-warranty-body{flex:1;min-width:0}
   .care-warranty-body p{font-size:12.5px;line-height:1.66;color:var(--body)}
   .care-warranty-body p+p{margin-top:6px}
-  .care-warranty-body a{font-weight:600;color:var(--ink);border-bottom:1px solid var(--line-2);white-space:nowrap}
+  .care-warranty-body a{position:relative;font-weight:600;color:var(--ink);border-bottom:1px solid var(--line-2);white-space:nowrap}
+  .care-warranty-body a::after{content:"";position:absolute;inset:-14px -6px}
   .care-warranty-ex{margin:4px 0 0;padding-left:14px;font-size:12px;line-height:1.6;color:var(--body)}
   .care-warranty-ex li{list-style:disc}
   .care-warranty-ex li+li{margin-top:1px}
@@ -599,11 +600,11 @@
   .foot-brand img{height:26px;width:auto}
   .foot-brand p{margin-top:16px;max-width:340px;font-size:13.5px;line-height:1.78;color:rgba(244,241,234,.55)}
   .foot-col h4{margin-bottom:12px;font-size:11px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:rgba(244,241,234,.6)}
-  .foot-col a{display:flex;align-items:center;min-height:38px;font-size:13.5px;color:rgba(244,241,234,.78);transition:color .2s}
+  .foot-col a{display:flex;align-items:center;min-height:44px;font-size:13.5px;color:rgba(244,241,234,.78);transition:color .2s}
   .foot-col a:hover{color:#fff}
   .foot-routes{margin-top:26px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding-top:22px;border-top:1px solid rgba(244,241,234,.12)}
   .foot-routes b{flex:0 0 100%;margin-bottom:4px;font-size:11px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:rgba(244,241,234,.6)}
-  .foot-routes a{display:inline-flex;align-items:center;min-height:40px;padding:0 15px;border:1px solid rgba(244,241,234,.2);border-radius:999px;font-size:12.5px;font-weight:600;color:rgba(244,241,234,.86);transition:border-color .2s var(--ease),background .2s var(--ease),color .2s}
+  .foot-routes a{display:inline-flex;align-items:center;min-height:44px;padding:0 15px;border:1px solid rgba(244,241,234,.2);border-radius:999px;font-size:12.5px;font-weight:600;color:rgba(244,241,234,.86);transition:border-color .2s var(--ease),background .2s var(--ease),color .2s}
   .foot-routes a:hover{border-color:rgba(244,241,234,.55);background:rgba(244,241,234,.08);color:#fff}
   .foot-biz{margin-top:28px;display:grid;gap:5px;font-size:12px;line-height:1.7;color:rgba(244,241,234,.6)}
   .foot-biz b{margin-right:6px;font-weight:600;color:rgba(244,241,234,.66)}
@@ -720,8 +721,8 @@
     .hero h1{font-size:clamp(28px,8.4vw,36px);line-height:1.28}
     .hero-cta .btn{flex:1 1 100%}
     .hero-foot{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
-    .hero-facts{font-size:11.5px;gap:6px 0}
-    .hero-facts li + li::before{margin:0 10px}
+    .hero-facts{flex-direction:column;align-items:flex-start;gap:3px;font-size:11.5px}
+    .hero-facts li + li::before{display:none}
     .hero-facts li:nth-child(3),.hero-facts li:nth-child(4){display:none}
     .why-grid{grid-template-columns:1fr}
     .why-card,.why-card + .why-card{border-left:0;padding:26px 0 4px 0;min-height:0}
@@ -773,9 +774,10 @@
   .gallery-swiper.swiper-initialized .swiper-wrapper.gallery{display:flex;gap:0}
   .gallery-swiper.swiper-initialized .pcard{width:auto;height:auto;aspect-ratio:4/3}
   .gallery-swiper.swiper-initialized .swiper-slide{height:auto}
-  .gallery-swiper.swiper-initialized .gallery-pag{display:flex!important;justify-content:center;align-items:center;gap:6px;position:static;width:auto;margin:14px 0 0}
-  .gallery-swiper.swiper-initialized .gallery-pag .swiper-pagination-bullet{width:6px;height:6px;background:rgba(244,241,234,.35);opacity:1;transition:width .25s var(--ease),background .25s}
-  .gallery-swiper.swiper-initialized .gallery-pag .swiper-pagination-bullet-active{width:18px;border-radius:999px;background:var(--on-dark)}
+  .gallery-swiper.swiper-initialized .gallery-pag{display:flex!important;justify-content:center;align-items:center;gap:0;position:static;width:auto;margin:8px 0 0}
+  .gallery-swiper.swiper-initialized .gallery-pag .swiper-pagination-bullet{position:relative;width:44px;height:44px;margin:0!important;border-radius:0;background:none;opacity:1}
+  .gallery-swiper.swiper-initialized .gallery-pag .swiper-pagination-bullet::before{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;border-radius:999px;background:rgba(244,241,234,.35);transform:translate(-50%,-50%);transition:width .25s var(--ease),background .25s}
+  .gallery-swiper.swiper-initialized .gallery-pag .swiper-pagination-bullet-active::before{width:18px;background:var(--on-dark)}
   .gallery-swiper.swiper-initialized .gallery-swipe-hint{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:6px;font-size:11.5px;color:rgba(244,241,234,.55)}
   .gallery-swipe-hint i{display:block;width:22px;height:1px;background:rgba(244,241,234,.4)}
   /* 자재 인증 — 모바일/패드 Swiper */
@@ -785,9 +787,10 @@
   .certbar.swiper-initialized .swiper-wrapper{display:flex;gap:0}
   .certbar.swiper-initialized .cert{width:auto;height:auto;border-left:0;border-top:0}
   .certbar.swiper-initialized .cert + .cert{border-left:0}
-  .certbar.swiper-initialized .cert-pag{display:flex!important;justify-content:center;gap:6px;position:static;width:auto;margin:0;padding:0 0 14px}
-  .certbar.swiper-initialized .cert-pag .swiper-pagination-bullet{width:6px;height:6px;background:rgba(14,16,15,.25);opacity:1}
-  .certbar.swiper-initialized .cert-pag .swiper-pagination-bullet-active{width:18px;border-radius:999px;background:var(--ink)}
+  .certbar.swiper-initialized .cert-pag{display:flex!important;justify-content:center;gap:0;position:static;width:auto;margin:0;padding:0 0 2px}
+  .certbar.swiper-initialized .cert-pag .swiper-pagination-bullet{position:relative;width:44px;height:44px;margin:0!important;border-radius:0;background:none;opacity:1}
+  .certbar.swiper-initialized .cert-pag .swiper-pagination-bullet::before{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;border-radius:999px;background:rgba(14,16,15,.25);transform:translate(-50%,-50%);transition:width .25s var(--ease),background .25s}
+  .certbar.swiper-initialized .cert-pag .swiper-pagination-bullet-active::before{width:18px;background:var(--ink)}
   /* PhotoSwipe UI (닫기 · 이전/다음 · 캡션) */
   .pswp-ui{position:absolute;inset:0;z-index:3000;pointer-events:none;color:#fff;font-family:"Pretendard","Pretendard Variable",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
   .pswp-top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;padding:max(12px,env(safe-area-inset-top)) 16px 0;pointer-events:none}
@@ -817,7 +820,7 @@
   .burger[aria-expanded="true"] span:nth-child(3){transform:translateY(-6.5px) rotate(-45deg)}
   .menu{position:fixed;inset:0;z-index:150;overflow-x:hidden;background:#0A0C0B;color:var(--on-dark);display:flex;flex-direction:column;overflow-y:auto;opacity:0;visibility:hidden;transition:opacity .38s var(--ease),visibility .38s}
   .menu::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(70% 70% at 82% 18%,rgba(108,199,179,.16) 0%,rgba(10,12,11,0) 60%),radial-gradient(60% 60% at 8% 100%,rgba(228,179,110,.09) 0%,rgba(10,12,11,0) 62%)}
-  .menu::after{content:"BEO";position:absolute;right:0;bottom:-.02em;font-size:clamp(9rem,20vw,17rem);font-weight:400;letter-spacing:-.05em;line-height:.8;color:rgba(244,241,234,.03);pointer-events:none;user-select:none}
+  .menu::after{content:"BEO";position:fixed;right:0;bottom:-.02em;font-size:clamp(9rem,20vw,17rem);font-weight:400;letter-spacing:-.05em;line-height:.8;color:rgba(244,241,234,.03);pointer-events:none;user-select:none}
   .menu.open{opacity:1;visibility:visible}
   .menu-inner{position:relative;z-index:1;width:100%;max-width:1180px;margin:0 auto;padding:calc(var(--head) + 26px) var(--gut) calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;flex:1;min-height:100%}
   .menu-grid{display:grid;grid-template-columns:minmax(0,1.06fr) minmax(0,.82fr);gap:clamp(24px,5vw,72px);align-items:start}
@@ -879,6 +882,59 @@
     .menu::after{display:none}
   }
 
+  /* ============ 2026-12-22 · 9.5 마감 — 제작 5단계 · 상담 전 확인 · 터치 타깃 ============ */
+  .faq-link{position:relative;font-weight:600;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+  .faq-link::after{content:"";position:absolute;inset:-14px -4px}
+
+  /* 제작 5단계 */
+  .proc{display:grid;grid-template-columns:minmax(0,1.16fr) minmax(0,.84fr);gap:clamp(24px,4.5vw,64px);align-items:start}
+  .proc-media{min-width:0}
+  .proc-frame{position:relative;aspect-ratio:4/3;border-radius:var(--r);overflow:hidden;background:#E3DDD1;border:1px solid var(--line);box-shadow:0 34px 80px -56px rgba(14,16,15,.5)}
+  .proc-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.03);transition:opacity .7s var(--ease),transform 1.2s var(--ease)}
+  .proc-img.is-active{opacity:1;transform:none}
+  .proc-bar{display:flex;align-items:center;gap:14px;margin-top:16px}
+  .proc-badge{display:inline-flex;align-items:baseline;gap:5px;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+  .proc-badge b{font-size:1.15rem;font-weight:600;line-height:1}
+  .proc-badge i{font-style:normal;font-size:11.5px;font-weight:500;letter-spacing:.06em;color:var(--muted)}
+  .proc-name{font-size:12.5px;font-weight:600;letter-spacing:.02em;color:var(--accent-deep);white-space:nowrap}
+  .proc-track{flex:1;height:1px;background:var(--line-2);position:relative;overflow:hidden}
+  .proc-track i{position:absolute;inset:0;background:var(--accent-deep);transform-origin:left;transform:scaleX(.2);transition:transform .55s var(--ease)}
+  .proc-steps{border-top:1px solid var(--line-2)}
+  .proc-step{position:relative;display:block;width:100%;padding:16px 0 16px 20px;border-bottom:1px solid var(--line);text-align:left;color:var(--body)}
+  .proc-step::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:2px;border-radius:2px;background:var(--accent-deep);transform:scaleY(0);transform-origin:top;transition:transform .4s var(--ease)}
+  .proc-step:hover::before{transform:scaleY(.45)}
+  .proc-step.is-active::before{transform:scaleY(1)}
+  .proc-k{display:block;font-size:10.5px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);transition:color .25s}
+  .proc-step b{display:block;margin-top:4px;font-size:clamp(1.05rem,1.35vw,1.24rem);font-weight:600;letter-spacing:-.03em;line-height:1.35;color:var(--muted);transition:color .25s}
+  .proc-t{display:block;margin-top:2px;font-size:12px;letter-spacing:.01em;color:var(--muted);transition:color .25s}
+  .proc-d{display:block;margin-top:6px;font-size:13.5px;line-height:1.7;color:var(--muted);transition:color .25s}
+  .proc-step:hover b{color:var(--ink)}
+  .proc-step.is-active .proc-k,.proc-step.is-active .proc-t{color:var(--accent-deep)}
+  .proc-step.is-active b{color:var(--ink)}
+  .proc-step.is-active .proc-d{color:var(--body)}
+  @media (max-width:1023px){
+    .proc{grid-template-columns:1fr;gap:16px}
+    .proc-frame{aspect-ratio:16/10}
+    .proc-step{padding:13px 0 13px 16px}
+    .proc-step::before{top:11px;bottom:11px}
+    .proc-d{display:none}
+    .proc-step.is-active .proc-d{display:block}
+  }
+
+  /* 상담 전 확인 6가지 */
+  .chk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .chk{display:flex;flex-direction:column;min-width:0;padding:26px 24px 22px;background:var(--card);border:1px solid var(--line);border-radius:18px;transition:border-color .3s var(--ease),transform .3s var(--ease)}
+  .chk:hover{border-color:var(--line-2);transform:translateY(-2px)}
+  .chk-n{font-size:11.5px;font-weight:600;letter-spacing:.18em;color:var(--accent-deep)}
+  .chk h3{margin-top:10px;font-size:clamp(1.08rem,1.35vw,1.24rem);letter-spacing:-.035em;line-height:1.35;text-wrap:balance}
+  .chk p{margin-top:8px;font-size:13.5px;line-height:1.72;color:var(--body)}
+  .chk .chk-send{margin-top:auto;padding-top:16px;font-size:12px;line-height:1.6;color:var(--muted)}
+  .chk-send i{display:block;margin-bottom:2px;font-style:normal;font-size:10.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--accent-deep)}
+  .chk a{position:relative;font-weight:600;color:var(--ink);border-bottom:1px solid var(--line-2);white-space:nowrap}
+  .chk a::after{content:"";position:absolute;inset:-14px -6px}
+  @media (max-width:1023px){.chk-grid{grid-template-columns:repeat(2,1fr)}}
+  @media (max-width:640px){.chk-grid{grid-template-columns:1fr}.chk{padding:22px 20px 20px}}
+
 </style>
 </head>
 <body>
@@ -893,6 +949,7 @@
     <nav class="nav" aria-label="주요 섹션">
       <a href="#why">베오방음 소개</a>
       <a href="#lineup">라인업</a>
+      <a href="#process">제작 5단계</a>
       <a href="#configurator">3D 시뮬레이터</a>
       <a href="#materials">자재 인증</a>
       <a href="#cases">시공사례</a>
@@ -915,11 +972,12 @@
       <nav class="menu-nav" aria-label="사이트 메뉴">
         <a class="menu-item" href="#why" style="--i:0"><i>01</i><b>베오방음 소개</b><em>Why BEO</em></a>
         <a class="menu-item" href="#lineup" style="--i:1"><i>02</i><b>라인업</b><em>Lineup</em></a>
-        <a class="menu-item" href="#configurator" style="--i:2"><i>03</i><b>3D 시뮬레이터</b><em>3D Studio</em></a>
-        <a class="menu-item" href="#materials" style="--i:3"><i>04</i><b>자재 인증</b><em>Materials</em></a>
-        <a class="menu-item" href="#cases" style="--i:4"><i>05</i><b>시공사례</b><em>Projects</em></a>
-        <a class="menu-item" href="#care" style="--i:5"><i>06</i><b>이전 · 케어</b><em>Move &amp; Care</em></a>
-        <a class="menu-item" href="#faq" style="--i:6"><i>07</i><b>자주 묻는 질문</b><em>FAQ</em></a>
+        <a class="menu-item" href="#process" style="--i:2"><i>03</i><b>제작 5단계</b><em>Process</em></a>
+        <a class="menu-item" href="#configurator" style="--i:3"><i>04</i><b>3D 시뮬레이터</b><em>3D Studio</em></a>
+        <a class="menu-item" href="#materials" style="--i:4"><i>05</i><b>자재 인증</b><em>Materials</em></a>
+        <a class="menu-item" href="#cases" style="--i:5"><i>06</i><b>시공사례</b><em>Projects</em></a>
+        <a class="menu-item" href="#care" style="--i:6"><i>07</i><b>이전 · 케어</b><em>Move &amp; Care</em></a>
+        <a class="menu-item" href="#faq" style="--i:7"><i>08</i><b>자주 묻는 질문</b><em>FAQ</em></a>
       </nav>
       <aside class="menu-preview" aria-label="베스트 부스 미리보기">
         <figure>
@@ -933,16 +991,16 @@
       </aside>
     </div>
     <div class="menu-actions">
-      <a class="menu-act menu-act--primary" href="configurator.html" style="--i:7">
+      <a class="menu-act menu-act--primary" href="configurator.html" style="--i:8">
         <span><small>3D CUSTOM</small><b>3D 커스텀 체험</b></span>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
       </a>
-      <a class="menu-act" href="quote.html" style="--i:8">
+      <a class="menu-act" href="quote.html" style="--i:9">
         <span><small>QUICK QUOTE</small><b>견적 보기</b></span>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
       </a>
     </div>
-    <div class="menu-contact" style="--i:9">
+    <div class="menu-contact" style="--i:10">
       <a href="tel:01030015906">전화 상담 <b>010-3001-5906</b></a>
       <i aria-hidden="true">·</i>
       <a href="https://pf.kakao.com/_xgjLvX" target="_blank" rel="noopener">카카오톡 상담 ↗</a>
@@ -1184,12 +1242,60 @@
   </div>
 </section>
 
+<!-- ================= PROCESS · 제작 5단계 (2026-12-22 · 정식 홈 #home-process 와 같은 사실 기준) ================= -->
+<section class="sec sec-paper" id="process" aria-labelledby="processTitle" data-ga-sec="process" data-ga-name="제작 5단계">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <div>
+        <p class="eyebrow">Process — 03</p>
+        <h2 id="processTitle">부스 한 대가<br>완성되기까지.</h2>
+      </div>
+      <p class="sec-lead">주문하신 규격에 맞춰 벽체를 세우고, 마감과 조명, 문과 창을 차례로 맞춥니다. 다섯 단계로 완성되는 과정을 사진으로 따라가 보세요.</p>
+    </div>
+
+    <div class="proc rv" id="proc">
+      <div class="proc-media">
+        <figure class="proc-frame">
+          <img class="proc-img is-active" data-step="1" src="assets/case-anyang-exterior-1000.webp" srcset="assets/case-anyang-exterior-700.webp 700w, assets/case-anyang-exterior-1000.webp 1000w" sizes="(max-width:1023px) 92vw, 620px" width="1000" height="750" alt="흰색 아트보드 외벽과 유리 시창을 갖춘 방음부스 외관" loading="lazy" decoding="async">
+          <img class="proc-img" data-step="2" src="assets/case-dongducheon-room-1000.webp" srcset="assets/case-dongducheon-room-700.webp 700w, assets/case-dongducheon-room-1000.webp 1000w" sizes="(max-width:1023px) 92vw, 620px" width="1000" height="750" alt="우드 세로 라인타공 벽과 베이지 아트보드가 만나는 부스 내부. 천장 원형등과 매립등이 켜져 있다" loading="lazy" decoding="async">
+          <img class="proc-img" data-step="3" src="assets/case-white-rib-room-1000.webp" srcset="assets/case-white-rib-room-700.webp 700w, assets/case-white-rib-room-1000.webp 1000w" sizes="(max-width:1023px) 92vw, 620px" width="1000" height="750" alt="화이트 세로 라인타공 벽과 천장 원형 COB 매립등이 켜진 부스 내부" loading="lazy" decoding="async">
+          <img class="proc-img" data-step="4" src="assets/case-dongtan-door-view-1000.webp" srcset="assets/case-dongtan-door-view-700.webp 700w, assets/case-dongtan-door-view-1000.webp 1000w" sizes="(max-width:1023px) 92vw, 620px" width="1000" height="750" alt="열린 도어와 문틀, 안쪽의 우드 라인타공 벽이 보이는 부스 출입구" loading="lazy" decoding="async">
+          <img class="proc-img" data-step="5" src="assets/case-namgajwa-room-wide-1000.webp" srcset="assets/case-namgajwa-room-wide-700.webp 700w, assets/case-namgajwa-room-wide-1000.webp 1000w" sizes="(max-width:1023px) 92vw, 620px" width="1000" height="750" alt="창가에 놓인 피아노와 우드 라인타공 벽, 천장 조명이 켜진 부스 내부" loading="lazy" decoding="async">
+        </figure>
+        <div class="proc-bar" aria-hidden="true">
+          <span class="proc-badge"><b id="procNo">01</b><i>/ 05</i></span>
+          <span class="proc-name" id="procName">벽체 설계</span>
+          <span class="proc-track"><i id="procProg"></i></span>
+        </div>
+      </div>
+
+      <ol class="proc-steps">
+        <li><button type="button" class="proc-step is-active" data-step="1" data-label="벽체 설계" aria-current="step">
+          <span class="proc-k">Step 01</span><b>벽체 설계</b><span class="proc-t">단일 벽체 · 정면 2중 설계</span><span class="proc-d">방의 용도와 들리는 소리를 먼저 듣고 벽체 구조를 정합니다. 슈퍼싱글은 단일 벽체, 슈퍼싱글 플러스는 정면 2중, 더블은 4면 2중 구조로 필요에 맞게 세웁니다.</span>
+        </button></li>
+        <li><button type="button" class="proc-step" data-step="2" data-label="마감">
+          <span class="proc-k">Step 02</span><b>마감</b><span class="proc-t">아트보드 3면 · 라인타공 1면</span><span class="proc-d">세 면은 매끄러운 아트보드로, 한 면은 세로 라인타공으로 마감합니다. 고르신 색과 결이 조명 아래에서 그대로 살아납니다.</span>
+        </button></li>
+        <li><button type="button" class="proc-step" data-step="3" data-label="조명">
+          <span class="proc-k">Step 03</span><b>조명</b><span class="proc-t">COB 매립등 · 중앙 LED</span><span class="proc-d">천장에는 COB 매립등 두 구와 중앙 LED등을 넣습니다. 주백색 빛으로 공간 전체를 고르게 밝혀 오래 머물러도 편안합니다.</span>
+        </button></li>
+        <li><button type="button" class="proc-step" data-step="4" data-label="도어 · 창">
+          <span class="proc-k">Step 04</span><b>도어 · 창</b><span class="proc-t">시스템도어 · 시창</span><span class="proc-d">문틈을 현장에서 마감한 시스템도어와 벽 안에 매립한 시창을 답니다. 문을 닫으면 풍경은 남고, 소리는 문 안에 머뭅니다.</span>
+        </button></li>
+        <li><button type="button" class="proc-step" data-step="5" data-label="완성">
+          <span class="proc-k">Step 05</span><b>완성</b><span class="proc-t">완성 외관과 실내</span><span class="proc-d">마감과 조명, 문과 창이 제자리에 들어오면 부스 한 대가 완성됩니다. 놓인 자리의 톤에 맞춰 마무리하고, 완성된 모습을 사진으로 남깁니다.</span>
+        </button></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
 <!-- ================= 3D CONFIGURATOR ================= -->
 <section class="sec sec-cream" id="configurator" aria-labelledby="cfgTitle" data-ga-sec="simulator" data-ga-name="3D 시뮬레이터">
   <div class="wrap">
     <div class="sec-head rv">
       <div>
-        <p class="eyebrow">Build Your Own — 03</p>
+        <p class="eyebrow">Build Your Own — 04</p>
         <h2 id="cfgTitle">내 부스를, 3D로 먼저<br>완성해 보세요.</h2>
       </div>
       <p class="sec-lead">아트보드 색과 타공 위치, 조명과 시창까지. 부스를 돌려 보고 눌러서 바꾸면, 그 조합 그대로 견적 상담까지 이어집니다.</p>
@@ -1246,7 +1352,7 @@
   <div class="wrap">
     <div class="sec-head rv">
       <div>
-        <p class="eyebrow">Materials &amp; Certification — 04</p>
+        <p class="eyebrow">Materials &amp; Certification — 05</p>
         <h2 id="matTitle">쓰는 자재를,<br>인증서로 확인합니다.</h2>
         <p class="cert-stamp"><i aria-hidden="true"></i>2026년 12월 확인 기준 · 제조사 발급 원본</p>
       </div>
@@ -1338,7 +1444,7 @@
   <div class="wrap">
     <div class="sec-head rv">
       <div>
-        <p class="eyebrow">Selected Projects — 05</p>
+        <p class="eyebrow">Selected Projects — 06</p>
         <h2 id="casesTitle">현장 사진으로<br>먼저 확인하세요.</h2>
       </div>
       <p class="sec-lead">신규 설치, 청력검사실, 해체·이전을 현장별로 모았습니다. 카드를 누르면 크게 볼 수 있습니다.</p>
@@ -1651,7 +1757,7 @@
   <div class="wrap">
     <div class="sec-head rv">
       <div>
-        <p class="eyebrow">Move &amp; Care — 06</p>
+        <p class="eyebrow">Move &amp; Care — 07</p>
         <h2 id="careTitle">옮기는 일도, 시공 뒤도,<br>같은 팀이 책임집니다.</h2>
       </div>
       <p class="sec-lead">이전설치와 납품 완료일로부터 1년간의 사후관리까지. 계약부터 완료까지 세 통의 안내서로 진행 상황을 함께 확인합니다.</p>
@@ -1716,12 +1822,64 @@
   </div>
 </section>
 
-<!-- ================= FAQ (정식 홈 #home-faq 6문항과 같은 문구 · 위 FAQPage JSON-LD 와 1:1) ================= -->
-<section class="sec sec-paper" id="faq" aria-labelledby="faqTitle" data-ga-sec="faq" data-ga-name="FAQ">
+<!-- ================= CONSULT CHECK · 상담 전 확인 6가지 (2026-12-22 · 정식 홈 #clinic-check 사실 기준 확장) ================= -->
+<section class="sec sec-paper" id="check" aria-labelledby="checkTitle" data-ga-sec="checklist" data-ga-name="상담 전 확인 6가지">
   <div class="wrap">
     <div class="sec-head rv">
       <div>
-        <p class="eyebrow">FAQ — 07</p>
+        <p class="eyebrow">Before Consult — 08</p>
+        <h2 id="checkTitle">상담 전에,<br>이 여섯 가지만.</h2>
+      </div>
+      <p class="sec-lead">상담 전에 아래 여섯 가지를 사진과 함께 보내주시면, 견적과 시공 가능 여부를 한 번에 확인해 드립니다. 설치 당일의 완료 점검과 1년 사후관리까지 같은 기준으로 안내합니다.</p>
+    </div>
+
+    <ol class="chk-grid rv">
+      <li class="chk">
+        <span class="chk-n">01</span>
+        <h3>공간 사진과 치수</h3>
+        <p>가로·세로·천장 높이와 문이 열리는 방향을 사진으로 먼저 확인합니다. 최소 규격은 1,500 × 1,800 mm입니다.</p>
+        <p class="chk-send"><i>같이 보내면 좋은 것</i>방 네 모서리 사진 · 가로·세로·천장 높이</p>
+      </li>
+      <li class="chk">
+        <span class="chk-n">02</span>
+        <h3>장비 전원·케이블 통로</h3>
+        <p>오디오미터·전자드럼·피아노 등 장비의 전원과 연결선이 지날 경로, 콘센트 위치를 확인합니다.</p>
+        <p class="chk-send"><i>같이 보내면 좋은 것</i>장비 모델명 · 콘센트 위치와 케이블이 들어갈 방향</p>
+      </li>
+      <li class="chk">
+        <span class="chk-n">03</span>
+        <h3>공기 순환·환기</h3>
+        <p>문을 닫으면 공기가 순환하지 않으니 에어컨·환기 위치를 함께 봅니다. 천장에 시스템에어컨이 있으면 천장 개폐형 프로젝트창으로 시공해, 창을 열면 에어컨 바람을 부스 안에서 그대로 쐽니다.</p>
+        <p class="chk-send"><i>같이 보내면 좋은 것</i>천장·벽의 에어컨·환기 위치가 보이는 사진</p>
+      </li>
+      <li class="chk">
+        <span class="chk-n">04</span>
+        <h3>문 열림 방향·반입 동선</h3>
+        <p>문이 안으로 열리는지 밖으로 열리는지, 복도·계단·엘리베이터 폭을 확인합니다. 계단 양중·사다리차는 현장 조건에 맞춰 미리 안내합니다.</p>
+        <p class="chk-send"><i>같이 보내면 좋은 것</i>복도 폭이 보이는 사진 · 엘리베이터 유무 · 계단 사진</p>
+      </li>
+      <li class="chk">
+        <span class="chk-n">05</span>
+        <h3>설치 자리 주변 소음원</h3>
+        <p>복도, 외부 도로, 공조기 위치를 함께 확인합니다. 부스는 안에서 나는 소리가 밖으로 새는 것을 줄이는 구조라, 주변 조건도 같이 봅니다.</p>
+        <p class="chk-send"><i>같이 보내면 좋은 것</i>설치 자리 주변 사진 · 복도·도로·공조기 위치</p>
+      </li>
+      <li class="chk">
+        <span class="chk-n">06</span>
+        <h3>완료 후 확인 범위</h3>
+        <p>납품 완료 당일 완료 점검 결과와 관리 방법, 보증 안내를 문서로 정리해 드립니다. 사후관리는 납품 완료일부터 1년이며, 자세한 기준은 <a href="terms.html#s9">이용약관 제09조</a>를 따릅니다.</p>
+        <p class="chk-send"><i>같이 보내면 좋은 것</i>도입 예정 장비 모델 · 기관에서 최종 확인이 필요한 항목</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<!-- ================= FAQ (정식 홈 #home-faq 6문항과 같은 문구 · 위 FAQPage JSON-LD 와 1:1) ================= -->
+<section class="sec sec-cream" id="faq" aria-labelledby="faqTitle" data-ga-sec="faq" data-ga-name="FAQ">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <div>
+        <p class="eyebrow">FAQ — 09</p>
         <h2 id="faqTitle">상담 전에<br>많이 묻는 것.</h2>
       </div>
       <p class="sec-lead">견적 전에 가장 많이 받는 질문 여섯 가지를 먼저 정리했습니다. 여기 없는 내용은 전화·카카오톡·견적으로 편하게 물어보세요.</p>
@@ -1758,7 +1916,7 @@
       <a class="btn btn-ink" href="#contact">상담하기
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
       </a>
-      <span>부스가 완성되는 제작 5단계는 <a href="index.html#home" style="font-weight:600;color:var(--ink);text-decoration:underline;text-underline-offset:3px">정식 홈</a>에서 이어서 볼 수 있습니다.</span>
+      <span>부스가 완성되는 과정은 <a class="faq-link" href="#process">제작 5단계</a>에서 사진으로 이어서 볼 수 있습니다.</span>
     </div>
   </div>
 </section>
@@ -2301,6 +2459,47 @@
     window.scrollTo({top: Math.max(0, y), behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
     history.replaceState(null, '', '#' + id);
   });
+})();
+</script>
+<script>
+/* ---------- 제작 5단계 — 단계 선택 · 화면에 보일 때만 자동 넘김 (2026-12-22) ---------- */
+(function(){
+  var proc = document.getElementById('proc');
+  if (!proc) return;
+  var steps = Array.prototype.slice.call(proc.querySelectorAll('.proc-step'));
+  var imgs = Array.prototype.slice.call(proc.querySelectorAll('.proc-img'));
+  var noEl = document.getElementById('procNo');
+  var nameEl = document.getElementById('procName');
+  var progEl = document.getElementById('procProg');
+  if (!steps.length || steps.length !== imgs.length) return;
+  var cur = 0, timer = null, userTouched = false;
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function show(i){
+    cur = ((i % steps.length) + steps.length) % steps.length;
+    steps.forEach(function(el, j){
+      var on = j === cur;
+      el.classList.toggle('is-active', on);
+      if (on) el.setAttribute('aria-current', 'step'); else el.removeAttribute('aria-current');
+    });
+    imgs.forEach(function(im, j){ im.classList.toggle('is-active', j === cur); });
+    if (noEl) noEl.textContent = ('0' + (cur + 1)).slice(-2);
+    if (nameEl) nameEl.textContent = steps[cur].getAttribute('data-label') || '';
+    if (progEl) progEl.style.transform = 'scaleX(' + ((cur + 1) / steps.length) + ')';
+  }
+  function stop(){ if (timer) { clearInterval(timer); timer = null; } }
+  function start(){
+    if (reduce || userTouched || document.hidden || timer) return;
+    timer = setInterval(function(){ show(cur + 1); }, 4200);
+  }
+  steps.forEach(function(el, j){
+    el.addEventListener('click', function(){ userTouched = true; stop(); show(j); });
+  });
+  document.addEventListener('visibilitychange', function(){ if (document.hidden) stop(); else start(); });
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(function(entries){
+      entries.forEach(function(e){ if (e.isIntersecting) start(); else stop(); });
+    }, {threshold: 0.25}).observe(proc);
+  } else { start(); }
 })();
 </script>
 <script>
