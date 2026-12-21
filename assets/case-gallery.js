@@ -566,7 +566,7 @@
           '<div class="cg-cta-t"><b>이 현장, 내 공간에 맞춰 만들면?</b><span>같은 톤·마감으로 내 방 치수에 맞춘 기본 정가를 바로 확인해 보세요.</span></div>' +
           '<div class="cg-cta-b">' +
             '<a class="cg-cta-a solid" id="cgQuote" href="quote.html?from=portfolio-modal">견적 신청 <span aria-hidden="true">→</span></a>' +
-            '<a class="cg-cta-a line" id="cg3d" href="configurator.html?from=portfolio-modal">3D로 내 방에 놓아보기</a>' +
+            '<a class="cg-cta-a line" id="cg3d" href="configurator.html?from=portfolio-modal">3D로 조합해 보기</a>' +
           '</div>' +
         '</div>' +
       '</div>';
