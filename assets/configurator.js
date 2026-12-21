@@ -2663,6 +2663,27 @@ const isTouchDevice = () => (navigator.maxTouchPoints || 0) > 0
   || innerWidth < 1100;
 const pixelRatioCap = () => isTouchDevice() ? 1.5 : 2.5;
 
+/* ---- 터치 기기 첫 진입 조작 힌트 (2026-12-22 3D 모바일 UX) ----
+   좁은 화면(≤900px)에서는 하단 도구 글씨가 숨어 있어 "돌려 볼 수 있다"는 것을
+   알려 주지 못했습니다. 첫 3D 프레임이 뜨면 한 번만 띄우고, 첫 손가락 조작·9초
+   뒤에 스스로 사라집니다. 순수 opacity 전환이라 프레임 루프에 부하가 없습니다. */
+const touchHintEl = $('#touchHint');
+let touchHintTimer = 0, touchHintDone = false;
+function armTouchHint(){
+  if (!touchHintEl || touchHintDone) return;
+  if (!(isTouchDevice() || isSmall())) return;
+  if (isStageMini() || state.view === 'photo' || state.view === 'photo-out') return;
+  touchHintEl.classList.add('on');
+  clearTimeout(touchHintTimer);
+  touchHintTimer = setTimeout(dismissTouchHint, 9000);
+}
+function dismissTouchHint(){
+  if (!touchHintEl || touchHintDone) return;
+  clearTimeout(touchHintTimer); touchHintTimer = 0;
+  touchHintEl.classList.remove('on');
+  touchHintDone = true;
+}
+
 /* 광량 밸런스 — 이 값만 만지면 톤이 바뀝니다 */
 const TUNE = {
   exposure: 1.08,
@@ -2789,11 +2810,11 @@ function floorMatSet(hex, grain, rep){
     [fMap, fBump, fRough, fNrm].forEach(t => { t.center.set(0.5, 0.5); t.rotation = Math.PI / 2; });
     const mat = markKeep(new THREE.MeshPhysicalMaterial({
       color: 0xffffff, map: fMap,
-      normalMap: fNrm, normalScale: new THREE.Vector2(0.62, 0.62),
+      normalMap: fNrm, normalScale: new THREE.Vector2(0.88, 0.88),
       bumpMap: fBump, bumpScale: 0.0018,
       roughnessMap: fRough, roughness: 0.97,
-      metalness: 0.02, envMapIntensity: 0.55,
-      clearcoat: 0.20, clearcoatRoughness: 0.55
+      metalness: 0.02, envMapIntensity: 0.68,
+      clearcoat: 0.34, clearcoatRoughness: 0.36
     }));
     const edge = markKeep(stdMat({ color: 0xE6E1D6, roughness: 0.78 }));
     return { mat: mat, edge: edge, tex: [fMap, fBump, fRough, fNrm] };
@@ -2824,7 +2845,7 @@ function woodSet(base, grain, seed, planks = 8){
 
   for (let i = 0; i < planks; i++){
     const y = i * rowH;
-    const tone = (rand()*2 - 1) * 0.075;
+    const tone = (rand()*2 - 1) * 0.10;
     a.fillStyle = shade(base, tone); a.fillRect(0, y, S, rowH);
     ro.fillStyle = shade('#6c6c6c', tone * 0.8 + (rand()*2-1) * 0.05); ro.fillRect(0, y, S, rowH);
 
@@ -2897,7 +2918,7 @@ function fabricSet(strong){
     const x = rand()*S, y = rand()*S, r = 14 + rand()*46;
     const dark = rand() < 0.52;
     const g = a.createRadialGradient(x, y, 0, x, y, r);
-    const al = 0.005 + rand()*0.011;
+    const al = 0.008 + rand()*0.016;
     g.addColorStop(0, dark ? `rgba(0,0,0,${al.toFixed(3)})` : `rgba(255,255,255,${(al*1.3).toFixed(3)})`);
     g.addColorStop(1, 'rgba(0,0,0,0)');
     a.fillStyle = g;
@@ -2913,7 +2934,7 @@ function fabricSet(strong){
     const x = rand()*S, y = rand()*S;
     const len = 1.4 + rand()*6.5, ang = rand()*Math.PI;
     const dark = rand() < 0.55;
-    const al = 0.018 + rand()*0.062;
+    const al = 0.028 + rand()*0.085;
     a.strokeStyle = dark ? `rgba(0,0,0,${al.toFixed(3)})` : `rgba(255,255,255,${(al*0.85).toFixed(3)})`;
     a.lineWidth = 0.45 + rand()*0.85;
     a.beginPath(); a.moveTo(x, y); a.lineTo(x + Math.cos(ang)*len, y + Math.sin(ang)*len); a.stroke();
@@ -4515,12 +4536,17 @@ function artboardMaterial(hex, rough, opts){
     const map = set.map.clone(); map.userData._clone = true; map.needsUpdate = true;
     const bump = set.bump.clone(); bump.userData._clone = true; bump.needsUpdate = true;
     const rgh = set.rough.clone(); rgh.userData._clone = true; rgh.needsUpdate = true;
-    map.repeat.set(rx, ry); bump.repeat.copy(map.repeat); rgh.repeat.copy(map.repeat);
+    /* 2026-12-22 실사 디테일 — 펠트 섬유 노멀맵. 그 동안 bumpMap 만 물려 펠트 눌림 결이
+       스치고 지나가는 빛에서 평면처럼 보였습니다. fabricSet 이 이미 만든 nrm 을 함께 물려
+       벽·천장 아트보드에 촘촘한 직조 입체감을 더합니다. */
+    const nrm = set.nrm.clone(); nrm.userData._clone = true; nrm.needsUpdate = true;
+    map.repeat.set(rx, ry); bump.repeat.copy(map.repeat); rgh.repeat.copy(map.repeat); nrm.repeat.copy(map.repeat);
     return new THREE.MeshStandardMaterial({
       color: new THREE.Color(hex), map,
-      bumpMap: bump, bumpScale: strong ? 0.0042 : 0.0022,
+      bumpMap: bump, bumpScale: strong ? 0.0060 : 0.0036,
+      normalMap: nrm, normalScale: new THREE.Vector2(strong ? 0.72 : 0.60, strong ? 0.72 : 0.60),
       roughnessMap: rgh, roughness: Math.min(1, strong ? rough - 0.06 : rough),
-      metalness: 0.0, envMapIntensity: strong ? 0.42 : 0.28, side
+      metalness: 0.0, envMapIntensity: strong ? 0.52 : 0.38, side
     });
   });
 }
@@ -5911,7 +5937,20 @@ function buildLights(plan){
        (2026-11-30 대표님: 내부 후면·측면 상단 빛 번짐) */
 
     /* 벽면에 덧대던 가산 그레이징 평면은 걷어냈습니다 — 스포트라이트가 만드는
-       실제 빛 웅덩이 위에 사선 얼룩으로 겹쳐 '빛 번짐'처럼 보였습니다 (2026-11-30). */
+       실제 빛 웅덩이 위에 사선 얼룩으로 겹쳐 '빛 번짐'처럼 보였습니다 (2026-11-30).
+       2026-12-22 — 실사 사진(clinic-interior-cob)처럼 다운라이트 두 구가 라인타공
+       벽 상단에 따뜻한 빛 웅덩이를 내리쬐는 형상을 아주 은은하게(0.20) 더합니다.
+       레일등의 graze 와 같은 텍스처·같은 방식이라 추가 비용은 평면 2장뿐입니다. */
+    const graze = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.72, 1.30),
+      rawBasicMat({
+        map: grazeTexture(), color: lightGlowColor(), transparent: true,
+        blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.20
+      })
+    );
+    graze.position.set(t, 1.64, 0.040);
+    graze.renderOrder = 2;
+    group.add(graze);
 
     // 바닥 웅덩이
     const pool = new THREE.Mesh(
@@ -7006,9 +7045,14 @@ function guideLabel(text, scale = 1){
   const c = cv2d(384, 96);
   const g = c.getContext('2d');
   g.clearRect(0, 0, 384, 96);
-  g.font = '600 44px Pretendard, "Apple SD Gothic Neo", system-ui, sans-serif';
+  /* 2026-12-22 — 긴 라벨("문 여닫이 90° · 830mm" 등)이 캔버스 밖으로 잘리지 않게 글자 폭에 맞춰 줄입니다 */
+  let fs = 44;
+  const FN = () => `600 ${fs}px Pretendard, "Apple SD Gothic Neo", system-ui, sans-serif`;
+  g.font = FN();
+  let tw = g.measureText(text).width;
+  while (tw > 336 && fs > 24){ fs -= 2; g.font = FN(); tw = g.measureText(text).width; }
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  const w = Math.min(372, Math.ceil(g.measureText(text).width) + 40), r = 22, h = 66, x = 192 - w / 2, yy = 15;
+  const w = Math.min(372, Math.ceil(tw) + 40), r = 22, h = 66, x = 192 - w / 2, yy = 15;
   g.fillStyle = 'rgba(24,22,20,0.66)';
   g.beginPath();
   g.moveTo(x + r, yy); g.arcTo(x + w, yy, x + w, yy + h, r); g.arcTo(x + w, yy + h, x, yy + h, r);
@@ -7128,9 +7172,68 @@ function buildDimGuide(){
     g.add(dot);
     /* 라벨 — 스윙 중간 각도 바깥쪽 */
     const la = ang / 2;
-    const l4 = guideLabel('문 열림 820mm', 0.8);
+    const l4 = guideLabel('문 여닫이 820mm', 0.8);
     l4.position.set(hx + Math.cos(la) * (R + 0.34) * dirC, yz + 0.02, hz + Math.sin(la) * (R + 0.34));
     g.add(l4);
+  }
+  /* 안쪽 문짝 여닫이 90° 부채꼴 (플러스·더블) — 배치 판정과 같은 반경·같은 자리.
+     2026-12-22: 치수 가이드 한 번으로 문 여닫이 반경이 한눈에 보이게. */
+  {
+    const inn = innerDims();
+    const fan = labDoorFanFor(inn.w / 1000, inn.d / 1000);
+    if (fan){
+      const yz2 = 0.016, N2 = 20;
+      const pAt = t => new THREE.Vector3(fan.x + fan.sx * fan.r * Math.cos(t), yz2, fan.z - fan.r * Math.sin(t));
+      const fp2 = [];
+      for (let i = 0; i < N2; i++){
+        const a1 = pAt(Math.PI / 2 * i / N2), a2 = pAt(Math.PI / 2 * (i + 1) / N2);
+        fp2.push(fan.x, yz2, fan.z, a1.x, a1.y, a1.z, a2.x, a2.y, a2.z);
+      }
+      const fg2 = new THREE.BufferGeometry();
+      fg2.setAttribute('position', new THREE.Float32BufferAttribute(fp2, 3));
+      const fm2 = new THREE.Mesh(fg2, new THREE.MeshBasicMaterial({
+        color: 0xE2B85C, transparent: true, opacity: 0.13, side: THREE.DoubleSide, depthWrite: false
+      }));
+      fm2.renderOrder = 2;
+      g.add(fm2);
+      const arc2 = [];
+      for (let i = 0; i <= N2; i++) arc2.push(pAt(Math.PI / 2 * i / N2));
+      g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(arc2), dimGuideMat(0xE2B85C, 0.95)));
+      const rm2 = dimGuideMat(0xE2B85C, 0.8);
+      [0, Math.PI / 2].forEach(t => {
+        const p = pAt(t);
+        g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(fan.x, yz2, fan.z), p]), rm2));
+      });
+      const dot2 = new THREE.Mesh(new THREE.CircleGeometry(0.035, 16), new THREE.MeshBasicMaterial({
+        color: 0xE2B85C, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false
+      }));
+      dot2.rotation.x = -Math.PI / 2;
+      dot2.position.set(fan.x, yz2 + 0.002, fan.z);
+      g.add(dot2);
+      const l5 = guideLabel(`안쪽 문 ${Math.round(fan.r * 1000)}mm`, 0.62);
+      l5.position.set(fan.x + fan.sx * fan.r * 0.58 * Math.cos(Math.PI / 4), yz2 + 0.04, fan.z - fan.r * 0.58 * Math.sin(Math.PI / 4));
+      g.add(l5);
+    }
+  }
+  /* 내벽 최소 이격 50mm — 벽 안쪽 면에서 50mm 들어온 점선.
+     악기를 놓으면 이 선 안으로 장비가 들어가면 '주의'가 나는 기준선입니다. */
+  {
+    const inn = innerDims();
+    const IW = inn.w / 1000, ID = inn.d / 1000;
+    const C = LAB_MIN_CLEAR_MM / 1000;
+    const pts = [
+      new THREE.Vector3(-IW/2 + C, 0.012, -ID/2 + C), new THREE.Vector3(IW/2 - C, 0.012, -ID/2 + C),
+      new THREE.Vector3(IW/2 - C, 0.012, ID/2 - C), new THREE.Vector3(-IW/2 + C, 0.012, ID/2 - C),
+      new THREE.Vector3(-IW/2 + C, 0.012, -ID/2 + C)
+    ];
+    const cl = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
+      new THREE.LineDashedMaterial({ color: 0xC9962F, dashSize: 0.085, gapSize: 0.055, transparent: true, opacity: 0.62 }));
+    cl.computeLineDistances();
+    cl.renderOrder = 3;
+    g.add(cl);
+    const l6 = guideLabel(`최소 이격 ${LAB_MIN_CLEAR_MM}mm`, 0.62);
+    l6.position.set(-IW/2 + C + 0.34, 0.07, ID/2 - C - 0.30);   /* 앞왼쪽 바닥 — 문 스윙·가로 치수 라벨과 겹치지 않게 */
+    g.add(l6);
   }
   return g;
 }
@@ -8643,6 +8746,7 @@ function initControls(){
   let lastDist = 0;
 
   stageEl.addEventListener('pointerdown', (e) => {
+    dismissTouchHint();
     if (e.target.closest('.views, .stage-foot, .lab-place, a, button')) return;
     if (e.pointerType === 'mouse') pointers.clear();
     try { stageEl.setPointerCapture(e.pointerId); } catch (_) {}
@@ -8717,6 +8821,7 @@ function initControls(){
   document.addEventListener('visibilitychange', () => { if (document.hidden) resetPointers(); });
 
   stageEl.addEventListener('wheel', (e) => {
+    dismissTouchHint();
     e.preventDefault();
     /* 한 번의 휠을 4프레임에 나눠 적용 — 딸깍딸깍 튀지 않고 스르륵 다가갑니다 */
     smoothZoom(Math.exp(e.deltaY * 0.0011));
@@ -9299,6 +9404,7 @@ function frameBody(nowT){
        툭 튀어나오는 장면이 보였습니다. 8초를 넘기면(예외·느린 기기) 그냥 보여 줍니다. */
     firstFrame = false;
     warmOptionTextures();     /* 첫 프레임 뒤 유휴 시간에 자재 텍스처 예열 */
+    armTouchHint();           /* 터치 기기 — 첫 진입 조작 힌트 한 번 (2026-12-22) */
     const l = $('#stageLoad');
     if (l) l.classList.add('off');
     /* 로딩 포스터(2026-12-08 4회차) — 첫 3D 프레임이 나온 순간부터 0.6초 크로스페이드로
@@ -10334,6 +10440,7 @@ function labClear(){
   lab.heldSticks = null; lab._sticksFor = null;
   lab.heldPedal = null; lab._pedalFor = null;
   lab.gauge = null; lab.guide = null; lab.floor = null; lab.heightGauge = null;
+  lab.clearBand = null; lab.clearLine = null;
 }
 
 /* ============================================================================
@@ -10536,7 +10643,7 @@ function labDrawFloor(){
   });
 }
 
-/* 씬 레벨 — 내벽 경계 + 문 여닫이 반경 (배치 모드에서만 보입니다) */
+/* 씬 레벨 — 내벽 경계 + 최소 이격 50mm 띠 + 문 여닫이 반경 (배치 모드에서만 보입니다) */
 function labDrawGuide(){
   if (lab.guide){ labDisposeTree(lab.guide); scene.remove(lab.guide); }
   const gr = new THREE.Group();
@@ -10545,7 +10652,32 @@ function labDrawGuide(){
   lab.guide = gr;
 
   const W = innerDims().w / 1000, D = innerDims().d / 1000;
-  labAddLoop(gr, [[-W/2 + 0.03, -D/2 + 0.03], [W/2 - 0.03, -D/2 + 0.03], [W/2 - 0.03, D/2 - 0.03], [-W/2 + 0.03, D/2 - 0.03]], 0x8C7B68, true, 0.7, 0.015);
+  /* 내벽 경계 — 벽 안쪽 면 그대로 (2026-12-22: 기존 30mm 띠는 최소 이격 50mm 띠로 대체) */
+  labAddLoop(gr, [[-W/2 + 0.004, -D/2 + 0.004], [W/2 - 0.004, -D/2 + 0.004], [W/2 - 0.004, D/2 - 0.004], [-W/2 + 0.004, D/2 - 0.004]], 0x8C7B68, true, 0.7, 0.015);
+
+  /* 벽 최소 이격 50mm (LAB_MIN_CLEAR_MM) — 벽에서 50mm 안쪽까지의 띠.
+     장비·사람이 이 띠를 밟으면 labPaintFloor 에서 붉게 바뀝니다. */
+  {
+    const C = LAB_MIN_CLEAR_MM / 1000;
+    const sh = new THREE.Shape();
+    sh.moveTo(-W/2, -D/2); sh.lineTo(W/2, -D/2); sh.lineTo(W/2, D/2); sh.lineTo(-W/2, D/2); sh.closePath();
+    const hole = new THREE.Path();
+    hole.moveTo(-W/2 + C, -D/2 + C); hole.lineTo(W/2 - C, -D/2 + C);
+    hole.lineTo(W/2 - C, D/2 - C); hole.lineTo(-W/2 + C, D/2 - C); hole.closePath();
+    sh.holes.push(hole);
+    const band = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({
+      color: 0xB08C46, transparent: true, opacity: 0.14, depthWrite: false, side: THREE.DoubleSide
+    }));
+    band.rotation.x = -Math.PI / 2;          /* shape(x, y) → world(x, 0, -y) */
+    band.position.y = 0.011;
+    band.renderOrder = 2;
+    gr.add(band);
+    lab.clearBand = band;
+    lab.clearLine = labAddLoop(gr, [[-W/2 + C, -D/2 + C], [W/2 - C, -D/2 + C], [W/2 - C, D/2 - C], [-W/2 + C, D/2 - C]], 0xB08C46, true, 0.85, 0.017);
+    const cl = guideLabel(`최소 이격 ${LAB_MIN_CLEAR_MM}mm`, 0.6);
+    cl.position.set(-W/2 + C + 0.40, 0.10, D/2 - 0.14);   /* 앞벽 안쪽 — 배치 시점에서 가장 잘 보이는 자리 */
+    gr.add(cl);
+  }
 
   const fan = labDoorFan();
   if (fan){
@@ -10565,17 +10697,29 @@ function labDrawGuide(){
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
     const fanMesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
-      color: 0xB08C46, transparent: true, opacity: 0.20, side: THREE.DoubleSide, depthWrite: false
+      color: 0xB08C46, transparent: true, opacity: 0.26, side: THREE.DoubleSide, depthWrite: false
     }));
     fanMesh.renderOrder = 2;
     gr.add(fanMesh);
     lab.fanMesh = fanMesh;
     lab.fanArc = labAddLoop(gr, arc, 0xB08C46, false, 0.95, 0.016);
+    /* 안쪽 문짝 — 경첩에서 문짝 폭 반경으로 90° 부채꼴임을 두 모서리 선으로 분명히 */
+    const rayMat = new THREE.LineBasicMaterial({ color: 0xB08C46, transparent: true, opacity: 0.85 });
+    [[fan.x + fan.sx * fan.r, fan.z], [fan.x, fan.z - fan.r]].forEach(([ex, ez]) => {
+      const rg = new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(fan.x, 0.0165, fan.z), new THREE.Vector3(ex, 0.0165, ez)]);
+      gr.add(new THREE.Line(rg, rayMat));
+    });
     const hinge = new THREE.Mesh(new THREE.CircleGeometry(0.028, 14), new THREE.MeshBasicMaterial({ color: 0xB08C46 }));
     hinge.rotation.x = -Math.PI / 2;
     hinge.position.set(fan.x, 0.018, fan.z);
     gr.add(hinge);
     lab.fanHinge = hinge;
+    /* 문 여닫이 반경 라벨 */
+    const la = Math.PI / 4;
+    const fi = guideLabel(`문 여닫이 90° · ${Math.round(fan.r * 1000)}mm`, 0.58);
+    fi.position.set(fan.x + fan.sx * fan.r * 0.66 * Math.cos(la), 0.11, fan.z - fan.r * 0.66 * Math.sin(la));
+    gr.add(fi);
   } else {
     lab.fanMesh = null; lab.fanArc = null; lab.fanHinge = null;
   }
@@ -10595,6 +10739,11 @@ function labPaintFloor(sp){
   if (lab.fanMesh) lab.fanMesh.material.color.copy(fanC);
   if (lab.fanArc) lab.fanArc.material.color.copy(fanC);
   if (lab.fanHinge) lab.fanHinge.material.color.copy(fanC);
+  /* 벽 최소 이격 50mm 띠 — 장비가 띠 안으로 들어오면 붉게 */
+  const clearHit = sp.minAny != null && sp.minAny + 1e-4 < LAB_MIN_CLEAR_MM / 1000;
+  const clearC = new THREE.Color(clearHit ? 0xA63D4E : 0xB08C46);
+  if (lab.clearBand){ lab.clearBand.material.color.copy(clearC); lab.clearBand.material.opacity = clearHit ? 0.28 : 0.14; }
+  if (lab.clearLine) lab.clearLine.material.color.copy(clearC);
 }
 
 function labApplyPlace(){
