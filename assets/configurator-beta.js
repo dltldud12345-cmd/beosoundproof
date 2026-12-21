@@ -13328,13 +13328,21 @@ function initUnifiedUI(){
     const jump = e.target.closest('[data-jump-space]');
     if (jump){
       const sec = document.querySelector('.xsec-space');
-      if (sec){
-        const b = sec.querySelector('.xsec-b');
-        if (b && b.hidden) xsecToggle(sec);
-      }
+      const body = sec && sec.querySelector('.xsec-b');
       const targetEl = $(jump.dataset.jumpSpace === 'room' ? '#labRoom' : '#labFit');
       if (targetEl){
-        requestAnimationFrame(() => targetEl.scrollIntoView({ behavior:'smooth', block:'center' }));
+        const go = () => targetEl.scrollIntoView({ behavior:'smooth', block:'center' });
+        if (body && body.hidden){
+          xsecToggle(sec);             /* 03 내 공간 체험 자동 펼침 */
+          /* 펼침 높이 전이(.3s)가 끝난 뒤 목표 카드로 — 전이 전 좌표로 스크롤하면 카드가 화면 밖에 남습니다 */
+          let done = false;
+          const fin = () => { if (done) return; done = true; body.removeEventListener('transitionend', onEnd); go(); };
+          const onEnd = ev => { if (ev.target === body) fin(); };
+          body.addEventListener('transitionend', onEnd);
+          setTimeout(fin, FOLD_MS + 120);
+        } else {
+          requestAnimationFrame(go);
+        }
       }
       return;
     }
