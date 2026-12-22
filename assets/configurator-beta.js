@@ -1025,8 +1025,12 @@ function applyViewParam(){
    · 주소는 ?s=... 하나뿐입니다. 예전 링크(?sim=1&w=…&bb=…)도 그대로 열립니다 — s 가 있으면 s 가 우선.
    · 깨진 값(잘린 주소·옛 버전·범위 밖 숫자)은 조용히 기본값으로 돌아갑니다. 화면은 멈추지 않습니다.
    · **항목 순서가 곧 형식입니다.** 항목을 더할 때는 반드시 맨 뒤에 넣고 SHARE_VERSION 을 올립니다.
-     (앞에 끼워 넣으면 지난주에 보낸 카톡 링크가 다른 사양으로 열립니다)                      */
-const SHARE_VERSION = 1;
+     (앞에 끼워 넣으면 지난주에 보낸 카톡 링크가 다른 사양으로 열립니다)
+   · 15회차(2026-12-23): 맨 뒤에 치수 가이드·내 방 크기 4항목(dim · ron · rw · rd)을 덧붙여 v2 가 됐습니다.
+     읽기는 v1 도 그대로 받습니다(없는 꼬리 항목은 기본값 — 옛 ?s= 링크 100% 호환).
+     기본값(OFF)일 때는 꼬리를 잘라 보내 URL 길이를 늘리지 않습니다.                        */
+const SHARE_VERSION = 2;
+const SHARE_MIN_VERSION = 1;     /* 이 버전부터 계속 읽습니다 — 맨 뒤 추가만 한 바뀜은 하위 호환 */
 const SHARE_PARAM = 's';
 const SHARE_FILE = 'configurator-beta.html';
 const SHARE_VIEWS = ['exterior', 'cut', 'interior', 'door', 'top'];
@@ -1070,8 +1074,15 @@ const SHARE_FIELDS = [
   { k:'px',     kind:'num',  def:0, min:-4000, max:4000 },       // 악기 자리 x(mm · 부스 좌표)
   { k:'pz',     kind:'num',  def:0, min:-4000, max:4000 },       // 악기 자리 z(mm)
   { k:'rot',    kind:'num',  def:0, min:-360, max:360 },         // 악기 회전(도)
-  { k:'dims',   kind:'str' }                                     // 직접 넣은 악기 규격 "digital:1320x380"
+  { k:'dims',   kind:'str' },                                    // 직접 넣은 악기 규격 "digital:1320x380"
+  /* ---- 2026-12-23 15회차 — 맨 뒤에만 추가 (v1 링크는 꼬리 없음 = 기본값) ---- */
+  { k:'dim',    kind:'bit' },                                    // 3D 치수 가이드(치수선·문 열림 스윙) ON
+  { k:'ron',    kind:'bit' },                                    // 내 방 크기 ON
+  { k:'rw',     kind:'num',  def:3000, min:1500, max:8000 },     // 내 방 가로(mm)
+  { k:'rd',     kind:'num',  def:3400, min:1500, max:8000 }      // 내 방 세로(mm)
 ];
+/* 꼬리 4항목(치수 가이드·내 방 크기) — 기본값이면 잘라 보내 URL 을 부풀리지 않습니다 */
+const SHARE_TAIL = 4;
 function shareList(f){
   if (!f._list) f._list = (typeof f.list === 'function' ? f.list() : (f.list || []));
   return f._list;
@@ -1143,7 +1154,10 @@ function shareSnapshot(){
     px: lab.pos ? Math.round(lab.pos.x * 1000) : 0,
     pz: lab.pos ? Math.round(lab.pos.z * 1000) : 0,
     rot: lab.pos ? Math.round(lab.pos.rot * 180 / Math.PI) : 0,
-    dims: shareDimsStr()
+    dims: shareDimsStr(),
+    dim: !!dimGuide.on,
+    ron: !!roomCheck.on,
+    rw: roomCheck.w, rd: roomCheck.d
   };
 }
 
@@ -1163,6 +1177,14 @@ function encodeShare(snap){
       arr.push(i < 0 ? 0 : i);
     }
   });
+  /* 맨 뒤 4항목은 기본값일 때 꼬리를 잘라냅니다 — 치수 OFF · 내 방 OFF 면 예전 v1 과 같은 길이.
+     decode 는 빠진 꼬리 항목을 기본값으로 채우므로 그대로 되읽힙니다. */
+  for (let i = SHARE_FIELDS.length - 1; i >= SHARE_FIELDS.length - SHARE_TAIL; i--){
+    const f = SHARE_FIELDS[i];
+    const d0 = f.kind === 'bit' ? 0 : (f.kind === 'num' ? f.def : (f.kind === 'str' ? '' : null));
+    if (d0 === null || arr[i + 1] !== d0) break;
+    arr.pop();
+  }
   return b64uEncode(JSON.stringify(arr));
 }
 
@@ -1173,7 +1195,9 @@ function decodeShare(raw){
   let arr;
   try { arr = JSON.parse(txt); } catch (e){ return null; }
   if (!Array.isArray(arr) || !arr.length) return null;
-  if (Math.round(+arr[0]) !== SHARE_VERSION) return null;   // 다른 버전 → 옛 링크는 기본값으로
+  const ver = Math.round(+arr[0]);
+  /* v1(치수·내 방 항목 없음)은 꼬리 기본값으로 그대로 읽습니다. 범위 밖 버전만 거절 */
+  if (!Number.isFinite(ver) || ver < SHARE_MIN_VERSION || ver > SHARE_VERSION) return null;
   const out = {};
   SHARE_FIELDS.forEach((f, i) => {
     const v = arr[i + 1];
@@ -1240,7 +1264,37 @@ function applyShareLab(o){
   labSyncMotionButtons();
   labUpdateCard();
   setView(SHARE_VIEWS.includes(o.view) ? o.view : 'exterior', true);
+  /* 치수 가이드 · 내 방 크기 (2026-12-23 15회차) — 규격·시점이 선 지금에야 그립니다 */
+  applyShareExtras(o);
   return true;
+}
+
+/* ---- 공유 링크의 치수 가이드 ON/OFF · 내 방 크기 ON/OFF·가로×세로 복원 ---- */
+function applyShareExtras(o){
+  if (!o) return;
+  /* 치수 가이드 — 버튼 상태와 3D 치수선·문 열림 스윙을 함께 맞춥니다 (내부 시점은 syncDimGuide 가 알아서 숨김) */
+  const wantDim = !!o.dim;
+  dimGuide.on = wantDim;
+  const dmg = $('#dimToggle');
+  if (dmg) dmg.setAttribute('aria-pressed', wantDim ? 'true' : 'false');
+  syncDimGuide();
+  /* 내 방 크기 — 1,500~8,000mm 밖·비정상 숫자는 한계값/기본값으로 안전하게 */
+  const rnum = (v, fb) => {
+    const n = Math.round(+v);
+    if (!Number.isFinite(n) || n <= 0) return fb;
+    return Math.max(1500, Math.min(8000, n));
+  };
+  roomCheck.w = rnum(o.rw, 3000);
+  roomCheck.d = rnum(o.rd, 3400);
+  roomCheck.on = !!o.ron;
+  buildRoomBoundary();
+  roomRenderCard();                 /* 토글·입력·프리셋·판정 카드·01 규격 배지까지 한 번에 동기화 */
+  if (roomCheck.on){
+    const sec = document.querySelector('[data-xsec="space"]');
+    if (sec) xsecSet(sec, true, true);   /* 받은 사람이 내 방 크기 컨트롤을 바로 보게 */
+  }
+  syncInnerFitBar();
+  invalidate(2);
 }
 
 /* 링크로 들어온 공유 상태 — start() 가 3D 를 세운 뒤 악기 배치까지 되살립니다 */
@@ -1293,11 +1347,15 @@ function simShareUrl(){
   next.set(SHARE_PARAM, code);
   return location.pathname + '?' + next.toString() + location.hash;
 }
-function armSimUrl(){ simUrlBase = simQueryStr(simSpec()); simUrlArmed = true; }
+/* 주소 갱신 판단 열쇠 — 조합 + 치수 가이드/내 방 크기(공유 ?s= 꼬리 4항목) */
+function simUrlKey(){
+  return simQueryStr(simSpec()) + '|' + (dimGuide.on ? 1 : 0) + (roomCheck.on ? 1 : 0) + ':' + roomCheck.w + 'x' + roomCheck.d;
+}
+function armSimUrl(){ simUrlBase = simUrlKey(); simUrlArmed = true; }
 function syncSimUrl(){
   if (!simUrlArmed) return;
   try {
-    const key = simQueryStr(simSpec());
+    const key = simUrlKey();
     if (!simUrlDirty){
       if (key === simUrlBase) return;   /* 첫 진입 조합 그대로 — 주소를 건드리지 않는다 */
       simUrlDirty = true;               /* 조합이 바뀐 뒤부터 주소를 지금 조합으로 맞춘다 */
@@ -3278,6 +3336,7 @@ function initActions(){
     dmg.setAttribute('aria-pressed', dimGuide.on ? 'true' : 'false');
     syncDimGuide();
     invalidate(2);
+    shareUrlSoon();          // 치수 가이드 ON/OFF 도 공유 항목입니다 (2026-12-23 15회차)
     gaEvent('dim_guide_toggle', { on: dimGuide.on });
   });
 
@@ -12992,6 +13051,7 @@ function roomToggle(on){
   if (roomCheck.on && state.view === 'interior') setView('cut', true);
   buildRoomBoundary();
   roomRenderCard();
+  shareUrlSoon();          // 내 방 크기 ON/OFF 도 공유 항목입니다 (2026-12-23 15회차)
   if (roomCheck.on){
     const ev = roomCheckEval();
     showToast(ev.status === 'ok' ? '내 방 경계선을 바닥에 표시했습니다' : (ev.status === 'tight' ? '방 여유가 빠듯합니다 — 바닥 경계선을 확인하세요' : '부스가 방 크기보다 큽니다'));
@@ -13009,6 +13069,7 @@ function roomSetSize(w, d){
   if (!roomCheck.on) roomCheck.on = true;
   buildRoomBoundary();
   roomRenderCard();
+  shareUrlSoon();          // 내 방 가로×세로도 공유 항목입니다 (2026-12-23 15회차)
 }
 
 function labRenderGrade(){
@@ -13947,7 +14008,7 @@ async function start(){
     simSpec, simQueryStr, blueprintHref, specSummary, leadMemoText, readSlots,
     get booth(){ return booth; }, get parts(){ return parts; },
     get reflRT(){ return reflRT; }, sizeReflRT, get camAnim(){ return camAnim; }, get camDur(){ return camDur; },
-    get dimGuide(){ return dimGuide; }, ceilSplitPlan, projectWindowRect, centralLedOffset };
+    get dimGuide(){ return dimGuide; }, get room(){ return roomCheck; }, ceilSplitPlan, projectWindowRect, centralLedOffset };
 }
 
 start().catch(err => console.warn('[3D] 시작 중 오류:', err && (err.message || err)));
