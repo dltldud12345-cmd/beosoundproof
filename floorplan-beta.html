@@ -1919,15 +1919,15 @@
       add('<text x="'+(Math.round(x*10)/10)+'" y="'+(Math.round(y*10)/10)+'" font-size="'+FC(fs)+'" font-weight="'+(w||800)+'" fill="'+fill+'" text-anchor="'+(anchor||'middle')+'" dominant-baseline="central"'+tr+' '+(op?'opacity="'+op+'" ':'')+'paint-order="stroke" stroke="'+paper+'" stroke-width="'+F(3)+'" stroke-linejoin="round">'+txt+'</text>');
     };
 
-    /* 벽 공기층 라벨 */
-    if(gap > 0){
+    /* 벽 공기층 라벨 — 띠가 화면에서 10px 미만이면 글자가 부스·이웃 라벨을 침범하므로 생략(범례에 값 표시) */
+    if(gap > 0 && gap * s >= 10){
       lbl(W/2, gap/2, '방 벽 공기층 ' + fmt(gap), 8.8, '#0E5A4B', 800);
       lbl(gap/2, (gap + (D - aisle))/2, fmt(gap), 8.6, '#0E5A4B', 800, 'middle', -90);
       lbl(W - gap/2, (gap + (D - aisle))/2, fmt(gap), 8.6, '#0E5A4B', 800, 'middle', 90);
     }
     var aislePx = aisle * s;
     var aisleLblY = aislePx >= 52 ? (D - aisle/2) : (D - Math.min(aisle*0.26, F(12)));
-    lbl(W/2, aisleLblY, '앞 통로 ' + fmt(aisle) + ' · 부스 문 90° 여유', 9.6, '#7A5C21', 800);
+    if(aislePx >= 32) lbl(W/2, aisleLblY, '앞 통로 ' + fmt(aisle) + ' · 부스 문 90° 여유', 9.6, '#7A5C21', 800);
 
     /* 줄별 부스 */
     m.rows.forEach(function(rw, rIdx){
@@ -1937,7 +1937,7 @@
         add('<rect x="'+rgX0+'" y="'+rgY1+'" width="'+(rgX1-rgX0)+'" height="'+(rgY0-rgY1)+'" fill="rgba(201,164,90,.12)"/>');
         var rgPx = (rgY0 - rgY1) * s;
         var rgLblY = rgPx >= 52 ? ((rgY0+rgY1)/2) : (rgY0 - Math.min(m.rowGap*0.26, F(12)));
-        lbl((rgX0+rgX1)/2, rgLblY, '열 사이 통로 ' + fmt(m.rowGap) + ' · 뒷줄 문 여닫이', 9.2, '#7A5C21', 800);
+        if(rgPx >= 32) lbl((rgX0+rgX1)/2, rgLblY, '열 사이 통로 ' + fmt(m.rowGap) + ' · 뒷줄 문 여닫이', 9.2, '#7A5C21', 800);
       }
       rw.booths.forEach(function(b){
         var x0 = b.x0, x1 = b.x1, y0 = b.y0, y1 = b.y1;
@@ -1966,12 +1966,14 @@
         var bwPx = (x1 - x0) * s;
         var tTitle = fmt(bw) + ' × ' + fmt(bd);
         if(planTextW(tTitle, 10.8*FS) > bwPx - 8) tTitle = fmt(bw) + '×' + fmt(bd);
+        if(planTextW(tTitle, 10.8*FS) > bwPx - 6){ tTitle = ''; }
         var tInner = m.g.short + ' 내경 ' + fmt(m.innerW) + '×' + fmt(m.innerD);
         if(planTextW(tInner, 8.2*FS) > bwPx - 8) tInner = '내경 ' + fmt(m.innerW) + '×' + fmt(m.innerD);
         if(planTextW(tInner, 8.2*FS) > bwPx - 4) tInner = '';
+        if(!tTitle) tInner = '';
         add('<circle cx="'+cx+'" cy="'+(cyMid - F(16))+'" r="'+F(10.5)+'" fill="'+ink+'"/>');
         add('<text x="'+cx+'" y="'+(cyMid - F(16))+'" font-size="'+FC(10.5)+'" font-weight="900" fill="#fff" text-anchor="middle" dominant-baseline="central">'+b.idx+'</text>');
-        lbl(cx, cyMid + F(4), tTitle, 10.8, ink, 800);
+        if(tTitle) lbl(cx, cyMid + F(4), tTitle, 10.8, ink, 800);
         if(tInner) lbl(cx, cyMid + F(17), tInner, 8.2, ink2, 700);
         if(b.bdw >= 500) lbl((b.ba0+b.ba1)/2, y1 + (inSwing ? -F(10) : F(13)), 'R' + fmt(b.bdw) + (b.inter ? ' 간섭!' : ''), 8.4, b.inter ? badC : '#8A4A16', 800);
       });
@@ -1987,8 +1989,10 @@
         [gx0, gx1].forEach(function(sx){
           add('<rect x="'+(sx-mw/2)+'" y="'+(gy1-md/2)+'" width="'+mw+'" height="'+md+'" fill="#C9A45A" stroke="#7A5C21" stroke-width="'+F(0.6)+'"/>');
         });
-        var gcx = (gx0+gx1)/2, gcy = (gy0+gy1)/2 - F(16);
-        lbl(gcx, gcy, '중간 ' + fmt(mGap), 8.4, '#0E5A4B', 800, 'middle', -90);
+        if((gx1 - gx0) * s >= 10){
+          var gcx = (gx0+gx1)/2, gcy = (gy0+gy1)/2 - F(16);
+          lbl(gcx, gcy, '중간 ' + fmt(mGap), 8.4, '#0E5A4B', 800, 'middle', -90);
+        }
       }
     });
 
