@@ -6,46 +6,265 @@
 <title>페이지를 찾을 수 없습니다 | 베오방음</title>
 <meta name="description" content="요청하신 페이지를 찾을 수 없습니다. 베오방음 홈페이지에서 방음부스 견적과 이전설치 안내를 확인하세요.">
 <meta name="robots" content="noindex,follow">
-<meta name="theme-color" content="#14171A">
+<meta name="theme-color" content="#0A0C0E">
 <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon-96.png?v=3">
+<link rel="preload" as="image" href="/assets/logo-horizontal-white.png">
 <style>
-  *{box-sizing:border-box}
+  :root{
+    --bg:#0A0C0E;
+    --fg:#F3F0E9;
+    --fg-dim:#A9A69F;
+    --fg-mute:#8E8B85;
+    --gold:#C0A57C;
+    --gold-hi:#E2C68E;
+    --line:rgba(243,240,233,.14);
+    --max:1120px;
+    --gut:clamp(20px,5vw,44px);
+    --ease:cubic-bezier(.22,1,.36,1);
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  html{background:var(--bg);-webkit-text-size-adjust:100%}
   body{
-    margin:0;min-height:100svh;display:grid;place-items:center;padding:24px 18px;
-    background:#FCFAF6;color:#14171A;
-    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif;
+    margin:0;min-height:100svh;display:flex;flex-direction:column;
+    background:var(--bg);color:var(--fg);
+    font-family:"Noto Sans CJK KR","Pretendard","Pretendard Variable",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;
+    font-size:16px;line-height:1.7;letter-spacing:-.004em;
     -webkit-font-smoothing:antialiased;
   }
-  main{width:min(100%,460px);text-align:center}
-  .logo{width:172px;max-width:62vw;height:auto;margin:0 auto 34px;display:block}
-  .code{margin:0;font-size:13px;font-weight:800;letter-spacing:.22em;color:#1E7564}
-  h1{margin:12px 0 0;font-size:28px;line-height:1.35;letter-spacing:-.035em}
-  p{margin:14px auto 0;max-width:34ch;font-size:15px;line-height:1.7;color:#5B6663;word-break:keep-all}
-  .acts{display:grid;gap:9px;margin-top:28px}
-  .btn{
-    display:flex;align-items:center;justify-content:center;min-height:50px;padding:13px 20px;
-    border-radius:999px;border:1px solid #14171A;background:#14171A;color:#fff;
-    font-size:15px;font-weight:800;letter-spacing:-.02em;text-decoration:none;
+  /* 은은한 골드 글로우 — 상단 좌측 한 곳만 */
+  body::before{
+    content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+    background:
+      radial-gradient(72% 58% at 12% -12%,rgba(192,165,124,.14),rgba(192,165,124,0) 62%),
+      radial-gradient(46% 44% at 100% 106%,rgba(46,156,134,.07),rgba(46,156,134,0) 64%);
   }
-  .btn.sub{background:#fff;color:#14171A;border-color:#DDD6C8}
-  .legal{margin-top:26px;font-size:11px;font-weight:600;color:#8A938F}
-  .legal a{color:inherit;text-decoration:none}
-  .legal a:hover{text-decoration:underline}
+  a{color:inherit;-webkit-tap-highlight-color:rgba(192,165,124,.16)}
+  a:focus-visible{outline:2px solid var(--gold-hi);outline-offset:3px;border-radius:2px}
+  img{max-width:100%}
+
+  /* ── 상단 바 ── */
+  .top{position:relative;z-index:1}
+  .top::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:linear-gradient(90deg,rgba(192,165,124,0),rgba(192,165,124,.16) 18%,rgba(192,165,124,.16) 82%,rgba(192,165,124,0))}
+  .top-in{
+    max-width:var(--max);margin:0 auto;padding:0 var(--gut);height:74px;
+    display:flex;align-items:center;justify-content:space-between;gap:16px;
+  }
+  .brand{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}
+  .brand img{display:block;height:24px;width:auto}
+  .top-tel{
+    display:inline-flex;align-items:center;gap:9px;min-height:44px;padding:0 2px;
+    color:var(--gold);text-decoration:none;font-size:12.5px;font-weight:600;letter-spacing:.02em;white-space:nowrap;
+    transition:color .22s var(--ease);
+  }
+  .top-tel b{font-weight:700;color:var(--gold-hi);letter-spacing:.015em}
+  .top-tel svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+  .top-tel:hover{color:var(--gold-hi)}
+
+  /* ── 본문 ── */
+  main{
+    position:relative;z-index:1;flex:1;width:100%;max-width:var(--max);margin:0 auto;
+    padding:0 var(--gut) clamp(30px,4.6vh,46px);
+    display:flex;flex-direction:column;justify-content:center;gap:clamp(44px,7.6vh,88px);
+  }
+
+  .hero{
+    display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+    column-gap:clamp(28px,4vw,64px);
+    padding-top:clamp(10px,2vh,24px);
+  }
+  .eyebrow{
+    margin:0;display:inline-flex;align-items:center;gap:12px;
+    font-size:10px;font-weight:700;letter-spacing:.3em;color:var(--gold);text-transform:uppercase;
+  }
+  .eyebrow::before{content:"";width:26px;height:1px;background:rgba(192,165,124,.62)}
+  h1{
+    margin:18px 0 0;font-size:clamp(26px,3.2vw,40px);line-height:1.28;font-weight:600;
+    letter-spacing:-.045em;color:var(--fg);word-break:keep-all;
+  }
+  .lead{
+    margin:18px 0 0;max-width:31em;font-size:15.5px;line-height:1.85;color:var(--fg-dim);word-break:keep-all;
+  }
+  .lead br{display:block}
+
+  .cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:clamp(26px,3.4vw,36px)}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:10px;
+    min-height:52px;padding:0 24px;border-radius:2px;border:1px solid transparent;
+    font-size:14px;font-weight:700;letter-spacing:.01em;text-decoration:none;white-space:nowrap;
+    transition:background .22s var(--ease),color .22s var(--ease),border-color .22s var(--ease);
+  }
+  .btn .ar{display:inline-block;transition:transform .24s var(--ease)}
+  .btn:hover .ar{transform:translateX(4px)}
+  .btn-solid{background:var(--fg);border-color:var(--fg);color:#0A0C0E}
+  .btn-solid:hover{background:#fff;border-color:#fff}
+  .btn-ghost{background:transparent;border-color:rgba(243,240,233,.34);color:var(--fg)}
+  .btn-ghost:hover{border-color:var(--gold);color:var(--gold-hi);background:rgba(192,165,124,.08)}
+
+  /* 404 넘버 — 브랜드 세리프의 얇은 골드 */
+  .hero-num{display:flex;flex-direction:column;align-items:flex-end;gap:16px;text-align:right;user-select:none}
+  .num{
+    display:block;font-family:"Noto Serif CJK KR","Bodoni 72","Didot",Georgia,"Times New Roman",serif;
+    font-size:clamp(96px,11.4vw,158px);line-height:.86;font-weight:300;letter-spacing:.005em;
+    color:var(--gold);font-variant-numeric:lining-nums tabular-nums;
+    text-shadow:0 0 90px rgba(192,165,124,.22);
+  }
+  .num-rule{display:block;width:46px;height:1px;background:rgba(192,165,124,.55)}
+
+  /* ── 자주 찾는 바로가기 ── */
+  .quick{border-top:1px solid var(--line);padding-top:clamp(22px,2.8vw,32px)}
+  .quick-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px}
+  .quick-head h2{
+    margin:0;font-size:11.5px;font-weight:700;letter-spacing:.14em;color:var(--gold);text-transform:uppercase;
+  }
+  .more{
+    display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 2px;
+    color:var(--fg-dim);text-decoration:none;font-size:12.5px;font-weight:600;letter-spacing:.01em;white-space:nowrap;
+    transition:color .22s var(--ease);
+  }
+  .more span{display:inline-block;transition:transform .24s var(--ease)}
+  .more:hover{color:var(--gold-hi)}
+  .more:hover span{transform:translateX(3px)}
+
+  .cards{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+  .cards li{display:flex}
+  .card{
+    position:relative;flex:1;display:flex;align-items:center;gap:14px;min-height:86px;
+    padding:16px 16px 16px 18px;border:1px solid var(--line);border-radius:3px;
+    background:linear-gradient(180deg,rgba(255,255,255,.042),rgba(255,255,255,.012));
+    text-decoration:none;color:var(--fg);
+    transition:border-color .24s var(--ease),background .24s var(--ease);
+  }
+  .card:hover{border-color:rgba(192,165,124,.56);background:linear-gradient(180deg,rgba(192,165,124,.11),rgba(192,165,124,.03))}
+  .ico{
+    flex:0 0 auto;width:42px;height:42px;border-radius:50%;border:1px solid rgba(192,165,124,.36);
+    display:flex;align-items:center;justify-content:center;color:var(--gold);
+    transition:border-color .24s var(--ease),color .24s var(--ease);
+  }
+  .card:hover .ico{border-color:var(--gold);color:var(--gold-hi)}
+  .ico svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+  .card-tx{display:flex;flex-direction:column;gap:3px;min-width:0}
+  .card-tx b{font-size:15px;font-weight:700;letter-spacing:-.02em;line-height:1.4}
+  .card-tx small{font-size:12px;line-height:1.45;color:var(--fg-dim);letter-spacing:-.01em;white-space:nowrap}
+  .card-ar{
+    margin-left:auto;flex:0 0 auto;color:var(--fg-mute);font-size:15px;line-height:1;
+    transition:transform .24s var(--ease),color .24s var(--ease);
+  }
+  .card:hover .card-ar{color:var(--gold-hi);transform:translateX(3px)}
+
+  /* ── 공통 푸터(보호 구역) — 원문 그대로. 이전 계산색만 유지 ── */
+  footer.biz-strip{position:relative;z-index:1}
+  footer.biz-strip p{color:#5B6663}
+
+  /* ── 은은한 등장 ── */
+  @keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+  .hero-copy>*{animation:rise .62s var(--ease) both}
+  .hero-copy>*:nth-child(1){animation-delay:.02s}
+  .hero-copy>*:nth-child(2){animation-delay:.08s}
+  .hero-copy>*:nth-child(3){animation-delay:.14s}
+  .hero-copy>*:nth-child(4){animation-delay:.2s}
+  .hero-num{animation:rise .8s var(--ease) .04s both}
+  .quick{animation:rise .62s var(--ease) .22s both}
+
+  /* ── 반응형 ── */
+  @media (max-width:960px){
+    main{justify-content:center;gap:clamp(26px,4.4vw,40px)}
+    .hero{grid-template-columns:minmax(0,1fr);row-gap:20px;padding-top:clamp(16px,3.4vh,34px)}
+    .hero-num{order:-1;align-items:flex-start;text-align:left;gap:12px}
+    .num{font-size:clamp(64px,10.5vw,92px)}
+    .num-rule{display:none}
+  }
+  @media (max-width:860px){
+    .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+  @media (max-width:640px){
+    .top-in{height:62px}
+    .brand img{height:21px}
+    .top-tel{display:none}
+    .lead{font-size:14.5px;line-height:1.8}
+    .lead br{display:none}
+    .cta{flex-direction:column;gap:8px}
+    .btn{width:100%;min-height:50px;padding:0 16px;font-size:13.5px}
+    .quick-head h2{font-size:10.5px;letter-spacing:.16em}
+    .cards{grid-template-columns:1fr;gap:8px}
+    .card{min-height:72px;padding:12px 14px 12px 14px;gap:12px}
+    .ico{width:38px;height:38px}
+    .ico svg{width:18px;height:18px}
+    .card-tx b{font-size:14.5px}
+    .card-tx small{font-size:11.5px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none !important;animation:none !important}
+  }
 </style>
 </head>
 <body>
-<main>
-  <img class="logo" src="/assets/logo-horizontal.png" alt="베오방음 BEO SOUNDPROOF">
-  <p class="code">404</p>
-  <h1>페이지를 찾을 수 없습니다</h1>
-  <p>주소가 바뀌었거나 삭제된 페이지입니다. 홈페이지에서 필요한 안내를 다시 확인해 주세요.</p>
-  <div class="acts">
-    <a class="btn" href="/">홈으로 가기</a>
-    <a class="btn sub" href="/quote.html">신규 방음부스 견적</a>
-    <a class="btn sub" href="/relocation.html">이전설치 견적</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="/" aria-label="베오방음 홈페이지">
+      <picture style="display:contents"><source type="image/webp" srcset="/assets/logo-horizontal-white.webp"><img src="/assets/logo-horizontal-white.png" alt="베오방음 BEO SOUNDPROOF" width="1280" height="322" decoding="async"></picture>
+    </a>
+    <a class="top-tel" href="tel:01030015906">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h3.2l1.6 4-2 1.4a12 12 0 0 0 6.8 6.8l1.4-2 4 1.6V19a2 2 0 0 1-2.2 2A16 16 0 0 1 3 6.2 2 2 0 0 1 5 4Z"/></svg>
+      <span>상담 전화 <b>010-3001-5906</b></span>
+    </a>
   </div>
-  <p class="legal"><a href="/terms.html">이용약관</a> · <a href="/privacy.html">개인정보처리방침</a></p>
+</header>
+
+<main id="main">
+  <section class="hero" aria-labelledby="t404">
+    <div class="hero-copy">
+      <p class="eyebrow">Page Not Found</p>
+      <h1 id="t404">페이지를 찾을 수 없습니다</h1>
+      <p class="lead">주소가 바뀌었거나 삭제된 페이지입니다.<br> 찾으시는 내용을 아래 바로가기에서 확인해 주세요.</p>
+      <div class="cta">
+        <a class="btn btn-solid" href="/">홈으로 이동 <span class="ar" aria-hidden="true">→</span></a>
+        <a class="btn btn-ghost" href="/configurator.html">내 부스 3D로 미리보기 <span class="ar" aria-hidden="true">→</span></a>
+      </div>
+    </div>
+    <div class="hero-num" aria-hidden="true">
+      <span class="num">404</span>
+      <span class="num-rule"></span>
+    </div>
+  </section>
+
+  <section class="quick" aria-labelledby="quickT">
+    <div class="quick-head">
+      <h2 id="quickT">자주 찾는 바로가기</h2>
+      <a class="more" href="/index.html#portfolio">시공사례 보기 <span aria-hidden="true">→</span></a>
+    </div>
+    <ul class="cards">
+      <li>
+        <a class="card" href="/quote.html">
+          <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M13.5 3v4.5H18"/><path d="m8.6 14.2 2.1 2.1 4.2-4.3"/></svg></span>
+          <span class="card-tx"><b>간편 견적</b><small>신규 방음부스 온라인 견적</small></span>
+          <span class="card-ar" aria-hidden="true">→</span>
+        </a>
+      </li>
+      <li>
+        <a class="card" href="/relocation.html">
+          <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7h11v9H3z"/><path d="M14 10h3.6L21 13.4V16h-7"/><circle cx="7.5" cy="18" r="1.7"/><circle cx="17.5" cy="18" r="1.7"/></svg></span>
+          <span class="card-tx"><b>이전설치</b><small>타사 부스 이전·해체·재설치</small></span>
+          <span class="card-ar" aria-hidden="true">→</span>
+        </a>
+      </li>
+      <li>
+        <a class="card" href="tel:01030015906">
+          <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4h3.2l1.6 4-2 1.4a12 12 0 0 0 6.8 6.8l1.4-2 4 1.6V19a2 2 0 0 1-2.2 2A16 16 0 0 1 3 6.2 2 2 0 0 1 5 4Z"/></svg></span>
+          <span class="card-tx"><b>전화 상담</b><small>010-3001-5906</small></span>
+          <span class="card-ar" aria-hidden="true">→</span>
+        </a>
+      </li>
+      <li>
+        <a class="card" href="https://pf.kakao.com/_xgjLvX" target="_blank" rel="noopener">
+          <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4.4c-4.4 0-8 2.9-8 6.4 0 2.1 1.1 3.9 2.9 5.1-.1.9-.5 1.8-.9 2.4 1.3-.1 2.6-.7 3.5-1.3.8.2 1.7.3 2.5.3 4.4 0 8-2.9 8-6.4s-3.6-6.5-8-6.5Z"/><path d="M8.6 12.4h6.8"/></svg></span>
+          <span class="card-tx"><b>카카오톡 채널</b><small>카카오톡으로 바로 상담</small></span>
+          <span class="card-ar" aria-hidden="true">→</span>
+        </a>
+      </li>
+    </ul>
+  </section>
 </main>
+
 <footer class="biz-strip" style="margin:24px 0 0;padding:16px 18px calc(16px + env(safe-area-inset-bottom,0px));border-top:1px solid #E5DFD4;background:#FCFAF6;color:#7B8389;font-family:inherit;font-size:11px;line-height:1.65;font-weight:600;letter-spacing:-.01em;text-align:center;word-break:keep-all">
   <p style="margin:0"><b style="color:#2E353B">베오방음</b> (BEO SOUNDPROOF) · 대표 이시영 · 사업자등록번호 412-29-01799 · 통신판매업 신고번호 제2026-경기김포-7317호</p>
   <p style="margin:2px 0 0">주소 경기 김포시 김포한강10로133번길 127, 530-AC06호 (구래동) · 전화 <a href="tel:01030015906" style="color:inherit">010-3001-5906</a> · 이메일 <a href="mailto:danielee96@naver.com" style="color:inherit">danielee96@naver.com</a></p>
