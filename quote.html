@@ -3301,6 +3301,31 @@
   }
   measureBar();
 
+  /* 2026-12-22 #3675: 3D(다른 문서)로 갔다가 브라우저 뒤로가기로 돌아오면 브라우저는 라디오·입력값만
+     되살리고 change 이벤트를 띄우지 않는다 — 그래서 선택 표시는 남고 금액·요약·하단 안내는 초기 상태('—')로
+     비어 보였다. pageshow(bfcache 포함)·로드 시점에 지금 DOM 상태 그대로 다시 계산해 맞춘다. */
+  function resyncFromDom() {
+    prevSizeKey = checked("size") || "";
+    lockSizes();   /* 안에서 render() → 금액·요약·하단 안내·조명 규칙까지 재계산 */
+  }
+  function scheduleResync() { setTimeout(resyncFromDom, 0); }
+  window.addEventListener("pageshow", function () {
+    resyncFromDom();
+    scheduleResync();   /* 폼 상태 복원이 pageshow 뒤에 끝나는 브라우저까지 */
+  });
+  window.addEventListener("load", scheduleResync);
+  /* 이미 선택돼 보이는 라디오를 다시 눌러도 change 는 안 뜬다 — 클릭 뒤 한 번 더 계산 */
+  if (form) {
+    form.addEventListener("click", function (e) {
+      var t = e.target;
+      if (!t || !t.matches || !t.matches('input[type="radio"], input[type="checkbox"]')) return;
+      setTimeout(function () {
+        if (t.name === "grade") lockSizes();
+        else render();
+      }, 0);
+    });
+  }
+
   lockSizes();
   render();
 })();
