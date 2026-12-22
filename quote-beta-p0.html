@@ -3184,16 +3184,21 @@
     });
   });
 
-  /* ---- 지역명 검색 → 운송 5구간 자동 선택 -------------------------------
-     시·군·구를 치면 해당 구간 라디오를 골라 change를 띄우고(위 폼 핸들러가 render까지 처리),
-     바로 아래에 한 줄로 "구미 → 원거리(220~300km · +400,000원)"을 보여 준다.
-     고성·광주처럼 이름이 겹치면 임의로 고르지 않고 도·시 이름을 함께 적으라고 안내만 한다.
-     [2026-12-21] 세 곳(운송 구간 라디오·하단 칩 · 지역명 검색 안내 · 상세 지역)이
-     항상 같은 지역·구간을 가리키도록 한 상태로 묶어 동기화한다.
-     · 검색이 라디오를 바꿀 때만 autoPick으로 표시하고, 사용자가 라디오·하단 칩을 직접 바꾸면
-       검색칸·안내 문구를 비우고 검색이 자동으로 채운 상세 지역도 함께 비운다.
-     · 상세 지역을 직접 고치면 autoArea를 풀고 검색칸·안내를 초기화하며, 비우면 검색칸도 비운다.
-     · 직접 입력한 상세 지역이 고른 구간과 다르면 안내 문구로 알려 준다(값은 덮어쓰지 않는다). */
+  /* ---- 지역 두 칸 → 운송 5구간 자동 선택 -----------------------------------
+     시·군·구 검색(region-q)과 상세 지역(area)은 같은 기준(BEO_REGIONS + 동명 확인)으로
+     판정한다. 어느 칸을 고치든 두 칸을 함께 다시 읽어, 선택 구간·안내 문구·운송비가
+     항상 한 가지로만 맞도록 한 곳(evaluate)에서 계산한다.
+     [2026-12-23 #3695] 이전에는 상세 지역에 '광주'가 남아 있으면 conflictNote 가 표에 있는
+     광주광역시(초원거리)로 판정해, 구간은 수도권인데 안내는 초원거리라고 말하는 모순이 있었다.
+     · 두 칸 중 하나라도 구간으로 판정되면 그 구간을 고르고 그 칸 기준 한 줄 안내를 보여 준다.
+     · '광주'처럼 두 곳 이상인 이름은 어느 칸에 적어도 초원거리로 확정하지 않는다.
+       한 칸이 '광주'이고 다른 칸이 '경기 광주'/'광주광역시'처럼 분명하면 그 칸의 판정을 따르고,
+       상세 지역에 '광주'만 남아 있으면 함께 적으라고 덧붙인다.
+     · 두 칸 모두 분명한데 서로 다른 구간이면 마지막으로 고친 칸을 따르고, 보조 칸(검색칸)을
+       비우거나 상세 지역을 새 검색명으로 맞춰 두 칸이 같은 구간만 가리키게 한다.
+     · 어느 칸도 구간을 알려 주지 못하고 '광주' 동명만 남으면 라디오 선택을 풀어
+       운송비가 확정되지 않게 한다.
+     · 사용자가 라디오·하단 칩으로 구간을 직접 고르면 검색칸·자동으로 채운 상세 지역을 비운다. */
   (function () {
     var B = window.BEO_REGIONS;
     var q = document.getElementById("region-q");
@@ -3203,8 +3208,10 @@
     var qform = document.getElementById("q-form");
     if (!B || !q) return;
     var BASE = msgEl ? msgEl.textContent : "";
-    var autoPick = false;   /* 검색이 라디오를 바꾸는 중 — 사용자 직접 변경과 구분 */
-    var autoArea = false;   /* 상세 지역 값이 검색으로 채워졌는지 */
+    var autoPick = false;    /* 스크립트가 라디오를 바꾸는 중 — 사용자 직접 변경과 구분 */
+    var autoArea = false;    /* 상세 지역 값이 검색으로 채워졌는지 */
+    var manualPick = false;  /* 사용자가 라디오·칩으로 구간을 직접 고른 상태 */
+    var lastEdited = "q";    /* 두 칸이 서로 다른 구간을 말할 때 마지막으로 고친 칸 */
     if (listEl) {
       listEl.innerHTML = B.datalist().map(function (x) {
         return '<option value="' + String(x.n).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;") + '"></option>';
@@ -3215,104 +3222,133 @@
       msgEl.className = "rq-msg" + (cls ? " " + cls : "");
       msgEl.textContent = text;
     }
-    var pickedBySearch = false;   /* 지금 고른 구간이 검색이 자동으로 고른 것인지 */
-    function pick(v) {
-      var hit = document.querySelector('#q-form input[name="region"][value="' + v + '"]');
-      if (!hit) return;
-      if (!hit.checked) {
-        hit.checked = true;
-        autoPick = true;
-        pickedBySearch = true;
-        try { hit.dispatchEvent(new Event("change", { bubbles: true })); }
-        finally { autoPick = false; }
-      } else {
-        paintRegionChips();
-      }
-    }
     /* #3671: '고성'은 지역표에 두 줄(원거리·초원거리)이 있어 find()가 이미 동명(amb)으로 돌려준다.
        '광주'는 표에 광주광역시(초원거리) 한 줄만 '광주'라 find()가 곧바로 초원거리로 고르므로,
        고성과 같은 동명 안내로 막고 '경기 광주' / '광주광역시' 중 하나를 적게 한다. */
     var HOMONYM = {
       "광주": "이 이름은 두 곳 이상이라 임의로 고르지 않았습니다 — 도·시 이름을 함께 적어 주세요 (예: 경기 광주 / 광주광역시)."
     };
-    function clearAutoPick() {
-      if (!pickedBySearch) return;
+    /* 한 칸의 글자 → 구간 판정 { s, k, amb, msg }. 동명은 k 없이 amb 로 돌려준다. */
+    function judge(text) {
+      var s = String(text || "").trim();
+      if (!s) return { s: "", k: "", amb: false, msg: "" };
+      var homo = HOMONYM[B.norm(s)];
+      if (homo) return { s: s, k: "", amb: true, msg: homo };
+      var r = B.find(s);
+      return { s: s, k: (r && r.k) || "", amb: !!(r && r.amb), msg: (r && r.msg) || "" };
+    }
+    function radioOf(v) { return document.querySelector('#q-form input[name="region"][value="' + v + '"]'); }
+    /* 구간 라디오를 v 로 맞춘다. v 가 빈 값이면 선택을 풀어 운송비가 붙지 않게 한다. */
+    function setRegion(v) {
       var cur = document.querySelector('#q-form input[name="region"]:checked');
-      pickedBySearch = false;
-      if (areaEl && autoArea) { areaEl.value = ""; autoArea = false; }
-      if (cur) {
+      if (v) {
+        var hit = radioOf(v);
+        if (!hit) return;
+        manualPick = false;
+        if (hit.checked) { paintRegionChips(); return; }
+        if (cur) cur.checked = false;
+        hit.checked = true;
+        autoPick = true;
+        try { hit.dispatchEvent(new Event("change", { bubbles: true })); }   /* render → 운송비·합계 갱신 */
+        finally { autoPick = false; }
+      } else if (cur) {
         cur.checked = false;
-        cur.dispatchEvent(new Event("change", { bubbles: true }));   /* render → 운송비 줄·합계 갱신 */
-      } else {
-        render();
+        cur.dispatchEvent(new Event("change", { bubbles: true }));
       }
     }
-    function areaKey() {
-      if (!areaEl) return "";
-      var av = String(areaEl.value || "").trim();
-      if (!av) return "";
-      var ar = B.find(av);
-      return ar && ar.k ? ar.k : "";
-    }
-    function conflictNote() {
-      var ak = areaKey();
-      var cur = checked("region");
-      if (!ak || !cur) return "";
-      var want = B.shipOf(ak).l;
-      return want !== cur ? "상세 지역은 " + want + " 구간입니다 — 위에서 ‘" + want + "’ 구간을 골라 주세요." : "";
-    }
-    function run() {
-      var s = String(q.value || "").trim();
-      if (!s) {
-        if (areaEl && autoArea) { areaEl.value = ""; autoArea = false; }
-        say(BASE);
+    function evaluate() {
+      var qj = judge(q.value);
+      var aj = areaEl ? judge(areaEl.value) : { s: "", k: "", amb: false, msg: "" };
+      var chosen = "", pickFrom = "";
+      if (qj.k && aj.k) {
+        if (qj.k === aj.k) { chosen = qj.k; pickFrom = lastEdited === "a" ? "a" : "q"; }
+        else if (lastEdited === "a") { chosen = aj.k; pickFrom = "a"; }
+        else { chosen = qj.k; pickFrom = "q"; }
+      } else if (qj.k) { chosen = qj.k; pickFrom = "q"; }
+      else if (aj.k) { chosen = aj.k; pickFrom = "a"; }
+
+      if (chosen) {
+        setRegion(B.shipOf(chosen).l);
+        var text = pickFrom === "a" ? B.line(chosen, aj.s) : B.line(chosen, qj.s);
+        /* 검색칸의 판정을 따르되, 상세 지역에 '광주'만 남아 있으면 함께 적으라고 덧붙인다 */
+        if (aj.amb && pickFrom === "q") text += " · 상세 지역 ‘" + aj.s + "’는 두 곳 이상이라 임의로 판정하지 않았습니다 — 도·시 이름을 함께 적어 주세요.";
+        say(text, "on");
         return;
       }
-      var r = B.find(s);
-      var homo = HOMONYM[B.norm(s)];
-      if (homo) r = { k: "", amb: true, msg: homo };
-      if (r.k) {
-        pick(B.shipOf(r.k).l);
-        /* 상세 지역이 비어 있거나 검색으로 채워진 값이면 새 지역명으로 맞춘다.
-           사용자가 직접 타이핑한 값은 덮어쓰지 않는다. */
-        if (areaEl && (!areaEl.value.trim() || autoArea)) {
-          areaEl.value = s;
+      if (qj.amb || aj.amb) {
+        if (!manualPick) setRegion("");   /* 동명은 고르기 전까지 구간·운송비를 확정하지 않는다 */
+        say(qj.amb ? qj.msg : aj.msg, "warn");
+        return;
+      }
+      if (qj.s) {
+        /* 검색칸 글자가 지역으로 안 잡힘 — 검색이 고른 구간과 자동으로 채운 상세 지역은 푼다 */
+        if (!manualPick) setRegion("");
+        if (areaEl && autoArea) { areaEl.value = ""; autoArea = false; }
+        say(qj.msg || "지역을 찾지 못했습니다 — 시·군 이름으로 적어 주세요.", "warn");
+        return;
+      }
+      say(BASE);
+    }
+    /* 검색칸이 바뀌면 상세 지역이 비어 있거나 검색으로 채워진 값일 때만 새 지역명으로 맞춘다.
+       사용자가 직접 타이핑한 상세 지역은 덮어쓰지 않는다. */
+    function onSearchEdit() {
+      lastEdited = "q";
+      var qj = judge(q.value);
+      if (qj.k && areaEl) {
+        var av0 = String(areaEl.value || "").trim();
+        var aj0 = av0 ? judge(av0) : { k: "" };
+        /* 비어 있거나 검색으로 채워진 값, 또는 검색과 다른 구간으로 판정되는 상세 지역이면
+           새 지역명으로 맞춘다. 같은 구간의 상세 주소나 '광주'처럼 동명인 값은 덮어쓰지 않는다. */
+        if (!av0 || autoArea || (aj0.k && aj0.k !== qj.k)) {
+          areaEl.value = qj.s;
           autoArea = true;
         }
-        var note = conflictNote();
-        if (note) say(B.line(r.k, s) + " · " + note, "warn");
-        else say(B.line(r.k, s), "on");
-      } else {
-        clearAutoPick();   /* 고르기 전에는 운송 구간을 확정하지 않는다 */
-        say(r.msg || "지역을 찾지 못했습니다 — 시·군 이름으로 적어 주세요.", "warn");
+      } else if (!qj.s && areaEl && autoArea) {
+        areaEl.value = "";
+        autoArea = false;
       }
+      evaluate();
     }
-    /* 사용자가 라디오·하단 칩으로 구간을 직접 바꾸면 검색칸·안내를 비우고,
-       검색이 자동으로 채운 상세 지역도 함께 비운다(직접 입력한 값은 그대로 둔다). */
+    /* 사용자가 라디오·하단 칩으로 구간을 직접 바꾸면 검색칸과 검색이 채운 상세 지역을 비우고,
+       남은 상세 지역은 같은 기준으로 판정해 안내만 한다(값은 덮어쓰지 않는다). */
     if (qform) {
       qform.addEventListener("change", function (e) {
         if (!e.target || e.target.name !== "region" || !e.target.checked || autoPick) return;
-        pickedBySearch = false;   /* 사용자가 직접 고른 구간 */
+        manualPick = true;
         if (q.value) q.value = "";
         if (areaEl && autoArea) { areaEl.value = ""; autoArea = false; }
-        var note = conflictNote();
-        if (note) say(note, "warn");
-        else say(BASE);
+        var aj = areaEl ? judge(areaEl.value) : { s: "", k: "", amb: false, msg: "" };
+        var cur = checked("region");
+        if (aj.amb) { say(aj.msg, "warn"); return; }
+        if (aj.k) {
+          var want = B.shipOf(aj.k).l;
+          if (want !== cur) { say("상세 지역은 " + want + " 구간입니다 — 위에서 ‘" + want + "’ 구간을 골라 주세요.", "warn"); return; }
+          say(B.line(aj.k, aj.s), "on");
+          return;
+        }
+        say(BASE);
       });
     }
-    /* 상세 지역을 직접 고치면 검색칸·안내를 초기화하고, 구간과 다르면 안내만 한다. */
+    /* 상세 지역이 바뀌면 두 칸을 같은 기준으로 다시 판정한다. 상세 지역이 검색칸과 다른 구간으로
+       분명하게 판정되면 짝이 안 맞는 검색칸 글자만 비운다(검색은 구간을 찾는 보조 칸). */
+    function onAreaEdit() {
+      autoArea = false;
+      lastEdited = "a";
+      if (areaEl) {
+        var aj = judge(areaEl.value);
+        if (aj.k && q.value) {
+          var qj = judge(q.value);
+          if (qj.k && qj.k !== aj.k) q.value = "";
+        }
+      }
+      evaluate();
+    }
     if (areaEl) {
-      areaEl.addEventListener("input", function () {
-        autoArea = false;
-        if (q.value) q.value = "";
-        if (!String(areaEl.value || "").trim()) { say(BASE); return; }
-        var note = conflictNote();
-        if (note) say(note, "warn");
-        else say(BASE);
-      });
+      areaEl.addEventListener("input", onAreaEdit);
+      areaEl.addEventListener("change", onAreaEdit);
     }
-    q.addEventListener("input", run);
-    q.addEventListener("change", run);   /* datalist 에서 고른 때 */
+    q.addEventListener("input", onSearchEdit);
+    q.addEventListener("change", onSearchEdit);   /* datalist 에서 고른 때 */
   })();
 
   /* 바 높이 실측 → body padding-bottom·scroll-padding-bottom (마지막 입력·신청 버튼이 가리지 않게) */

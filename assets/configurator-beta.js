@@ -1675,11 +1675,19 @@ function syncAccValues(){
 
 /* 운송 지역 검색 — 입력한 시·군·구를 구간으로 바꿔 바로 적용한다.
    이름이 겹치는 곳(고성·광주)은 임의로 고르지 않고 도·시 이름을 함께 적으라고 안내만 한다. */
+/* #3695: '광주'는 지역표에 광주광역시(초원거리) 한 줄만 '광주'라 find()가 곧바로 초원거리로
+   고르므로, quote.html(#3671)과 같이 동명 안내로 막고 '경기 광주' / '광주광역시' 중 하나를 적게 한다.
+   동명인 동안에는 지금 구간·운송비를 바꾸지 않는다(총액 변동 없음). */
+const SHIP_HOMONYM = {
+  '광주': '이 이름은 두 곳 이상이라 임의로 고르지 않았습니다 — 도·시 이름을 함께 적어 주세요 (예: 경기 광주 / 광주광역시).'
+};
 function onShipQuery(e){
   const q = String(e.target.value || '').trim();
   const msg = $('#shipQMsg');
   const say = (text, cls) => { if (msg){ msg.className = 'ship-qmsg' + (cls ? ' ' + cls : ''); msg.textContent = text; } };
   if (!q){ say('지역 이름을 치면 운송 구간이 자동으로 골라집니다.'); return; }
+  const homo = SHIP_HOMONYM[BEO_REGIONS.norm(q)];
+  if (homo){ say(homo, 'warn'); return; }
   const r = BEO_REGIONS.find(q);
   if (r.k){
     state.ship = r.k;
