@@ -17,7 +17,7 @@
     --ink:#14171A;
     --ink2:#2E353B;
     --body:#4B555D;
-    --muted:#778087;
+    --muted:#5F676D;
     --line:#E3DDD3;
     --line2:#EFEAE2;
     --bg:#F4F0E8;
@@ -177,7 +177,7 @@
   .inst-l small{font-size:10px;font-weight:700;color:var(--muted)}
   .inst-in{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 9px;font-size:12.5px;font-weight:700;color:var(--ink2)}
   .inst-in:focus{outline:0;border-color:var(--accent)}
-  .abtn.done{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:800}
+  .abtn.done{background:var(--accent-d);border-color:var(--accent-d);color:#fff;font-weight:800}
 
   /* Alert badges */
   .alerts{display:flex;flex-wrap:wrap;gap:6px;margin-top:11px}
@@ -313,6 +313,25 @@
   .offer-st.err{color:var(--warn)}
   @media (max-width:680px){
     .offer-in{font-size:16px}   /* iOS 키보드 자동 확대 방지 */
+  }
+
+  /* ============================================================
+     2026-12-23 · 시인성·터치 10점 마감
+     · --muted #5F676D(흰 배경 5.76:1) 보정은 :root 에서, 4.5:1 미달 0건
+     · ≤900px(폰·태블릿) 버튼·입력·칩 최소 44px, 인라인 링크는 ::after 히트 영역 44px
+     ============================================================ */
+  @media (max-width:900px){
+    .tbtn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 12px}
+    .search-wrap input{height:44px}
+    .search-clear{width:44px;height:44px}
+    .filter-pill{height:44px}
+    .qs-toggle{min-height:44px;padding:0 14px}
+    .sp{min-height:44px;padding:0 12px}
+    .inst-in{height:44px;padding:0 10px}
+    .abtn{min-height:44px;padding:0 13px}
+    .qs-phone,.rmap,.abadge.link{position:relative}
+    .qs-phone::after,.rmap::after,.abadge.link::after{content:"";position:absolute;left:-8px;right:-8px;top:50%;height:44px;transform:translateY(-50%)}
+    .rmap::after{left:-14px;right:-8px}
   }
 </style>
 <link rel="stylesheet" href="assets/beo-photo-viewer.css?v=20261221a">
@@ -614,6 +633,9 @@
         offerTag = t.replace("[제시]", "").trim();
       } else if (t.indexOf("[SIM_SPEC]") === 0 || t.indexOf("[시뮬레이터]") === 0 || t.indexOf("[설계도]") === 0 || t.indexOf("[저장 조합") === 0) {
         /* 시뮬레이터 메타 줄은 이 뷰에서는 접지 않고 숨긴다 */
+      } else if (/^\[(금액|일당|경비|유류|홍보|제작|현장|문|정산|인건비|일정변경|승인|결제링크|예상 견적|기본 정가|외부계약|출발알람)\]/.test(t) || /^\[케어[123]\]/.test(t)) {
+        /* admin.html 이 같은 메모 칸에 쓰는 관리자 전용 태그(금액·케어 발송 기록·인건비·출발알람 등)
+           — 이 화면 메모·복사문에는 원문을 보여 주지 않는다(저장할 때는 원문 그대로 보존) */
       } else if (t.indexOf("[동의]") === 0) {
         /* 접수 시 동의 시각·약관 버전 — 메모 본문에는 남기지 않고 스펙 줄로만 보여 준다 */
         try { agree = JSON.parse(t.replace("[동의]", "").trim()); } catch (e) { agree = { raw: t.replace("[동의]", "").trim() }; }
