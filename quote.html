@@ -1718,15 +1718,24 @@
     for (var i = 0; i < list.length; i++){ if (list[i].checked) return list[i].value; }
     return LIGHT_COB;
   }
+  /* #3671: 조명 가능 여부는 입력 방식(프리셋/직접입력)이 아니라 최종 가로·세로 값으로만 정한다.
+     가격 계산(dims)과 같은 기준 — 직접 입력은 등급 최소~4,000mm 안으로 보정한 값을 쓴다. */
+  var LIGHT_MIN = { ss: {w: 1500, d: 1800}, ssp: {w: 2000, d: 2000}, double: {w: 2200, d: 2400} };
   function selectedDims(){
     var key = checkedValue("size");
-    var s = key ? SIZE[key] : null;
-    if (!s) return null;
+    if (!key) return null;
+    var g = checkedValue("grade");
+    var m = LIGHT_MIN[g] || LIGHT_MIN.ss;
+    var M = 4000;
     if (key === "custom"){
       var cw = $("cw"), cd = $("cd");
-      return {w: Number(digits(cw && cw.value)) || 0, d: Number(digits(cd && cd.value)) || 0};
+      var w = Number(digits(cw && cw.value)) || m.w;
+      var d = Number(digits(cd && cd.value)) || m.d;
+      return {w: Math.min(M, Math.max(m.w, w)), d: Math.min(M, Math.max(m.d, d))};
     }
-    return {w: s.w, d: s.d};
+    var s = SIZE[key];
+    if (!s || !s.w) return null;
+    return {w: Math.max(m.w, s.w), d: Math.max(m.d, s.d)};
   }
   /* 라인타공 면(기본 뒷면) 내부 유효 길이 — 양 끝 벽 두께를 뺀다.
      싱글·플러스와 맞춤 규격은 110+110, 더블만 외벽 110 + 내벽 110 = 220씩.
@@ -1768,6 +1777,9 @@
     var el = $(id);
     if (el) el.addEventListener("input", syncLightRule);
   });
+  /* 값이 프로그램으로 채워지는 경로(프리셋→직접입력·실속 추천·등급 전환)는 change 뒤에
+     render()가 다시 그린다 — render()에서도 이 판정을 부른다(#3671). */
+  window.BEOQ_SYNC_LIGHT = syncLightRule;
   syncLightRule();
 
   /* ---------- 홈 제품 카드 → 등급·규격 미리 선택 (?spec=ss|ssp|double) ----------
@@ -2621,6 +2633,8 @@
   }
 
   function render() {
+    /* #3671: 조명 규칙(COB/레일등)은 입력 방식과 무관하게 지금 최종 규격 값으로 매번 다시 판정 */
+    if (typeof window.BEOQ_SYNC_LIGHT === "function") window.BEOQ_SYNC_LIGHT();
     paintCostPicks();
     var g = gradeKey();
     var sizeKey = checked("size");
@@ -2682,8 +2696,14 @@
     var rows = [];
     rows.push('<li><span>부스 기본 정가 · ' + PS.GRADES[GRADE_KEY[g]].name + " " +
       dim.w.toLocaleString("ko-KR") + "×" + dim.d.toLocaleString("ko-KR") + "</span><b>" + won(parts.total) + "</b></li>");
-    if (parts.grow > 0) {
-      rows.push('<li class="bp-sub-line"><span>최소 규격 대비 +' + man(parts.grow) + " (가로 +" + (parts.w - parts.minW) + "mm · 세로 +" + (parts.d - parts.minD) + "mm)</span><b>포함</b></li>");
+    /* 2026-12-22 #3671: 대비액은 '최소 규격 기준가 → 지금 부스 기본 정가'의 실제 차이.
+       짧은 변 2,400mm 초과 구간의 천장 이음(분할 할증)이 grow 에는 빠져 있어,
+       최소가 + 대비액이 기본 정가와 1원도 어긋나지 않도록 그 몫까지 포함한다(A안: 별도 +금액 줄 없음). */
+    var fromMin = parts.total - parts.base;
+    if (fromMin > 0) {
+      rows.push('<li class="bp-sub-line"><span>최소 규격 대비 +' + man(fromMin) +
+        " (가로 +" + (parts.w - parts.minW) + "mm · 세로 +" + (parts.d - parts.minD) + "mm" +
+        (parts.splitSteps ? " · 천장 이음 포함" : "") + ")</span><b>포함</b></li>");
     }
     /* 천장 분할(원장 이음) — A안: 금액 내역에는 ‘할증·+%·+금액’ 줄을 넣지 않는다.
        2,500mm 이상일 때 카드 아래 한 줄(표준 판재 안내)만 남긴다. */
@@ -3161,16 +3181,36 @@
       msgEl.className = "rq-msg" + (cls ? " " + cls : "");
       msgEl.textContent = text;
     }
+    var pickedBySearch = false;   /* 지금 고른 구간이 검색이 자동으로 고른 것인지 */
     function pick(v) {
       var hit = document.querySelector('#q-form input[name="region"][value="' + v + '"]');
       if (!hit) return;
       if (!hit.checked) {
         hit.checked = true;
         autoPick = true;
+        pickedBySearch = true;
         try { hit.dispatchEvent(new Event("change", { bubbles: true })); }
         finally { autoPick = false; }
       } else {
         paintRegionChips();
+      }
+    }
+    /* #3671: '고성'은 지역표에 두 줄(원거리·초원거리)이 있어 find()가 이미 동명(amb)으로 돌려준다.
+       '광주'는 표에 광주광역시(초원거리) 한 줄만 '광주'라 find()가 곧바로 초원거리로 고르므로,
+       고성과 같은 동명 안내로 막고 '경기 광주' / '광주광역시' 중 하나를 적게 한다. */
+    var HOMONYM = {
+      "광주": "이 이름은 두 곳 이상이라 임의로 고르지 않았습니다 — 도·시 이름을 함께 적어 주세요 (예: 경기 광주 / 광주광역시)."
+    };
+    function clearAutoPick() {
+      if (!pickedBySearch) return;
+      var cur = document.querySelector('#q-form input[name="region"]:checked');
+      pickedBySearch = false;
+      if (areaEl && autoArea) { areaEl.value = ""; autoArea = false; }
+      if (cur) {
+        cur.checked = false;
+        cur.dispatchEvent(new Event("change", { bubbles: true }));   /* render → 운송비 줄·합계 갱신 */
+      } else {
+        render();
       }
     }
     function areaKey() {
@@ -3195,6 +3235,8 @@
         return;
       }
       var r = B.find(s);
+      var homo = HOMONYM[B.norm(s)];
+      if (homo) r = { k: "", amb: true, msg: homo };
       if (r.k) {
         pick(B.shipOf(r.k).l);
         /* 상세 지역이 비어 있거나 검색으로 채워진 값이면 새 지역명으로 맞춘다.
@@ -3207,6 +3249,7 @@
         if (note) say(B.line(r.k, s) + " · " + note, "warn");
         else say(B.line(r.k, s), "on");
       } else {
+        clearAutoPick();   /* 고르기 전에는 운송 구간을 확정하지 않는다 */
         say(r.msg || "지역을 찾지 못했습니다 — 시·군 이름으로 적어 주세요.", "warn");
       }
     }
@@ -3215,6 +3258,7 @@
     if (qform) {
       qform.addEventListener("change", function (e) {
         if (!e.target || e.target.name !== "region" || !e.target.checked || autoPick) return;
+        pickedBySearch = false;   /* 사용자가 직접 고른 구간 */
         if (q.value) q.value = "";
         if (areaEl && autoArea) { areaEl.value = ""; autoArea = false; }
         var note = conflictNote();
