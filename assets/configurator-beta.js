@@ -1263,11 +1263,50 @@ function shareUrlSoon(){
 function shareUrlSync(){
   clearTimeout(shareUrlTimer);
   shareUrlTimer = 0;
+  if (!simUrlArmed) return;                             // 첫 화면(복원·시점 포함)이 다 선 뒤부터 주소를 합칩니다 — ?view= 같은 진입 파라미터를 먼저 지우지 않게
   if (!/^https?:/.test(location.protocol)) return;      // 파일로 열었을 때는 주소를 건드리지 않음
-  const url = shareUrl();
+  const url = simShareUrl();
   if (!url || url === shareUrlLast || url === location.href){ shareUrlLast = url; return; }
   shareUrlLast = url;
   try { history.replaceState(history.state, '', url); } catch (e){ /* 주소를 못 바꿔도 화면은 그대로 */ }
+}
+/* ---- 주소창 조합 동기화 (공식 PR #182 이식 — 베타는 꾸민 상태 전체를 ?s= 한 줄 코드로) ----
+   베타는 꾸민 상태 전체(사양 + 시점 + 내 공간 체험)를 ?s= 한 줄 코드로 주소에 담습니다.
+   다만 주소 갱신이 syncUI 끝의 shareUrlSoon() 0.4초 디바운스뿐이라, 옵션을 바꾸고 0.4초 안에
+   '상담 신청서'로 넘어가면 히스토리에 바뀌기 전 주소가 남아 뒤로가기 때 조합이 처음 상태로
+   돌아갔습니다(뮤즈 #3662 · 공식 configurator.js PR #182 대응).
+   · 조합이 확정된 syncUI(!light)에서 syncCtaLinks 와 함께 syncSimUrl() 을 즉시 실행합니다.
+   · 첫 화면(복원 포함) 조합은 armSimUrl() 로 기준만 잡고, 조합이 바뀐 뒤부터 주소를 씁니다.
+   · ?sim=·w= 처럼 정식 시뮬레이터의 조합 파라미터는 SIM_URL_KEYS 로 지우고 지금 조합의 ?s= 코드로
+     다시 씁니다. 그 밖의 파라미터(warm=·noadapt·refl=·nofocus 등 스위치)는 그대로 보존합니다. */
+const SIM_URL_KEYS = ['sim','sv','s','view','from','w','d','gr','grade','model','da','hg','lf','lm','ws','wc','wn','pj','sl2','fm','d2','fv','sh','bb','sl','mo','fl','lt','acu','acp','acb','acd','acc'];
+let simUrlBase = null;      /* 첫 화면(applyQueryParams 적용 뒤) 조합 — simQueryStr 기준 */
+let simUrlArmed = false;    /* 첫 syncUI 뒤에만 주소 동기화 시작 */
+let simUrlDirty = false;    /* 사용자가 조합을 바꿔 주소를 다시 쓰기 시작했는지 */
+function simShareUrl(){
+  const next = new URLSearchParams();
+  new URLSearchParams(location.search).forEach((v, k) => {
+    if (SIM_URL_KEYS.indexOf(k) < 0 && !next.has(k)) next.append(k, v);
+  });
+  const code = encodeShare();
+  if (!code) return '';
+  next.set(SHARE_PARAM, code);
+  return location.pathname + '?' + next.toString() + location.hash;
+}
+function armSimUrl(){ simUrlBase = simQueryStr(simSpec()); simUrlArmed = true; }
+function syncSimUrl(){
+  if (!simUrlArmed) return;
+  try {
+    const key = simQueryStr(simSpec());
+    if (!simUrlDirty){
+      if (key === simUrlBase) return;   /* 첫 진입 조합 그대로 — 주소를 건드리지 않는다 */
+      simUrlDirty = true;               /* 조합이 바뀐 뒤부터 주소를 지금 조합으로 맞춘다 */
+    }
+    const url = simShareUrl();
+    if (!url || url === location.pathname + location.search + location.hash) return;
+    shareUrlLast = url;
+    history.replaceState(history.state, '', url);
+  } catch (_) { /* 주소를 바꿀 수 없는 환경(파일 열기 등) — 화면 동작은 그대로 */ }
 }
 
 /* ---- 공유 링크 복사 (버튼 한 곳에서) ---- */
@@ -2735,6 +2774,7 @@ function ctaQuoteNode(){
 }
 function syncCtaLinks(){
   const sp = simSpec();
+  syncSimUrl();
   const q = ctaQuoteNode();
   if (!q) return;
   q.href = 'quote.html?' + simQueryStr(sp);
@@ -13773,11 +13813,13 @@ async function start(){
       applyQueryParams();
       buildPanel();
       syncUI();
+      armSimUrl();              /* 첫 화면(복원 포함) 조합을 기준으로 — 이후 조합 변경부터 주소 동기화 */
       initActions();
       initControls();
       setTimeout(syncCtaLinks, 0);
       setTimeout(syncCtaLinks, 450);
       window.addEventListener('load', syncCtaLinks);
+      shareUrlSync();
       const ms = $('#modeSwitch');
       if (ms){ ms.hidden = true; ms.setAttribute('aria-hidden', 'true'); ms.style.display = 'none'; }
     } catch (e){
@@ -13856,6 +13898,7 @@ async function start(){
   if (window.visualViewport) addEventListener('resize', refit);
   [700, 1800, 3500].forEach(ms => setTimeout(refit, ms));
   /* 첫 화면이 다 선 뒤 주소창을 지금 사양으로 맞춰 둡니다 — 주소창을 그대로 복사해도 같은 화면이 열립니다 */
+  armSimUrl();                /* 첫 화면(복원·시점 포함) 조합을 기준으로 — 이후 조합 변경부터 주소 동기화 */
   shareUrlSync();
   window.__labSetInst = labSetInst;
   window.__labSetMotion = labSetMotion;
