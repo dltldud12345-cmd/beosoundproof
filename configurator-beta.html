@@ -82,6 +82,13 @@
      기존에는 모듈 그래프를 따라 본 JS를 받고 파싱한 뒤에야 three.js 요청이 나가
      670KB를 한 줄로 기다렸습니다. 미리 알려 주면 두 파일이 동시에 내려옵니다. -->
 <link rel="modulepreload" href="assets/three.module.min.js">
+<!-- 2026-12-23 · 크로스-문서 View Transitions 대상 연결(index-beta ↔ configurator-beta) 전용 CSS — JS·3D·카메라 로직 0줄 변경 -->
+<style>
+@media (prefers-reduced-motion: no-preference){@view-transition{navigation:auto}::view-transition-old(root),::view-transition-new(root),::view-transition-group(site-header),::view-transition-old(site-header),::view-transition-new(site-header),::view-transition-group(beo-booth),::view-transition-old(beo-booth),::view-transition-new(beo-booth){animation-duration:.3s;animation-timing-function:cubic-bezier(.22,.61,.36,1)}}
+@media (prefers-reduced-motion: reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
+.topbar{view-transition-name:site-header}
+#stage{view-transition-name:beo-booth}
+</style>
 </head>
 <body>
 
