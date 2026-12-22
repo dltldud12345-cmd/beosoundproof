@@ -2746,6 +2746,56 @@
   .alarm-map:active{background:var(--accent-t)}
   .alarm-map[hidden]{display:none}
 
+  /* ---------- 🚗 일정 이동 정보(details) · 이전설치 카드 ‘누구 차례 / 마지막 연락’ · 빠른 필터 (2026-12-23) ---------- */
+  .trip{margin-top:6px}
+  .trip>summary{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-height:44px;padding:7px 10px;border:1px solid #B9DDD3;background:#F3FAF7;border-radius:12px;cursor:pointer;list-style:none;font-size:12px;font-weight:800;color:#14584A;line-height:1.3;font-variant-numeric:tabular-nums}
+  .trip>summary::-webkit-details-marker{display:none}
+  .trip-lbl{display:inline-flex;align-items:center;gap:3px;font-weight:900;color:#0F3F35;white-space:nowrap}
+  .trip-sum{display:inline-flex;flex-wrap:wrap;gap:2px 8px;min-width:0}
+  .trip-sum b{font-weight:900;color:#0F3F35;font-size:12.5px}
+  .trip-arrow{margin-left:auto;font-weight:900;font-size:11px;color:#14584A;transition:transform .15s ease}
+  .trip[open] .trip-arrow{transform:rotate(180deg)}
+  .trip-body{margin-top:6px;padding:10px;border:1px solid #B9DDD3;border-radius:12px;background:#fff;display:grid;gap:8px}
+  .trip-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  .trip-cell{padding:8px 4px;border-radius:10px;background:#F3FAF7;text-align:center;min-width:0}
+  .trip-cell span{display:block;font-size:10px;font-weight:800;color:#3D6A60;line-height:1.2;white-space:nowrap}
+  .trip-cell b{display:block;margin-top:2px;font-size:16px;font-weight:900;color:#0F3F35;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .trip-note{font-size:11px;font-weight:700;color:#3D5A54;line-height:1.45;word-break:keep-all}
+  .trip-note b{font-weight:900;color:#14584A}
+  .trip-links{display:flex;gap:6px;flex-wrap:wrap}
+  .trip-links .alarm-map{flex:1 1 0}
+  @media (max-width:520px){
+    .trip-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .trip-cell{display:flex;align-items:baseline;justify-content:space-between;gap:6px;padding:9px 11px;text-align:left}
+    .trip-cell span{font-size:11px}
+    .trip-cell b{margin-top:0;font-size:18px}
+  }
+  .qs-turn{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:7px}
+  .turn-tag{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:900;line-height:1.25;border:1px solid #C9D8E8;background:#EDF4FB;color:#1E4C7A;white-space:nowrap}
+  .turn-tag[data-turn="my_reply"]{border-color:#F0C4C4;background:#FDECEC;color:#9B1C1C}
+  .turn-tag[data-turn="wait_cust"]{border-color:#E5CF9B;background:#FFF6E5;color:#6E4A00}
+  .turn-tag[data-turn="dated"]{border-color:#B9DDD3;background:#EDF7F1;color:#14584A}
+  .turn-tag[data-turn="nodate"]{border-color:#D2C8EF;background:#F1EEFB;color:#51379E}
+  .turn-tag[data-turn="done"]{border-color:#D5D5D5;background:#EEEEEE;color:#444}
+  .turn-auto{font-size:10px;font-weight:700;color:var(--muted);white-space:nowrap}
+  .lc-txt{font-size:11.5px;font-weight:800;color:#33414C;white-space:nowrap}
+  .lc-txt.none{color:var(--muted);font-weight:700}
+  .lc-btn{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 11px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink2);font-size:11.5px;font-weight:800;white-space:nowrap;cursor:pointer}
+  .lc-btn:active{background:var(--accent-t)}
+  .lc-btn.is-today{border-color:#B9DDD3;background:var(--accent-t);color:#14584A}
+  .qquick{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 0}
+  .qquick button{flex:1 1 0;min-width:0;min-height:40px;padding:0 8px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink2);font-size:12.5px;font-weight:800;white-space:nowrap}
+  .qquick button .qn{font-weight:900;margin-left:3px;font-variant-numeric:tabular-nums}
+  .qquick button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+  .qquick-hint{margin:8px 0 0;padding:8px 10px;border:1px dashed #B9DDD3;border-radius:10px;background:#F3FAF7;font-size:11.5px;font-weight:700;color:#1B5146;line-height:1.5}
+  .sched-undated{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 12px;padding:9px 12px;border:1px dashed #D2C8EF;border-radius:12px;background:#F7F5FD;font-size:12px;font-weight:800;color:#3F2E7A}
+  .sched-undated b{font-weight:900;font-variant-numeric:tabular-nums}
+  .sched-undated-btn{margin-left:auto;min-height:40px;padding:0 12px;border-radius:999px;border:1px solid #D2C8EF;background:#fff;color:#3F2E7A;font-size:12px;font-weight:900;white-space:nowrap;cursor:pointer}
+  .sched-undated-btn:active{background:#F1EEFB}
+  .sched-sum .ss-btn{display:block;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
+  .sched-sum .ss-btn:active{background:#F3FAF7}
+  .sched-sum .ss-btn span::after{content:" ›";font-weight:900;color:var(--accent-d)}
+
   /* ============================================================
      2026-12-23 · 터치 44px 마감 (≤900px — 폰·태블릿)
      · 12-21 레이어에서 40~42px로 남아 있던 버튼·칩·입력칸의 '최소 높이'만 44px로 올린다.
@@ -2763,6 +2813,7 @@
     .prod-bar .pp,.settle-row .st{min-height:44px}
     .apx-mini,.apx-chip,.apx-modes button,.apx-back{min-height:44px}
     .ps-mini,.hp-chip,.alarm-go,.alarm-map,.site-sim{min-height:44px}
+    .lc-btn,.qquick button,.sched-undated-btn{min-height:44px}
     .ps-chip{height:auto;min-height:44px}
     .sched-mode button,.cal-nav button{min-height:44px;min-width:44px}
     .inst-in,.sin,.sstage-sel,.sedit-in{height:44px;min-height:44px}
@@ -3405,6 +3456,92 @@
     }
     return (OFF && OFF.fromMemo(q.memo)) || null;
   }
+  /* ---------- 📮 마지막 연락 · 누구 차례 — 기존 기록에서 자동 추정 (2026-12-23) ----------
+     새 입력 없이 남아 있는 기록([연락] 태그 · 제시 · 케어 발송 · 일정변경 · 승인 · 동의 · 최근 수정) 중
+     가장 최근 날짜를 ‘마지막 연락’으로 본다. 기록이 없으면 지어내지 않고 비워 둔다(연락 기록 없음).
+     카드의 [오늘 연락함] 버튼을 누르면 메모 [연락] 태그에 오늘 날짜가 찍혀 서버로 저장된다. */
+  var CONTACT_TAG = "[연락]";
+  function contactTagOf(q){
+    if (!q) return "";
+    var p = pipeOf(q.id);
+    if (p && validDay(p.lastContact)) return validDay(p.lastContact);
+    return validDay(parseMemo(q.memo).contact);
+  }
+  function dayOfStamp(v){
+    var m = String(v == null ? "" : v).trim().match(/(\d{4})-(\d{2})-(\d{2})/);
+    return m ? validDay(m[1] + "-" + m[2] + "-" + m[3]) : "";
+  }
+  function daysSince(day){
+    var a = Date.parse(day + "T00:00:00"), b = Date.parse(todayStr() + "T00:00:00");
+    if (isNaN(a) || isNaN(b)) return null;
+    return Math.round((b - a) / 86400000);
+  }
+  function lastContactOf(q){
+    if (!q) return null;
+    var best = "", src = "";
+    var push = function(v, s){
+      var d = dayOfStamp(v);
+      if (d && d <= todayStr() && d > best){ best = d; src = s; }
+    };
+    push(contactTagOf(q), "연락 기록");
+    var pm = parseMemo(q.memo);
+    var of = offerOf(q);
+    if (of && of.date) push(of.date, "제시가");
+    [1, 2, 3].forEach(function(k){ if (pm.care && pm.care[k]) push(pm.care[k], "케어 발송"); });
+    var dl = delayOf(q);
+    if (dl && dl.at) push(dl.at, "일정 변경");
+    var ap = apprOf(q);
+    if (ap && ap.at) push(ap.at, "승인");
+    if (pm.agree){ var ag = null; try { ag = typeof pm.agree === "string" ? JSON.parse(pm.agree) : pm.agree; } catch (e) { ag = null; } if (ag && ag.agree_at) push(ag.agree_at, "고객 동의"); }
+    /* 명시적 기록이 없을 때만 — 문의 후 누군가 손본 흔적(수정 시각)이 있으면 그 날짜를 최근 처리로 본다 */
+    if (!best){
+      var up = dayOfStamp(q.updated_at), cr = dayOfStamp(q.created_at);
+      if (up && cr && up > cr){ best = up; src = "최근 수정"; }
+    }
+    return best ? { day: best, ago: daysSince(best), src: src } : null;
+  }
+  /* 지금 누구 차례인지 — 기존 기록만으로 추정 (새 입력 없음)
+     종료(설치 완료) > 날짜 확정(예약확정 + 날짜·시간) > 미정(예약확정인데 날짜/시간 없음)
+     > 고객 답장 대기(상담중이거나 우리가 제시·케어·연락 기록을 남김) > 내 답장 대기(신규 · 기록 없음) */
+  function turnOf(q){
+    var eq = effectiveQuote(q);
+    var st = stageOf(eq);
+    if (st === "done") return { key: "done", label: "종료" };
+    var inst = installOf(eq);
+    var hasWhen = !!validDay(inst.date) && !!String(inst.time || "").trim();
+    if (st === "reserved") return hasWhen ? { key: "dated", label: "날짜 확정" } : { key: "nodate", label: "미정" };
+    if (st === "talk") return { key: "wait_cust", label: "고객 답장 대기" };
+    var pm = parseMemo(eq.memo);
+    var of = offerOf(eq);
+    var ours = !!(of && (of.price || of.final)) || !!(pm.care && (pm.care[1] || pm.care[2] || pm.care[3]))
+      || !!contactTagOf(eq) || !!(pm.money) || !!alarmFromMemo(eq.memo);
+    return ours ? { key: "wait_cust", label: "고객 답장 대기" } : { key: "my_reply", label: "내 답장 대기" };
+  }
+  /* 이전설치 목록 빠른 필터 — 할 일(내가 답할 것 + 오늘~7일 안 일정) / 답장 대기 / 미정 */
+  function quickMatch(q, kind){
+    var t = q.__turn || turnOf(q);
+    if (kind === "todo"){
+      if (t.key === "my_reply") return true;
+      if (t.key === "dated"){
+        var d = validDay(installOf(effectiveQuote(q)).date);
+        if (!d) return false;
+        var limit = ymdAdd(todayStr(), 7);
+        return d <= limit;
+      }
+      return false;
+    }
+    if (kind === "reply") return t.key === "wait_cust";
+    if (kind === "nodate") return t.key === "nodate";
+    return true;
+  }
+  function contactTagText(day){ return validDay(day) ? CONTACT_TAG + " " + validDay(day) : ""; }
+  /* [오늘 연락함] — 메모 [연락] 태그 + 이 기기 저장 · 서버 저장(기존 memo update 경로) */
+  function markContactToday(q){
+    if (!q) return Promise.reject(new Error("건을 찾지 못했습니다"));
+    var day = todayStr();
+    setPipe(q.id, { lastContact: day });
+    return pushQuoteUpdateAsync(q, stageOf(effectiveQuote(q)));
+  }
   /* ---------- 👷 인력 · 일당 — 관리자 전용 · 2026-12-22 ----------
      새 DB 컬럼 없이 기존 relocation_quotes.memo 의 [인건비] 태그 한 줄로 서버에 저장한다
      ([제시]·[금액] 태그와 같은 방식 · 고객 케어 화이트리스트 밖).
@@ -3530,15 +3667,97 @@
         + "&goalname=" + enc(nm(d)) + "&goalx=" + dlon + "&goaly=" + dlat
     };
   }
-  /* 리스트 카드 한 줄 — 알람 칩 + 작은 길찾기 링크 (둘 다 40px 터치) */
-  function schedAlarmRowHtml(a, destAddr){
-    var chip = alarmChipText(a);
+  /* ---------- 🚗 이동 정보 — 기상 추천 · 출발 · 도착 · 거리 (2026-12-23 대표 지시) ----------
+     일정 카드의 ‘이동 정보’를 탭(=details 펼침)하면 네 값을 한눈에 보여 준다.
+     값 우선순위: ① 저장한 출발 알람([출발알람] JSON · 외부계약 alarm) ② 없으면 주소·지역 거리표
+     (EXP_CITIES — 고양 덕양 기준 편도 km)로 계산한 예상치.
+     · 도착 예정 = 일정에 잡힌 해체 시작(작업 시작) 시각 — 안내상 이 시각에 현장 도착.
+     · 출발 = 도착 − 소요(분) · 기상 추천 = 출발 − 준비 40분.
+     · 예상치는 화면에 ‘예상치’라고 밝히고, 길찾기 링크로 실제 소요를 확인하게 둔다. */
+  var TRIP_PREP_MIN = 40;
+  var TRIP_KM_PER_MIN = 0.66, TRIP_MIN_BASE = 20;
+  function tripHhmm(totalMin){
+    var t = ((Math.round(Number(totalMin)) % 1440) + 1440) % 1440;
+    return pad2(Math.floor(t / 60)) + ":" + pad2(t % 60);
+  }
+  function tripToMin(hhmm){
+    var m = String(hhmm == null ? "" : hhmm).trim().match(/^(\d{1,2}):(\d{2})$/);
+    if (!m) return null;
+    var h = Number(m[1]), mi = Number(m[2]);
+    return (h > 23 || mi > 59) ? null : h * 60 + mi;
+  }
+  function tripDurText(mins){
+    mins = Math.max(1, Math.round(Number(mins) || 0));
+    var h = Math.floor(mins / 60), m = mins % 60;
+    if (h && m) return h + "시간 " + m + "분";
+    if (h) return h + "시간";
+    return m + "분";
+  }
+  /* 한 건의 이동 정보 — { km, mins, arr, depart, wake, estKm, estMins, hasAlarm, city, dest } (없으면 null) */
+  function tripPlan(a, destAddr, timeStr){
+    var al = alarmNorm(a) || {};
+    var dest = String(destAddr || "").trim();
+    var city = null;
+    try { city = dest ? expCityOf(dest) : null; } catch (e) { city = null; }
+    var estKm = city ? city.km : "";
+    var estMins = city ? Math.max(15, Math.round(TRIP_MIN_BASE + city.km * TRIP_KM_PER_MIN)) : "";
+    var km = al.km || estKm;
+    var mins = al.mins || estMins;
+    var arrMin = tripToMin(timeStr);
+    if (arrMin == null) arrMin = tripToMin(al.arr);
+    var arr = arrMin != null ? tripHhmm(arrMin) : (al.arr || "");
+    var depart = al.depart || (arrMin != null && mins ? tripHhmm(arrMin - mins) : "");
+    var depMin = tripToMin(depart);
+    var wake = al.wake || (depMin != null ? tripHhmm(depMin - TRIP_PREP_MIN) : "");
+    if (!km && !mins && !arr && !depart && !wake) return null;
+    return { km: km, mins: mins, arr: arr, depart: depart, wake: wake,
+             estKm: !al.km && !!estKm, estMins: !al.mins && !!estMins,
+             hasAlarm: !!(al.km || al.mins || al.wake || al.depart),
+             city: city ? city.n : "", dest: dest };
+  }
+  /* 일정 카드 이동 정보 — 한 줄 요약(항상 보임) + 탭하면 기상 추천·출발·도착·거리 2×2 + 근거 */
+  function schedTripHtml(a, destAddr, timeStr){
+    var p = tripPlan(a, destAddr, timeStr);
+    if (!p) return "";
     var r = alarmRouteUrls(destAddr);
-    if (!chip && !r.naver) return "";
-    return '<div class="alarm-row">'
-      + (chip ? '<span class="alarm-chip">⏰ ' + esc(chip) + '</span>' : '')
-      + (r.naver ? '<a class="alarm-go" href="' + esc(r.naver) + '" target="_blank" rel="noopener" aria-label="' + esc("집 → " + r.dest + " 길찾기") + '">🧭 길찾기</a>' : '')
-      + '</div>';
+    var sum = [];
+    if (p.wake) sum.push("기상 <b>" + p.wake + "</b>");
+    if (p.depart) sum.push("출발 <b>" + p.depart + "</b>");
+    if (p.arr) sum.push("도착 <b>" + p.arr + "</b>");
+    if (p.km) sum.push("<b>" + esc(String(p.km).replace(/\.0$/, "")) + "km</b>");
+    var cell = function(lbl, val){
+      return '<div class="trip-cell"><span>' + lbl + '</span><b>' + esc(val || "—") + '</b></div>';
+    };
+    var note = [];
+    if (p.mins) note.push("소요 약 " + tripDurText(p.mins));
+    if (p.estKm || p.estMins){
+      note.push(p.dest
+        ? (p.hasAlarm ? "주소 추정 예상치 보완" : "주소 기준 <b>자동 추정 예상치</b>" + (p.city ? "(" + esc(p.city) + ")" : ""))
+        : "주소를 알 수 없어 일부만 표시");
+    } else if (p.hasAlarm){
+      note.push("<b>저장한 출발 알람</b> 기준");
+    } else {
+      note.push("<b>일정 시각</b> 기준");
+    }
+    note.push("기상 추천 = 출발 − 준비 " + TRIP_PREP_MIN + "분");
+    return '<details class="trip">'
+      + '<summary>'
+      + '<span class="trip-lbl">🚗 이동 정보</span>'
+      + '<span class="trip-sum">' + sum.join(" · ") + '</span>'
+      + '<span class="trip-arrow" aria-hidden="true">▾</span>'
+      + '</summary>'
+      + '<div class="trip-body">'
+      + '<div class="trip-grid">'
+      + cell("기상 추천", p.wake) + cell("출발", p.depart) + cell("도착 예정", p.arr) + cell("거리", p.km ? "약 " + p.km + "km" : "")
+      + '</div>'
+      + '<div class="trip-note">' + note.join(" · ") + ' · 길찾기로 실제 소요 확인</div>'
+      + (r.naver ? '<div class="trip-links">'
+          + '<a class="alarm-map" href="' + esc(r.naver) + '" target="_blank" rel="noopener">네이버 길찾기</a>'
+          + (r.kakao ? '<a class="alarm-map" href="' + esc(r.kakao) + '" target="_blank" rel="noopener">카카오</a>' : '')
+          + (r.tmap ? '<a class="alarm-map" href="' + esc(r.tmap) + '">티맵</a>' : '')
+          + '</div>' : '')
+      + '</div>'
+      + '</details>';
   }
   /* 모달의 알람 요약·길찾기 링크를 입력값에 맞춰 다시 그린다 */
   function alarmLinksPaint(prefix, destAddr){
@@ -4531,6 +4750,7 @@
     quotes: [],
     market: { listings: [], inquiries: [] },
     qStatus: "all",
+    qQuick: "",   /* 빠른 필터 — "" 전체 최신순 | todo 할 일 | reply 답장 대기 | nodate 미정 (2026-12-23) */
     query: "",
     qLimit: 20,   /* 목록에 한 번에 그리는 카드 수 — 나머지는 '더 보기'로 (전체 보기에서 화면이 무너지지 않게) */
     mkTab: "pending",
@@ -4649,6 +4869,7 @@
     var agree = null;                        /* [동의] — 접수 시 동의 시각·약관 버전(2026-12-10) */
     var parking = "";                        /* [주차/하차] — 지하주차장 유무(2026-12-11) */
     var alarm = null;                        /* [출발알람] — 기상·출발 시각 JSON (2026-12-22) */
+    var contact = "";                         /* [연락] — 마지막 연락 날짜 (관리자 전용 · 2026-12-23) */
     lines.forEach(function(line){
       var t = line.trim();
       if (t.indexOf("[구분]") === 0) category = t.replace("[구분]", "").trim();
@@ -4686,12 +4907,13 @@
       else if (t.indexOf("[출발알람]") === 0){
         try { alarm = JSON.parse(t.replace("[출발알람]", "").trim()) || null; } catch (e) { alarm = null; }
       }
+      else if (t.indexOf("[연락]") === 0) contact = t.replace("[연락]", "").trim();
       else rest.push(line);
     });
     return { listingUrl: listingUrl, aircon: aircon, pay: pay, stage: stage, install: install, money: money,
              dayCost: dayCost, expense: expense, fuelTag: fuelTag, promo: promo, category: category,
              prod: prod, site: site, door: door, settle: settle,
-             care: care, est: est, delay: delay, agree: agree, parking: parking, offer: offerTag, alarm: alarm, labor: laborTag,
+             care: care, est: est, delay: delay, agree: agree, parking: parking, offer: offerTag, alarm: alarm, labor: laborTag, contact: contact,
              sim: sim, simUrl: simUrl, bpUrl: bpUrl, note: rest.join("\n").trim() };
   }
   /* 주차·하차 → { key, label, ground }. 지상 하차(지하 없음)면 ground = true → 우천 경고 대상 */
@@ -5001,7 +5223,7 @@
         || t.indexOf("[일당]") === 0 || t.indexOf("[경비]") === 0 || t.indexOf("[유류]") === 0 || t.indexOf("[홍보]") === 0
         || t.indexOf("[승인]") === 0 || t.indexOf("[결제링크]") === 0
         || t.indexOf("[제작]") === 0 || t.indexOf("[현장]") === 0 || t.indexOf("[문]") === 0 || t.indexOf("[정산]") === 0
-        || t.indexOf("[제시]") === 0 || t.indexOf("[출발알람]") === 0 || t.indexOf("[인건비]") === 0);
+        || t.indexOf("[제시]") === 0 || t.indexOf("[출발알람]") === 0 || t.indexOf("[인건비]") === 0 || t.indexOf("[연락]") === 0);
     }).join("\n").trim();
     var lines = [];
     if (base) lines.push(base);
@@ -5011,6 +5233,9 @@
     /* ⏰ 출발 알람 — 메모 [출발알람] JSON 한 줄(관리자 전용 · 고객 케어 화이트리스트 밖) */
     var alLine = alarmTag(alarmOf(q));
     if (alLine) lines.push(alLine);
+    /* 📮 마지막 연락 날짜 — [연락] YYYY-MM-DD (관리자 전용 · 고객 케어 화이트리스트 밖) */
+    var lcLine = contactTagText(contactTagOf(q));
+    if (lcLine) lines.push(lcLine);
     lines.push("[진행]" + stageLabel(stage));
     /* 제작·현장 진행 · 현장 체크 · 문 위치 · 정산 — 기기 저장이 없으면 메모 태그에서 읽어 와 그대로 다시 쓴다(다른 기기에서 지워지지 않게) */
     if (prodOf(q)) lines.push("[제작]" + prodText(prodOf(q)));
@@ -6721,7 +6946,7 @@ function openContractModal(q){
   /* 달력에 올릴 날짜 계산 — 규칙은 하나다.
      · 확정 일정 = 날짜 + 시작 시간이 모두 있는 건
      · 날짜만 있고 시간이 없는 건 = 아직 시간 조율 중 → 고객 희망일이 같이 있을 때만 그 날짜에 세우고,
-       희망일조차 없으면 달력에서 빼고 ‘일정 미정’ 칸에 둔다(날짜는 참고로 남긴다).
+       희망일조차 없으면 달력에 올리지 않는다(2026-12-23 대표 지시 — 날짜 미정 건은 일정에서 빼고 이전설치 탭에서 날짜를 정한다).
      · 유효한 YYYY-MM-DD 가 아닌 값(null · "" · "미정" · 접수 시각)은 날짜가 없는 것으로 본다.
      2026-12-22 · 대표님 지시 — 일정 탭에는 ‘예약확정(reserved)’ · ‘설치 완료(done)’ 와 직접 등록한 외부 계약만 올린다.
      신규(new) · 상담중(talk) 건은 고객 희망일(desired_date)이 있더라도 달력 · 목록 · 카운트 · 월 매출에 넣지 않는다
@@ -6742,7 +6967,7 @@ function openContractModal(q){
       var instDate = validDay(inst.date);
       var instTime = String(inst.time || "").trim();
       var date = "", time = "", tentative = false, dateOnly = "";
-      /* ‘일정 미정’으로 비워 둔 건은 고객 희망일로 되돌리지 않고 미정 칸에 둔다 */
+      /* ‘일정 미정’으로 비워 둔 건은 고객 희망일로 되돌리지 않고 일정에서 뺀다(undated) */
       if (!p.noDate){
         if (instDate && instTime){
           date = instDate; time = instTime;
@@ -7099,11 +7324,11 @@ function openContractModal(q){
     document.getElementById("sd-note").value = q.__noteOverride != null ? q.__noteOverride : (parseMemo(q.memo).note || "");
     var sdDateV = validDay(inst.date), sdTimeV = String(inst.time || "").trim();
     document.getElementById("sd-date-hint").textContent = (sdDateV && !sdTimeV)
-      ? "날짜만 " + fmtDay(sdDateV) + "로 잡혀 있고 시작 시간이 비었습니다 — 시간을 넣어야 달력에 올라가고, 비워 두면 ‘일정 미정’에 남습니다."
+      ? "날짜만 " + fmtDay(sdDateV) + "로 잡혀 있고 시작 시간이 비었습니다 — 시간을 넣어야 달력에 올라가고, 비워 두면 일정 미정(일정 달력 제외)으로 남아 이전설치 탭에서 다시 정합니다."
         + (q.desired_date && validDay(q.desired_date) && validDay(q.desired_date) !== sdDateV ? " (고객 희망일 " + fmtDay(q.desired_date) + ")" : "")
       : ((q.desired_date && inst.date !== q.desired_date)
         ? "고객 희망일 " + fmtDay(q.desired_date) + (q.date_flexible ? " (조율 가능)" : "") + " · ‘일정 미정’을 누르면 달력에서 빠지고 희망일도 잡히지 않습니다."
-        : "날짜를 비우거나 ‘일정 미정’을 누르면 달력·예정에서 빠집니다.");
+        : "날짜를 비우거나 ‘일정 미정’을 누르면 달력·예정에서 빠집니다 — 이전설치 탭에서 다시 날짜를 정할 수 있습니다.");
     var prCar = document.getElementById("sd-promo");
     prCar.checked = promoOf(q);
     document.getElementById("sd-promo-row").classList.toggle("on", prCar.checked);
@@ -7149,7 +7374,7 @@ function openContractModal(q){
     }
     if (!dv){
       el.innerHTML = '<span class="was">' + esc(fromTxt) + '</span><span class="arrow">→</span><b>일정 미정</b>'
-        + '<span class="sub">저장하면 달력·예정에서 빠지고 ‘일정 미정’으로 모입니다 — 금액·사양·메모는 그대로</span>';
+        + '<span class="sub">저장하면 달력·목록에서 빠지고 ‘일정 미정’으로 남습니다 — 이전설치 탭에서 다시 날짜를 정합니다 · 금액·사양·메모는 그대로</span>';
       return;
     }
     var toTxt = korDate(dv) + (tv ? " " + tv : " (시간 미정)");
@@ -7239,7 +7464,7 @@ function openContractModal(q){
       /* 예약확정 전(신규 · 상담중)으로 되돌리면 이 카드는 일정 탭에서 빠진다 — 토스트에 함께 알린다 */
       var leftSched = nextStage !== before && !isSchedStage(nextStage);
       toast((clearedWhen
-        ? "일정을 ‘일정 미정’으로 비웠습니다 — 금액 · 결제수단 · 사양 · 메모는 그대로입니다"
+        ? "일정을 ‘일정 미정’으로 비웠습니다 — 일정 달력·목록에서 빠지고 이전설치 탭에서 다시 날짜를 정합니다 · 금액 · 결제수단 · 사양 · 메모는 그대로입니다"
         : (moved
           ? "일정을 " + fmtDay(prevDate || "미정") + " → " + fmtDay(dateV) + "로 옮겼습니다 · 카드의 [⏩ 변경 안내 복사]로 고객에게 바로 보낼 수 있습니다"
           : "일정을 수정했습니다 — 달력 · 리스트 · 계약서에 바로 반영"))
@@ -8013,7 +8238,7 @@ function openContractModal(q){
       + addrLines.map(function(l){ return '      <div class="saddr ext-side">' + esc(l) + '</div>'; }).join("")
       + (ladder.length ? ladder.map(function(l){ return '      <div class="saddr">🪜 ' + esc(l) + '</div>'; }).join("") : '')
       + (e.memo ? '      <div class="saddr">' + esc(e.memo) + '</div>' : '')
-      + '      ' + schedAlarmRowHtml(extAlarm(e), extAlarmDest(e))
+      + '      ' + schedTripHtml(extAlarm(e), extAlarmDest(e), i.time)
       + '    </div>'
       + '    <div class="sacts">'
       + '<button type="button" class="sabtn share" data-ext-share="' + id + '" aria-label="계약서+문자 바로 보내기">📤 계약서+문자 바로 보내기</button>'
@@ -8140,6 +8365,20 @@ function openContractModal(q){
     });
   }
 
+  /* 🗓️ 날짜 미정 안내 → 이전설치 탭의 ‘미정’ 필터로 이동 (2026-12-23) */
+  function bindSchedUndated(){
+    Array.prototype.forEach.call(app.querySelectorAll("[data-goto-undated]"), function(b){
+      b.addEventListener("click", function(){
+        state.nav = "reloc";
+        state.qQuick = "nodate";
+        state.qStatus = "all";
+        state.query = "";
+        state.qLimit = 20;
+        render();
+        window.scrollTo(0, 0);
+      });
+    });
+  }
   function renderScheduleTab(){
     qiShareCardCacheReset();
     var items = schedItems();
@@ -8155,14 +8394,22 @@ function openContractModal(q){
     var schedFoldHtml = '<details class="sched-note-fold">'
       + '<summary>ℹ️ 일정·연기·숨김 건 안내' + (SCHED_HIDDEN ? ' (지금 ' + SCHED_HIDDEN + '건 숨김)' : '') + '</summary>'
       + '<div class="sched-note"><b>📌 예약확정 · 설치 완료 · 외부 계약</b>만 일정에 표시됩니다 — 신규 · 상담중 건은 이전설치 · 신규설치 탭에서 확인하세요'
-      + (SCHED_HIDDEN ? ' <b>(지금 ' + SCHED_HIDDEN + '건 숨김)</b>' : '') + '.<br>⏰ 모든 일정의 시간은 <b>해체 시작(작업 시작)</b> 시각입니다 · 보통 오전 9시 도착으로 안내합니다.<br>🗓️ <b>일정 미정</b>은 날짜·시간이 비었거나 <b>날짜만 있고 시간이 없는</b> 건입니다 — 시간을 넣어야 달력에 올라갑니다.<br>⏩ <b>연기 칩(+1일 · +1주)</b>은 날짜만 밉니다 — 시간·금액·사양·메모는 그대로이고, 바로 아래 <b>💬 변경 안내 복사</b>로 고객에게 보낼 문자를 받습니다.</div>'
+      + (SCHED_HIDDEN ? ' <b>(지금 ' + SCHED_HIDDEN + '건 숨김)</b>' : '') + '.<br>⏰ 모든 일정의 시간은 <b>해체 시작(작업 시작)</b> 시각입니다 · 보통 오전 9시 도착으로 안내합니다.<br>🗓️ <b>날짜 미정</b>(날짜·시간이 비었거나 날짜만 있는 건)은 일정 달력·목록에 올리지 않습니다 — <b>이전설치 · 신규설치 탭</b>의 작업(해체) 일시에서 날짜·시간을 정하면 달력에 올라옵니다(비워 두면 일정 미정으로 남습니다).<br>⏩ <b>연기 칩(+1일 · +1주)</b>은 날짜만 밉니다 — 시간·금액·사양·메모는 그대로이고, 바로 아래 <b>💬 변경 안내 복사</b>로 고객에게 보낼 문자를 받습니다.</div>'
       + '</details>';
 
     var html = '<div class="sched-sum">'
       + '<div class="ss"><b>' + todayN + '</b><span>오늘 일정</span></div>'
       + '<div class="ss"><b>' + openN + '</b><span>남은 일정</span></div>'
-      + '<div class="ss"><b>' + undated.length + '</b><span>일정 미정</span></div>'
+      + (undated.length
+          ? '<button type="button" class="ss ss-btn" data-goto-undated="1" aria-label="일정 미정 ' + undated.length + '건 — 이전설치 탭에서 날짜 정하기"><b>' + undated.length + '</b><span>일정 미정</span></button>'
+          : '<div class="ss"><b>0</b><span>일정 미정</span></div>')
       + '</div>';
+
+    /* 2026-12-23 대표님 지시 — 날짜 미정 건은 달력·목록에서 빼고, 이전설치 탭에서 날짜를 정하도록 안내 */
+    var undatedNote = undated.length
+      ? '<div class="sched-undated"><span>🗓️ 날짜 미정 <b>' + undated.length + '건</b>은 일정에서 빼 두었습니다 — 이전설치 탭에서 날짜를 정하세요</span>'
+        + '<button type="button" class="sched-undated-btn" data-goto-undated="1">이전설치 탭에서 날짜 정하기 →</button></div>'
+      : '';
 
     /* 외부 계약 직접 추가 — 홈페이지 접수 없이 들어온 건도 일정에 세운다 */
     html += '<div class="sched-tools">'
@@ -8174,6 +8421,7 @@ function openContractModal(q){
 
     var ymTop = state.calMonth || today.slice(0, 7);
     html += monthSumHtml(monthSum(dated, ymTop), parseInt(ymTop.split("-")[1], 10));
+    html += undatedNote;
 
     if (!items.length){
       html += '<div class="empty">' + (state.quotes.length
@@ -8182,6 +8430,7 @@ function openContractModal(q){
       html += schedFoldHtml;
       app.innerHTML = html;
       extSchedBind();
+      bindSchedUndated();
       return;
     }
 
@@ -8218,7 +8467,7 @@ function openContractModal(q){
               + '" data-wx-park="' + (rowPark.ground ? "ground" : (rowPark.key === "under" ? "under" : "")) + '" hidden></div>'
             : '')
         + (i.dateOnly ? '      <div class="saddr only-date">📌 ' + esc(fmtDay(i.dateOnly)) + ' 날짜만 확인됨 · 시간을 넣으면 달력에 올라갑니다</div>' : '')
-        + '      ' + schedAlarmRowHtml(alarmOf(q), alarmRouteDest(q))
+        + '      ' + schedTripHtml(alarmOf(q), alarmRouteDest(q), i.time)
         + '    </div>'
         + '    <div class="sacts">'
         + '<button type="button" class="sabtn share" data-qshare="' + esc(q.id) + '" aria-label="계약서+문자 바로 보내기">📤 계약서+문자 바로 보내기</button>'
@@ -8273,7 +8522,11 @@ function openContractModal(q){
       var prevLast = new Date(yy, mm - 1, 0).getDate();
       var byDate = {};
       dated.forEach(function(i){ (byDate[i.date] = byDate[i.date] || []).push(i); });
-      var sel = state.calSel || (dated.some(function(i){ return i.date.slice(0, 7) === ym; }) ? dated.filter(function(i){ return i.date.slice(0, 7) === ym; })[0].date : today);
+      /* 기본 선택일 — 오늘 일정이 있으면 오늘(2026-12-23 대표 지시), 없으면 이번 달 다음 예정일 → 지난 일정 → 오늘 */
+      var monthDated = dated.filter(function(i){ return i.date.slice(0, 7) === ym; });
+      var selDefault = byDate[today] && byDate[today].length ? today
+        : ((monthDated.filter(function(i){ return i.date >= today; })[0] || monthDated[0] || { date: today }).date);
+      var sel = state.calSel || selDefault;
       state.calSel = sel;
 
       html += '<div class="cal-box">'
@@ -8312,10 +8565,7 @@ function openContractModal(q){
       var selList = byDate[sel] || [];
       html += '<div class="sched-day' + (sel === today ? " is-today" : "") + '"><b>' + esc(fmtDay(sel)) + ' (' + weekdayOf(sel) + ')</b><span>' + selList.length + '건</span></div>';
       html += selList.length ? selList.map(rowHtml).join("") : '<div class="empty" style="padding:18px">이 날짜에는 잡힌 일정이 없습니다.</div>';
-      if (undated.length){
-        html += '<div class="sched-day"><b>일정 미정</b><span>' + undated.length + '건</span></div>';
-        html += undated.map(rowHtml).join("");
-      }
+      /* 2026-12-23 대표님 지시 — 날짜 미정 건은 달력 하단에 나열하지 않는다(이전설치 탭에서 날짜를 정한다) */
     } else {
       /* 리스트 보기 — 기본은 오늘 이후 예정 일정만. 과거 내역은 버튼을 눌러야 편다 */
       var groupOf = function(list){
@@ -8346,10 +8596,7 @@ function openContractModal(q){
           + (past.length ? '<br><small style="color:var(--muted);font-weight:700">과거 ' + past.length + '건은 아래 ‘과거 일정 보기’에서 확인할 수 있습니다.</small>' : '')
           + '</div>';
       }
-      if (undated.length){
-        html += '<div class="sched-day"><b>일정 미정</b><span>' + undated.length + '건</span></div>';
-        html += undated.map(rowHtml).join("");
-      }
+      /* 2026-12-23 대표님 지시 — 날짜 미정 건은 리스트에도 쏟지 않는다(이전설치 탭에서 날짜를 정한다) */
       if (past.length){
         var pastOn = !!state.schedPast;
         html += '<button type="button" class="past-toggle" data-spast="1" aria-expanded="' + (pastOn ? "true" : "false") + '">'
@@ -8361,6 +8608,7 @@ function openContractModal(q){
     html += schedFoldHtml;   /* 안내는 달력·목록 맨 아래 접힘으로 — 첫 화면은 요약·견적서·매출·달력이 먼저 보인다 */
     app.innerHTML = html;
     extSchedBind();
+    bindSchedUndated();
     if (window.BEO_WEATHER) window.BEO_WEATHER.mount(app);
 
     Array.prototype.forEach.call(app.querySelectorAll("[data-smode]"), function(b){
@@ -8543,15 +8791,51 @@ function openContractModal(q){
 
   function renderQuotesTab(isNewTab){
     var base = state.quotes.filter(function(q){ return isNewTab ? isNewBoothQuote(q) : !isNewBoothQuote(q); });
-    base.forEach(function(q){ q.__stage = stageOf(q); });
+    base.forEach(function(q){ q.__stage = stageOf(q); q.__turn = turnOf(q); q.__lc = lastContactOf(q); });
     var counts = { all: base.length };
     STAGES.forEach(function(s){ counts[s.v] = base.filter(function(q){ return q.__stage === s.v; }).length; });
+    /* 2026-12-23 — 빠른 필터 세 가지(할 일 · 답장 대기 · 미정), 기본은 전체 최신순 */
+    var quickCounts = { todo: 0, reply: 0, nodate: 0 };
+    base.forEach(function(q){
+      if (quickMatch(q, "todo")) quickCounts.todo++;
+      if (quickMatch(q, "reply")) quickCounts.reply++;
+      if (quickMatch(q, "nodate")) quickCounts.nodate++;
+    });
+    var qQuick = state.qQuick || "";
+    var quickDefs = [["", "전체", base.length], ["todo", "할 일", quickCounts.todo], ["reply", "답장 대기", quickCounts.reply], ["nodate", "미정", quickCounts.nodate]];
+    var quickHtml = '<div class="qquick" role="group" aria-label="빠른 필터 · 기본 전체 최신순">'
+      + quickDefs.map(function(k){
+          return '<button type="button" data-qquick="' + k[0] + '" aria-pressed="' + (qQuick === k[0] ? "true" : "false") + '">' + k[1] + ' <span class="qn">' + k[2] + '</span></button>';
+        }).join("") + '</div>';
+    var quickHint = qQuick === "nodate"
+      ? '<div class="qquick-hint">🗓️ 날짜 미정 — 예약확정인데 <b>날짜·시간이 정해지지 않은 건</b>입니다. 카드를 펼쳐 <b>작업(해체) 일시</b>를 넣으면 일정 달력에 올라갑니다 · 비워 두면 일정 미정(달력 제외).</div>'
+      : (qQuick === "todo" ? '<div class="qquick-hint">📌 할 일 — <b>내가 답할 차례</b>인 새 문의와 <b>오늘부터 7일 안</b>에 잡힌 일정입니다.</div>'
+        : (qQuick === "reply" ? '<div class="qquick-hint">💬 답장 대기 — 우리가 견적·연락을 남기고 <b>고객 답장을 기다리는</b> 건입니다.</div>' : ''));
     var qLower = state.query.trim().toLowerCase();
     var filtered = base.filter(function(q){
       if (state.qStatus !== "all" && q.__stage !== state.qStatus) return false;
+      if (qQuick && !quickMatch(q, qQuick)) return false;
       if (!qLower) return true;
       return [q.customer_name, q.customer_phone, q.brand, q.booth_type, q.from_region, q.to_region, q.memo, q.id].join(" ").toLowerCase().indexOf(qLower) !== -1;
     });
+    /* 필터를 켰을 때만 급한 순으로 — 기본(전체)은 최신순 그대로 */
+    if (qQuick === "todo"){
+      filtered = filtered.slice().sort(function(a, b){
+        var ia = a.__turn.key === "dated" ? installOf(effectiveQuote(a)) : null;
+        var ib = b.__turn.key === "dated" ? installOf(effectiveQuote(b)) : null;
+        var da = ia ? (ia.date + " " + (ia.time || "")) : "9999", db = ib ? (ib.date + " " + (ib.time || "")) : "9999";
+        if (da !== db) return da < db ? -1 : 1;
+        return String(a.created_at || "").localeCompare(String(b.created_at || ""));
+      });
+    } else if (qQuick === "reply"){
+      filtered = filtered.slice().sort(function(a, b){
+        var la = a.__lc && a.__lc.day ? a.__lc.day : "9999", lb = b.__lc && b.__lc.day ? b.__lc.day : "9999";
+        if (la !== lb) return la < lb ? -1 : 1;
+        return String(a.created_at || "").localeCompare(String(b.created_at || ""));
+      });
+    } else if (qQuick === "nodate"){
+      filtered = filtered.slice().sort(function(a, b){ return String(b.created_at || "").localeCompare(String(a.created_at || "")); });
+    }
 
     var kpiDefs = [["all", "전체", counts.all]].concat(STAGES.map(function(s){ return [s.v, s.label, counts[s.v]]; }));
     var kpis = kpiDefs
@@ -8578,6 +8862,9 @@ function openContractModal(q){
     var filterParts = [];
     if (qLower) filterParts.push('검색 <b>“' + esc(state.query.trim()) + '”</b>');
     if (state.qStatus !== "all") filterParts.push('상태 <b>' + esc(stageLabel(state.qStatus)) + '</b>');
+    if (qQuick === "todo") filterParts.push('빠른 필터 <b>할 일</b>');
+    else if (qQuick === "reply") filterParts.push('빠른 필터 <b>답장 대기</b>');
+    else if (qQuick === "nodate") filterParts.push('빠른 필터 <b>미정</b>');
     var filterHtml = filterParts.length
       ? '<div class="filter-info" role="status" aria-live="polite">'
         + '<span class="fi-txt"><span aria-hidden="true">🔎</span> ' + filterParts.join(' · ')
@@ -8593,6 +8880,7 @@ function openContractModal(q){
           + '<span>계약 · 입금 · 시공 3단계 안내 문구와 케어 문서를 고객별로 한 번에</span></span>'
           + '<span class="go">바로 열기 →</span>'
           + '</a>' : '')
+      + quickHtml
       + '<div class="kpi-row" style="--kn:' + kpiDefs.length + '">' + kpis + '</div>'
       + '<div class="toolbar">'
       + '  <div class="search-wrap' + (state.query ? ' has-val' : '') + '">'
@@ -8604,6 +8892,7 @@ function openContractModal(q){
       + '  <button type="button" class="calc-open" id="calc-open">🧮 단가 계산</button>'
       + '</div>'
       + filterHtml
+      + quickHint
       + '<div class="grid">' + cardsHtml + '</div>';
 
     bindQuoteEvents();
@@ -8626,6 +8915,18 @@ function openContractModal(q){
     var catNow = catLabel(pm.category);
     var saleNow = catNow === "판매·철거";
     var prodNow = prodOf(q);
+
+    /* 2026-12-23 — 누구 차례 · 마지막 연락 (기존 기록으로 자동 추정 · 근거는 title에) */
+    var turn = q.__turn || turnOf(q);
+    var lc = q.__lc !== undefined ? q.__lc : lastContactOf(q);
+    var lcTxt = lc ? ("마지막 연락 " + (lc.ago <= 0 ? "오늘" : lc.ago + "일 전")) : "연락 기록 없음";
+    var lcTitle = lc ? ("기존 기록 자동 추정 · " + lc.src + " " + lc.day) : "기존 기록으로 추정할 연락 기록이 없습니다";
+    var turnRowHtml = '<div class="qs-turn">'
+      + '<span class="turn-tag" data-turn="' + turn.key + '">' + esc(turn.label) + '</span>'
+      + '<span class="turn-auto">자동 추정</span>'
+      + '<span class="lc-txt' + (lc ? '' : ' none') + '" title="' + esc(lcTitle) + '">' + esc(lcTxt) + '</span>'
+      + '<button type="button" class="lc-btn' + (lc && lc.ago === 0 ? ' is-today' : '') + '" data-lc-id="' + esc(q.id) + '" title="누르면 오늘 날짜로 연락 기록을 찍습니다">' + (lc && lc.ago === 0 ? '✓ 오늘 연락함' : '오늘 연락함') + '</button>'
+      + '</div>';
 
     var alerts = [];
     /* 에어컨 — ✏️ 수정에서 넣은 관리자 값(ov.__airconOverride)이 고객 메모보다 우선 */
@@ -8799,7 +9100,7 @@ function openContractModal(q){
 
     /* 카드 한눈 요약 — 이름 아래 한 줄로 규격·경로·설치일·금액 */
     var detailId = String(q.id || "");
-    var detailOpen = openCards[detailId] === true || (openCards[detailId] === undefined && st === "new");
+    var detailOpen = openCards[detailId] === true || (openCards[detailId] === undefined && (st === "new" || state.qQuick === "nodate"));
     var keyDate = inst.date
       ? (fmtDay(validDay(inst.date) || inst.date) + (inst.time ? " " + inst.time : ""))
       : (validDay(q.desired_date) && !pipeOf(q.id).noDate ? (fmtDay(validDay(q.desired_date)) + " (희망)") : "미정");
@@ -8831,6 +9132,7 @@ function openContractModal(q){
       + '  </div>'
       + '    <div class="qs-meta"><span class="qs-id">#' + esc(shortId) + '</span><span>접수 ' + esc(fmtDate(q.created_at)) + '</span><span>사진 ' + photos.length + '장</span></div>'
       + '</div>'
+      + turnRowHtml
       + keyrowHtml
       + expCardBar(q)
       + (st === "done" ? '' : stageBarHtml)
@@ -9037,6 +9339,26 @@ function openContractModal(q){
     Array.prototype.forEach.call(app.querySelectorAll("[data-qtab]"), function(b){
       b.addEventListener("click", function(){ state.qStatus = b.getAttribute("data-qtab"); state.qLimit = 20; render(); });
     });
+    /* 2026-12-23 — 빠른 필터(전체 · 할 일 · 답장 대기 · 미정) */
+    Array.prototype.forEach.call(app.querySelectorAll("[data-qquick]"), function(b){
+      b.addEventListener("click", function(){ state.qQuick = b.getAttribute("data-qquick") || ""; state.qLimit = 20; render(); });
+    });
+    /* 📮 오늘 연락함 — 메모 [연락] 태그·서버 저장 후 카드의 마지막 연락을 오늘로 */
+    Array.prototype.forEach.call(app.querySelectorAll("[data-lc-id]"), function(b){
+      b.addEventListener("click", function(){
+        var id = b.getAttribute("data-lc-id");
+        var q = state.quotes.filter(function(x){ return String(x.id) === String(id); })[0];
+        if (!q) return;
+        b.disabled = true;
+        markContactToday(q).then(function(){
+          toast("오늘 연락함으로 기록했습니다");
+          render();
+        }).catch(function(err){
+          b.disabled = false;
+          if (!(err && err.silent)) alert((err && err.message) || "저장하지 못했습니다");
+        });
+      });
+    });
     var search = document.getElementById("q-search");
     var clearBtn = document.getElementById("q-clear");
     var searchTimer = null;
@@ -9075,7 +9397,7 @@ function openContractModal(q){
     var resetBtn = document.getElementById("q-reset");
     if (resetBtn) resetBtn.addEventListener("click", function(){
       clearTimeout(searchTimer);
-      state.query = ""; state.qStatus = "all"; state.qLimit = 20; render();
+      state.query = ""; state.qStatus = "all"; state.qQuick = ""; state.qLimit = 20; render();
     });
 
     /* 카드 상세 펼침/접힘 기억 — 단계를 바꿔 다시 그려도 펼친 카드는 유지 */
@@ -9241,6 +9563,8 @@ function openContractModal(q){
             : (validDay(q.desired_date) && !pipeOf(id).noDate ? esc(fmtDay(validDay(q.desired_date))) + ' <small style="color:var(--accent-d)">(희망)</small>' : '<span style="color:var(--muted);font-weight:700">미정</span>');
         }
         toast(inst.date ? "작업(해체) 일시 " + inst.date + (inst.time ? " " + inst.time : "") + " 저장" : "작업 일시를 비웠습니다");
+        /* 빠른 필터(할 일·미정)가 켜져 있으면 바뀐 날짜로 목록을 다시 그린다 — 미정에서 빠지거나 할 일에 들어오도록 */
+        if (state.qQuick) render();
       });
     });
 
@@ -10928,7 +11252,7 @@ function openContractModal(q){
     document.getElementById("sd-time").value = "";
     var q = quoteById(SEDIT_ID);
     var hint = document.getElementById("sd-date-hint");
-    if (hint) hint.textContent = "날짜·시간을 비웠습니다. 저장하면 달력·예정 일정에서 빠지고 ‘일정 미정’으로 표시됩니다 — 금액·결제수단·메모는 그대로입니다."
+    if (hint) hint.textContent = "날짜·시간을 비웠습니다. 저장하면 달력·예정 일정에서 빠지고 ‘일정 미정’으로 남아 이전설치 탭에서 다시 날짜를 정할 수 있습니다 — 금액·결제수단·메모는 그대로입니다."
       + (q && q.desired_date ? " (고객 희망일 " + fmtDay(q.desired_date) + "은 참고로만 남고 달력에는 안 잡힙니다)" : "");
     sdDelayPaint();
     toast("날짜·시간만 비웠습니다 — 저장을 눌러야 반영됩니다");
