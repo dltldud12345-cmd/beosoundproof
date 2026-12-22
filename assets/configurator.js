@@ -2125,9 +2125,41 @@ function ctaQuoteNode(){
 }
 function syncCtaLinks(){
   const sp = simSpec();
+  syncSimUrl();
   const q = ctaQuoteNode();
   if (!q) return;
   q.href = 'quote.html?' + simQueryStr(sp);
+}
+/* ---- 주소창 조합 동기화 — 견적서에 갔다가 브라우저 '뒤로가기'·새로고침으로 돌아와도
+   지금 조합(등급·규격·옵션·합계)이 그대로 복원되게 합니다 (2026-12-22 뮤즈 #3662).
+   · 견적서로 넘기는 링크(quote.html?sim=1&w=… …)와 같은 형식(simQueryStr)을 지금 주소의
+     쿼리로 history.replaceState — '3D에서 다시 보기'가 쓰는 applyQueryParams 복원 로직을
+     그대로 재사용합니다. 새 기록을 쌓지 않아 뒤로가기 순서도 그대로입니다.
+   · 처음 빈 주소로 들어온 기본 상태에서는 주소를 건드리지 않습니다. 사용자가 조합을 바꾼
+     뒤부터 동기화하므로 '처음 방문'과 '뒤로가기·새로고침'이 주소만으로 갈립니다.
+   · ?spec=·view= 처럼 다른 화면·명시적 파라미터는 그대로 두고 sim 관련 키만 맞춥니다.
+     명시적 파라미터로 들어온 첫 진입 값은 applyQueryParams 가 이미 적용했고, 그대로면
+     주소를 다시 쓰지 않습니다. */
+const SIM_URL_KEYS = ['sim','w','d','gr','grade','model','da','hg','lf','lm','ws','wc','wn','pj','sl2','fm','d2','fv','sh','bb','sl','mo','fl','lt'];
+let simUrlBase = null;      /* 첫 화면(applyQueryParams 적용 뒤) 조합 */
+let simUrlArmed = false;    /* 첫 syncUI 뒤에만 주소 동기화 시작 */
+let simUrlDirty = false;    /* 사용자가 조합을 바꿔 주소를 다시 쓰기 시작했는지 */
+function armSimUrl(){ simUrlBase = simQueryStr(simSpec()); simUrlArmed = true; }
+function syncSimUrl(){
+  if (!simUrlArmed) return;
+  try {
+    const key = simQueryStr(simSpec());
+    if (!simUrlDirty){
+      if (key === simUrlBase) return;   /* 첫 진입 조합 그대로 — 주소를 건드리지 않는다 */
+      simUrlDirty = true;               /* 조합이 바뀐 뒤부터 주소를 지금 조합으로 맞춘다 */
+    }
+    const cur = new URLSearchParams(location.search);
+    const next = new URLSearchParams();
+    cur.forEach((v, k) => { if (SIM_URL_KEYS.indexOf(k) < 0 && !next.has(k)) next.append(k, v); });
+    new URLSearchParams(key).forEach((v, k) => next.set(k, v));
+    const url = location.pathname + '?' + next.toString() + location.hash;
+    if (url !== location.pathname + location.search + location.hash) history.replaceState(history.state, '', url);
+  } catch (_) { /* 주소를 바꿀 수 없는 환경(파일 열기 등) — 화면 동작은 그대로 */ }
 }
 /* 폰에서 링크 묶음이 옵션 패널로 옮겨졌다가 되돌아올 때마다 다시 맞춥니다
    (configurator-mobile.js 가 옮긴 뒤 'beo:footmoved' 를 보냅니다) */
@@ -12919,6 +12951,7 @@ async function start(){
       applyQueryParams();
       buildPanel();
       syncUI();
+      armSimUrl();              /* 첫 화면(복원 포함) 조합을 기준으로 — 이후 조합 변경부터 주소 동기화 */
       initActions();
       initControls();
       setTimeout(syncCtaLinks, 0);
@@ -12936,6 +12969,7 @@ async function start(){
   reflEnabled = !/[?&]refl=0/.test(location.search);
   buildPanel();
   syncUI();
+  armSimUrl();                /* 첫 화면(복원 포함) 조합을 기준으로 — 이후 조합 변경부터 주소 동기화 */
   /* 폰에서는 '상담 신청서' 링크가 옵션 패널로 옮겨 다니며 잠깐 문서에서 빠집니다.
      그때 syncUI 가 지나가면 사양이 빈 주소(quote.html)로 남으므로, 배치가 끝난 뒤
      한 번 더 맞춰 둡니다. */

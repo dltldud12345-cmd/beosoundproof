@@ -924,7 +924,7 @@
           <span class="x">×</span>
           <input class="in" id="cd" inputmode="numeric" maxlength="4" min="800" max="4000" step="50" placeholder="2000" aria-label="맞춤 규격 세로(mm)">
         </div>
-        <div class="dim-lb"><span>가로 (mm)</span><span></span><span>세로 (mm)</span></div>
+        <div class="dim-lb"><span id="cw-lb">가로 (mm) · 최소 1,500</span><span></span><span id="cd-lb">세로 (mm) · 최소 1,800</span></div>
         <p class="dim-note" id="custom-note" role="status" aria-live="polite" hidden></p>
       </div>
       <!-- 등급별 실속 추천 — 등급과 규격을 한 번에 맞춘다 (2026-12-11) -->
@@ -937,7 +937,7 @@
         </div>
         <p class="cp-note" id="cp-note" hidden></p>
       </div>
-      <p class="hint">등급과 상관없이 어떤 규격이든 고르실 수 있습니다. 제작 가능한 최소 규격은 <b>가로 1,500 × 세로 1,800</b>입니다. 짧은 변이 1,500mm보다 짧거나 긴 변이 1,800mm보다 짧으면 만들지 않고, 방이 이보다 좁으면 부스를 세우기 어렵습니다. 높이는 바닥·천장 마감을 포함해 현장에 맞춰 정합니다.</p>
+      <p class="hint">등급과 상관없이 어떤 규격이든 고르실 수 있습니다. 제작 가능한 최소 규격은 <b>가로 1,500 × 세로 1,800</b>입니다. <b>가로가 1,500mm보다 짧거나 세로가 1,800mm보다 짧으면</b> 그 축만 최소 규격에 맞춰 조정합니다 — 예: 1,800 × 1,500을 넣으면 세로가 짧아 <b>1,800 × 1,800</b>이 됩니다. 등급을 고르면 그 등급의 가로·세로 최소 규격이 각각 적용되고, 방이 이보다 좁으면 부스를 세우기 어렵습니다. 높이는 바닥·천장 마감을 포함해 현장에 맞춰 정합니다.</p>
       <div class="subopt">
         <span class="lb">문 경첩 방향 <em>선택</em></span>
         <div class="chips" id="hinge-chips">
@@ -2237,7 +2237,7 @@
       w = Number(digits($("cw").value));
       d = Number(digits($("cd").value));
       if (!w || !d) { flagInvalid($("cw")); flagInvalid($("cd")); msg("맞춤 규격은 가로·세로를 mm로 입력해 주세요.", "err"); $("cw").focus(); return; }
-      if (Math.min(w, d) < 1500 || Math.max(w, d) < 1800) { flagInvalid($("cw")); flagInvalid($("cd")); msg("최소 규격은 가로 1,500 × 세로 1,800입니다. 짧은 변 1,500mm·긴 변 1,800mm보다 작으면 제작할 수 없습니다.", "err"); $("cw").focus(); return; }
+      if (Math.min(w, d) < 1500 || Math.max(w, d) < 1800) { flagInvalid($("cw")); flagInvalid($("cd")); msg("최소 규격은 가로 1,500 × 세로 1,800입니다. 가로가 1,500mm보다 짧거나 세로가 1,800mm보다 짧으면 제작할 수 없습니다.", "err"); $("cw").focus(); return; }
       if (w > 5000 || d > 5000) { flagInvalid($("cw")); flagInvalid($("cd")); msg("가로·세로는 5,000mm까지 입력하실 수 있습니다. 그보다 크면 전화로 상담해 주세요.", "err"); $("cw").focus(); return; }
     }
 
@@ -2497,18 +2497,51 @@
     var el = document.querySelector('input[name="size"]:checked');
     return el ? el.value : "";
   })();
+  var liveNoteTimer = 0;
   function hideCustomNote() {
+    clearTimeout(liveNoteTimer); liveNoteTimer = 0;
     var el = document.getElementById("custom-note");
     if (el) { el.hidden = true; el.textContent = ""; }
   }
-  function showCustomNote(g, w, d) {
+  /* 2026-12-22 #3662: 최소 규격 판정은 축별 기준 — 가로(W) 최소 m.w · 세로(D) 최소 m.d.
+     어느 축이 짧아서 어떻게 조정됐는지 그대로 알려 준다(예: 1,800×1,500 → 세로가 1,500mm로
+     짧아 1,800×1,800). origW·origD 는 사용자가 넣은 값, w·d 는 조정 후 값. */
+  function showCustomNote(g, origW, origD, w, d) {
     var el = document.getElementById("custom-note");
     if (!el) return;
     var m = MIN[g];
-    el.textContent = PS.GRADES[GRADE_KEY[g]].name + " 최소 규격 " +
-      m.w.toLocaleString("ko-KR") + " × " + m.d.toLocaleString("ko-KR") + "mm보다 작아 " +
-      w.toLocaleString("ko-KR") + " × " + d.toLocaleString("ko-KR") + "mm로 조정했습니다.";
+    var name = PS.GRADES[GRADE_KEY[g]].name;
+    var num = function (v) { return Number(v).toLocaleString("ko-KR"); };
+    var bw = origW && origW < m.w, bd = origD && origD < m.d;
+    var why;
+    if (bw && bd) {
+      why = "가로 " + num(origW) + "mm·세로 " + num(origD) + "mm가 " + name +
+        " 최소 규격(가로 " + num(m.w) + " · 세로 " + num(m.d) + "mm)보다 짧아 ";
+    } else if (bw) {
+      why = "가로 " + num(origW) + "mm가 " + name + " 최소 가로 " + num(m.w) + "mm보다 짧아 ";
+    } else if (bd) {
+      why = "세로 " + num(origD) + "mm가 " + name + " 최소 세로 " + num(m.d) + "mm보다 짧아 ";
+    } else {
+      why = name + " 최소 규격 " + num(m.w) + " × " + num(m.d) + "mm에 맞춰 ";
+    }
+    el.textContent = why + num(w) + " × " + num(d) + "mm로 조정했습니다.";
     el.hidden = false;
+  }
+  /* 타이핑이 멈추면 최소 미만 입력도 바로 한 줄로 알려 준다 — blur 전에도 왜 커지는지 보이게 (#3662) */
+  function paintLiveMinNote() {
+    liveNoteTimer = 0;
+    if (checked("size") !== "custom") return;
+    var g = gradeKey();
+    if (!g) return;
+    var m = MIN[g];
+    var wv = Number(String(cw && cw.value || "").replace(/[^0-9]/g, "")) || 0;
+    var dv = Number(String(cd && cd.value || "").replace(/[^0-9]/g, "")) || 0;
+    if ((wv && wv < m.w) || (dv && dv < m.d)) {
+      var dim = dims();
+      showCustomNote(g, wv || m.w, dv || m.d, dim.w, dim.d);
+    } else {
+      hideCustomNote();
+    }
   }
   function fitCustomToMin(w, d, m) {
     var M = PS.MAX_DIM || 4000;
@@ -2603,9 +2636,10 @@
         MIN[g].w.toLocaleString("ko-KR") + " × " + MIN[g].d.toLocaleString("ko-KR") +
         " · " + won(minPrice) + "부터";
       var sh = document.getElementById("bp-sizehint");
-      if (sh) sh.innerHTML = "<b>" + PS.GRADES[GRADE_KEY[g]].name + "</b> 최소 규격은 <b>" +
-        MIN[g].w.toLocaleString("ko-KR") + " × " + MIN[g].d.toLocaleString("ko-KR") +
-        "</b>입니다. 그 아래로는 고를 수 없고, 가로·세로 <b>10cm</b>마다 금액이 정확히 달라집니다.";
+      if (sh) sh.innerHTML = "<b>" + PS.GRADES[GRADE_KEY[g]].name + "</b> 최소 규격은 <b>가로 " +
+        MIN[g].w.toLocaleString("ko-KR") + " × 세로 " + MIN[g].d.toLocaleString("ko-KR") +
+        "</b>입니다. 가로가 " + MIN[g].w.toLocaleString("ko-KR") + "mm보다 짧거나 세로가 " +
+        MIN[g].d.toLocaleString("ko-KR") + "mm보다 짧으면 그 축을 최소 규격에 맞춰 조정하고, 가로·세로 <b>10cm</b>마다 금액이 정확히 달라집니다.";
     }
     minEl.textContent = minText;
     if (footMinEl) footMinEl.textContent = minText;
@@ -2754,7 +2788,7 @@
         if (fit.changed) {
           cw.value = String(fit.w);
           cd.value = String(fit.d);
-          showCustomNote(g, fit.w, fit.d);
+          showCustomNote(g, Number(wRaw), Number(dRaw), fit.w, fit.d);
         } else {
           hideCustomNote();
         }
@@ -2765,17 +2799,24 @@
       var snapInput = function () {
         var wv = String(cw.value || "").replace(/[^0-9]/g, "");
         var dv = String(cd.value || "").replace(/[^0-9]/g, "");
-        var low = (!!wv && Number(wv) < m.w) || (!!dv && Number(dv) < m.d);
+        var ow = Number(wv) || 0, od = Number(dv) || 0;
+        var low = (!!wv && ow < m.w) || (!!dv && od < m.d);
         var before = cw.value + "|" + cd.value;
         if (wv) cw.value = String(snap(wv, m.w));
         if (dv) cd.value = String(snap(dv, m.d));
         var changed = (cw.value + "|" + cd.value) !== before;
-        if (low && g) showCustomNote(g, Number(cw.value) || m.w, Number(cd.value) || m.d);
+        if (low && g) showCustomNote(g, ow, od, Number(cw.value) || m.w, Number(cd.value) || m.d);
         else if (changed) hideCustomNote();
         if (changed) render();
       };
       cw.setAttribute("placeholder", String(m.w));
       cd.setAttribute("placeholder", String(m.d));
+      /* 입력 전에 가로·세로 각각의 최소 규격을 보여 준다(등급을 바꾸면 함께 바뀜) — #3662 */
+      var wlb = document.getElementById("cw-lb"), dlb = document.getElementById("cd-lb");
+      if (wlb) wlb.textContent = "가로 (mm) · 최소 " + m.w.toLocaleString("ko-KR");
+      if (dlb) dlb.textContent = "세로 (mm) · 최소 " + m.d.toLocaleString("ko-KR");
+      cw.setAttribute("aria-label", "맞춤 규격 가로(mm) · 최소 " + m.w.toLocaleString("ko-KR"));
+      cd.setAttribute("aria-label", "맞춤 규격 세로(mm) · 최소 " + m.d.toLocaleString("ko-KR"));
       cw.onblur = snapInput;
       cd.onblur = snapInput;
       cw.onchange = snapInput;
@@ -2858,7 +2899,7 @@
           var fit = fitCustomToMin(p.w, p.d, m);
           if (cw) cw.value = String(fit.w);
           if (cd) cd.value = String(fit.d);
-          if (g && fit.changed) showCustomNote(g, fit.w, fit.d);
+          if (g && fit.changed) showCustomNote(g, p.w, p.d, fit.w, fit.d);
           else hideCustomNote();
         } else if (prev !== "custom") {
           hideCustomNote();
@@ -2878,7 +2919,13 @@
       render();
     });
     form.addEventListener("input", function (e) {
-      if (e.target === cw || e.target === cd) { hideCustomNote(); render(); return; }
+      if (e.target === cw || e.target === cd) {
+        hideCustomNote();
+        clearTimeout(liveNoteTimer);
+        liveNoteTimer = setTimeout(paintLiveMinNote, 350);
+        render();
+        return;
+      }
       var id = e.target && e.target.id;
       if (id === "name" || id === "phone" || id === "area") { paintSummary(); paintQbarCta(); }
     });
