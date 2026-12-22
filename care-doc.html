@@ -21,9 +21,29 @@
     font-family:"Pretendard",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;
     font-size:13.4px;line-height:1.85;letter-spacing:-.012em;
     word-break:keep-all;overflow-wrap:break-word;-webkit-font-smoothing:antialiased;
-    padding:74px 12px 44px;
+    padding:88px 12px 44px;
   }
   img{display:block;max-width:100%}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:8px}
+  .bar :focus-visible{outline:2px solid #fff;outline-offset:2px}
+
+  /* 스킵 링크 — 키보드 사용자 첫 포커스 */
+  .skip{
+    position:fixed;left:12px;top:-64px;z-index:300;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;
+    border-radius:12px;background:var(--ink);color:#F9F5EC;font-size:13.5px;font-weight:800;letter-spacing:-.01em;text-decoration:none;
+    box-shadow:0 8px 24px rgba(20,23,26,.25);
+  }
+  .skip:focus{top:calc(12px + env(safe-area-inset-top))}
+  main{scroll-margin-top:88px}
+
+  /* 토스트 — 복사·저장 안내 (스크린 전용) */
+  .toast{
+    position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));z-index:60;transform:translate(-50%,8px);
+    max-width:calc(100vw - 24px);padding:10px 16px;border-radius:999px;background:var(--ink);color:#fff;
+    font-size:12.5px;font-weight:700;line-height:1.4;box-shadow:0 8px 24px rgba(20,23,26,.22);
+    opacity:0;pointer-events:none;transition:opacity .16s,transform .16s;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
 
   /* ---------- 툴바 (화면 전용) ---------- */
   .bar{
@@ -34,19 +54,19 @@
     max-width:1040px;margin:0 auto;padding:9px 14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;
   }
   .bar a.back{
-    height:36px;padding:0 12px;border-radius:10px;background:rgba(255,255,255,.12);
+    height:44px;padding:0 12px;border-radius:10px;background:rgba(255,255,255,.12);
     display:inline-flex;align-items:center;font-size:12.5px;font-weight:800;color:#fff;white-space:nowrap;
   }
   .bar .who{flex:1 1 auto;min-width:0;font-size:12.5px;font-weight:700;color:#C9D1D4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .bar .who b{color:#fff;font-weight:800}
   .tabs{display:flex;gap:4px;background:rgba(255,255,255,.1);border-radius:10px;padding:3px}
   .tabs a{
-    height:30px;padding:0 11px;border-radius:8px;display:inline-flex;align-items:center;
+    height:44px;min-width:44px;justify-content:center;padding:0 11px;border-radius:8px;display:inline-flex;align-items:center;
     font-size:12px;font-weight:800;color:#B9C2C6;white-space:nowrap;
   }
   .tabs a.on{background:#fff;color:var(--ink)}
   .bbtn{
-    height:36px;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);
+    height:44px;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);
     color:#fff;font-size:12.5px;font-weight:800;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;
   }
   .bbtn.pri{background:#fff;border-color:#fff;color:var(--ink)}
@@ -100,7 +120,7 @@
   .sh{display:flex;align-items:baseline;gap:9px;border-top:1px solid var(--ink);padding-top:8px}
   .sh .n{font-size:10.6px;font-weight:800;letter-spacing:.08em;color:var(--accent)}
   .sh h2{margin:0;font-family:var(--serif);font-size:15.6px;font-weight:700;letter-spacing:-.03em;color:var(--ink)}
-  .sh .en{margin-left:auto;font-size:8px;font-weight:700;letter-spacing:.2em;color:#7A7266;text-transform:uppercase}
+  .sh .en{margin-left:auto;font-size:8px;font-weight:700;letter-spacing:.2em;color:#6B6459;text-transform:uppercase}
   .sub{margin:6px 0 0;font-size:12px;line-height:1.8;color:var(--body)}
   .sub b{color:var(--ink);font-weight:700}
 
@@ -156,6 +176,9 @@
   .plate .ph span{font-size:7.6px;letter-spacing:.1em;color:#746C61}
   .plate .frame{display:flex;align-items:center;justify-content:center;background:var(--paper);border-top:1px solid var(--line2)}
   .plate .frame svg{width:100%;height:auto;display:block;max-width:100%}
+  /* 도면 SVG 라벨 대비 상향 — 생성 마크업의 fill 표시 속성을 CSS로 덮어쓴다(스크립트 무변경) */
+  .plate svg text[fill="#A98753"]{fill:#7A5A2C}
+  .plate svg text[fill="#7E8F8D"]{fill:#4F6462}
   .plate .cap{margin:5px 0 0;font-size:9.3px;line-height:1.6;color:var(--muted)}
   .plate .cap b{color:var(--ink2);font-weight:700}
 
@@ -163,7 +186,7 @@
   .linkbox .lb{border:1px solid var(--line2);background:var(--cream);padding:9px 11px}
   .linkbox .lb .k{font-size:8.4px;font-weight:800;letter-spacing:.16em;color:var(--accent2)}
   .linkbox .lb b{display:block;margin-top:3px;font-size:11.6px;font-weight:700;color:var(--ink)}
-  .linkbox .lb .u{display:inline-flex;align-items:center;gap:4px;margin-top:5px;padding:6px 12px;border-radius:999px;background:#1F7A69;color:#fff;font-size:9.4px;font-weight:800;letter-spacing:.01em;line-height:1.4;text-decoration:none;white-space:nowrap}
+  .linkbox .lb .u{display:inline-flex;align-items:center;gap:4px;min-height:44px;margin-top:5px;padding:6px 14px;border-radius:999px;background:#1F7A69;color:#fff;font-size:9.4px;font-weight:800;letter-spacing:.01em;line-height:1.4;text-decoration:none;white-space:nowrap}
   .linkbox .lb .u::after{content:"↗";font-size:9px;font-weight:700}
   .linkbox .lb .u:active{opacity:.85}
   .linkbox .lb .dom{display:block;margin-top:4px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:7.6px;letter-spacing:.02em;color:#6E665C;word-break:break-all}
@@ -249,12 +272,13 @@
   .grow{flex:1;min-height:0}
 
   .gate{max-width:420px;margin:30px auto;background:#fff;border:1px solid #D9D2C4;border-radius:18px;padding:26px 22px;text-align:center}
-  .gate h2{margin:8px 0 0;font-size:19px;color:#14171A}
+  .gate h1{margin:8px 0 0;font-size:19px;color:#14171A}
   .gate p{margin:8px 0 0;font-size:13px;color:#4F585F;line-height:1.7}
-  .gate a{display:inline-block;margin-top:14px;font-size:13px;font-weight:800;color:#6B2224;text-decoration:none}
+  .gate a{display:inline-flex;align-items:center;min-height:44px;margin-top:12px;padding:0 12px;border-radius:10px;font-size:13px;font-weight:800;color:#6B2224;text-decoration:none}
 
   @media screen and (max-width:860px){
     body{padding:120px 8px 28px}
+    main{scroll-margin-top:120px}
     .bar a.back,.bar .bbtn{height:44px;padding:0 14px;font-size:13px}
     .tabs a{height:44px;padding:0 13px}
     .linkbox .lb .u{min-height:44px;padding:10px 16px;font-size:11.5px}
@@ -290,12 +314,13 @@
   /* 640~860px(태블릿)에서는 툴바가 한 줄이라 여백을 96px로 되돌린다 */
   @media screen and (min-width:640px) and (max-width:860px){
     body{padding-top:96px}
+    main{scroll-margin-top:96px}
   }
 
   @page{size:A4;margin:0}
   @media print{
-    body{background:#fff;padding:0}
-    .bar{display:none}
+    body{background:#fff;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .bar,.skip,.toast{display:none}
     .pages{padding:0;gap:0}
     .page{box-shadow:none;page-break-after:always;break-after:page}
     .page:last-child{page-break-after:auto;break-after:auto}
@@ -303,21 +328,22 @@
 </style>
 </head>
 <body>
+<a class="skip" href="#main">본문으로 바로 가기</a>
 
-<div class="bar">
+<header class="bar">
   <div class="bar-in">
     <a class="back" href="care-admin.html" id="back">← 고객 케어</a>
     <div class="who" id="who">고객 케어 문서</div>
-    <div class="tabs" id="tabs">
+    <nav class="tabs" id="tabs" aria-label="케어 문서 단계">
       <a href="#" data-st="1">01</a><a href="#" data-st="2">02</a><a href="#" data-st="3">03</a>
-    </div>
+    </nav>
     <button type="button" class="bbtn" id="btn-copy" hidden>멘트 복사</button>
     <button type="button" class="bbtn" id="btn-png" hidden>이미지 저장</button>
     <button type="button" class="bbtn pri" id="btn-pdf" hidden>PDF 저장</button>
   </div>
-</div>
+</header>
 
-<div id="app"><div class="pages"><div class="gate"><p>불러오는 중…</p></div></div></div>
+<main id="main"><div id="app"><div class="pages"><div class="gate"><p>불러오는 중…</p></div></div></div></main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="assets/care/html2canvas.min.js"></script>
@@ -790,7 +816,7 @@
       return '<li class="' + cls + '"><b>' + s[0] + '</b><span>' + s[1] + '</span></li>';
     }).join("");
     return '<div class="head">'
-      + '<img class="logo" src="assets/logo-horizontal.png" alt="베오방음 BEO SOUNDPROOF">'
+      + '<img class="logo" src="assets/logo-horizontal.png" alt="베오방음 BEO SOUNDPROOF" width="1280" height="322" decoding="async">'
       + '<div class="head-r"><div class="no">BEO CARE ' + code + '</div><div class="nm">' + esc(name) + '</div></div>'
       + '</div><div class="head-rule"></div>'
       + '<ul class="steps" style="list-style:none;padding:0;margin-top:9px">' + steps + '</ul>';
@@ -1266,7 +1292,7 @@
   }
   function gate(msg){
     actions(false);
-    app.innerHTML = '<div class="pages"><div class="gate"><h2>문서를 열 수 없습니다</h2>'
+    app.innerHTML = '<div class="pages"><div class="gate"><h1>문서를 열 수 없습니다</h1>'
       + '<p>' + esc(msg || "관리자 키가 필요합니다. admin.html에서 로그인한 뒤 다시 열어 주세요.") + '</p>'
       + '<a href="care-admin.html">고객 케어 센터로 →</a></div></div>';
   }
