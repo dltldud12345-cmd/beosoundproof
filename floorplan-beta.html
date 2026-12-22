@@ -85,7 +85,7 @@
   .inp input{border:0;background:none;min-width:0;flex:1;width:100%;padding:9px 10px;font:inherit;font-size:15px;font-weight:800;
     color:var(--ink);font-variant-numeric:tabular-nums;-webkit-appearance:none;appearance:none;border-radius:10px}
   .inp input:focus{outline:none}
-  .inp input::placeholder{font-weight:600;color:#B3AA9F}
+  .inp input::placeholder{font-weight:600;color:#6E675B}
   .inp em{font-style:normal;font-size:10.5px;font-weight:700;color:var(--muted);padding-right:10px}
 
   .chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -399,23 +399,27 @@
   .bp-links a .ar{font-size:14px;font-weight:900;color:var(--muted);flex:0 0 auto}
   .bp-links a .num{display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;border-radius:50%;background:var(--ink);color:#fff;font-size:10px;font-weight:900;flex:0 0 auto}
 
-  /* ── 모바일·태블릿 터치 타깃 44px (2026-12-22 QA) ───────────────────── */
-  @media (max-width:900px){
-    .beta-bar .bb-brand{min-height:44px}
-    .beta-bar .bb-nav a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:8px 11px}
-    .chip span{min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center}
-    .preset{min-height:44px;padding:8px 12px}
-    .qc{min-height:44px;display:inline-flex;align-items:center}
-    .swapbtn{min-height:44px}
-    .dimstep{min-height:44px}
-    .chipset button{min-height:44px}
-    .rng{height:44px}
-    .adv summary{min-height:44px;display:flex;align-items:center}
-    .bp-links a{min-height:44px}
-    .inp input{min-height:44px}
-    .tbtn{min-height:44px}
-    #sGo{min-height:44px;padding:0 14px}
-  }
+  /* ── 접근성 10점 마감 (2026-12-23) — 대비 4.5:1 · 터치 타깃 44px (전 해상도) ── */
+  .beta-bar .bb-note{color:#B5B0A7}
+  .chip span i,.chip.big span i,.modechips .chip span i{opacity:1;color:#49535A}
+  .chip input:checked + span i{color:#D6DBDE}
+  .drag-hint .ar{opacity:1}
+  .inp input::placeholder{color:#6E675B}
+  .beta-bar .bb-brand{display:inline-flex;align-items:center;min-height:44px}
+  .beta-bar .bb-nav a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:8px 11px}
+  .chip span{min-height:44px;display:flex;flex-direction:column;justify-content:center}
+  .preset{min-height:44px;padding:8px 12px}
+  .qc{min-height:44px;display:inline-flex;align-items:center}
+  .swapbtn{min-height:44px;display:flex;align-items:center;justify-content:center}
+  .dimstep{min-height:44px}
+  .chipset button{min-height:44px}
+  .rng{height:44px}
+  .adv summary{min-height:44px;display:flex;align-items:center}
+  .bp-links a{min-height:44px}
+  .inp input{min-height:44px}
+  .tbtn{min-height:44px}
+  #sGo{min-height:44px;padding:0 14px}
+  .fp-legal a,.biz-strip a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 4px}
 </style>
 <script src="assets/ps-pricing.js?v=20261215a"></script>
 </head>
@@ -1188,7 +1192,7 @@
     svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
 
     var NIN = NINMAP[wall], TAN = TANMAP[wall];
-    var ink = '#14171A', ink2 = '#4F585F', muted = '#8C9196', paper = '#FCFAF6';
+    var ink = '#14171A', ink2 = '#4F585F', muted = '#636B72', paper = '#FCFAF6';
     var okC = '#1F7A47', warnC = '#A86413', badC = '#B4462F';
 
     var E = [];
@@ -1212,7 +1216,7 @@
       add('<line x1="'+c4[0]+'" y1="'+c4[1]+'" x2="'+c3[0]+'" y2="'+c3[1]+'" stroke="#A08A5C" stroke-width="'+F(1)+'" stroke-dasharray="'+F(5)+' '+F(4)+'"/>');
       var cl = P(Math.max(50, m.wallLen*0.06), -(WT + depth*0.72));
       var crot = (wall==='left'||wall==='right') ? ' transform="rotate(-90 '+cl[0]+' '+cl[1]+')"' : '';
-      add('<text x="'+cl[0]+'" y="'+cl[1]+'" font-size="'+FC(9.5)+'" font-weight="700" fill="#9C8657" text-anchor="start" dominant-baseline="central"'+crot+
+      add('<text x="'+cl[0]+'" y="'+cl[1]+'" font-size="'+FC(9.5)+'" font-weight="700" fill="#6E5A32" text-anchor="start" dominant-baseline="central"'+crot+
           ' paint-order="stroke" stroke="'+paper+'" stroke-width="'+F(3)+'">복도 여유 '+fmt(state.cor)+'</text>');
     }
 
@@ -1338,11 +1342,18 @@
     var bArcLab = bOut
       ? P((ba0+ba1)/2, gap + tw + m.bdw*0.62)          // 바깥 열림: 문 안쪽(부스 안) 빈 곳에 표기
       : [bh[0] + bTag*m.bdw, bh[1] + bTagn*m.bdw];      // 안쪽 열림: 회전 부채꼴 안
-    lbl(bArcLab[0], bArcLab[1], compact ? ('R' + fmt(m.bdw) + (bOut ? ' · 복도로' : ' · 안쪽'))
+    /* 작은 부스·전체화면에서 회전 라벨이 가운데 라벨 묶음(외경·내경·등급)과 겹치면 그 아래로 내리고,
+       부스 안쪽에 자리가 없으면 생략한다 */
+    if(bArcLab[1] >= cy - F(25) && bArcLab[1] <= cy + F(35)){
+      var arcCandY = cy + F(47);
+      bArcLab = (arcCandY <= y1 - tw - F(12)) ? [bArcLab[0], arcCandY] : null;
+    }
+    if(bArcLab) lbl(bArcLab[0], bArcLab[1], compact ? ('R' + fmt(m.bdw) + (bOut ? ' · 복도로' : ' · 안쪽'))
         : ('부스 문 R' + fmt(m.bdw) + (bOut ? ' · 복도로 90°' : ' · 안쪽 90°')), compact ? 9 : 9.5, badC, 800);
 
-    /* ---- 손터치 드래그 영역 — 맨 위에 깔아 어디를 눌러도 잡히게 */
-    var dPadO = 80, dPadI = 52;
+    /* ---- 손터치 드래그 영역 — 맨 위에 깔아 어디를 눌러도 잡히게 (터치 화면에서 세로 44px 이상 확보) ---- */
+    var padExtra = Math.max(0, 44.5 / s - (WT + gap + 80 + 52));
+    var dPadO = 80 + padExtra * 0.6, dPadI = 52 + padExtra * 0.4;
     var h00 = P(oa0-dPadO, -WT-dPadO), h01 = P(oa1+dPadO, -WT-dPadO), h02 = P(oa1+dPadO, gap+dPadI), h03 = P(oa0-dPadO, gap+dPadI);
     add('<path data-drag="door" role="button" tabindex="0" aria-label="방 문 위치 손으로 옮기기" d="M '+h00[0]+' '+h00[1]+' L '+h01[0]+' '+h01[1]+' L '+h02[0]+' '+h02[1]+' L '+h03[0]+' '+h03[1]+' Z" fill="transparent" pointer-events="all" style="touch-action:none"/>');
     var gL = P(oa0-dPadO*0.52, -WT/2), gR = P(oa1+dPadO*0.52, -WT/2);
@@ -1372,7 +1383,7 @@
     H += '</g>';
 
     svg._fpGeo = { s:s, L:L, T:T, pxW:pxW, pxH:pxH, wall:wall, W:W, D:D, wallLen:m.wallLen };
-    svg.innerHTML = BG + H + E.join('');
+    svg.innerHTML = BG + E.join('') + H;
     svg.setAttribute('aria-label', '방 ' + fmt(W) + '×' + fmt(D) + ' · ' + m.g.name + ' ' + fmt(bw) + '×' + fmt(bd) + ' 배치도');
   }
 
@@ -1827,6 +1838,12 @@
   }
 
   /* ================================================================ 연습실 2D 평면 배치도 */
+  var _planMeasure = null;
+  function planTextW(txt, px){
+    if(!_planMeasure) _planMeasure = document.createElement('canvas').getContext('2d');
+    _planMeasure.font = '800 ' + px + 'px Pretendard,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif';
+    return _planMeasure.measureText(txt).width;
+  }
   function paintPlanStudio(m){
     var svg = $('#plan'), wrap = $('#planWrap');
     var W = m.W, D = m.D, gap = m.gap, mGap = m.mGap, bw = m.bw, bd = m.bd, aisle = m.aisle;
@@ -1834,8 +1851,18 @@
     var full = document.body.classList.contains('full');
     var pxW = Math.round(full ? Math.max(avail - 16, 300) : Math.max(avail - 10, 560));
     var FS = (avail < 520) ? 1.14 : 1;
+    var compact = pxW < 620;
     var L = 18, R = 18, T = 84, B = 18;
     var s = (pxW - L - R) / W;
+    /* 방 세로 치수 라벨(왼쪽)과 벽 두께가 잘리지 않도록 여백을 px 로 잡고 반복 수렴한다 */
+    for(var gi = 0; gi < 5; gi++){
+      var wtpx = WT * s;
+      L = Math.max(18, Math.ceil(wtpx) + 32);
+      R = Math.max(18, Math.ceil(wtpx) + 4);
+      B = Math.max(18, Math.ceil(wtpx) + 6);
+      T = Math.max(compact ? 56 : 84, Math.ceil(wtpx) + (compact ? 42 : 78));
+      s = (pxW - L - R) / W;
+    }
     var pxH = Math.round(T + D*s + B);
     if(full){
       var availH = (wrap.clientHeight || 0) - 18;
@@ -1845,7 +1872,6 @@
         pxH = Math.round(availH);
       }
     }
-    var compact = pxW < 520;
 
     function F(px){ return px / s; }
     function FC(px){ return (px * FS) / s; }
@@ -1856,7 +1882,7 @@
     svg.setAttribute('height', pxH);
     svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
 
-    var ink = '#14171A', ink2 = '#4F585F', muted = '#8C9196', paper = '#FCFAF6';
+    var ink = '#14171A', ink2 = '#4F585F', muted = '#636B72', paper = '#FCFAF6';
     var okC = '#1F7A47', warnC = '#A86413', badC = '#B4462F';
     var E = [], add = function(str){ E.push(str); };
 
@@ -1895,11 +1921,13 @@
 
     /* 벽 공기층 라벨 */
     if(gap > 0){
-      lbl(W/2, gap/2, '방 벽 공기층 ' + fmt(gap), 8.8, '#186B5B', 800);
-      lbl(gap/2, (gap + (D - aisle))/2, fmt(gap), 8.6, '#186B5B', 800, 'middle', -90);
-      lbl(W - gap/2, (gap + (D - aisle))/2, fmt(gap), 8.6, '#186B5B', 800, 'middle', 90);
+      lbl(W/2, gap/2, '방 벽 공기층 ' + fmt(gap), 8.8, '#0E5A4B', 800);
+      lbl(gap/2, (gap + (D - aisle))/2, fmt(gap), 8.6, '#0E5A4B', 800, 'middle', -90);
+      lbl(W - gap/2, (gap + (D - aisle))/2, fmt(gap), 8.6, '#0E5A4B', 800, 'middle', 90);
     }
-    lbl(W/2, D - aisle/2, '앞 통로 ' + fmt(aisle) + ' · 부스 문 90° 여유', 9.6, '#7A5C21', 800);
+    var aislePx = aisle * s;
+    var aisleLblY = aislePx >= 52 ? (D - aisle/2) : (D - Math.min(aisle*0.26, F(12)));
+    lbl(W/2, aisleLblY, '앞 통로 ' + fmt(aisle) + ' · 부스 문 90° 여유', 9.6, '#7A5C21', 800);
 
     /* 줄별 부스 */
     m.rows.forEach(function(rw, rIdx){
@@ -1907,7 +1935,9 @@
         var rgY1 = rw.y1, rgY0 = m.rows[0].y0;
         var rgX0 = Math.min(rw.x0, m.rows[0].x0), rgX1 = Math.max(rw.x0 + rw.rowW, m.rows[0].x0 + m.rows[0].rowW);
         add('<rect x="'+rgX0+'" y="'+rgY1+'" width="'+(rgX1-rgX0)+'" height="'+(rgY0-rgY1)+'" fill="rgba(201,164,90,.12)"/>');
-        lbl((rgX0+rgX1)/2, (rgY0+rgY1)/2, '열 사이 통로 ' + fmt(m.rowGap) + ' · 뒷줄 문 여닫이', 9.2, '#7A5C21', 800);
+        var rgPx = (rgY0 - rgY1) * s;
+        var rgLblY = rgPx >= 52 ? ((rgY0+rgY1)/2) : (rgY0 - Math.min(m.rowGap*0.26, F(12)));
+        lbl((rgX0+rgX1)/2, rgLblY, '열 사이 통로 ' + fmt(m.rowGap) + ' · 뒷줄 문 여닫이', 9.2, '#7A5C21', 800);
       }
       rw.booths.forEach(function(b){
         var x0 = b.x0, x1 = b.x1, y0 = b.y0, y1 = b.y1;
@@ -1931,12 +1961,18 @@
         add('<line x1="'+hx+'" y1="'+y1+'" x2="'+hx+'" y2="'+tipY+'" stroke="'+badC+'" stroke-width="'+F(2.4)+'" opacity=".9"/>');
         add('<circle cx="'+hx+'" cy="'+y1+'" r="'+F(2.4)+'" fill="'+badC+'" opacity=".9"/>');
 
-        /* 번호 · 규격 라벨 */
+        /* 번호 · 규격 라벨 — 부스 칸 폭(px)보다 넓으면 축약하거나 생략해 옆 칸과 겹치지 않게 */
         var cx = b.cx, cyMid = (y0+y1)/2;
+        var bwPx = (x1 - x0) * s;
+        var tTitle = fmt(bw) + ' × ' + fmt(bd);
+        if(planTextW(tTitle, 10.8*FS) > bwPx - 8) tTitle = fmt(bw) + '×' + fmt(bd);
+        var tInner = m.g.short + ' 내경 ' + fmt(m.innerW) + '×' + fmt(m.innerD);
+        if(planTextW(tInner, 8.2*FS) > bwPx - 8) tInner = '내경 ' + fmt(m.innerW) + '×' + fmt(m.innerD);
+        if(planTextW(tInner, 8.2*FS) > bwPx - 4) tInner = '';
         add('<circle cx="'+cx+'" cy="'+(cyMid - F(16))+'" r="'+F(10.5)+'" fill="'+ink+'"/>');
         add('<text x="'+cx+'" y="'+(cyMid - F(16))+'" font-size="'+FC(10.5)+'" font-weight="900" fill="#fff" text-anchor="middle" dominant-baseline="central">'+b.idx+'</text>');
-        lbl(cx, cyMid + F(4), fmt(bw) + ' × ' + fmt(bd), 10.8, ink, 800);
-        lbl(cx, cyMid + F(17), m.g.short + ' 내경 ' + fmt(m.innerW) + '×' + fmt(m.innerD), 8.2, ink2, 700);
+        lbl(cx, cyMid + F(4), tTitle, 10.8, ink, 800);
+        if(tInner) lbl(cx, cyMid + F(17), tInner, 8.2, ink2, 700);
         if(b.bdw >= 500) lbl((b.ba0+b.ba1)/2, y1 + (inSwing ? -F(10) : F(13)), 'R' + fmt(b.bdw) + (b.inter ? ' 간섭!' : ''), 8.4, b.inter ? badC : '#8A4A16', 800);
       });
 
@@ -1952,7 +1988,7 @@
           add('<rect x="'+(sx-mw/2)+'" y="'+(gy1-md/2)+'" width="'+mw+'" height="'+md+'" fill="#C9A45A" stroke="#7A5C21" stroke-width="'+F(0.6)+'"/>');
         });
         var gcx = (gx0+gx1)/2, gcy = (gy0+gy1)/2 - F(16);
-        lbl(gcx, gcy, '중간 ' + fmt(mGap), 8.4, '#186B5B', 800, 'middle', -90);
+        lbl(gcx, gcy, '중간 ' + fmt(mGap), 8.4, '#0E5A4B', 800, 'middle', -90);
       }
     });
 
@@ -2018,7 +2054,7 @@
     var detailH = compact ? 176 : 142;
     var pxH = topPad + rows.length * rowBlock + detailH + 10;
 
-    var ink = '#14171A', ink2 = '#4F585F', muted = '#8C9196', paper = '#FCFAF6';
+    var ink = '#14171A', ink2 = '#4F585F', muted = '#636B72', paper = '#FCFAF6';
     var E = [], add = function(s){ E.push(s); };
     var T = function(x, y, txt, size, fill, weight, anchor, op){
       return '<text x="'+(Math.round(x*10)/10)+'" y="'+(Math.round(y*10)/10)+'" font-size="'+fpx(size)+'" font-weight="'+(weight||800)+'" fill="'+fill+'" text-anchor="'+(anchor||'middle')+'" dominant-baseline="central"'+(op?' opacity="'+op+'"':'')+'>'+txt+'</text>';
@@ -2121,8 +2157,8 @@
     add(T(zx0 + zSeg/2, zy0 + zH/2, '1번 부스', compact ? 8.5 : 9.5, ink2, 800));
     add(T(zx0 + zSeg + zGap + zSeg/2, zy0 + zH/2, '2번 부스', compact ? 8.5 : 9.5, ink2, 800));
     add('<rect x="'+(zx0+zSeg)+'" y="'+zy0+'" width="'+zGap+'" height="'+zH+'" fill="rgba(46,156,134,.20)" stroke="#186B5B" stroke-width="1" stroke-dasharray="3 3"/>');
-    add(T(zx0 + zSeg + zGap/2, zy0 + zH/2 - (compact ? 7.6 : 6.5), '중간 공기층', compact ? 7 : 8.4, '#186B5B', 800));
-    add(T(zx0 + zSeg + zGap/2, zy0 + zH/2 + (compact ? 7.6 : 6.5), fmt(m.mGap) + 'mm', compact ? 8 : 9.2, '#186B5B', 900));
+    add(T(zx0 + zSeg + zGap/2, zy0 + zH/2 - (compact ? 7.6 : 6.5), '중간 공기층', compact ? 7 : 8.4, '#0E5A4B', 800));
+    add(T(zx0 + zSeg + zGap/2, zy0 + zH/2 + (compact ? 7.6 : 6.5), fmt(m.mGap) + 'mm', compact ? 8 : 9.2, '#0E5A4B', 900));
     var alpBar = compact ? 8 : 10;
     add('<rect x="'+(zx0+zSeg)+'" y="'+(zy0+zH-alpBar)+'" width="'+zGap+'" height="'+alpBar+'" fill="url(#alpP)" stroke="#3E6E86" stroke-width="1"/>');
     var zmW = compact ? 11 : 14, zmH = zH*0.42;
@@ -2727,7 +2763,7 @@
   setTimeout(render, 300);
 })();
 </script>
-<footer class="biz-strip" style="margin:24px 0 0;padding:16px 18px calc(16px + env(safe-area-inset-bottom,0px));border-top:1px solid #E5DFD4;background:#FCFAF6;color:#7B8389;font-family:inherit;font-size:11px;line-height:1.65;font-weight:600;letter-spacing:-.01em;text-align:center;word-break:keep-all">
+<footer class="biz-strip" style="margin:24px 0 0;padding:16px 18px calc(16px + env(safe-area-inset-bottom,0px));border-top:1px solid #E5DFD4;background:#FCFAF6;color:#5F676D;font-family:inherit;font-size:11px;line-height:1.65;font-weight:600;letter-spacing:-.01em;text-align:center;word-break:keep-all">
   <p style="margin:0"><b style="color:#2E353B">베오방음</b> (BEO SOUNDPROOF) · 대표 이시영 · 사업자등록번호 412-29-01799 · 통신판매업 신고번호 제2026-경기김포-7317호</p>
   <p style="margin:2px 0 0">주소 경기 김포시 김포한강10로133번길 127, 530-AC06호 (구래동) · 전화 <a href="tel:01030015906" style="color:inherit">010-3001-5906</a> · 이메일 <a href="mailto:danielee96@naver.com" style="color:inherit">danielee96@naver.com</a></p>
   <p style="margin:6px 0 0"><a href="terms.html" style="color:inherit;text-decoration:underline;text-underline-offset:2px">이용약관</a> · <a href="privacy.html" style="color:inherit;text-decoration:underline;text-underline-offset:2px">개인정보처리방침</a></p>
