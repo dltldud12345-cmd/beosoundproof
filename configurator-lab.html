@@ -11,18 +11,107 @@
 <link rel="stylesheet" href="assets/configurator.css?v=20261213d">
 <link rel="stylesheet" href="assets/atelier-config.css?v=20261210m">
 <link rel="stylesheet" href="assets/configurator-lab.css?v=20261204lab4">
+<style id="lab10-polish">
+/* =========================================================
+   2026-12-23 — configurator-lab 10점 마감 보정 (이 파일 안에서만)
+   · WCAG AA 대비 · 터치 44px · 스킵 링크 · 포커스 링
+   · 모바일에서 구 랩 CSS 와 최신 configurator.css 가 충돌해
+     .lab-hud / .stage-foot 이 세로로 늘어나던 겹침 정리
+   ========================================================= */
+
+/* 스킵 링크 — 첫 Tab 에서만 보입니다 */
+.skip{
+  position:absolute;left:12px;top:8px;z-index:300;display:inline-flex;align-items:center;
+  min-height:44px;padding:0 16px;border-radius:2px;background:#101315;color:#fff;
+  font-size:13px;font-weight:700;letter-spacing:-.01em;
+  transform:translateY(-200%);pointer-events:none;
+}
+.skip:focus,.skip:focus-visible{transform:none;pointer-events:auto;outline:2px solid var(--accent);outline-offset:3px}
+
+/* 포커스 표시 — 밝은 면은 진한 청록 2px, 어두운 3D 위는 밝은 링 + 어두운 후광 */
+:focus-visible{outline:2px solid var(--accent-dark);outline-offset:2px}
+.stage :focus-visible{outline:2px solid #F7F4ED;outline-offset:2px;box-shadow:0 0 0 5px rgba(16,19,21,.72)}
+
+/* WCAG AA 4.5:1 — 배지·보조 라벨·푸터 */
+.lab-badge.ok{background:#6F5A1F}
+.lab-badge.roomy{background:#1B6D5F}
+.lab-rot-tag{color:#5F5A52}
+.lab-hud i{color:rgba(246,241,231,.86)}
+.stage-foot .hint{color:rgba(244,241,234,.72)}
+.biz-strip{color:#5B6663 !important}
+.biz-strip a{display:inline-block;padding:14px 4px}
+
+/* 터치 타깃 44px — 전 뷰포트 공통 */
+.brand{min-height:44px}
+.top-link,.top-tel{height:44px;min-height:44px}
+.fs-btn{min-height:44px}
+.views button{min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center}
+.stage-foot .mini{min-height:44px;display:inline-flex;align-items:center;padding:0 11px;font-size:11.5px}
+.stage-foot .mini[aria-pressed="false"]{opacity:1;color:rgba(248,246,241,.95);background:rgba(16,19,21,.72);border-color:rgba(255,255,255,.22)}
+.stage-foot .mini[aria-pressed="true"]{background:#F7F4ED;color:#101315;border-color:#F7F4ED}
+.lab-place .lp-b{min-width:44px;min-height:44px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center}
+input[type="range"]{height:44px}
+.seg button{min-height:44px}
+.lab-edit-btn{min-height:44px;display:inline-flex;align-items:center}
+.lab-move button{min-height:44px}
+.lab-rot button{width:44px;height:44px}
+.lab-reset{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+.lab-rec{min-height:44px}
+.preset{min-height:44px}
+.slot-btn{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+.btn{min-height:44px}
+.pf-link{min-height:44px}
+
+/* 규격 카드(.model) — 최신 configurator.css 에서 구 .model 규칙이 빠져 글자만 붙어 있던 것 복원 */
+.models{display:grid;gap:6px}
+.model{
+  display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-height:44px;padding:8px 10px;
+  border:1px solid var(--line);border-radius:8px;background:#fff;text-align:left;
+  font-size:12px;font-weight:700;color:var(--ink);transition:border-color .16s,background .16s;
+}
+.model b{font-size:12.5px;font-weight:800;letter-spacing:-.02em}
+.model small{font-size:10.5px;color:var(--muted);font-weight:600;font-variant-numeric:tabular-nums}
+.model .pill{margin-left:auto;font-size:9.5px;font-weight:800;padding:2px 6px;border-radius:4px;background:var(--cream);color:var(--ink-2);border:1px solid var(--hair)}
+.model:hover{border-color:#B9B1A2;background:#FBF7F0}
+.model[aria-pressed="true"]{border-color:var(--ink);background:var(--cream);box-shadow:inset 0 0 0 1px var(--ink)}
+
+/* 외경 슬라이더 3열(lb · range · 값) — 5열 템플릿에 밀려 26px 로 찌그러져 있던 것 */
+.sl-row{grid-template-columns:max-content minmax(0,1fr) auto}
+
+/* 스테이지 위 HUD·도구 줄 — 모바일에서 위·아래가 함께 잡혀 세로로 늘어나던 겹침 정리 */
+.lab-hud{pointer-events:none}
+/* 섹션 본문 좌우 여백 — main configurator 의 .sec-in 여백이 랩 섹션에는 없어 패널 가장자리에 붙어 있던 것 */
+.sec-b{padding:0 22px 16px}
+/* 모바일 접기 — configurator-lab.js 는 .closed 만 토글하고 높이 접기는 구현하지 않아 접힌 섹션도 그대로 보였습니다 */
+@media (max-width:900px){
+  .sec-b{padding:0 18px 16px}
+  .lab-sec .lab-inst,.lab-sec .lab-key,.lab-sec .lab-motion,.lab-sec .lab-fit,.lab-place-sec{margin-left:0;margin-right:0}
+  .sec.foldable.closed .sec-b{display:none}
+}
+@media (max-width:560px){ .top-tel{width:44px;height:44px;min-width:44px} }
+@media (max-width:900px){
+  .lab-hud{top:10px;bottom:auto;left:10px;right:auto}
+  .panel-body{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+}
+@media (max-width:767px){
+  .lab-hud{top:56px}
+  .stage-foot{top:8px;bottom:auto;left:10px;right:auto;justify-content:flex-start}
+}
+</style>
 </head>
 <body>
 
+<a class="skip" href="#panelBody">옵션 선택으로 바로 가기</a>
+
 <header class="topbar">
   <a class="brand" href="index.html" aria-label="베오방음 홈페이지">
-    <img src="assets/logo-horizontal.png" alt="베오방음 BEO SOUNDPROOF">
+    <img src="assets/logo-horizontal.png" alt="베오방음 BEO SOUNDPROOF" width="1280" height="322" decoding="async">
   </a>
   <span class="crumb">3D 악기·캐릭터 <b class="lab-chip">LAB</b></span>
   <div class="top-acts">
     <a class="top-link primary" href="quote.html" aria-label="신규 방음부스 견적 바로가기">신규 견적 <span aria-hidden="true">→</span></a>
     <a class="top-link" href="relocation.html" aria-label="방음부스 이전설치 신청 바로가기">이전설치 견적</a>
-    <a class="top-tel" href="tel:01030015906">
+    <a class="top-tel" href="tel:01030015906" aria-label="전화 상담 010-3001-5906">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg>
       <span class="tel-tx">010-3001-5906</span>
     </a>
@@ -31,11 +120,11 @@
 
 <main class="app">
   <section class="stage" id="stage" aria-label="방음부스 3D 미리보기">
-    <canvas id="scene"></canvas>
+    <canvas id="scene" role="img" aria-label="방음부스 3D 미리보기 — 드래그로 회전, 스크롤로 확대"></canvas>
   <div class="stage-vig" aria-hidden="true"></div>
     <canvas id="photoStage" hidden style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:2;pointer-events:none;transform:scale(1.07);transform-origin:center 52%;"></canvas>
-    <img id="photoOutStage" src="assets/exterior-clean.jpg?v=20261124b" alt="베오방음 실사 외부" hidden style="display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:2;pointer-events:none;">
-    <img id="photoOutWin" src="assets/exterior-win-800.png?v=20261124b" alt="" aria-hidden="true" hidden style="display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:2;pointer-events:none;">
+    <img id="photoOutStage" src="assets/exterior-clean.jpg?v=20261124b" alt="베오방음 실사 외부" width="1448" height="1086" loading="lazy" decoding="async" hidden style="display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:2;pointer-events:none;">
+    <img id="photoOutWin" src="assets/exterior-win-800.png?v=20261124b" alt="" aria-hidden="true" width="1448" height="1086" loading="lazy" decoding="async" hidden style="display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:2;pointer-events:none;">
     <p class="fs-hint" aria-hidden="true">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h11a5 5 0 0 1 0 10H9"/><path d="M8 4 4 8l4 4"/></svg>
       <span>가로로 돌리면 부스가 화면에 꽉 차게 보입니다</span>
@@ -105,7 +194,7 @@
     <div class="stage-load" id="stageLoad"><div style="text-align:center"><div class="ring"></div>3D 모델을 준비하고 있습니다</div></div>
 
     <div class="stage-fallback" id="stageFallback">
-      <img src="assets/interior-academy.jpg" alt="베오방음 방음부스 내부 시공 사례">
+      <img src="assets/interior-academy.jpg" alt="베오방음 방음부스 내부 시공 사례" width="1500" height="1125" loading="lazy" decoding="async">
       <p>이 브라우저에서는 3D 미리보기를 열 수 없습니다. 실제 시공 사진으로 확인하시고, 아래 사양으로 상담해 주세요.</p>
       <p style="margin-top:4px"><a class="btn btn-ink2" href="tel:01030015906" style="color:#EDE9E1;border-color:rgba(255,255,255,.3);background:transparent">전화 상담 010-3001-5906</a></p>
     </div>
@@ -125,7 +214,7 @@
       <p class="sub">악기와 사람을 배치해 규격이 맞는지 바로 확인합니다. 아래 규격·마감 옵션도 그대로 동작합니다.</p>
     </div>
 
-    <div class="panel-body" id="panelBody"></div>
+    <div class="panel-body" id="panelBody" tabindex="-1"></div>
 
     <div class="panel-foot">
       <div class="pf-row">
@@ -152,10 +241,10 @@
   </aside>
 </main>
 
-<div class="modal" id="specModal" role="dialog" aria-modal="true" aria-labelledby="specTitle">
+<div class="modal" id="specModal" role="dialog" aria-modal="true" aria-labelledby="specTitle" aria-describedby="specSub">
   <div class="modal-card">
     <h3 id="specTitle">선택하신 사양입니다</h3>
-    <p class="msub">지금 화면의 악기·키·모션과 부스 사양을 그대로 복사합니다. 검수용 페이지라 접수 기능은 연결하지 않았습니다.</p>
+    <p class="msub" id="specSub">지금 화면의 악기·키·모션과 부스 사양을 그대로 복사합니다. 검수용 페이지라 접수 기능은 연결하지 않았습니다.</p>
     <textarea id="specText" readonly aria-label="선택한 사양 텍스트"></textarea>
 
     <div class="modal-acts">
@@ -179,5 +268,47 @@
   <p style="margin:2px 0 0">주소 경기 김포시 김포한강10로133번길 127, 530-AC06호 (구래동) · 전화 <a href="tel:01030015906" style="color:inherit">010-3001-5906</a> · 이메일 <a href="mailto:danielee96@naver.com" style="color:inherit">danielee96@naver.com</a></p>
   <p style="margin:6px 0 0"><a href="terms.html" style="color:inherit;text-decoration:underline;text-underline-offset:2px">이용약관</a> · <a href="privacy.html" style="color:inherit;text-decoration:underline;text-underline-offset:2px">개인정보처리방침</a></p>
 </footer>
+<script>
+/* 접근성 보완(2026-12-23): 사양 모달이 열리면 배경을 inert 로 잠그고 포커스를 모달 안에 가둡니다.
+   3D·로직·접수 스크립트(assets/configurator-lab.js)는 그대로입니다. */
+(function () {
+  var m = document.getElementById('specModal');
+  if (!m) return;
+  var bg = [].filter.call(document.body.children, function (el) {
+    return el !== m && ['SCRIPT', 'STYLE', 'NOSCRIPT', 'LINK', 'TEMPLATE'].indexOf(el.tagName) < 0;
+  });
+  var last = null;
+  function items() {
+    return [].filter.call(m.querySelectorAll('a[href],button:not([disabled]),textarea,select,input,[tabindex]:not([tabindex="-1"])'), function (el) {
+      return el.offsetWidth > 0 && el.offsetHeight > 0;
+    });
+  }
+  function isOpen() { return m.classList.contains('on'); }
+  function onOpen() {
+    last = (document.activeElement && document.activeElement !== document.body) ? document.activeElement : document.getElementById('ctaMain');
+    var f = items();
+    (f[0] || m).focus();
+    bg.forEach(function (el) { el.inert = true; el.setAttribute('aria-hidden', 'true'); });
+  }
+  function onClose() {
+    bg.forEach(function (el) { el.inert = false; el.removeAttribute('aria-hidden'); });
+    if (last && last.focus) last.focus();
+    last = null;
+  }
+  new MutationObserver(function () {
+    if (isOpen()) { if (last === null) onOpen(); }
+    else if (last !== null) onClose();
+  }).observe(m, { attributes: true, attributeFilter: ['class'] });
+  m.addEventListener('keydown', function (e) {
+    if (e.key !== 'Tab' || !isOpen()) return;
+    var f = items();
+    if (!f.length) return;
+    var i = f.indexOf(document.activeElement);
+    if (e.shiftKey) {
+      if (i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+    } else if (i === -1 || i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+  });
+})();
+</script>
 </body>
 </html>
