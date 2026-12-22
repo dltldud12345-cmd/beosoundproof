@@ -13,11 +13,32 @@
 <meta property="og:description" content="음악이 있는 스튜디오 쇼룸에서 세 개의 방음부스에 걸어 들어가 보세요.">
 <meta property="og:locale" content="ko_KR">
 <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon-96.png?v=3">
-<link rel="preload" as="image" href="assets/logo-horizontal-white.png">
+<link rel="preload" as="image" href="assets/logo-horizontal-white.webp" type="image/webp">
 <link rel="modulepreload" href="assets/three.module.min.js">
 <link rel="stylesheet" href="assets/showroom-beta.css?v=20261209b">
+<style>
+  /* 2026-12-23 10점 마감 — showroom-beta.html 전용 보정(showroom-beta.css·JS 무접촉) */
+  :root{--paper-mute:rgba(244,240,231,.62);--ink-mute:rgba(243,237,225,.62)}
+  .skip{position:absolute;left:-9999px;top:0;z-index:70;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;background:var(--paper);color:#141110;font-size:13px;font-weight:800;letter-spacing:-.01em;border-radius:2px;text-decoration:none;white-space:nowrap}
+  .skip:focus{position:fixed;left:12px;top:12px}
+  .skip:focus-visible{outline:2px solid #141110;outline-offset:2px}
+  .bar .brand{min-height:44px}
+  .bar-nav a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px}
+  .card-arrow::before{inset:-11px}
+  .card .ghost{min-height:44px}
+  .boot-tx{color:rgba(22,32,46,.72)}
+  .hint{color:rgba(243,237,225,.72)}
+  .chip[aria-pressed="true"] .n{color:#7A5C1C}
+  .chip[aria-pressed="true"] .dm{color:rgba(20,17,16,.72)}
+  @media (max-width:900px){
+    .plate{min-height:44px;justify-content:center}
+    .chip,.chips>.custom-link{min-height:44px}
+  }
+</style>
 </head>
 <body>
+
+<a class="skip" href="#dock">부스 선택으로 바로 가기</a>
 
 <div class="world">
   <canvas id="stage" role="img" aria-label="베오방음 방음부스 세 대가 사선으로 놓인 하이엔드 뮤직 스튜디오 쇼룸. 부스를 선택하면 앞면이 열려 안쪽까지 한눈에 보입니다."></canvas>
@@ -25,7 +46,7 @@
 
   <header class="bar">
     <a class="brand" href="index.html" aria-label="베오방음 홈페이지">
-      <img src="assets/logo-horizontal-white.png" alt="베오방음 BEO SOUNDPROOF">
+      <picture><source srcset="assets/logo-horizontal-white.webp" type="image/webp"><img src="assets/logo-horizontal-white.png" alt="베오방음 BEO SOUNDPROOF" width="1280" height="322" decoding="async"></picture>
     </a>
     <span class="beta">Beta</span>
     <nav class="bar-nav" aria-label="바로가기">
@@ -71,7 +92,7 @@
     <span id="hintTx">부스를 누르면 안이 열립니다 · 드래그로 둘러보기</span>
   </div>
 
-  <div class="dock">
+  <div class="dock" id="dock" tabindex="-1">
     <div class="chips" id="chips" role="group" aria-label="부스 선택">
       <button type="button" class="chip" data-i="0" aria-pressed="false">
         <span class="n">01</span><span class="nm">슈퍼싱글</span><span class="dm">1,500 × 1,800</span><span class="bar-l"></span>
@@ -97,7 +118,7 @@
   </div>
 
   <div class="boot" id="boot">
-    <img class="boot-logo" src="assets/logo-horizontal.png" alt="베오방음">
+    <picture><source srcset="assets/logo-horizontal.webp" type="image/webp"><img class="boot-logo" src="assets/logo-horizontal.png" alt="베오방음" width="1280" height="322" decoding="async"></picture>
     <div class="boot-line"><i id="bootBar"></i></div>
     <p class="boot-tx" id="bootTx">스튜디오 준비 중 <b>01</b></p>
   </div>
