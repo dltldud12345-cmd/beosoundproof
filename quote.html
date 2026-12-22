@@ -2568,8 +2568,12 @@
     /* --- 최소 규격 안내 --- */
     var minText = "";
     if (g) {
-      minText = PS.GRADES[GRADE_KEY[g]].name + " 최소 " +
-        MIN[g].w.toLocaleString("ko-KR") + " × " + MIN[g].d.toLocaleString("ko-KR");
+      /* 2026-12-22: 상단 라벨 옆 금액은 선택 규격과 무관하게 '그 등급의 최소 규격 기준가'로 고정.
+         바로 아래 합계(선택 규격 금액)와 '최소 규격 대비 +○○만 원'이 함께 읽혀도 모순이 없다. */
+      var minPrice = PS.price(GRADE_KEY[g], MIN[g].w, MIN[g].d);
+      minText = PS.GRADES[GRADE_KEY[g]].name + " 최소 규격 " +
+        MIN[g].w.toLocaleString("ko-KR") + " × " + MIN[g].d.toLocaleString("ko-KR") +
+        " · " + won(minPrice) + "부터";
       var sh = document.getElementById("bp-sizehint");
       if (sh) sh.innerHTML = "<b>" + PS.GRADES[GRADE_KEY[g]].name + "</b> 최소 규격은 <b>" +
         MIN[g].w.toLocaleString("ko-KR") + " × " + MIN[g].d.toLocaleString("ko-KR") +
