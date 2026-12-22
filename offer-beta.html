@@ -18,7 +18,8 @@
   --ink:#101315;
   --ink-2:#2B3237;
   --body:#4C565C;
-  --muted:#6E757B;
+  --muted:#5F676E;
+  --gold-ink:#7C5E27;
   --line:#E3DCD0;
   --line-soft:#EEE9DF;
   --paper:#FBF9F5;
@@ -51,7 +52,13 @@ body{
 }
 a{color:inherit;text-decoration:none}
 button{font-family:inherit;color:inherit}
-:focus-visible{outline:1px solid var(--ink);outline-offset:3px}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.skip{position:fixed;top:12px;left:12px;z-index:100;display:inline-flex;align-items:center;height:44px;padding:0 16px;background:var(--ink);color:#fff;font-size:13px;font-weight:700;border-radius:var(--r);transform:translateY(-90px);transition:none}
+.skip:focus{transform:none}
+main{display:block;scroll-margin-top:calc(var(--head-h) + 8px)}
+main:focus{outline:none}
+/* 도면 SVG 보조 텍스트 대비 보정 (SVG fill 속성은 스크립트가 그리므로 CSS로만 덮는다) */
+.plan svg text[fill="#6E757B"],.pz-body svg text[fill="#6E757B"],.plan svg text[fill="#9C8F79"],.pz-body svg text[fill="#9C8F79"]{fill:#5F676E}
 .wrap{max-width:1180px;margin:0 auto;padding:0 28px}
 .num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
 
@@ -63,7 +70,7 @@ button{font-family:inherit;color:inherit}
   border-bottom:1px solid var(--hair);
   -webkit-backdrop-filter:saturate(140%) blur(16px);backdrop-filter:saturate(140%) blur(16px);
 }
-.brand{display:inline-flex;align-items:center}
+.brand{display:inline-flex;align-items:center;min-height:44px;min-width:44px}
 .brand img{height:23px;width:auto;display:block}
 .crumb{
   justify-self:center;font-size:11px;font-weight:700;letter-spacing:.24em;
@@ -71,7 +78,7 @@ button{font-family:inherit;color:inherit}
 }
 .top-acts{display:flex;align-items:center;gap:8px;justify-self:end}
 .top-link{
-  height:36px;padding:0 14px;display:inline-flex;align-items:center;gap:7px;
+  height:44px;padding:0 14px;display:inline-flex;align-items:center;gap:7px;
   border:1px solid var(--hair);border-radius:var(--r);background:transparent;
   font-size:12.5px;font-weight:700;letter-spacing:.01em;
   transition:border-color .18s,background .18s;
@@ -89,7 +96,7 @@ button{font-family:inherit;color:inherit}
   font-size:11.5px;font-weight:700;letter-spacing:.26em;text-transform:uppercase;color:var(--muted);
 }
 .eyebrow i{width:26px;height:1px;background:var(--gold);display:inline-block}
-.eyebrow b{color:var(--gold);font-weight:700;letter-spacing:.2em}
+.eyebrow b{color:var(--gold-ink);font-weight:700;letter-spacing:.2em}
 h1{
   margin:0 0 20px;font-size:clamp(30px,3.55vw,46px);line-height:1.18;
   letter-spacing:-.05em;font-weight:700;
@@ -157,6 +164,7 @@ h1 em{font-style:normal}
     radial-gradient(circle at 0 50%, var(--white) 0 6.5px, transparent 6.6px),
     radial-gradient(circle at 100% 50%, var(--white) 0 6.5px, transparent 6.6px),
     linear-gradient(132deg,#1A1F23 0%,#0C0F11 52%,#161B1E 100%);
+  background-color:#101418;
   border:1px solid rgba(216,182,120,.42);
   overflow:hidden;
 }
@@ -207,7 +215,7 @@ h1 em{font-style:normal}
 .price .btn{width:100%;margin-top:18px;height:50px}
 .price .palt{
   display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:8px;
-  height:42px;font-size:12.5px;font-weight:700;color:var(--ink-2);
+  height:44px;font-size:12.5px;font-weight:700;color:var(--ink-2);
   border:1px solid var(--hair);border-radius:var(--r);background:transparent;
 }
 .price .palt:hover{border-color:rgba(16,19,21,.4)}
@@ -230,7 +238,7 @@ h1 em{font-style:normal}
 .sec+.sec{border-top:1px solid var(--hair)}
 .sec-h{margin:0 0 26px;display:grid;grid-template-columns:56px 1fr;gap:0 14px;align-items:start}
 .sec-h .n{
-  font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--gold);
+  font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--gold-ink);
   padding-top:8px;
 }
 .sec-h h2{margin:0;font-size:clamp(21px,2.1vw,27px);font-weight:700;letter-spacing:-.04em}
@@ -309,7 +317,7 @@ h1 em{font-style:normal}
 .vc-body p{margin:0;font-size:12.5px;line-height:1.65;color:var(--body)}
 .vc-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:2px}
 .vc-acts a,.vc-acts button{
-  height:36px;padding:0 13px;display:inline-flex;align-items:center;gap:7px;
+  height:44px;padding:0 13px;display:inline-flex;align-items:center;gap:7px;
   border:1px solid var(--hair);border-radius:var(--r);background:transparent;
   font-size:12px;font-weight:700;cursor:pointer;
 }
@@ -339,7 +347,7 @@ h1 em{font-style:normal}
 .pz-card{width:min(900px,100%);background:var(--white);border:1px solid var(--hair);border-radius:2px;overflow:hidden}
 .pz-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid var(--hair)}
 .pz-head b{font-size:13px;font-weight:700}
-.pz-head button{height:32px;padding:0 12px;border:1px solid var(--hair);border-radius:2px;background:transparent;font-size:12px;font-weight:700;cursor:pointer}
+.pz-head button{height:44px;padding:0 14px;border:1px solid var(--hair);border-radius:2px;background:transparent;font-size:12px;font-weight:700;cursor:pointer}
 .pz-body{background:#FCFAF4;padding:8px}
 
 /* ---------------- included ---------------- */
@@ -379,7 +387,7 @@ h1 em{font-style:normal}
 .gen-f{display:flex;flex-direction:column;gap:5px;min-width:104px}
 .gen-f label{font-size:10.5px;font-weight:700;letter-spacing:.12em;color:var(--muted);text-transform:uppercase}
 .gen-f input,.gen-f select{
-  height:38px;padding:0 10px;border:1px solid var(--hair);border-radius:2px;background:#fff;
+  height:44px;padding:0 10px;border:1px solid var(--hair);border-radius:2px;background:#fff;
   font-size:13px;font-weight:600;font-family:inherit;color:var(--ink);
 }
 .gen-f input:focus,.gen-f select:focus{outline:1px solid var(--ink);outline-offset:-1px}
@@ -387,11 +395,11 @@ h1 em{font-style:normal}
   display:flex;gap:8px;align-items:stretch;margin-top:4px;
 }
 .gen-url input{
-  flex:1;height:40px;padding:0 12px;border:1px solid var(--hair);border-radius:2px;background:#fff;
+  flex:1;height:44px;padding:0 12px;border:1px solid var(--hair);border-radius:2px;background:#fff;
   font-size:12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink-2);
 }
 .gen-url button{
-  height:40px;padding:0 16px;border:1px solid var(--ink);border-radius:2px;background:var(--ink);color:#fff;
+  height:44px;padding:0 16px;border:1px solid var(--ink);border-radius:2px;background:var(--ink);color:#fff;
   font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;
 }
 .gen-out{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:11.5px;color:var(--body)}
@@ -403,7 +411,7 @@ h1 em{font-style:normal}
   background:#fff;font-family:inherit;font-size:12.5px;line-height:1.65;color:var(--ink-2);resize:vertical;
 }
 .gen-msg button{
-  margin-top:8px;height:36px;padding:0 14px;border:1px solid var(--ink);border-radius:2px;
+  margin-top:8px;height:44px;padding:0 14px;border:1px solid var(--ink);border-radius:2px;
   background:var(--ink);color:#fff;font-size:12px;font-weight:700;cursor:pointer;
 }
 
@@ -413,9 +421,9 @@ footer{border-top:1px solid var(--hair);background:#F7F4ED;padding:38px 0 46px;m
 .foot-brand img{height:20px;width:auto;margin-bottom:14px}
 .foot-info{font-size:11.5px;line-height:1.9;color:var(--muted)}
 .foot-info b{color:var(--ink-2);font-weight:700;margin-right:5px}
-.foot-info a{border-bottom:1px solid rgba(16,19,21,.2)}
+.foot-info a{display:inline-block;padding:13px 0;margin:-13px 0;text-decoration:underline;text-decoration-color:rgba(16,19,21,.2);text-underline-offset:3px}
 .foot-links{display:flex;flex-wrap:wrap;gap:14px;justify-content:flex-end;font-size:11.5px;font-weight:700;color:var(--ink-2)}
-.foot-links a{border-bottom:1px solid rgba(16,19,21,.22)}
+.foot-links a{display:inline-flex;align-items:center;padding:14px 0;margin:-14px 0;text-decoration:underline;text-decoration-color:rgba(16,19,21,.22);text-underline-offset:3px}
 .foot-mark{
   margin:26px 0 0;font-size:clamp(28px,5vw,44px);font-weight:800;letter-spacing:-.04em;
   color:rgba(16,19,21,.06);line-height:1;white-space:nowrap;
@@ -481,7 +489,7 @@ footer{border-top:1px solid var(--hair);background:#F7F4ED;padding:38px 0 46px;m
   .wrap{padding:0 16px}
   .top{padding:0 16px}
   .brand img{height:21px}
-  .top-link{padding:0 11px;font-size:11.5px;height:33px}
+  .top-link{padding:0 11px;font-size:11.5px;height:44px}
   .top-link.ghost{display:none}
   h1{font-size:29px}
   .hero-cta .btn{flex:1 1 auto;padding:0 14px;font-size:13.5px;height:50px}
@@ -500,13 +508,18 @@ footer{border-top:1px solid var(--hair);background:#F7F4ED;padding:38px 0 46px;m
 @media (prefers-reduced-motion:reduce){
   *{transition:none!important;animation:none!important}
 }
+@media print{
+  .top{position:static}
+  .mbar,.skip{display:none!important}
+}
 </style>
 </head>
 <body>
 
+<a class="skip" href="#main">본문으로 바로 가기</a>
 <header class="top">
   <a class="brand" href="index.html" aria-label="베오방음 홈페이지">
-    <img src="assets/logo-horizontal.png" alt="베오방음 BEO SOUNDPROOF">
+    <img src="assets/logo-horizontal.png" alt="베오방음 BEO SOUNDPROOF" width="1280" height="322" decoding="async">
   </a>
   <span class="crumb">맞춤 견적 제안서</span>
   <div class="top-acts">
@@ -518,7 +531,7 @@ footer{border-top:1px solid var(--hair);background:#F7F4ED;padding:38px 0 46px;m
   </div>
 </header>
 
-<main>
+<main id="main" tabindex="-1">
   <section class="hero">
     <div class="wrap hero-in">
       <div>
@@ -598,7 +611,7 @@ footer{border-top:1px solid var(--hair);background:#F7F4ED;padding:38px 0 46px;m
         <article class="vcard" id="v3dCard">
           <div class="vc-head"><b>3D 뷰</b><span>입체</span></div>
           <a class="vc-media" id="v3dMedia" href="configurator.html" target="_blank" rel="noopener">
-            <img src="assets/studio-cob-mood.jpg" alt="베오방음 방음부스 내부 시공 사례">
+            <img src="assets/studio-cob-mood.jpg" alt="베오방음 방음부스 내부 시공 사례" width="1500" height="1125" loading="lazy" decoding="async">
             <span class="vc-badge">3D</span>
             <span class="vc-open"><span id="v3dLabel">내 치수로 3D 열기</span><i aria-hidden="true">↗</i></span>
           </a>
@@ -724,7 +737,7 @@ footer{border-top:1px solid var(--hair);background:#F7F4ED;padding:38px 0 46px;m
 <footer>
   <div class="wrap foot-in">
     <div>
-      <div class="foot-brand"><img src="assets/logo-horizontal.png" alt="베오방음"></div>
+      <div class="foot-brand"><img src="assets/logo-horizontal.png" alt="베오방음" width="1280" height="322" loading="lazy" decoding="async"></div>
       <div class="foot-info">
         <div><b>상호</b> 베오방음 (BEO SOUNDPROOF) · <b>대표</b> 이시영 · <b>사업자등록번호</b> 412-29-01799</div>
         <div data-biz-report><b>통신판매업 신고번호</b> <span data-biz-report-no>제2026-경기김포-7317호</span></div>
@@ -744,13 +757,13 @@ footer{border-top:1px solid var(--hair);background:#F7F4ED;padding:38px 0 46px;m
   </div>
 </footer>
 
-<div class="mbar" aria-label="가격과 상담">
+<aside class="mbar" aria-label="가격과 상담">
   <div>
     <span class="mbar-k" id="mbarK">최종 혜택가</span>
     <b class="mbar-v num" id="mbarV">—</b>
   </div>
   <a class="btn btn-ink" href="tel:01030015906">전화 상담</a>
-</div>
+</aside>
 
 <script src="assets/ps-pricing.js?v=20261215a"></script>
 <script src="assets/beo-biz.js?v=20261215a"></script>
