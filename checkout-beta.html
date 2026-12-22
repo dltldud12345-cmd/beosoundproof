@@ -59,9 +59,9 @@
 </script>
 <style>
   :root{
-    --ink:#14171A; --ink2:#2E353B; --body:#4F585F; --muted:#7B8389;
+    --ink:#14171A; --ink2:#2E353B; --body:#4F585F; --muted:#5C666C;
     --line:#E2DCD1; --line2:#EFEAE1; --paper:#FCFAF6; --cream:#F2EDE4;
-    --accent:#2E9C86; --accent-d:#1F7A69; --accent-t:#E8F1EE; --warn:#B4462F;
+    --accent:#2E9C86; --accent-d:#17604F; --accent-btn:#1B6D5F; --accent-t:#E8F1EE; --warn:#B4462F;
     --ease:cubic-bezier(.22,1,.36,1);
   }
   *,*::before,*::after{box-sizing:border-box}
@@ -81,18 +81,19 @@
   .site{position:sticky;top:0;z-index:30;background:rgba(252,250,246,.94);
     -webkit-backdrop-filter:saturate(150%) blur(10px);backdrop-filter:saturate(150%) blur(10px);
     border-bottom:1px solid var(--line2)}
-  .site .in{max-width:1080px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 18px}
+  .site .in{max-width:1080px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 18px}
   .site .lead{display:flex;align-items:center;gap:10px;min-width:0}
+  .site .lead a{display:inline-flex;align-items:center;min-height:44px}
   .site img{height:21px;width:auto}
   .site .tag{font-size:11px;font-weight:800;letter-spacing:.02em;color:var(--accent-d);background:var(--accent-t);border-radius:999px;padding:5px 10px;white-space:nowrap}
-  .site .tel{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:800;color:var(--ink2);white-space:nowrap}
+  .site .tel{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 2px;margin-right:-2px;font-size:12.5px;font-weight:800;color:var(--ink2);white-space:nowrap}
   .site .tel svg{width:13px;height:13px;stroke:var(--accent-d);fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 
   .co{max-width:1080px;margin:0 auto;padding:0 18px 118px}
   @media(min-width:940px){.co{padding-bottom:56px}}
   .crumbs{margin-top:10px;font-size:11.5px;font-weight:700;letter-spacing:.03em;color:var(--muted)}
-  .crumbs a{border-bottom:1px solid transparent}
-  .crumbs a:hover{border-color:var(--muted)}
+  .crumbs a{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0 14px;margin:-13px -14px}
+  .crumbs a:hover{text-decoration:underline;text-underline-offset:2px}
 
   /* ---------- intro (짧게) ---------- */
   .intro{padding:10px 0 0}
@@ -107,9 +108,9 @@
   .flow li{display:inline-flex;align-items:center;gap:6px}
   .flow b{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:999px;
     background:#fff;border:1px solid var(--line);font-size:9.5px;font-weight:800;color:var(--accent-d)}
-  .flow li.on b{background:var(--accent);border-color:var(--accent);color:#fff}
+  .flow li.on b{background:var(--accent-d);border-color:var(--accent-d);color:#fff}
   .flow li.on{color:var(--ink2)}
-  .flow i{font-style:normal;color:#C9C2B4}
+  .flow i{font-style:normal;color:var(--muted)}
   @media(max-width:520px){
     .flow{font-size:11px;gap:3px 7px}
     .flow b{display:none}
@@ -126,7 +127,7 @@
   .card-h .n{flex:0 0 auto;width:22px;height:22px;border-radius:999px;background:var(--accent-t);color:var(--accent-d);
     font-size:11px;font-weight:800;display:grid;place-items:center}
   .card-h h2{font-size:16px}
-  .card-h .req{color:var(--accent);font-size:12.5px;font-weight:800;margin-left:-3px}
+  .card-h .req{color:var(--accent-d);font-size:12.5px;font-weight:800;margin-left:-3px}
   .card-h .side{margin-left:auto;font-size:11.5px;font-weight:700;color:var(--muted)}
   .hint{margin-top:6px;font-size:12px;line-height:1.6;color:var(--muted)}
 
@@ -151,7 +152,7 @@
   .p3d-vis .ph svg{position:relative;width:26px;height:26px;stroke:rgba(255,255,255,.5);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
   .p3d-vis .ph span{position:relative}
   .p3d-badge{position:absolute;left:10px;top:10px;display:inline-flex;align-items:center;gap:5px;
-    font-size:10.5px;font-weight:800;letter-spacing:-.01em;color:#fff;background:rgba(20,23,26,.62);
+    font-size:10.5px;font-weight:800;letter-spacing:-.01em;color:#fff;background:rgba(15,18,20,.84);
     -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
     border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:5px 9px}
   .p3d-badge i{width:6px;height:6px;border-radius:999px;background:#8CDFCB}
@@ -170,10 +171,10 @@
   .p3d-price .dep dd{font-size:15px;color:var(--ink)}
   .p3d.mismatch .p3d-price{display:none}
   .p3d-links{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:11px;flex-wrap:wrap}
-  .p3d-back{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:800;color:var(--accent-d)}
+  .p3d-back{display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:0 2px;margin:0 -2px;font-size:11.5px;font-weight:800;color:var(--accent-d)}
   .p3d-back svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
-  .p3d-swap{font-size:11.5px;font-weight:800;color:var(--ink2);border-bottom:1px solid var(--line);padding-bottom:1px}
-  .p3d-swap:hover{color:var(--ink);border-color:var(--ink)}
+  .p3d-swap{display:inline-flex;align-items:center;min-height:44px;padding:0 2px;margin:0 -2px;font-size:11.5px;font-weight:800;color:var(--ink2);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
+  .p3d-swap:hover{color:var(--ink);text-decoration-color:var(--ink)}
   .p3d-note{margin-top:9px;font-size:11px;line-height:1.55;color:var(--muted)}
 
   /* ---------- 상품 선택 (기본 3종) ---------- */
@@ -205,16 +206,16 @@
   @media(max-width:560px){.fld.two{grid-template-columns:1fr;gap:0}}
   .lb{font-size:12px;font-weight:800;color:var(--ink2)}
   .lb .opt{font-weight:700;color:var(--muted);margin-left:4px}
-  .lb .must{color:var(--accent);margin-left:2px}
+  .lb .must{color:var(--accent-d);margin-left:2px}
   input[type=text],input[type=tel],input[type=email],select,textarea{
     width:100%;min-height:50px;border:1px solid var(--line);border-radius:11px;background:#fff;
     padding:13px 14px;font:inherit;font-size:15px;color:var(--ink);-webkit-appearance:none;appearance:none;
     transition:border-color .16s,background .16s}
-  input::placeholder,textarea::placeholder{color:#AFB5BA;font-weight:500}
+  input::placeholder,textarea::placeholder{color:#626C72;font-weight:500;opacity:1}
   select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237B8389' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
     background-repeat:no-repeat;background-position:right 13px center;background-size:18px;padding-right:40px}
   textarea{min-height:74px;resize:vertical;line-height:1.6}
-  input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--accent-d);outline-offset:1px;border-color:var(--accent-d)}
   .fld .err{font-size:11px;font-weight:700;color:var(--warn);line-height:1.4}
   .fld .err:empty{display:none}
   .fld.invalid input,.fld.invalid select{border-color:var(--warn);background:#FFF9F7}
@@ -222,7 +223,7 @@
 
   /* 접이식 상세 입력 */
   .more{margin-top:12px;border-top:1px solid var(--line2);padding-top:11px}
-  .more summary{display:flex;align-items:center;gap:7px;list-style:none;cursor:pointer;
+  .more summary{display:flex;align-items:center;gap:7px;min-height:44px;list-style:none;cursor:pointer;
     font-size:12.5px;font-weight:800;color:var(--ink2);letter-spacing:-.01em}
   .more summary::-webkit-details-marker{display:none}
   .more summary svg{width:15px;height:15px;flex:none;stroke:var(--accent-d);fill:none;stroke-width:2.2;stroke-linecap:round;
@@ -249,7 +250,7 @@
   /* 금액이 바뀔 때 미세한 fade */
   @keyframes numIn{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
   .num-in{animation:numIn .26s var(--ease)}
-  .pm-t input:focus-visible + .pm-in{outline:2px solid var(--accent);outline-offset:2px}
+  .pm-t input:focus-visible + .pm-in{outline:2px solid var(--accent-d);outline-offset:2px}
   .pm-ico{flex:0 0 auto;width:26px;height:26px;border-radius:7px;display:grid;place-items:center;
     font-size:12px;font-weight:900;letter-spacing:-.02em;background:var(--brand,var(--ink));color:var(--brand-tx,#fff)}
   .pm-ico svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
@@ -257,23 +258,23 @@
   .pm-tx b{display:block;font-size:12.5px;font-weight:800;letter-spacing:-.02em;white-space:nowrap}
   .pm-tx em{display:block;font-size:10.5px;font-style:normal;font-weight:700;color:var(--muted);white-space:nowrap}
   .pm-t[data-pm="card"]{--brand:#2E353B;--brand-tx:#fff}
-  .pm-t[data-pm="naver"]{--brand:#03C75A}
+  .pm-t[data-pm="naver"]{--brand:#04783D}
   .pm-t[data-pm="kakao"]{--brand:#FEE500;--brand-tx:#3C1E1E}
-  .pm-t[data-pm="toss"]{--brand:#3182F6}
+  .pm-t[data-pm="toss"]{--brand:#1B64DA}
   .pm-note{margin-top:9px;font-size:11.5px;line-height:1.6;color:var(--muted)}
   .pm-note b{color:var(--ink2)}
   /* 간편결제 — 가맹 심사 후 연동 (테스트 단계 오인 방지용 작은 라벨) */
   .pm-tag{display:inline-block;margin-top:3px;padding:1px 6px 1.5px;border-radius:999px;
-    background:#F2ECDF;color:#8B7A5C;font-size:9px;font-weight:800;letter-spacing:-.01em;line-height:1.45;white-space:nowrap}
-  .pm-t input:checked + .pm-in .pm-tag{background:#ECE3D0;color:#7A6A4C}
+    background:#F2ECDF;color:#6A5B3F;font-size:9px;font-weight:800;letter-spacing:-.01em;line-height:1.45;white-space:nowrap}
+  .pm-t input:checked + .pm-in .pm-tag{background:#ECE3D0;color:#5A4A2C}
 
   /* ---------- 동의 ---------- */
   .agree{margin-top:12px;display:grid;gap:9px}
-  .agree label{display:flex;align-items:flex-start;gap:9px;font-size:12px;line-height:1.55;color:var(--body)}
+  .agree label{display:flex;align-items:center;gap:9px;min-height:44px;padding:2px 0;font-size:12px;line-height:1.55;color:var(--body)}
   .agree input{width:20px;height:20px;margin:0;flex:0 0 auto;accent-color:var(--accent)}
   .agree b{color:var(--ink2)}
-  .agree a{color:var(--accent-d);font-weight:800;text-decoration:underline;text-underline-offset:2px}
-  .agree .all{order:-1;padding:11px 12px;border:1px solid var(--line);border-radius:11px;background:var(--paper);
+  .agree a{display:inline-flex;align-items:center;min-height:44px;padding:0 2px;margin:0 -1px;color:var(--accent-d);font-weight:800;text-decoration:underline;text-underline-offset:2px}
+  .agree .all{order:-1;min-height:44px;padding:11px 12px;border:1px solid var(--line);border-radius:11px;background:var(--paper);
     font-size:13px;font-weight:800;color:var(--ink)}
   .agree .all input{width:21px;height:21px}
   .agree .all.on{border-color:var(--accent);background:var(--accent-t)}
@@ -291,27 +292,27 @@
     border:1px solid rgba(255,255,255,.14);background:#0F1214}
   body.is-3d .sum .pk-thumb{display:block}
   .sum .pk-row .nm b{display:block;font-size:15px;font-weight:800;letter-spacing:-.02em}
-  .sum .pk-row .nm span{display:block;margin-top:2px;font-size:11.5px;color:rgba(255,255,255,.58)}
+  .sum .pk-row .nm span{display:block;margin-top:2px;font-size:11.5px;color:rgba(255,255,255,.66)}
   .sum .pk-row .ch{flex:0 0 auto;font-size:10.5px;font-weight:800;color:#8CDFCB;border:1px solid rgba(140,223,203,.42);
     border-radius:999px;padding:3px 8px;white-space:nowrap}
   .sum .calc{margin-top:12px;display:grid;gap:6px;font-size:12px}
   .sum .calc div{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
   .sum .calc dt{color:rgba(255,255,255,.6)}
   .sum .calc dd{font-weight:700;color:rgba(255,255,255,.92);font-variant-numeric:tabular-nums}
-  .sum .calc-note{margin-top:7px;font-size:10px;line-height:1.5;font-weight:600;color:rgba(255,255,255,.5);letter-spacing:-.01em}
+  .sum .calc-note{margin-top:7px;font-size:10px;line-height:1.5;font-weight:600;color:rgba(255,255,255,.62);letter-spacing:-.01em}
   .sum .today{margin-top:13px;font-size:11.5px;font-weight:800;color:rgba(255,255,255,.66)}
   .sum .won{margin-top:3px;font-size:31px;font-weight:800;letter-spacing:-.05em;font-variant-numeric:tabular-nums;line-height:1.12}
   .sum .won small{font-size:14px;font-weight:800;letter-spacing:0;margin-left:2px;color:rgba(255,255,255,.72)}
-  .sum .vat{margin-top:4px;font-size:11.5px;color:rgba(255,255,255,.58)}
-  .sum .pay{width:100%;min-height:54px;margin-top:14px;border:0;border-radius:12px;background:var(--accent);color:#fff;
+  .sum .vat{margin-top:4px;font-size:11.5px;color:rgba(255,255,255,.66)}
+  .sum .pay{width:100%;min-height:54px;margin-top:14px;border:0;border-radius:12px;background:var(--accent-btn);color:#fff;
     font-size:15px;font-weight:800;letter-spacing:-.02em;box-shadow:0 14px 26px -18px rgba(46,156,134,.95);
     transition:background .18s}
   .sum .pay:active{background:var(--accent-d)}
-  .sum .pay[disabled]{background:#4A5358;color:rgba(255,255,255,.5);box-shadow:none}
+  .sum .pay[disabled]{background:#4A5358;color:#C9D1D5;box-shadow:none}
   .sum .pay-note{margin-top:7px;font-size:10.5px;font-weight:700;text-align:center;line-height:1.45;color:rgba(255,255,255,.62);letter-spacing:-.01em}
   .sum .msg{margin-top:8px;font-size:11.5px;font-weight:700;text-align:center;line-height:1.5;color:#FFB9A9}
   .sum .msg:empty{display:none}
-  .sum .safe{margin-top:10px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:10.5px;font-weight:700;color:rgba(255,255,255,.52)}
+  .sum .safe{margin-top:10px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:10.5px;font-weight:700;color:rgba(255,255,255,.66)}
   .sum .safe svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:1.9}
   .sum-side{display:none}
   @media(min-width:940px){.sum-side{display:block;position:sticky;top:72px}}
@@ -320,7 +321,7 @@
 
   /* ---------- 정책 (접힘) ---------- */
   .policy{margin-top:12px;background:#fff;border:1px solid var(--line2);border-radius:16px;padding:16px 15px}
-  .policy summary{display:flex;align-items:center;justify-content:space-between;gap:10px;list-style:none;cursor:pointer;
+  .policy summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;list-style:none;cursor:pointer;
     font-size:13px;font-weight:800;color:var(--ink2)}
   .policy summary::-webkit-details-marker{display:none}
   .policy summary svg{width:15px;height:15px;stroke:var(--muted);fill:none;stroke-width:2.2;stroke-linecap:round;transition:transform .2s}
@@ -329,12 +330,15 @@
   .policy li{position:relative;padding-left:13px;font-size:12px;line-height:1.66;color:var(--body)}
   .policy li::before{content:"";position:absolute;left:0;top:7px;width:4px;height:4px;border-radius:999px;background:var(--accent)}
   .policy b{color:var(--ink2)}
+  .policy li a{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;margin:0 -4px}
 
   /* ---------- biz/footer ---------- */
   .foot{margin-top:24px;border-top:1px solid var(--line);padding:20px 0 40px;font-size:11.5px;line-height:1.9;color:var(--muted)}
-  .foot .links{display:flex;flex-wrap:wrap;gap:6px 10px;font-weight:700;color:var(--ink2);margin-bottom:11px;font-size:10.5px}
-  .foot .links a{border-bottom:1px solid var(--line)}
+  .foot .links{display:flex;flex-wrap:wrap;gap:0 4px;font-weight:700;color:var(--ink2);margin-bottom:6px;font-size:10.5px}
+  .foot .links a{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0 14px;margin:0 -14px;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line)}
+  .foot a[href^="tel:"],.foot a[href^="mailto:"]{display:inline-flex;align-items:center;min-height:44px;padding:0 2px;margin:0 -2px}
   .foot b{color:var(--ink2);font-weight:800}
+  .foot div{line-height:2.1}
 
   /* ---------- sticky mobile bar ---------- */
   .bar{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;align-items:center;gap:12px;
@@ -345,7 +349,7 @@
   .bar .t{flex:1 1 auto;min-width:0}
   .bar .t span{display:block;font-size:10px;font-weight:800;letter-spacing:.07em;color:var(--muted)}
   .bar .t b{display:block;font-size:17.5px;font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
-  .bar button{flex:0 0 auto;min-width:136px;min-height:49px;border:0;border-radius:12px;background:var(--accent);color:#fff;font-size:14.5px;font-weight:800}
+  .bar button{flex:0 0 auto;min-width:136px;min-height:49px;border:0;border-radius:12px;background:var(--accent-btn);color:#fff;font-size:14.5px;font-weight:800}
   .bar button:active{background:var(--accent-d)}
   @media(min-width:940px){.bar{display:none}}
 
@@ -392,12 +396,12 @@
   .acts .yes.loading::after{content:"";position:absolute;left:50%;top:50%;width:17px;height:17px;margin:-8.5px 0 0 -8.5px;
     border-radius:999px;border:2px solid rgba(255,255,255,.45);border-top-color:#fff;animation:spin .7s linear infinite}
   .ov-h{display:flex;align-items:center;gap:9px;padding:14px 16px;border-bottom:1px solid var(--line2);background:var(--paper)}
-  .ov-h .lg{width:24px;height:24px;border-radius:7px;display:grid;place-items:center;background:var(--brand,#2E353B);
-    color:var(--brand-tx,#fff);font-size:11px;font-weight:900}
+  .ov-h .lg{width:24px;height:24px;border-radius:7px;display:grid;place-items:center;background:#2E353B;
+    color:#fff;font-size:11px;font-weight:900}
   .ov-h .lg svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.9}
   .ov-h b{font-size:13.5px;letter-spacing:-.02em}
   .ov-h .b{margin-left:auto;font-size:10px;font-weight:800;color:var(--accent-d);background:var(--accent-t);border-radius:999px;padding:3px 8px;white-space:nowrap}
-  .ov-h button{border:0;background:transparent;font-size:20px;line-height:1;color:var(--muted);padding:0 2px}
+  .ov-h button{display:inline-grid;place-items:center;min-width:44px;min-height:44px;margin:-8px -10px -8px 0;border:0;background:transparent;font-size:22px;line-height:1;color:var(--muted);padding:0}
   .ov-body{padding:16px}
   .ov-body .amt{text-align:center;padding:4px 0 14px;border-bottom:1px solid var(--line2)}
   .ov-body .amt span{display:block;font-size:11px;font-weight:700;color:var(--muted)}
@@ -411,7 +415,7 @@
   .ov-body .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:15px}
   .ov-body .acts button{min-height:50px;border-radius:12px;font-size:14.5px;font-weight:800;border:1px solid transparent}
   .ov-body .acts .no{background:#fff;border-color:var(--line);color:var(--ink2)}
-  .ov-body .acts .yes{background:var(--accent);color:#fff}
+  .ov-body .acts .yes{background:var(--accent-btn);color:#fff}
   .ov-body .fine{margin-top:10px;font-size:10px;line-height:1.5;color:var(--muted);text-align:center}
 
   /* ---------- done ---------- */
@@ -443,14 +447,28 @@
     .ck circle,.ck path{stroke-dashoffset:0 !important}
     .proc-ring{animation:none !important}
   }
+
+  /* ---------- 10점 마감: 스킵 링크 · 키보드 focus-visible ---------- */
+  .skip{position:fixed;left:12px;top:-72px;z-index:120;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--ink);color:#fff;font-size:13px;font-weight:800;letter-spacing:-.01em;box-shadow:0 14px 30px -14px rgba(0,0,0,.65)}
+  .skip:focus,.skip:focus-visible{top:10px;outline:2px solid #fff;outline-offset:2px}
+  a:focus-visible,button:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent-d);outline-offset:2px}
+  .site a:focus-visible,.foot a:focus-visible{outline-offset:3px}
+  .pk label:has(input:focus-visible){outline:2px solid var(--accent-d);outline-offset:2px}
+  .sum .pay:focus-visible,.bar button:focus-visible,.ov-body .acts button:focus-visible{outline:2px solid #fff;outline-offset:3px;box-shadow:0 0 0 5px var(--accent-d)}
+  .done .acts a:focus-visible{outline:2px solid var(--accent-d);outline-offset:2px}
+  .ov-h button:focus-visible{outline:2px solid var(--accent-d);outline-offset:-4px;border-radius:8px}
+  #formCol[tabindex="-1"]:focus,#formCol[tabindex="-1"]:focus-visible{outline:none}
+  #formCol{scroll-margin-top:64px}
 </style>
 </head>
 <body>
 
+<a class="skip" href="#formCol">주문서로 바로 가기</a>
+
 <header class="site">
   <div class="in">
     <div class="lead">
-      <a href="index.html" aria-label="베오방음 홈페이지"><img src="assets/logo-horizontal.png" alt="베오방음 BEO SOUNDPROOF"></a>
+      <a href="index.html" aria-label="베오방음 홈페이지"><img src="assets/logo-horizontal.png" alt="베오방음 BEO SOUNDPROOF" width="1280" height="322" decoding="async"></a>
       <span class="tag">착수 계약금 결제</span>
     </div>
     <a class="tel" href="tel:01030015906">
@@ -478,7 +496,7 @@
 
   <div class="grid">
     <!-- ============ left column ============ -->
-    <div class="col" id="formCol">
+    <div class="col" id="formCol" tabindex="-1">
 
       <!-- 01 주문 상품 -->
       <section class="card" aria-labelledby="h1p">
@@ -487,7 +505,7 @@
         <!-- 3D에서 넘어온 경우 -->
         <div class="p3d" id="p3d">
           <div class="p3d-vis">
-            <img id="p3dThumb" alt="3D 시뮬레이터에서 구성한 방음부스 미리보기" hidden>
+            <img id="p3dThumb" alt="3D 시뮬레이터에서 구성한 방음부스 미리보기" width="640" height="400" decoding="async" loading="lazy" hidden>
             <div class="ph" id="p3dThumbPh">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 21 7.4v9.2L12 21.2 3 16.6V7.4Z"/><path d="M3 7.4l9 4.6 9-4.6M12 12v9.2"/></svg>
               <span id="p3dPhTx">3D 미리보기</span>
@@ -658,7 +676,7 @@
         <div class="sum" id="sumMobile">
           <p class="k">Payment Summary</p>
           <div class="pk-row">
-            <img class="pk-thumb" id="mThumb" alt="" hidden>
+            <img class="pk-thumb" id="mThumb" alt="" width="42" height="42" decoding="async" loading="lazy" hidden>
             <div class="nm"><b id="mName">맞춤 제작 착수 계약금 · 슈퍼싱글</b><span id="mSpc">최소 규격 1,500 × 1,800mm</span></div>
             <span class="ch">계약금</span>
           </div>
@@ -696,7 +714,7 @@
       <div class="sum" id="sumPc">
         <p class="k">Payment Summary</p>
         <div class="pk-row">
-          <img class="pk-thumb" id="pThumb" alt="" hidden>
+          <img class="pk-thumb" id="pThumb" alt="" width="42" height="42" decoding="async" loading="lazy" hidden>
           <div class="nm"><b id="pName">맞춤 제작 착수 계약금 · 슈퍼싱글</b><span id="pSpc">최소 규격 1,500 × 1,800mm</span></div>
           <span class="ch">계약금</span>
         </div>
