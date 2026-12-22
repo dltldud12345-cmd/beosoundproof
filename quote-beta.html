@@ -380,6 +380,7 @@
   .dim .in{padding:0 8px;text-align:center}
   .dim-lb{display:grid;grid-template-columns:1fr 16px 1fr;gap:8px;margin-top:8px}
   .dim-lb span{text-align:center;font-size:11.5px;color:var(--muted)}
+  .dim-note{margin:8px 0 0;padding:8px 11px;border-radius:10px;background:rgba(232,241,238,.85);border:1px solid rgba(46,156,134,.22);font-size:11.5px;font-weight:700;line-height:1.55;color:#1F6E5E;letter-spacing:-.01em}
   [hidden]{display:none!important}
 
   /* ---------- 추천 조합 · 실제 시공 레퍼런스 ---------- */
@@ -790,6 +791,7 @@
           <input class="in" id="cd" inputmode="numeric" maxlength="4" min="800" max="4000" step="50" placeholder="2000" aria-label="맞춤 규격 세로(mm)">
         </div>
         <div class="dim-lb"><span>가로 (mm)</span><span></span><span>세로 (mm)</span></div>
+        <p class="dim-note" id="custom-note" role="status" aria-live="polite" hidden></p>
       </div>
       <p class="hint" id="bp-sizehint">규격은 <b>가로·세로 5cm(50mm) 단위</b>까지 직접 적을 수 있고(최대 4,000×4,000mm), 등급마다 최소 규격이 있습니다. 아래에서 등급을 고르면 최소 규격이 함께 표시됩니다.</p>
       <p class="hint" hidden>등급과 상관없이 어떤 규격이든 고르실 수 있습니다. 제작 가능한 최소 규격은 <b>가로 1,500 × 세로 1,800</b>입니다. 짧은 변이 1,500mm보다 짧거나 긴 변이 1,800mm보다 짧으면 만들지 않고, 방이 이보다 좁으면 부스를 세우기 어렵습니다. 높이는 바닥·천장 마감을 포함해 현장에 맞춰 정합니다.</p>
@@ -2288,6 +2290,32 @@
   var cw = document.getElementById("cw");
   var cd = document.getElementById("cd");
 
+  /* 2026-12-22 #3655: '직접 입력'으로 바꿀 때 직전에 고른 규격을 입력칸 초기값으로 채운다.
+     등급 최소 규격 때문에 값을 바꿔야 할 때만 custom-note 한 줄로 알린다. */
+  var prevSizeKey = (function () {
+    var el = document.querySelector('input[name="size"]:checked');
+    return el ? el.value : "";
+  })();
+  function hideCustomNote() {
+    var el = document.getElementById("custom-note");
+    if (el) { el.hidden = true; el.textContent = ""; }
+  }
+  function showCustomNote(g, w, d) {
+    var el = document.getElementById("custom-note");
+    if (!el) return;
+    var m = MIN[g];
+    el.textContent = PS.GRADES[GRADE_KEY[g]].name + " 최소 규격 " +
+      m.w.toLocaleString("ko-KR") + " × " + m.d.toLocaleString("ko-KR") + "mm보다 작아 " +
+      w.toLocaleString("ko-KR") + " × " + d.toLocaleString("ko-KR") + "mm로 조정했습니다.";
+    el.hidden = false;
+  }
+  function fitCustomToMin(w, d, m) {
+    var M = PS.MAX_DIM || 4000;
+    var nw = w ? Math.min(M, Math.max(m.w, w)) : 0;
+    var nd = d ? Math.min(M, Math.max(m.d, d)) : 0;
+    return { w: nw, d: nd, changed: (!!w && nw !== w) || (!!d && nd !== d) };
+  }
+
   function checked(name) {
     var el = document.querySelector('input[name="' + name + '"]:checked');
     return el ? el.value : "";
@@ -2503,13 +2531,41 @@
         }
       }
     }
+    /* #3655: 직접 입력 상태에서 등급을 바꿔 새 최소 규격보다 작아지면 최소 규격으로 조정 */
+    if (g && checked("size") === "custom" && cw && cd) {
+      var wRaw = String(cw.value || "").replace(/[^0-9]/g, "");
+      var dRaw = String(cd.value || "").replace(/[^0-9]/g, "");
+      if (!wRaw && !dRaw) {
+        /* 규격 없이 직접 입력만 골라 둔 상태에서 등급을 고르면 최소 규격을 채워 계산과 입력을 맞춘다 */
+        if (cw.value === "" && cd.value === "") {
+          cw.value = String(m.w);
+          cd.value = String(m.d);
+        }
+        hideCustomNote();
+      } else if (wRaw && dRaw) {
+        var fit = fitCustomToMin(Number(wRaw), Number(dRaw), m);
+        if (fit.changed) {
+          cw.value = String(fit.w);
+          cd.value = String(fit.d);
+          showCustomNote(g, fit.w, fit.d);
+        } else {
+          hideCustomNote();
+        }
+      }
+    }
     /* 맞춤 입력도 최소·최대 안에서 5cm(50mm) 단위로 맞춘다 */
     if (cw && cd) {
       var snapInput = function () {
         var wv = String(cw.value || "").replace(/[^0-9]/g, "");
         var dv = String(cd.value || "").replace(/[^0-9]/g, "");
+        var low = (!!wv && Number(wv) < m.w) || (!!dv && Number(dv) < m.d);
+        var before = cw.value + "|" + cd.value;
         if (wv) cw.value = String(snap(wv, m.w));
         if (dv) cd.value = String(snap(dv, m.d));
+        var changed = (cw.value + "|" + cd.value) !== before;
+        if (low && g) showCustomNote(g, Number(cw.value) || m.w, Number(cd.value) || m.d);
+        else if (changed) hideCustomNote();
+        if (changed) render();
       };
       cw.setAttribute("placeholder", String(m.w));
       cd.setAttribute("placeholder", String(m.d));
@@ -2521,6 +2577,31 @@
     render();
   }
 
+  /* #3655: 프리셋 → 직접 입력 전환 시 입력칸을 지금 고른 규격으로 채운다 */
+  Array.prototype.forEach.call(document.querySelectorAll('input[name="size"]'), function (r) {
+    r.addEventListener("change", function () {
+      if (!r.checked) return;
+      if (r.value === "custom") {
+        var prev = prevSizeKey;
+        if (prev && prev !== "custom" && PRESET[prev]) {
+          var p = PRESET[prev];
+          var g = gradeKey();
+          var m = g ? MIN[g] : MIN.ss;
+          var fit = fitCustomToMin(p.w, p.d, m);
+          if (cw) cw.value = String(fit.w);
+          if (cd) cd.value = String(fit.d);
+          if (g && fit.changed) showCustomNote(g, fit.w, fit.d);
+          else hideCustomNote();
+        } else if (prev !== "custom") {
+          hideCustomNote();
+        }
+      } else {
+        hideCustomNote();
+      }
+      prevSizeKey = r.value;
+    });
+  });
+
   /* 어떤 클릭·입력에도 다시 계산 (기존 quote.html 핸들러 뒤에 붙는다) */
   var form = document.getElementById("q-form");
   if (form) {
@@ -2529,8 +2610,9 @@
       render();
     });
     form.addEventListener("input", function (e) {
-      if (e.target === cw || e.target === cd) render();
+      if (e.target === cw || e.target === cd) { hideCustomNote(); render(); }
     });
+    form.addEventListener("reset", function () { setTimeout(function () { prevSizeKey = ""; hideCustomNote(); }, 0); });
   }
   /* 접수 직전 최소 규격 한 번 더 확인 — 트림 최소보다 작으면 막는다 */
   if (form) {
@@ -2838,12 +2920,14 @@
       : (w === 2000 && d === 2000) ? "2000x2000"
       : (w === 2200 && d === 2400) ? "2200x2400"
       : "custom";
+    pickRadio("size", key);
     if (key === "custom") {
+      /* #3655: '직접 입력' 전환 핸들러가 최소 규격으로 채우기 전에 3D에서 넘어온 값이 이깁니다 */
       var cw = document.getElementById("cw"), cd = document.getElementById("cd");
       if (cw) cw.value = w;
       if (cd) cd.value = d;
+      if (cw) cw.dispatchEvent(new Event("input", { bubbles: true }));
     }
-    pickRadio("size", key);
   }
 
   pickRadio("hinge", q.get("hg") === "left" ? "좌경첩" : "우경첩 (기본)");
