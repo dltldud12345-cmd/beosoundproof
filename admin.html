@@ -2830,6 +2830,17 @@
     .rmap::after{left:-14px;right:-8px}
   }
 
+  /* ---------- 2026-12-23 · 상단 고정 헤더 다이어트 ----------
+     베타 바로가기 5개를 상단 고정 헤더에서 빼고 ‘도면·사이트’ 허브 첫 줄로 옮긴다.
+     좁은 화면에서도 5개 모두 한 번에 보이도록 두 줄 배치(마지막은 전체 폭) · 터치 44px. */
+  .hub-beta{display:flex;flex-wrap:wrap;gap:7px;align-items:center;padding:0 0 14px}
+  .hub-beta .blink{height:44px;min-height:44px;padding:0 12px;font-size:12px;border-radius:10px;scroll-snap-align:start}
+  @media (max-width:520px){
+    .hub-beta{gap:6px}
+    .hub-beta .blink{flex:1 1 calc(50% - 3px);min-width:0;padding:0 8px;justify-content:center}
+    .hub-beta .blink:nth-child(5){flex-basis:100%}
+  }
+
 </style>
 <link rel="stylesheet" href="assets/beo-photo-viewer.css?v=20261221a">
 </head>
@@ -2844,13 +2855,6 @@
       <button type="button" class="tbtn" id="btn-refresh">새로고침</button>
       <button type="button" class="tbtn danger" id="btn-logout">로그아웃</button>
     </div>
-  </div>
-  <div class="beta-links" aria-label="베타 테스트 바로가기">
-    <a class="blink blink-play" href="beta.html" target="_blank" rel="noopener"><span class="bl-ico" aria-hidden="true">🎮</span>베타 놀이터</a>
-    <a class="blink" href="configurator-beta.html" target="_blank" rel="noopener"><span class="bl-ico" aria-hidden="true">🧪</span>3D 베타</a>
-    <a class="blink" href="showroom-beta.html" target="_blank" rel="noopener"><span class="bl-ico" aria-hidden="true">🏛️</span>쇼룸 베타</a>
-    <a class="blink" href="floorplan-beta.html" target="_blank" rel="noopener"><span class="bl-ico" aria-hidden="true">📐</span>방 꽉 채우기</a>
-    <a class="blink blink-pay" href="/checkout-beta.html" target="_blank" rel="noopener"><span class="bl-ico" aria-hidden="true">💳</span>베타 결제·주문서</a>
   </div>
 </header>
 
@@ -3676,6 +3680,9 @@
      · 예상치는 화면에 ‘예상치’라고 밝히고, 길찾기 링크로 실제 소요를 확인하게 둔다. */
   var TRIP_PREP_MIN = 40;
   var TRIP_KM_PER_MIN = 0.66, TRIP_MIN_BASE = 20;
+  /* 2026-12-23 — 해체 시작 시각이 비어 있을 때(‘시간 미정’ · 기기 저장 시간 빈칸)의 기본 시작 시각.
+     대표가 2026-12-09 확정한 기본 시작 시각 09:00을 그대로 쓴다. */
+  var TRIP_DEFAULT_ARR_MIN = 9 * 60;
   function tripHhmm(totalMin){
     var t = ((Math.round(Number(totalMin)) % 1440) + 1440) % 1440;
     return pad2(Math.floor(t / 60)) + ":" + pad2(t % 60);
@@ -3705,12 +3712,20 @@
     var mins = al.mins || estMins;
     var arrMin = tripToMin(timeStr);
     if (arrMin == null) arrMin = tripToMin(al.arr);
+    /* 2026-12-23 — 시작 시각(timeStr)도 저장된 알람 도착(al.arr)도 없지만 거리·소요가 잡히면
+       기본 09:00을 도착 기준으로 쓴다. 기상·출발·도착이 전부 빈 ‘45km만 있는’ 카드를 막는다. */
+    var estArr = false;
+    if (arrMin == null && !al.depart && mins){
+      arrMin = TRIP_DEFAULT_ARR_MIN;
+      estArr = true;
+    }
     var arr = arrMin != null ? tripHhmm(arrMin) : (al.arr || "");
     var depart = al.depart || (arrMin != null && mins ? tripHhmm(arrMin - mins) : "");
     var depMin = tripToMin(depart);
     var wake = al.wake || (depMin != null ? tripHhmm(depMin - TRIP_PREP_MIN) : "");
     if (!km && !mins && !arr && !depart && !wake) return null;
     return { km: km, mins: mins, arr: arr, depart: depart, wake: wake,
+             estArr: estArr,
              estKm: !al.km && !!estKm, estMins: !al.mins && !!estMins,
              hasAlarm: !!(al.km || al.mins || al.wake || al.depart),
              city: city ? city.n : "", dest: dest };
@@ -3725,10 +3740,12 @@
     if (p.depart) sum.push("출발 <b>" + p.depart + "</b>");
     if (p.arr) sum.push("도착 <b>" + p.arr + "</b>");
     if (p.km) sum.push("<b>" + esc(String(p.km).replace(/\.0$/, "")) + "km</b>");
+    if (p.estArr) sum.push("<span class=\"trip-def\">기본 09:00 기준</span>");
     var cell = function(lbl, val){
       return '<div class="trip-cell"><span>' + lbl + '</span><b>' + esc(val || "—") + '</b></div>';
     };
     var note = [];
+    if (p.estArr) note.push("<b>기본 09:00 기준</b> — 시작 시각이 비어 있어 기본 시작 시각으로 계산");
     if (p.mins) note.push("소요 약 " + tripDurText(p.mins));
     if (p.estKm || p.estMins){
       note.push(p.dest
@@ -3792,10 +3809,15 @@
        (그렇지 않으면 비운 날짜가 메모의 옛 [설치일] 태그에서 되살아난다) */
     var date = hasOwn.call(p, "installDate") ? String(p.installDate || "") : "";
     var time = hasOwn.call(p, "installTime") ? String(p.installTime || "") : "";
-    if (!hasOwn.call(p, "installDate")){
-      var t = parseMemo(q.memo).install;
-      if (t){ var m = t.match(/^(\d{4}-\d{2}-\d{2})\s*(.*)$/); if (m){ date = m[1]; /* 날짜는 메모 태그에서, 시간은 이 기기에서 넣은 값이 있으면 그 값을 지킨다 */ if (!hasOwn.call(p, "installTime")) time = m[2] || ""; } }
-    }
+    var tagT = parseMemo(q.memo).install;
+    var mm = tagT ? String(tagT).match(/^(\d{4}-\d{2}-\d{2})\s*(.*)$/) : null;
+    var memoTime = mm ? String(mm[2] || "").trim() : "";
+    if (!hasOwn.call(p, "installDate") && mm){ date = mm[1]; /* 날짜는 메모 태그에서, 시간은 이 기기에서 넣은 값이 있으면 그 값을 지킨다 */ if (!hasOwn.call(p, "installTime")) time = memoTime; }
+    /* 2026-12-23 — 기기에 시간만 빈 문자열로 저장돼 있어도(hasOwn true · 값 "") 날짜가 남아 있고
+       메모 [설치일]에 시간이 있으면 그 빈 값이 메모 시간을 덮지 않게 되살린다.
+       날짜까지 비운 ‘일정 미정’(installDate === ""·noDate)이나 입력칸에서 일부러 시간을 지운 경우
+       (timeCleared)에는 비운 그대로 둔다. */
+    if (hasOwn.call(p, "installTime") && !time && date && !p.noDate && !p.timeCleared && memoTime) time = memoTime;
     return { date: date, time: time };
   }
 
@@ -3875,7 +3897,7 @@
       if (!to) return null;
       var time = String(inst.time || "").trim() || "09:00";   /* 시간이 비어 있으면 기본 09:00 도착으로 함께 넣는다 */
       rec = { from: from, fromTime: String(inst.time || "").trim(), to: to, time: time, reason: reason || "", at: stampNow(), by: "admin" };
-      patch = { installDate: to, installTime: time, noDate: false };
+      patch = { installDate: to, installTime: time, noDate: false, timeCleared: false };
     }
     var log = delayLogOf(q.id).concat([rec]).slice(-20);
     patch.delayLog = log;
@@ -4021,6 +4043,21 @@
      · 전체 금액 기준: 부가세 = Math.round(총액 ÷ 11) · 공급가액 = 총액 − 부가세 (입력한 총액이 1원도 안 튄다)
      현금결제는 부가세 0원이라 총액 = 공급가액.
      예전 '총액 입력' 시절 저장값은 그대로 총액으로 읽어(부가세 = 총액÷11) 화면 숫자가 바뀌지 않게 둔다. */
+  /* 공용 금액 분할 (2026-12-23) — 카드(moneyOf) · 일정(moneyCalcCore) · 외부계약(extMoney) · 견적서·계약서(qiTotals)가
+     같은 숫자를 쓰도록 이 한 곳에서만 부가세를 나눈다. 예전에는 총액 기준 카드(moneyOf: vat=round(총액/11))와
+     공급가액 기준 문서(qiTotals: vat=round(공급가액×10%))의 반올림 방향이 달라 1,150,000원 건이 1,150,001원이 됐다.
+     · base "total" : 부가세 포함 총액이 기준 → 부가세 = Math.round(총액 ÷ 11), 공급가액 = 총액 − 부가세 (supply + vat === total 보장)
+     · base "supply": 공급가액이 기준 → 부가세 = Math.round(공급가액 × 10%), 총액 = 공급가액 + 부가세
+     · 현금결제(rate 0)는 부가세 0원. */
+  function moneySplit(amount, base, rate){
+    var n = Math.round(Number(amount) || 0);
+    if (base === "total"){
+      var v = rate === 0 ? 0 : Math.round(n / 11);
+      return { supply: n - v, vat: v, total: n };
+    }
+    var v2 = rate === 0 ? 0 : Math.round(n * rate);
+    return { supply: n, vat: v2, total: n + v2 };
+  }
   function moneyOf(q){
     var p = pipeOf(q.id);
     var rate = vatRateFor(payOf(q));
@@ -4049,29 +4086,40 @@
     var useTotal = (wantBase === "total") || (wantBase !== "supply" && !hasS && hasT);
     if (useTotal && hasT){
       total = rnd(p.total);
-      vat = rate === 0 ? 0 : Math.round(total / 11);
-      supply = total - vat;
+      var spT = moneySplit(total, "total", rate);
+      vat = spT.vat;
+      supply = spT.supply;
       base = "total";
     } else if (hasS){
       supply = rnd(p.supply);
-      vat = rate === 0 ? 0 : Math.round(supply * rate);
-      total = supply + vat;
+      var spS = moneySplit(supply, "supply", rate);
+      vat = spS.vat;
+      total = spS.total;
       base = "supply";
     } else if (hasT){
       /* 2026-11-23 이전 '총액 입력' 저장값 — 총액 그대로 읽고 부가세를 총액÷11로 되돌린다 */
       total = rnd(p.total);
-      vat = rate === 0 ? 0 : Math.round(total / 11);
-      supply = total - vat;
+      var spT2 = moneySplit(total, "total", rate);
+      vat = spT2.vat;
+      supply = spT2.supply;
       base = "total";
     } else if (!hasLocal && mSupply != null && !isNaN(mSupply)){
       supply = Math.round(mSupply);
-      total = (mTotal != null && !isNaN(mTotal)) ? Math.round(mTotal) : supply + (rate === 0 ? 0 : Math.round(supply * rate));
-      vat = total - supply;
-      base = (mTotal != null && !isNaN(mTotal)) ? "total" : "supply";
+      if (mTotal != null && !isNaN(mTotal)){
+        total = Math.round(mTotal);
+        vat = total - supply;
+        base = "total";
+      } else {
+        var spM = moneySplit(supply, "supply", rate);
+        vat = spM.vat;
+        total = spM.total;
+        base = "supply";
+      }
     } else if (!hasLocal && mTotal != null && !isNaN(mTotal)){
       total = Math.round(mTotal);
-      vat = rate === 0 ? 0 : Math.round(total / 11);
-      supply = total - vat;
+      var spM2 = moneySplit(total, "total", rate);
+      vat = spM2.vat;
+      supply = spM2.supply;
       base = "total";
     }
     if (!base) base = wantBase === "total" ? "total" : "supply";
@@ -5962,7 +6010,8 @@
     if (m.total === "" || m.total == null){
       /* 금액을 아직 안 넣었을 때도 문자 속 계약금은 주문서와 같은 정액 — 50%를 지어내지 않는다 */
       var aDep = defaultDeposit(a.final, cur.auto.gKey, isNewBoothQuote(q));
-      m = Object.assign({}, m, { total: a.final, vat: Math.round(a.final / 11), supply: a.final - Math.round(a.final / 11),
+      var m0 = moneySplit(a.final, "total", 0.1);
+      m = Object.assign({}, m, { total: a.final, vat: m0.vat, supply: m0.supply,
         deposit: aDep, balance: aDep === "" ? null : Math.max(0, a.final - aDep) });
     }
     var name = d.name || "고객";
@@ -6084,8 +6133,8 @@
   function vatNoteFor(total){
     var t = Math.round(Number(total) || 0);
     if (!t) return "금액 미정";
-    var supply = Math.round(t / 1.1);
-    return "부가세 포함 · 공급가액 " + apxNum(supply) + " · 부가세 " + apxNum(t - supply);
+    var sp = moneySplit(t, "total", 0.1);
+    return "부가세 포함 · 공급가액 " + apxNum(sp.supply) + " · 부가세 " + apxNum(sp.vat);
   }
   /* 공급자(사업자) 정보 — 실제 견적서 기준 */
   var SUPPLIER = {
@@ -7191,13 +7240,11 @@ function openContractModal(q){
     if (base === "supply" && sv === "" && tv !== "") base = "total";
     var supply = "", vat = "", total = "";
     if (base === "total" && tv !== ""){
-      total = tv;
-      vat = rate === 0 ? 0 : Math.round(total / 11);
-      supply = total - vat;
+      var sp = moneySplit(tv, "total", rate);
+      total = sp.total; vat = sp.vat; supply = sp.supply;
     } else if (base === "supply" && sv !== ""){
-      supply = sv;
-      vat = rate === 0 ? 0 : Math.round(supply * rate);
-      total = supply + vat;
+      var sp2 = moneySplit(sv, "supply", rate);
+      supply = sp2.supply; vat = sp2.vat; total = sp2.total;
     }
     var deposit = amountOf(depositRaw);
     deposit = (deposit === "" || isNaN(deposit)) ? "" : Math.round(deposit);
@@ -7802,12 +7849,12 @@ function openContractModal(q){
     var supply = Math.round(Number(e && e.supply) || 0);
     var vat;
     if (base === "supply" && supply > 0){
-      vat = rate === 0 ? 0 : Math.round(supply * rate);
-      total = supply + vat;
+      var sps = moneySplit(supply, "supply", rate);
+      vat = sps.vat; total = sps.total; supply = sps.supply;
     } else {
       base = "total";
-      vat = rate === 0 ? 0 : Math.round(total / 11);
-      supply = Math.max(0, total - vat);
+      var spt = moneySplit(total, "total", rate);
+      vat = spt.vat; supply = spt.supply; total = spt.total;
     }
     return { total: total, vat: vat, supply: supply, pay: pay, base: base };
   }
@@ -8769,7 +8816,7 @@ function openContractModal(q){
       topSub.textContent = "설치 일정";
       renderScheduleTab();
     } else if (state.nav === "price") {
-      topSub.textContent = "단가·견적 스튜디오";
+      topSub.textContent = "단가·견적";
       renderPriceTab();
     } else {
       topSub.textContent = "도면·사이트";
@@ -8812,11 +8859,20 @@ function openContractModal(q){
       : (qQuick === "todo" ? '<div class="qquick-hint">📌 할 일 — <b>내가 답할 차례</b>인 새 문의와 <b>오늘부터 7일 안</b>에 잡힌 일정입니다.</div>'
         : (qQuick === "reply" ? '<div class="qquick-hint">💬 답장 대기 — 우리가 견적·연락을 남기고 <b>고객 답장을 기다리는</b> 건입니다.</div>' : ''));
     var qLower = state.query.trim().toLowerCase();
+    /* 2026-12-23 — 전화번호 검색 정규화: 하이픈·공백·점 등 비숫자 문자를 무시한다.
+       "010-3415" · "010 3415" · "0103415" 모두 같은 번호로 찾는다(이름·지역·메모 등 기존 텍스트 검색은 그대로). */
+    var qDigits = qLower.replace(/[^0-9]/g, "");
     var filtered = base.filter(function(q){
       if (state.qStatus !== "all" && q.__stage !== state.qStatus) return false;
       if (qQuick && !quickMatch(q, qQuick)) return false;
       if (!qLower) return true;
-      return [q.customer_name, q.customer_phone, q.brand, q.booth_type, q.from_region, q.to_region, q.memo, q.id].join(" ").toLowerCase().indexOf(qLower) !== -1;
+      var hay = [q.customer_name, q.customer_phone, q.brand, q.booth_type, q.from_region, q.to_region, q.memo, q.id].join(" ").toLowerCase();
+      if (hay.indexOf(qLower) !== -1) return true;
+      if (qDigits.length >= 2){
+        var phoneD = String(q.customer_phone || "").replace(/[^0-9]/g, "");
+        if (phoneD.indexOf(qDigits) !== -1) return true;
+      }
+      return false;
     });
     /* 필터를 켰을 때만 급한 순으로 — 기본(전체)은 최신순 그대로 */
     if (qQuick === "todo"){
@@ -9100,7 +9156,10 @@ function openContractModal(q){
 
     /* 카드 한눈 요약 — 이름 아래 한 줄로 규격·경로·설치일·금액 */
     var detailId = String(q.id || "");
-    var detailOpen = openCards[detailId] === true || (openCards[detailId] === undefined && (st === "new" || state.qQuick === "nodate"));
+    /* 2026-12-23 — 기본(전체)은 접힌 상태로 보여 카드 목록이 30화면까지 길어지지 않게 한다.
+       자동 펼침은 ‘미정’ 빠른 필터와 ‘신규’ 상태 필터에서만(날짜·금액을 바로 넣는 자리). */
+    var autoOpen = state.qQuick === "nodate" || (state.qStatus === "new" && !state.qQuick);
+    var detailOpen = openCards[detailId] === true || (openCards[detailId] === undefined && autoOpen);
     var keyDate = inst.date
       ? (fmtDay(validDay(inst.date) || inst.date) + (inst.time ? " " + inst.time : ""))
       : (validDay(q.desired_date) && !pipeOf(q.id).noDate ? (fmtDay(validDay(q.desired_date)) + " (희망)") : "미정");
@@ -9274,7 +9333,17 @@ function openContractModal(q){
     var studioPresetHtml = studioPresets.map(function(p){
       return '<a class="hp-chip" href="floorplan-beta.html?mode=studio&n=' + p[1] + '&lay=' + p[2] + '" target="_blank" rel="noopener">' + p[0] + '</a>';
     }).join("");
+    /* 2026-12-23 · 상단 고정 헤더 다이어트 — 베타 테스트 바로가기 5개를 허브 첫 줄로 옮긴다(주소·기능 그대로) */
+    var hubBetaHtml = '<div class="hub-sec-title">베타 테스트 · 신규 화면</div>'
+      + '<div class="hub-beta" aria-label="베타 테스트 바로가기">'
+      + '  <a class="blink blink-play" href="beta.html" target="_blank" rel="noopener"><span class="bl-ico" aria-hidden="true">🎮</span>베타 놀이터</a>'
+      + '  <a class="blink" href="configurator-beta.html" target="_blank" rel="noopener"><span class="bl-ico" aria-hidden="true">🧪</span>3D 베타</a>'
+      + '  <a class="blink" href="showroom-beta.html" target="_blank" rel="noopener"><span class="bl-ico" aria-hidden="true">🏛️</span>쇼룸 베타</a>'
+      + '  <a class="blink" href="floorplan-beta.html" target="_blank" rel="noopener"><span class="bl-ico" aria-hidden="true">📐</span>방 꽉 채우기</a>'
+      + '  <a class="blink blink-pay" href="/checkout-beta.html" target="_blank" rel="noopener"><span class="bl-ico" aria-hidden="true">💳</span>베타 결제·주문서</a>'
+      + '</div>';
     app.innerHTML = ''
+      + hubBetaHtml
       + '<div class="hub-sec-title">연습실 · 다중부스 도면</div>'
       + '<a class="hub-card hub-studio" href="floorplan-beta.html?mode=studio&n=3&lay=row" target="_blank" rel="noopener">'
       + '  <div class="hub-ico">🎼</div>'
@@ -9548,6 +9617,8 @@ function openContractModal(q){
         }
         var patch = {};
         patch[k === "date" ? "installDate" : "installTime"] = inp.value || "";
+        /* 시간 칸을 일부러 비우면 timeCleared 로 표시 — 메모 [설치일]의 옛 시간을 되살리지 않는다 */
+        if (k === "time") patch.timeCleared = !inp.value;
         if (k === "date"){
           patch.noDate = !inp.value;
           var extraD = dateChangePatch(id, inp.value);
@@ -11735,8 +11806,8 @@ function openContractModal(q){
   }
   function psQuoteInfo(){
     var p = psPrice();
-    var supply = Math.round(p.total / 1.1);
-    return { p: p, supply: supply, vat: p.total - supply, deposit: defaultDeposit(p.total, PS.grade, true) };
+    var sp = moneySplit(p.total, "total", 0.1);
+    return { p: p, supply: sp.supply, vat: sp.vat, deposit: defaultDeposit(p.total, PS.grade, true) };
   }
   function psOptionList(){
     var out = [];
@@ -12706,20 +12777,18 @@ function qiTotals(d){
   var rate = d.pay === "현금결제" ? 0 : 0.1;
   var sum = 0;
   (d.items || []).forEach(function(it){ sum += Number(it.amt) || 0; });
-  var supply, vat;
-  if (d.vatIncluded && rate > 0){
-    vat = Math.round(sum / 11);
-    supply = sum - vat;
-  } else {
-    supply = sum;
-    vat = Math.round(supply * rate);
-  }
-  var grossBefore = supply + vat;
+  /* 2026-12-23 — 카드와 같은 공용 헬퍼(moneySplit)로 나눈다.
+     · 품목 금액이 부가세 포함 총액(vatIncluded)이면 총액 기준: 부가세 = round(총액 ÷ 11), 공급가액 = 총액 − 부가세
+     · 품목 금액이 공급가액이면 공급가액 기준: 부가세 = round(공급가액 × 10%), 총액 = 공급가액 + 부가세
+     어느 쪽이든 supply + vat === total 이 항상 참이고 카드(moneyOf) 숫자와 1원도 다르지 않다. */
+  var sp = (d.vatIncluded && rate > 0) ? moneySplit(sum, "total", rate) : moneySplit(sum, "supply", rate);
+  var supply = sp.supply, vat = sp.vat;
+  var grossBefore = sp.total;
   var disc = Math.min(Math.max(0, Math.round(Number(d.disc) || 0)), grossBefore);
   if (!disc) return { sum: sum, disc: 0, totalBefore: grossBefore, supply: supply, vat: vat, total: grossBefore, rate: rate };
   var grossAfter = grossBefore - disc;
-  var vat2 = rate > 0 ? Math.round(grossAfter / 11) : 0;
-  return { sum: sum, disc: disc, totalBefore: grossBefore, supply: grossAfter - vat2, vat: vat2, total: grossAfter, rate: rate };
+  var sp2 = moneySplit(grossAfter, "total", rate);
+  return { sum: sum, disc: disc, totalBefore: grossBefore, supply: sp2.supply, vat: sp2.vat, total: grossAfter, rate: rate };
 }
 /* 🪜 사다리차 · 양중비 — 해체지/설치지 × 사다리차/양중비 4개를 각각 켜고 끈다.
    켠 항목만 문서에 남기고, 양쪽이 같은 값이면 '해체지·설치지'로 합쳐 한 줄로 쓴다.
@@ -13728,6 +13797,11 @@ function qiFromQuote(q){
   var raw = q;
   q = effectiveQuote(q);
   var m = moneyOf(q);
+  /* 2026-12-23 — 카드 금액과 문서 금액을 1원도 어긋나지 않게:
+     카드 저장 기준(m.base)이 총액이면 품목 금액을 부가세 포함 총액으로 넣고(vatIncluded=true) 문서도 총액 기준으로 나눈다.
+     공급가액 기준이면 종전대로 품목 금액 = 공급가액, 부가세 = round(공급가액×10%). 둘 다 moneySplit 한 곳. */
+  var docVatInc = (m.base === "total" && m.total !== "" && m.total != null);
+  var docAmt = docVatInc ? m.total : (m.supply === "" || m.supply == null ? "" : m.supply);
   var pay = payOf(q);
   var isNew = isNewBoothQuote(q);
   var pm = parseMemo(q.memo);
@@ -13787,7 +13861,6 @@ function qiFromQuote(q){
   var freeNote = qiQuoteFreeNote(pm);
   if (freeNote) notesBase += "\n\n[고객 요청사항]\n" + freeNote.slice(0, 400);
   if (!isNew){
-    var supplyTotal = Number(m.supply) || 0;
     if (cat === "판매·철거"){
       /* 철거(해체만) 접수 — 품목은 철거 1개뿐. 규격 칸에는 해체 현장(주소·층·엘리베이터)을 적는다 */
       var ironSite = (fromAddr && fromAddr !== "출발지 미기재") ? fromAddr : (toAddr || "");
@@ -13800,8 +13873,8 @@ function qiFromQuote(q){
         place: place, fromPlace: "", headline: [work, spec].filter(Boolean).join(" · "),
         spec: spec,
         maker: spr.maker, grade: spr.grade, wmm: spr.wmm, dmm: spr.dmm, hmm: spr.hmm,
-        items: [{ name: QI_TYPE_ITEM["철거"][0], spec: ironSite, qty: 1, amt: supplyTotal || "" }],
-        vatIncluded: false, deposit: "", isNew: isNew,
+        items: [{ name: QI_TYPE_ITEM["철거"][0], spec: ironSite, qty: 1, amt: docAmt }],
+        vatIncluded: docVatInc, deposit: "", isNew: isNew,
         options: opts, notes: notesBase,
         ladderFrom: false, ladderTo: false, carryFrom: false, carryTo: false,
         carryFromAmt: "", carryToAmt: "",
@@ -13818,8 +13891,8 @@ function qiFromQuote(q){
       place: place, fromPlace: fromAddr, headline: [work, spec].filter(Boolean).join(" · "),
       spec: spec,
       maker: spr.maker, grade: spr.grade, wmm: spr.wmm, dmm: spr.dmm, hmm: spr.hmm,
-      items: [{ name: QI_TYPE_ITEM["이전설치"][0], spec: spec, qty: 1, amt: supplyTotal || "" }],
-      vatIncluded: false, deposit: "", isNew: isNew,
+      items: [{ name: QI_TYPE_ITEM["이전설치"][0], spec: spec, qty: 1, amt: docAmt }],
+      vatIncluded: docVatInc, deposit: "", isNew: isNew,
       options: opts, notes: notesBase,
       ladderFrom: false, ladderTo: false, carryFrom: false, carryTo: false,
       carryFromAmt: "", carryToAmt: "",
@@ -13831,18 +13904,19 @@ function qiFromQuote(q){
   var ap = apprOf(q);
   /* 대표 승인이 지방 1박(+15만)을 포함했으면 계약서·견적서 옵션 사항에도 한 줄 남긴다 */
   setOpt("지방 1박", !!(ap && ap.stay) || /지방 1박/.test(String(q.memo || "")));
-  var amt0 = Number(m.supply) || "";
+  var amt0 = docAmt;
+  var vatInc0 = docVatInc;
   var disc0 = 0, discLabel0 = "대표 특별 할인";
   /* 지방 1박(+15만)을 켜고 승인한 건은 문서의 정상가에 체류비까지 포함해,
      “정상가 → 할인 → 최종가”가 승인 확정가와 1원도 안 튀게 보이도록 한다. */
   var apList0 = ap ? (Number(ap.list) || 0) + (ap.stay ? Number(ap.stayFee || APX_STAY_FEE) : 0) : 0;
   if (ap && Number(ap.disc) > 0 && Number(ap.final) > 0){
-    var sup0 = Math.round(apList0 / 1.1);
-    var vat0 = Math.round(sup0 * 0.1);
-    var gross0 = sup0 + vat0;
+    var split0 = moneySplit(apList0, "total", 0.1);
+    var sup0 = split0.supply;
+    var gross0 = split0.total;
     var dd = gross0 - Number(ap.final);
     if (dd > 0){
-      amt0 = sup0; disc0 = dd; discLabel0 = ap.label || "대표 특별 할인";
+      amt0 = sup0; disc0 = dd; discLabel0 = ap.label || "대표 특별 할인"; vatInc0 = false;
     }
   }
   return {
@@ -13855,7 +13929,7 @@ function qiFromQuote(q){
     spec: spec, fromPlace: "",
     maker: spr.maker, grade: spr.grade, wmm: spr.wmm, dmm: spr.dmm, hmm: spr.hmm,
     items: [{ name: work, spec: spec, qty: 1, amt: amt0 }],
-    vatIncluded: false, deposit: "", isNew: isNew,
+    vatIncluded: vatInc0, deposit: "", isNew: isNew,
     options: opts, notes: notesBase,
     ladderFrom: false, ladderTo: false, carryFrom: false, carryTo: false,
     carryFromAmt: "", carryToAmt: "",
@@ -14512,8 +14586,8 @@ function qiExtContractDoc(e){
     place: place, fromPlace: fromPlace,
     headline: work, spec: "",
     maker: "", grade: "", wmm: "", dmm: "", hmm: "",
-    items: [{ name: work, spec: "", qty: 1, amt: em.supply || "" }],
-    vatIncluded: false, deposit: dep ? dep : "", isNew: isNew,
+    items: [{ name: work, spec: "", qty: 1, amt: (em.base === "total" ? em.total : em.supply) || "" }],
+    vatIncluded: em.base === "total", deposit: dep ? dep : "", isNew: isNew,
     options: qiOptionDefaults(), notes: qiNotesDefault("계약서", isNew, pay),
     ladderFrom: !!e.ladderFrom && sides.from, ladderTo: !!e.ladderTo && sides.to,
     carryFrom: !!e.carryFrom && sides.from, carryTo: !!e.carryTo && sides.to,
