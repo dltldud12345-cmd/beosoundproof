@@ -33,6 +33,7 @@ python3 scripts/check-copy-guard.py --rule slat        # 규칙 하나만 (반�
 
 - `*.html` — 단, 관리자 페이지(`admin.html`, `*-admin.html`)와 `deliverables/**`·`docs/**`·`scripts/**`·`supabase/**` 제외
 - `llms*.txt`, `rss.xml`, `assets/configurator*.js`
+- **내부 제작도면 도구 `blueprint.html`(`noindex, nofollow` · `robots.txt` Disallow)은 공개 문구 대상이 아닙니다.** 판 두께 사양값(`9T`·`45T`·`60T`·`95T`·`100T`)이 공구 스펙이라 `--group extended|all`에서 213건이 잡히므로 `scripts/copy-guard.allow.json`의 `allow_files`로 제외해 두었습니다(자동 로드). 다른 환경에서는 `--allow-file blueprint.html`을 씁니다.
 
 ## 규칙 — 그룹 `copy` (기본 9종)
 
@@ -55,7 +56,7 @@ python3 scripts/check-copy-guard.py --rule slat        # 규칙 하나만 (반�
 
 - 태그(HTML)를 걷어낸 **보이는 글자** 기준으로 검사해 `<b>기본 포함</b>6가지`, `기본 포함 <br> 6가지`, `&times;` 같은 표기도 잡습니다.
 - `alt`·`content`·`aria-label`·`data-title`·`data-cap` 등 **태그 속성값**도 공개 문구로 보고 함께 검사합니다.
-- HTML 주석(`<!-- ... -->`)은 검사하지 않습니다.
+- HTML 주석(`<!-- ... -->`)은 검사하지 않습니다. 다만 `<script>`·`<style>` 안 코드와 `assets/configurator*.js`의 `//`·`/* */` 주석은 지우지 않으므로, 코드 주석 속 단어(현재 main 기준 `configurator*.js` 주석의 `45T`·`9T` 5건 · `quote-beta.html` CSS 주석의 `보강` 1건)는 확장 규칙에 잡힙니다. 공개 문구만 볼 때는 기본 그룹(`copy`)만 쓰거나 `--rule`로 좁힙니다.
 - 숫자는 앞뒤 숫자 경계를 확인해 `1,340만`, `11,500×1,500`, `1,430,000` 같은 다른 금액/규격은 오탐하지 않습니다.
 - 내장 허용 맥락: `같은 팀은 아닙니다`(부정문), `슬랫(라인타공)`·`라인타공(슬랫)`(용어 병기).
 
@@ -69,7 +70,7 @@ python3 scripts/check-copy-guard.py --rule slat        # 규칙 하나만 (반�
     {"rule": "slat", "file": "index-beta.html", "context": "우드 슬랫 스터디", "reason": "현장 사례 고유 명칭"},
     {"rule": "same-team", "context": "같은 팀이 아닌", "reason": "부정문"}
   ],
-  "allow_files": ["smartstore-preview.html"],
+  "allow_files": ["smartstore-preview.html", "blueprint.html"],
   "disable_rules": [],
   "exclude": ["quote-*.html"]
 }
@@ -77,6 +78,7 @@ python3 scripts/check-copy-guard.py --rule slat        # 규칙 하나만 (반�
 
 - `context` 는 정규식이며, 검출된 줄(속성값이면 그 값)에 걸리면 그 검출을 제외합니다. 제외 건수는 요약의 `허용 맥락 제외 N건`으로 보고됩니다.
 - `file` 은 선택(생략하면 모든 파일). 글롭은 `*`·`**` 지원, `/` 없는 패턴은 파일명 기준.
+- `allow_files` 는 파일을 통째로 검사 대상에서 뺍니다(내부 도구 `blueprint.html` 등 공개 문구가 아닌 파일). 현재 저장소의 `scripts/copy-guard.allow.json` 은 `blueprint.html` 한 건만 제외하고 규칙은 모두 켜 둔 상태입니다.
 
 ## 테스트
 
