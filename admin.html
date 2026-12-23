@@ -233,7 +233,17 @@
     background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.24);border-radius:999px;padding:7px 12px;
   }
   .abtn.carelink{background:#6B2224;border-color:#6B2224;color:#fff}
+  /* 📨 견적서 보낸 명단 — 신규설치 탭 상단 보조 진입 (눌러서 단가·견적 탭의 명단으로) */
+  .sent-hero{display:flex;align-items:center;gap:12px;width:100%;padding:12px 15px;margin:-3px 0 12px;border-radius:16px;
+    background:var(--paper);border:1px solid var(--line);box-shadow:var(--shadow);cursor:pointer;font:inherit;color:var(--ink);text-align:left}
+  .sent-hero .ic{flex:0 0 auto;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:20px;background:#F0EEFA;border:1px solid #DDD6F4}
+  .sent-hero .tx{flex:1 1 auto;min-width:0}
+  .sent-hero .tx b{display:block;font-size:14px;font-weight:800;letter-spacing:-.02em}
+  .sent-hero .tx span{display:block;margin-top:2px;font-size:11.5px;font-weight:700;color:var(--muted);line-height:1.45}
+  .sent-hero .go{flex:0 0 auto;font-size:11.5px;font-weight:800;color:#52389E;white-space:nowrap}
   @media (max-width:480px){
+    .sent-hero{gap:10px;padding:11px 12px}
+    .sent-hero .go{display:none}
     .care-hero{gap:11px;padding:13px 13px}
     .care-hero .ic{width:46px;height:46px;border-radius:14px;font-size:23px}
     .care-hero .tx b{font-size:15.5px}
@@ -1007,6 +1017,40 @@
   .ps-act.solid:hover{background:#232B2F;color:#fff}
   .ps-act.blue{background:var(--accent);border-color:var(--accent);color:#06221C}
   .ps-act.blue:hover{background:#35AB92;color:#06221C}
+
+  /* 📄 견적서 만들기 · 📝 계약서 만들기 — 한 줄 두 버튼 (계약서는 고객 케어 버건디) */
+  .ps-docrow{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  .ps-docbtn{appearance:none;border:1px solid #14243A;background:#14243A;color:#F7F3EB;border-radius:12px;padding:13px 10px;
+    font:inherit;font-size:13px;font-weight:800;letter-spacing:-.01em;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+  .ps-docbtn:hover{background:#1E344F;border-color:#1E344F;color:#fff}
+  .ps-docbtn.contract{background:#6B2224;border-color:#6B2224;color:#fff}
+  .ps-docbtn.contract:hover{background:#7E2B2D;border-color:#7E2B2D;color:#fff}
+  @media (max-width:720px){ .ps-docrow{gap:6px} .ps-docbtn{font-size:12px;padding:12px 8px} }
+
+  /* 📨 견적서 보낸 명단 — 발송·답장 대기 → 입금 완료·예약중 → 진행·완료 (3일·7일 무응답 배지) */
+  .ps-sent{display:grid;gap:8px}
+  .ps-sent-row{border:1px solid var(--line);border-radius:12px;background:#FDFCFA;padding:10px 11px;display:grid;gap:7px}
+  .ps-sent-row.paid{border-color:#C4B5FD;background:#FBFAFF}
+  .ps-sent-row.done{border-color:var(--ink);background:#F6F7F8}
+  .ps-sent-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+  .ps-sent-top b{font-size:14.5px;font-weight:800;letter-spacing:-.02em;color:var(--ink)}
+  .ps-sent-kind{font-size:10px;font-weight:800;padding:2px 6px;border-radius:6px;background:#EAF0F7;color:#22405F}
+  .ps-sent-kind.c{background:#F7EEE9;color:#6B2224}
+  .ps-sent-st{font-size:10.5px;font-weight:800;padding:3px 8px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink2);white-space:nowrap}
+  .ps-sent-st.reserved{background:#F0EEFA;border-color:#C4B5FD;color:#52389E}
+  .ps-sent-st.done{background:var(--ink);border-color:var(--ink);color:#fff}
+  .ps-sent-wait{font-size:10.5px;font-weight:800;padding:3px 8px;border-radius:999px;background:#FFF7E6;border:1px solid #F2C877;color:#8A5A00;white-space:nowrap}
+  .ps-sent-wait.hot{background:#FDF0EC;border-color:#E8A08E;color:#B94A2F}
+  .ps-sent-meta{display:flex;flex-wrap:wrap;gap:3px 10px;font-size:11.5px;font-weight:700;color:var(--body);line-height:1.45;font-variant-numeric:tabular-nums}
+  .ps-sent-meta span:last-child{color:var(--muted)}
+  .ps-sent-acts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px}
+  .ps-sent-btn{appearance:none;border:1px solid var(--line);background:#fff;border-radius:9px;padding:9px 4px;font:inherit;font-size:10.5px;font-weight:800;color:var(--ink2);line-height:1.25;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ps-sent-btn[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-t);color:var(--accent-d)}
+  .ps-sent-btn[data-ps-sent-st="reserved"][aria-pressed="true"]{border-color:#C4B5FD;background:#F0EEFA;color:#52389E}
+  .ps-sent-btn[data-ps-sent-st="done"][aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:#fff}
+  .ps-sent-foot{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .ps-sent-care{margin-left:auto;font-size:11px;font-weight:800;color:#6B2224;background:#F7EEE9;border:1px solid #E7CFC4;border-radius:9px;padding:6px 9px;white-space:nowrap}
+  @media (max-width:400px){ .ps-sent-btn{font-size:9.8px;padding:8px 2px} }
 
   .ps-detail{border:1px solid var(--line);border-radius:12px;background:var(--soft);padding:0 12px 4px}
   .ps-detail summary{padding:10px 0;font-size:11.5px;font-weight:800;color:var(--ink2);cursor:pointer;list-style:none;display:flex;justify-content:space-between}
@@ -9339,7 +9383,7 @@ function openContractModal(q){
           + '<span class="tx"><b>고객 케어 센터</b>'
           + '<span>계약 · 입금 · 시공 3단계 안내 문구와 케어 문서를 고객별로 한 번에</span></span>'
           + '<span class="go">바로 열기 →</span>'
-          + '</a>' : '')
+          + '</a>' + psSentHeroHtml() : '')
       + mqHtml
       + quickHtml
       + '<div class="kpi-row" style="--kn:' + kpiDefs.length + '">' + kpis + '</div>'
@@ -9815,6 +9859,12 @@ function openContractModal(q){
   }
 
   function bindQuoteEvents(){
+    var gsh = document.getElementById("go-sent-hero");
+    if (gsh) gsh.addEventListener("click", function(){
+      state.nav = "price"; state.qStatus = "all"; render(); window.scrollTo(0, 0);
+      var el = document.getElementById("ps-sent");
+      if (el){ try { el.scrollIntoView({ block: "start" }); } catch (e) {} }
+    });
     Array.prototype.forEach.call(app.querySelectorAll("[data-qtab]"), function(b){
       b.addEventListener("click", function(){ state.qStatus = b.getAttribute("data-qtab"); state.qLimit = 20; render(); });
     });
@@ -12478,8 +12528,9 @@ function openContractModal(q){
     PS_OPTS.forEach(function(o){ if (psOptOn(o) && PS_DOC_OPTS[o.k]) out.push(PS_DOC_OPTS[o.k]); });
     return out.map(function(t){ return { label: t, on: true }; });
   }
-  function psDocNotes(){
-    var out = qiNotesDefault("견적서", true, "카드결제").split("\n");
+  function psDocNotes(kind){
+    var k = kind === "계약서" ? "계약서" : "견적서";
+    var out = qiNotesDefault(k, true, "카드결제").split("\n");
     if (PS.shipOv !== null && PS.shipOv !== undefined && PS.shipOv !== "")
       out.push("운송비는 현장 조건에 맞춰 반영되어 위 금액에 포함되어 있습니다.");
     else if (psShipRow().add > 0)
@@ -12488,10 +12539,11 @@ function openContractModal(q){
       out.push("운송비는 김포 출발 수도권 기준으로 위 금액에 포함되어 있습니다.");
     return out.join("\n");
   }
-  function psDocFromStudio(){
+  function psDocFromStudio(kind){
+    var isContract = kind === "계약서";
     var m = psQuoteInfo(), g = psGradeOf(PS.grade), spec = psDocSpecText();
     var d = qiBlank();
-    d.kind = "견적서";
+    d.kind = isContract ? "계약서" : "견적서";
     d.pay = "카드결제";
     d.qtype = "신규설치"; d.isNew = true;
     d.name = ""; d.phone = "";
@@ -12506,19 +12558,325 @@ function openContractModal(q){
     /* 특별 할인 — 품목은 정상가 그대로 두고, 문서에서 할인줄·최종 특별가를 따로 그린다 */
     d.disc = m.p.disc;
     d.discLabel = psDiscLabel();
-    d.deposit = m.deposit;
+    /* 계약금은 계약서에만 싣는다 (견적서는 qiDepositOf가 0으로 본다) */
+    d.deposit = isContract ? m.deposit : "";
     d.options = psDocOptions();
-    d.notes = psDocNotes();
+    d.notes = psDocNotes(d.kind);
     d.quoteId = ""; d.docKey = "";
     d.simUrl = psSimUrl();
-    d.docNo = qiDocNo("견적서");
+    d.docNo = qiDocNo(d.kind);
     return d;
   }
-  function psOpenQuoteDoc(){
-    var d = psDocFromStudio();
+  function psOpenQuoteDoc(kind){
+    var isContract = kind === "계약서";
+    var d = psDocFromStudio(isContract ? "계약서" : "견적서");
     /* 헤더에는 할인이 반영된 최종 금액을 적는다 (할인 전 정상가는 문서 안에서 보인다) */
-    qiOpenDoc(d, psGradeOf(PS.grade).t + " · " + psDocDimText() + " · " + krwPS(psQuoteInfo().p.total) + " (부가세 포함)");
-    toast("견적서를 열었습니다 — 고객명·연락처만 채우면 됩니다");
+    qiOpenDoc(d, (isContract ? "계약서" : "견적서") + " · " + psGradeOf(PS.grade).t + " · " + psDocDimText() + " · " + krwPS(psQuoteInfo().p.total) + " (부가세 포함)");
+    toast(isContract ? "계약서를 열었습니다 — 고객명·연락처를 채우고 계약금을 확인하세요" : "견적서를 열었습니다 — 고객명·연락처만 채우면 됩니다");
+  }
+
+  /* ---------- 📨 견적서 보낸 명단 — 저장·발송 문서 상태 3단계 ----------
+     · 문서는 기존 저장 구조 그대로다(이 기기 qdocList + 서버 공유 doc = [외부계약] docOnly 행).
+     · 상태는 문서 레코드의 status에 붙여 관리한다(새 테이블·마이그레이션 없음).
+       발송·답장 대기(sent) → 입금 완료·예약중(reserved) → 진행·완료(done).
+     · 입금 완료·예약중·진행·완료를 누르면 이 고객이 신규설치 접수 1건으로 자동 등록되고
+       고객 케어 센터(care-admin.html)·신규설치 탭·일정 탭에 연결된다(기존 RPC만 사용). */
+  var PS_SENT_LABEL = { sent: "발송 · 답장 대기", reserved: "입금 완료 · 예약중", done: "진행 · 완료" };
+  var PS_SENT_BUSY = false;
+  var PS_SENT_SCROLL = false;   /* 상태 변경 뒤 다시 그렸을 때 보낸 명단 자리로 돌아온다 */
+  /* 모달을 닫은 뒤 같은 스크롤 위치에서 다시 그린다 */
+  function psRerenderPrice(){
+    var y = window.scrollY || 0;
+    render();
+    try { window.scrollTo(0, y); } catch (e) {}
+  }
+  function psSentIsNewDoc(d){
+    var qt = String((d && d.qtype) || "");
+    if (qt) return qt === "신규설치";
+    return !(d && d.isNew === false);
+  }
+  function psSentList(){
+    var srv = qiSrvDocs(), seen = {}, out = [];
+    srv.forEach(function(s){
+      var d = s.doc || {};
+      if (!psSentIsNewDoc(d)) return;
+      if (!(d.kind === "견적서" || d.kind === "계약서")) return;
+      seen[String(s.id)] = 1;
+      out.push({ key: "s|" + s.id, srvId: String(s.id), localKey: "", doc: d, at: String(d.sentAt || s.at || "") });
+    });
+    qdocList().forEach(function(rec){
+      if (rec.serverDocId && seen[String(rec.serverDocId)]) return;
+      if (!psSentIsNewDoc(rec)) return;
+      if (!(rec.kind === "견적서" || rec.kind === "계약서")) return;
+      out.push({ key: "l|" + rec.__key, srvId: "", localKey: String(rec.__key), doc: rec, at: String(rec.sentAt || rec.savedAt || "") });
+    });
+    out.sort(function(a, b){ return String(b.at).localeCompare(String(a.at)); });
+    return out;
+  }
+  function psSentFind(key){
+    var l = psSentList();
+    for (var i = 0; i < l.length; i++) if (l[i].key === String(key)) return l[i];
+    return null;
+  }
+  function psSentLinkedQuote(doc){
+    var qid = String((doc && (doc.careId || doc.quoteId)) || "");
+    if (!qid) return null;
+    return (state.quotes || []).filter(function(x){ return String(x.id) === qid; })[0] || null;
+  }
+  function psSentStatusOf(doc){
+    var s = String((doc && doc.status) || "sent");
+    if (s !== "reserved" && s !== "done") s = "sent";
+    var q = psSentLinkedQuote(doc);
+    if (q){
+      var st = stageOf(q);
+      if (st === "done") return "done";
+      if (st === "reserved") return "reserved";
+    }
+    return s;
+  }
+  function psSentWaitDays(at){
+    var t = new Date(at || "").getTime();
+    if (isNaN(t)) return 0;
+    return Math.max(0, Math.floor((Date.now() - t) / 86400000));
+  }
+  function psSentRowHtml(it){
+    var d = it.doc || {}, st = psSentStatusOf(d), t = qiTotals(d);
+    var key = esc(it.key);
+    var kind = d.kind === "계약서" ? "계약서" : "견적서";
+    var who = String(d.name || "").trim() || "고객명 미기재";
+    var spec = String(d.spec || "").trim() || String(((d.items || [])[0] || {}).spec || "").trim() || String(d.headline || "").trim();
+    var amt = t.total ? qiNum(t.total) + "원" : "금액 미기재";
+    var days = psSentWaitDays(it.at);
+    var wait = "";
+    if (st === "sent" && days >= 3){
+      wait = '<span class="ps-sent-wait' + (days >= 7 ? " hot" : "") + '">' + (days >= 7 ? "🔴 " : "⏰ ") + days + "일 무응답</span>";
+    }
+    var q = psSentLinkedQuote(d);
+    var care = "";
+    if (q && (st === "reserved" || st === "done")) care = '<a class="ps-sent-care" href="care-admin.html?id=' + encodeURIComponent(q.id) + '">🛡️ 고객 케어 →</a>';
+    var btns = ["sent", "reserved", "done"].map(function(s){
+      return '<button type="button" class="ps-sent-btn" data-ps-sent-st="' + s + '" data-ps-sent-key="' + key + '" aria-pressed="' + (st === s ? "true" : "false") + '">' + PS_SENT_LABEL[s] + '</button>';
+    }).join("");
+    return '<div class="ps-sent-row' + (st === "reserved" ? " paid" : (st === "done" ? " done" : "")) + '">'
+      + '<div class="ps-sent-top"><b>' + esc(who) + '</b>'
+      + '<span class="ps-sent-kind' + (kind === "계약서" ? " c" : "") + '">' + kind + '</span>'
+      + '<span class="ps-sent-st ' + st + '">' + PS_SENT_LABEL[st] + '</span>' + wait + '</div>'
+      + '<div class="ps-sent-meta"><span>' + esc(spec || "규격 미기재") + '</span><span>' + amt + '</span><span>' + esc(qdocWhen(it.at)) + ' 발송</span></div>'
+      + '<div class="ps-sent-acts">' + btns + '</div>'
+      + '<div class="ps-sent-foot"><button type="button" class="ps-mini" data-ps-sent-open="' + key + '">📄 문서 열기</button>' + care + '</div>'
+      + '</div>';
+  }
+  /* 신규설치 탭 상단 보조 진입 — 누르면 단가·견적 탭의 견적서 보낸 명단으로 바로 */
+  function psSentHeroHtml(){
+    var items = psSentList();
+    var stale = 0, paid = 0;
+    items.forEach(function(it){
+      var st = psSentStatusOf(it.doc);
+      if (st === "sent" && psSentWaitDays(it.at) >= 3) stale++;
+      else if (st === "reserved" || st === "done") paid++;
+    });
+    var sub = items.length
+      ? ("저장·발송 " + items.length + "건" + (paid ? " · 입금·예약 " + paid + "건" : "") + (stale ? " · 무응답 " + stale + "건" : ""))
+      : "견적서를 만들고 보내면 여기에 모입니다";
+    return '<button type="button" class="sent-hero" id="go-sent-hero">'
+      + '<span class="ic">📨</span>'
+      + '<span class="tx"><b>견적서 보낸 명단</b><span>' + esc(sub) + '</span></span>'
+      + '<span class="go">단가·견적에서 보기 →</span></button>';
+  }
+  function psSentCardHtml(){
+    var items = psSentList();
+    var stale = 0;
+    items.forEach(function(it){ if (psSentStatusOf(it.doc) === "sent" && psSentWaitDays(it.at) >= 3) stale++; });
+    var h = ['<div class="ps-card ps-sent" id="ps-sent">'
+      + '<div class="ps-step"><span class="t">📨 견적서 보낸 명단</span><span class="s">저장·발송 ' + items.length + '건' + (stale ? ' · 무응답 ' + stale + '건' : '') + '</span></div>'];
+    if (!items.length){
+      h.push('<p class="ps-note" style="margin:2px 0 0">아직 보낸 견적서가 없습니다 — 아래 스튜디오에서 <b>📄 견적서 만들기</b>로 견적서를 만들고 저장·발송하면 고객명·규격·금액·발송일과 함께 여기에 모입니다.</p>');
+    } else {
+      items.slice(0, 12).forEach(function(it){ h.push(psSentRowHtml(it)); });
+      if (items.length > 12) h.push('<p class="ps-note" style="margin:6px 0 0">최근 12건만 표시합니다 — 전체 ' + items.length + '건은 📚 저장한 문서에서 볼 수 있습니다.</p>');
+    }
+    h.push('</div>');
+    return h.join("");
+  }
+  /* 이 기기 사본에 문서를 쓴다 — 새 문서면 docKey를 발급하고, 처음 발송일(sentAt)을 지킨다 */
+  function psSentLocalPut(doc){
+    var key = qdocKeyOf(doc);
+    if (!key){ doc.docKey = "d:" + Date.now().toString(36); key = doc.docKey; }
+    var m = qdocStore();
+    var prev = m[key] || {};
+    var rec = JSON.parse(JSON.stringify(doc));
+    rec.savedAt = prev.savedAt || rec.savedAt || new Date().toISOString();
+    if (!rec.sentAt) rec.sentAt = prev.sentAt || rec.savedAt;
+    m[key] = rec;
+    qdocPut(m);
+    return rec;
+  }
+  /* 서버 공유 문서([외부계약] docOnly 행)의 기기 목록 항목 — qiSaveDocServer와 같은 모양 */
+  function qiDocExtRec(doc, sid){
+    var t = qiTotals(doc), qtype = String(doc.qtype || "신규설치");
+    var kind = qtype === "신규설치" ? "신규" : (qtype === "철거" ? "판매·철거" : "이전");
+    var sides = relocSides(kind);
+    var fromAddr = (qtype === "철거" || qtype === "판매·철거") ? qiAddrFlat(doc.place || doc.fromPlace || "") : qiAddrFlat(doc.fromPlace || "");
+    var docNow = JSON.parse(JSON.stringify(doc));
+    docNow.serverDocId = sid;
+    return {
+      server: true, id: sid, name: String(doc.name || "").trim() || "고객명 미기재", phone: String(doc.phone || ""), kind: kind,
+      date: String(doc.workDate || ""), time: qiSchedTimeOf(doc), workDays: workDaysNorm(doc.workDays),
+      total: Math.round(Number(t.total) || 0), deposit: qiDepositOf(doc), pay: String(doc.pay || ""),
+      from: sides.from ? fromAddr : "", fromFloor: "", fromElv: "", to: sides.to ? qiAddrFlat(doc.place || "") : "", toFloor: "", toElv: "",
+      ladderFrom: false, ladderTo: false, carryFrom: false, carryTo: false,
+      carryFromAmt: "", carryToAmt: "", fuel: null, done: false, memo: "",
+      at: new Date().toISOString(), doc: docNow, docOnly: true
+    };
+  }
+  /* 서버 공유 문서 갱신 — 저장된 문서가 없으면 새로 올린다(relocation_submit → update) */
+  function psSentServerPut(doc){
+    if (!state.adminKey) return Promise.resolve("");
+    var editId = String(doc.serverDocId || "");
+    return extServerSave(qiDocExtObj(doc), editId).then(function(id){
+      var sid = String(id || editId || "");
+      if (!sid) throw new Error("서버가 문서 번호를 돌려주지 않았습니다");
+      doc.serverDocId = sid;
+      var rec = qiDocExtRec(doc, sid);
+      var old = (EXT_LIST || []).filter(function(x){ return String(x.id) === sid; })[0];
+      if (old && old.at) rec.at = old.at;
+      EXT_LIST = (EXT_LIST || []).filter(function(x){ return String(x.id) !== sid; }).concat([rec]);
+      extCacheSave(EXT_LIST);
+      return sid;
+    });
+  }
+  function psSentPersist(doc, it){
+    if (it && it.srvId) doc.serverDocId = it.srvId;
+    var rec = psSentLocalPut(doc);
+    if (!doc.sentAt && rec && rec.sentAt) doc.sentAt = rec.sentAt;
+    psDocCountSync();
+    return psSentServerPut(doc).catch(function(){ return String(doc.serverDocId || ""); });
+  }
+  /* 이미 신규설치 접수로 연결된 고객 — 단계만 올리고, 비어 있는 작업일·작업일수를 문서 값으로 채운다 */
+  function psSentLinkQuote(q, stage, doc){
+    var inst = installOf(q);
+    var patch = {};
+    if (!inst.date && validDay(doc.workDate)){ patch.installDate = validDay(doc.workDate); patch.installTime = String(doc.workTime || "").trim(); }
+    var wd = workDaysNorm(doc.workDays);
+    if (wd >= 2 && workDaysOf(q) === 1) patch.workDays = wd;
+    if (Object.keys(patch).length) setPipe(q.id, patch);
+    return Promise.resolve().then(function(){ return saveStage(q.id, stage); }).then(function(){ return q.id; });
+  }
+  /* 보낸 견적 문서 1건 → 신규설치 접수 + 고객 케어 등록 (기존 RPC만 사용)
+     · relocation_submit 으로 [신규부스] 접수를 만들고(공개 접수 폼과 같은 형식),
+       메모에 [진행][설치일][금액][결제·증빙][등급][규격] 태그를 남겨 다른 폰·케어 화면이 그대로 읽는다. */
+  function psSentCreateQuote(doc, stage){
+    var t = qiTotals(doc);
+    var grade = String(doc.grade || "").trim();
+    if (!grade){
+      var sp = String(doc.spec || doc.headline || "");
+      grade = /더블/.test(sp) ? "더블" : (/플러스/.test(sp) ? "슈퍼싱글 플러스" : "슈퍼싱글");
+    }
+    var w = Number(doc.wmm) || null, d = Number(doc.dmm) || null;
+    var boothType = /더블/.test(grade) ? "더블" : "싱글";
+    var workDate = validDay(doc.workDate) || "";
+    var workTime = String(doc.workTime || "").trim();
+    var wd = workDaysNorm(doc.workDays);
+    var pay = normalizePay(doc.pay || "");
+    var dep = qiDepositOf(doc);
+    var memo = ["[등급] " + grade, "[진행]" + stageLabel(stage)];
+    if (w && d) memo.push("[규격] " + w.toLocaleString("ko-KR") + " × " + d.toLocaleString("ko-KR"));
+    if (t.total) memo.push("[금액] 공급가액 " + Number(t.supply).toLocaleString("ko-KR") + " / 부가세 " + Number(t.vat).toLocaleString("ko-KR") + " / 합계 " + Number(t.total).toLocaleString("ko-KR") + (dep ? " / 계약금 " + dep.toLocaleString("ko-KR") : ""));
+    if (pay) memo.push("[결제·증빙] " + pay);
+    if (workDate) memo.push("[설치일]" + workDate + (workTime ? " " + workTime : ""));
+    if (wd >= 2) memo.push("[작업일수]" + wd);
+    if (doc.simUrl) memo.push("[시뮬레이터] " + doc.simUrl);
+    memo = memo.join("\n");
+    var base = {
+      customer_name: String(doc.name || "").trim(), customer_phone: String(doc.phone || ""),
+      booth_type: boothType, brand: "[신규부스] " + grade,
+      width_mm: w, depth_mm: d, height_mm: null,
+      from_region: "신규설치", from_floor: "", from_elevator: "",
+      to_region: qiAddrFlat(doc.place || ""), to_floor: "", to_elevator: "",
+      memo: memo
+    };
+    var sub = Object.assign({}, base, { desired_date: workDate, date_flexible: false, photos: [], agree_at: new Date().toISOString(), terms_version: "2026-12-10" });
+    return rpc("relocation_submit", { p: sub }).then(function(res){
+      if (!res || !res.ok) throw new Error((res && res.error) || "신규설치 접수로 등록하지 못했습니다");
+      var id = String((res && res.id) || "");
+      if (!id) throw new Error("서버가 접수 번호를 돌려주지 않았습니다");
+      var patch = Object.assign({}, base, {
+        id: id, status: stage === "done" ? "done" : "contacted",
+        install_date: workDate, install_time: workTime, pay: pay,
+        total: t.total ? Math.round(t.total) : null, vat: t.vat || null, supply: t.supply || null,
+        deposit: dep || null, day_cost: null, expense: null
+      });
+      return rpc("relocation_admin", { p_key: state.adminKey, p_action: "update", p_payload: patch })
+        .then(function(){ return id; }, function(){ return id; });
+    }).then(function(id){
+      setPipe(id, { stage: stage, installDate: workDate, installTime: workTime, workDays: wd });
+      return id;
+    });
+  }
+  function psSentSetStatus(key, status){
+    if (PS_SENT_BUSY) return;
+    var it = psSentFind(key);
+    if (!it) return;
+    status = (status === "reserved" || status === "done") ? status : "sent";
+    var doc = JSON.parse(JSON.stringify(it.doc || {}));
+    if (it.srvId) doc.serverDocId = it.srvId;
+    if (psSentStatusOf(doc) === status) return;
+    var now = new Date().toISOString();
+    var finish = function(msg){
+      PS_SENT_BUSY = false;
+      PS_SENT_SCROLL = true;
+      toast(msg);
+      loadAll();
+    };
+    if (status === "sent"){
+      PS_SENT_BUSY = true;
+      var q0 = psSentLinkedQuote(doc);
+      (q0 ? Promise.resolve(saveStage(q0.id, "talk")).catch(function(){}) : Promise.resolve()).then(function(){
+        doc.status = "sent"; doc.statusAt = now;
+        return psSentPersist(doc, it);
+      }).then(function(){
+        finish("발송 · 답장 대기로 되돌렸습니다" + (q0 ? " — 신규설치 단계도 상담중으로 내렸습니다" : ""));
+      }, function(err){
+        PS_SENT_BUSY = false;
+        toast("상태를 저장하지 못했습니다: " + (err && err.message ? err.message : "서버 응답 없음"));
+      });
+      return;
+    }
+    if (!String(doc.name || "").trim()){
+      toast("고객명을 먼저 입력해 주세요 — 문서를 열어 고객명을 채우면 바로 넘길 수 있어요");
+      psSentOpen(key);
+      return;
+    }
+    if (!state.adminKey){ toast("관리자 키로 로그인한 폰에서만 고객 케어에 등록됩니다"); return; }
+    PS_SENT_BUSY = true;
+    var stage = status === "done" ? "done" : "reserved";
+    var q1 = psSentLinkedQuote(doc);
+    var work = q1 ? psSentLinkQuote(q1, stage, doc) : psSentCreateQuote(doc, stage);
+    work.then(function(qid){
+      doc.status = status; doc.statusAt = now; doc.careId = String(qid || doc.careId || "");
+      return psSentPersist(doc, it).then(function(){ return qid; });
+    }).then(function(){
+      finish((status === "done" ? "✅ 진행 · 완료" : "💰 입금 완료 · 예약중") + " — 고객 케어 센터·신규설치·일정에 등록했습니다");
+    }).catch(function(err){
+      PS_SENT_BUSY = false;
+      toast("고객 케어 등록에 실패했습니다: " + (err && err.message ? err.message : "서버 응답이 없습니다"));
+    });
+  }
+  function psSentOpen(key){
+    var it = psSentFind(key);
+    if (!it){ toast("문서를 찾지 못했습니다"); return; }
+    if (it.srvId){
+      var sent = qiSrvDocs().filter(function(s){ return s.id === it.srvId; })[0];
+      var d = qiApplySaved(qiBlank(), (sent && sent.doc) || it.doc, true);
+      d.serverDocId = it.srvId;
+      d.docKey = String(d.docKey || "");
+      if (!d.docNo) d.docNo = qiDocNo(d.kind);
+      qiOpenDoc(d, "저장한 문서 · " + qdocLabel(d));
+    } else {
+      var rec = qdocStore()[it.localKey];
+      if (!rec){ toast("저장한 문서를 찾지 못했습니다"); return; }
+      qiOpen(null, it.localKey);
+    }
   }
   /* 저장한 문서 목록 — 모달의 ‘📚 저장한 문서’로 바로 내려간다 */
   function psOpenSavedDocs(){
@@ -12587,6 +12945,9 @@ function openContractModal(q){
       + '      <span class="ps-tag">' + (PS.day > 0 ? "시공 " + PS.day + "일" : "직접 시공") + '</span>'
       + '      <span class="ps-tag">작업 ' + psWdCur + '일</span></div>'
       + '  </div>'
+
+      /* 📨 견적서 보낸 명단 — 저장·발송한 문서 상태 3단계 */
+      + psSentCardHtml()
 
       /* KPI */
       + '  <div class="ps-kpis">'
@@ -12690,21 +13051,29 @@ function openContractModal(q){
       + '    </details>'
       + '  </div>'
 
-      /* 원터치 */
+      /* 원터치 — 견적서·계약서 바로 만들기 (대표 특별 할인 반영) */
+      + '  <div class="ps-docrow">'
+      + '    <button type="button" class="ps-docbtn" data-ps-doc="quote">📄 견적서 만들기</button>'
+      + '    <button type="button" class="ps-docbtn contract" data-ps-doc="contract">📝 계약서 만들기</button>'
+      + '  </div>'
       + '  <div class="ps-acts">'
-      + '    <button type="button" class="ps-act quote" data-ps-doc="1">📄 이대로 견적서 만들기</button>'
       + '    <button type="button" class="ps-act" data-ps-copy="short">📝 간단 견적 복사</button>'
       + '    <button type="button" class="ps-act solid" data-ps-copy="full">📗 예약 확정 복사</button>'
       + '    <button type="button" class="ps-act blue" data-ps-sim="1">🧊 3D 미리보기</button>'
       + '    <button type="button" class="ps-act" data-ps-blueprint="1">📐 이 규격 도면 보기</button>'
       + '  </div>'
       + '  <div class="ps-docbar">'
-      + '    <p class="ps-note">💾 견적서 창의 ‘저장’을 누르면 이 기기에 남고, 저장한 문서는 목록에서 다시 엽니다.</p>'
+      + '    <p class="ps-note">💾 견적서·계약서 창의 ‘☁ 저장’을 누르면 팀 폰과 같이 쓰고, ‘📤 이미지+문자 보내기’를 누르면 보낸 명단에 자동으로 올라갑니다.</p>'
       + '    <button type="button" class="ps-mini" data-ps-docs="1">📚 저장한 문서 ' + qdocList().length + '건</button>'
       + '  </div>'
       + '</div>';
 
     psBind();
+    if (PS_SENT_SCROLL){
+      PS_SENT_SCROLL = false;
+      var sentEl = document.getElementById("ps-sent");
+      if (sentEl){ try { sentEl.scrollIntoView({ block: "start" }); } catch (e) {} }
+    }
   }
   function psBind(){
     Array.prototype.forEach.call(app.querySelectorAll("[data-ps-grade]"), function(b){
@@ -12822,7 +13191,18 @@ function openContractModal(q){
       b.addEventListener("click", function(){ window.open(psBlueprintUrl(), "_blank", "noopener"); });
     });
     Array.prototype.forEach.call(app.querySelectorAll("[data-ps-doc]"), function(b){
-      b.addEventListener("click", function(){ psOpenQuoteDoc(); });
+      b.addEventListener("click", function(){
+        var k = b.getAttribute("data-ps-doc");
+        psOpenQuoteDoc(k === "contract" || k === "계약서" ? "계약서" : "견적서");
+      });
+    });
+    Array.prototype.forEach.call(app.querySelectorAll("[data-ps-sent-st]"), function(b){
+      b.addEventListener("click", function(){
+        psSentSetStatus(b.getAttribute("data-ps-sent-key"), b.getAttribute("data-ps-sent-st"));
+      });
+    });
+    Array.prototype.forEach.call(app.querySelectorAll("[data-ps-sent-open]"), function(b){
+      b.addEventListener("click", function(){ psSentOpen(b.getAttribute("data-ps-sent-open")); });
     });
     Array.prototype.forEach.call(app.querySelectorAll("[data-ps-docs]"), function(b){
       b.addEventListener("click", function(){ psOpenSavedDocs(); });
@@ -14028,6 +14408,8 @@ function qdocPersist(d){
   var rec = JSON.parse(JSON.stringify(d));
   rec.savedAt = new Date().toISOString();
   rec.quoteId = d.quoteId || "";
+  /* 발송일 — 처음 저장·발송한 시각을 지킨다(다시 저장해도 무응답 일수가 초기화되지 않게) */
+  if (!rec.sentAt) rec.sentAt = rec.savedAt;
   m[key] = rec;
   var keys = Object.keys(m);
   if (keys.length > QDOC_MAX){
@@ -14043,7 +14425,8 @@ function qiApplySaved(base, saved, withCustomer){
   var keys = ["kind", "pay", "qtype", "isNew", "items", "options", "notes", "headline", "vatIncluded",
    "deposit", "spec", "fromPlace", "fromSpec", "toSpec", "docNo", "docKey", "simUrl", "disc", "discLabel",
    "maker", "grade", "wmm", "dmm", "hmm", "serverDocId", "schedId", "workTime", "workDays",
-   "ladderFrom", "ladderTo", "carryFrom", "carryTo", "carryFromAmt", "carryToAmt"];
+   "ladderFrom", "ladderTo", "carryFrom", "carryTo", "carryFromAmt", "carryToAmt",
+   "status", "sentAt", "statusAt", "careId"];
   if (withCustomer) keys = keys.concat(["name", "phone", "date", "workDate", "place"]);
   keys.forEach(function(k){
     if (!saved || saved[k] === undefined) return;
@@ -14160,7 +14543,8 @@ function qiBlank(){
     notes: qiNotesDefault("견적서", true, "카드결제"),
     ladderFrom: false, ladderTo: false, carryFrom: false, carryTo: false,
     carryFromAmt: "", carryToAmt: "",
-    quoteId: "", docNo: "", docKey: "", serverDocId: "", disc: 0, discLabel: "대표 특별 할인", simUrl: ""
+    quoteId: "", docNo: "", docKey: "", serverDocId: "", disc: 0, discLabel: "대표 특별 할인", simUrl: "",
+    status: "", sentAt: "", statusAt: "", careId: ""
   };
 }
 /* ---------- 제품 사양 (제조사 · 부스 유형 · 가로×세로×높이) ----------
@@ -15332,6 +15716,8 @@ function qiShareWarmModal(){
 function qiShareModalClick(){
   var btn = document.getElementById("qi-share");
   if (!btn || btn.disabled) return;
+  /* 보내는 순간 이 문서를 ‘견적서 보낸 명단’에 자동으로 올린다 */
+  try { qiSentAutosave(); } catch (e) {}
   var sig = qiShareModalSig();
   if (QI_SHARE_WARM && QI_SHARE_WARM.sig === sig && QI_SHARE_WARM.payload){
     qiSharePayload(QI_SHARE_WARM.payload);
@@ -15395,6 +15781,7 @@ function qiSaveDoc(){
   if (QI_DOC_BUSY) return;
   var btn = document.getElementById("qi-savedoc");
   var wasNew = !qdocKeyOf(QI);
+  if (!QI.sentAt) QI.sentAt = new Date().toISOString();
   qdocPersist(QI);
   psDocCountSync();
   qiShareCardCacheReset();
@@ -15421,8 +15808,8 @@ function qiSaveDoc(){
 /* 문서 한 건 → [외부계약] 서버 기록.
    PR #49 의 외부 계약과 같은 경로(relocation_submit → relocation_admin update)를 쓴다 —
    다른 폰(릴로·다니엘)에서도 ‘저장한 문서’에 그대로 뜨고, 일정·매출 목록에는 올리지 않는다(docOnly). */
-function qiDocExtObj(){
-  var d = QI;
+function qiDocExtObj(d0){
+  var d = d0 || QI;
   var t = qiTotals(d);
   var qtype = String(d.qtype || "신규설치");
   var kind = qtype === "신규설치" ? "신규" : (qtype === "철거" ? "판매·철거" : "이전");
@@ -15448,7 +15835,8 @@ function qiDocExtObj(){
     docOnly: true, doc: doc
   };
 }
-function qiSaveDocServer(wasNew){
+function qiSaveDocServer(wasNew, quiet){
+  if (!QI.sentAt) QI.sentAt = new Date().toISOString();
   var e = qiDocExtObj(), editId = e.id;
   var repaint = function(){
     var body = document.getElementById("qi-body");
@@ -15479,14 +15867,39 @@ function qiSaveDocServer(wasNew){
       subEl.textContent = "☁️ 서버 저장 완료 · " + qiDoc(QI).kind + " · " + nm;
     }
     repaint();
-    toast(wasNew ? "☁️ 서버 저장 완료 — 다른 폰에서도 불러올 수 있어요" : "☁️ 서버 저장 완료 — 다른 폰에도 최신 내용으로 보입니다");
+    if (!quiet) toast(wasNew ? "☁️ 서버 저장 완료 — 다른 폰에서도 불러올 수 있어요" : "☁️ 서버 저장 완료 — 다른 폰에도 최신 내용으로 보입니다");
     return { ok: true, id: sid };
   }).catch(function(err){
     var msg = (err && err.message) ? err.message : "연결을 확인해 주세요";
     if (subEl) subEl.textContent = "⚠️ 서버 저장 실패 — 이 기기에만 저장됨";
     repaint();
-    toast("서버 저장 실패: " + msg + " — 이 기기에는 저장했습니다");
+    if (!quiet) toast("서버 저장 실패: " + msg + " — 이 기기에는 저장했습니다");
     return { ok: false, error: msg };
+  });
+}
+/* 📨 보낸 문서 자동 저장 — ‘📤 이미지+문자 보내기’를 누르면 그 문서를 보낸 명단에 자동으로 올린다
+   (고객명·연락처가 있는 문서만, 이 기기 + 서버 저장, 처음 발송일 sentAt을 남긴다) */
+function qiSentAutosave(){
+  if (!QI) return;
+  var who = String(QI.name || "").trim() || String(QI.phone || "").trim();
+  if (!who) return;
+  var wasNew = !qdocKeyOf(QI);
+  /* 보내는 순간이 발송일 — 3일·7일 무응답 배지가 이 시각부터 센다 */
+  QI.sentAt = new Date().toISOString();
+  if (!qdocKeyOf(QI)) QI.docKey = "d:" + Date.now().toString(36);
+  qdocPersist(QI);
+  try { psDocCountSync(); } catch (e) {}
+  if (!state.adminKey || QI_DOC_BUSY) return;
+  QI_DOC_BUSY = true;
+  var btn = document.getElementById("qi-savedoc");
+  if (btn) btn.disabled = true;
+  qiSaveDocServer(wasNew, true).then(function(){
+    QI_DOC_BUSY = false;
+    if (btn) btn.disabled = false;
+    try { psDocCountSync(); } catch (e) {}
+  }, function(){
+    QI_DOC_BUSY = false;
+    if (btn) btn.disabled = false;
   });
 }
 /* ---------- 📅 견적서·계약서 → 일정 탭에 바로 추가 ----------
@@ -15804,8 +16217,8 @@ function qiPasteApplyRaw(raw, fromOcr){
       t.value = "";
     }
   });
-  document.getElementById("qi-close").addEventListener("click", function(){ modal.hidden = true; psDocCountSync(); });
-  modal.addEventListener("click", function(e){ if (e.target === modal){ modal.hidden = true; psDocCountSync(); } });
+  document.getElementById("qi-close").addEventListener("click", function(){ modal.hidden = true; psDocCountSync(); if (state.nav === "price") psRerenderPrice(); });
+  modal.addEventListener("click", function(e){ if (e.target === modal){ modal.hidden = true; psDocCountSync(); if (state.nav === "price") psRerenderPrice(); } });
   /* 하단 4버튼 — 📤 이미지+문자 보내기 / ☁️ 저장 · 📅 일정 추가 · 🔍 미리보기 (없는 버튼은 조용히 건너뜀) */
   [["qi-share", qiShareModalClick], ["qi-zoom", qiZoom], ["qi-savedoc", qiSaveDoc], ["qi-addsched", qiAddSched]].forEach(function(pair){
     var b = document.getElementById(pair[0]);
