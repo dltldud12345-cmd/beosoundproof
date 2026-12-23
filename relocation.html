@@ -602,10 +602,10 @@
   .nav a:focus-visible,.drawer a:focus-visible,.brand:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:6px}
 </style>
 <link rel="stylesheet" href="assets/atelier-sub.css?v=20261219a">
-<link rel="stylesheet" href="assets/beo-widgets.css?v=20261219a">
+<link rel="stylesheet" href="assets/beo-widgets.css?v=20261224a">
 <link rel="stylesheet" href="assets/beo-photo-viewer.css?v=20261223a">
 <script src="assets/beo-photo-viewer.js?v=20261223a" defer></script>
-<script src="assets/beo-widgets.js?v=20261220a" defer></script>
+<script src="assets/beo-widgets.js?v=20261224a" defer></script>
 <style id="reloc-95-20261222">
   /* ============================================================
      2026-12-22 · 이전설치 9.5 리파인
@@ -799,9 +799,9 @@
         <div class="chips" id="aircon-chips">
           <label class="chip"><input type="radio" name="aircon" value="없음" checked><span>없음</span></label>
           <label class="chip"><input type="radio" name="aircon" value="해체만"><span>해체만 (+30,000원)</span></label>
-          <label class="chip"><input type="radio" name="aircon" value="해체·이동"><span>해체·이동 (+50,000원)</span></label>
+          <label class="chip" id="aircon-chip-move"><input type="radio" name="aircon" value="해체·이동"><span>해체·이동 (+50,000원)</span></label>
         </div>
-        <p class="hint">부스에 달린 <b>벽걸이 에어컨</b>은 재설치까지는 진행하지 않으며, <b>해체만(+30,000원)</b> 또는 <b>해체 후 이동(+50,000원, 실외기 포함)</b> 중 선택하실 수 있습니다 (재설치는 에어컨 설치 전문업체 이용 필요).</p>
+        <p class="hint" id="aircon-hint">부스에 달린 <b>벽걸이 에어컨</b>은 재설치까지는 진행하지 않으며, <b>해체만(+30,000원)</b> 또는 <b>해체 후 이동(+50,000원, 실외기 포함)</b> 중 선택하실 수 있습니다 (재설치는 에어컨 설치 전문업체 이용 필요).</p>
       </div>
     </fieldset>
 
@@ -894,7 +894,7 @@
       <div class="notice">
         <b>사다리차 이용 시 비용은 별도입니다.</b>
         <ul>
-          <li>엘리베이터 없는 <b>3층 이상</b> — 사다리차 이용이 필요하고, <b>해체지 · 설치지 각각</b> 비용이 따로 듭니다.</li>
+          <li id="notice-both-li">엘리베이터 없는 <b>3층 이상</b> — 사다리차 이용이 필요하고, <b>해체지 · 설치지 각각</b> 비용이 따로 듭니다.</li>
           <li>엘리베이터 없는 <b>2층</b> — 계단 폭 · 부스 크기에 따라 양중비가 더해질 수 있습니다.</li>
         </ul>
         <span class="nt">현장에 맞는 내용은 견적서에 따로 적어 미리 안내드립니다.</span>
@@ -1273,7 +1273,7 @@
         <label class="chk-item">
           <input type="checkbox">
           <span class="chk-box" aria-hidden="true"></span>
-          <span class="chk-tx"><b>해체지 · 설치지 층수와 엘리베이터</b><span>층수와 엘리베이터 유무를 알려 주세요. 엘리베이터가 없는 3층 이상은 사다리차가 필요합니다.</span></span>
+          <span class="chk-tx"><b id="chk-place-b">해체지 · 설치지 층수와 엘리베이터</b><span>층수와 엘리베이터 유무를 알려 주세요. 엘리베이터가 없는 3층 이상은 사다리차가 필요합니다.</span></span>
         </label>
         <label class="chk-item">
           <input type="checkbox">
@@ -1298,14 +1298,14 @@
         <label class="chk-item">
           <input type="checkbox">
           <span class="chk-box" aria-hidden="true"></span>
-          <span class="chk-tx"><b>벽걸이 에어컨 여부</b><span>부스 안에 벽걸이 에어컨이 있으면 해체만 또는 해체·이동(실외기 포함) 중 고르시면 됩니다.</span></span>
+          <span class="chk-tx"><b>벽걸이 에어컨 여부</b><span id="chk-aircon-d">부스 안에 벽걸이 에어컨이 있으면 해체만 또는 해체·이동(실외기 포함) 중 고르시면 됩니다.</span></span>
         </label>
         <label class="chk-item">
           <input type="checkbox">
           <span class="chk-box" aria-hidden="true"></span>
           <span class="chk-tx"><b>부스 안 물품 정리</b><span>악기·가구·개인 물품은 작업 전에 미리 비워 주세요. 정리가 빠를수록 작업 시간이 줄어듭니다.</span></span>
         </label>
-        <label class="chk-item">
+        <label class="chk-item" id="chk-to-item">
           <input type="checkbox">
           <span class="chk-box" aria-hidden="true"></span>
           <span class="chk-tx"><b>설치지 콘센트 · 바닥 상태</b><span>전원 위치와 바닥 상태를 사진으로 주시면 새 자리 동선을 잡기 좋습니다.</span></span>
@@ -1754,7 +1754,7 @@
   function isSaleScope(){
     return scopeValue().indexOf("판매") === 0;
   }
-  /* 판매 · 철거는 옮길 곳이 없으니 설치 장소(도착지) 입력을 접는다 */
+  /* 판매 · 철거는 옮길 곳이 없으니 설치 장소(도착지) 입력과 설치지 관련 항목·이동 표현을 접는다 (2026-12-24 #3787) */
   function applyScope(){
     var sale = isSaleScope();
     var toBox = $("to-place");
@@ -1765,6 +1765,36 @@
     if (dateH) dateH.textContent = sale ? "희망 철거 날짜" : "희망 설치 날짜";
     var dateIn = $("date");
     if (dateIn) dateIn.setAttribute("aria-label", sale ? "희망 철거 날짜" : "희망 설치 날짜");
+
+    /* 벽걸이 에어컨 — 판매 · 철거는 옮길 곳이 없으니 '해체·이동' 선택지를 접고 해체만 남긴다 */
+    var moveChip = $("aircon-chip-move");
+    if (moveChip) moveChip.style.display = sale ? "none" : "";
+    var moveIn = document.querySelector('#aircon-chips input[value="해체·이동"]');
+    if (sale && moveIn && moveIn.checked) {
+      var noneIn = document.querySelector('#aircon-chips input[value="없음"]');
+      if (noneIn) noneIn.checked = true;
+    }
+    var ah = $("aircon-hint");
+    if (ah) ah.innerHTML = sale
+      ? '부스에 달린 <b>벽걸이 에어컨</b>은 <b>해체만(+30,000원)</b> 진행하며, 재설치는 에어컨 설치 전문업체 이용이 필요합니다.'
+      : '부스에 달린 <b>벽걸이 에어컨</b>은 재설치까지는 진행하지 않으며, <b>해체만(+30,000원)</b> 또는 <b>해체 후 이동(+50,000원, 실외기 포함)</b> 중 선택하실 수 있습니다 (재설치는 에어컨 설치 전문업체 이용 필요).';
+
+    /* 사다리차 안내 — 설치지 비용 언급을 판매 · 철거에서는 뺀다 */
+    var nb = $("notice-both-li");
+    if (nb) nb.innerHTML = sale
+      ? '엘리베이터 없는 <b>3층 이상</b> — 사다리차 이용이 필요하고, <b>비용이 따로</b> 듭니다.'
+      : '엘리베이터 없는 <b>3층 이상</b> — 사다리차 이용이 필요하고, <b>해체지 · 설치지 각각</b> 비용이 따로 듭니다.';
+
+    /* 체크리스트 — 설치지 전용 항목은 숨기고, 해체지로 표현을 바꾼다 */
+    var c1 = $("chk-place-b");
+    if (c1) c1.textContent = sale ? "해체지 층수와 엘리베이터" : "해체지 · 설치지 층수와 엘리베이터";
+    var c6 = $("chk-aircon-d");
+    if (c6) c6.textContent = sale
+      ? "부스 안에 벽걸이 에어컨이 있으면 해체만(+30,000원) 고르시면 됩니다."
+      : "부스 안에 벽걸이 에어컨이 있으면 해체만 또는 해체·이동(실외기 포함) 중 고르시면 됩니다.";
+    var c8 = $("chk-to-item");
+    if (c8) c8.style.display = sale ? "none" : "";
+    if (typeof window.__beoChkUpdate === "function") window.__beoChkUpdate();
   }
   Array.prototype.forEach.call(document.querySelectorAll('input[name="scope"]'), function(r){
     r.addEventListener("change", applyScope);
@@ -2406,18 +2436,26 @@
 (function () {
   var list = document.getElementById('chkList');
   if (!list) return;
-  var boxes = list.querySelectorAll('input[type="checkbox"]');
+  var boxes = Array.prototype.slice.call(list.querySelectorAll('input[type="checkbox"]'));
   var num = document.getElementById('chkNum');
   var bar = document.getElementById('chkBar');
   var done = document.getElementById('chkDone');
-  var total = boxes.length;
+  function visibleBoxes() {
+    /* 판매 · 철거에서는 설치지 전용 항목을 숨기므로, 보이는 항목만 개수에 센다 (2026-12-24 #3787) */
+    return boxes.filter(function (b) {
+      var item = b.closest ? b.closest('.chk-item') : null;
+      return !item || item.style.display !== 'none';
+    });
+  }
   function update() {
+    var vis = visibleBoxes();
+    var total = vis.length;
     var n = 0;
-    for (var i = 0; i < total; i++) if (boxes[i].checked) n++;
+    for (var i = 0; i < total; i++) if (vis[i].checked) n++;
     if (num) num.textContent = n + ' / ' + total;
     if (bar) bar.style.width = (total ? (n / total) * 100 : 0) + '%';
     if (done) {
-      if (n === total) {
+      if (total > 0 && n === total) {
         done.textContent = total + '가지를 모두 확인하셨습니다. 확인한 내용을 가지고 견적 신청으로 이어서 접수해 주세요.';
         done.hidden = false;
       } else {
@@ -2425,7 +2463,11 @@
       }
     }
   }
+  window.__beoChkUpdate = update;
   list.addEventListener('change', update);
+  Array.prototype.forEach.call(document.querySelectorAll('input[name="scope"]'), function (r) {
+    r.addEventListener('change', function () { setTimeout(update, 0); });
+  });
   update();
 })();
 </script>

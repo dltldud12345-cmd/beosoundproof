@@ -132,7 +132,12 @@
     var notesEl = document.getElementById('bpwNotes');
     var fineEl = document.getElementById('bpwFine');
     var filledEl = document.getElementById('bpwFilled');
+    var filledTx = filledEl ? filledEl.querySelector('span') : null;
     var goBtn = document.getElementById('bpwGo');
+    var subEl = root.querySelector('.bpw-sub');
+    var subOrig = subEl ? subEl.textContent : '';
+    var help0 = root.querySelector('#bpwPanel0 .bpw-help');
+    var help0Orig = help0 ? help0.textContent : '';
 
     var opts = Array.prototype.slice.call(root.querySelectorAll('.bpw-opt'));
     var state = {
@@ -144,6 +149,12 @@
 
     function floorTx(f) { return f === '3' ? '3층 이상' : f + '층'; }
 
+    /* 진행 구분이 '판매 · 철거'면 옮길 곳이 없으므로 해체지 1단계만 묻는다 (2026-12-24 #3787) */
+    function isSaleScope() {
+      var el = document.querySelector('input[name="scope"]:checked');
+      return !!(el && String(el.value || '').indexOf('판매') === 0);
+    }
+
     function plan(site) {
       if (site.elev === '있음') return { kind: 'elev', txt: '엘리베이터로 운반', tag: '엘리베이터' };
       if (site.floor === '1') return { kind: 'ground', txt: '1층 · 지상 운반', tag: '지상(1층)' };
@@ -152,6 +163,7 @@
     }
 
     function show(i) {
+      var sale = isSaleScope();
       stepIndex = i;
       panels.forEach(function (p, n) {
         var on = n === i;
@@ -161,8 +173,21 @@
       segs.forEach(function (s, n) {
         s.classList.toggle('on', i === 2 ? true : n <= i);
       });
+      if (segs[1]) segs[1].style.display = sale ? 'none' : '';
+      root.classList.toggle('is-sale', sale);
       if (stepTx) {
-        stepTx.textContent = i === 0 ? '1 / 2' : i === 1 ? '2 / 2' : '진단 결과';
+        if (sale) stepTx.textContent = i === 2 ? '진단 결과' : '1 / 1';
+        else stepTx.textContent = i === 0 ? '1 / 2' : i === 1 ? '2 / 2' : '진단 결과';
+      }
+      if (subEl) {
+        subEl.textContent = sale
+          ? '철거할 곳의 엘리베이터와 층수만 고르시면 사다리차가 필요한지 바로 알려 드리고, 접수 폼의 해체지 층수·엘리베이터·메모에 채워 둡니다.'
+          : subOrig;
+      }
+      if (help0) {
+        help0.textContent = sale
+          ? '엘리베이터가 없으면 계단이나 사다리차로 운반합니다. 두 가지만 골라 주세요.'
+          : help0Orig;
       }
       if (resetBtn) resetBtn.hidden = i !== 2;
     }
@@ -174,27 +199,46 @@
     function advance() {
       if (stepIndex === 0 && both('from')) {
         clearTimeout(timer);
-        timer = setTimeout(function () { show(1); }, 220);
-      } else if (stepIndex === 1 && both('to')) {
+        timer = setTimeout(function () {
+          if (isSaleScope()) { render(); show(2); }
+          else show(1);
+        }, 220);
+      } else if (stepIndex === 1 && !isSaleScope() && both('to')) {
         clearTimeout(timer);
         timer = setTimeout(function () { render(); show(2); }, 220);
       }
     }
 
     function render() {
+      var sale = isSaleScope();
       var f = plan(state.from);
-      var t = plan(state.to);
-      var ladders = [];
-      if (f.kind === 'ladder') ladders.push('해체지');
-      if (t.kind === 'ladder') ladders.push('설치지');
-      var stairs = [];
-      if (f.kind === 'stairs') stairs.push('해체지');
-      if (t.kind === 'stairs') stairs.push('설치지');
+      var t = sale ? null : plan(state.to);
+      var toLi = toTx ? toTx.parentNode : null;
+      if (toLi) toLi.style.display = sale ? 'none' : '';
 
       fromTx.textContent = f.txt;
-      toTx.textContent = t.txt;
+      if (!sale) toTx.textContent = t.txt;
 
-      if (ladders.length === 2) {
+      var ladders = [];
+      if (f.kind === 'ladder') ladders.push('해체지');
+      if (!sale && t.kind === 'ladder') ladders.push('설치지');
+      var stairs = [];
+      if (f.kind === 'stairs') stairs.push('해체지');
+      if (!sale && t.kind === 'stairs') stairs.push('설치지');
+
+      if (sale) {
+        if (ladders.length) {
+          flagEl.textContent = '사다리차 필요';
+          flagEl.classList.remove('is-calm');
+          verdictEl.textContent = '해체지에 사다리차가 한 번 들어갑니다.';
+        } else {
+          flagEl.textContent = '사다리차 불필요';
+          flagEl.classList.add('is-calm');
+          if (f.kind === 'elev') verdictEl.textContent = '해체지는 엘리베이터로 운반합니다. 사다리차는 들지 않습니다.';
+          else if (f.kind === 'stairs') verdictEl.textContent = '해체지는 2층 · 계단으로 운반합니다. 계단 폭만 확인하면 됩니다.';
+          else verdictEl.textContent = '해체지가 1층입니다. 사다리차 없이 진행합니다.';
+        }
+      } else if (ladders.length === 2) {
         flagEl.textContent = '사다리차 필요';
         flagEl.classList.remove('is-calm');
         verdictEl.textContent = '해체지와 설치지 모두 사다리차가 필요합니다.';
@@ -218,18 +262,23 @@
 
       var notes = [];
       if (ladders.length) {
-        notes.push(ladders.length === 2
+        if (sale) notes.push('사다리차 비용은 별도로 듭니다. 견적서에 미리 적어 안내드립니다.');
+        else notes.push(ladders.length === 2
           ? '사다리차 비용은 해체지·설치지 각각 따로 듭니다. 견적서에 미리 적어 안내드립니다.'
           : ladders[0] + ' 사다리차 비용은 따로 듭니다. 견적서에 미리 적어 안내드립니다.');
       }
       if (stairs.length) {
         notes.push('계단 폭과 부스 크기에 따라 양중비가 더해질 수 있습니다. 폭은 사진으로 확인합니다.');
       }
-      if (f.kind === 'elev' || t.kind === 'elev') {
+      if (f.kind === 'elev' || (!sale && t.kind === 'elev')) {
         notes.push('엘리베이터 문 폭과 부스 외경을 함께 봅니다. 문이 좁으면 계단 여부를 다시 확인합니다.');
       }
-      notes.push('벽걸이 에어컨이 있으면 해체 3만 원 · 해체·이동 5만 원 중에서 고르십니다.');
-      notes.push('부스 사진 1~2장과 주소(동·구까지)만 있으면 접수됩니다.');
+      notes.push(sale
+        ? '벽걸이 에어컨이 있으면 해체 3만 원이 더해집니다.'
+        : '벽걸이 에어컨이 있으면 해체 3만 원 · 해체·이동 5만 원 중에서 고르십니다.');
+      notes.push(sale
+        ? '부스 사진 1~2장과 해체할 곳 주소(동·구까지)만 있으면 접수됩니다.'
+        : '부스 사진 1~2장과 주소(동·구까지)만 있으면 접수됩니다.');
 
       notesEl.innerHTML = '';
       notes.slice(0, 4).forEach(function (tx) {
@@ -251,7 +300,13 @@
     var MEMO_TAG = '[사전 진단]';
 
     function memoBlock(f, t) {
+      var sale = isSaleScope();
       var lines = [MEMO_TAG + ' 해체지 ' + floorTx(state.from.floor) + ' · 엘리베이터 ' + state.from.elev + ' → ' + f.tag];
+      if (sale) {
+        if (f.kind === 'ladder') lines.push('※ 사다리차 비용은 별도');
+        if (f.kind === 'stairs') lines.push('※ 계단 폭·부스 크기에 따라 양중비가 더해질 수 있음');
+        return lines.join('\n');
+      }
       lines.push('· 설치지: ' + floorTx(state.to.floor) + ' · 엘리베이터 ' + state.to.elev + ' → ' + t.tag);
       if (f.kind === 'ladder' || t.kind === 'ladder') lines.push('※ 사다리차 비용은 해체지·설치지 각각 별도');
       if (f.kind === 'stairs' || t.kind === 'stairs') lines.push('※ 계단 폭·부스 크기에 따라 양중비가 더해질 수 있음');
@@ -271,18 +326,51 @@
     function setElev(name, val) {
       var el = document.querySelector('input[name="' + name + '"][value="' + val + '"]');
       if (!el) return false;
+      Array.prototype.forEach.call(document.querySelectorAll('input[name="' + name + '"]'), function (o) {
+        o.removeAttribute('data-bpw');
+      });
       el.checked = true;
+      el.setAttribute('data-bpw', '1');
       el.dispatchEvent(new Event('change', { bubbles: true }));
       return true;
     }
 
+    /* 폼에 이미 적혀 있는 이용자 입력은 자가진단이 조용히 덮어쓰지 않는다 (2026-12-24 #3787).
+       자가진단이 채운 값(data-bpw)만 새 진단 결과로 갱신하고, 직접 적은 값은 그대로 두고 메모에 덧붙인다. */
     function fillForm(f, t) {
+      var sale = isSaleScope();
       var memo = document.getElementById('memo');
+      var kept = [];
+      var sites = [{ key: 'from', label: '해체지', floorId: 'from-floor', elevName: 'from_elevator' }];
+      if (!sale) sites.push({ key: 'to', label: '설치지', floorId: 'to-floor', elevName: 'to_elevator' });
 
-      setFloor('from-floor', floorTx(state.from.floor));
-      setFloor('to-floor', floorTx(state.to.floor));
-      setElev('from_elevator', state.from.elev);
-      setElev('to_elevator', state.to.elev);
+      sites.forEach(function (s) {
+        var wantFloor = floorTx(state[s.key].floor);
+        var wantElev = state[s.key].elev;
+        var floorEl = document.getElementById(s.floorId);
+        var keptFloor = '';
+        if (floorEl) {
+          var cur = String(floorEl.value || '').trim();
+          if (!cur || floorEl.getAttribute('data-bpw')) {
+            setFloor(s.floorId, wantFloor);
+          } else if (cur !== wantFloor) {
+            keptFloor = cur;
+          }
+        }
+        var picked = document.querySelector('input[name="' + s.elevName + '"]:checked');
+        var keptElev = '';
+        if (!picked || picked.getAttribute('data-bpw')) {
+          setElev(s.elevName, wantElev);
+        } else if (picked.value !== wantElev) {
+          keptElev = picked.value;
+        }
+        if (keptFloor || keptElev) {
+          var parts = [];
+          if (keptFloor) parts.push(keptFloor);
+          if (keptElev) parts.push('엘리베이터 ' + keptElev);
+          kept.push(s.label + ' ' + parts.join(' · '));
+        }
+      });
 
       if (memo) {
         var prev = root.getAttribute('data-bpw-memo') || '';
@@ -291,31 +379,50 @@
           rest = rest.replace(prev, '').replace(/^\n+/, '').replace(/\n{2,}/g, '\n\n').replace(/\s+$/, '');
         }
         var block = memoBlock(f, t);
+        if (kept.length) block += '\n※ 접수 폼에 이미 적어 두신 값(' + kept.join(', ') + ')은 그대로 두었습니다.';
         memo.value = block + (rest ? '\n\n' + rest : '');
         memo.setAttribute('data-bpw', '1');
         memo.dispatchEvent(new Event('input', { bubbles: true }));
         root.setAttribute('data-bpw-memo', block);
       }
 
-      if (filledEl) filledEl.hidden = false;
+      if (filledEl) {
+        filledEl.hidden = false;
+        if (filledTx) {
+          if (kept.length) {
+            filledTx.textContent = '접수 폼에 이미 적어 두신 값(' + kept.join(', ') + ')은 그대로 두었습니다. 진단 결과는 접수 폼 메모에 덧붙였습니다.';
+          } else {
+            filledTx.textContent = '접수 폼의 ' + (sale ? '해체지 ' : '') + '층수·엘리베이터·메모에 방금 진단한 내용을 채워 두었습니다. 직접 고치셔도 됩니다.';
+          }
+        }
+      }
     }
 
     if (goBtn) {
       goBtn.addEventListener('click', function () {
-        var place = document.getElementById('place-h');
-        var card = place ? place.closest('.card') : null;
-        var target = card || document.getElementById('from-floor');
-        if (target && target.scrollIntoView) {
-          target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }
+        /* 폼 중간이 아니라 폼 제목(상단)이 보이도록 — 상단 고정 헤더 높이를 빼고 착지 (2026-12-24 #3787) */
+        var form = document.getElementById('q-form');
+        var head = form ? form.querySelector('.form-head') : null;
+        var target = head || form;
+        if (!target) return;
+        var header = document.querySelector('header.site-head') || document.querySelector('.site');
+        var hh = header ? header.getBoundingClientRect().height : 0;
+        var y = (window.pageYOffset || document.documentElement.scrollTop || 0) + target.getBoundingClientRect().top - hh - 12;
+        window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
       });
     }
 
     function summary() {
+      var sale = isSaleScope();
       var f = plan(state.from);
-      var t = plan(state.to);
       var lines = ['[이전설치 사전 진단]'];
       lines.push('· 해체지: ' + floorTx(state.from.floor) + ' · 엘리베이터 ' + state.from.elev + ' → ' + f.tag);
+      if (sale) {
+        if (f.kind === 'ladder') lines.push('※ 사다리차 비용은 별도');
+        if (f.kind === 'stairs') lines.push('※ 계단 폭·부스 크기에 따라 양중비가 더해질 수 있음');
+        return lines.join('\n');
+      }
+      var t = plan(state.to);
       lines.push('· 설치지: ' + floorTx(state.to.floor) + ' · 엘리베이터 ' + state.to.elev + ' → ' + t.tag);
       if (f.kind === 'ladder' || t.kind === 'ladder') lines.push('※ 사다리차 비용은 해체지·설치지 각각 별도');
       if (f.kind === 'stairs' || t.kind === 'stairs') lines.push('※ 계단 폭·부스 크기에 따라 양중비가 더해질 수 있음');
@@ -329,6 +436,7 @@
         var field = btn.getAttribute('data-field');
         var val = btn.getAttribute('data-val');
         if (!site || !field) return;
+        if (isSaleScope() && site === 'to') return;
 
         state[site][field] = val;
         Array.prototype.forEach.call(
@@ -340,25 +448,23 @@
     });
 
     /* '처음부터' — 자가진단이 접수 폼에 채워 둔 값(해체지·설치지 층수·엘리베이터,
-       메모의 [사전 진단] 요약)을 함께 비운다. 사용자가 직접 쓴 메모 본문·이름·연락처는 남긴다. */
+       메모의 [사전 진단] 요약)을 함께 비운다. 직접 적은 값·메모 본문·이름·연락처는 남긴다. */
     function clearFilled() {
       ['from-floor', 'to-floor'].forEach(function (id) {
         var el = document.getElementById(id);
-        if (!el) return;
+        if (!el || !el.getAttribute('data-bpw')) return;
         el.value = '';
         el.removeAttribute('data-bpw');
         el.dispatchEvent(new Event('input', { bubbles: true }));
         el.dispatchEvent(new Event('change', { bubbles: true }));
       });
       ['from_elevator', 'to_elevator'].forEach(function (name) {
-        Array.prototype.forEach.call(
-          document.querySelectorAll('input[name="' + name + '"]'),
-          function (el) {
-            if (!el.checked) return;
-            el.checked = false;
-            el.dispatchEvent(new Event('change', { bubbles: true }));
-          }
-        );
+        Array.prototype.forEach.call(document.querySelectorAll('input[name="' + name + '"]'), function (el) {
+          if (!el.getAttribute('data-bpw')) return;
+          el.checked = false;
+          el.removeAttribute('data-bpw');
+          el.dispatchEvent(new Event('change', { bubbles: true }));
+        });
       });
       var memo = document.getElementById('memo');
       if (memo) {
@@ -390,6 +496,29 @@
     }
     if (resetBtn) resetBtn.addEventListener('click', reset);
     if (backBtn) backBtn.addEventListener('click', function () { clearTimeout(timer); show(0); });
+
+    /* 사용자가 직접 적은 층수·엘리베이터는 '진단이 채운 값' 표시를 떼어 보호한다 */
+    ['from-floor', 'to-floor'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('input', function (e) {
+        if (e && e.isTrusted) el.removeAttribute('data-bpw');
+      });
+    });
+    ['from_elevator', 'to_elevator'].forEach(function (name) {
+      var inputs = Array.prototype.slice.call(document.querySelectorAll('input[name="' + name + '"]'));
+      inputs.forEach(function (el) {
+        el.addEventListener('change', function (e) {
+          if (!e || !e.isTrusted) return;
+          inputs.forEach(function (o) { o.removeAttribute('data-bpw'); });
+        });
+      });
+    });
+
+    /* 진행 구분을 바꾸면 자가진단은 처음부터 다시 — '판매 · 철거'에서는 해체지 1단계만 묻는다 */
+    Array.prototype.forEach.call(document.querySelectorAll('input[name="scope"]'), function (r) {
+      r.addEventListener('change', function () { reset(); });
+    });
 
     if (copyBtn) {
       copyBtn.addEventListener('click', function () {
