@@ -228,7 +228,8 @@ const PRESETS = [
   { id:'bw',     label:'블랙 & 화이트',   sw:['#26292C','#F0EFEA','#E4DDD0'], set:{ artboard:'black',  slat:'white',     floor:'pine',  light:'cob4000' } }
 ];
 const DEFAULTS = { artboard:'beige', slat:'maple', light:'cob4000', floor:'oak', ledTemp:'4000', door:'right' };
-const INCLUDED = ['세로 2구 콘센트','강화마루','3면 아트보드','1면 라인타공','COB 매립등·레일등·중앙 LED등','시스템도어'];
+/* 기본 포함 7가지 — index·quote·llms와 같은 7항목: COB 매립등 2구와 중앙 LED등을 나눈다 (2026-12-24) */
+const INCLUDED = ['세로 2구 콘센트','강화마루','3면 아트보드','1면 라인타공','COB 매립등 2구','중앙 LED등','시스템도어'];
 const PHONE = '010-3001-5906';
 const DOOR_OPEN = 1.92;   // 문이 바깥으로 여는 각도(rad ≈ 110°, 2026-12-07 대표 지시로 활짝)
 /* 실측(헤드리스 900×700, 문짝 0.83m·손잡이 포함 샘플 495점) 상 문틀·벽체에 새로 닿는 각도는
@@ -970,7 +971,7 @@ function buildPanel(){
       <dl class="est" id="estList"></dl>
       <p class="est-month" id="estMonth"></p>
       <div class="inc">
-        <b>기본 포함 6가지 — 따로 값을 받지 않습니다</b>
+        <b>기본 포함 7가지 — 따로 값을 받지 않습니다</b>
         <ul>${INCLUDED.map(i => `<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>${i}</li>`).join('')}</ul>
       </div>
       <p class="fine">금액은 규격·사양으로 바로 계산한 <b>부가세 포함 기본 정가</b>입니다. 현장 조건(사다리차·바닥 방진·특수 치수)만 상담으로 확정하며, 견적서에 없는 비용을 나중에 붙이지 않습니다.</p>
