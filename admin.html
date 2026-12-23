@@ -9165,6 +9165,17 @@ function openContractModal(q){
     var p = String(k || "").split("-");
     return p.length === 2 ? (p[0] + "년 " + Number(p[1]) + "월") : String(k || "");
   }
+  /* 2026-12-23 · 과거 이관 데이터 판별 — 타임트리 '셩셩' 과거 일정(2025-03~2026-11)을 2026-11-23 00:47경 일괄 이관하며
+     DB created_at 이 그 시각으로 모두 찍혔다. 메모 한 줄에 "타임트리 '셩셩' 이관 · …" 이 있으면 실제 고객 접수 문의가 아니다.
+     월별 '문의' 집계에서만 빼고, 목록·전체(누적) 건수에는 그대로 남긴다. [외부계약] 수기 등록 건은 기존 isExtQuote(q) 로 판별. */
+  var MIGRATED_RE = /타임트리\s*['"]?[^'"\n]*['"]?\s*이관/;
+  function isMigratedQuote(q){
+    var memo = String((q && q.memo) || "");
+    if (memo.indexOf("타임트리") === -1 || memo.indexOf("이관") === -1) return false;
+    var lines = memo.split(/\r?\n/);
+    for (var i = 0; i < lines.length; i++){ if (MIGRATED_RE.test(lines[i])) return true; }
+    return false;
+  }
 
   function renderQuotesTab(isNewTab){
     var base = state.quotes.filter(function(q){ return isNewTab ? isNewBoothQuote(q) : !isNewBoothQuote(q); });
@@ -9185,13 +9196,21 @@ function openContractModal(q){
     var curMK = ymKey(nowYM.y, nowYM.m);
     var prevYM = ymShift(nowYM.y, nowYM.m, -1);
     var prevMK = ymKey(prevYM.y, prevYM.m);
+    /* 2026-12-23 · 월별 '문의'는 실제 고객 접수만 센다 — ① 타임트리 과거 이관 ② [외부계약] 수기 등록 건 제외.
+       목록·전체(누적) 건수는 그대로 두고, 월별 통계·월별 칩 필터만 이 기준을 쓴다. */
     var mCount = Object.create(null);
     var nodateCnt = 0;
+    var migCnt = 0, extCnt = 0;
     base.forEach(function(q){
+      if (isMigratedQuote(q)){ migCnt++; return; }
+      if (isExtQuote(q)){ extCnt++; return; }
       var k = kstMonthKey(q.created_at);
       if (!k) { nodateCnt++; return; }
       mCount[k] = (mCount[k] || 0) + 1;
     });
+    var exclNote = (migCnt || extCnt)
+      ? ' · (' + [migCnt ? '이관 ' + migCnt + '건' : '', extCnt ? '외부계약 ' + extCnt + '건' : ''].filter(Boolean).join(' · ') + ' 제외)'
+      : '';
     var curCnt = mCount[curMK] || 0, prevCnt = mCount[prevMK] || 0;
     var mDelta = curCnt - prevCnt;
     var mPct = prevCnt > 0 ? Math.round(Math.abs(mDelta) / prevCnt * 100) : null;
@@ -9203,7 +9222,8 @@ function openContractModal(q){
       + (prevCnt === 0 ? ' · 전달 없음'
         : (mDelta === 0 ? '과 같음'
           : ' 대비 ' + (mDelta > 0 ? '+' : '−') + Math.abs(mDelta) + '건 (' + (mDelta > 0 ? '▲' : '▼') + mPct + '%)'))
-      + (nodateCnt > 0 ? ' · 날짜 없음 ' + nodateCnt + '건' : '');
+      + (nodateCnt > 0 ? ' · 날짜 없음 ' + nodateCnt + '건' : '')
+      + exclNote;
     var monthChipsHtml = '';
     for (var mqI = 5; mqI >= 0; mqI--){
       var mm = ymShift(nowYM.y, nowYM.m, -mqI);
@@ -9242,6 +9262,8 @@ function openContractModal(q){
       if (state.qStatus !== "all" && q.__stage !== state.qStatus) return false;
       if (qQuick && !quickMatch(q, qQuick)) return false;
       if (state.qMonth){
+        /* 월별 필터도 월별 통계와 같은 기준 — 실제 고객 문의만(타임트리 이관·[외부계약] 제외) */
+        if (isMigratedQuote(q) || isExtQuote(q)) return false;
         var qmk = kstMonthKey(q.created_at);
         if (state.qMonth === "none"){ if (qmk !== "") return false; }
         else if (qmk !== state.qMonth) return false;
