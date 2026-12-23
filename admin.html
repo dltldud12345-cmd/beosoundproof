@@ -2457,7 +2457,7 @@
   #app.stagger-in .ps-wrap > :nth-child(n+7){animation-delay:240ms}
   #app.stagger-in > .srow, #app.stagger-in > .day-group > .srow{animation:riseIn 340ms var(--ease-out) both}
   #app.stagger-in > .kpi-row, #app.stagger-in > .sched-sum, #app.stagger-in > .sched-tools, #app.stagger-in > .sched-mode,
-  #app.stagger-in > .toolbar, #app.stagger-in > .subtabs, #app.stagger-in > .care-hero{animation:riseIn 320ms var(--ease-out) both}
+  #app.stagger-in > .toolbar, #app.stagger-in > .subtabs, #app.stagger-in > .care-hero, #app.stagger-in > .mq{animation:riseIn 320ms var(--ease-out) both}
 
   /* 펼침(아코디언) — 내용만 짧게 페이드+슬라이드 */
   .qs-detail[open] > *:not(summary),
@@ -2809,6 +2809,37 @@
   .qquick button .qn{font-weight:900;margin-left:3px;font-variant-numeric:tabular-nums}
   .qquick button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
   .qquick-hint{margin:8px 0 0;padding:8px 10px;border:1px dashed #B9DDD3;border-radius:10px;background:#F3FAF7;font-size:11.5px;font-weight:700;color:#1B5146;line-height:1.5}
+  /* 2026-12-23 · 월별 문의 통계 — 첫 화면엔 한 줄 요약만(접힌 details), 눌러야 월별 칩·필터가 보인다 */
+  .mq{margin:0 0 10px;border:1px solid var(--line);border-radius:12px;background:#fff}
+  .mq > summary{display:flex;align-items:center;gap:8px;min-height:40px;padding:7px 12px;list-style:none;cursor:pointer;font-size:12.5px;font-weight:800;color:var(--ink2);line-height:1.35;-webkit-tap-highlight-color:transparent}
+  .mq > summary::-webkit-details-marker{display:none}
+  .mq > summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:12px}
+  .mq-sum-txt{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mq-sum-txt b{font-weight:900;color:var(--ink);font-variant-numeric:tabular-nums}
+  .mq-d{color:var(--muted);font-weight:800}
+  .mq-d.up{color:var(--accent-d)}
+  .mq-d.down{color:#B4442E}
+  .mq-chev{flex:0 0 auto;font-size:11px;font-weight:900;color:var(--muted);transition:transform .18s var(--ease-out)}
+  .mq[open] .mq-chev{transform:rotate(180deg)}
+  .mq-body{padding:9px 12px 11px;border-top:1px solid var(--line2)}
+  .mq-detail{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:12px;font-weight:800;color:var(--ink2);line-height:1.4}
+  .mq-tabtag{display:inline-flex;align-items:center;padding:2px 7px;border-radius:999px;background:var(--accent-t);color:var(--accent-d);font-size:10.5px;font-weight:900;white-space:nowrap}
+  .mq-months{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin-top:8px}
+  .mq-m{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:0;min-height:48px;padding:4px 2px;border:1px solid var(--line);border-radius:10px;background:#fff;font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .mq-m-l{font-size:10.5px;font-weight:800;color:var(--muted);white-space:nowrap;line-height:1.2}
+  .mq-m-v{font-size:15.5px;font-weight:900;letter-spacing:-.03em;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.15}
+  .mq-m.is-cur{border-color:var(--accent);background:var(--accent-t)}
+  .mq-m.is-cur .mq-m-l{color:var(--accent-d)}
+  .mq-m.is-cur .mq-m-v{color:var(--accent-d)}
+  .mq-m[aria-pressed="true"]{background:var(--ink);border-color:var(--ink)}
+  .mq-m[aria-pressed="true"] .mq-m-l,.mq-m[aria-pressed="true"] .mq-m-v{color:#fff}
+  .mq-nd{display:inline-flex;align-items:center;gap:4px;min-height:38px;margin-top:7px;padding:0 11px;border:1px solid var(--line);border-radius:999px;background:#fff;font-family:inherit;font-size:11.5px;font-weight:800;color:var(--ink2);cursor:pointer}
+  .mq-nd b{font-weight:900;font-variant-numeric:tabular-nums}
+  .mq-nd[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+  .mq-hint{margin-top:8px;font-size:11px;font-weight:700;color:var(--muted);line-height:1.45}
+  @media (max-width:900px){
+    .mq > summary,.mq-nd{min-height:44px}
+  }
   .sched-undated{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 12px;padding:9px 12px;border:1px dashed #D2C8EF;border-radius:12px;background:#F7F5FD;font-size:12px;font-weight:800;color:#3F2E7A}
   .sched-undated b{font-weight:900;font-variant-numeric:tabular-nums}
   .sched-undated-btn{margin-left:auto;min-height:40px;padding:0 12px;border-radius:999px;border:1px solid #D2C8EF;background:#fff;color:#3F2E7A;font-size:12px;font-weight:900;white-space:nowrap;cursor:pointer}
@@ -4875,6 +4906,7 @@
     market: { listings: [], inquiries: [] },
     qStatus: "all",
     qQuick: "",   /* 빠른 필터 — "" 전체 최신순 | todo 할 일 | reply 답장 대기 | nodate 미정 (2026-12-23) */
+    qMonth: "",   /* 월별 필터 — "" 전체 | "YYYY-MM" 그 달만 | "none" 날짜 없음만 (2026-12-23) */
     query: "",
     qLimit: 20,   /* 목록에 한 번에 그리는 카드 수 — 나머지는 '더 보기'로 (전체 보기에서 화면이 무너지지 않게) */
     mkTab: "pending",
@@ -9108,8 +9140,36 @@ function openContractModal(q){
     }
   }
 
+  /* 2026-12-23 · 월별 문의 통계 — 접수일(created_at, 서버 UTC)을 Asia/Seoul 기준 YYYY-MM 으로 묶는다.
+     값이 없거나 날짜로 읽을 수 없으면 "" (→ '날짜 없음'으로 따로 센다) */
+  var mqOpen = false;      /* 월별 카드 펼침 상태 — 다시 그려도 유지(탭을 바꾸면 접힘) */
+  var mqTab = null;        /* 마지막으로 그린 탭 — 탭이 바뀌면 월 필터·펼침을 초기화 */
+  function kstMonthKey(s){
+    if (!s) return "";
+    var d = new Date(s);
+    if (isNaN(d.getTime())) return "";
+    var o = new Date(d.getTime() + 9 * 3600 * 1000);
+    return o.getUTCFullYear() + "-" + String(o.getUTCMonth() + 1).padStart(2, "0");
+  }
+  function kstNowYM(){
+    var o = new Date(Date.now() + 9 * 3600 * 1000);
+    return { y: o.getUTCFullYear(), m: o.getUTCMonth() + 1 };
+  }
+  function ymShift(y, m, delta){
+    var t = y * 12 + (m - 1) + delta;
+    return { y: Math.floor(t / 12), m: (t % 12 + 12) % 12 + 1 };
+  }
+  function ymKey(y, m){ return y + "-" + String(m).padStart(2, "0"); }
+  function qMonthLabel(k){
+    if (k === "none") return "날짜 없음";
+    var p = String(k || "").split("-");
+    return p.length === 2 ? (p[0] + "년 " + Number(p[1]) + "월") : String(k || "");
+  }
+
   function renderQuotesTab(isNewTab){
     var base = state.quotes.filter(function(q){ return isNewTab ? isNewBoothQuote(q) : !isNewBoothQuote(q); });
+    /* 2026-12-23 · 탭을 바꾸면 월 필터·펼침 초기화 — 이전설치·신규설치 통계가 섞이지 않게 각각 계산 */
+    if (mqTab !== isNewTab){ mqTab = isNewTab; state.qMonth = ""; mqOpen = false; }
     base.forEach(function(q){ q.__stage = stageOf(q); q.__turn = turnOf(q); q.__lc = lastContactOf(q); });
     var counts = { all: base.length };
     STAGES.forEach(function(s){ counts[s.v] = base.filter(function(q){ return q.__stage === s.v; }).length; });
@@ -9120,6 +9180,50 @@ function openContractModal(q){
       if (quickMatch(q, "reply")) quickCounts.reply++;
       if (quickMatch(q, "nodate")) quickCounts.nodate++;
     });
+    /* 2026-12-23 · 이 탭(base)만 월별로 센다 — 이번 달 · 전달 대비 · 최근 6개월 · 날짜 없음 */
+    var nowYM = kstNowYM();
+    var curMK = ymKey(nowYM.y, nowYM.m);
+    var prevYM = ymShift(nowYM.y, nowYM.m, -1);
+    var prevMK = ymKey(prevYM.y, prevYM.m);
+    var mCount = Object.create(null);
+    var nodateCnt = 0;
+    base.forEach(function(q){
+      var k = kstMonthKey(q.created_at);
+      if (!k) { nodateCnt++; return; }
+      mCount[k] = (mCount[k] || 0) + 1;
+    });
+    var curCnt = mCount[curMK] || 0, prevCnt = mCount[prevMK] || 0;
+    var mDelta = curCnt - prevCnt;
+    var mPct = prevCnt > 0 ? Math.round(Math.abs(mDelta) / prevCnt * 100) : null;
+    var deltaHtml = prevCnt === 0 ? '<span class="mq-d">전달 없음</span>'
+      : (mDelta > 0 ? '<span class="mq-d up">전달 대비 +' + mDelta + '건 ▲' + mPct + '%</span>'
+        : (mDelta < 0 ? '<span class="mq-d down">전달 대비 −' + Math.abs(mDelta) + '건 ▼' + mPct + '%</span>'
+          : '<span class="mq-d">전달 대비 변동 없음</span>'));
+    var detailHtml = nowYM.m + '월 ' + curCnt + '건 · ' + prevYM.m + '월 ' + prevCnt + '건'
+      + (prevCnt === 0 ? ' · 전달 없음'
+        : (mDelta === 0 ? '과 같음'
+          : ' 대비 ' + (mDelta > 0 ? '+' : '−') + Math.abs(mDelta) + '건 (' + (mDelta > 0 ? '▲' : '▼') + mPct + '%)'))
+      + (nodateCnt > 0 ? ' · 날짜 없음 ' + nodateCnt + '건' : '');
+    var monthChipsHtml = '';
+    for (var mqI = 5; mqI >= 0; mqI--){
+      var mm = ymShift(nowYM.y, nowYM.m, -mqI);
+      var mk = ymKey(mm.y, mm.m);
+      var mc = mCount[mk] || 0;
+      var ml = (mm.y !== nowYM.y ? String(mm.y).slice(2) + '.' : '') + mm.m + '월';
+      monthChipsHtml += '<button type="button" class="mq-m' + (mk === curMK ? ' is-cur' : '') + '" data-qmonth="' + mk + '"'
+        + ' aria-pressed="' + (state.qMonth === mk ? 'true' : 'false') + '"'
+        + ' title="' + mk.replace('-', '.') + ' · ' + mc + '건' + (mk === curMK ? ' (이번 달)' : '') + ' · 누르면 이 달만 보기">'
+        + '<span class="mq-m-l">' + ml + '</span><b class="mq-m-v">' + mc + '</b></button>';
+    }
+    var mqHtml = '<details class="mq"' + (mqOpen ? ' open' : '') + '>'
+      + '<summary class="mq-sum"><span class="mq-sum-txt">📊 이번 달 문의 <b>' + curCnt + '건</b> · ' + deltaHtml + '</span>'
+      + '<span class="mq-chev" aria-hidden="true">▾</span></summary>'
+      + '<div class="mq-body">'
+      + '  <div class="mq-detail"><span class="mq-tabtag">' + (isNewTab ? '신규설치' : '이전설치') + '</span><span>' + detailHtml + '</span></div>'
+      + '  <div class="mq-months" role="group" aria-label="최근 6개월 월별 문의 건수">' + monthChipsHtml + '</div>'
+      + (nodateCnt > 0 ? '  <button type="button" class="mq-nd" data-qmonth="none" aria-pressed="' + (state.qMonth === 'none' ? 'true' : 'false') + '"><span>날짜 없음 <b>' + nodateCnt + '</b>건</span></button>' : '')
+      + '  <div class="mq-hint">월을 누르면 그 달 문의만 봅니다 · 다시 누르면 해제</div>'
+      + '</div></details>';
     var qQuick = state.qQuick || "";
     var quickDefs = [["", "전체", base.length], ["todo", "할 일", quickCounts.todo], ["reply", "답장 대기", quickCounts.reply], ["nodate", "미정", quickCounts.nodate]];
     var quickHtml = '<div class="qquick" role="group" aria-label="빠른 필터 · 기본 전체 최신순">'
@@ -9137,6 +9241,11 @@ function openContractModal(q){
     var filtered = base.filter(function(q){
       if (state.qStatus !== "all" && q.__stage !== state.qStatus) return false;
       if (qQuick && !quickMatch(q, qQuick)) return false;
+      if (state.qMonth){
+        var qmk = kstMonthKey(q.created_at);
+        if (state.qMonth === "none"){ if (qmk !== "") return false; }
+        else if (qmk !== state.qMonth) return false;
+      }
       if (!qLower) return true;
       var hay = [q.customer_name, q.customer_phone, q.brand, q.booth_type, q.from_region, q.to_region, q.memo, q.id].join(" ").toLowerCase();
       if (hay.indexOf(qLower) !== -1) return true;
@@ -9193,6 +9302,7 @@ function openContractModal(q){
     if (qQuick === "todo") filterParts.push('빠른 필터 <b>할 일</b>');
     else if (qQuick === "reply") filterParts.push('빠른 필터 <b>답장 대기</b>');
     else if (qQuick === "nodate") filterParts.push('빠른 필터 <b>미정</b>');
+    if (state.qMonth) filterParts.push('월별 <b>' + esc(qMonthLabel(state.qMonth)) + '</b>');
     var filterHtml = filterParts.length
       ? '<div class="filter-info" role="status" aria-live="polite">'
         + '<span class="fi-txt"><span aria-hidden="true">🔎</span> ' + filterParts.join(' · ')
@@ -9208,6 +9318,7 @@ function openContractModal(q){
           + '<span>계약 · 입금 · 시공 3단계 안내 문구와 케어 문서를 고객별로 한 번에</span></span>'
           + '<span class="go">바로 열기 →</span>'
           + '</a>' : '')
+      + mqHtml
       + quickHtml
       + '<div class="kpi-row" style="--kn:' + kpiDefs.length + '">' + kpis + '</div>'
       + '<div class="toolbar">'
@@ -9689,6 +9800,17 @@ function openContractModal(q){
     Array.prototype.forEach.call(app.querySelectorAll("[data-qquick]"), function(b){
       b.addEventListener("click", function(){ state.qQuick = b.getAttribute("data-qquick") || ""; state.qLimit = 20; render(); });
     });
+    /* 2026-12-23 — 월별 칩(그 달만 보기 · 다시 누르면 해제) + 월별 카드 펼침 상태 기억 */
+    Array.prototype.forEach.call(app.querySelectorAll("[data-qmonth]"), function(b){
+      b.addEventListener("click", function(){
+        var v = b.getAttribute("data-qmonth") || "";
+        state.qMonth = (state.qMonth === v) ? "" : v;
+        state.qLimit = 20;
+        render();
+      });
+    });
+    var mqEl = app.querySelector("details.mq");
+    if (mqEl) mqEl.addEventListener("toggle", function(){ mqOpen = mqEl.open; });
     /* 📮 오늘 연락함 — 메모 [연락] 태그·서버 저장 후 카드의 마지막 연락을 오늘로 */
     Array.prototype.forEach.call(app.querySelectorAll("[data-lc-id]"), function(b){
       b.addEventListener("click", function(){
@@ -9743,7 +9865,7 @@ function openContractModal(q){
     var resetBtn = document.getElementById("q-reset");
     if (resetBtn) resetBtn.addEventListener("click", function(){
       clearTimeout(searchTimer);
-      state.query = ""; state.qStatus = "all"; state.qQuick = ""; state.qLimit = 20; render();
+      state.query = ""; state.qStatus = "all"; state.qQuick = ""; state.qMonth = ""; state.qLimit = 20; render();
     });
 
     /* 카드 상세 펼침/접힘 기억 — 단계를 바꿔 다시 그려도 펼친 카드는 유지 */
