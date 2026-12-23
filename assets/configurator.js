@@ -2230,9 +2230,12 @@ function updateLegend(){
 /* ---- 사양 텍스트 (복사/전달) ---- */
 function specTextValue(){
   const rows = specRows().filter(r => r.k !== '시창' || state.window !== 'none');
+  /* 2026-12-23 줄 정렬: 카톡·문자 말풍선(한글 16~18자)에서 단어·숫자가 중간에 꺾이지 않게
+     고정 문구는 문구 단위로 줄을 나눠 둔다. */
   const lines = [
     '[베오방음 신규 방음부스 · 3D 사양]',
-    `규격: ${modelName()} ${dimText()} mm (외경 기준 · 실내 ${fmt(innerDims().w)} × ${fmt(innerDims().d)})`,
+    `규격: ${modelName()} ${dimText()} mm`,
+    `외경 기준 · 실내 ${fmt(innerDims().w)} × ${fmt(innerDims().d)}`,
     ''
   ];
   const map = { '규격':'규격', '아트보드':'아트보드(3면)', '라인타공':'라인타공(1면)',
@@ -2241,9 +2244,14 @@ function specTextValue(){
   rows.filter(r => r.k !== '규격').forEach(r => lines.push(`${map[r.k] || r.k}: ${r.v}`));
   lines.push('');
   const est = estimate();
-  lines.push(`기본 정가: ${fmt(est.total)}원 (부가세 포함 · 운송 ${est.shipLabel}${est.ship ? ' +' + fmt(est.ship) : ' 무료'})`);
-  lines.push(`기본 포함: ${INCLUDED.join(' · ')}`);
-  lines.push('※ 위 금액은 기본 정가 그대로이며, 현장 조건(사다리차·바닥 방진·특수 치수)만 상담으로 확정합니다.');
+  lines.push(`기본 정가: ${fmt(est.total)}원`);
+  lines.push(`(부가세 포함 · 운송 ${est.shipLabel}${est.ship ? ' +' + fmt(est.ship) : ' 무료'})`);
+  lines.push('기본 포함');
+  INCLUDED.forEach(it => lines.push(`· ${it}`));
+  lines.push('');
+  lines.push('※ 위 금액은 기본 정가 그대로이며,');
+  lines.push('현장 조건(사다리차·바닥 방진·특수 치수)만');
+  lines.push('상담으로 확정합니다.');
   lines.push(`문의 ${PHONE}`);
   return lines.join('\n');
 }

@@ -1105,10 +1105,15 @@ footer{border-top:1px solid var(--hair);background:#F7F4ED;padding:38px 0 46px;m
     document.getElementById("gOut").innerHTML = out.join("");
 
     var link = u.toString();
-    var msg = "[베오방음] " + (nm ? nm + "님, " : "") + "문의하신 " + WON(w) + "×" + WON(d) + "mm 기준으로 견적 링크 보내드립니다.\n" +
-      "· " + GRADES[0].name + " ~ " + GRADES[2].name + " 세 가지 안·3D·도면이 한 번에 열립니다.\n" +
-      (v > 0 ? "· " + GRADES.find(function(x){return x.key===g;}).name + " 기준 " + WON(Math.max(0, P.parts(g, w, d, h).total - v)) + "원 (이번 달 상담 바우처 " + WON(v) + "원 적용)\n" : "") +
-      link + "\n급하시면 010-3001-5906으로 전화 주셔도 됩니다.";
+    /* 2026-12-23 줄 정렬: 카톡·문자 말풍선(한글 16~18자) 기준 — 고정 문구는 문구 단위로 줄을 나눈다 */
+    var msg = "[베오방음]" + (nm ? " " + nm + "님," : "") + "\n" +
+      "문의하신 " + WON(w) + "×" + WON(d) + "mm 기준으로\n" +
+      "견적 링크 보내드립니다.\n" +
+      "· " + GRADES[0].name + " ~ " + GRADES[2].name + " 세 가지 안·3D·도면이\n" +
+      "  한 번에 열립니다.\n" +
+      (v > 0 ? "· " + GRADES.find(function(x){return x.key===g;}).name + " 기준 " + WON(Math.max(0, P.parts(g, w, d, h).total - v)) + "원\n" +
+        "  (이번 달 상담 바우처 " + WON(v) + "원 적용)\n" : "") +
+      link + "\n급하시면 010-3001-5906으로\n전화 주셔도 됩니다.";
     document.getElementById("gMsg").value = msg;
   }
   if (isAdmin) renderGen();

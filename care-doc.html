@@ -1190,27 +1190,63 @@
     var instTxt = i.install ? fmtDay(i.install) + (i.inst.time ? " " + i.inst.time : "") : "일정 협의 중";
     var L = [];
     if (k === 1){
-      L.push("[베오방음] " + name + " 고객님, 계약해 주셔서 감사합니다.", "");
-      L.push("확정 사양과 진행 일정, 시공 전 준비 사항을 정리한 웰컴 안내서를 보내드립니다.", "");
-      if (i.grade || i.w) L.push("· 확정 사양 — " + [i.grade, (i.w && i.d ? mm(i.w) + " × " + mm(i.d) + " ㎜" : "")].filter(Boolean).join(" / "));
+      /* 2026-12-23 줄 정렬: 모바일 말풍선 16~18자 기준 — care-admin.html msgOf(1) · admin.html apxCare1Text 와 같은 문구 */
+      L.push("[베오방음] " + name + " 고객님,");
+      L.push("계약해 주셔서 감사합니다.", "");
+      L.push("확정 사양과 진행 일정,");
+      L.push("시공 전 준비 사항을 정리한");
+      L.push("웰컴 안내서를 보내드립니다.", "");
+      if (i.grade || i.w){ L.push("· 확정 사양"); L.push("  " + [i.grade, (i.w && i.d ? mm(i.w) + " × " + mm(i.d) + " ㎜" : "")].filter(Boolean).join(" / ")); }
       L.push("· 설치 예정 — " + instTxt);
-      if (i.money.total !== "") L.push("· 계약 금액 — " + won(i.money.total) + " (부가세 포함)" + (i.money.deposit !== "" ? " · 계약금 " + won(i.money.deposit) : ""));
+      if (i.money.total !== ""){
+        L.push("· 계약 금액 — " + won(i.money.total));
+        L.push("  (부가세 포함)" + (i.money.deposit !== "" ? " · 계약금 " + won(i.money.deposit) : ""));
+      }
       if (i.addr) L.push("· 현장 — " + [i.addr, i.floor ? i.floor + "층" : ""].filter(Boolean).join(" "));
-      L.push("", "시공 전까지 엘리베이터 반입, 주차, 부스 자리 정리만 미리 확인해 주시면 됩니다.");
-      L.push("궁금한 점은 언제든 " + SUPPLIER_TEL + "로 연락 주세요.", "", "베오방음");
+      L.push("");
+      L.push("시공 전까지 엘리베이터 반입,");
+      L.push("주차, 부스 자리 정리만");
+      L.push("미리 확인해 주시면 됩니다.");
+      L.push("궁금한 점은 언제든");
+      L.push(SUPPLIER_TEL + "으로 연락 주세요.", "", "베오방음");
     } else if (k === 2){
       /* 입금 직후 안내 — 계약금 확인 → 예약 확정 → 시공 준비·일정 → 도면·3D (care-admin·admin 과 같은 문구) */
       var hasDate = !!i.install;
-      L.push("[베오방음] " + name + " 고객님, 계약금 " + (i.money.deposit !== "" ? won(i.money.deposit) : "") + " 입금 확인했습니다. 감사합니다.", "");
-      L.push((hasDate ? fmtDay(i.install) + " 시공 예정으로 예약이 확정되었고, " : "예약이 확정되어 ")
-        + "아래 사양 그대로 자재 재단이 시작되었습니다. 시공 전 최종 도면·3D 확인서를 함께 보내드립니다.", "");
-      if (i.money.total !== "") L.push("· 확정 금액 — " + won(i.money.total) + " (부가세 포함)" + (i.money.balance != null ? " / 잔금 " + won(i.money.balance) : ""));
-      L.push("· 시공 일정 — " + (hasDate ? fmtDay(i.install) + (i.inst.time ? " " + i.inst.time : "") : "협의 중 · 확정되는 대로 바로 안내드립니다"));
+      L.push("[베오방음] " + name + " 고객님,");
+      if (i.money.deposit !== ""){ L.push("계약금 " + won(i.money.deposit) + " 입금 확인했습니다."); L.push("감사합니다."); }
+      else L.push("계약금 입금 확인했습니다.", "감사합니다.");
+      L.push("");
+      if (hasDate){
+        L.push(fmtDay(i.install) + (i.inst.time ? " " + i.inst.time : "") + " 시공 예정으로");
+        L.push("예약이 확정되었고,");
+      } else {
+        L.push("예약이 확정되어");
+      }
+      L.push("아래 사양 그대로");
+      L.push("자재 재단이 시작되었습니다.");
+      L.push("시공 전 최종 도면·3D 확인서를");
+      L.push("함께 보내드립니다.");
+      L.push("");
+      if (i.money.total !== ""){
+        L.push("· 확정 금액 — " + won(i.money.total));
+        L.push("  (부가세 포함)");
+        if (i.money.balance != null) L.push("· 잔금 — " + won(i.money.balance));
+      }
+      L.push("· 시공 일정 — " + (hasDate ? fmtDay(i.install) + (i.inst.time ? " " + i.inst.time : "") : "협의 중"));
+      if (!hasDate) L.push("  확정되는 대로 바로 안내드립니다");
       if (i.addr) L.push("· 현장 — " + [i.addr, i.floor].filter(Boolean).join(" "));
-      L.push("· 평면 도면 — " + i.bpUrl, "· 3D 예상 뷰 — " + i.simUrl, "");
-      L.push("문 열림 방향(바깥 열림" + (hingeOf(i) ? " · " + hingeOf(i) : "") + ")과 시창 위치를 먼저 봐 주세요.");
-      L.push("콘센트는 후면 벽 하단 1구이고, 유선 랜선은 같은 구멍으로 함께 들어갑니다. 공유기에서 부스 안 장비 자리까지 닿는 길이로 준비해 주세요.", "");
-      L.push("계약 때 말씀하신 내용과 다른 점이 있으면 이 문자에 답 주세요.", "베오방음 " + SUPPLIER_TEL);
+      L.push("· 평면 도면", "  " + i.bpUrl);
+      L.push("· 3D 예상 뷰", "  " + i.simUrl, "");
+      L.push("문 열림 방향(바깥 열림" + (hingeOf(i) ? " · " + hingeOf(i) : "") + ")과");
+      L.push("시창 위치를 먼저 봐 주세요.");
+      L.push("콘센트는 후면 벽 하단 1구이고,");
+      L.push("유선 랜선은 같은 구멍으로");
+      L.push("함께 들어갑니다.");
+      L.push("공유기에서 부스 안 장비 자리까지");
+      L.push("닿는 길이로 준비해 주세요.", "");
+      L.push("계약 때 말씀하신 내용과");
+      L.push("다른 점이 있으면");
+      L.push("이 문자에 답 주세요.", "베오방음 " + SUPPLIER_TEL);
     } else {
       /* 3단계 완료·사후 관리 안내 — admin.html apxDoneText · care-admin.html msgOf(…,3) 과 같은 내용.
          2026-12-16 대표 승인 문구(실제 완료 문자 말투 + 1년 사후 관리 + 네이버 리뷰·소식 링크).
