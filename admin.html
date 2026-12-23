@@ -1084,6 +1084,26 @@
   .ps-sent-btn[data-ps-sent-st="done"][aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:#fff}
   .ps-sent-foot{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
   .ps-sent-care{margin-left:auto;font-size:11px;font-weight:800;color:#6B2224;background:#F7EEE9;border:1px solid #E7CFC4;border-radius:9px;padding:6px 9px;white-space:nowrap}
+  /* 검색 · 상태 필터 칩 · 더 보기 · 상담 메모 */
+  .ps-sent-q{display:flex;align-items:center;gap:6px;min-width:0}
+  .ps-sent-q input{flex:1 1 auto;min-width:0;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;font-size:12.5px;font-weight:700;background:#fff;color:var(--ink)}
+  .ps-sent-q input::placeholder{color:var(--muted);font-weight:600}
+  .ps-sent-q #ps-sent-qclear{appearance:none;flex:0 0 auto;border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 10px;font:inherit;font-size:12px;font-weight:800;color:var(--muted);cursor:pointer}
+  .ps-sent-q #ps-sent-qclear[hidden]{display:none}
+  .ps-sent-chips{display:flex;flex-wrap:wrap;gap:5px;min-width:0}
+  .ps-sent-chip{appearance:none;display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 9px;font:inherit;font-size:11px;font-weight:800;line-height:1.2;color:var(--ink2);cursor:pointer;white-space:nowrap}
+  .ps-sent-chip b{font-size:10.5px;font-weight:900;font-variant-numeric:tabular-nums;color:var(--muted)}
+  .ps-sent-chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+  .ps-sent-chip[aria-pressed="true"] b{color:#F4D9A6}
+  .ps-sent-chip.stale[aria-pressed="true"]{background:#B94A2F;border-color:#B94A2F}
+  .ps-sent-chip.stale[aria-pressed="true"] b{color:#FFE3D6}
+  .ps-sent-chip.zero{opacity:.55}
+  .ps-sent-list{display:grid;gap:8px;min-width:0}
+  .ps-sent-more{appearance:none;width:100%;border:1px dashed var(--line);background:#fff;border-radius:10px;padding:9px 8px;font:inherit;font-size:11.5px;font-weight:800;color:var(--ink2);cursor:pointer}
+  .ps-sent-more small{font-size:10.5px;font-weight:700;color:var(--muted)}
+  .ps-sent-memo{display:flex;min-width:0}
+  .ps-sent-memo input{flex:1 1 auto;min-width:0;border:1px solid var(--line);border-radius:9px;padding:7px 9px;font:inherit;font-size:12px;font-weight:700;background:#fff;color:var(--ink)}
+  .ps-sent-memo input::placeholder{color:var(--muted);font-weight:600}
   @media (max-width:400px){ .ps-sent-btn{font-size:9.8px;padding:8px 2px} }
 
   .ps-detail{border:1px solid var(--line);border-radius:12px;background:var(--soft);padding:0 12px 4px}
@@ -12719,6 +12739,20 @@ function openContractModal(q){
   var PS_SENT_LABEL = { sent: "발송 · 답장 대기", reserved: "입금 완료 · 예약중", done: "진행 · 완료" };
   var PS_SENT_BUSY = false;
   var PS_SENT_SCROLL = false;   /* 상태 변경 뒤 다시 그렸을 때 보낸 명단 자리로 돌아온다 */
+  /* 명단 사용성 — 상태 필터 칩 · 검색 · 더 보기 · 상담 메모(문서의 sentMemo 필드에 저장) */
+  var PS_SENT_CHIPS = [
+    { k: "all", t: "전체" },
+    { k: "sent", t: "발송·답장 대기" },
+    { k: "stale", t: "3일+ 무응답" },
+    { k: "reserved", t: "입금 완료·예약중" },
+    { k: "done", t: "진행·완료" }
+  ];
+  var PS_SENT_FILTER = "all";
+  var PS_SENT_Q = "";
+  var PS_SENT_LIMIT = 12;
+  var PS_SENT_MEMO_PENDING = {};   /* key → 아직 서버에 안 올린 메모 */
+  var PS_SENT_MEMO_TIMER = null;
+  var PS_SENT_MEMO_SYNC = {};      /* key → 마지막으로 서버에 올린 메모 */
   /* 모달을 닫은 뒤 같은 스크롤 위치에서 다시 그린다 */
   function psRerenderPrice(){
     var y = window.scrollY || 0;
@@ -12732,10 +12766,16 @@ function openContractModal(q){
   }
   function psSentList(){
     var srv = qiSrvDocs(), seen = {}, out = [];
+    /* 이 기기에만 먼저 적어 둔 메모 — 서버 문서에 아직 안 올라갔으면 그 값을 보여 준다 */
+    var lmem = {};
+    qdocList().forEach(function(rec){ if (rec.serverDocId && rec.sentMemo) lmem[String(rec.serverDocId)] = rec.sentMemo; });
     srv.forEach(function(s){
       var d = s.doc || {};
       if (!psSentIsNewDoc(d)) return;
       if (!(d.kind === "견적서" || d.kind === "계약서")) return;
+      if (!String(d.sentMemo || "").trim() && lmem[String(s.id)]){
+        d = JSON.parse(JSON.stringify(d)); d.sentMemo = lmem[String(s.id)];
+      }
       seen[String(s.id)] = 1;
       out.push({ key: "s|" + s.id, srvId: String(s.id), localKey: "", doc: d, at: String(d.sentAt || s.at || "") });
     });
@@ -12774,12 +12814,90 @@ function openContractModal(q){
     if (isNaN(t)) return 0;
     return Math.max(0, Math.floor((Date.now() - t) / 86400000));
   }
+  function psSentSpecOf(d){
+    d = d || {};
+    return String(d.spec || "").trim() || String(((d.items || [])[0] || {}).spec || "").trim() || String(d.headline || "").trim();
+  }
+  /* 검색 대상 — 고객명 · 연락처(숫자만도) · 규격 · 등급·제조사 · 지역(주소) */
+  function psSentSearchHay(it){
+    var d = it.doc || {}, phone = String(d.phone || "");
+    return [d.name, phone, phone.replace(/[^0-9]/g, ""), psSentSpecOf(d), d.grade, d.maker, d.headline, d.place, d.fromPlace, d.toSpec, d.docNo]
+      .join(" ").toLowerCase();
+  }
+  function psSentMatchQ(it, q){
+    if (!q) return true;
+    if (psSentSearchHay(it).indexOf(q) !== -1) return true;
+    var qd = q.replace(/[^0-9]/g, "");
+    return qd.length >= 3 && psSentSearchHay(it).indexOf(qd) !== -1;
+  }
+  function psSentBucket(it){
+    var st = psSentStatusOf(it.doc);
+    if (st === "sent" && psSentWaitDays(it.at) >= 3) return "stale";
+    return st;
+  }
+  function psSentPass(it, f){
+    if (f === "all") return true;
+    var b = psSentBucket(it);
+    if (f === "sent") return b === "sent" || b === "stale";
+    return b === f;
+  }
+  /* 필터·검색을 적용한 목록과 칩 건수 — 칩 건수는 검색어를 반영한 실시간 값이다 */
+  function psSentView(){
+    var all = psSentList();
+    var q = String(PS_SENT_Q || "").trim().toLowerCase();
+    var searched = q ? all.filter(function(it){ return psSentMatchQ(it, q); }) : all;
+    var counts = { all: searched.length, sent: 0, stale: 0, reserved: 0, done: 0 };
+    searched.forEach(function(it){
+      var b = psSentBucket(it);
+      if (b === "sent" || b === "stale") counts.sent++;
+      if (b === "stale") counts.stale++;
+      else if (b === "reserved") counts.reserved++;
+      else if (b === "done") counts.done++;
+    });
+    var f = PS_SENT_FILTER;
+    if (counts[f] == null) f = "all";
+    var rows = searched.filter(function(it){ return psSentPass(it, f); });
+    return { all: all, searched: searched, rows: rows, counts: counts, filter: f, q: q };
+  }
+  /* 발송·답장 대기 고객에게 붙여넣는 짧은 팔로업 문구
+     · 금지어 10종·약속성 문구(날짜·금액 약속·무상 등) 없이 정중하게만. 자동 발송은 없다(대표님이 직접 붙여넣기). */
+  function psSentSpecShort(d){
+    d = d || {};
+    var g = String(d.grade || "").trim();
+    var w = Number(d.wmm) || 0, dp = Number(d.dmm) || 0;
+    if (g && w && dp) return g + " " + w.toLocaleString("ko-KR") + " × " + dp.toLocaleString("ko-KR");
+    if (g) return g;
+    var sp = psSentSpecOf(d);
+    return (sp && sp.length <= 20) ? sp : "";
+  }
+  function psSentFollowText(it){
+    var d = (it && it.doc) || {};
+    var nm = String(d.name || "").trim();
+    var addr = nm ? (/(님|고객)$/.test(nm) ? nm : nm + " 고객님") : "고객님";
+    var subject = psSentSpecShort(d);
+    var kind = d.kind === "계약서" ? "계약서" : "견적서";
+    var lines = [];
+    lines.push(addr + ", 안녕하세요.");
+    lines.push("베오방음입니다.");
+    lines.push("보내드린 " + (subject ? subject + " " : "") + kind + " 관련해");
+    lines.push("연락드렸습니다.");
+    lines.push("궁금하신 점이나 바꾸고 싶은 사양이");
+    lines.push("있으시면 편하게 말씀해 주세요.");
+    lines.push("감사합니다.");
+    var text = lines.join("\n");
+    return bannedWordsIn(text).length ? sanitizeCustomerText(text) : text;
+  }
+  function psSentFollowCopy(key){
+    var it = psSentFind(key);
+    if (!it){ toast("견적서를 찾지 못했습니다"); return; }
+    copyText(psSentFollowText(it), "📋 팔로업 문구를 복사했습니다 — 카톡·문자에 붙여넣으세요");
+  }
   function psSentRowHtml(it){
     var d = it.doc || {}, st = psSentStatusOf(d), t = qiTotals(d);
     var key = esc(it.key);
     var kind = d.kind === "계약서" ? "계약서" : "견적서";
     var who = String(d.name || "").trim() || "고객명 미기재";
-    var spec = String(d.spec || "").trim() || String(((d.items || [])[0] || {}).spec || "").trim() || String(d.headline || "").trim();
+    var spec = psSentSpecOf(d);
     var amt = t.total ? qiNum(t.total) + "원" : "금액 미기재";
     var days = psSentWaitDays(it.at);
     var wait = "";
@@ -12792,14 +12910,86 @@ function openContractModal(q){
     var btns = ["sent", "reserved", "done"].map(function(s){
       return '<button type="button" class="ps-sent-btn" data-ps-sent-st="' + s + '" data-ps-sent-key="' + key + '" aria-pressed="' + (st === s ? "true" : "false") + '">' + PS_SENT_LABEL[s] + '</button>';
     }).join("");
-    return '<div class="ps-sent-row' + (st === "reserved" ? " paid" : (st === "done" ? " done" : "")) + '">'
+    /* 팔로업 문구 복사 — 발송·답장 대기(3일·7일+ 무응답 포함) 카드에만 */
+    var follow = st === "sent" ? '<button type="button" class="ps-mini" data-ps-follow="' + key + '">📋 팔로업 복사</button>' : '';
+    return '<div class="ps-sent-row' + (st === "reserved" ? " paid" : (st === "done" ? " done" : "")) + '" data-ps-sent-row="' + key + '">'
       + '<div class="ps-sent-top"><b>' + esc(who) + '</b>'
       + '<span class="ps-sent-kind' + (kind === "계약서" ? " c" : "") + '">' + kind + '</span>'
       + '<span class="ps-sent-st ' + st + '">' + PS_SENT_LABEL[st] + '</span>' + wait + '</div>'
       + '<div class="ps-sent-meta"><span>' + esc(spec || "규격 미기재") + '</span><span>' + amt + '</span><span>' + esc(qdocWhen(it.at)) + ' 발송</span></div>'
       + '<div class="ps-sent-acts">' + btns + '</div>'
-      + '<div class="ps-sent-foot"><button type="button" class="ps-mini" data-ps-sent-open="' + key + '">📄 문서 열기</button>' + care + '</div>'
+      + '<div class="ps-sent-foot"><button type="button" class="ps-mini" data-ps-sent-open="' + key + '">📄 문서 열기</button>' + follow + care + '</div>'
+      + '<div class="ps-sent-memo"><input type="text" data-ps-memo="' + key + '" value="' + esc(String(d.sentMemo || "")) + '" maxlength="120" autocomplete="off" placeholder="📝 상담 메모 — 한 줄 입력하면 자동 저장됩니다" aria-label="' + esc(who) + ' 상담 메모"></div>'
       + '</div>';
+  }
+  /* 상담 메모 — 이 기기(localStorage)에 즉시 쓰고, 기존 문서 동기화(서버 doc)로 입력이 멈춘 뒤 한 번 올린다.
+     DB 마이그레이션 없음 · 문서 레코드의 sentMemo 필드에만 붙는다. */
+  function psSentMemoFlush(key, memo){
+    if (PS_SENT_MEMO_SYNC[key] === memo) return;
+    var cur = psSentFind(key);
+    if (!cur) return;
+    var d2 = JSON.parse(JSON.stringify(cur.doc || {}));
+    d2.sentMemo = memo;
+    if (cur.srvId) d2.serverDocId = cur.srvId;
+    PS_SENT_MEMO_SYNC[key] = memo;
+    psSentPersist(d2, cur).then(function(){ psDocCountSync(); });
+  }
+  function psSentMemoApply(key, val, flush){
+    var it = psSentFind(key);
+    if (!it) return;
+    var memo = String(val == null ? "" : val).slice(0, 120);
+    var doc = JSON.parse(JSON.stringify(it.doc || {}));
+    doc.sentMemo = memo;
+    if (!doc.sentAt && it.at) doc.sentAt = it.at;
+    if (it.srvId) doc.serverDocId = it.srvId;
+    psSentLocalPut(doc);
+    if (it.srvId){
+      EXT_LIST = (EXT_LIST || []).map(function(x){
+        return String(x.id) === String(it.srvId) ? Object.assign({}, x, { doc: JSON.parse(JSON.stringify(doc)) }) : x;
+      });
+      extCacheSave(EXT_LIST);
+    }
+    PS_SENT_MEMO_PENDING[key] = memo;
+    clearTimeout(PS_SENT_MEMO_TIMER);
+    var run = function(){
+      PS_SENT_MEMO_TIMER = null;
+      Object.keys(PS_SENT_MEMO_PENDING).forEach(function(k){
+        var m = PS_SENT_MEMO_PENDING[k]; delete PS_SENT_MEMO_PENDING[k]; psSentMemoFlush(k, m);
+      });
+    };
+    if (flush) run(); else PS_SENT_MEMO_TIMER = setTimeout(run, 700);
+  }
+  function psSentChipsHtml(view){
+    return PS_SENT_CHIPS.map(function(c){
+      var n = view.counts[c.k] || 0;
+      return '<button type="button" class="ps-sent-chip' + (c.k === "stale" ? " stale" : "") + (n ? "" : " zero") + '" data-ps-sent-f="' + c.k + '" aria-pressed="' + (view.filter === c.k ? "true" : "false") + '">'
+        + c.t + ' <b>' + n + '</b></button>';
+    }).join("");
+  }
+  function psSentListHtml(view){
+    if (!view.rows.length){
+      return '<p class="ps-note" style="margin:2px 0 0">' + (view.q ? "검색어에 맞는 견적서가 없습니다 — 다른 검색어나 상태로 찾아보세요." : "이 상태의 견적서가 없습니다 — 다른 상태 칩을 눌러 보세요.") + '</p>';
+    }
+    var lim = Math.max(12, Number(PS_SENT_LIMIT) || 12);
+    var show = view.rows.slice(0, lim);
+    var h = show.map(psSentRowHtml);
+    var rest = view.rows.length - show.length;
+    if (rest > 0){
+      h.push('<button type="button" class="ps-sent-more" data-ps-sent-more="1">▾ 더 보기 <small>남은 ' + rest + '건</small></button>'
+        + '<p class="ps-note" style="margin:2px 0 0;text-align:center">' + view.rows.length + '건 중 ' + show.length + '건 표시</p>');
+    } else if (view.rows.length > 12){
+      h.push('<p class="ps-note" style="margin:2px 0 0;text-align:center">' + view.rows.length + '건 모두 표시했습니다</p>');
+    }
+    return h.join("");
+  }
+  function psSentPaint(){
+    var view = psSentView();
+    var chips = document.getElementById("ps-sent-chips");
+    if (chips) chips.innerHTML = psSentChipsHtml(view);
+    var list = document.getElementById("ps-sent-list");
+    if (list) list.innerHTML = psSentListHtml(view);
+    var qc = document.getElementById("ps-sent-qclear");
+    if (qc) qc.hidden = !String(PS_SENT_Q || "").length;
   }
   /* 신규설치 탭 상단 보조 진입 — 누르면 단가·견적 탭의 견적서 보낸 명단으로 바로 */
   function psSentHeroHtml(){
@@ -12819,16 +13009,21 @@ function openContractModal(q){
       + '<span class="go">단가·견적에서 보기 →</span></button>';
   }
   function psSentCardHtml(){
-    var items = psSentList();
+    var view = psSentView();
+    var items = view.all;
     var stale = 0;
-    items.forEach(function(it){ if (psSentStatusOf(it.doc) === "sent" && psSentWaitDays(it.at) >= 3) stale++; });
+    items.forEach(function(it){ if (psSentBucket(it) === "stale") stale++; });
     var h = ['<div class="ps-card ps-sent" id="ps-sent">'
       + '<div class="ps-step"><span class="t">📨 견적서 보낸 명단</span><span class="s">저장·발송 ' + items.length + '건' + (stale ? ' · 무응답 ' + stale + '건' : '') + '</span></div>'];
     if (!items.length){
       h.push('<p class="ps-note" style="margin:2px 0 0">아직 보낸 견적서가 없습니다 — 아래 스튜디오에서 <b>📄 견적서 만들기</b>로 견적서를 만들고 저장·발송하면 고객명·규격·금액·발송일과 함께 여기에 모입니다.</p>');
     } else {
-      items.slice(0, 12).forEach(function(it){ h.push(psSentRowHtml(it)); });
-      if (items.length > 12) h.push('<p class="ps-note" style="margin:6px 0 0">최근 12건만 표시합니다 — 전체 ' + items.length + '건은 📚 저장한 문서에서 볼 수 있습니다.</p>');
+      h.push('<div class="ps-sent-q">'
+        + '<input id="ps-sent-q" type="text" inputmode="search" autocomplete="off" placeholder="고객명 · 연락처 · 규격 · 지역 검색" aria-label="견적서 검색" value="' + esc(String(PS_SENT_Q || "")) + '">'
+        + '<button type="button" id="ps-sent-qclear" data-ps-sent-qclear="1" aria-label="검색어 지우기"' + (String(PS_SENT_Q || "").length ? '' : ' hidden') + '>✕</button>'
+        + '</div>'
+        + '<div class="ps-sent-chips" id="ps-sent-chips" role="group" aria-label="견적서 상태 필터">' + psSentChipsHtml(view) + '</div>'
+        + '<div class="ps-sent-list" id="ps-sent-list">' + psSentListHtml(view) + '</div>');
     }
     h.push('</div>');
     return h.join("");
@@ -13426,14 +13621,45 @@ function openContractModal(q){
         psOpenQuoteDoc(k === "contract" || k === "계약서" ? "계약서" : "견적서");
       });
     });
-    Array.prototype.forEach.call(app.querySelectorAll("[data-ps-sent-st]"), function(b){
-      b.addEventListener("click", function(){
-        psSentSetStatus(b.getAttribute("data-ps-sent-key"), b.getAttribute("data-ps-sent-st"));
+    /* 📨 보낸 명단 — 필터 칩·검색·더 보기는 목록을 다시 그리므로 카드 하나에 위임으로 묶는다 */
+    var sentCard = document.getElementById("ps-sent");
+    if (sentCard){
+      sentCard.addEventListener("click", function(ev){
+        var t = ev.target, b = (t && t.closest) ? t.closest("[data-ps-sent-f],[data-ps-sent-more],[data-ps-sent-st],[data-ps-sent-open],[data-ps-follow],[data-ps-sent-qclear]") : null;
+        if (!b || !sentCard.contains(b)) return;
+        if (b.hasAttribute("data-ps-sent-f")){
+          PS_SENT_FILTER = b.getAttribute("data-ps-sent-f") || "all"; PS_SENT_LIMIT = 12; psSentPaint();
+        } else if (b.hasAttribute("data-ps-sent-more")){
+          PS_SENT_LIMIT = (Number(PS_SENT_LIMIT) || 12) + 12; psSentPaint();
+        } else if (b.hasAttribute("data-ps-sent-qclear")){
+          PS_SENT_Q = "";
+          var qin = document.getElementById("ps-sent-q");
+          if (qin){ qin.value = ""; try { qin.focus(); } catch (e) {} }
+          PS_SENT_LIMIT = 12; psSentPaint();
+        } else if (b.hasAttribute("data-ps-follow")){
+          psSentFollowCopy(b.getAttribute("data-ps-follow"));
+        } else if (b.hasAttribute("data-ps-sent-open")){
+          psSentOpen(b.getAttribute("data-ps-sent-open"));
+        } else if (b.hasAttribute("data-ps-sent-st")){
+          psSentSetStatus(b.getAttribute("data-ps-sent-key"), b.getAttribute("data-ps-sent-st"));
+        }
       });
-    });
-    Array.prototype.forEach.call(app.querySelectorAll("[data-ps-sent-open]"), function(b){
-      b.addEventListener("click", function(){ psSentOpen(b.getAttribute("data-ps-sent-open")); });
-    });
+      var qInp = document.getElementById("ps-sent-q");
+      if (qInp){
+        qInp.addEventListener("input", function(){ PS_SENT_Q = qInp.value || ""; PS_SENT_LIMIT = 12; psSentPaint(); });
+        qInp.addEventListener("keydown", function(e){
+          if (e.key === "Escape" && qInp.value){ PS_SENT_Q = ""; qInp.value = ""; PS_SENT_LIMIT = 12; psSentPaint(); }
+        });
+      }
+      sentCard.addEventListener("input", function(ev){
+        var m = ev.target;
+        if (m && m.matches && m.matches("[data-ps-memo]")) psSentMemoApply(m.getAttribute("data-ps-memo"), m.value, false);
+      });
+      sentCard.addEventListener("change", function(ev){
+        var m = ev.target;
+        if (m && m.matches && m.matches("[data-ps-memo]")) psSentMemoApply(m.getAttribute("data-ps-memo"), m.value, true);
+      });
+    }
     Array.prototype.forEach.call(app.querySelectorAll("[data-ps-docs]"), function(b){
       b.addEventListener("click", function(){ psOpenSavedDocs(); });
     });
@@ -14656,7 +14882,7 @@ function qiApplySaved(base, saved, withCustomer){
    "deposit", "spec", "fromPlace", "fromSpec", "toSpec", "docNo", "docKey", "simUrl", "disc", "discLabel",
    "maker", "grade", "wmm", "dmm", "hmm", "serverDocId", "schedId", "workTime", "workDays",
    "ladderFrom", "ladderTo", "carryFrom", "carryTo", "carryFromAmt", "carryToAmt",
-   "status", "sentAt", "statusAt", "careId"];
+   "status", "sentAt", "statusAt", "careId", "sentMemo"];
   if (withCustomer) keys = keys.concat(["name", "phone", "date", "workDate", "place"]);
   keys.forEach(function(k){
     if (!saved || saved[k] === undefined) return;
@@ -14776,7 +15002,7 @@ function qiBlank(){
     ladderFrom: false, ladderTo: false, carryFrom: false, carryTo: false,
     carryFromAmt: "", carryToAmt: "",
     quoteId: "", docNo: "", docKey: "", serverDocId: "", disc: 0, discLabel: "대표 특별 할인", simUrl: "",
-    status: "", sentAt: "", statusAt: "", careId: ""
+    status: "", sentAt: "", statusAt: "", careId: "", sentMemo: ""
   };
 }
 /* ---------- 제품 사양 (제조사 · 부스 유형 · 가로×세로×높이) ----------
