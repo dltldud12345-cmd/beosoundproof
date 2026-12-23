@@ -5211,7 +5211,7 @@
   var FLOOR_LABEL = { oak:"멜로우 오크", pine:"화이트 파인" };
   var WALL_LABEL = { left:"좌측", back:"후면", right:"우측", front:"앞면" };
   var DOOR_LABEL = { left:"좌측 구석", center:"가운데", right:"우측 구석" };
-  var WIN_LABEL = { none:"없음", "600x800":"600×800", "800x800":"800×800", "1200x800":"1200×800", double1200:"이중창 1200", casement:"캐스먼트창 600×600" };
+  var WIN_LABEL = { none:"없음", "600x800":"600×800", "800x800":"800×800", "1200x800":"1200×800", double1200:"이중창 1200", casement:"여닫이창 600×600 (캐스먼트)" };
   function simBadges(sim){
     if (!sim) return [];
     var out = [];
@@ -5220,7 +5220,7 @@
     if (sim.ab) out.push(["아트보드", ARTBOARD_LABEL[sim.ab] || sim.ab]);
     if (sim.sl) out.push(["라인타공", (SLAT_LABEL[sim.sl] || sim.sl) + (sim.sp ? " · " + (WALL_LABEL[sim.sp] || "") : "")]);
     /* 실제로 고른 값만 — 비어 있는데 기본값을 적어 고객 선택처럼 보이게 하지 않는다 */
-    if (sim.light) out.push(["조명", sim.light === "rail" ? "레일등" : (sim.light === "rail_u" ? "레일등 ㄷ자 (경첩 쪽 제외)" : "COB 매립등 2구")]);
+    if (sim.light) out.push(["조명", sim.light === "rail" ? "레일등" : (sim.light === "rail_u" ? "레일등 ㄷ자 (문 쪽 제외 3면)" : "COB 매립등 2구")]);
     if (sim.lt) out.push(["중앙등", sim.lt === "6500" ? "주광색 6500K" : "주백색 4000K"]);
     if (sim.fl) out.push(["마루", FLOOR_LABEL[sim.fl] || sim.fl]);
     if (sim.door || sim.hg){
@@ -6480,7 +6480,7 @@ function specRowsFor(q){
   if (door) rows.push(["출입문", door]);
   var fl = (sim && sim.fl ? (FLOOR_LABEL[sim.fl] || sim.fl) : "") || memoField(q, "바닥마감재");
   if (fl) rows.push(["바닥 마감재", fl]);
-  var light = sim ? (sim.light === "rail" ? "레일등" : (sim.light === "rail_u" ? "레일등 ㄷ자 (경첩 쪽 제외 · 문 앞에서 끊음)" : "COB 매립등 2구")) : memoField(q, "조명");
+  var light = sim ? (sim.light === "rail" ? "레일등" : (sim.light === "rail_u" ? "레일등 ㄷ자 (문 쪽 제외 3면)" : "COB 매립등 2구")) : memoField(q, "조명");
   var cen = sim && sim.lt ? (sim.lt === "6500" ? "중앙등 주광색 6500K" : "중앙등 주백색 4000K")
     : (memoField(q, "중앙등") ? "중앙등 " + memoField(q, "중앙등") : "");
   if (light || cen) rows.push(["조명", [light, cen].filter(Boolean).join(" · ")]);
@@ -6490,7 +6490,7 @@ function specRowsFor(q){
   var extra = [];
   var opt = memoField(q, "추가 옵션");
   if (opt) extra.push(opt);
-  if (memoField(q, "방염 자재")) extra.push("방염 자재 적용");
+  if (memoField(q, "방염 자재")) extra.push("방염 아트보드 적용");
   if (sim && sim.pr === "in") extra.push("프로젝트창 포함 · 1,200×600");
   else if (sim && sim.pr === "in600") extra.push("프로젝트창 포함 · 600×600");
   if (memoField(q, "에어컨 상담")) extra.push("에어컨 상담");
@@ -12048,14 +12048,14 @@ function openContractModal(q){
     { k: "win800",   ic: "🪟", t: "시창 800×800",        s: "검사창 · 아래 400 + 위 400",       price: 280000, bp: 243540, sz: "시창 800×800" },
     { k: "win1200",  ic: "🪟", t: "시창 1200×800",       s: "600×2열 · 아래·위 400",           price: 350000, bp: 297660, sz: "시창 1,200×800" },
     { k: "dblwin",   ic: "🖼", t: "이중창 1200×800",      s: "통합이중창 224N2SL · 이중 유리",   price: 450000, bp: 378840, sz: "이중창 1,200×800" },
-    { k: "casement", ic: "🪟", t: "캐스먼트창 600×600",   s: "600×600 · 개폐형",               price: 380000, bp: 270600, sz: "캐스먼트창 600×600" },
+    { k: "casement", ic: "🪟", t: "여닫이창 600×600 (캐스먼트)", s: "캐스먼트 600×600 · 여닫이형", price: 380000, bp: 270600, sz: "여닫이창 600×600 (캐스먼트)" },
     { k: "project",  ic: "🪟", t: "프로젝트창 (천장) 1,200×600", s: "천장 개폐형 프로젝트창 · 1,200×600", price: 350000, bp: 282900, sz: "1,200×600" },
     { k: "project600", ic: "🪟", t: "프로젝트창 (천장) 600×600", s: "천장 개폐형 프로젝트창 · 600×600", price: 230000, bp: 186960, sz: "600×600" },
     { k: "flame",    ic: "🔥", t: "방염 아트보드",        s: "비방염 → 방염 업그레이드",        price: 220000, bp: 98498.4, diff: true },
     { k: "door",     ic: "🚪", t: "방음도어 추가 1짝",   s: "5+5 방음도어",                    price: 900000, bp: 633204 },
     { k: "aircon",   ic: "❄", t: "에어컨 타공·매설",     s: "협력업체 단독 진행 · 200후반~ 별도 협의", price: 0, bp: 0, sep: true },
     { k: "slat",     ic: "▤", t: "라인타공 추가 1면",    s: "라인타공판 3장 교체 (기본 1면 외)",   price: 120000, bp: 81180 },
-    { k: "railu",    ic: "💡", t: "레일등 ㄷ자 (경첩 쪽 제외)",   s: "경첩 쪽 제외 3면 · 벽 안쪽면 400 이격 · 문 면은 문 앞 100에서 끊음 · ㄱ자 코너 2", price: 100000, bp: 90909 },
+    { k: "railu",    ic: "💡", t: "레일등 ㄷ자 (문 쪽 제외 3면)",   s: "문 쪽 제외 3면 · 벽 안쪽면 400 이격 · ㄱ자 코너 2", price: 100000, bp: 90909 },
     /* 바닥 방진·고출력 — 더블 전용 2구간제 (2026-12-05 대표 확정)
        W·D 모두 2,400 이하 +450,000원 / 하나라도 2,400 초과 +600,000원 (부가세 포함)
        price·bp = 2,400 이하 구간, priceLarge·bpLarge = 2,400 초과 구간. only = 선택 가능한 등급. */
@@ -12066,7 +12066,7 @@ function openContractModal(q){
      · 한 묶음 안에서는 하나만 선택(다른 규격을 고르면 이전 선택 자동 해제) · 저장값은 지금처럼 PS[k] 불린 키 그대로
      · 창(벽면)과 프로젝트창(천장)은 서로 다른 묶음이라 동시에 선택할 수 있다 */
   var PS_OPT_GROUPS = [
-    { g: "win",     ic: "🪟", t: "창",              s: "벽면 시창 · 이중창 · 캐스먼트창 중 하나", keys: ["win600","win800","win1200","dblwin","casement"] },
+    { g: "win",     ic: "🪟", t: "창",              s: "벽면 시창 · 이중창 · 여닫이창(캐스먼트) 중 하나", keys: ["win600","win800","win1200","dblwin","casement"] },
     { g: "project", ic: "🪟", t: "프로젝트창 (천장)", s: "천장 개폐형 · 1,200×600 / 600×600 중 하나", keys: ["project","project600"] }
   ];
   var PS_OG_OPEN = null;   /* 지금 펼쳐 둔 옵션 묶음(타일) id — 저장하지 않는 화면 상태 */
@@ -12626,10 +12626,10 @@ function openContractModal(q){
      · 인건비·매입가는 고객 문서에 절대 넣지 않는다(관리자 매입가 카드 전용). */
   var PS_DOC_OPTS = {
     win600: "시창 600×800", win800: "시창 800×800 (검사창)", win1200: "시창 1200×800",
-    dblwin: "이중창 1200×800", casement: "캐스먼트창 600×600 (개폐형)",
+    dblwin: "이중창 1200×800", casement: "여닫이창 600×600 (캐스먼트)",
     project: "천장 개폐형 프로젝트창 1,200×600", project600: "천장 개폐형 프로젝트창 600×600", flame: "방염 아트보드", door: "방음도어 1짝 추가",
     aircon: "에어컨 타공·매설 — 협력업체 별도 협의", slat: "라인타공 1면 추가",
-    railu: "레일등 ㄷ자 (경첩 쪽 제외 3면)",
+    railu: "레일등 ㄷ자 (문 쪽 제외 3면)",
     floorvib: "바닥 방진·고출력 (더블 전용 · 2구간)"
   };
   /* 기본 포함 사항 — 카드 문서(qiOptionDefaults)와 같은 기본 7가지(COB 매립등·중앙 LED등 포함) */
