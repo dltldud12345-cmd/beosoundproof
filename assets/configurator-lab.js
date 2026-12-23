@@ -122,7 +122,8 @@ const PRESETS = [
   { id:'bw',     label:'블랙 & 화이트',   sw:['#26292C','#F0EFEA','#E4DDD0'], set:{ artboard:'black',  slat:'white',     floor:'pine',  light:'cob4000' } }
 ];
 const DEFAULTS = { artboard:'beige', slat:'maple', light:'cob4000', floor:'oak', ledTemp:'4000', door:'right' };
-const INCLUDED = ['세로 2구 콘센트','강화마루','3면 아트보드','1면 라인타공','COB 매립등·레일등·중앙 LED등','시스템도어'];
+/* 기본 포함 7가지 — index·quote·llms와 같은 7항목: COB 매립등 2구와 중앙 LED등을 나눈다 (2026-12-24) */
+const INCLUDED = ['세로 2구 콘센트','강화마루','3면 아트보드','1면 라인타공','COB 매립등 2구','중앙 LED등','시스템도어'];
 const PHONE = '010-3001-5906';
 const DOOR_OPEN = 1.12;   // 문이 바깥으로 열리는 각도(rad)
 
@@ -600,7 +601,7 @@ function buildPanel(){
       <div class="amt" id="quoteAmt">상담 시 확정</div>
       <p class="qnote" id="quoteNote"></p>
       <div class="inc">
-        <b>기본 포함 6가지 — 따로 값을 받지 않습니다</b>
+        <b>기본 포함 7가지 — 따로 값을 받지 않습니다</b>
         <ul>${INCLUDED.map(i => `<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>${i}</li>`).join('')}</ul>
       </div>
       <p class="fine">금액은 실제 치수와 현장 조건(층수·이동 거리·창·프로젝트창 위치)을 확인한 뒤 견적서로 먼저 보여드립니다. 견적서에 없는 비용을 나중에 붙이지 않습니다.</p>
@@ -1008,7 +1009,7 @@ function syncUI(){
     : `${fmt(total)}원 <span class="won">VAT 별도</span>`;
   if ($('#footPrice')) $('#footPrice').textContent = total == null ? '상담 시 확정' : `${fmt(total)}원`;
   if ($('#quoteNote')) $('#quoteNote').textContent = total == null
-    ? `선택하신 사양 ${rows.length}개 항목과 기본 포함 6가지를 그대로 견적서에 반영합니다. 화면에 금액을 미리 정해 두지 않고, 사진과 설치 위치 확인 후 금액을 먼저 보여드립니다.`
+    ? `선택하신 사양 ${rows.length}개 항목과 기본 포함 7가지를 그대로 견적서에 반영합니다. 화면에 금액을 미리 정해 두지 않고, 사진과 설치 위치 확인 후 금액을 먼저 보여드립니다.`
     : '선택하신 사양 기준 예상 금액입니다. 실제 치수·층수·이동 거리에 따라 달라질 수 있습니다.';
 
   updateLegend();
