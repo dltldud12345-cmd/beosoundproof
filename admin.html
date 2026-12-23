@@ -12750,7 +12750,11 @@ function openContractModal(q){
     var rec = psSentLocalPut(doc);
     if (!doc.sentAt && rec && rec.sentAt) doc.sentAt = rec.sentAt;
     psDocCountSync();
-    return psSentServerPut(doc).catch(function(){ return String(doc.serverDocId || ""); });
+    return psSentServerPut(doc).then(function(sid){
+      /* 새로 서버에 올라간 문서 — 기기 사본에도 서버 id를 적어 목록에 두 번 보이지 않게 */
+      if (sid && !(it && it.srvId)){ psSentLocalPut(doc); psDocCountSync(); }
+      return sid;
+    }).catch(function(){ return String(doc.serverDocId || ""); });
   }
   /* 이미 신규설치 접수로 연결된 고객 — 단계만 올리고, 비어 있는 작업일·작업일수를 문서 값으로 채운다 */
   function psSentLinkQuote(q, stage, doc){
