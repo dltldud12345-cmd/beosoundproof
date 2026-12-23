@@ -456,7 +456,7 @@
     <p class="lead">
       걸레받이 안쪽 가로·세로와 기존 문틀 위치만 넣으면, 방 벽 공기층 50mm를 뺀 <b>최대 부스 외경</b>을 잡고
       2D 배치도에 문틀·90° 회전 반경·천장까지 그려 판정합니다. 기존 방문짝은 <b>탈거</b>한 기준이고, 부스 문이
-      문틀을 지나 복도로 90° 열리는 <b>바깥 열림</b>이 기본입니다. 싱글·플러스는 <b>안쪽 열림</b>도 고를 수 있습니다
+      문틀을 지나 복도로 90° 열리는 <b>바깥 열림</b>이 기본입니다. 슈퍼싱글·플러스는 <b>안쪽 열림</b>도 고를 수 있습니다
       (그때는 바깥 문틀·복도 판정 제외). 부스 문 자리는 <b>우측 구석</b>, 경첩은 <b>우경첩</b>이 기본이고 도면 아래 버튼으로 바로 바꿉니다.<br>
       <b>연습실 다중 모드</b>에서는 한 방에 부스를 2~6대(1열 나란히·2열) 배치하고, 방 벽 공기층과 부스 사이 중간 공기층(mm)을 직접 정해 분리합니다.
       정면은 <b>사이 마감 알판 + 세로 몰딩 + 상·하 가로 통몰딩</b>으로 이어 붙여 하나의 부스처럼 마감하고, 정면 입면도와 연결 마감 자재 산출표까지 자동으로 뽑습니다.
@@ -762,7 +762,7 @@
                 <b>밖으로</b><i>복도로 90°</i></label>
               <label class="tbtn2" id="inWrap"><input type="radio" name="swing" value="in">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19.5h18"/><path d="M12 15.5v-12"/><path d="M7.5 8 12 3.5 16.5 8"/></svg>
-                <b>안으로</b><i id="inHint">싱글·플러스만</i></label>
+                <b>안으로</b><i id="inHint">슈퍼싱글·플러스만</i></label>
             </div>
           </div>
 
@@ -854,8 +854,8 @@
 
   /* ================================================================ 기준값 */
   var GRADES = {
-    ss:  { id:'ss',  name:'슈퍼싱글',      short:'싱글', minW:1500, minD:1800, h:2195,   wall4:false, doorFace:false, spec:'외벽 1중 · 도어 1짝' },
-    ssp: { id:'ssp', name:'슈퍼싱글 플러스', short:'플러스', minW:2000, minD:2000, h:2195,   wall4:false, doorFace:true,  spec:'정면 2중 · 도어 2짝' },
+    ss:  { id:'ss',  name:'슈퍼싱글',      short:'슈퍼싱글', minW:1500, minD:1800, h:2195,   wall4:false, doorFace:false, spec:'외벽 1중 · 도어 1짝' },
+    ssp: { id:'ssp', name:'슈퍼싱글 플러스', short:'슈퍼싱글 플러스', minW:2000, minD:2000, h:2195,   wall4:false, doorFace:true,  spec:'정면 2중 · 도어 2짝' },
     db:  { id:'db',  name:'더블',          short:'더블', minW:2200, minD:2400, h:2207.5, wall4:true,  doorFace:false, spec:'4면 2중 · 도어 2짝' }
   };
   var CEIL_PASS = 2250;
@@ -1537,7 +1537,7 @@
       document.querySelector('input[name="swing"][value="out"]').checked = true;
       state.swing = 'out';
     }
-    $('#inHint').textContent = isDb ? '더블 제외' : '싱글·플러스';
+    $('#inHint').textContent = isDb ? '더블 제외' : '슈퍼싱글·플러스';
     $('#swingHint').innerHTML = isDb
       ? '더블은 기존 방문을 탈거하고 부스 바깥 문으로만 판정합니다 — 문틀·복도 간섭을 그대로 봅니다.'
       : '바깥 열림은 세 등급 모두 같은 문틀·복도 판정, 안쪽 열림은 바깥 문틀·복도 판정을 뺍니다(부스 문만 봅니다).';
