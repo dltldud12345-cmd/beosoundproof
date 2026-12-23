@@ -41,7 +41,7 @@ https://beosoundproof.com/configurator-beta.html?s=WzEsMjAwMCwyMDAwLDEsMywxLDAsM
 | 13 | `hg` | 경첩 `right` `left` | `right` |
 | 14 | `win` | 시창 6종(`none` 포함) | `none` |
 | 15 | `wp` | 시창 벽 | `right` |
-| 16 | `pr` | 프로젝트창 `none` `in` | `none` |
+| 16 | `pr` | 프로젝트창 `none` `in`(1,200×600) `in600`(600×600) | `none` |
 | 17-18 | `fm` · `fv` | 방염 아트보드 · 바닥 방진 | 0 |
 | 19 | `sh` | 운송 5구간 | `metro` |
 | 20-24 | `acu` `acp` `acb` `acd` `acc` | 룸 어쿠스틱 용도·패키지·수량 | `vocal`/`none`/0 |

@@ -644,7 +644,8 @@
     s.win = wv || (/없/.test(memoField(q, "창문")) ? "none" : "");
     var wpT = memoPhrase(q, "시창 위치");
     if (wpT) s.wp = ({ "좌측":"left", "후면":"back", "우측":"right", "앞면":"front" })[wpT] || "";
-    if (/프로젝트창/.test(memoField(q, "추가 옵션"))) s.pr = "in";
+    if (/프로젝트창\s*600\s*(×|x|X|\*)\s*600/.test(memoField(q, "추가 옵션"))) s.pr = "in600";
+    else if (/프로젝트창/.test(memoField(q, "추가 옵션"))) s.pr = "in";
     var hT = memoField(q, "문");
     if (/좌경첩/.test(hT)) s.hg = "left"; else if (/우경첩/.test(hT)) s.hg = "right";
     return s;

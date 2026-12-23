@@ -982,6 +982,40 @@
     border:1px dashed #9FC6BC;border-radius:10px;background:#F5FBF9;font-size:11.5px;font-weight:800;color:#1F7A69}
   .ps-opt-sum b{font-size:14px;color:var(--ink)}
 
+  /* 옵션 묶음 타일 — 창·프로젝트창처럼 규격이 여러 개인 옵션 (타일 → 규격 선택 패널) */
+  .ps-ogtile{grid-column:1 / -1}
+  .ps-ogtile .mt{white-space:normal;font-size:10.2px;line-height:1.45}
+  .ps-ogtile .mt em{font-size:11px}
+  .ps-ogsub{display:block;font-style:normal;font-weight:700;color:var(--muted);font-size:9.5px;margin-top:1px}
+  .ps-ogpanel{grid-column:1 / -1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:8px;border:1px solid var(--line);border-radius:11px;background:#FBF9F5}
+  .ps-ogpanel[hidden]{display:none}
+  @media (max-width:400px){ .ps-ogpanel{grid-template-columns:1fr} }
+  .ps-ogchip{appearance:none;text-align:left;border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 10px;font:inherit;cursor:pointer;min-width:0;transition:border-color 180ms cubic-bezier(0.22,1,0.36,1),background-color 180ms cubic-bezier(0.22,1,0.36,1)}
+  .ps-ogchip b{display:block;font-size:12px;font-weight:800;color:var(--ink);letter-spacing:-.02em;line-height:1.25}
+  .ps-ogchip small{display:block;margin-top:2px;font-size:10px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+  .ps-ogchip[aria-pressed=true]{border-color:var(--accent);background:var(--accent-t)}
+  .ps-ogchip[aria-pressed=true] b{color:var(--accent-d)}
+  .ps-ogchip.none b{font-weight:700;color:var(--ink2)}
+  .ps-ogchip.cur{border-color:var(--accent);background:var(--accent-t);cursor:default}
+  .ps-ogchip.cur b{color:var(--accent-d)}
+  .ps-ogcustom{grid-column:1 / -1;border-top:1px dashed var(--line);padding-top:8px;margin-top:2px;display:grid;gap:6px}
+  .ps-ogcustom-h{font-size:10.5px;font-weight:800;color:var(--ink2);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .ps-ogcustom-h em{font-style:normal;font-size:9.5px;font-weight:700;color:#9A6A1F}
+  .ps-ogcustom-row{display:grid;grid-template-columns:1.1fr 1fr 1fr auto;gap:6px;align-items:end}
+  @media (max-width:560px){ .ps-ogcustom-row{grid-template-columns:1fr 1fr} .ps-ogcustom-row [data-ps-cwgo]{grid-column:1 / -1} }
+  .ps-ogcustom-row label{display:grid;gap:3px;font-size:10px;font-weight:800;color:var(--muted);min-width:0}
+  .ps-ogcustom-row input,.ps-ogcustom-row select{border:1px solid var(--line);border-radius:9px;padding:7px 8px;font:inherit;font-size:12px;font-weight:700;background:#fff;min-width:0;width:100%}
+  .ps-ogcustom-out{display:block}
+  .ps-ogcustom-out[hidden]{display:none}
+  .ps-cwinfo{border:1px solid var(--line);border-radius:10px;background:#fff;padding:9px 11px;display:grid;gap:6px}
+  .ps-cwinfo b{font-size:12px;color:var(--ink)}
+  .ps-cwbadge{display:inline-block;font-size:9.5px;font-weight:800;color:#8A5A12;background:#FDF1DA;border:1px solid #ECD3A2;border-radius:6px;padding:1px 6px;vertical-align:middle}
+  .ps-cwbadge.preset{color:#1F7A69;background:#E9F5F2;border-color:#9FC6BC}
+  .ps-cwrow label{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800;color:var(--ink2);flex-wrap:wrap}
+  .ps-cwrow input{border:1px solid var(--line);border-radius:9px;padding:6px 8px;font:inherit;font-size:13px;font-weight:800;text-align:right;width:130px;background:#fff}
+  .ps-cwnote{font-size:10px;font-weight:700;color:var(--muted);line-height:1.5}
+  .ps-cwnote b{color:#9A6A1F;font-size:10px}
+
   .ps-kpis{display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:8px}
   @media (max-width:720px){ .ps-kpis{grid-template-columns:1fr 1fr} .ps-kpis .ps-kpi.main{grid-column:1 / -1} .ps-grade{grid-template-columns:1fr} }
   .ps-kpi{border-radius:14px;padding:12px 13px;border:1px solid var(--line);background:var(--paper);display:grid;gap:3px;align-content:start}
@@ -5175,7 +5209,7 @@
     if (sim.win !== undefined && sim.win !== null){
       out.push(["시창", sim.win === "none" ? "없음" : (WIN_LABEL[sim.win] || sim.win) + (sim.wp ? " · " + (WALL_LABEL[sim.wp] || "") : "")]);
     }
-    if (sim.pr) out.push(["프로젝트창", sim.pr === "in" ? "포함" : "없음"]);
+    if (sim.pr) out.push(["프로젝트창", sim.pr === "in" ? "포함 · 1,200×600" : (sim.pr === "in600" ? "포함 · 600×600" : "없음")]);
     return out;
   }
   /* 시뮬레이터와 설계도가 같이 읽는 쿼리 — configurator.html / blueprint.html 공통 */
@@ -5190,6 +5224,7 @@
     add("lm", sim.light === "rail_u" ? "rail_u" : (sim.light === "rail" ? "rail" : "cob"));
     if (sim.win && sim.win !== "none"){ add("ws", sim.win); add("wc", "1"); add("wn", sim.wp); }
     if (sim.pr === "in") add("pj", "in");
+    else if (sim.pr === "in600") add("pj", "in600");
     add("bb", ARTBOARD_LABEL[sim.ab] || sim.ab);
     add("sl", SLAT_LABEL[sim.sl] || sim.sl);
     add("fl", FLOOR_LABEL[sim.fl] || sim.fl);
@@ -5251,6 +5286,7 @@
     if (fl) add("fl", fl);
     if (sim && sim.lt === "6500") add("lt", "6500");
     if (sim && sim.pr === "in") add("pj", "in");
+    else if (sim && sim.pr === "in600") add("pj", "in600");
     add("from", "admin");
     return p.join("&");
   }
@@ -5755,7 +5791,8 @@
     else if (/캐스먼트/.test(wins)) has("casement");
     else if (/시창/.test(wins)) has("win600");
     if (/캐스먼트/.test(wins)) has("casement");
-    if (/프로젝트창/.test(extra) || sim.pr === "in") has("project");
+    if (/프로젝트창\s*600\s*(×|x|X|\*)\s*600|프로젝트창\s*600/.test(extra) || sim.pr === "in600") has("project600");
+    else if (/프로젝트창/.test(extra) || sim.pr === "in") has("project");
     /* 라인타공 추가 1면 — 3D 시뮬레이터는 [추가 옵션] 에, 빠른견적은 화면에서만 고른다
        (판매가 12만원 · 예전에는 정가 산출에서 빠져 3D 예상 견적과 관리자 정가가 어긋났다) */
     if (/라인타공/.test(extra) && /추가/.test(extra)) has("slat");
@@ -6434,7 +6471,8 @@ function specRowsFor(q){
   var opt = memoField(q, "추가 옵션");
   if (opt) extra.push(opt);
   if (memoField(q, "방염 자재")) extra.push("방염 자재 적용");
-  if (sim && sim.pr === "in") extra.push("프로젝트창 포함");
+  if (sim && sim.pr === "in") extra.push("프로젝트창 포함 · 1,200×600");
+  else if (sim && sim.pr === "in600") extra.push("프로젝트창 포함 · 600×600");
   if (memoField(q, "에어컨 상담")) extra.push("에어컨 상담");
   rows.push(["추가 옵션", extra.join(" · ") || "없음"]);
   rows.push(["스위치 · 콘센트", "세로 2구 콘센트 기본 포함"]);
@@ -11986,12 +12024,13 @@ function openContractModal(q){
   /* 옵션 — 금액은 모두 **부가세 포함(고객 안내가 기준)**입니다. price = 부가세 포함 판매가.
      bp = 산출가 계산에 쓰는 기준 계수(판매가 기준). 옵션별 매입 단가·마진은 이 파일에 두지 않습니다. */
   var PS_OPTS = [
-    { k: "win600",   ic: "🪟", t: "시창 600×800",        s: "600×800 · 하부 1000 코스",        price: 240000, bp: 189420 },
-    { k: "win800",   ic: "🪟", t: "시창 800×800",        s: "검사창 · 아래 400 + 위 400",       price: 280000, bp: 243540 },
-    { k: "win1200",  ic: "🪟", t: "시창 1200×800",       s: "600×2열 · 아래·위 400",           price: 350000, bp: 297660 },
-    { k: "dblwin",   ic: "🖼", t: "이중창 1200×800",      s: "통합이중창 224N2SL · 이중 유리",   price: 450000, bp: 378840 },
-    { k: "casement", ic: "🪟", t: "캐스먼트창 600×600",   s: "600×600 · 개폐형",               price: 380000, bp: 270600 },
-    { k: "project",  ic: "🪟", t: "프로젝트창 (천장)",   s: "천장 개폐형 프로젝트창",          price: 430000, bp: 338250 },
+    { k: "win600",   ic: "🪟", t: "시창 600×800",        s: "600×800 · 하부 1000 코스",        price: 240000, bp: 189420, sz: "시창 600×800" },
+    { k: "win800",   ic: "🪟", t: "시창 800×800",        s: "검사창 · 아래 400 + 위 400",       price: 280000, bp: 243540, sz: "시창 800×800" },
+    { k: "win1200",  ic: "🪟", t: "시창 1200×800",       s: "600×2열 · 아래·위 400",           price: 350000, bp: 297660, sz: "시창 1,200×800" },
+    { k: "dblwin",   ic: "🖼", t: "이중창 1200×800",      s: "통합이중창 224N2SL · 이중 유리",   price: 450000, bp: 378840, sz: "이중창 1,200×800" },
+    { k: "casement", ic: "🪟", t: "캐스먼트창 600×600",   s: "600×600 · 개폐형",               price: 380000, bp: 270600, sz: "캐스먼트창 600×600" },
+    { k: "project",  ic: "🪟", t: "프로젝트창 (천장) 1,200×600", s: "천장 개폐형 프로젝트창 · 1,200×600", price: 350000, bp: 282900, sz: "1,200×600" },
+    { k: "project600", ic: "🪟", t: "프로젝트창 (천장) 600×600", s: "천장 개폐형 프로젝트창 · 600×600", price: 230000, bp: 186960, sz: "600×600" },
     { k: "flame",    ic: "🔥", t: "방염 아트보드",        s: "비방염 → 방염 업그레이드",        price: 220000, bp: 98498.4, diff: true },
     { k: "door",     ic: "🚪", t: "방음도어 추가 1짝",   s: "5+5 방음도어",                    price: 900000, bp: 633204 },
     { k: "aircon",   ic: "❄", t: "에어컨 타공·매설",     s: "협력업체 단독 진행 · 200후반~ 별도 협의", price: 0, bp: 0, sep: true },
@@ -12003,6 +12042,86 @@ function openContractModal(q){
     { k: "floorvib", ic: "🔊", t: "바닥 방진·고출력",      s: "더블 전용 · 2,400×2,400 이하 +45만 / 2,400 초과 +60만 (부가세 포함)",
       price: 450000, priceLarge: 600000, bp: 319800, bpLarge: 528900, dyn: "floor", only: "premium" }
   ];
+  /* 옵션 묶음 — 규격이 여러 개인 옵션은 카테고리 타일 하나(누르면 규격 선택 패널)로 묶는다.
+     · 한 묶음 안에서는 하나만 선택(다른 규격을 고르면 이전 선택 자동 해제) · 저장값은 지금처럼 PS[k] 불린 키 그대로
+     · 창(벽면)과 프로젝트창(천장)은 서로 다른 묶음이라 동시에 선택할 수 있다 */
+  var PS_OPT_GROUPS = [
+    { g: "win",     ic: "🪟", t: "창",              s: "벽면 시창 · 이중창 · 캐스먼트창 중 하나", keys: ["win600","win800","win1200","dblwin","casement"] },
+    { g: "project", ic: "🪟", t: "프로젝트창 (천장)", s: "천장 개폐형 · 1,200×600 / 600×600 중 하나", keys: ["project","project600"] }
+  ];
+  var PS_OG_OPEN = null;   /* 지금 펼쳐 둔 옵션 묶음(타일) id — 저장하지 않는 화면 상태 */
+
+  /* ---- 창 직접 입력 규격 가격 산출 (관리자 전용 · 2026-12-23 대표 지시) --------------------
+     목록에 없는 창 규격을 입력하면 판매가를 자동 산출한다.
+       1차: 창 원가표(한경희마루 거래명세서·2026-12-08 방음자재 가격표)에서 같은 종류·규격의 원가를 찾으면 그 원가
+       2차: 없으면 같은 종류의 ㎡당 원가(원가표 기준)로 추정
+       판매가 = 원가 ÷ (1 − 종류별 목표 마진율) → 부가세 10% → 1,000원 반올림 (공급가는 10원 단위)
+     · 원가 원문 숫자는 공개 파일에 두지 않는다 — 기존 옵션과 같은 기준 계수(bp = 공급가×1.23)만 둔다.
+     · 자동 산출 가격은 [추정] 배지 + '원가표 확인 필요' 안내, 금액은 관리자가 고칠 수 있다.
+     · 원가표에 근거가 없는 창 종류는 자동 계산하지 않는다(PS_WIN_COST 에 없으면 안내만). */
+  var PS_WIN_COST = {
+    sash:     { t: "시창",            mr: 0.51915, rows: [ { w: 1200, h: 800,  bp: 188190, src: "한경희마루 거래명세서 · 방음시창 1,200×800" } ] },
+    dblwin:   { t: "이중창",          mr: 0.67,    rows: [ { w: 1200, h: 800,  bp: 166050, src: "한경희마루 거래명세서 · 통합단창 1,200×800" },
+                                                              { w: 1200, h: 1000, bp: 190650, src: "한경희마루 거래명세서 · 통합단창 1,200×1000" } ] },
+    casement: { t: "여닫이(캐스먼트)", mr: 0.3632,  rows: [ { w: 600,  h: 1200, bp: 282900, src: "2026-12-08 방음자재 가격표 · 케시먼트창 600×1,200" } ] },
+    project:  { t: "천장 프로젝트창",  mr: 0.273,   rows: [ { w: 600,  h: 600,  bp: 186960, src: "한경희마루 거래명세서 · 프로젝트창문 600×600" } ] }
+  };
+  /* 목록에 이미 있는 규격 — 직접 입력이 이 규격과 같으면 기존 옵션 가격을 그대로 안내한다 */
+  var PS_WIN_PRESETS = {
+    sash:     [ { w: 600, h: 800, k: "win600" }, { w: 800, h: 800, k: "win800" }, { w: 1200, h: 800, k: "win1200" } ],
+    dblwin:   [ { w: 1200, h: 800, k: "dblwin" } ],
+    casement: [ { w: 600, h: 600, k: "casement" } ],
+    project:  [ { w: 600, h: 600, k: "project600" }, { w: 1200, h: 600, k: "project" } ]
+  };
+  function psWinPresetHit(typeKey, w, h){
+    var lo = Math.min(w, h), hi = Math.max(w, h), hit = null;
+    (PS_WIN_PRESETS[typeKey] || []).forEach(function(r){ if (!hit && Math.min(r.w, r.h) === lo && Math.max(r.w, r.h) === hi) hit = r; });
+    if (!hit) return null;
+    var o = null; PS_OPTS.forEach(function(x){ if (x.k === hit.k) o = x; });
+    return o ? { opt: o, price: psOptPrice(o) } : null;
+  }
+  function psWinEstimate(typeKey, w, h){
+    var C = PS_WIN_COST[typeKey]; if (!C) return null;
+    w = Math.round(Number(w) || 0); h = Math.round(Number(h) || 0);
+    if (w < 200 || h < 200 || w > 4000 || h > 4000) return null;
+    var pre = psWinPresetHit(typeKey, w, h);
+    if (pre) return { typeKey: typeKey, typeLabel: C.t, w: w, h: h, preset: true, price: pre.price, optKey: pre.opt.k, optName: pre.opt.t, src: C.t + " 목록 규격" };
+    var lo = Math.min(w, h), hi = Math.max(w, h), row = null;
+    (C.rows || []).forEach(function(r){ if (!row && Math.min(r.w, r.h) === lo && Math.max(r.w, r.h) === hi) row = r; });
+    var cost, src, kind;
+    if (row){ cost = Math.round(row.bp / 1.23); src = row.src + " (규격 원가)"; kind = "exact"; }
+    else {
+      var area = w * h / 1e6, sumC = 0, sumA = 0;
+      (C.rows || []).forEach(function(r){ sumC += r.bp / 1.23; sumA += (r.w * r.h) / 1e6; });
+      if (!sumA) return null;
+      cost = Math.round((sumC / sumA) * area);
+      src = C.t + " ㎡당 원가 추정 (원가표 " + (C.rows || []).length + "건 기준)";
+      kind = "area";
+    }
+    var supply = Math.round(cost / (1 - C.mr) / 10) * 10;   /* 공급가 10원 단위 */
+    var price = Math.round(supply * 1.1 / 1000) * 1000;      /* 부가세 포함 판매가 1,000원 단위 */
+    return { typeKey: typeKey, typeLabel: C.t, w: w, h: h, preset: false, cost: cost, bp: Math.round(cost * 1.23),
+             supply: supply, price: price, src: src, kind: kind, mr: C.mr, est: true };
+  }
+  function psCustWinOn(){ return !!(PS.custWin && PS.custWin.on && Number(PS.custWin.amount) > 0); }
+  function psCustWinGroup(){ return PS.custWin && PS.custWin.typeKey === "project" ? "project" : "win"; }
+  function psCustWinLabel(c){
+    c = c || PS.custWin || {};
+    return (c.typeLabel || "창") + " " + (c.w || 0) + "×" + (c.h || 0) + " (직접 입력)";
+  }
+  function psCwOutHtml(e){
+    if (!e) return '<p class="ps-note">가로·세로(mm)를 입력한 뒤 가격 계산을 누르세요.</p>';
+    if (e.preset){
+      return '<div class="ps-cwinfo"><b>' + e.typeLabel + ' ' + e.w + '×' + e.h + '</b> <span class="ps-cwbadge preset">목록 규격</span>'
+        + '<div class="ps-cwnote">이미 목록에 있는 규격입니다 — 기존 옵션 <b>' + e.optName + ' +' + krwPS(e.price) + '</b> 선택과 같습니다.</div>'
+        + '<button type="button" class="ps-mini" data-ps-cwapply>이 규격 선택</button></div>';
+    }
+    return '<div class="ps-cwinfo"><b>' + e.typeLabel + ' ' + e.w + '×' + e.h + '</b> <span class="ps-cwbadge">추정</span>'
+      + '<div class="ps-cwrow"><label>판매가(부가세 포함) <input type="number" data-ps-cwamt value="' + e.price + '" min="0" step="1000"> 원</label></div>'
+      + '<div class="ps-cwnote">원가 ' + krwPS(e.cost) + ' · 목표 마진율 ' + (Math.round(e.mr * 1000) / 10) + '% · ' + esc(e.src) + '<br>'
+      + '<b>추정 가격입니다 · 원가표 확인 필요</b> — 금액은 직접 고칠 수 있습니다.</div>'
+      + '<button type="button" class="ps-mini" data-ps-cwapply>이 규격으로 적용</button></div>';
+  }
   /* 바닥 방진·고출력 2구간 판정 — 가로·세로가 모두 2,400 이하면 45만, 하나라도 넘으면 60만 */
   function psFloorLarge(dim){
     var x = dim || psDims();
@@ -12030,7 +12149,7 @@ function openContractModal(q){
   var PS_REGIONS = BEO_REGIONS.REGIONS;
   var PS = { grade: "value", size: "2000x2000", w: 2000, d: 2000, h: 2280,
              ship: "metro", shipOv: null, regionQ: "", day: 1, price: 0, disc: 0,
-             workDays: null, discLabel: "대표 특별 할인" };
+             workDays: null, discLabel: "대표 특별 할인", custWin: null };
   var PS_REGION_MSG = "";
   PS_OPTS.forEach(function(o){ PS[o.k] = false; });
   function psLoad(){
@@ -12052,6 +12171,8 @@ function openContractModal(q){
       if (!PS.discLabel) PS.discLabel = "대표 특별 할인";
       /* 예전 저장값에 더블 전용 옵션이 켜져 있으면 현재 등급 기준으로 정리 */
       PS_OPTS.forEach(function(o){ if (PS[o.k] && !psOptAllowed(o)) PS[o.k] = false; });
+      /* 직접 입력 창 규격 — 저장값 모양이 깨졌으면 버린다 */
+      if (PS.custWin && (typeof PS.custWin !== "object" || !PS.custWin.on || !(Number(PS.custWin.amount) > 0))) PS.custWin = null;
     }catch(e){}
   }
   function psSave(){ try{ localStorage.setItem(PS_KEY, JSON.stringify(PS)); }catch(e){} }
@@ -12220,6 +12341,7 @@ function openContractModal(q){
     var base = psBasePrice(g, dim);
     var optBasis = 0, optPrice = 0;
     PS_OPTS.forEach(function(o){ if (psOptOn(o)) { optBasis += psOptBp(o, dim); optPrice += psOptPrice(o, dim); } });
+    if (psCustWinOn()){ optBasis += Number(PS.custWin.bp) || 0; optPrice += Number(PS.custWin.amount) || 0; }
     return { total: base.total + optBasis, optBasis: optBasis, optPrice: optPrice,
              aFloor: base.aFloor, aWall: base.aWall, wallMul: base.wallMul, grade: g, dim: dim,
              band: base.band, bandDays: base.bandDays };
@@ -12299,9 +12421,11 @@ function openContractModal(q){
       if (!psOptOn(o) || !(op > 0)) return;
       /* 서버 원가표에 없는 신규 옵션은 산출 기준(bp)에서 역산한다 — opt_mul 1.23 */
       var c = (PS_COST.opt || {})[o.k];
-      if (c === null || c === undefined) c = o.dyn ? Math.round(psOptBp(o, dim) / 1.23) : 0;
+      if (c === null || c === undefined) c = Math.round(psOptBp(o, dim) / 1.23);   /* 서버 원가표에 없는 옵션은 기준 계수(bp)에서 역산 — opt_mul 1.23 */
       optCost += c; rows.push({ t: o.t, price: op, cost: c });
     });
+    if (psCustWinOn()){ var cwM = PS.custWin, cwCost = Math.round(Number(cwM.cost) || 0);
+      optCost += cwCost; rows.push({ t: psCustWinLabel(cwM) + (cwM.est ? " · 추정" : ""), price: Number(cwM.amount) || 0, cost: cwCost }); }
     var p = psPrice();
     var cost = cb.total + optCost;
     var margin = p.total - cost;
@@ -12317,6 +12441,7 @@ function openContractModal(q){
   function psOptionList(){
     var out = [];
     PS_OPTS.forEach(function(o){ if (psOptOn(o)) out.push(o.t); });
+    if (psCustWinOn()) out.push(psCustWinLabel());
     return out;
   }
   /* 특별 할인 표기 — 스튜디오 전용(관리자 화면). 고객 문서·복사 문구는 psQuoteText·qiDoc이 따로 만든다 */
@@ -12482,7 +12607,7 @@ function openContractModal(q){
   var PS_DOC_OPTS = {
     win600: "시창 600×800", win800: "시창 800×800 (검사창)", win1200: "시창 1200×800",
     dblwin: "이중창 1200×800", casement: "캐스먼트창 600×600 (개폐형)",
-    project: "천장 개폐형 프로젝트창", flame: "방염 아트보드", door: "방음도어 1짝 추가",
+    project: "천장 개폐형 프로젝트창 1,200×600", project600: "천장 개폐형 프로젝트창 600×600", flame: "방염 아트보드", door: "방음도어 1짝 추가",
     aircon: "에어컨 타공·매설 — 협력업체 별도 협의", slat: "라인타공 1면 추가",
     railu: "레일등 ㄷ자 (경첩 쪽 제외 3면)",
     floorvib: "바닥 방진·고출력 (더블 전용 · 2구간)"
@@ -12518,14 +12643,24 @@ function openContractModal(q){
     q.push("gr=" + (PS_GRADE_Q[PS.grade] || "ss"));
     var win = "";
     for (var i = 0; i < PS_SIM_WIN.length; i++){ if (PS[PS_SIM_WIN[i].k]){ win = PS_SIM_WIN[i].v; break; } }
+    /* 직접 입력 창 — 3D에는 가장 가까운 기존 창 종류로 넘긴다(치수는 3D가 지원하지 않음) */
+    if (!win && psCustWinOn()){
+      var cwS = PS.custWin;
+      if (cwS.typeKey === "dblwin") win = "double1200";
+      else if (cwS.typeKey === "casement") win = "casement";
+      else if (cwS.typeKey === "sash") win = (Math.max(cwS.w, cwS.h) >= 1100 ? "1200x800" : (Math.min(cwS.w, cwS.h) >= 800 ? "800x800" : "600x800"));
+    }
     if (win){ q.push("ws=" + win); q.push("wn=left"); }
     if (PS.project) q.push("pj=in");
+    else if (PS.project600) q.push("pj=in600");
+    else if (psCustWinOn() && PS.custWin.typeKey === "project") q.push("pj=" + (Math.max(PS.custWin.w, PS.custWin.h) >= 1000 ? "in" : "in600"));
     q.push("view=3d");
     return "https://beosoundproof.com/configurator.html?" + q.join("&");
   }
   function psDocOptions(){
     var out = PS_DOC_BASE_OPTS.slice();
     PS_OPTS.forEach(function(o){ if (psOptOn(o) && PS_DOC_OPTS[o.k]) out.push(PS_DOC_OPTS[o.k]); });
+    if (psCustWinOn()) out.push(psCustWinLabel());
     return out.map(function(t){ return { label: t, on: true }; });
   }
   function psDocNotes(kind){
@@ -12907,21 +13042,63 @@ function openContractModal(q){
       return '<button type="button" class="ps-chip" data-ps-size="' + x.k + '" aria-pressed="' + (PS.size === x.k ? "true" : "false") + '">'
         + x.t + (sub ? '<small>' + sub + '</small>' : '') + '</button>';
     }).join("");
-    var optRows = PS_OPTS.map(function(o){
-      var allowed = psOptAllowed(o);
-      var meta = o.sep
-        ? '<em>협력업체 별도</em> 200후반~ 협의'
-        : (o.dyn
-            ? (allowed
-                ? '<em>+' + psMan(psOptPrice(o, dim)) + '</em> VAT 포함 · ' + (psFloorLarge(dim) ? '2,400 초과' : '2,400 이하')
-                : '<em>더블 전용</em> 슈퍼싱글·플러스 제외')
-            : '<em>+' + psMan(o.price) + '</em> VAT 포함 · ' + (o.diff ? '차액 기준' : '옵션가'));
-      return '<button type="button" class="ps-opt" data-ps-opt="' + o.k + '" aria-pressed="' + (psOptOn(o) ? "true" : "false") + '"'
-        + (allowed ? '' : ' aria-disabled="true"')
-        + ' title="' + o.t + ' — ' + o.s + '">'
-        + '<b>' + (o.ic ? '<span class="ic">' + o.ic + '</span>' : '') + o.t + '</b>'
-        + '<span class="mt">' + meta + '</span></button>';
-    }).join("");
+    var optSeen = {};
+    var optRows = (function(){
+      var out = [];
+      PS_OPTS.forEach(function(o){
+        var allowed = psOptAllowed(o);
+        var G = null;
+        PS_OPT_GROUPS.forEach(function(x){ if (x.keys.indexOf(o.k) >= 0) G = x; });
+        if (G){
+          if (optSeen[G.g]) return;
+          optSeen[G.g] = true;
+          var members = G.keys.map(function(k){ return PS_OPTS.filter(function(x){ return x.k === k; })[0]; }).filter(Boolean);
+          var active = members.filter(psOptOn);
+          var custG = (psCustWinOn() && psCustWinGroup() === G.g) ? PS.custWin : null;
+          var sumP = 0; active.forEach(function(x){ sumP += psOptPrice(x, dim); });
+          if (custG) sumP += Number(custG.amount) || 0;
+          var sumParts = active.map(function(x){ return (x.sz || x.t) + ' +' + psMan(psOptPrice(x, dim)); });
+          if (custG) sumParts.push((custG.typeLabel || "창") + ' ' + custG.w + '×' + custG.h + ' +' + psMan(custG.amount) + ' 추정');
+          var summary = sumParts.length ? sumParts.join(' · ') : '선택 안 함';
+          var gChips = members.map(function(x){
+            return '<button type="button" class="ps-ogchip" data-ps-ogpick="' + x.k + '" aria-pressed="' + (psOptOn(x) ? "true" : "false") + '" title="' + x.t + ' — ' + x.s + '">'
+              + '<b>' + (x.sz || x.t) + '</b><small>+' + psMan(psOptPrice(x, dim)) + ' · ' + krwPS(psOptPrice(x, dim)) + '</small></button>';
+          }).join("");
+          if (custG) gChips += '<span class="ps-ogchip cur" aria-pressed="true"><b>' + (custG.typeLabel || "창") + ' ' + custG.w + '×' + custG.h + ' · 추정</b><small>+' + psMan(custG.amount) + ' · ' + krwPS(custG.amount) + ' (직접 입력)</small></span>';
+          gChips += '<button type="button" class="ps-ogchip none" data-ps-ogpick="" aria-pressed="' + ((active.length || custG) ? "false" : "true") + '"><b>선택 안 함</b><small>이 창은 넣지 않음</small></button>';
+          var cwTypes = G.g === "win" ? ["sash", "dblwin", "casement"] : ["project"];
+          var cwForm = '<div class="ps-ogcustom">'
+            + '<div class="ps-ogcustom-h">목록에 없는 규격 직접 입력<em>추정 · 원가표 확인 필요</em></div>'
+            + '<div class="ps-ogcustom-row">'
+            + (G.g === "win"
+                ? '<label>창 종류<select data-ps-cwtype>' + cwTypes.map(function(tk){ return '<option value="' + tk + '">' + PS_WIN_COST[tk].t + '</option>'; }).join("") + '</select></label>'
+                : '<label>창 종류<input type="text" value="' + PS_WIN_COST.project.t + '" readonly><input type="hidden" data-ps-cwtype value="project"></label>')
+            + '<label>가로(mm)<input type="number" data-ps-cww min="200" max="4000" step="50" placeholder="예: 1000"></label>'
+            + '<label>세로(mm)<input type="number" data-ps-cwh min="200" max="4000" step="50" placeholder="예: 800"></label>'
+            + '<button type="button" class="ps-mini" data-ps-cwgo>가격 계산</button></div>'
+            + '<div class="ps-ogcustom-out" data-ps-cwout hidden></div></div>';
+          out.push('<button type="button" class="ps-opt ps-ogtile" data-ps-og="' + G.g + '" aria-expanded="' + (PS_OG_OPEN === G.g ? "true" : "false") + '" aria-pressed="' + ((active.length || custG) ? "true" : "false") + '" title="' + G.t + ' — ' + G.s + '">'
+            + '<b><span class="ic">' + G.ic + '</span>' + G.t + '</b>'
+            + '<span class="mt"><em>' + summary + '</em>' + ((active.length + (custG ? 1 : 0)) > 1 ? ' · 합계 +' + psMan(sumP) : '')
+            + '<i class="ps-ogsub">' + G.s + ' · 눌러서 규격 선택</i></span></button>'
+            + '<div class="ps-ogpanel" data-ps-ogpanel="' + G.g + '"' + (PS_OG_OPEN === G.g ? '' : ' hidden') + '>' + gChips + cwForm + '</div>');
+          return;
+        }
+        var meta = o.sep
+          ? '<em>협력업체 별도</em> 200후반~ 협의'
+          : (o.dyn
+              ? (allowed
+                  ? '<em>+' + psMan(psOptPrice(o, dim)) + '</em> VAT 포함 · ' + (psFloorLarge(dim) ? '2,400 초과' : '2,400 이하')
+                  : '<em>더블 전용</em> 슈퍼싱글·플러스 제외')
+              : '<em>+' + psMan(o.price) + '</em> VAT 포함 · ' + (o.diff ? '차액 기준' : '옵션가'));
+        out.push('<button type="button" class="ps-opt" data-ps-opt="' + o.k + '" aria-pressed="' + (psOptOn(o) ? "true" : "false") + '"'
+          + (allowed ? '' : ' aria-disabled="true"')
+          + ' title="' + o.t + ' — ' + o.s + '">'
+          + '<b>' + (o.ic ? '<span class="ic">' + o.ic + '</span>' : '') + o.t + '</b>'
+          + '<span class="mt">' + meta + '</span></button>');
+      });
+      return out.join("");
+    })();
     var shipChips = PS_SHIP.map(function(s){
       return '<button type="button" class="ps-chip" data-ps-ship="' + s.k + '" aria-pressed="' + (PS.ship === s.k ? "true" : "false") + '" title="' + esc(s.d + " · " + s.t) + '">'
         + s.l + '<small>' + s.d + ' · ' + (s.add ? "+" + Math.round(s.add / 10000) + "만" : "+0") + '</small></button>';
@@ -13114,6 +13291,55 @@ function openContractModal(q){
         /* 직접 입력은 5cm(50mm) 단위 · 최대 4,000mm 로 다듬는다 (2026-12-15) */
         if (key === "w" || key === "d"){ v = Math.min(4000, Math.round(v / 50) * 50); el.value = v; }
         PS[key] = v; PS.price = 0; psSave(); render();
+      });
+    });
+    Array.prototype.forEach.call(app.querySelectorAll("[data-ps-og]"), function(b){
+      b.addEventListener("click", function(){
+        var gid = b.getAttribute("data-ps-og");
+        PS_OG_OPEN = (PS_OG_OPEN === gid) ? null : gid;
+        render();
+      });
+    });
+    Array.prototype.forEach.call(app.querySelectorAll("[data-ps-ogpick]"), function(b){
+      b.addEventListener("click", function(){
+        var k = b.getAttribute("data-ps-ogpick"), G = null;
+        PS_OPT_GROUPS.forEach(function(x){ if ((k && x.keys.indexOf(k) >= 0) || (!k && PS_OG_OPEN === x.g)) G = x; });
+        if (!G) return;
+        G.keys.forEach(function(key){ PS[key] = false; });
+        if (k) PS[k] = true;
+        if (PS.custWin && psCustWinGroup() === G.g) PS.custWin = null;   /* 직접 입력 창도 같은 묶음 — 하나만 */
+        PS.price = 0; PS_OG_OPEN = null; psSave(); render();
+      });
+    });
+    /* 직접 입력 창 — 가격 계산(추정) → 금액 수정 가능 → 적용 (적용 버튼은 계산 뒤에 생기므로 그때 연결) */
+    function psCwApply(pan){
+      var tEl = pan.querySelector("[data-ps-cwtype]"), wEl = pan.querySelector("[data-ps-cww]"), hEl = pan.querySelector("[data-ps-cwh]");
+      var e = tEl ? psWinEstimate(tEl.value, wEl && wEl.value, hEl && hEl.value) : null;
+      if (!e) return;
+      var G = null; PS_OPT_GROUPS.forEach(function(x){ if (!G && x.keys.indexOf(e.preset ? e.optKey : (e.typeKey === "project" ? "project" : "win600")) >= 0) G = x; });
+      if (e.preset){
+        if (G) G.keys.forEach(function(key){ PS[key] = false; });
+        PS[e.optKey] = true; PS.custWin = null;
+      } else {
+        if (G) G.keys.forEach(function(key){ PS[key] = false; });
+        var amtEl = pan.querySelector("[data-ps-cwamt]");
+        var amt = Math.max(0, Math.round(Number(amtEl && amtEl.value) || e.price));
+        if (!amt) amt = e.price;
+        PS.custWin = { on: true, typeKey: e.typeKey, typeLabel: e.typeLabel, w: e.w, h: e.h, amount: amt,
+                       cost: e.cost, bp: e.bp, est: true, src: e.src, kind: e.kind, mr: e.mr };
+      }
+      PS.price = 0; PS_OG_OPEN = null; psSave(); render();
+    }
+    Array.prototype.forEach.call(app.querySelectorAll("[data-ps-cwgo]"), function(b){
+      b.addEventListener("click", function(){
+        var pan = b.closest("[data-ps-ogpanel]"); if (!pan) return;
+        var tEl = pan.querySelector("[data-ps-cwtype]"), wEl = pan.querySelector("[data-ps-cww]"), hEl = pan.querySelector("[data-ps-cwh]"), outEl = pan.querySelector("[data-ps-cwout]");
+        if (!outEl) return;
+        var e = tEl ? psWinEstimate(tEl.value, wEl && wEl.value, hEl && hEl.value) : null;
+        outEl.hidden = false;
+        outEl.innerHTML = psCwOutHtml(e);
+        var ab = outEl.querySelector("[data-ps-cwapply]");
+        if (ab) ab.addEventListener("click", function(){ psCwApply(pan); });
       });
     });
     Array.prototype.forEach.call(app.querySelectorAll("[data-ps-opt]"), function(b){
@@ -14437,6 +14663,8 @@ function qiApplySaved(base, saved, withCustomer){
     base[k] = (saved[k] && typeof saved[k] === "object") ? JSON.parse(JSON.stringify(saved[k])) : saved[k];
   });
   if (!base.qtype) base.qtype = base.isNew === false ? "이전설치" : "신규설치";
+  /* 예전 문서·붙여넣기의 부스 유형 "싱글" → 지금 등급명 "슈퍼싱글" 로 정규화 */
+  if (base.grade) base.grade = boothLabel(base.grade);
   /* 견적서에는 계약금이 없다 — 예전 저장 문서에 남은 값은 버린다 */
   if (String(base.kind || "견적서") !== "계약서") base.deposit = "";
   /* 예전 이전설치 문서 되살리기 — 해체 주소는 fromSpec에, 금액은 2줄로 나뉘어 저장돼 있었다.
@@ -14555,7 +14783,7 @@ function qiBlank(){
    2026-12-16 대표님 지시: 이전설치도 신규설치 제작 견적처럼 버튼으로 딱딱 고르게.
    고른 값은 문서 제목 · 품목 규격 · 문서 규격란에 자동으로 조립된다(손으로 타이핑하지 않는다). */
 var QI_MAKERS = ["베오방음", "드림디자인", "조용한청년들", "소리지오", "탐소리큐브"];
-var QI_GRADE_UI = ["싱글", "슈퍼싱글", "슈퍼싱글 플러스", "더블"];
+var QI_GRADE_UI = ["슈퍼싱글", "슈퍼싱글 플러스", "더블"];   /* 2026-12-23: 우리 라인업은 슈퍼싱글부터 — 예전 "싱글"은 boothLabel 이 "슈퍼싱글"로 정규화 */
 var QI_DIM_PRESETS = [[1500, 1800], [1800, 1800], [2000, 2000], [2000, 2500]];
 var QI_FOLD = {};   /* 접이식 구획(사다리차·문서 설정 …) 열림 상태 — 다시 그려도 유지 */
 var QI_PASTE_RAW = "";      /* qi-modal 붙여넣기 칸 내용 — 다시 그려도 유지(글 + 사진 OCR 누적) */
@@ -14773,7 +15001,7 @@ function qiFromQuote(q){
   };
   var sim = pm.sim || null;
   if (sim){
-    if (sim.pr === "in") setOpt("천장 개폐형", true);
+    if (sim.pr === "in" || sim.pr === "in600") setOpt("천장 개폐형", true);
     if (sim.win && sim.win !== "none") setOpt("시창", true);
     if (sim.fl === "carpet") setOpt("카펫", true);
     if (sim.sl) setOpt("라인타공", true);
@@ -16129,7 +16357,7 @@ function qiPasteApplyRaw(raw, fromOcr){
     else if (fromTxt){ QI.place = fromTxt; got.push("설치지"); }
   }
   if (r.brand){ QI.maker = r.brand; QI_ETC.maker = QI_MAKERS.indexOf(r.brand) < 0; got.push("제조사 " + r.brand); }
-  if (r.type){ QI.grade = r.type; QI_ETC.grade = QI_GRADE_UI.indexOf(r.type) < 0; got.push("부스 유형 " + r.type); }
+  if (r.type){ var gType = boothLabel(r.type); QI.grade = gType; QI_ETC.grade = QI_GRADE_UI.indexOf(gType) < 0; got.push("부스 유형 " + gType); }
   if (r.w && r.d){
     QI.wmm = String(r.w); QI.dmm = String(r.d);
     if (r.h) QI.hmm = String(r.h);

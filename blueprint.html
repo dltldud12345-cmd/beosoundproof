@@ -9769,7 +9769,12 @@ function init(){
   const qLt = q.get('lt') || src.ledTemp;
   if(qLt==='4000' || qLt==='6500') setSeg('#ledTemp','ledTemp', qLt);
   const qPj = q.get('pj') || src.projectWin;
-  if(qPj==='in' || qPj==='none') setSeg('#projectWin','projectWin', qPj);
+  /* pj=in(1,200×600) · pj=in600(600×600) — 600×600 이면 도해 치수 기본값도 600×600으로 */
+  if(qPj==='in' || qPj==='in600' || qPj==='none') setSeg('#projectWin','projectWin', qPj==='none' ? 'none' : 'in');
+  if(qPj==='in600'){
+    if($('#pjW')) $('#pjW').value = 600;
+    if($('#pjH')) $('#pjH').value = 600;
+  }
   /* 천장 프로젝트창(시스템에어컨) 도해 입력값 복원 */
   const qPjSide = q.get('pjs') || src.pjSide;
   setSeg('#pjSide','pjSide', qPjSide==='right' ? 'right' : 'left');
