@@ -142,7 +142,7 @@ const SLAT = [
 const LIGHT = [
   { v:'cob4000', label:'COB 매립등 4000K', sub:'2구 · 주백색', temp:4000 },
   { v:'rail',    label:'레일등',           sub:'대형 공간',   temp:4000 },
-  { v:'rail_u',  label:'레일등 ㄷ자',      sub:'3면 · 400 이격', temp:4000 }
+  { v:'rail_u',  label:'레일등 ㄷ자',      sub:'문 쪽 제외 3면 · 400 이격', temp:4000 }
 ];
 const LEDTEMP = [
   { v:'4000', label:'주백색 4000K', hex:'#FFEFD0', light:'#FFE1B8', wash:'#FFE3BF' },
@@ -444,7 +444,7 @@ function guardRailU(notify){
   if (state.light !== 'rail_u' || railUAllowed()) return false;
   state.light = railRequired() ? 'rail' : 'cob4000';
   lightAuto = true;
-  if (notify) showToast('짧은 변이 2,000mm 미만이라 레일등 ㄷ자(3면)를 해제했습니다.');
+  if (notify) showToast('짧은 변이 2,000mm 미만이라 레일등 ㄷ자(문 쪽 제외 3면)를 해제했습니다.');
   return true;
 }
 function defaultLight(){ return railRequired() ? 'rail' : 'cob4000'; }
@@ -507,11 +507,11 @@ function specSummary(sp){
     `${fmt(fit.w)}×${fmt(fit.d)}`,
     `아트보드 ${a.label}`,
     `타공 ${s.label}·${WALL_LABEL[sp.sp] || '후면'}`,
-    sp.light === 'rail' ? '레일등' : (sp.light === 'rail_u' ? '레일등 ㄷ자(3면)' : 'COB 2구'),
+    sp.light === 'rail' ? '레일등' : (sp.light === 'rail_u' ? '레일등 ㄷ자(문 쪽 제외 3면)' : 'COB 2구'),
     `중앙등 ${sp.lt === '6500' ? '6500K' : '4000K'}`,
     `마루 ${f.label}`,
     `문 ${d.label}·${sp.hg === 'left' ? '좌경첩' : '우경첩'}`,
-    `시창 ${winName(sp)}`,
+    sp.win === 'casement' ? `여닫이창 600×600 (캐스먼트) · ${WALL_LABEL[sp.wp] || '좌측'}` : `시창 ${winName(sp)}`,
     sp.pr === 'in' ? '프로젝트창 1,200×600 포함' : (sp.pr === 'in600' ? '프로젝트창 600×600 포함' : ''),
   ].filter(Boolean).join(' · ');
 }
@@ -854,7 +854,7 @@ function buildPanel(){
       <div class="opt-list">
         ${optRow('flame', '방염 아트보드', '3면 아트보드를 방염 사양으로', 'flame')}
         ${optRow('slat2', '라인타공 추가 1면', '기본 1면에 한 면 더 · 몰딩 색 자동', 'slat')}
-        ${optRow('railu', '레일등 ㄷ자', '문 쪽을 뺀 3면 · 벽 안쪽 400 이격', 'railu')}
+        ${optRow('railu', '레일등 ㄷ자', '문 쪽 제외 3면 · 벽 안쪽 400 이격', 'railu')}
         ${optRow('floorvib', '바닥 방진·고출력', '저음·진동까지 잡는 바닥 · 더블 전용', 'floorvib')}
       </div>
 
@@ -1221,7 +1221,7 @@ function onPanelClick(e){
       syncUI(); swapLightOnly();
       cameraFocus('light');
       flashOption('light');
-      showToast(state.light === 'rail_u' ? '레일등 ㄷ자 · 3면 (+100,000원)' : '기본 조명으로 되돌렸습니다');
+      showToast(state.light === 'rail_u' ? '레일등 ㄷ자 · 문 쪽 제외 3면 (+100,000원)' : '기본 조명으로 되돌렸습니다');
       gaOption('railu', state.light, state.light === 'rail_u');
       return;
     }
@@ -1607,13 +1607,13 @@ function specRows(){
   rows.push({ k:'몰딩', v:mold.label, chg:state.molding !== moldForArtboard(DEFAULTS.artboard), chip:mold.hex, sub:'선택 자재 색 연동 자동' });
   const slatPosLabel = state.slatPos === 'left' ? '좌측' : (state.slatPos === 'right' ? '우측' : '후면');
   rows.push({ k:'라인타공', v:`${s.label} · ${slatPosLabel}` + (s.code ? ` (${s.code})` : '') + (slatFaces() > 1 ? ` · ${WALL_LABEL[state.slat2]} 1면 추가` : ''), chg:(state.slat !== DEFAULTS.slat || (state.slatPos && state.slatPos !== 'back') || slatFaces() > 1), chip:s.hex, sub:`${slatFaces()}면` });
-  rows.push({ k:'조명', v:(state.light === 'rail' ? '레일등' : (state.light === 'rail_u' ? '레일등 ㄷ자 · 경첩 쪽 제외' : 'COB 매립등 2구 · 주백색 4000K')), chg:state.light !== defaultLight(), chip:'', sub:(state.light === 'rail_u' ? '경첩 쪽 제외 · 400 이격 · 스팟 '+railUPlan().heads+'개' : (state.light === 'rail' ? (railRequired() ? '내부 '+fmt(slatLineLen())+'mm · 자동 레일' : '천장 트랙') : '')) });
+  rows.push({ k:'조명', v:(state.light === 'rail' ? '레일등' : (state.light === 'rail_u' ? '레일등 ㄷ자 · 문 쪽 제외' : 'COB 매립등 2구 · 주백색 4000K')), chg:state.light !== defaultLight(), chip:'', sub:(state.light === 'rail_u' ? '문 쪽 제외 · 400 이격 · 스팟 '+railUPlan().heads+'개' : (state.light === 'rail' ? (railRequired() ? '내부 '+fmt(slatLineLen())+'mm · 자동 레일' : '천장 트랙') : '')) });
   rows.push({ k:'중앙등', v:pick(LEDTEMP, state.ledTemp).label, chg:state.ledTemp !== DEFAULTS.ledTemp, chip:pick(LEDTEMP, state.ledTemp).hex, sub:'천장 ' + centralLightPlan().label });
   rows.push({ k:'바닥', v:f.label + (state.floorvib ? ' · 방진·고출력' : ''), chg:(state.floor !== DEFAULTS.floor || state.floorvib), chip:f.hex, sub:'강화마루' });
   rows.push({ k:'문', v:`${d.label} · ${state.hinge === 'right' ? '우경첩' : '좌경첩'} · ${state.model === 'ss' ? '1짝' : '2짝'}`, chg:(state.door !== DEFAULTS.door || state.hinge !== 'right'), chip:'', sub:'시스템도어' });
   const winSpec = pick(WINDOWS, state.window);
   const winPosLabel = WALL_LABEL[state.winPos || 'left'];
-  rows.push({ k:'시창', v:(state.window === 'none' ? '없음' : (winSpec.isDouble ? '이중창 1,200×800' : `${winSpec.label} 시창`) + ` · ${winPosLabel}`), chg:(state.window !== 'none'), chip:'', sub:(state.window === 'none' ? '' : `${winPosLabel} 벽`) });
+  rows.push({ k:'시창', v:(state.window === 'none' ? '없음' : (state.window === 'casement' ? '여닫이창 600×600 (캐스먼트)' : (winSpec.isDouble ? '이중창 1,200×800' : `${winSpec.label} 시창`)) + ` · ${winPosLabel}`), chg:(state.window !== 'none'), chip:'', sub:(state.window === 'none' ? '' : `${winPosLabel} 벽`) });
   rows.push({ k:'프로젝트창', v:(projectOn() ? '포함 · ' + projectSizeLabel(state.project) : '없음'), chg:projectOn(), chip:'', sub:'천장 개폐형' });
   return rows;
 }
@@ -1640,7 +1640,7 @@ function estimate(){
   const winKey = WIN_OPT[state.window] || '';
   const winSpec = pick(WINDOWS, state.window);
   if (winKey && OPT_PRICE[winKey]){
-    const nm = winSpec.isDouble ? '이중창 1,200×800' : (state.window === 'casement' ? '캐스먼트창 600×600' : `시창 ${winSpec.label}`);
+    const nm = winSpec.isDouble ? '이중창 1,200×800' : (state.window === 'casement' ? '여닫이창 600×600 (캐스먼트)' : `시창 ${winSpec.label}`);
     items.push({ k:'win', label:nm, amount:OPT_PRICE[winKey] });
   }
   if (projectOn()) items.push({ k:'project', label:'천장 프로젝트창 ' + projectSizeLabel(state.project), amount:OPT_PRICE[projectPriceKey(state.project)] });
@@ -2090,7 +2090,7 @@ function syncEstimate(){
     const subEl = panel.querySelector('[data-opt-sub="railu"]');
     if (subEl) subEl.textContent = railuOff
       ? '짧은 변 2,000mm 이상부터 · 벽 안쪽 400 이격'
-      : '문 쪽을 뺀 3면 · 벽 안쪽 400 이격';
+      : '문 쪽 제외 3면 · 벽 안쪽 400 이격';
   }
 
   /* 운송 구간 */
@@ -7470,7 +7470,7 @@ function buildHotspots(walls, slatName, doorName, perp, winWall, winOpen){
   }
   if (state.window !== 'none'){
     const wSpec = pick(WINDOWS, state.window);
-    const wLabel = wSpec.isDouble ? '이중창 1,200×800' : `시창 ${wSpec.label}`;
+    const wLabel = wSpec.isDouble ? '이중창 1,200×800' : (state.window === 'casement' ? '여닫이창 600×600 (캐스먼트)' : `시창 ${wSpec.label}`);
     const wall = winWall || perp[0];
     /* 안내 라벨도 벽 중앙이 아니라 실제 시창 중심 위에 앉힙니다 */
     const wx = winOpen ? (winOpen.x0 + winOpen.w/2) : 0;
