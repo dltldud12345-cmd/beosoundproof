@@ -52,7 +52,7 @@ const PS_MIN = {
 /* 옵션 판매가(부가세 포함) — admin.html PS_OPTS 와 같은 금액 */
 const OPT_PRICE = {
   win600: 240000, win800: 280000, win1200: 350000, dblwin: 450000, casement: 380000,
-  project: 430000, flame: 220000, door: 900000, slat: 120000, railu: 100000,
+  project: 350000, project600: 230000, flame: 220000, door: 900000, slat: 120000, railu: 100000,
   floorvib: 450000, floorvibLarge: 600000
 };
 /* 창 종류(state.window) → 옵션 키 */
@@ -179,9 +179,14 @@ const WINDOWS = [
   { v:'casement',   label:'여닫이창',    w:0.6, h:0.6, sub:'캐스먼트 600×600 · 직접 개폐' }
 ];
 const PROJECTS = [
-  { v:'none', label:'없음' },
-  { v:'in',   label:'포함' }
+  { v:'none',  label:'없음' },
+  { v:'in',    label:'1,200×600', priceKey:'project' },
+  { v:'in600', label:'600×600',   priceKey:'project600' }
 ];
+/* 천장 프로젝트창 — 1,200×600(in · 350,000원) / 600×600(in600 · 230,000원) */
+function projectOn(){ return state.project === 'in' || state.project === 'in600'; }
+function projectPriceKey(v){ return v === 'in600' ? 'project600' : 'project'; }
+function projectSizeLabel(v){ return v === 'in600' ? '600×600' : (v === 'in' ? '1,200×600' : ''); }
 /* 시창·타공판을 놓을 수 있는 세 벽 (문은 항상 정면) */
 const WALLS3 = [
   { v:'left',  label:'좌측' },
@@ -506,7 +511,7 @@ function specSummary(sp){
     `마루 ${f.label}`,
     `문 ${d.label}·${sp.hg === 'left' ? '좌경첩' : '우경첩'}`,
     `시창 ${winName(sp)}`,
-    sp.pr === 'in' ? '프로젝트창 포함' : '',
+    sp.pr === 'in' ? '프로젝트창 1,200×600 포함' : (sp.pr === 'in600' ? '프로젝트창 600×600 포함' : ''),
   ].filter(Boolean).join(' · ');
 }
 /* 등급 → 링크 파라미터(gr). 도면 blueprint.html 이 읽는 single/plus/double 로 넘기고,
@@ -524,6 +529,7 @@ function simQueryStr(sp){
   q.set('lm', sp.light === 'rail_u' ? 'rail_u' : (sp.light === 'rail' ? 'rail' : 'cob'));
   if (sp.win && sp.win !== 'none'){ q.set('ws', sp.win); q.set('wc', '1'); q.set('wn', sp.wp); }
   if (sp.pr === 'in') q.set('pj', 'in');
+  else if (sp.pr === 'in600') q.set('pj', 'in600');
   if (sp.sl2) q.set('sl2', sp.sl2);
   if (sp.fm) q.set('fm', '1');
   if (sp.d2) q.set('d2', '1');
@@ -697,7 +703,7 @@ function applyQueryParams(){
     hg: q.get('hg') === 'left' ? 'left' : 'right',
     win: WINDOWS.some(x => x.v === q.get('ws')) ? q.get('ws') : 'none',
     wp: WALLS3.some(x => x.v === q.get('wn')) ? q.get('wn') : 'left',
-    pr: q.get('pj') === 'in' ? 'in' : 'none',
+    pr: (q.get('pj') === 'in' || q.get('pj') === 'in600') ? q.get('pj') : 'none',
     sl2: WALLS3.some(x => x.v === q.get('sl2')) ? q.get('sl2') : '',
     fm: q.get('fm') === '1', d2: q.get('d2') === '1', fv: q.get('fv') === '1',
     sh: SHIP.some(x => x.v === q.get('sh')) ? q.get('sh') : state.ship
@@ -837,8 +843,14 @@ function buildPanel(){
         ${posBlock('win')}
       </div>
 
+      <div class="opt-grp">
+        <div class="opt-h"><b>천장 프로젝트창</b><small>천장 에어컨 바람을 부스 안으로 · 하나 선택</small></div>
+        <div class="opt-grid">
+          ${PROJECTS.map(p => `<button type="button" class="opt-chip" data-group="project" data-value="${p.v}" aria-pressed="false"><b>${p.label}</b><i data-proj-price="${p.v}"></i></button>`).join('')}
+        </div>
+      </div>
+
       <div class="opt-list">
-        ${optRow('project', '천장 프로젝트창', '천장 에어컨 바람을 부스 안으로', 'project')}
         ${optRow('flame', '방염 아트보드', '3면 아트보드를 방염 사양으로', 'flame')}
         ${optRow('slat2', '라인타공 추가 1면', '기본 1면에 한 면 더 · 몰딩 색 자동', 'slat')}
         ${optRow('railu', '레일등 ㄷ자', '문 쪽을 뺀 3면 · 벽 안쪽 400 이격', 'railu')}
@@ -1189,12 +1201,13 @@ function onPanelClick(e){
     }
     if (k === 'flame'){ state.flame = !state.flame; syncUI(); rebuild({ noShadow: true }); flashOption('artboard'); showToast(state.flame ? '방염 아트보드 적용 (+220,000원)' : '기본 아트보드'); gaOption('flame', state.flame, state.flame); return; }
     if (k === 'project'){
-      state.project = state.project === 'in' ? 'none' : 'in';
+      /* 예전 옵션 줄 토글 — 지금은 위 칩(1,200×600 · 600×600)으로 고른다 */
+      state.project = projectOn() ? 'none' : 'in';
       syncUI(); rebuild();
       cameraFocus('project');
       flashOption('ceiling');
-      showToast(state.project === 'in' ? '천장 프로젝트창 포함 (+430,000원)' : '프로젝트창 제외');
-      gaOption('project', state.project, state.project === 'in');
+      showToast(projectOn() ? `천장 프로젝트창 ${projectSizeLabel(state.project)} 포함 (+${fmt(OPT_PRICE[projectPriceKey(state.project)])}원)` : '프로젝트창 제외');
+      gaOption('project', state.project, projectOn());
       return;
     }
     if (k === 'railu'){
@@ -1549,7 +1562,7 @@ function renderCompareBody(out){
     ['바닥 마루', sp => pick(FLOOR, sp.fl).label],
     ['문 · 경첩', sp => `${(DOORS.find(d => d.v === sp.door) || DOORS[0]).label} · ${sp.hg === 'left' ? '좌경첩' : '우경첩'}`],
     ['시창', sp => winName(sp)],
-    ['프로젝트창', sp => sp.pr === 'in' ? '포함' : '없음']
+    ['프로젝트창', sp => sp.pr === 'in' ? '1,200×600 포함' : (sp.pr === 'in600' ? '600×600 포함' : '없음')]
   ];
   const head = `<div class="cmp-row cmp-head"><span>항목</span>${cols.map(c => `<b>${c.name}</b>`).join('')}</div>`;
   const body = rows.map(([label, fn]) => {
@@ -1600,7 +1613,7 @@ function specRows(){
   const winSpec = pick(WINDOWS, state.window);
   const winPosLabel = WALL_LABEL[state.winPos || 'left'];
   rows.push({ k:'시창', v:(state.window === 'none' ? '없음' : (winSpec.isDouble ? '이중창 1,200×800' : `${winSpec.label} 시창`) + ` · ${winPosLabel}`), chg:(state.window !== 'none'), chip:'', sub:(state.window === 'none' ? '' : `${winPosLabel} 벽`) });
-  rows.push({ k:'프로젝트창', v:(state.project === 'in' ? '포함' : '없음'), chg:state.project === 'in', chip:'', sub:'천장 개폐형' });
+  rows.push({ k:'프로젝트창', v:(projectOn() ? '포함 · ' + projectSizeLabel(state.project) : '없음'), chg:projectOn(), chip:'', sub:'천장 개폐형' });
   return rows;
 }
 
@@ -1629,7 +1642,7 @@ function estimate(){
     const nm = winSpec.isDouble ? '이중창 1,200×800' : (state.window === 'casement' ? '캐스먼트창 600×600' : `시창 ${winSpec.label}`);
     items.push({ k:'win', label:nm, amount:OPT_PRICE[winKey] });
   }
-  if (state.project === 'in') items.push({ k:'project', label:'천장 프로젝트창', amount:OPT_PRICE.project });
+  if (projectOn()) items.push({ k:'project', label:'천장 프로젝트창 ' + projectSizeLabel(state.project), amount:OPT_PRICE[projectPriceKey(state.project)] });
   if (state.flame) items.push({ k:'flame', label:'방염 아트보드', amount:OPT_PRICE.flame });
   if (slatFaces() > 1) items.push({ k:'slat', label:'라인타공 추가 1면', amount:OPT_PRICE.slat });
   if (state.light === 'rail_u') items.push({ k:'railu', label:'레일등 ㄷ자', amount:OPT_PRICE.railu });
@@ -1653,6 +1666,7 @@ function estimateForSpec(spRaw){
   const winKey = WIN_OPT[sp.win] || '';
   if (winKey && OPT_PRICE[winKey]) sum += OPT_PRICE[winKey];
   if (sp.pr === 'in') sum += OPT_PRICE.project;
+  else if (sp.pr === 'in600') sum += OPT_PRICE.project600;
   if (sp.fm) sum += OPT_PRICE.flame;
   if (sp.sl2) sum += OPT_PRICE.slat;
   if (sp.light === 'rail_u') sum += OPT_PRICE.railu;
@@ -1669,7 +1683,7 @@ function estimateTotalAt(w, d){
   let sum = PSP.price(gkey, w, d, PRICE_H);
   const winKey = WIN_OPT[state.window] || '';
   if (winKey && OPT_PRICE[winKey]) sum += OPT_PRICE[winKey];
-  if (state.project === 'in') sum += OPT_PRICE.project;
+  if (projectOn()) sum += OPT_PRICE[projectPriceKey(state.project)];
   if (state.flame) sum += OPT_PRICE.flame;
   if (slatFaces() > 1) sum += OPT_PRICE.slat;
   if (state.light === 'rail_u') sum += OPT_PRICE.railu;
@@ -2045,12 +2059,15 @@ function syncEstimate(){
     const k = WIN_OPT[el.dataset.winPrice] || '';
     el.textContent = k ? `+${fmt(OPT_PRICE[k])}원` : '기본';
   });
+  panel.querySelectorAll('[data-proj-price]').forEach(el => {
+    const v = el.dataset.projPrice;
+    el.textContent = v === 'none' ? '기본' : `+${fmt(OPT_PRICE[projectPriceKey(v)])}원`;
+  });
 
   /* 토글 스위치 상태 — optRow 로 만든 스위치는 다섯 개입니다.
      project·railu 가 빠져 있어서, 켜면 금액은 오르는데 스위치는 꺼진 모양 그대로였습니다
      (한 번 더 누르면 꺼져서 같은 자리에서 켜짐/꺼짐이 반복됨). 2026-12-09 수정. */
   const sw = {
-    project: state.project === 'in',
     flame: !!state.flame,
     slat2: slatFaces() > 1,
     railu: state.light === 'rail_u',
@@ -2352,7 +2369,7 @@ function leadMemoText(extra, agreeAt){
     : (winSpec.isDouble ? '이중창 1,200×800' : (state.window === 'casement' ? '캐스먼트창 600×600' : `시창 ${winSpec.label}`))
       + ' · ' + WALL_LABEL[winPosShown()]));
   const extraOpts = [];
-  if (state.project === 'in') extraOpts.push('프로젝트창 포함');
+  if (projectOn()) extraOpts.push('프로젝트창 ' + projectSizeLabel(state.project) + ' 포함');
   if (slatFaces() > 1) extraOpts.push(`라인타공 추가 1면 (${WALL_LABEL[state.slat2]})`);
   if (state.light === 'rail_u') extraOpts.push('레일등 ㄷ자');
   lines.push('[추가 옵션] ' + (extraOpts.join(' · ') || '없음'));
@@ -5651,7 +5668,7 @@ function swapLightOnly(){
   parts.lightGroup = v.group;
   parts.lightAnchor = v.anchor;
   const W = innerDims().w / 1000, D = innerDims().d / 1000;
-  const projHole = state.project === 'in' ? projectWindowRect(W, D) : null;
+  const projHole = projectOn() ? projectWindowRect(W, D, state.project) : null;
   parts.ceilFace.geometry.dispose();
   /* 2026-12-22 #3588 — 천장판은 외경 판이므로 buildCeilingFace 와 같은 외경으로 구멍을 다시 뚫습니다 */
   parts.ceilFace.geometry = ceilingFaceGeometry(state.w / 1000, state.d / 1000, projHole, v.holes);
@@ -6273,7 +6290,7 @@ function rebuild(opts){
   booth.add(cf);
   parts.ceilFrame = cf;
 
-  const projHole = state.project === 'in' ? projectWindowRect(W, D) : null;
+  const projHole = projectOn() ? projectWindowRect(W, D, state.project) : null;
   const plan = lightLayout(slatName);
   buildCeilingFace(ceilGroup, W, D, projHole, plan.cobHoles);
   const projGroup = new THREE.Group();
@@ -6927,33 +6944,38 @@ const PROJ_SIZE = 0.6;       /* 표준 프로젝트창 한 변(m) — 도면 600
 const PROJ_GAP = 0.30;       /* 문 쪽 벽 안쪽 면 ~ 창 앞선 기본 이격(m) */
 const PROJ_GAP_MIN = 0.22;   /* 좁은 규격에서 줄일 수 있는 최소 이격(m) */
 const PROJ_CLEAR = 0.06;     /* 가운데 LED 외곽 ~ 창 테두리 최소 간격(m) */
-function projectWindowRect(W, D){
+function projectWindowRect(W, D, v){
   const lp = centralLightPlan();
   const ledR = lp.type === 'round' ? 0.185 : Math.max(lp.w, lp.d) / 2;
   let gap = PROJ_GAP;
-  let s = Math.round(Math.min(PROJ_SIZE, W - 0.16) * 100) / 100;
+  /* 프로젝트창 규격 — 1,200×600(in) · 600×600(in600). 천장 폭이 좁으면 줄여서 앉힌다 */
+  const isSmall = v === 'in600';
+  let w = Math.round(Math.min(isSmall ? PROJ_SIZE : 1.2, W - 0.16) * 100) / 100;
+  let d = Math.round(Math.min(PROJ_SIZE, D - 0.30) * 100) / 100;
+  if (d < 0.42) d = Math.max(0.30, Math.round((D - 0.30) * 100) / 100);
   let ledZ = 0;
-  for (let k = 0; k < 30; k++){
-    const z1 = D/2 - gap, z0 = z1 - s;
+  for (let k = 0; k < 40; k++){
+    const z1 = D/2 - gap, z0 = z1 - d;
     const maxLedZ = z0 - PROJ_CLEAR - ledR;          /* LED 중심이 이보다 앞이면 창과 겹침 */
     const minLedZ = -D/2 + ledR + 0.05;              /* 뒤 벽 안쪽 면 여유 */
     ledZ = Math.max(minLedZ, Math.min(0, maxLedZ));
     if (ledZ <= maxLedZ + 1e-6 && z0 >= -D/2 + 0.05) break;
     if (gap > PROJ_GAP_MIN + 1e-6){ gap = Math.max(PROJ_GAP_MIN, Math.round((gap - 0.04) * 100) / 100); continue; }
-    if (s > 0.42){ s = Math.round((s - 0.02) * 100) / 100; continue; }
+    if (d > 0.42){ d = Math.round((d - 0.02) * 100) / 100; continue; }
+    if (w > 0.42){ w = Math.round((w - 0.04) * 100) / 100; continue; }
     break;
   }
   const z1 = D/2 - gap;
-  const z0 = Math.round((z1 - s) * 1000) / 1000;
-  return { x0: Math.round((-s / 2) * 1000) / 1000, z0, w: s, d: s,
-           cx: 0, cz: Math.round((z0 + s / 2) * 1000) / 1000,
+  const z0 = Math.round((z1 - d) * 1000) / 1000;
+  return { x0: Math.round((-w / 2) * 1000) / 1000, z0, w: w, d: d,
+           cx: 0, cz: Math.round((z0 + d / 2) * 1000) / 1000,
            gap: Math.round(gap * 100) / 100, ledZ: Math.round(ledZ * 1000) / 1000 };
 }
 /* 가운데 LED 자리 — 프로젝트창이 켜지면 창과 안 겹치게 뒤로 비켜 섭니다 */
 function centralLedOffset(){
-  if (state.project !== 'in') return { x: 0, z: 0 };
+  if (!projectOn()) return { x: 0, z: 0 };
   const W = innerDims().w / 1000, D = innerDims().d / 1000;
-  const h = projectWindowRect(W, D);
+  const h = projectWindowRect(W, D, state.project);
   return { x: 0, z: h.ledZ || 0 };
 }
 
@@ -6977,8 +6999,8 @@ function projWinMat(key, opts){ return sharedMat('projwin:' + key, () => new THR
 function addProjectWindow(parent, h){
   const g = new THREE.Group();
   g.name = 'projectWindow';
-  const cx = h.x0 + h.w / 2, cz = h.z0 + h.d / 2;
-  const s = h.w;
+  const hw = h.w, hd = h.d;
+  const cx = h.x0 + hw / 2, cz = h.z0 + hd / 2;
   const fw = 0.05;                                   /* 흰색 창틀 테두리 폭 50㎜ */
   const frameMat = projWinMat('frame', { color: 0xFBFAF6, roughness: 0.44, metalness: 0.02, envMapIntensity: 0.8 });
   const sashMat  = projWinMat('sash',  { color: 0xEAE7DF, roughness: 0.40, metalness: 0.03, envMapIntensity: 0.9 });
@@ -6987,46 +7009,46 @@ function addProjectWindow(parent, h){
     map: projGlassTex(), toneMapped: false, side: THREE.DoubleSide
   }));
 
-  /* 1) 바깥 흰색 창틀 — 천장 개구부(s×s) 둘레 안쪽을 채우는 4짝 (천장 안쪽 면보다 8㎜ 내려온 앞턱) */
+  /* 1) 바깥 흰색 창틀 — 천장 개구부(hw×hd) 둘레 안쪽을 채우는 4짝 (천장 안쪽 면보다 8㎜ 내려온 앞턱) */
   const fDepth = SKIN + 0.012, fy = H - 0.008 + fDepth / 2;
-  [[s, fw, cx, h.z0 + fw / 2], [s, fw, cx, h.z0 + h.d - fw / 2]].forEach(([bw, bd, bx, bz]) => {
+  [[hw, fw, cx, h.z0 + fw / 2], [hw, fw, cx, h.z0 + hd - fw / 2]].forEach(([bw, bd, bx, bz]) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(bw, fDepth, bd), frameMat);
     m.position.set(bx, fy, bz); m.receiveShadow = true; g.add(m);
   });
-  [[fw, h.x0 + fw / 2], [fw, h.x0 + h.w - fw / 2]].forEach(([bw, bx]) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(bw, fDepth, Math.max(0.02, s - fw * 2)), frameMat);
+  [[fw, h.x0 + fw / 2], [fw, h.x0 + hw - fw / 2]].forEach(([bw, bx]) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(bw, fDepth, Math.max(0.02, hd - fw * 2)), frameMat);
     m.position.set(bx, fy, cz); m.receiveShadow = true; g.add(m);
   });
   /* 2) 창틀 안쪽 검은 고무 씰 한 줄 — 창짝이 닿는 자리 (실사 창호의 얇은 검은 홈) */
-  const inS = s - fw * 2;
+  const inW = hw - fw * 2, inD = hd - fw * 2;
   const sealB = 0.006, sealY = H + 0.004;
-  [[inS - 0.004, sealB, cx, h.z0 + fw + 0.002], [inS - 0.004, sealB, cx, h.z0 + h.d - fw - 0.002]].forEach(([bw, bd, bx, bz]) => {
+  [[inW - 0.004, sealB, cx, h.z0 + fw + 0.002], [inW - 0.004, sealB, cx, h.z0 + hd - fw - 0.002]].forEach(([bw, bd, bx, bz]) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.008, bd), sealMat);
     m.position.set(bx, sealY, bz); g.add(m);
   });
-  [[sealB, h.x0 + fw + 0.002], [sealB, h.x0 + h.w - fw - 0.002]].forEach(([bw, bx]) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.008, inS - 0.004), sealMat);
+  [[sealB, h.x0 + fw + 0.002], [sealB, h.x0 + hw - fw - 0.002]].forEach(([bw, bx]) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.008, Math.max(0.02, inD - 0.004)), sealMat);
     m.position.set(bx, sealY, cz); g.add(m);
   });
   /* 3) 안쪽 창짝(사시) — 흰 테두리 42㎜ + 유리, 천장 안쪽 면에서 살짝 들어가 앉는다 */
-  const so = inS - 0.004, sw = 0.042, sd = 0.028, sy = H + 0.026;
-  [[so, sw, cx, cz - so / 2 + sw / 2], [so, sw, cx, cz + so / 2 - sw / 2]].forEach(([bw, bd, bx, bz]) => {
+  const soW = inW - 0.004, soD = inD - 0.004, sw = 0.042, sd = 0.028, sy = H + 0.026;
+  [[soW, sw, cx, cz - soD / 2 + sw / 2], [soW, sw, cx, cz + soD / 2 - sw / 2]].forEach(([bw, bd, bx, bz]) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(bw, sd, bd), sashMat);
     m.position.set(bx, sy, bz); m.receiveShadow = true; g.add(m);
   });
-  [[sw, cx - so / 2 + sw / 2], [sw, cx + so / 2 - sw / 2]].forEach(([bw, bx]) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(bw, sd, Math.max(0.02, so - sw * 2)), sashMat);
+  [[sw, cx - soW / 2 + sw / 2], [sw, cx + soW / 2 - sw / 2]].forEach(([bw, bx]) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(bw, sd, Math.max(0.02, soD - sw * 2)), sashMat);
     m.position.set(bx, sy, cz); m.receiveShadow = true; g.add(m);
   });
   /* 4) 유리 — 실사처럼 환한 바깥 빛이 비치는 창 (천장 안쪽에서 올려다봐도, 위에서 내려다봐도 보임) */
-  const gl = so - sw * 2;
-  const glass = new THREE.Mesh(new THREE.PlaneGeometry(Math.max(0.05, gl), Math.max(0.05, gl)), glassMat);
+  const glW = soW - sw * 2, glD = soD - sw * 2;
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(Math.max(0.05, glW), Math.max(0.05, glD)), glassMat);
   glass.rotation.x = Math.PI / 2;
   glass.position.set(cx, sy - 0.002, cz);
   glass.renderOrder = 1;
   g.add(glass);
   /* 5) 손잡이 — 문 쪽(앞) 창짝 가운데에 흰색 레버 (실사: ㄱ자 손잡이) */
-  const hz = cz + so / 2 - sw / 2, hy = sy - sd / 2 - 0.010;
+  const hz = cz + soD / 2 - sw / 2, hy = sy - sd / 2 - 0.010;
   const handleMat = projWinMat('handle', { color: 0xDAD7CE, roughness: 0.38, metalness: 0.05, envMapIntensity: 0.9 });
   const hBase = new THREE.Mesh(new THREE.BoxGeometry(0.062, 0.018, 0.034), handleMat);
   hBase.position.set(cx, hy + 0.006, hz); g.add(hBase);
@@ -7036,7 +7058,7 @@ function addProjectWindow(parent, h){
   const hingeMat = projWinMat('hinge', { color: 0x565C63, roughness: 0.42, metalness: 0.75, envMapIntensity: 1.0 });
   [-1, 1].forEach(sd2 => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.014, 0.024), hingeMat);
-    m.position.set(cx + sd2 * so * 0.3, sy + 0.006, h.z0 + fw + 0.012);
+    m.position.set(cx + sd2 * soW * 0.3, sy + 0.006, h.z0 + fw + 0.012);
     g.add(m);
   });
   parent.add(g);
@@ -7453,7 +7475,7 @@ function buildHotspots(walls, slatName, doorName, perp, winWall, winOpen){
     const wx = winOpen ? (winOpen.x0 + winOpen.w/2) : 0;
     addHotspot(wallPoint(wall, wx, 1.52, wallDesc(wall).zIn).addScaledVector(wallInward(wall), 0.05), wLabel);
   }
-  if (state.project === 'in' && parts.projectAnchor) addHotspot(parts.projectAnchor.clone(), '프로젝트창', 'in');
+  if (projectOn() && parts.projectAnchor) addHotspot(parts.projectAnchor.clone(), '프로젝트창', 'in');
   if (state.ac){
     const sw = wallDesc(perp[0]).innerW;
     addHotspot(wallPoint(perp[0], sw * 0.3, 1.9, wallDesc(perp[0]).zIn).addScaledVector(wallInward(perp[0]), 0.05), '에어컨 라인 매설', 'in');

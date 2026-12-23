@@ -1303,7 +1303,8 @@
             <div class="subopt">
               <span class="lb">시공 옵션 <em>복수 선택</em></span>
               <div class="chips" id="opt-chips">
-                <label class="chip"><input type="checkbox" name="opt" value="천장 프로젝트창 (시스템에어컨 연동)"><span>천장 프로젝트창 (시스템에어컨 연동)</span></label>
+                <label class="chip"><input type="checkbox" name="opt" value="천장 프로젝트창 1,200×600 (시스템에어컨 연동)"><span>천장 프로젝트창 1,200×600 (시스템에어컨 연동)</span></label>
+                <label class="chip"><input type="checkbox" name="opt" value="천장 프로젝트창 600×600 (시스템에어컨 연동)"><span>천장 프로젝트창 600×600 (시스템에어컨 연동)</span></label>
                 <label class="chip"><input type="checkbox" name="opt" value="에어컨 라인 벽체 매설"><span>에어컨 라인 벽체 매설</span></label>
               </div>
               <p class="hint"><b>천장 프로젝트창</b>은 천장에 시스템에어컨이 있는 집에서, 창을 열면 방 천장 바람을 부스 안에서 함께 쓰는 구성입니다. 창이 90°로 수직으로 열리지 않고 약 45° 각도로 열려, 머리에 부딪히는 간섭을 줄이면서 시스템에어컨 바람을 받기에 좋습니다. 창을 닫으면 원래의 방음 상태로 돌아갑니다.</p>
@@ -2190,7 +2191,9 @@
     var wins = checkedList("win"), winKey = "";
     for (var i = 0; i < wins.length; i++){ if (WIN_KEY[wins[i]]){ winKey = WIN_KEY[wins[i]]; break; } }
     o.win = winKey || "none";
-    if (checkedList("opt").join(" ").indexOf("프로젝트창") >= 0) o.pr = "in";
+    var optNow = checkedList("opt").join(" ");
+    if (optNow.indexOf("프로젝트창 600×600") >= 0) o.pr = "in600";
+    else if (optNow.indexOf("프로젝트창") >= 0) o.pr = "in";
     var hgTxt = checkedValue("hinge") || "";
     if (/좌경첩/.test(hgTxt)) o.hg = "left";
     else if (/우경첩/.test(hgTxt)) o.hg = "right";
@@ -2213,6 +2216,7 @@
     add("lm", spec.light);
     if (spec.win && spec.win !== "none"){ add("ws", spec.win); add("wc", "1"); add("wn", spec.wp); }
     if (spec.pr === "in") add("pj", "in");
+    else if (spec.pr === "in600") add("pj", "in600");
     add("bb", AB_LABEL[spec.ab] || spec.ab);
     add("sl", SL_LABEL[spec.sl] || spec.sl);
     add("fl", FL_LABEL[spec.fl] || spec.fl);
@@ -2228,6 +2232,7 @@
     add("lm", spec.light);
     if (spec.win && spec.win !== "none"){ add("ws", spec.win); add("wc", "1"); add("wn", spec.wp); }
     if (spec.pr === "in") add("pj", "in");
+    else if (spec.pr === "in600") add("pj", "in600");
     add("bb", AB_LABEL[spec.ab] || spec.ab);
     add("sl", SL_LABEL[spec.sl] || spec.sl);   /* 3자리 접두 없이 — 도면은 '005 메이플'을 색으로 못 읽는다 */
     add("fl", FL_LABEL[spec.fl] || spec.fl);
@@ -2255,7 +2260,8 @@
     if (spec.win && spec.win !== "none") out.push((WIN_TXT[spec.win] || spec.win) + (spec.wp ? "·" + (WALL_TXT[spec.wp] || "") : ""));
     if (spec.door) out.push("문 " + (DOOR_TXT[spec.door] || spec.door));
     if (spec.hg) out.push(spec.hg === "left" ? "좌경첩" : "우경첩");
-    if (spec.pr === "in") out.push("프로젝트창");
+    if (spec.pr === "in") out.push("프로젝트창 1,200×600");
+    else if (spec.pr === "in600") out.push("프로젝트창 600×600");
     out.push("운송 " + (SHIP_TXT[spec.sh] || "수도권"));
     return out.filter(Boolean);
   }
@@ -2648,8 +2654,11 @@
       if (o) out.push({ label: o.label, amount: o.price });
     });
     var opt = checkedList("opt");
-    if (opt.indexOf("천장 프로젝트창 (시스템에어컨 연동)") >= 0) {
-      out.push({ label: "천장 프로젝트창", amount: 430000 });
+    if (opt.indexOf("천장 프로젝트창 1,200×600 (시스템에어컨 연동)") >= 0) {
+      out.push({ label: "천장 프로젝트창 1,200×600", amount: 350000 });
+    }
+    if (opt.indexOf("천장 프로젝트창 600×600 (시스템에어컨 연동)") >= 0) {
+      out.push({ label: "천장 프로젝트창 600×600", amount: 230000 });
     }
     if (checked("light") === "레일등 ㄷ자 (3면)") {
       out.push({ label: "레일등 ㄷ자 (3면)", amount: 100000 });
@@ -2970,6 +2979,12 @@
   if (form) {
     form.addEventListener("change", function (e) {
       if (e.target && e.target.name === "grade") { lockSizes(); return; }
+      /* 천장 프로젝트창은 규격(1,200×600 · 600×600) 중 하나만 — 다른 쪽은 자동 해제 */
+      if (e.target && e.target.name === "opt" && e.target.checked && e.target.value.indexOf("프로젝트창") >= 0) {
+        Array.prototype.forEach.call(document.querySelectorAll('input[name="opt"]'), function (el) {
+          if (el !== e.target && el.value.indexOf("프로젝트창") >= 0) el.checked = false;
+        });
+      }
       render();
     });
     form.addEventListener("input", function (e) {
@@ -3091,7 +3106,7 @@
     /* 3) 창·옵션 */
     var ob = [];
     checkedList("win").forEach(function(v){ ob.push((WIN_PRICE[v] && WIN_PRICE[v].label) || v); });
-    checkedList("opt").forEach(function(v){ if (v.indexOf("천장 프로젝트창") >= 0) ob.push("천장 프로젝트창"); else ob.push(v); });
+    checkedList("opt").forEach(function(v){ if (v.indexOf("천장 프로젝트창 600×600") >= 0) ob.push("천장 프로젝트창 600×600"); else if (v.indexOf("천장 프로젝트창") >= 0) ob.push("천장 프로젝트창 1,200×600"); else ob.push(v); });
     checkedList("slat2").forEach(function(){ ob.push("라인타공 추가 1면"); });
     checkedList("fire").forEach(function(){ ob.push("방염 자재"); });
     checkedList("vib").forEach(function(){ ob.push("바닥 방진·고출력"); });
@@ -3491,7 +3506,9 @@
   };
   var ws = q.get("ws");
   if (ws && WIN[ws]) setChk("win", WIN[ws]);
-  if (q.get("pj") === "in") setChk("opt", "천장 프로젝트창 (시스템에어컨 연동)");
+  var pj = q.get("pj");
+  if (pj === "in600") setChk("opt", "천장 프로젝트창 600×600 (시스템에어컨 연동)");
+  else if (pj === "in") setChk("opt", "천장 프로젝트창 1,200×600 (시스템에어컨 연동)");
 
   /* 방염·바닥 방진·라인타공 추가 1면 — 3D에서 켠 옵션은 금액까지 같은 값으로 넘어옵니다 */
   var fm = q.get("fm") === "1";
