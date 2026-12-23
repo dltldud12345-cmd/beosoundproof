@@ -20,6 +20,7 @@
 /* admin.html 의 공용 모달 등장 트랜스폼이 트랙·화살표에 걸리지 않게 */
 .lb.beo-pv > .beo-pv-track{transform:none!important;opacity:1!important;transition:none!important}
 .lb.beo-pv > .beo-pv-arrow{transform:translateY(-50%)!important;opacity:1!important;transition:none!important}
+.lb.beo-pv > .beo-pv-zoom{transform:none!important;opacity:1!important;transition:none!important}
 
 .beo-pv-track{
   position:absolute;
@@ -38,6 +39,13 @@
 }
 .beo-pv-track::-webkit-scrollbar{display:none}
 .beo-pv-track.is-dragging{scroll-snap-type:none!important;scroll-behavior:auto!important;cursor:grabbing}
+/* 확대 중: 트랙 스와이프 잠금(핀치·패닝·더블탭만 동작) — 스크롤 위치는 그대로 둔다 */
+.beo-pv.is-zoomed .beo-pv-track{
+  touch-action:none;
+  scroll-snap-type:none;
+  cursor:grab;
+}
+.beo-pv.is-zoomed .beo-pv-track.is-panning{cursor:grabbing}
 
 .beo-pv-slide{
   flex:0 0 100%;
@@ -65,6 +73,10 @@
   -webkit-user-select:none;
   -webkit-user-drag:none;
   -webkit-touch-callout:none;
+  transform-origin:center center;
+}
+.beo-pv-slide img.is-animating{
+  transition:transform 200ms cubic-bezier(.2,.7,.2,1);
 }
 .beo-pv-err{
   display:none;
@@ -149,6 +161,35 @@
   cursor:pointer;
 }
 .beo-pv .beo-pv-bar button:active{background:rgba(255,255,255,.26)}
+/* 확대 중에만 보이는 배율 배지 — 누르면 1× 복원 */
+.beo-pv .beo-pv-zoom{
+  position:absolute;
+  top:calc(14px + env(safe-area-inset-top));
+  right:max(12px, env(safe-area-inset-right));
+  z-index:6;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-width:54px;
+  height:44px;
+  padding:0 14px;
+  border:1px solid rgba(255,255,255,.22);
+  border-radius:999px;
+  background:rgba(20,23,26,.86);
+  color:#fff;
+  font-family:inherit;
+  font-size:13px;
+  font-weight:800;
+  font-variant-numeric:tabular-nums;
+  letter-spacing:.01em;
+  cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+  -webkit-backdrop-filter:blur(10px);
+  backdrop-filter:blur(10px);
+  box-shadow:0 10px 26px -14px rgba(0,0,0,.6);
+}
+.beo-pv .beo-pv-zoom[hidden]{display:none!important}
+.beo-pv .beo-pv-zoom:active{background:rgba(255,255,255,.26)}
 .beo-pv .beo-pv-bar [data-pv-close]{background:rgba(255,255,255,.22)}
 .beo-pv .beo-pv-count,
 .beo-pv .beo-pv-bar > span{
@@ -177,4 +218,5 @@
 }
 @media (prefers-reduced-motion:reduce){
   .beo-pv{transition:none}
+  .beo-pv-slide img.is-animating{transition:none}
 }
