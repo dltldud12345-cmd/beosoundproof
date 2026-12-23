@@ -570,6 +570,8 @@
 #bp-card-bottom .bp-sub{margin-top:4px}
 #bp-card-bottom .bp-lines li{font-size:12px}
 #bp-card-bottom .bp-lines li.bp-sum b{font-size:17px}
+.bp-lines li.bp-consult-line{margin-top:6px;padding:8px 0 0;border-bottom:0;border-top:1px dashed rgba(201,164,90,.34);font-size:11.5px;line-height:1.5;color:#7A6642}
+.bp-lines li.bp-consult-line b{color:#8A5A12;font-weight:800}
 /* 최종 카드 안 설치 지역 — 5단계 라디오와 같은 상태를 쓰는 5구간 칩 */
 .bp-region{margin:12px 0 0;padding-top:11px;border-top:1px solid rgba(201,164,90,.28)}
 .bp-region-k{display:block;font-size:11px;font-weight:800;letter-spacing:.02em;color:#7A6642}
@@ -823,7 +825,7 @@
       <p class="bp-bignote" id="bp-bignote" hidden>대형 규격·옵션 구성은 부스 본체와 음향·추가 품목을 분리해 맞춤 상담으로 안내드립니다.</p>
       <p class="bp-sub" id="bp-sub">등급과 규격을 고르면 바로 계산됩니다 — 슬라이더·추천은 10cm, 직접 입력은 5cm(50mm) 단위까지.</p>
       <ul class="bp-lines" id="bp-lines"></ul>
-      <p class="bp-note">기본 정가(부가세 포함) · 현장 조건(사다리차·방진·특수 치수)만 상담</p>
+      <p class="bp-note">기본 정가(부가세 포함) · 현장 조건(사다리차·방진·특수 치수)만 상담<br>에어컨 상담·라인 벽체 매설은 현장 조건별 별도 협의입니다.</p>
     </section>
 
     <!-- 03 스타일 -->
@@ -1027,10 +1029,10 @@
               <div class="chips" id="opt-chips">
                 <label class="chip"><input type="checkbox" name="opt" value="천장 프로젝트창 1,200×600 (시스템에어컨 연동)"><span>천장 프로젝트창 1,200×600 (시스템에어컨 연동)</span></label>
                 <label class="chip"><input type="checkbox" name="opt" value="천장 프로젝트창 600×600 (시스템에어컨 연동)"><span>천장 프로젝트창 600×600 (시스템에어컨 연동)</span></label>
-                <label class="chip"><input type="checkbox" name="opt" value="에어컨 라인 벽체 매설"><span>에어컨 라인 벽체 매설</span></label>
+                <label class="chip"><input type="checkbox" name="opt" value="에어컨 라인 벽체 매설"><span>에어컨 라인 벽체 매설 <em>(별도 협의)</em></span></label>
               </div>
               <p class="hint"><b>천장 프로젝트창</b>은 천장에 시스템에어컨이 있는 집에서, 창을 열면 방 천장 바람을 부스 안에서 함께 쓰는 구성입니다. 창이 90°로 수직으로 열리지 않고 약 45° 각도로 열려, 머리에 부딪히는 간섭을 줄이면서 시스템에어컨 바람을 받기에 좋습니다. 창을 닫으면 원래의 방음 상태로 돌아갑니다.</p>
-              <p class="hint"><b>에어컨 라인 벽체 매설</b>은 실외기 자리가 마땅치 않은 곳에 냉매관·배수 라인을 벽체 안으로 넣는 시공입니다. 필요하시면 에어컨 설치 전문 협력업체 연계도 가능하며, 기기 구매·설치 범위와 값은 상담에서 안내드립니다.</p>
+              <p class="hint"><b>에어컨 라인 벽체 매설</b>은 실외기 자리가 마땅치 않은 곳에 냉매관·배수 라인을 벽체 안으로 넣는 시공입니다. 필요하시면 에어컨 설치 전문 협력업체 연계도 가능하며, 기기 구매·설치 범위와 값은 현장 조건별 별도 협의입니다(상담에서 안내드립니다).</p>
             </div>
           </div>
         </div>
@@ -1162,7 +1164,7 @@
         </div>
       </div>
       <ul class="bp-lines" id="bp2-lines"></ul>
-      <p class="bp-note">기본 정가(부가세 포함) · 현장 조건(사다리차·방진·특수 치수)만 상담<br>지방 운송비는 5구간으로 반영됩니다. 제주·도서·산간은 별도 협의.</p>
+      <p class="bp-note">기본 정가(부가세 포함) · 현장 조건(사다리차·방진·특수 치수)만 상담<br>에어컨 상담·라인 벽체 매설은 현장 조건별 별도 협의입니다.<br>지방 운송비는 5구간으로 반영됩니다. 제주·도서·산간은 별도 협의.</p>
     </section>
 
     <button class="submit" type="submit" id="submit">견적 신청하기</button>
@@ -1962,9 +1964,10 @@
     var cen = checkedValue("cen") || "";
     if (/6500/.test(cen)) o.lt = "6500";
     else if (/4000/.test(cen)) o.lt = "4000";
-    var wins = checkedList("win"), winKey = "";
-    for (var i = 0; i < wins.length; i++){ if (WIN_KEY[wins[i]]){ winKey = WIN_KEY[wins[i]]; break; } }
+    var wins = checkedList("win"), winKey = "", winAll = [];
+    for (var i = 0; i < wins.length; i++){ var wkk = WIN_KEY[wins[i]]; if (wkk){ winAll.push(wkk); if (!winKey) winKey = wkk; } }
     o.win = winKey || "none";
+    o.wins = winAll;
     var optNow = checkedList("opt").join(" ");
     if (optNow.indexOf("프로젝트창 600×600") >= 0) o.pr = "in600";
     else if (optNow.indexOf("프로젝트창") >= 0) o.pr = "in";
@@ -1979,6 +1982,8 @@
     if (ex.mo) o.mo = ex.mo;
     if (ex.sh) o.sh = ex.sh;
     if (checkedList("slat2").length) o.sl2 = 1;
+    if (checkedList("fire").length) o.fm = true;
+    if (checkedList("vib").length) o.fv = true;
     return o;
   }
   function simParamsOf(spec){
@@ -1987,13 +1992,17 @@
     add("gr", MODEL_GR[spec.model] || "single");
     add("da", spec.door); add("hg", spec.hg); add("lf", spec.sp);
     add("lm", spec.light);
-    if (spec.win && spec.win !== "none"){ add("ws", spec.win); add("wc", "1"); add("wn", spec.wp); }
+    if (spec.win && spec.win !== "none"){ add("ws", spec.win); add("wc", "1"); add("wn", spec.wp); if (spec.wins && spec.wins.length > 1) add("wsm", spec.wins.slice(1).join(",")); }
     if (spec.pr === "in") add("pj", "in");
     else if (spec.pr === "in600") add("pj", "in600");
     add("bb", AB_LABEL[spec.ab] || spec.ab);
     add("sl", SL_LABEL[spec.sl] || spec.sl);
     add("fl", FL_LABEL[spec.fl] || spec.fl);
+    add("mo", spec.mo);
     if (spec.lt === "6500") add("lt", "6500");
+    if (spec.sl2) add("sl2", spec.sl2);
+    if (spec.fm) add("fm", "1");
+    if (spec.fv) add("fv", "1");
     add("sh", spec.sh);
     return p.join("&");
   }
@@ -2039,6 +2048,7 @@
   window.BEOQ_SIM_SPEC = simSpecNow;
   window.BEOQ_SIM_BITS = function(){ return simBitsOf(simSpecNow()); };
   window.BEOQ_SIM_URL = function(){ return simLinkOf(simSpecNow()); };
+  window.BEOQ_SIM_QUERY = function(){ return simParamsOf(simSpecNow()); };
 
   /* ---------- 접수 ---------- */
   function submitForm(e){
@@ -2445,6 +2455,14 @@
     return out;
   }
 
+  /* 에어컨 상담·라인 벽체 매설 — 기본 정가에 더하지 않고 '현장 조건별 별도 협의' 행으로 따로 표시 */
+  function consultOpts() {
+    var list = [];
+    if (checked("ac")) list.push("에어컨 상담");
+    if (checkedList("opt").indexOf("에어컨 라인 벽체 매설") >= 0) list.push("에어컨 라인 벽체 매설");
+    return list;
+  }
+
   function render() {
     /* #3671: 조명 규칙(COB/레일등)은 입력 방식과 무관하게 지금 최종 규격 값으로 매번 다시 판정 */
     if (typeof window.BEOQ_SYNC_LIGHT === "function") window.BEOQ_SYNC_LIGHT();
@@ -2526,6 +2544,11 @@
         (ship.add ? "+" + won(ship.add) : "포함") + "</b></li>");
     }
     rows.push('<li class="bp-sum"><span>합계 (부가세 포함)</span><b>' + won(total) + "</b></li>");
+    /* 별도 협의 항목은 합계 아래에 따로 — 합계에 포함된 것처럼 보이지 않게, 체크를 풀면 함께 사라진다 */
+    var consult = consultOpts();
+    if (consult.length) {
+      rows.push('<li class="bp-consult-line"><span>' + consult.join(" · ") + ' · 현장 조건별 별도 협의</span><b>별도 협의</b></li>');
+    }
     linesEl.innerHTML = rows.join("");
     if (footLinesEl) footLinesEl.innerHTML = linesEl.innerHTML;
 
@@ -3097,7 +3120,10 @@
     "casement": "캐스먼트창 (600×600)"
   };
   var ws = q.get("ws");
-  if (ws && WIN[ws]) setChk("win", WIN[ws]);
+  var wsm = q.get("wsm") || "";
+  /* 시창은 여러 개를 고를 수 있다 — 첫 창은 ws(3D 링크와 호환), 나머지는 wsm=a,b 로 이어서 싣는다 */
+  var wkeys = (ws ? [ws] : []).concat(wsm ? wsm.split(",") : []);
+  wkeys.forEach(function(k){ if (WIN[k]) setChk("win", WIN[k]); });
   var pj = q.get("pj");
   if (pj === "in600") setChk("opt", "천장 프로젝트창 600×600 (시스템에어컨 연동)");
   else if (pj === "in") setChk("opt", "천장 프로젝트창 1,200×600 (시스템에어컨 연동)");
@@ -3151,11 +3177,28 @@
     note.querySelector("a").style.cssText = "justify-self:start;margin-top:2px;font-size:11.5px;font-weight:800;color:#1F7A69;text-decoration:underline";
     form.insertBefore(note, form.firstChild);
 
+    /* 주소창의 sim 파라미터도 지금 선택으로 맞춰 둔다 — 새로고침·뒤로가기에서 옛 값이 되살아나지 않게 (#3825) */
+    var SIM_KEYS = ["sim","w","d","gr","da","hg","lf","lm","ws","wsm","wc","wn","pj","bb","sl","fl","lt","sh","mo","sl2","fm","fv","d2"];
+    var syncSimQuery = function(){
+      try {
+        if (!window.BEOQ_SIM_QUERY) return;
+        var qs = window.BEOQ_SIM_QUERY();
+        if (!qs) return;
+        var p = new URLSearchParams(location.search);
+        var keep = new URLSearchParams();
+        p.forEach(function(v, k){ if (SIM_KEYS.indexOf(k) < 0 && !keep.has(k)) keep.append(k, v); });
+        new URLSearchParams(qs).forEach(function(v, k){ keep.set(k, v); });
+        var next = location.pathname + "?" + keep.toString() + location.hash;
+        if (next !== location.pathname + location.search + location.hash) history.replaceState(history.state, "", next);
+      } catch (e) {}
+    };
+    window.BEOQ_SYNC_QUERY = syncSimQuery;
     var paintSimNote = function(){
       var bits = window.BEOQ_SIM_BITS ? window.BEOQ_SIM_BITS() : [];
       note.querySelector("span").textContent = bits.filter(Boolean).join(" · ");
       var a = note.querySelector("a");
       if (a && window.BEOQ_SIM_URL) a.href = window.BEOQ_SIM_URL();
+      syncSimQuery();
     };
     paintSimNote();
     form.addEventListener("change", paintSimNote);
