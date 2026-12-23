@@ -300,8 +300,27 @@
     .inst-row{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:6px}
     .inst-l{grid-column:1 / -1;margin-right:0}
     .inst-in{width:100% !important;max-width:100% !important;min-width:0 !important;display:block;text-align:center;overflow:hidden}
+    .inst-row .inst-days{grid-column:1 / -1}
     .inst-row .ics{grid-column:1 / -1;margin-left:0;width:100%;justify-content:center}
   }
+  /* 🗓️ 예상 작업일 (2026-12-23) — 뱃지 · 종료일 미리보기 · 문서 구분 칩 */
+  .wday-badge{display:inline-block;font-size:10.5px;font-weight:800;padding:2px 6px;border-radius:6px;background:#FEF3C7;color:#8A5A00;margin-left:4px;white-space:nowrap;line-height:1.3}
+  .wday-badge.cont{background:#E7F2EF;color:#0F766E}
+  .wday-prev{margin-top:6px;font-size:11.5px;font-weight:800;color:#8A5A00;background:#FFF9EC;border:1px dashed #EFD9A6;border-radius:9px;padding:6px 9px;line-height:1.45}
+  .wday-prev.one{color:var(--muted);background:#FAF9F6;border-color:var(--line)}
+  .wday-line{display:inline-block;font-size:11px;font-weight:800;color:#8A5A00;margin-top:2px}
+  .wday-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;font-size:11.5px;font-weight:800;color:var(--muted)}
+  .wday-row .sin{width:auto;min-width:78px;height:34px;padding:2px 6px}
+  .wday-row small{font-size:11px;font-weight:800;color:#8A5A00}
+  .qi-kindrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px;padding:8px 10px;border:1px solid var(--line);border-radius:11px;background:#FBFAF7}
+  .qi-kindrow .qi-kindlb{font-size:11.5px;font-weight:800;color:var(--muted);flex:0 0 auto}
+  .qi-kindrow .qi-chips{flex:1 1 auto;margin:0}
+  .qi-kindrow small{flex:1 1 100%;font-size:10.5px;font-weight:700;color:var(--muted);line-height:1.4}
+  .cal-pill i{font-style:normal;font-size:8.5px;opacity:.85;margin-left:2px}
+  /* 🗓️ 2일 이상 작업 — 날짜 칸이 좁아도 일차(1/2·2/2)는 먼저 보이게 */
+  .cal-pill.hasday{display:flex;align-items:center;gap:2px}
+  .cal-pill.hasday i{flex:0 0 auto;font-style:normal;font-size:8.5px;font-weight:900;opacity:1;margin:0;background:rgba(0,0,0,.1);border-radius:3px;padding:0 2px;line-height:1.25}
+  .cal-pill.hasday .cp-nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
   .abtn.done{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:800}
   .abtn.undo{background:#FFF9EC;border-color:#EFD9A6;color:#8A5A00;font-weight:800}
@@ -483,6 +502,7 @@
   .sstage[data-st="reserved"]{background:#F1EEFB;color:#5B3FB8}
   .sstage[data-st="done"]{background:var(--ink);color:#fff}
   .sinline{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1.05fr) minmax(0,.9fr);gap:6px;align-items:center;width:100%;max-width:100%;overflow:hidden}
+  .sinline.hasdays{grid-template-columns:minmax(0,1.3fr) minmax(0,.92fr) minmax(0,.72fr) minmax(0,.9fr)}
   .sinline .sin,.sstage-sel{width:100%;min-width:0;max-width:100%;height:38px;box-sizing:border-box;border:1px solid var(--line);background:#FAF9F6;border-radius:9px;padding:4px 6px;font-size:12.5px;font-weight:700;color:var(--ink2);-webkit-appearance:none;appearance:none;text-align:center;font-variant-numeric:tabular-nums}
   .sstage-sel{font-weight:800;color:var(--ink);background:#fff}
   .sacts{display:flex;gap:5px;flex:0 0 auto;flex-wrap:wrap;justify-content:flex-end}
@@ -1650,6 +1670,7 @@
     .sched-mode button{min-height:40px}
     .cal-nav button{min-height:40px;min-width:40px}
     .sinline{grid-template-columns:minmax(0,1.15fr) minmax(0,1.15fr) minmax(0,.9fr)}
+    .sinline.hasdays{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)}
     .sinline .sin,.sstage-sel{height:42px}
   }
 
@@ -2943,9 +2964,11 @@
       <label>연락처<input id="ext-phone" class="sedit-in" type="tel" inputmode="tel" autocomplete="off" placeholder="010-0000-0000"></label>
       <label>구분<select id="ext-kind" class="sedit-in"><option>신규</option><option>이전</option><option>판매·철거</option><option>기타</option></select></label>
       <label>작업 날짜 (해체일)<input id="ext-date" type="date" class="sedit-in"></label>
+      <label>예상 작업일<select id="ext-days" class="sedit-in"></select></label>
       <label>시작 시간<input id="ext-time" type="time" class="sedit-in" value="09:00"></label>
       <label>상태<select id="ext-status" class="sedit-in"><option value="pre">입금 전</option><option value="paid">입금 완료</option><option value="done">시공 완료</option></select></label>
     </div>
+    <div class="sedit-note wday-prev" id="ext-days-prev"></div>
     <div class="paste-box" id="ext-paste-box">
       <div class="pb-hd"><span>📋 문자·주소·부스 사진 한 번에 붙여넣기</span><small>자동 분리 · 주소·층수·엘베·부스(제조사·유형·규격·옵션)·날짜·연락처</small></div>
       <textarea id="ext-paste" class="paste-ta" rows="3" placeholder="고객이 보낸 문자·부스 사진을 통째로 붙여넣으세요 — 주소·층수·엘베·부스 정보(제조사·유형·규격·옵션)·날짜·연락처 자동 분리"></textarea>
@@ -3112,6 +3135,7 @@
     <div class="sedit-sub" id="sched-sub"></div>
     <div class="sedit-grid">
       <label>작업 날짜 (해체일)<input id="sd-date" type="date" class="sedit-in"></label>
+      <label>예상 작업일<select id="sd-days" class="sedit-in"></select></label>
       <label>해체 시작 시간<input id="sd-time" type="time" class="sedit-in"></label>
       <label>진행 단계<select id="sd-stage" class="sedit-in"></select></label>
       <label>고객명<input id="sd-name" class="sedit-in" autocomplete="off"></label>
@@ -3119,6 +3143,7 @@
       <label>부스 유형<input id="sd-type" class="sedit-in" autocomplete="off" placeholder="슈퍼싱글 / 슈퍼싱글 플러스 / 더블"></label>
       <label class="wide">제조사 · 구분<input id="sd-brand" class="sedit-in" autocomplete="off"></label>
     </div>
+    <div class="sedit-note wday-prev" id="sd-days-prev"></div>
     <div class="sedit-note">⏰ 일정 시간은 <b>해체 시작(작업 시작)</b> 시각입니다 · 메모 태그는 기존 ‘[설치일]’을 그대로 씁니다.</div>
     <div class="delay-box">
       <div class="delay-h"><b>⏩ 일정 연기 · 이동</b><span>누르면 날짜만 밀립니다 · 시간·금액·사양·메모는 그대로</span></div>
@@ -3819,6 +3844,57 @@
        (timeCleared)에는 비운 그대로 둔다. */
     if (hasOwn.call(p, "installTime") && !time && date && !p.noDate && !p.timeCleared && memoTime) time = memoTime;
     return { date: date, time: time };
+  }
+
+  /* ---------- 🗓️ 예상 작업일 (1~7일) — 2026-12-23 대표님 지시 ----------
+     “이전설치든 신규설치든 작업일이 하루밖에 안 돼 있는데 이틀 이상 할 경우도 있으니까,
+       예상 작업일을 선택하게 해야 한다.”
+     · 새 DB 컬럼 없이 기기 저장(pipe.workDays) + 메모 [작업일수]N 태그(다른 기기·케어 공유)로 보존.
+     · 1일(당일)이면 태그를 쓰지 않아 기존 데이터·표기와 100% 같다(하위 호환).
+     · 일정 연기(⏩)는 시작일만 옮기므로 종료일도 자동으로 따라간다. */
+  var WORK_DAY_OPTIONS = [1, 2, 3, 4, 5, 6, 7];
+  function workDaysNorm(v){
+    var n = Math.round(Number(String(v == null ? "" : v).replace(/[^0-9]/g, "")));
+    if (!n || n < 1) return 1;
+    return Math.min(7, n);
+  }
+  /* 이 기기 저장(pipe.workDays) 우선, 없으면 메모 [작업일수] 태그 — 비운 1일도 그대로 지킨다 */
+  function workDaysOf(q){
+    if (!q) return 1;
+    var p = pipeOf(q.id);
+    if (Object.prototype.hasOwnProperty.call(p, "workDays")) return workDaysNorm(p.workDays);
+    var tag = parseMemo(q.memo).workDays;
+    return tag ? workDaysNorm(tag) : 1;
+  }
+  /* 시작일 + 작업일수 → 마지막 작업일(포함). 1일이면 시작일 그대로 */
+  function workEndDate(start, days){
+    var d = validDay(start);
+    if (!d) return "";
+    var n = workDaysNorm(days);
+    return n <= 1 ? d : ymdAdd(d, n - 1);
+  }
+  /* “2026.12.26 ~ 2026.12.27 · 2일” — 카드·목록 공통 짧은 표기(1일이면 날짜만) */
+  function workRangeText(start, days){
+    var d = validDay(start);
+    if (!d) return "";
+    var n = workDaysNorm(days);
+    if (n <= 1) return fmtDay(d);
+    return fmtDay(d) + " ~ " + fmtDay(workEndDate(d, n)) + " · " + n + "일";
+  }
+  /* 예상 작업일 <select> 옵션 — short=true 면 “1일…7일”만(좁은 인라인 칸) */
+  function workDayOptionsHtml(sel, short){
+    var cur = workDaysNorm(sel);
+    return WORK_DAY_OPTIONS.map(function(n){
+      return '<option value="' + n + '"' + (cur === n ? ' selected' : '') + '>' + n + '일' + (!short && n === 1 ? ' (당일)' : '') + '</option>';
+    }).join("");
+  }
+  /* 모달·카드의 종료일 미리보기 문구 */
+  function workDaysPreviewText(dateStr, days){
+    var d = validDay(dateStr), n = workDaysNorm(days);
+    if (!d) return n <= 1 ? "당일 작업(1일) — 날짜를 넣으면 종료일이 여기에 표시됩니다" : n + "일 작업 — 작업 날짜를 넣으면 종료일이 여기에 표시됩니다";
+    if (n <= 1) return "당일 작업(1일) · " + fmtDay(d);
+    var end = workEndDate(d, n);
+    return "📅 " + fmtDay(d) + " ~ " + fmtDay(end) + " · " + n + "일 작업 (총 " + n + "일차)";
   }
 
   /* ---------- ⏩ 일정 연기(변경) — 계약 단계와 상관없이 한 번에 ----------
@@ -4918,6 +4994,7 @@
     var parking = "";                        /* [주차/하차] — 지하주차장 유무(2026-12-11) */
     var alarm = null;                        /* [출발알람] — 기상·출발 시각 JSON (2026-12-22) */
     var contact = "";                         /* [연락] — 마지막 연락 날짜 (관리자 전용 · 2026-12-23) */
+    var workDays = "";                         /* [작업일수]N — 예상 작업일 2~7일 (1일이면 태그 없음 · 2026-12-23) */
     lines.forEach(function(line){
       var t = line.trim();
       if (t.indexOf("[구분]") === 0) category = t.replace("[구분]", "").trim();
@@ -4956,12 +5033,13 @@
         try { alarm = JSON.parse(t.replace("[출발알람]", "").trim()) || null; } catch (e) { alarm = null; }
       }
       else if (t.indexOf("[연락]") === 0) contact = t.replace("[연락]", "").trim();
+      else if (t.indexOf("[작업일수]") === 0) workDays = t.replace("[작업일수]", "").trim();
       else rest.push(line);
     });
     return { listingUrl: listingUrl, aircon: aircon, pay: pay, stage: stage, install: install, money: money,
              dayCost: dayCost, expense: expense, fuelTag: fuelTag, promo: promo, category: category,
              prod: prod, site: site, door: door, settle: settle,
-             care: care, est: est, delay: delay, agree: agree, parking: parking, offer: offerTag, alarm: alarm, labor: laborTag, contact: contact,
+             care: care, est: est, delay: delay, agree: agree, parking: parking, offer: offerTag, alarm: alarm, labor: laborTag, contact: contact, workDays: workDays,
              sim: sim, simUrl: simUrl, bpUrl: bpUrl, note: rest.join("\n").trim() };
   }
   /* 주차·하차 → { key, label, ground }. 지상 하차(지하 없음)면 ground = true → 우천 경고 대상 */
@@ -5271,7 +5349,7 @@
         || t.indexOf("[일당]") === 0 || t.indexOf("[경비]") === 0 || t.indexOf("[유류]") === 0 || t.indexOf("[홍보]") === 0
         || t.indexOf("[승인]") === 0 || t.indexOf("[결제링크]") === 0
         || t.indexOf("[제작]") === 0 || t.indexOf("[현장]") === 0 || t.indexOf("[문]") === 0 || t.indexOf("[정산]") === 0
-        || t.indexOf("[제시]") === 0 || t.indexOf("[출발알람]") === 0 || t.indexOf("[인건비]") === 0 || t.indexOf("[연락]") === 0);
+        || t.indexOf("[제시]") === 0 || t.indexOf("[출발알람]") === 0 || t.indexOf("[인건비]") === 0 || t.indexOf("[연락]") === 0 || t.indexOf("[작업일수]") === 0);
     }).join("\n").trim();
     var lines = [];
     if (base) lines.push(base);
@@ -5291,6 +5369,9 @@
     if (doorText(doorOf(q))) lines.push("[문] " + doorText(doorOf(q)));
     if (settleTagText(settleOf(q))) lines.push("[정산] " + settleTagText(settleOf(q)));
     if (inst && inst.date) lines.push("[설치일]" + inst.date + (inst.time ? " " + inst.time : ""));
+    /* 🗓️ 예상 작업일 — 2일 이상일 때만 [작업일수]N 태그(1일은 태그 없음 = 기존과 동일) */
+    var wdN = workDaysOf(q);
+    if (wdN >= 2) lines.push("[작업일수]" + wdN);
     /* 마지막 일정 변경 한 줄 — 기기 기록(pipe.delayLog) 우선, 없으면 그대로 남지 않고 다음 저장에서 빠진다 */
     var dlRec = delayOf(q);
     if (dlRec && dlRec.from !== dlRec.to) lines.push("[일정변경] " + delayTagText(dlRec));
@@ -5729,7 +5810,7 @@
     var a = cur.appr || (apprOf(q) ? apprOf(q) : null);
     var d = customerData(q), m = moneyOf(q), inst = installOf(q);
     var name = d.name || "고객";
-    var instTxt = inst.date ? fmtDay(inst.date) + (inst.time ? " " + inst.time : "") : "일정 협의 중";
+    var instTxt = inst.date ? fmtDay(inst.date) + (workDaysOf(q) >= 2 ? " ~ " + fmtDay(workEndDate(inst.date, workDaysOf(q))) + " (" + workDaysOf(q) + "일)" : "") + (inst.time ? " " + inst.time : "") : "일정 협의 중";
     var spec = [d.grade || boothLabel(q.booth_type), sizeLine(q)].filter(Boolean).join(" / ");
     var out = [];
     /* 2026-12-23 줄 정렬: 모바일 말풍선 16~18자 기준 — 고정 문구는 문구 단위로 줄을 나눠
@@ -6440,6 +6521,8 @@ function customerData(q, o){
     to: (isNewB || cat === "판매·철거") ? (isNewB ? (toP.text || "") : "") : (toP.text || ""),
     date: inst.date || "",
     time: inst.time || "",
+    days: workDaysOf(q),
+    endDate: workEndDate(inst.date || "", workDaysOf(q)),
     desired: q.desired_date || "",
     flexible: !!q.date_flexible,
     total: m.total, supply: m.supply, vat: m.vat, deposit: m.deposit, balance: m.balance,
@@ -6594,7 +6677,13 @@ function bookingConfirmMessage(d){
   out.push("· 작업 정보");
   var whenNote = "";
   if (korDate(d.date)){
-    out.push(korDate(d.date) + (d.time ? " " + d.time : "") + " 시작");
+    /* 🗓️ 예상 작업일 2일 이상이면 시작일~종료일 + ‘N일 작업’ 한 줄 — 기존 줄 정렬(16~18자)을 지킨다 */
+    if (Number(d.days) >= 2 && korDate(d.endDate)){
+      out.push(korDate(d.date) + " ~ " + korDate(d.endDate).replace(/^\d{4}\.\s*/, ""));
+      out.push(Number(d.days) + "일 작업" + (d.time ? " · " + d.time + " 시작" : ""));
+    } else {
+      out.push(korDate(d.date) + (d.time ? " " + d.time : "") + " 시작");
+    }
   } else if (korDate(d.desired)){
     out.push(korDate(d.desired) + " 희망일");
     whenNote = "날짜는 협의 후 확정합니다";
@@ -7112,7 +7201,9 @@ function openContractModal(q){
           dateOnly = instDate;   /* 날짜만 있고 희망일도 없음 → 달력에 올리지 않는다 */
         }
       }
+      var wd = workDaysOf(q);
       return { q: q, stage: stage, date: date, time: time,
+               days: wd, endDate: workEndDate(date || dateOnly || "", wd),
                dateOnly: dateOnly, tentative: tentative, isNew: isNewBoothQuote(q) };
     }).filter(function(i){
       if (isSchedStage(i.stage)) return true;
@@ -7398,6 +7489,9 @@ function openContractModal(q){
     document.getElementById("sched-sub").textContent = "#" + String(id).slice(0, 8).toUpperCase()
       + " · 접수 " + (fmtDate(raw.created_at) || "-") + (isNewBoothQuote(q) ? " · 신규설치" : " · 이전설치");
     document.getElementById("sd-date").value = inst.date || "";
+    var sdDaysEl = document.getElementById("sd-days");
+    if (sdDaysEl){ sdDaysEl.innerHTML = workDayOptionsHtml(workDaysOf(q), false); sdDaysEl.value = String(workDaysOf(q)); }
+    sdDaysPaint();
     document.getElementById("sd-time").value = inst.time || "";
     document.getElementById("sd-stage").innerHTML = STAGES.map(function(s){
       return '<option value="' + s.v + '">' + s.label + '</option>';
@@ -7473,6 +7567,15 @@ function openContractModal(q){
     schedMoneyPaint();
     document.getElementById("sched-modal").hidden = false;
   }
+  /* 🗓️ 일정 수정 창 — 예상 작업일 선택에 맞춰 종료일 미리보기 */
+  function sdDaysPaint(){
+    var el = document.getElementById("sd-days-prev");
+    if (!el) return;
+    var days = workDaysNorm((document.getElementById("sd-days") || {}).value);
+    var dv = (document.getElementById("sd-date") || {}).value || "";
+    el.textContent = workDaysPreviewText(dv, days);
+    el.classList.toggle("one", days <= 1);
+  }
   /* ⏰ 출발 알람 — 입력칸 → 요약(약 80분 · 30.9km · 09:50 도착) + 집→해체지 길찾기 링크 */
   function schedAlarmPaint(){
     var raw = quoteById(SEDIT_ID);
@@ -7494,9 +7597,11 @@ function openContractModal(q){
     var orig = raw ? installOf(effectiveQuote(raw)) : { date: "", time: "" };
     var dv = document.getElementById("sd-date").value || "";
     var tv = document.getElementById("sd-time").value || "";
+    var dd = workDaysNorm((document.getElementById("sd-days") || {}).value);
     var origDate = validDay(orig.date) || "";
     var origTime = String(orig.time || "").trim();
-    var fromTxt = origDate ? korDate(origDate) + (origTime ? " " + origTime : " (시간 미정)") : "일정 미정";
+    var origDays = raw ? workDaysOf(effectiveQuote(raw)) : 1;
+    var fromTxt = origDate ? korDate(origDate) + (origTime ? " " + origTime : " (시간 미정)") + (origDays >= 2 ? " · " + origDays + "일" : "") : "일정 미정";
     /* ⏩ 원래 일정이 비어 있으면 ‘미정→미정’으로 보이지 않게 따로 안내 */
     if (!origDate && !dv){
       el.innerHTML = '지금은 <b>일정 미정</b>입니다 — 위 칩(+1일 · +1주)이나 날짜 칸으로 날짜를 넣으면 변경 전후가 여기에 표시됩니다'
@@ -7508,11 +7613,12 @@ function openContractModal(q){
         + '<span class="sub">저장하면 달력·목록에서 빠지고 ‘일정 미정’으로 남습니다 — 이전설치 탭에서 다시 날짜를 정합니다 · 금액·사양·메모는 그대로</span>';
       return;
     }
-    var toTxt = korDate(dv) + (tv ? " " + tv : " (시간 미정)");
+    var toTxt = korDate(dv) + (tv ? " " + tv : " (시간 미정)") + (dd >= 2 ? " · " + dd + "일(" + korDate(workEndDate(dv, dd)) + "까지)" : "");
     var gap = delayDaysBetween(origDate, dv);
-    var same = origDate === dv && origTime === tv;
+    var same = origDate === dv && origTime === tv && origDays === dd;
     var tail = "";
     if (!same && gap) tail = gap > 0 ? " · " + gap + "일 연기" : " · " + Math.abs(gap) + "일 앞당김";
+    else if (!same && origDate === dv && origTime === tv) tail = " · 작업일 " + origDays + "일 → " + dd + "일";
     else if (!same && origDate === dv) tail = " · 시간 " + (origTime || "미정") + " → " + (tv || "미정");
     el.innerHTML = (same
         ? '현재 일정 <b>' + esc(toTxt) + '</b> 그대로입니다 — 위 칩을 누르면 변경 전후가 여기에 표시됩니다'
@@ -7551,6 +7657,8 @@ function openContractModal(q){
     var patch = {
       installDate: dateV,
       installTime: timeV,
+      /* 🗓️ 예상 작업일(1~7일) — pipe.workDays + 메모 [작업일수]N 태그 */
+      workDays: workDaysNorm((document.getElementById("sd-days") || {}).value),
       /* ‘일정 미정’을 누르거나 이미 비워 둔 건은 고객 희망일이 있어도 달력·예정에서 빼고 미정 칸에 둔다 */
       noDate: dateV ? false : (SEDIT_CLEARED || !!pipeOf(id).noDate),
       stage: nextStage,
@@ -7559,7 +7667,10 @@ function openContractModal(q){
       supply: (m.base === "supply" && m.supply !== "") ? Math.round(Number(m.supply)) : "",
       total: (m.base === "total" && m.total !== "") ? Math.round(Number(m.total)) : "",
       amtBase: m.base,
-      deposit: m.depositManual === "" ? "" : m.depositManual,
+      /* 🐛 2026-12-23 — schedMoneyCalc()(moneyCalcCore)는 depositManual 이 아니라 deposit 을 돌려준다.
+         예전에는 deposit: undefined 가 되어 JSON 저장에서 빠졌고 → 일정 창에서 한 번 저장하면
+         계약금이 통째로 사라졌다(대표님 “이전설치 계약서에 계약금 어디갔어”의 원인). */
+      deposit: m.deposit === "" ? "" : Math.round(Number(m.deposit)),
       dayCost: dayV === "" ? "" : Math.round(Number(dayV)),
       /* 👷 인력 · 일당 — 이 기기 저장(pipe.labor) + 메모 [인건비] 태그(합계는 [일당]에도 함께 남김) */
       labor: dayCrews,
@@ -7759,6 +7870,7 @@ function openContractModal(q){
       kind: kind,
       date: validDay(m.date) || validDay(q.desired_date) || "",
       time: String(m.time || "").trim(),
+      workDays: workDaysNorm(m.workDays || 1),
       total: Math.round(Number(m.total) || 0),
       supply: Math.round(Number(m.supply) || 0),
       amtBase: (m.amtBase === "supply" || m.amtBase === "total") ? m.amtBase : "",
@@ -7788,6 +7900,7 @@ function openContractModal(q){
     var m = {
       v: 3, kind: String(e.kind || "기타"),
       date: validDay(e.date) || "", time: String(e.time || ""),
+      workDays: workDaysNorm(e.workDays || 1),
       total: Math.round(Number(e.total) || 0), supply: Math.round(Number(e.supply) || 0), amtBase: amtBase,
       deposit: Math.round(Number(e.deposit) || 0), pay: extPayOf(e),
       paid: !!e.paid,
@@ -7799,6 +7912,9 @@ function openContractModal(q){
     };
     if (e.expense !== "" && e.expense != null && !isNaN(Number(e.expense)) && Number(e.expense) > 0) m.expense = Math.round(Number(e.expense));
     if (e.fuel && typeof e.fuel === "object") m.fuel = e.fuel;
+    /* 🗓️ 예상 작업일 — 2일 이상일 때만 마커에 담는다(1일은 기존과 같은 모양) */
+    var wd = workDaysNorm(e.workDays);
+    if (wd >= 2) m.workDays = wd;
     /* ⏰ 출발 알람(기상·출발 시각·소요/거리) — 같은 JSON 마커 안에 담아 다른 폰도 그대로 본다 */
     var al = alarmNorm(e.alarm);
     if (al) m.alarm = al;
@@ -8015,11 +8131,13 @@ function openContractModal(q){
   function extSchedItems(){
     return extSchedAll().map(function(e){
       var kind = String(e.kind || "기타");
+      var wd = workDaysNorm(e.workDays);
       return {
         ext: true, id: String(e.id || ""), e: e,
         q: { id: String(e.id || ""), customer_name: String(e.name || ""), customer_phone: String(e.phone || "") },
         stage: e.done ? "done" : "reserved",
         date: validDay(e.date), time: String(e.time || "").trim(),
+        days: wd, endDate: workEndDate(e.date, wd),
         dateOnly: "", tentative: false, isNew: kind === "신규"
       };
     });
@@ -8035,6 +8153,8 @@ function openContractModal(q){
       isNew: isNew,
       cat: isSale ? "판매·철거" : (isNew ? "신규" : "이전설치"),
       date: validDay(e && e.date), time: String((e && e.time) || ""),
+      days: workDaysNorm(e && e.workDays),
+      endDate: workEndDate(e && e.date, e && e.workDays),
       desired: "",
       from: sides.from ? String(e.from || "") : "",
       to: sides.to ? String(e.to || "") : "",
@@ -8109,6 +8229,7 @@ function openContractModal(q){
     return {
       id: EXT_EDIT_ID, name: g("ext-name"), phone: g("ext-phone"), kind: kind,
       date: g("ext-date"), time: g("ext-time"),
+      workDays: workDaysNorm(g("ext-days")),
       supply: mm.supply === "" ? 0 : Number(mm.supply),
       total: mm.total === "" ? 0 : Number(mm.total),
       amtBase: mm.base,
@@ -8208,6 +8329,9 @@ function openContractModal(q){
     EXT_ALARM_NOTE = "";
     var kind = document.getElementById("ext-kind"); if (kind) kind.value = "신규";
     var time = document.getElementById("ext-time"); if (time) time.value = "09:00";
+    var daysEl = document.getElementById("ext-days");
+    if (daysEl){ daysEl.innerHTML = workDayOptionsHtml(1, false); daysEl.value = "1"; }
+    extDaysPaint();
     var stSel = document.getElementById("ext-status"); if (stSel) stSel.value = "pre";
     EXT_BASE = "supply";
     EXT_ELV = { from: "", to: "" };
@@ -8216,6 +8340,15 @@ function openContractModal(q){
     extElvSet();
     crewSet("ext", []);
     extMoneyPaint();
+  }
+  /* 🗓️ 외부 일정 창 — 예상 작업일 선택에 맞춰 종료일 미리보기 */
+  function extDaysPaint(){
+    var el = document.getElementById("ext-days-prev");
+    if (!el) return;
+    var days = workDaysNorm((document.getElementById("ext-days") || {}).value);
+    var dv = (document.getElementById("ext-date") || {}).value || "";
+    el.textContent = workDaysPreviewText(dv, days);
+    el.classList.toggle("one", days <= 1);
   }
   function extModalShow(title, saveText){
     var t = document.getElementById("ext-title"); if (t) t.textContent = title;
@@ -8229,6 +8362,7 @@ function openContractModal(q){
     extElvSet();
     extMoneyPaint();
     extAlarmPaint();
+    extDaysPaint();
   }
   /* 모달의 출발 알람 요약·길찾기 링크 — 지금 입력된 주소 기준(집 → 해체지/설치지) */
   function extAlarmPaint(){
@@ -8241,6 +8375,7 @@ function openContractModal(q){
     var extPasteA = document.getElementById("ext-paste"); if (extPasteA) extPasteA.value = "";
     var dateEl = document.getElementById("ext-date");
     if (dateEl) dateEl.value = d.toISOString().slice(0, 10);
+    extDaysPaint();
     extModalShow("📌 외부 계약 일정 추가", "서버에 저장");
   }
   function extOpenEdit(id){
@@ -8254,6 +8389,9 @@ function openContractModal(q){
     var kind = document.getElementById("ext-kind"); if (kind) kind.value = String(e.kind || "기타");
     put("ext-date", validDay(e.date) || String(e.date || ""));
     put("ext-time", e.time || "");
+    var extDaysEl = document.getElementById("ext-days");
+    if (extDaysEl){ extDaysEl.innerHTML = workDayOptionsHtml(workDaysNorm(e.workDays), false); extDaysEl.value = String(workDaysNorm(e.workDays)); }
+    extDaysPaint();
     /* 금액 — 마지막으로 고친 기준(amtBase)이 있으면 그 칸만 채우고 나머지는 paint 가 맞춘다 */
     EXT_BASE = (e.amtBase === "supply") ? "supply" : "total";
     if (EXT_BASE === "supply"){
@@ -8355,6 +8493,9 @@ function openContractModal(q){
     var stKey = done ? "done" : (paid ? "paid" : "reserved");
     var stTxt = done ? "시공 완료" : (paid ? "입금 완료" : "입금 전");
     var id = esc(String(e.id || ""));
+    var wd = workDaysNorm(e.workDays);
+    var wEnd = workEndDate(i.date, wd);
+    var dayIdx = (typeof i.dayIdx === "number") ? i.dayIdx : 0;
     return '<div class="srow ext' + (done ? " is-done" : "") + '">'
       + '  <div class="srow-top">'
       + '    <div class="srow-left">'
@@ -8364,8 +8505,9 @@ function openContractModal(q){
       + '        <span class="sstage" data-st="' + stKey + '">' + stTxt + '</span>'
       + '        <b>' + esc(e.name || "이름 없음") + '</b>'
       + '        <em>' + esc(String(e.kind || "기타")) + '</em>'
+      + (wd >= 2 ? '<span class="wday-badge' + (dayIdx > 0 ? ' cont' : '') + '">' + (dayIdx > 0 ? (dayIdx + 1) + '/' + wd + '일차' : wd + '일 작업') + '</span>' : '')
       + '      </div>'
-      + '      <div class="saddr">' + (i.date ? esc(fmtDay(i.date)) : "날짜 미정") + '</div>'
+      + '      <div class="saddr">' + (i.date ? esc(fmtDay(i.date) + (wd >= 2 ? " ~ " + fmtDay(wEnd) : "")) : "날짜 미정") + (wd >= 2 ? ' <span style="color:#8A5A00">· ' + wd + '일 작업</span>' : '') + '</div>'
       + addrLines.map(function(l){ return '      <div class="saddr ext-side">' + esc(l) + '</div>'; }).join("")
       + (ladder.length ? ladder.map(function(l){ return '      <div class="saddr">🪜 ' + esc(l) + '</div>'; }).join("") : '')
       + (e.memo ? '      <div class="saddr">' + esc(e.memo) + '</div>' : '')
@@ -8383,6 +8525,9 @@ function openContractModal(q){
       + '<button type="button" class="sabtn del" data-ext-del="' + id + '" aria-label="삭제">🗑️</button>'
       + '    </div>'
       + '  </div>'
+      + '<div class="wday-row"><span>🗓️ 예상 작업일</span>'
+      + '  <select class="sin" data-extrd-id="' + id + '" aria-label="예상 작업일">' + workDayOptionsHtml(wd, true) + '</select>'
+      + (wd >= 2 ? '<small>' + esc(fmtDay(wEnd)) + '까지</small>' : '') + '</div>'
       + payLineHtml(x)
       + '</div>';
   }
@@ -8439,6 +8584,7 @@ function openContractModal(q){
       if (!t) return;
       if (t.id === "ext-fel"){ EXT_ELV.from = t.value || ""; extFuelPaint(); return; }
       if (t.id === "ext-tel"){ EXT_ELV.to = t.value || ""; extFuelPaint(); return; }
+      if (t.id === "ext-days" || t.id === "ext-date"){ extDaysPaint(); return; }
       if (t.id === "ext-supply-in" || t.id === "ext-total-in" || t.id === "ext-deposit" || t.id === "ext-expense"){
         var v = amountOf(t.value);
         t.value = v === "" ? "" : String(v);
@@ -8450,6 +8596,23 @@ function openContractModal(q){
     extBindModalOnce();
     var add = document.getElementById("ext-add");
     if (add) add.addEventListener("click", extOpenAdd);
+    /* 🗓️ 외부 일정 카드의 예상 작업일 바로 바꾸기 — 외부 일정 창과 같은 서버 저장 경로 */
+    Array.prototype.forEach.call(app.querySelectorAll("[data-extrd-id]"), function(sel){
+      sel.addEventListener("change", function(){
+        var id = sel.getAttribute("data-extrd-id");
+        var e = extById(id);
+        if (!e){ toast("외부 일정을 찾지 못했습니다"); return; }
+        var e2 = Object.assign({}, e, { workDays: workDaysNorm(sel.value) });
+        sel.disabled = true;
+        extServerSave(e2, e2.id).then(function(){
+          toast("예상 작업일을 " + e2.workDays + "일로 저장했습니다");
+          loadAll();
+        }).catch(function(err){
+          sel.disabled = false;
+          alert((err && err.message) || "예상 작업일을 저장하지 못했습니다");
+        });
+      });
+    });
     Array.prototype.forEach.call(app.querySelectorAll("[data-ext-edit]"), function(b){
       b.addEventListener("click", function(){ extOpenEdit(b.getAttribute("data-ext-edit")); });
     });
@@ -8518,7 +8681,11 @@ function openContractModal(q){
     var undated = items.filter(function(i){ return !i.date; })
       .sort(function(a, b){ return (a.dateOnly || "9999-99-99").localeCompare(b.dateOnly || "9999-99-99"); });
     var today = todayStr();
-    var todayN = dated.filter(function(i){ return i.date === today && i.stage !== "done"; }).length;
+    var todayN = dated.filter(function(i){
+      if (i.stage === "done" || !i.date) return false;
+      var e = workEndDate(i.date, i.days || 1) || i.date;
+      return i.date <= today && today <= e;
+    }).length;
     var openN = dated.filter(function(i){ return i.stage !== "done"; }).length;
 
     /* 2026-12-22 · 대표님 지시 — 4줄 안내 박스가 모바일 첫 화면(12월 매출·달력)을 가리지 않도록 일정 탭 맨 아래 접힘으로 내린다(기본 접힘 · 탭하면 펼침) */
@@ -8580,6 +8747,9 @@ function openContractModal(q){
       var addr = rowSale ? ((q.from_region || "철거지 미기재") + " · 철거") : (q.to_region || "설치지 미기재");
       var rowWxDate = String(i.date || "").slice(0, 10);
       var dl = delayOf(q);
+      var rowWd = workDaysNorm(i.days != null ? i.days : workDaysOf(q));
+      var rowWEnd = workEndDate(i.date, rowWd);
+      var rowDayIdx = (typeof i.dayIdx === "number") ? i.dayIdx : 0;
       return '<div class="srow' + (i.stage === "done" ? " is-done" : "") + '">'
         + '  <div class="srow-top">'
         + '    <div class="srow-left">'
@@ -8589,10 +8759,12 @@ function openContractModal(q){
         + (rowCat ? '        <span class="cat-tag sm" data-cat="' + esc(rowCat) + '">' + esc(rowCat) + '</span>' : '')
         + '        <span class="sstage" data-st="' + i.stage + '">' + stageLabel(i.stage) + '</span>'
         + '        <b>' + esc(q.customer_name || "성함 미기재") + '</b>' + (i.tentative ? '<em>희망일</em>' : '')
+        + (rowWd >= 2 ? '<span class="wday-badge' + (rowDayIdx > 0 ? ' cont' : '') + '">' + (rowDayIdx > 0 ? (rowDayIdx + 1) + '/' + rowWd + '일차' : rowWd + '일 작업') + '</span>' : '')
         + (promoOf(q) ? '<span class="promo-tag">📣</span>' : '')
         + (rowPark.label ? '<span class="abadge ' + (rowPark.ground ? "warn" : "info") + '" style="padding:2px 7px;font-size:11px">🅿️ ' + esc(rowPark.ground ? "지상 하차" : (rowPark.key === "under" ? "지하주차" : rowPark.label)) + '</span>' : '')
         + '      </div>'
         + '      <div class="saddr">' + esc(addr) + (q.to_floor ? ' · ' + esc(q.to_floor) : '') + '</div>'
+        + (rowWd >= 2 && i.date ? '      <div class="saddr wday-line">🗓️ ' + esc(workRangeText(i.date, rowWd)) + (rowDayIdx > 0 ? ' · ' + (rowDayIdx + 1) + '/' + rowWd + '일차 진행 중' : '') + '</div>' : '')
         + (rowWxDate && !rowSale
             ? '<div class="beo-wx" data-wx-region="' + esc(q.to_region || addr) + '" data-wx-date="' + esc(rowWxDate)
               + '" data-wx-park="' + (rowPark.ground ? "ground" : (rowPark.key === "under" ? "under" : "")) + '" hidden></div>'
@@ -8614,9 +8786,10 @@ function openContractModal(q){
         + '    </div>'
         + '  </div>'
         + schedPayLine(q)
-        + '  <div class="sinline">'
+        + '  <div class="sinline hasdays">'
         + '    <input type="date" class="sin" data-sch-id="' + esc(q.id) + '" data-sch-k="date" value="' + esc(i.date || i.dateOnly || "") + '" aria-label="작업 날짜 (해체일)">'
         + '    <input type="time" class="sin" data-sch-id="' + esc(q.id) + '" data-sch-k="time" value="' + esc(i.time) + '" aria-label="해체 시작 시간">'
+        + '    <select class="sin" data-sch-id="' + esc(q.id) + '" data-sch-k="days" aria-label="예상 작업일">' + workDayOptionsHtml(rowWd, true) + '</select>'
         + '    <select class="sstage-sel" data-sstage-id="' + esc(q.id) + '" aria-label="진행 단계">'
         + STAGES.map(function(s){ return '<option value="' + s.v + '"' + (i.stage === s.v ? ' selected' : '') + '>' + s.label + '</option>'; }).join("")
         + '    </select>'
@@ -8652,7 +8825,16 @@ function openContractModal(q){
       var lastDate = new Date(yy, mm, 0).getDate();
       var prevLast = new Date(yy, mm - 1, 0).getDate();
       var byDate = {};
-      dated.forEach(function(i){ (byDate[i.date] = byDate[i.date] || []).push(i); });
+      /* 🗓️ 2일 이상 작업은 시작일~종료일 모든 날짜 칸에 걸쳐 보인다 (dayIdx = 0·1·2… 일차) */
+      dated.forEach(function(i){
+        var n = workDaysNorm(i.days || 1);
+        if (n <= 1){ (byDate[i.date] = byDate[i.date] || []).push(i); return; }
+        for (var k = 0; k < n; k++){
+          var ds = ymdAdd(i.date, k);
+          if (!ds) break;
+          (byDate[ds] = byDate[ds] || []).push(Object.assign({}, i, { dayIdx: k }));
+        }
+      });
       /* 기본 선택일 — 오늘 일정이 있으면 오늘(2026-12-23 대표 지시), 없으면 이번 달 다음 예정일 → 지난 일정 → 오늘 */
       var monthDated = dated.filter(function(i){ return i.date.slice(0, 7) === ym; });
       var selDefault = byDate[today] && byDate[today].length ? today
@@ -8686,7 +8868,10 @@ function openContractModal(q){
         var cls = "cal-cell" + (dow === 0 ? " sun" : (dow === 6 ? " sat" : "")) + (dStr === today ? " is-today" : "") + (dStr === sel ? " is-sel" : "");
         html += '<button type="button" class="' + cls + '" data-cal-day="' + dStr + '"><span class="cal-num">' + dNum + '</span>'
           + listD.slice(0, 2).map(function(it){
-              return '<span class="cal-pill ' + (it.ext ? "ext" : (it.isNew ? "new" : "move")) + (it.stage === "done" ? " done" : "") + '">' + esc(it.q.customer_name || "고객") + '</span>';
+              var pn = workDaysNorm(it.days || 1);
+              var multi = pn >= 2 && typeof it.dayIdx === "number";
+              return '<span class="cal-pill ' + (it.ext ? "ext" : (it.isNew ? "new" : "move")) + (it.stage === "done" ? " done" : "") + (multi ? " hasday" : "") + '">'
+                + (multi ? '<i>' + (it.dayIdx + 1) + '/' + pn + '</i><span class="cp-nm">' + esc(it.q.customer_name || "고객") + '</span>' : esc(it.q.customer_name || "고객")) + '</span>';
             }).join("")
           + (listD.length > 2 ? '<span class="cal-pill" style="background:#eee;color:#555">+' + (listD.length - 2) + '</span>' : '')
           + '</button>';
@@ -8715,8 +8900,8 @@ function openContractModal(q){
           + '<span>' + g.items.length + '건' + (openCount ? ' · 남은 ' + openCount : ' · 마감') + '</span></div>'
           + g.items.map(rowHtml).join("");
       };
-      var upcoming = dated.filter(function(i){ return i.date >= today; });
-      var past = dated.filter(function(i){ return i.date < today; });
+      var upcoming = dated.filter(function(i){ return (workEndDate(i.date, i.days || 1) || i.date) >= today; });
+      var past = dated.filter(function(i){ return (workEndDate(i.date, i.days || 1) || i.date) < today; });
       var upGroups = groupOf(upcoming);
       var pastGroups = groupOf(past).sort(function(a, b){ return b.date.localeCompare(a.date); });
 
@@ -8796,11 +8981,14 @@ function openContractModal(q){
         var q = state.quotes.filter(function(x){ return String(x.id) === String(id); })[0];
         if (!q) return;
         var extra = k === "date" ? dateChangePatch(id, inp.value) : null;
-        setPipe(id, Object.assign(k === "date"
+        var patch = k === "date"
           ? { installDate: inp.value || "", noDate: !inp.value }
-          : { installTime: inp.value || "" }, extra || {}));
+          : (k === "days" ? { workDays: workDaysNorm(inp.value) } : { installTime: inp.value || "" });
+        setPipe(id, Object.assign(patch, extra || {}));
         pushMemoUpdate(q, stageOf(q));
-        toast(inp.value ? (k === "date" ? "작업 날짜(해체일) " + inp.value + " 저장" : "해체 시작 시간 " + inp.value + " 저장") : "일정을 비웠습니다");
+        toast(k === "days"
+          ? "예상 작업일을 " + workDaysNorm(inp.value) + "일로 저장했습니다"
+          : (inp.value ? (k === "date" ? "작업 날짜(해체일) " + inp.value + " 저장" : "해체 시작 시간 " + inp.value + " 저장") : "일정을 비웠습니다"));
         renderScheduleTab();
       });
     });
@@ -9149,12 +9337,17 @@ function openContractModal(q){
         }).join("") + '</div>'
       : '';
 
+    var instWdays = workDaysOf(q);
+    var instWend = workEndDate(inst.date, instWdays);
     var instHtml = '<div class="inst-row">'
       + '  <div class="inst-l"><b>작업(해체) 일시</b><small>해체 시작 시각 · 계약서 작업일자로 쓰입니다</small></div>'
       + '  <input type="date" class="inst-in" data-inst-id="' + esc(q.id) + '" data-inst-k="date" value="' + esc(inst.date) + '" aria-label="작업(해체) 날짜">'
       + '  <input type="time" class="inst-in" data-inst-id="' + esc(q.id) + '" data-inst-k="time" value="' + esc(inst.time) + '" aria-label="해체 시작 시간">'
+      + '  <select class="inst-in inst-days" data-inst-id="' + esc(q.id) + '" data-inst-k="days" aria-label="예상 작업일">' + workDayOptionsHtml(instWdays, false) + '</select>'
       + '  <button type="button" class="abtn ics" data-ics-id="' + esc(q.id) + '">📅 캘린더 추가(.ics)</button>'
-      + '</div>';
+      + '</div>'
+      + '<div class="saddr wday-line" data-inst-wr="' + esc(q.id) + '"' + (instWdays >= 2 && inst.date ? '' : ' hidden') + '>'
+      + (instWdays >= 2 && inst.date ? '🗓️ ' + esc(workRangeText(inst.date, instWdays)) + ' (종료일 ' + esc(fmtDay(instWend)) + ')' : '') + '</div>';
     /* ⏩ 원터치 연기 — 카드에서 바로 (일정 탭·수정 창과 같은 기록·같은 [설치일] 태그) */
     var cardDelay = delayOf(q);
     var instDelayHtml = (st === "done"
@@ -9245,7 +9438,7 @@ function openContractModal(q){
     var autoOpen = state.qQuick === "nodate" || (state.qStatus === "new" && !state.qQuick);
     var detailOpen = openCards[detailId] === true || (openCards[detailId] === undefined && autoOpen);
     var keyDate = inst.date
-      ? (fmtDay(validDay(inst.date) || inst.date) + (inst.time ? " " + inst.time : ""))
+      ? (fmtDay(validDay(inst.date) || inst.date) + (instWdays >= 2 ? " ~ " + fmtDay(instWend) + " · " + instWdays + "일" : "") + (inst.time ? " " + inst.time : ""))
       : (validDay(q.desired_date) && !pipeOf(q.id).noDate ? (fmtDay(validDay(q.desired_date)) + " (희망)") : "미정");
     var keyRoute = isNewTab
       ? (q.to_region || "미기재")
@@ -9253,7 +9446,7 @@ function openContractModal(q){
     var keyrowHtml = '<div class="qs-keyrow">'
       + '<div class="kf"><span>규격</span><b>' + esc(sizeLine(q) || "미기재") + '</b></div>'
       + '<div class="kf"><span>' + (isNewTab ? "설치 장소" : (saleNow ? "철거지" : "이동 경로")) + '</span><b>' + esc(keyRoute) + '</b></div>'
-      + '<div class="kf"><span>설치일</span><b' + (keyDate === "미정" ? ' class="dim"' : '') + '>' + esc(keyDate) + '</b></div>'
+      + '<div class="kf"><span>설치일</span><b data-inst-key="' + esc(q.id) + '"' + (keyDate === "미정" ? ' class="dim"' : '') + '>' + esc(keyDate) + '</b></div>'
       + '<div class="kf"><span>금액 (VAT 포함)</span><b class="amt">' + ((m.total === "" || m.total == null) ? "미정" : won(m.total)) + '</b></div>'
       + '</div>';
     var detailHd = '<summary>상세 · 금액 입력 · 주소 · 메모' + (photos.length ? ' · 사진 ' + photos.length + '장' : '') + '</summary>';
@@ -9289,7 +9482,7 @@ function openContractModal(q){
       + '  <div class="spec-item"><div class="sl">부스 유형</div><div class="sv">' + esc(isNewTab ? "신규 부스" : (boothLabel(q.booth_type) || "미상")) + '</div></div>'
       + '  <div class="spec-item"><div class="sl">' + (isNewTab ? "구분" : "제조사") + '</div><div class="sv">' + esc(isNewTab ? (String(q.brand || "").replace(/^\[신규부스\]\s*/, "") || "미기재") : (q.brand || "미기재")) + '</div></div>'
       + '  <div class="spec-item spec-wide"><div class="sl">크기</div><div class="sv">' + esc(sizeLine(q)) + '</div></div>'
-      + '  <div class="spec-item"><div class="sl">설치 예정</div><div class="sv" data-inst-sv="' + esc(q.id) + '">' + (inst.date ? esc(fmtDay(validDay(inst.date) || inst.date)) + (inst.time ? ' ' + esc(inst.time) : ' <small style="color:#8A6A1F">(시간 미정)</small>') : (validDay(q.desired_date) && !pipeOf(q.id).noDate ? esc(fmtDay(validDay(q.desired_date))) + ' <small style="color:var(--accent-d)">(희망)</small>' : '<span style="color:var(--muted);font-weight:700">미정</span>')) + '</div></div>'
+      + '  <div class="spec-item"><div class="sl">설치 예정</div><div class="sv" data-inst-sv="' + esc(q.id) + '">' + (inst.date ? esc(fmtDay(validDay(inst.date) || inst.date)) + (instWdays >= 2 ? ' ~ ' + esc(fmtDay(instWend)) + ' <small style="color:#8A5A00">(' + instWdays + '일 작업)</small>' : '') + (inst.time ? ' ' + esc(inst.time) : ' <small style="color:#8A6A1F">(시간 미정)</small>') : (validDay(q.desired_date) && !pipeOf(q.id).noDate ? esc(fmtDay(validDay(q.desired_date))) + ' <small style="color:var(--accent-d)">(희망)</small>' : '<span style="color:var(--muted);font-weight:700">미정</span>')) + '</div></div>'
       + '  <div class="spec-item"><div class="sl">동의</div><div class="sv">' + agreeText(pm.agree) + '</div></div>'
       + '</div>'
       + routeHtml
@@ -9700,24 +9893,47 @@ function openContractModal(q){
           return;
         }
         var patch = {};
-        patch[k === "date" ? "installDate" : "installTime"] = inp.value || "";
-        /* 시간 칸을 일부러 비우면 timeCleared 로 표시 — 메모 [설치일]의 옛 시간을 되살리지 않는다 */
-        if (k === "time") patch.timeCleared = !inp.value;
-        if (k === "date"){
-          patch.noDate = !inp.value;
-          var extraD = dateChangePatch(id, inp.value);
-          if (extraD) patch.delayLog = extraD.delayLog;
+        if (k === "days"){
+          patch.workDays = workDaysNorm(inp.value);
+        } else {
+          patch[k === "date" ? "installDate" : "installTime"] = inp.value || "";
+          /* 시간 칸을 일부러 비우면 timeCleared 로 표시 — 메모 [설치일]의 옛 시간을 되살리지 않는다 */
+          if (k === "time") patch.timeCleared = !inp.value;
+          if (k === "date"){
+            patch.noDate = !inp.value;
+            var extraD = dateChangePatch(id, inp.value);
+            if (extraD) patch.delayLog = extraD.delayLog;
+          }
         }
         setPipe(id, patch);
         pushMemoUpdate(q, stageOf(q));
         var inst = installOf(q);
+        var wdNow = workDaysOf(q);
+        var wEndNow = workEndDate(inst.date, wdNow);
         var sv = app.querySelector('[data-inst-sv="' + String(id).replace(/"/g, '\\"') + '"]');
         if (sv){
           sv.innerHTML = inst.date
-            ? esc(fmtDay(validDay(inst.date) || inst.date)) + (inst.time ? ' ' + esc(inst.time) : ' <small style="color:#8A6A1F">(시간 미정)</small>')
+            ? esc(fmtDay(validDay(inst.date) || inst.date)) + (wdNow >= 2 ? ' ~ ' + esc(fmtDay(wEndNow)) + ' <small style="color:#8A5A00">(' + wdNow + '일 작업)</small>' : '') + (inst.time ? ' ' + esc(inst.time) : ' <small style="color:#8A6A1F">(시간 미정)</small>')
             : (validDay(q.desired_date) && !pipeOf(id).noDate ? esc(fmtDay(validDay(q.desired_date))) + ' <small style="color:var(--accent-d)">(희망)</small>' : '<span style="color:var(--muted);font-weight:700">미정</span>');
         }
-        toast(inst.date ? "작업(해체) 일시 " + inst.date + (inst.time ? " " + inst.time : "") + " 저장" : "작업 일시를 비웠습니다");
+        var wr = app.querySelector('[data-inst-wr="' + String(id).replace(/"/g, '\\"') + '"]');
+        if (wr){
+          if (wdNow >= 2 && inst.date){ wr.hidden = false; wr.textContent = "🗓️ " + workRangeText(inst.date, wdNow) + " (종료일 " + fmtDay(wEndNow) + ")"; }
+          else { wr.hidden = true; wr.textContent = ""; }
+        }
+        /* 카드 한눈 요약의 ‘설치일’ 칸도 바로 맞춘다 */
+        var kd = app.querySelector('[data-inst-key="' + String(id).replace(/"/g, '\\"') + '"]');
+        if (kd){
+          if (inst.date){
+            kd.classList.remove("dim");
+            kd.textContent = fmtDay(validDay(inst.date) || inst.date) + (wdNow >= 2 ? " ~ " + fmtDay(wEndNow) + " · " + wdNow + "일" : "") + (inst.time ? " " + inst.time : "");
+          } else {
+            kd.textContent = "미정"; kd.classList.add("dim");
+          }
+        }
+        toast(k === "days"
+          ? (wdNow >= 2 ? "예상 작업일을 " + wdNow + "일로 저장했습니다" : "예상 작업일을 1일(당일)로 저장했습니다")
+          : (inst.date ? "작업(해체) 일시 " + inst.date + (inst.time ? " " + inst.time : "") + " 저장" : "작업 일시를 비웠습니다"));
         /* 빠른 필터(할 일·미정)가 켜져 있으면 바뀐 날짜로 목록을 다시 그린다 — 미정에서 빠지거나 할 일에 들어오도록 */
         if (state.qQuick) render();
       });
@@ -11405,6 +11621,7 @@ function openContractModal(q){
     SEDIT_CLEARED = true;
     document.getElementById("sd-date").value = "";
     document.getElementById("sd-time").value = "";
+    sdDaysPaint();
     var q = quoteById(SEDIT_ID);
     var hint = document.getElementById("sd-date-hint");
     if (hint) hint.textContent = "날짜·시간을 비웠습니다. 저장하면 달력·예정 일정에서 빠지고 ‘일정 미정’으로 남아 이전설치 탭에서 다시 날짜를 정할 수 있습니다 — 금액·결제수단·메모는 그대로입니다."
@@ -11425,16 +11642,21 @@ function openContractModal(q){
       if (!String(tEl.value || "").trim()) tEl.value = "09:00";
       SEDIT_CLEARED = false;
       sdDelayPaint();
+      sdDaysPaint();
       toast("날짜를 " + korDate(to) + "로 옮겼습니다 — 저장을 눌러야 달력에 반영됩니다");
     });
   });
   ["sd-date", "sd-time"].forEach(function(fid){
     var el = document.getElementById(fid);
     if (el){
-      el.addEventListener("change", sdDelayPaint);
-      el.addEventListener("input", sdDelayPaint);
+      el.addEventListener("change", function(){ sdDelayPaint(); sdDaysPaint(); });
+      el.addEventListener("input", function(){ sdDelayPaint(); sdDaysPaint(); });
     }
   });
+  (function(){
+    var el = document.getElementById("sd-days");
+    if (el) el.addEventListener("change", function(){ sdDaysPaint(); sdDelayPaint(); });
+  })();
   document.getElementById("sd-delay-reason").addEventListener("change", function(){
     delayReasonSave(this.value);
   });
@@ -11614,7 +11836,7 @@ function openContractModal(q){
   var PS_REGIONS = BEO_REGIONS.REGIONS;
   var PS = { grade: "value", size: "2000x2000", w: 2000, d: 2000, h: 2280,
              ship: "metro", shipOv: null, regionQ: "", day: 1, price: 0, disc: 0,
-             discLabel: "대표 특별 할인" };
+             workDays: null, discLabel: "대표 특별 할인" };
   var PS_REGION_MSG = "";
   PS_OPTS.forEach(function(o){ PS[o.k] = false; });
   function psLoad(){
@@ -11628,6 +11850,9 @@ function openContractModal(q){
       if (!PS_REGION_STEP_K[PS.ship]) PS.ship = "metro";
       /* 시공일은 정수(0·1·2·3)만 — 예전 1.5일 저장값은 1일로 되돌린다 */
       if ([0,1,2,3].indexOf(Number(PS.day)) < 0) PS.day = 1;
+      /* 🗓️ 예상 작업일 — null(자동) 또는 2~7일 수동 지정 */
+      if (PS.workDays === null || PS.workDays === undefined || PS.workDays === "") PS.workDays = null;
+      else { PS.workDays = workDaysNorm(PS.workDays); if (PS.workDays < 2) PS.workDays = null; }
       /* 특별 할인(원 · 부가세 포함) — 0 이상 정수. 실제 차감은 psPrice 가 정상가 한도로 막는다 */
       PS.disc = Math.max(0, Math.round(Number(PS.disc) || 0));
       if (!PS.discLabel) PS.discLabel = "대표 특별 할인";
@@ -11776,6 +12001,8 @@ function openContractModal(q){
   }
   /* 규격의 기본 시공일수 — 9.0㎡ 이하는 1일, 초과는 2일. 규격·등급을 고를 때 초기값으로만 쓴다 */
   function psAutoDay(dim){ return psBandOf(dim).days; }
+  /* 🗓️ 예상 작업일 — 수동 선택(PS.workDays)이 있으면 그 값, 없으면 규격 자동(9.0㎡ 초과 2일) */
+  function psWorkDays(){ return PS.workDays ? workDaysNorm(PS.workDays) : psAutoDay(psDims()); }
   function psBasePrice(g, dim){
     var aFloor = dim.w * dim.d / 1e6, aWall = 2 * (dim.w + dim.d) * dim.h / 1e6;
     var rF = aFloor / 4, rW = aWall / 18.24;
@@ -12125,6 +12352,7 @@ function openContractModal(q){
     d.qtype = "신규설치"; d.isNew = true;
     d.name = ""; d.phone = "";
     d.date = qiToday(); d.workDate = ""; d.place = "";
+    d.workDays = psWorkDays();
     d.headline = ["방음부스 신규 맞춤 제작·설치", g.t, psDocDimText()].join(" · ");
     d.spec = spec; d.fromSpec = ""; d.toSpec = spec;
     d.maker = "베오방음"; d.grade = g.t;
@@ -12196,6 +12424,13 @@ function openContractModal(q){
       return '<button type="button" class="ps-chip" data-ps-day="' + d + '" aria-pressed="' + (Number(PS.day) === d ? "true" : "false") + '">'
         + (d === 0 ? "직접 시공" : "동행 " + d + "일") + '</button>';
     }).join("");
+    /* 🗓️ 예상 작업일 — 기본은 규격 자동(9.0㎡ 초과 2일), 수동으로 1~7일 덮어쓰기 가능 */
+    var psWdAuto = psAutoDay(dim);
+    var psWdCur = psWorkDays();
+    var wdayChips = '<button type="button" class="ps-chip" data-ps-wday="auto" aria-pressed="' + (PS.workDays ? "false" : "true") + '">자동 ' + psWdAuto + '일</button>'
+      + WORK_DAY_OPTIONS.map(function(n){
+          return '<button type="button" class="ps-chip" data-ps-wday="' + n + '" aria-pressed="' + (PS.workDays === n ? "true" : "false") + '">' + n + '일</button>';
+        }).join("");
     var opts = psOptionList();
 
     app.innerHTML = ''
@@ -12205,7 +12440,8 @@ function openContractModal(q){
       + '    <div class="ps-h2">확정 3단 라인업 · 부가세 포함 기준 · 딱 누르면 바로 나옵니다 (관리자 전용 · 고객에게는 안내가만 보냅니다)</div>'
       + '    <div class="ps-tags"><span class="ps-tag on">' + g.t + '</span><span class="ps-tag">' + dim.w + '×' + dim.d + '</span>'
       + '      <span class="ps-tag">' + (opts.length ? "옵션 " + opts.length + "개" : "옵션 없음") + '</span>'
-      + '      <span class="ps-tag">' + (PS.day > 0 ? "시공 " + PS.day + "일" : "직접 시공") + '</span></div>'
+      + '      <span class="ps-tag">' + (PS.day > 0 ? "시공 " + PS.day + "일" : "직접 시공") + '</span>'
+      + '      <span class="ps-tag">작업 ' + psWdCur + '일</span></div>'
       + '  </div>'
 
       /* KPI */
@@ -12261,6 +12497,8 @@ function openContractModal(q){
       + '    <p class="ps-note" id="ps-region-msg">' + esc(psRegionMsgLine()) + '</p>'
       + '    <div class="ps-step" style="margin-top:12px"><span class="t">현장 시공</span><span class="s">고객가는 규격 고정 · 일수는 내부 인건비·마진에만</span></div>'
       + '    <div class="ps-chips">' + dayChips + '</div>'
+      + '    <div class="ps-step" style="margin-top:12px"><span class="t">예상 작업일</span><span class="s">견적서 작업일자에 반영 · 기본 자동(9.0㎡ 초과 2일)</span></div>'
+      + '    <div class="ps-chips">' + wdayChips + '</div>'
       + '</div>'
 
       /* 판매가 조정 + 내역 */
@@ -12389,6 +12627,13 @@ function openContractModal(q){
     }
     Array.prototype.forEach.call(app.querySelectorAll("[data-ps-day]"), function(b){
       b.addEventListener("click", function(){ PS.day = Number(b.getAttribute("data-ps-day")); psSave(); render(); });
+    });
+    Array.prototype.forEach.call(app.querySelectorAll("[data-ps-wday]"), function(b){
+      b.addEventListener("click", function(){
+        var v = b.getAttribute("data-ps-wday");
+        PS.workDays = (v === "auto") ? null : workDaysNorm(v);
+        psSave(); render();
+      });
     });
     var priceIn = document.getElementById("ps-price");
     if (priceIn){
@@ -12825,6 +13070,16 @@ function qiDateText(ds){
   var p = String(ds).split("-");
   return p[0] + ". " + Number(p[1]) + ". " + Number(p[2]) + "." + (weekdayOf(ds) ? " (" + weekdayOf(ds) + ")" : "");
 }
+/* 🗓️ 작업일자 표기 — 2일 이상이면 “2026. 12. 26. (토) ~ 2026. 12. 27. (일) (2일)” */
+function qiWorkDateText(d){
+  d = d || {};
+  var s = qiDateText(d.workDate);
+  if (!s) return "";
+  var n = workDaysNorm(d.workDays);
+  if (n <= 1) return s;
+  var e = workEndDate(d.workDate, n);
+  return e ? (s + " ~ " + qiDateText(e) + " (" + n + "일)") : s;
+}
 /* 진행 순수 텍스트 폭(자간 포함) */
 function qiW(c, t, f, ls){
   c.font = f;
@@ -12843,6 +13098,23 @@ function qiTxt(c, t, x, y, o){
   else if (o.a === "center") sx = x - w / 2;
   c.textAlign = "left";
   for (var i = 0; i < s.length; i++){ c.fillText(s[i], sx, y); sx += c.measureText(s[i]).width + ls; }
+}
+/* 최대 폭에 맞게 글자 크기를 줄여 그린다 — 작업일 2줄 표기 등 긴 값이 요약 밴드 칸을 넘지 않게 */
+function qiTxtFit(c, t, x, y, o, maxW){
+  o = o || {};
+  var s = String(t == null ? "" : t);
+  var f = o.f || qiF(600, 12);
+  var m = f.match(/^(\d+)\s+(\d+(?:\.\d+)?)px\s+(.*)$/);
+  if (m && maxW > 0){
+    var size = Number(m[2]);
+    var w = qiW(c, s, f, o.ls || 0);
+    while (w > maxW && size > 8.5){
+      size -= 0.5;
+      f = m[1] + " " + size + "px " + m[3];
+      w = qiW(c, s, f, o.ls || 0);
+    }
+  }
+  qiTxt(c, s, x, y, Object.assign({}, o, { f: f }));
 }
 /* 취소선 텍스트 — ‘정상가’가 할인으로 내려간 표시. a:"right"면 x를 오른쪽 끝으로 본다 */
 function qiStrike(c, t, x, y, o){
@@ -12986,7 +13258,10 @@ function qiDoc(d){
     dateText: qiDateText(d.date), docNo: d.docNo,
     headline: qiClean(d.headline).trim(), place: qiAddrFlat(d.place),
     fromPlace: qtype === "이전설치" ? qiAddrFlat(d.fromPlace) : "",
-    workDate: qiDateText(d.workDate),
+    workDate: qiWorkDateText(d),
+    workDateStart: qiDateText(d.workDate),
+    workDateEnd: qiDateText(workEndDate(d.workDate, d.workDays)),
+    workDays: workDaysNorm(d.workDays),
     ladder: qiLadderLines(d),
     ladRows: qiLadderRows(d), ladTitle: qiLadderTitle(d), ladNote: qiLadderNote(d),
     items: (d.items || []).map(function(it){
@@ -13099,8 +13374,17 @@ function qiDraw(c, W, H, doc, logo){
   }
   labels.forEach(function(lb, i){
     qiTxt(c, lb, colX[i], y + 28, { f: qiF(600, 9.4), c: QIC.goldSoft, ls: 2 });
-    var vf = i === 0 ? qiF(800, moneyOn ? 27 : 17) : (i === labels.length - 1 ? qiF(600, 12.5) : qiF(700, isContract ? 17 : 15));
-    qiTxt(c, vals[i], colX[i], y + 64, { f: vf, c: QIC.white });
+    var isWhen = (i === labels.length - 1);
+    if (isWhen && d.workDays >= 2 && d.workDateStart && d.workDateEnd){
+      /* 🗓️ 2일 이상 작업일 — 두 줄(기간 / N일)로 칸 안에 맞춰 그리고 자동 축소 */
+      var avail = RIGHT - colX[i] - 8;
+      var endShort = String(d.workDateEnd).replace(/^\d{4}\.\s*/, "");
+      qiTxtFit(c, d.workDateStart, colX[i], y + 56, { f: qiF(700, 12), c: QIC.white }, avail);
+      qiTxtFit(c, "~ " + endShort + " · " + d.workDays + "일", colX[i], y + 77, { f: qiF(600, 10.8), c: "rgba(255,255,255,.92)" }, avail);
+    } else {
+      var vf = i === 0 ? qiF(800, moneyOn ? 27 : 17) : (isWhen ? qiF(600, 12.5) : qiF(700, isContract ? 17 : 15));
+      qiTxt(c, vals[i], colX[i], y + 64, { f: vf, c: QIC.white });
+    }
     if (i === 0 && moneyOn){
       /* 할인 건은 정상가를 취소선으로 깔아 ‘정가 → 특별가’ 대비가 바로 보이게 한다 */
       if (t.disc > 0) qiStrike(c, "정상가 " + qiNum(t.totalBefore) + " 원", colX[i], y + 83, { f: qiF(500, 8.6), c: "rgba(255,255,255,.84)", dy: 3 });
@@ -13614,7 +13898,7 @@ function qdocPersist(d){
 function qiApplySaved(base, saved, withCustomer){
   var keys = ["kind", "pay", "qtype", "isNew", "items", "options", "notes", "headline", "vatIncluded",
    "deposit", "spec", "fromPlace", "fromSpec", "toSpec", "docNo", "docKey", "simUrl", "disc", "discLabel",
-   "maker", "grade", "wmm", "dmm", "hmm", "serverDocId", "schedId", "workTime",
+   "maker", "grade", "wmm", "dmm", "hmm", "serverDocId", "schedId", "workTime", "workDays",
    "ladderFrom", "ladderTo", "carryFrom", "carryTo", "carryFromAmt", "carryToAmt"];
   if (withCustomer) keys = keys.concat(["name", "phone", "date", "workDate", "place"]);
   keys.forEach(function(k){
@@ -13722,7 +14006,7 @@ function qiPayHint(p, kind){
 function qiBlank(){
   return {
     kind: "견적서", pay: "카드결제", qtype: "신규설치",
-    name: "", phone: "", date: qiToday(), workDate: "", workTime: "09:00",
+    name: "", phone: "", date: qiToday(), workDate: "", workTime: "09:00", workDays: 1,
     place: "", fromPlace: "", headline: qiTypeHeadline("신규설치", ""),
     spec: "", fromSpec: "", toSpec: "",
     maker: "", grade: "", wmm: "", dmm: "", hmm: "",
@@ -13982,7 +14266,7 @@ function qiFromQuote(q){
         pay: QI_PAYS.indexOf(pay) >= 0 ? pay : "세금계산서",
         qtype: "철거",
         name: custName, phone: custPhone,
-        date: qiToday(), workDate: workDate, workTime: workTime,
+        date: qiToday(), workDate: workDate, workTime: workTime, workDays: workDaysOf(q),
         place: place, fromPlace: "", headline: [work, spec].filter(Boolean).join(" · "),
         spec: spec,
         maker: spr.maker, grade: spr.grade, wmm: spr.wmm, dmm: spr.dmm, hmm: spr.hmm,
@@ -14000,7 +14284,7 @@ function qiFromQuote(q){
       pay: QI_PAYS.indexOf(pay) >= 0 ? pay : "세금계산서",
       qtype: "이전설치",
       name: custName, phone: custPhone,
-      date: qiToday(), workDate: workDate, workTime: workTime,
+      date: qiToday(), workDate: workDate, workTime: workTime, workDays: workDaysOf(q),
       place: place, fromPlace: fromAddr, headline: [work, spec].filter(Boolean).join(" · "),
       spec: spec,
       maker: spr.maker, grade: spr.grade, wmm: spr.wmm, dmm: spr.dmm, hmm: spr.hmm,
@@ -14037,7 +14321,7 @@ function qiFromQuote(q){
     pay: QI_PAYS.indexOf(pay) >= 0 ? pay : "세금계산서",
     qtype: "신규설치",
     name: custName, phone: custPhone,
-    date: qiToday(), workDate: workDate, workTime: workTime,
+    date: qiToday(), workDate: workDate, workTime: workTime, workDays: workDaysOf(q),
     place: place, headline: [work, spr.grade || grade, size].filter(function(s){ return s && s !== "크기 미기재"; }).join(" · "),
     spec: spec, fromPlace: "",
     maker: spr.maker, grade: spr.grade, wmm: spr.wmm, dmm: spr.dmm, hmm: spr.hmm,
@@ -14050,6 +14334,28 @@ function qiFromQuote(q){
   };
 }
 /* ---------- 편집 창 ---------- */
+function qiWorkDaysFieldHtml(d){
+  var cur = workDaysNorm(d && d.workDays);
+  return '<label class="qi-f"><span>예상 작업일</span><select class="qi-in" data-qi="workDays" aria-label="예상 작업일">'
+    + WORK_DAY_OPTIONS.map(function(n){ return '<option value="' + n + '"' + (cur === n ? ' selected' : '') + '>' + n + '일' + (n === 1 ? ' (당일)' : '') + '</option>'; }).join("")
+    + '</select></label>';
+}
+/* 🗓️ 문서 편집 창 종료일 미리보기 — 2일 이상일 때만 표시 */
+function qiWorkDaysPrevText(d){
+  var wd = workDaysNorm(d && d.workDays);
+  if (wd <= 1) return "";
+  var end = workEndDate(d && d.workDate, wd);
+  if (!end) return "";
+  return "📅 " + String(d.workDate) + " ~ " + end + " (" + wd + "일)";
+}
+function qiWdaysPaint(){
+  var el = document.getElementById("qi-wdays-prev");
+  if (!el) return;
+  var txt = qiWorkDaysPrevText(QI);
+  el.textContent = txt;
+  el.hidden = !txt;
+  el.classList.toggle("one", !txt);
+}
 function qiField(label, key, val, type, opt){
   var ph = (opt && opt.ph) ? ' placeholder="' + qiEsc(opt.ph) + '"' : "";
   if (opt && opt.area){
@@ -14269,6 +14575,15 @@ function qiMoneySecHtml(){
   var d = QI;
   var h = ['<div class="qi-sec" id="qi-money">'];
   h.push('<div class="qi-sec-hd"><h4>금액 · 부가세</h4><span>부가세 포함/별도 · 공급가액 · 합계</span></div>');
+  /* 🧾 문서 구분 — 2026-12-23 대표님 지시: 접힌 ‘문서 설정’ 안에 숨어 안 보이던 것을 금액 섹션 맨 위로 꺼냈다.
+     견적서↔계약서를 한 번 탭으로 즉시 전환하고, 계약서에서는 그 자리 아래에 계약금 입력칸이 펼쳐진다. */
+  h.push('<div class="qi-kindrow"><span class="qi-kindlb">문서 구분</span><div class="qi-chips">'
+    + ["견적서", "계약서"].map(function(k){
+        return '<button type="button" class="qi-chip' + (d.kind === k ? " on" : "") + '" data-qi-kind="' + k + '" aria-pressed="' + (d.kind === k ? "true" : "false") + '">' + k + '</button>';
+      }).join("") + '</div>'
+    + '<small>' + (String(d.kind || "") === "계약서"
+        ? "계약서 — 아래 금액 합계 밑에 <b>계약금 (원)</b> 입력칸과 <b>잔금 (자동)</b>이 열립니다."
+        : "견적서 — 계약금 입력칸은 없습니다. 계약서를 탭하면 계약금을 적을 수 있습니다.") + '</small></div>');
   h.push('<div class="qi-subhd">결제 · 증빙</div><div class="qi-chips">'
     + QI_PAYS.map(function(p){
         return '<button type="button" class="qi-chip' + (d.pay === p ? " on" : "") + '" data-qi-pay="' + qiEsc(p) + '">' + p + '</button>';
@@ -14305,10 +14620,6 @@ function qiDocSetSecHtml(){
     + QI_TYPES.map(function(t){
         return '<button type="button" class="qi-chip' + (d.qtype === t ? " on" : "") + '" data-qi-type="' + t + '">' + t + '</button>';
       }).join("") + '</div><p class="qi-hint">' + qiEsc(QI_TYPE_HINT[d.qtype] || QI_TYPE_HINT["신규설치"]) + '</p>');
-  h.push('<div class="qi-subhd">문서 구분</div><div class="qi-chips">'
-    + ["견적서", "계약서"].map(function(k){
-        return '<button type="button" class="qi-chip' + (d.kind === k ? " on" : "") + '" data-qi-kind="' + k + '">' + k + '</button>';
-      }).join("") + '</div>');
   h.push('<div class="qi-chips">'
     + '<button type="button" class="qi-chip" data-qi-guidecopy="1">📋 계약 안내 복사</button>'
     + (d.quoteId ? '<button type="button" class="qi-chip" data-qi-reload="1">↩︎ 접수값 불러오기</button>' : '')
@@ -14379,9 +14690,11 @@ function qiRenderBody(){
     + qiField("고객명", "name", d.name, "text", { ph: "성함" })
     + qiField("연락처", "phone", d.phone, "tel", { ph: "010-0000-0000" })
     + qiField("작업일", "workDate", d.workDate, "date")
+    + qiWorkDaysFieldHtml(d)
     + qiField("작업 시간", "workTime", d.workTime, "time")
     + qiField("작성일", "date", d.date, "date")
     + '</div>'
+    + '<div class="sedit-note wday-prev one" id="qi-wdays-prev"' + (qiWorkDaysPrevText(d) ? '' : ' hidden') + '>' + qiEsc(qiWorkDaysPrevText(d)) + '</div>'
     + '<details class="qi-tip qi-paste-tip" data-qifold="paste"' + (QI_FOLD.paste ? " open" : "") + '>'
     + '<summary>📋 문자·주소·부스 사진 붙여넣기 (자동 분류)</summary>'
     + qiRecentsHtml()
@@ -14529,6 +14842,10 @@ function qiGuideText(d){
   var out = ["[베오방음] 방음부스 " + (d.kind || "견적서") + " 안내"];
   var spec = String(d.spec || "").trim() || String(((d.items || [])[0] || {}).spec || "").trim();
   if (spec) out.push("· 사양: " + qiClean(spec).trim());
+  if (d.workDate && /^\d{4}-\d{2}-\d{2}$/.test(String(d.workDate))){
+    var wdG = workDaysNorm(d.workDays);
+    out.push("· 작업일: " + (wdG >= 2 ? (String(d.workDate) + " ~ " + workEndDate(d.workDate, wdG) + " (" + wdG + "일)") : String(d.workDate)));
+  }
   if (d.qtype === "이전설치"){
     var fp = qiAddrFlat(d.fromPlace || "");
     var tp = qiAddrFlat(d.place || "");
@@ -14705,6 +15022,7 @@ function qiExtContractDoc(e){
     kind: "계약서", pay: pay, qtype: qtype,
     name: String(e.name || ""), phone: qiPhone(e.phone),
     date: qiToday(), workDate: validDay(e.date) || String(e.date || ""), workTime: String(e.time || "").trim() || "09:00",
+    workDays: workDaysNorm(e.workDays || 1),
     place: place, fromPlace: fromPlace,
     headline: work, spec: "",
     maker: "", grade: "", wmm: "", dmm: "", hmm: "",
@@ -14908,6 +15226,8 @@ function qiContractMessage(d){
     cat: isSale ? "판매·철거" : (isNew ? "신규" : "이전설치"),
     date: String(d.workDate || ""),
     time: time,
+    days: workDaysNorm(d.workDays),
+    endDate: workEndDate(String(d.workDate || ""), d.workDays),
     desired: "",
     from: isSale ? qiAddrFlat(d.place || "") : (isNew ? "" : qiAddrFlat(d.fromPlace || "")),
     to: isSale ? "" : qiAddrFlat(d.place || ""),
@@ -14974,6 +15294,7 @@ function qiDocExtObj(){
     phone: String(d.phone || ""),
     kind: kind,
     date: String(d.workDate || ""), time: qiSchedTimeOf(d),
+    workDays: workDaysNorm(d.workDays),
     total: Math.round(Number(t.total) || 0),
     deposit: qiDepositOf(d),
     pay: String(d.pay || ""),
@@ -15051,6 +15372,7 @@ function qiSchedObj(){
     id: String(d.schedId || ""),
     name: String(d.name || "").trim(), phone: qiPhone(d.phone), kind: kind,
     date: validDay(d.workDate) || "", time: qiSchedTimeOf(d),
+    workDays: workDaysNorm(d.workDays),
     total: Math.round(Number(t.total) || 0), deposit: qiDepositOf(d), pay: normalizePay(d.pay || ""),
     from: sides.from ? fromAddr : "", fromFloor: "", fromElv: "",
     to: sides.to ? qiAddrFlat(d.place || "") : "", toFloor: "", toElv: "",
@@ -15469,13 +15791,30 @@ function qiPasteApplyRaw(raw, fromOcr){
     }
     if (el.hasAttribute("data-qi-kind")){
       v = el.getAttribute("data-qi-kind");
+      if (v === QI.kind) return;
       var prevKind = QI.kind;
       QI.docNo = String(QI.docNo || "").replace(/^BEO-[QC]-/, "BEO-" + (v === "계약서" ? "C" : "Q") + "-");
       qiNotesSwap(prevKind, v, QI.pay);
       QI.kind = v;
-      /* 견적서로 돌리면 계약금은 지운다 — 숨은 값이 나중에 계약서로 바꿀 때 되살아나지 않게 */
+      /* 견적서로 돌리면 계약금은 지운다(12/20 확정) — 숨은 값이 나중에 계약서로 바꿀 때 되살아나지 않게 */
       if (v === "견적서") QI.deposit = "";
-      refresh(); return;
+      /* 계약서로 바꿈 — 연결된 접수 카드에 입력된 계약금이 있으면 빈 칸에 자동으로 채운다 */
+      if (v === "계약서" && !(Number(QI.deposit) > 0)){
+        var lq = QI.quoteId ? quoteById(QI.quoteId) : null;
+        if (lq){
+          var lm = moneyOf(effectiveQuote(lq));
+          if (lm && lm.deposit !== "" && lm.deposit != null && Number(lm.deposit) > 0) QI.deposit = Number(lm.deposit);
+        }
+      }
+      refresh();
+      if (v === "계약서"){
+        toast("계약서 모드 — 계약금 (원) 입력칸이 열렸습니다");
+        setTimeout(function(){
+          var depIn = document.querySelector('#qi-body [data-qi="deposit"]');
+          if (depIn){ try { depIn.scrollIntoView({ block: "center" }); depIn.focus(); } catch (err) {} }
+        }, 60);
+      }
+      return;
     }
     if (el.hasAttribute("data-qi-pay")){
       v = el.getAttribute("data-qi-pay");
@@ -15530,8 +15869,11 @@ function qiPasteApplyRaw(raw, fromOcr){
     if (t && t.id === "qi-paste"){ QI_PASTE_RAW = t.value; return; }
     if (t.hasAttribute("data-qi")){
       var qk = t.getAttribute("data-qi");
+      /* 🗓️ 예상 작업일은 숫자로 읽어 저장한다(문자열로 남으면 계산이 어긋난다) */
+      if (qk === "workDays"){ QI.workDays = workDaysNorm(t.value); qiWdaysPaint(); qiPrePaint(); return; }
       QI[qk] = t.value;
       qiAddrGrow(t);
+      if (qk === "workDate") qiWdaysPaint();
       /* 제조사 · 부스 유형 · 가로×세로 — 규격·제목·품목에 바로 조립 */
       if (qk === "maker" || qk === "grade" || qk === "wmm" || qk === "dmm" || qk === "hmm"){ qiSpecApply(); return; }
       if (qk !== "name" && qk !== "phone") qiCheck();
