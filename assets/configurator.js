@@ -10677,24 +10677,42 @@ function labSolidWorld(){
 }
 /* 장비·필요 공간이 내벽을 넘지 않게 잡아 줍니다.
    기본은 점유 사각형(장비+필요 공간) 기준, 그게 부스보다 크면 장비 실면적 기준으로 완화합니다.
-   (필요 공간은 안내용 사각형이고, 벽을 뚫으면 안 되는 것은 실제 장비이기 때문) */
+   (필요 공간은 안내용 사각형이고, 벽을 뚫으면 안 되는 것은 실제 장비이기 때문)
+   안내 사각형에 맞춰 끌어오면 문짝 여닫이 반경에 걸리는 경우에도 — 실제 장비 기준으로는 문짝을
+   피할 수 있으면 그 자리를 허용합니다 (2026-12-24 #3809-2: 문짝 닿음 하나 때문에 규격을 키우게
+   만들지 않기 위함). */
+function labSolidInFan(pos, sl, fan){
+  if (!fan) return false;
+  const c = labPt(pos.x, pos.z, sl.x, sl.z, pos.rot);
+  return labRectFanHit({ x: c.x, z: c.z, w: sl.w, d: sl.d, rot: pos.rot }, fan);
+}
 function labClampPos(pos){
   const W = innerDims().w / 1000, D = innerDims().d / 1000;
-  let o = labLocalOcc();
-  let a = labAabbFor({ w: o.w, d: o.d }, pos.rot);
-  if (a.hw * 2 > W - LAB_PAD * 2 || a.hd * 2 > D - LAB_PAD * 2){
-    o = labLocalSolid();
-    a = labAabbFor({ w: o.w, d: o.d }, pos.rot);
+  const occ = labLocalOcc(), sl = labLocalSolid();
+  const fitsIn = (o) => {
+    const a = labAabbFor({ w: o.w, d: o.d }, pos.rot);
+    return !(a.hw * 2 > W - LAB_PAD * 2 || a.hd * 2 > D - LAB_PAD * 2);
+  };
+  const clampIn = (o) => {
+    const a = labAabbFor({ w: o.w, d: o.d }, pos.rot);
+    const c = labPt(0, 0, o.x, o.z, pos.rot);          // 사각형 중심의 월드 오프셋
+    const lx = Math.max(0, W / 2 - a.hw - LAB_PAD);
+    const lz = Math.max(0, D / 2 - a.hd - LAB_PAD);
+    const cx = Math.max(-lx, Math.min(lx, pos.x + c.x));
+    const cz = Math.max(-lz, Math.min(lz, pos.z + c.z));
+    let rot = pos.rot;
+    while (rot > Math.PI) rot -= Math.PI * 2;
+    while (rot <= -Math.PI) rot += Math.PI * 2;
+    return { x: cx - c.x, z: cz - c.z, rot };
+  };
+  const occFits = fitsIn(occ);
+  const out = clampIn(occFits ? occ : sl);
+  const fan = labDoorFanFor(W, D);
+  if (occFits && fan && labSolidInFan(out, sl, fan) && fitsIn(sl)){
+    const alt = clampIn(sl);
+    if (!labSolidInFan(alt, sl, fan)) return alt;
   }
-  const c = labPt(0, 0, o.x, o.z, pos.rot);          // 사각형 중심의 월드 오프셋
-  const lx = Math.max(0, W / 2 - a.hw - LAB_PAD);
-  const lz = Math.max(0, D / 2 - a.hd - LAB_PAD);
-  const cx = Math.max(-lx, Math.min(lx, pos.x + c.x));
-  const cz = Math.max(-lz, Math.min(lz, pos.z + c.z));
-  let rot = pos.rot;
-  while (rot > Math.PI) rot -= Math.PI * 2;
-  while (rot <= -Math.PI) rot += Math.PI * 2;
-  return { x: cx - c.x, z: cz - c.z, rot };
+  return out;
 }
 
 /* 문 여닫이 — 경첩에서 문짝 폭 반경으로 안쪽 90° 부채꼴.
@@ -11248,9 +11266,23 @@ function labBuild(){
      기본 자리는 뒤벽에서 LAB_HOME_STANDOFF(50mm) 띄웁니다 — '뒤 4mm' 밀착 표기와 수 mm 여유를 없앱니다. */
   const sameInst = prevInst === id;
   const homePos = { x: 0, z: lab.pivot.z + LAB_HOME_STANDOFF, rot: 0 };
-  let pos = sameInst && prevPos ? prevPos : homePos;
-  lab.pos = labClampPos(pos);
-  lab.home = labClampPos(homePos);
+  /* 새 악기를 고를 때, 가운데 기본 자리가 문짝 여닫이 반경에 걸리면 문짝을 피하는 자리로 바로 놓는다
+     (2026-12-24 #3809-2: 보컬 + 더블처럼 여유가 충분한데 기본 자리 때문에 '문짝 닿음'이 뜨고
+      규격 키우기만 권하던 문제 — 자리부터 문짝을 피한다). */
+  const fanHome = labDoorFanFor(innerDims().w / 1000, innerDims().d / 1000);
+  let homeClamped = labClampPos(homePos);
+  if (fanHome && labSolidInFan(homeClamped, labLocalSolid(), fanHome)){
+    const bpHome = labBestPlaceAt(state.w, state.d);
+    if (bpHome && !labSolidInFan(bpHome, labLocalSolid(), fanHome)) homeClamped = labClampPos({ x: bpHome.x, z: bpHome.z, rot: 0 });
+  }
+  let pos = sameInst && prevPos ? labClampPos(prevPos) : homeClamped;
+  /* 규격·문 방향이 바뀌어 지금 자리가 문짝 여닫이 반경에 걸리게 되면 문짝을 피하는 자리로 옮긴다 */
+  if (sameInst && prevPos && fanHome && labSolidInFan(pos, labLocalSolid(), fanHome)){
+    const bpCur = labBestPlaceAt(state.w, state.d);
+    if (bpCur && !labSolidInFan(bpCur, labLocalSolid(), fanHome)) pos = labClampPos({ x: bpCur.x, z: bpCur.z, rot: 0 });
+  }
+  lab.pos = pos;
+  lab.home = homeClamped;
   lab._inst = id;
 
   /* 바닥 표시(리그) · 문 안내(씬) · 키 자(씬) */
@@ -11397,16 +11429,17 @@ function labBestPlaceAt(wOuter, dOuter){
   const inner = innerFor(wOuter, dOuter);
   const Wi = inner.w / 1000, Di = inner.d / 1000;
   const o = labLocalOcc(), sl = labLocalSolid();
-  const halfX = Wi / 2 - LAB_PAD - o.w / 2;
-  const halfZ = Di / 2 - LAB_PAD - o.d / 2;
-  let best = null;
-  if (halfX >= 0 && halfZ >= 0){
-    const xlo = -halfX - o.x, xhi = halfX - o.x;
-    const zlo = -halfZ - o.z, zhi = halfZ - o.z;
-    const fan = labDoorFanFor(Wi, Di);
-    const minC = LAB_MIN_CLEAR_MM / 1000;
-    const sideC = LAB_TIGHT_MM / 1000;
-    const N = 12;
+  const fan = labDoorFanFor(Wi, Di);
+  const minC = LAB_MIN_CLEAR_MM / 1000;
+  const sideC = LAB_TIGHT_MM / 1000;
+  const N = 12;
+  const search = (box) => {
+    const halfX = Wi / 2 - LAB_PAD - box.w / 2;
+    const halfZ = Di / 2 - LAB_PAD - box.d / 2;
+    if (halfX < 0 || halfZ < 0) return null;
+    const xlo = -halfX - box.x, xhi = halfX - box.x;
+    const zlo = -halfZ - box.z, zhi = halfZ - box.z;
+    let best = null;
     for (let i = 0; i <= N; i++){
       const px = xlo + (xhi - xlo) * i / N;
       for (let j = 0; j <= N; j++){
@@ -11430,6 +11463,19 @@ function labBestPlaceAt(wOuter, dOuter){
         }
       }
     }
+    return best;
+  };
+  /* 1순위: 안내용 필요 공간 사각형까지 벽 안에 들어오는 자리.
+     2순위: 안내 사각형은 벽 안에 들어갈 수 있는데 문짝 여닫이 반경·여유 조건 때문에 자리가 없을 때만 —
+            실제 장비(실면적)가 벽 여유(50mm · 좌우 150mm)와 문짝 여유를 지키는 자리를 찾는다.
+            (2026-12-24 #3809-2: 보컬 + 더블 최소 규격처럼 문짝 반경에 걸려 자리 탐색이 막히던 문제.
+             필요 공간이 부스보다 커서 원래 안 들어가는 악기는 예전 기준 그대로 둔다.) */
+  const occBoxFits = Wi / 2 - LAB_PAD - o.w / 2 >= 0 && Di / 2 - LAB_PAD - o.d / 2 >= 0;
+  let best = search(o);
+  if (best) best.relaxed = false;
+  else if (fan && occBoxFits){
+    best = search(sl);
+    if (best) best.relaxed = true;
   }
   memo[sig] = best;
   return best;
@@ -11491,6 +11537,18 @@ function labSettlePlace(wOuter, dOuter){
   labMeasure();
   labGuidelineVisibility();
   return true;
+}
+/* [문짝 피해서 다시 배치] — 규격은 그대로 두고 문짝 여닫이 반경을 피하는 자리로 옮깁니다 (#3809-2) */
+function labSettleDoorFit(){
+  if (!lab.on) return;
+  const best = labBestPlaceAt(state.w, state.d);
+  if (!best){ labUpdateCard(); showToast('지금 규격에서는 문짝을 피할 자리가 없습니다'); return; }
+  lab.pos = labClampPos({ x: best.x, z: best.z, rot: 0 });
+  labApplyPlace();
+  labMeasure();
+  labGuidelineVisibility();
+  labUpdateCard();
+  showToast(`문짝을 피해 다시 배치했습니다 · 외경 ${fmt(state.w)} × ${fmt(state.d)}`);
 }
 /* 추천 외경 — 장비가 벽에서 150mm 이상 떨어지고 의자·연주 여유(필요 공간)까지 남고,
    안쪽 문이 있는 등급이면 문짝 여유까지 두는 자리가 있는 규격 */
@@ -12364,6 +12422,9 @@ function labUpdateCard(){
   const idealGrow = labGrows(idealOuter);
   const rec = labRecOuter();
   const recGrow = labGrows(rec);
+  /* 문짝 닿음만으로 '주의'가 뜬 경우 — 규격을 키우기 전에 지금 규격 안에서 문짝을 피할 자리가 있는지 본다 (#3809-2) */
+  const doorCaution = sp.status === 'caution' && sp.doorHit;
+  const doorFixable = doorCaution && !!labBestPlaceAt(state.w, state.d);
   /* 넓히자고 권하는 안이 천장 원장(2,400mm) 구간을 넘으면 가성비 안을 함께 계산합니다 */
   const cand = (sp.status === 'blocked' || sp.status === 'narrow' || sp.status === 'caution') ? rec
     : (sp.status === 'ok' && idealGrow ? idealOuter : null);
@@ -12391,7 +12452,9 @@ function labUpdateCard(){
           : `들어가지만 ${clearTxt} 문 여닫이·의자 공간까지 두려면 외경 ${fmt(target.w)} × ${fmt(target.d)}을 권합니다.`);
   } else if (sp.status === 'caution'){
     msg = sp.doorHit
-      ? `문 여닫이 90° 반경과 겹칩니다. 문 쪽에서 조금 안쪽으로 옮기거나 규격을 넓혀 주세요.`
+      ? (fit.roomy
+          ? `문 여닫이 90° 반경과 겹칩니다. 공간 여유는 충분하니 규격을 키우기보다 문 쪽에서 안쪽으로 옮기거나 문 방향(좌우·경첩)을 바꿔 보세요.`
+          : `문 여닫이 90° 반경과 겹칩니다. 문 쪽에서 조금 안쪽으로 옮기거나 규격을 넓혀 주세요.`)
       : `벽 여유가 ${Math.max(0, Math.round(sp.minAny * 1000))}mm뿐입니다 — 문 여닫이·의자 공간이 빠듯합니다. 가운데 쪽으로 옮기거나 규격을 조금 넓혀 주세요.`;
   } else if (sp.personGap < 0.03){
     msg = `사람이 벽에 닿습니다. 가운데 쪽으로 조금 옮겨 주세요.`;
@@ -12415,19 +12478,29 @@ function labUpdateCard(){
     const diff = upDiff(w, d);
     return diff ? `${fmt(w)} × ${fmt(d)} · <em>${diff}</em> →` : `${fmt(w)} × ${fmt(d)} →`;
   };
-  const recBtn = guard ? '' : ((sp.status === 'blocked' || sp.status === 'narrow' || sp.status === 'caution')
-    ? (recGrow ? `<button type="button" class="lab-rec" data-lab-rec="1">추천 외경으로 키우고 배치하기 <span aria-hidden="true">${upText(rec.w, rec.d)}</span></button>` : '')
-    : ((sp.status === 'ok' && idealGrow)
-        ? `<button type="button" class="lab-rec ghost" data-lab-rec="ideal">여유 있게: 외경 ${fmt(idealOuter.w)} × ${fmt(idealOuter.d)}으로 키우기 <span aria-hidden="true">${upDiff(idealOuter.w, idealOuter.d) ? `<em>${upDiff(idealOuter.w, idealOuter.d)}</em> →` : ''}</span></button>`
-        : ''));
+  /* 문짝 닿음만 있고 여유가 충분한 규격에서는 규격 키우기보다 자리부터 문짝을 피한다 */
+  const doorFixBtn = doorFixable
+    ? `<button type="button" class="lab-rec" data-lab-doorfit="1">문짝 피해서 다시 배치 <span aria-hidden="true">${fmt(state.w)} × ${fmt(state.d)} 그대로 →</span></button>`
+    : '';
+  const recBtn = guard ? '' : (doorCaution && fit.roomy
+    ? (recGrow ? `<button type="button" class="lab-rec ghost" data-lab-rec="1">그래도 넓히면: 외경 ${fmt(rec.w)} × ${fmt(rec.d)}으로 키우기 <span aria-hidden="true">${upDiff(rec.w, rec.d) ? `<em>${upDiff(rec.w, rec.d)}</em> →` : ''}</span></button>` : '')
+    : ((sp.status === 'blocked' || sp.status === 'narrow' || sp.status === 'caution')
+      ? (recGrow ? `<button type="button" class="lab-rec" data-lab-rec="1">추천 외경으로 키우고 배치하기 <span aria-hidden="true">${upText(rec.w, rec.d)}</span></button>` : '')
+      : ((sp.status === 'ok' && idealGrow)
+          ? `<button type="button" class="lab-rec ghost" data-lab-rec="ideal">여유 있게: 외경 ${fmt(idealOuter.w)} × ${fmt(idealOuter.d)}으로 키우기 <span aria-hidden="true">${upDiff(idealOuter.w, idealOuter.d) ? `<em>${upDiff(idealOuter.w, idealOuter.d)}</em> →` : ''}</span></button>`
+          : '')));
   const planBlock = guard ? labSplitPlanHTML(guard) : '';
-  /* 이 악기 최소 실속 규격 — 지금 규격이 정답과 다를 때만 버튼으로 (2026-12-11 대표 지시) */
+  /* 이 악기 최소 실속 규격 — 지금 규격이 정답과 다를 때만 버튼으로 (2026-12-11 대표 지시)
+     2026-12-24 #3809-2: '최소 실속 규격입니다' 배지는 지금 규격이 실제 최소 실속 규격이고,
+     그 자리에 여유/적정으로 놓일 때만 — 주의·좁음 상태에서 최소라고 단정하지 않는다. */
   const cpt = labCompactOuter();
   const cptSame = cpt.w === state.w && cpt.d === state.d;
   const cptDiff = estimateTotalAt(cpt.w, cpt.d) - curTotal;
   const cptMoney = cptDiff === 0 ? '' : (cptDiff > 0 ? ` · +${fmt(cptDiff)}원` : ` · −${fmt(Math.abs(cptDiff))}원`);
   const compactBlock = cptSame
-    ? '<p class="lab-compact-now">이 악기 기준 최소 실속 규격입니다 — 의자·동선 여유 포함 · 천장 표준 규격</p>'
+    ? ((sp.status === 'roomy' || sp.status === 'ok')
+        ? '<p class="lab-compact-now">이 악기 기준 최소 실속 규격입니다 — 의자·동선 여유 포함 · 천장 표준 규격</p>'
+        : '')
     : `<button type="button" class="lab-rec ghost lab-compact" data-lab-compact="1">이 악기 최소 실속 규격으로 맞추기 <span aria-hidden="true">${fmt(cpt.w)} × ${fmt(cpt.d)}${cptMoney} →</span></button>`;
   const gaps = (lab.pos && sp.clear)
     ? `<div class="lab-gaps" aria-label="장비 기준 벽 여유">
@@ -12452,6 +12525,7 @@ function labUpdateCard(){
     ${sp.status === 'blocked' ? '' : gaps}
     ${sp.status === 'blocked' ? '' : `<p class="lab-free">배치 기준 실제 남는 바닥 <b>${sp.freeArea.toFixed(2)}㎡</b> · 여유 ${sp.freePct}%</p>`}
     ${planBlock}
+    ${doorFixBtn}
     ${recBtn}
     ${compactBlock}
   `;
@@ -12851,6 +12925,8 @@ function initUnifiedUI(){
     if (inst){ labEnter(inst.dataset.labInst); labScrollIfTight(); gaView('instrument', inst.dataset.labInst); return; }
     const rec = e.target.closest('[data-lab-rec]');
     if (rec){ labApplyRecommend(rec.dataset.labRec); return; }
+    /* 문짝 피해서 다시 배치 — 규격 그대로 자리만 옮김 (#3809-2) */
+    if (e.target.closest('[data-lab-doorfit]')){ labSettleDoorFit(); return; }
     /* 이 악기 최소 실속 규격으로 맞추기 — 2026-12-11 */
     if (e.target.closest('[data-lab-compact]')){ labApplyCompact(); return; }
     /* 천장 원장 가드 — 두 안 중 하나로 바로 적용 */

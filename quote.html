@@ -611,6 +611,9 @@
 .bp-lines li.bp-sum{border-bottom:0;padding-top:10px;font-size:13px}
 .bp-lines li.bp-sum span{font-weight:800;color:var(--ink,#14171A)}
 .bp-lines li.bp-sum b{font-size:16px}
+/* 에어컨 상담·라인 벽체 매설 — 합계에 포함되지 않는 현장 조건별 별도 협의 항목 */
+.bp-lines li.bp-consult-line{margin-top:6px;padding:8px 0 0;border-bottom:0;border-top:1px dashed rgba(201,164,90,.34);font-size:11.5px;line-height:1.5;color:#7A6642}
+.bp-lines li.bp-consult-line b{color:#8A5A12;font-weight:800}
 .bp-step{
   margin:10px 0 0;padding:9px 11px;border-radius:10px;
   background:rgba(232,241,238,.85);border:1px solid rgba(46,156,134,.22);
@@ -960,7 +963,7 @@
       <p class="bp-bignote" id="bp-bignote" hidden>대형 규격·옵션 구성은 부스 본체와 음향·추가 품목을 분리해 맞춤 상담으로 안내드립니다.</p>
       <p class="bp-sub" id="bp-sub">등급과 규격을 고르면 바로 계산됩니다 — 슬라이더·추천은 10cm, 직접 입력은 5cm(50mm) 단위까지.</p>
       <ul class="bp-lines" id="bp-lines"></ul>
-      <p class="bp-note">기본 정가(부가세 포함) · 현장 조건(사다리차·방진·특수 치수)만 상담<br>현장 반입 조건·사양 변경으로 금액이 조정되면 사전 안내 후 동의를 받고 진행합니다.</p>
+      <p class="bp-note">기본 정가(부가세 포함) · 현장 조건(사다리차·방진·특수 치수)만 상담<br>현장 반입 조건·사양 변경으로 금액이 조정되면 사전 안내 후 동의를 받고 진행합니다.<br>에어컨 상담·라인 벽체 매설은 현장 조건별 별도 협의입니다.</p>
       <div class="bp-pdf-row">
         <button type="button" class="bp-pdf-btn" data-pdf-quote>📄 이 견적 PDF로 저장</button>
         <span class="bp-pdf-note">A4 요약 · 지금 화면에 표시된 금액 그대로</span>
@@ -1176,9 +1179,9 @@
             <div class="subopt">
               <span class="lb">시공 옵션 <em>선택</em></span>
               <div class="chips">
-                <label class="chip"><input type="checkbox" name="opt" value="에어컨 라인 벽체 매설"><span>에어컨 라인 벽체 매설</span></label>
+                <label class="chip"><input type="checkbox" name="opt" value="에어컨 라인 벽체 매설"><span>에어컨 라인 벽체 매설 <em>(별도 협의)</em></span></label>
               </div>
-              <p class="hint"><b>에어컨 라인 벽체 매설</b>은 실외기 자리가 마땅치 않은 곳에 냉매관·배수 라인을 벽체 안으로 넣는 시공입니다. 필요하시면 에어컨 설치 전문 협력업체 연계도 가능하며, 기기 구매·설치 범위와 값은 상담에서 안내드립니다.</p>
+              <p class="hint"><b>에어컨 라인 벽체 매설</b>은 실외기 자리가 마땅치 않은 곳에 냉매관·배수 라인을 벽체 안으로 넣는 시공입니다. 필요하시면 에어컨 설치 전문 협력업체 연계도 가능하며, 기기 구매·설치 범위와 값은 현장 조건별 별도 협의입니다(상담에서 안내드립니다).</p>
             </div>
           </div>
         </div>
@@ -1318,7 +1321,7 @@
         </div>
       </div>
       <ul class="bp-lines" id="bp2-lines"></ul>
-      <p class="bp-note">기본 정가(부가세 포함) · 현장 조건(사다리차·방진·특수 치수)만 상담<br>현장 반입 조건·사양 변경으로 금액이 조정되면 사전 안내 후 동의를 받고 진행합니다.<br>지방 운송비는 5구간으로 반영됩니다. 제주·도서·산간은 별도 협의.</p>
+      <p class="bp-note">기본 정가(부가세 포함) · 현장 조건(사다리차·방진·특수 치수)만 상담<br>현장 반입 조건·사양 변경으로 금액이 조정되면 사전 안내 후 동의를 받고 진행합니다.<br>에어컨 상담·라인 벽체 매설은 현장 조건별 별도 협의입니다.<br>지방 운송비는 5구간으로 반영됩니다. 제주·도서·산간은 별도 협의.</p>
       <div class="bp-pdf-row">
         <button type="button" class="bp-pdf-btn" data-pdf-quote>📄 이 견적 PDF로 저장</button>
         <span class="bp-pdf-note">A4 요약 · 지금 화면에 표시된 금액 그대로</span>
@@ -2117,9 +2120,10 @@
     var cen = checkedValue("cen") || "";
     if (/6500/.test(cen)) o.lt = "6500";
     else if (/4000/.test(cen)) o.lt = "4000";
-    var wins = checkedList("win"), winKey = "";
-    for (var i = 0; i < wins.length; i++){ if (WIN_KEY[wins[i]]){ winKey = WIN_KEY[wins[i]]; break; } }
+    var wins = checkedList("win"), winKey = "", winAll = [];
+    for (var i = 0; i < wins.length; i++){ var wkk = WIN_KEY[wins[i]]; if (wkk){ winAll.push(wkk); if (!winKey) winKey = wkk; } }
     o.win = winKey || "none";
+    o.wins = winAll;
     var optNow = checkedList("opt").join(" ");
     if (optNow.indexOf("프로젝트창 600×600") >= 0) o.pr = "in600";
     else if (optNow.indexOf("프로젝트창") >= 0) o.pr = "in";
@@ -2158,7 +2162,7 @@
     add("gr", MODEL_GR[spec.model] || "single");
     add("da", spec.door); add("hg", spec.hg); add("lf", spec.sp);
     add("lm", spec.light);
-    if (spec.win && spec.win !== "none"){ add("ws", spec.win); add("wc", "1"); add("wn", spec.wp); }
+    if (spec.win && spec.win !== "none"){ add("ws", spec.win); add("wc", "1"); add("wn", spec.wp); if (spec.wins && spec.wins.length > 1) add("wsm", spec.wins.slice(1).join(",")); }
     if (spec.pr === "in") add("pj", "in");
     else if (spec.pr === "in600") add("pj", "in600");
     add("bb", AB_LABEL[spec.ab] || spec.ab);
@@ -2642,6 +2646,14 @@
     return out;
   }
 
+  /* 에어컨 상담·라인 벽체 매설 — 기본 정가에 더하지 않고 '현장 조건별 별도 협의' 행으로 따로 표시 */
+  function consultOpts() {
+    var list = [];
+    if (checked("ac")) list.push("에어컨 상담");
+    if (checkedList("opt").indexOf("에어컨 라인 벽체 매설") >= 0) list.push("에어컨 라인 벽체 매설");
+    return list;
+  }
+
   function render() {
     /* #3671: 조명 규칙(COB/레일등)은 입력 방식과 무관하게 지금 최종 규격 값으로 매번 다시 판정 */
     if (typeof window.BEOQ_SYNC_LIGHT === "function") window.BEOQ_SYNC_LIGHT();
@@ -2726,6 +2738,11 @@
         (ship.add ? "+" + won(ship.add) : "포함") + "</b></li>");
     }
     rows.push('<li class="bp-sum"><span>합계 (부가세 포함)</span><b>' + won(total) + "</b></li>");
+    /* 별도 협의 항목은 합계 아래에 따로 — 합계에 포함된 것처럼 보이지 않게, 체크를 풀면 함께 사라진다 */
+    var consult = consultOpts();
+    if (consult.length) {
+      rows.push('<li class="bp-consult-line"><span>' + consult.join(" · ") + ' · 현장 조건별 별도 협의</span><b>별도 협의</b></li>');
+    }
     linesEl.innerHTML = rows.join("");
     if (footLinesEl) footLinesEl.innerHTML = linesEl.innerHTML;
 
@@ -2900,6 +2917,7 @@
     hideCustomNote();
     render();
     paintCostPicks();
+    if (typeof window.BEOQ_SYNC_QUERY === "function") window.BEOQ_SYNC_QUERY();
     var note = document.getElementById("cp-note");
     if (note){
       note.textContent = COST_NAME[pick.id] + " " + pick.w.toLocaleString("ko-KR") + " × " + pick.d.toLocaleString("ko-KR") + "으로 맞췄습니다 · 짧은 변 2,400mm 이하(천장 이음 없음)";
@@ -3073,11 +3091,11 @@
     /* 3) 창·옵션 */
     var ob = [];
     checkedList("win").forEach(function(v){ ob.push((WIN_PRICE[v] && WIN_PRICE[v].label) || v); });
-    checkedList("opt").forEach(function(v){ if (v.indexOf("천장 프로젝트창 600×600") >= 0) ob.push("천장 프로젝트창 600×600"); else if (v.indexOf("천장 프로젝트창") >= 0) ob.push("천장 프로젝트창 1,200×600"); else ob.push(v); });
+    checkedList("opt").forEach(function(v){ if (v.indexOf("천장 프로젝트창 600×600") >= 0) ob.push("천장 프로젝트창 600×600"); else if (v.indexOf("천장 프로젝트창") >= 0) ob.push("천장 프로젝트창 1,200×600"); else if (v.indexOf("에어컨 라인 벽체 매설") >= 0) ob.push("에어컨 라인 벽체 매설 (별도 협의)"); else ob.push(v); });
     checkedList("slat2").forEach(function(){ ob.push("라인타공 추가 1면"); });
     checkedList("fire").forEach(function(){ ob.push("방염 자재"); });
     checkedList("vib").forEach(function(){ ob.push("바닥 방진·고출력"); });
-    var acv = checked("ac"); if (acv) ob.push("에어컨 상담");
+    var acv = checked("ac"); if (acv) ob.push("에어컨 상담 (별도 협의)");
     rows.push(bsumRow("창·옵션", ob.length ? ob.join(" · ") : "기본 포함 7가지 그대로", "#sec-opt", false));
 
     /* 4) 설치 지역 */
@@ -3436,7 +3454,10 @@
     "casement": "캐스먼트창 (600×600)"
   };
   var ws = q.get("ws");
-  if (ws && WIN[ws]) setChk("win", WIN[ws]);
+  var wsm = q.get("wsm") || "";
+  /* 시창은 여러 개를 고를 수 있다 — 첫 창은 ws(3D 링크와 호환), 나머지는 wsm=a,b 로 이어서 싣는다 */
+  var wkeys = (ws ? [ws] : []).concat(wsm ? wsm.split(",") : []);
+  wkeys.forEach(function(k){ if (WIN[k]) setChk("win", WIN[k]); });
   var pj = q.get("pj");
   if (pj === "in600") setChk("opt", "천장 프로젝트창 600×600 (시스템에어컨 연동)");
   else if (pj === "in") setChk("opt", "천장 프로젝트창 1,200×600 (시스템에어컨 연동)");
@@ -3476,7 +3497,7 @@
   var form = document.getElementById("q-form");
   var memoEl = document.getElementById("memo");
   var autoMemo = "";
-  var SIM_KEYS = ["sim","w","d","gr","da","hg","lf","lm","ws","wc","wn","pj","bb","sl","fl","lt","sh","mo","sl2","fm","fv","d2"];
+  var SIM_KEYS = ["sim","w","d","gr","da","hg","lf","lm","ws","wsm","wc","wn","pj","bb","sl","fl","lt","sh","mo","sl2","fm","fv","d2"];
 
   /* 자동 메모 한 줄 — 고객이 직접 쓴 문장은 남기고 자동 줄만 지금 선택에 맞춰 바꾼다 */
   var syncAutoMemo = function(){
@@ -3505,6 +3526,8 @@
       if (next !== location.pathname + location.search + location.hash) history.replaceState(history.state, "", next);
     } catch (e) {}
   };
+  /* 실속 추천처럼 값을 프로그램으로 채우는 경로에서도 주소창을 바로 맞추도록 내보낸다 (#3825) */
+  window.BEOQ_SYNC_QUERY = syncSimQuery;
 
   if (form) {
     var note = document.createElement("div");
@@ -3652,7 +3675,7 @@
       var a = li.querySelector("span"), b = li.querySelector("b");
       if (!a && !b) return;
       var cls = String(li.className || "");
-      var trCls = cls.indexOf("bp-sum") >= 0 ? "pdf-sum" : (cls.indexOf("bp-sub-line") >= 0 ? "pdf-sub" : "");
+      var trCls = cls.indexOf("bp-sum") >= 0 ? "pdf-sum" : ((cls.indexOf("bp-sub-line") >= 0 || cls.indexOf("bp-consult-line") >= 0) ? "pdf-sub" : "");
       lineRows += "<tr" + (trCls ? ' class="' + trCls + '"' : "") + "><td>" +
         (a ? a.innerHTML : "") + "</td><td>" + (b ? b.innerHTML : "") + "</td></tr>";
     });
