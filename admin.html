@@ -5732,30 +5732,49 @@
     var instTxt = inst.date ? fmtDay(inst.date) + (inst.time ? " " + inst.time : "") : "일정 협의 중";
     var spec = [d.grade || boothLabel(q.booth_type), sizeLine(q)].filter(Boolean).join(" / ");
     var out = [];
-    out.push("[베오방음] " + name + " 고객님, 계약해 주셔서 감사합니다.");
+    /* 2026-12-23 줄 정렬: 모바일 말풍선 16~18자 기준 — 고정 문구는 문구 단위로 줄을 나눠
+       단어·조사가 중간에서 꺾이지 않게 한다. 변수(사양·주소·금액)만 단어 경계에서 넘어간다. */
+    out.push("[베오방음] " + name + " 고객님,");
+    out.push("계약해 주셔서 감사합니다.");
     out.push("");
-    out.push("확정 사양과 진행 일정, 시공 전 준비 사항을 정리한 웰컴 안내서를 보내드립니다.");
+    out.push("확정 사양과 진행 일정,");
+    out.push("시공 전 준비 사항을 정리한");
+    out.push("웰컴 안내서를 보내드립니다.");
     out.push("");
-    if (spec) out.push("· 확정 사양 — " + spec);
+    if (spec){ out.push("· 확정 사양"); out.push("  " + spec); }
     out.push("· 설치 예정 — " + instTxt);
-    if (m.total !== "" && m.total != null) out.push("· 계약 금액 — " + won(m.total) + " (부가세 포함)" + (m.deposit !== "" && m.deposit != null ? " · 계약금 " + won(m.deposit) : ""));
+    if (m.total !== "" && m.total != null){
+      out.push("· 계약 금액 — " + won(m.total));
+      out.push("  (부가세 포함)" + (m.deposit !== "" && m.deposit != null ? " · 계약금 " + won(m.deposit) : ""));
+    }
     if (a && a.final){
-      if (a.disc) out.push("· " + (a.label || "대표 특별 할인") + " 반영 — 정가 " + won(a.list) + " → 확정 " + won(a.final));
+      if (a.disc){
+        out.push("· " + (a.label || "대표 특별 할인") + " 반영");
+        out.push("  정가 " + won(a.list) + " → 확정 " + won(a.final));
+      }
       if (a.pm === "card"){
         out.push("");
-        out.push("· 카드·할부 — 스마트스토어 결제 링크");
+        out.push("· 카드·할부 결제");
+        out.push("  스마트스토어 결제 링크");
         out.push("  " + (cur.link || a.link || PAY_LINK_DEFAULT));
-        out.push("  링크에서 카드·할부(개월)를 골라 계약금을 결제해 주세요. 잔금도 같은 링크에서 결제합니다.");
+        out.push("  링크에서 카드·할부(개월)를 골라");
+        out.push("  계약금을 결제해 주세요.");
+        out.push("  잔금도 같은 링크에서 결제합니다.");
       } else {
         out.push("");
-        out.push("· 계좌입금 (수수료 없음) — " + SUPPLIER.bank);
-        out.push("  계약금 입금이 확인되면 예약이 확정됩니다.");
+        out.push("· 계좌입금 (수수료 없음)");
+        out.push("  " + String(SUPPLIER.bank).replace(" ", "\n  "));
+        out.push("  계약금 입금이 확인되면");
+        out.push("  예약이 확정됩니다.");
       }
     }
     if (d.to) out.push("· 현장 — " + d.to);
     out.push("");
-    out.push("시공 전까지 엘리베이터 반입, 주차, 부스 자리 정리만 미리 확인해 주시면 됩니다.");
-    out.push("궁금한 점은 언제든 " + SUPPLIER.tel + "으로 연락 주세요.");
+    out.push("시공 전까지 엘리베이터 반입,");
+    out.push("주차, 부스 자리 정리만");
+    out.push("미리 확인해 주시면 됩니다.");
+    out.push("궁금한 점은 언제든");
+    out.push(SUPPLIER.tel + "으로 연락 주세요.");
     out.push("");
     out.push("베오방음");
     return out.join("\n");
@@ -5770,22 +5789,45 @@
     var when = hasDate ? (fmtDay(inst.date) + (inst.time ? " " + inst.time : ""))
       : (validDay(q.desired_date) ? fmtDay(validDay(q.desired_date)) + " (희망)" : "협의 중");
     var out = [];
-    out.push("[베오방음] " + name + " 고객님, 계약금 " + (dep || "") + " 입금 확인했습니다. 감사합니다.");
+    out.push("[베오방음] " + name + " 고객님,");
+    if (dep){ out.push("계약금 " + dep + " 입금 확인했습니다."); out.push("감사합니다."); }
+    else out.push("계약금 입금 확인했습니다.", "감사합니다.");
     out.push("");
-    out.push((hasDate ? when + " 시공 예정으로 예약이 확정되었고, " : "예약이 확정되어 ")
-      + "아래 사양 그대로 자재 재단이 시작되었습니다. 시공 전 최종 도면·3D 확인서를 함께 보내드립니다.");
+    if (hasDate){
+      out.push(when + " 시공 예정으로");
+      out.push("예약이 확정되었고,");
+    } else {
+      out.push("예약이 확정되어");
+    }
+    out.push("아래 사양 그대로");
+    out.push("자재 재단이 시작되었습니다.");
+    out.push("시공 전 최종 도면·3D 확인서를");
+    out.push("함께 보내드립니다.");
     out.push("");
-    if (m.total !== "" && m.total != null) out.push("· 확정 금액 — " + won(m.total) + " (부가세 포함)" + (m.balance != null ? " / 잔금 " + won(m.balance) : ""));
-    out.push("· 시공 일정 — " + (hasDate ? when : "협의 중 · 확정되는 대로 바로 안내드립니다"));
+    if (m.total !== "" && m.total != null){
+      out.push("· 확정 금액 — " + won(m.total));
+      out.push("  (부가세 포함)");
+      if (m.balance != null) out.push("· 잔금 — " + won(m.balance));
+    }
+    out.push("· 시공 일정 — " + (hasDate ? when : "협의 중"));
+    if (!hasDate) out.push("  확정되는 대로 바로 안내드립니다");
     if (d.to) out.push("· 현장 — " + d.to);
     var bpU = blueprintUrlFor(q);
     if (!/^https?:/i.test(bpU)) bpU = "https://beosoundproof.com/" + bpU.replace(/^\.?\//, "");
-    out.push("· 평면 도면 — " + bpU);
+    out.push("· 평면 도면");
+    out.push("  " + bpU);
     var simQ = simQuery(parseMemo(q.memo).sim);
-    out.push("· 3D 예상 뷰 — https://beosoundproof.com/configurator.html" + (simQ ? "?" + simQ : ""));
+    out.push("· 3D 예상 뷰");
+    out.push("  https://beosoundproof.com/configurator.html" + (simQ ? "?" + simQ : ""));
     out.push("");
-    out.push("문 열림 방향과 시창 위치를 먼저 봐 주세요. 계약 때 말씀하신 내용과 다른 점이 있으면 이 문자에 답 주세요.");
-    out.push("콘센트는 후면 벽 하단 1구이고, 유선 랜선은 같은 구멍으로 함께 들어갑니다.");
+    out.push("문 열림 방향과 시창 위치를 먼저");
+    out.push("봐 주세요.");
+    out.push("계약 때 말씀하신 내용과");
+    out.push("다른 점이 있으면");
+    out.push("이 문자에 답 주세요.");
+    out.push("콘센트는 후면 벽 하단 1구이고,");
+    out.push("유선 랜선은 같은 구멍으로");
+    out.push("함께 들어갑니다.");
     out.push("");
     out.push("베오방음 " + SUPPLIER.tel);
     return out.join("\n");
@@ -5807,34 +5849,57 @@
     var gap = delayDaysBetween(rec.from, rec.to);
     var custReq = String(rec.reason || "").indexOf("고객") === 0;
     var out = [];
+    out.push("[베오방음] " + name + " 고객님,");
     if (!rec.to){
-      out.push(custReq
-        ? "[베오방음] " + name + " 고객님, 말씀하신 대로 시공 일정을 조율 중입니다."
-        : "[베오방음] " + name + " 고객님, 죄송하지만 시공 일정을 다시 조율하게 되어 먼저 말씀드립니다.");
+      if (custReq){ out.push("말씀하신 대로 시공 일정을"); out.push("조율 중입니다."); }
+      else { out.push("죄송하지만 시공 일정을"); out.push("다시 조율하게 되어"); out.push("먼저 말씀드립니다."); }
     } else {
-      out.push(custReq
-        ? "[베오방음] " + name + " 고객님, 말씀하신 대로 시공 일정을 조정했습니다."
-        : "[베오방음] " + name + " 고객님, 시공 일정을 아래와 같이 조정하게 되었습니다.");
+      if (custReq){ out.push("말씀하신 대로 시공 일정을"); out.push("조정했습니다."); }
+      else { out.push("시공 일정을 아래와 같이"); out.push("조정하게 되었습니다."); }
     }
     out.push("");
-    if (rec.from) out.push("· 기존 일정 — " + fromTxt);
-    out.push("· " + (rec.from ? "변경 일정" : "확정 일정") + " — " + (rec.to
-      ? toTxt + (gap ? (gap > 0 ? " (" + gap + "일 뒤)" : " (" + Math.abs(gap) + "일 앞당김)") : "")
-      : "조율 중 · 새 날짜가 정해지는 대로 바로 안내드리겠습니다"));
+    if (rec.from){ out.push("· 기존 일정"); out.push("  " + fromTxt); }
+    if (rec.to){
+      out.push("· " + (rec.from ? "변경 일정" : "확정 일정"));
+      out.push("  " + toTxt + (gap ? (gap > 0 ? " (" + gap + "일 뒤)" : " (" + Math.abs(gap) + "일 앞당김)") : ""));
+    } else {
+      out.push("· " + (rec.from ? "변경 일정" : "확정 일정") + " — 조율 중");
+      out.push("  새 날짜가 정해지는 대로");
+      out.push("  바로 안내드리겠습니다");
+    }
     if (!custReq && rec.reason && rec.reason !== "사유 없음") out.push("· 사유 — " + rec.reason);
     if (d.to && cat !== "판매·철거") out.push("· 현장 — " + d.to);
     out.push("");
     if (!rec.to){
-      out.push("약속드린 날짜에 맞추지 못해 죄송합니다. 새 일정이 정해지면 가장 먼저 안내드리겠습니다.");
+      out.push("약속드린 날짜에 맞추지 못해");
+      out.push("죄송합니다.");
+      out.push("새 일정이 정해지면");
+      out.push("가장 먼저 안내드리겠습니다.");
     } else if (isNew){
-      out.push("새 일정에 맞춰 자재 재단과 시공 준비를 다시 맞춰 두겠습니다.");
+      out.push("새 일정에 맞춰");
+      out.push("자재 재단과 시공 준비를");
+      out.push("다시 맞춰 두겠습니다.");
     } else if (cat === "판매·철거"){
-      out.push("새 일정에 맞춰 철거 준비와 철거지 방문 일정을 다시 맞춰 두겠습니다.");
+      out.push("새 일정에 맞춰");
+      out.push("철거 준비와");
+      out.push("철거지 방문 일정을");
+      out.push("다시 맞춰 두겠습니다.");
     } else {
-      out.push("새 일정에 맞춰 해체·설치 준비를 다시 맞춰 두겠습니다.");
+      out.push("새 일정에 맞춰");
+      out.push("해체·설치 준비를");
+      out.push("다시 맞춰 두겠습니다.");
     }
-    if (st === "reserved") out.push("확정된 사양과 금액(계약금 포함)은 그대로이며, 새 일정에 맞춰 다시 안내드리겠습니다.");
-    if (rec.to) out.push("혹시 이 날짜가 어려우시면 편하게 말씀 주세요 — 다른 날짜로 다시 맞춰 드리겠습니다.");
+    if (st === "reserved"){
+      out.push("확정된 사양과 금액");
+      out.push("(계약금 포함)은 그대로이며,");
+      out.push("새 일정에 맞춰");
+      out.push("다시 안내드리겠습니다.");
+    }
+    if (rec.to){
+      out.push("혹시 이 날짜가 어려우시면");
+      out.push("편하게 말씀 주세요.");
+      out.push("다른 날짜로 다시 맞춰 드리겠습니다.");
+    }
     out.push("");
     out.push("베오방음 " + SUPPLIER.tel);
     return out.join("\n");
@@ -6018,26 +6083,45 @@
     var specLine = [(cur.auto.grade || boothLabel(q.booth_type)), sizeLine(q)].filter(Boolean).join(" / ");
     var label = (a && a.label) || psDiscLabel();
     var out = [];
-    out.push("[베오방음] " + name + " 고객님, 확정 금액과 결제 방법 안내드립니다.");
+    /* 2026-12-23 줄 정렬: 모바일 말풍선 16~18자 기준 — 고정 문구는 문구 단위로 줄을 나눠
+       단어·조사가 중간에서 꺾이지 않게 한다. */
+    out.push("[베오방음] " + name + " 고객님,");
+    out.push("확정 금액과 결제 방법을");
+    out.push("안내드립니다.");
     out.push("");
-    if (specLine) out.push("· 사양 — " + specLine);
-    if (a && a.list && (a.final < a.list || a.stay)) out.push("· 정가 — " + won(a.list) + " (부가세 포함)");
+    if (specLine){ out.push("· 사양"); out.push("  " + specLine); }
+    if (a && a.list && (a.final < a.list || a.stay)){ out.push("· 정가 — " + won(a.list)); out.push("  (부가세 포함)"); }
     if (a && a.disc > 0) out.push("· " + label + " — −" + won(a.disc));
-    if (a && a.stay) out.push("· 지방 1박 체류비 — +" + won(a.stayFee || APX_STAY_FEE) + " (확정 금액에 포함)");
-    out.push("· 확정 금액 — " + won(m.total) + " (부가세 포함)");
-    if (m.deposit !== "") out.push("· 계약금 — " + won(m.deposit) + (m.balance != null ? " / 잔금 — " + won(m.balance) : ""));
-    out.push("");
-    if ((a && a.pm) === "card"){
-      out.push("💳 카드 · 할부 — 스마트스토어 결제 링크");
-      out.push("· 결제 링크 — " + ((a && a.link) || payLinkOf(q) || PAY_LINK_DEFAULT));
-      out.push("· 링크에서 카드 · 할부(개월)를 골라 계약금을 결제해 주세요. 잔금도 같은 링크에서 결제합니다.");
-    } else {
-      out.push("🏦 계좌입금 (수수료 없음)");
-      out.push("· 입금 계좌 — " + SUPPLIER.bank);
-      out.push("· 계약금 입금이 확인되면 예약이 확정되고 자재 재단이 시작됩니다.");
+    if (a && a.stay){
+      out.push("· 지방 1박 체류비 — +" + won(a.stayFee || APX_STAY_FEE));
+      out.push("  (확정 금액에 포함)");
+    }
+    out.push("· 확정 금액 — " + won(m.total));
+    out.push("  (부가세 포함)");
+    if (m.deposit !== ""){
+      out.push("· 계약금 — " + won(m.deposit));
+      if (m.balance != null) out.push("· 잔금 — " + won(m.balance));
     }
     out.push("");
-    out.push("세금계산서 · 현금영수증은 요청하실 때 발행합니다.");
+    if ((a && a.pm) === "card"){
+      out.push("💳 카드 · 할부");
+      out.push("  스마트스토어 결제 링크");
+      out.push("· 결제 링크");
+      out.push("  " + ((a && a.link) || payLinkOf(q) || PAY_LINK_DEFAULT));
+      out.push("· 링크에서 카드 · 할부(개월)를 골라");
+      out.push("  계약금을 결제해 주세요.");
+      out.push("  잔금도 같은 링크에서 결제합니다.");
+    } else {
+      out.push("🏦 계좌입금 (수수료 없음)");
+      out.push("· 입금 계좌");
+      out.push("  " + String(SUPPLIER.bank).replace(" ", "\n  "));
+      out.push("· 계약금 입금이 확인되면");
+      out.push("  예약이 확정되고");
+      out.push("  자재 재단이 시작됩니다.");
+    }
+    out.push("");
+    out.push("세금계산서 · 현금영수증은");
+    out.push("요청하실 때 발행합니다.");
     out.push("베오방음 " + SUPPLIER.tel);
     return out.join("\n");
   }
@@ -11843,39 +11927,68 @@ function openContractModal(q){
     return out;
   }
   function psQuoteText(full){
+    /* 2026-12-23 줄 정렬: 카톡·문자 말풍선(한글 16~18자) 기준 — 고정 문구는 문구 단위로 줄을 나눈다.
+       기본 포함 문구도 현행 7가지(quote.html 기본 포함)와 같게 맞춘다. */
     var m = psQuoteInfo(), g = psGradeOf(PS.grade), opts = psOptionList();
     var out = [];
-    var optLine = opts.length ? psOptionLines().join(" · ") : "";
+    var optLines = opts.length ? psOptionLines() : [];
     if (full){
       out.push("[베오방음] 예약 확정 안내");
       out.push("· 사양: " + psSpecLine());
-      out.push("· 마감: 아트보드 3면 · 라인타공 1면 · 강화마루");
-      if (opts.length) out.push("· 옵션: " + optLine);
-      out.push("· 일정: (희망일) 작업 시작 — 오전 9시 도착 기준");
-      if (m.p.disc){
-        out.push("· 정상가: " + krwPS(m.p.listTotal) + " (부가세 포함)");
-        out.push("· " + psDiscLabel() + ": −" + krwPS(m.p.disc));
-        out.push("· 최종 특별가: " + krwPS(m.p.total) + " (부가세 포함)");
-      } else {
-        out.push("· 총액: " + krwPS(m.p.total) + " (부가세 포함)");
+      out.push("· 마감: 아트보드 3면");
+      out.push("  라인타공 1면 · 강화마루");
+      if (optLines.length){
+        out.push("· 옵션");
+        optLines.forEach(function(s){ out.push("  · " + s); });
       }
-      out.push("· 3D 미리보기: " + psSimUrl());
-      out.push("· 계약금: " + krwPS(m.deposit) + " / 잔금: " + krwPS(m.p.total - m.deposit));
-      out.push("· 입금: 기업은행 301-115608-04-019 (예금주 이시영/베오방음)");
-      out.push("· 제작·설치 약 2주 소요, 일정은 협의 후 확정됩니다.");
+      out.push("· 일정: (희망일) 작업 시작");
+      out.push("  오전 9시 도착 기준");
+      if (m.p.disc){
+        out.push("· 정상가: " + krwPS(m.p.listTotal));
+        out.push("  (부가세 포함)");
+        out.push("· " + psDiscLabel() + ": −" + krwPS(m.p.disc));
+        out.push("· 최종 특별가: " + krwPS(m.p.total));
+        out.push("  (부가세 포함)");
+      } else {
+        out.push("· 총액: " + krwPS(m.p.total));
+        out.push("  (부가세 포함)");
+      }
+      out.push("· 3D 미리보기");
+      out.push("  " + psSimUrl());
+      out.push("· 계약금: " + krwPS(m.deposit));
+      out.push("· 잔금: " + krwPS(m.p.total - m.deposit));
+      out.push("· 입금: 기업은행");
+      out.push("  301-115608-04-019");
+      out.push("  예금주 이시영/베오방음");
+      out.push("· 제작·설치 약 2주 소요");
+      out.push("  일정은 협의 후 확정됩니다.");
     } else {
       out.push("[베오방음] 방음부스 견적 안내");
       out.push("· 사양: " + psSpecLine());
-      out.push("· 기본 포함: 아트보드 3면 · 라인타공 1면 · 강화마루 · COB 매립등 2구 + 중앙등");
-      if (opts.length) out.push("· 옵션 (부가세 포함): " + optLine);
-      if (m.p.disc){
-        out.push("· 정상가 " + krwPS(m.p.listTotal) + " → " + psDiscLabel() + " −" + krwPS(m.p.disc) + " → 최종 특별가 " + krwPS(m.p.total) + " (부가세 포함)");
-      } else {
-        out.push("· 총액: 부가세 포함 " + krwPS(m.p.total));
+      out.push("· 기본 포함 7가지");
+      out.push("  세로 2구 콘센트 · 강화마루");
+      out.push("  3면 아트보드 · 1면 라인타공");
+      out.push("  COB 매립등 2구 · 중앙 LED등");
+      out.push("  시스템도어");
+      if (optLines.length){
+        out.push("· 옵션 (부가세 포함)");
+        optLines.forEach(function(s){ out.push("  · " + s); });
       }
-      out.push("· 계약금: " + krwPS(m.deposit) + " (규격별 정액)");
-      out.push("· 3D 미리보기: " + psSimUrl());
-      out.push("· 진행 원하시면 편한 날짜 알려주세요 :)");
+      if (m.p.disc){
+        out.push("· 정상가 " + krwPS(m.p.listTotal));
+        out.push("  → " + psDiscLabel() + " −" + krwPS(m.p.disc));
+        out.push("  → 최종 특별가 " + krwPS(m.p.total));
+        out.push("  (부가세 포함)");
+      } else {
+        out.push("· 총액");
+        out.push("  부가세 포함 " + krwPS(m.p.total));
+      }
+      out.push("· 계약금: " + krwPS(m.deposit));
+      out.push("  (규격별 정액)");
+      out.push("· 3D 미리보기");
+      out.push("  " + psSimUrl());
+      out.push("· 진행 원하시면");
+      out.push("  편한 날짜 알려주세요 :)");
     }
     return out.join("\n");
   }
@@ -14423,14 +14536,23 @@ function qiGuideText(d){
     if (tp && tp !== "-") out.push("· 설치 주소: " + tp);
   }
   if (t.disc){
-    out.push("· 정상가: " + qiNum(t.totalBefore) + "원 (부가세 포함)");
+    out.push("· 정상가: " + qiNum(t.totalBefore) + "원");
+    out.push("  (부가세 포함)");
     out.push("· " + (d.discLabel || "대표 특별 할인") + ": −" + qiNum(t.disc) + "원");
-    out.push("· 최종 특별가: " + qiNum(t.total) + "원 (부가세 포함)");
-  } else if (t.total) out.push("· 금액: " + qiNum(t.total) + "원 (부가세 포함)");
-  if (d.deposit && t.total) out.push("· 계약금: " + qiNum(d.deposit) + "원 / 잔금: " + qiNum(t.total - d.deposit) + "원");
+    out.push("· 최종 특별가: " + qiNum(t.total) + "원");
+    out.push("  (부가세 포함)");
+  } else if (t.total){
+    out.push("· 금액: " + qiNum(t.total) + "원");
+    out.push("  (부가세 포함)");
+  }
+  if (d.deposit && t.total){
+    out.push("· 계약금: " + qiNum(d.deposit) + "원");
+    out.push("· 잔금: " + qiNum(t.total - d.deposit) + "원");
+  }
   qiLadderLines(d).forEach(function(s){ out.push("· " + s); });
-  if (d.simUrl) out.push("· 3D 미리보기: " + d.simUrl);
-  out.push("· 진행 원하시면 편한 날짜 알려주세요.");
+  if (d.simUrl){ out.push("· 3D 미리보기"); out.push("  " + d.simUrl); }
+  out.push("· 진행 원하시면");
+  out.push("  편한 날짜 알려주세요.");
   return out.join("\n");
 }
 /* ---------- 💬 문자 바로 보내기 ----------

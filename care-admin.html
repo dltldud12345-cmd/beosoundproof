@@ -670,34 +670,57 @@
     var gap = daysBetween(rec.from, rec.to);
     var custReq = String(rec.reason || "").indexOf("고객") === 0;
     var lines = [];
+    lines.push("[베오방음] " + name + " 고객님,");
     if (!rec.to){
-      lines.push(custReq
-        ? "[베오방음] " + name + " 고객님, 말씀하신 대로 시공 일정을 조율 중입니다."
-        : "[베오방음] " + name + " 고객님, 죄송하지만 시공 일정을 다시 조율하게 되어 먼저 말씀드립니다.");
+      if (custReq){ lines.push("말씀하신 대로 시공 일정을"); lines.push("조율 중입니다."); }
+      else { lines.push("죄송하지만 시공 일정을"); lines.push("다시 조율하게 되어"); lines.push("먼저 말씀드립니다."); }
     } else {
-      lines.push(custReq
-        ? "[베오방음] " + name + " 고객님, 말씀하신 대로 시공 일정을 조정했습니다."
-        : "[베오방음] " + name + " 고객님, 시공 일정을 아래와 같이 조정하게 되었습니다.");
+      if (custReq){ lines.push("말씀하신 대로 시공 일정을"); lines.push("조정했습니다."); }
+      else { lines.push("시공 일정을 아래와 같이"); lines.push("조정하게 되었습니다."); }
     }
     lines.push("");
-    if (rec.from) lines.push("· 기존 일정 — " + fromTxt);
-    lines.push("· " + (rec.from ? "변경 일정" : "확정 일정") + " — " + (rec.to
-      ? toTxt + (gap ? (gap > 0 ? " (" + gap + "일 뒤)" : " (" + Math.abs(gap) + "일 앞당김)") : "")
-      : "조율 중 · 새 날짜가 정해지는 대로 바로 안내드리겠습니다"));
+    if (rec.from){ lines.push("· 기존 일정"); lines.push("  " + fromTxt); }
+    if (rec.to){
+      lines.push("· " + (rec.from ? "변경 일정" : "확정 일정"));
+      lines.push("  " + toTxt + (gap ? (gap > 0 ? " (" + gap + "일 뒤)" : " (" + Math.abs(gap) + "일 앞당김)") : ""));
+    } else {
+      lines.push("· " + (rec.from ? "변경 일정" : "확정 일정") + " — 조율 중");
+      lines.push("  새 날짜가 정해지는 대로");
+      lines.push("  바로 안내드리겠습니다");
+    }
     if (!custReq && rec.reason && rec.reason !== "사유 없음") lines.push("· 사유 — " + rec.reason);
     if (i.addr && i.category !== "판매·철거") lines.push("· 현장 — " + i.addr);
     lines.push("");
     if (!rec.to){
-      lines.push("약속드린 날짜에 맞추지 못해 죄송합니다. 새 일정이 정해지면 가장 먼저 안내드리겠습니다.");
+      lines.push("약속드린 날짜에 맞추지 못해");
+      lines.push("죄송합니다.");
+      lines.push("새 일정이 정해지면");
+      lines.push("가장 먼저 안내드리겠습니다.");
     } else if (isNew){
-      lines.push("새 일정에 맞춰 자재 재단과 시공 준비를 다시 맞춰 두겠습니다.");
+      lines.push("새 일정에 맞춰");
+      lines.push("자재 재단과 시공 준비를");
+      lines.push("다시 맞춰 두겠습니다.");
     } else if (i.category === "판매·철거"){
-      lines.push("새 일정에 맞춰 철거 준비와 철거지 방문 일정을 다시 맞춰 두겠습니다.");
+      lines.push("새 일정에 맞춰");
+      lines.push("철거 준비와");
+      lines.push("철거지 방문 일정을");
+      lines.push("다시 맞춰 두겠습니다.");
     } else {
-      lines.push("새 일정에 맞춰 해체·설치 준비를 다시 맞춰 두겠습니다.");
+      lines.push("새 일정에 맞춰");
+      lines.push("해체·설치 준비를");
+      lines.push("다시 맞춰 두겠습니다.");
     }
-    if (st === "reserved") lines.push("확정된 사양과 금액(계약금 포함)은 그대로이며, 새 일정에 맞춰 다시 안내드리겠습니다.");
-    if (rec.to) lines.push("혹시 이 날짜가 어려우시면 편하게 말씀 주세요 — 다른 날짜로 다시 맞춰 드리겠습니다.");
+    if (st === "reserved"){
+      lines.push("확정된 사양과 금액");
+      lines.push("(계약금 포함)은 그대로이며,");
+      lines.push("새 일정에 맞춰");
+      lines.push("다시 안내드리겠습니다.");
+    }
+    if (rec.to){
+      lines.push("혹시 이 날짜가 어려우시면");
+      lines.push("편하게 말씀 주세요.");
+      lines.push("다른 날짜로 다시 맞춰 드리겠습니다.");
+    }
     lines.push("");
     lines.push("베오방음 010-3001-5906");
     return lines.join("\n");
@@ -954,49 +977,93 @@
     var instTxt = i.install.date ? fmtDay(i.install.date) + (i.install.time ? " " + i.install.time : "") : "일정 협의 중";
     var lines = [];
     if (k === 1){
-      lines.push("[베오방음] " + name + " 고객님, 계약해 주셔서 감사합니다.");
+      /* 2026-12-23 줄 정렬: 모바일 말풍선 16~18자 기준 — 고정 문구는 문구 단위로 줄을 나눠
+         단어·조사가 중간에서 꺾이지 않게 한다 (admin.html apxCare1Text 와 같은 문구). */
+      lines.push("[베오방음] " + name + " 고객님,");
+      lines.push("계약해 주셔서 감사합니다.");
       lines.push("");
-      lines.push("확정 사양과 진행 일정, 시공 전 준비 사항을 정리한 웰컴 안내서를 보내드립니다.");
+      lines.push("확정 사양과 진행 일정,");
+      lines.push("시공 전 준비 사항을 정리한");
+      lines.push("웰컴 안내서를 보내드립니다.");
       lines.push("");
-      if (i.grade || i.size) lines.push("· 확정 사양 — " + [i.grade, i.size].filter(Boolean).join(" / "));
+      if (i.grade || i.size){ lines.push("· 확정 사양"); lines.push("  " + [i.grade, i.size].filter(Boolean).join(" / ")); }
       lines.push("· 설치 예정 — " + instTxt);
-      if (i.money.total !== "") lines.push("· 계약 금액 — " + won(i.money.total) + " (부가세 포함)" + (i.money.depositUse !== "" ? " · 계약금 " + won(i.money.depositUse) : ""));
+      if (i.money.total !== ""){
+        lines.push("· 계약 금액 — " + won(i.money.total));
+        lines.push("  (부가세 포함)" + (i.money.depositUse !== "" ? " · 계약금 " + won(i.money.depositUse) : ""));
+      }
       if (i.appr && i.appr.final){
-        if (i.appr.disc) lines.push("· " + (i.appr.label || "대표 특별 할인") + " 반영 — 정가 " + won(i.appr.list) + " → 확정 " + won(i.appr.final));
+        if (i.appr.disc){
+          lines.push("· " + (i.appr.label || "대표 특별 할인") + " 반영");
+          lines.push("  정가 " + won(i.appr.list) + " → 확정 " + won(i.appr.final));
+        }
         if (i.appr.pm === "card"){
           lines.push("");
-          lines.push("· 카드·할부 — 스마트스토어 결제 링크");
+          lines.push("· 카드·할부 결제");
+          lines.push("  스마트스토어 결제 링크");
           lines.push("  " + (i.payLink || i.appr.link || ""));
-          lines.push("  링크에서 카드·할부(개월)를 골라 계약금을 결제해 주세요. 잔금도 같은 링크에서 결제합니다.");
+          lines.push("  링크에서 카드·할부(개월)를 골라");
+          lines.push("  계약금을 결제해 주세요.");
+          lines.push("  잔금도 같은 링크에서 결제합니다.");
         } else if (i.appr.pm === "acct"){
           lines.push("");
-          lines.push("· 계좌입금 (수수료 없음) — 베오방음(기업은행) 301-115608-04-019");
-          lines.push("  계약금 입금이 확인되면 예약이 확정됩니다.");
+          lines.push("· 계좌입금 (수수료 없음)");
+          lines.push("  베오방음(기업은행)");
+          lines.push("  301-115608-04-019");
+          lines.push("  계약금 입금이 확인되면");
+          lines.push("  예약이 확정됩니다.");
         }
       }
       if (i.addr) lines.push("· 현장 — " + i.addr);
       lines.push("");
-      lines.push("시공 전까지 엘리베이터 반입, 주차, 부스 자리 정리만 미리 확인해 주시면 됩니다.");
-      lines.push("궁금한 점은 언제든 010-3001-5906으로 연락 주세요.");
+      lines.push("시공 전까지 엘리베이터 반입,");
+      lines.push("주차, 부스 자리 정리만");
+      lines.push("미리 확인해 주시면 됩니다.");
+      lines.push("궁금한 점은 언제든");
+      lines.push("010-3001-5906으로 연락 주세요.");
       lines.push("");
       lines.push("베오방음");
     } else if (k === 2){
       var hasDate = !!i.install.date;
-      lines.push("[베오방음] " + name + " 고객님, 계약금 " + (i.money.depositUse !== "" ? won(i.money.depositUse) : "") + " 입금 확인했습니다. 감사합니다.");
+      lines.push("[베오방음] " + name + " 고객님,");
+      if (i.money.depositUse !== ""){ lines.push("계약금 " + won(i.money.depositUse) + " 입금 확인했습니다."); lines.push("감사합니다."); }
+      else lines.push("계약금 입금 확인했습니다.", "감사합니다.");
       lines.push("");
-      lines.push((hasDate ? instTxt + " 시공 예정으로 예약이 확정되었고, " : "예약이 확정되어 ")
-        + "아래 사양 그대로 자재 재단이 시작되었습니다. 시공 전 최종 도면·3D 확인서를 함께 보내드립니다.");
+      if (hasDate){
+        lines.push(instTxt + " 시공 예정으로");
+        lines.push("예약이 확정되었고,");
+      } else {
+        lines.push("예약이 확정되어");
+      }
+      lines.push("아래 사양 그대로");
+      lines.push("자재 재단이 시작되었습니다.");
+      lines.push("시공 전 최종 도면·3D 확인서를");
+      lines.push("함께 보내드립니다.");
       lines.push("");
-      if (i.money.total !== "") lines.push("· 확정 금액 — " + won(i.money.total) + " (부가세 포함)" + (i.money.balance != null ? " / 잔금 " + won(i.money.balance) : ""));
-      lines.push("· 시공 일정 — " + (hasDate ? instTxt : "협의 중 · 확정되는 대로 바로 안내드립니다"));
+      if (i.money.total !== ""){
+        lines.push("· 확정 금액 — " + won(i.money.total));
+        lines.push("  (부가세 포함)");
+        if (i.money.balance != null) lines.push("· 잔금 — " + won(i.money.balance));
+      }
+      lines.push("· 시공 일정 — " + (hasDate ? instTxt : "협의 중"));
+      if (!hasDate) lines.push("  확정되는 대로 바로 안내드립니다");
       if (i.addr) lines.push("· 현장 — " + i.addr);
-      lines.push("· 평면 도면 — " + blueprintUrl(q));
-      lines.push("· 3D 예상 뷰 — " + simulatorUrl(q));
+      lines.push("· 평면 도면");
+      lines.push("  " + blueprintUrl(q));
+      lines.push("· 3D 예상 뷰");
+      lines.push("  " + simulatorUrl(q));
       lines.push("");
-      lines.push("문 열림 방향(바깥 열림" + (hingeTxtOf(q) ? " · " + hingeTxtOf(q) : "") + ")과 시창 위치를 먼저 봐 주세요.");
-      lines.push("콘센트는 후면 벽 하단 1구이고, 유선 랜선은 같은 구멍으로 함께 들어갑니다. 공유기에서 부스 안 장비 자리까지 닿는 길이로 준비해 주세요.");
+      lines.push("문 열림 방향(바깥 열림" + (hingeTxtOf(q) ? " · " + hingeTxtOf(q) : "") + ")과");
+      lines.push("시창 위치를 먼저 봐 주세요.");
+      lines.push("콘센트는 후면 벽 하단 1구이고,");
+      lines.push("유선 랜선은 같은 구멍으로");
+      lines.push("함께 들어갑니다.");
+      lines.push("공유기에서 부스 안 장비 자리까지");
+      lines.push("닿는 길이로 준비해 주세요.");
       lines.push("");
-      lines.push("계약 때 말씀하신 내용과 다른 점이 있으면 이 문자에 답 주세요.");
+      lines.push("계약 때 말씀하신 내용과");
+      lines.push("다른 점이 있으면");
+      lines.push("이 문자에 답 주세요.");
       lines.push("베오방음 010-3001-5906");
     } else {
       var start = i.install.date || todayLocal();
