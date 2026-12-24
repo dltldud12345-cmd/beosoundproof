@@ -1404,32 +1404,14 @@ body.fs-lock,html.fs-lock{overflow:hidden!important;overscroll-behavior:none;hei
   .lab-bgseg button{font-size:9.5px;letter-spacing:-.03em}
 }
 
-/* 배경 테마 — 스테이지 분위기 */
-.stage.theme-showroom{
-  background:
-    radial-gradient(58% 50% at 50% 54%, rgba(255,255,255,.9) 0%, rgba(238,234,226,.55) 52%, rgba(220,215,205,0) 80%),
-    radial-gradient(80% 36% at 50% 98%, rgba(210,204,193,.55) 0%, rgba(226,221,212,.3) 46%, rgba(0,0,0,0) 78%),
-    linear-gradient(180deg, #F4F1EA 0%, #E9E5DC 56%, #EFEBE3 100%);
+/* 배경 테마 — 스테이지 분위기 (2026-12-25: 갤러리 사이클로라마(기본) · 자연광 미니멀 콘크리트 2종) */
+.stage.theme-gallery{
+  background:linear-gradient(180deg, #232629 0%, #17191C 100%);
 }
-.stage.theme-showroom .stage-vig{
-  background:radial-gradient(120% 100% at 50% 44%, rgba(0,0,0,0) 56%, rgba(80,72,60,.10) 84%, rgba(80,72,60,.18) 100%);
+.stage.theme-concrete{
+  background:linear-gradient(180deg, #CBC6BA 0%, #B4ADA0 100%);
 }
-.stage.theme-showroom .hs span{background:rgba(28,24,20,.72)}
-.stage.theme-showroom .views,
-.stage.theme-showroom .stage-foot .mini,
-.stage.theme-showroom .lab-hud{
-  background:rgba(26,24,22,.62);
-}
-.stage.theme-room{
-  background:
-    radial-gradient(56% 48% at 50% 56%, rgba(255,236,208,.55) 0%, rgba(240,214,178,.22) 52%, rgba(120,90,60,0) 78%),
-    radial-gradient(80% 36% at 50% 98%, rgba(214,186,150,.6) 0%, rgba(190,160,124,.28) 46%, rgba(0,0,0,0) 78%),
-    linear-gradient(180deg, #E9DFCE 0%, #E2D6C2 52%, #EADFCC 100%);
-}
-.stage.theme-room .stage-vig{
-  background:radial-gradient(120% 100% at 50% 44%, rgba(0,0,0,0) 54%, rgba(70,48,28,.12) 84%, rgba(70,48,28,.24) 100%);
-}
-.stage.theme-room .hs span{background:rgba(28,24,20,.72)}
+.stage.theme-concrete .hs span{background:rgba(28,24,20,.72)}
 
 @media (max-width:900px){
   .lab-inst{grid-template-columns:repeat(3,1fr)}
@@ -2138,14 +2120,13 @@ body{--muted:#5F666C}
 .opt-chip[aria-pressed="true"] i{color:#fff;background:var(--accent-dark)}
 
 /* ---- 2) 3D 오버레이 가독성 ----
-   기존 `.stage.theme-showroom .views / .stage-foot .mini`(구체도 0,3~4,0)가
-   뒤에 오는 일반 규칙을 이기므로, 테마 3종을 :is() 로 묶어 같은 구체도로 덮습니다.
-   (쇼룸 테마의 반투명 판 rgba(26,24,22,.62)는 밝은 부스 위에서 AA 미달이었음) */
-.stage:is(.theme-showroom,.theme-studio,.theme-room) .views{background:rgba(16,19,21,.88)}
-.stage:is(.theme-showroom,.theme-studio,.theme-room) .views button:not([aria-pressed="true"]){color:rgba(248,246,241,.88)}
-.stage:is(.theme-showroom,.theme-studio,.theme-room) .stage-foot .mini{background:rgba(16,19,21,.70);color:rgba(248,246,241,.92)}
-.stage:is(.theme-showroom,.theme-studio,.theme-room) .stage-foot .mini[aria-pressed="false"]{opacity:1;background:rgba(16,19,21,.66);color:rgba(248,246,241,.88)}
-.stage:is(.theme-showroom,.theme-studio,.theme-room) .stage-foot .mini[aria-pressed="true"]{background:#F7F4ED;color:#14171A;border-color:transparent;font-weight:800;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+   테마 2종(갤러리·콘크리트)을 :is() 로 묶어 같은 구체도로 덮습니다.
+   (이전 쇼룸 테마의 반투명 판 rgba(26,24,22,.62)는 밝은 부스 위에서 AA 미달이었음) */
+.stage:is(.theme-gallery,.theme-concrete) .views{background:rgba(16,19,21,.88)}
+.stage:is(.theme-gallery,.theme-concrete) .views button:not([aria-pressed="true"]){color:rgba(248,246,241,.88)}
+.stage:is(.theme-gallery,.theme-concrete) .stage-foot .mini{background:rgba(16,19,21,.70);color:rgba(248,246,241,.92)}
+.stage:is(.theme-gallery,.theme-concrete) .stage-foot .mini[aria-pressed="false"]{opacity:1;background:rgba(16,19,21,.66);color:rgba(248,246,241,.88)}
+.stage:is(.theme-gallery,.theme-concrete) .stage-foot .mini[aria-pressed="true"]{background:#F7F4ED;color:#14171A;border-color:transparent;font-weight:800;box-shadow:0 2px 10px rgba(0,0,0,.25)}
 .stage .bg-switch{background:rgba(16,19,21,.84)}
 .stage .bg-switch .bs-lb{color:rgba(246,243,236,.72)}
 .stage .bg-switch button:not([aria-pressed="true"]){color:rgba(248,246,241,.9)}
