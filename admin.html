@@ -1254,22 +1254,24 @@
   .qi-foot .qi-btn.tool{grid-column:span 1;min-width:0;padding:11px 4px;font-size:11.5px;font-weight:800;color:#2B2A28;overflow:hidden;text-overflow:ellipsis}
   @media (max-width:350px){ .qi-foot{gap:5px;padding-left:8px;padding-right:8px} .qi-foot .qi-btn{padding:12px 2px;font-size:11px} .qi-foot .qi-btn.tool{font-size:10.5px;padding:11px 2px} .qi-foot .qi-btn.share{font-size:12.5px} .qi-foot .qi-btn.smsonly{font-size:11.5px;padding:10px 4px} }
   .qi-btn:disabled{opacity:.55}
-  /* 💰 계약금 확인 → 일정에 넣기 — 보낸 견적 상세에서 설치일·시각만 받아 [외부계약] 일정으로 넘긴다 */
-  .qs-sheet{width:min(430px,100%);max-height:92dvh;overflow:auto;background:#F7F3EB;border-radius:16px;box-shadow:0 24px 60px -20px rgba(0,0,0,.5);display:grid;grid-template-rows:auto auto auto}
-  .qs-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;background:#14243A;color:#F4F0E7;border-radius:16px 16px 0 0}
-  .qs-head b{font-size:13.5px;font-weight:800;letter-spacing:-.01em}
-  .qs-body{padding:12px 14px;display:grid;gap:10px}
-  .qs-sum{background:#fff;border:1px solid #E3DDD3;border-radius:12px;padding:10px 11px;display:grid;gap:4px;font-size:12px;font-weight:700;color:#4C4944;line-height:1.5;min-width:0;word-break:break-word}
-  .qs-sum b{color:#14243A;font-weight:800}
-  .qs-sum .qs-amt{display:flex;justify-content:space-between;gap:8px;font-variant-numeric:tabular-nums}
-  .qs-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
-  .qs-row label{display:grid;gap:3px;font-size:10.5px;font-weight:700;color:#6B665C;min-width:0}
-  .qs-row .qi-in{height:44px;font-size:14px;font-weight:800}
-  .qs-hint{margin:0;font-size:10.5px;font-weight:700;color:#6B665C;line-height:1.5}
-  .qs-foot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:8px;padding:10px 14px calc(12px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #E3DDD3;border-radius:0 0 16px 16px}
-  .qs-btn{appearance:none;border:1px solid #E1D9C9;background:#fff;border-radius:11px;padding:12px 8px;font:inherit;font-size:12.5px;font-weight:800;color:#2B2A28;white-space:nowrap;min-width:0}
-  .qs-btn.go{background:#14243A;border-color:#14243A;color:#fff}
-  .qs-btn:disabled{opacity:.55}
+  /* 💰 계약금 확인 → 일정에 넣기 — 보낸 견적 상세에서 설치일·시각만 받아 [외부계약] 일정으로 넘긴다
+     · 2026-12-24 핫픽스(#246 회귀): 접수 카드가 쓰는 .qs-head · .qs-foot 클래스와 이름이 겹쳐
+       카드 헤더가 다크 네이비로 덮이고 하단 버튼이 2열 그리드로 무너졌다 → 모달 전용 `qsm-` 접두사로 분리 */
+  .qsm-sheet{width:min(430px,100%);max-height:92dvh;overflow:auto;background:#F7F3EB;border-radius:16px;box-shadow:0 24px 60px -20px rgba(0,0,0,.5);display:grid;grid-template-rows:auto auto auto}
+  .qsm-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;background:#14243A;color:#F4F0E7;border-radius:16px 16px 0 0}
+  .qsm-head b{font-size:13.5px;font-weight:800;letter-spacing:-.01em}
+  .qsm-body{padding:12px 14px;display:grid;gap:10px}
+  .qsm-sum{background:#fff;border:1px solid #E3DDD3;border-radius:12px;padding:10px 11px;display:grid;gap:4px;font-size:12px;font-weight:700;color:#4C4944;line-height:1.5;min-width:0;word-break:break-word}
+  .qsm-sum b{color:#14243A;font-weight:800}
+  .qsm-sum .qsm-amt{display:flex;justify-content:space-between;gap:8px;font-variant-numeric:tabular-nums}
+  .qsm-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+  .qsm-row label{display:grid;gap:3px;font-size:10.5px;font-weight:700;color:#6B665C;min-width:0}
+  .qsm-row .qi-in{height:44px;font-size:14px;font-weight:800}
+  .qsm-hint{margin:0;font-size:10.5px;font-weight:700;color:#6B665C;line-height:1.5}
+  .qsm-foot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:8px;padding:10px 14px calc(12px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #E3DDD3;border-radius:0 0 16px 16px}
+  .qsm-btn{appearance:none;border:1px solid #E1D9C9;background:#fff;border-radius:11px;padding:12px 8px;font:inherit;font-size:12.5px;font-weight:800;color:#2B2A28;white-space:nowrap;min-width:0}
+  .qsm-btn.go{background:#14243A;border-color:#14243A;color:#fff}
+  .qsm-btn:disabled{opacity:.55}
   /* ---------- 2026-12-16 · 이전설치 견적서를 신규설치 제작 견적과 같은 톤으로 ---------- */
   .qi-savebar{margin:0;font-size:10.5px;font-weight:700;color:#6C6557;line-height:1.45;padding:7px 10px;border:1px dashed #D8CFBB;background:#FBF8EE;border-radius:9px}
   .qi-savebar.ok{color:#2F6B54;border-color:#BFDCCF;background:#F1F8F4}
@@ -3236,15 +3238,15 @@
 
 <!-- 💰 보낸 견적 상세 — 계약금 확인 → 일정에 넣기 (설치일·시각만 입력) -->
 <div class="lb qi-lb" id="qs-modal" hidden style="z-index:97">
-  <div class="qs-sheet" role="dialog" aria-modal="true" aria-labelledby="qs-title">
-    <div class="qs-head">
+  <div class="qsm-sheet" role="dialog" aria-modal="true" aria-labelledby="qs-title">
+    <div class="qsm-head">
       <b id="qs-title">💰 계약금 확인 → 일정에 넣기</b>
       <button type="button" class="qi-x" id="qs-close">닫기</button>
     </div>
-    <div class="qs-body" id="qs-body"></div>
-    <div class="qs-foot">
-      <button type="button" class="qs-btn" id="qs-cancel">취소</button>
-      <button type="button" class="qs-btn go" id="qs-ok">🗓️ 일정에 넣기</button>
+    <div class="qsm-body" id="qs-body"></div>
+    <div class="qsm-foot">
+      <button type="button" class="qsm-btn" id="qs-cancel">취소</button>
+      <button type="button" class="qsm-btn go" id="qs-ok">🗓️ 일정에 넣기</button>
     </div>
   </div>
 </div>
@@ -13515,20 +13517,20 @@ function openContractModal(q){
     var payTxt = normalizePay(d.pay || "") || "결제수단 미정";
     var dep = qiDepositOf(d);
     body.innerHTML = ''
-      + '<div class="qs-sum">'
+      + '<div class="qsm-sum">'
       + '<div><b>' + esc(String(d.name || "").trim()) + '</b> · ' + esc(kindTxt) + ' · ' + esc(typeTxt) + '</div>'
       + '<div>' + esc(spec) + (wd >= 2 ? ' · 작업 ' + wd + '일' : ' · 작업 1일') + '</div>'
       + (addr ? '<div>' + esc(addr) + '</div>' : '')
-      + '<div class="qs-amt"><span>총액 (부가세 포함)</span><b>' + (t.total ? qiNum(t.total) + '원' : '금액 미기재') + '</b></div>'
-      + '<div class="qs-amt"><span>공급가액</span><b>' + (t.total ? qiNum(t.supply) + '원' : '—') + '</b></div>'
-      + (dep ? '<div class="qs-amt"><span>계약금</span><b>' + qiNum(dep) + '원</b></div>' : '')
-      + '<div class="qs-amt"><span>결제수단</span><b>' + esc(payTxt) + '</b></div>'
+      + '<div class="qsm-amt"><span>총액 (부가세 포함)</span><b>' + (t.total ? qiNum(t.total) + '원' : '금액 미기재') + '</b></div>'
+      + '<div class="qsm-amt"><span>공급가액</span><b>' + (t.total ? qiNum(t.supply) + '원' : '—') + '</b></div>'
+      + (dep ? '<div class="qsm-amt"><span>계약금</span><b>' + qiNum(dep) + '원</b></div>' : '')
+      + '<div class="qsm-amt"><span>결제수단</span><b>' + esc(payTxt) + '</b></div>'
       + '</div>'
-      + '<div class="qs-row">'
+      + '<div class="qsm-row">'
       + '<label>설치일 (시작일)<input type="date" id="qs-date" class="qi-in" value="' + esc(sd) + '"></label>'
       + '<label>시각<input type="time" id="qs-time" class="qi-in" value="' + esc(st) + '"></label>'
       + '</div>'
-      + '<p class="qs-hint">위 조건 그대로 [외부계약] 일정에 들어갑니다 — 고객명·연락처·주소·금액·공급가·작업일수는 그대로 넘기고, 입금 상태는 ‘입금 완료’로 넣습니다.</p>';
+      + '<p class="qsm-hint">위 조건 그대로 [외부계약] 일정에 들어갑니다 — 고객명·연락처·주소·금액·공급가·작업일수는 그대로 넘기고, 입금 상태는 ‘입금 완료’로 넣습니다.</p>';
     modal.hidden = false;
     var dIn = document.getElementById("qs-date");
     if (dIn && !sd){ setTimeout(function(){ try { dIn.focus(); } catch (e) {} }, 80); }
