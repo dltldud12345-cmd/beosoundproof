@@ -2907,6 +2907,91 @@
     .crew-row{grid-template-columns:minmax(0,1fr) 88px auto 44px}
     .ct-btn{font-size:10px}
   }
+
+  /* ---------- 🧮 일당 원탭 · 지급 · 월 손익 (2026-12-25 Phase 1) — 전용 접두사 dw- (기존 .qs-*·.spay 등과 충돌 금지) ---------- */
+  .spay{align-items:center}   /* 44px 일당 버튼과 같은 줄에 있어도 기존 금액 칩이 늘어나지 않게 */
+  .spay .dw-wagebadge{display:inline-flex;align-items:center;gap:3px;min-height:44px;padding:0 10px;border-radius:8px;border:1px solid #C9D8E8;background:#EEF4FB!important;color:#1E4C7A;font-size:11.5px;font-weight:800;font-family:inherit;white-space:nowrap;cursor:pointer;font-variant-numeric:tabular-nums}
+  .dw-wagebadge b{color:#14406B}
+  .spay .dw-wagebadge.is-unpaid{background:#FFF4D6!important;border-color:#E0BD63!important;color:#6B4E12!important}
+  .spay .dw-wagebadge.is-unpaid b{color:#5A3D05!important}
+  .spay .dw-wagebadge.is-paid{background:#E6F5EC!important;border-color:#9FD3B4!important;color:#17663C!important}
+  .spay .dw-wagebadge.is-paid b{color:#0F4C2C!important}
+  .spay .dw-addwage{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 12px;border-radius:8px;border:1px dashed #9DB8D2;background:#fff;color:#274B6E;font-size:11.5px;font-weight:800;font-family:inherit;white-space:nowrap;cursor:pointer}
+  .dw-addwage:active{background:#EDF4FB}
+  /* 모달 인력 행의 지급 상태 토글 */
+  .dw-mpaid{grid-column:1 / -1;display:flex;align-items:center;gap:4px;flex-wrap:wrap;min-width:0}
+  .dw-mpaid .dw-segbtn{flex:1 1 0;min-width:84px}
+  .dw-crewdate{font-size:10.5px;font-weight:700;color:#17663C;white-space:nowrap}
+  /* 공용 세그먼트 버튼 (44px) */
+  .dw-seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;min-width:0}
+  .dw-segbtn{min-height:44px;padding:0 10px;border:1px solid #C9D8E8;background:#fff;border-radius:9px;font-size:12px;font-weight:800;color:#42586B;white-space:nowrap;font-family:inherit;cursor:pointer;line-height:1.1}
+  .dw-segbtn[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+  /* 바텀시트 — #wage-quick · #wage-only */
+  .dw-lb{align-items:end;justify-items:center;padding:0}
+  .dw-lb > .dw-sheet{width:min(560px,100vw);max-width:100vw;max-height:90dvh;overflow:auto;background:#fff;border-radius:20px 20px 0 0;border:1px solid rgba(228,222,211,.95);box-shadow:0 28px 70px -30px rgba(19,22,25,.55);padding:14px 14px calc(16px + env(safe-area-inset-bottom));display:grid;gap:10px;box-sizing:border-box;min-width:0}
+  .dw-shead{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+  .dw-shead b{font-size:15px;font-weight:800;color:var(--ink);letter-spacing:-.02em}
+  .dw-x{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;min-width:44px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink2);font-size:16px;font-weight:800;font-family:inherit;line-height:1;cursor:pointer;flex:0 0 44px}
+  .dw-sctx{font-size:11.5px;font-weight:700;color:var(--muted);line-height:1.4;word-break:keep-all}
+  .dw-presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0}
+  .dw-preset{min-height:52px;padding:6px 8px;border-radius:12px;border:1px solid #C9D8E8;background:#F7FAFD;color:#1E4C7A;font-size:13px;font-weight:800;font-family:inherit;line-height:1.25;word-break:keep-all;cursor:pointer}
+  .dw-preset:active{background:#E8F1FA}
+  .dw-rows{display:grid;gap:8px;min-width:0}
+  .dw-rows:empty{display:none}
+  .dw-row{display:grid;gap:6px;padding:9px 10px;border:1px solid var(--line);border-radius:12px;background:#FBFAF7;min-width:0}
+  .dw-rowtop{display:flex;align-items:center;gap:8px;min-width:0}
+  .dw-rowtop b{font-size:13px;font-weight:800;color:var(--ink);flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+  .dw-rowamt{font-size:13px;font-weight:800;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .dw-rowctl{display:flex;gap:6px;flex-wrap:wrap;min-width:0}
+  .dw-rowctl .dw-seg:first-child{flex:1 1 130px}
+  .dw-rowctl .dw-seg:last-child{flex:1 1 100px}
+  .dw-del{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;min-width:44px;padding:0;border:1px solid #E4B4AE;background:#FFF6F4;border-radius:10px;color:#B3261E;font-size:14px;font-weight:800;font-family:inherit;flex:0 0 44px;cursor:pointer}
+  .dw-rowdate{font-size:10.5px;font-weight:700;color:#17663C}
+  .dw-directbtn{justify-self:stretch;min-height:44px;padding:0 12px;border:1px dashed #9DB8D2;border-radius:10px;background:#fff;color:#274B6E;font-size:12.5px;font-weight:800;font-family:inherit;cursor:pointer}
+  .dw-direct{display:grid;gap:8px;padding:10px;border:1px solid var(--line);border-radius:12px;background:#FBFAF7;min-width:0}
+  .dw-direct[hidden]{display:none}
+  .dw-field{display:grid;gap:4px;font-size:11px;font-weight:800;color:var(--muted);min-width:0}
+  .dw-field input{width:100%;min-width:0;min-height:48px;box-sizing:border-box;border:1px solid #C9D8E8;border-radius:10px;padding:0 10px;font-size:16px;font-weight:700;color:var(--ink);font-family:inherit;background:#fff;-webkit-appearance:none;appearance:none}
+  .dw-field input:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px rgba(30,142,120,.12)}
+  .dw-save{min-height:48px;padding:0 14px;border-radius:12px;border:1px solid var(--ink);background:var(--ink);color:#fff;font-size:14px;font-weight:800;font-family:inherit;cursor:pointer}
+  .dw-delbtn{min-height:48px;padding:0 12px;border-radius:12px;border:1px solid #E4B4AE;background:#FFF6F4;color:#B3261E;font-size:13px;font-weight:800;font-family:inherit;cursor:pointer}
+  .dw-delbtn[hidden]{display:none}
+  .dw-foot{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+  .dw-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 12px;border-radius:9px;border:1px solid #C9D8E8;background:#fff;color:#1E4C7A;font-size:11.5px;font-weight:800;font-family:inherit;white-space:nowrap;cursor:pointer}
+  .dw-btn.dw-danger{color:#B3261E;border-color:#E4B4AE;background:#FFF6F4}
+  .dw-form{display:grid;gap:8px;min-width:0}
+  /* 월 손익 카드 — 같은 .msum 그리드(모바일 2×2)에 라벨·보조줄·사람별 접힘만 더한다 */
+  .dw-msum .dw-mhead{grid-column:1 / -1;display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .dw-msum .dw-mhead b{font-size:13px;font-weight:800;color:var(--ink);letter-spacing:-.02em}
+  .dw-msum .dw-mhead span{font-size:10.5px;font-weight:700;color:var(--muted)}
+  .dw-msum .dw-msub{font-style:normal;font-size:10.5px;font-weight:700;color:var(--muted);line-height:1.35;word-break:keep-all;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+  .dw-msum .mi.net .dw-msub{color:#17663C}
+  .dw-msum .mi.net.minus .dw-msub{color:#8E2020}
+  .dw-people{grid-column:1 / -1;margin-top:2px;border-top:1px dashed var(--line);padding-top:4px;min-width:0}
+  .dw-people > summary{display:flex;align-items:center;gap:6px;min-height:44px;list-style:none;cursor:pointer;font-size:12px;font-weight:800;color:#1E4C7A;user-select:none}
+  .dw-people > summary::-webkit-details-marker{display:none}
+  .dw-people > summary .dw-caret{display:inline-block;font-size:11px;transition:transform .18s}
+  .dw-people[open] > summary .dw-caret{transform:rotate(90deg)}
+  .dw-plist{display:grid;gap:6px;min-width:0}
+  .dw-prow{display:grid;gap:3px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#FBFAF7;min-width:0}
+  .dw-phead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;min-width:0}
+  .dw-phead b{font-size:12.5px;font-weight:800;color:var(--ink);min-width:0;overflow-wrap:anywhere}
+  .dw-phead b em{font-style:normal;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
+  .dw-pmeta{font-size:11px;font-weight:700;color:var(--body);line-height:1.45;word-break:keep-all;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+  .dw-pmeta small{font-size:10px;font-weight:700;color:var(--muted)}
+  .dw-pmeta .dw-unpaid{color:#8A5A00;font-weight:800}
+  .dw-paidok{color:#17663C;font-weight:800}
+  .dw-pnote{font-size:10px;font-weight:700;color:var(--muted);line-height:1.45;margin-top:6px;word-break:keep-all}
+  .dw-wolist{display:grid;gap:6px;margin-top:8px;min-width:0}
+  .dw-wolist > b{font-size:11px;font-weight:800;color:#1E4C7A}
+  .dw-woitem{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 8px;border:1px solid var(--line);border-radius:10px;background:#fff;min-width:0}
+  .dw-wotxt{flex:1 1 140px;min-width:0;font-size:11.5px;font-weight:800;color:var(--ink);line-height:1.4;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+  .dw-addwo{grid-column:1 / -1;min-height:44px;padding:0 12px;border-radius:10px;border:1px dashed #9DB8D2;background:#fff;color:#274B6E;font-size:12.5px;font-weight:800;font-family:inherit;cursor:pointer}
+  .dw-addwo:active{background:#EDF4FB}
+  @media (max-width:560px){
+    .dw-msum .dw-mhead b{font-size:12.5px}
+    .dw-msum .dw-msub{font-size:10px}
+  }
   /* ---------- ⏰ 출발 알람 — 기상·출발 시각 칩 + 집→현장 길찾기 (2026-12-22) ---------- */
   .alarm-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}
   .alarm-chip{display:inline-flex;align-items:center;min-height:40px;padding:0 11px;border-radius:999px;background:var(--accent-t);border:1px solid #B9DDD3;color:#14584A;font-size:12.5px;font-weight:800;line-height:1.2;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -3598,6 +3683,63 @@
   </div>
 </div>
 
+<!-- 💸 일당 원탭 · 지급 관리 시트 (2026-12-25 Phase 1 — 관리자 전용 · 고객 화면 비노출) -->
+<div class="lb dw-lb" id="wage-quick" hidden style="z-index:98">
+  <div class="sheet-basic dw-sheet" role="dialog" aria-modal="true" aria-labelledby="wq-title">
+    <div class="dw-shead">
+      <b id="wq-title">👷 일당 추가</b>
+      <button type="button" class="dw-x" id="wage-quick-close" aria-label="닫기">✕</button>
+    </div>
+    <div class="dw-sctx" id="wq-ctx"></div>
+    <div class="dw-presets" id="wq-presets" role="group" aria-label="일당 프리셋 — 1탭으로 바로 추가"></div>
+    <div class="dw-rows" id="wq-rows"></div>
+    <button type="button" class="dw-directbtn" id="wq-direct-toggle" aria-expanded="false" aria-controls="wq-direct">＋ 직접 입력</button>
+    <div class="dw-direct" id="wq-direct" hidden>
+      <label class="dw-field">이름<input id="wq-name" type="text" maxlength="24" autocomplete="off" placeholder="예: 일홍지"></label>
+      <label class="dw-field">일당 (원)<input id="wq-amt" type="text" inputmode="numeric" autocomplete="off" placeholder="예: 180,000"></label>
+      <div class="dw-seg" role="group" aria-label="지급 구분">
+        <button type="button" class="dw-segbtn" data-wq-dtype="cash" aria-pressed="true">현금</button>
+        <button type="button" class="dw-segbtn" data-wq-dtype="tax" aria-pressed="false">계산서</button>
+      </div>
+      <div class="dw-seg" role="group" aria-label="지급 상태">
+        <button type="button" class="dw-segbtn" data-wq-dpaid="0" aria-pressed="true">미지급</button>
+        <button type="button" class="dw-segbtn" data-wq-dpaid="1" aria-pressed="false">지급 완료</button>
+      </div>
+      <button type="button" class="dw-save" id="wq-add-save">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 🧮 일정 외 일당 입력 시트 (2026-12-25 Phase 1 — [외부계약] kind:"일당", wageOnly:1 · 달력·일정 카운트 제외) -->
+<div class="lb dw-lb" id="wage-only" hidden style="z-index:98">
+  <div class="sheet-basic dw-sheet" role="dialog" aria-modal="true" aria-labelledby="wo-title">
+    <div class="dw-shead">
+      <b id="wo-title">＋ 일정 외 일당</b>
+      <button type="button" class="dw-x" id="wage-only-close" aria-label="닫기">✕</button>
+    </div>
+    <div class="dw-sctx">일정이 없는 날의 보조 인력 일당 — 달력·일정 카운트에는 안 뜨고 이번 달 손익·사람별에만 잡힙니다</div>
+    <label class="dw-field">날짜<input id="wo-date" type="date"></label>
+    <div class="dw-presets" id="wo-presets" role="group" aria-label="일당 프리셋"></div>
+    <div class="dw-form">
+      <label class="dw-field">이름<input id="wo-name" type="text" maxlength="24" autocomplete="off" placeholder="예: 일홍지"></label>
+      <label class="dw-field">일당 (원)<input id="wo-amt" type="text" inputmode="numeric" autocomplete="off" placeholder="예: 180,000"></label>
+      <div class="dw-seg" role="group" aria-label="지급 구분">
+        <button type="button" class="dw-segbtn" data-wo-type="cash" aria-pressed="true">현금</button>
+        <button type="button" class="dw-segbtn" data-wo-type="tax" aria-pressed="false">계산서</button>
+      </div>
+      <div class="dw-seg" role="group" aria-label="지급 상태">
+        <button type="button" class="dw-segbtn" data-wo-paid="0" aria-pressed="true">미지급</button>
+        <button type="button" class="dw-segbtn" data-wo-paid="1" aria-pressed="false">지급 완료</button>
+      </div>
+      <label class="dw-field">메모 (선택)<input id="wo-memo" type="text" maxlength="80" autocomplete="off" placeholder="창고 정리 · 자재 상차 등"></label>
+    </div>
+    <div class="dw-foot">
+      <button type="button" class="dw-save" id="wo-save">저장</button>
+      <button type="button" class="dw-delbtn" id="wo-del" hidden>삭제</button>
+    </div>
+  </div>
+</div>
+
 <div class="lb" id="calc-modal" hidden style="z-index:97">
   <div class="calc" role="dialog" aria-modal="true" aria-labelledby="calc-title">
     <div class="calc-h">
@@ -3694,7 +3836,7 @@
 <script src="assets/beo-weather.js?v=20261215a"></script>
 <script src="assets/beo-photo-viewer.js?v=20261223a"></script>
 <script src="assets/beo-offer.js?v=20261222a"></script>
-<script src="assets/beo-labor.js?v=20261222a"></script>
+<script src="assets/beo-labor.js?v=20261225a"></script>
 <script>
 (function(){
   "use strict";
@@ -3915,8 +4057,26 @@
   function laborOf(q){
     if (!q) return null;
     var p = pipeOf(q.id);
-    if (Object.prototype.hasOwnProperty.call(p, "labor")) return LABOR.norm(p.labor);
+    if (!pipeStaleFor(q) && Object.prototype.hasOwnProperty.call(p, "labor")) return LABOR.norm(p.labor);
     return LABOR.fromMemo(q.memo);
+  }
+  /* 다른 폰이 나중에 고친 일당·지급 상태가 이 기기 옛 캐시에 가리지 않게 —
+     이 기기 저장(pipe.at)보다 서버 updated_at 이 1분 이상 새로우면 메모를 읽는다 (R3) */
+  function pipeStaleFor(q){
+    if (!q) return false;
+    var p = pipeOf(q.id);
+    var at = p && p.at ? Date.parse(p.at) : NaN;
+    var up = q.updated_at ? Date.parse(q.updated_at) : NaN;
+    if (isNaN(at) || isNaN(up)) return false;
+    return up > at + 60000;
+  }
+  /* [인건비지급] — 지급 완료된 행만. 현재 [인건비] 행과 이름+금액이 맞는 것만 남긴다(안전한 실패 = 미지급). */
+  function laborPaidOf(q){
+    if (!q) return [];
+    var p = pipeOf(q.id);
+    var crews = laborOf(q) || [];
+    if (!pipeStaleFor(q) && Object.prototype.hasOwnProperty.call(p, "laborPaid")) return LABOR.paidMatch(crews, p.laborPaid);
+    return LABOR.paidMatch(crews, LABOR.paidFromMemo(q.memo));
   }
   /* 수정 창에 채울 인력 행 — [인건비] 가 없고 옛 [일당] 한 칸만 있으면 그 값을 한 행으로 보여 준다 */
   function laborRowsForEdit(q){
@@ -5128,10 +5288,17 @@
     } else {
       h += '<span class="muted"><b>금액 미입력</b></span>';
     }
-    /* 👷 인력·일당 컴팩트 뱃지 — 예: 👷 일당 64만 (누르면 설명은 title) */
+    /* 👷 인력·일당 — 누르면 #wage-quick(일당 · 지급 관리)이 열린다. 지급 완료/미지급 상태를 함께 보여 준다 */
     if (d.day !== "" && d.day != null && Number(d.day) > 0){
-      var labTip = laborTitle(d.crews, d.day);
-      h += '<span class="spay-labor" title="' + esc(labTip) + '">👷 일당 <b>' + LABOR.man(d.day) + '</b></span>';
+      var wCrews = LABOR.norm(d.crews);
+      var wPaid = LABOR.paidMatch(wCrews, d.paidList || []);
+      var wPaidN = LABOR.paidCount(wCrews, wPaid);
+      var wCrewN = wCrews.filter(function(c){ return c.amount > 0; }).length;
+      var wUnpaidN = Math.max(0, wCrewN - wPaidN);
+      var wAttr = d.wageKind ? ' data-wage-open="' + esc(d.wageKind) + '" data-wage-id="' + esc(String(d.wageId || "")) + '"' : "";
+      h += '<button type="button" class="spay-labor dw-wagebadge ' + (wUnpaidN ? "is-unpaid" : "is-paid") + '"' + wAttr
+        + ' title="' + esc(laborTitle(d.crews, d.day, wPaid)) + '">👷 일당 <b>' + LABOR.man(d.day) + '</b>'
+        + (wUnpaidN ? ' · 미지급 ' + wUnpaidN : ' ✓') + '</button>';
     }
     /* 경비 합계(기타 + ⛽ 자동 유류·하이패스) — 따로 누를 것 없이 이미 계산에 들어 있다 */
     if (d.expense !== "" && d.expense != null){
@@ -5146,17 +5313,27 @@
         + (d.fuel.km ? " · " + d.fuel.km + "km" : "") + (d.fuel.route ? " · " + d.fuel.route : "") + " · 경비에 자동 포함") + '">'
         + '⛽ ' + fuelMan(d.fuelWon) + ' 포함</span>';
     }
+    /* ＋ 일당 — 이 현장에 일당 한 줄 원탭 추가(44px · #wage-quick 시트) */
+    if (d.wageKind){
+      h += '<button type="button" class="dw-addwage" data-wage-open="' + esc(d.wageKind) + '" data-wage-id="' + esc(String(d.wageId || "")) + '" aria-label="이 현장에 일당 추가">＋ 일당</button>';
+    }
     return h + '</div>';
   }
-  function laborTitle(crews, day){
+  function laborTitle(crews, day, paid){
     var t = LABOR.text(crews);
-    return "일당 합계 " + (Number(day) || LABOR.total(crews)).toLocaleString("ko-KR") + "원" + (t ? " · " + t : "") + " · 고객 화면 비노출";
+    var tot = Number(day) || LABOR.total(crews);
+    var p = LABOR.paidTotal(crews, paid || []);
+    var payTxt = p > 0
+      ? "지급 " + p.toLocaleString("ko-KR") + "원" + (tot - p > 0 ? " · 미지급 " + (tot - p).toLocaleString("ko-KR") + "원" : "")
+      : "미지급";
+    return "일당 합계 " + tot.toLocaleString("ko-KR") + "원 · " + payTxt + (t ? " · " + t : "") + " · 고객 화면 비노출";
   }
   function schedPayLine(q){
     var m = moneyOf(q);
     var c = costOf(q);
     return payLineHtml({ pay: payOf(q), supply: m.supply, vat: m.vat, total: m.total, deposit: m.deposit, balance: m.balance,
-      day: c.day, crews: c.crews, expense: c.expense, expenseBase: c.expenseBase, fuelWon: c.fuelWon, fuel: c.fuel, profit: c.profit });
+      day: c.day, crews: c.crews, paidList: laborPaidOf(q), wageKind: "q", wageId: String(q.id || ""),
+      expense: c.expense, expenseBase: c.expenseBase, fuelWon: c.fuelWon, fuel: c.fuel, profit: c.profit });
   }
   function moneyNote(m){
     if (!m || (m.total === "" && m.supply === "")) return "공급가액 또는 전체 금액 중 편한 쪽을 입력하면 나머지가 자동 계산됩니다 · 계약금은 규격별 정액(슈퍼싱글 150만 · 플러스 200만 · 더블 250만) 기본 · 직접 수정 가능";
@@ -5349,6 +5526,7 @@
     var est = "";                            /* [예상 견적] · [기본 정가] — 접수 화면이 보여 준 금액 */
     var offerTag = "";                       /* [제시] — 관리자 전용 제시가·확정가·제시일·메모 (고객 메모로 새지 않게 소비) */
     var laborTag = "";                       /* [인건비] — 관리자 전용 인력·일당 (고객 메모로 새지 않게 소비 · 고객 케어 화이트리스트 밖) */
+    var laborPaidTag = "";                   /* [인건비지급] — 지급 완료된 일당 행만 (관리자 전용 · 고객 메모로 새지 않게 소비) */
     var delay = "";                          /* [일정변경] — 마지막 일정 연기(전 → 후 · 사유) */
     var agree = null;                        /* [동의] — 접수 시 동의 시각·약관 버전(2026-12-10) */
     var parking = "";                        /* [주차/하차] — 지하주차장 유무(2026-12-11) */
@@ -5365,6 +5543,7 @@
       else if (t.indexOf("[설치일]") === 0) install = t.replace("[설치일]", "").trim();
       else if (t.indexOf("[제시]") === 0) offerTag = t.replace("[제시]", "").trim();
       else if (t.indexOf("[인건비]") === 0) laborTag = t.replace("[인건비]", "").trim();
+      else if (t.indexOf("[인건비지급]") === 0) laborPaidTag = t.replace("[인건비지급]", "").trim();
       else if (t.indexOf("[일정변경]") === 0) delay = t.replace("[일정변경]", "").trim();
       else if (t.indexOf("[금액]") === 0) money = t.replace("[금액]", "").trim();
       else if (t.indexOf("[일당]") === 0) dayCost = t.replace("[일당]", "").trim();
@@ -5399,7 +5578,7 @@
     return { listingUrl: listingUrl, aircon: aircon, pay: pay, stage: stage, install: install, money: money,
              dayCost: dayCost, expense: expense, fuelTag: fuelTag, promo: promo, category: category,
              prod: prod, site: site, door: door, settle: settle,
-             care: care, est: est, delay: delay, agree: agree, parking: parking, offer: offerTag, alarm: alarm, labor: laborTag, contact: contact, workDays: workDays,
+             care: care, est: est, delay: delay, agree: agree, parking: parking, offer: offerTag, alarm: alarm, labor: laborTag, laborPaid: LABOR.parsePaidTag(laborPaidTag), contact: contact, workDays: workDays,
              sim: sim, simUrl: simUrl, bpUrl: bpUrl, note: rest.join("\n").trim() };
   }
   /* 주차·하차 → { key, label, ground }. 지상 하차(지하 없음)면 ground = true → 우천 경고 대상 */
@@ -5711,10 +5890,9 @@
         || t.indexOf("[일당]") === 0 || t.indexOf("[경비]") === 0 || t.indexOf("[유류]") === 0 || t.indexOf("[홍보]") === 0
         || t.indexOf("[승인]") === 0 || t.indexOf("[결제링크]") === 0
         || t.indexOf("[제작]") === 0 || t.indexOf("[현장]") === 0 || t.indexOf("[문]") === 0 || t.indexOf("[정산]") === 0
-        || t.indexOf("[제시]") === 0 || t.indexOf("[출발알람]") === 0 || t.indexOf("[인건비]") === 0 || t.indexOf("[연락]") === 0 || t.indexOf("[작업일수]") === 0);
+        || t.indexOf("[제시]") === 0 || t.indexOf("[출발알람]") === 0 || t.indexOf("[인건비]") === 0 || t.indexOf("[인건비지급]") === 0 || t.indexOf("[연락]") === 0 || t.indexOf("[작업일수]") === 0);
     }).join("\n").trim();
     var lines = [];
-    if (base) lines.push(base);
     /* 💰 제시가 — 메모 [제시] 태그 한 줄(관리자 전용 · 고객 케어 화이트리스트 밖) */
     var offLine = (OFF && OFF.line(offerOf(q))) || "";
     if (offLine) lines.push(offLine);
@@ -5765,12 +5943,20 @@
     /* 👷 인력 · 일당 상세 — [일당] 합계와 별도로 사람별·지급 구분 한 줄(관리자 전용 · 고객 케어 화이트리스트 밖) */
     var labLine = LABOR.line(laborOf(q));
     if (labLine) lines.push(labLine);
+    /* 💸 지급 완료된 일당 행만 — [인건비지급] 이름:금액:YYYY-MM-DD (매칭 안 되는 줄은 자동 정리) */
+    var labPaidLine = LABOR.paidLine(laborOf(q), laborPaidOf(q));
+    if (labPaidLine) lines.push(labPaidLine);
     /* [경비] 는 ‘기타 경비(사다리·용달 등)’만 — ⛽ 유류·하이패스는 [유류] 로 따로 적어
        이중 합산을 막고, 주소를 못 읽는 다른 기기·케어 화면도 마지막 금액을 그대로 본다 */
     if (cost.expenseBase !== "") lines.push("[경비] " + Number(cost.expenseBase).toLocaleString("ko-KR"));
     if (cost.fuelWon > 0) lines.push("[유류] " + Number(cost.fuelWon).toLocaleString("ko-KR")
       + (cost.fuel && cost.fuel.km ? " (" + cost.fuel.km + "km)" : "") + (cost.fuel && cost.fuel.manual ? " 직접" : " 자동"));
-    return lines.join("\n").slice(0, 2000);
+    /* 2,000자 가드 (R2) — 태그를 먼저 만든 뒤 자유 메모를 남는 길이만큼만 앞에서 붙인다.
+       예전에는 자유 메모가 앞이라 길면 뒤의 [인건비]·[금액] 태그가 잘렸다(extMemoOf 와 같은 방식). */
+    var tagText = lines.join("\n");
+    var room = Math.max(0, 2000 - tagText.length - 1);
+    var memoOut = base.length > room ? base.slice(0, room).replace(/\s+$/, "") : base;
+    return (memoOut ? memoOut + "\n" : "") + tagText.slice(0, 2000);
   }
   function memoCapable(){
     try {
@@ -7618,11 +7804,13 @@ function openContractModal(q){
      - 표시: 카드 컴팩트 뱃지(👷 일당 64만) + 모달 실시간 예상 순수익 1줄
      ============================================================ */
   var CREW_HOOK = {};   /* prefix → 인력 입력이 바뀌면 다시 계산할 함수 */
-  function crewRowHtml(prefix, c){
+  function crewRowHtml(prefix, c, paidInfo){
     c = c || {};
     var amt = c.amount ? Number(c.amount).toLocaleString("ko-KR") : "";
     var type = LABOR.normType(c.type);
-    return '<div class="crew-row" data-crew-row>'
+    var isPaid = !!paidInfo;
+    var pdate = (paidInfo && paidInfo.date) ? paidInfo.date : "";
+    return '<div class="crew-row" data-crew-row data-paid="' + (isPaid ? "1" : "0") + '" data-paid-date="' + esc(pdate) + '" data-paid-amt="' + (isPaid ? Number(c.amount) : "") + '">'
       + '<input type="text" class="crew-name" value="' + esc(c.name || "") + '" placeholder="이름 (직접 입력)" aria-label="인력 이름" list="crew-names" autocomplete="off" maxlength="24">'
       + '<input type="text" class="crew-amt" value="' + esc(amt) + '" placeholder="일당 (원)" aria-label="일당 (원)" inputmode="numeric" autocomplete="off">'
       + '<div class="crew-type" role="group" aria-label="지급 구분">'
@@ -7630,6 +7818,11 @@ function openContractModal(q){
       + '<button type="button" class="ct-btn" data-crew-type="tax" aria-pressed="' + (type === "tax" ? "true" : "false") + '">계산서</button>'
       + '</div>'
       + '<button type="button" class="crew-del" data-crew-del aria-label="이 인력 삭제">✕</button>'
+      + '<div class="dw-mpaid" role="group" aria-label="지급 상태">'
+      + '<button type="button" class="dw-segbtn" data-crew-paid="0" aria-pressed="' + (isPaid ? "false" : "true") + '">미지급</button>'
+      + '<button type="button" class="dw-segbtn" data-crew-paid="1" aria-pressed="' + (isPaid ? "true" : "false") + '">지급 완료</button>'
+      + (pdate ? '<small class="dw-crewdate">지급일 ' + esc(pdate) + '</small>' : '')
+      + '</div>'
       + '</div>';
   }
   function crewBoxInner(prefix){
@@ -7678,6 +7871,13 @@ function openContractModal(q){
         });
         recalc(); return;
       }
+      /* 💸 지급 상태 토글(미지급 | 지급 완료) — 지급 완료는 오늘 날짜로 기록 */
+      var pdBtn = t.closest("[data-crew-paid]");
+      if (pdBtn){
+        var prow = pdBtn.closest("[data-crew-row]");
+        if (prow) setCrewRowPaid(prow, pdBtn.getAttribute("data-crew-paid") === "1");
+        recalc(); return;
+      }
       var del = t.closest("[data-crew-del]");
       if (del){
         var r = del.closest("[data-crew-row]");
@@ -7696,8 +7896,27 @@ function openContractModal(q){
       if (t && t.classList && t.classList.contains("crew-amt")){
         var v = crewAmtOf(t.value);
         t.value = v ? v.toLocaleString("ko-KR") : "";
+        /* 금액이 바뀌면 지급 매칭(이름+금액)이 깨진다 — 지급 완료 → 미지급으로 돌리고 알린다 (R6) */
+        var rw = t.closest("[data-crew-row]");
+        if (rw && rw.getAttribute("data-paid") === "1" && Number(rw.getAttribute("data-paid-amt") || 0) !== v){
+          setCrewRowPaid(rw, false);
+          toast("금액이 바뀌어 지급 상태를 다시 확인하세요");
+        }
         recalc();
       }
+    });
+  }
+  function setCrewRowPaid(row, on){
+    if (!row) return;
+    var amtEl = row.querySelector(".crew-amt");
+    var amt = crewAmtOf(amtEl ? amtEl.value : "");
+    var was = row.getAttribute("data-paid") === "1";
+    var date = on ? (was && row.getAttribute("data-paid-date") ? row.getAttribute("data-paid-date") : todayStr()) : "";
+    row.setAttribute("data-paid", on ? "1" : "0");
+    row.setAttribute("data-paid-date", date);
+    row.setAttribute("data-paid-amt", on ? String(amt) : "");
+    Array.prototype.forEach.call(row.querySelectorAll("[data-crew-paid]"), function(b){
+      b.setAttribute("aria-pressed", b.getAttribute("data-crew-paid") === (on ? "1" : "0") ? "true" : "false");
     });
   }
   function crewAdd(prefix, name){
@@ -7714,11 +7933,33 @@ function openContractModal(q){
     if (name && amts.length){ try { amts[amts.length - 1].focus(); } catch (e) {} }
     else if (names.length){ try { names[names.length - 1].focus(); } catch (e) {} }
   }
-  function crewSet(prefix, crews){
+  function crewSet(prefix, crews, paid){
     var rowsEl = document.getElementById(prefix + "-crew-rows");
     if (!rowsEl) return;
-    rowsEl.innerHTML = LABOR.norm(crews).map(function(c){ return crewRowHtml(prefix, c); }).join("");
+    var norm = LABOR.norm(crews);
+    var pm = LABOR.paidMatch(norm, paid || []);
+    rowsEl.innerHTML = norm.map(function(c){
+      var hit = pm.filter(function(p){ return p.name === c.name && p.amount === c.amount; })[0];
+      return crewRowHtml(prefix, c, hit || null);
+    }).join("");
     crewPaint(prefix);
+  }
+  /* 화면의 지급 상태를 읽는다 — 금액이 바뀐 행(data-paid-amt ≠ 현재 금액)은 미지급으로 본다 */
+  function crewReadPaid(prefix){
+    var rowsEl = document.getElementById(prefix + "-crew-rows");
+    if (!rowsEl) return [];
+    var out = [];
+    Array.prototype.forEach.call(rowsEl.querySelectorAll("[data-crew-row]"), function(row){
+      if (row.getAttribute("data-paid") !== "1") return;
+      var nm = row.querySelector(".crew-name");
+      var am = row.querySelector(".crew-amt");
+      var name = LABOR.cleanName(nm ? nm.value : "");
+      var amount = crewAmtOf(am ? am.value : "");
+      if (!amount) return;
+      if (Number(row.getAttribute("data-paid-amt") || 0) !== amount) return;
+      out.push({ name: name, amount: amount, date: row.getAttribute("data-paid-date") || todayStr() });
+    });
+    return out;
   }
   /* 화면의 인력 행을 읽는다 — [{name, amount, type}] */
   function crewRead(prefix){
@@ -7765,6 +8006,434 @@ function openContractModal(q){
     var basis = o.cash ? " · 현금결제 부가세 0 기준" : (o.unset ? " · 부가세 미정(10%) 기준" : " · 부가세 별도(공급가액) 기준");
     el.className = "crew-live" + (net < 0 ? " minus" : "");
     el.textContent = txt + basis;
+  }
+  /* ============================================================
+     💸 일당 원탭 · 지급 관리 시트 (#wage-quick · 2026-12-25 Phase 1)
+     - 현장 카드 ＋ 일당 / 👷 뱃지를 누르면 열린다.
+     - 프리셋 1탭 = 이 현장에 바로 추가·저장(미지급 기본 · 박 사장님=계산서 / 일홍지·이한용=현금).
+     - 행마다 [미지급|지급 완료] · [현금|계산서] 44px 토글 · ✕ 삭제 — 누르면 즉시 저장.
+     - 저장 경로: 메인 일정 = pipe.labor/laborPaid + [인건비]·[인건비지급] 메모 태그 /
+       외부 일정 = extServerSave([외부계약] JSON + [인건비]·[인건비지급]).
+     ============================================================ */
+  var WQ_PRESETS = [
+    { name: "박 사장님", amount: 440000, type: "tax",  label: "박 사장님 44만" },
+    { name: "일홍지",   amount: 170000, type: "cash", label: "일홍지 17만" },
+    { name: "일홍지",   amount: 180000, type: "cash", label: "일홍지 18만" },
+    { name: "일홍지",   amount: 200000, type: "cash", label: "일홍지 20만" },
+    { name: "이한용",   amount: 180000, type: "cash", label: "이한용 18만" }
+  ];
+  var WQ = { kind: "", id: "", crews: [], paid: [] };
+  var WQ_BUSY = false;
+
+  /* 외부 일정의 일당·지급 상태만 바꿔 서버에 저장(기존 extServerSave 경로 그대로) */
+  function extSaveLabor(e, crews, paid){
+    var normCrews = LABOR.norm(crews);
+    var e2 = Object.assign({}, e, { labor: normCrews, laborPaid: LABOR.paidMatch(normCrews, paid) });
+    var applyLocal = function(){
+      EXT_LIST = (EXT_LIST || []).map(function(x){
+        return String(x.id) === String(e2.id) ? Object.assign({}, x, { labor: e2.labor, laborPaid: e2.laborPaid }) : x;
+      });
+      extCacheSave(EXT_LIST);
+      try {
+        var legacy = extLegacyAll();
+        if (legacy.some(function(x){ return String(x && x.id) === String(e2.id); })){
+          localStorage.setItem(EXT_KEY, JSON.stringify(legacy.map(function(x){
+            return String(x && x.id) === String(e2.id) ? Object.assign({}, x, { labor: e2.labor, laborPaid: e2.laborPaid }) : x;
+          })));
+        }
+      } catch (err){}
+    };
+    if (!isDbId(e2.id)){ applyLocal(); return Promise.resolve(true); }   /* 아직 서버에 안 올라간 기기 저장분 */
+    return extServerSave(e2, e2.id).then(function(){ applyLocal(); return true; });
+  }
+  function wqTargetCtx(kind, rec){
+    if (kind === "ext"){
+      var d = validDay(rec.date) || "";
+      return (d ? d.slice(5).replace("-", "/") : "날짜 미정") + " " + (rec.name || "이름 없음");
+    }
+    var eq = effectiveQuote(rec);
+    var inst = installOf(eq);
+    return (validDay(inst.date) ? validDay(inst.date).slice(5).replace("-", "/") : "날짜 미정") + " " + (eq.customer_name || "이름 없음");
+  }
+  function wqSetSeg(scopeId, attr, val){
+    var scope = document.getElementById(scopeId);
+    if (!scope) return;
+    Array.prototype.forEach.call(scope.querySelectorAll("[" + attr + "]"), function(b){
+      b.setAttribute("aria-pressed", b.getAttribute(attr) === String(val) ? "true" : "false");
+    });
+  }
+  function wqSegVal(scopeId, attr){
+    var scope = document.getElementById(scopeId);
+    if (!scope) return "";
+    var b = scope.querySelector("[" + attr + '][aria-pressed="true"]');
+    return b ? b.getAttribute(attr) : "";
+  }
+  function dwTypeShort(t){ return LABOR.normType(t) === "tax" ? "계산서" : "현금"; }
+  function openWageQuick(kind, id){
+    kind = kind === "ext" ? "ext" : "q";
+    id = String(id || "");
+    var ctx = "", crews = [], paid = [];
+    if (kind === "q"){
+      var q = quoteById(id);
+      if (!q){ toast("현장을 찾지 못했습니다"); return; }
+      ctx = wqTargetCtx("q", q);
+      crews = laborRowsForEdit(q);
+      paid = laborPaidOf(q);
+    } else {
+      var e = extById(id);
+      if (!e){ toast("일정을 찾지 못했습니다"); return; }
+      ctx = wqTargetCtx("ext", e);
+      crews = LABOR.norm(e.labor || []);
+      paid = LABOR.paidMatch(crews, e.laborPaid || []);
+    }
+    WQ = { kind: kind, id: id, crews: LABOR.norm(crews), paid: LABOR.paidMatch(crews, paid) };
+    var tEl = document.getElementById("wq-title");
+    if (tEl) tEl.textContent = WQ.crews.length ? "👷 일당 · 지급 관리" : "👷 일당 추가";
+    var cEl = document.getElementById("wq-ctx");
+    if (cEl) cEl.textContent = ctx;
+    var dEl = document.getElementById("wq-direct");
+    if (dEl) dEl.hidden = true;
+    var dt = document.getElementById("wq-direct-toggle");
+    if (dt) dt.setAttribute("aria-expanded", "false");
+    var ni = document.getElementById("wq-name"); if (ni) ni.value = "";
+    var ai = document.getElementById("wq-amt"); if (ai) ai.value = "";
+    wqSetSeg("wq-direct", "data-wq-dtype", "cash");
+    wqSetSeg("wq-direct", "data-wq-dpaid", "0");
+    wqPaint();
+    document.getElementById("wage-quick").hidden = false;
+  }
+  function wqPaint(){
+    var pEl = document.getElementById("wq-presets");
+    if (pEl){
+      pEl.innerHTML = WQ_PRESETS.map(function(p, i){
+        return '<button type="button" class="dw-preset" data-wq-preset="' + i + '">＋ ' + esc(p.label) + '</button>';
+      }).join("");
+    }
+    var rEl = document.getElementById("wq-rows");
+    if (!rEl) return;
+    var crews = LABOR.norm(WQ.crews);
+    var pm = LABOR.paidMatch(crews, WQ.paid);
+    rEl.innerHTML = crews.map(function(c, i){
+      var t = LABOR.normType(c.type);
+      var hit = pm.filter(function(p){ return p.name === c.name && p.amount === c.amount; })[0];
+      var isPaid = !!hit;
+      return '<div class="dw-row" data-wq-row="' + i + '">'
+        + '<div class="dw-rowtop"><b>' + esc(c.name || "인력") + '</b><span class="dw-rowamt">' + won(c.amount) + '</span>'
+        + '<button type="button" class="dw-del" data-wq-del="' + i + '" aria-label="' + esc((c.name || "인력") + " 일당 삭제") + '">✕</button></div>'
+        + '<div class="dw-rowctl">'
+        + '<div class="dw-seg" role="group" aria-label="지급 상태">'
+        + '<button type="button" class="dw-segbtn" data-wq-paid="0" data-wq-i="' + i + '" aria-pressed="' + (isPaid ? "false" : "true") + '">미지급</button>'
+        + '<button type="button" class="dw-segbtn" data-wq-paid="1" data-wq-i="' + i + '" aria-pressed="' + (isPaid ? "true" : "false") + '">지급 완료</button>'
+        + '</div>'
+        + '<div class="dw-seg" role="group" aria-label="지급 구분">'
+        + '<button type="button" class="dw-segbtn" data-wq-type="cash" data-wq-i="' + i + '" aria-pressed="' + (t === "cash" ? "true" : "false") + '">현금</button>'
+        + '<button type="button" class="dw-segbtn" data-wq-type="tax" data-wq-i="' + i + '" aria-pressed="' + (t === "tax" ? "true" : "false") + '">계산서</button>'
+        + '</div>'
+        + '</div>'
+        + (isPaid && hit.date ? '<div class="dw-rowdate">지급일 ' + esc(hit.date) + '</div>' : '')
+        + '</div>';
+    }).join("");
+  }
+  /* 현재 WQ.crews / WQ.paid 를 대상 견적·외부 일정에 저장 */
+  function commitWageQuick(){
+    var crews = LABOR.norm(WQ.crews);
+    var paid = LABOR.paidMatch(crews, WQ.paid);
+    WQ.crews = crews; WQ.paid = paid;
+    if (WQ.kind === "q"){
+      var q = quoteById(WQ.id);
+      if (!q) return Promise.reject(new Error("현장을 찾지 못했습니다"));
+      setPipe(WQ.id, { labor: crews, laborPaid: paid });
+      return pushQuoteUpdateAsync(q, stageOf(effectiveQuote(q))).then(function(){
+        renderScheduleTab();
+        return true;
+      }).catch(function(err){
+        renderScheduleTab();
+        toast("서버 저장 실패 — 이 기기에만 저장됐습니다. 잠시 뒤 한 번 더 저장해 주세요");
+        throw err;
+      });
+    }
+    var e = extById(WQ.id);
+    if (!e) return Promise.reject(new Error("일정을 찾지 못했습니다"));
+    return extSaveLabor(e, crews, paid).then(function(){
+      renderScheduleTab();
+      return true;
+    }).catch(function(err){
+      toast("서버 저장에 실패했습니다 — 잠시 뒤 다시 시도해 주세요");
+      throw err;
+    });
+  }
+  function wqPresetAdd(idx){
+    var p = WQ_PRESETS[idx];
+    if (!p || WQ_BUSY) return;
+    var crews = LABOR.norm(WQ.crews);
+    var dup = crews.filter(function(c){ return c.name === p.name; })[0];
+    if (dup){
+      toast(p.name + "은(는) 이미 이 현장에 있습니다 — 아래 행에서 지급·구분을 바꿔 주세요");
+      return;
+    }
+    crews.push({ name: p.name, amount: p.amount, type: p.type });
+    WQ.crews = crews;
+    WQ.paid = LABOR.paidMatch(crews, WQ.paid);
+    WQ_BUSY = true;
+    commitWageQuick().then(function(){
+      WQ_BUSY = false;
+      document.getElementById("wage-quick").hidden = true;
+      toast(p.name + " " + LABOR.man(p.amount) + "(" + dwTypeShort(p.type) + "·미지급) 추가");
+    }).catch(function(){ WQ_BUSY = false; wqPaint(); });
+  }
+  function wqTogglePaid(idx, on){
+    if (WQ_BUSY) return;
+    var crews = LABOR.norm(WQ.crews);
+    var c = crews[idx];
+    if (!c) return;
+    var paid = LABOR.paidMatch(crews, WQ.paid).filter(function(p){ return !(p.name === c.name && p.amount === c.amount); });
+    if (on) paid.push({ name: c.name, amount: c.amount, date: todayStr() });
+    WQ.paid = LABOR.paidMatch(crews, paid);
+    wqPaint();
+    WQ_BUSY = true;
+    commitWageQuick().then(function(){
+      WQ_BUSY = false;
+      toast(c.name + " " + LABOR.man(c.amount) + " · " + (on ? "지급 완료 (" + todayStr() + ")" : "미지급으로 되돌림"));
+    }).catch(function(){ WQ_BUSY = false; wqPaint(); });
+  }
+  function wqToggleType(idx, type){
+    if (WQ_BUSY) return;
+    var crews = LABOR.norm(WQ.crews);
+    var c = crews[idx];
+    if (!c) return;
+    c.type = LABOR.normType(type);
+    WQ.crews = crews;
+    wqPaint();
+    WQ_BUSY = true;
+    commitWageQuick().then(function(){
+      WQ_BUSY = false;
+      toast(c.name + " " + LABOR.man(c.amount) + " → " + LABOR.typeLabel(c.type));
+    }).catch(function(){ WQ_BUSY = false; wqPaint(); });
+  }
+  function wqDelete(idx){
+    if (WQ_BUSY) return;
+    var crews = LABOR.norm(WQ.crews);
+    var c = crews[idx];
+    if (!c) return;
+    crews.splice(idx, 1);
+    WQ.crews = crews;
+    WQ.paid = LABOR.paidMatch(crews, WQ.paid);
+    wqPaint();
+    WQ_BUSY = true;
+    commitWageQuick().then(function(){
+      WQ_BUSY = false;
+      toast((c.name || "인력") + " 일당을 삭제했습니다");
+    }).catch(function(){ WQ_BUSY = false; wqPaint(); });
+  }
+  function wqAddDirect(){
+    if (WQ_BUSY) return;
+    var nm = LABOR.cleanName((document.getElementById("wq-name") || {}).value || "") || "인력";
+    var amt = crewAmtOf((document.getElementById("wq-amt") || {}).value || "");
+    if (!amt){ toast("일당 금액을 넣어 주세요"); var ai = document.getElementById("wq-amt"); if (ai){ try { ai.focus(); } catch (e) {} } return; }
+    var type = wqSegVal("wq-direct", "data-wq-dtype") === "tax" ? "tax" : "cash";
+    var paidOn = wqSegVal("wq-direct", "data-wq-dpaid") === "1";
+    var crews = LABOR.norm(WQ.crews);
+    crews.push({ name: nm, amount: amt, type: type });
+    var paid = LABOR.paidMatch(crews, WQ.paid);
+    if (paidOn) paid.push({ name: nm, amount: amt, date: todayStr() });
+    WQ.crews = crews;
+    WQ.paid = LABOR.paidMatch(crews, paid);
+    wqPaint();
+    WQ_BUSY = true;
+    commitWageQuick().then(function(){
+      WQ_BUSY = false;
+      var ni = document.getElementById("wq-name"); if (ni) ni.value = "";
+      var am = document.getElementById("wq-amt"); if (am) am.value = "";
+      var dEl = document.getElementById("wq-direct"); if (dEl) dEl.hidden = true;
+      var dt = document.getElementById("wq-direct-toggle"); if (dt) dt.setAttribute("aria-expanded", "false");
+      toast(nm + " " + LABOR.man(amt) + "(" + dwTypeShort(type) + "·" + (paidOn ? "지급 완료" : "미지급") + ") 추가");
+    }).catch(function(){ WQ_BUSY = false; wqPaint(); });
+  }
+  /* ---------- 🧮 일정 외 일당 (kind:"일당" · wageOnly:1 외부계약 행으로 흡수 — Phase 1 D4) ---------- */
+  var WO_EDIT_ID = "";
+  function woSetSeg(attr, val){
+    Array.prototype.forEach.call(document.querySelectorAll("#wage-only [" + attr + "]"), function(b){
+      b.setAttribute("aria-pressed", b.getAttribute(attr) === String(val) ? "true" : "false");
+    });
+  }
+  function woSegVal(attr){
+    var b = document.querySelector("#wage-only [" + attr + '][aria-pressed="true"]');
+    return b ? b.getAttribute(attr) : "";
+  }
+  function openWageOnly(editId){
+    var box = document.getElementById("wage-only");
+    if (!box) return;
+    WO_EDIT_ID = String(editId || "");
+    var e = WO_EDIT_ID ? extById(WO_EDIT_ID) : null;
+    if (WO_EDIT_ID && !e){ toast("일정 외 일당을 찾지 못했습니다"); return; }
+    var pEl = document.getElementById("wo-presets");
+    if (pEl){
+      pEl.innerHTML = WQ_PRESETS.map(function(p, i){
+        return '<button type="button" class="dw-preset" data-wo-preset="' + i + '">＋ ' + esc(p.label) + '</button>';
+      }).join("");
+    }
+    var tEl = document.getElementById("wo-title");
+    if (tEl) tEl.textContent = e ? "✏️ 일정 외 일당 수정" : "＋ 일정 외 일당";
+    var dEl = document.getElementById("wo-date");
+    if (dEl) dEl.value = (e && validDay(e.date)) || todayStr();
+    var nmEl = document.getElementById("wo-name");
+    var amEl = document.getElementById("wo-amt");
+    var mmEl = document.getElementById("wo-memo");
+    var delEl = document.getElementById("wo-del");
+    if (e){
+      var crews = LABOR.norm(e.labor);
+      var c = crews[0] || { name: "", amount: 0, type: "cash" };
+      var pm = LABOR.paidMatch(crews, e.laborPaid || []);
+      if (nmEl) nmEl.value = c.name || "";
+      if (amEl) amEl.value = c.amount ? Number(c.amount).toLocaleString("ko-KR") : "";
+      woSetSeg("data-wo-type", LABOR.normType(c.type));
+      woSetSeg("data-wo-paid", pm.length ? "1" : "0");
+      if (mmEl) mmEl.value = String(e.memo || "");
+      if (delEl) delEl.hidden = false;
+    } else {
+      if (nmEl) nmEl.value = "";
+      if (amEl) amEl.value = "";
+      woSetSeg("data-wo-type", "cash");
+      woSetSeg("data-wo-paid", "0");
+      if (mmEl) mmEl.value = "";
+      if (delEl) delEl.hidden = true;
+    }
+    box.hidden = false;
+  }
+  function woSave(){
+    var dateV = validDay((document.getElementById("wo-date") || {}).value);
+    if (!dateV){ toast("날짜를 넣어 주세요"); return; }
+    var nm = LABOR.cleanName((document.getElementById("wo-name") || {}).value || "") || "인력";
+    var amt = crewAmtOf((document.getElementById("wo-amt") || {}).value || "");
+    if (!amt){ toast("일당 금액을 넣어 주세요"); return; }
+    var type = woSegVal("data-wo-type") === "tax" ? "tax" : "cash";
+    var paidOn = woSegVal("data-wo-paid") === "1";
+    var memo = String((document.getElementById("wo-memo") || {}).value || "").trim();
+    var crews = [{ name: nm, amount: amt, type: type }];
+    var paid = paidOn ? [{ name: nm, amount: amt, date: dateV }] : [];
+    var base = WO_EDIT_ID ? (extById(WO_EDIT_ID) || {}) : {};
+    var e = Object.assign({
+      id: "", name: "일당 · 일정 외", phone: "010-0000-0000",
+      kind: "일당", wageOnly: 1, docOnly: false, doc: null,
+      time: "", workDays: 1, total: 0, supply: 0, amtBase: "total", deposit: 0, pay: "", paid: false,
+      expense: "", from: "내부", fromFloor: "", fromElv: "", to: "내부", toFloor: "", toElv: "",
+      ladderFrom: false, ladderTo: false, carryFrom: false, carryTo: false, carryFromAmt: "", carryToAmt: "",
+      alarm: null, fuel: null, done: false
+    }, base, { id: WO_EDIT_ID || "", date: dateV, memo: memo, labor: crews, laborPaid: paid,
+               kind: "일당", wageOnly: 1, at: new Date().toISOString() });
+    var btn = document.getElementById("wo-save");
+    if (btn) btn.disabled = true;
+    var isEdit = !!WO_EDIT_ID;
+    extServerSave(e, WO_EDIT_ID).then(function(){
+      if (btn) btn.disabled = false;
+      var box = document.getElementById("wage-only"); if (box) box.hidden = true;
+      toast(isEdit ? "일정 외 일당을 수정했습니다" : "일정 외 일당을 추가했습니다 — 달력에는 안 뜨고 이번 달 손익에만 잡힙니다");
+      WO_EDIT_ID = "";
+      loadAll();
+    }).catch(function(err){
+      if (btn) btn.disabled = false;
+      alert("저장하지 못했습니다: " + (err && err.message ? err.message : "서버 응답이 없습니다"));
+    });
+  }
+  function dwDeleteWageOnly(id, btn){
+    if (!extById(id)) return;
+    if (!confirm("이 일정 외 일당을 삭제할까요?")) return;
+    if (btn) btn.disabled = true;
+    var dropLocal = function(){
+      EXT_LIST = (EXT_LIST || []).filter(function(x){ return String(x.id) !== String(id); });
+      extCacheSave(EXT_LIST);
+      toast("일정 외 일당을 삭제했습니다");
+      renderScheduleTab();
+    };
+    if (!isDbId(id)){ dropLocal(); return; }
+    extServerDelete(id).then(function(res){
+      if (res && res.ok){ dropLocal(); loadAll(); return; }
+      var err = (res && res.error) || "삭제 실패";
+      if (/찾을 수 없|not found/i.test(err)){ dropLocal(); loadAll(); return; }
+      throw new Error(err);
+    }).catch(function(err){
+      if (btn) btn.disabled = false;
+      alert(err.message || "삭제하지 못했습니다");
+    });
+  }
+  /* 사람별 [지급 처리] — 그 사람의 이번 달 미지급 행을 한 번에 지급 완료(오늘 날짜)로 */
+  function dwMarkPaidAll(ym, name){
+    var s = LAST_MSUM;
+    if (!s || !s._rows) return;
+    var targets = (s._rows || []).filter(function(r){ return r.name === name && !r.paid && !r.legacy; });
+    if (!targets.length){ toast("미지급 일당이 없습니다"); return; }
+    var sumAmt = targets.reduce(function(a, r){ return a + r.amount; }, 0);
+    if (!confirm(name + " · " + ym.slice(5, 7) + "월 미지급 " + targets.length + "건 " + won(sumAmt) + "을 지급 완료로 처리할까요?")) return;
+    var day = todayStr();
+    var qMap = {}, eMap = {}, order = [];
+    targets.forEach(function(r){
+      if (r.kind === "q"){
+        if (!qMap[r.id]){ qMap[r.id] = []; order.push(["q", r.id]); }
+        qMap[r.id].push(r);
+      } else {
+        if (!eMap[r.id]){ eMap[r.id] = []; order.push(["ext", r.id]); }
+        eMap[r.id].push(r);
+      }
+    });
+    var chain = Promise.resolve();
+    var fails = 0;
+    order.forEach(function(it){
+      chain = chain.then(function(){
+        if (it[0] === "q"){
+          var q = quoteById(it[1]);
+          if (!q) return null;
+          var crews = LABOR.norm(laborOf(q) || []);
+          var paid = laborPaidOf(q).slice();
+          qMap[it[1]].forEach(function(r){
+            if (crews.some(function(c){ return c.name === r.name && c.amount === r.amount; })
+              && !paid.some(function(p){ return p.name === r.name && p.amount === r.amount; })){
+              paid.push({ name: r.name, amount: r.amount, date: day });
+            }
+          });
+          paid = LABOR.paidMatch(crews, paid);
+          setPipe(it[1], { laborPaid: paid });
+          return pushQuoteUpdateAsync(q, stageOf(effectiveQuote(q))).catch(function(){ fails++; });
+        }
+        var e = extById(it[1]);
+        if (!e) return null;
+        var crews2 = LABOR.norm(e.labor || []);
+        var paid2 = LABOR.paidMatch(crews2, e.laborPaid || []).slice();
+        eMap[it[1]].forEach(function(r){
+          if (crews2.some(function(c){ return c.name === r.name && c.amount === r.amount; })
+            && !paid2.some(function(p){ return p.name === r.name && p.amount === r.amount; })){
+            paid2.push({ name: r.name, amount: r.amount, date: day });
+          }
+        });
+        paid2 = LABOR.paidMatch(crews2, paid2);
+        return extSaveLabor(e, crews2, paid2).catch(function(){ fails++; });
+      });
+    });
+    chain.then(function(){
+      toast(fails ? "일부 저장에 실패했습니다 — 잠시 뒤 다시 시도해 주세요" : name + " 지급 완료 " + targets.length + "건 처리했습니다");
+      renderScheduleTab();
+    });
+  }
+  /* 일정 탭을 그린 뒤 카드의 일당 버튼과 월 카드(사람별 지급 처리 · 일정 외 일당) 버튼을 묶는다 */
+  function bindWageUi(){
+    Array.prototype.forEach.call(app.querySelectorAll("[data-wage-open]"), function(b){
+      b.addEventListener("click", function(ev){
+        ev.preventDefault();
+        openWageQuick(b.getAttribute("data-wage-open"), b.getAttribute("data-wage-id"));
+      });
+    });
+    var addWo = app.querySelector("[data-dw-add-wo]");
+    if (addWo) addWo.addEventListener("click", function(){ openWageOnly(""); });
+    Array.prototype.forEach.call(app.querySelectorAll("[data-dw-wo-edit]"), function(b){
+      b.addEventListener("click", function(){ openWageOnly(b.getAttribute("data-dw-wo-edit")); });
+    });
+    Array.prototype.forEach.call(app.querySelectorAll("[data-dw-wo-del]"), function(b){
+      b.addEventListener("click", function(){ dwDeleteWageOnly(b.getAttribute("data-dw-wo-del"), b); });
+    });
+    Array.prototype.forEach.call(app.querySelectorAll("[data-dw-paidall]"), function(b){
+      b.addEventListener("click", function(){
+        dwMarkPaidAll(b.getAttribute("data-dw-ym") || "", b.getAttribute("data-dw-paidall"));
+      });
+    });
   }
   /* 금액 계산 핵심 — sd(메인 일정) 와 ext(외부 계약 일정) 이 같은 함수를 쓴다 */
   function moneyCalcCore(pay, supplyRaw, totalRaw, depositRaw, baseWant){
@@ -7889,7 +8558,7 @@ function openContractModal(q){
     document.getElementById("sd-total-in").value = m.total === "" ? "" : m.total;
     document.getElementById("sd-deposit").value = m.depositManual === "" ? "" : m.depositManual;
     var c = costOf(q);
-    crewSet("sd", laborRowsForEdit(q));
+    crewSet("sd", laborRowsForEdit(q), laborPaidOf(q));
     /* 기타 경비 칸에는 ‘추가 경비’만 넣는다 — ⛽ 유류·하이패스는 자동으로 더해진다 */
     document.getElementById("sd-expense").value = c.expenseBase === "" ? "" : c.expenseBase;
     /* ⛽ 유류·하이패스 — 기본은 한 줄로 접어 두고, 지금 주소로 금액을 채운다 */
@@ -8038,6 +8707,8 @@ function openContractModal(q){
       dayCost: dayV === "" ? "" : Math.round(Number(dayV)),
       /* 👷 인력 · 일당 — 이 기기 저장(pipe.labor) + 메모 [인건비] 태그(합계는 [일당]에도 함께 남김) */
       labor: dayCrews,
+      /* 💸 지급 완료된 행만 — [인건비지급] 이름:금액:YYYY-MM-DD (금액이 바뀐 행은 자동으로 미지급) */
+      laborPaid: LABOR.paidMatch(dayCrews, crewReadPaid("sd")),
       /* 기타 경비 = 사다리차·용달비 등 ‘추가’ 경비만 (⛽ 는 자동으로 더해진다) */
       expense: expV === "" ? "" : Math.round(Number(expV)),
       /* ⛽ 유류·하이패스 — 직접 고친 값만 이 기기에 고정하고, 아니면 주소 동선 계산을 그대로 따라간다 */
@@ -8085,13 +8756,45 @@ function openContractModal(q){
         renderScheduleTab();
       });
   }
-  /* 한 달 손익 — 매출 · 인건비(일당+경비) · 부가세 · 순수익 (일정 탭 상단 요약 바 하나로) */
+  /* 한 달 손익 — 총 매출(공급가액) · 인건비(일당: 지급/미지급) · 기타 비용(경비 + ⛽) · 예상 순이익.
+     합계 숫자는 예전 sales − cost 와 1원도 다르지 않다(라벨만 분리) — 사람별 이번 달 누적과 일정 외 일당까지 포함. */
+  var LAST_MSUM = null;
   function monthSum(dated, ym){
-    var out = { sales: 0, vat: 0, bill: 0, cost: 0, salesN: 0, costN: 0, cash: 0, taxed: 0, exclN: 0, exclWon: 0 };
+    var out = { sales: 0, vat: 0, bill: 0, cost: 0, salesN: 0, costN: 0, cash: 0, taxed: 0, exclN: 0, exclWon: 0,
+                labor: 0, laborPaid: 0, laborUnpaid: 0, other: 0, otherBase: 0, otherFuel: 0,
+                wageOnlyN: 0, wageOnly: [], people: [], _rows: [] };
+    var peopleMap = {};
+    function person(name, legacy){
+      var nm = LABOR.cleanName(name) || "인력";
+      if (!peopleMap[nm]){
+        peopleMap[nm] = { name: nm, amount: 0, count: 0, cash: 0, tax: 0, cashAmt: 0, taxAmt: 0,
+                          paid: 0, unpaid: 0, legacy: !!legacy, rows: [] };
+        out.people.push(peopleMap[nm]);
+      }
+      return peopleMap[nm];
+    }
+    function addLabor(crews, paid, kind, id, date){
+      var norm = LABOR.norm(crews);
+      var pm = LABOR.paidMatch(norm, paid);
+      norm.forEach(function(c){
+        if (!(c.amount > 0)) return;
+        var isPaid = pm.some(function(p){ return p.name === c.name && p.amount === c.amount; });
+        var p = person(c.name, false);
+        p.amount += c.amount; p.count++;
+        if (c.type === "tax"){ p.tax++; p.taxAmt += c.amount; } else { p.cash++; p.cashAmt += c.amount; }
+        if (isPaid) p.paid += c.amount; else p.unpaid += c.amount;
+        var row = { kind: kind, id: String(id), date: date || "", name: c.name, amount: c.amount, type: c.type, paid: isPaid };
+        p.rows.push(row);
+        out._rows.push(row);
+        out.labor += c.amount;
+        if (isPaid) out.laborPaid += c.amount;
+      });
+    }
     dated.forEach(function(i){
       if (i.date.slice(0, 7) !== ym) return;
       /* 📌 외부 계약 일정 — 메인 일정과 같은 모델(공급가/총액 기준 · 인력·일당 · 경비 · ⛽ 유류)로 매출·인건비·순수익에 함께 잡는다 */
       if (i.ext){
+        if (i.e && i.e.wageOnly) return;   /* 일정 외 일당은 아래에서 한 번만 — 달력·일정에는 안 올라온다 */
         var em = extMoney(i.e);
         if (em.total > 0){
           out.sales += em.supply; out.salesN++;
@@ -8099,7 +8802,13 @@ function openContractModal(q){
           if (em.pay === "현금결제") out.cash += em.supply; else out.taxed += em.supply;
         }
         var xc = extCost(i.e);
-        if (xc.hasCost){ out.cost += xc.spend; out.costN++; }
+        if (xc.hasCost){
+          out.cost += xc.spend; out.costN++;
+          out.other += Number(xc.expense) || 0;
+          out.otherBase += Number(xc.expenseBase) || 0;
+          out.otherFuel += Number(xc.fuelTotal) || 0;
+          addLabor(xc.crews, i.e.laborPaid || [], "ext", i.e.id, i.date);
+        }
         return;
       }
       var mm = moneyOf(i.q);
@@ -8118,25 +8827,122 @@ function openContractModal(q){
            일당·기타 경비를 직접 넣었거나, 금액이 있거나, 계약금 이후 단계면 그대로 센다. */
         var committed = cc.day !== "" || cc.expenseBase !== "" || (Number(mm.supply) || 0) > 0
           || ["reserved", "done"].indexOf(stageOf(i.q)) >= 0;
-        if (committed){ out.cost += cc.spend; out.costN++; }
+        if (committed){
+          out.cost += cc.spend; out.costN++;
+          out.other += Number(cc.expense) || 0;
+          out.otherBase += Number(cc.expenseBase) || 0;
+          out.otherFuel += Number(cc.fuelWon) || 0;
+          var crewN = LABOR.norm(cc.crews);
+          addLabor(crewN, laborPaidOf(i.q), "q", i.q.id, i.date);
+          /* R7 — [인건비] 없이 옛 [일당] 한 칸만 있는 건은 ‘이름 미지정(옛 일당)’ 1행으로 보여 준다 */
+          var gap = (Number(cc.day) || 0) - LABOR.total(crewN);
+          if (gap > 0){
+            var lp = person("이름 미지정(옛 일당)", true);
+            lp.amount += gap; lp.count++; lp.cash++; lp.cashAmt += gap; lp.unpaid += gap;
+            var lrow = { kind: "q", id: String(i.q.id), date: i.date || "", name: lp.name, amount: gap, type: "cash", paid: false, legacy: true };
+            lp.rows.push(lrow); out._rows.push(lrow);
+            out.labor += gap;
+          }
+        }
         else { out.exclN++; out.exclWon += cc.spend; }
       }
     });
+    /* 🧮 일정 외 일당(wageOnly) — 달력·일정 카운트에는 안 뜨고 이번 달 손익·사람별에만 잡힌다 */
+    extSchedAll().forEach(function(e){
+      if (!e || !e.wageOnly || e.docOnly) return;
+      var d = validDay(e.date);
+      if (!d || d.slice(0, 7) !== ym) return;
+      out.wageOnlyN++;
+      out.wageOnly.push(e);
+      var xc2 = extCost(e);
+      out.cost += xc2.spend;
+      addLabor(xc2.crews, e.laborPaid || [], "ext", e.id, d);
+    });
+    out.laborUnpaid = Math.max(0, out.labor - out.laborPaid);
     out.net = out.sales - out.cost;
     return out;
   }
-  function monthSumHtml(sum, mm){
-    if (!sum.salesN && !sum.costN && !sum.exclN) return "";
-    return '<div class="msum">'
-      + '<div class="mi"><span>' + mm + '월 매출 (공급가액)</span><b>' + won(sum.sales) + '</b></div>'
-      + '<div class="mi"><span>인건비 (일당·경비)</span><b>' + won(sum.cost) + '</b>'
-        + (sum.exclN ? '<i class="mexcl" title="희망일만 있는 미확정 ' + sum.exclN + '건 (⛽ ' + won(sum.exclWon) + ')은 이번 달 합계에서 뺐습니다 — 건별 일정 줄에는 그대로 보입니다">미확정 ' + sum.exclN + '건 제외</i>' : '')
-      + '</div>'
-      + '<div class="mi vat"><span>부가세</span><b>' + won(sum.vat) + '</b></div>'
-      + '<div class="mi net' + (sum.net < 0 ? " minus" : "") + '"><span>순수익</span><b>' + profitText(sum.net) + '</b></div>'
-      + '<div class="mcap">매출 = 공급가액 기준(부가세 제외) ' + sum.salesN + '건 · 순수익 = 매출 − 인건비 (일당·경비 ' + sum.costN + '건 · ⛽ 유류·하이패스 자동 포함, 희망일만 있는 미확정 건 제외)</div>'
-      + (sum.cash || sum.taxed ? '<div class="mcap">💵 현금결제 공급가액 ' + won(sum.cash) + ' (부가세 0) · 💳 그 외 공급가액 ' + won(sum.taxed) + ' (부가세 = 공급가액×10%) · 총 청구액 ' + won(sum.bill) + '</div>' : '')
-      + '</div>';
+  function monthSumHtml(sum, mm, ym){
+    var s = sum || {};
+    var ymStr = ym || "";
+    var yyyy = ymStr ? ymStr.slice(0, 4) : String(new Date().getFullYear());
+    var mNum = mm || parseInt(ymStr.slice(5, 7), 10) || "";
+    var labor = Number(s.labor) || 0;
+    var laborPaid = Number(s.laborPaid) || 0;
+    var laborUnpaid = Math.max(0, labor - laborPaid);
+    var other = Number(s.other) || 0;
+    var otherBase = Number(s.otherBase) || 0;
+    var otherFuel = Number(s.otherFuel) || 0;
+    var h = '<div class="msum dw-msum">'
+      + '<div class="dw-mhead"><b>' + esc(yyyy + "년 " + mNum + "월 손익") + '</b><span>공급가액 기준 · 부가세 별도</span></div>'
+      + '<div class="mi"><span>총 매출 (공급가액)</span><b>' + won(s.sales) + '</b>'
+        + '<i class="dw-msub">' + (Number(s.salesN) || 0) + '건 · 부가세 별도</i></div>'
+      + '<div class="mi"><span>인건비 (일당)</span><b>' + won(labor) + '</b>'
+        + '<i class="dw-msub">' + (labor > 0 ? "지급 " + won(laborPaid) + " · 미지급 " + won(laborUnpaid) : "일당 없음") + '</i></div>'
+      + '<div class="mi"><span>기타 비용</span><b>' + won(other) + '</b>'
+        + '<i class="dw-msub">경비 ' + won(otherBase) + ' + ⛽ ' + won(otherFuel) + '</i></div>'
+      + '<div class="mi net' + ((Number(s.net) || 0) < 0 ? " minus" : "") + '"><span>예상 순이익</span><b>' + profitText(Number(s.net) || 0) + '</b>'
+        + '<i class="dw-msub">매출 − 인건비 − 기타 비용</i></div>'
+      + '<div class="mcap">부가세 ' + won(s.vat) + ' · 총 청구액 ' + won(s.bill)
+        + (s.salesN ? ' (현금 ' + won(s.cash) + ' · 그 외 ' + won(s.taxed) + ')' : '')
+        + (s.wageOnlyN ? ' · 일정 외 일당 ' + s.wageOnlyN + '건' : '') + '</div>'
+      + (s.exclN ? '<div class="mcap"><i class="mexcl" title="희망일만 있는 미확정 ' + s.exclN + '건 (⛽ ' + won(s.exclWon) + ')은 이번 달 합계에서 뺐습니다 — 건별 일정 줄에는 그대로 보입니다">미확정 ' + s.exclN + '건 제외</i></div>' : '')
+      + '<div class="mcap">매출 = 공급가액 기준(부가세 제외) ' + (Number(s.salesN) || 0) + '건 · 순수익 = 총 매출 − 인건비(일당) − 기타 비용(경비+⛽ 유류·하이패스 자동, 희망일만 있는 미확정 건 제외)</div>';
+    var ppl = Array.isArray(s.people) ? s.people : [];
+    if (ppl.length){
+      h += '<details class="dw-people">'
+        + '<summary><span class="dw-caret" aria-hidden="true">▸</span> 사람별 이번 달 (' + ppl.length + '명)</summary>'
+        + '<div class="dw-plist">';
+      ppl.forEach(function(p){
+        var unpaid = Number(p.unpaid) || 0;
+        var sub = [];
+        if (p.tax > 0){
+          var supply = Math.round(p.taxAmt / 1.1);
+          var vat = p.taxAmt - supply;
+          sub.push("계산서 " + p.tax + "건 · 공급 " + won(supply) + " + 부가세 " + won(vat));
+        }
+        if (p.cash > 0) sub.push("현금 " + p.cash + "건");
+        var ref = 0;
+        (p.rows || []).forEach(function(r){ if (r.type !== "tax" && !r.legacy) ref += Math.max(0, r.amount - 150000) * 0.03; });
+        ref = Math.round(ref);
+        h += '<div class="dw-prow" data-dw-person="' + esc(p.name) + '">'
+          + '<div class="dw-phead"><b>' + esc(p.name) + ' <em>' + won(p.amount) + '</em></b>'
+          + (p.legacy ? ''
+            : (unpaid > 0
+              ? '<button type="button" class="dw-btn dw-pbtn" data-dw-paidall="' + esc(p.name) + '" data-dw-ym="' + esc(ymStr) + '">지급 처리</button>'
+              : '<span class="dw-paidok">전부 지급 ✓</span>'))
+          + '</div>'
+          + '<div class="dw-pmeta">' + esc(sub.join(" · ")) + '</div>'
+          + '<div class="dw-pmeta">지급 ' + won(p.paid) + ' · 미지급 <span class="' + (unpaid > 0 ? "dw-unpaid" : "dw-paidok") + '">' + won(unpaid) + '</span></div>'
+          + (p.legacy ? '<div class="dw-pmeta"><small>옛 [일당] 한 칸 기록 — ✏️ 수정 창에서 저장하면 인력·지급 기록으로 전환됩니다</small></div>' : '')
+          + (ref > 0 ? '<div class="dw-pmeta">일용 원천세 참고 ' + won(ref) + ' <small>(일당 − 15만) × 약 3% · 소득세 2.7% + 지방소득세 0.3%</small></div>' : '')
+          + '</div>';
+      });
+      h += '</div>'
+        + '<div class="dw-pnote">원천세 참고는 예상치입니다 — 실제 신고는 홈택스에서 확인하세요 · 신고 마감 참고: 원천세 익월 10일 · 지급명세서 말일 · 근로내용확인신고 15일</div>';
+      var wos = Array.isArray(s.wageOnly) ? s.wageOnly : [];
+      if (wos.length){
+        h += '<div class="dw-wolist"><b>일정 외 일당</b>';
+        wos.forEach(function(e){
+          var crews = LABOR.norm(e.labor);
+          var pm = LABOR.paidMatch(crews, e.laborPaid || []);
+          var dt = validDay(e.date) || "";
+          crews.forEach(function(c){
+            var isPaid = pm.some(function(p2){ return p2.name === c.name && p2.amount === c.amount; });
+            h += '<div class="dw-woitem">'
+              + '<span class="dw-wotxt">' + esc((c.name || "인력") + " " + (dt ? dt.slice(5).replace("-", "/") : "") + " " + won(c.amount)) + ' · ' + (isPaid ? "지급" : "미지급") + '</span>'
+              + '<button type="button" class="dw-btn" data-dw-wo-edit="' + esc(String(e.id)) + '">✏️ 수정</button>'
+              + '<button type="button" class="dw-btn dw-danger" data-dw-wo-del="' + esc(String(e.id)) + '" aria-label="일정 외 일당 삭제">🗑</button>'
+              + '</div>';
+          });
+        });
+        h += '</div>';
+      }
+      h += '</details>';
+    }
+    h += '<button type="button" class="dw-addwo" data-dw-add-wo="1">＋ 일정 외 일당</button>';
+    h += '</div>';
+    return h;
   }
   function isDbId(id){ return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(id || "")); }
   /* 🗑️ 상담요청서 삭제 — 견적 카드 · 일정 카드 · 일정 수정 창이 같은 경로로 지운다 */
@@ -8217,7 +9023,7 @@ function openContractModal(q){
     return String(memo || "").split(/\r?\n/)
       .filter(function(l){
         var t = l.trim();
-        return t.indexOf(EXT_MARK) !== 0 && t.indexOf("[인건비]") !== 0;
+        return t.indexOf(EXT_MARK) !== 0 && t.indexOf("[인건비]") !== 0 && t.indexOf("[인건비지급]") !== 0;
       }).join("\n").trim();
   }
   /* 서버 접수 1건(마커 행) → 이 화면이 쓰는 외부 일정 모양 */
@@ -8241,7 +9047,9 @@ function openContractModal(q){
       expense: (m.expense == null || m.expense === "") ? "" : Math.round(Number(m.expense) || 0),
       deposit: Math.round(Number(m.deposit) || 0), pay: normalizePay(m.pay || ""),
       paid: !!m.paid,
+      wageOnly: !!m.wageOnly,
       labor: LABOR.fromMemo(q.memo) || [],
+      laborPaid: LABOR.paidFromMemo(q.memo),
       from: from, fromFloor: String(q.from_floor || ""), fromElv: elvVal(q.from_elevator) || String(m.fromElv || ""),
       to: (to === "철거만" ? "" : to), toFloor: String(q.to_floor || ""), toElv: elvVal(q.to_elevator) || String(m.toElv || ""),
       ladderFrom: !!(m.ladderFrom), ladderTo: !!(m.ladderTo),
@@ -8275,6 +9083,7 @@ function openContractModal(q){
       done: !!e.done, at: String(e.at || new Date().toISOString())
     };
     if (e.expense !== "" && e.expense != null && !isNaN(Number(e.expense)) && Number(e.expense) > 0) m.expense = Math.round(Number(e.expense));
+    if (e.wageOnly) m.wageOnly = 1;
     if (e.fuel && typeof e.fuel === "object") m.fuel = e.fuel;
     /* 🗓️ 예상 작업일 — 2일 이상일 때만 마커에 담는다(1일은 기존과 같은 모양) */
     var wd = workDaysNorm(e.workDays);
@@ -8286,7 +9095,8 @@ function openContractModal(q){
        docOnly = 일정·매출 목록에는 올리지 않고 ‘저장한 문서’로만 쓰는 기록 */
     if (e.doc && typeof e.doc === "object"){ m.doc = e.doc; if (e.docOnly) m.docOnly = 1; }
     var labLine = LABOR.line(e.labor || []);
-    var head = EXT_MARK + " " + JSON.stringify(m) + (labLine ? "\n" + labLine : "");
+    var paidLine = LABOR.paidLine(e.labor || [], e.laborPaid || []);
+    var head = EXT_MARK + " " + JSON.stringify(m) + (labLine ? "\n" + labLine : "") + (paidLine ? "\n" + paidLine : "");
     var note = String(e.memo || "").trim();
     var room = Math.max(0, 2000 - head.length - 1);
     if (note.length > room) note = note.slice(0, room);
@@ -8432,7 +9242,7 @@ function openContractModal(q){
     var crews = LABOR.norm(e.labor);
     var day = LABOR.total(crews) || "";
     var expBase = (e.expense === "" || e.expense == null || isNaN(Number(e.expense))) ? "" : Math.round(Number(e.expense));
-    var fp = extFuelPlan(e);
+    var fp = e.wageOnly ? null : extFuelPlan(e);   /* 일정 외 일당 행에는 ⛽ 유류·하이패스를 붙이지 않는다 */
     var fw = 0;
     if (fp && fp.ok) fw = Number(fp.total) || 0;
     else if (e.fuel && typeof e.fuel === "object") fw = Number(e.fuel.total) || 0;
@@ -8450,7 +9260,9 @@ function openContractModal(q){
     var em = extMoney(e), xc = extCost(e), dep = extDep(e);
     return { pay: em.pay, supply: em.supply, vat: em.vat, total: em.total, base: em.base,
              deposit: dep, balance: em.total ? Math.max(0, em.total - dep) : null,
-             day: xc.day, crews: xc.crews, expense: xc.expense, expenseBase: xc.expenseBase,
+             day: xc.day, crews: xc.crews, paidList: LABOR.paidMatch(xc.crews, e.laborPaid || []),
+             wageKind: "ext", wageId: String(e.id || ""),
+             expense: xc.expense, expenseBase: xc.expenseBase,
              fuelWon: xc.fuelTotal, fuel: xc.fuel, profit: xc.profit };
   }
   /* 🧭 해체지·설치지 자동 분류 — 구분에 따라 어느 쪽 주소를 쓰는지 정한다.
@@ -8459,6 +9271,8 @@ function openContractModal(q){
     var k = String(kind || "");
     if (k === "신규") return { from: false, to: true, fromLabel: "해체지", toLabel: "설치지" };
     if (k === "판매·철거" || k === "철거") return { from: true, to: false, fromLabel: "철거지", toLabel: "설치지" };
+    /* 일정 외 일당 — 주소가 없는 내부 기록. 해체지·설치지 줄을 만들지 않는다 */
+    if (k === "일당") return { from: false, to: false, fromLabel: "해체지", toLabel: "설치지" };
     return { from: true, to: true, fromLabel: "해체지", toLabel: "설치지" };
   }
   function extSideLine(label, addr, floor, elv){
@@ -8489,11 +9303,13 @@ function openContractModal(q){
   function extFuelPlan(e){
     if (!e) return { ok: false, why: "건을 찾지 못했습니다" };
     var kind = String(e.kind || "");
+    if (e.wageOnly || kind === "일당") return { ok: false, why: "일정 외 일당 기록" };
     return expPlan({ id: e.id, brand: (kind === "신규" ? "[신규부스]" : ""),
       from_region: String(e.from || ""), to_region: String(e.to || "") || (kind === "판매·철거" ? "철거만" : "") });
   }
+  /* 📅 일정 탭 달력·리스트·카운트에는 일정 외 일당(wageOnly)을 올리지 않는다 — 월 손익·사람별 집계에만 (R10) */
   function extSchedItems(){
-    return extSchedAll().map(function(e){
+    return extSchedAll().filter(function(e){ return !(e && e.wageOnly); }).map(function(e){
       var kind = String(e.kind || "기타");
       var wd = workDaysNorm(e.workDays);
       return {
@@ -8600,6 +9416,7 @@ function openContractModal(q){
       deposit: mm.deposit === "" ? 0 : Number(mm.deposit), pay: EXT_PAY,
       expense: expV,
       labor: crewRead("ext"),
+      laborPaid: LABOR.paidMatch(crewRead("ext"), crewReadPaid("ext")),
       from: fromV, fromFloor: sides.from ? g("ext-ffl") : "", fromElv: sides.from ? g("ext-fel") : "",
       to: toV, toFloor: sides.to ? g("ext-tfl") : "", toElv: sides.to ? g("ext-tel") : "",
       ladderFrom: !!EXT_LG.ladderFrom && sides.from, ladderTo: !!EXT_LG.ladderTo && sides.to,
@@ -8783,7 +9600,7 @@ function openContractModal(q){
     var stSel = document.getElementById("ext-status");
     if (stSel) stSel.value = e.done ? "done" : (e.paid ? "paid" : "pre");
     extPaySet(e.pay || "");
-    crewSet("ext", e.labor || []);
+    crewSet("ext", e.labor || [], e.laborPaid || []);
     extModalShow("✏️ 외부 계약 일정 수정", "수정 저장");
   }
   /* 서버에 저장 — 새 건은 접수(relocation_submit) + 수정(update), 기존 건은 update 한 번 */
@@ -9082,7 +9899,9 @@ function openContractModal(q){
       + '</div>';
 
     var ymTop = state.calMonth || today.slice(0, 7);
-    html += monthSumHtml(monthSum(dated, ymTop), parseInt(ymTop.split("-")[1], 10));
+    var msum = monthSum(dated, ymTop);
+    LAST_MSUM = msum;
+    html += monthSumHtml(msum, parseInt(ymTop.split("-")[1], 10), ymTop);
     html += undatedNote;
 
     if (!items.length){
@@ -9093,6 +9912,7 @@ function openContractModal(q){
       app.innerHTML = html;
       extSchedBind();
       bindSchedUndated();
+      bindWageUi();
       return;
     }
 
@@ -9289,6 +10109,7 @@ function openContractModal(q){
     app.innerHTML = html;
     extSchedBind();
     bindSchedUndated();
+    bindWageUi();
     if (window.BEO_WEATHER) window.BEO_WEATHER.mount(app);
 
     Array.prototype.forEach.call(app.querySelectorAll("[data-smode]"), function(b){
@@ -12022,6 +12843,79 @@ function openContractModal(q){
   /* 👷 인력 · 일당 공용 컴포넌트 — 메인 일정(sd) · 외부 계약 일정(ext) 모달에 한 번만 붙인다 */
   crewMount("sd", "sd-crew-box", function(){ schedMoneyPaint(); });
   crewMount("ext", "ext-crew-box", function(){ extMoneyPaint(); });
+  /* 💸 일당 원탭 시트(#wage-quick) 정적 버튼 — 한 번만 묶는다 */
+  (function(){
+    var box = document.getElementById("wage-quick");
+    if (!box) return;
+    var close = document.getElementById("wage-quick-close");
+    if (close) close.addEventListener("click", function(){ box.hidden = true; });
+    box.addEventListener("click", function(ev){
+      if (ev.target === box){ box.hidden = true; return; }
+      var t = ev.target;
+      if (!t || !t.closest) return;
+      var pre = t.closest("[data-wq-preset]");
+      if (pre){ wqPresetAdd(Number(pre.getAttribute("data-wq-preset"))); return; }
+      var pd = t.closest("[data-wq-paid]");
+      if (pd){ wqTogglePaid(Number(pd.getAttribute("data-wq-i")), pd.getAttribute("data-wq-paid") === "1"); return; }
+      var tp = t.closest("[data-wq-type]");
+      if (tp){ wqToggleType(Number(tp.getAttribute("data-wq-i")), tp.getAttribute("data-wq-type")); return; }
+      var del = t.closest("[data-wq-del]");
+      if (del){ wqDelete(Number(del.getAttribute("data-wq-del"))); return; }
+      var dt = t.closest("#wq-direct-toggle");
+      if (dt){
+        var dEl = document.getElementById("wq-direct");
+        var open = dEl ? dEl.hidden : false;
+        if (dEl) dEl.hidden = !open;
+        dt.setAttribute("aria-expanded", open ? "true" : "false");
+        if (open){ var ni = document.getElementById("wq-name"); if (ni){ try { ni.focus(); } catch (e) {} } }
+        return;
+      }
+      var seg = t.closest("[data-wq-dtype]");
+      if (seg){ wqSetSeg("wq-direct", "data-wq-dtype", seg.getAttribute("data-wq-dtype")); return; }
+      var segp = t.closest("[data-wq-dpaid]");
+      if (segp){ wqSetSeg("wq-direct", "data-wq-dpaid", segp.getAttribute("data-wq-dpaid")); return; }
+      if (t.closest("#wq-add-save")){ wqAddDirect(); return; }
+    });
+    var amtIn = document.getElementById("wq-amt");
+    if (amtIn) amtIn.addEventListener("input", function(){ crewFormatMoney(amtIn); });
+  })();
+  /* 🧮 일정 외 일당 시트(#wage-only) 정적 버튼 — 한 번만 묶는다 */
+  (function(){
+    var box = document.getElementById("wage-only");
+    if (!box) return;
+    var close = document.getElementById("wage-only-close");
+    if (close) close.addEventListener("click", function(){ box.hidden = true; });
+    box.addEventListener("click", function(ev){
+      if (ev.target === box){ box.hidden = true; return; }
+      var t = ev.target;
+      if (!t || !t.closest) return;
+      var pre = t.closest("[data-wo-preset]");
+      if (pre){
+        var p = WQ_PRESETS[Number(pre.getAttribute("data-wo-preset"))];
+        if (!p) return;
+        var nm = document.getElementById("wo-name"); if (nm) nm.value = p.name;
+        var am = document.getElementById("wo-amt"); if (am) am.value = Number(p.amount).toLocaleString("ko-KR");
+        woSetSeg("data-wo-type", p.type);
+        return;
+      }
+      var tp = t.closest("[data-wo-type]");
+      if (tp){ woSetSeg("data-wo-type", tp.getAttribute("data-wo-type")); return; }
+      var pd = t.closest("[data-wo-paid]");
+      if (pd){ woSetSeg("data-wo-paid", pd.getAttribute("data-wo-paid")); return; }
+      if (t.closest("#wo-save")){ woSave(); return; }
+      if (t.closest("#wo-del")){
+        if (WO_EDIT_ID){
+          var id = WO_EDIT_ID;
+          box.hidden = true;
+          WO_EDIT_ID = "";
+          dwDeleteWageOnly(id, null);
+        }
+        return;
+      }
+    });
+    var amtIn = document.getElementById("wo-amt");
+    if (amtIn) amtIn.addEventListener("input", function(){ crewFormatMoney(amtIn); });
+  })();
   /* ⛽ 유류·하이패스 — 주소가 바뀌면 동선·거리를 다시 잡고, 금액은 대표님이 고친 값이 있으면 그대로 둔다 */
   ["sd-from", "sd-to"].forEach(function(fid){
     var el = document.getElementById(fid);

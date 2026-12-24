@@ -11,10 +11,15 @@
      바로 서버에 저장된다 → Supabase SQL 실행 없이 머지 즉시 동작.
    · 세그먼트 형식: 이름:일당(원):구분(tax=세금계산서 · cash=현금) — 세그먼트 구분은 |
    · 일당이 0원인 행은 줄에 적지 않는다(미입력 건은 조용히 비움).
+
+   지급 상태 — 새 줄 [인건비지급] 이름:금액:YYYY-MM-DD|… (지급 완료된 행만 · 없는 행 = 미지급)
+   · 2026-12-25 Phase 1 — [인건비] 줄은 그대로 두고 지급 줄을 하나 더한다(스키마 변경 0).
+     이름 + 금액이 [인건비] 행과 같을 때만 지급으로 본다 — 금액을 고치면 자동으로 미지급으로 돌아간다.
    ========================================================================= */
 (function (root) {
   "use strict";
   var TAG = "[인건비]";
+  var PAID_TAG = "[인건비지급]";
   var TYPES = { cash: "현금", tax: "세금계산서" };
   var QUICK = ["박 사장님", "이한용", "일홍지"];
 
@@ -100,6 +105,86 @@
     return parts.length ? TAG + " " + parts.join("|") : "";
   }
 
+  /* ---------- [인건비지급] — 지급 완료된 행만 이름:금액:YYYY-MM-DD (없는 행 = 미지급)
+     [인건비] 줄은 한 글자도 바꾸지 않는다. 같은 견적 안에서 이름 + 금액이 모두 맞는 [인건비] 행에만
+     지급 표시가 붙는다 — 금액을 나중에 고치거나 행을 지우면 매칭이 깨져 자동으로 미지급이 된다. */
+  function normDate(v){
+    var m = String(v == null ? "" : v).trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return "";
+    var dt = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    if (dt.getFullYear() !== Number(m[1]) || dt.getMonth() !== Number(m[2]) - 1 || dt.getDate() !== Number(m[3])) return "";
+    return m[1] + "-" + m[2] + "-" + m[3];
+  }
+  function paidNorm(list){
+    var out = [];
+    (Array.isArray(list) ? list : []).forEach(function(p){
+      if (!p || typeof p !== "object") return;
+      var name = cleanName(p.name);
+      var amount = num(p.amount);
+      if (!name && !amount) return;
+      out.push({ name: name, amount: amount, date: normDate(p.date) });
+    });
+    return out;
+  }
+  function parsePaidTag(text){
+    var body = String(text || "").replace(/^\s*\[인건비지급\]\s*/, "").trim();
+    if (!body) return [];
+    var out = [];
+    body.split("|").forEach(function(seg){
+      seg = String(seg || "").trim();
+      if (!seg) return;
+      var bits = seg.split(":");
+      var date = normDate(bits[bits.length - 1]);
+      if (date) bits.pop();
+      var amtRaw = bits.length > 1 ? bits.pop() : "";
+      var amount = num(amtRaw);
+      var name = cleanName(bits.join(":"));
+      if (!name && !amount) return;
+      out.push({ name: name, amount: amount, date: date });
+    });
+    return out;
+  }
+  function paidFromMemo(memo){
+    var lines = String(memo || "").split(/\r?\n/);
+    for (var i = 0; i < lines.length; i++){
+      if (lines[i].trim().indexOf(PAID_TAG) === 0) return parsePaidTag(lines[i]);
+    }
+    return [];
+  }
+  /* 지급 표시를 현재 [인건비] 행과 맞춘다 — 이름 + 금액이 모두 맞는 것만 남긴다(안전한 실패 = 미지급) */
+  function paidMatch(crews, paid){
+    var crewsN = norm(crews);
+    var out = [];
+    paidNorm(paid).forEach(function(p){
+      var hit = false;
+      for (var i = 0; i < crewsN.length; i++){
+        if (crewsN[i].amount > 0 && crewsN[i].name === p.name && crewsN[i].amount === p.amount){ hit = true; break; }
+      }
+      if (!hit) return;
+      if (!out.some(function(x){ return x.name === p.name && x.amount === p.amount; })) out.push(p);
+    });
+    return out;
+  }
+  /* [인건비지급] 한 줄 — 현재 행과 매칭되는 지급 건만 적는다(저장 시 매칭 안 되는 줄 자동 정리) */
+  function paidLine(crews, paid){
+    var m = paidMatch(crews, paid);
+    if (!m.length) return "";
+    return PAID_TAG + " " + m.map(function(p){
+      return p.name + ":" + p.amount + (p.date ? ":" + p.date : "");
+    }).join("|");
+  }
+  function paidTotal(crews, paid){
+    return paidMatch(crews, paid).reduce(function(s, p){ return s + p.amount; }, 0);
+  }
+  function paidCount(crews, paid){
+    var crewsN = norm(crews);
+    var m = paidMatch(crewsN, paid);
+    var n = 0;
+    crewsN.forEach(function(c){
+      if (c.amount > 0 && m.some(function(p){ return p.name === c.name && p.amount === c.amount; })) n++;
+    });
+    return n;
+  }
   /* 메모에서 기존 [인건비] 줄을 빼고 새 줄을 붙인다(값이 비면 줄만 지운다) */
   function withMemo(memo, crews){
     var kept = String(memo || "").split(/\r?\n/).filter(function(l){
@@ -161,10 +246,12 @@
   }
 
   var api = {
-    TAG: TAG, TYPES: TYPES, QUICK: QUICK,
+    TAG: TAG, PAID_TAG: PAID_TAG, TYPES: TYPES, QUICK: QUICK,
     digits: digits, num: num, comma: comma, cleanName: cleanName,
     normType: normType, typeLabel: typeLabel, norm: norm,
     parseTag: parseTag, fromMemo: fromMemo, line: line, withMemo: withMemo,
+    normDate: normDate, paidNorm: paidNorm, parsePaidTag: parsePaidTag, paidFromMemo: paidFromMemo,
+    paidMatch: paidMatch, paidLine: paidLine, paidTotal: paidTotal, paidCount: paidCount,
     total: total, man: man, text: text, badgeHtml: badgeHtml, bindMoneyInput: bindMoneyInput
   };
   root.BEO_LABOR = api;
