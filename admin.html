@@ -824,6 +824,8 @@
     z-index:120;
   }
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .toast.has-act{pointer-events:auto}
+  .toast .toast-act{appearance:none;margin-left:8px;border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.12);color:#fff;border-radius:8px;padding:3px 9px;font:inherit;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap}
 
   @media (max-width:680px){
     /* 상태 6타일 — 3열 × 2줄 콤팩트(예전 2열 × 3줄은 화면 절반을 차지했다) */
@@ -1063,20 +1065,42 @@
 
   /* 📨 견적서 보낸 명단 — 발송·답장 대기 → 입금 완료·예약중 → 진행·완료 (3일·7일 무응답 배지) */
   .ps-sent{display:grid;gap:8px}
-  .ps-sent-row{border:1px solid var(--line);border-radius:12px;background:#FDFCFA;padding:10px 11px;display:grid;gap:7px}
+  /* 2026-12-24 · 📨 보낸 견적 초슬림 — 기본 접힘 한 줄 배너 + 카드 2줄(정보·액션) + × 정리 */
+  .ps-sent-toggle{appearance:none;width:100%;display:flex;align-items:center;gap:8px;border:1px solid #CDE5DE;background:#F4FBF8;border-radius:12px;padding:11px 12px;font:inherit;color:var(--ink);text-align:left;cursor:pointer;min-width:0}
+  .ps-sent-toggle .t{font-size:13.5px;font-weight:800;letter-spacing:-.01em;white-space:nowrap}
+  .ps-sent-toggle .t b{font-weight:900;color:var(--accent-d)}
+  .ps-sent-toggle .s{flex:1 1 auto;min-width:0;font-size:11px;font-weight:700;color:var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+  .ps-sent-toggle .caret{flex:0 0 auto;font-size:11px;color:var(--muted);transition:transform .18s}
+  .ps-sent-toggle[aria-expanded="true"] .caret{transform:rotate(180deg)}
+  .ps-sent-body{display:grid;gap:8px;margin-top:8px}
+  .ps-sent-body[hidden]{display:none}
+  .ps-sent-row{border:1px solid var(--line);border-radius:11px;background:#FDFCFA;padding:7px 9px 8px;display:grid;gap:5px;position:relative}
   .ps-sent-row.paid{border-color:#C4B5FD;background:#FBFAFF}
   .ps-sent-row.done{border-color:var(--ink);background:#F6F7F8}
-  .ps-sent-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
-  .ps-sent-top b{font-size:14.5px;font-weight:800;letter-spacing:-.02em;color:var(--ink)}
+  .ps-sent-top{display:flex;align-items:center;gap:4px;flex-wrap:wrap;min-width:0;padding-right:30px}
+  .ps-sent-top b{font-size:13.5px;font-weight:800;letter-spacing:-.02em;color:var(--ink);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  .ps-sent-x{position:absolute;top:6px;right:6px;z-index:1;appearance:none;width:26px;height:26px;padding:0;border:1px solid var(--line);background:#fff;border-radius:8px;font:inherit;font-size:15px;font-weight:700;line-height:1;color:var(--muted);display:grid;place-items:center;cursor:pointer}
+  .ps-sent-x:hover,.ps-sent-x:active{color:#B94A2F;border-color:#E8A08E;background:#FDF0EC}
   .ps-sent-kind{font-size:10px;font-weight:800;padding:2px 6px;border-radius:6px;background:#EAF0F7;color:#22405F}
   .ps-sent-kind.c{background:#F7EEE9;color:#6B2224}
-  .ps-sent-st{font-size:10.5px;font-weight:800;padding:3px 8px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink2);white-space:nowrap}
+  .ps-sent-st{font-size:10px;font-weight:800;padding:2px 6px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink2);white-space:nowrap}
   .ps-sent-st.reserved{background:#F0EEFA;border-color:#C4B5FD;color:#52389E}
   .ps-sent-st.done{background:var(--ink);border-color:var(--ink);color:#fff}
-  .ps-sent-wait{font-size:10.5px;font-weight:800;padding:3px 8px;border-radius:999px;background:#FFF7E6;border:1px solid #F2C877;color:#8A5A00;white-space:nowrap}
+  .ps-sent-wait{font-size:9.5px;font-weight:800;padding:2px 6px;border-radius:999px;background:#FFF7E6;border:1px solid #F2C877;color:#8A5A00;white-space:nowrap}
   .ps-sent-wait.hot{background:#FDF0EC;border-color:#E8A08E;color:#B94A2F}
-  .ps-sent-meta{display:flex;flex-wrap:wrap;gap:3px 10px;font-size:11.5px;font-weight:700;color:var(--body);line-height:1.45;font-variant-numeric:tabular-nums}
-  .ps-sent-meta span:last-child{color:var(--muted)}
+  .ps-sent-meta{display:flex;flex-wrap:nowrap;gap:0 6px;font-size:11px;font-weight:700;color:var(--body);line-height:1.4;font-variant-numeric:tabular-nums;min-width:0;white-space:nowrap;overflow:hidden}
+  .ps-sent-spec{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .ps-sent-amt{flex:0 0 auto;font-weight:800;color:var(--ink)}
+  .ps-sent-when{flex:0 0 auto;color:var(--muted)}
+  .ps-sent-meta2{display:flex;flex-wrap:wrap;gap:3px 10px;font-size:11px;font-weight:700;color:var(--body);line-height:1.45;font-variant-numeric:tabular-nums}
+  .ps-sent-actrow{display:flex;align-items:stretch;gap:5px;min-width:0}
+  .ps-sent-actrow .ps-sent-conv,.ps-sent-actrow .ps-sent-schedbtn{width:auto;flex:1 1 auto;padding:7px 8px;font-size:11.5px;border-radius:9px;overflow:hidden;text-overflow:ellipsis}
+  .ps-sent-mini{appearance:none;flex:0 0 auto;border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 8px;font:inherit;font-size:11px;font-weight:800;color:var(--ink2);cursor:pointer;white-space:nowrap}
+  .ps-sent-mini:hover{border-color:var(--accent);color:var(--accent-d)}
+  .ps-sent-morebtn{padding:7px 9px;color:var(--muted)}
+  .ps-sent-extra{display:grid;gap:6px;border-top:1px dashed #E4DED2;margin-top:2px;padding-top:7px}
+  .ps-sent-extra[hidden]{display:none}
+  .ps-sent-restore{appearance:none;margin-left:auto;border:1px solid #9CCDBF;background:#E8F5EF;color:#1F6B54;border-radius:8px;padding:5px 9px;font:inherit;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap}
   .ps-sent-acts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px}
   .ps-sent-btn{appearance:none;border:1px solid var(--line);background:#fff;border-radius:9px;padding:9px 4px;font:inherit;font-size:10.5px;font-weight:800;color:var(--ink2);line-height:1.25;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .ps-sent-btn[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-t);color:var(--accent-d)}
@@ -1107,11 +1131,13 @@
   .ps-sent-chip.stale[aria-pressed="true"]{background:#B94A2F;border-color:#B94A2F}
   .ps-sent-chip.stale[aria-pressed="true"] b{color:#FFE3D6}
   .ps-sent-chip.zero{opacity:.55}
-  .ps-sent-list{display:grid;gap:8px;min-width:0}
+  .ps-sent-chip.hid[aria-pressed="true"]{background:#5F5A52;border-color:#5F5A52}
+  .ps-sent-chip.hid[aria-pressed="true"] b{color:#EDE7DA}
+  .ps-sent-list{display:grid;gap:6px;min-width:0}
   .ps-sent-more{appearance:none;width:100%;border:1px dashed var(--line);background:#fff;border-radius:10px;padding:9px 8px;font:inherit;font-size:11.5px;font-weight:800;color:var(--ink2);cursor:pointer}
   .ps-sent-more small{font-size:10.5px;font-weight:700;color:var(--muted)}
   .ps-sent-memo{display:flex;min-width:0}
-  .ps-sent-memo input{flex:1 1 auto;min-width:0;border:1px solid var(--line);border-radius:9px;padding:7px 9px;font:inherit;font-size:12px;font-weight:700;background:#fff;color:var(--ink)}
+  .ps-sent-memo input{flex:1 1 auto;min-width:0;border:1px solid var(--line);border-radius:9px;padding:6px 8px;font:inherit;font-size:11.5px;font-weight:700;background:#fff;color:var(--ink)}
   .ps-sent-memo input::placeholder{color:var(--muted);font-weight:600}
   @media (max-width:400px){ .ps-sent-btn{font-size:9.8px;padding:8px 2px} }
 
@@ -3038,6 +3064,8 @@
   .ps-vat-main b{font-size:14.5px;font-weight:900;color:var(--accent-d);letter-spacing:-.01em}
   .ps-vat-sub{font-size:10.5px;font-weight:700;color:var(--muted)}
   .ps-vat-parts{font-size:10px;font-weight:700;color:var(--muted)}
+  /* 2026-12-24 — 공급가·부가세는 세금계산서용 아주 작은 보조 글씨(대표가 최종가와 착각하지 않게) */
+  .ps-vat-tax{font-size:9.5px;font-weight:600;color:var(--muted);opacity:.78;letter-spacing:-.01em}
 
   .ps-disc .ps-disc-in{width:100%;min-width:0;height:44px;border:1px solid var(--line);border-radius:9px;padding:8px 10px;
     font:inherit;font-size:14px;font-weight:800;background:#fff;font-variant-numeric:tabular-nums}
@@ -5197,9 +5225,32 @@
   function toast(msg){
     var el = document.getElementById("toast");
     el.textContent = msg;
+    el.classList.remove("has-act");
     el.classList.add("show");
     clearTimeout(toast._t);
     toast._t = setTimeout(function(){ el.classList.remove("show"); }, 2200);
+  }
+  /* 되돌리기 버튼이 달린 토스트 — 2026-12-24 보낸 견적 × 정리 등 */
+  function toastUndo(msg, label, fn){
+    var el = document.getElementById("toast");
+    if (!el) return;
+    el.innerHTML = "";
+    el.appendChild(document.createTextNode(msg + " "));
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "toast-act";
+    b.textContent = label || "되돌리기";
+    b.addEventListener("click", function(){
+      el.classList.remove("show");
+      el.classList.remove("has-act");
+      clearTimeout(toast._t);
+      if (fn) fn();
+    });
+    el.appendChild(b);
+    el.classList.add("has-act");
+    el.classList.add("show");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function(){ el.classList.remove("show"); el.classList.remove("has-act"); }, 4000);
   }
   function rpc(name, body){
     return fetch(SB.url + "/rest/v1/rpc/" + name, {
@@ -10088,6 +10139,7 @@ function openContractModal(q){
   function bindQuoteEvents(){
     var gsh = document.getElementById("go-sent-hero");
     if (gsh) gsh.addEventListener("click", function(){
+      PS_SENT_OPEN = true; PS_SENT_FILTER = "all"; PS_SENT_LIMIT = 12;   /* hero 로 들어오면 보낸 견적을 펼친 채로 */
       state.nav = "price"; state.qStatus = "all"; render(); window.scrollTo(0, 0);
       var el = document.getElementById("ps-sent");
       if (el){ try { el.scrollIntoView({ block: "start" }); } catch (e) {} }
@@ -12565,6 +12617,23 @@ function openContractModal(q){
     return { base: base, listTotal: listTotal, disc: disc, total: listTotal - disc,
              optP: optP, shipAdd: shipAdd, basis: c };
   }
+  /* 2026-12-24 대표 지시 — 판매가 입력칸은 ‘부가세 포함 최종 금액’이 기준이다.
+     목표 최종가를 정상가(부스 + 옵션 + 운송)에서 거꾸로 맞춘다:
+       · 목표가 ≤ 정상가  → 할인(PS.disc) = 정상가 − 목표가
+       · 목표가 > 정상가  → 정상가를 올린다(PS.price = 기준가 + 차액, 할인 0)
+     내부 계산(total/listTotal/supply/vat)은 psPrice·moneySplit 그대로 한 곳에서만 나온다. */
+  function psApplyFinalTotal(target){
+    var p = psPrice();
+    var list = p.listTotal;
+    var f = Math.max(0, Math.round(Number(target) || 0));
+    if (f > list){
+      PS.price = Math.round(p.base + (f - list));
+      PS.disc = 0;
+    } else {
+      PS.disc = Math.max(0, Math.round(list - f));
+    }
+    psSave();
+  }
   function krwPS(v){ return Number(Math.round(v)).toLocaleString("ko-KR") + "원"; }
   /* ---- 매입가 · 마진 (서버 원가) --------------------------------------
      price_admin RPC 가 내려준 매입가 계수로만 계산한다. 인증 전에는 아무 값도 없다. */
@@ -12657,12 +12726,13 @@ function openContractModal(q){
     if (p.optP > 0 || p.shipAdd > 0){
       parts = '부스 ' + krwPS(p.base) + (p.optP > 0 ? ' + 옵션 ' + krwPS(p.optP) : '') + (p.shipAdd > 0 ? ' + 운송 ' + krwPS(p.shipAdd) : '');
     }
-    return (p.disc
+    /* 2026-12-24 — ‘부가세 포함 최종’이 항상 맨 위·가장 크게. 공급가·부가세는 세금계산서용 작은 보조 글씨로 내린다 */
+    return '<span class="ps-vat-main">부가세 포함 최종 <b>' + krwPS(p.total) + '</b></span>'
+      + (p.disc
         ? '<span class="ps-vat-before">정상가 ' + krwPS(p.listTotal) + ' → ' + esc(psDiscLabel()) + ' −' + krwPS(p.disc) + '</span>'
         : '')
-      + '<span class="ps-vat-main">부가세 포함 최종 <b>' + krwPS(p.total) + '</b></span>'
-      + '<span class="ps-vat-sub">공급가 ' + krwPS(sp.supply) + ' · 부가세 ' + krwPS(sp.vat) + '</span>'
-      + (parts ? '<span class="ps-vat-parts">' + parts + '</span>' : '');
+      + (parts ? '<span class="ps-vat-parts">' + parts + '</span>' : '')
+      + '<span class="ps-vat-tax">세금계산서용 · 공급가 ' + krwPS(sp.supply) + ' · 부가세 ' + krwPS(sp.vat) + '</span>';
   }
   function psMan(v){ var x = Math.round(v / 1000) / 10; return (x % 1 === 0 ? x.toFixed(0) : x.toFixed(1)) + "만"; }
   function psSpecLine(){
@@ -12935,11 +13005,28 @@ function openContractModal(q){
     { k: "stale", t: "3일+ 무응답" },
     { k: "reserved", t: "계약금 확인" },
     { k: "sched", t: "일정 등록" },
-    { k: "done", t: "진행·완료" }
+    { k: "done", t: "진행·완료" },
+    { k: "hidden", t: "정리됨" }
   ];
   var PS_SENT_FILTER = "all";
   var PS_SENT_Q = "";
   var PS_SENT_LIMIT = 12;
+  /* 2026-12-24 — 보낸 견적 기본 접힘(한 줄 배너) · 카드 × 정리(숨김이지 삭제 아님) */
+  var PS_SENT_OPEN = false;            /* 펼침 상태(메모리) — 단가·견적 탭에 들어오면 항상 접힘, hero 진입만 펼침 */
+  var PS_SENT_EXTRA = {};              /* 카드별 ⋯ 패널(상태 변경·연락처·상담 메모) 펼침 */
+  var PS_SENT_HIDDEN_KEY = "beo_ps_sent_hidden_v1";   /* 숨김 키 → 시각. 이 기기 localStorage 에만 — 서버 문서·일정은 절대 건드리지 않는다 */
+  var PS_SENT_HIDDEN = null;
+  function psSentHiddenMap(){
+    if (PS_SENT_HIDDEN) return PS_SENT_HIDDEN;
+    PS_SENT_HIDDEN = {};
+    try {
+      var o = JSON.parse(localStorage.getItem(PS_SENT_HIDDEN_KEY) || "{}");
+      if (o && typeof o === "object") Object.keys(o).forEach(function(k){ if (o[k]) PS_SENT_HIDDEN[k] = String(o[k]); });
+    } catch (e) {}
+    return PS_SENT_HIDDEN;
+  }
+  function psSentHiddenSave(){ try { localStorage.setItem(PS_SENT_HIDDEN_KEY, JSON.stringify(psSentHiddenMap())); } catch (e) {} }
+  function psSentIsHidden(key){ return !!psSentHiddenMap()[String(key)]; }
   var PS_SENT_MEMO_PENDING = {};   /* key → 아직 서버에 안 올린 메모 */
   var PS_SENT_MEMO_TIMER = null;
   var PS_SENT_MEMO_SYNC = {};      /* key → 마지막으로 서버에 올린 메모 */
@@ -13051,12 +13138,16 @@ function openContractModal(q){
     if (f === "sent") return b === "sent" || b === "stale";
     return b === f;
   }
-  /* 필터·검색을 적용한 목록과 칩 건수 — 칩 건수는 검색어를 반영한 실시간 값이다 */
+  /* 필터·검색을 적용한 목록과 칩 건수 — 칩 건수는 검색어를 반영한 실시간 값이다.
+     × 로 정리한 건(숨김)은 기본 목록·건수에서 빠지고 ‘정리됨’ 칩에서만 보인다. */
   function psSentView(){
     var all = psSentList();
     var q = String(PS_SENT_Q || "").trim().toLowerCase();
-    var searched = q ? all.filter(function(it){ return psSentMatchQ(it, q); }) : all;
-    var counts = { all: searched.length, sent: 0, stale: 0, reserved: 0, sched: 0, done: 0 };
+    var active = [], hidden = [];
+    all.forEach(function(it){ if (psSentIsHidden(it.key)) hidden.push(it); else active.push(it); });
+    var searched = q ? active.filter(function(it){ return psSentMatchQ(it, q); }) : active;
+    var searchedHidden = q ? hidden.filter(function(it){ return psSentMatchQ(it, q); }) : hidden;
+    var counts = { all: searched.length, sent: 0, stale: 0, reserved: 0, sched: 0, done: 0, hidden: searchedHidden.length };
     searched.forEach(function(it){
       var b = psSentBucket(it);
       if (b === "sent" || b === "stale") counts.sent++;
@@ -13067,8 +13158,8 @@ function openContractModal(q){
     });
     var f = PS_SENT_FILTER;
     if (counts[f] == null) f = "all";
-    var rows = searched.filter(function(it){ return psSentPass(it, f); });
-    return { all: all, searched: searched, rows: rows, counts: counts, filter: f, q: q };
+    var rows = (f === "hidden") ? searchedHidden : searched.filter(function(it){ return psSentPass(it, f); });
+    return { all: all, active: active, searched: searched, rows: rows, counts: counts, filter: f, q: q };
   }
   /* 발송·답장 대기 고객에게 붙여넣는 짧은 팔로업 문구
      · 금지어 10종·약속성 문구(날짜·금액 약속·무상 등) 없이 정중하게만. 자동 발송은 없다(대표님이 직접 붙여넣기). */
@@ -13103,11 +13194,12 @@ function openContractModal(q){
     if (!it){ toast("견적서를 찾지 못했습니다"); return; }
     copyText(psSentFollowText(it), "📋 팔로업 문구를 복사했습니다 — 카톡·문자에 붙여넣으세요");
   }
-  function psSentRowHtml(it){
+  function psSentRowHtml(it, hiddenMode){
     var d = it.doc || {}, st = psSentStatusOf(d), t = qiTotals(d);
     var sched = psSentScheduled(d);
     var stKey = (st === "done") ? "done" : (sched ? "sched" : st);
-    var stTxt = (stKey === "sched") ? "일정 등록" : PS_SENT_LABEL[stKey];
+    /* 카드 배지용 짧은 상태명 — 아래 버튼(PS_SENT_LABEL)은 전체 이름 그대로 */
+    var stTxt = (stKey === "sched") ? "일정 등록" : (stKey === "sent" ? "답장 대기" : PS_SENT_LABEL[stKey]);
     var key = esc(it.key);
     var kind = d.kind === "계약서" ? "계약서" : "견적서";
     var typeTxt = psSentTypeOf(d);
@@ -13118,6 +13210,16 @@ function openContractModal(q){
     var wait = "";
     if (st === "sent" && !sched && days >= 3){
       wait = '<span class="ps-sent-wait' + (days >= 7 ? " hot" : "") + '">' + (days >= 7 ? "🔴 " : "⏰ ") + days + "일 무응답</span>";
+    }
+    /* 정리됨(× 숨김) 목록 — 원본은 그대로, 이 기기에서만 숨김. 복원 버튼만 둔다 */
+    if (hiddenMode){
+      return '<div class="ps-sent-row hiddenrow" data-ps-sent-row="' + key + '">'
+        + '<div class="ps-sent-top"><b>' + esc(who) + '</b>'
+        + '<span class="ps-sent-kind' + (kind === "계약서" ? " c" : "") + '">' + kind + '</span>'
+        + '<span class="ps-sent-type">' + esc(typeTxt) + '</span>'
+        + '<button type="button" class="ps-sent-restore" data-ps-sent-restore="' + key + '">↩ 복원</button></div>'
+        + '<div class="ps-sent-meta"><span class="ps-sent-spec">' + esc(spec || "규격 미기재") + '</span><b class="ps-sent-amt">' + amt + '</b></div>'
+        + '</div>';
     }
     var q = psSentLinkedQuote(d);
     var care = "";
@@ -13130,26 +13232,31 @@ function openContractModal(q){
     var actsHtml = btns ? '<div class="ps-sent-acts">' + btns + '</div>' : "";
     var schWhen = sched ? psSentSchedWhen(d) : "";
     var conv = sched
-      ? '<button type="button" class="ps-sent-schedbtn" data-ps-sent-gosched="1">🗓️ 일정 보기' + (schWhen ? ' · ' + esc(schWhen) : '') + ' →</button>'
-      : '<button type="button" class="ps-sent-conv" data-ps-sent-conv="' + key + '">💰 계약금 확인 → 일정에 넣기</button>';
+      ? '<button type="button" class="ps-sent-schedbtn" data-ps-sent-gosched="1">🗓️ 일정 보기' + (schWhen ? ' · ' + esc(schWhen) : '') + '</button>'
+      : '<button type="button" class="ps-sent-conv" data-ps-sent-conv="' + key + '">💰 계약금 → 일정</button>';
     /* 팔로업 문구 복사 — 보냄(3일·7일+ 무응답 포함) 카드에만 */
-    var follow = (st === "sent" && !sched) ? '<button type="button" class="ps-mini" data-ps-follow="' + key + '">📋 팔로업 복사</button>' : '';
+    var follow = (st === "sent" && !sched) ? '<button type="button" class="ps-sent-mini" data-ps-follow="' + key + '">📋 팔로업</button>' : '';
     var phone = qiPhone(d.phone || "");
-    var meta = '<span>' + esc(spec || "규격 미기재") + '</span><span>' + amt + '</span>'
-      + (phone ? '<span>☎ ' + esc(phone) + '</span>' : '')
+    var extraOpen = !!PS_SENT_EXTRA[String(it.key)];
+    var meta2 = (phone ? '<span>☎ ' + esc(phone) + '</span>' : '')
       + '<span>' + esc(qdocWhen(it.at)) + ' 발송</span>'
       + (schWhen ? '<span>📅 ' + esc(schWhen) + '</span>' : '');
     return '<div class="ps-sent-row' + (st === "reserved" ? " paid" : (st === "done" ? " done" : (sched ? " sched" : ""))) + '" data-ps-sent-row="' + key + '">'
       + '<div class="ps-sent-top"><b>' + esc(who) + '</b>'
       + '<span class="ps-sent-kind' + (kind === "계약서" ? " c" : "") + '">' + kind + '</span>'
       + '<span class="ps-sent-type">' + esc(typeTxt) + '</span>'
-      + '<span class="ps-sent-st ' + stKey + '">' + stTxt + '</span>' + wait + '</div>'
-      + '<div class="ps-sent-meta">' + meta + '</div>'
-      + '<div class="ps-sent-convrow">' + conv + '</div>'
+      + '<span class="ps-sent-st ' + stKey + '">' + stTxt + '</span>' + wait
+      + '<button type="button" class="ps-sent-x" data-ps-sent-hide="' + key + '" aria-label="' + esc(who) + ' 목록에서 정리" title="목록에서 정리">×</button></div>'
+      + '<div class="ps-sent-meta"><span class="ps-sent-spec">' + esc(spec || "규격 미기재") + '</span><b class="ps-sent-amt">' + amt + '</b><span class="ps-sent-when">' + esc(qdocWhen(it.at)) + '</span></div>'
+      + '<div class="ps-sent-actrow">' + conv
+      + '<button type="button" class="ps-sent-mini" data-ps-sent-open="' + key + '">📄 열기</button>' + follow
+      + '<button type="button" class="ps-sent-mini ps-sent-morebtn" data-ps-sent-exp="' + key + '" aria-expanded="' + (extraOpen ? "true" : "false") + '" aria-label="' + esc(who) + ' 상세·상담 메모">' + (extraOpen ? "▴" : "⋯") + '</button></div>'
+      + '<div class="ps-sent-extra" data-ps-sent-extra="' + key + '"' + (extraOpen ? '' : ' hidden') + '>'
+      + '<div class="ps-sent-meta2">' + meta2 + '</div>'
       + actsHtml
-      + '<div class="ps-sent-foot"><button type="button" class="ps-mini" data-ps-sent-open="' + key + '">📄 문서 열기</button>' + follow + care + '</div>'
+      + (care ? '<div class="ps-sent-foot">' + care + '</div>' : '')
       + '<div class="ps-sent-memo"><input type="text" data-ps-memo="' + key + '" value="' + esc(String(d.sentMemo || "")) + '" maxlength="120" autocomplete="off" placeholder="📝 상담 메모 — 한 줄 입력하면 자동 저장됩니다" aria-label="' + esc(who) + ' 상담 메모"></div>'
-      + '</div>';
+      + '</div></div>';
   }
   /* 상담 메모 — 이 기기(localStorage)에 즉시 쓰고, 기존 문서 동기화(서버 doc)로 입력이 멈춘 뒤 한 번 올린다.
      DB 마이그레이션 없음 · 문서 레코드의 sentMemo 필드에만 붙는다. */
@@ -13191,17 +13298,21 @@ function openContractModal(q){
   function psSentChipsHtml(view){
     return PS_SENT_CHIPS.map(function(c){
       var n = view.counts[c.k] || 0;
-      return '<button type="button" class="ps-sent-chip' + (c.k === "stale" ? " stale" : "") + (n ? "" : " zero") + '" data-ps-sent-f="' + c.k + '" aria-pressed="' + (view.filter === c.k ? "true" : "false") + '">'
+      return '<button type="button" class="ps-sent-chip' + (c.k === "stale" ? " stale" : "") + (c.k === "hidden" ? " hid" : "") + (n ? "" : " zero") + '" data-ps-sent-f="' + c.k + '" aria-pressed="' + (view.filter === c.k ? "true" : "false") + '">'
         + c.t + ' <b>' + n + '</b></button>';
     }).join("");
   }
   function psSentListHtml(view){
     if (!view.rows.length){
-      return '<p class="ps-note" style="margin:2px 0 0">' + (view.q ? "검색어에 맞는 견적서가 없습니다 — 다른 검색어나 상태로 찾아보세요." : "이 상태의 견적서가 없습니다 — 다른 상태 칩을 눌러 보세요.") + '</p>';
+      var msg = view.filter === "hidden"
+        ? "정리된 견적이 없습니다 — 카드 오른쪽 ×를 누르면 여기로 모입니다."
+        : (view.q ? "검색어에 맞는 견적서가 없습니다 — 다른 검색어나 상태로 찾아보세요." : "이 상태의 견적서가 없습니다 — 다른 상태 칩을 눌러 보세요.");
+      return '<p class="ps-note" style="margin:2px 0 0">' + msg + '</p>';
     }
     var lim = Math.max(12, Number(PS_SENT_LIMIT) || 12);
     var show = view.rows.slice(0, lim);
-    var h = show.map(psSentRowHtml);
+    var hid = view.filter === "hidden";
+    var h = show.map(function(it){ return psSentRowHtml(it, hid); });
     var rest = view.rows.length - show.length;
     if (rest > 0){
       h.push('<button type="button" class="ps-sent-more" data-ps-sent-more="1">▾ 더 보기 <small>남은 ' + rest + '건</small></button>'
@@ -13238,25 +13349,67 @@ function openContractModal(q){
       + '<span class="tx"><b>보낸 견적</b><span>' + esc(sub) + '</span></span>'
       + '<span class="go">단가·견적에서 보기 →</span></button>';
   }
+  /* 📨 보낸 견적 카드 — 기본 접힘(한 줄 배너). hero 로 들어오거나 상태를 바꿔 다시 그릴 때만 펼쳐진다 */
   function psSentCardHtml(){
+    if (PS_SENT_SCROLL) PS_SENT_OPEN = true;
     var view = psSentView();
     var items = view.all;
-    var stale = 0;
-    items.forEach(function(it){ if (psSentBucket(it) === "stale") stale++; });
-    var h = ['<div class="ps-card ps-sent" id="ps-sent">'
-      + '<div class="ps-step"><span class="t">📨 보낸 견적</span><span class="s">보낸 견적 ' + items.length + '건' + (stale ? ' · 무응답 ' + stale + '건' : '') + '</span></div>'];
+    var stale = 0, sched = 0, hidden = 0;
+    items.forEach(function(it){
+      if (psSentIsHidden(it.key)){ hidden++; return; }
+      if (psSentBucket(it) === "stale") stale++;
+      if (psSentScheduled(it.doc)) sched++;
+    });
+    var h = ['<div class="ps-card ps-sent" id="ps-sent">'];
     if (!items.length){
+      h.push('<div class="ps-step"><span class="t">📨 보낸 견적</span><span class="s">보낸 견적 0건</span></div>');
       h.push('<p class="ps-note" style="margin:2px 0 0">아직 보낸 견적이 없습니다 — 견적서·계약서 창에서 <b>💬 문자만 보내기</b>나 <b>📤 이미지+문자 보내기</b>를 누르면 고객명·규격·금액·보낸 날짜와 함께 여기에 자동으로 쌓입니다.</p>');
     } else {
-      h.push('<div class="ps-sent-q">'
+      h.push('<button type="button" class="ps-sent-toggle" id="ps-sent-toggle" data-ps-sent-toggle="1" aria-expanded="' + (PS_SENT_OPEN ? "true" : "false") + '" aria-controls="ps-sent-body">'
+        + '<span class="t">📨 보낸 견적 <b>' + items.length + '건</b></span>'
+        + '<span class="s">(' + (stale ? '무응답 ' + stale : '무응답 0') + ' · 일정 ' + sched + (hidden ? ' · 정리됨 ' + hidden : '') + ')</span>'
+        + '<span class="caret" aria-hidden="true">▾</span></button>');
+      h.push('<div class="ps-sent-body" id="ps-sent-body"' + (PS_SENT_OPEN ? '' : ' hidden') + '>'
+        + '<div class="ps-sent-q">'
         + '<input id="ps-sent-q" type="text" inputmode="search" autocomplete="off" placeholder="고객명 · 연락처(뒤 4자리) · 규격 · 지역 검색" aria-label="보낸 견적 검색" value="' + esc(String(PS_SENT_Q || "")) + '">'
         + '<button type="button" id="ps-sent-qclear" data-ps-sent-qclear="1" aria-label="검색어 지우기"' + (String(PS_SENT_Q || "").length ? '' : ' hidden') + '>✕</button>'
         + '</div>'
         + '<div class="ps-sent-chips" id="ps-sent-chips" role="group" aria-label="견적서 상태 필터">' + psSentChipsHtml(view) + '</div>'
-        + '<div class="ps-sent-list" id="ps-sent-list">' + psSentListHtml(view) + '</div>');
+        + '<div class="ps-sent-list" id="ps-sent-list">' + psSentListHtml(view) + '</div>'
+        + '</div>');
     }
     h.push('</div>');
     return h.join("");
+  }
+  /* 배너 펼침/접힘 — 전체를 다시 그리지 않고 목록 자리만 연다 */
+  function psSentToggle(force){
+    PS_SENT_OPEN = (typeof force === "boolean") ? force : !PS_SENT_OPEN;
+    var body = document.getElementById("ps-sent-body");
+    var btn = document.getElementById("ps-sent-toggle");
+    if (body) body.hidden = !PS_SENT_OPEN;
+    if (btn) btn.setAttribute("aria-expanded", PS_SENT_OPEN ? "true" : "false");
+    if (PS_SENT_OPEN) psSentPaint();
+  }
+  /* × 정리 — 원본 문서·일정은 그대로 두고 이 기기 목록에서만 숨긴다(localStorage). 토스트로 바로 되돌리기 */
+  function psSentHide(key){
+    var it = psSentFind(key);
+    if (!it) return;
+    psSentHiddenMap()[String(key)] = new Date().toISOString();
+    psSentHiddenSave();
+    toastUndo("목록에서 정리했습니다 ·", "되돌리기", function(){
+      delete psSentHiddenMap()[String(key)];
+      psSentHiddenSave();
+      psRerenderPrice();
+    });
+    psRerenderPrice();
+  }
+  function psSentRestore(key){
+    var hm = psSentHiddenMap();
+    if (!hm[String(key)]) return;
+    delete hm[String(key)];
+    psSentHiddenSave();
+    toast("목록으로 되돌렸습니다");
+    psRerenderPrice();
   }
   /* 이 기기 사본에 문서를 쓴다 — 새 문서면 docKey를 발급하고, 처음 발송일(sentAt)을 지킨다 */
   function psSentLocalPut(doc){
@@ -13699,10 +13852,9 @@ function openContractModal(q){
       + '  <div class="ps-kpis">'
       + '    <div class="ps-kpi main"><span class="pslb">고객 안내가 (부가세 포함)</span>'
       + '      <span class="v" data-ps-kpi="total">' + krwPS(m.p.total) + '</span>'
-      + '      <span class="sub" data-ps-kpi="supply">공급가 ' + krwPS(m.supply) + ' · 부가세 ' + krwPS(m.vat) + '</span>'
       + '      <span class="sub" data-ps-kpi="deposit">계약금 ' + krwPS(m.deposit) + '</span>'
       + '      <span class="sub ps-discsum" data-ps-kpi="disc"' + (m.p.disc ? '' : ' hidden') + '>' + psDiscLine(m.p) + '</span></div>'
-      + '    <div class="ps-kpi money"><span class="pslb">공급가액 (부가세 제외)</span>' 
+      + '    <div class="ps-kpi money"><span class="pslb">세금계산서용 공급가액 (부가세 제외)</span>' 
       + '      <span class="v">' + krwPS(m.supply) + '</span>' 
       + '      <span class="sub">부가세 ' + krwPS(m.vat) + '</span>' 
       + '      <span class="sub">바닥 ' + m.p.basis.aFloor.toFixed(2) + '㎡ · 벽 ' + m.p.basis.aWall.toFixed(2) + '㎡' + (m.p.basis.wallMul>1? ' · 벽 '+Math.round(m.p.basis.wallMul*100)+'%':'') + '</span></div>' 
@@ -13754,9 +13906,9 @@ function openContractModal(q){
 
       /* 판매가 조정 + 내역 */
       + '  <div class="ps-card">'
-      + '    <div class="ps-step"><span class="t">판매가</span><span class="s">부가세 포함 · 손으로 조정할 수 있습니다</span></div>'
-      + '    <div class="ps-price"><label for="ps-price">고객 안내가 <em style="font-style:normal;font-weight:700;opacity:.6">(부스 기준 · 운송 별도)</em></label>'
-      + '      <input id="ps-price" type="number" step="10000" value="' + m.p.base + '">'
+      + '    <div class="ps-step"><span class="t">판매가</span><span class="s">부가세 포함 최종 금액 · 직접 조정할 수 있습니다</span></div>'
+      + '    <div class="ps-price"><label for="ps-price">최종 금액 <em style="font-style:normal;font-weight:700;opacity:.6">(부가세 포함)</em></label>'
+      + '      <input id="ps-price" type="number" min="0" step="10000" inputmode="numeric" value="' + m.p.total + '" aria-label="부가세 포함 최종 금액">'
       + '      <div class="ps-price-btns">'
       + '        <button type="button" class="ps-mini" data-ps-px="-100000">−10만</button>'
       + '        <button type="button" class="ps-mini" data-ps-px="100000">+10만</button>'
@@ -13949,7 +14101,9 @@ function openContractModal(q){
     });
     var priceIn = document.getElementById("ps-price");
     if (priceIn){
-      priceIn.addEventListener("input", function(){ PS.price = Number(priceIn.value) || 0; psSave(); psRefreshNumbers(); });
+      /* 2026-12-24 — 이 칸은 ‘부가세 포함 최종 금액’이다. 입력하면 할인(또는 정상가)으로 거꾸로 맞춘다 */
+      priceIn.addEventListener("input", function(){ psApplyFinalTotal(priceIn.value); psRefreshNumbers(); });
+      priceIn.addEventListener("change", function(){ psApplyFinalTotal(priceIn.value); psSave(); render(); });
     }
     /* 특별 할인 — 금액 직접 입력과 빠른 버튼(−10·20·30만 · 없음), 라벨(대표 특별 할인 등) */
     var discIn = document.getElementById("ps-disc");
@@ -13975,9 +14129,9 @@ function openContractModal(q){
     Array.prototype.forEach.call(app.querySelectorAll("[data-ps-px]"), function(b){
       b.addEventListener("click", function(){
         var d = b.getAttribute("data-ps-px");
-        if (d === "reset") PS.price = 0;
-        else PS.price = Math.max(1000000, (PS.price || psPrice().base) + Number(d));
-        psSave(); render();
+        if (d === "reset"){ PS.price = 0; PS.disc = 0; psSave(); render(); toast("자동 계산가로 되돌렸습니다"); return; }
+        psApplyFinalTotal(psPrice().total + Number(d));
+        render();
       });
     });
     Array.prototype.forEach.call(app.querySelectorAll("[data-ps-copy]"), function(b){
@@ -13999,9 +14153,19 @@ function openContractModal(q){
     var sentCard = document.getElementById("ps-sent");
     if (sentCard){
       sentCard.addEventListener("click", function(ev){
-        var t = ev.target, b = (t && t.closest) ? t.closest("[data-ps-sent-f],[data-ps-sent-more],[data-ps-sent-st],[data-ps-sent-open],[data-ps-follow],[data-ps-sent-qclear],[data-ps-sent-conv],[data-ps-sent-gosched]") : null;
+        var t = ev.target, b = (t && t.closest) ? t.closest("[data-ps-sent-f],[data-ps-sent-more],[data-ps-sent-st],[data-ps-sent-open],[data-ps-follow],[data-ps-sent-qclear],[data-ps-sent-conv],[data-ps-sent-gosched],[data-ps-sent-toggle],[data-ps-sent-hide],[data-ps-sent-restore],[data-ps-sent-exp]") : null;
         if (!b || !sentCard.contains(b)) return;
-        if (b.hasAttribute("data-ps-sent-f")){
+        if (b.hasAttribute("data-ps-sent-toggle")){
+          psSentToggle();
+        } else if (b.hasAttribute("data-ps-sent-hide")){
+          psSentHide(b.getAttribute("data-ps-sent-hide"));
+        } else if (b.hasAttribute("data-ps-sent-restore")){
+          psSentRestore(b.getAttribute("data-ps-sent-restore"));
+        } else if (b.hasAttribute("data-ps-sent-exp")){
+          var ek = String(b.getAttribute("data-ps-sent-exp"));
+          PS_SENT_EXTRA[ek] = !PS_SENT_EXTRA[ek];
+          psSentPaint();
+        } else if (b.hasAttribute("data-ps-sent-f")){
           PS_SENT_FILTER = b.getAttribute("data-ps-sent-f") || "all"; PS_SENT_LIMIT = 12; psSentPaint();
         } else if (b.hasAttribute("data-ps-sent-conv")){
           qsOpen(b.getAttribute("data-ps-sent-conv"));
@@ -14063,6 +14227,9 @@ function openContractModal(q){
     if (dSum) dSum.textContent = psDiscSummary(m.p);
     var vatEl = app.querySelector("[data-ps-vatline]");
     if (vatEl) vatEl.innerHTML = psVatLineHtml(m.p);
+    /* 최종가 칸을 직접 고치면 할인 칸도 같이 움직인다(지금 입력 중인 칸은 그대로) */
+    var discEl = document.getElementById("ps-disc");
+    if (discEl && document.activeElement !== discEl) discEl.value = String(m.p.disc || 0);
     var money = app.querySelector(".ps-kpi.money .v"); if (money) money.textContent = krwPS(m.supply);
     var msubs = app.querySelectorAll(".ps-kpi.money .sub");
     if (msubs[0]) msubs[0].textContent = "부가세 " + krwPS(m.vat);
@@ -14389,7 +14556,11 @@ function openContractModal(q){
   });
 
   Array.prototype.forEach.call(bottomNav.querySelectorAll("[data-nav]"), function(b){
-    b.addEventListener("click", function(){ state.nav = b.getAttribute("data-nav"); state.qStatus = "all"; render(); window.scrollTo(0, 0); });
+    b.addEventListener("click", function(){
+      var nv = b.getAttribute("data-nav");
+      if (nv === "price") PS_SENT_OPEN = false;   /* 탭으로 들어오면 보낸 견적은 항상 접힘 — 아래 계산기가 먼저 보이게 */
+      state.nav = nv; state.qStatus = "all"; render(); window.scrollTo(0, 0);
+    });
   });
   document.getElementById("btn-refresh").addEventListener("click", function(){ toast("최신 화면 불러오는 중…"); location.replace(location.pathname + "?v=" + Date.now() + (location.hash || "")); });
   document.getElementById("btn-logout").addEventListener("click", function(){ clearKey(); state.adminKey = ""; PS_COST = null; renderLogin(); });
