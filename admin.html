@@ -2991,6 +2991,97 @@
     .hub-beta .blink:nth-child(5){flex-basis:100%}
   }
 
+  /* ============================================================
+     2026-12-24 · 단가 · 견적 스튜디오 — 아이콘 줄정렬 · 빈공간 정비 (390 우선)
+     · flex-wrap 으로 1~3개만 다음 줄에 밀려 빈 열이 생기던 칩·버튼 행을 균등 그리드로 바꾼다.
+     · 판매가 카드: 라벨 / 입력(전폭) / 3등분 버튼 / ‘부가세 포함 최종’ 요약 줄.
+     · 할인 금액: 입력 1줄 + [−10·−20·−30만·할인 없음] 4등분 / 사유: 입력 1줄 + [3종] 3등분.
+     · 계산식·단가 로직은 한 줄도 건드리지 않는다(표시 전용 CSS·마크업만).
+     ============================================================ */
+  .ps-price{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;align-items:center;margin-top:8px}
+  .ps-price label{grid-column:1 / -1;font-size:11px}
+  .ps-price input{width:100%;min-width:0;height:44px;text-align:right;font-size:15px}
+  .ps-price-btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .ps-price-btns .ps-mini{min-height:44px;padding:0 6px;white-space:nowrap}
+  .ps-vatline{display:grid;gap:2px;border:1px solid #CDE5DE;background:#F4FBF8;border-radius:10px;padding:8px 11px 9px;
+    font-size:11px;font-weight:700;color:var(--ink2);line-height:1.45;font-variant-numeric:tabular-nums}
+  .ps-vat-before{font-size:10.5px;font-weight:700;color:#7A5C2E}
+  .ps-vat-main{font-size:11.5px;font-weight:800;color:var(--ink)}
+  .ps-vat-main b{font-size:14.5px;font-weight:900;color:var(--accent-d);letter-spacing:-.01em}
+  .ps-vat-sub{font-size:10.5px;font-weight:700;color:var(--muted)}
+  .ps-vat-parts{font-size:10px;font-weight:700;color:var(--muted)}
+
+  .ps-disc .ps-disc-in{width:100%;min-width:0;height:44px;border:1px solid var(--line);border-radius:9px;padding:8px 10px;
+    font:inherit;font-size:14px;font-weight:800;background:#fff;font-variant-numeric:tabular-nums}
+  .ps-disc #ps-disc{text-align:right}
+  .ps-disc .ps-disc-in.ps-disc-labelin{font-size:12.5px;font-weight:700}
+  .ps-disc-btns{display:grid;gap:6px}
+  .ps-disc-btns.ps-disc-amt4{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .ps-disc-btns.ps-disc-label3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .ps-disc-btns .ps-mini{min-height:44px;padding:0 2px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  @media (max-width:359px){
+    .ps-disc-btns .ps-mini{font-size:10px;letter-spacing:-.02em}
+    .ps-price-btns .ps-mini{font-size:10px}
+  }
+
+  @media (min-width:721px){
+    .ps-price{grid-template-columns:auto 132px 1fr;gap:8px 10px}
+    .ps-price label{grid-column:auto}
+    .ps-price input{width:132px}
+    .ps-price-btns{display:flex;gap:6px}
+    .ps-price-btns .ps-mini{min-height:38px;padding:0 12px}
+    .ps-vatline{grid-column:1 / -1}
+    .ps-disc .ps-disc-in{width:170px}
+    .ps-disc .ps-disc-in.ps-disc-labelin{width:min(320px,100%)}
+    .ps-disc-btns{display:flex;flex-wrap:wrap;gap:6px}
+    .ps-disc-btns.ps-disc-amt4,.ps-disc-btns.ps-disc-label3{grid-template-columns:none}
+    .ps-disc-btns .ps-mini{min-height:36px;padding:0 12px;flex:0 0 auto}
+  }
+
+  /* 모바일(≤720) — 균등 그리드로 마지막 줄 빈 열 제거 */
+  @media (max-width:720px){
+    .ps-chips.ps-grid-size{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+    .ps-grid-size .ps-chip{padding-left:3px;padding-right:3px}
+    .ps-chips.ps-grid-ship{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+    .ps-grid-ship .ps-chip{grid-column:span 2;padding-left:4px;padding-right:4px}
+    .ps-grid-ship .ps-chip:nth-child(4),.ps-grid-ship .ps-chip:nth-child(5){grid-column:span 3}
+    .ps-chips.ps-grid-day{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+    .ps-grid-day .ps-chip{padding-left:4px;padding-right:4px}
+    .ps-chips.ps-grid-wday{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+    .ps-grid-wday .ps-chip{padding-left:4px;padding-right:4px}
+    .ps-cost-kpis .ps-kpi:first-child{grid-column:1 / -1}
+
+    /* 📨 견적서 보낸 명단 — 필터 칩 2열(5번째는 전체 폭) · 하단 버튼 2열(하나면 전체 폭) */
+    .ps-sent-chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+    .ps-sent-chip{min-height:44px;justify-content:center;white-space:normal;text-align:center;line-height:1.25}
+    .ps-sent-chip:nth-child(5){grid-column:1 / -1}
+    .ps-sent-foot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+    .ps-sent-foot > *{min-height:44px}
+    .ps-sent-foot > :only-child{grid-column:1 / -1}
+    .ps-sent-care{margin-left:0;display:flex;align-items:center;justify-content:center;text-align:center}
+
+    /* 하단 문서 저장 안내 — 글 다음 버튼이 반쪽만 차지하던 줄을 전체 폭 버튼으로 */
+    .ps-docbar{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+    .ps-docbar .ps-note{min-width:0}
+    .ps-docbar .ps-mini{width:100%}
+  }
+
+  /* 터치 44px — 보낸 명단 버튼·검색·메모칸 (12-23 터치 마감과 같은 기준) */
+  @media (max-width:900px){
+    .ps-sent-chip{min-height:44px}
+    .ps-sent-btn{min-height:44px;padding-top:6px;padding-bottom:6px}
+    .ps-sent-q input{min-height:44px}
+    .ps-sent-q #ps-sent-qclear{min-width:44px;min-height:44px}
+    .ps-sent-memo input{min-height:44px}
+    .ps-sent-more{min-height:44px}
+  }
+
+  /* 히어로 태그 — 390·375에서 ‘작업 N일’만 다음 줄로 떨어지던 것 한 줄에 */
+  @media (max-width:520px){
+    .ps-hero .ps-tags{gap:4px}
+    .ps-hero .ps-tag{padding:3px 6px;font-size:10.5px;line-height:1.3;white-space:nowrap}
+  }
+
 </style>
 <link rel="stylesheet" href="assets/beo-photo-viewer.css?v=20261223a">
 </head>
@@ -12477,6 +12568,24 @@ function openContractModal(q){
     if (!p.disc) return "할인을 넣으면 고객 문서·안내 문구에 정상가 → 특별 할인 → 최종 특별가로 나옵니다.";
     return "정상가 " + krwPS(p.listTotal) + " → " + psDiscLabel() + " −" + krwPS(p.disc) + " → 최종 특별가 " + krwPS(p.total);
   }
+  /* 판매가 카드 안 ‘부가세 포함 금액’ 요약 — 표시 전용(계산은 psPrice·moneySplit 그대로, 로직 변경 없음).
+     · 입력칸(type=number)에는 콤마를 넣지 않고 기존 바인딩을 그대로 둔다.
+     · 바로 아래 줄에 콤마 금액(부가세 포함 최종 · 공급가 · 부가세)을 보여 주고, 할인이 있으면
+       정상가 → 할인 → 최종 특별가(부가세 포함) 순서로 실시간 갱신한다. */
+  function psVatLineHtml(p){
+    p = p || psPrice();
+    var sp = moneySplit(p.total, "total", 0.1);
+    var parts = "";
+    if (p.optP > 0 || p.shipAdd > 0){
+      parts = '부스 ' + krwPS(p.base) + (p.optP > 0 ? ' + 옵션 ' + krwPS(p.optP) : '') + (p.shipAdd > 0 ? ' + 운송 ' + krwPS(p.shipAdd) : '');
+    }
+    return (p.disc
+        ? '<span class="ps-vat-before">정상가 ' + krwPS(p.listTotal) + ' → ' + esc(psDiscLabel()) + ' −' + krwPS(p.disc) + '</span>'
+        : '')
+      + '<span class="ps-vat-main">부가세 포함 최종 <b>' + krwPS(p.total) + '</b></span>'
+      + '<span class="ps-vat-sub">공급가 ' + krwPS(sp.supply) + ' · 부가세 ' + krwPS(sp.vat) + '</span>'
+      + (parts ? '<span class="ps-vat-parts">' + parts + '</span>' : '');
+  }
   function psMan(v){ var x = Math.round(v / 1000) / 10; return (x % 1 === 0 ? x.toFixed(0) : x.toFixed(1)) + "만"; }
   function psSpecLine(){
     var g = psGradeOf(PS.grade), dim = psDims();
@@ -12585,7 +12694,7 @@ function openContractModal(q){
         + ' <em style="font-style:normal;font-weight:600;opacity:.6">(' + (r.price ? Math.round(mg / r.price * 100) : 0) + '%)</em></b></div>';
     }).join("");
     return head
-      + '<div class="ps-kpis" style="margin:0">'
+      + '<div class="ps-kpis ps-cost-kpis" style="margin:0">'
       + '  <div class="ps-kpi"><span class="pslb">매입가 (부가세 포함)</span>'
       + '    <span class="v" data-ps-cost="cost">' + krwPS(mi.cost) + '</span>'
       + '    <span class="sub">기본 ' + krwPS(mi.baseCost) + (mi.optCost ? ' · 옵션 ' + krwPS(mi.optCost) : '') + '</span>'
@@ -13352,7 +13461,7 @@ function openContractModal(q){
 
       /* 2 규격 */
       + '  <div class="ps-card"><div class="ps-step"><span class="n">2</span><span class="t">규격</span><span class="s">외경 mm · 층고 2280 기준</span></div>'
-      + '    <div class="ps-chips">' + sizeChips + '</div>'
+      + '    <div class="ps-chips ps-grid-size">' + sizeChips + '</div>'
       + (PS.size === "custom"
           ? '<div class="ps-custom"><label>가로<input id="ps-w" type="number" min="800" max="4000" step="50" value="' + PS.w + '"></label>'
           + '<label>세로<input id="ps-d" type="number" min="800" max="4000" step="50" value="' + PS.d + '"></label>'
@@ -13370,7 +13479,7 @@ function openContractModal(q){
           ? '    <div class="ps-opt-sep"><span>❄</span><span>에어컨 타공·매설은 협력업체 단독 진행(200만원 후반~)으로 견적 합계에 넣지 않습니다. 견적 문구에는 <b>“에어컨: 협력업체 별도 협의”</b>로만 안내됩니다.</span></div>'
           : '')
       + '    <div class="ps-step" style="margin-top:12px"><span class="t">운송</span><span class="s">김포(구래동) 출발 편도 km · 5구간</span></div>'
-      + '    <div class="ps-chips">' + shipChips + '</div>'
+      + '    <div class="ps-chips ps-grid-ship">' + shipChips + '</div>'
       + '    <p class="ps-note" style="margin-top:6px">천안·춘천·충북 근거리 · 대전·충남·강원 영서 중거리 · 전주·구미·대구·포항 원거리 · 광주·전남·경남·부산·울산 초원거리. <b>제주·도서는 별도 협의</b>입니다.</p>'
       + '    <div class="ps-region">'
       + '      <input id="ps-region-q" type="search" list="ps-region-list" autocomplete="off" placeholder="지역 입력 (예: 구미, 전주, 대전)" value="' + esc(PS.regionQ || "") + '">'
@@ -13378,31 +13487,35 @@ function openContractModal(q){
       + '    </div>'
       + '    <p class="ps-note" id="ps-region-msg">' + esc(psRegionMsgLine()) + '</p>'
       + '    <div class="ps-step" style="margin-top:12px"><span class="t">현장 시공</span><span class="s">고객가는 규격 고정 · 일수는 내부 인건비·마진에만</span></div>'
-      + '    <div class="ps-chips">' + dayChips + '</div>'
+      + '    <div class="ps-chips ps-grid-day">' + dayChips + '</div>'
       + '    <div class="ps-step" style="margin-top:12px"><span class="t">예상 작업일</span><span class="s">견적서 작업일자에 반영 · 기본 자동(9.0㎡ 초과 2일)</span></div>'
-      + '    <div class="ps-chips">' + wdayChips + '</div>'
+      + '    <div class="ps-chips ps-grid-wday">' + wdayChips + '</div>'
       + '</div>'
 
       /* 판매가 조정 + 내역 */
       + '  <div class="ps-card">'
       + '    <div class="ps-step"><span class="t">판매가</span><span class="s">부가세 포함 · 손으로 조정할 수 있습니다</span></div>'
-      + '    <div class="ps-price"><label>고객 안내가 <em style="font-style:normal;font-weight:700;opacity:.6">(부스 기준 · 운송 별도)</em></label>'
+      + '    <div class="ps-price"><label for="ps-price">고객 안내가 <em style="font-style:normal;font-weight:700;opacity:.6">(부스 기준 · 운송 별도)</em></label>'
       + '      <input id="ps-price" type="number" step="10000" value="' + m.p.base + '">'
-      + '      <button type="button" class="ps-mini" data-ps-px="-100000">−10만</button>'
-      + '      <button type="button" class="ps-mini" data-ps-px="100000">+10만</button>'
-      + '      <button type="button" class="ps-mini" data-ps-px="reset">계산가로</button></div>'
+      + '      <div class="ps-price-btns">'
+      + '        <button type="button" class="ps-mini" data-ps-px="-100000">−10만</button>'
+      + '        <button type="button" class="ps-mini" data-ps-px="100000">+10만</button>'
+      + '        <button type="button" class="ps-mini" data-ps-px="reset">계산가로</button>'
+      + '      </div>'
+      + '      <div class="ps-vatline" data-ps-vatline aria-live="polite">' + psVatLineHtml(m.p) + '</div>'
+      + '    </div>'
       /* 특별 할인 — 정상가에서 깎아 ‘최종 특별가’를 만든다 (고객 문서에도 정상가·할인·특별가로 표기) */
       + '    <div class="ps-disc">'
       + '      <div class="ps-disc-h"><b>🏷️ ' + esc(PS.discLabel || "대표 특별 할인") + '</b><span>정상가에서 빼는 금액 · 부가세 포함</span></div>'
-      + '      <div class="ps-disc-row">'
-      + '        <input id="ps-disc" type="number" min="0" step="10000" placeholder="0" value="' + (PS.disc || 0) + '">'
+      + '      <input id="ps-disc" class="ps-disc-in" type="number" min="0" step="10000" placeholder="0" value="' + (PS.disc || 0) + '" aria-label="할인 금액 (원)">'
+      + '      <div class="ps-disc-btns ps-disc-amt4">'
       + '        <button type="button" class="ps-mini" data-ps-discbtn="100000">−10만</button>'
       + '        <button type="button" class="ps-mini" data-ps-discbtn="200000">−20만</button>'
       + '        <button type="button" class="ps-mini" data-ps-discbtn="300000">−30만</button>'
       + '        <button type="button" class="ps-mini" data-ps-discbtn="0">할인 없음</button>'
       + '      </div>'
-      + '      <div class="ps-disc-row ps-disc-label">'
-      + '        <input id="ps-disclabel" type="text" maxlength="24" value="' + esc(PS.discLabel || "대표 특별 할인") + '" placeholder="대표 특별 할인">'
+      + '      <input id="ps-disclabel" class="ps-disc-in ps-disc-labelin" type="text" maxlength="24" value="' + esc(PS.discLabel || "대표 특별 할인") + '" placeholder="대표 특별 할인" aria-label="할인 사유">'
+      + '      <div class="ps-disc-btns ps-disc-label3">'
       + '        <button type="button" class="ps-mini" data-ps-disclabel="대표 특별 할인">대표 특별 할인</button>'
       + '        <button type="button" class="ps-mini" data-ps-disclabel="지인·소개 특별 혜택">지인·소개</button>'
       + '        <button type="button" class="ps-mini" data-ps-disclabel="이달의 특별 혜택">이달의 혜택</button>'
@@ -13684,6 +13797,8 @@ function openContractModal(q){
     if (dRow) dRow.hidden = !m.p.disc;
     var dSum = app.querySelector("[data-ps-discsum]");
     if (dSum) dSum.textContent = psDiscSummary(m.p);
+    var vatEl = app.querySelector("[data-ps-vatline]");
+    if (vatEl) vatEl.innerHTML = psVatLineHtml(m.p);
     var money = app.querySelector(".ps-kpi.money .v"); if (money) money.textContent = krwPS(m.supply);
     var msubs = app.querySelectorAll(".ps-kpi.money .sub");
     if (msubs[0]) msubs[0].textContent = "부가세 " + krwPS(m.vat);
