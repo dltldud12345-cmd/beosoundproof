@@ -1084,6 +1084,15 @@
   .ps-sent-btn[data-ps-sent-st="done"][aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:#fff}
   .ps-sent-foot{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
   .ps-sent-care{margin-left:auto;font-size:11px;font-weight:800;color:#6B2224;background:#F7EEE9;border:1px solid #E7CFC4;border-radius:9px;padding:6px 9px;white-space:nowrap}
+  /* 보낸 견적 — 유형 배지 · 일정 등록 상태 · 계약금 확인 → 일정에 넣기 */
+  .ps-sent-type{font-size:10px;font-weight:800;padding:2px 6px;border-radius:6px;background:#F1EEE6;color:#5F5A52;white-space:nowrap}
+  .ps-sent-st.sched{background:#E8F5EF;border-color:#9CCDBF;color:#1F6B54}
+  .ps-sent-row.sched{border-color:#BFDCCF;background:#F6FBF9}
+  .ps-sent-convrow{display:flex;min-width:0}
+  .ps-sent-conv{appearance:none;width:100%;display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid #14243A;background:#14243A;color:#fff;border-radius:10px;padding:10px 8px;font:inherit;font-size:12px;font-weight:800;letter-spacing:-.01em;cursor:pointer;white-space:nowrap;min-width:0}
+  .ps-sent-conv:active{background:#1E344F}
+  .ps-sent-conv:disabled{opacity:.6}
+  .ps-sent-schedbtn{appearance:none;width:100%;display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid #9CCDBF;background:#E8F5EF;color:#1F6B54;border-radius:10px;padding:10px 8px;font:inherit;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;min-width:0}
   /* 검색 · 상태 필터 칩 · 더 보기 · 상담 메모 */
   .ps-sent-q{display:flex;align-items:center;gap:6px;min-width:0}
   .ps-sent-q input{flex:1 1 auto;min-width:0;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;font-size:12.5px;font-weight:700;background:#fff;color:var(--ink)}
@@ -1238,10 +1247,29 @@
   /* 📤 이미지+문자 바로 보내기 — 주 action. 푸터 맨 앞 위쪽 한 줄을 다 쓰고, 나머지는 그 뒤 보조 버튼 */
   .qi-foot .qi-btn.share{grid-column:1 / -1;background:#2E9C86;border-color:#2E9C86;color:#fff;padding:13px 8px;font-size:13.5px;font-weight:900;letter-spacing:-.01em;box-shadow:0 6px 16px -10px rgba(46,156,134,.9)}
   .qi-foot .qi-btn.share:active{background:#237C6A}
+  /* 💬 문자만 보내기 — 문구 복사 + 문자 앱 열기. 이미지 없이 글만 보낼 때도 보낸 견적에 자동 저장된다 */
+  .qi-foot .qi-btn.smsonly{grid-column:1 / -1;padding:11px 6px;font-size:12.5px;font-weight:800;color:#1F6B54;background:#F3FAF7;border-color:#9FD3C6;letter-spacing:-.01em}
+  .qi-foot .qi-btn.smsonly:active{background:#E4F4EE}
   /* 2줄 — 3등분 보조 버튼(☁️ 저장 · 📅 일정 추가 · 🔍 미리보기)이 좁은 화면에서도 줄바꿈·잘림 없이 한 줄에 */
   .qi-foot .qi-btn.tool{grid-column:span 1;min-width:0;padding:11px 4px;font-size:11.5px;font-weight:800;color:#2B2A28;overflow:hidden;text-overflow:ellipsis}
-  @media (max-width:350px){ .qi-foot{gap:5px;padding-left:8px;padding-right:8px} .qi-foot .qi-btn{padding:12px 2px;font-size:11px} .qi-foot .qi-btn.tool{font-size:10.5px;padding:11px 2px} .qi-foot .qi-btn.share{font-size:12.5px} }
+  @media (max-width:350px){ .qi-foot{gap:5px;padding-left:8px;padding-right:8px} .qi-foot .qi-btn{padding:12px 2px;font-size:11px} .qi-foot .qi-btn.tool{font-size:10.5px;padding:11px 2px} .qi-foot .qi-btn.share{font-size:12.5px} .qi-foot .qi-btn.smsonly{font-size:11.5px;padding:10px 4px} }
   .qi-btn:disabled{opacity:.55}
+  /* 💰 계약금 확인 → 일정에 넣기 — 보낸 견적 상세에서 설치일·시각만 받아 [외부계약] 일정으로 넘긴다 */
+  .qs-sheet{width:min(430px,100%);max-height:92dvh;overflow:auto;background:#F7F3EB;border-radius:16px;box-shadow:0 24px 60px -20px rgba(0,0,0,.5);display:grid;grid-template-rows:auto auto auto}
+  .qs-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;background:#14243A;color:#F4F0E7;border-radius:16px 16px 0 0}
+  .qs-head b{font-size:13.5px;font-weight:800;letter-spacing:-.01em}
+  .qs-body{padding:12px 14px;display:grid;gap:10px}
+  .qs-sum{background:#fff;border:1px solid #E3DDD3;border-radius:12px;padding:10px 11px;display:grid;gap:4px;font-size:12px;font-weight:700;color:#4C4944;line-height:1.5;min-width:0;word-break:break-word}
+  .qs-sum b{color:#14243A;font-weight:800}
+  .qs-sum .qs-amt{display:flex;justify-content:space-between;gap:8px;font-variant-numeric:tabular-nums}
+  .qs-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+  .qs-row label{display:grid;gap:3px;font-size:10.5px;font-weight:700;color:#6B665C;min-width:0}
+  .qs-row .qi-in{height:44px;font-size:14px;font-weight:800}
+  .qs-hint{margin:0;font-size:10.5px;font-weight:700;color:#6B665C;line-height:1.5}
+  .qs-foot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:8px;padding:10px 14px calc(12px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #E3DDD3;border-radius:0 0 16px 16px}
+  .qs-btn{appearance:none;border:1px solid #E1D9C9;background:#fff;border-radius:11px;padding:12px 8px;font:inherit;font-size:12.5px;font-weight:800;color:#2B2A28;white-space:nowrap;min-width:0}
+  .qs-btn.go{background:#14243A;border-color:#14243A;color:#fff}
+  .qs-btn:disabled{opacity:.55}
   /* ---------- 2026-12-16 · 이전설치 견적서를 신규설치 제작 견적과 같은 톤으로 ---------- */
   .qi-savebar{margin:0;font-size:10.5px;font-weight:700;color:#6C6557;line-height:1.45;padding:7px 10px;border:1px dashed #D8CFBB;background:#FBF8EE;border-radius:9px}
   .qi-savebar.ok{color:#2F6B54;border-color:#BFDCCF;background:#F1F8F4}
@@ -3051,10 +3079,10 @@
     .ps-grid-wday .ps-chip{padding-left:4px;padding-right:4px}
     .ps-cost-kpis .ps-kpi:first-child{grid-column:1 / -1}
 
-    /* 📨 견적서 보낸 명단 — 필터 칩 2열(5번째는 전체 폭) · 하단 버튼 2열(하나면 전체 폭) */
+    /* 📨 보낸 견적 — 필터 칩 2열(홀수로 남은 마지막 칩은 전체 폭) · 하단 버튼 2열(하나면 전체 폭) */
     .ps-sent-chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
     .ps-sent-chip{min-height:44px;justify-content:center;white-space:normal;text-align:center;line-height:1.25}
-    .ps-sent-chip:nth-child(5){grid-column:1 / -1}
+    .ps-sent-chip:last-child:nth-child(odd){grid-column:1 / -1}
     .ps-sent-foot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
     .ps-sent-foot > *{min-height:44px}
     .ps-sent-foot > :only-child{grid-column:1 / -1}
@@ -3074,6 +3102,7 @@
     .ps-sent-q #ps-sent-qclear{min-width:44px;min-height:44px}
     .ps-sent-memo input{min-height:44px}
     .ps-sent-more{min-height:44px}
+    .ps-sent-conv,.ps-sent-schedbtn{min-height:44px}
   }
 
   /* 히어로 태그 — 390·375에서 ‘작업 N일’만 다음 줄로 떨어지던 것 한 줄에 */
@@ -3197,9 +3226,25 @@
     <div class="qi-body" id="qi-body"></div>
     <div class="qi-foot">
       <button type="button" class="qi-btn share" id="qi-share">📤 이미지+문자 보내기</button>
+      <button type="button" class="qi-btn smsonly" id="qi-sms">💬 문자만 보내기 (문구 복사 · 문자 앱 열기)</button>
       <button type="button" class="qi-btn tool" id="qi-savedoc">☁️ 저장</button>
       <button type="button" class="qi-btn tool" id="qi-addsched">📅 일정 추가</button>
       <button type="button" class="qi-btn tool" id="qi-zoom">🔍 미리보기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 💰 보낸 견적 상세 — 계약금 확인 → 일정에 넣기 (설치일·시각만 입력) -->
+<div class="lb qi-lb" id="qs-modal" hidden style="z-index:97">
+  <div class="qs-sheet" role="dialog" aria-modal="true" aria-labelledby="qs-title">
+    <div class="qs-head">
+      <b id="qs-title">💰 계약금 확인 → 일정에 넣기</b>
+      <button type="button" class="qi-x" id="qs-close">닫기</button>
+    </div>
+    <div class="qs-body" id="qs-body"></div>
+    <div class="qs-foot">
+      <button type="button" class="qs-btn" id="qs-cancel">취소</button>
+      <button type="button" class="qs-btn go" id="qs-ok">🗓️ 일정에 넣기</button>
     </div>
   </div>
 </div>
@@ -9564,7 +9609,8 @@ function openContractModal(q){
           + '<span class="tx"><b>고객 케어 센터</b>'
           + '<span>계약 · 입금 · 시공 3단계 안내 문구와 케어 문서를 고객별로 한 번에</span></span>'
           + '<span class="go">바로 열기 →</span>'
-          + '</a>' + psSentHeroHtml() : '')
+          + '</a>' : '')
+      + psSentHeroHtml()
       + mqHtml
       + quickHtml
       + '<div class="kpi-row" style="--kn:' + kpiDefs.length + '">' + kpis + '</div>'
@@ -12872,21 +12918,23 @@ function openContractModal(q){
     toast(isContract ? "계약서를 열었습니다 — 고객명·연락처를 채우고 계약금을 확인하세요" : "견적서를 열었습니다 — 고객명·연락처만 채우면 됩니다");
   }
 
-  /* ---------- 📨 견적서 보낸 명단 — 저장·발송 문서 상태 3단계 ----------
+  /* ---------- 📨 보낸 견적 — 문자로 보낸 견적서·계약서 목록 ----------
+     · 신규설치·이전설치·철거 구분 없이, 문자·이미지로 보낸 견적서·계약서가 모두 모인다.
      · 문서는 기존 저장 구조 그대로다(이 기기 qdocList + 서버 공유 doc = [외부계약] docOnly 행).
      · 상태는 문서 레코드의 status에 붙여 관리한다(새 테이블·마이그레이션 없음).
-       발송·답장 대기(sent) → 입금 완료·예약중(reserved) → 진행·완료(done).
-     · 입금 완료·예약중·진행·완료를 누르면 이 고객이 신규설치 접수 1건으로 자동 등록되고
+       보냄(sent) → 계약금 확인·예약중(reserved) → 진행·완료(done), 일정에 넣으면 schedId 가 생겨 ‘일정 등록’으로 표시된다.
+     · 신규설치 문서는 입금 완료·예약중·진행·완료를 누르면 신규설치 접수 1건으로 자동 등록되고
        고객 케어 센터(care-admin.html)·신규설치 탭·일정 탭에 연결된다(기존 RPC만 사용). */
-  var PS_SENT_LABEL = { sent: "발송 · 답장 대기", reserved: "입금 완료 · 예약중", done: "진행 · 완료" };
+  var PS_SENT_LABEL = { sent: "보냄 · 답장 대기", reserved: "계약금 확인", done: "진행 · 완료" };
   var PS_SENT_BUSY = false;
   var PS_SENT_SCROLL = false;   /* 상태 변경 뒤 다시 그렸을 때 보낸 명단 자리로 돌아온다 */
   /* 명단 사용성 — 상태 필터 칩 · 검색 · 더 보기 · 상담 메모(문서의 sentMemo 필드에 저장) */
   var PS_SENT_CHIPS = [
     { k: "all", t: "전체" },
-    { k: "sent", t: "발송·답장 대기" },
+    { k: "sent", t: "보냄·답장 대기" },
     { k: "stale", t: "3일+ 무응답" },
-    { k: "reserved", t: "입금 완료·예약중" },
+    { k: "reserved", t: "계약금 확인" },
+    { k: "sched", t: "일정 등록" },
     { k: "done", t: "진행·완료" }
   ];
   var PS_SENT_FILTER = "all";
@@ -12906,6 +12954,22 @@ function openContractModal(q){
     if (qt) return qt === "신규설치";
     return !(d && d.isNew === false);
   }
+  /* 신규 / 이전 / 철거 — 목록 배지 */
+  function psSentTypeOf(d){
+    var qt = String((d && d.qtype) || "");
+    if (!qt) qt = (d && d.isNew === false) ? "이전설치" : "신규설치";
+    return qt === "신규설치" ? "신규" : (qt === "철거" ? "철거" : "이전");
+  }
+  /* 일정에 넣은 견적인지 — 일정으로 전환할 때 문서에 schedId를 적어 둔다 */
+  function psSentScheduled(doc){
+    return !!(doc && String(doc.schedId || "").trim());
+  }
+  function psSentSchedWhen(doc){
+    var d = validDay(doc && doc.schedDate) || "";
+    var t = String((doc && doc.schedTime) || "").trim();
+    if (!d) return "";
+    return d.slice(5).replace("-", ".") + (t ? " " + t : "");
+  }
   function psSentList(){
     var srv = qiSrvDocs(), seen = {}, out = [];
     /* 이 기기에만 먼저 적어 둔 메모 — 서버 문서에 아직 안 올라갔으면 그 값을 보여 준다 */
@@ -12913,7 +12977,6 @@ function openContractModal(q){
     qdocList().forEach(function(rec){ if (rec.serverDocId && rec.sentMemo) lmem[String(rec.serverDocId)] = rec.sentMemo; });
     srv.forEach(function(s){
       var d = s.doc || {};
-      if (!psSentIsNewDoc(d)) return;
       if (!(d.kind === "견적서" || d.kind === "계약서")) return;
       if (!String(d.sentMemo || "").trim() && lmem[String(s.id)]){
         d = JSON.parse(JSON.stringify(d)); d.sentMemo = lmem[String(s.id)];
@@ -12923,7 +12986,6 @@ function openContractModal(q){
     });
     qdocList().forEach(function(rec){
       if (rec.serverDocId && seen[String(rec.serverDocId)]) return;
-      if (!psSentIsNewDoc(rec)) return;
       if (!(rec.kind === "견적서" || rec.kind === "계약서")) return;
       out.push({ key: "l|" + rec.__key, srvId: "", localKey: String(rec.__key), doc: rec, at: String(rec.sentAt || rec.savedAt || "") });
     });
@@ -12960,20 +13022,26 @@ function openContractModal(q){
     d = d || {};
     return String(d.spec || "").trim() || String(((d.items || [])[0] || {}).spec || "").trim() || String(d.headline || "").trim();
   }
-  /* 검색 대상 — 고객명 · 연락처(숫자만도) · 규격 · 등급·제조사 · 지역(주소) */
+  /* 검색 대상 — 고객명 · 연락처(뒤 4자리·숫자만도) · 규격 · 등급·제조사 · 지역(주소) · 메모 */
   function psSentSearchHay(it){
     var d = it.doc || {}, phone = String(d.phone || "");
-    return [d.name, phone, phone.replace(/[^0-9]/g, ""), psSentSpecOf(d), d.grade, d.maker, d.headline, d.place, d.fromPlace, d.toSpec, d.docNo]
+    return [d.name, phone, phone.replace(/[^0-9]/g, ""), psSentSpecOf(d), d.grade, d.maker, d.headline, d.place, d.fromPlace, d.toSpec, d.docNo, d.sentMemo]
       .join(" ").toLowerCase();
   }
   function psSentMatchQ(it, q){
     if (!q) return true;
-    if (psSentSearchHay(it).indexOf(q) !== -1) return true;
-    var qd = q.replace(/[^0-9]/g, "");
-    return qd.length >= 3 && psSentSearchHay(it).indexOf(qd) !== -1;
+    var hay = psSentSearchHay(it);
+    if (hay.indexOf(q) !== -1) return true;
+    /* “이 형운”·“010 1234 5678”처럼 띄어쓰기·하이픈이 달라도 찾기 */
+    var qc = String(q).replace(/[\s\-()]/g, "");
+    if (qc && hay.replace(/[\s\-()]/g, "").indexOf(qc) !== -1) return true;
+    var qd = String(q).replace(/[^0-9]/g, "");
+    return qd.length >= 3 && hay.indexOf(qd) !== -1;
   }
   function psSentBucket(it){
     var st = psSentStatusOf(it.doc);
+    if (st === "done") return "done";
+    if (psSentScheduled(it.doc)) return "sched";
     if (st === "sent" && psSentWaitDays(it.at) >= 3) return "stale";
     return st;
   }
@@ -12988,12 +13056,13 @@ function openContractModal(q){
     var all = psSentList();
     var q = String(PS_SENT_Q || "").trim().toLowerCase();
     var searched = q ? all.filter(function(it){ return psSentMatchQ(it, q); }) : all;
-    var counts = { all: searched.length, sent: 0, stale: 0, reserved: 0, done: 0 };
+    var counts = { all: searched.length, sent: 0, stale: 0, reserved: 0, sched: 0, done: 0 };
     searched.forEach(function(it){
       var b = psSentBucket(it);
       if (b === "sent" || b === "stale") counts.sent++;
       if (b === "stale") counts.stale++;
       else if (b === "reserved") counts.reserved++;
+      else if (b === "sched") counts.sched++;
       else if (b === "done") counts.done++;
     });
     var f = PS_SENT_FILTER;
@@ -13036,30 +13105,48 @@ function openContractModal(q){
   }
   function psSentRowHtml(it){
     var d = it.doc || {}, st = psSentStatusOf(d), t = qiTotals(d);
+    var sched = psSentScheduled(d);
+    var stKey = (st === "done") ? "done" : (sched ? "sched" : st);
+    var stTxt = (stKey === "sched") ? "일정 등록" : PS_SENT_LABEL[stKey];
     var key = esc(it.key);
     var kind = d.kind === "계약서" ? "계약서" : "견적서";
+    var typeTxt = psSentTypeOf(d);
     var who = String(d.name || "").trim() || "고객명 미기재";
     var spec = psSentSpecOf(d);
     var amt = t.total ? qiNum(t.total) + "원" : "금액 미기재";
     var days = psSentWaitDays(it.at);
     var wait = "";
-    if (st === "sent" && days >= 3){
+    if (st === "sent" && !sched && days >= 3){
       wait = '<span class="ps-sent-wait' + (days >= 7 ? " hot" : "") + '">' + (days >= 7 ? "🔴 " : "⏰ ") + days + "일 무응답</span>";
     }
     var q = psSentLinkedQuote(d);
     var care = "";
     if (q && (st === "reserved" || st === "done")) care = '<a class="ps-sent-care" href="care-admin.html?id=' + encodeURIComponent(q.id) + '">🛡️ 고객 케어 →</a>';
-    var btns = ["sent", "reserved", "done"].map(function(s){
+    /* 상태 버튼 3단계 — 신규설치 접수·고객 케어로 연결되는 흐름이라 신규설치 문서에만 보여 준다.
+       이전설치·철거는 ‘계약금 확인 → 일정에 넣기’로 [외부계약] 일정에 바로 넣는다. */
+    var btns = psSentIsNewDoc(d) ? ["sent", "reserved", "done"].map(function(s){
       return '<button type="button" class="ps-sent-btn" data-ps-sent-st="' + s + '" data-ps-sent-key="' + key + '" aria-pressed="' + (st === s ? "true" : "false") + '">' + PS_SENT_LABEL[s] + '</button>';
-    }).join("");
-    /* 팔로업 문구 복사 — 발송·답장 대기(3일·7일+ 무응답 포함) 카드에만 */
-    var follow = st === "sent" ? '<button type="button" class="ps-mini" data-ps-follow="' + key + '">📋 팔로업 복사</button>' : '';
-    return '<div class="ps-sent-row' + (st === "reserved" ? " paid" : (st === "done" ? " done" : "")) + '" data-ps-sent-row="' + key + '">'
+    }).join("") : "";
+    var actsHtml = btns ? '<div class="ps-sent-acts">' + btns + '</div>' : "";
+    var schWhen = sched ? psSentSchedWhen(d) : "";
+    var conv = sched
+      ? '<button type="button" class="ps-sent-schedbtn" data-ps-sent-gosched="1">🗓️ 일정 보기' + (schWhen ? ' · ' + esc(schWhen) : '') + ' →</button>'
+      : '<button type="button" class="ps-sent-conv" data-ps-sent-conv="' + key + '">💰 계약금 확인 → 일정에 넣기</button>';
+    /* 팔로업 문구 복사 — 보냄(3일·7일+ 무응답 포함) 카드에만 */
+    var follow = (st === "sent" && !sched) ? '<button type="button" class="ps-mini" data-ps-follow="' + key + '">📋 팔로업 복사</button>' : '';
+    var phone = qiPhone(d.phone || "");
+    var meta = '<span>' + esc(spec || "규격 미기재") + '</span><span>' + amt + '</span>'
+      + (phone ? '<span>☎ ' + esc(phone) + '</span>' : '')
+      + '<span>' + esc(qdocWhen(it.at)) + ' 발송</span>'
+      + (schWhen ? '<span>📅 ' + esc(schWhen) + '</span>' : '');
+    return '<div class="ps-sent-row' + (st === "reserved" ? " paid" : (st === "done" ? " done" : (sched ? " sched" : ""))) + '" data-ps-sent-row="' + key + '">'
       + '<div class="ps-sent-top"><b>' + esc(who) + '</b>'
       + '<span class="ps-sent-kind' + (kind === "계약서" ? " c" : "") + '">' + kind + '</span>'
-      + '<span class="ps-sent-st ' + st + '">' + PS_SENT_LABEL[st] + '</span>' + wait + '</div>'
-      + '<div class="ps-sent-meta"><span>' + esc(spec || "규격 미기재") + '</span><span>' + amt + '</span><span>' + esc(qdocWhen(it.at)) + ' 발송</span></div>'
-      + '<div class="ps-sent-acts">' + btns + '</div>'
+      + '<span class="ps-sent-type">' + esc(typeTxt) + '</span>'
+      + '<span class="ps-sent-st ' + stKey + '">' + stTxt + '</span>' + wait + '</div>'
+      + '<div class="ps-sent-meta">' + meta + '</div>'
+      + '<div class="ps-sent-convrow">' + conv + '</div>'
+      + actsHtml
       + '<div class="ps-sent-foot"><button type="button" class="ps-mini" data-ps-sent-open="' + key + '">📄 문서 열기</button>' + follow + care + '</div>'
       + '<div class="ps-sent-memo"><input type="text" data-ps-memo="' + key + '" value="' + esc(String(d.sentMemo || "")) + '" maxlength="120" autocomplete="off" placeholder="📝 상담 메모 — 한 줄 입력하면 자동 저장됩니다" aria-label="' + esc(who) + ' 상담 메모"></div>'
       + '</div>';
@@ -13133,21 +13220,22 @@ function openContractModal(q){
     var qc = document.getElementById("ps-sent-qclear");
     if (qc) qc.hidden = !String(PS_SENT_Q || "").length;
   }
-  /* 신규설치 탭 상단 보조 진입 — 누르면 단가·견적 탭의 견적서 보낸 명단으로 바로 */
+  /* 신규설치·이전설치 탭 상단 보조 진입 — 누르면 단가·견적 탭의 보낸 견적 목록으로 바로 */
   function psSentHeroHtml(){
     var items = psSentList();
-    var stale = 0, paid = 0;
+    var stale = 0, paid = 0, sched = 0;
     items.forEach(function(it){
       var st = psSentStatusOf(it.doc);
-      if (st === "sent" && psSentWaitDays(it.at) >= 3) stale++;
+      if (psSentScheduled(it.doc)) sched++;
+      if (st === "sent" && !psSentScheduled(it.doc) && psSentWaitDays(it.at) >= 3) stale++;
       else if (st === "reserved" || st === "done") paid++;
     });
     var sub = items.length
-      ? ("저장·발송 " + items.length + "건" + (paid ? " · 입금·예약 " + paid + "건" : "") + (stale ? " · 무응답 " + stale + "건" : ""))
-      : "견적서를 만들고 보내면 여기에 모입니다";
+      ? ("보낸 견적 " + items.length + "건" + (sched ? " · 일정 등록 " + sched + "건" : "") + (paid ? " · 계약금·예약 " + paid + "건" : "") + (stale ? " · 무응답 " + stale + "건" : ""))
+      : "견적서·계약서를 문자로 보내면 여기에 모입니다";
     return '<button type="button" class="sent-hero" id="go-sent-hero">'
       + '<span class="ic">📨</span>'
-      + '<span class="tx"><b>견적서 보낸 명단</b><span>' + esc(sub) + '</span></span>'
+      + '<span class="tx"><b>보낸 견적</b><span>' + esc(sub) + '</span></span>'
       + '<span class="go">단가·견적에서 보기 →</span></button>';
   }
   function psSentCardHtml(){
@@ -13156,12 +13244,12 @@ function openContractModal(q){
     var stale = 0;
     items.forEach(function(it){ if (psSentBucket(it) === "stale") stale++; });
     var h = ['<div class="ps-card ps-sent" id="ps-sent">'
-      + '<div class="ps-step"><span class="t">📨 견적서 보낸 명단</span><span class="s">저장·발송 ' + items.length + '건' + (stale ? ' · 무응답 ' + stale + '건' : '') + '</span></div>'];
+      + '<div class="ps-step"><span class="t">📨 보낸 견적</span><span class="s">보낸 견적 ' + items.length + '건' + (stale ? ' · 무응답 ' + stale + '건' : '') + '</span></div>'];
     if (!items.length){
-      h.push('<p class="ps-note" style="margin:2px 0 0">아직 보낸 견적서가 없습니다 — 아래 스튜디오에서 <b>📄 견적서 만들기</b>로 견적서를 만들고 저장·발송하면 고객명·규격·금액·발송일과 함께 여기에 모입니다.</p>');
+      h.push('<p class="ps-note" style="margin:2px 0 0">아직 보낸 견적이 없습니다 — 견적서·계약서 창에서 <b>💬 문자만 보내기</b>나 <b>📤 이미지+문자 보내기</b>를 누르면 고객명·규격·금액·보낸 날짜와 함께 여기에 자동으로 쌓입니다.</p>');
     } else {
       h.push('<div class="ps-sent-q">'
-        + '<input id="ps-sent-q" type="text" inputmode="search" autocomplete="off" placeholder="고객명 · 연락처 · 규격 · 지역 검색" aria-label="견적서 검색" value="' + esc(String(PS_SENT_Q || "")) + '">'
+        + '<input id="ps-sent-q" type="text" inputmode="search" autocomplete="off" placeholder="고객명 · 연락처(뒤 4자리) · 규격 · 지역 검색" aria-label="보낸 견적 검색" value="' + esc(String(PS_SENT_Q || "")) + '">'
         + '<button type="button" id="ps-sent-qclear" data-ps-sent-qclear="1" aria-label="검색어 지우기"' + (String(PS_SENT_Q || "").length ? '' : ' hidden') + '>✕</button>'
         + '</div>'
         + '<div class="ps-sent-chips" id="ps-sent-chips" role="group" aria-label="견적서 상태 필터">' + psSentChipsHtml(view) + '</div>'
@@ -13324,6 +13412,18 @@ function openContractModal(q){
       return;
     }
     if (!state.adminKey){ toast("관리자 키로 로그인한 폰에서만 고객 케어에 등록됩니다"); return; }
+    /* 이전설치·철거 문서는 신규설치 접수로 만들지 않는다 — 상태만 기록한다(일정은 ‘계약금 확인 → 일정에 넣기’로) */
+    if (!psSentIsNewDoc(doc) && !psSentLinkedQuote(doc)){
+      PS_SENT_BUSY = true;
+      doc.status = status; doc.statusAt = now;
+      psSentPersist(doc, it).then(function(){
+        finish((status === "done" ? "✅ 진행 · 완료로 표시했습니다" : "💰 계약금 확인으로 표시했습니다"));
+      }, function(err){
+        PS_SENT_BUSY = false;
+        toast("상태를 저장하지 못했습니다: " + (err && err.message ? err.message : "서버 응답 없음"));
+      });
+      return;
+    }
     PS_SENT_BUSY = true;
     var stage = status === "done" ? "done" : "reserved";
     var q1 = psSentLinkedQuote(doc);
@@ -13354,6 +13454,134 @@ function openContractModal(q){
       qiOpen(null, it.localKey);
     }
   }
+  /* ---------- 💰 계약금 확인 → 일정에 넣기 ----------
+     보낸 견적의 조건(고객명·연락처·주소·금액·공급가·작업일수·결제수단)을 그대로 [외부계약] 일정에 넣는다.
+     대표가 입력하는 것은 설치일·시각 둘뿐이다. 누른 견적 문서에는 schedId를 남겨 ‘일정 등록’으로 표시한다. */
+  var QS = { key: "", busy: false };
+  function psSentSchedObj(doc, date, time){
+    var d = doc || {}, t = qiTotals(d);
+    var qtype = String(d.qtype || (d.isNew === false ? "이전설치" : "신규설치"));
+    var kind = qtype === "신규설치" ? "신규" : (qtype === "철거" ? "판매·철거" : "이전");
+    var sides = relocSides(kind);
+    var fromAddr = (qtype === "철거" || qtype === "판매·철거") ? qiAddrFlat(d.place || d.fromPlace || "") : qiAddrFlat(d.fromPlace || "");
+    var spec = qiSpecLine(d) || psSentSpecOf(d);
+    return {
+      id: "",
+      name: String(d.name || "").trim(), phone: qiPhone(d.phone), kind: kind,
+      date: validDay(date) || "", time: String(time || "").trim(),
+      workDays: workDaysNorm(d.workDays),
+      total: Math.round(Number(t.total) || 0),
+      supply: Math.round(Number(t.supply) || 0),
+      amtBase: "total",
+      deposit: qiDepositOf(d),
+      pay: normalizePay(d.pay || ""),
+      paid: true,
+      from: sides.from ? fromAddr : "", fromFloor: "", fromElv: "",
+      to: sides.to ? qiAddrFlat(d.place || "") : "", toFloor: "", toElv: "",
+      ladderFrom: !!d.ladderFrom && sides.from, ladderTo: !!d.ladderTo && sides.to,
+      carryFrom: !!d.carryFrom && sides.from, carryTo: !!d.carryTo && sides.to,
+      carryFromAmt: d.carryFromAmt == null ? "" : String(d.carryFromAmt),
+      carryToAmt: d.carryToAmt == null ? "" : String(d.carryToAmt),
+      memo: "📄 " + String(d.kind || "견적서") + (spec ? " · " + spec : "") + " · 보낸 견적에서 전환",
+      done: false, at: new Date().toISOString()
+    };
+  }
+  function qsClose(){
+    var m = document.getElementById("qs-modal");
+    if (m) m.hidden = true;
+    QS.key = ""; QS.busy = false;
+    var b2 = document.getElementById("qs-ok");
+    if (b2){ b2.disabled = false; b2.textContent = "🗓️ 일정에 넣기"; }
+  }
+  function qsOpen(key){
+    var it = psSentFind(key);
+    if (!it){ toast("보낸 견적을 찾지 못했습니다"); return; }
+    var d = it.doc || {};
+    if (psSentScheduled(d)){ toast("이미 일정에 등록된 견적입니다"); return; }
+    if (!String(d.name || "").trim()){ toast("고객명을 먼저 넣어 주세요 — 문서를 열어 채우면 일정에 넣을 수 있어요"); psSentOpen(key); return; }
+    var modal = document.getElementById("qs-modal"), body = document.getElementById("qs-body");
+    if (!modal || !body) return;
+    QS.key = String(key); QS.busy = false;
+    var t = qiTotals(d), wd = workDaysNorm(d.workDays);
+    var typeTxt = psSentTypeOf(d), kindTxt = d.kind === "계약서" ? "계약서" : "견적서";
+    var spec = qiSpecLine(d) || psSentSpecOf(d) || "규격 미기재";
+    var addr = "";
+    if (typeTxt === "이전"){
+      var fp = qiAddrFlat(d.fromPlace || ""), tp = qiAddrFlat(d.place || "");
+      addr = [fp ? "해체 " + fp : "", tp ? "설치 " + tp : ""].filter(Boolean).join(" / ");
+    } else addr = qiAddrFlat(d.place || "");
+    var sd = validDay(d.workDate) || "";
+    var st = String(d.workTime || "").trim() || "09:00";
+    var payTxt = normalizePay(d.pay || "") || "결제수단 미정";
+    var dep = qiDepositOf(d);
+    body.innerHTML = ''
+      + '<div class="qs-sum">'
+      + '<div><b>' + esc(String(d.name || "").trim()) + '</b> · ' + esc(kindTxt) + ' · ' + esc(typeTxt) + '</div>'
+      + '<div>' + esc(spec) + (wd >= 2 ? ' · 작업 ' + wd + '일' : ' · 작업 1일') + '</div>'
+      + (addr ? '<div>' + esc(addr) + '</div>' : '')
+      + '<div class="qs-amt"><span>총액 (부가세 포함)</span><b>' + (t.total ? qiNum(t.total) + '원' : '금액 미기재') + '</b></div>'
+      + '<div class="qs-amt"><span>공급가액</span><b>' + (t.total ? qiNum(t.supply) + '원' : '—') + '</b></div>'
+      + (dep ? '<div class="qs-amt"><span>계약금</span><b>' + qiNum(dep) + '원</b></div>' : '')
+      + '<div class="qs-amt"><span>결제수단</span><b>' + esc(payTxt) + '</b></div>'
+      + '</div>'
+      + '<div class="qs-row">'
+      + '<label>설치일 (시작일)<input type="date" id="qs-date" class="qi-in" value="' + esc(sd) + '"></label>'
+      + '<label>시각<input type="time" id="qs-time" class="qi-in" value="' + esc(st) + '"></label>'
+      + '</div>'
+      + '<p class="qs-hint">위 조건 그대로 [외부계약] 일정에 들어갑니다 — 고객명·연락처·주소·금액·공급가·작업일수는 그대로 넘기고, 입금 상태는 ‘입금 완료’로 넣습니다.</p>';
+    modal.hidden = false;
+    var dIn = document.getElementById("qs-date");
+    if (dIn && !sd){ setTimeout(function(){ try { dIn.focus(); } catch (e) {} }, 80); }
+  }
+  function qsConfirm(){
+    if (QS.busy || !QS.key) return;
+    var it = psSentFind(QS.key);
+    if (!it){ qsClose(); return; }
+    var dateIn = document.getElementById("qs-date"), timeIn = document.getElementById("qs-time");
+    var date = validDay(dateIn ? dateIn.value : "");
+    var time = String(timeIn ? timeIn.value : "").trim() || "09:00";
+    if (!date){ toast("설치일을 먼저 넣어 주세요"); if (dateIn){ try { dateIn.focus(); } catch (e) {} } return; }
+    var doc = JSON.parse(JSON.stringify(it.doc || {}));
+    var e = psSentSchedObj(doc, date, time);
+    if (!e.name){ toast("고객명을 먼저 넣어 주세요"); return; }
+    if (!String(e.phone || "").replace(/[^0-9]/g, "")){ toast("연락처를 먼저 넣어 주세요 — 📄 문서 열기로 채울 수 있어요"); return; }
+    var btn = document.getElementById("qs-ok");
+    QS.busy = true;
+    if (btn){ btn.disabled = true; btn.textContent = "일정 넣는 중…"; }
+    var unlock = function(){
+      QS.busy = false;
+      var b2 = document.getElementById("qs-ok");
+      if (b2){ b2.disabled = false; b2.textContent = "🗓️ 일정에 넣기"; }
+    };
+    extServerSave(e, "").then(function(id){
+      var sid = String(id || "");
+      if (!sid) throw new Error("서버가 일정 번호를 돌려주지 않았습니다");
+      doc.schedId = sid;
+      doc.schedDate = date; doc.schedTime = time;
+      if (psSentStatusOf(doc) === "sent"){ doc.status = "reserved"; doc.statusAt = new Date().toISOString(); }
+      if (it.srvId) doc.serverDocId = it.srvId;
+      return psSentPersist(doc, it).then(function(){ return sid; });
+    }).then(function(){
+      unlock();
+      var wd = workDaysNorm(doc.workDays);
+      qsClose();
+      PS_SENT_SCROLL = true;
+      toast("🗓️ 일정에 넣었습니다 — " + fmtDay(date) + " " + time + (wd >= 2 ? " · 작업 " + wd + "일" : ""));
+      loadAll();
+    }).catch(function(err){
+      unlock();
+      toast("일정을 넣지 못했습니다: " + (err && err.message ? err.message : "서버 응답이 없습니다"));
+    });
+  }
+  (function qsBind(){
+    var modal = document.getElementById("qs-modal");
+    if (!modal) return;
+    var c1 = document.getElementById("qs-close"), c2 = document.getElementById("qs-cancel"), ok = document.getElementById("qs-ok");
+    if (c1) c1.addEventListener("click", qsClose);
+    if (c2) c2.addEventListener("click", qsClose);
+    if (ok) ok.addEventListener("click", qsConfirm);
+    modal.addEventListener("click", function(ev){ if (ev.target === modal) qsClose(); });
+  })();
   /* 저장한 문서 목록 — 모달의 ‘📚 저장한 문서’로 바로 내려간다 */
   function psOpenSavedDocs(){
     qiOpenDoc(qiBlank(), "저장한 문서 " + qdocList().length + "건 — 목록에서 다시 엽니다");
@@ -13585,7 +13813,7 @@ function openContractModal(q){
       + '    <button type="button" class="ps-act" data-ps-blueprint="1">📐 이 규격 도면 보기</button>'
       + '  </div>'
       + '  <div class="ps-docbar">'
-      + '    <p class="ps-note">💾 견적서·계약서 창의 ‘☁ 저장’을 누르면 팀 폰과 같이 쓰고, ‘📤 이미지+문자 보내기’를 누르면 보낸 명단에 자동으로 올라갑니다.</p>'
+      + '    <p class="ps-note">💾 견적서·계약서 창의 ‘☁ 저장’을 누르면 팀 폰과 같이 쓰고, ‘💬 문자만 보내기’·‘📤 이미지+문자 보내기’를 누르면 보낸 견적에 자동으로 올라갑니다.</p>'
       + '    <button type="button" class="ps-mini" data-ps-docs="1">📚 저장한 문서 ' + qdocList().length + '건</button>'
       + '  </div>'
       + '</div>';
@@ -13771,10 +13999,14 @@ function openContractModal(q){
     var sentCard = document.getElementById("ps-sent");
     if (sentCard){
       sentCard.addEventListener("click", function(ev){
-        var t = ev.target, b = (t && t.closest) ? t.closest("[data-ps-sent-f],[data-ps-sent-more],[data-ps-sent-st],[data-ps-sent-open],[data-ps-follow],[data-ps-sent-qclear]") : null;
+        var t = ev.target, b = (t && t.closest) ? t.closest("[data-ps-sent-f],[data-ps-sent-more],[data-ps-sent-st],[data-ps-sent-open],[data-ps-follow],[data-ps-sent-qclear],[data-ps-sent-conv],[data-ps-sent-gosched]") : null;
         if (!b || !sentCard.contains(b)) return;
         if (b.hasAttribute("data-ps-sent-f")){
           PS_SENT_FILTER = b.getAttribute("data-ps-sent-f") || "all"; PS_SENT_LIMIT = 12; psSentPaint();
+        } else if (b.hasAttribute("data-ps-sent-conv")){
+          qsOpen(b.getAttribute("data-ps-sent-conv"));
+        } else if (b.hasAttribute("data-ps-sent-gosched")){
+          state.nav = "sched"; render(); window.scrollTo(0, 0);
         } else if (b.hasAttribute("data-ps-sent-more")){
           PS_SENT_LIMIT = (Number(PS_SENT_LIMIT) || 12) + 12; psSentPaint();
         } else if (b.hasAttribute("data-ps-sent-qclear")){
@@ -15030,7 +15262,7 @@ function qiApplySaved(base, saved, withCustomer){
    "deposit", "spec", "fromPlace", "fromSpec", "toSpec", "docNo", "docKey", "simUrl", "disc", "discLabel",
    "maker", "grade", "wmm", "dmm", "hmm", "serverDocId", "schedId", "workTime", "workDays",
    "ladderFrom", "ladderTo", "carryFrom", "carryTo", "carryFromAmt", "carryToAmt",
-   "status", "sentAt", "statusAt", "careId", "sentMemo"];
+   "status", "sentAt", "statusAt", "careId", "sentMemo", "schedDate", "schedTime"];
   if (withCustomer) keys = keys.concat(["name", "phone", "date", "workDate", "place"]);
   keys.forEach(function(k){
     if (!saved || saved[k] === undefined) return;
@@ -16111,6 +16343,29 @@ function qiSmsOpen(){
   copyText(body, "문자 문구를 복사했습니다 — 문자 앱에 붙여넣을 수 있습니다");
   window.location.href = "sms:" + (tel ? tel + "?&body=" : "?body=") + encodeURIComponent(body);
 }
+/* 💬 문자만 보내기 — 문구 복사 + 문자 앱 열기.
+   누르는 순간 그 견적을 ‘보낸 견적’에 먼저 저장한다. 문자 앱으로 넘어가면 저장 요청이 끊길 수 있어서
+   서버 저장이 끝난 뒤(최대 2.5초) 문자 앱을 연다 — 이미 저장한 견적이면 같은 문서를 갱신하고 새 줄을 만들지 않는다.
+   ※ 문구 복사는 탭 제스처 안에서 먼저 끝낸다(iOS Safari는 제스처가 끊긴 뒤 클립보드 쓰기를 막는다). */
+function qiSmsOnlyClick(){
+  var who = QI && (String(QI.name || "").trim() || String(QI.phone || "").trim());
+  if (!who) toast("고객명·연락처를 넣으면 보낸 견적에 자동 저장됩니다");
+  if (!QI){ window.location.href = "sms:"; return; }
+  var body = qiSmsBody(QI);
+  var tel = String(QI.phone || "").replace(/[^0-9]/g, "");
+  var opened = false;
+  var openSms = function(){
+    if (opened) return; opened = true;
+    window.location.href = "sms:" + (tel ? tel + "?&body=" : "?body=") + encodeURIComponent(body);
+  };
+  copyText(body, "문자 문구를 복사했습니다 — 문자 앱에 붙여넣을 수 있습니다");
+  if (!state.adminKey || !who){ try { qiSentAutosave(); } catch (e) {} openSms(); return; }
+  var p = null;
+  try { p = qiSentAutosave(); } catch (e) { p = null; }
+  if (!p || typeof p.then !== "function"){ openSms(); return; }
+  setTimeout(openSms, 2500);
+  p.then(openSms, openSms);
+}
 function qiSaveName(){
   return qiDocFileName({ kind: qiDoc(QI).kind, name: QI.name, date: QI.date });
 }
@@ -16483,30 +16738,36 @@ function qiSaveDocServer(wasNew, quiet){
     return { ok: false, error: msg };
   });
 }
-/* 📨 보낸 문서 자동 저장 — ‘📤 이미지+문자 보내기’를 누르면 그 문서를 보낸 명단에 자동으로 올린다
-   (고객명·연락처가 있는 문서만, 이 기기 + 서버 저장, 처음 발송일 sentAt을 남긴다) */
+/* 📨 보낸 견적 자동 저장 — ‘💬 문자만 보내기’·‘📤 이미지+문자 보내기’를 누르면 그 문서를 보낸 견적에 자동으로 올린다
+   (고객명·연락처가 있는 문서만, 이 기기 + 서버 저장, 처음 발송일 sentAt을 남긴다.
+    이미 저장해 둔 사본이 있으면 같은 서버 문서를 갱신한다 — 같은 견적이 두 줄로 생기지 않게.)
+   반환값: 서버 저장까지 끝난 Promise (문자만 보내기는 이걸 기다렸다가 문자 앱을 연다) */
 function qiSentAutosave(){
-  if (!QI) return;
+  if (!QI) return Promise.resolve(false);
   var who = String(QI.name || "").trim() || String(QI.phone || "").trim();
-  if (!who) return;
-  var wasNew = !qdocKeyOf(QI);
+  if (!who) return Promise.resolve(false);
+  var k0 = qdocKeyOf(QI);
+  /* 이 기기 사본에 서버 문서 번호가 적혀 있으면 그 번호로 갱신한다 — 새 서버 문서를 또 만들지 않는다 */
+  if (k0){
+    var rec0 = qdocStore()[k0];
+    if (rec0 && rec0.serverDocId && !QI.serverDocId) QI.serverDocId = String(rec0.serverDocId);
+  }
+  var wasNew = !k0;
   /* 보내는 순간이 발송일 — 3일·7일 무응답 배지가 이 시각부터 센다 */
   QI.sentAt = new Date().toISOString();
-  if (!qdocKeyOf(QI)) QI.docKey = "d:" + Date.now().toString(36);
+  if (!k0) QI.docKey = "d:" + Date.now().toString(36);
   qdocPersist(QI);
   try { psDocCountSync(); } catch (e) {}
-  if (!state.adminKey || QI_DOC_BUSY) return;
+  if (!state.adminKey || QI_DOC_BUSY) return Promise.resolve(false);
   QI_DOC_BUSY = true;
   var btn = document.getElementById("qi-savedoc");
   if (btn) btn.disabled = true;
-  qiSaveDocServer(wasNew, true).then(function(){
+  var unlock = function(){
     QI_DOC_BUSY = false;
     if (btn) btn.disabled = false;
     try { psDocCountSync(); } catch (e) {}
-  }, function(){
-    QI_DOC_BUSY = false;
-    if (btn) btn.disabled = false;
-  });
+  };
+  return qiSaveDocServer(wasNew, true).then(function(res){ unlock(); return res; }, function(){ unlock(); return false; });
 }
 /* ---------- 📅 견적서·계약서 → 일정 탭에 바로 추가 ----------
    외부 계약 일정과 같은 서버 경로(relocation_submit → relocation_admin update)를 그대로 쓴다.
@@ -16582,6 +16843,8 @@ function qiAddSched(){
     var sid = String(id || editId || "");
     if (!sid) throw new Error("서버가 일정 번호를 돌려주지 않았습니다");
     QI.schedId = sid;
+    QI.schedDate = String(QI.workDate || "");
+    QI.schedTime = qiSchedTimeOf(QI);
     qdocPersist(QI);
     /* 서버에 저장해 둔 문서에도 연결 일정 id 를 남긴다 — 다른 폰에서 같은 일정을 중복으로 만들지 않게 */
     if (QI.serverDocId){ try { extServerSave(qiDocExtObj(), QI.serverDocId).catch(function(){}); } catch (err) {} }
@@ -16825,8 +17088,8 @@ function qiPasteApplyRaw(raw, fromOcr){
   });
   document.getElementById("qi-close").addEventListener("click", function(){ modal.hidden = true; psDocCountSync(); if (state.nav === "price") psRerenderPrice(); });
   modal.addEventListener("click", function(e){ if (e.target === modal){ modal.hidden = true; psDocCountSync(); if (state.nav === "price") psRerenderPrice(); } });
-  /* 하단 4버튼 — 📤 이미지+문자 보내기 / ☁️ 저장 · 📅 일정 추가 · 🔍 미리보기 (없는 버튼은 조용히 건너뜀) */
-  [["qi-share", qiShareModalClick], ["qi-zoom", qiZoom], ["qi-savedoc", qiSaveDoc], ["qi-addsched", qiAddSched]].forEach(function(pair){
+  /* 하단 4버튼 — 📤 이미지+문자 보내기 / 💬 문자만 보내기 / ☁️ 저장 · 📅 일정 추가 · 🔍 미리보기 (없는 버튼은 조용히 건너뜀) */
+  [["qi-share", qiShareModalClick], ["qi-sms", qiSmsOnlyClick], ["qi-zoom", qiZoom], ["qi-savedoc", qiSaveDoc], ["qi-addsched", qiAddSched]].forEach(function(pair){
     var b = document.getElementById(pair[0]);
     if (b) b.addEventListener("click", pair[1]);
   });
@@ -16921,7 +17184,7 @@ function qiPasteApplyRaw(raw, fromOcr){
     if (el.hasAttribute("data-qi-paste")){ qiPasteApply(); return; }
     if (el.hasAttribute("data-qi-simopen")){ if (QI.simUrl) window.open(QI.simUrl, "_blank", "noopener"); return; }
     if (el.hasAttribute("data-qi-simcopy")){ if (QI.simUrl) copyText(QI.simUrl, "3D 미리보기 링크 복사 완료"); return; }
-    if (el.hasAttribute("data-qi-guidecopy")){ copyText(qiGuideText(QI), "계약 안내 문구 복사 완료"); return; }
+    if (el.hasAttribute("data-qi-guidecopy")){ try { qiSentAutosave(); } catch (err) {} copyText(qiGuideText(QI), "계약 안내 문구 복사 완료"); return; }
     if (el.hasAttribute("data-qi-reload")){
       var rawQ = QI.quoteId ? quoteById(QI.quoteId) : null;
       if (!rawQ){ toast("원본 접수 건을 찾지 못했습니다"); return; }
