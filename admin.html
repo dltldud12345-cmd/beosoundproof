@@ -6929,9 +6929,23 @@ function msgPayLines(pay){
   if (p === "현금결제") return ["결제: 현금결제 (부가세 없음)"];
   return ["카드·현금영수증·세금계산서", "모두 가능합니다", "(별도 수수료 없음)"];
 }
+/* 2026-12-24 대표 승인(9.7점 보수·깔끔판) — 약속성·단정 문구를 걷어낸 공통 줄.
+   · "별도 추가 작업 없으면 / 안내 금액 외 추가비용 없음!" → "안내드린 사양 외 추가 작업이 없으면 변동 없이 진행됩니다."
+   · "원하시는 날짜에 맞춰 드리고 있으니…" → "희망하시는 일정 알려 주시면 가능한 날짜 확인해서 안내드릴게요. 편하게 말씀해 주세요!" */
+function msgNoExtraLine(isNew){
+  return "안내드린 " + (isNew ? "사양" : "내용") + " 외 추가 작업이 없으면 변동 없이 진행됩니다.";
+}
+function msgDateCloseText(){
+  return "희망하시는 일정 알려 주시면 가능한 날짜 확인해서 안내드릴게요. 편하게 말씀해 주세요!";
+}
+/* 금액 표기 — "395만 원"(만 원 띄어쓰기) */
+function msgManWon(n){
+  var s = krwHuman(n);
+  if (/만원$/.test(s)) return s.replace(/만원$/, "만 원");
+  return s.replace(/천원$/, "천 원");
+}
 function msgCloseLines(pay){
-  if (normalizePay(pay || "")) return ["원하시는 날짜에 맞춰 드리고", "있으니, 계약 진행 도와드리겠습니다!"];
-  return ["원하시는 날짜에 맞춰 드리고", "있으니, 결제 방법 정해지시면", "계약 진행 도와드리겠습니다!"];
+  return [msgDateCloseText()];
 }
 /* 주소 → 동네·구 짧은 이름 (출발 → 도착 요약 한 줄용) */
 function qiAreaShort(addr){
@@ -6955,7 +6969,7 @@ function qiRouteShort(from, to){
 function simpleQuoteMessage(d){
   /* 2026-12-16 대표 승인 · 10점판 + 아이폰 문자 말풍선(390px) 기준
      ㆍ이미 대화 중인 고객에게 보내는 문자라 재인사 없이 금액부터 시작한다.
-     ㆍ사다리/양중 뒤 '추가비용 없음' 안심 한 줄, 결제수단 3종 안내로 닫는다.
+     ㆍ2026-12-24: '추가비용 없음!'·'원하시는 날짜에 맞춰…' 약속성 문구를 보수·깔끔 문구(msgNoExtraLine·msgCloseLines)로 교체.
      ㆍ한 줄이 말풍선 폭(약 20~24자)에서 꺾이면 "(부가세 / 포함)"처럼 어색하게 잘리므로
        문구 단위로 미리 줄을 나눠 둔다 — 변수(규격·주소)만 단어 경계에서 자연히 넘어간다. */
   var out = [];
@@ -6991,10 +7005,7 @@ function simpleQuoteMessage(d){
     var rt = qiRouteShort(d.from, d.to);
     if (rt) out.push("· 구간: " + rt);
   }
-  if (finalAmt > 0){
-    out.push("별도 추가 작업 없으면");
-    out.push("안내 금액 외 추가비용 없음!");
-  }
+  if (finalAmt > 0) out.push(msgNoExtraLine(d.isNew));
   msgPayLines(d.pay).forEach(function(l){ out.push(l); });
   msgCloseLines(d.pay).forEach(function(l){ out.push(l); });
   return out.join("\n");
@@ -14305,8 +14316,8 @@ function openContractModal(q){
      · 높이는 집마다 층고가 달라 적지 않는다 (가로 × 세로만)
      · 라인업 설명·공급가/부가세 내역은 넣지 않는다 (신규 견적은 부가세 포함 총액 기준)
      · 2026-12-16 대표 승인 · 10점판 + 아이폰 문자 말풍선(390px) 기준: 재인사·소개 줄을 빼고
-       규격·금액부터 시작한다. simpleQuoteMessage 와 같은 기준(추가비용 없음 안심 한 줄,
-       결제수단 3종 안내, 카드 수수료 베오방음 부담)으로 닫고, 고정 문구는 말풍선 폭
+       규격·금액부터 시작한다. simpleQuoteMessage 와 같은 기준(2026-12-24 보수·깔끔 문구인
+       msgNoExtraLine·msgCloseLines, 결제수단 3종 안내, 카드 수수료 베오방음 부담)으로 닫고, 고정 문구는 말풍선 폭
        (약 235px)에서 꺾이지 않게 문구 단위로 미리 줄을 나눠 둔다. */
   function calcCustomerText(w, d){
     var c = calcPrice(w, d);
@@ -14320,8 +14331,7 @@ function openContractModal(q){
     out.push("  아트보드 3면 · 라인타공 1면");
     out.push("  강화마루 · LED 조명");
     if (c.add) out.push("· 운송비 포함" + (CALC.ovr !== null && CALC.ovr !== "" ? "" : ": " + st.t));
-    out.push("별도 추가 작업 없으면");
-    out.push("안내 금액 외 추가비용 없음!");
+    out.push(msgNoExtraLine(true));
     msgPayLines("").forEach(function(l){ out.push(l); });
     msgCloseLines("").forEach(function(l){ out.push(l); });
     out.push("3D로 미리 보기");
@@ -16454,6 +16464,108 @@ function qiSmsLadderLines(d){
     return "· " + String(r.l || "").replace("해체지·설치지 ", "해체·설치 ") + " " + v;
   });
 }
+/* ---------- 📝 신규 맞춤 견적서 문자 — 2026-12-24 대표 승인 9.7점 보수·깔끔판 ----------
+   · 단정·약속성 문구("추가비용 없음!", "원하시는 날짜에 맞춰 드리고…")를 걷어내고,
+     운송비 포함 여부는 문서(견적서 규격·특약·접수 카드 설치 지역)에서 확인해 문구를 가른다.
+   · 표기용 판정만 한다 — 금액 계산·저장·전송 로직은 건드리지 않는다. */
+function qiSmsShipIncluded(d){
+  d = d || {};
+  var raw = [String(d.spec || ""), String(d.fromSpec || ""), String(d.toSpec || "")]
+    .concat((d.items || []).map(function(it){ return it && it.spec; }), [String(d.notes || "")]).join("\n");
+  if (/운송[^\n]{0,20}(별도|미포함|불포함)/.test(raw)) return false;
+  if (/운송\s*포함/.test(raw) || /운송비[^\n]{0,40}포함/.test(raw)) return true;
+  /* 접수 카드에서 만든 견적서 — 설치 지역이 잡히면 운송비가 금액에 반영된 구간(수도권·지방 5구간).
+     제주·도서·산간은 별도 협의라 포함으로 보지 않는다. */
+  var q = d.quoteId ? quoteById(d.quoteId) : null;
+  if (q){
+    var pm = parseMemo(q.memo || "");
+    var sh = String((pm && pm.sim && pm.sim.sh) || "").trim();
+    var reg = [String(q.to_region || ""), memoField(q, "지역")].join(" ").trim();
+    if (/제주|서귀포|울릉|도서|산간|도선|항공/.test(reg)) return false;
+    var hit = reg ? psRegionFind(reg) : null;
+    if (hit && hit.k) return true;
+    if (/^(metro|near|mid|far|far2)$/.test(sh)) return true;
+  }
+  return false;
+}
+function qiSmsNewSpecText(d){
+  /* "2,300 × 1,700 mm (슈퍼싱글)" — 높이는 집마다 층고가 달라 적지 않는다 */
+  var raw = String(d.spec || "").trim() || String(((d.items || [])[0] || {}).spec || "").trim();
+  var parts = raw.split(/\s*·\s*/).map(function(s){ return String(s || "").trim(); }).filter(Boolean);
+  var dimRe = /×\s*[?\d,.]+\s*mm|^(?:가로|세로|높이)\s*[\d,.]+\s*mm/;
+  var dims = "", extra = [];
+  parts.forEach(function(s){
+    if (!dims && dimRe.test(s)){ dims = s; return; }
+    if (/운송/.test(s) || s === "베오방음") return;
+    extra.push(s);
+  });
+  if (dims) dims = dims.replace(/^([\d,.?]+\s*×\s*[\d,.?]+)\s*×\s*[\d,.]+\s*mm$/, "$1 mm");
+  else dims = qiDimText(d);
+  var grade = String(d.grade || "").trim() || extra[0] || "";
+  var rest = extra.filter(function(s){ return s !== grade; });
+  var txt = dims;
+  if (grade) txt += (txt ? " " : "") + "(" + grade + ")";
+  if (rest.length) txt += (txt ? " · " : "") + rest.join(" · ");
+  return txt;
+}
+function qiSmsDimNote(d){
+  var m = String(d.spec || "").match(/([\d,]{3,5})\s*×\s*([\d,]{3,5})\s*(?:×\s*[\d,.]+\s*)?mm/);
+  if (m) return m[1] + " × " + m[2];
+  var w = Number(d.wmm) || 0, dp = Number(d.dmm) || 0;
+  if (w && dp) return w.toLocaleString("ko-KR") + " × " + dp.toLocaleString("ko-KR");
+  return "";
+}
+function qiSmsDiscLabel(d){
+  var lb = String((d && d.discLabel) || "").trim();
+  if (!lb || lb === "대표 특별 할인") return "대표 할인";
+  return lb;
+}
+function qiSmsPayBlock(pay){
+  var p = normalizePay(pay || "");
+  var ls = msgPayLines(pay);
+  var out = [];
+  if (p){ out.push("· " + ls[0]); return out; }
+  out.push("· 결제: " + ls[0]);
+  ls.slice(1).forEach(function(l){ out.push(l); });
+  return out;
+}
+function qiSmsNewBoothBody(d, t){
+  var disc = Number(t.disc) || 0;
+  var total = Number(t.total) || 0;
+  var payNorm = normalizePay(d.pay || "");
+  var vatTxt = payNorm === "현금결제" ? "현금결제 · 부가세 없음" : "부가세 포함";
+  var shipTxt = qiSmsShipIncluded(d) ? "운송비 포함" : "운송/현장 여건 별도";
+  var capTxt = "(" + vatTxt + " · " + shipTxt + ")";
+  var out = ["[방음부스 " + qiSmsKindText(d) + "]"];
+  var specTxt = qiSmsNewSpecText(d);
+  if (specTxt) out.push("· 사양: " + specTxt);
+  if (total > 0){
+    if (disc > 0){
+      out.push("· 정상가: " + msgManWon(t.totalBefore));
+      out.push("· " + qiSmsDiscLabel(d) + ": −" + msgManWon(disc));
+      out.push("· 최종가: " + msgManWon(total) + " " + capTxt);
+    } else {
+      out.push("· 금액: " + msgManWon(total) + " " + capTxt);
+    }
+  } else {
+    out.push("· 금액: 확인 후 안내드리겠습니다.");
+  }
+  qiSmsLadderLines(d).forEach(function(s){ out.push(s); });
+  qiSmsPayBlock(d.pay).forEach(function(l){ out.push(l); });
+  if (total > 0){
+    out.push("");
+    out.push(msgNoExtraLine(true));
+  }
+  if (d.simUrl){
+    var dimNote = qiSmsDimNote(d);
+    out.push("");
+    out.push("3D 미리보기" + (dimNote ? " (" + dimNote + " 기준)" : ""));
+    out.push(String(d.simUrl));
+  }
+  out.push("");
+  out.push(msgDateCloseText());
+  return out.join("\n");
+}
 function qiSmsBody(d){
   d = d || QI || {};
   /* 계약서는 계약 안내 10점판(bookingConfirmMessage)과 똑같이 나간다 —
@@ -16462,11 +16574,15 @@ function qiSmsBody(d){
     var cm = qiContractMessage(d);
     if (cm) return qiClean(cm);
   }
-  /* 견적서 — 재인사 없이 사양·금액부터. 고정 문구는 아이폰 말풍선(235px 이하 ≈ 15자 안팎)에서
+  var t = qiTotals(d);
+  /* 신규 맞춤 견적서 — 2026-12-24 대표 승인 9.7점 보수·깔끔판 */
+  if (String(d.qtype || (d.isNew === false ? "이전설치" : "신규설치")) === "신규설치"){
+    return qiClean(qiSmsNewBoothBody(d, t));
+  }
+  /* 이전설치·철거 견적서 — 재인사 없이 사양·금액부터. 고정 문구는 아이폰 말풍선(235px 이하 ≈ 15자 안팎)에서
      꺾이지 않게 문구 단위로 줄을 나눈다 — "(부가세 / 포함)"처럼 잘리면 바로 티가 난다.
      2026-12-20: 견적서에는 계약금·잔금 줄을 쓰지 않는다(계약서 모드에서만) · 선택된 결제수단 한 줄만 ·
      구간 요약 한 줄 · 단일 치수 표기 정리. */
-  var t = qiTotals(d);
   var disc = Number(t.disc) || 0;
   var total = Number(t.total) || 0;
   var payNorm = normalizePay(d.pay || "");
@@ -16497,16 +16613,17 @@ function qiSmsBody(d){
     out.push("확인 후 안내드리겠습니다.");
   }
   qiSmsLadderLines(d).forEach(function(s){ out.push(s); });
-  if (total > 0){
-    /* 사다리차·양중비를 뺀 나머지는 추가비용이 없다는 안심 한 줄 */
-    out.push("별도 추가 작업 없으면");
-    out.push("안내 금액 외 추가비용 없음!");
-  }
   msgPayLines(d.pay).forEach(function(l){ out.push(l); });
+  if (total > 0){
+    out.push("");
+    out.push(msgNoExtraLine(false));
+  }
   if (d.simUrl){
+    out.push("");
     out.push("· 3D 미리보기");
     out.push(String(d.simUrl));
   }
+  out.push("");
   msgCloseLines(d.pay).forEach(function(l){ out.push(l); });
   return qiClean(out.join("\n"));
 }
