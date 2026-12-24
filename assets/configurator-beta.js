@@ -1374,6 +1374,40 @@ function syncSimUrl(){
   } catch (_) { /* 주소를 바꿀 수 없는 환경(파일 열기 등) — 화면 동작은 그대로 */ }
 }
 
+/* ---- 공유 요약 한 줄 (2026-12-25 16회차) ----
+   링크(?s=)에 실제로 담기는 조건을 복사하기 전에 한눈에 보여 줍니다:
+   모델·외경(W×D) · 배치 악기(선택 시) · 치수 가이드 ON/OFF · 내 방 W×D(판정, ON 시).
+   복사 영역(#shareSummary)과 확인 토스트에 같은 문구를 쓰고, '요약+링크 함께 복사' 는
+   이 한 줄 + 줄바꿈 + 주소를 복사합니다(카톡·문자에 바로 붙여넣기).
+   금액·약속성 문구는 넣지 않습니다. */
+function shareSummarySegs(){
+  const segs = [];
+  segs.push({ t: `${modelName()} ${fmt(state.w)}×${fmt(state.d)}`, cls: 'ss-m' });
+  if (lab.on) segs.push({ t: labPreset().name, cls: 'ss-i' });
+  segs.push({ t: `치수 ${dimGuide.on ? 'ON' : 'OFF'}`, cls: 'ss-dim ' + (dimGuide.on ? 'on' : 'off') });
+  if (roomCheck.on){
+    const ev = roomCheckEval();
+    const vt = ev.status === 'ok' ? '설치 가능' : (ev.status === 'tight' ? '여유 빠듯' : '방보다 큼');
+    segs.push({ t: `내 방 ${fmt(roomCheck.w)}×${fmt(roomCheck.d)}(${vt})`, cls: 'ss-room ' + ev.status });
+  } else {
+    segs.push({ t: '내 방 OFF', cls: 'ss-room off' });
+  }
+  return segs;
+}
+function shareSummaryLine(){ return shareSummarySegs().map(s => s.t).join(' · '); }
+function syncShareSummary(){
+  const el = $('#shareSummary');
+  if (!el) return;
+  const segs = shareSummarySegs();
+  const line = segs.map(s => s.t).join(' · ');
+  if (el.dataset.summary === line) return;
+  el.dataset.summary = line;
+  el.setAttribute('aria-label', line);
+  el.innerHTML = segs.map((s, i) =>
+    `<span class="ss-seg ${s.cls}">${escHtml(s.t)}${i < segs.length - 1 ? '<i class="ss-dot" aria-hidden="true"> · </i>' : ''}</span>`
+  ).join('');
+}
+
 /* ---- 공유 링크 복사 (버튼 한 곳에서) ---- */
 function shareFallbackCopy(text){
   try {
@@ -1389,23 +1423,44 @@ function shareFallbackCopy(text){
     return ok;
   } catch (e){ return false; }
 }
-async function copyShareLink(placement){
+/* 공유 확인 토스트 — 제목 · 요약(조각 단위 줄바꿈) · 안내 3줄.
+   좁은 폰에서도 '내 방' 처럼 한 조건이 중간에서 끊기지 않게 조각(.ts-seg)으로 그립니다. */
+function showShareToast(title, segs, ms){
+  const t = $('#toast');
+  if (!t) return;
+  t.classList.remove('warn');
+  t.classList.add('multi');
+  t.innerHTML = `<b class="toast-h">${escHtml(title)}</b>`
+    + `<span class="toast-s">${segs.map((s, i) => `<span class="ts-seg">${escHtml(s.t)}${i < segs.length - 1 ? '<i class="ss-dot" aria-hidden="true"> · </i>' : ''}</span>`).join('')}</span>`
+    + `<span class="toast-n">카톡·문자에 붙여넣으면 이 3D 화면 그대로 열립니다</span>`;
+  t.classList.add('on');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => { t.classList.remove('on'); }, ms || 3600);
+}
+async function copyShareLink(placement, withSummary){
   shareUrlSync();                       // 주소창을 지금 사양으로 먼저 맞춥니다
   const url = shareUrl();
+  const summary = shareSummaryLine();
+  const text = withSummary ? (summary + '\n' + url) : url;   // 16회차: 요약+링크 함께 복사는 두 줄 텍스트
   let ok = false;
-  try { await navigator.clipboard.writeText(url); ok = true; }
-  catch (e){ ok = shareFallbackCopy(url); }
-  showToast(ok
-    ? '공유 링크를 복사했습니다 · 카톡·문자에 붙여넣으면 이 3D 화면 그대로 열립니다'
-    : '복사가 막혔습니다 · 주소창의 주소를 복사해 주세요', ok ? 3000 : 3600);
-  gaEvent('booth_share_copy', { placement: placement || 'panel', result: ok ? 'ok' : 'fail' });
+  try { await navigator.clipboard.writeText(text); ok = true; }
+  catch (e){ ok = shareFallbackCopy(text); }
+  if (ok){
+    /* 확인 메시지에도 방금 복사한 구성 요약을 그대로 보여 줍니다 */
+    showShareToast(withSummary ? '요약+링크를 함께 복사했습니다' : '공유 링크를 복사했습니다',
+                   shareSummarySegs(), withSummary ? 4200 : 3600);
+  } else {
+    showToast('복사가 막혔습니다 · 주소창의 주소를 복사해 주세요', 3600, 'warn');
+  }
+  gaEvent('booth_share_copy', { placement: placement || 'panel', mode: withSummary ? 'summary' : 'link', result: ok ? 'ok' : 'fail' });
 }
 /* 패널·모달 어느 버튼을 눌러도 같은 곳으로 — 폰에서 버튼 묶음이 옮겨 다녀도 살아 있습니다 */
 document.addEventListener('click', e => {
   const b = e.target && e.target.closest ? e.target.closest('[data-copy-share]') : null;
   if (!b) return;
   e.preventDefault();
-  copyShareLink(b.getAttribute('data-copy-share') || 'panel');
+  const src = b.getAttribute('data-copy-share') || 'panel';
+  copyShareLink(src === 'summary' ? 'panel' : src, src === 'summary');
 });
 
 /* ============================ [3] UI ============================ */
@@ -2579,7 +2634,8 @@ function syncUI(light){
     syncCtaLinks();
     labUpdateCard();
   }
-  /* 사양이 바뀌면 공유 주소도 따라갑니다(0.4초 묶어서) — 주소창 복사도 같은 화면 */
+  /* 사양이 바뀌면 공유 주소·공유 요약도 따라갑니다(주소는 0.4초 묶어서) — 주소창 복사도 같은 화면 */
+  syncShareSummary();
   shareUrlSoon();
 }
 
@@ -3065,6 +3121,7 @@ function showToast(msg, ms, kind){
   const t = $('#toast');
   if (!t) return;
   t.textContent = msg;
+  t.classList.toggle('multi', false);            // 일반 토스트는 한 줄 알약 모양 (공유 요약 토스트는 showShareToast)
   t.classList.toggle('warn', kind === 'warn');
   t.classList.add('on');
   clearTimeout(showToast._t);
@@ -3355,6 +3412,7 @@ function initActions(){
     syncDimGuide();
     invalidate(2);
     shareUrlSoon();          // 치수 가이드 ON/OFF 도 공유 항목입니다 (2026-12-23 15회차)
+    syncShareSummary();      // 공유 요약의 '치수 ON/OFF' 도 바로 따라갑니다 (2026-12-25 16회차)
     gaEvent('dim_guide_toggle', { on: dimGuide.on });
   });
 
@@ -13391,6 +13449,7 @@ function labUpdateCard(){
 /* 01 규격 내경 안내 바로 아래 — 현재 악기 배치 + 내 방 크기 판정을 실시간 배지로 보여 주고,
    누르면 03 내 공간 체험의 해당 카드로 바로 이동합니다 (2026-12-21 14회차) */
 function syncInnerFitBar(){
+  syncShareSummary();      // 악기 배치·내 방 판정이 바뀔 때마다 공유 요약도 같은 시점에 (2026-12-25 16회차)
   const bar = $('#innerFitBar');
   if (!bar) return;
   const chips = [];
@@ -14092,6 +14151,7 @@ async function start(){
   /* 꾸민 상태 공유 — 검수·디버그용 (주소 만들기 · 코드 ↔ 값) */
   window.__share = { url: shareUrl, encode: encodeShare, decode: decodeShare, snapshot: shareSnapshot,
                      applySpec: applyShareSpec, applyLab: applyShareLab, sync: shareUrlSync,
+                     summary: shareSummaryLine, syncSummary: syncShareSummary,
                      get incoming(){ return shareIn; } };
   window.__beo = { THREE, scene, camera, renderer, lab, lift: LAB_ARM_LIFT, state, rebuild, setView, cam, camTarget, invalidate,
                    applyQuickView, quickViewSettings,
