@@ -1,8 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<!-- Google tag (gtag.js) -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-R6BJY75WQN"></script>
+<!-- Google tag (gtag.js) — 초기 렌더·LCP 대역폭 경쟁을 피하려고 window.load 이후에 불러온다 (본문 끝 참고) -->
 <script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
@@ -78,6 +77,9 @@
 <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon-96.png?v=3">
 <link rel="stylesheet" href="assets/configurator.css?v=20261222c">
 <link rel="stylesheet" href="assets/atelier-config.css?v=20261210m">
+<!-- LCP 이미지(로딩 포스터) 선로드 — 아래 <picture> 와 같은 srcset·sizes·media 로 한 장만 받습니다 -->
+<link rel="preload" as="image" type="image/webp" href="assets/load-poster-900.webp" imagesrcset="assets/load-poster-450.webp 450w, assets/load-poster-900.webp 900w" imagesizes="100vw" media="(max-width:899px)" fetchpriority="high">
+<link rel="preload" as="image" type="image/webp" href="assets/load-poster-wide-900.webp" imagesrcset="assets/load-poster-wide-900.webp 900w, assets/load-poster-wide-1200.webp 1200w" imagesizes="(max-width:900px) 100vw, calc(100vw - clamp(360px, 32vw, 432px))" media="(min-width:900px)" fetchpriority="high">
 <!-- 3D 엔진을 본 스크립트와 **병렬로** 받습니다 (2026-12-07 모바일 초기 로딩).
      기존에는 모듈 그래프를 따라 본 JS를 받고 파싱한 뒤에야 three.js 요청이 나가
      670KB를 한 줄로 기다렸습니다. 미리 알려 주면 두 파일이 동시에 내려옵니다. -->
@@ -362,6 +364,19 @@
 <script src="assets/ps-regions.js?v=20261209a"></script>
 <script src="assets/configurator-mobile.js?v=20261216a" defer></script>
 <script type="module" src="assets/configurator.js?v=20261224c"></script>
+<!-- GA4 gtag.js — window.load 이후에 비동기로 불러와 초기 렌더·LCP·3D 첫 프레임이 대역폭을 다투지 않게 한다 -->
+<script>
+  (function () {
+    function loadGtag() {
+      var s = document.createElement("script");
+      s.async = true;
+      s.src = "https://www.googletagmanager.com/gtag/js?id=G-R6BJY75WQN";
+      document.head.appendChild(s);
+    }
+    if (document.readyState === "complete") loadGtag();
+    else window.addEventListener("load", loadGtag);
+  })();
+</script>
 <noscript>
   <style>.panel-body{display:none}.panel-foot{display:none}</style>
   <p style="padding:20px">3D 견적 시뮬레이터는 자바스크립트가 필요합니다. 전화 상담 <a href="tel:01030015906">010-3001-5906</a> 으로 문의해 주세요.</p>
