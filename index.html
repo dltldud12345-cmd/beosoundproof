@@ -3101,10 +3101,24 @@ p,li,dd{text-wrap:pretty}
     });
   }
 
+  /* #3892: 뒤로·앞으로가기(popstate)와 해시 링크 이동(hashchange) 모두 주소·화면·탭 제목을 맞춘다.
+     · #contact·#portfolio 등 ROUTES 해시 → 해당 화면
+     · 빈 해시·#main·홈 안 앵커(#intro 등) → 홈 화면 (뒤로/앞으로 돌아올 때는 브라우저가 복원한 스크롤 위치 유지)
+     · #main 건너뛰기 링크를 클릭한 경우(이력 이동 아님)는 지금 화면을 그대로 둔다 */
+  var hashTraversal = false;
+  window.addEventListener("popstate", function(){ hashTraversal = true; });
   window.addEventListener("hashchange", function(){
     var h = (location.hash || "").replace(/^#/, "");
-    if (ROUTES.indexOf(h) === -1) return;   // #main 같은 앵커는 라우팅을 건드리지 않는다
-    show(h);
+    if (h === "main" && !hashTraversal) return;
+    if (ROUTES.indexOf(h) === -1 && h && h !== "main") {
+      var target = document.getElementById(h);
+      var active = document.querySelector(".page.is-active");
+      if (target && active && active.contains(target)) { hashTraversal = false; return; }
+    }
+    var route = ROUTES.indexOf(h) > -1 ? h : "home";
+    var keep = hashTraversal && route === "home";
+    hashTraversal = false;
+    show(route, {keepScroll: keep});
   });
 
   /* ---------- hero gallery — 부드러운 페이드 슬라이드 (손끝 스와이프 그대로) ---------- */
