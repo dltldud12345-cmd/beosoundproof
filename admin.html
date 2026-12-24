@@ -3267,6 +3267,42 @@
     .ps-hero .ps-tag{padding:3px 5px;font-size:10px;letter-spacing:-.02em}
   }
 
+  /* ============================================================
+     2026-12-25 · admin.html TOP 3 개선 (10점 감사 ①·②·③)
+     ① 달력 알약 이름 잘림 해결 — 이름 온전히 · 1/2 배지는 모서리 배지
+     ② 일정 탭 첫 화면 달력 — 도구 1줄 버튼 2개 · 월 손익 1줄 요약 기본 접힘
+     ③ 확정 전 + [설치일] 숨김 건 1줄 경고
+     ============================================================ */
+  /* ① 달력 알약 — 360·390에서 3글자 이름이 잘리지 않게 */
+  .cal-cell{padding:4px 2px}
+  .cal-pill{font-size:9px;padding:2px 1px;letter-spacing:-.04em;display:block;text-align:center;overflow:visible;text-overflow:clip;line-height:1.15}
+  .cal-pill.hasday{display:flex;justify-content:center;gap:0;position:relative}
+  .cal-pill.hasday i{position:absolute;top:-3px;right:-2px;font-size:7px;line-height:1.1;padding:0 1px;letter-spacing:0;font-style:normal;font-weight:900;opacity:1;margin:0;background:rgba(0,0,0,.1);border-radius:3px}
+  .cal-pill.hasday .cp-nm{overflow:visible;text-overflow:clip;min-width:0;white-space:nowrap}
+
+  /* ② 일정 탭 도구 — 카드 2개 → 한 줄 버튼 2개(44px) */
+  .sched-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+  .stool-btn{display:flex;align-items:center;justify-content:center;min-height:44px;min-width:0;padding:0 8px;border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:var(--shadow);font-size:12px;font-weight:800;color:var(--ink);letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stool-btn:active{background:var(--soft)}
+
+  /* ② 월 손익 — 1줄 요약 기본 접힘 (매출·순익은 접힌 상태에서도 항상 노출) */
+  .msum-fold{border:1px solid var(--line);border-radius:14px;background:#fff;box-shadow:var(--shadow);margin-bottom:8px;min-width:0;overflow:hidden}
+  .msum-fold > summary{display:flex;align-items:center;gap:5px;min-height:44px;padding:0 11px;list-style:none;cursor:pointer;font-size:11px;font-weight:800;color:var(--ink2);white-space:nowrap;line-height:1.2}
+  .msum-fold > summary::-webkit-details-marker{display:none}
+  .msum-fold > summary .mss-t{flex:0 0 auto;font-weight:800;color:var(--ink);letter-spacing:-.02em}
+  .msum-fold > summary .mss-dot{flex:0 0 auto;color:var(--muted);font-weight:700}
+  .msum-fold > summary .mss-i{min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:700;color:var(--muted)}
+  .msum-fold > summary .mss-i b{font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
+  .msum-fold[open] > summary{border-bottom:1px solid var(--line2)}
+  .msum-fold .msum{margin-bottom:0;border:0;border-radius:0;box-shadow:none;padding:11px 12px 12px}
+  .sched-mode{margin-bottom:8px}
+
+  /* ③ 확정 전 + [설치일] 숨김 건 — 1줄 경고 (0건이면 그리지 않음) */
+  .sched-warn{display:flex;align-items:center;gap:4px;min-height:44px;margin:0 0 8px;padding:0 2px 0 11px;border:1px solid #EBCB82;border-radius:12px;background:#FFF8E8;color:#7A4A06;font-size:10.5px;font-weight:800;line-height:1.35;min-width:0}
+  .sched-warn-txt{flex:1 1 auto;min-width:0}
+  .sched-warn-btn{flex:0 0 auto;min-height:44px;padding:0 8px;border:0;border-radius:10px;background:transparent;color:#7A4A06;font-size:11px;font-weight:900;white-space:nowrap;text-decoration:underline;text-underline-offset:2px}
+  .sched-warn-btn:active{background:#FFF0D2}
+
 </style>
 <link rel="stylesheet" href="assets/beo-photo-viewer.css?v=20261223a">
 </head>
@@ -5393,7 +5429,8 @@
     qLimit: 20,   /* 목록에 한 번에 그리는 카드 수 — 나머지는 '더 보기'로 (전체 보기에서 화면이 무너지지 않게) */
     mkTab: "pending",
     lbPhotos: [],
-    lbIdx: 0
+    lbIdx: 0,
+    schedMsOpen: false   /* ② 월 손익 펼침 상태 — 다시 그려도 유지 (2026-12-25) */
   };
 
   /* 카드 상세 펼침 상태 — 다시 그려도(단계 변경·새로고침) 펼친 카드는 펼친 채로 남긴다 */
@@ -7724,12 +7761,14 @@ function openContractModal(q){
      신규(new) · 상담중(talk) 건은 고객 희망일(desired_date)이 있더라도 달력 · 목록 · 카운트 · 월 매출에 넣지 않는다
      (예약 전에 뜨면 실제 잡힌 일정과 헷갈린다 — 이전설치 · 신규설치 탭에서 확인). */
   var SCHED_HIDDEN = 0;   /* 마지막 schedItems() 가 일정 탭에 올리지 않은 미확정(신규 · 상담중) 건 수 */
+  var SCHED_HIDDEN_DATED = [];   /* 그중 [설치일]이 실제로 찍힌 숨김 건 — 일정 탭 위 1줄 경고용 (2026-12-25 TOP3 · 희망일만 있는 건은 제외) */
   function isSchedStage(st){
     var n = normStage(st) || st;
     return n === "reserved" || n === "done";
   }
   function schedItems(){
     var hidden = 0;
+    var hiddenDated = [];
     var list = state.quotes.map(function(rawQ){
       var q = effectiveQuote(rawQ);
       var p = pipeOf(q.id);
@@ -7753,14 +7792,17 @@ function openContractModal(q){
       }
       var wd = workDaysOf(q);
       return { q: q, stage: stage, date: date, time: time,
+               instDate: instDate, instTime: instTime,
                days: wd, endDate: workEndDate(date || dateOnly || "", wd),
                dateOnly: dateOnly, tentative: tentative, isNew: isNewBoothQuote(q) };
     }).filter(function(i){
       if (isSchedStage(i.stage)) return true;
       hidden++;   /* 신규 · 상담중 — 일정 탭에 올리지 않는다 */
+      if (i.instDate) hiddenDated.push(i);   /* 확정 전인데 [설치일]이 찍힌 건만 경고 대상 */
       return false;
     });
     SCHED_HIDDEN = hidden;
+    SCHED_HIDDEN_DATED = hiddenDated;
     return list.concat(extSchedItems());   /* 📌 직접 등록한 외부 계약은 그대로 유지 — 달력 · 카운트 · 월 매출까지 */
   }
 
@@ -8873,7 +8915,19 @@ function openContractModal(q){
     var other = Number(s.other) || 0;
     var otherBase = Number(s.otherBase) || 0;
     var otherFuel = Number(s.otherFuel) || 0;
-    var h = '<div class="msum dw-msum">'
+    var netNum = Number(s.net) || 0;
+    var n0 = function(v){ return (v === "" || v == null || isNaN(v)) ? "—" : Number(v).toLocaleString("ko-KR"); };
+    /* 2026-12-25 TOP2 — 1줄 요약 기본 접힘. 매출·순익 숫자는 접힌 상태에서도 항상 노출, 펼치면 기존 카드 그대로 */
+    var h = '<details class="msum-fold"' + (state.schedMsOpen ? ' open' : '') + '>'
+      + '<summary>'
+      + '<b class="mss-t">' + esc(mNum + "월 손익") + '</b>'
+      + '<span class="mss-dot">·</span>'
+      + '<span class="mss-i">매출 <b>' + n0(s.sales) + '</b></span>'
+      + '<span class="mss-dot">·</span>'
+      + '<span class="mss-i net' + (netNum < 0 ? " minus" : "") + '">순익 <b>' + (netNum < 0 ? "−" : "") + n0(Math.abs(netNum)) + '</b></span>'
+      + '<i class="mss-c" aria-hidden="true">▾</i>'
+      + '</summary>'
+      + '<div class="msum dw-msum">'
       + '<div class="dw-mhead"><b>' + esc(yyyy + "년 " + mNum + "월 손익") + '</b><span>공급가액 기준 · 부가세 별도</span></div>'
       + '<div class="mi"><span>총 매출 (공급가액)</span><b>' + won(s.sales) + '</b>'
         + '<i class="dw-msub">' + (Number(s.salesN) || 0) + '건 · 부가세 별도</i></div>'
@@ -8941,7 +8995,7 @@ function openContractModal(q){
       h += '</details>';
     }
     h += '<button type="button" class="dw-addwo" data-dw-add-wo="1">＋ 일정 외 일당</button>';
-    h += '</div>';
+    h += '</div></details>';
     return h;
   }
   function isDbId(id){ return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(id || "")); }
@@ -9853,6 +9907,22 @@ function openContractModal(q){
         window.scrollTo(0, 0);
       });
     });
+    /* ③ 확정 전 + [설치일] 경고 → 해당 탭(신규설치/이전설치)으로 이동 · 그 고객으로 검색 */
+    Array.prototype.forEach.call(app.querySelectorAll("[data-hidden-goto]"), function(b){
+      b.addEventListener("click", function(){
+        state.nav = b.getAttribute("data-hidden-goto") === "newbooth" ? "newbooth" : "reloc";
+        state.qQuick = "";
+        state.qMonth = "";
+        state.qStatus = "all";
+        state.query = b.getAttribute("data-hidden-name") || "";
+        state.qLimit = 20;
+        render();
+        window.scrollTo(0, 0);
+      });
+    });
+    /* ② 월 손익 접힘 상태 — 다시 그려도 유지 */
+    var msumFold = app.querySelector("details.msum-fold");
+    if (msumFold) msumFold.addEventListener("toggle", function(){ state.schedMsOpen = !!msumFold.open; });
   }
   function renderScheduleTab(){
     qiShareCardCacheReset();
@@ -9884,6 +9954,27 @@ function openContractModal(q){
           : '<div class="ss"><b>0</b><span>일정 미정</span></div>')
       + '</div>';
 
+    /* 2026-12-25 TOP3 — 확정 전(신규·상담중)인데 [설치일]이 실제로 잡힌 숨김 건이 1건 이상일 때만 요약 바로 아래 1줄 경고 */
+    if (SCHED_HIDDEN_DATED.length){
+      var hwList = SCHED_HIDDEN_DATED.slice().sort(function(a, b){
+        return (a.instDate + " " + (a.instTime || "99:99")).localeCompare(b.instDate + " " + (b.instTime || "99:99"));
+      });
+      var hw0 = hwList[0];
+      var hwStages = [];
+      hwList.forEach(function(it){
+        var lb = stageLabel(it.stage);
+        if (hwStages.indexOf(lb) < 0) hwStages.push(lb);
+      });
+      var hwWho = (hw0.q.customer_name || "성함 미기재") + (hwList.length > 1 ? " 외 " + (hwList.length - 1) + "건" : "");
+      var hwWhen = fmtDay(hw0.instDate) + (hw0.instTime ? " " + hw0.instTime : " 시간 미정");
+      var hwTab = hw0.isNew ? "newbooth" : "reloc";
+      var hwTabLabel = hw0.isNew ? "신규설치" : "이전설치";
+      html += '<div class="sched-warn" role="alert">'
+        + '<span class="sched-warn-txt">⚠️ 단계가 ‘' + esc(hwStages.join("·")) + '’인데 설치일이 잡힌 건 ' + hwList.length + '건 — ' + esc(hwWho) + ' ' + esc(hwWhen) + '</span>'
+        + '<button type="button" class="sched-warn-btn" data-hidden-goto="' + hwTab + '" data-hidden-name="' + esc(hw0.q.customer_name || "") + '">' + hwTabLabel + '에서 보기 →</button>'
+        + '</div>';
+    }
+
     /* 2026-12-23 대표님 지시 — 날짜 미정 건은 달력·목록에서 빼고, 이전설치 탭에서 날짜를 정하도록 안내 */
     var undatedNote = undated.length
       ? '<div class="sched-undated"><span>🗓️ 날짜 미정 <b>' + undated.length + '건</b>은 일정에서 빼 두었습니다 — 이전설치 탭에서 날짜를 정하세요</span>'
@@ -9892,10 +9983,8 @@ function openContractModal(q){
 
     /* 외부 계약 직접 추가 — 홈페이지 접수 없이 들어온 건도 일정에 세운다 */
     html += '<div class="sched-tools">'
-      + '<div class="stool"><span class="stool-t">📄 견적서 · 계약서</span><span class="stool-d">새 견적서·계약서를 바로 만듭니다</span>'
-      + '<button type="button" class="abtn" id="qdoc-new-sched">새로 만들기</button></div>'
-      + '<div class="stool"><span class="stool-t">📌 외부 계약 (직접 등록)</span><span class="stool-d">달력 · 일정 카운트 · 월 매출에 함께 잡힙니다</span>'
-      + '<button type="button" class="abtn" id="ext-add">일정 추가</button></div>'
+      + '<button type="button" class="stool-btn" id="qdoc-new-sched" aria-label="새 견적서·계약서 만들기">📄 새 견적서·계약서</button>'
+      + '<button type="button" class="stool-btn" id="ext-add" aria-label="외부 계약 추가">📌 외부 계약 추가</button>'
       + '</div>';
 
     var ymTop = state.calMonth || today.slice(0, 7);
