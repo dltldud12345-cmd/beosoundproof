@@ -1660,7 +1660,7 @@ function buildPanel(){
         <b>기본 포함 7가지 — 따로 값을 받지 않습니다</b>
         <ul>${INCLUDED.map(i => `<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>${i}</li>`).join('')}</ul>
       </div>
-      <p class="fine">금액은 규격·사양으로 바로 계산한 <b>부가세 포함 기본 정가</b>입니다. 현장 조건(사다리차·바닥 방진·특수 치수)만 상담으로 확정하며, 견적서에 없는 비용을 나중에 붙이지 않습니다.</p>
+      <p class="fine">금액은 규격·사양으로 바로 계산한 <b>부가세 포함 기본 정가</b>입니다. 현장 조건(사다리차·바닥 방진·특수 치수)만 상담으로 확정합니다. 견적서에 적힌 항목 외 비용이 더 필요한 경우, 진행 전에 먼저 안내하고 동의를 받은 뒤 진행합니다.</p>
     </div>
   `;
   $('#slW').addEventListener('input', onSlide);
@@ -13169,7 +13169,7 @@ function labRenderGrade(){
       <span class="lg-ico" aria-hidden="true">${adv.loud.icon}</span>
       <div class="lg-tx">
         <b>더블 등급을 추천드려요</b>
-        <p><b>${adv.loud.name}</b>${josa(adv.loud.name, '은', '는')} 진동·음량이 커서 ${adv.grade}에서는 차음이 부족할 수 있어요. 확실한 방음을 위해 <b>더블(4면 2중)</b> 등급을 추천드려요!</p>
+        <p><b>${adv.loud.name}</b>${josa(adv.loud.name, '은', '는')} 진동·음량이 커서 ${adv.grade}에서는 차음이 부족할 수 있어요. 더 나은 차음을 위해 <b>더블(4면 2중)</b> 등급을 추천드려요!</p>
       </div>
     </div>
     ${adv.blocked ? `<p class="lg-narrow">공간이 좁아 ${adv.loud.name} 배치가 어려워요 — 외경 ${fmt(wide.w)} × ${fmt(wide.d)}으로 넓히면 들어갑니다.</p>` : ''}

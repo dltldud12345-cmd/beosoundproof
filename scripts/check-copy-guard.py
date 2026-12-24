@@ -9,6 +9,8 @@
     python3 scripts/check-copy-guard.py --ref origin/main  # origin/main 기준 리포트
     python3 scripts/check-copy-guard.py --strict           # 검출 1건 이상이면 exit 1 (게이트/CI용)
     python3 scripts/check-copy-guard.py --group all        # 확장 규칙(금지어 10종 등)까지
+    python3 scripts/check-copy-guard.py --group strict     # 2026-12-24 문구 감사 약속성·단정 표현까지
+    python3 scripts/check-copy-guard.py --group strict --path index.html --path offer-beta.html  # 지정 파일만
     python3 scripts/check-copy-guard.py --json             # JSON 출력
 
 검사 대상(기본):
@@ -214,6 +216,106 @@ EXTENDED_RULES: tuple[Rule, ...] = (
 )
 
 ALL_RULES: tuple[Rule, ...] = COPY_RULES + EXTENDED_RULES
+
+# 엄격 규칙 — 2026-12-24 문구 전수 감사(deliverables/2026-12-24-copy-audit/audit-report.md)에서
+# 9.5점 미만으로 판정된 약속성·단정 표현. --group strict 또는 --group all 에서만 켜진다.
+STRICT_RULES: tuple[Rule, ...] = (
+    Rule(
+        id="no-later-charge",
+        group="strict",
+        term="나중에 붙이지·청구하지 않습니다",
+        pattern=re.compile(r"나중에\s*(?:붙이지|청구하지)\s*않"),
+        hint="「견적서에 적힌 항목 외 비용이 더 필요한 경우, 진행 전에 먼저 안내하고 동의를 받은 뒤 진행합니다.」로",
+    ),
+    Rule(
+        id="no-extra-cost",
+        group="strict",
+        term="추가 비용 없음·추가 비용 없이 보수",
+        pattern=re.compile(r"추가\s*비용\s*없음|추가\s*비용\s*없이\s*보수"),
+        hint="「1년 하자 보수(이용약관 기준)」 — 범위·조건을 뺀 무상 표현",
+        allow=(re.compile(r"하자를\s*추가\s*비용\s*없이\s*보수"),),
+    ),
+    Rule(
+        id="absolute-block",
+        group="strict",
+        term="완전 차단",
+        pattern=re.compile(r"완전\s*차단"),
+        hint="「4면 2중 구성」 — 이용약관 제09조·FAQ(100% 차단 보장 없음)와 충돌",
+    ),
+    Rule(
+        id="absolute-soundproof",
+        group="strict",
+        term="확실한 방음",
+        pattern=re.compile(r"확실한\s*방음"),
+        hint="「더 나은 차음을 위해」 — 성능 약속으로 읽히는 표현",
+    ),
+    Rule(
+        id="almost-none",
+        group="strict",
+        term="거의 없음·거의 들리지 않",
+        pattern=re.compile(r"거의\s*없음|거의\s*들리지\s*않"),
+        hint="「들어오는 소리 줄임」·「소리를 줄이는 구조」 — 성능 단정",
+    ),
+    Rule(
+        id="not-possible",
+        group="strict",
+        term="불가합니다",
+        pattern=re.compile(r"불가\s*합니다"),
+        hint="「어렵습니다」 — 이용약관 제07조 표현과 통일",
+    ),
+    Rule(
+        id="hanhe-typo",
+        group="strict",
+        term="수도권 한해(오타)",
+        pattern=re.compile(r"수도권\s*한해"),
+        hint="「수도권에 한해 무료」",
+    ),
+    Rule(
+        id="one-day-finish",
+        group="strict",
+        term="하루에 끝냅니다",
+        pattern=re.compile(r"하루에\s*끝냅니다"),
+        hint="「오전 반입으로 시작해 검수까지 진행합니다(규격·현장에 따라 1~2일)」",
+    ),
+    Rule(
+        id="ladder-certain",
+        group="strict",
+        term="사다리차 단정(참고 없음)",
+        pattern=re.compile(r"사다리차\s*(?:는|가)?\s*(?:들지\s*않|없이\s*(?:바로\s*)?(?:옮깁|진행))"),
+        hint="자가진단 결과 — 끝에 「(참고)」를 붙이거나 기준을 밝혀 주세요",
+        allow=(re.compile(r"\(참고\)"),),
+    ),
+    Rule(
+        id="date-promise",
+        group="strict",
+        term="원하시는 날짜에 맞춰",
+        pattern=re.compile(r"원하시는\s*날짜에\s*맞춰"),
+        hint="「희망하시는 일정 알려 주시면 가능한 날짜 확인해서 안내드릴게요」",
+    ),
+    Rule(
+        id="instant-reserve",
+        group="strict",
+        term="바로 예약 확정",
+        pattern=re.compile(r"바로\s*예약\s*확정"),
+        hint="「계약금 입금 확인 후 예약이 확정됩니다」",
+    ),
+    Rule(
+        id="banned-vent",
+        group="strict",
+        term="환기",
+        pattern=re.compile(r"환기"),
+        hint="고객 노출 금지어 — 「공기 순환」·「공조」",
+    ),
+    Rule(
+        id="banned-free",
+        group="strict",
+        term="무상",
+        pattern=re.compile(r"무상"),
+        hint="고객 노출 금지어 — 「기본 포함」 등으로",
+    ),
+)
+
+ALL_RULES_WITH_STRICT: tuple[Rule, ...] = ALL_RULES + STRICT_RULES
 
 
 # ── 허용 설정 ────────────────────────────────────────────────────────────
@@ -470,15 +572,17 @@ def select_rules(group: str, only: list[str] | None) -> list[Rule]:
         rules = list(COPY_RULES)
     elif group == "extended":
         rules = list(EXTENDED_RULES)
+    elif group == "strict":
+        rules = list(STRICT_RULES)
     else:
-        rules = list(ALL_RULES)
+        rules = list(ALL_RULES_WITH_STRICT)
     if only:
         wanted = set(only)
-        known = {r.id for r in ALL_RULES}
+        known = {r.id for r in ALL_RULES_WITH_STRICT}
         unknown = wanted - known
         if unknown:
             raise SystemExit(f"알 수 없는 규칙 id: {', '.join(sorted(unknown))}")
-        rules = [r for r in ALL_RULES if r.id in wanted]
+        rules = [r for r in ALL_RULES_WITH_STRICT if r.id in wanted]
     return rules
 
 
@@ -493,8 +597,9 @@ def run(argv: list[str] | None = None) -> int:
     ap.add_argument("--ref", default=None, help="작업 트리 대신 git ref(예: origin/main) 기준으로 검사")
     ap.add_argument("--strict", action="store_true", help="검출 1건 이상이면 exit 1")
     ap.add_argument("--json", action="store_true", dest="as_json", help="JSON 으로 출력")
-    ap.add_argument("--group", choices=("copy", "extended", "all"), default="copy", help="규칙 그룹 (기본: copy)")
+    ap.add_argument("--group", choices=("copy", "extended", "strict", "all"), default="copy", help="규칙 그룹 (기본: copy · all 은 copy+extended+strict)")
     ap.add_argument("--rule", action="append", metavar="ID", help="특정 규칙만 검사 (반복 가능)")
+    ap.add_argument("--path", action="append", metavar="PATH", help="이 파일만 검사 (반복 가능 · include/exclude 보다 우선, 내부·관리자 파일 검증용)")
     ap.add_argument("--include", action="append", metavar="GLOB", help="검사 대상 글롭 (기본값 대체)")
     ap.add_argument("--exclude", action="append", metavar="GLOB", help="제외할 경로 글롭 (추가)")
     ap.add_argument("--allow-file", action="append", metavar="GLOB", help="통째로 제외할 파일 글롭")
@@ -535,7 +640,17 @@ def run(argv: list[str] | None = None) -> int:
     if not rules:
         raise SystemExit("검사할 규칙이 없습니다 (--rule / disable_rules 확인)")
 
-    files = discover_files(root, args.ref, cfg)
+    if args.path:
+        files = []
+        for p in args.path:
+            rel = os.path.relpath(os.path.abspath(p), root).replace(os.sep, "/") if os.path.isabs(p) else p.replace(os.sep, "/")
+            if not os.path.isfile(os.path.join(root, rel)):
+                raise SystemExit(f"파일이 없습니다: {p}")
+            if rel not in files:
+                files.append(rel)
+        files.sort()
+    else:
+        files = discover_files(root, args.ref, cfg)
 
     all_findings: list[dict] = []
     allowed_total = 0

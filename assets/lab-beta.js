@@ -213,11 +213,11 @@
         flagEl.textContent = '사다리차 불필요';
         flagEl.classList.add('is-calm');
         if (f.kind === 'elev' && t.kind === 'elev') {
-          verdictEl.textContent = '두 곳 모두 엘리베이터로 옮깁니다. 사다리차는 들지 않습니다.';
+          verdictEl.textContent = '두 곳 모두 엘리베이터로 옮깁니다. 사다리차는 들지 않습니다(참고).';
         } else if (f.kind === 'stairs' && t.kind === 'stairs') {
           verdictEl.textContent = '두 곳 모두 계단으로 옮깁니다. 계단 폭만 확인하면 됩니다.';
         } else if (f.kind === 'ground' && t.kind === 'ground') {
-          verdictEl.textContent = '두 곳 모두 1층입니다. 사다리차 없이 바로 옮깁니다.';
+          verdictEl.textContent = '두 곳 모두 1층입니다. 사다리차 없이 진행할 수 있습니다(참고).';
         } else {
           verdictEl.textContent = '해체지는 ' + f.tag + ', 설치지는 ' + t.tag + '로 옮깁니다.';
         }

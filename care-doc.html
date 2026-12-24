@@ -940,7 +940,7 @@
       + '<p class="sub">계약서와 같은 내용입니다. 이 사양으로 자재를 준비합니다.</p>'
       + '<table class="spec">' + specRows(i) + '</table>'
       + '<div class="note"><span class="t">알아두실 점</span>'
-      + '<p><b>' + payConfirm + ' 후 재단</b> — ' + (payK ? "계약금 " + payK + (payK === "결제" ? "가" : "이") : "계약금이") + ' 확인되면 바로 자재 재단이 시작됩니다. 재단이 시작된 뒤에는 <b>치수·사양 변경이 불가</b>합니다.</p>'
+      + '<p><b>' + payConfirm + ' 후 재단</b> — ' + (payK ? "계약금 " + payK + (payK === "결제" ? "가" : "이") : "계약금이") + ' 확인되면 바로 자재 재단이 시작됩니다. 재단이 시작된 뒤에는 <b>치수·사양 변경이 어렵습니다</b>.</p>'
       + '<p><b>취소·환불</b>은 재단 전까지 계약금 기준으로 안내드립니다. 주문제작이라 재단이 시작된 뒤 단순 변심 취소도 어렵습니다.</p>'
       + '<p><b>추가 비용</b>이 생기면 진행 전에 먼저 말씀드리고 승인받습니다.</p>'
       + '<p>' + esc(payNoteOf(i)) + '</p></div>'
@@ -956,7 +956,7 @@
       ["D-DAY · " + shortDay(i.contract), "계약 완료", payConfirm + " 후 확정 사양으로 자재 재단을 시작합니다.", "key"],
       ["D-7 · " + shortDay(addDays(i.install, -7)), "도면·3D 확인서", "확정 사양을 도면과 3D로 정리해 보내드립니다. 계약 때 말씀하신 내용과 같은지 한 번만 확인해 주세요.", ""],
       ["D-2 · " + shortDay(addDays(i.install, -2)), "반입 준비", "재단된 자재의 반입 경로와 주차를 확인합니다.", ""],
-      ["D-DAY · " + shortDay(i.install), "시공", "오전 반입, 오후 시공, 저녁 검수까지 하루에 끝냅니다.", "key"],
+      ["D-DAY · " + shortDay(i.install), "시공", "오전 반입으로 시작해 검수까지 진행합니다(규격·현장에 따라 1~2일).", "key"],
       ["D+1 · " + shortDay(addDays(i.install, 1)), "완료 안내", "완료 점검 결과와 관리·보증 안내서를 드립니다.", ""]
     ].map(function(x){
       return '<li class="' + x[3] + '"><span class="d">' + esc(x[0]) + '</span><b>' + x[1] + '</b><p>' + x[2] + '</p></li>';
@@ -988,7 +988,7 @@
       + '</section>'
       + '<section><div class="sh"><span class="n">05</span><h2>자주 묻는 질문</h2><span class="en">FAQ</span></div>'
       + '<table class="spec" style="margin-top:3px">'
-      + '<tr><th>소리 차단</th><td>일상 대화는 부스 안에서 거의 들리지 않습니다. 큰 소리와 저음은 설치 후 함께 확인합니다.</td></tr>'
+      + '<tr><th>소리 차단</th><td>일상 대화 소리를 줄이는 구조입니다. 큰 소리와 저음은 설치 후 함께 확인합니다.</td></tr>'
       + '<tr><th>이사·재설치</th><td>가능합니다. 해체·운반·재설치를 하고, 재사용 범위는 현장 상태로 판단합니다.</td></tr>'
       + '<tr><th>전원·인터넷</th><td>부스 안 콘센트 1구는 기본이고, 유선 랜선은 같은 구멍으로 함께 인입합니다. 장비는 고객님께서 준비해 주시면 됩니다.</td></tr>'
       + '</table></section>'
@@ -1082,7 +1082,7 @@
       + '<section><div class="sh"><span class="n">04</span><h2>시공 전 안내</h2><span class="en">Before we start</span></div>'
       + '<div class="notice-box"><div class="k">FINAL SPEC · IN PRODUCTION</div>'
       + '<h3>이 사양으로 재단이 시작되었습니다</h3>'
-      + '<p>' + payConfirmTx(i.pay) + '과 함께 <b>위 사양 그대로 자재 재단이 시작</b>되었습니다. <b>재단이 시작된 뒤에는 치수·사양 변경이 불가</b>합니다. 혹시 계약 때 말씀하신 내용과 다른 점이 보이면 바로 알려 주세요 — 확인하는 대로 처리 방향을 안내드리겠습니다.</p>'
+      + '<p>' + payConfirmTx(i.pay) + '과 함께 <b>위 사양 그대로 자재 재단이 시작</b>되었습니다. <b>재단이 시작된 뒤에는 치수·사양 변경이 어렵습니다</b>. 혹시 계약 때 말씀하신 내용과 다른 점이 보이면 바로 알려 주세요 — 확인하는 대로 처리 방향을 안내드리겠습니다.</p>'
       + '<div class="tel-line"><span class="t">DIRECT</span><span class="n">' + SUPPLIER_TEL + '</span><span class="s">' + KAKAO + '</span></div>'
       + '<p style="margin-top:6px;font-size:10.8px;color:#6E675E">시공 전 확인해 주실 것은 반입 경로(엘리베이터·주차)와 부스 자리 정리입니다.</p>'
       + '</div></section>'
@@ -1264,7 +1264,7 @@
       L.push("언제든지 연락 주세요!", "");
       L.push("완료 사진과 검수 결과,");
       L.push("관리 방법을 함께 보내드립니다.", "");
-      L.push("· 1년 사후 관리(추가 비용 없음)");
+      L.push("· 1년 하자 보수(이용약관 기준)");
       L.push("  " + dotDay(done) + (end ? " ~ " + dotDay(end) : ""));
       L.push("· 대상: 문 처짐, 틈새 벌어짐,");
       L.push("  실리콘 들뜸, 조명·콘센트 불량");

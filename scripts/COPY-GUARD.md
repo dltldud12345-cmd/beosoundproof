@@ -9,6 +9,8 @@ python3 scripts/check-copy-guard.py                    # 작업 트리 리포트
 python3 scripts/check-copy-guard.py --ref origin/main  # origin/main 커밋 기준 리포트
 python3 scripts/check-copy-guard.py --strict           # 검출 1건 이상이면 exit 1 (게이트/CI용)
 python3 scripts/check-copy-guard.py --group extended   # 금지어 10종·11년·개인번호까지
+python3 scripts/check-copy-guard.py --group strict     # 2026-12-24 문구 감사 약속성·단정 표현까지
+python3 scripts/check-copy-guard.py --group strict --path index.html --path offer-beta.html  # 지정 파일만
 python3 scripts/check-copy-guard.py --json             # 기계 판독용 JSON
 python3 scripts/check-copy-guard.py --rule slat        # 규칙 하나만 (반복 가능)
 ```
@@ -19,8 +21,9 @@ python3 scripts/check-copy-guard.py --rule slat        # 규칙 하나만 (반�
 | `--ref REF` | 작업 트리 대신 git ref(예: `origin/main`)의 파일 내용 기준 |
 | `--strict` | 검출 1건 이상이면 `exit 1` |
 | `--json` | JSON 출력 (`summary` + `findings`) |
-| `--group copy\|extended\|all` | 규칙 그룹 (기본 `copy`) |
+| `--group copy\|extended\|strict\|all` | 규칙 그룹 (기본 `copy` · `all` 은 copy+extended+strict) |
 | `--rule ID` | 특정 규칙만 검사 (반복 가능) |
+| `--path PATH` | 이 파일만 검사 (반복 가능 · include/exclude 보다 우선, 관리자·내부 파일 검증용) |
 | `--include GLOB` | 검사 대상 글롭 (기본값 대체) |
 | `--exclude GLOB` | 제외 경로 글롭 (추가) |
 | `--allow-file GLOB` | 통째로 제외할 파일 (의미를 남길 때) |
@@ -51,6 +54,24 @@ python3 scripts/check-copy-guard.py --rule slat        # 규칙 하나만 (반�
 
 그룹 `extended` (`--group extended|all`):
 `banned-thickness`(9T·45T·60T·95T·100T) · `banned-density`(밀도) · `banned-24k` · `banned-soundproof-material`(차음재) · `banned-multilayer`(다중겹) · `banned-reinforce`(보강) · `years-11`(11년) · `personal-phone`(010-5706-5906)
+
+그룹 `strict` (`--group strict|all`) — 2026-12-24 문구 전수 감사(`deliverables/2026-12-24-copy-audit/audit-report.md`)의 9.5점 미만 약속성·단정 표현 13종:
+
+| id | 검출 대상 | 안내 |
+| --- | --- | --- |
+| `no-later-charge` | `나중에 붙이지/청구하지 않습니다` | 「견적서에 적힌 항목 외 비용이 더 필요한 경우, 진행 전에 먼저 안내하고 동의를 받은 뒤 진행합니다.」 |
+| `no-extra-cost` | `추가 비용 없음`·`추가 비용 없이 보수` (단, `하자를 추가 비용 없이 보수`는 허용) | 「1년 하자 보수(이용약관 기준)」 |
+| `absolute-block` | `완전 차단` | 「4면 2중 구성」 |
+| `absolute-soundproof` | `확실한 방음` | 「더 나은 차음을 위해」 |
+| `almost-none` | `거의 없음`·`거의 들리지 않` | 「들어오는 소리 줄임」·「소리를 줄이는 구조」 |
+| `not-possible` | `불가합니다` | 「어렵습니다」 (이용약관 제07조 표현) |
+| `hanhe-typo` | `수도권 한해` | 「수도권에 한해 무료」 |
+| `one-day-finish` | `하루에 끝냅니다` | 「오전 반입으로 시작해 검수까지 진행합니다(규격·현장에 따라 1~2일)」 |
+| `ladder-certain` | `사다리차는 들지 않`·`사다리차 없이 (바로) 옮깁/진행` (`(참고)` 있으면 허용) | 자가진단 결과에 「(참고)」 또는 기준 병기 |
+| `date-promise` | `원하시는 날짜에 맞춰` | 「희망하시는 일정 알려 주시면 가능한 날짜 확인해서 안내드릴게요」 |
+| `instant-reserve` | `바로 예약 확정` | 「계약금 입금 확인 후 예약이 확정됩니다」 |
+| `banned-vent` | `환기` | 고객 노출 금지어 — 「공기 순환」·「공조」 |
+| `banned-free` | `무상` | 고객 노출 금지어 — 「기본 포함」 등으로 |
 
 ### 검출 방식 메모
 
@@ -86,7 +107,7 @@ python3 scripts/check-copy-guard.py --rule slat        # 규칙 하나만 (반�
 python3 scripts/test_check_copy_guard.py -v
 ```
 
-15개 테스트(태그 분리·엔티티·속성값·주석·숫자 경계·내장/CLI/설정 허용·`--strict` 종료 코드·JSON·`--ref`)가 외부 의존성 없이 돕니다.
+15개 테스트(태그 분리·엔티티·속성값·주석·숫자 경계·내장/CLI/설정 허용·`--strict` 종료 코드·JSON·`--ref`·`--group strict`·`--path`)가 외부 의존성 없이 돕니다.
 
 ## CI 예시 (선택)
 
