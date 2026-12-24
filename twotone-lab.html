@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>베오방음 시그니처 투톤 6종 비교실 — 디자인 검토용 가상 시안 | 베오방음</title>
+<meta name="description" content="베오방음 시그니처 투톤 확정 2단 구성 — 확정 기본안 무몰딩 상·하단 투톤 4종과 확정 프리미엄안 상단 아트보드·하단 세로결 우드 라인타공을 눌러 비교하는 디자인 검토용 가상 시안 페이지입니다. 실제 시공 사진이 아닙니다.">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#12100C">
+<link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon-96.png?v=3">
+<link rel="manifest" href="/manifest.json">
+<link rel="preload" as="image" href="assets/twotone-lab/twotone-01.webp" type="image/webp">
+<style>
+:root{
+  --paper:#F7F3EB; --cream:#EFE8DA; --card:#FFFDF9;
+  --line:#E2D9C8; --line-2:#ECE5D8;
+  --ink:#16130E; --ink-2:#2C2721; --body:#514A42; --muted:#6F665A;
+  --gold:#A9824E; --gold-2:#C9A46C; --gold-hi:#E7C892; --gold-dp:#7C5F34;
+  --dark:#12100C; --dark-2:#1B1712; --dark-3:#221D16;
+  --dark-line:rgba(231,200,146,.22);
+  --dark-text:#D6CDBE; --dark-muted:#A0968A;
+  --wrap:1160px; --gut:clamp(18px,4vw,36px);
+  --r:20px;
+  --ease:cubic-bezier(.22,.61,.36,1);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font-family:"Pretendard",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;
+  font-size:16px;line-height:1.78;-webkit-font-smoothing:antialiased;word-break:keep-all;overflow-wrap:break-word}
+img{display:block;max-width:100%}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit}
+h1,h2,h3,p,dl,dd,dt,ul,ol,figure{margin:0}
+ul,ol{padding:0;list-style:none}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.wrap{width:100%;max-width:var(--wrap);margin:0 auto;padding:0 var(--gut)}
+:focus-visible{outline:2px solid var(--gold-2);outline-offset:3px;border-radius:4px}
+
+/* ── top bar ─────────────────────────────── */
+.top{position:sticky;top:0;z-index:60;background:rgba(18,16,12,.86);-webkit-backdrop-filter:saturate(140%) blur(14px);backdrop-filter:saturate(140%) blur(14px);border-bottom:1px solid rgba(231,200,146,.16);color:#F2EDE3}
+.top-in{max-width:var(--wrap);margin:0 auto;padding:0 var(--gut);height:60px;display:flex;align-items:center;gap:14px}
+.brand{display:inline-flex;align-items:baseline;gap:8px;font-weight:800;letter-spacing:.14em;font-size:14px;white-space:nowrap;flex:none}
+.brand-mark{font-family:Georgia,"Times New Roman",serif;font-weight:700;letter-spacing:.08em;color:var(--gold-hi)}
+.brand-word{font-weight:600;letter-spacing:.22em;font-size:11.5px;color:#EDE6D9}
+.brand-lab{font-size:9.5px;font-weight:800;letter-spacing:.2em;padding:3px 7px;border-radius:999px;border:1px solid rgba(231,200,146,.4);color:var(--gold-hi);line-height:1.2}
+.top-note{margin-left:auto;font-size:11.5px;font-weight:600;letter-spacing:.02em;color:var(--gold-hi);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top-cta{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(231,200,146,.42);font-size:12.5px;font-weight:700;color:#F6F1E7;transition:background .2s var(--ease),border-color .2s var(--ease)}
+.top-cta:hover{background:rgba(231,200,146,.14);border-color:rgba(231,200,146,.7)}
+@media (max-width:640px){.top-note{display:none}.top-cta{margin-left:auto}.brand-word{display:none}}
+
+/* ── hero ────────────────────────────────── */
+.hero{position:relative;overflow:hidden;background:var(--dark);color:#F4EFE5;padding:clamp(50px,7.5vw,92px) 0 clamp(44px,5.5vw,66px)}
+.hero::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(70% 90% at 88% 0%,rgba(169,130,78,.28),rgba(169,130,78,0) 62%),radial-gradient(55% 80% at 0% 100%,rgba(231,200,146,.10),rgba(231,200,146,0) 62%)}
+.hero::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+  background-image:linear-gradient(90deg,rgba(231,200,146,.07) 1px,transparent 1px);background-size:calc(100% / 6) 100%}
+.hero-in{position:relative;z-index:1;max-width:var(--wrap);margin:0 auto;padding:0 var(--gut)}
+.eyebrow{display:inline-flex;align-items:center;gap:12px;font-size:10.5px;font-weight:800;letter-spacing:.26em;text-transform:uppercase;color:var(--gold-hi);line-height:1.4}
+.eyebrow::before{content:"";width:28px;height:1px;background:linear-gradient(90deg,var(--gold-hi),rgba(231,200,146,0));flex:none}
+.hero h1{margin-top:20px;font-size:clamp(34px,5.4vw,66px);line-height:1.12;letter-spacing:-.05em;font-weight:800;color:#FFFCF5;word-break:keep-all}
+.hero h1 em{font-style:normal;color:var(--gold-hi)}
+.hero-lead{margin-top:20px;max-width:39em;font-size:clamp(14.5px,1.25vw,16.5px);line-height:1.85;color:#C9C0B1}
+.hero-lead b{color:#F6F1E7;font-weight:700}
+.hero-badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
+.pill{display:inline-flex;align-items:center;gap:8px;min-height:34px;padding:6px 14px;border-radius:999px;font-size:12.5px;font-weight:700;letter-spacing:-.01em;line-height:1.4;border:1px solid rgba(231,200,146,.3);background:rgba(231,200,146,.07);color:#E9DFCB}
+.pill--warn{border-color:var(--gold-2);background:rgba(231,200,146,.16);color:var(--gold-hi)}
+.pill--warn::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--gold-hi);flex:none}
+.hero-tiers{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:clamp(24px,3vw,34px);max-width:860px}
+.tier{position:relative;padding:16px 18px 17px;border-radius:14px;border:1px solid rgba(231,200,146,.24);background:rgba(255,255,255,.04)}
+.tier--pro{border-color:rgba(231,200,146,.55);background:linear-gradient(180deg,rgba(231,200,146,.14),rgba(231,200,146,.05))}
+.tier-k{display:inline-flex;align-items:center;gap:7px;font-size:10px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:var(--gold-hi);line-height:1.4}
+.tier-k::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--gold-hi)}
+.tier b{display:block;margin-top:7px;font-size:clamp(15px,1.4vw,18px);font-weight:800;letter-spacing:-.03em;line-height:1.35;color:#FFFCF5}
+.tier span{display:block;margin-top:5px;font-size:12px;line-height:1.6;color:#BDB3A4}
+@media (max-width:680px){.hero-tiers{grid-template-columns:1fr}}
+
+/* ── shared section headers ──────────────── */
+.sec{padding:clamp(54px,7vw,92px) 0}
+.sec-head{max-width:760px;margin-bottom:clamp(22px,3vw,34px)}
+.kicker{display:inline-flex;align-items:center;gap:10px;font-size:10.5px;font-weight:800;letter-spacing:.26em;text-transform:uppercase;color:var(--gold-dp);line-height:1.4}
+.kicker span{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:22px;padding:0 6px;border-radius:999px;background:var(--ink);color:var(--gold-hi);font-size:10px;letter-spacing:.08em;font-variant-numeric:tabular-nums}
+.kicker::after{content:"";width:36px;height:1px;background:var(--gold-2);opacity:.7}
+.kicker--gold{color:var(--gold-hi)}
+.kicker--gold span{background:rgba(231,200,146,.16);color:var(--gold-hi);border:1px solid rgba(231,200,146,.32)}
+.kicker--gold::after{background:rgba(231,200,146,.5)}
+.sec-head h2{margin-top:16px;font-size:clamp(25px,3.3vw,40px);line-height:1.2;letter-spacing:-.045em;font-weight:800;color:var(--ink);word-break:keep-all}
+.sec-head h2 em{font-style:normal;color:var(--gold-dp)}
+.sec-lead{margin-top:14px;max-width:48em;font-size:clamp(14px,1.15vw,15.5px);line-height:1.82;color:var(--body)}
+
+/* ── viewer ──────────────────────────────── */
+.lab{background:var(--paper)}
+.lab-grid{display:grid;grid-template-columns:minmax(0,1.72fr) minmax(300px,.88fr);gap:clamp(18px,2.2vw,30px);align-items:start}
+.stage{min-width:0;border-radius:var(--r);background:var(--dark);border:1px solid #2B2419;box-shadow:0 36px 70px -44px rgba(22,19,14,.7);overflow:hidden}
+.stage:focus-visible{outline:2px solid var(--gold-2);outline-offset:3px}
+.stage-frame{position:relative;aspect-ratio:3/2;background:radial-gradient(120% 120% at 50% 40%,#221C14 0%,#0E0C08 78%);overflow:hidden}
+.stage-img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .22s var(--ease),filter .45s var(--ease);pointer-events:none;-webkit-user-select:none;user-select:none}
+.stage-img.is-active{opacity:1}
+.stage-frame::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;transition:opacity .45s var(--ease);mix-blend-mode:soft-light;background:radial-gradient(110% 78% at 50% 0%,rgba(255,168,74,.42),rgba(255,168,74,0) 62%),linear-gradient(180deg,rgba(255,170,80,.14),rgba(24,10,0,.18))}
+.stage-frame.is-mood::before{opacity:1}
+.stage-frame.is-mood .stage-img{filter:sepia(.30) saturate(1.14) brightness(.85) contrast(1.04) hue-rotate(-6deg)}
+.stage-frame.is-mood .stage-img.is-active{transition:opacity .22s var(--ease),filter .45s var(--ease)}
+.stage-frame::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(14,12,8,.42) 0%,rgba(14,12,8,0) 20%,rgba(14,12,8,0) 60%,rgba(14,12,8,.84) 100%)}
+.stage-top{position:absolute;left:16px;top:16px;right:16px;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:10px;pointer-events:none}
+.stage-no{display:inline-flex;align-items:baseline;gap:4px;padding:7px 12px;border-radius:999px;background:rgba(14,12,8,.66);border:1px solid rgba(231,200,146,.34);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font-size:11.5px;font-weight:700;letter-spacing:.08em;color:#D8CEBC;font-variant-numeric:tabular-nums}
+.stage-no b{font-family:Georgia,"Times New Roman",serif;font-size:15px;letter-spacing:.02em;color:var(--gold-hi)}
+.stage-tag{padding:6px 12px;border-radius:999px;font-size:11.5px;font-weight:800;letter-spacing:-.01em;background:rgba(244,239,229,.94);color:var(--ink)}
+.stage-tag.is-pro{background:linear-gradient(180deg,#E7C892,#C9A46C);color:#1D160D}
+.stage-watermark{position:absolute;right:16px;bottom:74px;z-index:3;padding:5px 10px;border-radius:6px;background:rgba(14,12,8,.58);border:1px solid rgba(255,255,255,.16);font-size:10.5px;font-weight:700;letter-spacing:.06em;color:#E4DACA;pointer-events:none}
+.stage-cap{position:absolute;left:18px;right:18px;bottom:16px;z-index:3;display:flex;flex-direction:column;gap:3px;pointer-events:none;text-shadow:0 1px 10px rgba(0,0,0,.55)}
+.stage-cap b{font-size:clamp(17px,1.7vw,22px);font-weight:800;letter-spacing:-.03em;color:#FFFCF5;line-height:1.3}
+.stage-cap span{font-size:clamp(12px,1vw,13.5px);line-height:1.55;color:#D5CBBA}
+.nav{position:absolute;top:50%;z-index:4;width:46px;height:46px;margin-top:-23px;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:rgba(14,12,8,.5);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#FBF6EC;font-size:0;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .18s var(--ease),border-color .18s var(--ease),transform .18s var(--ease)}
+.nav::before{content:"";width:11px;height:11px;border-left:1.8px solid currentColor;border-bottom:1.8px solid currentColor}
+.nav--prev{left:14px}.nav--prev::before{transform:rotate(45deg);margin-left:4px}
+.nav--next{right:14px}.nav--next::before{transform:rotate(-135deg);margin-right:4px}
+.nav:hover{background:rgba(14,12,8,.78);border-color:rgba(231,200,146,.6)}
+.nav:active{transform:scale(.94)}
+.stage-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;background:#16130E;border-top:1px solid rgba(231,200,146,.14)}
+/* 조명 모드 토글 — 실제 스위치 2구 분리 사양 (화면 색감 시뮬레이션) */
+.light-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 16px;background:#16130E;border-top:1px solid rgba(231,200,146,.14)}
+.light-k{font-size:10px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--gold-hi);line-height:1.4;flex:none}
+.light-seg{display:inline-flex;padding:3px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(231,200,146,.22)}
+.light-btn{display:inline-flex;align-items:baseline;gap:6px;min-height:40px;padding:0 14px;border:0;border-radius:999px;background:transparent;color:#CFC6B6;font-size:12.5px;font-weight:800;letter-spacing:-.01em;cursor:pointer;line-height:1.2;white-space:nowrap;transition:background .18s var(--ease),color .18s var(--ease)}
+.light-btn em{font-style:normal;font-size:10.5px;font-weight:600;letter-spacing:0;opacity:.82}
+.light-btn:hover{color:#fff}
+.light-btn[aria-pressed="true"]{background:var(--gold-hi);color:#1D160D}
+.light-btn[aria-pressed="true"] em{opacity:.78}
+.light-note{margin-left:auto;font-size:11px;line-height:1.5;color:#A79D8D}
+.light-note b{color:#E0D6C4;font-weight:700}
+.stage-hint{font-size:11px;letter-spacing:.01em;color:#A79D8D;line-height:1.5}
+.stage-hint b{color:var(--gold-hi);font-weight:700}
+.dots{display:flex;gap:6px;flex:none}
+.dot{width:24px;height:24px;padding:0;border:0;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;border-radius:999px}
+.dot::before{content:"";width:7px;height:7px;border-radius:999px;background:#5A5142;transition:width .2s var(--ease),background .2s var(--ease)}
+.dot:hover::before{background:#B8AA92}
+.dot.is-active::before{width:20px;background:var(--gold-hi)}
+
+/* detail card */
+.detail{position:relative;border-radius:var(--r);background:var(--card);border:1px solid var(--line);padding:clamp(20px,2.2vw,28px);box-shadow:0 26px 50px -42px rgba(22,19,14,.5)}
+.d-head{display:flex;align-items:flex-start;gap:14px}
+.d-no{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:54px;height:54px;padding:0 8px;border-radius:14px;background:var(--ink);color:var(--gold-hi);font-family:Georgia,"Times New Roman",serif;font-size:24px;font-weight:700;letter-spacing:.02em;line-height:1;font-variant-numeric:tabular-nums}
+.d-no.is-pro{background:linear-gradient(180deg,#C9A46C,#A9824E);color:#1D160D}
+.d-tag{font-size:10.5px;font-weight:800;letter-spacing:.14em;color:var(--gold-dp);text-transform:uppercase;line-height:1.4}
+.d-name{margin-top:4px;font-size:clamp(21px,2.1vw,27px);font-weight:800;letter-spacing:-.04em;line-height:1.22;color:var(--ink)}
+.d-line{margin-top:14px;font-size:clamp(14px,1.1vw,15px);line-height:1.72;color:var(--body);min-height:2.4em}
+.swatch-row{display:flex;align-items:center;gap:8px;margin-top:16px;padding:11px 13px;border-radius:12px;background:var(--cream);border:1px solid var(--line-2)}
+.sw{width:22px;height:22px;border-radius:50%;background:var(--c,#ddd);border:1px solid rgba(22,19,14,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.35);flex:none}
+.swatch-row span{margin-left:4px;font-size:12.5px;font-weight:600;color:var(--ink-2);line-height:1.5}
+.spec-list{margin-top:18px;border-top:1px solid var(--line)}
+.spec-list>div{display:grid;grid-template-columns:72px minmax(0,1fr);gap:10px;padding:12px 0;border-bottom:1px solid var(--line-2)}
+.spec-list dt{font-size:11px;font-weight:800;letter-spacing:.1em;color:var(--muted);line-height:1.7}
+.spec-list dd{font-size:13.5px;font-weight:600;line-height:1.65;color:var(--ink-2)}
+
+/* 상단 색상 선택기 (확정 프리미엄안 06 전용 · 실제 시안 4종) */
+.tint-pick{margin-top:16px;padding:14px;border-radius:14px;background:linear-gradient(180deg,#FBF6EC,#F3EBDC);border:1px solid var(--line)}
+.tint-k{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;font-size:11.5px;font-weight:800;letter-spacing:.04em;color:var(--ink);line-height:1.5}
+.tint-k em{font-style:normal;font-size:10px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--gold-dp)}
+.tint-opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.tint-opt{display:flex;flex-direction:column;min-width:0;padding:0;border-radius:12px;border:1px solid var(--line);background:var(--card);overflow:hidden;text-align:left;cursor:pointer;transition:border-color .15s var(--ease),box-shadow .15s var(--ease),transform .12s var(--ease)}
+.tint-thumb{display:block;aspect-ratio:4/3;background:#1B1712;overflow:hidden}
+.tint-thumb img{width:100%;height:100%;object-fit:cover;transition:transform .4s var(--ease)}
+.tint-opt:hover{border-color:var(--gold-2)}
+.tint-opt:hover .tint-thumb img{transform:scale(1.05)}
+.tint-opt:active{transform:scale(.97)}
+.tint-txt{display:flex;align-items:center;gap:6px;padding:8px 9px;font-size:11.5px;font-weight:700;letter-spacing:-.02em;color:var(--ink-2);line-height:1.3}
+.tint-txt i{width:12px;height:12px;border-radius:50%;background:var(--c);border:1px solid rgba(22,19,14,.22);flex:none}
+.tint-opt.is-active{border-color:#A9824E;box-shadow:0 0 0 2px #A9824E}
+.tint-opt.is-active .tint-txt{background:var(--ink);color:#F8F3E9}
+.tint-opt.is-active .tint-txt i{border-color:rgba(255,255,255,.55)}
+.tint-note{margin-top:9px;font-size:11px;line-height:1.6;color:var(--muted)}
+.d-jump{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;margin-top:16px;padding:0 16px;border-radius:12px;background:var(--ink);color:#F8F3E9;font-size:13.5px;font-weight:700;letter-spacing:-.01em;transition:background .2s var(--ease),transform .15s var(--ease)}
+.d-jump:hover{background:#000}
+.d-jump:active{transform:scale(.985)}
+.d-jump span{color:var(--gold-hi)}
+
+/* chips — two tiers */
+.tier-block{margin-top:clamp(20px,2.4vw,28px)}
+.tier-block + .tier-block{margin-top:clamp(16px,2vw,22px)}
+.tier-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:10px}
+.tier-badge{display:inline-flex;align-items:center;gap:6px;min-height:26px;padding:0 11px;border-radius:999px;background:var(--ink);color:var(--gold-hi);font-size:10.5px;font-weight:800;letter-spacing:.1em;line-height:1}
+.tier-badge--pro{background:linear-gradient(180deg,#E7C892,#C9A46C);color:#1D160D}
+.tier-badge--ref{background:transparent;border:1px solid var(--line);color:var(--muted)}
+.tier-head b{font-size:14.5px;font-weight:800;letter-spacing:-.02em;color:var(--ink);line-height:1.4}
+.tier-head .tier-meta{font-size:12px;color:var(--muted);line-height:1.5}
+.chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.chips--pro{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr) minmax(0,.85fr)}
+.chip{display:flex;flex-direction:column;min-width:0;padding:0;border-radius:16px;border:1px solid var(--line);background:var(--card);text-align:left;cursor:pointer;overflow:hidden;transition:border-color .18s var(--ease),box-shadow .18s var(--ease),transform .15s var(--ease)}
+.chip:hover{border-color:var(--gold-2);transform:translateY(-2px);box-shadow:0 16px 30px -22px rgba(22,19,14,.5)}
+.chip:active{transform:scale(.985)}
+.chip[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink),0 18px 34px -22px rgba(22,19,14,.55)}
+.chip--pro[aria-pressed="true"]{border-color:#A9824E;box-shadow:0 0 0 2px #A9824E,0 18px 34px -22px rgba(22,19,14,.55)}
+.chip--ref{border-style:dashed;background:rgba(255,253,249,.55)}
+.chip-thumb{display:block;aspect-ratio:16/10;background:#1B1712;overflow:hidden}
+.chip--pro .chip-thumb,.chip--ref .chip-thumb{aspect-ratio:16/9}
+.chip-thumb img{width:100%;height:100%;object-fit:cover}
+.chip-body{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:8px;padding:10px 11px 11px}
+.chip-no{font-family:Georgia,"Times New Roman",serif;font-size:17px;font-weight:700;color:var(--gold-dp);line-height:1;font-variant-numeric:tabular-nums}
+.chip-name{font-size:12.5px;font-weight:800;letter-spacing:-.02em;line-height:1.35;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip-tag{grid-column:2;margin-top:3px;font-size:10.5px;font-weight:700;letter-spacing:.02em;color:var(--muted);line-height:1.4}
+.chip[data-kind="pro"] .chip-tag,.chip[data-kind="ref"] .chip-tag{color:var(--gold-dp)}
+.chip[aria-pressed="true"] .chip-no{color:#1D160D;background:var(--gold-hi);padding:2px 5px;border-radius:5px}
+.chip-compare{display:flex;flex-direction:column;justify-content:center;gap:6px;padding:16px;border-radius:16px;border:1px dashed var(--line);background:transparent;text-align:left;cursor:pointer;min-height:100%;transition:border-color .18s var(--ease),background .18s var(--ease)}
+.chip-compare:hover{border-color:var(--gold-2);background:rgba(255,253,249,.6)}
+.chip-compare b{font-size:13.5px;font-weight:800;letter-spacing:-.02em;color:var(--ink);line-height:1.4}
+.chip-compare span{font-size:11.5px;line-height:1.6;color:var(--muted)}
+.chip-compare em{font-style:normal;font-size:11.5px;font-weight:800;color:var(--gold-dp);letter-spacing:-.01em}
+@media (max-width:1020px){
+  .lab-grid{grid-template-columns:minmax(0,1fr)}
+  .chips{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .chips--pro{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (max-width:720px){
+  .chips{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .chips--pro{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .chip-compare{grid-column:1/-1;min-height:0}
+}
+@media (max-width:620px){
+  .stage-frame{aspect-ratio:4/3}
+  .stage-watermark{bottom:70px;right:12px}
+  .nav{width:42px;height:42px;margin-top:-21px}
+  .nav--prev{left:8px}.nav--next{right:8px}
+  .stage-hint{font-size:10.5px}
+  .light-bar{padding:11px 12px}
+  .light-seg{width:100%}
+  .light-btn{flex:1;justify-content:center;padding:0 8px;font-size:11.5px;flex-wrap:wrap;gap:2px 5px;min-height:44px}
+  .light-btn em{font-size:10px;width:100%;text-align:center}
+  .light-note{margin-left:0}
+  .detail{padding:18px}
+  .spec-list>div{grid-template-columns:64px minmax(0,1fr);gap:8px}
+}
+
+/* ── lineup ──────────────────────────────── */
+.lineup{background:var(--paper);padding-top:clamp(26px,3.4vw,52px)}
+.lineup-sub{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:clamp(18px,2.2vw,26px) 0 12px}
+.lineup-sub:first-of-type{margin-top:0}
+.lineup-sub b{font-size:15px;font-weight:800;letter-spacing:-.02em;color:var(--ink)}
+.lineup-sub span{font-size:12px;color:var(--muted)}
+.lineup-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,1.4vw,16px)}
+.lcard{display:flex;flex-direction:column;padding:0;border-radius:var(--r);border:1px solid var(--line);background:var(--card);overflow:hidden;text-align:left;cursor:pointer;transition:border-color .18s var(--ease),transform .18s var(--ease),box-shadow .18s var(--ease)}
+.lcard:hover{border-color:var(--gold-2);transform:translateY(-3px);box-shadow:0 24px 44px -30px rgba(22,19,14,.5)}
+.lcard:active{transform:scale(.99)}
+.lcard-media{position:relative;aspect-ratio:16/10;overflow:hidden;background:#1B1712;display:block}
+.lcard-media img{width:100%;height:100%;object-fit:cover;transition:transform .6s var(--ease)}
+.lcard:hover .lcard-media img{transform:scale(1.035)}
+.lcard-no{position:absolute;left:12px;top:12px;display:inline-flex;align-items:center;justify-content:center;min-width:36px;height:30px;padding:0 8px;border-radius:8px;background:rgba(14,12,8,.8);color:var(--gold-hi);font-family:Georgia,"Times New Roman",serif;font-size:15px;font-weight:700;letter-spacing:.02em;line-height:1}
+.lcard.is-pro .lcard-no{background:linear-gradient(180deg,#E7C892,#C9A46C);color:#1D160D}
+.lcard-tag{position:absolute;right:12px;top:12px;padding:5px 10px;border-radius:999px;font-size:10.5px;font-weight:800;background:rgba(255,253,249,.93);color:var(--ink)}
+.lcard.is-pro .lcard-tag{background:rgba(14,12,8,.72);color:var(--gold-hi);border:1px solid rgba(231,200,146,.4)}
+.lcard-body{padding:15px 16px 16px;display:flex;flex-direction:column;gap:6px;flex:1}
+.lcard-name{font-size:15.5px;font-weight:800;letter-spacing:-.03em;color:var(--ink);line-height:1.3}
+.lcard-line{font-size:12.5px;line-height:1.65;color:var(--body);flex:1}
+.lcard-foot{display:flex;align-items:center;gap:6px;margin-top:4px;padding-top:11px;border-top:1px solid var(--line-2);font-size:11px;font-weight:700;color:var(--muted);flex-wrap:wrap}
+.lcard-foot .sw{width:14px;height:14px}
+.lcard-foot .arrow{margin-left:auto;color:var(--gold-dp);transition:transform .18s var(--ease)}
+.lcard:hover .lcard-foot .arrow{transform:translateX(3px)}
+
+.pro-row{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:clamp(10px,1.4vw,16px);margin-top:12px}
+.lcard--feat{flex-direction:row;align-items:stretch;border-color:rgba(169,130,78,.55);background:linear-gradient(180deg,#FFFDF9,#FBF5E9)}
+.lcard--feat .lcard-media{width:52%;flex:none;aspect-ratio:auto;min-height:230px}
+.lcard--feat .lcard-body{padding:19px 20px}
+.lcard--feat .lcard-name{font-size:clamp(18px,1.8vw,22px)}
+.lcard--feat .lcard-line{font-size:13px}
+.lcard--feat .lcard-foot{font-size:11.5px}
+.lcard--ref{border-style:dashed;background:rgba(255,253,249,.5)}
+.lcard--ref .lcard-name{font-size:14.5px;color:var(--ink-2)}
+.lcard--ref .lcard-tag{background:rgba(14,12,8,.66);color:#E7DFD0;border:1px solid rgba(231,200,146,.3)}
+.lcard--ref .lcard-no{background:rgba(14,12,8,.66);color:#E7DFD0}
+@media (max-width:900px){
+  .lineup-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pro-row{grid-template-columns:1fr}
+}
+@media (max-width:560px){
+  .lineup-grid{gap:10px}
+  .lcard-body{padding:12px 12px 13px}
+  .lcard-name{font-size:13.5px}
+  .lcard-line{font-size:11.5px}
+  .lcard-tag{display:none}
+  .lcard-foot{font-size:10.5px;gap:5px}
+  .lcard--feat{flex-direction:column}
+  .lcard--feat .lcard-media{width:100%;aspect-ratio:4/3;min-height:0}
+  .lcard--feat .lcard-body{padding:15px 15px 16px}
+  .lcard--feat .lcard-name{font-size:17px}
+  .lcard--feat .lcard-line{font-size:12px}
+}
+
+/* ── spec / common ───────────────────────── */
+.spec{background:var(--cream);border-top:1px solid var(--line)}
+.spec-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,1.4vw,18px)}
+.spec-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:clamp(18px,2vw,24px)}
+.spec-card--pro{border-color:rgba(169,130,78,.5);background:linear-gradient(180deg,#FFFDF9,#FBF5E9)}
+.spec-k{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:var(--gold-dp);line-height:1.4}
+.spec-card h3{margin-top:10px;font-size:clamp(16px,1.5vw,19px);font-weight:800;letter-spacing:-.03em;line-height:1.35;color:var(--ink)}
+.spec-card p{margin-top:9px;font-size:13px;line-height:1.72;color:var(--body)}
+.spec-note{margin-top:18px;padding-left:16px;border-left:2px solid var(--gold-2);font-size:12.5px;line-height:1.75;color:var(--muted);max-width:66em}
+@media (max-width:900px){.spec-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:480px){.spec-grid{grid-template-columns:1fr}}
+
+/* ── reference compare (collapsible) ─────── */
+.ref{background:var(--dark);color:#F4EFE5;border-top:1px solid rgba(231,200,146,.18)}
+.ref>summary{list-style:none;cursor:pointer;padding:clamp(24px,3vw,34px) 0;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;max-width:var(--wrap);margin:0 auto;padding-left:var(--gut);padding-right:var(--gut);position:relative}
+.ref>summary::-webkit-details-marker{display:none}
+.ref>summary:hover .ref-b{color:var(--gold-hi)}
+.ref-b{font-size:clamp(16px,1.7vw,20px);font-weight:800;letter-spacing:-.03em;color:#FBF6EC;line-height:1.35;transition:color .18s var(--ease)}
+.ref-sub{font-size:12px;line-height:1.5;color:#A69C8C}
+.ref-chev{margin-left:auto;width:36px;height:36px;border-radius:50%;border:1px solid rgba(231,200,146,.36);display:inline-flex;align-items:center;justify-content:center;flex:none}
+.ref-chev::before{content:"";width:9px;height:9px;border-right:1.8px solid var(--gold-hi);border-bottom:1.8px solid var(--gold-hi);transform:translateY(-2px) rotate(45deg);transition:transform .2s var(--ease)}
+.ref[open] .ref-chev::before{transform:translateY(2px) rotate(-135deg)}
+.ref-body{max-width:var(--wrap);margin:0 auto;padding:0 var(--gut) clamp(34px,4.5vw,56px)}
+.ref-lead{font-size:13px;line-height:1.75;color:#B9AF9F;max-width:52em;margin-bottom:18px}
+.cmp-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.seg{display:inline-flex;padding:4px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(231,200,146,.2)}
+.seg-btn{min-height:42px;padding:0 18px;border:0;border-radius:999px;background:transparent;color:#C8BFB0;font-size:13px;font-weight:700;letter-spacing:-.01em;cursor:pointer;transition:background .18s var(--ease),color .18s var(--ease)}
+.seg-btn:hover{color:#fff}
+.seg-btn[aria-pressed="true"]{background:var(--gold-hi);color:#1D160D}
+.cmp-tip{font-size:12px;color:#A69C8C;letter-spacing:.01em}
+.cmp-stage{position:relative;border-radius:var(--r);overflow:hidden;border:1px solid rgba(231,200,146,.24);background:#0C0A07;aspect-ratio:4/3;max-height:74vh;width:100%;touch-action:pan-y;-webkit-user-select:none;user-select:none;cursor:ew-resize;margin:0 auto}
+.cmp-stage .cmp-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.cmp-top{position:absolute;inset:0;clip-path:inset(0 0 0 var(--pos,50%));will-change:clip-path}
+.cmp-line{position:absolute;top:0;bottom:0;left:var(--pos,50%);width:2px;margin-left:-1px;background:linear-gradient(180deg,rgba(231,200,146,.95),rgba(231,200,146,.65));box-shadow:0 0 0 1px rgba(18,16,12,.35);z-index:3;pointer-events:none}
+.cmp-knob{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);display:inline-flex;align-items:center;justify-content:center;width:54px;height:54px;border-radius:50%;background:var(--gold-hi);color:#1D160D;font-size:12px;font-weight:800;letter-spacing:-.05em;box-shadow:0 10px 26px rgba(0,0,0,.55)}
+.cmp-label{position:absolute;top:14px;z-index:4;padding:7px 13px;border-radius:999px;font-size:12px;font-weight:800;letter-spacing:-.01em;line-height:1.3;pointer-events:none}
+.cmp-label--l{left:14px;background:rgba(14,12,8,.78);border:1px solid rgba(255,255,255,.22);color:#F6F1E7}
+.cmp-label--r{right:14px;background:linear-gradient(180deg,#E7C892,#C9A46C);color:#1D160D}
+.cmp-range{display:block;width:100%;margin:16px 0 0;accent-color:#C9A46C;height:28px;cursor:pointer}
+.cmp-side{display:grid;grid-template-columns:1fr 1fr;gap:clamp(12px,1.6vw,20px)}
+.cmp-card{background:#1B1712;border:1px solid rgba(231,200,146,.22);border-radius:var(--r);overflow:hidden}
+.cmp-card img{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover}
+.cmp-card figcaption{padding:14px 16px 16px;display:flex;flex-direction:column;gap:5px}
+.cmp-card figcaption b{font-size:14.5px;font-weight:800;letter-spacing:-.02em;color:#FBF6EC}
+.cmp-card figcaption span{font-size:12.5px;line-height:1.65;color:#B9AF9F}
+.cmp-notes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,1.4vw,18px);margin-top:clamp(18px,2.4vw,26px)}
+.cmp-notes li{padding:16px 16px 17px;border-radius:14px;background:rgba(255,255,255,.045);border:1px solid rgba(231,200,146,.16)}
+.n-k{display:block;font-size:10px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:var(--gold-hi);line-height:1.4}
+.cmp-notes b{display:block;margin-top:8px;font-size:15px;font-weight:800;letter-spacing:-.02em;color:#FBF6EC;line-height:1.35}
+.cmp-notes p{margin-top:6px;font-size:12.5px;line-height:1.68;color:#B9AF9F}
+@media (max-width:860px){.cmp-notes{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){
+  .cmp-side{grid-template-columns:1fr}
+  .cmp-notes{grid-template-columns:1fr}
+  .seg{width:100%}.seg-btn{flex:1;padding:0 10px}
+  .cmp-knob{width:46px;height:46px;font-size:10.5px}
+}
+
+/* ── footer ──────────────────────────────── */
+.foot{background:var(--dark);color:#B9AF9F;padding:clamp(30px,4vw,44px) 0;border-top:1px solid rgba(231,200,146,.14)}
+.foot-in{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:18px}
+.foot-brand{font-family:Georgia,"Times New Roman",serif;font-size:12.5px;font-weight:700;letter-spacing:.16em;color:var(--gold-hi)}
+.foot-note{margin-top:10px;max-width:52em;font-size:12px;line-height:1.75;color:#A69C8C}
+.foot-note b{color:#DDD3C2;font-weight:700}
+.foot-links{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.foot-links a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid rgba(231,200,146,.3);font-size:12.5px;font-weight:700;color:#F2EDE3;transition:background .2s var(--ease),border-color .2s var(--ease)}
+.foot-links a:hover{background:rgba(231,200,146,.12);border-color:rgba(231,200,146,.62)}
+.foot-links a span{color:var(--gold-hi)}
+
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .stage-img,.chip,.lcard,.lcard-media img,.nav,.seg-btn,.dot::before,.tint-thumb img{transition:none}
+  .chip:hover,.lcard:hover,.nav:active,.chip:active,.d-jump:active,.tint-opt:active{transform:none}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="index.html" aria-label="베오방음 홈으로 이동">
+      <span class="brand-mark">BEO</span><span class="brand-word">SOUNDPROOF</span><span class="brand-lab">LAB</span>
+    </a>
+    <span class="top-note">가상 시안 · 디자인 검토용</span>
+    <a class="top-cta" href="quote.html">견적 문의 <span aria-hidden="true">→</span></a>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- HERO -->
+  <section class="hero" aria-labelledby="heroTitle">
+    <div class="hero-in">
+      <p class="eyebrow">Signature Two-Tone · Design Review 2026</p>
+      <h1 id="heroTitle">베오방음 시그니처 투톤<br><em>6종 비교실</em></h1>
+      <p class="hero-lead">허리 몰딩 없이 <b>600×1,000mm 아트보드 두 장</b>을 세로로 맞대는 상·하단 투톤. <b>확정 기본안 4종</b>과 <b>확정 프리미엄안 세로결 라인타공</b>을 한 화면에서 톡톡 눌러 비교해 보세요. 프리미엄 06은 상단 아트보드 색상 4종으로 바로 바꿔 볼 수 있고, 가로결은 참고 비교로만 열어 볼 수 있습니다.</p>
+      <div class="hero-badges">
+        <span class="pill pill--warn">가상 시안 · 디자인 검토용 (실제 시공 사진 아님)</span>
+        <span class="pill">확정 2단 구성 · 터치로 즉시 전환</span>
+      </div>
+      <div class="hero-tiers">
+        <div class="tier">
+          <p class="tier-k">확정 기본안 · 기본 투톤</p>
+          <b>무몰딩 600×1,000 아트보드 상·하단 투톤 4종 (01~04)</b>
+          <span>추가 원가 0 · 추가 재단 0 · 허리 몰딩 0</span>
+        </div>
+        <div class="tier tier--pro">
+          <p class="tier-k">확정 프리미엄안 · 세로결</p>
+          <b>상단 아트보드 + 하단 세로결 우드 라인타공 (06)</b>
+          <span>유료 옵션 · 수평 몰딩 불필요 · 상단 색상 4종 선택</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEWER -->
+  <section class="sec lab" id="lab" aria-labelledby="labTitle">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="kicker"><span>01</span> Viewer</p>
+        <h2 id="labTitle">눌러서 바로 바뀌는 <em>6종 프리뷰</em></h2>
+        <p class="sec-lead">확정 기본안 4종과 확정 프리미엄안 세로결을 먼저 보여 드립니다. 프리미엄 06을 고르면 상단 아트보드 색상 4종을 실제 시안 이미지로 갈아 끼워 볼 수 있습니다. 가로결은 맨 아래 보조 비교로 낮춰 두었습니다. 모든 이미지는 같은 규격·같은 시선으로 만든 가상 시안입니다.</p>
+      </div>
+
+      <div class="lab-grid">
+        <div class="stage" id="stage" tabindex="0" aria-label="투톤 조합 미리보기. 좌우 화살표 키로 조합을 바꿀 수 있습니다.">
+          <div class="stage-frame" id="stageFrame">
+            <img class="stage-img is-active" data-i="0" src="assets/twotone-lab/twotone-01.webp" alt="01 스튜디오 시그니처 — 상단 아이보리·하단 웜차콜 투톤 가상 시안" width="1200" height="675" fetchpriority="high" draggable="false">
+            <img class="stage-img" data-i="1" src="assets/twotone-lab/twotone-02.webp" alt="02 모노 미니멀 — 상단 화이트·하단 라이트그레이 투톤 가상 시안" width="1200" height="675" decoding="async" draggable="false">
+            <img class="stage-img" data-i="2" src="assets/twotone-lab/twotone-03.webp" alt="03 우드 카페 — 상단 오프화이트·하단 그레이지 투톤 가상 시안" width="1200" height="675" decoding="async" draggable="false">
+            <img class="stage-img" data-i="3" src="assets/twotone-lab/twotone-04.webp" alt="04 시크 스튜디오 — 상단 다크그레이·하단 올블랙 투톤 가상 시안" width="1152" height="864" decoding="async" draggable="false">
+            <img class="stage-img" data-i="4" src="assets/twotone-lab/twotone-05.webp" alt="05 녹음실 프로 가로결 — 상단 아이보리 아트보드·하단 가로 우드 라인타공 가상 시안" width="1152" height="864" decoding="async" draggable="false">
+            <img class="stage-img" data-i="5" data-variant="ivory" src="assets/twotone-lab/twotone-06.webp" alt="06 녹음실 프로 세로결 — 상단 아이보리 아트보드·하단 세로 우드 라인타공 가상 시안" width="1152" height="864" decoding="async" draggable="false">
+            <img class="stage-img" data-i="5" data-variant="white" src="assets/twotone-lab/twotone-06b.webp" alt="06b 녹음실 프로 세로결 — 상단 화이트 아트보드·하단 세로 우드 라인타공 가상 시안" width="1152" height="864" decoding="async" draggable="false">
+            <img class="stage-img" data-i="5" data-variant="lightgray" src="assets/twotone-lab/twotone-06c.webp" alt="06c 녹음실 프로 세로결 — 상단 라이트그레이 아트보드·하단 세로 우드 라인타공 가상 시안" width="1152" height="864" decoding="async" draggable="false">
+            <img class="stage-img" data-i="5" data-variant="charcoal" src="assets/twotone-lab/twotone-06d.webp" alt="06d 녹음실 프로 세로결 — 상단 다크그레이·웜차콜 아트보드·하단 세로 우드 라인타공 가상 시안" width="1152" height="864" decoding="async" draggable="false">
+
+            <div class="stage-top">
+              <span class="stage-no"><b id="stageNo">01</b> / 06</span>
+              <span class="stage-tag" id="stageTag">기본 추천</span>
+            </div>
+            <span class="stage-watermark" id="stageMark">가상 시안</span>
+            <div class="stage-cap">
+              <b id="stageName">스튜디오 시그니처</b>
+              <span id="stageLine">호텔·방송 스튜디오 느낌의 클래식 투톤</span>
+            </div>
+            <button class="nav nav--prev" id="navPrev" type="button" aria-label="이전 조합">이전</button>
+            <button class="nav nav--next" id="navNext" type="button" aria-label="다음 조합">다음</button>
+          </div>
+          <div class="light-bar" role="group" aria-label="조명 모드 미리보기">
+            <span class="light-k">조명 모드</span>
+            <div class="light-seg">
+              <button class="light-btn" type="button" data-light="practice" aria-pressed="true">연습 모드 <em>중앙등 + COB 4000K</em></button>
+              <button class="light-btn" type="button" data-light="mood" aria-pressed="false">감성·녹음 모드 <em>COB 2개 3000K</em></button>
+            </div>
+            <span class="light-note"><b>스위치 2구 분리 기본 사양</b> · 화면 색감 시뮬레이션</span>
+          </div>
+          <div class="stage-foot">
+            <p class="stage-hint"><b>← →</b> 키 · 좌우 스와이프로도 넘길 수 있어요</p>
+            <div class="dots" id="dots" role="group" aria-label="조합 바로 가기">
+              <button class="dot is-active" type="button" data-i="0" aria-label="01 스튜디오 시그니처 보기" aria-current="true"></button>
+              <button class="dot" type="button" data-i="1" aria-label="02 모노 미니멀 보기"></button>
+              <button class="dot" type="button" data-i="2" aria-label="03 우드 카페 보기"></button>
+              <button class="dot" type="button" data-i="3" aria-label="04 시크 스튜디오 보기"></button>
+              <button class="dot" type="button" data-i="4" aria-label="05 녹음실 프로 가로결 보기"></button>
+              <button class="dot" type="button" data-i="5" aria-label="06 녹음실 프로 세로결 보기"></button>
+            </div>
+          </div>
+        </div>
+
+        <aside class="detail" aria-live="polite" aria-atomic="true">
+          <div class="d-head">
+            <span class="d-no" id="dNo">01</span>
+            <div>
+              <p class="d-tag" id="dTag">기본 추천</p>
+              <h2 class="d-name" id="dName">스튜디오 시그니처</h2>
+            </div>
+          </div>
+          <p class="d-line" id="dLine">호텔·방송 스튜디오 느낌의 클래식 투톤</p>
+          <div class="swatch-row">
+            <i class="sw" id="swTop" style="--c:#E7DDCB"></i>
+            <i class="sw" id="swBot" style="--c:#6B5F58"></i>
+            <span id="dColors">상단 아이보리 + 하단 웜차콜</span>
+          </div>
+          <dl class="spec-list">
+            <div><dt>규격</dt><dd>600×1,000mm 아트보드 2장 무몰딩 맞대기</dd></div>
+            <div><dt>소리 공학</dt><dd id="dAcoustic">상단 귀 높이 흡음 · 하단 저음·내구 밸런스</dd></div>
+            <div><dt>시공 포인트</dt><dd id="dPoint">추가 원가 0 · 추가 재단 0 (아트보드 2장 그대로)</dd></div>
+          </dl>
+
+          <div class="tint-pick" id="tintPick" hidden>
+            <p class="tint-k"><span>상단 아트보드 색상</span><em>실제 시안 4종</em></p>
+            <div class="tint-opts" id="tintOpts" role="group" aria-label="상단 아트보드 색상 선택">
+              <button class="tint-opt" type="button" data-tint="ivory" aria-pressed="true">
+                <span class="tint-thumb"><img src="assets/twotone-lab/twotone-06-600.webp" alt="" width="600" height="450" loading="lazy" decoding="async"></span>
+                <span class="tint-txt"><i style="--c:#E9DFCC"></i>아이보리</span>
+              </button>
+              <button class="tint-opt" type="button" data-tint="white" aria-pressed="false">
+                <span class="tint-thumb"><img src="assets/twotone-lab/twotone-06b-600.webp" alt="" width="600" height="450" loading="lazy" decoding="async"></span>
+                <span class="tint-txt"><i style="--c:#F1EFE9"></i>화이트</span>
+              </button>
+              <button class="tint-opt" type="button" data-tint="lightgray" aria-pressed="false">
+                <span class="tint-thumb"><img src="assets/twotone-lab/twotone-06c-600.webp" alt="" width="600" height="450" loading="lazy" decoding="async"></span>
+                <span class="tint-txt"><i style="--c:#C9C7C2"></i>라이트그레이</span>
+              </button>
+              <button class="tint-opt" type="button" data-tint="charcoal" aria-pressed="false">
+                <span class="tint-thumb"><img src="assets/twotone-lab/twotone-06d-600.webp" alt="" width="600" height="450" loading="lazy" decoding="async"></span>
+                <span class="tint-txt"><i style="--c:#6B5F58"></i>다크그레이 · 웜차콜</span>
+              </button>
+            </div>
+            <p class="tint-note">하단은 모두 같은 세로결 우드 라인타공이고, 상단 아트보드 색만 바꾼 실제 시안 4종입니다. 실제 자재 색·조명·화면에 따라 다르게 보일 수 있습니다.</p>
+          </div>
+
+          <a class="d-jump" id="dJump" href="#compare" hidden>참고 비교 · 05 가로결 ↔ 06 세로결 보기 <span aria-hidden="true">↓</span></a>
+        </aside>
+      </div>
+
+      <!-- TIER 1: 확정 기본안 -->
+      <div class="tier-block">
+        <div class="tier-head">
+          <span class="tier-badge">확정 기본안</span>
+          <b>무몰딩 상·하단 투톤 4종</b>
+          <span class="tier-meta">추가 원가 0 · 추가 재단 0 · 허리 몰딩 0</span>
+        </div>
+        <div class="chips" id="chipsBasic" role="group" aria-label="확정 기본안 무몰딩 상·하단 투톤 4종">
+          <button class="chip" type="button" aria-pressed="true" data-i="0" data-kind="basic">
+            <span class="chip-thumb"><img src="assets/twotone-lab/twotone-01-600.webp" alt="" width="600" height="338" loading="lazy" decoding="async"></span>
+            <span class="chip-body"><span class="chip-no">01</span><span class="chip-name">스튜디오 시그니처</span><span class="chip-tag">기본 추천</span></span>
+          </button>
+          <button class="chip" type="button" aria-pressed="false" data-i="1" data-kind="basic">
+            <span class="chip-thumb"><img src="assets/twotone-lab/twotone-02-600.webp" alt="" width="600" height="338" loading="lazy" decoding="async"></span>
+            <span class="chip-body"><span class="chip-no">02</span><span class="chip-name">모노 미니멀</span><span class="chip-tag">기본 추천</span></span>
+          </button>
+          <button class="chip" type="button" aria-pressed="false" data-i="2" data-kind="basic">
+            <span class="chip-thumb"><img src="assets/twotone-lab/twotone-03-600.webp" alt="" width="600" height="338" loading="lazy" decoding="async"></span>
+            <span class="chip-body"><span class="chip-no">03</span><span class="chip-name">우드 카페</span><span class="chip-tag">기본 추천</span></span>
+          </button>
+          <button class="chip" type="button" aria-pressed="false" data-i="3" data-kind="basic">
+            <span class="chip-thumb"><img src="assets/twotone-lab/twotone-04-600.webp" alt="" width="600" height="450" loading="lazy" decoding="async"></span>
+            <span class="chip-body"><span class="chip-no">04</span><span class="chip-name">시크 스튜디오</span><span class="chip-tag">기본 추천</span></span>
+          </button>
+        </div>
+      </div>
+
+      <!-- TIER 2: 확정 프리미엄안 + 참고 -->
+      <div class="tier-block">
+        <div class="tier-head">
+          <span class="tier-badge tier-badge--pro">확정 프리미엄안</span>
+          <b>상단 아트보드 + 하단 세로결 우드 라인타공</b>
+          <span class="tier-meta">유료 옵션 · 수평 몰딩 불필요 · 상단 색상 4종 선택</span>
+        </div>
+        <div class="chips chips--pro" id="chipsPro" role="group" aria-label="확정 프리미엄안과 참고 비교">
+          <button class="chip chip--pro" type="button" aria-pressed="false" data-i="5" data-kind="pro">
+            <span class="chip-thumb"><img src="assets/twotone-lab/twotone-06-600.webp" alt="" width="600" height="450" loading="lazy" decoding="async"></span>
+            <span class="chip-body"><span class="chip-no">06</span><span class="chip-name">녹음실 프로 · 세로결</span><span class="chip-tag">확정 프리미엄안 · 유료 옵션</span></span>
+          </button>
+          <button class="chip chip--ref" type="button" aria-pressed="false" data-i="4" data-kind="ref">
+            <span class="chip-thumb"><img src="assets/twotone-lab/twotone-05-600.webp" alt="" width="600" height="450" loading="lazy" decoding="async"></span>
+            <span class="chip-body"><span class="chip-no">05</span><span class="chip-name">녹음실 프로 · 가로결</span><span class="chip-tag">참고 비교용 · 선택지 아님</span></span>
+          </button>
+          <button class="chip-compare" type="button" id="openCompare">
+            <em>참고 비교 · 보조</em>
+            <b>05 가로결 ↔ 06 세로결</b>
+            <span>같은 재료에서 하단 결만 바꾼 접이식 비교를 열어 봅니다.</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LINEUP -->
+  <section class="sec lineup" id="lineup" aria-labelledby="lineupTitle">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="kicker"><span>02</span> Lineup</p>
+        <h2 id="lineupTitle">확정 2단 구성 <em>한눈에 보기</em></h2>
+        <p class="sec-lead">카드를 누르면 위 프리뷰에서 그 조합이 바로 열립니다.</p>
+      </div>
+
+      <div class="lineup-sub">
+        <span class="tier-badge">확정 기본안</span>
+        <b>무몰딩 상·하단 투톤 4종</b>
+        <span>추가 원가 0 · 추가 재단 0</span>
+      </div>
+      <div class="lineup-grid">
+        <button class="lcard" type="button" data-i="0">
+          <span class="lcard-media"><img src="assets/twotone-lab/twotone-01-600.webp" alt="01 스튜디오 시그니처 가상 시안" width="600" height="338" loading="lazy" decoding="async"><span class="lcard-no">01</span><span class="lcard-tag">기본 추천</span></span>
+          <span class="lcard-body"><span class="lcard-name">스튜디오 시그니처</span><span class="lcard-line">호텔·방송 스튜디오 느낌의 클래식 투톤</span><span class="lcard-foot"><i class="sw" style="--c:#E7DDCB"></i><i class="sw" style="--c:#6B5F58"></i>아이보리 + 웜차콜<span class="arrow" aria-hidden="true">→</span></span></span>
+        </button>
+        <button class="lcard" type="button" data-i="1">
+          <span class="lcard-media"><img src="assets/twotone-lab/twotone-02-600.webp" alt="02 모노 미니멀 가상 시안" width="600" height="338" loading="lazy" decoding="async"><span class="lcard-no">02</span><span class="lcard-tag">기본 추천</span></span>
+          <span class="lcard-body"><span class="lcard-name">모노 미니멀</span><span class="lcard-line">밝고 깨끗한 연습실 톤 — 좁은 방이 넓어 보이는 조합</span><span class="lcard-foot"><i class="sw" style="--c:#EFEDE7"></i><i class="sw" style="--c:#C7C5BF"></i>화이트 + 라이트그레이<span class="arrow" aria-hidden="true">→</span></span></span>
+        </button>
+        <button class="lcard" type="button" data-i="2">
+          <span class="lcard-media"><img src="assets/twotone-lab/twotone-03-600.webp" alt="03 우드 카페 가상 시안" width="600" height="338" loading="lazy" decoding="async"><span class="lcard-no">03</span><span class="lcard-tag">기본 추천</span></span>
+          <span class="lcard-body"><span class="lcard-name">우드 카페</span><span class="lcard-line">따뜻한 카페·어쿠스틱 연습실 감성</span><span class="lcard-foot"><i class="sw" style="--c:#F0EADD"></i><i class="sw" style="--c:#B5AA9A"></i>오프화이트 + 그레이지<span class="arrow" aria-hidden="true">→</span></span></span>
+        </button>
+        <button class="lcard" type="button" data-i="3">
+          <span class="lcard-media"><img src="assets/twotone-lab/twotone-04-600.webp" alt="04 시크 스튜디오 가상 시안" width="600" height="450" loading="lazy" decoding="async"><span class="lcard-no">04</span><span class="lcard-tag">기본 추천</span></span>
+          <span class="lcard-body"><span class="lcard-name">시크 스튜디오</span><span class="lcard-line">묵직한 프리미엄 블랙 — 조명을 켜면 가장 드라마틱</span><span class="lcard-foot"><i class="sw" style="--c:#5B5B5E"></i><i class="sw" style="--c:#1C1C1E"></i>다크그레이 + 올블랙<span class="arrow" aria-hidden="true">→</span></span></span>
+        </button>
+      </div>
+
+      <div class="lineup-sub">
+        <span class="tier-badge tier-badge--pro">확정 프리미엄안</span>
+        <b>상단 아트보드 + 하단 세로결 우드 라인타공</b>
+        <span>유료 옵션 · 수평 몰딩 불필요</span>
+      </div>
+      <div class="pro-row">
+        <button class="lcard lcard--feat is-pro" type="button" data-i="5">
+          <span class="lcard-media"><img src="assets/twotone-lab/twotone-06-600.webp" alt="06 녹음실 프로 세로결 가상 시안" width="600" height="450" loading="lazy" decoding="async"><span class="lcard-no">06</span><span class="lcard-tag">확정 프리미엄안</span></span>
+          <span class="lcard-body"><span class="lcard-name">녹음실 프로 · 세로결</span><span class="lcard-line">같은 재료, 하단만 세로결 — 천장이 높아 보이고 수평 몰딩 불필요. 상단 아트보드 색상 조합도 함께 고를 수 있습니다.</span><span class="lcard-foot"><i class="sw" style="--c:#E9DFCC"></i><i class="sw" style="--c:#C08F5C"></i>상단 색상 선택 + 하단 세로결 우드<span class="arrow" aria-hidden="true">→</span></span></span>
+        </button>
+        <button class="lcard lcard--ref" type="button" data-i="4">
+          <span class="lcard-media"><img src="assets/twotone-lab/twotone-05-600.webp" alt="05 녹음실 프로 가로결 가상 시안" width="600" height="450" loading="lazy" decoding="async"><span class="lcard-no">05</span><span class="lcard-tag">참고 비교용</span></span>
+          <span class="lcard-body"><span class="lcard-name">녹음실 프로 · 가로결</span><span class="lcard-line">선택지가 아닌 참고 비교용 시안 — 06 세로결과 결만 바꿔 본 비교입니다.</span><span class="lcard-foot"><i class="sw" style="--c:#E9DFCC"></i><i class="sw" style="--c:#C08F5C"></i>하단 가로결 우드 (참고)<span class="arrow" aria-hidden="true">→</span></span></span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SPEC -->
+  <section class="sec spec" id="spec" aria-labelledby="specTitle">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="kicker"><span>03</span> Common Spec</p>
+        <h2 id="specTitle">확정 2단 구성에 <em>공통인 규격</em></h2>
+        <p class="sec-lead">색과 결만 달라집니다. 아트보드 규격과 무몰딩 맞대기 방식은 모두 같습니다.</p>
+      </div>
+      <div class="spec-grid">
+        <article class="spec-card"><span class="spec-k">Size</span><h3>600×1,000mm 아트보드 2장</h3><p>세로로 맞대어 벽높이 2,000mm. 기존 아트보드 규격을 그대로 씁니다.</p></article>
+        <article class="spec-card"><span class="spec-k">No Molding</span><h3>허리 몰딩 0</h3><p>상·하 경계에 몰딩 없이 맞대기만. 추가 재단 0 · 추가 원가 0.</p></article>
+        <article class="spec-card"><span class="spec-k">Acoustic</span><h3>상단은 흡음, 하단은 단단하게</h3><p>귀 높이 상단은 아트보드가 흡음하고, 바닥 근처 하단은 단단한 면이 반사와 내구를 맡아 먹먹함을 줄입니다.</p></article>
+        <article class="spec-card spec-card--pro"><span class="spec-k">Pro Option</span><h3>하단 세로결 우드 라인타공</h3><p>확정 프리미엄안 06은 하단을 세로결 우드 라인타공으로 바꾸는 유료 옵션이며 수평 몰딩이 필요 없습니다. 하단 세로결 라인타공은 아트보드보다 실생활 관리가 수월한 편입니다. 음료·오염물은 즉시 닦아 주세요.</p></article>
+      </div>
+      <p class="spec-note">※ 방음(차음) 성능은 아트보드 뒤쪽 벽체 구조·공기층·기밀에서 결정됩니다. 겉면 색과 상·하 분할은 실내 울림(흡음)과 디자인을 위한 선택입니다. 실제 시공 시 자재 색·조명·화면에 따라 다르게 보일 수 있습니다.</p>
+    </div>
+  </section>
+
+  <!-- REFERENCE COMPARE (collapsible, secondary) -->
+  <details class="ref" id="compare">
+    <summary>
+      <span class="tier-badge tier-badge--ref">참고 비교 · 보조</span>
+      <span class="ref-b">05 가로결 vs 06 세로결</span>
+      <span class="ref-sub">확정 프리미엄안은 06 세로결 · 05 가로결은 결 비교용 참고 시안입니다</span>
+      <span class="ref-chev" aria-hidden="true"></span>
+    </summary>
+    <div class="ref-body">
+      <p class="ref-lead">같은 상단 아이보리 아트보드, 하단 우드 라인타공만 가로결·세로결로 나눈 참고 비교입니다. 경계선을 좌우로 끌거나 아래 슬라이더로 움직여 보세요. 선택지에서는 06 세로결을 확정 프리미엄안으로 두었습니다.</p>
+
+      <div class="cmp-bar">
+        <div class="seg" role="group" aria-label="비교 방식 선택">
+          <button class="seg-btn" type="button" data-mode="overlay" aria-pressed="true">겹쳐서 비교</button>
+          <button class="seg-btn" type="button" data-mode="side" aria-pressed="false">나란히 보기</button>
+        </div>
+        <span class="cmp-tip" id="cmpTip">경계선을 좌우로 드래그하세요</span>
+      </div>
+
+      <div class="cmp-view" data-view="overlay" id="cmpOverlay">
+        <div class="cmp-stage" id="cmpStage" style="--pos:50%">
+          <img class="cmp-img" src="assets/twotone-lab/twotone-05.webp" alt="05 녹음실 프로 가로결 가상 시안" width="1152" height="864" loading="lazy" decoding="async" draggable="false">
+          <div class="cmp-top" id="cmpTop">
+            <img class="cmp-img" src="assets/twotone-lab/twotone-06.webp" alt="06 녹음실 프로 세로결 가상 시안" width="1152" height="864" loading="lazy" decoding="async" draggable="false">
+          </div>
+          <span class="cmp-label cmp-label--l">05 가로결</span>
+          <span class="cmp-label cmp-label--r">06 세로결</span>
+          <div class="cmp-line" aria-hidden="true"><span class="cmp-knob">◀ ▶</span></div>
+        </div>
+        <label class="sr" for="cmpRange">가로결과 세로결 비교 경계 위치</label>
+        <input class="cmp-range" id="cmpRange" type="range" min="0" max="100" step="1" value="50">
+      </div>
+
+      <div class="cmp-view cmp-side" data-view="side" id="cmpSide" hidden>
+        <figure class="cmp-card">
+          <img src="assets/twotone-lab/twotone-05.webp" alt="05 녹음실 프로 가로결 가상 시안" width="1152" height="864" loading="lazy" decoding="async">
+          <figcaption><b>05 녹음실 프로 · 가로결 (참고)</b><span>부스가 가로로 넓어 보임 · 600mm 패널을 위로 쌓아 올리는 안정감 있는 시공 · 가로 줄맞춤에 신경</span></figcaption>
+        </figure>
+        <figure class="cmp-card">
+          <img src="assets/twotone-lab/twotone-06.webp" alt="06 녹음실 프로 세로결 가상 시안" width="1152" height="864" loading="lazy" decoding="async">
+          <figcaption><b>06 녹음실 프로 · 세로결 (확정 프리미엄안)</b><span>세로선이 시선을 위로 이끌어 천장이 높아 보임 · 판재를 나란히 세워 수평 몰딩 불필요</span></figcaption>
+        </figure>
+      </div>
+
+      <ul class="cmp-notes">
+        <li><span class="n-k">Height</span><b>높이감 · 세로결</b><p>세로선이 시선을 위로 이끌어 좁은 부스의 천장이 높아 보입니다.</p></li>
+        <li><span class="n-k">Build</span><b>시공 · 가로결</b><p>600mm 패널을 위로 쌓아 올려 안정적이고, 가로 줄맞춤이 포인트입니다.</p></li>
+        <li><span class="n-k">Molding</span><b>몰딩 · 세로결</b><p>판재를 나란히 세우면 이음매가 결에 숨어 수평 몰딩이 필요 없습니다.</p></li>
+        <li><span class="n-k">Acoustic</span><b>소리 공학 · 공통</b><p>상단은 귀 높이 아트보드 흡음, 하단은 우드 반사면으로 과흡음을 줄입니다.</p></li>
+      </ul>
+    </div>
+  </details>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div>
+      <p class="foot-brand">BEO SOUNDPROOF · SIGNATURE TWO-TONE LAB</p>
+      <p class="foot-note">이 페이지의 모든 이미지는 실제 시공 사진이 아닌 <b>디자인 검토용 가상 시안</b>입니다. 실제 시공 시 자재 색·조명·화면에 따라 다르게 보일 수 있습니다.</p>
+    </div>
+    <div class="foot-links">
+      <a href="quote.html">상담·견적 문의 <span aria-hidden="true">→</span></a>
+      <a href="index.html">베오방음 홈</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+  var COMBOS = [
+    {
+      no: '01', name: '스튜디오 시그니처', tag: '기본 추천', kind: 'basic',
+      line: '호텔·방송 스튜디오 느낌의 클래식 투톤',
+      colors: '상단 아이보리 + 하단 웜차콜', top: '#E7DDCB', bot: '#6B5F58',
+      acoustic: '상단 귀 높이 흡음 · 하단 저음·내구 밸런스',
+      point: '추가 원가 0 · 추가 재단 0 (아트보드 2장 그대로)'
+    },
+    {
+      no: '02', name: '모노 미니멀', tag: '기본 추천', kind: 'basic',
+      line: '밝고 깨끗한 연습실 톤 — 좁은 방이 넓어 보이는 조합',
+      colors: '상단 화이트 + 하단 라이트그레이', top: '#EFEDE7', bot: '#C7C5BF',
+      acoustic: '상단 귀 높이 흡음 · 하단 저음·내구 밸런스',
+      point: '추가 원가 0 · 추가 재단 0 (아트보드 2장 그대로)'
+    },
+    {
+      no: '03', name: '우드 카페', tag: '기본 추천', kind: 'basic',
+      line: '따뜻한 카페·어쿠스틱 연습실 감성',
+      colors: '상단 오프화이트 + 하단 그레이지', top: '#F0EADD', bot: '#B5AA9A',
+      acoustic: '상단 귀 높이 흡음 · 하단 저음·내구 밸런스',
+      point: '추가 원가 0 · 추가 재단 0 (아트보드 2장 그대로)'
+    },
+    {
+      no: '04', name: '시크 스튜디오', tag: '기본 추천', kind: 'basic',
+      line: '묵직한 프리미엄 블랙 — 조명을 켜면 가장 드라마틱',
+      colors: '상단 다크그레이 + 하단 올블랙', top: '#5B5B5E', bot: '#1C1C1E',
+      acoustic: '상단 귀 높이 흡음 · 하단 저음·내구 밸런스',
+      point: '추가 원가 0 · 추가 재단 0 (아트보드 2장 그대로)'
+    },
+    {
+      no: '05', name: '녹음실 프로 · 가로결', tag: '참고 비교용 · 선택지 아님', kind: 'ref',
+      line: '참고 비교용 — 06 세로결과 하단 결만 바꿔 본 시안',
+      colors: '상단 아이보리 아트보드 + 하단 우드 가로결 라인타공', top: '#E9DFCC', bot: '#C08F5C',
+      acoustic: '상단 귀 높이 흡음 · 하단 우드 반사면으로 과흡음 방지',
+      point: '유료 옵션 · 가로 줄맞춤 시공 · 참고 비교용',
+      bottomName: '가로결 우드 라인타공'
+    },
+    {
+      no: '06', name: '녹음실 프로 · 세로결', tag: '확정 프리미엄안 · 유료 옵션', kind: 'pro',
+      line: '같은 재료, 하단만 세로결 — 천장이 높아 보이고 수평 몰딩 불필요',
+      colors: '상단 아이보리 아트보드 + 하단 우드 세로결 라인타공', top: '#E9DFCC', bot: '#C08F5C',
+      acoustic: '상단 귀 높이 흡음 · 하단 우드 반사면으로 과흡음 방지',
+      point: '유료 옵션 · 수평 몰딩 불필요 · 실생활 관리 수월한 편',
+      bottomName: '세로결 우드 라인타공'
+    }
+  ];
+
+  /* 확정 프리미엄안 06 — 상단 아트보드 색상 실제 시안 4종 */
+  var VARIANTS = [
+    { key: 'ivory',     label: '아이보리',            top: '#E9DFCC' },
+    { key: 'white',     label: '화이트',              top: '#F1EFE9' },
+    { key: 'lightgray', label: '라이트그레이',        top: '#C9C7C2' },
+    { key: 'charcoal',  label: '다크그레이 · 웜차콜', top: '#6B5F58' }
+  ];
+
+  var $ = function (id) { return document.getElementById(id); };
+  var stage = $('stage');
+  var stageImgs = Array.prototype.slice.call(stage.querySelectorAll('.stage-img'));
+  var chips = Array.prototype.slice.call(document.querySelectorAll('.chip[data-i]'));
+  var dots = Array.prototype.slice.call($('dots').querySelectorAll('.dot'));
+  var lcards = Array.prototype.slice.call(document.querySelectorAll('.lcard[data-i]'));
+  var tintOpts = Array.prototype.slice.call(document.querySelectorAll('.tint-opt'));
+  var cur = 0;
+  var variantKey = 'ivory';
+
+  function currentVariant() {
+    for (var k = 0; k < VARIANTS.length; k++) if (VARIANTS[k].key === variantKey) return VARIANTS[k];
+    return VARIANTS[0];
+  }
+  function syncVariantButtons() {
+    tintOpts.forEach(function (b) {
+      var on = b.dataset.tint === variantKey;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+  function showStageImgs(i) {
+    var hasVariants = COMBOS[i] && COMBOS[i].kind === 'pro';
+    stageImgs.forEach(function (im) {
+      var on;
+      if (im.dataset.variant) on = hasVariants && +im.dataset.i === i && im.dataset.variant === variantKey;
+      else on = +im.dataset.i === i;
+      im.classList.toggle('is-active', on);
+    });
+  }
+
+  function select(i, opts) {
+    opts = opts || {};
+    i = (i + COMBOS.length) % COMBOS.length;
+    cur = i;
+    var c = COMBOS[i];
+    var isPro = c.kind === 'pro' || c.kind === 'ref';
+    var hasVariants = c.kind === 'pro';
+    var v = currentVariant();
+
+    showStageImgs(i);
+    chips.forEach(function (ch) {
+      var on = +ch.dataset.i === i;
+      ch.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    dots.forEach(function (d) {
+      var on = +d.dataset.i === i;
+      d.classList.toggle('is-active', on);
+      if (on) { d.setAttribute('aria-current', 'true'); } else { d.removeAttribute('aria-current'); }
+    });
+
+    $('stageNo').textContent = c.no;
+    $('stageName').textContent = c.name;
+    $('stageLine').textContent = c.line;
+    var tagEl = $('stageTag');
+    tagEl.textContent = c.tag;
+    tagEl.classList.toggle('is-pro', c.kind === 'pro');
+    $('stageMark').textContent = hasVariants ? '가상 시안 · 상단 색상 4종' : (c.kind === 'ref' ? '가상 시안 · 참고 비교' : '가상 시안');
+
+    var dNo = $('dNo');
+    dNo.textContent = c.no;
+    dNo.classList.toggle('is-pro', isPro);
+    $('dTag').textContent = c.tag;
+    $('dName').textContent = c.name;
+    $('dLine').textContent = c.line;
+    $('dAcoustic').textContent = c.acoustic;
+    $('dPoint').textContent = c.point;
+    $('dJump').hidden = !isPro;
+    $('tintPick').hidden = !hasVariants;
+    syncVariantButtons();
+
+    if (hasVariants) {
+      $('swTop').style.setProperty('--c', v.top);
+      $('swBot').style.setProperty('--c', c.bot);
+      $('dColors').textContent = '상단 ' + v.label + ' 아트보드 + 하단 ' + c.bottomName;
+    } else {
+      $('swTop').style.setProperty('--c', c.top);
+      $('swBot').style.setProperty('--c', c.bot);
+      $('dColors').textContent = c.colors;
+    }
+
+    if (opts.updateHash !== false) {
+      try {
+        var url = new URL(window.location.href);
+        url.searchParams.set('c', c.no);
+        url.hash = '';
+        window.history.replaceState(null, '', url.toString());
+      } catch (e) {}
+    }
+    if (opts.scroll) {
+      $('lab').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
+  chips.forEach(function (ch) { ch.addEventListener('click', function () { select(+ch.dataset.i); }); });
+  dots.forEach(function (d) { d.addEventListener('click', function () { select(+d.dataset.i); }); });
+  lcards.forEach(function (c) { c.addEventListener('click', function () { select(+c.dataset.i, { scroll: true }); }); });
+  $('navPrev').addEventListener('click', function () { select(cur - 1); });
+  $('navNext').addEventListener('click', function () { select(cur + 1); });
+  stage.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowRight') { e.preventDefault(); select(cur + 1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); select(cur - 1); }
+  });
+  tintOpts.forEach(function (b) {
+    b.addEventListener('click', function () {
+      variantKey = b.dataset.tint;
+      syncVariantButtons();
+      if (COMBOS[cur] && COMBOS[cur].kind === 'pro') {
+        showStageImgs(cur);
+        $('swTop').style.setProperty('--c', currentVariant().top);
+        $('dColors').textContent = '상단 ' + currentVariant().label + ' 아트보드 + 하단 ' + COMBOS[cur].bottomName;
+      }
+    });
+  });
+
+  /* 조명 모드 토글 — CSS 필터·오버레이만으로 전환 (60fps) */
+  var stageFrame = $('stageFrame');
+  var lightBtns = Array.prototype.slice.call(document.querySelectorAll('.light-btn'));
+  lightBtns.forEach(function (b) {
+    b.addEventListener('click', function () {
+      var mood = b.dataset.light === 'mood';
+      stageFrame.classList.toggle('is-mood', mood);
+      lightBtns.forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+    });
+  });
+
+  /* swipe on stage */
+  var sx = null, sy = null;
+  stageFrame.addEventListener('pointerdown', function (e) {
+    if (e.target.closest('.nav')) return;
+    sx = e.clientX; sy = e.clientY;
+  });
+  stageFrame.addEventListener('pointerup', function (e) {
+    if (sx === null) return;
+    var dx = e.clientX - sx, dy = e.clientY - sy;
+    sx = null; sy = null;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) select(cur + (dx < 0 ? 1 : -1));
+  });
+  stageFrame.addEventListener('pointercancel', function () { sx = null; });
+
+  /* reference compare (collapsible) */
+  var ref = $('compare');
+  var cmpStage = $('cmpStage');
+  var cmpRange = $('cmpRange');
+  function setPos(p) {
+    p = Math.max(0, Math.min(100, p));
+    cmpStage.style.setProperty('--pos', p + '%');
+    if (+cmpRange.value !== Math.round(p)) cmpRange.value = Math.round(p);
+  }
+  cmpRange.addEventListener('input', function () { setPos(+cmpRange.value); });
+  var dragging = false;
+  function posFromEvent(e) {
+    var r = cmpStage.getBoundingClientRect();
+    if (!r.width) return;
+    setPos(((e.clientX - r.left) / r.width) * 100);
+  }
+  cmpStage.addEventListener('pointerdown', function (e) {
+    dragging = true;
+    try { cmpStage.setPointerCapture(e.pointerId); } catch (err) {}
+    posFromEvent(e);
+    e.preventDefault();
+  });
+  cmpStage.addEventListener('pointermove', function (e) { if (dragging) posFromEvent(e); });
+  cmpStage.addEventListener('pointerup', function () { dragging = false; });
+  cmpStage.addEventListener('pointercancel', function () { dragging = false; });
+  setPos(50);
+
+  var segBtns = Array.prototype.slice.call(document.querySelectorAll('.seg-btn'));
+  var views = Array.prototype.slice.call(document.querySelectorAll('.cmp-view'));
+  segBtns.forEach(function (b) {
+    b.addEventListener('click', function () {
+      var mode = b.dataset.mode;
+      segBtns.forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      views.forEach(function (v) { v.hidden = v.dataset.view !== mode; });
+      $('cmpTip').textContent = mode === 'overlay' ? '경계선을 좌우로 드래그하세요' : '05 가로결과 06 세로결을 나란히 비교합니다';
+    });
+  });
+
+  function openCompare() {
+    ref.open = true;
+    setPos(50);
+    setTimeout(function () { ref.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 30);
+  }
+  $('openCompare').addEventListener('click', openCompare);
+  $('dJump').addEventListener('click', function (e) { e.preventDefault(); openCompare(); });
+  if (window.location.hash === '#compare') ref.open = true;
+
+  /* initial selection from ?c=NN */
+  var init = 0;
+  try {
+    var p = new URLSearchParams(window.location.search).get('c');
+    if (p) {
+      var idx = COMBOS.findIndex(function (c) { return c.no === p; });
+      if (idx >= 0) init = idx;
+    }
+  } catch (e) {}
+  select(init, { updateHash: false });
+})();
+</script>
+</body>
+</html>
