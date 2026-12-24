@@ -338,6 +338,87 @@
   #home-products .tier-cta .btn:hover svg{transform:none}
 }
 </style>
+<style id="tier-compare-layer">
+/* ===== 같은 규격 기준 3등급 비교표 (#3921 · 2026-12-24) — 기본 2,000 × 2,000 · 금액은 assets/ps-pricing.js 정본 ===== */
+#home-products .tcmp{margin-top:clamp(26px,3.6vw,44px);padding:clamp(20px,2.4vw,30px) clamp(16px,2.2vw,28px) clamp(16px,2vw,22px);border:1px solid rgba(244,241,234,.14);border-radius:10px;background:linear-gradient(180deg,rgba(24,28,25,.94) 0%,rgba(16,19,17,.94) 100%)}
+#home-products .tcmp [hidden]{display:none!important}
+#home-products .tcmp-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px 28px;flex-wrap:wrap}
+#home-products .tcmp-copy{min-width:0}
+#home-products .tcmp-eyebrow{display:inline-flex;align-items:center;gap:9px;font-size:10px;font-weight:800;letter-spacing:.22em;text-transform:uppercase;color:#E2C68E}
+#home-products .tcmp-eyebrow::before{content:"";width:20px;height:1px;background:linear-gradient(90deg,#C9A45A,rgba(201,164,90,0))}
+#home-products .tcmp-title{margin-top:11px;font-size:clamp(19px,1.9vw,24px);font-weight:800;letter-spacing:-.04em;line-height:1.3;color:#FFFDF8}
+#home-products .tcmp-lead{margin-top:7px;font-size:12.5px;line-height:1.7;color:rgba(244,241,234,.68)}
+#home-products .tcmp-pick{display:flex;flex-direction:column;gap:8px;min-width:0}
+#home-products .tcmp-pick-k{font-size:10px;font-weight:800;letter-spacing:.14em;color:rgba(244,241,234,.72)}
+#home-products .tcmp-chips{display:flex;flex-wrap:wrap;gap:7px}
+#home-products .tcmp-chip{position:relative;display:inline-flex;align-items:center;min-height:44px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#home-products .tcmp-chip input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+#home-products .tcmp-chip span{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:1px solid rgba(244,241,234,.2);border-radius:999px;background:rgba(244,241,234,.045);color:#E9E5DC;font-size:12.5px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;font-variant-numeric:tabular-nums;transition:background .2s var(--ease-out),color .2s var(--ease-out),border-color .2s var(--ease-out)}
+#home-products .tcmp-chip span em{font-style:normal;font-size:10px;font-weight:800;letter-spacing:.02em;color:#C9A45A}
+#home-products .tcmp-chip:hover span{border-color:rgba(244,241,234,.48)}
+#home-products .tcmp-chip input:checked+span{background:#F4F1EA;border-color:#F4F1EA;color:#101315}
+#home-products .tcmp-chip input:checked+span em{color:#866528}
+#home-products .tcmp-chip input:focus-visible+span{outline:2px solid #E2C68E;outline-offset:2px}
+#home-products .tcmp-swipe{display:none;align-items:center;gap:9px;margin:16px 0 0;font-size:11.5px;letter-spacing:.01em;color:rgba(244,241,234,.64)}
+#home-products .tcmp-swipe i{display:block;width:22px;height:1px;background:rgba(244,241,234,.45)}
+#home-products .tcmp-scroll{margin-top:16px;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;border:1px solid rgba(244,241,234,.12);border-radius:8px;scrollbar-width:thin;scrollbar-color:rgba(201,164,90,.55) transparent}
+#home-products .tcmp-scroll:focus-visible{outline:2px solid #E2C68E;outline-offset:2px}
+#home-products .tcmp-scroll::-webkit-scrollbar{height:6px}
+#home-products .tcmp-scroll::-webkit-scrollbar-track{background:transparent}
+#home-products .tcmp-scroll::-webkit-scrollbar-thumb{background:rgba(201,164,90,.5);border-radius:999px}
+#home-products .tcmp-table{width:100%;min-width:680px;border-collapse:separate;border-spacing:0;table-layout:fixed}
+#home-products .tcmp-table col.tcmp-col-label{width:104px}
+#home-products .tcmp-table th,#home-products .tcmp-table td{margin:0;text-align:left;vertical-align:top}
+#home-products .tcmp-table thead th{padding:15px 16px 14px;border-bottom:1px solid rgba(244,241,234,.14);background:rgba(244,241,234,.04)}
+#home-products .tcmp-table thead th:first-child{position:sticky;left:0;z-index:3;padding:0;background:#151917}
+#home-products .tcmp-table tbody th{position:sticky;left:0;z-index:2;padding:13px 10px 13px 14px;border-bottom:1px solid rgba(244,241,234,.09);background:#151917;font-size:11.5px;font-weight:700;letter-spacing:-.01em;color:rgba(244,241,234,.64);white-space:nowrap}
+#home-products .tcmp-table tbody td{padding:13px 16px;border-bottom:1px solid rgba(244,241,234,.09);font-size:12.5px;line-height:1.6;color:rgba(244,241,234,.92);word-break:keep-all}
+#home-products .tcmp-table td small{margin-left:4px;font-size:10.5px;font-weight:600;letter-spacing:0;color:rgba(244,241,234,.62)}
+#home-products .tcmp-table tbody tr:last-child th,#home-products .tcmp-table tbody tr:last-child td{border-bottom:0}
+#home-products .tcmp-gno{display:block;font-size:9.5px;font-weight:700;letter-spacing:.18em;color:rgba(244,241,234,.56);line-height:1.4}
+#home-products .tcmp-gname{display:block;margin-top:4px;font-size:16px;font-weight:800;letter-spacing:-.03em;line-height:1.3;color:#FFFDF8}
+#home-products .tcmp-gen{display:block;margin-top:2px;font-size:9.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#E2C68E;line-height:1.4}
+#home-products .tcmp-badge{display:inline-flex;margin-top:8px;padding:3px 8px;border-radius:999px;border:1px solid rgba(226,198,142,.4);background:rgba(226,198,142,.1);font-size:10px;font-weight:700;line-height:1.4;color:#E2C68E;white-space:nowrap}
+#home-products .tcmp-table thead th.is-off .tcmp-gname{color:rgba(244,241,234,.52)}
+#home-products .tcmp-table td.is-off{color:rgba(244,241,234,.4)}
+#home-products .tcmp-price{display:flex;align-items:baseline;gap:3px;font-weight:800;letter-spacing:-.04em;line-height:1;color:#FFFDF8;font-variant-numeric:tabular-nums}
+#home-products .tcmp-num{font-size:clamp(21px,2vw,26px)}
+#home-products .tcmp-won{font-size:11.5px;font-weight:600;letter-spacing:0;color:rgba(244,241,234,.74)}
+#home-products .tcmp-sub{margin-top:7px;font-size:10.5px;line-height:1.55;color:rgba(244,241,234,.64)}
+#home-products .tcmp-delta{margin-top:4px;font-size:11px;font-weight:700;line-height:1.5;color:#E2C68E}
+#home-products .tcmp-na{margin-top:2px;font-size:11.5px;font-weight:700;line-height:1.5;color:rgba(244,241,234,.72)}
+#home-products .tcmp-min{margin-top:3px;font-size:11px;line-height:1.55;color:rgba(244,241,234,.68)}
+#home-products .tcmp-min b{font-size:15px;font-weight:800;letter-spacing:-.02em;color:#FFFDF8;font-variant-numeric:tabular-nums}
+#home-products .tcmp-table td.tcmp-ctacell{padding:15px 16px;vertical-align:middle}
+#home-products .tcmp-cta{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:46px;padding:8px 10px;border:1px solid #F4F1EA;border-radius:10px;background:#F4F1EA;color:#101315;font-size:12.5px;font-weight:800;letter-spacing:-.01em;line-height:1.3;text-align:center;transition:background .2s var(--ease-out),border-color .2s var(--ease-out),color .2s var(--ease-out)}
+#home-products .tcmp-cta svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto;transition:transform .2s var(--ease-out)}
+#home-products .tcmp-cta:hover{background:#fff;border-color:#fff}
+#home-products .tcmp-cta:hover svg{transform:translateX(3px)}
+#home-products .tcmp-cta:focus-visible{outline:2px solid #E2C68E;outline-offset:2px}
+#home-products .tcmp-cta.is-min{background:transparent;border-color:rgba(244,241,234,.34);color:#F4F1EA}
+#home-products .tcmp-cta.is-min:hover{background:rgba(244,241,234,.08);border-color:rgba(244,241,234,.58)}
+#home-products .tcmp-note{margin-top:13px;font-size:11.5px;line-height:1.7;color:rgba(244,241,234,.68)}
+#home-products .tcmp-note b{color:#E2C68E;font-weight:700}
+@media (max-width:880px){
+  #home-products .tcmp{padding:18px 14px 16px}
+  #home-products .tcmp-head{flex-direction:column;align-items:stretch;gap:14px}
+  #home-products .tcmp-swipe{display:flex}
+  #home-products .tcmp-chip span{padding:0 12px;font-size:12px}
+  #home-products .tcmp-table{min-width:560px}
+  #home-products .tcmp-table col.tcmp-col-label{width:74px}
+  #home-products .tcmp-table thead th{padding:12px 10px}
+  #home-products .tcmp-table thead th:first-child{padding:0}
+  #home-products .tcmp-table tbody th{padding:11px 6px 11px 10px;font-size:11px}
+  #home-products .tcmp-table tbody td{padding:11px 10px;font-size:12px}
+  #home-products .tcmp-table td.tcmp-ctacell{padding:12px 10px}
+  #home-products .tcmp-gname{font-size:14.5px}
+  #home-products .tcmp-cta{font-size:12px;padding:7px 8px}
+}
+@media (prefers-reduced-motion:reduce){
+  #home-products .tcmp-chip span,#home-products .tcmp-cta,#home-products .tcmp-cta svg{transition:none}
+  #home-products .tcmp-cta:hover svg{transform:none}
+}
+</style>
   <style id="a11y-polish-layer">
 /* ===== 2026-12-22 접근성 9.5+ 마감 — 44px 터치 타깃 · 대비 4.5:1 · 스킵 링크 포커스 ===== */
 /* --- 44px 터치 타깃 --- */
@@ -899,6 +980,133 @@ p,li,dd{text-wrap:pretty}
           </article>
         </div>
         <p class="swipe-hint" aria-hidden="true"><i></i>옆으로 넘겨 세 등급을 비교해 보세요</p>
+
+        <!-- ===== 같은 규격 기준 3등급 비교표 (#3921 · 2026-12-24) — 기본 2,000 × 2,000 · 금액은 assets/ps-pricing.js 정본 계산 ===== -->
+        <div class="tcmp rv" id="tierCompare">
+          <div class="tcmp-head">
+            <div class="tcmp-copy">
+              <span class="tcmp-eyebrow">Compare · 같은 규격 기준</span>
+              <h3 class="tcmp-title">같은 규격으로 세 등급 나란히 비교</h3>
+              <p class="tcmp-lead">규격을 고르면 세 등급의 금액·벽체 구성·도어·추천 용도·시공 기간이 같은 크기 기준으로 함께 바뀝니다.</p>
+            </div>
+            <div class="tcmp-pick">
+              <span class="tcmp-pick-k" id="tcmpPickLabel">비교 규격</span>
+              <div class="tcmp-chips" role="radiogroup" aria-labelledby="tcmpPickLabel">
+                <label class="tcmp-chip"><input type="radio" name="tcmp-spec" value="1800x2000"><span>1,800 × 2,000</span></label>
+                <label class="tcmp-chip"><input type="radio" name="tcmp-spec" value="2000x2000" checked><span>2,000 × 2,000<em>주력</em></span></label>
+                <label class="tcmp-chip"><input type="radio" name="tcmp-spec" value="2200x2400"><span>2,200 × 2,400</span></label>
+                <label class="tcmp-chip"><input type="radio" name="tcmp-spec" value="2400x3000"><span>2,400 × 3,000</span></label>
+                <label class="tcmp-chip"><input type="radio" name="tcmp-spec" value="3000x3000"><span>3,000 × 3,000</span></label>
+              </div>
+            </div>
+          </div>
+          <p class="tcmp-swipe" aria-hidden="true"><i></i>옆으로 넘겨 세 등급을 비교해 보세요</p>
+          <div class="tcmp-scroll" tabindex="0" role="region" aria-label="같은 규격 기준 세 등급 비교표">
+            <table class="tcmp-table" id="tcmpTable">
+              <caption class="sr">선택한 규격 기준 세 등급 비교표</caption>
+              <colgroup><col class="tcmp-col-label"><col><col><col></colgroup>
+              <thead>
+                <tr>
+                  <th scope="col"><span class="sr">비교 항목</span></th>
+                  <th scope="col" data-grade="ss">
+                    <span class="tcmp-gno">01</span>
+                    <span class="tcmp-gname">슈퍼싱글</span>
+                    <span class="tcmp-gen">Super Single</span>
+                    <span class="tcmp-badge" data-tcmp="badge" hidden>최소 규격 미만</span>
+                  </th>
+                  <th scope="col" data-grade="ssp">
+                    <span class="tcmp-gno">02</span>
+                    <span class="tcmp-gname">슈퍼싱글 플러스</span>
+                    <span class="tcmp-gen">Super Single Plus</span>
+                    <span class="tcmp-badge" data-tcmp="badge" hidden>최소 규격 미만</span>
+                  </th>
+                  <th scope="col" data-grade="db" class="is-off">
+                    <span class="tcmp-gno">03</span>
+                    <span class="tcmp-gname">더블</span>
+                    <span class="tcmp-gen">Double</span>
+                    <span class="tcmp-badge" data-tcmp="badge">최소 규격 미만</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">금액</th>
+                  <td data-grade="ss" data-amount="3600000">
+                    <div data-tcmp="ok">
+                      <p class="tcmp-price"><span class="tcmp-num" data-tcmp="num">3,600,000</span><span class="tcmp-won">원</span></p>
+                      <p class="tcmp-sub" data-tcmp="basis">부가세 포함 · 2,000 × 2,000 기준</p>
+                      <p class="tcmp-delta" data-tcmp="delta" hidden></p>
+                    </div>
+                    <div data-tcmp="na" hidden>
+                      <p class="tcmp-na">제작 최소 규격</p>
+                      <p class="tcmp-min"><b data-tcmp="min">1,500 × 1,800</b><span> mm부터</span></p>
+                    </div>
+                  </td>
+                  <td data-grade="ssp" data-amount="4800000">
+                    <div data-tcmp="ok">
+                      <p class="tcmp-price"><span class="tcmp-num" data-tcmp="num">4,800,000</span><span class="tcmp-won">원</span></p>
+                      <p class="tcmp-sub" data-tcmp="basis">부가세 포함 · 2,000 × 2,000 기준</p>
+                      <p class="tcmp-delta" data-tcmp="delta">슈퍼싱글 대비 +1,200,000원</p>
+                    </div>
+                    <div data-tcmp="na" hidden>
+                      <p class="tcmp-na">제작 최소 규격</p>
+                      <p class="tcmp-min"><b data-tcmp="min">2,000 × 2,000</b><span> mm부터</span></p>
+                    </div>
+                  </td>
+                  <td data-grade="db" class="is-off" data-amount="">
+                    <div data-tcmp="ok" hidden>
+                      <p class="tcmp-price"><span class="tcmp-num" data-tcmp="num">7,500,000</span><span class="tcmp-won">원</span></p>
+                      <p class="tcmp-sub" data-tcmp="basis">부가세 포함 · 2,000 × 2,000 기준</p>
+                      <p class="tcmp-delta" data-tcmp="delta" hidden></p>
+                    </div>
+                    <div data-tcmp="na">
+                      <p class="tcmp-na">제작 최소 규격</p>
+                      <p class="tcmp-min"><b data-tcmp="min">2,200 × 2,400</b><span> mm부터</span></p>
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">벽체 구성</th>
+                  <td data-grade="ss"><span data-tcmp="wall">단일 벽체</span></td>
+                  <td data-grade="ssp"><span data-tcmp="wall">정면 2중</span></td>
+                  <td data-grade="db" class="is-off"><span data-tcmp="wall" class="tcmp-dash">—</span></td>
+                </tr>
+                <tr>
+                  <th scope="row">도어</th>
+                  <td data-grade="ss"><span data-tcmp="door">도어 1짝</span></td>
+                  <td data-grade="ssp"><span data-tcmp="door">도어 2짝</span></td>
+                  <td data-grade="db" class="is-off"><span data-tcmp="door" class="tcmp-dash">—</span></td>
+                </tr>
+                <tr>
+                  <th scope="row">추천 용도</th>
+                  <td data-grade="ss"><span data-tcmp="use">보컬·성악·방송·청력검사실 · 주간 피아노·현악</span></td>
+                  <td data-grade="ssp"><span data-tcmp="use">문 방향 소리 2중 차단 · 피아노·현악·목관·미디</span></td>
+                  <td data-grade="db" class="is-off"><span data-tcmp="use" class="tcmp-dash">—</span></td>
+                </tr>
+                <tr>
+                  <th scope="row">시공 기간</th>
+                  <td data-grade="ss"><span data-tcmp="lead">1~2일 <small>규격·현장에 따라</small></span></td>
+                  <td data-grade="ssp"><span data-tcmp="lead">1~2일 <small>규격·현장에 따라</small></span></td>
+                  <td data-grade="db" class="is-off"><span data-tcmp="lead" class="tcmp-dash">—</span></td>
+                </tr>
+                <tr>
+                  <th scope="row">견적</th>
+                  <td class="tcmp-ctacell" data-grade="ss">
+                    <a class="tcmp-cta" data-tcmp="cta" href="quote.html?sim=1&amp;gr=ss&amp;w=2000&amp;d=2000&amp;from=home_compare" aria-label="슈퍼싱글 2,000 × 2,000 견적 보기"><span data-tcmp="ctalabel">이 등급으로 견적 보기</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></a>
+                  </td>
+                  <td class="tcmp-ctacell" data-grade="ssp">
+                    <a class="tcmp-cta" data-tcmp="cta" href="quote.html?sim=1&amp;gr=ssp&amp;w=2000&amp;d=2000&amp;from=home_compare" aria-label="슈퍼싱글 플러스 2,000 × 2,000 견적 보기"><span data-tcmp="ctalabel">이 등급으로 견적 보기</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></a>
+                  </td>
+                  <td class="tcmp-ctacell is-off" data-grade="db">
+                    <a class="tcmp-cta is-min" data-tcmp="cta" href="quote.html?sim=1&amp;gr=double&amp;w=2200&amp;d=2400&amp;from=home_compare" aria-label="더블 최소 규격 2,200 × 2,400 견적 보기"><span data-tcmp="ctalabel">최소 규격으로 견적 보기</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></a>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="tcmp-note"><b>기본 포함 7가지</b>는 세 등급 모두 공통입니다. 현장 조건과 최종 금액은 상담으로 확정합니다.</p>
+          <p class="sr" id="tcmpStatus" role="status" aria-live="polite"></p>
+        </div>
 
         <div class="included rv">
           <span class="included-title">모든 등급 · 기본 포함 7가지</span>
@@ -4957,6 +5165,143 @@ p,li,dd{text-wrap:pretty}
     }
   }, { root: null, rootMargin: "-15% 0px -30% 0px", threshold: 0 });
   for (var i = 0; i < nodes.length; i++) io.observe(nodes[i]);
+})();
+</script>
+<script src="assets/ps-pricing.js?v=20261224a"></script>
+<script>
+/* ==========================================================================
+   같은 규격 기준 3등급 비교표 (#3921 · 2026-12-24)
+   - 금액은 assets/ps-pricing.js 한 곳에서만 계산한다(3D·견적·관리자와 같은 함수)
+   - 규격 칩을 바꾸면 세 등급의 금액·벽체 구성·도어·추천 용도·시공 기간이 같은 규격 기준으로 갱신된다
+   - 등급 최소 규격보다 작은 규격이면 그 열은 제작 최소 규격 안내 + 최소 규격 견적 링크로 바뀐다
+   - CTA 는 고른 등급·규격을 quote.html 의 3D 인수 파라미터(sim=1&gr=&w=&d=)로 그대로 넘긴다
+   ========================================================================== */
+(function () {
+  "use strict";
+  var PS = window.PSPricing;
+  var root = document.getElementById("tierCompare");
+  var table = document.getElementById("tcmpTable");
+  if (!PS || !root || !table) return;
+
+  var STATUS = document.getElementById("tcmpStatus");
+  var LEAD_NOTE = " <small>규격·현장에 따라</small>";
+  var FROM = "home_compare";
+
+  var GRADES = [
+    { id: "ss",  key: "value",    name: "슈퍼싱글",        wall: "단일 벽체", door: "도어 1짝", use: "보컬·성악·방송·청력검사실 · 주간 피아노·현악", lead: "1~2일" },
+    { id: "ssp", key: "standard", name: "슈퍼싱글 플러스", wall: "정면 2중",  door: "도어 2짝", use: "문 방향 소리 2중 차단 · 피아노·현악·목관·미디", lead: "1~2일" },
+    { id: "db",  key: "premium",  name: "더블",            wall: "4면 2중",   door: "도어 2짝", use: "심야 연주까지 고려한 구성 · 그랜드피아노·금관·스튜디오", lead: "2~4일" }
+  ];
+
+  function won(n) { return Math.round(Number(n)).toLocaleString("ko-KR"); }
+  function dim(n) { return Number(n).toLocaleString("ko-KR"); }
+  function specLabel(w, d) { return dim(w) + " × " + dim(d); }
+  function pick(grade, attr) { return table.querySelector('[data-grade="' + grade + '"] ' + attr); }
+  function quoteHref(id, w, d) {
+    return "quote.html?sim=1&gr=" + id + "&w=" + w + "&d=" + d + "&from=" + FROM;
+  }
+
+  function setSpec(grade, role, value, html) {
+    var el = pick(grade, '[data-tcmp="' + role + '"]');
+    if (!el) return;
+    if (html) el.innerHTML = value;
+    else el.textContent = value;
+    el.classList.toggle("tcmp-dash", value === "—");
+  }
+
+  function apply(w, d) {
+    var label = specLabel(w, d);
+    var rows = GRADES.map(function (G) {
+      var g = PS.GRADES[G.key];
+      var ok = w >= g.min.w && d >= g.min.d;      /* 가로·세로 각 축의 최소 규격 — quote.html 과 같은 기준 */
+      return { G: G, g: g, ok: ok, total: ok ? PS.parts(G.key, w, d).total : null };
+    });
+    var baseTotal = rows[0].ok ? rows[0].total : null;   /* 슈퍼싱글 = 기준 등급 */
+
+    rows.forEach(function (r) {
+      var G = r.G, g = r.g, ok = r.ok;
+
+      /* 이 등급 열 전체의 켜짐/꺼짐 */
+      Array.prototype.forEach.call(table.querySelectorAll('[data-grade="' + G.id + '"]'), function (el) {
+        el.classList.toggle("is-off", !ok);
+      });
+
+      var badge = pick(G.id, '[data-tcmp="badge"]');
+      if (badge) badge.hidden = ok;
+
+      var okBox = pick(G.id, '[data-tcmp="ok"]');
+      var naBox = pick(G.id, '[data-tcmp="na"]');
+      if (okBox) okBox.hidden = !ok;
+      if (naBox) naBox.hidden = ok;
+
+      var priceTd = table.querySelector('td[data-grade="' + G.id + '"]');
+      if (priceTd) priceTd.setAttribute("data-amount", ok ? String(r.total) : "");
+
+      var cta = pick(G.id, '[data-tcmp="cta"]');
+      var ctaLabel = pick(G.id, '[data-tcmp="ctalabel"]');
+
+      if (ok) {
+        var p = PS.parts(G.key, w, d);
+        var num = pick(G.id, '[data-tcmp="num"]');
+        if (num) num.textContent = won(p.total);
+        var basis = pick(G.id, '[data-tcmp="basis"]');
+        if (basis) basis.textContent = "부가세 포함 · " + label + " 기준";
+        var delta = pick(G.id, '[data-tcmp="delta"]');
+        if (delta) {
+          if (baseTotal != null && r.total !== baseTotal) {
+            delta.textContent = "슈퍼싱글 대비 +" + won(r.total - baseTotal) + "원";
+            delta.hidden = false;
+          } else {
+            delta.textContent = "";
+            delta.hidden = true;
+          }
+        }
+        setSpec(G.id, "wall", G.wall);
+        setSpec(G.id, "door", G.door);
+        setSpec(G.id, "use", G.use);
+        setSpec(G.id, "lead", G.lead + LEAD_NOTE, true);
+
+        if (cta) {
+          cta.href = quoteHref(G.id, w, d);
+          cta.classList.remove("is-min");
+          cta.setAttribute("aria-label", G.name + " " + label + " 견적 보기");
+        }
+        if (ctaLabel) ctaLabel.textContent = "이 등급으로 견적 보기";
+      } else {
+        var minEl = pick(G.id, '[data-tcmp="min"]');
+        if (minEl) minEl.textContent = specLabel(g.min.w, g.min.d);
+        setSpec(G.id, "wall", "—");
+        setSpec(G.id, "door", "—");
+        setSpec(G.id, "use", "—");
+        setSpec(G.id, "lead", "—");
+        if (cta) {
+          cta.href = quoteHref(G.id, g.min.w, g.min.d);
+          cta.classList.add("is-min");
+          cta.setAttribute("aria-label", G.name + " 최소 규격 " + specLabel(g.min.w, g.min.d) + " 견적 보기");
+        }
+        if (ctaLabel) ctaLabel.textContent = "최소 규격으로 견적 보기";
+      }
+    });
+
+    if (STATUS) STATUS.textContent = label + " 기준으로 세 등급 비교표를 갱신했습니다.";
+  }
+
+  function currentSpec() {
+    var el = root.querySelector('input[name="tcmp-spec"]:checked');
+    var m = el ? /^(\d+)x(\d+)$/.exec(el.value) : null;
+    return m ? { w: parseInt(m[1], 10), d: parseInt(m[2], 10) } : null;
+  }
+
+  Array.prototype.forEach.call(root.querySelectorAll('input[name="tcmp-spec"]'), function (r) {
+    r.addEventListener("change", function () {
+      if (!r.checked) return;
+      var m = /^(\d+)x(\d+)$/.exec(r.value);
+      if (m) apply(parseInt(m[1], 10), parseInt(m[2], 10));
+    });
+  });
+
+  var first = currentSpec();
+  if (first) apply(first.w, first.d);
 })();
 </script>
 <!-- GA4 gtag.js — window.load 이후에 비동기로 불러와 초기 렌더·LCP가 대역폭을 다투지 않게 한다 -->
