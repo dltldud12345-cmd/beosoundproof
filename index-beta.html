@@ -544,14 +544,19 @@
   .pcard{position:relative;display:block;width:100%;aspect-ratio:4/3;border-radius:16px;overflow:hidden;background:#191C1A;color:var(--on-dark);text-align:left;cursor:zoom-in;isolation:isolate}
   .pcard[hidden]{display:none}
   .pcard--feature{grid-column:span 2;grid-row:span 2;aspect-ratio:auto}
-  .pcard img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;transition:transform .9s var(--ease)}
-  .pcard:hover img{transform:scale(1.045)}
-  .pcard::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(8,10,9,.1) 0%,rgba(8,10,9,0) 36%,rgba(8,10,9,.8) 100%)}
-  .pbadge{position:absolute;top:12px;left:12px;display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(8,10,9,.58);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font-size:11.5px;font-weight:600;letter-spacing:.01em;color:#fff;line-height:1.2}
+  /* 2026-12-25 · iOS 스와이프 깜빡임 수정: 음수 z-index 제거(img 0 → 그라데이션 1 → 글자 2),
+     hover 확대는 마우스 기기에서만(터치에서 :hover 가 눌려 사진이 줌 인·아웃 되던 문제) */
+  .pcard img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+  @media (hover:hover) and (pointer:fine){
+    .pcard img{transition:transform .9s var(--ease)}
+    .pcard:hover img{transform:scale(1.045)}
+  }
+  .pcard::after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(8,10,9,.1) 0%,rgba(8,10,9,0) 36%,rgba(8,10,9,.8) 100%)}
+  .pbadge{position:absolute;z-index:2;top:12px;left:12px;display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(8,10,9,.58);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font-size:11.5px;font-weight:600;letter-spacing:.01em;color:#fff;line-height:1.2}
   .pbadge i{width:5px;height:5px;border-radius:50%;background:var(--on-dark);flex:0 0 auto}
   .pcard[data-kind="clinic"] .pbadge i{background:var(--accent-light)}
   .pcard[data-kind="move"] .pbadge i{background:#E4B36E}
-  .pcap{position:absolute;left:0;right:0;bottom:0;padding:16px 16px 14px}
+  .pcap{position:absolute;z-index:2;left:0;right:0;bottom:0;padding:16px 16px 14px}
   .pcap b{display:block;font-size:15px;font-weight:600;letter-spacing:-.025em;line-height:1.36}
   .pcap span{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;margin-top:5px;font-size:12px;line-height:1.5;color:rgba(244,241,234,.8)}
   .pcap .ptag{display:inline-block;margin-bottom:7px;font-size:11px;font-weight:600;letter-spacing:.02em;color:#F0C98A;line-height:1.2}
@@ -788,14 +793,17 @@
   /* ============ 2026-12-21 · 1현장 1카드 · Swiper · PhotoSwipe ============ */
   .gallery-swiper{position:relative}
   .gallery.swiper-wrapper{display:grid}
-  .pcount{position:absolute;top:12px;right:12px;display:inline-flex;align-items:center;gap:5px;padding:6px 10px 6px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(8,10,9,.58);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font-size:11px;font-weight:600;color:#fff;line-height:1.2}
+  .pcount{position:absolute;z-index:2;top:12px;right:12px;display:inline-flex;align-items:center;gap:5px;padding:6px 10px 6px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(8,10,9,.58);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font-size:11px;font-weight:600;color:#fff;line-height:1.2}
   .pcount svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
   .gallery-pag{display:none!important}
   .gallery-swipe-hint{display:none}
   .gallery-swiper.swiper-initialized{padding-bottom:2px}
-  .gallery-swiper.swiper-initialized .swiper-wrapper.gallery{display:flex;gap:0}
-  .gallery-swiper.swiper-initialized .pcard{width:auto;height:auto;aspect-ratio:4/3}
+  .gallery-swiper.swiper-initialized .swiper-wrapper.gallery{display:flex;gap:0;will-change:transform}
+  /* 2026-12-25 · iOS 스와이프 깜빡임 수정: 카드마다 자체 GPU 레이어(translateZ) 로 고정해 매 프레임 재래스터를 막고,
+     움직이는 카드 안의 backdrop-filter(blur)는 매 프레임 배경 재합성을 일으키므로 불투명 배경으로 대체 */
+  .gallery-swiper.swiper-initialized .pcard{width:auto;height:auto;aspect-ratio:4/3;-webkit-transform:translateZ(0);transform:translateZ(0);-webkit-backface-visibility:hidden;backface-visibility:hidden}
   .gallery-swiper.swiper-initialized .swiper-slide{height:auto}
+  .gallery-swiper.swiper-initialized .pbadge,.gallery-swiper.swiper-initialized .pcount{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(8,10,9,.74)}
   .gallery-swiper.swiper-initialized .gallery-pag{display:flex!important;justify-content:center;align-items:center;gap:0;position:static;width:auto;margin:8px 0 0}
   .gallery-swiper.swiper-initialized .gallery-pag .swiper-pagination-bullet{position:relative;width:44px;height:44px;margin:0!important;border-radius:0;background:none;opacity:1}
   .gallery-swiper.swiper-initialized .gallery-pag .swiper-pagination-bullet::before{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;border-radius:999px;background:rgba(244,241,234,.35);transform:translate(-50%,-50%);transition:width .25s var(--ease),background .25s}
@@ -2376,8 +2384,11 @@
     if (galleryWarm) return;
     galleryWarm = true;
     cards.forEach(function(c){
-      var im = c.querySelector('img[loading="lazy"]');
-      if (im) im.loading = 'eager';
+      var im = c.querySelector('img');
+      if (!im) return;
+      if (im.loading === 'lazy') im.loading = 'eager';
+      /* 2026-12-25 · 스와이프 중 늦은 디코드로 빈 카드가 번쩍이지 않게 미리 디코드 */
+      if (im.decode) { im.decode().catch(function(){}); }
     });
   }
   (function(){

@@ -95,23 +95,25 @@ ul,ol{padding:0;list-style:none}
 .stage{min-width:0;border-radius:var(--r);background:var(--dark);border:1px solid #2B2419;box-shadow:0 36px 70px -44px rgba(22,19,14,.7);overflow:hidden}
 .stage:focus-visible{outline:2px solid var(--gold-2);outline-offset:3px}
 .stage-frame{position:relative;aspect-ratio:3/2;background:radial-gradient(120% 120% at 50% 40%,#221C14 0%,#0E0C08 78%);overflow:hidden}
-.stage-img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .22s var(--ease),filter .45s var(--ease);pointer-events:none;-webkit-user-select:none;user-select:none}
-.stage-img.is-active{opacity:1}
-.stage-frame::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;transition:opacity .45s var(--ease);mix-blend-mode:soft-light;background:radial-gradient(110% 78% at 50% 0%,rgba(255,168,74,.42),rgba(255,168,74,0) 62%),linear-gradient(180deg,rgba(255,170,80,.14),rgba(24,10,0,.18))}
+/* 2026-12-25 · iOS 무깜빡임 전환: 이전 사진은 opacity 1 그대로 아래에 두고(.is-prev) 새 사진만 위(z-index 2)로 fade-in.
+   opacity 전환과 filter 전환을 분리(filter 는 transition 없이 즉시 적용)해 WebKit 재합성 플래시를 막는다. */
+.stage-img{position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .22s var(--ease);pointer-events:none;-webkit-user-select:none;user-select:none;will-change:opacity;-webkit-transform:translateZ(0);transform:translateZ(0);-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.stage-img.is-active{opacity:1;z-index:2}
+.stage-img.is-prev{opacity:1;z-index:1;transition:none}
+.stage-frame::before{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity .45s var(--ease);mix-blend-mode:soft-light;background:radial-gradient(110% 78% at 50% 0%,rgba(255,168,74,.42),rgba(255,168,74,0) 62%),linear-gradient(180deg,rgba(255,170,80,.14),rgba(24,10,0,.18))}
 .stage-frame.is-mood::before{opacity:1}
 .stage-frame.is-mood .stage-img{filter:sepia(.30) saturate(1.14) brightness(.85) contrast(1.04) hue-rotate(-6deg)}
-.stage-frame.is-mood .stage-img.is-active{transition:opacity .22s var(--ease),filter .45s var(--ease)}
-.stage-frame::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(14,12,8,.42) 0%,rgba(14,12,8,0) 20%,rgba(14,12,8,0) 60%,rgba(14,12,8,.84) 100%)}
-.stage-top{position:absolute;left:16px;top:16px;right:16px;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:10px;pointer-events:none}
+.stage-frame::after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;background:linear-gradient(180deg,rgba(14,12,8,.42) 0%,rgba(14,12,8,0) 20%,rgba(14,12,8,0) 60%,rgba(14,12,8,.84) 100%)}
+.stage-top{position:absolute;left:16px;top:16px;right:16px;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:10px;pointer-events:none}
 .stage-no{display:inline-flex;align-items:baseline;gap:4px;padding:7px 12px;border-radius:999px;background:rgba(14,12,8,.66);border:1px solid rgba(231,200,146,.34);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font-size:11.5px;font-weight:700;letter-spacing:.08em;color:#D8CEBC;font-variant-numeric:tabular-nums}
 .stage-no b{font-family:Georgia,"Times New Roman",serif;font-size:15px;letter-spacing:.02em;color:var(--gold-hi)}
 .stage-tag{padding:6px 12px;border-radius:999px;font-size:11.5px;font-weight:800;letter-spacing:-.01em;background:rgba(244,239,229,.94);color:var(--ink)}
 .stage-tag.is-pro{background:linear-gradient(180deg,#E7C892,#C9A46C);color:#1D160D}
-.stage-watermark{position:absolute;right:16px;bottom:74px;z-index:3;padding:5px 10px;border-radius:6px;background:rgba(14,12,8,.58);border:1px solid rgba(255,255,255,.16);font-size:10.5px;font-weight:700;letter-spacing:.06em;color:#E4DACA;pointer-events:none}
-.stage-cap{position:absolute;left:18px;right:18px;bottom:16px;z-index:3;display:flex;flex-direction:column;gap:3px;pointer-events:none;text-shadow:0 1px 10px rgba(0,0,0,.55)}
+.stage-watermark{position:absolute;right:16px;bottom:74px;z-index:4;padding:5px 10px;border-radius:6px;background:rgba(14,12,8,.58);border:1px solid rgba(255,255,255,.16);font-size:10.5px;font-weight:700;letter-spacing:.06em;color:#E4DACA;pointer-events:none}
+.stage-cap{position:absolute;left:18px;right:18px;bottom:16px;z-index:4;display:flex;flex-direction:column;gap:3px;pointer-events:none;text-shadow:0 1px 10px rgba(0,0,0,.55)}
 .stage-cap b{font-size:clamp(17px,1.7vw,22px);font-weight:800;letter-spacing:-.03em;color:#FFFCF5;line-height:1.3}
 .stage-cap span{font-size:clamp(12px,1vw,13.5px);line-height:1.55;color:#D5CBBA}
-.nav{position:absolute;top:50%;z-index:4;width:46px;height:46px;margin-top:-23px;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:rgba(14,12,8,.5);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#FBF6EC;font-size:0;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .18s var(--ease),border-color .18s var(--ease),transform .18s var(--ease)}
+.nav{position:absolute;top:50%;z-index:5;width:46px;height:46px;margin-top:-23px;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:rgba(14,12,8,.5);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#FBF6EC;font-size:0;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .18s var(--ease),border-color .18s var(--ease),transform .18s var(--ease)}
 .nav::before{content:"";width:11px;height:11px;border-left:1.8px solid currentColor;border-bottom:1.8px solid currentColor}
 .nav--prev{left:14px}.nav--prev::before{transform:rotate(45deg);margin-left:4px}
 .nav--next{right:14px}.nav--next::before{transform:rotate(-135deg);margin-right:4px}
@@ -771,15 +773,39 @@ ul,ol{padding:0;list-style:none}
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
   }
+  var stagePrev = null;
   function showStageImgs(i) {
     var hasVariants = COMBOS[i] && COMBOS[i].kind === 'pro';
+    var next = null;
     stageImgs.forEach(function (im) {
       var on;
       if (im.dataset.variant) on = hasVariants && +im.dataset.i === i && im.dataset.variant === variantKey;
       else on = +im.dataset.i === i;
-      im.classList.toggle('is-active', on);
+      if (on && !next) next = im;
+    });
+    if (!next) return;
+    if (next === stagePrev) return;
+    var prev = stagePrev;
+    stageImgs.forEach(function (im) { if (im !== next) im.classList.remove('is-active'); });
+    /* 이전 사진은 새 사진이 완전히 덮을 때까지 불투명하게 유지 → 전환 중 배경 노출(밝기 꺼짐) 0 */
+    stageImgs.forEach(function (im) { if (im !== prev) im.classList.remove('is-prev'); });
+    if (prev) {
+      prev.classList.add('is-prev');
+      setTimeout(function () { if (!prev.classList.contains('is-active')) prev.classList.remove('is-prev'); }, 300);
+    }
+    next.classList.remove('is-prev');
+    next.classList.add('is-active');
+    stagePrev = next;
+  }
+
+  /* 스테이지 9장 전부 미리 디코드 — 첫 전환에도 빈 프레임 0 */
+  function primeStageImgs() {
+    stageImgs.forEach(function (im) {
+      if (im.decode) { im.decode().catch(function () {}); }
     });
   }
+  if (document.readyState === 'complete') primeStageImgs();
+  else window.addEventListener('load', primeStageImgs);
 
   function select(i, opts) {
     opts = opts || {};
