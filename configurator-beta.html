@@ -76,7 +76,7 @@
 }
 </script>
 <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon-96.png?v=3">
-<link rel="stylesheet" href="assets/configurator-beta.css?v=20261222c">
+<link rel="stylesheet" href="assets/configurator-beta.css?v=20261225a">
 <link rel="stylesheet" href="assets/atelier-config.css?v=20261210m">
 <!-- 3D 엔진을 본 스크립트와 **병렬로** 받습니다 (2026-12-07 3회차 모바일 초기 로딩).
      기존에는 모듈 그래프를 따라 본 JS를 받고 파싱한 뒤에야 three.js 요청이 나가
@@ -91,6 +91,8 @@
 </style>
 </head>
 <body>
+
+<a class="skip-link" href="#panelBody">옵션 선택으로 건너뛰기</a>
 
 <header class="topbar">
   <a class="brand" href="index.html" aria-label="베오방음 홈페이지">
@@ -247,7 +249,7 @@
       <p class="sub">옵션을 누르면 3D 부스가 바로 바뀝니다. 마음에 드는 사양을 그대로 견적 상담에 넘겨 드립니다.</p>
     </div>
 
-    <div class="panel-body" id="panelBody">
+    <div class="panel-body" id="panelBody" tabindex="-1">
       <!-- JS 초기화 전 흰 여백 방지용 스켈레톤 (2026-12-09 5회차). buildPanel() 실행 시 실제 옵션으로 즉시 교체됩니다. -->
       <div class="panel-skel" aria-hidden="true">
         <div class="sk-sec">
@@ -306,10 +308,10 @@
   </aside>
 </main>
 
-<div class="modal" id="specModal" role="dialog" aria-modal="true" aria-labelledby="specTitle">
-  <div class="modal-card">
+<div class="modal" id="specModal" role="dialog" aria-modal="true" aria-labelledby="specTitle" aria-describedby="specSub">
+  <div class="modal-card" tabindex="-1">
     <h3 id="specTitle">선택하신 사양입니다</h3>
-    <p class="msub">지금 화면의 사양 그대로 상담이 접수됩니다. 연락처와 설치 예정 주소만 넣어 주세요.</p>
+    <p class="msub" id="specSub">지금 화면의 사양 그대로 상담이 접수됩니다. 연락처와 설치 예정 주소만 넣어 주세요.</p>
     <div class="msum" id="msum"></div>
     <details class="ms-more" id="specMore">
       <summary>사양 텍스트로 보기 · 복사</summary>
