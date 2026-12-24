@@ -337,6 +337,11 @@
   .skip:focus{left:16px;top:16px;display:inline-flex;align-items:center;min-height:44px;background:#fff;padding:10px 16px;border-radius:8px;z-index:300}
   .hint a,.agree a,.privacy .pbody a{position:relative}
   .hint a::before,.agree a::before,.privacy .pbody a::before{content:"";position:absolute;left:-4px;right:-4px;top:50%;height:44px;transform:translateY(-50%)}
+  /* 2026-12-25: 374px 이하에서 안내 링크 두 개가 줄바꿈으로 인접해 44px 히트영역이 겹침 → 링크 자체를 44px 터치 타깃으로 */
+  @media (max-width:374px){
+    .hint a{display:inline-flex;align-items:center;min-height:44px}
+    .hint a::before{display:none}
+  }
   .nav a:focus-visible,.drawer a:focus-visible,.brand:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:6px}
   .agree{min-height:44px;padding:8px 0}
   .agree input{width:22px;height:22px;margin-top:0}
@@ -584,10 +589,10 @@
         <div class="place from">
           <div class="ph"><i></i>해체 장소<em>지금 있는 곳</em></div>
           <div class="field" style="margin-top:10px">
-            <input class="in" id="from-region" maxlength="60" placeholder="예: 고양시 덕양구 화정동 (동·구까지)">
+            <input class="in" id="from-region" maxlength="60" aria-label="해체 장소 주소" placeholder="예: 고양시 덕양구 화정동 (동·구까지)">
           </div>
           <div class="field" style="margin-top:8px">
-            <input class="in" id="from-floor" maxlength="40" placeholder="예: 3층 (지하·반지하도 그대로)">
+            <input class="in" id="from-floor" maxlength="40" aria-label="해체 장소 층수" placeholder="예: 3층 (지하·반지하도 그대로)">
           </div>
           <div class="seg" id="from-el">
             <label class="chip"><input type="radio" name="from_elevator" value="있음"><span>엘리베이터 있음</span></label>
@@ -597,10 +602,10 @@
         <div class="place to" id="to-place">
           <div class="ph"><i></i>설치 장소<em>옮길 곳</em></div>
           <div class="field" style="margin-top:10px">
-            <input class="in" id="to-region" maxlength="60" placeholder="예: 파주시 운정동 (동·구까지)">
+            <input class="in" id="to-region" maxlength="60" aria-label="설치 장소 주소" placeholder="예: 파주시 운정동 (동·구까지)">
           </div>
           <div class="field" style="margin-top:8px">
-            <input class="in" id="to-floor" maxlength="40" placeholder="예: 1층 (지하·반지하도 그대로)">
+            <input class="in" id="to-floor" maxlength="40" aria-label="설치 장소 층수" placeholder="예: 1층 (지하·반지하도 그대로)">
           </div>
           <div class="seg" id="to-el">
             <label class="chip"><input type="radio" name="to_elevator" value="있음"><span>엘리베이터 있음</span></label>
