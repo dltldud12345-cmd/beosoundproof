@@ -2883,7 +2883,7 @@ function lightLayout(slatName){
   }
   const n = 2;                       /* COB 매립등 2구 — 도면(COB 2구)과 같게 */
   const spread = w / 3;              /* 내부 3등분 1/3·2/3 → 중심에서 ±w/6 (도면 타공점과 같은 자리) */
-  const zCob = 0.20;                 /* 9T 아트보드 면에서 200 ㎜ = 부스 바깥 맨 끝 310 ㎜ (도면과 동일) */
+  const zCob = 0.20;                 /* 9mm 아트보드 면에서 200 ㎜ = 부스 바깥 맨 끝 310 ㎜ (도면과 동일) */
   const cobs = [];
   for (let i = 0; i < n; i++){
     const t = n === 1 ? 0 : (i / (n - 1) - 0.5) * spread;
