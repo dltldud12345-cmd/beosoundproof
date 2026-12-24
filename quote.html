@@ -32,6 +32,7 @@
 </script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>try{if(new URLSearchParams(location.search).get("sim")==="1")document.documentElement.classList.add("is-express");}catch(e){}</script>
 <title>조립식 방음부스 신규 설치 견적 | 베오방음</title>
 <meta name="description" content="조립식 방음부스 신규 견적을 1분에 접수하세요. 규격·인테리어 스타일·조명·추가 옵션·설치 지역을 고르시면 확인 후 견적서로 안내드립니다. 세로 2구 콘센트·강화마루·3면 아트보드·1면 라인타공·COB 매립등·중앙 LED등·시스템도어 기본 포함, 신규 설치·수도권 무료 방문 실측.">
 <meta name="robots" content="index,follow">
@@ -825,6 +826,164 @@
   .bsum-row dt{font-size:11.5px}
   .bsum-row dd{font-size:12.5px}
 }
+</style>
+<style id="quote-express-layer">
+/* =========================================================================
+   3D 경유 1화면 익스프레스 접수 (sim=1 전용 · 2026-12-25 #3965)
+   · html.is-express 일 때만 적용 — 직접 진입(일반 quote.html)은 그대로.
+   · 금액 계산(ps-pricing.js)·제출 로직·정액 계약금 문구는 건드리지 않는다.
+   ========================================================================= */
+html.is-express .p0link,
+html.is-express .simnote{display:none!important}
+html.is-express #sec-grade,
+html.is-express #sec-size,
+html.is-express #sec-region,
+html.is-express #sec-contact,
+html.is-express #bsum-card,
+html.is-express #bp-card-bottom{display:none!important}
+html.is-express .intro{padding:16px 16px 2px}
+html.is-express .intro .eyebrow{color:var(--accent-d)}
+html.is-express .intro h1{margin-top:8px;font-size:clamp(23px,6.2vw,30px);line-height:1.24}
+html.is-express .intro .lead{margin-top:10px;font-size:13.5px;line-height:1.66}
+html.is-express .intro .facts,
+html.is-express .intro .hint{display:none}
+@media (min-width:560px){
+  html.is-express .intro{padding:22px 22px 4px}
+  html.is-express .intro .lead{font-size:14.5px}
+}
+
+/* ---------- 고정 요약 카드 : 3D에서 고른 사양 ---------- */
+html.is-express .xsum{position:sticky;top:calc(var(--exp-top,64px) + 6px);z-index:30;
+  margin:10px 12px 0;padding:10px 13px 11px;border:1px solid rgba(46,156,134,.36);border-radius:16px;
+  background:linear-gradient(180deg,#FFFFFF 0%,#F4FAF8 100%);
+  box-shadow:0 16px 34px -26px rgba(20,23,26,.55),0 0 0 1px rgba(255,255,255,.55) inset}
+@media (min-width:560px){html.is-express .xsum{margin:14px 18px 0;padding:11px 16px 12px}}
+.xsum-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.xsum-k{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:800;letter-spacing:-.02em;color:var(--ink)}
+.xsum-k i{width:7px;height:7px;border-radius:999px;background:var(--accent);box-shadow:0 0 0 3px rgba(46,156,134,.16);flex:0 0 auto}
+.xsum-back{display:inline-flex;align-items:center;gap:3px;min-height:44px;min-width:44px;margin:-10px 0;padding:0 2px;
+  font-size:11.5px;font-weight:800;color:var(--accent-d);text-decoration:underline;text-underline-offset:2px;white-space:nowrap;flex:0 0 auto}
+.xsum-back:focus-visible{outline:2px solid var(--accent-d);outline-offset:2px;border-radius:6px}
+.xsum-rows{display:grid;gap:2px;margin:3px 0 0}
+.xsum-row{display:grid;grid-template-columns:58px minmax(0,1fr);gap:8px;align-items:baseline}
+.xsum-row dt{font-size:10.5px;font-weight:800;letter-spacing:.01em;color:var(--muted);white-space:nowrap}
+.xsum-row dd{margin:0;min-width:0;font-size:12.5px;font-weight:700;line-height:1.5;color:var(--ink);word-break:keep-all}
+.xsum-tot{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:7px;padding-top:7px;border-top:1px solid rgba(46,156,134,.22)}
+.xsum-tot span{font-size:11.5px;font-weight:800;letter-spacing:-.01em;color:var(--ink2);white-space:nowrap}
+.xsum-tot span em{font-style:normal;font-weight:600;color:var(--muted);margin-left:3px}
+.xsum-tot b{font-size:18px;font-weight:800;letter-spacing:-.03em;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.2}
+.xsum-tot b.is-empty{color:var(--muted)}
+
+/* ---------- 익스프레스 카드 ---------- */
+html.is-express .xcard{margin:10px 0 0;padding:16px 14px 15px;background:#fff;border:1px solid var(--line);border-radius:18px;
+  box-shadow:0 20px 44px -36px rgba(20,23,26,.45)}
+@media (min-width:560px){html.is-express .xcard{padding:18px 18px 17px}}
+.xhead .xk{margin:0;display:inline-flex;align-items:center;gap:7px;font-size:10.5px;font-weight:800;letter-spacing:.14em;color:var(--accent-d);text-transform:uppercase}
+.xhead .xk span{display:inline-flex;align-items:center;border-radius:999px;background:#17604F;color:#fff;padding:4px 9px;font-size:10px;letter-spacing:.1em;line-height:1.3}
+.xhead h2{margin-top:9px;font-size:clamp(19px,5vw,22px);line-height:1.32;letter-spacing:-.04em;font-weight:800;color:var(--ink)}
+.xsteps{margin-top:14px;border-top:1px solid var(--line2)}
+.xstep{padding:13px 0 14px;border-bottom:1px solid var(--line2)}
+.xstep:last-child{border-bottom:0;padding-bottom:2px}
+.xsh{display:flex;align-items:center;gap:8px;min-height:30px}
+.xn{width:22px;height:22px;border-radius:999px;background:var(--accent-t);color:var(--accent-d);font-size:11.5px;font-weight:800;
+  display:grid;place-items:center;flex:0 0 auto;font-variant-numeric:tabular-nums}
+.xsh h3{margin:0;font-size:15px;font-weight:800;letter-spacing:-.03em;line-height:1.3;color:var(--ink)}
+.xreq{display:inline-flex;align-items:center;border-radius:999px;background:var(--accent-t);color:var(--accent-d);
+  padding:3px 7px;font-size:10.5px;font-weight:800;letter-spacing:.02em;line-height:1.3}
+.xchg{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:44px;min-width:60px;
+  padding:0 11px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;font-size:12.5px;font-weight:800;color:var(--ink2);cursor:pointer}
+.xchg i{font-style:normal;font-size:10px;display:inline-block;transition:transform .2s}
+.xchg[aria-expanded="true"]{border-color:var(--accent);background:var(--accent-t);color:var(--accent-d)}
+.xchg[aria-expanded="true"] i{transform:rotate(180deg)}
+.xchg:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.xval{display:flex;flex-direction:column;gap:1px;margin:5px 0 0 30px}
+.xval b{font-size:16.5px;font-weight:800;letter-spacing:-.03em;line-height:1.35;color:var(--ink)}
+.xval span{font-size:12px;font-weight:600;line-height:1.45;color:var(--body)}
+.xbody{margin-top:10px}
+.xval + .xbody{margin-top:8px}
+
+/* 등급·규격 — 3칸 압축 칩 */
+html.is-express #grade-chips{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px;margin-top:0}
+html.is-express #grade-chips > .chip.big > span{min-height:58px;height:100%;padding:8px 6px;align-items:center;justify-content:center;text-align:center;gap:1px}
+html.is-express #grade-chips > .chip.big > span b{font-size:12.5px;line-height:1.25;letter-spacing:-.04em}
+html.is-express #grade-chips > .chip.big > span .s{font-size:10.5px;line-height:1.3;text-align:center;word-break:keep-all}
+html.is-express #grade-chips > .chip.big > span .s + .s{display:none}
+html.is-express #size-chips{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px;margin-top:0}
+html.is-express #size-chips > .chip.big > span{min-height:46px;height:100%;padding:7px 5px;align-items:center;justify-content:center;text-align:center}
+html.is-express #size-chips > .chip.big > span b{font-size:12px;line-height:1.25;letter-spacing:-.04em}
+html.is-express #size-chips > .chip.big > span .s{display:none}
+html.is-express #custom-wrap{margin-top:8px}
+html.is-express #custom-wrap .dim{margin-top:8px}
+html.is-express #custom-wrap .dim-lb{margin-top:6px}
+
+/* 설치 지역 */
+html.is-express #region-chips{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:0}
+@media (max-width:899px){html.is-express #region-chips > .chip:last-child:nth-child(odd){grid-column:1/-1}}
+@media (min-width:900px){html.is-express #region-chips{grid-template-columns:repeat(5,minmax(0,1fr))}}
+html.is-express #region-chips > .chip.big > span{min-height:50px;height:100%;padding:7px 10px;gap:0;justify-content:center}
+html.is-express #region-chips .chip.big b{font-size:13px}
+html.is-express #region-chips .chip.big .s{font-size:10.5px;line-height:1.35}
+html.is-express #rq{margin:8px 0 0;padding:9px 11px}
+html.is-express #rq .lb{margin-bottom:4px}
+html.is-express #rq .in{height:46px}
+html.is-express #rq-msg{margin-top:5px}
+html.is-express #x-region-body .field{margin-top:10px}
+html.is-express #x-region-body .field .lb{margin-bottom:5px}
+
+/* 연락처·동의 */
+html.is-express #x-contact-body .field{margin-top:10px}
+html.is-express #x-contact-body > .field:first-child{margin-top:12px}
+html.is-express #x-contact-body .field .lb{margin-bottom:5px}
+html.is-express #x-contact-body .agree{margin-top:12px}
+html.is-express #x-contact-body .privacy{margin-top:8px}
+@media (min-width:600px){
+  html.is-express #x-contact-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:10px;align-items:start}
+  html.is-express #x-contact-body > .agree,
+  html.is-express #x-contact-body > .privacy{grid-column:1/-1}
+}
+
+/* 접수 버튼 · 낮은 문턱 보조 버튼 */
+html.is-express .xsubmit{margin-top:14px}
+html.is-express .xsubmit .submit{margin-top:0}
+html.is-express .xsubmit .msg{margin-top:8px}
+html.is-express .xnote{margin-top:10px;font-size:12px;line-height:1.6;color:var(--body);text-align:center;word-break:keep-all}
+html.is-express .xnote .xtel{display:inline-block;padding:13px 2px;margin:-13px 0;font-weight:800;color:var(--accent-d);text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
+html.is-express .xlow{display:flex;align-items:center;gap:10px;margin-top:10px;min-height:58px;padding:10px 13px;
+  border:1px solid var(--line);border-radius:14px;background:var(--paper);text-decoration:none;
+  transition:border-color .15s,background .15s}
+html.is-express .xlow:hover{border-color:#C9C1B2;background:#fff}
+html.is-express .xlow:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.xlow-k{flex:0 0 auto;display:inline-flex;align-items:center;border:1px solid rgba(46,156,134,.35);border-radius:999px;background:#fff;
+  padding:5px 8px;font-size:10.5px;font-weight:800;letter-spacing:.04em;color:var(--accent-d);white-space:nowrap}
+.xlow-t{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px}
+.xlow-t b{font-size:13.5px;font-weight:800;letter-spacing:-.02em;line-height:1.35;color:var(--ink)}
+.xlow-t em{font-style:normal;font-size:11.5px;font-weight:600;line-height:1.4;color:var(--body)}
+.xlow-a{flex:0 0 auto;font-size:16px;font-weight:800;color:var(--accent-d)}
+
+/* 세부 옵션 아코디언 */
+html.is-express .xdetails{margin:10px 0 0;border:1px solid var(--line);border-radius:16px;background:#fff;overflow:hidden}
+html.is-express .xdetails > summary{display:flex;align-items:center;gap:10px;min-height:62px;padding:11px 13px;list-style:none;cursor:pointer;
+  background:linear-gradient(180deg,#FFFFFF,#FAF8F3)}
+html.is-express .xdetails > summary::-webkit-details-marker{display:none}
+html.is-express .xdetails > summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.xdt-ic{flex:0 0 auto;width:24px;height:24px;border-radius:8px;background:var(--accent-t);color:var(--accent-d);display:grid;place-items:center;font-size:0;line-height:1}
+.xdt-ic::before{content:"+";font-size:15px;font-weight:800}
+.xdetails[open] .xdt-ic{background:var(--accent);color:#fff}
+.xdetails[open] .xdt-ic::before{content:"–"}
+.xdt-t{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px}
+.xdt-t b{font-size:14.5px;font-weight:800;letter-spacing:-.03em;line-height:1.35;color:var(--ink)}
+.xdt-t em{font-style:normal;font-size:11.5px;font-weight:600;line-height:1.4;color:var(--body)}
+.xdt-chev{flex:0 0 auto;color:var(--muted);font-size:12px;font-weight:800;transition:transform .22s}
+.xdetails[open] .xdt-chev{transform:rotate(180deg)}
+.xd-body{padding:0 12px 12px;border-top:1px solid var(--line2)}
+.xd-body .xd-note{margin:12px 2px 10px;font-size:12.5px;line-height:1.65;color:var(--body);word-break:keep-all}
+html.is-express .xd-body .step-h .n{display:none}
+html.is-express .xd-body .card{margin-bottom:10px}
+html.is-express .xextra{margin:0 0 10px;padding:14px;border:1px solid var(--line2);border-radius:16px;background:#fff}
+html.is-express .xextra .xh{margin:0 0 4px;font-size:14.5px;font-weight:800;letter-spacing:-.03em;color:var(--ink)}
+html.is-express .xextra .xh .xsub{display:block;margin-top:3px;font-size:12px;font-weight:600;line-height:1.5;color:var(--body)}
+html.is-express .xextra .subopt{margin-top:12px;padding-top:12px}
+@media (prefers-reduced-motion:reduce){.xchg i,.xdt-chev{transition:none}}
 </style>
 </head>
 <body>
@@ -3929,6 +4088,311 @@
   form.addEventListener("focusin", onFirst, true);
   form.addEventListener("input", onFirst, true);
   form.addEventListener("change", onFirst, true);
+})();
+</script>
+<script id="quote-express-js">
+/* =========================================================================
+   3D 경유 1화면 익스프레스 접수 (sim=1 전용 · 2026-12-25 #3965)
+   · 직접 진입(일반 quote.html)은 첫 줄에서 바로 끝난다 — 아무것도 바꾸지 않는다.
+   · 금액 계산(ps-pricing.js)·제출(submitForm)은 원래 코드를 그대로 쓴다.
+   · sim=1 일 때만 기존 입력(등급·규격·지역·연락처/동의)을 한 카드로 묶고
+     나머지 세부 옵션은 "세부 옵션 더 보기 / 상담 때 정하기" 아코디언으로 접는다.
+   ========================================================================= */
+(function () {
+  "use strict";
+  var q;
+  try { q = new URLSearchParams(location.search); } catch (e) { return; }
+  if (q.get("sim") !== "1") return;
+
+  var root = document.documentElement;
+  root.classList.add("is-express");
+  var form = document.getElementById("q-form");
+  if (!form) return;
+  var $ = function (id) { return document.getElementById(id); };
+  function mv(el, to) { if (el && to && el.parentNode !== to) to.appendChild(el); }
+  function el(tag, cls, html) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (html != null) e.innerHTML = html;
+    return e;
+  }
+
+  var fromCompare = q.get("from") === "home_compare";
+  var SRC = fromCompare ? "비교표에서 고른 사양" : "3D에서 고른 사양";
+
+  /* ---------- 1) 인트로 문구를 익스프레스용으로 압축 ---------- */
+  var intro = $("intro");
+  if (intro) {
+    var eb = intro.querySelector(".eyebrow"); if (eb) eb.textContent = "Quote · Express";
+    var h1 = intro.querySelector("h1"); if (h1) h1.innerHTML = SRC + " 그대로,<br>접수하시면 됩니다";
+    var lead = intro.querySelector(".lead");
+    if (lead) lead.textContent = "등급·규격·마감은 " + (fromCompare ? "비교표에서" : "3D에서") +
+      " 고른 값으로 채워져 있습니다. 설치 지역과 연락처만 확인해 주시면 접수 끝 — 세부 옵션과 결제·증빙은 상담 때 함께 정합니다.";
+  }
+
+  /* ---------- 2) 상단 고정 요약 카드 ---------- */
+  var xsum = el("section", "xsum",
+    '<div class="xsum-h"><span class="xsum-k" id="xsum-k"><i aria-hidden="true"></i>' + SRC + '</span>' +
+    '<a class="xsum-back" id="xsum-back" href="configurator.html">3D에서 다시 보기 <span aria-hidden="true">↗</span></a></div>' +
+    '<dl class="xsum-rows">' +
+      '<div class="xsum-row"><dt>등급·규격</dt><dd id="xsum-gs">—</dd></div>' +
+      '<div class="xsum-row"><dt>마감·옵션</dt><dd id="xsum-opt">—</dd></div>' +
+    '</dl>' +
+    '<div class="xsum-tot"><span>기본 정가 <em>부가세 포함</em></span><b id="xsum-total" class="is-empty" aria-live="polite">—</b></div>');
+  xsum.id = "x-summary";
+  xsum.setAttribute("aria-labelledby", "xsum-k");
+  form.parentNode.insertBefore(xsum, form);
+
+  /* ---------- 3) 익스프레스 카드 ---------- */
+  var xcard = el("section", "xcard",
+    '<header class="xhead">' +
+      '<p class="xk"><span>Express</span> 1화면 접수</p>' +
+      '<h2 id="x-express-title">필수 4가지만 확인해 주세요</h2>' +
+    '</header>' +
+    '<div class="xsteps">' +
+      '<div class="xstep" id="x-step-grade">' +
+        '<div class="xsh"><span class="xn">1</span><h3>등급</h3><span class="xreq">필수</span>' +
+        '<button type="button" class="xchg" id="x-chg-grade" aria-expanded="false" aria-controls="x-grade-body">변경 <i aria-hidden="true">▾</i></button></div>' +
+        '<p class="xval" id="x-grade-val"><b>—</b><span></span></p>' +
+        '<div class="xbody" id="x-grade-body" hidden></div>' +
+      '</div>' +
+      '<div class="xstep" id="x-step-size">' +
+        '<div class="xsh"><span class="xn">2</span><h3>규격</h3><span class="xreq">필수</span>' +
+        '<button type="button" class="xchg" id="x-chg-size" aria-expanded="false" aria-controls="x-size-body">변경 <i aria-hidden="true">▾</i></button></div>' +
+        '<p class="xval" id="x-size-val"><b>—</b><span></span></p>' +
+        '<div class="xbody" id="x-size-body" hidden></div>' +
+      '</div>' +
+      '<div class="xstep" id="x-step-region">' +
+        '<div class="xsh"><span class="xn">3</span><h3>설치 지역</h3><span class="xreq">필수</span></div>' +
+        '<div class="xbody" id="x-region-body"></div>' +
+      '</div>' +
+      '<div class="xstep" id="x-step-contact">' +
+        '<div class="xsh"><span class="xn">4</span><h3>연락처 · 동의</h3><span class="xreq">필수</span></div>' +
+        '<div class="xbody" id="x-contact-body"></div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="xsubmit" id="x-submit-zone"></div>');
+  xcard.id = "x-express";
+  xcard.setAttribute("aria-labelledby", "x-express-title");
+  form.insertBefore(xcard, form.firstChild);
+
+  /* ---------- 4) 세부 옵션 아코디언 ---------- */
+  var det = el("details", "xdetails",
+    '<summary>' +
+      '<span class="xdt-ic" aria-hidden="true"></span>' +
+      '<span class="xdt-t"><b>세부 옵션 더 보기 / 상담 때 정하기</b><em>마감 세부 · 추가 옵션 · 결제·증빙 · 사진 · 금액 내역</em></span>' +
+      '<span class="xdt-chev" aria-hidden="true">▾</span>' +
+    '</summary>' +
+    '<div class="xd-body" id="x-details-body">' +
+      '<p class="xd-note">지금 정하지 않아도 됩니다. ' + (fromCompare ? "비교표에서" : "3D에서") +
+      ' 고른 마감·옵션이 그대로 접수되고, 남은 세부 사항은 상담 때 함께 정합니다.</p>' +
+    '</div>');
+  det.id = "x-details";
+  form.insertBefore(det, xcard.nextSibling);
+  var dbody = $("x-details-body");
+
+  /* ---------- 5) 기존 입력을 익스프레스 카드·아코디언으로 재배치 ---------- */
+  mv($("grade-chips"), $("x-grade-body"));
+  mv($("size-chips"), $("x-size-body"));
+  mv($("custom-wrap"), $("x-size-body"));
+
+  mv($("region-chips"), $("x-region-body"));
+  mv($("rq"), $("x-region-body"));
+  mv($("area") ? $("area").closest(".field") : null, $("x-region-body"));
+
+  var cbody = $("x-contact-body");
+  mv($("name") ? $("name").closest(".field") : null, cbody);
+  mv($("phone") ? $("phone").closest(".field") : null, cbody);
+  mv($("agree") ? $("agree").closest(".agree") : null, cbody);
+  mv(document.querySelector("#sec-contact details.privacy"), cbody);
+
+  /* 세부 아코디언으로 — 금액 내역 → 인테리어 → 추가 옵션 → 결제·증빙 → 사진 → 여분 입력 → 기본 포함 안내 */
+  mv($("bp-card"), dbody);
+  mv($("sec-style"), dbody);
+  mv($("sec-opt"), dbody);
+  mv($("sec-pay"), dbody);
+  mv($("sec-photo"), dbody);
+
+  var xextra = el("section", "xextra",
+    '<h4 class="xh">추가로 알려주실 내용 <span class="xsub">선택 · 상담 때 정해도 됩니다</span></h4>');
+  mv($("floor") ? $("floor").closest(".field") : null, xextra);
+  mv($("when") ? $("when").closest(".field") : null, xextra);
+  mv(document.querySelector("#sec-size .subopt"), xextra);
+  mv($("memo") ? $("memo").closest(".field") : null, xextra);
+  dbody.appendChild(xextra);
+  mv(document.querySelector("#sec-region .notice"), dbody);
+
+  var noticeCard = form.querySelector("section.card .notice");
+  if (noticeCard) mv(noticeCard.closest("section.card"), dbody);
+
+  /* ---------- 6) 접수 버튼·안내·낮은 문턱 보조 버튼 ---------- */
+  var szone = $("x-submit-zone");
+  var subHint = $("msg") ? $("msg").nextElementSibling : null;
+  if (subHint && subHint.classList && subHint.classList.contains("hint")) subHint.style.display = "none";
+  mv($("submit"), szone);
+  mv($("msg"), szone);
+  szone.appendChild(el("p", "xnote",
+    '접수 후 대표님이 직접 확인하고 연락드립니다. 급하시면 <a class="xtel" href="tel:01030015906">010-3001-5906</a>으로 전화 주셔도 됩니다.'));
+  szone.appendChild(el("a", "xlow",
+    '<span class="xlow-k">무료 체크</span>' +
+    '<span class="xlow-t"><b>배치 가능 여부 무료 체크</b><em>카톡으로 가볍게 먼저 물어보기</em></span>' +
+    '<span class="xlow-a" aria-hidden="true">→</span>'));
+  var xlow = szone.querySelector(".xlow");
+  if (xlow) { xlow.href = "https://pf.kakao.com/_xgjLvX"; xlow.target = "_blank"; xlow.rel = "noopener"; }
+
+  /* ---------- 7) 값 표시·요약 갱신 ---------- */
+  function val(name) {
+    var e = document.querySelector('#q-form input[name="' + name + '"]:checked');
+    return e ? e.value : "";
+  }
+  function vals(name) {
+    return Array.prototype.map.call(document.querySelectorAll('#q-form input[name="' + name + '"]:checked'), function (e) { return e.value; });
+  }
+  var WIN_SHORT = {
+    "벽면 시창 (600×800)": "시창 600×800",
+    "벽면 시창 (800×800)": "시창 800×800",
+    "벽면 시창 (1,200×800)": "시창 1,200×800",
+    "이중창 (1,200×800)": "이중창 1,200×800",
+    "캐스먼트창 (600×600)": "여닫이창 600×600"
+  };
+  function gradeEl() { return document.querySelector('#q-form input[name="grade"]:checked'); }
+  function sizeEl() { return document.querySelector('#q-form input[name="size"]:checked'); }
+
+  function paintVals() {
+    var gv = $("x-grade-val");
+    if (gv) {
+      var ge = gradeEl();
+      if (ge) {
+        var gl = ge.closest("label");
+        var gb = gl ? gl.querySelector("b") : null;
+        var gs = gl ? gl.querySelector(".s") : null;
+        gv.querySelector("b").textContent = gb ? gb.textContent : ge.value;
+        gv.querySelector("span").textContent = gs ? gs.textContent : "";
+      }
+    }
+    var sv = $("x-size-val");
+    if (sv) {
+      var se = sizeEl();
+      if (se) {
+        var txt = "", sub = "";
+        if (se.value === "custom") {
+          var wv = Number(String(($("cw") || {}).value || "").replace(/[^0-9]/g, "")) || 0;
+          var dv = Number(String(($("cd") || {}).value || "").replace(/[^0-9]/g, "")) || 0;
+          txt = (wv && dv) ? (wv.toLocaleString("ko-KR") + " × " + dv.toLocaleString("ko-KR") + " mm") : "가로·세로 입력";
+          sub = "직접 입력 규격";
+        } else {
+          var sl = se.closest("label");
+          var sb = sl ? sl.querySelector("b") : null;
+          var sss = sl ? sl.querySelector(".s") : null;
+          txt = (sb ? sb.textContent : se.value) + " mm";
+          sub = sss ? sss.textContent : "";
+        }
+        sv.querySelector("b").textContent = txt;
+        sv.querySelector("span").textContent = sub;
+      }
+    }
+  }
+
+  function paintCard() {
+    paintVals();
+    var gsEl = $("xsum-gs"), optEl = $("xsum-opt"), totEl = $("xsum-total");
+    if (gsEl) {
+      var ge = gradeEl();
+      var gl = ge ? ge.closest("label") : null;
+      var gname = gl && gl.querySelector("b") ? gl.querySelector("b").textContent : "";
+      var svb = $("x-size-val") ? $("x-size-val").querySelector("b").textContent : "";
+      gsEl.textContent = [gname, svb].filter(Boolean).join(" · ") || "선택 전";
+    }
+    if (optEl) {
+      var bits = [];
+      var board = val("board"); if (board) bits.push("아트보드 " + board);
+      var slat = val("slat"); if (slat) bits.push("라인타공 " + String(slat).replace(/^\d{3}\s*/, ""));
+      var light = val("light");
+      if (light && light !== "상담 후 결정") bits.push(String(light).replace(/\s*\(주백색 4000K\)\s*$/, "").replace(/\s*\(문 쪽 제외 3면\)\s*$/, " ㄷ자"));
+      vals("win").forEach(function (w) { bits.push(WIN_SHORT[w] || w); });
+      vals("opt").forEach(function (o) {
+        if (o.indexOf("프로젝트창 600×600") >= 0) bits.push("프로젝트창 600×600");
+        else if (o.indexOf("프로젝트창") >= 0) bits.push("프로젝트창 1,200×600");
+        else bits.push(o);
+      });
+      if (vals("slat2").length) bits.push("라인타공 +1면");
+      if (vals("fire").length) bits.push("방염 아트보드");
+      if (vals("vib").length) bits.push("바닥 방진·고출력");
+      var reg = val("region");
+      bits.push("운송 " + (reg || "수도권"));
+      optEl.textContent = bits.join(" · ");
+    }
+    if (totEl) {
+      var t = $("bp-total");
+      var tx = t ? String(t.textContent || "").replace(/\s+/g, " ").trim() : "";
+      var ok = tx && tx !== "—";
+      if (totEl.textContent !== tx) totEl.textContent = tx || "—";
+      totEl.classList.toggle("is-empty", !ok);
+    }
+    var back = $("xsum-back");
+    if (back && typeof window.BEOQ_SIM_URL === "function") {
+      try { back.href = window.BEOQ_SIM_URL(); } catch (e) {}
+    }
+  }
+
+  /* 등급·규격 '변경' 토글 */
+  function setOpen(btnId, bodyId, open) {
+    var b = $(btnId), body = $(bodyId);
+    if (!b || !body) return;
+    b.setAttribute("aria-expanded", open ? "true" : "false");
+    body.hidden = !open;
+    b.innerHTML = (open ? "접기 " : "변경 ") + '<i aria-hidden="true">▾</i>';
+  }
+  function wireToggle(btnId, bodyId) {
+    var b = $(btnId);
+    if (!b) return;
+    b.addEventListener("click", function () { setOpen(btnId, bodyId, b.getAttribute("aria-expanded") !== "true"); });
+  }
+  wireToggle("x-chg-grade", "x-grade-body");
+  wireToggle("x-chg-size", "x-size-body");
+
+  /* 접수 검증에 걸리면 접혀 있던 등급·규격 칸을 펼쳐 보여 준다(입력칸이 숨은 채로 멈추지 않게) */
+  form.addEventListener("submit", function () {
+    if (!gradeEl()) setOpen("x-chg-grade", "x-grade-body", true);
+    var se = sizeEl();
+    if (se && se.value === "custom" && $("x-size-body").hidden) {
+      var wv = String(($("cw") || {}).value || "").replace(/[^0-9]/g, "");
+      var dv = String(($("cd") || {}).value || "").replace(/[^0-9]/g, "");
+      if (!wv || !dv) setOpen("x-chg-size", "x-size-body", true);
+    }
+  });
+
+  /* 값이 바뀌면 요약 카드·단계 값 갱신 */
+  form.addEventListener("change", function () { requestAnimationFrame(paintCard); });
+  form.addEventListener("input", function (e) {
+    var t = e.target;
+    if (t && (t.id === "cw" || t.id === "cd" || t.id === "name" || t.id === "phone" || t.id === "area")) requestAnimationFrame(paintCard);
+  });
+  form.addEventListener("reset", function () { setTimeout(paintCard, 60); });
+  var bpTotal = $("bp-total");
+  if (bpTotal && window.MutationObserver) {
+    new MutationObserver(function () { paintCard(); }).observe(bpTotal, { childList: true, characterData: true, subtree: true });
+  }
+
+  /* 헤더 높이에 맞춰 고정 요약 카드 위치 보정 */
+  var head = $("siteHead");
+  function syncTop() {
+    var t = head && head.classList.contains("is-scrolled") ? 60 : (window.innerWidth <= 980 ? 64 : 68);
+    root.style.setProperty("--exp-top", t + "px");
+  }
+  if (head && window.MutationObserver) {
+    new MutationObserver(syncTop).observe(head, { attributes: true, attributeFilter: ["class"] });
+  }
+  window.addEventListener("resize", syncTop);
+  syncTop();
+
+  /* 접수 완료 화면에서는 고정 요약 카드를 함께 숨긴다(다시 접수하면 되살아남) */
+  var done = $("done");
+  if (done && window.MutationObserver) {
+    new MutationObserver(function () { xsum.hidden = !done.hidden; }).observe(done, { attributes: true, attributeFilter: ["hidden"] });
+  }
+
+  paintCard();
 })();
 </script>
 </body>
