@@ -1867,26 +1867,74 @@
   window.BEOQ_SYNC_LIGHT = syncLightRule;
   syncLightRule();
 
-  /* ---------- 홈 제품 카드 → 등급·규격 미리 선택 (?spec=ss|ssp|double) ----------
-     등급을 고르고, 그 카드에 적힌 예시 규격을 출발점으로만 둔다.
-     들어온 뒤 등급을 바꿔도 규격은 그대로 남는다(두 축은 독립). */
+  /* ---------- 홈 제품 카드·비교표 → 등급·규격 미리 선택 (#3972) ----------
+     받는 형식:
+       ?spec=ss | ssp | double                 — 기존 홈 카드(등급 + 카드의 예시 규격)
+       ?grade=single|plus|double + ?spec=1500x1800 — 등급과 규격을 각각
+       ?spec=ssp-2000x2400 · double-3000x3000   — 등급-가로x세로
+       ?spec=1500x1800                          — 규격만(등급은 grade 또는 직접 선택)
+     등급을 고르고, 규격을 출발점으로만 둔다. 들어온 뒤 등급을 바꿔도 규격은 그대로 남는다(두 축은 독립). */
   (function(){
-    var m = /[?&]spec=(ssp|ss|double)(?:&|$)/.exec(location.search);
-    var grade = m ? document.querySelector('input[name="grade"][value="' + m[1] + '"]') : null;
-    if (m && grade){
-      grade.checked = true;
-      grade.dispatchEvent(new Event("change"));
-      var SEED = {ss: "1500x1800", ssp: "2000x2000", "double": "2200x2400"};
-      var seed = document.querySelector('input[name="size"][value="' + SEED[m[1]] + '"]');
-      if (seed && !checkedValue("size")){
-        seed.checked = true;
-        seed.dispatchEvent(new Event("change"));
-      }
-      return;
+    function param(name){
+      var m = new RegExp("[?&]" + name + "=([^&#]*)", "i").exec(location.search);
+      if (!m) return "";
+      try { return decodeURIComponent(m[1].replace(/\+/g, " ")).trim(); } catch (e) { return m[1].trim(); }
     }
-    if (/[?&]spec=custom(?:&|$)/.test(location.search)){
-      var cu = document.querySelector('input[name="size"][value="custom"]');
-      if (cu){ cu.checked = true; cu.dispatchEvent(new Event("change")); }
+    var GQ = { single: "ss", plus: "ssp", "double": "double", value: "ss", standard: "ssp", premium: "double", ss: "ss", ssp: "ssp", db: "double" };
+    var SEED = { ss: "1500x1800", ssp: "2000x2000", "double": "2200x2400" };
+    var rawGrade = param("grade").toLowerCase();
+    var rawSpec = param("spec").toLowerCase();
+    var gradeKey = GQ[rawGrade] || "";
+    var dims = "";
+    var seedOnly = false;
+
+    if (/^\d{3,4}x\d{3,4}$/.test(rawSpec)){
+      dims = rawSpec;
+    } else {
+      var sm = /^([a-z]+)[-_](\d{3,4})x(\d{3,4})$/.exec(rawSpec);
+      if (sm && GQ[sm[1]]){
+        gradeKey = GQ[sm[1]];
+        dims = sm[2] + "x" + sm[3];
+      } else if (rawSpec && GQ[rawSpec]){
+        gradeKey = GQ[rawSpec];
+        seedOnly = true;
+      }
+    }
+
+    if (gradeKey){
+      var grade = document.querySelector('input[name="grade"][value="' + gradeKey + '"]');
+      if (grade){
+        grade.checked = true;
+        grade.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+    }
+    if (seedOnly && gradeKey) dims = SEED[gradeKey] || "";
+
+    if (dims){
+      var dm = /^(\d{3,4})x(\d{3,4})$/.exec(dims);
+      if (dm){
+        var w = parseInt(dm[1], 10), d = parseInt(dm[2], 10);
+        var preset = document.querySelector('input[name="size"][value="' + w + 'x' + d + '"]');
+        if (preset){
+          if (!seedOnly || !checkedValue("size")){
+            preset.checked = true;
+            preset.dispatchEvent(new Event("change", { bubbles: true }));
+          }
+        } else {
+          var cu = document.querySelector('input[name="size"][value="custom"]');
+          if (cu){
+            cu.checked = true;
+            cu.dispatchEvent(new Event("change", { bubbles: true }));
+            var cwEl = document.getElementById("cw"), cdEl = document.getElementById("cd");
+            if (cwEl) cwEl.value = String(w);
+            if (cdEl) cdEl.value = String(d);
+            if (cwEl) cwEl.dispatchEvent(new Event("input", { bubbles: true }));
+          }
+        }
+      }
+    } else if (rawSpec === "custom"){
+      var cus = document.querySelector('input[name="size"][value="custom"]');
+      if (cus){ cus.checked = true; cus.dispatchEvent(new Event("change", { bubbles: true })); }
     }
   })();
 
