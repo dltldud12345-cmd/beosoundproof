@@ -3082,6 +3082,38 @@
     .ps-hero .ps-tag{padding:3px 6px;font-size:10.5px;line-height:1.3;white-space:nowrap}
   }
 
+  /* 2026-12-24 · 단가·견적 모바일 — 규격 2열(숫자 줄바꿈 방지) · 옵션 1열(말줄임 해제)
+     · 390·360 폭에서 4열로 두면 1500×1800 이 숫자 중간에서 쪼개지고, 2열 옵션 카드는
+       제목·부제가 …로 잘린다. 규격은 2열×4행에 nowrap, 옵션은 창·프로젝트창 타일과 같은
+       전폭 1열로 펼쳐 모든 글자를 온전히 읽게 한다. */
+  @media (max-width:720px){
+    .ps-chips.ps-grid-size{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+    .ps-grid-size .ps-chip{
+      min-width:0;padding:8px 8px 7px;font-size:13px;line-height:1.25;
+      white-space:nowrap;overflow:visible;text-overflow:clip;word-break:keep-all;
+    }
+    .ps-grid-size .ps-chip small{font-size:10.5px;margin-top:3px;white-space:nowrap}
+    .ps-opts{grid-template-columns:minmax(0,1fr);gap:7px}
+    .ps-opt{padding:11px 28px 11px 13px}
+    .ps-opt b,.ps-opt .mt{
+      white-space:normal;overflow:visible;text-overflow:clip;
+      word-break:keep-all;overflow-wrap:break-word;
+    }
+    .ps-opt b{font-size:13px;line-height:1.35}
+    .ps-opt .mt{margin-top:3px;font-size:11px;line-height:1.45}
+    .ps-opt .mt em{font-size:11.5px}
+    .ps-opt .ps-ogsub{font-size:10px;line-height:1.4;text-wrap:balance}
+    .ps-opt::after{top:13px;right:11px}
+    /* 단계 제목은 한 줄 고정, 설명만 남는 폭에서 자연스럽게 줄바꿈 */
+    .ps-step .t{white-space:nowrap;flex:0 0 auto}
+    .ps-step .s{flex:1 1 auto;min-width:0;line-height:1.4;text-wrap:pretty}
+  }
+  @media (max-width:380px){
+    /* 360에서 히어로 태그 5개가 한 줄에 — ‘작업 1일’만 다음 줄로 떨어지지 않게 */
+    .ps-hero .ps-tags{gap:3px}
+    .ps-hero .ps-tag{padding:3px 5px;font-size:10px;letter-spacing:-.02em}
+  }
+
 </style>
 <link rel="stylesheet" href="assets/beo-photo-viewer.css?v=20261223a">
 </head>
