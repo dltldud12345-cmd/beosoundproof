@@ -267,6 +267,12 @@
   .pm-tag{display:inline-block;margin-top:3px;padding:1px 6px 1.5px;border-radius:999px;
     background:#F2ECDF;color:#6A5B3F;font-size:9px;font-weight:800;letter-spacing:-.01em;line-height:1.45;white-space:nowrap}
   .pm-t input:checked + .pm-in .pm-tag{background:#ECE3D0;color:#5A4A2C}
+  /* 간편결제 심사 완료 전 비활성 — 차분한 회색 타일, 글자 대비 WCAG AA 유지 */
+  .pm-t.is-off{cursor:not-allowed}
+  .pm-t.is-off .pm-in,.pm-t.is-off:hover .pm-in,.pm-t.is-off:active .pm-in{border-color:#DAD4C8;background:#F1EDE5;box-shadow:none;transform:none}
+  .pm-t.is-off .pm-in .pm-ico{background:#6B7378;color:#fff;transform:none}
+  .pm-t.is-off .pm-in .pm-tx b{color:var(--body)}
+  .pm-t.is-off .pm-in .pm-tx em{color:var(--muted)}
 
   /* ---------- 동의 ---------- */
   .agree{margin-top:12px;display:grid;gap:9px}
@@ -633,22 +639,22 @@
               <span class="pm-tx"><b>신용·체크카드</b><em>전 카드사 · 일시불</em></span>
             </span>
           </label>
-          <label class="pm-t" data-pm="naver">
-            <input type="radio" name="paym" value="naverpay">
+          <label class="pm-t is-off" data-pm="naver">
+            <input type="radio" name="paym" value="naverpay" disabled aria-disabled="true">
             <span class="pm-in">
               <span class="pm-ico">N</span>
               <span class="pm-tx"><b>네이버페이</b><em>포인트 · 간편결제</em><span class="pm-tag" data-easy-pending>심사 후 연동</span></span>
             </span>
           </label>
-          <label class="pm-t" data-pm="kakao">
-            <input type="radio" name="paym" value="kakaopay">
+          <label class="pm-t is-off" data-pm="kakao">
+            <input type="radio" name="paym" value="kakaopay" disabled aria-disabled="true">
             <span class="pm-in">
               <span class="pm-ico">K</span>
               <span class="pm-tx"><b>카카오페이</b><em>카톡으로 결제</em><span class="pm-tag" data-easy-pending>심사 후 연동</span></span>
             </span>
           </label>
-          <label class="pm-t" data-pm="toss">
-            <input type="radio" name="paym" value="tosspay">
+          <label class="pm-t is-off" data-pm="toss">
+            <input type="radio" name="paym" value="tosspay" disabled aria-disabled="true">
             <span class="pm-in">
               <span class="pm-ico">T</span>
               <span class="pm-tx"><b>토스페이</b><em>토스 앱 결제</em><span class="pm-tag" data-easy-pending>심사 후 연동</span></span>
@@ -906,9 +912,15 @@
     document.querySelectorAll("[data-test-only]").forEach(function(el){ el.remove(); });
     document.documentElement.classList.add("live-pg");
   }
-  /* 간편결제 가맹 코드가 확정되면 타일의 '심사 후 연동' 라벨을 지웁니다 */
+  /* 간편결제 가맹 코드가 확정되면 타일의 '심사 후 연동' 라벨을 지우고 비활성을 풉니다 */
   if (PG.easyPayReady) {
     document.querySelectorAll("[data-easy-pending]").forEach(function(el){ el.remove(); });
+    document.querySelectorAll(".pm-t.is-off").forEach(function(l){
+      l.classList.remove("is-off");
+      l.removeAttribute("aria-disabled");
+      var r = l.querySelector('input[name="paym"]');
+      if (r){ r.disabled = false; r.removeAttribute("aria-disabled"); }
+    });
   }
 
   var $ = function(id){ return document.getElementById(id); };
@@ -1149,8 +1161,16 @@
   }
 
   /* ---------------- 결제 수단 ---------------- */
+  /* 심사 완료 전 간편결제 타일은 눌러도 선택되지 않도록 클릭을 막습니다 */
+  var pmGroup = $("pmGroup");
+  if (pmGroup) pmGroup.addEventListener("click", function(e){
+    var off = e.target.closest && e.target.closest(".pm-t.is-off");
+    if (off){ e.preventDefault(); e.stopPropagation(); }
+  }, true);
+
   document.querySelectorAll('input[name="paym"]').forEach(function(r){
     r.addEventListener("change", function(){
+      if (r.disabled) return;
       state.method = r.value;
       var m = METHODS[state.method] || METHODS.card;
       var head = $("ovHead");
@@ -1262,6 +1282,7 @@
   function startPay(){
     if (state.busy) return;
     hideMsg();
+    if (!PG.easyPayReady && state.method !== "card") state.method = "card";
     var fieldsOk = validate();
     if (!fieldsOk){
       var bad = document.querySelector(".fld.invalid");
