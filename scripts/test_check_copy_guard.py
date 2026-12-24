@@ -77,11 +77,15 @@ class GuardUnitTests(unittest.TestCase):
     def test_extended_rules_only_in_extended_group(self):
         copy_ids = {r.id for r in guard.select_rules("copy", None)}
         ext_ids = {r.id for r in guard.select_rules("extended", None)}
+        strict_ids = {r.id for r in guard.select_rules("strict", None)}
         all_ids = {r.id for r in guard.select_rules("all", None)}
         self.assertNotIn("banned-thickness", copy_ids)
         self.assertIn("banned-thickness", ext_ids)
         self.assertIn("personal-phone", all_ids)
-        self.assertEqual(len(all_ids), 17)
+        self.assertEqual(len(all_ids), 17 + len(guard.STRICT_RULES))
+        self.assertNotIn("absolute-block", ext_ids)
+        self.assertIn("absolute-block", strict_ids)
+        self.assertIn("no-later-charge", all_ids)
 
 
 class GuardCliTests(unittest.TestCase):
@@ -180,6 +184,21 @@ class GuardCliTests(unittest.TestCase):
         res = self.run_cli("--group", "extended", "--json", "--rule", "banned-thickness", "--rule", "banned-density", "--rule", "personal-phone")
         data = json.loads(res.stdout)
         self.assertEqual(sorted(f["rule"] for f in data["findings"]), ["banned-density", "banned-thickness", "personal-phone"])
+
+    def test_strict_group_and_path_option(self):
+        self.write("offer-beta.html", "<p>완전 차단 · 견적서에 없는 비용을 나중에 붙이지 않습니다.</p>")
+        self.write("care-admin.html", "<p>· 1년 사후 관리(추가 비용 없음)</p>")
+        res = self.run_cli("--group", "strict", "--json")
+        rules = [f["rule"] for f in json.loads(res.stdout)["findings"]]
+        # care-admin.html 은 기본 제외(*-admin.html) → offer-beta 만
+        self.assertEqual(rules, ["absolute-block", "no-later-charge"])
+        res2 = self.run_cli("--group", "strict", "--json", "--path", "offer-beta.html", "--path", "care-admin.html")
+        rules2 = sorted(f["rule"] for f in json.loads(res2.stdout)["findings"])
+        self.assertEqual(rules2, ["absolute-block", "no-extra-cost", "no-later-charge"])
+        res3 = self.run_cli("--group", "strict", "--strict", "--path", "offer-beta.html", "--rule", "no-later-charge")
+        self.assertEqual(res3.returncode, 1)
+        res4 = self.run_cli("--group", "strict", "--strict", "--path", "clean.html")
+        self.assertEqual(res4.returncode, 0)
 
     def test_unknown_rule_is_usage_error(self):
         res = self.run_cli("--rule", "no-such-rule")
