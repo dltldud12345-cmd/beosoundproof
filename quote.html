@@ -873,6 +873,17 @@ html.is-express .xsum{position:sticky;top:calc(var(--exp-top,64px) + 6px);z-inde
 .xsum-tot span em{font-style:normal;font-weight:600;color:var(--muted);margin-left:3px}
 .xsum-tot b{font-size:18px;font-weight:800;letter-spacing:-.03em;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.2}
 .xsum-tot b.is-empty{color:var(--muted)}
+/* 3D에서 고른 사양과 달라졌을 때 — 요약 카드 색·문구가 실제와 어긋나지 않게 (#4009) */
+html.is-express .xsum.is-changed{border-color:#E3B566;background:linear-gradient(180deg,#FFFFFF 0%,#FFF7E6 100%)}
+html.is-express .xsum.is-changed .xsum-k i{background:#C2780E;box-shadow:0 0 0 3px rgba(194,120,14,.18)}
+.xnotice{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;margin:12px 0 2px;padding:11px 12px;border:1px solid #E6C283;border-radius:12px;background:#FFF7E6}
+.xnotice[hidden]{display:none}
+.xnotice .xn-t{flex:1 1 190px;min-width:0;margin:0;display:flex;flex-direction:column;gap:2px}
+.xnotice .xn-t b{font-size:13px;font-weight:800;letter-spacing:-.02em;line-height:1.4;color:#5A3E0C}
+.xnotice .xn-t span{font-size:11.5px;font-weight:600;line-height:1.5;color:#6B5220}
+.xnotice .xn-btn{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 13px;border:1px solid #C2780E;border-radius:10px;background:#fff;font:inherit;font-size:12.5px;font-weight:800;letter-spacing:-.01em;color:#7A4A06;cursor:pointer}
+.xnotice .xn-btn:hover{background:#FFF1D6}
+.xnotice .xn-btn:focus-visible{outline:2px solid #8A5A10;outline-offset:2px}
 
 /* ---------- 익스프레스 카드 ---------- */
 html.is-express .xcard{margin:10px 0 0;padding:16px 14px 15px;background:#fff;border:1px solid var(--line);border-radius:18px;
@@ -2027,6 +2038,64 @@ html.is-express .xextra .subopt{margin-top:12px;padding-top:12px}
     } else if (rawSpec === "custom"){
       var cus = document.querySelector('input[name="size"][value="custom"]');
       if (cus){ cus.checked = true; cus.dispatchEvent(new Event("change", { bubbles: true })); }
+    }
+
+    /* ---------- 시창 선택 파라미터(?ws=800x800 · ?wsm=…) · clinic 유입 (#4009) ----------
+       3D 인수(sim=1) 파서와 같은 시창 키를 직접 진입에서도 읽는다.
+       clinic.html 유입(from=clinic-*)은 표준 구성(슈퍼싱글 1,500×1,800 + 800×800 검사시창)으로
+       열리도록, 시창 파라미터가 없으면 800×800 시창을 기본 선택한다. */
+    var WINP = { "600x800": "벽면 시창 (600×800)", "800x800": "벽면 시창 (800×800)", "1200x800": "벽면 시창 (1,200×800)",
+                 "double1200": "이중창 (1,200×800)", "casement": "캐스먼트창 (600×600)" };
+    var rawFrom = param("from").toLowerCase();
+    var isClinic = rawFrom.indexOf("clinic") === 0;
+    var rawWs = param("ws").toLowerCase();
+    var rawWsm = param("wsm").toLowerCase();
+    if (!rawWs && !rawWsm && isClinic) rawWs = "800x800";
+    var wkeys = (rawWs ? [rawWs] : []).concat(rawWsm ? rawWsm.split(",") : []);
+    wkeys.forEach(function(k){
+      var label = WINP[String(k || "").trim()];
+      if (!label) return;
+      var cb = document.querySelector('#q-form input[name="win"][value="' + label + '"]');
+      if (cb){ cb.checked = true; cb.dispatchEvent(new Event("change", { bubbles: true })); }
+    });
+
+    if (isClinic && param("sim") !== "1"){
+      var memoInit = document.getElementById("memo");
+      if (memoInit && !memoInit.value.trim()) memoInit.value = "용도: 청력검사실";
+      var cGrade = document.querySelector('#q-form input[name="grade"]:checked');
+      var cSize = document.querySelector('#q-form input[name="size"]:checked');
+      var cBits = [];
+      if (cGrade && cGrade.closest("label")){
+        var cgb = cGrade.closest("label").querySelector("b");
+        if (cgb) cBits.push(cgb.textContent.trim());
+      }
+      if (cSize){
+        if (cSize.value === "custom"){
+          var cwI = document.getElementById("cw"), cdI = document.getElementById("cd");
+          var cwV = parseInt(String(cwI && cwI.value || "").replace(/[^0-9]/g, ""), 10) || 0;
+          var cdV = parseInt(String(cdI && cdI.value || "").replace(/[^0-9]/g, ""), 10) || 0;
+          if (cwV && cdV) cBits.push(cwV.toLocaleString("ko-KR") + " × " + cdV.toLocaleString("ko-KR") + " mm");
+        } else if (cSize.closest("label")){
+          var csb = cSize.closest("label").querySelector("b");
+          if (csb) cBits.push(csb.textContent.trim() + " mm");
+        }
+      }
+      var cWin = Array.prototype.map.call(document.querySelectorAll('#q-form input[name="win"]:checked'), function(e){
+        return String(e.value).replace(/^벽면 시창 \(/, "").replace(/\)$/, "").replace(/^이중창.*/, "이중창 1,200×800").replace(/^캐스먼트창.*/, "여닫이창 600×600");
+      }).filter(Boolean);
+      if (cWin.length) cBits.push("검사시창 " + cWin.join(", "));
+      var cnote = document.createElement("div");
+      cnote.className = "clinicnote";
+      cnote.innerHTML = '<b>청력검사실 표준 구성으로 열었습니다</b>' +
+        '<span>' + cBits.join(" · ") + '</span>' +
+        '<em>추가 메모에 ‘청력검사실’ 용도를 미리 적어 두었습니다. 등급·규격·시창은 아래에서 바꿀 수 있습니다.</em>';
+      cnote.style.cssText = "display:grid;gap:4px;margin:0 0 12px;padding:13px 15px;border-radius:14px;" +
+        "background:#EEF7F4;border:1px solid #CBE5DD;font-size:12px;line-height:1.5;color:#3F4B49";
+      cnote.querySelector("b").style.cssText = "font-size:13px;font-weight:800;color:#14171A;letter-spacing:-.02em";
+      cnote.querySelector("span").style.cssText = "font-weight:700;color:#2E353B";
+      cnote.querySelector("em").style.cssText = "font-style:normal;font-weight:600;color:#58635F";
+      var qfInit = document.getElementById("q-form");
+      if (qfInit && qfInit.parentNode) qfInit.parentNode.insertBefore(cnote, qfInit);
     }
   })();
 
@@ -4132,7 +4201,7 @@ html.is-express .xextra .subopt{margin-top:12px;padding-top:12px}
 
   /* ---------- 2) 상단 고정 요약 카드 ---------- */
   var xsum = el("section", "xsum",
-    '<div class="xsum-h"><span class="xsum-k" id="xsum-k"><i aria-hidden="true"></i>' + SRC + '</span>' +
+    '<div class="xsum-h"><span class="xsum-k" id="xsum-k"><i aria-hidden="true"></i><span id="xsum-k-t">' + SRC + '</span></span>' +
     '<a class="xsum-back" id="xsum-back" href="configurator.html">3D에서 다시 보기 <span aria-hidden="true">↗</span></a></div>' +
     '<dl class="xsum-rows">' +
       '<div class="xsum-row"><dt>등급·규격</dt><dd id="xsum-gs">—</dd></div>' +
@@ -4175,6 +4244,16 @@ html.is-express .xextra .subopt{margin-top:12px;padding-top:12px}
   xcard.id = "x-express";
   xcard.setAttribute("aria-labelledby", "x-express-title");
   form.insertBefore(xcard, form.firstChild);
+
+  /* 사양이 3D 원본과 달라졌을 때 보이는 안내 + 원래 사양으로 되돌리기 (#4009) */
+  var xnotice = el("div", "xnotice",
+    '<p class="xn-t"><b id="x-changed-t">' + SRC + '과 달라졌습니다</b><span id="x-changed-what"></span></p>' +
+    '<button type="button" class="xn-btn" id="x-restore">원래 사양으로 되돌리기</button>');
+  xnotice.id = "x-changed";
+  xnotice.setAttribute("role", "status");
+  xnotice.hidden = true;
+  var xstepsEl = xcard.querySelector(".xsteps");
+  if (xstepsEl) xcard.insertBefore(xnotice, xstepsEl); else xcard.appendChild(xnotice);
 
   /* ---------- 4) 세부 옵션 아코디언 ---------- */
   var det = el("details", "xdetails",
@@ -4258,6 +4337,159 @@ html.is-express .xextra .subopt{margin-top:12px;padding-top:12px}
   function gradeEl() { return document.querySelector('#q-form input[name="grade"]:checked'); }
   function sizeEl() { return document.querySelector('#q-form input[name="size"]:checked'); }
 
+  /* ---------- 0) 3D에서 들어온 원래 사양 기억 (#4009) ----------
+     등급을 바꿨다 되돌리면 원래 규격으로 복원하고, 사양이 3D 원본과 달라진 동안에는
+     제목·배지가 '그대로'라고 말하지 않도록 지금 선택과 비교한다. */
+  var SPEC_RADIO = ["grade", "size", "board", "slat", "light", "cen", "hinge"];
+  var SPEC_CHECK = ["win", "opt", "fire", "vib", "slat2"];
+  function curDims() {
+    if (val("size") === "custom") {
+      var cwe = $("cw"), cde = $("cd");
+      return {
+        w: parseInt(String((cwe && cwe.value) || "").replace(/[^0-9]/g, ""), 10) || 0,
+        d: parseInt(String((cde && cde.value) || "").replace(/[^0-9]/g, ""), 10) || 0
+      };
+    }
+    var mm = /^(\d+)x(\d+)$/.exec(val("size") || "");
+    return mm ? { w: parseInt(mm[1], 10), d: parseInt(mm[2], 10) } : { w: 0, d: 0 };
+  }
+  function specSig() {
+    var out = [], i;
+    for (i = 0; i < SPEC_RADIO.length; i++) out.push(SPEC_RADIO[i] + "=" + val(SPEC_RADIO[i]));
+    for (i = 0; i < SPEC_CHECK.length; i++) out.push(SPEC_CHECK[i] + "=" + vals(SPEC_CHECK[i]).slice().sort().join("|"));
+    var dm = curDims();
+    out.push("dims=" + dm.w + "x" + dm.d);
+    return out.join("~");
+  }
+  function specSnap() {
+    var s = {};
+    SPEC_RADIO.forEach(function (n) { s[n] = val(n); });
+    SPEC_CHECK.forEach(function (n) { s[n] = vals(n).slice(); });
+    var cwe = $("cw"), cde = $("cd");
+    s.cw = cwe ? cwe.value : ""; s.cd = cde ? cde.value : "";
+    return s;
+  }
+  var ORIG = { sig: specSig(), snap: specSnap(), dims: curDims() };
+  /* 원래 등급에서 고른 마지막 규격 — 등급을 되돌릴 때 이 값으로 복원한다 */
+  var origGradeSize = { size: ORIG.snap.size, cw: ORIG.snap.cw, cd: ORIG.snap.cd };
+  var sizeEditedAway = false;   /* 원래 등급이 아닌 곳에서 규격을 직접 고쳤는지 */
+
+  function setRadioValue(name, value) {
+    var list = document.querySelectorAll('#q-form input[name="' + name + '"]');
+    for (var i = 0; i < list.length; i++) if (list[i].value === value) { list[i].checked = true; return list[i]; }
+    return null;
+  }
+  function clearCustomNote() {
+    var cn = $("custom-note");
+    if (cn) { cn.hidden = true; cn.textContent = ""; }
+  }
+  function sizeSnapNow() {
+    var cwe = $("cw"), cde = $("cd");
+    return { size: val("size"), cw: cwe ? cwe.value : "", cd: cde ? cde.value : "" };
+  }
+  function dimsFromSizeSnap(snap) {
+    if (snap.size === "custom") {
+      return { w: parseInt(String(snap.cw || "").replace(/[^0-9]/g, ""), 10) || 0,
+               d: parseInt(String(snap.cd || "").replace(/[^0-9]/g, ""), 10) || 0 };
+    }
+    var mm = /^(\d+)x(\d+)$/.exec(snap.size || "");
+    return mm ? { w: parseInt(mm[1], 10), d: parseInt(mm[2], 10) } : { w: 0, d: 0 };
+  }
+  /* 규격만 지정한 값으로 (등급을 원래 등급으로 되돌렸을 때).
+     규격 change 핸들러가 직접 입력칸을 '직전 프리셋' 값으로 먼저 채우므로
+     change를 띄운 뒤에 가로·세로를 다시 넣고 input을 띄운다. */
+  function restoreSizeSnap(snap) {
+    var si = setRadioValue("size", snap.size);
+    if (!si) return;
+    clearCustomNote();
+    si.dispatchEvent(new Event("change", { bubbles: true }));
+    if (snap.size === "custom") {
+      var cwe = $("cw"), cde = $("cd");
+      if (cwe) cwe.value = snap.cw;
+      if (cde) cde.value = snap.cd;
+      if (cwe) cwe.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    clearCustomNote();
+  }
+  /* '원래 사양으로 되돌리기' — 등급·규격·옵션을 3D에서 들어온 값 그대로 */
+  function restoreOrig() {
+    var s = ORIG.snap;
+    SPEC_RADIO.forEach(function (n) { setRadioValue(n, s[n]); });
+    SPEC_CHECK.forEach(function (n) {
+      var list = document.querySelectorAll('#q-form input[name="' + n + '"]');
+      var want = s[n] || [];
+      for (var i = 0; i < list.length; i++) list[i].checked = want.indexOf(list[i].value) >= 0;
+    });
+    var cwe = $("cw"), cde = $("cd");
+    if (s.size === "custom") { if (cwe) cwe.value = s.cw; if (cde) cde.value = s.cd; }
+    clearCustomNote();
+    var ge = gradeEl();
+    if (ge) ge.dispatchEvent(new Event("change", { bubbles: true }));
+    var se = sizeEl();
+    if (se) se.dispatchEvent(new Event("change", { bubbles: true }));
+    if (s.size === "custom") {
+      if (cwe) cwe.value = s.cw;
+      if (cde) cde.value = s.cd;
+      if (cwe) cwe.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    clearCustomNote();
+    origGradeSize = { size: s.size, cw: s.cw, cd: s.cd };
+    sizeEditedAway = false;
+    paintCard();
+  }
+  function gradeLabel(v) {
+    var e = document.querySelector('#q-form input[name="grade"][value="' + v + '"]');
+    var lb = e && e.closest("label") ? e.closest("label").querySelector("b") : null;
+    return lb ? lb.textContent.trim() : v;
+  }
+  function diffBits() {
+    var bits = [], i;
+    var g = val("grade");
+    if (g !== ORIG.snap.grade) bits.push("등급 " + gradeLabel(g));
+    var dm = curDims();
+    if (dm.w !== ORIG.dims.w || dm.d !== ORIG.dims.d) {
+      bits.push("규격 " + (dm.w ? dm.w.toLocaleString("ko-KR") : "?") + " × " + (dm.d ? dm.d.toLocaleString("ko-KR") : "?") + " mm");
+    }
+    var optN = 0;
+    for (i = 0; i < SPEC_CHECK.length; i++) {
+      var n = SPEC_CHECK[i];
+      if (vals(n).slice().sort().join("|") !== (ORIG.snap[n] || []).slice().sort().join("|")) optN++;
+    }
+    ["board", "slat", "light", "cen", "hinge"].forEach(function (n) { if (val(n) !== ORIG.snap[n]) optN++; });
+    if (optN) bits.push("옵션 " + optN + "건");
+    return bits;
+  }
+  var lastDirty = null;
+  function paintChanged() {
+    var dirty = specSig() !== ORIG.sig;
+    if (dirty !== lastDirty) {
+      lastDirty = dirty;
+      if (xsum) xsum.classList.toggle("is-changed", dirty);
+      var kt = $("xsum-k-t");
+      if (kt) kt.textContent = dirty ? SRC + "과 다름" : SRC;
+      if (intro) {
+        var h1e = intro.querySelector("h1");
+        if (h1e) h1e.innerHTML = dirty
+          ? (fromCompare ? "비교표에서 고른 사양을 바꿨어요,<br>바꾼 내용을 확인해 주세요" : "3D에서 고른 사양을 바꿨어요,<br>바꾼 내용을 확인해 주세요")
+          : SRC + " 그대로,<br>접수하시면 됩니다";
+        var lde = intro.querySelector(".lead");
+        if (lde) lde.textContent = dirty
+          ? "등급·규격·마감 일부를 " + (fromCompare ? "비교표에서" : "3D에서") + " 고른 값과 다르게 바꿨습니다. 바꾼 사양으로 접수되며, ‘원래 사양으로 되돌리기’를 누르면 처음 고른 사양으로 돌아갑니다."
+          : "등급·규격·마감은 " + (fromCompare ? "비교표에서" : "3D에서") + " 고른 값으로 채워져 있습니다. 설치 지역과 연락처만 확인해 주시면 접수 끝 — 세부 옵션과 결제·증빙은 상담 때 함께 정합니다.";
+      }
+      var notice = $("x-changed");
+      if (notice) notice.hidden = !dirty;
+      var ct = $("x-changed-t");
+      if (ct) ct.textContent = SRC + "과 달라졌습니다";
+    }
+    var cw2 = $("x-changed-what");
+    if (cw2) {
+      var bits = dirty ? diffBits() : [];
+      var nextTxt = bits.length ? "바꾼 내용: " + bits.join(" · ") + " — 이 사양으로 접수됩니다." : "";
+      if (cw2.textContent !== nextTxt) cw2.textContent = nextTxt;
+    }
+  }
+
   function paintVals() {
     var gv = $("x-grade-val");
     if (gv) {
@@ -4294,6 +4526,7 @@ html.is-express .xextra .subopt{margin-top:12px;padding-top:12px}
   }
 
   function paintCard() {
+    paintChanged();
     paintVals();
     var gsEl = $("xsum-gs"), optEl = $("xsum-opt"), totEl = $("xsum-total");
     if (gsEl) {
@@ -4350,6 +4583,57 @@ html.is-express .xextra .subopt{margin-top:12px;padding-top:12px}
   }
   wireToggle("x-chg-grade", "x-grade-body");
   wireToggle("x-chg-size", "x-size-body");
+
+  /* 원래 사양으로 되돌리기 버튼 (#4009) */
+  var restoreBtn = $("x-restore");
+  if (restoreBtn) restoreBtn.addEventListener("click", function () { restoreOrig(); });
+
+  /* 규격을 직접 바꾼 경우를 기억한다 — 원래 등급이면 '원래 등급의 마지막 규격'을 갱신,
+     다른 등급이면 그 등급에서 규격을 손댄 것으로 본다(자동 복원하지 않음). */
+  form.addEventListener("change", function (e) {
+    var t = e.target;
+    if (!t || !e.isTrusted || t.name !== "size") return;
+    var onOrig = val("grade") === ORIG.snap.grade;
+    setTimeout(function () {
+      if (val("grade") !== ORIG.snap.grade) return;
+      if (onOrig) origGradeSize = sizeSnapNow(); else sizeEditedAway = true;
+    }, 0);
+  }, true);
+  form.addEventListener("input", function (e) {
+    var t = e.target;
+    if (!t || !e.isTrusted || (t.id !== "cw" && t.id !== "cd")) return;
+    if (val("grade") === ORIG.snap.grade) origGradeSize = sizeSnapNow();
+    else sizeEditedAway = true;
+  }, true);
+
+  /* 등급을 원래 등급으로 되돌리면 직전에 그 등급에서 고른 규격으로 복원 */
+  form.addEventListener("change", function (e) {
+    var t = e.target;
+    if (!t || !e.isTrusted || t.name !== "grade") return;
+    setTimeout(function () {
+      if (val("grade") === ORIG.snap.grade) {
+        if (!sizeEditedAway) {
+          var dm = curDims();
+          var target = dimsFromSizeSnap(origGradeSize);
+          if (dm.w !== target.w || dm.d !== target.d) restoreSizeSnap(origGradeSize);
+        }
+        sizeEditedAway = false;
+      }
+      paintCard();
+    }, 0);
+  });
+
+  /* 접수 메모의 '3D에서 고른 사양 그대로 접수' 문구도 실제 상태에 맞춘다 */
+  var origMemoFn = window.BEOQ_SIM_MEMO;
+  if (typeof origMemoFn === "function") {
+    window.BEOQ_SIM_MEMO = function () {
+      var line = origMemoFn();
+      if (specSig() !== ORIG.sig && line && line.indexOf("3D에서 고른 사양 그대로 접수") >= 0) {
+        line = line.replace("3D에서 고른 사양 그대로 접수", "3D에서 고른 사양에서 바꿔 접수");
+      }
+      return line;
+    };
+  }
 
   /* 접수 검증에 걸리면 접혀 있던 등급·규격 칸을 펼쳐 보여 준다(입력칸이 숨은 채로 멈추지 않게) */
   form.addEventListener("submit", function () {
