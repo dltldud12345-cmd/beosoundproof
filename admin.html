@@ -5819,6 +5819,11 @@
     if (String(memoField(q, "방염 자재") || "").trim()) has("flame");
     if (/ㄷ자/.test(light) || sim.light === "rail_u") has("railu");
     if (String(memoField(q, "바닥 방진·고출력") || "").trim()) has("floorvib");
+    /* 수납·가구 — [수납·가구] 선반 1개 / 선반 2개 / 책상 상담 (marketing #3766) */
+    var furnMemo = String(memoField(q, "수납·가구") || "");
+    if (/선반\s*2/.test(furnMemo)) has("shelf2");
+    else if (/선반/.test(furnMemo)) has("shelf1");
+    if (/책상/.test(furnMemo)) has("desk");
     return keys;
   }
   /* 정가 — 단가·견적 스튜디오와 같은 10cm 분할 단가 엔진 (부가세 포함) */
@@ -12052,7 +12057,8 @@ function openContractModal(q){
     { k: "project",  ic: "🪟", t: "프로젝트창 (천장) 1,200×600", s: "천장 개폐형 프로젝트창 · 1,200×600", price: 350000, bp: 282900, sz: "1,200×600" },
     { k: "project600", ic: "🪟", t: "프로젝트창 (천장) 600×600", s: "천장 개폐형 프로젝트창 · 600×600", price: 230000, bp: 186960, sz: "600×600" },
     { k: "flame",    ic: "🔥", t: "방염 아트보드",        s: "비방염 → 방염 업그레이드",        price: 220000, bp: 98498.4, diff: true },
-    { k: "door",     ic: "🚪", t: "방음도어 추가 1짝",   s: "5+5 방음도어",                    price: 900000, bp: 633204 },
+    /* 방음도어 추가 1짝 — 빠른 견적·3D 에는 선택 칸이 없는 상담 전용 옵션(F3). 관리자에서만 금액 확인·견적서 반영 */
+    { k: "door",     ic: "🚪", t: "방음도어 추가 1짝",   s: "5+5 방음도어 · 상담 전용 (빠른 견적·3D 선택 칸 없음)", price: 900000, bp: 633204, consult: true },
     { k: "aircon",   ic: "❄", t: "에어컨 타공·매설",     s: "협력업체 단독 진행 · 200후반~ 별도 협의", price: 0, bp: 0, sep: true },
     { k: "slat",     ic: "▤", t: "라인타공 추가 1면",    s: "라인타공판 3장 교체 (기본 1면 외)",   price: 120000, bp: 81180 },
     { k: "railu",    ic: "💡", t: "레일등 ㄷ자 (문 쪽 제외 3면)",   s: "문 쪽 제외 3면 · 벽 안쪽면 400 이격 · ㄱ자 코너 2", price: 100000, bp: 90909 },
@@ -12060,7 +12066,15 @@ function openContractModal(q){
        W·D 모두 2,400 이하 +450,000원 / 하나라도 2,400 초과 +600,000원 (부가세 포함)
        price·bp = 2,400 이하 구간, priceLarge·bpLarge = 2,400 초과 구간. only = 선택 가능한 등급. */
     { k: "floorvib", ic: "🔊", t: "바닥 방진·고출력",      s: "더블 전용 · 2,400×2,400 이하 +45만 / 2,400 초과 +60만 (부가세 포함)",
-      price: 450000, priceLarge: 600000, bp: 319800, bpLarge: 528900, dyn: "floor", only: "premium" }
+      price: 450000, priceLarge: 600000, bp: 319800, bpLarge: 528900, dyn: "floor", only: "premium" },
+    /* 수납·가구 — 선반·책상 (marketing #3766 · 2026-12-24).
+       · 가격 확정 전: price 0 · sep true → 합계 무영향, 표시는 "상담 확정 · 현장 조건별"
+       · 가격 확정 후: price(판매가)·bp(산출가 기준)만 채우고 sep:false → 합계 자동 반영
+       · grp:"furn" → 같은 묶음 하나만 선택 · desk 는 hidden:true(대표 확인 후 false 로 노출)
+       · 서버 price_admin.opt 에 같은 키 매입가 등록 필요(없으면 마진 계산 매입가 0) */
+    { k: "shelf1", ic: "🧱", t: "선반 1개",   s: "벽면 선반 1곳 · 현장 폭 맞춤 · 상담 확정", price: 0, bp: 0, sep: true, sepTxt: "현장 조건별", grp: "furn" },
+    { k: "shelf2", ic: "🧱", t: "선반 2개",   s: "벽면 선반 2곳 · 현장 폭 맞춤 · 상담 확정", price: 0, bp: 0, sep: true, sepTxt: "현장 조건별", grp: "furn" },
+    { k: "desk",   ic: "🪑", t: "책상 (상담)", s: "부스 폭 맞춤 책상 · 대표 확인 후 노출",   price: 0, bp: 0, sep: true, sepTxt: "현장 조건별", grp: "furn", hidden: true }
   ];
   /* 옵션 묶음 — 규격이 여러 개인 옵션은 카테고리 타일 하나(누르면 규격 선택 패널)로 묶는다.
      · 한 묶음 안에서는 하나만 선택(다른 규격을 고르면 이전 선택 자동 해제) · 저장값은 지금처럼 PS[k] 불린 키 그대로
@@ -12487,7 +12501,7 @@ function openContractModal(q){
     PS_OPTS.forEach(function(o){
       if (!psOptOn(o)) return;
       var op = psOptPrice(o);
-      var tier = o.dyn ? " · " + (psFloorLarge() ? "2,400 초과" : "2,400×2,400 이하") : "";
+      var tier = o.dyn ? " · " + (psFloorLarge() ? "2,400 초과" : "2,400×2,400 이하") : (o.consult ? " · 상담 전용" : "");
       out.push(op > 0 ? (o.t + tier + " +" + krwPS(op)) : (o.t + " (협력업체 별도 협의)"));
     });
     return out;
@@ -12627,10 +12641,12 @@ function openContractModal(q){
   var PS_DOC_OPTS = {
     win600: "시창 600×800", win800: "시창 800×800 (검사창)", win1200: "시창 1200×800",
     dblwin: "이중창 1200×800", casement: "여닫이창 600×600 (캐스먼트)",
-    project: "천장 개폐형 프로젝트창 1,200×600", project600: "천장 개폐형 프로젝트창 600×600", flame: "방염 아트보드", door: "방음도어 1짝 추가",
+    project: "천장 개폐형 프로젝트창 1,200×600", project600: "천장 개폐형 프로젝트창 600×600", flame: "방염 아트보드", door: "방음도어 1짝 추가 (상담 전용)",
     aircon: "에어컨 타공·매설 — 협력업체 별도 협의", slat: "라인타공 1면 추가",
     railu: "레일등 ㄷ자 (문 쪽 제외 3면)",
-    floorvib: "바닥 방진·고출력 (더블 전용 · 2구간)"
+    floorvib: "바닥 방진·고출력 (더블 전용 · 2구간)",
+    shelf1: "선반 1개 (현장 폭 맞춤 · 금액 상담 확정)", shelf2: "선반 2개 (현장 폭 맞춤 · 금액 상담 확정)",
+    desk: "책상 상담 (부스 폭 맞춤 · 금액 상담 확정)"
   };
   /* 기본 포함 사항 — 카드 문서(qiOptionDefaults)와 같은 기본 7가지(COB 매립등·중앙 LED등 포함) */
   var PS_DOC_BASE_OPTS = ["세로 2구 콘센트 (스위치 포함)", "강화마루 (지정색)", "아트보드 3면 (지정색)",
@@ -13241,6 +13257,7 @@ function openContractModal(q){
     var optRows = (function(){
       var out = [];
       PS_OPTS.forEach(function(o){
+        if (o.hidden) return;   /* 대표 확인 전 옵션(책상 상담 등)은 숨김 */
         var allowed = psOptAllowed(o);
         var G = null;
         PS_OPT_GROUPS.forEach(function(x){ if (x.keys.indexOf(o.k) >= 0) G = x; });
@@ -13279,13 +13296,13 @@ function openContractModal(q){
             + '<div class="ps-ogpanel" data-ps-ogpanel="' + G.g + '"' + (PS_OG_OPEN === G.g ? '' : ' hidden') + '>' + gChips + cwForm + '</div>');
           return;
         }
-        var meta = o.sep
-          ? '<em>협력업체 별도</em> 200후반~ 협의'
-          : (o.dyn
-              ? (allowed
+        var meta;
+        if (o.sep) meta = o.sepTxt ? '<em>상담 확정</em> ' + o.sepTxt : '<em>협력업체 별도</em> 200후반~ 협의';
+        else if (o.consult) meta = '<em>상담 전용</em> +' + psMan(o.price) + ' VAT 포함 · 견적 화면 선택 칸 없음';
+        else if (o.dyn) meta = allowed
                   ? '<em>+' + psMan(psOptPrice(o, dim)) + '</em> VAT 포함 · ' + (psFloorLarge(dim) ? '2,400 초과' : '2,400 이하')
-                  : '<em>더블 전용</em> 슈퍼싱글·플러스 제외')
-              : '<em>+' + psMan(o.price) + '</em> VAT 포함 · ' + (o.diff ? '차액 기준' : '옵션가'));
+                  : '<em>더블 전용</em> 슈퍼싱글·플러스 제외';
+        else meta = '<em>+' + psMan(o.price) + '</em> VAT 포함 · ' + (o.diff ? '차액 기준' : '옵션가');
         out.push('<button type="button" class="ps-opt" data-ps-opt="' + o.k + '" aria-pressed="' + (psOptOn(o) ? "true" : "false") + '"'
           + (allowed ? '' : ' aria-disabled="true"')
           + ' title="' + o.t + ' — ' + o.s + '">'
@@ -13542,6 +13559,9 @@ function openContractModal(q){
         var k = b.getAttribute("data-ps-opt"), o = null;
         PS_OPTS.forEach(function(x){ if (x.k === k) o = x; });
         if (o && !psOptAllowed(o)){ toast(o.t + "은 더블에서만 선택할 수 있습니다"); return; }
+        if (o && o.grp){
+          PS_OPTS.forEach(function(x){ if (x.grp === o.grp && x.k !== k) PS[x.k] = false; });
+        }
         PS[k] = !PS[k]; psSave(); render();
       });
     });
