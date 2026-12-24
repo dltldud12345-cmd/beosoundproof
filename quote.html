@@ -3554,9 +3554,11 @@
   window.BEOQ_SYNC_QUERY = syncSimQuery;
 
   if (form) {
+    /* 홈 3등급 비교표(#3921)에서 넘어온 경우에만 배너 제목을 바꾼다 — 3D 시뮬레이터 진입은 그대로 */
+    var fromHomeCompare = q.get("from") === "home_compare";
     var note = document.createElement("div");
     note.className = "simnote";
-    note.innerHTML = '<b>3D 시뮬레이터에서 넘어온 사양입니다</b>' +
+    note.innerHTML = '<b>' + (fromHomeCompare ? '홈 3등급 비교표에서 선택한 사양입니다' : '3D 시뮬레이터에서 넘어온 사양입니다') + '</b>' +
       '<span></span>' +
       '<em>문 위치·시창 위치·라인타공 위치·바닥·몰딩은 3D에서 바꿀 수 있습니다. 여기서 바꾼 값은 3D 복귀와 접수 메모에도 그대로 반영됩니다.</em>' +
       '<a href="#">3D에서 다시 보기</a>';
