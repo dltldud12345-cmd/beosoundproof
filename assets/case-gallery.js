@@ -250,10 +250,10 @@
     'guro-piano': {
       title: '서울 구로 · 피아노 스튜디오',
       cuts: [
-        { src: A + 'case-guro-piano-room.jpg', alt: '그랜드 피아노와 책상, 우드 라인타공 벽과 창을 담은 부스 내부.', cap: '그랜드 피아노 — 리브 벽과 창' },
-        { src: A + 'case-guro-piano-window.jpg', alt: '창가 쪽에서 본 부스 내부. 그랜드 피아노와 책상, 리브 벽.', cap: '창가 쪽 — 피아노와 책상' },
-        { src: A + 'case-guro-grand-bench.jpg', alt: '그랜드 피아노 옆 검정 벤치와 창, 우드 라인타공 벽을 담은 부스 내부.', cap: '벤치 쪽 — 피아노 옆 검정 상판과 창' },
-        { src: A + 'case-guro-grand-window.jpg', alt: '창가 쪽에서 그랜드 피아노를 정면으로 담은 부스 내부.', cap: '피아노 정면 — 창과 리브 벽, 밝은 마루' }
+        { src: A + 'case-guro-piano-room.jpg', alt: '업라이트 피아노와 책상, 우드 라인타공 벽과 창을 담은 부스 내부.', cap: '업라이트 피아노 — 리브 벽과 창' },
+        { src: A + 'case-guro-piano-window.jpg', alt: '창가 쪽에서 본 부스 내부. 업라이트 피아노와 책상, 리브 벽.', cap: '창가 쪽 — 피아노와 책상' },
+        { src: A + 'case-guro-grand-bench.jpg', alt: '업라이트 피아노 옆 검정 벤치와 창, 우드 라인타공 벽을 담은 부스 내부.', cap: '벤치 쪽 — 피아노 옆 검정 상판과 창' },
+        { src: A + 'case-guro-grand-window.jpg', alt: '창가 쪽에서 업라이트 피아노를 정면으로 담은 부스 내부.', cap: '피아노 정면 — 창과 리브 벽, 밝은 마루' }
       ]
     },
     /* 화성 동탄 — 소형 부스 */
