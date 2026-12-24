@@ -5302,6 +5302,18 @@ p,li,dd{text-wrap:pretty}
 
   var first = currentSpec();
   if (first) apply(first.w, first.d);
+
+  /* #3972: 3D·견적으로 갔다가 뒤로가기(bfcache/뒤로·앞으로 복원)로 돌아오면 브라우저는
+     규격 라디오의 체크만 되살리고 change 이벤트를 띄우지 않는다 — 그래서 표시는 3,000×3,000,
+     금액·차액·CTA 는 기본 규격에 머문다. 지금 체크된 라디오를 기준으로 다시 계산해 맞춘다. */
+  function resyncFromDom() {
+    var cur = currentSpec();
+    if (cur) apply(cur.w, cur.d);
+  }
+  function scheduleResync() { setTimeout(resyncFromDom, 0); }
+  window.addEventListener("pageshow", function () { resyncFromDom(); scheduleResync(); });
+  window.addEventListener("load", scheduleResync);
+  window.addEventListener("popstate", scheduleResync);
 })();
 </script>
 <!-- GA4 gtag.js — window.load 이후에 비동기로 불러와 초기 렌더·LCP가 대역폭을 다투지 않게 한다 -->
