@@ -397,7 +397,7 @@ def run_mobile(r, br, base, state):
     pg.query_selector("#ps-sent").scroll_into_view_if_needed()
     pg.wait_for_timeout(300)
     shot_sent(pg, "m_01_viewport_initial.png", 150)
-    r.check(chip_max_h(pg) <= 40, "모바일 칩 높이 정상(초기)", chip_max_h(pg))
+    r.check(chip_max_h(pg) <= 44, "모바일 칩 높이 정상(초기 · 44px 터치 기준)", chip_max_h(pg))
 
     # 더 보기
     pg.query_selector("#ps-sent-list .ps-sent-more").scroll_into_view_if_needed()
@@ -423,7 +423,7 @@ def run_mobile(r, br, base, state):
     pg.fill("#ps-sent-q", "판교")
     pg.wait_for_timeout(250)
     r.check(count_rows(pg) == 1, "모바일 검색 '판교' → 1건")
-    r.check(chip_max_h(pg) <= 40, "모바일 검색 후 칩 높이 정상", chip_max_h(pg))
+    r.check(chip_max_h(pg) <= 44, "모바일 검색 후 칩 높이 정상(44px 터치 기준)", chip_max_h(pg))
     shot_sent(pg, "m_04_viewport_search.png", 150)
     pg.click("#ps-sent-qclear")
     pg.wait_for_timeout(200)
