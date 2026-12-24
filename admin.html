@@ -3694,7 +3694,7 @@
 <script src="assets/beo-weather.js?v=20261215a"></script>
 <script src="assets/beo-photo-viewer.js?v=20261223a"></script>
 <script src="assets/beo-offer.js?v=20261222a"></script>
-<script src="assets/beo-labor.js?v=20261222a"></script>
+<script src="assets/beo-labor.js?v=20261225a"></script>
 <script>
 (function(){
   "use strict";
@@ -3915,8 +3915,26 @@
   function laborOf(q){
     if (!q) return null;
     var p = pipeOf(q.id);
-    if (Object.prototype.hasOwnProperty.call(p, "labor")) return LABOR.norm(p.labor);
+    if (!pipeStaleFor(q) && Object.prototype.hasOwnProperty.call(p, "labor")) return LABOR.norm(p.labor);
     return LABOR.fromMemo(q.memo);
+  }
+  /* 다른 폰이 나중에 고친 일당·지급 상태가 이 기기 옛 캐시에 가리지 않게 —
+     이 기기 저장(pipe.at)보다 서버 updated_at 이 1분 이상 새로우면 메모를 읽는다 (R3) */
+  function pipeStaleFor(q){
+    if (!q) return false;
+    var p = pipeOf(q.id);
+    var at = p && p.at ? Date.parse(p.at) : NaN;
+    var up = q.updated_at ? Date.parse(q.updated_at) : NaN;
+    if (isNaN(at) || isNaN(up)) return false;
+    return up > at + 60000;
+  }
+  /* [인건비지급] — 지급 완료된 행만. 현재 [인건비] 행과 이름+금액이 맞는 것만 남긴다(안전한 실패 = 미지급). */
+  function laborPaidOf(q){
+    if (!q) return [];
+    var p = pipeOf(q.id);
+    var crews = laborOf(q) || [];
+    if (!pipeStaleFor(q) && Object.prototype.hasOwnProperty.call(p, "laborPaid")) return LABOR.paidMatch(crews, p.laborPaid);
+    return LABOR.paidMatch(crews, LABOR.paidFromMemo(q.memo));
   }
   /* 수정 창에 채울 인력 행 — [인건비] 가 없고 옛 [일당] 한 칸만 있으면 그 값을 한 행으로 보여 준다 */
   function laborRowsForEdit(q){
@@ -5349,6 +5367,7 @@
     var est = "";                            /* [예상 견적] · [기본 정가] — 접수 화면이 보여 준 금액 */
     var offerTag = "";                       /* [제시] — 관리자 전용 제시가·확정가·제시일·메모 (고객 메모로 새지 않게 소비) */
     var laborTag = "";                       /* [인건비] — 관리자 전용 인력·일당 (고객 메모로 새지 않게 소비 · 고객 케어 화이트리스트 밖) */
+    var laborPaidTag = "";                   /* [인건비지급] — 지급 완료된 일당 행만 (관리자 전용 · 고객 메모로 새지 않게 소비) */
     var delay = "";                          /* [일정변경] — 마지막 일정 연기(전 → 후 · 사유) */
     var agree = null;                        /* [동의] — 접수 시 동의 시각·약관 버전(2026-12-10) */
     var parking = "";                        /* [주차/하차] — 지하주차장 유무(2026-12-11) */
@@ -5365,6 +5384,7 @@
       else if (t.indexOf("[설치일]") === 0) install = t.replace("[설치일]", "").trim();
       else if (t.indexOf("[제시]") === 0) offerTag = t.replace("[제시]", "").trim();
       else if (t.indexOf("[인건비]") === 0) laborTag = t.replace("[인건비]", "").trim();
+      else if (t.indexOf("[인건비지급]") === 0) laborPaidTag = t.replace("[인건비지급]", "").trim();
       else if (t.indexOf("[일정변경]") === 0) delay = t.replace("[일정변경]", "").trim();
       else if (t.indexOf("[금액]") === 0) money = t.replace("[금액]", "").trim();
       else if (t.indexOf("[일당]") === 0) dayCost = t.replace("[일당]", "").trim();
@@ -5399,7 +5419,7 @@
     return { listingUrl: listingUrl, aircon: aircon, pay: pay, stage: stage, install: install, money: money,
              dayCost: dayCost, expense: expense, fuelTag: fuelTag, promo: promo, category: category,
              prod: prod, site: site, door: door, settle: settle,
-             care: care, est: est, delay: delay, agree: agree, parking: parking, offer: offerTag, alarm: alarm, labor: laborTag, contact: contact, workDays: workDays,
+             care: care, est: est, delay: delay, agree: agree, parking: parking, offer: offerTag, alarm: alarm, labor: laborTag, laborPaid: LABOR.parsePaidTag(laborPaidTag), contact: contact, workDays: workDays,
              sim: sim, simUrl: simUrl, bpUrl: bpUrl, note: rest.join("\n").trim() };
   }
   /* 주차·하차 → { key, label, ground }. 지상 하차(지하 없음)면 ground = true → 우천 경고 대상 */
@@ -5711,10 +5731,9 @@
         || t.indexOf("[일당]") === 0 || t.indexOf("[경비]") === 0 || t.indexOf("[유류]") === 0 || t.indexOf("[홍보]") === 0
         || t.indexOf("[승인]") === 0 || t.indexOf("[결제링크]") === 0
         || t.indexOf("[제작]") === 0 || t.indexOf("[현장]") === 0 || t.indexOf("[문]") === 0 || t.indexOf("[정산]") === 0
-        || t.indexOf("[제시]") === 0 || t.indexOf("[출발알람]") === 0 || t.indexOf("[인건비]") === 0 || t.indexOf("[연락]") === 0 || t.indexOf("[작업일수]") === 0);
+        || t.indexOf("[제시]") === 0 || t.indexOf("[출발알람]") === 0 || t.indexOf("[인건비]") === 0 || t.indexOf("[인건비지급]") === 0 || t.indexOf("[연락]") === 0 || t.indexOf("[작업일수]") === 0);
     }).join("\n").trim();
     var lines = [];
-    if (base) lines.push(base);
     /* 💰 제시가 — 메모 [제시] 태그 한 줄(관리자 전용 · 고객 케어 화이트리스트 밖) */
     var offLine = (OFF && OFF.line(offerOf(q))) || "";
     if (offLine) lines.push(offLine);
@@ -5765,12 +5784,20 @@
     /* 👷 인력 · 일당 상세 — [일당] 합계와 별도로 사람별·지급 구분 한 줄(관리자 전용 · 고객 케어 화이트리스트 밖) */
     var labLine = LABOR.line(laborOf(q));
     if (labLine) lines.push(labLine);
+    /* 💸 지급 완료된 일당 행만 — [인건비지급] 이름:금액:YYYY-MM-DD (매칭 안 되는 줄은 자동 정리) */
+    var labPaidLine = LABOR.paidLine(laborOf(q), laborPaidOf(q));
+    if (labPaidLine) lines.push(labPaidLine);
     /* [경비] 는 ‘기타 경비(사다리·용달 등)’만 — ⛽ 유류·하이패스는 [유류] 로 따로 적어
        이중 합산을 막고, 주소를 못 읽는 다른 기기·케어 화면도 마지막 금액을 그대로 본다 */
     if (cost.expenseBase !== "") lines.push("[경비] " + Number(cost.expenseBase).toLocaleString("ko-KR"));
     if (cost.fuelWon > 0) lines.push("[유류] " + Number(cost.fuelWon).toLocaleString("ko-KR")
       + (cost.fuel && cost.fuel.km ? " (" + cost.fuel.km + "km)" : "") + (cost.fuel && cost.fuel.manual ? " 직접" : " 자동"));
-    return lines.join("\n").slice(0, 2000);
+    /* 2,000자 가드 (R2) — 태그를 먼저 만든 뒤 자유 메모를 남는 길이만큼만 앞에서 붙인다.
+       예전에는 자유 메모가 앞이라 길면 뒤의 [인건비]·[금액] 태그가 잘렸다(extMemoOf 와 같은 방식). */
+    var tagText = lines.join("\n");
+    var room = Math.max(0, 2000 - tagText.length - 1);
+    var memoOut = base.length > room ? base.slice(0, room).replace(/\s+$/, "") : base;
+    return (memoOut ? memoOut + "\n" : "") + tagText.slice(0, 2000);
   }
   function memoCapable(){
     try {
@@ -8217,7 +8244,7 @@ function openContractModal(q){
     return String(memo || "").split(/\r?\n/)
       .filter(function(l){
         var t = l.trim();
-        return t.indexOf(EXT_MARK) !== 0 && t.indexOf("[인건비]") !== 0;
+        return t.indexOf(EXT_MARK) !== 0 && t.indexOf("[인건비]") !== 0 && t.indexOf("[인건비지급]") !== 0;
       }).join("\n").trim();
   }
   /* 서버 접수 1건(마커 행) → 이 화면이 쓰는 외부 일정 모양 */
