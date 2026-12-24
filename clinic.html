@@ -32,6 +32,8 @@
 <link rel="describedby" href="https://beosoundproof.com/llms.txt" type="text/markdown" title="베오방음 AI용 사이트 요약">
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon-96.png?v=3">
+<!-- LCP 이미지(히어로 시공사례) 선로드 — 아래 <picture> 와 같은 srcset·sizes 로 한 장만 받습니다 -->
+<link rel="preload" as="image" type="image/webp" href="assets/case-clinic-window-corner-700.webp" imagesrcset="assets/case-clinic-window-corner-400.webp 400w, assets/case-clinic-window-corner-700.webp 700w, assets/case-clinic-window-corner-1000.webp 1000w" imagesizes="(max-width:680px) calc(100vw - 42px), (max-width:980px) calc(100vw - 70px), 472px" fetchpriority="high">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -184,8 +186,7 @@
 }
 </script>
 <link rel="stylesheet" href="assets/atelier-sub.css?v=20261219a">
-<link rel="stylesheet" href="assets/beo-photo-viewer.css?v=20261223a">
-<script src="assets/beo-photo-viewer.js?v=20261223a" defer></script>
+<!-- 사진 뷰어(스와이프·확대) CSS·JS — 갤러리를 눌렀을 때만 쓰는 자산이라 초기 렌더·LCP 대역폭을 다투지 않게 window.load 이후에 내려받습니다 (본문 끝 참고) -->
 <style id="clinic-layer">
 /* ==========================================================================
    청력검사실·정숙 공간 B2B 랜딩 (clinic.html) — 2026-12-25
@@ -552,7 +553,7 @@ main{padding:0}
         <figure class="cl-hero-shot">
           <div class="ph">
             <picture>
-              <source type="image/webp" srcset="assets/case-clinic-window-corner-400.webp 400w, assets/case-clinic-window-corner-700.webp 700w, assets/case-clinic-window-corner-1000.webp 1000w" sizes="(max-width:980px) 92vw, 520px">
+              <source type="image/webp" srcset="assets/case-clinic-window-corner-400.webp 400w, assets/case-clinic-window-corner-700.webp 700w, assets/case-clinic-window-corner-1000.webp 1000w" sizes="(max-width:680px) calc(100vw - 42px), (max-width:980px) calc(100vw - 70px), 472px">
               <img src="assets/case-clinic-window-corner.jpg" alt="큰 창가 옆에 세운 화이트 청력검사실. 도어와 검사시창, 창밖 도시 전경." width="1600" height="1200" fetchpriority="high" decoding="async">
             </picture>
           </div>
@@ -1230,12 +1231,15 @@ main{padding:0}
     }).filter(Boolean);
     var idx = list.indexOf(full);
     if (idx < 0) idx = 0;
-    if (window.BeoPhotoViewer) {
+    function show() {
+      if (!window.BeoPhotoViewer) { window.open(full, "_blank", "noopener"); return; }
       if (!viewer) viewer = window.BeoPhotoViewer.create({ id: "clinic-photo-viewer" });
       viewer.open(list, idx);
-    } else {
-      window.open(full, "_blank", "noopener");
     }
+    // 뷰어 자산은 window.load 이후에 내려받는다 — 아직 안 왔으면 클릭 순간에 불러온 뒤 연다
+    if (window.BeoPhotoViewer) show();
+    else if (window.__beoLoadViewer) window.__beoLoadViewer(show);
+    else window.open(full, "_blank", "noopener");
   }
   gal.addEventListener("click", function (e) {
     var btn = e.target.closest ? e.target.closest("[data-full]") : null;
@@ -1253,6 +1257,37 @@ main{padding:0}
       event_category: "lead", event_label: "mobile_sticky_bar"
     });
   });
+})();
+</script>
+<!-- 사진 뷰어 CSS·JS — window.load 이후(또는 첫 클릭 때) 한 번만 불러온다 -->
+<script>
+(function () {
+  var state = 0, waiting = []; // 0=미요청 1=요청중 2=준비
+  function flush() {
+    state = 2;
+    var list = waiting; waiting = [];
+    for (var i = 0; i < list.length; i++) { try { list[i](); } catch (e) {} }
+  }
+  function loadViewer(cb) {
+    if (cb) waiting.push(cb);
+    if (window.BeoPhotoViewer) { flush(); return; }
+    if (state === 1) return;
+    state = 1;
+    var pending = 2;
+    function done() { if (--pending === 0) flush(); }
+    var l = document.createElement('link');
+    l.rel = 'stylesheet';
+    l.href = 'assets/beo-photo-viewer.css?v=20261223a';
+    l.onload = done; l.onerror = done;
+    document.head.appendChild(l);
+    var s = document.createElement('script');
+    s.src = 'assets/beo-photo-viewer.js?v=20261223a';
+    s.onload = done; s.onerror = done;
+    document.head.appendChild(s);
+  }
+  window.__beoLoadViewer = loadViewer;
+  if (document.readyState === 'complete') loadViewer();
+  else window.addEventListener('load', function () { loadViewer(); }, { once: true });
 })();
 </script>
 <!-- GA4 gtag.js — 초기 렌더·LCP와 대역폭을 다투지 않도록 load 이후에 내려받는다 -->
