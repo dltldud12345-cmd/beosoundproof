@@ -2521,6 +2521,14 @@
   });
 
   /* ---------- smooth anchor offset (for browsers without scroll-padding) ---------- */
+  function scrollToAnchor(id, smooth){
+    var target = id && document.getElementById(id);
+    if (!target) return;
+    var y = Math.max(0, target.getBoundingClientRect().top + window.pageYOffset - 76);
+    var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (window.__lenis) window.__lenis.scrollTo(y, smooth ? undefined : {immediate: true, force: true});
+    if (!window.__lenis || !smooth) window.scrollTo({top: y, behavior: (smooth && !reduceMotion) ? 'smooth' : 'auto'});
+  }
   document.addEventListener('click', function(e){
     var a = e.target.closest('a[href^="#"]');
     if (!a) return;
@@ -2530,10 +2538,22 @@
     if (!target) return;
     e.preventDefault();
     if (menu && menu.classList.contains('open')) setMenu(false);
-    var y = Math.max(0, target.getBoundingClientRect().top + window.pageYOffset - 76);
-    if (window.__lenis) window.__lenis.scrollTo(y);
-    else window.scrollTo({top: y, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
-    history.replaceState(null, '', '#' + id);
+    /* #3892: 기록을 덮어쓰지 않고 쌓아 뒤로가기에서 이전 화면(index-beta)으로 돌아오게 한다 */
+    if (location.hash !== '#' + id) history.pushState(null, '', '#' + id);
+    scrollToAnchor(id, true);
+  });
+  /* #3892: 뒤로·앞으로가기 때 주소의 앵커 위치로 화면을 맞춘다(빈 해시 → 베타 첫 화면).
+     브라우저 자체 스크롤 복원 뒤에 실행되도록 다음 틱에 옮긴다. */
+  window.addEventListener('popstate', function(){
+    var id = (location.hash || '').replace(/^#/, '');
+    setTimeout(function(){
+      if (!id) {
+        if (window.__lenis) window.__lenis.scrollTo(0, {immediate: true, force: true});
+        window.scrollTo({top: 0, behavior: 'auto'});
+        return;
+      }
+      scrollToAnchor(id, false);
+    }, 0);
   });
 })();
 </script>
