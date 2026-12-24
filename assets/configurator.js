@@ -889,7 +889,6 @@ function buildPanel(){
         </button>`).join('')}
       </div>
       <p class="note">실제 멜란지 흡음 펠트 5색입니다. 연베이지가 기본이고, 이 색을 고르면 부스 전체 몰딩(화이트·메이플·블랙)이 함께 맞춰집니다.</p>
-      <a class="beo-sample-link" href="quote.html#sample-kit">화면 색은 실물과 다를 수 있어요. 실물 샘플 키트는 견적 화면에서 요청할 수 있습니다 →</a>
     </section>
 
     <section class="sec">
@@ -901,7 +900,6 @@ function buildPanel(){
       </div>
       ${posBlock('slat')}
       <p class="note">RG-LT3203 라인타공 8종. 선 사이로는 검정 흉음 펠트가 보입니다. 라인타공을 고르면 부스 전체 상하부·기둥 몰딩도 그 색에 맞춘 화이트·메이플·블랙으로 함께 바뀝니다.</p>
-      <a class="beo-sample-link" href="quote.html#sample-kit">화면 색은 실물과 다를 수 있어요. 실물 샘플 키트는 견적 화면에서 요청할 수 있습니다 →</a>
       <div class="tone-hint" id="toneHint" role="status" hidden>
         <span class="th-ico" aria-hidden="true">💡</span>
         <span class="th-tx">대비가 강한 조합이에요</span>
