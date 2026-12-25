@@ -277,7 +277,7 @@
     <div class="spec" id="specSheet" hidden>
       <dl id="specRows">
         <div class="row"><dt>등급</dt><dd><b>슈퍼싱글 플러스</b><small>도어 2짝</small></dd></div>
-        <div class="row"><dt>규격</dt><dd><b>외경 2,000 × 2,000 ㎜</b><small>내경 1,780 × 1,780 ㎜</small></dd></div>
+        <div class="row"><dt>규격</dt><dd><b>외경 2,000 × 2,000 ㎜</b><small>내경 1,780 × 1,670 ㎜</small></dd></div>
         <div class="row"><dt>문</dt><dd><b>가운데 · 700 ㎜ · 2짝</b><small>바깥 열림 · 우경첩</small></dd></div>
         <div class="row"><dt>시창</dt><dd><b>800 × 800 ㎜ · 우측 벽</b></dd></div>
         <div class="row"><dt>내부 마감</dt><dd><b>아트보드 연베이지</b><small>라인타공 메이플 · 후면 1면</small></dd></div>
@@ -374,6 +374,18 @@
     "1200x800":"1,200 × 800 ㎜", double1200:"이중창 1,200 ㎜", casement:"여닫이창(캐스먼트) 600 × 600 ㎜" };
   var LIGHT_LABEL = { rail_u:"레일등 ㄷ자", rail:"레일등", cob:"COB 매립등 · 2구" };
 
+  /* 내경 산출 정본 — 도면(blueprint.html finOf · clearW/clearD)과 3D(configurator.js innerFor)와 같은 기준.
+     규격은 외경 기준이고 벽 두께는 모두 안쪽으로 들어간다.
+       · 슈퍼싱글       4면 110            → (W-220) × (D-220)
+       · 슈퍼싱글 플러스 문 면(정면) 220 · 나머지 110 → (W-220) × (D-330)
+       · 더블           4면 220(110+30+80) → (W-440) × (D-440) */
+  function innerDims(w, d, grade){
+    var g = String(grade || "");
+    if (/더블/.test(g)) return { w: w - 440, d: d - 440 };
+    if (/플러스/.test(g)) return { w: w - 220, d: d - 330 };
+    return { w: w - 220, d: d - 220 };
+  }
+
   function parseMemo(raw){
     var out = { sim: null, tags: {} };
     String(raw || "").split(/\r?\n/).forEach(function(line){
@@ -418,18 +430,21 @@
   }
 
   /* ---------- 도면 SVG (확정 사양 그대로, 위에서 본 모습) ---------- */
-  function planSVG(w, d, sim){
+  function planSVG(w, d, sim, grade){
     w = Number(w) || 2000; d = Number(d) || 2000;
     sim = sim || {};
     var doorW = 700;
     var winKey = sim.win || "none";
     var winW = winKey === "600x800" ? 600 : (winKey === "1200x800" || winKey === "double1200" ? 1200 : 800);
-    var T = 110;
+    /* 벽 두께 — 정본 기준(innerDims 와 같은 규칙). 문 면(정면)만 플러스·더블이 2중으로 220, 더블은 4면 220 */
+    var g = String(grade || "");
+    var Ts = /더블/.test(g) ? 220 : 110;
+    var Tf = /플러스|더블/.test(g) ? 220 : 110;
     var boxW = 292, boxH = 300;
     var s = Math.min(boxW / w, boxH / d);
     var bw = w * s, bh = d * s;
     var ox = (400 - bw) / 2, oy = 32;
-    var ix = ox + T * s, iy = oy + T * s, iw = bw - 2 * T * s, ih = bh - 2 * T * s;
+    var ix = ox + Ts * s, iy = oy + Ts * s, iw = bw - 2 * Ts * s, ih = bh - Ts * s - Tf * s;
     var rx = ox + bw, ry = oy + bh;
     var dw = doorW * s;
     var doorR = rx - 16, doorL = doorR - dw;
@@ -480,10 +495,10 @@
         }
       }
     }
-    var doorLeaf = '<rect x="' + f(doorL) + '" y="' + f(ry - T*s) + '" width="' + f(dw) + '" height="' + f(T*s) + '" fill="#FFF"/>'
-      + '<rect x="' + f(doorL) + '" y="' + f(ry - T*s + 2.6) + '" width="' + f(dw) + '" height="' + f(T*s - 5.2) + '" fill="none" stroke="#B9AF9F" stroke-width=".45"/>'
-      + '<line x1="' + f(doorL) + '" y1="' + f(ry - T*s - 2.4) + '" x2="' + f(doorL) + '" y2="' + f(ry + 2.4) + '" stroke="' + INK + '" stroke-width="1.15"/>'
-      + '<line x1="' + f(doorR) + '" y1="' + f(ry - T*s - 2.4) + '" x2="' + f(doorR) + '" y2="' + f(ry + 2.4) + '" stroke="' + INK + '" stroke-width="1.15"/>'
+    var doorLeaf = '<rect x="' + f(doorL) + '" y="' + f(ry - Tf*s) + '" width="' + f(dw) + '" height="' + f(Tf*s) + '" fill="#FFF"/>'
+      + '<rect x="' + f(doorL) + '" y="' + f(ry - Tf*s + 2.6) + '" width="' + f(dw) + '" height="' + f(Tf*s - 5.2) + '" fill="none" stroke="#B9AF9F" stroke-width=".45"/>'
+      + '<line x1="' + f(doorL) + '" y1="' + f(ry - Tf*s - 2.4) + '" x2="' + f(doorL) + '" y2="' + f(ry + 2.4) + '" stroke="' + INK + '" stroke-width="1.15"/>'
+      + '<line x1="' + f(doorR) + '" y1="' + f(ry - Tf*s - 2.4) + '" x2="' + f(doorR) + '" y2="' + f(ry + 2.4) + '" stroke="' + INK + '" stroke-width="1.15"/>'
       + (hingeLeft
         ? '<path d="M' + f(doorR) + ',' + f(ry) + ' A' + f(dw) + ',' + f(dw) + ' 0 0 1 ' + f(doorL) + ',' + f(ry + dw) + '" fill="none" stroke="' + ACC + '" stroke-width=".6" stroke-dasharray="3 2.2"/>'
           + '<line x1="' + f(doorL) + '" y1="' + f(ry) + '" x2="' + f(doorL) + '" y2="' + f(ry + dw) + '" stroke="' + ACC + '" stroke-width="1.6"/>'
@@ -496,17 +511,17 @@
       if (winSide === "back"){
         var wwB = Math.min(winW * s, iw * 0.86);
         var wxb = ox + bw / 2 - wwB / 2, wyb = oy;
-        winPart = '<rect x="' + f(wxb) + '" y="' + f(wyb) + '" width="' + f(wwB) + '" height="' + f(T*s) + '" fill="#FFF"/>'
-          + '<rect x="' + f(wxb + 2.2) + '" y="' + f(wyb + 3.2) + '" width="' + f(wwB - 4.4) + '" height="' + f(T*s - 6.4) + '" fill="url(#glassG)" stroke="#7E8F8D" stroke-width=".7"/>'
-          + '<line x1="' + f(wxb + wwB / 2) + '" y1="' + f(wyb + 3.2) + '" x2="' + f(wxb + wwB / 2) + '" y2="' + f(wyb + T*s - 3.2) + '" stroke="#7E8F8D" stroke-width=".45" opacity=".65"/>'
-          + '<line x1="' + f(wxb) + '" y1="' + f(wyb - 2.4) + '" x2="' + f(wxb) + '" y2="' + f(wyb + T*s + 2.4) + '" stroke="' + INK + '" stroke-width="1.15"/>'
-          + '<line x1="' + f(wxb + wwB) + '" y1="' + f(wyb - 2.4) + '" x2="' + f(wxb + wwB) + '" y2="' + f(wyb + T*s + 2.4) + '" stroke="' + INK + '" stroke-width="1.15"/>';
+        winPart = '<rect x="' + f(wxb) + '" y="' + f(wyb) + '" width="' + f(wwB) + '" height="' + f(Ts*s) + '" fill="#FFF"/>'
+          + '<rect x="' + f(wxb + 2.2) + '" y="' + f(wyb + 3.2) + '" width="' + f(wwB - 4.4) + '" height="' + f(Ts*s - 6.4) + '" fill="url(#glassG)" stroke="#7E8F8D" stroke-width=".7"/>'
+          + '<line x1="' + f(wxb + wwB / 2) + '" y1="' + f(wyb + 3.2) + '" x2="' + f(wxb + wwB / 2) + '" y2="' + f(wyb + Ts*s - 3.2) + '" stroke="#7E8F8D" stroke-width=".45" opacity=".65"/>'
+          + '<line x1="' + f(wxb) + '" y1="' + f(wyb - 2.4) + '" x2="' + f(wxb) + '" y2="' + f(wyb + Ts*s + 2.4) + '" stroke="' + INK + '" stroke-width="1.15"/>'
+          + '<line x1="' + f(wxb + wwB) + '" y1="' + f(wyb - 2.4) + '" x2="' + f(wxb + wwB) + '" y2="' + f(wyb + Ts*s + 2.4) + '" stroke="' + INK + '" stroke-width="1.15"/>';
       } else {
-        var wxl = (winSide === "left") ? ox : (rx - T*s);
-        var tickL = wxl - 2.4, tickR = wxl + T*s + 2.4;
-        winPart = '<rect x="' + f(wxl) + '" y="' + f(wt) + '" width="' + f(T*s) + '" height="' + f(wh) + '" fill="#FFF"/>'
-          + '<rect x="' + f(wxl + 3.2) + '" y="' + f(wt + 2.2) + '" width="' + f(T*s - 6.4) + '" height="' + f(wh - 4.4) + '" fill="url(#glassG)" stroke="#7E8F8D" stroke-width=".7"/>'
-          + '<line x1="' + f(wxl + 3.2) + '" y1="' + f(wc) + '" x2="' + f(wxl + T*s - 3.2) + '" y2="' + f(wc) + '" stroke="#7E8F8D" stroke-width=".45" opacity=".65"/>'
+        var wxl = (winSide === "left") ? ox : (rx - Ts*s);
+        var tickL = wxl - 2.4, tickR = wxl + Ts*s + 2.4;
+        winPart = '<rect x="' + f(wxl) + '" y="' + f(wt) + '" width="' + f(Ts*s) + '" height="' + f(wh) + '" fill="#FFF"/>'
+          + '<rect x="' + f(wxl + 3.2) + '" y="' + f(wt + 2.2) + '" width="' + f(Ts*s - 6.4) + '" height="' + f(wh - 4.4) + '" fill="url(#glassG)" stroke="#7E8F8D" stroke-width=".7"/>'
+          + '<line x1="' + f(wxl + 3.2) + '" y1="' + f(wc) + '" x2="' + f(wxl + Ts*s - 3.2) + '" y2="' + f(wc) + '" stroke="#7E8F8D" stroke-width=".45" opacity=".65"/>'
           + '<line x1="' + f(tickL) + '" y1="' + f(wt) + '" x2="' + f(tickR) + '" y2="' + f(wt) + '" stroke="' + INK + '" stroke-width="1.15"/>'
           + '<line x1="' + f(tickL) + '" y1="' + f(wb) + '" x2="' + f(tickR) + '" y2="' + f(wb) + '" stroke="' + INK + '" stroke-width="1.15"/>';
       }
@@ -530,7 +545,7 @@
           var lp;
           if (winSide === "back") lp = 'x="' + f(ox + bw / 2) + '" y="' + f(oy - 6) + '" text-anchor="middle"';
           else if (winSide === "left") lp = 'x="' + f(ix + 6) + '" y="' + f(wt - 5) + '" text-anchor="start"';
-          else lp = 'x="' + f(rx - T*s - 6) + '" y="' + f(wt - 5) + '" text-anchor="end"';
+          else lp = 'x="' + f(rx - Ts*s - 6) + '" y="' + f(wt - 5) + '" text-anchor="end"';
           return '<text ' + lp + ' font-size="10" fill="#5C7370">시창 ' + esc(winTxt.replace(/ ㎜$/, "")) + '</text>';
         })() : '')
       + '</svg>';
@@ -549,6 +564,7 @@
     var w = Number(o.width_mm || sim.w || 0), d = Number(o.depth_mm || sim.d || 0);
     var grade = gradeOf(o, sim);
     var two = /플러스|더블/.test(grade);
+    var inner = (w && d) ? innerDims(w, d, grade) : null;
     var instRaw = String(pm.tags["설치일"] || "").trim();
     var instDate = (instRaw.match(/\d{4}-\d{2}-\d{2}/) || [""])[0] || String(o.desired_date || "");
     var instTime = instRaw.replace(/\d{4}-\d{2}-\d{2}/, "").trim();
@@ -563,7 +579,7 @@
       if (w && d){
         var smalls = [];
         if (o.height_mm) smalls.push("높이 " + num(o.height_mm) + " ㎜");
-        smalls.push("내경 " + num(w - 220) + " × " + num(d - 220) + " ㎜");
+        smalls.push("내경 " + num(inner.w) + " × " + num(inner.d) + " ㎜");
         $("sumSize").innerHTML = esc("외경 " + num(w) + " × " + num(d) + " ㎜") + '<small>' + esc(smalls.join(" · ")) + '</small>';
       } else {
         $("sumSize").textContent = "확인 중";
@@ -590,7 +606,7 @@
     }
 
     /* 도면 — 확정 규격·사양 그대로 */
-    if ($("planBox")) $("planBox").innerHTML = planSVG(w, d, sim);
+    if ($("planBox")) $("planBox").innerHTML = planSVG(w, d, sim, grade);
     var bp = pm.tags["설계도"] || "";
     if ($("linkPlan")){
       if (/^https?:\/\//i.test(bp) || /^[a-z0-9-]+\.html/i.test(bp)){ $("linkPlan").href = bp; $("linkPlan").hidden = false; }
@@ -601,7 +617,7 @@
     var rows = [];
     rows.push(specRow("등급", grade || "확인 중", [two ? "도어 2짝" : "도어 1짝"]));
     rows.push(specRow("규격", (w && d) ? ("외경 " + num(w) + " × " + num(d) + " ㎜") : "확인 중",
-      (w && d) ? ["내경 " + num(w - 220) + " × " + num(d - 220) + " ㎜"] : []));
+      (w && d) ? ["내경 " + num(inner.w) + " × " + num(inner.d) + " ㎜"] : []));
     var hinge = sim.hg === "left" ? "좌경첩" : (sim.hg === "right" ? "우경첩" : "");
     var doorPos = sim.door ? (DOOR_LABEL[sim.door] || "") : "";
     rows.push(specRow("문", (doorPos ? doorPos + " · " : "") + "700 ㎜" + (two ? " · 2짝" : " · 1짝"),

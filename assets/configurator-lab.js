@@ -604,7 +604,7 @@ function buildPanel(){
         <b>기본 포함 7가지 — 따로 값을 받지 않습니다</b>
         <ul>${INCLUDED.map(i => `<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>${i}</li>`).join('')}</ul>
       </div>
-      <p class="fine">금액은 실제 치수와 현장 조건(층수·이동 거리·창·프로젝트창 위치)을 확인한 뒤 견적서로 먼저 보여드립니다. 견적서에 없는 비용을 나중에 붙이지 않습니다.</p>
+      <p class="fine">금액은 실제 치수와 현장 조건(층수·이동 거리·창·프로젝트창 위치)을 확인한 뒤 견적서로 먼저 보여드립니다. 견적서에 적힌 항목 외 비용이 더 필요한 경우, 진행 전에 먼저 안내하고 동의를 받은 뒤 진행합니다.</p>
     </div>
   `;
   $('#slW').addEventListener('input', onSlide);

@@ -724,6 +724,35 @@ function applyViewParam(){
   return true;
 }
 
+/* ---- 확정 사양 참고 보기(from=care) — care-beta.html 확정 사양에서 넘어온 도착 화면 ----
+   설치 완료 고객이 자기 부스를 보는 화면이 '신규 견적' 화면과 섞이지 않게
+   상단 맥락 배지·제목·금액 표기만 바꿉니다. from=care 가 없으면 아무것도 바꾸지 않습니다. */
+function isCareEntry(){
+  const q = new URLSearchParams(location.search);
+  return String(q.get('from') || '').toLowerCase() === 'care';
+}
+function applyCareContext(){
+  if (!isCareEntry()) return;
+  document.body.classList.add('from-care');
+  const bar = $('#careCtx');
+  if (bar) bar.hidden = false;
+  const h1 = $('.panel-head h1');
+  if (h1) h1.innerHTML = '확정 사양 참고 보기<span>내 부스 3D · 확정 사양은 케어 페이지 기준</span>';
+  const eb = $('.panel-head .eyebrow');
+  if (eb) eb.textContent = 'MY BOOTH · CONFIRMED';
+  const sub = $('.panel-head .sub');
+  if (sub) sub.textContent = '시공 완료 부스의 확정 사양을 3D로 열었습니다. 옵션을 바꾸면 참고 금액으로 바뀌며, 확정 사양은 케어 페이지 기준입니다.';
+  const ne = $('.now-est');
+  if (ne){
+    const lb = ne.querySelector('.ne-lb');
+    if (lb) lb.innerHTML = '참고 금액<em>부가세 포함</em>';
+    ne.setAttribute('title', '옵션을 바꾸면 계산되는 참고 금액입니다 (부가세 포함)');
+  }
+  const pfLb = $('.panel-foot .pf-price span');
+  if (pfLb) pfLb.textContent = '참고 금액 · 부가세 포함';
+  document.title = '확정 사양 참고 보기 — 3D 방음부스 | 베오방음';
+}
+
 /* ============================ [3] UI ============================ */
 const panel = $('#panelBody');
 
@@ -12671,6 +12700,7 @@ async function precompileShaders(){
 }
 
 async function start(){
+  applyCareContext();      /* from=care 면 상단 맥락 배지·제목을 먼저 바꿉니다(3D 성공·실패 모두) */
   try {
     if (!window.WebGLRenderingContext) throw new Error('no webgl');
     stageMsg('3D 엔진을 준비하고 있습니다');

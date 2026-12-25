@@ -77,6 +77,40 @@
 <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon-96.png?v=3">
 <link rel="stylesheet" href="assets/configurator.css?v=20261225b">
 <link rel="stylesheet" href="assets/atelier-config.css?v=20261210m">
+<!-- 확정 사양 참고 보기(from=care) 맥락 배너 — care-beta.html 확정 사양에서 넘어온 도착 화면에서만 JS가 보여 줍니다.
+     from=care 가 없으면 body.from-care 가 붙지 않아 이 규칙은 아무 효과가 없습니다(기존 화면 그대로). -->
+<style>
+  .care-ctx{display:none}
+  body.from-care{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
+  body.from-care .topbar{flex:none}
+  body.from-care .care-ctx{
+    flex:none;display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;
+    padding:9px clamp(14px,2.4vw,26px);
+    background:#F1ECE0;border-bottom:1px solid var(--line);color:var(--ink);
+    font-size:12.5px;line-height:1.45;letter-spacing:-.01em;
+  }
+  .care-ctx .cc-tag{
+    flex:none;display:inline-flex;align-items:center;height:21px;padding:0 8px;
+    background:var(--ink);color:#fff;font-size:10.5px;font-weight:800;letter-spacing:.05em;
+  }
+  .care-ctx .cc-tx{flex:1 1 240px;min-width:0;font-weight:700}
+  .care-ctx .cc-tx span{color:var(--body);font-weight:600}
+  .care-ctx .cc-back{
+    flex:none;display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:0 11px;
+    border:1px solid var(--hair);background:#fff;font-size:11.5px;font-weight:800;white-space:nowrap;
+    transition:border-color .2s,background .2s;
+  }
+  .care-ctx .cc-back:hover{border-color:var(--ink)}
+  body.from-care .app{flex:1 1 auto;height:auto;min-height:0}
+  @media (max-width:900px){
+    .care-ctx{padding:8px 14px;font-size:12px}
+    .care-ctx .cc-tx{flex-basis:100%;order:3}
+    .care-ctx .cc-back{margin-left:auto;min-height:34px}
+  }
+  @media (max-width:380px){
+    .care-ctx .cc-back{padding:0 9px;font-size:11px}
+  }
+</style>
 <!-- LCP 이미지(로딩 포스터) 선로드 — 아래 <picture> 와 같은 srcset·sizes·media 로 한 장만 받습니다 -->
 <link rel="preload" as="image" type="image/webp" href="assets/load-poster-900.webp" imagesrcset="assets/load-poster-450.webp 450w, assets/load-poster-900.webp 900w" imagesizes="100vw" media="(max-width:899px)" fetchpriority="high">
 <link rel="preload" as="image" type="image/webp" href="assets/load-poster-wide-900.webp" imagesrcset="assets/load-poster-wide-900.webp 900w, assets/load-poster-wide-1200.webp 1200w" imagesizes="(max-width:900px) 100vw, calc(100vw - clamp(360px, 32vw, 432px))" media="(min-width:900px)" fetchpriority="high">
@@ -86,7 +120,7 @@
 <link rel="modulepreload" href="assets/three.module.min.js">
 <!-- 2026-12-22 10점 마감 — 본 모듈과 그 의존 모듈도 문서 머리에서 미리 받기 시작해
      three.js 를 기다리는 동안 configurator.js(642KB)의 다운로드·파싱을 겹칩니다. -->
-<link rel="modulepreload" href="assets/configurator.js?v=20261225c">
+<link rel="modulepreload" href="assets/configurator.js?v=20261226a">
 <link rel="modulepreload" href="assets/beo-studio-pbr.js?v=20261218a">
 <link rel="modulepreload" href="assets/beo-character-v3.js?v=20261221d">
 </head>
@@ -108,6 +142,13 @@
     </a>
   </div>
 </header>
+
+<!-- 확정 사양 참고 보기(from=care) — care-beta.html 확정 사양에서 넘어온 경우에만 JS가 보여 줍니다 -->
+<div class="care-ctx" id="careCtx" role="note" aria-label="확정 사양 참고 보기 안내" hidden>
+  <span class="cc-tag">참고용</span>
+  <p class="cc-tx"><b>확정 사양 참고 보기 · 시공 완료 부스의 참고 시뮬레이션입니다</b> <span>옵션을 바꾸면 참고 금액으로 바뀌며, 확정 사양은 케어 페이지 기준입니다.</span></p>
+  <a class="cc-back" id="careCtxBack" href="care-beta.html">← 확정 사양 페이지로 돌아가기</a>
+</div>
 
 <main class="app">
   <section class="stage theme-gallery" id="stage" aria-label="방음부스 3D 미리보기">
@@ -371,7 +412,7 @@
       <button type="button" class="btn btn-ink2" id="copyAgain">사양 복사</button>
       <button type="button" class="btn btn-ink2" id="modalClose">닫기</button>
     </div>
-    <p class="modal-tip">방문 실측은 신규 설치 · 수도권에 한해 무료로 진행합니다(선택). 금액은 규격·사양 기준 기본 정가로 바로 보여드리고, 사다리차·바닥 방진·특수 치수 같은 현장 조건만 상담으로 확정합니다. 견적서에 없는 비용을 나중에 붙이지 않습니다.</p>
+    <p class="modal-tip">방문 실측은 신규 설치 · 수도권에 한해 무료로 진행합니다(선택). 금액은 규격·사양 기준 기본 정가로 바로 보여드리고, 사다리차·바닥 방진·특수 치수 같은 현장 조건만 상담으로 확정합니다. 견적서에 적힌 항목 외 비용이 더 필요한 경우, 진행 전에 먼저 안내하고 동의를 받은 뒤 진행합니다.</p>
   </div>
 </div>
 
@@ -380,7 +421,7 @@
 <script src="assets/ps-pricing.js?v=20261215a"></script>
 <script src="assets/ps-regions.js?v=20261209a"></script>
 <script src="assets/configurator-mobile.js?v=20261216a" defer></script>
-<script type="module" src="assets/configurator.js?v=20261225c"></script>
+<script type="module" src="assets/configurator.js?v=20261226a"></script>
 <!-- GA4 gtag.js — window.load 이후에 비동기로 불러와 초기 렌더·LCP·3D 첫 프레임이 대역폭을 다투지 않게 한다 -->
 <script>
   (function () {
