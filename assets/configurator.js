@@ -29,7 +29,7 @@ const LAB_CHARACTER_ENABLED = true;
 const GRADE_KEY = { ss:'value', ssp:'standard', db:'premium' };
 const PSP = window.PSPricing;
 if (!PSP) throw new Error('ps-pricing.js 를 먼저 불러와야 합니다');
-const PRICE_H = 2280;       // 단가 기준 높이(mm) — 높이는 판매가에 넣지 않는다
+const PRICE_H = 2280;       // 단가 기준 높이(mm) — 알판 높이(높이 마감) 기준 2,280. 부스 외고는 등급별 적층 기준(2,195 / 2,207.5 / 방진 2,217.5mm)이며 높이는 판매가에 넣지 않는다
 /* 2026-12-15 대표 지시 — 최대 규격을 4,000×4,000mm까지 넓히고,
    슬라이더(10cm)는 그대로 두되 숫자를 직접 눌러 5cm(50mm) 단위로도 넣을 수 있게 한다. */
 const MAX_DIM = PSP.MAX_DIM || 4000;
@@ -6903,15 +6903,32 @@ function buildDimensions(W, D){
    · booth 의 자식으로 붙여 disposeBooth() 에서 같이 정리되고, 토글로 끄면 그 자리에서 폐기합니다.
    · 내부 시점에서는 벽에 가려 의미가 없어 그리지 않고, '위' 시점의 기존 치수선과
      겹치지 않게 기존 dimGroup 을 숨깁니다.
-   · 높이 라벨은 **외경 층고 2,280mm** — 도면(blueprint.html 층고 기본값 2,280) ·
-     단가 기준 높이(PRICE_H 2,280) · 주문서(checkout 1,500×1,800×2,280mm)와 같은 값입니다.
-     3D 코드의 높이 로직: 내부 높이 H = 2.0m(내경), 천장 구조층 SKIN = 0.12m, 외피 하단
+   · 높이 라벨은 **등급별 실제 부스 외고(적층 기준)** — 슈퍼싱글·플러스 2,195mm ·
+     더블 2,207.5mm · 더블+바닥 방진·고출력(10T 고무칩) 2,217.5mm. (boothOuterHeightMm())
+     근거: 2026-12-03 대표 현장 기준 확정(#general #892) — 벽판 2,000 + 바닥·천장 마감 적층.
+     floorplan-beta.html 의 h:2195 / h:2207.5 / 방진 +10 과 같은 값이고, 2026-12-26 `안 A` 확정
+     (#general #4177 · #4144 3번 정정)과 이시영 님 04:33 정의 정정을 반영했습니다.
+   · 2,280mm 는 **알판 높이(높이 마감) 기준**입니다 — 가정집 층고는 보통 2,300mm 이며
+     2,280mm 는 가정집 층고 기본값이 아닙니다. 단가 기준 높이 PRICE_H(2,280)·도면 층고
+     기본값(blueprint.html 2,280)은 판매가·도면 산출용 상수이고 부스 외고가 아닙니다.
+     (가격·도면 계산 상수는 이 정정에서 그대로 둡니다 — 화면 라벨만 실제 외고로 표기)
+   · 3D 셸 높이: 내부 높이 H = 2.0m(내경), 천장 구조층 SKIN = 0.12m, 외피 하단
      EXT_BASE_Y = −0.12m → 화면용 셸은 2.12 − (−0.12) = 2.24m 근사치입니다.
-     치수선은 셸의 외피 하단(EXT_BASE_Y)에서 지붕 상단(WALL_TOP)까지 그리고, 라벨은 제품
-     외경 층고(2,280mm) 기준으로 표기합니다. 계획서에 적혔던 2,180mm 는 어느 코드에도
-     없는 오기입니다(내경 2,000 + 천장 180 이 아님). */
+     치수선은 셸의 외피 하단(EXT_BASE_Y)에서 지붕 상단(WALL_TOP)까지 그리고, 라벨은 등급별
+     실제 외고로 표기합니다. 계획서에 적혔던 2,180mm 는 어느 코드에도 없는 오기입니다
+     (내경 2,000 + 천장 180 이 아님).
+   · 현장 층고 조건(사다리차·천장 여유 등)은 이 라벨이 아니라 상담·현장 조건 안내에서
+     따로 다룹니다. */
 const dimGuide = { on: false, group: null };
-const DIM_GUIDE_H_MM = PRICE_H;    /* 외경 층고 2,280mm — blueprint 층고 · PRICE_H · 주문서 공통값 */
+/* 등급별 실제 부스 외고(mm, 적층 기준) — 슈퍼싱글·플러스 2,195 · 더블 2,207.5.
+   더블+바닥 방진·고출력은 10T 고무칩을 더해 2,217.5mm. 단가 기준 높이 PRICE_H(2,280mm =
+   알판 높이 기준)와는 다른 값이며, 판매가에는 높이를 넣지 않습니다. */
+const OUTER_H_MM = { ss: 2195, ssp: 2195, db: 2207.5 };
+const FLOORVIB_H_ADD_MM = 10;    /* 더블 바닥 방진·고출력 — 10T 고무칩 */
+function boothOuterHeightMm(model = state.model, floorvib = state.floorvib){
+  const base = OUTER_H_MM[model] != null ? OUTER_H_MM[model] : OUTER_H_MM.ss;
+  return base + ((model === 'db' && floorvib) ? FLOORVIB_H_ADD_MM : 0);
+}
 function disposeDimGuideGroup(g){
   g.traverse(o => {
     if (o.geometry) o.geometry.dispose();
@@ -7010,7 +7027,8 @@ function buildDimGuide(){
   {
     const xh = fp.x1 + 0.52, zh = fp.z1 + 0.52;
     dimGuideSegment(g, mat, { u: EXT_BASE_Y, v: 0 }, { u: WALL_TOP, v: 0 }, (u, v) => new THREE.Vector3(xh + v, u, zh), tick);
-    const l3 = guideLabel(`높이 ${fmt(DIM_GUIDE_H_MM)}mm`, 0.86);
+    /* 높이 라벨 — 2,280mm(알판 높이 기준)가 아니라 지금 고른 등급·방진 옵션의 실제 부스 외고 */
+    const l3 = guideLabel(`높이 ${fmt(boothOuterHeightMm())}mm`, 0.86);
     l3.position.set(xh + 0.02, (EXT_BASE_Y + WALL_TOP) / 2 + 0.10, zh + 0.12);
     g.add(l3);
   }
