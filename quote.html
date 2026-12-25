@@ -32,7 +32,7 @@
 </script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script>try{if(new URLSearchParams(location.search).get("sim")==="1")document.documentElement.classList.add("is-express");}catch(e){}</script>
+<script>try{var _q0=new URLSearchParams(location.search);if(_q0.get("sim")==="1"||_q0.get("spec")||_q0.get("grade"))document.documentElement.classList.add("is-express");}catch(e){}</script>
 <title>조립식 방음부스 신규 설치 견적 | 베오방음</title>
 <meta name="description" content="조립식 방음부스 신규 견적을 1분에 접수하세요. 규격·인테리어 스타일·조명·추가 옵션·설치 지역을 고르시면 확인 후 견적서로 안내드립니다. 세로 2구 콘센트·강화마루·3면 아트보드·1면 라인타공·COB 매립등·중앙 LED등·시스템도어 기본 포함, 신규 설치·수도권 무료 방문 실측.">
 <meta name="robots" content="index,follow">
@@ -995,6 +995,108 @@ html.is-express .xextra .xh{margin:0 0 4px;font-size:14.5px;font-weight:800;lett
 html.is-express .xextra .xh .xsub{display:block;margin-top:3px;font-size:12px;font-weight:600;line-height:1.5;color:var(--body)}
 html.is-express .xextra .subopt{margin-top:12px;padding-top:12px}
 @media (prefers-reduced-motion:reduce){.xchg i,.xdt-chev{transition:none}}
+
+/* =========================================================================
+   2026-12-25 · PR-4 첫 화면 전화·카톡 1탭 + PR-5 직접 진입 간편 4항목
+   · .qcontact 는 모든 진입(직접·익스프레스) 첫 화면에 노출
+   · html.is-quick(직접 진입)일 때만 간편 카드·상세 아코디언 레이아웃 적용
+   ========================================================================= */
+.qcontact{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 16px 0}
+.qc-btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;min-width:0;padding:8px 10px;
+  border:1px solid var(--line);border-radius:13px;background:#fff;text-decoration:none;color:var(--ink);
+  transition:border-color .15s,background .15s}
+.qc-btn:active{transform:translateY(1px)}
+.qc-btn:focus-visible{outline:2px solid var(--accent-d);outline-offset:2px}
+.qc-btn svg{flex:0 0 auto}
+.qc-btn .qc-t{display:flex;flex-direction:column;min-width:0;line-height:1.25}
+.qc-btn .qc-t b{font-size:13px;font-weight:800;letter-spacing:-.02em;white-space:nowrap}
+.qc-btn .qc-t em{font-style:normal;font-size:11px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qc-tel{border-color:rgba(46,156,134,.42);background:linear-gradient(180deg,#FFFFFF 0%,#F4FAF8 100%);color:var(--accent-d)}
+.qc-tel .qc-t em{color:var(--accent-d)}
+.qc-kakao{border-color:var(--line)}
+@media (min-width:560px){.qcontact{margin:14px 22px 0}}
+@media (max-width:359px){.qc-btn{padding:8px 6px;gap:6px}.qc-btn .qc-t em{display:none}.qc-btn .qc-t b{font-size:12px}}
+
+/* clinic 표준 구성 안내 — 익스프레스·간편 레이아웃에서도 여백만 맞춘다 */
+html.is-express .clinicnote,
+html.is-quick .clinicnote{margin:10px 12px 0!important}
+@media (min-width:560px){html.is-express .clinicnote,html.is-quick .clinicnote{margin:14px 22px 0!important}}
+
+/* ---------- 직접 진입 간편 4항목 (html.is-quick) ---------- */
+html.is-quick .p0link{display:none!important}
+html.is-quick .intro{padding:18px 16px 2px}
+html.is-quick .intro h1{margin-top:8px;font-size:clamp(23px,6.2vw,30px);line-height:1.24}
+html.is-quick .intro .lead{margin-top:10px;font-size:13.5px;line-height:1.66}
+html.is-quick .intro .facts,
+html.is-quick .intro .hint{display:none}
+@media (min-width:560px){
+  html.is-quick .intro{padding:22px 22px 4px}
+  html.is-quick .intro .lead{font-size:14.5px}
+}
+html.is-quick .qcard{margin:10px 0 0;padding:16px 14px 15px;background:#fff;border:1.5px solid var(--accent);border-radius:18px;
+  box-shadow:0 12px 34px -26px rgba(31,122,105,.75)}
+@media (min-width:560px){html.is-quick .qcard{padding:18px 18px 17px}}
+html.is-quick .qk-top{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+html.is-quick .qk-badge{flex:0 0 auto;font-size:10.5px;font-weight:800;letter-spacing:.08em;color:#fff;background:var(--accent-d);border-radius:999px;padding:4px 9px}
+html.is-quick .qk-t{margin:0;font-size:12px;font-weight:700;color:var(--ink2)}
+html.is-quick .qk-2up{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+html.is-quick .qk-2up > .field{margin-top:10px}
+html.is-quick .qk-2up > .field .lb{font-size:12px;margin-bottom:5px}
+html.is-quick .qk-2up > .rq{margin:10px 0 0;padding:0;border:0;background:transparent}
+html.is-quick .qk-2up > .rq .lb{margin:0 0 5px;font-size:12px;font-weight:700;color:var(--ink2)}
+html.is-quick .qk-2up > .rq .lb em{color:var(--muted);font-weight:600;font-size:11px}
+html.is-quick .qcard .in{height:46px;font-size:16px}
+html.is-quick .qk-lb{display:block;margin-top:12px;font-size:12px;font-weight:700;color:var(--ink2)}
+html.is-quick .qk-lb .req{color:var(--accent-d)}
+html.is-quick .qcard #region-q-msg{margin:6px 0 0;font-size:11.5px}
+html.is-quick .qcard #region-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+html.is-quick .qcard #region-chips > .chip.big{flex:0 0 auto;min-width:0}
+html.is-quick .qcard #region-chips > .chip.big > span{min-height:44px;height:auto;padding:8px 12px;flex-direction:row;align-items:center;justify-content:center;gap:0}
+html.is-quick .qcard #region-chips .chip.big .s{display:none}
+html.is-quick .qcard #region-chips .chip.big b{font-size:13px}
+html.is-quick .qk-uses.is-invalid .qk-use{border-color:#C4452F;box-shadow:inset 0 0 0 1px #C4452F}
+html.is-quick .qk-use-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}
+html.is-quick .qk-use{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-height:54px;
+  padding:8px 9px;border:1px solid var(--line);border-radius:11px;background:#fff;text-align:left;
+  transition:border-color .15s,background .15s,box-shadow .15s}
+html.is-quick .qk-use b{font-size:12.5px;font-weight:800;line-height:1.25;color:var(--ink);letter-spacing:-.03em;white-space:nowrap}
+html.is-quick .qk-use i{font-style:normal;font-size:10.5px;font-weight:600;line-height:1.25;color:var(--muted);letter-spacing:-.02em;text-align:left}
+html.is-quick .qk-use[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-t);box-shadow:inset 0 0 0 1px var(--accent)}
+html.is-quick .qk-use[aria-pressed="true"] b,html.is-quick .qk-use[aria-pressed="true"] i{color:var(--accent-d)}
+html.is-quick .qk-use:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+html.is-quick .qk-msg{margin:6px 0 0;font-size:11.5px;font-weight:700;line-height:1.45;color:var(--muted)}
+html.is-quick .qk-msg.on{color:var(--accent-d)}
+html.is-quick .qcard .agree{margin-top:12px;font-size:12px;line-height:1.55}
+html.is-quick .qcard .agree br{display:none}
+html.is-quick .qcard .privacy{margin-top:8px}
+html.is-quick .qcard .submit{margin-top:10px}
+html.is-quick .qk-note{margin:8px 0 0;font-size:11.5px;line-height:1.5;color:var(--muted);text-align:center}
+html.is-quick .qk-note b{color:var(--ink2);font-weight:800}
+html.is-quick #sec-contact,html.is-quick #sec-region{display:none!important}
+html.is-quick .qmore{margin:10px 0 0;border:1px dashed var(--line);border-radius:16px;background:#fff;overflow:hidden}
+html.is-quick .qmore[open]{border-style:solid;border-color:var(--accent)}
+html.is-quick .qmore > summary{display:flex;align-items:center;gap:10px;min-height:62px;padding:11px 13px;list-style:none;cursor:pointer;
+  background:linear-gradient(180deg,#FFFFFF,#FAF8F3)}
+html.is-quick .qmore > summary::-webkit-details-marker{display:none}
+html.is-quick .qmore[open] > summary{background:var(--accent-t)}
+html.is-quick .qmore > summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+html.is-quick .qmore .qdt-ic{flex:0 0 auto;width:24px;height:24px;border-radius:8px;background:var(--accent-t);color:var(--accent-d);display:grid;place-items:center;font-size:0;line-height:1}
+html.is-quick .qmore .qdt-ic::before{content:"+";font-size:15px;font-weight:800}
+html.is-quick .qmore[open] .qdt-ic{background:var(--accent);color:#fff}
+html.is-quick .qmore[open] .qdt-ic::before{content:"–"}
+html.is-quick .qdt-t{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px}
+html.is-quick .qdt-t b{font-size:14.5px;font-weight:800;letter-spacing:-.03em;line-height:1.35;color:var(--ink)}
+html.is-quick .qdt-t em{font-style:normal;font-size:11.5px;font-weight:600;line-height:1.4;color:var(--body)}
+html.is-quick .qmore .qdt-chev{flex:0 0 auto;color:var(--muted);font-size:12px;font-weight:800;transition:transform .22s}
+html.is-quick .qmore[open] .qdt-chev{transform:rotate(180deg)}
+html.is-quick .qmore-body{padding:10px 10px 12px;border-top:1px solid var(--line2)}
+html.is-quick .qmore-body .card{margin-bottom:10px}
+html.is-quick .qmore-body .qmore-extra{margin:0 0 10px;padding:14px;border:1px solid var(--line2);border-radius:16px;background:#fff}
+html.is-quick .qmore-body .qmore-extra .field:first-child{margin-top:12px}
+html.is-quick .qmore-body .submit{margin-top:2px}
+@media (min-width:560px){
+  html.is-quick .qmore-body{padding:12px 14px 14px}
+}
 </style>
 </head>
 <body>
@@ -1052,6 +1154,18 @@ html.is-express .xextra .subopt{margin-top:12px;padding-top:12px}
     </ul>
     <p class="hint" style="margin-top:12px">이미 있는 부스를 옮기시나요? <a href="relocation.html">이전설치 간편 견적</a>으로 접수해 주세요.</p>
   </section>
+
+  <!-- 빠른 상담 — 첫 화면에서 전화·카톡 1탭 (2026-12-25 PR-4) -->
+  <div class="qcontact" id="qcontact" aria-label="빠른 상담">
+    <a class="qc-btn qc-tel" href="tel:01030015906" data-qc="tel">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg>
+      <span class="qc-t"><b>전화 상담</b><em>010-3001-5906</em></span>
+    </a>
+    <a class="qc-btn qc-kakao" href="https://pf.kakao.com/_xgjLvX" target="_blank" rel="noopener" data-qc="kakao">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5c-5 0-9 3.1-9 7 0 2.5 1.7 4.7 4.2 6-.2.8-.7 2.4-.8 2.8-.1.5.2.5.4.4.3-.1 3.1-2 3.6-2.4.5.1 1.1.1 1.6.1 5 0 9-3.1 9-7s-4-6.9-9-6.9Z"/></svg>
+      <span class="qc-t"><b>카톡 상담</b><em>채널로 문의하기</em></span>
+    </a>
+  </div>
 
   <form id="q-form" novalidate autocomplete="on">
     <!-- 허니팟 — 봇만 채우는 칸. 값이 있으면 서버로 보내지 않는다 (2026-12-10) -->
@@ -2059,44 +2173,6 @@ html.is-express .xextra .subopt{margin-top:12px;padding-top:12px}
       if (cb){ cb.checked = true; cb.dispatchEvent(new Event("change", { bubbles: true })); }
     });
 
-    if (isClinic && param("sim") !== "1"){
-      var memoInit = document.getElementById("memo");
-      if (memoInit && !memoInit.value.trim()) memoInit.value = "용도: 청력검사실";
-      var cGrade = document.querySelector('#q-form input[name="grade"]:checked');
-      var cSize = document.querySelector('#q-form input[name="size"]:checked');
-      var cBits = [];
-      if (cGrade && cGrade.closest("label")){
-        var cgb = cGrade.closest("label").querySelector("b");
-        if (cgb) cBits.push(cgb.textContent.trim());
-      }
-      if (cSize){
-        if (cSize.value === "custom"){
-          var cwI = document.getElementById("cw"), cdI = document.getElementById("cd");
-          var cwV = parseInt(String(cwI && cwI.value || "").replace(/[^0-9]/g, ""), 10) || 0;
-          var cdV = parseInt(String(cdI && cdI.value || "").replace(/[^0-9]/g, ""), 10) || 0;
-          if (cwV && cdV) cBits.push(cwV.toLocaleString("ko-KR") + " × " + cdV.toLocaleString("ko-KR") + " mm");
-        } else if (cSize.closest("label")){
-          var csb = cSize.closest("label").querySelector("b");
-          if (csb) cBits.push(csb.textContent.trim() + " mm");
-        }
-      }
-      var cWin = Array.prototype.map.call(document.querySelectorAll('#q-form input[name="win"]:checked'), function(e){
-        return String(e.value).replace(/^벽면 시창 \(/, "").replace(/\)$/, "").replace(/^이중창.*/, "이중창 1,200×800").replace(/^캐스먼트창.*/, "여닫이창 600×600");
-      }).filter(Boolean);
-      if (cWin.length) cBits.push("검사시창 " + cWin.join(", "));
-      var cnote = document.createElement("div");
-      cnote.className = "clinicnote";
-      cnote.innerHTML = '<b>청력검사실 표준 구성으로 열었습니다</b>' +
-        '<span>' + cBits.join(" · ") + '</span>' +
-        '<em>추가 메모에 ‘청력검사실’ 용도를 미리 적어 두었습니다. 등급·규격·시창은 아래에서 바꿀 수 있습니다.</em>';
-      cnote.style.cssText = "display:grid;gap:4px;margin:0 0 12px;padding:13px 15px;border-radius:14px;" +
-        "background:#EEF7F4;border:1px solid #CBE5DD;font-size:12px;line-height:1.5;color:#3F4B49";
-      cnote.querySelector("b").style.cssText = "font-size:13px;font-weight:800;color:#14171A;letter-spacing:-.02em";
-      cnote.querySelector("span").style.cssText = "font-weight:700;color:#2E353B";
-      cnote.querySelector("em").style.cssText = "font-style:normal;font-weight:600;color:#58635F";
-      var qfInit = document.getElementById("q-form");
-      if (qfInit && qfInit.parentNode) qfInit.parentNode.insertBefore(cnote, qfInit);
-    }
   })();
 
   /* ---------- 추천 조합 → 개별 칩 동기화 ---------- */
@@ -2541,7 +2617,19 @@ html.is-express .xextra .subopt{margin-top:12px;padding-top:12px}
 
     clearInvalid();
     var gradeKey = checkedValue("grade");
-    if (!gradeKey || !GRADE[gradeKey]) { flagInvalid("grade-chips"); msg("등급을 골라 주세요.", "err"); document.getElementById("grade-chips").scrollIntoView({block:"center"}); return; }
+    if (!gradeKey || !GRADE[gradeKey]) {
+      if (document.documentElement.classList.contains("is-quick")) {
+        flagInvalid("qk-uses");
+        msg("부스 용도를 골라 주세요. (상세 사양에서 등급을 직접 고르셔도 됩니다.)", "err");
+        var qkUsesEl = document.getElementById("qk-uses");
+        if (qkUsesEl) qkUsesEl.scrollIntoView({block:"center"});
+      } else {
+        flagInvalid("grade-chips");
+        msg("등급을 골라 주세요.", "err");
+        document.getElementById("grade-chips").scrollIntoView({block:"center"});
+      }
+      return;
+    }
     var sizeKey = checkedValue("size");
     if (!sizeKey || !SIZE[sizeKey]) { flagInvalid("size-chips"); msg("규격을 골라 주세요.", "err"); document.getElementById("size-chips").scrollIntoView({block:"center"}); return; }
     var grade = GRADE[gradeKey];
@@ -3412,7 +3500,11 @@ html.is-express .xextra .subopt{margin-top:12px;padding-top:12px}
     bsumList.innerHTML = rows.join("");
   }
   function qbarNext(){
-    if (!gradeKey()) return {t:"등급 선택", el: document.getElementById("grade-chips"), go:false};
+    if (!gradeKey()) {
+      if (document.documentElement.classList.contains("is-quick"))
+        return {t:"용도 선택", el: document.getElementById("qk-uses"), go:false};
+      return {t:"등급 선택", el: document.getElementById("grade-chips"), go:false};
+    }
     var sizeKey = checked("size");
     if (!sizeKey) return {t:"규격 선택", el: document.getElementById("size-chips"), go:false};
     if (sizeKey === "custom") {
@@ -4161,17 +4253,19 @@ html.is-express .xextra .subopt{margin-top:12px;padding-top:12px}
 </script>
 <script id="quote-express-js">
 /* =========================================================================
-   3D 경유 1화면 익스프레스 접수 (sim=1 전용 · 2026-12-25 #3965)
-   · 직접 진입(일반 quote.html)은 첫 줄에서 바로 끝난다 — 아무것도 바꾸지 않는다.
+   1화면 익스프레스 접수 (sim=1 · ?spec= · ?grade= · 2026-12-25 #3965 / PR-2)
+   · 직접 진입(파라미터 없음)은 첫 줄에서 바로 끝난다 — 간편 4항목(quote-quick-js)이 맡는다.
    · 금액 계산(ps-pricing.js)·제출(submitForm)은 원래 코드를 그대로 쓴다.
-   · sim=1 일 때만 기존 입력(등급·규격·지역·연락처/동의)을 한 카드로 묶고
+   · sim=1·spec·grade 진입에서 기존 입력(등급·규격·지역·연락처/동의)을 한 카드로 묶고
      나머지 세부 옵션은 "세부 옵션 더 보기 / 상담 때 정하기" 아코디언으로 접는다.
    ========================================================================= */
 (function () {
   "use strict";
   var q;
   try { q = new URLSearchParams(location.search); } catch (e) { return; }
-  if (q.get("sim") !== "1") return;
+  /* PR-2: sim=1 뿐 아니라 ?spec=·?grade= 진입(홈 등급 카드·clinic 등)도 익스프레스로 연다 */
+  var simOn = q.get("sim") === "1";
+  if (!simOn && !q.get("spec") && !q.get("grade")) return;
 
   var root = document.documentElement;
   root.classList.add("is-express");
@@ -4186,8 +4280,34 @@ html.is-express .xextra .subopt{margin-top:12px;padding-top:12px}
     return e;
   }
 
-  var fromCompare = q.get("from") === "home_compare";
-  var SRC = fromCompare ? "비교표에서 고른 사양" : "3D에서 고른 사양";
+  var fromKey = (q.get("from") || "").toLowerCase();
+  var fromCompare = fromKey === "home_compare";
+  var fromHomeGrade = fromKey === "home_grade";
+  var fromClinic = fromKey.indexOf("clinic") === 0;
+  /* 어디서 고른 사양인지 — 3D · 비교표 · 홈 등급 카드 · clinic · 직접 링크 */
+  var SRC = fromCompare ? "비교표에서 고른 사양"
+          : fromHomeGrade ? "홈에서 고른 사양"
+          : fromClinic ? "청력검사실 표준 구성"
+          : simOn ? "3D에서 고른 사양" : "선택하신 사양";
+  var WHERE = fromCompare ? "비교표에서" : fromHomeGrade ? "홈에서" : simOn ? "3D에서" : "처음";
+  var CLEAN_LEAD = fromCompare
+    ? "등급·규격·마감은 비교표에서 고른 값으로 채워져 있습니다. 설치 지역과 연락처만 확인해 주시면 접수 끝 — 세부 옵션과 결제·증빙은 상담 때 함께 정합니다."
+    : fromHomeGrade
+    ? "등급·규격은 홈에서 고른 값으로 채워져 있습니다. 설치 지역과 연락처만 확인해 주시면 접수 끝 — 세부 옵션과 결제·증빙은 상담 때 함께 정합니다."
+    : fromClinic
+    ? "청력검사실 표준 구성(슈퍼싱글 1,500 × 1,800 · 800×800 검사시창)으로 채워져 있습니다. 설치 지역과 연락처만 확인해 주시면 접수 끝 — 세부 옵션과 결제·증빙은 상담 때 함께 정합니다."
+    : simOn
+    ? "등급·규격·마감은 3D에서 고른 값으로 채워져 있습니다. 설치 지역과 연락처만 확인해 주시면 접수 끝 — 세부 옵션과 결제·증빙은 상담 때 함께 정합니다."
+    : "등급·규격은 고르신 값으로 채워져 있습니다. 설치 지역과 연락처만 확인해 주시면 접수 끝 — 세부 옵션과 결제·증빙은 상담 때 함께 정합니다.";
+  var XD_NOTE = fromCompare
+    ? "비교표에서 고른 마감·옵션이 그대로 접수되고, 남은 세부 사항은 상담 때 함께 정합니다."
+    : fromHomeGrade
+    ? "홈에서 고른 등급·규격 그대로 접수되고, 마감·옵션과 남은 세부 사항은 상담 때 함께 정합니다."
+    : fromClinic
+    ? "청력검사실 표준 구성 그대로 접수되고, 남은 세부 사항은 상담 때 함께 정합니다."
+    : simOn
+    ? "3D에서 고른 마감·옵션이 그대로 접수되고, 남은 세부 사항은 상담 때 함께 정합니다."
+    : "고르신 등급·규격 그대로 접수되고, 마감·옵션과 남은 세부 사항은 상담 때 함께 정합니다.";
 
   /* ---------- 1) 인트로 문구를 익스프레스용으로 압축 ---------- */
   var intro = $("intro");
@@ -4195,8 +4315,57 @@ html.is-express .xextra .subopt{margin-top:12px;padding-top:12px}
     var eb = intro.querySelector(".eyebrow"); if (eb) eb.textContent = "Quote · Express";
     var h1 = intro.querySelector("h1"); if (h1) h1.innerHTML = SRC + " 그대로,<br>접수하시면 됩니다";
     var lead = intro.querySelector(".lead");
-    if (lead) lead.textContent = "등급·규격·마감은 " + (fromCompare ? "비교표에서" : "3D에서") +
-      " 고른 값으로 채워져 있습니다. 설치 지역과 연락처만 확인해 주시면 접수 끝 — 세부 옵션과 결제·증빙은 상담 때 함께 정합니다.";
+    if (lead) lead.textContent = CLEAN_LEAD;
+  }
+
+  /* ---------- clinic 유입 — 표준 구성 안내 + 메모 (#4009) ----------
+     clinic.html(quote.html?spec=ss&ws=800x800&from=clinic-*)과 홈 #clinic-check
+     (quote.html?sim=1…&from=clinic-check) 모두, 등급·규격·시창 프리필이 끝난 뒤에 안내를 그린다. */
+  if (fromClinic) {
+    var cmemo = $("memo");
+    if (cmemo) {
+      var cmemoCur = String(cmemo.value || "").trim();
+      if (!cmemoCur) cmemo.value = "용도: 청력검사실";
+      else if (cmemoCur.indexOf("청력검사실") < 0) cmemo.value = "용도: 청력검사실\n" + cmemoCur;
+      if (cmemo.value.indexOf("3D에서 고른 사양 그대로 접수") >= 0) {
+        cmemo.value = cmemo.value.replace("3D에서 고른 사양 그대로 접수", "청력검사실 표준 구성으로 접수");
+      }
+    }
+    if (!document.querySelector(".clinicnote")) {
+      var cGrade = document.querySelector('#q-form input[name="grade"]:checked');
+      var cSize = document.querySelector('#q-form input[name="size"]:checked');
+      var cBits = [];
+      if (cGrade && cGrade.closest("label")) {
+        var cgb = cGrade.closest("label").querySelector("b");
+        if (cgb) cBits.push(cgb.textContent.trim());
+      }
+      if (cSize) {
+        if (cSize.value === "custom") {
+          var cwI = $("cw"), cdI = $("cd");
+          var cwV = parseInt(String((cwI && cwI.value) || "").replace(/[^0-9]/g, ""), 10) || 0;
+          var cdV = parseInt(String((cdI && cdI.value) || "").replace(/[^0-9]/g, ""), 10) || 0;
+          if (cwV && cdV) cBits.push(cwV.toLocaleString("ko-KR") + " × " + cdV.toLocaleString("ko-KR") + " mm");
+        } else if (cSize.closest("label")) {
+          var csb = cSize.closest("label").querySelector("b");
+          if (csb) cBits.push(csb.textContent.trim() + " mm");
+        }
+      }
+      var cWin = Array.prototype.map.call(document.querySelectorAll('#q-form input[name="win"]:checked'), function (e) {
+        return String(e.value).replace(/^벽면 시창 \(/, "").replace(/\)$/, "").replace(/^이중창.*/, "이중창 1,200×800").replace(/^캐스먼트창.*/, "여닫이창 600×600");
+      }).filter(Boolean);
+      if (cWin.length) cBits.push("검사시창 " + cWin.join(", "));
+      var cnote = document.createElement("div");
+      cnote.className = "clinicnote";
+      cnote.innerHTML = '<b>청력검사실 표준 구성으로 열었습니다</b>' +
+        '<span>' + cBits.join(" · ") + '</span>' +
+        '<em>추가 메모에 ‘청력검사실’ 용도를 미리 적어 두었습니다. 등급·규격·시창은 아래에서 바꿀 수 있습니다.</em>';
+      cnote.style.cssText = "display:grid;gap:4px;margin:0 0 12px;padding:13px 15px;border-radius:14px;" +
+        "background:#EEF7F4;border:1px solid #CBE5DD;font-size:12px;line-height:1.5;color:#3F4B49";
+      cnote.querySelector("b").style.cssText = "font-size:13px;font-weight:800;color:#14171A;letter-spacing:-.02em";
+      cnote.querySelector("span").style.cssText = "font-weight:700;color:#2E353B";
+      cnote.querySelector("em").style.cssText = "font-style:normal;font-weight:600;color:#58635F";
+      form.parentNode.insertBefore(cnote, form);
+    }
   }
 
   /* ---------- 2) 상단 고정 요약 카드 ---------- */
@@ -4263,8 +4432,7 @@ html.is-express .xextra .subopt{margin-top:12px;padding-top:12px}
       '<span class="xdt-chev" aria-hidden="true">▾</span>' +
     '</summary>' +
     '<div class="xd-body" id="x-details-body">' +
-      '<p class="xd-note">지금 정하지 않아도 됩니다. ' + (fromCompare ? "비교표에서" : "3D에서") +
-      ' 고른 마감·옵션이 그대로 접수되고, 남은 세부 사항은 상담 때 함께 정합니다.</p>' +
+      '<p class="xd-note">지금 정하지 않아도 됩니다. ' + XD_NOTE + '</p>' +
     '</div>');
   det.id = "x-details";
   form.insertBefore(det, xcard.nextSibling);
@@ -4470,12 +4638,12 @@ html.is-express .xextra .subopt{margin-top:12px;padding-top:12px}
       if (intro) {
         var h1e = intro.querySelector("h1");
         if (h1e) h1e.innerHTML = dirty
-          ? (fromCompare ? "비교표에서 고른 사양을 바꿨어요,<br>바꾼 내용을 확인해 주세요" : "3D에서 고른 사양을 바꿨어요,<br>바꾼 내용을 확인해 주세요")
+          ? SRC + "을 바꿨어요,<br>바꾼 내용을 확인해 주세요"
           : SRC + " 그대로,<br>접수하시면 됩니다";
         var lde = intro.querySelector(".lead");
         if (lde) lde.textContent = dirty
-          ? "등급·규격·마감 일부를 " + (fromCompare ? "비교표에서" : "3D에서") + " 고른 값과 다르게 바꿨습니다. 바꾼 사양으로 접수되며, ‘원래 사양으로 되돌리기’를 누르면 처음 고른 사양으로 돌아갑니다."
-          : "등급·규격·마감은 " + (fromCompare ? "비교표에서" : "3D에서") + " 고른 값으로 채워져 있습니다. 설치 지역과 연락처만 확인해 주시면 접수 끝 — 세부 옵션과 결제·증빙은 상담 때 함께 정합니다.";
+          ? "등급·규격·마감 일부를 " + WHERE + " 고른 값과 다르게 바꿨습니다. 바꾼 사양으로 접수되며, ‘원래 사양으로 되돌리기’를 누르면 처음 값으로 돌아갑니다."
+          : CLEAN_LEAD;
       }
       var notice = $("x-changed");
       if (notice) notice.hidden = !dirty;
@@ -4521,6 +4689,9 @@ html.is-express .xextra .subopt{margin-top:12px;padding-top:12px}
         }
         sv.querySelector("b").textContent = txt;
         sv.querySelector("span").textContent = sub;
+      } else {
+        sv.querySelector("b").textContent = "선택 전";
+        sv.querySelector("span").textContent = "‘변경’을 눌러 규격을 골라 주세요";
       }
     }
   }
@@ -4552,7 +4723,7 @@ html.is-express .xextra .subopt{margin-top:12px;padding-top:12px}
       if (vals("fire").length) bits.push("방염 아트보드");
       if (vals("vib").length) bits.push("바닥 방진·고출력");
       var reg = val("region");
-      bits.push("운송 " + (reg || "수도권"));
+      if (reg) bits.push("운송 " + reg);
       optEl.textContent = bits.join(" · ");
     }
     if (totEl) {
@@ -4635,15 +4806,34 @@ html.is-express .xextra .subopt{margin-top:12px;padding-top:12px}
     };
   }
 
-  /* 접수 검증에 걸리면 접혀 있던 등급·규격 칸을 펼쳐 보여 준다(입력칸이 숨은 채로 멈추지 않게) */
+  /* 접수 검증에 걸리면 접혀 있던 등급·규격 칸을 펼쳐 보여 준다(입력칸이 숨은 채로 멈추지 않게).
+     본 검증(submitForm)보다 먼저 돌아야 scrollIntoView·focus 가 숨은 칸을 가리키지 않는다. */
   form.addEventListener("submit", function () {
     if (!gradeEl()) setOpen("x-chg-grade", "x-grade-body", true);
     var se = sizeEl();
-    if (se && se.value === "custom" && $("x-size-body").hidden) {
+    if (!se) setOpen("x-chg-size", "x-size-body", true);
+    else if (se.value === "custom" && $("x-size-body").hidden) {
       var wv = String(($("cw") || {}).value || "").replace(/[^0-9]/g, "");
       var dv = String(($("cd") || {}).value || "").replace(/[^0-9]/g, "");
       if (!wv || !dv) setOpen("x-chg-size", "x-size-body", true);
     }
+  }, true);
+
+  /* 하단 바 '다음 단계'가 접힌 등급·규격 칸을 가리키면 펼쳐서 그 칸으로 이동 */
+  var qbarBtn = $("qbar-cta");
+  if (qbarBtn) qbarBtn.addEventListener("click", function () {
+    var opened = false;
+    if (!gradeEl()) {
+      var gb = $("x-grade-body");
+      if (gb && gb.hidden) { setOpen("x-chg-grade", "x-grade-body", true); opened = true; }
+    } else if (!sizeEl()) {
+      var sb = $("x-size-body");
+      if (sb && sb.hidden) { setOpen("x-chg-size", "x-size-body", true); opened = true; }
+    }
+    if (opened) setTimeout(function () {
+      var tgt = !gradeEl() ? $("grade-chips") : $("size-chips");
+      if (tgt) tgt.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 0);
   });
 
   /* 값이 바뀌면 요약 카드·단계 값 갱신 */
@@ -4677,6 +4867,212 @@ html.is-express .xextra .subopt{margin-top:12px;padding-top:12px}
   }
 
   paintCard();
+})();
+</script>
+<script>
+/* 첫 화면 빠른 상담(전화·카톡) — 접수 완료 화면이 열리면 함께 숨긴다 (2026-12-25 PR-4) */
+(function () {
+  var qc = document.getElementById("qcontact");
+  var done = document.getElementById("done");
+  if (!qc || !done || !window.MutationObserver) return;
+  new MutationObserver(function () { qc.hidden = !done.hidden; })
+    .observe(done, { attributes: true, attributeFilter: ["hidden"] });
+})();
+</script>
+<script id="quote-quick-js">
+/* =========================================================================
+   직접 진입 간편 4항목 + 상세 사양 아코디언 (2026-12-25 PR-5)
+   · 익스프레스(sim=1 · spec · grade)가 아닌 직접 진입에만 적용한다.
+   · 기존 8단계 입력·정가 계산·제출(submitForm)·payload 는 그대로 두고
+     자리만 "상세 사양 더 보기" 아코디언 안으로 옮긴다.
+   ========================================================================= */
+(function () {
+  "use strict";
+  var q;
+  try { q = new URLSearchParams(location.search); } catch (e) { return; }
+  if (q.get("sim") === "1" || q.get("spec") || q.get("grade")) return;   /* 익스프레스가 맡는다 */
+
+  var root = document.documentElement;
+  root.classList.add("is-quick");
+  var form = document.getElementById("q-form");
+  if (!form) return;
+  var $ = function (id) { return document.getElementById(id); };
+  function mv(el, to) { if (el && to && el.parentNode !== to) to.appendChild(el); }
+  function el(tag, cls, html) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (html != null) e.innerHTML = html;
+    return e;
+  }
+
+  /* ---------- 1) 인트로 압축 ---------- */
+  var intro = $("intro");
+  if (intro) {
+    var eb = intro.querySelector(".eyebrow"); if (eb) eb.textContent = "Quote · 30 sec";
+    var h1 = intro.querySelector("h1"); if (h1) h1.innerHTML = "새 방음부스 견적,<br>4개만 채우면 접수됩니다";
+    var lead = intro.querySelector(".lead");
+    if (lead) lead.textContent = "성함·연락처·설치 지역·부스 용도만 알려 주시면 접수됩니다. 규격·마감·옵션은 상세 사양에서 고르시거나 상담 때 함께 정합니다.";
+  }
+
+  /* ---------- 2) 간편 4항목 카드 ---------- */
+  var qcard = el("section", "qcard",
+    '<div class="qk-top">' +
+      '<span class="qk-badge">간편 접수</span>' +
+      '<p class="qk-t" id="qk-title">4개만 채우면 끝 · 30초</p>' +
+    '</div>' +
+    '<div class="qk-2up" id="qk-who"></div>' +
+    '<span class="qk-lb">설치 지역 <span class="req">*</span></span>' +
+    '<div class="qk-2up" id="qk-region"></div>' +
+    '<div id="qk-region-extra"></div>' +
+    '<div class="qk-uses" id="qk-uses">' +
+      '<span class="qk-lb">부스 용도 <span class="req">*</span></span>' +
+      '<div class="qk-use-row" role="group" aria-label="부스 용도">' +
+        '<button type="button" class="qk-use" data-use="ss" aria-pressed="false"><b>보컬·방송</b><i>통화·더빙·성악·기타</i></button>' +
+        '<button type="button" class="qk-use" data-use="ssp" aria-pressed="false"><b>피아노·현악</b><i>피아노·현악기·목관</i></button>' +
+        '<button type="button" class="qk-use" data-use="double" aria-pressed="false"><b>관악·심야</b><i>큰 금관·심야·그랜드</i></button>' +
+      '</div>' +
+      '<p class="qk-msg" id="qk-msg">용도를 고르면 등급·규격이 자동으로 잡힙니다 · 상담에서 확정</p>' +
+    '</div>' +
+    '<div id="qk-slot"></div>');
+  qcard.id = "q-quick";
+  qcard.setAttribute("aria-labelledby", "qk-title");
+  form.insertBefore(qcard, form.firstChild);
+
+  mv($("name") && $("name").closest(".field"), $("qk-who"));
+  mv($("phone") && $("phone").closest(".field"), $("qk-who"));
+
+  /* 설치 지역 — 검색칸(rq)은 테두리만 벗기고 상세 지역과 나란히 둔다 */
+  var rqInput = $("region-q");
+  if (rqInput) rqInput.placeholder = "시·군·구 검색";
+  var areaInput = $("area");
+  if (areaInput) areaInput.placeholder = "예: 덕양구 화정동";
+  mv($("rq"), $("qk-region"));
+  mv($("area") && $("area").closest(".field"), $("qk-region"));
+  mv($("region-q-msg"), $("qk-region-extra"));
+  mv($("region-chips"), $("qk-region-extra"));
+
+  var slot = $("qk-slot");
+  mv($("when") && $("when").closest(".field"), slot);
+  mv($("agree") && $("agree").closest(".agree"), slot);
+  mv(document.querySelector("#sec-contact details.privacy"), slot);
+  var subHint = $("msg") ? $("msg").nextElementSibling : null;
+  mv($("submit"), slot);
+  mv($("msg"), slot);
+  if (subHint && subHint.classList && subHint.classList.contains("hint")) mv(subHint, slot);
+  slot.appendChild(el("p", "qk-note",
+    '규격·마감·옵션은 아직 몰라도 됩니다. 아래 <b>상세 사양 더 보기</b>에서 고르시면 기본 정가가 바로 계산됩니다.'));
+
+  /* ---------- 3) 상세 사양 아코디언 ---------- */
+  var qmore = el("details", "qmore",
+    '<summary>' +
+      '<span class="qdt-ic" aria-hidden="true"></span>' +
+      '<span class="qdt-t"><b>상세 사양 더 보기 (선택)</b><em>규격 · 스타일 · 옵션 · 결제·증빙 · 사진 · 추가 메모 · 금액 내역</em></span>' +
+      '<span class="qdt-chev" aria-hidden="true">▾</span>' +
+    '</summary>' +
+    '<div class="qmore-body" id="q-more-body"></div>');
+  qmore.id = "q-more";
+  form.insertBefore(qmore, qcard.nextSibling);
+  var mbody = $("q-more-body");
+
+  /* 기본 포함 안내 → 등급 → 규격 → 정가 미리보기 → 스타일 → 옵션 → 결제·증빙 → 사진 → 층수·메모 → 최종 정가 */
+  var noticeCard = form.querySelector("section.card .notice");
+  if (noticeCard) mv(noticeCard.closest("section.card"), mbody);
+  mv($("sec-grade"), mbody);
+  mv($("sec-size"), mbody);
+  mv($("bp-card"), mbody);
+  mv($("sec-style"), mbody);
+  mv($("sec-opt"), mbody);
+  mv($("sec-pay"), mbody);
+  mv($("sec-photo"), mbody);
+
+  var extra = el("section", "qmore-extra",
+    '<div class="step-h"><span class="n">5</span><b>층수 · 추가 메모</b><span class="opt">선택</span></div>');
+  mv($("floor") && $("floor").closest(".field"), extra);
+  mv($("memo") && $("memo").closest(".field"), extra);
+  mbody.appendChild(extra);
+  mv(document.querySelector("#sec-region .notice"), mbody);
+  mv($("bsum-card"), mbody);
+  mv($("bp-card-bottom"), mbody);
+
+  var moreSubmit = el("button", "submit", "상세 사양 포함해 견적 신청하기");
+  moreSubmit.type = "submit";
+  moreSubmit.id = "submit-more";
+  mbody.appendChild(moreSubmit);
+
+  /* ---------- 4) 부스 용도 → 등급·실속 규격 (실속 추천 버튼과 같은 로직) ---------- */
+  var AUTO = { grade: false, size: false };
+  var useRow = document.querySelector(".qk-use-row");
+  var useMsg = $("qk-msg");
+  var USE_TXT = {
+    ss: "슈퍼싱글 · 2,000 × 2,000",
+    ssp: "슈퍼싱글 플러스 · 2,000 × 2,400",
+    double: "더블 · 2,400 × 3,000"
+  };
+  var USE_BASE = useMsg ? useMsg.textContent : "";
+  function gradeNow() {
+    var hit = document.querySelector('#q-form input[name="grade"]:checked');
+    return hit ? hit.value : "";
+  }
+  function paintUse() {
+    if (!useRow) return;
+    var g = gradeNow();
+    Array.prototype.forEach.call(useRow.querySelectorAll("[data-use]"), function (b) {
+      b.setAttribute("aria-pressed", b.getAttribute("data-use") === g ? "true" : "false");
+    });
+  }
+  function sayUse(text) {
+    if (!useMsg) return;
+    useMsg.textContent = text;
+    useMsg.className = "qk-msg" + (text && text !== USE_BASE ? " on" : "");
+  }
+  if (useRow) {
+    useRow.addEventListener("click", function (e) {
+      var b = e.target && e.target.closest ? e.target.closest("[data-use]") : null;
+      if (!b) return;
+      var id = b.getAttribute("data-use");
+      var pick = document.querySelector('.cp-b[data-cost-pick="' + id + '"]');
+      if (pick) { pick.click(); AUTO.grade = true; AUTO.size = true; }
+      paintUse();
+      var uk = $("qk-uses");
+      if (uk) { uk.classList.remove("is-invalid"); uk.removeAttribute("aria-invalid"); }
+      if (USE_TXT[id]) sayUse(USE_TXT[id] + "으로 잡았습니다 · 상담에서 확정");
+    });
+  }
+  form.addEventListener("change", function (e) {
+    if (!e.isTrusted) return;
+    var n = e.target && e.target.name;
+    if (n === "grade") {
+      AUTO.grade = false; AUTO.size = false; paintUse(); sayUse(USE_BASE);
+      var uk2 = $("qk-uses");
+      if (uk2) { uk2.classList.remove("is-invalid"); uk2.removeAttribute("aria-invalid"); }
+    } else if (n === "size") { AUTO.size = false; sayUse(USE_BASE); }
+  });
+  var again = $("again");
+  if (again) again.addEventListener("click", function () {
+    AUTO.grade = AUTO.size = false;
+    setTimeout(function () { paintUse(); sayUse(USE_BASE); }, 60);
+  });
+
+  /* 규격 없이 접수되면 상세 아코디언을 펼쳐 규격 칸이 보이게 (본 검증보다 먼저) */
+  form.addEventListener("submit", function () {
+    var g = document.querySelector('#q-form input[name="grade"]:checked');
+    var sz = document.querySelector('#q-form input[name="size"]:checked');
+    if (g && !sz && !qmore.open) qmore.open = true;
+  }, true);
+
+  /* 상세 안의 '지금 고른 사양' → 신청자 칸은 간편 카드로 연결 */
+  var bsum = $("bsum-list");
+  if (bsum) bsum.addEventListener("click", function (e) {
+    var b = e.target && e.target.closest ? e.target.closest("[data-goto]") : null;
+    if (!b || b.getAttribute("data-goto") !== "#sec-contact") return;
+    var nm = $("name");
+    if (!nm) return;
+    var blk = nm.closest(".qk-2up") || nm;
+    var rm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    blk.scrollIntoView({ behavior: rm ? "auto" : "smooth", block: "center" });
+  }, true);
+
+  paintUse();
 })();
 </script>
 </body>
