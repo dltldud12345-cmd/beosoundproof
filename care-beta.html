@@ -100,7 +100,7 @@
   .state.wip b{color:var(--ink)}
   .state.wip .tag{color:var(--accent);border-color:#E3CEC2}
 
-  /* 확정 3D 보기 — 대표 버튼 */
+  /* 확정 사양 3D 보기 — 대표 버튼 + 참고용(시뮬레이터) 안내 */
   .cta3d{
     display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:56px;margin-top:12px;padding:0 18px;
     border-radius:16px;background:var(--ink);color:#F9F5EC;font-size:15.5px;font-weight:800;letter-spacing:-.01em;
@@ -108,6 +108,17 @@
   }
   .cta3d:active{transform:translateY(1px)}
   .cta3d svg{width:18px;height:18px;flex:none}
+  .cta3d-tag{
+    display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:999px;flex:none;
+    border:1px solid rgba(249,245,236,.34);background:rgba(249,245,236,.1);
+    font-size:10.5px;font-weight:800;letter-spacing:.01em;color:#EDE7DA;white-space:nowrap;
+  }
+  .cta3d-note{
+    display:flex;align-items:flex-start;justify-content:center;gap:6px;margin:9px 4px 0;
+    font-size:12px;line-height:1.55;color:var(--muted);letter-spacing:0;text-align:left;
+  }
+  .cta3d-note svg{width:13px;height:13px;flex:none;margin-top:2.5px;color:var(--accent2)}
+  .cta3d-note b{color:var(--body);font-weight:800}
 
   /* ---------------- 도면 · 배치 ---------------- */
   .plan{margin-top:22px;background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);overflow:hidden}
@@ -235,10 +246,15 @@
       <span class="tag" id="stateTag">시공 완료</span>
     </div>
 
-    <a class="cta3d" id="link3d" href="configurator.html?sim=1&amp;w=2000&amp;d=2000&amp;gr=plus&amp;da=center&amp;hg=right&amp;lf=back&amp;lm=cob&amp;ws=800x800&amp;wc=1&amp;wn=right&amp;bb=연베이지&amp;sl=메이플&amp;fl=멜로우 오크" target="_blank" rel="noopener">
+    <a class="cta3d" id="link3d" href="configurator.html?sim=1&amp;w=2000&amp;d=2000&amp;gr=plus&amp;da=center&amp;hg=right&amp;lf=back&amp;lm=cob&amp;ws=800x800&amp;wc=1&amp;wn=right&amp;bb=연베이지&amp;sl=메이플&amp;fl=멜로우 오크&amp;from=care" target="_blank" rel="noopener" title="3D 시뮬레이터로 열립니다. 옵션 변경과 표시 금액은 참고용이며, 확정 사양은 이 페이지 기준입니다." aria-describedby="cta3dNote">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 3 7.5v9L12 21l9-4.5v-9L12 3Z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/></svg>
-      확정 3D 보기
+      확정 사양 3D로 보기
+      <span class="cta3d-tag">참고용</span>
     </a>
+    <p class="cta3d-note" id="cta3dNote">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.2"/></svg>
+      <span>3D <b>시뮬레이터</b>로 열립니다. 옵션을 바꾸면 참고 금액으로 바뀌며, <b>확정 사양은 이 페이지 기준</b>입니다.</span>
+    </p>
   </section>
 
   <section class="plan" aria-label="도면과 배치 확인">
@@ -327,6 +343,15 @@
 
   function $(id){ return document.getElementById(id); }
   function esc(v){ return String(v == null ? "" : v).replace(/[&<>"']/g, function(c){ return { "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]; }); }
+  /* 3D 링크 — 어느 경로로 오든 from=care 를 붙여 케어 페이지 유입을 구분한다(기존 파라미터·해시 보존) */
+  function careLink(u){
+    var s = String(u || "");
+    if (!s) return s;
+    var hash = "", hi = s.indexOf("#");
+    if (hi >= 0){ hash = s.slice(hi); s = s.slice(0, hi); }
+    if (/[?&]from=/.test(s)) return s + hash;
+    return s + (s.indexOf("?") >= 0 ? "&" : "?") + "from=care" + hash;
+  }
   function num(v){ return Number(v || 0).toLocaleString("ko-KR"); }
   var WD = ["일","월","화","수","목","금","토"];
   function dayKr(s){
@@ -557,10 +582,11 @@
     if ($("stateTag")) $("stateTag").textContent = stage.tag;
     if ($("stateBox")) $("stateBox").classList.toggle("wip", stage.key !== "done");
 
-    /* 확정 3D 보기 — 관리자 화면이 저장한 그 링크 */
+    /* 확정 사양 3D로 보기 — 관리자 화면이 저장한 링크(참고용 시뮬레이터 · from=care) */
     if ($("link3d")){
-      if (o.link_3d){ $("link3d").href = o.link_3d; $("link3d").hidden = false; }
+      if (o.link_3d){ $("link3d").href = careLink(o.link_3d); $("link3d").hidden = false; }
       else $("link3d").hidden = true;
+      if ($("cta3dNote")) $("cta3dNote").hidden = !o.link_3d;
     }
 
     /* 도면 — 확정 규격·사양 그대로 */
