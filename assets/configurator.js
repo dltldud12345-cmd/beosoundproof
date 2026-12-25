@@ -992,7 +992,11 @@ function buildPanel(){
     </section>
 
     <div class="quote">
-      <span class="lab">YOUR ESTIMATE</span>
+      <div class="quote-h">
+        <span class="lab">YOUR ESTIMATE</span>
+        <!-- #4101 '이 사양 링크 복사' — 지금 고른 사양·합계 바로 위. 복원 링크(simQueryStr)로 같은 사양이 그대로 열립니다 -->
+        <button type="button" class="quote-share" id="quoteShare" data-share-spec="quote" aria-label="이 사양 링크 복사 — 지금 고른 사양 요약과 복원 링크를 함께 복사합니다">이 사양 링크 복사</button>
+      </div>
       <div class="amt" id="quoteAmt">—</div>
       <div class="quote-pick" id="quotePick"></div>
       <p class="qnote" id="quoteNote"></p>
@@ -1151,6 +1155,9 @@ function onShipQuery(e){
 }
 
 function onPanelClick(e){
+  /* ---- #4101 '이 사양 링크 복사' — 사양 요약·합계·복원 링크를 클립보드로 ---- */
+  const shareBtn = e.target.closest ? e.target.closest('[data-share-spec]') : null;
+  if (shareBtn){ copySpecShareLink(shareBtn); return; }
   /* ---- 실속 추천 (등급별 원장 1장 규격) — 2026-12-11 ----------------------------
      등급과 규격을 한 번에 맞춥니다. 등급을 바꾸면 벽 두께·도어 수가 달라져 내경도
      함께 움직이므로 3D 와 판정 카드가 같이 갱신됩니다. */
@@ -2354,6 +2361,7 @@ function showToast(msg, ms, kind){
   if (!t) return;
   t.textContent = msg;
   t.classList.toggle('warn', kind === 'warn');
+  t.classList.toggle('ok', kind === 'ok');   /* #4101 복사 완료 — 초록 토스트 */
   t.classList.add('on');
   clearTimeout(showToast._t);
   showToast._t = setTimeout(() => t.classList.remove('on'), ms || 1800);
@@ -2379,6 +2387,127 @@ async function copySpec(){
       ta.value = text; ta.select(); ta.setSelectionRange(0, text.length);
     }
     try { return document.execCommand('copy'); } catch (e){ return false; }
+  }
+}
+
+/* ---- #4101 '이 사양 링크 복사' (2026-12-26) -----------------------------------
+   · 복사 내용 = 등급 · 외경/내경 규격 · 마감/조명 · 고른 유료 옵션(금액) · 운송 ·
+     기본 정가 합계(부가세 포함) · 복원 링크 (quote.html #4101 과 같은 줄 순서).
+   · 링크는 주소창 동기화(simQueryStr)와 같은 형식(sim=1&w=…&gr=…)이라 새 탭에서 열면
+     applyQueryParams 가 등급·규격·마감·조명·문·창·유료 옵션·운송을 그대로 되돌립니다.
+   · 개인정보(성함·연락처·설치 주소·메모)는 링크에도 복사 문구에도 담지 않습니다.
+   · from=care 로 연 확정 사양 참고 화면이면 '참고 금액' 라벨과 from=care 를 그대로 유지합니다. */
+function specShareUrl(){
+  const q = new URLSearchParams(simQueryStr(simSpec()));
+  if (isCareEntry()) q.set('from', 'care');
+  const p = location.pathname || '';
+  const base = (/^https?:$/.test(location.protocol) && /\/configurator\.html$/.test(p))
+    ? location.origin + p : 'https://beosoundproof.com/configurator.html';
+  return base + '?' + q.toString();
+}
+function specShareFinishLine(){
+  const a = pick(ARTBOARD, state.artboard), s = pick(SLAT, state.slat), f = pick(FLOOR, state.floor);
+  const md = moldingPick();
+  const d = DOORS.find(x => x.v === state.door) || DOORS[0];
+  const led = pick(LEDTEMP, state.ledTemp).label;
+  const lightTx = state.light === 'rail' ? '레일등'
+    : (state.light === 'rail_u' ? '레일등 ㄷ자(문 쪽 제외 3면)' : 'COB 매립등 2구');
+  const slatWall = WALL_LABEL[state.slatPos] || '후면';
+  return [
+    '아트보드 ' + a.label + (state.flame ? ' 방염' : ''),
+    '몰딩 ' + md.label,
+    '라인타공 ' + s.label + '(' + slatWall + (slatFaces() > 1 && state.slat2 ? '·' + (WALL_LABEL[state.slat2] || '') + ' 추가' : '') + ')',
+    '바닥 ' + f.label + (state.floorvib ? ' 방진·고출력' : ''),
+    '조명 ' + lightTx,
+    '중앙등 ' + led,
+    '문 ' + d.label + '·' + (state.hinge === 'right' ? '우경첩' : '좌경첩')
+  ].join(' · ');
+}
+function specShareOptionText(it){
+  const tail = it.k === 'project' ? ' (시스템에어컨 연동)'
+    : (it.k === 'win' ? ' (' + (WALL_LABEL[state.winPos || 'left'] || '좌측') + ')' : '');
+  return it.label + ' +' + fmt(it.amount) + '원' + tail;
+}
+function specShareText(){
+  const est = estimate();
+  const inn = innerDims();
+  const lines = [];
+  lines.push('베오방음 · 지금 고른 사양');
+  lines.push('· 등급·규격: ' + modelName() + ' · 외경 ' + fmt(state.w) + ' × ' + fmt(state.d) + ' mm · 내경 ' + fmt(inn.w) + ' × ' + fmt(inn.d) + ' mm');
+  lines.push('· 마감·조명: ' + specShareFinishLine());
+  lines.push('· 유료 옵션: ' + (est.items.length ? est.items.map(specShareOptionText).join(' · ') : '없음 (기본 포함 7가지 그대로)'));
+  lines.push('· 운송: ' + est.shipLabel + (est.ship ? ' +' + fmt(est.ship) + '원' : ' (포함)'));
+  lines.push('· ' + (isCareEntry() ? '참고 금액(부가세 포함)' : '기본 정가 합계(부가세 포함)') + ': ' + fmt(est.total) + '원');
+  lines.push('복원 링크: ' + specShareUrl());
+  return lines.join('\n');
+}
+/* 클립보드가 막힌 브라우저 — 읽기 전용 안내 모달 (quote.html #qshare-modal 과 같은 구조) */
+let shareModalEl = null;
+function closeShareFallback(){ if (shareModalEl) shareModalEl.hidden = true; }
+function openShareFallback(text){
+  if (!shareModalEl){
+    shareModalEl = document.createElement('div');
+    shareModalEl.className = 'share-modal';
+    shareModalEl.id = 'shareModal';
+    shareModalEl.hidden = true;
+    shareModalEl.innerHTML =
+      '<div class="share-box" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle">' +
+        '<h2 id="shareModalTitle">복사가 막혔어요 — 아래 글을 길게 눌러 복사해 주세요</h2>' +
+        '<p>브라우저가 클립보드 복사를 막았습니다. 아래 칸의 내용을 길게 눌러 전체 선택한 뒤 복사해 주세요. 개인정보는 들어 있지 않습니다.</p>' +
+        '<textarea id="shareFallbackText" readonly aria-label="복사할 사양 요약과 링크"></textarea>' +
+        '<button type="button" class="share-close" id="shareClose">닫기</button>' +
+      '</div>';
+    document.body.appendChild(shareModalEl);
+    shareModalEl.addEventListener('click', (e) => { if (e.target === shareModalEl) closeShareFallback(); });
+    shareModalEl.querySelector('#shareClose').addEventListener('click', closeShareFallback);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && shareModalEl && !shareModalEl.hidden) closeShareFallback(); });
+  }
+  const ta = shareModalEl.querySelector('#shareFallbackText');
+  ta.value = text;
+  shareModalEl.hidden = false;
+  try { ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length); } catch (e) {}
+}
+function legacyCopyText(text){
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return !!ok;
+  } catch (e) { return false; }
+}
+function markShareDone(btn){
+  if (!btn) return;
+  const orig = btn.getAttribute('data-orig-label') || btn.textContent;
+  btn.setAttribute('data-orig-label', orig);
+  btn.textContent = '복사했어요 ✓';
+  btn.classList.add('is-done');
+  clearTimeout(btn._shareT);
+  btn._shareT = setTimeout(() => {
+    btn.textContent = orig;
+    btn.classList.remove('is-done');
+  }, 1800);
+}
+function copySpecShareLink(btn){
+  const text = specShareText();
+  const done = (ok) => {
+    gaEvent('booth_share_copy', { placement: 'quote_summary', mode: 'spec_link', result: ok ? 'ok' : 'fail' });
+    if (ok){
+      showToast('복사했어요 ✓ — 카톡·문자에 붙여넣으면 같은 사양으로 열립니다', 3200, 'ok');
+      markShareDone(btn);
+    } else {
+      openShareFallback(text);
+    }
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(() => done(true), () => done(legacyCopyText(text)));
+  } else {
+    done(legacyCopyText(text));
   }
 }
 
@@ -12841,6 +12970,7 @@ async function start(){
                    restoreGLResources, refreshSceneTextures,
                    applyQuickView, quickViewSettings,
     simSpec, simQueryStr, blueprintHref, specSummary, leadMemoText, readSlots,
+    specShareUrl, specShareText,
     get booth(){ return booth; }, get parts(){ return parts; },
     get reflRT(){ return reflRT; }, sizeReflRT, get camAnim(){ return camAnim; }, get camDur(){ return camDur; },
     get dimGuide(){ return dimGuide; }, ceilSplitPlan, projectWindowRect, centralLedOffset };
