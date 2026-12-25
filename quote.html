@@ -2242,6 +2242,8 @@ html.is-express .xlow{gap:8px;margin-top:8px;padding:8px 12px}
     var gradeKey = GQ[rawGrade] || "";
     var dims = "";
     var seedOnly = false;
+    var rawFrom = param("from").toLowerCase();
+    var isClinic = rawFrom.indexOf("clinic") === 0;
 
     if (/^\d{3,4}x\d{3,4}$/.test(rawSpec)){
       dims = rawSpec;
@@ -2263,7 +2265,10 @@ html.is-express .xlow{gap:8px;margin-top:8px;padding:8px 12px}
         grade.dispatchEvent(new Event("change", { bubbles: true }));
       }
     }
-    if (seedOnly && gradeKey) dims = SEED[gradeKey] || "";
+    /* 청력검사실 표준 구성은 슈퍼싱글 2,000×2,000 + 800×800 검사시창(388만 원) — clinic 유입에서
+       규격을 지정하지 않은 링크(?spec=ss · ?grade=single · ?from=clinic-*)도 2,000×2,000으로 연다 */
+    if (seedOnly && gradeKey) dims = (isClinic && gradeKey === "ss") ? "2000x2000" : (SEED[gradeKey] || "");
+    else if (isClinic && !dims && gradeKey === "ss") dims = "2000x2000";
 
     if (dims){
       var dm = /^(\d{3,4})x(\d{3,4})$/.exec(dims);
@@ -2294,12 +2299,10 @@ html.is-express .xlow{gap:8px;margin-top:8px;padding:8px 12px}
 
     /* ---------- 시창 선택 파라미터(?ws=800x800 · ?wsm=…) · clinic 유입 (#4009) ----------
        3D 인수(sim=1) 파서와 같은 시창 키를 직접 진입에서도 읽는다.
-       clinic.html 유입(from=clinic-*)은 표준 구성(슈퍼싱글 1,500×1,800 + 800×800 검사시창)으로
+       clinic.html 유입(from=clinic-*)은 표준 구성(슈퍼싱글 2,000×2,000 + 800×800 검사시창)으로
        열리도록, 시창 파라미터가 없으면 800×800 시창을 기본 선택한다. */
     var WINP = { "600x800": "벽면 시창 (600×800)", "800x800": "벽면 시창 (800×800)", "1200x800": "벽면 시창 (1,200×800)",
                  "double1200": "이중창 (1,200×800)", "casement": "캐스먼트창 (600×600)" };
-    var rawFrom = param("from").toLowerCase();
-    var isClinic = rawFrom.indexOf("clinic") === 0;
     var rawWs = param("ws").toLowerCase();
     var rawWsm = param("wsm").toLowerCase();
     if (!rawWs && !rawWsm && isClinic) rawWs = "800x800";
@@ -4547,7 +4550,7 @@ html.is-express .xlow{gap:8px;margin-top:8px;padding:8px 12px}
     : fromHomeGrade
     ? "등급·규격은 홈에서 고른 값으로 채워져 있습니다. 설치 지역과 연락처만 확인해 주시면 접수 끝 — 세부 옵션과 결제·증빙은 상담 때 함께 정합니다."
     : fromClinic
-    ? "청력검사실 표준 구성(슈퍼싱글 1,500 × 1,800 · 800×800 검사시창)으로 채워져 있습니다. 설치 지역과 연락처만 확인해 주시면 접수 끝 — 세부 옵션과 결제·증빙은 상담 때 함께 정합니다."
+    ? "청력검사실 표준 구성(슈퍼싱글 2,000 × 2,000 · 800×800 검사시창)으로 채워져 있습니다. 설치 지역과 연락처만 확인해 주시면 접수 끝 — 세부 옵션과 결제·증빙은 상담 때 함께 정합니다."
     : fromShare
     ? "공유받은 사양 그대로 열었습니다. 설치 지역과 연락처만 확인해 주시면 접수 끝 — 세부 옵션과 결제·증빙은 상담 때 함께 정합니다."
     : simOn
@@ -4575,7 +4578,7 @@ html.is-express .xlow{gap:8px;margin-top:8px;padding:8px 12px}
   }
 
   /* ---------- clinic 유입 — 표준 구성 안내 + 메모 (#4009) ----------
-     clinic.html(quote.html?spec=ss&ws=800x800&from=clinic-*)과 홈 #clinic-check
+     clinic.html(quote.html?spec=ss-2000x2000&ws=800x800&from=clinic-*)과 홈 #clinic-check
      (quote.html?sim=1…&from=clinic-check) 모두, 등급·규격·시창 프리필이 끝난 뒤에 안내를 그린다. */
   if (fromClinic) {
     var cmemo = $("memo");
