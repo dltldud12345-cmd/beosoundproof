@@ -126,6 +126,40 @@ const FLOOR = [
   { v:'oak',  label:'멜로우 오크', hex:'#C6A47E', grain:'#8E7048' },
   { v:'pine', label:'화이트 파인', hex:'#E4DDD0', grain:'#B9B0A0' }
 ];
+/* ---- 2단 투톤 마감 (2026-12-26 대표 지시) ----
+   허리 몰딩 없이 600×1,000 아트보드 두 장을 세로로 맞댄 상·하단 투톤.
+   · art  = 기본 투톤 · 상단 아트보드(위 5색) + 하단 아트보드(아래 5색)
+   · slat = 프리미엄 세로결 · 상단 아트보드 + 하단 세로결 라인타공 실제 4색 (001·002·004·007)
+   해상도·글자 대비와 무관한 마감 시안이라 금액(정가)은 바꾸지 않습니다. */
+const TONE_MODES = [
+  { v:'off',  label:'기본 1단' },
+  { v:'art',  label:'아트보드 2단' },
+  { v:'slat', label:'세로결 라인타공' }
+];
+const TONE_SPLIT_Y = 1.0;              // 1,000mm 아래 = 하단 장, 위 = 상단 장 (상·하 600×1,000 두 장)
+const TONE_LOW_DEFAULT = 'charcoal';   // 아트보드 2단 기본 하단 색 — 연베이지 상단 + 차콜 하단
+const TONE_SLAT = ['oak','walnut','whitewash','ash'];   // 세로결 라인타공 시공 4종 (001·002·004·007)
+const TONE_SLAT_PITCH = 0.032;         // 세로 홈 피치 32mm
+const TONE_SLAT_GROOVE = 0.003;        // 세로 홈 폭 3mm
+/* 조명 2구 스위치 연출 — 중앙등 1구 / COB 2구(또는 레일등)를 실제 스위치처럼 따로 */
+const LAMP_MODES = [
+  { v:'all',    label:'전체 ON' },
+  { v:'center', label:'중앙등만' },
+  { v:'cob',    label:'COB 무드만' }
+];
+function toneOn(){ return state.tone === 'art' || state.tone === 'slat'; }
+function toneLowAb(){ return pick(ARTBOARD, state.toneLow || TONE_LOW_DEFAULT); }
+function toneSlatObj(){ const s = pick(SLAT, state.slat); return TONE_SLAT.indexOf(s.v) >= 0 ? s : SLAT[0]; }
+function lampModeNow(){ return LAMP_MODES.some(m => m.v === state.lampMode) ? state.lampMode : 'all'; }
+function toneFaceOpts(side){
+  if (!toneOn()) return null;
+  if (state.tone === 'art'){
+    const lo = toneLowAb();
+    return { mode:'art', lowHex: lo.hex, lowRough: lo.rough, side: side || null };
+  }
+  const s = toneSlatObj();
+  return { mode:'slat', slatHex: s.hex, slatGrain: s.grain, side: side || null };
+}
 const DOORS = [
   { v:'left',   label:'좌측 구석' },
   { v:'center', label:'가운데' },
@@ -498,6 +532,8 @@ const state = {
   model:'ss', w:1500, d:1800,
   artboard:'beige', slat:'maple', slatPos:'back', molding:'maple', light:'cob4000', floor:'oak', ledTemp:'4000',
   door:'right', hinge:'right', open:false, window:'none', winPos:'right', project:'none', ac:false,
+  /* 2026-12-26 — 2단 투톤 마감(베타 시안) · 조명 2구 스위치 연출 */
+  tone:'off', toneLow:'charcoal', lampMode:'all',
   /* 2026-12-07 대표 지시 — 대기업식 옵션 판매: 개별 옵션 상태와 운송 구간 */
   flame:false, slat2:'', floorvib:false, ship:'metro',
   /* 룸 어쿠스틱(B&B) — ac 는 에어컨 라인 플래그라 이름을 겹치지 않게 acoustic 으로 둡니다 */
@@ -752,6 +788,7 @@ function simSpec(){
     door: state.door, hg: state.hinge, d2: false, fm: !!state.flame,
     win: state.window, wp: state.winPos || 'left', pr: state.project,
     fv: !!state.floorvib, sh: state.ship,
+    tone: state.tone || 'off', tl: state.toneLow || TONE_LOW_DEFAULT, lamp: lampModeNow(),
     ac: { use: state.acoustic.use, pkg: state.acoustic.pkg,
           bass: state.acoustic.bass, diff: state.acoustic.diff, cloud: state.acoustic.cloud }
   };
@@ -766,10 +803,13 @@ function specSummary(sp){
   const a = pick(ARTBOARD, sp.ab), s = pick(SLAT, sp.sl), f = pick(FLOOR, sp.fl);
   const d = DOORS.find(x => x.v === sp.door) || DOORS[0];
   const fit = fitDims(sp.w, sp.d, sp.model);
+  const toneTxt = sp.tone === 'art'
+    ? `2단 투톤 아트보드 (상단 ${a.label}·하단 ${pick(ARTBOARD, sp.tl || TONE_LOW_DEFAULT).label})`
+    : (sp.tone === 'slat' ? `2단 투톤 세로결 라인타공 (하단 ${s.label})` : '');
   return [
     `${fmt(fit.w)}×${fmt(fit.d)}`,
     `아트보드 ${a.label}`,
-    `타공 ${s.label}·${WALL_LABEL[sp.sp] || '후면'}`,
+    toneTxt || `타공 ${s.label}·${WALL_LABEL[sp.sp] || '후면'}`,
     sp.light === 'rail' ? '레일등' : (sp.light === 'rail_u' ? '레일등 ㄷ자(문 쪽 제외 3면)' : 'COB 2구'),
     `중앙등 ${sp.lt === '6500' ? '6500K' : '4000K'}`,
     `마루 ${f.label}`,
@@ -877,6 +917,9 @@ function slotSpec(raw){
     fm: raw.fm === true,
     fv: raw.fv === true,
     sh: slotPick(SHIP, raw.sh, SHIP[0].v),
+    tone: slotPick(TONE_MODES, raw.tone, 'off'),
+    tl: slotPick(ARTBOARD, raw.tl, TONE_LOW_DEFAULT),
+    lamp: slotPick(LAMP_MODES, raw.lamp, 'all'),
     ac: slotAc(raw.ac)
   };
 }
@@ -933,6 +976,12 @@ function assignSpec(sp){
   if (WINDOWS.some(x => x.v === sp.win)) state.window = sp.win;
   if (WALLS3.some(x => x.v === sp.wp)) state.winPos = sp.wp;
   if (PROJECTS.some(x => x.v === sp.pr)) state.project = sp.pr;
+  /* 2단 투톤·조명 2구 스위치는 있을 때만 — 옛 저장값·링크는 건드리지 않습니다 */
+  if (TONE_MODES.some(x => x.v === sp.tone)) state.tone = sp.tone;
+  if (ARTBOARD.some(x => x.v === sp.tl)) state.toneLow = sp.tl;
+  if (LAMP_MODES.some(x => x.v === sp.lamp)) state.lampMode = sp.lamp;
+  if (state.tone === 'slat' && TONE_SLAT.indexOf(state.slat) < 0) state.slat = TONE_SLAT[0];
+  if (state.tone !== 'off') state.slat2 = '';
   if (sp.ac) assignAcoustic(sp.ac);
   if (state.window !== 'none' && state.winPos === state.slatPos){
     state.winPos = FREE_ORDER.find(w => w !== state.slatPos) || 'left';
@@ -1036,7 +1085,7 @@ function applyViewParam(){
    · 15회차(2026-12-23): 맨 뒤에 치수 가이드·내 방 크기 4항목(dim · ron · rw · rd)을 덧붙여 v2 가 됐습니다.
      읽기는 v1 도 그대로 받습니다(없는 꼬리 항목은 기본값 — 옛 ?s= 링크 100% 호환).
      기본값(OFF)일 때는 꼬리를 잘라 보내 URL 길이를 늘리지 않습니다.                        */
-const SHARE_VERSION = 2;
+const SHARE_VERSION = 3;
 const SHARE_MIN_VERSION = 1;     /* 이 버전부터 계속 읽습니다 — 맨 뒤 추가만 한 바뀜은 하위 호환 */
 const SHARE_PARAM = 's';
 const SHARE_FILE = 'configurator-beta.html';
@@ -1086,10 +1135,14 @@ const SHARE_FIELDS = [
   { k:'dim',    kind:'bit' },                                    // 3D 치수 가이드(치수선·문 열림 스윙) ON
   { k:'ron',    kind:'bit' },                                    // 내 방 크기 ON
   { k:'rw',     kind:'num',  def:3000, min:1500, max:8000 },     // 내 방 가로(mm)
-  { k:'rd',     kind:'num',  def:3400, min:1500, max:8000 }      // 내 방 세로(mm)
+  { k:'rd',     kind:'num',  def:3400, min:1500, max:8000 },     // 내 방 세로(mm)
+  /* ---- 2026-12-26 17회차 — 맨 뒤에만 추가 (v1·v2 링크는 꼬리 없음 = 기본값) ---- */
+  { k:'tone',   kind:'list', list: () => TONE_MODES.map(x => x.v),     def:'off' },       // 2단 투톤 (off·art·slat)
+  { k:'toneLow',kind:'list', list: () => ARTBOARD.map(x => x.v),       def:'charcoal' },  // 아트보드 2단 하단 색
+  { k:'lamp',   kind:'list', list: () => LAMP_MODES.map(x => x.v),     def:'all' }        // 조명 2구 스위치 연출
 ];
-/* 꼬리 4항목(치수 가이드·내 방 크기) — 기본값이면 잘라 보내 URL 을 부풀리지 않습니다 */
-const SHARE_TAIL = 4;
+/* 꼬리 7항목(치수 가이드·내 방 크기 4 · 2단 투톤 3) — 기본값이면 잘라 보내 URL 을 부풀리지 않습니다 */
+const SHARE_TAIL = 7;
 function shareList(f){
   if (!f._list) f._list = (typeof f.list === 'function' ? f.list() : (f.list || []));
   return f._list;
@@ -1164,7 +1217,10 @@ function shareSnapshot(){
     dims: shareDimsStr(),
     dim: !!dimGuide.on,
     ron: !!roomCheck.on,
-    rw: roomCheck.w, rd: roomCheck.d
+    rw: roomCheck.w, rd: roomCheck.d,
+    tone: TONE_MODES.some(t => t.v === state.tone) ? state.tone : 'off',
+    toneLow: ARTBOARD.some(a => a.v === state.toneLow) ? state.toneLow : TONE_LOW_DEFAULT,
+    lamp: lampModeNow()
   };
 }
 
@@ -1239,6 +1295,13 @@ function applyShareSpec(o){
   /* 링크가 지정한 조명은 사용자의 선택으로 봅니다 — 자동 규칙이 곧바로 덮지 않게 */
   if (LIGHT.some(x => x.v === o.light)) lightAuto = false;
   state.open = !!o.open;
+  /* 2단 투톤·조명 2구 스위치 연출 — 없는 옛 링크는 기본값 */
+  state.tone = TONE_MODES.some(t => t.v === o.tone) ? o.tone : 'off';
+  state.toneLow = ARTBOARD.some(a => a.v === o.toneLow) ? o.toneLow : TONE_LOW_DEFAULT;
+  state.lampMode = LAMP_MODES.some(m => m.v === o.lamp) ? o.lamp : 'all';
+  if (state.tone === 'slat' && TONE_SLAT.indexOf(state.slat) < 0) state.slat = TONE_SLAT[0];
+  if (state.tone !== 'off') state.slat2 = '';
+  if (o.tone && o.tone !== 'off') state.molding = state.tone === 'slat' ? moldForSlat(state.slat) : moldForArtboard(state.artboard);
 }
 
 /* ---- 값 → 3D (악기·사람·배경·시점) — 3D 씬이 선 뒤에만 부를 수 있습니다 ---- */
@@ -1611,24 +1674,40 @@ function buildPanel(){
     </section>
 
     <section class="sec">
-      <div class="sec-h"><span class="n">06</span><h2>아트보드 색상</h2><span class="tag">3면 · 5색</span></div>
-      <div class="sw-circles five">
+      <div class="sec-h"><span class="n">06</span><h2>아트보드 색상</h2><span class="tag" id="artTag">3면 · 5색</span></div>
+      <div class="sw-circles five" id="artRow">
         ${ARTBOARD.map(a => `<button type="button" class="csw" data-group="artboard" data-value="${a.v}" aria-pressed="false" title="${a.label}">
           <span class="cc" style="--c:${a.hex}"></span><span class="cl">${a.label}</span>
         </button>`).join('')}
       </div>
-      <p class="note">실제 멜란지 흡음 펠트 5색입니다. 연베이지가 기본이고, 이 색을 고르면 부스 전체 몰딩(화이트·메이플·블랙)이 함께 맞춰집니다.</p>
+      <p class="note" id="artNote">실제 멜란지 흡음 펠트 5색입니다. 연베이지가 기본이고, 이 색을 고르면 부스 전체 몰딩(화이트·메이플·블랙)이 함께 맞춰집니다.</p>
+
+      <div class="tone2" id="tone2">
+        <div class="opt-h"><b>2단 투톤 마감</b><small>허리 몰딩 없이 600×1,000 두 장을 상·하단으로</small></div>
+        <div class="seg three" id="toneSeg" role="group" aria-label="2단 투톤 마감">
+          ${TONE_MODES.map(t => `<button type="button" data-group="tone" data-value="${t.v}" aria-pressed="false">${t.label}</button>`).join('')}
+        </div>
+        <div class="tone2-low" id="toneLowWrap" hidden>
+          <div class="rl"><b id="toneLowTitle">하단 아트보드 색</b><small>1,000mm 아래를 채우는 아랫장</small></div>
+          <div class="sw-circles five" id="toneLowRow">
+            ${ARTBOARD.map(a => `<button type="button" class="csw" data-group="toneLow" data-value="${a.v}" aria-pressed="false" title="하단 ${a.label}">
+              <span class="cc" style="--c:${a.hex}"></span><span class="cl">${a.label}</span>
+            </button>`).join('')}
+          </div>
+        </div>
+        <p class="note" id="tone2Note"></p>
+      </div>
     </section>
 
     <section class="sec">
-      <div class="sec-h"><span class="n">07</span><h2>라인타공 포인트</h2><span class="tag" id="slatTag">1면 · 8종</span></div>
-      <div class="sw-circles">
-        ${SLAT.map(s => `<button type="button" class="csw wood" data-group="slat" data-value="${s.v}" aria-pressed="false" title="${s.label}">
+      <div class="sec-h"><span class="n">07</span><h2 id="slatSecTitle">라인타공 포인트</h2><span class="tag" id="slatTag">1면 · 8종</span></div>
+      <div class="sw-circles" id="slatRow">
+        ${SLAT.map(s => `<button type="button" class="csw wood" data-group="slat" data-value="${s.v}" aria-pressed="false" title="${s.label}" data-code="${s.code || ''}">
           <span class="cc" style="--c:${s.hex}"></span><span class="cl">${s.label}</span>
         </button>`).join('')}
       </div>
-      ${posBlock('slat')}
-      <p class="note">RG-LT3203 라인타공 8종. 선 사이로는 검정 흉음 펠트가 보입니다. 라인타공을 고르면 부스 전체 상하부·기둥 몰딩도 그 색에 맞춘 화이트·메이플·블랙으로 함께 바뀝니다.</p>
+      <div id="slatPosWrap">${posBlock('slat')}</div>
+      <p class="note" id="slatNote">RG-LT3203 라인타공 8종. 선 사이로는 검정 흉음 펠트가 보입니다. 라인타공을 고르면 부스 전체 상하부·기둥 몰딩도 그 색에 맞춘 화이트·메이플·블랙으로 함께 바뀝니다.</p>
       <div class="tone-hint" id="toneHint" role="status" hidden>
         <span class="th-ico" aria-hidden="true">💡</span>
         <span class="th-tx">대비가 강한 조합이에요</span>
@@ -1638,7 +1717,7 @@ function buildPanel(){
     </section>
 
     <section class="sec">
-      <div class="sec-h"><span class="n">08</span><h2>조명</h2><span class="tag">기본 포함</span></div>
+      <div class="sec-h"><span class="n">08</span><h2>조명</h2><span class="tag">기본 포함 · 2구 스위치</span></div>
       <div class="seg">
         ${LIGHT.map(l => `<button type="button" data-group="light" data-value="${l.v}" aria-pressed="false">${l.label}</button>`).join('')}
       </div>
@@ -1647,6 +1726,13 @@ function buildPanel(){
         <div class="seg two">
           ${LEDTEMP.map(t => `<button type="button" data-group="ledTemp" data-value="${t.v}" aria-pressed="false">${t.label}</button>`).join('')}
         </div>
+      </div>
+      <div class="tone2" id="lamp2">
+        <div class="opt-h"><b>2구 스위치 연출</b><small>슬림 원형 중앙등 1 + COB 2개(벽면 20cm 이격)</small></div>
+        <div class="seg three" id="lampSeg" role="group" aria-label="조명 2구 스위치 연출">
+          ${LAMP_MODES.map(l => `<button type="button" data-group="lampMode" data-value="${l.v}" aria-pressed="false">${l.label}</button>`).join('')}
+        </div>
+        <p class="note" id="lampNote"></p>
       </div>
       <p class="note" id="lightNote">COB 매립등 2구를 주백색 4000K로 시공합니다. 라인타공 면 내부 2,100mm 이상은 레일등이 기본입니다.</p>
     </section>
@@ -1822,9 +1908,12 @@ function syncAccValues(){
     trim: `${modelName()} · ${dimText()}`,
     option: est.items.length ? `옵 ${est.items.length}개 · ${signedWon(est.optSum)}` : '옵션 없음',
     preset: `${PRESETS.length}가지 무드`,
-    artboard: `${a.label}${state.flame ? ' · 방염' : ''}`,
-    slat: `${s.label} · ${WALL_LABEL[state.slatPos || 'back']}${slatFaces() > 1 ? ' · 2면' : ''}`,
-    light: state.light === 'rail' ? '레일등' : (state.light === 'rail_u' ? '레일등 ㄷ자' : 'COB 2구 · 4000K'),
+    artboard: `${state.tone === 'off' ? '' : '상단 '}${a.label}${state.flame ? ' · 방염' : ''}`
+      + (state.tone === 'art' ? ` · 하단 ${pick(ARTBOARD, state.toneLow || TONE_LOW_DEFAULT).label}` : (state.tone === 'slat' ? ' · 세로결 하단' : '')),
+    slat: state.tone === 'slat' ? `하단 ${s.label} (${s.code || ''}) · 4종`
+      : (state.tone === 'art' ? '2단 투톤에서는 미사용' : `${s.label} · ${WALL_LABEL[state.slatPos || 'back']}${slatFaces() > 1 ? ' · 2면' : ''}`),
+    light: (state.light === 'rail' ? '레일등' : (state.light === 'rail_u' ? '레일등 ㄷ자' : 'COB 2구 · 4000K'))
+      + (lampModeNow() === 'all' ? '' : (lampModeNow() === 'center' ? ' · 중앙등만' : ' · COB 무드만')),
     floor: f.label,
     ship: est.ship ? `${est.shipLabel} +${fmt(est.ship)}` : '수도권 무료',
     slot: `${readSlots().filter(Boolean).length}/3안`,
@@ -1903,6 +1992,10 @@ function onPanelClick(e){
       return;
     }
     if (k === 'slat2'){
+      if (toneOn()){
+        showToast('2단 투톤에서는 하단 전체가 라인타공으로 바뀌어 추가 면을 따로 넣지 않습니다');
+        return;
+      }
       if (state.slat2){
         state.slat2 = '';
       } else {
@@ -2015,6 +2108,8 @@ function onPanelClick(e){
       Object.assign(state, p.set);
       /* 프리셋도 조합의 아트보드 색에 맞춰 몰딩을 맞춥니다 (2026-12-05 A안) */
       state.molding = moldForArtboard(state.artboard);
+      /* 2단 투톤 세로결은 시공 4종(001·002·004·007)만 — 프리셋이 다른 라인타공을 고르면 오크로 */
+      if (state.tone === 'slat' && TONE_SLAT.indexOf(state.slat) < 0){ state.slat = TONE_SLAT[0]; state.molding = moldForSlat(state.slat); }
       guardRailU(true);
       syncUI(); rebuild();
       flashOption('artboard');
@@ -2025,6 +2120,48 @@ function onPanelClick(e){
   const btn = e.target.closest('[data-group]');
   if (!btn) return;
   const { group, value } = btn.dataset;
+  /* ---- 2단 투톤 마감 (2026-12-26 대표 지시 · 베타 시안) — 금액 변동 없이 마감만 바뀝니다 ---- */
+  if (group === 'tone'){
+    state.tone = value;
+    if (value === 'slat'){
+      if (TONE_SLAT.indexOf(state.slat) < 0) state.slat = TONE_SLAT[0];
+      state.molding = moldForSlat(state.slat);
+    } else {
+      state.molding = moldForArtboard(state.artboard);
+      if (value === 'art' && !ARTBOARD.some(a => a.v === state.toneLow)) state.toneLow = TONE_LOW_DEFAULT;
+    }
+    if (value !== 'off' && state.slat2){ state.slat2 = ''; }
+    gaOption('tone', value, value !== 'off');
+    syncUI();
+    rebuild();
+    flashOption('artboard');
+    showToast(value === 'off' ? '기본 1단 마감으로 되돌렸습니다'
+      : (value === 'art' ? '2단 투톤 · 아트보드 상·하단 마감으로 바꿨습니다 (베타 시안)'
+                          : '2단 투톤 · 하단 세로결 라인타공으로 바꿨습니다 (베타 시안)'));
+    return;
+  }
+  if (group === 'toneLow'){
+    state.toneLow = value;
+    gaOption('toneLow', value, true);
+    syncUI();
+    rebuild({ noShadow: true });
+    flashOption('artboard');
+    return;
+  }
+  /* ---- 조명 2구 스위치 연출 — 구조 재조명 없이 발광·스포트·광량만 바뀝니다 ---- */
+  if (group === 'lampMode'){
+    state.lampMode = value;
+    gaOption('lampMode', value, value !== 'all');
+    syncUI();
+    const inside = state.view === 'interior' || state.view === 'cut';
+    if (!inside) setView('interior');       // 2구 스위치 체감은 부스 안에서 — 안으로 바로 전환
+    applyLampMode();
+    flashOption('light');
+    showToast(value === 'all' ? '조명 2구 모두 켬 — 중앙등 + COB 2구'
+      : (value === 'center' ? '중앙등 스위치만 켬 — COB 2구는 꺼짐'
+                             : 'COB 스위치만 켬 — 중앙등은 꺼지고 COB 무드 3000K'));
+    return;
+  }
   if (group === 'model'){
     const m = MODELS.find(x => x.id === value);
     if (m){
@@ -2081,8 +2218,9 @@ function onPanelClick(e){
     showToast('3면 레일등은 짧은 변 2,000mm 이상부터 선택할 수 있습니다.');
     return;
   }
-  /* 몰딩 자동 연동 — 마지막에 고른 자재 색을 따릅니다 (부스 전체 1종, 2026-12-05 대표 승인 A안) */
-  if (group === 'artboard') state.molding = moldForArtboard(value);
+  /* 몰딩 자동 연동 — 마지막에 고른 자재 색을 따릅니다 (부스 전체 1종, 2026-12-05 대표 승인 A안)
+     2단 투톤 세로결에서는 라인타공 색, 아트보드 2단에서는 상단 아트보드 색을 따릅니다 */
+  if (group === 'artboard') state.molding = (state.tone === 'slat' && toneOn()) ? moldForSlat(state.slat) : moldForArtboard(value);
   else if (group === 'slat') state.molding = moldForSlat(value);
   if (group === 'light') lightAuto = false;
   gaOption(group, value, true);
@@ -2310,12 +2448,19 @@ function specRows(){
   const rows = [];
   rows.push({ k:'규격', v:`${modelName()} ${dimText()}`, chg:false,
               chip:'', sub:`실내 ${((innerDims().w / 1000)*(innerDims().d / 1000)).toFixed(2)}㎡` });
-  rows.push({ k:'아트보드', v:a.label + (state.flame ? ' · 방염' : ''), chg:(state.artboard !== DEFAULTS.artboard || state.flame), chip:a.hex, sub:'3면' });
+  rows.push({ k:'아트보드', v:a.label + (state.flame ? ' · 방염' : ''), chg:(state.artboard !== DEFAULTS.artboard || state.flame), chip:a.hex, sub:(state.tone === 'off' ? '3면' : '상단 1.0m') });
   const mold = moldingPick();
   rows.push({ k:'몰딩', v:mold.label, chg:state.molding !== moldForArtboard(DEFAULTS.artboard), chip:mold.hex, sub:'선택 자재 색 연동 자동' });
   const slatPosLabel = state.slatPos === 'left' ? '좌측' : (state.slatPos === 'right' ? '우측' : '후면');
-  rows.push({ k:'라인타공', v:`${s.label} · ${slatPosLabel}` + (s.code ? ` (${s.code})` : '') + (slatFaces() > 1 ? ` · ${WALL_LABEL[state.slat2]} 1면 추가` : ''), chg:(state.slat !== DEFAULTS.slat || (state.slatPos && state.slatPos !== 'back') || slatFaces() > 1), chip:s.hex, sub:`${slatFaces()}면` });
-  rows.push({ k:'조명', v:(state.light === 'rail' ? '레일등' : (state.light === 'rail_u' ? '레일등 ㄷ자 · 문 쪽 제외' : 'COB 매립등 2구 · 주백색 4000K')), chg:state.light !== defaultLight(), chip:'', sub:(state.light === 'rail_u' ? '문 쪽 제외 · 400 이격 · 스팟 '+railUPlan().heads+'개' : (state.light === 'rail' ? (railRequired() ? '내부 '+fmt(slatLineLen())+'mm · 자동 레일' : '천장 트랙') : '')) });
+  if (state.tone === 'art'){
+    const low = pick(ARTBOARD, state.toneLow || TONE_LOW_DEFAULT);
+    rows.push({ k:'2단 투톤', v:`아트보드 2단 · 하단 ${low.label}`, chg:true, chip:low.hex, sub:`상단 ${a.label} · 600×1,000 두 장 · 베타 시안` });
+  } else if (state.tone === 'slat'){
+    rows.push({ k:'2단 투톤', v:`세로결 라인타공 2단 · 하단 ${s.label}${s.code ? ` (${s.code})` : ''}`, chg:true, chip:s.hex, sub:`상단 ${a.label} · 홈 3mm·피치 32mm · 베타 시안` });
+  } else {
+    rows.push({ k:'라인타공', v:`${s.label} · ${slatPosLabel}` + (s.code ? ` (${s.code})` : '') + (slatFaces() > 1 ? ` · ${WALL_LABEL[state.slat2]} 1면 추가` : ''), chg:(state.slat !== DEFAULTS.slat || (state.slatPos && state.slatPos !== 'back') || slatFaces() > 1), chip:s.hex, sub:`${slatFaces()}면` });
+  }
+  rows.push({ k:'조명', v:(state.light === 'rail' ? '레일등' : (state.light === 'rail_u' ? '레일등 ㄷ자 · 문 쪽 제외' : 'COB 매립등 2구 · 주백색 4000K')) + (lampModeNow() === 'all' ? '' : (lampModeNow() === 'center' ? ' · 중앙등만 ON' : ' · COB 무드만 ON')), chg:(state.light !== defaultLight() || lampModeNow() !== 'all'), chip:'', sub:(state.light === 'rail_u' ? '문 쪽 제외 · 400 이격 · 스팟 '+railUPlan().heads+'개' : (state.light === 'rail' ? (railRequired() ? '내부 '+fmt(slatLineLen())+'mm · 자동 레일' : '천장 트랙') : '2구 스위치 분리')) });
   rows.push({ k:'중앙등', v:pick(LEDTEMP, state.ledTemp).label, chg:state.ledTemp !== DEFAULTS.ledTemp, chip:pick(LEDTEMP, state.ledTemp).hex, sub:'천장 ' + centralLightPlan().label });
   rows.push({ k:'바닥', v:f.label + (state.floorvib ? ' · 방진·고출력' : ''), chg:(state.floor !== DEFAULTS.floor || state.floorvib), chip:f.hex, sub:'강화마루' });
   rows.push({ k:'문', v:`${d.label} · ${state.hinge === 'right' ? '우경첩' : '좌경첩'} · ${state.model === 'ss' ? '1짝' : '2짝'}`, chg:(state.door !== DEFAULTS.door || state.hinge !== 'right'), chip:'', sub:'시스템도어' });
@@ -2501,6 +2646,7 @@ function syncUI(light){
     b.setAttribute('aria-disabled', lock ? 'true' : 'false');
   });
   syncCenNote();
+  syncToneUI();
   if ($('#lightNote')) $('#lightNote').textContent = lockRail
     ? '라인타공 면 내부 ' + fmt(slatLineLen()) + 'mm(2,100mm 이상)은 레일등(천장 트랙)으로 시공합니다. COB 매립등은 이 규격에서 선택할 수 없습니다.'
     : (state.light === 'rail'
@@ -2638,6 +2784,68 @@ function syncUI(light){
   /* 사양이 바뀌면 공유 주소·공유 요약도 따라갑니다(주소는 0.4초 묶어서) — 주소창 복사도 같은 화면 */
   syncShareSummary();
   shareUrlSoon();
+}
+
+/* ---- 2단 투톤 · 조명 2구 스위치 UI 동기화 (2026-12-26) ---- */
+function syncToneUI(){
+  const tone = state.tone || 'off';
+  const tw = $('#toneLowWrap');
+  if (tw) tw.hidden = tone !== 'art';
+  const tNote = $('#tone2Note');
+  if (tNote){
+    tNote.textContent = tone === 'art'
+      ? '무몰딩 600×1,000 아트보드 두 장을 세로로 맞댄 상·하단 투톤입니다. 허리 몰딩 없이 2mm 이음선만 지나가고, 상단 색은 위 아트보드 색·하단 색은 여기서 고릅니다.'
+      : (tone === 'slat'
+          ? '상단은 아트보드(위 5색), 하단 1.0m는 세로결 라인타공입니다. 색은 아래 07에서 시공 4종(001·002·004·007) 중에 고릅니다.'
+          : '기본 1단(3면 아트보드 + 1면 라인타공)입니다. 2단 투톤을 고르면 상·하단 두 장을 맞댄 시안으로 바로 바뀝니다 (베타 시안 · 금액은 그대로).');
+  }
+  const artNote = $('#artNote'), artTag = $('#artTag');
+  if (artTag) artTag.textContent = tone === 'off' ? '3면 · 5색' : '상단 · 5색';
+  if (artNote) artNote.textContent = tone === 'off'
+    ? '실제 멜란지 흡음 펠트 5색입니다. 연베이지가 기본이고, 이 색을 고르면 부스 전체 몰딩(화이트·메이플·블랙)이 함께 맞춰집니다.'
+    : (tone === 'art'
+        ? '상단(위 1.0m) 아트보드 색입니다. 1,000mm 아래 하단 색은 아래 “하단 아트보드 색”에서 따로 고르고, 천장도 이 상단 색을 따라갑니다.'
+        : '상단(위 1.0m) 아트보드 색입니다. 하단 1.0m는 세로결 라인타공(아래 07에서 4색)으로 시공되고, 천장도 이 상단 색을 따라갑니다.');
+  const lowTitle = $('#toneLowTitle');
+  if (lowTitle) lowTitle.textContent = '하단 아트보드 색';
+
+  const slatTitle = $('#slatSecTitle'), slatTag = $('#slatTag'), slatNote = $('#slatNote'), slatPosWrap = $('#slatPosWrap');
+  if (slatTitle) slatTitle.textContent = tone === 'slat' ? '하단 세로결 라인타공' : '라인타공 포인트';
+  if (slatTag) slatTag.textContent = tone === 'slat' ? '하단 · 4종' : (tone === 'art' ? '미사용' : '1면 · 8종');
+  if (slatPosWrap) slatPosWrap.hidden = tone !== 'off';
+  if (slatNote) slatNote.textContent = tone === 'slat'
+    ? 'RG-LT3203 세로결 라인타공 4종 — 001 내추럴 오크 · 002 미디엄 월넛 · 004 화이트워시 · 007 애쉬 오크. 홈 3mm·피치 32mm 비율 그대로 하단 1.0m에 시공합니다.'
+    : (tone === 'art'
+        ? '아트보드 2단에서는 라인타공 대신 하단 아트보드 색(위 06 “하단 아트보드 색”)을 씁니다. 기본 1단으로 돌리면 라인타공 8종을 다시 고를 수 있습니다.'
+        : 'RG-LT3203 라인타공 8종. 선 사이로는 검정 흡음 펠트가 보입니다. 라인타공을 고르면 부스 전체 상하부·기둥 몰딩도 그 색에 맞춘 화이트·메이플·블랙으로 함께 바뀝니다.');
+  panel.querySelectorAll('#slatRow .csw').forEach(b => {
+    const four = TONE_SLAT.indexOf(b.dataset.value) >= 0;
+    const dis = tone === 'art' || (tone === 'slat' && !four);
+    b.disabled = dis;
+    b.setAttribute('aria-disabled', dis ? 'true' : 'false');
+    const label = (SLAT.find(x => x.v === b.dataset.value) || {}).label || '';
+    b.title = (b.dataset.code ? b.dataset.code + ' ' : '') + label;
+  });
+  const slat2Btn = panel.querySelector('[data-opt-toggle="slat2"]');
+  if (slat2Btn){
+    const dis = tone !== 'off';
+    slat2Btn.disabled = dis;
+    slat2Btn.setAttribute('aria-disabled', dis ? 'true' : 'false');
+    const row = slat2Btn.closest('.opt-row');
+    if (row) row.classList.toggle('is-off', dis);
+    const sub = panel.querySelector('[data-opt-sub="slat2"]');
+    if (sub) sub.textContent = dis ? '2단 투톤에서는 하단 전체가 라인타공으로 바뀝니다' : '기본 1면에 한 면 더 · 몰딩 색 자동';
+  }
+  const ln = $('#lampNote');
+  if (ln){
+    const lm = lampModeNow();
+    const sec2 = state.light === 'cob4000' ? 'COB 매립등 2구(벽면 20cm 이격)' : (state.light === 'rail_u' ? '레일등 ㄷ자' : '레일등');
+    ln.textContent = lm === 'all'
+      ? `두 스위치 모두 켠 기본 상태입니다. 슬림 원형 중앙등 1구와 ${sec2}가 함께 켜집니다.`
+      : (lm === 'center'
+          ? `중앙등 스위치만 켰습니다. 중앙등 1구만 켜지고 ${sec2}는 꺼진 상태입니다.`
+          : `${sec2} 스위치만 켰습니다. 중앙등은 꺼지고 ${sec2}가 3000K 무드로 켜집니다.`);
+  }
 }
 
 /* ---- 실시간 금액 표시 — 상단 요약(3D 아래 헤더)과 하단 바에 같은 문자열을 넣습니다 ----
@@ -3071,6 +3279,8 @@ function tonePreset(){
 function updateToneHint(){
   const el = $('#toneHint');
   if (!el) return;
+  /* 2단 투톤은 상·하단 대비를 의도한 마감이라 기존 아트보드·라인타공 대비 안내를 띄우지 않습니다 */
+  if (toneOn()){ el.hidden = true; return; }
   const key = state.artboard + '|' + state.slat;
   el.hidden = !(toneStrong(state.artboard, state.slat) && toneHintClosed !== key);
 }
@@ -3080,11 +3290,16 @@ function updateLegend(){
   const f = pick(FLOOR, state.floor);
   const el = $('#legend');
   if (!el) return;
+  const toneLg = state.tone === 'art'
+    ? `<span class="lg"><i style="background:${pick(ARTBOARD, state.toneLow || TONE_LOW_DEFAULT).hex}"></i>하단 아트보드 ${pick(ARTBOARD, state.toneLow || TONE_LOW_DEFAULT).label}</span>`
+    : (state.tone === 'slat' ? `<span class="lg"><i style="background:${s.hex}"></i>하단 세로결 ${s.label}${s.code ? ' ' + s.code : ''}</span>` : '');
+  const lampLg = lampModeNow() === 'all' ? '' : `<span class="lg"><i style="background:${lampModeNow() === 'cob' ? '#FFC98A' : '#FFF1DC'}"></i>조명 ${lampModeNow() === 'center' ? '중앙등만' : 'COB 무드만'}</span>`;
   el.innerHTML = `
-    <span class="lg"><i style="background:${a.hex}"></i>아트보드 ${a.label}${state.flame ? ' · 방염' : ''}</span>
-    <span class="lg"><i style="background:${s.hex}"></i>라인타공 ${s.label}${slatFaces() > 1 ? ' · 2면' : ''}</span>
+    <span class="lg"><i style="background:${a.hex}"></i>${state.tone === 'off' ? '아트보드' : '상단 아트보드'} ${a.label}${state.flame ? ' · 방염' : ''}</span>
+    ${state.tone === 'off' ? `<span class="lg"><i style="background:${s.hex}"></i>라인타공 ${s.label}${slatFaces() > 1 ? ' · 2면' : ''}</span>` : toneLg}
     <span class="lg"><i style="background:${f.hex}"></i>마루 ${f.label}${state.floorvib ? ' · 방진' : ''}</span>
-    <span class="lg"><i style="background:${state.light === 'rail' || state.light === 'rail_u' ? '#C9CDD1' : '#FFF1DC'}"></i>${state.light === 'rail' ? '레일등' : (state.light === 'rail_u' ? '레일등 ㄷ자' : 'COB 4000K')}</span>`;
+    <span class="lg"><i style="background:${state.light === 'rail' || state.light === 'rail_u' ? '#C9CDD1' : '#FFF1DC'}"></i>${state.light === 'rail' ? '레일등' : (state.light === 'rail_u' ? '레일등 ㄷ자' : 'COB 4000K')}</span>
+    ${lampLg}`;
 }
 
 /* ---- 사양 텍스트 (복사/전달) ---- */
@@ -3095,7 +3310,7 @@ function specTextValue(){
     `규격: ${modelName()} ${dimText()} mm (외경 기준 · 실내 ${fmt(innerDims().w)} × ${fmt(innerDims().d)})`,
     ''
   ];
-  const map = { '규격':'규격', '아트보드':'아트보드(3면)', '라인타공':'라인타공(1면)',
+  const map = { '규격':'규격', '아트보드':'아트보드(3면)', '라인타공':'라인타공(1면)', '2단 투톤':'2단 투톤',
                 '조명':'조명', '바닥':'바닥 마루', '문':'문 위치·경첩', '시창':'벽면 시창',
                 '프로젝트창':'천장 프로젝트창', '룸 어쿠스틱':'룸 어쿠스틱' };
   rows.filter(r => r.k !== '규격').forEach(r => lines.push(`${map[r.k] || r.k}: ${r.v}`));
@@ -4004,6 +4219,129 @@ function slatSet(base, grain){
   };
   texCache.set(key, set);
   return set;
+}
+
+/* ---- 세로결 라인타공 2단 하단 패널 — 홈 3㎜ · 피치 32㎜ 비율 절차적 텍스처 ----
+   실제 라인타공의 단면(목재 홈 사이로 흑색 흡음 펠트)을 그대로 그립니다.
+   1타일 = 128㎜(피치 4칸) × 256㎜ · 256×512px (2px/㎜) — 벽마다 repeat 만 바꿔 재사용합니다.
+   평면 1장에 텍스처 1장이라 드로우콜·지오메트리가 거의 늘지 않습니다 (기존 인스턴스 15~40개 대체). */
+function linePerfSet(hex, grain, side){
+  const key = `lineperf:${hex}:${grain}:${side ? 1 : 0}`;
+  if (texCache.has(key)) return texCache.get(key);
+  const W = 256, Hh = 512;
+  const PITCH = 64, GROOVE = 6;        // 32mm·3mm × 2px/mm
+  const cA = cv2d(W, Hh), a = cA.getContext('2d');
+  const cB = cv2d(W, Hh), b = cB.getContext('2d');
+  const rand = rng(23);
+  const [gr, gg, gb] = hexToRgb(grain);
+  a.fillStyle = hex; a.fillRect(0, 0, W, Hh);
+  b.fillStyle = '#c8c8c8'; b.fillRect(0, 0, W, Hh);
+
+  /* 목재 살 — 세로 결(줄기의 미세한 흔들림 + 기공) */
+  for (let i = 0; i < 190; i++){
+    const x = rand() * W;
+    const al = 0.035 + rand() * 0.13;
+    a.strokeStyle = `rgba(${gr},${gg},${gb},${al.toFixed(3)})`;
+    a.lineWidth = 0.45 + rand() * 1.7;
+    b.strokeStyle = `rgba(40,40,40,${(al * 1.5).toFixed(3)})`;
+    b.lineWidth = a.lineWidth;
+    let y = -20, xx = x;
+    a.beginPath(); b.beginPath(); a.moveTo(xx, y); b.moveTo(xx, y);
+    while (y < Hh + 20){
+      y += 46 + rand() * 110;
+      xx = x + Math.sin(y * 0.011 + i) * (0.5 + rand() * 1.2) + (rand() - 0.5) * 1.0;
+      a.lineTo(xx, y); b.lineTo(xx, y);
+    }
+    a.stroke(); b.stroke();
+  }
+  /* 진한 결무늬 몇 가닥 — 멀리서도 목재로 읽히게 */
+  for (let i = 0; i < 26; i++){
+    const x = rand() * W;
+    a.strokeStyle = `rgba(${gr},${gg},${gb},${(0.10 + rand() * 0.12).toFixed(3)})`;
+    a.lineWidth = 1.2 + rand() * 2.2;
+    let y = -20, xx = x;
+    a.beginPath(); a.moveTo(xx, y);
+    while (y < Hh + 20){ y += 60 + rand() * 130; xx = x + Math.sin(y * 0.008 + i) * (1.2 + rand() * 1.8); a.lineTo(xx, y); }
+    a.stroke();
+  }
+  for (let i = 0; i < 1600; i++){
+    const x = rand() * W, y = rand() * Hh, ln = 0.8 + rand() * 3.0;
+    a.fillStyle = `rgba(${gr},${gg},${gb},${(0.06 + rand() * 0.16).toFixed(3)})`;
+    a.fillRect(x, y, 0.8 + rand() * 0.9, ln);
+    b.fillStyle = `rgba(50,50,50,${(0.12 + rand() * 0.22).toFixed(3)})`;
+    b.fillRect(x, y, 1, ln);
+  }
+  /* 전체에 따뜻한 우레탄 glaze 한 겹 — 밝은 베이지 아트보드와 확실히 갈리는 목재 톤 */
+  a.fillStyle = 'rgba(132,84,36,0.055)'; a.fillRect(0, 0, W, Hh);
+  /* 칸(목재 살)마다 명도를 1~3% 씩 다르게 — 같은 결이 반복되는 티를 지우고,
+     가는면 가운데는 볼록하게, 홈 쪽 모서리는 틀어지게(가로 그라데이션) 입체감을 줍니다 */
+  for (let k = -1; k <= 4; k++){
+    const sx = k * PITCH;
+    const dk = ((k * 37) % 5 - 2) / 100;
+    a.fillStyle = dk >= 0 ? `rgba(255,250,240,${dk.toFixed(3)})` : `rgba(30,24,16,${(-dk).toFixed(3)})`;
+    a.fillRect(sx + GROOVE, 0, PITCH - GROOVE, Hh);
+    const gv = a.createLinearGradient(sx + GROOVE, 0, sx + PITCH, 0);
+    gv.addColorStop(0, 'rgba(40,24,8,0.22)');
+    gv.addColorStop(0.14, 'rgba(255,244,224,0.11)');
+    gv.addColorStop(0.42, 'rgba(255,255,255,0)');
+    gv.addColorStop(0.86, 'rgba(50,30,10,0.06)');
+    gv.addColorStop(1, 'rgba(24,14,4,0.26)');
+    a.fillStyle = gv; a.fillRect(sx + GROOVE, 0, PITCH - GROOVE, Hh);
+    /* 같은 볼록 단면을 범프에도 — 양 턱은 낮고 가운데는 높게 */
+    const bv = b.createLinearGradient(sx + GROOVE, 0, sx + PITCH, 0);
+    bv.addColorStop(0, 'rgba(30,30,30,0.55)');
+    bv.addColorStop(0.30, 'rgba(228,228,228,0.55)');
+    bv.addColorStop(0.70, 'rgba(214,214,214,0.35)');
+    bv.addColorStop(1, 'rgba(30,30,30,0.60)');
+    b.fillStyle = bv; b.fillRect(sx + GROOVE, 0, PITCH - GROOVE, Hh);
+    /* 홈 — 흑색 흡음 펠트 바닥 + 좌측 그늘 + 우측 모서리 하이라이트 (문지는 파인 홈) */
+    /* 왼쪽 살의 끝면이 지는 그늘 */
+    const shL = a.createLinearGradient(sx - 5, 0, sx, 0);
+    shL.addColorStop(0, 'rgba(20,16,10,0)'); shL.addColorStop(1, 'rgba(20,16,10,0.34)');
+    a.fillStyle = shL; a.fillRect(sx - 5, 0, 5, Hh);
+    /* 홈 바닥(흑색 흡음 펠트) */
+    a.fillStyle = '#14130F'; a.fillRect(sx, 0, GROOVE, Hh);
+    const grd = a.createLinearGradient(sx, 0, sx + GROOVE, 0);
+    grd.addColorStop(0, 'rgba(0,0,0,0.55)'); grd.addColorStop(0.55, 'rgba(46,42,34,0.30)'); grd.addColorStop(1, 'rgba(0,0,0,0.25)');
+    a.fillStyle = grd; a.fillRect(sx, 0, GROOVE, Hh);
+    /* 홈 오른쪽 턱에 걸리는 빛 */
+    const hiR = a.createLinearGradient(sx + GROOVE, 0, sx + GROOVE + 3, 0);
+    hiR.addColorStop(0, 'rgba(255,249,236,0.26)'); hiR.addColorStop(1, 'rgba(255,249,236,0)');
+    a.fillStyle = hiR; a.fillRect(sx + GROOVE, 0, 3, Hh);
+    /* 범프 — 홈은 깊고(검정) 살은 높다(밝음), 양쪽 턱은 경사 */
+    const bsh = b.createLinearGradient(sx - 3, 0, sx, 0);
+    bsh.addColorStop(0, 'rgba(200,200,200,0)'); bsh.addColorStop(1, 'rgba(0,0,0,0.80)');
+    b.fillStyle = bsh; b.fillRect(sx - 3, 0, 3, Hh);
+    b.fillStyle = '#101010'; b.fillRect(sx, 0, GROOVE, Hh);
+    const bhi = b.createLinearGradient(sx + GROOVE, 0, sx + GROOVE + 3, 0);
+    bhi.addColorStop(0, 'rgba(60,60,60,0.75)'); bhi.addColorStop(1, 'rgba(200,200,200,0)');
+    b.fillStyle = bhi; b.fillRect(sx + GROOVE, 0, 3, Hh);
+  }
+  const rx = 1 / (PITCH * 4 / 2000), ry = 1 / (Hh / 2000);   // 1타일 = 128㎜ × 256㎜
+  const set = {
+    map: makeTex(cA, { rep: [rx, ry] }),
+    bump: makeTex(cB, { rep: [rx, ry], srgb: false }),
+    nrm: makeTex(normalFromHeight(cB, 3.0), { rep: [rx, ry], srgb: false })
+  };
+  texCache.set(key, set);
+  return set;
+}
+/* 세로결 라인타공 재질 — 공유 캐시(색·결·면 구분만 다름) */
+function linePerfMaterial(hex, grain, side){
+  const sd = side || THREE.FrontSide;
+  return sharedMat(`lineperf:${hex}:${grain}:${sd}`, () => {
+    const set = linePerfSet(hex, grain, sd === THREE.DoubleSide);
+    return new THREE.MeshPhysicalMaterial({
+      color: 0xffffff,
+      map: set.map,
+      normalMap: set.nrm, normalScale: new THREE.Vector2(1.10, 1.10),
+      bumpMap: set.bump, bumpScale: 0.0020,
+      roughness: 0.48, metalness: 0.02,
+      envMapIntensity: 0.55,
+      clearcoat: 0.30, clearcoatRoughness: 0.42,
+      side: sd
+    });
+  });
 }
 
 /* LED 확산판 — 중심이 밝고 가장자리로 부드럽게 떨어지는 발광 */
@@ -5447,6 +5785,73 @@ function wallInward(name){
   return new THREE.Vector3(0,0,1).applyAxisAngle(Y_AXIS, d.rotY);
 }
 
+/* ---- 2단 투톤 안쪽 면 (2026-12-26) ----
+   무몰딩 600×1,000 두 장을 세로로 맞대는 면 — 1.0m 아래(하단)와 위(상단)를
+   개구부(문·시창)를 파낸 두 장의 판으로 나눠 그립니다. 시창은 y=1.08m 이상이라
+   상단 판에만 걸리고, 문은 양쪽 판에 걸려 각각 문 너비만큼 비워집니다. */
+function toneSeamMat(){
+  return sharedMat('toneSeam', () => new THREE.MeshBasicMaterial({
+    color: 0x171512, transparent: true, opacity: 0.55, depthWrite: false
+  }));
+}
+function addToneInnerFace(g, width, openings, zIn, tone, fromLeft){
+  if (!tone) return null;
+  const topAb = pick(ARTBOARD, state.artboard);
+  const side = tone.side || THREE.FrontSide;
+  const yS = TONE_SPLIT_Y;
+  const Y0 = -0.12;
+  const upperMat = artboardMaterial(topAb.hex, topAb.rough, side === THREE.DoubleSide ? { side } : undefined);
+  const lowerMat = tone.mode === 'art'
+    ? artboardMaterial(tone.lowHex, tone.lowRough, side === THREE.DoubleSide ? { side } : undefined)
+    : linePerfMaterial(tone.slatHex, tone.slatGrain, side);
+  const bands = [
+    { y0: yS, y1: WALL_TOP, mat: upperMat },
+    { y0: Y0, y1: yS, mat: lowerMat }
+  ];
+  bands.forEach(b => {
+    const sh = new THREE.Shape();
+    sh.moveTo(-width/2, b.y0); sh.lineTo(width/2, b.y0); sh.lineTo(width/2, b.y1); sh.lineTo(-width/2, b.y1); sh.closePath();
+    (openings || []).forEach(o => {
+      const oy0 = Math.max(o.y0, b.y0), oy1 = Math.min(o.y0 + o.h, b.y1);
+      const ox0 = Math.max(o.x0, -width/2), ox1 = Math.min(o.x0 + o.w, width/2);
+      if (oy1 - oy0 < 0.004 || ox1 - ox0 < 0.004) return;
+      const p = new THREE.Path();
+      p.moveTo(ox0, oy0); p.lineTo(ox0, oy1); p.lineTo(ox1, oy1); p.lineTo(ox1, oy0);
+      p.closePath();
+      sh.holes.push(p);
+    });
+    const m = new THREE.Mesh(new THREE.ShapeGeometry(sh, 10), b.mat);
+    m.position.z = zIn + 0.0012;
+    m.receiveShadow = true;
+    g.add(m);
+  });
+  /* 허리 이음 — 몰딩 없이 2㎜ 그림자 홈만. 문처럼 경계선을 가로지르는 개구부는
+     그 구간을 비워 따로 긋습니다. */
+  let segs = [[-width/2, width/2]];
+  (openings || []).forEach(o => {
+    if (o.y0 > yS + 0.002 || o.y0 + o.h < yS - 0.002) return;
+    const next = [];
+    segs.forEach(([a0, a1]) => {
+      if (a1 <= o.x0 || a0 >= o.x0 + o.w){ next.push([a0, a1]); return; }
+      if (a0 < o.x0) next.push([a0, o.x0]);
+      if (a1 > o.x0 + o.w) next.push([o.x0 + o.w, a1]);
+    });
+    segs = next;
+  });
+  segs.forEach(([a0, a1]) => {
+    const sw = a1 - a0 - 0.004;
+    if (sw < 0.02) return;
+    const seam = new THREE.Mesh(new THREE.PlaneGeometry(sw, 0.0042), toneSeamMat());
+    seam.position.set((a0 + a1) / 2, yS, zIn + 0.0017);
+    seam.renderOrder = 3;
+    g.add(seam);
+  });
+  /* 600 모듈 판 이음 — 상·하단 두 장에 같은 세로선이 이어집니다 */
+  addArtboardSeams(g, width, openings, { fromLeft: fromLeft !== false, z: zIn + 0.0016, y0: Y0, y1: WALL_TOP });
+  addCornerAO(g, width, zIn + 0.0021);
+  return g;
+}
+
 /* 개구부가 있는 판재: 셀 분할 + 연속 UV 마감재 */
 function buildWallGroup(name, openings, opts){
   const d = wallDesc(name);
@@ -5538,15 +5943,20 @@ function buildWallGroup(name, openings, opts){
   const faceGeo = new THREE.ShapeGeometry(shape, 10);
 
   if (!opts || !opts.noInner){
-    const inner = new THREE.Mesh(faceGeo, artboardMaterial(opts.innerHex, opts.innerRough));
-    inner.position.z = zIn + 0.0012;
-    inner.receiveShadow = true;
-    g.add(inner);
-    g.userData.inner = inner;
-    /* 600 모듈 판 이음 — 문 면(front) 쪽 모서리부터 600 본판, 자투리는 반대쪽 끝.
-       도면 발주표와 같은 원리이고 규격(1500·1800·2000·2200·2400)마다 갈라집니다. */
-    addArtboardSeams(g, d.innerW, openings, { fromLeft: name !== 'right', z: zIn + 0.0016 });
-    addCornerAO(g, d.innerW, zIn + 0.0021);
+    if (opts.tone){
+      /* 2단 투톤 — 상단 아트보드 + 하단 아트보드(또는 세로결 라인타공) */
+      addToneInnerFace(g, d.innerW, openings, zIn, opts.tone, name !== 'right');
+    } else {
+      const inner = new THREE.Mesh(faceGeo, artboardMaterial(opts.innerHex, opts.innerRough));
+      inner.position.z = zIn + 0.0012;
+      inner.receiveShadow = true;
+      g.add(inner);
+      g.userData.inner = inner;
+      /* 600 모듈 판 이음 — 문 면(front) 쪽 모서리부터 600 본판, 자투리는 반대쪽 끝.
+         도면 발주표와 같은 원리이고 규격(1500·1800·2000·2200·2400)마다 갈라집니다. */
+      addArtboardSeams(g, d.innerW, openings, { fromLeft: name !== 'right', z: zIn + 0.0016 });
+      addCornerAO(g, d.innerW, zIn + 0.0021);
+    }
   }
   const outerShape = new THREE.Shape();
   outerShape.moveTo(-w/2, Y0); outerShape.lineTo(w/2, Y0); outerShape.lineTo(w/2, WALL_TOP); outerShape.lineTo(-w/2, WALL_TOP); outerShape.closePath();
@@ -6342,8 +6752,11 @@ function swapLightOnly(){
   const projHole = projectOn() ? projectWindowRect(W, D, state.project) : null;
   parts.ceilFace.geometry.dispose();
   parts.ceilFace.geometry = ceilingFaceGeometry(W, D, projHole, v.holes);
+  parts.lightSpots = v.spots.slice();
   spotWanted = v.spots.slice();
   applySpotPool();
+  collectLampFx();
+  applyLampMode();
   if (parts.hsLight && parts.lightAnchor){
     parts.hsLight.pos.copy(parts.lightAnchor);
     const lb = parts.hsLight.el.querySelector('span');
@@ -6386,6 +6799,8 @@ function warmLightModes(){
   /* 2026-12-22 — 예열이 현재 조명 그룹을 다시 켜므로, 시점별 가시성(컷어웨이 천장·등기구 숨김)을
      다시 맞춰 둡니다 */
   try { applyViewState(); } catch (e) {}
+  /* 2026-12-26 — 예열이 스포트를 기본값으로 되돌리므로 2구 스위치 연출 상태를 다시 압혀 둡니다 */
+  try { applyLampMode(); } catch (e) {}
   window.__cfgLightWarm = true;
 }
 
@@ -6435,15 +6850,18 @@ function rebuildWallInPlace(name, winWall, winOpen, withDoor){
   if (!walls || !booth) return false;
   const doorName = 'front';
   const slatNames = [state.slatPos || 'back'].concat(state.slat2 ? [state.slat2] : []);
-  const isSlat = slatNames.indexOf(name) >= 0;
+  const toneOpt = toneFaceOpts();
+  const isSlat = !toneOpt && slatNames.indexOf(name) >= 0;
   const isDblDoorWall = (name === doorName) && dblFace(doorName);
   const openings = [];
   if (name === doorName) openings.push({ x0: doorX0Of(), y0: 0, w: DOOR_W, h: H });
   if (winOpen && name === winWall) openings.push(winOpen);
-  const g = buildWallGroup(name, openings, (isSlat || isDblDoorWall) ? { noInner: true } : {
+  const wOpts = (isSlat || isDblDoorWall) ? { noInner: true } : {
     innerHex: pick(ARTBOARD, state.artboard).hex,
     innerRough: pick(ARTBOARD, state.artboard).rough
-  });
+  };
+  if (toneOpt && !isDblDoorWall) wOpts.tone = toneOpt;
+  const g = buildWallGroup(name, openings, wOpts);
   if (isSlat){
     buildSlatWall(g, wallDesc(name).innerW, pick(SLAT, state.slat).hex, pick(SLAT, state.slat).grain);
     g.userData.slatWall = true;
@@ -6973,6 +7391,7 @@ function rebuild(opts){
   parts = Object.assign({}, parts);
   delete parts.doorWall; delete parts.ceiling; delete parts.ceilFrame; delete parts.cap;
   delete parts.lightGroup; delete parts.lightAnchor; delete parts.led; delete parts.projectAnchor; delete parts.projectGroup; delete parts.windowGroup;
+  delete parts.lampFx; delete parts.lightSpots;
   /* 이번 rebuild 에서 다시 채울 참조들 — 벽을 세우기 전에 비워 둡니다 */
   parts.windowGroup = null;
   parts.slatGroups = [];
@@ -6991,6 +7410,10 @@ function rebuild(opts){
   const doorX0 = doorX0Of(), doorW = DOOR_W;
   const doorOpen = { x0: doorX0, y0: 0, w: doorW, h: H };
   const wSpec = pick(WINDOWS, state.window);
+  /* 2단 투톤 마감(베타 시안) — 켜져 있으면 4면 모두 상·하단 두 장으로 쪼개고
+     기본 1면 라인타공 벽은 만들지 않습니다. */
+  const toneOpt = toneFaceOpts();
+  const toneOnNow = !!toneOpt;
   /* 시창 폭은 그 벽의 안쪽 폭에 맞춰 줄입니다 (후면은 가로, 옆벽은 세로 기준) */
   const winAvail = Math.max(0.4, (wallDesc(winWall).innerW || D) - 0.36);
   const winW = (wSpec && wSpec.w > 0) ? Math.min(wSpec.w, winAvail) : 0;
@@ -7002,15 +7425,17 @@ function rebuild(opts){
     const openings = [];
     if (name === doorName) openings.push(doorOpen);
     if (winOpen && name === winWall) openings.push(winOpen);
-    const isSlat = slatNames.indexOf(name) >= 0;
+    const isSlat = !toneOnNow && slatNames.indexOf(name) >= 0;
     /* 문 면이 2중인 등급(플러스·댁 블)은 안쪽 층을 별도 그룹(buildInnerDoor)이 그리므로
        바깥 벽은 안쪽 마감·몰딩을 생략해 겹치지 않게 합니다. */
     const isDblDoorWall = (name === doorName) && dblFace(doorName);
-    const g = buildWallGroup(name, openings, (isSlat || isDblDoorWall) ? { noInner: true, live } : {
+    const wOpts = (isSlat || isDblDoorWall) ? { noInner: true, live } : {
       innerHex: pick(ARTBOARD, state.artboard).hex,
       innerRough: pick(ARTBOARD, state.artboard).rough,
       live
-    });
+    };
+    if (toneOpt && !isDblDoorWall) wOpts.tone = toneOpt;
+    const g = buildWallGroup(name, openings, wOpts);
     booth.add(g);
     walls[name] = g;
     if (isSlat){
@@ -7182,8 +7607,11 @@ function rebuild(opts){
     parts.ceilWash.color.copy(wc);
     parts.ceilWash.intensity = (state.ledTemp === '6500' ? 0.44 : 0.42) * centralLightPlan().gain;
   }
-  registerLightVariant(lightModeKey(), buildLights(plan), parts.lightAnchor, plan.cobHoles);
+  const lv = registerLightVariant(lightModeKey(), buildLights(plan), parts.lightAnchor, plan.cobHoles);
+  parts.lightSpots = (lv && lv.spots ? lv.spots.slice() : spotWanted.slice());
   pruneBoothSpots();
+  collectLampFx();
+  applyLampMode();
   scheduleLightWarmup();
 
   // 콘센트 · 스위치
@@ -7293,18 +7721,24 @@ function buildInnerDoor(g, o){
      문 면의 안쪽 아트보드 면·판 이음·상·하단 몰딩을 이 그룹이 그립니다.
      (바깥 벽 그룹은 noInner 로 만들어 중복되지 않게 했습니다) */
   const Y0 = -0.12, fw = fd.width;
-  const shape = new THREE.Shape();
-  shape.moveTo(-fw/2, Y0); shape.lineTo(fw/2, Y0); shape.lineTo(fw/2, WALL_TOP); shape.lineTo(-fw/2, WALL_TOP); shape.closePath();
-  const hole = new THREE.Path();
-  hole.moveTo(o.x0, o.y0); hole.lineTo(o.x0, o.y0 + o.h); hole.lineTo(o.x0 + o.w, o.y0 + o.h); hole.lineTo(o.x0 + o.w, o.y0);
-  hole.closePath();
-  shape.holes.push(hole);
-  const faceMat = artboardMaterial(ab.hex, ab.rough, { side: THREE.DoubleSide });
-  const face = new THREE.Mesh(new THREE.ShapeGeometry(shape, 10), faceMat);
-  face.position.z = zFace + 0.0012;
-  face.receiveShadow = true;
-  g.add(face);
-  addArtboardSeams(g, fd.innerW, [o], { fromLeft: true, z: zFace + 0.0016 });
+  const toneOpt = toneFaceOpts(THREE.DoubleSide);
+  if (toneOpt){
+    /* 2단 투톤 — 문 면 안쪽도 상·하단 두 장으로 나눠 그립니다 */
+    addToneInnerFace(g, fd.innerW, [o], zFace, toneOpt, true);
+  } else {
+    const shape = new THREE.Shape();
+    shape.moveTo(-fw/2, Y0); shape.lineTo(fw/2, Y0); shape.lineTo(fw/2, WALL_TOP); shape.lineTo(-fw/2, WALL_TOP); shape.closePath();
+    const hole = new THREE.Path();
+    hole.moveTo(o.x0, o.y0); hole.lineTo(o.x0, o.y0 + o.h); hole.lineTo(o.x0 + o.w, o.y0 + o.h); hole.lineTo(o.x0 + o.w, o.y0);
+    hole.closePath();
+    shape.holes.push(hole);
+    const faceMat = artboardMaterial(ab.hex, ab.rough, { side: THREE.DoubleSide });
+    const face = new THREE.Mesh(new THREE.ShapeGeometry(shape, 10), faceMat);
+    face.position.z = zFace + 0.0012;
+    face.receiveShadow = true;
+    g.add(face);
+    addArtboardSeams(g, fd.innerW, [o], { fromLeft: true, z: zFace + 0.0016 });
+  }
   addSkirting(g, fd.innerW, [o], zFace);
   addCeilReveal(g, fd.innerW, zFace);
 
@@ -9786,6 +10220,124 @@ function applyViewState(){
   if (parts.keyLight) parts.keyLight.intensity = insideLike ? TUNE.key * 0.55 : TUNE.key;
   if (parts.softLight) parts.softLight.intensity = insideLike ? 6 : 26;
   if (parts.hemi) parts.hemi.intensity = insideLike ? TUNE.hemi * 0.7 : TUNE.hemi;
+  applyViewLighting();
+}
+
+/* ---- 조명 2구 스위치 연출 — 실제 양은 같지 않아도 스위치처럼 따로 켜지도록 변경 ----
+   · all    : 전체 ON — 중앙등 1구 + COB 2구(벽면 20cm 이격) 둘 다
+   · center : 중앙등만 — COB 스위치 OFF (COB 발광·빛 웅덩이·스포트 OFF, 중앙등은 그대로)
+   · cob    : COB 무드만 — 중앙등 스위치 OFF, COB 2구를 3000K 무드로 (방 전체를 어둡게 덮지 않고
+              두 구에서 떨어지는 시원·따뜻한 빛 웅덩이가 살아 있게)
+   광원 개수는 그대로 두고(스포트 풀) 세기·색만 바꿔 셰이더 재링크가 없습니다. */
+const LAMP_MOOD_COLOR = 0xFFC98A;
+function applyLampMode(){
+  if (!scene) return;
+  const lm = lampModeNow();
+  const fx = parts.lampFx || (collectLampFx(), parts.lampFx);
+  const cobOn = lm !== 'center';        // 보조등 스위치 — COB 2구(또는 레일등)
+  const cenOn = lm !== 'cob';           // 중앙등 스위치
+  const mood = lm === 'cob';
+  const dress = (side, on, warm) => {
+    if (!side) return;
+    side.mats.forEach(m => {
+      const base = m.userData._emBase != null ? m.userData._emBase : m.emissiveIntensity;
+      const col = m.userData._emCol != null ? m.userData._emCol : m.emissive.getHex();
+      m.emissiveIntensity = on ? (warm ? base * 0.88 : base) : 0;
+      m.emissive.setHex(on && warm ? LAMP_MOOD_COLOR : col);
+    });
+    side.glows.forEach(o => {
+      o.visible = on;
+      if (!o.material || !o.material.color) return;
+      const col0 = o.userData._glowCol != null ? o.userData._glowCol : (o.userData._glowCol = o.material.color.getHex());
+      o.material.color.setHex(on && warm ? LAMP_MOOD_COLOR : col0);
+    });
+  };
+  dress(fx && fx.group, cobOn, mood);
+  dress(fx && fx.led, cenOn, false);
+
+  /* 스포트라이트 — 2구 스위치와 같은 상태 (중앙등은 스포트 없이 확산광이 밝힘) */
+  const base = parts.lightSpots || [];
+  if (lm === 'center'){
+    spotWanted = [];
+  } else if (mood){
+    const k = state.light === 'cob4000' ? 0.86 : 0.58;
+    spotWanted = base.map(s => Object.assign({}, s, { color: LAMP_MOOD_COLOR, intensity: s.intensity * k }));
+  } else {
+    spotWanted = base.slice();
+  }
+  applySpotPool();
+  applyViewLighting();
+  shadowDirty = true;
+  invalidate(2);
+  /* QA 훅 — 조명 스위치·스포트·발광 상태를 읽기 전용으로 (window.__cfgSpots 와 같은 용도) */
+  window.__cfgLampState = () => ({
+    mode: lampModeNow(), view: state.view,
+    spots: (spotPool || []).map(sp => Math.round(sp.intensity * 100) / 100),
+    lights: glowLights(parts.lightGroup), led: glowLights(parts.led),
+    fill: parts.fillLight ? Math.round(parts.fillLight.intensity * 100) / 100 : null,
+    hemi: parts.hemi ? Math.round(parts.hemi.intensity * 100) / 100 : null
+  });
+  function glowLights(root){
+    const out = { mats: [], glows: [] };
+    if (root && root.traverse) root.traverse(o => {
+      if (!o.isMesh || !o.material) return;
+      const m = o.material;
+      if (m.blending === THREE.AdditiveBlending && m.transparent){ if (!out.glows.includes(o)) out.glows.push(o); return; }
+      if (m.emissive && m.userData._emBase != null && !out.mats.includes(m)) out.mats.push(m);
+    });
+    return {
+      emOn: out.mats.filter(m => m.emissiveIntensity > 0).length + '/' + out.mats.length,
+      glOn: out.glows.filter(o => o.visible).length + '/' + out.glows.length
+    };
+  }
+}
+
+/* 조명 기구의 발광 재질·가산 발광판을 한 번만 모아 둔다 (2구 스위치 토글이 재질을 찾지 않게) */
+function collectLampFx(){
+  const grab = (root) => {
+    const mats = [], glows = [], seen = new Set();
+    if (root && root.traverse) root.traverse(o => {
+      if (!o.isMesh || !o.material) return;
+      const m = o.material;
+      if (m.blending === THREE.AdditiveBlending && m.transparent){ glows.push(o); return; }
+      if (m.emissive && m.emissiveIntensity > 0 && !seen.has(m)){
+        seen.add(m);
+        if (m.userData._emBase == null){ m.userData._emBase = m.emissiveIntensity; m.userData._emCol = m.emissive.getHex(); }
+        mats.push(m);
+      }
+    });
+    return { mats, glows };
+  };
+  parts.lampFx = { group: grab(parts.lightGroup), led: grab(parts.led) };
+  return parts.lampFx;
+}
+
+/* 시점·조명 스위치에 따라 장면 광량을 한 곳에서 계산 (applyViewState · applyLampMode 공용) */
+function applyViewLighting(){
+  if (!parts) return;
+  const interior = state.view === 'interior', cut = state.view === 'cut';
+  const insideLike = interior || cut;
+  const lm = lampModeNow();
+  const cenOn = !insideLike || lm !== 'cob';
+  const mood = insideLike && lm === 'cob';
+  if (parts.fillLight){
+    /* 고와트 사각등(실내 4.0㎡ 이상)은 같은 세기로 두면 큰 방이 어둡게 보여 gain 만큼 올립니다 */
+    const cGain = insideLike ? centralLightPlan().gain : 1;
+    /* 중앙등이 꺼진 COB 무드에서는 확산광을 0.22 배로 — COB 두 구의 빛 웅덩이가 살아 있게 */
+    const fillK = mood ? 0.22 : 1;
+    parts.fillLight.intensity = (insideLike ? TUNE.interiorFill : TUNE.interiorFill * 0.16) * cGain * fillK;
+    parts.fillLight.position.set(0, insideLike ? 1.62 : 1.05, 0);
+    if (mood) parts.fillLight.color.setHex(LAMP_MOOD_COLOR);
+    else parts.fillLight.color.set(ledTempPick().light);
+  }
+  if (parts.keyLight) parts.keyLight.intensity = insideLike ? TUNE.key * 0.55 * (mood ? 0.55 : 1) : TUNE.key;
+  if (parts.softLight) parts.softLight.intensity = insideLike ? 6 * (mood ? 0.60 : 1) : 26;
+  if (parts.hemi) parts.hemi.intensity = insideLike ? TUNE.hemi * 0.7 * (mood ? 0.62 : 1) : TUNE.hemi;
+  if (parts.ceilWash){
+    const wc = new THREE.Color(ledTempPick().wash || ledTempPick().light).lerp(new THREE.Color(0xFFFFFF), 0.90);
+    parts.ceilWash.color.copy(mood ? new THREE.Color(LAMP_MOOD_COLOR) : wc);
+    parts.ceilWash.intensity = (state.ledTemp === '6500' ? 0.44 : 0.42) * centralLightPlan().gain * (cenOn ? 1 : 0.30);
+  }
 }
 
 
