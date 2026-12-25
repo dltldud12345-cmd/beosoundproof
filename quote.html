@@ -1386,7 +1386,7 @@ html.is-quick .qmore-body .submit{margin-top:2px}
       <div class="step-h"><span class="n">4</span><h2 id="sh-opt">추가 옵션</h2><span class="opt">선택 · 여러 개 가능</span></div>
 
       <div class="subopt" style="margin-top:2px;padding-top:0;border-top:0">
-        <span class="lb">창문 <em>시창 기본 추천 · 복수 선택</em></span>
+        <span class="lb">창문 <em>시창 기본 추천 · 하나 선택</em></span>
         <div class="wincards" id="win-chips">
           <label class="wcard">
             <input type="checkbox" name="win" value="벽면 시창 (600×800)">
@@ -1434,7 +1434,7 @@ html.is-quick .qmore-body .submit{margin-top:2px}
             </span>
           </label>
         </div>
-        <p class="hint"><b>시창</b>은 창틀이 벽 두께 안에 들어가는 고정창입니다. 기본은 <b>600×800</b>이고, 벽이 넓으면 <b>800×800 · 1,200×800</b>으로 키울 수 있습니다. <b>이중창</b>은 창틀을 두 겹으로 맞춰 소리를 한 번 더 줄인 구성이고, <b>여닫이창</b>은 직접 열어 공기를 바꿀 때 씁니다. 필요한 창을 여러 개 고르셔도 됩니다.</p>
+        <p class="hint" id="win-rule" aria-live="polite"><b>시창</b>은 창틀이 벽 두께 안에 들어가는 고정창입니다. 기본은 <b>600×800</b>이고, 벽이 넓으면 <b>800×800 · 1,200×800</b>으로 키울 수 있습니다. <b>이중창</b>은 창틀을 두 겹으로 맞춰 소리를 한 번 더 줄인 구성이고, <b>여닫이창</b>은 직접 열어 공기를 바꿀 때 씁니다. <b>창은 한 면에 하나만 고릅니다</b> — 다른 창을 누르면 앞서 고른 창은 풀립니다. 여러 면에 창을 둘 계획이면 상담 때 면별로 함께 정합니다.</p>
       </div>
 
       <div class="subopt">
@@ -2166,11 +2166,14 @@ html.is-quick .qmore-body .submit{margin-top:2px}
     var rawWsm = param("wsm").toLowerCase();
     if (!rawWs && !rawWsm && isClinic) rawWs = "800x800";
     var wkeys = (rawWs ? [rawWs] : []).concat(rawWsm ? rawWsm.split(",") : []);
+    /* 벽 창은 한 면에 하나만 (#4063-2) — 주소에 창이 여러 개 실려 오면 첫 번째 창만 선택한다 */
+    var winApplied = false;
     wkeys.forEach(function(k){
+      if (winApplied) return;
       var label = WINP[String(k || "").trim()];
       if (!label) return;
       var cb = document.querySelector('#q-form input[name="win"][value="' + label + '"]');
-      if (cb){ cb.checked = true; cb.dispatchEvent(new Event("change", { bubbles: true })); }
+      if (cb){ winApplied = true; cb.checked = true; cb.dispatchEvent(new Event("change", { bubbles: true })); }
     });
 
   })();
@@ -3025,6 +3028,8 @@ html.is-quick .qmore-body .submit{margin-top:2px}
     }
     return out;
   }
+  /* 금액 내역·요약·익스프레스 상단 카드가 모두 이 목록 하나를 쓴다 — 금액에 포함된 유료 옵션이 요약에서 빠지지 않게 (#4063-2) */
+  window.BEOQ_PAID_OPTS = function(){ var dm = dims(); return options(dm.w, dm.d); };
 
   /* 에어컨 상담·라인 벽체 매설 — 기본 정가에 더하지 않고 '현장 조건별 별도 협의' 행으로 따로 표시 */
   function consultOpts() {
@@ -3358,6 +3363,12 @@ html.is-quick .qmore-body .submit{margin-top:2px}
           if (el !== e.target && el.value.indexOf("프로젝트창") >= 0) el.checked = false;
         });
       }
+      /* 벽 창도 천장 프로젝트창과 같이 한 면에 하나만 — 다른 벽 창을 체크하면 앞서 고른 창은 자동 해제 (#4063-2) */
+      if (e.target && e.target.name === "win" && e.target.checked) {
+        Array.prototype.forEach.call(document.querySelectorAll('input[name="win"]'), function (el) {
+          if (el !== e.target) el.checked = false;
+        });
+      }
       render();
     });
     form.addEventListener("input", function (e) {
@@ -3463,7 +3474,12 @@ html.is-quick .qmore-body .submit{margin-top:2px}
     }
     rows.push(bsumRow("등급·규격", gs || "선택 전", gsGo, gsMiss));
 
-    /* 2) 스타일·조명 */
+    /* 금액 내역(options)과 같은 목록 — 유료 옵션은 금액과 함께 빠짐없이 적는다 (#4063-2) */
+    var paidNow = options(dims().w, dims().d);
+    var lightAdd = 0;
+    paidNow.forEach(function(o){ if (o.label.indexOf("레일등 ㄷ자") === 0) lightAdd = o.amount; });
+
+    /* 2) 스타일·조명 — 유료 조명(레일등 ㄷ자)은 금액도 함께 */
     var combo = checked("combo"), board = checked("board"), slat = checked("slat");
     var light = checked("light"), cen = checked("cen");
     var st = "";
@@ -3471,19 +3487,18 @@ html.is-quick .qmore-body .submit{margin-top:2px}
     else if (board || slat) st = "직접 고르기" + (board ? " · 아트보드 " + board : "") + (slat ? " · 라인타공 " + slat : "");
     var stBits = [];
     if (st) stBits.push(st);
-    if (light) stBits.push(shortLight(light));
+    if (light) stBits.push(shortLight(light) + (lightAdd ? " +" + won(lightAdd) : ""));
     if (cen) stBits.push("중앙등 " + String(cen).replace(/\s*\(.*?\)\s*$/, "").replace("상담 후 결정", "상담 후 결정"));
     var stTxt = stBits.join(" · ");
     rows.push(bsumRow("스타일·조명", stTxt || "선택 전", "#combo-chips", !stTxt));
 
-    /* 3) 창·옵션 */
+    /* 3) 창·옵션 — 유료 옵션은 options()의 이름·금액 그대로, 별도 협의 항목은 따로 */
     var ob = [];
-    checkedList("win").forEach(function(v){ ob.push((WIN_PRICE[v] && WIN_PRICE[v].label) || v); });
-    checkedList("opt").forEach(function(v){ if (v.indexOf("천장 프로젝트창 600×600") >= 0) ob.push("천장 프로젝트창 600×600"); else if (v.indexOf("천장 프로젝트창") >= 0) ob.push("천장 프로젝트창 1,200×600"); else if (v.indexOf("에어컨 라인 벽체 매설") >= 0) ob.push("에어컨 라인 벽체 매설 (별도 협의)"); else ob.push(v); });
-    checkedList("slat2").forEach(function(){ ob.push("라인타공 추가 1면"); });
-    checkedList("fire").forEach(function(){ ob.push("방염 아트보드"); });
-    checkedList("vib").forEach(function(){ ob.push("바닥 방진·고출력"); });
-    var acv = checked("ac"); if (acv) ob.push("에어컨 상담 (별도 협의)");
+    paidNow.forEach(function(o){
+      if (o.label.indexOf("레일등 ㄷ자") === 0) return;   /* 조명 줄에 금액과 함께 표시 */
+      ob.push(o.label + " +" + won(o.amount));
+    });
+    consultOpts().forEach(function(c){ ob.push(c + " (별도 협의)"); });
     rows.push(bsumRow("창·옵션", ob.length ? ob.join(" · ") : "기본 포함 7가지 그대로", "#sec-opt", false));
 
     /* 4) 설치 지역 */
@@ -3847,9 +3862,10 @@ html.is-quick .qmore-body .submit{margin-top:2px}
   };
   var ws = q.get("ws");
   var wsm = q.get("wsm") || "";
-  /* 시창은 여러 개를 고를 수 있다 — 첫 창은 ws(3D 링크와 호환), 나머지는 wsm=a,b 로 이어서 싣는다 */
+  /* 시창은 한 면에 하나만 (#4063-2) — 첫 창은 ws(3D 링크와 호환), 예전 링크가 wsm=a,b 로 여러 창을 보내도 첫 창만 선택한다 */
   var wkeys = (ws ? [ws] : []).concat(wsm ? wsm.split(",") : []);
-  wkeys.forEach(function(k){ if (WIN[k]) setChk("win", WIN[k]); });
+  var simWinApplied = false;
+  wkeys.forEach(function(k){ if (!simWinApplied && WIN[k]) simWinApplied = setChk("win", WIN[k]); });
   var pj = q.get("pj");
   if (pj === "in600") setChk("opt", "천장 프로젝트창 600×600 (시스템에어컨 연동)");
   else if (pj === "in") setChk("opt", "천장 프로젝트창 1,200×600 (시스템에어컨 연동)");
@@ -4713,17 +4729,34 @@ html.is-quick .qmore-body .submit{margin-top:2px}
       var slat = val("slat"); if (slat) bits.push("라인타공 " + String(slat).replace(/^\d{3}\s*/, ""));
       var light = val("light");
       if (light && light !== "상담 후 결정") bits.push(String(light).replace(/\s*\(주백색 4000K\)\s*$/, "").replace(/\s*\(문 쪽 제외 3면\)\s*$/, " ㄷ자"));
-      vals("win").forEach(function (w) { bits.push(WIN_SHORT[w] || w); });
-      vals("opt").forEach(function (o) {
-        if (o.indexOf("프로젝트창 600×600") >= 0) bits.push("프로젝트창 600×600");
-        else if (o.indexOf("프로젝트창") >= 0) bits.push("프로젝트창 1,200×600");
-        else bits.push(o);
+      /* 금액에 포함된 유료 옵션 — 하단 요약과 같이 options() 목록을 그대로 쓰고 금액도 함께 (#4063-2) */
+      var paidBits = (typeof window.BEOQ_PAID_OPTS === "function") ? window.BEOQ_PAID_OPTS() : [];
+      paidBits.forEach(function (o) {
+        if (o.label.indexOf("레일등 ㄷ자") === 0) return;   /* 조명 자리에 이미 표시 */
+        bits.push(o.label + " +" + Math.round(o.amount).toLocaleString("ko-KR") + "원");
       });
-      if (vals("slat2").length) bits.push("라인타공 +1면");
-      if (vals("fire").length) bits.push("방염 아트보드");
-      if (vals("vib").length) bits.push("바닥 방진·고출력");
+      if (!paidBits.length) {
+        vals("win").forEach(function (w) { bits.push(WIN_SHORT[w] || w); });
+        vals("opt").forEach(function (o) {
+          if (o.indexOf("에어컨") >= 0) return;   /* 에어컨 항목은 아래 별도 협의 줄에서 한 번만 */
+          if (o.indexOf("프로젝트창 600×600") >= 0) bits.push("프로젝트창 600×600");
+          else if (o.indexOf("프로젝트창") >= 0) bits.push("프로젝트창 1,200×600");
+          else bits.push(o);
+        });
+        if (vals("slat2").length) bits.push("라인타공 +1면");
+        if (vals("fire").length) bits.push("방염 아트보드");
+        if (vals("vib").length) bits.push("바닥 방진·고출력");
+      }
+      vals("opt").forEach(function (o) { if (o.indexOf("에어컨") >= 0) bits.push(o + " (별도 협의)"); });
+      var acv2 = val("ac"); if (acv2) bits.push("에어컨 상담 (별도 협의)");
       var reg = val("region");
-      if (reg) bits.push("운송 " + reg);
+      if (reg) {
+        var shipAdd = 0;
+        try {
+          (window.BEO_REGIONS && window.BEO_REGIONS.SHIP || []).forEach(function (s) { if (s.l === reg) shipAdd = s.add || 0; });
+        } catch (e) {}
+        bits.push("운송 " + reg + (shipAdd ? " +" + Math.round(shipAdd).toLocaleString("ko-KR") + "원" : ""));
+      }
       optEl.textContent = bits.join(" · ");
     }
     if (totEl) {
