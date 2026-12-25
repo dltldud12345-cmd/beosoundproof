@@ -6,8 +6,9 @@
                           → relocation-beta.html 접수 폼(층수·엘리베이터·메모) 자동 채움
 
    의존성 없음. 해당 요소(#bgc / #bpw)가 없으면 그 모듈만 조용히 건너뜁니다.
-   폼 자동 채움은 '진단을 마친 순간'에만 일어나고, 사용자가 직접 고친 값은
-   diagnosis 를 다시 돌리기 전까지 건드리지 않습니다.
+   폼 자동 채움은 '진단을 마친 순간'에 일어나고, 그 뒤 접수 폼에서 층수·엘리베이터를
+   직접 고치면 그 값을 다시 읽어 결과 카드와 메모 [사전 진단] 블록을 함께 갱신합니다.
+   (2026-12-25 #4088 · 2026-12-26 #4097-1)
    ========================================================================== */
 (function () {
   'use strict';
@@ -157,7 +158,36 @@
     function both(site) {
       return pick(site, 'elev') !== null && pick(site, 'floor') !== null;
     }
-    function floorTx(f) { return f === null || f === undefined ? '' : (f === '3' ? '3층 이상' : f + '층'); }
+    /* 진단 버튼 값('1'·'2'·'3')은 기존 표기를 유지하고, 폼에 직접 적은 층수는 그 표기를 그대로 쓴다 (#4097-1) */
+    function floorTx(f) {
+      if (f === null || f === undefined) return '';
+      if (f === '1') return '1층';
+      if (f === '2') return '2층';
+      if (f === '3') return '3층 이상';
+      return String(f).trim();
+    }
+
+    /* 폼에 직접 적은 층수 표기를 판정 종류로 읽는다 (#4097-1).
+       엘리베이터가 없을 때 1층은 지상, 2층·지하·반지하는 계단, 3층 이상은 사다리차가 필요하다. */
+    function floorKind(f) {
+      var raw = String(f === null || f === undefined ? '' : f).trim();
+      if (!raw) return null;
+      if (raw === '1') return 'ground';
+      if (raw === '2') return 'stairs';
+      if (raw === '3') return 'ladder';
+      var s = raw.replace(/\s+/g, '').replace(/이상$/, '');
+      if (s === '지하' || s === '반지하') return 'stairs';
+      if (/^(?:지하|반지하|b)\d+(?:층|f)?$/i.test(s) || /^-\d+(?:층|f)?$/i.test(s)) return 'stairs';
+      var m = s.match(/^(?:지상)?(\d+)(?:층|f)?$/i);
+      if (m) {
+        var n = parseInt(m[1], 10);
+        if (!n) return 'check';
+        if (n === 1) return 'ground';
+        if (n === 2) return 'stairs';
+        return 'ladder';
+      }
+      return 'check';
+    }
 
     var nudges = {
       from: document.getElementById('bpwNudge0'),
@@ -188,10 +218,13 @@
       var elev = pick(site, 'elev');
       var floor = pick(site, 'floor');
       if (elev === null || floor === null) return null;
+      var tx = floorTx(floor);
       if (elev === '있음') return { kind: 'elev', txt: '엘리베이터로 운반', tag: '엘리베이터' };
-      if (floor === '1') return { kind: 'ground', txt: '1층 · 지상 운반', tag: '지상(1층)' };
-      if (floor === '2') return { kind: 'stairs', txt: '2층 · 계단 운반 (폭 확인)', tag: '계단' };
-      return { kind: 'ladder', txt: floorTx(floor) + ' · 사다리차 필요', tag: '사다리차' };
+      var kind = floorKind(floor);
+      if (kind === 'ground') return { kind: 'ground', txt: tx + ' · 지상 운반', tag: '지상(1층)' };
+      if (kind === 'stairs') return { kind: 'stairs', txt: tx + ' · 계단 운반 (폭 확인)', tag: '계단' };
+      if (kind === 'ladder') return { kind: 'ladder', txt: tx + ' · 사다리차 필요', tag: '사다리차' };
+      return { kind: 'check', txt: tx + ' · 확인 필요', tag: '확인 필요' };
     }
 
     function show(i) {
@@ -240,7 +273,7 @@
       }
     }
 
-    function render() {
+    function render(fromForm) {
       var sale = isSaleScope();
       var f = plan('from');
       var t = sale ? null : plan('to');
@@ -258,17 +291,24 @@
       var stairs = [];
       if (f.kind === 'stairs') stairs.push('해체지');
       if (!sale && t.kind === 'stairs') stairs.push('설치지');
+      var checks = [];
+      if (f.kind === 'check') checks.push('해체지');
+      if (!sale && t.kind === 'check') checks.push('설치지');
 
       if (sale) {
         if (ladders.length) {
           flagEl.textContent = '사다리차 필요';
           flagEl.classList.remove('is-calm');
-          verdictEl.textContent = '해체지에 사다리차가 한 번 들어갑니다.';
+          verdictEl.textContent = '해체지에 사다리차가 한 번 들어갑니다.' + (checks.length ? ' 층수 표기도 함께 확인해 주세요.' : '');
+        } else if (checks.length) {
+          flagEl.textContent = '확인 필요';
+          flagEl.classList.add('is-calm');
+          verdictEl.textContent = '해체지 층수 표기를 확인해 주세요. 엘리베이터가 없으면 3층 이상부터 사다리차가 필요합니다.';
         } else {
           flagEl.textContent = '사다리차 불필요';
           flagEl.classList.add('is-calm');
           if (f.kind === 'elev') verdictEl.textContent = '해체지는 엘리베이터로 운반합니다. 사다리차는 들지 않습니다(참고).';
-          else if (f.kind === 'stairs') verdictEl.textContent = '해체지는 2층 · 계단으로 운반합니다. 계단 폭만 확인하면 됩니다.';
+          else if (f.kind === 'stairs') verdictEl.textContent = '해체지는 ' + floorTx(pick('from', 'floor')) + ' · 계단으로 운반합니다. 계단 폭만 확인하면 됩니다.';
           else verdictEl.textContent = '해체지가 1층입니다. 사다리차 없이 진행합니다(참고).';
         }
       } else if (ladders.length === 2) {
@@ -279,6 +319,10 @@
         flagEl.textContent = '사다리차 필요';
         flagEl.classList.remove('is-calm');
         verdictEl.textContent = ladders[0] + '에 사다리차가 한 번 들어갑니다.';
+      } else if (checks.length) {
+        flagEl.textContent = '확인 필요';
+        flagEl.classList.add('is-calm');
+        verdictEl.textContent = checks.join('·') + ' 층수 표기를 확인해 주세요. 엘리베이터가 없으면 3층 이상부터 사다리차가 필요합니다.';
       } else {
         flagEl.textContent = '사다리차 불필요';
         flagEl.classList.add('is-calm');
@@ -303,6 +347,9 @@
       if (stairs.length) {
         notes.push('계단 폭과 부스 크기에 따라 양중비가 더해질 수 있습니다. 폭은 사진으로 확인합니다.');
       }
+      if (checks.length) {
+        notes.push('층수 표기를 확인해 주시면 사다리차 필요 여부를 바로 알려 드립니다.');
+      }
       if (f.kind === 'elev' || (!sale && t.kind === 'elev')) {
         notes.push('엘리베이터 문 폭과 부스 외경을 함께 봅니다. 문이 좁으면 계단 여부를 다시 확인합니다.');
       }
@@ -326,11 +373,34 @@
           : '진단은 참고용입니다. 실제 운반 방식은 사진을 보고 견적서에 적어 안내드립니다.';
       }
 
-      fillForm(f, t);
+      fillForm(f, t, fromForm);
     }
 
     /* --------------------------------------------------------- 폼 자동 채움 */
     var MEMO_TAG = '[사전 진단]';
+
+    /* 이전에 넣어 둔 [사전 진단] 블록만 걷어내고, 고객이 직접 적은 다른 메모는 남긴다 (#4097-1) */
+    function stripMemoBlock(val, prev) {
+      var rest = val || '';
+      if (prev && rest.indexOf(prev) !== -1) return rest.replace(prev, '');
+      var lines = rest.split('\n');
+      var out = [];
+      var inBlock = false;
+      for (var i = 0; i < lines.length; i++) {
+        var ln = lines[i];
+        if (!inBlock && ln.indexOf(MEMO_TAG) === 0) { inBlock = true; continue; }
+        if (inBlock) {
+          if (ln.indexOf('· 설치지:') === 0 || ln.indexOf('※') === 0) continue;
+          inBlock = false;
+        }
+        out.push(ln);
+      }
+      return out.join('\n');
+    }
+
+    function tidyMemo(val) {
+      return String(val || '').replace(/^\n+/, '').replace(/\n{2,}/g, '\n\n').replace(/\s+$/, '');
+    }
 
     function memoBlock(f, t) {
       var sale = isSaleScope();
@@ -370,7 +440,7 @@
 
     /* 폼에 이미 적혀 있는 이용자 입력은 자가진단이 조용히 덮어쓰지 않는다 (2026-12-24 #3787).
        자가진단이 채운 값(data-bpw)만 새 진단 결과로 갱신하고, 직접 적은 값은 그대로 두고 메모에 덧붙인다. */
-    function fillForm(f, t) {
+    function fillForm(f, t, fromForm) {
       var sale = isSaleScope();
       var memo = document.getElementById('memo');
       var kept = [];
@@ -410,9 +480,7 @@
       if (memo) {
         var prev = root.getAttribute('data-bpw-memo') || '';
         var rest = memo.value || '';
-        if (prev && rest.indexOf(prev) !== -1) {
-          rest = rest.replace(prev, '').replace(/^\n+/, '').replace(/\n{2,}/g, '\n\n').replace(/\s+$/, '');
-        }
+        if (prev) rest = tidyMemo(stripMemoBlock(rest, prev));
         var block = memoBlock(f, t);
         if (kept.length) block += '\n※ 접수 폼에 이미 적어 두신 값(' + kept.join(', ') + ')은 그대로 두었습니다.';
         memo.value = block + (rest ? '\n\n' + rest : '');
@@ -426,11 +494,67 @@
         if (filledTx) {
           if (kept.length) {
             filledTx.textContent = '접수 폼에 이미 적어 두신 값(' + kept.join(', ') + ')은 그대로 두었습니다. 진단 결과는 접수 폼 메모에 덧붙였습니다.';
+          } else if (fromForm) {
+            filledTx.textContent = '접수 폼에서 직접 고친 층수·엘리베이터에 맞춰 진단 결과와 메모를 다시 계산했습니다.';
           } else {
             filledTx.textContent = '접수 폼의 ' + (sale ? '해체지 ' : '') + '층수·엘리베이터·메모에 방금 진단한 내용을 채워 두었습니다. 직접 고치셔도 됩니다.';
           }
         }
       }
+    }
+
+    /* --------------------------------------------------- 폼 직접 수정 동기화 */
+    /* 자가진단 결과가 보이는 상태에서 접수 폼의 층수·엘리베이터를 직접 고치면,
+       그 값을 진단 상태로 다시 읽어 결과 카드와 메모 [사전 진단] 블록을 같은 값으로 다시 계산한다 (#4097-1). */
+    function syncFromForm() {
+      if (stepIndex !== 2) return;
+      var sale = isSaleScope();
+      var fFloor = document.getElementById('from-floor');
+      var fElev = document.querySelector('input[name="from_elevator"]:checked');
+      state.fromFloor = fFloor ? (String(fFloor.value || '').trim() || null) : null;
+      state.fromElev = fElev ? fElev.value : null;
+      if (!sale) {
+        var tFloor = document.getElementById('to-floor');
+        var tElev = document.querySelector('input[name="to_elevator"]:checked');
+        state.toFloor = tFloor ? (String(tFloor.value || '').trim() || null) : null;
+        state.toElev = tElev ? tElev.value : null;
+      }
+      syncPressed();
+      if (plan('from') && (sale || plan('to'))) {
+        render(true);
+        return;
+      }
+      /* 폼에서 층수를 비운 경우 — 옛 결과를 그대로 두지 않고 확인 안내로 바꾼다 */
+      if (flagEl) { flagEl.textContent = '확인 필요'; flagEl.classList.add('is-calm'); }
+      if (verdictEl) verdictEl.textContent = '접수 폼의 층수와 엘리베이터를 다시 골라 주세요.';
+      if (fromTx) fromTx.textContent = floorTx(state.fromFloor) || '-';
+      if (toTx && !sale) toTx.textContent = floorTx(state.toFloor) || '-';
+      if (notesEl) notesEl.innerHTML = '';
+      var memoEl = document.getElementById('memo');
+      if (memoEl) {
+        var oldBlock = root.getAttribute('data-bpw-memo') || '';
+        if (oldBlock) {
+          memoEl.value = tidyMemo(stripMemoBlock(memoEl.value || '', oldBlock));
+          root.removeAttribute('data-bpw-memo');
+          memoEl.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+      }
+    }
+
+    function syncPressed() {
+      ['from', 'to'].forEach(function (site) {
+        var f = pick(site, 'floor');
+        var tx = floorTx(f);
+        var code = (f === '1' || f === '2' || f === '3') ? f
+          : tx === '1층' ? '1' : tx === '2층' ? '2' : tx === '3층 이상' ? '3' : '';
+        Array.prototype.forEach.call(root.querySelectorAll('.bpw-opt[data-site="' + site + '"][data-field="floor"]'), function (b) {
+          b.setAttribute('aria-pressed', code && b.getAttribute('data-val') === code ? 'true' : 'false');
+        });
+        var ev = pick(site, 'elev');
+        Array.prototype.forEach.call(root.querySelectorAll('.bpw-opt[data-site="' + site + '"][data-field="elev"]'), function (b) {
+          b.setAttribute('aria-pressed', ev !== null && b.getAttribute('data-val') === ev ? 'true' : 'false');
+        });
+      });
     }
 
     if (goBtn) {
@@ -511,16 +635,12 @@
       var memo = document.getElementById('memo');
       if (memo) {
         var prev = root.getAttribute('data-bpw-memo') || '';
-        var rest = memo.value || '';
-        if (prev && rest.indexOf(prev) !== -1) {
-          rest = rest.replace(prev, '').replace(/^\n+/, '').replace(/\n{2,}/g, '\n\n').replace(/\s+$/, '');
-        }
-        if (prev) memo.value = rest;
-        memo.removeAttribute('data-bpw');
         if (prev) {
+          memo.value = tidyMemo(stripMemoBlock(memo.value || '', prev));
           memo.dispatchEvent(new Event('input', { bubbles: true }));
           memo.dispatchEvent(new Event('change', { bubbles: true }));
         }
+        memo.removeAttribute('data-bpw');
       }
       root.removeAttribute('data-bpw-memo');
     }
@@ -539,12 +659,18 @@
     if (resetBtn) resetBtn.addEventListener('click', reset);
     if (backBtn) backBtn.addEventListener('click', function () { clearTimeout(timer); show(0); });
 
-    /* 사용자가 직접 적은 층수·엘리베이터는 '진단이 채운 값' 표시를 떼어 보호한다 */
+    /* 사용자가 직접 적은 층수·엘리베이터는 '진단이 채운 값' 표시를 떼어 보호하고,
+       자가진단 결과가 보이는 상태라면 그 값으로 결과 카드·메모를 다시 계산한다 (#4088 · #4097-1) */
     ['from-floor', 'to-floor'].forEach(function (id) {
       var el = document.getElementById(id);
       if (!el) return;
       el.addEventListener('input', function (e) {
-        if (e && e.isTrusted) el.removeAttribute('data-bpw');
+        if (!e || !e.isTrusted) return;
+        el.removeAttribute('data-bpw');
+        syncFromForm();
+      });
+      el.addEventListener('change', function (e) {
+        if (e && e.isTrusted) syncFromForm();
       });
     });
     ['from_elevator', 'to_elevator'].forEach(function (name) {
@@ -553,6 +679,7 @@
         el.addEventListener('change', function (e) {
           if (!e || !e.isTrusted) return;
           inputs.forEach(function (o) { o.removeAttribute('data-bpw'); });
+          syncFromForm();
         });
       });
     });
