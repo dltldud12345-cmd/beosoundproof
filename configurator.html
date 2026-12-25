@@ -75,7 +75,7 @@
 }
 </script>
 <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon-96.png?v=3">
-<link rel="stylesheet" href="assets/configurator.css?v=20261225a">
+<link rel="stylesheet" href="assets/configurator.css?v=20261225b">
 <link rel="stylesheet" href="assets/atelier-config.css?v=20261210m">
 <!-- LCP 이미지(로딩 포스터) 선로드 — 아래 <picture> 와 같은 srcset·sizes·media 로 한 장만 받습니다 -->
 <link rel="preload" as="image" type="image/webp" href="assets/load-poster-900.webp" imagesrcset="assets/load-poster-450.webp 450w, assets/load-poster-900.webp 900w" imagesizes="100vw" media="(max-width:899px)" fetchpriority="high">
@@ -86,7 +86,7 @@
 <link rel="modulepreload" href="assets/three.module.min.js">
 <!-- 2026-12-22 10점 마감 — 본 모듈과 그 의존 모듈도 문서 머리에서 미리 받기 시작해
      three.js 를 기다리는 동안 configurator.js(642KB)의 다운로드·파싱을 겹칩니다. -->
-<link rel="modulepreload" href="assets/configurator.js?v=20261225a">
+<link rel="modulepreload" href="assets/configurator.js?v=20261225b">
 <link rel="modulepreload" href="assets/beo-studio-pbr.js?v=20261218a">
 <link rel="modulepreload" href="assets/beo-character-v3.js?v=20261221d">
 </head>
@@ -300,8 +300,16 @@
 <div class="modal" id="specModal" role="dialog" aria-modal="true" aria-labelledby="specTitle" aria-describedby="specSub">
   <div class="modal-card" tabindex="-1">
     <h3 id="specTitle">선택하신 사양입니다</h3>
-    <p class="msub" id="specSub">지금 화면의 사양 그대로 상담이 접수됩니다. 연락처와 설치 예정 주소만 넣어 주세요.</p>
-    <div class="msum" id="msum"></div>
+    <p class="msub" id="specSub">지금 화면의 사양 그대로 상담이 접수됩니다. 성함·연락처만 넣고 동의에 체크해 주세요. 주소·결제 증빙은 선택입니다.</p>
+    <!-- 사양 요약 — 폰(560px 이하)에서는 한 줄 요약으로 접어 두고 눌러서 펼칩니다.
+         동의·제출 버튼이 첫 화면 안에 들어오게 (2026-12-25 PR-3). PC는 펼친 상태 그대로 -->
+    <details class="msum-fold" id="msumFold" open>
+      <summary class="msum-brief">
+        <span class="msb-top"><span class="msb-k">선택 사양</span><span class="msb-tg" aria-hidden="true">자세히</span></span>
+        <span class="msb-main"><b id="msumBrief"></b><em id="msumBriefAmt"></em></span>
+      </summary>
+      <div class="msum" id="msum"></div>
+    </details>
     <details class="ms-more" id="specMore">
       <summary>사양 텍스트로 보기 · 복사</summary>
       <textarea id="specText" readonly aria-label="선택한 사양 텍스트"></textarea>
@@ -313,19 +321,29 @@
         <label>성함<input id="leadName" type="text" autocomplete="name" placeholder="홍길동"></label>
         <label>연락처<input id="leadPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="010-0000-0000"></label>
       </div>
-      <label>설치 예정 주소<input id="leadAddr" type="text" autocomplete="street-address" placeholder="예) 서울 마포구 ○○로 12, 3층"></label>
-      <div class="lead-grid">
-        <label class="lead-half">결제 증빙
-          <select id="leadPay">
-            <option value="">선택</option>
-            <option value="세금계산서">세금계산서</option>
-            <option value="현금영수증">현금영수증</option>
-            <option value="카드결제">카드결제</option>
-            <option value="미정/없음">미정/없음</option>
-          </select>
-        </label>
-      </div>
-      <label>추가로 알려주실 내용<textarea id="leadMemo" rows="2" placeholder="층수 · 엘리베이터 · 희망 시기 등"></textarea></label>
+      <!-- 주소·결제 증빙·메모는 선택 항목 — 폰에서는 '추가 정보 입력 (선택)' 접힘 안에 두어
+           성함·연락처·동의·제출이 첫 화면에 들어오게 합니다 (2026-12-25 PR-3). 필드 ID·전송값은 그대로 -->
+      <details class="lead-more" id="leadMore" open>
+        <summary>
+          <span class="lm-t">추가 정보 입력 <em>(선택)</em></span>
+          <span class="lm-h">주소 · 증빙 · 메모</span>
+        </summary>
+        <div class="lead-more-body">
+          <label>설치 예정 주소<input id="leadAddr" type="text" autocomplete="street-address" placeholder="예) 서울 마포구 ○○로 12, 3층"></label>
+          <div class="lead-grid">
+            <label class="lead-half">결제 증빙
+              <select id="leadPay">
+                <option value="">선택</option>
+                <option value="세금계산서">세금계산서</option>
+                <option value="현금영수증">현금영수증</option>
+                <option value="카드결제">카드결제</option>
+                <option value="미정/없음">미정/없음</option>
+              </select>
+            </label>
+          </div>
+          <label>추가로 알려주실 내용<textarea id="leadMemo" rows="2" placeholder="층수 · 엘리베이터 · 희망 시기 등"></textarea></label>
+        </div>
+      </details>
       <!-- 허니팟 — 화면에 보이지 않는 칸. 여기가 채워지면 사람이 아니므로 조용히 차단한다 (2026-12-10) -->
       <div class="lead-hp" aria-hidden="true"><input id="leadHp" type="text" tabindex="-1" autocomplete="off" name="beo_ref"></div>
       <label class="lead-chk"><input id="leadAgree" type="checkbox"> <span class="chk-tx"><b>개인정보 수집·이용에 동의합니다.</b> <span>(상담 목적으로만 사용)</span><br><a class="agree-t" href="terms.html" target="_blank" rel="noopener">이용약관</a> 및 주문제작 청약철회 제한 안내에 동의합니다.</span></label>
@@ -362,7 +380,7 @@
 <script src="assets/ps-pricing.js?v=20261215a"></script>
 <script src="assets/ps-regions.js?v=20261209a"></script>
 <script src="assets/configurator-mobile.js?v=20261216a" defer></script>
-<script type="module" src="assets/configurator.js?v=20261225a"></script>
+<script type="module" src="assets/configurator.js?v=20261225b"></script>
 <!-- GA4 gtag.js — window.load 이후에 비동기로 불러와 초기 렌더·LCP·3D 첫 프레임이 대역폭을 다투지 않게 한다 -->
 <script>
   (function () {

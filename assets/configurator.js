@@ -1991,6 +1991,10 @@ function syncSpecSummary(est){
   const optChips = g.opts.map(o => `<span class="ms-c">${o.tx}<i>${signedWon(o.add)}원</i></span>`).join('')
     || '<span class="ms-c ms-none">추가 옵션 없음</span>';
   const colorChips = g.colors.map(c => `<span class="ms-c">${c.hex ? `<i class="ms-sw" style="background:${c.hex}"></i>` : ''}${c.tx}</span>`).join('');
+  /* 폰에서 접힌 한 줄 요약 머리 (2026-12-25 PR-3) — 등급·규격과 합계만 먼저 보입니다 */
+  const bEl = $('#msumBrief'), bAmt = $('#msumBriefAmt');
+  if (bEl) bEl.textContent = `${modelName()} · ${dimText()}`;
+  if (bAmt) bAmt.textContent = `${fmt(g.est.total)}원`;
   const html = `
     <div class="ms-row"><span class="ms-k">등급 · 규격</span><b>${modelName()} · ${dimText()}</b><em>내경 ${fmt(inn.w)} × ${fmt(inn.d)}</em></div>
     <div class="ms-row"><span class="ms-k">추가 옵션</span><div class="ms-chips">${optChips}</div></div>
@@ -2149,12 +2153,23 @@ function ctaQuoteNode(){
   if (!ctaQuoteEl) ctaQuoteEl = document.getElementById('ctaQuote');
   return ctaQuoteEl;                            // 잠깐 떨어져 있어도 기억한 노드에 쓴다
 }
+let topQuoteEl = null;
+function topQuoteNode(){
+  /* 상단 바 '신규 견적 →' — 옮겨지지 않는 노드라 한 번 찾아 둡니다 */
+  if (!topQuoteEl || !topQuoteEl.isConnected) topQuoteEl = document.querySelector('.topbar .top-link.primary');
+  return topQuoteEl;
+}
 function syncCtaLinks(){
   const sp = simSpec();
   syncSimUrl();
+  const href = 'quote.html?' + simQueryStr(sp);
+  /* 2026-12-25 PR-1 — 상단 바 '신규 견적 →' 도 #ctaQuote 와 같은 주소(sim=1…).
+     전에는 정적 quote.html 이라 탭 한 번에 고른 사양이 버리고 8단계 롱폼으로 갔습니다. */
+  const top = topQuoteNode();
+  if (top) top.href = href;
   const q = ctaQuoteNode();
   if (!q) return;
-  q.href = 'quote.html?' + simQueryStr(sp);
+  q.href = href;
 }
 /* ---- 주소창 조합 동기화 — 견적서에 갔다가 브라우저 '뒤로가기'·새로고침으로 돌아와도
    지금 조합(등급·규격·옵션·합계)이 그대로 복원되게 합니다 (2026-12-22 뮤즈 #3662).
@@ -2501,6 +2516,17 @@ function initActions(){
   const modalBg = [document.querySelector('header.topbar'), document.querySelector('main.app')].filter(Boolean);
   const modalFocusables = () => [...modal.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])')]
     .filter(el => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden');
+  /* 2026-12-25 PR-3 — 폰(560px 이하)에서는 사양 요약을 한 줄로 접고 주소·결제 증빙·메모를
+     '추가 정보 입력 (선택)' 안에 둬서 성함·연락처·동의·제출 버튼이 첫 화면에 들어오게 합니다.
+     PC에서는 지금처럼 모두 펼쳐 둡니다. */
+  const foldMq = window.matchMedia('(max-width:560px)');
+  const syncFoldState = () => {
+    const narrow = foldMq.matches;
+    const fold = $('#msumFold'), lmore = $('#leadMore');
+    if (fold) fold.open = !narrow;
+    if (lmore) lmore.open = !narrow;
+  };
+  if (foldMq.addEventListener) foldMq.addEventListener('change', () => { if (modal.classList.contains('on')) syncFoldState(); });
   const setModalBgInert = (on) => {
     modalBg.forEach(el => {
       if ('inert' in HTMLElement.prototype){ el.inert = on; return; }
@@ -2520,6 +2546,7 @@ function initActions(){
     if ($('#leadForm')) $('#leadForm').hidden = false;
     const more = $('#specMore');
     if (more) more.open = !ok;          // 복사가 막힌 브라우저만 사양 텍스트를 펼쳐 둡니다
+    syncFoldState();                     // 폰: 사양 요약·선택 항목 접고, PC: 펼친 상태
     updateSpecText();
     syncSpecSummary();
     lastFocus = document.activeElement;

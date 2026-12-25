@@ -1640,6 +1640,51 @@ body .topbar{
 .ms-more summary::before{content:"＋";margin-right:5px;font-weight:800}
 .ms-more[open] summary::before{content:"－"}
 .modal-card .ms-more textarea{height:148px;margin-top:4px}
+/* ---- 2026-12-25 PR-3: 모달 첫 화면에 동의·제출이 보이게 ----
+   폰(560px 이하)에서는 사양 요약을 한 줄 요약(#msumFold > summary)으로 접고,
+   선택 항목(주소·결제 증빙·메모)을 '추가 정보 입력 (선택)'(#leadMore) 접힘 안으로 내립니다.
+   PC(561px 이상)는 접힘 머리 없이 지금과 똑같이 펼쳐 보입니다. */
+.msum-fold{margin:0}
+.msum-fold > .msum-brief{display:none}
+.msum-fold > .msum{margin-top:12px}
+.lead-more > summary{display:none}
+@media (max-width:560px){
+  .msum-fold > .msum-brief{
+    display:flex;flex-direction:column;justify-content:center;gap:4px;
+    min-height:52px;margin-top:12px;padding:9px 12px;
+    border:1px solid var(--hair);border-radius:2px;background:#fff;
+    cursor:pointer;list-style:none;touch-action:manipulation;
+  }
+  .msum-brief::-webkit-details-marker{display:none}
+  .msb-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .msb-k{font-size:10px;font-weight:800;letter-spacing:.02em;color:var(--muted)}
+  .msb-tg{font-size:10.5px;font-weight:800;color:var(--accent-dark)}
+  .msb-tg::after{content:" ▾"}
+  .msum-fold[open] .msb-tg::after{content:" ▴"}
+  .msb-main{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+  .msb-main b{font-size:12.5px;font-weight:800;letter-spacing:-.02em;color:var(--ink)}
+  .msb-main em{font-style:normal;font-size:16px;font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+  .msum-fold[open] > .msum{margin-top:8px}
+  .lead-more{margin-top:10px;border:1px solid var(--hair);border-radius:10px;background:#fff}
+  .lead-more > summary{
+    display:flex;align-items:center;gap:8px;min-height:44px;padding:10px 11px;
+    cursor:pointer;list-style:none;touch-action:manipulation;
+    font-size:11.5px;font-weight:800;color:var(--ink-2);letter-spacing:-.02em;
+  }
+  .lead-more > summary::-webkit-details-marker{display:none}
+  .lead-more > summary::after{content:"▾";flex:none;margin-left:2px;font-size:10px;color:var(--muted)}
+  .lead-more[open] > summary::after{content:"▴"}
+  .lm-t em{font-style:normal;font-weight:700;color:var(--muted)}
+  .lm-h{margin-left:auto;font-size:10px;font-weight:600;color:var(--muted);letter-spacing:0}
+  .lead-more[open] > summary{border-bottom:1px dashed #DCD3C3}
+  .lead-more-body{padding:0 11px 10px}
+  .lead-more-body > label:first-child{margin-top:2px}
+  /* 폰 터치 영역 44px — 입력칸·동의 줄·사양 텍스트 접힘 */
+  .lead input[type="text"],.lead input[type="tel"],.lead select{min-height:44px}
+  .lead-chk{min-height:44px;padding:6px 0}
+  .lead-chk input{width:18px;height:18px}
+  .ms-more > summary{min-height:44px;display:flex;align-items:center}
+}
 .lead-half{grid-column:1 / -1}
 
 /* ---- ③ 토글 스위치: 꺼짐/켜짐이 한눈에 ---- */
