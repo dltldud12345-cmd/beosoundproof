@@ -1698,8 +1698,12 @@ body .topbar{
 .est-month{margin-top:6px;font-size:9.5px;line-height:1.5;color:var(--muted);font-weight:600}
 
 /* ---- 하단 견적 바 ---- */
-.pf-split{margin:-2px 0 0;font-size:9.5px;font-weight:700;color:var(--muted);letter-spacing:-.01em;font-variant-numeric:tabular-nums;line-height:1.4}
+/* 2026-12-26 — "부스 8,500,000 · 옵션 2개 +470,000 · 운송 무료" 항목·금액 사이를 띄어 읽기 좋게.
+   항목 안(라벨–금액)은 .pfs 인라인 묶음으로 4px 간격, 항목 사이 '·'는 좌우 5px. */
+.pf-split{margin:-2px 0 2px;font-size:10.5px;font-weight:700;color:var(--muted);letter-spacing:0;font-variant-numeric:tabular-nums;line-height:1.5;word-break:keep-all}
 .pf-split b{color:var(--ink-2);font-weight:800}
+.pf-split .pfs{display:inline-flex;align-items:baseline;gap:4px;white-space:nowrap}
+.pf-split .pfs-sep{margin:0 5px;opacity:.75}
 .panel-foot .pf-price span{letter-spacing:.06em}
 .panel-foot .pf-price b{font-size:15.5px;font-variant-numeric:tabular-nums}
 
@@ -1715,7 +1719,7 @@ body .topbar{
   /* 2026-12-19 대표 지시(IMG_0780) — 아이패드·모바일에서도 세 등급 모두 추천 용도를 보여 줍니다 */
   .trim-use{display:block;margin-top:4px;font-size:9.8px;line-height:1.45}
   .panel-foot .pf-price b{font-size:15px}
-  .pf-split{font-size:9px}
+  .pf-split{font-size:10px}
 }
 @media (max-height:700px) and (max-width:900px){
   .stage{flex:0 0 30%}
@@ -1947,7 +1951,7 @@ body .topbar{
     padding:11px 18px 12px;
   }
   .panel-body{padding-bottom:0}
-  .panel-foot .pf-split,
+  .panel-foot .pf-split{display:block}
   .panel-foot .pf-links{display:flex}
   .panel-head{padding:16px 18px 13px}
   .panel-head h1{font-size:18px;letter-spacing:-.03em}
