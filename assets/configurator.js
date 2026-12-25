@@ -3695,9 +3695,9 @@ function initScene(){
   scene.add(fill);
   parts.fillLight = fill;
 
-  /* 내 방 스탠드 전구 — 처음부터 한 개 만들어 두고 내 방일 때만 밝힙니다(intensity 0↔6).
-     배경을 바꿀 때 점광원을 넣었다 뺐다 하면 three 가 씬의 모든 MeshStandardMaterial
-     셰이더를 동기 재컴파일해 모바일에서 크게 멈춥니다(2026-12-12). 조명 개수는 고정입니다. */
+  /* 2026-12-25 배경이 갤러리·콘크리트 2종으로 정리돼 이 전구는 쓰지 않지만(intensity 항상 0),
+     점광원 개수가 바뀌면 three 가 씬의 모든 MeshStandardMaterial 셰이더를 동기 재컴파일해
+     모바일에서 크게 멈춥니다(2026-12-12) — 조명 개수 고정을 위해 그대로 둡니다. */
   const roomBulb = new THREE.PointLight(0xFFC98A, 0, 6.5, 2);
   roomBulb.position.set(Math.sin(0.66) * 8.4, -0.132 + 1.60, -Math.cos(0.66) * 8.4);
   scene.add(roomBulb);
@@ -3752,23 +3752,22 @@ function buildStudioGround(){
 }
 
 /* ============================================================================
-   [BG] 부스 밖 배경 테마 — 화이트 쇼룸 / 어두운 스튜디오 / 내 방(원룸)
-   2026-12-04 통합 · 2026-12-12 대표 지시로 첫 화면 기본값을 '쇼룸'으로.
-   · 텍스처는 최소(바닥 그라데이션 한 장 · 내 방 마루 한 장)로 두고 나머지는 색·조명·단순 도형
+   [BG] 부스 밖 배경 테마 — 갤러리 사이클로라마(기본) / 자연광 미니멀 콘크리트 (2종)
+   2026-12-25 대표 확정(2026-12-24 시안 비교 1·2위)으로 기존 쇼룸·스튜디오·내 방을
+   이 2종으로 정리했습니다.
+   · 갤러리 — 웜차콜 그라데이션(#232629→#17191C) + 부스 뒤 원형 스포트라이트 역광
+     + 부드러운 바닥 접지. 화이트·우드·블랙 어느 마감도 색 틀어짐 없이 살아납니다.
+   · 콘크리트 — 저채도 그레이-오트밀 콘크리트 벽 + 사선 자연광 + 1.2m 판 이음 바닥.
+   · 둘 다 스튜디오 사이클로라마(라떼 한 장)의 셰이더만 갈아 끼웁니다 — 드로콜·조명 수 동일.
    · 한 번 만든 배경은 버리지 않고 **캐시**해 두었다가 visible 만 바꿉니다.
-     예전에는 배경을 바꿀 때마다 그룹을 dispose 하고 새로 만들었습니다(마루·러그·액자
-     텍스처 생성 + 커스텀 셰이더 컴파일). 그 비용이 '내 방' 클릭 때 그대로 멈춤으로
-     나와서, 2026-12-12 에 캐시 + 조명 개수 고정으로 바꿨습니다.
+     셰이더 재컴파일 0회 · 조명 개수 고정.
    ============================================================================ */
 const BG_THEMES = [
-  { v:'showroom', name:'화이트 쇼룸',     short:'쇼룸' },
-  { v:'studio',   name:'어두운 스튜디오', short:'스튜디오' },
-  { v:'room',     name:'내 방(원룸)',      short:'내 방' }
+  { v:'gallery',  name:'갤러리 사이클로라마 스튜디오', short:'갤러리' },
+  { v:'concrete', name:'자연광 미니멀 콘크리트',       short:'콘크리트' }
 ];
-const BG_DEFAULT = 'showroom';   /* 첫 화면 — 대표 지시 2026-12-12 */
+const BG_DEFAULT = 'gallery';   /* 첫 화면 — 2026-12-25 대표 확정 */
 const BG_FLOOR_Y = -0.132;
-/* 내 방 스탠드 전구 자리 — 조명은 씬에 한 개만 두고 밝기만 바꿉니다(아래 ROOM_LAMP) */
-const ROOM_LAMP = { ang: 0.66, r: 8.4, y: BG_FLOOR_Y + 1.60, power: 6.0 };
 
 /* 배경 캐시를 통째로 버립니다 — 컨텍스트 복구·디버그용. 화면 전환에는 쓰지 않습니다. */
 function bgReset(){
@@ -3786,25 +3785,15 @@ function bgReset(){
 }
 
 /* ============================================================================
-   [STUDIO] 스튜디오 사이클로라마 (2026-12-09 레이첼 · 포르쉐·현대차 컨피규레이터 톤)
-   대표님 지시 — "포르쉐 현대 등등 급으로", "진짜 돈을 바른 수준", "결국 부스가 주인이
-   되고 빛나도록". 그래서 배경은 소품 없이 **바닥이 벽으로 이어지는 한 장의 곡면**만 남기고,
-   색은 조명이 아니라 셰이더로 그렸습니다(부스만 조명을 받아 배경보다 밝게 떠 보입니다).
+   [BG] 사이클로라마 공용 — 라운드 코브로 바닥→벽이 이어지는 한 장의 곡면
    · 라운드 코브(2m) + 15m 벽 — 어느 각도에서 돌려도 이음·모서리가 없습니다
-   · 부스 아래 라이트 풀 + 뒤쪽 소프트 글로우 + 바닥 광택(반사) — "무대에 세워진" 느낌
-   · 큰 면의 그라데이션 밴딩을 막으려고 아주 약한 디더·그레인(64px 1장)을 섞습니다
+   · 큰 면의 그라데이션 밴딩을 막으려고 아주 약한 그레인(64px 1장)을 섞습니다
    · 그리기 1장 + 반사 1장(절반 해상도, 한 프레임 걸러) — 무거운 후처리는 쓰지 않습니다
    ============================================================================ */
 const CYCLO = {
   R: 15,          // 벽 반지름(m) — 가장 큰 규격에서도 카메라가 벽 안쪽에 있습니다
   cove: 2.0,      // 바닥→벽 라운드 곡면 높이
-  top: 15,        // 벽 높이 — '위' 시점도 벽 안쪽에서 내려다보도록 충분히 높게
-  floor: '#2A3237',
-  pool: '#525F67',
-  coveC: '#2F383D',
-  wall: '#1A2126',
-  wallTop: '#101619',
-  glow: '#8C9BA6'
+  top: 15         // 벽 높이 — '위' 시점도 벽 안쪽에서 내려다보도록 충분히 높게
 };
 /* 바닥 미세 결 — 큰 면이 \"그라데이션 판\"처럼 보이지 않게 아주 옅은 그레인만 깔아 둡니다.
    64px 한 장을 크게 반복하므로 텍스처 메모리는 사실상 0 입니다. */
@@ -3827,28 +3816,176 @@ function studioGrainTexture(){
   texCache.set(key, t);
   return t;
 }
-function buildStudioCyclorama(parent){
-  const { R, cove, top } = CYCLO;
+/* 사이클로라마 라떼 지오메트리 — 프로필은 **벽 꼭대기 → 안쪽** 순서(앞면이 실내 쪽) */
+function cycloLatheGeometry(R, cove, top, steps){
   const y0 = BG_FLOOR_Y;
-  /* 프로필은 **벽 꼭대기 → 안쪽** 순서. 라떼(회전체)의 앞면이 실내 쪽을 향합니다. */
+  const n = steps || 12;
   const pts = [new THREE.Vector2(R, y0 + top)];
-  const STEPS = 12;
-  for (let i = 0; i <= STEPS; i++){
-    const a = (i / STEPS) * Math.PI / 2;
+  for (let i = 0; i <= n; i++){
+    const a = (i / n) * Math.PI / 2;
     pts.push(new THREE.Vector2((R - cove) + cove * Math.sin(a), y0 + cove - cove * Math.cos(a)));
   }
   pts.push(new THREE.Vector2(R - cove * 0.45, y0));
   pts.push(new THREE.Vector2(0, y0));
-  const geo = new THREE.LatheGeometry(pts, 96);
+  return new THREE.LatheGeometry(pts, 96);
+}
+
+/* ---- 갤러리 팔레트 — 웜차콜 #232629 → #17191C (2026-12-24 시안 비교 1위) ---- */
+const GALLERY = {
+  floor: '#2F3235', pool: '#3C3F42', coveC: '#373A3D', wall: '#333639', wallTop: '#292B2E',
+  glow: '#D8D1C4', reflK: 0.16
+};
+/* ---- 자연광 콘크리트 팔레트 — 저채도 그레이-오트밀 (시안 비교 2위) ---- */
+const CONCRETE = {
+  floor: '#9E9688', pool: '#B3AC9F', coveC: '#CBC4B5', wall: '#C4BEB0', wallTop: '#ABA595',
+  glow: '#FFF3DC', reflK: 0.06
+};
+
+/* 갤러리 프래그먼트 — 부스 뒤 원형 스포트라이트 역광(카메라를 돌려도 항상 부스 뒤).
+   유니폼·셰이더 모두 2026-12-24 시안 캡처에서 그대로 옮겼습니다(색 보정 포함). */
+const GALLERY_FS = `
+uniform vec3 uFloor, uPool, uCoveCol, uWall, uTop, uGlow;
+uniform sampler2D uGrain;
+uniform float uY0, uCove;
+uniform vec2 uPoolC, uBack;
+uniform sampler2D uRefl;
+uniform vec2 uRes;
+uniform float uReflK, uReflFall;
+varying vec3 vW;
+void main(){
+  float h = vW.y - uY0;
+  float r = length(vW.xz - uPoolC);
+  float core = pow(1.0 - smoothstep(0.0, 3.2, r), 2.3);
+  float spill = pow(1.0 - smoothstep(0.0, 12.5, r), 1.7);
+  vec3 floorCol = mix(uFloor, uPool, clamp(core * 0.85 + spill * 0.22, 0.0, 1.0));
+  vec3 wallCol = mix(uCoveCol, uWall, smoothstep(uCove, uCove + 2.8, h));
+  wallCol = mix(wallCol, uTop, smoothstep(uCove + 2.2, uCove + 7.5, h));
+  vec3 col = mix(floorCol, wallCol, smoothstep(uCove - 0.45, uCove + 0.45, h));
+  /* 부스 뒤 원형 스포트라이트 역광 — 카메라 반대쪽 벽면에 항상 부스 뒤로 */
+  vec2 lat = vec2(-uBack.y, uBack.x);
+  vec2 pc = vW.xz - uBack * 14.55;
+  float gx = dot(pc, lat);
+  float gh = h - 1.72;
+  float gd = sqrt(gx*gx + gh*gh);
+  float spot  = exp(-(gd*gd) / (2.0 * 2.45 * 2.45));
+  float coreS = exp(-(gd*gd) / (2.0 * 1.05 * 1.05));
+  float onWall = smoothstep(uCove - 0.10, uCove + 0.55, h);
+  col += uGlow * onWall * (spot * 0.080 + coreS * 0.045);
+  float g = texture2D(uGrain, vW.xz * 0.16).r;
+  float onFloor = 1.0 - smoothstep(uCove - 0.35, uCove + 0.15, h);
+  col *= mix(1.0, 0.93 + g * 0.14, onFloor * 0.55);
+  float d = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+  col += (d - 0.5) * 0.007;
+  gl_FragColor = vec4(max(col, 0.0), 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  float onFl = 1.0 - smoothstep(uCove - 0.6, uCove + 0.05, h);
+  if (uReflK > 0.001 && onFl > 0.001){
+    float near = exp(-max(0.0, r - 0.9) / max(0.15, uReflFall));
+    float k = uReflK * onFl * near;
+    if (k > 0.002){
+      vec2 suv = gl_FragCoord.xy / uRes;
+      vec3 rf = texture2D(uRefl, suv).rgb * 0.55;
+      gl_FragColor.rgb = mix(gl_FragColor.rgb, rf, clamp(k, 0.0, 0.9));
+    }
+  }
+}
+`;
+
+/* 콘크리트 프래그먼트 — 그레이-오트밀 벽 + 왼쪽 위→오른쪽 아래 사선 자연광 + 1.2m 판 이음 바닥 */
+const CONCRETE_FS = `
+uniform vec3 uFloor, uPool, uCoveCol, uWall, uTop, uGlow;
+uniform sampler2D uGrain;
+uniform float uY0, uCove;
+uniform vec2 uPoolC, uBack;
+uniform sampler2D uRefl;
+uniform vec2 uRes;
+uniform float uReflK, uReflFall;
+varying vec3 vW;
+float ch21(vec2 p){ p = fract(p * vec2(127.1, 311.7)); p += dot(p, p + 34.23); return fract(p.x * p.y); }
+float cvnoise(vec2 p){
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(ch21(i), ch21(i + vec2(1.0, 0.0)), f.x),
+             mix(ch21(i + vec2(0.0, 1.0)), ch21(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+void main(){
+  float h = vW.y - uY0;
+  float r = length(vW.xz - uPoolC);
+  vec2 lat = vec2(-uBack.y, uBack.x);
+  float gx = dot(vW.xz - uBack * 14.4, lat);     /* 뒤 벽면의 좌우 위치(m) */
+  float bz = dot(vW.xz, uBack);                  /* 부스 뒤쪽 깊이(m) */
+
+  /* 콘크리트 벽 — 그레이-오트밀, 아주 옅은 얼룩(큰 결) + 위로 갈수록 살짝 가라앉음 */
+  float ang = atan(dot(vW.xz, lat), -bz + vec2(1e-4).x);
+  float n1 = cvnoise(vec2(ang * 5.0, h * 1.1));
+  float n2 = cvnoise(vec2(ang * 13.0 + 3.0, h * 3.2));
+  float mott = 0.935 + (n1 * 0.65 + n2 * 0.35) * 0.12;
+  vec3 wallCol = mix(uCoveCol, uWall, smoothstep(uCove, uCove + 2.2, h));
+  wallCol = mix(wallCol, uTop, smoothstep(uCove + 1.8, uCove + 6.4, h));
+  wallCol *= mott;
+
+  /* 사선 자연광 — 왼쪽 위에서 오른쪽 아래로 비스듬히 드는 부드러운 빛줄기 (뒤 벽) */
+  float sl = gx + 1.30 * (h - 1.2);                   /* 사선 좌표 — 위로 갈수록 왼쪽 */
+  float beam = exp(-pow((sl - 2.20) / 1.75, 2.0));
+  float core2 = exp(-pow((sl - 2.05) / 0.80, 2.0));
+  float fall = smoothstep(1.90, 2.60, h) * exp(-pow(max(0.0, h - 3.2) / 2.6, 2.0));
+  float mull = 0.80 + 0.20 * smoothstep(-0.30, 0.30, sin((gx * 0.68 - (h - 1.2) * 0.52) * 3.0));
+  float wallSun = (beam * 0.52 + core2 * 0.48) * fall * mull;
+  wallCol *= 0.89;
+  wallCol += vec3(1.0, 0.955, 0.86) * wallSun * 0.50;
+
+  /* 바닥 — 벽보다 한 톤 어두운 웜그레이 콘크리트, 부스 발치 라이트풀 */
+  float core = pow(1.0 - smoothstep(0.0, 3.0, r), 2.2);
+  vec3 floorCol = mix(uFloor, uPool, core * 0.55);
+  /* 큰 판 이음 — 1.2m 모듈, 아주 옅게 */
+  vec2 G = vW.xz / 1.2;
+  vec2 e = min(fract(G), 1.0 - fract(G));
+  float joint = smoothstep(0.0, 0.010, min(e.x, e.y));
+  floorCol *= mix(0.90, 1.0, joint);
+  floorCol *= 0.965 + cvnoise(vW.xz * 1.7) * 0.06;
+  /* 바닥에 떨어지는 사선 빛 조각 (부스 왼쪽 뒤) */
+  float pu = (gx + 0.55) * 0.90 - (bz + 2.20) * 0.44;
+  float pv = (gx + 0.55) * 0.44 + (bz + 2.20) * 0.90;
+  float sunPatch = smoothstep(1.05, 0.30, abs(pu)) * smoothstep(0.55, 0.14, abs(pv));
+  float spMull = 0.80 + 0.20 * smoothstep(-0.30, 0.30, sin(pu * 5.0));
+  floorCol += vec3(1.0, 0.955, 0.86) * sunPatch * spMull * 0.30;
+
+  vec3 col = mix(floorCol, wallCol, smoothstep(uCove - 0.45, uCove + 0.45, h));
+  float g = texture2D(uGrain, vW.xz * 0.16).r;
+  float onFloor = 1.0 - smoothstep(uCove - 0.35, uCove + 0.15, h);
+  col *= mix(1.0, 0.955 + g * 0.08, onFloor * 0.5);
+  float d = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+  col += (d - 0.5) * 0.006;
+  gl_FragColor = vec4(max(col, 0.0), 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  float onFl = 1.0 - smoothstep(uCove - 0.6, uCove + 0.05, h);
+  if (uReflK > 0.001 && onFl > 0.001){
+    float near = exp(-max(0.0, r - 0.9) / max(0.15, uReflFall));
+    float k = uReflK * onFl * near;
+    if (k > 0.002){
+      vec2 suv = gl_FragCoord.xy / uRes;
+      vec3 rf = texture2D(uRefl, suv).rgb * 0.55;
+      gl_FragColor.rgb = mix(gl_FragColor.rgb, rf, clamp(k, 0.0, 0.9));
+    }
+  }
+}
+`;
+
+function buildBgCyclorama(parent, P, fragmentShader){
+  const { R, cove, top } = CYCLO;
+  const y0 = BG_FLOOR_Y;
+  const geo = cycloLatheGeometry(R, cove, top, 12);
   const mat = new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
     uniforms: {
-      uFloor: { value: new THREE.Color(CYCLO.floor) },
-      uPool: { value: new THREE.Color(CYCLO.pool) },
-      uCoveCol: { value: new THREE.Color(CYCLO.coveC) },
-      uWall: { value: new THREE.Color(CYCLO.wall) },
-      uTop: { value: new THREE.Color(CYCLO.wallTop) },
-      uGlow: { value: new THREE.Color(CYCLO.glow) },
+      uFloor: { value: new THREE.Color(P.floor) },
+      uPool: { value: new THREE.Color(P.pool) },
+      uCoveCol: { value: new THREE.Color(P.coveC) },
+      uWall: { value: new THREE.Color(P.wall) },
+      uTop: { value: new THREE.Color(P.wallTop) },
+      uGlow: { value: new THREE.Color(P.glow) },
       uGrain: { value: studioGrainTexture() },
       uY0: { value: y0 },
       uCove: { value: cove },
@@ -3865,55 +4002,7 @@ function buildStudioCyclorama(parent){
         vW = (modelMatrix * vec4(position, 1.0)).xyz;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }`,
-    fragmentShader: `
-      uniform vec3 uFloor, uPool, uCoveCol, uWall, uTop, uGlow;
-      uniform sampler2D uGrain;
-      uniform float uY0, uCove;
-      uniform vec2 uPoolC, uBack;
-      uniform sampler2D uRefl;
-      uniform vec2 uRes;
-      uniform float uReflK, uReflFall;
-      varying vec3 vW;
-      void main(){
-        float h = vW.y - uY0;
-        float r = length(vW.xz - uPoolC);
-        /* 바닥 — 부스 바로 아래는 조명이 떨어지고, 바깥으로 갈수록 조용히 사라집니다 */
-        float core = pow(1.0 - smoothstep(0.0, 3.4, r), 2.2);
-        float spill = pow(1.0 - smoothstep(0.0, 13.0, r), 1.5);
-        vec3 floorCol = mix(uFloor, uPool, clamp(core * 0.95 + spill * 0.45, 0.0, 1.0));
-        /* 벽 — 코브에서 위로 갈수록 어두워지는 스튜디오 톤 */
-        vec3 wallCol = mix(uCoveCol, uWall, smoothstep(uCove, uCove + 2.4, h));
-        wallCol = mix(wallCol, uTop, smoothstep(uCove + 2.2, uCove + 6.8, h));
-        vec3 col = mix(floorCol, wallCol, smoothstep(uCove - 0.45, uCove + 0.45, h));
-        /* 부스 뒤 소프트 글로우 — 카메라 반대쪽(항상 부스 뒤)에 큰 소프트박스가 벽을 씻는 정도.
-           네온·아이돌 조명처럼 보이지 않게 아주 넓고 옅게만 깝니다. */
-        vec2 dir = normalize(vW.xz - uPoolC + vec2(1e-4));
-        float lobe = pow(clamp(dot(dir, uBack), 0.0, 1.0), 2.6);
-        float band = exp(-pow((h - (uCove + 0.55)) / 2.6, 2.0));
-        col += uGlow * lobe * band * 0.085;
-        /* 바닥 미세 결 (월드 좌표 기준 — 카메라가 돌아도 결이 따라 돌지 않습니다) */
-        float g = texture2D(uGrain, vW.xz * 0.16).r;
-        float onFloor = 1.0 - smoothstep(uCove - 0.35, uCove + 0.15, h);
-        col *= mix(1.0, 0.90 + g * 0.22, onFloor * 0.55);
-        /* 그라데이션 밴딩 방지용 디더 */
-        float d = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
-        col += (d - 0.5) * 0.008;
-        gl_FragColor = vec4(max(col, 0.0), 1.0);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-        /* 광택 바닥 반사 — 바닥에서만, 부스 가까운 곳만. 톤매핑 뒤(화면 기준 색)에 섞습니다 */
-        float onFl = 1.0 - smoothstep(uCove - 0.6, uCove + 0.05, h);
-        if (uReflK > 0.001 && onFl > 0.001){
-          float near = exp(-max(0.0, r - 0.9) / max(0.15, uReflFall));
-          float k = uReflK * onFl * near;
-          if (k > 0.002){
-            vec2 suv = gl_FragCoord.xy / uRes;
-            /* 검은 바닥에 비치는 상 — 원본의 3분의 1 정도 밝기로 깔아 "젖은 바닥" 광택 */
-            vec3 rf = texture2D(uRefl, suv).rgb * 0.55;
-            gl_FragColor.rgb = mix(gl_FragColor.rgb, rf, clamp(k, 0.0, 0.9));
-          }
-        }
-      }`
+    fragmentShader
   });
   const cyc = new THREE.Mesh(geo, mat);
   cyc.name = 'cyclorama';
@@ -3921,536 +4010,10 @@ function buildStudioCyclorama(parent){
   cyc.frustumCulled = false;
   parent.add(cyc);
   parts.cyclorama = cyc;
-  parts.cycloReflK = 0.20;
+  parts.cycloReflK = P.reflK;
 }
-
-/* ============================================================================
-   [STUDIO] 포토 스튜디오 스윕 — 부스 뒤에만 서는 부드러운 배경판
-   실물 촬영에서 쓰는 \"픽스드 스튜디오 + 뒤 배경지\"와 같은 구성입니다.
-   · 카메라 반대쪽(항상 부스 뒤) 5.2m 에만 서고, 카메라가 돌면 같이 돌아 항상 등 뒤
-   · 아래는 바닥과 만나고 위는 어둠 속으로 사라져(알파 페이드) 절단선이 없습니다
-   · 아래에서 올라오는 빛만 남겨 바닥 풀과 한 덩어리로 잇습니다 — 배경이 부스를 잡아먹지 않습니다
-   ============================================================================ */
-const SWEEP = { r: 5.2, h: 9.0, arc: Math.PI * 1.12 };
-function buildStudioSweep(parent){
-  const geo = new THREE.CylinderGeometry(SWEEP.r, SWEEP.r, SWEEP.h, 64, 1, true,
-    Math.PI - SWEEP.arc / 2, SWEEP.arc);
-  geo.translate(0, SWEEP.h / 2, 0);
-  const mat = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, side: THREE.BackSide,
-    uniforms: {
-      uLow: { value: new THREE.Color('#333D43') },
-      uMid: { value: new THREE.Color('#1B2227') },
-      uHigh: { value: new THREE.Color('#080B0E') },
-      uGlow: { value: new THREE.Color('#9FB0BA') },
-      uArc: { value: SWEEP.arc / 2 }
-    },
-    vertexShader: `
-      varying vec3 vL;
-      void main(){
-        vL = position;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-      }`,
-    fragmentShader: `
-      uniform vec3 uLow, uMid, uHigh, uGlow;
-      uniform float uArc;
-      varying vec3 vL;
-      void main(){
-        /* 바닥에서 올라오는 빛 — 아래가 가장 밝고 위로 조용히 사라집니다.
-           띠를 따로 두지 않아 바닥 라이트 풀과 한 덩어리로 이어져 훨씬 자연스럽습니다 */
-        float v = clamp(vL.y / 3.4, 0.0, 1.0);
-        vec3 col = mix(uLow, uMid, pow(v, 0.55));
-        col = mix(col, uHigh, smoothstep(0.25, 1.0, v));
-        /* 좌우로도 가운데가 가장 밝게 — 큰 소프트박스가 벽을 씻는 정도만 */
-        float sideSoft = exp(-pow(vL.x / 4.6, 2.0));
-        col += uGlow * sideSoft * exp(-pow(vL.y / 2.2, 2.0)) * 0.05;
-        /* 아크 양 끝·위·아래로 사라지게 */
-        float ang = atan(vL.x, -vL.z);
-        float side = 1.0 - smoothstep(uArc * 0.60, uArc * 0.96, abs(ang));
-        float top = 1.0 - smoothstep(4.6, 6.6, vL.y);
-        float bot = smoothstep(0.0, 0.55, vL.y);
-        float a = side * top * bot;
-        if (a <= 0.002) discard;
-        gl_FragColor = vec4(col, a);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }`
-  });
-  const m = new THREE.Mesh(geo, mat);
-  m.name = 'studioSweep';
-  m.renderOrder = -8;
-  parent.add(m);
-  parts.sweep = m;
-}
-
-/* ============================================================================
-   [BG] 내 방 — 바닥이 벽으로 이어지는 한 장의 곡면
-   스튜디오 사이클로라마와 같은 라떼 프로필을 쓰고, 색과 셰이더만 바꿔 갈아 끼웁니다.
-   · 내 방: 코브 2cm 의 또각한 방 모서리 (걸레받이는 셰이더로 그립니다)
-   ============================================================================ */
-function cycloLatheGeometry(R, cove, top, steps){
-  const y0 = BG_FLOOR_Y;
-  const n = steps || 12;
-  const pts = [new THREE.Vector2(R, y0 + top)];
-  for (let i = 0; i <= n; i++){
-    const a = (i / n) * Math.PI / 2;
-    pts.push(new THREE.Vector2((R - cove) + cove * Math.sin(a), y0 + cove - cove * Math.cos(a)));
-  }
-  pts.push(new THREE.Vector2(R - cove * 0.45, y0));
-  pts.push(new THREE.Vector2(0, y0));
-  return new THREE.LatheGeometry(pts, 96);
-}
-
-/* 셰이더 공통 꼬리 — 톤매핑·색공간 뒤에 바닥 반사를 화면 기준으로 얹습니다 */
-const BG_REFL_TAIL = `
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
-  float onFl = 1.0 - smoothstep(uCove - 0.5, uCove + 0.06, h);
-  if (uReflK > 0.001 && onFl > 0.001){
-    float near = exp(-max(0.0, r - 0.9) / max(0.15, uReflFall));
-    float k = uReflK * onFl * near;
-    if (k > 0.002){
-      vec2 suv = gl_FragCoord.xy / uRes;
-      vec3 rf = texture2D(uRefl, suv).rgb * uReflTint;
-      gl_FragColor.rgb = mix(gl_FragColor.rgb, rf, clamp(k, 0.0, 0.85));
-    }
-  }`;
-
-/* 셰이더 공통 머리 — 큰 면의 밴딩을 막는 아주 옅은 디더 */
-const BG_DITHER = `
-  float dd = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
-  col += (dd - 0.5) * 0.006;`;
-
-
-/* ---- 쇼룸 팔레트 — 밝은 스톤 바닥 + 화이트 갤러리 벽 (베타에서 이식 2026-12-12) ---- */
-const SHOW = {
-  R: 15, cove: 1.30, top: 15,
-  floor: '#716A5D', pool: '#938B7C', coveC: '#DCD5C7',
-  wall: '#F1EDE4', wallTop: '#C9C2B4', glow: '#FFFCF2', joint: '#514C42'
-};
-
-/* ============================================================================
-   [SHOWROOM] 갤러리형 화이트 쇼룸 (2026-12-10 레이첼 → 2026-12-12 정식 이식)
-   대표님 지시 — "쇼룸도 스튜디오급으로", 그리고 2026-12-12 "기본 배경을 쇼룸으로,
-   10점으로 가자 배경만 바꿔도 살 듯". 단순 도형 대신 **건축된 갤러리**로:
-   · 1.2m 스톤 대판 바닥(판마다 미세한 톤 차 + 1cm 이음선) + 부드러운 광택 반사
-   · 1.8m 모듈 수직 이음이 있는 화이트 벽면, 코브에서 위로 아주 조금씩 차가워지는 톤
-   · 부스 뒤 큰 소프트 라이트가 벽을 씻는 정도만 — 부스가 배경에 묻히지 않게
-   ============================================================================ */
-function buildShowroomCyclorama(parent){
-  const { R, cove, top } = SHOW;
-  const y0 = BG_FLOOR_Y;
-  const geo = cycloLatheGeometry(R, cove, top, 14);
-  const mat = new THREE.ShaderMaterial({
-    side: THREE.DoubleSide,
-    uniforms: {
-      uFloor: { value: new THREE.Color(SHOW.floor) },
-      uPool: { value: new THREE.Color(SHOW.pool) },
-      uCoveCol: { value: new THREE.Color(SHOW.coveC) },
-      uWall: { value: new THREE.Color(SHOW.wall) },
-      uTop: { value: new THREE.Color(SHOW.wallTop) },
-      uGlow: { value: new THREE.Color(SHOW.glow) },
-      uJoint: { value: new THREE.Color(SHOW.joint) },
-      uGrain: { value: studioGrainTexture() },
-      uY0: { value: y0 },
-      uCove: { value: cove },
-      uPoolC: { value: new THREE.Vector2(0, 0) },
-      uBack: { value: new THREE.Vector2(0, -1) },
-      uRefl: { value: null },
-      uRes: { value: new THREE.Vector2(1, 1) },
-      uReflK: { value: 0.0 },
-      uReflFall: { value: 0.62 },
-      uReflTint: { value: 0.36 }
-    },
-    vertexShader: `
-      varying vec3 vW;
-      void main(){
-        vW = (modelMatrix * vec4(position, 1.0)).xyz;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-      }`,
-    fragmentShader: `
-      uniform vec3 uFloor, uPool, uCoveCol, uWall, uTop, uGlow, uJoint;
-      uniform sampler2D uGrain;
-      uniform float uY0, uCove, uReflK, uReflFall, uReflTint;
-      uniform vec2 uPoolC, uBack, uRes;
-      uniform sampler2D uRefl;
-      varying vec3 vW;
-      float bgh(vec2 p){
-        p = fract(p * vec2(233.34, 851.73));
-        p += dot(p, p + 23.45);
-        return fract(p.x * p.y);
-      }
-      void main(){
-        float h = vW.y - uY0;
-        vec2 p = vW.xz;
-        float r = length(p - uPoolC);
-
-        /* 바닥 — 1.2m 스톤 대판. 판마다 톤이 아주 조금 다르고 이음선은 1cm 남짓 */
-        vec2 G = p / 1.2;
-        vec2 cell = floor(G);
-        vec2 f = fract(G);
-        vec2 e = min(f, 1.0 - f);
-        float joint = smoothstep(0.0, 0.011, min(e.x, e.y));
-        vec3 stone = uFloor * (0.968 + (bgh(cell) - 0.5) * 0.05);
-        stone = mix(uJoint, stone, joint);
-
-        /* 갤러리 조명 — 부스 발치가 가장 밝고 바깥으로 조용히 사라집니다 */
-        float core = pow(1.0 - smoothstep(0.0, 3.4, r), 2.0);
-        float spill = pow(1.0 - smoothstep(0.0, 13.0, r), 1.5);
-        stone = mix(stone, uPool, clamp(core * 0.30 + spill * 0.15, 0.0, 1.0));
-        /* 대판 스톤의 큰 얼룩 — 아주 옅은 저주파 변화로 '판'이 아니라 '돌'로 */
-        stone *= 0.955 + bgh(floor(p * 0.42)) * 0.075;
-
-        /* 벽 — 코브에서 위로 아주 조금씩 차가워지는 화이트 */
-        vec3 wallCol = mix(uCoveCol, uWall, smoothstep(uCove, uCove + 1.1, h));
-        /* 눈높이 위로 천장 쪽이 조금씩 가라앉습니다 — 관람 동선의 벽처럼 보이게 */
-        wallCol = mix(wallCol, uTop, smoothstep(uCove + 1.5, uCove + 4.6, h));
-        /* 건축 벽면 — 1.8m 모듈 수직 이음 (월드 각도 기준, 카메라가 돌아도 결이 따라 돌지 않음) */
-        float s = atan(vW.x, -vW.z) * 15.0;
-        float dSeam = abs(fract(s / 1.8 + 0.5) - 0.5) * 1.8;
-        wallCol *= mix(0.962, 1.0, smoothstep(0.0, 0.016, dSeam));
-
-        /* 바닥과 벽이 만나는 코브 — 벽 발치에만 부드러운 접지 그늘 (마루·바닥은 h=0) */
-        wallCol *= mix(0.86, 1.0, smoothstep(uCove, uCove + 1.30, h));
-        vec3 col = mix(stone, wallCol, smoothstep(uCove - 0.45, uCove + 0.25, h));
-
-        /* 부스 뒤 큰 소프트 라이트 — 갤러리 천장 조명이 벽을 씻는 정도만 */
-        vec2 dir = normalize(p - uPoolC + vec2(1e-4));
-        float lobe = pow(clamp(dot(dir, uBack), 0.0, 1.0), 1.35);
-        float band = exp(-pow((h - (uCove + 1.9)) / 2.6, 2.0));
-        col += uGlow * lobe * band * 0.090;
-
-        /* 큰 면의 밴딩 방지 — 아주 옅은 그레인 */
-        float g = texture2D(uGrain, p * 0.21).r;
-        float onFloor = 1.0 - smoothstep(uCove - 0.3, uCove + 0.1, h);
-        col *= mix(1.0, 0.965 + g * 0.07, onFloor);
-        ${BG_DITHER}
-        gl_FragColor = vec4(max(col, 0.0), 1.0);
-        ${BG_REFL_TAIL}
-      }`
-  });
-  const cyc = new THREE.Mesh(geo, mat);
-  cyc.name = 'cyclorama';
-  cyc.renderOrder = -10;
-  cyc.frustumCulled = false;
-  parent.add(cyc);
-  parts.cyclorama = cyc;
-  parts.cycloReflK = 0.10;
-}
-
-/* ---- 내 방 팔레트 — 따뜻한 원목 마루 + 크림 벽 ---- */
-const ROOM = {
-  R: 12, cove: 0.02, top: 14,
-  plankA: '#9A6C40', plankB: '#6C4B2C', joint: '#3D2A1B',
-  wall: '#E3D9C8', coveC: '#DDD2BF', wallTop: '#BEB29C', base: '#F2ECE0',
-  warm: '#FFD9A3', sun: '#FFE6BC',
-  winAng: -0.55, winR: 11.85, sunX: -4.9, sunZ: -7.9
-};
-
-/* ============================================================================
-   [ROOM] 내 방(원룸) — 부스를 실제 방에 세운 듯한 배경 (2026-12-10 레이첼)
-   · 폭 180mm · 길이 1.5m 엇갈림 원목 마루(결·판 이음·판마다 다른 톤) + 약한 광택
-   · 하단 90mm 걸레받이 띠와 벽지 미세 결이 있는 크림 벽
-   · 창가 방향에서 들어오는 따뜻한 햇살 — 벽 번짐 + 마루 위 사각 패치
-   · 소품은 창·수납장·스탠드·러그·액자 다섯 가지로만 (과하지 않게)
-   ============================================================================ */
-function buildRoomCyclorama(parent){
-  const { R, cove, top } = ROOM;
-  const y0 = BG_FLOOR_Y;
-  const geo = cycloLatheGeometry(R, cove, top, 4);
-  const mat = new THREE.ShaderMaterial({
-    side: THREE.DoubleSide,
-    uniforms: {
-      uPlankA: { value: new THREE.Color(ROOM.plankA) },
-      uPlankB: { value: new THREE.Color(ROOM.plankB) },
-      uJoint: { value: new THREE.Color(ROOM.joint) },
-      uWall: { value: new THREE.Color(ROOM.wall) },
-      uCoveCol: { value: new THREE.Color(ROOM.coveC) },
-      uTop: { value: new THREE.Color(ROOM.wallTop) },
-      uBase: { value: new THREE.Color(ROOM.base) },
-      uWarm: { value: new THREE.Color(ROOM.warm) },
-      uSun: { value: new THREE.Color(ROOM.sun) },
-      uGrain: { value: studioGrainTexture() },
-      uY0: { value: y0 },
-      uCove: { value: cove },
-      uPoolC: { value: new THREE.Vector2(0, 0) },
-      uSunC: { value: new THREE.Vector2(ROOM.sunX, ROOM.sunZ) },
-      uWinAng: { value: ROOM.winAng },
-      uBack: { value: new THREE.Vector2(0, -1) },
-      uRefl: { value: null },
-      uRes: { value: new THREE.Vector2(1, 1) },
-      uReflK: { value: 0.0 },
-      uReflFall: { value: 0.9 },
-      uReflTint: { value: 0.5 }
-    },
-    vertexShader: `
-      varying vec3 vW;
-      void main(){
-        vW = (modelMatrix * vec4(position, 1.0)).xyz;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-      }`,
-    fragmentShader: `
-      uniform vec3 uPlankA, uPlankB, uJoint, uWall, uCoveCol, uTop, uBase, uWarm, uSun;
-      uniform sampler2D uGrain;
-      uniform float uY0, uCove, uWinAng, uReflK, uReflFall, uReflTint;
-      uniform vec2 uPoolC, uSunC, uBack, uRes;
-      uniform sampler2D uRefl;
-      varying vec3 vW;
-      float bgh(vec2 p){
-        p = fract(p * vec2(233.34, 851.73));
-        p += dot(p, p + 23.45);
-        return fract(p.x * p.y);
-      }
-      void main(){
-        float h = vW.y - uY0;
-        vec2 p = vW.xz;
-        float r = length(p - uPoolC);
-
-        /* 마루 — 폭 180mm · 길이 1.5m 엇갈림. 판마다 색이 조금씩 다르고 결은 x축으로 흐릅니다 */
-        float rowF = p.y / 0.18;
-        float row = floor(rowF);
-        float fy = fract(rowF);
-        float shift = bgh(vec2(row, 7.3)) * 1.5;
-        float colF = (p.x + shift) / 1.5;
-        float ci = floor(colF);
-        float fx = fract(colF);
-        float dSide = min(fy, 1.0 - fy) * 0.18;
-        float dEnd = min(fx, 1.0 - fx) * 1.5;
-        float dmin = min(dSide, dEnd);
-        /* 이음선은 4mm 폭. 멀어질수록 fwidth 로 넓혀 모아레(점선)가 생기지 않게 */
-        float aa = max(0.003, fwidth(dmin) * 0.8);
-        float edge = smoothstep(0.0, aa, dmin);
-        float tone = bgh(vec2(row, ci));
-        vec3 wood = mix(uPlankB, uPlankA, 0.30 + tone * 0.42);
-        float grain = texture2D(uGrain, vec2(p.x * 0.55 + tone * 3.0, p.y * 11.0)).r;
-        wood *= 0.90 + grain * 0.20;
-        wood = mix(mix(wood, uJoint, 0.48), wood, edge);
-
-        /* 창가 햇살 — 마루 위 따뜻한 사각 패치 */
-        vec2 sp = p - uSunC;
-        float sun = exp(-pow(sp.x / 1.15, 2.0)) * exp(-pow(sp.y / 0.95, 2.0));
-        wood += uSun * sun * 0.40;
-        /* 부스 발치 — 닿는 자리가 살짝 밝게 (접지는 그림자 판이 맡습니다) */
-        float core = pow(1.0 - smoothstep(0.0, 3.2, r), 2.0);
-        wood += uWarm * core * 0.055;
-
-        /* 벽 — 크림 톤. 위로 갈수록 천장 그늘 쪽으로 가라앉습니다 */
-        float ang = atan(vW.x, -vW.z);
-        float s = ang * 12.0;
-        vec3 wallCol = mix(uCoveCol, uWall, smoothstep(0.3, 2.4, h));
-        wallCol = mix(wallCol, uTop, smoothstep(2.3, 6.5, h));
-        wallCol *= 0.975 + texture2D(uGrain, vec2(s * 0.8, h * 2.6)).r * 0.05;
-        /* 창 너머 빛이 벽에 부드럽게 퍼지는 자리 */
-        float da = ang - uWinAng;
-        da = atan(sin(da), cos(da));
-        float win = smoothstep(0.44, 0.10, abs(da))
-                  * smoothstep(0.55, 1.05, h)
-                  * (1.0 - smoothstep(2.30, 2.95, h));
-        wallCol += uWarm * win * 0.15;
-        /* 걸레받이 — 하단 90mm 띠 + 윗선의 얇은 그늘 (벽에만) */
-        wallCol = mix(wallCol, uBase, 1.0 - smoothstep(0.086, 0.092, h));
-        wallCol *= 1.0 - (smoothstep(0.092, 0.099, h) * (1.0 - smoothstep(0.099, 0.128, h))) * 0.12;
-        /* 벽 발치 접지 그늘 — 벽에만, 마루는 그대로 */
-        wallCol *= mix(0.90, 1.0, smoothstep(uCove, uCove + 0.22, h));
-
-        /* 마루 ↔ 벽 — 방 모서리에서 또각 끊깁니다 (바닥은 h=0 이므로 경계는 코브 높이) */
-        vec3 col = mix(wood, wallCol, smoothstep(uCove - 0.004, uCove + 0.03, h));
-        ${BG_DITHER}
-        gl_FragColor = vec4(max(col, 0.0), 1.0);
-        ${BG_REFL_TAIL}
-      }`
-  });
-  const cyc = new THREE.Mesh(geo, mat);
-  cyc.name = 'cyclorama';
-  cyc.renderOrder = -10;
-  cyc.frustumCulled = false;
-  parent.add(cyc);
-  parts.cyclorama = cyc;
-  parts.cycloReflK = 0.10;
-}
-
-/* 창 너머 — 흐린 겨울 오후의 하늘. 아주 옅은 결만 넣어 단색 판처럼 보이지 않게 */
-function roomSkyTexture(){
-  const c = cv2d(96, 128), g = c.getContext('2d');
-  const grad = g.createLinearGradient(0, 0, 0, 128);
-  grad.addColorStop(0, '#C6D9E8');
-  grad.addColorStop(0.52, '#E4ECEE');
-  grad.addColorStop(1, '#F8EBD2');
-  g.fillStyle = grad; g.fillRect(0, 0, 96, 128);
-  g.globalAlpha = 0.10; g.fillStyle = '#FFFFFF';
-  for (let i = 0; i < 4; i++) g.fillRect(0, 34 + i * 22, 96, 5);
-  return makeTex(c, { aniso: false });
-}
-function roomHaloTexture(){
-  const c = cv2d(128, 128), g = c.getContext('2d');
-  const grad = g.createRadialGradient(64, 64, 4, 64, 64, 62);
-  grad.addColorStop(0, 'rgba(255,226,176,0.50)');
-  grad.addColorStop(0.48, 'rgba(255,214,152,0.17)');
-  grad.addColorStop(1, 'rgba(255,200,130,0)');
-  g.fillStyle = grad; g.fillRect(0, 0, 128, 128);
-  return makeTex(c, { aniso: false });
-}
-/* 러그 — 짜임 원단. 가장자리로 갈수록 알파가 빠져 바닥에 자연스럽게 얹힙니다 */
-function roomRugTexture(){
-  const S = 256, c = cv2d(S, S), g = c.getContext('2d');
-  g.clearRect(0, 0, S, S);
-  const id = g.createImageData(S, S);
-  let seed = 7712;
-  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-  for (let y = 0; y < S; y++){
-    for (let x = 0; x < S; x++){
-      const dx = (x - S/2) / (S/2), dy = (y - S/2) / (S/2);
-      const d = Math.sqrt(dx*dx + dy*dy);
-      const a = Math.max(0, Math.min(1, (1.0 - d) / 0.035));
-      const weave = ((x + y) % 4 < 2 ? 1 : 0) * 0.06 + (rnd() - 0.5) * 0.05;
-      const band = Math.max(0, 1 - Math.abs(d - 0.86) / 0.045) * 0.06;
-      const i = (y * S + x) * 4;
-      id.data[i]     = Math.min(255, 152 * (1 + weave) + band * 210);
-      id.data[i + 1] = Math.min(255, 126 * (1 + weave) + band * 195);
-      id.data[i + 2] = Math.min(255, 100 * (1 + weave) + band * 170);
-      id.data[i + 3] = Math.round(255 * a);
-    }
-  }
-  g.putImageData(id, 0, 0);
-  return makeTex(c);
-}
-/* 액자 속 그림 — 따뜻한 추상 한 장 (사진 대신 톤만) */
-function roomArtTexture(){
-  const W = 96, H = 128, c = cv2d(W, H), g = c.getContext('2d');
-  const grad = g.createLinearGradient(0, 0, 0, H);
-  grad.addColorStop(0, '#E6DCCB');
-  grad.addColorStop(0.6, '#CBB79A');
-  grad.addColorStop(1, '#9C7F5E');
-  g.fillStyle = grad; g.fillRect(0, 0, W, H);
-  g.globalAlpha = 0.42; g.fillStyle = '#F6F0E4';
-  g.beginPath(); g.arc(W * 0.62, H * 0.40, 22, 0, Math.PI * 2); g.fill();
-  g.globalAlpha = 0.35; g.fillStyle = '#7A6247';
-  g.beginPath(); g.moveTo(0, H); g.lineTo(W * 0.42, H * 0.52); g.lineTo(W, H); g.closePath(); g.fill();
-  return makeTex(c);
-}
-
-/* ============================================================================
-   [ROOM] 내 방 소품 — 창문 · 낮은 수납장 · 스탠드 · 러그 · 액자
-   모두 방 중심을 향해 세우고, 부스와 겹치지 않는 반경 7m 밖에만 둡니다.
-   ============================================================================ */
-function buildRoomProps(parent){
-  const ang = ROOM.winAng;
-  const ox = Math.sin(ang), oz = -Math.cos(ang);           // 방 중심 → 창가 벽 방향
-  const cx = ox * ROOM.winR, cz = oz * ROOM.winR;
-  const timber = stdMat({ color: 0xA8825A, roughness: 0.72, metalness: 0.02, envMapIntensity: 0.25 });
-  const timberDark = stdMat({ color: 0x8A6742, roughness: 0.78, metalness: 0.02, envMapIntensity: 0.2 });
-  const trim = stdMat({ color: 0xF4EEE2, roughness: 0.6, metalness: 0.02, envMapIntensity: 0.45 });
-
-  /* ---- 창문 ---- */
-  const win = new THREE.Group();
-  win.position.set(cx, BG_FLOOR_Y, cz);
-  win.rotation.y = -ang;                                    // 로컬 +z 가 방 안쪽을 향하게
-  const WW = 1.95, WH = 1.32, sill = 0.98, cy = sill + WH / 2;
-  /* 창틀 안쪽 어두운 홈 — 창이 벽에 파인 깊이를 만듭니다 */
-  win.add(new THREE.Mesh(new THREE.BoxGeometry(WW + 0.06, WH + 0.06, 0.14),
-    stdMat({ color: 0x554738, roughness: 0.95 })).translateY(cy).translateZ(-0.08));
-  /* 창 너머 하늘 */
-  const sky = new THREE.Mesh(new THREE.PlaneGeometry(WW - 0.02, WH - 0.02),
-    new THREE.MeshBasicMaterial({ map: roomSkyTexture(), toneMapped: false }));
-  sky.position.set(0, cy, 0.002);
-  win.add(sky);
-  /* 창틀 네 짝 + 가운데 창살(십자) */
-  [[0, WH / 2 + 0.03, WW + 0.12, 0.07], [0, -WH / 2 - 0.03, WW + 0.12, 0.07]].forEach(([x, dy, w, h]) => {
-    const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.10), trim);
-    b.position.set(x, cy + dy, 0.04); win.add(b);
-  });
-  [[-WW / 2 - 0.03], [WW / 2 + 0.03]].forEach(([dx]) => {
-    const b = new THREE.Mesh(new THREE.BoxGeometry(0.07, WH + 0.13, 0.10), trim);
-    b.position.set(dx, cy, 0.04); win.add(b);
-  });
-  const mv = new THREE.Mesh(new THREE.BoxGeometry(0.045, WH, 0.06), trim);
-  mv.position.set(0, cy, 0.03); win.add(mv);
-  const mh = new THREE.Mesh(new THREE.BoxGeometry(WW, 0.045, 0.06), trim);
-  mh.position.set(0, cy, 0.03); win.add(mh);
-  /* 창대(밖으로 나온 선반) */
-  const sillBoard = new THREE.Mesh(new THREE.BoxGeometry(WW + 0.24, 0.05, 0.22), trim);
-  sillBoard.position.set(0, sill - 0.005, 0.09); win.add(sillBoard);
-  /* 창문에서 번지는 따뜻한 빛 */
-  const halo = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 3.2),
-    new THREE.MeshBasicMaterial({
-      map: roomHaloTexture(), transparent: true, depthWrite: false,
-      blending: THREE.AdditiveBlending, opacity: 0.34, toneMapped: false
-    }));
-  halo.position.set(0, cy + 0.1, -0.02);
-  halo.renderOrder = -9;
-  win.add(halo);
-  parent.add(win);
-
-  /* ---- 창 아래 낮은 수납장 ---- */
-  const cab = new THREE.Group();
-  cab.position.set(ox * (ROOM.winR - 0.24), BG_FLOOR_Y, oz * (ROOM.winR - 0.24));
-  cab.rotation.y = -ang;
-  const cabW = 1.62, cabH = 0.52, cabD = 0.40;
-  const body = new THREE.Mesh(new THREE.BoxGeometry(cabW, cabH, cabD), timber);
-  body.position.set(0, cabH / 2, 0); cab.add(body);
-  const top = new THREE.Mesh(new THREE.BoxGeometry(cabW + 0.06, 0.04, cabD + 0.04), timberDark);
-  top.position.set(0, cabH + 0.02, 0); cab.add(top);
-  /* 문 두 짝 */
-  [[-cabW / 4], [cabW / 4]].forEach(([dx]) => {
-    const d = new THREE.Mesh(new THREE.PlaneGeometry(cabW / 2 - 0.03, cabH - 0.06),
-      stdMat({ color: 0xB08A60, roughness: 0.66 }));
-    d.position.set(dx, cabH / 2, cabD / 2 + 0.002); cab.add(d);
-  });
-  const gap = new THREE.Mesh(new THREE.PlaneGeometry(0.012, cabH - 0.06),
-    stdMat({ color: 0x5E4832, roughness: 1 }));
-  gap.position.set(0, cabH / 2, cabD / 2 + 0.003); cab.add(gap);
-  parent.add(cab);
-
-  /* ---- 바닥 스탠드 (부스 뒤 오른쪽) — 전구 빛이 벽에 은은하게 ---- */
-  const lampAng = ROOM_LAMP.ang, lampR = ROOM_LAMP.r;
-  const lx = Math.sin(lampAng) * lampR, lz = -Math.cos(lampAng) * lampR;
-  const lamp = new THREE.Group();
-  lamp.position.set(lx, BG_FLOOR_Y, lz);
-  const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.19, 0.035, 24), timberDark);
-  foot.position.y = 0.018; lamp.add(foot);
-  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 1.46, 12), timberDark);
-  pole.position.y = 0.75; lamp.add(pole);
-  const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.20, 0.26, 24, 1, true),
-    new THREE.MeshStandardMaterial({
-      color: 0xF6E7CB, roughness: 0.9, metalness: 0,
-      emissive: new THREE.Color(0xFFCE92), emissiveIntensity: 0.55,
-      side: THREE.DoubleSide
-    }));
-  shade.position.y = 1.62; lamp.add(shade);
-  /* 전구는 여기서 새로 만들지 않습니다 — 조명 개수가 바뀌면 three 가 씬의 모든 표준재질
-     셰이더를 다시 컴파일해 '내 방' 클릭이 크게 멈춥니다. 씬에 처음부터 있는 한 개의
-     점광원(parts.roomBulb)을 스탠드 자리로 옮기고, 밝기는 bgTuneLights 가 테마별로 바꿉니다. */
-  if (parts.roomBulb) parts.roomBulb.position.set(lx, ROOM_LAMP.y, lz);
-  parent.add(lamp);
-
-  /* ---- 러그 — 부스 앞을 부드럽게 받쳐 주는 자리 ---- */
-  const rug = new THREE.Mesh(
-    new THREE.CircleGeometry(1.0, 64),
-    /* 러그는 조명을 세게 받으면 빛나는 판처럼 보입니다 — 무광 원단은 조명 영향 없이
-       텍스처 색 그대로 두는 편이 사진처럼 보입니다 (2026-12-10) */
-    new THREE.MeshBasicMaterial({
-      map: roomRugTexture(), color: 0xB4A28A, transparent: true, opacity: 0.95,
-      depthWrite: false, side: THREE.DoubleSide
-    })
-  );
-  rug.rotation.x = -Math.PI / 2;
-  rug.scale.set(0.92, 0.66, 1);
-  rug.position.set(1.35, BG_FLOOR_Y + 0.004, 2.05);
-  rug.renderOrder = -6;
-  parent.add(rug);
-
-  /* ---- 액자 — 창가 오른쪽 벽에 한 점 ---- */
-  const artAng = 0.20;
-  const art = new THREE.Group();
-  art.position.set(Math.sin(artAng) * (ROOM.R - 0.10), BG_FLOOR_Y, -Math.cos(artAng) * (ROOM.R - 0.10));
-  art.rotation.y = -artAng;
-  const afr = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.94, 0.035), timberDark);
-  afr.position.set(0, 1.78, 0); art.add(afr);
-  const print = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.82),
-    new THREE.MeshStandardMaterial({ map: roomArtTexture(), roughness: 0.85, metalness: 0 }));
-  print.position.set(0, 1.78, 0.019); art.add(print);
-  parent.add(art);
-}
+function buildGalleryCyclorama(parent){ buildBgCyclorama(parent, GALLERY, GALLERY_FS); }
+function buildConcreteCyclorama(parent){ buildBgCyclorama(parent, CONCRETE, CONCRETE_FS); }
 
 /* 배경 그룹 만들기 — 지금 보이는 배경과 상관없이 만들 수 있게 parts 참조를 잠깐 비웁니다.
    만든 그룹은 userData 에 사이클로라마·스윕·반사강도 참조를 담아 두고 숨긴 채 씬에 붙입니다. */
@@ -4459,19 +4022,14 @@ function bgBuildGroup(kind){
   g.name = 'bg-' + kind;
   const prevCyc = parts.cyclorama, prevSweep = parts.sweep, prevK = parts.cycloReflK;
   parts.cyclorama = null; parts.sweep = null;
-  /* 스튜디오는 사이클로라마 한 장으로 그립니다 — 원통 껍질·평면 바닥·라이트 풀을 따로 두지 않습니다 */
-  if (kind === 'studio'){
-    buildStudioCyclorama(g);
-    buildStudioSweep(g);
-  } else if (kind === 'showroom'){
-    buildShowroomCyclorama(g);
+  /* 두 배경 모두 사이클로라마 한 장으로 그립니다 — 원통 껍질·평면 바닥·라이트 풀을 따로 두지 않습니다 */
+  if (kind === 'concrete'){
+    buildConcreteCyclorama(g);
   } else {
-    /* 내 방(원룸) — 마루·벽은 사이클로라마 한 장, 창·수납장·스탠드·러그·액자는 실제 메시로 */
-    buildRoomCyclorama(g);
-    buildRoomProps(g);
+    buildGalleryCyclorama(g);
   }
   g.userData.cyc = parts.cyclorama;
-  g.userData.sweep = parts.sweep;
+  g.userData.sweep = null;
   g.userData.reflK = parts.cycloReflK;
   parts.cyclorama = prevCyc; parts.sweep = prevSweep; parts.cycloReflK = prevK;
   g.visible = false;
@@ -4502,16 +4060,16 @@ function bgActivate(kind){
 }
 
 /* 테마별 조명 — 배경 톤에 맞춰 **부스에 닿는 빛**도 함께 바꿉니다.
-   studio 값이 기준(원래 값)이라 다른 테마에서 돌아오면 그대로 되돌아갑니다.
-   · 쇼룸: 밝은 방에 세운 부스처럼 상단·정면을 조금 더 채워 회색으로 죽지 않게
-   · 내 방: 따뜻한 조명 아래 놓인 부스 — 키를 낮추고 필을 줄여 실내 사진처럼
-   · bulb: 내 방 스탠드 전구 세기. **조명 개수를 바꾸지 않고 밝기만** 바꿉니다 —
-     three 는 점광원 개수가 달라지면 씬의 모든 재질 셰이더를 다시 컴파일합니다. */
+   · 갤러리: 어두운 무대 톤(기존 studio 조명값) — 부스가 배경보다 밝게 떠 보입니다
+   · 콘크리트: 밝은 방에 세운 부스 톤(기존 showroom 조명값) — 상단·정면을 조금 더 채워 회색으로 죽지 않게
+   · bulb: 씬에 원래 있는 스탠드 전구(roomBulb)는 두 배경 모두 0 — 조명 개수를 바꾸지 않습니다 */
 const BG_LIGHT = {
-  showroom: { hemi: 0.50, sky: 0xffffff, ground: 0xD6CEBE, key: 2.20, keyCol: 0xfffbf2, front: 0.74, frontCol: 0xfffdf8, soft: 20, softCol: 0xfff8ee, wash: 0.30, shadow: 0.19, bulb: 0 },
-  studio:   { hemi: 0.38, sky: 0xf2f6f8, ground: 0x8F877C, key: 2.60, keyCol: 0xfff8ee, front: 0.55, frontCol: 0xfffaf2, soft: 26, softCol: 0xfff6ec, wash: 0.34, shadow: 0.12, bulb: 0 },
-  room:     { hemi: 0.30, sky: 0xFFEFD8, ground: 0x6B5540, key: 2.05, keyCol: 0xFFF1DA, front: 0.44, frontCol: 0xFFF4E4, soft: 18, softCol: 0xFFE9C9, wash: 0.24, shadow: 0.16, bulb: ROOM_LAMP.power }
+  gallery:  { hemi: 0.38, sky: 0xf2f6f8, ground: 0x8F877C, key: 2.60, keyCol: 0xfff8ee, front: 0.55, frontCol: 0xfffaf2, soft: 26, softCol: 0xfff6ec, wash: 0.34, shadow: 0.12, bulb: 0 },
+  concrete: { hemi: 0.50, sky: 0xffffff, ground: 0xD6CEBE, key: 2.20, keyCol: 0xfffbf2, front: 0.74, frontCol: 0xfffdf8, soft: 20, softCol: 0xfff8ee, wash: 0.30, shadow: 0.19, bulb: 0 }
 };
+/* PBR 조명 팔레트(beo-studio-pbr.js NEUTRAL)는 studio/showroom 두 종류만 있습니다 —
+   시안 비교 때와 같은 조명을 쓰도록 갤러리=studio · 콘크리트=showroom 으로 잇습니다. */
+const BG_PBR_KIND = { gallery: 'studio', concrete: 'showroom' };
 function bgTuneLights(kind){
   const L = BG_LIGHT[kind] || BG_LIGHT[BG_DEFAULT];
   if (parts.hemi){ parts.hemi.intensity = L.hemi; parts.hemi.color.setHex(L.sky); parts.hemi.groundColor.setHex(L.ground); }
@@ -4520,13 +4078,12 @@ function bgTuneLights(kind){
   if (parts.softLight){ parts.softLight.intensity = L.soft; parts.softLight.color.setHex(L.softCol); }
   if (parts.ceilWash) parts.ceilWash.intensity = L.wash;
   if (parts.shadowCatcher) parts.shadowCatcher.material.opacity = L.shadow;
-  /* 내 방 스탠드 전구 — 씬에 원래 있는 한 개의 밝기만 0↔6 으로 (조명 개수 고정) */
   if (parts.roomBulb) parts.roomBulb.intensity = L.bulb || 0;
-  /* 스튜디오 바닥 반사광은 스튜디오 전용 — 다른 테마는 각자 바닥을 셰이더로 그립니다 */
-  if (parts.groundBounce) parts.groundBounce.visible = (kind === 'studio');
+  /* 바닥 반사광(발치 라이트풀)은 갤러리에서만 — 콘크리트는 바닥을 셰이더로 그립니다 */
+  if (parts.groundBounce) parts.groundBounce.visible = (kind === 'gallery');
   /* 2026-12-18 — 중립 주광 톤. 조명 개수는 그대로 두고 색·세기·노출만 바꿉니다
-     (개수를 바꾸면 씬의 모든 재질 셰이더가 다시 컴파일됩니다). 내 방은 원래 따뜻한 톤 유지 */
-  try { BEO_PBR.tuneLights({ renderer, parts, kind }); } catch (_) {}
+     (개수를 바꾸면 씬의 모든 재질 셰이더가 다시 컴파일됩니다) */
+  try { BEO_PBR.tuneLights({ renderer, parts, kind: BG_PBR_KIND[kind] || 'studio' }); } catch (_) {}
 }
 
 /* 테마 적용 — CSS 분위기(스테이지 그라데이션) + 3D 배경을 함께 바꿉니다 */
@@ -4535,7 +4092,7 @@ function bgApply(kind){
   lab.bg = v;
   const stage = $('#stage');
   if (stage){
-    stage.classList.remove('theme-showroom', 'theme-studio', 'theme-room');
+    stage.classList.remove('theme-gallery', 'theme-concrete');
     stage.classList.add('theme-' + v);
   }
   document.querySelectorAll('[data-lab-bg]').forEach(b => {
@@ -4552,7 +4109,7 @@ function bgApply(kind){
 }
 
 /* 다른 배경을 미리 만들어 두고 셰이더까지 예열합니다 — 첫 클릭이 곷 멈추지 않게.
-   · 메시·텍스처 생성(CPU)은 어느 기기나 유휴 시간에 미리 (`내 방` 클릭 때 만들지 않도록)
+   · 메시·텍스처 생성(CPU)은 어느 기기나 유휴 시간에 미리 (`콘크리트` 클릭 때 만들지 않도록)
    · 셰이더 컴파일은 병렬 컴파일 확장이 있는 기기만 비동기로 예열합니다 — 없는 기기에서
      동기 컴파일을 돌리면 그 자리에서 메인 스레드가 멈춥니다(precompileShaders 와 같은 원칙).
    · 컴파일하는 동안 그룹을 화면 밖(y=-400)으로 내려 두어 한 프레임이 끼어들어도 보이지 않게. */
@@ -9029,9 +8586,7 @@ function initControls(){
 /* 배경 벽 반경 — 배경마다 부스가 갇혀 있는 방(원통)의 크기가 다릅니다.
    카메라가 이 반경을 벗어나면 벽이 부스를 가려 "부스가 사라진" 화면이 됩니다. */
 function bgWallRadius(){
-  if (lab.bg === 'room') return ROOM.R;            // 내 방 벽 R=12
-  if (lab.bg === 'showroom') return SHOW.R;        // 쇼룸 R=15
-  return CYCLO.R;                                  // 스튜디오 R=15
+  return CYCLO.R;                                  // 갤러리·콘크리트 공통 R=15
 }
 function clampR(r){
   if (state.view === 'interior'){
@@ -9701,7 +9256,7 @@ const lab = {
   motion: 'play',
   on: true,               // 내 공간 체험 — 2026-12-12 대표 지시로 첫 화면부터 마네킹·악기 연주 모습 ON
   charOn: true,           // 캐릭터 표시
-  bg: 'showroom',         // 배경 테마 (쇼룸 · 스튜디오 · 내 방) — 2026-12-12 대표 지시로 쇼룸 기본
+  bg: 'gallery',          // 배경 테마 (갤러리 · 콘크리트) — 2026-12-25 대표 확정으로 갤러리 기본
   bgGroup: null,
   bgCache: null,          // 한 번 만든 배경 그룹 보관 (전환 시 visible 만 바꿈)
   group: null,            // 리그(옮기고 돌리는 단위)
@@ -13134,8 +12689,8 @@ async function start(){
   await precompileShaders(); /* 첫 프레임이 프로그램 컴파일로 멈추지 않게 미리 올립니다 */
   await nextPaint();          /* 첫 프레임(셰이더 준비) 전에 마지막 문구를 띄웁니다 */
   tick();
-  /* 첫 화면이 뜬 뒤 유휴 시간에 다른 배경(내 방·스튜디오)을 미리 만들어 셰이더까지 예열합니다 —
-     고객이 '내 방'을 눌렀을 때 그 자리에서 만들지 않게(2026-12-12). */
+  /* 첫 화면이 뜬 뒤 유휴 시간에 다른 배경(콘크리트)을 미리 만들어 셰이더까지 예열합니다 —
+     고객이 '콘크리트'를 눌렀을 때 그 자리에서 만들지 않게(2026-12-12). */
   const warm = () => { if (userBusy()){ setTimeout(warm, 800); return; } try { bgPrewarm(); } catch (_) {} };
   if (window.requestIdleCallback) requestIdleCallback(warm, { timeout: 2500 });
   else setTimeout(warm, 1200);
