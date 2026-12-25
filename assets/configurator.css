@@ -2231,3 +2231,54 @@ body :focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .stage-foot .mini[aria-pressed="true"]:focus-visible{outline-color:#14171A}
 .panel-body:focus{outline:none}
 .panel-body:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+
+/* =========================================================================
+   2026-12-26 #4101 — '이 사양 링크 복사' (견적 박스 머리) · 복사 완료 토스트 · fallback 모달
+   -------------------------------------------------------------------------
+   · 견적 박스(YOUR ESTIMATE) 머리에 '이 사양 링크 복사' — 지금 고른 사양·합계 바로 위.
+   · 터치 44px↑ · 모든 상태 명도 대비 4.5:1↑ :
+       기본 #17604F on #FFFFFF 7.44 · 호버 #17604F on #E7F2EE 6.50 · 복사완료 #FFFFFF on #17604F 7.44
+     :hover / .is-done 를 같은 특이도로 덮지 않도록 is-done:hover 까지 한 규칙에서 잡습니다 (PR #297).
+   · 완료 토스트 초록(#17604F · 흰 글자 7.44:1) — 기존 #toast(role=status) 에 .ok 만 더합니다.
+   · 레디어스 2px(atelier 셸) · 8px 스페이싱 · 16px 그리드 유지 (PR #299 UX 7종).
+   ========================================================================= */
+.quote-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.quote-h .lab{flex:0 0 auto}
+.quote-share{
+  flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;
+  min-height:44px;padding:0 12px;border:1px solid #2E9C86;border-radius:2px;background:#fff;
+  font:inherit;font-size:11.5px;font-weight:700;letter-spacing:-.02em;color:#17604F;
+  white-space:nowrap;cursor:pointer;
+  transition:background .16s var(--ease),border-color .16s var(--ease),color .16s var(--ease);
+}
+.quote-share:hover{background:#E7F2EE;border-color:#1E7566;color:#17604F}
+.quote-share:focus-visible{outline:2px solid #17604F;outline-offset:2px}
+.quote-share.is-done,
+.quote-share.is-done:hover,
+.quote-share.is-done:focus-visible{background:#17604F;border-color:#17604F;color:#fff}
+.toast.ok{background:#17604F;font-weight:700}
+@media (max-width:380px){
+  .quote-share{padding:0 10px;font-size:11px}
+}
+@media (prefers-reduced-motion:reduce){ .quote-share{transition:none} }
+
+/* 복사가 막혔을 때 — 읽기 전용 안내 모달 (quote.html #qshare-modal 과 같은 구조) */
+.share-modal{position:fixed;inset:0;z-index:260;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(11,14,16,.6)}
+.share-modal[hidden]{display:none}
+.share-box{
+  width:min(100%,460px);max-height:86vh;overflow:auto;padding:16px;
+  border-radius:2px;border:1px solid var(--hair);background:var(--paper);
+  box-shadow:0 40px 90px -40px rgba(16,19,21,.7);
+}
+.share-box h2{margin:0;font-size:16px;font-weight:700;letter-spacing:-.03em;line-height:1.4;color:var(--ink)}
+.share-box p{margin:8px 0;font-size:12.5px;font-weight:600;line-height:1.55;color:var(--body)}
+.share-box textarea{
+  width:100%;min-height:190px;padding:12px;border:1px solid var(--hair);border-radius:2px;background:#fff;
+  font:inherit;font-size:12px;line-height:1.55;color:var(--ink-2);resize:vertical;
+}
+.share-box .share-close{
+  display:inline-flex;align-items:center;justify-content:center;width:100%;min-height:44px;margin-top:8px;
+  border:0;border-radius:2px;background:var(--ink);color:#fff;font:inherit;font-size:13px;font-weight:700;cursor:pointer;
+}
+.share-box .share-close:hover{background:#000}
+.share-box .share-close:focus-visible{outline:2px solid #17604F;outline-offset:2px}
