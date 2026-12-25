@@ -459,28 +459,18 @@
 @media (prefers-reduced-motion:reduce){.cfg-shot{transition:none}}
 </style>
   <style id="clinic-check-style">
-/* ---------- 청력검사실 상담 전 확인 6가지 (2026-12-21) ---------- */
-.clinic-check{margin:0 0 clamp(26px,3.2vw,40px);padding:clamp(22px,2.8vw,34px) clamp(20px,2.8vw,34px) clamp(20px,2.4vw,28px);background:#fff;border:1px solid var(--line);border-left:2px solid var(--accent);border-radius:var(--r-ctl);scroll-margin-top:84px}
+/* ---------- 청력검사실 상담 전 확인 6가지 → clinic.html 1줄 연결 카드 (2026-12-21 · 2026-12-26 #4144 압축) ---------- */
+.clinic-check{margin:0 0 32px;padding:24px 32px;background:#fff;border:1px solid var(--line);border-left:2px solid var(--accent);border-radius:var(--r-ctl);scroll-margin-top:84px}
 .clinic-check[hidden]{display:none}
-.clinic-check .eyebrow{font-size:var(--fs-1);letter-spacing:.3em;color:var(--accent-dark)}
-.clinic-check h3{margin-top:16px;font-size:clamp(20px,2.15vw,26px);line-height:1.3;font-weight:700;letter-spacing:-.045em}
+.clinic-check .cc-row{display:flex;align-items:center;justify-content:space-between;gap:16px 32px}
+.clinic-check .cc-copy{min-width:0}
+.clinic-check h3{font-size:clamp(20px,2.15vw,26px);line-height:1.3;font-weight:700;letter-spacing:-.045em}
 .clinic-check h3 em{font-style:normal;font-weight:300;color:var(--accent-dark)}
-.clinic-check .cc-lead{margin-top:8px;max-width:46em;font-size:var(--fs-4);line-height:1.75;color:var(--body);word-break:keep-all}
-.clinic-check .cc-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:clamp(18px,2.2vw,24px)}
-.clinic-check .cc-list li{padding:16px 16px 16px;background:#FAF7F1;border:1px solid var(--line-soft);border-radius:var(--r-ctl);word-break:keep-all}
-.clinic-check .cc-n{display:block;font-size:var(--fs-1);font-weight:700;letter-spacing:.14em;color:var(--accent-dark);font-variant-numeric:tabular-nums;line-height:1}
-.clinic-check .cc-body b{display:block;margin-top:8px;font-size:var(--fs-4);font-weight:700;line-height:1.45;letter-spacing:-.03em;color:var(--ink)}
-.clinic-check .cc-body .cc-d{display:block;margin-top:4px;font-size:var(--fs-3);line-height:1.7;color:var(--body)}
-.clinic-check .cc-send{display:block;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:var(--fs-2);line-height:1.65;color:var(--muted)}
-.clinic-check .cc-send i{font-style:normal;font-weight:700;color:var(--accent-dark);margin-right:4px;letter-spacing:.01em}
-.clinic-check .cc-foot{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:16px 32px;margin-top:clamp(16px,2vw,22px);padding-top:clamp(16px,2vw,20px);border-top:1px solid var(--hair)}
-.clinic-check .cc-scope{font-size:var(--fs-3);line-height:1.75;color:var(--body);word-break:keep-all}
-.clinic-check .cc-scope b{color:var(--ink);font-weight:700;margin-right:8px}
-.clinic-check .cc-foot .btn{white-space:nowrap}
-.clinic-check .cc-foot .btn span{transition:transform .2s var(--ease-out)}
-.clinic-check .cc-foot .btn:hover span{transform:translateX(3px)}
-.clinic-check .cc-act{display:flex;flex-direction:column;align-items:flex-end}
-.clinic-check .cc-act .clinic-more{margin-top:8px}
+.clinic-check .cc-lead{margin-top:8px;font-size:var(--fs-4);line-height:1.75;color:var(--body);word-break:keep-all}
+.clinic-check .cc-lead b{color:var(--ink);font-weight:700}
+.clinic-check .cc-go{flex:none;min-height:48px}
+.clinic-check .cc-go span{transition:transform .2s var(--ease-out)}
+.clinic-check .cc-go:hover span{transform:translateX(3px)}
 .clinic-more{margin-top:16px;font-size:var(--fs-3);font-weight:700}
 .clinic-more a{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:var(--accent-dark)}
 .clinic-more a .t{border-bottom:1px solid rgba(46,156,134,.4);padding-bottom:3px}
@@ -490,16 +480,11 @@
 .clinic-more a:hover span[aria-hidden]{transform:translateX(3px)}
 .clinic-more a+a{margin-left:16px}
 @media (max-width:900px){
-  .clinic-check .cc-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .clinic-check .cc-row{flex-direction:column;align-items:stretch;gap:16px}
+  .clinic-check .cc-go{width:100%}
 }
 @media (max-width:640px){
-  .clinic-check{padding:24px 16px 16px}
-  .clinic-check .cc-list{grid-template-columns:minmax(0,1fr);gap:8px}
-  .clinic-check .cc-list li{padding:16px 16px 16px}
-  .clinic-check .cc-foot{grid-template-columns:minmax(0,1fr)}
-  .clinic-check .cc-foot .btn{width:100%}
-  .clinic-check .cc-act{width:100%;align-items:stretch}
-  .clinic-check .cc-act .clinic-more{text-align:center}
+  .clinic-check{padding:16px}
   .clinic-more a+a{margin-left:0}
 }
 </style>
@@ -1762,67 +1747,14 @@ p,li,dd{text-wrap:pretty}
           <p class="pf-count" id="gal-count" role="status" aria-live="polite"></p>
         </div>
 
-        <!-- 청력검사실 상담 전 확인 6가지 — B2B 도입 담당자가 상담 전에 정리해 보내면 견적이 빨라지는 항목 (2026-12-21, #3435 뮤즈 제안) -->
+        <!-- 청력검사실 상담 전 확인 — 6가지 상세는 clinic.html#checklist로 통합, 홈에는 1줄 연결 카드만 (2026-12-21 · 2026-12-26 #4144 압축) -->
         <aside class="clinic-check" id="clinic-check" aria-labelledby="clinic-check-title" hidden>
-          <span class="eyebrow">Audiology Checklist</span>
-          <h3 id="clinic-check-title">청력검사실 상담 전 확인 <em>6가지</em></h3>
-          <p class="cc-lead">검사실 도입 담당자가 상담 전에 아래 여섯 가지를 사진과 함께 보내주시면, 견적과 시공 가능 여부를 한 번에 확인해 드립니다.</p>
-          <ol class="cc-list">
-            <li>
-              <span class="cc-n">01</span>
-              <div class="cc-body">
-                <b>검사자 자리와 시창 방향</b>
-                <span class="cc-d">검사받는 분과 마주 보는 각도·높이, 시창이 바라볼 방향을 정합니다.</span>
-                <span class="cc-send"><i>같이 보내면 좋은 것</i>검사실로 쓸 자리 사진 · 검사자와 검사받는 분이 앉는 방향</span>
-              </div>
-            </li>
-            <li>
-              <span class="cc-n">02</span>
-              <div class="cc-body">
-                <b>장비 전원·케이블 통로</b>
-                <span class="cc-d">오디오미터·청력검사 장비 연결선이 지날 경로와 콘센트 위치를 확인합니다.</span>
-                <span class="cc-send"><i>같이 보내면 좋은 것</i>장비 모델명 · 콘센트 위치와 케이블이 들어갈 방향</span>
-              </div>
-            </li>
-            <li>
-              <span class="cc-n">03</span>
-              <div class="cc-body">
-                <b>문 열림 방향과 동행 인원</b>
-                <span class="cc-d">문이 안으로 열리는지 밖으로 열리는지, 보호자·휠체어 동행 여유를 봅니다.</span>
-                <span class="cc-send"><i>같이 보내면 좋은 것</i>복도 폭이 보이는 사진 · 보호자·휠체어 동행 여부</span>
-              </div>
-            </li>
-            <li>
-              <span class="cc-n">04</span>
-              <div class="cc-body">
-                <b>설치 자리 주변 소음원</b>
-                <span class="cc-d">복도, 외부 도로, 공조기 위치를 함께 확인합니다.</span>
-                <span class="cc-send"><i>같이 보내면 좋은 것</i>설치 자리 주변 사진 · 복도·도로·공조기 위치</span>
-              </div>
-            </li>
-            <li>
-              <span class="cc-n">05</span>
-              <div class="cc-body">
-                <b>공기 순환·조명을 켠 상태의 확인</b>
-                <span class="cc-d">문을 닫고 공기 순환과 조명을 켠 상태에서 검사에 지장이 없는지 확인합니다.</span>
-                <span class="cc-send"><i>같이 보내면 좋은 것</i>천장·벽의 공조 위치가 보이는 사진 · 기존 조명 밝기</span>
-              </div>
-            </li>
-            <li>
-              <span class="cc-n">06</span>
-              <div class="cc-body">
-                <b>완료 후 확인 범위·필증</b>
-                <span class="cc-d">베오방음은 부스 제작·시공을 맡고, 검사 장비·측정 결과·인증은 검사실을 도입하는 고객 센터 및 검사 장비·기관 기준을 따릅니다. 다중이용업소·병원 등에서 필요한 안전·성능 필증 확인 여부도 상담에서 함께 정리해 안내합니다.</span>
-                <span class="cc-send"><i>같이 보내면 좋은 것</i>도입 예정 장비 모델 · 다중이용업소·병원 기준 필증 여부 · 센터에서 최종 확인이 필요한 항목</span>
-              </div>
-            </li>
-          </ol>
-          <div class="cc-foot">
-            <p class="cc-scope"><b>확인 범위</b>베오방음은 부스 제작·시공을 맡고, 검사 장비와 측정·인증은 검사실을 도입하는 고객 센터 및 기관 기준에 따릅니다. 아래 상담은 청력검사실에 가장 많이 쓰는 슈퍼싱글 기준으로 열리며, 추가 메모에 ‘청력검사실’을 적어 주시면 상담에서 함께 확인합니다.</p>
-            <div class="cc-act">
-              <a class="btn btn-primary" href="quote.html?sim=1&amp;gr=ss&amp;w=1500&amp;d=1800&amp;ws=800x800&amp;from=clinic-check">청력검사실 견적 상담 <span aria-hidden="true">→</span></a>
-              <p class="clinic-more"><a href="clinic.html"><span class="t">청력검사실·정숙 공간 전용 안내 보기</span> <span aria-hidden="true">→</span></a></p>
+          <div class="cc-row">
+            <div class="cc-copy">
+              <h3 id="clinic-check-title">청력검사실 상담 전 확인 <em>6가지</em></h3>
+              <p class="cc-lead">검사자 자리·장비 전원·문 방향·주변 소음·공기 순환·확인 범위 — <b>청력검사실 전용 안내</b>에 정리했습니다.</p>
             </div>
+            <a class="btn btn-primary cc-go" href="clinic.html#checklist">청력검사실 안내 자세히 보기 <span aria-hidden="true">→</span></a>
           </div>
         </aside>
 
