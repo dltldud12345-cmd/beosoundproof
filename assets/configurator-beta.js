@@ -2610,17 +2610,18 @@ function syncUI(light){
   if ($('#badgeDim')) $('#badgeDim').textContent = dimText();
   if ($('#smDim')) $('#smDim').textContent = dimText();
 
-  if (!light){
-  const rows = specRows();
-  const changed = rows.filter(r => r.chg).length;
-  if ($('#sumCount')) $('#sumCount').textContent = changed ? `${changed}개 변경` : '기본 사양';
-  if ($('#sumList')) $('#sumList').innerHTML = rows.map(r => `
+  /* 사양 요약 — 규격 조작 중(light)에도 지금 숫자로 맞춥니다. 예전에는 손을 뗀 뒤에만
+     다시 그려서, 상단 금액·패널 규격은 새 값인데 사양 요약만 예전 규격으로 남았습니다 (#4063-1). */
+  {
+    const rows = specRows();
+    const changed = rows.filter(r => r.chg).length;
+    if ($('#sumCount')) $('#sumCount').textContent = changed ? `${changed}개 변경` : '기본 사양';
+    if ($('#sumList')) $('#sumList').innerHTML = rows.map(r => `
     <div class="sum-row"><dt>${r.k}</dt><dd>
       <span class="chip">${r.chip ? `<i style="background:${r.chip}"></i>` : ''}${r.v}</span>
       ${r.sub ? `<span style="color:var(--muted);font-weight:600;font-size:10px">${r.sub}</span>` : ''}
       ${r.chg ? '<span class="chg">선택</span>' : ''}
     </dd></div>`).join('');
-
   }
 
   syncEstimate();
@@ -3126,6 +3127,13 @@ function showToast(msg, ms, kind){
   t.classList.add('on');
   clearTimeout(showToast._t);
   showToast._t = setTimeout(() => t.classList.remove('on'), ms || 1800);
+}
+/* 앞 동작의 토스트를 바로 거듭니다 — 추천 버튼을 누르는 순간 "설치 불가 · 추천 외경 …"
+   같은 이전 안내가 새 규격으로 바뀌는 동안 남아 있으면 지금 규격과 어긋나 보입니다 (#4063-1). */
+function hideToast(){
+  const t = $('#toast');
+  if (t) t.classList.remove('on');
+  clearTimeout(showToast._t);
 }
 async function copySpec(){
   const text = currentSpec || specTextValue();
@@ -12281,7 +12289,8 @@ function labAfterSize(tgtW, tgtD, fn){
       syncUI(); rebuild();          /* 이징 마지막 프레임이 정밀 조립을 건너뛴 경우까지 규격·3D·금액을 목표값으로 */
       fn(); return;
     }
-    if (performance.now() - t0 > 3000){ fn(); return; }
+    /* 3초 안에 목표 규격에 닿지 못했으면 다른 조작이 끼어든 것 — 그 조작을 덮지 않게 그냥 끝냅니다 */
+    if (performance.now() - t0 > 3000){ if (state.w === tgtW && state.d === tgtD) fn(); return; }
     requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
@@ -13034,11 +13043,21 @@ function labGradeAdvice(){
   return { loud, grade: LAB_GRADE_NAME[state.model] || '슈퍼싱글', blocked: sp.status === 'blocked' };
 }
 
-/* [더블로 맞추기] 목표 규격 — 더블 표준(2,200 × 2,400)을 기본으로 하고,
-   지금 규격이 더 널으면 그대로 둡니다(작게 줄이지 않음). */
+/* [더블로 맞추기] 목표 규격 — 더블(4면 2중 · 벽 440mm) 기준으로 악기가 실제로 들어가고
+   문짝 여닫이·의자 여유까지 남는 "추천 외경"(labRecOuter)과 같은 값입니다 (#4063-1 정본 · 베타 정합).
+   예전에는 더블 표준(2,200 × 2,400)을 그대로 목표로 삼아, 드럼에 '바로 맞추기'를 누르면
+   문짝이 닿는 규격(주의 · 문짝 닿음)이 적용되고 판정 카드는 다시 2,300 × 2,600 을
+   추천하는 모순이 있었습니다. labRecOuter 는 지금 등급의 벽 두께로 계산하므로 더블 기준으로
+   잠시 바꿔 계산합니다 (지금 규격보다 작아지지 않게 잡는 것도 그대로). */
 function labDoubleTarget(){
-  const std = MODELS.find(m => m.id === 'db') || { w: 2200, d: 2400 };
-  return { w: Math.max(std.w, state.w), d: Math.max(std.d, state.d) };
+  const prevModel = state.model;
+  state.model = 'db';
+  try {
+    const rec = labRecOuter();
+    return fitDims(rec.w, rec.d, 'db');
+  } finally {
+    state.model = prevModel;
+  }
 }
 
 /* ---- 내 방 크기 확인 (2026-12-16 12회차) — 방 바닥 경계선 + 문 열림 여유 판정 ---- */
@@ -13236,29 +13255,35 @@ function labRenderGrade(){
   `;
 }
 
-/* [더블로 바로 맞추기] — 등급을 더블로 바꾸고, 더블 벽(4면 220mm)에서 드럼이
-   들어가지 않으면 표준 더블 규격으로 함께 넓힙니다. */
+/* [더블로 바로 맞추기] — 등급을 더블로 바꾸고, 더블 벽(4면 220mm)에서 악기가 실제로
+   놓이는 추천 외경(labDoubleTarget)으로 함께 맞춥니다.
+   등급·규격을 한 번에 확정한 뒤 전체 UI(사양 요약·금액·판정 카드)를 다시 그리고, 자리도
+   가장 여유 있는 곳으로 옮긴 다음 토스트를 띄웁니다 — 토스트·상단·패널·사양 요약이
+   언제나 같은 규격·금액을 가리킵니다 (#4063-1 정본 · 베타 정합: 예전에는 자리를
+   옮기지 않고 60ms 뒤 토스트를 띄워, 적용 직후 '주의 · 문짝 닿음'이 남았습니다). */
 function labApplyDoubleGrade(){
   if (!lab.on) return;
+  hideToast();
+  cancelSizeEase();                /* 앞선 조작의 이징이 남아 있으면 새 규격을 덮어쓰므로 끊습니다 */
   const prevW = state.w, prevD = state.d;
   state.model = 'db';
   const tgt = labDoubleTarget();
-  const fitMin = fitDims(tgt.w, tgt.d, 'db');     // 더블 최소 규격(2,200×2,400) 아래로는 내려가지 않는다
-  state.w = fitMin.w; state.d = fitMin.d;
+  state.w = tgt.w; state.d = tgt.d;
   if (!labFit().fits){
+    /* 놓을 수 있는 규격을 찾지 못한 예외 — 같은 기준(추천 외경)으로 한 번 더 넓힙니다 */
     const rec = labRecOuter();
     const recFit = fitDims(rec.w, rec.d, 'db');
     state.w = recFit.w; state.d = recFit.d;
   }
   const grew = state.w !== prevW || state.d !== prevD;
+  guardRailU(true);
   syncUI();
   rebuild();
-  setTimeout(() => {
-    labUpdateCard();
-    showToast(grew
-      ? `더블 등급으로 맞췄습니다 · 외경 ${fmt(state.w)} × ${fmt(state.d)}`
-      : '더블 등급으로 맞췄습니다');
-  }, 60);
+  labSettlePlace(state.w, state.d);
+  labUpdateCard();
+  showToast(grew
+    ? `더블 등급으로 맞췄습니다 · 외경 ${fmt(state.w)} × ${fmt(state.d)}`
+    : '더블 등급으로 맞췄습니다');
 }
 
 /* [공간만 먼저 넓히기] — 등급은 그대로 두고 드럼이 들어가는 규격으로 넓힙니다.
@@ -13272,13 +13297,15 @@ function labWidenForDrum(){
     showToast('지금 규격으로도 드럼이 들어갑니다');
     return;
   }
+  hideToast();
+  cancelSizeEase();
   state.w = w; state.d = d;
+  guardRailU(true);
   syncUI();
   rebuild();
-  setTimeout(() => {
-    labUpdateCard();
-    showToast(`외경 ${fmt(state.w)} × ${fmt(state.d)}으로 넓혔습니다`);
-  }, 60);
+  labSettlePlace(state.w, state.d);
+  labUpdateCard();
+  showToast(`외경 ${fmt(state.w)} × ${fmt(state.d)}으로 넓혔습니다`);
 }
 
 /* 두 안 카드 — 가성비(원장 안) vs 넉넉(할증 포함). 금액·차액·장비 판정을 나란히 두고
@@ -13612,6 +13639,7 @@ function labApplyRecommend(mode){
   }
   /* 등급(차음 성능)은 그대로 두고 규격만 키웁니다 — 등급과 규격은 독립(2026-12-03 확정) */
   const fitRec = fitDims(rec.w, rec.d);
+  hideToast();
   state.w = fitRec.w; state.d = fitRec.d;
   syncUI();
   rebuild();
@@ -13631,6 +13659,7 @@ function labApplyPlan(pair){
   if (!w || !d) return;
   const fit = fitDims(w, d);
   if (fit.w === state.w && fit.d === state.d){ labUpdateCard(); return; }
+  hideToast();
   state.w = fit.w; state.d = fit.d;
   syncUI();
   rebuild();
