@@ -207,13 +207,14 @@
   .lb{font-size:12px;font-weight:800;color:var(--ink2)}
   .lb .opt{font-weight:700;color:var(--muted);margin-left:4px}
   .lb .must{color:var(--accent-d);margin-left:2px}
+  /* (#4151 P1) 입력 글자 15→16px — iPhone Safari 포커스 자동 확대 방지 · 칸 높이 52px 유지 */
   input[type=text],input[type=tel],input[type=email],select,textarea{
-    width:100%;min-height:50px;border:1px solid var(--line);border-radius:11px;background:#fff;
-    padding:13px 14px;font:inherit;font-size:15px;color:var(--ink);-webkit-appearance:none;appearance:none;
+    width:100%;min-height:52px;border:1px solid var(--line);border-radius:12px;background:#fff;
+    padding:8px 16px;font:inherit;font-size:16px;line-height:1.5;color:var(--ink);-webkit-appearance:none;appearance:none;
     transition:border-color .16s,background .16s}
   input::placeholder,textarea::placeholder{color:#626C72;font-weight:500;opacity:1}
   select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237B8389' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
-    background-repeat:no-repeat;background-position:right 13px center;background-size:18px;padding-right:40px}
+    background-repeat:no-repeat;background-position:right 16px center;background-size:18px;padding-right:48px}
   textarea{min-height:74px;resize:vertical;line-height:1.6}
   input:focus,select:focus,textarea:focus{outline:2px solid var(--accent-d);outline-offset:1px;border-color:var(--accent-d)}
   .fld .err{font-size:11px;font-weight:700;color:var(--warn);line-height:1.4}
@@ -235,9 +236,11 @@
   /* ---------- 결제 수단 ---------- */
   .pm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
   @media(min-width:720px){.pm{grid-template-columns:repeat(4,minmax(0,1fr))}}
-  .pm-t{position:relative;display:block;cursor:pointer}
+  /* (#4151 P1) .pm-t 를 flex 로 → 쓸 수 있는 신용·체크카드 타일도 비활성 3종과 같은 높이 */
+  .pm-t{position:relative;display:flex;cursor:pointer}
   .pm-t input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
-  .pm-in{display:flex;align-items:center;gap:8px;min-height:60px;padding:11px 11px;
+  /* (#4151 P1) 패딩 11→8px — 360px 에서 타일 설명이 잘리지 않는 가용 폭 확보 */
+  .pm-in{display:flex;align-items:center;gap:8px;min-height:60px;width:100%;padding:8px 8px;
     border:1px solid var(--line);border-radius:12px;background:var(--paper);
     transition:border-color .22s var(--ease),background .22s var(--ease),box-shadow .28s var(--ease),transform .22s var(--ease)}
   .pm-t:hover .pm-in{border-color:#CFC7B8}
@@ -256,7 +259,7 @@
   .pm-ico svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
   .pm-tx{min-width:0}
   .pm-tx b{display:block;font-size:12.5px;font-weight:800;letter-spacing:-.02em;white-space:nowrap}
-  .pm-tx em{display:block;font-size:10.5px;font-style:normal;font-weight:700;color:var(--muted);white-space:nowrap}
+  .pm-tx em{display:block;font-size:10.5px;font-style:normal;font-weight:700;color:var(--muted);white-space:normal;line-height:1.45}
   .pm-t[data-pm="card"]{--brand:#2E353B;--brand-tx:#fff}
   .pm-t[data-pm="naver"]{--brand:#04783D}
   .pm-t[data-pm="kakao"]{--brand:#FEE500;--brand-tx:#3C1E1E}
@@ -466,6 +469,171 @@
   #formCol[tabindex="-1"]:focus,#formCol[tabindex="-1"]:focus-visible{outline:none}
   #formCol{scroll-margin-top:64px}
 </style>
+
+<style id="ux7-checkout-layer">
+/* =========================================================================
+   UX 수치형 7종 최소 정규화 (2026-12-26 · #4151 후속) — checkout-beta.html 단독
+   · 16px 그리드 : 거터 16(데스크톱 32) · 카드 1px 테두리를 inset 링으로 바꿔 안쪽 기준선 32px(=16×2)
+                   · 데스크톱 2단 우측 368 · gap 16 → 좌측 672(=16×42) · 3D 카드 좌우 288/320
+   · 8px 스페이싱 : padding·margin·gap 을 8px 배수로 (0·8·16·24·32)
+   · 타입 스케일 : 10.5(캡션) · 12(보조) · 14(본문·버튼) · 16(라벨·제목) · 22/31(금액·H1) — 17단 → 6단
+   · 보더 레디어스 : 카드 16 · 버튼·입력 12 · 아이콘·썸네일 8 · 배지 999 — 8종 → 4종
+   · 보존 : 명도 대비 4.83↑ · 터치 44px↑ · 정액 계약금 150/200/250만 · 간편결제 3종 비활성 · 문구
+   ========================================================================= */
+
+/* ---------- 헤더 · 거터 · 인트로 ---------- */
+.site .in{padding:0 16px;gap:8px}
+.site .lead{gap:8px}
+.site .tag{font-size:12px;padding:0 8px;line-height:1.9}
+.site .tel{gap:8px;padding:0;font-size:12px}
+.co{padding:0 16px 120px}
+.crumbs{margin-top:8px;font-size:12px}
+.crumbs a{padding:0 16px;margin:-13px -16px}
+.intro{padding:8px 0 0}
+.eyebrow{font-size:10.5px}
+.intro h1{margin-top:8px;font-size:clamp(22px,5.4vw,31px)}
+.intro .lead{font-size:14px}
+.flow{margin-top:16px;gap:8px;font-size:12px}
+.flow li{gap:8px}
+.flow b{font-size:12px}
+
+/* ---------- 레이아웃 · 카드 (16px 그리드) ---------- */
+.grid{gap:16px}
+@media(min-width:940px){.grid{grid-template-columns:minmax(0,1fr) 368px;gap:16px}.co{padding-bottom:56px}}
+.card{border:0;box-shadow:inset 0 0 0 1px var(--line2);padding:16px;border-radius:16px}
+@media(min-width:640px){.card{padding:32px}}
+.card-h{gap:8px}
+.card-h .n{font-size:12px}
+.card-h .req{font-size:12px}
+.card-h .side{font-size:12px}
+.hint{margin-top:8px}
+
+/* ---------- 01 3D 구성 카드 ---------- */
+.p3d{margin-top:16px;border:0;box-shadow:inset 0 0 0 1px var(--line);border-radius:16px}
+@media(min-width:760px){body.is-3d .p3d{grid-template-columns:288px minmax(0,1fr)}}
+.p3d-vis .ph{gap:8px;font-size:12px}
+.p3d-badge{gap:8px;padding:0 8px;min-height:24px}
+.p3d-body{padding:16px}
+.p3d-top{gap:8px}
+.p3d-chips{margin-top:8px;gap:8px}
+.p3d-chips span{font-size:12px;border-radius:8px;padding:0 8px;line-height:1.9}
+.p3d-price{margin-top:8px;padding-top:8px;gap:8px}
+.p3d-price div{gap:8px;font-size:12px}
+.p3d-price .dep dd{font-size:16px}
+.p3d-links{margin-top:16px;gap:8px}
+.p3d-back{gap:8px;padding:0;font-size:12px}
+.p3d-swap{padding:0;font-size:12px}
+.p3d-note{margin-top:8px;font-size:12px}
+
+/* ---------- 상품 선택 (규격 3종) ---------- */
+.pk-wrap{margin-top:16px}
+.pk{gap:8px}
+@media(min-width:640px){.pk{gap:16px}}
+.pk label{padding:16px;border:0;border-radius:12px;box-shadow:inset 0 0 0 1px var(--line)}
+.pk label:has(input:checked){border:0;box-shadow:inset 0 0 0 1px var(--accent),0 14px 28px -22px rgba(31,122,105,.95)}
+.pk .nm{font-size:16px}
+.pk .spc{margin-top:0;font-size:12px}
+.pk .amt{margin-top:8px;font-size:22px}
+.pk .vat{margin-top:0}
+
+/* ---------- 주문자 정보 ---------- */
+.fld{margin-top:8px;gap:8px}
+.fld .err{font-size:12px}
+@media(min-width:561px){.fld.two{gap:32px}.fld.two > .fld{margin-top:0}}
+.more{margin-top:16px;padding-top:8px}
+.more summary{gap:8px;font-size:14px}
+.more summary em{font-size:12px}
+.more .in{padding-top:0}
+
+/* ---------- 결제 수단 ---------- */
+.pm{margin-top:16px}
+.pm-ico{border-radius:8px}
+.pm-tx b{font-size:14px}
+.pm-note{margin-top:8px;font-size:12px}
+.pm-tag{padding:0 8px;margin-top:0;font-size:10.5px;line-height:1.8}
+
+/* ---------- 약관 동의 ---------- */
+.agree{margin-top:16px;gap:8px}
+.agree label{gap:8px;padding:0}
+.agree a{padding:0}
+.agree .all{gap:8px;padding:0 16px;border:0;border-radius:12px;font-size:14px;box-shadow:inset 0 0 0 1px var(--line)}
+.agree .all.on{border:0;box-shadow:inset 0 0 0 1px var(--accent)}
+
+/* ---------- 요약 카드 ---------- */
+.sum-inline{margin-top:0}
+.sum{padding:16px;border-radius:16px}
+.sum .k{font-size:10.5px}
+.sum .pk-row{margin-top:8px;gap:8px;padding-bottom:16px}
+.sum .pk-thumb{border-radius:8px}
+.sum .pk-row .nm b{font-size:16px}
+.sum .pk-row .nm span{margin-top:0;font-size:12px}
+.sum .pk-row .ch{padding:0 8px;line-height:2}
+.sum .calc{margin-top:16px;gap:8px}
+.sum .calc div{gap:8px}
+.sum .calc-note{margin-top:8px;font-size:10.5px}
+.sum .today{margin-top:16px;font-size:12px}
+.sum .won{margin-top:0}
+.sum .vat{margin-top:8px;font-size:12px}
+.sum .pay{margin-top:16px;font-size:16px}
+.sum .pay-note{margin-top:8px}
+.sum .msg{font-size:12px}
+.sum .safe{margin-top:8px;gap:8px}
+
+/* ---------- 정책 (접힘) ---------- */
+.policy{margin-top:16px;border:0;border-radius:16px;padding:16px;box-shadow:inset 0 0 0 1px var(--line2)}
+.policy summary{gap:8px;font-size:14px}
+.policy ul{margin-top:8px}
+.policy li{padding-left:16px}
+.policy li a{padding:0;margin:0}
+
+/* ---------- 푸터 ---------- */
+.foot{padding:16px 0 40px;font-size:12px}
+.foot .links{gap:0 8px;margin-bottom:8px}
+.foot .links a{padding:0 16px;margin:0 -16px}
+.foot a[href^="tel:"],.foot a[href^="mailto:"]{padding:0}
+
+/* ---------- 모바일 하단 결제바 ---------- */
+.bar{padding:8px 16px calc(8px + env(safe-area-inset-bottom));gap:8px}
+.bar .t span{font-size:10.5px}
+.bar .t b{font-size:22px;line-height:1.2}
+.bar button{min-height:48px;font-size:14px}
+
+/* ---------- 결제창 ---------- */
+.ov-in{border-radius:16px}
+.ov-h{gap:8px;padding:16px}
+.ov-h .lg{border-radius:8px;font-size:12px}
+.ov-h b{font-size:14px}
+.ov-h .b{font-size:10.5px;padding:0 8px;line-height:1.9}
+.ov-proc p{margin-top:16px}
+.ov-proc em{margin-top:8px;font-size:12px}
+.ov-done b{margin-top:16px;font-size:16px}
+.ov-done span{margin-top:8px;font-size:12px}
+.ov-done .ov-amt{margin-top:16px;font-size:14px}
+.ov-body .amt{padding:8px 0 16px}
+.ov-body .amt span{font-size:12px}
+.ov-body .amt b{margin-top:8px;font-size:31px}
+.ov-body .fld{margin-top:16px}
+.ov-body .ship{gap:8px;margin-top:16px;font-size:12px}
+.ov-body .warns{margin-top:8px;border-radius:12px;padding:8px 16px;font-size:12px}
+.ov-body .acts{margin-top:16px}
+.ov-body .acts button{min-height:48px;font-size:14px}
+.ov-body .fine{margin-top:16px;font-size:10.5px}
+
+/* ---------- 완료 화면 ---------- */
+.done{padding:8px 0 0}
+.co.is-done .done{padding-top:16px}
+.done .ic{margin:8px auto 0}
+.done h2{margin-top:16px}
+.done .no{margin-top:8px}
+.done .lead{margin-top:16px;font-size:14px}
+.done dl{margin-top:16px;border:0;border-radius:16px;padding:16px;font-size:14px;box-shadow:inset 0 0 0 1px var(--line2)}
+.done dl div{gap:8px}
+.done .acts{margin-top:16px}
+.done .acts a{min-height:48px}
+
+/* ---------- 스킵 링크 ---------- */
+.skip{padding:0 16px;border-radius:12px;font-size:14px}
+</style>
 </head>
 <body>
 
@@ -516,7 +684,7 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 21 7.4v9.2L12 21.2 3 16.6V7.4Z"/><path d="M3 7.4l9 4.6 9-4.6M12 12v9.2"/></svg>
               <span id="p3dPhTx">3D 미리보기</span>
             </div>
-            <span class="p3d-badge"><i aria-hidden="true"></i>3D에서 맞춘 구성</span>
+            <span class="p3d-badge"><i aria-hidden="true"></i><span id="p3dBadgeTx">3D에서 맞춘 구성</span></span>
           </div>
           <div class="p3d-body">
             <div class="p3d-top"><b id="p3dName">슈퍼싱글</b><span id="p3dDim">1,500 × 1,800 × 2,280mm</span></div>
@@ -770,7 +938,7 @@
     <div data-biz-report><b>통신판매업 신고번호</b> <span data-biz-report-no>제2026-경기김포-7317호</span></div>
     <div><b>주소</b> 경기 김포시 김포한강10로133번길 127, 530-AC06호 (구래동)</div>
     <div><b>전화</b> <a href="tel:01030015906">010-3001-5906</a> · <b>이메일</b> <a href="mailto:danielee96@naver.com">danielee96@naver.com</a></div>
-    <p style="margin-top:10px">© 2026 BEO SOUNDPROOF. All rights reserved. · 시공 사진은 베오방음이 직접 시공한 현장을 촬영한 자료입니다.</p>
+    <p style="margin-top:8px">© 2026 BEO SOUNDPROOF. All rights reserved. · 시공 사진은 베오방음이 직접 시공한 현장을 촬영한 자료입니다.</p>
   </footer>
 </main>
 
@@ -1006,14 +1174,38 @@
   }
 
   /* ---------------- 3D 카드 그리기 ---------------- */
-  function paintFrom3d(){
+  /* 3D 카드의 이름·치수·칩·썸네일·머리말을 지금 선택된 규격에 맞춥니다.
+     (#4151 P0) 3D에서 넘어온 규격과 다른 규격을 고르면 상품 카드는 옛 규격 그대로,
+     결제 금액만 새 규격으로 바뀌던 불일치 수정 — 카드와 금액이 항상 같은 규격을 가리킵니다. */
+  function sync3dCard(){
     var d = state.from3d;
     if (!d) return;
-    document.body.classList.add("is-3d");
-    var tier = TIERS[d.tier];
+    var dTier = TIERS[d.tier] || TIERS.ss;
+    var r = document.querySelector('input[name="sku"]:checked');
+    var same = !r || r.value === d.tier;
+    var tier = r ? tierOf(r.value) : dTier;
 
+    /* 상품 이름·치수 */
+    if ($("p3dName")) $("p3dName").textContent = same ? dTier.name : tier.name;
+    var dim = "";
+    if (same && d.w && d.d) dim = won(d.w) + " × " + won(d.d) + (d.h ? " × " + won(d.h) : "") + "mm";
+    if ($("p3dDim")) $("p3dDim").textContent = same ? (dim || (d.spc || "")) : state.spc;
+
+    /* 옵션 칩은 3D 구성(원래 규격)에만 해당 — 규격을 바꾸면 숨깁니다 */
+    var chips = $("p3dChips");
+    if (chips){
+      var list = [];
+      if (same){
+        list = Array.isArray(d.chips) ? d.chips.slice(0, 8) : [];
+        if (!list.length && d.optSummary) list = String(d.optSummary).split(" · ");
+      }
+      chips.innerHTML = list.map(function(t){ return "<span>" + esc(t) + "</span>"; }).join("");
+      chips.hidden = !list.length;
+    }
+
+    /* 3D 미리보기 — 다른 규격을 고르면 그 규격의 3D 그림이 아니므로 숨김 */
     var thumb = $("p3dThumb"), ph = $("p3dThumbPh");
-    if (d.thumb && thumb){
+    if (same && d.thumb && thumb){
       thumb.src = d.thumb;
       thumb.hidden = false;
       if (ph) ph.hidden = true;
@@ -1022,47 +1214,53 @@
         if (el){ el.src = d.thumb; el.hidden = false; }
       });
     } else {
+      if (thumb) thumb.hidden = true;
+      if (ph) ph.hidden = false;
       var tx = $("p3dPhTx");
-      if (tx) tx.textContent = tier.name + " · 3D 구성";
+      if (tx) tx.textContent = same ? (dTier.name + " · 3D 구성") : (tier.name + " · 규격 변경");
+      ["pThumb","mThumb"].forEach(function(id){
+        var el = $(id);
+        if (el) el.hidden = true;
+      });
     }
 
-    if ($("p3dName")) $("p3dName").textContent = tier.name;
-    var dim = "";
-    if (d.w && d.d) dim = won(d.w) + " × " + won(d.d) + (d.h ? " × " + won(d.h) : "") + "mm";
-    if ($("p3dDim")) $("p3dDim").textContent = dim || (d.spc || "");
+    /* 배지 · 머리말 */
+    if ($("p3dBadgeTx")) $("p3dBadgeTx").textContent = same ? "3D에서 맞춘 구성" : "3D 구성에서 규격 변경";
+    if ($("introTitle")) $("introTitle").textContent = same
+      ? "이 구성 그대로, 계약금만 결제합니다"
+      : "규격을 " + tier.name + "로 바꿨습니다";
+    if ($("introLead")) $("introLead").textContent = same
+      ? "3D에서 맞춘 사양을 그대로 가져왔습니다. 세 칸만 적고 결제하시면 제작 일정이 확정됩니다."
+      : "3D에서 맞춘 " + dTier.name + " 구성 대신 " + tier.name + " 기준으로 계약금을 결제합니다. 총액과 잔금은 실측·사양 확정 후 견적서로 안내드립니다.";
+    if ($("prodSide")) $("prodSide").textContent = same ? "3D 구성" : "규격 변경";
 
-    var chips = $("p3dChips");
-    if (chips){
-      var list = Array.isArray(d.chips) ? d.chips.slice(0, 8) : [];
-      if (!list.length && d.optSummary) list = String(d.optSummary).split(" · ");
-      chips.innerHTML = list.map(function(t){ return "<span>" + esc(t) + "</span>"; }).join("");
-      chips.hidden = !list.length;
-    }
-
-    /* 3D에서 다시 보기 — 같은 사양으로 돌아갑니다 */
+    /* 3D에서 다시 보기 — 같은 규격이면 그 사양으로, 바꿨으면 고른 규격으로 */
     var back = $("p3dBack");
     if (back){
       var qp = new URLSearchParams();
       qp.set("from", "checkout");
-      if (d.tier) qp.set("gr", d.tier);
-      if (d.w) qp.set("w", d.w);
-      if (d.d) qp.set("d", d.d);
+      qp.set("gr", same ? d.tier : tier.sku);
+      if (same && d.w) qp.set("w", d.w);
+      if (same && d.d) qp.set("d", d.d);
       back.href = "configurator-beta.html?" + qp.toString();
     }
+  }
+
+  function paintFrom3d(){
+    var d = state.from3d;
+    if (!d) return;
+    document.body.classList.add("is-3d");
 
     /* 3D 구성 카드에서는 '다른 규격' 그리드를 접어 둡니다 (심사관이 직접 들어오면 그대로 보임) */
     var wrap = $("pkWrap");
     if (wrap) wrap.hidden = true;
-    if ($("prodSide")) $("prodSide").textContent = "3D 구성";
     if ($("prodHint")) $("prodHint").hidden = true;
-
-    /* 헤드라인 */
-    if ($("introTitle")) $("introTitle").textContent = "이 구성 그대로, 계약금만 결제합니다";
-    if ($("introLead")) $("introLead").textContent = "3D에서 맞춘 사양을 그대로 가져왔습니다. 세 칸만 적고 결제하시면 제작 일정이 확정됩니다.";
 
     /* 등급 라디오를 3D 등급에 맞춰 둡니다 (다른 규격으로 바꾸면 그때 다시 계산) */
     var r = document.querySelector('input[name="sku"][value="' + d.tier + '"]');
     if (r) r.checked = true;
+
+    sync3dCard();
   }
 
   /* ---------------- 상품(등급) 선택 ---------------- */
@@ -1087,6 +1285,7 @@
       state.balance = state.total ? Math.max(0, state.total - state.amt) : null;
       if (d.w && d.d) state.spc = won(d.w) + " × " + won(d.d) + (d.h ? " × " + won(d.h) : "") + "mm";
     }
+    if (d) sync3dCard();
     renderSummary();
     hideMsg();
   }
@@ -1313,6 +1512,7 @@
       from3d: d3 ? {
         tier: d3.tier, w: d3.w, d: d3.d, h: d3.h,
         total: state.total, balance: state.balance,
+        changedTo: d3.tier !== state.tier ? state.tier : null,
         chips: d3.chips || null, specText: d3.specText || ""
       } : null
     };
