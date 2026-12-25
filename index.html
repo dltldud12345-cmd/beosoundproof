@@ -363,6 +363,7 @@
   .hero-slide[data-hp="1"] img{object-position:50% 52%}
   .hero-slide[data-hp="2"] img{object-position:50% 50%}
   .hero-slide[data-hp="3"] img{object-position:50% 46%}
+  .hero-slide[data-hp="4"] img{object-position:50% 50%}
   .hero-slide.is-active img{animation:heroIn 2.6s var(--ease) both}
   @keyframes heroIn{from{transform:scale(1.06)}to{transform:scale(1)}}
   /* 2026-12-24 · 히어로 밝기 업 (#172 이식) — 전체를 덮던 어두운 막을 걷고 글자 뒤 하단 그라데이션만 남겨 사진 위·가운데를 밝게 살린다 */
@@ -728,7 +729,7 @@
     .brand img{height:22px}
     .hero-eyebrow{letter-spacing:.2em;margin-bottom:16px}
     .he-extra{display:none}
-    .hero-slide img,.hero-slide[data-hp="1"] img,.hero-slide[data-hp="2"] img,.hero-slide[data-hp="3"] img{object-position:50% 50%}
+    .hero-slide img,.hero-slide[data-hp="1"] img,.hero-slide[data-hp="2"] img,.hero-slide[data-hp="3"] img,.hero-slide[data-hp="4"] img{object-position:50% 50%}
     .hero-foot-r{gap:8px;justify-content:flex-end}
     .hero::after{background:
       linear-gradient(180deg,rgba(6,8,7,0) 0%,rgba(6,8,7,0) 22%,rgba(6,8,7,.3) 30%,rgba(6,8,7,.62) 36%,rgba(6,8,7,.7) 44%,rgba(6,8,7,.8) 58%,rgba(6,8,7,.88) 74%,rgba(6,8,7,.93) 100%),
@@ -1340,6 +1341,14 @@ html.mk-open{overflow:hidden}
         <img data-src="assets/hero-3-1600.webp" width="1600" height="1200" alt="" fetchpriority="low" decoding="async">
       </picture>
     </figure>
+    <!-- 4장째 — 청력검사실 부스 외관(옛 정식 index.html 히어로 4장째 복원 · 모바일 hero-m-4) -->
+    <figure class="hero-slide" data-hp="4">
+      <picture>
+        <source media="(max-width:640px)" type="image/webp" data-srcset="assets/hero-m-4-800.webp 800w, assets/hero-m-4.webp 1200w" sizes="100vw">
+        <source media="(min-width:641px)" type="image/webp" data-srcset="assets/clinic-exterior-1600.webp">
+        <img data-src="assets/clinic-exterior.jpg" width="1448" height="1086" alt="" fetchpriority="low" decoding="async">
+      </picture>
+    </figure>
   </div>
   <div class="hero-inner">
     <div class="hero-copy" id="heroCopy">
@@ -1371,6 +1380,7 @@ html.mk-open{overflow:hidden}
           <button class="hero-dot is-active" type="button" aria-label="1번째 사진 — 피아노 스튜디오" aria-current="true"><span>01</span></button>
           <button class="hero-dot" type="button" aria-label="2번째 사진 — 화이트 라인타공"><span>02</span></button>
           <button class="hero-dot" type="button" aria-label="3번째 사진 — 블랙 아트보드 부스"><span>03</span></button>
+          <button class="hero-dot" type="button" aria-label="4번째 사진 — 청력검사실 외관"><span>04</span></button>
         </div>
         <span class="hero-scroll" aria-hidden="true">Scroll <i></i></span>
       </div>
@@ -2589,12 +2599,13 @@ html.mk-open{overflow:hidden}
     if (document.body.classList.contains('menu-open')) l.stop(); else l.start();
   }
 
-  /* ---------- hero 배경 실사 3장 — 1장째 제목 고정 · 2장째~ 갤러리 뷰 (#172 이식, 2026-12-24) ----------
-     · 1장째(로딩 직후)는 제목·부제·CTA 가 또렷하게 고정된다. 자동으로 넘기지 않는다 —
-       전환은 사용자가 스와이프하거나 01/02/03 인디케이터를 누를 때만.
+  /* ---------- hero 배경 실사 4장 — 1장째 제목 고정 · 2장째~ 갤러리 뷰 (#172 이식, 2026-12-26 4장 복원) ----------
+     · 1장째(로딩 직후)는 제목·부제·CTA 가 또렷하게 고정된다.
      · 2장째부터는 제목·부제·CTA 가 부드럽게 빠지고 사진이 확 트이는 갤러리 뷰로 바뀐다.
        1장째로 돌아오면 제목이 자연스럽게 복귀한다.
-     · 2·3번 사진은 data-src(세트)로 두었다가 손이 닿을 때만 내려받는다 — 첫 화면 LCP·전송량 절약 */
+     · 4.8초 자동 순환(01→02→03→04→01) — 대표님 12-26 승인. 동작 줄이기(prefers-reduced-motion) 기기에서는 자동 넘김 없음.
+       손으로 넘기거나 인디케이터를 누르면 자동 타이머를 멈추고, 그 시점부터 다시 센다.
+     · 2~4번 사진은 data-src(세트)로 두었다가 필요할 때만 내려받는다 — 첫 화면 LCP·전송량 절약 */
   (function(){
     var track = document.querySelector('.hero-slides');
     if (!track) return;
@@ -2607,9 +2618,11 @@ html.mk-open{overflow:hidden}
     var n = slides.length;
     if (n < 2) return;
     var idx = 0;
-    var CAPS = ['', '화이트 라인타공 · COB 매립등 — 청력검사실', '블랙 아트보드 · 화이트 라인타공 — 모던 부스'];
-    var AUTO_MS = 0;   /* 0 = 자동 넘김 없음 (첫 화면 제목·CTA 를 자동으로 빼앗지 않는다) */
-    var timer = null;
+    var CAPS = ['', '화이트 라인타공 · COB 매립등 — 청력검사실', '블랙 아트보드 · 화이트 라인타공 — 모던 부스', '청력검사실 부스 외관 — 보청기 전문 센터'];
+    var AUTO_MS = 4800;   /* 4.8초 자동 순환 — 0 이면 자동 넘김 없음 */
+    var reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    var timer = null, warmTimer = null;
+    var SWIPE_MIN = 45, SWIPE_RATIO = 1.2;   /* 좌우 스와이프: 45px 이상 + 세로 이동의 1.2배 이상일 때만 넘김 */
 
     function hydrate(slide){
       if (!slide || slide.getAttribute('data-loaded') === '1') return;
@@ -2648,25 +2661,33 @@ html.mk-open{overflow:hidden}
       if (capTx) capTx.textContent = CAPS[idx] || '';
     }
     function stop(){ if (timer) { clearInterval(timer); timer = null; } }
+    /* 넘긴 뒤 다음 장은 0.6초 뒤 미리 받아 둔다 — 자동 전환 때 빈 화면이 보이지 않게 */
+    function warmNext(){
+      if (warmTimer) clearTimeout(warmTimer);
+      warmTimer = setTimeout(function(){ hydrate(slides[(idx + 1) % n]); }, 600);
+    }
     function startAuto(){
       stop();
-      if (!AUTO_MS || document.hidden) return;
-      timer = setInterval(function(){ show(idx + 1); }, AUTO_MS);
+      if (!AUTO_MS || reduceMotion || document.hidden) return;
+      timer = setInterval(function(){ show(idx + 1); warmNext(); }, AUTO_MS);
     }
 
     /* 인디케이터 클릭 */
     dots.forEach(function(d, j){
-      d.addEventListener('pointerdown', warmAll);
-      d.addEventListener('click', function(){ show(j); });
+      d.addEventListener('pointerdown', function(){ warmAll(); stop(); });
+      d.addEventListener('click', function(){ show(j); warmNext(); startAuto(); });
     });
 
-    /* 손끝 스와이프 · 마우스 드래그 (링크·버튼 위에서 시작한 조작은 그대로 클릭으로 둔다) */
+    /* 손끝 스와이프 · 마우스 드래그 (링크·버튼 위에서 시작한 조작은 그대로 클릭으로 둔다)
+       누르는 동안 자동 넘김을 멈추고, 손을 떼면 그 시점부터 다시 센다. 세로 스크롤에는 양보한다. */
     var sx = 0, sy = 0, tracking = false, locked = false;
     if (heroEl) {
       heroEl.addEventListener('pointerdown', function(e){
+        if (e.isPrimary === false) return;
         if (e.pointerType === 'mouse' && e.button !== 0) return;
         if (e.target.closest && e.target.closest('a,button')) return;
         tracking = true; locked = false; sx = e.clientX; sy = e.clientY;
+        stop();
         hydrate(slides[(idx + 1) % n]); hydrate(slides[(idx + n - 1) % n]);
       });
       heroEl.addEventListener('pointermove', function(e){
@@ -2674,30 +2695,42 @@ html.mk-open{overflow:hidden}
         var dx = e.clientX - sx, dy = e.clientY - sy;
         if (!locked) {
           if (Math.abs(dx) < 10) return;
-          if (Math.abs(dx) <= Math.abs(dy)) { tracking = false; return; }   /* 세로 스크롤에 양보 */
+          if (Math.abs(dx) <= Math.abs(dy) * SWIPE_RATIO) { tracking = false; startAuto(); return; }   /* 세로 스크롤에 양보 */
           locked = true;
         }
       });
       heroEl.addEventListener('pointerup', function(e){
         if (!tracking) return;
         tracking = false;
-        if (!locked) return;
+        if (!locked) { startAuto(); return; }
         var dx = e.clientX - sx, dy = e.clientY - sy;
-        if (Math.abs(dx) < 42 || Math.abs(dx) <= Math.abs(dy)) return;
+        if (Math.abs(dx) < SWIPE_MIN || Math.abs(dx) <= Math.abs(dy) * SWIPE_RATIO) { startAuto(); return; }
         show(dx < 0 ? idx + 1 : idx - 1);
+        warmNext();
+        startAuto();
       });
-      heroEl.addEventListener('pointercancel', function(){ tracking = false; locked = false; });
+      heroEl.addEventListener('pointercancel', function(){ tracking = false; locked = false; startAuto(); });
       /* 키보드 ←/→ — 인디케이터에 포커스가 있을 때 */
       heroEl.addEventListener('keydown', function(e){
         if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
         if (!e.target.closest || !e.target.closest('.hero-dots')) return;
         e.preventDefault();
         show(e.key === 'ArrowRight' ? idx + 1 : idx - 1);
+        warmNext(); startAuto();
         if (dots[idx]) dots[idx].focus();
       });
     }
 
     document.addEventListener('visibilitychange', function(){ if (document.hidden) stop(); else startAuto(); });
+    /* 히어로가 화면 밖으로 벗어나면 자동 넘김을 멈춰 뒤쪽 섹션을 보는 동안 2~4번 사진을 미리 받지 않는다 */
+    if (heroEl && 'IntersectionObserver' in window) {
+      new IntersectionObserver(function(entries){
+        entries.forEach(function(en){ if (en.isIntersecting) startAuto(); else stop(); });
+      }, {threshold: 0.15}).observe(heroEl);
+    }
+    /* 첫 화면 로드가 끝난 뒤 다음 장(02)만 미리 받아 둔다 — LCP(01) 와 대역폭 경쟁하지 않도록 load 이후에 */
+    if (document.readyState === 'complete') { setTimeout(function(){ hydrate(slides[1]); }, 900); }
+    else { window.addEventListener('load', function(){ setTimeout(function(){ hydrate(slides[1]); }, 900); }); }
     show(0);
     startAuto();
   })();
