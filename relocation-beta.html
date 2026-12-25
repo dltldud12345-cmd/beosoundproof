@@ -320,10 +320,10 @@
 </style>
 <link rel="stylesheet" href="assets/atelier-sub.css?v=20261202b">
 <link rel="stylesheet" href="assets/beta-playground.css?v=20261209a">
-<link rel="stylesheet" href="assets/beo-widgets.css?v=20261224a">
+<link rel="stylesheet" href="assets/beo-widgets.css?v=20261225a">
 <link rel="stylesheet" href="assets/beo-photo-viewer.css?v=20261223a">
 <script src="assets/beo-photo-viewer.js?v=20261223a"></script>
-<script src="assets/beo-widgets.js?v=20261224a" defer></script>
+<script src="assets/beo-widgets.js?v=20261225a" defer></script>
 <style id="reloc-10-20261223">
   /* ---------- 10점 마감 (2026-12-23): 대비 4.5:1 · 터치 44px · 스킵 링크 ---------- */
   :root{--muted:#5F676E}
@@ -848,6 +848,14 @@
       <div class="bpw-panel is-on" id="bpwPanel0">
         <h3 class="bpw-q">지금 부스가 있는 곳</h3>
         <div class="bpw-row">
+          <p class="bpw-lb">층</p>
+          <div class="bpw-opts bpw-3" role="group" aria-label="지금 부스가 있는 곳 층수">
+            <button type="button" class="bpw-opt" data-site="from" data-field="floor" data-val="1"><span>1층</span></button>
+            <button type="button" class="bpw-opt" data-site="from" data-field="floor" data-val="2"><span>2층</span></button>
+            <button type="button" class="bpw-opt" data-site="from" data-field="floor" data-val="3"><span>3층 이상</span></button>
+          </div>
+        </div>
+        <div class="bpw-row">
           <p class="bpw-lb">엘리베이터</p>
           <div class="bpw-opts bpw-2" role="group" aria-label="지금 부스가 있는 곳 엘리베이터 유무">
             <button type="button" class="bpw-opt" data-site="from" data-field="elev" data-val="있음">
@@ -860,20 +868,22 @@
             </button>
           </div>
         </div>
-        <div class="bpw-row">
-          <p class="bpw-lb">층</p>
-          <div class="bpw-opts bpw-3" role="group" aria-label="지금 부스가 있는 곳 층수">
-            <button type="button" class="bpw-opt" data-site="from" data-field="floor" data-val="1"><span>1층</span></button>
-            <button type="button" class="bpw-opt" data-site="from" data-field="floor" data-val="2"><span>2층</span></button>
-            <button type="button" class="bpw-opt" data-site="from" data-field="floor" data-val="3"><span>3층 이상</span></button>
-          </div>
-        </div>
+        <p class="bpw-nudge" id="bpwNudge0" role="status" aria-live="polite" hidden></p>
+
         <p class="bpw-help">엘리베이터가 없으면 계단이나 사다리차로 옮깁니다. 순서와 관계없이 두 가지만 골라 주세요.</p>
       </div>
 
       <!-- 2단계 · 설치지 -->
       <div class="bpw-panel" id="bpwPanel1" aria-hidden="true">
         <h3 class="bpw-q">새로 놓을 곳</h3>
+        <div class="bpw-row">
+          <p class="bpw-lb">층</p>
+          <div class="bpw-opts bpw-3" role="group" aria-label="새로 놓을 곳 층수">
+            <button type="button" class="bpw-opt" data-site="to" data-field="floor" data-val="1"><span>1층</span></button>
+            <button type="button" class="bpw-opt" data-site="to" data-field="floor" data-val="2"><span>2층</span></button>
+            <button type="button" class="bpw-opt" data-site="to" data-field="floor" data-val="3"><span>3층 이상</span></button>
+          </div>
+        </div>
         <div class="bpw-row">
           <p class="bpw-lb">엘리베이터</p>
           <div class="bpw-opts bpw-2" role="group" aria-label="새로 놓을 곳 엘리베이터 유무">
@@ -887,14 +897,8 @@
             </button>
           </div>
         </div>
-        <div class="bpw-row">
-          <p class="bpw-lb">층</p>
-          <div class="bpw-opts bpw-3" role="group" aria-label="새로 놓을 곳 층수">
-            <button type="button" class="bpw-opt" data-site="to" data-field="floor" data-val="1"><span>1층</span></button>
-            <button type="button" class="bpw-opt" data-site="to" data-field="floor" data-val="2"><span>2층</span></button>
-            <button type="button" class="bpw-opt" data-site="to" data-field="floor" data-val="3"><span>3층 이상</span></button>
-          </div>
-        </div>
+        <p class="bpw-nudge" id="bpwNudge1" role="status" aria-live="polite" hidden></p>
+
         <p class="bpw-help">복도나 계단 폭이 좁아도 괜찮습니다. 접수 후 사진으로 확인합니다.</p>
         <button type="button" class="bpw-back" id="bpwBack0">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H6M11 6l-6 6 6 6"/></svg>

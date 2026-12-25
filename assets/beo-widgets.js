@@ -140,14 +140,42 @@
     var help0Orig = help0 ? help0.textContent : '';
 
     var opts = Array.prototype.slice.call(root.querySelectorAll('.bpw-opt'));
+    /* 해체지·설치지 선택을 각각 독립된 네 값으로 둔다 — 한쪽에서 고른 값이 다른 쪽 층수로 옮겨 담기지 않는다 (2026-12-25 #4088) */
     var state = {
-      from: { elev: null, floor: null },
-      to: { elev: null, floor: null }
+      fromFloor: null, fromElev: null,
+      toFloor: null, toElev: null
     };
     var stepIndex = 0;
     var timer = null;
 
-    function floorTx(f) { return f === '3' ? '3층 이상' : f + '층'; }
+    function pick(site, field) {
+      return state[site + (field === 'floor' ? 'Floor' : 'Elev')];
+    }
+    function setPick(site, field, val) {
+      state[site + (field === 'floor' ? 'Floor' : 'Elev')] = val;
+    }
+    function both(site) {
+      return pick(site, 'elev') !== null && pick(site, 'floor') !== null;
+    }
+    function floorTx(f) { return f === null || f === undefined ? '' : (f === '3' ? '3층 이상' : f + '층'); }
+
+    var nudges = {
+      from: document.getElementById('bpwNudge0'),
+      to: document.getElementById('bpwNudge1')
+    };
+
+    /* 층수·엘리베이터 중 한쪽만 골랐을 때 남은 항목을 짧게 안내한다 (#4088) */
+    function updateNudge(site) {
+      var el = nudges[site];
+      if (!el) return;
+      var floor = pick(site, 'floor');
+      var elev = pick(site, 'elev');
+      var msg = '';
+      if (elev !== null && floor === null) msg = '층수도 골라 주세요';
+      else if (floor !== null && elev === null) msg = '엘리베이터도 골라 주세요';
+      el.textContent = msg;
+      el.hidden = !msg;
+    }
 
     /* 진행 구분이 '판매 · 철거'면 옮길 곳이 없으므로 해체지 1단계만 묻는다 (2026-12-24 #3787) */
     function isSaleScope() {
@@ -155,15 +183,20 @@
       return !!(el && String(el.value || '').indexOf('판매') === 0);
     }
 
+    /* 두 값(층수·엘리베이터)을 모두 고른 뒤에만 판정한다 — 고르지 않은 층수를 임의로 채우지 않는다 (#4088) */
     function plan(site) {
-      if (site.elev === '있음') return { kind: 'elev', txt: '엘리베이터로 운반', tag: '엘리베이터' };
-      if (site.floor === '1') return { kind: 'ground', txt: '1층 · 지상 운반', tag: '지상(1층)' };
-      if (site.floor === '2') return { kind: 'stairs', txt: '2층 · 계단 운반 (폭 확인)', tag: '계단' };
-      return { kind: 'ladder', txt: floorTx(site.floor) + ' · 사다리차 필요', tag: '사다리차' };
+      var elev = pick(site, 'elev');
+      var floor = pick(site, 'floor');
+      if (elev === null || floor === null) return null;
+      if (elev === '있음') return { kind: 'elev', txt: '엘리베이터로 운반', tag: '엘리베이터' };
+      if (floor === '1') return { kind: 'ground', txt: '1층 · 지상 운반', tag: '지상(1층)' };
+      if (floor === '2') return { kind: 'stairs', txt: '2층 · 계단 운반 (폭 확인)', tag: '계단' };
+      return { kind: 'ladder', txt: floorTx(floor) + ' · 사다리차 필요', tag: '사다리차' };
     }
 
     function show(i) {
       var sale = isSaleScope();
+      clearTimeout(timer);
       stepIndex = i;
       panels.forEach(function (p, n) {
         var on = n === i;
@@ -190,10 +223,8 @@
           : help0Orig;
       }
       if (resetBtn) resetBtn.hidden = i !== 2;
-    }
-
-    function both(site) {
-      return state[site].elev !== null && state[site].floor !== null;
+      updateNudge('from');
+      updateNudge('to');
     }
 
     function advance() {
@@ -211,8 +242,10 @@
 
     function render() {
       var sale = isSaleScope();
-      var f = plan(state.from);
-      var t = sale ? null : plan(state.to);
+      var f = plan('from');
+      var t = sale ? null : plan('to');
+      /* 해체지(그리고 이전이면 설치지)의 층수·엘리베이터를 모두 고른 경우에만 결과를 낸다 */
+      if (!f || (!sale && !t)) return;
       var toLi = toTx ? toTx.parentNode : null;
       if (toLi) toLi.style.display = sale ? 'none' : '';
 
@@ -301,13 +334,13 @@
 
     function memoBlock(f, t) {
       var sale = isSaleScope();
-      var lines = [MEMO_TAG + ' 해체지 ' + floorTx(state.from.floor) + ' · 엘리베이터 ' + state.from.elev + ' → ' + f.tag];
+      var lines = [MEMO_TAG + ' 해체지 ' + floorTx(pick('from', 'floor')) + ' · 엘리베이터 ' + pick('from', 'elev') + ' → ' + f.tag];
       if (sale) {
         if (f.kind === 'ladder') lines.push('※ 사다리차 비용은 별도');
         if (f.kind === 'stairs') lines.push('※ 계단 폭·부스 크기에 따라 양중비가 더해질 수 있음');
         return lines.join('\n');
       }
-      lines.push('· 설치지: ' + floorTx(state.to.floor) + ' · 엘리베이터 ' + state.to.elev + ' → ' + t.tag);
+      lines.push('· 설치지: ' + floorTx(pick('to', 'floor')) + ' · 엘리베이터 ' + pick('to', 'elev') + ' → ' + t.tag);
       if (f.kind === 'ladder' || t.kind === 'ladder') lines.push('※ 사다리차 비용은 해체지·설치지 각각 별도');
       if (f.kind === 'stairs' || t.kind === 'stairs') lines.push('※ 계단 폭·부스 크기에 따라 양중비가 더해질 수 있음');
       return lines.join('\n');
@@ -345,8 +378,10 @@
       if (!sale) sites.push({ key: 'to', label: '설치지', floorId: 'to-floor', elevName: 'to_elevator' });
 
       sites.forEach(function (s) {
-        var wantFloor = floorTx(state[s.key].floor);
-        var wantElev = state[s.key].elev;
+        /* 두 값이 모두 골라진 곳만 폼에 쓴다 — 고르지 않은 층수로 폼을 채우지 않는다 (#4088) */
+        if (pick(s.key, 'floor') === null || pick(s.key, 'elev') === null) return;
+        var wantFloor = floorTx(pick(s.key, 'floor'));
+        var wantElev = pick(s.key, 'elev');
         var floorEl = document.getElementById(s.floorId);
         var keptFloor = '';
         if (floorEl) {
@@ -414,16 +449,18 @@
 
     function summary() {
       var sale = isSaleScope();
-      var f = plan(state.from);
+      var f = plan('from');
+      if (!f) return '[이전설치 사전 진단]';
       var lines = ['[이전설치 사전 진단]'];
-      lines.push('· 해체지: ' + floorTx(state.from.floor) + ' · 엘리베이터 ' + state.from.elev + ' → ' + f.tag);
+      lines.push('· 해체지: ' + floorTx(pick('from', 'floor')) + ' · 엘리베이터 ' + pick('from', 'elev') + ' → ' + f.tag);
       if (sale) {
         if (f.kind === 'ladder') lines.push('※ 사다리차 비용은 별도');
         if (f.kind === 'stairs') lines.push('※ 계단 폭·부스 크기에 따라 양중비가 더해질 수 있음');
         return lines.join('\n');
       }
-      var t = plan(state.to);
-      lines.push('· 설치지: ' + floorTx(state.to.floor) + ' · 엘리베이터 ' + state.to.elev + ' → ' + t.tag);
+      var t = plan('to');
+      if (!t) return lines.join('\n');
+      lines.push('· 설치지: ' + floorTx(pick('to', 'floor')) + ' · 엘리베이터 ' + pick('to', 'elev') + ' → ' + t.tag);
       if (f.kind === 'ladder' || t.kind === 'ladder') lines.push('※ 사다리차 비용은 해체지·설치지 각각 별도');
       if (f.kind === 'stairs' || t.kind === 'stairs') lines.push('※ 계단 폭·부스 크기에 따라 양중비가 더해질 수 있음');
       return lines.join('\n');
@@ -435,14 +472,19 @@
         var site = btn.getAttribute('data-site');
         var field = btn.getAttribute('data-field');
         var val = btn.getAttribute('data-val');
-        if (!site || !field) return;
+        if (!site || !field || !val) return;
         if (isSaleScope() && site === 'to') return;
+        /* 지금 화면에 열린 단계의 버튼만 받는다 — 숨은 패널의 버튼이 눌려도 다른 쪽 선택을 건드리지 않는다 (#4088) */
+        var ownPanel = btn.closest ? btn.closest('.bpw-panel') : null;
+        var stepPanel = site === 'from' ? panels[0] : panels[1];
+        if (ownPanel !== stepPanel || !stepPanel.classList.contains('is-on')) return;
 
-        state[site][field] = val;
+        setPick(site, field, val);
         Array.prototype.forEach.call(
           root.querySelectorAll('.bpw-opt[data-site="' + site + '"][data-field="' + field + '"]'),
           function (b) { b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'); }
         );
+        updateNudge(site);
         advance();
       });
     });
@@ -485,8 +527,8 @@
 
     function reset() {
       clearTimeout(timer);
-      state.from = { elev: null, floor: null };
-      state.to = { elev: null, floor: null };
+      state.fromFloor = null; state.fromElev = null;
+      state.toFloor = null; state.toElev = null;
       opts.forEach(function (b) { b.setAttribute('aria-pressed', 'false'); });
       if (copyBtn) copyBtn.classList.remove('is-done');
       if (copyTx) copyTx.textContent = '진단 요약 복사';
