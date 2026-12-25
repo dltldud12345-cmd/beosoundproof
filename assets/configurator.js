@@ -1134,11 +1134,16 @@ function onPanelClick(e){
       guardRailU(true);
       /* 등급·규격이 한 번에 크게 바뀌는 버튼 — 짧은 이징으로 스르륵 (2026-12-16) */
       const fitPick = fitDims(pick.w, pick.d, pick.id);
+      hideToast();
       if (!easeSizeTo(fitPick.w, fitPick.d, 240)){
         state.w = fitPick.w; state.d = fitPick.d;
         syncUI(); rebuild();
       }
-      showToast(`${costPickGradeName(pick)} 실속 추천 ${fmt(pick.w)} × ${fmt(pick.d)} · ${PSP.man(costPickPrice(pick))} 원`);
+      /* 토스트는 규격·금액·자리가 확정된 뒤에 — 이징 중간 규격과 어긋나지 않게 (#4063-1) */
+      labAfterSize(fitPick.w, fitPick.d, () => {
+        labUpdateCard();
+        showToast(`${costPickGradeName(pick)} 실속 추천 ${fmt(pick.w)} × ${fmt(pick.d)} · ${PSP.man(costPickPrice(pick))} 원`);
+      });
       gaEvent('booth_tier_select', { tier: pick.id, tier_name: costPickGradeName(pick), w: pick.w, d: pick.d, trigger: 'cost_pick' });
     }
     return;
@@ -1154,11 +1159,16 @@ function onPanelClick(e){
       /* 등급을 바꾸면 그 등급에 없는 옵션은 끕니다 (바닥 방진은 더블 전용) */
       if (m.id !== 'db') state.floorvib = false;
       guardRailU(true);
+      hideToast();
       if (!easeSizeTo(fit.w, fit.d, 200)){
         state.w = fit.w; state.d = fit.d;
         syncUI(); rebuild();
       }
-      showToast(`${m.name} ${fmt(fit.w)} × ${fmt(fit.d)}`);
+      /* 토스트는 규격·금액이 확정된 뒤에 (#4063-1) */
+      labAfterSize(fit.w, fit.d, () => {
+        labUpdateCard();
+        showToast(`${m.name} ${fmt(fit.w)} × ${fmt(fit.d)}`);
+      });
       gaEvent('booth_tier_select', { tier: m.id, tier_name: m.name, w: state.w, d: state.d, trigger: 'grade' });
     }
     return;
@@ -1479,7 +1489,8 @@ function easeSizeTo(w, d, ms){
   if (sizeEaseRaf){ cancelAnimationFrame(sizeEaseRaf); sizeEaseRaf = 0; }
   const dist = Math.max(Math.abs(w - w0), Math.abs(d - d0));
   if (dist < 200){
-    state.w = w; state.d = d;
+    const mn0 = modelMin();
+    state.w = Math.max(mn0.w, w); state.d = Math.max(mn0.d, d);
     guardRailU(true);
     syncUI(true);
     scheduleRebuild();
@@ -1493,16 +1504,27 @@ function easeSizeTo(w, d, ms){
   const step = now => {
     const u = Math.min(1, Math.max(0, (now - t0) / ms));
     const e = 1 - Math.pow(1 - u, 3);
-    /* 50mm 단위로 다듬어 슬라이더·견적·3D 가 같은 값을 보게 합니다 */
-    state.w = Math.round((w0 + (w - w0) * e) / 50) * 50;
-    state.d = Math.round((d0 + (d - d0) * e) / 50) * 50;
+    /* 50mm 단위로 다듬어 슬라이더·견적·3D 가 같은 값을 보게 합니다.
+       등급을 바꾼 직후 이징(예: 슈퍼싱글 → 더블)에서는 중간 치수가 새 등급 최소 규격
+       아래로 내려가지 않게 막습니다 — 만들 수 없는 치수로 금액을 계산하면 최소 정가로
+       깎여 보여 토스트·상단·사양 요약이 서로 다른 숫자를 가리켰습니다 (#4063-1). */
+    const mn = modelMin();
+    state.w = Math.max(mn.w, Math.round((w0 + (w - w0) * e) / 50) * 50);
+    state.d = Math.max(mn.d, Math.round((d0 + (d - d0) * e) / 50) * 50);
     guardRailU(true);
     syncUI(true);
     rebuild();
-    if (u < 1){ sizeEaseRaf = requestAnimationFrame(step); return; }
+    if (u < 1){
+      /* 이징 중에도 판정 카드·등급 카드·HUD 가 지금 규격을 따라갑니다 (토스트만 이징이 끝난 뒤) */
+      labUpdateCard();
+      sizeEaseRaf = requestAnimationFrame(step); return;
+    }
     sizeEaseRaf = 0;
-    state.w = w; state.d = d;
+    state.w = Math.max(mn.w, w); state.d = Math.max(mn.d, d);
     guardRailU(true);
+    /* armSizeSettle(140ms) 이 이징(220ms)보다 먼저 돌면 sizeLive 가 이미 꺼져 있어
+       settleSize 가 그냥 빠져나갑니다 — 마지막 프레임은 반드시 전체 UI 를 다시 맞춥니다 */
+    sizeLive = true;
     settleSize();                    /* 마지막 프레임 — 정밀 조립 + 전체 UI 동기화 */
   };
   sizeEaseRaf = requestAnimationFrame(step);
@@ -1907,7 +1929,9 @@ function syncUI(light){
   }
   if ($('#badgeDim')) $('#badgeDim').textContent = dimText();
 
-  if (!light){
+  /* 사양 요약 — 규격 조작 중(light)에도 지금 숫자로 맞춥니다. 예전에는 손을 뗀 뒤에만
+     다시 그려서, 이징 중 상단 금액·패널 규격은 새 값인데 사양 요약만 예전 규격으로 남았습니다 (#4063-1). */
+  {
     const rows = specRows();
     const changed = rows.filter(r => r.chg).length;
     if ($('#sumCount')) $('#sumCount').textContent = changed ? `${changed}개 변경` : '기본 사양';
@@ -2304,6 +2328,13 @@ function showToast(msg, ms, kind){
   t.classList.add('on');
   clearTimeout(showToast._t);
   showToast._t = setTimeout(() => t.classList.remove('on'), ms || 1800);
+}
+/* 앞 동작의 토스트를 바로 거듭니다 — 추천 버튼을 누르는 순간 "설치 불가 · 추천 외경 …"
+   같은 이전 안내가 새 규격으로 바뀌는 동안 남아 있으면 지금 규격과 어긋나 보입니다 (#4063-1). */
+function hideToast(){
+  const t = $('#toast');
+  if (t) t.classList.remove('on');
+  clearTimeout(showToast._t);
 }
 async function copySpec(){
   const text = currentSpec || specTextValue();
@@ -11103,7 +11134,8 @@ function labAfterSize(tgtW, tgtD, fn){
       syncUI(); rebuild();          /* 이징 마지막 프레임이 정밀 조립을 건너뛴 경우까지 규격·3D·금액을 목표값으로 */
       fn(); return;
     }
-    if (performance.now() - t0 > 3000){ fn(); return; }
+    /* 3초 안에 목표 규격에 닿지 못했으면 다른 조작이 끼어든 것 — 그 조작을 덮지 않게 그냥 끝냅니다 */
+    if (performance.now() - t0 > 3000){ if (state.w === tgtW && state.d === tgtD) fn(); return; }
     requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
@@ -11221,6 +11253,7 @@ function labApplyCompact(){
     showToast('실측 치수 기준 최소 여유 규격입니다 · 계약 전 줄자로 한 번 더 확인해 주세요', 4200);
   };
   if (tgt.w === state.w && tgt.d === state.d){ done(); return; }
+  hideToast();   /* 이전 안내(설치 불가 등)가 이징 중 남아 어긋나 보이지 않게 (#4063-1) */
   /* 추천 규격으로 크게 벌어지는 버튼 — 짧은 이징으로 스르륵 (2026-12-16) */
   if (!easeSizeTo(tgt.w, tgt.d, 220)){ state.w = tgt.w; state.d = tgt.d; syncUI(); rebuild(); }
   labAfterSize(tgt.w, tgt.d, done);
@@ -11864,17 +11897,21 @@ function labGradeAdvice(){
   return { loud, grade: LAB_GRADE_NAME[state.model] || '슈퍼싱글', blocked: sp.status === 'blocked' };
 }
 
-/* [더블로 맞추기] 목표 규격 — 2026-12-11부터 악기 필요 공간으로 계산합니다:
-   더블 표준(2,200 × 2,400)에 들어가는 악기는 그대로, 더 큰 악기(베이비그랜드)는
-   실제로 들어가는 외경으로 잡습니다. 지금 규격이 더 널으면 줄이지 않습니다. */
+/* [더블로 맞추기] 목표 규격 — 더블(4면 2중 · 벽 440mm) 기준으로 악기가 실제로 들어가고
+   문짝 여닫이·의자 여유까지 남는 "추천 외경"(labRecOuter)과 같은 값입니다 (#4063-1).
+   예전에는 필요 공간 + 440 만 올려 잡아(베이비그랜드 2,300 × 2,700 · 드럼 2,200 × 2,400)
+   문짝이 닿는 규격을 "바로 맞추기"로 안내하고, 누른 직후 판정 카드는 다시 2,400 × 3,400 을
+   추천하는 모순이 있었습니다. labRecOuter 는 지금 등급의 벽 두께로 계산하므로 더블 기준으로
+   잠시 바꿔 계산합니다 (지금 규격보다 작아지지 않게 잡는 것도 그대로). */
 function labDoubleTarget(){
-  /* 이 악기가 실제로 들어가는 더블 외경 — 더블은 4면 2중이라 벽이 440mm 들어오므로
-     필요 공간 + 440 을 100 단위로 올려 잡습니다. (2026-12-11 베이비그랜드 —
-     2,200 × 2,400 표준으로는 피아노가 들어가지 않아 버튼 숫자가 어긋났습니다) */
-  const p = labPreset();
-  const up = v => Math.ceil((v + 50) / 100) * 100;
-  const need = { w: Math.max(2200, up(p.need.w + 440)), d: Math.max(2400, up(p.need.d + 440)) };
-  return { w: Math.max(need.w, state.w), d: Math.max(need.d, state.d) };
+  const prevModel = state.model;
+  state.model = 'db';
+  try {
+    const rec = labRecOuter();
+    return fitDims(rec.w, rec.d, 'db');
+  } finally {
+    state.model = prevModel;
+  }
 }
 
 function labRenderGrade(){
@@ -11907,31 +11944,36 @@ function labRenderGrade(){
   `;
 }
 
-/* [더블로 바로 맞추기] — 등급을 더블로 바꾸고, 더블 벽(4면 220mm)에서 드럼이
-   들어가지 않으면 표준 더블 규격으로 함께 넓힙니다. */
+/* [더블로 바로 맞추기] — 등급을 더블로 바꾸고, 더블 벽(4면 220mm)에서 악기가 실제로
+   놓이는 추천 외경(labDoubleTarget)으로 함께 맞춥니다.
+   등급·규격을 한 번에 확정한 뒤 전체 UI(사양 요약·금액·판정 카드)를 다시 그리고, 자리도
+   가장 여유 있는 곳으로 옮긴 다음 토스트를 띄웁니다 — 토스트·상단·패널·사양 요약이
+   언제나 같은 규격·금액을 가리킵니다 (#4063-1: 등급을 먼저 바꾼 채 예전 치수에서 이징을
+   걸어, 그 사이 최소 규격 미만 치수로 금액이 계산되고 300ms 뒤 토스트가 중간 치수를 읽어
+   규격이 세 가지로 보였습니다). */
 function labApplyDoubleGrade(){
   if (!lab.on) return;
+  hideToast();
+  cancelSizeEase();                /* 앞선 추천 버튼의 이징이 남아 있으면 새 규격을 덮어쓰므로 끊습니다 */
   const prevW = state.w, prevD = state.d;
   state.model = 'db';
   const tgt = labDoubleTarget();
-  const fitMin = fitDims(tgt.w, tgt.d, 'db');     // 더블 최소 규격(2,200×2,400) 아래로는 내려가지 않는다
-  state.w = fitMin.w; state.d = fitMin.d;
+  state.w = tgt.w; state.d = tgt.d;
   if (!labFit().fits){
+    /* 놓을 수 있는 규격을 찾지 못한 예외 — 같은 기준(추천 외경)으로 한 번 더 넓힙니다 */
     const rec = labRecOuter();
     const recFit = fitDims(rec.w, rec.d, 'db');
     state.w = recFit.w; state.d = recFit.d;
   }
   const grew = state.w !== prevW || state.d !== prevD;
-  /* 이징 시작점은 지금 화면의 규격 — 등급이 바뀌어도 크기는 스르륵 따라갑니다 */
-  const tgtW = state.w, tgtD = state.d;
-  state.w = prevW; state.d = prevD;
-  if (!easeSizeTo(tgtW, tgtD, 220)){ state.w = tgtW; state.d = tgtD; syncUI(); rebuild(); }
-  setTimeout(() => {
-    labUpdateCard();
-    showToast(grew
-      ? `더블 등급으로 맞췄습니다 · 외경 ${fmt(state.w)} × ${fmt(state.d)}`
-      : '더블 등급으로 맞췄습니다');
-  }, 300);
+  guardRailU(true);
+  syncUI();
+  rebuild();
+  labSettlePlace(state.w, state.d);
+  labUpdateCard();
+  showToast(grew
+    ? `더블 등급으로 맞췄습니다 · 외경 ${fmt(state.w)} × ${fmt(state.d)}`
+    : '더블 등급으로 맞췄습니다');
 }
 
 /* [공간만 먼저 넓히기] — 등급은 그대로 두고 드럼이 들어가는 규격으로 넓힙니다.
@@ -11945,11 +11987,15 @@ function labWidenForDrum(){
     showToast('지금 규격으로도 드럼이 들어갑니다');
     return;
   }
+  hideToast();
   if (!easeSizeTo(w, d, 220)){ state.w = w; state.d = d; syncUI(); rebuild(); }
-  setTimeout(() => {
+  /* 토스트·판정 카드는 이징이 끝나 규격·금액·자리가 확정된 뒤에 (300ms 고정 타이머는
+     느린 기기에서 이징 중간 치수를 읽었습니다 — #4063-1) */
+  labAfterSize(w, d, () => {
+    labSettlePlace(state.w, state.d);
     labUpdateCard();
     showToast(`외경 ${fmt(state.w)} × ${fmt(state.d)}으로 넓혔습니다`);
-  }, 300);
+  });
 }
 
 /* 두 안 카드 — 가성비(원장 안) vs 넉넉(할증 포함). 금액·차액·장비 판정을 나란히 두고
@@ -12279,6 +12325,7 @@ function labApplyRecommend(mode){
   }
   /* 등급(차음 성능)은 그대로 두고 규격만 키웁니다 — 등급과 규격은 독립(2026-12-03 확정) */
   const fitRec = fitDims(rec.w, rec.d);
+  hideToast();
   if (!easeSizeTo(fitRec.w, fitRec.d, 220)){ state.w = fitRec.w; state.d = fitRec.d; syncUI(); rebuild(); }
   labAfterSize(fitRec.w, fitRec.d, () => {
     labSettlePlace(state.w, state.d);
@@ -12296,6 +12343,7 @@ function labApplyPlan(pair){
   if (!w || !d) return;
   const fit = fitDims(w, d);
   if (fit.w === state.w && fit.d === state.d){ labUpdateCard(); return; }
+  hideToast();
   if (!easeSizeTo(fit.w, fit.d, 220)){ state.w = fit.w; state.d = fit.d; syncUI(); rebuild(); }
   labAfterSize(fit.w, fit.d, () => {
     labSettlePlace(state.w, state.d);
