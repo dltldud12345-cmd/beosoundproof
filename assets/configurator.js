@@ -2177,13 +2177,17 @@ function syncEstimate(){
   const monthly = Math.round(total / 36 / 1000) * 1000;
   if ($('#estMonth')) $('#estMonth').textContent = `36개월 할부 시 월 약 ${fmt(monthly)}원 · 카드사 조건에 따라 달라집니다`;
 
-  /* 하단 견적 바 + 상단 요약 — 같은 문자열을 한 번에 넣어 1원도 어긋나지 않게 */
+  /* 하단 견적 바 + 상단 요약 — 같은 문자열을 한 번에 넣어 1원도 어긋나지 않게
+     2026-12-26 — "부스 8,500,000 · 옵션 2개 +470,000 · 운송 무료"처럼 항목·금액 사이를
+     띄어 읽기 좋게. (768~900 에서 display:flex 가 공백을 먹어 '부스8,500,000·…'처럼 붙던 것도 함께 고침) */
   setLivePrice(won);
   const split = $('#footSplit');
   if (split){
-    split.innerHTML = `부스 <b>${fmt(est.base)}</b>`
-      + (est.optSum ? ` · 옵션 ${est.items.length}개 <b>${signedWon(est.optSum)}</b>` : ' · 옵션 없음')
-      + ` · 운송 <b>${est.ship ? '+' + fmt(est.ship) : '무료'}</b>`;
+    const pfs = (k, v) => `<span class="pfs"><span class="pfs-k">${k}</span>${v != null ? ` <b>${v}</b>` : ''}</span>`;
+    const sep = ' <span class="pfs-sep" aria-hidden="true">·</span> ';
+    split.innerHTML = pfs('부스', fmt(est.base))
+      + sep + (est.optSum ? pfs(`옵션 ${est.items.length}개`, signedWon(est.optSum)) : pfs('옵션 없음'))
+      + sep + pfs('운송', est.ship ? '+' + fmt(est.ship) : '무료');
   }
   /* 견적 박스 안 "지금 고른 사양" · 견적 신청 창 요약 */
   syncPick(est);
@@ -4428,6 +4432,17 @@ function skinMaterial(){
     });
   });
 }
+/* 천장 바깥 윗면(지붕 상판) — 매끈한 단색 일체형 마감 (2026-12-26 대표 지시).
+   외벽 알판(skinMaterial)과 같은 백색 무광 오렌지필이되, 알판 텍스처에 박힌 0.6m 판 이음은
+   쓰지 않습니다 — 판 이음 없는 ceilSkinSet 얼룩만 입혀 이음 없는 한 장으로 보이게 합니다. */
+function roofMat(){
+  return sharedMat('roof', () => {
+    const map = ceilSkinSet().map.clone();
+    map.userData._clone = true; map.needsUpdate = true;
+    map.repeat.set(1/0.6, 1/WALL_TOP);
+    return stdMat({ color: 0xECE7DC, map, roughness: 0.55, metalness: 0.04, envMapIntensity: 0.7 });
+  });
+}
 /* 천장 안쪽 마감 — 벽 아트보드와 **같은 색·같은 펠트 재질**로 통일합니다.
    (예전엔 연베이지 한 색으로 고정돼 블랙·화이트 조합에서 천장만 베이지로 떴습니다 — 2026-11-29 대표님 지적)
    2026-11-30 대표님 재지적("블랙은 천장·벽체·아트보드가 맞는데 나머지는 또 안 맞다")에 따라,
@@ -6093,14 +6108,13 @@ function rebuild(opts){
       hole.closePath();
       capShape.holes.push(hole);
     }
-    const cap = new THREE.Mesh(new THREE.ShapeGeometry(capShape, 8), skinMaterial());
+    const cap = new THREE.Mesh(new THREE.ShapeGeometry(capShape, 8), roofMat());
     cap.rotation.x = -Math.PI / 2;
     cap.position.y = WALL_TOP + 0.004;
     cap.castShadow = true; cap.receiveShadow = false;
     capGroup.add(cap);
-    /* 지붕 상판에도 천장판 분할 홈 — 위에서 내려다볼 때(외관 위쪽 시점) 도면 A-102 와 같은 분할 */
-    addCeilingSplitLines(capGroup, { x0: fp.x0 + 0.014, x1: fp.x1 - 0.014, z0: fp.z0 + 0.014, z1: fp.z1 - 0.014 },
-                         projHole, WALL_TOP + 0.004 + 0.0008, true);
+    /* 2026-12-26 대표 지시 — 천장 바깥 윗면은 매끈한 단색 일체형 마감.
+       지붕 상판에 긋던 천장판 분할 홈(도면 A-102)은 걷어 냅니다. 프로젝트창 개구부는 그대로 뚫려 있습니다. */
     /* 상판 테두리 — 벽 상단과 상판 사이 틈을 가리고 외부 마감을 이어 줍니다 */
     const rimMat = skinMaterial();
     const rimH = 0.022, rimT = 0.012;
@@ -6590,18 +6604,18 @@ function ceilingSplitSegments(bounds, projHole){
     if (a < h0 - 0.01) out.push({ kind, along, at, from: a, to: Math.min(b, h0) });
     if (b > h1 + 0.01) out.push({ kind, along, at, from: Math.max(a, h1), to: b });
   };
-  /* 1) 600 폭 열 사이 합판 띠 — 띠 가운데에 홈 한 줄 */
+  /* 1) 600 폭 열 사이 합판 띠 — 띠 가운데에 홈 한 줄 (2026-12-26 대표 지시: 폭 방향 600 모듈 줄은
+        크기와 상관없이 항상 그대로 유지합니다 — 600, 600, … + 나머지 자투리) */
   plan.colJoints.forEach(j => {
     const c = (j.a + j.b) / 2;
     if (alongX) push('col', true, MZ(c), MX(0), MX(plan.len));
     else        push('col', false, MX(c), MZ(0), MZ(plan.len));
   });
-  /* 2) 길이 방향 — 975 장 이음(가는 홈) · 1,950 판 이음(굵은 홈) */
-  plan.lenLines.forEach(l => {
-    const kind = l.panel ? 'panel' : 'sheet';
-    if (alongX) push(kind, false, MX(l.at), MZ(0), MZ(plan.span));
-    else        push(kind, true, MZ(l.at), MX(0), MX(plan.span));
-  });
+  /* 2) 길이 방향 이음 — 2026-12-26 대표 지시로 구 975 장 · 1,950 판 마블폼 분할선 대신
+        안쪽 아트보드 원판 2,400mm 기준: 내경이 2,400 이하 0줄 · 넘으면 정중앙 k등분 대칭.
+        (600 모듈 줄은 위 1) 그대로, 이음은 내경 가운데를 축으로 좌우 대칭으로 놓습니다) */
+  const innerSeams = ceilArtboardSeams(innerDims().w / 1000, innerDims().d / 1000, projHole);
+  innerSeams.forEach(s => push('panel', s.along, s.at, s.from, s.to));
   return out;
 }
 function addCeilingSplitLines(parent, bounds, projHole, y, up){
@@ -6617,6 +6631,50 @@ function addCeilingSplitLines(parent, bounds, projHole, y, up){
     parent.add(m);
   });
   return segs.length;
+}
+
+/* ============================================================================
+   천장 안쪽 아트보드 길이 방향 이음 — 아트보드 원판 2,400mm 기준 (2026-12-26 대표 지시)
+   ----------------------------------------------------------------------------
+   · 폭 방향 600mm 모듈 줄(colJoints)은 크기와 상관없이 항상 유지 — 여기서 다루지 않습니다.
+   · 길이 방향 이음(구 975 장 · 1,950 판 마블폼 분할선)만 내경(안쪽 마감면) 기준으로:
+       - 내경 2,400mm 이하 → 0줄 (한 장 통판)
+       - 2,400mm 초과 → 같은 길이 k 등분, 정중앙 대칭 (2,560 → 1,280 + 1,280 · 4,000 → 2,000 + 2,000)
+   · 이음 위치는 내경 가운데를 축으로 잡습니다(외경 격자 좌표가 아님).
+   ============================================================================ */
+const CEIL_ART_STOCK = 2.4;      /* 아트보드 원판 최대 길이 2,400mm (m) */
+function ceilArtboardParts(L){
+  if (!(L > CEIL_ART_STOCK + 0.0005)) return [L];
+  const k = Math.ceil(L / CEIL_ART_STOCK - 1e-9);
+  const each = L / k;
+  return Array.from({ length: k }, () => each);
+}
+function ceilArtboardPlan(W, D){
+  const wParts = ceilArtboardParts(W), dParts = ceilArtboardParts(D);
+  const xSeams = [];              /* x = 일정 — z 방향으로 긋는 이음 */
+  for (let i = 1, x = -W/2; i < wParts.length; i++){ x += wParts[i-1]; xSeams.push(x); }
+  const zSeams = [];              /* z = 일정 — x 방향으로 긋는 이음 */
+  for (let i = 1, z = -D/2; i < dParts.length; i++){ z += dParts[i-1]; zSeams.push(z); }
+  return { W, D, wParts, dParts, xSeams, zSeams };
+}
+function ceilArtboardSeams(W, D, projHole){
+  const plan = ceilArtboardPlan(W, D);
+  const out = [];
+  const lo = 0.01;                          /* 마감면 가장자리에서 1cm 안쪽까지 */
+  const cut = (along, at, a0, a1) => {
+    /* along = true → x 방향으로 긋는 이음(z = at) · false → z 방향 이음(x = at) */
+    const hit = projHole && (along
+      ? (at > projHole.z0 - 0.012 && at < projHole.z0 + projHole.d + 0.012)
+      : (at > projHole.x0 - 0.012 && at < projHole.x0 + projHole.w + 0.012));
+    if (!hit){ out.push({ along, at, from: a0, to: a1 }); return; }
+    const h0 = along ? projHole.x0 : projHole.z0;
+    const h1 = along ? projHole.x0 + projHole.w : projHole.z0 + projHole.d;
+    if (a0 < h0 - 0.01) out.push({ along, at, from: a0, to: Math.min(a1, h0) });
+    if (a1 > h1 + 0.01) out.push({ along, at, from: Math.max(a0, h1), to: a1 });
+  };
+  plan.zSeams.forEach(z => cut(true, z, -W/2 + lo, W/2 - lo));
+  plan.xSeams.forEach(x => cut(false, x, -D/2 + lo, D/2 - lo));
+  return out;
 }
 
 /* ---- 천장 (COB 매립홀 · 프로젝트창 개구부를 실제로 뚫습니다) ---- */
@@ -6698,13 +6756,13 @@ function buildCeilingFace(parent, W, D, projHole, cobHoles){
   });
   band.geometry.dispose();
 
-  /* 천장판 분할 홈 — blueprint.html A-102 천장 마블폼 45mm 분할과 같은 자리 (2026-12-21)
-     · 실내 천장면(y=H, 아래를 봄)과 위에서 내려다보는 윗면(topY)에 같은 선을 긋는다
-     · 600 폭 열 사이 합판 띠(15/30) · 975 마블폼 장 이음(가는 홈) · 1,950 판 이음(굵은 홈)
+  /* 천장 안쪽 분할 홈 — 실내 천장면(y=H, 아래를 봄)에만 긋는다 (2026-12-26 대표 지시)
+     · 600 폭 열 사이 합판 띠(600 모듈 줄)는 그대로 유지
+     · 길이 방향 이음은 안쪽 아트보드 원판 2,400mm 기준 — 2,400 이하 0줄 · 넘으면 정중앙 대칭
+     · 위에서 내려다보는 윗면(topY)은 매끈한 단색 일체형 — 이음을 긋지 않는다
      · 프로젝트창 개구부 자리는 홈을 끊는다 */
   const csBounds = { x0: -OW/2 + 0.01, x1: OW/2 - 0.01, z0: -OD/2 + 0.01, z1: OD/2 - 0.01 };
   addCeilingSplitLines(parent, csBounds, projHole, H - 0.0008, false);
-  addCeilingSplitLines(parent, csBounds, projHole, topY + 0.0008, true);
 }
 
 /* ---- 프로젝트창(천장 개폐창) 자리 — 실사 기준 재배치 (2026-12-21 대표 지시) ----------
@@ -12991,7 +13049,7 @@ async function start(){
     specShareUrl, specShareText,
     get booth(){ return booth; }, get parts(){ return parts; },
     get reflRT(){ return reflRT; }, sizeReflRT, get camAnim(){ return camAnim; }, get camDur(){ return camDur; },
-    get dimGuide(){ return dimGuide; }, ceilSplitPlan, projectWindowRect, centralLedOffset };
+    get dimGuide(){ return dimGuide; }, ceilSplitPlan, ceilArtboardPlan, ceilArtboardSeams, projectWindowRect, centralLedOffset };
 }
 
 start().catch(err => console.warn('[3D] 시작 중 오류:', err && (err.message || err)));
