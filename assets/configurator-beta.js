@@ -519,6 +519,27 @@ const PRESETS = [
   { id:'dark',   label:'모던 다크',       sw:['#AEAFAC','#5B483A','#C6A47E'], set:{ artboard:'gray_l', slat:'dark',      floor:'oak',   light:'cob4000' } },
   { id:'bw',     label:'블랙 & 화이트',   sw:['#26292C','#F0EFEA','#E4DDD0'], set:{ artboard:'black',  slat:'white',     floor:'pine',  light:'cob4000' } }
 ];
+/* ---- 4기둥 '02 스타일' 트림 4장 — 인기 조합 원탭 (2026-12-26 대표 지시 · 뮤즈 #4190 #17) ----
+   각 카드는 기존 마감 상태(tone·artboard·toneLow·slat·floor)를 한 번에 맞춥니다.
+   가격(기본 정가)은 바뀌지 않습니다 — 2단 투톤·세로결 라인타공처럼 마감 시안이기 때문입니다.
+   · top/low/floor/kind 는 카드 안 미리보기(색 견본)용입니다. */
+const STYLE_TRIMS = [
+  { id:'basic',   name:'베이직',        sub:'연베이지 1단 · 라인타공 1면', note:'메이플 · 멜로우 오크 마루',   kind:'off',  top:'#DCC9A9', low:'#E0CBA6', floor:'#C6A47E',
+    set:{ tone:'off', artboard:'beige', slat:'maple', floor:'oak' } },
+  { id:'twotone', name:'투톤 모던',     sub:'연베이지 상단 · 차콜 하단',   note:'아트보드 2단 · 무몰딩',        kind:'art',  top:'#DCC9A9', low:'#4A4F55', floor:'#C6A47E',
+    set:{ tone:'art', artboard:'beige', toneLow:'charcoal', floor:'oak' } },
+  { id:'slat',    name:'세로결 프리미엄', sub:'상단 연베이지 · 하단 세로결', note:'001 내추럴 오크 · 홈 3mm·피치 32mm', kind:'slat', top:'#DCC9A9', low:'#C9B393', floor:'#C6A47E', badge:'추천',
+    set:{ tone:'slat', artboard:'beige', slat:'oak', floor:'oak' } },
+  { id:'mono',    name:'모노 다크',     sub:'차콜 아트보드 · 다크 월넛',   note:'다크 월넛 008 · 멜로우 오크 마루', kind:'off',  top:'#4A4F55', low:'#5B483A', floor:'#C6A47E',
+    set:{ tone:'off', artboard:'charcoal', slat:'dark', floor:'oak' } }
+];
+/* 4기둥 탭 — 01 사이즈 · 02 스타일 · 03 옵션 · 04 견적 */
+const PILLAR_TABS = [
+  { n:1, no:'01', label:'사이즈' },
+  { n:2, no:'02', label:'스타일' },
+  { n:3, no:'03', label:'옵션' },
+  { n:4, no:'04', label:'견적' }
+];
 const DEFAULTS = { artboard:'beige', slat:'maple', light:'cob4000', floor:'oak', ledTemp:'4000', door:'right' };
 /* 기본 포함 7가지 — index·quote·llms와 같은 7항목: COB 매립등 2구와 중앙 LED등을 나눈다 (2026-12-24) */
 const INCLUDED = ['세로 2구 콘센트','강화마루','3면 아트보드','1면 라인타공','COB 매립등 2구','중앙 LED등','시스템도어'];
@@ -1585,7 +1606,16 @@ function buildPanel(){
       </div>`;
 
   panel.innerHTML = `
-    <section class="sec trim-sec">
+    <!-- 2026-12-26 4기둥 대기업형 UI — 01 사이즈 · 02 스타일 · 03 옵션 · 04 견적.
+         한 화면에는 지금 고른 1기둥만 크게 보이고, 세부 조절은 각 기둥의 '세부 커스텀 더 보기 (선택)' 안에 그대로 있습니다. -->
+    <div class="pillars" role="tablist" aria-label="견적 단계 — 01 사이즈 · 02 스타일 · 03 옵션 · 04 견적">
+      ${PILLAR_TABS.map(p => `<button type="button" class="pillar" id="pillarTab${p.n}" role="tab" aria-selected="${p.n === 1 ? 'true' : 'false'}" aria-controls="pillar${p.n}" data-pillar="${p.n}" tabindex="${p.n === 1 ? '0' : '-1'}"><em>${p.no}</em><b>${p.label}</b></button>`).join('')}
+    </div>
+    <div class="pillar-steps">
+
+    <!-- ===== 01 사이즈 ===== -->
+    <section class="step" id="pillar1" data-step="1" role="tabpanel" aria-labelledby="pillarTab1">
+    <section class="sec trim-sec" data-seckey="trim">
       <div class="sec-h"><span class="n">01</span><h2>등급 · 사이즈 선택</h2><span class="tag">외경 기준·3단</span></div>
       <div class="trims">
         ${MODELS.map(m => `<button type="button" class="trim" data-grade="${m.id}" aria-pressed="false">
@@ -1621,50 +1651,28 @@ function buildPanel(){
       <p class="note" id="sizeNote"></p>
       <p class="note" id="splitNote"></p>
     </section>
-
-    <section class="sec opt-sec">
-      <div class="sec-h"><span class="n">02</span><h2>추가 옵션</h2><span class="tag">누르면 바로 반영</span></div>
-
-      <div class="opt-grp">
-        <div class="opt-h"><b>벽면 창호</b><small>한 면에 하나 · 위치는 아래에서</small></div>
-        <div class="opt-grid">
-          ${WINDOWS.map(w => `<button type="button" class="opt-chip" data-group="window" data-value="${w.v}" aria-pressed="false">
-            <b>${w.isDouble ? '이중창 1200' : (w.v === 'none' ? '없음' : w.label)}</b><i data-win-price="${w.v}"></i>
-          </button>`).join('')}
-        </div>
-        <p class="note win-note" id="winNote" hidden></p>
-        ${posBlock('win')}
-      </div>
-
-      <div class="opt-grp">
-        <div class="opt-h"><b>천장 프로젝트창</b><small>천장 에어컨 바람을 부스 안으로 · 하나 선택</small></div>
-        <div class="opt-grid">
-          ${PROJECTS.map(p => `<button type="button" class="opt-chip" data-group="project" data-value="${p.v}" aria-pressed="false"><b>${p.label}</b><i data-proj-price="${p.v}"></i></button>`).join('')}
-        </div>
-      </div>
-
-      <div class="opt-list">
-        ${optRow('flame', '방염 아트보드', '3면 아트보드를 방염 사양으로', 'flame')}
-        ${optRow('slat2', '라인타공 추가 1면', '기본 1면에 한 면 더 · 몰딩 색 자동', 'slat')}
-        ${optRow('railu', '레일등 ㄷ자', '문 쪽 제외 3면 · 벽 안쪽 400 이격', 'railu')}
-        ${optRow('floorvib', '바닥 방진·고출력', '저음·진동까지 잡는 바닥 · 더블 전용', 'floorvib')}
-      </div>
-
-      <div class="opt-grp">
-        <div class="opt-h"><b>문 위치</b><small>문이 있는 쪽이 정면입니다</small></div>
-        <div class="seg">
-          ${DOORS.map(d => `<button type="button" data-group="door" data-value="${d.v}" aria-pressed="false">${d.label}</button>`).join('')}
-        </div>
-        <div class="opt-h" style="margin-top:12px"><b>문 경첩</b><small>바깥에서 볼 때 경첩이 붙는 쪽</small></div>
-        <div class="seg two">
-          ${HINGES.map(h => `<button type="button" data-group="hinge" data-value="${h.v}" aria-pressed="false">${h.label}</button>`).join('')}
-        </div>
-      </div>
+      <div class="step-nav"><button type="button" class="step-next" data-pillar-go="2">다음 · 스타일 <span aria-hidden="true">→</span></button></div>
     </section>
 
-    ${labSectionHTML()}
+    <!-- ===== 02 스타일 ===== -->
+    <section class="step" id="pillar2" data-step="2" role="tabpanel" aria-labelledby="pillarTab2" hidden>
+      <div class="pillar-h"><span class="n">02</span><h2>스타일</h2><span class="tag">인기 조합 원탭</span></div>
+      <div class="style-trims" role="group" aria-label="스타일 트림 4장 — 누르면 바로 적용">
+        ${STYLE_TRIMS.map(t => `<button type="button" class="strim" data-strim="${t.id}" aria-pressed="false">
+          <span class="strim-prev" aria-hidden="true" data-kind="${t.kind}" style="--c-top:${t.top};--c-low:${t.low};--c-floor:${t.floor}"><i></i></span>
+          <span class="strim-tx"><b>${t.name}</b><small>${t.sub}<br>${t.note}</small></span>
+          ${t.badge ? `<em class="strim-badge">${t.badge}</em>` : ''}
+          <span class="strim-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+        </button>`).join('')}
+      </div>
+      <details class="sub-custom" id="styleMore">
+        <summary>
+          <span class="sc-tx"><b>세부 커스텀 더 보기</b><em>(선택)</em><small>색 무드 · 아트보드 5색 · 2단 투톤 · 라인타공 4색 · 마루</small></span>
+          <span class="sc-arw" aria-hidden="true"></span>
+        </summary>
+        <div class="sc-body">
 
-    <section class="sec" style="background:var(--cream)">
+    <section class="sec" style="background:transparent" data-seckey="preset">
       <div class="sec-h"><span class="n">05</span><h2>색 무드</h2><span class="tag">4가지</span></div>
       <div class="presets">
         ${PRESETS.map(p => `<button type="button" class="preset" data-preset="${p.id}" aria-pressed="false">
@@ -1673,7 +1681,7 @@ function buildPanel(){
       </div>
     </section>
 
-    <section class="sec">
+    <section class="sec" data-seckey="artboard">
       <div class="sec-h"><span class="n">06</span><h2>아트보드 색상</h2><span class="tag" id="artTag">3면 · 5색</span></div>
       <div class="sw-circles five" id="artRow">
         ${ARTBOARD.map(a => `<button type="button" class="csw" data-group="artboard" data-value="${a.v}" aria-pressed="false" title="${a.label}">
@@ -1699,7 +1707,7 @@ function buildPanel(){
       </div>
     </section>
 
-    <section class="sec">
+    <section class="sec" data-seckey="slat">
       <div class="sec-h"><span class="n">07</span><h2 id="slatSecTitle">라인타공 포인트</h2><span class="tag" id="slatTag">1면 · 8종</span></div>
       <div class="sw-circles" id="slatRow">
         ${SLAT.map(s => `<button type="button" class="csw wood" data-group="slat" data-value="${s.v}" aria-pressed="false" title="${s.label}" data-code="${s.code || ''}">
@@ -1716,7 +1724,82 @@ function buildPanel(){
       </div>
     </section>
 
-    <section class="sec">
+    <section class="sec" data-seckey="floor">
+      <div class="sec-h"><span class="n">09</span><h2>바닥 마루</h2><span class="tag">강화마루</span></div>
+      <div class="sw-grid">
+        ${FLOOR.map(f => `<button type="button" class="sw tight" data-group="floor" data-value="${f.v}" aria-pressed="false">
+          <span class="dot" style="background:${f.hex}"></span>
+          <span class="tx">${f.label}</span>
+        </button>`).join('')}
+      </div>
+    </section>
+        </div>
+      </details>
+      <div class="step-nav"><button type="button" class="step-next" data-pillar-go="3">다음 · 옵션 <span aria-hidden="true">→</span></button></div>
+    </section>
+
+    <!-- ===== 03 옵션 ===== -->
+    <section class="step" id="pillar3" data-step="3" role="tabpanel" aria-labelledby="pillarTab3" hidden>
+      <div class="pillar-h"><span class="n">03</span><h2>옵션</h2><span class="tag">핵심만 먼저</span></div>
+
+      <div class="core-opts">
+        <div class="core-grp">
+          <div class="core-h"><b>조명 장면</b><small>전체 ON / 중앙등만 / COB 무드만</small></div>
+          <div class="seg three" id="lampSeg" role="group" aria-label="조명 2구 스위치 연출">
+            ${LAMP_MODES.map(l => `<button type="button" data-group="lampMode" data-value="${l.v}" aria-pressed="false">${l.label}</button>`).join('')}
+          </div>
+          <p class="note" id="lampNote"></p>
+        </div>
+        <div class="core-grp">
+          <div class="core-h"><b>벽면 창호</b><small>한 면에 하나 · 위치는 아래에서</small></div>
+          <div class="opt-grid">
+            ${WINDOWS.map(w => `<button type="button" class="opt-chip" data-group="window" data-value="${w.v}" aria-pressed="false">
+              <b>${w.isDouble ? '이중창 1200' : (w.v === 'none' ? '없음' : w.label)}</b><i data-win-price="${w.v}"></i>
+            </button>`).join('')}
+          </div>
+          <p class="note win-note" id="winNote" hidden></p>
+          ${posBlock('win')}
+        </div>
+        <div class="core-grp">
+          <div class="core-h"><b>천장 프로젝트창</b><small>천장 에어컨 바람을 부스 안으로 · 하나 선택</small></div>
+          <div class="opt-grid">
+            ${PROJECTS.map(p => `<button type="button" class="opt-chip" data-group="project" data-value="${p.v}" aria-pressed="false"><b>${p.label}</b><i data-proj-price="${p.v}"></i></button>`).join('')}
+          </div>
+        </div>
+      </div>
+
+      <details class="sub-custom" id="optMore">
+        <summary>
+          <span class="sc-tx"><b>세부 커스텀 더 보기</b><em>(선택)</em><small>방염 · 라인타공 추가 · 레일등 ㄷ자 · 바닥 방진 · 문 방향 · 악기 배치 · 조명 상세</small></span>
+          <span class="sc-arw" aria-hidden="true"></span>
+        </summary>
+        <div class="sc-body">
+
+    <section class="sec" data-seckey="option">
+      <div class="sec-h"><span class="n">02</span><h2>추가 옵션</h2><span class="tag">누르면 바로 반영</span></div>
+
+      <div class="opt-list">
+        ${optRow('flame', '방염 아트보드', '3면 아트보드를 방염 사양으로', 'flame')}
+        ${optRow('slat2', '라인타공 추가 1면', '기본 1면에 한 면 더 · 몰딩 색 자동', 'slat')}
+        ${optRow('railu', '레일등 ㄷ자', '문 쪽 제외 3면 · 벽 안쪽 400 이격', 'railu')}
+        ${optRow('floorvib', '바닥 방진·고출력', '저음·진동까지 잡는 바닥 · 더블 전용', 'floorvib')}
+      </div>
+
+      <div class="opt-grp" style="margin-top:12px">
+        <div class="opt-h"><b>문 위치</b><small>문이 있는 쪽이 정면입니다</small></div>
+        <div class="seg">
+          ${DOORS.map(d => `<button type="button" data-group="door" data-value="${d.v}" aria-pressed="false">${d.label}</button>`).join('')}
+        </div>
+        <div class="opt-h" style="margin-top:12px"><b>문 경첩</b><small>바깥에서 볼 때 경첩이 붙는 쪽</small></div>
+        <div class="seg two">
+          ${HINGES.map(h => `<button type="button" data-group="hinge" data-value="${h.v}" aria-pressed="false">${h.label}</button>`).join('')}
+        </div>
+      </div>
+    </section>
+
+    ${labSectionHTML()}
+
+    <section class="sec" data-seckey="light">
       <div class="sec-h"><span class="n">08</span><h2>조명</h2><span class="tag">기본 포함 · 2구 스위치</span></div>
       <div class="seg">
         ${LIGHT.map(l => `<button type="button" data-group="light" data-value="${l.v}" aria-pressed="false">${l.label}</button>`).join('')}
@@ -1727,55 +1810,17 @@ function buildPanel(){
           ${LEDTEMP.map(t => `<button type="button" data-group="ledTemp" data-value="${t.v}" aria-pressed="false">${t.label}</button>`).join('')}
         </div>
       </div>
-      <div class="tone2" id="lamp2">
-        <div class="opt-h"><b>2구 스위치 연출</b><small>슬림 원형 중앙등 1 + COB 2개(벽면 20cm 이격)</small></div>
-        <div class="seg three" id="lampSeg" role="group" aria-label="조명 2구 스위치 연출">
-          ${LAMP_MODES.map(l => `<button type="button" data-group="lampMode" data-value="${l.v}" aria-pressed="false">${l.label}</button>`).join('')}
-        </div>
-        <p class="note" id="lampNote"></p>
-      </div>
       <p class="note" id="lightNote">COB 매립등 2구를 주백색 4000K로 시공합니다. 라인타공 면 내부 2,100mm 이상은 레일등이 기본입니다.</p>
     </section>
-
-    <section class="sec">
-      <div class="sec-h"><span class="n">09</span><h2>바닥 마루</h2><span class="tag">강화마루</span></div>
-      <div class="sw-grid">
-        ${FLOOR.map(f => `<button type="button" class="sw tight" data-group="floor" data-value="${f.v}" aria-pressed="false">
-          <span class="dot" style="background:${f.hex}"></span>
-          <span class="tx">${f.label}</span>
-        </button>`).join('')}
-      </div>
+        </div>
+      </details>
+      <div class="step-nav"><button type="button" class="step-next" data-pillar-go="4">다음 · 견적 <span aria-hidden="true">→</span></button></div>
     </section>
 
-    <section class="sec">
-      <div class="sec-h"><span class="n">10</span><h2>운송 지역</h2><span class="tag">김포 출발</span></div>
-      <div class="ships">
-        ${SHIP.map(s => `<button type="button" class="ship" data-ship="${s.v}" aria-pressed="false">
-          <b>${s.label}</b><small>${s.sub}</small><em></em>
-        </button>`).join('')}
-      </div>
-      <div class="ship-q">
-        <input id="shipQ" list="shipList" autocomplete="off" inputmode="search" aria-describedby="shipQMsg"
-               placeholder="시·군·구 검색 (예: 구미, 전주, 분당)">
-        <datalist id="shipList"></datalist>
-        <p class="ship-qmsg" id="shipQMsg" role="status" aria-live="polite">지역 이름을 치면 운송 구간이 자동으로 골라집니다.</p>
-      </div>
-      <p class="note">설치 지역까지 편도 거리 기준입니다. 제주·도서는 별도 협의하며, 사다리차가 필요한 현장은 해당 비용이 따로 듭니다.</p>
-    </section>
-
-    <section class="sec">
-      <div class="sec-h"><span class="n">11</span><h2>조합 저장</h2><span class="tag">최대 3개</span></div>
-      <div class="slots" id="slotList"></div>
-      <div class="slot-tools">
-        <button type="button" class="btn btn-ink2" id="slotSave">⭐ 현재 조합 저장</button>
-      </div>
-      <p class="note">1안 · 2안 · 3안을 저장해 견적 상담 때 나란히 비교할 수 있습니다.</p>
-    </section>
-
-    <section class="sec">
-      <div class="sec-h"><span class="n">12</span><h2>사양 요약</h2><span class="tag" id="sumCount"></span></div>
-      <dl class="sum" id="sumList"></dl>
-    </section>
+    <!-- ===== 04 견적 ===== -->
+    <section class="step" id="pillar4" data-step="4" role="tabpanel" aria-labelledby="pillarTab4" hidden>
+      <div class="pillar-h"><span class="n">04</span><h2>견적</h2><span class="tag">확인하고 상담 신청</span></div>
+      <p class="quote-line" id="quoteLine" aria-live="polite"></p>
 
     <div class="quote">
       <span class="lab">YOUR ESTIMATE</span>
@@ -1801,7 +1846,51 @@ function buildPanel(){
         <b>기본 포함 7가지 — 따로 값을 받지 않습니다</b>
         <ul>${INCLUDED.map(i => `<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>${i}</li>`).join('')}</ul>
       </div>
-      <p class="fine">금액은 규격·사양으로 바로 계산한 <b>부가세 포함 기본 정가</b>입니다. 현장 조건(사다리차·바닥 방진·특수 치수)만 상담으로 확정합니다. 견적서에 적힌 항목 외 비용이 더 필요한 경우, 진행 전에 먼저 안내하고 동의를 받은 뒤 진행합니다.</p>
+      <p class="fine">금액은 규격·사양으로 바로 계산한 <b>부가세 포함 기본 정가</b>입니다. 현장 조건(사다리차·바닥 방진·특수 치수)만 상담으로 확정합니다. 견적서에 적혀진 항목 외 비용이 더 필요한 경우, 진행 전에 먼저 안내하고 동의를 받은 뒤 진행합니다.</p>
+    </div>
+
+    <section class="sec" data-seckey="ship">
+      <div class="sec-h"><span class="n">10</span><h2>운송 지역</h2><span class="tag">김포 출발</span></div>
+      <div class="ships">
+        ${SHIP.map(s => `<button type="button" class="ship" data-ship="${s.v}" aria-pressed="false">
+          <b>${s.label}</b><small>${s.sub}</small><em></em>
+        </button>`).join('')}
+      </div>
+      <div class="ship-q">
+        <input id="shipQ" list="shipList" autocomplete="off" inputmode="search" aria-describedby="shipQMsg"
+               placeholder="시·군·구 검색 (예: 구미, 전주, 분당)">
+        <datalist id="shipList"></datalist>
+        <p class="ship-qmsg" id="shipQMsg" role="status" aria-live="polite">지역 이름을 치면 운송 구간이 자동으로 골라집니다.</p>
+      </div>
+      <p class="note">설치 지역까지 편도 거리 기준입니다. 제주·도서는 별도 협의하며, 사다리차가 필요한 현장은 해당 비용이 따로 듭니다.</p>
+    </section>
+
+    <section class="sec" data-seckey="summary">
+      <div class="sec-h"><span class="n">12</span><h2>사양 요약</h2><span class="tag" id="sumCount"></span></div>
+      <dl class="sum" id="sumList"></dl>
+    </section>
+
+      <details class="sub-custom" id="quoteMore">
+        <summary>
+          <span class="sc-tx"><b>조합 저장 더 보기</b><em>(선택)</em><small>1안 · 2안 · 3안을 저장해 나란히 비교</small></span>
+          <span class="sc-arw" aria-hidden="true"></span>
+        </summary>
+        <div class="sc-body">
+
+    <section class="sec" data-seckey="slot">
+      <div class="sec-h"><span class="n">11</span><h2>조합 저장</h2><span class="tag">최대 3개</span></div>
+      <div class="slots" id="slotList"></div>
+      <div class="slot-tools">
+        <button type="button" class="btn btn-ink2" id="slotSave">⭐ 현재 조합 저장</button>
+      </div>
+      <p class="note">1안 · 2안 · 3안을 저장해 견적 상담 때 나란히 비교할 수 있습니다.</p>
+    </section>
+
+        </div>
+      </details>
+      <div class="step-nav"><button type="button" class="step-back" data-pillar-go="1"><span aria-hidden="true">←</span> 처음 · 사이즈로</button></div>
+    </section>
+
     </div>
   `;
   $('#slW').addEventListener('input', onSlide);
@@ -1817,6 +1906,7 @@ function buildPanel(){
     el.addEventListener('keydown', (e) => { if (e.key === 'Enter'){ e.preventDefault(); el.blur(); } });
   });
   panel.addEventListener('click', onPanelClick);
+  panel.addEventListener('keydown', onPillarKeys);
   /* 운송 지역 — 지역명 검색. 입력하면 해당 구간을 골라 3D 견적·요약까지 한 번에 바뀐다. */
   const shipQ = $('#shipQ'), shipList = $('#shipList');
   if (shipList) shipList.innerHTML = BEO_REGIONS.datalist().map(x => `<option value="${x.n}"></option>`).join('');
@@ -1825,76 +1915,93 @@ function buildPanel(){
   initSections();
 }
 
-/* ============================ [3-B] 섹션 접기 (모바일) ============================
-   모바일에서는 3D 화면을 가리지 않도록 두 단계(등급·사이즈 → 추가 옵션)만 펼쳐 두고
-   나머지는 제목 줄로 접습니다. 접힌 줄에는 지금 고른 값이 함께 보입니다. */
+/* ============================ [3-B] 4기둥 스텝 (2026-12-26 대기업형 UI) ============================
+   현대차·테슬라식 「큰 기둥 4개 원탭 → 세부는 펼침」:
+     01 사이즈  → 02 스타일(스타일 트림 4장 원탭)  → 03 옵션(핵심 옵션 · 조명 장면)  → 04 견적
+   · 한 화면에는 지금 고른 1기둥(.step)만 보입니다. 나머지 기둥은 hidden.
+   · 이전의 섹션 접기 아코디언(.sec.foldable)은 없앴습니다 — 기둥이 이미 나눠 주므로,
+     세부 조절은 각 기둥 안 '세부 커스텀 더 보기 (선택)' details 하나로만 접힙니다.
+   · 기존 initSections 가 해 주던 일은 .sec-b > .sec-in 래퍼(패딩)와 data-sec-key 지정뿐입니다. */
 const ACC_KEYS = ['trim','option','space','ac','preset','artboard','slat','light','floor','ship','slot','summary'];
-/* 모바일은 두 단계(등급·사이즈 → 추가 옵션)만 펼쳐 두고(버튼 수 최소), PC는 색·자재까지 펼칩니다 */
-const ACC_CORE = new Set(window.matchMedia && window.matchMedia('(max-width:900px)').matches
-  ? ['trim','option']
-  : ['trim','option','artboard','slat']);
+let activePillar = 1;
+
+/* 기둥 전환 — 탭 상태(aria-selected)와 패널 표시를 함께 맞춥니다. */
+function setPillar(n, opts){
+  const k = Math.max(1, Math.min(4, +n || 1));
+  activePillar = k;
+  panel.querySelectorAll('.pillar').forEach(b => {
+    const on = +b.dataset.pillar === k;
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+    b.setAttribute('tabindex', on ? '0' : '-1');
+  });
+  panel.querySelectorAll('.step').forEach(st => {
+    if (+st.dataset.step === k) st.removeAttribute('hidden');
+    else st.setAttribute('hidden', '');
+  });
+  /* 다른 기둥으로 넘어가면 그 기둥 맨 위부터 — 이전 스크롤 위치가 남지 않게 */
+  if (!opts || !opts.keepScroll) panel.scrollTop = 0;
+}
+
+/* 4기둥 탭 줄 키보드 이동 — 좌우 화살표로 탭을 옮기고, Home/End 는 처음·끝 */
+function onPillarKeys(e){
+  const t = e.target && e.target.closest ? e.target.closest('.pillar') : null;
+  if (!t) return;
+  const cur = +t.dataset.pillar;
+  let to = 0;
+  if (e.key === 'ArrowRight') to = cur === 4 ? 1 : cur + 1;
+  else if (e.key === 'ArrowLeft') to = cur === 1 ? 4 : cur - 1;
+  else if (e.key === 'Home') to = 1;
+  else if (e.key === 'End') to = 4;
+  if (!to) return;
+  e.preventDefault();
+  setPillar(to);
+  const nb = panel.querySelector(`.pillar[data-pillar="${to}"]`);
+  if (nb) nb.focus();
+}
+
+/* 스타일 트림 4장 원탭 적용 — 기존 마감 상태를 한 번에 맞추고 3D를 다시 그립니다 */
+function applyStyleTrim(id){
+  const t = STYLE_TRIMS.find(x => x.id === id);
+  if (!t) return;
+  Object.assign(state, t.set);
+  state.molding = state.tone === 'slat' ? moldForSlat(state.slat) : moldForArtboard(state.artboard);
+  if (state.tone !== 'off') state.slat2 = '';
+  guardRailU(true);
+  syncUI();
+  rebuild();
+  flashOption('artboard');
+  showToast(`${t.name} 스타일을 적용했습니다`);
+  gaEvent('booth_style_trim', { trim: t.id });
+}
+
+/* 지금 상태와 같은 조합을 고른 카드에 표시 — 마루(floor)는 세부에서 따로 바꾸므로 대표 표시는
+   마감 조합(tone·artboard·toneLow·slat)만 보고 맞춥니다. (바꿔도 카드 선택이 풀리지 않게) */
+function currentStyleTrim(){
+  return STYLE_TRIMS.find(t => Object.keys(t.set).every(k => k === 'floor' || state[k] === t.set[k])) || null;
+}
+function syncStyleTrims(){
+  const cur = currentStyleTrim();
+  panel.querySelectorAll('[data-strim]').forEach(b => {
+    b.setAttribute('aria-pressed', cur && b.dataset.strim === cur.id ? 'true' : 'false');
+  });
+}
 
 function initSections(){
   [...panel.querySelectorAll('section.sec')].forEach((sec, i) => {
     const head = sec.querySelector('.sec-h');
     if (!head) return;
-    /* 체험·룸어쿠스틱은 자체 접이식(xsec) — 모바일 공통 접기에서는 제외합니다 */
-    if (sec.dataset.xsec){ sec.dataset.secKey = ACC_KEYS[i] || ('sec' + i); return; }
-    const key = ACC_KEYS[i] || ('sec' + i);
+    sec.dataset.secKey = sec.dataset.seckey || sec.dataset.xsec || ACC_KEYS[i] || ('sec' + i);
+    /* 체험·룸어쿠스틱은 자체 접이식(xsec) — 공통 래퍼를 씌우지 않습니다 */
+    if (sec.dataset.xsec) return;
     const body = document.createElement('div');
     body.className = 'sec-b';
-    /* 안쪽 상자를 하나 — 접을 때 패딩까지 함께 가려지게 (2026-12-10) */
     const inner = document.createElement('div');
     inner.className = 'sec-in';
     [...sec.children].forEach(ch => { if (ch !== head) inner.appendChild(ch); });
     body.appendChild(inner);
     sec.appendChild(body);
-    sec.dataset.secKey = key;
-    sec.classList.add('foldable');
-
-    const val = document.createElement('span');
-    val.className = 'sec-val';
-    head.appendChild(val);
-
-    head.setAttribute('role', 'button');
-    head.setAttribute('tabindex', '0');
-    head.setAttribute('aria-expanded', 'true');
-    const toggle = () => {
-      const open = sec.classList.contains('closed');
-      setSecFold(sec, open);
-      if (open) setTimeout(() => { try { sec.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} }, 30);
-    };
-    head.addEventListener('click', toggle);
-    head.addEventListener('keydown', e => {
-      if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); toggle(); }
-    });
   });
-  applyFoldDefaults();
-}
-
-function applyFoldDefaults(){
-  panel.querySelectorAll('section.sec').forEach(sec => {
-    const head = sec.querySelector('.sec-h');
-    if (!head || sec.dataset.xsec) return;
-    /* 핵심 3개(규격·아트보드·라인타공)만 펼쳐 두고 나머지는 한 줄로 접습니다.
-       PC·모바일 공통 — 오른쪽 값 배지만 보고도 지금 상태를 알 수 있습니다. */
-    const closed = !ACC_CORE.has(sec.dataset.secKey);
-    setSecFold(sec, !closed, true);
-    head.setAttribute('tabindex', '0');
-    head.setAttribute('role', 'button');
-  });
-}
-
-/* 섹션 접기/펼치기 — 높이를 재서 부드럽게 (2026-12-10).
-   display:none 으로 툭 닫히면 아래 섹션이 갑자기 튀어오릅니다. */
-function setSecFold(sec, open, immediate){
-  if (!sec) return;
-  const body = sec.querySelector('.sec-b');
-  const head = sec.querySelector('.sec-h');
-  if (!body || !head) return;
-  sec.classList.toggle('closed', !open);
-  head.setAttribute('aria-expanded', open ? 'true' : 'false');
-  foldTo(body, open, { immediate: !!immediate });
+  setPillar(activePillar, { keepScroll: true });
 }
 
 /* 접힌 줄에 보이는 현재 선택값 */
@@ -1953,6 +2060,14 @@ function onShipQuery(e){
 }
 
 function onPanelClick(e){
+  /* ---- 4기둥 탭 전환 (01 사이즈 · 02 스타일 · 03 옵션 · 04 견적) ---- */
+  const pTab = e.target.closest('[data-pillar]');
+  if (pTab){ setPillar(+pTab.dataset.pillar); gaView('pillar', pTab.dataset.pillar); return; }
+  const pGo = e.target.closest('[data-pillar-go]');
+  if (pGo){ setPillar(+pGo.dataset.pillarGo); gaView('pillar', pGo.dataset.pillarGo); return; }
+  /* ---- 02 스타일 트림 4장 원탭 ---- */
+  const sTrim = e.target.closest('[data-strim]');
+  if (sTrim){ applyStyleTrim(sTrim.dataset.strim); return; }
   /* ---- 트림 (등급) ---- */
   const gr = e.target.closest('[data-grade]');
   if (gr){
@@ -2778,6 +2893,7 @@ function syncUI(light){
     updateToneHint();
     updateSpecText();
     syncAccValues();
+    syncStyleTrims();
     syncCtaLinks();
     labUpdateCard();
   }
@@ -3045,6 +3161,16 @@ function syncEstimate(){
   /* 견적 박스 안 "지금 고른 사양" · 견적 신청 창 요약 */
   syncPick(est);
   syncSpecSummary(est);
+
+  /* 4기둥 04 견적 — 고를 때마다 상담 문장이 실시간으로 완성됩니다 (뮤즈 #4190 #12 선택 즉시 반영) */
+  const ql = $('#quoteLine');
+  if (ql){
+    const st = currentStyleTrim();
+    const optTx = est.items.length ? `옵션 ${est.items.length}개 ${signedWon(est.optSum)}` : '추가 옵션 없음';
+    const shipTx = est.ship ? `${est.shipLabel} +${fmt(est.ship)}` : '수도권 무료';
+    const html = `<span class="ql-lead">지금 고른 사양</span><b>${modelName()} ${dimText()}</b> · ${st ? st.name : '세부 커스텀'} · ${optTx} · 운송 ${shipTx}<span class="ql-end">이 사양 그대로 견적 상담으로 이어집니다.</span>`;
+    if (ql.innerHTML !== html) ql.innerHTML = html;
+  }
 
   /* 견적 박스 */
   if ($('#quoteAmt')) $('#quoteAmt').innerHTML = `${won} <span class="won">VAT 포함</span>`;
@@ -8450,15 +8576,28 @@ function buildDimensions(W, D){
    · booth 의 자식으로 붙여 disposeBooth() 에서 같이 정리되고, 토글로 끄면 그 자리에서 폐기합니다.
    · 내부 시점에서는 벽에 가려 의미가 없어 그리지 않고, '위' 시점의 기존 치수선과
      겹치지 않게 기존 dimGroup 을 숨깁니다.
-   · 높이 라벨은 **외경 층고 2,280mm** — 도면(blueprint.html 층고 기본값 2,280) ·
-     단가 기준 높이(PRICE_H 2,280) · 주문서(checkout 1,500×1,800×2,280mm)와 같은 값입니다.
-     3D 코드의 높이 로직: 내부 높이 H = 2.0m(내경), 천장 구조층 SKIN = 0.12m, 외피 하단
+   · 높이 라벨은 **등급별 실제 부스 외고(적층 기준)** — 슈퍼싱글·플러스 2,195mm ·
+     더블 2,207.5mm · 더블+바닥 방진·고출력(10T 고무칩) 2,217.5mm. (boothOuterHeightMm())
+     2026-12-26 대표님 확정 `안 A`(#general #4177) — 정식 configurator.js PR #313 과 같은 값.
+   · 2,280mm 는 **알판 높이(높이 마감) 기준**입니다 — 가정집 층고는 보통 2,300mm 이며
+     2,280mm 는 가정집 층고 기본값이 아닙니다. 단가 기준 높이 PRICE_H(2,280)·도면 층고
+     기본값(blueprint.html 2,280)은 판매가·도면 산출용 상수이고 부스 외고가 아닙니다.
+     (가격·도면 계산 상수는 이 정정에서 그대로 둡니다 — 화면 라벨만 실제 외고로 표기)
+   · 3D 셸 높이: 내부 높이 H = 2.0m(내경), 천장 구조층 SKIN = 0.12m, 외피 하단
      EXT_BASE_Y = −0.12m → 화면용 셸은 2.12 − (−0.12) = 2.24m 근사치입니다.
-     치수선은 셸의 외피 하단(EXT_BASE_Y)에서 지붕 상단(WALL_TOP)까지 그리고, 라벨은 제품
-     외경 층고(2,280mm) 기준으로 표기합니다. 계획서에 적혔던 2,180mm 는 어느 코드에도
-     없는 오기입니다(내경 2,000 + 천장 180 이 아님). */
+     치수선은 셸의 외피 하단(EXT_BASE_Y)에서 지붕 상단(WALL_TOP)까지 그리고, 라벨은 등급별
+     실제 외고로 표기합니다. 계획서에 적혔던 2,180mm 는 어느 코드에도 없는 오기입니다
+     (내경 2,000 + 천장 180 이 아님). */
 const dimGuide = { on: false, group: null };
-const DIM_GUIDE_H_MM = PRICE_H;    /* 외경 층고 2,280mm — blueprint 층고 · PRICE_H · 주문서 공통값 */
+/* 등급별 실제 부스 외고(mm, 적층 기준) — 슈퍼싱글·플러스 2,195 · 더블 2,207.5.
+   더블+바닥 방진·고출력은 10T 고무칩을 더해 2,217.5mm. 단가 기준 높이 PRICE_H(2,280mm =
+   알판 높이 기준)와는 다른 값이며, 판매가에는 높이를 넣지 않습니다. */
+const OUTER_H_MM = { ss: 2195, ssp: 2195, db: 2207.5 };
+const FLOORVIB_H_ADD_MM = 10;    /* 더블 바닥 방진·고출력 — 10T 고무칩 */
+function boothOuterHeightMm(model = state.model, floorvib = state.floorvib){
+  const base = OUTER_H_MM[model] != null ? OUTER_H_MM[model] : OUTER_H_MM.ss;
+  return base + ((model === 'db' && floorvib) ? FLOORVIB_H_ADD_MM : 0);
+}
 function disposeDimGuideGroup(g){
   g.traverse(o => {
     if (o.geometry) o.geometry.dispose();
@@ -8557,7 +8696,8 @@ function buildDimGuide(){
   {
     const xh = fp.x1 + 0.52, zh = fp.z1 + 0.52;
     dimGuideSegment(g, mat, { u: EXT_BASE_Y, v: 0 }, { u: WALL_TOP, v: 0 }, (u, v) => new THREE.Vector3(xh + v, u, zh), tick);
-    const l3 = guideLabel(`높이 ${fmt(DIM_GUIDE_H_MM)}mm`, 0.86);
+    /* 높이 라벨 — 2,280mm(알판 높이 기준)가 아니라 지금 고른 등급·방진 옵션의 실제 부스 외고 */
+    const l3 = guideLabel(`높이 ${fmt(boothOuterHeightMm())}mm`, 0.86);
     l3.position.set(xh + 0.02, (EXT_BASE_Y + WALL_TOP) / 2 + 0.10, zh + 0.12);
     g.add(l3);
   }
@@ -14412,6 +14552,13 @@ function xsecSet(sec, open, immediate){
   const head = sec.querySelector('.xsec-h');
   if (!body || !head) return;
   const want = !!open;
+  /* 4기둥 — 접힌 '세부 커스텀 더 보기' 안의 xsec 이면, 열 때 그 기둥으로 옮겨 주고 details 도 엽니다 */
+  if (want){
+    const det = sec.closest ? sec.closest('details.sub-custom') : null;
+    if (det && !det.open) det.open = true;
+    const stp = sec.closest ? sec.closest('.step') : null;
+    if (stp && +stp.dataset.step !== activePillar) setPillar(+stp.dataset.step, { keepScroll: true });
+  }
   clearTimeout(sec._xsecT);
   sec.classList.toggle('open', want);
   head.setAttribute('aria-expanded', want ? 'true' : 'false');

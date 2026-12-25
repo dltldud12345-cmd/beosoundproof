@@ -2409,3 +2409,196 @@ body :focus-visible{outline:2px solid var(--ink);outline-offset:3px}
   .pf-share-box{gap:4px}
   .pf-share-sum{font-size:9.5px;line-height:1.4}
 }
+
+/* =========================================================================
+   2026-12-26 — 4기둥 대기업형 UI (01 사이즈 · 02 스타일 · 03 옵션 · 04 견적)
+   -------------------------------------------------------------------------
+   현대차·테슬라식 「큰 기둥 4개 원탭 → 세부는 펼침」:
+   · 상단 sticky 4단계 탭(.pillars) — 한 화면에 지금 고른 1기둥(.step)만 크게 보입니다.
+   · 02 스타일 — 스타일 트림 4장 원탭 카드(.style-trims / .strim)
+   · 03 옵션 — 핵심 옵션(.core-opts): 조명 장면 1줄 + 벽면 창호 + 천장 프로젝트창
+   · 각 기둥 안 '세부 커스텀 더 보기 (선택)' details(.sub-custom)에 기존 세부 조절 100% 보존
+   · 무채색 + 1px 헤어라인 + 12px 모서리 + 포인트 컬러 1개(accent) · 모션 0.16~0.20s 감속
+   ========================================================================= */
+.pillars{
+  position:sticky;top:0;z-index:9;
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+  padding:8px 12px 0;background:rgba(252,250,246,.97);
+  border-bottom:1px solid var(--line);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+}
+.pillar{
+  position:relative;display:flex;align-items:baseline;justify-content:center;gap:5px;
+  padding:9px 4px 11px;border-radius:10px 10px 0 0;
+  transition:color .16s var(--ease),background .16s var(--ease);
+}
+.pillar em{
+  font-style:normal;font-size:9.5px;font-weight:800;letter-spacing:.08em;color:var(--muted);
+  transition:color .16s var(--ease);
+}
+.pillar b{
+  font-size:12.5px;font-weight:800;letter-spacing:-.03em;color:var(--muted);
+  transition:color .16s var(--ease);
+}
+.pillar:hover em,.pillar:hover b{color:var(--ink-2)}
+.pillar::after{
+  content:"";position:absolute;left:8px;right:8px;bottom:-1px;height:2px;border-radius:2px;
+  background:transparent;transition:background .18s var(--ease);
+}
+.pillar[aria-selected="true"] em{color:var(--accent-dark)}
+.pillar[aria-selected="true"] b{color:var(--ink)}
+.pillar[aria-selected="true"]::after{background:var(--ink)}
+
+.pillar-steps{display:block}
+.step{display:block;animation:stepIn .18s var(--ease)}
+.step[hidden]{display:none}
+@keyframes stepIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.step{animation:none}}
+
+.pillar-h{display:flex;align-items:center;gap:9px;padding:15px 22px 11px}
+.pillar-h .n{flex:none;min-width:25px;font-size:10px;font-weight:800;letter-spacing:.1em;color:var(--accent)}
+.pillar-h h2{flex:1;min-width:0;font-size:15px;font-weight:800;letter-spacing:-.03em}
+.pillar-h .tag{flex:none;font-size:10.5px;font-weight:600;color:var(--muted)}
+
+/* 섹션 제목은 이제 접기 버튼이 아닙니다 (기둥이 나눠 주고, 세부는 details 로 접힘) */
+.sec-h{cursor:default}
+.sec.xsec .sec-h{cursor:pointer}
+
+/* ---- 02 스타일 트림 4장 원탭 카드 ---- */
+.style-trims{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:2px 22px 6px}
+.strim{
+  position:relative;display:flex;flex-direction:column;min-width:0;overflow:hidden;text-align:left;
+  border:1px solid var(--line);border-radius:12px;background:#fff;
+  transition:border-color .18s var(--ease),box-shadow .18s var(--ease),transform .18s var(--ease);
+}
+.strim:hover{border-color:rgba(20,23,26,.38);transform:translateY(-1px)}
+.strim:active{transform:translateY(0)}
+.strim[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.strim-prev{position:relative;display:block;height:92px;overflow:hidden;background:linear-gradient(180deg,#EFEBE2 0%,#E2DCD0 100%)}
+.strim-prev i{
+  position:absolute;left:50%;bottom:0;transform:translateX(-50%);
+  width:68px;height:74px;border-radius:5px 5px 0 0;
+  background:linear-gradient(180deg,var(--c-top) 0 46%,var(--c-low) 46% 92%,var(--c-floor) 92% 100%);
+  box-shadow:0 8px 16px -10px rgba(20,23,26,.5), inset 0 0 0 1px rgba(20,23,26,.08);
+}
+.strim-prev i::before{
+  content:"";position:absolute;right:7px;bottom:8%;width:13px;height:70%;border-radius:2px;
+  background:rgba(252,250,246,.86);box-shadow:inset 0 0 0 1px rgba(20,23,26,.12);
+}
+.strim-prev i::after{content:"";position:absolute;left:0;right:0;top:46%;bottom:8%}
+.strim-prev[data-kind="slat"] i::after{
+  background:repeating-linear-gradient(90deg, rgba(20,23,26,.20) 0 1px, transparent 1px 6px);
+}
+.strim-prev[data-kind="off"] i{
+  background:linear-gradient(180deg,var(--c-top) 0 92%,var(--c-floor) 92% 100%);
+}
+.strim-prev[data-kind="off"] i::after{
+  left:0;right:auto;top:0;bottom:8%;width:30%;
+  background:repeating-linear-gradient(90deg, rgba(20,23,26,.20) 0 1px, transparent 1px 6px), var(--c-low);
+}
+.strim-tx{display:block;min-width:0;padding:9px 11px 11px}
+.strim-tx b{display:block;font-size:13.5px;font-weight:800;letter-spacing:-.03em;color:var(--ink)}
+.strim-tx small{display:block;margin-top:3px;font-size:10px;line-height:1.5;font-weight:600;color:var(--muted);letter-spacing:-.01em}
+.strim-badge{
+  position:absolute;top:8px;left:8px;padding:3px 7px;border-radius:999px;background:var(--ink);color:#fff;
+  font-style:normal;font-size:9px;font-weight:800;letter-spacing:.02em;
+}
+.strim-check{
+  position:absolute;top:8px;right:8px;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;
+  border:1px solid var(--line);background:#fff;color:#fff;opacity:0;transform:scale(.88);
+  transition:opacity .18s var(--ease),transform .18s var(--ease),background .18s var(--ease),border-color .18s var(--ease);
+}
+.strim-check svg{width:11px;height:11px}
+.strim[aria-pressed="true"] .strim-check{opacity:1;transform:none;background:var(--accent-dark);border-color:var(--accent-dark)}
+
+/* ---- '세부 커스텀 더 보기 (선택)' details ---- */
+.sub-custom{margin:14px 22px 4px;border:1px solid var(--line);border-radius:12px;background:#fff;overflow:hidden}
+.sub-custom > summary{
+  display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer;list-style:none;
+  -webkit-tap-highlight-color:transparent;transition:background .16s var(--ease);
+}
+.sub-custom > summary::-webkit-details-marker{display:none}
+.sub-custom > summary:hover{background:#FAF7F1}
+.sub-custom .sc-tx{flex:1;min-width:0;display:block}
+.sub-custom .sc-tx b{font-size:12.5px;font-weight:800;letter-spacing:-.02em;color:var(--ink)}
+.sub-custom .sc-tx em{font-style:normal;margin-left:5px;font-size:10.5px;font-weight:700;color:var(--muted)}
+.sub-custom .sc-tx small{display:block;margin-top:2px;font-size:10px;line-height:1.45;font-weight:600;color:var(--muted);letter-spacing:-.01em}
+.sub-custom .sc-arw{
+  flex:none;width:8px;height:8px;margin-right:4px;
+  border-right:1.6px solid var(--muted);border-bottom:1.6px solid var(--muted);
+  transform:rotate(45deg) translateY(-2px);transition:transform .18s var(--ease);
+}
+.sub-custom[open] .sc-arw{transform:rotate(-135deg) translateY(-2px)}
+.sub-custom .sc-body{border-top:1px solid var(--line-soft);padding:2px 0 4px}
+.sub-custom .sc-body .sec{border-bottom:1px solid var(--line-soft)}
+.sub-custom .sc-body .sec:last-child{border-bottom:0}
+.sub-custom .sec-h{padding:13px 14px 10px;min-height:0;cursor:default}
+.sub-custom .sec-h .n{display:none}
+.sub-custom .sec-h .tag{display:block}
+.sub-custom .sec-b > .sec-in{padding:0 14px 15px}
+.sub-custom .xsec-h{padding:13px 14px}
+.sub-custom .xsec-b > .xsec-in{padding:0 14px 14px}
+
+/* ---- 03 옵션 핵심 옵션 ---- */
+.core-opts{margin:2px 22px 0;border:1px solid var(--line);border-radius:12px;background:#fff;overflow:hidden}
+.core-grp{padding:13px 14px 12px}
+.core-grp + .core-grp{border-top:1px solid var(--line-soft)}
+.core-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px}
+.core-h b{font-size:12.5px;font-weight:800;letter-spacing:-.02em;color:var(--ink)}
+.core-h small{font-size:9.5px;font-weight:600;color:var(--muted);text-align:right;line-height:1.35}
+
+/* ---- 04 견적 상담 문장 (선택 즉시 반영) ---- */
+.quote-line{
+  margin:2px 22px 0;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:#fff;
+  font-size:11.5px;line-height:1.6;font-weight:600;color:var(--body);letter-spacing:-.01em;
+}
+.quote-line b{font-weight:800;color:var(--ink)}
+.quote-line .ql-lead{display:block;margin-bottom:2px;font-size:9.5px;font-weight:800;letter-spacing:.12em;color:var(--accent-dark)}
+.quote-line .ql-end{color:var(--muted)}
+
+/* ---- 기둥 안내 버튼 (다음 · 스타일 →) ---- */
+.step-nav{display:flex;gap:8px;padding:14px 22px 18px}
+.step-next,.step-back{
+  flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:11px 16px;
+  border-radius:12px;font-size:13px;font-weight:800;letter-spacing:-.02em;
+  transition:background .18s var(--ease),border-color .18s var(--ease),color .18s var(--ease),transform .18s var(--ease);
+}
+.step-next{border:1px solid var(--ink);background:#fff;color:var(--ink)}
+.step-next:hover{background:var(--ink);color:#fff}
+.step-back{flex:none;border:1px solid var(--line);background:#fff;color:var(--body)}
+.step-back:hover{border-color:var(--ink);color:var(--ink)}
+.step-next:active,.step-back:active{transform:translateY(1px)}
+
+@media (max-width:900px){
+  .pillar{padding:9px 2px 10px}
+  .pillar-h{padding:12px 18px 9px}
+  .style-trims{padding:2px 18px 6px;gap:8px}
+  .strim-prev{height:82px}
+  .strim-prev i{width:58px;height:64px}
+  .sub-custom{margin:12px 18px 4px}
+  .sub-custom > summary{min-height:58px}
+  .core-opts{margin:2px 18px 0}
+  .quote-line{margin:10px 12px 0}
+  .step-nav{padding:12px 18px 16px}
+}
+@media (max-width:420px){
+  .pillar{flex-direction:column;align-items:center;gap:1px}
+  .pillar em{font-size:9px}
+  .pillar b{font-size:12px}
+  .style-trims{gap:8px}
+  .strim-tx b{font-size:13px}
+  .strim-tx small{font-size:9.5px}
+}
+
+/* 데스크톱 4기둥 패널 머리 슬림화 — 기둥 탭과 지금 고른 1기둥이 한 화면에 더 크게 보이게
+   (짧은 화면 규칙과 같은 방향: 아이브로우·설명 문장은 접고 제목·모델 배지·실시간 정가만 남깁니다) */
+@media (min-width:901px){
+  .panel-head{padding:14px 22px 12px}
+  .panel-head .eyebrow{display:none}
+  .panel-head h1{font-size:18px;margin-top:0;letter-spacing:-.04em}
+  .panel-head h1 span{display:none}
+  .panel-head .sub{display:none}
+  .now-row{margin-top:8px}
+}
+/* 견적 상담 문장 — 마무리 한 줄은 아래 줄에 차분히 */
+.quote-line .ql-end{display:block;margin-top:3px;color:var(--muted)}
