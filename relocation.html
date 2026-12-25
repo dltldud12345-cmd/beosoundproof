@@ -113,7 +113,7 @@
       "@type": "HowTo",
       "@id": "https://beosoundproof.com/relocation.html#howto",
       "name": "방음부스 이전설치 진행 순서",
-      "description": "이전설치는 해체 → 이동 → 재설치 순서로 진행합니다. 현장 여건에 따라 작업 방식과 일정이 달라질 수 있으며, 접수 후 견적서로 안내합니다.",
+      "description": "이전설치는 해체 → 이동 → 재설치 순서로 진행합니다. 작업 방식과 일정은 접수 후 견적서로 안내합니다.",
       "step": [
         {
           "@type": "HowToStep",
@@ -168,7 +168,7 @@
           "name": "이전설치 작업은 얼마나 걸리나요?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "현장 여건에 따라 다르며, 보통 하루 안에 진행합니다. 원거리 이동이나 부스 크기, 양중 조건에 따라 일정이 달라지므로 접수 후 함께 안내드립니다."
+            "text": "보통 하루 안에 진행합니다. 원거리 이동이나 부스 크기, 양중 조건에 따라 일정이 달라지므로 접수 후 함께 안내드립니다."
           }
         },
         {
@@ -176,7 +176,7 @@
           "name": "이전설치 비용은 무엇에 따라 달라지나요?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "해체지·설치지의 층수와 엘리베이터 유무, 계단 폭, 사다리차 필요 여부에 따라 달라집니다. 엘리베이터가 없는 3층 이상은 사다리차 비용이 해체지·설치지 각각 들고, 2층은 계단 폭과 부스 크기에 따라 양중비가 더해질 수 있습니다. 현장에 맞는 내용은 견적서에 미리 적어 안내합니다."
+            "text": "해체지·설치지의 층수와 엘리베이터 유무, 계단 폭, 사다리차 필요 여부에 따라 달라집니다. 엘리베이터가 없는 3층 이상은 사다리차 비용이 해체지·설치지 각각 들고, 2층은 계단 폭과 부스 크기에 따라 양중비가 더해질 수 있습니다."
           }
         },
         {
@@ -200,7 +200,7 @@
           "name": "이전설치 진행 순서는 어떻게 되나요?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "해체 → 이동 → 재설치 순서로 진행합니다. 현장 여건에 따라 작업 방식과 일정이 달라질 수 있으며, 접수 후 견적서로 안내드립니다."
+            "text": "해체 → 이동 → 재설치 순서로 진행합니다. 작업 방식과 일정은 접수 후 견적서로 안내합니다."
           }
         },
         {
@@ -216,7 +216,7 @@
           "name": "해체할 때 패널이나 문틀이 망가지지 않나요?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "부스 구조와 상태에 따라 달라 사진으로 먼저 확인합니다. 해체·재조립이 어려운 구조는 미리 안내드립니다."
+            "text": "부스 구조와 상태에 따라 달라 사진으로 먼저 확인합니다."
           }
         }
       ]
@@ -558,7 +558,7 @@
   .login p{font-size:13px;color:var(--muted);margin-top:8px}
 
   /* ---------- 모바일 하단 상담 바 (≤760px) ----------
-     폼이 9단계라 전화·톡 상담이 화면 아래로 밀리는 문제를 덮는다.
+     폼이 길어 전화·톡 상담이 화면 아래로 밀리는 문제를 덮는다.
      견적 신청 버튼과 접수 완료 화면이 보이면 스스로 숨어 그 버튼을 가리지 않는다. */
   .mcta{display:none}
   @media (max-width:760px){
@@ -861,6 +861,66 @@ textarea.in{padding:16px}
 .chk-count b,.add b,#done h2{font-size:22px}
 .nav a.nav-pill,.drawer a.drawer-pill{font-size:12px}
 </style>
+<style id="reloc-slim-20261226">
+/* =========================================================================
+   relocation 간편 접수 (2026-12-26 · 대표 승인)
+   · 9단계 폼 → 간편 4항목 카드 + '상세 정보 더 보기' 아코디언
+   · UX7 유지: 16px 그리드 · 8px 배수 · 터치 44px↑ · 대비 4.5:1↑ · 타입 12·14·16·22
+   ========================================================================= */
+
+/* ---------- 상단 인트로 슬림 ---------- */
+.intro{padding:24px var(--gut) 8px}
+@media (min-width:900px){.intro{padding:40px var(--gut) 8px}}
+.intro .lead{font-size:14px}
+
+/* ---------- 간편 접수 카드 ---------- */
+.qkcard{box-shadow:inset 0 0 0 1px var(--accent)}
+.qkcard .form-head{padding:0;margin:0 0 16px;border:0;box-shadow:none;background:transparent}
+.qkcard .form-head .fh-badge{display:inline-flex;align-items:center;min-height:24px;padding:0 8px;border-radius:2px;
+  background:var(--accent-d);color:#fff;font-size:12px;font-weight:700;letter-spacing:.02em}
+.qkcard .form-head b{margin-top:8px;font-size:22px}
+.qkcard .form-head .fh-step{margin-top:8px}
+.qk-item + .qk-item{margin-top:16px;padding-top:16px;border-top:1px solid var(--hair-soft)}
+.qk-item .step-h .opt{margin-left:0}
+.qk-2up{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:16px}
+.qk-2up .field{margin-top:0}
+.qk-2up .field .lb{font-size:12px;margin-bottom:8px}
+.qk-place .field{margin-top:16px}
+.qk-place .field + .field{margin-top:8px}
+.qkcard .shots{grid-template-columns:repeat(3,minmax(0,1fr))}
+.qkcard .agree{margin-top:16px}
+.qkcard .privacy{margin-top:16px}
+.qkcard .submit{margin-top:16px}
+.qkcard .qk-foot{margin-top:8px;text-align:center}
+
+/* ---------- 상세 정보 더 보기 (아코디언) ---------- */
+.qmore{margin:0 0 8px;border:0;border-radius:2px;background:#fff;box-shadow:inset 0 0 0 1px var(--hair);overflow:hidden}
+.qmore[open]{box-shadow:inset 0 0 0 1px var(--accent)}
+.qmore > summary{display:flex;align-items:center;gap:8px;min-height:64px;padding:16px;list-style:none;cursor:pointer}
+.qmore > summary::-webkit-details-marker{display:none}
+.qmore > summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.qdt-ic{flex:0 0 auto;width:24px;height:24px;border-radius:2px;background:var(--accent-t);color:var(--accent-d);
+  display:grid;place-items:center;font-size:0;line-height:1}
+.qdt-ic::before{content:"+";font-size:16px;font-weight:700}
+.qmore[open] .qdt-ic{background:var(--accent-d);color:#fff}
+.qmore[open] .qdt-ic::before{content:"–"}
+.qdt-t{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:0}
+.qdt-t b{font-size:16px;font-weight:700;letter-spacing:-.03em;line-height:1.35;color:var(--ink)}
+.qdt-t em{font-style:normal;font-size:12px;font-weight:500;line-height:1.5;color:var(--muted);letter-spacing:-.01em}
+.qdt-chev{flex:0 0 auto;color:var(--muted);font-size:12px;font-weight:700;transition:transform .2s}
+.qmore[open] .qdt-chev{transform:rotate(180deg)}
+.qmore-body{padding:8px;border-top:1px solid var(--hair-soft)}
+.qmore-body .card{padding:16px;margin:0 0 8px}
+.qmore-body .card:last-child{margin-bottom:0}
+
+@media (min-width:560px){
+  .qkcard .shots{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .qmore-body{padding:16px}
+  .qmore-body .card{padding:24px;margin:0 0 16px}
+  .qmore-body .card:last-child{margin-bottom:0}
+}
+@media (prefers-reduced-motion:reduce){.qdt-chev{transition:none}}
+</style>
 </head>
 <body>
 <a class="skip" href="#main">본문으로 바로 가기</a>
@@ -900,14 +960,8 @@ textarea.in{padding:16px}
 
   <section class="intro" id="intro">
     <p class="eyebrow">Relocation Quote</p>
-    <h1>방음부스 이전설치,<br>사진 1~2장이면<br>견적서로 안내드립니다</h1>
-    <p class="lead">해체할 곳과 설치할 곳, 부스 정보만 알려주시면 확인 후 견적서로 안내드립니다. 다른 회사에서 만든 부스도 이전할 수 있고, 사진이 없어도 보고 계신 매물 링크만 있으면 접수됩니다.</p>
-    <ul class="facts">
-      <li>타사 부스 가능</li>
-      <li>사진은 앨범에서 바로</li>
-      <li>매물 링크로도 접수</li>
-      <li>30초 접수</li>
-    </ul>
+    <h1>방음부스 이전설치,<br>4개만 채우면<br>견적서로 안내드립니다</h1>
+    <p class="lead">부스 유형, 해체·설치 장소, 부스 사진(또는 매물 링크), 연락처만 알려 주시면 접수됩니다. 다른 회사 부스도 이전할 수 있습니다.</p>
     <div class="intro-cta" role="group" aria-label="빠른 상담">
       <a class="btn btn-solid" href="#q-form" data-icta="quote">이전설치 견적 신청하기</a>
       <a class="btn btn-line" href="https://pf.kakao.com/_xgjLvX" target="_blank" rel="noopener" data-icta="kakao">카톡 상담</a>
@@ -918,182 +972,79 @@ textarea.in{padding:16px}
   <form id="q-form" novalidate autocomplete="on">
     <!-- 허니팟 — 봇만 채우는 칸. 값이 있으면 서버로 보내지 않는다 (2026-12-10) -->
     <div class="hp" aria-hidden="true"><label for="hp-field">회사 웹사이트</label><input type="text" id="hp-field" name="company_website" tabindex="-1" autocomplete="off" spellcheck="false"></div>
-    <!-- 견적 폼 첫인상 헤더 (2026-12-22) -->
-    <div class="form-head">
-      <p class="fh-k">Relocation Quote</p>
-      <b>이전설치 견적 접수</b>
-      <p class="fh-step">접수는 9단계입니다. <em>진행 구분</em>부터 <em>성함·연락처</em>까지 차례로 적어 주시면 됩니다.</p>
-      <p><em>*</em> 표시는 필수입니다. 아는 항목만 채워 주셔도 접수되고, 모르는 항목은 비워 두셔도 됩니다. 사진은 앨범에서 바로 고르면 자동으로 줄여 올라갑니다.</p>
-    </div>
-    <!-- 01 진행 구분 -->
-    <fieldset class="card" style="margin-inline:0;min-width:0">
-      <legend class="sr">진행 구분</legend>
-      <div class="step-h"><span class="n">1</span><b>진행 구분</b></div>
-      <div class="chips" id="scope-chips">
-        <label class="chip"><input type="radio" name="scope" value="내 부스 이사" checked><span>내 부스 이사</span></label>
-        <label class="chip"><input type="radio" name="scope" value="중고 구매 후 설치"><span>중고 구매 후 설치</span></label>
-        <label class="chip"><input type="radio" name="scope" value="판매 · 철거"><span>판매 · 철거</span></label>
-      </div>
-      <p class="hint"><b>내 부스 이사</b>는 지금 쓰는 부스를 옮기는 경우, <b>중고 구매 후 설치</b>는 사려는 매물을 옮겨 설치하는 경우, <b>판매 · 철거</b>는 부스를 해체·철거만 하는 경우입니다.</p>
-    </fieldset>
 
-    <!-- 02 부스 유형 -->
-    <fieldset class="card" style="margin-inline:0;min-width:0">
-      <legend class="sr">부스 유형</legend>
-      <div class="step-h"><span class="n">2</span><b>부스 유형</b><span class="req">*</span></div>
-      <div class="chips" id="type-chips">
-        <label class="chip"><input type="radio" name="booth_type" value="슈퍼싱글"><span>슈퍼싱글</span></label>
-        <label class="chip"><input type="radio" name="booth_type" value="슈퍼싱글 플러스"><span>슈퍼싱글 플러스</span></label>
-        <label class="chip"><input type="radio" name="booth_type" value="더블"><span>더블</span></label>
-        <label class="chip"><input type="radio" name="booth_type" value="기타"><span>잘 모름</span></label>
+    <!-- 간편 접수 카드 (2026-12-26 · 9단계 → 간편 4항목 + 상세 정보 아코디언) -->
+    <section class="card qkcard" id="q-quick" aria-labelledby="qk-title">
+      <div class="form-head">
+        <span class="fh-badge">간편 접수</span>
+        <b id="qk-title">이전설치 견적 접수</b>
+        <p class="fh-step"><em>*</em> 표시 4개만 채우면 됩니다. 나머지는 아래 <em>상세 정보 더 보기</em>에서 고르거나 상담 때 함께 정합니다.</p>
       </div>
-      <p class="hint"><b>슈퍼싱글</b>·<b>슈퍼싱글 플러스</b>·<b>더블</b> 세 가지 등급입니다. 등급별 자세한 사양은 상담 때 안내드립니다. 헷갈리시면 <b>잘 모름</b>으로 두세요.</p>
-      <div class="subopt">
-        <span class="lb">부스 내 벽걸이 에어컨 <em>선택</em></span>
-        <div class="chips" id="aircon-chips">
-          <label class="chip"><input type="radio" name="aircon" value="없음" checked><span>없음</span></label>
-          <label class="chip"><input type="radio" name="aircon" value="해체만"><span>해체만 (+30,000원)</span></label>
-          <label class="chip" id="aircon-chip-move"><input type="radio" name="aircon" value="해체·이동"><span>해체·이동 (+50,000원)</span></label>
+
+      <!-- 진행 구분 (기본 선택) -->
+      <div class="qk-item">
+        <div class="step-h"><b>진행 구분</b><span class="opt">기본 선택</span></div>
+        <div class="chips" id="scope-chips" role="radiogroup" aria-label="진행 구분">
+          <label class="chip"><input type="radio" name="scope" value="내 부스 이사" checked><span>내 부스 이사</span></label>
+          <label class="chip"><input type="radio" name="scope" value="중고 구매 후 설치"><span>중고 구매 후 설치</span></label>
+          <label class="chip"><input type="radio" name="scope" value="판매 · 철거"><span>판매 · 철거</span></label>
         </div>
-        <p class="hint" id="aircon-hint">부스에 달린 <b>벽걸이 에어컨</b>은 재설치까지는 진행하지 않으며, <b>해체만(+30,000원)</b> 또는 <b>해체 후 이동(+50,000원, 실외기 포함)</b> 중 선택하실 수 있습니다 (재설치는 에어컨 설치 전문업체 이용 필요).</p>
+        <p class="hint"><b>판매 · 철거</b>는 부스를 해체·철거만 하는 경우입니다.</p>
       </div>
-    </fieldset>
 
-    <!-- 03 제조사 -->
-    <section class="card">
-      <div class="step-h"><span class="n">3</span><b>제조사</b></div>
-      <div class="chips" id="brand-chips">
-        <label class="chip"><input type="radio" name="brand" value="베오방음"><span>베오방음</span></label>
-        <label class="chip"><input type="radio" name="brand" value="드림디자인"><span>드림디자인</span></label>
-        <label class="chip"><input type="radio" name="brand" value="조용한청년들"><span>조용한청년들</span></label>
-        <label class="chip"><input type="radio" name="brand" value="소리지오"><span>소리지오</span></label>
-        <label class="chip"><input type="radio" name="brand" value="탐소리큐브"><span>탐소리큐브</span></label>
-        <label class="chip"><input type="radio" name="brand" value="바른방음"><span>바른방음</span></label>
-        <label class="chip"><input type="radio" name="brand" value="__custom"><span>직접입력 · 모름</span></label>
-      </div>
-      <div class="field" id="brand-custom-wrap" hidden>
-        <label class="lb" for="brand-custom">제조사 이름</label>
-        <input class="in" id="brand-custom" maxlength="40" placeholder="예: OO방음 (모르시면 비워두세요)">
-      </div>
-    </section>
-
-    <!-- 04 크기 -->
-    <section class="card">
-      <div class="step-h"><span class="n">4</span><b>외부 크기</b></div>
-      <div class="dim">
-        <input class="in" id="w" inputmode="numeric" maxlength="16" placeholder="1500" aria-label="가로(mm)">
-        <span class="x">×</span>
-        <input class="in" id="d" inputmode="numeric" maxlength="16" placeholder="1800" aria-label="세로(mm)">
-        <span class="x">×</span>
-        <input class="in" id="h" inputmode="numeric" maxlength="16" placeholder="2280" aria-label="높이(mm)">
-      </div>
-      <div class="dim-lb"><span>가로</span><span></span><span>세로</span><span></span><span>높이</span></div>
-      <p class="dim-unit" id="dim-unit" role="status" aria-live="polite" hidden></p>
-      <p class="hint">줄자로 부스 바깥을 잰 값(mm)입니다. 1,500·약1500처럼 적어도 숫자만 읽습니다. 모르시면 비워두셔도 됩니다.</p>
-    </section>
-
-    <!-- 05 사진 · 매물 링크 -->
-    <section class="card">
-      <div class="step-h"><span class="n">5</span><b>부스 사진 · 매물 링크</b><span class="req">*</span></div>
-      <p class="hint"><b>부스 내·외부 사진 (1~2장만 있어도 가능 · 최대 6장)</b><br>앨범에서 바로 고르시면 자동으로 줄여 올라갑니다. 내부·외부·문 쪽까지 3장이면 가장 정확합니다.</p>
-      <div class="shots" id="shots"></div>
-      <input type="file" id="file" accept="image/*" multiple hidden>
-      <div class="field">
-        <label class="lb" for="listing-link">보고 계신 매물 링크<em>선택</em></label>
-        <input class="in" id="listing-link" type="url" inputmode="url" maxlength="300" autocomplete="off" placeholder="중고나라 · 번개장터 · 당근 주소 붙여넣기">
-      </div>
-      <p class="hint">사진이 없어도 <b>매물 링크</b>가 있으면 접수됩니다. 둘 중 하나만 있으면 됩니다.</p>
-    </section>
-
-    <!-- 06 장소 -->
-    <section class="card">
-      <div class="step-h"><span class="n">6</span><b id="place-h">해체 · 설치 장소</b><span class="req">*</span></div>
-      <div class="places">
-        <div class="place from">
-          <div class="ph"><i></i>해체 장소<em>지금 있는 곳</em></div>
-          <div class="field" style="margin-top:16px">
-            <input class="in" id="from-region" maxlength="60" aria-label="해체 장소 주소" placeholder="예: 고양시 덕양구 화정동 (동·구까지)">
-          </div>
-          <div class="field" style="margin-top:8px">
-            <input class="in" id="from-floor" maxlength="40" aria-label="해체 장소 층수" placeholder="예: 3층 (지하·반지하도 그대로)">
-          </div>
-          <div class="seg" id="from-el">
-            <label class="chip"><input type="radio" name="from_elevator" value="있음"><span>엘리베이터 있음</span></label>
-            <label class="chip"><input type="radio" name="from_elevator" value="없음"><span>없음</span></label>
-          </div>
+      <!-- 1 부스 유형 -->
+      <div class="qk-item">
+        <div class="step-h"><span class="n">1</span><b>부스 유형</b><span class="req">*</span></div>
+        <div class="chips" id="type-chips" role="radiogroup" aria-label="부스 유형">
+          <label class="chip"><input type="radio" name="booth_type" value="슈퍼싱글"><span>슈퍼싱글</span></label>
+          <label class="chip"><input type="radio" name="booth_type" value="슈퍼싱글 플러스"><span>슈퍼싱글 플러스</span></label>
+          <label class="chip"><input type="radio" name="booth_type" value="더블"><span>더블</span></label>
+          <label class="chip"><input type="radio" name="booth_type" value="기타"><span>잘 모름</span></label>
         </div>
-        <div class="place to" id="to-place">
-          <div class="ph"><i></i>설치 장소<em>옮길 곳</em></div>
-          <div class="field" style="margin-top:16px">
-            <input class="in" id="to-region" maxlength="60" aria-label="설치 장소 주소" placeholder="예: 파주시 운정동 (동·구까지)">
+        <p class="hint">등급이 헷갈리시면 <b>잘 모름</b>으로 두세요.</p>
+      </div>
+
+      <!-- 2 해체 · 설치 장소 -->
+      <div class="qk-item qk-place">
+        <div class="step-h"><span class="n">2</span><b id="place-h">해체 · 설치 장소</b><span class="req">*</span></div>
+        <div class="field">
+          <label class="lb" for="from-region">해체 장소 <em>지금 있는 곳</em></label>
+          <input class="in" id="from-region" maxlength="60" aria-label="해체 장소 주소" placeholder="예: 고양시 덕양구 화정동">
+        </div>
+        <div class="field" id="to-place">
+          <label class="lb" for="to-region">설치 장소 <em>옮길 곳</em></label>
+          <input class="in" id="to-region" maxlength="60" aria-label="설치 장소 주소" placeholder="예: 파주시 운정동">
+        </div>
+        <p class="hint">동·구까지 적어 주세요. 정확한 주소(번지·호수)는 통화 때 알려주셔도 됩니다. 층수·엘리베이터는 아래 <b>상세 정보</b>나 <a href="#bpw">10초 자가진단</a>으로 채울 수 있습니다.</p>
+      </div>
+
+      <!-- 3 부스 사진 · 매물 링크 -->
+      <div class="qk-item">
+        <div class="step-h"><span class="n">3</span><b>부스 사진 · 매물 링크</b><span class="req">*</span></div>
+        <p class="hint">사진 1~2장(최대 6장)이나 매물 링크 중 <b>하나만</b> 있으면 됩니다. 사진은 앨범에서 고르면 자동으로 줄여 올라갑니다.</p>
+        <div class="shots" id="shots"></div>
+        <input type="file" id="file" accept="image/*" multiple hidden>
+        <div class="field">
+          <label class="lb" for="listing-link">보고 계신 매물 링크<em>선택</em></label>
+          <input class="in" id="listing-link" type="url" inputmode="url" maxlength="300" autocomplete="off" placeholder="중고나라 · 번개장터 · 당근 주소 붙여넣기">
+        </div>
+      </div>
+
+      <!-- 4 성함 · 연락처 -->
+      <div class="qk-item">
+        <div class="step-h"><span class="n">4</span><b>성함 · 연락처</b><span class="req">*</span></div>
+        <div class="qk-2up">
+          <div class="field">
+            <label class="lb" for="name">성함 <span class="req">*</span></label>
+            <input class="in" id="name" maxlength="20" autocomplete="name" placeholder="예: 김민수">
           </div>
-          <div class="field" style="margin-top:8px">
-            <input class="in" id="to-floor" maxlength="40" aria-label="설치 장소 층수" placeholder="예: 1층 (지하·반지하도 그대로)">
-          </div>
-          <div class="seg" id="to-el">
-            <label class="chip"><input type="radio" name="to_elevator" value="있음"><span>엘리베이터 있음</span></label>
-            <label class="chip"><input type="radio" name="to_elevator" value="없음"><span>없음</span></label>
+          <div class="field">
+            <label class="lb" for="phone">연락처 <span class="req">*</span></label>
+            <input class="in" id="phone" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="010-0000-0000">
           </div>
         </div>
       </div>
-      <div class="field" style="margin-top:16px">
-        <label class="lb" id="park-lb">주차 · 하차 환경 <em>선택</em></label>
-        <div class="seg seg-park" id="park-seg" role="radiogroup" aria-labelledby="park-lb">
-          <label class="chip"><input type="radio" name="parking" value="지하주차장 있음 (트럭 진입 가능)"><span>지하주차장 있음</span></label>
-          <label class="chip"><input type="radio" name="parking" value="지상 하차 (지하주차장 없음)"><span style="flex-direction:column;gap:8px">지상 하차<em style="font-style:normal;font-size:12px;font-weight:600;opacity:.8">지하 없음</em></span></label>
-          <label class="chip wide"><input type="radio" name="parking" value="잘 모름"><span>잘 모름 · 통화 때 확인</span></label>
-        </div>
-        <p class="hint">트럭이 부스 앞까지 들어갈 수 있는지만 알려 주세요. 비·눈 오는 날 지상 하차면 일정을 미리 조율합니다.</p>
-      </div>
-      <div class="notice">
-        <b>사다리차 이용 시 비용은 별도입니다.</b>
-        <ul>
-          <li id="notice-both-li">엘리베이터 없는 <b>3층 이상</b> — 사다리차 이용이 필요하고, <b>해체지 · 설치지 각각</b> 비용이 따로 듭니다.</li>
-          <li>엘리베이터 없는 <b>2층</b> — 계단 폭 · 부스 크기에 따라 양중비가 더해질 수 있습니다.</li>
-        </ul>
-        <span class="nt">현장에 맞는 내용은 견적서에 따로 적어 미리 안내드립니다.</span>
-      </div>
-      <p class="hint">정확한 주소(번지·호수)는 견적 안내 후 통화 때 알려주셔도 됩니다.</p>
-    </section>
 
-    <!-- 07 날짜 -->
-    <section class="card">
-      <div class="step-h"><span class="n">7</span><b id="date-h">희망 설치 날짜</b></div>
-      <div class="field" style="margin-top:16px">
-        <input class="in" type="date" id="date" aria-label="희망 설치 날짜">
-      </div>
-      <label class="agree agree-flex" style="margin-top:16px">
-        <input type="checkbox" id="flex">
-        <span>날짜는 조율 가능해요 (비워두고 통화로 정해도 됩니다)</span>
-      </label>
-    </section>
-
-    <!-- 08 결제 · 증빙 -->
-    <section class="card">
-      <div class="step-h"><span class="n">8</span><b>결제 · 증빙 희망</b><span class="opt">선택</span></div>
-      <div class="chips" id="pay-chips">
-        <label class="chip"><input type="checkbox" name="pay" value="카드결제"><span>카드결제</span></label>
-        <label class="chip"><input type="checkbox" name="pay" value="세금계산서"><span>세금계산서</span></label>
-        <label class="chip"><input type="checkbox" name="pay" value="현금영수증"><span>현금영수증</span></label>
-      </div>
-      <p class="hint">견적 확정 후 편하신 방법으로 결제하시면 되고, 증빙도 그에 맞춰 발행해 드립니다. 고르지 않으셔도 접수되고, 한 번 더 누르면 선택이 풀립니다.</p>
-    </section>
-
-    <!-- 09 연락처 -->
-    <section class="card">
-      <div class="step-h"><span class="n">9</span><b>성함 · 연락처</b><span class="req">*</span></div>
-      <div class="field" style="margin-top:16px">
-        <label class="lb" for="name">성함 <span class="req">*</span></label>
-        <input class="in" id="name" maxlength="20" autocomplete="name" placeholder="예: 김민수">
-      </div>
-      <div class="field">
-        <label class="lb" for="phone">연락처 <span class="req">*</span></label>
-        <input class="in" id="phone" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="010-0000-0000">
-      </div>
-      <div class="field">
-        <label class="lb" for="memo">추가로 알려주실 내용 (선택)</label>
-        <textarea class="in" id="memo" maxlength="1000" placeholder="예: 주차 가능 여부 / 좁은 복도 · 계단 등 특이사항"></textarea>
-      </div>
       <label class="agree">
         <input type="checkbox" id="agree">
         <span><b>개인정보 수집·이용에 동의합니다.</b> 입력하신 정보는 이전설치 견적 안내와 일정 조율을 위해서만 사용합니다.<br><a class="agree-t" href="terms.html" target="_blank" rel="noopener">이용약관</a> 및 주문제작 청약철회 제한 안내(신규 주문제작·맞춤 자재 재단 시 적용)에 동의합니다. <span class="req">*</span></span>
@@ -1107,11 +1058,142 @@ textarea.in{padding:16px}
           <p>· 자세한 내용은 <a href="privacy.html" target="_blank" rel="noopener"><b>개인정보처리방침</b></a>에서 보실 수 있습니다.</p>
         </div>
       </details>
+
+      <button class="submit" type="submit" id="submit">견적 신청하기</button>
+      <p class="msg" id="msg" aria-live="polite" hidden></p>
+      <p class="hint qk-foot">접수 후 대표님이 직접 사진을 보고 연락드립니다. 급하시면 <a href="tel:01030015906" style="color:var(--accent-d);font-weight:800;white-space:nowrap">010-3001-5906</a> 전화나 <a href="https://pf.kakao.com/_xgjLvX" target="_blank" rel="noopener" style="color:var(--accent-d);font-weight:800;white-space:nowrap">카카오톡 채널</a>로 문의하세요.</p>
     </section>
 
-    <button class="submit" type="submit" id="submit">견적 신청하기</button>
-    <p class="msg" id="msg" aria-live="polite" hidden></p>
-    <p class="hint" style="text-align:center;margin-top:8px">접수 후 대표님이 직접 사진을 보고 연락드립니다. 급하시면 <a href="tel:01030015906" style="color:var(--accent-d);font-weight:800;white-space:nowrap">010-3001-5906</a>으로 전화 주시거나 <a href="https://pf.kakao.com/_xgjLvX" target="_blank" rel="noopener" style="color:var(--accent-d);font-weight:800;white-space:nowrap">카카오톡 채널</a>로 문의하셔도 됩니다.</p>
+    <!-- 상세 정보 더 보기 (선택) — 아코디언 안의 항목은 모두 비워도 접수됩니다 -->
+    <details class="qmore" id="q-more">
+      <summary>
+        <span class="qdt-ic" aria-hidden="true"></span>
+        <span class="qdt-t"><b>상세 정보 더 보기 (선택)</b><em>제조사 · 외부 크기 · 층수·엘리베이터 · 에어컨 · 희망 날짜 · 결제·증빙 · 추가 메모</em></span>
+        <span class="qdt-chev" aria-hidden="true">▾</span>
+      </summary>
+      <div class="qmore-body" id="q-more-body">
+        <!-- 제조사 -->
+        <section class="card">
+          <div class="step-h"><b>제조사</b><span class="opt">선택</span></div>
+          <div class="chips" id="brand-chips" role="radiogroup" aria-label="제조사">
+            <label class="chip"><input type="radio" name="brand" value="베오방음"><span>베오방음</span></label>
+            <label class="chip"><input type="radio" name="brand" value="드림디자인"><span>드림디자인</span></label>
+            <label class="chip"><input type="radio" name="brand" value="조용한청년들"><span>조용한청년들</span></label>
+            <label class="chip"><input type="radio" name="brand" value="소리지오"><span>소리지오</span></label>
+            <label class="chip"><input type="radio" name="brand" value="탐소리큐브"><span>탐소리큐브</span></label>
+            <label class="chip"><input type="radio" name="brand" value="바른방음"><span>바른방음</span></label>
+            <label class="chip"><input type="radio" name="brand" value="__custom"><span>직접입력 · 모름</span></label>
+          </div>
+          <div class="field" id="brand-custom-wrap" hidden>
+            <label class="lb" for="brand-custom">제조사 이름</label>
+            <input class="in" id="brand-custom" maxlength="40" placeholder="예: OO방음 (모르시면 비워두세요)">
+          </div>
+        </section>
+
+        <!-- 외부 크기 -->
+        <section class="card">
+          <div class="step-h"><b>외부 크기</b><span class="opt">선택</span></div>
+          <div class="dim">
+            <input class="in" id="w" inputmode="numeric" maxlength="16" placeholder="1500" aria-label="가로(mm)">
+            <span class="x">×</span>
+            <input class="in" id="d" inputmode="numeric" maxlength="16" placeholder="1800" aria-label="세로(mm)">
+            <span class="x">×</span>
+            <input class="in" id="h" inputmode="numeric" maxlength="16" placeholder="2280" aria-label="높이(mm)">
+          </div>
+          <div class="dim-lb"><span>가로</span><span></span><span>세로</span><span></span><span>높이</span></div>
+          <p class="dim-unit" id="dim-unit" role="status" aria-live="polite" hidden></p>
+          <p class="hint">줄자로 부스 바깥을 잰 값(mm)입니다. 1,500·약1500처럼 적어도 숫자만 읽습니다. 모르시면 비워두셔도 됩니다.</p>
+        </section>
+
+        <!-- 층수 · 엘리베이터 · 주차 -->
+        <section class="card">
+          <div class="step-h"><b>층수 · 엘리베이터 · 주차</b><span class="opt">선택</span></div>
+          <div class="places">
+            <div class="place from">
+              <div class="ph"><i></i>해체지<em>지금 있는 곳</em></div>
+              <div class="field" style="margin-top:8px">
+                <input class="in" id="from-floor" maxlength="40" aria-label="해체 장소 층수" placeholder="예: 3층 (지하·반지하도 그대로)">
+              </div>
+              <div class="seg" id="from-el">
+                <label class="chip"><input type="radio" name="from_elevator" value="있음"><span>엘리베이터 있음</span></label>
+                <label class="chip"><input type="radio" name="from_elevator" value="없음"><span>없음</span></label>
+              </div>
+            </div>
+            <div class="place to" id="to-place-detail">
+              <div class="ph"><i></i>설치지<em>옮길 곳</em></div>
+              <div class="field" style="margin-top:8px">
+                <input class="in" id="to-floor" maxlength="40" aria-label="설치 장소 층수" placeholder="예: 1층 (지하·반지하도 그대로)">
+              </div>
+              <div class="seg" id="to-el">
+                <label class="chip"><input type="radio" name="to_elevator" value="있음"><span>엘리베이터 있음</span></label>
+                <label class="chip"><input type="radio" name="to_elevator" value="없음"><span>없음</span></label>
+              </div>
+            </div>
+          </div>
+          <div class="field" style="margin-top:16px">
+            <label class="lb" id="park-lb">주차 · 하차 환경 <em>선택</em></label>
+            <div class="seg seg-park" id="park-seg" role="radiogroup" aria-labelledby="park-lb">
+              <label class="chip"><input type="radio" name="parking" value="지하주차장 있음 (트럭 진입 가능)"><span>지하주차장 있음</span></label>
+              <label class="chip"><input type="radio" name="parking" value="지상 하차 (지하주차장 없음)"><span style="flex-direction:column;gap:8px">지상 하차<em style="font-style:normal;font-size:12px;font-weight:600;opacity:.8">지하 없음</em></span></label>
+              <label class="chip wide"><input type="radio" name="parking" value="잘 모름"><span>잘 모름 · 통화 때 확인</span></label>
+            </div>
+            <p class="hint">트럭이 부스 앞까지 들어갈 수 있는지만 알려 주세요.</p>
+          </div>
+          <div class="notice">
+            <b>사다리차 이용 시 비용은 별도입니다.</b>
+            <ul>
+              <li id="notice-both-li">엘리베이터 없는 <b>3층 이상</b> — 사다리차 이용이 필요하고, <b>해체지 · 설치지 각각</b> 비용이 따로 듭니다.</li>
+              <li>엘리베이터 없는 <b>2층</b> — 계단 폭 · 부스 크기에 따라 양중비가 더해질 수 있습니다.</li>
+            </ul>
+            <span class="nt">현장에 맞는 내용은 견적서에 따로 적어 미리 안내드립니다.</span>
+          </div>
+          <p class="hint">위 <a href="#bpw">10초 자가진단</a>에서 고르시면 이 층수·엘리베이터와 메모가 자동으로 채워집니다.</p>
+        </section>
+
+        <!-- 벽걸이 에어컨 -->
+        <section class="card">
+          <div class="step-h"><b>부스 내 벽걸이 에어컨</b><span class="opt">선택</span></div>
+          <div class="chips" id="aircon-chips" role="radiogroup" aria-label="부스 내 벽걸이 에어컨">
+            <label class="chip"><input type="radio" name="aircon" value="없음" checked><span>없음</span></label>
+            <label class="chip"><input type="radio" name="aircon" value="해체만"><span>해체만 (+30,000원)</span></label>
+            <label class="chip" id="aircon-chip-move"><input type="radio" name="aircon" value="해체·이동"><span>해체·이동 (+50,000원)</span></label>
+          </div>
+          <p class="hint" id="aircon-hint">부스에 달린 <b>벽걸이 에어컨</b>은 재설치까지는 진행하지 않으며, <b>해체만(+30,000원)</b> 또는 <b>해체 후 이동(+50,000원, 실외기 포함)</b> 중 선택하실 수 있습니다 (재설치는 에어컨 설치 전문업체 이용 필요).</p>
+        </section>
+
+        <!-- 희망 설치 날짜 -->
+        <section class="card">
+          <div class="step-h"><b id="date-h">희망 설치 날짜</b><span class="opt">선택</span></div>
+          <div class="field" style="margin-top:16px">
+            <input class="in" type="date" id="date" aria-label="희망 설치 날짜">
+          </div>
+          <label class="agree agree-flex" style="margin-top:16px">
+            <input type="checkbox" id="flex">
+            <span>날짜는 조율 가능해요 (비워두고 통화로 정해도 됩니다)</span>
+          </label>
+        </section>
+
+        <!-- 결제 · 증빙 희망 -->
+        <section class="card">
+          <div class="step-h"><b>결제 · 증빙 희망</b><span class="opt">선택</span></div>
+          <div class="chips" id="pay-chips" role="group" aria-label="결제·증빙 희망">
+            <label class="chip"><input type="checkbox" name="pay" value="카드결제"><span>카드결제</span></label>
+            <label class="chip"><input type="checkbox" name="pay" value="세금계산서"><span>세금계산서</span></label>
+            <label class="chip"><input type="checkbox" name="pay" value="현금영수증"><span>현금영수증</span></label>
+          </div>
+          <p class="hint">고르지 않으셔도 접수됩니다. 결제·증빙은 견적 확정 후 편하신 방법으로 진행합니다.</p>
+        </section>
+
+        <!-- 추가 메모 -->
+        <section class="card">
+          <div class="step-h"><b>추가로 알려주실 내용</b><span class="opt">선택</span></div>
+          <div class="field" style="margin-top:16px">
+            <label class="sr" for="memo">추가로 알려주실 내용</label>
+            <textarea class="in" id="memo" maxlength="1000" placeholder="예: 주차 가능 여부 / 좁은 복도 · 계단 등 특이사항"></textarea>
+          </div>
+        </section>
+      </div>
+    </details>
   </form>
 
   <!-- 이전 설치 실제 현장 -->
@@ -1507,11 +1589,11 @@ textarea.in{padding:16px}
       </details>
       <details>
         <summary>이전설치 작업은 얼마나 걸리나요?</summary>
-        <div class="a">현장 여건에 따라 다르며, 보통 하루 안에 진행합니다. 원거리 이동이나 부스 크기, 양중 조건에 따라 일정이 달라지므로 접수 후 함께 안내드립니다.</div>
+        <div class="a">보통 하루 안에 진행합니다. 원거리 이동이나 부스 크기, 양중 조건에 따라 일정이 달라지므로 접수 후 함께 안내드립니다.</div>
       </details>
       <details>
         <summary>이전설치 비용은 무엇에 따라 달라지나요?</summary>
-        <div class="a">해체지·설치지의 층수와 엘리베이터 유무, 계단 폭, 사다리차 필요 여부에 따라 달라집니다. 엘리베이터가 없는 3층 이상은 사다리차 비용이 해체지·설치지 각각 들고, 2층은 계단 폭과 부스 크기에 따라 양중비가 더해질 수 있습니다. 현장에 맞는 내용은 견적서에 미리 적어 안내합니다.</div>
+        <div class="a">해체지·설치지의 층수와 엘리베이터 유무, 계단 폭, 사다리차 필요 여부에 따라 달라집니다. 엘리베이터가 없는 3층 이상은 사다리차 비용이 해체지·설치지 각각 들고, 2층은 계단 폭과 부스 크기에 따라 양중비가 더해질 수 있습니다.</div>
       </details>
       <details>
         <summary>지방·원거리도 이전할 수 있나요?</summary>
@@ -1523,7 +1605,7 @@ textarea.in{padding:16px}
       </details>
       <details>
         <summary>이전설치 진행 순서는 어떻게 되나요?</summary>
-        <div class="a">해체 → 이동 → 재설치 순서로 진행합니다. 현장 여건에 따라 작업 방식과 일정이 달라질 수 있으며, 접수 후 견적서로 안내드립니다.</div>
+        <div class="a">해체 → 이동 → 재설치 순서로 진행합니다. 작업 방식과 일정은 접수 후 견적서로 안내합니다.</div>
       </details>
       <details>
         <summary>이전 전에 무엇을 준비하면 되나요?</summary>
@@ -1531,7 +1613,7 @@ textarea.in{padding:16px}
       </details>
       <details>
         <summary>해체할 때 패널이나 문틀이 망가지지 않나요?</summary>
-        <div class="a">부스 구조와 상태에 따라 달라 사진으로 먼저 확인합니다. 해체·재조립이 어려운 구조는 미리 안내드립니다.</div>
+        <div class="a">부스 구조와 상태에 따라 달라 사진으로 먼저 확인합니다.</div>
       </details>
     </div>
   </section>
@@ -1918,6 +2000,8 @@ textarea.in{padding:16px}
     var sale = isSaleScope();
     var toBox = $("to-place");
     if (toBox) toBox.hidden = sale;
+    var toBoxD = $("to-place-detail");
+    if (toBoxD) toBoxD.hidden = sale;
     var placeH = $("place-h");
     if (placeH) placeH.textContent = sale ? "해체 장소" : "해체 · 설치 장소";
     var dateH = $("date-h");
@@ -2225,6 +2309,8 @@ textarea.in{padding:16px}
     state.picked = [];
     renderShots();
     $("brand-custom-wrap").hidden = true;
+    var moreBox = $("q-more");
+    if (moreBox) moreBox.open = false;
     applyScope();
     $("done").hidden = true;
     $("intro").hidden = false;
@@ -2545,6 +2631,13 @@ textarea.in{padding:16px}
     if (e.key === "Escape" && !adm.hidden && !$("q-form").contains(document.activeElement)) closeAdmin();
   });
   if (location.hash === "#admin") openAdmin();
+
+  /* 자가진단 '채운 접수 폼 확인하기' → 상세 정보가 접혀 있으면 펼쳐서 채운 층수·엘리베이터를 보여 준다 (2026-12-26) */
+  var bpwGoBtn = $("bpwGo");
+  if (bpwGoBtn) bpwGoBtn.addEventListener("click", function(){
+    var more = $("q-more");
+    if (more) more.open = true;
+  });
 
   renderShots();
   applyScope();
