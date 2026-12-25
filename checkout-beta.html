@@ -687,7 +687,7 @@
             <span class="p3d-badge"><i aria-hidden="true"></i><span id="p3dBadgeTx">3D에서 맞춘 구성</span></span>
           </div>
           <div class="p3d-body">
-            <div class="p3d-top"><b id="p3dName">슈퍼싱글</b><span id="p3dDim">1,500 × 1,800 × 2,280mm</span></div>
+            <div class="p3d-top"><b id="p3dName">슈퍼싱글</b><span id="p3dDim">1,500 × 1,800 × 2,195mm</span></div>
             <div class="p3d-chips" id="p3dChips"></div>
             <dl class="p3d-price">
               <div><dt>예상 총액 · VAT 포함</dt><dd id="p3dTotal">—</dd></div>
@@ -1090,6 +1090,8 @@
 
   var $ = function(id){ return document.getElementById(id); };
   function won(n){ return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+  /* 치수(mm) 표기 — 높이는 등급·방진별 실제 부스 외고라 2,207.5처럼 소수가 붙습니다(금액 won() 반올림과 분리) */
+  function mm(n){ return String(Math.round(Number(n) * 10) / 10).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
   function digits(v){ return String(v || "").replace(/[^0-9]/g, ""); }
   function esc(v){ return String(v == null ? "" : v).replace(/[&<>"']/g, function(c){
     return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
@@ -1140,6 +1142,16 @@
     db:  { name: "더블", sku: "db", dep: 2500000 }
   };
 
+  /* 2026-12-26 안 A — 등급·방진별 실제 부스 외고(mm, 적층 기준) — 슈퍼싱글·플러스 2,195 · 더블 2,207.5 ·
+     더블+바닥 방진·고출력(10T 고무칩) 2,217.5. 2,280 은 알판 높이(높이 마감) 기준(PRICE_H)이지 부스 외고가 아닙니다. */
+  var OUTER_H_MM = { ss: 2195, ssp: 2195, db: 2207.5 };
+  var FLOORVIB_H_ADD_MM = 10;
+  function outerHeightOf(tier, chips){
+    var base = OUTER_H_MM[tier] != null ? OUTER_H_MM[tier] : OUTER_H_MM.ss;
+    var fv = Array.isArray(chips) && chips.some(function(c){ return String(c).indexOf("방진") >= 0; });
+    return base + ((tier === "db" && fv) ? FLOORVIB_H_ADD_MM : 0);
+  }
+
   function readFrom3d(){
     var q;
     try { q = new URLSearchParams(location.search); } catch(e){ q = null; }
@@ -1165,6 +1177,9 @@
       if (total > 0) data.total = total;
       if (dep > 0) data.deposit = dep;
     }
+    /* 3D 가 보낸 h 가 알판 높이 기준 2,280 이면(구 configurator-beta 의 PRICE_H) 등급·방진별 실제 부스 외고로 보정.
+       새 h(2,195 / 2,207.5 / 2,217.5)가 오면 그 값을 그대로 씁니다. */
+    if (Number(data.h) === 2280) data.h = outerHeightOf(data.tier, data.chips);
     if (!data.tier || !TIERS[data.tier]) return null;
     if (!(Number(data.total) > 0)) return null;
     return data;
@@ -1185,7 +1200,7 @@
     /* 상품 이름·치수 */
     if ($("p3dName")) $("p3dName").textContent = same ? dTier.name : tier.name;
     var dim = "";
-    if (same && d.w && d.d) dim = won(d.w) + " × " + won(d.d) + (d.h ? " × " + won(d.h) : "") + "mm";
+    if (same && d.w && d.d) dim = mm(d.w) + " × " + mm(d.d) + (d.h ? " × " + mm(d.h) : "") + "mm";
     if ($("p3dDim")) $("p3dDim").textContent = same ? (dim || (d.spc || "")) : state.spc;
 
     /* 옵션 칩은 3D 구성(원래 규격)에만 해당 — 규격을 바꾸면 숨깁니다 */
@@ -1280,7 +1295,7 @@
     } else if (d){
       state.total = Number(d.total) || null;
       state.balance = state.total ? Math.max(0, state.total - state.amt) : null;
-      if (d.w && d.d) state.spc = won(d.w) + " × " + won(d.d) + (d.h ? " × " + won(d.h) : "") + "mm";
+      if (d.w && d.d) state.spc = mm(d.w) + " × " + mm(d.d) + (d.h ? " × " + mm(d.h) : "") + "mm";
     }
     if (d) sync3dCard();
     renderSummary();
