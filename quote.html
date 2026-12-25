@@ -826,6 +826,43 @@
   .bsum-row dt{font-size:11.5px}
   .bsum-row dd{font-size:12.5px}
 }
+/* #4101 '이 사양 링크 복사' — 최종 사양 요약(#bsum-card) · 익스프레스 상단 카드(#x-summary) */
+.bsum-h{align-items:center}
+.bsum-copy{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;padding:0 12px;
+  border:1px solid rgba(46,156,134,.5);border-radius:999px;background:#fff;font:inherit;font-size:12px;font-weight:800;
+  letter-spacing:-.01em;color:var(--accent-d);cursor:pointer;white-space:nowrap}
+.bsum-copy:hover{background:var(--accent-t);border-color:var(--accent)}
+.bsum-copy:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.bsum-copy.is-done,.xsum-copy.is-done{background:var(--accent-d);border-color:var(--accent-d);color:#fff}
+.xsum-tools{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin:-10px 0}
+.xsum-tools .xsum-back{margin:0}
+.xsum-copy{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:44px;padding:0 10px;
+  border:1px solid rgba(46,156,134,.5);border-radius:10px;background:#fff;font:inherit;font-size:11.5px;font-weight:800;
+  letter-spacing:-.01em;color:var(--accent-d);cursor:pointer;white-space:nowrap}
+.xsum-copy:hover{background:var(--accent-t);border-color:var(--accent)}
+.xsum-copy:focus-visible{outline:2px solid var(--accent-d);outline-offset:2px}
+@media (max-width:520px){
+  .bsum-h > span{order:3;flex-basis:100%}
+  .bsum-copy{padding:0 11px;font-size:11.5px}
+}
+#qshare-toast{position:fixed;left:50%;bottom:calc(var(--qbar-h,0px) + 14px);transform:translateX(-50%);z-index:70;
+  max-width:min(92vw,440px);margin:0;padding:11px 16px;border-radius:12px;background:#17604F;color:#fff;
+  font-size:12.5px;font-weight:800;line-height:1.45;text-align:center;word-break:keep-all;
+  box-shadow:0 14px 30px -18px rgba(0,0,0,.7);opacity:0;transition:opacity .18s}
+#qshare-toast.is-on{opacity:1}
+#qshare-toast[hidden]{display:none}
+.qshare-modal{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(15,18,20,.55)}
+.qshare-modal[hidden]{display:none}
+.qshare-box{width:min(100%,460px);max-height:86vh;overflow:auto;padding:18px 16px 14px;border-radius:18px;background:#fff;
+  box-shadow:0 24px 60px -20px rgba(0,0,0,.55)}
+.qshare-box h2{margin:0;font-size:16px;font-weight:800;letter-spacing:-.03em;line-height:1.4;color:var(--ink)}
+.qshare-box p{margin:7px 0 10px;font-size:12.5px;font-weight:600;line-height:1.55;color:var(--body)}
+.qshare-box textarea{width:100%;min-height:180px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--paper);
+  font:inherit;font-size:12px;line-height:1.55;color:var(--ink);resize:vertical}
+.qshare-box .qshare-close{display:inline-flex;align-items:center;justify-content:center;width:100%;min-height:44px;margin-top:10px;
+  border:0;border-radius:12px;background:var(--ink);color:#fff;font:inherit;font-size:13px;font-weight:800;cursor:pointer}
+.qshare-box .qshare-close:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){#qshare-toast{transition:none}}
 </style>
 <style id="quote-express-layer">
 /* =========================================================================
@@ -1586,7 +1623,7 @@ html.is-quick .qmore-body .submit{margin-top:2px}
     <!-- 최종 기본 정가 요약 — 견적 신청하기 바로 위. 위쪽 미리보기(bp-card)와 같은 값으로 그린다 -->
     <!-- 지금 고른 사양 요약 — 최종 정가·신청 바로 위에서 한 번 더 확인 (2026-12-22) -->
     <section class="card" id="bsum-card" aria-labelledby="bsum-title">
-      <div class="bsum-h"><h2 id="bsum-title">지금 고른 사양</h2><span>항목을 누르면 그 칸으로 이동합니다</span></div>
+      <div class="bsum-h"><h2 id="bsum-title">지금 고른 사양</h2><span>항목을 누르면 그 칸으로 이동합니다</span><button type="button" class="bsum-copy" id="bsum-copy" aria-label="이 사양 링크와 사양 요약 복사">이 사양 링크 복사</button></div>
       <dl class="bsum-list" id="bsum-list"></dl>
     </section>
 
@@ -2824,6 +2861,100 @@ html.is-quick .qmore-body .submit{margin-top:2px}
     form.hidden = false;
     window.scrollTo({top: 0, behavior: "smooth"});
   });
+
+  /* ---------- #4101 공유 링크 복원 — 사양 옵션 파라미터
+     (?bb= ?sl= ?lm= ?lt= ?hg= ?pj= ?fm= ?fv= ?sl2= ?sh= ?ac= ?acl=)
+     '이 사양 링크 복사'가 만든 주소를 새 탭에서 열었을 때, 등급·규격(위 파서)에 이어
+     마감·조명·창·유료 옵션·운송 구간까지 같은 값으로 되돌린다.
+     · sim=1(3D 인수) 링크는 아래 3D 인수 파서가 맡으므로 건드리지 않는다.
+     · 개인정보(성함·연락처·상세 지역·메모) 파라미터는 읽지도 쓰지도 않는다. */
+  (function(){
+    var q;
+    try { q = new URLSearchParams(location.search); } catch (e) { return; }
+    if (q.get("sim") === "1") return;
+    if (!q.get("grade") && !q.get("spec")) return;
+    function p(name){ return String(q.get(name) || "").trim(); }
+    function radio(name, value){
+      var list = document.querySelectorAll('input[name="' + name + '"]');
+      for (var i = 0; i < list.length; i++){
+        if (list[i].value === value){
+          if (list[i].disabled) return false;
+          list[i].checked = true;
+          list[i].dispatchEvent(new Event("change", { bubbles: true }));
+          return true;
+        }
+      }
+      return false;
+    }
+    function checkValue(name, value){
+      var list = document.querySelectorAll('input[name="' + name + '"]');
+      for (var i = 0; i < list.length; i++){
+        if (list[i].value === value){ list[i].checked = true; list[i].dispatchEvent(new Event("change", { bubbles: true })); return true; }
+      }
+      return false;
+    }
+    function checkFirst(name){
+      var el = document.querySelector('input[name="' + name + '"]');
+      if (!el) return false;
+      el.checked = true; el.dispatchEvent(new Event("change", { bubbles: true })); return true;
+    }
+    var AB = { beige:"연베이지", white:"화이트", gray_l:"라이트그레이", charcoal:"차콜", black:"블랙" };
+    var SL = { oak:"내추럴 오크", walnut:"미디엄 월넛", white:"화이트", whitewash:"화이트워시", maple:"메이플", teak:"티크", ash:"애쉬 오크", dark:"다크 월넛" };
+    var LIGHT = { cob:"COB 매립등 2구 (주백색 4000K)", rail:"레일등", rail_u:"레일등 ㄷ자 (문 쪽 제외 3면)", consult:"상담 후 결정" };
+    var CEN = { "4000":"주백색 (4000K)", "6500":"주광색 (6500K)", consult:"상담 후 결정" };
+    var HINGE = { right:"우경첩 (기본)", left:"좌경첩", consult:"현장 상담" };
+    var PJ = { "in":"천장 프로젝트창 1,200×600 (시스템에어컨 연동)", in600:"천장 프로젝트창 600×600 (시스템에어컨 연동)" };
+    var SHIP = { metro:"수도권", near:"근거리", mid:"중거리", far:"원거리", far2:"초원거리" };
+    var AC = { near:"창문·실외기 가까운 방 (일반 벽걸이)", far:"실외기실과 먼 방 (복도 쪽 방 등)", noext:"신축 아파트 등 외벽 실외기 불가", unknown:"잘 모르겠어요 (상담 시 확인)" };
+
+    var bb = p("bb");
+    if (bb) radio("board", AB[bb] || bb);
+    var sl = p("sl");
+    if (sl){
+      var wantSl = SL[sl] || sl;
+      var slats = document.querySelectorAll('input[name="slat"]');
+      for (var si = 0; si < slats.length; si++){
+        if (slats[si].value.replace(/^\d{3}\s*/, "") === wantSl){
+          slats[si].checked = true;
+          slats[si].dispatchEvent(new Event("change", { bubbles: true }));
+          break;
+        }
+      }
+    }
+    /* 추천 조합과 같은 색 조합이면 조합 칩까지 그대로 — 아니면 개별 선택 그대로 둔다 */
+    if (bb || sl){
+      var bNow = document.querySelector('input[name="board"]:checked');
+      var sNow = document.querySelector('input[name="slat"]:checked');
+      if (bNow && sNow){
+        var comboNames = Object.keys(COMBO);
+        for (var ci = 0; ci < comboNames.length; ci++){
+          var pair = COMBO[comboNames[ci]];
+          if (bNow.value === pair[0] && sNow.value === pair[1]){
+            var cEl = document.querySelector('input[name="combo"][value="' + comboNames[ci] + '"]');
+            if (cEl){ cEl.checked = true; setRef(comboNames[ci]); }
+            break;
+          }
+        }
+      }
+    }
+    var lm = p("lm");
+    if (lm) radio("light", LIGHT[lm] || lm);
+    var lt = p("lt");
+    if (lt) radio("cen", CEN[lt] || lt);
+    var hg = p("hg");
+    if (hg) radio("hinge", HINGE[hg] || hg);
+    var pj = p("pj");
+    if (pj && PJ[pj]) checkValue("opt", PJ[pj]);
+    if (p("fm") === "1") checkFirst("fire");
+    if (p("fv") === "1") checkFirst("vib");
+    var sl2 = p("sl2");
+    if (sl2 && sl2 !== "0" && sl2 !== "none") checkFirst("slat2");
+    var sh = p("sh");
+    if (sh) radio("region", SHIP[sh] || sh);
+    var ac = p("ac");
+    if (ac) radio("ac", AC[ac] || ac);
+    if (p("acl") === "1") checkValue("opt", "에어컨 라인 벽체 매설");
+  })();
 
   renderShots();
 })();
@@ -4302,18 +4433,22 @@ html.is-quick .qmore-body .submit{margin-top:2px}
   var fromCompare = fromKey === "home_compare";
   var fromHomeGrade = fromKey === "home_grade";
   var fromClinic = fromKey.indexOf("clinic") === 0;
-  /* 어디서 고른 사양인지 — 3D · 비교표 · 홈 등급 카드 · clinic · 직접 링크 */
+  var fromShare = fromKey === "share";   /* #4101 '이 사양 링크 복사'로 들어온 공유 링크 */
+  /* 어디서 고른 사양인지 — 3D · 비교표 · 홈 등급 카드 · clinic · 공유 링크 · 직접 링크 */
   var SRC = fromCompare ? "비교표에서 고른 사양"
           : fromHomeGrade ? "홈에서 고른 사양"
           : fromClinic ? "청력검사실 표준 구성"
+          : fromShare ? "공유받은 사양"
           : simOn ? "3D에서 고른 사양" : "선택하신 사양";
-  var WHERE = fromCompare ? "비교표에서" : fromHomeGrade ? "홈에서" : simOn ? "3D에서" : "처음";
+  var WHERE = fromCompare ? "비교표에서" : fromHomeGrade ? "홈에서" : fromShare ? "공유 링크에서" : simOn ? "3D에서" : "처음";
   var CLEAN_LEAD = fromCompare
     ? "등급·규격·마감은 비교표에서 고른 값으로 채워져 있습니다. 설치 지역과 연락처만 확인해 주시면 접수 끝 — 세부 옵션과 결제·증빙은 상담 때 함께 정합니다."
     : fromHomeGrade
     ? "등급·규격은 홈에서 고른 값으로 채워져 있습니다. 설치 지역과 연락처만 확인해 주시면 접수 끝 — 세부 옵션과 결제·증빙은 상담 때 함께 정합니다."
     : fromClinic
     ? "청력검사실 표준 구성(슈퍼싱글 1,500 × 1,800 · 800×800 검사시창)으로 채워져 있습니다. 설치 지역과 연락처만 확인해 주시면 접수 끝 — 세부 옵션과 결제·증빙은 상담 때 함께 정합니다."
+    : fromShare
+    ? "공유받은 사양 그대로 열었습니다. 설치 지역과 연락처만 확인해 주시면 접수 끝 — 세부 옵션과 결제·증빙은 상담 때 함께 정합니다."
     : simOn
     ? "등급·규격·마감은 3D에서 고른 값으로 채워져 있습니다. 설치 지역과 연락처만 확인해 주시면 접수 끝 — 세부 옵션과 결제·증빙은 상담 때 함께 정합니다."
     : "등급·규격은 고르신 값으로 채워져 있습니다. 설치 지역과 연락처만 확인해 주시면 접수 끝 — 세부 옵션과 결제·증빙은 상담 때 함께 정합니다.";
@@ -4323,6 +4458,8 @@ html.is-quick .qmore-body .submit{margin-top:2px}
     ? "홈에서 고른 등급·규격 그대로 접수되고, 마감·옵션과 남은 세부 사항은 상담 때 함께 정합니다."
     : fromClinic
     ? "청력검사실 표준 구성 그대로 접수되고, 남은 세부 사항은 상담 때 함께 정합니다."
+    : fromShare
+    ? "공유받은 사양 그대로 접수되고, 남은 세부 사항은 상담 때 함께 정합니다."
     : simOn
     ? "3D에서 고른 마감·옵션이 그대로 접수되고, 남은 세부 사항은 상담 때 함께 정합니다."
     : "고르신 등급·규격 그대로 접수되고, 마감·옵션과 남은 세부 사항은 상담 때 함께 정합니다.";
@@ -4389,7 +4526,8 @@ html.is-quick .qmore-body .submit{margin-top:2px}
   /* ---------- 2) 상단 고정 요약 카드 ---------- */
   var xsum = el("section", "xsum",
     '<div class="xsum-h"><span class="xsum-k" id="xsum-k"><i aria-hidden="true"></i><span id="xsum-k-t">' + SRC + '</span></span>' +
-    '<a class="xsum-back" id="xsum-back" href="configurator.html">3D에서 다시 보기 <span aria-hidden="true">↗</span></a></div>' +
+    '<div class="xsum-tools"><button type="button" class="xsum-copy" id="xsum-copy" aria-label="이 사양 링크와 사양 요약 복사">이 사양 링크 복사</button>' +
+    '<a class="xsum-back" id="xsum-back" href="configurator.html">3D에서 다시 보기 <span aria-hidden="true">↗</span></a></div></div>' +
     '<dl class="xsum-rows">' +
       '<div class="xsum-row"><dt>등급·규격</dt><dd id="xsum-gs">—</dd></div>' +
       '<div class="xsum-row"><dt>마감·옵션</dt><dd id="xsum-opt">—</dd></div>' +
@@ -5112,6 +5250,231 @@ html.is-quick .qmore-body .submit{margin-top:2px}
   }, true);
 
   paintUse();
+})();
+</script>
+<script id="quote-share-js">
+/* =========================================================================
+   #4101 이 사양 링크 복사 (2026-12-26)
+   · '지금 고른 사양'(#bsum-card) 머리와 익스프레스 상단 요약 카드(#x-summary) 옆에 버튼을 둔다.
+   · 복사 내용 = 등급·규격 · 마감·조명 · 유료 옵션(금액) · 운송 구간 · 합계(부가세 포함) · 복원 링크.
+   · 개인정보(성함·연락처·상세 지역·메모 등)는 링크에도 복사 문구에도 담지 않는다.
+   · 링크는 quote.html 기존 파서(?grade= ?spec= ?ws= ?wsm=)와 같은 형식에, 옵션은
+     ?bb= ?sl= ?lm= ?lt= ?hg= ?pj= ?fm= ?fv= ?sl2= ?sh= ?ac= ?acl= · from=share 로 싣고,
+     위 옵션 복원 파서가 그대로 읽는다.
+   ========================================================================= */
+(function () {
+  "use strict";
+  var form = document.getElementById("q-form");
+  if (!form) return;
+  var BASE = "https://beosoundproof.com/quote.html";
+  var $ = function (id) { return document.getElementById(id); };
+  function val(name) {
+    var e = document.querySelector('#q-form input[name="' + name + '"]:checked');
+    return e ? e.value : "";
+  }
+  function vals(name) {
+    return Array.prototype.map.call(document.querySelectorAll('#q-form input[name="' + name + '"]:checked'), function (e) { return e.value; });
+  }
+  function dgt(v) { return String(v || "").replace(/[^0-9]/g, ""); }
+  function money(n) { return Math.round(Number(n) || 0).toLocaleString("ko-KR") + "원"; }
+
+  var MIN = { ss: { w: 1500, d: 1800 }, ssp: { w: 2000, d: 2000 }, "double": { w: 2200, d: 2400 } };
+  var MAXD = 4000;
+  function curDims() {
+    var g = val("grade");
+    if (!g || !MIN[g]) return { w: 0, d: 0 };
+    var sizeKey = val("size");
+    if (!sizeKey) return { w: 0, d: 0 };
+    var m = MIN[g];
+    if (sizeKey === "custom") {
+      var cwEl = $("cw"), cdEl = $("cd");
+      var w = Number(dgt(cwEl && cwEl.value)) || 0, d = Number(dgt(cdEl && cdEl.value)) || 0;
+      return { w: Math.min(MAXD, Math.max(m.w, w || m.w)), d: Math.min(MAXD, Math.max(m.d, d || m.d)) };
+    }
+    var mm = /^(\d+)x(\d+)$/.exec(sizeKey);
+    if (!mm) return { w: 0, d: 0 };
+    return { w: Math.min(MAXD, Math.max(m.w, parseInt(mm[1], 10))), d: Math.min(MAXD, Math.max(m.d, parseInt(mm[2], 10))) };
+  }
+  function gradeName() {
+    var e = document.querySelector('#q-form input[name="grade"]:checked');
+    var b = e && e.closest("label") ? e.closest("label").querySelector("b") : null;
+    return b ? b.textContent.trim() : (e ? e.value : "");
+  }
+  var LIGHT_KEY = { "COB 매립등 2구 (주백색 4000K)": "cob", "레일등": "rail", "레일등 ㄷ자 (문 쪽 제외 3면)": "rail_u", "상담 후 결정": "consult" };
+  var CEN_KEY = { "주백색 (4000K)": "4000", "주광색 (6500K)": "6500", "상담 후 결정": "consult" };
+  var HINGE_KEY = { "좌경첩": "left", "우경첩 (기본)": "right", "현장 상담": "consult" };
+  var WIN_KEY = { "벽면 시창 (600×800)": "600x800", "벽면 시창 (800×800)": "800x800", "벽면 시창 (1,200×800)": "1200x800", "이중창 (1,200×800)": "double1200", "캐스먼트창 (600×600)": "casement" };
+  var SHIP_KEY = { "수도권": "metro", "근거리": "near", "중거리": "mid", "원거리": "far", "초원거리": "far2" };
+  var AC_KEY = { "창문·실외기 가까운 방 (일반 벽걸이)": "near", "실외기실과 먼 방 (복도 쪽 방 등)": "far", "신축 아파트 등 외벽 실외기 불가": "noext", "잘 모르겠어요 (상담 시 확인)": "unknown" };
+  var PJ_IN = "천장 프로젝트창 1,200×600 (시스템에어컨 연동)";
+  var PJ_6 = "천장 프로젝트창 600×600 (시스템에어컨 연동)";
+  var AC_LINE = "에어컨 라인 벽체 매설";
+
+  function buildLink() {
+    var p = new URLSearchParams();
+    var g = val("grade"), dm = curDims();
+    if (g) p.set("grade", g);
+    if (dm.w && dm.d) p.set("spec", dm.w + "x" + dm.d);
+    var board = val("board"); if (board) p.set("bb", board);
+    var slat = val("slat"); if (slat) p.set("sl", String(slat).replace(/^\d{3}\s*/, ""));
+    var light = val("light"); if (light && LIGHT_KEY[light]) p.set("lm", LIGHT_KEY[light]);
+    var cen = val("cen"); if (cen && CEN_KEY[cen]) p.set("lt", CEN_KEY[cen]);
+    var hinge = val("hinge"); if (hinge && HINGE_KEY[hinge]) p.set("hg", HINGE_KEY[hinge]);
+    var win = val("win"); if (win && WIN_KEY[win]) p.set("ws", WIN_KEY[win]);
+    var opts = vals("opt");
+    if (opts.indexOf(PJ_IN) >= 0) p.set("pj", "in");
+    else if (opts.indexOf(PJ_6) >= 0) p.set("pj", "in600");
+    if (vals("fire").length) p.set("fm", "1");
+    if (vals("vib").length) p.set("fv", "1");
+    if (vals("slat2").length) p.set("sl2", "1");
+    var reg = val("region"); if (reg && SHIP_KEY[reg]) p.set("sh", SHIP_KEY[reg]);
+    var ac = val("ac"); if (ac && AC_KEY[ac]) p.set("ac", AC_KEY[ac]);
+    if (opts.indexOf(AC_LINE) >= 0) p.set("acl", "1");
+    p.set("from", "share");
+    return BASE + "?" + p.toString();
+  }
+
+  function paidOpts() {
+    return (typeof window.BEOQ_PAID_OPTS === "function") ? window.BEOQ_PAID_OPTS() : [];
+  }
+  function styleLine() {
+    var bits = [];
+    var board = val("board"), slat = val("slat"), combo = val("combo");
+    if (combo && combo !== "직접 고르기") bits.push(combo);
+    else {
+      if (board) bits.push("아트보드 " + board);
+      if (slat) bits.push("라인타공 " + String(slat).replace(/^\d{3}\s*/, ""));
+    }
+    var light = val("light"); if (light) bits.push("조명 " + light);
+    var cen = val("cen"); if (cen) bits.push("중앙등 " + cen);
+    return bits.join(" · ");
+  }
+  function shipLine() {
+    var reg = val("region");
+    if (!reg) return "";
+    var add = 0;
+    try {
+      (window.BEO_REGIONS && window.BEO_REGIONS.SHIP || []).forEach(function (s) { if (s.l === reg) add = s.add || 0; });
+    } catch (e) {}
+    return "운송: " + reg + (add ? " +" + money(add) : " (포함)");
+  }
+  function buildText(dm, total) {
+    var lines = [];
+    lines.push("베오방음 · 지금 고른 사양");
+    lines.push("· 등급·규격: " + gradeName() + " · " + dm.w.toLocaleString("ko-KR") + " × " + dm.d.toLocaleString("ko-KR") + " mm");
+    var st = styleLine(); if (st) lines.push("· 마감·조명: " + st);
+    var paid = paidOpts();
+    if (paid.length) {
+      lines.push("· 유료 옵션: " + paid.map(function (o) {
+        var tail = o.label.indexOf("천장 프로젝트창") === 0 ? " (시스템에어컨 연동)" : "";
+        return o.label + " +" + money(o.amount) + tail;
+      }).join(" · "));
+    } else {
+      lines.push("· 유료 옵션: 없음 (기본 포함 7가지 그대로)");
+    }
+    var sh = shipLine(); if (sh) lines.push("· " + sh);
+    var consult = [];
+    if (val("ac")) consult.push("에어컨 상담");
+    if (vals("opt").indexOf(AC_LINE) >= 0) consult.push("에어컨 라인 벽체 매설");
+    if (consult.length) lines.push("· 별도 협의: " + consult.join(" · "));
+    lines.push("· 기본 정가 합계(부가세 포함): " + total);
+    lines.push("복원 링크: " + buildLink());
+    return lines.join("\n");
+  }
+
+  /* ---------- 피드백: 성공 토스트 · 실패 시 선택 가능한 읽기 전용 안내 모달 ---------- */
+  var toastEl = null, toastT = 0;
+  function toast(msg) {
+    if (!toastEl) {
+      toastEl = document.createElement("div");
+      toastEl.id = "qshare-toast";
+      toastEl.setAttribute("role", "status");
+      toastEl.setAttribute("aria-live", "polite");
+      document.body.appendChild(toastEl);
+    }
+    toastEl.textContent = msg;
+    toastEl.hidden = false;
+    toastEl.classList.add("is-on");
+    clearTimeout(toastT);
+    toastT = setTimeout(function () {
+      toastEl.classList.remove("is-on");
+      setTimeout(function () { if (!toastEl.classList.contains("is-on")) toastEl.hidden = true; }, 220);
+    }, 3200);
+  }
+  var modal = null;
+  function closeModal() { if (modal) modal.hidden = true; }
+  function openFallback(text) {
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.className = "qshare-modal";
+      modal.id = "qshare-modal";
+      modal.hidden = true;
+      modal.innerHTML =
+        '<div class="qshare-box" role="dialog" aria-modal="true" aria-labelledby="qshare-mt">' +
+          '<h2 id="qshare-mt">복사가 막혔어요 — 아래 글을 길게 눌러 복사해 주세요</h2>' +
+          '<p>브라우저가 클립보드 복사를 막았습니다. 아래 칸의 내용을 길게 눌러 전체 선택한 뒤 복사해 주세요. 개인정보는 들어 있지 않습니다.</p>' +
+          '<textarea id="qshare-fallback" readonly aria-label="복사할 사양 요약과 링크"></textarea>' +
+          '<button type="button" class="qshare-close" id="qshare-close">닫기</button>' +
+        '</div>';
+      document.body.appendChild(modal);
+      modal.addEventListener("click", function (e) { if (e.target === modal) closeModal(); });
+      modal.querySelector("#qshare-close").addEventListener("click", closeModal);
+      document.addEventListener("keydown", function (e) { if (e.key === "Escape" && modal && !modal.hidden) closeModal(); });
+    }
+    var ta = modal.querySelector("#qshare-fallback");
+    ta.value = text;
+    modal.hidden = false;
+    try { ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length); } catch (e) {}
+  }
+  function legacyCopy(text) {
+    try {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0";
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      var ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      return !!ok;
+    } catch (e) { return false; }
+  }
+  function markDone(btn) {
+    if (!btn) return;
+    var orig = btn.getAttribute("data-orig-label") || btn.textContent;
+    btn.setAttribute("data-orig-label", orig);
+    btn.textContent = "복사했어요 ✓";
+    btn.classList.add("is-done");
+    clearTimeout(btn._shareT);
+    btn._shareT = setTimeout(function () {
+      btn.textContent = orig;
+      btn.classList.remove("is-done");
+    }, 1800);
+  }
+  function doCopy(btn, placement) {
+    var dm = curDims();
+    var totalEl = $("bp-total");
+    var total = totalEl ? String(totalEl.textContent || "").replace(/\s+/g, " ").trim() : "";
+    if (!dm.w || !dm.d || !total || total === "—") { toast("등급과 규격을 먼저 골라 주세요"); return; }
+    var text = buildText(dm, total);
+    function done(ok) {
+      try { if (window.gtag) window.gtag("event", "quote_share_copy", { placement: placement, result: ok ? "ok" : "fail" }); } catch (e) {}
+      if (ok) { toast("복사했어요 — 카톡·문자에 붙여넣으면 같은 사양으로 열립니다"); markDone(btn); }
+      else openFallback(text);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(legacyCopy(text)); });
+    } else {
+      done(legacyCopy(text));
+    }
+  }
+  function bind(btn, placement) {
+    if (!btn) return;
+    btn.addEventListener("click", function () { doCopy(btn, placement); });
+  }
+  bind($("xsum-copy"), "express");
+  bind($("bsum-copy"), "summary");
 })();
 </script>
 </body>
