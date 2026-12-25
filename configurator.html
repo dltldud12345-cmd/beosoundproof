@@ -84,8 +84,8 @@
   body.from-care{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
   body.from-care .topbar{flex:none}
   body.from-care .care-ctx{
-    flex:none;display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;
-    padding:9px clamp(14px,2.4vw,26px);
+    flex:none;display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;
+    padding:8px 32px;
     background:#F1ECE0;border-bottom:1px solid var(--line);color:var(--ink);
     font-size:12.5px;line-height:1.45;letter-spacing:-.01em;
   }
@@ -96,20 +96,24 @@
   .care-ctx .cc-tx{flex:1 1 240px;min-width:0;font-weight:700}
   .care-ctx .cc-tx span{color:var(--body);font-weight:600}
   .care-ctx .cc-back{
-    flex:none;display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:0 11px;
+    flex:none;display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:0 16px;
     border:1px solid var(--hair);background:#fff;font-size:11.5px;font-weight:800;white-space:nowrap;
     transition:border-color .2s,background .2s;
   }
   .care-ctx .cc-back:hover{border-color:var(--ink)}
   body.from-care .app{flex:1 1 auto;height:auto;min-height:0}
   @media (max-width:900px){
-    .care-ctx{padding:8px 14px;font-size:12px}
+    body.from-care .care-ctx{padding:8px 16px;font-size:12px}
     .care-ctx .cc-tx{flex-basis:100%;order:3}
-    .care-ctx .cc-back{margin-left:auto;min-height:34px}
+    .care-ctx .cc-back{margin-left:auto;min-height:44px}
   }
   @media (max-width:380px){
-    .care-ctx .cc-back{padding:0 9px;font-size:11px}
+    .care-ctx .cc-back{padding:0 16px;font-size:11px}
   }
+  /* 2026-12-26 UX 7종 — 상단 바 좌우 기준선 16px 그리드(모바일 16 · 태블릿 24 · 데스크톱 32) */
+  @media (max-width:560px){ .topbar{padding:0 16px} }
+  @media (min-width:561px) and (max-width:900px){ .topbar{padding:0 24px} }
+  @media (min-width:901px){ .topbar{padding:0 32px} }
 </style>
 <!-- LCP 이미지(로딩 포스터) 선로드 — 아래 <picture> 와 같은 srcset·sizes·media 로 한 장만 받습니다 -->
 <link rel="preload" as="image" type="image/webp" href="assets/load-poster-900.webp" imagesrcset="assets/load-poster-450.webp 450w, assets/load-poster-900.webp 900w" imagesizes="100vw" media="(max-width:899px)" fetchpriority="high">
