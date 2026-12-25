@@ -3496,7 +3496,9 @@ html.is-quick .qmore-body .submit{margin-top:2px}
     var ob = [];
     paidNow.forEach(function(o){
       if (o.label.indexOf("레일등 ㄷ자") === 0) return;   /* 조명 줄에 금액과 함께 표시 */
-      ob.push(o.label + " +" + won(o.amount));
+      /* 위쪽 상단 요약과 같은 표기 — 천장 프로젝트창은 괄호 안내까지 한 줄 (#4079) */
+      var tail = o.label.indexOf("천장 프로젝트창") === 0 ? " (시스템에어컨 연동)" : "";
+      ob.push(o.label + " +" + won(o.amount) + tail);
     });
     consultOpts().forEach(function(c){ ob.push(c + " (별도 협의)"); });
     rows.push(bsumRow("창·옵션", ob.length ? ob.join(" · ") : "기본 포함 7가지 그대로", "#sec-opt", false));
@@ -4733,7 +4735,9 @@ html.is-quick .qmore-body .submit{margin-top:2px}
       var paidBits = (typeof window.BEOQ_PAID_OPTS === "function") ? window.BEOQ_PAID_OPTS() : [];
       paidBits.forEach(function (o) {
         if (o.label.indexOf("레일등 ㄷ자") === 0) return;   /* 조명 자리에 이미 표시 */
-        bits.push(o.label + " +" + Math.round(o.amount).toLocaleString("ko-KR") + "원");
+        /* 천장 프로젝트창은 '시스템에어컨 연동' 안내를 같은 줄 괄호로만 붙인다 — 별도 협의 줄을 따로 만들지 않는다 (#4079) */
+        var tail = o.label.indexOf("천장 프로젝트창") === 0 ? " (시스템에어컨 연동)" : "";
+        bits.push(o.label + " +" + Math.round(o.amount).toLocaleString("ko-KR") + "원" + tail);
       });
       if (!paidBits.length) {
         vals("win").forEach(function (w) { bits.push(WIN_SHORT[w] || w); });
@@ -4747,8 +4751,10 @@ html.is-quick .qmore-body .submit{margin-top:2px}
         if (vals("fire").length) bits.push("방염 아트보드");
         if (vals("vib").length) bits.push("바닥 방진·고출력");
       }
-      vals("opt").forEach(function (o) { if (o.indexOf("에어컨") >= 0) bits.push(o + " (별도 협의)"); });
-      var acv2 = val("ac"); if (acv2) bits.push("에어컨 상담 (별도 협의)");
+      /* 별도 협의 항목은 실제로 고른 것만 — '에어컨 상담'·'에어컨 라인 벽체 매설' 두 가지뿐 (#4079)
+         (천장 프로젝트창 라벨의 '시스템에어컨 연동' 문구를 '에어컨' 부분 일치로 잡지 않는다) */
+      if (val("ac")) bits.push("에어컨 상담 (별도 협의)");
+      if (vals("opt").indexOf("에어컨 라인 벽체 매설") >= 0) bits.push("에어컨 라인 벽체 매설 (별도 협의)");
       var reg = val("region");
       if (reg) {
         var shipAdd = 0;
