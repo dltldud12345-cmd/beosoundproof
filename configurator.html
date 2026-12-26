@@ -153,6 +153,44 @@
   <p class="cc-tx"><b>확정 사양 참고 보기 · 시공 완료 부스의 참고 시뮬레이션입니다</b> <span>옵션을 바꾸면 참고 금액으로 바뀌며, 확정 사양은 케어 페이지 기준입니다.</span></p>
   <a class="cc-back" id="careCtxBack" href="care-beta.html">← 확정 사양 페이지로 돌아가기</a>
 </div>
+<script>
+/* 확정 사양 참고 보기(from=care) 돌아가기 링크 — 케어 페이지 토큰 유지 (2026-12-27)
+   케어 페이지(care-beta.html?token=…)의 3D 링크로 넘어오면 3D URL 에는 토큰이 없다(link_3d + from=care).
+   돌아가기 링크가 care-beta.html 로 고정이면 토큰을 잃어 예시 화면으로 돌아가므로,
+   같은 출처 referrer(care-beta.html?token=…)에서 token 을 읽어(같은 탭 재방문은 sessionStorage) href 에 붙인다.
+   from=care 가 아니면 아무것도 바꾸지 않는다. */
+(function(){
+  try {
+    var q = new URLSearchParams(location.search);
+    if (String(q.get('from') || '').toLowerCase() !== 'care') return;
+    var back = document.getElementById('careCtxBack');
+    if (!back) return;
+    var KEY = 'beo-care-token';
+    var token = String(q.get('token') || '').trim();
+    var fromCarePage = false;
+    if (!token && document.referrer) {
+      try {
+        var r = new URL(document.referrer);
+        if (r.origin === location.origin && /\/care(-beta)?\.html$/i.test(r.pathname)) {
+          fromCarePage = true;
+          token = String(r.searchParams.get('token') || '').trim();
+        }
+      } catch (e) {}
+    }
+    /* 토큰 없는 케어 미리보기에서 온 경우는 저장해 둔 토큰을 쓰지 않는다 */
+    if (!token && !fromCarePage) { try { token = sessionStorage.getItem(KEY) || ''; } catch (e) {} }
+    if (!token) return;
+    try { sessionStorage.setItem(KEY, token); } catch (e) {}
+    var href = 'care-beta.html?token=' + encodeURIComponent(token);
+    /* 같은 탭에 남은 전화번호 뒤 4자리가 있으면 함께 넘겨 재입력 게이트를 건너뛴다 */
+    try {
+      var p4 = sessionStorage.getItem('beo-care-p4:' + token.slice(0, 10)) || '';
+      if (p4) href += '&p4=' + encodeURIComponent(p4);
+    } catch (e) {}
+    back.href = href;
+  } catch (e) {}
+})();
+</script>
 
 <main class="app">
   <section class="stage theme-gallery" id="stage" aria-label="방음부스 3D 미리보기">
