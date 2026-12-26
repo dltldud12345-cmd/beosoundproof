@@ -1436,7 +1436,7 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
         </div>
         <p class="cp-note" id="cp-note" hidden></p>
       </div>
-      <p class="hint">등급과 상관없이 어떤 규격이든 고르실 수 있습니다. 제작 가능한 최소 규격은 <b>가로 1,500 × 세로 1,800</b>입니다. <b>가로가 1,500mm보다 짧거나 세로가 1,800mm보다 짧으면</b> 그 축만 최소 규격에 맞춰 조정합니다 — 예: 1,800 × 1,500을 넣으면 세로가 짧아 <b>1,800 × 1,800</b>이 됩니다. 등급을 고르면 그 등급의 가로·세로 최소 규격이 각각 적용되고, 방이 이보다 좁으면 부스를 세우기 어렵습니다. 높이는 바닥·천장 마감을 포함해 현장에 맞춰 정합니다.</p>
+      <p class="hint" id="size-min-hint">등급을 고르면 그 등급의 가로·세로 최소 규격이 각각 적용됩니다. 등급을 고르기 전에는 가장 작은 규격인 <b>가로 1,500 × 세로 1,800</b>이 기준입니다. 이보다 짧은 축은 직접 입력할 때 최소 규격에 맞춰 조정합니다 — 예: 1,800 × 1,500을 넣으면 세로가 짧아 <b>1,800 × 1,800</b>이 됩니다. 방이 이보다 좁으면 부스를 세우기 어렵습니다. 높이는 바닥·천장 마감을 포함해 현장에 맞춰 정합니다.</p>
       <div class="subopt">
         <span class="lb">문 경첩 방향 <em>선택</em></span>
         <div class="chips" id="hinge-chips">
@@ -2917,6 +2917,9 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
 
     var lines = [];
     lines.push("[등급] " + grade.type);
+    /* 간편 접수에서 고른 부스 용도(#4228) — 등급을 바꿔도 고른 용도 그대로 접수에 남긴다 */
+    var useNow = document.querySelector(".qk-use[aria-pressed='true'] b");
+    if (useNow) lines.push("[용도] " + String(useNow.textContent || "").trim());
     lines.push("[규격] " + sizeLabel);
     lines.push("[문] " + hinge);
     lines.push("[아트보드 3면] " + board);
@@ -3362,6 +3365,7 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
   }
   /* 금액 내역·요약·익스프레스 상단 카드가 모두 이 목록 하나를 쓴다 — 금액에 포함된 유료 옵션이 요약에서 빠지지 않게 (#4063-2) */
   window.BEOQ_PAID_OPTS = function(){ var dm = dims(); return options(dm.w, dm.d); };
+  window.BEOQ_PAINT_SUMMARY = paintSummary;   /* #4228: 간편 접수 용도 선택 뒤 '지금 고른 사양' 다시 그리기 */
 
   /* 에어컨 상담·라인 벽체 매설 — 기본 정가에 더하지 않고 '현장 조건별 별도 협의' 행으로 따로 표시 */
   function consultOpts() {
@@ -3498,8 +3502,32 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
     paintQbarCta();
   }
 
+  /* #4228: 규격 안내는 지금 고른 등급의 실제 최소 규격(MIN) 기준으로 바꿔 보여 준다.
+     등급을 고르기 전에만 가장 작은 규격(1,500 × 1,800)이 기준이라는 문구로 둔다. */
+  var SIZE_MIN_EXAMPLE = {
+    ss: { inp: [1800, 1500], out: [1800, 1800] },
+    ssp: { inp: [2200, 1800], out: [2200, 2000] },
+    double: { inp: [2400, 2200], out: [2400, 2400] }
+  };
+  function paintSizeMinHint() {
+    var el = document.getElementById("size-min-hint");
+    if (!el) return;
+    var num = function (v) { return Number(v).toLocaleString("ko-KR"); };
+    var g = gradeKey();
+    if (!g || !MIN[g]) {
+      el.innerHTML = "등급을 고르면 그 등급의 가로·세로 최소 규격이 각각 적용됩니다. 등급을 고르기 전에는 가장 작은 규격인 <b>가로 1,500 × 세로 1,800</b>이 기준입니다. 이보다 짧은 축은 직접 입력할 때 최소 규격에 맞춰 조정합니다 — 예: 1,800 × 1,500을 넣으면 세로가 짧아 <b>1,800 × 1,800</b>이 됩니다. 방이 이보다 좁으면 부스를 세우기 어렵습니다. 높이는 바닥·천장 마감을 포함해 현장에 맞춰 정합니다.";
+      return;
+    }
+    var m = MIN[g], ex = SIZE_MIN_EXAMPLE[g];
+    el.innerHTML = "지금 고른 등급(<b>" + PS.GRADES[GRADE_KEY[g]].name + "</b>)의 최소 규격은 <b>가로 " +
+      num(m.w) + " × 세로 " + num(m.d) + "</b>입니다. 이보다 작은 규격은 고르실 수 없습니다. 직접 입력하면 짧은 축만 최소 규격에 맞춰 조정합니다 — 예: " +
+      num(ex.inp[0]) + " × " + num(ex.inp[1]) + "을 넣으면 세로가 짧아 <b>" + num(ex.out[0]) + " × " + num(ex.out[1]) +
+      "</b>이 됩니다. 등급을 바꾸면 그 등급의 최소 규격이 각각 적용되고, 방이 이보다 좁으면 부스를 세우기 어렵습니다. 높이는 바닥·천장 마감을 포함해 현장에 맞춰 정합니다.";
+  }
+
   /* --- 등급을 바꾸면 그 트림의 최소 규격으로 잠근다 --- */
   function lockSizes() {
+    paintSizeMinHint();
     var g = gradeKey();
     var m = g ? MIN[g] : { w: 1500, d: 1800 };
     var sizeInputs = document.querySelectorAll('input[name="size"]');
@@ -3629,6 +3657,11 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
       b.setAttribute("aria-pressed", on ? "true" : "false");
     }
   }
+  /* #4228: 실속 추천·용도 선택으로 붙었던 '…으로 맞췄습니다' 안내는 등급·규격을 직접 바꾸면 내린다 */
+  function hideCostNote(){
+    var note = document.getElementById("cp-note");
+    if (note) { note.hidden = true; note.textContent = ""; }
+  }
   function applyCostPick(pick){
     if (!pick) return;
     var grade = document.querySelector('input[name="grade"][value="' + pick.id + '"]');
@@ -3688,7 +3721,11 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
   var form = document.getElementById("q-form");
   if (form) {
     form.addEventListener("change", function (e) {
-      if (e.target && e.target.name === "grade") { lockSizes(); return; }
+      if (e.target && e.target.name === "grade") {
+        if (e.isTrusted) hideCostNote();   /* #4228: 등급을 직접 바꾸면 옛 추천 배너는 내린다 */
+        lockSizes(); return;
+      }
+      if (e.isTrusted && e.target && e.target.name === "size") hideCostNote();   /* #4228: 규격을 직접 바꿔도 */
       /* 천장 프로젝트창은 규격(1,200×600 · 600×600) 중 하나만 — 다른 쪽은 자동 해제 */
       if (e.target && e.target.name === "opt" && e.target.checked && e.target.value.indexOf("프로젝트창") >= 0) {
         Array.prototype.forEach.call(document.querySelectorAll('input[name="opt"]'), function (el) {
@@ -3705,6 +3742,7 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
     });
     form.addEventListener("input", function (e) {
       if (e.target === cw || e.target === cd) {
+        if (e.isTrusted) hideCostNote();   /* #4228: 직접 입력으로 규격을 바꿔도 */
         hideCustomNote();
         clearTimeout(liveNoteTimer);
         liveNoteTimer = setTimeout(paintLiveMinNote, 350);
@@ -3790,6 +3828,9 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
     var g = gradeKey();
     var sizeKey = checked("size");
     var rows = [];
+    /* 0) 용도 — 간편 접수의 부스 용도(#4228). 등급을 바꿔도 고객이 고른 용도를 그대로 보여 준다 */
+    var useBtn = document.querySelector(".qk-use[aria-pressed='true']");
+    if (useBtn) rows.push(bsumRow("용도", String((useBtn.querySelector("b") || {}).textContent || "").trim(), "#qk-uses", false));
     /* 1) 등급·규격 */
     var gs = "", gsMiss = true, gsGo = "#grade-chips";
     if (g) {
@@ -5379,8 +5420,11 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
   moreSubmit.id = "submit-more";
   mbody.appendChild(moreSubmit);
 
-  /* ---------- 4) 부스 용도 → 등급·실속 규격 (실속 추천 버튼과 같은 로직) ---------- */
+  /* ---------- 4) 부스 용도 → 등급·실속 규격 (실속 추천 버튼과 같은 로직) ----------
+     #4228: 용도는 고객이 고른 그대로 유지한다. 등급·규격을 따로 바꿔도 용도 선택을
+     등급에 맞춰 옮기지 않고, 추천과 달라지면 아래 한 줄 안내만 바꿔 준다. */
   var AUTO = { grade: false, size: false };
+  var usePick = "";   /* 고객이 고른 용도(data-use) — 등급 변경과 무관하게 유지 */
   var useRow = document.querySelector(".qk-use-row");
   var useMsg = $("qk-msg");
   var USE_TXT = {
@@ -5388,17 +5432,51 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
     ssp: "슈퍼싱글 플러스 · 2,000 × 2,400",
     double: "더블 · 2,400 × 3,000"
   };
+  var USE_NAME = { ss: "보컬·방송", ssp: "피아노·현악", double: "관악·심야" };
+  var USE_SPEC = { ss: { w: 2000, d: 2000 }, ssp: { w: 2000, d: 2400 }, double: { w: 2400, d: 3000 } };
   var USE_BASE = useMsg ? useMsg.textContent : "";
   function gradeNow() {
     var hit = document.querySelector('#q-form input[name="grade"]:checked');
     return hit ? hit.value : "";
   }
+  function gradeLabel(g) {
+    var hit = document.querySelector('#q-form input[name="grade"][value="' + g + '"]');
+    var b = hit && hit.closest("label") ? hit.closest("label").querySelector("b") : null;
+    return b ? String(b.textContent || "").trim() : g;
+  }
+  function sizeNow() {
+    var hit = document.querySelector('#q-form input[name="size"]:checked');
+    if (!hit) return null;
+    if (hit.value === "custom") {
+      var cwEl = $("cw"), cdEl = $("cd");
+      var w = Number(String(cwEl && cwEl.value || "").replace(/[^0-9]/g, ""));
+      var d = Number(String(cdEl && cdEl.value || "").replace(/[^0-9]/g, ""));
+      if (!w || !d) return null;
+      /* 입력값이 등급 최소보다 짧으면 화면 금액과 같은 기준(렌더된 규격)으로 보여 준다 */
+      var sub = String((document.getElementById("bp2-sub") || {}).textContent || "");
+      var fm = /규격\s*([\d,]+)\s*×\s*([\d,]+)\s*\(최소/.exec(sub);
+      if (fm) return { w: Number(fm[1].replace(/,/g, "")), d: Number(fm[2].replace(/,/g, "")) };
+      return { w: w, d: d };
+    }
+    var mm = /^(\d+)x(\d+)$/.exec(hit.value);
+    return mm ? { w: Number(mm[1]), d: Number(mm[2]) } : null;
+  }
+  function numTx(n) { return Number(n).toLocaleString("ko-KR"); }
+  /* 지금 용도·등급·규격이 맞는지 한 줄로 — 용도는 바꾸지 않고 안내만 한다 */
+  function useLine() {
+    if (!usePick) return USE_BASE;
+    var g = gradeNow(), dim = sizeNow(), spec = USE_SPEC[usePick];
+    if (g === usePick && dim && dim.w === spec.w && dim.d === spec.d) return USE_TXT[usePick] + "으로 잡았습니다 · 상담에서 확정";
+    if (!g) return "용도 " + USE_NAME[usePick] + " 선택 · " + USE_TXT[usePick] + " 추천 · 상담에서 확정";
+    var cur = gradeLabel(g) + (dim ? " " + numTx(dim.w) + " × " + numTx(dim.d) : "");
+    return "용도는 " + USE_NAME[usePick] + " 그대로 유지됩니다 · 지금 사양 " + cur + " (용도 추천: " + USE_TXT[usePick] + ") · 상담에서 확정";
+  }
   function paintUse() {
     if (!useRow) return;
-    var g = gradeNow();
     Array.prototype.forEach.call(useRow.querySelectorAll("[data-use]"), function (b) {
-      b.setAttribute("aria-pressed", b.getAttribute("data-use") === g ? "true" : "false");
+      b.setAttribute("aria-pressed", b.getAttribute("data-use") === usePick ? "true" : "false");
     });
+    if (typeof window.BEOQ_PAINT_SUMMARY === "function") window.BEOQ_PAINT_SUMMARY();   /* '지금 고른 사양' 용도 줄 */
   }
   function sayUse(text) {
     if (!useMsg) return;
@@ -5412,24 +5490,38 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
       var id = b.getAttribute("data-use");
       var pick = document.querySelector('.cp-b[data-cost-pick="' + id + '"]');
       if (pick) { pick.click(); AUTO.grade = true; AUTO.size = true; }
+      usePick = id;
       paintUse();
       var uk = $("qk-uses");
       if (uk) { uk.classList.remove("is-invalid"); uk.removeAttribute("aria-invalid"); }
-      if (USE_TXT[id]) sayUse(USE_TXT[id] + "으로 잡았습니다 · 상담에서 확정");
+      sayUse(useLine());
     });
   }
   form.addEventListener("change", function (e) {
     if (!e.isTrusted) return;
     var n = e.target && e.target.name;
     if (n === "grade") {
-      AUTO.grade = false; AUTO.size = false; paintUse(); sayUse(USE_BASE);
+      AUTO.grade = false; AUTO.size = false; paintUse(); sayUse(useLine());
       var uk2 = $("qk-uses");
       if (uk2) { uk2.classList.remove("is-invalid"); uk2.removeAttribute("aria-invalid"); }
-    } else if (n === "size") { AUTO.size = false; sayUse(USE_BASE); }
+    } else if (n === "size") { AUTO.size = false; sayUse(useLine()); }
+  });
+  form.addEventListener("input", function (e) {
+    if (!e.isTrusted) return;
+    var id = e.target && e.target.id;
+    if (id === "cw" || id === "cd") { AUTO.size = false; sayUse(useLine()); }
+  });
+  /* 실속 추천 버튼을 직접 눌러 등급·규격이 바뀔 때도 안내를 지금 사양으로 맞춘다 (용도는 그대로) */
+  form.addEventListener("click", function (e) {
+    if (!e.isTrusted) return;
+    var cp = e.target && e.target.closest ? e.target.closest("[data-cost-pick]") : null;
+    if (!cp) return;
+    setTimeout(function () { paintUse(); sayUse(useLine()); }, 0);
   });
   var again = $("again");
   if (again) again.addEventListener("click", function () {
     AUTO.grade = AUTO.size = false;
+    usePick = "";
     setTimeout(function () { paintUse(); sayUse(USE_BASE); }, 60);
   });
 
