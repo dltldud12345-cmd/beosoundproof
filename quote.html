@@ -1585,7 +1585,7 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
       <div class="subopt">
         <span class="lb">중앙 LED 등 색온도</span>
         <div class="chips" id="cen-chips">
-          <label class="chip"><input type="radio" name="cen" value="주백색 (4000K)"><span>주백색 (4000K)</span></label>
+          <label class="chip"><input type="radio" name="cen" value="주백색 (4000K)" checked><span>주백색 (4000K)</span></label>
           <label class="chip"><input type="radio" name="cen" value="주광색 (6500K)"><span>주광색 (6500K)</span></label>
           <label class="chip"><input type="radio" name="cen" value="상담 후 결정"><span>상담 후 결정</span></label>
         </div>
@@ -3908,7 +3908,8 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
     var stBits = [];
     if (st) stBits.push(st);
     if (light) stBits.push(shortLight(light) + (lightAdd ? " +" + won(lightAdd) : ""));
-    if (cen) stBits.push("중앙등 " + String(cen).replace(/\s*\(.*?\)\s*$/, "").replace("상담 후 결정", "상담 후 결정"));
+    /* #4239: 색온도 값을 그대로 표시 — '주백색 (4000K)' → '주백색 4000K', '상담 후 결정'은 그대로 */
+    if (cen) stBits.push("중앙등 " + String(cen).replace(/\s*\(([^)]*)\)\s*$/, " $1").trim());
     var stTxt = stBits.join(" · ");
     rows.push(bsumRow("스타일·조명", stTxt || "선택 전", "#combo-chips", !stTxt));
 
@@ -4530,7 +4531,7 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
     grid += kv("규격", sizeTx);
     grid += kv("아트보드 3면", board);
     grid += kv("라인타공 1면", slat);
-    grid += kv("조명", light + (cen ? " · " + cen : ""));
+    grid += kv("조명", light + (cen ? " · 중앙등 " + String(cen).replace(/\s*\(([^)]*)\)\s*$/, " $1").trim() : ""));
     grid += kv("문 경첩", hinge);
     grid += kv("인테리어 스타일", combo);
     grid += kv("설치 지역", region ? region + (area ? " · " + area : "") : (area || ""));
@@ -5161,6 +5162,9 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
       var slat = val("slat"); if (slat) bits.push("라인타공 " + String(slat).replace(/^\d{3}\s*/, ""));
       var light = val("light");
       if (light && light !== "상담 후 결정") bits.push(String(light).replace(/\s*\(주백색 4000K\)\s*$/, "").replace(/\s*\(문 쪽 제외 3면\)\s*$/, " ㄷ자"));
+      /* #4239: 중앙 LED등 색온도 — 기본 주백색 4000K, 고른 값 그대로 */
+      var cenNow = val("cen");
+      if (cenNow) bits.push("중앙등 " + String(cenNow).replace(/\s*\(([^)]*)\)\s*$/, " $1").trim());
       /* 금액에 포함된 유료 옵션 — 하단 요약과 같이 options() 목록을 그대로 쓰고 금액도 함께 (#4063-2) */
       var paidBits = (typeof window.BEOQ_PAID_OPTS === "function") ? window.BEOQ_PAID_OPTS() : [];
       paidBits.forEach(function (o) {
@@ -5729,7 +5733,7 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
       if (slat) bits.push("라인타공 " + String(slat).replace(/^\d{3}\s*/, ""));
     }
     var light = val("light"); if (light) bits.push("조명 " + light);
-    var cen = val("cen"); if (cen) bits.push("중앙등 " + cen);
+    var cen = val("cen"); if (cen) bits.push("중앙등 " + String(cen).replace(/\s*\(([^)]*)\)\s*$/, " $1").trim());
     return bits.join(" · ");
   }
   function shipLine() {
