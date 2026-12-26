@@ -3230,7 +3230,7 @@ function acNoteText(){
   const L = acLayout();
   const msg = [];
   if (L.cloudSkip === 'room') msg.push('천장 여백이 좁아 클라우드를 비웠습니다. 상담 시 위치를 조정합니다.');
-  if (L.diffSkip === 'window') msg.push('뒷壁에 시창이 있어 원목 디퓨저 자리를 비웠습니다. 상담 시 위치를 조정합니다.');
+  if (L.diffSkip === 'window') msg.push('뒷벽에 시창이 있어 원목 디퓨저 자리를 비웠습니다. 상담 시 위치를 조정합니다.');
   else if (L.diffSkip === 'slat') msg.push('뒷벽이 라인타공 면이라 원목 디퓨저 자리를 비웠습니다. 상담 시 위치를 조정합니다.');
   else if (L.diffSkip === 'narrow') msg.push('뒷벽 여유 폭이 좁아 디퓨저를 비웠습니다. 상담 시 위치를 조정합니다.');
   if (L.skipped.length) msg.push(`${L.skipped.map(k => k.label).join('·')} 코너는 문·시창과 겹쳐 베이스트랩을 비웠습니다.`);

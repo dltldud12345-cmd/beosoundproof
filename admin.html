@@ -1035,6 +1035,12 @@
   .ps-kpi.money .v{color:var(--ink2)}
   .ps-kpi.mine .v{color:var(--accent-d)}
   .ps-kpi.mine.bad .v{color:var(--warn)}
+  /* 매입가·마진 카드 — 모바일 360·390px에서 금액이 두 줄로 깨지지 않게 한 줄 고정(12-27 대표님 캡처) */
+  .ps-cost-kpis .ps-kpi .v{white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+  @media (max-width:720px){
+    .ps-cost-kpis .ps-kpi{min-width:0;padding-left:12px;padding-right:12px}
+    .ps-cost-kpis .ps-kpi:not(:first-child) .v{font-size:clamp(15px,5vw,var(--fs-5))}
+  }
   .ps-badge{display:inline-flex;align-items:center;gap:var(--sp-0);font-size:var(--fs-1);font-weight:800;border-radius:var(--r-pill);padding:3px var(--sp-1);justify-self:start;margin-top:3px}
   .ps-badge.ok{background:#E7F3E9;color:#1F6B36}
   .ps-badge.no{background:#FDECE7;color:#A33A1F}
