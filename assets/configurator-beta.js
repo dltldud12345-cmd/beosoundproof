@@ -1644,7 +1644,7 @@ function buildPanel(){
           <span class="vl"><input type="number" class="vl-in" id="inD" inputmode="numeric" min="1000" max="${MAX_DIM}" step="${DIM_FINE}" value="${state.d}" aria-label="외경 세로 직접 입력(mm)"><span>mm</span></span>
         </div>
       </div>
-      <p class="sl-hint">슬라이더와 오른쪽 숫자 입력 모두 <b>5cm(50mm)</b> 단위로 움직입니다. <b>−/+</b> 버튼은 10cm씩 — 최대 <b>4,000 × 4,000mm</b>.</p>
+      <p class="sl-hint">입력·슬라이더 <b>5cm(50mm)</b> 단위 · <b>−/+</b> 10cm씩 · 최대 <b>4,000 × 4,000mm</b></p>
       <p class="split-alert" id="splitAlert" hidden></p>
       <p class="note lab-inner-note" id="innerNote"></p>
       <div class="inner-fit-bar" id="innerFitBar" hidden></div>
@@ -1660,7 +1660,7 @@ function buildPanel(){
       <div class="style-trims" role="group" aria-label="스타일 트림 4장 — 누르면 바로 적용">
         ${STYLE_TRIMS.map(t => `<button type="button" class="strim" data-strim="${t.id}" aria-pressed="false">
           <span class="strim-prev" aria-hidden="true" data-kind="${t.kind}" style="--c-top:${t.top};--c-low:${t.low};--c-floor:${t.floor}"><i></i></span>
-          <span class="strim-tx"><b>${t.name}</b><small>${t.sub}<br>${t.note}</small></span>
+          <span class="strim-tx"><span class="strim-hd"><b>${t.name}</b><em class="strim-cost" data-strim-cost="${t.id}"></em></span><small>${t.sub}<br>${t.note}</small></span>
           ${t.badge ? `<em class="strim-badge">${t.badge}</em>` : ''}
           <span class="strim-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
         </button>`).join('')}
@@ -1870,6 +1870,9 @@ function buildPanel(){
       <dl class="sum" id="sumList"></dl>
     </section>
 
+    <!-- 2026-12-27 A안 미니멀 — 하단 바에서 걷어낸 보조 액션·요약·사업자 고지가 여기로 들어갑니다 (buildPanel 끝에서 이동) -->
+    <div class="quote-extras" id="quoteExtrasHost"></div>
+
       <details class="sub-custom" id="quoteMore">
         <summary>
           <span class="sc-tx"><b>조합 저장 더 보기</b><em>(선택)</em><small>1안 · 2안 · 3안을 저장해 나란히 비교</small></span>
@@ -1907,6 +1910,10 @@ function buildPanel(){
   });
   panel.addEventListener('click', onPanelClick);
   panel.addEventListener('keydown', onPillarKeys);
+  /* 2026-12-27 A안 미니멀 — 하단 바는 총액 + 견적 상담 한 줄만. 나머지 액션·요약·사업자 고지는
+     04 견적 탭 안(#quoteExtrasHost)으로 같은 노드를 그대로 옮깁니다 (ID·핸들러·동작 무손실). */
+  const xHost = $('#quoteExtrasHost'), xBox = $('#quoteExtras');
+  if (xHost && xBox){ xHost.appendChild(xBox); xBox.hidden = false; xBox.classList.add('moved'); }
   /* 운송 지역 — 지역명 검색. 입력하면 해당 구간을 골라 3D 견적·요약까지 한 번에 바뀐다. */
   const shipQ = $('#shipQ'), shipList = $('#shipList');
   if (shipList) shipList.innerHTML = BEO_REGIONS.datalist().map(x => `<option value="${x.n}"></option>`).join('');
@@ -1979,10 +1986,39 @@ function applyStyleTrim(id){
 function currentStyleTrim(){
   return STYLE_TRIMS.find(t => Object.keys(t.set).every(k => k === 'floor' || state[k] === t.set[k])) || null;
 }
+/* 스타일 트림 4장의 실계산 추가금 — estimate() 와 같은 공식(기본가 + 옵션 + 운송)으로 잽니다.
+   스타일 키(tone·artboard·toneLow·slat·floor)만 기본값 ↔ 트림 값으로 갈아 끼워 비교하고,
+   라인타공 추가 면(slat2)은 별도 옵션이므로 빼고 잽니다. 0원이면 카드에 '기본 포함'.
+   (뮤즈 #4219 — 트림 카드에 추가금/포함 여부 표기. 실제 계산과 다르면 '기본 포함'이 나오지 않습니다.) */
+function styleTrimPriceDelta(t){
+  const DEF = { tone:'off', artboard:'beige', toneLow:'charcoal', slat:'maple', floor:'oak' };
+  const keys = ['tone','artboard','toneLow','slat','floor'];
+  const keep = {}; keys.forEach(k => { keep[k] = state[k]; });
+  const keepSlat2 = state.slat2;
+  let base = 0, mid = 0;
+  try {
+    state.slat2 = '';
+    keys.forEach(k => { state[k] = DEF[k]; });
+    base = estimate().total;
+    keys.forEach(k => { if (t.set[k] !== undefined) state[k] = t.set[k]; });
+    mid = estimate().total;
+  } catch (e){ mid = base; }
+  keys.forEach(k => { state[k] = keep[k]; });
+  state.slat2 = keepSlat2;
+  const d = mid - base;
+  return isFinite(d) ? d : 0;
+}
 function syncStyleTrims(){
   const cur = currentStyleTrim();
   panel.querySelectorAll('[data-strim]').forEach(b => {
     b.setAttribute('aria-pressed', cur && b.dataset.strim === cur.id ? 'true' : 'false');
+  });
+  panel.querySelectorAll('[data-strim-cost]').forEach(el => {
+    const t = STYLE_TRIMS.find(x => x.id === el.dataset.strimCost);
+    if (!t) return;
+    const d = styleTrimPriceDelta(t);
+    el.textContent = d > 0 ? `+${fmt(d)}원` : '기본 포함';
+    el.classList.toggle('plus', d > 0);
   });
 }
 
@@ -2263,14 +2299,16 @@ function onPanelClick(e){
     flashOption('artboard');
     return;
   }
-  /* ---- 조명 2구 스위치 연출 — 구조 재조명 없이 발광·스포트·광량만 바뀝니다 ---- */
+  /* ---- 조명 2구 스위치 연출 — 구조 재조명 없이 발광·스포트·광량만 바뀝니다 ----
+     2026-12-27 대표 지시 — "3D에서 조명만 켜지면 되는데 … 조명만 슬쩍 자연스럽게 fade in/out".
+     · 시점을 강제로 안쪽으로 돌리지 않습니다 — 지금 보는 화면 그대로 조명만 0.32s ease-in-out 으로 켜지고 꺼집니다.
+     · 전환 중 다시 누르면 지금까지 올라가던/내려가던 값에서 이어서 새 목표로 보간합니다. */
   if (group === 'lampMode'){
     state.lampMode = value;
     gaOption('lampMode', value, value !== 'all');
+    syncToneUI();
+    applyLampMode({ animate: true });
     syncUI();
-    const inside = state.view === 'interior' || state.view === 'cut';
-    if (!inside) setView('interior');       // 2구 스위치 체감은 부스 안에서 — 안으로 바로 전환
-    applyLampMode();
     flashOption('light');
     showToast(value === 'all' ? '조명 2구 모두 켬 — 중앙등 + COB 2구'
       : (value === 'center' ? '중앙등 스위치만 켬 — COB 2구는 꺼짐'
@@ -2810,8 +2848,7 @@ function syncUI(light){
     b.disabled = dir < 0 ? cur <= lo : cur >= MAX_DIM;
   });
   if ($('#sizeNote')){
-    $('#sizeNote').innerHTML = `<b>${modelName()}</b> 최소 제작 규격은 외경 <b>${fmt(mn.w)} × ${fmt(mn.d)}</b>입니다. `
-      + `가로·세로 <b>10cm</b>마다 금액이 달라지고, 면적·벽체가 늘어난 만큼 비례해서 오릅니다. 드럼은 별도 상담으로 안내드립니다.`;
+    $('#sizeNote').innerHTML = `<b>${modelName()}</b> 최소 규격 외경 <b>${fmt(mn.w)} × ${fmt(mn.d)}</b> · 가로·세로 <b>10cm</b>마다 금액이 달라집니다 · 드럼은 별도 상담`;
   }
   if ($('#splitNote')){
     $('#splitNote').textContent = `지금 규격에서 10cm 키울 때 — ${PSP.splitText(GRADE_KEY[state.model] || 'value', state.w, state.d)}`;
@@ -2955,12 +2992,12 @@ function syncToneUI(){
   const ln = $('#lampNote');
   if (ln){
     const lm = lampModeNow();
-    const sec2 = state.light === 'cob4000' ? 'COB 매립등 2구(벽면 20cm 이격)' : (state.light === 'rail_u' ? '레일등 ㄷ자' : '레일등');
+    const sec2 = state.light === 'cob4000' ? 'COB 2구' : (state.light === 'rail_u' ? '레일등 ㄷ자' : '레일등');
     ln.textContent = lm === 'all'
-      ? `두 스위치 모두 켠 기본 상태입니다. 슬림 원형 중앙등 1구와 ${sec2}가 함께 켜집니다.`
+      ? `두 스위치 모두 켜짐 — 중앙등 1구 + ${sec2}`
       : (lm === 'center'
-          ? `중앙등 스위치만 켰습니다. 중앙등 1구만 켜지고 ${sec2}는 꺼진 상태입니다.`
-          : `${sec2} 스위치만 켰습니다. 중앙등은 꺼지고 ${sec2}가 3000K 무드로 켜집니다.`);
+          ? `중앙등 1구만 켜짐 — ${sec2}는 꺼짐`
+          : `${sec2} 3000K 무드만 켜짐 — 중앙등은 꺼짐`);
   }
 }
 
@@ -3060,10 +3097,9 @@ function syncEstimate(){
            바로 위 줄이 그 등급의 규격을 이미 보여 주므로 숫자를 또 읽지 않게 짧게 안내합니다. */
         note.textContent = '이 규격부터 제작 · 선택하면 맞춰집니다';
         note.classList.add('is-min');
-      } else if (curW !== m.w || curD !== m.d){
-        note.textContent = `지금 ${curSize} 기준`;
-        note.classList.remove('is-min');
       } else {
+        /* 2026-12-27 A안 미니멀 — '지금 2,400×3,000 기준' 같은 반복 문구는 걷어냅니다.
+           바로 위 가격이 지금 규격으로 실시간 계산된 금액입니다. */
         note.textContent = '';
         note.classList.remove('is-min');
       }
@@ -3779,6 +3815,43 @@ function initActions(){
     // 브라우저 자체 ESC/전체화면 해제까지 CSS 전체화면 상태와 맞춥니다
     if (fsOn && !nativeFullscreenOn()){ fsOn = false; applyFsState(); nudgeStageResize(); }
   }));
+  initStageTools();
+}
+
+/* ============================ 3D 도구 팝오버 (2026-12-27 A안 미니멀) ============================
+   기본 노출은 시점 5개 한 줄 + [도구] 버튼 하나. 배경 전환 · 배치 · 문 열기 · 부위 안내 · 치수 ·
+   시점 초기화 · 3D 접기 · 마감 범례는 이 팝오버(#stageTools) 안에 접어 두었습니다.
+   버튼 ID·핸들러·동작은 그대로이고, 여기서는 열고 닫는 것만 맡습니다. */
+function initStageTools(){
+  const btn = $('#toolsToggle'), pop = $('#stageTools'), closeBtn = $('#toolsClose');
+  if (!btn || !pop) return;
+  const isOpen = () => !pop.hasAttribute('hidden');
+  const setOpen = (on) => {
+    if (on) pop.removeAttribute('hidden'); else pop.setAttribute('hidden', '');
+    btn.setAttribute('aria-expanded', on ? 'true' : 'false');
+    btn.classList.toggle('on', !!on);
+  };
+  btn.addEventListener('click', () => setOpen(!isOpen()));
+  if (closeBtn) closeBtn.addEventListener('click', () => { setOpen(false); btn.focus({ preventScroll: true }); });
+  /* 팝오버 안의 도구를 누르면 결과가 보이게 닫아 줍니다 */
+  pop.addEventListener('click', (e) => {
+    if (e.target.closest('.st-close')) return;
+    if (e.target.closest('.mini, .bg-switch button')) window.setTimeout(() => setOpen(false), 80);
+  });
+  /* 바깥을 누르면 닫기 — 캡처 단계에서 먼저 닫아 캔버스 드래그와 싸우지 않습니다 */
+  document.addEventListener('pointerdown', (e) => {
+    if (!isOpen()) return;
+    if (e.target.closest && e.target.closest('#stageTools, #toolsToggle')) return;
+    setOpen(false);
+  }, true);
+  addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && isOpen()){ setOpen(false); btn.focus({ preventScroll: true }); }
+  });
+  /* 전체화면·3D 접기·미니 바로 상태가 바뀌면 팝오버도 닫아 둡니다 */
+  document.addEventListener('click', (e) => {
+    const t = e.target && e.target.closest ? e.target.closest('#fsToggle, #stageCollapse, #stageMini') : null;
+    if (t) setOpen(false);
+  });
 }
 
 /* ============================ ⛶ 전체화면 (iOS 사파리 포함) ============================ */
@@ -6501,7 +6574,7 @@ function buildCobDownlight(colorTemp){
     new THREE.MeshStandardMaterial({
       color: 0x8A8378, metalness: 0.45, roughness: 0.38,
       side: THREE.DoubleSide, envMapIntensity: 0.9,
-      emissive: col, emissiveIntensity: 0.26
+      emissive: col, emissiveIntensity: 0.18
     })
   );
   refl.position.y = 0.028;
@@ -6511,7 +6584,7 @@ function buildCobDownlight(colorTemp){
   const throat = new THREE.Mesh(
     new THREE.CylinderGeometry(0.0295, 0.0479, 0.044, 36, 1, true),
     new THREE.MeshBasicMaterial({
-      color: lightGlowColor(), transparent: true, opacity: 0.11,
+      color: lightGlowColor(), transparent: true, opacity: 0.05,
       blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
     })
   );
@@ -6523,7 +6596,7 @@ function buildCobDownlight(colorTemp){
   const lens = new THREE.Mesh(
     new THREE.CircleGeometry(0.026, 36),
     new THREE.MeshStandardMaterial({
-      color: 0x14140F, emissive: col, emissiveIntensity: 3.6,
+      color: 0x14140F, emissive: col, emissiveIntensity: 2.4,
       roughness: 0.45, metalness: 0
     })
   );
@@ -6536,7 +6609,7 @@ function buildCobDownlight(colorTemp){
     new THREE.CircleGeometry(0.044, 40),
     new THREE.MeshBasicMaterial({
       map: glowTexture(), color: lightGlowColor(), transparent: true,
-      depthWrite: false, opacity: 0.14
+      depthWrite: false, opacity: 0.07
     })
   );
   aperture.rotation.x = Math.PI / 2;
@@ -6567,7 +6640,7 @@ function buildCobDownlight(colorTemp){
     new THREE.PlaneGeometry(0.56, 0.56),
     new THREE.MeshBasicMaterial({
       map: glowTexture(), color: lightGlowColor(), transparent: true,
-      blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.07
+      blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.022
     })
   );
   halo.rotation.x = Math.PI / 2;
@@ -6580,7 +6653,7 @@ function buildCobDownlight(colorTemp){
     new THREE.PlaneGeometry(0.095, 0.095),
     new THREE.MeshBasicMaterial({
       map: glowTexture(), color: lightGlowColor(), transparent: true,
-      blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.09
+      blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.03
     })
   );
   spark.rotation.x = Math.PI / 2;
@@ -6616,7 +6689,7 @@ function buildRoundLed(){
     new THREE.CircleGeometry(R - 0.026, 56),
     new THREE.MeshStandardMaterial({
       color: 0xFFFDF8, emissive: ledTempPick().hex,
-      emissiveIntensity: state.ledTemp === '6500' ? 2.05 : 1.75,
+      emissiveIntensity: state.ledTemp === '6500' ? 1.45 : 1.25,
       emissiveMap: diffuserTexture(), roughness: 0.62, metalness: 0
     })
   );
@@ -6629,7 +6702,7 @@ function buildRoundLed(){
     new THREE.MeshBasicMaterial({
       map: glowTexture(), color: ledTempPick().hex, transparent: true,
       blending: THREE.AdditiveBlending, depthWrite: false,
-      opacity: state.ledTemp === '6500' ? 0.16 : 0.14
+      opacity: state.ledTemp === '6500' ? 0.05 : 0.045
     })
   );
   halo.rotation.x = Math.PI / 2;
@@ -6669,7 +6742,7 @@ function buildPanelLed(plan){
     new THREE.PlaneGeometry(Math.max(0.05, sx - edge*2), Math.max(0.05, sz - edge*2)),
     new THREE.MeshStandardMaterial({
       color: 0xFFFDF8, emissive: ledTempPick().hex,
-      emissiveIntensity: state.ledTemp === '6500' ? 1.90 : 1.60,
+      emissiveIntensity: state.ledTemp === '6500' ? 1.35 : 1.15,
       emissiveMap: diffuserTexture(), roughness: 0.58, metalness: 0
     })
   );
@@ -6682,7 +6755,7 @@ function buildPanelLed(plan){
     new THREE.MeshBasicMaterial({
       map: glowTexture(), color: ledTempPick().hex, transparent: true,
       blending: THREE.AdditiveBlending, depthWrite: false,
-      opacity: state.ledTemp === '6500' ? 0.15 : 0.13
+      opacity: state.ledTemp === '6500' ? 0.045 : 0.04
     })
   );
   halo.rotation.x = Math.PI / 2;
@@ -6749,7 +6822,7 @@ function addBeamCone(parent, from, to, color){
   if (!(len > 0.05)) return null;
   const geo = new THREE.ConeGeometry(0.26, len, 22, 1, true);
   const mat = new THREE.MeshBasicMaterial({
-    color, transparent: true, opacity: 0.028,
+    color, transparent: true, opacity: 0.014,
     blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
   });
   const m = new THREE.Mesh(geo, mat);
@@ -6776,13 +6849,13 @@ function buildRailHead(warm, trackMat){
   cone.position.y = -0.024; head.add(cone);
   const lens = new THREE.Mesh(
     new THREE.CircleGeometry(0.019, 24),
-    new THREE.MeshStandardMaterial({ color: 0x0A0A0A, emissive: warm, emissiveIntensity: 4.4, roughness: 0.4 })
+    new THREE.MeshStandardMaterial({ color: 0x0A0A0A, emissive: warm, emissiveIntensity: 2.6, roughness: 0.4 })
   );
   lens.rotation.x = -Math.PI / 2; lens.position.y = -0.049; head.add(lens);
   const halo = new THREE.Mesh(
     new THREE.PlaneGeometry(0.3, 0.3),
     new THREE.MeshBasicMaterial({ map: glowTexture(), color: lightGlowColor(), transparent: true,
-                                  blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.42 })
+                                  blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.20 })
   );
   halo.rotation.x = -Math.PI / 2; halo.position.y = -0.052; halo.renderOrder = 3; head.add(halo);
   return head;
@@ -7206,14 +7279,14 @@ function buildLights(plan){
       // 렌즈
       const lens = new THREE.Mesh(
         new THREE.CircleGeometry(0.019, 24),
-        new THREE.MeshStandardMaterial({ color: 0x0A0A0A, emissive: warm, emissiveIntensity: 4.4, roughness: 0.4 })
+        new THREE.MeshStandardMaterial({ color: 0x0A0A0A, emissive: warm, emissiveIntensity: 2.6, roughness: 0.4 })
       );
       lens.rotation.x = -Math.PI / 2;
       lens.position.y = -0.049;
       head.add(lens);
       const halo = new THREE.Mesh(
         new THREE.PlaneGeometry(0.3, 0.3),
-        new THREE.MeshBasicMaterial({ map: glowTexture(), color: lightGlowColor(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.42 })
+        new THREE.MeshBasicMaterial({ map: glowTexture(), color: lightGlowColor(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.20 })
       );
       halo.rotation.x = -Math.PI / 2;
       halo.position.y = -0.052;
@@ -7230,7 +7303,7 @@ function buildLights(plan){
         new THREE.PlaneGeometry(0.8, 1.8),
         new THREE.MeshBasicMaterial({
           map: grazeTexture(), color: lightGlowColor(), transparent: true,
-          blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.06
+          blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.028
         })
       );
       graze.position.set(x, 1.22, 0.034);
@@ -7273,7 +7346,7 @@ function buildLights(plan){
       new THREE.PlaneGeometry(0.72, 1.30),
       new THREE.MeshBasicMaterial({
         map: grazeTexture(), color: lightGlowColor(), transparent: true,
-        blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.20
+        blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.07
       })
     );
     graze.position.set(t, 1.64, 0.040);
@@ -7285,7 +7358,7 @@ function buildLights(plan){
       new THREE.PlaneGeometry(0.85, 0.85),
       new THREE.MeshBasicMaterial({
         map: glowTexture(), color: lightGlowColor(), transparent: true,
-        blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.030
+        blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.018
       })
     );
     pool.rotation.x = -Math.PI / 2;
@@ -7747,7 +7820,7 @@ function rebuild(opts){
   if (parts.ceilWash){
     const wc = new THREE.Color(ledTempPick().wash || ledTempPick().light).lerp(new THREE.Color(0xFFFFFF), 0.90);
     parts.ceilWash.color.copy(wc);
-    parts.ceilWash.intensity = (state.ledTemp === '6500' ? 0.44 : 0.42) * centralLightPlan().gain;
+    parts.ceilWash.intensity = (state.ledTemp === '6500' ? 0.32 : 0.30) * centralLightPlan().gain;
   }
   const lv = registerLightVariant(lightModeKey(), buildLights(plan), parts.lightAnchor, plan.cobHoles);
   parts.lightSpots = (lv && lv.spots ? lv.spots.slice() : spotWanted.slice());
@@ -10393,6 +10466,8 @@ function updateCameraState(){
 }
 function applyViewState(){
   if (!parts.doorWall) return;
+  /* 조명 fade 전환 중에 시점이 바뀌면 중간값을 붙잡지 않고 목표값으로 마감합니다 */
+  if (lampFade){ applyLampSnap(lampFade.to); lampFade = null; }
   /* 시점이 바뀌면 벽 보이기를 여기서 다시 깔아 놓으므로 벽 판정 캐시를 무효화합니다 */
   _wallSig = '';
   const interior = state.view === 'interior';
@@ -10449,10 +10524,106 @@ function applyViewState(){
               두 구에서 떨어지는 시원·따뜻한 빛 웅덩이가 살아 있게)
    광원 개수는 그대로 두고(스포트 풀) 세기·색만 바꿔 셰이더 재링크가 없습니다. */
 const LAMP_MOOD_COLOR = 0xFFC98A;
-function applyLampMode(){
+/* ---- 조명 fade in/out (2026-12-27) ------------------------------------------
+   조명 2구 스위치를 누를 때 0↔1 점멸 대신 0.32초 ease-in-out 으로 값만 바꿉니다.
+   · 구조·재질 재생성 0 · 광원 개수 고정(스포트 풀) 그대로 → 셰이더 재링크 없음.
+   · 전환이 끝나면 lampFade = null 로 rAF 체인이 스스로 멈춥니다(유휴 GPU 부하 0).
+   · 전환 중 재클릭 시 지금 보이는 중간값을 그대로 from 으로 잡고 새 목표로 이어서 보간합니다. */
+const LAMP_FADE_MS = 320;
+let lampFade = null;
+
+/* 지금 화면에 보이는 조명 관련 수치를 모두 읽어 스냅샷으로 */
+function captureLampVisual(){
+  const snap = { mats: [], glows: [], glMat: [], spots: [], lights: [] };
+  const fx = parts.lampFx;
+  const seenM = new Set(), seenG = new Set();
+  [fx && fx.group, fx && fx.led].forEach(side => {
+    if (!side) return;
+    side.mats.forEach(m => {
+      if (seenM.has(m)) return;
+      seenM.add(m);
+      snap.mats.push({ m, i: m.emissiveIntensity, c: m.emissive.getHex() });
+    });
+    side.glows.forEach(o => {
+      snap.glows.push({ o, on: !!o.visible });
+      const mm = o.material;
+      if (mm && mm.color && !seenG.has(mm)){
+        seenG.add(mm);
+        snap.glMat.push({ m: mm, o: mm.opacity, c: mm.color.getHex() });
+      }
+    });
+  });
+  (spotPool || []).forEach(sp => snap.spots.push({ sp, i: sp.intensity, c: sp.color.getHex() }));
+  [parts.fillLight, parts.keyLight, parts.softLight, parts.hemi, parts.ceilWash].forEach(l => {
+    if (l) snap.lights.push({ l, i: l.intensity, c: l.color.getHex() });
+  });
+  return snap;
+}
+const _lampCA = new THREE.Color(), _lampCB = new THREE.Color();
+function _lampLerpHex(obj, a, b, e){
+  _lampCA.setHex(a); _lampCB.setHex(b);
+  obj.copy(_lampCA.lerp(_lampCB, e));
+}
+function applyLampSnap(snap){
+  if (!snap) return;
+  snap.mats.forEach(x => { x.m.emissiveIntensity = x.i; x.m.emissive.setHex(x.c); });
+  snap.glows.forEach(x => { x.o.visible = x.on; });
+  snap.glMat.forEach(x => { x.m.opacity = x.o; x.m.color.setHex(x.c); });
+  snap.spots.forEach(x => { x.sp.intensity = x.i; x.sp.color.setHex(x.c); });
+  snap.lights.forEach(x => { x.l.intensity = x.i; x.l.color.setHex(x.c); });
+}
+function applyLampBlend(from, to, e){
+  if (!from || !to) return;
+  for (let i = 0; i < to.mats.length; i++){
+    const a = from.mats[i], b = to.mats[i];
+    if (!a || a.m !== b.m) continue;
+    b.m.emissiveIntensity = a.i + (b.i - a.i) * e;
+    _lampLerpHex(b.m.emissive, a.c, b.c, e);
+  }
+  for (let i = 0; i < to.glows.length; i++){
+    const a = from.glows[i], b = to.glows[i];
+    if (!a || a.o !== b.o) continue;
+    b.o.visible = a.on || b.on;     /* 꺼질 때는 맥높아진 뒤 0에서 숨김 */
+  }
+  for (let i = 0; i < to.glMat.length; i++){
+    const a = from.glMat[i], b = to.glMat[i];
+    if (!a || a.m !== b.m) continue;
+    b.m.opacity = a.o + (b.o - a.o) * e;
+    _lampLerpHex(b.m.color, a.c, b.c, e);
+  }
+  for (let i = 0; i < to.spots.length; i++){
+    const a = from.spots[i], b = to.spots[i];
+    if (!a || a.sp !== b.sp) continue;
+    b.sp.intensity = a.i + (b.i - a.i) * e;
+    _lampLerpHex(b.sp.color, a.c, b.c, e);
+  }
+  for (let i = 0; i < to.lights.length; i++){
+    const a = from.lights[i], b = to.lights[i];
+    if (!a || a.l !== b.l) continue;
+    b.l.intensity = a.i + (b.i - a.i) * e;
+    _lampLerpHex(b.l.color, a.c, b.c, e);
+  }
+}
+/* 화면이 그려질 때(frameBody) 한 번 부름 — 전환 중이면 이번 프레임 값을 보간. 계속 그릴지(true) 반환 */
+function stepLampFade(nowT){
+  if (!lampFade) return false;
+  const u = Math.min(1, (nowT - lampFade.t0) / lampFade.dur);
+  if (u >= 1){
+    applyLampSnap(lampFade.to);
+    lampFade = null;
+    shadowDirty = true;
+    return false;
+  }
+  const e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+  applyLampBlend(lampFade.from, lampFade.to, e);
+  return true;
+}
+function applyLampMode(opts){
   if (!scene) return;
-  const lm = lampModeNow();
+  const animate = !!(opts && opts.animate) && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const fx = parts.lampFx || (collectLampFx(), parts.lampFx);
+  const from = animate ? captureLampVisual() : null;
+  const lm = lampModeNow();
   const cobOn = lm !== 'center';        // 보조등 스위치 — COB 2구(또는 레일등)
   const cenOn = lm !== 'cob';           // 중앙등 스위치
   const mood = lm === 'cob';
@@ -10487,6 +10658,13 @@ function applyLampMode(){
   applySpotPool();
   applyViewLighting();
   shadowDirty = true;
+  if (animate){
+    const to = captureLampVisual();
+    lampFade = { t0: performance.now(), dur: LAMP_FADE_MS, from, to };
+    applyLampBlend(from, to, 0);
+  } else {
+    lampFade = null;
+  }
   invalidate(2);
   /* QA 훅 — 조명 스위치·스포트·발광 상태를 읽기 전용으로 (window.__cfgSpots 와 같은 용도) */
   window.__cfgLampState = () => ({
@@ -10494,7 +10672,8 @@ function applyLampMode(){
     spots: (spotPool || []).map(sp => Math.round(sp.intensity * 100) / 100),
     lights: glowLights(parts.lightGroup), led: glowLights(parts.led),
     fill: parts.fillLight ? Math.round(parts.fillLight.intensity * 100) / 100 : null,
-    hemi: parts.hemi ? Math.round(parts.hemi.intensity * 100) / 100 : null
+    hemi: parts.hemi ? Math.round(parts.hemi.intensity * 100) / 100 : null,
+    fading: !!lampFade, fadeDur: lampFade ? lampFade.dur : 0
   });
   function glowLights(root){
     const out = { mats: [], glows: [] };
@@ -10555,7 +10734,7 @@ function applyViewLighting(){
   if (parts.ceilWash){
     const wc = new THREE.Color(ledTempPick().wash || ledTempPick().light).lerp(new THREE.Color(0xFFFFFF), 0.90);
     parts.ceilWash.color.copy(mood ? new THREE.Color(LAMP_MOOD_COLOR) : wc);
-    parts.ceilWash.intensity = (state.ledTemp === '6500' ? 0.44 : 0.42) * centralLightPlan().gain * (cenOn ? 1 : 0.30);
+    parts.ceilWash.intensity = (state.ledTemp === '6500' ? 0.32 : 0.30) * centralLightPlan().gain * (cenOn ? 1 : 0.30);
   }
 }
 
@@ -10634,7 +10813,7 @@ function initControls(){
 
   stageEl.addEventListener('pointerdown', (e) => {
     dismissTouchHint();
-    if (e.target.closest('.views, .stage-foot, .lab-place, a, button')) return;
+    if (e.target.closest('.views, .stage-dock, .stage-tools, .stage-foot, .lab-place, a, button')) return;
     if (e.pointerType === 'mouse') pointers.clear();
     try { stageEl.setPointerCapture(e.pointerId); } catch (_) {}
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -11096,6 +11275,15 @@ function renderReflection(){
   [parts.cyclorama, parts.sweep, parts.ground].forEach(o => {
     if (o && o.visible){ o.visible = false; _reflHidden.push(o); }
   });
+  /* 2026-12-27 — 조명의 가산 발광판(헤일로·그레이즈·빔)은 거꾸로 뒤집힌 반사 패스에 넣지 않습니다.
+     반사에 비치면서 천장·바닥에 사각형 빛 번짐·이상한 반사광으로 뜨던 것을 걷어냅니다.
+     (실제 등기구의 발광면·스포트라이트는 그대로 반사됩니다) */
+  if (booth) booth.traverse(o => {
+    if (!o.isMesh || !o.visible || !o.material) return;
+    if (o.material.blending === THREE.AdditiveBlending && o.material.transparent){
+      o.visible = false; _reflHidden.push(o);
+    }
+  });
   /* 장면을 바닥면 아래로 뒤집습니다 (y → 2y0 - y) */
   scene.scale.y = -1;
   scene.position.y = 2 * BG_FLOOR_Y;
@@ -11146,6 +11334,9 @@ function frameBody(nowT){
   /* 규격을 조작하는 동안은 그림자맵·바닥 반사를 매 프레임 다시 그리지 않고 손을 뗀 뒤 한 번에 */
   const sizeBusy = sizeLive || sizeGesture();   /* 규격을 만지는 중 — 그림자·반사는 손 뗀 뒤 한 번 */
   let moving = false;
+  /* 조명 2구 스위치 fade in/out (2026-12-27) — 전환 중인 프레임만 여기서 값을 보간합니다.
+     끝나면 stepLampFade 가 false 를 돌려주고 lampFade = null → 이 프레임이 마지막, rAF 정지. */
+  if (stepLampFade(nowT)) moving = true;
   if (camAnim){
     const u = Math.min(1, (nowT - camAnim) / camDur);
     const e = easeInOutCubic(u);
