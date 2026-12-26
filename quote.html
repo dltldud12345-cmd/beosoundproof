@@ -1141,6 +1141,11 @@ html.is-quick .qk-use[aria-pressed="true"] b,html.is-quick .qk-use[aria-pressed=
 html.is-quick .qk-use:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 html.is-quick .qk-msg{margin:6px 0 0;font-size:11.5px;font-weight:700;line-height:1.45;color:var(--muted)}
 html.is-quick .qk-msg.on{color:var(--accent-d)}
+/* #4234: 직접 잡은 사양을 지킨 채 용도만 바꿨을 때 — 추천 사양으로 맞추기 보조 버튼 */
+html.is-quick .qk-rec-apply{margin:6px 0 0;padding:8px 12px;min-height:44px;border:1px solid var(--accent);border-radius:10px;background:#fff;color:var(--accent-d);font:inherit;font-size:11.5px;font-weight:800;letter-spacing:-.02em;cursor:pointer}
+html.is-quick .qk-rec-apply[hidden]{display:none}
+html.is-quick .qk-rec-apply:hover{background:var(--accent-t)}
+html.is-quick .qk-rec-apply:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 html.is-quick .qcard .agree{margin-top:12px;font-size:12px;line-height:1.55}
 html.is-quick .qcard .agree br{display:none}
 html.is-quick .qcard .privacy{margin-top:8px}
@@ -1196,7 +1201,7 @@ html.is-quick .qmore-body .submit{margin-top:2px}
 html.is-quick .qcard,html.is-express .xcard,html.is-quick .qmore,html.is-express .xdetails,
 html.is-express .xsum,#bsum-card,html.is-quick .qmore-body .qmore-extra,html.is-express .xextra,
 .qshare-box{border-radius:16px}
-html.is-quick .qk-use,html.is-express .xlow,.qc-btn,.cp-b,.bp-region .rgc,.xchg,.xnotice .xn-btn,.bp-pdf-btn,
+html.is-quick .qk-use,html.is-quick .qk-rec-apply,html.is-express .xlow,.qc-btn,.cp-b,.bp-region .rgc,.xchg,.xnotice .xn-btn,.bp-pdf-btn,
 .qbar-cta,.qshare-box textarea,.qshare-box .qshare-close{border-radius:10px}
 
 /* ---------- 2) 16px 그리드 기준선 ---------- */
@@ -3231,6 +3236,10 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
   var cd = document.getElementById("cd");
   /* #3892: 해석할 수 없는 규격 입력은 최소 규격으로 덮어쓰지 않고 직전 유효값을 유지한다 */
   var lastGoodDim = { cw: "", cd: "" };
+  /* #4234: 등급 변경으로 규격이 최소값까지 자동 상향될 때 상향 전 규격을 기억했다가,
+     규격을 직접 바꾸지 않았다면 원래(또는 더 작은 최소값의) 등급으로 돌아올 때 그 규격으로 복원한다. */
+  var preClamp = null;          /* { size: "2000x2400" | "custom", w: 2000, d: 2400 } */
+  var pendingGradePick = "";    /* 사용자가 직접 누른 등급 변경 처리 중에만 preClamp 기록 */
 
   /* 2026-12-22 #3655: '직접 입력'으로 바꿀 때 직전에 고른 규격을 입력칸 초기값으로 채운다.
      등급 최소 규격 때문에 값을 바꿔야 할 때만 custom-note 한 줄로 알린다. */
@@ -3545,6 +3554,13 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
        (정가 카드가 '—'로 비어 있지 않게) */
     if (!currentInvalid && g && !document.querySelector('input[name="size"]:checked')) currentInvalid = true;
     if (currentInvalid) {
+      /* #4234: 사용자가 등급을 바꿔 규격이 최소값으로 자동 상향되면(프리셋) 상향 전 규격을 기억 */
+      if (pendingGradePick && !preClamp) {
+        var curSel = document.querySelector('input[name="size"]:checked');
+        if (curSel && curSel.value !== "custom" && PRESET[curSel.value]) {
+          preClamp = { size: curSel.value, w: PRESET[curSel.value].w, d: PRESET[curSel.value].d };
+        }
+      }
       /* 지금 고른 규격이 이 트림의 최소보다 작다 → 그 트림의 최소 규격으로 */
       var target = null;
       Array.prototype.forEach.call(sizeInputs, function (inp) {
@@ -3578,6 +3594,8 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
       } else if (wRaw && dRaw) {
         var fit = fitCustomToMin(Number(wRaw), Number(dRaw), m);
         if (fit.changed) {
+          /* #4234: 사용자가 등급을 바꿔 직접 입력 규격이 최소값으로 상향되면 상향 전 값을 기억 */
+          if (pendingGradePick && !preClamp) preClamp = { size: "custom", w: Number(wRaw), d: Number(dRaw) };
           cw.value = String(fit.w);
           cd.value = String(fit.d);
           showCustomNote(g, Number(wRaw), Number(dRaw), fit.w, fit.d);
@@ -3664,6 +3682,7 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
   }
   function applyCostPick(pick){
     if (!pick) return;
+    preClamp = null;   /* #4234: 추천 사양을 적용했으면 복원 기억 해제 */
     var grade = document.querySelector('input[name="grade"][value="' + pick.id + '"]');
     if (!grade) return;
     grade.checked = true;
@@ -3717,15 +3736,43 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
     });
   });
 
+  /* #4234: 등급 왕복 시 자동 상향 전 규격 복원 — 사용자가 규격을 직접 바꾸지 않았을 때만 */
+  function restorePreClamp(g) {
+    if (!preClamp || !g || !MIN[g]) return;
+    var m = MIN[g];
+    if (preClamp.w < m.w || preClamp.d < m.d) return;   /* 이 등급 최소보다 아직 작으면 계속 상향 유지 */
+    if (preClamp.size === "custom") {
+      var custom = document.querySelector('input[name="size"][value="custom"]');
+      if (!custom) return;
+      custom.checked = true;
+      custom.dispatchEvent(new Event("change", { bubbles: true }));
+      if (cw) cw.value = String(preClamp.w);
+      if (cd) cd.value = String(preClamp.d);
+      hideCustomNote();
+    } else {
+      var preset = document.querySelector('input[name="size"][value="' + preClamp.size + '"]');
+      if (!preset) return;
+      preset.checked = true;
+      preset.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    preClamp = null;
+  }
+  window.BEOQ_CLEAR_PRECLAMP = function () { preClamp = null; };
+
   /* 어떤 클릭·입력에도 다시 계산 (기존 quote.html 핸들러 뒤에 붙는다) */
   var form = document.getElementById("q-form");
   if (form) {
     form.addEventListener("change", function (e) {
       if (e.target && e.target.name === "grade") {
-        if (e.isTrusted) hideCostNote();   /* #4228: 등급을 직접 바꾸면 옛 추천 배너는 내린다 */
-        lockSizes(); return;
+        if (e.isTrusted) {
+          hideCostNote();   /* #4228: 등급을 직접 바꾸면 옛 추천 배너는 내린다 */
+          pendingGradePick = e.target.value;
+          restorePreClamp(e.target.value);   /* #4234: 상향 전 규격으로 복원 가능하면 먼저 되돌린다 */
+        }
+        try { lockSizes(); } finally { pendingGradePick = ""; }
+        return;
       }
-      if (e.isTrusted && e.target && e.target.name === "size") hideCostNote();   /* #4228: 규격을 직접 바꿔도 */
+      if (e.isTrusted && e.target && e.target.name === "size") { hideCostNote(); preClamp = null; }   /* #4228·#4234: 규격을 직접 바꾸면 옛 추천 배너 내림·복원 기억 해제 */
       /* 천장 프로젝트창은 규격(1,200×600 · 600×600) 중 하나만 — 다른 쪽은 자동 해제 */
       if (e.target && e.target.name === "opt" && e.target.checked && e.target.value.indexOf("프로젝트창") >= 0) {
         Array.prototype.forEach.call(document.querySelectorAll('input[name="opt"]'), function (el) {
@@ -3742,7 +3789,7 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
     });
     form.addEventListener("input", function (e) {
       if (e.target === cw || e.target === cd) {
-        if (e.isTrusted) hideCostNote();   /* #4228: 직접 입력으로 규격을 바꿔도 */
+        if (e.isTrusted) { hideCostNote(); preClamp = null; }   /* #4228·#4234: 직접 입력으로 규격을 바꾸면 복원 기억 해제 */
         hideCustomNote();
         clearTimeout(liveNoteTimer);
         liveNoteTimer = setTimeout(paintLiveMinNote, 350);
@@ -3753,7 +3800,7 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
       if (id === "name" || id === "phone" || id === "area") { paintSummary(); paintQbarCta(); }
     });
     /* '새로 접수하기'(form.reset) 뒤에도 정가·선택 요약·하단 단계가 초기 상태로 돌아오게 */
-    form.addEventListener("reset", function () { prevSizeKey = ""; hideCustomNote(); setTimeout(function () { render(); }, 0); });
+    form.addEventListener("reset", function () { prevSizeKey = ""; preClamp = null; hideCustomNote(); setTimeout(function () { render(); }, 0); });
   }
   /* 접수 직전 최소 규격 한 번 더 확인 — 트림 최소보다 작으면 막는다 */
   if (form) {
@@ -4982,6 +5029,7 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
   /* '원래 사양으로 되돌리기' — 등급·규격·옵션을 3D에서 들어온 값 그대로 */
   function restoreOrig() {
     var s = ORIG.snap;
+    if (typeof window.BEOQ_CLEAR_PRECLAMP === "function") window.BEOQ_CLEAR_PRECLAMP();
     SPEC_RADIO.forEach(function (n) { setRadioValue(n, s[n]); });
     SPEC_CHECK.forEach(function (n) {
       var list = document.querySelectorAll('#q-form input[name="' + n + '"]');
@@ -5353,6 +5401,7 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
         '<button type="button" class="qk-use" data-use="double" aria-pressed="false"><b>관악·심야</b><i>큰 금관·심야·그랜드</i></button>' +
       '</div>' +
       '<p class="qk-msg" id="qk-msg">용도를 고르면 등급·규격이 자동으로 잡힙니다 · 상담에서 확정</p>' +
+      '<button type="button" class="qk-rec-apply" id="qk-rec-apply" hidden>추천 사양으로 맞추기</button>' +
     '</div>' +
     '<div id="qk-slot"></div>');
   qcard.id = "q-quick";
@@ -5425,8 +5474,10 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
      등급에 맞춰 옮기지 않고, 추천과 달라지면 아래 한 줄 안내만 바꿔 준다. */
   var AUTO = { grade: false, size: false };
   var usePick = "";   /* 고객이 고른 용도(data-use) — 등급 변경과 무관하게 유지 */
+  var useKept = false;   /* #4234: 직접 잡은 사양을 지키며 용도만 바꾼 상태 */
   var useRow = document.querySelector(".qk-use-row");
   var useMsg = $("qk-msg");
+  var recBtn = $("qk-rec-apply");
   var USE_TXT = {
     ss: "슈퍼싱글 · 2,000 × 2,000",
     ssp: "슈퍼싱글 플러스 · 2,000 × 2,400",
@@ -5462,13 +5513,26 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
     return mm ? { w: Number(mm[1]), d: Number(mm[2]) } : null;
   }
   function numTx(n) { return Number(n).toLocaleString("ko-KR"); }
+  function sizePicked() {
+    var hit = document.querySelector('#q-form input[name="size"]:checked');
+    return hit ? hit.value : "";
+  }
+  /* #4234: 등급·규격이 이미 잡혀 있으면(직접 선택·뒤로가기 복원 등) 용도 클릭으로 덮어쓰지 않는다 */
+  function hasSpec() { return !!gradeNow() || !!sizePicked(); }
+  function useMatchesRec() {
+    if (!usePick) return false;
+    var g = gradeNow(), dim = sizeNow(), spec = USE_SPEC[usePick];
+    return g === usePick && !!dim && dim.w === spec.w && dim.d === spec.d;
+  }
   /* 지금 용도·등급·규격이 맞는지 한 줄로 — 용도는 바꾸지 않고 안내만 한다 */
   function useLine() {
     if (!usePick) return USE_BASE;
     var g = gradeNow(), dim = sizeNow(), spec = USE_SPEC[usePick];
-    if (g === usePick && dim && dim.w === spec.w && dim.d === spec.d) return USE_TXT[usePick] + "으로 잡았습니다 · 상담에서 확정";
+    if (useMatchesRec()) return USE_TXT[usePick] + "으로 잡았습니다 · 상담에서 확정";
     if (!g) return "용도 " + USE_NAME[usePick] + " 선택 · " + USE_TXT[usePick] + " 추천 · 상담에서 확정";
     var cur = gradeLabel(g) + (dim ? " " + numTx(dim.w) + " × " + numTx(dim.d) : "");
+    /* #4234: 사양은 그대로 두고 용도만 바꾼 직후의 안내 */
+    if (useKept) return "용도는 " + USE_NAME[usePick] + "으로 바꿨습니다 · 지금 사양 " + cur + "은 그대로 유지됩니다 (추천: " + USE_TXT[usePick] + ") · 상담에서 확정";
     return "용도는 " + USE_NAME[usePick] + " 그대로 유지됩니다 · 지금 사양 " + cur + " (용도 추천: " + USE_TXT[usePick] + ") · 상담에서 확정";
   }
   function paintUse() {
@@ -5482,14 +5546,29 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
     if (!useMsg) return;
     useMsg.textContent = text;
     useMsg.className = "qk-msg" + (text && text !== USE_BASE ? " on" : "");
+    /* #4234: '추천 사양으로 맞추기' 보조 버튼은 사양을 지킨 채 용도만 바꿨고 추천과 다를 때만 */
+    if (recBtn) {
+      var showRec = !!(useKept && usePick && !useMatchesRec() && gradeNow());
+      recBtn.hidden = !showRec;
+      if (showRec) recBtn.setAttribute("aria-label", "용도 추천 사양(" + USE_TXT[usePick] + ")으로 맞추기");
+    }
   }
   if (useRow) {
     useRow.addEventListener("click", function (e) {
       var b = e.target && e.target.closest ? e.target.closest("[data-use]") : null;
       if (!b) return;
       var id = b.getAttribute("data-use");
-      var pick = document.querySelector('.cp-b[data-cost-pick="' + id + '"]');
-      if (pick) { pick.click(); AUTO.grade = true; AUTO.size = true; }
+      /* #4234: 아직 등급·규격이 없는 최초 용도 클릭만 추천 등급·규격을 자동 세팅.
+         이미 사양이 잡혀 있으면 용도·요약·접수 메모만 바꾸고 사양·옵션·지역·합계는 그대로 둔다. */
+      if (!hasSpec()) {
+        var pick = document.querySelector('.cp-b[data-cost-pick="' + id + '"]');
+        if (pick) { pick.click(); AUTO.grade = true; AUTO.size = true; }
+        useKept = false;
+      } else {
+        useKept = true;
+        var noteEl = document.getElementById("cp-note");   /* 옛 추천 배너는 내림 */
+        if (noteEl) { noteEl.hidden = true; noteEl.textContent = ""; }
+      }
       usePick = id;
       paintUse();
       var uk = $("qk-uses");
@@ -5497,31 +5576,40 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
       sayUse(useLine());
     });
   }
+  if (recBtn) recBtn.addEventListener("click", function () {
+    if (!usePick) return;
+    var pick = document.querySelector('.cp-b[data-cost-pick="' + usePick + '"]');
+    if (pick) pick.click();   /* 명시적으로 추천 사양 적용 */
+    useKept = false;
+    paintUse(); sayUse(useLine());
+  });
   form.addEventListener("change", function (e) {
     if (!e.isTrusted) return;
     var n = e.target && e.target.name;
     if (n === "grade") {
-      AUTO.grade = false; AUTO.size = false; paintUse(); sayUse(useLine());
+      AUTO.grade = false; AUTO.size = false; useKept = false; paintUse(); sayUse(useLine());
       var uk2 = $("qk-uses");
       if (uk2) { uk2.classList.remove("is-invalid"); uk2.removeAttribute("aria-invalid"); }
-    } else if (n === "size") { AUTO.size = false; sayUse(useLine()); }
+    } else if (n === "size") { AUTO.size = false; useKept = false; sayUse(useLine()); }
   });
   form.addEventListener("input", function (e) {
     if (!e.isTrusted) return;
     var id = e.target && e.target.id;
-    if (id === "cw" || id === "cd") { AUTO.size = false; sayUse(useLine()); }
+    if (id === "cw" || id === "cd") { AUTO.size = false; useKept = false; sayUse(useLine()); }
   });
   /* 실속 추천 버튼을 직접 눌러 등급·규격이 바뀔 때도 안내를 지금 사양으로 맞춘다 (용도는 그대로) */
   form.addEventListener("click", function (e) {
     if (!e.isTrusted) return;
     var cp = e.target && e.target.closest ? e.target.closest("[data-cost-pick]") : null;
     if (!cp) return;
+    useKept = false;
     setTimeout(function () { paintUse(); sayUse(useLine()); }, 0);
   });
   var again = $("again");
   if (again) again.addEventListener("click", function () {
     AUTO.grade = AUTO.size = false;
-    usePick = "";
+    usePick = ""; useKept = false;
+    if (recBtn) recBtn.hidden = true;
     setTimeout(function () { paintUse(); sayUse(USE_BASE); }, 60);
   });
 
