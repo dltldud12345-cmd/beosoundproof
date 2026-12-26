@@ -76,7 +76,7 @@
 }
 </script>
 <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon-96.png?v=3">
-<link rel="stylesheet" href="assets/configurator-beta.css?v=20261226c">
+<link rel="stylesheet" href="assets/configurator-beta.css?v=20261227a">
 <link rel="stylesheet" href="assets/atelier-config.css?v=20261210m">
 <!-- 3D 엔진을 본 스크립트와 **병렬로** 받습니다 (2026-12-07 3회차 모바일 초기 로딩).
      기존에는 모듈 그래프를 따라 본 JS를 받고 파싱한 뒤에야 three.js 요청이 나가
@@ -137,8 +137,6 @@
 
     <div class="lab-hud" id="labHud" aria-hidden="true"></div>
 
-    <div class="stage-legend" id="legend" aria-hidden="true"></div>
-
     <button type="button" class="fs-btn" id="fsToggle" aria-pressed="false" aria-label="전체화면으로 보기">
       <svg class="ico-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5"/><path d="M16 3h5v5"/><path d="M21 16v5h-5"/><path d="M3 16v5h5"/></svg>
       <svg class="ico-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="M6 6l12 12"/></svg>
@@ -151,48 +149,61 @@
       <span><b>한 손가락</b>으로 돌리기 · <b>두 손가락</b>으로 확대</span>
     </p>
 
-    <div class="views-wrap">
-      <!-- 실사/3D 전환 토글 — 2026-12-03 3D 단독 모드 배포로 화면에서 숨김(코드·실사 에셋은 그대로 유지).
-           실사 모드를 되살릴 때는 아래 hidden·style="display:none" 만 지우고 configurator.js 의 PHOTO_MODE_ENABLED 를 true 로 바꾸면 됩니다. -->
-      <div class="views" id="modeSwitch" role="group" aria-label="보기 방식" hidden aria-hidden="true" style="position:static;transform:none;flex-shrink:0;display:none;">
-        <button type="button" data-mode="photo" aria-pressed="false">실사</button>
-        <button type="button" data-mode="3d" aria-pressed="true">3D</button>
+    <!-- 2026-12-27 A안 미니멀 — 3D 위 기본 노출은 시점 5개 한 줄 + [도구] 버튼 하나만.
+         배경 전환 · 배치 · 문 열기 · 부위 안내 · 치수 · 시점 초기화 · 3D 접기 · 마감 범례는
+         [도구] 팝오버(#stageTools) 안으로 접어 두었습니다. 버튼 ID·핸들러·동작은 그대로입니다. -->
+    <div class="stage-dock">
+      <div class="views-wrap">
+        <!-- 실사/3D 전환 토글 — 2026-12-03 3D 단독 모드 배포로 화면에서 숨김(코드·실사 에셋은 그대로 유지).
+             실사 모드를 되살릴 때는 아래 hidden·style="display:none" 만 지우고 configurator.js 의 PHOTO_MODE_ENABLED 를 true 로 바꾸면 됩니다. -->
+        <div class="views" id="modeSwitch" role="group" aria-label="보기 방식" hidden aria-hidden="true" style="position:static;transform:none;flex-shrink:0;display:none;">
+          <button type="button" data-mode="photo" aria-pressed="false">실사</button>
+          <button type="button" data-mode="3d" aria-pressed="true">3D</button>
+        </div>
+        <div class="views" id="subViews" role="group" aria-label="시점 전환" style="position:static;transform:none;">
+          <button type="button" data-view="photo" data-group="photo" aria-pressed="false" style="display:none">내부</button>
+          <button type="button" data-view="photo-out" data-group="photo" aria-pressed="false" style="display:none">외부</button>
+          <button type="button" data-view="exterior" data-group="3d" aria-pressed="true">외관</button>
+          <button type="button" data-view="cut" data-group="3d" aria-pressed="false">컷어웨이</button>
+          <button type="button" data-view="door" data-group="3d" aria-pressed="false">문</button>
+          <button type="button" data-view="interior" data-group="3d" aria-pressed="false">내부</button>
+          <button type="button" data-view="top" data-group="3d" aria-pressed="false">위</button>
+        </div>
       </div>
-      <div class="views" id="subViews" role="group" aria-label="시점 전환" style="position:static;transform:none;">
-        <button type="button" data-view="photo" data-group="photo" aria-pressed="false" style="display:none">내부</button>
-        <button type="button" data-view="photo-out" data-group="photo" aria-pressed="false" style="display:none">외부</button>
-        <button type="button" data-view="exterior" data-group="3d" aria-pressed="true">외관</button>
-        <button type="button" data-view="cut" data-group="3d" aria-pressed="false">컷어웨이</button>
-        <button type="button" data-view="door" data-group="3d" aria-pressed="false">문</button>
-        <button type="button" data-view="interior" data-group="3d" aria-pressed="false">내부</button>
-        <button type="button" data-view="top" data-group="3d" aria-pressed="false">위</button>
-      </div>
+      <button type="button" class="tools-btn" id="toolsToggle" aria-expanded="false" aria-controls="stageTools" aria-haspopup="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
+        <span>도구</span>
+      </button>
     </div>
 
-    <!-- 3D 배경 테마 — 뷰포트에서 바로 (2026-12-10). 패널 03 '내 공간 체험'의 배경 선택과
-         같은 [data-lab-bg] 버튼이라, 어느 쪽을 눌러도 두 곳의 선택 표시가 함께 맞습니다. -->
-    <div class="bg-switch" id="bgSwitch" role="group" aria-label="3D 배경 테마">
-      <span class="bs-lb" aria-hidden="true">배경</span>
-      <button type="button" data-lab-bg="showroom" aria-pressed="true">쇼룸</button>
-      <button type="button" data-lab-bg="studio" aria-pressed="false">스튜디오</button>
-      <button type="button" data-lab-bg="room" aria-pressed="false">내 방</button>
-    </div>
-
-    <div class="stage-foot">
-      <span class="hint">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 18 0M3 12a9 9 0 0 0 18 0"/><path d="M12 3v18"/></svg>
-        드래그로 회전 · 스크롤로 확대
-      </span>
-      <span class="foot-btns">
+    <div class="stage-tools" id="stageTools" role="dialog" aria-label="3D 도구" hidden>
+      <div class="st-head"><b>3D 도구</b><button type="button" class="st-close" id="toolsClose" aria-label="도구 닫기">×</button></div>
+      <!-- 3D 배경 테마 — 뷰포트에서 바로 (2026-12-10). 패널 03 '내 공간 체험'의 배경 선택과
+           같은 [data-lab-bg] 버튼이라, 어느 쪽을 눌러도 두 곳의 선택 표시가 함께 맞습니다. -->
+      <div class="st-grp">
+        <span class="st-k" aria-hidden="true">배경</span>
+        <div class="bg-switch" id="bgSwitch" role="group" aria-label="3D 배경 테마">
+          <span class="bs-lb" aria-hidden="true">배경</span>
+          <button type="button" data-lab-bg="showroom" aria-pressed="true">쇼룸</button>
+          <button type="button" data-lab-bg="studio" aria-pressed="false">스튜디오</button>
+          <button type="button" data-lab-bg="room" aria-pressed="false">내 방</button>
+        </div>
+      </div>
+      <div class="st-toggles">
         <button type="button" class="mini" id="labEditToggle" data-lab-edit aria-pressed="false">배치</button>
         <button type="button" class="mini" id="doorToggle" aria-pressed="false">문 열기</button>
-      <button type="button" class="mini" id="hsToggle" aria-pressed="true">부위 안내</button>
-      <button type="button" class="mini" id="dimToggle" aria-pressed="false" aria-label="치수선 표시">치수</button>
+        <button type="button" class="mini" id="hsToggle" aria-pressed="true">부위 안내</button>
+        <button type="button" class="mini" id="dimToggle" aria-pressed="false" aria-label="치수선 표시">치수</button>
         <button type="button" class="mini" id="resetView">시점 초기화</button>
         <button type="button" class="stage-collapse" id="stageCollapse" aria-pressed="false" aria-controls="stage">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>3D 접기
         </button>
-      </span>
+      </div>
+      <div class="stage-legend" id="legend" aria-hidden="true"></div>
+      <p class="hint st-hint">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 18 0M3 12a9 9 0 0 0 18 0"/><path d="M12 3v18"/></svg>
+        드래그로 회전 · 스크롤로 확대
+      </p>
     </div>
 
     <div class="lab-place" id="labPlace" hidden aria-label="배치 도구">
@@ -242,7 +253,7 @@
         </div>
         <!-- 상단 실시간 기본 정가 — 하단 바와 같은 문자열을 같은 함수에서 넣습니다(1원 단위 일치) -->
         <div class="now-est" id="nowEst" title="지금 고른 규격·사양으로 계산한 기본 정가입니다 (부가세 포함)">
-          <span class="ne-lb">기본 정가<em>부가세 포함</em></span>
+          <span class="ne-lb">총액<em>부가세 포함</em></span>
           <b class="ne-val" id="topPrice" aria-live="polite">—</b>
         </div>
       </div>
@@ -268,17 +279,22 @@
       </div>
     </div>
 
+    <!-- 2026-12-27 A안 미니멀 — 하단 고정 바는 '총액 + 견적 상담' 한 줄(≈64px)만.
+         아래의 보조 액션·요약·사업자 고지(#quoteExtras)는 JS 가 04 견적 탭 안으로 옮깁니다 (노드·ID·핸들러 그대로). -->
     <div class="panel-foot">
       <div class="pf-row">
         <div class="pf-price">
-          <span>기본 정가 · 부가세 포함</span>
+          <span>총액 · 부가세 포함</span>
           <b id="footPrice">—</b>
         </div>
         <button type="button" class="btn btn-primary" id="ctaMain">
-          이 사양으로 견적 상담
+          견적 상담
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M12 5l7 7-7 7"/></svg>
         </button>
       </div>
+    </div>
+
+    <div class="pf-extras" id="quoteExtras" hidden>
       <p class="pf-split" id="footSplit"></p>
       <div class="pf-links">
         <a class="pf-link" id="ctaQuote" href="quote.html" title="지금 화면의 사양 그대로 견적 신청서로 넘어갑니다">
@@ -396,7 +412,7 @@
 <script src="assets/ps-pricing.js?v=20261215a"></script>
 <script src="assets/ps-regions.js?v=20261209a"></script>
 <script src="assets/configurator-mobile.js?v=20261216a" defer></script>
-<script type="module" src="assets/configurator-beta.js?v=20261226e"></script>
+<script type="module" src="assets/configurator-beta.js?v=20261227a"></script>
 <noscript>
   <style>.panel-body{display:none}.panel-foot{display:none}</style>
   <p style="padding:20px">3D 견적 시뮬레이터는 자바스크립트가 필요합니다. 전화 상담 <a href="tel:01030015906">010-3001-5906</a> 으로 문의해 주세요.</p>
