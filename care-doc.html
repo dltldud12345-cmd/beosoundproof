@@ -668,7 +668,8 @@
     var qs = queryOf([["w", q.width_mm || sim.w || ""], ["d", q.depth_mm || sim.d || ""], ["h", q.height_mm || ""], ["ds","front"],
       ["gr", { ss:"single", ssp:"plus", db:"double" }[sim.model]],
       ["da", sim.door], ["hg", sim.hg], ["lf", sim.sp],
-      ["lm", sim.light === "rail_u" ? "rail_u" : (sim.light === "rail" ? "rail" : "cob")],
+      ["lm", sim.light === "slim1" ? "" : (sim.light === "rail_u" ? "rail_u" : (sim.light === "rail" ? "rail" : "cob"))],
+      ["lt", sim.lt === "6500" ? "6500" : ""],
       ["ws", sim.win], ["wc", sim.win && sim.win !== "none" ? 1 : ""], ["wn", sim.wp],
       ["bb", sim.ab ? (ARTBOARD_LABEL[sim.ab] || sim.ab) : ""],
       ["sl", sim.sl ? (SLAT_LABEL[sim.sl] || sim.sl) : ""],
@@ -856,8 +857,8 @@
       ? (WIN_LABEL[sim.win] || sim.win) + (sim.wp ? " · " + (WALL_LABEL[sim.wp] || sim.wp) + " 벽" : "")
       : (sim.win === "none" ? "없음"
       : (memoField(i.q, "창문") || (winSpecOf(i.q) ? (WIN_LABEL[winSpecOf(i.q)] || winSpecOf(i.q)) : "없음")));
-    var light = sim.light === "rail_u" ? "레일등 ㄷ자" : (sim.light === "rail" ? "레일등"
-      : (sim.light === "cob" ? "COB 매립등 2구" : (memoField(i.q, "조명") || "COB 매립등 2구")));
+    var light = sim.light === "slim1" ? "원형 직부등 1구" : (sim.light === "rail_u" ? "레일등 ㄷ자" : (sim.light === "rail" ? "레일등"
+      : (sim.light === "cob" ? "COB 매립등 2구" : (memoField(i.q, "조명") || "COB 매립등 2구"))));
     var cen = sim.lt ? (sim.lt === "6500" ? "주광색 6500K" : "주백색 4000K") : memoField(i.q, "중앙등");
     if (cen && /상담/.test(cen)) cen = "";
     var ab = (sim.ab ? (ARTBOARD_LABEL[sim.ab] || sim.ab) : "") || memoField(i.q, "아트보드 3면") || "라이트 오크";
@@ -888,9 +889,10 @@
     var winSpec = (sim.win && sim.win !== "none") ? sim.win : (winSpecOf(i.q) || "none");
     var winWall = sim.wp || (winSpec !== "none" ? "right" : "");
     var memoLight = memoField(i.q, "조명");
-    var light = sim.light === "rail_u" ? "레일등 ㄷ자 (문 쪽 제외 3면)"
+    var light = sim.light === "slim1" ? "원형 직부등 1구"
+      : (sim.light === "rail_u" ? "레일등 ㄷ자 (문 쪽 제외 3면)"
       : (sim.light === "rail" ? "레일등"
-      : (sim.light === "cob" ? "COB 매립등 2구" : memoLight));
+      : (sim.light === "cob" ? "COB 매립등 2구" : memoLight)));
     var cen = sim.lt ? (sim.lt === "6500" ? "주광색 6500K" : "주백색 4000K") : memoField(i.q, "중앙등");
     if (cen && /상담/.test(cen)) cen = "";
     var ab = (sim.ab ? (ARTBOARD_LABEL[sim.ab] || sim.ab) : "") || memoField(i.q, "아트보드 3면") || "라이트 오크";

@@ -1301,7 +1301,7 @@ const CFG = {
 /* 조명 방식 자동 전환 기준 — 라인타공 면 '내부 유효 길이' 2,100 ㎜ 이상이면 레일등.
    2026-11-28 대표님 확정. quote.html · configurator.js 도 같은 값(2100)을 쓴다. */
 const LIGHT_RAIL_MIN = 2100;
-/* 저층 공간(외고 1,850 ㎜ 이하) — 상부 매립등(COB 2구·레일등) 없이 초슬림 중앙등 1구만.
+/* 저층 공간(외고 1,850 ㎜ 이하) — 상부 매립등(COB 2구·레일등) 없이 원형 직부등 1구만.
    2026-12-28 대표 지시("매립등 없어야하잖아") · options.html lowCeiling · care-beta isLowBoothH 와 같은 기준. */
 const LOW_LIGHT_H = 1850;
 
@@ -1312,11 +1312,12 @@ const LOW_LIGHT_H = 1850;
           직사각 면조명 분기(장단비 1.20)는 폐기 — 「그냥 정사각으로 가자 우리가 개별로 사기 어려워」
    면적은 외경이 아니라 안쪽 면 사이 실제 내경(clearW × clearD)으로 잰다. */
 const CEN_MIN_SQM = 4.0, CEN_PANEL_MM = 640;
-function cenPlan(clearW, clearD){
+function cenPlan(clearW, clearD, forceRound){
   const area = (clearW * clearD) / 1e6;
   const short = Math.max(1, Math.min(clearW, clearD));
   const ratio = Math.max(clearW, clearD) / short;
-  if(area < CEN_MIN_SQM) return { type:'round', area, ratio, w:370, d:370, watt:'18~20W',
+  /* 저층 공간(외고 ≤ 1,850 ㎜)은 내경 4.0㎡ 이상 대형이어도 원형 직부등 1구 고정 — 정사각 640×640 50W 로 바꾸지 않는다 */
+  if(area < CEN_MIN_SQM || forceRound) return { type:'round', area, ratio, w:370, d:370, watt:'18~20W',
                                   label:'원형 Ø370 · 18~20W', short:'원형', alongZ:false };
   return { type:'square', area, ratio, w:CEN_PANEL_MM, d:CEN_PANEL_MM, watt:'50W',
            label:'정사각 640×640 · 50W', short:'정사각 640×640', alongZ:false };
@@ -1790,8 +1791,10 @@ function buildModel(inp){
   const clearW = Math.max(0, W - finLeft - finRight);
   const clearD = Math.max(0, D - finBack - finFront);
   const ctrX = finLeft + clearW/2, ctrY = finBack + clearD/2;      // 천장 중앙등 (바깥 맨 끝 기준)
-  /* 중앙등 — 실내(내경) 면적 4.0㎡ 로 원형 / 고와트 정사각 640×640 이 갈린다 (2026-12-13 확정) */
-  const cen = cenPlan(clearW, clearD);
+  /* 중앙등 — 실내(내경) 면적 4.0㎡ 로 원형 / 고와트 정사각 640×640 이 갈린다 (2026-12-13 확정)
+     저층 공간(외고 1,850 ㎜ 이하)은 면적과 무관하게 원형 직부등 1구 고정 */
+  const lowLight  = isFinite(H) && H > 0 && H <= LOW_LIGHT_H;
+  const cen = cenPlan(clearW, clearD, lowLight);
 
   /* --- 라인타공 1면 · COB 매립등 2구 ----------------------------------
      라인타공을 넣는 벽면 1면을 정하고, 그 면의 '내부 유효 길이'를 3등분한
@@ -1819,7 +1822,6 @@ function buildModel(inp){
      벽 안쪽면에서 400 ㎜ 띄운 선 위에 가운데 정렬한다. 전선 시작 여백 =
      (내부 길이 − 레일 길이) ÷ 2 — 양쪽 여백 치수로 표기한다.            */
   /* 저층 공간(외고 1,850 ㎜ 이하)은 조명 버튼·링크와 상관없이 'slim' — COB 2구·레일등을 그리지 않는다 */
-  const lowLight  = isFinite(H) && H > 0 && H <= LOW_LIGHT_H;
   const lightMode = lowLight ? 'slim' : ((inp.lightMode === 'rail' || inp.lightMode === 'rail_u') ? inp.lightMode : 'cob');
   const railAuto  = lineLen >= 2700 ? 2000 : (lineLen >= 2100 ? 1500 : 1000);
   const railKind  = String(inp.railSpec || 'auto');
@@ -2949,7 +2951,7 @@ function buildModel(inp){
       cxBooth, cyBooth, roomW, leftFromRoom, clamped, hitFrame, frameAmt,
       hinge, hingeTxt, zones, zoneTxt, ceilPieces, bands: pjBands,
       lights, overlaps, hasOverlap: overlaps.length > 0,
-      lightTxt: lowLight ? '초슬림 중앙등 1구' : (lightMode === 'rail_u' ? '레일등 ㄷ자' : (lightMode === 'rail' ? '레일등' : 'COB 2구'))
+      lightTxt: lowLight ? '원형 직부등 1구' : (lightMode === 'rail_u' ? '레일등 ㄷ자' : (lightMode === 'rail' ? '레일등' : 'COB 2구'))
     };
   })();
   const pjCeilMode = !!(pj.on && !notch.on);   // 코너 기둥(따내기)이 있는 천장은 기존 분할 유지+안내
@@ -3175,7 +3177,7 @@ function buildModel(inp){
   const cenBomSize = cen.type === 'round' ? '원형 Ø370' : '정사각 640×640';
   const cenBomWatt = cen.type === 'round' ? '18~20W' : cen.watt;
   const cenBomWhy  = '실내 ' + cen.area.toFixed(2) + '㎡ ' + (cen.type === 'round' ? '(4.0㎡ 미만) 원형' : '(4.0㎡ 이상) 사각');
-  const lightBomSpec = lowLight ? '초슬림 중앙등 1구'
+  const lightBomSpec = lowLight ? '원형 직부등 1구'
                       : ((lightMode === 'rail_u' ? ('레일등 ㄷ자 (' + railU.runs.length + '면 · ' + railU.modsM + ')') : (lightMode === 'rail' ? ('레일등 ' + (Math.round(railLen/100)/10) + 'm') : 'COB 매립등 2구'))
                         + ' + 중앙등 ' + cenBomSize + ' ' + cenBomWatt);
   const lightBomAmt  = lowLight ? '1구'
@@ -4319,7 +4321,7 @@ function sheetPlan(m, opt){
     s += cenSym(cx, cy, r0, m.cen, {sw:1.35});
     const flipL = (m.lightMode==='rail' && m.lineFace==='right');
     const lx0 = flipL ? cx - r0 - 8 : cx + r0 + 8;
-    s += T(lx0, cy + 1.4, m.lowLight ? '초슬림 중앙등 1구' : ('중앙등 ' + cenShort(m.cen)), {size: m.cen.type==='round' ? 8.2 : 7.8, weight:800, fill:ACC, anchor: flipL? 'end':'start'});
+    s += T(lx0, cy + 1.4, m.lowLight ? '원형 직부등 1구' : ('중앙등 ' + cenShort(m.cen)), {size: m.cen.type==='round' ? 8.2 : 7.8, weight:800, fill:ACC, anchor: flipL? 'end':'start'});
     s += T(lx0, cy + 11.6, '중심 '+cw+' / '+cd+' ㎜', {size:6.3, weight:700, fill:'#2E353B', anchor: flipL? 'end':'start'});
     /* 중심 치수 — 라인타공 면 반대쪽 내부 면에서 중심까지 (내부 ÷ 2) */
     const dy = cy + r0 + 13, ex = cy + r0 + 4;
@@ -4618,10 +4620,10 @@ function sheetPlan(m, opt){
                  : ('라인타공 1면 ('+m.sideName[m.lineFace]+') · 라인타공 마감 · 발주표에서 제외')],
     ['hGlass', CL ? ('시창 '+m.winW+'×'+m.winH+' 유리 5mm')
                   : ('시창 '+(m.winCount? m.winW+'×'+m.winH : '600×800')+' 유리 5mm · 드래그로 위치 이동')],
-    /* 저층 공간(외고 1,850 ㎜ 이하) — COB 항목 없이 '초슬림 중앙등 1구' 한 줄만 */
+    /* 저층 공간(외고 1,850 ㎜ 이하) — COB 항목 없이 '원형 직부등 1구' 한 줄만 */
     ...(m.lowLight
-      ? [['ctr', CL ? ('초슬림 중앙등 1구 — ' + cenLabel(m.cen) + ' · 실내 ' + m.cen.area.toFixed(2) + '㎡')
-                    : ('초슬림 중앙등 1구 — 저층 공간 · 천장 정중앙 (내부 ÷ 2) · 실내 ' + m.cen.area.toFixed(2) + '㎡')]]
+      ? [['ctr', CL ? ('원형 직부등 1구 — ' + cenLabel(m.cen) + ' · 실내 ' + m.cen.area.toFixed(2) + '㎡')
+                    : ('원형 직부등 1구 — 저층 공간 · 천장 정중앙 (내부 ÷ 2) · 실내 ' + m.cen.area.toFixed(2) + '㎡')]]
       : [
     m.lightMode==='rail'
       ? ['rail', CL ? ('레일등 '+modLabel(m.railLen)+' — 벽 안쪽면 '+m.railInset+' ㎜ 이격')
@@ -4711,7 +4713,7 @@ function sheetPlan(m, opt){
   }
   notes.push((m.winCount>0? '8. ':'7. ')+'라인타공 1면 = '+m.sideName[m.lineFace]
     + ' (내부 '+m.lineLen+') — '+(m.lowLight
-        ? '저층 공간(외고 '+m.H+' ㎜ ≤ 1,850) — 상부 매립등 없이 라인타공 1면만. 조명은 초슬림 중앙등 1구.'
+        ? '저층 공간(외고 '+m.H+' ㎜ ≤ 1,850) — 상부 매립등 없이 라인타공 1면만. 조명은 원형 직부등 1구.'
         : (m.lightMode==='rail'
         ? '레일등 '+modLabel(m.railLen)+' 를 벽 안쪽면 '+m.railInset+' ㎜ 이격, 가운데 정렬. 전선 시작 여백 ('+m.lineLen+' − '+m.railLen+') ÷ 2 = '+m.railGap+' ㎜ (양쪽).'
         : (m.lightMode==='rail_u'
@@ -4726,7 +4728,7 @@ function sheetPlan(m, opt){
               : (m.cobInset !== m.cobInsetAsked
                   ? ' · 타공 줄은 판 이음매를 피해 '+m.cobInsetAsked+' → '+m.cobInset+' ㎜로 잡았습니다.'
                   : ' · 좌우 대칭이라 양쪽 끝에서 각 '+m.cobPos[0]+' ㎜씩 재도 같은 자리.'))))));
-  notes.push((m.winCount>0? '9. ':'8. ')+(m.lowLight ? '천장 정중앙 초슬림 중앙등 1구' : '천장 정중앙 중앙등 1구')+' — '+cenLabel(m.cen)
+  notes.push((m.winCount>0? '9. ':'8. ')+(m.lowLight ? '천장 정중앙 원형 직부등 1구' : '천장 정중앙 중앙등 1구')+' — '+cenLabel(m.cen)
     + ' (실내 '+clearW+'·'+clearD+' = '+m.cen.area.toFixed(2)+'㎡ '+(m.cen.type==='round'? '4.0㎡ 미만 → 원형':'4.0㎡ 이상 → 고와트 사각등')+')'
     + ' — 중심 '+Math.round(clearW/2)+' / '+Math.round(clearD/2)
     + ' ㎜ (내부 ÷ 2'+(hasInner? ' · 2중 벽 안쪽면 기준':'')+'). '+(m.lowLight? '저층 공간(외고 '+m.H+' ㎜ 이하) — 천장 매립등 없이 이 1구만 설치.' : (m.lightMode==='rail_u'? '레일등 ㄷ자와 별도 1구.' : 'COB 2구와 별도 1구.')));
@@ -5188,9 +5190,9 @@ function cobCeilPanel(m, x, y, w, h){
   const f = m.lineFace;
   const horiz = (f==='front' || f==='back');
   let s = R(x, y, w, h, {fill:'#FBFAF7', stroke:'#DDD6C8', sw:0.8});
-  s += T(x+9, y+13, m.lowLight ? '천장 마감 평면 · 초슬림 중앙등 1구'
+  s += T(x+9, y+13, m.lowLight ? '천장 마감 평면 · 원형 직부등 1구'
     : ('천장 마감 평면 · '+(m.lightMode==='rail'? '레일등':'COB 2구')+' + 중앙등 ' + cenShort(m.cen)), {size:6, weight:800, fill:SOFT, ls:'0.1em'});
-  s += T(x+9, y+22, m.lowLight ? '저층 공간(외고 1,850㎜ 이하) · 상부 매립등 없음 · 천장 정중앙 초슬림 중앙등 1구'
+  s += T(x+9, y+22, m.lowLight ? '저층 공간(외고 1,850㎜ 이하) · 상부 매립등 없음 · 천장 정중앙 원형 직부등 1구'
     : (m.lightMode==='rail'? '라인타공 면 상단 천장 · 벽 안쪽면 400㎜ 이격 · 가운데 정렬 · 정중앙 중앙등'
                                         : '라인타공 면 상단 천장 · 내부 유효 3등분 지점 · 정중앙 중앙등'), {size:5.9, fill:'#5A636A'});
 
@@ -5322,7 +5324,7 @@ function cobCeilPanel(m, x, y, w, h){
     s += cenSym(cx, cy, rc, m.cen, {sw:1.05, gap:0.9, len:2.4, tickSw:0.7});
     const flip = (f==='right');
     const txa = flip ? cx - rc - 3.4 : cx + rc + 3.4;
-    s += T(txa, cy - 0.2, m.lowLight ? '초슬림 중앙등 1구' : ('중앙등 ' + (m.cen.type==='round'? '' : cenShort(m.cen))), {size:5.6, weight:800, fill:ACC, anchor: flip? 'end':'start'});
+    s += T(txa, cy - 0.2, m.lowLight ? '원형 직부등 1구' : ('중앙등 ' + (m.cen.type==='round'? '' : cenShort(m.cen))), {size:5.6, weight:800, fill:ACC, anchor: flip? 'end':'start'});
     s += T(txa, cy + 6.2, ctw+' / '+ctd, {size:4.7, weight:700, fill:'#4F585F', mono:true, anchor: flip? 'end':'start'});
   }
 
@@ -5353,7 +5355,7 @@ function cobCeilPanel(m, x, y, w, h){
   const rows = m.lowLight ? [
     ['라인타공 면', m.sideName[f]],
     ['내부 유효', m.lineLen + ' ㎜'],
-    ['조명', '초슬림 중앙등 1구'],
+    ['조명', '원형 직부등 1구'],
     ['천장 매립등', '없음 (외고 1,850 ㎜ 이하)'],
     ['설치 위치', '천장 정중앙'],
     ['중앙등', '내부 ' + ctw + ' / ' + ctd + ' ㎜'],
@@ -5388,7 +5390,7 @@ function cobCeilPanel(m, x, y, w, h){
     s += T(tx1, ry, r[1], {size:(m.pj && m.pj.on && r[0].indexOf('⚠')===0) ? 5.3 : 6.2, fill:'#2E353B', weight:700, anchor:'end', mono:true});
     ry += rowStep;
   });
-  s += T(tx0, ry+4, m.lowLight ? '저층 공간 — 상부 매립등 없이 초슬림 중앙등 1구만 설치'
+  s += T(tx0, ry+4, m.lowLight ? '저층 공간 — 상부 매립등 없이 원형 직부등 1구만 설치'
     : (m.lightMode==='rail'? '내부 길이 가운데 정렬 · 양쪽 여백 = 전선 시작점' : (m.cobMoved? '2구를 천장판 한 판 안에 모음 · 판 기준 1/3 · 2/3' : '면 1/3 · 2/3 지점에 2구를 나란히')), {size:5.6, fill:'#6B747B'});
   return s;
 }
@@ -5679,7 +5681,7 @@ function ceilWidthTxt(m){
 
 function sheetFloorCeil(m){
   panelCells.length = 0; bandMarks.length = 0;
-  let s = sheetHead('A-102','바닥 2겹 · 천장 마블폼 '+m.ceilMarbleTxt+' 분할도','FLOOR 60T+15T×2 & CEILING '+m.ceilMarbleTxt+' · 천장 길이 '+ceilSplitName+' · 바닥 '+splitModeName(m.lenSplit)+' · '+(m.lowLight ? '초슬림 중앙등 1구' : ((m.lightMode==='rail_u'? '레일등 ㄷ자 '+m.railU.runs.length+'면' : (m.lightMode==='rail' ? '레일등' : 'COB 매립등 2구'))+' + 중앙등 ' + cenShort(m.cen))) + ' 위치');
+  let s = sheetHead('A-102','바닥 2겹 · 천장 마블폼 '+m.ceilMarbleTxt+' 분할도','FLOOR 60T+15T×2 & CEILING '+m.ceilMarbleTxt+' · 천장 길이 '+ceilSplitName+' · 바닥 '+splitModeName(m.lenSplit)+' · '+(m.lowLight ? '원형 직부등 1구' : ((m.lightMode==='rail_u'? '레일등 ㄷ자 '+m.railU.runs.length+'면' : (m.lightMode==='rail' ? '레일등' : 'COB 매립등 2구'))+' + 중앙등 ' + cenShort(m.cen))) + ' 위치');
   s += pageNo('A-102',sheetSeq('flr'),PAGE_TOTAL);
   const boxW = (SW-2*M-30)/2;
   const xL = M+8, xR = M+8+boxW+14;
@@ -5785,7 +5787,7 @@ function sheetFloorCeil(m){
       : '· 천장 '+m.ceil.len+' (2,400 이하 — 판 분할 없음 · 한 판) · 600 폭 열 '+m.ceil.pieces.length+'개');
     calc.push('· 천장 마블폼 장 575×975 재단(참고 · 도면 선 아님) : '+m.ceil.len+' → '+marbleStockTxt(m.ceil.len)
       +' (장 '+marbleStockCuts(m.ceil.len).length+'장 × '+m.ceilMarblePlies+'겹 = '+marbleStockCuts(m.ceil.len).length*m.ceilMarblePlies+'장/열)');
-    if(m.lowLight) calc.push('· 저층 공간(외고 '+m.H+' ㎜ ≤ 1,850) — 천장 매립등 없음 · 초슬림 중앙등 1구만 설치 (천장 타공 없음)');
+    if(m.lowLight) calc.push('· 저층 공간(외고 '+m.H+' ㎜ ≤ 1,850) — 천장 매립등 없음 · 원형 직부등 1구만 설치 (천장 타공 없음)');
     else calc.push('· 천장 판 이음은 2,400 초과일 때만 50:50 — 매립등 2구는 한 판 안에 떨어지게 배치'+(m.cobMoved? ' (타공점 '+(m.cobMoved==='length'?'길이':'폭')+' 방향 보정)':' (3등분 그대로)'));
     const bnd = merge((m.ceilBands||[]).map(b=>({w:b.w, l:b.l})));
     const nJoint = new Set((m.ceilBands||[]).map(b=>b.at)).size;   // 띠 한 줄이 기둥 자리에서 끊겨도 이음은 한 곳
@@ -5806,13 +5808,13 @@ function sheetFloorCeil(m){
             return m.sideName[r.k]+' 가용 '+fmt(d-800)+' → '+modLabel(r.len)+' (여백 '+r.mA+'/'+r.mB+')'; }).join(' / '));
       calc.push('· ㄷ자 합계 : 레일 '+m.railU.runs.length+'줄 '+fmt(m.railU.totalLen)+' ㎜ · ㄱ자 코너 '+m.railU.corners.length+' · 스팟 '+m.railU.heads+'개 · 중앙등 1구');
     } else if(m.lowLight){
-      calc.push('· 초슬림 중앙등 1구 : 천장 정중앙 내부 '+fmt(m.clearW)+' ÷ 2 = '+Math.round(m.clearW/2)+' / '+fmt(m.clearD)+' ÷ 2 = '+Math.round(m.clearD/2)+' ㎜ · 상부 매립등 “없음”');
+      calc.push('· 원형 직부등 1구 : 천장 정중앙 내부 '+fmt(m.clearW)+' ÷ 2 = '+Math.round(m.clearW/2)+' / '+fmt(m.clearD)+' ÷ 2 = '+Math.round(m.clearD/2)+' ㎜ · 상부 매립등 “없음”');
     } else {
       calc.push('· 타공 줄 깊이 검산 : 벽 '+wt+' + 이격 '+(m.lightMode==='rail'? 400 : m.cobInset)+' = '+fmt(m.lightMode==='rail'? ff.railDepth : ff.depth)+' ㎜');
       calc.push('· 등 간격 검산 : 내부 '+fmt(m.lineLen)+' ÷ 3 = '+fmt(m.cobSegs[1])+' ㎜ (반대쪽 안쪽면 '+fmt(m.lineLen-m.cobPos[0])+' / '+fmt(m.lineLen-m.cobPos[1])+')');
     }
     calc.push('· 중앙등 분기 검산 : 내경 '+fmt(m.clearW)+' × '+fmt(m.clearD)+' = '+m.cen.area.toFixed(2)+'㎡ (기준 4.0㎡) → '
-      + cenLabel(m.cen) + ' 1구 (정사각 단일 규격)');
+      + (m.lowLight ? '저층 공간 — 원형 직부등 1구 고정 (Ø370 · 18~20W)' : cenLabel(m.cen) + ' 1구 (정사각 단일 규격)'));
     calc.push('· 중앙등 검산 : 내부 '+fmt(m.clearW)+' · '+fmt(m.clearD)+' ÷ 2 = '+Math.round(m.clearW/2)+' / '+Math.round(m.clearD/2)+' ㎜ · 내부 '+fmt(m.clearW)+' + 벽 '+(m.finLeft+m.finRight)+' = '+fmt(m.W));
   }
 
@@ -5845,12 +5847,12 @@ function sheetFloorCeil(m){
     s += T(gbX+9, gbY+58, U.runs.map(r=> m.sideName[r.k]+' 여백 '+r.mA+'/'+r.mB).join(' · ') + ' ㎜ · ㄱ자 코너 '+U.corners.length+'개 · 스팟 '+U.heads+'개 (500 ㎜당 1개) · 문 면 제외', {size:8.4, fill:'#5C666D'});
     s += T(gbX+9, gbY+76, '중앙등 '+cenShort(m.cen)+'  내 '+ctrW+' / '+ctrD+' ㎜ (내부 '+fmt(m.clearW)+'·'+fmt(m.clearD)+' ÷ 2)', {size:8.4, fill:'#5C666D'});
   } else if(m.lowLight){
-    s += T(gbX+9, gbY+18, '초슬림 중앙등 1구 가이드 — 저층 공간(외고 1,850 ㎜ 이하) · 상부 매립등 없음', {size:8.6, weight:800, fill:'#1F7A69'});
+    s += T(gbX+9, gbY+18, '원형 직부등 1구 가이드('+(m.inp.ledTemp==='6500'?'주광색 6500K':'주백색 4000K')+') — 저층 공간(외고 1,850 ㎜ 이하) · 상부 매립등 없음', {size:8.6, weight:800, fill:'#1F7A69'});
     s += T(gbX+gbW-9, gbY+18, 'A4 인쇄 기준', {size:7.2, weight:700, fill:'#1F7A69', anchor:'end'});
-    s += T(gbX+9, gbY+40, '천장 정중앙  외 '+fmt(f.centerAlong)+' / '+fmt(f.centerPerp)+' ㎜ · 내 '+ctrW+' / '+ctrD+' ㎜ (내부 '+fmt(m.clearW)+'·'+fmt(m.clearD)+' ÷ 2) · 초슬림 중앙등 1구',
+    s += T(gbX+9, gbY+40, '천장 정중앙  외 '+fmt(f.centerAlong)+' / '+fmt(f.centerPerp)+' ㎜ · 내 '+ctrW+' / '+ctrD+' ㎜ (내부 '+fmt(m.clearW)+'·'+fmt(m.clearD)+' ÷ 2) · 원형 직부등 1구',
       {size:10.4, weight:800, mono:true, fill:'#14171A'});
-    s += T(gbX+9, gbY+58, '천장 타공 없음 — 상부 매립등 없이 초슬림 중앙등 1구만 시공 (라인타공 면 '+faceTxt+' 유지)', {size:8.4, fill:'#5C666D'});
-    s += T(gbX+9, gbY+76, '눈부심·머리 위 열감 방지를 위해 저층 공간(외고 1,850 ㎜ 이하)은 초슬림 중앙등 1구로 고정됩니다', {size:8.4, fill:'#5C666D'});
+    s += T(gbX+9, gbY+58, '천장 타공 없음 — 상부 매립등 없이 원형 직부등 1구만 시공 (라인타공 면 '+faceTxt+' 유지)', {size:8.4, fill:'#5C666D'});
+    s += T(gbX+9, gbY+76, '눈부심·머리 위 열감 방지를 위해 저층 공간(외고 1,850 ㎜ 이하)은 원형 직부등 1구로 고정됩니다', {size:8.4, fill:'#5C666D'});
   } else if(m.lightMode === 'rail'){
     s += T(gbX+9, gbY+18, '레일등 가이드 — 외부 · 내부 두 기준 (줄자로 바로 점찍기)', {size:8.6, weight:800, fill:'#1F7A69'});
     s += T(gbX+gbW-9, gbY+18, 'A4 인쇄 기준', {size:7.2, weight:700, fill:'#1F7A69', anchor:'end'});
@@ -6406,7 +6408,7 @@ function sheetBom(m){
   s += pageNo('A-104B',sheetSeq('bom'),PAGE_TOTAL);
 
   /* ---------- 머리 한 줄 요약 ---------- */
-  s += T(M+10, M+88, '등급 '+m.gradeName+' ('+m.gradeSub+') · 아트보드 '+(m.inp.bbColor||'연베이지')+' · 라인타공 '+(m.inp.slatColor||'내추럴 오크')+'('+m.sideName[m.lineFace]+') · 마루 '+(m.inp.floorColor||'멜로우 오크')+' · 중앙등 '+cenLabel(m.cen)+' '+(m.inp.ledTemp==='6500'? '주광색 6500K':'주백색 4000K')+' · 시창 '+winLabel(m)+' · 프로젝트창 '+(m.pj && m.pj.on ? (m.pj.wAlong+'×'+m.pj.wFlow+' · 경첩 '+m.pj.hingeTxt+' · 바람 '+m.pj.windTxt) : '없음'),
+  s += T(M+10, M+88, '등급 '+m.gradeName+' ('+m.gradeSub+') · 아트보드 '+(m.inp.bbColor||'연베이지')+' · 라인타공 '+(m.inp.slatColor||'내추럴 오크')+'('+m.sideName[m.lineFace]+') · 마루 '+(m.inp.floorColor||'멜로우 오크')+' · '+(m.lowLight ? '원형 직부등 1구' : '중앙등 '+cenLabel(m.cen))+' '+(m.inp.ledTemp==='6500'? '주광색 6500K':'주백색 4000K')+' · 시창 '+winLabel(m)+' · 프로젝트창 '+(m.pj && m.pj.on ? (m.pj.wAlong+'×'+m.pj.wFlow+' · 경첩 '+m.pj.hingeTxt+' · 바람 '+m.pj.windTxt) : '없음'),
     {size:8.4, fill:GRY, weight:600});
 
   /* ---------- 자재 산출표 ----------
@@ -7424,23 +7426,24 @@ function sheetFieldRailU(m){
 }
 
 /* =====================================================================
-   7-A-2. A-105 초슬림 중앙등 시공 가이드 — 저층 공간(외고 1,850 ㎜ 이하)
+   7-A-2. A-105 원형 직부등 시공 가이드 — 저층 공간(외고 1,850 ㎜ 이하)
    =====================================================================
    상부 매립등(COB 2구·레일등)이 없으므로 천장 타공 가이드를 그리지 않는다.
-   천장 정중앙 초슬림 중앙등 1구의 위치만 외부(바깥 맨 끝) · 내부(벽 안쪽면) 두 기준으로 적는다. */
+   천장 정중앙 원형 직부등 1구의 위치만 외부(바깥 맨 끝) · 내부(벽 안쪽면) 두 기준으로 적는다. */
 function sheetFieldSlim(m){
   const f = m.field;
   const ctrW = Math.round(m.clearW/2), ctrD = Math.round(m.clearD/2);
   const wallTxt = (f.wallLayers > 1) ? '220' : '110';
-  let s = sheetHead('A-105','현장 시공 가이드 · 초슬림 중앙등 1구',
-    'FIELD GUIDE · 저층 공간(외고 1,850 ㎜ 이하) · 상부 매립등 없음 · 천장 타공 없음 · 초슬림 중앙등 1구 위치');
+  const ltTxt = (m.inp.ledTemp === '6500') ? '주광색 6500K' : '주백색 4000K';
+  let s = sheetHead('A-105','현장 시공 가이드 · 원형 직부등 1구',
+    'FIELD GUIDE · 저층 공간(외고 1,850 ㎜ 이하) · 상부 매립등 없음 · 천장 타공 없음 · 원형 직부등 1구 위치');
   s += pageNo('A-105',sheetSeq('fld'),PAGE_TOTAL);
 
   /* ---------- 큰 숫자 타일 ---------- */
   const tiles = [
     ['중앙등 가로 (맨 끝에서)', fmt(f.centerAlong), '외부 · 가로 ÷ 2', '내부 '+ctrW+' ㎜', true],
     ['중앙등 세로 (맨 끝에서)', fmt(f.centerPerp), '외부 · 세로 ÷ 2', '내부 '+ctrD+' ㎜', true],
-    ['초슬림 중앙등', '1구', '천장 정중앙 · 매립 없음', '저층 공간 고정', false],
+    ['원형 직부등', '1구', '천장 정중앙 · ' + ltTxt, '저층 공간 고정', false],
     ['천장 타공', '없음', '매립등 2구 · 레일등 없음', '라인타공 '+m.sideName[m.lineFace]+' 유지', false]
   ];
   const tileY = M+80, tileH = 84, tileGap = 10;
@@ -7478,7 +7481,7 @@ function sheetFieldSlim(m){
   const px0 = M+8, py0 = inY+inH+10, pwAll = SW-2*M-16, phAll = 590;
   s += R(px0, py0, pwAll, phAll, {fill:'#FBFAF7', stroke:'#DDD6C8', sw:0.8, rx:3});
   s += T(px0+10, py0+16, '천장 마감 평면 (아래에서 본 모습) — 부스 바깥 맨 끝에서 잰 치수', {size:8.6, weight:800, fill:'#2E353B'});
-  s += T(px0+10, py0+27, '벽체 '+wallTxt+' 띠 · 라인타공 1면('+m.sideName[m.lineFace]+') 유지 · 천장 매립등 없음 · 정중앙 초슬림 중앙등 1구', {size:6.8, fill:'#5A636A'});
+  s += T(px0+10, py0+27, '벽체 '+wallTxt+' 띠 · 라인타공 1면('+m.sideName[m.lineFace]+') 유지 · 천장 매립등 없음 · 정중앙 원형 직부등 1구', {size:6.8, fill:'#5A636A'});
   const padL = 66, padR = 66, padT = 74, padB = 72;
   const sc = Math.min((pwAll-padL-padR)/m.W, (phAll-padT-padB)/m.D);
   const pw = m.W*sc, ph = m.D*sc;
@@ -7501,11 +7504,11 @@ function sheetFieldSlim(m){
     if(isHz) s += T(lx, ly, '라인타공 1면', {size:7.8, weight:800, fill:ACC, anchor:'middle'});
     else s += `<g transform="rotate(-90 ${n(lx)} ${n(ly)})">${T(lx, ly, '라인타공 1면', {size:7.8, weight:800, fill:ACC, anchor:'middle'})}</g>`;
   }
-  /* 천장 정중앙 — 초슬림 중앙등 1구 */
+  /* 천장 정중앙 — 원형 직부등 1구 */
   const cx = ox + finL + (pw-finL-finR)/2, cy = oy + finT + (ph-finT-finB)/2;
   const r0 = 11;
   s += cenSym(cx, cy, r0, m.cen, {sw:1.4});
-  s += T(cx, cy - r0 - 7, '초슬림 중앙등 1구', {size:8.8, weight:800, fill:ACC, anchor:'middle'});
+  s += T(cx, cy - r0 - 7, '원형 직부등 1구', {size:8.8, weight:800, fill:ACC, anchor:'middle'});
   s += T(cx, cy + r0 + 14, '내부 '+ctrW+' / '+ctrD+' ㎜', {size:7.2, weight:700, fill:'#2E353B', anchor:'middle'});
   /* 중심 치수 — 벽 안쪽면 → 중심 */
   {
@@ -7518,14 +7521,14 @@ function sheetFieldSlim(m){
   {
     const ty = oy + ph + 30;
     s += T(px0+10, ty, '· 벽 띠 '+wallTxt+' ㎜ = 외벽 액자틀 — 바깥 맨 끝에서 '+f.centerAlong+' / '+f.centerPerp+' ㎜ 가 내부 '+ctrW+' / '+ctrD+' ㎜ 중심과 같은 자리.', {size:6.9, fill:'#5A636A'});
-    s += T(px0+10, ty+12, '· 초슬림 중앙등 1구는 천장 매립이 아니라 천장 정중앙에 1구만 시공 — 천장에는 타공할 곳이 없습니다.', {size:6.9, fill:'#5A636A'});
+    s += T(px0+10, ty+12, '· 원형 직부등 1구는 천장 매립이 아니라 천장 정중앙에 1구만 시공 — 천장에는 타공할 곳이 없습니다.', {size:6.9, fill:'#5A636A'});
   }
 
   /* ---------- 저층 공간 안내 띠 ---------- */
   const gbY = Math.max(py0+phAll+10, 992 - 88 - 4);
   const gbX = M+8, gbW = SW-2*M-16;
   s += R(gbX, gbY, gbW, 88, {fill:'#F3F8F6', stroke:'#9FC6BC', sw:0.9});
-  s += T(gbX+9, gbY+18, '저층 공간(외고 1,850 ㎜ 이하) — 초슬림 중앙등 1구 고정', {size:8.6, weight:800, fill:'#1F7A69'});
+  s += T(gbX+9, gbY+18, '저층 공간(외고 1,850 ㎜ 이하) — 원형 직부등 1구 고정 · ' + ltTxt, {size:8.6, weight:800, fill:'#1F7A69'});
   s += T(gbX+gbW-9, gbY+18, 'A4 인쇄 기준', {size:7.2, weight:700, fill:'#1F7A69', anchor:'end'});
   s += T(gbX+9, gbY+40, '천장이 낮은 공간 특성상 눈부심과 머리 위 열감을 줄이기 위해 중앙등 1구로 쾌적하게 시공됩니다.', {size:10.4, weight:800, fill:'#14171A'});
   s += T(gbX+9, gbY+58, '상부 매립등(매립등 2구 · 레일등 · 레일등 ㄷ자) 없음 — 천장 타공 없음 · 라인타공 1면은 그대로 유지', {size:8.4, fill:'#5C666D'});
@@ -7533,12 +7536,12 @@ function sheetFieldSlim(m){
 
   const steps = [
     '1. 저층 공간(외고 '+m.H+' ㎜ ≤ 1,850 ㎜) — 상부 매립등 없음. 천장 타공 없음.',
-    '2. 천장 정중앙(내부 '+fmt(m.clearW)+' ÷ 2 = '+ctrW+' · '+fmt(m.clearD)+' ÷ 2 = '+ctrD+' ㎜)에 초슬림 중앙등 1구 배선.',
+    '2. 천장 정중앙(내부 '+fmt(m.clearW)+' ÷ 2 = '+ctrW+' · '+fmt(m.clearD)+' ÷ 2 = '+ctrD+' ㎜)에 원형 직부등 1구 배선 ('+ltTxt+').',
     '3. 외부 기준 바깥 맨 끝에서 '+fmt(f.centerAlong)+' / '+fmt(f.centerPerp)+' ㎜ — 내부 기준 벽 안쪽면에서 '+ctrW+' / '+ctrD+' ㎜ 와 같은 자리.'
   ];
-  putRules('fld','A-105 초슬림 중앙등 1구 — 시공 순서', steps);
+  putRules('fld','A-105 원형 직부등 1구 — 시공 순서', steps);
 
-  s += titleBlock(m,{no:'A-105',title:'현장 시공 가이드 · 초슬림 중앙등',scale:'N.T.S'});
+  s += titleBlock(m,{no:'A-105',title:'현장 시공 가이드 · 원형 직부등',scale:'N.T.S'});
   return sheetShell(s);
 }
 
@@ -8970,7 +8973,7 @@ function syncCobUI(m){
   const cobRow = $('#cobRow'), railRow = $('#railRow');
   if(cobRow) cobRow.style.display = (m.lightMode==='cob' && !m.lowLight) ? '' : 'none';
   if(railRow) railRow.style.display = m.lightMode==='rail' ? '' : 'none';
-  /* 저층 공간(외고 1,850 ㎜ 이하) — 조명은 초슬림 중앙등 1구 고정, 상부 매립등 버튼은 잠금 */
+  /* 저층 공간(외고 1,850 ㎜ 이하) — 조명은 원형 직부등 1구 고정, 상부 매립등 버튼은 잠금 */
   const lmSeg = $('#lightMode');
   if(lmSeg){
     lmSeg.querySelectorAll('button').forEach(b=>{
@@ -8978,13 +8981,13 @@ function syncCobUI(m){
       b.disabled = off;
       b.setAttribute('aria-disabled', String(off));
       if(off) b.setAttribute('aria-pressed', 'false');
-      b.title = off ? '저층 공간(외고 1,850 ㎜ 이하)은 초슬림 중앙등 1구 고정 — 상부 매립등 선택 불가' : '';
+      b.title = off ? '저층 공간(외고 1,850 ㎜ 이하)은 원형 직부등 1구 고정 — 상부 매립등 선택 불가' : '';
     });
   }
   const el = $('#cobNote'); if(!el) return;
   if(m.lowLight){
-    el.innerHTML = '<b>초슬림 중앙등 1구</b> — 저층 공간(외고 <b>'+m.H+'</b> ㎜ ≤ 1,850 ㎜)은 눈부심·머리 위 열감 방지를 위해 '
-      + '상부 매립등 없이 <b>천장 정중앙 초슬림 중앙등 1구</b>로 시공합니다.'
+    el.innerHTML = '<b>원형 직부등 1구</b> — 저층 공간(외고 <b>'+m.H+'</b> ㎜ ≤ 1,850 ㎜)은 눈부심·머리 위 열감 방지를 위해 '
+      + '상부 매립등 없이 <b>천장 정중앙 원형 직부등 1구</b>로 시공합니다.'
       + '<br>천장 타공 없음 · 조명 방식 자동 고정(선택 불가) · 라인타공 1면 유지.';
     return;
   }
@@ -9031,7 +9034,7 @@ function syncFieldUI(m){
     const cells = m.lowLight ? [
       ['중앙등 가로 (맨 끝에서)', f.centerAlong, '외부 · 가로 ÷ 2', ctrW, '내부 ' + m.clearW + ' ÷ 2'],
       ['중앙등 세로 (맨 끝에서)', f.centerPerp, '외부 · 세로 ÷ 2', ctrD, '내부 ' + m.clearD + ' ÷ 2'],
-      ['천장 매립등', '없음', '상부 매립등 없음', '천장 타공 없음', '저층 공간(외고 1,850 ㎜ 이하) · 초슬림 중앙등 1구'],
+      ['천장 매립등', '없음', '상부 매립등 없음', '천장 타공 없음', '저층 공간(외고 1,850 ㎜ 이하) · 원형 직부등 1구'],
       ['중앙등 (가로 / 세로)', f.centerAlong + ' / ' + f.centerPerp, '외부 · 가로 / 세로', ctrW + ' / ' + ctrD, '내부 ' + m.clearW + '·' + m.clearD + ' ÷ 2']
     ] : (m.lightMode === 'rail_u') ? [
       ['벽 끝 → 레일 (' + m.railU.runs.length + '면)', f.railDepth, '외부 · ' + wallTxt + ' + 400 이격', m.railU.INSET, '벽 안쪽면 → 레일 중심'],
@@ -9135,7 +9138,7 @@ function sheetsFor(m){
     {id:'plan', label:'A-101 벽체 평면도', fn:sheetPlan},
     {id:'ele',  label:'A-103 벽체 전개도·단면', fn:sheetElevation},
     {id:'flr',  label:'A-102 바닥·천장 분할도', fn:sheetFloorCeil},
-    {id:'fld',  label:(m && m.lowLight) ? 'A-105 초슬림 중앙등 시공 가이드' : 'A-105 현장 타공 가이드', fn:m => (m && m.lowLight) ? sheetFieldSlim(m) : ((m && m.lightMode === 'rail_u') ? sheetFieldRailU(m) : sheetField(m))},
+    {id:'fld',  label:(m && m.lowLight) ? 'A-105 원형 직부등 시공 가이드' : 'A-105 현장 타공 가이드', fn:m => (m && m.lowLight) ? sheetFieldSlim(m) : ((m && m.lightMode === 'rail_u') ? sheetFieldRailU(m) : sheetField(m))},
     {id:'tbl',  label:'A-104 재단 치수표', fn:sheetTables},
     {id:'bom',  label:'A-104B 자재 산출표·발주', fn:sheetBom}
   ];
@@ -9487,7 +9490,7 @@ function summaryHTML(m){
   const winTxt = m.winCount > 0
     ? m.winW + '×' + m.winH + ' ' + m.winCount + '개 · ' + (m.sideName[m.winSideKey] || '')
     : '없음';
-  const lightTxt = m.lowLight ? '초슬림 중앙등 1구'
+  const lightTxt = m.lowLight ? ('원형 직부등 1구 · ' + (m.inp.ledTemp === '6500' ? '주광색 6500K' : '주백색 4000K'))
     : (m.lightMode === 'rail_u' ? ('레일등 ㄷ자 ' + m.railU.modsM + ' · 스팟 ' + m.railU.heads + '개')
     : (m.lightMode === 'rail' ? ('레일등 ' + (Math.round((m.railLen || 0)/100)/10) + 'm') : 'COB 2구'));
   const kv = [

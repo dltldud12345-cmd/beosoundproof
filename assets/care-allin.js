@@ -55,6 +55,7 @@
   var ICON_LIGHT_COB = '<svg ' + SV + '><circle cx="8" cy="13" r="2.8"/><circle cx="16" cy="13" r="2.8"/><path d="M12 4v3M7 6l1.2 1.4M17 6l-1.2 1.4"/></svg>';
   var ICON_LIGHT_RAIL = '<svg ' + SV + '><path d="M3 7h18"/><circle cx="7" cy="13" r="2"/><circle cx="12" cy="13" r="2"/><circle cx="17" cy="13" r="2"/></svg>';
   var ICON_LIGHT_U = '<svg ' + SV + '><path d="M5 18V7h14v11"/><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="7" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
+  var ICON_LIGHT_SLIM = '<svg ' + SV + '><circle cx="12" cy="12" r="4.2"/><path d="M12 4.6v1.4M12 18v1.4M4.6 12H6M18 12h1.4M6.8 6.8l1 1M16.2 16.2l1 1M17.2 6.8l-1 1M7.8 16.2l-1 1"/></svg>';
   var ICON_SUN = '<svg ' + SV + '><circle cx="12" cy="12" r="3.6"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6"/></svg>';
   var ICON_COOL = '<svg ' + SV + '><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"/><path d="M12 6l-2-1.6M12 6l2-1.6M12 18l-2 1.6M12 18l2 1.6"/></svg>';
   var ICON_FLAME = '<svg ' + SV + '><path d="M12 3c1 3 4.5 4.5 4.5 9a4.5 4.5 0 0 1-9 0c0-2 1-3.4 2-4.5.4 1.4 1.2 2 2 2.2C11.3 7.5 10.8 5 12 3z"/></svg>';
@@ -127,7 +128,7 @@
     var token = String(opts.token || '');
     var mode = opts.mode === 'result' ? 'result' : 'edit';
     var resultAt = opts.resultAt || '';
-    var sel = opts.sel ? O.normalizeSel(opts.sel, contract) : O.defaultSel(contract);
+    var sel = O.normalizeSel(opts.sel || O.defaultSel(contract), contract);
     /* 결제 방법 — 고르는 화면은 계좌입금을 기본으로 (pay 가 없던 구형 결과 링크는 그대로 '' 유지) */
     if (mode === 'edit' && !sel.pay) sel.pay = 'bank';
     var rcptMemo = { rcpt: sel.rcpt || '', rcptNote: sel.rcptNote || '' };
@@ -235,7 +236,8 @@
     function previewSvg(){
       var ab = O.art(sel.ab), low = O.art(sel.low), sl = O.slat(sel.sl), fl = O.floor(sel.fl);
       var inc = contract.i || {};
-      var li = inc.li ? inc.li : sel.li;
+      var lowCeil = O.lowCeiling(contract);
+      var li = lowCeil ? 'slim1' : (inc.li ? inc.li : sel.li);
       var wv = (inc.win && inc.win !== 'none') ? inc.win : sel.win;
       var pvj = (inc.pr && inc.pr !== 'none') ? inc.pr : sel.pr;
       var lt = sel.lt === '6500' ? '6500' : '4000';
@@ -328,6 +330,11 @@
       if (li === 'cob4000') {
         var l1 = ceilPt(0.34, 0.40), l2 = ceilPt(0.66, 0.40);
         s.push(lamp(l1[0], l1[1], 4.2)); s.push(lamp(l2[0], l2[1], 4.2));
+      } else if (li === 'slim1') {
+        /* 저층 공간 — 천장 매립 없이 천장 가운데 원형 직부등 1구만 */
+        var sc = ceilPt(0.5, 0.52);
+        s.push('<circle cx="' + sc[0].toFixed(1) + '" cy="' + sc[1].toFixed(1) + '" r="13" fill="none" stroke="#CFC5B2" stroke-width="1.2" opacity=".8"/>');
+        s.push(lamp(sc[0], sc[1], 5));
       } else if (li === 'rail') {
         var r1 = ceilPt(0.5, 0.08), r2 = ceilPt(0.5, 0.95);
         s.push('<line x1="' + r1[0].toFixed(1) + '" y1="' + r1[1].toFixed(1) + '" x2="' + r2[0].toFixed(1) + '" y2="' + r2[1].toFixed(1) + '" stroke="#3A3833" stroke-width="1.6"/>');
@@ -375,7 +382,7 @@
       out.push({ t:'문 ' + O.DOOR_SIDE_LABEL[drC.ds] + ' · ' + O.DOOR_ALIGN_LABEL[drC.da] + ' · ' + O.DOOR_HINGE_LABEL[drC.hg] });
       var pvj = (inc.pr && inc.pr !== 'none') ? inc.pr : sel.pr;
       if (pvj && pvj !== 'none') out.push({ t:'프로젝트창 ' + O.proj(pvj).label.replace(/^천장 프로젝트창\s*/, '') });
-      var li = inc.li ? inc.li : sel.li;
+      var li = O.lowCeiling(contract) ? 'slim1' : (inc.li ? inc.li : sel.li);
       out.push({ t:'조명 ' + O.light(li).label });
       out.push({ t:'중앙등 ' + (sel.lt === '6500' ? '주광색 6500K' : '주백색 4000K') });
       out.push({ c:O.floor(sel.fl).hex, t:'마루 ' + O.floor(sel.fl).label });
@@ -444,7 +451,7 @@
       var inc = contract.i || {};
       var wv = (inc.win && inc.win !== 'none') ? inc.win : sel.win;
       var pvj = (inc.pr && inc.pr !== 'none') ? inc.pr : sel.pr;
-      var lv = inc.li ? inc.li : sel.li;
+      var lv = O.lowCeiling(contract) ? 'slim1' : (inc.li ? inc.li : sel.li);
       var dr = O.doorOf(contract, sel);
       return {
         w: contract.w, d: contract.d, h: contract.h, model: O.grade(contract.g).sim,
@@ -644,7 +651,8 @@
     }
 
     function optCard(act, v, on, icon, label, sub, priceText, priceCls, locked){
-      var attrs = locked ? ' aria-disabled="true"' : ' data-act="' + act + '"' + (v != null ? ' data-v="' + esc(v) + '"' : '') + ' aria-pressed="' + (on ? 'true' : 'false') + '"';
+      /* 잠금 카드도 aria-pressed 를 유지해야 선택된 고정 카드(예: 저층 원형 직부등 1구)가 선택 모양·체크로 보인다 */
+      var attrs = (locked ? ' aria-disabled="true"' : ' data-act="' + act + '"' + (v != null ? ' data-v="' + esc(v) + '"' : '')) + ' aria-pressed="' + (on ? 'true' : 'false') + '"';
       return '<button type="button" class="aopt' + (locked ? ' locked' : '') + '"' + attrs + '>'
         + '<span class="aopt-ic" aria-hidden="true">' + icon + '</span>'
         + '<span class="aopt-tx"><b>' + esc(label) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>'
@@ -690,8 +698,18 @@
       }
 
       /* 조명 */
-      b += '<div class="asubhead"><h3>조명</h3><span class="ahint">' + (incLi ? '계약 포함' : '조명 방식') + '</span></div>';
-      if (incLi) {
+      var lowCeil = O.lowCeiling(contract);
+      b += '<div class="asubhead"><h3>조명</h3><span class="ahint">' + (lowCeil ? '저층 공간 · 원형 직부등 고정' : (incLi ? '계약 포함' : '조명 방식')) + '</span></div>';
+      if (lowCeil) {
+        /* 저층 공간(외고 1,850㎜ 이하) — options.html 정본과 동일: 상부 매립(COB·레일등) 3종 잠금 · 원형 직부등 1구 자동 선택 고정 */
+        b += '<div class="aopts" role="group" aria-label="조명 방식 — 저층 공간">'
+          + optCard('li', 'slim1', true, ICON_LIGHT_SLIM, O.SLIM_LIGHT.label, O.SLIM_LIGHT.sub, '포함', 'free', true)
+          + O.LIGHTS.map(function(l){
+              var ic = l.v === 'cob4000' ? ICON_LIGHT_COB : (l.v === 'rail' ? ICON_LIGHT_RAIL : ICON_LIGHT_U);
+              return optCard('li', l.v, false, ic, l.label, '외고 1,850㎜ 이하 선택 불가', '선택 불가', 'wait', true);
+            }).join('') + '</div>'
+          + '<p class="alow-note" id="lowLightNote">' + ICON_CHECK + '<span>' + esc(O.LOW_CEIL_NOTE) + '</span></p>';
+      } else if (incLi) {
         b += '<div class="adone-row"><span class="adonechip">' + ICON_CHECK + esc(O.light(incLi).label) + ' — 계약 포함</span></div>';
       } else {
         var railOk = O.railAllowed(contract);
@@ -1070,7 +1088,7 @@
       else if (act === 'wp') sel.wp = v;
       else if (act === 'pr') { if (!(inc.pr && inc.pr !== 'none')) sel.pr = v; }
       else if (act === 'fl') sel.fl = v;
-      else if (act === 'li') { if (!inc.li && !((v === 'rail' || v === 'rail_u') && !O.railAllowed(contract))) sel.li = v; }
+      else if (act === 'li') { if (O.lowCeiling(contract)) return; if (!inc.li && !((v === 'rail' || v === 'rail_u') && !O.railAllowed(contract))) sel.li = v; }
       else if (act === 'lt') sel.lt = v;
       else if (act === 'fm') { if (inc.fm) return; sel.fm = sel.fm ? 0 : 1; }
       else if (act === 'fv') { if (inc.fv || contract.g !== 'double') return; sel.fv = sel.fv ? 0 : 1; }
@@ -1221,5 +1239,5 @@
     };
   }
 
-  root.BEOCareAllIn = { version: '20261228a', create: create, restore: restore };
+  root.BEOCareAllIn = { version: '20261228b', create: create, restore: restore };
 })(typeof window !== 'undefined' ? window : this);

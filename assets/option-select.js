@@ -103,11 +103,11 @@
   ];
   /* 저층 공간(외고 1,850㎜ 이하) 전용 — 2026-12-27 대표 확정
      · 눈부심·머리 위 열감 방지를 위해 상부 매립(COB 매립등 2구·레일등·레일등 ㄷ자)을 쓰지 않는다.
-     · 옵션 선택에서 COB·레일등은 선택 불가로 잠기고 초슬림 중앙등 1구가 자동 선택·고정된다.
+     · 옵션 선택에서 COB·레일등은 선택 불가로 잠기고 원형 직부등 1구가 자동 선택·고정된다.
      · LIGHTS 배열에는 넣지 않는다(일반 고객 선택지·관리자 목록은 그대로). light('slim1')만 인식. */
   var LOW_CEIL_MM = 1850;
-  var SLIM_LIGHT = { v: 'slim1', label: '초슬림 중앙등 1구', sub: '저층 공간 전용 · 천장 매립 없음', price: 0 };
-  var LOW_CEIL_NOTE = '저층 공간(외고 1,850㎜ 이하)은 눈부심·머리 위 열감 방지를 위해 초슬림 중앙등 1구로 쾌적하게 시공됩니다.';
+  var SLIM_LIGHT = { v: 'slim1', label: '원형 직부등 1구', sub: '저층 공간 전용 · 천장 매립 없음', price: 0 };
+  var LOW_CEIL_NOTE = '저층 공간(외고 1,850㎜ 이하)은 눈부심·머리 위 열감 방지를 위해 원형 직부등 1구로 쾌적하게 시공됩니다.';
   function lowCeiling(c0) {
     var c = (c0 && typeof c0 === 'object') ? c0 : normalizeContract(c0);
     var h = Number(c && c.h);
@@ -322,7 +322,8 @@
       fin: 'off', ab: 'beige', low: 'charcoal', sl: 'maple', sf: 'back',
       s2: 0, sf2: '', win: (inc.win && inc.win !== 'none') ? inc.win : 'none', wp: 'right',
       pr: (inc.pr && inc.pr !== 'none') ? inc.pr : 'none', fl: 'oak',
-      li: inc.li || 'cob4000', lt: '4000', fm: inc.fm ? 1 : 0, fv: inc.fv ? 1 : 0,
+      /* 저층 공간(외고 1,850㎜ 이하)은 계약 포함과 상관없이 원형 직부등 1구(slim1) 고정 — normalizeSel 과 같은 기준 */
+      li: lowCeiling(c) ? 'slim1' : (inc.li || 'cob4000'), lt: '4000', fm: inc.fm ? 1 : 0, fv: inc.fv ? 1 : 0,
       cq: [], rq: '',
       pay: '', rcpt: '', rcptNote: '',
       da: da, hg: hg
@@ -370,7 +371,7 @@
     else if (LIGHTS.some(function (x) { return x.v === o.li; })) sel.li = o.li;
     /* 좁은 부스 규칙 — 짧은 변 2,000mm 미만이면 레일등·레일등 ㄷ자(3면)를 쓰지 않고 COB 매립등 2구 기본 (계약 포함은 그대로) */
     if (!inc.li && (sel.li === 'rail' || sel.li === 'rail_u') && !railAllowed(c)) sel.li = 'cob4000';
-    /* 저층 공간(외고 1,850㎜ 이하) — 계약·저장값에 COB·레일등이 남아 있어도 초슬림 중앙등 1구로 고정한다 */
+    /* 저층 공간(외고 1,850㎜ 이하) — 계약·저장값에 COB·레일등이 남아 있어도 원형 직부등 1구로 고정한다 */
     if (lowCeiling(c)) sel.li = 'slim1';
     else if (sel.li === 'slim1') sel.li = inc.li || 'cob4000';
     sel.fm = inc.fm ? 1 : (o.fm ? 1 : 0);
@@ -581,7 +582,7 @@
       add('sl', sel.fin === 'slat' ? slat(sel.sl).label : slat(sel.sl).label);
       add('fl', floor(sel.fl).label);
       add('lf', sel.sf);
-      /* 저층 공간 초슬림 중앙등은 도면 링크에 대응 표기가 없어 lm 을 보내지 않는다(COB 로 적지 않음) */
+      /* 저층 공간 원형 직부등은 도면 링크에 대응 표기가 없어 lm 을 보내지 않는다(COB 로 적지 않음) */
       if (sel.li !== 'slim1') add('lm', sel.li === 'rail_u' ? 'rail_u' : (sel.li === 'rail' ? 'rail' : 'cob'));
       if (sel.lt === '6500') add('lt', '6500');
       var wv = (c.i.win && c.i.win !== 'none') ? c.i.win : sel.win;
@@ -658,7 +659,7 @@
       0, 0, 0, 0, 0, 0,                                  /* 운송 수도권 · 룸 어쿠스틱 없음 · 베이스트랩·디퓨저·천장 클라우드 0 */
       2, 0, 0, 0, 175, 0, 0, 0, 0, 0, 0, '',             /* 시점 내부 · 문 닫힘 · 내 공간 체험/캐릭터/악기 기본 */
       0, 0, 3000, 3400,                                  /* 치수 가이드 OFF · 내 방 크기 기본 */
-      toneIdx, idx(ARTBOARD, 'v', sel.low), lowC ? 1 : 0   /* 2단 투톤 · 하단 색 · 조명 스위치(저층 공간=중앙등만 ON = 초슬림 중앙등 1구) */
+      toneIdx, idx(ARTBOARD, 'v', sel.low), lowC ? 1 : 0   /* 2단 투톤 · 하단 색 · 조명 스위치(저층 공간=중앙등만 ON = 원형 직부등 1구) */
     ];
     return b64uEncode(JSON.stringify(arr));
   }
@@ -678,7 +679,7 @@
     if (c.i.fm) parts.push('방염 아트보드');
     if (c.i.s2) parts.push('라인타공 추가 1면');
     if (c.i.fv) parts.push('바닥 방진·고출력');
-    /* 저층 공간 계약에 레일등·COB 가 들어 있어도 실제 시공은 초슬림 중앙등 1구 — COB 를 계약 포함으로 보여 주지 않는다 */
+    /* 저층 공간 계약에 레일등·COB 가 들어 있어도 실제 시공은 원형 직부등 1구 — COB 를 계약 포함으로 보여 주지 않는다 */
     if (c.i.li && !lowCeiling(c)) parts.push(light(c.i.li).label);
     return parts;
   }

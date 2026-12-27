@@ -404,26 +404,26 @@ def main():
             pg.click(f'[data-act="pr"][data-v="{v}"]'); time.sleep(0.06)
         pg.click('[data-act="pr"][data-v="in600"]'); time.sleep(0.1)
         check("A29 천장 프로젝트창 3종 클릭 → 600×600", len(pr_vals) == 3 and pg.get_attribute("#previewSvg", "data-pr") == "in600", str(pr_vals))
-        # 조명 — 저층 공간(외고 1,750mm)은 상부 매립(COB·레일등) 선택 불가 · 초슬림 중앙등 1구 자동 고정
+        # 조명 — 저층 공간(외고 1,750mm)은 상부 매립(COB·레일등) 선택 불가 · 원형 직부등 1구 자동 고정
         li_acts = pg.eval_on_selector_all('#detailSection [data-act="li"]', 'els => els.map(e => e.getAttribute("data-v"))')
         low_state = pg.evaluate("""() => {
           const sec = document.querySelector('#detailSection');
-          const cards = Array.from(sec.querySelectorAll('.opt')).filter(o => /매립등|레일등|초슬림/.test(o.innerText));
+          const cards = Array.from(sec.querySelectorAll('.opt')).filter(o => /매립등|레일등|원형 직부등/.test(o.innerText));
           return cards.map(c => ({ t: c.innerText.replace(/\\n/g, ' ').slice(0, 60), locked: c.classList.contains('locked'),
             dis: c.getAttribute('aria-disabled'), pressed: c.getAttribute('aria-pressed'), act: c.getAttribute('data-act'), v: c.getAttribute('data-v') }));
         }""")
-        slim = [c for c in low_state if "초슬림 중앙등 1구" in c["t"] and c["pressed"] == "true" and c["dis"] == "true"]
+        slim = [c for c in low_state if "원형 직부등 1구" in c["t"] and c["pressed"] == "true" and c["dis"] == "true"]
         cobs = [c for c in low_state if ("COB" in c["t"] or "레일등" in c["t"]) and c["dis"] == "true" and c["pressed"] == "false"]
         note_txt = pg.inner_text("#lowLightNote") if pg.locator("#lowLightNote").count() else ""
-        check("A30 조명 — 저층 공간(외고 1,750mm): COB·레일등 전부 선택 불가 잠금 · 초슬림 중앙등 1구 자동 선택 고정",
+        check("A30 조명 — 저층 공간(외고 1,750mm): COB·레일등 전부 선택 불가 잠금 · 원형 직부등 1구 자동 선택 고정",
               len(li_acts) == 0 and len(slim) == 1 and len(cobs) == 3 and all(c["act"] is None for c in low_state)
               and any("COB 매립등 2구" in c["t"] and "선택 불가" in c["t"] for c in low_state)
               and any("레일등" in c["t"] and "선택 불가" in c["t"] for c in cobs),
               json.dumps(low_state, ensure_ascii=False)[:260])
-        check("A30b 저층 안내 1줄 — '저층 공간(외고 1,850㎜ 이하)은 눈부심·머리 위 열감 방지를 위해 초슬림 중앙등 1구로 쾌적하게 시공됩니다.'",
-              "저층 공간(외고 1,850㎜ 이하)" in note_txt and "눈부심·머리 위 열감 방지" in note_txt and "초슬림 중앙등 1구로 쾌적하게 시공" in note_txt,
+        check("A30b 저층 안내 1줄 — '저층 공간(외고 1,850㎜ 이하)은 눈부심·머리 위 열감 방지를 위해 원형 직부등 1구로 쾌적하게 시공됩니다.'",
+              "저층 공간(외고 1,850㎜ 이하)" in note_txt and "눈부심·머리 위 열감 방지" in note_txt and "원형 직부등 1구로 쾌적하게 시공" in note_txt,
               note_txt)
-        check("A30c 2D 미리보기 조명 = 초슬림 중앙등 1구(상부 매립등 없음)", pg.get_attribute("#previewSvg", "data-li") == "slim1",
+        check("A30c 2D 미리보기 조명 = 원형 직부등 1구(상부 매립등 없음)", pg.get_attribute("#previewSvg", "data-li") == "slim1",
               str(pg.get_attribute("#previewSvg", "data-li")))
         # 잠긴 COB 카드를 강제로 눌러도 선택이 바뀌지 않음
         pg.evaluate("""() => { const c = Array.from(document.querySelectorAll('#detailSection .opt')).find(o => /COB/.test(o.innerText)); if (c) c.click(); }""")
@@ -500,7 +500,7 @@ def main():
               bool(st) and st["w"] == 1300 and st["d"] == 2000 and st["view"] == "cut" and st["hp"] is not None,
               json.dumps(st, ensure_ascii=False)[:180] if st else "")
         lmode = fr.evaluate("({lamp: __beo.state.lampMode, st: (window.__cfgLampState ? window.__cfgLampState().mode : null)})") if fr else {}
-        check("A41b 3D 저층 공간 — 조명 스위치 '중앙등만'(초슬림 중앙등 1구) 고정 · 상부 매립등 꺼짐",
+        check("A41b 3D 저층 공간 — 조명 스위치 '중앙등만'(원형 직부등 1구) 고정 · 상부 매립등 꺼짐",
               bool(lmode) and lmode.get("lamp") == "center" and lmode.get("st") in ("center", None), json.dumps(lmode))
         badge = pg.evaluate("""() => { const f = document.querySelector('.pv3d-frame'); const d = f.contentDocument;
             const t = d.getElementById('beoEmbedTitle'), s = d.getElementById('beoEmbedSpec');
@@ -555,11 +555,11 @@ def main():
               and pg.evaluate("getComputedStyle(document.querySelector('.sheet-top')).backgroundColor") == "rgb(16, 31, 51)",
               sheet_txt[:80].replace("\n", " / "))
         need = ["02 투톤 · 상·하 아트보드 (상단 연베이지 · 하단 블랙)", "정면 · 좌측 구석 · 우경첩 · 문 폭 600 ㎜", "시창 800×800 · 좌측 벽",
-                "천장 프로젝트창 600×600", "화이트 파인", "초슬림 중앙등 1구 · 주광색 6500K", "방염 아트보드", "방음도어 추가 1짝", "선반 하나 요청"]
+                "천장 프로젝트창 600×600", "화이트 파인", "원형 직부등 1구 · 주광색 6500K", "방염 아트보드", "방음도어 추가 1짝", "선반 하나 요청"]
         miss = [x for x in need if x not in sheet_txt]
-        check("A49 시트 — 문 위치·경첩·아트보드·마루·초슬림 중앙등·추가 항목 전부",
+        check("A49 시트 — 문 위치·경첩·아트보드·마루·원형 직부등·추가 항목 전부",
               not miss, "missing: " + str(miss))
-        check("A49b 시트에 COB·레일등 없음 — 저층 공간은 초슬림 중앙등 1구로만 적힌다",
+        check("A49b 시트에 COB·레일등 없음 — 저층 공간은 원형 직부등 1구로만 적힌다",
               "COB" not in sheet_txt and "레일등" not in sheet_txt and "저층 공간(외고 1,850㎜ 이하)" in sheet_txt,
               sheet_txt[:0] + str([x for x in ("COB", "레일등") if x in sheet_txt]))
         check("A50 시트 — 금액 명세(계약 3,200,000 · +280,000 · +230,000 · 협의 중 · 최종 3,710,000원) · 602 없음",
@@ -569,11 +569,11 @@ def main():
         check("A51 결과 링크 ?r= 생성 · 길이 합리적", "options.html?r=" in result_url and len(result_url) < 1000, f"길이 {len(result_url)}")
         dec = pg.evaluate("""(url) => { const c = BEOOption.decode(new URLSearchParams(new URL(url).search).get('r'));
             return { kind: c.kind, c: c.contract, sel: c.sel, cal: BEOOption.compute(c.contract, c.sel) }; }""", result_url)
-        check("A52 ?r= 코드 — 규격·문 폭 600·선택·합계 일치 · 조명은 초슬림(slim1)으로만(COB 0)",
+        check("A52 ?r= 코드 — 규격·문 폭 600·선택·합계 일치 · 조명은 원형 직부등(slim1)으로만(COB 0)",
               dec["kind"] == "result" and dec["c"]["w"] == 1300 and dec["c"]["d"] == 2000 and dec["c"]["h"] == 1750 and dec["c"]["dw"] == 600
               and dec["sel"]["fin"] == "art" and dec["sel"]["low"] == "black" and dec["sel"]["win"] == "800x800"
               and dec["sel"]["li"] == "slim1" and dec["cal"]["total"] == SAMPLE_AMT + 510000 and dec["cal"]["add"] == 510000
-              and any(i["k"] == "li" and "초슬림 중앙등 1구" in i["label"] for i in dec["cal"]["included"]),
+              and any(i["k"] == "li" and "원형 직부등 1구" in i["label"] for i in dec["cal"]["included"]),
               json.dumps({"total": dec["cal"]["total"], "li": dec["sel"]["li"], "inc": dec["cal"]["included"]}, ensure_ascii=False))
         pg.screenshot(path=shot("07_390_sheet_top.png"))
         sb = pg.evaluate("""() => { const s = document.querySelector('#sheetIn'); return { sh: s.scrollHeight, ch: s.clientHeight, top: s.scrollTop }; }""")
@@ -621,7 +621,7 @@ def main():
         rtxt = pg.inner_text("main")
         check("A59 결과 화면(?r=) — '제작 요청 완료' · '고르신 옵션표' · 선택·금액 요약",
               all(x in rtxt for x in [CASE_NAME, "고르신 옵션표", "02 투톤 · 상·하 아트보드 (상단 연베이지 · 하단 블랙)", "시창 800×800 · 좌측 벽",
-                                      "천장 프로젝트창 600×600", "화이트 파인", "초슬림 중앙등 1구 · 주광색 6500K", "방염 아트보드", "방음도어 추가 1짝", "선반 하나 요청", f"{SAMPLE_AMT + 510000:,}원"])
+                                      "천장 프로젝트창 600×600", "화이트 파인", "원형 직부등 1구 · 주광색 6500K", "방염 아트보드", "방음도어 추가 1짝", "선반 하나 요청", f"{SAMPLE_AMT + 510000:,}원"])
               and "제작 요청 완료" in pg.inner_text("#sealBadge") and "COB" not in rtxt and "레일등" not in rtxt, rtxt[:100].replace("\n", " / "))
         check("A60 결과 화면 — 버튼 4종(3D · 문자 · 링크 복사 · 다시 수정) · 오류 0 · 넘침 0",
               pg.locator('[data-act="copyResult"]').count() == 1 and pg.locator('[data-act="editAgain"]').count() == 1
@@ -800,12 +800,12 @@ def main():
             r = pg_g.evaluate("""() => ({ acts: document.querySelectorAll('#detailSection [data-act=\"li\"]').length,
                 li: document.querySelector('#previewSvg').getAttribute('data-li'),
                 note: !!document.querySelector('#lowLightNote'),
-                slimCard: Array.from(document.querySelectorAll('#detailSection .opt')).some(o => /초슬림 중앙등 1구/.test(o.innerText) && o.getAttribute('aria-pressed') === 'true') })""")
+                slimCard: Array.from(document.querySelectorAll('#detailSection .opt')).some(o => /원형 직부등 1구/.test(o.innerText) && o.getAttribute('aria-pressed') === 'true') })""")
             if want_slim:
                 ok = r["acts"] == 0 and r["li"] == "slim1" and r["note"] and r["slimCard"]
             else:
                 ok = r["acts"] == 3 and r["li"] != "slim1" and not r["note"] and not r["slimCard"]
-            check(f"G{i+1} 외고 {hh:,}㎜ → " + ("초슬림 중앙등 1구 고정(COB·레일 잠금)" if want_slim else "일반 조명 3종 선택 가능(무회귀)"), ok, json.dumps(r, ensure_ascii=False))
+            check(f"G{i+1} 외고 {hh:,}㎜ → " + ("원형 직부등 1구 고정(COB·레일 잠금)" if want_slim else "일반 조명 3종 선택 가능(무회귀)"), ok, json.dumps(r, ensure_ascii=False))
         # 일반 높이 — 레일등 선택 가능 · 시트에 레일등
         pg_g.goto(base + "options.html?c=" + make_contract(id="20261227-STD", g="single", w=2000, d=2000, h=2280, dw=700), wait_until="load")
         time.sleep(0.9)
@@ -814,10 +814,10 @@ def main():
         pg_g.click("#btnDone"); time.sleep(0.4)
         st_g = pg_g.inner_text("#sheetIn")
         pg_g.keyboard.press("Escape"); time.sleep(0.15)
-        check("G5 일반 높이(2,280) — 레일등 선택 동작 · 시트에 '레일등 · 중앙등 주백색 4000K' · 초슬림 없음",
-              pg_g.get_attribute("#previewSvg", "data-li") == "rail" and "레일등 · 중앙등 주백색 4000K" in st_g and "초슬림" not in st_g
+        check("G5 일반 높이(2,280) — 레일등 선택 동작 · 시트에 '레일등 · 중앙등 주백색 4000K' · 원형 직부등 없음",
+              pg_g.get_attribute("#previewSvg", "data-li") == "rail" and "레일등 · 중앙등 주백색 4000K" in st_g and "원형 직부등" not in st_g
               and "선택 불가" not in lbl0, st_g[:0] + "ok" if "레일등 · 중앙등" in st_g else st_g[:120].replace("\n", " "))
-        # 저층 공간 계약에 레일등이 '계약 포함'으로 들어 있어도 초슬림으로 고정 · COB 미노출
+        # 저층 공간 계약에 레일등이 '계약 포함'으로 들어 있어도 원형 직부등으로 고정 · COB 미노출
         inc_rail = make_contract(id="20261227-LOWINC", i={"win": "none", "pr": "none", "fm": 0, "s2": 0, "fv": 0, "li": "rail"})
         pg_g.goto(base + "options.html?c=" + inc_rail, wait_until="load")
         time.sleep(0.9)
@@ -832,10 +832,10 @@ def main():
                      sim: BEOOption.simShareCode(d.contract, d.sel), memo: BEOOption.finalMemoText(d.contract, d.sel, 'https://beosoundproof.com/') }; }""", url_g)
         sim_dec = pg_g.evaluate("""(code) => { try { const t = String(code).replace(/-/g,'+').replace(/_/g,'/'); const bin = atob(t + '='.repeat((4 - t.length % 4) % 4)); const arr = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)))); return { len: arr.length, light: arr[8], lamp: arr[arr.length - 1] }; } catch(e) { return { err: String(e) }; } }""", res_g["sim"])
         memo_li = [x for x in res_g["desc"] if x["k"] == "li"]
-        check("G6 저층 + 계약 포함 레일등 → 초슬림 중앙등 1구 고정 · COB/레일등이 명세서·페이로드·요약에 0",
-              res_g["li"] == "slim1" and "초슬림 중앙등 1구" in memo_li[0]["value"] and "COB" not in st_g2 and "레일등" not in st_g2
-              and "레일등" not in hero_g and "COB" not in hero_g and "초슬림 중앙등 1구" in st_g2
-              and all("초슬림" in i["label"] for i in res_g["inc"] if i["k"] == "li")
+        check("G6 저층 + 계약 포함 레일등 → 원형 직부등 1구 고정 · COB/레일등이 명세서·페이로드·요약에 0",
+              res_g["li"] == "slim1" and "원형 직부등 1구" in memo_li[0]["value"] and "COB" not in st_g2 and "레일등" not in st_g2
+              and "레일등" not in hero_g and "COB" not in hero_g and "원형 직부등 1구" in st_g2
+              and all("원형 직부등" in i["label"] for i in res_g["inc"] if i["k"] == "li")
               and "COB" not in res_g["memo"].split("[도면]")[0],
               json.dumps({"li": res_g["li"], "desc": memo_li, "inc": res_g["inc"], "sim": sim_dec}, ensure_ascii=False)[:300])
         check("G7 3D 공유 코드 — 조명 스위치 '중앙등만'(lamp=1) · 상부 매립등 꺼짐", sim_dec.get("lamp") == 1, json.dumps(sim_dec))

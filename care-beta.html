@@ -193,7 +193,7 @@
   .ai-tbd::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--gold);flex:none;opacity:.85}
   .ai-tbd-sub{display:block;margin-top:6px;font-family:var(--sans);font-size:12.5px;font-weight:600;color:var(--muted);letter-spacing:0;line-height:1.55;white-space:normal}
   .ai-doortxt.is-tbd .ai-doorhint{margin-top:6px}
-  /* 저층(외고 ≤ 1,850mm) 배려 안내 — 초슬림 중앙등 1구 */
+  /* 저층(외고 ≤ 1,850mm) 배려 안내 — 원형 직부등 1구 */
   .ai-light-t{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
   .ai-light-t em{font-style:normal;display:inline-flex;align-items:center;min-height:24px;padding:2px 10px;border-radius:999px;background:#F7F0E2;border:1px solid #E6D6B6;color:var(--gold-2);font-family:var(--sans);font-size:11px;font-weight:800;letter-spacing:.02em;white-space:nowrap}
 
@@ -539,7 +539,7 @@
     *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   }
 </style>
-<link rel="stylesheet" href="assets/care-allin.css?v=20261228a">
+<link rel="stylesheet" href="assets/care-allin.css?v=20261228b">
 <style>
   /* 2026-12-28 · Pretendard/Inter 정본 — 옵션 모듈(care-allin.css)의 세리프 헤딩 가중치·자간 보정 */
   .ai .aic-h{font-family:var(--serif);font-weight:700;letter-spacing:-.025em}
@@ -607,7 +607,7 @@
         <div class="ai-r" data-rv style="--rd:140ms"><dt>문 위치</dt><dd><div class="ai-doortxt" id="aiDoorPos"></div></dd></div>
         <div class="ai-r" data-rv style="--rd:190ms"><dt>문 폭</dt><dd id="aiDoor"></dd></div>
         <div class="ai-r ai-r-opt" id="aiOptRow" data-rv style="--rd:240ms" hidden><dt>마감 · 옵션</dt><dd><span class="ai-tbd" id="aiOptTbd">계약금 입금 후 직접 선택</span><small class="ai-tbd-sub" id="aiOptSubTbd">아트보드 · 라인타공 · 시창 · 조명 · 바닥 마감</small></dd></div>
-        <div class="ai-r ai-r-light" id="aiLightRow" data-rv style="--rd:280ms" hidden><dt>조명</dt><dd><span class="ai-light-t" id="aiLightVal">초슬림 중앙등 1구<em>저층 공간 맞춤</em></span><small>천장이 낮은 공간 특성상 눈부심과 머리 위 열감을 줄이기 위해 중앙등 1구로 쾌적하게 시공됩니다.</small></dd></div>
+        <div class="ai-r ai-r-light" id="aiLightRow" data-rv style="--rd:280ms" hidden><dt>조명</dt><dd><span class="ai-light-t" id="aiLightVal">원형 직부등 1구<em>저층 공간 맞춤</em></span><small>천장이 낮은 공간 특성상 눈부심과 머리 위 열감을 줄이기 위해 원형 직부등 1구로 쾌적하게 시공됩니다.</small></dd></div>
         <div class="ai-r" id="aiDateRow" data-rv style="--rd:320ms"><dt>설치일</dt><dd id="aiDate"></dd></div>
         <div class="ai-r ai-r-money" data-rv style="--rd:360ms"><dt>총액</dt><dd>
           <b class="ai-total" id="aiTotal"></b>
@@ -781,8 +781,8 @@
 </div>
 
 <script src="assets/beo-atelier-quote.js?v=20261227a"></script>
-<script src="assets/option-select.js?v=20261227f"></script>
-<script src="assets/care-allin.js?v=20261228a"></script>
+<script src="assets/option-select.js?v=20261228a"></script>
+<script src="assets/care-allin.js?v=20261228b"></script>
 <script>
 /* ============================================================
    고객 전용 페이지 — 확정 사양 · 도면 · 상태 · 문의
@@ -1099,9 +1099,13 @@
     return '<div class="row"><dt>' + esc(dt) + '</dt><dd><b>' + esc(dd) + '</b>'
       + (smalls && smalls.length ? '<small>' + esc(smalls.join(" · ")) + '</small>' : '') + '</dd></div>';
   }
-  /* 저층(외고 ≤ 1,850mm) 배려 안내 — 초슬림 중앙등 1구 (일반 높이는 기존 그대로) */
-  var LOW_LIGHT_VALUE = "초슬림 중앙등 1구 (저층 공간 맞춤)";
-  var LOW_LIGHT_NOTE = "천장이 낮은 공간 특성상 눈부심과 머리 위 열감을 줄이기 위해 중앙등 1구로 쾌적하게 시공됩니다.";
+  /* 저층(외고 ≤ 1,850mm) 배려 안내 — 원형 직부등 1구 (일반 높이는 기존 그대로) */
+  var LOW_LIGHT_BASE = "원형 직부등 1구";
+  var LOW_LIGHT_VALUE = LOW_LIGHT_BASE + " (저층 공간 맞춤)";
+  var LOW_LIGHT_NOTE = "천장이 낮은 공간 특성상 눈부심과 머리 위 열감을 줄이기 위해 원형 직부등 1구로 쾌적하게 시공됩니다.";
+  /* 저층 조명 색온도 — options.html · option-select.js 와 같은 문구(주백색 4000K 기본 / 주광색 6500K) */
+  function lowLtTxt(lt){ return lt === "6500" ? "주광색 6500K" : "주백색 4000K"; }
+  function lowLightValue(lt){ return LOW_LIGHT_BASE + " · " + lowLtTxt(lt) + " (저층 공간 맞춤)"; }
   function isLowBoothH(h){ h = Number(h); return isFinite(h) && h > 0 && h <= 1850; }
   /* 미선택 옵션 행 — 임의 기본값 대신 「계약금 입금 후 직접 선택」 골드/뮤트 배지 */
   function specTbd(dt, sub){
@@ -1210,7 +1214,7 @@
       sl ? ["라인타공 " + sl + " · " + (sim.sp === "left" ? "좌측" : (sim.sp === "right" ? "우측" : "후면")) + " 1면"] : []));
     var light = (sim.light && LIGHT_LABEL[sim.light]) || "";
     var cen = sim.lt ? (sim.lt === "6500" ? "주광색 6500K" : "주백색 4000K") : "";
-    if (isLowBoothH(o.height_mm)) rows.push(specRow("조명", LOW_LIGHT_VALUE, [LOW_LIGHT_NOTE]));
+    if (isLowBoothH(o.height_mm)) rows.push(specRow("조명", lowLightValue(sim.lt), [LOW_LIGHT_NOTE]));
     else rows.push(specRow("조명", light || "확인 중", cen ? [cen] : []));
     var fl = (sim.fl && FLOOR_LABEL[sim.fl]) || "";
     rows.push(specRow("바닥", "강화마루 " + (fl || "확인 중"), []));
@@ -1292,7 +1296,7 @@
     var baseChosen = optionChoiceBase(c, inst);
     ALLIN.baseChosen = baseChosen;
     ALLIN.chosen = (init.mode === "result") || baseChosen;
-    var lowH = isLowBoothH(c.h);   /* 외고 1,850mm 이하 — 초슬림 중앙등 1구 배려 안내 */
+    var lowH = isLowBoothH(c.h);   /* 외고 1,850mm 이하 — 원형 직부등 1구 배려 안내 */
 
     /* 기존 케어 페이지 채우기 — 그다음 확정 사양(계약 코드)으로 덮어쓴다 */
     bindOrder(inst);
@@ -1389,6 +1393,8 @@
 
     /* 도면 · 확정 사양 — 계약 코드 기준 (고객용 클린 A-101 설계도 미리보기 + 정식 도면 크게 보기) */
     ALLIN.order = inst;
+    var initBp = clientBpUrls(c, sel0);
+    ALLIN.lastPlanKey = initBp ? initBp.embed : "";
     renderClientPlan(c, sel0);
     if ($("planNote")) $("planNote").textContent = ALLIN.chosen
       ? "고객용 A-101 벽체 평면도입니다. 도면을 탭하면 전체 맞춤으로 크게 보고, 두 손가락으로 확대·축소할 수 있습니다."
@@ -1408,7 +1414,7 @@
           ["문 폭 " + num(c.dw) + " mm · 바깥 열림" + (lk0 ? "" : (init.mode === "result" ? " · 고객 선택" : ""))]));
         O.describe(c, sNow).forEach(function(it){
           if (it.k === "door") return;
-          if (it.k === "li" && lowH) return;   /* 저층은 초슬림 중앙등 1구 안내로 대체 */
+          if (it.k === "li" && lowH) return;   /* 저층은 원형 직부등 1구 안내로 대체 */
           rows.push(specRow(it.label, it.value, []));
         });
       } else {
@@ -1421,10 +1427,11 @@
         }
         rows.push(specTbd("마감 · 옵션", lowH ? "아트보드 · 라인타공 · 시창 · 바닥 마감" : "아트보드 · 라인타공 · 시창 · 조명 · 바닥 마감"));
       }
-      if (lowH) rows.push(specRow("조명", LOW_LIGHT_VALUE, [LOW_LIGHT_NOTE]));
+      if (lowH) rows.push(specRow("조명", lowLightValue(sNow.lt), [LOW_LIGHT_NOTE]));
       if ($("specRows")) $("specRows").innerHTML = rows.join("");
       if ($("aiOptRow")) $("aiOptRow").hidden = ALLIN.chosen;
       if ($("aiLightRow")) $("aiLightRow").hidden = !lowH;
+      if (lowH && $("aiLightVal")) $("aiLightVal").innerHTML = esc(LOW_LIGHT_BASE + " · " + lowLtTxt(sNow.lt)) + "<em>저층 공간 맞춤</em>";
       if ($("aiOptSubTbd")) $("aiOptSubTbd").textContent = lowH ? "아트보드 · 라인타공 · 시창 · 바닥 마감" : "아트보드 · 라인타공 · 시창 · 조명 · 바닥 마감";
     }
     paintSpecRows();
@@ -1455,8 +1462,11 @@
             onSelChange: function(sel){
               renderHeroDoor(c, sel);
               refreshPlanLinks(c, sel);
-              var dk = (sel.da || "") + "|" + (sel.hg || "");
-              if (dk !== ALLIN.lastDoorKey){ ALLIN.lastDoorKey = dk; renderClientPlan(c, sel); }
+              /* 도면 미리보기 — 문 위치·경첩뿐 아니라 마감·조명·색온도(lt) 등 도면 링크가 바뀔 때도 그대로 따라간다 */
+              var bu = clientBpUrls(c, sel);
+              var pk = bu ? bu.embed : "";
+              if (pk !== ALLIN.lastPlanKey){ ALLIN.lastPlanKey = pk; renderClientPlan(c, sel); }
+              ALLIN.lastDoorKey = (sel.da || "") + "|" + (sel.hg || "");
               paintSpecRows();
             },
             onRequested: function(){}

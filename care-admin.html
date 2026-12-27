@@ -357,7 +357,7 @@
 <main id="app"><div class="loading">불러오는 중…</div></main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/option-select.js?v=20261227f"></script>
+<script src="assets/option-select.js?v=20261228a"></script>
 <script>
 (function(){
   "use strict";
@@ -1053,12 +1053,13 @@
     var sim = simOf(q) || {};
     var w = Number(q.width_mm || sim.w || 0);
     var d = Number(q.depth_mm || sim.d || 0);
-    var h = Number(q.height_mm || 0);
+    var h = Number(q.height_mm || sim.h || 0);
     var qs = queryOf([
       ["w", w || ""], ["d", d || ""], ["h", h || ""], ["ds", "front"],
       ["gr", BP_GRADE_Q[sim.model]],
       ["da", sim.door], ["hg", sim.hg], ["lf", sim.sp],
-      ["lm", sim.light === "rail_u" ? "rail_u" : (sim.light === "rail" ? "rail" : "cob")],
+      ["lm", sim.light === "slim1" ? "" : (sim.light === "rail_u" ? "rail_u" : (sim.light === "rail" ? "rail" : "cob"))],
+      ["lt", sim.lt === "6500" ? "6500" : ""],
       ["ws", sim.win], ["wc", sim.win && sim.win !== "none" ? 1 : ""], ["wn", sim.wp],
       ["bb", sim.ab ? (ARTBOARD_LABEL[sim.ab] || sim.ab) : ""],
       ["sl", sim.sl ? (SLAT_LABEL[sim.sl] || sim.sl) : ""],
@@ -1498,7 +1499,7 @@
     if (slTxt) opts.push("라인타공 " + slTxt + (sim.sp ? " · " + (WALL_LABEL[sim.sp] || sim.sp) + " 1면" : ""));
     var flTxt = (sim.fl ? (FLOOR_LABEL[sim.fl] || sim.fl) : "") || memoField(e, "바닥마감재");
     if (flTxt) opts.push("마루 " + flTxt);
-    var lightTxt = sim.light === "rail_u" ? "레일등 ㄷ자" : (sim.light === "rail" ? "레일등" : (sim.light === "cob" ? "COB 매립등 2구" : memoField(e, "조명")));
+    var lightTxt = sim.light === "slim1" ? "원형 직부등 1구" : (sim.light === "rail_u" ? "레일등 ㄷ자" : (sim.light === "rail" ? "레일등" : (sim.light === "cob" ? "COB 매립등 2구" : memoField(e, "조명"))));
     if (lightTxt) opts.push(lightTxt);
     var cenTxt = sim.lt ? (sim.lt === "6500" ? "주광색 6500K" : "주백색 4000K") : memoField(e, "중앙등");
     if (cenTxt && !/상담/.test(cenTxt)) opts.push("중앙등 " + cenTxt);
