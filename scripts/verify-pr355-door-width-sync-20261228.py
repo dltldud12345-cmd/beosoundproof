@@ -17,7 +17,7 @@ PR #355 (`feat/door-width-sync-20261227`) 를 최신 `origin/main`(PR #374) 위�
      A-102 표제 머리말이 조명 방식(COB ↔ 레일등)에 맞게 바뀜 · dw 없는 링크 기본 700/702 유지
   F) configurator-beta.html 1280×599 · 390×844 — `&dw=` 동적 문 개구부 폭(500~1,200 클램프 · 내경 폭 클램프 ·
      잘못된 값 860) · `&dw=` 없는 링크 기존 860 · `?embed=1` postMessage `doorPos`·`dw` 반영
-  G) 정적 — 캐시 버전(option-select 20261227f · configurator-beta 20261228b · care-allin 20261227d) ·
+  G) 정적 — 캐시 버전(option-select 20261227f · configurator-beta 20261228c(2026-12-28 PR #374 QA 통합에서 b→c) · care-allin 20261227d) ·
      care-allin `&dw=`·`doorPos`·`dw` 전달 · option-admin 스텁 유지 · care-admin ds·da·hg·df 정본 유지
 
 실제 DB 쓰기 0건 — blueprint 관리자 키 검증 RPC 는 route 에서 200 으로 가로챈다.
@@ -486,8 +486,8 @@ def main():
         care_admin, care_beta, care_allin, opt_admin = read("care-admin.html"), read("care-beta.html"), read("assets/care-allin.js"), read("option-admin.html")
         check("G1 option-select.js 캐시 버전 20261227f — options.html · care-admin.html · care-beta.html 모두",
               all('assets/option-select.js?v=20261227f' in x for x in [opt_sel, care_admin, care_beta]))
-        check("G2 configurator-beta.js 캐시 버전 20261228b — configurator-beta.html",
-              'assets/configurator-beta.js?v=20261228b' in cfg_html)
+        check("G2 configurator-beta.js 캐시 버전 20261228c — configurator-beta.html (PR #374 QA 통합에서 b→c)",
+              'assets/configurator-beta.js?v=20261228c' in cfg_html and 'assets/configurator-beta.css?v=20261228b' in cfg_html)
         check("G3 care-allin.js — &dw= iframe URL · doorPos·dw payload · 캐시 버전 20261227d · 좁은 부스 레일등 잠금 문구",
               "'&dw=' + encodeURIComponent(contract.dw)" in care_allin and "doorPos: dr.da, hinge: dr.hg, dw: contract.dw" in care_allin
               and "assets/care-allin.js?v=20261227d" in care_beta and "O.railAllowed(contract)" in care_allin
