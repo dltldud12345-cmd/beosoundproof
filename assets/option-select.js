@@ -159,6 +159,13 @@
   function normalizeContract(raw) {
     if (!raw || typeof raw !== 'object') return null;
     var g = GRADES[raw.g] ? raw.g : 'single';
+    var amt = Math.max(0, Math.min(999999999, Math.round(Number(raw.amt) || 0)));
+    /* 계약금·잔금·특이사항 메모(2026-12-27 올인원 확장) — 선택 필드. 없던 링크도 그대로 읽힌다. */
+    var dpN = Math.round(Number(raw.dp));
+    var dp = (isFinite(dpN) && dpN > 0) ? Math.min(amt, dpN) : 0;
+    var blN = Math.round(Number(raw.bl));
+    var bl = (raw.bl !== undefined && raw.bl !== null && raw.bl !== '' && isFinite(blN) && blN >= 0)
+      ? Math.min(amt, blN) : Math.max(0, amt - dp);
     var c = {
       v: 1,
       id: s(raw.id, 24) || today().replace(/-/g, '') + '-01',
@@ -167,11 +174,14 @@
       w: intIn(raw.w, 2000, 800, 5000),
       d: intIn(raw.d, 2000, 800, 5000),
       h: intIn(raw.h, 2280, 1200, 3000),
-      amt: Math.max(0, Math.min(999999999, Math.round(Number(raw.amt) || 0))),
+      amt: amt,
       dw: intIn(raw.dw, 702, 500, 1200),
       dep: raw.dep ? 1 : 0,
       dd: dateStr(raw.dd),
+      dp: dp,
+      bl: bl,
       m: s(raw.m, 160),
+      nt: s(raw.nt, 160),
       i: normalizeIncluded(raw.i)
     };
     return c;
@@ -331,7 +341,9 @@
   }
 
   /* ---------------- 링크 규격 ----------------
-     계약: {v:1,t:'c', id,n,g,w,d,h,amt,dep,dd,m, i:{win,pr,fm,s2,fv,li}}
+     계약: {v:1,t:'c', id,n,g,w,d,h,amt,dep,dd,dp,bl,nt,m, i:{win,pr,fm,s2,fv,li}}
+       · dp·bl·nt 는 2026-12-27 올인원 확장에서 더한 선택 필드(계약금·잔금·특이사항 메모).
+         없던 링크도 그대로 읽힌다(dp=0 · bl=amt−dp · nt='').
      결과: 위 + {t:'r', s:{fin,ab,low,sl,sf,s2,sf2,win,wp,pr,fl,li,lt,fm,fv,cq,rq}, at:'YYYY-MM-DD'} */
   function encodeContract(c0) {
     var c = normalizeContract(c0);
