@@ -241,6 +241,26 @@
   .inq-reply .sav{min-height:44px;padding:0 12px;border:0;border-radius:10px;background:var(--accent-d);color:#fff;font-size:12.5px;font-weight:800;white-space:nowrap}
   .inq-done{margin-top:6px;font-size:12px;line-height:1.6;color:var(--accent-d);background:#F1FAF7;border-left:2px solid var(--accent);padding:6px 9px;white-space:pre-wrap}
 
+  /* ---------- 개별 삭제 (2단계 인라인 확인 · 12px 라운드 · 8px 간격 · 44px 터치) ---------- */
+  .delrow{display:flex;justify-content:flex-end;margin-top:8px}
+  .delbtn{
+    display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0 12px;
+    border:1px solid #E4B4AE;border-radius:12px;background:#FFF6F4;color:#B3261E;
+    font-size:12.5px;font-weight:800;white-space:nowrap;
+  }
+  .delbtn:active{background:#FBE7E3}
+  .delbox{
+    margin-top:8px;padding:10px 12px;border:1px solid #E4B4AE;border-radius:12px;background:#FFF6F4;
+    display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0;
+  }
+  .delbox .dq{flex:1 1 100%;margin:0;font-size:13px;font-weight:800;color:#7A1F19;line-height:1.45}
+  .delbox .dq small{display:block;margin-top:2px;font-size:11.5px;font-weight:600;color:var(--body);line-height:1.5}
+  .delbox .da{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
+  .delbox .db{min-height:44px;min-width:64px;padding:0 14px;border-radius:12px;font-size:12.5px;font-weight:800;white-space:nowrap}
+  .delbox .db.cancel{border:1px solid var(--line);background:#fff;color:var(--ink2)}
+  .delbox .db.ok{border:1px solid #B3261E;background:#B3261E;color:#fff}
+  .delbox .db[disabled]{opacity:.55}
+
   /* ---------- login gate ---------- */
   .gate{max-width:420px;margin:34px auto;background:#fff;border:1px solid var(--line);border-radius:20px;padding:26px 22px;box-shadow:var(--shadow);text-align:center}
   .gate .ic{font-size:32px}
@@ -1474,7 +1494,9 @@
     careReady: null,
     inqOpen: false,
     inqLimit: 5,
-    pdfId: ""
+    pdfId: "",
+    delTarget: "",
+    delBusy: false
   };
   var app = document.getElementById("app");
 
@@ -1648,6 +1670,7 @@
             ? '<div class="inq-done">' + esc(x.reply || "") + '</div>'
             : '<div class="inq-reply"><textarea id="reply-' + esc(x.id) + '" aria-label="답변" placeholder="답변을 적으면 고객 페이지에 그대로 보입니다">' + esc(x.reply || "") + '</textarea>'
               + '<button type="button" class="sav" data-inq-reply="' + esc(x.id) + '">답변 저장</button></div>')
+        + delControlHtml("inq:" + String(x.id), esc(x.customer_name || "고객") + ' · ' + esc(fmtDate(x.created_at)) + ' · 지운 문의는 되돌릴 수 없습니다')
         + '</div>';
     }).join("");
     if (list.length > shown.length){
@@ -1778,7 +1801,20 @@
       + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>'
       + '</div>'
       + (open ? detailHtml(q, cs, i) : '<div class="c-detail" id="d-' + esc(q.id) + '" hidden></div>')
+      + delControlHtml("quote:" + String(q.id), esc(i.name) + ' · ' + esc(i.plane) + ' · 케어 링크와 고객 문의도 함께 삭제되며 되돌릴 수 없습니다')
       + '</article>';
+  }
+
+  /* 개별 삭제 — 첫 탭 `삭제` → 인라인 확인 바(`이 건을 삭제할까요?` · 취소 · 삭제 확정). 모달·alert 없음 */
+  function delControlHtml(key, detailTxt){
+    if (state.delTarget === key){
+      return '<div class="delbox" data-delbox="' + esc(key) + '" role="group" aria-label="삭제 확인">'
+        + '<p class="dq">이 건을 삭제할까요?<small>' + detailTxt + '</small></p>'
+        + '<div class="da"><button type="button" class="db cancel" data-del-cancel="' + esc(key) + '">취소</button>'
+        + '<button type="button" class="db ok" data-del-ok="' + esc(key) + '"' + (state.delBusy ? " disabled" : "") + '>삭제 확정</button></div>'
+        + '</div>';
+    }
+    return '<div class="delrow"><button type="button" class="delbtn" data-del="' + esc(key) + '">삭제</button></div>';
   }
 
   function render(){
@@ -2107,7 +2143,7 @@
     var q = document.getElementById("q");
     if (q){
       q.addEventListener("input", function(){
-        state.query = q.value; state.limit = 30;
+        state.query = q.value; state.limit = 30; state.delTarget = "";
         var clr = document.getElementById("q-clr");
         if (clr) clr.classList.toggle("show", !!q.value);
         var pos = q.selectionStart;
@@ -2131,8 +2167,30 @@
       importOptionResult(ta.getAttribute("data-optimport"), raw, true);
     });
     app.addEventListener("click", function(e){
-      var t = e.target.closest ? e.target.closest("[data-kpi],[data-fold],[data-pdf],[data-toggle],[data-copy],[data-more],[data-copy-delay],[data-carelink],[data-inq-toggle],[data-inq-reply],[data-inq-more],[data-optcopy],[data-optload],[data-optmemo],[data-optbp],[data-optsim],[data-optclear],#inq-h") : null;
+      var t = e.target.closest ? e.target.closest("[data-kpi],[data-fold],[data-pdf],[data-toggle],[data-copy],[data-more],[data-copy-delay],[data-carelink],[data-inq-toggle],[data-inq-reply],[data-inq-more],[data-optcopy],[data-optload],[data-optmemo],[data-optbp],[data-optsim],[data-optclear],[data-del],[data-del-cancel],[data-del-ok],#inq-h") : null;
       if (!t) return;
+      if (t.hasAttribute("data-del")){
+        state.delTarget = t.getAttribute("data-del");
+        render();
+        var delCancel = app.querySelector("[data-delbox] .db.cancel");
+        if (delCancel) delCancel.focus();
+        return;
+      }
+      if (t.hasAttribute("data-del-cancel")){
+        var delKey = t.getAttribute("data-del-cancel");
+        state.delTarget = "";
+        render();
+        var delAgain = app.querySelector('[data-del="' + delKey + '"]');
+        if (delAgain) delAgain.focus();
+        return;
+      }
+      if (t.hasAttribute("data-del-ok")){
+        var okKey = t.getAttribute("data-del-ok");
+        if (state.delBusy) return;
+        if (okKey.indexOf("inq:") === 0) deleteInquiry(okKey.slice(4));
+        else if (okKey.indexOf("quote:") === 0) deleteQuote(okKey.slice(6));
+        return;
+      }
       if (t.hasAttribute("data-optcopy")){
         var qo = findQuote(t.getAttribute("data-optcopy")); if (!qo) return;
         var oco = optionContractOf(qo);
@@ -2170,6 +2228,7 @@
         var k = t.getAttribute("data-kpi");
         state.phase = (state.phase === k ? "all" : k);
         state.limit = 30;
+        state.delTarget = "";
         render();
         window.scrollTo({ top: 0, behavior: "smooth" });
         return;
@@ -2261,10 +2320,103 @@
     });
   }
 
+  /* ================= 개별 삭제 =================
+     · 카드(주문) 삭제 = admin.html 과 같은 기존 RPC relocation_admin p_action 'delete' 재사용.
+       서버에서 relocation_quotes 1건을 지우며, 케어 문의(care_inquiries)는 on delete cascade 로 함께 지워진다.
+     · 고객 문의 삭제 = supabase/08-care-delete.sql 의 care_inquiry_delete RPC.
+       SQL 이 아직 적용되지 않았으면 함수 없음 오류를 잡아 안내만 하고 카드는 그대로 둔다. */
+  function dropLocalQuote(id){
+    var k = String(id);
+    try {
+      var o = readPipe();
+      if (Object.prototype.hasOwnProperty.call(o, k)){ delete o[k]; writeJSON(PIPE_KEY, o); }
+    } catch(e){}
+    try {
+      var c = readCare();
+      if (Object.prototype.hasOwnProperty.call(c, k)){ delete c[k]; writeJSON(CARE_KEY, c); }
+    } catch(e){}
+    try { setOptRes(k, null); } catch(e){}
+  }
+  function dropQuoteState(id){
+    var k = String(id);
+    state.quotes = (state.quotes || []).filter(function(x){ return String(x.id) !== k; });
+    delete state.careMap[k];
+    delete state.openIds[k];
+    state.careInq = (state.careInq || []).filter(function(x){ return String(x.quote_id) !== k; });
+    if (String(state.pdfId || "") === k) closePdf();
+    if (String(state.focusId || "") === k) state.focusId = "";
+  }
+  function deleteQuote(id){
+    var k = String(id);
+    if (!k || state.delBusy) return;
+    state.delBusy = true;
+    render();
+    rpc("relocation_admin", { p_key: savedKey(), p_action: "delete", p_payload: { id: k } })
+      .then(function(res){
+        state.delBusy = false;
+        if (res && res.ok){
+          dropLocalQuote(k); dropQuoteState(k);
+          state.delTarget = "";
+          render(); toast("삭제했습니다");
+          return;
+        }
+        var err = (res && res.error) || "삭제하지 못했습니다";
+        if (/찾을 수 없|not found/i.test(err)){   /* 서버에 이미 없는 건 — 화면·기기 저장만 정리 */
+          dropLocalQuote(k); dropQuoteState(k);
+          state.delTarget = "";
+          render(); toast("삭제했습니다");
+          return;
+        }
+        render();
+        toast(err === "unauthorized" ? "관리자 키가 맞지 않아 삭제하지 못했습니다" : "삭제하지 못했습니다: " + err);
+      })
+      .catch(function(e){
+        state.delBusy = false;
+        render();
+        toast("삭제하지 못했습니다: " + ((e && e.message) || "서버 오류"));
+      });
+  }
+  function deleteInquiry(id){
+    var k = String(id);
+    if (!k || state.delBusy) return;
+    state.delBusy = true;
+    render();
+    rpc("care_inquiry_delete", { p_key: savedKey(), p_id: k })
+      .then(function(res){
+        state.delBusy = false;
+        if (res && res.ok){
+          state.careInq = (state.careInq || []).filter(function(x){ return String(x.id) !== k; });
+          state.delTarget = "";
+          render(); toast("삭제했습니다");
+          return;
+        }
+        var err = (res && res.error) || "삭제하지 못했습니다";
+        if (/찾을 수 없|not found/i.test(err)){
+          state.careInq = (state.careInq || []).filter(function(x){ return String(x.id) !== k; });
+          state.delTarget = "";
+          render(); toast("삭제했습니다");
+          return;
+        }
+        render();
+        toast(err === "unauthorized" ? "관리자 키가 맞지 않아 삭제하지 못했습니다" : "삭제하지 못했습니다: " + err);
+      })
+      .catch(function(e){
+        state.delBusy = false;
+        render();
+        var m = (e && e.message) || "";
+        if (/Could not find the function|PGRST202|schema cache/i.test(m)){
+          toast("문의 삭제는 아직 서버에 연결되지 않았습니다 — SQL 적용 후 쓸 수 있습니다");
+        } else {
+          toast("삭제하지 못했습니다: " + (m || "서버 오류"));
+        }
+      });
+  }
+
   /* ================= 시작 ================= */
   document.getElementById("btn-refresh").addEventListener("click", function(){
     var key = savedKey();
     if (!key) return renderGate("");
+    state.delTarget = "";
     renderLoading("새로고침 중…");
     loadAll(key, function(ok, err){
       if (ok){ render(); toast("새로고침했습니다"); }
