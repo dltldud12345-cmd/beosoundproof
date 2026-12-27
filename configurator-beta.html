@@ -78,6 +78,244 @@
 <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon-96.png?v=3">
 <link rel="stylesheet" href="assets/configurator-beta.css?v=20261227a">
 <link rel="stylesheet" href="assets/atelier-config.css?v=20261210m">
+<!-- 2026-12-27 · options.html `LIVE PREVIEW 3D로 돌려 보기` 전용 임베드 뷰어 (?embed=1 · ?exact=1)
+     · ?embed=1 : 상단 헤더 · 옵션 패널 · 가격/견적 바 · 도구를 숨기고 3D 캔버스만 꽉 차게
+     · ?exact=1(또는 ?embed=1) : 등급 최소 가로 1,500mm 보정을 건너뛰어 계약 규격(예: 1,300×2,000×1,750)을 실제 비율 그대로
+     · 부모(options.html)의 postMessage { type:'beo:apply-option', payload } 로 내부 마감·조명을 즉시 갱신, 준비되면 { type:'beo:3d-ready' } 전송
+     · 일반 configurator-beta.html 접속(?embed·?exact 없음)에서는 아래 규칙이 모두 비활성 → 기존 동작 100% 그대로 -->
+<style id="beoEmbedCss">
+.beo-embed-badge{display:none}
+html.beo-embed .topbar,
+html.beo-embed .panel,
+html.beo-embed .modal,
+html.beo-embed .skip-link,
+html.beo-embed .stage-dock,
+html.beo-embed .stage-tools,
+html.beo-embed .fs-btn,
+html.beo-embed .touch-hint,
+html.beo-embed .lab-place,
+html.beo-embed .lab-hud,
+html.beo-embed #hPreviewChip,
+html.beo-embed .stage-mini,
+html.beo-embed .toast{display:none !important}
+html.beo-embed,html.beo-embed body{height:100%;overflow:hidden;background:#1B2023}
+html.beo-embed .app{display:block;height:100vh;height:100dvh;min-height:0;overflow:hidden}
+html.beo-embed .stage{position:relative;width:100%;height:100%;min-height:0;flex:none;border-bottom:0}
+html.beo-embed .beo-embed-badge{display:flex}
+.beo-embed-badge{position:absolute;left:14px;top:14px;z-index:8;pointer-events:none;flex-direction:column;align-items:flex-start;gap:4px;max-width:calc(100% - 28px)}
+.beo-embed-badge b{display:inline-block;max-width:100%;padding:6px 11px;border-radius:999px;background:rgba(16,19,21,.62);border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#F8F4EB;font-size:12.5px;font-weight:800;letter-spacing:-.01em;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.beo-embed-badge span{display:inline-block;padding:4px 9px;border-radius:999px;background:rgba(16,19,21,.5);border:1px solid rgba(231,200,146,.32);color:#F0E3C8;font-size:11px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.01em;line-height:1.25;white-space:nowrap}
+.beo-embed-badge span:empty{display:none}
+@media (max-width:640px){
+  .beo-embed-badge{left:10px;top:10px;max-width:calc(100% - 20px)}
+  .beo-embed-badge b{font-size:12px;padding:5px 10px}
+  .beo-embed-badge span{font-size:10.5px;padding:3px 8px}
+  /* 낮은 층고 미리보기 칩이 좁은 화면(360~390px)에서 전체화면 버튼과 겹치던 것 정리 (2026-12-27) */
+  .h-chip{max-width:calc(100% - 122px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+</style>
+<script id="beoEmbedBoot">
+/* 2026-12-27 · options.html '3D로 돌려 보기' 전용 임베드 컨트롤러 — 일반 접속(?embed·?exact 없음)에서는 아무것도 하지 않습니다. */
+(function(){
+  'use strict';
+  var q = new URLSearchParams(location.search);
+  var embed = q.get('embed') === '1';
+  var exact = embed || q.get('exact') === '1' || q.get('lock') === '1';
+  window.__BEO_EMBED = embed;
+  window.__BEO_EXACT = exact;
+  if (!embed && !exact) return;
+  var root = document.documentElement;
+  if (embed) root.classList.add('beo-embed');
+  if (exact) root.classList.add('beo-exact');
+
+  var WALLS = ['left','back','right'], TONE_SLAT = ['oak','walnut','whitewash','ash'],
+      ABS = ['beige','white','gray_l','charcoal','black'],
+      SLATS = ['oak','walnut','white','whitewash','maple','teak','ash','dark'],
+      FLOORS = ['oak','pine'], WINS = ['none','600x800','1200x800','800x800','double1200','casement'],
+      PROJS = ['none','in','in600'], LIGHTS = ['cob4000','rail','rail_u'],
+      MODELS = ['ss','ssp','db'], TONES = ['off','art','slat'],
+      AB_MOLD = { white:'white', beige:'maple', gray_l:'white', charcoal:'black', black:'black' },
+      SL_MOLD = { white:'white', whitewash:'white', maple:'maple', oak:'maple', ash:'maple', walnut:'black', teak:'black', dark:'black' };
+
+  function inList(arr, v){ return typeof v === 'string' && arr.indexOf(v) >= 0; }
+  function fmt(n){ return Number(n).toLocaleString('ko-KR'); }
+  function b64uDecode(s){
+    try {
+      var t = String(s || '').replace(/-/g, '+').replace(/_/g, '/');
+      while (t.length % 4) t += '=';
+      var bin = atob(t), bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new TextDecoder('utf-8').decode(bytes);
+    } catch (e){ return ''; }
+  }
+
+  /* 계약 규격 — ?s= 안의 w·d. 등급 최소 1,500mm 보정 없이 이 값으로 실제 비율을 그립니다 */
+  var exactDims = (function(){
+    try {
+      var s = q.get('s');
+      if (s){
+        var arr = JSON.parse(b64uDecode(s));
+        if (Array.isArray(arr)){
+          var w = Math.round(+arr[1] || 0), d = Math.round(+arr[2] || 0);
+          if (w >= 600 && w <= 4000 && d >= 600 && d <= 4000) return { w: w, d: d };
+        }
+      }
+    } catch (e){}
+    return null;
+  })();
+  var embedName = String(q.get('nm') || '').slice(0, 20);
+  var beo = null, pending = null, readySent = false;
+  function clampDim(v){ var n = Math.round(+v); return (isFinite(n) && n >= 600 && n <= 4000) ? n : 0; }
+
+  function badgeSet(){
+    var title = document.getElementById('beoEmbedTitle');
+    var spec = document.getElementById('beoEmbedSpec');
+    if (title) title.textContent = embedName ? (embedName + ' 님 전용 3D') : '전용 3D';
+    if (spec){
+      var st = beo && beo.state;
+      var w = st ? st.w : (exactDims ? exactDims.w : 0);
+      var d = st ? st.d : (exactDims ? exactDims.d : 0);
+      var h = Math.round(+q.get('h')) || 2280;
+      spec.textContent = (w && d) ? (fmt(w) + ' × ' + fmt(d) + ' × ' + fmt(h) + ' mm') : '';
+    }
+  }
+  function dblFaceIn(st, k){
+    if (st.model === 'db') return true;
+    if (st.model === 'ssp') return k === 'front';
+    return false;
+  }
+  function slatLineLenIn(st){
+    var face = st.slatPos || 'back';
+    var outer = face === 'back' ? st.w : st.d;
+    var ends = face === 'back' ? ['left','right'] : ['back','front'];
+    var fin = function(k){ return 110 * (dblFaceIn(st, k) ? 2 : 1); };
+    return Math.max(300, outer - fin(ends[0]) - fin(ends[1]));
+  }
+  function post(msg){
+    try { if (window.parent && window.parent !== window) window.parent.postMessage(msg, location.origin); } catch (e){}
+  }
+  function snapshot(){
+    var st = beo.state;
+    return { w: st.w, d: st.d, model: st.model, tone: st.tone, artboard: st.artboard, toneLow: st.toneLow,
+             slat: st.slat, slatPos: st.slatPos, slat2: st.slat2, molding: st.molding,
+             window: st.window, winPos: st.winPos, project: st.project, light: st.light, ledTemp: st.ledTemp,
+             floor: st.floor, flame: !!st.flame, floorvib: !!st.floorvib, view: st.view,
+             name: embedName, hMm: Math.round(+q.get('h')) || 2280 };
+  }
+
+  /* 부모(options.html)가 보내는 옵션 — 3D 내부 상태를 새로고침 없이 바로 바꿉니다 */
+  function applyPayload(p){
+    if (!beo || !p || typeof p !== 'object') return;
+    var st = beo.state;
+    var prevAb = st.artboard, prevSl = st.slat, prevTone = st.tone;
+
+    var w = clampDim(p.w), d = clampDim(p.d);
+    if (w) st.w = w;
+    if (d) st.d = d;
+    if (inList(MODELS, p.model)) st.model = p.model;
+    else if (p.grade === 'single') st.model = 'ss';
+    else if (p.grade === 'plus') st.model = 'ssp';
+    else if (p.grade === 'double') st.model = 'db';
+
+    var tone = p.style != null ? p.style : p.tone;
+    if (inList(TONES, tone)) st.tone = tone;
+    var ab = p.mainColor != null ? p.mainColor : p.artboard;
+    if (inList(ABS, ab)) st.artboard = ab;
+    var low = p.pointColor != null ? p.pointColor : p.toneLow;
+    if (inList(ABS, low)) st.toneLow = low;
+    var sl = p.slatColor != null ? p.slatColor : p.slat;
+    if (inList(SLATS, sl)) st.slat = sl;
+    if (st.tone === 'slat' && TONE_SLAT.indexOf(st.slat) < 0) st.slat = 'oak';
+    if (st.tone !== 'off') st.slat2 = '';
+
+    var sw = p.slatWall != null ? p.slatWall : p.slatPos;
+    if (inList(WALLS, sw)) st.slatPos = sw;
+    var sw2 = p.slatWall2 != null ? p.slatWall2 : p.slat2;
+    if (sw2 != null) st.slat2 = (st.tone === 'off' && inList(WALLS, sw2) && sw2 !== st.slatPos) ? sw2 : '';
+
+    var win = p.win != null ? p.win : p.window;
+    if (inList(WINS, win)) st.window = win;
+    var wp = p.winPos != null ? p.winPos : p.wp;
+    if (inList(WALLS, wp)) st.winPos = wp;
+    /* 시창과 라인타공은 같은 벽에 함께 시공할 수 없습니다 — configurator-beta 와 같은 규칙 */
+    if (st.window !== 'none' && st.winPos === st.slatPos){
+      st.winPos = ['back','left','right'].filter(function(x){ return x !== st.slatPos; })[0] || 'left';
+    }
+    var pr = p.proj != null ? p.proj : p.project;
+    if (inList(PROJS, pr)) st.project = pr;
+    if (inList(LIGHTS, p.light)) st.light = p.light;
+
+    var cct = String(p.cct != null ? p.cct : (p.lt != null ? p.lt : ''));
+    if (cct === '6500') st.ledTemp = '6500';
+    else if (cct === '4000') st.ledTemp = '4000';
+
+    if (inList(FLOORS, p.floor)) st.floor = p.floor;
+    if (p.fm != null) st.flame = !!p.fm;
+    if (p.fv != null) st.floorvib = !!p.fv && st.model === 'db';
+    if (st.model !== 'db') st.floorvib = false;
+    if (p.name != null) embedName = String(p.name).slice(0, 20);
+
+    /* 조명 규칙 — configurator-beta 와 같은 기준 */
+    var railReq = slatLineLenIn(st) >= 2100;
+    if (st.light === 'rail_u' && Math.min(st.w, st.d) < 2000) st.light = railReq ? 'rail' : 'cob4000';
+    if (railReq && st.light !== 'rail' && st.light !== 'rail_u') st.light = 'rail';
+
+    /* 몰딩 자동 연동 — 마지막에 고른 자재 색을 따릅니다 (configurator-beta 와 같은 규칙) */
+    if (st.tone === 'slat') st.molding = SL_MOLD[st.slat] || 'maple';
+    else if (st.tone !== prevTone || st.artboard !== prevAb) st.molding = AB_MOLD[st.artboard] || 'white';
+    else if (st.slat !== prevSl) st.molding = SL_MOLD[st.slat] || 'maple';
+
+    badgeSet();
+    beo.rebuild();
+    beo.invalidate(3);
+    post({ type: 'beo:3d-applied', state: snapshot() });
+  }
+
+  function onBeoReady(v){
+    beo = v;
+    if (exactDims){
+      /* 등급 최소 1,500mm 보정을 건너뛰고 계약 규격 그대로 — 첫 프레임 전에 다시 세웁니다 */
+      v.state.w = exactDims.w; v.state.d = exactDims.d;
+      v.rebuild();
+    }
+    var view = String(q.get('view') || '').toLowerCase();
+    if (['exterior','cut','interior','door','top'].indexOf(view) >= 0) v.setView(view, true);
+    badgeSet();
+    root.classList.add('beo-3d-ready');
+    if (pending){ var p0 = pending; pending = null; applyPayload(p0); }
+    /* 첫 프레임이 실제로 나온 뒤(로딩 오버레이가 내려간 뒤) 부모에게 알립니다 */
+    var tries = 0;
+    (function wait(){
+      if (readySent) return;
+      var ld = document.getElementById('stageLoad');
+      var off = !ld || ld.classList.contains('off') || getComputedStyle(ld).display === 'none';
+      if (off || tries++ > 180){
+        readySent = true;
+        post({ type: 'beo:3d-ready', state: snapshot() });
+        return;
+      }
+      requestAnimationFrame(wait);
+    })();
+  }
+
+  /* 모듈이 window.__beo 를 세우는 순간을 잡아 계약 규격·시점을 즉시 맞춥니다 */
+  var _beo = null;
+  Object.defineProperty(window, '__beo', {
+    configurable: true,
+    get: function(){ return _beo; },
+    set: function(v){ _beo = v; try { onBeoReady(v); } catch (e){ console.warn('[embed] 초기화 오류', e && (e.message || e)); } }
+  });
+
+  window.addEventListener('message', function(e){
+    if (e.origin !== location.origin) return;
+    var d = e.data;
+    if (!d || typeof d !== 'object' || d.type !== 'beo:apply-option') return;
+    var p = d.payload || {};
+    if (!beo){ pending = p; return; }
+    try { applyPayload(p); } catch (err){ console.warn('[embed] 옵션 반영 오류', err && (err.message || err)); }
+  });
+})();
+</script>
 <!-- 3D 엔진을 본 스크립트와 **병렬로** 받습니다 (2026-12-07 3회차 모바일 초기 로딩).
      기존에는 모듈 그래프를 따라 본 JS를 받고 파싱한 뒤에야 three.js 요청이 나가
      670KB를 한 줄로 기다렸습니다. 미리 알려 주면 두 파일이 동시에 내려옵니다. -->
@@ -126,6 +364,11 @@
     </div>
     <canvas id="scene"></canvas>
   <div class="stage-vig" aria-hidden="true"></div>
+    <!-- 2026-12-27 · ?embed=1 전용 3D 미니 뱃지 (좌상단 · 일반 접속에서는 display:none) -->
+    <div class="beo-embed-badge" id="beoEmbedBadge" aria-hidden="true">
+      <b id="beoEmbedTitle">전용 3D</b>
+      <span id="beoEmbedSpec"></span>
+    </div>
     <canvas id="photoStage" hidden style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:2;pointer-events:none;transform:scale(1.07);transform-origin:center 52%;"></canvas>
     <img id="photoOutStage" data-src="assets/exterior-clean.jpg?v=20261124b" alt="베오방음 실사 외부" hidden style="display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:2;pointer-events:none;">
     <img id="photoOutWin" data-src="assets/exterior-win-800.png?v=20261124b" alt="" aria-hidden="true" hidden style="display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:2;pointer-events:none;">

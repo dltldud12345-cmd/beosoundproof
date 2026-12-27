@@ -93,12 +93,39 @@ button{cursor:pointer}
 .linkbtn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink2);font-size:12.5px;font-weight:700;text-decoration:none;white-space:nowrap}
 .linkbtn:active{transform:scale(.98)}
 
-/* ---------- 실시간 미리보기 ---------- */
+/* ---------- 실시간 미리보기 (2D ↔ 전용 3D 하이브리드 · 2026-12-27) ---------- */
 .atelier{padding:13px 13px 12px}
-.atelier-head{display:flex;align-items:center;gap:8px;margin-bottom:9px}
+.atelier-head{display:flex;align-items:center;gap:8px;margin-bottom:6px}
 .atelier-mood{margin-left:auto;font-size:11.5px;font-weight:800;color:var(--wine);background:var(--wine-t);border-radius:999px;padding:4px 10px;white-space:nowrap}
-.pv-wrap{border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#EFE9DC;line-height:0}
+.pv-for{margin:0 0 10px;font-size:13.5px;font-weight:800;letter-spacing:-.025em;color:var(--ink);line-height:1.4;word-break:keep-all}
+.pv-seg{position:relative;display:grid;grid-template-columns:1fr 1fr;padding:3px;border:1px solid var(--line);border-radius:999px;background:var(--cream);margin-bottom:10px}
+.pv-seg::before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:999px;background:#fff;border:1px solid var(--line);box-shadow:0 2px 7px rgba(21,18,13,.10);transition:transform .28s cubic-bezier(.22,.61,.36,1)}
+.pv-seg[data-mode="3d"]::before{transform:translateX(100%)}
+@media (prefers-reduced-motion:reduce){.pv-seg::before{transition:none}}
+.pv-segb{position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;padding:0 6px;border:0;background:transparent;border-radius:999px;font-size:13px;font-weight:700;letter-spacing:-.015em;color:var(--muted);white-space:nowrap;transition:color .2s}
+.pv-segb svg{width:15px;height:15px;flex:none}
+.pv-segb[aria-pressed="true"]{color:var(--wine);font-weight:800}
+.pv-stage{border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#EFE9DC}
+.pv-wrap{overflow:hidden;background:#EFE9DC;line-height:0}
 .pv-wrap svg{display:block;width:100%;height:auto}
+.pv-3d{position:relative;aspect-ratio:4/3;background:#1E2427}
+.pv-3d iframe{position:absolute;inset:0;display:block;width:100%;height:100%;border:0;opacity:0;transition:opacity .4s ease;background:#1E2427}
+.pv-3d.is-ready iframe{opacity:1}
+.pv3d-load{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;padding:16px;text-align:center;color:#F1EADB;background:linear-gradient(155deg,#2A3236 0%,#1A2023 100%);transition:opacity .4s ease}
+.pv3d-load.off{opacity:0;pointer-events:none}
+.pv3d-ring{width:26px;height:26px;border-radius:50%;border:2px solid rgba(231,200,146,.24);border-top-color:var(--gold);animation:pvspin .9s linear infinite}
+@keyframes pvspin{to{transform:rotate(360deg)}}
+.pv3d-load p{margin:0;font-size:12px;font-weight:700;letter-spacing:-.01em;color:#F5EEE0}
+.pv3d-load small{font-size:10.5px;font-weight:600;letter-spacing:-.01em;color:rgba(245,238,224,.62)}
+.pv3d-sk{display:flex;gap:5px;margin:2px 0 1px}
+.pv3d-sk i{display:block;width:34px;height:7px;border-radius:99px;background:linear-gradient(90deg,rgba(255,255,255,.06) 0%,rgba(231,200,146,.26) 50%,rgba(255,255,255,.06) 100%);background-size:200% 100%;animation:pvshim 1.3s ease-in-out infinite}
+.pv3d-sk i:nth-child(2){width:52px;animation-delay:.16s}
+.pv3d-sk i:nth-child(3){width:22px;animation-delay:.32s}
+@keyframes pvshim{0%{background-position:100% 0}100%{background-position:-100% 0}}
+@media (prefers-reduced-motion:reduce){.pv3d-ring,.pv3d-sk i{animation:none}}
+.pv3d-load .pv3d-back{margin-top:2px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid rgba(231,200,146,.5);background:rgba(255,255,255,.06);color:#F5EEE0;font-size:12.5px;font-weight:700}
+.pv-hint3d{margin:8px 2px 0;display:flex;align-items:flex-start;gap:5px;font-size:11px;font-weight:600;letter-spacing:-.015em;color:var(--muted);line-height:1.5;word-break:keep-all}
+.pv-hint3d svg{width:13px;height:13px;flex:none;margin-top:1px;color:var(--wine)}
 .pv-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
 .pv-chip{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:var(--ink2);background:var(--card2);border:1px solid var(--line2);border-radius:999px;padding:3px 8px;white-space:nowrap}
 .pv-chip i{width:10px;height:10px;border-radius:50%;display:inline-block;border:1px solid rgba(21,18,13,.14);flex:none}
@@ -320,7 +347,9 @@ button{cursor:pointer}
   var $ = function(s, r){ return (r || document).querySelector(s); };
   var app = $('#app'), bar = $('#bar'), sheet = $('#sheet'), toastEl = $('#toast');
   var contract = null, sel = null, mode = 'edit', resultAt = '';
-  var ui = { memoOpen: null };
+  var ui = { memoOpen: null, shell: false };
+  /* 2026-12-27 — LIVE PREVIEW 2D ↔ 전용 3D 하이브리드. 카드와 iframe 은 한 번 만들고 페이지가 바뀌어도 그대로 둡니다. */
+  var pv = { mode: '2d', card: null, iframe: null, ready: false, timer: 0, applied: null, slow: false };
 
   /* ---------------- 공통 ---------------- */
   function esc(v){
@@ -649,15 +678,141 @@ button{cursor:pointer}
       + (isResult ? '' : '<div class="hero-actions"><a class="linkbtn" href="' + esc(O.simUrl(contract, sel)) + '" target="_blank" rel="noopener">3D로 내 부스 미리 보기 ↗</a></div>')
       + '</section>';
   }
-  function previewCard(){
-    var chips = comboChips().map(function(c){
+  function previewChipsHtml(){
+    return comboChips().map(function(c){
       return '<span class="pv-chip">' + (c.c ? '<i style="background:' + esc(c.c) + '"></i>' : '') + esc(c.t) + '</span>';
     }).join('');
-    return '<section class="atelier card" aria-label="선택 조합 실시간 미리보기">'
-      + '<div class="atelier-head"><span class="eyebrow">LIVE PREVIEW</span><span class="atelier-mood" id="pvMood">' + esc(O.finish(sel.fin).label) + '</span></div>'
-      + '<div class="pv-wrap">' + previewSvg() + '</div>'
-      + '<div class="pv-chips" id="pvChips">' + chips + '</div>'
+  }
+
+  /* ---------------- LIVE PREVIEW 카드 — 2D ↔ 3D로 돌려 보기 (2026-12-27) ----------------
+     기본은 가벼운 2D SVG. `3D로 돌려 보기`를 누르면 같은 영역 안에 configurator-beta.html
+     (?embed=1&exact=1&view=cut) 을 iframe 으로 한 번만 불러오고, 그 뒤로는 옵션을 누를 때마다
+     postMessage 로 3D 내부 마감·조명만 바꿉니다(새로고침 0). */
+  function pvCardEl(){
+    if (pv.card) return pv.card;
+    var box = document.createElement('div');
+    box.innerHTML = '<section class="atelier card" id="pvCard" aria-label="선택 조합 실시간 미리보기">'
+      + '<div class="atelier-head"><span class="eyebrow">LIVE PREVIEW</span><span class="atelier-mood" id="pvMood"></span></div>'
+      + '<p class="pv-for" id="pvFor"></p>'
+      + '<div class="pv-seg" id="pvSeg" data-mode="2d" role="group" aria-label="미리보기 방식">'
+      + '<button type="button" class="pv-segb" data-pv="2d" aria-pressed="true">2D</button>'
+      + '<button type="button" class="pv-segb" data-pv="3d" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>3D로 돌려 보기</button>'
+      + '</div>'
+      + '<div class="pv-stage" id="pvStage">'
+      + '<div id="pv2d"><div class="pv-wrap" id="pvWrap"></div></div>'
+      + '<div class="pv-3d" id="pv3d" hidden>'
+      + '<div class="pv3d-load" id="pv3dLoad" role="status">'
+      + '<span class="pv3d-ring" aria-hidden="true"></span>'
+      + '<p>전용 3D 설계도를 불러오는 중…</p>'
+      + '<span class="pv3d-sk" aria-hidden="true"><i></i><i></i><i></i></span>'
+      + '<small>처음 한 번만 불러오고, 옵션은 바로바로 바뀝니다</small>'
+      + '</div>'
+      + '</div>'
+      + '</div>'
+      + '<div class="pv-chips" id="pvChips"></div>'
+      + '<p class="pv-hint3d" id="pvHint3d" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.7-5.6"/><path d="M18 3v4h-4"/><path d="M20 12a8 8 0 0 1-13.7 5.6"/><path d="M6 21v-4h4"/></svg><span>손가락으로 돌려 보고, 아래 스와치로 분위기를 바꿔 보세요.</span></p>'
       + '</section>';
+    pv.card = box.querySelector('#pvCard');
+    return pv.card;
+  }
+  function mountPvCard(){
+    var slot = $('#pvSlot');
+    if (!slot) return;
+    var card = pvCardEl();
+    if (card.parentNode !== slot) slot.appendChild(card);
+  }
+  function syncPvCard(){
+    if (!pv.card) return;
+    $('#pvMood', pv.card).textContent = O.finish(sel.fin).label;
+    $('#pvFor', pv.card).textContent = (contract.n || '고객') + ' 님만을 위한 전용 설계';
+    $('#pvWrap', pv.card).innerHTML = previewSvg();
+    $('#pvChips', pv.card).innerHTML = previewChipsHtml();
+    var seg = $('#pvSeg', pv.card);
+    if (seg) seg.setAttribute('data-mode', pv.mode);
+    pv.card.querySelectorAll('.pv-segb').forEach(function(b){
+      b.setAttribute('aria-pressed', b.getAttribute('data-pv') === pv.mode ? 'true' : 'false');
+    });
+    $('#pv2d', pv.card).hidden = pv.mode !== '2d';
+    $('#pv3d', pv.card).hidden = pv.mode !== '3d';
+    $('#pvHint3d', pv.card).hidden = pv.mode !== '3d';
+  }
+  function pv3dUrl(){
+    var u = 'configurator-beta.html?embed=1&exact=1&view=cut&s=' + encodeURIComponent(O.simShareCode(contract, sel));
+    if (Number(contract.h) !== 2280) u += '&h=' + encodeURIComponent(contract.h);
+    if (contract.n) u += '&nm=' + encodeURIComponent(contract.n);
+    return u;
+  }
+  function ensurePv3d(){
+    if (pv.iframe || !pv.card) return;
+    var box = $('#pv3d', pv.card);
+    var f = document.createElement('iframe');
+    f.className = 'pv3d-frame';
+    f.setAttribute('title', '전용 3D 설계도 — 손가락으로 돌려 보실 수 있습니다');
+    f.setAttribute('allow', 'fullscreen');
+    f.src = pv3dUrl();
+    box.appendChild(f);
+    pv.iframe = f;
+    pv.ready = false;
+    pv.slow = false;
+    clearTimeout(pv.timer);
+    pv.timer = setTimeout(pv3dSlow, 15000);
+  }
+  function pv3dSlow(){
+    if (pv.ready || pv.slow) return;
+    pv.slow = true;
+    var ld = pv.card && $('#pv3dLoad', pv.card);
+    if (!ld) return;
+    ld.classList.remove('off');
+    ld.innerHTML = '<p>3D 미리보기를 불러오지 못했습니다.</p><small>2D 미리보기로 계속 보실 수 있어요.</small>'
+      + '<button type="button" class="pv3d-back" data-pv="2d">2D 미리보기로 보기</button>';
+  }
+  function pvPayload(){
+    var inc = contract.i || {};
+    var wv = (inc.win && inc.win !== 'none') ? inc.win : sel.win;
+    var pvj = (inc.pr && inc.pr !== 'none') ? inc.pr : sel.pr;
+    var lv = inc.li ? inc.li : sel.li;
+    return {
+      w: contract.w, d: contract.d, h: contract.h, model: O.grade(contract.g).sim,
+      style: sel.fin, mainColor: sel.ab, pointColor: sel.low, slatColor: sel.sl,
+      slatWall: sel.sf, slatWall2: (sel.fin === 'off' && sel.s2) ? sel.sf2 : '',
+      win: wv, winPos: sel.wp, proj: pvj, light: lv, cct: sel.lt, floor: sel.fl,
+      fm: !!sel.fm, fv: !!(contract.g === 'double' && sel.fv), name: contract.n || ''
+    };
+  }
+  function pvPostApply(){
+    if (!pv.iframe || !pv.ready) return;
+    try { pv.iframe.contentWindow.postMessage({ type: 'beo:apply-option', payload: pvPayload() }, location.origin); } catch (e){}
+  }
+  function setPvMode(m){
+    m = m === '3d' ? '3d' : '2d';
+    pv.mode = m;
+    syncPvCard();
+    if (m === '3d'){ ensurePv3d(); pvPostApply(); }
+  }
+  window.addEventListener('message', function(e){
+    if (e.origin !== location.origin) return;
+    var d = e.data;
+    if (!d || typeof d !== 'object' || !pv.iframe || e.source !== pv.iframe.contentWindow) return;
+    if (d.type === 'beo:3d-ready'){
+      pv.ready = true;
+      clearTimeout(pv.timer);
+      var box = pv.card && $('#pv3d', pv.card);
+      if (box) box.classList.add('is-ready');
+      var ld = pv.card && $('#pv3dLoad', pv.card);
+      if (ld) ld.classList.add('off');
+      pvPostApply();
+    } else if (d.type === 'beo:3d-applied'){
+      pv.applied = d.state || null;
+    }
+  });
+  /* 레이아웃 껍데기는 한 번만 만들고, 옵션을 바꿀 때는 각 슬롯 안쪽만 갈아 끼웁니다
+     (미리보기 카드와 3D iframe 이 페이지 안에 그대로 남아 새로고침되지 않도록) */
+  function ensureShell(){
+    if (ui.shell) return;
+    ui.shell = true;
+    app.innerHTML = '<div class="layout">'
+      + '<div class="aside"><div id="heroSlot"></div><div id="pvSlot"></div></div>'
+      + '<div class="maincol" id="mainCol"></div></div>';
   }
 
   /* ---------- 01 내부 분위기 ---------- */
@@ -968,23 +1123,21 @@ button{cursor:pointer}
     var cal = O.compute(contract, sel);
     document.title = (isResult ? '고르신 옵션표' : '내 부스 분위기 고르기') + ' | 베오방음';
     setTop(isResult);
+    ensureShell();
+    $('#heroSlot').innerHTML = heroHtml(isResult);
+    mountPvCard();
 
     if (isResult) {
-      bar.hidden = false;
-      app.innerHTML = '<div class="layout"><div class="aside">' + heroHtml(true) + previewCard() + '</div>'
-        + '<div class="maincol">' + resultSections(cal) + '</div></div>';
-      updateBar(cal, true);
-      return;
+      $('#mainCol').innerHTML = resultSections(cal);
+    } else {
+      $('#mainCol').innerHTML = moodSection() + detailSection() + requestSection()
+        + '<p class="inline-note">마음에 드는 분위기를 고르신 뒤 하단 <b>이대로 제작 요청!</b> 버튼을 눌러 주세요. 계약에 없는 옵션은 최종 확인 후 안내드립니다.</p>';
+      bindMemo();
     }
-
-    app.innerHTML = '<div class="layout">'
-      + '<div class="aside">' + heroHtml(false) + previewCard() + '</div>'
-      + '<div class="maincol">' + moodSection() + detailSection() + requestSection()
-      + '<p class="inline-note">마음에 드는 분위기를 고르신 뒤 하단 <b>이대로 제작 요청!</b> 버튼을 눌러 주세요. 계약에 없는 옵션은 최종 확인 후 안내드립니다.</p>'
-      + '</div></div>';
-    bindMemo();
+    syncPvCard();
     bar.hidden = false;
-    updateBar(cal, false);
+    updateBar(cal, isResult);
+    if (pv.mode === '3d') pvPostApply();
   }
 
   /* ---------------- 선택 동작 ---------------- */
@@ -1043,6 +1196,8 @@ button{cursor:pointer}
   }
 
   app.addEventListener('click', function(e){
+    var pvb = e.target.closest('[data-pv]');
+    if (pvb) { setPvMode(pvb.getAttribute('data-pv')); return; }
     var b = e.target.closest('[data-act]');
     if (!b) return;
     var act = b.getAttribute('data-act'), v = b.getAttribute('data-v') || '';
