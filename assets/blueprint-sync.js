@@ -169,7 +169,7 @@
     w: 1500, d: 1800, h: 2280, dw: 700, dh: null,
     ds: "front", da: "center", hg: "right", dp: null, gr: "single",
     ws: "none", wc: 1, wn: "front", wp: null,
-    mod: 600, jt: 15, ct: "auto", ls: "even",
+    mod: 600, jt: 15, ct: "auto", cm: "45x2", ls: "even",
     lf: "back", lm: "cob", rs: "auto", cdia: 55, cins: 200,
     bb: "연베이지", bf: "non", ba: "",
     sl: "내추럴 오크", fl: "멜로우 오크", mc: "", lt: "4000",
@@ -185,7 +185,7 @@
     ["ds", "doorSide", "string"], ["da", "doorAlign", "string"], ["hg", "doorHinge", "string"], ["dp", "doorPos", "raw"],
     ["gr", "grade", "string"],
     ["ws", "winSpec", "string"], ["wc", "winCount", "number"], ["wn", "winSide", "string"], ["wp", "winCenter", "raw"],
-    ["mod", "mod", "number"], ["jt", "joint", "number"], ["ct", "ceilDir", "string"], ["ls", "lenSplit", "string"],
+    ["mod", "mod", "number"], ["jt", "joint", "number"], ["ct", "ceilDir", "string"], ["cm", "ceilMarble", "string"], ["ls", "lenSplit", "string"],
     ["lf", "lineFace", "string"], ["lm", "lightMode", "string"], ["rs", "railSpec", "string"], ["cdia", "cobDia", "number"], ["cins", "cobInset", "number"],
     ["bb", "bbColor", "string"], ["bf", "bbFlame", "string"], ["ba", "bbAddr", "string"],
     ["sl", "slatColor", "string"], ["fl", "floorColor", "string"], ["mc", "moldColor", "string"], ["lt", "ledTemp", "string"],
@@ -286,6 +286,8 @@
 
     setInput("#mod", g("mod")); setInput("#joint", g("jt"));
     setSelect("#ceilDir", g("ct")); setSelect("#lenSplit", g("ls"));
+    /* 천장 마블 두께 옵션(특수 현장용 · 선택 시만) — [BP].cm (45x2 기본 / 60x1 / 45x1) */
+    setSeg("#ceilMarble", "ceilMarble", g("cm"), ["45x2", "60x1", "45x1"]);
     setSeg("#lineFace", "lineFace", g("lf"), ["back", "left", "right"]);
     setSeg("#lightMode", "lightMode", g("lm"), ["cob", "rail", "rail_u"]);
     st.lightManual = bp.lm ? bp.lm : null;
