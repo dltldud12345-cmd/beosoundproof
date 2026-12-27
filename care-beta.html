@@ -222,11 +222,19 @@
     .ai-acct{padding:14px 14px 12px}
     .ai-acct-copy{padding:0 12px;font-size:12px}
   }
-  /* 💳 카드·할부 결제 요청 — 계좌 입금을 원하지 않을 수도 있으니 요청 전선을 조용히 함께 둔다 (2026-12-27) */
+  /* 💳 카드·할부 결제 요청 — 문자 앱 없이 원탭 시스템 접수(care_inquiry_submit) + 완료 시트 (2026-12-28) */
   .ai-acct-alt{display:flex;align-items:center;justify-content:space-between;gap:8px 10px;flex-wrap:wrap;margin-top:13px;padding-top:12px;border-top:1px solid #E9DFCB}
   .ai-acct-alt span{font-size:12.5px;font-weight:600;color:var(--muted)}
-  .ai-cardreq{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:1px solid var(--navy);border-radius:999px;background:#fff;color:var(--navy);font-size:12.5px;font-weight:800;letter-spacing:.01em;text-decoration:none;white-space:nowrap}
+  .ai-cardreq{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:1px solid var(--navy);border-radius:999px;background:#fff;color:var(--navy);font-size:12.5px;font-weight:800;letter-spacing:.01em;text-decoration:none;white-space:nowrap;cursor:pointer}
   .ai-cardreq:hover,.ai-cardreq:focus-visible{background:var(--navy);color:#fff}
+  .ai-cardreq.is-done{background:var(--navy);color:#F7F2E7}
+  .ai-cardreq.is-done:hover,.ai-cardreq.is-done:focus-visible{background:var(--navy-3);color:#fff}
+  .ai-cardreq[disabled]{opacity:.55;cursor:default}
+  .ai-cardreq-done{margin:10px 0 0;font-size:12px;line-height:1.6;color:var(--body);font-weight:600}
+  .ai-cardreq-done b{font-weight:800;color:var(--navy)}
+  .ai-cardreq-err{margin:10px 0 0;font-size:12px;line-height:1.6;color:var(--bad);font-weight:700}
+  .ai-cardreq-err a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+  body.crq-open{overflow:hidden}
   .ai-note{margin:0 22px 18px;padding:12px 14px;border-radius:12px;background:var(--cream);font-size:13.5px;line-height:1.65;color:var(--body);word-break:keep-all}
   .ai-note b{font-weight:800;color:var(--gold-2);margin-right:6px;letter-spacing:.04em}
 
@@ -408,6 +416,32 @@
   .qm-btn.pri{background:var(--gold-soft);border-color:var(--gold-soft);color:var(--navy)}
   .qm-scroll{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;padding:14px 10px 40px}
 
+  /* ---------------- 💳 카드 결제 요청 접수 완료 시트 (2026-12-28) ---------------- */
+  .crq-modal{position:fixed;inset:0;z-index:275;display:flex;align-items:flex-end;justify-content:center;background:rgba(9,18,31,.72);overflow:auto;-webkit-overflow-scrolling:touch}
+  .crq-card{position:relative;width:100%;max-width:440px;margin:0 auto;background:var(--card);border:1px solid rgba(214,196,160,.5);border-bottom:0;border-radius:24px 24px 0 0;padding:26px 22px calc(22px + env(safe-area-inset-bottom));box-shadow:0 -24px 60px rgba(8,16,28,.4);animation:crqUp .28s ease-out}
+  .crq-card::before{content:"";position:absolute;left:22px;right:22px;top:0;height:1px;background:linear-gradient(90deg,rgba(176,145,89,0),var(--gold),rgba(176,145,89,0))}
+  @keyframes crqUp{from{transform:translateY(18px);opacity:.6}to{transform:none;opacity:1}}
+  .crq-seal{width:46px;height:46px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;background:var(--navy);color:var(--gold-3);border:1px solid rgba(214,196,160,.55)}
+  .crq-seal svg{width:21px;height:21px}
+  .crq-eyebrow{display:block;text-align:center;font-size:10.5px;font-weight:800;letter-spacing:.2em;color:var(--gold-2);line-height:1.4}
+  .crq-h{margin:5px 0 0;text-align:center;font-size:clamp(20px,5.6vw,24px);font-weight:700;letter-spacing:-.03em;color:var(--navy);line-height:1.3}
+  .crq-sub{margin:6px 0 0;text-align:center;font-size:13px;font-weight:600;color:var(--muted);line-height:1.5}
+  .crq-rows{margin:16px 0 0;border-top:1px solid var(--line)}
+  .crq-rows>div{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:10px 2px;border-bottom:1px solid var(--line-2)}
+  .crq-rows dt{flex:none;font-size:11.5px;font-weight:800;letter-spacing:.08em;color:var(--gold-2);white-space:nowrap}
+  .crq-rows dd{margin:0;min-width:0;text-align:right;font-size:13.5px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.45}
+  .crq-rows dd b{font-size:17px;font-weight:800;color:var(--navy);letter-spacing:-.02em}
+  .crq-rows dd span{display:block;margin-top:1px;font-size:11px;font-weight:600;color:var(--muted)}
+  .crq-note{margin-top:14px;padding:14px 14px 13px;border:1px solid #E6D9BF;border-left:2px solid var(--gold);border-radius:14px;background:linear-gradient(180deg,#FCF9F3,#F9F4E9)}
+  .crq-note b{display:block;font-size:13px;font-weight:800;color:var(--navy);letter-spacing:-.015em;line-height:1.5}
+  .crq-note b em{font-style:normal;color:var(--gold-2)}
+  .crq-note p{margin:5px 0 0;font-size:12px;line-height:1.65;color:var(--body);word-break:keep-all}
+  .crq-fine{margin:12px 0 0;text-align:center;font-size:11.5px;line-height:1.55;color:var(--muted);word-break:keep-all}
+  .crq-close{display:block;width:100%;min-height:52px;margin-top:14px;border-radius:999px;background:var(--navy);color:#F7F2E7;font-size:15px;font-weight:800;letter-spacing:-.01em;border:1px solid var(--navy)}
+  .crq-close:active{transform:translateY(1px)}
+  @media (min-width:640px){.crq-modal{align-items:center;padding:24px}.crq-card{border-radius:24px;border-bottom:1px solid rgba(214,196,160,.5)}}
+  @media (prefers-reduced-motion:reduce){.crq-card{animation:none}}
+
   @media (min-width:720px){
     :root{--gut:32px}
     .hero{padding-top:22px}
@@ -539,7 +573,7 @@
     *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   }
 </style>
-<link rel="stylesheet" href="assets/care-allin.css?v=20261228b">
+<link rel="stylesheet" href="assets/care-allin.css?v=20261228c">
 <style>
   /* 2026-12-28 · Pretendard/Inter 정본 — 옵션 모듈(care-allin.css)의 세리프 헤딩 가중치·자간 보정 */
   .ai .aic-h{font-family:var(--serif);font-weight:700;letter-spacing:-.025em}
@@ -625,8 +659,13 @@
           </div>
           <button type="button" class="ai-acct-copy" id="aiAcctCopy">계좌 복사</button>
         </div>
-        <div class="ai-acct-alt"><span>카드·할부로 결제하시겠어요?</span><a class="ai-cardreq" id="aiCardReq" href="sms:01030015906" aria-describedby="aiCardReqNote">카드·할부 결제 요청 →</a></div>
-        <span class="sr-only" id="aiCardReqNote">탭하면 대표님께 카드·할부 결제 링크를 요청하는 문자 초안이 채워집니다.</span>
+        <div class="ai-acct-alt" id="aiCardReqRow">
+          <span id="aiCardReqLead">카드·할부로 계약금 결제하시겠어요?</span>
+          <button type="button" class="ai-cardreq" id="aiCardReq" aria-describedby="aiCardReqNote">카드·할부 결제 요청 →</button>
+        </div>
+        <p class="ai-cardreq-done" id="aiCardReqDone" hidden></p>
+        <p class="ai-cardreq-err" id="aiCardReqErr" role="status" aria-live="polite" hidden></p>
+        <span class="sr-only" id="aiCardReqNote">누르시면 카드·할부 결제 요청이 대표님께 바로 접수됩니다. 확인 후 페이히어 결제 링크를 문자로 보내드립니다.</span>
       </div>
       <p class="ai-note" id="aiNote" hidden data-rv style="--rd:110ms"></p>
     </div>
@@ -780,9 +819,14 @@
   </div>
 </div>
 
+<!-- 💳 카드 결제 요청 접수 완료 — 고급 완료 시트 (문자 앱 미호출 · 페이히어 결제 링크 안내) -->
+<div class="crq-modal" id="crqModal" hidden role="dialog" aria-modal="true" aria-labelledby="crqTitle">
+  <div class="crq-card" id="crqBody"></div>
+</div>
+
 <script src="assets/beo-atelier-quote.js?v=20261227a"></script>
-<script src="assets/option-select.js?v=20261228a"></script>
-<script src="assets/care-allin.js?v=20261228b"></script>
+<script src="assets/option-select.js?v=20261228c"></script>
+<script src="assets/care-allin.js?v=20261228c"></script>
 <script>
 /* ============================================================
    고객 전용 페이지 — 확정 사양 · 도면 · 상태 · 문의
@@ -801,6 +845,7 @@
   var OE = window.BEOOption || null;
   var AQ = window.BEOAtelierQuote || null;   /* BEO ATELIER 공식 견적서 문서 (assets/beo-atelier-quote.js) */
   var ALLIN = null;   /* { dec, code, init:{mode,sel,at}, ctl } — ?c= · ?r= 올인원 링크일 때만 채운다 */
+  var CARDREQ = { srv: [], busy: false, lastFocus: null };   /* 💳 카드 결제 요청 — 서버 inquiries 캐시 · 중복 방지용 세션 저장 */
   var toastT = 0;
 
   function $(id){ return document.getElementById(id); }
@@ -1276,14 +1321,206 @@
       : "색과 마감을 고르시면 3D로 바로 확인하실 수 있습니다.";
   }
 
-  /* 💳 카드·할부 결제 요청 문자 초안 — 고객명 · 계약번호 · 총액 (연락처·주소 없음) */
-  function cardReqDraft(c){
-    var nm = String((c && c.n) || "고객").trim();
-    var no = String((c && c.id) || "").trim();
-    var amt = (c && c.amt) ? num(c.amt) + "원" : "";
-    var L = ["[베오방음] " + nm + " 고객님,"];
-    L.push((no ? no + " · " : "") + (amt ? "총액 " + amt + " · " : "") + "카드·할부 결제 링크 요청드립니다.");
-    return L.join("\n");
+  /* ============================================================
+     💳 카드·할부 결제 요청 — 문자 앱 없이 care_inquiry_submit 으로 시스템 접수 (2026-12-28)
+       · 접수 메시지: [카드 결제 요청] + 구분(계약금/잔금) · 금액 · 계약번호 · 고객명
+       · 완료 시 고객 화면 안의 고급 완료 시트 「결제 요청이 접수되었습니다」
+       · 중복 방지: 세션 저장 + get_customer_care 의 inquiries 확인
+       · 오류·오프라인만 재시도 + 전화 상담 안내 (문자 앱 자동 실행 없음)
+     ============================================================ */
+  function crqIsMsg(m){ return /^\s*\[카드 결제 요청\]/.test(String(m || "")); }
+  function crqKindOfMsg(m){ var k = String(m || "").match(/^구분\s*:\s*(.+)$/m); return k ? k[1].trim() : ""; }
+  function crqKey(){
+    var c = (ALLIN && ALLIN.dec && ALLIN.dec.contract) ? ALLIN.dec.contract : null;
+    return "beo-care-cardreq-v1:" + (TOKEN ? TOKEN.slice(0, 10) : "pv") + ":" + ((c && c.id) || "");
+  }
+  function crqReadSaved(){
+    try { var o = JSON.parse(sessionStorage.getItem(crqKey()) || "null"); return (o && o.kind) ? o : null; } catch(e){ return null; }
+  }
+  function crqWriteSaved(rec){
+    try { sessionStorage.setItem(crqKey(), JSON.stringify(rec)); } catch(e){}
+  }
+  function crqKindInfo(){
+    var ctx = ALLIN && ALLIN.cardCtx;
+    if (!ctx || !ctx.c) return null;
+    var c = ctx.c;
+    if (!ctx.paid){
+      var dep = Number(ctx.dp) || 0;
+      return { kind: "계약금", amount: dep > 0 ? dep : (Number(c.amt) || 0) };
+    }
+    var total = Number(c.amt) || 0;
+    if (ALLIN.ctl && ALLIN.ctl.getCal){ try { var cal = ALLIN.ctl.getCal(); if (cal && Number(cal.total) > 0) total = Number(cal.total); } catch(e){} }
+    return { kind: "잔금", amount: Math.max(0, total - (Number(ctx.dp) || 0)) };
+  }
+  function crqServerHit(kind){
+    var list = CARDREQ.srv || [];
+    for (var i = 0; i < list.length; i++){
+      var x = list[i];
+      if (crqIsMsg(x.message) && crqKindOfMsg(x.message) === kind) return x;
+    }
+    return null;
+  }
+  function crqCurrent(){
+    var info = crqKindInfo(); if (!info) return null;
+    var srv = crqServerHit(info.kind);
+    if (srv){
+      return { requested: true, kind: info.kind, amount: info.amount, at: srv.created_at || srv.at || "", id: srv.id || "",
+               replied: !!(srv.replied_at || srv.status === "replied") };
+    }
+    var saved = crqReadSaved();
+    if (saved && saved.kind === info.kind){
+      return { requested: true, kind: saved.kind, amount: (saved.amount != null ? saved.amount : info.amount), at: saved.at || "", id: saved.id || "", replied: !!saved.replied };
+    }
+    return { requested: false, kind: info.kind, amount: info.amount };
+  }
+  function crqMessage(info, c){
+    var nm = String((c && c.n) || "고객").trim() || "고객";
+    return [
+      "[카드 결제 요청]",
+      "구분: " + info.kind,
+      "금액: " + num(info.amount) + "원",
+      "계약번호: " + String((c && c.id) || "-").trim(),
+      "고객명: " + nm,
+      "결제 방법: 카드·할부 · 페이히어 결제 링크 요청"
+    ].join("\n");
+  }
+  function crqAtText(iso){
+    if (!iso) return "";
+    var d = new Date(iso); if (isNaN(d.getTime())) return "";
+    var o = new Date(d.getTime() + 9 * 3600 * 1000);
+    var p2 = function(n){ return (n < 10 ? "0" : "") + n; };
+    return o.getUTCFullYear() + ". " + (o.getUTCMonth() + 1) + ". " + o.getUTCDate() + ". " + p2(o.getUTCHours()) + ":" + p2(o.getUTCMinutes());
+  }
+  function crqLeadText(cur){
+    if (!cur) return "";
+    if (cur.requested) return "카드·할부 결제 요청이 접수되었습니다";
+    return cur.kind === "잔금" ? "잔금을 카드·할부로 결제하시겠어요?" : "카드·할부로 계약금 결제하시겠어요?";
+  }
+  function crqBtnText(cur){
+    if (CARDREQ.busy) return "접수 중…";
+    if (cur && cur.requested) return "접수 완료 ✓";
+    return "카드·할부 결제 요청 →";
+  }
+  function crqSyncUI(){
+    var cur = crqCurrent();
+    var lead = $("aiCardReqLead"), btn = $("aiCardReq"), done = $("aiCardReqDone"), note = $("aiCardReqNote");
+    if (lead) lead.textContent = crqLeadText(cur) || "카드·할부로 결제하시겠어요?";
+    if (btn){
+      btn.textContent = crqBtnText(cur);
+      btn.classList.toggle("is-done", !!(cur && cur.requested));
+      btn.disabled = !!CARDREQ.busy;
+      btn.setAttribute("aria-label", (cur && cur.requested) ? "접수한 결제 요청 다시 보기" : "카드·할부 결제 요청 접수");
+    }
+    if (done){
+      if (cur && cur.requested){
+        done.hidden = false;
+        done.innerHTML = "<b>" + esc(cur.kind) + " " + esc(num(cur.amount)) + "원</b> 접수 완료 — 확인 후 <b>페이히어 결제 링크</b>를 문자로 보내드립니다.";
+      } else { done.hidden = true; done.innerHTML = ""; }
+    }
+    if (note){
+      note.textContent = (cur && cur.requested)
+        ? "카드·할부 결제 요청이 접수되었습니다. 눌러서 접수 내용을 다시 볼 수 있습니다."
+        : "누르시면 카드·할부 결제 요청이 대표님께 바로 접수됩니다. 확인 후 페이히어 결제 링크를 문자로 보내드립니다.";
+    }
+    if (ALLIN && ALLIN.ctl && ALLIN.ctl.syncCardReq){ try { ALLIN.ctl.syncCardReq(); } catch(e){} }
+  }
+  function crqErrText(e){
+    if (e === "too_many") return "요청이 잠시 많아 지금은 접수되지 않았습니다. 잠시 후 다시 시도해 주세요.<br>급하시면 <a href=\"tel:01030015906\">010-3001-5906</a>으로 연락 주세요.";
+    if (e === "need_phone4" || e === "bad_phone4") return "전화번호 뒤 4자리 확인이 필요합니다. 페이지를 새로고침한 뒤 다시 시도해 주세요.";
+    if (e === "invalid_token" || e === "not_found") return "링크를 확인할 수 없습니다. 대표님께 <a href=\"tel:01030015906\">010-3001-5906</a>으로 연락 주세요.";
+    if (e === "not_ready") return "지금은 접수할 수 없습니다. 잠시 후 다시 시도해 주세요.<br>계속 안 되면 <a href=\"tel:01030015906\">010-3001-5906</a>으로 연락 주세요.";
+    return "접수하지 못했습니다. 다시 시도해 주세요.<br>계속 안 되면 <a href=\"tel:01030015906\">010-3001-5906</a>으로 연락 주세요.";
+  }
+  function crqShowErr(html){
+    var el = $("aiCardReqErr"); if (!el) return;
+    if (!html){ el.hidden = true; el.innerHTML = ""; return; }
+    el.hidden = false; el.innerHTML = html;
+  }
+  function crqSetBusy(on){
+    CARDREQ.busy = !!on;
+    var btn = $("aiCardReq");
+    if (btn){ btn.disabled = !!on; btn.textContent = crqBtnText(crqCurrent()); }
+    if (ALLIN && ALLIN.ctl && ALLIN.ctl.syncCardReq){ try { ALLIN.ctl.syncCardReq(); } catch(e){} }
+  }
+  function onCardReqClick(){
+    if (CARDREQ.busy) return;
+    var cur = crqCurrent(); if (!cur) return;
+    if (cur.requested){ crqShowErr(""); openCardReqSheet(cur, true); return; }
+    submitCardReq();
+  }
+  function submitCardReq(){
+    if (CARDREQ.busy) return Promise.resolve(null);
+    var ctx = ALLIN && ALLIN.cardCtx; if (!ctx) return Promise.resolve(null);
+    var cur = crqCurrent();
+    if (cur && cur.requested){ openCardReqSheet(cur, true); return Promise.resolve(cur); }
+    var info = crqKindInfo(); if (!info || !(info.amount > 0)) return Promise.resolve(null);
+    var msg = crqMessage(info, ctx.c);
+    crqShowErr("");
+    crqSetBusy(true);
+    var p;
+    if (!TOKEN){
+      /* 미리보기(?c= 만 있는 예시 링크) — 실제 DB 접수 없이 같은 완료 시트를 보여 준다 */
+      p = new Promise(function(res){ setTimeout(function(){ res({ ok: true, id: "preview", at: new Date().toISOString() }); }, 420); });
+    } else {
+      p = rpc("care_inquiry_submit", { p_token: TOKEN, p_phone4: P4 || null, p_message: msg });
+    }
+    return p.then(function(d){
+      if (!d || d.ok !== true){
+        crqSetBusy(false);
+        crqShowErr(crqErrText(d && d.error));
+        return null;
+      }
+      var at = d.at || new Date().toISOString();
+      var rec = { requested: true, kind: info.kind, amount: info.amount, at: at, id: d.id || "", replied: false };
+      CARDREQ.srv.unshift({ id: d.id || "", message: msg, created_at: at });
+      crqWriteSaved({ kind: info.kind, amount: info.amount, at: at, id: d.id || "", replied: false });
+      CARDREQ.busy = false;
+      crqSyncUI();
+      openCardReqSheet(rec, false);
+      return rec;
+    }).catch(function(){
+      crqSetBusy(false);
+      crqShowErr(crqErrText("network"));
+      return null;
+    });
+  }
+  function openCardReqSheet(rec, existing){
+    var m = $("crqModal"), body = $("crqBody"); if (!m || !body || !rec) return;
+    var c = (ALLIN && ALLIN.dec) ? (ALLIN.dec.contract || {}) : {};
+    var nm = String((c && c.n) || "고객").trim() || "고객";
+    var atTxt = crqAtText(rec.at);
+    body.innerHTML =
+      '<div class="crq-seal" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>'
+      + '<span class="crq-eyebrow">BEO ATELIER · CARD PAYMENT</span>'
+      + '<h2 class="crq-h" id="crqTitle">결제 요청이 접수되었습니다</h2>'
+      + '<p class="crq-sub">' + esc(nm) + ' 님 · ' + esc(rec.kind) + ' 카드·할부 결제 요청</p>'
+      + '<dl class="crq-rows">'
+      + '<div><dt>구분</dt><dd>' + esc(rec.kind) + ' · 카드·할부</dd></div>'
+      + '<div><dt>요청 금액</dt><dd><b>' + esc(num(rec.amount)) + '원</b><span>부가세 포함</span></dd></div>'
+      + '<div><dt>계약번호</dt><dd>' + esc((c && c.id) || "-") + '</dd></div>'
+      + (atTxt ? '<div><dt>접수 시각</dt><dd>' + esc(atTxt) + '</dd></div>' : '')
+      + '</dl>'
+      + '<div class="crq-note">'
+      + '<b>확인 후 <em>페이히어 결제 링크</em>를 문자로 보내드립니다</b>'
+      + '<p>' + (rec.replied
+          ? '대표님이 요청을 확인하여 페이히어 결제 링크를 문자로 보내드렸습니다. 결제가 확인되면 예약이 확정됩니다.'
+          : '대표님이 요청을 확인하시면 페이히어 결제 링크를 문자로 보내드립니다. 링크에서 카드·할부(개월)를 고르실 수 있습니다. 결제가 확인되면 예약이 확정됩니다.') + '</p>'
+      + '</div>'
+      + '<p class="crq-fine">' + (existing
+          ? '이미 접수된 결제 요청입니다. 문자를 다시 보내지 않으셔도 대표님께 전달되어 있습니다.'
+          : '문자를 보내지 않으셔도 대표님께 바로 전달되었습니다.') + '</p>'
+      + '<button type="button" class="crq-close" id="crqClose">확인</button>';
+    CARDREQ.lastFocus = document.activeElement;
+    m.hidden = false;
+    document.body.classList.add("crq-open");
+    var cl = $("crqClose"); if (cl){ try { cl.focus({ preventScroll: true }); } catch(e){} }
+  }
+  function closeCardReqSheet(){
+    var m = $("crqModal"); if (!m || m.hidden) return;
+    m.hidden = true;
+    document.body.classList.remove("crq-open");
+    if (CARDREQ.lastFocus && CARDREQ.lastFocus.focus){ try { CARDREQ.lastFocus.focus({ preventScroll: true }); } catch(e){} }
+    CARDREQ.lastFocus = null;
   }
   function bindAllIn(order){
     var O = OE, c = ALLIN.dec.contract;
@@ -1314,6 +1551,8 @@
     var bal = (c.dp > 0) ? Math.max(0, c.bl) : Math.max(0, c.amt - dp);
     var hasPaySplit = dp > 0 || bal > 0;
     var stKey = String(inst.status || "contacted");
+    /* 💳 카드·할부 결제 요청 — 이 고객의 구분(계약금/잔금)·금액 기준 */
+    ALLIN.cardCtx = { c: c, paid: paid, dp: dp, bal: bal, amt: c.amt };
 
     document.title = name + " 님 전용 · 베오방음";
     document.documentElement.setAttribute("data-care-loaded", "1");
@@ -1355,12 +1594,6 @@
       var showAcct = (!paid) || (paid && bal > 0);
       acct.hidden = !showAcct;
       if (showAcct && $("aiAcctLab")) $("aiAcctLab").textContent = (!paid) ? "계약금 입금 계좌" : "잔금 입금 계좌";
-      var crq = $("aiCardReq");
-      if (crq){
-        var crqDraft = cardReqDraft(c);
-        crq.setAttribute("href", "sms:01030015906?&body=" + encodeURIComponent(crqDraft));
-        crq.setAttribute("data-draft", crqDraft);
-      }
     }
     /* 특이사항 메모 */
     if ($("aiNote")){
@@ -1454,6 +1687,8 @@
             mode: init.mode,
             resultAt: init.at,
             token: TOKEN,
+            getCardReq: function(){ return crqCurrent(); },
+            onCardReq: function(){ onCardReqClick(); },
             onModeChange: function(mode, s2){
               if (ALLIN.init) ALLIN.init.mode = mode;
               ALLIN.chosen = (mode === "result") || !!ALLIN.baseChosen;
@@ -1481,6 +1716,7 @@
     }
 
     renderAllInTimeline(stKey, paid, instDate, init.mode);
+    crqSyncUI();
   }
 
   /* ============================================================
@@ -1580,7 +1816,7 @@
     var isCard = sel.pay === "card";
     var payLine = O.payRcptLine ? O.payRcptLine(sel) : "";
     var pay = isCard
-      ? { title: "결 제 방 법", main: "스마트스토어 결제 링크 안내", sub: "결제 링크를 문자로 보내 드립니다", line: payLine, note: "결제가 확인되면 예약이 확정됩니다." }
+      ? { title: "결 제 방 법", main: "페이히어 결제 링크 안내", sub: "요청하시면 페이히어 결제 링크를 문자로 보내 드립니다", line: payLine, note: "결제가 확인되면 예약이 확정됩니다." }
       : { title: "입 금 계 좌", main: "기업은행 301-115608-04-019", sub: "예금주 이시영 (베오방음)", line: payLine, note: (paid ? "계약금 입금이 확인되었습니다." : "입금 확인 후 예약이 확정됩니다.") };
     var desc = O.describe(c, sel).map(function(it){ return { k: it.label, v: it.value }; });
     var pending = cal.pending.map(function(p){ return p.label + " " + p.note + " (금액 별도 안내)"; })
@@ -1711,6 +1947,7 @@
       }
       P4 = p4 || "";
       try { sessionStorage.setItem("beo-care-p4:" + TOKEN.slice(0, 10), P4); } catch(e){}
+      CARDREQ.srv = Array.isArray(d.inquiries) ? d.inquiries : [];
       closeGate();
       if (ALLIN) bindAllIn(d.order || {}); else bindOrder(d.order || {});
       finishLoad();
@@ -1756,11 +1993,16 @@
     if (ALLIN) ALLIN.init = allInInit(ALLIN.dec);
     var acctBtn = $("aiAcctCopy");
     if (acctBtn) acctBtn.addEventListener("click", function(){ copyText("기업은행 301-115608-04-019", "계좌번호를 복사했습니다"); });
-    /* 💳 카드·할부 결제 요청 — 문자 앱으로 넘기면서 같은 문구를 클립보드에도 복사(문자 앱이 안 열리는 브라우저용 fallback) */
+    /* 💳 카드·할부 결제 요청 — 문자 앱을 열지 않고 care_inquiry_submit 으로 원탭 접수 → 완료 시트 */
     var cardReqBtn = $("aiCardReq");
-    if (cardReqBtn) cardReqBtn.addEventListener("click", function(){
-      var draft = cardReqBtn.getAttribute("data-draft") || "";
-      if (draft) copyText(draft, "문자 문구를 복사했습니다 — 문자 앱이 안 열리면 붙여넣어 주세요");
+    if (cardReqBtn) cardReqBtn.addEventListener("click", function(){ onCardReqClick(); });
+    var crqM = $("crqModal");
+    if (crqM) crqM.addEventListener("click", function(e){
+      if (e.target === crqM || (e.target && e.target.id === "crqClose")) closeCardReqSheet();
+    });
+    document.addEventListener("keydown", function(e){
+      var mm = $("crqModal");
+      if (e.key === "Escape" && mm && !mm.hidden) closeCardReqSheet();
     });
 
     if (!TOKEN){
