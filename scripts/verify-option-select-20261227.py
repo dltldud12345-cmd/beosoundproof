@@ -110,8 +110,10 @@ def main():
         sms_href = pg.get_attribute("#btnSms", "href") or ""
         check("A10 문자 앱 링크(연락처는 로컬에서만)", sms_href.startswith("sms:01000000000?&body="), sms_href[:36])
         warn = pg.inner_text("#bpWarn")
-        check("A11 도면 경고(층고·문 폭·3D 최소 규격)",
-              "1750" in warn and "문 폭 600" in warn and "최소 규격" in warn, warn.replace("\n", " / ")[:150])
+        check("A11 도면 경고(층고·3D 최소 규격) · 문 폭은 경고 대신 도면 링크 dw=600 으로 전달(2026-12-27 #52414)",
+              "1750" in warn and "최소 규격" in warn and "문 폭" not in warn
+              and "dw=600" in pg.evaluate("""() => BEOOption.blueprintUrl({ id: 'x', n: '고객A', g: 'single', w: 1300, d: 2000, h: 1750, dw: 600, amt: 3200000, dep: 1, dd: '2027-01-05', m: '', i: { win: 'none', pr: 'none', fm: 0, s2: 0, fv: 0, li: '' } }, null, true)"""),
+              warn.replace("\n", " / ")[:150])
         pg.screenshot(path=shot("admin_390.png"), full_page=False)
 
         # ---------- B) 고객 390 ----------
@@ -199,7 +201,7 @@ def main():
         pg3.screenshot(path=shot("result_360_full.png"), full_page=True)
         pg3.screenshot(path=shot("result_360.png"), full_page=False)
         links = pg3.evaluate("""() => { const c = BEOOption.decode(new URLSearchParams(location.search).get('r')); return {sim: BEOOption.simUrl(c.contract, c.sel), bp: BEOOption.blueprintUrl(c.contract, c.sel, true), memo: BEOOption.finalMemoText(c.contract, c.sel, 'https://beosoundproof.com/'), w: BEOOption.bpWarnings(c.contract, c.sel)}; }""")
-        check("C5 도면 링크 파라미터", all(x in links["bp"] for x in ["w=1300", "d=2000", "h=1750", "gr=single", "pj=in600", "ws=800x800", "wn=left", "lt=6500", "lm=cob", "lf=back"]), links["bp"])
+        check("C5 도면 링크 파라미터(문 폭 dw=600 포함)", all(x in links["bp"] for x in ["w=1300", "d=2000", "h=1750", "gr=single", "pj=in600", "ws=800x800", "wn=left", "lt=6500", "lm=cob", "lf=back", "dw=600"]), links["bp"])
         check("C6 3D 링크에 ?s= 와 &h=1750", "configurator-beta.html?s=" in links["sim"] and "&h=1750" in links["sim"], links["sim"][-40:])
         check("C7 최종 메모에 금액·상담·도면/3D", all(x in links["memo"] for x in ["최종 금액", f"{SAMPLE_AMT + 510000:,}원", "상담 요청: 방음도어", "[도면]", "[3D]"]))
         check("C8 경고에 2단 투톤 한계 포함", any("2단 투톤" in w for w in links["w"]), " / ".join(links["w"])[:140])

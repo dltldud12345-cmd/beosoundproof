@@ -464,7 +464,10 @@
     var p = [];
     var add = function (k, v) { if (v !== undefined && v !== null && v !== '') p.push(k + '=' + encodeURIComponent(v)); };
     add('w', c.w); add('d', c.d); add('h', c.h); add('gr', c.g);
-    add('ds', 'front'); add('da', 'center'); add('hg', 'right'); add('from', 'admin');
+    add('ds', 'front'); add('da', 'center'); add('hg', 'right');
+    /* 🚪 문 폭(mm) — 계약 코드의 문 폭을 도면 링크 dw= 로 넘긴다 (2026-12-27 대표 지시 #52414: 도면에 700으로 열리던 문제) */
+    add('dw', c.dw);
+    add('from', 'admin');
     if (withSel !== false) {
       add('bb', art(sel.ab).label);
       add('sl', sel.fin === 'slat' ? slat(sel.sl).label : slat(sel.sl).label);
@@ -487,7 +490,6 @@
     if (sel.win === 'casement') w.push('여닫이창 600×600은 도면 개구부 자동 도해 대상이 아닙니다.');
     if (Number(c.h) !== 2280) w.push('층고 ' + c.h + 'mm는 도면의 벽판 분할(1,000×2단)·아트보드 발주표(1,980 고정)·몰딩 재단표(1,980 고정)에 자동 반영되지 않습니다. 도면 치수는 직접 확인하세요.');
     if (c.g === 'double' && sel.fv) w.push('바닥 방진·고출력은 도면 자재표에 자동 반영되지 않습니다.');
-    if (Number(c.dw) !== 702) w.push('문 폭 ' + c.dw + 'mm는 도면 링크에 자동으로 넘어가지 않습니다(도면 화면 문 폭 칸에 직접 입력).');
     var mn = { single: { w: 1500, d: 1800 }, plus: { w: 2000, d: 2000 }, double: { w: 2200, d: 2400 } }[c.g];
     if (mn && (c.w < mn.w || c.d < mn.d)) w.push('3D 미리보기는 이 등급의 최소 규격(' + won(mn.w) + '×' + won(mn.d) + ')으로 치수를 키워 보여줍니다 — 실제 계약 규격(' + won(c.w) + '×' + won(c.d) + ')과 다릅니다.');
     if (!railUAllowed(c)) w.push('짧은 변이 2,000mm 미만이라 레일등 ㄷ자(3면)는 고를 수 없습니다(3D 베타와 같은 기준).');
