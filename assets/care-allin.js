@@ -361,6 +361,8 @@
       }
       var wv = (inc.win && inc.win !== 'none') ? inc.win : sel.win;
       if (wv && wv !== 'none') out.push({ t:(inc.win && inc.win !== 'none' ? '계약 포함 시창 ' : '시창 ') + O.win(wv).label.replace(/^시창\s*/, '') + ' · ' + O.wall(sel.wp).label });
+      var drC = O.doorOf(contract, sel);
+      out.push({ t:'문 ' + O.DOOR_SIDE_LABEL[drC.ds] + ' · ' + O.DOOR_ALIGN_LABEL[drC.da] + ' · ' + O.DOOR_HINGE_LABEL[drC.hg] });
       var pvj = (inc.pr && inc.pr !== 'none') ? inc.pr : sel.pr;
       if (pvj && pvj !== 'none') out.push({ t:'프로젝트창 ' + O.proj(pvj).label.replace(/^천장 프로젝트창\s*/, '') });
       var li = inc.li ? inc.li : sel.li;
@@ -432,11 +434,13 @@
       var wv = (inc.win && inc.win !== 'none') ? inc.win : sel.win;
       var pvj = (inc.pr && inc.pr !== 'none') ? inc.pr : sel.pr;
       var lv = inc.li ? inc.li : sel.li;
+      var dr = O.doorOf(contract, sel);
       return {
         w: contract.w, d: contract.d, h: contract.h, model: O.grade(contract.g).sim,
         style: sel.fin, mainColor: sel.ab, pointColor: sel.low, slatColor: sel.sl,
         slatWall: sel.sf, slatWall2: (sel.fin === 'off' && sel.s2) ? sel.sf2 : '',
         win: wv, winPos: sel.wp, proj: pvj, light: lv, cct: sel.lt, floor: sel.fl,
+        door: dr.da, hinge: dr.hg,
         fm: !!sel.fm, fv: !!(contract.g === 'double' && sel.fv), name: contract.n || ''
       };
     }
@@ -496,6 +500,52 @@
       if (v === 'off') return '기본 포함';
       if (v === 'slat') return '상담 후 안내';
       return '금액 협의 중';
+    }
+    /* ---------------- 문 위치 · 열림 방향 (2단계 자동 분기) ----------------
+       · admin.html 정본(ds·da·hg)이 확정된 고객 → 잠긴 사양 배지(바꿀 수 없음)
+       · 미정 고객 → 이 카드가 자동으로 열려 3D로 보며 직접 선택 */
+    var ICON_LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="9.5" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>';
+    function doorAlignIcon(v){
+      var x = v === 'left' ? 4.5 : (v === 'right' ? 15.5 : 10);
+      return '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="1.8" stroke="currentColor" stroke-width="1.5"/><path d="M' + x + ' 20h4" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg>';
+    }
+    function doorHingeIcon(v){
+      var hx = v === 'right' ? 17 : 7, ox = v === 'right' ? 7 : 17;
+      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16"/><path d="M' + hx + ' 5v12" stroke-width="2.2"/><path d="M' + hx + ' 5A12 12 0 0 1 ' + ox + ' 17" stroke-dasharray="2.4 2.2" stroke-width="1.1"/><circle cx="' + hx + '" cy="5" r="1.8" fill="currentColor"/></svg>';
+    }
+    function doorSummaryText(){
+      var d = O.doorOf(contract, sel);
+      return O.DOOR_SIDE_LABEL[d.ds] + ' · ' + O.DOOR_ALIGN_LABEL[d.da] + ' · ' + O.DOOR_HINGE_LABEL[d.hg] + ' · 문 폭 ' + O.won(contract.dw) + ' ㎜';
+    }
+    function doorSection(){
+      var lk = O.lockedDoor(contract);
+      if (lk){
+        return '<section class="aic aidoor is-locked" id="aiDoorSection" data-door-locked="1" aria-label="문 위치 확정 사양">'
+          + '<div class="aidoor-lock">'
+          + '<span class="aidoor-lockic" aria-hidden="true">' + ICON_LOCK + '</span>'
+          + '<div class="aidoor-locktx"><span class="aiceyebrow">DOOR · 확정 사양</span>'
+          + '<b>문 위치 · 열림 방향은 확정 사양입니다</b>'
+          + '<p class="aidoor-val" id="aiDoorLockedVal">' + esc(doorSummaryText()) + '</p>'
+          + '<small>' + (lk.ds !== 'front' ? '문이 ' + esc(O.DOOR_SIDE_LABEL[lk.ds]) + ' 면에 있는 사양입니다. 3D는 정면 문 기준으로 보여 드리고, 정확한 위치는 도면(A-101)과 견적서에 반영됩니다.' : '확정된 사양이라 이 화면에서 바꿀 수 없습니다. 변경이 필요하면 010-3001-5906으로 연락 주세요.') + '</small>'
+          + '</div></div></section>';
+      }
+      var d = O.doorOf(contract, sel);
+      return '<section class="aic aidoor" id="aiDoorSection" data-door-auto="1" aria-label="문 위치와 열림 방향 고르기">'
+        + '<span class="aiceyebrow">STEP 00 · 문 위치</span>'
+        + '<h2 class="aic-h">문 위치 &amp; 열림 방향 고르기</h2>'
+        + '<p class="aic-sub">위 3D를 돌려 보며 문이 어느 쪽에 열리는지 직접 골라 주세요. 고르신 내용은 3D·도면·견적서에 바로 반영됩니다.</p>'
+        + '<div class="asubhead"><h3>문 위치</h3><span class="ahint">정면(가로 벽) 문 기준</span></div>'
+        + '<div class="aseg adoor-align" role="group" aria-label="문 위치">' + O.DOOR_ALIGNS.map(function(a){
+            return '<button type="button" class="asegbtn" data-act="da" data-v="' + a + '" aria-pressed="' + (d.da === a ? 'true' : 'false') + '">'
+              + doorAlignIcon(a) + esc(O.DOOR_ALIGN_LABEL[a]) + '</button>';
+          }).join('') + '</div>'
+        + '<div class="asubhead"><h3>열림 방향 · 경첩</h3><span class="ahint">바깥으로 활짝 열었을 때 경첩이 붙는 쪽</span></div>'
+        + '<div class="aseg two adoor-hinge" role="group" aria-label="열림 방향 · 경첩">' + O.DOOR_HINGES.map(function(h){
+            return '<button type="button" class="asegbtn" data-act="hg" data-v="' + h + '" aria-pressed="' + (d.hg === h ? 'true' : 'false') + '">'
+              + doorHingeIcon(h) + esc(O.DOOR_HINGE_LABEL[h]) + '</button>';
+          }).join('') + '</div>'
+        + '<div class="adoor-now"><span>지금 선택</span><b id="aiDoorNow">' + esc(doorSummaryText()) + '</b></div>'
+        + '</section>';
     }
     function moodSection(){
       var b = '';
@@ -855,7 +905,8 @@
         + '<a class="aibtn ghost fluid" href="' + esc(O.simUrl(contract, sel)) + '" target="_blank" rel="noopener">3D로 내 부스 크게 보기 ↗</a>'
         + '<a class="aibtn gold fluid" href="' + esc(smsHref) + '" data-allin-sms="1">문자로 베오방음에 보내기</a>'
         + '<button type="button" class="aibtn ghost fluid" data-act="copyResult">결과 링크 복사</button>'
-        + '</div>';
+        + '</div>'
+        + '<p class="ares-door" id="aiResDoor"><span>문 위치</span><b>' + esc(O.doorText(contract, sel)) + ' · 문 폭 ' + O.won(contract.dw) + ' ㎜</b></p>';
     }
 
     /* ---------------- 하단 바 · 확인 시트 ---------------- */
@@ -878,6 +929,47 @@
         saveSel();
       });
     }
+    /* ---------------- 제작 전 4줄 최종 확인 ---------------- */
+    function innerOf(c, g){
+      if (/더블/.test(g)) return { w: c.w - 440, d: c.d - 440 };
+      if (/플러스/.test(g)) return { w: c.w - 220, d: c.d - 330 };
+      return { w: c.w - 220, d: c.d - 220 };
+    }
+    function finishLine(){
+      if (sel.fin === 'art') return '2단 투톤 · 상단 ' + O.art(sel.ab).label + ' / 하단 ' + O.art(sel.low).label;
+      if (sel.fin === 'slat') return '세로결 라인타공 · 상단 ' + O.art(sel.ab).label + ' / 하단 ' + O.slat(sel.sl).label;
+      return '기본 1단 · 아트보드 ' + O.art(sel.ab).label + ' · 라인타공 ' + O.slat(sel.sl).label + ' (' + O.slat(sel.sl).code + ')';
+    }
+    function finalChecksHtml(cal){
+      var g = O.grade(contract.g).label;
+      var inner = innerOf(contract, g);
+      var payLine = O.payRcptLine(sel);
+      return '<div class="aisheet-block aiconfirm" id="aiFinalCheck">'
+        + '<h3>제작 전 최종 확인 · 4가지를 모두 확인해 주세요</h3>'
+        + '<label class="aick"><input type="checkbox" data-conf="1"><span><b>① 규격 · 외고</b>' + esc(g + ' · ' + O.won(contract.w) + ' × ' + O.won(contract.d) + ' × ' + O.won(contract.h) + ' ㎜ (내경 ' + O.won(inner.w) + ' × ' + O.won(inner.d) + ' ㎜)') + '</span></label>'
+        + '<label class="aick"><input type="checkbox" data-conf="2"><span><b>② 문 위치 · 경첩 · 문 폭</b>' + esc(doorSummaryText()) + '</span></label>'
+        + '<label class="aick"><input type="checkbox" data-conf="3"><span><b>③ 내부 마감 · 아트보드</b>' + esc(finishLine()) + '</span></label>'
+        + '<label class="aick"><input type="checkbox" data-conf="4"><span><b>④ 총액 · 결제/증빙</b>' + esc('최종 금액 ' + won(cal.total) + ' (부가세 포함)' + (payLine ? ' · ' + payLine : ' · 결제 방법 미선택')) + '</span></label>'
+        + '</div>'
+        + '<p class="aiconfirm-warn" id="aiConfWarn" role="status" aria-live="polite" hidden>위 4가지를 모두 확인하신 뒤에 요청해 주세요.</p>';
+    }
+    function confUnchecked(){
+      var cbs = sheetIn.querySelectorAll('[data-conf]'), out = [];
+      for (var i = 0; i < cbs.length; i++) if (!cbs[i].checked) out.push(cbs[i]);
+      return out;
+    }
+    function confWarn(miss){
+      var w = $('aiConfWarn');
+      if (w) w.hidden = !miss.length;
+      var locks = sheetIn.querySelectorAll('.aick');
+      for (var i = 0; i < locks.length; i++) locks[i].classList.remove('is-warn');
+      for (var j = 0; j < miss.length; j++){
+        var lb = miss[j].closest ? miss[j].closest('.aick') : null;
+        if (lb) lb.classList.add('is-warn');
+      }
+      if (miss.length && miss[0].focus){ try { miss[0].focus(); } catch (e){} }
+      toast('제작 전 최종 확인 4가지를 모두 체크해 주세요');
+    }
     function openSheet(){
       var cal = O.compute(contract, sel);
       var url = resultUrl();
@@ -886,6 +978,7 @@
       sheetIn.innerHTML = '<div class="aisheet-grab" aria-hidden="true"></div>'
         + '<div class="aisheet-h"><div class="ttl"><span class="aiceyebrow">FINAL CHECK</span><h2 id="aiSheetTitle">이대로 제작 요청할까요?</h2></div>'
         + '<button type="button" class="aix" data-aisheet="close">닫기</button></div>'
+        + finalChecksHtml(cal)
         + '<div class="aisheet-block"><h3>고르신 분위기 · 옵션</h3>' + descHtml(true) + '</div>'
         + (payLine ? '<div class="aisheet-block"><h3>결제 · 증빙</h3><div class="aisheet-pay"><b>' + esc(payLine) + '</b></div></div>' : '')
         + '<div class="aisheet-block"><h3>금액</h3>' + summaryHtml(cal) + '</div>'
@@ -895,7 +988,7 @@
         + '<input class="aisheet-url" id="aiSheetUrl" readonly value="' + esc(url) + '" aria-label="결과 링크">'
         + '<button type="button" class="aibtn ghost fluid" data-aisheet="close">더 고르기</button>'
         + '</div>'
-        + '<p class="aisheet-note">문자를 보내거나 결과 링크를 복사해 베오방음에 전달해 주시면, 확인 후 제작에 들어갑니다.</p>';
+        + '<p class="aisheet-note">위 4가지를 확인하신 뒤 문자를 보내거나 결과 링크를 복사해 베오방음에 전달해 주시면, 확인 후 제작에 들어갑니다.</p>';
       sheet.hidden = false;
       document.body.style.overflow = 'hidden';
     }
@@ -941,6 +1034,8 @@
         if (sel.s2) { sel.s2 = 0; sel.sf2 = ''; }
         else { sel.s2 = 1; sel.sf2 = sel.sf2 && sel.sf2 !== sel.sf ? sel.sf2 : otherFace(sel.sf); }
       } else if (act === 'win') { if (!(inc.win && inc.win !== 'none')) sel.win = v; }
+      else if (act === 'da') { if (!O.lockedDoor(contract)) sel.da = v; }
+      else if (act === 'hg') { if (!O.lockedDoor(contract)) sel.hg = v; }
       else if (act === 'wp') sel.wp = v;
       else if (act === 'pr') { if (!(inc.pr && inc.pr !== 'none')) sel.pr = v; }
       else if (act === 'fl') sel.fl = v;
@@ -972,6 +1067,7 @@
       } else {
         render();
       }
+      if (opts.onSelChange){ try { opts.onSelChange(sel); } catch (e){} }
       var back = v ? el.querySelector('[data-act="' + act + '"][data-v="' + v + '"]') : el.querySelector('[data-act="' + act + '"]');
       if (back && back.focus) { try { back.focus({ preventScroll: true }); } catch (e){} }
     }
@@ -999,7 +1095,7 @@
         document.body.classList.remove('ai-bar-on');
         if (pv.mode !== '3d') setPvMode('3d');
       } else {
-        body.innerHTML = moodSection() + detailSection() + requestSection() + paymentSection()
+        body.innerHTML = doorSection() + moodSection() + detailSection() + requestSection() + paymentSection()
           + '<p class="ainline-note">마음에 드는 분위기를 고르시고, 결제 방법과 받으실 증빙을 고르신 뒤 아래 <b>이대로 제작 요청!</b> 버튼을 눌러 주세요. 계약에 없는 옵션은 최종 확인 후 안내드립니다.</p>';
         bindMemo();
         bindPayNote();
@@ -1019,13 +1115,23 @@
       var sb = tg.closest ? tg.closest('[data-aisheet]') : null;
       if (sb && sb.getAttribute('data-aisheet') === 'close') { closeSheet(); return; }
       if (tg.id === 'aiSheetCopy'){
+        if (sheet && !sheet.hidden){
+          var missC = confUnchecked();
+          if (missC.length){ confWarn(missC); return; }
+        }
         copyText(resultUrl(), '결과 링크를 복사했습니다');
         markRequested();
         var inp = $('aiSheetUrl'); if (inp) { inp.focus(); try { inp.select(); } catch (err){} }
         return;
       }
       var sms = tg.closest ? tg.closest('[data-allin-sms]') : null;
-      if (sms) { markRequested(); return; }
+      if (sms) {
+        if (sheet && !sheet.hidden){
+          var missS = confUnchecked();
+          if (missS.length){ e.preventDefault(); confWarn(missS); return; }
+        }
+        markRequested(); return;
+      }
 
       var cp = tg.closest ? tg.closest('[data-act="copyAcct"]') : null;
       if (cp){ copyText('기업은행 301-115608-04-019', '계좌번호를 복사했습니다'); return; }
@@ -1041,6 +1147,17 @@
     });
     sheet.addEventListener('click', function(e){
       if (e.target === sheet) closeSheet();
+    });
+    sheet.addEventListener('change', function(e){
+      var cb = e.target;
+      if (!cb || !cb.hasAttribute || !cb.hasAttribute('data-conf')) return;
+      var lb = cb.closest ? cb.closest('.aick') : null;
+      if (lb && cb.checked) lb.classList.remove('is-warn');
+      if (!confUnchecked().length){
+        var w = $('aiConfWarn'); if (w) w.hidden = true;
+        var locks = sheetIn.querySelectorAll('.aick.is-warn');
+        for (var i = 0; i < locks.length; i++) locks[i].classList.remove('is-warn');
+      }
     });
     document.addEventListener('keydown', function(e){
       if (e.key === 'Escape' && sheet && !sheet.hidden) closeSheet();
@@ -1062,5 +1179,5 @@
     };
   }
 
-  root.BEOCareAllIn = { version: '20261227b', create: create, restore: restore };
+  root.BEOCareAllIn = { version: '20261227c', create: create, restore: restore };
 })(typeof window !== 'undefined' ? window : this);
