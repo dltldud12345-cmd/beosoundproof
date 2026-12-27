@@ -213,6 +213,29 @@
   .opt-warn ul{margin:0;padding:0 10px 10px 26px}
   .opt-warn li{margin:2px 0}
 
+  /* ---------- 고객케어 올인원 세팅 폼 (2026-12-27) ---------- */
+  .optbox.allinbox{background:#fff;border-color:#E3CEC2}
+  .optbox.allinbox .opt-msg b{color:var(--ink2)}
+  .allin-meta{margin:0 0 8px;font-size:12px;font-weight:700;color:var(--muted)}
+  .allin-form{display:grid;gap:8px;margin:8px 0}
+  .af-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .af-row.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .af-f{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .af-f > span{font-size:11px;font-weight:800;color:var(--muted);letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .af-f > span i{font-style:normal;font-weight:600;color:var(--muted);margin-left:4px}
+  .af-f input,.af-f select,.af-f textarea{
+    width:100%;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:#fff;
+    font-size:14px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;min-width:0;
+  }
+  .af-f select{font-weight:800}
+  .af-f textarea{min-height:64px;padding:8px 10px;font-size:13px;font-weight:600;line-height:1.5;resize:vertical}
+  .af-f input:focus,.af-f select:focus,.af-f textarea:focus{outline:0;border-color:var(--accent-d)}
+  .af-f.af-out output{
+    display:flex;align-items:center;min-height:44px;padding:0 10px;border:1px dashed var(--line);border-radius:10px;
+    background:var(--soft);font-size:14px;font-weight:800;color:var(--care);font-variant-numeric:tabular-nums;
+  }
+  .af-f.af-full{grid-column:1/-1}
+
   .empty{background:#fff;border:1px dashed var(--line);border-radius:16px;padding:40px 16px;text-align:center;color:var(--muted);font-size:14px}
   .empty b{display:block;color:var(--ink);font-size:15px;margin-bottom:6px}
   .more{display:flex;justify-content:center;padding:6px 0 4px}
@@ -382,7 +405,7 @@
   <div class="pdf-stage" id="pdfStage"></div>
 </div>
 
-<script src="assets/option-select.js?v=20261227a"></script>
+<script src="assets/option-select.js?v=20261227b"></script>
 <script>
 (function(){
   "use strict";
@@ -1080,19 +1103,102 @@
     return { c: c, w: w, d: d, h: h, dw: dw, amt: amt, gLabel: gLabel || "슈퍼싱글", ok: blockers.length === 0,
              blockers: blockers, warns: warns, hSrc: hSrc, dwSrc: dwSrc };
   }
-  function optionLinkOf(oc){
-    if (!oc || !oc.ok || !window.BEOOption) return "";
-    return new URL("options.html?c=" + window.BEOOption.encodeContract(oc.c), location.href).href;
+  /* ================= 고객케어 올인원 (2026-12-27) =================
+     · 카드(admin 건) 값에서 자동으로 채우고, 필요하면 그 자리에서 고친다.
+     · 저장은 이 브라우저 localStorage(beo-care-allin-set-v1)에만 — DB 스키마 변경 0.
+     · 링크 1개: care-beta.html?token=…&c=…(등급·규격·외고·문 폭·총액·계약금·잔금·입금 상태·특이사항 메모)
+       고객이 제작 요청한 결과(?r=)가 이 브라우저에 있으면 &r= 도 붙여 「제작 요청 완료」 상태로 보여 준다. */
+  var ALLIN_SET_KEY = "beo-care-allin-set-v1";
+  var ALLIN_GRADE_LABEL = { single: "슈퍼싱글", plus: "슈퍼싱글 플러스", double: "더블" };
+  function allinAll(){ return readJSON(ALLIN_SET_KEY, {}); }
+  function allinOf(id){ return allinAll()[String(id)] || {}; }
+  function setAllin(id, patch){
+    var o = allinAll(); var k = String(id);
+    if (patch === null){ delete o[k]; writeJSON(ALLIN_SET_KEY, o); return; }
+    o[k] = Object.assign({}, o[k] || {}, patch || {});
+    writeJSON(ALLIN_SET_KEY, o);
   }
-  function optionSmsOf(q, oc, link){
-    var i = infoOf(q);
-    var phone = digits(i.phone);
-    if (!phone || !link) return "";
-    var name = (oc && oc.c && oc.c.n) ? oc.c.n : "고객";
-    var msg = "[베오방음] " + name + " 고객님,\n계약금 입금 확인되어 옵션 선택 링크 보내드립니다.\n"
-      + "아래 링크에서 내부 마감(아트보드·라인타공·창·마루·조명)을 고르실 수 있어요.\n"
-      + "고르시는 대로 금액이 바로 반영됩니다.\n\n[옵션 선택]\n" + link;
-    return "sms:" + phone + "?&body=" + encodeURIComponent(msg);
+  function allinDefaults(q){
+    var e = effectiveQuote(q);
+    var oc = optionContractOf(e);
+    var i = infoOf(e);
+    var cs = careState(e);
+    var amt = oc.amt || 0;
+    var dp = Math.round(Number(i.money.depositUse || 0) || 0);
+    if (dp > amt) dp = amt;
+    var paid = cs.phase.k === "paid";
+    return { g: oc.c.g || "single", w: oc.w || 0, d: oc.d || 0, h: oc.h || 2280, dw: oc.dw || 702,
+             amt: amt, dp: dp, dep: paid ? 1 : 0, dd: paid ? (oc.c.dd || todayLocal()) : "", nt: "" };
+  }
+  function allinSet(q){ return Object.assign(allinDefaults(q), allinOf(q.id)); }
+  function allinContractOf(q){
+    var e = effectiveQuote(q);
+    var oc = optionContractOf(e);
+    var st = allinSet(e);
+    var saved = allinOf(e.id);
+    var amt = Math.max(0, Math.round(Number(String(st.amt).replace(/[^0-9]/g, "")) || 0));
+    var dp = Math.max(0, Math.min(amt, Math.round(Number(String(st.dp).replace(/[^0-9]/g, "")) || 0)));
+    var w = Math.round(Number(st.w) || 0), d = Math.round(Number(st.d) || 0), h = Math.round(Number(st.h) || 0), dw = Math.round(Number(st.dw) || 0);
+    var g = ALLIN_GRADE_LABEL[st.g] ? st.g : "single";
+    var c = Object.assign({}, oc.c, {
+      g: g, w: w, d: d, h: h, dw: dw,
+      amt: amt, dp: dp, bl: Math.max(0, amt - dp),
+      dep: st.dep ? 1 : 0, dd: st.dep ? (st.dd || todayLocal()) : "",
+      nt: String(st.nt || "").slice(0, 160)
+    });
+    var blockers = [], warns = [];
+    if (!(oc.c.n)) blockers.push("고객명이 비어 있어 링크를 만들 수 없습니다 — admin.html에서 고객명을 먼저 입력해 주세요.");
+    if (!(w >= 800 && w <= 5000 && d >= 800 && d <= 5000)) blockers.push("규격(가로 × 세로)을 입력해 주세요.");
+    if (!(h >= 1200 && h <= 3000)) blockers.push("외고는 1,200~3,000 ㎜ 사이로 입력해 주세요.");
+    if (!(dw >= 500 && dw <= 1200)) blockers.push("문 폭은 500~1,200 ㎜ 사이로 입력해 주세요.");
+    if (!(amt > 0)) blockers.push("총액을 입력해 주세요.");
+    if (dp > 0 && dp >= amt) warns.push("계약금이 총액과 같거나 커서 잔금이 0원으로 계산됩니다.");
+    if (oc.hSrc === "default" && !("h" in saved)) warns.push("높이가 DB에 없어 표준 2,280 ㎜로 채웠습니다 — 다르면 외고를 고쳐 주세요.");
+    if (oc.dwSrc === "default" && !("dw" in saved)) warns.push("문 폭이 DB에 없어 표준 702 ㎜로 채웠습니다 — 다르면 문 폭을 고쳐 주세요.");
+    return Object.assign({}, oc, {
+      c: c, w: w, d: d, h: h, dw: dw, amt: amt, dp: dp, bl: c.bl, dep: c.dep,
+      gLabel: ALLIN_GRADE_LABEL[g], ok: blockers.length === 0, blockers: blockers, warns: warns, st: st
+    });
+  }
+  function allinTokenOf(q){ var c = careInfoOf(q.id); return (c && c.token) ? c.token : ""; }
+  function allinLinkOf(q, ac, token){
+    if (!ac || !ac.ok || !window.BEOOption || !token) return "";
+    var code = window.BEOOption.encodeContract(ac.c);
+    var rpart = "";
+    var res = optResOf(q.id);
+    if (res && res.code){
+      var dec = window.BEOOption.decode(res.code);
+      if (dec && dec.kind === "result"){
+        var rc = dec.contract;
+        /* 결과 코드의 계약 값이 지금 링크의 계약 값과 같을 때만 붙인다 — 입금 상태·계약금·메모가 바뀌었으면 뺌다. */
+        if (rc.id === ac.c.id && rc.amt === ac.c.amt && rc.w === ac.c.w && rc.d === ac.c.d && rc.h === ac.c.h
+            && rc.g === ac.c.g && rc.dw === ac.c.dw && rc.dep === ac.c.dep && rc.dp === ac.c.dp && rc.nt === ac.c.nt) rpart = "&r=" + res.code;
+      }
+    }
+    return new URL("care-beta.html?token=" + encodeURIComponent(token) + "&c=" + code + rpart, location.href).href;
+  }
+  function allinSmsDraft(q, ac, link){
+    var name = (ac && ac.c && ac.c.n) ? ac.c.n : "고객";
+    var paid = ac && ac.dep === 1;
+    var L = [];
+    L.push("[베오방음] " + name + " 고객님,");
+    if (paid){
+      L.push("계약금 입금 확인되었습니다.");
+      L.push("확정 사양과 제작 옵션을 한 페이지에 담은 전용 페이지를 보내드립니다.");
+      L.push("아래 링크에서 3D로 내 부스를 돌려 보고, 아트보드·라인타공·시창·조명·마루를 고르실 수 있습니다.");
+    } else {
+      L.push("확정 사양과 금액, 입금 계좌를 한 페이지에 담은 전용 페이지를 보내드립니다.");
+      L.push("아래 링크에서 확정 사양을 확인하시고, 계약금 입금 확인 후 옵션을 고르실 수 있습니다.");
+    }
+    L.push("");
+    L.push("[전용 페이지]");
+    L.push(link || "");
+    return L.join("\n");
+  }
+  function allinSmsHref(q, text){
+    var phone = digits(infoOf(q).phone);
+    if (!phone || !text) return "";
+    return "sms:" + phone + "?&body=" + encodeURIComponent(text);
   }
   function optBaseHref(){ try { return new URL(".", location.href).href; } catch(e){ return ""; } }
   function optDecode(raw){
@@ -1175,60 +1281,66 @@
     var cs = careState(q);
     if (cs.phase.k === "done") return "";
     if (!window.BEOOption){
-      return '<div class="optbox" data-optbox="' + esc(q.id) + '"><div class="opt-h"><b>옵션 선택</b></div>'
-        + '<p class="opt-msg warn">옵션 모듈(assets/option-select.js)을 불러오지 못해 옵션 링크를 만들 수 없습니다.</p></div>';
+      return '<div class="optbox" data-optbox="' + esc(q.id) + '"><div class="opt-h"><b>고객케어 올인원</b></div>'
+        + '<p class="opt-msg warn">옵션 모듈(assets/option-select.js)을 불러오지 못해 링크를 만들 수 없습니다.</p></div>';
     }
-    if (cs.phase.k !== "paid"){
-      return '<div class="optbox" data-optbox="' + esc(q.id) + '">'
-        + '<div class="opt-h"><b>옵션 선택</b><span class="opt-st">입금 전</span></div>'
-        + '<p class="opt-msg" data-optlockedmsg="1">계약금 입금 완료 시 옵션 링크가 열립니다.</p>'
-        + '<div class="opt-acts">'
-        + '<button type="button" class="obtn pri" data-optcopy disabled aria-disabled="true">옵션 선택 링크 복사</button>'
-        + '<button type="button" class="obtn" data-optopen disabled aria-disabled="true">고객 화면 열기</button>'
-        + '<button type="button" class="obtn" data-optsms disabled aria-disabled="true">문자로 보내기</button>'
-        + '</div>'
-        + '<p class="opt-help">수동 보조: <a href="option-admin.html" target="_blank" rel="noopener">option-admin.html</a>에서 직접 만들기</p>'
-        + '</div>';
-    }
-    var oc = optionContractOf(q);
-    var link = optionLinkOf(oc);
-    var smsLink = oc.ok ? optionSmsOf(q, oc, link) : "";
-    var sizeTxt = (oc.w && oc.d) ? (num(oc.w) + " × " + num(oc.d) + " × " + num(oc.h) + " ㎜ · 문 폭 " + num(oc.dw) + " ㎜") : "규격 미입력";
-    var kv = '<dl class="opt-kv">'
-      + '<div class="or"><dt>고객명</dt><dd>' + esc(oc.c.n || "미입력") + '</dd></div>'
-      + '<div class="or"><dt>규격</dt><dd>' + esc(oc.gLabel + " · " + sizeTxt) + '</dd></div>'
-      + '<div class="or"><dt>계약번호</dt><dd>' + esc(oc.c.id) + '</dd></div>'
-      + '<div class="or"><dt>계약 금액</dt><dd>' + (oc.amt ? esc(won(oc.amt)) + ' <small>부가세 포함</small>' : '<span style="color:var(--warn)">미입력</span>') + '</dd></div>'
-      + '</dl>';
-    var blk = oc.blockers.map(function(x){
-      return '<p class="opt-msg warn" data-optblock="1">' + esc(x).replace("admin.html", '<a href="admin.html">admin.html</a>') + '</p>';
+    var ac = allinContractOf(q);
+    var st = ac.st;
+    var token = allinTokenOf(q);
+    var link = allinLinkOf(q, ac, token);
+    var draft = allinSmsDraft(q, ac, link || "care-beta.html?token=…&c=…");
+    var smsHref = (ac.ok && link) ? allinSmsHref(q, draft) : "";
+    var gOpts = ["single", "plus", "double"].map(function(k){
+      return '<option value="' + k + '"' + (st.g === k ? " selected" : "") + '>' + ALLIN_GRADE_LABEL[k] + '</option>';
     }).join("");
-    var wrn = oc.warns.length ? '<p class="opt-msg warn" data-optwarn="1">' + esc(oc.warns.join(" ")) + '</p>' : "";
+    var dOpts = '<option value="1"' + (st.dep ? " selected" : "") + '>계약금 확인 완료</option>'
+      + '<option value="0"' + (!st.dep ? " selected" : "") + '>입금 확인 전</option>';
+    var bl = Math.max(0, (Number(String(st.amt).replace(/[^0-9]/g, "")) || 0) - (Number(String(st.dp).replace(/[^0-9]/g, "")) || 0));
+    var blk = ac.blockers.map(function(x){
+      return '<p class="opt-msg warn" data-allinblock="1">' + esc(x).replace("admin.html", '<a href="admin.html">admin.html</a>') + '</p>';
+    }).join("");
+    var wrn = ac.warns.length ? '<p class="opt-msg warn" data-allinwarn="1">' + esc(ac.warns.join(" ")) + '</p>' : "";
     var acts = "";
-    if (oc.ok){
-      acts += '<button type="button" class="obtn pri" data-optcopy="' + esc(q.id) + '">옵션 선택 링크 복사</button>';
-      acts += '<a class="obtn" data-optopen="' + esc(q.id) + '" href="' + esc(link) + '" target="_blank" rel="noopener">고객 화면 열기</a>';
-      acts += smsLink
-        ? '<a class="obtn" data-optsms="' + esc(q.id) + '" href="' + esc(smsLink) + '">문자로 보내기</a>'
-        : '<button type="button" class="obtn" data-optsms disabled aria-disabled="true" title="연락처 없음">문자로 보내기</button>';
+    if (ac.ok && token){
+      acts += '<button type="button" class="obtn pri" data-allincopy="' + esc(q.id) + '">올인원 링크 복사</button>';
+      acts += '<a class="obtn" data-allinopen="' + esc(q.id) + '" href="' + esc(link) + '" target="_blank" rel="noopener">고객 화면 열기</a>';
+    } else if (ac.ok){
+      acts += '<button type="button" class="obtn pri" data-allincopy="' + esc(q.id) + '">올인원 링크 만들기 · 복사</button>';
+      acts += '<button type="button" class="obtn" data-allinopen disabled aria-disabled="true">고객 화면 열기</button>';
     } else {
-      acts += '<button type="button" class="obtn pri" data-optcopy disabled aria-disabled="true">옵션 선택 링크 복사</button>'
-        + '<button type="button" class="obtn" data-optopen disabled aria-disabled="true">고객 화면 열기</button>'
-        + '<button type="button" class="obtn" data-optsms disabled aria-disabled="true">문자로 보내기</button>';
+      acts += '<button type="button" class="obtn pri" data-allincopy disabled aria-disabled="true">올인원 링크 복사</button>'
+        + '<button type="button" class="obtn" data-allinopen disabled aria-disabled="true">고객 화면 열기</button>';
     }
+    acts += '<button type="button" class="obtn" data-allinsms="' + esc(q.id) + '"' + (ac.ok ? "" : " disabled aria-disabled=\"true\"") + '>안내 문자 초안 복사</button>';
+    if (smsHref) acts += '<a class="obtn" data-allinsmsgo="' + esc(q.id) + '" href="' + esc(smsHref) + '">문자 열기</a>';
     var saved = optResOf(q.id);
     var res = '<details class="opt-res" data-optres="' + esc(q.id) + '"' + (saved ? " open" : "") + '>'
       + '<summary>고객 선택 결과 붙여넣기' + (saved ? " · 불러옴" : "") + '</summary>'
-      + '<textarea data-optimport="' + esc(q.id) + '" aria-label="고객 선택 결과 링크" placeholder="고객이 보낸 결과 링크(https://beosoundproof.com/options.html?r=…) 또는 ?r= 코드를 붙여넣기"></textarea>'
+      + '<textarea data-optimport="' + esc(q.id) + '" aria-label="고객 선택 결과 링크" placeholder="고객이 보낸 결과 링크(https://beosoundproof.com/care-beta.html?token=…&r=… 또는 options.html?r=…) 또는 ?r= 코드를 붙여넣기"></textarea>'
       + '<div class="opt-acts"><button type="button" class="obtn" data-optload="' + esc(q.id) + '">선택 불러오기</button></div>'
       + '<p class="opt-resmsg" data-optmsg="' + esc(q.id) + '"></p>'
-      + optionResultHtml(q, oc)
+      + optionResultHtml(q, ac)
       + '</details>';
-    return '<div class="optbox" data-optbox="' + esc(q.id) + '">'
-      + '<div class="opt-h"><b>옵션 선택</b><span class="opt-st ' + (oc.ok ? "ok" : "warn") + '">' + (oc.ok ? "입금 확인" : "준비 필요") + '</span></div>'
-      + kv + blk + wrn
+    return '<div class="optbox allinbox" data-optbox="' + esc(q.id) + '" data-allinbox="' + esc(q.id) + '">'
+      + '<div class="opt-h"><b>고객케어 올인원</b><span class="opt-st ' + (st.dep ? "ok" : "warn") + '">' + (st.dep ? "계약금 확인 완료" : "입금 확인 전") + '</span></div>'
+      + '<p class="allin-meta">' + esc(ac.c.n || "고객명 미입력") + ' 님 · 계약번호 ' + esc(ac.c.id) + '</p>'
+      + '<p class="opt-msg">사양·금액·입금 상태를 확인하고, 고객님께 <b>전용 링크 1개</b>로 보내세요. 고객 화면에 확정 사양·금액·전용 3D·제작 옵션·진행 단계가 모두 들어갑니다.</p>'
+      + '<div class="allin-form">'
+      + '<div class="af-row"><label class="af-f"><span>등급</span><select data-af="g">' + gOpts + '</select></label>'
+      + '<label class="af-f"><span>입금 상태</span><select data-af="dep">' + dOpts + '</select></label></div>'
+      + '<div class="af-row three"><label class="af-f"><span>가로 (mm)</span><input type="text" inputmode="numeric" data-af="w" value="' + esc(st.w || "") + '"></label>'
+      + '<label class="af-f"><span>세로 (mm)</span><input type="text" inputmode="numeric" data-af="d" value="' + esc(st.d || "") + '"></label>'
+      + '<label class="af-f"><span>외고 (mm)</span><input type="text" inputmode="numeric" data-af="h" value="' + esc(st.h || "") + '"></label></div>'
+      + '<div class="af-row three"><label class="af-f"><span>문 폭 (mm)</span><input type="text" inputmode="numeric" data-af="dw" value="' + esc(st.dw || "") + '"></label>'
+      + '<label class="af-f"><span>총액 (원)</span><input type="text" inputmode="numeric" data-af="amt" value="' + esc(st.amt || "") + '"></label>'
+      + '<label class="af-f"><span>계약금 (원)</span><input type="text" inputmode="numeric" data-af="dp" value="' + esc(st.dp || 0) + '"></label></div>'
+      + '<div class="af-row"><div class="af-f af-out"><span>잔금 (자동)</span><output data-af-out="bl">' + won(bl) + '</output></div></div>'
+      + '<label class="af-f af-full"><span>특이사항 메모 <i>고객 화면에 안내로 표시</i></span><textarea data-af="nt" maxlength="160" placeholder="예: 현장 실측 기준 외고 1,750 · 문 위 여백 70">' + esc(st.nt || "") + '</textarea></label>'
+      + '</div>'
+      + blk + wrn
       + '<div class="opt-acts">' + acts + '</div>'
-      + '<p class="opt-help">링크에는 고객명·계약번호·규격·계약 금액만 담깁니다. 연락처·주소는 들어가지 않습니다.</p>'
+      + '<p class="opt-help">링크에는 고객명·계약번호·규격·금액만 담깁니다. 연락처·주소는 들어가지 않습니다.</p>'
+      + '<p class="opt-help"><button type="button" class="tlink" data-allinsync="' + esc(q.id) + '">카드 값으로 다시 채우기</button> · 수동 보조: <a href="option-admin.html" target="_blank" rel="noopener">option-admin.html</a></p>'
       + res
       + '</div>';
   }
@@ -2158,6 +2270,25 @@
     if (bind.done) return;
     bind.done = true;
     app.addEventListener("input", function(e){
+      var af = e.target && e.target.closest ? e.target.closest("[data-af]") : null;
+      if (af){
+        var box0 = af.closest("[data-allinbox]");
+        if (!box0) return;
+        var k0 = af.getAttribute("data-af");
+        if (k0 !== "g" && k0 !== "dep" && k0 !== "nt"){
+          var clean = String(af.value || "").replace(/[^0-9]/g, "");
+          if (clean !== af.value) af.value = clean;
+          if (k0 === "amt" || k0 === "dp"){
+            var amtEl = box0.querySelector('[data-af="amt"]'), dpEl = box0.querySelector('[data-af="dp"]');
+            var out = box0.querySelector('[data-af-out="bl"]');
+            if (amtEl && dpEl && out){
+              var blv = Math.max(0, (Number(amtEl.value) || 0) - (Number(dpEl.value) || 0));
+              out.textContent = won(blv);
+            }
+          }
+        }
+        return;
+      }
       var ta = e.target && e.target.closest ? e.target.closest("[data-optimport]") : null;
       if (!ta) return;
       var raw = String(ta.value || "").trim();
@@ -2166,8 +2297,22 @@
       if (!got || got.dec.kind !== "result") return;
       importOptionResult(ta.getAttribute("data-optimport"), raw, true);
     });
+    app.addEventListener("change", function(e){
+      var af = e.target && e.target.closest ? e.target.closest("[data-af]") : null;
+      if (!af) return;
+      var box = af.closest("[data-allinbox]"); if (!box) return;
+      var id = box.getAttribute("data-allinbox");
+      var key = af.getAttribute("data-af");
+      var val;
+      if (key === "g" || key === "dep") val = (key === "dep") ? (af.value === "1" ? 1 : 0) : af.value;
+      else if (key === "nt") val = String(af.value || "").slice(0, 160);
+      else val = Math.max(0, Math.round(Number(String(af.value || "").replace(/[^0-9]/g, "")) || 0));
+      var patch = {}; patch[key] = val;
+      setAllin(id, patch);
+      refreshOptionBox(id);
+    });
     app.addEventListener("click", function(e){
-      var t = e.target.closest ? e.target.closest("[data-kpi],[data-fold],[data-pdf],[data-toggle],[data-copy],[data-more],[data-copy-delay],[data-carelink],[data-inq-toggle],[data-inq-reply],[data-inq-more],[data-optcopy],[data-optload],[data-optmemo],[data-optbp],[data-optsim],[data-optclear],[data-del],[data-del-cancel],[data-del-ok],#inq-h") : null;
+      var t = e.target.closest ? e.target.closest("[data-kpi],[data-fold],[data-pdf],[data-toggle],[data-copy],[data-more],[data-copy-delay],[data-carelink],[data-inq-toggle],[data-inq-reply],[data-inq-more],[data-allincopy],[data-allinsms],[data-allinsync],[data-optload],[data-optmemo],[data-optbp],[data-optsim],[data-optclear],[data-del],[data-del-cancel],[data-del-ok],#inq-h") : null;
       if (!t) return;
       if (t.hasAttribute("data-del")){
         state.delTarget = t.getAttribute("data-del");
@@ -2191,11 +2336,36 @@
         else if (okKey.indexOf("quote:") === 0) deleteQuote(okKey.slice(6));
         return;
       }
-      if (t.hasAttribute("data-optcopy")){
-        var qo = findQuote(t.getAttribute("data-optcopy")); if (!qo) return;
-        var oco = optionContractOf(qo);
-        if (!oco.ok){ toast(oco.blockers[0] || "옵션 링크를 만들 수 없습니다"); return; }
-        copyText(optionLinkOf(oco), "옵션 선택 링크를 복사했습니다");
+      if (t.hasAttribute("data-allincopy")){
+        var qa = findQuote(t.getAttribute("data-allincopy")); if (!qa) return;
+        var aca = allinContractOf(qa);
+        if (!aca.ok){ toast(aca.blockers[0] || "올인원 링크를 만들 수 없습니다"); return; }
+        var tk = allinTokenOf(qa);
+        if (tk){ copyText(allinLinkOf(qa, aca, tk), "올인원 링크를 복사했습니다"); return; }
+        if (state.careReady === false){ toast("케어 토큰을 만들 수 없습니다 — 잠시 뒤 다시 시도해 주세요"); return; }
+        t.disabled = true;
+        careCall("issue", { id: qa.id, link_3d: simulatorUrl(qa) }).then(function(r){
+          t.disabled = false;
+          if (!r || !r.ok){ toast("링크를 만들지 못했습니다: " + ((r && r.error) || "오류")); return; }
+          state.careMap[String(qa.id)] = Object.assign({}, state.careMap[String(qa.id)] || {}, { id: qa.id, token: r.token });
+          copyText(allinLinkOf(qa, aca, r.token), "올인원 링크를 만들었습니다");
+          render();
+        }).catch(function(er){ t.disabled = false; toast("링크를 만들지 못했습니다: " + er.message); });
+        return;
+      }
+      if (t.hasAttribute("data-allinsms")){
+        var qs = findQuote(t.getAttribute("data-allinsms")); if (!qs) return;
+        var acs = allinContractOf(qs);
+        if (!acs.ok){ toast(acs.blockers[0] || "안내 문자 초안을 만들 수 없습니다"); return; }
+        var tks = allinTokenOf(qs);
+        copyText(allinSmsDraft(qs, acs, allinLinkOf(qs, acs, tks) || "care-beta.html?token=…&c=…"), "안내 문자 초안을 복사했습니다");
+        return;
+      }
+      if (t.hasAttribute("data-allinsync")){
+        var qy = findQuote(t.getAttribute("data-allinsync")); if (!qy) return;
+        setAllin(qy.id, null);
+        refreshOptionBox(qy.id);
+        toast("카드 값에서 다시 채웠습니다");
         return;
       }
       if (t.hasAttribute("data-optload")){
