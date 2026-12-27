@@ -88,6 +88,68 @@
     { k: 'door',   label: '방음도어 추가 1짝', sub: '방음도어 한 짝 더' },
     { k: 'aircon', label: '에어컨 타공·매설', sub: '협력업체 별도 진행' }
   ];
+  /* 결제 방법 · 증빙 선택 (2026-12-27 고객케어 올인원) — 결과 코드(?r=)의 s 안에 담는 선택 필드
+       pay      'bank' | 'card' | ''
+       rcpt     'tax' | 'cash' | 'none' | ''   (계좌입금일 때만)
+       rcptNote 최대 60자 · 휴대폰 번호·사업자등록번호 같은 숫자 덩어리는 링크에 담지 않는다 */
+  var PAY_OPTS = [
+    { v: 'bank', label: '계좌입금' },
+    { v: 'card', label: '카드결제' }
+  ];
+  var RCPT_OPTS = [
+    { v: 'tax',  label: '세금계산서' },
+    { v: 'cash', label: '현금영수증' },
+    { v: 'none', label: '미발행' }
+  ];
+  var PAY_LABEL = { bank: '계좌입금', card: '카드결제' };
+  var RCPT_LABEL = { tax: '세금계산서', cash: '현금영수증', none: '미발행' };
+  function isPay(v) { return v === 'bank' || v === 'card'; }
+  function isRcpt(v) { return v === 'tax' || v === 'cash' || v === 'none'; }
+  function payLabel(v) { return isPay(v) ? PAY_LABEL[v] : ''; }
+  function rcptLabel(v) { return isRcpt(v) ? RCPT_LABEL[v] : ''; }
+  /* 증빙 메모 — 링크(?r=)에 담기므로 휴대폰·사업자등록번호처럼 보이는 숫자 덩어리는 뺀다(개인정보 최소화).
+     반환: { v: 정리된 메모(60자 이내), stripped: 무언가 빠졌는지 } */
+  function cleanRcptNote(raw) {
+    var t = s(raw, 60);
+    if (!t) return { v: '', stripped: false };
+    var out = t
+      .replace(/(?:\+?82[-\s.]?)?0?1[016789][-\s.]?\d{3,4}[-\s.]?\d{4}/g, ' ')
+      .replace(/\b\d{3}[-\s.]?\d{2}[-\s.]?\d{5}\b/g, ' ')
+      .replace(/\b\d{6}[-\s.]?\d{7}\b/g, ' ')
+      .replace(/\d{7,}/g, ' ')
+      .replace(/\s{2,}/g, ' ')
+      .replace(/^[\s,·\-\/]+|[\s,·\-\/]+$/g, '');
+    if (out.length > 60) out = out.slice(0, 60).trim();
+    return { v: out, stripped: out !== t.replace(/\s{2,}/g, ' ').trim() };
+  }
+  /* 결제 방법 · 증빙 1줄 요약 — 확인 시트 · 결과 화면 · 문자 초안 · 발주 메모에 같은 문구로 쓴다 */
+  function payRcptLine(s0) {
+    var o = s0 || {};
+    if (o.pay === 'card') return '카드결제 · 스마트스토어 결제 링크 안내 필요';
+    if (o.pay !== 'bank') return '';
+    var rc = rcptLabel(o.rcpt);
+    if (!rc) return '계좌입금 · 증빙 미선택';
+    var note = (o.rcpt === 'tax' || o.rcpt === 'cash') ? cleanRcptNote(o.rcptNote).v : '';
+    return '계좌입금 · ' + rc + (note ? ' (' + note + ')' : '');
+  }
+  /* 관리자 결과 붙여넣기 배지 — [{ k, v, tone }] · 구형 결과 코드(pay 없음)는 빈 배열 */
+  function payRcptBadges(s0) {
+    var o = s0 || {};
+    var out = [];
+    if (o.pay === 'card') {
+      out.push({ k: '결제 방법', v: '카드결제 (스마트스토어 결제 링크 안내 필요)', tone: 'warn' });
+      return out;
+    }
+    if (o.pay !== 'bank') return out;
+    out.push({ k: '결제 방법', v: '계좌입금', tone: 'ok' });
+    var rc = rcptLabel(o.rcpt);
+    if (!rc) { out.push({ k: '증빙', v: '미선택', tone: 'muted' }); return out; }
+    var note = (o.rcpt === 'tax' || o.rcpt === 'cash') ? cleanRcptNote(o.rcptNote).v : '';
+    out.push({ k: '증빙', v: rc + (note ? ' · ' + note : ''), tone: o.rcpt === 'none' ? 'muted' : 'ok' });
+    if (o.rcpt === 'tax') out.push({ k: '확인', v: '사업자등록증은 문자로 확인', tone: 'muted' });
+    if (o.rcpt === 'cash') out.push({ k: '확인', v: '현금영수증 번호는 문자로 확인', tone: 'muted' });
+    return out;
+  }
 
   function by(arr, key, v) {
     for (var i = 0; i < arr.length; i++) { if (arr[i][key] === v) return arr[i]; }
@@ -193,13 +255,18 @@
       s2: 0, sf2: '', win: (inc.win && inc.win !== 'none') ? inc.win : 'none', wp: 'right',
       pr: (inc.pr && inc.pr !== 'none') ? inc.pr : 'none', fl: 'oak',
       li: inc.li || 'cob4000', lt: '4000', fm: inc.fm ? 1 : 0, fv: inc.fv ? 1 : 0,
-      cq: [], rq: ''
+      cq: [], rq: '',
+      pay: '', rcpt: '', rcptNote: ''
     };
   }
   function normalizeSel(raw, c) {
     var inc = (c && c.i) || {};
     var o = raw && typeof raw === 'object' ? raw : {};
     var fin = (o.fin === 'art' || o.fin === 'slat') ? o.fin : 'off';
+    /* 결제·증빙 선택 필드 — 없던 구형 선택/링크는 ''로 읽힌다(하위 호환). */
+    var payV = isPay(o.pay) ? o.pay : '';
+    var rcptV = (payV === 'bank' && isRcpt(o.rcpt)) ? o.rcpt : '';
+    var rcptNoteV = ((rcptV === 'tax' || rcptV === 'cash') ? cleanRcptNote(o.rcptNote).v : '');
     var sel = {
       fin: fin,
       ab: ARTBOARD.some(function (x) { return x.v === o.ab; }) ? o.ab : 'beige',
@@ -213,7 +280,8 @@
       li: 'cob4000',
       lt: o.lt === '6500' ? '6500' : '4000',
       fm: 0, fv: 0,
-      cq: [], rq: s(o.rq, 300)
+      cq: [], rq: s(o.rq, 300),
+      pay: payV, rcpt: rcptV, rcptNote: rcptNoteV
     };
     if (fin === 'slat' && TONE_SLAT.indexOf(sel.sl) < 0) sel.sl = 'oak';
     /* 계약에 이미 들어간 옵션은 고정 */
@@ -344,7 +412,9 @@
      계약: {v:1,t:'c', id,n,g,w,d,h,amt,dep,dd,dp,bl,nt,m, i:{win,pr,fm,s2,fv,li}}
        · dp·bl·nt 는 2026-12-27 올인원 확장에서 더한 선택 필드(계약금·잔금·특이사항 메모).
          없던 링크도 그대로 읽힌다(dp=0 · bl=amt−dp · nt='').
-     결과: 위 + {t:'r', s:{fin,ab,low,sl,sf,s2,sf2,win,wp,pr,fl,li,lt,fm,fv,cq,rq}, at:'YYYY-MM-DD'} */
+     결과: 위 + {t:'r', s:{fin,ab,low,sl,sf,s2,sf2,win,wp,pr,fl,li,lt,fm,fv,cq,rq, pay,rcpt,rcptNote}, at:'YYYY-MM-DD'}
+       · pay·rcpt·rcptNote 는 2026-12-27 결제·증빙 선택에서 더한 선택 필드(고객케어 올인원).
+         없던 구형 결과 링크도 그대로 읽힌다(pay='' · rcpt='' · rcptNote=''). */
   function encodeContract(c0) {
     var c = normalizeContract(c0);
     var o = Object.assign({}, c, { v: VERSION, t: 'c' });
@@ -510,6 +580,8 @@
     cal.lines.forEach(function (l) { L.push('+ ' + l.label + ': ' + won(l.amount) + '원'); });
     cal.pending.forEach(function (p) { L.push('· ' + p.label + ': ' + p.note + ' (금액 별도 안내)'); });
     cal.consult.forEach(function (x) { L.push('· 상담 요청: ' + x.label); });
+    var payLn = payRcptLine(sel);
+    if (payLn) L.push('결제·증빙: ' + payLn);
     L.push('옵션 추가(확정 금액): +' + won(cal.add) + '원');
     L.push('최종 금액: ' + won(cal.total) + '원 (부가세 포함' + (cal.pending.length ? ' · 협의 중 항목 별도' : '') + ')');
     L.push('[도면] ' + root + blueprintUrl(c, sel, true));
@@ -522,6 +594,9 @@
     ARTBOARD: ARTBOARD, SLAT: SLAT, TONE_SLAT: TONE_SLAT, FLOOR: FLOOR, WALL3: WALL3,
     GRADES: GRADES, FINISHES: FINISHES, WINDOWS: WINDOWS, PROJECTS: PROJECTS, LIGHTS: LIGHTS,
     LEDTEMP: LEDTEMP, EXTRAS: EXTRAS, CONSULT: CONSULT,
+    PAY_OPTS: PAY_OPTS, RCPT_OPTS: RCPT_OPTS, PAY_LABEL: PAY_LABEL, RCPT_LABEL: RCPT_LABEL,
+    payLabel: payLabel, rcptLabel: rcptLabel, cleanRcptNote: cleanRcptNote,
+    payRcptLine: payRcptLine, payRcptBadges: payRcptBadges,
     art: art, slat: slat, floor: floor, wall: wall, grade: grade, win: win, proj: proj, light: light,
     finish: finish, consult: consult, extra: extra, won: won, today: today,
     normalizeContract: normalizeContract, normalizeSel: normalizeSel, defaultSel: defaultSel,

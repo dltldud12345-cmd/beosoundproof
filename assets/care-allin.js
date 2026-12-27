@@ -4,8 +4,11 @@
      assets/option-select.js (window.BEOOption) 하나만 본다(options.html 과 같은 정본).
    · 3D 는 configurator-beta.html?embed=1&exact=1&view=cut&s=… 를 iframe 으로 한 번만 불러오고
      옵션을 바꿀 때마다 postMessage(beo:apply-option) 로 즉시 반영한다(새로고침 0).
+   · 2026-12-27: 마지막 「STEP 04 · 결제 · 증빙 방법」 — 계좌입금/카드결제(스마트스토어 결제 링크),
+     계좌입금일 때만 증빙(세금계산서/현금영수증/미발행)이 부드럽게 펼쳐진다.
+     선택은 결과 코드(?r=)의 s.pay · s.rcpt · s.rcptNote 로 전달된다(DB 스키마 변경 0).
    · 상태
-       - edit   : 내부 분위기·옵션 고르기 + 하단 고정 바 「이대로 제작 요청!」 + 확인 시트
+       - edit   : 내부 분위기·옵션 고르기 + 결제·증빙 + 하단 고정 바 「이대로 제작 요청!」 + 확인 시트
        - result : 제작 요청 완료 — 고른 옵션 요약 · 금액 · 선택 반영 3D · 「선택 수정하기」
    · 저장(브라우저 로컬에만)
        - beo-opt-sel-v1:<계약번호>          고르는 중인 선택(options.html 과 같은 키)
@@ -60,6 +63,8 @@
   var ICON_AIR = '<svg ' + SV + '><path d="M3 9h10a2.6 2.6 0 1 0-2.6-2.6"/><path d="M3 14h12.5a2.6 2.6 0 1 1-2.6 2.6"/><path d="M5 19h6"/></svg>';
   var ICON_LAYERS = '<svg ' + SV + '><path d="M4 8l8-4 8 4-8 4-8-4z"/><path d="M4 12l8 4 8-4"/><path d="M4 16l8 4 8-4"/></svg>';
   var ICON_PEN = '<svg ' + SV + '><path d="M4 20l1-4.5L16.5 4a1.8 1.8 0 0 1 2.5 0l1 1a1.8 1.8 0 0 1 0 2.5L8.5 19 4 20z"/><path d="M14.5 6l3.5 3.5"/></svg>';
+  var ICON_BANK = '<svg ' + SV + '><path d="M3 10h18"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8"/><path d="M3 18h18M12 4l9 4H3l9-4z"/></svg>';
+  var ICON_CARD = '<svg ' + SV + '><rect x="3" y="5.5" width="18" height="13" rx="2.2"/><path d="M3 9.5h18"/><path d="M6.5 14.5h4"/></svg>';
   var FIN_ICON = {
     off: '<svg viewBox="0 0 36 36" aria-hidden="true"><rect x="4" y="4" width="28" height="28" rx="6" fill="#DCC9A9" stroke="#C9B48F"/><rect x="4" y="4" width="28" height="28" rx="6" fill="none" stroke="rgba(21,18,13,.14)"/></svg>',
     art: '<svg viewBox="0 0 36 36" aria-hidden="true"><rect x="4" y="4" width="28" height="13" rx="5" fill="#DCC9A9"/><rect x="4" y="19" width="28" height="13" rx="5" fill="#4A4F55"/><rect x="4" y="4" width="28" height="28" rx="6" fill="none" stroke="rgba(21,18,13,.14)"/></svg>',
@@ -123,6 +128,9 @@
     var mode = opts.mode === 'result' ? 'result' : 'edit';
     var resultAt = opts.resultAt || '';
     var sel = opts.sel ? O.normalizeSel(opts.sel, contract) : O.defaultSel(contract);
+    /* 결제 방법 — 고르는 화면은 계좌입금을 기본으로 (pay 가 없던 구형 결과 링크는 그대로 '' 유지) */
+    if (mode === 'edit' && !sel.pay) sel.pay = 'bank';
+    var rcptMemo = { rcpt: sel.rcpt || '', rcptNote: sel.rcptNote || '' };
     var memoOpen = null;
     var pv = { mode: '2d', ready: false, iframe: null, timer: 0, slow: false, applied: null };
     var toastTimer = 0;
@@ -674,6 +682,113 @@
         + '</section>';
     }
 
+    /* ---------------- 결제 · 증빙 방법 (2026-12-27) ---------------- */
+    function payCardHtml(v, icon, label, sub){
+      var on = (sel.pay === v);
+      return '<button type="button" class="aipay-card" data-act="pay" data-v="' + v + '" aria-pressed="' + (on ? 'true' : 'false') + '">'
+        + '<span class="aipay-ic" aria-hidden="true">' + icon + '</span>'
+        + '<b>' + esc(label) + '</b>'
+        + '<small>' + esc(sub) + '</small>'
+        + '<span class="aipay-tag">부가세 포함</span>'
+        + '<span class="aopt-ck" aria-hidden="true">' + ICON_CHECK + '</span>'
+        + '</button>';
+    }
+    function rcptDetailHtml(){
+      if (sel.pay !== 'bank') return '';
+      if (sel.rcpt === 'tax'){
+        return '<div class="aipay-note">'
+          + '<label class="aipay-note-lb" for="aiRcptNote">회사명 · 받을 메일 <i>(선택)</i></label>'
+          + '<input class="aipay-input" id="aiRcptNote" type="text" maxlength="60" autocomplete="off" placeholder="예: ○○상사 · bill@example.com" value="' + esc(sel.rcptNote || '') + '">'
+          + '<p class="aipay-hint">사업자등록증은 문자로 보내 주시면 됩니다. 사업자등록번호·휴대폰 번호는 적지 않으셔도 됩니다.</p>'
+          + '<p class="aipay-warn" id="aiRcptNoteWarn" hidden>연락처·사업자번호는 링크에 담지 않도록 뺐습니다. 문자로 보내 주시면 됩니다.</p>'
+          + '</div>';
+      }
+      if (sel.rcpt === 'cash'){
+        return '<div class="aipay-note">'
+          + '<label class="aipay-note-lb" for="aiRcptNote">메모 <i>(선택)</i></label>'
+          + '<input class="aipay-input" id="aiRcptNote" type="text" maxlength="60" autocomplete="off" placeholder="예: 지출증빙용 (사업자)" value="' + esc(sel.rcptNote || '') + '">'
+          + '<p class="aipay-hint">휴대폰 번호 · 사업자번호는 문자로 알려 주시면 됩니다.</p>'
+          + '<p class="aipay-warn" id="aiRcptNoteWarn" hidden>연락처·사업자번호는 링크에 담지 않도록 뺐습니다. 문자로 보내 주시면 됩니다.</p>'
+          + '</div>';
+      }
+      if (sel.rcpt === 'none'){
+        return '<div class="aipay-note"><p class="aipay-empty">증빙 없이 진행합니다. 발행이 필요하시면 말씀해 주세요.</p></div>';
+      }
+      return '<div class="aipay-note"><p class="aipay-empty">받으실 증빙을 골라 주세요. 세금계산서 · 현금영수증 · 미발행 중에서 고르실 수 있습니다.</p></div>';
+    }
+    function paymentSection(){
+      var isCard = sel.pay === 'card';
+      var rcptItems = O.RCPT_OPTS.map(function(r){
+        return '<button type="button" class="asegbtn" data-act="rcpt" data-v="' + r.v + '" aria-pressed="' + (sel.rcpt === r.v ? 'true' : 'false') + '">' + esc(r.label) + '</button>';
+      }).join('');
+      return '<section class="aic aipay" id="aiPaySection" aria-label="결제 · 증빙 방법">'
+        + '<span class="aiceyebrow">STEP 04 · 선택</span>'
+        + '<h2 class="aic-h">결제 · 증빙 방법</h2>'
+        + '<p class="aic-sub">계좌입금과 카드결제 금액은 같습니다(부가세 포함). 편한 결제 방법과 받으실 증빙을 골라 주세요.</p>'
+        + '<div class="asubhead"><h3>결제 방법</h3><span class="ahint">부가세 포함 같은 금액</span></div>'
+        + '<div class="aipays" role="group" aria-label="결제 방법">'
+        + payCardHtml('bank', ICON_BANK, '계좌입금', '기업은행 계좌로 입금')
+        + payCardHtml('card', ICON_CARD, '카드결제', '스마트스토어 결제 링크')
+        + '</div>'
+        + '<div class="aipay-drop" id="aiPayBank" data-open="' + (isCard ? 'false' : 'true') + '" aria-hidden="' + (isCard ? 'true' : 'false') + '"' + (isCard ? ' inert' : '') + '>'
+        + '<div class="aipay-dropin"><div class="aipay-inner">'
+        + '<div class="aipay-acct"><div class="aipay-acct-top"><span class="aipay-acct-k">입금 계좌</span>'
+        + '<button type="button" class="aipay-acct-copy" data-act="copyAcct">계좌 복사</button></div>'
+        + '<b class="aipay-acct-n">기업은행 301-115608-04-019</b>'
+        + '<small class="aipay-acct-h">예금주 베오방음</small></div>'
+        + '<div class="asubhead"><h3>증빙</h3><span class="ahint aipay-rcpt-hint">' + (sel.rcpt ? '선택됨' : '선택 안 하셔도 됩니다') + '</span></div>'
+        + '<div class="aseg" role="group" aria-label="증빙">' + rcptItems + '</div>'
+        + '<div id="aiRcptDetail">' + rcptDetailHtml() + '</div>'
+        + '</div></div></div>'
+        + '<div class="aipay-drop" id="aiPayCard" data-open="' + (isCard ? 'true' : 'false') + '" aria-hidden="' + (isCard ? 'false' : 'true') + '"' + (isCard ? '' : ' inert') + '>'
+        + '<div class="aipay-dropin"><div class="aipay-inner"><div class="aipay-info">'
+        + '<b>스마트스토어 결제 링크로 안내드립니다</b>'
+        + '<p>요청 주시면 확정 사양에 맞춘 스마트스토어 결제 링크를 문자로 보내드립니다. 링크에서 네이버페이·카드결제로 결제하실 수 있습니다.</p>'
+        + '<p class="sm">할부·혜택은 결제 화면 기준입니다. 결제 금액은 부가세 포함 같은 금액입니다.</p>'
+        + '</div></div></div></div>'
+        + '</section>';
+    }
+    function bindPayNote(){
+      var inp = $('aiRcptNote');
+      if (!inp || inp.__payWired) return;
+      inp.__payWired = true;
+      inp.addEventListener('input', function(){
+        if (sel.rcpt !== 'tax' && sel.rcpt !== 'cash') return;
+        var cl = O.cleanRcptNote(inp.value);
+        sel.rcptNote = cl.v;
+        rcptMemo = { rcpt: sel.rcpt, rcptNote: sel.rcptNote };
+        clearDone();
+        saveSel();
+        var w = $('aiRcptNoteWarn'); if (w) w.hidden = !cl.stripped;
+      });
+      inp.addEventListener('blur', function(){
+        var cl = O.cleanRcptNote(inp.value);
+        if (cl.stripped){
+          inp.value = cl.v;
+          var w = $('aiRcptNoteWarn'); if (w) w.hidden = false;
+        }
+      });
+    }
+    function syncPay(){
+      var sec = $('aiPaySection'); if (!sec) return;
+      var cards = sec.querySelectorAll('[data-act="pay"]'), i;
+      for (i = 0; i < cards.length; i++) cards[i].setAttribute('aria-pressed', cards[i].getAttribute('data-v') === sel.pay ? 'true' : 'false');
+      var rbs = sec.querySelectorAll('[data-act="rcpt"]');
+      for (i = 0; i < rbs.length; i++) rbs[i].setAttribute('aria-pressed', rbs[i].getAttribute('data-v') === sel.rcpt ? 'true' : 'false');
+      var isCard = sel.pay === 'card';
+      var setDrop = function(el, open){
+        if (!el) return;
+        el.setAttribute('data-open', open ? 'true' : 'false');
+        el.setAttribute('aria-hidden', open ? 'false' : 'true');
+        if (open) el.removeAttribute('inert'); else el.setAttribute('inert', '');
+      };
+      setDrop($('aiPayBank'), !isCard);
+      setDrop($('aiPayCard'), isCard);
+      var det = $('aiRcptDetail'); if (det) det.innerHTML = rcptDetailHtml();
+      var hint = sec.querySelector('.aipay-rcpt-hint'); if (hint) hint.textContent = sel.rcpt ? '선택됨' : '선택 안 하셔도 됩니다';
+      bindPayNote();
+    }
+
     /* ---------------- 결과 확인 ---------------- */
     function descHtml(withSwatch){
       return O.describe(contract, sel).map(function(it){
@@ -715,16 +830,20 @@
       var L = [];
       L.push('[베오방음] ' + (contract.n || '') + ' 님 옵션 선택을 마쳤습니다.');
       L.push('계약번호 ' + contract.id + ' · 최종 금액 ' + won(cal.total) + ' (부가세 포함' + (cal.pending.length ? ', 협의 중 항목 별도' : '') + ')');
+      var payLine = O.payRcptLine(sel);
+      if (payLine) L.push('결제·증빙: ' + payLine);
       L.push('선택 링크: ' + resultUrl());
       return L.join('\n');
     }
     function resultHtml(cal){
       var smsHref = 'sms:01030015906?&body=' + encodeURIComponent(smsText(cal));
+      var payLine = O.payRcptLine(sel);
       return '<section class="aic" aria-label="제작 요청 완료">'
         + '<div class="aires-top"><span class="aires-badge">' + ICON_CHECK + ' 제작 요청 완료' + (resultAt ? ' · ' + esc(resultAt) : '') + '</span><span class="aiceyebrow">YOUR CHOICE</span></div>'
         + '<h2 class="aic-h">고르신 옵션표</h2>'
         + '<p class="aic-sub">' + esc(contract.n || '고객') + ' 님, 고르신 내부 분위기와 금액을 한눈에 확인해 주세요.</p>'
         + '<div class="adesc-list">' + descHtml(true) + '</div>'
+        + (payLine ? '<div class="aires-pay"><span>결제 · 증빙</span><b>' + esc(payLine) + '</b></div>' : '')
         + '</section>'
         + '<section class="aic" aria-label="금액">'
         + '<span class="aiceyebrow">PRICE</span><h2 class="aic-h">금액</h2>'
@@ -762,11 +881,13 @@
     function openSheet(){
       var cal = O.compute(contract, sel);
       var url = resultUrl();
+      var payLine = O.payRcptLine(sel);
       var smsHref = 'sms:01030015906?&body=' + encodeURIComponent(smsText(cal));
       sheetIn.innerHTML = '<div class="aisheet-grab" aria-hidden="true"></div>'
         + '<div class="aisheet-h"><div class="ttl"><span class="aiceyebrow">FINAL CHECK</span><h2 id="aiSheetTitle">이대로 제작 요청할까요?</h2></div>'
         + '<button type="button" class="aix" data-aisheet="close">닫기</button></div>'
         + '<div class="aisheet-block"><h3>고르신 분위기 · 옵션</h3>' + descHtml(true) + '</div>'
+        + (payLine ? '<div class="aisheet-block"><h3>결제 · 증빙</h3><div class="aisheet-pay"><b>' + esc(payLine) + '</b></div></div>' : '')
         + '<div class="aisheet-block"><h3>금액</h3>' + summaryHtml(cal) + '</div>'
         + '<div class="aisheet-actions">'
         + '<a class="aibtn primary fluid" href="' + esc(smsHref) + '" data-allin-sms="1">문자로 베오방음에 보내기</a>'
@@ -830,11 +951,27 @@
       else if (act === 'cq') {
         var i = sel.cq.indexOf(v);
         if (i >= 0) sel.cq.splice(i, 1); else sel.cq.push(v);
+      } else if (act === 'pay') {
+        if (v === 'card') {
+          if (sel.rcpt || sel.rcptNote) rcptMemo = { rcpt: sel.rcpt, rcptNote: sel.rcptNote || '' };
+          sel.pay = 'card'; sel.rcpt = ''; sel.rcptNote = '';
+        } else {
+          sel.pay = 'bank';
+          if (!sel.rcpt && rcptMemo && rcptMemo.rcpt) { sel.rcpt = rcptMemo.rcpt; sel.rcptNote = rcptMemo.rcptNote || ''; }
+        }
+      } else if (act === 'rcpt') {
+        if (sel.rcpt !== v) sel.rcptNote = '';
+        sel.rcpt = v;
+        rcptMemo = { rcpt: sel.rcpt, rcptNote: sel.rcptNote || '' };
       }
       sel = O.normalizeSel(sel, contract);
       clearDone();
       saveSel();
-      render();
+      if (act === 'pay' || act === 'rcpt'){
+        syncPay();
+      } else {
+        render();
+      }
       var back = v ? el.querySelector('[data-act="' + act + '"][data-v="' + v + '"]') : el.querySelector('[data-act="' + act + '"]');
       if (back && back.focus) { try { back.focus({ preventScroll: true }); } catch (e){} }
     }
@@ -862,9 +999,10 @@
         document.body.classList.remove('ai-bar-on');
         if (pv.mode !== '3d') setPvMode('3d');
       } else {
-        body.innerHTML = moodSection() + detailSection() + requestSection()
-          + '<p class="ainline-note">마음에 드는 분위기를 고르신 뒤 아래 <b>이대로 제작 요청!</b> 버튼을 눌러 주세요. 계약에 없는 옵션은 최종 확인 후 안내드립니다.</p>';
+        body.innerHTML = moodSection() + detailSection() + requestSection() + paymentSection()
+          + '<p class="ainline-note">마음에 드는 분위기를 고르시고, 결제 방법과 받으실 증빙을 고르신 뒤 아래 <b>이대로 제작 요청!</b> 버튼을 눌러 주세요. 계약에 없는 옵션은 최종 확인 후 안내드립니다.</p>';
         bindMemo();
+        bindPayNote();
         bar.hidden = false;
         updateBar(cal);
         document.body.classList.add('ai-bar-on');
@@ -888,6 +1026,9 @@
       }
       var sms = tg.closest ? tg.closest('[data-allin-sms]') : null;
       if (sms) { markRequested(); return; }
+
+      var cp = tg.closest ? tg.closest('[data-act="copyAcct"]') : null;
+      if (cp){ copyText('기업은행 301-115608-04-019', '계좌번호를 복사했습니다'); return; }
 
       var b = tg.closest ? tg.closest('[data-act]') : null;
       if (!b) return;
@@ -921,5 +1062,5 @@
     };
   }
 
-  root.BEOCareAllIn = { version: '20261227a', create: create, restore: restore };
+  root.BEOCareAllIn = { version: '20261227b', create: create, restore: restore };
 })(typeof window !== 'undefined' ? window : this);
