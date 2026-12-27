@@ -3,17 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<!-- 2026-12-28 — 고객 링크는 항상 맨 위에서 연다: 브라우저 스크롤 복원·자동 점프(해시·iframe 포커스) 차단 -->
+<!-- 2026-12-28 — 고객 링크는 항상 맨 위에서 연다: 브라우저 스크롤 복원·자동 점프(해시·iframe 포커스) 차단
+     2026-12-28 핫픽스 — PIN(#p4) 입력으로 화면이 내려간 뒤 해제돼도 항상 맨 위(0)에서 시작한다.
+       · __beoTop(true)  : 사용자 스크롤 여부(free)와 무관하게 즉시 0 강제 고정
+       · __beoTopReset() : 자유 스크롤 잠금 해제(free=false) + 0ms · 60ms · 200ms · 420ms 강제 고정.
+         그 사이 사용자가 새로 touchstart/wheel/pointerdown 을 하면 즉시 중단해 스크롤을 방해하지 않는다. -->
 <script>
 (function(){
   try{ if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; }catch(e){}
-  var free = false;
-  function release(){ free = true; }
-  ['touchstart','wheel','keydown','mousedown','pointerdown'].forEach(function(t){
-    window.addEventListener(t, release, { passive: true, once: true });
-  });
-  function top(){
-    if (free) return;
+  var free = false, timers = [];
+  var EV = ['touchstart','wheel','keydown','mousedown','pointerdown'];
+  function clearTimers(){ for (var i = 0; i < timers.length; i++) clearTimeout(timers[i]); timers = []; }
+  function release(){ free = true; clearTimers(); }
+  function arm(){
+    free = false;
+    for (var i = 0; i < EV.length; i++){
+      try { window.addEventListener(EV[i], release, { passive: true, once: true }); } catch(e){}
+    }
+  }
+  arm();
+  function snap(){
     try{
       var de = document.documentElement, prev = de.style.scrollBehavior;
       de.style.scrollBehavior = 'auto';
@@ -22,11 +31,25 @@
       de.style.scrollBehavior = prev || '';
     }catch(e){}
   }
+  function top(force){
+    if (free && force !== true) return;
+    snap();
+  }
+  /* PIN 해제 · 게이트 닫힘 · 화면 표시(finishLoad) 직후 — 키보드가 내려가며 뷰포트가 바뀌는 동안(약 0.42초) 맨 위를 붙잡는다 */
+  function topReset(){
+    clearTimers();
+    arm();
+    snap();
+    [60, 200, 420].forEach(function(ms){
+      timers.push(setTimeout(function(){ if (!free) snap(); }, ms));
+    });
+  }
   window.__beoTop = top;
-  document.addEventListener('DOMContentLoaded', top, { once: true });
-  window.addEventListener('load', top);
-  window.addEventListener('pageshow', function(e){ top(); if (e && e.persisted) setTimeout(top, 60); });
-  setTimeout(top, 0); setTimeout(top, 120); setTimeout(top, 420); setTimeout(top, 900);
+  window.__beoTopReset = topReset;
+  document.addEventListener('DOMContentLoaded', function(){ top(); }, { once: true });
+  window.addEventListener('load', function(){ top(); });
+  window.addEventListener('pageshow', function(e){ top(); if (e && e.persisted) setTimeout(function(){ top(); }, 60); });
+  setTimeout(function(){ top(); }, 0); setTimeout(function(){ top(); }, 120); setTimeout(function(){ top(); }, 420); setTimeout(function(){ top(); }, 900);
 })();
 </script>
 <title>김민수 님 전용 · 베오방음</title>
@@ -503,9 +526,13 @@
      · 스크롤 리빌(opacity:0 → is-in 페이드) 폐지: 모든 글자·금액이 처음부터 opacity:1 · transform:none.
        (스크롤 지연·깜빡임·합성 레이어 부담 제거 — 세로 스크롤 버벅임 해소에도 기여)
      · 히어로 제목·고객명·요약·금액 카드 페이드업/샴페인 시엔/무한 펄스 제거.
-     · 남기는 모션은 상단 1.5px 골드 프로그레스바 + 히어로의 얇은 골드 헤어라인 1줄(scaleX 0→1, 0.45s ease-out, 1회).
+     · 남기는 모션은 상단 1.5px 골드 프로그레스바 + 히어로의 얇은 골드 헤어라인 1줄(scaleX 0→1, 0.45s ease-out, 1회)
+       + 2026-12-28 추가: 히어로 스펙 시트의 「총액 · 계약금 · 잔금」 1줄만 0.55초 카운트업(1회).
+         글자·금액은 여전히 opacity:1 · transform:none(0ms 즉시 또렷) — 글자 값만 0 → 최종값으로 올라간다.
      ============================================================ */
   html.lux-motion [data-rv],html.lux-motion #aiOptMount .ai > .aic{opacity:1;transform:none}
+  /* 2026-12-28 카운트업 숫자 흔들림 방지 — 고정폭 숫자(tabular-nums). 투명도·위치·크기는 그대로 */
+  .ai-total,.ai-pay3 b{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
   .hero-cover > .lux-sheen{display:none}
   .hero-cover .lux-hair{display:block;width:100%;max-width:320px;height:1px;margin:14px 0 0;transform-origin:0 50%;
     background:linear-gradient(90deg,rgba(214,196,160,.9) 0%,rgba(214,196,160,.42) 52%,rgba(214,196,160,0) 100%)}
@@ -860,6 +887,16 @@
     return s + (s.indexOf("?") >= 0 ? "&" : "?") + "from=care" + hash;
   }
   function num(v){ return Number(v || 0).toLocaleString("ko-KR"); }
+  /* 2026-12-28 히어로 핵심 금액 카운트업 표식 — 원본 문자열·앞뒤 문구와 숫자값을 보관한다(완료 후 원본 문자열 그대로 복원) */
+  function markCount(el, value){
+    if (!el) return;
+    var txt = String(el.textContent || "");
+    var m = txt.match(/^(\D*?)([\d,]+)(\D*)$/);
+    el.setAttribute("data-count", String(Math.max(0, Math.round(Number(value) || 0))));
+    el.setAttribute("data-count-pre", m ? m[1] : "");
+    el.setAttribute("data-count-suf", m ? m[3] : "");
+    el.setAttribute("data-count-text", txt);
+  }
   function toast(msg){
     var t = $("toast"); if (!t) return;
     t.textContent = msg; t.classList.add("on");
@@ -1578,12 +1615,12 @@
     if ($("aiDate")) $("aiDate").innerHTML = instDate
       ? esc(dayKr(instDate)) + (instTime ? '<small>' + esc(instTime) + " 설치</small>" : "")
       : "일정 조율 중";
-    if ($("aiTotal")) $("aiTotal").textContent = num(c.amt) + "원";
+    if ($("aiTotal")){ $("aiTotal").textContent = num(c.amt) + "원"; markCount($("aiTotal"), c.amt); }
     if ($("aiPay3")){
       $("aiPay3").hidden = !hasPaySplit;
       if (hasPaySplit){
-        if ($("aiDep")) $("aiDep").textContent = num(dp) + "원";
-        if ($("aiBal")) $("aiBal").textContent = num(bal) + "원";
+        if ($("aiDep")){ $("aiDep").textContent = num(dp) + "원"; markCount($("aiDep"), dp); }
+        if ($("aiBal")){ $("aiBal").textContent = num(bal) + "원"; markCount($("aiBal"), bal); }
       }
     }
     if ($("aiPayNote")) $("aiPayNote").textContent = paid ? ("계약금 입금 확인" + (c.dd ? " · " + c.dd : "") + " · 부가세\u00a0포함") : "부가세\u00a0포함 금액";
@@ -1883,21 +1920,31 @@
     var i = $("p4");
     if (i){ try { i.value = ""; } catch(e){} setTimeout(function(){ try { i.focus(); } catch(e){} }, 40); }
   }
-  function closeGate(){ var g = $("gate"); if (g) g.hidden = true; }
+  /* 2026-12-28 — PIN 해제·게이트 닫힘 직후 항상 맨 위(0): iOS 가상 키보드 닫기(blur) + 강제 최상단 고정 */
+  function blurGateInput(){
+    try { var a = document.activeElement; if (a && a.blur && a !== document.body) a.blur(); } catch(e){}
+    try { var i = $("p4"); if (i && i.blur) i.blur(); } catch(e){}
+  }
+  function topReset(){
+    blurGateInput();
+    if (window.__beoTopReset) { try { window.__beoTopReset(); } catch(e){} }
+    else if (window.__beoTop) { try { window.__beoTop(true); } catch(e){} }
+  }
+  function closeGate(){ var g = $("gate"); if (g) g.hidden = true; topReset(); }
 
   function finishLoad(){
     var mask = $("loadMask");
     var main = document.querySelector("main");
     if (main) main.style.visibility = "";
-    if (window.__beoTop) { try { window.__beoTop(); } catch(e){} }
+    /* 화면을 보여 준 직후: 키보드 닫기 + 자유 스크롤 잠금 해제 + 0ms·60ms·200ms·420ms 맨 위 강제 고정 */
+    topReset();
     if (window.__luxBoot) { try { window.__luxBoot(); } catch(e){} }
+    /* 첫 화면 핵심 금액 카운트업 — 게이트가 열려 있는 동안이 아니라 화면이 보이는 이 시점에 1회만 */
+    if (window.__luxCount) { try { window.__luxCount(); } catch(e){} }
     if (mask){
       mask.classList.add("off");
       setTimeout(function(){ if (mask && mask.parentNode) mask.remove(); }, 460);
     }
-    /* 데이터가 다 채워진 뒤에도 한 번 더 맨 위 고정 (스크롤 앵커링·포커스 점프 방지) */
-    setTimeout(function(){ if (window.__beoTop) { try { window.__beoTop(); } catch(e){} } }, 60);
-    setTimeout(function(){ if (window.__beoTop) { try { window.__beoTop(); } catch(e){} } }, 380);
   }
   function showState(title, msg){
     closeGate();
@@ -2068,7 +2115,8 @@
    · 글자·금액은 0ms 즉시 또렷하게: 스크롤 리빌(IntersectionObserver·opacity:0) 폐지
    · 남기는 모션은 히어로의 얇은 골드 헤어라인 1줄(scaleX 0→1 · 0.45s ease-out · 1회)
      + 상단 1.5px 골드 프로그레스바(transform 만 · passive scroll · rAF)
-   · prefers-reduced-motion: reduce 면 아무 것도 켜지 않는다 (정적 화면 그대로)
+     + 2026-12-28 히어로 「총액 · 계약금 · 잔금」 1줄 0.55초 카운트업(1회 · easeOutCubic · opacity/transform 무접촉)
+   · prefers-reduced-motion: reduce 면 아무 것도 켜지 않는다 (정적 화면 그대로 · 카운트업 없이 최종 숫자)
    ============================================================ */
 (function(){
   'use strict';
@@ -2087,6 +2135,48 @@
   /* 이전 리빌 API 호출부(모듈·미리보기) 호환 — 이제 아무 일도 하지 않는다 */
   window.__luxObserve = function(){};
   window.__luxMark = function(){};
+
+  /* ---------- 첫 화면 핵심 금액 카운트업 (0.55초 · 1회 · easeOutCubic) ----------
+     · 대상: 히어로 스펙 시트의 「총액 · 계약금 · 잔금」 1줄([data-count] — bindAllIn 이 원본 문자열과 숫자값을 표식).
+     · opacity 는 1, transform 은 none 그대로 — 0ms 즉시 또렷하게 보이고 글자 값만 0 → 최종값으로 올라간다.
+     · 완료(또는 0.9초 안전장치) 시 원본 문자열(toLocaleString · 원)과 100% 동일하게 복원한다.
+     · prefers-reduced-motion: reduce 면 애니메이션 없이 최종 숫자 그대로. */
+  var counted = false;
+  function countText(el, v){
+    var pre = el.getAttribute('data-count-pre') || '', suf = el.getAttribute('data-count-suf') || '';
+    return pre + Math.round(v).toLocaleString('ko-KR') + suf;
+  }
+  function countRestore(){
+    var els = document.querySelectorAll('[data-count]');
+    for (var i = 0; i < els.length; i++){
+      var orig = els[i].getAttribute('data-count-text');
+      if (orig != null) els[i].textContent = orig;
+    }
+  }
+  function countStart(){
+    if (counted) return;
+    counted = true;
+    var list = document.querySelectorAll('[data-count]');
+    if (!list.length) return;
+    if (mq && mq.matches){ countRestore(); return; }
+    var els = Array.prototype.slice.call(list);
+    var to = els.map(function(el){ return Math.max(0, Number(el.getAttribute('data-count')) || 0); });
+    var DUR = 550, t0 = 0, stopped = false;
+    function end(){ stopped = true; countRestore(); }
+    function step(now){
+      if (stopped) return;
+      if (!t0) t0 = now;
+      var p = Math.min(1, Math.max(0, (now - t0) / DUR));
+      if (p >= 1){ end(); return; }
+      var e = 1 - Math.pow(1 - p, 3);   /* easeOutCubic = cubic-bezier(.33,1,.68,1) */
+      for (var i = 0; i < els.length; i++) els[i].textContent = countText(els[i], to[i] * e);
+      window.requestAnimationFrame(step);
+    }
+    window.requestAnimationFrame(step);
+    /* rAF 가 멈춘 환경(백그라운드 탭 등)에서도 0.9초 뒤에는 반드시 원본 문자열로 복원 */
+    setTimeout(function(){ if (!stopped) end(); }, 900);
+  }
+  window.__luxCount = countStart;
 
   /* ---------- 상단 1.5px 샴페인 골드 스크롤 프로그레스 ---------- */
   var fill = document.getElementById('luxProgFill');
@@ -2112,10 +2202,10 @@
     try { new ResizeObserver(function(){ measure(); onScroll(); }).observe(document.body); } catch(e){}
   }
 
-  /* 미리보기(토큰 없음)는 마스크가 없으니 바로 골드 라인 연출 시작.
-     토큰 링크는 finishLoad() 가 불러오기 완료 시 __luxBoot() 를 호출한다. */
-  if (!document.getElementById('loadMask')) boot();
-  /* 안전장치 — 어떤 이유로든 boot 가 안 불리면 3초 뒤 강제로 본다 */
+  /* 미리보기(토큰 없음)는 마스크가 없으니 바로 골드 라인 연출 + 금액 카운트업 시작.
+     토큰 링크는 finishLoad() 가 불러오기 완료 시 __luxBoot() · __luxCount() 를 호출한다. */
+  if (!document.getElementById('loadMask')) { boot(); countStart(); }
+  /* 안전장치 — 어떤 이유로든 boot 가 안 불리면 3초 뒤 강제로 본다 (카운트업은 화면이 보일 때까지 미룸) */
   setTimeout(function(){ if (!booted) boot(); }, 3000);
 })();
 </script>
