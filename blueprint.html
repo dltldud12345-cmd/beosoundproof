@@ -651,6 +651,32 @@
     html.client-mode .sheet svg{width:180mm !important;max-width:100% !important;margin:0 auto !important}
     html.client-mode .sheet-wrap{box-shadow:none !important}
   }
+  /* ---------- 문 높이 자동 추천 · 경고 (2026-12-27) ---------- */
+  .dh-rec{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:6px 0 0;font-size:11.5px;line-height:1.6;color:var(--muted)}
+  .dh-rec .chip{padding:3px 8px;font-size:11px;font-weight:700;min-height:30px}
+  .dh-rec b{color:var(--ink2)}
+  .dh-rec .dh-warn{flex-basis:100%;color:#A8321B;font-weight:800}
+  .dh-rec .dh-ok{color:var(--accent-d);font-weight:700}
+  /* ---------- 📂 상담 고객 불러오기 · 반영 바 (관리자 기본 모드 전용 · ?client=1 고객 클린 모드에서는 숨김) ---------- */
+  .bp-sync{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:8px clamp(12px,2.4vw,26px);background:#F4F0E7;border-bottom:1px solid var(--line);font-size:12.5px;color:var(--ink2)}
+  .bp-sync[hidden]{display:none!important}
+  .bp-sync .bs-title{font-weight:800;color:var(--ink);white-space:nowrap}
+  .bp-sync input[type=search],.bp-sync select{height:36px;padding:4px 9px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit;font-size:12.5px;color:var(--ink)}
+  .bp-sync input[type=search]{width:150px}
+  .bp-sync select{max-width:290px}
+  .bp-sync .bs-btn{appearance:none;border:1px solid var(--line);background:#fff;border-radius:8px;min-height:36px;padding:5px 11px;font:inherit;font-size:12.5px;font-weight:700;color:var(--ink2);cursor:pointer;white-space:nowrap}
+  .bp-sync .bs-btn:hover{border-color:var(--accent);color:var(--accent-d);background:var(--accent-t)}
+  .bp-sync .bs-btn:disabled{opacity:.5;cursor:default}
+  .bp-sync .bs-btn.draft{border-color:#C9B78E;background:#FFF8E6;color:#7A5A12}
+  .bp-sync .bs-btn.final{border-color:var(--accent);background:var(--accent);color:#08221D}
+  .bp-sync .bs-spacer{flex:1}
+  .bp-sync .bs-status{font-size:11.5px;font-weight:700;color:var(--muted);white-space:nowrap}
+  .bp-sync .bs-status.on{color:var(--accent-d)}
+  .bp-sync .bs-status.warn{color:#A8321B}
+  .bp-sync .bs-cur{font-weight:800;color:var(--ink)}
+  body.auth-locked .bp-sync{display:none!important}
+  html.client-mode .bp-sync,html.client-mode .dh-rec{display:none!important}
+  @media (max-width:700px){ .bp-sync{gap:6px} .bp-sync select{max-width:100%;flex:1 1 160px} .bp-sync input[type=search]{flex:1 1 110px;width:auto} }
   @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
@@ -687,6 +713,20 @@
   <button class="btn accent" id="btnPngAll" title="전체 도면(A-101~)을 고해상도 이미지로 한 번에 저장">📥 이미지 저장</button>
 </header>
 
+<!-- 📂 상담 고객 불러오기 · 반영 바 (2026-12-27) — 관리자 기본 모드 전용.
+     ?client=1 고객 클린 모드에서는 CSS(html.client-mode .bp-sync)와 blueprint-sync.js 가 모두 막는다. -->
+<div class="bp-sync" id="bpSync" hidden>
+  <span class="bs-title">📂 상담 고객 불러오기</span>
+  <input type="search" id="bpSyncSearch" placeholder="고객명 · 현장 검색" autocomplete="off" aria-label="상담 고객 검색">
+  <select id="bpSyncPick" aria-label="상담 고객 선택"><option value="">불러오는 중…</option></select>
+  <button type="button" class="bs-btn" id="bpSyncLoad" disabled>📐 도면으로 불러오기</button>
+  <span class="bs-spacer"></span>
+  <span class="bs-cur" id="bpSyncCur">불러온 고객 없음</span>
+  <span class="bs-status" id="bpSyncStatus" role="status" aria-live="polite"></span>
+  <button type="button" class="bs-btn draft" id="bpSyncDraft" disabled title="고객 상담 레코드에 도면값을 임시 저장 (반영 대기)">💾 반영 대기(임시 저장)</button>
+  <button type="button" class="bs-btn final" id="bpSyncFinal" disabled title="고객 계약에 이 도면을 확정 반영">✅ 고객 계약에 반영(확정)</button>
+</div>
+
 <div class="layout">
   <aside class="panel" id="panel">
     <button type="button" class="panel-toggle" id="panelToggle" aria-expanded="false" aria-controls="panel">
@@ -711,7 +751,7 @@
         <div class="field"><label for="D">외경 세로 <span class="hint">mm</span></label><input type="number" id="D" value="1800" min="800" max="6000" step="10"></div>
       </div>
       <div class="row2">
-        <div class="field"><label for="H">층고 <span class="hint">mm</span></label><input type="number" id="H" value="2280" min="1900" max="3000" step="10"></div>
+        <div class="field"><label for="H">층고 <span class="hint">mm</span></label><input type="number" id="H" value="2280" min="1600" max="3000" step="10"></div>
         <div class="field"><label for="doorW">문 폭 <span class="hint">mm · 내경</span></label>
           <div class="seg" id="doorWSel" style="margin-bottom:6px">
             <button type="button" data-dw="602" aria-pressed="false">600</button>
@@ -721,6 +761,7 @@
           <input type="number" id="doorW" value="702" min="600" max="1000" step="1">
         </div>
       </div>
+      <p class="note-small" id="heightNote" style="margin:-3px 0 11px">층고 1,980 이상은 표준(Δ=0) — 그 아래로 낮추면 <b>내부 마감 높이</b>로 보고 <b>Δ = 1,980 − H</b> 만큼 벽판·아트보드·몰딩·면적을 자동 절단합니다. (예: 1,800 → 벽판 1,000+820 · 아트보드 1,000+800 · 코너 1,725)</p>
       <div class="field"><label>프리셋</label>
         <div class="chips" id="presets">
           <button class="chip" data-w="2000" data-d="2000">2000×2000</button>
@@ -1057,7 +1098,8 @@
             <div class="field"><label for="joint">15T 천장 합판 여유 <span class="hint">mm</span></label><input type="number" id="joint" value="15" min="0" max="60" step="1"></div>
           </div>
           <p class="note-small" id="jointNote">천장판 길이 <b>2,400㎜ 초과</b>이면 판 사이 15T 합판이 2겹으로 들어가고 여유값이 자동으로 <b>30㎜</b>가 됩니다.</p>
-          <div class="field"><label for="doorH">문 높이 <span class="hint">mm</span></label><input type="number" id="doorH" value="1800" min="1500" max="2100" step="10"></div>
+          <div class="field"><label for="doorH">문 높이 <span class="hint">mm</span></label><input type="number" id="doorH" value="1800" min="1400" max="2100" step="10"></div>
+          <p class="note-small dh-rec" id="doorHRec" aria-live="polite"></p>
           <div class="field"><label for="ceilDir">천장 결 방향</label>
             <select id="ceilDir">
               <option value="auto">자동 — 라인타공 면을 따라 (추천)</option>
@@ -1097,6 +1139,8 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<script>/* 고객 클린 모드(?client=1 · ?embed=1) 판별용 초기 주소 — 도면 스크립트(syncURL)가 주소를 다시 쓰기 전에 보관 (assets/blueprint-sync.js) */
+window.__BP_BOOT_QS = location.search;</script>
 <script>
 (function(){
 "use strict";
@@ -1331,6 +1375,49 @@ function polyPerim(pts){
   return s;
 }
 
+/* =====================================================================
+   0-B. 높이 적층 헬퍼 · 문 높이 자동 추천 (2026-12-27 대표 확정)
+   · 내부 마감(벽 아트보드) 표준 = 1,980 — 천장 아트보드가 먼저(선) 시공되므로 벽 아트보드는 그만큼
+     20㎜ 안전 여유를 두고 1,980 으로 간다. (벽판 95T PB 표준은 무조건 1,000 + 1,000 = 2,000)
+   · 절단 기준 Δ = 1,980 − 내부 마감 높이. 입력 H 가 1,980 이상(2,280·2,195·2,000 등)이면 Δ=0.
+     낮은 높이(은평 알판 1,800)면 Δ=180 → 벽판 2,000−180=1,820(하단 1,000 + 상단 820),
+     아트보드 1,980−180=1,800(하단 1,000 + 상단 800) · 코너 기둥 1,905−180=1,725 · 문 위(문 1,690) 70.
+   · 높은 높이(나중 확장): ART_H > 1,980 이면 stack1000 이 1,000 + 1,000 + 상단 자투리로 자동 적층한다.
+     이번 PR 은 낮은 높이(절단) + 전 높이 2분할까지만 켠다 — 높은 높이는 ART_H 상한(1,980)을 풀면 그대로 동작. */
+const ART_H_STD = 1980;                 // 벽 아트보드 표준 높이 (천장 아트보드 선시공 20㎜ 여유 포함)
+const WALL_STACK_UNIT = 1000;           // 벽판 95T PB 한 층 높이 — 하단 고정 1,000
+const DOOR_H_MAX = 1800;                // 표준 최대 문 높이
+const DOOR_H_STEP = 100;                // 문 높이 자동 추천 단위 (100㎜)
+const DOOR_TOP_MIN = 100;               // 문 위 최소 여유 (상단 4전 40 + 문 위 세로 4전 최소 60)
+const DOOR_FILL_MIN = 40;               // 문 위 채움판을 따로 재단하는 최소 높이 (이하이면 채움판 생략)
+
+/* 1,000 ㎜ 적층 — 하단 1,000 고정 + (1,000 초과분은 1,000 단위) + 상단 자투리.
+   벽판 2,000 → [1000, 1000] · 은평 1,820 → [1000, 820] · 아트보드 1,980 → [1000, 980] · 1,800 → [1000, 800]
+   나중에 높은 높이(2,600 등)로 확장하면 [1000, 1000, 자투리] 가 그대로 나온다. */
+function stack1000(total){
+  const out = []; let rem = Math.max(0, Math.round(+total || 0));
+  if (rem <= 0.5) return out;
+  while (rem > WALL_STACK_UNIT + 0.5) { out.push(WALL_STACK_UNIT); rem -= WALL_STACK_UNIT; }
+  if (rem > 0.5) out.push(rem);
+  return out;
+}
+/* 적층 표기 — 표준 2단은 '1000 2단(총 2,000)' · 낮은 높이는 '하단 1000 + 상단 820(총 1,820)' */
+function stackLabel(total){
+  const st = stack1000(total);
+  const sum = st.reduce((a,b)=> a+b, 0);
+  if (st.length === 2 && st[0] === 1000 && st[1] === 1000) return '1000 2단(총 2,000)';
+  if (st.length === 1) return String(st[0]);
+  return st.map((v,i)=> (i===0 ? '하단 ' : (i===st.length-1 ? '상단 ' : '중단 ')) + v).join(' + ')
+    + '(총 ' + sum.toLocaleString('ko-KR') + ')';
+}
+/* 문 높이 자동 추천 — 내부 마감 높이(ART_H)에서 문 위 최소 여유(100)를 뺀 100㎜ 단위 내림 최대값.
+   표준 ART_H 1,980 → 1,800 · 은평 1,800 → 1,700 · 1,750 → 1,600. 사용자가 수동 입력한 dh 는 덮지 않는다. */
+function autoDoorHFor(H){
+  const artH = Math.min(ART_H_STD, Math.max(0, Math.round(+H || 0)));
+  const v = Math.min(DOOR_H_MAX, Math.floor((artH - DOOR_TOP_MIN) / DOOR_H_STEP) * DOOR_H_STEP);
+  return Math.max(0, v);
+}
+
 function buildModel(inp){
   const W = +inp.W, D = +inp.D, H = +inp.H;
   const MOD = +inp.mod;
@@ -1348,6 +1435,17 @@ function buildModel(inp){
      800·1200 은 아래 400 · 시창 · 위 400 · 상단 밴드 400 으로 쌓고,
      600×800 은 상부 1000 코스 안에 100 + 800 + 100 으로 넣는다.
      800×800 은 창 폭을 더 쪼개지 않는다 — 아래 800×400 1장 · 위 800×400 1장 · 상단 밴드 800×400 1장으로 재단. */
+  /* --- 높이 파생 상수 (2026-12-27 대표 확정 · 내부 마감 1,980 기준) ----------
+     H 입력: 표준 2,280·2,195 등(≥1,980)은 Δ=0 그대로, 낮은 높이는 알판/내부 마감 높이를 넣는다(은평 1,800).
+     벽판(PB)  = WALL_TOP = 2,000 − Δ  → 하단 1,000 + 상단 (1,000 − Δ)
+     아트보드  = ART_H    = 1,980 − Δ  → 하단 1,000 + 상단 (980 − Δ)  ← 천장 아트보드 선시공 20㎜ 여유 포함
+     코너 기둥·시창 세로 몰딩 = PILLAR_H = 1,905 − Δ  (1,913 − 마루 8 기준) */
+  const ART_H   = Math.min(ART_H_STD, Math.max(0, H));   // 내부 마감(벽 아트보드) 높이 — 표준 1,980
+  const DELTA   = Math.max(0, ART_H_STD - ART_H);         // 절단량 Δ (표준 0 · 은평 180)
+  const WALL_TOP = CFG.HEAD - DELTA;                      // 벽판 95T PB 총높이 (표준 2,000 · 은평 1,820)
+  const PILLAR_H = MOLD_PILLAR_H - DELTA;                 // 코너 기둥·시창 세로 몰딩 (표준 1,905 · 은평 1,725)
+  const WALL_STACK = stack1000(WALL_TOP);                 // 벽판 적층 [1000, 1000] / [1000, 820]
+  const ART_STACK  = stack1000(ART_H);                    // 아트보드 적층 [1000, 980] / [1000, 800]
   const WIN_SPEC = {
     none:       {w:0,    h:0, cols:[]},
     '600x800':  {w:600,  h:800, cols:[600]},
@@ -1364,8 +1462,9 @@ function buildModel(inp){
   const winBig = (winSpec==='800x800' || winSpec==='1200x800' || winSpec==='double1200');
   const winBelow  = winBig ? 400 : Math.max(20, Math.round((1000-winH)/2));   // 시창 아래
   const winAbove  = winBig ? 400 : winBelow;                                  // 시창 위 400 (샷시 여유 차감 없음)
-  const winTopBand = Math.max(0, CFG.HEAD - winBelow - winH - winAbove);     // 800·1200 상단 밴드 402
-  const winLowBand = winBig ? 0 : Math.max(0, CFG.HEAD - winBelow - winH - winAbove);  // 400 하부 밴드 1000
+  const winTopBand = Math.max(0, WALL_TOP - winBelow - winH - winAbove);     // 큰 시창 상단 밴드 (표준 400 · 은평 220)
+  const winLowBand = winBig ? 0 : Math.max(0, WALL_TOP - winBelow - winH - winAbove);  // 작은 시창 하부 밴드 (표준 1000 · 은평 820)
+  const winOverflow = Math.max(0, (winBelow + winH + winAbove) - WALL_TOP);  // 시창 적층이 벽 높이를 넘는 양
   /* 시창 열의 수직 적층 (아래 → 위). 큰 시창은 아래 400 / 작은 시창은 하부 1000 코스 위에 */
   const winStack = winBig
     ? [{h:winBelow,kind:'below',note:'시창 아래'}, {h:winH,kind:'win'},
@@ -1373,7 +1472,12 @@ function buildModel(inp){
     : [{h:winLowBand,kind:'band',note:'시창 하부 밴드'}, {h:winBelow,kind:'below',note:'시창 아래'},
        {h:winH,kind:'win'}, {h:winAbove,kind:'above',note:'시창 위'}];
   const winBottomY = (()=>{ let yb=0; for(const st of winStack){ if(st.kind==='win') break; yb += st.h; } return yb; })();   // 바닥에서 시창 하단까지
-  const fillH = Math.max(60, CFG.HEAD - dh - 2);   // 문 상단 채움판 높이(198)
+  const doorTopGap = WALL_TOP - dh - 2;           // 문 위 여유 (표준 문 1,800 → 198 · 은평 문 1,690 → 128)
+  const fillH = Math.max(0, doorTopGap);           // 문 상단 채움판 높이 — 0 이면 채움판 없음 (40 이하는 생략)
+  const doorWarn = doorTopGap < 0;                 // 문이 벽 상단(WALL_TOP)을 넘음
+  const fillShort = !doorWarn && fillH <= DOOR_FILL_MIN;   // 문 위 여유가 40 이하 — 채움판 최소 여유 부족
+  const dhRec = autoDoorHFor(H);                   // 자동 추천 문 높이 (표준 1,800 · 은평 1,700)
+  const dhRecAlt = Math.max(0, dhRec - DOOR_H_STEP);   // 한 단계 낮은 추천 (은평 1,600)
   /* --- 부스 등급 : 슈퍼싱글(외벽 1중) / 슈퍼싱글 플러스(문 면만 2중) / 더블(4면 2중) ----
      등급은 벽체 겹수와 도어 수량만 바꾼다. 바닥·천장·마감 규칙은 그대로.
      도어는 플러스·더블 모두 2짝 — 바깥 문(외벽)과 안쪽 문(내벽)을 같은 개구부에 세운다.
@@ -1661,7 +1765,7 @@ function buildModel(inp){
   const winPositions = [];
   const winStackTxt = winStack.map(st=>st.h).join(' + ');
   const winJoints = [];                        // 시창 열 가로 조인트 (바닥에서 높이)
-  { let y=0; winStack.forEach(st=>{ y+=st.h; if(y < CFG.HEAD-1) winJoints.push(Math.round(y)); }); }
+  { let y=0; winStack.forEach(st=>{ y+=st.h; if(y < WALL_TOP-1) winJoints.push(Math.round(y)); }); }
   /* 시창 좌·우에는 반드시 벽이 남는다 — 유리 옆에 벽을 박을 수는 없다.
      창 양옆 최소 150㎜ 채움판(더블은 옆 내벽 110 + 채움)을 확보한 면에만 창을 놓는다.
      (2026-12-02 대표 지시 — "시창 양옆에는 무조건 벽. 시창에다 벽을 박을 수는 없어")     */
@@ -2723,7 +2827,14 @@ function buildModel(inp){
       if(p.kind==='door' || p.kind==='win') return;      // 시창 400 반쪽은 아래 전개 규칙으로 따로 산출
       const note = p.note ? label+' '+p.note
         : label + (p.kind==='mod'?' 모듈':(p.kind==='resid'?' 자투리':' 문 개구부'));
-      wallRows.push({w:p.w, l:1000, qty:2, note, group:'벽판 95T PB'});
+      /* 벽판 95T PB 적층 — 하단 1,000 고정 + 상단 자투리. 표준은 1,000 + 1,000 = 2,000 그대로이고,
+         낮은 높이(Δ)면 상단 판만 1,000 − Δ 로 절단된다. (980 으로 줄이지 않는다 — 980 은 아트보드 상단 전용)
+         stack1000 은 높은 높이(향후)에서도 1,000 + 1,000 + 상단 자투리로 그대로 확장된다. */
+      WALL_STACK.forEach((len, li, arr)=>{
+        const layer = arr.length > 1 ? (li === 0 ? '하단' : (li === arr.length - 1 ? '상단' : '중단')) : '';
+        const cutNote = (layer && len !== WALL_STACK_UNIT) ? ' · ' + layer + ' ' + len : '';
+        wallRows.push({w:p.w, l:len, qty:1, note: note + cutNote, group:'벽판 95T PB'});
+      });
     });
     /* 2중 벽체 — 내벽은 외벽 분할선을 억지로 따르지 않고, 내벽 실제 구간 [b0,b1]에서
        문·시창 개구부만 비운 뒤 600 모듈 + 마지막 자투리 1개로 새로 나눈다.
@@ -2750,7 +2861,11 @@ function buildModel(inp){
         modSplit(r.b - r.a).forEach(bk=>{ pcs.push({a:aa, b:aa+bk.w, w:Math.round(bk.w), kind:bk.kind}); aa += bk.w; });
       });
       innerInfo.push({k:s.k, label, a0:b0, a1:b1, pcs, holes});
-      pcs.forEach(p=> innerRows.push({w:p.w, l:1000, qty:2, note:'내벽 '+label}));
+      pcs.forEach(p=> WALL_STACK.forEach((len, li, arr)=>{
+        const layer = arr.length > 1 ? (li === 0 ? '하단' : (li === arr.length - 1 ? '상단' : '중단')) : '';
+        const cutNote = (layer && len !== WALL_STACK_UNIT) ? ' · ' + layer + ' ' + len : '';
+        innerRows.push({w:p.w, l:len, qty:1, note:'내벽 '+label + cutNote});
+      }));
     }
   });
   merge2(wallRows).forEach(p=>add('벽판 95T PB', p.w, p.l, p.qty, p.note));
@@ -2761,7 +2876,7 @@ function buildModel(inp){
   if(dblFaces.length && innerRows.length){
     merge2(innerRows).forEach(p=>add(INNER_GROUP, p.w, p.l, p.qty, p.note));
   }
-  if(fillH > 40) add('문·개구부', dw, fillH, doorCount, '문 상단 채움판 '+dw+'×'+fillH+' · 문 700+2mm 여유'+(doorCount>1? ' · 외벽·내벽 2짝':''));
+  if(fillH > DOOR_FILL_MIN) add('문·개구부', dw, fillH, doorCount, '문 상단 채움판 '+dw+'×'+fillH+' · 문 700+2mm 여유'+(doorCount>1? ' · 외벽·내벽 2짝':''));
   if(winCount>0){
     const wnote = (winMoved? ' · '+sideName[winSideKey]+' 배치' : '')
                 + (winDoorMoved? ' · 문 좌우 이동' : '')
@@ -2843,7 +2958,7 @@ function buildModel(inp){
   /* 코너 기둥을 따내면 면적·둘레도 ㄱ자 실면적으로 잡는다 (단차 벽 판 포함) */
   const perimSpan = notch.on ? sum(allSegs.map(s=>s.span)) : sum(sides.map(s=>s.span));
   const floorArea = notch.on ? notch.area/1e6 : (W*D)/1e6;
-  const wallArea = (perimSpan*CFG.HEAD)/1e6;
+  const wallArea = (perimSpan*WALL_TOP)/1e6;
   /* 외부 마감 면적 — 알판을 대는 면의 외경 길이 합 × 층고 (제외한 면은 0) */
   const extLen  = sum(sides.filter(s=>extSet(s.k)).map(s=>s.len));
   const extArea  = (extLen*H)/1e6;
@@ -2869,7 +2984,7 @@ function buildModel(inp){
         else cutN++;                                                   // 문 반대쪽 끝
       });
     }
-    return t + Math.max(0, len0 - cutN*9)*BNB.WALL_H/1e6;
+    return t + Math.max(0, len0 - cutN*9)*ART_H/1e6;
   }, 0);
   const ceilArtArea = (W*D)/1e6;
   /* 마블폼·합판은 원판(600×2400)이 아니라 실제 발주 단위(575×975 장 · 0.560625㎡)로 센다
@@ -2877,7 +2992,7 @@ function buildModel(inp){
   const MARBLE_M2 = CFG.MARBLE_W * CFG.MARBLE_L / 1e6;      // 0.560625 ㎡
   /* 내벽(2중) 면적 — 실제 내벽 판(높이 1000 × 2단) 합으로 센다. 코너 기둥 단차 벽의 내벽까지 포함 */
   const dblArea = dblFaces.length
-    ? Math.round(innerInfo.reduce((t,i)=> t + i.pcs.reduce((a,p)=> a + p.w, 0) * 2, 0) / 1000 * 100) / 100
+    ? Math.round(innerInfo.reduce((t,i)=> t + i.pcs.reduce((a,p)=> a + p.w, 0) * (WALL_TOP/1000), 0) / 1000 * 100) / 100
     : 0;
   /* 마블폼 분리 산출 (2026-12-04 — 더블 내벽 60T 1겹)
      · 외벽 : 액자틀 45T 2겹 — 벽 면적 기준 (예전과 같은 산식)
@@ -2936,6 +3051,9 @@ function buildModel(inp){
 
   return {
     inp, W, D, H, MOD, JOINT, JOINT_IN, CEIL_2PLY, CEIL_LONG, dw, dh, fillH, sides, opp, doorSide, doorAlign, usedAlign, doorHinge, doorPos, doorDrawnLeft, doorMeasuredAlign, sideName,
+    /* 높이 파생값 — 내부 마감 1,980 기준 절단 Δ (2026-12-27) */
+    artH: ART_H, delta: DELTA, wallTop: WALL_TOP, pillarH: PILLAR_H, wallStack: WALL_STACK, artStack: ART_STACK,
+    doorTopGap, doorWarn, fillShort, winOverflow, dhRec, dhRecAlt,
     /* 등급별 벽체 구성 — 평면도·단면도·자재표가 같은 값을 본다 */
     wallCfg: { air: AIR_T, inT: IN_T, outT: CFG.FIN, total: CFG.FIN + AIR_T + IN_T,
                gap: AIR_T > 0, label: grade === 'double' ? '110 + 30 + 80 = 220' : (gradeDef.faces.length ? '110 + 110 = 220' : '110') },
@@ -4366,8 +4484,12 @@ function sheetPlan(m){
         : '1. ㎜ 단위, 외경 기준. 등급 더블 — 4면 모두 외벽 110 + 공기층 30 + 내벽 80(60T 마블 1겹) = 220 (부스 안에 부스).',
     '2. '+m.sideName[longSide.k]+' '+sumOf(longSide)+' = '+longSide.len+' (전길이).',
     '3. '+m.sideName[m.doorSide]+' '+sumOf(S(m.doorSide))+' = '+S(m.doorSide).len+' (좌·우 벽 안쪽 '+S(m.doorSide).span+').',
-    '4. 벽판 95T PB는 600 모듈 + 자투리, 1000 2단(총 2000) 시공. 좌·우 벽은 모서리까지 전길이 한 줄로 세움.',
-    '5. 문 개구부 '+m.dw+' × '+m.dh+' + 상단 채움판 '+m.dw+' × '+m.fillH+' (문 상단 2000) — '
+    '4. 벽판 95T PB는 600 모듈 + 자투리, ' + stackLabel(m.wallTop) + ' 시공'
+      + (m.delta > 0 ? ' (내부 마감 ' + m.artH + ' · 절단 Δ' + m.delta + ')' : '')
+      + '. 좌·우 벽은 모서리까지 전길이 한 줄로 세움.',
+    '5. 문 개구부 '+m.dw+' × '+m.dh
+      + (m.fillH > 40 ? ' + 상단 채움판 '+m.dw+' × '+m.fillH+' (문 상단 '+m.wallTop+') — '
+                      : ' (상단 채움판 없음 · 문 위 여유 '+Math.max(0, m.doorTopGap)+' · 문 상단 '+m.wallTop+') — ')
       + (m.doorCount > 1 ? '외벽·내벽 각 1짝 — 바깥 문은 바깥으로, 안쪽 문은 '+hingeName(m.doorHinge==='left'?'right':'left')+'으로 부스 안쪽으로 열려 옆 내벽에 붙습니다.'
          : '부스 바깥으로 열림.'),
     '6. 경첩 '+hingeName(m.doorHinge)+' — 문 밖에서 마주보았을 때 경첩이 '+ (m.doorHinge==='left'?'왼쪽':'오른쪽') +'. 여닫이 호 반지름 = 문 폭.'
@@ -4379,7 +4501,7 @@ function sheetPlan(m){
       + ' · 우 채움 '+m.winFillR+(m.winFillL===m.winFillR?' (대칭)':'')
       + ' (시창 양옆 벽 최소 '+m.minWinSide+' ㎜ 확보'
       + (m.winMoved? ' · 요청 '+(m.sideName[m.winSide]||m.winSide)+'에 자리가 없어 '+m.sideName[m.winSideKey]+'로 옮김':'') + ')'
-      + '. 시창 열 '+m.winStackTxt+' = '+CFG.HEAD+'.');
+      + '. 시창 열 '+m.winStackTxt+' = '+m.wallTop+'.');
   }
   notes.push((m.winCount>0? '8. ':'7. ')+'라인타공 1면 = '+m.sideName[m.lineFace]
     + ' (내부 '+m.lineLen+') — '+(m.lightMode==='rail'
@@ -5533,8 +5655,10 @@ function sheetFloorCeil(m){
    ===================================================================== */
 function sheetElevation(m){
   let s = sheetHead('A-103','벽체 전개도 · 벽체 단면','ELEVATION (UNFOLDED) · '
-    + (m.grade==='double' ? '내벽 80 (공기층 30 · 60T 마블 1겹) · ' : '') + '벽판 95T PB 1000 2단 · 문 상단 '+m.fillH+' 채움판'
-    + (m.winCount? ' · 시창 '+m.winW+'×'+m.winH+' ('+m.winStackTxt+' = '+CFG.HEAD+')' : ''));
+    + (m.grade==='double' ? '내벽 80 (공기층 30 · 60T 마블 1겹) · ' : '') + '벽판 95T PB ' + stackLabel(m.wallTop)
+    + (m.delta > 0 ? ' · 절단 Δ' + m.delta + '(내부 마감 ' + m.artH + ')' : '')
+    + ' · 문 상단 ' + (m.fillH > 40 ? m.fillH + ' 채움판' : '채움판 없음(여유 ' + Math.max(0, m.doorTopGap) + ')')
+    + (m.winCount? ' · 시창 '+m.winW+'×'+m.winH+' ('+m.winStackTxt+' = '+m.wallTop+')' : ''));
   s += pageNo('A-103',sheetSeq('ele'),PAGE_TOTAL);
   const EDGE_E = '#14171A';
   const INNER = '#1F7A69';
@@ -5563,8 +5687,8 @@ function sheetElevation(m){
       }
     });
 
-    /* 문 상단· 1000 2단 기준선 */
-    o += L(x0, y + hh - CFG.HEAD*sc, x0+spanW, y + hh - CFG.HEAD*sc, {stroke:'#6E7A82', sw:1.2, dash:'6 2.6'});
+    /* 문 상단(벽판 상단 WALL_TOP 레벨)· 1000 2단 기준선 — 벽 위로 이탈 금지(상부 밴드가 있을 때만 그림) */
+    if(m.wallTop < m.H - 0.5) o += L(x0, y + hh - m.wallTop*sc, x0+spanW, y + hh - m.wallTop*sc, {stroke:'#6E7A82', sw:1.2, dash:'6 2.6'});
     o += L(x0, y+hh-1000*sc, x0+spanW, y+hh-1000*sc, {stroke:'#6B747B', sw:1.1, dash:'5 2.2'});
 
     /* 모듈 분할선 — 전길이 벽은 외경 끝(0)부터 600, 문 면은 좌·우 벽 안쪽부터 */
@@ -5578,12 +5702,13 @@ function sheetElevation(m){
     const doorP = side.pieces.find(p=>p.kind==='door');
     if(doorP){
       const di = layout.find(i=>i.kind==='door');
-      const dx = x + di.at*sc, dwp = doorP.w*sc, dhp = m.dh*sc, fhp = m.fillH*sc;
+      const dx = x + di.at*sc, dwp = doorP.w*sc, dhp = m.dh*sc;
+      const fhp = Math.max(0, Math.min(m.fillH, m.H - m.dh))*sc;   /* 채움판은 벽 상자 위로 넘지 않게 클램프 */
       o += R(dx, y+hh-dhp, dwp, dhp, {fill:'#F7F4ED', stroke:'#8A4210', sw:2.0});
-      o += R(dx, y+hh-dhp-fhp, dwp, fhp, {fill:'#FBEFE4', stroke:'#8A4210', sw:1.6});
+      if(m.fillH > 40) o += R(dx, y+hh-dhp-fhp, dwp, fhp, {fill:'#FBEFE4', stroke:'#8A4210', sw:1.6});
       o += T(dx+dwp/2, y+hh-dhp/2-2, '방음문 '+(m.dw)+'×'+(m.dh), {size: opts.big?8.6:6.8, anchor:'middle', fill:'#8A4210', weight:800});
       o += T(dx+dwp/2, y+hh-dhp/2+9, '시스템도어', {size: opts.big?7:5.4, anchor:'middle', fill:'#9A4E1E'});
-      o += T(dx+dwp/2, y+hh-dhp-fhp/2+2, m.dw+'×'+m.fillH, {size: opts.big?7:5.4, anchor:'middle', fill:'#8A4210', mono:true, weight:700});
+      if(m.fillH > 40) o += T(dx+dwp/2, y+hh-dhp-fhp/2+2, m.dw+'×'+m.fillH, {size: opts.big?7:5.4, anchor:'middle', fill:'#8A4210', mono:true, weight:700});
       /* 경첩 · 손잡이 — 좌/우경첩에 맞춰 좌우로 뒤집힘 (도면 왼쪽 = 벽면 시작) */
       const hingeEnd = hingeAtEnd(side.k, m.doorHinge);
       const hyy = y + hh - dhp*0.5;
@@ -5802,12 +5927,15 @@ function sheetElevation(m){
   const memo = [
     '외벽 알판 9T · 내부 마감재 9T는 마감층 — 벽체 110은 액자틀 기준입니다.',
     '95T 날개는 액자틀 사방 테두리, 안쪽에 45T 마블 2겹 충전 (5T 여유).',
-    '· 벽판 95T PB는 1000×600 2단(1000+1000=2000)으로 세우고, 상단 '+(m.H-CFG.HEAD)+'은 상부 밴드로 마감.',
+    m.delta > 0
+      ? '· 벽판 95T PB는 1000×600 하단 1000 + 상단 ' + (m.wallTop - 1000) + ' = ' + m.wallTop + '으로 세우고(내부 마감 ' + m.artH + ' · 절단 Δ' + m.delta + '), 벽 아트보드 ' + m.artH + ' = 하단 1000 + 상단 ' + (m.artH - 1000) + ' (천장 아트보드 선시공 20㎜ 여유 반영).'
+      : '· 벽판 95T PB는 1000×600 2단(1000+1000=2000)으로 세우고, ' + (m.H - m.wallTop > 0.5 ? '상단 ' + (m.H - m.wallTop) + '은 상부 밴드로 마감' : '천장까지 벽판이 닿습니다(상부 밴드 없음)')
+        + ' · 벽 아트보드 1980 = 하단 1000 + 상단 980 (천장 아트보드 선시공 20㎜ 여유 반영).',
     '· 좌·우 벽은 외경 끝~끝 전길이로 세우고, 문 면은 좌·우 벽 안쪽(내폭 −220)에 끼워 시공.',
-    '· 문 개구부 '+m.dw+'×'+m.dh+' + 상단 채움 '+m.dw+'×'+m.fillH+' — 문 상단 2000 레벨 · 바깥 열림(외여닫이).'
+    '· 문 개구부 '+m.dw+'×'+m.dh + (m.fillH > 40 ? ' + 상단 채움 '+m.dw+'×'+m.fillH : ' · 상단 채움판 없음(문 위 여유 ' + Math.max(0, m.doorTopGap) + ')') + ' — 문 상단 '+m.wallTop+' 레벨 · 바깥 열림(외여닫이).'
   ];
   if(m.winCount>0){
-    memo.push('· 시창 '+m.winW+'×'+m.winH+' 열 적층 : '+m.winStackTxt+' = '+CFG.HEAD+(m.winBig? ' (위판 400)' : ' (상부 1000 코스 안)')+'.');
+    memo.push('· 시창 '+m.winW+'×'+m.winH+' 열 적층 : '+m.winStackTxt+' = '+m.wallTop+(m.winBig? ' (위판 400)' : ' (상부 1000 코스 안)')+'.');
     memo.push('· 시창 좌우 채움 '+m.winFillL+' / '+m.winFillR+' ㎜'+(m.winFillL===m.winFillR?' (좌우 대칭)':'')+' — '+m.sideName[m.winSideKey]+' · 면 안쪽 '+Math.round(m.winRegion.b-m.winRegion.a)+'.');
   }
   memo.push('· 샷시·문 2mm 여유 — 문 개구부 700+2='+m.dw+(m.winBig? ', 시창 위판 '+m.winAbove : ', 시창은 상부 코스 100+800+100')+'.');
@@ -5819,7 +5947,7 @@ function sheetElevation(m){
     memo.push('· 등급 슈퍼싱글 플러스 — '+(m.sideName[m.dblFaces[0]]||'문 면')+'(문 면)에 내벽 110을 외벽 110 안쪽에 한 겹 더 밀착(공기층 없이 합 220). 문은 외벽·내벽 각 1짝, 안쪽 문은 부스 안쪽으로 열림.');
   } else if(m.grade === 'double'){
     memo.push('· 등급 더블 — 4면을 외벽 110 → 공기층 30 → 내벽 80(60T 마블 1겹)로 세웁니다(합 220, 부스 안에 부스). 공기층은 문·시창 개구부에서 문틀·창틀로 막히고, 내벽과 외벽은 실리콘 실링으로 분리합니다.');
-    memo.push('· 내부 시공 순서 — 벽체·천장 골조 → 실리콘 실링 → ① 내부 강화마루(8T) 선시공 → ② 천장 아트보드(9T) → ③ 내벽 아트보드·라인타공(1,980).');
+    memo.push('· 내부 시공 순서 — 벽체·천장 골조 → 실리콘 실링 → ① 내부 강화마루(8T) 선시공 → ② 천장 아트보드(9T) → ③ 내벽 아트보드·라인타공(' + m.artH + ').');
   }
   memo.push('접합부 실링 · 내부 1면 라인타공 · 마루 '+CFG.MARU+' · 몰딩 45T · 경첩 '+hingeName(m.doorHinge)+'.');
   putRules('ele','A-103 벽체 전개도 · 단면 — 시공 메모', memo);
@@ -7215,7 +7343,12 @@ function sheetRoomLayout(m){
    7-B. 비앤비(B&B) 아트보드 발주표
    실물 카톡 발주서 3건(2026-11-21 IMG_1408 · 1409 · 1410)의 표기를 따른다.
    · 라인타공 1면을 먼저 빼고 나머지 3면 + 천장만 산출
-   · 벽 1980쪽 면치기 = 외벽 PB 모듈(600 + 끝 자투리)을 따라 자르고, 전길이 면은 양 끝 교차 벽 두께(110/220)를 빼고 시작
+   · 벽 아트보드 2분할 (2026-12-27 대표 확정 · 전 높이 적용 · 허리 몰딩 없음)
+     = 하단 1,000 × w 1장 + 상단 (ART_H − 1,000) × w 1장  →  표준 1,000 + 980 = 1,980 · 은평 1,000 + 800 = 1,800
+     ART_H = 1,980 − Δ (Δ = 1,980 − 내부 마감 높이). 상단 980 은 천장 아트보드 선시공 20㎜ 여유가 반영된 값이고,
+     벽판 95T PB(2,000 = 1,000 + 1,000)와는 다른 기준이다 — 벽판을 980 으로 적지 않는다.
+     나중에 높은 높이(ART_H > 1,980)로 확장되면 stack1000 처럼 1,000 + 1,000 + 상단 자투리가 된다.
+   · 벽면 면치기 = 외벽 PB 모듈(600 + 끝 자투리)을 따라 자르고, 전길이 면은 양 끝 교차 벽 두께(110/220)를 빼고 시작
      (예: PB 600+600+600+200 → 90·600·600·490 → 90을 안쪽 판에 합침 → 690·600·490 → 뒷면 끝 9T → 681·600·490)
    · PB 모듈 방향 = 자투리(200)는 문 반대쪽(뒷면 · 맨 상단) · 600 본판은 문 면 쪽 (평면도 A-101 과 같은 방향)
    · 선접 = 판이 양 끝 다 노출되는 면(앞·뒤) → 9T 차감 없음
@@ -7226,7 +7359,8 @@ function sheetRoomLayout(m){
    · 시창 위·아래는 800 면치기(400×800 2개) · 391 면치기(800×391 1개)로 따로
    ===================================================================== */
 const BNB = {
-  WALL_H: 1980,   // 벽 아트보드 높이 — '1980쪽 면치기' (층고 2280 기준 표준값) · 1990은 2026-11-26 하루 현장 예외였으므로 쓰지 않는다
+  WALL_H: 1980,   // 벽 아트보드 표준 높이 (1,980 = 천장 아트보드 선시공 20㎜ 여유 포함) — 낮은 높이는 m.artH = 1,980 − Δ
+                  //   · 1990은 2026-11-26 하루 현장 예외였으므로 쓰지 않는다
   T: 9,           // 모서리 후접 9T 차감
   GAP: 5,         // 천장 면치기 여유 (내부 1780 → 1775)
   MAXL: 2400      // 천장 판 길이 상한 — 넘으면 반씩 대칭 분할 (원판 600×2400)
@@ -7292,7 +7426,13 @@ function bnbWallWidths(m, k){
 }
 
 function bnbOrder(m, inp){
-  const MOD = m.MOD || 600, T = BNB.T, WALL_H = BNB.WALL_H;
+  const MOD = m.MOD || 600, T = BNB.T;
+  /* 벽 아트보드 높이 = 1,980 − Δ (표준 1,980 · 은평 1,800). 상단 980 은 천장 아트보드 선시공 20㎜ 여유가 반영된 값.
+     모든 높이에서 벽면 열은 '하단 1,000 × w + 상단 (ART_H − 1,000) × w' 2분할로 발주한다 (허리 몰딩 없음).
+     벽판 95T PB(2,000 = 1,000 + 1,000)와의 차이 20㎜ 를 섞지 않는다 — 980 은 아트보드 상단 전용. */
+  const ART_H = (m.artH != null ? m.artH : BNB.WALL_H);
+  const LOW_H = 1000;                          // 하단 1,000 고정
+  const UP_H  = Math.max(0, ART_H - LOW_H);    // 상단 자투리 — 표준 980 · 은평 800
   const MINP = 100;            // 아트보드 최소 제작 100㎜ — 이보다 작은 조각은 단독 발주 불가
   const smallW = [];           // 100 미만이라 100으로 올려 발주한 조각(현장 재단)
   const fixMin = w => { if(w > 0 && w < MINP){ smallW.push(w); return MINP; } return w; };
@@ -7334,7 +7474,7 @@ function bnbOrder(m, inp){
   const ring = ['front','right','back','left'];
   const i0 = Math.max(0, ring.indexOf(m.lineFace));
   const faces = [1,2,3].map(k=> ring[(i0+k)%4]);
-  const wallItems = [], aboveItems = [], belowItems = [], faceItems = [];
+  const aboveItems = [], belowItems = [], faceItems = [];
   let doorItem = null, winInfo = null;
   faces.forEach(k=>{
     const isDoor = (k === m.doorSide);
@@ -7349,16 +7489,16 @@ function bnbOrder(m, inp){
       widths = bnbSplit(fL, MOD).concat(bnbSplit(fR, MOD));
     } else if(isDoor) widths = bnbSplit(run, MOD);
     else widths = bnbWallWidths(m, k);            // 문·시창 없는 면 — 외벽 PB 모듈 기준
-    widths = widths.map(fixMin);
-    const items = widths.map(w=>({s: WALL_H+'*'+w, q:1}));
+    const widths0 = widths.map(fixMin);
     /* 배열은 모든 면이 **at=0 → at=len 순서(도면과 같은 방향)** — 후접 −9T 는 아래에서 면별 끝으로 건다.
-       insetFace(선접 면)는 양 끝을 그대로 둔다. */
-    faceItems.push({face:k, items, insetFace});
-    if(isDoor) doorItem = {s: fixMin(Math.round(m.dw - T)) + '*' + fixMin(Math.round(m.fillH - T)), q: (m.doorCount || 1)};
+       insetFace(선접 면)는 양 끝을 그대로 둔다. 폭 배열만 들고 있다가 아래에서 하단·상단 2줄로 펼친다. */
+    faceItems.push({face:k, widths: widths0.slice(), insetFace});
+    if(isDoor && (m.fillH - T) >= MINP && (m.dw - T) >= MINP)
+      doorItem = {s: fixMin(Math.round(m.dw - T)) + '*' + fixMin(Math.round(m.fillH - T)), q: (m.doorCount || 1)};
     if(isWin){
       /* 시창 위·아래 판 — 100 미만(예: 91)은 100으로 발주하고 현장에서 다듬는다 */
       const belowH = m.winBottomY > T ? fixMin(Math.max(MINP, Math.round(m.winBottomY - T))) : 0;
-      const aboveRaw = Math.max(0, Math.round((WALL_H - belowH - m.winH)/10)*10);
+      const aboveRaw = Math.max(0, Math.round((ART_H - belowH - m.winH)/10)*10);
       const aboveH = aboveRaw > 0 ? fixMin(aboveRaw) : 0;
       const n = Math.max(1, Math.ceil(m.winW / MOD));
       const pw = fixMin(Math.round(m.winW / n));
@@ -7381,21 +7521,21 @@ function bnbOrder(m, inp){
     ? (hingeAtEnd(m.doorSide, m.doorHinge) ? 'right' : 'left')
     : (hingeAtEnd(m.doorSide, m.doorHinge) ? 'front' : 'back');
   const cutEnd = (fi, atStart, nbSide) => {
-    const items = fi.items;
-    if(!items.length) return;
-    const li = atStart ? 0 : items.length - 1;
-    const lastW = +items[li].s.split('*')[1];
+    const ws = fi.widths;
+    if(!ws.length) return;
+    const li = atStart ? 0 : ws.length - 1;
+    const lastW = ws[li];
     if(!(lastW > T + 20)) return;
     const cut = lastW - T;
     const mergeInto = atStart ? li + 1 : li - 1;            // 100㎜ 미만이면 안쪽 판에 합침
     const label = m.sideName[fi.face] + ' · ' + (endName[nbSide] || nbSide) + ' 쪽';
-    if(cut < MINP && items[mergeInto]){
-      const prevW = +items[mergeInto].s.split('*')[1];
-      items[mergeInto].s = WALL_H + '*' + (prevW + cut);
-      items.splice(li, 1);
+    if(cut < MINP && ws[mergeInto] != null){
+      const prevW = ws[mergeInto];
+      ws[mergeInto] = prevW + cut;
+      ws.splice(li, 1);
       joints.push({side: label, from: lastW, to: prevW + cut, merged: true, prev: prevW});
     } else {
-      items[li].s = WALL_H + '*' + cut;
+      ws[li] = cut;
       joints.push({side: label, from: lastW, to: cut, merged: false});
     }
   };
@@ -7414,20 +7554,32 @@ function bnbOrder(m, inp){
   /* 2000×2000 앞면 문(우경첩) · 시창 800 · 라인타공 뒷면 → 좌 681·600·490 / 우 681·600·481 / 문 면 139·139 */
   const jointFrom = joints.length ? joints : null;
   /* 벽 판 목록은 후접(-9T)과 100㎜ 미만 병합을 끝낸 뒤에 모은다.
-     병합으로 빠진 조각이 옛 수량으로 남아 한 장 더 발주되는 일을 막는다. */
-  faceItems.forEach(fi=> fi.items.forEach(it=> wallItems.push(it)));
-  add(WALL_H + '쪽 면치기', wallItems);
-  /* 줄 순서 정리 (2026-11-26 대표님 실제 발주서 순서) — 600 모듈 먼저, 그 다음 합침으로 길어진 판,
-     나머지는 긴 판부터. 같은 치수는 한 줄로 합쳐 둔다. 수량·치수는 바뀌지 않는다. */
-  const wallGroup = groups.find(g=> g.header === WALL_H + '쪽 면치기');
-  if(wallGroup){
+     병합으로 빠진 조각이 옛 수량으로 남아 한 장 더 발주되는 일을 막는다.
+     모든 높이 2분할 — 하단 1,000 × w 1장 + 상단 (ART_H − 1,000) × w 1장 (허리 몰딩 없음).
+     표준 1,980 → 하단 1,000 + 상단 980 · 은평 1,800 → 하단 1,000 + 상단 800. */
+  const lowItems = [], upItems = [];
+  faceItems.forEach(fi=>{
+    fi.widths.forEach(w=>{
+      lowItems.push({s: LOW_H + '*' + w, q: 1});
+      if(UP_H > 0) upItems.push({s: UP_H + '*' + w, q: 1});
+    });
+  });
+  const sortWall = (header)=>{
+    const g = groups.find(x=> x.header === header);
+    if(!g) return;
     const wOf = r => +r.s.split('*')[1];
-    wallGroup.rows.sort((a,b)=>{
+    g.rows.sort((a,b)=>{
       const wa = wOf(a), wb = wOf(b);
       const ra = wa === MOD ? 0 : (wa > MOD ? 1 : 2), rb = wb === MOD ? 0 : (wb > MOD ? 1 : 2);
       return ra - rb || wb - wa;
     });
-  }
+  };
+  /* 줄 순서 정리 (2026-11-26 대표님 실제 발주서 순서) — 600 모듈 먼저, 그 다음 합침으로 길어진 판,
+     나머지는 긴 판부터. 같은 치수는 한 줄로 합쳐 둔다. 수량·치수는 바뀌지 않는다. */
+  const LOW_HEAD = LOW_H + '쪽 면치기 (하단 1,000)';
+  add(LOW_HEAD, lowItems); sortWall(LOW_HEAD);
+  const UP_HEAD = UP_H + '쪽 면치기 (상단 · ' + (m.delta > 0 ? '절단 Δ' + m.delta : '천장 아트보드 20 여유') + ')';
+  if(UP_H > 0){ add(UP_HEAD, upItems); sortWall(UP_HEAD); }
   if(aboveItems.length) add(winInfo.aboveH + ' 면치기', aboveItems);
   if(belowItems.length) add(winInfo.belowH + ' 면치기', belowItems);
   if(doorItem) add(Math.round(m.fillH - T) + '면치기', [doorItem]);
@@ -7467,7 +7619,7 @@ function bnbOrder(m, inp){
 
   return {
     text, groups, count, area, boards, boardM2: BOARD_M2, color, flame, jointFrom, winInfo, ceilNote, smallW,
-    faces, faceNames: faces.map(k=> m.sideName[k])
+    faces, faceNames: faces.map(k=> m.sideName[k]), artH: ART_H, lowH: LOW_H, upH: UP_H, lowHead: LOW_HEAD, upHead: (UP_H > 0 ? UP_HEAD : '')
   };
 }
 
@@ -7480,11 +7632,16 @@ function bnbCardHTML(m){
   if(m.winCount > 0 && m.lineFace === m.winSideKey) warns.push('라인타공 면에 시창이 있습니다 — 시창 위·아래 판도 발주에서 빠집니다');
   if(m.winCount > 0 && m.winTight) warns.push('시창 '+m.winW+' — 이 규격에는 양옆 벽(최소 '+m.minWinSide+'㎜)을 남길 자리가 없습니다. 창 폭을 줄이거나 규격을 키우세요');
   if(m.winCountCut) warns.push('시창을 요청 '+m.winCount+'개에서 '+m.winPlaced+'개로 줄여 배치했습니다 (양옆 벽 확보)' );
-  if(Math.round(m.H) !== 2280) warns.push('층고 '+m.H+' — 벽 아트보드 높이 '+BNB.WALL_H+'은 층고 2280 기준입니다');
+  /* 높이 연동 경고 (2026-12-27) — 표준 1,980(Δ=0)이면 경고 없음. 낮은 높이는 자동 절단되니 높이 경고 대신 수치 안내를 kv 에 넣는다. */
+  if(m.doorWarn) warns.push('문 높이 '+m.dh+' — 벽 상단 '+m.wallTop+' 보다 큽니다. 문 높이를 '+(m.dhRec||'-')+' 이하로 낮추세요');
+  else if(m.fillH <= DOOR_FILL_MIN) warns.push('문 위 여유 '+Math.max(0, m.doorTopGap)+'㎜ — 40㎜ 이하라 문 위 채움판·문 위판을 발주할 수 없습니다. 문 높이를 '+(m.dhRec||'-')+' 이하로 낮추세요');
+  if(m.winCount > 0 && m.winOverflow > 0) warns.push('시창 적층이 벽 높이('+m.wallTop+')를 '+(m.winOverflow)+'㎜ 넘습니다 — 시창 규격을 낮추세요');
+  if(m.delta <= 0 && Math.round(m.H) > 2280) warns.push('층고 '+m.H+' — 높은 높이 확장(1,000+1,000+상단 자투리)은 아직 미적용이라 표준 1,980 기준으로 산출합니다');
   if(o.smallW && o.smallW.length) warns.push('100㎜ 미만 조각 '+o.smallW.join(' · ')+' → 100으로 발주하고 현장 재단');
   const kv = [
     ['발주 면', o.faceNames.join(' · ') + ' + 천장'],
     ['벽 길이', '앞·뒤 ' + m.clearW + ' · 좌·우 ' + m.clearD + ' (내부 유효 기준)'],
+    ['벽 아트보드 높이', o.artH + ' = 하단 1,000 + 상단 ' + o.upH + (m.delta > 0 ? ' (절단 Δ' + m.delta + ')' : ' (천장 아트보드 20 여유)')],
     ['원단', o.color + ' 아트보드 ' + o.flame],
     ['총 수량', o.count + ' 개 (재단 조각) · ' + o.area.toFixed(2) + ' ㎡'],
     ['원판 환산', '1220×2420 약 ' + o.boards + '장 · 조각 ' + o.count + '개'],
@@ -7511,10 +7668,10 @@ function bnbCardHTML(m){
           <summary>산출 규칙</summary>
           <ol>
             <li>라인타공 <b>1면을 빼고 나머지 3면 + 천장</b>만 발주합니다.</li>
-            <li>벽 <b>${BNB.WALL_H}쪽 면치기</b> — 외벽 PB 모듈(<b>600 + 끝 자투리</b>)을 그대로 따라 자릅니다. 좌·우 벽처럼 <b>전길이로 서는 면</b>은 양 끝에서 교차 벽 두께(<b>110 · 2중 220</b>)를 빼고 시작하고, <b>100㎜ 미만</b> 조각은 안쪽 판에 합칩니다 (2000×2000 → 위 200+600+600+600 → 90·600·600·490 → 690·600·490).</li>
+            <li>벽 <b>하단 ${o.lowH}쪽 + 상단 ${o.upH}쪽 면치기</b> — 벽면 열을 <b>하단 1,000 × w 1장 + 상단 (${o.artH} − 1,000) × w 1장</b>으로 항상 2분할 발주합니다(허리 몰딩 없음). 상단 ${o.upH}은 천장 아트보드 선시공 20㎜ 여유가 반영된 아트보드 높이 ${o.artH} 기준이고 벽판 95T PB(2,000 = 1,000 + 1,000)와는 별개입니다. 외벽 PB 모듈(<b>600 + 끝 자투리</b>)을 그대로 따라 자르며, 좌·우 벽처럼 <b>전길이로 서는 면</b>은 양 끝에서 교차 벽 두께(<b>110 · 2중 220</b>)를 빼고 시작하고, <b>100㎜ 미만</b> 조각은 안쪽 판에 합칩니다 (2000×2000 → 위 200+600+600+600 → 90·600·600·490 → 690·600·490).</li>
             <li><b>선접·후접</b> — 판이 양 끝 다 노출되는 <b>선접 면(앞·뒤)</b>은 그대로 두고, 교차 벽에 가려지는 <b>후접 면(좌·우)</b>만 끝 판을 9T 짧게 발주합니다. <b>문 반대쪽(뒷면) 끝은 항상 후접</b>(690 → 681), <b>문 면 쪽 끝은 경첩 쪽만 후접</b>(490 → 481)이고 <b>문틀(래치) 쪽은 선접 그대로</b>(490)입니다. 라인타공 면이 문 면이면 그 끝도 후접입니다. 차감 뒤 <b>100㎜ 미만</b>이 되면 안쪽 판에 합쳐 한 장으로 발주합니다.</li>
             <li>외벽 PB 모듈 방향 — 자투리(200 등)는 <b>문 반대쪽(맨 상단)</b>, 600 본판은 <b>문 면 쪽</b>입니다. 라인타공 면을 어느 쪽으로 옮기든 바뀌지 않고, 평면도 A-101 좌·우 벽체 분할과 같은 방향입니다.</li>
-            <li>문 위 <b>${Math.round(m.fillH - BNB.T)}면치기</b> — ${Math.round(m.dw-BNB.T)} × ${Math.round(m.fillH-BNB.T)} (${m.dw} − 9) × ${m.doorCount || 1}${(m.doorCount||1)>1? ' (외벽·내벽 각 1짝)' : ''}.</li>
+            <li>문 위 ${m.fillH > BNB.T + 100 ? '<b>' + Math.round(m.fillH - BNB.T) + '면치기</b> — ' + Math.round(m.dw-BNB.T) + ' × ' + Math.round(m.fillH-BNB.T) + ' (' + m.dw + ' − 9) × ' + (m.doorCount || 1) + ((m.doorCount||1)>1? ' (외벽·내벽 각 1짝)' : '') : '판 없음 — 문 위 여유 ' + Math.max(0, m.doorTopGap) + '㎜ 로 40㎜ 이하'}. (문 상단 여유 = 벽판 상단 ${m.wallTop} − 문 ${m.dh} − 2 = ${Math.max(0, m.doorTopGap)})</li>
             <li>천장 — 내부 −${BNB.GAP} <b>${BNB.MAXL} 이하 한 장</b>, 넘으면 <b>반씩 대칭</b>으로 나눠 <b>양쪽 면치기</b>.</li>
             <li>${winRule}.</li>
           </ol>
@@ -7599,7 +7756,7 @@ function moldingCalc(m, inp){
      기존 1,913 − 마루 8 = 1,905
      (2026-11-26 대표님 지시 — "시창 양옆으로 1913, 위아래로 785 … 4전짜리가 더 추가돼야")
      (2026-11-29 대표님 확정 — "조금 휘어서 박는게 나아 남는것보다" → 1,913 − 마루 8 = 1,905) */
-  const winVLen = MOLD_WIN_V_STD;                                         // 1,905 — 코너 기둥 세로와 동일
+  const winVLen = (m.pillarH != null ? m.pillarH : MOLD_WIN_V_STD);     // 코너 기둥 세로와 동일 — 표준 1,905 · 낮은 높이 1,905 − Δ (은평 1,725)
   const winHLen = winOn ? Math.max(0, m.needW - MOLD_CUT) : 0;            // 800 시창 → 785
   const winVStock = winOn ? Math.ceil((winVLen*2) / MOLD_LEN) : 0;        // 세로 2본 — 보통 2개
   const winHStock = winOn ? Math.ceil((winHLen*2) / MOLD_LEN) : 0;        // 가로 2본 — 785×2 → 1개
@@ -7702,7 +7859,7 @@ function moldCutPlan(m, inp, mld){
   /* 최종 실내 내경 — clearW/clearD(액자틀 안쪽) 에서 9T 마감재를 한 번 더 뺀다 */
   const ix = Math.max(0, Math.round((m.clearW != null ? m.clearW : m.W - CFG.FIN*2) - MOLD_T*2));
   const iy = Math.max(0, Math.round((m.clearD != null ? m.clearD : m.D - CFG.FIN*2) - MOLD_T*2));
-  const ih = BNB.WALL_H;
+  const ih = (m.artH != null ? m.artH : BNB.WALL_H);   // 내부 마감 높이 — 표준 1,980 · 낮은 높이 1,980 − Δ (은평 1,800)
   /* 그 면의 실내 마감면 길이 — 4면 직사각형은 축별 최종 내경(ix·iy) 그대로,
      코너 기둥(따내기)으로 그 면이 짧아진 경우만 그 면 외곽 길이에서 빼고 센다. */
   const faceIn = k => {
@@ -7774,15 +7931,16 @@ function moldCutPlan(m, inp, mld){
   push({kind:'in8', role:'pre', label:'문 양옆 세로', len:m.dh, qty:2*doorMul,
         note:'선접 · 문 ' + m.dh + ' 높이 그대로 (문 두께 ' + MOLD_DOOR_T + ' < 벽) · 마루 위 시공 시 마루 두께 -8㎜(강화마루 8㎜) 현장 확인'});
 
-  /* 5) 코너 기둥 세로 4전 — 선접 (기둥 길이 기준: 기존 1,913 − 마루 8 = 1,905) */
+  /* 5) 코너 기둥 세로 4전 — 선접 (표준 1,905 = 1,913 − 마루 8 · 낮은 높이는 1,905 − Δ) */
   const corners = 4 + ((m.notch && m.notch.on) ? 2 : 0);
-  push({kind:'in4', role:'pre', label:'코너 기둥 세로', len:MOLD_PILLAR_H, qty:corners,
-        note:'선접 · 기존 1,913 − 마루 8 = ' + fmt(MOLD_PILLAR_H)});
+  const pillarH = (m.pillarH != null ? m.pillarH : MOLD_PILLAR_H);
+  push({kind:'in4', role:'pre', label:'코너 기둥 세로', len:pillarH, qty:corners,
+        note:'선접 · ' + (m.delta > 0 ? '표준 1,905 − Δ' + m.delta + ' = ' + fmt(pillarH) : '기존 1,913 − 마루 8 = ' + fmt(pillarH))});
 
   /* 6) 시창 테두리 — 창틀 규격 고정 */
   if(mld.winOn){
     push({kind:'in4', role:'pre', label:'시창 양옆 세로', len:mld.winVLen, qty:2, noteShort:'창틀 고정',
-          note:'선재단 · 창틀 고정 · 기존 1,913 − 마루 8 = ' + fmt(mld.winVLen) + ' (코너 기둥과 동일)'});
+          note:'선재단 · 창틀 고정 · ' + (m.delta > 0 ? '표준 1,905 − Δ' + m.delta + ' = ' + fmt(mld.winVLen) : '기존 1,913 − 마루 8 = ' + fmt(mld.winVLen)) + ' (코너 기둥과 동일)'});
     push({kind:'in4', role:'pre', label:'시창 위·아래 가로', len:mld.winHLen, qty:2, noteShort:'개구부 −15',
           note:'선재단 · 개구부 ' + (m.needW || m.winW) + ' − 15'});
   }
@@ -7845,7 +8003,7 @@ function moldCutPlan(m, inp, mld){
   const over = rows.filter(r=> r.len > MOLD_LEN);
   const merged = moldMergeRows(rows, nm);
   return {
-    rows: merged, rawRows: rows, ix, iy, ih, lineK, doorK, welded, lateFaces, faceLenD, segL, segR, reveal,
+    rows: merged, rawRows: rows, ix, iy, ih, pillarH, lineK, doorK, welded, lateFaces, faceLenD, segL, segR, reveal,
     winOn: !!mld.winOn, winVLen: mld.winVLen, winHLen: mld.winHLen,
     preN: piecesOf('pre'), siteN: piecesOf('site'),
     bars: {in4: barsOf('in4'), in8: barsOf('in8')},
@@ -7928,7 +8086,7 @@ function moldPlanText(m, plan){
   const fmt = n => Number(n).toLocaleString('ko-KR');
   const kindTxt = k => k === 'in4' ? '4전' : (k === 'in8' ? '8전' : '외부');
   const L = [];
-  L.push('[몰딩 재단표 · 내부 마감만 · ' + m.W + '×' + m.D + ' · 층고 ' + m.H + ']');
+  L.push('[몰딩 재단표 · 내부 마감만 · ' + m.W + '×' + m.D + ' · 층고 ' + m.H + (m.delta > 0 ? ' · 절단 Δ' + m.delta + '(벽판 ' + m.wallTop + ')' : '') + ']');
   L.push('문 ' + m.dw + ' · ' + (m.sideName[m.doorSide] || '') + ' · 라인타공 ' + (m.sideName[m.lineFace] || '')
     + (plan.winOn ? ' · 시창 ' + m.winW + '×' + m.winH : ''));
   L.push('최종 실내 내경 ' + fmt(plan.ix) + ' × ' + fmt(plan.iy) + ' · 내부 마감 높이 ' + fmt(plan.ih));
@@ -7946,7 +8104,7 @@ function moldPlanText(m, plan){
   });
   L.push('');
   L.push('※ 문 면 하단 좌·우 = 문 끝 ↔ 모서리(8전 공제 없음) · 문 위 = 튀어나온 4전 끝 ↔ 상단 4전 세로(마감 높이 − 문 높이 − 40) · ㄱ자 기둥 ↔ 그 세로 가운데 가로(문 폭 − 40 − 9)');
-  L.push('※ 같은 규격·같은 길이는 묶어서 한 줄 · 선접 상·하단은 양옆 후접(9T)이 덮음 · 코너 기둥·시창 세로 1,905는 마루 8㎜까지 반영된 최종 길이(문 양옆 8전 1,800만 마루 위 시공 시 -8㎜ 확인)');
+  L.push('※ 같은 규격·같은 길이는 묶어서 한 줄 · 선접 상·하단은 양옆 후접(9T)이 덮음 · 코너 기둥·시창 세로 ' + fmt(plan.pillarH) + (plan.ih !== BNB.WALL_H ? ' (표준 1,905 − Δ' + (BNB.WALL_H - plan.ih) + ' · 마루 8㎜ 포함)' : '는 마루 8㎜까지 반영된 최종 길이') + '(문 양옆 8전 ' + fmt(m.dh) + '만 마루 위 시공 시 -8㎜ 확인)');
   L.push('원장 2,440 참고 (내부 마감) — 4전 ' + plan.bars.in4 + '본 · 8전 ' + plan.bars.in8 + '본');
   return L.join('\n');
 }
@@ -8005,8 +8163,8 @@ function moldCutCardHTML(m, inp){
       레이저로 재고 <b>+1㎜</b> 길게 잘라 빡빡하게 넣습니다. 길이는 <b>최종 실내 내경</b> 기준이며,
       문 위·아래는 드러난 PB ${plan.reveal}㎜를 4전 두 줄로 덮습니다. 문 위는 여기에 <b>세로 4전</b>(튀어나온 4전 끝 ↔ 상단 4전 · 마감 높이 − 문 높이 − 40)과
       <b>가운데 가로 4전</b>(ㄱ자 기둥 ↔ 그 세로 · 문 폭 − 40 − 9)을 더합니다. 코너 기둥·시창 양옆 세로는
-      <b>기존 1,913 − 마루 8 = 1,905</b>로 마루 두께까지 뺀 값이고,
-      문 양옆 8전(<b>1,800</b>)만 마루 위 시공 시 마루 두께 <b>-8㎜</b> 확인 · 수량은 위 발주표와 별개로 <b>재단 1개씩</b> 센 값이고,
+      <b>${plan.ih !== BNB.WALL_H ? '표준 1,905 − Δ' + (BNB.WALL_H - plan.ih) + ' = ' + fmt(plan.pillarH) + '</b> (마루 8㎜ 포함)' : '기존 1,913 − 마루 8 = ' + fmt(plan.pillarH) + '</b>로 마루 두께까지 뺀 값'}이고,
+      문 양옆 8전(<b>${fmt(m.dh)}</b>)만 마루 위 시공 시 마루 두께 <b>-8㎜</b> 확인 · 수량은 위 발주표와 별개로 <b>재단 1개씩</b> 센 값이고,
       <b>외부 몰딩(백색 4전)은 재단표에서 빼고 발주 카드 수량</b>만 씁니다.</p>
     </div>
   </section>`;
@@ -9321,6 +9479,39 @@ function rulesHTML(){
     </section>`;
 }
 
+/* 문 높이 추천 UI — 추천 칩(원탭 적용) · 현재 여유 · 경고 배지 (2026-12-27)
+   · 수동 입력(state.doorHManual)은 그대로 존중하고, 추천 문 높이 칩은 항상 보여 준다.
+   · 문 위 여유 = WALL_TOP − 문 높이 − 2 (= fillH) · 문 위 세로 몰딩 = ART_H − 문 높이 − 40. */
+function syncDoorHUI(m){
+  const el = $('#doorHRec'); if(!el) return;
+  const dh = Math.round(m.dh), rec = m.dhRec, alt = m.dhRecAlt;
+  const parts = [];
+  if(m.doorWarn){
+    parts.push('<span class="dh-warn">⚠ 문 높이 ' + dh + ' — 벽 상단 ' + m.wallTop + ' 보다 큽니다. ' + rec + ' 이하로 낮추세요</span>');
+  } else if(m.fillShort){
+    parts.push('<span class="dh-warn">⚠ 문 위 여유 ' + Math.max(0, m.doorTopGap) + '㎜ — 40㎜ 이하라 채움판을 넣을 수 없습니다. 추천 ' + rec + '</span>');
+  }
+  parts.push('<span>' + (state.doorHManual ? '수동 입력 <b>' + dh + '</b>' : '자동 추천 <b>' + dh + '</b>') + '</span>');
+  parts.push('<span class="' + (m.doorWarn || m.fillShort ? '' : 'dh-ok') + '">문 위 여유 ' + Math.max(0, m.doorTopGap) + ' · 아트보드 ' + m.artH + '</span>');
+  const chip = (v, label) => v > 0 ? '<button type="button" class="chip" data-dh-set="' + v + '" aria-pressed="' + (dh === v ? 'true' : 'false') + '">' + (label || v.toLocaleString('ko-KR')) + '</button>' : '';
+  parts.push('<span>추천</span>' + chip(rec) + (alt !== rec ? chip(alt) : '') + '<button type="button" class="chip" data-dh-auto="1" title="H 에 맞춰 자동으로 다시 맞춤">자동</button>');
+  el.innerHTML = parts.join(' ');
+  el.querySelectorAll('[data-dh-set]').forEach(b=>{
+    b.addEventListener('click', ()=>{
+      const v = +b.dataset.dhSet;
+      const dhIn = $('#doorH'); if(dhIn) dhIn.value = v;
+      state.doorHManual = true;
+      render();
+      toast('문 높이 ' + v.toLocaleString('ko-KR') + ' ㎜ 적용 — 문 위 여유 ' + Math.max(0, m.wallTop - v - 2) + ' ㎜');
+    });
+  });
+  const autoBtn = el.querySelector('[data-dh-auto]');
+  if(autoBtn) autoBtn.addEventListener('click', ()=>{
+    state.doorHManual = false; render();
+    toast('문 높이 자동 추천 ' + rec.toLocaleString('ko-KR') + ' ㎜ 적용');
+  });
+}
+
 function render(){
   /* 조명 자동 전환 — 라인타공 면 '내부 유효 길이(lineLen)' 기준 (2026-11-28 대표님 확정)
      · 내부 2,100 ㎜ 이상 → 레일등 · 미만 → COB 2구 (기본값)
@@ -9328,6 +9519,15 @@ function render(){
      · 규격·등급·타공면이 바뀌어 내부 길이가 달라지면 자동 규칙을 다시 적용한다.
      · quote.html · configurator.js(3D 시뮬레이터)와 같은 기준을 쓴다. */
   let inp = readInputs();
+  /* 문 높이 자동 맞춤 (2026-12-27) — 직접 입력(state.doorHManual)이 아니면 내부 마감 높이에서
+     문 위 여유 100을 뺀 100㎜ 단위 내림 최대값(표준 1,800 · 은평 1,700)으로 맞춘다. 수동 입력은 존중한다. */
+  if(!state.doorHManual){
+    const recDh = autoDoorHFor(inp.H);
+    if(recDh > 0 && Math.round(+inp.doorH) !== recDh){
+      const dhIn = $('#doorH'); if(dhIn) dhIn.value = recDh;
+      inp = readInputs();
+    }
+  }
   let m = buildModel(inp);
   if(state.lightLenSeen !== m.lineLen){            // 내부 길이가 바뀌면 수동 선택 풀기 (ㄷ자는 길이와 무관해 유지)
     /* 고객용 클린 모드에서 링크로 넘어온 조명(lm=)은 고객이 고른 값이므로 자동 전환으로 덮지 않는다 */
@@ -9369,6 +9569,7 @@ function render(){
   syncCornerUI(m);
   syncExtUI(m);
   syncJointUI(m);
+  syncDoorHUI(m);
 
   /* ── 고객용 클린 모드 (?client=1) — A-101 고객용 설계도 한 장만 그린다 ── */
   if(CLIENT_MODE){
@@ -9529,7 +9730,7 @@ function render(){
   // persist — 실측 문 자리는 URL로만 넘기고 기기 저장에는 남기지 않는다(다음 기본 도면이 밀리지 않게)
   // 고객용 클린 모드에서는 저장·주소 변경을 하지 않는다 (관리자 저장값을 건드리지 않음)
   if(!CLIENT_MODE){
-    try{ const keep = Object.assign({}, inp); delete keep.doorPos; localStorage.setItem('beo-blueprint', JSON.stringify(keep)); }catch(e){}
+    try{ const keep = Object.assign({}, inp); delete keep.doorPos; keep._dhManual = !!state.doorHManual; localStorage.setItem('beo-blueprint', JSON.stringify(keep)); }catch(e){}
     syncURL(inp);
   }
   LAST_INPUT_KEY = inputKey();
@@ -9556,12 +9757,15 @@ function verifyHTML(m){
     + `</p>`;
   if(!hit) return `<p style="margin:0 0 6px">현재 <b>${m.W}×${m.D}</b>는 손도면에 없는 규격입니다. 600 모듈·자투리·조인트 여유 규칙을 그대로 적용해 산출했습니다.</p>
     <p style="margin:0;color:#5A636A">프리셋을 누르면 제작팀 도면과 장수·치수를 나란히 대조해 볼 수 있습니다.</p>` + splitLine;
-  const mineWall = m.cut.filter(c=>c.group==='벽판 95T PB' && c.w===m.MOD && c.l===1000).reduce((a,c)=>a+c.qty,0);
+  /* 손도면 검산 — 표준 1,000×2단도, 낮은 높이(하단 1,000 + 상단 절단)도 600 모듈 판 총장수(장)는 같다.
+     길이(l)로 거르지 않고 600 폭 전체를 센다. */
+  const mineWall = m.cut.filter(c=>c.group==='벽판 95T PB' && c.w===m.MOD).reduce((a,c)=>a+c.qty,0);
   const ok = mineWall === hit.wall;
   const ceilTxt = merge(m.ceil.pieces.flatMap(st=>st.lens.map(L=>({w:st.w,l:L})))).map(p=>p.w+'×'+p.l+'×'+p.qty).join(', ');
+  const wallLabel = '벽판 600 모듈(' + stackLabel(m.wallTop) + ')';
   const wallLi = (m.winCount>0)
-    ? `<li>벽판 600×1000 — 도면 <b>${hit.wall}</b>장 / 산출 <b>${mineWall}</b>장 <span style="color:#5A636A">(시창 열 ${m.winStackTxt}은 아래·위 판으로 별도 재단)</span></li>`
-    : `<li>벽판 600×1000 — 도면 <b>${hit.wall}</b>장 / 산출 <b class="${ok?'ok':'no'}">${mineWall}</b>장 ${ok?'✓':'△'}</li>`;
+    ? `<li>${wallLabel} — 도면 <b>${hit.wall}</b>장 / 산출 <b>${mineWall}</b>장 <span style="color:#5A636A">(시창 열 ${m.winStackTxt}은 아래·위 판으로 별도 재단)</span></li>`
+    : `<li>${wallLabel} — 도면 <b>${hit.wall}</b>장 / 산출 <b class="${ok?'ok':'no'}">${mineWall}</b>장 ${ok?'✓':'△'}</li>`;
   return `<p style="margin:0 0 8px">기준 <b>${hit.name}</b> <span style="color:#5A636A">(${hit.src})</span></p>
     <ul>
       ${wallLi}
@@ -9575,6 +9779,8 @@ function verifyHTML(m){
 function syncURL(inp){
   const q = new URLSearchParams({w:inp.W,d:inp.D,h:inp.H,ds:inp.doorSide,da:inp.doorAlign,hg:inp.doorHinge,ls:inp.lenSplit});
   if(inp.doorPos !== null && inp.doorPos !== undefined && inp.doorPos !== '') q.set('dp', Math.round(inp.doorPos));
+  /* 문 높이 — 자동 추천 값과 다를 때만 주소에 남긴다 (수동 입력 포함, 2026-12-27) */
+  if(Math.round(+inp.doorH) !== autoDoorHFor(inp.H)) q.set('dh', Math.round(+inp.doorH));
   if(inp.grade && inp.grade !== 'single') q.set('gr', inp.grade);
   if(inp.lineFace && inp.lineFace !== 'back') q.set('lf', inp.lineFace);
   if(inp.winSpec && inp.winSpec!=='none'){
@@ -10049,6 +10255,12 @@ function init(){
     render();
   });
 
+  /* 문 높이 직접 입력 — 수동 값은 자동 추천이 덮지 않는다 (2026-12-27 · 아래 forEach 렌더 리스너보다 먼저 등록) */
+  (function(){
+    const dhEl = $('#doorH'); if(!dhEl) return;
+    ['input','change'].forEach(ev=> dhEl.addEventListener(ev, ()=>{ state.doorHManual = true; }));
+  })();
+
   ['#site','#customer','#date','#dwgNo','#W','#D','#H','#doorW','#doorH','#winCount','#winSide','#mod','#joint','#ceilDir','#lenSplit',
    '#cobDia','#cobInset','#railSpec','#bbColor','#bbAddr','#slatColor','#floorColor','#moldColor',
    '#roomW','#roomD','#roomDoorW','#boothClear','#boothAnchor','#cornerW','#cornerD',
@@ -10163,6 +10375,25 @@ function init(){
   }
   if(src.D) $('#D').value = src.D;
   if(src.H) $('#H').value = src.H;
+  /* 문 높이(dh) — 링크에 직접 입력값이 있으면 수동으로 존중.
+     · 링크가 높이(h)를 새로 들고 오면(다른 현장 링크 등) 저장된 수동값은 무시하고 그 높이에 맞춘 자동 추천으로 간다. (render 에서 맞춤)
+       → ?h=1750 만 온 링크에서 예전에 저장된 문 높이 1,800 이 그대로 남아 부스보다 커지는 일을 막는다.
+     · h 없는 일반 재방문은 _dhManual 인 수동값을 존중하되, 현재 벽 상단을 넘는 값이면 자동으로 되돌린다. */
+  const qDh = numOf(q.get('dh') || q.get('doorH'));
+  const curH = +$('#H').value || 2280;
+  const curWallTop = curH >= ART_H_STD ? CFG.HEAD : curH + (CFG.HEAD - ART_H_STD);
+  if(qDh && qDh >= 1200 && qDh <= 2100){
+    $('#doorH').value = Math.round(qDh); state.doorHManual = true;
+  } else if(saved && saved.doorH && !qH){
+    const sDh = Math.round(+saved.doorH);
+    if(sDh > 0){
+      const validManual = !!saved._dhManual && (sDh + 2 <= curWallTop);
+      $('#doorH').value = sDh;
+      state.doorHManual = validManual;
+    }
+  } else {
+    state.doorHManual = false;   // URL 높이 기준 자동 추천 — render 가 100㎜ 단위로 맞춘다
+  }
   if(src.doorSide){
     state.doorSide = src.doorSide;
     $('#doorSide').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.v===src.doorSide)));
@@ -10429,5 +10660,6 @@ function gateStart(){
 gateStart();
 })();
 </script>
+<script src="assets/blueprint-sync.js?v=20261227"></script>
 </body>
 </html>
