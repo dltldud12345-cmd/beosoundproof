@@ -3980,6 +3980,33 @@ const H = 2.0;        // 내부 높이(m)
 const T = 0.11;       // 외벽 판 한 겹 두께(m) — 등급별 층은 wallLayers() 가 정한다. 값은 화면에 표기하지 않음
 const SKIN = 0.12;    // 천장 구조층
 const WALL_TOP = H + SKIN;
+/* ---- 낮은 층고 미리보기 (2026-12-27 · 고객 옵션 선택 연동) --------------------
+   ?h=1750 처럼 표준 2,280mm가 아닌 높이(mm)를 주면 3D 셸을 세로로 비율 축소해
+   벽·천장·문이 함께 낮아져 보이게 합니다. **시각 미리보기 전용**입니다 —
+   재단 치수(벽판 분할·아트보드 발주표)와 가격(PRICE_H 2,280)에는 반영하지 않습니다.
+   ?s= 공유 코드 뒤에 &h= 로 따로 붙여 씁니다(공유 코드 형식은 그대로). */
+let CUSTOM_H_MM = 0;
+function heightPreviewOn(){ return CUSTOM_H_MM > 0; }
+function heightPreviewScale(){ return heightPreviewOn() ? CUSTOM_H_MM / 2280 : 1; }
+function applyHeightParam(){
+  let mm = 0;
+  try {
+    const raw = Number(new URLSearchParams(location.search).get('h'));
+    if (raw >= 1200 && raw <= 3000) mm = Math.round(raw / 10) * 10;
+  } catch (e){}
+  CUSTOM_H_MM = (mm && Math.abs(mm - 2280) >= 10) ? mm : 0;
+  const chip = document.getElementById('hPreviewChip');
+  if (chip){
+    if (heightPreviewOn()){
+      chip.hidden = false;
+      chip.textContent = '높이 미리보기 · ' + fmt(CUSTOM_H_MM) + 'mm (표준 2,280mm 대비 비율)';
+    } else {
+      chip.hidden = true; chip.textContent = '';
+    }
+  }
+  try { window.__beoHeightPreview = { on: heightPreviewOn(), mm: CUSTOM_H_MM, scale: heightPreviewScale() }; } catch (e){}
+  return CUSTOM_H_MM;
+}
 /* 외피 하단 = 바닥 슬라브 바닥면(지면 접지선). 외벽 판·모서리 트림이 모두 여기까지 내려옵니다. */
 const EXT_BASE_Y = -0.12;
 /* 외부 하단 걸레받이 띠 높이 — 띠의 아래면은 항상 EXT_BASE_Y 에 붙습니다(2026-12-12 정렬 정정) */
@@ -7865,6 +7892,7 @@ function rebuild(opts){
   }
   applyViewState();
   syncCenNote();          // 규격이 바뀌면 중앙등 소제목도 같이 (원형 ↔ 사각 4.0㎡)
+  if (heightPreviewOn()) booth.scale.y = heightPreviewScale();
   scene.add(booth);
   /* 규격만 바뀐 프레임은 카메라가 520ms 트윈으로 뒤따라가면 부스가 늦게 커지는 것처럼 보입니다 */
   fitCamera(!!live);
@@ -7877,6 +7905,8 @@ function rebuild(opts){
   } else if (!live && (lab.group || lab._builtSig !== labBuildSig())){
     labBuild();
   }
+  /* 낮은 층고 미리보기에서는 악기·캐릭터가 낮아진 천장 밖으로 나오지 않게 숨깁니다 */
+  if (heightPreviewOn() && lab.group) lab.group.visible = false;
   buildRoomBoundary();
   roomRenderCard();
   if (state.view === 'photo') renderPhotoStage();
@@ -8671,6 +8701,7 @@ const dimGuide = { on: false, group: null };
 const OUTER_H_MM = { ss: 2195, ssp: 2195, db: 2207.5 };
 const FLOORVIB_H_ADD_MM = 10;    /* 더블 바닥 방진·고출력 — 10T 고무칩 */
 function boothOuterHeightMm(model = state.model, floorvib = state.floorvib){
+  if (heightPreviewOn()) return CUSTOM_H_MM;
   const base = OUTER_H_MM[model] != null ? OUTER_H_MM[model] : OUTER_H_MM.ss;
   return base + ((model === 'db' && floorvib) ? FLOORVIB_H_ADD_MM : 0);
 }
@@ -15027,6 +15058,7 @@ async function start(){
        규격·옵션·금액을 아예 볼 수 없었습니다. */
     try {
       applyQueryParams();
+      applyHeightParam();
       buildPanel();
       syncUI();
       armSimUrl();              /* 첫 화면(복원 포함) 조합을 기준으로 — 이후 조합 변경부터 주소 동기화 */
@@ -15044,6 +15076,7 @@ async function start(){
     return;
   }
   applyQueryParams();
+  applyHeightParam();
   autoFocus = !/[?&]nofocus/.test(location.search);
   reflEnabled = !/[?&]refl=0/.test(location.search);
   buildPanel();
@@ -15078,6 +15111,7 @@ async function start(){
     try { applyShareLab(shareIn); }
     catch (e){ console.warn('[공유 링크] 악기 배치를 되살리지 못했습니다:', e && (e.message || e)); }
   }
+  if (heightPreviewOn() && lab.group) lab.group.visible = false;
   /* 룸 어쿠스틱이 실린 링크로 들어오면 장착 상태를 바로 보여 줍니다 (꾸민 상태 링크는 그 시점을 따릅니다) */
   if (!shareIn && acActive() && !new URLSearchParams(location.search).get('view')) applyQuickView('acoustic', true);
   /* 쇼룸에서 넘어온 고객 — 무엇을 이어받았는지, 커스텀이면 어디서 규격을 맞추는지 알려 줍니다.
