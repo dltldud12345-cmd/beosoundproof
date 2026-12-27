@@ -1,0 +1,524 @@
+/* 베오방음 고객 옵션 선택 — 공용 카탈로그 · 금액 계산 · 링크 규격 (2026-12-27)
+   ---------------------------------------------------------------------------
+   · 고객 페이지(options.html)와 관리자 페이지(option-admin.html)가 이 파일 하나만 본다.
+   · 단가는 저장소에 실제로 있는 값만 쓴다.
+       - 창·프로젝트창·레일등 ㄷ자·바닥 방진 : quote.html · configurator-beta.js OPT_PRICE · admin.html PS_OPTS
+       - 라인타공 추가 1면·아트보드 추가금·2단 투톤·세로결 : 2026-12-27 팀 확인 기준 '단가 협의 중'
+         → pending: true (고객 화면에서는 금액을 더하지 않고 "금액 협의 중"으로 안내, ref 값은 관리자 참고용)
+   · 금액은 부가세 포함(고객 안내 기준)이다.
+   · 링크에는 고객명·계약번호·규격·계약 금액만 담는다 — 연락처·주소는 넣지 않는다.
+   · 공개 문구 금지어(두께 수치 · 자재명 · 비용 관련 표현 등)를 쓰지 않는다.
+*/
+(function (root) {
+  'use strict';
+  var VERSION = 1;
+
+  /* ---------------- 색·마감 (3D 베타와 같은 순서·값) ---------------- */
+  var ARTBOARD = [
+    { v: 'beige',    label: '연베이지',    hex: '#DCC9A9' },
+    { v: 'white',    label: '화이트',      hex: '#F2EEE5' },
+    { v: 'gray_l',   label: '라이트그레이', hex: '#C2C1BE' },
+    { v: 'charcoal', label: '차콜',        hex: '#4A4F55' },
+    { v: 'black',    label: '블랙',        hex: '#26292C' }
+  ];
+  var SLAT = [
+    { v: 'oak',      label: '내추럴 오크', code: '001', hex: '#C9B393', grain: '#8E7146' },
+    { v: 'walnut',   label: '미디엄 월넛', code: '002', hex: '#A08063', grain: '#5C3F27' },
+    { v: 'white',    label: '화이트',      code: '003', hex: '#F0EFEA', grain: '#C6C3B8' },
+    { v: 'whitewash', label: '화이트워시',  code: '004', hex: '#DFDBD0', grain: '#A9A498' },
+    { v: 'maple',    label: '메이플',      code: '005', hex: '#E0CBA6', grain: '#A98B5D' },
+    { v: 'teak',     label: '티크',        code: '006', hex: '#BC8A64', grain: '#7B4E30' },
+    { v: 'ash',      label: '애쉬 오크',   code: '007', hex: '#B5A896', grain: '#7C6E5B' },
+    { v: 'dark',     label: '다크 월넛',   code: '008', hex: '#5B483A', grain: '#2E2018' }
+  ];
+  /* 세로결 라인타공 시공 4종 (001·002·004·007) — 3D 베타 TONE_SLAT 와 같음 */
+  var TONE_SLAT = ['oak', 'walnut', 'whitewash', 'ash'];
+  var FLOOR = [
+    { v: 'oak',  label: '멜로우 오크', hex: '#C6A47E' },
+    { v: 'pine', label: '화이트 파인', hex: '#E4DDD0' }
+  ];
+  var WALL3 = [
+    { v: 'left',  label: '좌측' },
+    { v: 'back',  label: '후면' },
+    { v: 'right', label: '우측' }
+  ];
+  var GRADES = {
+    single: { v: 'single', label: '슈퍼싱글',        sub: '외벽 1중 · 방음도어 1짝',        sim: 'ss',  bp: 'single' },
+    plus:   { v: 'plus',   label: '슈퍼싱글 플러스', sub: '문 면만 2중 · 방음도어 2짝',    sim: 'ssp', bp: 'plus' },
+    double: { v: 'double', label: '더블',            sub: '4면 2중 벽체 · 방음도어 2짝',   sim: 'db',  bp: 'double' }
+  };
+  var FINISHES = [
+    { v: 'off',  label: '기본 1단', sub: '3면 아트보드 한 가지 색', priceState: 'free' },
+    { v: 'art',  label: '2단 투톤 아트보드', sub: '상단·하단 다른 색 · 허리 몰딩 없음', priceState: 'pending' },
+    { v: 'slat', label: '세로결 라인타공', sub: '상단 아트보드 + 하단 세로결 라인타공', priceState: 'pending' }
+  ];
+  /* 공개 견적·3D·관리자 단가가 같은 값 — quote.html / configurator-beta.js / admin.html */
+  var WINDOWS = [
+    { v: 'none',       label: '창 없음',           sub: '창이 없는 기본 구성',       price: 0 },
+    { v: '600x800',    label: '시창 600×800',      sub: '600 모듈 1칸',              price: 240000 },
+    { v: '800x800',    label: '시창 800×800',      sub: '검사시창',                  price: 280000 },
+    { v: '1200x800',   label: '시창 1,200×800',    sub: '600 모듈 2칸',              price: 350000 },
+    { v: 'double1200', label: '이중창 1,200×800',  sub: '통합이중창 · 이중 유리',    price: 450000 },
+    { v: 'casement',   label: '여닫이창 600×600',  sub: '캐스먼트 · 직접 개폐',      price: 380000 }
+  ];
+  var PROJECTS = [
+    { v: 'none',  label: '없음', price: 0 },
+    { v: 'in',    label: '천장 프로젝트창 1,200×600', sub: '시스템에어컨 바람길 · 천장 개폐형', price: 350000 },
+    { v: 'in600', label: '천장 프로젝트창 600×600',   sub: '시스템에어컨 바람길 · 천장 개폐형', price: 230000 }
+  ];
+  var LIGHTS = [
+    { v: 'cob4000', label: 'COB 매립등 2구', sub: '주백색 4000K · 기본', price: 0 },
+    { v: 'rail',    label: '레일등',         sub: '공간이 넓은 부스',    price: 0 },
+    { v: 'rail_u',  label: '레일등 ㄷ자',    sub: '문 쪽 제외 3면',      price: 100000 }
+  ];
+  var LEDTEMP = [
+    { v: '4000', label: '주백색 4000K', sub: '기본' },
+    { v: '6500', label: '주광색 6500K', sub: '' }
+  ];
+  /* 추가 옵션 — pending: 단가 협의 중이라 고객 금액에 더하지 않는다(ref 는 관리자 참고용) */
+  /* 라인타공 추가 1면 — 2026-12-27 대표 확정 방식: 판 1장당 40,000원(부가세 포함) × 그 면 폭÷600 장수
+     (표준 2,000×2,000 1면 = 3장 = 120,000원과 같은 금액) */
+  var SLAT_PANEL_PRICE = 40000;
+  var EXTRAS = [
+    { k: 'fm', label: '방염 아트보드', sub: '방염 아트보드로 변경', pending: true, ref: 220000 },
+    { k: 's2', label: '라인타공 추가 1면', sub: '판 1장당 40,000원 × 면 폭÷600 장수', when: 'notSlat', dyn: 'slat' },
+    { k: 'fv', label: '바닥 방진·고출력', sub: '더블 전용 · 규격에 따라 금액 안내', price: 450000, priceLarge: 600000, when: 'double' }
+  ];
+  var CONSULT = [
+    { k: 'door',   label: '방음도어 추가 1짝', sub: '방음도어 한 짝 더' },
+    { k: 'aircon', label: '에어컨 타공·매설', sub: '협력업체 별도 진행' }
+  ];
+
+  function by(arr, key, v) {
+    for (var i = 0; i < arr.length; i++) { if (arr[i][key] === v) return arr[i]; }
+    return null;
+  }
+  function idx(arr, key, v) {
+    for (var i = 0; i < arr.length; i++) { if (arr[i][key] === v) return i; }
+    return -1;
+  }
+  function art(v) { return by(ARTBOARD, 'v', v) || by(ARTBOARD, 'v', 'beige'); }
+  function slat(v) { return by(SLAT, 'v', v) || by(SLAT, 'v', 'maple'); }
+  function floor(v) { return by(FLOOR, 'v', v) || by(FLOOR, 'v', 'oak'); }
+  function wall(v) { return by(WALL3, 'v', v) || by(WALL3, 'v', 'right'); }
+  function grade(v) { return GRADES[v] || GRADES.single; }
+  function win(v) { return by(WINDOWS, 'v', v) || by(WINDOWS, 'v', 'none'); }
+  function proj(v) { return by(PROJECTS, 'v', v) || by(PROJECTS, 'v', 'none'); }
+  function light(v) { return by(LIGHTS, 'v', v) || by(LIGHTS, 'v', 'cob4000'); }
+  function finish(v) { return by(FINISHES, 'v', v) || by(FINISHES, 'v', 'off'); }
+  function consult(k) { return by(CONSULT, 'k', k); }
+  function extra(k) { return by(EXTRAS, 'k', k); }
+  function won(n) { return Number(n || 0).toLocaleString('ko-KR'); }
+  function today() {
+    var d = new Date();
+    var p = function (x) { return (x < 10 ? '0' : '') + x; };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  }
+
+  /* ---------------- 링크 코드 (UTF-8 안전 base64url) ---------------- */
+  function b64uEncode(str) {
+    try {
+      var bytes = new TextEncoder().encode(String(str));
+      var bin = '';
+      for (var i = 0; i < bytes.length; i += 0x8000) {
+        bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+      }
+      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    } catch (e) { return ''; }
+  }
+  function b64uDecode(s) {
+    if (!s || typeof s !== 'string') return '';
+    var b = s.trim().replace(/-/g, '+').replace(/_/g, '/').replace(/[^A-Za-z0-9+/=]/g, '');
+    if (!b) return '';
+    var pad = b.length % 4 ? '='.repeat(4 - (b.length % 4)) : '';
+    var bin;
+    try { bin = atob(b + pad); } catch (e) { return ''; }
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    try { return new TextDecoder().decode(bytes); } catch (e) { return ''; }
+  }
+
+  /* ---------------- 정규화 ---------------- */
+  function s(v, max) { return String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, max || 80); }
+  function intIn(v, def, lo, hi) {
+    var n = Math.round(Number(v));
+    if (!isFinite(n) || n === 0) return def;
+    return Math.max(lo, Math.min(hi, n));
+  }
+  function dateStr(v) {
+    var t = String(v || '').trim();
+    return /^\d{4}-\d{2}-\d{2}$/.test(t) ? t : '';
+  }
+  function normalizeIncluded(raw) {
+    var o = raw && typeof raw === 'object' ? raw : {};
+    var wv = by(WINDOWS, 'v', o.win) ? o.win : 'none';
+    var pv = (o.pr === 'in' || o.pr === 'in600') ? o.pr : 'none';
+    var lv = (o.li === 'rail' || o.li === 'rail_u') ? o.li : '';
+    return { win: wv, pr: pv, fm: o.fm ? 1 : 0, s2: o.s2 ? 1 : 0, fv: o.fv ? 1 : 0, li: lv };
+  }
+  function normalizeContract(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    var g = GRADES[raw.g] ? raw.g : 'single';
+    var c = {
+      v: 1,
+      id: s(raw.id, 24) || today().replace(/-/g, '') + '-01',
+      n: s(raw.n, 30),
+      g: g,
+      w: intIn(raw.w, 2000, 800, 5000),
+      d: intIn(raw.d, 2000, 800, 5000),
+      h: intIn(raw.h, 2280, 1200, 3000),
+      amt: Math.max(0, Math.min(999999999, Math.round(Number(raw.amt) || 0))),
+      dw: intIn(raw.dw, 702, 500, 1200),
+      dep: raw.dep ? 1 : 0,
+      dd: dateStr(raw.dd),
+      m: s(raw.m, 160),
+      i: normalizeIncluded(raw.i)
+    };
+    return c;
+  }
+  function defaultSel(c) {
+    var inc = (c && c.i) || {};
+    return {
+      fin: 'off', ab: 'beige', low: 'charcoal', sl: 'maple', sf: 'back',
+      s2: 0, sf2: '', win: (inc.win && inc.win !== 'none') ? inc.win : 'none', wp: 'right',
+      pr: (inc.pr && inc.pr !== 'none') ? inc.pr : 'none', fl: 'oak',
+      li: inc.li || 'cob4000', lt: '4000', fm: inc.fm ? 1 : 0, fv: inc.fv ? 1 : 0,
+      cq: [], rq: ''
+    };
+  }
+  function normalizeSel(raw, c) {
+    var inc = (c && c.i) || {};
+    var o = raw && typeof raw === 'object' ? raw : {};
+    var fin = (o.fin === 'art' || o.fin === 'slat') ? o.fin : 'off';
+    var sel = {
+      fin: fin,
+      ab: ARTBOARD.some(function (x) { return x.v === o.ab; }) ? o.ab : 'beige',
+      low: ARTBOARD.some(function (x) { return x.v === o.low; }) ? o.low : 'charcoal',
+      sl: SLAT.some(function (x) { return x.v === o.sl; }) ? o.sl : 'maple',
+      sf: WALL3.some(function (x) { return x.v === o.sf; }) ? o.sf : 'back',
+      s2: 0, sf2: '',
+      win: 'none', wp: WALL3.some(function (x) { return x.v === o.wp; }) ? o.wp : 'right',
+      pr: 'none',
+      fl: FLOOR.some(function (x) { return x.v === o.fl; }) ? o.fl : 'oak',
+      li: 'cob4000',
+      lt: o.lt === '6500' ? '6500' : '4000',
+      fm: 0, fv: 0,
+      cq: [], rq: s(o.rq, 300)
+    };
+    if (fin === 'slat' && TONE_SLAT.indexOf(sel.sl) < 0) sel.sl = 'oak';
+    /* 계약에 이미 들어간 옵션은 고정 */
+    if (inc.win && inc.win !== 'none') sel.win = inc.win;
+    else if (WINDOWS.some(function (x) { return x.v === o.win; })) sel.win = o.win;
+    if (inc.pr && inc.pr !== 'none') sel.pr = inc.pr;
+    else if (PROJECTS.some(function (x) { return x.v === o.pr; })) sel.pr = o.pr;
+    if (inc.li) sel.li = inc.li;
+    else if (LIGHTS.some(function (x) { return x.v === o.li; })) sel.li = o.li;
+    /* 3D 베타 규칙 — 짧은 변 2,000mm 미만이면 레일등 ㄷ자(3면)를 쓰지 않는다 */
+    if (!inc.li && sel.li === 'rail_u' && !railUAllowed(c)) sel.li = 'cob4000';
+    sel.fm = inc.fm ? 1 : (o.fm ? 1 : 0);
+    if (c && c.g === 'double') sel.fv = inc.fv ? 1 : (o.fv ? 1 : 0);
+    /* 추가 라인타공 1면은 기본 1단에서만 — 3D 베타는 2단 투톤에서도 추가 면을 비웁니다(같은 규칙) */
+    if (fin === 'off' && !inc.s2 && o.s2) {
+      sel.s2 = 1;
+      var sf2 = WALL3.some(function (x) { return x.v === o.sf2; }) ? o.sf2 : '';
+      if (!sf2 || sf2 === sel.sf) {
+        var others = WALL3.map(function (x) { return x.v; }).filter(function (v) { return v !== sel.sf; });
+        sf2 = others[0];
+      }
+      sel.sf2 = sf2;
+    } else if (inc.s2 && fin === 'off') {
+      sel.s2 = 1;
+      var forced = WALL3.some(function (x) { return x.v === o.sf2; }) ? o.sf2 : '';
+      if (!forced || forced === sel.sf) {
+        var others2 = WALL3.map(function (x) { return x.v; }).filter(function (v) { return v !== sel.sf; });
+        forced = others2[0];
+      }
+      sel.sf2 = forced;
+    }
+    var cqRaw = Array.isArray(o.cq) ? o.cq : String(o.cq || '').split(',');
+    var seen = {};
+    sel.cq = cqRaw.map(function (x) { return String(x).trim(); })
+      .filter(function (k) { if (!consult(k) || seen[k]) return false; seen[k] = 1; return true; });
+    return sel;
+  }
+
+  /* ---------------- 금액 ---------------- */
+  /* 그 면의 안쪽 폭(액자틀 기준) — blueprint clearW·clearD 와 같은 계산 */
+  function faceWidthMm(c0, face) {
+    var c = normalizeContract(c0);
+    function fin(k) { return 110 + ((c.g === 'double' || (c.g === 'plus' && k === 'front')) ? 110 : 0); }
+    if (face === 'left' || face === 'right') return Math.max(0, c.d - fin('back') - fin('front'));
+    return Math.max(0, c.w - fin('left') - fin('right'));
+  }
+  function slatPanelCount(c, face) { return Math.max(1, Math.ceil(faceWidthMm(c, face) / 600)); }
+  function slatExtraAmount(c, face) { return slatPanelCount(c, face) * SLAT_PANEL_PRICE; }
+  function railUAllowed(c0) {
+    var c = normalizeContract(c0);
+    return Math.min(c.w, c.d) >= 2000;
+  }
+  function floorvibAmount(c) {
+    var large = Number(c.w) > 2400 || Number(c.d) > 2400;
+    return large ? 600000 : 450000;
+  }
+  /* 반환: { lines:[{k,label,amount}], pending:[{k,label,ref,note}], consult:[{k,label}], add, base, total, included:[{k,label}] } */
+  function compute(c0, s0) {
+    var c = normalizeContract(c0);
+    var sel = normalizeSel(s0, c);
+    var inc = c.i;
+    var lines = [], pending = [], cons = [], included = [];
+    var add = 0;
+
+    if (inc.win && inc.win !== 'none') included.push({ k: 'win', label: '시창 ' + win(inc.win).label.replace(/^시창\s*/, '') });
+    else if (sel.win !== 'none') {
+      var w = win(sel.win);
+      if (w.price > 0) lines.push({ k: 'win', label: w.label + ' · ' + wall(sel.wp).label + ' 벽', amount: w.price });
+    }
+    if (inc.pr && inc.pr !== 'none') included.push({ k: 'pr', label: proj(inc.pr).label });
+    else if (sel.pr !== 'none') {
+      var p = proj(sel.pr);
+      if (p.price > 0) lines.push({ k: 'pr', label: p.label, amount: p.price });
+    }
+    if (inc.li) included.push({ k: 'li', label: light(inc.li).label });
+    else if (sel.li === 'rail_u') lines.push({ k: 'li', label: '레일등 ㄷ자 (문 쪽 제외 3면)', amount: 100000 });
+
+    if (inc.fm) included.push({ k: 'fm', label: '방염 아트보드' });
+    else if (sel.fm) pending.push({ k: 'fm', label: '방염 아트보드', ref: 220000, note: '금액 협의 중' });
+
+    if (inc.s2) included.push({ k: 's2', label: '라인타공 추가 1면 · ' + wall(sel.sf2).label + ' 벽' });
+    else if (sel.s2 && sel.fin !== 'slat') {
+      var s2n = slatPanelCount(c, sel.sf2), s2amt = s2n * SLAT_PANEL_PRICE;
+      lines.push({ k: 's2', label: '라인타공 추가 1면 · ' + wall(sel.sf2).label + ' 벽 (' + s2n + '장)', amount: s2amt });
+    }
+    if (inc.fv) included.push({ k: 'fv', label: '바닥 방진·고출력' });
+    else if (c.g === 'double' && sel.fv) {
+      var amt = floorvibAmount(c);
+      lines.push({ k: 'fv', label: '바닥 방진·고출력' + ((c.w > 2400 || c.d > 2400) ? ' (2,400×2,400 초과)' : ''), amount: amt });
+    }
+    if (sel.fin === 'art') pending.push({ k: 'fin', label: '2단 투톤 아트보드', ref: 0, note: '추가 금액 협의 중' });
+    if (sel.fin === 'slat') pending.push({ k: 'fin', label: '세로결 라인타공', ref: 0, note: '상담 후 안내' });
+    sel.cq.forEach(function (k) { var it = consult(k); if (it) cons.push({ k: it.k, label: it.label, note: it.sub }); });
+
+    lines.forEach(function (l) { add += l.amount; });
+    return { lines: lines, pending: pending, consult: cons, included: included, add: add, base: c.amt, total: c.amt + add };
+  }
+
+  /* 사람이 읽는 선택 요약 — 목록: [{label, value}] */
+  function describe(c0, s0) {
+    var c = normalizeContract(c0); var sel = normalizeSel(s0, c);
+    var out = [];
+    if (sel.fin === 'art') out.push({ k: 'fin', label: '마감', value: '2단 투톤 아트보드 (상단 ' + art(sel.ab).label + ' · 하단 ' + art(sel.low).label + ')' });
+    else if (sel.fin === 'slat') out.push({ k: 'fin', label: '마감', value: '세로결 라인타공 (상단 ' + art(sel.ab).label + ' · 하단 ' + slat(sel.sl).label + ' 세로결)' });
+    else out.push({ k: 'ab', label: '아트보드', value: art(sel.ab).label + ' · 3면' });
+    if (sel.fin === 'off') {
+      var sf = slat(sel.sl);
+      var v = sf.label + ' (' + sf.code + ') · ' + wall(sel.sf).label + ' 1면';
+      if (sel.s2) v += ' + ' + wall(sel.sf2).label + ' 추가 1면';
+      out.push({ k: 'sl', label: '라인타공', value: v });
+    }
+    var wv = (c.i.win && c.i.win !== 'none') ? c.i.win : sel.win;
+    if (wv !== 'none') out.push({ k: 'win', label: '시창', value: win(wv).label + ' · ' + wall(sel.wp).label + ' 벽' + ((c.i.win && c.i.win !== 'none') ? ' (계약 포함)' : '') });
+    else out.push({ k: 'win', label: '시창', value: '없음' });
+    var pv = (c.i.pr && c.i.pr !== 'none') ? c.i.pr : sel.pr;
+    if (pv !== 'none') out.push({ k: 'pr', label: '프로젝트창', value: proj(pv).label.replace(/^천장 프로젝트창\s*/, '') + ((c.i.pr && c.i.pr !== 'none') ? ' (계약 포함)' : '') });
+    out.push({ k: 'fl', label: '마루', value: floor(sel.fl).label });
+    var lv = (c.i.li) ? c.i.li : sel.li;
+    out.push({ k: 'li', label: '조명', value: light(lv).label + ' · 중앙등 ' + (sel.lt === '6500' ? '주광색 6500K' : '주백색 4000K') + (c.i.li ? ' (계약 포함)' : '') });
+    if (sel.fm) out.push({ k: 'fm', label: '추가', value: '방염 아트보드' + (c.i.fm ? ' (계약 포함)' : '') });
+    if (c.g === 'double' && sel.fv) out.push({ k: 'fv', label: '추가', value: '바닥 방진·고출력' + (c.i.fv ? ' (계약 포함)' : '') });
+    if (sel.cq.length) out.push({ k: 'cq', label: '상담 요청', value: sel.cq.map(function (k) { var it = consult(k); return it ? it.label : k; }).join(', ') });
+    if (sel.rq) out.push({ k: 'rq', label: '요청 메모', value: sel.rq });
+    return out;
+  }
+
+  /* ---------------- 링크 규격 ----------------
+     계약: {v:1,t:'c', id,n,g,w,d,h,amt,dep,dd,m, i:{win,pr,fm,s2,fv,li}}
+     결과: 위 + {t:'r', s:{fin,ab,low,sl,sf,s2,sf2,win,wp,pr,fl,li,lt,fm,fv,cq,rq}, at:'YYYY-MM-DD'} */
+  function encodeContract(c0) {
+    var c = normalizeContract(c0);
+    var o = Object.assign({}, c, { v: VERSION, t: 'c' });
+    return b64uEncode(JSON.stringify(o));
+  }
+  function encodeResult(c0, s0) {
+    var c = normalizeContract(c0);
+    var sel = normalizeSel(s0, c);
+    var o = Object.assign({}, c, { v: VERSION, t: 'r', s: sel, at: today() });
+    return b64uEncode(JSON.stringify(o));
+  }
+  function decode(raw) {
+    if (raw && typeof raw === 'object') return finishDecode(raw);
+    var txt = b64uDecode(String(raw || ''));
+    if (!txt) return null;
+    var o;
+    try { o = JSON.parse(txt); } catch (e) { return null; }
+    return finishDecode(o);
+  }
+  function finishDecode(o) {
+    if (!o || typeof o !== 'object') return null;
+    if (Math.round(Number(o.v)) !== VERSION) return null;
+    var c = normalizeContract(o);
+    if (!c) return null;
+    var hasSel = !!o.s;
+    var sel = hasSel ? normalizeSel(o.s, c) : null;
+    return { kind: hasSel ? 'result' : 'contract', contract: c, sel: sel, at: dateStr(o.at) };
+  }
+  /* 텍스트나 주소에서 코드(?c= 또는 ?r=)만 뽑는다 */
+  function extractCode(text) {
+    var t = String(text || '').trim();
+    if (!t) return '';
+    var m = t.match(/[?&](?:c|r)=([A-Za-z0-9_-]+)/);
+    if (m) return m[1];
+    if (/^[A-Za-z0-9_-]{20,}$/.test(t)) return t;
+    return '';
+  }
+
+  /* ---------------- 도면 · 3D 링크 ----------------
+     blueprint.html 파라미터(관리자용 · 관리자 키 필요):
+       w,d,h,gr,bb,sl,fl,lf,lm,lt,ws,wc,wn,pj,from=admin
+     ★ 한계: blueprint 의 아트보드 발주표(BNB.WALL_H 1980)·몰딩 재단표(1980)는 표준 높이 고정이고,
+       2단 투톤·추가 라인타공 면·방염·여닫이창은 링크로 넘지 않는다 → bpWarnings() 로 안내한다. */
+  function blueprintUrl(c0, s0, withSel) {
+    var c = normalizeContract(c0);
+    var sel = normalizeSel(s0 || defaultSel(c), c);
+    var p = [];
+    var add = function (k, v) { if (v !== undefined && v !== null && v !== '') p.push(k + '=' + encodeURIComponent(v)); };
+    add('w', c.w); add('d', c.d); add('h', c.h); add('gr', c.g);
+    add('ds', 'front'); add('da', 'center'); add('hg', 'right'); add('from', 'admin');
+    if (withSel !== false) {
+      add('bb', art(sel.ab).label);
+      add('sl', sel.fin === 'slat' ? slat(sel.sl).label : slat(sel.sl).label);
+      add('fl', floor(sel.fl).label);
+      add('lf', sel.sf);
+      add('lm', sel.li === 'rail_u' ? 'rail_u' : (sel.li === 'rail' ? 'rail' : 'cob'));
+      if (sel.lt === '6500') add('lt', '6500');
+      var wv = (c.i.win && c.i.win !== 'none') ? c.i.win : sel.win;
+      if (wv !== 'none' && wv !== 'casement') { add('ws', wv); add('wc', '1'); add('wn', sel.wp); }
+      var pv = (c.i.pr && c.i.pr !== 'none') ? c.i.pr : sel.pr;
+      if (pv !== 'none') add('pj', pv);
+    }
+    return 'blueprint.html' + (p.length ? '?' + p.join('&') : '');
+  }
+  function bpWarnings(c0, s0) {
+    var c = normalizeContract(c0); var sel = normalizeSel(s0, c); var w = [];
+    if (sel.fin !== 'off') w.push('2단 투톤·세로결은 도면이 한 가지 아트보드 색으로만 그립니다(상단 색 기준).');
+    if (sel.s2) w.push('라인타공 추가 1면은 도면 라인타공 면 1곳에만 반영됩니다.');
+    if (sel.fm) w.push('방염 아트보드 여부는 도면 링크에 자동으로 넘어가지 않습니다.');
+    if (sel.win === 'casement') w.push('여닫이창 600×600은 도면 개구부 자동 도해 대상이 아닙니다.');
+    if (Number(c.h) !== 2280) w.push('층고 ' + c.h + 'mm는 도면의 벽판 분할(1,000×2단)·아트보드 발주표(1,980 고정)·몰딩 재단표(1,980 고정)에 자동 반영되지 않습니다. 도면 치수는 직접 확인하세요.');
+    if (c.g === 'double' && sel.fv) w.push('바닥 방진·고출력은 도면 자재표에 자동 반영되지 않습니다.');
+    if (Number(c.dw) !== 702) w.push('문 폭 ' + c.dw + 'mm는 도면 링크에 자동으로 넘어가지 않습니다(도면 화면 문 폭 칸에 직접 입력).');
+    var mn = { single: { w: 1500, d: 1800 }, plus: { w: 2000, d: 2000 }, double: { w: 2200, d: 2400 } }[c.g];
+    if (mn && (c.w < mn.w || c.d < mn.d)) w.push('3D 미리보기는 이 등급의 최소 규격(' + won(mn.w) + '×' + won(mn.d) + ')으로 치수를 키워 보여줍니다 — 실제 계약 규격(' + won(c.w) + '×' + won(c.d) + ')과 다릅니다.');
+    if (!railUAllowed(c)) w.push('짧은 변이 2,000mm 미만이라 레일등 ㄷ자(3면)는 고를 수 없습니다(3D 베타와 같은 기준).');
+    return w;
+  }
+
+  /* 3D 베타 꾸민 상태 링크(?s=) — configurator-beta.js SHARE_FIELDS(43항목·v3)와 같은 순서.
+     높이 h 는 ?s= 안에 없으므로 링크에 &h= 로 따로 붙인다(베타의 높이 미리보기 전용). */
+  function simShareCode(c0, s0) {
+    var c = normalizeContract(c0); var sel = normalizeSel(s0 || defaultSel(c), c);
+    var MOLDING_ORDER = ['white', 'maple', 'black'];
+    var AB_MOLD = { white: 'white', beige: 'maple', gray_l: 'white', charcoal: 'black', black: 'black' };
+    var SL_MOLD = { white: 'white', whitewash: 'white', maple: 'maple', oak: 'maple', ash: 'maple', walnut: 'black', teak: 'black', dark: 'black' };
+    var WIN_ORDER = ['none', '600x800', '1200x800', '800x800', 'double1200', 'casement'];
+    var wv = (c.i.win && c.i.win !== 'none') ? c.i.win : sel.win;
+    var pv = (c.i.pr && c.i.pr !== 'none') ? c.i.pr : sel.pr;
+    var lv = c.i.li ? c.i.li : sel.li;
+    var moV = sel.fin === 'slat' ? (SL_MOLD[sel.sl] || 'maple') : (AB_MOLD[sel.ab] || 'maple');
+    var sl2V = (sel.fin !== 'slat' && sel.s2) ? sel.sf2 : '';
+    var toneIdx = sel.fin === 'art' ? 1 : (sel.fin === 'slat' ? 2 : 0);
+    var wIdx = WIN_ORDER.indexOf(wv); if (wIdx < 0) wIdx = 0;
+    var arr = [
+      3,
+      c.w, c.d, idx(['ss', 'ssp', 'db'], null, null) < 0 ? ['ss', 'ssp', 'db'].indexOf(grade(c.g).sim) : 0,
+      idx(ARTBOARD, 'v', sel.ab), idx(SLAT, 'v', sel.sl), idx(WALL3, 'v', sel.sf),
+      sl2V ? 1 + idx(WALL3, 'v', sl2V) : 0,
+      MOLDING_ORDER.indexOf(moV) < 0 ? 1 : MOLDING_ORDER.indexOf(moV),
+      ['cob4000', 'rail', 'rail_u'].indexOf(lv) < 0 ? 0 : ['cob4000', 'rail', 'rail_u'].indexOf(lv),
+      sel.lt === '6500' ? 1 : 0,
+      idx(FLOOR, 'v', sel.fl),
+      2, 0,                                              /* 문 위치 우측 구석 · 경첩 우 */
+      wIdx, idx(WALL3, 'v', sel.wp),
+      { none: 0, in: 1, in600: 2 }[pv] || 0,
+      sel.fm ? 1 : 0,
+      (c.g === 'double' && sel.fv) ? 1 : 0,
+      0, 0, 0, 0, 0, 0,                                  /* 운송 수도권 · 룸 어쿠스틱 없음 · 베이스트랩·디퓨저·천장 클라우드 0 */
+      2, 0, 0, 0, 175, 0, 0, 0, 0, 0, 0, '',             /* 시점 내부 · 문 닫힘 · 내 공간 체험/캐릭터/악기 기본 */
+      0, 0, 3000, 3400,                                  /* 치수 가이드 OFF · 내 방 크기 기본 */
+      toneIdx, idx(ARTBOARD, 'v', sel.low), 0            /* 2단 투톤 · 하단 색 · 조명 전체 */
+    ];
+    return b64uEncode(JSON.stringify(arr));
+  }
+  function simUrl(c0, s0) {
+    var c = normalizeContract(c0);
+    var u = 'configurator-beta.html?s=' + simShareCode(c, s0);
+    if (Number(c.h) !== 2280) u += '&h=' + c.h + '&view=exterior';
+    return u;
+  }
+
+  /* ---------------- 사람이 읽는 메모 ---------------- */
+  function contractIncludedText(c0) {
+    var c = normalizeContract(c0); var parts = [];
+    if (c.i.win !== 'none') parts.push('시창 ' + win(c.i.win).label.replace(/^시창\s*/, ''));
+    if (c.i.pr !== 'none') parts.push(proj(c.i.pr).label);
+    if (c.i.fm) parts.push('방염 아트보드');
+    if (c.i.s2) parts.push('라인타공 추가 1면');
+    if (c.i.fv) parts.push('바닥 방진·고출력');
+    if (c.i.li) parts.push(light(c.i.li).label);
+    return parts;
+  }
+  function contractMemoText(c0, baseUrl) {
+    var c = normalizeContract(c0);
+    var root = baseUrl ? String(baseUrl).replace(/\/+$/, '') + '/' : '';
+    var g = grade(c.g);
+    var L = [];
+    L.push('[베오방음 계약]');
+    L.push('계약번호: ' + c.id);
+    L.push('고객명: ' + (c.n || ''));
+    L.push('등급·규격: ' + g.label + ' · 가로 ' + won(c.w) + ' × 세로 ' + won(c.d) + ' mm · 높이 ' + won(c.h) + ' mm · 문 폭 ' + won(c.dw) + ' mm');
+    L.push('계약 금액: ' + won(c.amt) + '원 (부가세 포함)');
+    var inc = contractIncludedText(c);
+    if (inc.length) L.push('계약 포함 옵션: ' + inc.join(', '));
+    if (c.m) L.push('메모: ' + c.m);
+    L.push('입금 확인: ' + (c.dep ? ('확인' + (c.dd ? ' · ' + c.dd : '')) : '미확인'));
+    L.push('[도면] ' + root + blueprintUrl(c, null, true));
+    L.push('[3D] ' + root + simUrl(c, null));
+    return L.join('\n');
+  }
+  function finalMemoText(c0, s0, baseUrl) {
+    var c = normalizeContract(c0); var sel = normalizeSel(s0, c);
+    var cal = compute(c, sel);
+    var root = baseUrl ? String(baseUrl).replace(/\/+$/, '') + '/' : '';
+    var g = grade(c.g);
+    var L = [];
+    L.push('[베오방음 옵션 확정]');
+    L.push('계약번호: ' + c.id + ' · 고객명: ' + (c.n || ''));
+    L.push(g.label + ' · 가로 ' + won(c.w) + ' × 세로 ' + won(c.d) + ' × 높이 ' + won(c.h) + ' mm · 문 폭 ' + won(c.dw) + ' mm');
+    describe(c, sel).forEach(function (it) { L.push('- ' + it.label + ': ' + it.value); });
+    L.push('계약 금액: ' + won(cal.base) + '원');
+    cal.lines.forEach(function (l) { L.push('+ ' + l.label + ': ' + won(l.amount) + '원'); });
+    cal.pending.forEach(function (p) { L.push('· ' + p.label + ': ' + p.note + ' (금액 별도 안내)'); });
+    cal.consult.forEach(function (x) { L.push('· 상담 요청: ' + x.label); });
+    L.push('옵션 추가(확정 금액): +' + won(cal.add) + '원');
+    L.push('최종 금액: ' + won(cal.total) + '원 (부가세 포함' + (cal.pending.length ? ' · 협의 중 항목 별도' : '') + ')');
+    L.push('[도면] ' + root + blueprintUrl(c, sel, true));
+    L.push('[3D] ' + root + simUrl(c, sel));
+    return L.join('\n');
+  }
+
+  var api = {
+    VERSION: VERSION,
+    ARTBOARD: ARTBOARD, SLAT: SLAT, TONE_SLAT: TONE_SLAT, FLOOR: FLOOR, WALL3: WALL3,
+    GRADES: GRADES, FINISHES: FINISHES, WINDOWS: WINDOWS, PROJECTS: PROJECTS, LIGHTS: LIGHTS,
+    LEDTEMP: LEDTEMP, EXTRAS: EXTRAS, CONSULT: CONSULT,
+    art: art, slat: slat, floor: floor, wall: wall, grade: grade, win: win, proj: proj, light: light,
+    finish: finish, consult: consult, extra: extra, won: won, today: today,
+    normalizeContract: normalizeContract, normalizeSel: normalizeSel, defaultSel: defaultSel,
+    compute: compute, describe: describe, floorvibAmount: floorvibAmount,
+    encodeContract: encodeContract, encodeResult: encodeResult, decode: decode, extractCode: extractCode,
+    blueprintUrl: blueprintUrl, bpWarnings: bpWarnings, simShareCode: simShareCode, simUrl: simUrl,
+    faceWidthMm: faceWidthMm, slatPanelCount: slatPanelCount, slatExtraAmount: slatExtraAmount, SLAT_PANEL_PRICE: SLAT_PANEL_PRICE,
+    railUAllowed: railUAllowed,
+    contractIncludedText: contractIncludedText, contractMemoText: contractMemoText, finalMemoText: finalMemoText
+  };
+  root.BEOOption = api;
+})(typeof window !== 'undefined' ? window : this);
