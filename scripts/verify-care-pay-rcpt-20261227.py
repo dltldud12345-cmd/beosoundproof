@@ -387,6 +387,9 @@ def main():
         check("B6 확인 시트 문자 초안 — 「결제·증빙: 계좌입금 · 세금계산서 (…)」 한 줄",
               "결제·증빙: 계좌입금 · 세금계산서 (" + tax_note + ")" in sms_body and "선택 링크: " in sms_body,
               sms_body.replace("\n", " | ")[:180])
+        for _k in ("1", "2", "3", "4"):
+            pg2.check(f'#aiFinalCheck input[data-conf="{_k}"]')
+        time.sleep(0.2)
         pg2.click("#aiSheetCopy"); time.sleep(0.3)
         check("B7 결과 링크 복사 = 시트 링크", pg2.evaluate("() => window.__lastCopy || ''") == res_tax)
         pg2.click('[data-aisheet="close"]'); time.sleep(0.3)
@@ -474,6 +477,9 @@ def main():
         check("E4 결과 코드 ?r= — s.pay=card · s.rcpt='' · s.rcptNote='' (증빙 필드 비움)",
               dec_card and dec_card["pay"] == "card" and dec_card["rcpt"] == "" and dec_card["rcptNote"] == "",
               json.dumps({k: dec_card.get(k) for k in ("pay", "rcpt", "rcptNote")}, ensure_ascii=False) if dec_card else "null")
+        for _k in ("1", "2", "3", "4"):
+            pg2.check(f'#aiFinalCheck input[data-conf="{_k}"]')
+        time.sleep(0.2)
         pg2.click("#aiSheetCopy"); time.sleep(0.3)
         ctx4, pg4, rec4 = open_client(browser, res_card)
         check("E5 카드결제 결과 화면 — 「카드결제 · 스마트스토어 결제 링크 안내 필요」 · 오류 0",

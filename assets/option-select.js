@@ -42,6 +42,17 @@
     { v: 'back',  label: '후면' },
     { v: 'right', label: '우측' }
   ];
+  /* 🚪 문 위치 · 경첩 (2026-12-27) — admin.html doorBpOf 정본과 같은 값.
+       ds = 문이 있는 면(정면·좌측·우측·후면) · da = 면 위 정렬(좌측 구석·가운데·우측 구석) · hg = 경첩(좌·우)
+       · ds 가 있고 df=1 이면 계약에 확정된 잠금 사양(고객 화면에서 바꾸지 않는다).
+       · ds 가 없으면(df=0) 미정 — 고객이 care-beta 안에서 3D로 보며 sel.da · sel.hg 를 고른다.
+       · 3D 미리보기(configurator-beta)는 정면(가로 벽) 문만 그리므로, 정면이 아닌 벽의 문은 도면(A-101)으로 확인한다. */
+  var DOOR_SIDES = ['front', 'left', 'right', 'back'];
+  var DOOR_ALIGNS = ['left', 'center', 'right'];
+  var DOOR_HINGES = ['left', 'right'];
+  var DOOR_SIDE_LABEL = { front: '정면', left: '좌측', right: '우측', back: '후면' };
+  var DOOR_ALIGN_LABEL = { left: '좌측 구석', center: '가운데', right: '우측 구석' };
+  var DOOR_HINGE_LABEL = { left: '좌경첩', right: '우경첩' };
   var GRADES = {
     single: { v: 'single', label: '슈퍼싱글',        sub: '외벽 1중 · 방음도어 1짝',        sim: 'ss',  bp: 'single' },
     plus:   { v: 'plus',   label: '슈퍼싱글 플러스', sub: '문 면만 2중 · 방음도어 2짝',    sim: 'ssp', bp: 'plus' },
@@ -228,6 +239,11 @@
     var blN = Math.round(Number(raw.bl));
     var bl = (raw.bl !== undefined && raw.bl !== null && raw.bl !== '' && isFinite(blN) && blN >= 0)
       ? Math.min(amt, blN) : Math.max(0, amt - dp);
+    /* 🚪 문 위치·경첩 — 있는 링크(확정)만 읽는다. 없던 링크는 ds='' · df=0(미정) 로 읽힌다 */
+    var ds = DOOR_SIDES.indexOf(raw.ds) >= 0 ? raw.ds : '';
+    var da = DOOR_ALIGNS.indexOf(raw.da) >= 0 ? raw.da : '';
+    var hg = DOOR_HINGES.indexOf(raw.hg) >= 0 ? raw.hg : '';
+    var df = (ds && !(raw.df === 0 || raw.df === '0' || raw.df === false)) ? 1 : 0;
     var c = {
       v: 1,
       id: s(raw.id, 24) || today().replace(/-/g, '') + '-01',
@@ -244,19 +260,45 @@
       bl: bl,
       m: s(raw.m, 160),
       nt: s(raw.nt, 160),
-      i: normalizeIncluded(raw.i)
+      i: normalizeIncluded(raw.i),
+      ds: ds, da: da, hg: hg, df: df
     };
     return c;
   }
+  /* 잠긴 문 위치 — 계약에 ds 가 있고 df=1 일 때만. 아니면 null(미정 → 고객 선택) */
+  function lockedDoor(c) {
+    if (!c || c.df !== 1 || DOOR_SIDES.indexOf(c.ds) < 0) return null;
+    var da = DOOR_ALIGNS.indexOf(c.da) >= 0 ? c.da : 'center';
+    var hg = DOOR_HINGES.indexOf(c.hg) >= 0 ? c.hg : ((da === 'left' || da === 'right') ? da : 'right');
+    return { ds: c.ds, da: da, hg: hg, locked: true };
+  }
+  /* 화면 · 도면 · 3D 가 함께 쓰는 문 위치 최종값 — 잠긴 계약값 > 고객 선택(sel.da · sel.hg) > 기본(정면 우측 구석 · 우경첩) */
+  function doorOf(c0, s0) {
+    var c = normalizeContract(c0) || {};
+    var lk = lockedDoor(c);
+    if (lk) return lk;
+    var o = s0 || {};
+    var da = DOOR_ALIGNS.indexOf(o.da) >= 0 ? o.da : (DOOR_ALIGNS.indexOf(c.da) >= 0 ? c.da : 'right');
+    var hg = DOOR_HINGES.indexOf(o.hg) >= 0 ? o.hg : (DOOR_HINGES.indexOf(c.hg) >= 0 ? c.hg : 'right');
+    return { ds: 'front', da: da, hg: hg, locked: false };
+  }
+  function doorText(c0, s0) {
+    var d = doorOf(c0, s0);
+    return DOOR_SIDE_LABEL[d.ds] + ' · ' + DOOR_ALIGN_LABEL[d.da] + ' · ' + DOOR_HINGE_LABEL[d.hg];
+  }
   function defaultSel(c) {
     var inc = (c && c.i) || {};
+    var lk = lockedDoor(c);
+    var da = lk ? lk.da : (c && DOOR_ALIGNS.indexOf(c.da) >= 0 ? c.da : 'right');
+    var hg = lk ? lk.hg : (c && DOOR_HINGES.indexOf(c.hg) >= 0 ? c.hg : 'right');
     return {
       fin: 'off', ab: 'beige', low: 'charcoal', sl: 'maple', sf: 'back',
       s2: 0, sf2: '', win: (inc.win && inc.win !== 'none') ? inc.win : 'none', wp: 'right',
       pr: (inc.pr && inc.pr !== 'none') ? inc.pr : 'none', fl: 'oak',
       li: inc.li || 'cob4000', lt: '4000', fm: inc.fm ? 1 : 0, fv: inc.fv ? 1 : 0,
       cq: [], rq: '',
-      pay: '', rcpt: '', rcptNote: ''
+      pay: '', rcpt: '', rcptNote: '',
+      da: da, hg: hg
     };
   }
   function normalizeSel(raw, c) {
@@ -281,8 +323,16 @@
       lt: o.lt === '6500' ? '6500' : '4000',
       fm: 0, fv: 0,
       cq: [], rq: s(o.rq, 300),
-      pay: payV, rcpt: rcptV, rcptNote: rcptNoteV
+      pay: payV, rcpt: rcptV, rcptNote: rcptNoteV,
+      da: 'right', hg: 'right'
     };
+    /* 🚪 문 위치·경첩 — 확정(df=1)이면 계약값으로 잠그고, 미정이면 고객 선택(없으면 계약 힌트·기본) */
+    var lkDoor = lockedDoor(c);
+    if (lkDoor) { sel.da = lkDoor.da; sel.hg = lkDoor.hg; }
+    else {
+      sel.da = DOOR_ALIGNS.indexOf(o.da) >= 0 ? o.da : (DOOR_ALIGNS.indexOf(c && c.da) >= 0 ? c.da : 'right');
+      sel.hg = DOOR_HINGES.indexOf(o.hg) >= 0 ? o.hg : (DOOR_HINGES.indexOf(c && c.hg) >= 0 ? c.hg : 'right');
+    }
     if (fin === 'slat' && TONE_SLAT.indexOf(sel.sl) < 0) sel.sl = 'oak';
     /* 계약에 이미 들어간 옵션은 고정 */
     if (inc.win && inc.win !== 'none') sel.win = inc.win;
@@ -393,6 +443,7 @@
       if (sel.s2) v += ' + ' + wall(sel.sf2).label + ' 추가 1면';
       out.push({ k: 'sl', label: '라인타공', value: v });
     }
+    out.push({ k: 'door', label: '문 위치', value: doorText(c, sel) + ' · 문 폭 ' + won(c.dw) + ' ㎜' });
     var wv = (c.i.win && c.i.win !== 'none') ? c.i.win : sel.win;
     if (wv !== 'none') out.push({ k: 'win', label: '시창', value: win(wv).label + ' · ' + wall(sel.wp).label + ' 벽' + ((c.i.win && c.i.win !== 'none') ? ' (계약 포함)' : '') });
     else out.push({ k: 'win', label: '시창', value: '없음' });
@@ -464,7 +515,9 @@
     var p = [];
     var add = function (k, v) { if (v !== undefined && v !== null && v !== '') p.push(k + '=' + encodeURIComponent(v)); };
     add('w', c.w); add('d', c.d); add('h', c.h); add('gr', c.g);
-    add('ds', 'front'); add('da', 'center'); add('hg', 'right');
+    /* 🚪 문 위치·경첩 — 잠긴 계약값(ds·da·hg) > 고객 선택(sel.da·sel.hg) > 기본 (2026-12-27 #52642 정본) */
+    var dr = doorOf(c, sel);
+    add('ds', dr.ds); add('da', dr.da); add('hg', dr.hg);
     /* 🚪 문 폭(mm) — 계약 코드의 문 폭을 도면 링크 dw= 로 넘긴다 (2026-12-27 대표 지시 #52414: 도면에 700으로 열리던 문제) */
     add('dw', c.dw);
     add('from', 'admin');
@@ -527,6 +580,10 @@
     var sl2V = (sel.fin !== 'slat' && sel.s2) ? sel.sf2 : '';
     var toneIdx = sel.fin === 'art' ? 1 : (sel.fin === 'slat' ? 2 : 0);
     var wIdx = WIN_ORDER.indexOf(wv); if (wIdx < 0) wIdx = 0;
+    /* 🚪 문 위치(DOORS: left·center·right) · 경첩(HINGES: right·left) — 계약 확정값 또는 고객 선택 */
+    var drS = doorOf(c, sel);
+    var doorIdx = ['left', 'center', 'right'].indexOf(drS.da); if (doorIdx < 0) doorIdx = 2;
+    var hgIdx = drS.hg === 'left' ? 1 : 0;
     var arr = [
       3,
       c.w, c.d, idx(['ss', 'ssp', 'db'], null, null) < 0 ? ['ss', 'ssp', 'db'].indexOf(grade(c.g).sim) : 0,
@@ -536,7 +593,7 @@
       ['cob4000', 'rail', 'rail_u'].indexOf(lv) < 0 ? 0 : ['cob4000', 'rail', 'rail_u'].indexOf(lv),
       sel.lt === '6500' ? 1 : 0,
       idx(FLOOR, 'v', sel.fl),
-      2, 0,                                              /* 문 위치 우측 구석 · 경첩 우 */
+      doorIdx, hgIdx,                                     /* 문 위치(좌측 구석·가운데·우측 구석) · 경첩(우·좌) */
       wIdx, idx(WALL3, 'v', sel.wp),
       { none: 0, in: 1, in600: 2 }[pv] || 0,
       sel.fm ? 1 : 0,
@@ -579,6 +636,8 @@
     var inc = contractIncludedText(c);
     if (inc.length) L.push('계약 포함 옵션: ' + inc.join(', '));
     if (c.m) L.push('메모: ' + c.m);
+    var drC = lockedDoor(c);
+    if (drC) L.push('문 위치: ' + doorText(c, null));
     L.push('입금 확인: ' + (c.dep ? ('확인' + (c.dd ? ' · ' + c.dd : '')) : '미확인'));
     L.push('[도면] ' + root + blueprintUrl(c, null, true));
     L.push('[3D] ' + root + simUrl(c, null));
@@ -615,8 +674,11 @@
     PAY_OPTS: PAY_OPTS, RCPT_OPTS: RCPT_OPTS, PAY_LABEL: PAY_LABEL, RCPT_LABEL: RCPT_LABEL,
     payLabel: payLabel, rcptLabel: rcptLabel, cleanRcptNote: cleanRcptNote,
     payRcptLine: payRcptLine, payRcptBadges: payRcptBadges,
+    DOOR_SIDES: DOOR_SIDES, DOOR_ALIGNS: DOOR_ALIGNS, DOOR_HINGES: DOOR_HINGES,
+    DOOR_SIDE_LABEL: DOOR_SIDE_LABEL, DOOR_ALIGN_LABEL: DOOR_ALIGN_LABEL, DOOR_HINGE_LABEL: DOOR_HINGE_LABEL,
     art: art, slat: slat, floor: floor, wall: wall, grade: grade, win: win, proj: proj, light: light,
     finish: finish, consult: consult, extra: extra, won: won, today: today,
+    lockedDoor: lockedDoor, doorOf: doorOf, doorText: doorText,
     normalizeContract: normalizeContract, normalizeSel: normalizeSel, defaultSel: defaultSel,
     compute: compute, describe: describe, floorvibAmount: floorvibAmount,
     encodeContract: encodeContract, encodeResult: encodeResult, decode: decode, extractCode: extractCode,
