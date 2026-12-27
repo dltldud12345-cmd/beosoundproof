@@ -1088,7 +1088,7 @@
 
   /* 📨 견적서 보낸 명단 — 발송·답장 대기 → 입금 완료·예약중 → 진행·완료 (3일·7일 무응답 배지) */
   .ps-sent{display:grid;gap:var(--sp-1)}
-  /* 2026-12-24 · 📨 보낸 견적 초슬림 — 기본 접힘 한 줄 배너 + 카드 2줄(정보·액션) + × 정리 */
+  /* 2026-12-24 · 📨 보낸 견적 접힘형 — 기본 접힘 한 줄 배너 + 카드 2줄(정보·액션) + × 정리 */
   .ps-sent-toggle{appearance:none;width:100%;display:flex;align-items:center;gap:var(--sp-1);border:1px solid #CDE5DE;background:#F4FBF8;border-radius:var(--r-md);padding:var(--sp-1) var(--sp-2);font:inherit;color:var(--ink);text-align:left;cursor:pointer;min-width:0}
   .ps-sent-toggle .t{font-size:var(--fs-3);font-weight:800;letter-spacing:-.01em;white-space:nowrap}
   .ps-sent-toggle .t b{font-weight:900;color:var(--accent-d)}
@@ -6004,7 +6004,7 @@
   var WIN_LABEL = { none:"없음", "600x800":"600×800", "800x800":"800×800", "1200x800":"1200×800", double1200:"이중창 1200", casement:"여닫이창 600×600 (캐스먼트)" };
   /* 2026-12-28 — 조명·트림 표기 (configurator-beta [SIM_SPEC] 정본 연동 · 기존 계약은 tone 없음 = 무변동) */
   function simLightLabel(v){
-    return v === "rail" ? "레일등" : (v === "rail_u" ? "레일등 ㄷ자 (문 쪽 제외 3면)" : (v === "slim1" ? "초슬림 중앙등 1구" : "COB 매립등 2구"));
+    return v === "rail" ? "레일등" : (v === "rail_u" ? "레일등 ㄷ자 (문 쪽 제외 3면)" : (v === "slim1" ? "원형 직부등 1구" : "COB 매립등 2구"));
   }
   /* 03 시그니처 트림 추가금 — 내경 둘레 2×(inW+inD) 구간 (configurator-beta·options.html 정본과 같은 공식)
      내경 = 외경 − 벽 두께 (슈퍼싱글 220/220 · 슈퍼싱글 플러스 220/330 · 더블 440/440) */
@@ -6045,7 +6045,7 @@
     else if (sim.tone === "art") out.push(["투톤 트림", "02 투톤 · 상단 " + (ARTBOARD_LABEL[sim.ab] || sim.ab || "") + " · 하단 " + (ARTBOARD_LABEL[sim.tl || "charcoal"] || sim.tl || "차콜")]);
     /* 실제로 고른 값만 — 비어 있는데 기본값을 적어 고객 선택처럼 보이게 하지 않는다 */
     if (sim.light) out.push(["조명", simLightLabel(sim.light)]);
-    if (sim.lt) out.push(["중앙등", sim.lt === "6500" ? "주광색 6500K" : "주백색 4000K"]);
+    if (sim.lt) out.push([sim.light === "slim1" ? "색온도" : "중앙등", sim.lt === "6500" ? "주광색 6500K" : "주백색 4000K"]);
     if (sim.fl) out.push(["마루", FLOOR_LABEL[sim.fl] || sim.fl]);
     if (sim.door || sim.hg){
       out.push(["문", [sim.door ? (DOOR_LABEL[sim.door] || sim.door) : "", sim.hg ? (sim.hg === "left" ? "좌경첩" : "우경첩") : ""].filter(Boolean).join(" · ")]);
@@ -6065,7 +6065,7 @@
     /* 고객이 시뮬레이터에서 보낸 [SIM_SPEC] 의 등급도 링크에 그대로 */
     add("gr", SIM_GRADE_Q[sim.model]);
     add("da", sim.door); add("hg", sim.hg); add("lf", sim.sp);
-    /* 저층 초슬림 중앙등 1구(slim1)는 lm 을 싣지 않는다 — COB 으로 해석되지 않게 */
+    /* 저층 원형 직부등 1구(slim1)는 lm 을 싣지 않는다 — COB 으로 해석되지 않게 */
     if (sim.light !== "slim1") add("lm", sim.light === "rail_u" ? "rail_u" : (sim.light === "rail" ? "rail" : "cob"));
     if (sim.win && sim.win !== "none"){ add("ws", sim.win); add("wc", "1"); add("wn", sim.wp); }
     if (sim.pr === "in") add("pj", "in");
@@ -6185,7 +6185,7 @@
     if (sim && BP_GRADE_Q[sim.model]) add("gr", BP_GRADE_Q[sim.model]);
     else { var gk = apxGradeKey(q); if (gk) add("gr", gk === "standard" ? "plus" : (gk === "premium" ? "double" : "single")); }
     if (sim && sim.sp) add("lf", sim.sp);
-    /* 저층 초슬림 중앙등 1구(slim1)는 lm 생략 — 도면은 h(외고) 가 1,850 이하면 스스로 초슬림으로 그린다 */
+    /* 저층 원형 직부등 1구(slim1)는 lm 생략 — 도면은 h(외고) 가 1,850 이하면 스스로 원형 직부등으로 그린다 */
     if (sim && sim.light !== "slim1") add("lm", sim.light === "rail_u" ? "rail_u" : (sim.light === "rail" ? "rail" : "cob"));
     var winSpec = sim ? (sim.win || "none") : winSpecFromText(memoField(q, "창문"));
     if (winSpec){
@@ -7418,7 +7418,7 @@ function specRowsFor(q){
   var fl = (sim && sim.fl ? (FLOOR_LABEL[sim.fl] || sim.fl) : "") || memoField(q, "바닥마감재");
   if (fl) rows.push(["바닥 마감재", fl]);
   var light = sim ? simLightLabel(sim.light) : memoField(q, "조명");
-  var cen = sim && sim.lt ? (sim.lt === "6500" ? "중앙등 주광색 6500K" : "중앙등 주백색 4000K")
+  var cen = sim && sim.lt ? ((sim.light === "slim1" ? "" : "중앙등 ") + (sim.lt === "6500" ? "주광색 6500K" : "주백색 4000K"))
     : (memoField(q, "중앙등") ? "중앙등 " + memoField(q, "중앙등") : "");
   if (light || cen) rows.push(["조명", [light, cen].filter(Boolean).join(" · ")]);
   var win = sim ? ((sim.win && sim.win !== "none") ? ((WIN_LABEL[sim.win] || sim.win) + " · " + (WALL_LABEL[sim.wp] || "좌") + "면") : "없음")
@@ -15069,7 +15069,7 @@ function openContractModal(q){
     return psTablePrice(gKey, w + "x" + d, 0, { w: w, d: d, h: h || 2280 });
   };
   /* 검증용 조회 — 접수 메모([SIM_SPEC]) → 견적서 사양 줄(contractData().specs)을 그대로 읽습니다(읽기 전용 · 비밀 값 아님).
-     scripts/verify-374-qa-unified-20261228.py 가 시그니처 트림·저층 초슬림 사양 줄을 확인할 때 씁니다. */
+     scripts/verify-374-qa-unified-20261228.py 가 시그니처 트림·저층 원형 직부등 사양 줄을 확인할 때 씁니다. */
   window.__adminSpecsFor = function(q){
     try { return contractData(q).specs; } catch (e) { return null; }
   };

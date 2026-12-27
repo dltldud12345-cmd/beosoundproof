@@ -132,7 +132,7 @@ html.beo-embed .beo-embed-badge{display:flex}
       ABS = ['beige','white','gray_l','charcoal','black'],
       SLATS = ['oak','walnut','white','whitewash','maple','teak','ash','dark'],
       FLOORS = ['oak','pine'], WINS = ['none','600x800','1200x800','800x800','double1200','casement'],
-      PROJS = ['none','in','in600'], LIGHTS = ['cob4000','rail','rail_u'],
+      PROJS = ['none','in','in600'], LIGHTS = ['cob4000','rail','rail_u','slim1'],
       MODELS = ['ss','ssp','db'], TONES = ['off','art','slat'],
       AB_MOLD = { white:'white', beige:'maple', gray_l:'white', charcoal:'black', black:'black' },
       SL_MOLD = { white:'white', whitewash:'white', maple:'maple', oak:'maple', ash:'maple', walnut:'black', teak:'black', dark:'black' };
@@ -162,6 +162,14 @@ html.beo-embed .beo-embed-badge{display:flex}
       }
     } catch (e){}
     return null;
+  })();
+  /* 저층 공간(외고 ≤ 1,850mm) — ?h= 로 받은 높이가 1,850 이하면 조명은 원형 직부등 1구(slim1) 고정.
+     configurator-beta.js applyHeightParam · lowCeilOn 과 같은 기준(10mm 반올림 · 2,280 과 10mm 이상 차이). */
+  var embedLowCeil = (function(){
+    var raw = Number(q.get('h'));
+    if (!isFinite(raw)) return false;
+    var mm = Math.round(raw / 10) * 10;
+    return mm >= 1200 && mm <= 3000 && Math.abs(mm - 2280) >= 10 && mm <= 1850;
   })();
   var embedName = String(q.get('nm') || '').slice(0, 20);
   var beo = null, pending = null, readySent = false;
@@ -264,10 +272,17 @@ html.beo-embed .beo-embed-badge{display:flex}
     if (st.model !== 'db') st.floorvib = false;
     if (p.name != null) embedName = String(p.name).slice(0, 20);
 
-    /* 조명 규칙 — configurator-beta 와 같은 기준 */
-    var railReq = slatLineLenIn(st) >= 2100;
-    if (st.light === 'rail_u' && Math.min(st.w, st.d) < 2000) st.light = railReq ? 'rail' : 'cob4000';
-    if (railReq && st.light !== 'rail' && st.light !== 'rail_u') st.light = 'rail';
+    /* 조명 규칙 — configurator-beta 와 같은 기준.
+       저층 공간(embedLowCeil)은 페이로드와 상관없이 원형 직부등 1구(slim1) · 중앙등만 ON 고정. */
+    if (embedLowCeil){
+      st.light = 'slim1';
+      st.lampMode = 'center';
+    } else {
+      var railReq = slatLineLenIn(st) >= 2100;
+      if (st.light === 'slim1') st.light = railReq ? 'rail' : 'cob4000';
+      if (st.light === 'rail_u' && Math.min(st.w, st.d) < 2000) st.light = railReq ? 'rail' : 'cob4000';
+      if (railReq && st.light !== 'rail' && st.light !== 'rail_u') st.light = 'rail';
+    }
 
     /* 몰딩 자동 연동 — 마지막에 고른 자재 색을 따릅니다 (configurator-beta 와 같은 규칙) */
     if (st.tone === 'slat') st.molding = SL_MOLD[st.slat] || 'maple';
@@ -665,7 +680,7 @@ html.beo-embed .beo-embed-badge{display:flex}
 <script src="assets/ps-pricing.js?v=20261215a"></script>
 <script src="assets/ps-regions.js?v=20261209a"></script>
 <script src="assets/configurator-mobile.js?v=20261216a" defer></script>
-<script type="module" src="assets/configurator-beta.js?v=20261228e"></script>
+<script type="module" src="assets/configurator-beta.js?v=20261228f"></script>
 <noscript>
   <style>.panel-body{display:none}.panel-foot{display:none}</style>
   <p style="padding:20px">3D 견적 시뮬레이터는 자바스크립트가 필요합니다. 전화 상담 <a href="tel:01030015906">010-3001-5906</a> 으로 문의해 주세요.</p>

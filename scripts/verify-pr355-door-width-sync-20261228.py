@@ -12,7 +12,7 @@ PR #355 (`feat/door-width-sync-20261227`) 를 최신 `origin/main`(PR #374) 위�
      COB 매립등 2구 기본 · 안내 문구 · LIVE PREVIEW 3D `&dw=600`·doorPos·hinge 반영
   C) options.html 390×844 — 표준 2,000×2,000×2,280: 레일등·ㄷ자 선택 가능 · 레일등 ㄷ자 +100,000원 ·
      문 폭 702 하위 호환 표시(700) · 3D `&dw=702`
-  D) options.html 390×844 — 저층 공간(외고 1,750): 초슬림 중앙등 1구 고정 · COB·레일등 3장 모두 선택 불가(보존)
+  D) options.html 390×844 — 저층 공간(외고 1,750): 원형 직부등 1구 고정 · COB·레일등 3장 모두 선택 불가(보존)
   E) blueprint.html 1280×599 · 390×844 — `?dw=600` · `syncURL` dw·lm 유지 · 새로고침 뒤에도 수동 조명 유지 ·
      A-102 표제 머리말이 조명 방식(COB ↔ 레일등)에 맞게 바뀜 · dw 없는 링크 기본 700/702 유지
   F) configurator-beta.html 1280×599 · 390×844 — `&dw=` 동적 문 개구부 폭(500~1,200 클램프 · 내경 폭 클램프 ·
@@ -174,7 +174,7 @@ def main():
         check("A2 normalizeSel — 좁은 부스 rail·rail_u → cob4000 · 계약 포함 i.li 는 유지 · 표준 2,000×2,000 rail_u 유지",
               unit["selRailNarrow"] == "cob4000" and unit["selRailUNarrow"] == "cob4000" and unit["selRailInc"] == "rail" and unit["selRailUStd"] == "rail_u",
               json.dumps(unit, ensure_ascii=False)[:160])
-        check("A3 저층 공간(외고 1,750·1,850 이하) → 초슬림 중앙등 1구 slim1 고정 유지",
+        check("A3 저층 공간(외고 1,750·1,850 이하) → 원형 직부등 1구 slim1 고정 유지",
               unit["selLow"] == "slim1", unit["selLow"])
         check("A4 simUrl — ?s= 공유 코드 + 별도 &dw=600 (+2050 &h=&view=exterior) · 기본 702 → &dw=702",
               "configurator-beta.html?s=" in unit["simUrl"] and "&dw=600" in unit["simUrl"] and "&h=2050&view=exterior" in unit["simUrl"]
@@ -317,7 +317,7 @@ def main():
         ctx.close()
 
         # =====================================================================
-        # D) options.html 390 — 저층 공간(외고 1,750): 초슬림 중앙등 1구 고정 보존
+        # D) options.html 390 — 저층 공간(외고 1,750): 원형 직부등 1구 고정 보존
         # =====================================================================
         ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2)
         pg, errs = new_page(ctx)
@@ -326,15 +326,15 @@ def main():
         pg.wait_for_selector(".hero-spec", timeout=15000)
         time.sleep(0.7)
         info = pg.evaluate("""() => {
-          const opts = Array.from(document.querySelectorAll('#detailSection .opt')).filter(b => /매립등|레일등|중앙등/.test(b.innerText));
+          const opts = Array.from(document.querySelectorAll('#detailSection .opt')).filter(b => /매립등|레일등|중앙등|직부등/.test(b.innerText));
           return { li: document.querySelector('#previewSvg').getAttribute('data-li'),
             note: document.querySelector('#lowLightNote') ? document.querySelector('#lowLightNote').innerText : '',
             cards: opts.map(b => ({ t: b.innerText.replace(/\\s+/g,' ').trim().slice(0,46), pr: b.getAttribute('aria-pressed'), dis: b.getAttribute('aria-disabled') })) };
         }""")
-        check("D1 저층 공간(1,750) — 초슬림 중앙등 1구 자동 선택 고정 · COB·레일등 3장 모두 선택 불가(보존)",
+        check("D1 저층 공간(1,750) — 원형 직부등 1구 자동 선택 고정 · COB·레일등 3장 모두 선택 불가(보존)",
               info["li"] == "slim1" and len(info["cards"]) == 4
-              and any("초슬림" in c["t"] and c["pr"] == "true" for c in info["cards"])
-              and all(c["dis"] == "true" and "선택 불가" in c["t"] for c in info["cards"] if "초슬림" not in c["t"])
+              and any("원형 직부등" in c["t"] and c["pr"] == "true" for c in info["cards"])
+              and all(c["dis"] == "true" and "선택 불가" in c["t"] for c in info["cards"] if "원형 직부등" not in c["t"])
               and "외고 1,850" in info["note"],
               json.dumps(info, ensure_ascii=False)[:220])
         check("D2 저층 옵션 화면 콘솔 오류 0 · 가로 넘침 0", not errs and overflow(pg) == 0, f"{errs[:2]} / {overflow(pg)}")
@@ -391,14 +391,14 @@ def main():
                 d0 = pg2.evaluate("() => ({doorW: document.querySelector('#doorW').value, modelDw: window.__bp.dw, url: location.search})")
                 check("E-1280x599 dw 없는 기존 링크 — 문 폭 입력 700 · 모델 개구부 702 · 주소에 dw 없음(회귀 0)",
                       d0["doorW"] == "700" and d0["modelDw"] == 702 and "dw=" not in d0["url"], json.dumps(d0, ensure_ascii=False)[:120])
-                # 저층 공간(외고 1,750) — #376 초슬림 중앙등 1구 통일 보존
+                # 저층 공간(외고 1,750) — #376 원형 직부등 1구 통일 보존
                 pg3, errs3 = new_page(ctx)
                 pg3.goto(base + "blueprint.html?w=1300&d=2000&h=1750&gr=single&dw=600&ds=front&da=left&hg=left&lm=cob&from=admin", wait_until="load")
                 pg3.wait_for_function("() => window.__bp", timeout=25000)
                 time.sleep(0.8)
                 dlow = pg3.evaluate("() => ({low: window.__bp.lowLight, mode: window.__bp.lightMode, a102: (document.querySelector('[data-sheet=\"flr\"]').textContent || '').replace(/\\s+/g,' ').slice(0,260), doorW: document.querySelector('#doorW').value})")
-                check("E-1280x599 저층(1,750) — #376 초슬림 중앙등 1구 통일 보존 · 문 폭 600 유지 · COB/레일등 표기 없음",
-                      dlow["low"] is True and dlow["mode"] == "slim" and "초슬림 중앙등 1구" in dlow["a102"]
+                check("E-1280x599 저층(1,750) — #376 원형 직부등 1구 통일 보존 · 문 폭 600 유지 · COB/레일등 표기 없음",
+                      dlow["low"] is True and dlow["mode"] == "slim" and "원형 직부등 1구" in dlow["a102"]
                       and "레일등" not in dlow["a102"] and "COB 매립등 2구" not in dlow["a102"] and dlow["doorW"] == "600" and not errs3,
                       json.dumps({k: dlow[k] for k in ("low", "mode", "doorW")}, ensure_ascii=False) + f" errs={errs3[:1]}")
             ctx.close()
@@ -484,15 +484,15 @@ def main():
 
         opt_sel, cfg_html, cfg_js = read("options.html"), read("configurator-beta.html"), read("assets/configurator-beta.js")
         care_admin, care_beta, care_allin, opt_admin = read("care-admin.html"), read("care-beta.html"), read("assets/care-allin.js"), read("option-admin.html")
-        check("G1 option-select.js 캐시 버전 20261227f — options.html · care-admin.html · care-beta.html 모두",
-              all('assets/option-select.js?v=20261227f' in x for x in [opt_sel, care_admin, care_beta]))
+        check("G1 option-select.js 캐시 버전 20261228a — options.html · care-admin.html · care-beta.html 모두",
+              all('assets/option-select.js?v=20261228a' in x for x in [opt_sel, care_admin, care_beta]))
         import re as _re
         _cv = _re.search(r'assets/configurator-beta\.js\?v=(20261228[b-z])', cfg_html)
         check("G2 configurator-beta.js 캐시 버전 20261228b 이상 — configurator-beta.html (PR #374 QA 통합 c · 후속 d)",
               bool(_cv) and 'assets/configurator-beta.css?v=20261228b' in cfg_html)
-        check("G3 care-allin.js — &dw= iframe URL · doorPos·dw payload · 캐시 버전 20261227d · 좁은 부스 레일등 잠금 문구",
+        check("G3 care-allin.js — &dw= iframe URL · doorPos·dw payload · 캐시 버전 20261228b · 좁은 부스 레일등 잠금 문구",
               "'&dw=' + encodeURIComponent(contract.dw)" in care_allin and "doorPos: dr.da, hinge: dr.hg, dw: contract.dw" in care_allin
-              and "assets/care-allin.js?v=20261227d" in care_beta and "O.railAllowed(contract)" in care_allin
+              and "assets/care-allin.js?v=20261228b" in care_beta and "O.railAllowed(contract)" in care_allin
               and "레일등·레일등 ㄷ자(3면)" in care_allin and "ㅂ자" not in care_allin)
         check("G4 option-admin.html 스텁 유지 — care-admin.html 리다이렉트 · 구 option-admin 입력 폼 복원 0",
               "care-admin.html" in opt_admin and "option-admin" not in opt_admin.replace("고객 옵션 선택 관리", "")

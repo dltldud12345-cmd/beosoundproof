@@ -32,10 +32,10 @@ if os.path.isdir("/workspace/.libs/lib/x86_64-linux-gnu"):
     os.environ["LD_LIBRARY_PATH"] = "/workspace/.libs/usr/lib/x86_64-linux-gnu:/workspace/.libs/lib/x86_64-linux-gnu"
 
 CHROME_ARGS = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--no-sandbox", "--disable-dev-shm-usage"]
-LOW_MSG = "저층 공간(외고 1,850㎜ 이하)은 눈부심·머리 위 열감 방지를 위해 초슬림 중앙등 1구로 쾌적하게 시공됩니다."
+LOW_MSG = "저층 공간(외고 1,850㎜ 이하)은 눈부심·머리 위 열감 방지를 위해 원형 직부등 1구로 쾌적하게 시공됩니다."
 SLAT_CODES = ["001", "002", "003", "004", "005", "006", "007", "008"]
 SLAT_NAMES = ["내추럴 오크", "미디엄 월넛", "화이트", "화이트워시", "메이플", "티크", "애쉬 오크", "다크 월넛"]
-SLIM = "초슬림 중앙등 1구"
+SLIM = "원형 직부등 1구"
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -255,13 +255,13 @@ def main():
             pg.wait_for_timeout(500)
             check(f"A[{vw}] 저층 state.light='slim1' · lampMode='center'", s["state"]["light"] == "slim1" and s["state"]["lampMode"] == "center", s["state"])
             vis = [c for c in s["chips"] if not c["hidden"]]
-            check(f"A[{vw}] 조명 칩 — 초슬림 중앙등 1구 하나만 표시·선택(pressed)·잠금",
+            check(f"A[{vw}] 조명 칩 — 원형 직부등 1구 하나만 표시·선택(pressed)·잠금",
                   [c["v"] for c in vis] == ["slim1"] and vis[0]["pressed"] == "true" and vis[0]["disabled"] is True,
                   [(c["v"], c["pressed"], c["disabled"], c["hidden"]) for c in s["chips"]])
             check(f"A[{vw}] COB·레일등 칩 3종 숨김", all(c["hidden"] for c in s["chips"] if c["v"] != "slim1"), s["chips"])
-            check(f"A[{vw}] #lightNote = 저층 초슬림 안내(COB 0)", s["lightNote"] == LOW_MSG and "COB" not in (s["lightNote"] or ""), s["lightNote"])
+            check(f"A[{vw}] #lightNote = 저층 원형 직부등 안내(COB 0)", s["lightNote"] == LOW_MSG and "COB" not in (s["lightNote"] or ""), s["lightNote"])
             check(f"A[{vw}] #lampNote 마침표 1개('..' 0)", s["lampNote"] == LOW_MSG and ".." not in (s["lampNote"] or ""), s["lampNote"])
-            check(f"A[{vw}] specSummary — 초슬림 중앙등 1구 · COB 0", SLIM in s["sum"] and "COB" not in s["sum"], s["sum"])
+            check(f"A[{vw}] specSummary — 원형 직부등 1구 · COB 0", SLIM in s["sum"] and "COB" not in s["sum"], s["sum"])
             check(f"A[{vw}] simSpec().light='slim1' · h=1750", s["spec"].get("light") == "slim1" and s["spec"].get("h") == 1750, {"light": s["spec"].get("light"), "h": s["spec"].get("h")})
             check(f"A[{vw}] simQueryStr — h=1750 포함 · lm 없음 · cob 0",
                   "h=1750" in s["qs"] and "lm=" not in s["qs"] and "cob" not in s["qs"].lower(), s["qs"])
@@ -275,14 +275,14 @@ def main():
             check(f"A[{vw}] 메모 [설계도]·[시뮬레이터] — h=1750 · lm=cob 0",
                   bool(bp_line) and "h=1750" in bp_line[0] and "lm=" not in bp_line[0]
                   and bool(simurl) and "h=1750" in simurl[0] and "lm=" not in simurl[0], (bp_line[:1], simurl[:1]))
-            check(f"A[{vw}] 메모 사람용 '조명: 초슬림 중앙등 1구 · 저층 특주' · COB 줄 0",
-                  "조명: 초슬림 중앙등 1구 · 저층 특주" in memo and "조명: COB" not in memo, [l for l in memo.split("\n") if l.startswith("조명")])
-            check(f"A[{vw}] 기본 포함 목록 — 초슬림 중앙등 1구 · COB 매립등 2구 0",
-                  SLIM in s["included"] and "COB 매립등 2구" not in s["included"], s["included"])
+            check(f"A[{vw}] 메모 사람용 '조명: 원형 직부등 1구 (주백색 4000K)' · 중앙등 중복 줄 0 · COB 줄 0",
+                  "조명: 원형 직부등 1구 (주백색 4000K)" in memo and "조명: COB" not in memo and "\n중앙등:" not in memo, [l for l in memo.split("\n") if l.startswith("조명") or l.startswith("중앙등")])
+            check(f"A[{vw}] 기본 포함 목록 — 원형 직부등 1구 하나만 · COB 매립등 2구 0 · 중앙 LED등 0",
+                  SLIM in s["included"] and "COB 매립등 2구" not in s["included"] and "중앙 LED등" not in s["included"], s["included"])
             check(f"A[{vw}] 3D 내부 시점 — 보조등 lightGroup 숨김 · 중앙등 led 표시", s_int["parts"] == {"lightGroup": False, "led": True}, s_int["parts"])
             check(f"A[{vw}] 기본 공유 요약 — '보컬' 0", s["shareSummary"] == "슈퍼싱글 1,500×1,800 · 치수 OFF · 내 방 OFF", s["shareSummary"])
             check(f"A[{vw}] 콘솔·페이지 오류 0 · 가로 넘침 0", not logs and s["docOverflow"] == 0, (logs[:3], s["docOverflow"]))
-            # 공유 링크(?s=…&h=1750) 왕복 — 받은 사람도 같은 저층 초슬림 화면
+            # 공유 링크(?s=…&h=1750) 왕복 — 받은 사람도 같은 저층 원형 직부등 화면
             su = pg.evaluate("() => window.__share.url()")
             dec = pg.evaluate("() => { const u = new URL(window.__share.url()); const d = window.__share.decode(u.searchParams.get('s')); return { h: u.searchParams.get('h'), light: d && d.light, lamp: d && d.lamp }; }")
             check(f"A[{vw}] 공유 링크 — s 코드 light=slim1 · &h=1750 붙음", ("&h=1750" in su) and dec["h"] == "1750" and dec["light"] == "slim1" and dec["lamp"] == "center", (su[:140], dec))
@@ -331,7 +331,7 @@ def main():
         n_int = pg.evaluate(CFG_SNAP)
         pg.evaluate("(v) => window.__beo.setView(v, true)", v0n)
         pg.wait_for_timeout(500)
-        check("B1 기본 높이 — 조명 칩 3종 표시(초슬림 칩 숨김)", n["visValues"] == ["cob4000", "rail", "rail_u"], n["visValues"])
+        check("B1 기본 높이 — 조명 칩 3종 표시(원형 직부등 칩 숨김)", n["visValues"] == ["cob4000", "rail", "rail_u"], n["visValues"])
         check("B2 기본 높이 — state.light=cob4000 · lightNote COB 안내", n["state"]["light"] == "cob4000" and "COB 매립등 2구" in (n["lightNote"] or ""), (n["state"], n["lightNote"]))
         check("B3 기본 높이 — simQueryStr lm=cob · h 없음 · simSpec h 키 없음",
               "lm=cob" in n["qs"] and "h=" not in n["qs"] and "h" not in n["spec"], (n["qs"], list(n["spec"].keys())[-3:]))
@@ -445,13 +445,13 @@ def main():
             d1 = card_data(Q_SLIM)
             check("D1 admin — 결제 카드 배지 · '시그니처 트림 하단 세로결 800 + 상단 아트보드 1,200 · +120,000원'",
                   any("시그니처 트림" in x and "하단 세로결 800 + 상단 아트보드 1,200" in x and "+120,000원" in x for x in d1["badges"]), d1["badges"])
-            check("D2 admin — slim1 배지 '초슬림 중앙등 1구' · COB 배지 0",
-                  any("조명초슬림 중앙등 1구" in x for x in d1["badges"]) and not any("COB" in x for x in d1["badges"]), d1["badges"])
+            check("D2 admin — slim1 배지 '원형 직부등 1구' · COB 배지 0",
+                  any("조명원형 직부등 1구" in x for x in d1["badges"]) and not any("COB" in x for x in d1["badges"]), d1["badges"])
             rows1 = dict((r[0], r[1]) for r in (d1["rows"] or []))
             check("D3 admin 사양 줄 — '마감 트림: 03 시그니처 … 내경 둘레 5,720mm · +120,000원'",
                   rows1.get("마감 트림", "").startswith("03 시그니처") and "5,720mm" in rows1.get("마감 트림", "") and "+120,000원" in rows1.get("마감 트림", ""), rows1.get("마감 트림"))
-            check("D4 admin 사양 줄 — 조명 '초슬림 중앙등 1구 · 중앙등 주백색 4000K' · 외부 규격 '× 1,750 mm'",
-                  rows1.get("조명", "").startswith("초슬림 중앙등 1구") and "1,750 mm" in rows1.get("외부 규격", ""), (rows1.get("조명"), rows1.get("외부 규격")))
+            check("D4 admin 사양 줄 — 조명 '원형 직부등 1구 · 주백색 4000K'(중앙등 중복 0) · 외부 규격 '× 1,750 mm'",
+                  rows1.get("조명", "").startswith("원형 직부등 1구") and "주백색 4000K" in rows1.get("조명", "") and "중앙등" not in rows1.get("조명", "") and "1,750 mm" in rows1.get("외부 규격", ""), (rows1.get("조명"), rows1.get("외부 규격")))
             bp1 = d1["bp"] or ""
             check("D5 admin 도면 링크(href) — h=1750 포함 · lm 없음", "h=1750" in bp1 and "lm=" not in bp1, bp1)
 

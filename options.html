@@ -428,7 +428,7 @@ button{cursor:pointer}
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/option-select.js?v=20261227f"></script>
+<script src="assets/option-select.js?v=20261228a"></script>
 <script>
 (function(){
   'use strict';
@@ -712,7 +712,7 @@ button{cursor:pointer}
       var l1 = ceilPt(0.34, 0.40), l2 = ceilPt(0.66, 0.40);
       s.push(lamp(l1[0], l1[1], 4.2)); s.push(lamp(l2[0], l2[1], 4.2));
     } else if (li === 'slim1') {
-      /* 저층 공간 — 천장 매립 없이 천장 가운데 초슬림 중앙등 1구만 */
+      /* 저층 공간 — 천장 매립 없이 천장 가운데 원형 직부등 1구만 */
       var sc = ceilPt(0.5, 0.52);
       s.push('<circle cx="' + sc[0].toFixed(1) + '" cy="' + sc[1].toFixed(1) + '" r="13" fill="none" stroke="#CFC5B2" stroke-width="1.2" opacity=".8"/>');
       s.push(lamp(sc[0], sc[1], 5));
@@ -906,8 +906,8 @@ button{cursor:pointer}
     var wv = (inc.win && inc.win !== 'none') ? inc.win : sel.win;
     var pvj = (inc.pr && inc.pr !== 'none') ? inc.pr : sel.pr;
     /* 저층 공간 — 3D 에서도 상부 매립(COB·레일)을 켜지 않는다.
-       공유 코드의 조명 스위치(lamp)가 '중앙등만'으로 고정되고, light 는 기본 매립등을 끈 상태로 둠 */
-    var lv = lowCeil ? '' : (inc.li ? inc.li : sel.li);
+       light='slim1' + 공유 코드의 조명 스위치(lamp)가 '중앙등만'으로 고정된다 */
+    var lv = lowCeil ? 'slim1' : (inc.li ? inc.li : sel.li);
     var dr = O.doorOf(contract, sel);
     return {
       w: contract.w, d: contract.d, h: contract.h, model: O.grade(contract.g).sim,
@@ -1108,9 +1108,9 @@ button{cursor:pointer}
 
     /* 조명 */
     var lowCeil = O.lowCeiling(contract);
-    b += '<div class="subhead"><h3>조명</h3><span class="hint">' + (lowCeil ? '저층 공간 · 초슬림 중앙등 고정' : (incLi ? '계약 포함' : '조명 방식')) + '</span></div>';
+    b += '<div class="subhead"><h3>조명</h3><span class="hint">' + (lowCeil ? '저층 공간 · 원형 직부등 고정' : (incLi ? '계약 포함' : '조명 방식')) + '</span></div>';
     if (lowCeil) {
-      /* 저층 공간(외고 1,850㎜ 이하) — 상부 매립(COB·레일등) 선택 불가 잠금 · 초슬림 중앙등 1구 자동 선택 고정 */
+      /* 저층 공간(외고 1,850㎜ 이하) — 상부 매립(COB·레일등) 선택 불가 잠금 · 원형 직부등 1구 자동 선택 고정 */
       b += '<div class="opts" role="group" aria-label="조명 방식 — 저층 공간">'
         + optCard('li', 'slim1', true, ICON_LIGHT_SLIM, O.SLIM_LIGHT.label, O.SLIM_LIGHT.sub, '포함', 'free', true)
         + O.LIGHTS.map(function(l){

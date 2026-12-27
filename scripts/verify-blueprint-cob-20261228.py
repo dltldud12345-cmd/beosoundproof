@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """blueprint 저층 매립등(COB) 제거 검증 — 2026-12-28
-A) H=1,750(저층) → COB 0 · 초슬림 중앙등 1구만 (관리자 전 시트 · 고객용 A-101)
+A) H=1,750(저층) → COB 0 · 원형 직부등 1구만 (관리자 전 시트 · 고객용 A-101)
 B) H=2,280(표준) → 기존 COB 2구 그대로 (무회귀)
-C) 경계 1,850 / 1,860 · 레일등 자동(2,100+)에도 저층은 초슬림 고정
+C) 경계 1,850 / 1,860 · 레일등 자동(2,100+)에도 저층은 원형 직부등 고정
 D) 고객용 상단 바 820px 말줄임 없음 · 390px 넘침 0
 E) 스크린샷 820 · 390 (H=1,750 / H=2,280)
 """
@@ -54,7 +54,7 @@ SHEETS_JS = r"""
 CLIENT_JS = r"""
 () => {
   const m = window.__bp;
-  const svg = document.querySelector('.sheet-wrap[data-sheet="plan"] svg');
+  const svg = document.querySelector('#clientViewer svg') || document.querySelector('.sheet-wrap[data-sheet="plan"] svg');
   const texts = svg ? [...svg.querySelectorAll('text')].map(x => x.textContent || '') : [];
   const sub = document.querySelector('#clientHeadSub');
   const r = sub ? sub.getBoundingClientRect() : null;
@@ -66,10 +66,10 @@ CLIENT_JS = r"""
           subW: r ? Math.round(r.width) : null,
           overX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
           cobN: texts.filter(t => /COB/.test(t)).length,
-          slimN: texts.filter(t => /초슬림 중앙등 1구/.test(t)).length,
+          slimN: texts.filter(t => /원형 직부등 1구/.test(t)).length,
           slashN: texts.filter(t => /라인타공 1면/.test(t)).length,
           legendCOB: texts.some(t => /COB 매립등/.test(t)),
-          legendSlim: texts.some(t => /초슬림 중앙등 1구 —/.test(t)),
+          legendSlim: texts.some(t => /원형 직부등 1구 —/.test(t)),
           texts};
 }
 """
@@ -92,7 +92,7 @@ with sync_playwright() as pw:
         pg.wait_for_timeout(450)
         return pg.evaluate(SHEETS_JS)
 
-    print("\n== A) H=1,750 저층 — 전 시트 COB 0 · 초슬림 중앙등 1구")
+    print("\n== A) H=1,750 저층 — 전 시트 COB 0 · 원형 직부등 1구")
     ctx, pg, errs = new_page()
     d = load_admin(pg, "w=1300&d=2000&h=1750&gr=single&ds=front&da=center&hg=right&dw=600")
     check(d["lightMode"] == "slim" and d["lowLight"] is True, "A1 모델 lightMode=slim · lowLight=true", (d["lightMode"], d["lowLight"]))
@@ -100,18 +100,18 @@ with sync_playwright() as pw:
     for sid in ("plan", "ele", "flr", "fld", "tbl", "bom"):
         check("COB" not in allTxt.get(sid, ""), "A2 %s 시트 COB 0건" % sid, [t for t in d["sheets"].get(sid, []) if "COB" in t][:3])
     plan = d["sheets"]["plan"]
-    check("초슬림 중앙등 1구" in plan, "A3 A-101 '초슬림 중앙등 1구' 표시")
+    check("원형 직부등 1구" in plan, "A3 A-101 '원형 직부등 1구' 표시")
     check("라인타공 1면" in plan and not any("라인타공 1면 · COB" in t for t in plan), "A4 A-101 라벨 = '라인타공 1면'만 (COB 2구 삭제)")
     dashN = pg.evaluate("""() => [...document.querySelectorAll('.sheet-wrap[data-sheet=\"plan\"] svg circle')].filter(c => c.getAttribute('stroke-dasharray') === '2.4 1.3').length""")
     check(not any(t == "360" for t in plan) and dashN == 0, "A5 A-101 COB 점선 원 0 · 360 치수 삭제", dashN)
-    check(any("초슬림 중앙등 1구 —" in t for t in plan) and not any("COB 매립등" in t for t in plan), "A6 범례 COB 항목 제거 · 초슬림 중앙등 1구 명확 표기")
+    check(any("원형 직부등 1구 —" in t for t in plan) and not any("COB 매립등" in t for t in plan), "A6 범례 COB 항목 제거 · 원형 직부등 1구 명확 표기")
     flr = d["sheets"]["flr"]
-    check(sum(1 for t in flr if "초슬림 중앙등 1구" in t) >= 2, "A7 A-102 천장 패널 · 가이드 초슬림 중앙등 1구")
+    check(sum(1 for t in flr if "원형 직부등 1구" in t) >= 2, "A7 A-102 천장 패널 · 가이드 원형 직부등 1구")
     fld = d["sheets"]["fld"]
-    check(any("현장 시공 가이드 · 초슬림 중앙등 1구" in t for t in fld) and not any("타공 가이드" in t and "초슬림" not in t for t in fld),
-          "A8 A-105 초슬림 중앙등 시공 가이드로 대체 (타공 가이드 아님)")
+    check(any("현장 시공 가이드 · 원형 직부등 1구" in t for t in fld) and not any("타공 가이드" in t and "원형 직부등" not in t for t in fld),
+          "A8 A-105 원형 직부등 시공 가이드로 대체 (타공 가이드 아님)")
     bom = d["sheets"]["bom"]
-    check("초슬림 중앙등 1구" in bom, "A9 A-104B 발주표 조명 = 초슬림 중앙등 1구")
+    check("원형 직부등 1구" in bom, "A9 A-104B 발주표 조명 = 원형 직부등 1구")
     # 왼쪽 패널: 조명 버튼 잠금 · 안내
     pan = pg.evaluate("""() => ({dis: [...document.querySelectorAll('#lightMode button')].map(b=>b.disabled),
         pressed: [...document.querySelectorAll('#lightMode button')].map(b=>b.getAttribute('aria-pressed')),
@@ -119,7 +119,7 @@ with sync_playwright() as pw:
         railRow: getComputedStyle(document.querySelector('#railRow')).display,
         fg: (document.querySelector('#fieldGuide')||{}).innerText||''})""")
     check(pan["dis"] == [True, True, True] and pan["pressed"] == ["false", "false", "false"], "A10 조명 방식 버튼 3종 잠금", pan)
-    check("초슬림 중앙등 1구" in pan["note"] and "선택 불가" in pan["note"], "A11 좌측 조명 안내 = 초슬림 중앙등 1구 고정", pan["note"])
+    check("원형 직부등 1구" in pan["note"] and "선택 불가" in pan["note"], "A11 좌측 조명 안내 = 원형 직부등 1구 고정", pan["note"])
     check(pan["cobRow"] == "none" and pan["railRow"] == "none", "A12 COB · 레일 입력줄 숨김", (pan["cobRow"], pan["railRow"]))
     check("천장 매립등" in pan["fg"] and "없음" in pan["fg"], "A13 좌측 현장 가이드 = 천장 매립등 없음", pan["fg"][:120])
     check(not errs, "A14 콘솔·페이지 에러 0", errs[:3])
@@ -155,7 +155,7 @@ with sync_playwright() as pw:
               "C1 3000×2000 H=%d → %s (실제 %s)" % (h, want, d["lightMode"]), d["lightMode"])
         if h <= 1850:
             check(not any("COB" in " ".join(v) for v in d["sheets"].values()), "C2 H=%d 저층 전 시트 COB 0" % h)
-            check(any("초슬림 중앙등 1구" in " ".join(d["sheets"]["plan"]) for _ in [0]), "C3 H=%d A-101 초슬림 중앙등 1구" % h)
+            check(any("원형 직부등 1구" in " ".join(d["sheets"]["plan"]) for _ in [0]), "C3 H=%d A-101 원형 직부등 1구" % h)
         ctx.close()
     for h, want in [(1850, "slim"), (1860, "rail"), (2280, "rail")]:
         ctx, pg, errs = new_page()
@@ -170,17 +170,17 @@ with sync_playwright() as pw:
             q = "client=1&w=1300&d=2000&h=%d&gr=single&ds=front&da=center&hg=right&dw=600&cu=%s&dt=2026-12-28&site=%s" % (
                 h, "전용우", "방음부스 제작 설계")
             pg.goto(BASE + "blueprint.html?" + q, wait_until="load")
-            pg.wait_for_function("() => window.__bp && document.querySelector('.sheet-wrap[data-sheet=\"plan\"] svg')", timeout=20000)
+            pg.wait_for_function("() => window.__bp && (document.querySelector('#clientViewer svg') || document.querySelector('.sheet-wrap[data-sheet=\"plan\"] svg'))", timeout=20000)
             pg.wait_for_timeout(500)
             d = pg.evaluate(CLIENT_JS)
             tag = "%s_H%d" % (lab, h)
             if islow:
                 check(d["lightMode"] == "slim" and d["cobN"] == 0, "D1[%s] 고객용 저층 COB 0건 · lightMode slim" % tag, (d["lightMode"], d["cobN"], [t for t in d["texts"] if "COB" in t]))
-                check(d["slimN"] >= 2 and d["slashN"] >= 1, "D2[%s] 초슬림 중앙등 1구 + 라인타공 1면 표시" % tag, (d["slimN"], d["slashN"]))
-                check(d["legendSlim"] and not d["legendCOB"], "D3[%s] 범례 = 초슬림 중앙등 1구만" % tag, (d["legendSlim"], d["legendCOB"]))
+                check(d["slimN"] >= 2 and d["slashN"] >= 1, "D2[%s] 원형 직부등 1구 + 라인타공 1면 표시" % tag, (d["slimN"], d["slashN"]))
+                check(d["legendSlim"] and not d["legendCOB"], "D3[%s] 범례 = 원형 직부등 1구만" % tag, (d["legendSlim"], d["legendCOB"]))
             else:
                 check(d["lightMode"] == "cob" and d["cobN"] >= 2, "D4[%s] 고객용 표준 COB 2구 유지" % tag, (d["lightMode"], d["cobN"]))
-                check(d["slimN"] == 0 and d["legendCOB"], "D5[%s] 표준은 초슬림 없음 · 범례 COB 유지" % tag, (d["slimN"], d["legendCOB"]))
+                check(d["slimN"] == 0 and d["legendCOB"], "D5[%s] 표준은 원형 직부등 없음 · 범례 COB 유지" % tag, (d["slimN"], d["legendCOB"]))
             check(d["overX"] == 0, "D6[%s] 가로 넘침 0" % tag, d["overX"])
             if lab == "820":
                 check(d["subClip"] == 0, "D7[%s] 상단 바 말줄임 없음 (scroll-clip 0)" % tag, (d["subClip"], d["subTxt"], d["subW"]))
@@ -189,7 +189,7 @@ with sync_playwright() as pw:
             print("     [%s] sub='%s' clip=%s | sm='%s' clip=%s" % (tag, d["subTxt"], d["subClip"], d["subSmTxt"], d["subSmClip"]))
             pg.screenshot(path=os.path.join(OUT, "client_%s.png" % tag), full_page=False)
             # A-101 시트 전체 캡처
-            el = pg.query_selector(".sheet-wrap[data-sheet='plan']")
+            el = pg.query_selector("#clientViewer") or pg.query_selector(".sheet-wrap[data-sheet='plan']")
             if el:
                 el.screenshot(path=os.path.join(OUT, "client_%s_sheet.png" % tag))
             check(not errs, "D8[%s] 콘솔·페이지 에러 0" % tag, errs[:3])
