@@ -11125,8 +11125,47 @@ function openContractModal(q){
     return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
   }
 
+  /* 2026-12-27 부스 유형 — 설명 첫 줄 저장 태그·booth_type 컬럼·제목/설명 추론 (index.html 과 같은 규칙) */
+  var MK_BOOTH_TAG_RE = /^\s*\[(?:부스\s*)?유형\s*[:：]\s*([^\]]{1,24})\]\s*(?:\r?\n)?/;
+  function mkNormBoothType(v){
+    var s = String(v == null ? "" : v).replace(/\s+/g, " ").trim();
+    if (!s) return "";
+    var k = s.replace(/\s+/g, "").toLowerCase();
+    if (k === "싱글" || k === "single") return "싱글";
+    if (k === "슈퍼싱글" || k === "supersingle" || k === "ss") return "슈퍼싱글";
+    if (k === "슈퍼싱글플러스" || k === "슈퍼싱글+" || k === "슈퍼싱글plus" || k === "supersingleplus" || k === "ssp" || k === "ss+") return "슈퍼싱글 플러스";
+    if (k === "더블" || k === "double" || k === "db") return "더블";
+    if (k === "기타" || k === "other" || k === "etc") return "기타";
+    return "";
+  }
+  function mkSplitBoothTag(desc){
+    var s = String(desc == null ? "" : desc);
+    var m = s.match(MK_BOOTH_TAG_RE);
+    if (!m) return { type: "", body: s };
+    return { type: mkNormBoothType(m[1]) || String(m[1]).trim(), body: s.slice(m[0].length).replace(/^\r?\n+/, "") };
+  }
+  function mkInferBoothType(l){
+    var txt = String((l && l.title) || "") + " " + mkSplitBoothTag(l && l.description).body;
+    var t = txt.toLowerCase().replace(/\s+/g, "");
+    if (/슈퍼싱글플러스|슈퍼싱글\+|슈퍼싱글plus|supersingleplus/.test(t)) return "슈퍼싱글 플러스";
+    if (/슈퍼싱글|supersingle/.test(t)) return "슈퍼싱글";
+    if (/싱글/.test(t.replace(/슈퍼싱글/g, ""))) return "싱글";
+    if (/더블|double/.test(t)) return "더블";
+    return "";
+  }
+  function mkBoothTypeOf(l){
+    if (!l) return "";
+    var col = mkNormBoothType(l.booth_type);
+    if (col) return col;
+    var tag = mkSplitBoothTag(l.description).type;
+    if (tag && ["싱글","슈퍼싱글","슈퍼싱글 플러스","더블","기타"].indexOf(tag) >= 0) return tag;
+    return mkInferBoothType(l);
+  }
+
   function renderListingCard(l){
     var st = l.status || "pending";
+    var bt = mkBoothTypeOf(l);
+    var descBody = mkSplitBoothTag(l.description).body;
     var photos = Array.isArray(l.photos) ? l.photos : [];
     var phoneDigits = digits(l.seller_phone);
     var statusBtns = ["active", "reserved", "sold", "hidden", "pending"].map(function(s){
@@ -11155,12 +11194,12 @@ function openContractModal(q){
       + '<div class="qs-head">'
       + '  <div>'
       + '    <div class="qs-who"><span class="qs-name">' + esc(l.title || l.brand || "제목 없음") + '</span>' + (stale ? '<span class="mk-stale" title="14일 넘게 판매중 확인이 없습니다">확인 필요</span>' : '') + '</div>'
-      + '    <div class="qs-meta"><span>' + esc(priceTxt) + '</span><span>' + esc(l.region || "지역 미기재") + '</span><span>판매자 ' + esc(l.seller_name || "-") + '</span><span>갱신 ' + esc(mkAgo(freshIso)) + '</span></div>'
+      + '    <div class="qs-meta"><span>' + esc(priceTxt) + '</span>' + (bt ? '<span>유형 ' + esc(bt) + '</span>' : '') + '<span>' + esc(l.region || "지역 미기재") + '</span><span>판매자 ' + esc(l.seller_name || "-") + '</span><span>갱신 ' + esc(mkAgo(freshIso)) + '</span></div>'
       + selfLine
       + '  </div>'
       + '  <div class="status-pills">' + statusBtns + '</div>'
       + '</div>'
-      + (l.description ? '<div class="memo-box">' + linkify(l.description) + '</div>' : '')
+      + (descBody ? '<div class="memo-box">' + linkify(descBody) + '</div>' : '')
       + (photos.length ? '<div class="photos">' + photos.map(function(u, idx){
           return '<button type="button" class="photo-btn" data-lb-type="market" data-lb-id="' + esc(l.id) + '" data-lb-idx="' + idx + '">'
             + '<img src="' + esc(u) + '" alt="매물 사진 ' + (idx + 1) + '" loading="lazy"></button>';
