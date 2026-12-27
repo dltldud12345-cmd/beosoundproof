@@ -7,6 +7,19 @@
 <meta name="description" content="외경 가로·세로·층고를 입력하면 베오방음 자체 제작 벽체 기준 CAD 스타일 제작 도면과 재단 치수표·자재 산출표를 자동으로 생성합니다. A4 PDF·이미지 저장 지원.">
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon-96.png?v=3">
+<script>
+/* 고객용 클린 모드 (2026-12-27) — ?client=1 (관리자 키 게이트 없이 A-101 고객용 설계도만) · ?embed=1 (care-beta 미리보기 iframe) */
+(function(){
+  try{
+    var q = new URLSearchParams(location.search);
+    var c = q.get('client') === '1' || q.get('client') === 'true';
+    var e = q.get('embed') === '1';
+    var h = document.documentElement;
+    if(c) h.className += ' client-mode';
+    if(e) h.className += ' embed-mode';
+  }catch(err){}
+})();
+</script>
 <style>
   :root{
     --ink:#14171A; --ink2:#2E353B; --body:#4F585F; --muted:#5A636A;
@@ -613,10 +626,42 @@
     .panel{top:70px}
     .pair-grid > .bnb-card{top:68px}
   }
+  /* ---------- 고객용 클린 모드 (?client=1 · ?embed=1) — 2026-12-27 ---------- */
+  .client-head{display:none}
+  html.client-mode #gate{display:none !important}
+  html.client-mode body{background:#fff}
+  html.client-mode body.auth-locked{overflow:auto}
+  html.client-mode .topbar,html.client-mode .panel,html.client-mode .foot,html.client-mode .skip,html.client-mode .toast{display:none !important}
+  html.client-mode .layout{display:block !important;padding:0;margin:0;max-width:none}
+  html.client-mode .sheets{gap:0}
+  html.client-mode .sheet-wrap{border:0;border-radius:0;box-shadow:none;background:#fff;overflow:visible}
+  html.client-mode .sheet{overflow:visible}
+  html.client-mode .sheet svg{display:block;width:100%;height:auto;max-width:760px;margin:0 auto}
+  html.client-mode .client-head{display:block;position:sticky;top:0;z-index:20;background:#FCFAF6;border-bottom:1px solid #E5DFD4}
+  .client-head-in{display:flex;align-items:center;gap:10px;max-width:760px;margin:0 auto;padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top))}
+  .client-head b{font-size:12.5px;font-weight:800;letter-spacing:.12em;color:#14243A;white-space:nowrap}
+  .client-head span{flex:1;min-width:0;font-size:11.5px;font-weight:700;color:#5A636A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .client-head button{flex:none;min-height:44px;padding:0 14px;border:0;border-radius:10px;background:#14243A;color:#fff;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer}
+  html.client-mode.embed-mode .client-head{display:none !important}
+  html.client-mode.embed-mode body{background:#FCFAF6}
+  html.client-mode.embed-mode .layout{padding:0}
+  html.client-mode.embed-mode .sheet svg{max-width:100%}
+  @media print{
+    html.client-mode .client-head{display:none !important}
+    html.client-mode .sheet svg{width:180mm !important;max-width:100% !important;margin:0 auto !important}
+    html.client-mode .sheet-wrap{box-shadow:none !important}
+  }
   @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body class="auth-locked">
+
+<header class="client-head" id="clientHead">
+  <div class="client-head-in">
+    <b>BEO SOUNDPROOF</b><span id="clientHeadSub">고객용 A-101 벽체 평면도</span>
+    <button type="button" id="clientPrint">인쇄 · PDF 저장</button>
+  </div>
+</header>
 
 <a class="skip" href="#sheets">도면으로 바로 가기</a>
 
@@ -1055,6 +1100,11 @@
 <script>
 (function(){
 "use strict";
+
+/* 고객용 클린 모드 (2026-12-27) — ?client=1 이면 관리자 키 게이트 없이 A-101 고객용 설계도만 그린다.
+   기본(관리자·제작 도면) 모드는 client 파라미터가 없으면 이 값이 false 라서 100% 그대로다. */
+const BPQ = new URLSearchParams(location.search);
+const CLIENT_MODE = BPQ.get('client') === '1' || BPQ.get('client') === 'true';
 
 /* =====================================================================
    0. 기본 상수 · 유틸
@@ -8521,6 +8571,334 @@ const state = {};
 state.ship1Mode = 'second';   // 기본 = 2차 마감재 기본 프리셋 (2026-11-26 대표님 지시)
 state.ship1 = {};
 let PAGE_TOTAL = 5;
+/* =====================================================================
+   고객용 클린 설계도 — A-101 벽체 평면도 (2026-12-27 · 대표 지시 #52615)
+   · blueprint.html?client=1 일 때만 그린다. 관리자/제작 도면(기본 모드)은 100% 그대로.
+   · 남기는 것: 외경(가로×세로×외고) · 실사용 내경 · 벽체 두께 · 문(위치·폭·열림·경첩) ·
+     시창/프로젝트창 · 라인타공 면 · 조명 · 표제란(베오방음·규격·고객명·날짜·축척).
+   · 뺀 것: 판 분할(600 모듈)·자투리·재단 치수, 프레임 간격·피스·판 두께, 발주표·산출표.
+   ===================================================================== */
+function sheetClientPlan(m){
+  const W = 520, PX = 18;
+  const INK='#14171A', SOFT='#5F686E', ACC='#1A6859', DIMC='#2E6FA3', NAVY='#14243A', GOLD='#B09159';
+  const sideKr = m.sideName || {front:'앞면', back:'뒷면', left:'좌측면', right:'우측면'};
+  const alignKr = {left:'좌측', center:'가운데', right:'우측'}[m.usedAlign || m.doorAlign] || '가운데';
+  const gradeSub = m.grade === 'double' ? '4면 2중 벽체 · 방음도어 2짝'
+    : (m.grade === 'plus' ? '문 면 2중 · 방음도어 2짝' : '외벽 1중 · 방음도어 1짝');
+  const TL = m.finLeft, TR = m.finRight, TB = m.finBack, TF = m.finFront;
+  const wallTxt = m.grade === 'double' ? '220 ㎜ (4면 2중)'
+    : (m.grade === 'plus' ? '110 ㎜ · 문 면 220 ㎜ (2중)' : '110 ㎜ (외벽 1중)');
+  const ltTxt = m.inp.ledTemp === '6500' ? '주광색 6500K' : '주백색 4000K';
+  const lightTxt = m.lightMode === 'rail_u' ? '레일등 ㄷ자' : (m.lightMode === 'rail' ? '레일등' : 'COB 매립등 2구');
+  const winTxt = m.winCount > 0
+    ? ((m.winDouble ? '이중창 ' : '') + fmt(m.winW) + ' × ' + fmt(m.winH) + ' ㎜ · ' + (sideKr[m.winSideKey] || ''))
+    : '없음';
+  const pjOn = !!(m.pj && m.pj.on);
+  const instTxt = String(m.inp.date || '').replace(/-(\d{2})-(\d{2})$/, '.$1.$2').replace(/^(\d{4})\./, '$1.') || '—';
+
+  let s = '';
+  /* ── 머리말 ── */
+  s += T(PX, 30, 'A-101', {size:15, weight:800, fill:ACC, ls:'0.14em'});
+  s += T(PX, 56, '벽체 평면도', {size:22, weight:800, ls:'-0.02em'});
+  s += T(PX + 128, 56, '고객용 설계도 · FLOOR PLAN', {size:10.5, fill:SOFT, weight:700, ls:'0.08em'});
+  s += T(W - PX, 28, 'BEO SOUNDPROOF', {size:11.5, weight:800, fill:NAVY, anchor:'end', ls:'0.14em'});
+  s += T(W - PX, 44, 'A-101 · CUSTOMER DRAWING', {size:8.6, fill:SOFT, anchor:'end', ls:'0.12em'});
+  s += T(PX, 76, m.gradeName + ' · 외경 ' + fmt(m.W) + ' × ' + fmt(m.D) + ' × 외고 ' + fmt(m.H) + ' ㎜ · 문 폭 ' + fmt(m.dw) + ' ㎜', {size:11.6, fill:'#3E4852', weight:600});
+  s += L(PX, 86, W - PX, 86, {stroke:INK, sw:1.4});
+
+  /* ── 도면 영역 · 축척 역산 (문 여닫이 호 자리 확보) ── */
+  const BX0 = PX + 38, BX1 = W - PX - 12, BY0 = 100, BY1 = 432;
+  const sdBp = m.doorSide;
+  const doorHoriz = (sdBp === 'left' || sdBp === 'right');
+  const doorVert  = (sdBp === 'front' || sdBp === 'back');
+  const Rmm = m.dw;
+  const sc = Math.min((BX1 - BX0) / (m.W + (doorHoriz ? Rmm : 0)), (BY1 - BY0) / (m.D + (doorVert ? Rmm : 0)));
+  const pw = m.W * sc, ph = m.D * sc;
+  const freeW = (BX1 - BX0) - pw - (doorHoriz ? Rmm * sc : 0);
+  const freeH = (BY1 - BY0) - ph - (doorVert ? Rmm * sc : 0);
+  const ox = BX0 + (doorHoriz && sdBp === 'left' ? Rmm * sc : 0) + Math.max(0, freeW / 2);
+  const oy = BY0 + (doorVert && sdBp === 'back' ? Rmm * sc : 0) + Math.max(0, freeH / 2);
+  const ix = ox + TL * sc, iy = oy + TB * sc, iw = m.clearW * sc, ih = m.clearD * sc;
+  const rx = ox + pw, ry = oy + ph;
+
+  /* 내부 바탕 + 벽체 밴드(사선 해치) */
+  s += R(ix, iy, iw, ih, {fill:'#FCF9F3', stroke:'none'});
+  const outerD = `M ${n(ox)} ${n(oy)} H ${n(rx)} V ${n(ry)} H ${n(ox)} Z`;
+  const innerD = `M ${n(ix)} ${n(iy)} H ${n(ix+iw)} V ${n(iy+ih)} H ${n(ix)} Z`;
+  s += `<path d="${outerD} ${innerD}" fill="url(#hWall)" fill-rule="evenodd" stroke="${INK}" stroke-width="1.5"/>`;
+  /* 2중 벽체 층 구분선 (두께 220인 면만 가운데 선) */
+  if (TB === 220) s += L(ox, oy + 110*sc, rx, oy + 110*sc, {stroke:'#6B7378', sw:0.5, dash:'3 2'});
+  if (TF === 220) s += L(ox, ry - 110*sc, rx, ry - 110*sc, {stroke:'#6B7378', sw:0.5, dash:'3 2'});
+  if (TL === 220) s += L(ox + 110*sc, oy, ox + 110*sc, ry, {stroke:'#6B7378', sw:0.5, dash:'3 2'});
+  if (TR === 220) s += L(rx - 110*sc, oy, rx - 110*sc, ry, {stroke:'#6B7378', sw:0.5, dash:'3 2'});
+
+  /* 벽체 두께 태그 — 문이 없는 벽면 밴드 위 · 220(2중) 면은 문 면이어도 개구부를 피한 자리에 */
+  const thickTag = (sd, doorSideTag) => {
+    const t = ({front:TF, back:TB, left:TL, right:TR})[sd];
+    const lbl = t === 220 ? ('220 · 2중') : ('벽체 ' + t);
+    if (sd === 'back')  return tag(ox + pw * (doorSideTag ? 0.84 : 0.28), oy + TB*sc/2, lbl, {size:8.6, fill:'#2B3238', bg:'#FFFFFF', bgop:0.94});
+    if (sd === 'front') return tag(ox + pw * (doorSideTag ? 0.16 : 0.72), ry - TF*sc/2, lbl, {size:8.6, fill:'#2B3238', bg:'#FFFFFF', bgop:0.94});
+    if (sd === 'left')  return tag(ox + TL*sc/2, oy + ph * (doorSideTag ? 0.84 : 0.22), lbl, {size:8.6, fill:'#2B3238', bg:'#FFFFFF', bgop:0.94, rot:-90});
+    return tag(rx - TR*sc/2, oy + ph * (doorSideTag ? 0.16 : 0.78), lbl, {size:8.6, fill:'#2B3238', bg:'#FFFFFF', bgop:0.94, rot:-90});
+  };
+  const thickOf = {front:TF, back:TB, left:TL, right:TR};
+  const noDoorSide = ['back','front','left','right'].find(k => k !== sdBp);
+  s += thickTag(noDoorSide);
+  /* 220(2중) 면 — 플러스는 문 면(정면), 더블은 4면 모두(벽체 태그 하나면 충분) */
+  ['front','back','left','right'].forEach(k => {
+    if (thickOf[k] === 220 && m.grade !== 'double') s += thickTag(k, k === sdBp);
+  });
+
+  /* ── 라인타공 면 (안쪽 면 띠 + 짧은 태그 — 타공 치수·판 분할 숫자는 쓰지 않는다) ── */
+  const lf = m.lineFace || 'back';
+  if (lf === 'back'){
+    s += R(ix, iy, iw, 6, {fill:'url(#hSlat)', stroke:ACC, sw:0.5});
+    s += tag(ix + 30, iy + 17, '라인타공', {size:8.4, fill:ACC, bg:'#fff', bgop:0.95});
+  } else if (lf === 'front'){
+    s += R(ix, iy + ih - 6, iw, 6, {fill:'url(#hSlat)', stroke:ACC, sw:0.5});
+    s += tag(ix + iw - 30, iy + ih - 17, '라인타공', {size:8.4, fill:ACC, bg:'#fff', bgop:0.95});
+  } else if (lf === 'left'){
+    s += R(ix, iy, 6, ih, {fill:'url(#hSlat)', stroke:ACC, sw:0.5});
+    s += tag(ix + 17, iy + ih - 30, '라인타공', {size:8.4, fill:ACC, bg:'#fff', bgop:0.95, rot:-90});
+  } else {
+    s += R(ix + iw - 6, iy, 6, ih, {fill:'url(#hSlat)', stroke:ACC, sw:0.5});
+    s += tag(ix + iw - 17, iy + 30, '라인타공', {size:8.4, fill:ACC, bg:'#fff', bgop:0.95, rot:-90});
+  }
+
+  /* ── 문 — 열림 위치·문 폭·바깥 열림·경첩 ── */
+  const d0 = (m.doorDrawnLeft !== null && m.doorDrawnLeft !== undefined) ? m.doorDrawnLeft : (m.W - m.dw)/2;
+  const R0 = m.dw * sc;
+  let p0, u, v, bandR;
+  if (sdBp === 'front'){      u=[1,0]; v=[0,1];  p0=[ox + d0*sc, ry]; bandR=[ox + d0*sc, ry - TF*sc, R0, TF*sc]; }
+  else if (sdBp === 'back'){  u=[1,0]; v=[0,-1]; p0=[ox + d0*sc, oy]; bandR=[ox + d0*sc, oy, R0, TB*sc]; }
+  else if (sdBp === 'left'){  u=[0,1]; v=[-1,0]; p0=[ox, oy + d0*sc]; bandR=[ox, oy + d0*sc, TL*sc, R0]; }
+  else {                      u=[0,1]; v=[1,0];  p0=[rx, oy + d0*sc]; bandR=[rx - TR*sc, oy + d0*sc, TR*sc, R0]; }
+  /* 개구부 — 벽체 밴드를 비우고 문틀선 */
+  s += R(bandR[0], bandR[1], bandR[2], bandR[3], {fill:'#FFFFFF', stroke:'none'});
+  if (sdBp === 'front' || sdBp === 'back'){
+    s += L(ox + d0*sc, bandR[1], ox + d0*sc, bandR[1] + bandR[3], {stroke:INK, sw:1.8});
+    s += L(ox + (d0 + m.dw)*sc, bandR[1], ox + (d0 + m.dw)*sc, bandR[1] + bandR[3], {stroke:INK, sw:1.8});
+  } else {
+    s += L(bandR[0], oy + d0*sc, bandR[0] + bandR[2], oy + d0*sc, {stroke:INK, sw:1.8});
+    s += L(bandR[0], oy + (d0 + m.dw)*sc, bandR[0] + bandR[2], oy + (d0 + m.dw)*sc, {stroke:INK, sw:1.8});
+  }
+  {
+    const atEnd = hingeAtEnd(sdBp, m.doorHinge);
+    const H = atEnd ? [p0[0] + u[0]*R0, p0[1] + u[1]*R0] : p0;
+    const F = atEnd ? p0 : [p0[0] + u[0]*R0, p0[1] + u[1]*R0];
+    const tip = [H[0] + v[0]*R0, H[1] + v[1]*R0];
+    s += L(H[0], H[1], tip[0], tip[1], {stroke:INK, sw:2.8, cap:'round'});
+    const cross = (F[0]-H[0])*(tip[1]-H[1]) - (F[1]-H[1])*(tip[0]-H[0]);
+    s += P(`M ${n(F[0])} ${n(F[1])} A ${n(R0)} ${n(R0)} 0 0 ${cross > 0 ? 1 : 0} ${n(tip[0])} ${n(tip[1])}`, {stroke:'#6B7378', sw:0.9, dash:'4 2.5'});
+    s += C(H[0], H[1], 2.8, {fill:INK, stroke:'#fff', sw:0.9});
+    if (R0 > 46){
+      const cx = H[0] + ((F[0]-H[0]) + (tip[0]-H[0]))/2;
+      const cy = H[1] + ((F[1]-H[1]) + (tip[1]-H[1]))/2;
+      s += T(cx, cy - 2, '바깥 열림', {size:9.2, anchor:'middle', fill:'#5F686E', weight:700})
+         + T(cx, cy + 10, hingeName(m.doorHinge), {size:10.5, anchor:'middle', fill:'#8A4210', weight:800});
+    }
+    /* 문 폭 태그 — 개구부 한가운데 */
+    s += tag(bandR[0] + bandR[2]/2, bandR[1] + bandR[3]/2, '문 ' + Math.round(m.dw), {size:9.6, fill:'#6B2224', bg:'#FFFFFF', bgop:0.96});
+  }
+
+  /* ── 시창 ── */
+  if (m.winCount > 0 && m.winPositions && m.winPositions.length){
+    const wsK = m.winSideKey;
+    const wsSd = (m.sides || []).find(x => x.k === wsK) || {};
+    const wsBase = (wsSd.off || 0) + (wsSd.ins0 !== undefined ? wsSd.ins0 : ((wsSd.len - wsSd.span)/2 || 0));
+    m.winPositions.forEach(wp => {
+      const a = (wsBase + wp.c - wp.w/2) * sc, b = (wsBase + wp.c + wp.w/2) * sc;
+      let wx, wy, ww, wh, cy, lx, ly, anchor;
+      if (wsK === 'back'){      wx = ox + a; wy = oy; wy = oy; ww = b - a; wh = TB*sc; cy = oy + TB*sc/2; lx = ox + (a+b)/2; ly = oy - 6; anchor = 'middle'; }
+      else if (wsK === 'front'){ wx = ox + a; wy = ry - TF*sc; ww = b - a; wh = TF*sc; cy = ry - TF*sc/2; lx = ox + (a+b)/2; ly = ry + 14; anchor = 'middle'; }
+      else if (wsK === 'left'){  wx = ox; wy = oy + a; ww = TL*sc; wh = b - a; cy = oy + (a+b)/2; lx = ox - 6; ly = cy; anchor = 'end'; }
+      else {                     wx = rx - TR*sc; wy = oy + a; ww = TR*sc; wh = b - a; cy = oy + (a+b)/2; lx = rx + 6; ly = cy; anchor = 'start'; }
+      s += R(wx, wy, ww, wh, {fill:'#FFFFFF', stroke:'none'});
+      const gi = 2.4;
+      s += R(wx + gi, wy + gi, Math.max(1, ww - gi*2), Math.max(1, wh - gi*2), {fill:'url(#hGlass)', stroke:DIMC, sw:0.9});
+      if (wsK === 'back' || wsK === 'front'){
+        s += L(wx, wy - 2, wx, wy + wh + 2, {stroke:INK, sw:1.6}) + L(wx + ww, wy - 2, wx + ww, wy + wh + 2, {stroke:INK, sw:1.6});
+        s += L(wx, wy + wh/2, wx + ww, wy + wh/2, {stroke:DIMC, sw:0.45, op:0.7});
+      } else {
+        s += L(wx - 2, wy, wx + ww + 2, wy, {stroke:INK, sw:1.6}) + L(wx - 2, wy + wh, wx + ww + 2, wy + wh, {stroke:INK, sw:1.6});
+        s += L(wx + ww/2, wy, wx + ww/2, wy + wh, {stroke:DIMC, sw:0.45, op:0.7});
+      }
+      const wl1 = '시창' + (m.winDouble ? ' (이중창)' : '');
+      const wl2 = fmt(wp.w) + ' × ' + fmt(wp.h);
+      if (anchor === 'middle'){
+        s += T(lx, ly, wl1 + ' ' + wl2, {size:10.4, weight:800, fill:DIMC, anchor:'middle'});
+        if (wsK === 'front') s += T(lx, ly + 11, sideKr[wsK] || '', {size:9.2, weight:700, fill:SOFT, anchor:'middle'});
+      } else {
+        s += T(lx, ly - 2, wl1, {size:10.4, weight:800, fill:DIMC, anchor:anchor})
+           + T(lx, ly + 11, wl2, {size:10.4, weight:700, fill:DIMC, anchor:anchor})
+           + T(lx, ly + 23, sideKr[wsK] || '', {size:9.0, weight:600, fill:SOFT, anchor:anchor});
+      }
+    });
+  }
+
+  /* ── 천장 프로젝트창 (있으면) ── */
+  if (pjOn){
+    const pj = m.pj;
+    const px0 = ox + pj.x0*sc, py0 = oy + pj.y0*sc, pxw = pj.w*sc, pyh = pj.h*sc;
+    s += R(px0, py0, pxw, pyh, {fill:'#EAF5F2', stroke:ACC, sw:1.1, dash:'4 2.4'});
+    s += T(px0 + pxw/2, py0 + pyh/2 + 3.5, '프로젝트창 ' + fmt(pj.w) + ' × ' + fmt(pj.h), {size:9.6, weight:800, fill:'#1F564C', anchor:'middle', halo:2});
+  }
+
+  /* ── 코너 기둥 따내기 (있으면) ── */
+  if (m.notch && m.notch.on){
+    const nt = m.notch;
+    const nx = nt.pos.endsWith('left') ? ox : rx - nt.cw*sc;
+    const ny = nt.pos.startsWith('back') ? oy : ry - nt.cd*sc;
+    s += R(nx, ny, nt.cw*sc, nt.cd*sc, {fill:'#fff', stroke:'#8A4210', sw:1.1, dash:'3 2'});
+    s += `<rect x="${n(nx)}" y="${n(ny)}" width="${n(nt.cw*sc)}" height="${n(nt.cd*sc)}" fill="url(#hCorner)" stroke="none"/>`;
+    s += tag(nx + nt.cw*sc/2, ny + nt.cd*sc/2, '기둥', {size:8.6, fill:'#8A4210', bg:'#fff'});
+  }
+
+  /* ── 조명 (천장 투영) ── */
+  {
+    const cx0 = ix + iw/2, cy0 = iy + ih/2;
+    const cen = m.cen || {};
+    const cr = Math.max(6, (cen.w || 370)/2 * sc);
+    if (cen.type === 'rect'){
+      s += R(cx0 - cr, cy0 - cr*0.55, cr*2, cr*1.1, {fill:'none', stroke:GOLD, sw:1.0, dash:'3 2'});
+    } else {
+      s += C(cx0, cy0, cr, {fill:'none', stroke:GOLD, sw:1.0, dash:'3 2'});
+    }
+    s += T(cx0, cy0 + 3.2, '중앙등', {size:8.8, anchor:'middle', weight:800, fill:'#7A5C2E', halo:2});
+    if (m.lightMode === 'cob' && m.cobPos && m.cobPos.length){
+      const lsSd = (m.sides || []).find(x => x.k === lf) || {};
+      const lsBase = (lsSd.off || 0) + (lsSd.ins0 !== undefined ? lsSd.ins0 : ((lsSd.len - lsSd.span)/2 || 0));
+      const ins = (m.cobInset || 200) * sc;
+      const rr = Math.max(4.2, (m.cobDia || 55)/2 * sc);
+      let tx0 = 0, ty0 = 0;
+      m.cobPos.forEach((pos, k) => {
+        const ab = lsBase + pos;
+        let lx0, ly0;
+        if (lf === 'back'){ lx0 = ox + ab*sc; ly0 = iy + ins; }
+        else if (lf === 'front'){ lx0 = ox + ab*sc; ly0 = iy + ih - ins; }
+        else if (lf === 'left'){ lx0 = ix + ins; ly0 = oy + ab*sc; }
+        else { lx0 = ix + iw - ins; ly0 = oy + ab*sc; }
+        s += C(lx0, ly0, rr, {fill:'#FFFFFF', stroke:ACC, sw:1.2}) + C(lx0, ly0, Math.max(1.2, rr*0.42), {fill:ACC, stroke:'none'});
+        if (k === 0){ tx0 = lx0; ty0 = ly0; }
+        if (k === 1){ tx0 = (tx0 + lx0)/2; ty0 = (ty0 + ly0)/2; }
+      });
+      if (lf === 'back') s += tag(tx0, ty0 + 15, 'COB 매립등 2구', {size:8.8, fill:ACC, bg:'#fff', bgop:0.95});
+      else if (lf === 'front') s += tag(tx0, ty0 - 15, 'COB 매립등 2구', {size:8.8, fill:ACC, bg:'#fff', bgop:0.95});
+      else if (lf === 'left') s += tag(tx0 + 15, ty0, 'COB 매립등 2구', {size:8.8, fill:ACC, bg:'#fff', bgop:0.95, rot:-90});
+      else s += tag(tx0 - 15, ty0, 'COB 매립등 2구', {size:8.8, fill:ACC, bg:'#fff', bgop:0.95, rot:-90});
+    } else if (m.lightMode === 'rail'){
+      const lsSd = (m.sides || []).find(x => x.k === lf) || {};
+      const lsBase = (lsSd.off || 0) + (lsSd.ins0 !== undefined ? lsSd.ins0 : ((lsSd.len - lsSd.span)/2 || 0));
+      const mid = lsBase + (lsSd.span || (lf === 'back' || lf === 'front' ? m.W : m.D))/2;
+      const half = (m.railLen || 1000)/2;
+      const ins = (m.railInset || 400) * sc;
+      if (lf === 'back' || lf === 'front'){
+        const yy = lf === 'back' ? iy + ins : iy + ih - ins;
+        s += L(ox + (mid-half)*sc, yy, ox + (mid+half)*sc, yy, {stroke:'#C9963B', sw:3.2, cap:'round'});
+        s += tag(ox + mid*sc, yy + (lf === 'back' ? 13 : -13), '레일등', {size:8.8, fill:'#8A5A20', bg:'#fff', bgop:0.95});
+      } else {
+        const xx = lf === 'left' ? ix + ins : ix + iw - ins;
+        s += L(xx, oy + (mid-half)*sc, xx, oy + (mid+half)*sc, {stroke:'#C9963B', sw:3.2, cap:'round'});
+        s += tag(xx + (lf === 'left' ? 13 : -13), oy + mid*sc, '레일등', {size:8.8, fill:'#8A5A20', bg:'#fff', bgop:0.95, rot:-90});
+      }
+    } else if (m.lightMode === 'rail_u' && m.railU && m.railU.runs){
+      m.railU.runs.forEach(r => {
+        s += L(ix + r.x0*sc, iy + r.y0*sc, ix + r.x1*sc, iy + r.y1*sc, {stroke:'#C9963B', sw:3.0, cap:'round'});
+      });
+      s += tag(cx0, iy + ih*0.16, '레일등 ㄷ자', {size:8.8, fill:'#8A5A20', bg:'#fff', bgop:0.95});
+    }
+  }
+
+  /* ── 실사용 내경 (가운데 아래) ── */
+  {
+    const nx0 = ix + iw/2, ny0 = iy + ih*0.78;
+    s += T(nx0, ny0, '실사용 내경', {size:10.4, anchor:'middle', fill:SOFT, weight:700, ls:'0.06em'});
+    s += T(nx0, ny0 + 19, fmt(m.clearW) + ' × ' + fmt(m.clearD) + ' ㎜', {size:17.5, anchor:'middle', fill:NAVY, weight:800});
+  }
+
+  /* ── 외경 치수 (가로·세로) + 외고 ── */
+  const dimWy = ry + (sdBp === 'front' ? R0 : 0) + 21;
+  const dimDx = ox - (sdBp === 'left' ? R0 : 0) - 20;
+  s += dimH(ox, rx, dimWy, fmt(m.W), {size:13.5, color:DIMC});
+  s += dimV(oy, ry, dimDx, fmt(m.D), {size:13.5, color:DIMC});
+  s += T(PX, dimWy + 4, '외고 ' + fmt(m.H) + ' ㎜', {size:11.5, weight:800, fill:NAVY});
+
+  /* ── 사양 타일 (2열) ── */
+  const tiles = [
+    ['등급', m.gradeName],
+    ['외경 (가로 × 세로 × 외고)', fmt(m.W) + ' × ' + fmt(m.D) + ' × ' + fmt(m.H) + ' ㎜'],
+    ['실사용 내경', fmt(m.clearW) + ' × ' + fmt(m.clearD) + ' ㎜'],
+    ['벽체 두께', wallTxt],
+    ['문', alignKr + ' · ' + fmt(m.dw) + ' ㎜ · 외여닫이 · ' + hingeName(m.doorHinge) + (m.doorCount > 1 ? ' · 2짝' : '')],
+    ['시창', winTxt],
+  ];
+  if (pjOn) tiles.push(['프로젝트창', fmt(m.pj.w) + ' × ' + fmt(m.pj.h) + ' ㎜ · 천장']);
+  tiles.push(['라인타공', (m.inp.slatColor || '') + ' · ' + (sideKr[lf] || '') + ' 1면']);
+  tiles.push(['조명', lightTxt + ' · ' + ltTxt]);
+  tiles.push(['마감', '아트보드 ' + (m.inp.bbColor || '') + ' · ' + (m.inp.floorColor || '')]);
+  tiles.push(['작성일', instTxt]);
+  const TY0 = Math.max(448, Math.round(dimWy + 28)), TWH = (W - PX*2)/2, TH = 29;
+  const trows = Math.ceil(tiles.length / 2);
+  const tyEnd = TY0 + trows * TH;
+  s += L(PX, TY0 - 8, W - PX, TY0 - 8, {stroke:'#D9D2C4', sw:0.8});
+  tiles.forEach((it, i) => {
+    const c = i % 2, r = Math.floor(i / 2);
+    const x = PX + c * TWH + 2, y = TY0 + r * TH;
+    s += T(x, y + 10, it[0], {size:8.8, weight:700, fill:SOFT, ls:'0.04em'});
+    const ft = tbFit(it[1], TWH - 16, [13.2, 12.6, 12, 11.4, 10.8, 10.2, 9.6], 800, false);
+    s += T(x, y + 24, ft.lines[0], {size:ft.size, weight:800, fill:INK});
+    if (c === 0) s += L(PX + TWH, y + 2, PX + TWH, y + TH - 4, {stroke:'#EDE6DA', sw:0.7});
+  });
+
+  /* ── 표제란 (건축 타이틀 블록) ── */
+  const ty = tyEnd + 14, th = 92, tw = W - PX*2;
+  s += R(PX, ty, tw, th, {fill:'#FCFAF6', stroke:'#C9BFAA', sw:1.0});
+  s += R(PX, ty, tw, 3, {fill:'#7A2418', stroke:'none', sw:3});
+  s += `<image href="${LOGO_TITLE}" x="${n(PX+6)}" y="${n(ty+11)}" width="80" height="16.4" preserveAspectRatio="xMinYMid meet"/>`;
+  s += T(PX + 9, ty + 46, '방음부스 제작', {size:8.4, fill:'#6B5A4E', weight:700});
+  s += T(PX + 9, ty + 60, 'beosoundproof.com', {size:8.0, fill:'#A08D80', weight:600});
+  const cA = PX + 96, cB = PX + 222, cC = PX + 318, cD = PX + 420;
+  [cA, cB, cC, cD].forEach(cx => { s += L(cx, ty + 3, cx, ty + th, {stroke:'#E4DCCF', sw:0.8}); });
+  s += L(PX, ty + 48, W - PX, ty + 48, {stroke:'#E4DCCF', sw:0.8});
+  const tbVal = (x, y, label, val, mx, sizes, mono) => {
+    const f = tbFit(String(val || '—'), mx, sizes || [12.5, 12, 11.4, 10.8, 10.2, 9.6], 800, !!mono);
+    let o = T(x, y, label, {size:8.4, weight:800, fill:'#8A7A6D', ls:'0.08em'});
+    if (f.lines.length > 1){
+      o += T(x, y + 19, f.lines[0], {size:f.size, weight:800, fill:INK})
+         + T(x, y + 19 + Math.round(f.size * 1.12), f.lines[1], {size:f.size, weight:800, fill:INK});
+    } else {
+      o += T(x, y + 21, f.lines[0], {size:f.size, weight:800, fill:INK});
+    }
+    return o;
+  };
+  const custName = String(m.inp.customer || '').trim() || '고객';
+  const siteName = String(m.inp.site || '').trim() || '방음부스 제작 설계';
+  const dateTxt = String(m.inp.date || '').replace(/-/g, '.') || '—';
+  s += tbVal(cA + 7, ty + 14, 'PROJECT · 현장', siteName, cB - cA - 14, [12.5, 12, 11.4, 10.8, 10.2, 9.6]);
+  s += tbVal(cB + 7, ty + 14, 'SIZE · 외경 ㎜', fmt(m.W) + ' × ' + fmt(m.D) + ' × ' + fmt(m.H), cC - cB - 14, [12, 11.4, 10.8, 10.2, 9.6, 9], true);
+  s += tbVal(cC + 7, ty + 14, 'DRAWING · 도면', 'A-101 벽체 평면도', cD - cC - 10, [12.5, 12, 11.4, 10.8, 10.2, 9.6]);
+  s += tbVal(cD + 7, ty + 14, 'DATE · 작성', dateTxt, W - PX - (cD + 7) - 6, [11.4, 10.8, 10.2, 9.6, 9, 8.4], true);
+  s += tbVal(cA + 7, ty + 62, 'CLIENT · 고객명', custName, cB - cA - 14, [12.5, 12, 11.4, 10.8, 10.2, 9.6]);
+  s += tbVal(cB + 7, ty + 62, '층고 · 벽체', fmt(m.H) + ' / ' + (TF === 220 || TL === 220 ? '220' : '110') + (m.grade === 'double' ? ' (4면)' : (m.grade === 'plus' ? ' (문 면)' : '')), cC - cB - 14, [12, 11.4, 10.8, 10.2, 9.6, 9], true);
+  const scaleN = Math.max(1, Math.round(3.111 / sc));
+  s += tbVal(cC + 7, ty + 62, 'SCALE · 축척', '1 : ' + scaleN, cD - cC - 10, [12.5, 12, 11.4, 10.8, 10.2, 9.6], true);
+  s += T(cD + 7, ty + 62, 'SHEET', {size:8.4, weight:800, fill:'#8A7A6D', ls:'0.06em'});
+  s += T(cD + 7, ty + 83, '1 / 1', {size:11.5, weight:800, fill:INK, mono:true});
+  s += R(PX, ty, tw, th, {fill:'none', stroke:'#C9BFAA', sw:0.9});
+
+  const H = ty + th + 26;
+  s += T(PX, H - 9, '본 도면은 확정 사양 기준의 고객용 설계도입니다.', {size:8.4, fill:'#8A8F94', weight:600});
+  s += T(W - PX, H - 9, 'BEO SOUNDPROOF · A-101', {size:8.4, fill:'#8A8F94', weight:700, anchor:'end', ls:'0.08em'});
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" data-bp-client-sheet="1" role="img"
+     aria-label="고객용 A-101 벽체 평면도 — 외경 ${esc(fmt(m.W))} 곱하기 ${esc(fmt(m.D))} 곱하기 외고 ${esc(fmt(m.H))} 밀리미터, 문 폭 ${esc(fmt(m.dw))} 밀리미터, 실사용 내경 ${esc(fmt(m.clearW))} 곱하기 ${esc(fmt(m.clearD))} 밀리미터"
+     font-family="Pretendard,Apple SD Gothic Neo,Malgun Gothic,Noto Sans CJK KR,sans-serif">
+     ${defs()}
+     <rect x="0" y="0" width="${W}" height="${H}" fill="#fff"/>
+     ${s}
+   </svg>`;
+}
+
 function sheetsFor(m){
   const list = [
     {id:'plan', label:'A-101 벽체 평면도', fn:sheetPlan},
@@ -8952,7 +9330,9 @@ function render(){
   let inp = readInputs();
   let m = buildModel(inp);
   if(state.lightLenSeen !== m.lineLen){            // 내부 길이가 바뀌면 수동 선택 풀기 (ㄷ자는 길이와 무관해 유지)
-    if(state.lightLenSeen !== undefined && state.lightLenSeen !== null && state.lightManual !== 'rail_u') state.lightManual = null;
+    /* 고객용 클린 모드에서 링크로 넘어온 조명(lm=)은 고객이 고른 값이므로 자동 전환으로 덮지 않는다 */
+    if(state.lightLenSeen !== undefined && state.lightLenSeen !== null && state.lightManual !== 'rail_u'
+       && !(CLIENT_MODE && BPQ.get('lm'))) state.lightManual = null;
     state.lightLenSeen = m.lineLen;
   }
   const autoLight = m.lineLen >= LIGHT_RAIL_MIN ? 'rail' : 'cob';
@@ -8989,6 +9369,20 @@ function render(){
   syncCornerUI(m);
   syncExtUI(m);
   syncJointUI(m);
+
+  /* ── 고객용 클린 모드 (?client=1) — A-101 고객용 설계도 한 장만 그린다 ── */
+  if(CLIENT_MODE){
+    PAGE_TOTAL = 1;
+    SHEET_ORDER = ['plan'];
+    const host = $('#sheets');
+    host.innerHTML = `<div class="sheet-wrap client-sheet" data-sheet="plan"><div class="sheet">${sheetClientPlan(m)}</div></div>`;
+    document.documentElement.setAttribute('data-bp-client', '1');
+    const sub = $('#clientHeadSub');
+    if(sub) sub.textContent = '고객용 A-101 벽체 평면도 · ' + m.gradeName + ' · ' + m.W + ' × ' + m.D + ' × ' + m.H + ' ㎜ · 문 폭 ' + m.dw + ' ㎜';
+    document.title = '베오방음 | 고객용 A-101 벽체 평면도' + (m.inp.customer ? ' — ' + m.inp.customer : '');
+    LAST_INPUT_KEY = inputKey();
+    return;
+  }
 
   // sheets — 도면 먼저 → 타공 가이드 → 참고 정보 밑으로 (2026-11-27 대표님 지시)
   SHEETS = sheetsFor(m);
@@ -9133,8 +9527,11 @@ function render(){
   }
 
   // persist — 실측 문 자리는 URL로만 넘기고 기기 저장에는 남기지 않는다(다음 기본 도면이 밀리지 않게)
-  try{ const keep = Object.assign({}, inp); delete keep.doorPos; localStorage.setItem('beo-blueprint', JSON.stringify(keep)); }catch(e){}
-  syncURL(inp);
+  // 고객용 클린 모드에서는 저장·주소 변경을 하지 않는다 (관리자 저장값을 건드리지 않음)
+  if(!CLIENT_MODE){
+    try{ const keep = Object.assign({}, inp); delete keep.doorPos; localStorage.setItem('beo-blueprint', JSON.stringify(keep)); }catch(e){}
+    syncURL(inp);
+  }
   LAST_INPUT_KEY = inputKey();
 }
 
@@ -9719,7 +10116,8 @@ function init(){
   // URL / 저장값 복원
   const q = new URLSearchParams(location.search);
   let saved = null;
-  try{ saved = JSON.parse(localStorage.getItem('beo-blueprint')||'null'); }catch(e){}
+  /* 고객용 클린 모드는 이 기기의 관리자 저장값을 읽지 않는다 — 링크 파라미터만으로 도면을 그린다 */
+  if(!CLIENT_MODE){ try{ saved = JSON.parse(localStorage.getItem('beo-blueprint')||'null'); }catch(e){} }
   const numOf = v => { const n = Number(String(v==null?'':v).replace(/[^0-9.]/g,'')); return (isFinite(n) && n > 0) ? n : null; };
   const pickV = (v, allowed) => (allowed.indexOf(v) >= 0 ? v : null);
   const qW = numOf(q.get('w')), qD = numOf(q.get('d')), qH = numOf(q.get('h'));
@@ -9754,6 +10152,15 @@ function init(){
   if(src.W) $('#W').value = src.W;
   if(src.customer && $('#customer')) $('#customer').value = src.customer;
   if(qName && $('#site')) $('#site').value = String(qName).slice(0, 40);
+  /* 고객용 클린 모드 표제란 값 — 고객명(cu · 가명) · 작성일(dt) · 현장명(site). 연락처·주소는 받지 않는다 */
+  if(CLIENT_MODE){
+    const qCu = String(q.get('cu') || q.get('customer') || '').trim();
+    if(qCu && $('#customer')) $('#customer').value = qCu.slice(0, 30);
+    const qDt = String(q.get('dt') || '').trim();
+    if(/^\d{4}-\d{2}-\d{2}$/.test(qDt) && $('#date')) $('#date').value = qDt;
+    const cp = $('#clientPrint');
+    if(cp) cp.addEventListener('click', ()=>window.print());
+  }
   if(src.D) $('#D').value = src.D;
   if(src.H) $('#H').value = src.H;
   if(src.doorSide){
@@ -9973,6 +10380,8 @@ function unlock(){
   }
 
 function gateStart(){
+  /* 고객용 클린 모드(?client=1) — 관리자 키 없이 바로 고객용 설계도만 열린다 (해제 게이트·툴바 없음) */
+  if (CLIENT_MODE){ unlock(); return; }
   var g = document.getElementById("gate");
   var form = document.getElementById("gateForm");
   var input = document.getElementById("gateKey");
