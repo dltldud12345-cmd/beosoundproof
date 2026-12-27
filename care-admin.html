@@ -152,6 +152,17 @@
   .d-list dd small{display:block;font-weight:500;font-size:11.5px;color:var(--muted);margin-top:2px}
   .d-list dd .lnk{color:var(--accent-d);font-weight:800;font-size:11.5px;margin-left:5px;white-space:nowrap;display:inline-block;min-height:28px;line-height:28px;position:relative}
   .d-list dd .lnk::after{content:"";position:absolute;left:-8px;right:-8px;top:50%;height:44px;transform:translateY(-50%)}
+  /* 📝 메모 칸 정리 (2026-12-27 · IMG_0792) — 사람이 읽는 메모만 먼저, 기계 태그·긴 URL 은 「원문 보기」 접힘 */
+  .d-list dd .memo-line{font-weight:600;line-height:1.6;overflow-wrap:anywhere}
+  .d-list dd .memo-line + .memo-line{margin-top:4px}
+  .d-list dd .memo-tag{display:inline-block;margin-right:6px;padding:1px 8px;border-radius:999px;background:var(--accent-t);color:var(--accent-d);font-size:10.5px;font-weight:800;letter-spacing:.02em;vertical-align:1px}
+  .d-list dd .memo-none{color:var(--muted);font-weight:600;font-size:11.5px}
+  .d-list dd details.memo-raw{margin-top:6px}
+  .d-list dd details.memo-raw summary{display:inline-flex;align-items:center;gap:5px;min-height:36px;cursor:pointer;list-style:none;font-size:11.5px;font-weight:800;color:var(--accent-d)}
+  .d-list dd details.memo-raw summary::-webkit-details-marker{display:none}
+  .d-list dd details.memo-raw summary::before{content:"▸";font-size:10px;transition:transform .15s}
+  .d-list dd details.memo-raw[open] summary::before{transform:rotate(90deg)}
+  .d-list dd details.memo-raw pre{margin:4px 0 0;padding:9px 10px;border:1px solid var(--line2);border-radius:8px;background:var(--soft);font:500 11px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--ink2);white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
   .chip{display:inline-block;background:var(--soft);border:1px solid var(--line2);border-radius:7px;padding:1px 7px;margin:0 4px 4px 0;font-size:11.5px;font-weight:700;color:var(--ink2)}
   .d-note{margin-top:8px;font-size:12.3px;line-height:1.65;color:var(--body);background:var(--soft);border:1px solid var(--line2);border-radius:10px;padding:9px 11px;white-space:pre-wrap}
   .d-delay{margin-top:8px;background:#FFFCF5;border:1px solid #E7D9BE;border-radius:11px;padding:9px 11px;font-size:12.5px}
@@ -627,6 +638,62 @@
     });
     out.note = out.rest.join("\n").trim();
     return out;
+  }
+  /* ================= 📝 메모 칸 정리 (2026-12-27 · IMG_0792) =================
+     DB 원문(q.memo)은 절대 수정·삭제하지 않는다. 화면의 '메모' 칸에만
+     사람이 읽는 실측·상담 메모를 먼저 보여 주고, 이미 위 표에 중복으로 적힌
+     [등급]·[규격]·[문]·[유류] 태그와 [옵션 링크] 같은 긴 Base64 URL 은
+     기본 접힘 「원문 보기」로 내린다. */
+  var MEMO_HUMAN_TAGS = { "실측 메모":1, "실측":1, "요청":1, "요청사항":1, "상담":1, "상담 메모":1, "상담메모":1, "메모":1, "현장":1, "현장 메모":1, "참고":1, "특이사항":1, "고객 메모":1, "고객 요청":1, "변경":1, "보완":1, "전달":1 };
+  var MEMO_SYSTEM_TAGS = { "등급":1, "규격":1, "외고":1, "문":1, "유류":1, "옵션 링크":1, "옵션링크":1, "BP":1, "설계도":1, "시뮬레이터":1, "진행":1, "설치일":1, "금액":1, "결제·증빙":1, "케어1":1, "케어2":1, "케어3":1, "SIM_SPEC":1, "동의":1, "일정변경":1, "경비":1, "일당":1, "홍보":1, "승인":1, "결제링크":1, "제시":1, "사전 진단":1, "외부계약":1 };
+  var MEMO_LINK_TAGS = { "옵션 링크":1, "옵션링크":1, "링크":1 };
+  function memoStripBlob(t){
+    return String(t || "")
+      .replace(/https?:\/\/[^\s]+/g, " ")
+      .replace(/[A-Za-z0-9_-]{40,}/g, " ")
+      .replace(/^[\s·•,|/\-–—:]+|[\s·•,|/\-–—:]+$/g, "")
+      .replace(/\s{2,}/g, " ")
+      .trim();
+  }
+  function memoNoteParts(note){
+    var raw = String(note || "").trim();
+    var out = { human: [], sys: false };
+    if (!raw) return out;
+    var re = /\[([^\[\]\n]{1,24})\]/g, marks = [], m;
+    while ((m = re.exec(raw))) marks.push({ tag: m[1].trim(), start: m.index, end: re.lastIndex });
+    if (!marks.length){ out.human.push({ tag: "", text: raw }); return out; }
+    var lead = memoStripBlob(raw.slice(0, marks[0].start));
+    if (lead) out.human.push({ tag: "", text: lead });
+    if (raw.slice(0, marks[0].start).trim() !== lead) out.sys = true;
+    for (var i = 0; i < marks.length; i++){
+      var seg = raw.slice(marks[i].end, i + 1 < marks.length ? marks[i + 1].start : raw.length).trim();
+      var tag = marks[i].tag;
+      if (MEMO_HUMAN_TAGS[tag]){ if (seg) out.human.push({ tag: tag, text: seg }); continue; }
+      if (MEMO_LINK_TAGS[tag]){
+        var left = memoStripBlob(seg);
+        if (left) out.human.push({ tag: "", text: left });
+        if (seg !== left) out.sys = true;
+        continue;
+      }
+      if (MEMO_SYSTEM_TAGS[tag]){ out.sys = true; continue; }
+      /* 모르는 태그라도 사람이 쓴 글이면 보여 준다(긴 URL·Base64 뭉치뿐이면 숨김) */
+      var txt = memoStripBlob(seg);
+      if (seg !== txt) out.sys = true;
+      if (txt) out.human.push({ tag: tag, text: txt });
+    }
+    return out;
+  }
+  function memoCellHtml(note){
+    var raw = String(note || "").trim();
+    if (!raw) return "";
+    var parts = memoNoteParts(raw);
+    var h = parts.human.map(function(x){
+      return '<div class="memo-line">' + (x.tag ? '<span class="memo-tag">' + esc(x.tag) + '</span>' : '') + esc(x.text) + '</div>';
+    }).join("");
+    if (!h) h = '<div class="memo-line memo-none">사람이 적은 메모는 없습니다 — 원문 보기에만 남아 있습니다.</div>';
+    var sys = parts.sys || !parts.human.length
+      ? '<details class="memo-raw"><summary>원문 보기</summary><pre>' + esc(raw) + '</pre></details>' : '';
+    return h + sys;
   }
   function isNewBooth(q){ return String(q.brand || "").indexOf("[신규부스]") === 0; }
   function isExtQuote(q){ return String((q && q.memo) || "").split(/\r?\n/).some(function(l){ return l.trim().indexOf("[외부계약]") === 0; }); }
@@ -1328,7 +1395,7 @@
       + '<div><dt>금액</dt><dd data-asum="amt" data-v="' + ac.amt + '" data-dp="' + ac.dp + '" data-bl="' + ac.bl + '">' + esc("총액 " + num(ac.amt) + "원") + '<small>' + esc("계약금 " + num(ac.dp) + "원 · 잔금 " + num(ac.bl) + "원 · 부가세 포함") + '</small></dd></div>'
       + '<div><dt>입금</dt><dd data-asum="dep" data-v="' + (st.dep ? "1" : "0") + '">' + (st.dep ? "계약금 확인 완료" : "입금 확인 전") + (st.dep && st.dd ? ' <small>' + esc(st.dd) + '</small>' : '') + '</dd></div>'
       + '</dl>'
-      + '<a class="obtn allin-edit" href="admin.html" data-allin-edit="' + esc(q.id) + '">✏️ 사양·금액 수정 (admin)</a>'
+      + '<a class="obtn allin-edit" href="admin.html?id=' + encodeURIComponent(q.id) + '" data-allin-edit="' + esc(q.id) + '">✏️ 사양·금액 수정 (admin)</a>'
       + '</div>';
 
     /* ---------- 발송 · 공유 전용 창구 (5) ---------- */
@@ -1629,6 +1696,7 @@
     query: "",
     limit: 30,
     focusId: "",
+    allowId: "",     /* ?id= 직접 진입 고객 — 고객 케어 등록 여부와 무관하게 항상 표시 (2026-12-27) */
     focusCare: 0,
     openIds: {},
     careMap: {},
@@ -1769,6 +1837,22 @@
     return rpc("care_admin", { p_key: savedKey(), p_action: action, p_payload: payload || {} });
   }
   function careInfoOf(id){ return state.careMap[String(id)] || null; }
+  /* 🛡️ 고객 케어 목록 범위 (2026-12-27 · 전용우 중복 분리)
+     admin.html 신규설치 탭과 같은 [신규부스] 행이 두 화면에 겹쳐 보이지 않게,
+     care-admin 은 '고객 케어를 시작한 고객'(= care_token 발급됨 = care_admin state orders, 또는 메모 [케어1~3])
+     과 ?id= 로 직접 들어온 고객만 보여 준다. 케어 상태를 못 읽었을 때는 예전처럼 전부 보여 준다. */
+  function isCareRegistered(q){
+    var c = careInfoOf(q.id);
+    if (c && c.token) return true;
+    return /\[케어[123]\]/.test(String((q && q.memo) || ""));
+  }
+  function scopedQuotes(){
+    if (state.careReady !== true) return state.quotes;
+    var allow = String(state.allowId || "");
+    return state.quotes.filter(function(q){
+      return isCareRegistered(q) || (allow && String(q.id) === allow);
+    });
+  }
   function careLinkOf(q){
     var c = careInfoOf(q.id);
     return (c && c.token) ? CARE_URL + "?token=" + c.token : "";
@@ -1827,8 +1911,9 @@
   }
 
   function counts(){
-    var out = { all: state.quotes.length, contract: 0, paid: 0, done: 0 };
-    state.quotes.forEach(function(q){
+    var scoped = scopedQuotes();
+    var out = { all: scoped.length, contract: 0, paid: 0, done: 0 };
+    scoped.forEach(function(q){
       var c = careState(q);
       out[c.phase.k] = (out[c.phase.k] || 0) + 1;
     });
@@ -1904,7 +1989,7 @@
       + (apprTxt ? '<div class="dr"><dt>대표 승인</dt><dd>' + esc(apprTxt) + '</dd></div>' : '')
       + '<div class="dr"><dt>동의</dt><dd>' + agreeText(ag) + '</dd></div>'
       + '<div class="dr"><dt>접수</dt><dd>#' + esc(String(q.id || "").slice(0, 8).toUpperCase()) + ' · ' + esc(fmtDate(q.created_at)) + '</dd></div>'
-      + (i.memo ? '<div class="dr"><dt>메모</dt><dd>' + esc(i.memo) + '</dd></div>' : '')
+      + (i.memo ? '<div class="dr"><dt>메모</dt><dd>' + memoCellHtml(i.memo) + '</dd></div>' : '')
       + '</dl>'
       + dHtml
       + '<div class="d-links">' + links.join("") + '</div>'
@@ -1968,7 +2053,8 @@
     }).join("");
 
     var q = state.query.trim().toLowerCase();
-    var list = state.quotes.filter(function(quote){
+    var scoped = scopedQuotes();
+    var list = scoped.filter(function(quote){
       var cs = careState(quote);
       if (state.phase !== "all" && cs.phase.k !== state.phase) return false;
       if (!q) return true;
@@ -1990,8 +2076,10 @@
         + (list.length > shown.length
           ? '<div class="more"><button type="button" data-more="1">더 보기 (' + shown.length + ' / ' + list.length + ')</button></div>'
           : "")
-      : '<div class="empty"><b>' + (state.quotes.length ? "조건에 맞는 고객이 없습니다" : "신규설치 고객이 없습니다") + '</b>'
-        + (state.quotes.length ? "검색어나 단계를 바꿔 보세요." : "admin.html 신규설치 탭에서 견적이 접수되면 여기에 자동으로 나타납니다.") + '</div>';
+      : (state.quotes.length && !scoped.length
+          ? '<div class="empty"><b>고객 케어 등록 고객이 없습니다</b>admin.html 신규설치 탭에서 고객 카드의 <b>🛡️ 고객 케어</b>로 들어와 전용 링크를 만들면 여기에 나타납니다.</div>'
+          : '<div class="empty"><b>' + (scoped.length ? "조건에 맞는 고객이 없습니다" : "고객 케어 등록 고객이 없습니다") + '</b>'
+            + (scoped.length ? "검색어나 단계를 바꿔 보세요." : "admin.html 신규설치 탭에서 고객 카드의 <b>🛡️ 고객 케어</b>로 들어와 전용 링크를 만들면 여기에 나타납니다.") + '</div>');
 
     app.innerHTML =
       '<div class="phasebar">'
@@ -2347,7 +2435,7 @@
 
   (function boot(){
     var m = (location.search || "").match(/[?&]id=([^&]+)/);
-    if (m) state.focusId = decodeURIComponent(m[1]);
+    if (m){ state.focusId = decodeURIComponent(m[1]); state.allowId = state.focusId; }
     var cm = (location.search || "").match(/[?&]care=(\d)/);
     if (cm) state.focusCare = Number(cm[1]);
     var key = savedKey();

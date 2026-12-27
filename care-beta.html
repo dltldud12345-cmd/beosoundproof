@@ -171,6 +171,12 @@
   .ai-acct-n{display:flex;align-items:center;gap:10px;margin-top:6px;flex-wrap:wrap}
   .ai-acct-n span{flex:1;min-width:0;font-size:15px;font-weight:800;color:var(--navy);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
   .ai-acct-copy{flex:none;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:#fff;font-size:12.5px;font-weight:800;color:var(--ink-2)}
+  /* 💳 카드·할부 결제 요청 — 계좌 입금을 원하지 않을 수도 있으니 요청 전선을 조용히 함께 둔다 (2026-12-27) */
+  .ai-acct-alt{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px dashed #E6D6B6}
+  .ai-acct-alt span{font-size:12px;font-weight:600;color:var(--muted)}
+  .ai-cardreq{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--navy);border-radius:999px;background:#fff;color:var(--navy);font-size:12.5px;font-weight:800;letter-spacing:.01em;text-decoration:none;white-space:nowrap;transition:background .15s,color .15s}
+  .ai-cardreq:hover,.ai-cardreq:focus-visible{background:var(--navy);color:#fff}
+  .ai-cardreq:active{transform:translateY(1px)}
   .ai-note{margin:0 22px 18px;padding:12px 14px;border-radius:12px;background:var(--cream);font-size:13px;line-height:1.6;color:var(--body);word-break:keep-all}
   .ai-note b{font-weight:800;color:var(--gold-2);margin-right:6px;letter-spacing:.04em}
 
@@ -285,7 +291,7 @@
   /* 고객용 클린 도면 iframe */
   .plan-body.client-bp{padding:0;background:#fff}
   .plan-body.client-bp iframe{display:block;width:100%;aspect-ratio:520 / 758;height:auto;border:0;background:#fff}
-  .plan-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+  .plan-sr,.sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 
   /* ---------------- 문의하기 — CONTACT ---------------- */
   .ask{margin-top:34px;padding:26px 22px;border-radius:var(--r);background:var(--card);border:1px solid var(--line);border-top:3px solid var(--navy);box-shadow:var(--shadow)}
@@ -472,6 +478,8 @@
       <div class="ai-acct" id="aiAcct" hidden>
         <div class="ai-acct-t"><b id="aiAcctLab">계약금 입금 계좌</b><span>입금 후 문자로 알려 주세요.</span></div>
         <div class="ai-acct-n"><span id="aiAcctNo">기업은행 301-115608-04-019 (예금주 베오방음)</span><button type="button" class="ai-acct-copy" id="aiAcctCopy">계좌 복사</button></div>
+        <div class="ai-acct-alt"><span>카드·할부로 결제하시겠어요?</span><a class="ai-cardreq" id="aiCardReq" href="sms:01030015906" aria-describedby="aiCardReqNote">카드·할부 결제 요청 →</a></div>
+        <span class="sr-only" id="aiCardReqNote">탭하면 대표님께 카드·할부 결제 링크를 요청하는 문자 초안이 채워집니다.</span>
       </div>
       <p class="ai-note" id="aiNote" hidden></p>
     </div>
@@ -483,9 +491,9 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7Z"/><path d="M14 2v5h5M9 13h6M9 17h6"/></svg>
           견적서 보기 · PDF 저장
         </button>
-        <a class="ai-docbtn ghost" id="linkBlueprint2" href="#" target="_blank" rel="noopener" hidden>
+        <a class="ai-docbtn ghost" id="linkBlueprint2" href="#" hidden>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M4 10h16M10 4v16"/></svg>
-          정식 고객용 도면(A-101) 크게 보기 ↗
+          정식 고객용 도면(A-101) 크게 보기
         </a>
       </div>
       <span class="ai-docmeta">BEO ATELIER 공식 양식 · A4 1장 · A-101 고객용 벽체 평면도</span>
@@ -543,9 +551,9 @@
     <div class="plan-body" id="planBox"></div>
     <p class="plan-note" id="planNote">위에서 본 배치 도면입니다.</p>
     <div class="plan-f">
-      <a class="gbtn primary" id="linkBlueprint" href="#" target="_blank" rel="noopener" hidden>
+      <a class="gbtn primary" id="linkBlueprint" href="#" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M4 10h16M10 4v16"/></svg>
-        정식 고객용 도면 크게 보기 ↗
+        정식 고객용 도면 크게 보기
       </a>
       <a class="gbtn" id="linkPlan" href="#" target="_blank" rel="noopener" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M4 10h16M10 4v16"/></svg>
@@ -1082,6 +1090,15 @@
       : "색과 마감을 고르시면 3D로 바로 확인하실 수 있습니다.";
   }
 
+  /* 💳 카드·할부 결제 요청 문자 초안 — 고객명 · 계약번호 · 총액 (연락처·주소 없음) */
+  function cardReqDraft(c){
+    var nm = String((c && c.n) || "고객").trim();
+    var no = String((c && c.id) || "").trim();
+    var amt = (c && c.amt) ? num(c.amt) + "원" : "";
+    var L = ["[베오방음] " + nm + " 고객님,"];
+    L.push((no ? no + " · " : "") + (amt ? "총액 " + amt + " · " : "") + "카드·할부 결제 링크 요청드립니다.");
+    return L.join("\n");
+  }
   function bindAllIn(order){
     var O = OE, c = ALLIN.dec.contract;
     var inst = (order && typeof order === "object") ? order : {};
@@ -1147,6 +1164,12 @@
       var showAcct = (!paid) || (paid && bal > 0);
       acct.hidden = !showAcct;
       if (showAcct && $("aiAcctLab")) $("aiAcctLab").textContent = (!paid) ? "계약금 입금 계좌" : "잔금 입금 계좌";
+      var crq = $("aiCardReq");
+      if (crq){
+        var crqDraft = cardReqDraft(c);
+        crq.setAttribute("href", "sms:01030015906?&body=" + encodeURIComponent(crqDraft));
+        crq.setAttribute("data-draft", crqDraft);
+      }
     }
     /* 특이사항 메모 */
     if ($("aiNote")){
@@ -1489,6 +1512,12 @@
     if (ALLIN) ALLIN.init = allInInit(ALLIN.dec);
     var acctBtn = $("aiAcctCopy");
     if (acctBtn) acctBtn.addEventListener("click", function(){ copyText("기업은행 301-115608-04-019", "계좌번호를 복사했습니다"); });
+    /* 💳 카드·할부 결제 요청 — 문자 앱으로 넘기면서 같은 문구를 클립보드에도 복사(문자 앱이 안 열리는 브라우저용 fallback) */
+    var cardReqBtn = $("aiCardReq");
+    if (cardReqBtn) cardReqBtn.addEventListener("click", function(){
+      var draft = cardReqBtn.getAttribute("data-draft") || "";
+      if (draft) copyText(draft, "문자 문구를 복사했습니다 — 문자 앱이 안 열리면 붙여넣어 주세요");
+    });
 
     if (!TOKEN){
       if (ALLIN){

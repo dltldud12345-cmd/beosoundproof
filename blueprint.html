@@ -642,6 +642,13 @@
   .client-head b{font-size:12.5px;font-weight:800;letter-spacing:.12em;color:#14243A;white-space:nowrap}
   .client-head span{flex:1;min-width:0;font-size:11.5px;font-weight:700;color:#5A636A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .client-head button{flex:none;min-height:44px;padding:0 14px;border:0;border-radius:10px;background:#14243A;color:#fff;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer}
+  /* ← 돌아가기 (2026-12-27) — care-beta 에서 같은 탭으로 열리므로 iOS 좌→우 스와이프와 둘 다 자연스럽게 */
+  .client-head .client-back{display:inline-flex;align-items:center;gap:4px;padding:0 12px;background:#fff;color:#14243A;border:1px solid #E5DFD4;text-decoration:none;white-space:nowrap}
+  .client-head .client-back:active{transform:translateY(1px);background:#F4F0E7}
+  @media (max-width:430px){
+    .client-head b{display:none}
+    .client-head-in{gap:8px;padding-left:10px;padding-right:10px}
+  }
   html.client-mode.embed-mode .client-head{display:none !important}
   html.client-mode.embed-mode body{background:#FCFAF6}
   html.client-mode.embed-mode .layout{padding:0}
@@ -684,6 +691,7 @@
 
 <header class="client-head" id="clientHead">
   <div class="client-head-in">
+    <button type="button" class="client-back" id="clientBack" aria-label="돌아가기">← 돌아가기</button>
     <b>BEO SOUNDPROOF</b><span id="clientHeadSub">고객용 A-101 벽체 평면도</span>
     <button type="button" id="clientPrint">인쇄 · PDF 저장</button>
   </div>
@@ -1149,6 +1157,34 @@ window.__BP_BOOT_QS = location.search;</script>
    기본(관리자·제작 도면) 모드는 client 파라미터가 없으면 이 값이 false 라서 100% 그대로다. */
 const BPQ = new URLSearchParams(location.search);
 const CLIENT_MODE = BPQ.get('client') === '1' || BPQ.get('client') === 'true';
+
+/* 고객용 도면 상단 「← 돌아가기」 (2026-12-27)
+   history.back() 우선 — 히스토리가 없으면 ?back= 지정 URL → 같은 출처 referrer → care-beta.html 순으로 복귀한다. */
+function clientBackFallback(){
+  const q = new URLSearchParams(location.search);
+  const raw = q.get('back') || document.referrer || '';
+  try {
+    if (raw){
+      const u = new URL(raw, location.href);
+      if (u.origin === location.origin && u.pathname.replace(/\/+$/, '') !== location.pathname.replace(/\/+$/, '')) return u.href;
+      if (u.origin === location.origin) return location.origin + '/care-beta.html';
+    }
+  } catch(e){}
+  return location.origin + '/care-beta.html';
+}
+function goClientBack(){
+  const before = location.href;
+  const fb = clientBackFallback();
+  /* ?back= 을 열어 준 쪽이 지정했으면 그 주소로 바로 복귀(새 탭·인앱 브라우저에서 빈 about:blank 로 가지 않게) */
+  const backParam = new URLSearchParams(location.search).get('back');
+  if (backParam){ location.replace(fb); return; }
+  if (history.length > 1){
+    history.back();
+    setTimeout(function(){ if (location.href === before && !document.hidden) location.replace(fb); }, 650);
+  } else {
+    location.replace(fb);
+  }
+}
 
 /* =====================================================================
    0. 기본 상수 · 유틸
@@ -10372,6 +10408,8 @@ function init(){
     if(/^\d{4}-\d{2}-\d{2}$/.test(qDt) && $('#date')) $('#date').value = qDt;
     const cp = $('#clientPrint');
     if(cp) cp.addEventListener('click', ()=>window.print());
+    const cb = $('#clientBack');
+    if(cb) cb.addEventListener('click', goClientBack);
   }
   if(src.D) $('#D').value = src.D;
   if(src.H) $('#H').value = src.H;
