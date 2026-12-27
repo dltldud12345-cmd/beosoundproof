@@ -68,6 +68,43 @@
 .ai .aipv-3d{ position:relative; aspect-ratio:4/3; background:#1E2427 }
 .ai .aipv-3d iframe{ position:absolute; inset:0; display:block; width:100%; height:100%; border:0; opacity:0; transition:opacity .4s ease; background:#1E2427 }
 .ai .aipv-3d.is-ready iframe{ opacity:1 }
+/* 2026-12-28 — 고객 페이지 세로 스크롤 보호: 기본은 3D iframe 이 터치를 가로채지 않는다(pointer-events:none).
+   "3D로 돌려 보기" 오버레이를 탭하면 is-live 가 되어 그때만 손가락 회전·핀치가 먹는다.
+   다시 스크롤로 돌아갈 땐 오른쪽 위 칩을 탭하거나 "크게 보기" 모달을 닫는다. */
+.ai .aipv-3d iframe{ pointer-events:none }
+.ai .aipv-3d.is-live iframe, .ai .aipv-3d.is-full iframe{ pointer-events:auto }
+.ai .aipv-gate{
+  position:absolute; inset:0; z-index:3; display:none; flex-direction:column; align-items:center; justify-content:center; gap:6px;
+  padding:14px; border:0; text-align:center; color:#F7F2E7; cursor:pointer;
+  background:linear-gradient(180deg,rgba(13,20,24,.10) 0%,rgba(13,20,24,.52) 100%);
+}
+.ai .aipv-3d.is-ready:not(.is-live):not(.is-full) .aipv-gate{ display:flex }
+.ai .aipv-gate b{ display:inline-flex; align-items:center; gap:7px; min-height:42px; padding:0 18px; border-radius:999px;
+  background:rgba(250,247,240,.96); color:#14243A; font-size:13.5px; font-weight:800; letter-spacing:-.01em; box-shadow:0 6px 18px -8px rgba(0,0,0,.6) }
+.ai .aipv-gate b svg{ width:15px; height:15px; flex:none }
+.ai .aipv-gate small{ display:block; padding:4px 10px; border-radius:999px; background:rgba(13,20,24,.55);
+  font-size:11px; font-weight:600; line-height:1.45; color:rgba(247,242,231,.9) }
+.ai .aipv-livebar{ position:absolute; right:8px; top:8px; z-index:4; display:none; align-items:center; gap:6px }
+.ai .aipv-3d.is-live:not(.is-full) .aipv-livebar{ display:flex }
+.ai .aipv-chipbtn{ min-height:38px; padding:0 12px; border-radius:999px; border:1px solid rgba(255,255,255,.25);
+  background:rgba(13,20,24,.66); color:#F7F2E7; font-size:12px; font-weight:700; letter-spacing:-.01em; white-space:nowrap }
+.ai .aipv-chipbtn:active{ transform:scale(.97) }
+.ai .aipv-fullclose{ display:none; position:absolute; right:10px; top:calc(10px + env(safe-area-inset-top,0px)); z-index:6;
+  min-height:44px; padding:0 15px; border-radius:999px; border:1px solid rgba(255,255,255,.28);
+  background:rgba(13,20,24,.72); color:#F7F2E7; font-size:12.5px; font-weight:800; letter-spacing:-.01em; white-space:nowrap; align-items:center; gap:5px }
+.ai .aipv-fullhint{ display:none; position:absolute; left:50%; transform:translateX(-50%); bottom:calc(14px + env(safe-area-inset-bottom,0px)); z-index:5;
+  margin:0; padding:6px 13px; border-radius:999px; background:rgba(13,20,24,.66); color:rgba(247,242,231,.92);
+  font-size:11.5px; font-weight:600; white-space:nowrap; pointer-events:none }
+/* 크게 보기 — 같은 iframe 을 화면 전체로 키운다(재로드 0). 리사이즈되면 3D 쪽이 자동으로 전체 맞춤 카메라로 다시 잡는다. */
+.ai .aipv-3d.is-full{
+  position:fixed; inset:0; width:100vw; width:100dvw; height:100vh; height:100dvh; aspect-ratio:auto; z-index:400;
+  margin:0; border-radius:0; background:#0E1113;
+}
+.ai .aipv-3d.is-full .aipv-fullclose{ display:inline-flex }
+.ai .aipv-3d.is-full .aipv-fullhint{ display:block }
+.ai .aipv-3d.is-full .aipv-fullclose{ right:calc(10px + env(safe-area-inset-right,0px)) }
+.ai .aipv-3d.is-full .aipv-fullclose:active{ transform:scale(.97) }
+html.aipv-full-lock, html.aipv-full-lock body{ overflow:hidden !important }
 .ai .aipv-load{
   position:absolute; inset:0; z-index:2; display:flex; flex-direction:column; align-items:center; justify-content:center;
   gap:9px; padding:16px; text-align:center; color:#F1EADB;
@@ -307,8 +344,8 @@
 /* ---------- 하단 고정 액션 바 ---------- */
 .aibar{
   position:fixed; left:0; right:0; bottom:0; z-index:50; color:#F7F3EB;
-  background:rgba(13,26,43,.94);
-  -webkit-backdrop-filter:saturate(140%) blur(18px); backdrop-filter:saturate(140%) blur(18px);
+  /* 2026-12-28 — iOS 스크롤 버벅임: 고정 하단 바의 backdrop-filter blur 제거 */
+  background:#0E1C2F;
   border-top:1px solid rgba(214,196,160,.32);
   padding:10px 14px calc(10px + env(safe-area-inset-bottom)); box-shadow:0 -10px 30px rgba(13,26,43,.28);
 }

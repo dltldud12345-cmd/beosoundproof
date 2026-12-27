@@ -3,6 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- 2026-12-28 — 고객 링크는 항상 맨 위에서 연다: 브라우저 스크롤 복원·자동 점프(해시·iframe 포커스) 차단 -->
+<script>
+(function(){
+  try{ if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; }catch(e){}
+  var free = false;
+  function release(){ free = true; }
+  ['touchstart','wheel','keydown','mousedown','pointerdown'].forEach(function(t){
+    window.addEventListener(t, release, { passive: true, once: true });
+  });
+  function top(){
+    if (free) return;
+    try{
+      var de = document.documentElement, prev = de.style.scrollBehavior;
+      de.style.scrollBehavior = 'auto';
+      window.scrollTo(0, 0);
+      de.scrollTop = 0; if (document.body) document.body.scrollTop = 0;
+      de.style.scrollBehavior = prev || '';
+    }catch(e){}
+  }
+  window.__beoTop = top;
+  document.addEventListener('DOMContentLoaded', top, { once: true });
+  window.addEventListener('load', top);
+  window.addEventListener('pageshow', function(e){ top(); if (e && e.persisted) setTimeout(top, 60); });
+  setTimeout(top, 0); setTimeout(top, 120); setTimeout(top, 420); setTimeout(top, 900);
+})();
+</script>
 <title>김민수 님 전용 · 베오방음</title>
 <meta name="description" content="베오방음 확정 사양과 설치 일정을 한눈에 확인하는 고객 전용 페이지입니다.">
 <meta name="robots" content="noindex,nofollow">
@@ -37,11 +63,11 @@
     --r:22px;
   }
   *,*::before,*::after{box-sizing:border-box}
-  html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;overflow-x:clip}
+  html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;overflow-x:clip;overflow-anchor:none}
   body{
     margin:0;background:var(--paper);color:var(--ink);
     font-family:var(--sans);font-size:16px;line-height:1.7;letter-spacing:-.012em;font-variant-numeric:tabular-nums;
-    word-break:keep-all;overflow-wrap:break-word;overflow-x:hidden;
+    word-break:keep-all;overflow-wrap:break-word;overflow-x:hidden;overflow-anchor:none;
     -webkit-font-smoothing:antialiased;
   }
   body::before{
@@ -71,7 +97,8 @@
   /* ---------------- top · 딥 네이비 헤더 ---------------- */
   .top{
     position:sticky;top:0;z-index:40;padding-top:env(safe-area-inset-top);
-    background:rgba(13,26,43,.94);-webkit-backdrop-filter:saturate(150%) blur(14px);backdrop-filter:saturate(150%) blur(14px);
+    /* 2026-12-28 — iOS 스크롤 버벅임: sticky 헤더의 backdrop-filter blur 제거 (단색에 가까운 네이비로 동일한 톤) */
+    background:rgba(13,26,43,.97);
     border-bottom:1px solid rgba(214,196,160,.22);
   }
   .top-in{max-width:var(--max);margin:0 auto;padding:0 var(--gut);height:58px;display:flex;align-items:center;gap:16px}
@@ -184,12 +211,17 @@
   .ai-acct-t{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
   .ai-acct-t b{font-size:12px;font-weight:800;color:var(--gold-2);letter-spacing:.04em}
   .ai-acct-t span{font-size:12px;color:var(--muted)}
-  .ai-acct-n{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px}
-  .ai-acct-info{min-width:0;display:flex;flex-direction:column;gap:1px}
+  .ai-acct-n{display:flex;align-items:center;justify-content:space-between;gap:8px 10px;margin-top:10px}
+  .ai-acct-info{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px}
   .ai-acct-bank{font-size:11.5px;font-weight:800;letter-spacing:.1em;color:var(--gold-2);line-height:1.45}
-  .ai-acct-no{font-family:var(--serif);font-size:clamp(18px,4.8vw,20px);font-weight:700;color:var(--navy);letter-spacing:-.005em;line-height:1.3;font-variant-numeric:tabular-nums;white-space:nowrap}
+  /* 2026-12-28 — 360px 폭에서 계좌번호가 '계좌 복사' 버튼에 잘리던 문제: vw 비례 축소 + 자간 보정 */
+  .ai-acct-no{font-family:var(--serif);font-size:clamp(15px,4.45vw,20px);font-weight:700;color:var(--navy);letter-spacing:-.015em;line-height:1.3;font-variant-numeric:tabular-nums;white-space:nowrap}
   .ai-acct-holder{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:0;line-height:1.45;white-space:nowrap}
   .ai-acct-copy{flex:none;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:999px;background:#fff;font-size:12.5px;font-weight:800;color:var(--ink-2);white-space:nowrap}
+  @media (max-width:380px){
+    .ai-acct{padding:14px 14px 12px}
+    .ai-acct-copy{padding:0 12px;font-size:12px}
+  }
   /* 💳 카드·할부 결제 요청 — 계좌 입금을 원하지 않을 수도 있으니 요청 전선을 조용히 함께 둔다 (2026-12-27) */
   .ai-acct-alt{display:flex;align-items:center;justify-content:space-between;gap:8px 10px;flex-wrap:wrap;margin-top:13px;padding-top:12px;border-top:1px solid #E9DFCB}
   .ai-acct-alt span{font-size:12.5px;font-weight:600;color:var(--muted)}
@@ -303,8 +335,13 @@
   .spec dd small{display:block;font-size:12px;color:var(--muted);margin-top:3px;font-weight:500}
 
   /* 고객용 클린 도면 iframe — 갤러리 액자형 매트 (A-101 고객용 시트 A4 비율 794 / 1123) */
-  .plan-body.client-bp{padding:12px;background:linear-gradient(180deg,#F3ECDF,#EDE4D3)}
+  .plan-body.client-bp{position:relative;padding:12px;background:linear-gradient(180deg,#F3ECDF,#EDE4D3)}
   .plan-body.client-bp iframe{display:block;width:100%;aspect-ratio:794 / 1123;height:auto;border:1px solid #E2D8C4;border-radius:6px;background:#fff;box-shadow:0 1px 2px rgba(16,19,21,.05), 0 22px 44px -30px rgba(16,19,21,.42)}
+  /* 2026-12-28 — 도면 미리보기는 세로 스크롤을 가로채지 않는다(iframe pointer-events:none) + 탭하면 크게 보기.
+     안내 문구는 도면 글씨를 가리지 않게 아래 plan-note 에만 둔다(오버레이는 투명 링크만). */
+  .plan-body.client-bp iframe{pointer-events:none}
+  .plan-hit{position:absolute;inset:0;z-index:2;display:block;border:0;cursor:zoom-in;text-decoration:none;background:transparent;-webkit-tap-highlight-color:transparent}
+  .plan-hit:active{background:rgba(13,26,43,.05)}
   .plan-sr,.sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
   /* 도면 로드 실패 → 간략 SVG 폴백 안내 + 직접 열기 링크 */
   .plan-fb{margin:12px 6px 4px;font-size:12.5px;line-height:1.6;color:var(--muted);text-align:center;letter-spacing:0}
@@ -334,7 +371,7 @@
 
   /* ---------------- 계약자 확인 게이트 · 상태 카드 ---------------- */
   .gate-wrap{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;
-    padding:24px;background:rgba(9,17,29,.62);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+    padding:24px;background:rgba(9,17,29,.72)}
   .gate-card{width:100%;max-width:380px;background:var(--card);border-radius:20px;padding:26px 24px 24px;text-align:center;
     box-shadow:0 28px 70px -22px rgba(0,0,0,.6);border-top:3px solid var(--gold)}
   .gate-card .ic{width:44px;height:44px;margin:0 auto;border-radius:12px;background:var(--navy);display:grid;place-items:center;color:var(--gold-3)}
@@ -427,37 +464,20 @@
     background:linear-gradient(90deg,rgba(176,145,89,.35) 0%,#B09159 28%,#E4D2AC 68%,#D6C4A0 100%)}
   html.lux-motion .lux-prog{opacity:1}
 
-  /* 스크롤 리빌 — opacity + translateY(14px) staggered.
-     2026-12-28 핫픽스: 도면 iframe이 든 #planBox 는 리빌 대상에서 뺐다(data-rv 제거).
-     iPad Safari WebKit 은 opacity:0·transform·will-change 조상 안의 iframe 을 빈 레이어로 남기는 버그가 있어서
-     도면 박스는 처음부터 항상 보이게 두고, 리빌 요소도 종료 후 transform:none 으로 합성 레이어를 풀어 준다. */
-  html.lux-motion [data-rv]{opacity:0;transform:translate3d(0,14px,0);will-change:opacity,transform}
-  html.lux-motion [data-rv].is-in{opacity:1;transform:none;will-change:auto;
-    transition:opacity .8s cubic-bezier(.22,1,.36,1) var(--rd,0ms), transform .9s cubic-bezier(.22,1,.36,1) var(--rd,0ms)}
-  html.lux-motion #aiOptMount .ai > .aic{opacity:0;transform:translate3d(0,14px,0);will-change:opacity,transform}
-  html.lux-motion #aiOptMount .ai > .aic.is-in{opacity:1;transform:none;will-change:auto;
-    transition:opacity .7s cubic-bezier(.22,1,.36,1) var(--rd,0ms), transform .8s cubic-bezier(.22,1,.36,1) var(--rd,0ms)}
-
-  /* 히어로 등장 — 골드 헤어라인 드로잉 · 타이포 순차 페이드업 · 절제된 샴페인 시엔 */
-  .hero-cover > .lux-sheen{position:absolute;top:-25%;bottom:-25%;left:0;width:58%;z-index:0;pointer-events:none;opacity:0;transform:translate3d(-160%,0,0) skewX(-12deg);
-    background:linear-gradient(100deg,rgba(234,223,200,0) 0%,rgba(234,223,200,.07) 36%,rgba(244,235,214,.20) 50%,rgba(234,223,200,.07) 64%,rgba(234,223,200,0) 100%)}
+  /* ============================================================
+     2026-12-28 대표 승인 9.6안 — 첫 화면 "글자·금액은 0ms 즉시 또렷, 얇은 골드 라인 하나만 0.45초"
+     · 스크롤 리빌(opacity:0 → is-in 페이드) 폐지: 모든 글자·금액이 처음부터 opacity:1 · transform:none.
+       (스크롤 지연·깜빡임·합성 레이어 부담 제거 — 세로 스크롤 버벅임 해소에도 기여)
+     · 히어로 제목·고객명·요약·금액 카드 페이드업/샴페인 시엔/무한 펄스 제거.
+     · 남기는 모션은 상단 1.5px 골드 프로그레스바 + 히어로의 얇은 골드 헤어라인 1줄(scaleX 0→1, 0.45s ease-out, 1회).
+     ============================================================ */
+  html.lux-motion [data-rv],html.lux-motion #aiOptMount .ai > .aic{opacity:1;transform:none}
+  .hero-cover > .lux-sheen{display:none}
   .hero-cover .lux-hair{display:block;width:100%;max-width:320px;height:1px;margin:14px 0 0;transform-origin:0 50%;
     background:linear-gradient(90deg,rgba(214,196,160,.9) 0%,rgba(214,196,160,.42) 52%,rgba(214,196,160,0) 100%)}
-  html.lux-motion .hero-cover .lux-i{opacity:0;transform:translate3d(0,10px,0)}
   html.lux-motion .hero-cover .lux-hair{transform:scaleX(0)}
-  html.lux-motion.is-boot .hero-cover .lux-i{animation:luxUp .95s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(140ms + var(--i,0) * 110ms)}
-  html.lux-motion.is-boot .hero-cover .lux-hair{animation:luxDraw 1.25s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(120ms + var(--i,0) * 110ms)}
-  html.lux-motion.is-boot .hero-cover > .lux-sheen{animation:luxSheen 1.9s cubic-bezier(.3,.6,.2,1) both;animation-delay:.5s}
-  @keyframes luxUp{from{opacity:0;transform:translate3d(0,10px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+  html.lux-motion.is-boot .hero-cover .lux-hair{animation:luxDraw .45s cubic-bezier(.22,1,.36,1) both}
   @keyframes luxDraw{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-  @keyframes luxSheen{0%{transform:translate3d(-160%,0,0) skewX(-12deg);opacity:0}18%{opacity:1}70%{opacity:1}100%{transform:translate3d(330%,0,0) skewX(-12deg);opacity:0}}
-
-  /* 은은한 숨쉬는 골드 펄스 (3.6s) — 입금 전/계약금 확인 배지 · 진행 중 점 */
-  html.lux-motion .ai-badge::after{content:"";position:absolute;left:11px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:currentColor;opacity:0;transform:scale(1);pointer-events:none;animation:luxPing 3.6s cubic-bezier(.22,1,.36,1) infinite}
-  html.lux-motion .hero-state::after{content:"";position:absolute;left:13px;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;background:currentColor;opacity:0;transform:scale(1);pointer-events:none;animation:luxPing 3.6s cubic-bezier(.22,1,.36,1) infinite;animation-delay:.9s}
-  @keyframes luxPing{0%{transform:scale(1);opacity:.5}50%{transform:scale(2.6);opacity:0}100%{transform:scale(2.6);opacity:0}}
-  html.lux-motion .ai-tl-list li[data-state="now"] .dot::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:1px solid rgba(176,145,89,.55);opacity:0;animation:luxRing 3.6s cubic-bezier(.22,1,.36,1) infinite}
-  @keyframes luxRing{0%{transform:scale(.86);opacity:.75}60%{transform:scale(1.5);opacity:0}100%{transform:scale(1.5);opacity:0}}
 
   /* 버튼 프레스 피드백 + 절제된 골드 스윕 */
   .ai-docbtn,.ai-cardreq,.ai-acct-copy,.gbtn,.abtn,.cta3d{position:relative;overflow:hidden;isolation:isolate;
@@ -490,7 +510,7 @@
 
   /* 로딩 마스크 — 골드 헤어라인 로더 (툭 뜨는 대신 조용한 페이드아웃) */
   .lux-mask{position:fixed;inset:0;z-index:150;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
-    background:var(--paper);color:var(--muted);opacity:1;transition:opacity .42s cubic-bezier(.22,1,.36,1)}
+    background:var(--paper);color:var(--muted);opacity:1;pointer-events:none;transition:opacity .42s cubic-bezier(.22,1,.36,1)}
   .lux-mask.off{opacity:0;pointer-events:none}
   .lux-mask-k{font-family:var(--serif);font-size:15px;font-weight:600;letter-spacing:.3em;color:var(--navy);text-indent:.3em}
   .lux-mask-bar{position:relative;width:132px;height:1px;overflow:hidden;background:rgba(176,145,89,.18)}
@@ -501,9 +521,8 @@
   @media (prefers-reduced-motion: reduce){
     *,*::before,*::after{animation:none !important;transition:none !important;scroll-behavior:auto !important}
     html.lux-motion [data-rv],html.lux-motion #aiOptMount .ai > .aic{opacity:1 !important;transform:none !important}
-    html.lux-motion .hero-cover .lux-i{opacity:1 !important;transform:none !important}
-    html.lux-motion .hero-cover .lux-hair{opacity:1 !important;transform:scaleX(1) !important}
-    .lux-prog,.hero-cover > .lux-sheen{display:none !important}
+    html.lux-motion .hero-cover .lux-hair{opacity:1 !important;transform:scaleX(1) !important;animation:none !important}
+    .lux-prog{display:none !important}
   }
 
   @media print{
@@ -520,7 +539,7 @@
     *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   }
 </style>
-<link rel="stylesheet" href="assets/care-allin.css?v=20261227c">
+<link rel="stylesheet" href="assets/care-allin.css?v=20261228a">
 <style>
   /* 2026-12-28 · Pretendard/Inter 정본 — 옵션 모듈(care-allin.css)의 세리프 헤딩 가중치·자간 보정 */
   .ai .aic-h{font-family:var(--serif);font-weight:700;letter-spacing:-.025em}
@@ -763,7 +782,7 @@
 
 <script src="assets/beo-atelier-quote.js?v=20261227a"></script>
 <script src="assets/option-select.js?v=20261227f"></script>
-<script src="assets/care-allin.js?v=20261227d"></script>
+<script src="assets/care-allin.js?v=20261228a"></script>
 <script>
 /* ============================================================
    고객 전용 페이지 — 확정 사양 · 도면 · 상태 · 문의
@@ -1324,7 +1343,7 @@
         if ($("aiBal")) $("aiBal").textContent = num(bal) + "원";
       }
     }
-    if ($("aiPayNote")) $("aiPayNote").textContent = paid ? ("계약금 입금 확인" + (c.dd ? " · " + c.dd : "") + " · 부가세 포함") : "부가세 포함 금액";
+    if ($("aiPayNote")) $("aiPayNote").textContent = paid ? ("계약금 입금 확인" + (c.dd ? " · " + c.dd : "") + " · 부가세\u00a0포함") : "부가세\u00a0포함 금액";
 
     /* 계좌 안내 — 입금 확인 전(계약금) 또는 잔금이 남았을 때 */
     var acct = $("aiAcct");
@@ -1372,8 +1391,8 @@
     ALLIN.order = inst;
     renderClientPlan(c, sel0);
     if ($("planNote")) $("planNote").textContent = ALLIN.chosen
-      ? "고객용 A-101 벽체 평면도입니다. 정식 도면은 아래 버튼에서 크게 보실 수 있습니다."
-      : "고객용 A-101 벽체 평면도입니다. 마감·옵션은 계약금 입금 후 선택하시면 도면·견적서에 반영됩니다.";
+      ? "고객용 A-101 벽체 평면도입니다. 도면을 탭하면 전체 맞춤으로 크게 보고, 두 손가락으로 확대·축소할 수 있습니다."
+      : "고객용 A-101 벽체 평면도입니다. 도면을 탭하면 전체 맞춤으로 크게 보고, 두 손가락으로 확대·축소할 수 있습니다. 마감·옵션은 계약금 입금 후 선택하시면 도면·견적서에 반영됩니다.";
     if ($("aiDocBar")) $("aiDocBar").hidden = false;
 
     /* 확정 사양 보기 — 접힘 목록 (미선택 고객은 임의 기본값 대신 「계약금 입금 후 직접 선택」) */
@@ -1505,10 +1524,13 @@
     if (link2){ link2.href = urls.full; link2.hidden = false; }
     if ($("linkPlan")) $("linkPlan").hidden = true;
     /* 2026-12-28 핫픽스 — 도면 박스는 투명·확대 리빌 없이 항상 보이게 두고,
-       iframe src 는 마크업에 바로 박아 생성 즉시 로드한다 (iPad Safari WebKit 빈 iframe 방지). */
+       iframe src 는 마크업에 바로 박아 생성 즉시 로드한다 (iPad Safari WebKit 빈 iframe 방지).
+       2026-12-28 스크롤 수정 — 미리보기 iframe 은 pointer-events:none(세로 스크롤을 가로채지 않음),
+       그 위를 덮는 링크(plan-hit)를 탭하면 같은 탭에서 전체 도면(맞춤+핀치 확대)으로 연다. */
     box.className = "plan-body client-bp";
     box.innerHTML = '<span class="plan-sr" id="planSr">' + esc(caption) + '</span>'
-      + '<iframe id="planFrame" title="고객용 A-101 벽체 평면도" scrolling="no" src="' + esc(urls.embed) + '"></iframe>';
+      + '<iframe id="planFrame" title="고객용 A-101 벽체 평면도" scrolling="no" tabindex="-1" src="' + esc(urls.embed) + '"></iframe>'
+      + '<a class="plan-hit" id="planHit" href="' + esc(urls.full) + '" aria-label="고객용 A-101 도면 크게 보기 — 손가락으로 확대·축소할 수 있습니다"></a>';
     var fr = $("planFrame"), fell = false;
     var fallback = function(){
       if (fell) return; fell = true;
@@ -1524,7 +1546,7 @@
         return !!(doc && doc.querySelector("svg[data-bp-client-sheet]"));
       } catch(e){ return false; }   /* 같은 출처 blueprint 인데 접근이 막히면 로드 실패(오류 페이지)로 본다 → 폴백 */
     };
-    fr.addEventListener("load", function(){ if (!okDoc()) fallback(); });
+    fr.addEventListener("load", function(){ if (!okDoc()) fallback(); else if (window.__beoTop) window.__beoTop(); });
     fr.addEventListener("error", fallback);
     setTimeout(function(){ if (!fell && !okDoc()) fallback(); }, 6000);
   }
@@ -1621,11 +1643,15 @@
     var mask = $("loadMask");
     var main = document.querySelector("main");
     if (main) main.style.visibility = "";
+    if (window.__beoTop) { try { window.__beoTop(); } catch(e){} }
     if (window.__luxBoot) { try { window.__luxBoot(); } catch(e){} }
     if (mask){
       mask.classList.add("off");
       setTimeout(function(){ if (mask && mask.parentNode) mask.remove(); }, 460);
     }
+    /* 데이터가 다 채워진 뒤에도 한 번 더 맨 위 고정 (스크롤 앵커링·포커스 점프 방지) */
+    setTimeout(function(){ if (window.__beoTop) { try { window.__beoTop(); } catch(e){} } }, 60);
+    setTimeout(function(){ if (window.__beoTop) { try { window.__beoTop(); } catch(e){} } }, 380);
   }
   function showState(title, msg){
     closeGate();
@@ -1733,12 +1759,16 @@
         bindAllIn({});
         if ($("footPv")) $("footPv").hidden = false;
         if ($("pvBadge")) $("pvBadge").hidden = false;
+        if (window.__beoTop) { try { window.__beoTop(); } catch(e){} }
+        setTimeout(function(){ if (window.__beoTop) { try { window.__beoTop(); } catch(e){} } }, 80);
         return;
       }
       /* 토큰이 없으면 예시 데이터로 미리보기 */
       bindOrder(SAMPLE);
       if ($("footPv")) $("footPv").hidden = false;
       if ($("pvBadge")) $("pvBadge").hidden = false;
+      if (window.__beoTop) { try { window.__beoTop(); } catch(e){} }
+      setTimeout(function(){ if (window.__beoTop) { try { window.__beoTop(); } catch(e){} } }, 80);
       return;
     }
 
@@ -1782,9 +1812,10 @@
 </script>
 <script>
 /* ============================================================
-   BEO ATELIER · LUXURY MOTION (2026-12-27)
-   · 경량 순수 JS + IntersectionObserver — 외부 CDN 없음, 로딩 지연 0ms
-   · GPU 합성 속성(transform · opacity)만 사용, scroll 핸들러 안에서 layout read 없음
+   BEO ATELIER · MOTION (2026-12-28 대표 승인 9.6안)
+   · 글자·금액은 0ms 즉시 또렷하게: 스크롤 리빌(IntersectionObserver·opacity:0) 폐지
+   · 남기는 모션은 히어로의 얇은 골드 헤어라인 1줄(scaleX 0→1 · 0.45s ease-out · 1회)
+     + 상단 1.5px 골드 프로그레스바(transform 만 · passive scroll · rAF)
    · prefers-reduced-motion: reduce 면 아무 것도 켜지 않는다 (정적 화면 그대로)
    ============================================================ */
 (function(){
@@ -1798,35 +1829,12 @@
   function boot(){
     if (booted) return;
     booted = true;
-    html.classList.add('is-boot');
-    observeAll();   /* 콘텐츠가 다 채워진 뒤 크기·위치를 다시 읽도록 재등록 (빈 도면 박스 등) */
+    html.classList.add('is-boot');   /* 골드 헤어라인 0.45s 드로잉 1회 */
   }
   window.__luxBoot = boot;
-
-  /* ---------- 스크롤 리빌 (once) ---------- */
-  var io = ('IntersectionObserver' in window) ? new IntersectionObserver(function(entries){
-    for (var i = 0; i < entries.length; i++){
-      var en = entries[i];
-      if (!en.isIntersecting) continue;
-      en.target.classList.add('is-in');
-      io.unobserve(en.target);
-    }
-  }, { rootMargin: '0px 0px -6% 0px', threshold: 0.06 }) : null;
-
-  function observeAll(){
-    var els = document.querySelectorAll('[data-rv]:not(.is-in)');
-    for (var i = 0; i < els.length; i++){
-      if (io){ io.unobserve(els[i]); io.observe(els[i]); } else els[i].classList.add('is-in');
-    }
-  }
-  window.__luxObserve = observeAll;
-
-  /* 옵션 3D 모듈이 붙인 첫 카드(미리보기)만 스크롤 리빌 대상으로 표시 — 재렌더링되는 선택 카드는 깜빡이지 않게 그대로 둔다 */
-  window.__luxMark = function(){
-    var pv = document.querySelector('#aiOptMount .ai > .aic:not([data-rv])');
-    if (pv){ pv.setAttribute('data-rv', ''); }
-    observeAll();
-  };
+  /* 이전 리빌 API 호출부(모듈·미리보기) 호환 — 이제 아무 일도 하지 않는다 */
+  window.__luxObserve = function(){};
+  window.__luxMark = function(){};
 
   /* ---------- 상단 1.5px 샴페인 골드 스크롤 프로그레스 ---------- */
   var fill = document.getElementById('luxProgFill');
@@ -1852,14 +1860,10 @@
     try { new ResizeObserver(function(){ measure(); onScroll(); }).observe(document.body); } catch(e){}
   }
 
-  observeAll();
-  /* 미리보기처럼 모션이 먼저 초기화된 경우에도 옵션 3D 미리보기 카드를 리빌 대상으로 */
-  if (document.querySelector('#aiOptMount .ai > .aic:not([data-rv])')) window.__luxMark();
-
-  /* 미리보기(토큰 없음)는 마스크가 없으니 바로 히어로 등장 연출 시작.
+  /* 미리보기(토큰 없음)는 마스크가 없으니 바로 골드 라인 연출 시작.
      토큰 링크는 finishLoad() 가 불러오기 완료 시 __luxBoot() 를 호출한다. */
   if (!document.getElementById('loadMask')) boot();
-  /* 안전장치 — 어떤 이유로든 boot 가 안 불리면 3초 뒤 강제로 보여 준다 */
+  /* 안전장치 — 어떤 이유로든 boot 가 안 불리면 3초 뒤 강제로 본다 */
   setTimeout(function(){ if (!booted) boot(); }, 3000);
 })();
 </script>

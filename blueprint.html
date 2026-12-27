@@ -670,17 +670,45 @@
   html.client-mode.embed-mode body{background:#FCFAF6}
   html.client-mode.embed-mode .layout{padding:0}
   html.client-mode.embed-mode .sheet svg{max-width:100%}
-  /* A-101 원본 도면(794×1123) 그대로 — 좁은 화면에서 글자가 작아지지 않게 시트 안에서만 좌우 스크롤 (페이지 가로 넘침 0) */
-  .client-swipe-hint{display:none}
-  @media (max-width:620px){
-    html.client-mode:not(.embed-mode) .client-sheet{width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
-    html.client-mode:not(.embed-mode) .client-sheet .sheet{width:660px;min-width:660px}
-    html.client-mode:not(.embed-mode) .client-sheet .sheet svg{width:660px;max-width:none;margin:0}
-    html.client-mode:not(.embed-mode) .client-swipe-hint{display:block;padding:8px 14px;font-size:11.5px;font-weight:700;color:#5A636A;text-align:center;background:#F7F4EE;border-bottom:1px solid #E5DFD4}
-  }
+  /* 2026-12-28 — 고객용 도면 뷰어: 기본은 전체 맞춤(fit-to-screen) · 핀치 줌인/줌아웃 · 확대하면 끌어서 이동.
+     기존 모바일 660px 고정 + 좌우 스크롤(도면이 좌우로 잘려 보이던 원인)을 없앴다. */
+  html.client-mode:not(.embed-mode) body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden;overscroll-behavior:none}
+  html.client-mode:not(.embed-mode) .client-head{position:relative}
+  html.client-mode:not(.embed-mode) .layout{display:flex !important;flex-direction:column;flex:1;min-height:0;align-items:stretch !important}
+  html.client-mode:not(.embed-mode) #sheets{display:block;flex:1;min-height:0;width:100%}
+  .client-viewer{position:relative;height:100%;min-height:0;background:#F1ECE2;overflow:hidden}
+  .client-pan{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:grab;
+    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  .client-pan.is-panning{cursor:grabbing}
+  .client-zoom{position:absolute;left:0;top:0;width:794px;height:1123px;transform-origin:0 0;background:#fff;
+    box-shadow:0 2px 12px rgba(20,23,26,.14), 0 0 0 1px rgba(20,23,26,.06)}
+  .client-zoom .sheet{width:100%;height:100%;overflow:visible}
+  .client-zoom .sheet svg{display:block;width:100%;height:100%;max-width:none;margin:0}
+  .client-zbar{position:absolute;left:50%;bottom:calc(12px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);
+    display:flex;align-items:center;gap:2px;padding:4px;border-radius:999px;z-index:5;
+    background:rgba(252,250,246,.97);border:1px solid #DED8CC;box-shadow:0 8px 22px -10px rgba(20,23,26,.45)}
+  .client-zbar button{appearance:none;border:0;background:transparent;color:#14243A;font:inherit;font-size:18px;font-weight:800;
+    flex:none;min-width:44px;height:44px;padding:0;border-radius:999px;cursor:pointer;display:flex;align-items:center;justify-content:center;
+    white-space:nowrap;touch-action:manipulation}
+  .client-zbar button:active{background:#EFE9DC}
+  .client-zbar button[data-czoom="fit"]{font-size:12.5px;padding:0 12px}
+  .client-zbar button:disabled{opacity:.32}
+  .client-zbar .pct{min-width:48px;text-align:center;font-size:12.5px;font-weight:800;color:#3F4A55;font-variant-numeric:tabular-nums}
+  .client-zhint{position:absolute;left:50%;top:10px;transform:translateX(-50%);margin:0;z-index:4;
+    max-width:calc(100% - 20px);padding:6px 13px;border-radius:999px;background:rgba(20,36,58,.74);
+    color:#F5F0E6;font-size:11.5px;font-weight:700;line-height:1.4;text-align:center;white-space:nowrap;pointer-events:none;
+    transition:opacity .3s}
+  .client-zhint.off{opacity:0}
   @media print{
     html.client-mode .client-head{display:none !important}
-    html.client-mode .client-swipe-hint{display:none !important}
+    html.client-mode:not(.embed-mode) body{display:block !important;height:auto !important;overflow:visible !important}
+    html.client-mode .client-viewer{position:static !important;height:auto !important;overflow:visible !important;background:#fff !important}
+    html.client-mode .client-pan{position:static !important;overflow:visible !important;touch-action:auto !important}
+    html.client-mode .client-zoom{position:static !important;transform:none !important;width:auto !important;height:auto !important;
+      box-shadow:none !important;background:transparent !important}
+    html.client-mode .client-zoom .sheet{width:auto !important;height:auto !important}
+    html.client-mode .client-zoom .sheet svg{width:180mm !important;height:auto !important;max-width:100% !important;margin:0 auto !important}
+    html.client-mode .client-zbar, html.client-mode .client-zhint{display:none !important}
     html.client-mode .client-sheet{overflow:visible !important}
     html.client-mode .client-sheet .sheet{width:auto !important;min-width:0 !important}
     html.client-mode .sheet svg{width:180mm !important;max-width:100% !important;margin:0 auto !important}
@@ -9583,6 +9611,186 @@ function syncHeightWarn(m){
   }
 }
 
+/* =====================================================================
+   2026-12-28 — 고객용 A-101 도면 뷰어 (?client=1 · not embed)
+   · 기본: 도면 전체(A-101 표제란·치수선 포함)가 화면에 잘림 없이 들어오는 맞춤(fit) · 중앙 정렬
+   · 핀치(두 손가락) 줌인/줌아웃 — z=1 이 맞춤, Z_MIN(0.55)까지 더 축소 가능, Z_MAX 6배
+   · 확대하면 한 손가락으로 끌어서 이동(경계 밖으로 안 나감) · 더블탭 · 휠 · +/−/맞춤 버튼
+   · 좌표: .client-zoom 기본 크기 794×1123. 화면에는 translate(x,y) × scale(fit·z).
+     제스처 중에는 GPU transform 으로 부드럽게, 손을 떼면 박스 크기를 실제 배율로 맞춰 글씨를 또렷하게. */
+function initClientViewer(){
+  const pan = $('#clientPan'), zoom = $('#clientZoom'), pct = $('#clientZpct'), bar = $('#clientZbar'), hint = $('#clientZhint');
+  if(!pan || !zoom) return;
+  const W = SW, H = SH;
+  const PAD = 8;
+  const Z_MIN = 0.55, Z_MAX = 6;
+  let vw = 0, vh = 0, fit = 0.4;
+  let z = 1, x = 0, y = 0;
+  let fast = false, committed = 0, settleT = 0, hintOff = false;
+
+  const clampNum = (v, a, b) => Math.max(a, Math.min(b, v));
+  const scaleNow = () => fit * z;
+  function measure(){
+    const r = pan.getBoundingClientRect();
+    vw = Math.max(1, Math.round(r.width)); vh = Math.max(1, Math.round(r.height));
+    fit = Math.min((vw - PAD*2) / W, (vh - PAD*2) / H);
+    if(!(fit > 0.01)) fit = 0.01;
+  }
+  function clampPan(){
+    const s = scaleNow(), sw = W*s, sh = H*s;
+    x = (sw <= vw) ? (vw - sw) / 2 : clampNum(x, vw - sw, 0);
+    y = (sh <= vh) ? (vh - sh) / 2 : clampNum(y, vh - sh, 0);
+  }
+  function paint(){
+    const s = scaleNow();
+    if(fast){
+      const base = committed || s;
+      zoom.style.width  = (W * base) + 'px';
+      zoom.style.height = (H * base) + 'px';
+      zoom.style.transform = `translate3d(${x}px,${y}px,0) scale(${s / base})`;
+    } else {
+      zoom.style.width  = (W * s) + 'px';
+      zoom.style.height = (H * s) + 'px';
+      zoom.style.transform = `translate3d(${x}px,${y}px,0)`;
+      committed = s;
+    }
+    if(pct) pct.textContent = Math.round(z * 100) + '%';
+    if(bar){
+      const bo = bar.querySelector('[data-czoom="out"]'), bi = bar.querySelector('[data-czoom="in"]');
+      if(bo) bo.disabled = z <= Z_MIN + 0.005;
+      if(bi) bi.disabled = z >= Z_MAX - 0.005;
+    }
+  }
+  function settleNow(){
+    if(settleT){ clearTimeout(settleT); settleT = 0; }
+    if(fast){ fast = false; committed = 0; paint(); }
+  }
+  function settleLater(){
+    if(settleT) clearTimeout(settleT);
+    settleT = setTimeout(settleNow, 160);
+  }
+  function hideHint(){
+    if(hintOff || !hint) return;
+    hintOff = true; hint.classList.add('off');
+    setTimeout(()=>{ if(hint && hint.parentNode) hint.style.display = 'none'; }, 380);
+  }
+  function zoomAt(z2, fx, fy){
+    z2 = clampNum(z2, Z_MIN, Z_MAX);
+    const s0 = scaleNow();
+    const u = (fx - x) / Math.max(1, W * s0), v = (fy - y) / Math.max(1, H * s0);
+    z = z2;
+    const s1 = scaleNow();
+    x = fx - u * W * s1; y = fy - v * H * s1;
+    clampPan(); paint(); hideHint();
+  }
+
+  measure();
+  clampPan(); paint();
+
+  /* ---- 포인터: 한 손가락 이동 · 두 손가락 핀치 · 더블탭 ---- */
+  const pts = new Map();
+  let g = null, downT = 0, downX = 0, downY = 0, lastTap = 0, lastTapX = 0, lastTapY = 0;
+  const rectNow = () => pan.getBoundingClientRect();
+  function snap(){
+    const arr = [...pts.values()];
+    if(arr.length >= 2){
+      const a = arr[0], b = arr[1];
+      const dist = Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
+      const r = rectNow();
+      const mx = (a.x + b.x)/2 - r.left, my = (a.y + b.y)/2 - r.top;
+      const s0 = scaleNow();
+      return { mode: 'pinch', dist, u: (mx - x) / Math.max(1, W*s0), v: (my - y) / Math.max(1, H*s0), z0: z };
+    }
+    const p = arr[0];
+    return { mode: 'pan', px: p.x, py: p.y, x0: x, y0: y };
+  }
+  function beginFast(){ if(!fast){ fast = true; committed = scaleNow(); } }
+
+  pan.addEventListener('pointerdown', (e)=>{
+    if(e.button !== undefined && e.button > 0) return;
+    try{ pan.setPointerCapture(e.pointerId); }catch(err){}
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if(pts.size === 1){ downT = performance.now(); downX = e.clientX; downY = e.clientY; }
+    pan.classList.add('is-panning');
+    beginFast();
+    g = snap();
+  });
+  pan.addEventListener('pointermove', (e)=>{
+    if(!pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if(!g) g = snap();
+    if(pts.size >= 2 && g.mode === 'pinch'){
+      const arr = [...pts.values()], a = arr[0], b = arr[1];
+      const dist = Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
+      const r = rectNow();
+      const mx = (a.x + b.x)/2 - r.left, my = (a.y + b.y)/2 - r.top;
+      const z2 = clampNum(g.z0 * dist / g.dist, Z_MIN, Z_MAX);
+      const s = fit * z2;
+      z = z2;
+      x = mx - g.u * W * s; y = my - g.v * H * s;
+      clampPan(); paint(); hideHint();
+    } else if(pts.size === 1 && g.mode === 'pan'){
+      x = g.x0 + (e.clientX - g.px); y = g.y0 + (e.clientY - g.py);
+      clampPan(); paint();
+    }
+  });
+  const endGesture = (e)=>{
+    if(!pts.has(e.pointerId)) return;
+    pts.delete(e.pointerId);
+    if(pts.size === 0){
+      pan.classList.remove('is-panning');
+      const dt = performance.now() - downT;
+      const mv = Math.hypot(e.clientX - downX, e.clientY - downY);
+      if(dt < 280 && mv < 10){
+        const now = performance.now();
+        if(now - lastTap < 360 && Math.hypot(e.clientX - lastTapX, e.clientY - lastTapY) < 40){
+          const r = rectNow(); const fx = e.clientX - r.left, fy = e.clientY - r.top;
+          settleNow();
+          beginFast();
+          if(z > 1.05) zoomAt(1, fx, fy); else zoomAt(2.6, fx, fy);
+          settleNow();
+          lastTap = 0;
+        } else { lastTap = now; lastTapX = e.clientX; lastTapY = e.clientY; }
+      }
+      settleLater();
+      g = null;
+    } else {
+      g = snap();   /* 손가락 하나를 뗐다 — 남은 손가락 기준으로 다시 스냅(화면이 튀지 않게) */
+    }
+  };
+  pan.addEventListener('pointerup', endGesture);
+  pan.addEventListener('pointercancel', endGesture);
+  pan.addEventListener('dragstart', (e)=> e.preventDefault());
+
+  pan.addEventListener('wheel', (e)=>{
+    if(Math.abs(e.deltaY) < 0.5) return;
+    e.preventDefault();
+    const r = rectNow();
+    fast = false; committed = 0;
+    zoomAt(z * (e.deltaY < 0 ? 1.12 : 1/1.12), e.clientX - r.left, e.clientY - r.top);
+  }, { passive: false });
+
+  if(bar) bar.addEventListener('click', (e)=>{
+    const b = e.target.closest('[data-czoom]'); if(!b) return;
+    const act = b.dataset.czoom;
+    fast = false; committed = 0;
+    if(act === 'in') zoomAt(z * 1.28, vw/2, vh/2);
+    else if(act === 'out') zoomAt(z / 1.28, vw/2, vh/2);
+    else { z = 1; clampPan(); paint(); hideHint(); }
+  });
+
+  /* 화면 크기·회전 바뀌면 다시 맞춤 계산 — z 는 유지, 맞춤 상태면 중앙 정렬 */
+  let rzT = 0;
+  const onResize = ()=>{
+    if(rzT) cancelAnimationFrame(rzT);
+    rzT = requestAnimationFrame(()=>{ rzT = 0; measure(); fast = false; committed = 0; clampPan(); paint(); });
+  };
+  if(window.ResizeObserver){ try{ new ResizeObserver(onResize).observe(pan); }catch(e){ addEventListener('resize', onResize); } }
+  else addEventListener('resize', onResize);
+  window.__bpClientViewer = () => ({ z:+z.toFixed(3), fit:+fit.toFixed(4), x:Math.round(x), y:Math.round(y),
+    scale:+(scaleNow()).toFixed(4), vw, vh, w:Math.round(W*scaleNow()), h:Math.round(H*scaleNow()), fast });
+}
+
 function render(){
   /* 조명 자동 전환 — 라인타공 면 '내부 유효 길이(lineLen)' 기준 (2026-11-28 대표님 확정)
      · 내부 2,100 ㎜ 이상 → 레일등 · 미만 → COB 2구 (기본값)
@@ -9648,16 +9856,26 @@ function render(){
     PAGE_TOTAL = 1;
     SHEET_ORDER = ['plan'];
     const host = $('#sheets');
-    host.innerHTML = `<div class="client-swipe-hint">도면을 좌우로 밀어 크게 볼 수 있어요</div>`
-      + `<div class="sheet-wrap client-sheet" data-sheet="plan"><div class="sheet">${sheetClientPlan(m)}</div></div>`;
-    /* 좁은 화면(≤620)은 시트가 660px 로 고정돼 좌우 스크롤 — 첫 화면은 도면 정중앙이 보이게 스크롤을 가운데로 */
-    (function(){
-      const cs = host.querySelector('.client-sheet'); if(!cs) return;
-      const center = ()=>{ try{ cs.scrollLeft = Math.max(0, (cs.scrollWidth - cs.clientWidth)/2); }catch(e){} };
-      center();
-      if(window.requestAnimationFrame) requestAnimationFrame(center);
-      setTimeout(center, 150);
-    })();
+    const svgPlan = sheetClientPlan(m);
+    if (BPQ.get('embed') === '1'){
+      /* care-beta 미리보기 iframe — 페이지 쪽에서 pointer-events:none 로 두므로 정적 맞춤 한 장만 */
+      host.innerHTML = `<div class="sheet-wrap client-sheet" data-sheet="plan"><div class="sheet">${svgPlan}</div></div>`;
+    } else {
+      /* 2026-12-28 대표 피드백 — 열 때 도면 전체가 화면에 잘림 없이 다 들어오게(fit-to-screen) 기본,
+         두 손가락으로 줌인·줌아웃(더 축소 가능), 확대하면 한 손가락으로 끌어서 이동, +/−/맞춤 버튼·휠·더블탭. */
+      host.innerHTML = `<div class="client-viewer" id="clientViewer">`
+        + `<div class="client-pan" id="clientPan" aria-label="고객용 A-101 벽체 평면도 — 두 손가락으로 확대·축소">`
+        + `<div class="client-zoom" id="clientZoom"><div class="sheet">${svgPlan}</div></div>`
+        + `</div>`
+        + `<p class="client-zhint" id="clientZhint">두 손가락으로 확대·축소 · 확대하면 끌어서 이동</p>`
+        + `<div class="client-zbar" id="clientZbar" role="group" aria-label="도면 확대·축소">`
+        + `<button type="button" data-czoom="out" aria-label="축소">−</button>`
+        + `<span class="pct" id="clientZpct">100%</span>`
+        + `<button type="button" data-czoom="in" aria-label="확대">＋</button>`
+        + `<button type="button" data-czoom="fit" aria-label="화면에 맞추기">맞춤</button>`
+        + `</div></div>`;
+      initClientViewer();
+    }
     document.documentElement.setAttribute('data-bp-client', '1');
     const sub = $('#clientHeadSub');
     if(sub) sub.textContent = clientHeadTxt(m);

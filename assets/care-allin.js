@@ -153,10 +153,20 @@
       + '<span class="aipv-sk" aria-hidden="true"><i></i><i></i><i></i></span>'
       + '<small>처음 한 번만 불러오고, 옵션은 바로바로 바뀝니다</small>'
       + '</div>'
+      + '<button type="button" class="aipv-gate" id="aiPvGate" data-pvact="live" aria-label="3D로 돌려 보기 — 손가락으로 회전·확대">'
+      + '<b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.7-5.6"/><path d="M18 3v4h-4"/><path d="M20 12a8 8 0 0 1-13.7 5.6"/><path d="M6 21v-4h4"/></svg>탭해서 3D로 돌려 보기</b>'
+      + '<small>손가락으로 돌리고 두 손가락으로 확대·축소 · 화면은 그대로 스크롤됩니다</small>'
+      + '</button>'
+      + '<div class="aipv-livebar" id="aiPvLivebar">'
+      + '<button type="button" class="aipv-chipbtn" data-pvact="full" aria-label="3D 크게 보기 — 전체 화면">⤢ 크게 보기</button>'
+      + '<button type="button" class="aipv-chipbtn" data-pvact="liveoff" aria-label="3D 돌려보기 끝내고 스크롤로 돌아가기">✓ 돌려보기 끝내기</button>'
+      + '</div>'
+      + '<button type="button" class="aipv-fullclose" id="aiPvFullClose" data-pvact="fulloff" aria-label="전체 화면 닫기">✕ 닫기</button>'
+      + '<p class="aipv-fullhint" aria-hidden="true">두 손가락으로 확대·축소 · 한 손가락으로 회전</p>'
       + '</div>'
       + '</div>'
       + '<div class="aipv-chips" id="aiPvChips"></div>'
-      + '<p class="aipv-hint" id="aiPvHint" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.7-5.6"/><path d="M18 3v4h-4"/><path d="M20 12a8 8 0 0 1-13.7 5.6"/><path d="M6 21v-4h4"/></svg><span>손가락으로 돌려 보고, 아래 스와치로 분위기를 바꿔 보세요.</span></p>'
+      + '<p class="aipv-hint" id="aiPvHint" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.7-5.6"/><path d="M18 3v4h-4"/><path d="M20 12a8 8 0 0 1-13.7 5.6"/><path d="M6 21v-4h4"/></svg><span>3D 박스를 탭하면 손가락으로 돌려 보고 두 손가락으로 확대·축소할 수 있어요. 화면은 위아래로 그대로 스크롤됩니다.</span></p>'
       + '</section>'
       + '<div id="aiBody"></div>'
       + '</div>'
@@ -452,8 +462,26 @@
     function setPvMode(m){
       m = m === '3d' ? '3d' : '2d';
       pv.mode = m;
+      if (m !== '3d') setPvLive(false);
       syncPvCard();
       if (m === '3d'){ ensurePv3d(); pvPostApply(); }
+    }
+    /* 2026-12-28 — 고객 페이지 세로 스크롤 보호:
+       기본(비활성)은 iframe 이 터치를 가로채지 않는다. 게이트를 탭하면 is-live(그때만 회전·핀치),
+       "크게 보기"를 탭하면 같은 iframe 을 화면 전체(is-full)로 키운다. */
+    function setPvLive(on){
+      var box = $('aiPv3d'); if (!box) return;
+      if (on) box.classList.add('is-live');
+      else { box.classList.remove('is-live'); setPvFull(false); }
+    }
+    function setPvFull(on){
+      var box = $('aiPv3d'); if (!box) return;
+      if (on){ box.classList.add('is-full'); box.classList.add('is-live'); }
+      else { box.classList.remove('is-full'); box.classList.remove('is-live'); }   /* 닫으면 스크롤 자유 상태(게이트)로 돌아간다 */
+      try { document.documentElement.classList.toggle('aipv-full-lock', !!on); } catch (e){}
+      try { document.body.style.overflow = on ? 'hidden' : ''; } catch (e){}
+      var fc = $('aiPvFullClose');
+      if (fc) { try { fc.focus({ preventScroll: true }); } catch (e){} }
     }
     window.addEventListener('message', function(e){
       if (e.origin !== location.origin) return;
@@ -516,7 +544,7 @@
     }
     function doorSummaryText(){
       var d = O.doorOf(contract, sel);
-      return O.DOOR_SIDE_LABEL[d.ds] + ' · ' + O.DOOR_ALIGN_LABEL[d.da] + ' · ' + O.DOOR_HINGE_LABEL[d.hg] + ' · 문 폭 ' + O.won(contract.dw) + ' ㎜';
+      return O.DOOR_SIDE_LABEL[d.ds] + ' · ' + O.DOOR_ALIGN_LABEL[d.da] + ' · ' + O.DOOR_HINGE_LABEL[d.hg] + ' · 문 폭\u00a0' + O.won(contract.dw) + '\u00a0㎜';
     }
     function doorSection(){
       var lk = O.lockedDoor(contract);
@@ -909,7 +937,7 @@
         + '<a class="aibtn gold fluid" href="' + esc(smsHref) + '" data-allin-sms="1">문자로 베오방음에 보내기</a>'
         + '<button type="button" class="aibtn ghost fluid" data-act="copyResult">결과 링크 복사</button>'
         + '</div>'
-        + '<p class="ares-door" id="aiResDoor"><span>문 위치</span><b>' + esc(O.doorText(contract, sel)) + ' · 문 폭 ' + O.won(contract.dw) + ' ㎜</b></p>';
+        + '<p class="ares-door" id="aiResDoor"><span>문 위치</span><b>' + esc(O.doorText(contract, sel)) + ' · 문 폭\u00a0' + O.won(contract.dw) + '\u00a0㎜</b></p>';
     }
 
     /* ---------------- 하단 바 · 확인 시트 ---------------- */
@@ -949,7 +977,7 @@
       var payLine = O.payRcptLine(sel);
       return '<div class="aisheet-block aiconfirm" id="aiFinalCheck">'
         + '<h3>제작 전 최종 확인 · 4가지를 모두 확인해 주세요</h3>'
-        + '<label class="aick"><input type="checkbox" data-conf="1"><span><b>① 규격 · 외고</b>' + esc(g + ' · ' + O.won(contract.w) + ' × ' + O.won(contract.d) + ' × ' + O.won(contract.h) + ' ㎜ (내경 ' + O.won(inner.w) + ' × ' + O.won(inner.d) + ' ㎜)') + '</span></label>'
+        + '<label class="aick"><input type="checkbox" data-conf="1"><span><b>① 규격 · 외고</b>' + esc(g + ' · ' + O.won(contract.w) + '\u00a0×\u00a0' + O.won(contract.d) + '\u00a0×\u00a0' + O.won(contract.h) + '\u00a0㎜ (내경\u00a0' + O.won(inner.w) + '\u00a0×\u00a0' + O.won(inner.d) + '\u00a0㎜)') + '</span></label>'
         + '<label class="aick"><input type="checkbox" data-conf="2"><span><b>② 문 위치 · 경첩 · 문 폭</b>' + esc(doorSummaryText()) + '</span></label>'
         + '<label class="aick"><input type="checkbox" data-conf="3"><span><b>③ 내부 마감 · 아트보드</b>' + esc(finishLine()) + '</span></label>'
         + '<label class="aick"><input type="checkbox" data-conf="4"><span><b>④ 총액 · 결제/증빙</b>' + esc('최종 금액 ' + won(cal.total) + ' (부가세 포함)' + (payLine ? ' · ' + payLine : ' · 결제 방법 미선택')) + '</span></label>'
@@ -1113,6 +1141,16 @@
     /* ---------------- 이벤트 ---------------- */
     el.addEventListener('click', function(e){
       var tg = e.target;
+      /* 3D 스크롤 게이트 · 돌려보기 종료 · 크게 보기(전체 화면) */
+      var pva = tg.closest ? tg.closest('[data-pvact]') : null;
+      if (pva){
+        var act3 = pva.getAttribute('data-pvact');
+        if (act3 === 'live') setPvLive(true);
+        else if (act3 === 'liveoff') setPvLive(false);
+        else if (act3 === 'full') setPvFull(true);
+        else if (act3 === 'fulloff') setPvFull(false);
+        return;
+      }
       var pvb = tg.closest ? tg.closest('[data-pv]') : null;
       if (pvb) { setPvMode(pvb.getAttribute('data-pv')); return; }
       var sb = tg.closest ? tg.closest('[data-aisheet]') : null;
@@ -1164,6 +1202,7 @@
     });
     document.addEventListener('keydown', function(e){
       if (e.key === 'Escape' && sheet && !sheet.hidden) closeSheet();
+      if (e.key === 'Escape'){ var b3 = $('aiPv3d'); if (b3 && b3.classList.contains('is-full')) setPvFull(false); }
     });
 
     /* ---------------- 시작 ---------------- */
@@ -1182,5 +1221,5 @@
     };
   }
 
-  root.BEOCareAllIn = { version: '20261227c', create: create, restore: restore };
+  root.BEOCareAllIn = { version: '20261228a', create: create, restore: restore };
 })(typeof window !== 'undefined' ? window : this);
