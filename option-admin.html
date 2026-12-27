@@ -4,104 +4,221 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>고객 옵션 선택 관리 | 베오방음 관리자</title>
-<meta name="description" content="계약 입력 → 도면·3D → 입금 확인 후 옵션 선택 링크 발송 → 고객 선택 반영까지 관리하는 베오방음 내부 도구입니다.">
+<meta name="description" content="계약 요약 → 고객 옵션 링크 발급 → 고객 선택 결과 확인까지 3단계로 관리하는 베오방음 내부 도구입니다.">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#F7F3EB">
+<meta name="theme-color" content="#F5F0E6">
 <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon-96.png?v=3">
 <style>
 :root{
-  --paper:#F7F3EB; --cream:#EFE8DA; --card:#FFFDF9;
-  --line:#E2D9C8; --line2:#ECE5D8;
-  --ink:#16130E; --ink2:#2C2721; --body:#514A42; --muted:#6B6256;
-  --wine:#641C26; --wine-t:#F7ECEC;
-  --gold:#A9824E; --gold-t:#F3E9D7;
-  --ok:#1F5F48; --ok-bg:#E9F2EE; --warn:#8A3A14; --warn-bg:#FFF3E8;
-  --r:12px;
-  --fs-1:12px; --fs-2:14px; --fs-3:16px; --fs-4:20px; --fs-5:28px;
-  --sp-1:8px; --sp-2:16px; --sp-3:24px; --sp-4:32px;
+  --paper:#F5F0E6; --cream:#ECE4D4; --card:#FFFDF9; --card2:#FBF7EF;
+  --line:#E3DAC9; --line2:#EFE9DD;
+  --ink:#15120D; --ink2:#2B2620; --body:#4A443C; --muted:#5E564A;
+  --wine:#641C26; --wine-t:#F7ECEC; --wine-line:#E2C6C9;
+  --gold:#E7C892; --gold-dp:#7C5F34; --gold-t:#F5ECDC;
+  --ok:#1C5A43; --ok-bg:#E6F0EB; --warn:#7A4A06; --warn-bg:#FFF3E0;
+  --r:18px; --r-sm:12px;
+  --shadow:0 1px 2px rgba(21,18,13,.04), 0 10px 26px rgba(21,18,13,.05);
+  --fs-1:11.5px; --fs-2:13px; --fs-3:15px; --fs-4:19px; --fs-5:25px;
 }
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--paper);color:var(--body);overflow-x:hidden;
+  background-image:radial-gradient(900px 380px at 50% -160px,#FCF8EF 0%,rgba(252,248,239,0) 70%);
+  background-repeat:no-repeat;
   font-family:"Pretendard","Pretendard Variable",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;
-  font-size:var(--fs-3);line-height:1.6;-webkit-font-smoothing:antialiased}
+  font-size:var(--fs-3);line-height:1.6;-webkit-font-smoothing:antialiased;letter-spacing:-.01em}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--wine);outline-offset:2px}
-.top{position:sticky;top:0;z-index:40;background:rgba(247,243,235,.97);border-bottom:1px solid var(--line)}
-.top-in{max-width:960px;margin:0 auto;min-height:56px;padding:8px var(--sp-2);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.back{display:inline-flex;align-items:center;min-height:40px;padding:0 10px;border:1px solid var(--line);border-radius:var(--r);background:#fff;color:var(--ink2);font-size:var(--fs-2);font-weight:700;text-decoration:none;white-space:nowrap}
-.brand{font-weight:800;letter-spacing:.1em;color:var(--ink);font-size:var(--fs-3);white-space:nowrap}
-.brand small{font-size:var(--fs-1);font-weight:600;letter-spacing:.02em;color:var(--muted);margin-left:4px}
-.top-tag{margin-left:auto;font-size:var(--fs-1);font-weight:800;border-radius:var(--r);padding:4px 8px;white-space:nowrap;background:var(--cream);color:var(--ink2)}
+[hidden]{display:none !important}
+
+/* ---------- top ---------- */
+.top{position:sticky;top:0;z-index:40;background:rgba(245,240,230,.88);border-bottom:1px solid var(--line);
+  -webkit-backdrop-filter:saturate(150%) blur(16px);backdrop-filter:saturate(150%) blur(16px)}
+.top-in{max-width:1000px;margin:0 auto;min-height:54px;padding:7px 14px;display:flex;align-items:center;gap:10px;flex-wrap:nowrap}
+.back{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink2);font-size:12.5px;font-weight:700;text-decoration:none;white-space:nowrap;flex:none}
+.brand{font-weight:800;letter-spacing:.1em;color:var(--ink);font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.brand small{font-size:11px;font-weight:600;letter-spacing:.02em;color:var(--muted);margin-left:4px}
+@media (max-width:520px){.brand small{display:none}}
+.top-tag{margin-left:auto;flex:none;font-size:11px;font-weight:800;border-radius:999px;padding:4px 10px;white-space:nowrap;background:var(--cream);color:var(--ink2)}
 .top-tag.ok{background:var(--ok-bg);color:var(--ok)}
 .top-tag.warn{background:var(--warn-bg);color:var(--warn)}
-.wrap{max-width:960px;margin:0 auto;padding:var(--sp-2) var(--sp-2) var(--sp-4)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:var(--sp-2);margin-bottom:var(--sp-2);min-width:0}
-.card h2{margin:0 0 var(--sp-1);font-size:var(--fs-4);line-height:1.3;color:var(--ink);letter-spacing:-.01em}
-.card .sub{font-size:var(--fs-2);color:var(--muted);margin:0 0 var(--sp-2)}
-.card h3{margin:var(--sp-2) 0 var(--sp-1);font-size:var(--fs-3);color:var(--ink)}
-.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
-.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 16px}
-@media (max-width:560px){.grid2,.grid3{grid-template-columns:1fr}}
-.field{display:flex;flex-direction:column;gap:4px;min-width:0}
-.field.full{grid-column:1/-1}
-.field label,.grp-lb{font-size:var(--fs-2);font-weight:700;color:var(--ink2)}
-.field .hint{font-weight:500;color:var(--muted);font-size:var(--fs-1);margin-left:4px}
-.inp{display:block;width:100%;min-width:0;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:var(--r);background:#fff;font-size:var(--fs-3);color:var(--ink)}
-.inp:focus{border-color:var(--wine);outline:none;box-shadow:0 0 0 2px var(--wine-t)}
-textarea.inp{min-height:96px;line-height:1.55;resize:vertical}
-.inp[readonly]{background:var(--paper);font-size:var(--fs-2)}
-.btnrow{display:flex;flex-wrap:wrap;gap:var(--sp-1);margin-top:var(--sp-1)}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:var(--r);background:#fff;color:var(--ink2);font-size:var(--fs-2);font-weight:800;text-decoration:none;white-space:nowrap}
-.btn:active{transform:scale(.98)}
-.btn[disabled]{opacity:.45;cursor:not-allowed}
-.btn.primary{background:var(--wine);border-color:var(--wine);color:#fff}
-.btn.dark{background:var(--ink);border-color:var(--ink);color:#fff}
-.btn.gold{background:var(--gold);border-color:var(--gold);color:#fff}
-.btn.fluid{width:100%}
-.chips{display:flex;flex-wrap:wrap;gap:var(--sp-1)}
-.chip{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:var(--r);background:#fff;font-size:var(--fs-2);font-weight:700;color:var(--ink2)}
-.chip:active{transform:scale(.98)}
-.chip.on{background:var(--wine);border-color:var(--wine);color:#fff}
-.checks{display:flex;flex-wrap:wrap;gap:var(--sp-1) var(--sp-2);margin-top:var(--sp-1)}
-.check{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:var(--fs-2);font-weight:700;color:var(--ink2)}
-.check input{width:20px;height:20px;accent-color:var(--wine)}
-.msg{margin:var(--sp-1) 0 0;font-size:var(--fs-2);line-height:1.55;color:var(--muted)}
-.msg.warn{color:var(--warn);background:var(--warn-bg);border-radius:var(--r);padding:8px 10px}
-.msg.ok{color:var(--ok);background:var(--ok-bg);border-radius:var(--r);padding:8px 10px}
-.inline-badge{display:inline-flex;align-items:center;font-size:var(--fs-1);font-weight:800;border-radius:var(--r);padding:2px 8px;background:var(--gold-t);color:#6E4E1C;white-space:nowrap}
+
+.wrap{max-width:1000px;margin:0 auto;padding:14px 14px 46px}
+@media (min-width:760px){.wrap{padding:22px 22px 56px}}
+
+/* ---------- stepper ---------- */
+.steps{display:flex;align-items:center;gap:6px;margin:2px 2px 12px;font-size:11.5px;font-weight:800;color:var(--muted);white-space:nowrap;overflow:hidden}
+.steps .st{display:inline-flex;align-items:center;gap:5px}
+.steps .st i{font-style:normal;display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--cream);color:var(--muted);font-size:10.5px}
+.steps .st.on{color:var(--ink)}
+.steps .st.on i{background:var(--wine);color:#fff}
+.steps .st.done i{background:var(--ok);color:#fff}
+.steps .sep{flex:1;height:1px;background:var(--line);min-width:10px}
+
+/* ---------- cards ---------- */
+.step{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:16px 14px;margin-bottom:14px;min-width:0}
+@media (min-width:760px){.step{padding:20px 20px 18px}}
+.sec-head{display:flex;flex-direction:column;gap:2px;margin-bottom:12px}
+.eyebrow{display:block;font-size:10.5px;font-weight:800;letter-spacing:.2em;color:var(--gold-dp)}
+.sec-head h2{margin:3px 0 0;font-size:21px;font-weight:800;letter-spacing:-.035em;color:var(--ink);line-height:1.25}
+.sec-sub{margin:3px 0 0;font-size:12.5px;color:var(--muted);line-height:1.55;word-break:keep-all}
+.sec-note{margin:8px 0 0;font-size:11.5px;color:var(--muted);line-height:1.55}
+.msg{margin:8px 0 0;font-size:12px;line-height:1.55;color:var(--muted)}
+.msg.warn{color:var(--warn);background:var(--warn-bg);border-radius:12px;padding:8px 10px}
+.msg.ok{color:var(--ok);background:var(--ok-bg);border-radius:12px;padding:8px 10px}
+.inline-badge{display:inline-flex;align-items:center;font-size:10.5px;font-weight:800;border-radius:999px;padding:2px 8px;background:var(--gold-t);color:var(--gold-dp);white-space:nowrap;vertical-align:middle}
 .inline-badge.ok{background:var(--ok-bg);color:var(--ok)}
 .inline-badge.warn{background:var(--warn-bg);color:var(--warn)}
-.lockbox{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:12px;margin-top:var(--sp-2)}
-.lockbox .row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.lockbox .grow{flex:1;min-width:180px}
-.linkout{margin-top:var(--sp-1);display:flex;flex-direction:column;gap:var(--sp-1)}
-.linkout[hidden]{display:none}
-details.prop{margin-top:var(--sp-2);border-top:1px dashed var(--line);padding-top:var(--sp-1)}
-details.prop summary{font-size:var(--fs-2);font-weight:800;color:var(--ink2);cursor:pointer;min-height:40px;display:flex;align-items:center}
-.kv{display:grid;grid-template-columns:88px minmax(0,1fr);gap:6px 12px;font-size:var(--fs-2);padding:6px 0}
-.kv dt{color:var(--muted);font-weight:600;margin:0}
-.kv dd{margin:0;color:var(--ink2);font-weight:700;overflow-wrap:anywhere}
-.kv dd small{display:block;font-weight:500;color:var(--muted)}
-.lines{margin-top:var(--sp-1)}
-.line{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px dashed var(--line2);font-size:var(--fs-2)}
-.line b{color:var(--ink);text-align:right;font-variant-numeric:tabular-nums;flex:1;min-width:0;overflow-wrap:anywhere}
-.res-card .line span:first-child{flex:none;white-space:nowrap;color:var(--muted)}
+
+/* ---------- 1단계 요약 카드 ---------- */
+.sumcard{background:linear-gradient(180deg,#FFFEFB,#FBF6EC);border:1px solid var(--line);border-radius:16px;padding:14px 13px;min-width:0}
+.sum-top{display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.sum-who{flex:1;min-width:150px;display:flex;flex-direction:column;gap:3px}
+.seal{display:inline-flex;align-items:center;gap:5px;align-self:flex-start;font-size:11px;font-weight:800;color:var(--ok);background:var(--ok-bg);border-radius:999px;padding:4px 9px;white-space:nowrap}
+.seal::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ok);flex:none}
+.seal.warn{color:var(--warn);background:var(--warn-bg)}
+.seal.warn::before{background:#B9791C}
+.sum-name{font-size:22px;font-weight:800;color:var(--ink);letter-spacing:-.03em;line-height:1.25}
+.sum-id{font-size:11.5px;font-weight:600;color:var(--muted);letter-spacing:.02em}
+.sum-amt{text-align:right;flex:none}
+.sum-amt small{display:block;font-size:11px;font-weight:700;color:var(--muted)}
+.sum-amt b{display:block;font-size:22px;font-weight:800;color:var(--wine);letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.25}
+.sum-amt b.missing{color:var(--warn);font-size:15px}
+.spec-row{margin-top:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+@media (min-width:620px){.spec-row{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.mini{background:#fff;border:1px solid var(--line2);border-radius:11px;padding:8px 10px;min-width:0}
+.mini span{display:block;font-size:10.5px;font-weight:700;color:var(--muted)}
+.mini b{display:flex;align-items:baseline;gap:3px;margin-top:1px;font-size:15px;font-weight:800;color:var(--ink);letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini b small{font-size:10.5px;font-weight:600;color:var(--muted)}
+.sum-incl{margin-top:12px}
+.lbl{display:block;font-size:11px;font-weight:800;letter-spacing:.1em;color:var(--muted);margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.ichip{display:inline-flex;align-items:center;gap:5px;min-height:30px;padding:3px 9px;border-radius:999px;background:var(--ok-bg);color:var(--ok);font-size:11.5px;font-weight:700;line-height:1.25}
+.ichip svg{width:14px;height:14px;flex:none}
+.ichip.idle{background:var(--cream);color:var(--body);font-weight:600}
+.sum-memo{margin:10px 0 0;font-size:11.5px;line-height:1.55;color:var(--body);background:#fff;border:1px solid var(--line2);border-radius:10px;padding:8px 10px;word-break:keep-all}
+
+/* ---------- 접기 아코디언(직접 수정 / 새 계약 입력) ---------- */
+details.fold{margin-top:12px;border:1px solid var(--line);border-radius:14px;background:var(--card2);overflow:hidden}
+details.fold > summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 13px;cursor:pointer;font-size:13.5px;font-weight:800;color:var(--ink2)}
+details.fold > summary::-webkit-details-marker{display:none}
+details.fold > summary .chev{margin-left:auto;font-size:17px;font-weight:700;color:var(--muted);line-height:1;transition:transform .15s}
+details.fold[open] > summary .chev{transform:rotate(180deg)}
+details.fold > summary .sm-sub{display:block;font-size:11px;font-weight:600;color:var(--muted);margin-top:1px}
+details.fold.attn{border-color:var(--warn);background:var(--warn-bg)}
+details.fold.attn > summary{color:var(--warn)}
+details.fold .fold-body{padding:2px 13px 14px;background:var(--card);border-top:1px solid var(--line2)}
+
+/* ---------- 폼 ---------- */
+.fold-body h3{margin:14px 0 7px;font-size:13px;font-weight:800;color:var(--ink);letter-spacing:-.01em}
+.fold-body h3:first-child{margin-top:12px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 12px}
+@media (max-width:600px){.grid2,.grid3{grid-template-columns:1fr}}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field.full{grid-column:1/-1}
+.field label,.grp-lb{font-size:12px;font-weight:700;color:var(--ink2)}
+.field .hint{font-weight:500;color:var(--muted);font-size:11px;margin-left:4px}
+.inp{display:block;width:100%;min-width:0;min-height:46px;padding:8px 11px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:15px;color:var(--ink)}
+.inp:focus{border-color:var(--wine);outline:none;box-shadow:0 0 0 2px var(--wine-t)}
+textarea.inp{min-height:88px;line-height:1.55;resize:vertical}
+.inp[readonly]{background:var(--paper);font-size:12px}
+.checks{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px}
+.check{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:13px;font-weight:700;color:var(--ink2)}
+.check input{width:20px;height:20px;accent-color:var(--wine)}
 .check span{display:flex;flex-direction:column;line-height:1.35;min-width:0}
-.check span small{font-size:var(--fs-1);color:var(--muted);font-weight:600}
-.line.total{border-bottom:0;font-size:var(--fs-3);font-weight:800;color:var(--ink)}
-.line.total b{color:var(--wine);font-size:var(--fs-4)}
+.check span small{font-size:11px;color:var(--muted);font-weight:600}
+
+/* ---------- 버튼 ---------- */
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 15px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink2);font-size:13px;font-weight:800;text-decoration:none;white-space:nowrap;letter-spacing:-.01em}
+.btn:active{transform:scale(.98)}
+.btn[disabled]{opacity:.42;cursor:not-allowed}
+.btn.primary{background:var(--wine);border-color:var(--wine);color:#fff;box-shadow:0 6px 16px rgba(100,28,38,.2)}
+.btn.dark{background:var(--ink);border-color:var(--ink);color:#fff}
+.btn.gold{background:linear-gradient(180deg,#F0D4A2,#E4C186);border-color:#D9B678;color:var(--ink)}
+.btn.ghost{background:#fff;color:var(--ink2);border-color:var(--line)}
+.btn.fluid{width:100%}
+.btn.xl{min-height:54px;font-size:15px;padding:0 20px}
+.btn.sm{min-height:44px;padding:0 12px;font-size:12px}
+
+/* ---------- 2단계 ---------- */
+.gate{background:var(--card2);border:1px solid var(--line2);border-radius:14px;padding:12px;margin-top:12px}
+.gate-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.gate .grow{flex:1;min-width:190px}
+.gate .datef{flex:0 0 172px}
+.gate .datef .inp{min-height:44px;font-size:13px}
+.gate .btnrow{margin-top:10px}
+#linkGateMsg{margin:0;align-self:center;flex:1;min-width:150px}
+.linkout{margin-top:12px;display:flex;flex-direction:column;gap:9px}
+.linkout[hidden]{display:none}
+.linkinp-wrap{position:relative}
+.bigacts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.bigact{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:78px;padding:10px 6px;border:1px solid var(--line);border-radius:14px;background:#fff;font-size:12.5px;font-weight:800;color:var(--ink2);text-decoration:none;text-align:center;line-height:1.25;white-space:nowrap;min-width:0}
+.bigact:active{transform:scale(.98)}
+.bigact svg{width:22px;height:22px;flex:none}
+.bigact.primary{background:var(--wine);border-color:var(--wine);color:#fff;box-shadow:0 6px 16px rgba(100,28,38,.2)}
+.bigact.gold{background:linear-gradient(180deg,#F0D4A2,#E4C186);border-color:#D9B678;color:var(--ink)}
+.bigact small{display:block;font-size:10px;font-weight:600;opacity:.8}
+.toolrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
+.toolrow .btn{min-height:44px;font-size:12px;padding:0 12px}
+
+/* ---------- 3단계 ---------- */
+.importbox{background:var(--card2);border:1px solid var(--line2);border-radius:14px;padding:12px}
+.importbox textarea{min-height:78px}
+.res-card{margin-top:12px;border:1px solid var(--line);border-radius:16px;padding:14px 13px;background:#fff;min-width:0;box-shadow:var(--shadow)}
+.res-head{display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.res-head .rh-tx{flex:1;min-width:170px}
+.res-head h3{margin:2px 0 0;font-size:18px;font-weight:800;color:var(--ink);letter-spacing:-.025em;line-height:1.3}
+.res-head .rh-sub{margin:2px 0 0;font-size:11.5px;color:var(--muted);font-weight:600}
+.res-add{text-align:right;flex:none}
+.res-add small{display:block;font-size:10.5px;font-weight:700;color:var(--muted)}
+.res-add b{display:block;font-size:20px;font-weight:800;color:var(--wine);letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.25}
+.res-mood{display:flex;align-items:center;gap:11px;margin-top:12px;background:var(--card2);border:1px solid var(--line2);border-radius:13px;padding:10px 12px}
+.res-dots{display:flex;gap:4px;flex:none}
+.dot-big{width:40px;height:40px;border-radius:50%;border:1px solid rgba(21,18,13,.16);box-shadow:inset 0 -5px 8px rgba(0,0,0,.1), inset 0 3px 6px rgba(255,255,255,.25);flex:none}
+.dot-big.felt{background-color:var(--c);background-image:radial-gradient(circle at 30% 25%,rgba(255,255,255,.4),rgba(255,255,255,0) 55%)}
+.dot-big.slat{background-color:var(--c);background-image:repeating-linear-gradient(90deg,var(--c) 0 4px,var(--g) 4px 5px)}
+.res-moodtx{min-width:0;flex:1}
+.res-moodtx b{display:block;font-size:14px;font-weight:800;color:var(--ink);line-height:1.3}
+.res-moodtx small{display:block;font-size:11.5px;color:var(--muted);line-height:1.45;margin-top:1px}
+.res-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+.res-chips .ichip{background:#fff;border:1px solid var(--line);color:var(--ink2)}
+.res-chips .ichip.req{background:var(--wine-t);border-color:var(--wine-line);color:var(--wine)}
+.res-list{margin-top:10px}
+.line{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px dashed var(--line2);font-size:12.5px;color:var(--body)}
+.line span:first-child{flex:none;color:var(--muted);font-weight:600}
+.line b{color:var(--ink);text-align:right;font-weight:700;font-variant-numeric:tabular-nums;flex:1;min-width:0;overflow-wrap:anywhere}
+.line.total{border-bottom:0;font-size:14px;font-weight:800;color:var(--ink)}
+.line.total b{color:var(--wine);font-size:20px}
 .line.pending{color:var(--muted)}
-.res-card{margin-top:var(--sp-2);border:1px solid var(--line);border-radius:var(--r);padding:var(--sp-2);background:#fff;min-width:0}
-.recs{display:flex;flex-direction:column;gap:var(--sp-1);margin-top:var(--sp-1)}
-.rec{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r);background:#fff;flex-wrap:wrap}
+.res-warn{margin-top:12px;border:1px solid var(--line);border-radius:12px;background:var(--card2);padding:0 12px}
+.res-warn summary{min-height:46px;display:flex;align-items:center;font-size:12px;font-weight:800;color:var(--ink2);cursor:pointer}
+.res-warn ul{margin:0 0 10px;padding-left:18px;font-size:11.5px;line-height:1.6;color:var(--body)}
+
+/* ---------- 최근 계약 ---------- */
+.recs{display:flex;flex-direction:column;gap:8px}
+.rec{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:#fff;flex-wrap:wrap}
 .rec .tx{flex:1;min-width:170px}
-.rec .tx b{display:block;color:var(--ink);font-size:var(--fs-3);line-height:1.35}
-.rec .tx small{display:block;color:var(--muted);font-size:var(--fs-1);line-height:1.45}
-.rec .acts{display:flex;gap:8px;flex-wrap:wrap}
-.rec .btn{min-height:40px;padding:0 10px;font-size:var(--fs-1)}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(8px);z-index:70;background:var(--ink);color:#fff;font-size:var(--fs-2);font-weight:700;padding:10px 14px;border-radius:var(--r);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;max-width:calc(100vw - 32px);text-align:center}
+.rec .tx b{display:block;color:var(--ink);font-size:13.5px;line-height:1.35;font-weight:800}
+.rec .tx small{display:block;color:var(--muted);font-size:11.5px;line-height:1.45;margin-top:1px}
+.rec .acts{display:flex;gap:7px;flex-wrap:wrap}
+
+/* ---------- 기타 ---------- */
+.kv{display:grid;grid-template-columns:98px minmax(0,1fr);gap:6px 12px;font-size:12.5px;padding:4px 0;margin:0}
+.kv dt{color:var(--muted);font-weight:700;margin:0}
+.kv dd{margin:0;color:var(--ink2);font-weight:600;overflow-wrap:anywhere}
+.kv dd small{display:block;font-weight:500;color:var(--muted);margin-top:1px}
+details.prop{margin-top:10px;border-top:1px dashed var(--line);padding-top:4px}
+details.prop summary{font-size:12.5px;font-weight:800;color:var(--ink2);cursor:pointer;min-height:44px;display:flex;align-items:center}
+details.card-fold{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:0 15px;margin-bottom:14px}
+details.card-fold > summary{list-style:none;min-height:52px;display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:800;color:var(--ink);cursor:pointer}
+details.card-fold > summary::-webkit-details-marker{display:none}
+details.card-fold > summary::after{content:"＋";margin-left:auto;font-weight:700;color:var(--muted)}
+details.card-fold[open] > summary::after{content:"−"}
+details.card-fold .fold-in{padding:0 0 14px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(8px);z-index:70;background:var(--ink);color:#fff;font-size:13px;font-weight:700;padding:10px 15px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;max-width:calc(100vw - 32px);text-align:center}
 .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 @media (prefers-reduced-motion:reduce){*{transition:none !important}}
 </style>
@@ -116,138 +233,178 @@ details.prop summary{font-size:var(--fs-2);font-weight:800;color:var(--ink2);cur
 </header>
 
 <main class="wrap">
-  <section class="card">
-    <h2>빠른 시작</h2>
-    <p class="sub">규격 뼈대만 채웁니다. 계약 금액은 계약서에 적힌 금액을 직접 넣어 주세요.</p>
-    <div class="chips" id="presetChips">
-      <button type="button" class="chip" data-preset="ss2000">슈퍼싱글 2,000×2,000</button>
-      <button type="button" class="chip" data-preset="ssp2000">슈퍼싱글 플러스 2,000×2,000</button>
-      <button type="button" class="chip" data-preset="db">더블 2,200×2,400</button>
-      <button type="button" class="chip" data-preset="ep">은평 다락방 · 첫 수주</button>
-    </div>
-    <p class="msg" id="presetMsg">‘은평 다락방 · 첫 수주’는 가로 1,300 × 세로 2,000 · 외고 1,750 · 문 폭 600 · 문 위 여백 70mm 기준을 채웁니다.</p>
+  <div class="steps" aria-hidden="true">
+    <span class="st" id="st1"><i>1</i>계약 요약</span><span class="sep"></span>
+    <span class="st" id="st2"><i>2</i>링크 발급</span><span class="sep"></span>
+    <span class="st" id="st3"><i>3</i>고객 선택 결과</span>
+  </div>
+
+  <!-- ================= 1단계 · 계약 요약 ================= -->
+  <section class="step" id="step1" aria-label="1단계 계약 요약">
+    <div class="sec-head"><span class="eyebrow">STEP 01</span><h2>계약 요약</h2>
+      <p class="sec-sub">들어오는 값(파라미터 · 최근 계약)은 여기 고정 요약으로만 보여 드립니다. 바꿀 때만 아래를 여세요.</p></div>
+    <div class="sumcard" id="sumCard"></div>
+
+    <details class="fold" id="editFold">
+      <summary>
+        <span id="editSummary"><b>직접 수정 / 새 계약 입력</b><span class="sm-sub">고객명 · 규격 · 금액 · 포함 옵션 편집</span></span>
+        <span class="chev" aria-hidden="true">▾</span>
+      </summary>
+      <div class="fold-body">
+        <h3>빠른 시작</h3>
+        <div class="chips" id="presetChips">
+          <button type="button" class="btn sm" data-preset="ss2000">슈퍼싱글 2,000×2,000</button>
+          <button type="button" class="btn sm" data-preset="ssp2000">슈퍼싱글 플러스 2,000×2,000</button>
+          <button type="button" class="btn sm" data-preset="db">더블 2,200×2,400</button>
+          <button type="button" class="btn sm" data-preset="ep">은평 다락방 · 첫 수주</button>
+        </div>
+        <p class="msg" id="presetMsg">‘은평 다락방 · 첫 수주’는 가로 1,300 × 세로 2,000 · 외고 1,750 · 문 폭 600 · 문 위 여백 70mm 기준을 채웁니다. 계약 금액은 계약서에 적힌 금액을 직접 넣어 주세요.</p>
+
+        <h3>계약 정보</h3>
+        <div class="grid3">
+          <div class="field"><label for="fName">고객명 <span class="hint">링크에 담김</span></label><input class="inp" id="fName" maxlength="30" autocomplete="off"></div>
+          <div class="field"><label for="fId">계약번호</label><input class="inp" id="fId" maxlength="24" autocomplete="off"></div>
+          <div class="field"><label for="fPhone">연락처 <span class="hint">문자 앱 열기에만 · 링크에 안 담김</span></label><input class="inp" id="fPhone" inputmode="tel" autocomplete="off" placeholder="010-0000-0000"></div>
+          <div class="field"><label for="fGrade">등급</label>
+            <select class="inp" id="fGrade">
+              <option value="single">슈퍼싱글</option>
+              <option value="plus">슈퍼싱글 플러스</option>
+              <option value="double">더블</option>
+            </select>
+          </div>
+          <div class="field"><label for="fW">가로 <span class="hint">mm</span></label><input class="inp" id="fW" type="number" inputmode="numeric" step="10" min="800" max="5000"></div>
+          <div class="field"><label for="fD">세로 <span class="hint">mm</span></label><input class="inp" id="fD" type="number" inputmode="numeric" step="10" min="800" max="5000"></div>
+          <div class="field"><label for="fH">높이 (외고) <span class="hint" id="hHint">mm · 외고 표준 2,195 (슈퍼싱글·플러스) / 2,207.5 (더블)</span></label><input class="inp" id="fH" type="number" inputmode="decimal" step="0.5" min="1200" max="3000"></div>
+          <div class="field"><label for="fDw">문 폭 <span class="hint">mm · 표준 702</span></label><input class="inp" id="fDw" type="number" inputmode="numeric" step="10" min="500" max="1200"></div>
+          <div class="field"><label for="fAmt">계약 금액 <span class="hint">원 · 부가세 포함</span></label><input class="inp" id="fAmt" type="number" inputmode="numeric" step="1000" min="0"></div>
+          <div class="field full"><label for="fMemo">계약 메모 <span class="hint">고객 페이지에 그대로 보임 · 최대 160자</span></label><input class="inp" id="fMemo" maxlength="160" autocomplete="off"></div>
+        </div>
+
+        <h3>계약에 이미 포함된 옵션</h3>
+        <div class="grid3">
+          <div class="field"><label for="fIncWin">시창</label>
+            <select class="inp" id="fIncWin">
+              <option value="none">없음 (고객이 고름)</option>
+              <option value="600x800">시창 600×800</option>
+              <option value="800x800">시창 800×800</option>
+              <option value="1200x800">시창 1,200×800</option>
+              <option value="double1200">이중창 1,200×800</option>
+              <option value="casement">여닫이창 600×600</option>
+            </select>
+          </div>
+          <div class="field"><label for="fIncPr">천장 프로젝트창</label>
+            <select class="inp" id="fIncPr">
+              <option value="none">없음 (고객이 고름)</option>
+              <option value="in">1,200×600</option>
+              <option value="in600">600×600</option>
+            </select>
+          </div>
+          <div class="field"><label for="fIncLi">조명</label>
+            <select class="inp" id="fIncLi">
+              <option value="">기본 COB 2구 (고객이 고름)</option>
+              <option value="rail">레일등 포함</option>
+              <option value="rail_u">레일등 ㄷ자 포함</option>
+            </select>
+          </div>
+        </div>
+        <div class="checks">
+          <label class="check"><input type="checkbox" id="fIncFm"><span>방염 아트보드 포함</span></label>
+          <label class="check"><input type="checkbox" id="fIncS2"><span>라인타공 추가 1면 포함</span></label>
+          <label class="check" id="incFvWrap"><input type="checkbox" id="fIncFv"><span>바닥 방진·고출력 포함 (더블)</span></label>
+        </div>
+      </div>
+    </details>
   </section>
 
-  <section class="card">
-    <h2>1 · 계약 정보</h2>
-    <div class="grid3">
-      <div class="field"><label for="fName">고객명 <span class="hint">링크에 담김</span></label><input class="inp" id="fName" maxlength="30" autocomplete="off"></div>
-      <div class="field"><label for="fId">계약번호</label><input class="inp" id="fId" maxlength="24" autocomplete="off"></div>
-      <div class="field"><label for="fPhone">연락처 <span class="hint">문자 앱 열기에만 · 링크에 안 담김</span></label><input class="inp" id="fPhone" inputmode="tel" autocomplete="off" placeholder="010-0000-0000"></div>
-      <div class="field"><label for="fGrade">등급</label>
-        <select class="inp" id="fGrade">
-          <option value="single">슈퍼싱글</option>
-          <option value="plus">슈퍼싱글 플러스</option>
-          <option value="double">더블</option>
-        </select>
-      </div>
-      <div class="field"><label for="fW">가로 <span class="hint">mm</span></label><input class="inp" id="fW" type="number" inputmode="numeric" step="10" min="800" max="5000"></div>
-      <div class="field"><label for="fD">세로 <span class="hint">mm</span></label><input class="inp" id="fD" type="number" inputmode="numeric" step="10" min="800" max="5000"></div>
-      <div class="field"><label for="fH">높이 (외고) <span class="hint">mm · 표준 2,280</span></label><input class="inp" id="fH" type="number" inputmode="numeric" step="10" min="1200" max="3000"></div>
-      <div class="field"><label for="fDw">문 폭 <span class="hint">mm · 표준 702</span></label><input class="inp" id="fDw" type="number" inputmode="numeric" step="10" min="500" max="1200"></div>
-      <div class="field"><label for="fAmt">계약 금액 <span class="hint">원 · 부가세 포함</span></label><input class="inp" id="fAmt" type="number" inputmode="numeric" step="1000" min="0"></div>
-      <div class="field full"><label for="fMemo">계약 메모 <span class="hint">고객 페이지에 그대로 보임 · 최대 160자</span></label><input class="inp" id="fMemo" maxlength="160" autocomplete="off"></div>
+  <!-- ================= 2단계 · 고객 옵션 링크 발급 ================= -->
+  <section class="step" id="step2" aria-label="2단계 고객 옵션 링크 발급">
+    <div class="sec-head"><span class="eyebrow">STEP 02</span><h2>고객 옵션 링크 발급</h2>
+      <p class="sec-sub">계약금 입금을 확인하고, 고객이 내부 분위기를 고를 링크를 보내 드립니다.</p></div>
+
+    <div class="sum-incl" style="margin-top:0">
+      <span class="lbl">이 계약에 포함된 옵션</span>
+      <div class="chips" id="incChips"></div>
     </div>
 
-    <h3>계약에 이미 포함된 옵션</h3>
-    <div class="grid3">
-      <div class="field"><label for="fIncWin">시창</label>
-        <select class="inp" id="fIncWin">
-          <option value="none">없음 (고객이 고름)</option>
-          <option value="600x800">시창 600×800</option>
-          <option value="800x800">시창 800×800</option>
-          <option value="1200x800">시창 1,200×800</option>
-          <option value="double1200">이중창 1,200×800</option>
-          <option value="casement">여닫이창 600×600</option>
-        </select>
-      </div>
-      <div class="field"><label for="fIncPr">천장 프로젝트창</label>
-        <select class="inp" id="fIncPr">
-          <option value="none">없음 (고객이 고름)</option>
-          <option value="in">1,200×600</option>
-          <option value="in600">600×600</option>
-        </select>
-      </div>
-      <div class="field"><label for="fIncLi">조명</label>
-        <select class="inp" id="fIncLi">
-          <option value="">기본 COB 2구 (고객이 고름)</option>
-          <option value="rail">레일등 포함</option>
-          <option value="rail_u">레일등 ㄷ자 포함</option>
-        </select>
-      </div>
-    </div>
-    <div class="checks">
-      <label class="check"><input type="checkbox" id="fIncFm"> 방염 아트보드 포함</label>
-      <label class="check"><input type="checkbox" id="fIncS2"> 라인타공 추가 1면 포함</label>
-      <label class="check" id="incFvWrap"><input type="checkbox" id="fIncFv"> 바닥 방진·고출력 포함 (더블)</label>
-    </div>
-  </section>
-
-  <section class="card">
-    <h2>2 · 계약서 · 도면</h2>
-    <p class="sub">계약서·견적서는 관리자 ‘견적서 · 계약서’에서 뽑고, 아래 메모를 그대로 붙여넣을 수 있습니다. 도면은 관리자 키가 저장된 이 브라우저에서 열립니다.</p>
-    <div class="btnrow" style="margin-top:0">
-      <button type="button" class="btn" id="btnBp">📐 도면 열기</button>
-      <button type="button" class="btn" id="btnSim">🧪 3D 미리보기</button>
-      <button type="button" class="btn" id="btnMemo">📋 계약·도면 메모 복사</button>
-      <a class="btn" href="admin.html" target="_blank" rel="noopener">📄 견적서 · 계약서</a>
-    </div>
-    <div id="bpWarn" class="msg warn" hidden></div>
-
-    <div class="lockbox">
-      <div class="row">
-        <label class="check grow" style="min-width:200px"><input type="checkbox" id="fDep"><span><b>계약금 입금 확인됨</b><small>체크해야 옵션 링크가 열립니다</small></span></label>
-        <div class="field" style="flex:0 0 168px"><label for="fDd">입금 확인일</label><input class="inp" id="fDd" type="date"></div>
+    <div class="gate">
+      <div class="gate-row">
+        <label class="check grow"><input type="checkbox" id="fDep"><span><b>계약금 입금 확인됨</b><small>체크해야 옵션 링크가 열립니다</small></span></label>
+        <div class="field datef"><label for="fDd">입금 확인일</label><input class="inp" id="fDd" type="date"></div>
       </div>
       <div class="btnrow">
-        <button type="button" class="btn primary" id="btnMakeLink">🔗 옵션 선택 링크 만들기</button>
-        <span class="msg" id="linkGateMsg" style="margin:0;align-self:center">입금 확인을 체크하면 링크를 만들 수 있습니다.</span>
+        <button type="button" class="btn primary xl" id="btnMakeLink">고객용 옵션 링크 만들기</button>
+        <span class="msg" id="linkGateMsg" style="margin:0">입금 확인을 체크하면 링크를 만들 수 있습니다.</span>
       </div>
       <div class="linkout" id="linkOut" hidden>
         <input class="inp" id="linkInput" readonly aria-label="고객 옵션 선택 링크">
-        <div class="btnrow" style="margin-top:0">
-          <button type="button" class="btn" id="btnCopyLink">링크 복사</button>
-          <a class="btn gold" id="btnSms" href="#">💬 문자로 보내기</a>
-          <a class="btn" id="btnOpenLink" href="#" target="_blank" rel="noopener">고객 화면 열기</a>
+        <div class="bigacts">
+          <button type="button" class="bigact primary" id="btnCopyLink" aria-label="고객용 옵션 링크 복사">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h9"/></svg>
+            <span>고객용 옵션<small>링크 복사</small></span>
+          </button>
+          <a class="bigact gold" id="btnSms" href="#">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H5l-2 2V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8z"/></svg>
+            <span>문자<small>열기</small></span>
+          </a>
+          <a class="bigact" id="btnOpenLink" href="#" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M19 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h4"/></svg>
+            <span>미리보기<small>고객 화면</small></span>
+          </a>
         </div>
-        <p class="msg" id="linkHint">링크에는 고객명·계약번호·규격·계약 금액만 담깁니다. 연락처·주소는 들어가지 않습니다.</p>
+        <p class="msg" id="linkHint" style="margin:0">링크에는 고객명·계약번호·규격·계약 금액만 담깁니다. 연락처·주소는 들어가지 않습니다.</p>
       </div>
     </div>
+
+    <div class="toolrow">
+      <button type="button" class="btn ghost" id="btnBp">📐 도면 열기</button>
+      <button type="button" class="btn ghost" id="btnSim">3D 미리보기</button>
+      <button type="button" class="btn ghost" id="btnMemo">📋 계약·도면 메모 복사</button>
+      <a class="btn ghost" href="admin.html" target="_blank" rel="noopener">견적서 · 계약서</a>
+    </div>
+    <div id="bpWarn" class="msg warn" hidden></div>
   </section>
 
-  <section class="card">
-    <h2>3 · 고객 선택 불러오기</h2>
-    <p class="sub">고객이 보내온 결과 링크(또는 코드)를 붙여넣으면 선택 내용과 금액이 그대로 들어옵니다.</p>
-    <textarea class="inp" id="importText" placeholder="https://beosoundproof.com/options.html?r=… 또는 ?r= 뒤 코드" aria-label="고객 선택 결과 링크"></textarea>
-    <div class="btnrow">
-      <button type="button" class="btn dark" id="btnImport">선택 불러오기</button>
-      <span class="msg" id="importMsg" style="margin:0;align-self:center"></span>
+  <!-- ================= 3단계 · 고객 선택 결과 확인 ================= -->
+  <section class="step" id="step3" aria-label="3단계 고객 선택 결과 확인">
+    <div class="sec-head"><span class="eyebrow">STEP 03</span><h2>고객 선택 결과 확인</h2>
+      <p class="sec-sub">고객이 보내온 결과 링크(또는 코드)를 붙여넣으면 고르신 색·옵션·금액이 그대로 들어옵니다.</p></div>
+    <div class="importbox">
+      <textarea class="inp" id="importText" placeholder="https://beosoundproof.com/options.html?r=… 또는 ?r= 뒤 코드" aria-label="고객 선택 결과 링크"></textarea>
+      <div class="btnrow" style="margin-top:8px">
+        <button type="button" class="btn dark" id="btnImport">선택 불러오기</button>
+        <span class="msg" id="importMsg" style="margin:0;align-self:center"></span>
+      </div>
     </div>
     <div id="resultPanel"></div>
   </section>
 
-  <section class="card">
-    <h2>최근 계약</h2>
-    <p class="sub">이 브라우저에만 저장됩니다. 항목을 누르면 폼으로 다시 불러옵니다.</p>
+  <!-- 최근 계약 -->
+  <section class="step" aria-label="최근 계약">
+    <div class="sec-head"><span class="eyebrow">RECENT</span><h2>최근 계약</h2>
+      <p class="sec-sub">이 브라우저에만 저장됩니다. 항목을 누르면 요약 카드로 다시 불러옵니다.</p></div>
     <div class="recs" id="recs"><p class="msg" style="margin:0">저장된 계약이 없습니다.</p></div>
   </section>
 
-  <section class="card">
-    <h2>단가 협의 참고</h2>
-    <p class="sub">고객 화면에는 아래 기준과 협의 상태만 반영됩니다.</p>
-    <dl class="kv">
-      <dt>라인타공 추가 1면</dt>
-      <dd>판 1장당 40,000원 × (그 면 안쪽 폭 ÷ 600, 올림)<small>2026-12-27 대표 확정 · 표준 2,000×2,000 1면 = 3장 = 120,000원</small></dd>
-      <dt>아트보드 추가</dt>
-      <dd>금액 협의 중 — 고객 페이지에서 금액을 더하지 않고 ‘상담 후 안내’로 표시<small>2단 투톤 · 세로결 라인타공 · 방염 아트보드</small></dd>
-      <dt>도면·발주표</dt>
-      <dd>표준 1,980(아트보드)·2,280(층고) 고정 계산<small>다른 높이·2단 투톤·추가 라인타공 면은 도면에 자동 반영되지 않음 — 아래 경고 참조</small></dd>
-    </dl>
-    <details class="prop">
-      <summary>이 건 제작 계산에서 확인된 충돌 (관리자 확인용)</summary>
-      <p class="msg">blueprint 도면 계산은 층고 입력값을 외벽 알판 길이와 면적에는 반영하지만, 벽판 분할(1,000×2단 = 내부 2,000), 아트보드 발주표(BNB.WALL_H 1,980), 몰딩 재단표(1,980·문 위 140), 문 상단 채움판(2000 − 문높이 − 2)은 표준 높이에 고정되어 있습니다. 낮은 층고(1,750 등)는 도면값을 그대로 발주에 쓰지 말고 별도 확인이 필요합니다.</p>
-    </details>
-  </section>
+  <!-- 단가 협의 참고 -->
+  <details class="card-fold">
+    <summary>단가 협의 참고 · 도면 자동 반영 한계</summary>
+    <div class="fold-in">
+      <dl class="kv">
+        <dt>라인타공 추가 1면</dt>
+        <dd>판 1장당 40,000원 × (그 면 안쪽 폭 ÷ 600, 올림)<small>2026-12-27 대표 확정 · 표준 2,000×2,000 1면 = 3장 = 120,000원</small></dd>
+        <dt>아트보드 추가</dt>
+        <dd>금액 협의 중 — 고객 페이지에서 금액을 더하지 않고 ‘상담 후 안내’로 표시<small>2단 투톤 · 세로결 라인타공 · 방염 아트보드</small></dd>
+        <dt>외고 표준</dt>
+        <dd>슈퍼싱글·슈퍼싱글 플러스 2,195mm · 더블 2,207.5mm (더블+바닥 방진 2,217.5mm)<small>알판 높이(내부 층고) 기준 2,280mm와 다른 값입니다 — 혼동 주의</small></dd>
+        <dt>도면·발주표</dt>
+        <dd>표준 1,980(아트보드)·2,280(내부 층고) 고정 계산<small>다른 높이·2단 투톤·추가 라인타공 면은 도면에 자동 반영되지 않음 — 아래 경고 참조</small></dd>
+      </dl>
+      <details class="prop">
+        <summary>이 건 제작 계산에서 확인된 충돌 (관리자 확인용)</summary>
+        <p class="msg">blueprint 도면 계산은 층고 입력값을 외벽 알판 길이와 면적에는 반영하지만, 벽판 분할(1,000×2단 = 내부 2,000), 아트보드 발주표(BNB.WALL_H 1,980), 몰딩 재단표(1,980·문 위 140), 문 상단 채움판(2000 − 문높이 − 2)은 표준 높이에 고정되어 있습니다. 낮은 층고(1,750 등)는 도면값을 그대로 발주에 쓰지 말고 별도 확인이 필요합니다.</p>
+      </details>
+    </div>
+  </details>
 </main>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -260,6 +417,7 @@ details.prop summary{font-size:var(--fs-2);font-weight:800;color:var(--ink2);cur
   var $ = function(s, r){ return (r || document).querySelector(s); };
   var REC_KEY = 'beo-option-contracts-v1', DRAFT_KEY = 'beo-option-admin-draft';
   var state = { contract: null, phone: '', link: '', linkStale: false, importedSel: null, importedAt: '', importedCode: '', recordId: '' };
+  var ui = { editOpen: false };
 
   function esc(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
   function won(n){ return O.won(n) + '원'; }
@@ -284,6 +442,37 @@ details.prop summary{font-size:var(--fs-2);font-weight:800;color:var(--ink2);cur
     saveRecords(a);
   }
 
+  /* ---------------- 아이콘 ---------------- */
+  var SV = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
+  var IC = {
+    win: '<svg ' + SV + '><rect x="4.5" y="4.5" width="15" height="15" rx="2"/><path d="M12 4.5v15M4.5 12h15"/></svg>',
+    pr: '<svg ' + SV + '><path d="M3 6h18"/><rect x="5" y="9" width="14" height="7" rx="1.2"/><path d="M12 3v3M10 4.5L12 3l2 1.5"/></svg>',
+    li: '<svg ' + SV + '><path d="M3 7h18"/><circle cx="7" cy="13" r="2"/><circle cx="12" cy="13" r="2"/><circle cx="17" cy="13" r="2"/></svg>',
+    fm: '<svg ' + SV + '><path d="M12 3c1 3 4.5 4.5 4.5 9a4.5 4.5 0 0 1-9 0c0-2 1-3.4 2-4.5.4 1.4 1.2 2 2 2.2C11.3 7.5 10.8 5 12 3z"/></svg>',
+    s2: '<svg ' + SV + '><path d="M4 8l8-4 8 4-8 4-8-4z"/><path d="M4 12l8 4 8-4"/><path d="M4 16l8 4 8-4"/></svg>',
+    fv: '<svg ' + SV + '><path d="M3 9c1.8-2.6 3.6-2.6 5.4 0s3.6 2.6 5.4 0 3.6-2.6 5.4 0"/><path d="M3 15c1.8-2.6 3.6-2.6 5.4 0s3.6 2.6 5.4 0 3.6-2.6 5.4 0"/></svg>',
+    door: '<svg ' + SV + '><rect x="6" y="3.5" width="12" height="17" rx="1.6"/><circle cx="15" cy="12.5" r="1"/></svg>',
+    air: '<svg ' + SV + '><path d="M3 9h10a2.6 2.6 0 1 0-2.6-2.6"/><path d="M3 14h12.5a2.6 2.6 0 1 1-2.6 2.6"/></svg>',
+    mem: '<svg ' + SV + '><path d="M4 20l1-4.5L16.5 4a1.8 1.8 0 0 1 2.5 0l1 1a1.8 1.8 0 0 1 0 2.5L8.5 19 4 20z"/></svg>',
+    fl: '<svg ' + SV + '><path d="M3 8h18M3 12h18M3 16h18"/></svg>',
+    cq: '<svg ' + SV + '><circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2.5"/></svg>'
+  };
+  function incItems(c){
+    var i = (c && c.i) || {}; var out = [];
+    if (i.win && i.win !== 'none') out.push({ ic:'win', t: '시창 ' + O.win(i.win).label.replace(/^시창\s*/, '') });
+    if (i.pr && i.pr !== 'none') out.push({ ic:'pr', t: O.proj(i.pr).label });
+    if (i.li) out.push({ ic:'li', t: O.light(i.li).label });
+    if (i.fm) out.push({ ic:'fm', t: '방염 아트보드' });
+    if (i.s2) out.push({ ic:'s2', t: '라인타공 추가 1면' });
+    if (i.fv) out.push({ ic:'fv', t: '바닥 방진·고출력' });
+    return out;
+  }
+  function incChipsHtml(c){
+    var items = incItems(c);
+    if (!items.length) return '<span class="ichip idle">포함 옵션 없음 — 고객이 직접 고릅니다</span>';
+    return items.map(function(it){ return '<span class="ichip">' + IC[it.ic] + esc(it.t) + '</span>'; }).join('');
+  }
+
   /* ---------------- 폼 ---------------- */
   function readContract(){
     return O.normalizeContract({
@@ -305,12 +494,14 @@ details.prop summary{font-size:var(--fs-2);font-weight:800;color:var(--ink2);cur
     $('#fIncFm').checked = !!c.i.fm; $('#fIncS2').checked = !!c.i.s2; $('#fIncFv').checked = !!c.i.fv;
     syncAll();
   }
+  /* 외고 표준 — 슈퍼싱글·플러스 2,195mm / 더블 2,207.5mm (알판 높이 2,280mm와 별개) */
+  function stdH(g){ return g === 'double' ? 2207.5 : 2195; }
   function applyPreset(key){
     var today = O.today().replace(/-/g, '');
     var cur = readContract();
-    var preset = { id: today + '-01', n: cur.n || '', g: 'single', w: 2000, d: 2000, h: 2280, dw: 702, amt: 0, m: '' };
-    if (key === 'ssp2000') { preset.g = 'plus'; preset.w = 2000; preset.d = 2000; }
-    else if (key === 'db') { preset.g = 'double'; preset.w = 2200; preset.d = 2400; }
+    var preset = { id: today + '-01', n: cur.n || '', g: 'single', w: 2000, d: 2000, h: stdH('single'), dw: 702, amt: 0, m: '' };
+    if (key === 'ssp2000') { preset.g = 'plus'; preset.w = 2000; preset.d = 2000; preset.h = stdH('plus'); }
+    else if (key === 'db') { preset.g = 'double'; preset.w = 2200; preset.d = 2400; preset.h = stdH('double'); }
     else if (key === 'ep') {
       preset.g = 'single'; preset.w = 1300; preset.d = 2000; preset.h = 1750; preset.dw = 600;
       preset.m = '은평 다락방 · 실측 1,800/1,818 · 외고 1,750 · 알판 높이 1,800(100mm 단위) · 문 위 여백 70(표준 140) · 천장 위 45mm 한 겹';
@@ -320,11 +511,48 @@ details.prop summary{font-size:var(--fs-2);font-weight:800;color:var(--ink2);cur
     state.contract = O.normalizeContract(preset);
     var phone = $('#fPhone').value;
     fillForm(state.contract, phone, true);
-    if (key === 'ep') preset.amt = 0;
     $('#fAmt').value = ''; $('#fDep').checked = false; $('#fDd').value = '';
     syncAll();
-    $('#fAmt').focus();
+    if ($('#editFold').open) $('#fAmt').focus();
     toast(key === 'ep' ? '은평 다락방 뼈대를 채웠습니다 — 계약 금액을 입력하세요' : '규격 뼈대를 채웠습니다');
+  }
+
+  /* ---------------- 1단계 요약 카드 ---------------- */
+  function renderSummary(){
+    var c = state.contract;
+    if (!c) return;
+    var g = O.grade(c.g);
+    var missing = [];
+    if (!c.n) missing.push('고객명');
+    if (!(c.amt > 0)) missing.push('계약 금액');
+    if (!c.dep) missing.push('입금 확인');
+    var seal = c.dep
+      ? '<span class="seal">계약금 확인 완료' + (c.dd ? ' · ' + esc(c.dd) : '') + '</span>'
+      : '<span class="seal warn">입금 확인 전</span>';
+    var amt = c.amt > 0 ? '<b>' + won(c.amt) + '</b>' : '<b class="missing">금액 미입력</b>';
+    var html = '<div class="sum-top">'
+      + '<div class="sum-who">' + seal
+      + '<strong class="sum-name">' + esc(c.n || '고객명 미입력') + (c.n ? ' 님' : '') + '</strong>'
+      + '<span class="sum-id">계약 ' + esc(c.id) + '</span></div>'
+      + '<div class="sum-amt"><small>계약 금액 · 부가세 포함</small>' + amt + '</div>'
+      + '</div>'
+      + '<div class="spec-row">'
+      + '<div class="mini"><span>등급</span><b>' + esc(g.label) + '</b></div>'
+      + '<div class="mini"><span>가로 × 세로</span><b>' + O.won(c.w) + ' × ' + O.won(c.d) + '<small>mm</small></b></div>'
+      + '<div class="mini"><span>높이 (외고)</span><b>' + O.won(c.h) + '<small>mm</small></b></div>'
+      + '<div class="mini"><span>문 폭</span><b>' + O.won(c.dw) + '<small>mm</small></b></div>'
+      + '</div>'
+      + '<div class="sum-incl"><span class="lbl">계약 포함 옵션</span><div class="chips">' + incChipsHtml(c) + '</div></div>'
+      + (c.m ? '<p class="sum-memo">' + esc(c.m) + '</p>' : '')
+      + (missing.length ? '<p class="msg warn" style="margin-top:10px"><b>아직 비어 있음:</b> ' + esc(missing.join(' · ')) + ' — 아래 <b>직접 수정 / 새 계약 입력</b>에서 채워 주세요.</p>' : '');
+    $('#sumCard').innerHTML = html;
+    $('#incChips').innerHTML = incChipsHtml(c);
+    var fold = $('#editFold');
+    fold.classList.toggle('attn', missing.length > 0 && !fold.open);
+    var sub = $('#editSummary .sm-sub');
+    if (sub) sub.textContent = missing.length
+      ? missing.join(' · ') + ' 입력이 필요합니다'
+      : '고객명 · 규격 · 금액 · 포함 옵션 편집';
   }
 
   /* ---------------- 계산·표시 동기화 ---------------- */
@@ -348,28 +576,43 @@ details.prop summary{font-size:var(--fs-2);font-weight:800;color:var(--ink2);cur
     }
     updateLinkUi();
     updateWarnings();
+    renderSummary();
+    renderSteps();
     saveDraft();
   }
   function updateLinkUi(){
     var out = $('#linkOut');
-    if (!state.link) { out.hidden = true; return; }
-    out.hidden = false;
-    $('#linkInput').value = state.link;
-    var c = state.contract;
-    var phone = digits($('#fPhone').value);
-    var sms = $('#btnSms');
-    if (phone) {
-      var msg = '안녕하세요, 베오방음입니다.\n계약금 입금 확인되어 옵션 선택 링크 보내드립니다.\n아래 링크에서 내부 마감(아트보드·라인타공·창·마루·조명)을 고르실 수 있어요.\n고르시는 대로 금액이 바로 반영됩니다.\n\n[옵션 선택]\n' + state.link;
-      sms.href = 'sms:' + phone + '?&body=' + encodeURIComponent(msg);
-      sms.style.display = '';
-    } else {
-      sms.style.display = 'none';
+    var hasLink = !!state.link;
+    if (!hasLink) { out.hidden = true; $('#btnMakeLink').hidden = false; }
+    else {
+      out.hidden = false;
+      $('#linkInput').value = state.link;
+      var phone = digits($('#fPhone').value);
+      var sms = $('#btnSms');
+      if (phone) {
+        var msg = '안녕하세요, 베오방음입니다.\n계약금 입금 확인되어 옵션 선택 링크 보내드립니다.\n아래 링크에서 내부 분위기(아트보드·라인타공·마루·조명)를 고르실 수 있어요.\n\n[옵션 선택]\n' + state.link;
+        sms.href = 'sms:' + phone + '?&body=' + encodeURIComponent(msg);
+        sms.style.display = '';
+      } else {
+        sms.style.display = 'none';
+      }
+      $('#btnOpenLink').href = state.link;
+      $('#linkHint').textContent = state.linkStale
+        ? '내용이 바뀌었습니다 — 링크를 다시 만들어 주세요.'
+        : '링크에는 고객명·계약번호·규격·계약 금액만 담깁니다. 연락처·주소는 들어가지 않습니다.';
+      $('#btnMakeLink').hidden = !state.linkStale;
+      $('#btnMakeLink').textContent = '고객용 옵션 링크 다시 만들기';
     }
-    $('#btnOpenLink').href = state.link;
-    $('#linkHint').textContent = state.linkStale
-      ? '내용이 바뀌었습니다 — 링크를 다시 만들어 주세요.'
-      : '링크에는 고객명·계약번호·규격·계약 금액만 담깁니다. 연락처·주소는 들어가지 않습니다.';
-    $('#btnMakeLink').textContent = state.linkStale ? '🔗 링크 다시 만들기' : '🔗 옵션 선택 링크 만들기';
+  }
+  function renderSteps(){
+    var c = state.contract || {};
+    var has1 = !!(c.n && c.amt > 0);
+    var has2 = !!(has1 && c.dep && state.link);
+    var has3 = !!state.importedSel;
+    var s1 = $('#st1'), s2 = $('#st2'), s3 = $('#st3');
+    s1.className = 'st ' + (has2 ? 'done' : (has1 ? 'on' : 'on'));
+    s2.className = 'st ' + (has2 ? (has3 ? 'done' : 'on') : (has1 ? 'on' : ''));
+    s3.className = 'st ' + (has3 ? 'on' : (has2 ? 'on' : ''));
   }
   function currentSel(){ return state.importedSel || O.defaultSel(state.contract); }
   function updateWarnings(){
@@ -389,8 +632,8 @@ details.prop summary{font-size:var(--fs-2);font-weight:800;color:var(--ink2);cur
   /* ---------------- 동작 ---------------- */
   function makeLink(){
     var c = readContract();
-    if (!c.n) { toast('고객명을 입력해 주세요'); $('#fName').focus(); return; }
-    if (!(c.amt > 0)) { toast('계약 금액을 입력해 주세요'); $('#fAmt').focus(); return; }
+    if (!c.n) { toast('고객명을 입력해 주세요'); openEdit(); $('#fName').focus(); return; }
+    if (!(c.amt > 0)) { toast('계약 금액을 입력해 주세요'); openEdit(); $('#fAmt').focus(); return; }
     if (!c.dep) { toast('계약금 입금 확인을 체크해 주세요'); return; }
     state.contract = c;
     state.link = new URL('options.html?c=' + O.encodeContract(c), location.href).href;
@@ -398,9 +641,12 @@ details.prop summary{font-size:var(--fs-2);font-weight:800;color:var(--ink2);cur
     upsertRec(Object.assign({}, c, { phone: $('#fPhone').value.trim(), link: state.link, status: 'issued' }));
     renderRecs();
     updateLinkUi();
+    renderSummary();
+    renderSteps();
     saveDraft();
-    toast('옵션 선택 링크를 만들었습니다');
+    toast('고객용 옵션 링크를 만들었습니다');
   }
+  function openEdit(){ var f = $('#editFold'); if (f && !f.open) f.open = true; }
   function openBp(){
     var u = O.blueprintUrl(state.contract, currentSel(), true);
     window.open(u, '_blank', 'noopener');
@@ -427,6 +673,7 @@ details.prop summary{font-size:var(--fs-2);font-weight:800;color:var(--ink2);cur
     var prev = null;
     recs.forEach(function(r){ if (r.id === dec.contract.id) prev = r; });
     fillForm(dec.contract, prev ? (prev.phone || '') : undefined, false);
+    $('#editFold').open = false;
     var resultLink = new URL('options.html?r=' + code, location.href).href;
     upsertRec(Object.assign({}, dec.contract, { phone: prev ? (prev.phone || '') : '', link: state.link, resultLink: resultLink, sel: dec.sel, total: O.compute(dec.contract, dec.sel).total, at: dec.at || '', status: 'selected' }));
     renderResult();
@@ -436,6 +683,42 @@ details.prop summary{font-size:var(--fs-2);font-weight:800;color:var(--ink2);cur
     toast('고객 선택을 불러왔습니다');
   }
 
+  /* ---------------- 3단계 · 고객 선택 결과 카드 ---------------- */
+  function resMoodHtml(c, s){
+    var dots = '', name = '', sub = '';
+    if (s.fin === 'slat') {
+      dots = '<i class="dot-big slat" style="--c:' + O.art(s.ab).hex + ';--g:' + O.art(s.ab).hex + '"></i>'
+        + '<i class="dot-big slat" style="--c:' + O.slat(s.sl).hex + ';--g:' + O.slat(s.sl).grain + '"></i>';
+      name = '세로결 라인타공';
+      sub = '상단 ' + O.art(s.ab).label + ' · 하단 세로결 ' + O.slat(s.sl).label + ' ' + O.slat(s.sl).code;
+    } else if (s.fin === 'art') {
+      dots = '<i class="dot-big felt" style="--c:' + O.art(s.ab).hex + '"></i>'
+        + '<i class="dot-big felt" style="--c:' + O.art(s.low).hex + '"></i>';
+      name = '2단 투톤 아트보드';
+      sub = '상단 ' + O.art(s.ab).label + ' · 하단 ' + O.art(s.low).label;
+    } else {
+      dots = '<i class="dot-big felt" style="--c:' + O.art(s.ab).hex + '"></i>'
+        + '<i class="dot-big slat" style="--c:' + O.slat(s.sl).hex + ';--g:' + O.slat(s.sl).grain + '"></i>';
+      name = '기본 1단 아트보드 · 라인타공';
+      sub = O.art(s.ab).label + ' 3면 · ' + O.slat(s.sl).label + ' ' + O.slat(s.sl).code + ' ' + O.wall(s.sf).label + ' 1면' + (s.s2 ? ' + ' + O.wall(s.sf2).label + ' 추가 1면' : '');
+    }
+    return '<div class="res-mood"><div class="res-dots" aria-hidden="true">' + dots + '</div>'
+      + '<div class="res-moodtx"><b>' + esc(name) + '</b><small>' + esc(sub) + '</small></div></div>';
+  }
+  function resChipsHtml(c, s){
+    var out = [];
+    var wv = (c.i.win && c.i.win !== 'none') ? c.i.win : s.win;
+    if (wv !== 'none') out.push('<span class="ichip">' + IC.win + '시창 ' + esc(O.win(wv).label.replace(/^시창\s*/, '')) + ' · ' + esc(O.wall(s.wp).label) + '</span>');
+    var pv = (c.i.pr && c.i.pr !== 'none') ? c.i.pr : s.pr;
+    if (pv !== 'none') out.push('<span class="ichip">' + IC.pr + esc(O.proj(pv).label.replace(/^천장 프로젝트창\s*/, '')) + '</span>');
+    out.push('<span class="ichip">' + IC.li + esc(O.light(c.i.li ? c.i.li : s.li).label) + ' · ' + (s.lt === '6500' ? '주광색 6500K' : '주백색 4000K') + '</span>');
+    out.push('<span class="ichip">' + IC.fl + esc(O.floor(s.fl).label) + '</span>');
+    if (s.fm) out.push('<span class="ichip">' + IC.fm + '방염 아트보드</span>');
+    if (c.g === 'double' && s.fv) out.push('<span class="ichip">' + IC.fv + '바닥 방진·고출력</span>');
+    s.cq.forEach(function(k){ var it = O.consult(k); if (it) out.push('<span class="ichip req">' + (it.k === 'door' ? IC.door : IC.air) + esc(it.label) + ' 요청</span>'); });
+    if (s.rq) out.push('<span class="ichip req">' + IC.mem + '요청 메모</span>');
+    return out.join('');
+  }
   function renderResult(){
     var box = $('#resultPanel');
     if (!state.importedSel) { box.innerHTML = ''; return; }
@@ -447,16 +730,23 @@ details.prop summary{font-size:var(--fs-2);font-weight:800;color:var(--ink2);cur
     cal.pending.forEach(function(p){ lines += '<div class="line pending"><span>' + esc(p.label) + '</span><b>' + esc(p.note) + ' · 별도 안내</b></div>'; });
     cal.consult.forEach(function(x){ lines += '<div class="line pending"><span>' + esc(x.label) + '</span><b>상담 요청</b></div>'; });
     lines += '<div class="line total"><span>최종 금액' + (cal.pending.length ? ' (협의 중 항목 별도)' : '') + '</span><b>' + won(cal.total) + '</b></div>';
-    var inc = cal.included.length ? '<p class="msg">계약 포함: ' + esc(cal.included.map(function(x){ return x.label; }).join(', ')) + '</p>' : '';
+    var ww = O.bpWarnings(c, s);
+    var bw = ww.length ? '<details class="res-warn"><summary>도면 자동 반영 한계 · ' + ww.length + '건 보기</summary><ul>'
+      + ww.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></details>' : '';
     box.innerHTML = '<div class="res-card">'
-      + '<h3 style="margin-top:0">' + esc(c.n) + ' 님 선택 · 계약 ' + esc(c.id) + (state.importedAt ? ' <span class="inline-badge ok">' + esc(state.importedAt) + ' 완료</span>' : '') + '</h3>'
-      + desc + inc
-      + '<div class="lines">' + lines + '</div>'
+      + '<div class="res-head"><div class="rh-tx"><span class="eyebrow">CUSTOMER CHOICE</span>'
+      + '<h3>' + esc(c.n) + ' 님 선택 <span class="inline-badge ok">' + (state.importedAt ? esc(state.importedAt) + ' 제작 요청 완료' : '제작 요청 완료') + '</span></h3>'
+      + '<p class="rh-sub">계약 ' + esc(c.id) + ' · ' + esc(O.grade(c.g).label) + ' · ' + O.won(c.w) + ' × ' + O.won(c.d) + ' × ' + O.won(c.h) + ' mm · 문 폭 ' + O.won(c.dw) + ' mm</p></div>'
+      + '<div class="res-add"><small>옵션 추가금</small><b>+' + won(cal.add) + '</b></div></div>'
+      + resMoodHtml(c, s)
+      + '<div class="res-chips">' + resChipsHtml(c, s) + '</div>'
+      + '<div class="res-list">' + desc + '</div>'
+      + '<div class="res-list" style="margin-top:8px">' + lines + '</div>'
       + '<div class="btnrow">'
       + '<button type="button" class="btn primary" id="btnFinalMemo">📋 최종 발주·견적 메모 복사</button>'
-      + '<button type="button" class="btn" id="btnResBp">📐 선택 반영 도면 열기</button>'
-      + '<button type="button" class="btn" id="btnResSim">🧪 선택 반영 3D 열기</button>'
-      + '</div></div>';
+      + '<button type="button" class="btn ghost" id="btnResBp">📐 선택 반영 도면 열기</button>'
+      + '<button type="button" class="btn ghost" id="btnResSim">3D 선택 반영 열기</button>'
+      + '</div>' + bw + '</div>';
     var fm = $('#btnFinalMemo');
     if (fm) fm.addEventListener('click', function(){ copyText(O.finalMemoText(state.contract, state.importedSel, baseHref()), '최종 발주·견적 메모를 복사했습니다'); });
     var rb = $('#btnResBp');
@@ -474,8 +764,8 @@ details.prop summary{font-size:var(--fs-2);font-weight:800;color:var(--ink2);cur
       var t = r.sel ? O.compute(r, r.sel).total : r.amt;
       return '<div class="rec"><div class="tx"><b>' + esc(r.n || '고객명 없음') + ' · ' + esc(r.id) + ' ' + badge + '</b>'
         + '<small>' + O.grade(r.g).label + ' · ' + O.won(r.w) + '×' + O.won(r.d) + '×' + O.won(r.h) + ' · ' + won(t) + '</small></div>'
-        + '<div class="acts"><button type="button" class="btn" data-rec-open="' + i + '">열기</button>'
-        + (r.link ? '<button type="button" class="btn" data-rec-link="' + i + '">링크 복사</button>' : '')
+        + '<div class="acts"><button type="button" class="btn sm" data-rec-open="' + i + '">열기</button>'
+        + (r.link ? '<button type="button" class="btn sm" data-rec-link="' + i + '">링크 복사</button>' : '')
         + '</div></div>';
     }).join('');
   }
@@ -487,8 +777,10 @@ details.prop summary{font-size:var(--fs-2);font-weight:800;color:var(--ink2);cur
     state.link = r.link || '';
     state.linkStale = false;
     fillForm(state.contract, r.phone || '', false);
+    $('#editFold').open = false;
     renderResult();
-    toast('계약을 불러왔습니다');
+    renderSteps();
+    toast('계약을 요약 카드로 불러왔습니다');
     window.scrollTo(0, 0);
   }
 
@@ -507,12 +799,19 @@ details.prop summary{font-size:var(--fs-2);font-weight:800;color:var(--ink2);cur
     var b = e.target.closest('[data-preset]'); if (!b) return;
     applyPreset(b.getAttribute('data-preset'));
   });
+  $('#editFold').addEventListener('toggle', function(){
+    ui.editOpen = this.open;
+    renderSummary();
+  });
   $('#btnBp').addEventListener('click', openBp);
   $('#btnSim').addEventListener('click', openSim);
   $('#btnMemo').addEventListener('click', copyMemo);
   $('#btnMakeLink').addEventListener('click', makeLink);
-  $('#btnCopyLink').addEventListener('click', function(){ copyText(state.link, '링크를 복사했습니다'); });
-  $('#btnImport').addEventListener('click', importResult);
+  $('#btnCopyLink').addEventListener('click', function(){ copyText(state.link, '고객용 옵션 링크를 복사했습니다'); });
+  $('#btnImport').addEventListener('click', function(){
+    importResult();
+    var box = $('#resultPanel'); if (box && box.firstChild) box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
 
   document.addEventListener('click', function(e){
     var o = e.target.closest('[data-rec-open]');
@@ -528,26 +827,28 @@ details.prop summary{font-size:var(--fs-2);font-weight:800;color:var(--ink2);cur
     var nameQ = q.get('name') || '';
     var draft = null;
     try { draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch(e){}
+    var fold = $('#editFold');
+
+    if (q.get('r')) { $('#importText').value = q.get('r'); fold.open = false; importResult(); return; }
     if (preset) {
-      var cur = draft && draft.contract ? O.normalizeContract(draft.contract) : O.normalizeContract({ id: O.today().replace(/-/g,'') + '-01', n: nameQ || '', g: 'single', w: 2000, d: 2000, h: 2280, dw: 702, amt: 0, m: '' });
+      var cur = draft && draft.contract ? O.normalizeContract(draft.contract) : O.normalizeContract({ id: O.today().replace(/-/g,'') + '-01', n: nameQ || '', g: 'single', w: 2000, d: 2000, h: stdH('single'), dw: 702, amt: 0, m: '' });
       $('#fPhone').value = (draft && draft.phone) || '';
       state.contract = cur;
-      if (nameQ) { cur.n = nameQ; }
-      state.contract = cur;
-      /* 프리셋 채우기 — fillForm 후 applyPreset 이 폼을 다시 읽으므로 이름을 먼저 넣어 둔다 */
       fillForm(cur, (draft && draft.phone) || '', true);
       $('#fName').value = nameQ || cur.n || '';
+      fold.open = false;         /* 파라미터 진입 → 요약 카드 뷰 */
       applyPreset(preset);
       return;
     }
-    if (q.get('r')) { $('#importText').value = q.get('r'); importResult(); return; }
     if (draft && draft.contract) {
       state.contract = O.normalizeContract(draft.contract);
       state.link = draft.link || ''; state.linkStale = !!draft.linkStale;
+      fold.open = false;         /* 최근 작업 이어하기 → 요약 카드 뷰 */
       fillForm(state.contract, draft.phone || '', false);
       return;
     }
-    var c = O.normalizeContract({ id: O.today().replace(/-/g, '') + '-01', n: '', g: 'single', w: 2000, d: 2000, h: 2280, dw: 702, amt: 0, m: '' });
+    var c = O.normalizeContract({ id: O.today().replace(/-/g, '') + '-01', n: '', g: 'single', w: 2000, d: 2000, h: stdH('single'), dw: 702, amt: 0, m: '' });
+    fold.open = true;            /* 새 계약 직접 입력 */
     fillForm(c, '', false);
   }
   renderRecs();
