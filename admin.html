@@ -11125,8 +11125,15 @@ function openContractModal(q){
     return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
   }
 
-  /* 2026-12-27 부스 유형 — 설명 첫 줄 저장 태그·booth_type 컬럼·제목/설명 추론 (index.html 과 같은 규칙) */
-  var MK_BOOTH_TAG_RE = /^\s*\[(?:부스\s*)?유형\s*[:：]\s*([^\]]{1,24})\]\s*(?:\r?\n)?/;
+  /* 2026-12-27 설명 첫머리 저장 태그(부스 유형·설치시기·판매사유·내부크기·옵션) 파싱 — index.html 과 같은 규칙 · 원문은 화면에 내보내지 않는다 */
+  var MK_DESC_TAG_DEFS = [
+    ["type",    /^\[\s*(?:부스\s*)?유형\s*[:：]\s*([^\]\n]{1,30})\]\s*$/],
+    ["when",    /^\[\s*(?:설치|구매)\s*시기\s*[:：]\s*([^\]\n]{1,40})\]\s*$/],
+    ["reason",  /^\[\s*판매\s*사유\s*[:：]\s*([^\]\n]{1,40})\]\s*$/],
+    ["inner",   /^\[\s*내부\s*크기\s*[:：]\s*([^\]\n]{1,60})\]\s*$/],
+    ["options", /^\[\s*옵션\s*[:：]\s*([^\]\n]{1,240})\]\s*$/],
+    ["optnote", /^\[\s*옵션\s*(?:메모|참고)\s*[:：]\s*([^\]\n]{1,80})\]\s*$/]
+  ];
   function mkNormBoothType(v){
     var s = String(v == null ? "" : v).replace(/\s+/g, " ").trim();
     if (!s) return "";
@@ -11138,11 +11145,35 @@ function openContractModal(q){
     if (k === "기타" || k === "other" || k === "etc") return "기타";
     return "";
   }
+  function mkCleanTagVal(v){ return String(v == null ? "" : v).replace(/[\r\n]+/g, " ").replace(/[\[\]]/g, "").replace(/\s+/g, " ").trim(); }
+  function mkParseDesc(desc){
+    var rest = String(desc == null ? "" : desc).replace(/\r\n?/g, "\n");
+    var out = { type: "", when: "", reason: "", inner: "", options: [], optnote: "", body: "" };
+    var guard = 0;
+    while (rest && guard++ < 12) {
+      var nl = rest.indexOf("\n");
+      var line = nl >= 0 ? rest.slice(0, nl) : rest;
+      var hit = false;
+      for (var i = 0; i < MK_DESC_TAG_DEFS.length; i++) {
+        var k = MK_DESC_TAG_DEFS[i][0], m = line.match(MK_DESC_TAG_DEFS[i][1]);
+        if (!m) continue;
+        var val = mkCleanTagVal(m[1]);
+        if (!val) continue;
+        if (k === "type") { if (out.type) continue; out.type = mkNormBoothType(val) || val; }
+        else if (k === "options") { if (out.options.length) continue; out.options = val.split(/\s*,\s*/).map(mkCleanTagVal).filter(Boolean); }
+        else { if (out[k]) continue; out[k] = val; }
+        rest = nl >= 0 ? rest.slice(nl + 1) : "";
+        hit = true;
+        break;
+      }
+      if (!hit) break;
+    }
+    out.body = rest.replace(/^\n+/, "").replace(/\s+$/, "");
+    return out;
+  }
   function mkSplitBoothTag(desc){
-    var s = String(desc == null ? "" : desc);
-    var m = s.match(MK_BOOTH_TAG_RE);
-    if (!m) return { type: "", body: s };
-    return { type: mkNormBoothType(m[1]) || String(m[1]).trim(), body: s.slice(m[0].length).replace(/^\r?\n+/, "") };
+    var p = mkParseDesc(desc);
+    return { type: p.type, body: p.body };
   }
   function mkInferBoothType(l){
     var txt = String((l && l.title) || "") + " " + mkSplitBoothTag(l && l.description).body;
@@ -11165,7 +11196,8 @@ function openContractModal(q){
   function renderListingCard(l){
     var st = l.status || "pending";
     var bt = mkBoothTypeOf(l);
-    var descBody = mkSplitBoothTag(l.description).body;
+    var pd = mkParseDesc(l.description);
+    var descBody = pd.body;
     var photos = Array.isArray(l.photos) ? l.photos : [];
     var phoneDigits = digits(l.seller_phone);
     var statusBtns = ["active", "reserved", "sold", "hidden", "pending"].map(function(s){
@@ -11189,6 +11221,14 @@ function openContractModal(q){
     var resetBtn = state.mkSelfReady && sx ? '<button type="button" class="abtn" data-mkreset="' + esc(l.id) + '">🔑 비번 초기화</button>' : '';
     var unlockBtn = state.mkSelfReady && sx && locked ? '<button type="button" class="abtn" data-mkunlock="' + esc(l.id) + '">⏳ 잠금 해제</button>' : '';
     var revokeBtn = state.mkSelfReady && sx && sx.has_token ? '<button type="button" class="abtn" data-mkrevoke="' + esc(l.id) + '">🔗 링크 폐기</button>' : '';
+    /* 2026-12-27 칸 분리 저장 태그 — 관리자 카드에서도 값만 작은 칸으로(원문 비노출) */
+    var structBits = [];
+    if (pd.when) structBits.push("설치 " + pd.when);
+    if (pd.reason) structBits.push("사유 " + pd.reason);
+    if (pd.inner) structBits.push("내부 " + pd.inner);
+    if (pd.options.length) structBits.push("옵션 " + pd.options.join(" · "));
+    if (pd.optnote) structBits.push(pd.optnote);
+    var structLine = structBits.length ? '<div class="qs-meta mk-self-line mk-struct-line">' + structBits.map(function(s){ return '<span>' + esc(s) + '</span>'; }).join("") + '</div>' : '';
 
     return '<article class="qsheet' + (st === "pending" ? " is-new" : "") + '">'
       + '<div class="qs-head">'
@@ -11196,6 +11236,7 @@ function openContractModal(q){
       + '    <div class="qs-who"><span class="qs-name">' + esc(l.title || l.brand || "제목 없음") + '</span>' + (stale ? '<span class="mk-stale" title="14일 넘게 판매중 확인이 없습니다">확인 필요</span>' : '') + '</div>'
       + '    <div class="qs-meta"><span>' + esc(priceTxt) + '</span>' + (bt ? '<span>유형 ' + esc(bt) + '</span>' : '') + '<span>' + esc(l.region || "지역 미기재") + '</span><span>판매자 ' + esc(l.seller_name || "-") + '</span><span>갱신 ' + esc(mkAgo(freshIso)) + '</span></div>'
       + selfLine
+      + structLine
       + '  </div>'
       + '  <div class="status-pills">' + statusBtns + '</div>'
       + '</div>'

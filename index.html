@@ -1236,6 +1236,27 @@ html.mk-open{overflow:hidden}
 @media (max-width:420px){
   .mk-grid{grid-template-columns:1fr}
 }
+  /* ============ 중고마켓 등록 폼 · 상세 모달 칸 분리 (2026-12-27 · feat/market-form-split) ============ */
+  /* 등록·수정 폼 — 판매 사유·옵션 칩 */
+  .mk-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .mk-chip{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 12px;border-radius:var(--r-pill);border:1px solid var(--line);background:#fff;font:inherit;font-size:var(--fs-3);font-weight:700;letter-spacing:-.01em;color:var(--ink-2);cursor:pointer;transition:background .16s var(--ease-out),border-color .16s var(--ease-out),color .16s var(--ease-out);-webkit-tap-highlight-color:transparent}
+  .mk-chip:hover{border-color:var(--accent)}
+  .mk-chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+  .mk-chip-ghost{border-style:dashed;color:var(--muted)}
+  .mk-chip-ghost[aria-pressed="true"]{background:var(--accent-tint);border-style:solid;border-color:var(--accent);color:var(--accent-dark)}
+  /* 상세 모달 — 간단 정보는 기존 사양 표 그대로 · 고객 글만 읽기 카드 */
+  .mk-dl-wide{grid-column:1/-1}
+  .mk-dl-opt dd{margin-top:8px}
+  .mk-opt-chips{display:flex;flex-wrap:wrap;gap:6px}
+  .mk-chip-out{display:inline-flex;align-items:center;padding:4px 10px;border-radius:var(--r-pill);background:var(--cream);border:1px solid rgba(14,16,15,.06);font-size:var(--fs-3);font-weight:700;letter-spacing:-.01em;color:var(--ink-2);line-height:1.55;white-space:nowrap}
+  .mk-optnote{display:block;margin-top:6px;font-size:var(--fs-3);font-weight:600;line-height:1.6;color:var(--muted)}
+  .mk-memo{margin-top:16px;padding:17px 18px 18px;border-radius:12px;background:var(--card);border:1px solid var(--line-soft);box-shadow:0 12px 30px -26px rgba(14,16,15,.4)}
+  .mk-memo-k{display:block;margin-bottom:8px;font-size:var(--fs-2);font-weight:800;letter-spacing:.1em;color:var(--muted)}
+  .mk-memo-tx{margin:0;font-size:15px;line-height:1.7;letter-spacing:-.01em;color:var(--ink-2);white-space:pre-line;overflow-wrap:anywhere}
+  @media (max-width:640px){
+    .mk-chip{min-height:44px;padding:0 13px}
+    .mk-memo{padding:16px 16px 17px}
+  }
   /* ---- 중고부스 위탁·매칭(#used) — 2026-12-26 index-beta 승격 시 정식 홈 #used 라우트를 섹션으로 흡수 ---- */
   #used .used-more{margin-top:clamp(56px,7vw,96px)}
   #used .used-sec-head{margin-bottom:clamp(24px,3.4vw,40px)}
@@ -3597,7 +3618,19 @@ html.mk-open{overflow:hidden}
     "슈퍼싱글 플러스": { price: 4800000, base: "2,000 × 2,000", spec: "ssp",    label: "동급 베오방음 플러스 신규" },
     "더블":            { price: 7500000, base: "2,200 × 2,400", spec: "double", label: "동급 베오방음 더블 신규" }
   };
-  var BOOTH_TAG_RE = /^\s*\[(?:부스\s*)?유형\s*[:：]\s*([^\]]{1,24})\]\s*(?:\r?\n)?/;
+  /* 설명 첫머리 구조화 태그(2026-12-27 · feat/market-form-split) — 운영 DB 컬럼 변경 없이 description 머리에 한 줄씩 저장.
+     [부스 유형: X] → [설치시기: ..] → [판매사유: ..] → [내부크기: ..] → [옵션: a, b] → [옵션메모: ..] → 판매자 한마디 원문.
+     모르는 [ ] 줄은 본문으로 그대로 둔다(기존 자유 서술형 매물 100% 호환). */
+  var OPTION_CHIPS = ["에어컨 포함", "유리 시창 문", "천장 조명", "콘센트", "환풍기", "바닥 마감"];
+  var REASON_CHIPS = ["이사", "기변", "공간 정리"];
+  var DESC_TAG_DEFS = [
+    ["type",    /^\[\s*(?:부스\s*)?유형\s*[:：]\s*([^\]\n]{1,30})\]\s*$/],
+    ["when",    /^\[\s*(?:설치|구매)\s*시기\s*[:：]\s*([^\]\n]{1,40})\]\s*$/],
+    ["reason",  /^\[\s*판매\s*사유\s*[:：]\s*([^\]\n]{1,40})\]\s*$/],
+    ["inner",   /^\[\s*내부\s*크기\s*[:：]\s*([^\]\n]{1,60})\]\s*$/],
+    ["options", /^\[\s*옵션\s*[:：]\s*([^\]\n]{1,240})\]\s*$/],
+    ["optnote", /^\[\s*옵션\s*(?:메모|참고)\s*[:：]\s*([^\]\n]{1,80})\]\s*$/]
+  ];
   var SIDO = ["서울","경기","인천","부산","대구","광주","대전","울산","세종","강원","충북","충남","전북","전남","경북","경남","제주"];
   var LABEL = {active:"판매중", reserved:"예약중", sold:"거래완료", pending:"검수 대기", hidden:"숨김"};
   var ADMIN_KEY_STORE = "beo_market_admin_key";
@@ -3656,19 +3689,130 @@ html.mk-open{overflow:hidden}
     if (k === "기타" || k === "other" || k === "etc") return "기타";
     return "";
   }
-  /* 설명 첫 줄 저장 태그 분리 — 본문에는 태그 원문이 보이지 않는다 */
+  function cleanTagVal(v){
+    return String(v == null ? "" : v).replace(/[\r\n]+/g, " ").replace(/[\[\]]/g, "").replace(/\s+/g, " ").trim();
+  }
+  function splitOptionList(v){
+    return String(v == null ? "" : v).split(/\s*,\s*/).map(cleanTagVal).filter(Boolean);
+  }
+  /* 설명 파싱 — 첫머리 구조화 태그만 걷어내고 나머지는 판매자 한마디 원문(body) 그대로 */
+  function parseDesc(desc){
+    var rest = String(desc == null ? "" : desc).replace(/\r\n?/g, "\n");
+    var out = { type: "", when: "", reason: "", inner: "", options: [], optnote: "", body: "" };
+    var guard = 0;
+    while (rest && guard++ < 12) {
+      var nl = rest.indexOf("\n");
+      var line = nl >= 0 ? rest.slice(0, nl) : rest;
+      var hit = false;
+      for (var i = 0; i < DESC_TAG_DEFS.length; i++) {
+        var k = DESC_TAG_DEFS[i][0], m = line.match(DESC_TAG_DEFS[i][1]);
+        if (!m) continue;
+        var val = cleanTagVal(m[1]);
+        if (!val) continue;
+        if (k === "type") { if (out.type) continue; out.type = normBoothType(val) || val; }
+        else if (k === "options") { if (out.options.length) continue; out.options = splitOptionList(val); }
+        else { if (out[k]) continue; out[k] = val; }
+        rest = nl >= 0 ? rest.slice(nl + 1) : "";
+        hit = true;
+        break;
+      }
+      if (!hit) break;
+    }
+    out.body = rest.replace(/^\n+/, "").replace(/\s+$/, "");
+    return out;
+  }
+  /* 구조화 태그 직렬화 — 순서는 항상 [부스 유형] → [설치시기] → [판매사유] → [내부크기] → [옵션] → [옵션메모] → 한마디 */
+  function buildDesc(o){
+    o = o || {};
+    var lines = [];
+    var t = normBoothType(o.type);
+    var when = cleanTagVal(o.when), reason = cleanTagVal(o.reason), inner = cleanTagVal(o.inner), note = cleanTagVal(o.optnote);
+    var opts = (o.options || []).map(cleanTagVal).filter(Boolean);
+    if (t) lines.push("[부스 유형: " + t + "]");
+    if (when) lines.push("[설치시기: " + when + "]");
+    if (reason) lines.push("[판매사유: " + reason + "]");
+    if (inner) lines.push("[내부크기: " + inner + "]");
+    if (opts.length) lines.push("[옵션: " + opts.join(", ") + "]");
+    if (note) lines.push("[옵션메모: " + note + "]");
+    var body = String(o.body == null ? "" : o.body).replace(/\r\n?/g, "\n").trim();
+    if (body) lines.push(body);
+    return lines.join("\n");
+  }
+  /* 설명 첫 줄 저장 태그 분리 — 본문에는 태그 원문이 보이지 않는다 (구 함수 이름 유지) */
   function splitBoothTag(desc){
-    var s = String(desc == null ? "" : desc);
-    var m = s.match(BOOTH_TAG_RE);
-    if (!m) return { type: "", body: s };
-    var t = normBoothType(m[1]);
-    return { type: t || String(m[1]).trim(), body: s.slice(m[0].length).replace(/^\r?\n+/, "") };
+    var p = parseDesc(desc);
+    return { type: p.type, body: p.body };
   }
   function withBoothTag(desc, type){
-    var t = normBoothType(type);
-    var body = splitBoothTag(desc).body;
-    if (!t) return body;
-    return "[부스 유형: " + t + "]" + (body ? "\n" + body : "");
+    var p = parseDesc(desc);
+    p.type = type;
+    return buildDesc(p);
+  }
+  /* ---------- 등록·수정 폼 구조화 칸 도우미 (2026-12-27) ---------- */
+  function chipBtnHTML(attr, pfx, val, label, on, ghost){
+    return '<button type="button" class="mk-chip' + (ghost ? " mk-chip-ghost" : "") + '" ' + attr + '="' + esc(pfx) + '" data-val="' + esc(val) + '" aria-pressed="' + (on ? "true" : "false") + '">' + esc(label) + '</button>';
+  }
+  function reasonChipsHTML(pfx, cur){
+    var c = String(cur || "").trim();
+    return '<div class="mk-chips" role="group" aria-label="판매 사유 빠른 선택">'
+      + REASON_CHIPS.map(function(v){ return chipBtnHTML("data-mkreason", pfx, v, v, c === v, false); }).join("")
+      + chipBtnHTML("data-mkreason", pfx, "__custom", "직접 입력", !!c && REASON_CHIPS.indexOf(c) < 0, true)
+      + '</div>';
+  }
+  function optionChipsHTML(pfx, sel){
+    var s = sel || [];
+    return '<div class="mk-chips" role="group" aria-label="옵션 선택">'
+      + OPTION_CHIPS.map(function(v){ return chipBtnHTML("data-mkopt", pfx, v, v, s.indexOf(v) >= 0, false); }).join("")
+      + '</div>';
+  }
+  /* 내부 크기 자유 입력 정리 — 1800x1800x2100 처럼 적으면 1,800 × 1,800 × 2,100 mm 로. '약 2평' 같은 문장은 그대로 */
+  function fmtInnerSize(v){
+    var s = String(v == null ? "" : v).replace(/\s+/g, " ").trim();
+    if (!s) return "";
+    var t = s.replace(/(\d),(?=\d{3}\b)/g, "$1");
+    var m = t.match(/^(\d{2,4})\s*[x×*X,/]\s*(\d{2,4})\s*[x×*X,/]\s*(\d{2,4})\s*(?:mm)?$/i);
+    if (!m) return s;
+    return Number(m[1]).toLocaleString("ko-KR") + " × " + Number(m[2]).toLocaleString("ko-KR") + " × " + Number(m[3]).toLocaleString("ko-KR") + " mm";
+  }
+  function syncReasonChips(pfx){
+    var inp = $(pfx + "-reason");
+    if (!inp) return;
+    var c = String(inp.value || "").trim();
+    Array.prototype.forEach.call(document.querySelectorAll('[data-mkreason="' + pfx + '"]'), function(b){
+      var v = b.getAttribute("data-val");
+      var on = v === "__custom" ? (!!c && REASON_CHIPS.indexOf(c) < 0) : (c === v);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+  }
+  function structChipClick(t){
+    if (!t || !t.closest) return false;
+    var rb = t.closest("[data-mkreason]");
+    if (rb) {
+      var pfx = rb.getAttribute("data-mkreason"), val = rb.getAttribute("data-val");
+      var inp = $(pfx + "-reason");
+      if (inp) {
+        if (val === "__custom") {
+          if (REASON_CHIPS.indexOf(String(inp.value || "").trim()) >= 0) inp.value = "";
+          try { inp.focus(); } catch (e) {}
+        } else {
+          inp.value = val;
+        }
+      }
+      syncReasonChips(pfx);
+      return true;
+    }
+    var ob = t.closest("[data-mkopt]");
+    if (ob) {
+      ob.setAttribute("aria-pressed", ob.getAttribute("aria-pressed") === "true" ? "false" : "true");
+      return true;
+    }
+    return false;
+  }
+  function readStructFields(pfx){
+    function val(suf){ var el = $(pfx + "-" + suf); return el ? String(el.value || "").trim() : ""; }
+    var opts = Array.prototype.map.call(document.querySelectorAll('[data-mkopt="' + pfx + '"][aria-pressed="true"]'), function(b){ return b.getAttribute("data-val"); })
+      .filter(function(v){ return OPTION_CHIPS.indexOf(v) >= 0; });
+    return { when: val("when"), reason: val("reason"), inner: fmtInnerSize(val("inner")), options: opts, optnote: val("optnote") };
   }
   /* 기존 매물 추론 — 제목·설명의 단어만 본다. '이중문/이중창/이중부스' 같은 구조 표현은 더블로 보지 않는다. */
   function inferBoothType(l){
@@ -4089,10 +4233,24 @@ html.mk-open{overflow:hidden}
         + '<label class="mk-label">부스 유형<select class="mk-control" id="rg-type">' + typeOptionsHTML("") + '</select>'
           + '<span class="mk-hint">목록과 상세에 유형 배지로 보여 드립니다. 잘 모르시면 비워 두셔도 됩니다.</span></label>'
       + '</div>'
-      + '<div class="mk-row three">'
-        + '<label class="mk-label">가로(mm)<input class="mk-control" id="rg-w" inputmode="numeric" placeholder="1200"></label>'
-        + '<label class="mk-label">세로(mm)<input class="mk-control" id="rg-d" inputmode="numeric" placeholder="1000"></label>'
-        + '<label class="mk-label">높이(mm)<input class="mk-control" id="rg-h" inputmode="numeric" placeholder="2100"></label>'
+      + '<div class="mk-label">외부 규격 <span class="mk-hint">부스 바깥 기준 · 가로 × 세로 × 높이 (mm) · 아시는 대로 적어 주세요</span>'
+        + '<div class="mk-row three" style="margin-top:8px">'
+          + '<label class="mk-label">가로(mm)<input class="mk-control" id="rg-w" inputmode="numeric" placeholder="1200"></label>'
+          + '<label class="mk-label">세로(mm)<input class="mk-control" id="rg-d" inputmode="numeric" placeholder="1000"></label>'
+          + '<label class="mk-label">높이(mm)<input class="mk-control" id="rg-h" inputmode="numeric" placeholder="2100"></label>'
+        + '</div>'
+      + '</div>'
+      + '<div class="mk-row">'
+        + '<label class="mk-label">내부 크기 <span class="mk-hint">안쪽 실사용 공간 · 모르시면 비워 두세요</span><input class="mk-control" id="rg-inner" maxlength="40" placeholder="예: 1,800 × 1,800 × 2,100 mm · 약 2평"></label>'
+        + '<label class="mk-label">설치·구매 시기<input class="mk-control" id="rg-when" maxlength="24" placeholder="예: 2025년 4월"></label>'
+      + '</div>'
+      + '<div class="mk-label">판매 사유 <span class="mk-hint">가까운 것을 탭하거나 직접 적어 주세요 · 선택 안 해도 됩니다</span>'
+        + reasonChipsHTML("rg", "")
+        + '<input class="mk-control" id="rg-reason" maxlength="24" placeholder="예: 이사">'
+      + '</div>'
+      + '<div class="mk-label">에어컨 · 옵션 <span class="mk-hint">해당되는 것만 탭해서 켜 주세요 · 선택 안 해도 됩니다</span>'
+        + optionChipsHTML("rg", [])
+        + '<input class="mk-control" id="rg-optnote" maxlength="40" placeholder="옵션 참고 (선택) — 예: 에어컨 별도 금액, 선반 포함">'
       + '</div>'
       + '<div class="mk-row">'
         + '<label class="mk-label">지역 <span class="req">*</span><select class="mk-control" id="rg-sido">' + optionsHTML(SIDO, "서울") + '</select></label>'
@@ -4114,7 +4272,7 @@ html.mk-open{overflow:hidden}
         + '<div class="mk-label">관리용 비밀번호 (숫자 4자리) <span class="req">*</span>' + pinHTML("rg-pin", "관리용 비밀번호 숫자 4자리", true)
           + '<span class="mk-hint">등록 후 매물 상태·가격을 바꾸거나 내릴 때 쓰는 숫자 4자리예요. 잊어버리면 등록 직후 받는 관리 링크로 다시 들어올 수 있어요.</span></div>'
       + '</div>'
-      + '<label class="mk-label">설명<textarea class="mk-control" id="rg-desc" maxlength="2000" placeholder="구매 시기, 사용 기간, 이전 설치 희망 여부, 눈에 보이는 하자 등 사는 분이 궁금해할 내용을 적어 주세요."></textarea></label>'
+      + '<label class="mk-label">판매자 한마디 <span class="mk-hint">공간 느낌 · 눈에 보이는 하자 · 거래 참고사항을 편하게 적어 주세요 · 비워 두셔도 됩니다</span><textarea class="mk-control" id="rg-desc" maxlength="1800" rows="4" placeholder="예: 조용한 주택가 2층 방에서 1년 사용했어요. 문 닫힘은 잘 되고, 바닥에 작은 스크래치가 있어요."></textarea></label>'
       + '<label class="mk-check" style="padding-top:2px"><input type="checkbox" id="rg-agree"> 매물 정보와 개인정보(성함·연락처) 수집·이용에 동의합니다. <span class="req">*</span></label>'
       + '<p class="mk-hint" style="margin-top:2px">받는 항목·보관 기간은 <a href="privacy.html" target="_blank" rel="noopener" style="color:var(--accent-dark);font-weight:800;text-decoration:underline">개인정보처리방침</a>에서 보실 수 있습니다.</p>'
       + '<p class="mk-msg" id="rg-msg" hidden></p>'
@@ -4141,7 +4299,12 @@ html.mk-open{overflow:hidden}
       });
     }
     var form = $("rg-form");
-    if (form) form.addEventListener("submit", submitRegister);
+    if (form) {
+      form.addEventListener("submit", submitRegister);
+      form.addEventListener("click", function(e){ if (structChipClick(e.target)) e.preventDefault(); });
+      form.addEventListener("input", function(e){ var t = e.target; if (t && t.id === "rg-reason") syncReasonChips("rg"); });
+      form.addEventListener("focusout", function(e){ var t = e.target; if (t && t.id === "rg-inner") t.value = fmtInnerSize(t.value); });
+    }
   }
   function updateTypeRef(){
     var el = $("rg-type-ref");
@@ -4196,6 +4359,14 @@ html.mk-open{overflow:hidden}
     if (!agree) { msg(box, "개인정보 수집·이용 동의에 체크해 주세요.", "err"); $("rg-agree").focus(); return; }
     if (!sbReady) { msg(box, "지금은 등록 연결을 준비 중입니다. 전화나 견적 신청 페이지로 접수해 주세요.", "err"); return; }
 
+    var sf = readStructFields("rg");
+    var descSaved = buildDesc({
+      type: $("rg-type") ? $("rg-type").value : "",
+      when: sf.when, reason: sf.reason, inner: sf.inner, options: sf.options, optnote: sf.optnote,
+      body: ($("rg-desc").value || "").trim()
+    });
+    if (descSaved.length > 2000) { msg(box, "판매자 한마디가 너무 길어요. 조금만 줄여 주세요.", "err"); $("rg-desc").focus(); return; }
+
     btn.disabled = true;
     btn.textContent = "등록 중…";
     var photos = [];
@@ -4219,7 +4390,7 @@ html.mk-open{overflow:hidden}
         floor_info: ($("rg-floor").value || "").trim(),
         elevator: $("rg-elev").checked,
         price: num($("rg-price").value) ? num($("rg-price").value) * 10000 : 0,
-        description: withBoothTag(($("rg-desc").value || "").trim(), $("rg-type") ? $("rg-type").value : ""),
+        description: descSaved,
         photos: photos,
         seller_name: name,
         seller_contact: contact,
@@ -4268,25 +4439,40 @@ html.mk-open{overflow:hidden}
   }
   function detailHTML(l){
     var bt = boothTypeOf(l);
+    var pd = parseDesc(l.description);
+    /* 간단 정보는 위 사양 표에 그대로 — 값이 있는 줄만 */
     var rows = [
       ["브랜드", l.brand || "기타"],
-      ["규격(가로×세로×높이)", spec(l) + " mm"],
-      ["지역", place(l)],
-      ["층수·이동", floorLine(l) || "등록자에게 확인"],
-      ["상태", LABEL[l.status] || l.status],
-      ["희망가", won(l.price)],
-      ["등록일", shortDate(l.created_at)],
-      ["최근 갱신", freshText(l) || shortDate(freshAt(l))]
-    ].map(function(p){ return '<div><dt>' + esc(p[0]) + '</dt><dd>' + esc(p[1]) + '</dd></div>'; }).join("");
-    var d = (bt ? '<div><dt>부스 유형</dt><dd><span class="mk-type">' + esc(bt) + '</span></dd></div>' : '') + rows;
+      ["외부 규격(가로×세로×높이)", spec(l) + " mm"]
+    ];
+    if (pd.inner) rows.push(["내부 크기", pd.inner]);
+    rows.push(["지역", place(l)]);
+    rows.push(["층수·이동", floorLine(l) || "등록자에게 확인"]);
+    if (pd.when) rows.push(["설치·구매 시기", pd.when]);
+    if (pd.reason) rows.push(["판매 사유", pd.reason]);
+    rows.push(["상태", LABEL[l.status] || l.status]);
+    rows.push(["희망가", won(l.price)]);
+    rows.push(["등록일", shortDate(l.created_at)]);
+    rows.push(["최근 갱신", freshText(l) || shortDate(freshAt(l))]);
+    var cells = rows.map(function(p){ return '<div><dt>' + esc(p[0]) + '</dt><dd>' + esc(p[1]) + '</dd></div>'; }).join("");
+    var optCell = (pd.options.length || pd.optnote)
+      ? '<div class="mk-dl-wide mk-dl-opt"><dt>옵션</dt><dd>'
+        + (pd.options.length ? '<span class="mk-opt-chips">' + pd.options.map(function(v){ return '<span class="mk-chip-out">' + esc(v) + '</span>'; }).join("") + '</span>' : '')
+        + (pd.optnote ? '<span class="mk-optnote">' + esc(pd.optnote) + '</span>' : '')
+        + '</dd></div>'
+      : '';
+    var d = (bt ? '<div><dt>부스 유형</dt><dd><span class="mk-type">' + esc(bt) + '</span></dd></div>' : '') + cells + optCell;
     var drop = (Number(l.previous_price) > Number(l.price) && Number(l.price) > 0)
       ? '<p class="mk-drop-line"><del>' + esc(wonFull(l.previous_price)) + '</del> → <b>' + esc(won(l.price)) + '</b> 가격 인하</p>' : '';
-    var descBody = splitBoothTag(l.description).body;
+    /* 고객 글은 독립된 읽기 카드 — 줄바꿈·문단 여백 그대로(pre-line), 저장 태그 원문은 절대 노출하지 않는다 */
+    var memo = pd.body
+      ? '<div class="mk-memo" role="note" aria-label="판매자 한마디"><span class="mk-memo-k">판매자 한마디</span><p class="mk-memo-tx">' + esc(pd.body) + '</p></div>'
+      : '';
     return galleryHTML(l)
       + '<dl class="mk-dl">' + d + '</dl>'
+      + memo
       + refBoxHTML(l)
       + drop
-      + (descBody ? '<p class="mk-desc">' + esc(descBody) + '</p>' : '')
       + '<div class="mk-share-row"><button type="button" class="mk-btn-soft" id="mk-share-detail"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>공유하기</button></div>'
       + '<div class="mk-sec mk-chat-cta">'
         + '<h4>💬 채팅으로 바로 문의하기</h4>'
@@ -4629,6 +4815,7 @@ html.mk-open{overflow:hidden}
   }
   function bumpCooling(l){ return !!(l.bump_ready_at && new Date(l.bump_ready_at).getTime() > Date.now()); }
   function sellerCardHTML(l){
+    var pd = parseDesc(l.description);
     var photos = Array.isArray(l.photos) ? l.photos : [];
     var thumb = photos.length ? '<img src="' + esc(photos[0]) + '" alt="">' : '<span class="mk-ph">사진</span>';
     var cls = l.status === "reserved" ? "reserved" : l.status === "sold" ? "sold" : l.status === "hidden" ? "hidden" : l.status === "pending" ? "pending" : "active";
@@ -4653,7 +4840,7 @@ html.mk-open{overflow:hidden}
         acts += '<button type="button" class="myl-btn" data-myl-act="bump" data-id="' + esc(l.id) + '"' + (bumpCooling(l) ? ' disabled' : '') + '>' + esc(bumpLabel(l)) + '</button>';
       }
     }
-    acts += '<button type="button" class="myl-btn" data-myl-act="edit" data-id="' + esc(l.id) + '">가격·설명 수정</button>';
+    acts += '<button type="button" class="myl-btn" data-myl-act="edit" data-id="' + esc(l.id) + '">가격·내용 수정</button>';
     acts += '<button type="button" class="myl-btn" data-myl-act="share" data-id="' + esc(l.id) + '">공유</button>';
     if (l.status !== "hidden") acts += '<button type="button" class="myl-btn danger" data-myl-act="hide" data-id="' + esc(l.id) + '">글 내리기</button>';
     var when = freshText(l);
@@ -4673,9 +4860,19 @@ html.mk-open{overflow:hidden}
       + '<div class="myl-acts">' + acts + '</div>'
       + (!l.pin_set ? '<div class="myl-nopin"><span>비밀번호가 아직 없어요 — 관리 링크로 들어오셨으니 새 비밀번호를 정해 두세요.</span><button type="button" class="myl-btn" data-myl-act="setpin" data-id="' + esc(l.id) + '">새 비밀번호 정하기</button></div>' : '')
       + '<div class="myl-edit" hidden data-edit="' + esc(l.id) + '">'
-        + '<label class="mk-label">희망가(원)<input class="mk-control" id="myl-price-' + esc(l.id) + '" inputmode="numeric" value="' + (Number(l.price) > 0 ? Number(l.price).toLocaleString("ko-KR") : "") + '" placeholder="비우면 가격 협의"></label>'
-        + '<label class="mk-label">부스 유형<select class="mk-control" id="myl-type-' + esc(l.id) + '">' + typeOptionsHTML(explicitBoothType(l)) + '</select></label>'
-        + '<label class="mk-label">설명<textarea class="mk-control" id="myl-desc-' + esc(l.id) + '" maxlength="2000" rows="4">' + esc(splitBoothTag(l.description).body || "") + '</textarea></label>'
+        + '<div class="mk-row">'
+          + '<label class="mk-label">희망가(원)<input class="mk-control" id="myl-price-' + esc(l.id) + '" inputmode="numeric" value="' + (Number(l.price) > 0 ? Number(l.price).toLocaleString("ko-KR") : "") + '" placeholder="비우면 가격 협의"></label>'
+          + '<label class="mk-label">부스 유형<select class="mk-control" id="myl-type-' + esc(l.id) + '">' + typeOptionsHTML(explicitBoothType(l)) + '</select></label>'
+        + '</div>'
+        + '<div class="mk-row">'
+          + '<label class="mk-label">설치·구매 시기<input class="mk-control" id="myl-' + esc(l.id) + '-when" maxlength="24" placeholder="예: 2025년 4월" value="' + esc(pd.when) + '"></label>'
+          + '<label class="mk-label">내부 크기<input class="mk-control" id="myl-' + esc(l.id) + '-inner" maxlength="40" placeholder="예: 1,800 × 1,800 × 2,100 mm · 약 2평" value="' + esc(pd.inner) + '"></label>'
+        + '</div>'
+        + '<div class="mk-label">판매 사유' + reasonChipsHTML("myl-" + l.id, pd.reason)
+          + '<input class="mk-control" id="myl-' + esc(l.id) + '-reason" maxlength="24" placeholder="예: 이사" value="' + esc(pd.reason) + '"></div>'
+        + '<div class="mk-label">에어컨 · 옵션' + optionChipsHTML("myl-" + l.id, pd.options)
+          + '<input class="mk-control" id="myl-' + esc(l.id) + '-optnote" maxlength="40" placeholder="옵션 참고 (선택) — 예: 에어컨 별도 금액, 선반 포함" value="' + esc(pd.optnote) + '"></div>'
+        + '<label class="mk-label">판매자 한마디<textarea class="mk-control" id="myl-desc-' + esc(l.id) + '" maxlength="1800" rows="4">' + esc(pd.body || "") + '</textarea></label>'
         + '<p class="mk-msg" id="myl-edit-msg-' + esc(l.id) + '" hidden></p>'
         + '<div class="myl-edit-foot"><button type="button" class="myl-btn" data-myl-act="cancel-edit" data-id="' + esc(l.id) + '">취소</button><button type="button" class="myl-btn primary" data-myl-act="save-edit" data-id="' + esc(l.id) + '">저장</button></div>'
       + '</div>'
@@ -4692,7 +4889,7 @@ html.mk-open{overflow:hidden}
     + '</article>';
   }
   function openSellerSheet(){
-    openModal("내 매물 관리", "상태 변경 · 가격·설명 수정 · 끌올(UP) · 글 내리기", sellerSheetHTML());
+    openModal("내 매물 관리", "상태 변경 · 가격·내용 수정 · 끌올(UP) · 글 내리기", sellerSheetHTML());
     wireSellerSheet();
     focusTop();
     loadSellerChats();
@@ -4830,9 +5027,15 @@ html.mk-open{overflow:hidden}
     var price = Number(digitsOnly(pEl ? pEl.value : ""));
     if (!isFinite(price) || price < 0) price = 0;
     var desc = dEl ? dEl.value.trim() : "";
-    if (desc.length > 2000) { msg(m, "설명은 2,000자까지 적을 수 있어요.", "err"); return; }
+    if (desc.length > 2000) { msg(m, "판매자 한마디는 2,000자까지 적을 수 있어요.", "err"); return; }
     var typeEl = $("myl-type-" + l.id);
-    var descSaved = withBoothTag(desc, typeEl ? typeEl.value : "");
+    var sf = readStructFields("myl-" + l.id);
+    var descSaved = buildDesc({
+      type: typeEl ? typeEl.value : "",
+      when: sf.when, reason: sf.reason, inner: sf.inner, options: sf.options, optnote: sf.optnote,
+      body: desc
+    });
+    if (descSaved.length > 2000) { msg(m, "한마디가 너무 길어요. 조금만 줄여 주세요.", "err"); return; }
     var oldPrice = Number(l.price) || 0;
     btn.disabled = true; btn.classList.add("is-loading");
     callUpdate(l.id, "edit", {price: price, description: descSaved}).then(function(res){
@@ -4871,6 +5074,7 @@ html.mk-open{overflow:hidden}
     });
   }
   function onSellerClick(e){
+    if (e.target.closest && e.target.closest(".mks") && structChipClick(e.target)) return;
     var out = e.target.closest("#mk-seller-out");
     if (out) { mks.auth = null; mks.listings = []; mks.chatRooms = null; openAuthSheet(); return; }
     var cr = e.target.closest("[data-chat-room]");
@@ -4898,7 +5102,9 @@ html.mk-open{overflow:hidden}
   }
   function onSellerInput(e){
     var t = e.target;
-    if (!t || !t.id || t.id.indexOf("myl-price-") !== 0) return;
+    if (!t || !t.id) return;
+    if (/^myl-.+-reason$/.test(t.id)) { syncReasonChips(t.id.replace(/-reason$/, "")); return; }
+    if (t.id.indexOf("myl-price-") !== 0) return;
     var d = digitsOnly(t.value).slice(0, 12);
     var formatted = d ? Number(d).toLocaleString("ko-KR") : "";
     if (t.value !== formatted) t.value = formatted;
@@ -4910,6 +5116,7 @@ html.mk-open{overflow:hidden}
     sellerBound = true;
     body.addEventListener("click", onSellerClick);
     body.addEventListener("input", onSellerInput);
+    body.addEventListener("focusout", function(e){ var t = e.target; if (t && t.id && /^myl-.+-inner$/.test(t.id)) t.value = fmtInnerSize(t.value); });
   }
 
   /* ============================================================
