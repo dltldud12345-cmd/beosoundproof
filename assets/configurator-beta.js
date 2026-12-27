@@ -3085,8 +3085,17 @@ function syncEstimate(){
     if (!m) return;
     b.setAttribute('aria-pressed', state.model === id ? 'true' : 'false');
     b.setAttribute('data-grade-size', curW + 'x' + curD);
+    /* 2026-12-27 뮤즈 #4317 — 규격 라벨은 '등급 최소 규격' 고정이 아니라 **이 금액을 계산한 규격**을 보여 준다.
+       라벨이 1,500×1,800 에 멈춘 채 금액만 지금 규격(4,000×1,800 = 4,858,000원)으로 바뀌어,
+       '슈퍼싱글 1,500×1,800 = 4,858,000원' 처럼 읽히던 것을 막습니다.
+       금액은 등급 최소보다 작은 축을 최소로 올린 규격(clampDims)으로 계산되고, 그 등급을 누르면 fitDims 로
+       바로 그 규격이 됩니다 — 라벨과 금액이 같은 규격을 가리킵니다. */
+    const gk = GRADE_KEY[id] || 'value';
+    const gd = PSP.clampDims(gk, curW, curD);
+    const sz = b.querySelector('.trim-size');
+    if (sz) sz.textContent = `${fmt(gd.w)} × ${fmt(gd.d)}`;
     const pr = b.querySelector('[data-grade-price]');
-    if (pr) pr.textContent = `${fmt(boothBasePrice(GRADE_KEY[id], { w: curW, d: curD, h: PRICE_H }))}원`;
+    if (pr) pr.textContent = `${fmt(boothBasePrice(gk, { w: gd.w, d: gd.d, h: PRICE_H }))}원`;
     /* 최소 제작 규격보다 작으면 그 규격 기준가 안내, 아니면 지금 사이즈 기준임을 표기 */
     const note = b.querySelector('[data-grade-note]');
     if (note){
