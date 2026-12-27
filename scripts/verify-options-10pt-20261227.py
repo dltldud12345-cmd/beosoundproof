@@ -315,7 +315,7 @@ def main():
         check("A14b 마감 트림 3종 정본 — 01 스탠다드 · 02 투톤(기본 포함 +0원) · 03 시그니처(+120,000원 · 내경 둘레 5,720mm)",
               all(x in " | ".join(fins_txt) for x in ["01 스탠다드", "통 아트보드", "02 투톤", "상·하 아트보드", "03 시그니처", "하단 세로결 800", "상단 아트보드 1,200"])
               and fins_txt[0].count("기본 포함 (+0원)") == 1 and fins_txt[1].count("기본 포함 (+0원)") == 1 and "+120,000원" in fins_txt[2]
-              and "내경 둘레 5,720mm → +120,000원" in tier_txt,
+              and "내경 둘레 5,720mm → +120,000원" in tier_txt and "원원" not in " ".join(fins_txt) and "원원" not in tier_txt,
               " | ".join(fins_txt)[:220] + " || " + tier_txt[-60:])
 
         # 선택 시: 바뀐 섹션만 다시 그림 · 동기 반영 · 노드 유지
@@ -462,8 +462,8 @@ def main():
               and "02 투톤" in pg.inner_text("#barCombo") and pg.inner_text("#btnDone").strip() == "이대로 제작 요청!", bar_bg)
 
         aud2 = pg.evaluate(AUDIT_JS)
-        check("A37 선택 후에도 잔글씨 0 · 잘림 0 · 넘침 0",
-              len(aud2["tiny"]) == 0 and len(aud2["clip"]) == 0 and overflow(pg) == 0,
+        check("A37 선택 후에도 잔글씨 0 · 잘림 0 · 넘침 0 · 금액 표기 '원원' 0",
+              len(aud2["tiny"]) == 0 and len(aud2["clip"]) == 0 and overflow(pg) == 0 and "원원" not in pg.inner_text("body"),
               json.dumps({"tiny": aud2["tiny"][:3], "clip": aud2["clip"][:3]}, ensure_ascii=False))
         sm2 = pg.evaluate(TAP_JS)
         check("A38 선택 후 터치 44px 미만 0개", len(sm2) == 0, json.dumps(sm2[:4], ensure_ascii=False))
@@ -888,7 +888,7 @@ def main():
         sh = norm(pg_h.inner_text("#sheetIn"))
         check("H3 시트 — 03 시그니처 라인(+120,000원 · 내경 둘레 7,440mm · 7,500mm 이하) · 최종 금액 7,620,000원",
               "03 시그니처 · 하단 세로결 800 + 상단 아트보드 1,200" in sh and "+120,000원" in sh
-              and "7,620,000원" in sh and "내경 둘레 7,440mm" in sh and "7,500mm 이하" in sh,
+              and "7,620,000원" in sh and "내경 둘레 7,440mm" in sh and "7,500mm 이하" in sh and "원원" not in sh,
               " | ".join(x for x in sh.split("\n") if "시그니처" in x or "7,6" in x)[:200])
         pg_h.keyboard.press("Escape"); time.sleep(0.15)
         # 2,600×2,600 싱글(둘레 9,520mm → +180,000원)
@@ -899,7 +899,8 @@ def main():
         pg_h.click("#btnDone"); time.sleep(0.5)
         sh_big = norm(pg_h.inner_text("#sheetIn"))
         check("H4 2,600×2,600 — 내경 둘레 9,520mm → +180,000원 (9,501~11,500mm 구간) · 최종 5,180,000원",
-              "내경 둘레 9,520mm → +180,000원" in t_big and "+180,000원" in sh_big and "9,501~11,500mm" in sh_big and "5,180,000원" in sh_big,
+              "내경 둘레 9,520mm → +180,000원" in t_big and "+180,000원" in sh_big and "9,501~11,500mm" in sh_big and "5,180,000원" in sh_big
+              and "원원" not in t_big and "원원" not in sh_big,
               t_big[-60:])
         pg_h.keyboard.press("Escape"); time.sleep(0.15)
         # 01·02는 추가금 0 — 시그니처 라인 없음
