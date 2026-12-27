@@ -198,7 +198,7 @@ html.beo-embed .beo-embed-badge{display:flex}
     var st = beo.state;
     return { w: st.w, d: st.d, model: st.model, tone: st.tone, artboard: st.artboard, toneLow: st.toneLow,
              slat: st.slat, slatPos: st.slatPos, slat2: st.slat2, molding: st.molding,
-             door: st.door, hinge: st.hinge,
+             door: st.door, hinge: st.hinge, doorWidthMm: (beo && beo.doorWidthMm) || 0,
              window: st.window, winPos: st.winPos, project: st.project, light: st.light, ledTemp: st.ledTemp,
              floor: st.floor, flame: !!st.flame, floorvib: !!st.floorvib, view: st.view,
              name: embedName, hMm: Math.round(+q.get('h')) || 2280 };
@@ -235,10 +235,12 @@ html.beo-embed .beo-embed-badge{display:flex}
     if (sw2 != null) st.slat2 = (st.tone === 'off' && inList(WALLS, sw2) && sw2 !== st.slatPos) ? sw2 : '';
 
     /* 🚪 문 위치(정면 좌·가운데·우측 구석) · 경첩(좌·우) — care-beta 고객 선택을 새로고침 없이 반영 */
-    var dpos = p.door != null ? p.door : p.da;
+    var dpos = p.door != null ? p.door : (p.doorPos != null ? p.doorPos : p.da);
     if (inList(['left','center','right'], dpos)) st.door = dpos;
     var dhg = p.hinge != null ? p.hinge : p.hg;
     if (inList(['left','right'], dhg)) st.hinge = dhg;
+    /* 🚪 문 폭(mm) — 계약 문 폭을 3D 개구부 폭에 반영 (값이 없으면 지금 폭 유지) */
+    if (p.dw != null && typeof beo.setDoorWidth === 'function') beo.setDoorWidth(p.dw);
 
     var win = p.win != null ? p.win : p.window;
     if (inList(WINS, win)) st.window = win;
@@ -663,7 +665,7 @@ html.beo-embed .beo-embed-badge{display:flex}
 <script src="assets/ps-pricing.js?v=20261215a"></script>
 <script src="assets/ps-regions.js?v=20261209a"></script>
 <script src="assets/configurator-mobile.js?v=20261216a" defer></script>
-<script type="module" src="assets/configurator-beta.js?v=20261228a"></script>
+<script type="module" src="assets/configurator-beta.js?v=20261228b"></script>
 <noscript>
   <style>.panel-body{display:none}.panel-foot{display:none}</style>
   <p style="padding:20px">3D 견적 시뮬레이터는 자바스크립트가 필요합니다. 전화 상담 <a href="tel:01030015906">010-3001-5906</a> 으로 문의해 주세요.</p>

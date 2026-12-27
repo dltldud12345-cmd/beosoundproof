@@ -368,8 +368,8 @@
     else if (PROJECTS.some(function (x) { return x.v === o.pr; })) sel.pr = o.pr;
     if (inc.li) sel.li = inc.li;
     else if (LIGHTS.some(function (x) { return x.v === o.li; })) sel.li = o.li;
-    /* 3D 베타 규칙 — 짧은 변 2,000mm 미만이면 레일등 ㄷ자(3면)를 쓰지 않는다 */
-    if (!inc.li && sel.li === 'rail_u' && !railUAllowed(c)) sel.li = 'cob4000';
+    /* 좁은 부스 규칙 — 짧은 변 2,000mm 미만이면 레일등·레일등 ㄷ자(3면)를 쓰지 않고 COB 매립등 2구 기본 (계약 포함은 그대로) */
+    if (!inc.li && (sel.li === 'rail' || sel.li === 'rail_u') && !railAllowed(c)) sel.li = 'cob4000';
     /* 저층 공간(외고 1,850㎜ 이하) — 계약·저장값에 COB·레일등이 남아 있어도 초슬림 중앙등 1구로 고정한다 */
     if (lowCeiling(c)) sel.li = 'slim1';
     else if (sel.li === 'slim1') sel.li = inc.li || 'cob4000';
@@ -425,10 +425,12 @@
     var from = SIG_BASE_MM + (n - 1) * SIG_STEP_MM + 1, to = SIG_BASE_MM + n * SIG_STEP_MM;
     return { amount: amount, perimeter: perim, tier: from.toLocaleString('ko-KR') + '~' + to.toLocaleString('ko-KR') + 'mm' };
   }
-  function railUAllowed(c0) {
+  /* 레일등(일반·ㄷ자) 공통 기준 — 짧은 변 2,000mm 이상에서만 고를 수 있다 */
+  function railAllowed(c0) {
     var c = normalizeContract(c0);
     return Math.min(c.w, c.d) >= 2000;
   }
+  function railUAllowed(c0) { return railAllowed(c0); }
   function floorvibAmount(c) {
     var large = Number(c.w) > 2400 || Number(c.d) > 2400;
     return large ? 600000 : 450000;
@@ -615,7 +617,7 @@
     if (c.g === 'double' && sel.fv) w.push('바닥 방진·고출력은 도면 자재표에 자동 반영되지 않습니다.');
     var mn = { single: { w: 1500, d: 1800 }, plus: { w: 2000, d: 2000 }, double: { w: 2200, d: 2400 } }[c.g];
     if (mn && (c.w < mn.w || c.d < mn.d)) w.push('3D 미리보기는 이 등급의 최소 규격(' + won(mn.w) + '×' + won(mn.d) + ')으로 치수를 키워 보여줍니다 — 실제 계약 규격(' + won(c.w) + '×' + won(c.d) + ')과 다릅니다.');
-    if (!railUAllowed(c)) w.push('짧은 변이 2,000mm 미만이라 레일등 ㄷ자(3면)는 고를 수 없습니다(3D 베타와 같은 기준).');
+    if (!railAllowed(c)) w.push('짧은 변이 2,000mm 미만이라 레일등·레일등 ㄷ자(3면)는 고를 수 없습니다 — COB 매립등 2구가 기본입니다.');
     return w;
   }
 
@@ -662,7 +664,8 @@
   }
   function simUrl(c0, s0) {
     var c = normalizeContract(c0);
-    var u = 'configurator-beta.html?s=' + simShareCode(c, s0);
+    /* 문 폭은 공유 코드(?s= · SHARE_FIELDS 43항목) 밖의 별도 파라미터 &dw= 로 넘긴다 — 기존 ?s= 링크 100% 호환 */
+    var u = 'configurator-beta.html?s=' + simShareCode(c, s0) + '&dw=' + c.dw;
     if (Number(c.h) !== 2280) u += '&h=' + c.h + '&view=exterior';
     return u;
   }
@@ -743,7 +746,7 @@
     faceWidthMm: faceWidthMm, slatPanelCount: slatPanelCount, slatExtraAmount: slatExtraAmount, SLAT_PANEL_PRICE: SLAT_PANEL_PRICE,
     signaturePerimeter: signaturePerimeter, signaturePrice: signaturePrice, signatureTiers: signatureTiers,
     SIG_BASE_MM: SIG_BASE_MM, SIG_BASE_PRICE: SIG_BASE_PRICE, SIG_STEP_MM: SIG_STEP_MM, SIG_STEP_PRICE: SIG_STEP_PRICE,
-    railUAllowed: railUAllowed,
+    railAllowed: railAllowed, railUAllowed: railUAllowed,
     contractIncludedText: contractIncludedText, contractMemoText: contractMemoText, finalMemoText: finalMemoText
   };
   root.BEOOption = api;

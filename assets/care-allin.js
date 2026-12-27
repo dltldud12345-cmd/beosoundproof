@@ -401,7 +401,8 @@
       if (hint) hint.hidden = pv.mode !== '3d';
     }
     function pv3dUrl(){
-      var u = 'configurator-beta.html?embed=1&exact=1&view=cut&s=' + encodeURIComponent(O.simShareCode(contract, sel));
+      var u = 'configurator-beta.html?embed=1&exact=1&view=cut&s=' + encodeURIComponent(O.simShareCode(contract, sel))
+        + '&dw=' + encodeURIComponent(contract.dw);
       if (Number(contract.h) !== 2280) u += '&h=' + encodeURIComponent(contract.h);
       if (contract.n) u += '&nm=' + encodeURIComponent(contract.n);
       return u;
@@ -440,7 +441,7 @@
         style: sel.fin, mainColor: sel.ab, pointColor: sel.low, slatColor: sel.sl,
         slatWall: sel.sf, slatWall2: (sel.fin === 'off' && sel.s2) ? sel.sf2 : '',
         win: wv, winPos: sel.wp, proj: pvj, light: lv, cct: sel.lt, floor: sel.fl,
-        door: dr.da, hinge: dr.hg,
+        door: dr.da, doorPos: dr.da, hinge: dr.hg, dw: contract.dw,
         fm: !!sel.fm, fv: !!(contract.g === 'double' && sel.fv), name: contract.n || ''
       };
     }
@@ -665,13 +666,15 @@
       if (incLi) {
         b += '<div class="adone-row"><span class="adonechip">' + ICON_CHECK + esc(O.light(incLi).label) + ' — 계약 포함</span></div>';
       } else {
+        var railOk = O.railAllowed(contract);
         b += '<div class="aopts" role="group" aria-label="조명 방식">' + O.LIGHTS.map(function(l){
             var on = sel.li === l.v;
-            var dis = (l.v === 'rail_u' && !O.railUAllowed(contract));
+            var dis = (l.v === 'rail' || l.v === 'rail_u') && !railOk;
             var ic = l.v === 'cob4000' ? ICON_LIGHT_COB : (l.v === 'rail' ? ICON_LIGHT_RAIL : ICON_LIGHT_U);
-            return optCard('li', l.v, on, ic, l.label, dis ? '짧은 면 2,000mm 이상부터' : l.sub,
+            return optCard('li', l.v, on, ic, l.label, dis ? '짧은 변 2,000mm 미만은 COB 매립등 기본' : l.sub,
               dis ? '선택 불가' : (l.price ? '+' + won(l.price) : '포함'), dis ? 'wait' : (l.price ? '' : 'free'), dis);
-          }).join('') + '</div>';
+          }).join('') + '</div>'
+          + (railOk ? '' : '<p class="asec-note">짧은 변이 2,000mm 미만인 좁은 부스는 레일등·레일등 ㄷ자(3면)를 고를 수 없어 <b>COB 매립등 2구</b>가 기본입니다.</p>');
       }
       b += '<div class="asubhead"><h3>중앙등 색온도</h3><span class="ahint">분위기를 바꾸는 빛</span></div>'
         + '<div class="aseg two" role="group" aria-label="중앙등 색온도">' + O.LEDTEMP.map(function(t){
@@ -1039,7 +1042,7 @@
       else if (act === 'wp') sel.wp = v;
       else if (act === 'pr') { if (!(inc.pr && inc.pr !== 'none')) sel.pr = v; }
       else if (act === 'fl') sel.fl = v;
-      else if (act === 'li') { if (!inc.li && !(v === 'rail_u' && !O.railUAllowed(contract))) sel.li = v; }
+      else if (act === 'li') { if (!inc.li && !((v === 'rail' || v === 'rail_u') && !O.railAllowed(contract))) sel.li = v; }
       else if (act === 'lt') sel.lt = v;
       else if (act === 'fm') { if (inc.fm) return; sel.fm = sel.fm ? 0 : 1; }
       else if (act === 'fv') { if (inc.fv || contract.g !== 'double') return; sel.fv = sel.fv ? 0 : 1; }
