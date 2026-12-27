@@ -5893,6 +5893,7 @@
     var lines = String(raw || "").split(/\r?\n/);
     var listingUrl = "", aircon = "", pay = "", stage = "", install = "", money = "", dayCost = "", expense = "", fuelTag = "", promo = "", category = "", sim = null, simUrl = "", bpUrl = "", rest = [];
     var prod = "", site = "", door = "", settle = "";
+    var bpJson = null;                       /* [BP:{…}] — 도면(blueprint.html) 이 저장한 압축 스냅샷 (2026-12-27) */
     var care = { 1: "", 2: "", 3: "" };   /* [케어1] 발송 기록 — care-admin.html 과 같은 줄 */
     var est = "";                            /* [예상 견적] · [기본 정가] — 접수 화면이 보여 준 금액 */
     var offerTag = "";                       /* [제시] — 관리자 전용 제시가·확정가·제시일·메모 (고객 메모로 새지 않게 소비) */
@@ -5935,6 +5936,13 @@
       }
       else if (t.indexOf("[시뮬레이터]") === 0) simUrl = t.replace("[시뮬레이터]", "").trim();
       else if (t.indexOf("[설계도]") === 0) bpUrl = t.replace("[설계도]", "").trim();
+      /* 🧩 [BP:{…}] — 도면에서 수정·저장한 값 한 줄 JSON. 메모 노트로 새지 않게 여기서 분리한다 */
+      else if (t.indexOf("[BP:") === 0){
+        var bpBody = t.slice(4), bpEnd = bpBody.lastIndexOf("]");
+        if (bpEnd >= 0) bpBody = bpBody.slice(0, bpEnd);
+        try { bpJson = JSON.parse(bpBody); } catch (e) { bpJson = null; }
+        if (!bpJson || typeof bpJson !== "object") bpJson = null;
+      }
       else if (t.indexOf("[동의]") === 0){
         try { agree = JSON.parse(t.replace("[동의]", "").trim()); } catch (e) { agree = { raw: t.replace("[동의]", "").trim() }; }
       }
@@ -5952,7 +5960,7 @@
              dayCost: dayCost, expense: expense, fuelTag: fuelTag, promo: promo, category: category,
              prod: prod, site: site, door: door, settle: settle,
              care: care, est: est, delay: delay, agree: agree, parking: parking, offer: offerTag, alarm: alarm, labor: laborTag, laborPaid: LABOR.parsePaidTag(laborPaidTag), contact: contact, workDays: workDays,
-             sim: sim, simUrl: simUrl, bpUrl: bpUrl, note: rest.join("\n").trim() };
+             sim: sim, simUrl: simUrl, bpUrl: bpUrl, bp: bpJson, note: rest.join("\n").trim() };
   }
   /* 주차·하차 → { key, label, ground }. 지상 하차(지하 없음)면 ground = true → 우천 경고 대상 */
   function parkOf(pm){
@@ -6063,6 +6071,35 @@
     var hg = hingeKey || ((da === "left" || da === "right") ? da : ((frontBase && simHg ? simHg : "") || "right"));
     return { ds: dk || "front", da: da, hg: hg };
   }
+  /* 🧩 [BP:{…}] → blueprint.html 파라미터 (2026-12-27 · #365 후속)
+     blueprint-sync.js snapshot() 이 고객 memo 에 남긴 압축 JSON(v:1) — 도면에서 수정·저장한 값.
+       · 1:1 : 규격(w·d·h) · 문(dw·dh·ds·da·hg·dp) · 등급(gr) · 시창(ws·wc·wn·wp) ·
+               라인타공·조명(lf·lm·rs·cdia·cins) · 마감(bb·sl·fl·mc·lt) ·
+               프로젝트창(pj·pjs·pjv·pjw·pjh·pjb·pjd·pjg) · 코너 기둥(cp·cw·cdd) · 외부 마감(xf) ·
+               천장(ct·cm·ls·mod·jt) · 방 배치(ro·rw·rd·rdw·rdp·rdl·bd·bc·ba2)
+       · ⚠ 이름이 다른 키 : [BP] cdd → URL cd · [BP] ct → URL ctd · [BP] ba2 → URL ba
+       · ⚠ 충돌 : [BP] ba 는 아트보드 배송지 주소(bbAddr) — URL ba(방 배치 기준 boothAnchor) 와 다른 값이라 넘기지 않는다 */
+  function bpTagParams(bp){
+    var out = [];
+    if (!bp || typeof bp !== "object") return out;
+    var add = function(k, v){ if (v !== undefined && v !== null && v !== "") out.push([k, v]); };
+    add("w", bp.w); add("d", bp.d); add("h", bp.h);
+    add("dw", bp.dw); add("dh", bp.dh);
+    add("ds", bp.ds); add("da", bp.da); add("hg", bp.hg); add("dp", bp.dp);
+    add("gr", bp.gr);
+    add("ws", bp.ws); add("wc", bp.wc); add("wn", bp.wn); add("wp", bp.wp);
+    add("mod", bp.mod); add("jt", bp.jt); add("ctd", bp.ct); add("cm", bp.cm); add("ls", bp.ls);
+    add("lf", bp.lf); add("lm", bp.lm); add("rs", bp.rs); add("cdia", bp.cdia); add("cins", bp.cins);
+    add("bb", bp.bb); add("sl", bp.sl); add("fl", bp.fl); add("mc", bp.mc); add("lt", bp.lt);
+    add("pj", bp.pj); add("pjs", bp.pjs); add("pjv", bp.pjv);
+    add("pjw", bp.pjw); add("pjh", bp.pjh); add("pjb", bp.pjb); add("pjd", bp.pjd); add("pjg", bp.pjg);
+    add("cp", bp.cp); add("cw", bp.cw); add("cd", bp.cdd);
+    if (Array.isArray(bp.xf) && bp.xf.length) add("xf", bp.xf.join(","));
+    if (bp.ro === true) add("ro", "1");
+    add("rw", bp.rw); add("rd", bp.rd); add("rdw", bp.rdw); add("rdp", bp.rdp); add("rdl", bp.rdl);
+    add("bd", bp.bd); add("bc", bp.bc); add("ba", bp.ba2);
+    return out;
+  }
   function blueprintQueryFor(q){
     q = effectiveQuote(q);
     var pm = parseMemo(q.memo);
@@ -6070,7 +6107,7 @@
     /* 접수 때 만든 고객용 도면 링크가 있으면 그대로 — 관리자 링크와 문자 링크가 다른 도면을 열지 않게 */
     var dwBp = doorWidthOf(q);   /* 🚪 카드의 문 폭(mm) — blueprint.html 은 dw= 로 받는다 (2026-12-27 대표 지시 #52414: 도면에 700으로 열리던 문제) */
     var bpDoor = doorBpOf(q);    /* 🚪 문 위치 정본 → ds·da·hg (#52642) */
-    if (pm.bpUrl){
+    if (pm.bpUrl && !pm.bp){
       var cut = String(pm.bpUrl).split("?")[1] || "";
       cut = cut.split("&").filter(function(x){
         if (!x) return false;
@@ -6081,6 +6118,22 @@
       var doorTail = "ds=" + bpDoor.ds + "&da=" + bpDoor.da + "&hg=" + bpDoor.hg;
       if (dwBp) doorTail += "&dw=" + dwBp;
       return (cut ? cut + "&" : "") + doorTail + "&from=admin";
+    }
+    /* 🧩 도면에서 저장한 [BP:{…}] — 도면에서 수정·저장한 값이 보낸 링크에 그대로 반영된다 (2026-12-27 · #365 후속) */
+    if (pm.bp){
+      var bmap = {};
+      bpTagParams(pm.bp).forEach(function(pair){ bmap[pair[0]] = String(pair[1]); });
+      /* 문 폭 — 카드의 "문 폭 N"(도면 저장 때도 같은 값이 써진다)이 있으면 그 값으로 */
+      if (dwBp) bmap.dw = String(dwBp);
+      /* 문 위치·정렬·경첩 — 도면 저장([BP].at) 뒤에 관리자에서 문 위치를 바꿈(pipe.at) 경우만 관리자 정본으로 덮는다 */
+      var bpAt = Date.parse(pm.bp.at || "") || 0;
+      var pipeAt = Date.parse((pipeOf(q.id) || {}).at || "") || 0;
+      var dCanon = doorOf(q) || {};
+      if (pipeAt > bpAt && (dCanon.wall || dCanon.hinge || dCanon.note)){
+        bmap.ds = bpDoor.ds; bmap.da = bpDoor.da; bmap.hg = bpDoor.hg;
+      }
+      bmap.from = "admin";
+      return Object.keys(bmap).map(function(k){ return k + "=" + encodeURIComponent(bmap[k]); }).join("&");
     }
     var p = [];
     var add = function(k, v){ if (v !== undefined && v !== null && v !== "") p.push(k + "=" + encodeURIComponent(v)); };

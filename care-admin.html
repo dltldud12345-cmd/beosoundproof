@@ -613,7 +613,7 @@
   /* ================= 견적 읽기 ================= */
   function parseMemo(raw){
     var lines = String(raw || "").split(/\r?\n/);
-    var out = { stage:"", install:"", delay:"", money:"", pay:"", sim:null, simUrl:"", bpUrl:"", category:"", note:"",
+    var out = { stage:"", install:"", delay:"", money:"", pay:"", sim:null, simUrl:"", bpUrl:"", bp:null, category:"", note:"",
                 agree:null, care:{ 1:"", 2:"", 3:"" }, rest:[] };
     lines.forEach(function(line){
       var t = line.trim();
@@ -631,6 +631,13 @@
       }
       else if (t.indexOf("[시뮬레이터]") === 0) out.simUrl = t.replace("[시뮬레이터]", "").trim();
       else if (t.indexOf("[설계도]") === 0) out.bpUrl = t.replace("[설계도]", "").trim();
+      /* 🧩 [BP:{…}] — 도면(blueprint.html)에서 수정·저장한 값 한 줄 JSON. 메모 칸으로 새지 않게 여기서 분리 (2026-12-27) */
+      else if (t.indexOf("[BP:") === 0){
+        var bpBody = t.slice(4), bpEnd = bpBody.lastIndexOf("]");
+        if (bpEnd >= 0) bpBody = bpBody.slice(0, bpEnd);
+        try { out.bp = JSON.parse(bpBody); } catch(e){ out.bp = null; }
+        if (!out.bp || typeof out.bp !== "object") out.bp = null;
+      }
       else if (t.indexOf("[동의]") === 0){
         try { out.agree = JSON.parse(t.replace("[동의]", "").trim()); } catch(e){ out.agree = { raw: t.replace("[동의]", "").trim() }; }
       }
@@ -1004,12 +1011,44 @@
     if (n1 >= 500 && n1 <= 1200) return n1;
     return 0;
   }
+  /* 🧩 [BP:{…}] → blueprint.html 파라미터 (admin.html bpTagParams 와 같은 매핑 · 2026-12-27)
+     ⚠ [BP] cdd→cd · ct→ctd · ba2→ba (이름 다름) · [BP] ba(배송지 주소)는 URL ba(방 배치 기준)와 충돌하므로 넘기지 않는다 */
+  function bpTagParams(bp){
+    var out = [];
+    if (!bp || typeof bp !== "object") return out;
+    var add = function(k, v){ if (v !== undefined && v !== null && v !== "") out.push([k, v]); };
+    add("w", bp.w); add("d", bp.d); add("h", bp.h);
+    add("dw", bp.dw); add("dh", bp.dh);
+    add("ds", bp.ds); add("da", bp.da); add("hg", bp.hg); add("dp", bp.dp);
+    add("gr", bp.gr);
+    add("ws", bp.ws); add("wc", bp.wc); add("wn", bp.wn); add("wp", bp.wp);
+    add("mod", bp.mod); add("jt", bp.jt); add("ctd", bp.ct); add("cm", bp.cm); add("ls", bp.ls);
+    add("lf", bp.lf); add("lm", bp.lm); add("rs", bp.rs); add("cdia", bp.cdia); add("cins", bp.cins);
+    add("bb", bp.bb); add("sl", bp.sl); add("fl", bp.fl); add("mc", bp.mc); add("lt", bp.lt);
+    add("pj", bp.pj); add("pjs", bp.pjs); add("pjv", bp.pjv);
+    add("pjw", bp.pjw); add("pjh", bp.pjh); add("pjb", bp.pjb); add("pjd", bp.pjd); add("pjg", bp.pjg);
+    add("cp", bp.cp); add("cw", bp.cw); add("cd", bp.cdd);
+    if (Array.isArray(bp.xf) && bp.xf.length) add("xf", bp.xf.join(","));
+    if (bp.ro === true) add("ro", "1");
+    add("rw", bp.rw); add("rd", bp.rd); add("rdw", bp.rdw); add("rdp", bp.rdp); add("rdl", bp.rdl);
+    add("bd", bp.bd); add("bc", bp.bc); add("ba", bp.ba2);
+    return out;
+  }
   function blueprintUrl(q){
     var pm = parseMemo(q.memo);
     var dwBp = doorWidthFor(q);   /* 🚪 도면(blueprint.html)은 dw= 로 받는다 (2026-12-27 대표 지시 #52414) */
-    if (pm.bpUrl){
+    if (pm.bpUrl && !pm.bp){
       if (!dwBp || /[?&]dw=/.test(pm.bpUrl)) return pm.bpUrl;
       return pm.bpUrl + (pm.bpUrl.indexOf("?") >= 0 ? "&" : "?") + "dw=" + dwBp;
+    }
+    /* [BP:{…}] 저장값 — 도면에서 수정·저장한 규격·문·마감 등을 보낼 링크에 그대로 반영 (2026-12-27) */
+    if (pm.bp){
+      var bmap = {};
+      bpTagParams(pm.bp).forEach(function(pair){ bmap[pair[0]] = String(pair[1]); });
+      if (dwBp) bmap.dw = String(dwBp);
+      bmap.from = "care";
+      var qsB = Object.keys(bmap).map(function(k){ return k + "=" + encodeURIComponent(bmap[k]); }).join("&");
+      return "https://" + SITE + "/blueprint.html" + (qsB ? "?" + qsB : "");
     }
     var sim = simOf(q) || {};
     var w = Number(q.width_mm || sim.w || 0);
