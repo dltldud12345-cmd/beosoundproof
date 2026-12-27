@@ -290,6 +290,32 @@
   .inq-reply .sav{min-height:44px;padding:0 12px;border:0;border-radius:10px;background:var(--accent-d);color:#fff;font-size:12.5px;font-weight:800;white-space:nowrap}
   .inq-done{margin-top:6px;font-size:12px;line-height:1.6;color:var(--accent-d);background:#F1FAF7;border-left:2px solid var(--accent);padding:6px 9px;white-space:pre-wrap}
 
+  /* ---------- 💳 카드 결제 요청 — 상단 배지 · 발송 보조 (2026-12-28) ---------- */
+  .crbar{width:100%;display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:12px 14px;border:1px solid #E5B98C;border-left:3px solid var(--warn);border-radius:16px;background:linear-gradient(180deg,#FFF8EE,#FFF2E2);box-shadow:var(--shadow);text-align:left;min-height:60px}
+  .crbar-ic{flex:none;width:38px;height:38px;border-radius:12px;background:#14243A;color:#EADFC8;display:grid;place-items:center;font-size:17px}
+  .crbar-tx{flex:1 1 auto;min-width:0}
+  .crbar-tx b{display:block;font-size:14.5px;font-weight:800;color:#7A2E12;letter-spacing:-.02em}
+  .crbar-tx span{display:block;margin-top:1px;font-size:11.5px;font-weight:600;color:#7A5330;line-height:1.45}
+  .crbar-tx em{font-style:normal;font-weight:800;color:#7A2E12}
+  .crbar-go{flex:none;font-size:12px;font-weight:800;color:#7A2E12;white-space:nowrap}
+  .pill.payreq{background:#FFF0DF;border-color:#E5B98C;color:#8A3A12}
+  .inq-h .n.crq{background:var(--warn)}
+  .inq-item.is-crq{border-left:2px solid #E5B98C;padding-left:10px;margin-left:-2px;border-radius:0 8px 8px 0}
+  .inq-item.is-crq.is-flash{animation:crqFlash 1.7s ease}
+  @keyframes crqFlash{0%{background:#FFF2DD}100%{background:transparent}}
+  .inq-top .tag.crq{background:#14243A;color:#EADFC8}
+  .inq-top .tag.done{background:var(--accent-t);color:var(--accent-d)}
+  .crq-line{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:7px}
+  .crq-line .crq-kind{font-size:11px;font-weight:800;letter-spacing:.04em;color:#8A6B3C;background:#F7F0E2;border:1px solid #E6D6B6;border-radius:999px;padding:1px 8px}
+  .crq-line b{font-size:15px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
+  .crq-line small{font-size:11.5px;font-weight:600;color:var(--muted)}
+  .crq-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+  .crq-btn{min-height:44px;padding:0 13px;border-radius:12px;font-size:12.5px;font-weight:800;white-space:nowrap}
+  .crq-btn.copy{flex:1 1 auto;background:var(--ink);color:#fff;border:1px solid var(--ink)}
+  .crq-btn.done{flex:1 1 auto;background:#fff;color:var(--accent-d);border:1px solid #9CCFC2}
+  .crq-btn.ghost{background:#fff;color:var(--ink2);border:1px solid var(--line)}
+  .crq-btn[disabled]{opacity:.55}
+
   /* ---------- 개별 삭제 (2단계 인라인 확인 · 12px 라운드 · 8px 간격 · 44px 터치) ---------- */
   .delrow{display:flex;justify-content:flex-end;margin-top:8px}
   .delbtn{
@@ -357,7 +383,7 @@
 <main id="app"><div class="loading">불러오는 중…</div></main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/option-select.js?v=20261228a"></script>
+<script src="assets/option-select.js?v=20261228c"></script>
 <script>
 (function(){
   "use strict";
@@ -1562,7 +1588,7 @@
         if (i.appr.pm === "card"){
           lines.push("");
           lines.push("· 카드·할부 결제");
-          lines.push("  스마트스토어 결제 링크");
+          lines.push("  페이히어 결제 링크");
           lines.push("  " + (i.payLink || i.appr.link || ""));
           lines.push("  링크에서 카드·할부(개월)를 골라");
           lines.push("  계약금을 결제해 주세요.");
@@ -1905,6 +1931,7 @@
       return careCall("inquiries");
     }).then(function(r2){
       state.careInq = (r2 && Array.isArray(r2.inquiries)) ? r2.inquiries : [];
+      if (!state._inqInit){ state._inqInit = true; if (cardReqPending().length) state.inqOpen = true; }
       if (cb) cb(true);
     }).catch(function(){
       /* 아직 연결 전이어도 화면은 조용히 그대로 — 링크·문의 칸만 보이지 않는다 */
@@ -1915,34 +1942,109 @@
     });
   }
 
-  function inqPanelHtml(){
-    if (state.careReady === false) return "";
-    var list = state.careInq || [];
-    if (!list.length) return "";
-    var nw = list.filter(function(x){ return x.status === "new"; }).length;
-    var shown = list.slice(0, state.inqLimit || 5);
-    var items = shown.map(function(x){
-      var done = !!x.replied_at;
+  /* ================= 💳 카드 결제 요청 (care-beta → care_inquiry_submit) =================
+     care_inquiries 에 [카드 결제 요청] 태그로 들어온 문의. DB 스키마 변경 없이
+     기존 care_admin 'inquiries' 로 읽고 'reply' 로 발송 완료(status='replied') 처리한다. */
+  var CARD_REQ_REPLY = "페이히어 결제 링크를 문자로 보내드렸습니다. 결제가 확인되면 예약이 확정됩니다.";
+  function isCardReq(x){ return /^\s*\[카드 결제 요청\]/.test(String((x && x.message) || "")); }
+  function parseCardReq(x){
+    var m = String((x && x.message) || "");
+    var f = function(lb){ var r = m.match(new RegExp("^" + lb + "\\s*:\\s*(.+)$", "m")); return r ? r[1].trim() : ""; };
+    return { kind: f("구분"), amount: f("금액"), contractNo: f("계약번호"),
+             name: f("고객명") || String((x && x.customer_name) || "고객"), method: f("결제 방법") };
+  }
+  function cardReqDone(x){ return !!(x && (x.replied_at || x.status === "replied")); }
+  function cardReqPending(){ return (state.careInq || []).filter(function(x){ return isCardReq(x) && !cardReqDone(x); }); }
+  function crqPendFor(qid){ return (state.careInq || []).some(function(x){ return isCardReq(x) && !cardReqDone(x) && String(x.quote_id) === String(qid); }); }
+  function cardReqMemoText(x){
+    var d = parseCardReq(x);
+    var nm = d.name || "고객";
+    var L = [];
+    L.push("[베오방음] " + nm + " 고객님,");
+    L.push("요청하신 카드·할부 결제 안내드립니다.");
+    L.push("");
+    if (d.kind) L.push("· 구분 — " + d.kind);
+    if (d.amount) L.push("· 요청 금액 — " + d.amount + " (부가세 포함)");
+    if (d.contractNo) L.push("· 계약번호 — " + d.contractNo);
+    L.push("");
+    L.push("· 페이히어 결제 링크");
+    L.push("[페이히어 결제 링크를 여기에 붙여넣어 주세요]");
+    L.push("");
+    if (d.kind === "잔금"){
+      L.push("링크에서 카드·할부(개월)를 고르시고 잔금을 결제해 주세요.");
+    } else {
+      L.push("링크에서 카드·할부(개월)를 고르시고 " + (d.kind || "계약금") + "을 결제해 주세요.");
+      L.push("잔금도 같은 링크에서 결제하시면 됩니다.");
+    }
+    L.push("결제가 확인되면 예약이 확정됩니다.");
+    L.push("");
+    L.push("베오방음");
+    return L.join("\n");
+  }
+  function findByInqId(id){ var list = state.careInq || []; for (var i = 0; i < list.length; i++) if (String(list[i].id) === String(id)) return list[i]; return null; }
+  function cardReqBarHtml(pend){
+    if (!pend || !pend.length) return "";
+    return '<button type="button" class="crbar" id="crBar" data-crq-jump="1" aria-label="카드 결제 요청 ' + pend.length + '건 바로 확인">'
+      + '<span class="crbar-ic" aria-hidden="true">💳</span>'
+      + '<span class="crbar-tx"><b>카드 결제 요청 ' + pend.length + '건</b><span>페이히어 결제 링크를 보내고 <em>발송 완료</em>를 눌러 주세요</span></span>'
+      + '<span class="crbar-go">확인 →</span></button>';
+  }
+  function inqItemHtml(x){
+    if (!isCardReq(x)){
+      var done0 = !!x.replied_at;
       return '<div class="inq-item">'
         + '<div class="inq-top">' + esc(x.customer_name || "고객")
         + '<span class="ph">' + esc(x.customer_phone || "") + '</span>'
         + '<span class="ph">' + esc(fmtDate(x.created_at)) + '</span>'
         + '<span class="tag' + (x.status === "new" ? " new" : "") + '">'
-        + (done ? "답변 완료" : (x.status === "read" ? "읽음" : "새 문의")) + '</span></div>'
+        + (done0 ? "답변 완료" : (x.status === "read" ? "읽음" : "새 문의")) + '</span></div>'
         + '<div class="inq-msg">' + esc(x.message) + '</div>'
-        + (done
+        + (done0
             ? '<div class="inq-done">' + esc(x.reply || "") + '</div>'
             : '<div class="inq-reply"><textarea id="reply-' + esc(x.id) + '" aria-label="답변" placeholder="답변을 적으면 고객 페이지에 그대로 보입니다">' + esc(x.reply || "") + '</textarea>'
               + '<button type="button" class="sav" data-inq-reply="' + esc(x.id) + '">답변 저장</button></div>')
         + delControlHtml("inq:" + String(x.id), esc(x.customer_name || "고객") + ' · ' + esc(fmtDate(x.created_at)) + ' · 지운 문의는 되돌릴 수 없습니다')
         + '</div>';
-    }).join("");
+    }
+    var done = cardReqDone(x), d = parseCardReq(x);
+    return '<div class="inq-item is-crq' + (done ? ' is-done' : '') + '" data-inq-id="' + esc(x.id) + '">'
+      + '<div class="inq-top">' + esc(x.customer_name || d.name || "고객")
+      + '<span class="ph">' + esc(x.customer_phone || "") + '</span>'
+      + '<span class="ph">' + esc(fmtDate(x.created_at)) + '</span>'
+      + '<span class="tag crq">💳 카드 결제 요청</span>'
+      + '<span class="tag' + (done ? ' done' : ' new') + '">' + (done ? "발송 완료" : "미발송") + '</span></div>'
+      + '<div class="crq-line">'
+      + (d.kind ? '<span class="crq-kind">' + esc(d.kind) + '</span>' : '')
+      + (d.amount ? '<b>' + esc(d.amount) + '</b>' : '')
+      + (d.contractNo ? '<small>계약번호 ' + esc(d.contractNo) + '</small>' : '')
+      + '</div>'
+      + '<div class="inq-msg">' + esc(x.message) + '</div>'
+      + (done
+          ? '<div class="inq-done">✓ 발송 완료' + (x.replied_at ? ' · ' + esc(fmtDate(x.replied_at)) : '') + (x.reply ? ' — ' + esc(x.reply) : '') + '</div>'
+            + '<div class="crq-acts"><button type="button" class="crq-btn ghost" data-crq-open="' + esc(x.quote_id) + '">고객 카드 보기</button></div>'
+          : '<div class="crq-acts">'
+            + '<button type="button" class="crq-btn copy" data-crq-copy="' + esc(x.id) + '">안내 멘트 복사</button>'
+            + '<button type="button" class="crq-btn done" data-crq-done="' + esc(x.id) + '">✓ 발송 완료</button>'
+            + '<button type="button" class="crq-btn ghost" data-crq-open="' + esc(x.quote_id) + '">고객 카드</button>'
+            + '</div>')
+      + delControlHtml("inq:" + String(x.id), esc(x.customer_name || "고객") + ' · ' + esc(fmtDate(x.created_at)) + ' · 지운 문의는 되돌릴 수 없습니다')
+      + '</div>';
+  }
+
+  function inqPanelHtml(){
+    if (state.careReady === false) return "";
+    var list = state.careInq || [];
+    if (!list.length) return "";
+    var nw = list.filter(function(x){ return x.status === "new"; }).length;
+    var crPend = list.filter(function(x){ return isCardReq(x) && !cardReqDone(x); }).length;
+    var shown = list.slice(0, state.inqLimit || 5);
+    var items = shown.map(inqItemHtml).join("");
     if (list.length > shown.length){
       items += '<div class="more"><button type="button" data-inq-more="1">문의 더 보기 (' + shown.length + ' / ' + list.length + ')</button></div>';
     }
     return '<div class="inq">'
       + '<button type="button" class="inq-h" id="inq-h" aria-expanded="' + (state.inqOpen ? "true" : "false") + '" aria-controls="inq-body">'
-      + '<b>고객 문의</b>' + (nw ? '<span class="n">새 ' + nw + '</span>' : "") + '<span>전체 ' + list.length + '건</span>'
+      + '<b>고객 문의</b>' + (crPend ? '<span class="n crq">💳 결제 요청 ' + crPend + '</span>' : '') + (nw ? '<span class="n">새 ' + nw + '</span>' : "") + '<span>전체 ' + list.length + '건</span>'
       + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>'
       + '</button>'
       + '<div class="inq-body" id="inq-body"' + (state.inqOpen ? "" : " hidden") + '>' + items + '</div>'
@@ -2056,6 +2158,7 @@
       + '<div class="c-r1">'
       + '<b class="c-name">' + esc(i.name) + '</b>'
       + pillHtml(cs.phase)
+      + (crqPendFor(q.id) ? '<span class="pill payreq">💳 카드 결제 요청</span>' : '')
       + (phone ? '<a class="c-tel" href="tel:' + phone + '">' + esc(prettyPhone(i.phone)) + '</a>' : '<span class="c-tel none">연락처 없음</span>')
       + '</div>'
       + '<div class="c-r2"><span class="spec">' + specBits.join(' <i class="dot">·</i> ') + '</span>' + due + '</div>'
@@ -2121,7 +2224,8 @@
             + (scoped.length ? "검색어나 단계를 바꿔 보세요." : "admin.html 신규설치 탭에서 고객 카드의 <b>🛡️ 고객 케어</b>로 들어와 전용 링크를 만들면 여기에 나타납니다.") + '</div>');
 
     app.innerHTML =
-      '<div class="phasebar">'
+      cardReqBarHtml(cardReqPending())
+      + '<div class="phasebar">'
       + '<div class="tabs" role="group" aria-label="진행 단계">' + tabs + '</div>'
       + '<span class="total">전체 ' + c.all + '명</span>'
       + '</div>'
@@ -2202,7 +2306,7 @@
       importOptionResult(ta.getAttribute("data-optimport"), raw, true);
     });
     app.addEventListener("click", function(e){
-      var t = e.target.closest ? e.target.closest("[data-kpi],[data-fold],[data-toggle],[data-copy],[data-more],[data-copy-delay],[data-carelink],[data-inq-toggle],[data-inq-reply],[data-inq-more],[data-allincopy],[data-allinsms],[data-optload],[data-optmemo],[data-optbp],[data-optsim],[data-optclear],[data-del],[data-del-cancel],[data-del-ok],#inq-h") : null;
+      var t = e.target.closest ? e.target.closest("[data-kpi],[data-fold],[data-toggle],[data-copy],[data-more],[data-copy-delay],[data-carelink],[data-inq-toggle],[data-inq-reply],[data-inq-more],[data-crq-jump],[data-crq-copy],[data-crq-done],[data-crq-open],[data-allincopy],[data-allinsms],[data-optload],[data-optmemo],[data-optbp],[data-optsim],[data-optclear],[data-del],[data-del-cancel],[data-del-ok],#inq-h") : null;
       if (!t) return;
       if (t.hasAttribute("data-del")){
         state.delTarget = t.getAttribute("data-del");
@@ -2297,6 +2401,55 @@
       if (t.hasAttribute("data-copy-delay")){
         var qd = findQuote(t.getAttribute("data-copy-delay"));
         if (qd) copyText(delayText(qd), "일정 변경 안내 문구를 복사했습니다");
+        return;
+      }
+      if (t.hasAttribute("data-crq-jump")){
+        var pendJ = cardReqPending(); if (!pendJ.length) return;
+        var idxJ = (state.careInq || []).indexOf(pendJ[0]);
+        state.inqOpen = true;
+        state.inqLimit = Math.max(state.inqLimit || 5, idxJ + 1);
+        render();
+        var elJ = app.querySelector('[data-inq-id="' + pendJ[0].id + '"]');
+        if (elJ){
+          try { elJ.scrollIntoView({ block: "center", behavior: "smooth" }); } catch(e){ try { elJ.scrollIntoView(); } catch(e2){} }
+          elJ.classList.add("is-flash");
+          setTimeout(function(){ elJ.classList.remove("is-flash"); }, 1800);
+        }
+        return;
+      }
+      if (t.hasAttribute("data-crq-copy")){
+        var xc = findByInqId(t.getAttribute("data-crq-copy")); if (!xc) return;
+        copyText(cardReqMemoText(xc), "안내 멘트를 복사했습니다 — 페이히어 결제 링크 자리에 링크를 붙여 넣어 보내 주세요");
+        return;
+      }
+      if (t.hasAttribute("data-crq-done")){
+        var xdId = t.getAttribute("data-crq-done");
+        if (t.disabled) return;
+        t.disabled = true;
+        careCall("reply", { id: xdId, reply: CARD_REQ_REPLY }).then(function(r){
+          if (!r || !r.ok){ t.disabled = false; toast("발송 완료로 표시하지 못했습니다" + (r && r.error ? " (" + r.error + ")" : "")); return; }
+          state.careInq = (state.careInq || []).map(function(x){
+            return String(x.id) === String(xdId)
+              ? Object.assign({}, x, { reply: CARD_REQ_REPLY, replied_at: new Date().toISOString(), status: "replied" })
+              : x;
+          });
+          render();
+          toast("발송 완료로 표시했습니다 — 카드 결제 요청 배지가 내려갔습니다");
+        }).catch(function(er){ t.disabled = false; toast("발송 완료로 표시하지 못했습니다: " + ((er && er.message) || "서버 오류")); });
+        return;
+      }
+      if (t.hasAttribute("data-crq-open")){
+        var qidO = t.getAttribute("data-crq-open");
+        var qO = findQuote(qidO);
+        if (!qO){ toast("고객 카드를 찾지 못했습니다"); return; }
+        var hasO = scopedQuotes().some(function(q){ return String(q.id) === String(qidO); });
+        if (!hasO) state.allowId = qidO;
+        state.openIds[String(qidO)] = true;
+        state.focusId = qidO;
+        state.focusCare = 0;
+        if (state.phase !== "all" && careState(qO).phase.k !== state.phase) state.phase = "all";
+        if (state.query) state.query = "";
+        render();
         return;
       }
       if (t.hasAttribute("data-carelink")){

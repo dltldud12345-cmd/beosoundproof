@@ -250,6 +250,36 @@
   .carefold-hint{margin:0;padding:9px var(--sp-2);font-size:var(--fs-1);font-weight:600;color:var(--muted)}
   .qsheet.focus-q{outline:2px solid var(--accent);outline-offset:2px}
   @media (max-width:480px){ .carefold-row .cf-s{display:none} }
+  /* 💳 카드 결제 요청 — 상단 고정 배지 · 신규설치 상단 배너 (2026-12-28) */
+  .tbtn.payreq{background:#FFF0DF;border-color:#E5B98C;color:#8A3A12;font-weight:800}
+  .tbtn.payreq:hover{background:#FFE7CC;border-color:#D9A570}
+  .abadge.payreq{background:#FFF0DF;color:#8A3A12;border:1px solid #E5B98C}
+  .carefold-row .cf-crq{flex:none;font-size:var(--fs-1);font-weight:800;color:#8A3A12;background:#FFF0DF;border:1px solid #E5B98C;border-radius:var(--r-pill);padding:2px var(--sp-1);white-space:nowrap}
+  .crbar{margin:0 0 var(--sp-2);border:1px solid #E5B98C;border-left:3px solid var(--warn);border-radius:var(--r-lg);background:linear-gradient(180deg,#FFF8EE,#FFF2E2);box-shadow:var(--shadow);overflow:hidden}
+  .crbar.is-flash{animation:crqFlash 1.7s ease}
+  @keyframes crqFlash{0%{box-shadow:0 0 0 3px #F6D3AC}100%{box-shadow:var(--shadow)}}
+  .crbar-hd{display:flex;align-items:center;gap:10px;padding:11px var(--sp-2)}
+  .crbar-ic{flex:none;width:38px;height:38px;border-radius:12px;background:#14243A;color:#EADFC8;display:grid;place-items:center;font-size:17px}
+  .crbar-tx{flex:1 1 auto;min-width:0}
+  .crbar-tx b{display:block;font-size:var(--fs-3);font-weight:800;color:#7A2E12;letter-spacing:-.02em}
+  .crbar-tx span{display:block;margin-top:1px;font-size:var(--fs-1);font-weight:600;color:#7A5330;line-height:1.45}
+  .crbar-tx em{font-style:normal;font-weight:800;color:#7A2E12}
+  .crb-list{border-top:1px solid #F1DCC1}
+  .crb-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:10px var(--sp-2);border-bottom:1px solid #F4E6D3;background:#FFFCF7}
+  .crb-row:last-child{border-bottom:0}
+  .crb-info{flex:1 1 auto;min-width:0;display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 7px}
+  .crb-info b{font-size:var(--fs-3);font-weight:800;color:var(--ink)}
+  .crb-kind{font-size:var(--fs-1);font-weight:800;color:#8A6B3C;background:#F7F0E2;border:1px solid #E6D6B6;border-radius:var(--r-pill);padding:1px 7px}
+  .crb-amt{font-size:var(--fs-3);font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
+  .crb-info small{font-size:var(--fs-1);font-weight:600;color:var(--muted);white-space:nowrap}
+  .crb-acts{flex:0 0 auto;display:flex;flex-wrap:wrap;gap:6px;width:100%}
+  .crb-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 12px;border-radius:var(--r-sm);font:inherit;font-size:var(--fs-2);font-weight:800;white-space:nowrap;cursor:pointer}
+  .crb-btn.copy{flex:1 1 auto;background:var(--ink);color:#fff;border:1px solid var(--ink)}
+  .crb-btn.done{flex:1 1 auto;background:#fff;color:var(--accent-d);border:1px solid #9CCFC2}
+  .crb-btn.ghost{background:#fff;color:var(--ink2);border:1px solid var(--line);text-decoration:none}
+  .crb-btn[disabled]{opacity:.55}
+  .crb-more{margin:0;padding:8px var(--sp-2);font-size:var(--fs-1);font-weight:600;color:var(--muted)}
+  @media (min-width:560px){ .crb-acts{width:auto} }
   /* 📨 견적서 보낸 명단 — 신규설치 탭 상단 보조 진입 (눌러서 단가·견적 탭의 명단으로) */
   .sent-hero{display:flex;align-items:center;gap:var(--sp-2);width:100%;padding:var(--sp-2) var(--sp-2);margin:-3px 0 var(--sp-2);border-radius:var(--r-lg);
     background:var(--paper);border:1px solid var(--line);box-shadow:var(--shadow);cursor:pointer;font:inherit;color:var(--ink);text-align:left}
@@ -3477,6 +3507,7 @@
       <span class="brand-sub" id="top-sub">통합 허브</span>
     </div>
     <div class="top-actions" id="top-actions" hidden>
+      <button type="button" class="tbtn payreq" id="top-cardreq" hidden>💳 카드 결제 요청 0건</button>
       <button type="button" class="tbtn" id="btn-refresh">새로고침</button>
       <button type="button" class="tbtn danger" id="btn-logout">로그아웃</button>
     </div>
@@ -5754,6 +5785,7 @@
     qLimit: 20,   /* 목록에 한 번에 그리는 카드 수 — 나머지는 '더 보기'로 (전체 보기에서 화면이 무너지지 않게) */
     careIds: {},        /* 🛡️ 고객 케어 토큰 발급 고객 (care_admin state orders · id → order) — 2026-12-27 */
     careReady: false,   /* care_admin state 를 읽었을 때만 true */
+    careInq: [],        /* 💳 카드 결제 요청 확인용 고객 문의 (care_admin inquiries) — 2026-12-28 */
     careFold: true,     /* 신규설치 탭 기본 보기 — 고객 케어 진행 중인 고객 카드를 1줄 배지로 접기 (기본 ON) */
     focusQuoteId: "",   /* 🔗 admin.html?id=<quoteId> 직접 진입 — 그 카드를 펼치고 스크롤 */
     mkTab: "pending",
@@ -6327,9 +6359,11 @@
       rpc("market_chat_admin_rooms", { p_key: state.adminKey }).catch(function(){ return null; }),
       /* 🛡️ 고객 케어 진행 중(케어 토큰 발급 고객) — 신규설치 탭에서 1줄 배지로 접어 보여 준다 (2026-12-27).
          실패·미적용이면 null → 예전처럼 전부 카드로 보인다. */
-      rpc("care_admin", { p_key: state.adminKey, p_action: "state", p_payload: {} }).catch(function(){ return null; })
+      rpc("care_admin", { p_key: state.adminKey, p_action: "state", p_payload: {} }).catch(function(){ return null; }),
+      /* 💳 카드 결제 요청([카드 결제 요청] 문의) — 상단 배지·안내 멘트 복사 (2026-12-28) */
+      rpc("care_admin", { p_key: state.adminKey, p_action: "inquiries", p_payload: {} }).catch(function(){ return null; })
     ]).then(function(results){
-      var r1 = results[0], r2 = results[1], r3 = results[2], r4 = results[3], r5 = results[4];
+      var r1 = results[0], r2 = results[1], r3 = results[2], r4 = results[3], r5 = results[4], r6 = results[5];
       if (!r1 || !r1.ok || !r2 || !r2.ok) {
         if ((r1 && r1.error === "unauthorized") || (r2 && r2.error === "unauthorized")) {
           clearKey();
@@ -6348,6 +6382,7 @@
         r5.orders.forEach(function(o){ if (o && o.id && o.token) state.careIds[String(o.id)] = o; });
         state.careReady = true;
       }
+      state.careInq = (r6 && r6.ok && Array.isArray(r6.inquiries)) ? r6.inquiries : [];
       EXT_LIST = allQuotes.filter(isExtQuote).map(extFromQuote);
       extCacheSave(EXT_LIST);
       /* 예전에 이 기기에만 저장해 둔 외부 계약이 있으면 서버로 1회 옮긴다 */
@@ -6393,6 +6428,10 @@
     setBadge("badge-reloc", relocNew);
     setBadge("badge-newbooth", newBNew);
     setBadge("badge-market", mkCount);
+    /* 💳 카드 결제 요청 — 상단 고정 배지 (미처리 건이 있을 때만 보임) */
+    var crqN = cardReqPending().length;
+    var tcr = document.getElementById("top-cardreq");
+    if (tcr){ tcr.hidden = crqN <= 0; tcr.textContent = "💳 카드 결제 요청 " + crqN + "건"; }
   }
   function setBadge(id, n){
     var el = document.getElementById(id);
@@ -6449,7 +6488,7 @@
     /* 대표 승인 기록 — 확정가·할인 내역·결제수단을 서버 메모에도 남긴다 (다른 기기·케어 문서가 같이 읽음) */
     var ap = apprOf(q);
     if (ap && ap.final){
-      var payTx = ap.pm === "card" ? "카드·할부(스마트스토어)" : "계좌입금(수수료 없음)";
+      var payTx = ap.pm === "card" ? "카드·할부(페이히어)" : "계좌입금(수수료 없음)";
       lines.push("[승인] " + fmtDate(ap.at) + " · 정가 " + Number(ap.list || 0).toLocaleString("ko-KR")
         + (ap.disc ? " / " + (ap.label || "대표 특별 할인") + " −" + Number(ap.disc).toLocaleString("ko-KR") : "")
         + (ap.stay ? " / 지방 1박 +" + Number(ap.stayFee || APX_STAY_FEE).toLocaleString("ko-KR") : "")
@@ -6904,7 +6943,7 @@
       if (a.pm === "card"){
         out.push("");
         out.push("· 카드·할부 결제");
-        out.push("  스마트스토어 결제 링크");
+        out.push("  페이히어 결제 링크");
         out.push("  " + (cur.link || a.link || PAY_LINK_DEFAULT));
         out.push("  링크에서 카드·할부(개월)를 골라");
         out.push("  계약금을 결제해 주세요.");
@@ -7113,7 +7152,7 @@
     }).join("<i>›</i>") + "</div>";
     var body;
     if (!paid){
-      var pmTxt = (a.pm === "card") ? "카드·할부(스마트스토어 링크)" : "계좌입금";
+      var pmTxt = (a.pm === "card") ? "카드·할부(페이히어 링크)" : "계좌입금";
       body = '<div class="apx-next">'
         + '<div class="nx-top"><span class="nx-k">지금 할 일</span><b>결제 요청 — ' + esc(pmTxt) + ' 안내 보내기</b></div>'
         + '<div class="nx-sub">'
@@ -7194,7 +7233,7 @@
     var c = cur.c;
     if (!c.list || c.list <= 0) return { ok: false, err: "정가를 먼저 넣어 주세요" };
     if (!cur.pm) return { ok: false, err: "결제수단을 골라 주세요" };
-    if (cur.pm === "card" && !String(cur.link || "").trim()) return { ok: false, err: "스마트스토어 결제 링크를 넣어 주세요" };
+    if (cur.pm === "card" && !String(cur.link || "").trim()) return { ok: false, err: "페이히어 결제 링크를 넣어 주세요" };
     var inst = installOf(q);
     var dep = moneyOf(q).deposit;
     if (dep === "" || dep == null) dep = defaultDeposit(cur.final, cur.auto.gKey, isNewBoothQuote(q));
@@ -7254,7 +7293,7 @@
     out.push("");
     if ((a && a.pm) === "card"){
       out.push("💳 카드 · 할부");
-      out.push("  스마트스토어 결제 링크");
+      out.push("  페이히어 결제 링크");
       out.push("· 결제 링크");
       out.push("  " + ((a && a.link) || payLinkOf(q) || PAY_LINK_DEFAULT));
       out.push("· 링크에서 카드 · 할부(개월)를 골라");
@@ -7337,10 +7376,10 @@
       + '</div>'
       + '<div class="apx-pm">'
       + '<button type="button" data-apx-pm="acct" aria-pressed="' + (cur.pm === "acct" ? "true" : "false") + '">🏦 계좌입금<small>수수료 없음 · 기업은행</small></button>'
-      + '<button type="button" data-apx-pm="card" aria-pressed="' + (cur.pm === "card" ? "true" : "false") + '">💳 카드 · 할부<small>스마트스토어 결제 링크</small></button>'
+      + '<button type="button" data-apx-pm="card" aria-pressed="' + (cur.pm === "card" ? "true" : "false") + '">💳 카드 · 할부<small>페이히어 결제 링크</small></button>'
       + '</div>'
       + (cur.pm === "card"
-        ? '<div class="apx-link"><input type="url" data-apx-in="link" value="' + esc(cur.link || PAY_LINK_DEFAULT) + '" placeholder="https://smartstore.naver.com/..." aria-label="스마트스토어 결제 링크">'
+        ? '<div class="apx-link"><input type="url" data-apx-in="link" value="' + esc(cur.link || PAY_LINK_DEFAULT) + '" placeholder="페이히어 결제 링크 주소를 붙여넣어 주세요" aria-label="페이히어 결제 링크">'
           + '<a class="apx-mini" href="' + esc(cur.link || PAY_LINK_DEFAULT) + '" target="_blank" rel="noopener">열기 ↗</a></div>'
         : '')
       + (stale ? '<div class="apx-err">계약 금액이 승인 뒤에 바뀌었습니다 — 아래 계산대로 다시 승인해 주세요</div>' : '')
@@ -10945,6 +10984,70 @@ function openContractModal(q){
     return /\[케어[123]\]/.test(String(q.memo || ""));
   }
 
+  /* ================= 💳 카드 결제 요청 (care-beta → care_inquiry_submit) =================
+     care_inquiries 에 [카드 결제 요청] 태그로 들어온 문의. DB 스키마 변경 없이
+     기존 care_admin 'inquiries' 로 읽고 'reply' 로 발송 완료(status='replied') 처리한다. */
+  var CARD_REQ_REPLY = "페이히어 결제 링크를 문자로 보내드렸습니다. 결제가 확인되면 예약이 확정됩니다.";
+  function isCardReq(x){ return /^\s*\[카드 결제 요청\]/.test(String((x && x.message) || "")); }
+  function parseCardReq(x){
+    var m = String((x && x.message) || "");
+    var f = function(lb){ var r = m.match(new RegExp("^" + lb + "\\s*:\\s*(.+)$", "m")); return r ? r[1].trim() : ""; };
+    return { kind: f("구분"), amount: f("금액"), contractNo: f("계약번호"),
+             name: f("고객명") || String((x && x.customer_name) || "고객"), method: f("결제 방법") };
+  }
+  function cardReqDone(x){ return !!(x && (x.replied_at || x.status === "replied")); }
+  function cardReqPending(){ return (state.careInq || []).filter(function(x){ return isCardReq(x) && !cardReqDone(x); }); }
+  function crqPendFor(qid){ return (state.careInq || []).some(function(x){ return isCardReq(x) && !cardReqDone(x) && String(x.quote_id) === String(qid); }); }
+  function careInqOf(id){ var list = state.careInq || []; for (var i = 0; i < list.length; i++) if (String(list[i].id) === String(id)) return list[i]; return null; }
+  function cardReqMemoText(x){
+    var d = parseCardReq(x);
+    var nm = d.name || "고객";
+    var L = [];
+    L.push("[베오방음] " + nm + " 고객님,");
+    L.push("요청하신 카드·할부 결제 안내드립니다.");
+    L.push("");
+    if (d.kind) L.push("· 구분 — " + d.kind);
+    if (d.amount) L.push("· 요청 금액 — " + d.amount + " (부가세 포함)");
+    if (d.contractNo) L.push("· 계약번호 — " + d.contractNo);
+    L.push("");
+    L.push("· 페이히어 결제 링크");
+    L.push("[페이히어 결제 링크를 여기에 붙여넣어 주세요]");
+    L.push("");
+    if (d.kind === "잔금"){
+      L.push("링크에서 카드·할부(개월)를 고르시고 잔금을 결제해 주세요.");
+    } else {
+      L.push("링크에서 카드·할부(개월)를 고르시고 " + (d.kind || "계약금") + "을 결제해 주세요.");
+      L.push("잔금도 같은 링크에서 결제하시면 됩니다.");
+    }
+    L.push("결제가 확인되면 예약이 확정됩니다.");
+    L.push("");
+    L.push("베오방음");
+    return L.join("\n");
+  }
+  function cardReqBannerHtml(){
+    var pend = cardReqPending(); if (!pend.length) return "";
+    var rows = pend.slice(0, 5).map(function(x){
+      var d = parseCardReq(x);
+      var nm = x.customer_name || d.name || "고객";
+      return '<div class="crb-row" data-crq-row="' + esc(x.id) + '">'
+        + '<div class="crb-info"><b>' + esc(nm) + '</b>'
+        + (d.kind ? '<span class="crb-kind">' + esc(d.kind) + '</span>' : '')
+        + (d.amount ? '<span class="crb-amt">' + esc(d.amount) + '</span>' : '')
+        + (d.contractNo ? '<small>' + esc(d.contractNo) + '</small>' : '')
+        + '</div>'
+        + '<div class="crb-acts">'
+        + '<button type="button" class="crb-btn copy" data-crq-copy="' + esc(x.id) + '">안내 멘트 복사</button>'
+        + '<button type="button" class="crb-btn done" data-crq-done="' + esc(x.id) + '">✓ 발송 완료</button>'
+        + '<a class="crb-btn ghost" href="care-admin.html?id=' + encodeURIComponent(x.quote_id) + '">고객 카드</a>'
+        + '</div></div>';
+    }).join("");
+    return '<section class="crbar" id="cardReqBanner" aria-label="카드 결제 요청">'
+      + '<div class="crbar-hd"><span class="crbar-ic" aria-hidden="true">💳</span>'
+      + '<div class="crbar-tx"><b>카드 결제 요청 ' + pend.length + '건</b><span>페이히어 결제 링크를 보내고 <em>발송 완료</em>를 눌러 주세요</span></div></div>'
+      + '<div class="crb-list">' + rows + (pend.length > 5 ? '<p class="crb-more">외 ' + (pend.length - 5) + '건 — 고객 케어 센터에서 모두 보기</p>' : '') + '</div>'
+      + '</section>';
+  }
+
   function renderQuotesTab(isNewTab){
     var base = state.quotes.filter(function(q){ return isNewTab ? isNewBoothQuote(q) : !isNewBoothQuote(q); });
     /* 2026-12-23 · 탭을 바꾸면 월 필터·펼침 초기화 — 이전설치·신규설치 통계가 섞이지 않게 각각 계산 */
@@ -11075,6 +11178,7 @@ function openContractModal(q){
       var careRows = careFolded.map(function(q){
         return '<a class="carefold-row" href="care-admin.html?id=' + encodeURIComponent(q.id) + '">'
           + '<span class="cf-n">' + esc(q.customer_name || "성함 미기재") + '</span>'
+          + (crqPendFor(q.id) ? '<span class="cf-crq">💳 카드 결제 요청</span>' : '')
           + '<span class="cf-s">' + esc(sizeLineWithDoor(q, true) || "규격 미기재") + '</span>'
           + '<span class="cf-go">🛡️ 고객 케어 진행 중 → 고객 케어</span></a>';
       }).join("");
@@ -11125,6 +11229,7 @@ function openContractModal(q){
       : '';
 
     app.innerHTML = ''
+      + cardReqBannerHtml()
       + (isNewTab ? '<a class="care-hero" href="care-admin.html">'
           + '<span class="ic">🛡️</span>'
           + '<span class="tx"><b>고객 케어 센터</b>'
@@ -11191,6 +11296,7 @@ function openContractModal(q){
     if (q.to_elevator === "없음") alerts.push('<span class="abadge warn">⚠️ 설치지 엘베 없음</span>');
     if (airconTxt) alerts.push('<span class="abadge info">❄️ 에어컨: ' + esc(airconTxt) + '</span>');
     if (payNow) alerts.push('<span class="abadge info">' + (payNow === "카드결제" ? "💳 " : "🧾 ") + esc(payNow) + '</span>');
+    if (crqPendFor(q.id)) alerts.push('<span class="abadge payreq">💳 카드 결제 요청</span>');
     if (pm.listingUrl) alerts.push('<a class="abadge link" href="' + esc(pm.listingUrl) + '" target="_blank" rel="noopener">🔗 매물 링크 ↗</a>');
     /* 주차·하차 환경 — 고객이 고른 값이 있을 때만. 지상 하차는 경고색(우천 경고 대상) */
     var parkNow = parkOf(pm);
@@ -12083,6 +12189,26 @@ function openContractModal(q){
     if (sub) sub.textContent = ((d.wall || d.hinge) ? ("문 " + [d.wall, d.hinge].filter(Boolean).join(" ")) : "문 위치 미정") + " · 정산 " + ((s.pay ? 1 : 0) + (s.tax ? 1 : 0)) + "/2";
   }
   function bindQuoteEvents(){
+    /* 💳 카드 결제 요청 — 안내 멘트 복사 · 발송 완료(care_admin reply 로 status='replied') */
+    Array.prototype.forEach.call(app.querySelectorAll("[data-crq-copy]"), function(b){
+      b.addEventListener("click", function(){
+        var x = careInqOf(b.getAttribute("data-crq-copy")); if (!x) return;
+        copyText(cardReqMemoText(x), "안내 멘트를 복사했습니다 — 페이히어 결제 링크 자리에 링크를 붙여 넣어 보내 주세요");
+      });
+    });
+    Array.prototype.forEach.call(app.querySelectorAll("[data-crq-done]"), function(b){
+      b.addEventListener("click", function(){
+        var id = b.getAttribute("data-crq-done");
+        if (b.disabled) return; b.disabled = true;
+        rpc("care_admin", { p_key: state.adminKey, p_action: "reply", p_payload: { id: id, reply: CARD_REQ_REPLY } }).then(function(r){
+          if (!r || !r.ok){ b.disabled = false; toast("발송 완료로 표시하지 못했습니다" + (r && r.error ? " (" + r.error + ")" : "")); return; }
+          state.careInq = (state.careInq || []).map(function(x){
+            return String(x.id) === String(id) ? Object.assign({}, x, { reply: CARD_REQ_REPLY, replied_at: new Date().toISOString(), status: "replied" }) : x;
+          });
+          render(); toast("발송 완료로 표시했습니다 — 카드 결제 요청 배지가 내려갔습니다");
+        }).catch(function(er){ b.disabled = false; toast("발송 완료로 표시하지 못했습니다: " + ((er && er.message) || "서버 오류")); });
+      });
+    });
     /* 🛡️ 고객 케어 진행 중 접기/펼치기 토글 (기본 접힘) — 2026-12-27 */
     Array.prototype.forEach.call(app.querySelectorAll("[data-carefold]"), function(b){
       b.addEventListener("click", function(){ state.careFold = !state.careFold; render(); });
@@ -17032,6 +17158,18 @@ function openContractModal(q){
     });
   });
   document.getElementById("btn-refresh").addEventListener("click", function(){ toast("최신 화면 불러오는 중…"); location.replace(location.pathname + "?v=" + Date.now() + (location.hash || "")); });
+  var topCrqBtn = document.getElementById("top-cardreq");
+  if (topCrqBtn) topCrqBtn.addEventListener("click", function(){
+    state.nav = "newbooth"; state.qStatus = "all"; state.qQuick = ""; state.qMonth = ""; state.query = "";
+    state.qLimit = Math.max(20, state.qLimit || 20);
+    render();
+    var bn = document.getElementById("cardReqBanner");
+    if (bn){
+      try { bn.scrollIntoView({ behavior: "smooth", block: "start" }); } catch(e){ try { bn.scrollIntoView(); } catch(e2){} }
+      bn.classList.add("is-flash");
+      setTimeout(function(){ bn.classList.remove("is-flash"); }, 1800);
+    }
+  });
   document.getElementById("btn-logout").addEventListener("click", function(){ clearKey(); state.adminKey = ""; PS_COST = null; renderLogin(); });
 
 

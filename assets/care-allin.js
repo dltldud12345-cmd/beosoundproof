@@ -4,7 +4,7 @@
      assets/option-select.js (window.BEOOption) 하나만 본다(options.html 과 같은 정본).
    · 3D 는 configurator-beta.html?embed=1&exact=1&view=cut&s=… 를 iframe 으로 한 번만 불러오고
      옵션을 바꿀 때마다 postMessage(beo:apply-option) 로 즉시 반영한다(새로고침 0).
-   · 2026-12-27: 마지막 「STEP 04 · 결제 · 증빙 방법」 — 계좌입금/카드결제(스마트스토어 결제 링크),
+   · 2026-12-27: 마지막 「STEP 04 · 결제 · 증빙 방법」 — 계좌입금/카드결제(페이히어 결제 링크),
      계좌입금일 때만 증빙(세금계산서/현금영수증/미발행)이 부드럽게 펼쳐진다.
      선택은 결과 코드(?r=)의 s.pay · s.rcpt · s.rcptNote 로 전달된다(DB 스키마 변경 0).
    · 상태
@@ -827,7 +827,7 @@
         + '<div class="asubhead"><h3>결제 방법</h3><span class="ahint">부가세 포함 같은 금액</span></div>'
         + '<div class="aipays" role="group" aria-label="결제 방법">'
         + payCardHtml('bank', ICON_BANK, '계좌입금', '기업은행 계좌로 입금')
-        + payCardHtml('card', ICON_CARD, '카드결제', '스마트스토어 결제 링크')
+        + payCardHtml('card', ICON_CARD, '카드결제', '페이히어 결제 링크')
         + '</div>'
         + '<div class="aipay-drop" id="aiPayBank" data-open="' + (isCard ? 'false' : 'true') + '" aria-hidden="' + (isCard ? 'true' : 'false') + '"' + (isCard ? ' inert' : '') + '>'
         + '<div class="aipay-dropin"><div class="aipay-inner">'
@@ -841,11 +841,38 @@
         + '</div></div></div>'
         + '<div class="aipay-drop" id="aiPayCard" data-open="' + (isCard ? 'true' : 'false') + '" aria-hidden="' + (isCard ? 'false' : 'true') + '"' + (isCard ? '' : ' inert') + '>'
         + '<div class="aipay-dropin"><div class="aipay-inner"><div class="aipay-info">'
-        + '<b>스마트스토어 결제 링크로 안내드립니다</b>'
-        + '<p>요청 주시면 확정 사양에 맞춘 스마트스토어 결제 링크를 문자로 보내드립니다. 링크에서 네이버페이·카드결제로 결제하실 수 있습니다.</p>'
-        + '<p class="sm">할부·혜택은 결제 화면 기준입니다. 결제 금액은 부가세 포함 같은 금액입니다.</p>'
-        + '</div></div></div></div>'
+        + '<b>페이히어 결제 링크로 안내드립니다</b>'
+        + '<p>결제 요청 버튼을 누르시면 문자 앱을 열지 않고 바로 접수됩니다. 대표님이 확인하신 뒤 확정 사양에 맞춘 페이히어 결제 링크를 문자로 보내드립니다.</p>'
+        + '<p class="sm">링크에서 카드·할부(개월)를 고르실 수 있습니다. 결제 금액은 부가세 포함 같은 금액입니다.</p>'
+        + '</div>' + cardReqBlockHtml() + '</div></div></div>'
         + '</section>';
+    }
+    /* 💳 카드·할부 결제 요청 — 문자 앱 대신 care_inquiry_submit 시스템 접수 (2026-12-28).
+       상태(getCardReq)·접수(onCardReq)는 care-beta.html 이 넘겨준다. */
+    function cardReqInfo(){
+      try { return (typeof opts.getCardReq === 'function') ? opts.getCardReq() : null; } catch (e){ return null; }
+    }
+    function cardReqBlockInner(r){
+      var amt = r && r.amount ? r.amount : 0;
+      if (!r || !(amt > 0)) return '';
+      var on = !!r.requested;
+      return '<button type="button" class="aibtn ' + (on ? 'done' : 'primary') + ' fluid" id="aiPayCardReq" data-act="cardReq">'
+        + (on ? ICON_CHECK + ' 결제 요청 접수 완료 · 다시 보기' : esc(r.kind) + ' 카드·할부 결제 요청하기') + '</button>'
+        + '<p class="aipay-hint" id="aiPayCardReqNote">' + (on
+            ? esc(r.kind) + ' ' + won(r.amount) + ' · 접수 완료 — 확인 후 페이히어 결제 링크를 문자로 보내드립니다.'
+            : '문자 앱을 열지 않고 바로 접수됩니다. 확인 후 페이히어 결제 링크를 문자로 보내드립니다.')
+        + '</p>';
+    }
+    function cardReqBlockHtml(r){
+      if (r === undefined) r = cardReqInfo();
+      var inner = cardReqBlockInner(r);
+      return '<div class="aipay-req" id="aiPayCardReqBox"' + (inner ? '' : ' hidden') + '>' + inner + '</div>';
+    }
+    function syncCardReq(){
+      var box = $('aiPayCardReqBox'); if (!box) return;
+      var inner = cardReqBlockInner(cardReqInfo());
+      box.innerHTML = inner;
+      if (inner) box.removeAttribute('hidden'); else box.setAttribute('hidden', '');
     }
     function bindPayNote(){
       var inp = $('aiRcptNote');
@@ -1148,6 +1175,7 @@
           + '<p class="ainline-note">마음에 드는 분위기를 고르시고, 결제 방법과 받으실 증빙을 고르신 뒤 아래 <b>이대로 제작 요청!</b> 버튼을 눌러 주세요. 계약에 없는 옵션은 최종 확인 후 안내드립니다.</p>';
         bindMemo();
         bindPayNote();
+        syncCardReq();
         bar.hidden = false;
         updateBar(cal);
         document.body.classList.add('ai-bar-on');
@@ -1198,6 +1226,10 @@
       var b = tg.closest ? tg.closest('[data-act]') : null;
       if (!b) return;
       var act = b.getAttribute('data-act'), v = b.getAttribute('data-v') || '';
+      if (act === 'cardReq') {
+        if (typeof opts.onCardReq === 'function'){ try { opts.onCardReq(); } catch (e){} }
+        return;
+      }
       if (act === 'copyResult') { copyText(resultUrl(), '결과 링크를 복사했습니다'); markRequested(); return; }
       if (act === 'editAgain') { gotoEdit(); return; }
       if (act === 'memoToggle') { memoOpen = !memoIsOpen(); render(); return; }
@@ -1235,9 +1267,10 @@
       setPvMode: setPvMode,
       openSheet: openSheet,
       closeSheet: closeSheet,
+      syncCardReq: syncCardReq,
       el: el
     };
   }
 
-  root.BEOCareAllIn = { version: '20261228b', create: create, restore: restore };
+  root.BEOCareAllIn = { version: '20261228c', create: create, restore: restore };
 })(typeof window !== 'undefined' ? window : this);

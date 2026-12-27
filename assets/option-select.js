@@ -163,7 +163,7 @@
   /* 결제 방법 · 증빙 1줄 요약 — 확인 시트 · 결과 화면 · 문자 초안 · 발주 메모에 같은 문구로 쓴다 */
   function payRcptLine(s0) {
     var o = s0 || {};
-    if (o.pay === 'card') return '카드결제 · 스마트스토어 결제 링크 안내 필요';
+    if (o.pay === 'card') return '카드결제 · 페이히어 결제 링크 안내 필요';
     if (o.pay !== 'bank') return '';
     var rc = rcptLabel(o.rcpt);
     if (!rc) return '계좌입금 · 증빙 미선택';
@@ -175,7 +175,7 @@
     var o = s0 || {};
     var out = [];
     if (o.pay === 'card') {
-      out.push({ k: '결제 방법', v: '카드결제 (스마트스토어 결제 링크 안내 필요)', tone: 'warn' });
+      out.push({ k: '결제 방법', v: '카드결제 (페이히어 결제 링크 안내 필요)', tone: 'warn' });
       return out;
     }
     if (o.pay !== 'bank') return out;
