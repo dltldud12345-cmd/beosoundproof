@@ -3322,6 +3322,65 @@
   .mk-stale{display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:3px 8px;border-radius:999px;background:#FFF0D2;color:#8A4B06;font-size:var(--fs-1);font-weight:800;vertical-align:middle}
   .mk-self-line{flex-wrap:wrap;gap:4px 8px}
   .mk-self-line span{padding:2px 7px;border-radius:999px;background:var(--paper-2, #EFEADE);font-size:var(--fs-1);font-weight:700;color:var(--body)}
+
+  /* 중고 중개형 3자 실시간 채팅 (B안 · 2026-12-27) — 중고마켓 탭 '중개 채팅' */
+  .mk-chat-new{display:inline-flex;align-items:center;margin-left:6px;padding:3px 8px;border-radius:999px;background:#E0492F;color:#fff;font-size:var(--fs-1);font-weight:800;vertical-align:middle}
+  .mk-chat-live{display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:2px 7px;border-radius:999px;background:var(--accent-t);color:var(--accent-d);font-size:var(--fs-1);font-weight:800}
+  .mk-chat-help{margin:0 0 var(--sp-1);padding:10px 12px;border-radius:var(--r-md);background:var(--soft);border:1px solid var(--line2);font-size:var(--fs-1);line-height:1.6;color:var(--body)}
+  .mkc{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;padding:clamp(0px,2vw,24px)}
+  .mkc[hidden]{display:none}
+  .mkc-bg{position:absolute;inset:0;background:rgba(14,17,19,.6)}
+  .mkc-panel{position:relative;display:flex;flex-direction:column;width:min(620px,100%);height:min(92vh,860px);max-height:100%;background:var(--paper);border-radius:var(--r-lg);overflow:hidden;box-shadow:0 40px 90px -30px rgba(0,0,0,.6)}
+  .mkc-head{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px 10px 14px;background:#fff;border-bottom:1px solid var(--line2)}
+  .mkc-head-tx{min-width:0}
+  .mkc-head-tx b{display:block;font-size:var(--fs-5);letter-spacing:-.02em;line-height:1.3}
+  .mkc-head-tx span{display:block;margin-top:2px;font-size:var(--fs-2);color:var(--muted);line-height:1.4}
+  .mkc-x{flex:none;min-width:44px;min-height:44px;border-radius:var(--r-pill);border:1px solid var(--line);background:#fff;font:inherit;font-size:var(--fs-2);font-weight:800;color:var(--ink);cursor:pointer}
+  .mkc-bar{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;background:var(--soft);border-bottom:1px solid var(--line2)}
+  .mkc-bar-tx{min-width:0}
+  .mkc-bar-tx b{display:block;font-size:var(--fs-3);font-weight:800;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mkc-bar-tx span{display:block;margin-top:1px;font-size:var(--fs-2);color:var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mkc-quote{flex:none;min-height:44px;display:inline-flex;align-items:center;justify-content:center;padding:0 12px;border-radius:var(--r-md);background:var(--ink);color:#fff;font-size:var(--fs-2);font-weight:800;text-decoration:none;white-space:nowrap}
+  .mkc-contacts{flex:none;display:flex;flex-wrap:wrap;gap:6px 10px;padding:8px 14px;background:#fff;border-bottom:1px solid var(--line2);font-size:var(--fs-2);color:var(--body)}
+  .mkc-contacts b{color:var(--ink);font-weight:800;margin-right:4px}
+  .mkc-contacts a{color:var(--accent-d);font-weight:800;text-decoration:underline;display:inline-flex;align-items:center;min-height:44px}
+  .mkc-notice{flex:none;margin:0;padding:8px 14px;background:var(--accent-t);color:var(--accent-d);font-size:var(--fs-2);font-weight:700;line-height:1.45}
+  .mkc-list{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px;display:flex;flex-direction:column;gap:10px;background:var(--paper)}
+  .mkc-row{display:flex;justify-content:flex-start}
+  .mkc-row.is-mine{justify-content:flex-end}
+  .mkc-bubble{max-width:84%;min-width:0;padding:9px 12px 7px;border-radius:14px;border:1px solid var(--line);background:#fff;box-shadow:0 2px 8px -6px rgba(14,16,15,.25)}
+  .mkc-row.b-seller .mkc-bubble{background:#FAF4E8;border-color:#EADFC8}
+  .mkc-row.b-manager .mkc-bubble{background:var(--accent-t);border-color:rgba(46,156,134,.35)}
+  .mkc-row.is-mine .mkc-bubble{background:var(--ink);border-color:var(--ink);color:#fff}
+  .mkc-name{display:block;margin-bottom:2px;font-size:var(--fs-1);font-weight:800;letter-spacing:.02em;color:var(--muted)}
+  .mkc-row.b-manager .mkc-name{color:var(--accent-d)}
+  .mkc-row.is-mine .mkc-name{color:rgba(255,255,255,.72)}
+  .mkc-tx{margin:0;font-size:var(--fs-4);line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
+  .mkc-meta{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-top:3px;font-size:var(--fs-1);color:var(--muted)}
+  .mkc-row.is-mine .mkc-meta{color:rgba(255,255,255,.65)}
+  .mkc-mask{padding:1px 6px;border-radius:999px;background:rgba(46,156,134,.14);color:var(--accent-d);font-weight:800}
+  .mkc-row.is-mine .mkc-mask{background:rgba(255,255,255,.18);color:#fff}
+  .mkc-adm-mask{margin-top:4px;padding:4px 8px;border-radius:8px;background:rgba(255,255,255,.12);font-size:var(--fs-1);line-height:1.5;color:inherit;opacity:.85;overflow-wrap:anywhere}
+  .mkc-row:not(.is-mine) .mkc-adm-mask{background:var(--soft);color:var(--body)}
+  .mkc-row.is-pending .mkc-bubble{opacity:.65}
+  .mkc-row.is-failed .mkc-bubble{border-color:#E2A38F}
+  .mkc-retry{display:inline-flex;align-items:center;min-height:44px;margin-top:2px;padding:0 10px;border-radius:var(--r-md);border:1px solid #EFCFC7;background:var(--warn-bg);color:var(--warn);font:inherit;font-size:var(--fs-2);font-weight:800;cursor:pointer}
+  .mkc-conn{flex:none;margin:0;padding:6px 14px;background:#FFF4DE;color:#7A4A06;font-size:var(--fs-2);font-weight:700;text-align:center}
+  .mkc-conn[hidden]{display:none}
+  .mkc-tools{flex:none;display:flex;gap:8px;flex-wrap:wrap;padding:8px 12px 0;background:#fff;border-top:1px solid var(--line2)}
+  .mkc-tpl{min-height:44px;padding:0 12px;border-radius:var(--r-md);border:1px solid rgba(46,156,134,.4);background:var(--accent-t);color:var(--accent-d);font:inherit;font-size:var(--fs-2);font-weight:800;cursor:pointer}
+  .mkc-form{flex:none;display:flex;align-items:flex-end;gap:8px;padding:8px 12px calc(10px + env(safe-area-inset-bottom,0px));background:#fff}
+  .mkc-input{flex:1 1 auto;min-width:0;min-height:46px;max-height:120px;padding:11px 12px;border:1px solid var(--line);border-radius:14px;background:var(--paper);font:inherit;font-size:var(--fs-4);line-height:1.45;color:var(--ink);resize:none;overflow-y:auto}
+  .mkc-input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(46,156,134,.16)}
+  .mkc-send{flex:none;min-height:46px;min-width:64px;padding:0 14px;border-radius:14px;border:0;background:var(--ink);color:#fff;font:inherit;font-size:var(--fs-3);font-weight:800;cursor:pointer}
+  .mkc-send[disabled]{opacity:.5}
+  .mkc-empty{padding:24px 8px;text-align:center;font-size:var(--fs-3);line-height:1.7;color:var(--muted)}
+  @media (max-width:640px){
+    .mkc{padding:0;align-items:stretch}
+    .mkc-panel{width:100%;height:100vh;height:100dvh;border-radius:0;box-shadow:none}
+    .mkc-head{padding-top:calc(10px + env(safe-area-inset-top,0px))}
+    .mkc-bubble{max-width:86%}
+  }
 </style>
 <link rel="stylesheet" href="assets/beo-photo-viewer.css?v=20261223a">
 </head>
@@ -3877,6 +3936,38 @@
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- 중고 중개형 3자 실시간 채팅 — 관리자(베오방음 매니저) 채팅방 (B안 · 2026-12-27) -->
+<div class="mkc" id="adm-chat" hidden>
+  <div class="mkc-bg" data-admc-close></div>
+  <div class="mkc-panel" role="dialog" aria-modal="true" aria-labelledby="admc-title">
+    <header class="mkc-head">
+      <div class="mkc-head-tx">
+        <b id="admc-title">중개 채팅</b>
+        <span id="admc-sub">베오방음 매니저 이름으로 발신합니다 · 구매자·판매자 연락처 원문은 여기서만 보입니다</span>
+      </div>
+      <button type="button" class="mkc-x" id="admc-close" aria-label="채팅 닫기" data-admc-close>✕ 닫기</button>
+    </header>
+    <div class="mkc-bar">
+      <div class="mkc-bar-tx">
+        <b id="admc-l-title">매물</b>
+        <span id="admc-l-meta"></span>
+      </div>
+      <a class="mkc-quote" href="quote.html" target="_blank" rel="noopener">견적 페이지</a>
+    </div>
+    <div class="mkc-contacts" id="admc-contacts"></div>
+    <p class="mkc-notice">구매자·판매자가 보낸 연락처는 상대에게 <b>[연락처 비공개]</b>로 가려집니다. 여기서는 원문이 보입니다.</p>
+    <div class="mkc-list" id="admc-list" aria-live="polite"></div>
+    <p class="mkc-conn" id="admc-conn" hidden>연결이 끊겨 다시 연결하는 중입니다…</p>
+    <div class="mkc-tools">
+      <button type="button" class="mkc-tpl" id="admc-tpl">📋 이전설치 견적 안내</button>
+    </div>
+    <form class="mkc-form" id="admc-form" novalidate>
+      <textarea class="mkc-input" id="admc-input" rows="1" maxlength="1000" placeholder="베오방음 매니저로 보낼 메시지" aria-label="메시지 입력"></textarea>
+      <button type="submit" class="mkc-send" id="admc-send">보내기</button>
+    </form>
+  </div>
+</div>
 
 <datalist id="ps-region-list"></datalist>
 
@@ -5451,6 +5542,7 @@
     mkSelfMap: {},      /* 관리자 v2 상태(id → pin_set·토큰·잠금·갱신) — 07-market-self-manage.sql 적용 후에만 */
     mkSelfReady: false,
     mkReset: null,      /* 방금 발급한 새 관리 링크 배너 {id, token} */
+    marketChat: { rooms: [], unread: 0, ready: false },   /* 중개 채팅 (09-market-chat.sql) — 미적용이면 ready:false */
     lbPhotos: [],
     lbIdx: 0,
     schedMsOpen: false   /* ② 월 손익 펼침 상태 — 다시 그려도 유지 (2026-12-25) */
@@ -5891,9 +5983,11 @@
       rpc("relocation_admin", { p_key: state.adminKey, p_action: "list" }),
       rpc("market_admin", { p_key: state.adminKey, p_action: "list" }),
       /* 07-market-self-manage.sql 적용 후에만 응답 — 아직이면 null (기존 화면 그대로) */
-      rpc("market_admin_v2", { p_key: state.adminKey, p_action: "state", p_payload: {} }).catch(function(){ return null; })
+      rpc("market_admin_v2", { p_key: state.adminKey, p_action: "state", p_payload: {} }).catch(function(){ return null; }),
+      /* 09-market-chat.sql 적용 후에만 응답 — 아직이면 null (중개 채팅 탭은 안내만) */
+      rpc("market_chat_admin_rooms", { p_key: state.adminKey }).catch(function(){ return null; })
     ]).then(function(results){
-      var r1 = results[0], r2 = results[1], r3 = results[2];
+      var r1 = results[0], r2 = results[1], r3 = results[2], r4 = results[3];
       if (!r1 || !r1.ok || !r2 || !r2.ok) {
         if ((r1 && r1.error === "unauthorized") || (r2 && r2.error === "unauthorized")) {
           clearKey();
@@ -5922,6 +6016,10 @@
         r3.listings.forEach(function(x){ state.mkSelfMap[x.id] = x; });
         state.mkSelfReady = true;
       }
+      state.marketChat = { rooms: [], unread: 0, ready: false };
+      if (r4 && r4.ok && Array.isArray(r4.rooms)) {
+        state.marketChat = { rooms: r4.rooms, unread: Number(r4.unread) || 0, ready: true };
+      }
       /* 매입가·마진은 관리자 키 인증 뒤 Supabase price_admin RPC 로만 받는다 */
       psCostLoad().then(function(){
         if (cb) return cb(true);
@@ -5937,7 +6035,8 @@
     var relocNew = state.quotes.filter(function(q){ return !isNewBoothQuote(q) && stageOf(q) === "new"; }).length;
     var newBNew = state.quotes.filter(function(q){ return isNewBoothQuote(q) && stageOf(q) === "new"; }).length;
     var mkCount = state.market.listings.filter(function(l){ return l.status === "pending"; }).length
-      + state.market.inquiries.filter(function(i){ return i.status === "new"; }).length;
+      + state.market.inquiries.filter(function(i){ return i.status === "new"; }).length
+      + (state.marketChat ? (Number(state.marketChat.unread) || 0) : 0);
 
     setBadge("badge-reloc", relocNew);
     setBadge("badge-newbooth", newBNew);
@@ -10941,11 +11040,13 @@ function openContractModal(q){
     var inquiries = state.market.inquiries;
     var pend = listings.filter(function(l){ return l.status === "pending"; });
     var newInq = inquiries.filter(function(i){ return i.status === "new"; });
+    var mc = state.marketChat || { rooms: [], unread: 0, ready: false };
 
     var tabs = [
       ["pending", "검수 대기 " + pend.length],
       ["all", "전체 매물 " + listings.length],
-      ["inq", "구매 문의 " + newInq.length + "/" + inquiries.length]
+      ["inq", "구매 문의 " + newInq.length + "/" + inquiries.length],
+      ["chat", "중개 채팅 " + mc.rooms.length + (mc.unread > 0 ? " · 안 읽음 " + mc.unread : "")]
     ].map(function(t){
       return '<button type="button" class="stab" data-mktab="' + t[0] + '" aria-pressed="' + (state.mkTab === t[0] ? "true" : "false") + '">' + t[1] + '</button>';
     }).join("");
@@ -10955,6 +11056,8 @@ function openContractModal(q){
       body = pend.length ? pend.map(renderListingCard).join("") : '<div class="empty">검수 대기 중인 매물이 없습니다.</div>';
     } else if (state.mkTab === "all") {
       body = listings.length ? listings.map(renderListingCard).join("") : '<div class="empty">등록된 매물이 없습니다.</div>';
+    } else if (state.mkTab === "chat") {
+      body = renderMarketChatTab();
     } else {
       body = inquiries.length ? inquiries.map(renderInquiryCard).join("") : '<div class="empty">들어온 구매 문의가 없습니다.</div>';
     }
@@ -10971,6 +11074,35 @@ function openContractModal(q){
     }
     app.innerHTML = resetBar + '<div class="subtabs">' + tabs + '</div><div class="grid">' + body + '</div>';
     bindMarketEvents();
+  }
+
+  /* ---------- 중고마켓 탭 · 중개 채팅 방 목록 (B안 · 2026-12-27) ---------- */
+  function renderMarketChatTab(){
+    var mc = state.marketChat || { rooms: [], unread: 0, ready: false };
+    var help = '<div class="mk-chat-help">구매자·판매자·베오방음 매니저 3자가 함께 보는 채팅방입니다. 구매자·판매자가 보낸 연락처는 서버에서 <b>[연락처 비공개]</b>로 가려지고, 여기(관리자)에서만 원문이 보입니다.</div>';
+    if (!mc.ready) {
+      return help + '<div class="empty">중개 채팅 기능이 아직 준비되지 않았습니다 — 09-market-chat.sql 을 적용하면 채팅방이 여기에 표시됩니다.</div>';
+    }
+    if (!mc.rooms.length) {
+      return help + '<div class="empty">아직 열린 중개 채팅방이 없습니다. 구매자가 매물 상세에서 채팅 문의를 보내면 여기에 나타납니다.</div>';
+    }
+    return help + mc.rooms.map(renderChatRoomCard).join("");
+  }
+  function renderChatRoomCard(c){
+    var un = Number(c.unread) || 0;
+    var bdig = digits(c.buyer_contact), sdig = digits(c.seller_contact);
+    return '<article class="qsheet' + (un > 0 ? " is-new" : "") + '">'
+      + '<div class="qs-head"><div style="min-width:0">'
+      + '  <div class="qs-who"><span class="qs-name">' + esc(c.listing_title || "매물") + '</span>'
+      + (un > 0 ? '<span class="mk-chat-new">새 메시지 ' + un + '</span>' : '')
+      + '  </div>'
+      + '  <div class="qs-meta"><span>구매자 ' + esc(c.buyer_name || "-") + '</span><span>판매자 ' + esc(c.seller_name || "-") + '</span><span>최근 ' + esc(mkAgo(c.last_message_at)) + '</span></div>'
+      + '  <div class="qs-meta mk-chat-contacts"><span>구매자 연락처 ' + (bdig ? '<a class="qs-phone" href="tel:' + esc(bdig) + '">' + esc(c.buyer_contact) + '</a>' : esc(c.buyer_contact || "-")) + '</span>'
+      + '    <span>판매자 연락처 ' + (sdig ? '<a class="qs-phone" href="tel:' + esc(sdig) + '">' + esc(c.seller_contact) + '</a>' : esc(c.seller_contact || "-")) + '</span></div>'
+      + '</div></div>'
+      + (c.last_message_preview ? '<div class="memo-box">' + esc(c.last_message_preview) + '</div>' : '')
+      + '<div class="qs-foot"><div class="qacts"><button type="button" class="abtn solid" data-chatopen="' + esc(c.id) + '">💬 중개 채팅방 열기</button></div></div>'
+      + '</article>';
   }
 
   /* 2026-12-27 B안 관리자 헬퍼 */
@@ -11686,8 +11818,299 @@ function openContractModal(q){
     });
     var rx = document.getElementById("mk-reset-close");
     if (rx) rx.addEventListener("click", function(){ state.mkReset = null; render(); });
+    Array.prototype.forEach.call(app.querySelectorAll("[data-chatopen]"), function(b){
+      b.addEventListener("click", function(){ openAdminChat(b.getAttribute("data-chatopen")); });
+    });
     bindLightbox();
   }
+
+  /* ============================================================
+     중고 중개형 3자 실시간 채팅 — 관리자(베오방음 매니저) 화면 (B안 · 2026-12-27)
+     · 관리자 키(p_key)로만 RPC 통과 · 원문(body) + 구매자/판매자 연락처 원문
+     · 실시간: Supabase Realtime 경량 WebSocket(내용 없는 핑) + 4초 폴링
+     ============================================================ */
+  var ADM_CHAT_POLL_MS = 4000;
+  var ADM_CHAT_TEMPLATE = "안녕하세요, 베오방음 매니저입니다.\n이 부스의 해체·운반·재설치 비용은 출발지·도착지 주소와 층수, 엘리베이터 여부에 따라 달라집니다.\n아래 간편 견적에 주소와 층수를 남겨 주시면 확인한 뒤 안내드리겠습니다.\n▸ 이전설치 간편 견적: https://beosoundproof.com/relocation.html\n▸ 신규 제작 간편 견적: https://beosoundproof.com/quote.html";
+  var admChat = {
+    open: false, roomId: "", room: null, msgs: [], lastId: 0, tmpSeq: 0,
+    poll: null, busy: false, ws: null, wsTimer: null, wsTries: 0, wsRef: 0, hbAt: 0
+  };
+  function admChatTime(iso){
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return "";
+    return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  }
+  function admChatNameOf(m){
+    var r = m.sender_role;
+    if (r === "manager") return "베오방음 매니저";
+    var base = r === "buyer" ? "구매자" : "판매자";
+    return (m.sender_name && m.sender_name !== base) ? (base + " · " + m.sender_name) : base;
+  }
+  function admChatBubbleHTML(m, i){
+    var role = m.sender_role || "buyer";
+    var mine = role === "manager";
+    var prev = admChat.msgs[i - 1];
+    var showName = !mine && (!prev || prev.sender_role !== role);
+    var cls = "mkc-row b-" + role + (mine ? " is-mine" : "") + (m._pending ? " is-pending" : "") + (m._failed ? " is-failed" : "");
+    var badge = m.masked ? '<span class="mkc-mask">가림 있음</span>' : "";
+    return '<div class="' + cls + '" data-admc-id="' + esc(m.id) + '">'
+      + '<div class="mkc-bubble">'
+        + (showName ? '<span class="mkc-name">' + esc(admChatNameOf(m)) + '</span>' : '')
+        + '<p class="mkc-tx">' + esc(m.body) + '</p>'
+        + (m.masked ? '<div class="mkc-adm-mask">상대 화면: ' + esc(m.masked_body) + '</div>' : '')
+        + '<div class="mkc-meta">' + badge + '<time>' + esc(admChatTime(m.created_at)) + '</time></div>'
+        + (m._failed ? '<button type="button" class="mkc-retry" data-admc-retry="' + esc(m.id) + '">다시 보내기</button>' : "")
+      + '</div>'
+    + '</div>';
+  }
+  function renderAdmChatMessages(){
+    var list = document.getElementById("admc-list");
+    if (!list) return;
+    if (!admChat.msgs.length) {
+      list.innerHTML = '<p class="mkc-empty">아직 메시지가 없습니다. 템플릿으로 첫 안내를 보내보세요.</p>';
+      return;
+    }
+    list.innerHTML = admChat.msgs.map(admChatBubbleHTML).join("");
+  }
+  function admChatAtBottom(){
+    var list = document.getElementById("admc-list");
+    if (!list) return true;
+    return list.scrollHeight - list.scrollTop - list.clientHeight < 80;
+  }
+  function admChatScrollBottom(force){
+    var list = document.getElementById("admc-list");
+    if (!list) return;
+    if (force || admChatAtBottom()) list.scrollTop = list.scrollHeight;
+  }
+  function admChatSetConn(off){
+    var el = document.getElementById("admc-conn");
+    if (el) el.hidden = !off;
+  }
+  function admChatPaintRoom(){
+    var r = admChat.room || {};
+    var l = r.listing || {};
+    var t = document.getElementById("admc-l-title"), meta = document.getElementById("admc-l-meta");
+    if (t) t.textContent = l.title || "매물";
+    var sp = [l.width_mm, l.depth_mm, l.height_mm].map(function(v){ return v ? Number(v).toLocaleString("ko-KR") : "?"; }).join(" × ");
+    var pr = Number(l.price) > 0 ? (Number(l.price).toLocaleString("ko-KR") + "원") : "가격 미기재";
+    if (meta) meta.textContent = [l.brand || "기타", sp + " mm", [l.region, l.region_detail].filter(Boolean).join(" "), pr].filter(Boolean).join(" · ");
+    var c = document.getElementById("admc-contacts");
+    if (c) {
+      var bd = digits(r.buyer_contact), sd = digits(r.seller_contact);
+      c.innerHTML = '<span><b>구매자</b>' + esc(r.buyer_name || "-") + ' ' + (bd ? '<a href="tel:' + esc(bd) + '">' + esc(r.buyer_contact) + '</a>' : esc(r.buyer_contact || "")) + '</span>'
+        + '<span><b>판매자</b>' + esc(r.seller_name || "-") + ' ' + (sd ? '<a href="tel:' + esc(sd) + '">' + esc(r.seller_contact) + '</a>' : esc(r.seller_contact || "")) + '</span>';
+    }
+  }
+  function admChatApply(msgs, full){
+    var arr = full ? [] : admChat.msgs.slice();
+    var have = {};
+    arr.forEach(function(m){ if (m.id > 0) have[m.id] = 1; });
+    (msgs || []).forEach(function(m){ if (m && m.id != null && !have[m.id]) { have[m.id] = 1; arr.push(m); } });
+    var srv = [], loc = [];
+    arr.forEach(function(m){ (m.id > 0 ? srv : loc).push(m); });
+    srv.sort(function(a, b){ return a.id - b.id; });
+    var seen = {};
+    srv = srv.filter(function(m){ if (seen[m.id]) return false; seen[m.id] = 1; return true; });
+    admChat.msgs = srv.concat(loc);
+    var max = admChat.lastId;
+    srv.forEach(function(m){ if (m.id > max) max = m.id; });
+    admChat.lastId = max;
+    renderAdmChatMessages();
+  }
+  function admChatRefresh(){
+    if (!admChat.open || admChat.busy) return;
+    admChat.busy = true;
+    var wasFull = !(admChat.lastId > 0);
+    var body = { p_key: state.adminKey, p_room_id: admChat.roomId };
+    if (!wasFull) body.p_after_id = admChat.lastId;
+    rpc("market_chat_admin_open", body).then(function(res){
+      admChat.busy = false;
+      if (!admChat.open) return;
+      if (!res || !res.ok) {
+        if (res && res.error === "unauthorized") { closeAdminChat(); toast("관리자 키가 만료됐습니다"); renderLogin("관리자 키가 만료되었거나 맞지 않습니다."); return; }
+        admChatSetConn(true);
+        return;
+      }
+      admChatSetConn(false);
+      if (res.room) admChat.room = res.room;
+      admChatPaintRoom();
+      var wasAtBot = admChatAtBottom();
+      admChatApply(res.messages || [], wasFull);
+      if (wasFull || wasAtBot) admChatScrollBottom(true);
+      /* 읽음 처리된 안 읽은 수를 목록 배지에도 반영 */
+      if (wasFull && state.marketChat && state.marketChat.rooms) {
+        var before = Number(state.marketChat.unread) || 0;
+        var room = state.marketChat.rooms.filter(function(x){ return x.id === admChat.roomId; })[0];
+        if (room && Number(room.unread) > 0) {
+          state.marketChat.unread = Math.max(0, before - Number(room.unread));
+          room.unread = 0;
+          updateBadges();
+        }
+      }
+    }).catch(function(){
+      admChat.busy = false;
+      if (admChat.open) admChatSetConn(true);
+    });
+  }
+  function admChatStartLive(){
+    admChatStopLive();
+    admChat.poll = setInterval(function(){
+      if (!admChat.open || document.hidden) return;
+      admChatBeat();
+      admChatRefresh();
+    }, ADM_CHAT_POLL_MS);
+  }
+  function admChatStopLive(){
+    if (admChat.poll) { clearInterval(admChat.poll); admChat.poll = null; }
+    admChatWsClose();
+  }
+  function admChatWsUrl(){
+    return SB.url.replace(/^https?:/, function(m){ return m === "https:" ? "wss:" : "ws:"; })
+      + "/realtime/v1/websocket?apikey=" + encodeURIComponent(SB.key) + "&vsn=1.0.0";
+  }
+  function admChatWsClose(){
+    if (admChat.wsTimer) { clearTimeout(admChat.wsTimer); admChat.wsTimer = null; }
+    if (admChat.ws) {
+      var ws = admChat.ws; admChat.ws = null;
+      try { ws.onopen = ws.onmessage = ws.onerror = ws.onclose = null; ws.close(); } catch (e) {}
+    }
+  }
+  function admChatWsConnect(){
+    if (!admChat.open || !admChat.roomId || !window.WebSocket) return;
+    admChatWsClose();
+    var ws;
+    try { ws = new WebSocket(admChatWsUrl()); } catch (e) { return; }
+    admChat.ws = ws;
+    ws.onopen = function(){
+      admChat.wsTries = 0;
+      try {
+        ws.send(JSON.stringify({ topic: "realtime:public:market_chat_messages", event: "phx_join",
+          payload: { access_token: SB.key, config: { postgres_changes: [{ event: "INSERT", schema: "public", table: "market_chat_messages", filter: "room_id=eq." + admChat.roomId }] } },
+          ref: String(++admChat.wsRef) }));
+        ws.send(JSON.stringify({ topic: "realtime:market-chat-" + admChat.roomId, event: "phx_join",
+          payload: { access_token: SB.key, config: { broadcast: { ack: false, self: false } } },
+          ref: String(++admChat.wsRef) }));
+      } catch (e) {}
+      admChat.hbAt = 0;
+      admChatBeat();
+    };
+    ws.onmessage = function(ev){
+      var d = null;
+      try { d = JSON.parse(ev.data); } catch (e) { return; }
+      if (!d) return;
+      if (d.event === "postgres_changes" || d.event === "broadcast") admChatRefresh();
+    };
+    ws.onerror = function(){};
+    ws.onclose = function(){
+      if (admChat.ws !== ws) return;
+      admChat.ws = null;
+      if (!admChat.open) return;
+      var delay = Math.min(30000, 2000 * Math.pow(2, Math.min(admChat.wsTries, 4)));
+      admChat.wsTries++;
+      admChat.wsTimer = setTimeout(admChatWsConnect, delay);
+    };
+  }
+  function admChatBeat(){
+    if (admChat.ws && admChat.ws.readyState === 1 && Date.now() - admChat.hbAt > 20000) {
+      admChat.hbAt = Date.now();
+      try { admChat.ws.send(JSON.stringify({ topic: "phoenix", event: "heartbeat", payload: {}, ref: String(++admChat.wsRef) })); } catch (e) {}
+    }
+  }
+  function openAdminChat(roomId){
+    var el = document.getElementById("adm-chat");
+    if (!el) return;
+    admChat.open = true; admChat.roomId = roomId; admChat.room = null;
+    admChat.msgs = []; admChat.lastId = 0; admChat.tmpSeq = 0;
+    el.hidden = false;
+    document.documentElement.classList.add("admin-modal-open");
+    admChatPaintRoom();
+    renderAdmChatMessages();
+    admChatScrollBottom(true);
+    admChatSetConn(false);
+    admChatStartLive();
+    admChatWsConnect();
+    admChatRefresh();
+  }
+  function closeAdminChat(){
+    if (!admChat.open) return;
+    admChat.open = false;
+    admChatStopLive();
+    admChatSetConn(false);
+    var el = document.getElementById("adm-chat");
+    if (el) el.hidden = true;
+    document.documentElement.classList.remove("admin-modal-open");
+    render();   /* 목록·배지 갱신 */
+  }
+  function admChatGrowInput(){
+    var inp = document.getElementById("admc-input");
+    if (!inp) return;
+    inp.style.height = "auto";
+    inp.style.height = Math.min(120, Math.max(46, inp.scrollHeight)) + "px";
+  }
+  function admChatSubmit(e){
+    if (e) e.preventDefault();
+    if (!admChat.open) return;
+    var inp = document.getElementById("admc-input");
+    var text = String((inp && inp.value) || "").trim();
+    if (!text) return;
+    if (text.length > 1000) { toast("메시지는 1,000자까지 보낼 수 있습니다"); return; }
+    inp.value = "";
+    admChatGrowInput();
+    var tmp = { id: --admChat.tmpSeq, raw: text, sender_role: "manager", sender_name: "베오방음 매니저", body: text, masked_body: text, masked: false, created_at: new Date().toISOString(), _pending: true, _failed: false };
+    admChat.msgs.push(tmp);
+    renderAdmChatMessages();
+    admChatScrollBottom(true);
+    admChatPost(tmp);
+  }
+  function admChatPost(tmp){
+    tmp._pending = true; tmp._failed = false;
+    renderAdmChatMessages();
+    rpc("market_chat_admin_send", { p_key: state.adminKey, p_room_id: admChat.roomId, p_body: tmp.raw }).then(function(res){
+      if (!res || !res.ok) throw new Error((res && res.error) || "fail");
+      var m = res.message;
+      var i = admChat.msgs.indexOf(tmp);
+      if (i >= 0) admChat.msgs[i] = m; else admChat.msgs.push(m);
+      if (Number(m.id) > admChat.lastId) admChat.lastId = Number(m.id);
+      renderAdmChatMessages();
+      admChatScrollBottom(true);
+      admChatRefresh();
+    }).catch(function(){
+      tmp._pending = false; tmp._failed = true;
+      renderAdmChatMessages();
+      admChatScrollBottom(true);
+    });
+  }
+  (function bindAdmChat(){
+    var el = document.getElementById("adm-chat");
+    if (!el) return;
+    el.addEventListener("click", function(e){
+      if (e.target.closest("[data-admc-close]")) { closeAdminChat(); return; }
+      var rt = e.target.closest("[data-admc-retry]");
+      if (rt) {
+        var rid = Number(rt.getAttribute("data-admc-retry"));
+        var t = admChat.msgs.filter(function(x){ return x.id === rid; })[0];
+        if (t && t._failed) admChatPost(t);
+      }
+    });
+    var form = document.getElementById("admc-form");
+    if (form) form.addEventListener("submit", admChatSubmit);
+    var inp = document.getElementById("admc-input");
+    if (inp) {
+      inp.addEventListener("input", admChatGrowInput);
+      inp.addEventListener("keydown", function(e){
+        if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); admChatSubmit(); }
+      });
+    }
+    var tpl = document.getElementById("admc-tpl");
+    if (tpl) tpl.addEventListener("click", function(){
+      var box = document.getElementById("admc-input");
+      if (!box) return;
+      box.value = ADM_CHAT_TEMPLATE;
+      admChatGrowInput();
+      try { box.focus(); box.setSelectionRange(box.value.length, box.value.length); } catch (e) {}
+      toast("이전설치 견적 안내 문구를 넣었습니다 — 확인 후 보내세요");
+    });
+  })();
 
   function bindLightbox(){
     Array.prototype.forEach.call(app.querySelectorAll("[data-lb-id]"), function(b){
