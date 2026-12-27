@@ -282,6 +282,19 @@ def main():
             check(f"A[{vw}] 3D 내부 시점 — 보조등 lightGroup 숨김 · 중앙등 led 표시", s_int["parts"] == {"lightGroup": False, "led": True}, s_int["parts"])
             check(f"A[{vw}] 기본 공유 요약 — '보컬' 0", s["shareSummary"] == "슈퍼싱글 1,500×1,800 · 치수 OFF · 내 방 OFF", s["shareSummary"])
             check(f"A[{vw}] 콘솔·페이지 오류 0 · 가로 넘침 0", not logs and s["docOverflow"] == 0, (logs[:3], s["docOverflow"]))
+            # 공유 링크(?s=…&h=1750) 왕복 — 받은 사람도 같은 저층 초슬림 화면
+            su = pg.evaluate("() => window.__share.url()")
+            dec = pg.evaluate("() => { const u = new URL(window.__share.url()); const d = window.__share.decode(u.searchParams.get('s')); return { h: u.searchParams.get('h'), light: d && d.light, lamp: d && d.lamp }; }")
+            check(f"A[{vw}] 공유 링크 — s 코드 light=slim1 · &h=1750 붙음", ("&h=1750" in su) and dec["h"] == "1750" and dec["light"] == "slim1" and dec["lamp"] == "center", (su[:140], dec))
+            if vw == 1280:
+                pg.goto(su, wait_until="load")
+                pg.wait_for_function("() => !!(window.__beo && window.__beo.booth)", timeout=120000)
+                pg.wait_for_timeout(1800)
+                sr = pg.evaluate(CFG_SNAP)
+                check("A[1280] 공유 링크 재접속 — slim1 유지 · lm 없음 · h=1750 · 요약 '보컬' 0 · lightNote 저층 안내",
+                      sr["state"]["light"] == "slim1" and "h=1750" in sr["qs"] and "lm=" not in sr["qs"] and SLIM in sr["sum"]
+                      and sr["lightNote"] == LOW_MSG and "보컬" not in (sr["shareSummary"] or ""),
+                      (sr["state"], sr["qs"], sr["sum"], sr["shareSummary"]))
 
             # 스와치 001~008 (02 스타일 ▸ 세부)
             open_style(pg)

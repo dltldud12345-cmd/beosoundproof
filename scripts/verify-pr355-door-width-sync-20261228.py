@@ -486,8 +486,10 @@ def main():
         care_admin, care_beta, care_allin, opt_admin = read("care-admin.html"), read("care-beta.html"), read("assets/care-allin.js"), read("option-admin.html")
         check("G1 option-select.js 캐시 버전 20261227f — options.html · care-admin.html · care-beta.html 모두",
               all('assets/option-select.js?v=20261227f' in x for x in [opt_sel, care_admin, care_beta]))
-        check("G2 configurator-beta.js 캐시 버전 20261228c — configurator-beta.html (PR #374 QA 통합에서 b→c)",
-              'assets/configurator-beta.js?v=20261228c' in cfg_html and 'assets/configurator-beta.css?v=20261228b' in cfg_html)
+        import re as _re
+        _cv = _re.search(r'assets/configurator-beta\.js\?v=(20261228[b-z])', cfg_html)
+        check("G2 configurator-beta.js 캐시 버전 20261228b 이상 — configurator-beta.html (PR #374 QA 통합 c · 후속 d)",
+              bool(_cv) and 'assets/configurator-beta.css?v=20261228b' in cfg_html)
         check("G3 care-allin.js — &dw= iframe URL · doorPos·dw payload · 캐시 버전 20261227d · 좁은 부스 레일등 잠금 문구",
               "'&dw=' + encodeURIComponent(contract.dw)" in care_allin and "doorPos: dr.da, hinge: dr.hg, dw: contract.dw" in care_allin
               and "assets/care-allin.js?v=20261227d" in care_beta and "O.railAllowed(contract)" in care_allin

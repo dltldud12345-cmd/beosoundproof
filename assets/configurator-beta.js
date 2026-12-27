@@ -1478,7 +1478,11 @@ function shareBaseUrl(){
     return location.href.split(/[?#]/)[0];
   } catch (e){ return 'https://beosoundproof.com/' + SHARE_FILE; }
 }
-function shareUrl(){ return shareBaseUrl() + '?' + SHARE_PARAM + '=' + encodeShare(); }
+function shareUrl(){
+  const u = shareBaseUrl() + '?' + SHARE_PARAM + '=' + encodeShare();
+  /* ?h= 높이 미리보기(저층≤1,850)는 공유 링크에도 붙는다 — 받은 사람이 같은 높이·같은 초슬림 화면을 연다 */
+  return heightPreviewOn() ? u + '&h=' + CUSTOM_H_MM : u;
+}
 let shareUrlTimer = 0;
 let shareUrlLast = '';
 function shareUrlSoon(){
