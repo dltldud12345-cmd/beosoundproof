@@ -270,6 +270,50 @@
     .ai-tl-list span{font-size:10.5px}
   }
   @media (prefers-reduced-motion: reduce){*{transition:none !important;scroll-behavior:auto}}
+
+  /* ---------------- 🧾 문서 바 · 견적서 모달 · 고객용 클린 도면 (2026-12-27) ---------------- */
+  .ai-docbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
+  .ai-docbtn{
+    flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 16px;
+    border:1px solid var(--ink);border-radius:14px;background:#fff;color:var(--ink);font-size:14px;font-weight:800;letter-spacing:-.01em;
+  }
+  .ai-docbtn:active{transform:translateY(1px)}
+  .ai-docbtn svg{width:16px;height:16px;flex:none;color:var(--accent)}
+  .ai-docmeta{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:0}
+
+  .plan-body.client-bp{padding:0;background:#fff}
+  .plan-body.client-bp iframe{display:block;width:100%;aspect-ratio:520 / 758;height:auto;border:0;background:#fff}
+  .plan-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+  .plan-f{flex-wrap:wrap}
+  .plan-f .gbtn[href="#"]{pointer-events:none}
+  .plan-f .gbtn.primary{background:var(--ink);border-color:var(--ink);color:#F9F5EC}
+  .plan-f .gbtn.primary svg{color:#F9F5EC}
+  @media (max-width:430px){
+    .plan-f{flex-direction:column}
+    .plan-f .gbtn{width:100%}
+  }
+
+  .qmodal{position:fixed;inset:0;z-index:260;display:flex;flex-direction:column;background:#E7E2D8}
+  .qm-bar{
+    flex:none;display:flex;align-items:center;gap:8px;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top));
+    background:rgba(20,23,26,.97);color:#fff;
+  }
+  .qm-bar b{flex:1;min-width:0;text-align:center;font-size:13.5px;font-weight:800;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .qm-btn{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.24);background:rgba(255,255,255,.08);color:#fff;font-size:12.5px;font-weight:800;white-space:nowrap;cursor:pointer}
+  .qm-btn.pri{background:#fff;border-color:#fff;color:var(--ink)}
+  .qm-scroll{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;padding:14px 10px 40px}
+
+  @media print{
+    @page{size:A4 portrait;margin:0}
+    html,body{background:#fff !important;margin:0 !important;padding:0 !important;width:210mm !important;overflow:visible !important}
+    body.quote-open > *:not(#quoteModal){display:none !important}
+    body.quote-open #quoteModal{position:static !important;display:block !important;background:#fff !important;overflow:visible !important;height:auto !important}
+    body.quote-open #quoteModal .qm-bar{display:none !important}
+    body.quote-open #quoteModal .qm-scroll{padding:0 !important;overflow:visible !important;height:auto !important}
+    body.quote-open #quoteModal .qm-sheet{padding:0 !important}
+    body.quote-open #quoteModal .atq-sheet{box-shadow:none !important}
+    *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  }
 </style>
 <link rel="stylesheet" href="assets/care-allin.css?v=20261227b">
 </head>
@@ -333,6 +377,15 @@
       <p class="ai-note" id="aiNote" hidden></p>
     </div>
 
+    <!-- 🧾 문서 바 — 공식 견적서 보기·PDF 저장 (올인원 ?c= · ?r= 때만) -->
+    <div class="ai-docbar" id="aiDocBar" hidden>
+      <button type="button" class="ai-docbtn" id="btnQuote">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7Z"/><path d="M14 2v5h5M9 13h6M9 17h6"/></svg>
+        견적서 보기 · PDF 저장
+      </button>
+      <span class="ai-docmeta">BEO ATELIER 공식 양식 · A4 1장</span>
+    </div>
+
     <div class="state" id="stateBox" role="status" aria-live="polite">
       <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
       <b id="stateLine">시공이 정상 완료되었습니다.</b>
@@ -382,8 +435,12 @@
       <span class="k">PLAN VIEW</span>
     </div>
     <div class="plan-body" id="planBox"></div>
-    <p class="plan-note">위에서 본 배치 도면입니다.</p>
+    <p class="plan-note" id="planNote">위에서 본 배치 도면입니다.</p>
     <div class="plan-f">
+      <a class="gbtn primary" id="linkBlueprint" href="#" target="_blank" rel="noopener" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M4 10h16M10 4v16"/></svg>
+        정식 고객용 도면 크게 보기 ↗
+      </a>
       <a class="gbtn" id="linkPlan" href="#" target="_blank" rel="noopener" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M4 10h16M10 4v16"/></svg>
         도면 보기
@@ -449,7 +506,20 @@
   </div>
 </div>
 
-<script src="assets/option-select.js?v=20261227c"></script>
+<!-- 🧾 공식 견적서 모달 — BEO ATELIER 양식 (인쇄 · PDF 저장) -->
+<div class="qmodal" id="quoteModal" hidden role="dialog" aria-modal="true" aria-labelledby="qmTitle">
+  <div class="qm-bar">
+    <button type="button" class="qm-btn" id="qmClose">← 닫기</button>
+    <b id="qmTitle">견적서</b>
+    <button type="button" class="qm-btn pri" id="qmPrint">인쇄 · PDF 저장</button>
+  </div>
+  <div class="qm-scroll" id="qmScroll">
+    <div class="qm-sheet" id="quoteSheet"></div>
+  </div>
+</div>
+
+<script src="assets/beo-atelier-quote.js?v=20261227a"></script>
+<script src="assets/option-select.js?v=20261227d"></script>
 <script src="assets/care-allin.js?v=20261227b"></script>
 <script>
 /* ============================================================
@@ -467,6 +537,7 @@
   var SB = { url: "https://jbqilpvxdzizumjvzgvm.supabase.co", key: "sb_publishable_4JZK0mjoMFnkU8A_QbW-Iw_hcd_F3ce" };
   var TOKEN = "", P4 = "";
   var OE = window.BEOOption || null;
+  var AQ = window.BEOAtelierQuote || null;   /* BEO ATELIER 공식 견적서 문서 (assets/beo-atelier-quote.js) */
   var ALLIN = null;   /* { dec, code, init:{mode,sel,at}, ctl } — ?c= · ?r= 올인원 링크일 때만 채운다 */
   var toastT = 0;
 
@@ -751,8 +822,11 @@
       if ($("cta3dNote")) $("cta3dNote").hidden = !o.link_3d;
     }
 
-    /* 도면 — 확정 규격·사양 그대로 */
-    if ($("planBox")) $("planBox").innerHTML = planSVG(w, d, sim, grade);
+    /* 도면 — 확정 규격·사양 그대로 (구형 토큰 링크 — 예전 화면 그대로) */
+    if ($("planBox")){ $("planBox").className = "plan-body"; $("planBox").innerHTML = planSVG(w, d, sim, grade); }
+    if ($("planNote")) $("planNote").textContent = "위에서 본 배치 도면입니다.";
+    if ($("aiDocBar")) $("aiDocBar").hidden = true;
+    if ($("linkBlueprint")) $("linkBlueprint").hidden = true;
     var bp = pm.tags["설계도"] || "";
     if ($("linkPlan")){
       if (/^https?:\/\//i.test(bp) || /^[a-z0-9-]+\.html/i.test(bp)){ $("linkPlan").href = bp; $("linkPlan").hidden = false; }
@@ -919,18 +993,11 @@
     /* 3D CTA — 입금 확인 후에는 이 페이지 안의 전용 3D(제작 옵션)로 대체 */
     if (paid && $("link3d")){ $("link3d").hidden = true; if ($("cta3dNote")) $("cta3dNote").hidden = true; }
 
-    /* 도면 · 확정 사양 — 계약 코드 기준 */
-    var simAll = {
-      model: /더블/.test(gLabel) ? "db" : (/플러스/.test(gLabel) ? "ssp" : "ss"),
-      w: c.w, d: c.d,
-      win: (c.i && c.i.win && c.i.win !== "none") ? c.i.win : sel0.win,
-      wp: sel0.wp || sim0.wp || "right",
-      door: sim0.door || "right", hg: sim0.hg || "right",
-      sl: sel0.sl || sim0.sl || "",
-      sp: sel0.sf || sim0.sp || "back",
-      ab: sel0.ab, fl: sel0.fl
-    };
-    if ($("planBox")) $("planBox").innerHTML = planSVG(c.w, c.d, simAll, gLabel, c.dw);
+    /* 도면 · 확정 사양 — 계약 코드 기준 (고객용 클린 A-101 설계도 미리보기 + 정식 도면 크게 보기) */
+    ALLIN.order = inst;
+    renderClientPlan(c, sel0);
+    if ($("planNote")) $("planNote").textContent = "고객용 A-101 벽체 평면도입니다. 정식 도면은 아래 버튼에서 크게 보실 수 있습니다.";
+    if ($("aiDocBar")) $("aiDocBar").hidden = false;
 
     var rows = [];
     rows.push(specRow("등급", gLabel, [two ? "도어 2짝" : "도어 1짝"]));
@@ -967,6 +1034,145 @@
     }
 
     renderAllInTimeline(stKey, paid, instDate, init.mode);
+  }
+
+  /* ============================================================
+     고객용 클린 도면 미리보기 · 공식 견적서 모달 (2026-12-27)
+       · 「도면 · 배치」: 단순 SVG → blueprint.html?client=1&embed=1&dw=… (A-101 고객용 설계도)
+         이음표가 그려지지 않으면 예전 단순 SVG(planSVG)로 안전 폴백.
+       · 「견적서 보기 · PDF 저장」: BEO ATELIER 공식 양식(공급가·부가세·총액·계약금·잔금·계좌·유의사항).
+         값은 전부 ?c= · ?r= 정본(계약 코드 + 현재 선택)에서 읽는다.
+     ============================================================ */
+  function todayYmd(){
+    var d = new Date(), p = function(x){ return (x < 10 ? "0" : "") + x; };
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+  }
+  function currentSel(){
+    if (!ALLIN || !OE) return null;
+    if (ALLIN.ctl && ALLIN.ctl.getSel){ try { var s = ALLIN.ctl.getSel(); if (s) return s; } catch(e){} }
+    var init = ALLIN.init || allInInit(ALLIN.dec);
+    return init.sel || OE.defaultSel(ALLIN.dec.contract);
+  }
+  function clientBpUrls(c, sel){
+    if (!OE || !OE.blueprintClientUrl) return null;
+    var base = { customer: c.n || "", date: todayYmd() };
+    var full = OE.blueprintClientUrl(c, sel, base);
+    var embed = OE.blueprintClientUrl(c, sel, { embed: true, customer: c.n || "", date: todayYmd() });
+    return { full: full, embed: embed };
+  }
+  function renderClientPlan(c, sel){
+    var box = $("planBox"), link = $("linkBlueprint");
+    if (!box) return;
+    sel = sel || OE.defaultSel(c);
+    var urls = clientBpUrls(c, sel);
+    var g = OE.grade(c.g).label;
+    var inner = innerDims(c.w, c.d, g);
+    var caption = "고객용 A-101 벽체 평면도 — 외경 " + num(c.w) + " × " + num(c.d) + " × 외고 " + num(c.h) + " ㎜ · 도어 " + num(c.dw) + " ㎜ · 실사용 내경 " + num(inner.w) + " × " + num(inner.d) + " ㎜";
+    if (!urls){
+      box.className = "plan-body";
+      box.innerHTML = planSVG(c.w, c.d, sel, g, c.dw);
+      if (link) link.hidden = true;
+      return;
+    }
+    if (link){ link.href = urls.full; link.hidden = false; }
+    if ($("linkPlan")) $("linkPlan").hidden = true;
+    box.className = "plan-body client-bp";
+    box.innerHTML = '<span class="plan-sr" id="planSr">' + esc(caption) + '</span>'
+      + '<iframe id="planFrame" title="고객용 A-101 벽체 평면도" scrolling="no"></iframe>';
+    var fr = $("planFrame"), fell = false;
+    var fallback = function(){
+      if (fell) return; fell = true;
+      box.className = "plan-body";
+      box.innerHTML = '<span class="plan-sr">' + esc(caption) + '</span>' + planSVG(c.w, c.d, sel, g, c.dw);
+      if (link) link.hidden = false;
+    };
+    var okDoc = function(){
+      try {
+        var doc = fr.contentDocument || (fr.contentWindow && fr.contentWindow.document);
+        return !!(doc && doc.querySelector("svg[data-bp-client-sheet]"));
+      } catch(e){ return true; }   /* 다른 출처면 확인 불가 — 그대로 보여 준다 */
+    };
+    fr.addEventListener("load", function(){ if (!okDoc()) fallback(); });
+    fr.addEventListener("error", fallback);
+    fr.src = urls.embed;
+    setTimeout(function(){ if (!fell && !okDoc()) fallback(); }, 6000);
+  }
+  function quoteData(){
+    if (!ALLIN || !OE || !AQ) return null;
+    var O = OE, c = ALLIN.dec.contract;
+    var sel = currentSel();
+    var g = O.grade(c.g).label;
+    var inner = innerDims(c.w, c.d, g);
+    var cal = O.compute(c, sel);
+    var inst = ALLIN.order || {};
+    var pm = parseMemo(inst.memo);
+    var instRaw = String(pm.tags["설치일"] || "").trim();
+    var instTxt = instRaw ? AQ.installText(instRaw) : "";
+    var scanned = moneyOf(pm);
+    var paid = c.dep === 1;
+    var dp = (c.dp > 0) ? c.dp : (scanned.deposit || 0);
+    var baseBl = (c.dp > 0) ? Math.max(0, c.bl) : Math.max(0, c.amt - dp);
+    var bal = dp > 0 ? Math.max(0, baseBl + cal.add) : 0;
+    var total = cal.total;
+    var isCard = sel.pay === "card";
+    var payLine = O.payRcptLine ? O.payRcptLine(sel) : "";
+    var pay = isCard
+      ? { title: "결 제 방 법", main: "스마트스토어 결제 링크 안내", sub: "결제 링크를 문자로 보내 드립니다", line: payLine, note: "결제가 확인되면 예약이 확정됩니다." }
+      : { title: "입 금 계 좌", main: "기업은행 301-115608-04-019", sub: "예금주 이시영 (베오방음)", line: payLine, note: (paid ? "계약금 입금이 확인되었습니다." : "입금 확인 후 예약이 확정됩니다.") };
+    var desc = O.describe(c, sel).map(function(it){ return { k: it.label, v: it.value }; });
+    var pending = cal.pending.map(function(p){ return p.label + " " + p.note + " (금액 별도 안내)"; })
+      .concat(cal.consult.map(function(x){ return "상담 요청 · " + x.label; }));
+    var urls = clientBpUrls(c, sel);
+    var bpAbs = "", simHref = "";
+    try { bpAbs = urls ? new URL(urls.full, location.href).href : ""; } catch(e){}
+    try { simHref = new URL(O.simUrl(c, sel), location.href).href; } catch(e){}
+    return {
+      kindEn: "QUOTATION",
+      docNo: c.id,
+      dateText: AQ.dateText(O.today()),
+      validText: "작성일로부터 7일",
+      headline: (c.n || "고객") + " 님 · " + g + " · 외경 " + num(c.w) + " × " + num(c.d) + " × " + num(c.h) + " ㎜ · 문 폭 " + num(c.dw) + " ㎜",
+      band: { total: total, deposit: dp, balance: bal, depositNote: dp > 0 ? (paid ? ("입금 확인 완료" + (c.dd ? " · " + AQ.dateDot(c.dd) : "")) : "입금 확인 전") : "계약금 미정", install: instTxt || "일정 조율 중", installNote: instTxt ? "설치 예정" : " " },
+      customer: { rows: [["고객명", c.n || "고객"], ["작업 구분", "신규설치"], ["문의처", "010-3001-5906"]] },
+      items: [{ name: "방음부스 제작", spec: g + " · 외경 " + num(c.w) + " × " + num(c.d) + " × " + num(c.h) + " ㎜ · 문 폭 " + num(c.dw) + " ㎜ · 실사용 내경 " + num(inner.w) + " × " + num(inner.d) + " ㎜", qty: 1, amount: c.amt }],
+      extraItems: cal.lines.map(function(l){ return { label: l.label, spec: "선택 옵션", amount: l.amount }; }),
+      pending: pending,
+      options: desc,
+      memo: String(c.nt || "").trim(),
+      total: total, deposit: dp, balance: bal, depositPaid: paid,
+      pay: pay,
+      notes: AQ.notesNew(isCard ? "카드결제" : "입금"),
+      links: { blueprint: bpAbs, sim: simHref },
+      stageLine: "위 확정 사양 그대로 제작·시공됩니다. 다른 점이 있으면 010-3001-5906으로 연락 주세요."
+    };
+  }
+  function openQuote(){
+    var d = quoteData();
+    if (!d || !AQ) return;
+    AQ.ensureStyle();
+    var host = $("quoteSheet");
+    if (!host) return;
+    host.innerHTML = AQ.sheetHtml(d);
+    if ($("qmTitle")) $("qmTitle").textContent = (d.docNo ? "견적서 · " + d.docNo : "견적서");
+    var m = $("quoteModal"); if (!m) return;
+    m.hidden = false;
+    document.body.classList.add("quote-open");
+    var sc = $("qmScroll"); if (sc) sc.scrollTop = 0;
+    var cl = $("qmClose"); if (cl) { try { cl.focus(); } catch(e){} }
+  }
+  function closeQuote(){
+    var m = $("quoteModal"); if (m) m.hidden = true;
+    document.body.classList.remove("quote-open");
+    var b = $("btnQuote"); if (b) { try { b.focus(); } catch(e){} }
+  }
+  function wireQuote(){
+    var b = $("btnQuote"); if (b) b.addEventListener("click", openQuote);
+    var c = $("qmClose"); if (c) c.addEventListener("click", closeQuote);
+    var p = $("qmPrint"); if (p) p.addEventListener("click", function(){ window.print(); });
+    document.addEventListener("keydown", function(e){
+      var m = $("quoteModal");
+      if (e.key === "Escape" && m && !m.hidden) closeQuote();
+    });
   }
 
   /* ---------- 게이트 · 안내 · 로딩 ---------- */
@@ -1070,6 +1276,7 @@
   /* ---------- 시작 ---------- */
   (function boot(){
     wireToggle();
+    wireQuote();
     var q = new URLSearchParams(location.search);
     TOKEN = String(q.get("token") || "").trim();
     var p4 = String(q.get("p4") || "").replace(/\D/g, "").slice(0, 4);

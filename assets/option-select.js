@@ -482,6 +482,22 @@
     }
     return 'blueprint.html' + (p.length ? '?' + p.join('&') : '');
   }
+  /* 고객용 클린 도면 링크 (2026-12-27) — blueprint.html 고객 모드(?client=1).
+     · embed: care-beta 「도면 · 배치」 미리보기 iframe (embed=1 → 상단바·설정 패널·툴바 숨김)
+     · customer/date/site: 도면 표제란의 고객명(가명)·작성일·현장명 (연락처·주소는 넘기지 않는다)
+     문 폭(dw)·등급·규격·외고·선택 옵션은 blueprintUrl 과 같은 규칙으로 그대로 넘긴다. */
+  function blueprintClientUrl(c0, s0, opts) {
+    var c = normalizeContract(c0);
+    var sel = normalizeSel(s0 || defaultSel(c), c);
+    var o = opts || {};
+    var u = blueprintUrl(c, sel, true).replace(/([?&])from=admin/, '$1from=care');
+    var p = ['client=1'];
+    if (o.embed) p.push('embed=1');
+    if (o.customer) p.push('cu=' + encodeURIComponent(String(o.customer).slice(0, 30)));
+    if (o.date) p.push('dt=' + encodeURIComponent(String(o.date)));
+    if (o.site) p.push('site=' + encodeURIComponent(String(o.site).slice(0, 40)));
+    return u + (u.indexOf('?') >= 0 ? '&' : '?') + p.join('&');
+  }
   function bpWarnings(c0, s0) {
     var c = normalizeContract(c0); var sel = normalizeSel(s0, c); var w = [];
     if (sel.fin !== 'off') w.push('2단 투톤·세로결은 도면이 한 가지 아트보드 색으로만 그립니다(상단 색 기준).');
@@ -604,7 +620,7 @@
     normalizeContract: normalizeContract, normalizeSel: normalizeSel, defaultSel: defaultSel,
     compute: compute, describe: describe, floorvibAmount: floorvibAmount,
     encodeContract: encodeContract, encodeResult: encodeResult, decode: decode, extractCode: extractCode,
-    blueprintUrl: blueprintUrl, bpWarnings: bpWarnings, simShareCode: simShareCode, simUrl: simUrl,
+    blueprintUrl: blueprintUrl, blueprintClientUrl: blueprintClientUrl, bpWarnings: bpWarnings, simShareCode: simShareCode, simUrl: simUrl,
     faceWidthMm: faceWidthMm, slatPanelCount: slatPanelCount, slatExtraAmount: slatExtraAmount, SLAT_PANEL_PRICE: SLAT_PANEL_PRICE,
     railUAllowed: railUAllowed,
     contractIncludedText: contractIncludedText, contractMemoText: contractMemoText, finalMemoText: finalMemoText
