@@ -197,6 +197,11 @@
   .opt-resmsg:empty{display:none}
   .opt-rhead{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:10px 0 4px;font-size:13.5px;font-weight:800;color:var(--ink);letter-spacing:-.01em}
   .opt-badge{font-size:10.5px;font-weight:800;border-radius:999px;padding:2px 8px;background:var(--accent-t);color:var(--accent-d);white-space:nowrap}
+  .opt-rpay{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
+  .opt-paybadge{display:inline-flex;align-items:center;max-width:100%;border-radius:999px;padding:4px 10px;font-size:11.5px;font-weight:800;line-height:1.4;border:1px solid var(--line);background:#fff;color:var(--ink2);word-break:keep-all}
+  .opt-paybadge.ok{background:var(--accent-t);border-color:#A9D9CE;color:var(--accent-d)}
+  .opt-paybadge.warn{background:var(--warn-bg);border-color:#EDC3B5;color:var(--warn)}
+  .opt-paybadge.muted{background:var(--soft);color:var(--body)}
   .opt-rlist{display:grid;gap:0;margin-top:4px}
   .opt-rline{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:5px 0;border-bottom:1px dashed var(--line2);font-size:12.5px;line-height:1.5}
   .opt-rline span{color:var(--muted);font-weight:700;flex:0 0 auto;word-break:keep-all}
@@ -405,7 +410,7 @@
   <div class="pdf-stage" id="pdfStage"></div>
 </div>
 
-<script src="assets/option-select.js?v=20261227b"></script>
+<script src="assets/option-select.js?v=20261227c"></script>
 <script>
 (function(){
   "use strict";
@@ -1265,10 +1270,16 @@
     var ww = O.bpWarnings(c, sel);
     var bw = ww.length ? '<details class="opt-warn" data-optbwarn="1"><summary>도면 자동 반영 한계 · ' + ww.length + '건 보기</summary><ul>'
       + ww.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></details>' : '';
+    /* 결제 방법 · 증빙 배지 (2026-12-27) — 구형 결과 코드(pay 없음)는 badge 0개 */
+    var payB = O.payRcptBadges ? O.payRcptBadges(sel) : [];
+    var payH = payB.length ? '<div class="opt-rpay" data-optpay="' + esc(q.id) + '">' + payB.map(function(b){
+      return '<span class="opt-paybadge ' + (b.tone || 'muted') + '">' + esc(b.k) + ': ' + esc(b.v) + '</span>';
+    }).join('') + '</div>' : '';
     return '<div class="opt-rhead" data-optresult="' + esc(q.id) + '">' + esc(c.n || "고객") + ' 님 선택'
       + (dec.at ? ' <span class="opt-badge">' + esc(dec.at) + ' 완료</span>' : ' <span class="opt-badge">불러옴</span>')
       + '</div>'
       + diff
+      + payH
       + '<div class="opt-rlist">' + desc + inc + lines + '</div>'
       + '<div class="opt-acts">'
       + '<button type="button" class="obtn pri" data-optmemo="' + esc(q.id) + '">발주·도면 메모 복사</button>'
