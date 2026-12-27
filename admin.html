@@ -237,6 +237,19 @@
     background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.24);border-radius:var(--r-pill);padding:var(--sp-1) var(--sp-2);
   }
   .abtn.carelink{background:#6B2224;border-color:#6B2224;color:#fff}
+  /* 🛡️ 고객 케어 진행 중 — 신규설치 기본 보기에서 카드 대신 1줄 배지로 접기 (2026-12-27) */
+  .carefold{margin:0 0 var(--sp-2);border:1px solid var(--line);border-radius:var(--r-lg);background:var(--paper);box-shadow:var(--shadow);overflow:hidden}
+  .carefold-hd{display:flex;align-items:center;gap:8px;padding:10px var(--sp-2);background:#F7EEE9;border-bottom:1px solid var(--line2)}
+  .carefold-hd b{flex:1 1 auto;min-width:0;font-size:var(--fs-2);font-weight:800;color:#6B2224}
+  .carefold-toggle{flex:none;min-height:36px;padding:0 12px;border:1px solid #D9C3B8;border-radius:var(--r-pill);background:#fff;font:inherit;font-size:var(--fs-1);font-weight:800;color:#6B2224;cursor:pointer}
+  .carefold-row{display:flex;align-items:center;gap:8px;min-height:48px;padding:8px var(--sp-2);border-bottom:1px solid var(--line2);color:var(--ink);text-decoration:none}
+  .carefold-row:last-of-type{border-bottom:0}
+  .carefold-row .cf-n{font-size:var(--fs-3);font-weight:800;white-space:nowrap}
+  .carefold-row .cf-s{flex:1 1 auto;min-width:0;font-size:var(--fs-1);font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .carefold-row .cf-go{flex:none;font-size:var(--fs-1);font-weight:800;color:#6B2224;white-space:nowrap}
+  .carefold-hint{margin:0;padding:9px var(--sp-2);font-size:var(--fs-1);font-weight:600;color:var(--muted)}
+  .qsheet.focus-q{outline:2px solid var(--accent);outline-offset:2px}
+  @media (max-width:480px){ .carefold-row .cf-s{display:none} }
   /* 📨 견적서 보낸 명단 — 신규설치 탭 상단 보조 진입 (눌러서 단가·견적 탭의 명단으로) */
   .sent-hero{display:flex;align-items:center;gap:var(--sp-2);width:100%;padding:var(--sp-2) var(--sp-2);margin:-3px 0 var(--sp-2);border-radius:var(--r-lg);
     background:var(--paper);border:1px solid var(--line);box-shadow:var(--shadow);cursor:pointer;font:inherit;color:var(--ink);text-align:left}
@@ -5739,6 +5752,10 @@
     qMonth: "",   /* 월별 필터 — "" 전체 | "YYYY-MM" 그 달만 | "none" 날짜 없음만 (2026-12-23) */
     query: "",
     qLimit: 20,   /* 목록에 한 번에 그리는 카드 수 — 나머지는 '더 보기'로 (전체 보기에서 화면이 무너지지 않게) */
+    careIds: {},        /* 🛡️ 고객 케어 토큰 발급 고객 (care_admin state orders · id → order) — 2026-12-27 */
+    careReady: false,   /* care_admin state 를 읽었을 때만 true */
+    careFold: true,     /* 신규설치 탭 기본 보기 — 고객 케어 진행 중인 고객 카드를 1줄 배지로 접기 (기본 ON) */
+    focusQuoteId: "",   /* 🔗 admin.html?id=<quoteId> 직접 진입 — 그 카드를 펼치고 스크롤 */
     mkTab: "pending",
     mkChatAll: false,   /* 중개 채팅 탭 — 기본은 호출된 방만, true 면 전체 1:1 보기 */
     mkSelfMap: {},      /* 관리자 v2 상태(id → pin_set·토큰·잠금·갱신) — 07-market-self-manage.sql 적용 후에만 */
@@ -6218,9 +6235,12 @@
       /* 07-market-self-manage.sql 적용 후에만 응답 — 아직이면 null (기존 화면 그대로) */
       rpc("market_admin_v2", { p_key: state.adminKey, p_action: "state", p_payload: {} }).catch(function(){ return null; }),
       /* 09-market-chat.sql 적용 후에만 응답 — 아직이면 null (중개 채팅 탭은 안내만) */
-      rpc("market_chat_admin_rooms", { p_key: state.adminKey }).catch(function(){ return null; })
+      rpc("market_chat_admin_rooms", { p_key: state.adminKey }).catch(function(){ return null; }),
+      /* 🛡️ 고객 케어 진행 중(케어 토큰 발급 고객) — 신규설치 탭에서 1줄 배지로 접어 보여 준다 (2026-12-27).
+         실패·미적용이면 null → 예전처럼 전부 카드로 보인다. */
+      rpc("care_admin", { p_key: state.adminKey, p_action: "state", p_payload: {} }).catch(function(){ return null; })
     ]).then(function(results){
-      var r1 = results[0], r2 = results[1], r3 = results[2], r4 = results[3];
+      var r1 = results[0], r2 = results[1], r3 = results[2], r4 = results[3], r5 = results[4];
       if (!r1 || !r1.ok || !r2 || !r2.ok) {
         if ((r1 && r1.error === "unauthorized") || (r2 && r2.error === "unauthorized")) {
           clearKey();
@@ -6233,6 +6253,12 @@
       /* 📌 [외부계약] 마커가 붙은 접수 행은 일반 견적 목록·배지에서 빼고 외부 계약 탭으로 보낸다 */
       var allQuotes = Array.isArray(r1.quotes) ? r1.quotes : [];
       state.quotes = allQuotes.filter(function(q){ return !isExtQuote(q); });
+      state.careIds = {};
+      state.careReady = false;
+      if (r5 && r5.ok && Array.isArray(r5.orders)){
+        r5.orders.forEach(function(o){ if (o && o.id && o.token) state.careIds[String(o.id)] = o; });
+        state.careReady = true;
+      }
       EXT_LIST = allQuotes.filter(isExtQuote).map(extFromQuote);
       extCacheSave(EXT_LIST);
       /* 예전에 이 기기에만 저장해 둔 외부 계약이 있으면 서버로 1회 옮긴다 */
@@ -10717,6 +10743,21 @@ function openContractModal(q){
 
   var renderedNav = "";
   function render(){
+    /* 🔗 admin.html?id=<quoteId> 직접 진입 (2026-12-27) — 해당 탭(신규설치)으로 전환해
+       필터를 풀고 그 카드를 펼친 뒤 스크롤한다. */
+    var focusQid = "";
+    if (state.focusQuoteId){
+      var fq = state.quotes.filter(function(x){ return String(x.id) === String(state.focusQuoteId); })[0];
+      if (fq){
+        focusQid = String(fq.id);
+        state.nav = isNewBoothQuote(fq) ? "newbooth" : "reloc";
+        state.qStatus = "all"; state.qQuick = ""; state.qMonth = ""; state.query = "";
+        state.careFold = false;
+        openCards[focusQid] = true;
+        state.qLimit = Math.max(20, state.qLimit || 20);
+      }
+      state.focusQuoteId = "";
+    }
     topActions.hidden = false;
     bottomNav.hidden = false;
     updateBadges();
@@ -10745,6 +10786,15 @@ function openContractModal(q){
     } else {
       topSub.textContent = "도면·사이트";
       renderHubTab();
+    }
+    if (focusQid){
+      setTimeout(function(){
+        var el = app.querySelector('[data-cid="' + focusQid + '"]');
+        if (!el) return;
+        el.classList.add("focus-q");
+        try { el.scrollIntoView({ block: "start", behavior: "smooth" }); } catch (e) { try { el.scrollIntoView(); } catch (e2) {} }
+        setTimeout(function(){ el.classList.remove("focus-q"); }, 2600);
+      }, 90);
     }
     /* 탭이 바뀔 때만 짧은 진입 전환(180ms, transform·opacity만) — 검색·단계 변경 렌더에는 재생하지 않는다 */
     if (navChanged && app){
@@ -10795,6 +10845,13 @@ function openContractModal(q){
     var lines = memo.split(/\r?\n/);
     for (var i = 0; i < lines.length; i++){ if (MIGRATED_RE.test(lines[i])) return true; }
     return false;
+  }
+
+  /* 🛡️ 고객 케어 진행 중 — care_admin state orders(토큰 발급) 또는 메모 [케어1~3] (care-admin 과 같은 기준 · 2026-12-27) */
+  function careOngoing(q){
+    if (!q) return false;
+    if (state.careIds && state.careIds[String(q.id)]) return true;
+    return /\[케어[123]\]/.test(String(q.memo || ""));
   }
 
   function renderQuotesTab(isNewTab){
@@ -10916,6 +10973,28 @@ function openContractModal(q){
       filtered = filtered.slice().sort(function(a, b){ return String(b.created_at || "").localeCompare(String(a.created_at || "")); });
     }
 
+    /* 🛡️ 고객 케어 진행 중 접기 (2026-12-27 · 전용우 중복 분리)
+       신규설치 탭 기본 보기에서 고객 케어 토큰이 있는 고객은 카드 대신 1줄 배지로 접는다.
+       검색·필터가 걸려 있으면 숨기지 않고 그대로 카드로 보여 준다(찾을 수 있게). 기본 ON · 토글로 펼침. */
+    var isDefaultView = isNewTab && state.careReady && state.qStatus === "all" && !qQuick && !state.qMonth && !qLower;
+    var careFolded = isDefaultView ? filtered.filter(careOngoing) : [];
+    if (careFolded.length && state.careFold) filtered = filtered.filter(function(q){ return !careOngoing(q); });
+    var careFoldHtml = "";
+    if (careFolded.length){
+      var careRows = careFolded.map(function(q){
+        return '<a class="carefold-row" href="care-admin.html?id=' + encodeURIComponent(q.id) + '">'
+          + '<span class="cf-n">' + esc(q.customer_name || "성함 미기재") + '</span>'
+          + '<span class="cf-s">' + esc(sizeLineWithDoor(q, true) || "규격 미기재") + '</span>'
+          + '<span class="cf-go">🛡️ 고객 케어 진행 중 → 고객 케어</span></a>';
+      }).join("");
+      careFoldHtml = '<section class="carefold" aria-label="고객 케어 진행 중">'
+        + '<div class="carefold-hd"><b>🛡️ 고객 케어 진행 중 ' + careFolded.length + '명</b>'
+        + '<button type="button" class="carefold-toggle" data-carefold="1" aria-pressed="' + (state.careFold ? "true" : "false") + '">'
+        + (state.careFold ? '카드 펼쳐 보기' : '다시 접기') + '</button></div>'
+        + (state.careFold ? careRows : '<p class="carefold-hint">고객 케어 진행 중인 고객 카드를 아래에 그대로 펼쳐 두었습니다.</p>')
+        + '</section>';
+    }
+
     var kpiDefs = [["all", "전체", counts.all]].concat(STAGES.map(function(s){ return [s.v, s.label, counts[s.v]]; }));
     var kpis = kpiDefs
       .map(function(k){
@@ -10935,7 +11014,8 @@ function openContractModal(q){
               + shown.length + ' / ' + filtered.length + ')</button><span class="qmore-end">한 번에 ' + PAGE + '건씩 더 불러옵니다</span></div>'
             : (filtered.length > PAGE
                 ? '<div class="qmore-end">' + filtered.length + '건 모두 표시했습니다</div>' : ''))
-      : '<div class="empty">' + (base.length ? "조건에 맞는 요청이 없습니다." : (isNewTab ? "신규 부스 견적 요청이 없습니다." : "이전설치 견적 요청이 없습니다.")) + '</div>';
+      : '<div class="empty">' + (careFolded.length && state.careFold ? "고객 케어 진행 중인 고객 외에는 다른 요청이 없습니다."
+          : (base.length ? "조건에 맞는 요청이 없습니다." : (isNewTab ? "신규 부스 견적 요청이 없습니다." : "이전설치 견적 요청이 없습니다."))) + '</div>';
 
     /* 2026-12-22 · 검색·상태 필터가 걸려 있을 때만 결과 요약 + 한 번에 초기화 줄을 보여 준다 */
     var filterParts = [];
@@ -10975,6 +11055,7 @@ function openContractModal(q){
       + '</div>'
       + filterHtml
       + quickHint
+      + careFoldHtml
       + '<div class="grid">' + cardsHtml + '</div>';
 
     bindQuoteEvents();
@@ -11228,7 +11309,10 @@ function openContractModal(q){
     var QE_DOOR_ALIGNS = ["left", "center", "right"];
     var QE_DOOR_HINGES = [["좌경첩", "좌경첩"], ["우경첩", "우경첩"], ["", "무경첩"]];
     var qeTotal0 = (m.total === "" || m.total == null) ? "" : String(m.total);
-    var QE_DOOR_CHIPS = [600, 702, 800, 900];
+    /* 🚪 문 폭 빠른 선택 — 기본 문 사이즈 600/700/800/900 (2026-12-27 대표 확정 · 개구부 +2mm 는 도면 내부 처리)
+       기존에 702 가 저장된 고객 카드는 700 칩이 선택된 것처럼 보여 준다(하위 호환). */
+    var QE_DOOR_CHIPS = [600, 700, 800, 900];
+    var qeDwSel = (dwNow === 702) ? 700 : dwNow;
     var qeInHtml = function(k, label, val, ph, cls){
       return '<label class="qe-f' + (cls ? " " + cls : "") + '"><span>' + label + '</span>'
         + '<input type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" spellcheck="false" maxlength="8" data-qe-id="' + esc(q.id) + '" data-qe-k="' + k + '" data-qe-init="' + esc(val) + '" value="' + esc(val) + '" placeholder="' + esc(ph) + '"></label>';
@@ -11245,7 +11329,7 @@ function openContractModal(q){
         + '</div>'
         + '<div class="qe-chips" role="group" aria-label="문 폭 빠른 선택"><span>문 폭 빠른 선택</span>'
         + QE_DOOR_CHIPS.map(function(v){
-            return '<button type="button" class="qe-chip' + (dwNow === v ? " on" : "") + '" data-qe-chip="' + v + '" data-qe-id="' + esc(q.id) + '" aria-pressed="' + (dwNow === v ? "true" : "false") + '">' + v + '</button>';
+            return '<button type="button" class="qe-chip' + (qeDwSel === v ? " on" : "") + '" data-qe-chip="' + v + '" data-qe-id="' + esc(q.id) + '" aria-pressed="' + (qeDwSel === v ? "true" : "false") + '">' + v + '</button>';
           }).join("")
         + '</div>'
         + '<div class="qe-doorbox" data-qe-doorbox="' + esc(q.id) + '" data-dwall-init="' + esc(doorNow.wall) + '" data-dalign-init="' + esc(doorAlignNow) + '" data-dhinge-init="' + esc(doorNow.hinge) + '">'
@@ -11784,7 +11868,9 @@ function openContractModal(q){
       else qeMsg(cardEl, id, "문 폭 500~1,200 mm · 빈칸 = 미지정", "");
     }
     Array.prototype.forEach.call(cardEl.querySelectorAll("[data-qe-chip]"), function(b){
-      var on = dv !== "" && Number(dv) === Number(b.getAttribute("data-qe-chip"));
+      var cv = Number(b.getAttribute("data-qe-chip"));
+      /* 기존 702 로 저장된 카드는 700 칩을 선택된 것으로 보여 준다 (2026-12-27 하위 호환) */
+      var on = dv !== "" && (Number(dv) === cv || (Number(dv) === 702 && cv === 700));
       b.classList.toggle("on", on);
       b.setAttribute("aria-pressed", on ? "true" : "false");
     });
@@ -11815,7 +11901,8 @@ function openContractModal(q){
     qeSetVal(cardEl, "doorw", dw || "");
     qeSetVal(cardEl, "total", (m.total === "" || m.total == null) ? "" : String(m.total));
     Array.prototype.forEach.call(cardEl.querySelectorAll("[data-qe-chip]"), function(b){
-      var on = String(dw) === b.getAttribute("data-qe-chip");
+      var cv = b.getAttribute("data-qe-chip");
+      var on = String(dw) === cv || (String(dw) === "702" && cv === "700");
       b.classList.toggle("on", on);
       b.setAttribute("aria-pressed", on ? "true" : "false");
     });
@@ -11905,6 +11992,10 @@ function openContractModal(q){
     if (sub) sub.textContent = ((d.wall || d.hinge) ? ("문 " + [d.wall, d.hinge].filter(Boolean).join(" ")) : "문 위치 미정") + " · 정산 " + ((s.pay ? 1 : 0) + (s.tax ? 1 : 0)) + "/2";
   }
   function bindQuoteEvents(){
+    /* 🛡️ 고객 케어 진행 중 접기/펼치기 토글 (기본 접힘) — 2026-12-27 */
+    Array.prototype.forEach.call(app.querySelectorAll("[data-carefold]"), function(b){
+      b.addEventListener("click", function(){ state.careFold = !state.careFold; render(); });
+    });
     var gsh = document.getElementById("go-sent-hero");
     if (gsh) gsh.addEventListener("click", function(){
       PS_SENT_OPEN = true; PS_SENT_FILTER = "all"; PS_SENT_LIMIT = 12;   /* hero 로 들어오면 보낸 견적을 펼친 채로 */
@@ -20174,6 +20265,12 @@ function qiPasteApplyRaw(raw, fromOcr){
     s.focus();
     try { s.select(); } catch (err) {}
   });
+
+  /* 🔗 admin.html?id=<quoteId> — 고객 케어 「✏️ 사양·금액 수정 (admin)」에서 바로 이 카드로 (2026-12-27) */
+  try {
+    var _qm = String(location.search || "").match(/[?&]id=([^&]+)/);
+    if (_qm) state.focusQuoteId = decodeURIComponent(_qm[1]);
+  } catch (e) {}
 
   state.adminKey = loadSavedKey();
   if (!state.adminKey) renderLogin();
