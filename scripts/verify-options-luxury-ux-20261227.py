@@ -382,8 +382,8 @@ def main():
               and "3D로 내 부스 보기" in rtxt and "문자로 베오방음에 보내기" in rtxt)
         links = pg3.evaluate("""() => { const c = BEOOption.decode(new URLSearchParams(location.search).get('r'));
           return {sim: BEOOption.simUrl(c.contract, c.sel), bp: BEOOption.blueprintUrl(c.contract, c.sel, true), memo: BEOOption.finalMemoText(c.contract, c.sel, 'https://beosoundproof.com/'), w: BEOOption.bpWarnings(c.contract, c.sel)}; }""")
-        check("B5 도면 링크 파라미터(1300×2000×1750 · 시창 800×800 좌측 · 프로젝트 600)",
-              all(x in links["bp"] for x in ["w=1300", "d=2000", "h=1750", "gr=single", "pj=in600", "ws=800x800", "wn=left", "lt=6500", "lf=back", "lm=rail"]), links["bp"])
+        check("B5 도면 링크 파라미터(1300×2000×1750 · 시창 800×800 좌측 · 프로젝트 600 · 문 폭 dw=600)",
+              all(x in links["bp"] for x in ["w=1300", "d=2000", "h=1750", "gr=single", "pj=in600", "ws=800x800", "wn=left", "lt=6500", "lf=back", "lm=rail", "dw=600"]), links["bp"])
         check("B6 3D 링크 ?s= &h=1750 연결 유지", "configurator-beta.html?s=" in links["sim"] and "&h=1750" in links["sim"], links["sim"][-42:])
         check("B7 최종 메모(금액·상담·도면/3D)", all(x in links["memo"] for x in ["최종 금액", f"{SAMPLE_AMT + 510000:,}원", "상담 요청: 방음도어", "[도면]", "[3D]"]))
         pg3.screenshot(path=shot("06_options_360_result.png"))
@@ -496,7 +496,8 @@ def main():
               json.dumps({k: c0[k] for k in ("n", "w", "d", "h", "dw", "amt", "dep")}, ensure_ascii=False))
         check("D14 링크에 담기지 않은 연락처는 로컬 문자 링크에만", "01000000000" in pa.get_attribute("#btnSms", "href") and "0000" not in link)
         warn_txt = pa.inner_text("#bpWarn")
-        check("D15 도면 경고(1750 · 문 폭 600 · 3D 최소 규격)", all(x in warn_txt for x in ["1750", "문 폭 600", "최소 규격"]), warn_txt.replace("\n", " / ")[:120])
+        check("D15 도면 경고(1750 · 3D 최소 규격) · 문 폭 경고 제거(도면 링크 dw= 로 전달 · #52414)",
+              all(x in warn_txt for x in ["1750", "최소 규격"]) and "문 폭" not in warn_txt, warn_txt.replace("\n", " / ")[:120])
         check("D16 입금 후 상단 태그 · 요약 카드 갱신",
               pa.inner_text("#depTag").strip() == "입금 확인" and "계약금 확인 완료" in pa.inner_text("#sumCard") and f"{SAMPLE_AMT:,}원" in pa.inner_text("#sumCard"))
 

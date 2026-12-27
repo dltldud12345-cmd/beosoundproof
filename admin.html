@@ -3391,6 +3391,62 @@
     .mkc-head{padding-top:calc(10px + env(safe-area-inset-top,0px))}
     .mkc-bubble{max-width:86%}
   }
+
+  /* ============================================================
+     2026-12-27 · ⚡ 빠른 수정(신규설치 카드 맨 위) + 👷 박 사장님 제작·현장 전달 접힘 메뉴
+     대표 지시 #52339 · #52351 — 자주 고치는 값을 한 곳에 모으고, 박 사장님 메뉴는 접어 둔다
+     ============================================================ */
+  .qe-box{margin-top:var(--sp-1);border:1px solid #CFE4DC;border-radius:var(--r-md);background:#F6FBF9;padding:var(--sp-1)}
+  .qe-hd{display:flex;align-items:baseline;gap:var(--sp-1);flex-wrap:wrap}
+  .qe-hd b{font-size:var(--fs-3);font-weight:800;color:var(--accent-d);letter-spacing:-.01em}
+  .qe-hd span{font-size:var(--fs-1);font-weight:700;color:var(--muted)}
+  .qe-cells{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-1);margin-top:var(--sp-1)}
+  .qe-f{display:grid;gap:3px;min-width:0;font-size:var(--fs-1);font-weight:800;color:var(--muted);letter-spacing:.02em}
+  .qe-f span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .qe-f input{width:100%;min-width:0;height:38px;border:1px solid var(--line);background:#fff;border-radius:var(--r-sm);padding:0 var(--sp-1);font:inherit;font-size:var(--fs-4);font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;box-sizing:border-box;-webkit-appearance:none;appearance:none}
+  .qe-f input:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px rgba(46,156,134,.14)}
+  .qe-f.qe-door input{border-color:#9FD3C4}
+  .qe-f.qe-total{grid-column:1 / -1}
+  .qe-f.qe-total input{text-align:right}
+  .qe-chips{display:flex;align-items:center;gap:var(--sp-0);flex-wrap:wrap;margin-top:var(--sp-1)}
+  .qe-chips > span{font-size:var(--fs-1);font-weight:800;color:var(--muted);margin-right:2px}
+  .qe-chip{appearance:none;border:1px solid var(--line);background:#fff;border-radius:var(--r-pill);padding:0 var(--sp-1);min-height:36px;min-width:52px;font:inherit;font-size:var(--fs-2);font-weight:800;color:var(--ink2);cursor:pointer;white-space:nowrap;touch-action:manipulation;font-variant-numeric:tabular-nums}
+  .qe-chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .qe-chip:active{transform:translateY(1px)}
+  .qe-foot{display:flex;align-items:center;gap:var(--sp-1);flex-wrap:wrap;margin-top:var(--sp-1)}
+  .qe-save{appearance:none;border:0;background:var(--accent);color:#fff;border-radius:var(--r-sm);padding:0 var(--sp-2);min-height:44px;font:inherit;font-size:var(--fs-3);font-weight:800;cursor:pointer;white-space:nowrap;touch-action:manipulation}
+  .qe-save:active{transform:translateY(1px)}
+  .qe-save:disabled{opacity:.6}
+  .qe-msg{flex:1 1 150px;min-width:0;font-size:var(--fs-2);font-weight:700;color:var(--muted);line-height:1.4}
+  .qe-msg.ok{color:var(--accent-d)}
+  .qe-msg.err{color:var(--warn)}
+  @media (max-width:430px){
+    .qe-cells{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .qe-f input{height:44px}
+    .qe-chip{min-height:44px}
+  }
+  details.boss-box{padding:0}
+  details.boss-box > summary.boss-sum{list-style:none;display:flex;align-items:center;gap:var(--sp-1);flex-wrap:wrap;min-height:44px;padding:var(--sp-1) var(--sp-2);cursor:pointer;touch-action:manipulation}
+  details.boss-box > summary.boss-sum::-webkit-details-marker{display:none}
+  details.boss-box > summary.boss-sum::after{content:"▾";margin-left:auto;font-size:var(--fs-3);color:var(--muted);font-weight:800;transition:transform .15s ease}
+  details.boss-box[open] > summary.boss-sum::after{transform:rotate(180deg)}
+  .boss-sum b{font-size:var(--fs-3);font-weight:800;color:var(--ink2);letter-spacing:-.01em}
+  .boss-st{font-size:var(--fs-1);font-weight:800;padding:2px var(--sp-1);border-radius:var(--r-pill);background:#EEF1F4;color:var(--muted);white-space:nowrap}
+  .boss-st.on{background:#EAF1F8;color:#23527C;border:1px solid #C6DAEC}
+  .boss-sub{font-size:var(--fs-2);font-weight:700;color:var(--muted);white-space:nowrap}
+  .boss-body{padding:0 var(--sp-2) var(--sp-2);border-top:1px dashed var(--line)}
+
+  /* 2026-12-27 #52427 · 카드 하단 버튼 그리드 — 아이콘·텍스트 세로 가운데 정렬 + 줄바꿈·높이 균형 */
+  .abtn{gap:6px;align-items:center;justify-content:center;line-height:1.25;text-align:center}
+  .abtn .bi{display:inline-flex;align-items:center;justify-content:center;font-size:1.05em;line-height:1;flex:0 0 auto}
+  .abtn .bt{display:inline-block;min-width:0;line-height:1.25}
+  .care-hero .ic{line-height:1}
+  .care-hero .tx b{line-height:1.25}
+  @media (max-width:680px){
+    .qs-foot .qacts:first-child .abtn{white-space:normal;padding:6px 8px;min-height:44px;height:auto}
+    .qs-foot .qacts:first-child .abtn .bt{white-space:normal;word-break:keep-all}
+    .qs-foot .qacts:last-child .abtn{min-height:44px}
+  }
 </style>
 <link rel="stylesheet" href="assets/beo-photo-viewer.css?v=20261223a">
 </head>
@@ -4724,6 +4780,71 @@
     if (d.note) bits.push(d.note);
     return bits.join(" · ");
   }
+  /* ---------- 🚪 문 폭 (mm) — 신규설치 카드에서 직접 입력·수정 (2026-12-27 대표 지시 #52339·#52351) ----------
+     새 DB 컬럼 없이 기존 relocation_quotes.memo 의 글자를 그대로 쓴다.
+       · 읽기 : "문 폭 600" · "문 폭: 600 mm" · "문폭 600" · "[문 폭] 600" — 메모 어디에 있어도 찾는다
+                ([규격] 줄에 붙어 있어도 · 고객 메모 "실측 … · 문 폭 600" 이어도 · [현장] 태그 안이어도).
+       · 저장 : 있던 "문 폭" 글자의 숫자만 그 자리에서 바꾸고, 없으면 "문 폭 600" 한 줄을 더한다.
+                care-admin.html 의 optMemoNum(e.memo, ["문\\s*폭","문폭"]) 가 그대로 읽는 꼴로 쓴다.
+       · 빈칸 = 미지정 → "문 폭" 글자를 지운다. */
+  function doorWidthFromMemo(memo){
+    var t = String(memo || "");
+    var pats = [/문\s*폭\s*[:：]?\s*([0-9][0-9,]{1,6})/, /\[\s*문\s*폭\s*\]\s*[:：]?\s*([0-9][0-9,]{1,6})/, /문폭\s*[:：]?\s*([0-9][0-9,]{1,6})/];
+    for (var i = 0; i < pats.length; i++){
+      var m = t.match(pats[i]);
+      if (m){
+        var n = Math.round(Number(String(m[1]).replace(/,/g, "")));
+        if (isFinite(n) && n > 0) return n;
+      }
+    }
+    return 0;
+  }
+  function doorWidthOf(q){ return q ? doorWidthFromMemo(q.memo) : 0; }
+  function doorWidthSetMemo(memo, mm){
+    var t = String(memo || "");
+    var val = String(mm == null ? "" : mm).replace(/[^0-9]/g, "");
+    var re = /(\[?문\s*폭\s*\]?\s*[:：]?\s*)([0-9][0-9,]{1,6})(\s*(?:mm|㎜))?/;
+    var lines = t.split(/\r?\n/);
+    var hit = false;
+    for (var i = 0; i < lines.length; i++){
+      var m = lines[i].match(re);
+      if (!m) continue;
+      hit = true;
+      if (val){
+        lines[i] = lines[i].replace(re, "문 폭 " + val + (m[3] || ""));
+      } else {
+        var ln = lines[i].replace(re, "");
+        ln = ln.replace(/\s*(?:·|\||,|-)\s*$/, "").replace(/^\s*(?:·|\||,|-)\s*/, "").replace(/(\s*[·|]\s*){2,}/g, " · ").replace(/\s+/g, " ").trim();
+        if (ln) lines[i] = ln; else { lines.splice(i, 1); i--; }
+      }
+    }
+    if (!hit && val){
+      while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+      lines.push("문 폭 " + val);
+    }
+    return lines.join("\n").replace(/\n{2,}/g, "\n").trim();
+  }
+  function sizeLineWithDoor(q, isNew){
+    var base = sizeLine(q);
+    var dw = isNew ? doorWidthOf(q) : 0;
+    if (!dw) return base;
+    var d = "문 폭 " + dw.toLocaleString("ko-KR") + " mm";
+    return (base && base !== "크기 미기재") ? base + " · " + d : d;
+  }
+  /* ⚡ 빠른 수정 초기값 — DB 컬럼 우선, 비어 있으면 메모 [규격] · 외고 글자에서 읽는다 */
+  function quickDimsOf(q){
+    var w = Math.round(Number(q.width_mm) || 0), d = Math.round(Number(q.depth_mm) || 0), h = Math.round(Number(q.height_mm) || 0);
+    var memo = String(q.memo || "");
+    if (!w || !d){
+      var m = memo.match(/\[규격\]\s*([0-9][0-9,]{2,5})\s*[×xX*]\s*([0-9][0-9,]{2,5})/);
+      if (m){ if (!w) w = Number(m[1].replace(/,/g, "")) || 0; if (!d) d = Number(m[2].replace(/,/g, "")) || 0; }
+    }
+    if (!h){
+      var mh = memo.match(/외고\s*[:：]?\s*([0-9][0-9,]{2,5})/);
+      if (mh) h = Number(mh[1].replace(/,/g, "")) || 0;
+    }
+    return { w: w, d: d, h: h };
+  }
   function settleOf(q){
     var p = pipeOf(q.id);
     if (p.settle && typeof p.settle === "object") return p.settle;
@@ -5524,6 +5645,12 @@
       dIn.placeholder = "0";
       if (opts.focus !== "deposit") dIn.value = m.depositManual === "" ? "" : String(m.depositManual);
     }
+    /* ⚡ 빠른 수정의 금액 칸(신규설치 카드 위쪽) — 공급가액·계약금을 고치면 전체 금액도 같이 맞춘다 */
+    var qeT = card.querySelector('[data-qe-k="total"]');
+    if (qeT && opts.focus !== "total"){
+      qeT.value = (m.total === "" || m.total == null) ? "" : String(m.total);
+      qeT.setAttribute("data-qe-init", qeT.value);
+    }
     var dh = card.querySelector('[data-hint="deposit"]');
     if (dh && opts.focus !== "deposit") dh.textContent = m.depositManual === "" ? ("빈칸 = 0원" + (m.depositAuto ? " · 기본 참고 " + won(m.depositAuto) : "")) : "";
     var pl = card.querySelector('[data-amt="profit"]');
@@ -5737,6 +5864,8 @@
       }
       else if (t.indexOf("[연락]") === 0) contact = t.replace("[연락]", "").trim();
       else if (t.indexOf("[작업일수]") === 0) workDays = t.replace("[작업일수]", "").trim();
+      /* 🚪 문 폭 전용 줄("문 폭 600" · "[문 폭] 600") — 관리자 입력이라 고객 추가 메모로 보이지 않게 소비한다 */
+      else if (/^\[?\s*문\s*폭\s*\]?\s*[:：]?\s*[0-9][0-9,]{1,6}\s*(?:mm|㎜)?\s*$/.test(t)){ }
       else rest.push(line);
     });
     return { listingUrl: listingUrl, aircon: aircon, pay: pay, stage: stage, install: install, money: money,
@@ -5840,9 +5969,11 @@
     var pm = parseMemo(q.memo);
     var sim = pm.sim || null;
     /* 접수 때 만든 고객용 도면 링크가 있으면 그대로 — 관리자 링크와 문자 링크가 다른 도면을 열지 않게 */
+    var dwBp = doorWidthOf(q);   /* 🚪 카드의 문 폭(mm) — blueprint.html 은 dw= 로 받는다 (2026-12-27 대표 지시 #52414: 도면에 700으로 열리던 문제) */
     if (pm.bpUrl){
       var cut = String(pm.bpUrl).split("?")[1] || "";
-      cut = cut.split("&").filter(function(x){ return x && x.indexOf("from=") !== 0; }).join("&");
+      cut = cut.split("&").filter(function(x){ return x && x.indexOf("from=") !== 0 && x.indexOf("dw=") !== 0; }).join("&");
+      if (dwBp) cut = cut ? (cut + "&dw=" + dwBp) : ("dw=" + dwBp);
       return cut ? (cut + "&from=admin") : "from=admin";
     }
     var p = [];
@@ -5853,6 +5984,7 @@
     var h = Number(q.height_mm || 0);
     add("w", w || ""); add("d", d || ""); if (h) add("h", h);
     add("ds", "front");
+    if (dwBp) add("dw", dwBp);
     /* 등급 — [SIM_SPEC] 모델 우선, 없으면 brand·booth_type(플러스가 슈퍼싱글로 열리지 않게) */
     if (sim && BP_GRADE_Q[sim.model]) add("gr", BP_GRADE_Q[sim.model]);
     else { var gk = apxGradeKey(q); if (gk) add("gr", gk === "standard" ? "plus" : (gk === "premium" ? "double" : "single")); }
@@ -10905,7 +11037,7 @@ function openContractModal(q){
     var cst = costOf(q);
     var payHintTxt = payHintFor(pay);
     var moneyHtml = '<div class="money-row">'
-      + '  <div class="money-guide">공급가액 또는 전체 금액 중 편한 쪽을 입력하면 나머지(부가세 · 총액 · 잔금)가 자동 계산됩니다</div>'
+      + '  <div class="money-guide">' + (isNewTab ? '공급가액을 바꾸면 부가세 · 전체 금액 · 잔금이 자동 계산됩니다 · 전체 금액은 위 ⚡ 빠른 수정에서' : '공급가액 또는 전체 금액 중 편한 쪽을 입력하면 나머지(부가세 · 총액 · 잔금)가 자동 계산됩니다') + '</div>'
       + '  <div class="pay-line">'
       + '    <label>결제 증빙</label>'
       + '    <span class="pay-fixed' + (pay ? "" : " unset") + '" data-pay-fixed="' + esc(q.id) + '">' + (pay ? (pay === "카드결제" ? "💳 " : "🧾 ") + esc(pay) : "미정") + '</span>'
@@ -10917,9 +11049,10 @@ function openContractModal(q){
       + '    <div class="money-hint" data-hint="supply"></div></div>'
       + '  <div class="money-item"><label>부가세 (자동 · 현금 0원)</label>'
       + '    <div class="amt" data-amt="vat">' + won(m.vat) + '</div></div>'
-      + '  <div class="money-item"><label>전체 금액 (VAT 포함)</label>'
-      + '    <input type="number" min="0" step="10000" inputmode="numeric" data-money-id="' + esc(q.id) + '" data-money-k="total" value="' + (m.total === "" ? "" : m.total) + '" placeholder="예: 550000">'
-      + '    <div class="money-hint" data-hint="total"></div></div>'
+      + (isNewTab ? ''   /* 신규설치 카드는 전체 금액 칸을 카드 위 ⚡ 빠른 수정으로 옮겼다(2026-12-27) */
+          : '  <div class="money-item"><label>전체 금액 (VAT 포함)</label>'
+            + '    <input type="number" min="0" step="10000" inputmode="numeric" data-money-id="' + esc(q.id) + '" data-money-k="total" value="' + (m.total === "" ? "" : m.total) + '" placeholder="예: 550000">'
+            + '    <div class="money-hint" data-hint="total"></div></div>')
       + '  <div class="money-item"><label>계약금 (원)</label>'
       + '    <input type="number" min="0" step="10000" inputmode="numeric" data-money-id="' + esc(q.id) + '" data-money-k="deposit" value="' + (m.depositManual === "" ? "" : m.depositManual) + '" placeholder="0">'
       + '    <div class="money-hint" data-hint="deposit">' + (m.depositManual === "" ? ("빈칸 = 0원" + (m.depositAuto ? " · 기본 참고 " + won(m.depositAuto) : "")) : "") + '</div></div>'
@@ -10945,7 +11078,17 @@ function openContractModal(q){
         return '<option value="' + esc(x) + '"' + (cur === x ? ' selected' : '') + '>' + esc(x) + '</option>';
       }).join("");
     };
-    var siteBoxHtml = '<div class="site-box">'
+    /* 2026-12-27 대표 지시(#52351) — 박 사장님 제작·현장 전달은 기본 접힘 <details> 별도 메뉴로.
+       안쪽 버튼·저장 로직은 그대로 두고(접기·메뉴 분리만) 요약 줄에 현재 진행 단계 배지만 보인다. */
+    var bossSettleN = (stlNow.pay ? 1 : 0) + (stlNow.tax ? 1 : 0);
+    var bossDoorTxt = (doorNow.wall || doorNow.hinge) ? ("문 " + [doorNow.wall, doorNow.hinge].filter(Boolean).join(" ")) : "문 위치 미정";
+    var siteBoxHtml = '<details class="site-box boss-box" data-boss-box="' + esc(q.id) + '">'
+      + '<summary class="boss-sum">'
+      + '  <b>👷 박 사장님 제작·현장 전달</b>'
+      + '  <span class="boss-st' + (prodNow ? " on" : "") + '" data-boss-st="' + esc(q.id) + '">' + esc(prodNow ? prodText(prodNow) : "진행 미정") + '</span>'
+      + '  <span class="boss-sub" data-boss-sub="' + esc(q.id) + '">' + esc(bossDoorTxt + " · 정산 " + bossSettleN + "/2") + '</span>'
+      + '</summary>'
+      + '<div class="boss-body">'
       + '<div class="site-hd"><b>🏗️ 제작 · 현장</b><span>박 사장님 보고 어휘</span></div>'
       + '<div class="prod-bar">' + PROD_STEPS.map(function(s){
           return '<button type="button" class="pp' + (prodNow === s.v ? " on" : "") + '" data-prod-id="' + esc(q.id) + '" data-prod="' + s.v + '">' + s.label + '</button>';
@@ -10962,7 +11105,8 @@ function openContractModal(q){
       + '  <button type="button" class="st' + (stlNow.pay ? " on" : "") + '" data-settle-id="' + esc(q.id) + '" data-settle="pay">💸 시공비 이체 완료</button>'
       + '  <button type="button" class="st' + (stlNow.tax ? " on" : "") + '" data-settle-id="' + esc(q.id) + '" data-settle="tax">🧾 세금계산서 발행 완료</button>'
       + '</div>'
-      + '</div>';
+      + '</div>'
+      + '</details>';
 
     /* 카드 한눈 요약 — 이름 아래 한 줄로 규격·경로·설치일·금액 */
     var detailId = String(q.id || "");
@@ -10977,15 +11121,49 @@ function openContractModal(q){
       ? (q.to_region || "미기재")
       : (saleNow ? ("철거 " + (q.from_region || "미기재")) : ((q.from_region || "미기재") + " → " + (q.to_region || "미기재")));
     var keyrowHtml = '<div class="qs-keyrow">'
-      + '<div class="kf"><span>규격</span><b>' + esc(sizeLine(q) || "미기재") + '</b></div>'
+      + '<div class="kf"><span>규격</span><b data-size-key="' + esc(q.id) + '">' + esc((isNewTab ? sizeLineWithDoor(q, true) : sizeLine(q)) || "미기재") + '</b></div>'
       + '<div class="kf"><span>' + (isNewTab ? "설치 장소" : (saleNow ? "철거지" : "이동 경로")) + '</span><b>' + esc(keyRoute) + '</b></div>'
       + '<div class="kf"><span>설치일</span><b data-inst-key="' + esc(q.id) + '"' + (keyDate === "미정" ? ' class="dim"' : '') + '>' + esc(keyDate) + '</b></div>'
       + '<div class="kf"><span>금액 (VAT 포함)</span><b class="amt">' + ((m.total === "" || m.total == null) ? "미정" : won(m.total)) + '</b></div>'
       + '</div>';
+    /* ⚡ 빠른 수정 (2026-12-27 대표 지시 #52339·#52351) — 신규설치 카드 맨 위 한 곳에서
+       가로 · 세로 · 외고 · 문 폭(mm) · 금액을 고치고 한 번에 저장한다.
+       · 가로/세로/외고 → relocation_quotes 컬럼(width_mm · depth_mm · height_mm)
+       · 문 폭 → relocation_quotes.memo 의 "문 폭 600" 글자(기존 문 폭 값을 그 자리에서 갱신 · 없으면 한 줄 추가)
+       · 금액 → 기존 카드 금액 저장 경로(pipe total · 메모 [금액] 태그) · 전체 금액(VAT 포함) */
+    var qd = quickDimsOf(q);
+    var dwNow = doorWidthOf(q);
+    var qeTotal0 = (m.total === "" || m.total == null) ? "" : String(m.total);
+    var QE_DOOR_CHIPS = [600, 702, 800, 900];
+    var qeInHtml = function(k, label, val, ph, cls){
+      return '<label class="qe-f' + (cls ? " " + cls : "") + '"><span>' + label + '</span>'
+        + '<input type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" spellcheck="false" maxlength="8" data-qe-id="' + esc(q.id) + '" data-qe-k="' + k + '" data-qe-init="' + esc(val) + '" value="' + esc(val) + '" placeholder="' + esc(ph) + '"></label>';
+    };
+    var quickEditHtml = isNewTab
+      ? '<div class="qe-box" data-qe-box="' + esc(q.id) + '">'
+        + '<div class="qe-hd"><b>⚡ 빠른 수정</b><span>가로 · 세로 · 외고 · 문 폭 · 금액 — 고치고 저장</span></div>'
+        + '<div class="qe-cells">'
+        + qeInHtml("width", "가로 (mm)", qd.w || "", "1300")
+        + qeInHtml("depth", "세로 (mm)", qd.d || "", "2000")
+        + qeInHtml("height", "외고 (mm)", qd.h || "", "2280")
+        + qeInHtml("doorw", "문 폭 (mm)", dwNow || "", "미지정")
+        + qeInHtml("total", "금액 (원 · VAT 포함)", qeTotal0, "예: 3200000", "qe-total")
+        + '</div>'
+        + '<div class="qe-chips" role="group" aria-label="문 폭 빠른 선택"><span>문 폭 빠른 선택</span>'
+        + QE_DOOR_CHIPS.map(function(v){
+            return '<button type="button" class="qe-chip' + (dwNow === v ? " on" : "") + '" data-qe-chip="' + v + '" data-qe-id="' + esc(q.id) + '" aria-pressed="' + (dwNow === v ? "true" : "false") + '">' + v + '</button>';
+          }).join("")
+        + '</div>'
+        + '<div class="qe-foot">'
+        + '  <button type="button" class="qe-save" data-qe-save="' + esc(q.id) + '">⚡ 수정 저장</button>'
+        + '  <span class="qe-msg" data-qe-msg="' + esc(q.id) + '" role="status" aria-live="polite">문 폭 500~1,200 mm · 빈칸 = 미지정</span>'
+        + '</div>'
+        + '</div>'
+      : '';
     var detailHd = '<summary>상세 · 금액 입력 · 주소 · 메모' + (photos.length ? ' · 사진 ' + photos.length + '장' : '') + '</summary>';
     var stageBarHtml = '<div class="stage-bar">' + statusBtns + '</div>';
 
-    return '<article class="qsheet' + (st === "new" ? " is-new" : "") + '" data-stage="' + st + '">'
+    return '<article class="qsheet' + (st === "new" ? " is-new" : "") + '" data-cid="' + esc(q.id) + '" data-stage="' + st + '">'
       + '<div class="qs-head">'
       + '  <div class="qs-head-main">'
       + '    <div class="qs-who">'
@@ -11003,6 +11181,7 @@ function openContractModal(q){
       + '</div>'
       + turnRowHtml
       + keyrowHtml
+      + quickEditHtml
       + expCardBar(q)
       + (st === "done" ? '' : stageBarHtml)
       + (isNewTab ? apxCardHtml(q) : '')
@@ -11014,7 +11193,7 @@ function openContractModal(q){
       + '<div class="spec-grid">'
       + '  <div class="spec-item"><div class="sl">부스 유형</div><div class="sv">' + esc(isNewTab ? "신규 부스" : (boothLabel(q.booth_type) || "미상")) + '</div></div>'
       + '  <div class="spec-item"><div class="sl">' + (isNewTab ? "구분" : "제조사") + '</div><div class="sv">' + esc(isNewTab ? (String(q.brand || "").replace(/^\[신규부스\]\s*/, "") || "미기재") : (q.brand || "미기재")) + '</div></div>'
-      + '  <div class="spec-item spec-wide"><div class="sl">크기</div><div class="sv">' + esc(sizeLine(q)) + '</div></div>'
+      + '  <div class="spec-item spec-wide"><div class="sl">크기</div><div class="sv" data-size-sv="' + esc(q.id) + '">' + esc(isNewTab ? sizeLineWithDoor(q, true) : sizeLine(q)) + '</div></div>'
       + '  <div class="spec-item"><div class="sl">설치 예정</div><div class="sv" data-inst-sv="' + esc(q.id) + '">' + (inst.date ? esc(fmtDay(validDay(inst.date) || inst.date)) + (instWdays >= 2 ? ' ~ ' + esc(fmtDay(instWend)) + ' <small style="color:#8A5A00">(' + instWdays + '일 작업)</small>' : '') + (inst.time ? ' ' + esc(inst.time) : ' <small style="color:#8A6A1F">(시간 미정)</small>') : (validDay(q.desired_date) && !pipeOf(q.id).noDate ? esc(fmtDay(validDay(q.desired_date))) + ' <small style="color:var(--accent-d)">(희망)</small>' : '<span style="color:var(--muted);font-weight:700">미정</span>')) + '</div></div>'
       + '  <div class="spec-item"><div class="sl">동의</div><div class="sv">' + agreeText(pm.agree) + '</div></div>'
       + '</div>'
@@ -11031,20 +11210,20 @@ function openContractModal(q){
       + '</details>'
       + '<div class="qs-foot">'
       + '  <div class="qacts">'
-      + (phoneDigits ? '<a class="abtn solid" href="tel:' + esc(phoneDigits) + '">📞 전화</a>' : '')
-      + (phoneDigits ? '<a class="abtn" href="sms:' + esc(phoneDigits) + '">💬 문자</a>' : '')
-      + (isNewTab ? '    <a class="abtn doc" href="configurator.html?' + simQ + '" target="_blank" rel="noopener">🎨 시뮬레이터</a>' : '')
-      + (isNewTab ? '    <a class="abtn doc" href="' + esc(blueprintUrlFor(q)) + '" target="_blank" rel="noopener">📐 이 치수로 도면 열기</a>' : '')
-      + (isNewTab ? '    <button type="button" class="abtn doc" data-qcalc="' + esc(q.id) + '">🧮 단가 계산</button>' : '')
-      + (isNewTab ? '    <a class="abtn carelink" href="care-admin.html?id=' + encodeURIComponent(q.id) + '&v=20261210a">🛡️ 고객 케어</a>' : '')   /* 고객 케어는 신규설치 전용 — 이전설치 카드에는 두지 않는다(2026-12-10 대표 지시) */
-      + '    <button type="button" class="abtn" data-qquote="' + esc(q.id) + '">📝 간단 견적 복사</button>'
-      + '    <button type="button" class="abtn" data-qconfirm="' + esc(q.id) + '">📗 예약 확정 복사</button>'
-      + (st === "done" ? '    <button type="button" class="abtn" data-qdonenote="' + esc(q.id) + '">🎉 완료 안내 복사</button>' : '')
-      + '    <button type="button" class="abtn keyquote" data-qdoc="' + esc(q.id) + '">📄 견적서 · 계약서</button>'
+      + (phoneDigits ? '<a class="abtn solid" href="tel:' + esc(phoneDigits) + '"><span class="bi" aria-hidden="true">📞</span><span class="bt">전화</span></a>' : '')
+      + (phoneDigits ? '<a class="abtn" href="sms:' + esc(phoneDigits) + '"><span class="bi" aria-hidden="true">💬</span><span class="bt">문자</span></a>' : '')
+      + (isNewTab ? '    <a class="abtn doc" href="configurator.html?' + simQ + '" target="_blank" rel="noopener"><span class="bi" aria-hidden="true">🎨</span><span class="bt">시뮬레이터</span></a>' : '')
+      + (isNewTab ? '    <a class="abtn doc" href="' + esc(blueprintUrlFor(q)) + '" target="_blank" rel="noopener" data-bp-link="' + esc(q.id) + '"><span class="bi" aria-hidden="true">📐</span><span class="bt">이 치수로 도면 열기</span></a>' : '')
+      + (isNewTab ? '    <button type="button" class="abtn doc" data-qcalc="' + esc(q.id) + '"><span class="bi" aria-hidden="true">🧮</span><span class="bt">단가 계산</span></button>' : '')
+      + (isNewTab ? '    <a class="abtn carelink" href="care-admin.html?id=' + encodeURIComponent(q.id) + '&v=20261210a"><span class="bi" aria-hidden="true">🛡️</span><span class="bt">고객 케어</span></a>' : '')   /* 고객 케어는 신규설치 전용 — 이전설치 카드에는 두지 않는다(2026-12-10 대표 지시) */
+      + '    <button type="button" class="abtn" data-qquote="' + esc(q.id) + '"><span class="bi" aria-hidden="true">📝</span><span class="bt">간단 견적 복사</span></button>'
+      + '    <button type="button" class="abtn" data-qconfirm="' + esc(q.id) + '"><span class="bi" aria-hidden="true">📗</span><span class="bt">예약 확정 복사</span></button>'
+      + (st === "done" ? '    <button type="button" class="abtn" data-qdonenote="' + esc(q.id) + '"><span class="bi" aria-hidden="true">🎉</span><span class="bt">완료 안내 복사</span></button>' : '')
+      + '    <button type="button" class="abtn keyquote" data-qdoc="' + esc(q.id) + '"><span class="bi" aria-hidden="true">📄</span><span class="bt">견적서 · 계약서</span></button>'
       + '  </div>'
       + '  <div class="qacts">'
-      + (st === "done" ? '<button type="button" class="abtn undo" data-qundone="' + esc(q.id) + '">↩️ 완료 취소 (예약확정으로)</button>' : '')
-      + (st !== "done" ? '<button type="button" class="abtn done" data-qdone="' + esc(q.id) + '">✅ 설치 완료</button>' : '')
+      + (st === "done" ? '<button type="button" class="abtn undo" data-qundone="' + esc(q.id) + '"><span class="bi" aria-hidden="true">↩️</span><span class="bt">완료 취소 (예약확정으로)</span></button>' : '')
+      + (st !== "done" ? '<button type="button" class="abtn done" data-qdone="' + esc(q.id) + '"><span class="bi" aria-hidden="true">✅</span><span class="bt">설치 완료</span></button>' : '')
       + '    <button type="button" class="abtn danger" data-qdel="' + esc(q.id) + '">삭제</button>'
       + '  </div>'
       + '</div>'
@@ -11403,6 +11582,145 @@ function openContractModal(q){
       + '</div>';
   }
 
+  /* ---------- ⚡ 빠른 수정 (신규설치 카드 맨 위) — 보조 함수 ---------- */
+  function qeMsg(cardEl, id, text, cls){
+    var el = cardEl.querySelector('[data-qe-msg="' + id + '"]');
+    if (!el) return;
+    el.textContent = text;
+    el.className = "qe-msg" + (cls ? " " + cls : "");
+  }
+  function qeInput(cardEl, k){ return cardEl.querySelector('[data-qe-k="' + k + '"]'); }
+  function qeFieldVal(inp){
+    if (!inp) return "";
+    var k = inp.getAttribute("data-qe-k");
+    var raw = String(inp.value || "").trim();
+    if (k === "total"){ var v = amountOf(raw); return v === "" ? "" : String(v); }
+    return digits(raw);
+  }
+  function qeDirtyHint(cardEl, id){
+    var dIn = qeInput(cardEl, "doorw");
+    var dv = dIn ? digits(dIn.value) : "";
+    if (dv !== "" && (Number(dv) < 500 || Number(dv) > 1200)){
+      qeMsg(cardEl, id, "문 폭은 500~1,200 mm 사이로 입력해 주세요", "err");
+    } else {
+      var dirty = false;
+      Array.prototype.forEach.call(cardEl.querySelectorAll("[data-qe-k]"), function(x){
+        if (qeFieldVal(x) !== String(x.getAttribute("data-qe-init") || "")) dirty = true;
+      });
+      if (dirty) qeMsg(cardEl, id, (dv !== "" && Number(dv) >= 500 && Number(dv) <= 1200)
+        ? ("문 폭 " + Number(dv).toLocaleString("ko-KR") + " mm — ⚡ 수정 저장을 누르면 반영")
+        : "변경됨 — ⚡ 수정 저장을 눌러 주세요", "");
+      else qeMsg(cardEl, id, "문 폭 500~1,200 mm · 빈칸 = 미지정", "");
+    }
+    Array.prototype.forEach.call(cardEl.querySelectorAll("[data-qe-chip]"), function(b){
+      var on = dv !== "" && Number(dv) === Number(b.getAttribute("data-qe-chip"));
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+  }
+  function qeSetVal(cardEl, k, v){
+    var inp = qeInput(cardEl, k);
+    if (!inp) return;
+    inp.value = v == null ? "" : String(v);
+    inp.setAttribute("data-qe-init", inp.value);
+  }
+  function qePaintSizes(cardEl, id, q){
+    var txt = sizeLineWithDoor(q, true);
+    var a = cardEl.querySelector('[data-size-key="' + id + '"]');
+    if (a) a.textContent = txt || "미기재";
+    var b = cardEl.querySelector('[data-size-sv="' + id + '"]');
+    if (b) b.textContent = txt;
+  }
+  function qeSyncCard(cardEl, id){
+    var raw = quoteById(id);
+    if (!raw || !cardEl) return;
+    var eff = effectiveQuote(raw);
+    var qd = quickDimsOf(eff);
+    var dw = doorWidthOf(eff);
+    var m = moneyOf(eff);
+    qeSetVal(cardEl, "width", qd.w || "");
+    qeSetVal(cardEl, "depth", qd.d || "");
+    qeSetVal(cardEl, "height", qd.h || "");
+    qeSetVal(cardEl, "doorw", dw || "");
+    qeSetVal(cardEl, "total", (m.total === "" || m.total == null) ? "" : String(m.total));
+    Array.prototype.forEach.call(cardEl.querySelectorAll("[data-qe-chip]"), function(b){
+      var on = String(dw) === b.getAttribute("data-qe-chip");
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    qePaintSizes(cardEl, id, eff);
+    /* 📐 도면 링크도 바로 갱신 — 바꿈 문 폭·치수가 링크의 dw= 에 그대로 실린다 (#52414) */
+    var bp = cardEl.querySelector('[data-bp-link="' + id + '"]');
+    if (bp) bp.setAttribute("href", blueprintUrlFor(eff));
+    try { paintMoney(cardEl, m, {}); } catch (e) {}
+  }
+  /* 빠른 수정 저장 — 가로 · 세로 · 외고(DB 컬럼) · 문 폭(메모 "문 폭 N" 글자) · 금액(pipe total)을 한 번에.
+     고치지 않은 칸은 건드리지 않는다(data-qe-init 기준) · 저장 경로는 기존 relocation_admin(update) 그대로. */
+  function qeSave(cardEl, id, fromChip){
+    var raw = quoteById(id);
+    if (!raw || !cardEl) return;
+    var init0 = function(k){ var x = qeInput(cardEl, k); return x ? String(x.getAttribute("data-qe-init") || "") : ""; };
+    var vW = qeFieldVal(qeInput(cardEl, "width")), vD = qeFieldVal(qeInput(cardEl, "depth")), vH = qeFieldVal(qeInput(cardEl, "height"));
+    var vDW = qeFieldVal(qeInput(cardEl, "doorw")), vT = qeFieldVal(qeInput(cardEl, "total"));
+    var nW = vW === "" ? null : Number(vW), nD = vD === "" ? null : Number(vD), nH = vH === "" ? null : Number(vH), nDW = vDW === "" ? null : Number(vDW);
+    if (nW != null && !(nW >= 800 && nW <= 5000)){ qeMsg(cardEl, id, "가로는 800~5,000 mm 사이로 입력해 주세요", "err"); return; }
+    if (nD != null && !(nD >= 800 && nD <= 5000)){ qeMsg(cardEl, id, "세로는 800~5,000 mm 사이로 입력해 주세요", "err"); return; }
+    if (nH != null && !(nH >= 1200 && nH <= 3000)){ qeMsg(cardEl, id, "외고는 1,200~3,000 mm 사이로 입력해 주세요", "err"); return; }
+    if (nDW != null && !(nDW >= 500 && nDW <= 1200)){ qeMsg(cardEl, id, "문 폭은 500~1,200 mm 사이로 입력해 주세요", "err"); return; }
+    var dimPatch = {};
+    if (vW !== init0("width")) dimPatch.width_mm = nW;
+    if (vD !== init0("depth")) dimPatch.depth_mm = nD;
+    if (vH !== init0("height")) dimPatch.height_mm = nH;
+    var hasDim = Object.keys(dimPatch).length > 0;
+    var dwChanged = vDW !== init0("doorw");
+    var tChanged = vT !== init0("total");
+    if (!hasDim && !dwChanged && !tChanged){
+      qeMsg(cardEl, id, fromChip ? ("문 폭 " + nDW.toLocaleString("ko-KR") + " mm — 이미 저장된 값입니다") : "변경된 값이 없습니다 — 칸을 고친 뒤 저장해 주세요", "");
+      return;
+    }
+    var labels = [];
+    if (hasDim){
+      var p = pipeOf(id);
+      if (p.ov && typeof p.ov === "object") setPipe(id, { ov: Object.assign({}, p.ov, dimPatch) });
+      Object.keys(dimPatch).forEach(function(k){ raw[k] = dimPatch[k]; });
+      labels.push("규격");
+    }
+    if (dwChanged){
+      raw.memo = doorWidthSetMemo(raw.memo, vDW === "" ? "" : String(nDW));
+      labels.push(vDW === "" ? "문 폭 해제" : "문 폭 " + nDW.toLocaleString("ko-KR") + " mm");
+    }
+    if (tChanged){
+      var tp = { total: vT === "" ? "" : Number(vT) };
+      moneyBasePatch(tp, "total");
+      setPipe(id, tp);
+      labels.push(vT === "" ? "금액 비움" : "금액 " + won(Number(vT)));
+    }
+    var eff = effectiveQuote(raw);
+    eff.memo = raw.memo;
+    var btn = cardEl.querySelector('[data-qe-save="' + id + '"]');
+    if (btn) btn.disabled = true;
+    qeMsg(cardEl, id, "저장 중…", "");
+    pushQuoteUpdateAsync(eff, stageOf(eff)).then(function(){
+      raw.memo = eff.memo || raw.memo;
+      if (btn) btn.disabled = false;
+      qeSyncCard(cardEl, id);
+      qeMsg(cardEl, id, "✓ 저장됨 · " + labels.join(" · "), "ok");
+      toast("✓ 저장 — " + labels.join(" · "));
+    }).catch(function(err){
+      if (btn) btn.disabled = false;
+      qeMsg(cardEl, id, "⚠ " + ((err && err.message) || "저장에 실패했습니다") + " — 이 기기에만 반영됐습니다", "err");
+    });
+  }
+  /* 👷 박 사장님 메뉴 요약 줄(진행 단계 배지 · 문 위치 · 정산) — 버튼을 누를 때마다 바로 맞춘다 */
+  function bossPaint(cardEl, id){
+    var raw = quoteById(id);
+    if (!raw || !cardEl) return;
+    var p = prodOf(raw), d = doorOf(raw) || {}, s = settleOf(raw) || {};
+    var stEl = cardEl.querySelector('[data-boss-st="' + id + '"]');
+    if (stEl){ stEl.textContent = p ? prodText(p) : "진행 미정"; stEl.classList.toggle("on", !!p); }
+    var sub = cardEl.querySelector('[data-boss-sub="' + id + '"]');
+    if (sub) sub.textContent = ((d.wall || d.hinge) ? ("문 " + [d.wall, d.hinge].filter(Boolean).join(" ")) : "문 위치 미정") + " · 정산 " + ((s.pay ? 1 : 0) + (s.tax ? 1 : 0)) + "/2";
+  }
   function bindQuoteEvents(){
     var gsh = document.getElementById("go-sent-hero");
     if (gsh) gsh.addEventListener("click", function(){
@@ -11553,6 +11871,7 @@ function openContractModal(q){
         var tag = app.querySelector('[data-prod-tag="' + id + '"]');
         if (tag){ tag.textContent = prodText(next); tag.hidden = !next; }
         memoPush(id);
+        bossPaint(b.closest(".qsheet"), id);
         if (!next) toast("제작 진행 표시를 지웠습니다");
       });
     });
@@ -11564,6 +11883,7 @@ function openContractModal(q){
         d[k] = String(el.value || "").trim();
         setPipe(id, { door: d });
         memoPush(id);
+        bossPaint(el.closest(".qsheet"), id);
       });
     });
     Array.prototype.forEach.call(app.querySelectorAll("[data-door-sim]"), function(b){
@@ -11600,6 +11920,45 @@ function openContractModal(q){
         setPipe(id, { settle: s });
         b.classList.toggle("on", !!s[k]);
         memoPush(id);
+        bossPaint(b.closest(".qsheet"), id);
+      });
+    });
+
+    /* ⚡ 빠른 수정 — 신규설치 카드 맨 위 한 곳(가로 · 세로 · 외고 · 문 폭 · 금액) */
+    Array.prototype.forEach.call(app.querySelectorAll("[data-qe-k]"), function(inp){
+      inp.addEventListener("input", function(){
+        var cardEl = inp.closest(".qsheet") || inp.closest("[data-qe-box]");
+        if (cardEl) qeDirtyHint(cardEl, inp.getAttribute("data-qe-id"));
+      });
+      inp.addEventListener("keydown", function(e){
+        if (e.key === "Enter" || e.keyCode === 13){
+          e.preventDefault();
+          var cardEl = inp.closest(".qsheet") || inp.closest("[data-qe-box]");
+          if (cardEl) qeSave(cardEl, inp.getAttribute("data-qe-id"));
+        }
+      });
+    });
+    Array.prototype.forEach.call(app.querySelectorAll("[data-qe-chip]"), function(b){
+      b.addEventListener("click", function(){
+        var id = b.getAttribute("data-qe-id"), v = b.getAttribute("data-qe-chip");
+        var cardEl = b.closest(".qsheet") || b.closest("[data-qe-box]");
+        if (!cardEl) return;
+        var inp = qeInput(cardEl, "doorw");
+        if (!inp) return;
+        inp.value = v;
+        Array.prototype.forEach.call(cardEl.querySelectorAll("[data-qe-chip]"), function(x){
+          var on = x === b;
+          x.classList.toggle("on", on);
+          x.setAttribute("aria-pressed", on ? "true" : "false");
+        });
+        qeSave(cardEl, id, true);
+      });
+    });
+    Array.prototype.forEach.call(app.querySelectorAll("[data-qe-save]"), function(b){
+      b.addEventListener("click", function(){
+        var id = b.getAttribute("data-qe-save");
+        var cardEl = b.closest(".qsheet") || b.closest("[data-qe-box]");
+        if (cardEl) qeSave(cardEl, id);
       });
     });
 

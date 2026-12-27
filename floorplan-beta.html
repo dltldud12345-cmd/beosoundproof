@@ -1584,6 +1584,7 @@
     q.set('dp', Math.round(m.bds - m.bx0));                // 부스 왼쪽 끝 → 문 왼쪽 (실측 자리)
     q.set('hg', m.hinge === 'start' ? 'left' : 'right');
     q.set('op', m.swing);                                  // 참고 — 제작 도면은 바깥 열림 기준
+    q.set('dw', Math.round(m.bdw));                        // 🚪 부스 문 폭 — 제작 도면(blueprint) 문 폭 칸으로 (2026-12-27)
     if(state.site) q.set('site', state.site);
     q.set('from', 'floorplan');
     return 'blueprint.html?v=20261213g&' + q.toString();
@@ -1604,6 +1605,7 @@
     q.set('dp', Math.round(b.ba0 - b.x0));                 // 부스 왼쪽 끝 → 문 왼쪽 (2D 배치도와 같은 자리)
     q.set('hg', b.hinge === 'start' ? 'left' : 'right');
     q.set('op', b.swing);
+    q.set('dw', Math.round(b.bdw));                        // 🚪 부스 문 폭 — 제작 도면(blueprint) 문 폭 칸으로 (2026-12-27)
     if(state.site) q.set('site', state.site);
     q.set('from', 'floorplan');
     return 'blueprint.html?v=20261213g&' + q.toString();

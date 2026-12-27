@@ -9740,6 +9740,12 @@ function init(){
   }
   const qHinge = pickV(q.get('hg') || q.get('hinge'), ['left','right']);
   if(qHinge) src.doorHinge = qHinge;
+  /* 문 폭(mm) — 관리자 카드·케어 도면 링크의 dw=600 을 그대로 받는다 (500~1,200 ㎜ · 없으면 기본 702) */
+  const qDw = numOf(q.get('dw') || q.get('doorw') || q.get('doorW'));
+  if(qDw && qDw >= 500 && qDw <= 1200){
+    const dwEl = $('#doorW');
+    if(dwEl){ dwEl.value = Math.round(qDw); dwEl.dispatchEvent(new Event('input')); }
+  }
   /* 실측 문 자리 — 방 꽉 채우기에서 넘어오면 3단 정렬보다 우선 */
   const qDp = numOf(q.get('dp'));
   state.doorPos = (qDp !== null && qDp > 0) ? qDp : null;

@@ -378,6 +378,13 @@
     .sheet{transform:none !important;width:210mm !important;height:297mm !important;margin:0 !important;box-shadow:none !important;page-break-after:avoid;break-after:avoid;overflow:hidden}
     *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   }
+
+  /* 2026-12-27 #52427 · 상단·박스 안 아이콘+텍스트 세로 가운데 정렬 통일 (390·360) */
+  .tbtn,.tlink,.obtn,.foldbtn,.pbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1.25}
+  .tback{line-height:1}
+  .pdfbtn{gap:6px;line-height:1.25}
+  .tbtn svg,.obtn svg,.tlink svg{flex:0 0 auto}
+  .opt-acts .obtn{flex:0 1 auto}
 </style>
 </head>
 <body>
@@ -989,9 +996,22 @@
     return pairs.filter(function(p){ return p[1] !== undefined && p[1] !== null && p[1] !== ""; })
       .map(function(p){ return p[0] + "=" + encodeURIComponent(p[1]); }).join("&");
   }
+  /* 🚪 문 폭(mm) — 올인원 폼에서 고친 값(기기 저장) → 메모 "문 폭 600" 차례. 500~1,200 밖이면 없음 */
+  function doorWidthFor(q){
+    var st = allinOf(q.id);
+    if (st && st.dw != null && st.dw !== ""){ var n0 = Math.round(Number(st.dw)); if (n0 >= 500 && n0 <= 1200) return n0; }
+    var e = effectiveQuote(q);
+    var n1 = optMemoNum(e.memo, ["문\\s*폭", "문폭"]);
+    if (n1 >= 500 && n1 <= 1200) return n1;
+    return 0;
+  }
   function blueprintUrl(q){
     var pm = parseMemo(q.memo);
-    if (pm.bpUrl) return pm.bpUrl;
+    var dwBp = doorWidthFor(q);   /* 🚪 도면(blueprint.html)은 dw= 로 받는다 (2026-12-27 대표 지시 #52414) */
+    if (pm.bpUrl){
+      if (!dwBp || /[?&]dw=/.test(pm.bpUrl)) return pm.bpUrl;
+      return pm.bpUrl + (pm.bpUrl.indexOf("?") >= 0 ? "&" : "?") + "dw=" + dwBp;
+    }
     var sim = simOf(q) || {};
     var w = Number(q.width_mm || sim.w || 0);
     var d = Number(q.depth_mm || sim.d || 0);
@@ -1005,6 +1025,7 @@
       ["bb", sim.ab ? (ARTBOARD_LABEL[sim.ab] || sim.ab) : ""],
       ["sl", sim.sl ? (SLAT_LABEL[sim.sl] || sim.sl) : ""],
       ["fl", sim.fl ? (FLOOR_LABEL[sim.fl] || sim.fl) : ""],
+      ["dw", dwBp],
       ["from", "care"]
     ]);
     return "https://" + SITE + "/blueprint.html" + (qs ? "?" + qs : "");
