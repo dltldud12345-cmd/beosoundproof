@@ -392,11 +392,10 @@
     radial-gradient(80% 46% at 0% 100%,rgba(6,8,7,.5) 0%,rgba(6,8,7,.24) 48%,rgba(6,8,7,0) 78%)}
   .hero-foot{position:relative;display:flex;align-items:center;justify-content:space-between;gap:24px;border-top:1px solid rgba(244,241,234,.22);padding:16px 0 calc(20px + env(safe-area-inset-bottom))}
   .hero-foot-l{display:flex;flex-direction:column;gap:2px;min-width:0}
-  .hero-facts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 0;font-size:var(--fs-3);line-height:1.5;color:rgba(244,241,234,.74)}
+  /* 히어로 하단 스펙 바 — 3문구 1줄 압축 (2026-12-27 · feat/hero-strip-compact) */
+  .hero-facts{display:flex;flex-wrap:nowrap;align-items:center;gap:0;min-width:0;font-size:var(--fs-3);font-weight:600;line-height:1.5;letter-spacing:-.01em;white-space:nowrap;color:rgba(244,241,234,.92)}
   .hero-facts li{display:inline-flex;align-items:center;white-space:nowrap}
-  .hero-facts li + li::before{content:"";width:1px;height:11px;background:rgba(244,241,234,.34);margin:0 16px}
-  .hero-facts b{color:rgba(244,241,234,.97);font-weight:600;margin-right:8px}
-  .hero-facts small{margin-left:4px;font-size:var(--fs-1);font-weight:600;letter-spacing:0;color:rgba(244,241,234,.6)}
+  .hero-facts li + li::before{content:"·";margin:0 clamp(8px,1.6vw,14px);color:rgba(244,241,234,.5);font-weight:700}
   .hero-scroll{display:inline-flex;align-items:center;gap:8px;font-size:var(--fs-1);font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:rgba(244,241,234,.62);white-space:nowrap}
   .hero-scroll i{display:block;width:1px;height:26px;background:linear-gradient(rgba(244,241,234,.75),rgba(244,241,234,0));animation:drop 2.4s var(--ease) infinite}
   @keyframes drop{0%{transform:scaleY(0);transform-origin:top}45%{transform:scaleY(1);transform-origin:top}55%{transform:scaleY(1);transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
@@ -749,9 +748,7 @@
     .hero-copy{padding-bottom:16px}
     .hero-cap{bottom:calc(100% + 8px);font-size:var(--fs-2);gap:8px}
     .hero-foot{flex-direction:column;align-items:stretch;gap:0;padding:8px 0 calc(10px + var(--mbar-h) + env(safe-area-inset-bottom))}
-    .hero-facts{display:grid;grid-template-columns:auto auto;justify-content:start;column-gap:16px;row-gap:2px;font-size:var(--fs-2)}
-    .hero-facts li + li::before{display:none}
-    .hero-facts small{display:block;margin-left:4px}
+    .hero-facts{font-size:clamp(11px,3.3vw,12.5px)}
     .why-grid{grid-template-columns:1fr}
     .why-card,.why-card + .why-card{border-left:0;padding:24px 0 4px 0;min-height:0}
     .why-card + .why-card{margin-top:0;border-top:1px solid var(--line)}
@@ -784,8 +781,6 @@
   }
   @media (max-width:380px){
     .tier{flex-basis:88vw}
-    .hero-facts{font-size:var(--fs-2);column-gap:8px}
-    .hero-facts li{white-space:normal}
   }
   @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}
@@ -1597,10 +1592,9 @@ html.mk-open{overflow:hidden}
       <p class="hero-cap" id="heroCap" aria-hidden="true"><b id="heroCapNo"></b><span id="heroCapTx"></span></p>
       <div class="hero-foot-l">
         <ul class="hero-facts">
-          <li><b>최소 규격</b>1,500 × 1,800 mm</li>
-          <li><b>기본 포함</b>7가지</li>
-          <li><b>시공</b>1~2일 · 더블 2~4일 <small>규격·현장에 따라</small></li>
-          <li><b>직영 시공</b>10년+</li>
+          <li>직영 시공 10년+</li>
+          <li>1:1 맞춤 제작</li>
+          <li>전국 이전설치</li>
         </ul>
       </div>
       <div class="hero-foot-r">
