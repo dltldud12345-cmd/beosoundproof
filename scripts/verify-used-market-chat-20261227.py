@@ -1,23 +1,23 @@
 #!/usr/bin/env python3
-"""중고 중개형 3자 실시간 채팅(B안) 검수 — 2026-12-27.
+"""중고마켓 실시간 채팅 — 기본 1:1 + 필요할 때만 베오방음 부르기 검수 — 2026-12-27.
 
 로컬 저장소를 http 로 띄우고 Playwright(Chromium)로 확인합니다.
 Supabase REST·Realtime WebSocket 은 전부 모의(route / route_web_socket 가로채기) — 운영 DB 쓰기 0 · 외부 요청 0.
 
   A) 390×844 — 매물 상세 '채팅 문의하기' → 닉네임·연락처·첫 메시지 → 채팅방 + #chat=<token> 링크 1회 + 복사
-               구매자 채팅방: 상단 미니 바(매물 요약 + 이전설치 견적 받기→quote.html) · 안내 1줄 ·
-               3종 말풍선(구매자/판매자/베오방음 매니저) · 연락처 자동 마스킹 · 실시간(WS 핑) · 4초 폴링 ·
-               낙관적 전송 + 실패 시 다시 보내기 · 닫으면 매물 상세로 복귀 · #chat= 새로고침 진입
-  B) 390×844 — 판매자 '내 매물 관리' 안 중개 채팅 목록 + 안 읽은 배지 → 원탭 채팅방 → 마스킹 확인
+               구매자 채팅방: 상단 1:1 문구 · 미니 바(매물 요약 + '베오방음 부르기' + '이전설치 견적 받기→quote.html')
+               1:1 기본 안내 1줄 · 매니저 미동석 확인 → '베오방음 부르기' → '베오방음 참여 요청됨' 상태 + 시스템 안내 1건
+               연락처 자동 마스킹 · 실시간(WS 핑) · 4초 폴링 · 낙관적 전송 + 실패 시 다시 보내기 · 닫으면 상세 복귀 · #chat= 진입
+  B) 390×844 — 판매자 '내 매물 관리' 안 1:1 채팅 목록 + 안 읽은 배지 → 원탭 채팅방 → 판매자도 '베오방음 부르기'
   C) 360×800 — 구매자 채팅방·판매자 시트 가로 넘침 0 · 터치 44px 이상
-  D) 390×844 — admin.html 중고마켓 '중개 채팅' 탭(전체 방·안 읽은 배지·연락처 원문)
-               → 3자 채팅방(연락처 원문·원문 말풍선·가림 표시·'이전설치 견적 안내' 템플릿·매니저 발송)
+  D) 390×844 — admin.html 중고마켓 '중개 채팅' 탭 — 기본 '호출된 방'만 · 배지(새 메시지·하단 메뉴)도 호출된 방 기준
+               → '전체 1:1 보기 (신고·분쟁 확인용)' 토글 → 미호출 방 입장 시 1줄 안내 → 호출된 방에서 템플릿·매니저 발송
   E) 폴백 — 09-market-chat.sql 미적용(PGRST202) 상태에서도 매물 목록·내 매물 관리·admin 중고마켓이
             그대로 동작하고, 채팅 진입만 '준비 중' 안내로 막히는지
 
 사용:
     LD_LIBRARY_PATH=/workspace/.syslibs/root/usr/lib/x86_64-linux-gnu:/workspace/.libs/usr/lib/x86_64-linux-gnu \
-      python3 scripts/verify-used-market-chat-20261227.py --shots /workspace/shots/used-market-chat-20261227
+      python3 scripts/verify-used-market-chat-20261227.py --shots /workspace/shots/market-chat-1on1-20261227
 """
 import argparse
 import datetime
@@ -35,7 +35,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PORT = int(os.environ.get("BEO_MC_TEST_PORT", "8899"))
-SHOTS_DEFAULT = os.path.join(os.path.dirname(ROOT), "shots", "used-market-chat-20261227")
+SHOTS_DEFAULT = os.path.join(os.path.dirname(ROOT), "shots", "market-chat-1on1-20261227")
 SB_HOST = "jbqilpvxdzizumjvzgvm.supabase.co"
 TOKEN = "a" * 32
 ADMIN_KEY = "test-admin-key"
@@ -233,7 +233,10 @@ class Mock:
     def room_json(self, r, role, admin=False):
         out = {"id": r["id"], "listing_id": r["listing_id"], "listing": r["snapshot"],
                "buyer_name": r["buyer_name"], "status": "open", "created_at": iso(r["created_at"]),
-               "last_message_at": iso(r["last_message_at"]) if r.get("last_message_at") else None}
+               "last_message_at": iso(r["last_message_at"]) if r.get("last_message_at") else None,
+               "manager_requested": bool(r.get("manager_requested")),
+               "manager_requested_at": iso(r["manager_requested_at"]) if r.get("manager_requested_at") else None,
+               "manager_requested_by": r.get("manager_requested_by")}
         if admin:
             out["buyer_contact"] = r["buyer_contact"]
             out["seller_name"] = r["seller_name"]
@@ -330,7 +333,8 @@ class Mock:
             r = {"id": rid, "listing_id": lid, "token": tok, "buyer_name": name_v, "buyer_contact": contact,
                  "snapshot": self.snapshot(l), "seller_name": l["seller_name"], "seller_contact": l["seller_contact"],
                  "created_at": now, "last_message_at": now, "last_message_preview": "",
-                 "buyer_last_seen": now, "seller_last_seen": None, "admin_last_seen": None}
+                 "buyer_last_seen": now, "seller_last_seen": None, "admin_last_seen": None,
+                 "manager_requested": False, "manager_requested_at": None, "manager_requested_by": None}
             self.rooms[rid] = r
             m = self.add_message(rid, "buyer", name_v, txt)
             return {"ok": True, "room_id": rid, "chat_token": tok,
@@ -422,8 +426,44 @@ class Mock:
                               "last_message_preview": r.get("last_message_preview", ""),
                               "last_message_at": iso(r.get("last_message_at") or r["created_at"]),
                               "status": "open", "created_at": iso(r["created_at"]),
+                              "manager_requested": bool(r.get("manager_requested")),
+                              "manager_requested_at": iso(r["manager_requested_at"]) if r.get("manager_requested_at") else None,
+                              "manager_requested_by": r.get("manager_requested_by"),
                               "unread": self.unread(r, "seller")})
             return {"ok": True, "rooms": rooms}
+
+        if name == "market_chat_request_manager":
+            rid = body.get("p_room_id")
+            role = str(body.get("p_role") or "").strip().lower()
+            r = self.rooms.get(rid)
+            tok = str(body.get("p_token") or "")
+            ok = False
+            if r and role == "buyer":
+                ok = len(tok) >= 16 and tok == r["token"]
+            elif r and role == "seller":
+                if tok:
+                    l = self.by_id(r["listing_id"])
+                    ok = tok == TOKEN and bool(l and l.get("has_token"))
+                else:
+                    phone = "".join(ch for ch in str(body.get("p_phone") or "") if ch.isdigit())
+                    ok = phone == PHONE and str(body.get("p_pin") or "") == "1234"
+            if not r or role not in ("buyer", "seller") or not ok:
+                return {"ok": False, "error": "invalid"}
+            if r.get("manager_requested"):
+                return {"ok": True, "already": True, "manager_requested": True,
+                        "manager_requested_at": iso(r["manager_requested_at"]),
+                        "manager_requested_by": r.get("manager_requested_by"), "message": None}
+            r["manager_requested"] = True
+            r["manager_requested_at"] = utcnow()
+            r["manager_requested_by"] = role
+            m = self.add_message(r["id"], "system", "안내", "베오방음 매니저에게 이전설치·중개 도움을 요청했습니다.")
+            if role == "buyer":
+                r["buyer_last_seen"] = m["created_at"]
+            else:
+                r["seller_last_seen"] = m["created_at"]
+            return {"ok": True, "already": False, "manager_requested": True,
+                    "manager_requested_at": iso(r["manager_requested_at"]),
+                    "manager_requested_by": role, "message": self.msg_view(m)}
 
         if name == "market_chat_admin_rooms":
             rooms = []
@@ -436,8 +476,13 @@ class Mock:
                               "last_message_preview": r.get("last_message_preview", ""),
                               "last_message_at": iso(r.get("last_message_at") or r["created_at"]),
                               "status": "open", "created_at": iso(r["created_at"]),
+                              "manager_requested": bool(r.get("manager_requested")),
+                              "manager_requested_at": iso(r["manager_requested_at"]) if r.get("manager_requested_at") else None,
+                              "manager_requested_by": r.get("manager_requested_by"),
                               "unread": self.unread(r, "manager")})
-            return {"ok": True, "rooms": rooms, "unread": sum(x["unread"] for x in rooms)}
+            called = [x for x in rooms if x["manager_requested"]]
+            return {"ok": True, "rooms": rooms, "unread": sum(x["unread"] for x in rooms),
+                    "unread_called": sum(x["unread"] for x in called), "called_count": len(called)}
 
         if name == "market_chat_admin_open":
             r = self.rooms.get(body.get("p_room_id"))
@@ -599,8 +644,19 @@ def main():
         quote_txt = pg.inner_text("#mkc-quote")
         check("A6 상단 미니 바 — 매물 요약 + 이전설치 견적 받기(quote.html)", "드림디자인" in bar_title and "2,304" in bar_meta and "140만원" in bar_meta
               and quote_href.endswith("quote.html") and "이전설치 견적 받기" in quote_txt, f"{bar_title} | {bar_meta} | {quote_href} | {quote_txt}")
+        call_btn = pg.locator("#mkc-call")
+        cb = call_btn.bounding_box() if call_btn.count() else None
+        acts_ok = pg.evaluate("() => { const a = document.getElementById('mkc-call'), q = document.getElementById('mkc-quote'); return !!(a && q && a.parentElement === q.parentElement && a.parentElement.classList.contains('mkc-acts')); }")
+        check("A6b 미니 바 — '베오방음 부르기' 버튼(높이 44px 이상)이 '이전설치 견적 받기' 옆에 배치 · 호출 전 활성",
+              call_btn.count() == 1 and cb is not None and cb["height"] >= 44 and call_btn.inner_text().strip() == "베오방음 부르기"
+              and call_btn.is_enabled() and acts_ok,
+              f"{cb} | {call_btn.inner_text() if call_btn.count() else ''} | acts={acts_ok}")
+        sub_txt = pg.inner_text("#mkc-sub")
+        check("A6c 채팅방 상단 문구 — 3자 중개가 아닌 둘만의 1:1 느낌",
+              "1:1" in sub_txt and "연락처는 자동 가려집니다" in sub_txt and "3자" not in sub_txt and "함께 보는" not in sub_txt, sub_txt)
         notice = pg.inner_text(".mkc-notice")
-        check("A7 상단 1줄 안내 문구", "안전한 이전설치 중개를 위해 채팅 내 연락처 교환이 자동 가려집니다." in notice, notice)
+        check("A7 상단 1줄 안내 — 기본 1:1 · 필요할 때만 베오방음 느낌",
+              "1:1" in notice and "베오방음" in notice and "3자" not in notice and "함께 보는" not in notice, notice)
         nb = pg.evaluate("() => { const n = document.querySelector('.mkc-notice'); return {h: n.offsetHeight, sw: n.scrollWidth, cw: n.clientWidth}; }")
         check("A7b 390 안내가 한 줄로 보임(넘침 없음)", nb["h"] <= 32 and nb["sw"] <= nb["cw"] + 1, json.dumps(nb))
 
@@ -616,11 +672,42 @@ def main():
         pg.screenshot(path=shot("390-03-buyer-chat-start-link.png"))
         errs_before_ws = len(errs)
 
-        # --- 실시간: 판매자·매니저 메시지가 들어오면 WS 핑으로 즉시 반영 ---
+        # --- 실시간: 기본 1:1(매니저 없음) → '베오방음 부르기' → 매니저 메시지가 WS 핑으로 즉시 반영 ---
         m_seller = mock.add_message(room["id"], "seller", "박재현", "이 부스 아직 판매 중입니다. 상태 좋아요.")
         ws_push({"topic": f"realtime:market-chat-{room['id']}", "event": "broadcast",
                  "payload": {"event": "chat_ping", "payload": {"room_id": room["id"], "event": "message"}}})
         pg.wait_for_function("document.querySelectorAll('#mkc-list .mkc-row.b-seller').length >= 1", timeout=3000)
+        time.sleep(0.3)
+        b_pre = bubble_info(pg)
+        check("A11b 부르기 전 기본은 구매자·판매자 1:1 — 매니저 말풍선 없음",
+              len(b_pre) == 2 and any("b-buyer" in x["cls"] for x in b_pre) and any("b-seller" in x["cls"] for x in b_pre)
+              and not any("b-manager" in x["cls"] for x in b_pre), str(b_pre))
+        check("A11c 매니저 상시 동석 아님 — 호출 버튼 활성 · 상태칩 없음",
+              pg.locator("#mkc-call.is-called").count() == 0 and pg.locator("#mkc-call").is_enabled() and room.get("manager_requested") is False)
+        pg.screenshot(path=shot("390-04-buyer-chat-1on1.png"))
+
+        # --- 베오방음 부르기 ---
+        n_msg_before_call = len(mock.messages)
+        pg.click("#mkc-call")
+        pg.wait_for_function("document.getElementById('mkc-call').textContent.indexOf('베오방음 참여 요청됨') >= 0", timeout=4000)
+        pg.wait_for_function("Array.from(document.querySelectorAll('#mkc-list .mkc-row.b-system .mkc-tx')).some(e => e.textContent.indexOf('베오방음 매니저에게 이전설치·중개 도움을 요청했습니다.') >= 0)", timeout=4000)
+        time.sleep(0.3)
+        check("A11d '베오방음 부르기' → market_chat_request_manager(구매자 토큰) 호출 · 그 방만 호출 상태",
+              "market_chat_request_manager" in mock.chat_calls and room.get("manager_requested") is True
+              and room.get("manager_requested_by") == "buyer" and room.get("manager_requested_at") is not None,
+              f"{room.get('manager_requested')} {room.get('manager_requested_by')} calls={mock.chat_calls[-3:]}")
+        check("A11e 호출 후 버튼 → '베오방음 참여 요청됨' 상태(비활성)",
+              pg.inner_text("#mkc-call").strip() == "베오방음 참여 요청됨" and pg.locator("#mkc-call").is_disabled()
+              and pg.locator("#mkc-call.is-called").count() == 1, pg.inner_text("#mkc-call"))
+        bs = bubble_info(pg)
+        sysb = [x for x in bs if "b-system" in x["cls"]]
+        check("A11f 시스템 안내 메시지 1건 추가(발신 '안내')",
+              len(mock.messages) == n_msg_before_call + 1 and len(sysb) == 1
+              and sysb[0]["text"] == "베오방음 매니저에게 이전설치·중개 도움을 요청했습니다." and sysb[0]["name"] == "안내", str(sysb))
+        check("A11g 호출 기록은 DB 에 system 메시지로 남음", mock.messages[-1]["sender_role"] == "system" and mock.messages[-1]["masked"] is False, str(mock.messages[-1])[:140])
+        pg.screenshot(path=shot("390-05-buyer-chat-called.png"))
+
+        # --- 호출 뒤 매니저 메시지가 들어오면 WS 핑으로 즉시 반영 ---
         m_mgr = mock.add_message(room["id"], "manager", "베오방음 매니저",
                                  "안녕하세요, 베오방음 매니저입니다. 이전설치 비용은 주소와 층수에 따라 달라집니다.")
         ws_push({"topic": f"realtime:public:market_chat_messages", "event": "postgres_changes",
@@ -628,13 +715,14 @@ def main():
         pg.wait_for_function("document.querySelectorAll('#mkc-list .mkc-row.b-manager').length >= 1", timeout=3000)
         time.sleep(0.3)
         b1 = bubble_info(pg)
-        roles = [("b-buyer" in x["cls"], "b-seller" in x["cls"], "b-manager" in x["cls"]) for x in b1]
-        check("A12 3종 말풍선 구분(구매자·판매자·베오방음 매니저)", len(b1) == 3 and any(r[0] for r in roles) and any(r[1] for r in roles) and any(r[2] for r in roles), str(b1))
+        roles = [("b-buyer" in x["cls"], "b-seller" in x["cls"], "b-manager" in x["cls"], "b-system" in x["cls"]) for x in b1]
+        check("A12 말풍선 구분(구매자·판매자·베오방음 매니저·시스템 안내)",
+              len(b1) == 4 and any(r[0] for r in roles) and any(r[1] for r in roles) and any(r[2] for r in roles) and any(r[3] for r in roles), str(b1))
         mgr = [x for x in b1 if "b-manager" in x["cls"]][0]
         check("A13 매니저 말풍선 이름표 '베오방음 매니저' · WS 실시간 반영", mgr["name"] == "베오방음 매니저" and "이전설치 비용" in mgr["text"], str(mgr))
         check("A14 말풍선 시각(HH:MM) 표기", pg.evaluate("Array.from(document.querySelectorAll('#mkc-list .mkc-meta time')).every(t => /^\\d{2}:\\d{2}$/.test(t.textContent))"))
         check("A15 실시간 반영 중 콘솔 오류 0", len(errs) == errs_before_ws, str(errs[errs_before_ws:][:3]))
-        pg.screenshot(path=shot("390-04-buyer-chat-3way.png"))
+        pg.screenshot(path=shot("390-06-buyer-chat-called-manager.png"))
 
         # --- 폴링(4초) 경로: WS 핑 없이 새 메시지 ---
         mock.add_message(room["id"], "seller", "박재현", "네, 내일 오후에도 보실 수 있습니다.")
@@ -692,6 +780,8 @@ def main():
         pg2.wait_for_function("document.querySelectorAll('#mkc-list .mkc-row').length >= 3", timeout=5000)
         time.sleep(0.4)
         check("A25 #chat=<token> 딥링크로 같은 채팅방 재진입", "드림디자인" in pg2.inner_text("#mkc-l-title") and pg2.evaluate("document.getElementById('mkc-linkbox').hidden"))
+        check("A25b 딥링크 재진입에도 호출 상태 유지('베오방음 참여 요청됨' · 비활성)",
+              pg2.inner_text("#mkc-call").strip() == "베오방음 참여 요청됨" and pg2.locator("#mkc-call").is_disabled(), pg2.inner_text("#mkc-call"))
         pg2.screenshot(path=shot("390-07-buyer-chat-deeplink.png"))
         pg2.close()
 
@@ -730,16 +820,24 @@ def main():
 
         # ================= B) 390×844 판매자 =================
         mock.reset()
-        # 구매자 1명 + 대화 몇 개를 미리 만들어 둔 상태에서 판매자로 들어간다
+        # 방 2개: R2(다른 매물 · 호출 안 됨) / R1(호출 전 1:1 → 판매자가 베오방음 부르기)
+        r2_start = mock.rpc("market_chat_start", {"p_listing_id": ID2, "p_buyer_name": "둘째손님",
+                                                  "p_buyer_contact": "010-7777-8888",
+                                                  "p_body": "조용한청년들 부스 아직 있나요?"})
+        rid2 = r2_start["room_id"]
+        r2_tok = r2_start["chat_token"]
+        mock.add_message(rid2, "seller", "박재현", "네 남아 있습니다.")
+        time.sleep(0.01)
         r_start = mock.rpc("market_chat_start", {"p_listing_id": ID1, "p_buyer_name": "부스찾아요",
                                                   "p_buyer_contact": "010-5555-6666",
                                                   "p_body": "이 부스 판매중인가요? 010-9876-5432로 연락주세요"})
         rid = r_start["room_id"]
         r_tok = r_start["chat_token"]
         mock.add_message(rid, "seller", "박재현", "네 판매중입니다.")
-        mock.rpc("market_chat_admin_send", {"p_key": ADMIN_KEY, "p_room_id": rid, "p_body": "안녕하세요, 베오방음 매니저입니다. 이전설치 견적을 안내드릴게요."})
-        mock.add_message(rid, "buyer", "부스찾아요", "내일 볼 수 있을까요?")
-        exp_seller_unread = mock.unread(list(mock.rooms.values())[0], "seller")
+        mock.add_message(rid, "buyer", "부스찾아요", "내일 볼 수 있을까요? 010-5555-6666 로 연락주세요")
+        exp_seller_unread = mock.unread(mock.rooms[rid], "seller")
+        check("B0 미리 준비: 호출 전 1:1 방 2개(R1·R2) 모두 manager_requested=false",
+              mock.rooms[rid].get("manager_requested") is False and mock.rooms[rid2].get("manager_requested") is False)
 
         ctx2 = new_mobile(browser, 390, 844)
         ctx2.route("**/*", make_route(mock, base))
@@ -763,7 +861,7 @@ def main():
         head = p3.inner_text("#mks-chatbox .mks-chat-head")
         badge = p3.inner_text("#mks-chatbox .mks-chat-badge") if p3.locator("#mks-chatbox .mks-chat-badge").count() else "0"
         row = p3.inner_text("#mks-chatbox .mks-chat-row")
-        check("B1 내 매물 관리 안 '💬 중개 채팅' 목록(매물별)", "중개 채팅" in head and "드림디자인" in row and "부스찾아요" in row, f"{head} | {row}")
+        check("B1 내 매물 관리 안 '💬 1:1 채팅' 목록(매물별)", "1:1 채팅" in head and "드림디자인" in row and "부스찾아요" in row, f"{head} | {row}")
         check("B2 안 읽은 메시지 숫자 배지", int(badge) == exp_seller_unread and exp_seller_unread > 0, f"badge={badge} expected={exp_seller_unread}")
         check("B3 매물 관리 기존 카드 그대로(회귀 없음)", p3.locator("#mk-modal-body .myl").count() == 3)
         p3.screenshot(path=shot("390-08-seller-chat-list.png"))
@@ -771,10 +869,13 @@ def main():
         # 원탭 → 채팅방
         p3.click("#mks-chatbox .mks-chat-row")
         p3.wait_for_selector("#mk-chat:not([hidden])", timeout=5000)
-        p3.wait_for_function("document.querySelectorAll('#mkc-list .mkc-row').length >= 4", timeout=5000)
+        p3.wait_for_function("document.querySelectorAll('#mkc-list .mkc-row').length >= 3", timeout=5000)
         time.sleep(0.4)
         sb = bubble_info(p3)
-        check("B4 원탭 → 판매자 시점 채팅방(내 메시지 = 판매자)", "중개 채팅" in p3.inner_text("#mkc-title") and any("b-seller" in x["cls"] and "is-mine" in x["cls"] for x in sb), str(sb[:2]))
+        check("B4 원탭 → 판매자 시점 1:1 채팅방(내 메시지 = 판매자)", "1:1 채팅" in p3.inner_text("#mkc-title") and any("b-seller" in x["cls"] and "is-mine" in x["cls"] for x in sb), str(sb[:2]))
+        check("B4b 판매자도 부르기 전엔 1:1 — '베오방음 부르기' 활성 · 매니저 말풍선 없음",
+              p3.inner_text("#mkc-call").strip() == "베오방음 부르기" and p3.locator("#mkc-call").is_enabled()
+              and not any("b-manager" in x["cls"] for x in sb), str(sb))
         check("B5 판매자도 구매자 연락처는 가려서 본다", all("9876-5432" not in x["text"] for x in sb) and any("[연락처 비공개]" in x["text"] for x in sb), str([x["text"] for x in sb]))
         p3.screenshot(path=shot("390-09-seller-chat-room.png"))
 
@@ -790,6 +891,18 @@ def main():
         check("B7 판매자 원문은 DB 에만 저장", last_m["sender_role"] == "seller" and "010-1111-2222" in last_m["body"] and "010-1111-2222" not in last_m["masked_body"])
         p3.screenshot(path=shot("390-10-seller-chat-sent.png"))
 
+        # 판매자도 '베오방음 부르기' — PIN 인증으로 그 방만 호출
+        p3.click("#mkc-call")
+        p3.wait_for_function("document.getElementById('mkc-call').textContent.indexOf('베오방음 참여 요청됨') >= 0", timeout=4000)
+        p3.wait_for_function("document.querySelectorAll('#mkc-list .mkc-row.b-system').length >= 1", timeout=4000)
+        time.sleep(0.3)
+        check("B7b 판매자 '베오방음 부르기' → manager_requested_by='seller' · '베오방음 참여 요청됨' 상태",
+              mock.rooms[rid].get("manager_requested") is True and mock.rooms[rid].get("manager_requested_by") == "seller"
+              and p3.inner_text("#mkc-call").strip() == "베오방음 참여 요청됨" and p3.locator("#mkc-call").is_disabled(),
+              f"{mock.rooms[rid].get('manager_requested')} {mock.rooms[rid].get('manager_requested_by')} {p3.inner_text('#mkc-call')}")
+        check("B7c 호출은 그 방에만 — 미호출 방 R2 는 그대로 1:1(manager_requested=false)", mock.rooms[rid2].get("manager_requested") is False)
+        p3.screenshot(path=shot("390-10b-seller-chat-called.png"))
+
         # 닫기 → 내 매물 관리 시트 복귀 + 안 읽음 해소
         p3.click("#mkc-close")
         time.sleep(0.7)
@@ -797,6 +910,10 @@ def main():
         time.sleep(0.4)
         check("B8 닫으면 내 매물 관리로 복귀", p3.evaluate("!document.getElementById('mk-modal').hidden") and p3.locator("#mk-modal-body .myl").count() == 3)
         check("B9 채팅방을 열었으니 안 읽음 배지 사라짐", p3.locator("#mks-chatbox .mks-chat-badge").count() == 0, p3.inner_text("#mks-chatbox .mks-chat-head"))
+        rows_txt = p3.locator("#mks-chatbox .mks-chat-row").all_inner_texts()
+        check("B10 목록에 '베오방음 요청됨' 칩 — 호출한 방에만",
+              any("베오방음 요청됨" in t and "드림디자인" in t for t in rows_txt)
+              and all("베오방음 요청됨" not in t for t in rows_txt if "조용한청년들" in t), str(rows_txt))
         p3.screenshot(path=shot("390-11-seller-chat-list-read.png"))
         p3.click("#mk-modal-x")
         time.sleep(0.3)
@@ -841,7 +958,14 @@ def main():
         ctx3.close()
 
         # ================= D) admin.html 390 =================
-        exp_admin_unread = mock.unread(list(mock.rooms.values())[0], "manager")
+        called_room = mock.rooms[rid]
+        other_room = mock.rooms[rid2]
+        exp_admin_unread = mock.unread(called_room, "manager")
+        exp_other_unread = mock.unread(other_room, "manager")
+        total_admin_unread = exp_admin_unread + exp_other_unread
+        check("D0 호출된 방 1 · 미호출 방 1(안 읽음 포함) — 배지 분리 확인용 데이터",
+              exp_admin_unread > 0 and exp_other_unread > 0 and total_admin_unread > exp_admin_unread,
+              f"called={exp_admin_unread} other={exp_other_unread}")
         ctx4 = new_mobile(browser, 390, 844)
         ctx4.route("**/*", make_route(mock, base))
         ctx4.route_web_socket(f"wss://{SB_HOST}/**", lambda ws: WS_CONNS.append(ws))
@@ -855,32 +979,79 @@ def main():
         pa.click('[data-nav="market"]')
         time.sleep(0.4)
         tab_txt = pa.inner_text('[data-mktab="chat"]')
-        check("D1 admin 중고마켓 '중개 채팅' 탭 + 안 읽은 수", "중개 채팅" in tab_txt and f"안 읽음 {exp_admin_unread}" in tab_txt, f"{tab_txt} (expected unread {exp_admin_unread})")
+        check("D1 admin '중개 채팅' 탭 숫자·안 읽음 = 호출된 방 기준",
+              "중개 채팅 1" in tab_txt and f"안 읽음 {exp_admin_unread}" in tab_txt and f"안 읽음 {total_admin_unread}" not in tab_txt,
+              f"{tab_txt} (called unread {exp_admin_unread}, total {total_admin_unread})")
+        badge_el = pa.locator("#badge-market")
+        badge_txt = badge_el.inner_text().strip() if badge_el.count() and badge_el.is_visible() else "0"
+        check("D1b 하단 메뉴 '중고마켓' 배지 = 호출된 방 안 읽음만(미호출 방 안 읽음 제외)",
+              int(badge_txt) == exp_admin_unread, f"badge={badge_txt} expected={exp_admin_unread}")
         pa.click('[data-mktab="chat"]')
         time.sleep(0.5)
         body_txt = pa.inner_text("#app")
-        check("D2 전체 방 목록 + 구매자/판매자 연락처 원문",
-              "드림디자인" in body_txt and "부스찾아요" in body_txt and "010-5555-6666" in body_txt and "010-1234-5678" in body_txt and "박재현" in body_txt,
-              body_txt.replace("\n", " | ")[:200])
-        check("D3 새 메시지 배지(안 읽음)", pa.locator(".mk-chat-new").count() >= 1 and f"새 메시지 {exp_admin_unread}" in body_txt, body_txt.replace("\n", " | ")[:120])
-        pa.screenshot(path=shot("390-12-admin-chat-tab.png"))
+        check("D2 기본 화면 = 호출된 방만 — 호출된 방 카드(연락처 원문) 보이고 미호출 방은 숨김",
+              "드림디자인" in body_txt and "부스찾아요" in body_txt and "010-5555-6666" in body_txt and "010-1234-5678" in body_txt
+              and "박재현" in body_txt and "조용한청년들" not in body_txt and "둘째손님" not in body_txt,
+              body_txt.replace("\n", " | ")[:240])
+        check("D2b '호출된 방' 필터 활성 + '전체 1:1 보기 (신고·분쟁 확인용)' 보조 토글",
+              pa.locator('[data-chatfilter="called"][aria-pressed="true"]').count() == 1
+              and pa.locator('[data-chatfilter="all"][aria-pressed="false"]').count() == 1
+              and "전체 1:1 보기 (신고·분쟁 확인용)" in body_txt and "호출된 방 1" in body_txt,
+              body_txt.replace("\n", " | ")[:160])
+        fbtn_h = pa.evaluate("Array.from(document.querySelectorAll('[data-chatfilter]')).map(b => Math.round(b.getBoundingClientRect().height))")
+        check("D2c 필터 버튼 터치 44px 이상", len(fbtn_h) == 2 and all(h >= 44 for h in fbtn_h), str(fbtn_h))
+        check("D3 새 메시지 배지(호출된 방 안 읽음) · 호출 배지 · 요청 역할 표기",
+              pa.locator(".mk-chat-new").count() == 1 and f"새 메시지 {exp_admin_unread}" in body_txt
+              and "베오방음 호출됨" in body_txt and "판매자 요청" in body_txt, body_txt.replace("\n", " | ")[:200])
+        pa.screenshot(path=shot("390-12-admin-chat-called-filter.png"))
 
-        pa.click("[data-chatopen]")
+        # 보조 토글: 전체 1:1 보기
+        pa.click('[data-chatfilter="all"]')
+        time.sleep(0.5)
+        all_txt = pa.inner_text("#app")
+        check("D3b '전체 1:1 보기' 토글 → 미호출 1:1 방까지 표시(호출 안 됨 배지)",
+              "조용한청년들" in all_txt and "둘째손님" in all_txt and "호출 안 됨 · 1:1 대화" in all_txt
+              and pa.locator('[data-chatfilter="all"][aria-pressed="true"]').count() == 1,
+              all_txt.replace("\n", " | ")[:240])
+        check("D3c 미호출 방에는 '새 메시지' 배지 없음 — 배지는 호출된 방만", pa.locator(".mk-chat-new").count() == 1, str(pa.locator(".mk-chat-new").count()))
+        pa.screenshot(path=shot("390-13-admin-chat-all-toggle.png"))
+
+        # 미호출 방 입장 → 1줄 안내
+        pa.click(f'[data-chatopen="{rid2}"]')
         pa.wait_for_selector("#adm-chat:not([hidden])", timeout=5000)
-        pa.wait_for_function("document.querySelectorAll('#admc-list .mkc-row').length >= 4", timeout=5000)
+        pa.wait_for_function("document.querySelectorAll('#admc-list .mkc-row').length >= 2", timeout=5000)
         time.sleep(0.4)
+        note_vis = pa.evaluate("() => { const n = document.getElementById('admc-callnote'); return {hidden: n.hidden, text: n.textContent.trim(), h: Math.round(n.getBoundingClientRect().height)}; }")
+        check("D4 미호출 방 입장 시 1줄 안내 — '호출되지 않은 방입니다 · 분쟁/신고 확인 시에만 참여'",
+              note_vis["hidden"] is False and note_vis["text"] == "호출되지 않은 방입니다 · 분쟁/신고 확인 시에만 참여" and note_vis["h"] > 0,
+              json.dumps(note_vis, ensure_ascii=False))
+        pa.screenshot(path=shot("390-14-admin-noncalled-room.png"))
+        pa.click("#admc-close")
+        time.sleep(0.6)
+        pa.click('[data-chatfilter="called"]')
+        time.sleep(0.5)
+        check("D4b 미호출 방 확인 후 기본(호출된 방) 필터로 복귀",
+              pa.locator('[data-chatfilter="called"][aria-pressed="true"]').count() == 1 and "조용한청년들" not in pa.inner_text("#app"))
+
+        pa.click(f'[data-chatopen="{rid}"]')
+        pa.wait_for_selector("#adm-chat:not([hidden])", timeout=5000)
+        pa.wait_for_function("document.querySelectorAll('#admc-list .mkc-row').length >= 5", timeout=5000)
+        time.sleep(0.4)
+        note_called = pa.evaluate("() => document.getElementById('admc-callnote').hidden")
+        check("D4c 호출된 방은 미호출 안내 숨김", note_called is True, str(note_called))
         contacts = pa.inner_text("#admc-contacts")
-        check("D4 채팅방 상단 구매자·판매자 연락처 원문 + tel 링크",
+        check("D5 채팅방 상단 구매자·판매자 연락처 원문 + tel 링크",
               "010-5555-6666" in contacts and "010-1234-5678" in contacts and pa.locator('#admc-contacts a[href^="tel:"]').count() == 2, contacts)
         ab = bubble_info(pa, "#admc-list")
+        sysb = [x for x in ab if "b-system" in x["cls"]]
+        check("D5b 관리자 화면에 시스템 안내 말풍선 1건(내 메시지 아님)",
+              len(sysb) == 1 and "베오방음 매니저에게 이전설치·중개 도움을 요청했습니다." in sysb[0]["text"] and "is-mine" not in sysb[0]["cls"], str(sysb))
         buyer_b = [x for x in ab if "b-buyer" in x["cls"]][0]
         adm_masks = pa.evaluate("Array.from(document.querySelectorAll('#admc-list .mkc-adm-mask')).map(e => e.textContent)")
-        check("D5 관리자에겐 원문 말풍선 + 상대 화면 가림본 표시",
+        check("D6 관리자에겐 원문 말풍선 + 상대 화면 가림본 표시",
               "010-9876-5432" in buyer_b["text"] and buyer_b["mask"] == "가림 있음"
               and len(adm_masks) >= 1 and any("[연락처 비공개]" in t and "010-9876-5432" not in t for t in adm_masks),
               str(buyer_b) + " | " + str(adm_masks[:2]))
-        mgr_b = [x for x in ab if "b-manager" in x["cls"] and "is-mine" in x["cls"]]
-        check("D6 매니저 말풍선(내 메시지 = 베오방음 매니저)", len(mgr_b) >= 1 and "베오방음 매니저" in mgr_b[0]["text"], str(mgr_b[:1]))
         check("D7 채팅방 미니 바 · 매물 요약", "드림디자인" in pa.inner_text("#admc-l-title") and ("140만" in pa.inner_text("#admc-l-meta") or "1,400,000" in pa.inner_text("#admc-l-meta")), pa.inner_text("#admc-l-meta"))
 
         # 템플릿 삽입
@@ -889,7 +1060,7 @@ def main():
         tpl_val = pa.input_value("#admc-input")
         check("D8 '이전설치 견적 안내' 원탭 템플릿 삽입", "베오방음 매니저" in tpl_val and "relocation.html" in tpl_val and "quote.html" in tpl_val, tpl_val[:80])
         check("D9 템플릿에 금액 없음", not re.search(r"\d+만\s*원|\d{2,3},\d{3}원", tpl_val), tpl_val[:80])
-        pa.screenshot(path=shot("390-13-admin-chat-template.png"))
+        pa.screenshot(path=shot("390-15-admin-chat-template.png"))
 
         # 매니저 발송 (실시간으로 구매자 화면에도)
         n_mgr_before = sum(1 for m in mock.messages if m["sender_role"] == "manager")
@@ -898,7 +1069,7 @@ def main():
         time.sleep(0.4)
         check("D10 베오방음 매니저 이름으로 발송", sum(1 for m in mock.messages if m["sender_role"] == "manager") == n_mgr_before + 1 and mock.messages[-1]["sender_name"] == "베오방음 매니저", str(mock.messages[-1])[:160])
         check("D11 매니저 메시지는 마스킹하지 않음(공식 안내)", mock.messages[-1]["masked"] is False and "relocation.html" in mock.messages[-1]["masked_body"])
-        pa.screenshot(path=shot("390-14-admin-chat-sent.png"))
+        pa.screenshot(path=shot("390-16-admin-chat-sent.png"))
 
         ov3 = pa.evaluate("() => { const l = document.getElementById('admc-list'); const p = document.querySelector('#adm-chat .mkc-panel'); return {doc: document.documentElement.scrollWidth - document.documentElement.clientWidth, list: l.scrollWidth - l.clientWidth, panel: p.scrollWidth - p.clientWidth}; }")
         check("D12 390 admin 채팅방 가로 넘침 0", ov3["doc"] == 0 and ov3["list"] <= 0 and ov3["panel"] <= 0, json.dumps(ov3))
@@ -907,8 +1078,9 @@ def main():
 
         pa.click("#admc-close")
         time.sleep(0.6)
-        check("D14 채팅방을 열었으니 admin 목록의 안 읽음 0", pa.locator(".mk-chat-new").count() == 0 and "안 읽음" not in pa.inner_text('[data-mktab="chat"]'), pa.inner_text('[data-mktab="chat"]'))
-        pa.screenshot(path=shot("390-15-admin-chat-tab-read.png"))
+        check("D14 호출된 방을 열었으니 admin 목록의 안 읽음 0 · 배지 0",
+              pa.locator(".mk-chat-new").count() == 0 and "안 읽음" not in pa.inner_text('[data-mktab="chat"]'), pa.inner_text('[data-mktab="chat"]'))
+        pa.screenshot(path=shot("390-17-admin-chat-tab-read.png"))
         ctx4.close()
 
         # ================= E) 폴백 — 09-market-chat.sql 미적용 =================
