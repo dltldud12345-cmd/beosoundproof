@@ -1435,7 +1435,11 @@ function onPanelClick(e){
   else if (group === 'project'){ cameraFocus('project'); flashOption('ceiling'); }
 }
 
-/* 직접 입력칸 — 타이핑 중에도 5cm(50mm) 단위·최소~최대 안에서 바로 3D·금액에 반영한다 */
+/* 직접 입력칸 — 타이핑 중에도 5cm(50mm) 단위·최소~최대 안에서 바로 3D·금액에 반영한다.
+   다만 타이핑 중간값(예: "2500" 의 '2' → 최소 1,500mm 로 보정된 값)은 확정된 규격이 아니므로
+   그 값으로 유료 옵션(레일등 ㄷ자)을 해제하거나 안내하지 않는다 (#4362).
+   확정(Enter·blur·change)된 최종 클램핑 값에서만 옵션 조건을 판정한다. */
+let dimDraft = false;           // 직접 입력칸에 아직 확정되지 않은 타이핑이 있는지
 function dimFieldInfo(el){
   const axis = el && el.id === 'inD' ? 'd' : 'w';
   const m = modelMin();
@@ -1443,19 +1447,20 @@ function dimFieldInfo(el){
 }
 function onDimType(e){
   cancelSizeEase();
+  dimDraft = true;              // 아직 확정 전 — syncUI 의 옵션 해제 판정을 멈춘다
   const info = dimFieldInfo(e.target);
   const raw = String(e.target.value || '').replace(/[^0-9]/g, '');
   if (!raw) return;                       // 지우고 다시 적는 중에는 건드리지 않는다
   const v = PSP.snapDim(raw, info.lo);
   if (!v) return;
   if (info.axis === 'w') state.w = v; else state.d = v;
-  guardRailU(true);
-  syncUI(true);                 /* 타이핑 중 — 숫자·금액만 (요약·카드는 손 뗀 뒤) */
+  syncUI(true);                 /* 타이핑 중 — 숫자·금액만 (요약·카드는 손 뗀 뒤, 옵션 해제는 확정 때) */
   scheduleRebuild();
   gaSizeChanged('input');
 }
 function onDimCommit(e){
   cancelSizeEase();
+  dimDraft = false;             // 확정된 최종 클램핑 값 — 이제 옵션 조건을 판정한다
   const info = dimFieldInfo(e.target);
   const v = PSP.snapDim(String(e.target.value || '').replace(/[^0-9]/g, ''), info.lo);
   if (!v) return;
@@ -1811,10 +1816,13 @@ function foldTo(el, open, opt){
 function syncUI(light){
   /* light = 규격 조작 중(드래그·이징) — 숫자·금액·규격 안내처럼 지금 눈에 보여야 하는 것만
      맞추고, 사양 요약·배치도·범례·카드처럼 무거운 DOM 재조립은 손을 뗀 뒤(syncUI())로 미룹니다. */
-  /* 레일등 ㄷ자(3면)는 짧은 변 2,000mm 이상에서만 — 줄어들었으면 먼저 되돌린다 */
-  guardRailU(false);
-  /* 라인타공 면 내부 2,100mm 이상이면 레일등 필수 */
-  enforceLightRule();
+  /* 레일등 ㄷ자(3면)는 짧은 변 2,000mm 이상에서만 — 줄어들었으면 먼저 되돌린다.
+     직접 입력칸 타이핑 중(dimDraft)에는 중간값이 확정 규격이 아니므로 해제·자동판정을 미룬다 (#4362) */
+  if (!dimDraft){
+    guardRailU(false);
+    /* 라인타공 면 내부 2,100mm 이상이면 레일등 필수 */
+    enforceLightRule();
+  }
   syncPhotoOutHinge();
 
   panel.querySelectorAll('[data-group]').forEach(b => {
