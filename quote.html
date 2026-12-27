@@ -831,6 +831,14 @@
 .bsum-go{flex:none;border:0;background:transparent;padding:4px 2px;font:inherit;font-size:11.5px;font-weight:800;color:var(--accent-d);cursor:pointer;white-space:nowrap;text-decoration:underline;text-underline-offset:2px}
 .bsum-go:hover{color:var(--ink)}
 .bsum-go:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+/* #4317-3: '지금 고른 사양' 창·옵션 — 유료 옵션을 항목별 한 줄로 (긴 한 줄에서 금액·항목이 끊기지 않게) */
+.bsum-opts{display:block}
+.bsum-opt{display:block;position:relative;padding-left:11px;margin-top:2px}
+.bsum-opts .bsum-opt:first-child{margin-top:0}
+.bsum-opt::before{content:"";position:absolute;left:2px;top:.7em;width:4px;height:4px;border-radius:50%;background:var(--accent)}
+.bsum-opt-a{font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bsum-opt-sep{display:none}
+@media (max-width:520px){.bsum-opt{padding-left:9px}.bsum-opt::before{left:1px}}
 #sec-grade,#sec-size,#sec-style,#sec-opt,#sec-region,#sec-pay,#sec-photo,#sec-contact{scroll-margin-top:88px}
 @media (max-width:520px){
   #bsum-card{padding:13px 14px 9px}
@@ -3870,6 +3878,11 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
       '<dt>' + k + '</dt><dd>' + v + '</dd>' +
       '<button type="button" class="bsum-go" data-goto="' + goto + '" aria-label="' + k + ' 칸으로 이동">' + (goLabel || (missing ? "선택" : "변경")) + ' →</button></div>';
   }
+  /* #4317-3: 옵션 한 항목 = 이름 + 금액(+괄호 안내)이 한 줄. 항목 사이 ' · '는 화면에선 숨기고 textContent에만 남긴다 */
+  var BSUM_OPT_SEP = '<span class="bsum-opt-sep" aria-hidden="true"> · </span>';
+  function bsumOptItem(name, amt, tail){
+    return '<span class="bsum-opt"><span class="bsum-opt-n">' + name + '</span> <b class="bsum-opt-a">' + amt + '</b>' + (tail ? '<span class="bsum-opt-tail">' + tail + '</span>' : '') + '</span>';
+  }
   function paintSummary(){
     if (!bsumList) return;
     var g = gradeKey();
@@ -3919,10 +3932,10 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
       if (o.label.indexOf("레일등 ㄷ자") === 0) return;   /* 조명 줄에 금액과 함께 표시 */
       /* 위쪽 상단 요약과 같은 표기 — 천장 프로젝트창은 괄호 안내까지 한 줄 (#4079) */
       var tail = o.label.indexOf("천장 프로젝트창") === 0 ? " (시스템에어컨 연동)" : "";
-      ob.push(o.label + " +" + won(o.amount) + tail);
+      ob.push(bsumOptItem(o.label, "+" + won(o.amount), tail));
     });
-    consultOpts().forEach(function(c){ ob.push(c + " (별도 협의)"); });
-    rows.push(bsumRow("창·옵션", ob.length ? ob.join(" · ") : "기본 포함 7가지 그대로", "#sec-opt", false));
+    consultOpts().forEach(function(c){ ob.push(bsumOptItem(c, "(별도 협의)")); });
+    rows.push(bsumRow("창·옵션", ob.length ? '<span class="bsum-opts">' + ob.join(BSUM_OPT_SEP) + '</span>' : "기본 포함 7가지 그대로", "#sec-opt", false));
 
     /* 4) 설치 지역 */
     var reg = checked("region"), areaV = String((document.getElementById("area") || {}).value || "").trim();
