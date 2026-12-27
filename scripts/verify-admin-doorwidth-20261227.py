@@ -590,8 +590,9 @@ def main():
         pg.wait_for_timeout(int(0.4 * 1000))
         ups = mock.updates_for(Q_NEW)
         memo6 = (ups[-1]["payload"].get("p_payload") or {}).get("memo", "") if ups else ""
-        check("F2 문 위치 — 벽 `좌측` → update · memo `[문] 좌측 · 우경첩 · 우측 구석` · 요약 갱신",
-              len(ups) == n6 + 1 and "[문] 좌측 · 우경첩 · 우측 구석" in memo6
+        # 2026-12-27 #52642 후속 — 벽을 다른 벽으로 바꾸면 이전 벽 기준이던 면 위 정렬 낱말(우측 구석)은 지워진다(새 벽 기본 가운데)
+        check("F2 문 위치 — 벽 `좌측` → update · memo `[문] 좌측 · 우경첩`(우측 구석 정리) · 요약 갱신",
+              len(ups) == n6 + 1 and "[문] 좌측 · 우경첩" in memo6 and "우측 구석" not in memo6
               and "문 좌측 우경첩" in (boss.locator("[data-boss-sub]").text_content() or ""),
               (boss.locator("[data-boss-sub]").text_content() or "").strip())
 
