@@ -3420,6 +3420,12 @@
   .qe-msg{flex:1 1 150px;min-width:0;font-size:var(--fs-2);font-weight:700;color:var(--muted);line-height:1.4}
   .qe-msg.ok{color:var(--accent-d)}
   .qe-msg.err{color:var(--warn)}
+  /* 2026-12-27 #52642 · ⚡ 빠른 수정 문 위치(벽 · 면 위 정렬) · 경첩 원탭 칩 — 박 사장님 메뉴와 같은 정본을 쓴다 */
+  .qe-doorbox{margin-top:var(--sp-1);padding-top:var(--sp-1);border-top:1px dashed #CFE4DC;display:grid;gap:6px}
+  .qe-drow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+  .qe-drow > span{flex:0 0 62px;font-size:var(--fs-1);font-weight:800;color:var(--muted);letter-spacing:.02em;white-space:nowrap}
+  .qe-drow .qe-chip{min-width:0;padding:0 10px;font-size:var(--fs-2)}
+  .qe-drow .qe-chip[aria-pressed="false"]{color:var(--muted)}
   @media (max-width:430px){
     .qe-cells{grid-template-columns:repeat(2,minmax(0,1fr))}
     .qe-f input{height:44px}
@@ -4764,13 +4770,70 @@
     if (!on.length) return "";
     return on.length + "/8 " + on.map(function(c){ return c.memo; }).join("·");
   }
+  /* 문 위치 정본 — { wall: 정면|좌측|우측|후면, hinge: 좌경첩|우경첩, note: 위치·폭 메모 }
+     박 사장님 메뉴(select·메모)와 ⚡ 빠른 수정 칩이 모두 이 한 값을 읽고 쓴다(정본 공유 · 중복 저장 없음).
+     note 안의 위치 낱말(좌측 구석 · 가운데 · 우측 구석)은 blueprint.html 의 면 위 정렬(da=)이 된다. */
+  var DOOR_ALIGN_WORD = { left: "좌측 구석", center: "가운데", right: "우측 구석" };
+  var DOOR_ALIGN_RE = /(좌측\s*구석|우측\s*구석|좌측|우측|왼쪽|오른쪽|가운데|중앙)/;
+  var DOOR_WALL_KEY = { "정면": "front", "좌측": "left", "우측": "right", "후면": "back" };
+  function doorHingeNorm(v){
+    var s = String(v == null ? "" : v).trim();
+    if (!s) return "";
+    if (/좌\s*경첩/.test(s)) return "좌경첩";
+    if (/우\s*경첩/.test(s)) return "우경첩";
+    return "";
+  }
+  /* note 글에서 면 위 정렬 낱말만 읽는다 — 없으면 ""(blueprint 기본 가운데) */
+  function doorAlignFromText(t){
+    var s = String(t == null ? "" : t);
+    if (!s) return "";
+    if (/가운데|중앙/.test(s)) return "center";
+    if (/우측|오른쪽/.test(s)) return "right";
+    if (/좌측|왼쪽/.test(s)) return "left";
+    return "";
+  }
+  /* note 의 위치 낱말만 바꾼다 — 뒤에 붙은 폭·메모(“700” 등)는 그대로 둔다. align "" = 낱말 지움 */
+  function doorNoteSetAlign(note, align){
+    var t = String(note == null ? "" : note).trim();
+    if (DOOR_ALIGN_RE.test(t)) t = t.replace(DOOR_ALIGN_RE, align ? DOOR_ALIGN_WORD[align] : "");
+    else if (align) t = DOOR_ALIGN_WORD[align] + (t ? " " + t : "");
+    return t.replace(/\s+/g, " ").trim();
+  }
+  /* 예전 데이터 보정 — 접수 폼이 적은 경첩만 있는 줄(“[문] 우경첩 (기본)”)은 경첩으로 읽는다 */
+  function doorNorm(d){
+    var wall = String((d && d.wall) || "").trim();
+    var hinge = doorHingeNorm(d && d.hinge);
+    var note = String((d && d.note) || "").trim();
+    if (wall && DOOR_WALLS.indexOf(wall) < 0){
+      if (!hinge) hinge = doorHingeNorm(wall);
+      wall = "";
+    }
+    return { wall: wall, hinge: hinge, note: note };
+  }
+  function doorFromTag(tag){
+    var bits = String(tag || "").split("·").map(function(s){ return s.trim(); });
+    return doorNorm({ wall: bits[0] || "", hinge: bits[1] || "", note: bits.slice(2).join(" ").trim() });
+  }
   function doorOf(q){
     var p = pipeOf(q.id);
-    if (p.door && typeof p.door === "object") return p.door;
+    if (p.door && typeof p.door === "object") return doorNorm(p.door);
     var tag = parseMemo(q.memo).door;   /* “정면 · 우경첩 · 우측 구석 700” */
     if (!tag) return { wall: "", hinge: "", note: "" };
-    var bits = tag.split("·").map(function(s){ return s.trim(); });
-    return { wall: bits[0] || "", hinge: bits[1] || "", note: bits.slice(2).join(" ").trim() };
+    return doorFromTag(tag);
+  }
+  /* 문 위치 값 바꾸기(공용) — 벽을 '다른 벽'으로 바꾸면 면 위 정렬 낱말은 지운다(이전 벽 기준 위치라 새 벽 기본은 가운데).
+     미정(빈 벽)에서 처음 벽을 고를 때는 note 에 적힌 위치 낱말을 그대로 둔다. */
+  function doorApplyChange(prev, patch){
+    var out = { wall: (prev && prev.wall) || "", hinge: (prev && prev.hinge) || "", note: (prev && prev.note) || "" };
+    if (Object.prototype.hasOwnProperty.call(patch, "wall")){
+      var nw = patch.wall || "";
+      if (nw !== out.wall && out.wall) out.note = doorNoteSetAlign(out.note, "");
+      out.wall = nw;
+    }
+    if (Object.prototype.hasOwnProperty.call(patch, "align")) out.note = doorNoteSetAlign(out.note, patch.align || "");
+    if (Object.prototype.hasOwnProperty.call(patch, "hinge")) out.hinge = doorHingeNorm(patch.hinge);
+    if (Object.prototype.hasOwnProperty.call(patch, "note")) out.note = String(patch.note == null ? "" : patch.note).trim();
+    return doorNorm(out);
   }
   function doorText(d){
     if (!d) return "";
@@ -5964,32 +6027,58 @@
     var k = m[1] + "x" + m[2];
     return (k === "600x800" || k === "800x800" || k === "1200x800") ? k : "";
   }
+  /* 문 위치 정본 → blueprint.html 파라미터 (ds=설치 면 · da=면 위 정렬 · hg=경첩)
+     박 사장님 메뉴·⚡ 빠른 수정·메모 [문] 태그가 모두 같은 doorOf 정본을 쓴다.
+     정본에 없는 값만 [SIM_SPEC](sim.door · sim.hg — 앞면 기준)으로 메운다.
+     2026-12-27 #52642 — 예전에는 ds=front 고정 · da/hg 를 sim 에서만 가져와,
+     문 위치를 좌측으로 바꿔도 도면이 계속 '앞면 우측 구석'으로 열렸다. */
+  function doorBpOf(q){
+    var sim = parseMemo((q && q.memo) || "").sim || null;
+    var d = doorOf(q);
+    var dk = DOOR_WALL_KEY[d.wall] || "";
+    var align = doorAlignFromText(d.note);
+    var hingeKey = d.hinge === "좌경첩" ? "left" : (d.hinge === "우경첩" ? "right" : "");
+    var frontBase = (!dk || dk === "front");   /* 시뮬레이터 정렬·경첩은 앞면 기준 */
+    var simDoor = (sim && (sim.door === "left" || sim.door === "center" || sim.door === "right")) ? sim.door : "";
+    var simHg = (sim && (sim.hg === "left" || sim.hg === "right")) ? sim.hg : "";
+    var da = align || (frontBase && simDoor ? simDoor : "") || "center";
+    /* 경첩 — 정본 경첩 > 정렬 좌·우에 따른 기본(blueprint 자동 규칙) > 시뮬 경첩 > 우경첩 */
+    var hg = hingeKey || ((da === "left" || da === "right") ? da : ((frontBase && simHg ? simHg : "") || "right"));
+    return { ds: dk || "front", da: da, hg: hg };
+  }
   function blueprintQueryFor(q){
     q = effectiveQuote(q);
     var pm = parseMemo(q.memo);
     var sim = pm.sim || null;
     /* 접수 때 만든 고객용 도면 링크가 있으면 그대로 — 관리자 링크와 문자 링크가 다른 도면을 열지 않게 */
     var dwBp = doorWidthOf(q);   /* 🚪 카드의 문 폭(mm) — blueprint.html 은 dw= 로 받는다 (2026-12-27 대표 지시 #52414: 도면에 700으로 열리던 문제) */
+    var bpDoor = doorBpOf(q);    /* 🚪 문 위치 정본 → ds·da·hg (#52642) */
     if (pm.bpUrl){
       var cut = String(pm.bpUrl).split("?")[1] || "";
-      cut = cut.split("&").filter(function(x){ return x && x.indexOf("from=") !== 0 && x.indexOf("dw=") !== 0; }).join("&");
-      if (dwBp) cut = cut ? (cut + "&dw=" + dwBp) : ("dw=" + dwBp);
-      return cut ? (cut + "&from=admin") : "from=admin";
+      cut = cut.split("&").filter(function(x){
+        if (!x) return false;
+        if (x.indexOf("from=") === 0 || x.indexOf("ds=") === 0 || x.indexOf("da=") === 0 || x.indexOf("hg=") === 0) return false;
+        if (dwBp && x.indexOf("dw=") === 0) return false;   /* 카드 문 폭이 있으면 그 값(dwBp)으로 갈아 끼운다 */
+        return true;
+      }).join("&");
+      var doorTail = "ds=" + bpDoor.ds + "&da=" + bpDoor.da + "&hg=" + bpDoor.hg;
+      if (dwBp) doorTail += "&dw=" + dwBp;
+      return (cut ? cut + "&" : "") + doorTail + "&from=admin";
     }
     var p = [];
     var add = function(k, v){ if (v !== undefined && v !== null && v !== "") p.push(k + "=" + encodeURIComponent(v)); };
-    /* 규격은 견적서에 적힌 외경(mm)을 그대로 — 시뮬레이터 사양이 있으면 그것도 같이 */
-    var w = Number(q.width_mm || (sim && sim.w) || 0);
-    var d = Number(q.depth_mm || (sim && sim.d) || 0);
-    var h = Number(q.height_mm || 0);
+    /* 규격은 견적서에 적힌 외경(mm)을 그대로 — 시뮬레이터 사양이 있으면 그것도 같이. 컬럼이 비면 메모 [규격]·외고 에서
+       (⚡ 빠른 수정이 보여 주는 값과 같은 quickDimsOf) — w·d 가 없으면 blueprint.html 이 ds·da 파라미터를 읽지 않는다 */
+    var qd0 = quickDimsOf(q);
+    var w = Number(q.width_mm || (sim && sim.w) || qd0.w || 0);
+    var d = Number(q.depth_mm || (sim && sim.d) || qd0.d || 0);
+    var h = Number(q.height_mm || qd0.h || 0);
     add("w", w || ""); add("d", d || ""); if (h) add("h", h);
-    add("ds", "front");
+    add("ds", bpDoor.ds); add("da", bpDoor.da); add("hg", bpDoor.hg);
     if (dwBp) add("dw", dwBp);
     /* 등급 — [SIM_SPEC] 모델 우선, 없으면 brand·booth_type(플러스가 슈퍼싱글로 열리지 않게) */
     if (sim && BP_GRADE_Q[sim.model]) add("gr", BP_GRADE_Q[sim.model]);
     else { var gk = apxGradeKey(q); if (gk) add("gr", gk === "standard" ? "plus" : (gk === "premium" ? "double" : "single")); }
-    if (sim && sim.door) add("da", sim.door);
-    if (sim && sim.hg) add("hg", sim.hg);
     if (sim && sim.sp) add("lf", sim.sp);
     if (sim) add("lm", sim.light === "rail_u" ? "rail_u" : (sim.light === "rail" ? "rail" : "cob"));
     var winSpec = sim ? (sim.win || "none") : winSpecFromText(memoField(q, "창문"));
@@ -11133,6 +11222,11 @@ function openContractModal(q){
        · 금액 → 기존 카드 금액 저장 경로(pipe total · 메모 [금액] 태그) · 전체 금액(VAT 포함) */
     var qd = quickDimsOf(q);
     var dwNow = doorWidthOf(q);
+    /* 🚪 문 위치 정본(doorOf) — 벽 · 면 위 정렬(note 의 위치 낱말) · 경첩. 박 사장님 메뉴와 같은 값 */
+    var doorNow = doorOf(q);
+    var doorAlignNow = doorAlignFromText(doorNow.note);
+    var QE_DOOR_ALIGNS = ["left", "center", "right"];
+    var QE_DOOR_HINGES = [["좌경첩", "좌경첩"], ["우경첩", "우경첩"], ["", "무경첩"]];
     var qeTotal0 = (m.total === "" || m.total == null) ? "" : String(m.total);
     var QE_DOOR_CHIPS = [600, 702, 800, 900];
     var qeInHtml = function(k, label, val, ph, cls){
@@ -11153,6 +11247,26 @@ function openContractModal(q){
         + QE_DOOR_CHIPS.map(function(v){
             return '<button type="button" class="qe-chip' + (dwNow === v ? " on" : "") + '" data-qe-chip="' + v + '" data-qe-id="' + esc(q.id) + '" aria-pressed="' + (dwNow === v ? "true" : "false") + '">' + v + '</button>';
           }).join("")
+        + '</div>'
+        + '<div class="qe-doorbox" data-qe-doorbox="' + esc(q.id) + '" data-dwall-init="' + esc(doorNow.wall) + '" data-dalign-init="' + esc(doorAlignNow) + '" data-dhinge-init="' + esc(doorNow.hinge) + '">'
+        + '  <div class="qe-drow" role="group" aria-label="문 위치 — 벽"><span>문 위치</span>'
+        + DOOR_WALLS.map(function(w){
+            var on = doorNow.wall === w;
+            return '<button type="button" class="qe-chip' + (on ? " on" : "") + '" data-qe-dwall="' + esc(w) + '" data-qe-id="' + esc(q.id) + '" aria-pressed="' + (on ? "true" : "false") + '">' + esc(w) + '</button>';
+          }).join("")
+        + '  </div>'
+        + '  <div class="qe-drow" role="group" aria-label="문 위치 — 면 위 정렬"><span>면 위 정렬</span>'
+        + QE_DOOR_ALIGNS.map(function(a){
+            var on = doorAlignNow === a;
+            return '<button type="button" class="qe-chip' + (on ? " on" : "") + '" data-qe-dalign="' + a + '" data-qe-id="' + esc(q.id) + '" aria-pressed="' + (on ? "true" : "false") + '">' + esc(DOOR_ALIGN_WORD[a]) + '</button>';
+          }).join("")
+        + '  </div>'
+        + '  <div class="qe-drow" role="group" aria-label="경첩"><span>경첩</span>'
+        + QE_DOOR_HINGES.map(function(h){
+            var on = doorNow.hinge === h[0];
+            return '<button type="button" class="qe-chip' + (on ? " on" : "") + '" data-qe-dhinge="' + esc(h[0]) + '" data-qe-id="' + esc(q.id) + '" aria-pressed="' + (on ? "true" : "false") + '">' + esc(h[1]) + '</button>';
+          }).join("")
+        + '  </div>'
         + '</div>'
         + '<div class="qe-foot">'
         + '  <button type="button" class="qe-save" data-qe-save="' + esc(q.id) + '">⚡ 수정 저장</button>'
@@ -11597,6 +11711,61 @@ function openContractModal(q){
     if (k === "total"){ var v = amountOf(raw); return v === "" ? "" : String(v); }
     return digits(raw);
   }
+  /* 🚪 ⚡ 빠른 수정 문 위치 칩 — 정본(doorOf)의 wall · note 의 정렬 낱말 · hinge 를 그대로 보여 주고 고른다.
+     칩을 누르면 대기값만 바꾸고, ⚡ 수정 저장 한 번에 정본(doorOf → pipe.door · 메모 [문])으로 저장된다. */
+  function qeDoorSel(cardEl, attr){
+    var on = cardEl.querySelector("[data-qe-" + attr + "].on");
+    return on ? String(on.getAttribute("data-qe-" + attr) || "") : "";
+  }
+  function qeDoorNow(cardEl){ return { wall: qeDoorSel(cardEl, "dwall"), align: qeDoorSel(cardEl, "dalign"), hinge: qeDoorSel(cardEl, "dhinge") }; }
+  function qeDoorInitState(cardEl){
+    var box = cardEl.querySelector("[data-qe-doorbox]");
+    if (!box) return null;
+    return { wall: box.getAttribute("data-dwall-init") || "", align: box.getAttribute("data-dalign-init") || "", hinge: box.getAttribute("data-dhinge-init") || "" };
+  }
+  function qeDoorDirty(cardEl){
+    var init = qeDoorInitState(cardEl);
+    if (!init) return false;
+    var now = qeDoorNow(cardEl);
+    return now.wall !== init.wall || now.align !== init.align || now.hinge !== init.hinge;
+  }
+  function qeDoorPaint(cardEl, state){
+    ["dwall", "dalign", "dhinge"].forEach(function(attr){
+      Array.prototype.forEach.call(cardEl.querySelectorAll("[data-qe-" + attr + "]"), function(b){
+        var on = String(b.getAttribute("data-qe-" + attr) || "") === String(state[attr === "dwall" ? "wall" : (attr === "dalign" ? "align" : "hinge")] || "");
+        b.classList.toggle("on", on);
+        b.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+    });
+  }
+  function qeDoorWords(st){
+    var bits = [];
+    if (st.wall) bits.push(st.wall);
+    if (st.align) bits.push(DOOR_ALIGN_WORD[st.align] || st.align);
+    bits.push(st.hinge || "무경첩");
+    return bits.join(" · ");
+  }
+  /* 문 위치 정본 → ⚡ 칩 · 👷 박 사장님 메뉴(같은 카드) · 요약 · 📐 도면 링크를 한 번에 맞춘다 */
+  function qeSyncDoor(cardEl, id, q){
+    if (!cardEl) return;
+    if (!q) q = quoteById(id);
+    if (!q) return;
+    var d = doorOf(q);
+    var st = { wall: d.wall, align: doorAlignFromText(d.note), hinge: d.hinge };
+    var box = cardEl.querySelector("[data-qe-doorbox]");
+    if (box){
+      box.setAttribute("data-dwall-init", st.wall);
+      box.setAttribute("data-dalign-init", st.align);
+      box.setAttribute("data-dhinge-init", st.hinge);
+      qeDoorPaint(cardEl, st);
+    }
+    var sw = cardEl.querySelector('[data-door-k="wall"]'); if (sw) sw.value = d.wall;
+    var sh = cardEl.querySelector('[data-door-k="hinge"]'); if (sh) sh.value = d.hinge;
+    var sn = cardEl.querySelector('[data-door-k="note"]'); if (sn) sn.value = d.note;
+    bossPaint(cardEl, id);
+    var bp = cardEl.querySelector('[data-bp-link="' + id + '"]');
+    if (bp) bp.setAttribute("href", blueprintUrlFor(effectiveQuote(q)));
+  }
   function qeDirtyHint(cardEl, id){
     var dIn = qeInput(cardEl, "doorw");
     var dv = dIn ? digits(dIn.value) : "";
@@ -11607,9 +11776,11 @@ function openContractModal(q){
       Array.prototype.forEach.call(cardEl.querySelectorAll("[data-qe-k]"), function(x){
         if (qeFieldVal(x) !== String(x.getAttribute("data-qe-init") || "")) dirty = true;
       });
+      var ddirty = qeDoorDirty(cardEl);
       if (dirty) qeMsg(cardEl, id, (dv !== "" && Number(dv) >= 500 && Number(dv) <= 1200)
         ? ("문 폭 " + Number(dv).toLocaleString("ko-KR") + " mm — ⚡ 수정 저장을 누르면 반영")
         : "변경됨 — ⚡ 수정 저장을 눌러 주세요", "");
+      else if (ddirty) qeMsg(cardEl, id, "문 위치 " + qeDoorWords(qeDoorNow(cardEl)) + " — ⚡ 수정 저장을 누르면 반영", "");
       else qeMsg(cardEl, id, "문 폭 500~1,200 mm · 빈칸 = 미지정", "");
     }
     Array.prototype.forEach.call(cardEl.querySelectorAll("[data-qe-chip]"), function(b){
@@ -11649,9 +11820,8 @@ function openContractModal(q){
       b.setAttribute("aria-pressed", on ? "true" : "false");
     });
     qePaintSizes(cardEl, id, eff);
-    /* 📐 도면 링크도 바로 갱신 — 바꿈 문 폭·치수가 링크의 dw= 에 그대로 실린다 (#52414) */
-    var bp = cardEl.querySelector('[data-bp-link="' + id + '"]');
-    if (bp) bp.setAttribute("href", blueprintUrlFor(eff));
+    /* 📐 도면 링크·문 위치 칩·박 사장님 메뉴를 정본에서 다시 맞춘다 — 문 폭 dw= · 문 위치 ds·da·hg (#52414·#52642) */
+    qeSyncDoor(cardEl, id, eff);
     try { paintMoney(cardEl, m, {}); } catch (e) {}
   }
   /* 빠른 수정 저장 — 가로 · 세로 · 외고(DB 컬럼) · 문 폭(메모 "문 폭 N" 글자) · 금액(pipe total)을 한 번에.
@@ -11674,7 +11844,10 @@ function openContractModal(q){
     var hasDim = Object.keys(dimPatch).length > 0;
     var dwChanged = vDW !== init0("doorw");
     var tChanged = vT !== init0("total");
-    if (!hasDim && !dwChanged && !tChanged){
+    var dInit = qeDoorInitState(cardEl);
+    var dNow = qeDoorNow(cardEl);
+    var dChanged = !!dInit && (dNow.wall !== dInit.wall || dNow.align !== dInit.align || dNow.hinge !== dInit.hinge);
+    if (!hasDim && !dwChanged && !tChanged && !dChanged){
       qeMsg(cardEl, id, fromChip ? ("문 폭 " + nDW.toLocaleString("ko-KR") + " mm — 이미 저장된 값입니다") : "변경된 값이 없습니다 — 칸을 고친 뒤 저장해 주세요", "");
       return;
     }
@@ -11694,6 +11867,16 @@ function openContractModal(q){
       moneyBasePatch(tp, "total");
       setPipe(id, tp);
       labels.push(vT === "" ? "금액 비움" : "금액 " + won(Number(vT)));
+    }
+    /* 🚪 문 위치 — 박 사장님 메뉴와 같은 정본(pipe.door → 메모 [문]) · 따로 저장하지 않고 이번 저장 한 번에 */
+    if (dChanged){
+      var doorPatch = {};
+      if (dNow.wall !== dInit.wall) doorPatch.wall = dNow.wall;
+      if (dNow.align !== dInit.align) doorPatch.align = dNow.align;
+      if (dNow.hinge !== dInit.hinge) doorPatch.hinge = dNow.hinge;
+      var nextDoor = doorApplyChange(doorOf(raw), doorPatch);
+      setPipe(id, { door: nextDoor });
+      labels.push(doorText(nextDoor) ? ("문 위치 " + doorText(nextDoor)) : "문 위치 해제");
     }
     var eff = effectiveQuote(raw);
     eff.memo = raw.memo;
@@ -11878,12 +12061,20 @@ function openContractModal(q){
     Array.prototype.forEach.call(app.querySelectorAll("[data-door-k]"), function(el){
       el.addEventListener("change", function(){
         var id = el.getAttribute("data-door-id"), k = el.getAttribute("data-door-k");
-        if (!qById(id)) return;
-        var d = Object.assign({ wall: "", hinge: "", note: "" }, doorOf(qById(id)));
-        d[k] = String(el.value || "").trim();
+        var q = qById(id); if (!q) return;
+        var v = String(el.value || "").trim();
+        var patch = {}; patch[k] = v;
+        /* 문 위치 정본 공용 — 벽을 다른 벽으로 바꾸면 면 위 정렬 낱말은 지운다(doorApplyChange) */
+        var d = doorApplyChange(doorOf(q), patch);
         setPipe(id, { door: d });
         memoPush(id);
-        bossPaint(el.closest(".qsheet"), id);
+        var cardEl = el.closest(".qsheet");
+        if (cardEl){
+          /* 같은 카드의 ⚡ 빠른 수정 칩 · 요약 · 📐 도면 링크(ds·da·hg)도 바로 맞춘다 */
+          if (k === "wall"){ var sh = cardEl.querySelector('[data-door-id="' + id + '"][data-door-k="hinge"]'); if (sh) sh.value = d.hinge; }
+          var sn = cardEl.querySelector('[data-door-id="' + id + '"][data-door-k="note"]'); if (sn) sn.value = d.note;
+          qeSyncDoor(cardEl, id, effectiveQuote(q));
+        }
       });
     });
     Array.prototype.forEach.call(app.querySelectorAll("[data-door-sim]"), function(b){
@@ -11952,6 +12143,44 @@ function openContractModal(q){
           x.setAttribute("aria-pressed", on ? "true" : "false");
         });
         qeSave(cardEl, id, true);
+      });
+    });
+    /* 🚪 문 위치(벽) 칩 — 원탭 선택. 다른 벽으로 바꾸면 면 위 정렬 칩은 지운다(기본 가운데) */
+    Array.prototype.forEach.call(app.querySelectorAll("[data-qe-dwall]"), function(b){
+      b.addEventListener("click", function(){
+        var id = b.getAttribute("data-qe-id");
+        var cardEl = b.closest(".qsheet") || b.closest("[data-qe-box]");
+        if (!cardEl) return;
+        var st = qeDoorNow(cardEl), v = String(b.getAttribute("data-qe-dwall") || "");
+        var next = (st.wall === v) ? "" : v;   /* 활성 칩을 다시 누르면 미정으로 */
+        if (next !== st.wall && st.wall) st.align = "";
+        st.wall = next;
+        qeDoorPaint(cardEl, st);
+        qeDirtyHint(cardEl, id);
+      });
+    });
+    /* 🚪 면 위 정렬 칩(좌측 구석 · 가운데 · 우측 구석) — 다시 누르면 선택 해제(blueprint 기본 가운데) */
+    Array.prototype.forEach.call(app.querySelectorAll("[data-qe-dalign]"), function(b){
+      b.addEventListener("click", function(){
+        var id = b.getAttribute("data-qe-id");
+        var cardEl = b.closest(".qsheet") || b.closest("[data-qe-box]");
+        if (!cardEl) return;
+        var st = qeDoorNow(cardEl), v = String(b.getAttribute("data-qe-dalign") || "");
+        st.align = (st.align === v) ? "" : v;
+        qeDoorPaint(cardEl, st);
+        qeDirtyHint(cardEl, id);
+      });
+    });
+    /* 🚪 경첩 칩(좌경첩 · 우경첩 · 무경첩) — 무경첩 = 경첩 미정("") */
+    Array.prototype.forEach.call(app.querySelectorAll("[data-qe-dhinge]"), function(b){
+      b.addEventListener("click", function(){
+        var id = b.getAttribute("data-qe-id");
+        var cardEl = b.closest(".qsheet") || b.closest("[data-qe-box]");
+        if (!cardEl) return;
+        var st = qeDoorNow(cardEl), v = String(b.getAttribute("data-qe-dhinge") || "");
+        st.hinge = (v !== "" && st.hinge === v) ? "" : v;
+        qeDoorPaint(cardEl, st);
+        qeDirtyHint(cardEl, id);
       });
     });
     Array.prototype.forEach.call(app.querySelectorAll("[data-qe-save]"), function(b){
