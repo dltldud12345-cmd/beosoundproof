@@ -9348,16 +9348,18 @@ function boothAutoFit(r0, t){
       Math.abs(tmp.dot(right)) / (z * tanH),
       Math.abs(tmp.dot(upv)) / (z * tanV));
   }
-  if (f <= 1.0) return { r: r0 };
-  const rNeed = Math.min(r0 * f * 1.05, r0 + 14);
-  const wall = bgWallRadius();
+  /* 2026-12-28 대표 피드백 — 기본(전체화면 포함)에서 부스 귀퉁이가 화면 가장자리에 닿거나 잘리지 않게
+     최소 6% 여유를 두고 맞춘다(f 는 반화각 대비 비율 — 0.94 이하면 여유 있음). */
+  const need = f / 0.94;
+  if (need <= 1.0) return { r: r0 };
+  const rNeed = Math.min(r0 * need * 1.04, r0 + 14);
   const vBase = viewSettings(state.view);
-  const rMax = Math.min(Math.max(vBase.r * 1.12, wall - 3.2), wall - 1.8);
+  const rMax = maxOrbitR(vBase);
   if (rNeed <= rMax) return { r: rNeed };
   /* 벽 때문에 더 물러날 수 없으면 화각을 넓혀 맞춘다 — tan(fov/2) 은 필요 여유에 비례 */
   const rUse = Math.max(r0, rMax);
-  const fovNeed = 2 * Math.atan(Math.tan(Math.max(1, (t.fov || 38)) * Math.PI / 360) * f * r0 / rUse) * 180 / Math.PI;
-  return { r: rUse, fov: Math.min(70, fovNeed) };
+  const fovNeed = 2 * Math.atan(Math.tan(Math.max(1, (t.fov || 38)) * Math.PI / 360) * need * r0 / rUse) * 180 / Math.PI;
+  return { r: rUse, fov: Math.min(78, fovNeed) };
 }
 
 /* ---- 부위 안내 ---- */
@@ -9898,8 +9900,10 @@ function viewSettings(name){
   const W = innerDims().w / 1000, D = innerDims().d / 1000;
   const hs = heightPreviewScale();   // 낮은 층고 미리보기 — 시점 목표 높이도 부스 비율만큼 낮춥니다
   const S = Math.hypot(W, D) * 0.94;
-  /* 전체화면에서는 같은 부스를 조금 더 크게 담아 화면을 꽉 채웁니다 */
-  const fsFocus = (fsOn && camera) ? (camera.aspect >= 1.45 ? 0.76 : (camera.aspect >= 1 ? 0.9 : 0.74)) : 1;
+  /* 전체화면에서도 부스 전체가 잘림 없이 기본 — 세로 폰은 0.80(부스가 화면을 적당히 채우고 줌아웃 여유도 남김),
+     가로 PC 전체화면은 0.86. 그래도 귀퉁이가 가장자리 6% 안에 들도록 boothAutoFit 이 마저 맞춘다.
+     (기존 0.74 는 폰 전체화면에서 귀퉁이가 잘리고, 줌아웃 여유도 0이었다 — 2026-12-28 대표 제보) */
+  const fsFocus = (fsOn && camera) ? (camera.aspect >= 1.45 ? 0.86 : (camera.aspect < 1 ? 0.80 : 0.9)) : 1;
   const base = (S * 2.7 + 1.4) * aspectFactor() * (isSmall() ? 0.93 : 1) * fsFocus;
   const dx = doorCenterX();
   switch (name){
@@ -10758,6 +10762,16 @@ function setView(name, force = false){
   const v = viewSettings(name);
   camTarget.theta = v.theta; camTarget.phi = v.phi; camTarget.r = v.r;
   camTarget.ty = v.ty; camFovBase = v.fov; camTarget.fov = v.fov; camTarget.tx = v.tx || 0; camTarget.tz = v.tz || 0;
+  /* 2026-12-28 — 시점 버튼(컷어웨이·위 등)으로 바꿀 때도 부스가 화면 밖으로 잘리지 않게 자동 맞춤.
+     (기존에는 fitCamera 만 boothAutoFit 을 해서, 시점을 직접 바꾸면 좁은 화면에서 양옆이 잘렸다) */
+  if (name !== 'interior' && camera){
+    camTarget.r = clampR(v.r);
+    const fit = boothAutoFit(camTarget.r, camTarget);
+    if (fit.r > camTarget.r){
+      camTarget.r = fit.r;
+      if (fit.fov && fit.fov > camTarget.fov){ camFovBase = fit.fov; camTarget.fov = fit.fov; }
+    }
+  }
   if (force){
     Object.assign(cam, camTarget);
     camAnim = 0;
@@ -11318,17 +11332,19 @@ function bgWallRadius(){
   if (lab.bg === 'showroom') return SHOW.R;
   return CYCLO.R;
 }
+function maxOrbitR(v){
+  /* 줌아웃 최대 거리 — 배경 벽 안쪽(벽 반지름 − 1.1m)까지, 기본 시점의 최소 1.6배까지 물러날 수 있게.
+     2026-12-28 대표 "조금 축소도 가능하게" — 기존 max(v.r·1.12, wall−3.2) 는 세로 화면에서 줌아웃 여유가 0이었다. */
+  const wall = bgWallRadius();
+  return Math.min(Math.max(v.r * 1.6, wall - 1.1), wall - 1.1);
+}
 function clampR(r){
   if (state.view === 'interior'){
     const lim = maxInsideR(cam.theta, cam.phi, cam.tx, cam.ty, cam.tz);
     return Math.max(0.34, Math.min(lim * 1.75, r));
   }
   const v = viewSettings(state.view);
-  /* 벽 안쪽 안전 거리 — 세로로 긴 화면에서 v.r 이 벽 가까이까지 가고, 거기서 조금만 더
-     밀면 벽 밖으로 나가 부스가 통째로 사라졌습니다(2026-12-12 긴급). */
-  const wall = bgWallRadius();
-  const maxR = Math.min(Math.max(v.r * 1.12, wall - 3.2), wall - 1.8);
-  return Math.max(v.r * 0.45, Math.min(maxR, r));
+  return Math.max(v.r * 0.45, Math.min(maxOrbitR(v), r));
 }
 
 /* ---- 내부 광각 줌 (2026-12-09 대표 지시 #13209) ----
@@ -14160,7 +14176,9 @@ function labCutView(W, D){
   const padV = isSmall() ? 0.36 : 0.70;
   const padH = isSmall() ? 0.50 : 1.05;
   const needV = (topY + padV) / (2 * Math.tan(half));
-  const needH = (Math.max(W, D) + padH) / (2 * Math.tan(half) * Math.max(0.6, aspect));
+  /* 2026-12-28 — 세로로 긴 폰 전체화면(aspect≈0.46)에서도 좌우가 잘리지 않게 실제 화면비로 거리 계산
+     (기존 max(0.6, aspect) 는 좁은 화면을 0.6 으로 보고 거리를 짧게 잡아 양옆이 잘렸다). */
+  const needH = (Math.max(W, D) + padH) / (2 * Math.tan(half) * Math.max(0.34, aspect));
   const r = Math.max(needV, needH) * (isSmall() ? 1.00 : 1.12);
   /* 살짝 비스듬한 3/4 컷 — 벽 두께와 안쪽 마감이 함께 보입니다 */
   return { theta: -0.62, phi: 1.42, r, ty: 1.00, tx: 0, tz: 0, fov };
