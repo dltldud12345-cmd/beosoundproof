@@ -5174,7 +5174,8 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
       var board = val("board"); if (board) bits.push("아트보드 " + board);
       var slat = val("slat"); if (slat) bits.push("라인타공 " + String(slat).replace(/^\d{3}\s*/, ""));
       var light = val("light");
-      if (light && light !== "상담 후 결정") bits.push(String(light).replace(/\s*\(주백색 4000K\)\s*$/, "").replace(/\s*\(문 쪽 제외 3면\)\s*$/, " ㄷ자"));
+      /* 레일등 ㄷ자 (문 쪽 제외 3면) → '레일등 ㄷ자' — 라벨에 이미 'ㄷ자'가 있어 괄호만 떼고 'ㄷ자'를 덧붙이지 않는다 (지금 고른 사양 shortLight와 같은 표기) */
+      if (light && light !== "상담 후 결정") bits.push(String(light).replace(/\s*\(주백색 4000K\)\s*$/, "").replace(/\s*\(문 쪽 제외 3면\)\s*$/, ""));
       /* #4239: 중앙 LED등 색온도 — 기본 주백색 4000K, 고른 값 그대로 */
       var cenNow = val("cen");
       if (cenNow) bits.push("중앙등 " + String(cenNow).replace(/\s*\(([^)]*)\)\s*$/, " $1").trim());
