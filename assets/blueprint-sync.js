@@ -33,7 +33,8 @@
   var BP_TAG = "[BP:";
   var MEMO_MAX = 2000;
 
-  var state = { list: [], cur: null, loading: false, busy: false };
+  /* mode — 'new'(기본) = 신규 설치 문의만 · 'all' = 이전설치까지 전체 (2026-12-27 대표 지시) */
+  var state = { list: [], cur: null, loading: false, busy: false, mode: "new" };
 
   function $(sel) { return document.querySelector(sel); }
   function beo() { return window.__beo || null; }
@@ -135,11 +136,17 @@
     }
     return lines.join("\n").replace(/\n{2,}/g, "\n").trim();
   }
-  /* 도면 문 폭(내경 602·702·802) → 계약 문 폭(문짝 600·700·800) 로 맞춰 기록 */
+  /* 도면 시공 개구부(602·702·802) → 문짝 기본 사이즈(600·700·800) 로 맞춰 기록 */
   function nominalDoorW(dw) {
     var v = Math.round(+dw || 0);
     if (v === 602 || v === 702 || v === 802) return v - 2;
     return v;
+  }
+  /* [BP] dw → 화면 #doorW 표시값 — 새 값(600/700/800)은 그대로, 예전 내경 값(602/702/802)은 −2 (2026-12-27) */
+  function doorDisplayW(v) {
+    var n = Math.round(+v || 0);
+    if (!(n > 0)) return 700;
+    return (n === 602 || n === 702 || n === 802) ? n - 2 : n;
   }
   /* [문] 태그(admin 의 "정면 · 우경첩 · …" 글자) → 도면 값 */
   function doorFromMemo(memo) {
@@ -159,7 +166,7 @@
 
   /* ---------- 캔버스 입력 스냅샷 ([BP:…] 에 들어가는 압축 JSON) ---------- */
   var DEFAULTS = {
-    w: 1500, d: 1800, h: 2280, dw: 702, dh: null,
+    w: 1500, d: 1800, h: 2280, dw: 700, dh: null,
     ds: "front", da: "center", hg: "right", dp: null, gr: "single",
     ws: "none", wc: 1, wn: "front", wp: null,
     mod: 600, jt: 15, ct: "auto", ls: "even",
@@ -249,13 +256,14 @@
     setInput("#dwgNo", g("dwg"));
     setInput("#W", W); setInput("#D", D); setInput("#H", H);
 
-    /* 문 폭 — BP dw → 메모 "문 폭 N" → 기본 702 */
+    /* 문 폭 — BP dw(600/700/800 · 예전 값 602/702/802 포함) → 메모 "문 폭 N" → 기본 700 */
     var dwV = (bp.dw !== undefined) ? bp.dw : (memoDoor || DEFAULTS.dw);
-    setInput("#doorW", Math.round(+dwV));
+    var dwShown = doorDisplayW(dwV);
+    setInput("#doorW", dwShown);
     var dwSel = $("#doorWSel");
     if (dwSel) dwSel.querySelectorAll("button[data-dw]").forEach(function (b2) {
       var t = +b2.dataset.dw;
-      b2.setAttribute("aria-pressed", String(Math.abs(+dwV - t) < 1 || Math.abs(+dwV - (t - 2)) < 1));
+      b2.setAttribute("aria-pressed", String(Math.abs(dwShown - t) < 1));
     });
     /* 문 높이 — BP dh 가 있으면 수동으로 존중, 없으면 자동 추천(render 가 맞춤) */
     if (bp.dh !== undefined && bp.dh !== null) {
@@ -327,6 +335,8 @@
   }
 
   /* ---------- 목록 · UI ---------- */
+  /* 신규 설치 구분 — admin.html · care-admin.html 의 isNewBooth 와 같은 기준(브랜드 앞 [신규부스]) */
+  function isNewBoothQuote(r) { return String((r && r.brand) || "").indexOf("[신규부스]") === 0; }
   function recName(r) { return String(r.customer_name || "").trim() || "(이름 없음)"; }
   function recDims(r) {
     var bp = parseBP(r.memo) || {};
@@ -344,15 +354,28 @@
   function optionLabel(r) {
     return recName(r) + " · " + recDims(r) + (recDay(r) ? " · " + recDay(r) : "") + recBadge(r);
   }
-  function populate() {
-    var sel = $("#bpSyncPick"); if (!sel) return;
+  function filteredList() {
     var kw = String(($("#bpSyncSearch") || {}).value || "").trim().toLowerCase();
-    var keep = sel.value;
-    var list = state.list.filter(function (r) {
+    return state.list.filter(function (r) {
+      if (state.mode === "new" && !isNewBoothQuote(r)) return false;
       if (!kw) return true;
       var hay = (recName(r) + " " + (r.from_region || "") + " " + (r.booth_type || "") + " " + (r.memo || "")).toLowerCase();
       return hay.indexOf(kw) >= 0;
     });
+  }
+  function paintCount(list) {
+    if (state.cur || !state.list.length) return;
+    var all = state.list.length, nNew = 0;
+    state.list.forEach(function (r) { if (isNewBoothQuote(r)) nNew++; });
+    var nOld = all - nNew;
+    setStatus(state.mode === "new"
+      ? "상담 고객 신규 설치 " + list.length + "명 · 이전설치 " + nOld + "명 숨김"
+      : "상담 고객 전체 " + list.length + "명 (신규 " + nNew + " · 이전설치 " + nOld + ")", "");
+  }
+  function populate() {
+    var sel = $("#bpSyncPick"); if (!sel) return;
+    var keep = sel.value;
+    var list = filteredList();
     sel.innerHTML = "";
     var ph = document.createElement("option");
     ph.value = ""; ph.textContent = list.length ? ("— 고객 선택 (검색 " + list.length + "명) —") : "— 검색 결과 없음 —";
@@ -365,6 +388,36 @@
     if (keep && list.some(function (r) { return String(r.id) === keep; })) sel.value = keep;
     var loadBtn = $("#bpSyncLoad");
     if (loadBtn) loadBtn.disabled = !sel.value;
+    paintCount(list);
+  }
+  function setMode(mode) {
+    state.mode = (mode === "all") ? "all" : "new";
+    var seg = $("#bpSyncMode");
+    if (seg) seg.querySelectorAll("button[data-mode]").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(b.dataset.mode === state.mode));
+    });
+    populate();
+  }
+  /* 상단 고정 바의 💾 저장 — 상태 문구는 상단 바에 남긴다 */
+  function topState(text, warn) {
+    var el = $("#bpTopSaveState"); if (!el) return;
+    el.textContent = text || "";
+    el.className = "tb-save-state" + (warn ? " warn" : "");
+    el.hidden = !text;
+  }
+  function topSaveClick() {
+    if (!state.cur) {
+      var bar = $("#bpSync");
+      if (bar && bar.scrollIntoView) try { bar.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) {}
+      var pick = $("#bpSyncPick") || $("#bpSyncSearch");
+      if (pick && pick.focus) setTimeout(function () { try { pick.focus(); } catch (e) {} }, 250);
+      var msg = "고객을 먼저 선택하면 고객 도면으로 저장됩니다";
+      setStatus(msg, "warn");
+      topState(msg, true);
+      if (window.__bpToast) window.__bpToast(msg);
+      return;
+    }
+    doSave("draft");
   }
   function setStatus(text, cls) {
     var el = $("#bpSyncStatus"); if (!el) return;
@@ -387,6 +440,7 @@
     if (bp && bp.st === "final") setStatus("✅ 확정 반영 " + (ymdhm(bp.at) || ""), "on");
     else if (bp && bp.st === "draft") setStatus("💾 반영 대기(임시) " + (ymdhm(bp.at) || ""), "");
     else setStatus("도면 기록 없음 — 저장하면 [BP] 태그가 생깁니다", "");
+    topState(bp && bp.at ? ((bp.st === "final" ? "확정 반영됨" : "저장됨") + " (" + hhmm(bp.at) + ")") : "", false);
     if (draftBtn) draftBtn.disabled = !!state.busy;
     if (finalBtn) finalBtn.disabled = !!state.busy;
   }
@@ -402,7 +456,6 @@
       q.sort(function (a, b) { return String(b.created_at || "").localeCompare(String(a.created_at || "")); });
       state.list = q;
       populate();
-      if (!state.cur) setStatus("상담 고객 " + q.length + "명", "");
     }).catch(function (err) {
       state.loading = false;
       if (sel) sel.innerHTML = '<option value="">목록을 불러오지 못했습니다</option>';
@@ -461,6 +514,7 @@
     state.busy = true;
     $("#bpSyncDraft").disabled = true; $("#bpSyncFinal").disabled = true;
     setStatus("저장 중…", "");
+    topState("저장 중…", false);
     var payload = { id: r.id, width_mm: m.W, depth_mm: m.D, height_mm: m.H, memo: memo };
     rpc("update", payload).then(function (res) {
       state.busy = false;
@@ -471,11 +525,13 @@
       populate();
       var btnTxt = kind === "final" ? "✅ 고객 계약에 확정 반영됨" : "💾 반영 대기(임시) 저장됨";
       setStatus(btnTxt + " · " + hhmm(snap.at), "on");
+      topState((kind === "final" ? "확정 반영됨" : "저장됨") + " (" + hhmm(snap.at) + ")", false);
       if (window.__bpToast) window.__bpToast(btnTxt); else try { console.log(btnTxt); } catch (e) {}
     }).catch(function (err) {
       state.busy = false;
       paintCur();
       setStatus("⚠ " + ((err && err.message) || "저장에 실패했습니다"), "warn");
+      topState("⚠ 저장 실패", true);
     });
   }
 
@@ -494,6 +550,15 @@
     if (loadBtn) loadBtn.addEventListener("click", doLoad);
     var d = $("#bpSyncDraft"); if (d) d.addEventListener("click", function () { doSave("draft"); });
     var f = $("#bpSyncFinal"); if (f) f.addEventListener("click", function () { doSave("final"); });
+    var seg = $("#bpSyncMode");
+    if (seg) seg.addEventListener("click", function (e) {
+      var btn = e.target && e.target.closest ? e.target.closest("button[data-mode]") : null;
+      if (btn) setMode(btn.dataset.mode);
+    });
+    setMode(state.mode);
+    /* 상단 고정 바 💾 저장 — 관리자 기본 모드에서만 연다 (?client=1·?embed=1 은 스크립트가 아예 안 돈다) */
+    var ts = $("#bpTopSave");
+    if (ts) { ts.hidden = false; ts.addEventListener("click", topSaveClick); }
     paintCur();
     loadList();
   }
@@ -519,7 +584,8 @@
   /* 테스트·자동화용 핸들 (읽기 전용 상태 확인 + 스텁 주입 없이 동작) */
   window.__bpSync = {
     parseBP: parseBP, withBPTag: withBPTag, doorWidthFromMemo: doorWidthFromMemo,
-    doorWidthText: doorWidthText, nominalDoorW: nominalDoorW, snapshot: snapshot,
-    applyRecord: applyRecord, state: state
+    doorWidthText: doorWidthText, nominalDoorW: nominalDoorW, doorDisplayW: doorDisplayW, snapshot: snapshot,
+    applyRecord: applyRecord, state: state, isNewBoothQuote: isNewBoothQuote,
+    setMode: setMode, topSaveClick: topSaveClick
   };
 })();
