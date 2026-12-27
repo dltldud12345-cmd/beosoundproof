@@ -3313,6 +3313,15 @@
   .sched-warn-btn{flex:0 0 auto;min-height:44px;padding:0 var(--sp-1);border:0;border-radius:var(--r-md);background:transparent;color:#7A4A06;font-size:var(--fs-2);font-weight:900;white-space:nowrap;text-decoration:underline;text-underline-offset:2px}
   .sched-warn-btn:active{background:#FFF0D2}
 
+  /* 중고 매물 판매자 본인 관리(관리자 백업) — 2026-12-27 B안 */
+  .mk-reset-banner{display:flex;flex-direction:column;gap:8px;margin:0 0 var(--sp-1);padding:12px 14px;border:1px solid #B7DDD3;border-radius:var(--r-md);background:#E8F1EE;color:var(--ink)}
+  .mk-reset-banner b{font-size:var(--fs-2)}
+  .mk-reset-banner span{font-size:var(--fs-1);line-height:1.6;color:var(--body)}
+  .mk-reset-banner input{width:100%;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;font-size:var(--fs-1);color:var(--ink)}
+  .mk-reset-acts{display:flex;gap:8px;flex-wrap:wrap}
+  .mk-stale{display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:3px 8px;border-radius:999px;background:#FFF0D2;color:#8A4B06;font-size:var(--fs-1);font-weight:800;vertical-align:middle}
+  .mk-self-line{flex-wrap:wrap;gap:4px 8px}
+  .mk-self-line span{padding:2px 7px;border-radius:999px;background:var(--paper-2, #EFEADE);font-size:var(--fs-1);font-weight:700;color:var(--body)}
 </style>
 <link rel="stylesheet" href="assets/beo-photo-viewer.css?v=20261223a">
 </head>
@@ -5439,6 +5448,9 @@
     query: "",
     qLimit: 20,   /* 목록에 한 번에 그리는 카드 수 — 나머지는 '더 보기'로 (전체 보기에서 화면이 무너지지 않게) */
     mkTab: "pending",
+    mkSelfMap: {},      /* 관리자 v2 상태(id → pin_set·토큰·잠금·갱신) — 07-market-self-manage.sql 적용 후에만 */
+    mkSelfReady: false,
+    mkReset: null,      /* 방금 발급한 새 관리 링크 배너 {id, token} */
     lbPhotos: [],
     lbIdx: 0,
     schedMsOpen: false   /* ② 월 손익 펼침 상태 — 다시 그려도 유지 (2026-12-25) */
@@ -5877,9 +5889,11 @@
   function loadAll(cb){
     Promise.all([
       rpc("relocation_admin", { p_key: state.adminKey, p_action: "list" }),
-      rpc("market_admin", { p_key: state.adminKey, p_action: "list" })
+      rpc("market_admin", { p_key: state.adminKey, p_action: "list" }),
+      /* 07-market-self-manage.sql 적용 후에만 응답 — 아직이면 null (기존 화면 그대로) */
+      rpc("market_admin_v2", { p_key: state.adminKey, p_action: "state", p_payload: {} }).catch(function(){ return null; })
     ]).then(function(results){
-      var r1 = results[0], r2 = results[1];
+      var r1 = results[0], r2 = results[1], r3 = results[2];
       if (!r1 || !r1.ok || !r2 || !r2.ok) {
         if ((r1 && r1.error === "unauthorized") || (r2 && r2.error === "unauthorized")) {
           clearKey();
@@ -5902,6 +5916,12 @@
         listings: Array.isArray(r2.listings) ? r2.listings : [],
         inquiries: Array.isArray(r2.inquiries) ? r2.inquiries : []
       };
+      state.mkSelfMap = {};
+      state.mkSelfReady = false;
+      if (r3 && r3.ok && Array.isArray(r3.listings)) {
+        r3.listings.forEach(function(x){ state.mkSelfMap[x.id] = x; });
+        state.mkSelfReady = true;
+      }
       /* 매입가·마진은 관리자 키 인증 뒤 Supabase price_admin RPC 로만 받는다 */
       psCostLoad().then(function(){
         if (cb) return cb(true);
@@ -10939,8 +10959,38 @@ function openContractModal(q){
       body = inquiries.length ? inquiries.map(renderInquiryCard).join("") : '<div class="empty">들어온 구매 문의가 없습니다.</div>';
     }
 
-    app.innerHTML = '<div class="subtabs">' + tabs + '</div><div class="grid">' + body + '</div>';
+    var resetBar = "";
+    if (state.mkReset && state.mkReset.token) {
+      var rlink = location.origin + "/#manage=" + state.mkReset.token;
+      resetBar = '<div class="mk-reset-banner">'
+        + '<b>🔑 새 관리 링크가 발급됐습니다</b>'
+        + '<span>판매자에게 이 링크를 보내주세요. 링크로 들어오면 새 4자리 비밀번호를 정할 수 있고 잠금도 풀려 있습니다.</span>'
+        + '<input id="mk-reset-link" readonly value="' + esc(rlink) + '" aria-label="새 관리 링크">'
+        + '<div class="mk-reset-acts"><button type="button" class="abtn solid" id="mk-reset-copy">링크 복사</button><button type="button" class="abtn" id="mk-reset-close">닫기</button></div>'
+      + '</div>';
+    }
+    app.innerHTML = resetBar + '<div class="subtabs">' + tabs + '</div><div class="grid">' + body + '</div>';
     bindMarketEvents();
+  }
+
+  /* 2026-12-27 B안 관리자 헬퍼 */
+  function mkAgo(iso){
+    if (!iso) return "-";
+    var t = new Date(iso).getTime();
+    if (!t || isNaN(t)) return "-";
+    var ms = Date.now() - t;
+    if (ms < 60000) return "방금";
+    var m = Math.floor(ms / 60000);
+    if (m < 60) return m + "분 전";
+    var h = Math.floor(m / 60);
+    if (h < 24) return h + "시간 전";
+    var d = Math.floor(h / 24);
+    return d >= 14 ? d + "일 전(미갱신)" : d + "일 전";
+  }
+  function mkClock(iso){
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return "";
+    return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
   }
 
   function renderListingCard(l){
@@ -10951,12 +11001,30 @@ function openContractModal(q){
       return '<button type="button" class="sp' + (st === s ? " on" : "") + '" data-mkst="' + s + '" data-mkid="' + esc(l.id) + '">' + MARKET_LABEL[s] + '</button>';
     }).join("");
     var priceTxt = l.price ? Number(l.price).toLocaleString("ko-KR") + "원" : "가격 미기재";
+    var sx = state.mkSelfMap ? state.mkSelfMap[l.id] : null;
+    var freshIso = (sx && (sx.last_refreshed_at || sx.updated_at)) || l.created_at || null;
+    var stale = st === "active" && freshIso && (Date.now() - new Date(freshIso).getTime()) >= 14 * 86400000;
+    var locked = !!(sx && sx.locked_until && new Date(sx.locked_until).getTime() > Date.now());
+    var selfLine = "";
+    if (state.mkSelfReady) {
+      var chips = [];
+      chips.push(sx && sx.pin_set ? "비번 설정됨" : "비번 미설정");
+      if (locked) chips.push("잠김 (~" + mkClock(sx.locked_until) + ")");
+      else if (sx && sx.failed_attempts > 0) chips.push("실패 " + sx.failed_attempts + "/5");
+      chips.push(sx && sx.has_token ? "관리 링크 있음" : "관리 링크 없음");
+      if (sx && sx.last_bumped_at) chips.push("끌올 " + mkAgo(sx.last_bumped_at));
+      selfLine = '<div class="qs-meta mk-self-line">' + chips.map(function(c){ return '<span>' + esc(c) + '</span>'; }).join('') + '</div>';
+    }
+    var resetBtn = state.mkSelfReady && sx ? '<button type="button" class="abtn" data-mkreset="' + esc(l.id) + '">🔑 비번 초기화</button>' : '';
+    var unlockBtn = state.mkSelfReady && sx && locked ? '<button type="button" class="abtn" data-mkunlock="' + esc(l.id) + '">⏳ 잠금 해제</button>' : '';
+    var revokeBtn = state.mkSelfReady && sx && sx.has_token ? '<button type="button" class="abtn" data-mkrevoke="' + esc(l.id) + '">🔗 링크 폐기</button>' : '';
 
     return '<article class="qsheet' + (st === "pending" ? " is-new" : "") + '">'
       + '<div class="qs-head">'
       + '  <div>'
-      + '    <div class="qs-who"><span class="qs-name">' + esc(l.title || l.brand || "제목 없음") + '</span></div>'
-      + '    <div class="qs-meta"><span>' + esc(priceTxt) + '</span><span>' + esc(l.region || "지역 미기재") + '</span><span>판매자 ' + esc(l.seller_name || "-") + '</span></div>'
+      + '    <div class="qs-who"><span class="qs-name">' + esc(l.title || l.brand || "제목 없음") + '</span>' + (stale ? '<span class="mk-stale" title="14일 넘게 판매중 확인이 없습니다">확인 필요</span>' : '') + '</div>'
+      + '    <div class="qs-meta"><span>' + esc(priceTxt) + '</span><span>' + esc(l.region || "지역 미기재") + '</span><span>판매자 ' + esc(l.seller_name || "-") + '</span><span>갱신 ' + esc(mkAgo(freshIso)) + '</span></div>'
+      + selfLine
       + '  </div>'
       + '  <div class="status-pills">' + statusBtns + '</div>'
       + '</div>'
@@ -10968,6 +11036,7 @@ function openContractModal(q){
       + '<div class="qs-foot">'
       + '  <div class="qacts">'
       + (phoneDigits ? '<a class="abtn solid" href="tel:' + esc(phoneDigits) + '">📞 판매자 전화</a>' : '')
+      + resetBtn + unlockBtn + revokeBtn
       + '  </div>'
       + '  <button type="button" class="abtn danger" data-mkdel="' + esc(l.id) + '">삭제</button>'
       + '</div>'
@@ -11571,6 +11640,52 @@ function openContractModal(q){
           }).catch(function(err){ alert(err.message); b.disabled = false; });
       });
     });
+    Array.prototype.forEach.call(app.querySelectorAll("[data-mkreset]"), function(b){
+      b.addEventListener("click", function(){
+        var id = b.getAttribute("data-mkreset");
+        if (!confirm("이 매물의 비밀번호를 초기화할까요?\n잠금을 풀고 기존 4자리 비밀번호를 지운 뒤, 판매자가 새 비밀번호를 정할 수 있는 새 관리 링크를 발급합니다.")) return;
+        b.disabled = true;
+        rpc("market_admin_v2", { p_key: state.adminKey, p_action: "reset_pin", p_payload: { id: id } })
+          .then(function(res){
+            if (!res || !res.ok) throw new Error((res && res.error) || "초기화 실패");
+            state.mkReset = { id: id, token: res.manage_token };
+            toast("비밀번호를 초기화하고 새 관리 링크를 발급했습니다");
+            loadAll();
+          }).catch(function(err){ alert(err.message); b.disabled = false; });
+      });
+    });
+    Array.prototype.forEach.call(app.querySelectorAll("[data-mkunlock]"), function(b){
+      b.addEventListener("click", function(){
+        var id = b.getAttribute("data-mkunlock");
+        b.disabled = true;
+        rpc("market_admin_v2", { p_key: state.adminKey, p_action: "unlock", p_payload: { id: id } })
+          .then(function(res){
+            if (!res || !res.ok) throw new Error((res && res.error) || "잠금 해제 실패");
+            toast("잠금을 해제했습니다");
+            loadAll();
+          }).catch(function(err){ alert(err.message); b.disabled = false; });
+      });
+    });
+    Array.prototype.forEach.call(app.querySelectorAll("[data-mkrevoke]"), function(b){
+      b.addEventListener("click", function(){
+        var id = b.getAttribute("data-mkrevoke");
+        if (!confirm("판매자의 관리 링크를 폐기할까요? 기존 링크로는 들어올 수 없게 됩니다.")) return;
+        b.disabled = true;
+        rpc("market_admin_v2", { p_key: state.adminKey, p_action: "revoke_token", p_payload: { id: id } })
+          .then(function(res){
+            if (!res || !res.ok) throw new Error((res && res.error) || "폐기 실패");
+            toast("관리 링크를 폐기했습니다");
+            loadAll();
+          }).catch(function(err){ alert(err.message); b.disabled = false; });
+      });
+    });
+    var rc = document.getElementById("mk-reset-copy");
+    if (rc) rc.addEventListener("click", function(){
+      var inp = document.getElementById("mk-reset-link");
+      if (inp) copyText(inp.value, "새 관리 링크를 복사했습니다 — 판매자에게 보내주세요");
+    });
+    var rx = document.getElementById("mk-reset-close");
+    if (rx) rx.addEventListener("click", function(){ state.mkReset = null; render(); });
     bindLightbox();
   }
 

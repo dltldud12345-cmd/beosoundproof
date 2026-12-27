@@ -1251,6 +1251,128 @@ html.mk-open{overflow:hidden}
   #used .move-box{margin-top:clamp(32px,4vw,48px)}
   #used .used-card h3{letter-spacing:-.035em}
   #used .mk .btn{min-height:48px}
+  /* ============ 중고 매물 판매자 본인 관리 (B안 · 2026-12-27 · feat/used-market-self-manage) ============ */
+  .mk-top-acts{display:flex;gap:8px;flex-wrap:wrap}
+  .mk-top-acts .btn{white-space:nowrap}
+  .mk-x{width:44px;height:44px}
+  .mk-admin-link{min-height:44px;display:inline-flex;align-items:center}
+  .mk-mini{min-height:44px}
+  .mk-badge{backdrop-filter:none;-webkit-backdrop-filter:none}
+  .mk-badge.active{background:linear-gradient(135deg,#1E7566,#2E9C86);color:#fff;box-shadow:0 8px 18px -10px rgba(30,117,102,.9);display:inline-flex;align-items:center;gap:5px}
+  .mk-badge.active::before{content:"";width:6px;height:6px;border-radius:50%;background:#9AF2DD;flex:none;animation:mkPulse 2.4s cubic-bezier(.22,1,.36,1) infinite}
+  .mk-badge.reserved{background:linear-gradient(135deg,#8A6410,#C9A45A);color:#fff;box-shadow:0 8px 18px -10px rgba(138,100,16,.7)}
+  .mk-badge.sold{background:linear-gradient(135deg,#464D53,#6B747B);color:#fff}
+  .mk-badge.static{position:static;padding:5px 9px;font-size:var(--fs-2)}
+  .mk-badge.static.active::before{animation:none}
+  .mk-done p b{display:inline;font-size:inherit;letter-spacing:inherit}
+  .mk-bump{position:absolute;right:10px;top:10px;display:inline-flex;align-items:center;gap:2px;padding:4px 8px;border-radius:var(--r-pill);font-size:var(--fs-1);font-weight:800;letter-spacing:.02em;background:rgba(255,255,255,.92);color:var(--accent-deep);box-shadow:0 4px 12px -6px rgba(0,0,0,.35)}
+  .mk-pricerow{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;margin-top:2px}
+  .mk-pricerow .mk-price{margin-top:0}
+  .mk-prev{font-size:var(--fs-2);font-weight:700;color:var(--muted);text-decoration:line-through;-webkit-text-decoration-color:rgba(160,58,38,.7);text-decoration-color:rgba(160,58,38,.7)}
+  .mk-when{font-size:var(--fs-2);font-weight:600;color:var(--muted);letter-spacing:0}
+  .mk-when.stale{color:#9A4A1E}
+  .mk-drop-line{margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--accent-tint);font-size:var(--fs-3);font-weight:700;color:var(--accent-dark)}
+  .mk-drop-line del{opacity:.7;margin-right:4px}
+  .mk-share-row{margin-top:14px;display:flex;justify-content:flex-end}
+  .mk-btn-soft{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:#fff;font:inherit;font-size:var(--fs-3);font-weight:700;color:var(--ink-2);display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+  .mk-btn-soft:hover{background:var(--cream)}
+  .mk-toast{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom,0px));transform:translate(-50%,14px);z-index:450;max-width:calc(100vw - 28px);padding:12px 18px;border-radius:var(--r-pill);background:rgba(14,16,15,.93);color:#fff;font-size:var(--fs-4);font-weight:700;letter-spacing:-.01em;line-height:1.4;box-shadow:0 18px 40px -18px rgba(0,0,0,.65);opacity:0;pointer-events:none;transition:opacity .2s var(--ease-out),transform .28s cubic-bezier(.22,1,.36,1);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+  .mk-toast.is-show{opacity:1;transform:translate(-50%,0)}
+  .mk-toast.is-err{background:#8F3220}
+  .mk-toast[hidden]{display:none}
+  /* 4자리 PIN — 4칸 도트 인디케이터 */
+  .mk-label > .pin{margin-top:8px}
+  .pin{position:relative;display:block;width:100%}
+  .pin-native{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;background:transparent;font-size:16px;letter-spacing:1em;caret-color:transparent;cursor:pointer;z-index:2;padding:0}
+  .pin-dots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;max-width:272px;margin:0 auto}
+  .mk-label .pin-dots{max-width:232px;margin:0}
+  .pin-dots i{position:relative;display:flex;align-items:center;justify-content:center;height:58px;border-radius:14px;border:1.5px solid var(--line);background:#fff;font-style:normal;transition:border-color .18s var(--ease-out),box-shadow .18s var(--ease-out),background .18s var(--ease-out)}
+  .pin-dots i b{font-size:22px;font-weight:800;color:var(--ink);letter-spacing:0;line-height:1}
+  .pin-dots i::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--ink);transform:scale(0);transition:transform .18s cubic-bezier(.34,1.56,.64,1)}
+  .pin.is-show .pin-dots i::before{display:none}
+  .pin:not(.is-show) .pin-dots i b{display:none}
+  .pin-dots i.on::before{transform:scale(1)}
+  .pin-dots i.cur{border-color:var(--accent);box-shadow:0 0 0 4px rgba(46,156,134,.16)}
+  .pin.is-busy .pin-dots{opacity:.45;pointer-events:none}
+  .pin.is-shake{animation:pinShake .44s cubic-bezier(.36,.07,.19,.97) both}
+  .pin-msg{min-height:22px;margin-top:14px;text-align:center;font-size:var(--fs-4);font-weight:700;color:#A03A26;line-height:1.5}
+  .pin-tries{margin-top:2px;text-align:center;font-size:var(--fs-3);font-weight:700;color:var(--accent-dark);font-variant-numeric:tabular-nums}
+  @keyframes pinShake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-6px)}40%,60%{transform:translateX(6px)}}
+  @keyframes mkPulse{0%{box-shadow:0 0 0 0 rgba(154,242,221,.65)}70%{box-shadow:0 0 0 8px rgba(154,242,221,0)}100%{box-shadow:0 0 0 0 rgba(154,242,221,0)}}
+  /* 본인 관리 시트 */
+  .mks-lead{margin:0 0 14px;font-size:var(--fs-4);line-height:1.75;color:var(--body)}
+  .mks-lead b{color:var(--ink)}
+  .mks .btn{width:100%}
+  .mks-back{align-self:flex-start;min-height:44px;padding:0 4px;border:0;background:none;font:inherit;font-size:var(--fs-3);font-weight:700;color:var(--muted);cursor:pointer}
+  .mks-fallback{margin-top:16px;border-top:1px solid var(--line-soft);padding-top:14px}
+  .mks-fallback summary{min-height:44px;display:flex;align-items:center;font-size:var(--fs-3);font-weight:700;color:var(--accent-dark);cursor:pointer}
+  .mks-fallback[open] summary{margin-bottom:8px}
+  .mks-fallback .btn{margin-top:10px}
+  .mks-note{margin-top:18px;padding:14px 16px;border-radius:12px;background:var(--cream);font-size:var(--fs-3);line-height:1.7;color:var(--body)}
+  .mks-note b{display:block;color:var(--ink);margin-bottom:2px}
+  .mks-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+  .mks-count{display:block;font-size:var(--fs-5);letter-spacing:-.02em}
+  .mks-count em{font-style:normal;color:var(--accent-dark)}
+  .mks-sub{display:block;margin-top:2px;font-size:var(--fs-3);color:var(--muted)}
+  .mks-logout{min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:#fff;font:inherit;font-size:var(--fs-3);font-weight:700;color:var(--muted);cursor:pointer}
+  .mks-nopin{text-align:center;padding:8px 4px}
+  .mks-nopin-ic{display:flex;align-items:center;justify-content:center;width:56px;height:56px;margin:0 auto 14px;border-radius:50%;background:var(--cream);font-size:22px}
+  .mks-nopin b{display:block;font-size:var(--fs-5);letter-spacing:-.02em}
+  .mks-nopin p{margin:8px 0 18px;font-size:var(--fs-4);line-height:1.75;color:var(--body)}
+  .mks-nopin .btn{margin-top:8px}
+  .mks-link{margin:18px 0 6px;padding:14px;border-radius:14px;background:var(--cream);text-align:left}
+  .mks-link > span{display:block;font-size:var(--fs-2);font-weight:800;letter-spacing:.06em;color:var(--muted);margin-bottom:6px}
+  .mks-link input{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;font-size:var(--fs-3);color:var(--ink);margin-bottom:8px}
+  /* 내 매물 카드 · 세그먼트 컨트롤 */
+  .myl{border:1px solid var(--line);border-radius:var(--r-card);background:#fff;padding:16px;margin-bottom:12px}
+  .myl-head{display:flex;gap:12px}
+  .myl-thumb{flex:none;width:84px;height:84px;border-radius:12px;overflow:hidden;background:var(--cream)}
+  .myl-thumb img{width:100%;height:100%;object-fit:cover}
+  .myl-thumb .mk-ph{width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:#B7B0A2;font-size:var(--fs-2)}
+  .myl-info{min-width:0;display:flex;flex-direction:column;gap:4px}
+  .myl-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .myl-title{font-size:var(--fs-4);font-weight:800;letter-spacing:-.02em;line-height:1.4}
+  .myl-spec{font-size:var(--fs-3);color:var(--body)}
+  .myl-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .myl-btn{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:#fff;font:inherit;font-size:var(--fs-3);font-weight:700;color:var(--ink-2);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;transition:background .18s var(--ease-out),border-color .18s var(--ease-out),transform .18s var(--ease-out)}
+  .myl-btn:hover{background:var(--cream)}
+  .myl-btn:active{transform:scale(.97)}
+  .myl-btn[disabled]{opacity:.5;cursor:not-allowed}
+  .myl-btn.danger{color:#A03A26;border-color:#EFCFC7}
+  .myl-btn.danger.solid{background:#A03A26;border-color:#A03A26;color:#fff}
+  .myl-btn.primary{background:var(--ink);border-color:var(--ink);color:#fff}
+  .myl-btn.primary:hover{background:var(--ink-2)}
+  .myl-btn.is-loading::before{content:"";width:13px;height:13px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;animation:mkspin .7s linear infinite}
+  .myl-edit{margin-top:12px;padding:14px;border-radius:12px;background:var(--paper);display:grid;gap:10px}
+  .myl-edit[hidden]{display:none}
+  .myl-edit-foot{display:flex;gap:8px;justify-content:flex-end}
+  .myl-confirm{margin-top:12px;padding:12px 14px;border-radius:12px;background:#FCEFEC;display:grid;gap:10px;font-size:var(--fs-3);font-weight:700;color:#8F3220}
+  .myl-confirm[hidden]{display:none}
+  .myl-confirm-tx{line-height:1.55}
+  .myl-confirm-acts{display:flex;justify-content:flex-end;gap:8px}
+  .myl-nopin{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--accent-tint);display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:var(--fs-3);font-weight:600;color:var(--accent-deep)}
+  .myl-nopin .myl-btn{margin-left:auto}
+  .seg{position:relative;display:grid;grid-template-columns:repeat(3,1fr);padding:4px;border-radius:14px;background:var(--cream);margin-top:14px}
+  .seg-thumb{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px) / 3);border-radius:10px;background:#fff;box-shadow:0 2px 8px rgba(14,16,15,.12);transform:translateX(calc(var(--i,0) * 100%));transition:transform .3s cubic-bezier(.22,1,.36,1),background .2s var(--ease-out)}
+  .seg[data-status="active"] .seg-thumb{background:#fff;box-shadow:0 2px 10px -2px rgba(30,117,102,.35),inset 0 0 0 1.5px #2E9C86}
+  .seg[data-status="reserved"] .seg-thumb{background:#fff;box-shadow:0 2px 10px -2px rgba(138,100,16,.4),inset 0 0 0 1.5px #C9A45A}
+  .seg[data-status="sold"] .seg-thumb{background:#fff;box-shadow:0 2px 10px -2px rgba(70,77,83,.35),inset 0 0 0 1.5px #6B747B}
+  .seg-btn{position:relative;z-index:1;min-height:44px;border:0;background:none;font:inherit;font-size:var(--fs-4);font-weight:700;color:var(--muted);cursor:pointer;border-radius:10px;transition:color .2s var(--ease-out)}
+  .seg-btn[aria-checked="true"]{color:var(--ink)}
+  @media (max-width:640px){
+    .mk-top-acts{width:100%}
+    .mk-top-acts .btn{flex:1 1 0;min-width:0}
+    .mk-modal{align-items:flex-end;padding:0}
+    .mk-sheet{width:100%;min-height:0;max-height:92vh;border-radius:22px 22px 0 0;transform:translateY(100%);opacity:1;transition:transform .36s cubic-bezier(.22,1,.36,1);will-change:transform}
+    .mk-modal.is-open .mk-sheet{transform:translateY(0);opacity:1}
+    .mk-sheet::before{content:"";position:absolute;left:50%;top:8px;width:40px;height:4px;margin-left:-20px;border-radius:99px;background:rgba(14,16,15,.18);z-index:4}
+    .mk-sheet-head{padding-top:26px}
+    .mk-sheet-body{padding-bottom:calc(26px + env(safe-area-inset-bottom,0px))}
+    .myl-thumb{width:72px;height:72px}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .mk-sheet,.mk-toast,.mk-modal-bg,.seg-thumb,.pin,.pin-dots i,.pin-dots i::before,.mk-badge.active::before,.myl-btn,.mk-card,.mk-thumb img{transition:none!important;animation:none!important}
+  }
 </style>
 </head>
 <body>
@@ -2172,7 +2294,10 @@ html.mk-open{overflow:hidden}
           <b class="mk-h">등록된 매물 <em id="mk-total">0</em>건</b>
           <span class="mk-sub" id="mk-sub">대표님이 사진과 정보를 확인한 매물만 공개됩니다.</span>
         </div>
-        <button type="button" class="btn btn-ink" id="mk-register">+ 내 부스 무료 등록</button>
+        <div class="mk-top-acts">
+          <button type="button" class="btn btn-line" id="mk-mine">내 매물 관리</button>
+          <button type="button" class="btn btn-ink" id="mk-register">+ 내 부스 무료 등록</button>
+        </div>
       </div>
 
       <div class="mk-filters" role="group" aria-label="매물 필터">
@@ -2213,9 +2338,9 @@ html.mk-open{overflow:hidden}
         <label class="mk-field"><span>상태</span>
           <select class="mk-control" id="mk-status">
             <option value="">전체 상태</option>
-            <option value="active">판매 중</option>
-            <option value="reserved">예약 중</option>
-            <option value="sold">거래 완료</option>
+            <option value="active">판매중</option>
+            <option value="reserved">예약중</option>
+            <option value="sold">거래완료</option>
           </select>
         </label>
         <label class="mk-field"><span>정렬</span>
@@ -2349,6 +2474,7 @@ html.mk-open{overflow:hidden}
       <div class="mk-sheet-body" id="mk-modal-body"></div>
     </div>
   </div>
+  <div class="mk-toast" id="mk-toast" role="status" aria-live="polite" hidden></div>
 </section>
 
 <!-- ================= CONSULT CHECK · 상담 전 확인 6가지 (2026-12-22 · 정식 홈 #clinic-check 사실 기준 확장) ================= -->
@@ -3319,10 +3445,12 @@ html.mk-open{overflow:hidden}
 
   var BRANDS = ["드림디자인","조용한청년들","탐소리큐브","뮤트홈","도피오","베오방음","기타"];
   var SIDO = ["서울","경기","인천","부산","대구","광주","대전","울산","세종","강원","충북","충남","전북","전남","경북","경남","제주"];
-  var LABEL = {active:"판매 중", reserved:"예약 중", sold:"거래 완료", pending:"검수 대기", hidden:"숨김"};
+  var LABEL = {active:"판매중", reserved:"예약중", sold:"거래완료", pending:"검수 대기", hidden:"숨김"};
   var ADMIN_KEY_STORE = "beo_market_admin_key";
 
   var state = { all: [], tab: "pending", adminKey: "", admin: null, cur: null, curIdx: 0, picked: [] };
+  /* 판매자 본인 관리(B안) 세션 — 페이지 메모리에만 둔다(저장소에 PIN 저장 안 함) */
+  var mks = { auth: null, listings: [], pinPhone: "", busy: false, lockTimer: null };
   var sbReady = /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(SB.url) && SB.key.indexOf("__") !== 0;
 
   /* ---------- utils ---------- */
@@ -3360,6 +3488,93 @@ html.mk-open{overflow:hidden}
       return v.toString(16);
     });
   }
+  function digitsOnly(v){ return String(v == null ? "" : v).replace(/[^0-9]/g, ""); }
+  function normPhone(v){
+    var d = digitsOnly(v);
+    if (d.indexOf("82") === 0 && d.length >= 11) d = "0" + d.slice(2);
+    return d;
+  }
+  function fmtPhone(v){
+    var d = normPhone(v).slice(0, 11);
+    if (d.length < 4) return d;
+    if (d.length < 8) return d.slice(0, 3) + "-" + d.slice(3);
+    if (d.length < 11) return d.slice(0, 3) + "-" + d.slice(3, d.length - 4) + "-" + d.slice(d.length - 4);
+    return d.slice(0, 3) + "-" + d.slice(3, 7) + "-" + d.slice(7);
+  }
+  function wonFull(p){ return Number(p) > 0 ? Number(p).toLocaleString("ko-KR") + "원" : "가격 협의"; }
+  function freshAt(l){ return l.last_refreshed_at || l.updated_at || l.created_at || null; }
+  function timeAgo(iso){
+    if (!iso) return "";
+    var t = new Date(iso).getTime();
+    if (!t || isNaN(t)) return "";
+    var ms = Date.now() - t;
+    if (ms < 60000) return "방금";
+    var m = Math.floor(ms / 60000);
+    if (m < 60) return m + "분 전";
+    var h = Math.floor(m / 60);
+    if (h < 24) return h + "시간 전";
+    var d = Math.floor(h / 24);
+    if (d < 14) return d + "일 전";
+    return "14일 이상 미갱신";
+  }
+  function freshText(l){
+    var t = timeAgo(freshAt(l));
+    if (!t) return "";
+    return t === "14일 이상 미갱신" ? t : t + " 갱신";
+  }
+  function freshClass(l){
+    var f = freshAt(l);
+    return f && (Date.now() - new Date(f).getTime()) >= 14 * 86400000 ? " stale" : "";
+  }
+  function bumpOrder(l){
+    var a = new Date(l.created_at || 0).getTime() || 0;
+    var b = l.last_bumped_at ? new Date(l.last_bumped_at).getTime() : 0;
+    return Math.max(a, b || 0);
+  }
+  function bumpedRecently(l){
+    return !!(l.last_bumped_at && (Date.now() - new Date(l.last_bumped_at).getTime()) < 24 * 3600 * 1000);
+  }
+  function leftText(ms){
+    var m = Math.max(0, Math.ceil(ms / 60000));
+    if (m >= 60) return Math.floor(m / 60) + "시간 " + (m % 60) + "분";
+    return m + "분";
+  }
+  var toastTimer = null;
+  function mkToast(text, kind){
+    var el = $("mk-toast");
+    if (!el) return;
+    el.textContent = text;
+    el.className = "mk-toast is-show" + (kind === "err" ? " is-err" : "");
+    el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.classList.remove("is-show"); }, 2600);
+  }
+  function copyPlain(txt, done){
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = txt; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); } catch (e) {}
+      document.body.removeChild(ta);
+      if (done) done();
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(function(){ if (done) done(); }, fallback);
+    } else fallback();
+  }
+  function manageLink(tok){ return location.origin + location.pathname + "#manage=" + tok; }
+  function shareListing(l){
+    var url = location.origin + location.pathname + "#used";
+    var data = { title: l.title || "베오방음 중고부스", text: (l.title || "") + " · " + spec(l) + " · " + won(l.price) + " — 베오방음 중고부스", url: url };
+    if (navigator.share) {
+      navigator.share(data).then(function(){ mkToast("공유 창을 열었어요"); }).catch(function(e){
+        if (e && e.name === "AbortError") return;
+        copyPlain(url, function(){ mkToast("매물 링크를 복사했어요"); });
+      });
+    } else {
+      copyPlain(url, function(){ mkToast("매물 링크를 복사했어요"); });
+    }
+  }
 
   /* ---------- Supabase REST ---------- */
   function api(path, opts){
@@ -3378,7 +3593,9 @@ html.mk-open{overflow:hidden}
         try { data = t ? JSON.parse(t) : null; } catch (e) { data = null; }
         if (!res.ok) {
           var m = (data && (data.message || data.error || data.hint)) || ("요청이 처리되지 않았습니다. (" + res.status + ")");
-          throw new Error(m);
+          var err = new Error(m);
+          err.status = res.status; err.code = (data && data.code) || "";
+          throw err;
         }
         return data;
       });
@@ -3386,6 +3603,15 @@ html.mk-open{overflow:hidden}
   }
   function rpc(name, body){
     return api("/rest/v1/rpc/" + name, {method: "POST", body: JSON.stringify(body || {})});
+  }
+  /* 공개 목록 — SQL(07-market-self-manage) 적용 후에는 v2(갱신·끌올·이전 가격), 아직이면 기존 RPC 로 */
+  function fetchListings(){
+    return rpc("market_listings_v2", {}).then(function(res){
+      if (Array.isArray(res)) return res;
+      return rpc("market_listings", {});
+    }).catch(function(){
+      return rpc("market_listings", {});
+    });
   }
 
   /* ---------- 목록 ---------- */
@@ -3400,7 +3626,7 @@ html.mk-open{overflow:hidden}
       return;
     }
     setLoading(true);
-    rpc("market_listings", {}).then(function(rows){
+    fetchListings().then(function(rows){
       state.all = Array.isArray(rows) ? rows : [];
       render();
     }).catch(function(e){
@@ -3435,7 +3661,7 @@ html.mk-open{overflow:hidden}
     if (f.status) list = list.filter(function(l){ return l.status === f.status; });
     if (f.sort === "price_asc") list.sort(function(a,b){ return (a.price||0) - (b.price||0); });
     else if (f.sort === "price_desc") list.sort(function(a,b){ return (b.price||0) - (a.price||0); });
-    else list.sort(function(a,b){ return new Date(b.created_at) - new Date(a.created_at); });
+    else list.sort(function(a,b){ return bumpOrder(b) - bumpOrder(a) || (new Date(b.created_at) - new Date(a.created_at)); });
 
     var total = $("mk-total");
     if (total) total.textContent = String(state.all.length);
@@ -3466,14 +3692,19 @@ html.mk-open{overflow:hidden}
       ? '<img fetchpriority="low" src="' + esc(photos[0]) + '" alt="' + esc(l.title) + ' 사진" loading="lazy" decoding="async">'
       : '<span class="mk-ph">사진 준비 중</span>';
     var cls = l.status === "reserved" ? "reserved" : (l.status === "sold" ? "sold" : "active");
+    var prev = (Number(l.previous_price) > Number(l.price) && Number(l.price) > 0)
+      ? '<span class="mk-prev">' + esc(won(l.previous_price)) + '</span>' : '';
+    var bump = bumpedRecently(l) ? '<span class="mk-bump" aria-label="끌어올린 매물">↑ 끌올</span>' : '';
+    var when = freshText(l);
     return '<article class="mk-card">'
       + '<button type="button" class="mk-card-btn" data-id="' + esc(l.id) + '" aria-label="' + esc(l.title) + ' 상세 보기">'
-        + '<div class="mk-thumb">' + thumb + '<span class="mk-badge ' + cls + '">' + esc(LABEL[l.status] || l.status) + '</span></div>'
+        + '<div class="mk-thumb">' + thumb + '<span class="mk-badge ' + cls + '">' + esc(LABEL[l.status] || l.status) + '</span>' + bump + '</div>'
         + '<div class="mk-body">'
           + '<div class="mk-meta"><span>' + esc(l.brand || "기타") + '</span><span class="dotsep"></span><span class="loc">' + esc(place(l)) + '</span></div>'
           + '<b class="mk-title">' + esc(l.title) + '</b>'
           + '<span class="mk-spec">' + esc(spec(l)) + (floorLine(l) ? ' · ' + esc(floorLine(l)) : '') + '</span>'
-          + '<b class="mk-price">' + esc(won(l.price)) + '</b>'
+          + '<div class="mk-pricerow">' + prev + '<b class="mk-price">' + esc(won(l.price)) + '</b></div>'
+          + (when ? '<span class="mk-when' + freshClass(l) + '">' + esc(when) + '</span>' : '')
         + '</div>'
       + '</button>'
     + '</article>';
@@ -3496,6 +3727,7 @@ html.mk-open{overflow:hidden}
   }
   function closeModal(){
     if (!modal || modal.hidden) return;
+    clearLockTimer();
     modal.classList.remove("is-open");
     document.documentElement.classList.remove("mk-open");
     setTimeout(function(){
@@ -3511,7 +3743,39 @@ html.mk-open{overflow:hidden}
     });
     document.addEventListener("keydown", function(e){
       if (e.key === "Escape" && !modal.hidden) { closeModal(); }
+      if (e.key === "Tab" && !modal.hidden) {
+        /* 포커스 트랩 — 시트 안에서만 초점이 돌게 */
+        var f = modal.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),textarea:not([disabled]),select:not([disabled]),[tabindex]:not([tabindex="-1"])');
+        var vis = Array.prototype.filter.call(f, function(el){ return el.offsetParent !== null || el === document.activeElement; });
+        if (!vis.length) return;
+        var first = vis[0], last = vis[vis.length - 1];
+        if (e.shiftKey && (document.activeElement === first || !modal.contains(document.activeElement))) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && (document.activeElement === last || !modal.contains(document.activeElement))) { e.preventDefault(); first.focus(); }
+      }
     });
+    /* 모바일 바텀시트 — 맨 위에서 아래로 끌면 닫힌다 */
+    (function(){
+      var sheet = modal.querySelector(".mk-sheet");
+      if (!sheet) return;
+      var sy = 0, dy = 0, drag = false;
+      sheet.addEventListener("touchstart", function(e){
+        if (window.innerWidth > 640 || sheet.scrollTop > 0) return;
+        sy = e.touches[0].clientY; dy = 0; drag = true;
+        sheet.style.transition = "none";
+      }, { passive: true });
+      sheet.addEventListener("touchmove", function(e){
+        if (!drag) return;
+        dy = e.touches[0].clientY - sy;
+        if (dy > 0 && sheet.scrollTop <= 0) sheet.style.transform = "translateY(" + Math.min(dy, 240) + "px)";
+      }, { passive: true });
+      sheet.addEventListener("touchend", function(){
+        if (!drag) return;
+        drag = false;
+        sheet.style.transition = "";
+        sheet.style.transform = "";
+        if (dy > 90) closeModal();
+      });
+    })();
   }
 
   /* ---------- 사진 ---------- */
@@ -3598,8 +3862,8 @@ html.mk-open{overflow:hidden}
       + '<div class="mk-row">'
         + '<label class="mk-label">연락처 <span class="req">*</span><input class="mk-control" id="rg-contact" inputmode="tel" maxlength="30" placeholder="010-0000-0000">'
           + '<span class="mk-hint">연락처는 대표님만 볼 수 있고 방문자 화면에는 나오지 않습니다.</span></label>'
-        + '<label class="mk-label">수정용 PIN(숫자 4자리) <span class="req">*</span><input class="mk-control" id="rg-pin" inputmode="numeric" maxlength="4" placeholder="1234">'
-          + '<span class="mk-hint">나중에 매물을 고치거나 내릴 때 쓰는 번호입니다.</span></label>'
+        + '<div class="mk-label">관리용 비밀번호 (숫자 4자리) <span class="req">*</span>' + pinHTML("rg-pin", "관리용 비밀번호 숫자 4자리", true)
+          + '<span class="mk-hint">등록 후 매물 상태·가격을 바꾸거나 내릴 때 쓰는 숫자 4자리예요. 잊어버리면 등록 직후 받는 관리 링크로 다시 들어올 수 있어요.</span></div>'
       + '</div>'
       + '<label class="mk-label">설명<textarea class="mk-control" id="rg-desc" maxlength="2000" placeholder="구매 시기, 사용 기간, 이전 설치 희망 여부, 눈에 보이는 하자 등 사는 분이 궁금해할 내용을 적어 주세요."></textarea></label>'
       + '<label class="mk-check" style="padding-top:2px"><input type="checkbox" id="rg-agree"> 매물 정보와 개인정보(성함·연락처) 수집·이용에 동의합니다. <span class="req">*</span></label>'
@@ -3611,6 +3875,7 @@ html.mk-open{overflow:hidden}
   }
   function wireRegister(){
     renderPick();
+    wirePin($("rg-pin"), {});
     var file = $("rg-file");
     if (file) {
       file.addEventListener("change", function(){
@@ -3668,7 +3933,7 @@ html.mk-open{overflow:hidden}
     if (!title) { msg(box, "매물 제목을 입력해 주세요.", "err"); $("rg-title").focus(); return; }
     if (!name) { msg(box, "판매자 성함을 입력해 주세요.", "err"); $("rg-name").focus(); return; }
     if (contact.replace(/[^0-9]/g, "").length < 8) { msg(box, "연락처를 정확히 입력해 주세요.", "err"); $("rg-contact").focus(); return; }
-    if (!/^[0-9]{4}$/.test(pin)) { msg(box, "수정용 PIN을 숫자 4자리로 정해 주세요.", "err"); $("rg-pin").focus(); return; }
+    if (!/^[0-9]{4}$/.test(pin)) { msg(box, "관리용 비밀번호를 숫자 4자리로 정해 주세요.", "err"); $("rg-pin").focus(); return; }
     if (!agree) { msg(box, "개인정보 수집·이용 동의에 체크해 주세요.", "err"); $("rg-agree").focus(); return; }
     if (!sbReady) { msg(box, "지금은 등록 연결을 준비 중입니다. 전화나 견적 신청 페이지로 접수해 주세요.", "err"); return; }
 
@@ -3684,7 +3949,7 @@ html.mk-open{overflow:hidden}
     });
     chain.then(function(){
       msg(box, "매물을 저장하는 중…", "ok");
-      return rpc("market_create_listing", {p: {
+      var payload = {
         title: title,
         brand: $("rg-brand").value,
         width_mm: num($("rg-w").value),
@@ -3700,14 +3965,18 @@ html.mk-open{overflow:hidden}
         seller_name: name,
         seller_contact: contact,
         edit_pin: pin
-      }});
+      };
+      /* SQL 적용 후(v2) = 관리 링크 토큰 1회 발급 · 아직이면 기존 등록 RPC 그대로 */
+      return rpc("market_create_listing_v2", {p: payload}).catch(function(err){
+        if (err && (err.code === "PGRST202" || err.status === 404 || /market_create_listing_v2|schema cache/i.test(err.message || ""))) {
+          return rpc("market_create_listing", {p: payload});
+        }
+        throw err;
+      });
     }).then(function(res){
-      if (!res || !res.ok) throw new Error((res && res.error) || "등록에 실패했습니다.");
-      $("mk-modal-body").innerHTML = '<div class="mk-done">'
-        + '<span class="ic"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg></span>'
-        + '<b>등록이 접수됐습니다</b>'
-        + '<p>대표님이 사진과 내용을 확인한 뒤 공개합니다. 보통 하루 안에 확인하고, 연락처로 먼저 안내드립니다. 수정용 PIN은 <b>' + esc(pin) + '</b> 입니다.</p>'
-        + '<button type="button" class="btn btn-line" data-mk-close>닫기</button></div>';
+      if (!res || !res.ok) throw new Error((res && (res.message || res.error)) || "등록에 실패했습니다.");
+      $("mk-modal-body").innerHTML = registerDoneHTML(pin, res.manage_token || "");
+      wireDone();
       load();
     }).catch(function(err){
       msg(box, err.message || "등록에 실패했습니다.", "err");
@@ -3745,11 +4014,16 @@ html.mk-open{overflow:hidden}
       ["층수·이동", floorLine(l) || "등록자에게 확인"],
       ["상태", LABEL[l.status] || l.status],
       ["희망가", won(l.price)],
-      ["등록일", shortDate(l.created_at)]
+      ["등록일", shortDate(l.created_at)],
+      ["최근 갱신", freshText(l) || shortDate(freshAt(l))]
     ].map(function(p){ return '<div><dt>' + esc(p[0]) + '</dt><dd>' + esc(p[1]) + '</dd></div>'; }).join("");
+    var drop = (Number(l.previous_price) > Number(l.price) && Number(l.price) > 0)
+      ? '<p class="mk-drop-line"><del>' + esc(wonFull(l.previous_price)) + '</del> → <b>' + esc(won(l.price)) + '</b> 가격 인하</p>' : '';
     return galleryHTML(l)
       + '<dl class="mk-dl">' + d + '</dl>'
+      + drop
       + (l.description ? '<p class="mk-desc">' + esc(l.description) + '</p>' : '')
+      + '<div class="mk-share-row"><button type="button" class="mk-btn-soft" id="mk-share-detail"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>공유하기</button></div>'
       + '<div class="mk-sec">'
         + '<h4>이 부스 구매 · 이전설치 견적 문의</h4>'
         + '<p>문의를 남겨 주시면 대표님이 매물 상태와 이전 비용을 확인해 연락드립니다. 해체·운반·재설치가 필요하면 직영 시공팀이 함께 진행합니다.</p>'
@@ -3787,6 +4061,8 @@ html.mk-open{overflow:hidden}
     Array.prototype.forEach.call(document.querySelectorAll("[data-gal]"), function(b){
       b.addEventListener("click", function(){ gal(Number(b.getAttribute("data-gal"))); });
     });
+    var sh = $("mk-share-detail");
+    if (sh) sh.addEventListener("click", function(){ shareListing(l); });
     var form = $("inq-form");
     if (form) form.addEventListener("submit", submitInquiry);
   }
@@ -3821,6 +4097,538 @@ html.mk-open{overflow:hidden}
       btn.disabled = false;
       btn.textContent = "구매 · 이전설치 문의 보내기";
     });
+  }
+
+  /* ============================================================
+     판매자 본인 관리 (B안 — 휴대폰 번호 + 4자리 비밀번호 · 관리 링크 토큰 · 2026-12-27)
+     · 모든 판정은 서버 RPC(SECURITY DEFINER)가 합니다. 화면 반영은 입시(낙관적)로 하고 실패하면 롤백합니다.
+     ============================================================ */
+  function pinHTML(id, label, show){
+    var boxes = "";
+    for (var i = 0; i < 4; i++) boxes += "<i><b></b></i>";
+    return '<div class="pin' + (show ? ' is-show' : '') + '" data-pin="' + esc(id) + '">'
+      + '<input class="pin-native" id="' + esc(id) + '" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="4" pattern="[0-9]*" aria-label="' + esc(label) + '">'
+      + '<div class="pin-dots" aria-hidden="true">' + boxes + '</div>'
+    + '</div>';
+  }
+  function wirePin(input, opts){
+    if (!input) return;
+    var wrap = input.closest ? input.closest(".pin") : input.parentNode;
+    var dots = wrap ? wrap.querySelectorAll(".pin-dots i") : [];
+    function sync(){
+      var v = digitsOnly(input.value).slice(0, 4);
+      if (v !== input.value) input.value = v;
+      for (var i = 0; i < dots.length; i++) {
+        dots[i].classList.toggle("on", i < v.length);
+        dots[i].classList.toggle("cur", i === v.length && document.activeElement === input);
+        var b = dots[i].firstChild;
+        if (b) b.textContent = i < v.length ? v.charAt(i) : "";
+      }
+      if (opts && opts.onChange) opts.onChange(v);
+      if (v.length === 4 && opts && opts.onComplete) opts.onComplete(v);
+    }
+    input.addEventListener("input", sync);
+    input.addEventListener("focus", sync);
+    input.addEventListener("blur", sync);
+    if (wrap && !wrap.__pinBound) {
+      wrap.__pinBound = true;
+      wrap.addEventListener("click", function(){ try { input.focus(); } catch (e) {} });
+    }
+    sync();
+  }
+  function clearLockTimer(){
+    if (mks.lockTimer) { clearInterval(mks.lockTimer); mks.lockTimer = null; }
+  }
+
+  /* ---------- 등록 완료 화면 (관리 링크 1회 발급) ---------- */
+  function registerDoneHTML(pin, tok){
+    var link = tok ? manageLink(tok) : "";
+    return '<div class="mk-done">'
+      + '<span class="ic"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg></span>'
+      + '<b>등록이 접수됐습니다</b>'
+      + '<p>대표님이 사진과 내용을 확인한 뒤 공개합니다. 보통 하루 안에 확인하고, 연락처로 먼저 안내드립니다.<br>관리용 비밀번호는 <b>' + esc(pin) + '</b> 입니다.</p>'
+      + (tok
+          ? '<div class="mks-link"><span>내 매물 관리 링크 (지금 한 번만 보여드려요)</span>'
+            + '<input id="rg-manage-link" readonly value="' + esc(link) + '" aria-label="내 매물 관리 링크">'
+            + '<button type="button" class="btn btn-ink" id="rg-copy-link">링크 복사</button>'
+            + '<p class="mk-hint" style="margin-top:8px">메모장이나 카카오톡 ‘나에게 보내기’에 저장해 두세요. 비밀번호를 잊어버렸을 때 이 링크로 다시 들어올 수 있습니다.</p></div>'
+          : '')
+      + '<button type="button" class="btn btn-line" data-mk-close>닫기</button></div>';
+  }
+  function wireDone(){
+    var cp = $("rg-copy-link");
+    var inp = $("rg-manage-link");
+    if (cp && inp) cp.addEventListener("click", function(){
+      copyPlain(inp.value, function(){ cp.textContent = "복사됨 ✓"; mkToast("관리 링크를 복사했어요"); });
+    });
+  }
+
+  /* ---------- 인증 시트 — 1단계: 휴대폰 번호 ---------- */
+  function openMyListings(){
+    if (mks.auth) { openSellerSheet(); return; }
+    openAuthSheet();
+  }
+  function openAuthSheet(notice){
+    clearLockTimer();
+    mks.busy = false;
+    openModal("내 매물 관리", "휴대폰 번호와 4자리 비밀번호로 내 매물을 관리합니다.", authPhoneHTML(notice));
+    wireAuthPhone();
+  }
+  function authPhoneHTML(notice){
+    return '<div class="mks">'
+      + (notice ? '<p class="mk-msg ' + (notice.kind === "err" ? "err" : "ok") + '" style="margin-bottom:14px">' + esc(notice.text || notice) + '</p>' : '')
+      + '<p class="mks-lead">등록할 때 적은 <b>휴대폰 번호</b>와 <b>비밀번호 4자리</b>로 내 매물의 상태·가격을 바로 바꿀 수 있어요.</p>'
+      + '<label class="mk-label">휴대폰 번호<input class="mk-control" id="mk-auth-phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="13" placeholder="010-0000-0000" aria-label="휴대폰 번호"></label>'
+      + '<button type="button" class="btn btn-ink" id="mk-auth-next" style="margin-top:14px">다음</button>'
+      + '<p class="mk-msg err" id="mk-auth-phone-msg" hidden></p>'
+      + '<details class="mks-fallback"><summary>비밀번호를 잊었어요 · 관리 링크로 들어가기</summary>'
+        + '<label class="mk-label">관리 링크 붙여넣기<input class="mk-control" id="mk-auth-token" placeholder="https://beosoundproof.com/#manage=..." autocomplete="off"></label>'
+        + '<button type="button" class="btn btn-line" id="mk-auth-token-go">관리 링크로 확인</button>'
+      + '</details>'
+      + '<div class="mks-note"><b>처음이신가요?</b>등록할 때 비밀번호를 정하지 않은 매물은 베오방음 관리자(010-3001-5906)에게 초기화를 요청해 주세요. 본인 확인 후 새 관리 링크를 보내드립니다.</div>'
+    + '</div>';
+  }
+  function extractManageToken(s){
+    if (!s) return "";
+    var m = String(s).match(/manage=([a-f0-9]{16,64})/i);
+    if (m) return m[1];
+    var t = String(s).trim();
+    if (/^[a-f0-9]{16,64}$/i.test(t)) return t;
+    return "";
+  }
+  function wireAuthPhone(){
+    var ph = $("mk-auth-phone"), next = $("mk-auth-next"), box = $("mk-auth-phone-msg");
+    if (ph) {
+      ph.addEventListener("input", function(){
+        var v = fmtPhone(ph.value);
+        if (ph.value !== v) ph.value = v;
+        msg(box, "", "");
+      });
+      ph.addEventListener("keydown", function(e){ if (e.key === "Enter"){ e.preventDefault(); if (next) next.click(); } });
+      setTimeout(function(){ try { ph.focus(); } catch (e) {} }, 220);
+    }
+    if (next) next.addEventListener("click", function(){
+      var d = normPhone(ph.value);
+      if (d.length < 9) { msg(box, "휴대폰 번호를 정확히 입력해 주세요.", "err"); ph.focus(); return; }
+      mks.pinPhone = d;
+      openPinStep();
+    });
+    var tgo = $("mk-auth-token-go");
+    if (tgo) tgo.addEventListener("click", function(){
+      var tok = extractManageToken(($("mk-auth-token") || {}).value || "");
+      if (!tok) { msg(box, "관리 링크를 다시 확인해 주세요.", "err"); return; }
+      submitTokenAuth(tok);
+    });
+  }
+
+  /* ---------- 인증 시트 — 2단계: 4자리 비밀번호 (4칸 도트 · 자동 제출 · shake · 잠금 카운트다운) ---------- */
+  function openPinStep(){
+    clearLockTimer();
+    mks.busy = false;
+    openModal("본인 확인", "등록할 때 정한 비밀번호 4자리를 입력해 주세요.", pinStepHTML());
+    wirePinStep();
+  }
+  function pinStepHTML(){
+    return '<div class="mks">'
+      + '<button type="button" class="mks-back" id="mk-pin-back">← 번호 다시 입력</button>'
+      + '<p class="mks-lead" style="text-align:center"><b>' + esc(fmtPhone(mks.pinPhone)) + '</b> 번호로 등록한 매물의<br>비밀번호 4자리를 입력해 주세요.</p>'
+      + pinHTML("mk-auth-pin", "비밀번호 4자리", false)
+      + '<p class="pin-msg" id="mk-pin-msg" role="alert" aria-live="assertive"></p>'
+      + '<p class="pin-tries" id="mk-pin-tries" aria-live="polite"></p>'
+    + '</div>';
+  }
+  function wirePinStep(){
+    var input = $("mk-auth-pin"), back = $("mk-pin-back");
+    if (back) back.addEventListener("click", function(){ clearLockTimer(); openAuthSheet(); });
+    if (!input) return;
+    wirePin(input, {
+      onComplete: function(v){ if (!mks.busy) { mks.busy = true; submitPinAuth(v); } }
+    });
+    setTimeout(function(){ try { input.focus(); } catch (e) {} }, 220);
+  }
+  function unlockPinInput(){
+    var input = $("mk-auth-pin"), wrap = document.querySelector("#mk-modal-body .pin");
+    if (wrap) wrap.classList.remove("is-busy");
+    if (input) {
+      input.disabled = false; input.value = "";
+      try { input.focus(); } catch (e) {}
+      input.dispatchEvent(new Event("focus"));
+    }
+  }
+  function submitPinAuth(pin){
+    var wrap = document.querySelector("#mk-modal-body .pin");
+    var input = $("mk-auth-pin"), box = $("mk-pin-msg"), tries = $("mk-pin-tries");
+    if (wrap) wrap.classList.add("is-busy");
+    if (input) input.disabled = true;
+    if (box) box.textContent = "";
+    rpc("market_seller_auth", {p_phone: mks.pinPhone, p_pin: pin}).then(function(res){
+      if (res && res.ok) {
+        mks.busy = false;
+        mks.auth = {phone: mks.pinPhone, pin: pin, token: ""};
+        mks.listings = res.listings || [];
+        clearLockTimer();
+        openSellerSheet();
+        return;
+      }
+      mks.busy = false;
+      if (wrap) { wrap.classList.remove("is-busy", "is-shake"); void wrap.offsetWidth; wrap.classList.add("is-shake"); }
+      var err = res && res.error;
+      if (err === "locked") { startLockCountdown(res); return; }
+      if (err === "no_pin") { showNoPin(); return; }
+      unlockPinInput();
+      if (box) box.textContent = "휴대폰 번호 또는 비밀번호를 확인해 주세요.";
+      var rem = res && typeof res.remaining === "number" ? res.remaining : null;
+      if (tries) tries.textContent = rem === null ? "" : (rem <= 1 ? "마지막 시도예요 · 한 번 더 틀리면 15분 동안 잠겨요" : "남은 시도 " + rem + "회");
+    }).catch(function(err){
+      mks.busy = false;
+      unlockPinInput();
+      var missing = err && /function|schema cache/i.test(err.message || "");
+      if (box) box.textContent = missing ? "본인 관리 기능을 준비 중입니다. 잠시 후 다시 시도해 주세요." : "연결이 원활하지 않아요. 잠시 후 다시 시도해 주세요.";
+    });
+  }
+  function startLockCountdown(info){
+    var box = $("mk-pin-msg"), tries = $("mk-pin-tries"), input = $("mk-auth-pin"), wrap = document.querySelector("#mk-modal-body .pin");
+    clearLockTimer();
+    if (wrap) wrap.classList.remove("is-busy", "is-shake");
+    if (input) input.disabled = true;
+    var until = info && info.locked_until ? new Date(info.locked_until).getTime() : 0;
+    if (!until && info && info.retry_after) until = Date.now() + info.retry_after * 1000;
+    function two(n){ return (n < 10 ? "0" : "") + n; }
+    function tick(){
+      var left = until - Date.now();
+      if (left <= 0) {
+        clearLockTimer();
+        if (box) box.textContent = "";
+        if (tries) tries.textContent = "";
+        unlockPinInput();
+        return;
+      }
+      var s = Math.ceil(left / 1000);
+      if (box) box.textContent = "비밀번호를 5번 잘못 입력해 잠겼어요.";
+      if (tries) tries.textContent = "다시 시도까지 " + two(Math.floor(s / 60)) + ":" + two(s % 60);
+    }
+    tick();
+    mks.lockTimer = setInterval(tick, 1000);
+  }
+  function showNoPin(){
+    var body = $("mk-modal-body");
+    if (!body) return;
+    $("mk-modal-title").textContent = "비밀번호 초기화 안내";
+    var nd = $("mk-modal-desc");
+    if (nd) { nd.textContent = "등록할 때 비밀번호를 정하지 않은 매물입니다."; nd.hidden = false; }
+    body.innerHTML = '<div class="mks mks-nopin">'
+      + '<span class="mks-nopin-ic" aria-hidden="true">🔒</span>'
+      + '<b>비밀번호가 아직 설정되지 않은 매물이에요</b>'
+      + '<p>등록할 때 비밀번호를 정하지 않은 매물은 베오방음 관리자에게 초기화를 요청해 주세요. 본인 확인 후 새 관리 링크를 보내드립니다.</p>'
+      + '<a class="btn btn-ink" href="tel:01030015906">010-3001-5906 관리자에게 초기화 요청</a>'
+      + '<button type="button" class="btn btn-line" id="mk-nopin-back">다른 번호로 다시 확인</button>'
+    + '</div>';
+    var back = $("mk-nopin-back");
+    if (back) back.addEventListener("click", function(){ openAuthSheet(); });
+  }
+  function submitTokenAuth(tok){
+    if (mks.busy) return;
+    mks.busy = true;
+    rpc("market_seller_token_auth", {p_token: tok}).then(function(res){
+      mks.busy = false;
+      if (res && res.ok) {
+        mks.auth = {phone: "", pin: "", token: tok};
+        mks.listings = res.listings || [];
+        openSellerSheet();
+        return;
+      }
+      openAuthSheet({text: "관리 링크가 만료됐거나 맞지 않아요. 링크를 다시 확인해 주세요.", kind: "err"});
+    }).catch(function(err){
+      mks.busy = false;
+      var missing = err && /function|schema cache/i.test(err.message || "");
+      openAuthSheet({text: missing ? "본인 관리 기능을 준비 중입니다." : "관리 링크를 확인할 수 없어요. 잠시 후 다시 시도해 주세요.", kind: "err"});
+    });
+  }
+
+  /* ---------- 내 매물 시트 ---------- */
+  function findMine(id){ return (mks.listings || []).filter(function(x){ return x.id === id; })[0]; }
+  function bumpLabel(l){
+    if (l.status !== "active") return "↑ 끌올";
+    var ready = l.bump_ready_at ? new Date(l.bump_ready_at).getTime() : 0;
+    var left = ready - Date.now();
+    if (left > 0) return "끌올 " + leftText(left) + " 후";
+    return "↑ 끌올";
+  }
+  function bumpCooling(l){ return !!(l.bump_ready_at && new Date(l.bump_ready_at).getTime() > Date.now()); }
+  function sellerCardHTML(l){
+    var photos = Array.isArray(l.photos) ? l.photos : [];
+    var thumb = photos.length ? '<img src="' + esc(photos[0]) + '" alt="">' : '<span class="mk-ph">사진</span>';
+    var cls = l.status === "reserved" ? "reserved" : l.status === "sold" ? "sold" : l.status === "hidden" ? "hidden" : l.status === "pending" ? "pending" : "active";
+    var segIdx = l.status === "reserved" ? 1 : l.status === "sold" ? 2 : 0;
+    var seg = (l.status === "hidden" || l.status === "pending") ? '' :
+      '<div class="seg" role="radiogroup" aria-label="' + esc(l.title) + ' 상태 변경" data-status="' + esc(l.status) + '" data-seg-id="' + esc(l.id) + '">'
+        + '<span class="seg-thumb" style="--i:' + segIdx + '"></span>'
+        + ['active', 'reserved', 'sold'].map(function(st){
+            return '<button type="button" class="seg-btn" role="radio" aria-checked="' + (l.status === st ? 'true' : 'false') + '" data-seg="' + st + '" data-seg-id="' + esc(l.id) + '">' + esc(LABEL[st]) + '</button>';
+          }).join("")
+      + '</div>';
+    var prev = (Number(l.previous_price) > Number(l.price) && Number(l.price) > 0)
+      ? '<span class="mk-prev">' + esc(wonFull(l.previous_price)) + '</span>' : '';
+    var acts = '';
+    if (l.status === "hidden" || l.status === "pending") {
+      acts += '<button type="button" class="myl-btn primary" data-myl-act="restore" data-id="' + esc(l.id) + '">다시 판매중으로 올리기</button>';
+    } else {
+      if (l.status === "active" || l.status === "reserved") {
+        acts += '<button type="button" class="myl-btn" data-myl-act="touch" data-id="' + esc(l.id) + '">✓ 판매중 확인</button>';
+      }
+      if (l.status === "active") {
+        acts += '<button type="button" class="myl-btn" data-myl-act="bump" data-id="' + esc(l.id) + '"' + (bumpCooling(l) ? ' disabled' : '') + '>' + esc(bumpLabel(l)) + '</button>';
+      }
+    }
+    acts += '<button type="button" class="myl-btn" data-myl-act="edit" data-id="' + esc(l.id) + '">가격·설명 수정</button>';
+    acts += '<button type="button" class="myl-btn" data-myl-act="share" data-id="' + esc(l.id) + '">공유</button>';
+    if (l.status !== "hidden") acts += '<button type="button" class="myl-btn danger" data-myl-act="hide" data-id="' + esc(l.id) + '">글 내리기</button>';
+    var when = freshText(l);
+    return '<article class="myl" data-myl="' + esc(l.id) + '">'
+      + '<div class="myl-head">'
+        + '<div class="myl-thumb">' + thumb + '</div>'
+        + '<div class="myl-info">'
+          + '<div class="myl-meta"><span class="mk-badge static ' + cls + '">' + esc(LABEL[l.status] || l.status) + '</span>'
+            + (when ? '<span class="mk-when' + freshClass(l) + '">' + esc(when) + '</span>' : '') + '</div>'
+          + '<b class="myl-title">' + esc(l.title) + '</b>'
+          + '<span class="myl-spec">' + esc(spec(l)) + ' · ' + esc(place(l) || "지역 미기재") + '</span>'
+          + '<div class="mk-pricerow">' + prev + '<b class="mk-price">' + esc(won(l.price)) + '</b></div>'
+        + '</div>'
+      + '</div>'
+      + seg
+      + '<div class="myl-acts">' + acts + '</div>'
+      + (!l.pin_set ? '<div class="myl-nopin"><span>비밀번호가 아직 없어요 — 관리 링크로 들어오셨으니 새 비밀번호를 정해 두세요.</span><button type="button" class="myl-btn" data-myl-act="setpin" data-id="' + esc(l.id) + '">새 비밀번호 정하기</button></div>' : '')
+      + '<div class="myl-edit" hidden data-edit="' + esc(l.id) + '">'
+        + '<label class="mk-label">희망가(원)<input class="mk-control" id="myl-price-' + esc(l.id) + '" inputmode="numeric" value="' + (Number(l.price) > 0 ? Number(l.price).toLocaleString("ko-KR") : "") + '" placeholder="비우면 가격 협의"></label>'
+        + '<label class="mk-label">설명<textarea class="mk-control" id="myl-desc-' + esc(l.id) + '" maxlength="2000" rows="4">' + esc(l.description || "") + '</textarea></label>'
+        + '<p class="mk-msg" id="myl-edit-msg-' + esc(l.id) + '" hidden></p>'
+        + '<div class="myl-edit-foot"><button type="button" class="myl-btn" data-myl-act="cancel-edit" data-id="' + esc(l.id) + '">취소</button><button type="button" class="myl-btn primary" data-myl-act="save-edit" data-id="' + esc(l.id) + '">저장</button></div>'
+      + '</div>'
+      + '<div class="myl-confirm" hidden data-confirm="' + esc(l.id) + '">'
+        + '<span class="myl-confirm-tx">정말 내릴까요? 목록에서 사라지고, 언제든 다시 올릴 수 있어요.</span>'
+        + '<div class="myl-confirm-acts"><button type="button" class="myl-btn" data-myl-act="cancel-hide" data-id="' + esc(l.id) + '">취소</button>'
+        + '<button type="button" class="myl-btn danger solid" data-myl-act="confirm-hide" data-id="' + esc(l.id) + '">내리기</button></div>'
+      + '</div>'
+      + '<div class="myl-edit" hidden data-setpin="' + esc(l.id) + '">'
+        + '<p class="mks-lead" style="margin:0">새 비밀번호 4자리를 정해 주세요.</p>'
+        + pinHTML("myl-pin-" + l.id, "새 비밀번호 4자리", false)
+        + '<div class="myl-edit-foot"><button type="button" class="myl-btn" data-myl-act="cancel-setpin" data-id="' + esc(l.id) + '">취소</button><button type="button" class="myl-btn primary" data-myl-act="save-setpin" data-id="' + esc(l.id) + '">비밀번호 저장</button></div>'
+      + '</div>'
+    + '</article>';
+  }
+  function openSellerSheet(){
+    openModal("내 매물 관리", "상태 변경 · 가격·설명 수정 · 끌올(UP) · 글 내리기", sellerSheetHTML());
+    wireSellerSheet();
+    focusTop();
+  }
+  function sellerSheetHTML(){
+    var list = mks.listings || [];
+    var who = (mks.auth && mks.auth.token) ? "관리 링크로 접속했어요" : esc(fmtPhone(mks.auth && mks.auth.phone)) + " 인증됨";
+    return '<div class="mks">'
+      + '<div class="mks-top"><div><b class="mks-count">내 매물 <em>' + list.length + '</em>건</b><span class="mks-sub">' + who + '</span></div>'
+        + '<button type="button" class="mks-logout" id="mk-seller-out">나가기</button></div>'
+      + (list.length ? list.map(sellerCardHTML).join("") : '<p class="mk-empty-line">이 번호로 등록된 매물이 없습니다.</p>')
+      + '<p class="mk-hint" style="margin-top:8px">상태를 바꾸면 바로 손님 화면에 반영됩니다. 오래 손대지 않은 판매중 매물은 관리자 확인 대상으로 올라갑니다.</p>'
+    + '</div>';
+  }
+  function focusTop(){
+    var body = $("mk-modal-body"), sheet = modal ? modal.querySelector(".mk-sheet") : null;
+    if (sheet) { try { sheet.scrollTop = 0; } catch (e) {} }
+    if (body) body.setAttribute("aria-live", "polite");
+  }
+  function repaintCard(id){
+    var l = findMine(id);
+    var el = $("mk-modal-body").querySelector('[data-myl="' + id + '"]');
+    if (el && l) el.outerHTML = sellerCardHTML(l);
+  }
+  function paintSeg(l){
+    var seg = $("mk-modal-body").querySelector('.seg[data-seg-id="' + l.id + '"]');
+    if (seg) {
+      seg.setAttribute("data-status", l.status);
+      var idx = l.status === "reserved" ? 1 : l.status === "sold" ? 2 : 0;
+      var th = seg.querySelector(".seg-thumb"); if (th) th.style.setProperty("--i", String(idx));
+      Array.prototype.forEach.call(seg.querySelectorAll("[data-seg]"), function(b){
+        b.setAttribute("aria-checked", b.getAttribute("data-seg") === l.status ? "true" : "false");
+      });
+    }
+    var card = $("mk-modal-body").querySelector('[data-myl="' + l.id + '"]');
+    var badge = card ? card.querySelector(".mk-badge") : null;
+    if (badge) {
+      badge.className = "mk-badge static " + (l.status === "reserved" ? "reserved" : l.status === "sold" ? "sold" : l.status === "hidden" ? "hidden" : "active");
+      badge.textContent = LABEL[l.status] || l.status;
+    }
+  }
+  function authArgs(){
+    if (mks.auth && mks.auth.token) return {p_phone: null, p_pin: null, p_token: mks.auth.token};
+    return {p_phone: mks.auth ? mks.auth.phone : null, p_pin: mks.auth ? mks.auth.pin : null, p_token: null};
+  }
+  function callUpdate(id, action, payload){
+    var a = authArgs();
+    return rpc("market_seller_update", {
+      p_id: id, p_action: action, p_payload: payload || {},
+      p_phone: a.p_phone, p_pin: a.p_pin, p_token: a.p_token
+    }).then(function(res){ return res || {ok: false, error: "invalid"}; }, function(err){
+      return {ok: false, error: "network", message: err && err.message};
+    });
+  }
+  function handleUpdateError(res){
+    var e = res && res.error;
+    if (e === "locked") {
+      mkToast("잠시 잠겼어요. 잠금이 풀린 뒤 다시 시도해 주세요.", "err");
+      return;
+    }
+    if (e === "invalid" || e === "not_found") {
+      mks.auth = null;
+      openAuthSheet({text: "다시 인증해 주세요.", kind: "err"});
+      return;
+    }
+    mkToast("변경하지 못했어요. 잠시 후 다시 시도해 주세요.", "err");
+  }
+  function statusToast(st){
+    if (st === "sold") return "거래완료로 바꿨어요";
+    return (LABEL[st] || st) + "으로 바꿨어요";
+  }
+  function changeStatus(id, st){
+    var l = findMine(id);
+    if (!l || !st || l.status === st) return;
+    var prev = l.status, prevRef = l.last_refreshed_at, prevHidden = l.hidden_at;
+    var needsRepaint = (st === "hidden" || prev === "hidden" || prev === "pending");
+    l.status = st;
+    if (st === "active" || st === "reserved") l.last_refreshed_at = new Date().toISOString();
+    l.hidden_at = st === "hidden" ? new Date().toISOString() : null;
+    if (needsRepaint) { repaintCard(id); } else { paintSeg(l); }
+    mkToast(statusToast(st));
+    callUpdate(id, "status", {status: st}).then(function(res){
+      if (!res.ok) {
+        l.status = prev; l.last_refreshed_at = prevRef; l.hidden_at = prevHidden;
+        if (prev === "hidden" || prev === "pending") repaintCard(id); else paintSeg(l);
+        handleUpdateError(res);
+        return;
+      }
+      repaintCard(id);   /* 버튼도 새 상태에 맞게(판매중이면 끌올·확인 버튼, 숨김이면 다시 올리기) */
+      load();
+    });
+  }
+  function doTouch(l, btn){
+    if (btn) { btn.disabled = true; btn.classList.add("is-loading"); }
+    callUpdate(l.id, "touch", {}).then(function(res){
+      if (!res.ok) { if (btn) { btn.disabled = false; btn.classList.remove("is-loading"); } handleUpdateError(res); return; }
+      l.last_refreshed_at = res.last_refreshed_at || new Date().toISOString();
+      repaintCard(l.id);
+      mkToast("판매중으로 최신화했어요");
+      load();
+    });
+  }
+  function doBump(l, btn){
+    if (btn) { btn.disabled = true; btn.classList.add("is-loading"); }
+    callUpdate(l.id, "bump", {}).then(function(res){
+      if (res.ok) {
+        l.last_bumped_at = res.last_bumped_at || new Date().toISOString();
+        l.bump_ready_at = res.ready_at || null;
+        repaintCard(l.id);
+        mkToast("목록 맨 위로 올렸어요");
+        load();
+      } else if (res.error === "cooldown") {
+        l.bump_ready_at = res.ready_at || null;
+        repaintCard(l.id);
+        mkToast("아직 끌올할 수 없어요 — " + leftText(new Date(res.ready_at).getTime() - Date.now()) + " 후에 다시");
+      } else {
+        if (btn) { btn.disabled = false; btn.classList.remove("is-loading"); }
+        handleUpdateError(res);
+      }
+    });
+  }
+  function togglePanel(id, name, on){
+    var sel = name === "edit" ? '[data-edit="' + id + '"]' : name === "confirm" ? '[data-confirm="' + id + '"]' : '[data-setpin="' + id + '"]';
+    var el = $("mk-modal-body").querySelector(sel);
+    if (!el) return;
+    el.hidden = !on;
+    if (!on) return;
+    if (name === "edit") { var pi = el.querySelector("input"); if (pi) { try { pi.focus(); } catch (e) {} } }
+    if (name === "setpin") { var pin = el.querySelector("input.pin-native"); if (pin) { wirePin(pin, {}); try { pin.focus(); } catch (e) {} } }
+    try { el.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch (e) {}
+  }
+  function saveEdit(l, btn){
+    var pEl = $("myl-price-" + l.id), dEl = $("myl-desc-" + l.id), m = $("myl-edit-msg-" + l.id);
+    var price = Number(digitsOnly(pEl ? pEl.value : ""));
+    if (!isFinite(price) || price < 0) price = 0;
+    var desc = dEl ? dEl.value.trim() : "";
+    if (desc.length > 2000) { msg(m, "설명은 2,000자까지 적을 수 있어요.", "err"); return; }
+    var oldPrice = Number(l.price) || 0;
+    btn.disabled = true; btn.classList.add("is-loading");
+    callUpdate(l.id, "edit", {price: price, description: desc}).then(function(res){
+      btn.disabled = false; btn.classList.remove("is-loading");
+      if (!res.ok) { handleUpdateError(res); return; }
+      l.price = res.price; l.previous_price = res.previous_price; l.description = res.description;
+      l.price_changed_at = res.previous_price ? new Date().toISOString() : null;
+      repaintCard(l.id);
+      if (res.previous_price && Number(res.price) < oldPrice) mkToast("가격을 내렸어요 — 이전 가격에 취소선이 표시돼요");
+      else mkToast("수정했어요");
+      load();
+    });
+  }
+  function doHide(l, btn){
+    btn.disabled = true; btn.classList.add("is-loading");
+    callUpdate(l.id, "status", {status: "hidden"}).then(function(res){
+      btn.disabled = false; btn.classList.remove("is-loading");
+      if (!res.ok) { handleUpdateError(res); return; }
+      l.status = "hidden";
+      repaintCard(l.id);
+      mkToast("매물을 내렸어요 — 다시 판매중으로 올릴 수 있어요");
+      load();
+    });
+  }
+  function savePin(l, btn){
+    var input = $("myl-pin-" + l.id);
+    var pin = input ? digitsOnly(input.value) : "";
+    if (pin.length !== 4) { mkToast("비밀번호는 숫자 4자리로 정해 주세요.", "err"); if (input) input.focus(); return; }
+    btn.disabled = true; btn.classList.add("is-loading");
+    callUpdate(l.id, "set_pin", {pin: pin}).then(function(res){
+      btn.disabled = false; btn.classList.remove("is-loading");
+      if (!res.ok) { handleUpdateError(res); return; }
+      l.pin_set = true;
+      repaintCard(l.id);
+      mkToast("새 비밀번호를 저장했어요");
+    });
+  }
+  function onSellerClick(e){
+    var out = e.target.closest("#mk-seller-out");
+    if (out) { mks.auth = null; mks.listings = []; openAuthSheet(); return; }
+    var seg = e.target.closest("[data-seg]");
+    if (seg) { changeStatus(seg.getAttribute("data-seg-id"), seg.getAttribute("data-seg")); return; }
+    var b = e.target.closest("[data-myl-act]");
+    if (!b) return;
+    var id = b.getAttribute("data-id"), act = b.getAttribute("data-myl-act");
+    var l = findMine(id);
+    if (!l) return;
+    if (act === "touch") doTouch(l, b);
+    else if (act === "bump") doBump(l, b);
+    else if (act === "edit") togglePanel(id, "edit", true);
+    else if (act === "cancel-edit") togglePanel(id, "edit", false);
+    else if (act === "save-edit") saveEdit(l, b);
+    else if (act === "share") shareListing(l);
+    else if (act === "hide") togglePanel(id, "confirm", true);
+    else if (act === "cancel-hide") togglePanel(id, "confirm", false);
+    else if (act === "confirm-hide") doHide(l, b);
+    else if (act === "restore") changeStatus(id, "active");
+    else if (act === "setpin") togglePanel(id, "setpin", true);
+    else if (act === "cancel-setpin") togglePanel(id, "setpin", false);
+    else if (act === "save-setpin") savePin(l, b);
+  }
+  function onSellerInput(e){
+    var t = e.target;
+    if (!t || !t.id || t.id.indexOf("myl-price-") !== 0) return;
+    var d = digitsOnly(t.value).slice(0, 12);
+    var formatted = d ? Number(d).toLocaleString("ko-KR") : "";
+    if (t.value !== formatted) t.value = formatted;
+  }
+  var sellerBound = false;
+  function wireSellerSheet(){
+    var body = $("mk-modal-body");
+    if (!body || sellerBound) return;
+    sellerBound = true;
+    body.addEventListener("click", onSellerClick);
+    body.addEventListener("input", onSellerInput);
   }
 
   /* ---------- 관리자 ---------- */
@@ -4065,6 +4873,22 @@ html.mk-open{overflow:hidden}
   ["mk-register","mk-register-2"].forEach(function(id){
     var el = $(id);
     if (el) el.addEventListener("click", openRegister);
+  });
+  var mineBtn = $("mk-mine");
+  if (mineBtn) mineBtn.addEventListener("click", openMyListings);
+
+  /* ---------- 관리 링크(#manage=토큰)로 들어오면 바로 본인 인증 ---------- */
+  function checkManageHash(){
+    var m = (location.hash || "").match(/^#manage=([a-f0-9]{16,64})$/i);
+    if (!m) return;
+    var tok = m[1];
+    try { history.replaceState(null, "", location.pathname + location.search + "#used"); } catch (e) {}
+    openModal("내 매물 관리", "관리 링크로 본인 확인 중입니다…", '<p class="mk-state"><span class="mk-spin"></span>확인 중입니다…</p>');
+    submitTokenAuth(tok);
+  }
+  checkManageHash();
+  window.addEventListener("hashchange", function(){
+    if (/^#manage=/.test(location.hash || "")) checkManageHash();
   });
 
   /* ---------- 최초 조회 — #used 섹션이 화면에 가까워질 때 1회 (승격 후 단일 스크롤 · 초기 외부 요청 0) ---------- */
