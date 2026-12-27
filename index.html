@@ -1148,6 +1148,9 @@ html.mk-open{overflow:hidden}
 .mk-x:hover{background:var(--cream);border-color:var(--cream-2)}
 .mk-x svg{width:17px;height:17px}
 .mk-sheet-body{padding:clamp(18px,3vw,28px)}
+/* #4385 — Tab으로 모달 안 입력칸에 포커스될 때 고정 헤더(.mk-sheet-head) 높이만큼 아래에 놓이게 (--mk-head-h 는 openModal 에서 실측) */
+.mk-sheet-body :is(a[href],button:not([disabled]),input:not([disabled]),textarea:not([disabled]),select:not([disabled]),[tabindex]:not([tabindex="-1"])){scroll-margin-top:calc(var(--mk-head-h,84px) + 14px)}
+#mk-modal-title:focus{outline:none}
 .mk-form{display:grid;gap:16px}
 .mk-row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .mk-row.three{grid-template-columns:repeat(3,1fr)}
@@ -2603,7 +2606,7 @@ html.mk-open{overflow:hidden}
     <div class="mk-sheet" role="dialog" aria-modal="true" aria-labelledby="mk-modal-title">
       <div class="mk-sheet-head">
         <div>
-          <h3 id="mk-modal-title">매물</h3>
+          <h3 id="mk-modal-title" tabindex="-1">매물</h3>
           <p id="mk-modal-desc"></p>
         </div>
         <button type="button" class="mk-x" id="mk-modal-x" aria-label="닫기" data-mk-close>
@@ -4114,8 +4117,10 @@ html.mk-open{overflow:hidden}
 
   /* ---------- 모달 ---------- */
   var modal = $("mk-modal");
+  var modalReturnFocus = null;   /* #4385 — 닫을 때 포커스를 돌려줄 요소(새로 열 때 기억) */
   function openModal(title, desc, html){
     if (!modal) return;
+    if (modal.hidden) modalReturnFocus = document.activeElement;
     $("mk-modal-title").textContent = title;
     $("mk-modal-desc").textContent = desc || "";
     $("mk-modal-desc").hidden = !desc;
@@ -4124,8 +4129,12 @@ html.mk-open{overflow:hidden}
     document.documentElement.classList.add("mk-open");
     void modal.offsetWidth;
     modal.classList.add("is-open");
-    var x = $("mk-modal-x");
-    if (x) x.focus();
+    /* #4385 — 상세 모달에서 '판매자와 채팅하기'로 내용을 갈아끼울 때 이전 스크롤이 남아 첫 칸(닉네임)이 숨던 문제 */
+    var sheet = modal.querySelector(".mk-sheet"), head = modal.querySelector(".mk-sheet-head");
+    if (sheet) sheet.scrollTop = 0;
+    if (sheet && head) sheet.style.setProperty("--mk-head-h", Math.round(head.getBoundingClientRect().height) + "px");
+    var t = $("mk-modal-title");
+    if (t) { try { t.focus({preventScroll:true}); } catch (e) { t.focus(); } }
   }
   function closeModal(){
     if (!modal || modal.hidden) return;
@@ -4136,6 +4145,11 @@ html.mk-open{overflow:hidden}
       if (!modal.classList.contains("is-open")) {
         modal.hidden = true;
         $("mk-modal-body").innerHTML = "";
+        /* #4385 — 닫으면 모달을 연 요소(매물 카드 등)로 포커스 복귀. 다른 모달·채팅 오버레이가 열려 있으면 건너뛴다 */
+        var back = modalReturnFocus; modalReturnFocus = null;
+        if (back && document.contains(back) && back.focus && !document.documentElement.classList.contains("mk-open")) {
+          try { back.focus({preventScroll:true}); } catch (e) { try { back.focus(); } catch (e2) {} }
+        }
       }
     }, 220);
   }
@@ -4151,7 +4165,8 @@ html.mk-open{overflow:hidden}
         var vis = Array.prototype.filter.call(f, function(el){ return el.offsetParent !== null || el === document.activeElement; });
         if (!vis.length) return;
         var first = vis[0], last = vis[vis.length - 1];
-        if (e.shiftKey && (document.activeElement === first || !modal.contains(document.activeElement))) { e.preventDefault(); last.focus(); }
+        var onTitle = document.activeElement && document.activeElement.id === "mk-modal-title";
+        if (e.shiftKey && (document.activeElement === first || onTitle || !modal.contains(document.activeElement))) { e.preventDefault(); last.focus(); }
         else if (!e.shiftKey && (document.activeElement === last || !modal.contains(document.activeElement))) { e.preventDefault(); first.focus(); }
       }
     });
