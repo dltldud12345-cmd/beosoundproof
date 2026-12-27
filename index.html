@@ -2535,7 +2535,7 @@ html.mk-open{overflow:hidden}
 
       <article class="used-card rv">
         <span class="used-num">02</span>
-        <h3>중고 부스 구매 · <span class="nb">이전설치 문의</span></h3>
+        <h3>원하는 매물 맞춤 매칭 · <span class="nb">이전설치 견적 문의</span></h3>
         <p>지금 바로 살 수 있는 매물이 없어도 괜찮습니다. 원하시는 조건을 남겨 주시면 조건에 맞는 매물이 들어왔을 때 가장 먼저 안내드립니다.</p>
         <ul class="used-list">
           <li>원하시는 규격과 용도(보컬·피아노·방송·레슨 등)</li>
@@ -4488,13 +4488,14 @@ html.mk-open{overflow:hidden}
       + drop
       + '<div class="mk-share-row"><button type="button" class="mk-btn-soft" id="mk-share-detail"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>공유하기</button></div>'
       + '<div class="mk-sec mk-chat-cta">'
-        + '<h4>💬 채팅으로 바로 문의하기</h4>'
-        + '<p>닉네임과 첫 메시지를 남기면 판매자와 1:1 대화방이 바로 열립니다. 이전설치·거래 도움이 필요하면 대화방에서 베오방음을 부를 수 있고, 연락처는 자동으로 가려집니다.</p>'
-        + '<button type="button" class="btn btn-ink" id="mk-chat-open">채팅 문의하기</button>'
+        + '<h4>💬 판매자와 구매 문의 (1:1 채팅)</h4>'
+        + '<p>닉네임과 첫 메시지를 남기면 판매자와 1:1 대화방이 바로 열립니다. 구매·가격 문의는 판매자와 나누고, 해체·운반·재설치 도움이 필요하면 대화방에서 베오방음을 부를 수 있습니다. 연락처는 자동으로 가려집니다.</p>'
+        + '<button type="button" class="btn btn-ink" id="mk-chat-open">판매자와 채팅하기</button>'
       + '</div>'
       + '<div class="mk-sec">'
-        + '<h4>이 부스 구매 · 이전설치 견적 문의</h4>'
-        + '<p>문의를 남겨 주시면 대표님이 매물 상태와 이전 비용을 확인해 연락드립니다. 해체·운반·재설치가 필요하면 직영 시공팀이 함께 진행합니다.</p>'
+        + '<h4>이전설치 견적 문의 (베오방음)</h4>'
+        + '<p>문의를 남겨 주시면 베오방음이 설치 조건과 이전 비용을 확인해 연락드립니다. 해체·운반·재설치가 필요하면 직영 시공팀이 함께 진행합니다.</p>'
+        + '<p>부스 구조·규격·현장 조건에 따라 이전설치 진행 가능 여부를 확인한 뒤 안내드립니다.</p>'
         + '<form class="mk-form" id="inq-form" style="margin-top:14px" novalidate>'
           + '<div class="mk-row">'
             + '<label class="mk-label">성함 <span class="req">*</span><input class="mk-control" id="inq-name" maxlength="20" placeholder="예: 김민수"></label>'
@@ -4504,10 +4505,10 @@ html.mk-open{overflow:hidden}
             + '<label class="mk-label">설치할 지역<select class="mk-control" id="inq-region"><option value="">선택 안 함</option>' + optionsHTML(SIDO, "") + '</select></label>'
             + '<label class="mk-label">설치할 층수<input class="mk-control" id="inq-floor" maxlength="30" placeholder="예: 2층, 엘리베이터 없음"></label>'
           + '</div>'
-          + '<label class="mk-label">문의 내용<textarea class="mk-control" id="inq-msg-text" maxlength="1500" placeholder="이전설치까지 필요한지, 희망하는 거래 시기 등을 적어 주세요."></textarea></label>'
+          + '<label class="mk-label">문의 내용<textarea class="mk-control" id="inq-msg-text" maxlength="1500" placeholder="부스 구조·규격이나 옮길 현장 조건, 이전설치 희망 시기를 적어 주세요."></textarea></label>'
           + '<p class="mk-msg" id="inq-msg" hidden></p>'
-          + '<div class="mk-foot"><button class="btn btn-ink" type="submit" id="inq-submit">구매 · 이전설치 문의 보내기</button>'
-            + '<span class="mk-hint" style="text-align:center">연락처는 대표님만 확인합니다.</span></div>'
+          + '<div class="mk-foot"><button class="btn btn-ink" type="submit" id="inq-submit">이전설치 견적 문의하기</button>'
+            + '<span class="mk-hint" style="text-align:center">연락처는 베오방음만 확인합니다.</span></div>'
         + '</form>'
       + '</div>';
   }
@@ -4559,13 +4560,13 @@ html.mk-open{overflow:hidden}
         sec.innerHTML = '<div class="mk-done" style="padding-top:4px">'
           + '<span class="ic"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg></span>'
           + '<b>문의가 접수됐습니다</b>'
-          + '<p>대표님이 확인 후 <b>' + esc(contact) + '</b> 로 연락드립니다. 이전설치 비용은 매물 상태와 층수·거리를 보고 견적서로 먼저 안내드립니다.</p>'
+          + '<p>베오방음이 확인 후 <b>' + esc(contact) + '</b> 로 연락드립니다. 이전설치 비용은 매물 상태와 층수·거리를 보고 견적서로 먼저 안내드립니다.</p>'
           + '<button type="button" class="btn btn-line" data-mk-close>닫기</button></div>';
       }
     }).catch(function(err){
       msg(box, err.message || "문의 접수에 실패했습니다.", "err");
       btn.disabled = false;
-      btn.textContent = "구매 · 이전설치 문의 보내기";
+      btn.textContent = "이전설치 견적 문의하기";
     });
   }
 
@@ -5134,7 +5135,7 @@ html.mk-open{overflow:hidden}
 
   /* ============================================================
      중고마켓 실시간 채팅 — 기본 1:1 대화 + 필요할 때만 베오방음 부르기 (2026-12-27)
-     · 구매자: 매물 상세 '채팅 문의하기' → 전용 링크 #chat=<token>
+     · 구매자: 매물 상세 '판매자와 채팅하기' → 전용 링크 #chat=<token>
      · 판매자: 내 매물 관리 인증 세션 → 매물별 1:1 채팅방 목록 + 안 읽은 배지
      · 매니저는 상시 동석하지 않는다 — '베오방음 부르기'를 누른 방만 manager_requested = true
      · 실시간: Supabase Realtime 경량 WebSocket(내용 없는 핑) + 4초 폴링(기본 동작 보장)
@@ -5345,7 +5346,7 @@ html.mk-open{overflow:hidden}
     var lb = $("mkc-linkbox");
     if (lb) lb.hidden = !(chat.role === "buyer" && chat.token && !chat.linkShown);
     var title = $("mkc-title");
-    if (title) title.textContent = chat.role === "buyer" ? "채팅 문의" : "1:1 채팅";
+    if (title) title.textContent = chat.role === "buyer" ? "판매자와 1:1 채팅" : "1:1 채팅";
     chatPaintRoom();
     renderChatMessages();
     chatScrollBottom(true);
@@ -5466,7 +5467,7 @@ html.mk-open{overflow:hidden}
   function openChatStart(l){
     state.cur = l;
     chat.fromDetail = l.id;
-    openModal("채팅 문의하기", "판매자와 1:1 대화방이 열립니다. 이전설치·거래 도움이 필요하면 대화방에서 베오방음을 부를 수 있어요.", chatStartHTML(l));
+    openModal("판매자와 채팅하기", "판매자와 1:1 대화방이 열립니다. 구매·가격 문의는 판매자와 나누고, 해체·운반·재설치 도움이 필요하면 대화방에서 베오방음을 부를 수 있습니다.", chatStartHTML(l));
     wireChatStart(l);
   }
   function chatStartHTML(l){
@@ -5475,7 +5476,7 @@ html.mk-open{overflow:hidden}
       + '<label class="mk-label">닉네임 <span class="req">*</span><input class="mk-control" id="cs-name" maxlength="20" placeholder="예: 부스 찾아요" autocomplete="nickname"></label>'
       + '<label class="mk-label">연락처 <span class="req">*</span><input class="mk-control" id="cs-contact" inputmode="tel" maxlength="20" placeholder="010-0000-0000" autocomplete="tel">'
         + '<span class="mk-hint">연락처는 판매자·상대 화면에 표시되지 않고, 베오방음 확인용으로만 보관됩니다.</span></label>'
-      + '<label class="mk-label">첫 메시지 <span class="req">*</span><textarea class="mk-control" id="cs-body" maxlength="1000" rows="3" placeholder="예: 이 부스 아직 판매 중인가요? 해체·운반·재설치까지 함께 가능한지 궁금합니다."></textarea>'
+      + '<label class="mk-label">첫 메시지 <span class="req">*</span><textarea class="mk-control" id="cs-body" maxlength="1000" rows="3" placeholder="예: 이 부스 아직 판매 중인가요? 거래 조건이 궁금합니다."></textarea>'
         + '<span class="mk-hint">연락처·카톡 ID·계좌번호는 상대에게 자동으로 가려집니다.</span></label>'
       + '<label class="mk-check" style="padding-top:2px"><input type="checkbox" id="cs-agree"> 채팅 상담을 위한 닉네임·연락처 수집에 동의합니다. <span class="req">*</span></label>'
       + '<p class="mk-hint">받는 항목·보관 기간은 <a href="privacy.html" target="_blank" rel="noopener" style="color:var(--accent-dark);font-weight:800;text-decoration:underline">개인정보처리방침</a>에서 보실 수 있습니다.</p>'
@@ -5517,7 +5518,7 @@ html.mk-open{overflow:hidden}
       }).catch(function(err){
         var m2 = err && err.message ? err.message : "";
         if (/function|schema cache|PGRST202|not exist|404/i.test(m2)) {
-          msg(box, "채팅 문의를 준비 중입니다. 아래 구매·이전설치 문의를 이용해 주세요.", "err");
+          msg(box, "채팅 문의를 준비 중입니다. 이전설치 견적 문의는 매물 상세의 ‘이전설치 견적 문의 (베오방음)’에서 남겨 주세요.", "err");
         } else {
           msg(box, m2 || "채팅방을 열지 못했습니다. 잠시 후 다시 시도해 주세요.", "err");
         }
