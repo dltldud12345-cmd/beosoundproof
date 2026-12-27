@@ -166,14 +166,35 @@ const DOORS = [
   { v:'center', label:'가운데' },
   { v:'right',  label:'우측 구석' }
 ];
-const DOOR_W = 0.86;
+/* 문 개구부 폭(m) — 기본 3D 값 0.86 은 그대로 두고, 옵션 선택 계약 링크가 넘긴 &dw=(mm)가 있으면
+   그 문 폭으로 그린다(2026-12-27 · 계약 문 폭·문 위치 도면 연동). ?dw= 가 없으면 예전과 100% 같다. */
+const DOOR_W_BASE = 0.86;
+const DOOR_DW_MIN_MM = 500, DOOR_DW_MAX_MM = 1200, DOOR_DW_DEFAULT_MM = 860;
+let DOOR_W = DOOR_W_BASE;
+let doorWidthParamMm = DOOR_DW_DEFAULT_MM;
+/* 문 폭 파라미터(mm) — 계약 범위(500~1,200mm)로 맞춰 잡는다. 잘못된 값·없는 값은 기본 860mm */
+function setDoorWidthMm(mm){
+  const n = Math.round(+mm);
+  if (!Number.isFinite(n) || n <= 0){ DOOR_W = DOOR_W_BASE; doorWidthParamMm = DOOR_DW_DEFAULT_MM; return false; }
+  const c = Math.max(DOOR_DW_MIN_MM, Math.min(DOOR_DW_MAX_MM, n));
+  DOOR_W = c / 1000;
+  doorWidthParamMm = c;
+  return true;
+}
+/* 실제로 그리는 문 개구부 폭(m) — 부스 안쪽 가로 폭(양옆 벽 두께 포함)을 넘지 않게 한 번 더 막는다 */
+function doorWidthM(){
+  const W = innerDims().w / 1000;
+  const maxW = Math.max(0.35, W - 2 * (T + 0.02));
+  return Math.min(DOOR_W, maxW);
+}
 /* 문은 항상 정면(가로 벽)에 있고 좌/가운데/우로만 이동합니다 (front 벽은 rotY=π 이므로 바깥 기준 좌=+X, 우=-X) */
 function doorX0Of(){
   const W = innerDims().w / 1000;
+  const dw = doorWidthM();
   /* 옆벽 두께(T) + 2cm 안쪽에 붙여 문틀이 옆벽을 파고들지 않게 합니다 */
-  if (state.door === 'left')  return  W/2 - T - 0.02 - DOOR_W;
+  if (state.door === 'left')  return  W/2 - T - 0.02 - dw;
   if (state.door === 'right') return -W/2 + T + 0.02;
-  return -DOOR_W/2;
+  return -dw/2;
 }
 const HINGES = [
   { v:'right', label:'우경첩' },
@@ -382,7 +403,7 @@ function acLayout(){
   const rightClearF = (winOn === 'right') ? Math.max(0,  D/2 - (winX0 + winW + winFrame))    : D/2;
   /* 문 개구부는 정면(가로 벽)의 로컬 x → 월드 x 는 부호가 반대 */
   const doorX0 = doorX0Of();
-  const doorWx0 = -(doorX0 + DOOR_W), doorWx1 = -doorX0;
+  const doorWx0 = -(doorX0 + doorWidthM()), doorWx1 = -doorX0;
   const frontL = Math.max(0, doorWx0 + W/2);
   const frontR = Math.max(0, W/2 - doorWx1);
 
@@ -1070,6 +1091,8 @@ let customEntry = false;
 
 function applyQueryParams(){
   const q = new URLSearchParams(location.search);
+  /* 문 폭 &dw=(mm) — 옵션 선택 계약 링크에서 넘어온 문 폭. ?s= 유무와 무관하게 먼저 읽는다(공유 코드 밖 파라미터) */
+  if (q.has('dw')) setDoorWidthMm(q.get('dw'));
   /* 꾸민 상태 공유 링크(?s=…) — 있으면 이 값이 최우선입니다(예전 파라미터는 읽지 않습니다).
      깨진 값이면 조용히 기본 사양으로 열고, 아래 예전 경로를 그대로 탑니다. */
   if (q.get(SHARE_PARAM)){
@@ -2667,7 +2690,7 @@ function specRows(){
     : { k:'조명', v:(state.light === 'rail' ? '레일등' : (state.light === 'rail_u' ? '레일등 ㄷ자 · 문 쪽 제외' : 'COB 매립등 2구 · 주백색 4000K')) + (lampModeNow() === 'all' ? '' : (lampModeNow() === 'center' ? ' · 중앙등만 ON' : ' · COB 무드만 ON')), chg:(state.light !== defaultLight() || lampModeNow() !== 'all'), chip:'', sub:(state.light === 'rail_u' ? '문 쪽 제외 · 400 이격 · 스팟 '+railUPlan().heads+'개' : (state.light === 'rail' ? (railRequired() ? '내부 '+fmt(slatLineLen())+'mm · 자동 레일' : '천장 트랙') : '2구 스위치 분리')) });
   rows.push({ k:'중앙등', v:pick(LEDTEMP, state.ledTemp).label, chg:state.ledTemp !== DEFAULTS.ledTemp, chip:pick(LEDTEMP, state.ledTemp).hex, sub:'천장 ' + centralLightPlan().label });
   rows.push({ k:'바닥', v:f.label + (state.floorvib ? ' · 방진·고출력' : ''), chg:(state.floor !== DEFAULTS.floor || state.floorvib), chip:f.hex, sub:'강화마루' });
-  rows.push({ k:'문', v:`${d.label} · ${state.hinge === 'right' ? '우경첩' : '좌경첩'} · ${state.model === 'ss' ? '1짝' : '2짝'}`, chg:(state.door !== DEFAULTS.door || state.hinge !== 'right'), chip:'', sub:'시스템도어' });
+  rows.push({ k:'문', v:`${d.label} · ${state.hinge === 'right' ? '우경첩' : '좌경첩'} · ${state.model === 'ss' ? '1짝' : '2짝'}`, chg:(state.door !== DEFAULTS.door || state.hinge !== 'right' || doorWidthParamMm !== DOOR_DW_DEFAULT_MM), chip:'', sub:'시스템도어' + (doorWidthParamMm !== DOOR_DW_DEFAULT_MM ? ' · 문 폭 ' + Math.round(doorWidthM() * 1000) + 'mm' : '') });
   const winSpec = pick(WINDOWS, state.window);
   const winPosLabel = WALL_LABEL[state.winPos || 'left'];
   rows.push({ k:'시창', v:(state.window === 'none' ? '없음' : (state.window === 'casement' ? '여닫이창 600×600 (캐스먼트)' : (winSpec.isDouble ? '이중창 1,200×800' : `${winSpec.label} 시창`)) + ` · ${winPosLabel}`), chg:(state.window !== 'none'), chip:'', sub:(state.window === 'none' ? '' : `${winPosLabel} 벽`) });
@@ -2690,7 +2713,7 @@ function winWallOf(){
   return w;
 }
 /* ---- 03 시그니처 트림 (하단 세로결 800 + 상단 아트보드 1,200) 추가금 ----
-   2026-12-28 대표 확정 — 유색 필름 없이 기존 라인타공판(600×2,400×9T, 29,000원/장) 그대로,
+   2026-12-28 대표 확정 — 유색 필름 없이 기존 라인타공판(600×2,400, 29,000원/장) 그대로,
    하단 800mm(790mm 재단) · 상단 1,200mm(로스 0). 전 등급 통일, 등급 차등 없음.
    내경 둘레 2×(inW+inD) 기준: ≤ 7,500mm +120,000원 / 7,500mm 초과 2m당 +30,000원 무한 확장
    (7.5~9.5m +150,000 / 9.5~11.5m +180,000 / 11.5~13.5m +210,000 / 13.5~15.5m(4,000×4,000) +240,000). */
@@ -7384,7 +7407,7 @@ function rebuildWallInPlace(name, winWall, winOpen, withDoor){
   const isSlat = slatNames.indexOf(name) >= 0;
   const isDblDoorWall = (name === doorName) && dblFace(doorName);
   const openings = [];
-  if (name === doorName) openings.push({ x0: doorX0Of(), y0: 0, w: DOOR_W, h: H });
+  if (name === doorName) openings.push({ x0: doorX0Of(), y0: 0, w: doorWidthM(), h: H });
   if (winOpen && name === winWall) openings.push(winOpen);
   const wOpts = { noInner: isDblDoorWall, slatWall: isSlat,
     innerHex: pick(ARTBOARD, state.artboard).hex,
@@ -7426,7 +7449,7 @@ function swapWindowOnly(oldWinWall){
 function swapDoorOnly(){
   if (!booth || !parts.walls || !parts.walls.front) return false;
   if (typeof acActive === 'function' && acActive()) return false;   /* 베타: 코너 트랩이 문 위치에 의존 */
-  const doorOpen = { x0: doorX0Of(), y0: 0, w: DOOR_W, h: H };
+  const doorOpen = { x0: doorX0Of(), y0: 0, w: doorWidthM(), h: H };
   if (!rebuildWallInPlace('front', '', null, true)) return false;
   if (dblFace('front')){
     const fd = wallDesc('front');
@@ -7441,7 +7464,7 @@ function swapDoorOnly(){
     parts.innerDoorPivot = ipv;
   }
   /* 스위치 판 — rebuild() 와 같은 자리 (2중 벽은 안쪽 문 벽면) */
-  const swX = state.door === 'right' ? doorOpen.x0 + DOOR_W + 0.13 : doorOpen.x0 - 0.13;
+  const swX = state.door === 'right' ? doorOpen.x0 + doorOpen.w + 0.13 : doorOpen.x0 - 0.13;
   addPlate(parts.innerDoor || parts.walls.front, swX, 1.14, 'switch');
   const cw = currentWindowOpening();
   refreshHotspotsAfterSwap(cw.winWall, cw.winOpen);
@@ -7933,7 +7956,7 @@ function rebuild(opts){
   const winWall = winWallOf();
   const perp = ['left','right'];
 
-  const doorX0 = doorX0Of(), doorW = DOOR_W;
+  const doorX0 = doorX0Of(), doorW = doorWidthM();
   const doorOpen = { x0: doorX0, y0: 0, w: doorW, h: H };
   const wSpec = pick(WINDOWS, state.window);
   /* 2단 투톤 마감(베타 시안) — 켜져 있으면 4면 모두 상·하단 두 장으로 쪼개고
@@ -9113,7 +9136,7 @@ function buildDimGuide(){
     const ang = DOOR_OPEN;             /* 실제 열림 각도(≈110°, 바깥으로) */
     const x0 = doorX0Of();
     const hingeRight = state.hinge === 'right';
-    const hx = -(x0 + (hingeRight ? 0.015 : DOOR_W - 0.015));   /* 경첩 축 월드 x */
+    const hx = -(x0 + (hingeRight ? 0.015 : doorWidthM() - 0.015));   /* 경첩 축 월드 x */
     const hz = fp.z1;                  /* 정면 벽 바깥면 */
     const yz = EXT_BASE_Y + 0.006;
     const dirC = hingeRight ? -1 : 1;  /* 닫힌 문짝 방향(경첩 → 자유단) */
@@ -9327,11 +9350,11 @@ function buildHotspots(walls, slatName, doorName, perp, winWall, winOpen){
   }
   const dw = walls[doorName];
   if (dw){
-    addHotspot(wallPoint(doorName, doorX0Of() + DOOR_W/2, hpY(1.25), wallDesc(doorName).zIn).addScaledVector(wallInward(doorName), 0.06), '시스템도어', 'out');
+    addHotspot(wallPoint(doorName, doorX0Of() + doorWidthM()/2, hpY(1.25), wallDesc(doorName).zIn).addScaledVector(wallInward(doorName), 0.06), '시스템도어', 'out');
   }
   /* 2중 벽 등급 — 안쪽 문은 내부 시점에서만 안내 */
   if (dblFace('front')){
-    addHotspot(wallPoint(doorName, doorX0Of() + DOOR_W/2, hpY(1.52), wallDesc(doorName).zIn).addScaledVector(wallInward(doorName), 0.10), '안쪽 방음도어', 'in', true);
+    addHotspot(wallPoint(doorName, doorX0Of() + doorWidthM()/2, hpY(1.52), wallDesc(doorName).zIn).addScaledVector(wallInward(doorName), 0.10), '안쪽 방음도어', 'in', true);
   }
   if (state.window !== 'none'){
     const wSpec = pick(WINDOWS, state.window);
@@ -9789,7 +9812,7 @@ function aspectFactor(){
   return a >= 1 ? 1 : Math.min(1.72, Math.pow(1/a, 0.86));
 }
 function slatWallOfDoor(){ return 'back'; }
-function doorCenterX(){ return -(doorX0Of() + DOOR_W/2); }
+function doorCenterX(){ return -(doorX0Of() + doorWidthM()/2); }
 function interiorSetup(){
   /* 문 쪽에 서서 타공판 벽을 바라보는 구도 — 타공판이 옆벽이면 그 벽을 향해 돕니다. */
   const W = innerDims().w / 1000, D = innerDims().d / 1000;
@@ -12734,7 +12757,7 @@ function labClear(){
    ============================================================================ */
 const LAB_PAD = 0.004;               // 내벽에서 최소 이격(m)
 const LAB_BODY_R = 0.23;             // 사람 몸통 반경(m) — 벽·문 간섭 판정
-const LAB_DOOR_LEAF = DOOR_W - 0.03; // 문짝 폭(m) — 여닫이 반경
+function labDoorLeaf(){ return doorWidthM() - 0.03; } // 문짝 폭(m) — 여닫이 반경
 
 function labPivotZ(){ return 0.02 + labPreset().need.d / 2000; }
 
@@ -12812,12 +12835,13 @@ function labClampPos(pos){
 function labHasInnerSwing(){ return dblFace('front'); }
 function labDoorFanFor(Wm, Dm){
   if (!labHasInnerSwing()) return null;
-  const x0 = state.door === 'left' ? (Wm / 2 - T - 0.02 - DOOR_W)
-    : (state.door === 'right' ? (-Wm / 2 + T + 0.02) : (-DOOR_W / 2));
-  const hingeLocal = state.hinge === 'right' ? (x0 + 0.015) : (x0 + DOOR_W - 0.015);
+  const dwm = doorWidthM();
+  const x0 = state.door === 'left' ? (Wm / 2 - T - 0.02 - dwm)
+    : (state.door === 'right' ? (-Wm / 2 + T + 0.02) : (-dwm / 2));
+  const hingeLocal = state.hinge === 'right' ? (x0 + 0.015) : (x0 + dwm - 0.015);
   const hx = -hingeLocal;                       // 정면 벽은 rotY=π → 월드 x 부호 반전
-  const cx = -(x0 + DOOR_W / 2);                // 문 개구부 중심
-  return { x: hx, z: Dm / 2 - 0.02, r: LAB_DOOR_LEAF, sx: Math.sign(cx - hx) || 1 };
+  const cx = -(x0 + dwm / 2);                   // 문 개구부 중심
+  return { x: hx, z: Dm / 2 - 0.02, r: labDoorLeaf(), sx: Math.sign(cx - hx) || 1 };
 }
 function labDoorFan(){
   const inn = innerDims();
@@ -14453,7 +14477,7 @@ function buildRoomBoundary(){
 
   /* 바깥 문 열림·출입 공간 반원 존 (반경 0.82m) */
   const wd = wallDesc(ev.doorWall);
-  const doorCenterLocal = doorX0Of() + 0.85 / 2;
+  const doorCenterLocal = doorX0Of() + doorWidthM() / 2;
   const doorZone = new THREE.Mesh(
     new THREE.CircleGeometry(0.82, 24, 0, Math.PI),
     new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false })
@@ -15513,6 +15537,7 @@ async function start(){
   window.__beo = { THREE, scene, camera, renderer, lab, lift: LAB_ARM_LIFT, state, rebuild, setView, cam, camTarget, invalidate,
                    applyQuickView, quickViewSettings,
     simSpec, simQueryStr, blueprintHref, specSummary, leadMemoText, readSlots,
+    setDoorWidth: setDoorWidthMm, get doorWidthM(){ return doorWidthM(); }, get doorWidthMm(){ return Math.round(doorWidthM() * 1000); },
     get booth(){ return booth; }, get parts(){ return parts; },
     get reflRT(){ return reflRT; }, sizeReflRT, get camAnim(){ return camAnim; }, get camDur(){ return camDur; },
     get dimGuide(){ return dimGuide; }, get room(){ return roomCheck; }, ceilSplitPlan, ceilArtboardPlan, projectWindowRect, centralLedOffset };

@@ -421,7 +421,7 @@ button{cursor:pointer}
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/option-select.js?v=20261227e"></script>
+<script src="assets/option-select.js?v=20261227f"></script>
 <script>
 (function(){
   'use strict';
@@ -479,6 +479,12 @@ button{cursor:pointer}
   function doorMm(c){
     var n = Math.round(Number(c && c.dw) || 0);
     return (n === 602 || n === 702 || n === 802) ? n - 2 : n;
+  }
+  /* 문 위치 표시 — 계약 확정(ds·da) > 고객 선택(da) > 기본(정면 우측 구석). 정면 문이면 좌측 구석·가운데·우측 구석만 적는다 */
+  function doorPosText(){
+    var dr = O.doorOf(contract, sel);
+    var al = O.DOOR_ALIGN_LABEL[dr.da] || '';
+    return (dr.ds && dr.ds !== 'front') ? (O.DOOR_SIDE_LABEL[dr.ds] + ' · ' + al) : al;
   }
   function reduceMotion(){
     try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e){ return false; }
@@ -789,6 +795,7 @@ button{cursor:pointer}
       + specCell('가로 × 세로', O.won(contract.w) + ' × ' + O.won(contract.d), 'mm', 'dim')
       + specCell('높이 (외고)', O.won(contract.h), 'mm')
       + specCell('문 폭', O.won(doorMm(contract)), 'mm')
+      + specCell('문 위치', esc(doorPosText()))
       + '<div class="spec amt"><span>계약 금액 · 부가세 포함</span><b>' + won(contract.amt) + '</b></div>'
       + '</div>'
       + '<div class="incl"><span class="incl-lb">계약에 포함된 사양 · 확정</span><div class="incl-chips">' + incHtml + '</div></div>'
@@ -856,7 +863,8 @@ button{cursor:pointer}
     $('#pvHint3d', pv.card).hidden = pv.mode !== '3d';
   }
   function pv3dUrl(){
-    var u = 'configurator-beta.html?embed=1&exact=1&view=cut&s=' + encodeURIComponent(O.simShareCode(contract, sel));
+    var u = 'configurator-beta.html?embed=1&exact=1&view=cut&s=' + encodeURIComponent(O.simShareCode(contract, sel))
+      + '&dw=' + encodeURIComponent(contract.dw);
     if (Number(contract.h) !== 2280) u += '&h=' + encodeURIComponent(contract.h);
     if (contract.n) u += '&nm=' + encodeURIComponent(contract.n);
     return u;
@@ -893,11 +901,13 @@ button{cursor:pointer}
     /* 저층 공간 — 3D 에서도 상부 매립(COB·레일)을 켜지 않는다.
        공유 코드의 조명 스위치(lamp)가 '중앙등만'으로 고정되고, light 는 기본 매립등을 끈 상태로 둠 */
     var lv = lowCeil ? '' : (inc.li ? inc.li : sel.li);
+    var dr = O.doorOf(contract, sel);
     return {
       w: contract.w, d: contract.d, h: contract.h, model: O.grade(contract.g).sim,
       style: sel.fin, mainColor: sel.ab, pointColor: sel.low, slatColor: sel.sl,
       slatWall: sel.sf, slatWall2: (sel.fin === 'off' && sel.s2) ? sel.sf2 : '',
       win: wv, winPos: sel.wp, proj: pvj, light: lv, cct: sel.lt, floor: sel.fl,
+      door: dr.da, doorPos: dr.da, hinge: dr.hg, dw: contract.dw,
       fm: !!sel.fm, fv: !!(contract.g === 'double' && sel.fv), name: contract.n || ''
     };
   }
@@ -1034,7 +1044,7 @@ button{cursor:pointer}
     } else {
       b += swBlock('상단 아트보드 색', '위쪽 절반', 'ab', O.ARTBOARD, sel.ab, 'felt', 'ab');
       b += swBlock('하단 세로결 라인타공 색', '시공 4색 · 001 · 002 · 004 · 007', 'sl', O.SLAT.filter(function(x){ return O.TONE_SLAT.indexOf(x.v) >= 0; }), sel.sl, 'slat', 'sl');
-      b += '<p class="sec-note">하단 세로결 800 · 상단 아트보드 1,200 구성입니다(라인타공판 600×2,400×9T 기준 · 로스 0mm). 추가금은 내경 둘레 구간으로 자동 계산됩니다.</p>';
+      b += '<p class="sec-note">하단 세로결 800 · 상단 아트보드 1,200 구성입니다(라인타공판 600×2,400 기준 · 로스 0mm). 추가금은 내경 둘레 구간으로 자동 계산됩니다.</p>';
     }
 
     return '<section class="section card' + (first ? ' reveal' : '') + '" id="moodSection" aria-label="내부 분위기 선택">'
@@ -1104,13 +1114,15 @@ button{cursor:pointer}
     } else if (incLi) {
       b += '<div class="done-row"><span class="donechip">' + ICON_CHECK + esc(O.light(incLi).label) + ' — 계약 포함</span></div>';
     } else {
+      var railOk = O.railAllowed(contract);
       b += '<div class="opts" role="group" aria-label="조명 방식">' + O.LIGHTS.map(function(l){
           var on = sel.li === l.v;
-          var dis = (l.v === 'rail_u' && !O.railUAllowed(contract));
+          var dis = (l.v === 'rail' || l.v === 'rail_u') && !railOk;
           var ic = l.v === 'cob4000' ? ICON_LIGHT_COB : (l.v === 'rail' ? ICON_LIGHT_RAIL : ICON_LIGHT_U);
-          return optCard('li', l.v, on, ic, l.label, dis ? '짧은 면 2,000mm 이상부터' : l.sub,
+          return optCard('li', l.v, on, ic, l.label, dis ? '짧은 변 2,000mm 미만은 COB 매립등 기본' : l.sub,
             dis ? '선택 불가' : (l.price ? '+' + won(l.price) : '포함'), dis ? 'wait' : (l.price ? '' : 'free'), dis);
-        }).join('') + '</div>';
+        }).join('') + '</div>'
+        + (railOk ? '' : '<p class="sec-note" id="railLockNote">짧은 변이 2,000mm 미만인 좁은 부스는 레일등·레일등 ㄷ자(3면)를 고를 수 없어 <b>COB 매립등 2구</b>가 기본입니다.</p>');
     }
     b += '<div class="subhead"><h3>중앙등 색온도</h3><span class="hint">분위기를 바꾸는 빛</span></div>'
       + '<div class="seg two" role="group" aria-label="중앙등 색온도">' + O.LEDTEMP.map(function(t){
@@ -1355,7 +1367,7 @@ button{cursor:pointer}
     else if (act === 'wp') sel.wp = v;
     else if (act === 'pr') { if (!(inc.pr && inc.pr !== 'none')) sel.pr = v; }
     else if (act === 'fl') sel.fl = v;
-    else if (act === 'li') { if (O.lowCeiling(contract)) return; if (!inc.li && !(v === 'rail_u' && !O.railUAllowed(contract))) sel.li = v; }
+    else if (act === 'li') { if (O.lowCeiling(contract)) return; if (!inc.li && !((v === 'rail' || v === 'rail_u') && !O.railAllowed(contract))) sel.li = v; }
     else if (act === 'lt') sel.lt = v;
     else if (act === 'fm') { if (inc.fm) return; sel.fm = sel.fm ? 0 : 1; }
     else if (act === 'fv') { if (inc.fv || contract.g !== 'double') return; sel.fv = sel.fv ? 0 : 1; }
