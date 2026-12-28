@@ -408,6 +408,34 @@
     .mold-kind{font-size:10.5px;padding:1px 3px;margin-right:3px}
   }
 
+  /* ---------- 라인타공 재단표 (600×2,400×9T · 01 스탠다드 / 02 투톤 / 03 시그니처) ---------- */
+  .slat-card .ord-head{background:#2E6FA3}
+  .slat-card .ord-head .hint{color:#D7E7F5}
+  .slat-color-tag{flex:none;font-size:10.5px;font-weight:800;padding:3px 9px;border-radius:99px;background:rgba(255,255,255,.16);color:#fff;white-space:nowrap}
+  .slat-tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+  .slat-tbl th{font-size:10.5px;letter-spacing:.04em;color:var(--muted);font-weight:800;text-align:right;padding:0 4px 6px;border-bottom:1px solid var(--line2);white-space:nowrap}
+  .slat-tbl th:first-child,.slat-tbl td:first-child{text-align:left}
+  .slat-tbl td{padding:7px 4px;border-bottom:1px solid var(--line2);vertical-align:top;text-align:right;font-variant-numeric:tabular-nums;color:var(--ink2)}
+  .slat-tbl td.f{font-weight:800;color:var(--ink);white-space:nowrap}
+  .slat-tbl td.f em{display:inline-block;font-style:normal;font-size:10px;font-weight:800;color:#2E6FA3;background:#E8F1F8;border-radius:4px;padding:0 4px;margin-left:3px;vertical-align:1px}
+  .slat-tbl td.ded{color:#8A4517;font-weight:700;font-size:11.5px}
+  .slat-tbl td.split{font-weight:800;color:var(--ink);white-space:normal;word-break:keep-all}
+  .slat-tbl td.q{font-weight:800;color:var(--accent-d);white-space:nowrap}
+  .slat-tbl tr.tot td{background:#F2F8F7;border-top:1.5px solid #C9D9D5;border-bottom:0;font-weight:800;color:var(--accent-d)}
+  .slat-tbl tr.tot td.f,.slat-tbl tr.tot td.ded{color:var(--accent-d)}
+  .slat-note{margin:10px 0 0;font-size:11px;line-height:1.65;color:#4F585F;font-weight:600}
+  .slat-note b{color:var(--ink2)}
+  @media (max-width:600px){
+    .slat-tbl{font-size:11px}
+    .slat-tbl th{font-size:9.5px;padding:0 2px 5px;letter-spacing:0}
+    .slat-tbl td{padding:6px 2px}
+    .slat-tbl td.ded{font-size:10.5px}
+    .slat-tbl td.f em{display:block;margin:2px 0 0}
+    .slat-color-tag{display:none}
+  }
+  .trim-note{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:#EEF5FA;border:1px solid #C9DDEC;font-size:11.5px;line-height:1.55;color:#1F4E79;font-weight:600}
+  .trim-note b{font-weight:800;color:#143A5C}
+
   /* ---------- 비앤비 발주 카드 ---------- */
   .bnb-card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;box-shadow:0 2px 10px rgba(20,23,26,.08)}
   .bnb-head{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#F7F4EE;border-bottom:1px solid var(--line2);flex-wrap:wrap}
@@ -1013,13 +1041,27 @@
 
     <section class="card">
       <h2>마감 사양 <span style="font-size:10.5px;font-weight:700;color:var(--accent-d)">시뮬레이터 연동</span></h2>
-      <div class="field"><label for="bbColor">아트보드 색상 <span class="hint">3면 · 5색</span></label>
+      <div class="field"><label for="finTrim">마감 구조 트림 <span class="hint">01 · 02 · 03</span></label>
+        <select id="finTrim">
+          <option value="off">01 스탠다드 · 통 아트보드 + 포인트 1면</option>
+          <option value="art">02 투톤 · 상·하 아트보드 + 포인트 1면</option>
+          <option value="slat">03 시그니처 · 하단 세로결 800 + 상단 아트보드 1,200</option>
+        </select>
+        <p class="trim-note" id="trimNote">—</p>
+      </div>
+      <div class="field"><label for="bbColor"><span id="bbColorLbl">아트보드 색상</span> <span class="hint" id="bbColorHint">3면 · 5색</span></label>
         <select id="bbColor">
           <option>연베이지</option><option>화이트</option><option>라이트그레이</option>
           <option>차콜</option><option>블랙</option>
         </select>
       </div>
-      <div class="field"><label for="slatColor">라인타공 색상 <span class="hint">1면 · 8색</span></label>
+      <div class="field" id="bbLowRow" style="display:none"><label for="bbLow">하단 아트보드 색 <span class="hint">아래쪽 1,000 · 5색</span></label>
+        <select id="bbLow">
+          <option>연베이지</option><option selected>화이트</option><option>라이트그레이</option>
+          <option>차콜</option><option>블랙</option>
+        </select>
+      </div>
+      <div class="field"><label for="slatColor"><span id="slatColorLbl">라인타공 색상</span> <span class="hint" id="slatColorHint">1면 · 8색</span></label>
         <select id="slatColor">
           <option>내추럴 오크</option><option>미디엄 월넛</option><option>화이트</option><option>화이트워시</option>
           <option>메이플</option><option>티크</option><option>애쉬 오크</option><option>다크 월넛</option>
@@ -7784,6 +7826,141 @@ function bnbWallWidths(m, k){
   return out;
 }
 
+/* =====================================================================
+   7-B-0. 라인타공 600×2,400×9T 재단 — 01 스탠다드 / 02 투톤 / 03 시그니처
+   · 폭 기준 = 실사용 내경(artW = clearW − 18 · artD = clearD − 18) — A-101 실사용 내경 정본
+   · 높이 기준 = 내부 마감 높이 m.artH (표준 1,980 · 낮은 외고는 1,980 − Δ)
+   · 01/02 : 포인트 1면 전체 라인타공 — 폭을 600 모듈 + 자투리로 분할
+   · 03    : 4면 하단 800 세로결 라인타공(문 면은 문 폭 공제) + 상단 아트보드 (내경 − 800)
+             600×2,400 원판 1장 → 600×800 조각 3장 (로스 0mm) · 원판 최소 발주 = ceil(조각 수 ÷ 3)
+   · 문 폭 공제 = 시공 개구부 m.dw(입력 폭 + 2) — blueprint 문 개구부 정본 그대로
+   ===================================================================== */
+const SLAT_FIN = {
+  off:  {key:'off',  name:'01 스탠다드', sub:'통 아트보드 + 포인트 1면 라인타공'},
+  art:  {key:'art',  name:'02 투톤',     sub:'상·하 아트보드 + 포인트 1면 라인타공'},
+  slat: {key:'slat', name:'03 시그니처', sub:'하단 세로결 800 + 상단 아트보드'}
+};
+function slatFinOf(v){ return (v === 'art' || v === 'slat') ? v : 'off'; }
+/* 600 모듈 + 자투리 — blueprint 벽판 modSplit 과 같은 규칙(자투리 <40 이면 600 한 장을 반으로 나눔) */
+function slatSplit(w, MOD){
+  MOD = +MOD || 600;
+  const W = Math.max(0, Math.round(+w || 0));
+  const n = Math.floor(W / MOD), rest = W - n * MOD;
+  const out = [];
+  if(rest > 0.5 && rest < 40 && n >= 1){
+    for(let i=0;i<n-1;i++) out.push(MOD);
+    const tot = MOD + rest, a = Math.round(tot/2/5)*5;
+    out.push(a, tot - a);
+  } else {
+    for(let i=0;i<n;i++) out.push(MOD);
+    if(rest > 0.5) out.push(rest);
+  }
+  return out;
+}
+const SLAT_MOD = 600, SLAT_SHEET_W = 600, SLAT_SHEET_L = 2400, SLAT_LOWER_H = 800;
+function slatPlan(m, inp){
+  const i = inp || m.inp || {};
+  const fin = slatFinOf(i.fin);
+  const finDef = SLAT_FIN[fin];
+  const artH = Math.max(0, Math.round(m.artH != null ? m.artH : BNB.WALL_H));   // 내부 마감(내경) 높이
+  const artW = Math.max(0, Math.round((m.clearW || 0) - 18));                    // 실사용 내경 — 9T 마감 양쪽 18 차감
+  const artD = Math.max(0, Math.round((m.clearD || 0) - 18));
+  const sideNm = m.sideName || {front:'앞면',back:'뒷면',left:'좌측면',right:'우측면'};
+  const faceW = k => (k==='front' || k==='back') ? artW : artD;
+  const dw = Math.max(0, Math.round(m.dw || 0));
+  const slatColor = (i.slatColor || '내추럴 오크').trim() || '내추럴 오크';
+  const bbColor = (i.bbColor || '연베이지').trim() || '연베이지';
+  const bbLow = (i.bbLow || '화이트').trim() || '화이트';
+  const mkFace = k => {
+    const full = faceW(k);
+    const isDoor = (k === m.doorSide);
+    const deduct = isDoor ? Math.min(full, dw) : 0;
+    const run = Math.max(0, full - deduct);
+    const pieces = slatSplit(run, SLAT_MOD);
+    return {k, name: sideNm[k] || k, width: full, isDoor, deduct, run, pieces, count: pieces.length};
+  };
+  if(fin !== 'slat'){
+    /* 01 스탠다드 · 02 투톤 — 포인트 1면 전체 라인타공 */
+    const k = ['front','back','left','right'].indexOf(m.lineFace) >= 0 ? m.lineFace : 'back';
+    const face = mkFace(k);
+    const lowerH = artH;
+    const perSheet = Math.max(1, Math.floor(SLAT_SHEET_L / Math.max(1, lowerH)));
+    const totalPieces = face.count;
+    const sheets = totalPieces ? Math.ceil(totalPieces / perSheet) : 0;
+    return {
+      fin, finName: finDef.name, finSub: finDef.sub, mode:'single',
+      faceK:k, faceName: face.name, slatColor, bbColor, bbLow, dw,
+      artH, artW, artD, MOD: SLAT_MOD, SHEET_W: SLAT_SHEET_W, SHEET_L: SLAT_SHEET_L,
+      lowerH, upperH: 0, faces: [face], pieces: face.pieces, totalPieces, perSheet, sheets,
+      leftoverPieces: sheets * perSheet - totalPieces,
+      wasteMm: Math.max(0, SLAT_SHEET_L - perSheet * lowerH)
+    };
+  }
+  /* 03 시그니처 — 4면 하단 800 세로결 + 상단 아트보드 (내경 − 800) */
+  const lowerH = Math.min(SLAT_LOWER_H, artH);
+  const upperH = Math.max(0, artH - SLAT_LOWER_H);
+  const faces = ['front','back','left','right'].map(mkFace);
+  const totalPieces = faces.reduce((a,f)=> a + f.count, 0);
+  const perSheet = Math.max(1, Math.floor(SLAT_SHEET_L / Math.max(1, lowerH)));   // 800 → 3조각
+  const sheets = totalPieces ? Math.ceil(totalPieces / perSheet) : 0;
+  return {
+    fin, finName: finDef.name, finSub: finDef.sub, mode:'all',
+    faceK: null, faceName: '', slatColor, bbColor, bbLow, dw,
+    artH, artW, artD, MOD: SLAT_MOD, SHEET_W: SLAT_SHEET_W, SHEET_L: SLAT_SHEET_L,
+    lowerH, upperH, faces, pieces: [], totalPieces, perSheet, sheets,
+    leftoverPieces: sheets * perSheet - totalPieces,
+    wasteMm: Math.max(0, SLAT_SHEET_L - perSheet * lowerH)
+  };
+}
+function slatSummaryLines(sp){
+  const L = [];
+  if(sp.mode === 'single'){
+    const f = sp.faces[0];
+    L.push('· ' + f.name + ' ' + f.width + (f.deduct ? ' − 문 ' + f.deduct + ' = ' + f.run : '') + ' → ' + f.pieces.join(' + ') + ' (' + f.count + '조각) · 높이 ' + sp.artH);
+  } else {
+    L.push('· 하단 세로결 ' + sp.lowerH + ' · ' + sp.SHEET_W + '×' + sp.lowerH + ' ' + sp.perSheet + '조각/판(로스 ' + (sp.SHEET_L - sp.perSheet*sp.lowerH) + ') · 총 ' + sp.totalPieces + '조각 → 원판 ' + sp.sheets + '장 · 남는 조각 ' + sp.leftoverPieces);
+    sp.faces.forEach(f=>{
+      L.push('· ' + f.name + ' ' + f.width + (f.deduct ? ' − 문 ' + f.deduct + ' = ' + f.run : '') + ' → ' + f.pieces.join(' + ') + ' (' + f.count + '조각)');
+    });
+    L.push('· 상단 아트보드 ' + sp.upperH + ' (내경 ' + sp.artH + ' − 800) · 4면');
+  }
+  return L;
+}
+function slatTableHTML(sp){
+  let rows = '';
+  if(sp.mode === 'all'){
+    sp.faces.forEach(f=>{
+      rows += '<tr>'
+        + '<td class="f">' + esc(f.name) + (f.isDoor ? '<em>문 면</em>' : '') + '</td>'
+        + '<td>' + fmt(f.width) + '</td>'
+        + '<td class="ded">' + (f.deduct ? '문 ' + fmt(f.deduct) + ' 공제 → ' + fmt(f.run) : '—') + '</td>'
+        + '<td class="split">' + f.pieces.map(fmt).join(' + ') + '</td>'
+        + '<td class="q">' + f.count + '조각</td>'
+        + '</tr>';
+    });
+    rows += '<tr class="tot"><td class="f">4면 합계</td><td>—</td>'
+      + '<td class="ded">문 ' + fmt(sp.dw) + ' 공제</td>'
+      + '<td class="split">총 ' + sp.totalPieces + '조각 → 600×2,400 원판 최소 ' + sp.sheets + '장</td>'
+      + '<td class="q">' + sp.totalPieces + '조각</td></tr>';
+  } else {
+    const f = sp.faces[0];
+    rows += '<tr>'
+      + '<td class="f">' + esc(f.name) + '<em>포인트 1면</em></td>'
+      + '<td>' + fmt(f.width) + '</td>'
+      + '<td class="ded">' + (f.deduct ? '문 ' + fmt(f.deduct) + ' 공제 → ' + fmt(f.run) : '—') + '</td>'
+      + '<td class="split">' + f.pieces.map(fmt).join(' + ') + '</td>'
+      + '<td class="q">' + f.count + '조각</td>'
+      + '</tr>';
+    rows += '<tr class="tot"><td class="f">1면 합계</td><td>' + fmt(f.width) + '</td><td>—</td>'
+      + '<td class="split">총 ' + sp.totalPieces + '조각 → 600×2,400 원판 ' + sp.sheets + '장</td>'
+      + '<td class="q">' + sp.totalPieces + '조각</td></tr>';
+  }
+  return `<table class="slat-tbl">
+        <thead><tr><th>면</th><th>유효 폭 (㎜)</th><th>문 공제</th><th>분할 (600 모듈 + 자투리)</th><th>조각 수</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>`;
+}
+
 function bnbOrder(m, inp){
   const MOD = m.MOD || 600, T = BNB.T;
   /* 벽 아트보드 높이 = 1,980 − Δ (표준 1,980 · 은평 1,800). 상단 980 은 천장 아트보드 선시공 20㎜ 여유가 반영된 값.
@@ -7797,7 +7974,11 @@ function bnbOrder(m, inp){
   const fixMin = w => { if(w > 0 && w < MINP){ smallW.push(w); return MINP; } return w; };
   const i = inp || {};
   const color = (i.bbColor || '연베이지').trim() || '연베이지';
+  const lowColor = (i.bbLow || '화이트').trim() || '화이트';
   const flame = i.bbFlame === 'flame' ? '방염' : '비방염';
+  const fin = slatFinOf(i.fin);
+  const slat = slatPlan(m, i);
+  const colorLine = fin === 'art' ? ('상단 ' + color + ' / 하단 ' + lowColor + ' 아트보드 ' + flame) : (color + ' 아트보드 ' + flame);
   const groups = [];
   const add = (header, items) => {
     const rows = [];
@@ -7822,17 +8003,17 @@ function bnbOrder(m, inp){
     [h1, h2].forEach(L0=>{ if(L0 >= 60) add('양쪽 면치기', cWidths.map(w=>({s:L0+'*'+w, q:1}))); });
     ceilNote = cLong+' → '+h1+' + '+h2+' (반씩 대칭 · 양쪽 면치기)';
   } else {
-    add(cLong + ' 면치기', cWidths.map(w=>({s:cLong+'*'+w, q:1})));
+    add(cLong + ' 면치기' + (fin === 'art' ? ' (천장 · ' + color + ')' : ''), cWidths.map(w=>({s:cLong+'*'+w, q:1})));
     ceilNote = cLong + ' × ' + cShort + ' — 폭 ' + cWidths.join(' + ');
   }
 
-  /* 2) 벽 3면 — 라인타공 면 제외, 앞→우→뒤→좌 순서
+  /* 2) 벽면 — 01/02 는 라인타공 면 제외 3면(앞→우→뒤→좌 순서), 03 시그니처는 4면 모두 상단 아트보드
      벽 한 면의 길이 = 그 면의 실제 내부 유효(m.clearW · m.clearD).
      2중 벽(슈퍼싱글 플러스 문 면 · 더블 4면)은 내벽 110까지 빠진 값이다.
      예) 2200×2400 더블 → 앞·뒤 1760 · 좌·우 1960 (외벽 안쪽 기준 1980·2180 은 220 큼) */
   const ring = ['front','right','back','left'];
   const i0 = Math.max(0, ring.indexOf(m.lineFace));
-  const faces = [1,2,3].map(k=> ring[(i0+k)%4]);
+  const faces = fin === 'slat' ? ring.slice() : [1,2,3].map(k=> ring[(i0+k)%4]);
   const aboveItems = [], belowItems = [], faceItems = [];
   let doorItem = null, winInfo = null;
   faces.forEach(k=>{
@@ -7914,15 +8095,24 @@ function bnbOrder(m, inp){
   const jointFrom = joints.length ? joints : null;
   /* 벽 판 목록은 후접(-9T)과 100㎜ 미만 병합을 끝낸 뒤에 모은다.
      병합으로 빠진 조각이 옛 수량으로 남아 한 장 더 발주되는 일을 막는다.
-     모든 높이 2분할 — 하단 1,000 × w 1장 + 상단 (ART_H − 1,000) × w 1장 (허리 몰딩 없음).
-     표준 1,980 → 하단 1,000 + 상단 980 · 은평 1,800 → 하단 1,000 + 상단 800. */
+     01/02 — 모든 높이 2분할: 하단 1,000 × w 1장 + 상단 (ART_H − 1,000) × w 1장 (허리 몰딩 없음).
+        표준 1,980 → 하단 1,000 + 상단 980 · 은평 1,800 → 하단 1,000 + 상단 800.
+        (02 투톤은 하단 = lowColor · 상단 = color — B&B 발주표에 색별로 나눠 싣는다)
+     03 시그니처 — 하단 800 은 세로결 라인타공으로 넘기고, 상단 아트보드 (ART_H − 800) 한 줄로 발주. */
+  const UP_H3 = Math.max(0, ART_H - SLAT_LOWER_H);
   const lowItems = [], upItems = [];
-  faceItems.forEach(fi=>{
-    fi.widths.forEach(w=>{
-      lowItems.push({s: LOW_H + '*' + w, q: 1});
-      if(UP_H > 0) upItems.push({s: UP_H + '*' + w, q: 1});
+  if(fin === 'slat'){
+    if(UP_H3 > 0) faceItems.forEach(fi=>{
+      fi.widths.forEach(w=> upItems.push({s: UP_H3 + '*' + w, q: 1}));
     });
-  });
+  } else {
+    faceItems.forEach(fi=>{
+      fi.widths.forEach(w=>{
+        lowItems.push({s: LOW_H + '*' + w, q: 1});
+        if(UP_H > 0) upItems.push({s: UP_H + '*' + w, q: 1});
+      });
+    });
+  }
   const sortWall = (header)=>{
     const g = groups.find(x=> x.header === header);
     if(!g) return;
@@ -7935,13 +8125,17 @@ function bnbOrder(m, inp){
   };
   /* 줄 순서 정리 (2026-11-26 대표님 실제 발주서 순서) — 600 모듈 먼저, 그 다음 합침으로 길어진 판,
      나머지는 긴 판부터. 같은 치수는 한 줄로 합쳐 둔다. 수량·치수는 바뀌지 않는다. */
-  const LOW_HEAD = LOW_H + '쪽 면치기 (하단 1,000)';
-  add(LOW_HEAD, lowItems); sortWall(LOW_HEAD);
-  const UP_HEAD = UP_H + '쪽 면치기 (상단 · ' + (m.delta > 0 ? '절단 Δ' + m.delta : '천장 아트보드 20 여유') + ')';
-  if(UP_H > 0){ add(UP_HEAD, upItems); sortWall(UP_HEAD); }
+  const LOW_HEAD = LOW_H + '쪽 면치기 (하단 1,000)' + (fin === 'art' ? ' · ' + lowColor : '');
+  const UP_HEAD = fin === 'slat'
+    ? (UP_H3 + '쪽 면치기 (상단 아트보드 · 내경 ' + ART_H + ' − 800)')
+    : (UP_H + '쪽 면치기 (상단 · ' + (m.delta > 0 ? '절단 Δ' + m.delta : '천장 아트보드 20 여유') + ')' + (fin === 'art' ? ' · ' + color : ''));
+  if(fin !== 'slat'){ add(LOW_HEAD, lowItems); sortWall(LOW_HEAD); }
+  if((fin === 'slat' ? UP_H3 : UP_H) > 0){ add(UP_HEAD, upItems); sortWall(UP_HEAD); }
   if(aboveItems.length) add(winInfo.aboveH + ' 면치기', aboveItems);
   if(belowItems.length) add(winInfo.belowH + ' 면치기', belowItems);
   if(doorItem) add(Math.round(m.fillH - T) + '면치기', [doorItem]);
+  const lowN = lowItems.reduce((a,it)=> a + it.q, 0);
+  const upN = upItems.reduce((a,it)=> a + it.q, 0);
 
   /* 3) 카톡 발주 양식 */
   /* 조각 수량과 원판 장수를 나눠 센다 — 발주표의 숫자는 재단 조각 수(개)이고,
@@ -7962,13 +8156,17 @@ function bnbOrder(m, inp){
   lines.push('');
   lines.push(addr || '주소');
   lines.push('');
-  lines.push(color + ' 아트보드 ' + flame);
+  lines.push(colorLine);
   groups.forEach(g=>{
     lines.push('');
     lines.push(g.header);
     lines.push('');
     g.rows.forEach(r=> lines.push(r.s + ' ' + r.q + '개'));
   });
+  /* 라인타공 600×2,400×9T — 트림·사이즈별 필요 장수 + 분할 재단 요약 (2026-12-28 대표 지시) */
+  lines.push('');
+  lines.push('라인타공 600×2,400 (' + slat.slatColor + ') : ' + slat.sheets + '장');
+  slatSummaryLines(slat).forEach(t=> lines.push(t));
   /* 카톡으로 복사해 보내는 문자에는 면치기 치수와 개수만 넣는다.
      총 수량·원판 환산은 화면 카드(발주표 미리보기 옆 정보)와 A-104B 자재표에서만 본다.
      (2026-11-26 대표님 — "비앤비에 수량 적지마" · "문자 복사에서 지우라는 거야") */
@@ -7976,19 +8174,22 @@ function bnbOrder(m, inp){
   lines.push('주문합니다.');
   const text = lines.join('\n');
 
+  const ceilN = cWidths.length * (cLong > BNB.MAXL ? 2 : 1);
   return {
-    text, groups, count, area, boards, boardM2: BOARD_M2, color, flame, jointFrom, winInfo, ceilNote, smallW,
-    faces, faceNames: faces.map(k=> m.sideName[k]), artH: ART_H, lowH: LOW_H, upH: UP_H, lowHead: LOW_HEAD, upHead: (UP_H > 0 ? UP_HEAD : '')
+    text, groups, count, area, boards, boardM2: BOARD_M2, color, lowColor, colorLine, flame, jointFrom, winInfo, ceilNote, smallW,
+    faces, faceNames: faces.map(k=> m.sideName[k]), fin, slat, lowN, upN, ceilN,
+    artH: ART_H, lowH: LOW_H, upH: (fin === 'slat' ? UP_H3 : UP_H), lowHead: (fin === 'slat' ? '' : LOW_HEAD), upHead: (UP_HEAD && (fin === 'slat' ? UP_H3 : UP_H) > 0 ? UP_HEAD : '')
   };
 }
 
 function bnbCardHTML(m){
   const o = bnbOrder(m, m.inp);
+  const fin = o.fin, slat = o.slat;
   const warns = [];
   if(!(m.inp.site||'').trim()) warns.push('현장명을 입력하면 그 자리에 들어갑니다');
   if(!(m.inp.bbAddr||'').trim()) warns.push('현장 주소를 입력하세요');
-  if(m.lineFace === m.doorSide) warns.push('라인타공 면 = 문 면 — 발주에서 빠지는 면이라 문 위 판이 누락됩니다');
-  if(m.winCount > 0 && m.lineFace === m.winSideKey) warns.push('라인타공 면에 시창이 있습니다 — 시창 위·아래 판도 발주에서 빠집니다');
+  if(fin !== 'slat' && m.lineFace === m.doorSide) warns.push('라인타공 면 = 문 면 — 발주에서 빠지는 면이라 문 위 판이 누락됩니다');
+  if(fin !== 'slat' && m.winCount > 0 && m.lineFace === m.winSideKey) warns.push('라인타공 면에 시창이 있습니다 — 시창 위·아래 판도 발주에서 빠집니다');
   if(m.winCount > 0 && m.winTight) warns.push('시창 '+m.winW+' — 이 규격에는 양옆 벽(최소 '+m.minWinSide+'㎜)을 남길 자리가 없습니다. 창 폭을 줄이거나 규격을 키우세요');
   if(m.winCountCut) warns.push('시창을 요청 '+m.winCount+'개에서 '+m.winPlaced+'개로 줄여 배치했습니다 (양옆 벽 확보)' );
   /* 높이 연동 경고 (2026-12-27) — 표준 1,980(Δ=0)이면 경고 없음. 낮은 높이는 자동 절단되니 높이 경고 대신 수치 안내를 kv 에 넣는다. */
@@ -7997,16 +8198,23 @@ function bnbCardHTML(m){
   if(m.winCount > 0 && m.winOverflow > 0) warns.push('시창 적층이 벽 높이('+m.wallTop+')를 '+(m.winOverflow)+'㎜ 넘습니다 — 시창 규격을 낮추세요');
   if(m.delta <= 0 && Math.round(m.H) > 2280) warns.push('층고 '+m.H+' — 높은 높이 확장(1,000+1,000+상단 자투리)은 아직 미적용이라 표준 1,980 기준으로 산출합니다');
   if(o.smallW && o.smallW.length) warns.push('100㎜ 미만 조각 '+o.smallW.join(' · ')+' → 100으로 발주하고 현장 재단');
+  if(fin === 'slat' && slat.upperH <= 0) warns.push('내경 높이 '+slat.artH+' 이 하단 세로결 800 보다 낮아 상단 아트보드가 없습니다');
+  if(fin === 'slat' && m.winCount > 0) warns.push('시창이 있는 면은 하단 세로결 라인타공을 창 자리에서 현장 재단합니다 — 라인타공 장수는 창 폭을 빼지 않은 값입니다');
   const kv = [
-    ['발주 면', o.faceNames.join(' · ') + ' + 천장'],
+    ['발주 면', fin === 'slat' ? '4면 상단 아트보드 + 천장' : (o.faceNames.join(' · ') + ' + 천장')],
     ['벽 길이', '앞·뒤 ' + m.clearW + ' · 좌·우 ' + m.clearD + ' (내부 유효 기준)'],
-    ['벽 아트보드 높이', o.artH + ' = 하단 1,000 + 상단 ' + o.upH + (m.delta > 0 ? ' (절단 Δ' + m.delta + ')' : ' (천장 아트보드 20 여유)')],
-    ['원단', o.color + ' 아트보드 ' + o.flame],
+    fin === 'slat'
+      ? ['상단 아트보드 높이', o.upH + ' (내경 ' + o.artH + ' − 800)']
+      : ['벽 아트보드 높이', o.artH + ' = 하단 1,000 + 상단 ' + o.upH + (m.delta > 0 ? ' (절단 Δ' + m.delta + ')' : ' (천장 아트보드 20 여유)')],
+    fin === 'art' ? ['상단 아트보드', o.color + ' · ' + o.upN + '개 (' + o.upH + '쪽 면치기)'] : null,
+    fin === 'art' ? ['하단 아트보드', o.lowColor + ' · ' + o.lowN + '개 (' + o.lowH + '쪽 면치기)'] : null,
+    ['원단', o.colorLine],
+    ['라인타공 600×2,400', fin === 'slat' ? (slat.slatColor + ' · ' + slat.sheets + '장 · 4면 ' + slat.totalPieces + '조각') : (slat.slatColor + ' · ' + slat.sheets + '장 · ' + slat.faceName + ' 1면')],
     ['총 수량', o.count + ' 개 (재단 조각) · ' + o.area.toFixed(2) + ' ㎡'],
     ['원판 환산', '1220×2420 약 ' + o.boards + '장 · 조각 ' + o.count + '개'],
     ['천장', o.ceilNote],
     ['후접 −9T', o.jointFrom ? o.jointFrom.map(j=> j.side + ' ' + j.from + ' → ' + j.to + (j.merged ? ' (앞 판에 합침)' : '')).join(' · ') : '—']
-  ];
+  ].filter(Boolean);
   if(m.notch && m.notch.on) kv.push(['코너 기둥', m.notch.cw + '×' + m.notch.cd + ' 따냄 — 해당 면은 전길이 발주 · 현장 재단']);
   const winRule = o.winInfo
     ? ('시창 위·아래 — 아래 '+o.winInfo.belowH+'면치기 '+m.winW+'×'+o.winInfo.belowH+', 위 '+o.winInfo.aboveH+' 면치기 '+o.winInfo.pw+'×'+o.winInfo.aboveH+' '+o.winInfo.n+'개')
@@ -8014,7 +8222,7 @@ function bnbCardHTML(m){
   return `<section class="bnb-card" data-bnb>
     <div class="bnb-head">
       <b>비앤비 아트보드 발주표</b>
-      <span class="hint">라인타공 1면 제외 · 3면 + 천장</span>
+      <span class="hint">${fin === 'slat' ? '03 시그니처 · 상단 아트보드 4면 + 천장' : (fin === 'art' ? '02 투톤 · 상·하 아트보드 · 포인트 1면 제외' : '라인타공 1면 제외 · 3면 + 천장')}</span>
       <span class="spacer"></span>
       <button class="btn sm accent" data-bnb-copy>\u{1F4CB} 카톡 발주 양식 복사</button>
     </div>
@@ -8026,17 +8234,69 @@ function bnbCardHTML(m){
         <details>
           <summary>산출 규칙</summary>
           <ol>
-            <li>라인타공 <b>1면을 빼고 나머지 3면 + 천장</b>만 발주합니다.</li>
-            <li>벽 <b>하단 ${o.lowH}쪽 + 상단 ${o.upH}쪽 면치기</b> — 벽면 열을 <b>하단 1,000 × w 1장 + 상단 (${o.artH} − 1,000) × w 1장</b>으로 항상 2분할 발주합니다(허리 몰딩 없음). 상단 ${o.upH}은 천장 아트보드 선시공 20㎜ 여유가 반영된 아트보드 높이 ${o.artH} 기준이고 벽판 95T PB(2,000 = 1,000 + 1,000)와는 별개입니다. 외벽 PB 모듈(<b>600 + 끝 자투리</b>)을 그대로 따라 자르며, 좌·우 벽처럼 <b>전길이로 서는 면</b>은 양 끝에서 교차 벽 두께(<b>110 · 2중 220</b>)를 빼고 시작하고, <b>100㎜ 미만</b> 조각은 안쪽 판에 합칩니다 (2000×2000 → 위 200+600+600+600 → 90·600·600·490 → 690·600·490).</li>
+            <li>${fin === 'slat'
+              ? '03 시그니처 — <b>하단 세로결 800 라인타공 4면 + 상단 아트보드 4면 + 천장</b>을 발주합니다. 하단 라인타공 장수·분할은 아래 <b>라인타공 재단표</b>와 발주 문구의 <b>라인타공 600×2,400</b> 줄에 실립니다.'
+              : (fin === 'art'
+                ? '02 투톤 — 라인타공 <b>1면을 빼고 나머지 3면 + 천장</b>만 발주합니다. 벽 아트보드는 <b>하단 1,000 = ' + esc(o.lowColor) + ' · 상단 ' + o.upH + ' = ' + esc(o.color) + '</b> 로 색을 나눠 싣습니다.'
+                : '라인타공 <b>1면을 빼고 나머지 3면 + 천장</b>만 발주합니다.')}</li>
+            ${fin === 'slat'
+              ? '<li>상단 아트보드 — 내경 <b>' + o.artH + ' − 800 = ' + o.upH + '</b> 높이 한 줄로 4면 발주합니다(허리 몰딩 없음). 문 면은 문 폭을 빼고 좌·우 판과 문 위 판을 따로 셉니다.</li>'
+              : '<li>벽 <b>하단 ' + o.lowH + '쪽 + 상단 ' + o.upH + '쪽 면치기</b> — 벽면 열을 <b>하단 1,000 × w 1장 + 상단 (' + o.artH + ' − 1,000) × w 1장</b>으로 항상 2분할 발주합니다(허리 몰딩 없음). 상단 ' + o.upH + '은 천장 아트보드 선시공 20㎜ 여유가 반영된 아트보드 높이 ' + o.artH + ' 기준이고 벽판 95T PB(2,000 = 1,000 + 1,000)와는 별개입니다. 외벽 PB 모듈(<b>600 + 끝 자투리</b>)을 그대로 따라 자르며, 좌·우 벽처럼 <b>전길이로 서는 면</b>은 양 끝에서 교차 벽 두께(<b>110 · 2중 220</b>)를 빼고 시작하고, <b>100㎜ 미만</b> 조각은 안쪽 판에 합칩니다 (2000×2000 → 위 200+600+600+600 → 90·600·600·490 → 690·600·490).</li>'}
             <li><b>선접·후접</b> — 판이 양 끝 다 노출되는 <b>선접 면(앞·뒤)</b>은 그대로 두고, 교차 벽에 가려지는 <b>후접 면(좌·우)</b>만 끝 판을 9T 짧게 발주합니다. <b>문 반대쪽(뒷면) 끝은 항상 후접</b>(690 → 681), <b>문 면 쪽 끝은 경첩 쪽만 후접</b>(490 → 481)이고 <b>문틀(래치) 쪽은 선접 그대로</b>(490)입니다. 라인타공 면이 문 면이면 그 끝도 후접입니다. 차감 뒤 <b>100㎜ 미만</b>이 되면 안쪽 판에 합쳐 한 장으로 발주합니다.</li>
             <li>외벽 PB 모듈 방향 — 자투리(200 등)는 <b>문 반대쪽(맨 상단)</b>, 600 본판은 <b>문 면 쪽</b>입니다. 라인타공 면을 어느 쪽으로 옮기든 바뀌지 않고, 평면도 A-101 좌·우 벽체 분할과 같은 방향입니다.</li>
             <li>문 위 ${m.hasFill ? '<b>' + Math.round(m.fillH - BNB.T) + '면치기</b> — ' + Math.round(m.dw-BNB.T) + ' × ' + Math.round(m.fillH-BNB.T) + ' (' + m.dw + ' − 9) × ' + (m.doorCount || 1) + ((m.doorCount||1)>1? ' (외벽·내벽 각 1짝)' : '') : '문위틀 생략 — 상단 여유 ' + Math.max(0, m.doorTopGap) + '㎜ 로 40㎜ 이하'}. (상단 여유 = 벽판 상단 ${m.wallTop} − 문 ${m.dh} = ${Math.max(0, m.doorTopGap)} · 문위틀 = 여유 − 2 = ${m.fillH})</li>
             <li>천장 — 내부 −${BNB.GAP} <b>${BNB.MAXL} 이하 한 장</b>, 넘으면 <b>반씩 대칭</b>으로 나눠 <b>양쪽 면치기</b>.</li>
             <li>${winRule}.</li>
+            <li><b>라인타공 600×2,400×9T</b> — ${fin === 'slat'
+              ? '4면 하단 세로결 800 (문 면은 문 폭 ' + m.dw + ' 공제) · 600×800 조각 3장/판(로스 ' + slat.wasteMm + ') → <b>' + slat.totalPieces + '조각 · 원판 최소 ' + slat.sheets + '장</b> (남는 조각 ' + slat.leftoverPieces + '). 상단 아트보드 높이 = 내경 ' + slat.artH + ' − 800 = ' + slat.upperH + '.'
+              : '포인트 1면(' + esc(slat.faceName) + ') 전체 · 높이 ' + slat.artH + ' (내경 높이) → ' + slat.pieces.join(' + ') + ' · <b>' + slat.totalPieces + '조각 · 600×2,400 원판 ' + slat.sheets + '장</b>.'}</li>
           </ol>
         </details>
         <p class="note-small" style="margin-top:9px">표의 수량은 <b>재단 조각 수(개)</b>입니다. 원판(1220×2420)은 그보다 적으니 <b>원판 약 …장</b>을 따로 확인하세요 — 조각 수만큼 원판을 주문하면 2배로 옵니다. 실제 카톡 발주서 3건(IMG_1408 · 1409 · 1410)의 표기를 그대로 따릅니다. 복사 후 카톡에 붙여 넣고 현장명·주소만 확인하세요.</p>
       </div>
+    </div>
+  </section>`;
+}
+
+/* ---------- 라인타공 600×2,400×9T 재단표 카드 (01 스탠다드 / 02 투톤 / 03 시그니처) ---------- */
+function slatCardHTML(m){
+  const sp = slatPlan(m, m.inp);
+  const o = bnbOrder(m, m.inp);
+  const hint = sp.mode === 'all'
+    ? ('03 시그니처 · 하단 세로결 ' + sp.lowerH + ' · 4면 (문 면 문 폭 공제) + 상단 아트보드 ' + sp.upperH)
+    : (sp.finName + ' · 포인트 1면(' + sp.faceName + ') 전체 라인타공 · 높이 ' + sp.artH + ' (내부 마감 높이)');
+  let meter;
+  if(sp.mode === 'all'){
+    meter = `<div class="mold-chip pre"><b>${sp.sheets}장</b><span>라인타공 600×2,400 원판 최소 발주</span></div>`
+      + `<div class="mold-chip"><b>${sp.totalPieces}조각</b><span>600×${sp.lowerH} · 1판 ${sp.perSheet}조각 (로스 ${sp.wasteMm})</span></div>`
+      + `<div class="mold-chip"><b>남는 조각 ${sp.leftoverPieces}</b><span>${sp.sheets}장 × ${sp.perSheet} − ${sp.totalPieces}조각</span></div>`
+      + `<div class="mold-chip"><b>${sp.lowerH} + ${sp.upperH}</b><span>하단 세로결 ${sp.lowerH} · 상단 아트보드 (내경 ${sp.artH} − 800)</span></div>`;
+  } else {
+    const f = sp.faces[0];
+    meter = `<div class="mold-chip pre"><b>${sp.sheets}장</b><span>라인타공 600×2,400 원판</span></div>`
+      + `<div class="mold-chip"><b>${sp.totalPieces}조각</b><span>600×${sp.artH} · 1판 ${sp.perSheet}조각</span></div>`
+      + `<div class="mold-chip"><b>${fmt(f.width)}</b><span>${esc(sp.faceName)} 유효 폭 → ${f.pieces.join(' + ')}</span></div>`
+      + `<div class="mold-chip"><b>${sp.wasteMm}</b><span>판당 남는 높이 (2,400 − ${sp.artH})</span></div>`;
+  }
+  let note;
+  if(sp.fin === 'art'){
+    note = `<p class="slat-note"><b>02 투톤 아트보드</b> — 상단 <b>${esc(o.color)}</b> ${o.upN}개 (${o.upH}쪽 면치기) · 하단 <b>${esc(o.lowColor)}</b> ${o.lowN}개 (${o.lowH}쪽 면치기)로 B&B 발주표에 색별로 나뉘어 실립니다. 라인타공은 01 스탠다드와 같이 포인트 1면 전체입니다.</p>`;
+  } else if(sp.fin === 'slat'){
+    note = `<p class="slat-note"><b>03 시그니처</b> — 라인타공판 600×2,400×9T를 <b>600×800 조각 3장(로스 0)</b>으로 잘라 하단 세로결 ${fmt(sp.lowerH)}에 4면 시공합니다. 문 면은 문 폭 ${fmt(sp.dw)}을 공제합니다. <b>상단 아트보드 = 내경 ${fmt(sp.artH)} − 800 = ${fmt(sp.upperH)}</b> × 4면은 B&B 발주표의 상단 아트보드 줄로 발주합니다.</p>`;
+  } else {
+    note = `<p class="slat-note"><b>01 스탠다드</b> — 포인트 1면(${esc(sp.faceName)})은 전체 라인타공이고, 나머지 3면 + 천장은 기존 아트보드 발주표 그대로입니다. 라인타공 높이는 내부 마감 높이 <b>${fmt(sp.artH)}</b> 기준이며, 원판 600×2,400 1장에서 600×${fmt(sp.artH)} ${sp.perSheet}조각을 뽑습니다.</p>`;
+  }
+  return `<section class="mold-card slat-card" data-slat data-slat-fin="${sp.fin}">
+    <div class="ord-head">
+      <b>라인타공 재단표 · 600×2,400×9T</b>
+      <span class="hint">${esc(hint)}</span>
+      <span class="spacer"></span>
+      <span class="slat-color-tag">${esc(sp.slatColor)}</span>
+    </div>
+    <div class="mold-meter">${meter}</div>
+    <div class="mold-body">
+      ${slatTableHTML(sp)}
+      ${note}
     </div>
   </section>`;
 }
@@ -8670,6 +8930,7 @@ function orderCardHTML(m, part){
   const parkItems = refItems.filter(it=> it.owner === 'park');
   const bnbItem = refItems.find(it=> it.owner === 'bnb');
   /* 박사장님 공장 재단 — 참고용이라 페이지 맨 밑으로 따로 내린다 (2026-11-26 대표님 지시) */
+  const slatPark = slatPlan(m, m.inp);
   const parkCard = `<section class="ord-card ref" data-ord-park>
     <div class="ord-head">
       <b>박사장님 공장 재단 · 참고 수량</b>
@@ -8678,7 +8939,14 @@ function orderCardHTML(m, part){
     <div class="ord-body">
       <div class="ord-block">
         <div class="ord-badges">${parkItems.map(badge).join('')}</div>
-        <p class="ord-note">PB 95T 벽판·내벽과 바닥 15T 합판은 박사장님이 공장에서 재단해 보내므로 여기에 적지 않습니다.${bnbItem ? ' · 비앤비 아트보드 9T ' + bnbItem.full + '장은 위 아트보드 발주표에서 복사합니다.' : ''}</p>
+        <p class="ord-note">PB 95T 벽판·내벽과 바닥 15T 합판은 박사장님이 공장에서 재단해 보내므로 여기에 적지 않습니다.${bnbItem ? ' · 비앤비 아트보드 9T ' + bnbItem.full + '장 · 라인타공 600×2,400 ' + slatPark.sheets + '장은 위 발주표에서 복사합니다.' : ''}</p>
+      </div>
+      <div class="ord-block" data-slat-park>
+        <h4>라인타공 600×2,400×9T 재단 <em>${esc(slatPark.finName)} · ${esc(slatPark.slatColor)} · 원판 ${slatPark.sheets}장 · ${slatPark.totalPieces}조각 (1판 ${slatPark.perSheet}조각)</em></h4>
+        ${slatTableHTML(slatPark)}
+        <p class="ord-note">${slatPark.mode === 'all'
+          ? '03 시그니처 — 4면 하단 세로결 ' + slatPark.lowerH + ' (문 면 문 폭 ' + slatPark.dw + ' 공제) · 600×800 3조각/판(로스 ' + slatPark.wasteMm + ') · 원판 최소 ' + slatPark.sheets + '장 (남는 조각 ' + slatPark.leftoverPieces + ') · 상단 아트보드 내경 ' + slatPark.artH + ' − 800 = ' + slatPark.upperH
+          : esc(slatPark.finName) + ' — 포인트 1면(' + esc(slatPark.faceName) + ') 전체 · 높이 ' + slatPark.artH + ' (내경) · ' + slatPark.pieces.join(' + ') + ' → 600×2,400 원판 ' + slatPark.sheets + '장'}</p>
       </div>
     </div>
   </section>`;
@@ -9185,6 +9453,8 @@ function readInputs(){
     cobDia: +$('#cobDia').value || 55,
     cobInset: ($('#cobInset').value === '' ? 200 : (+$('#cobInset').value || 0)),
     bbColor: ($('#bbColor').value || '연베이지').trim(),
+    bbLow: (($('#bbLow') && $('#bbLow').value) || '화이트').trim(),
+    fin: (($('#finTrim') && $('#finTrim').value) || 'off'),
     bbFlame: state.bbFlame || 'non',
     bbAddr: ($('#bbAddr').value || '').trim(),
     slatColor: ($('#slatColor').value || '내추럴 오크').trim(),
@@ -9614,6 +9884,27 @@ function syncHeightWarn(m){
   }
 }
 
+/* 마감 구조 트림 (01 스탠다드 / 02 투톤 / 03 시그니처) — 패널 라벨·안내·하단 색 행 동기화 */
+function syncTrimUI(m){
+  const finEl = $('#finTrim');
+  const fin = slatFinOf(finEl ? finEl.value : 'off');
+  const sp = slatPlan(m, m.inp);
+  const tnote = $('#trimNote');
+  const bbLbl = $('#bbColorLbl'), bbHint = $('#bbColorHint');
+  const lowRow = $('#bbLowRow');
+  const slLbl = $('#slatColorLbl'), slHint = $('#slatColorHint');
+  if(bbLbl) bbLbl.textContent = fin === 'off' ? '아트보드 색상' : '상단 아트보드 색상';
+  if(bbHint) bbHint.textContent = fin === 'off' ? '3면 · 5색' : '위쪽 · 5색';
+  if(lowRow) lowRow.style.display = fin === 'art' ? '' : 'none';
+  if(slLbl) slLbl.textContent = fin === 'slat' ? '하단 세로결 라인타공 색상' : '라인타공 색상';
+  if(slHint) slHint.textContent = fin === 'slat' ? '하단 800 · 4면' : '1면 · 8색';
+  if(tnote){
+    if(fin === 'slat') tnote.innerHTML = '<b>03 시그니처</b> — 4면 하단 세로결 <b>800</b> 라인타공 + 상단 아트보드 <b>' + fmt(sp.artH) + ' − 800 = ' + fmt(sp.upperH) + '</b> · 600×2,400 원판 <b>' + sp.sheets + '장</b> (600×800 3조각/판 · ' + sp.totalPieces + '조각 · 남는 조각 ' + sp.leftoverPieces + ')';
+    else if(fin === 'art') tnote.innerHTML = '<b>02 투톤</b> — 상단 <b>' + esc(sp.bbColor) + '</b> · 하단 <b>' + esc(sp.bbLow) + '</b> 아트보드 + 포인트 1면(' + esc(sp.faceName) + ') 라인타공 <b>' + sp.sheets + '장</b> (' + sp.pieces.join(' + ') + ' · 높이 ' + fmt(sp.artH) + ')';
+    else tnote.innerHTML = '<b>01 스탠다드</b> — 통 아트보드 3면 + 포인트 1면(' + esc(sp.faceName) + ') 전체 라인타공 <b>' + sp.sheets + '장</b> (' + sp.pieces.join(' + ') + ' · 높이 ' + fmt(sp.artH) + ')';
+  }
+}
+
 /* =====================================================================
    2026-12-28 — 고객용 A-101 도면 뷰어 (?client=1 · not embed)
    · 기본: 도면 전체(A-101 표제란·치수선 포함)가 화면에 잘림 없이 들어오는 맞춤(fit) · 중앙 정렬
@@ -9853,6 +10144,7 @@ function render(){
   syncJointUI(m);
   syncDoorHUI(m);
   syncHeightWarn(m);
+  syncTrimUI(m);
 
   /* ── 고객용 클린 모드 (?client=1) — A-101 고객용 설계도 한 장만 그린다 ── */
   if(CLIENT_MODE){
@@ -9907,7 +10199,8 @@ function render(){
     + accHTML('cut','판 개수 · 재단 치수표','A-104 · 판 종류별 치수와 수량', wrapSheet('tbl'))
     + accHTML('bom','자재 산출표 · 발주 체크리스트','A-104B · 원판 환산 · 발주 준비', wrapSheet('bom'))
     + (byId('room')? accHTML('room','방 배치 참고도','A-106 · 방 안에 들어가는지 확인용', wrapSheet('room')) : '')
-    + accHTML('bnb','비앤비 아트보드 발주표','라인타공 1면 제외 · 3면 + 천장 · 카톡 발주 양식', bnbCardHTML(m))
+    + accHTML('bnb','비앤비 아트보드 발주표', (m.inp.fin === 'slat' ? '03 시그니처 · 상단 아트보드 4면 + 천장' : (m.inp.fin === 'art' ? '02 투톤 · 상·하 아트보드 + 천장' : '라인타공 1면 제외 · 3면 + 천장')) + ' · 카톡 발주 양식', bnbCardHTML(m))
+    + accHTML('slat','라인타공 600×2,400 재단표', slatPlan(m, m.inp).finName + ' · 원판 ' + slatPlan(m, m.inp).sheets + '장 · 600×800 3조각/판 분할 재단', slatCardHTML(m))
     + accHTML('hkm','한경희마루 발주 · 몰딩 재단표','1차 출고 → 나머지 · 발주 문자 · 선접/후접 재단', orderCardHTML(m,'hkm') + moldCutCardHTML(m, m.inp))
     + accHTML('park','박사장님 공장 재단 · 참고 수량','PB 95T · 바닥 15T — 발주 없이 수량만 확인', orderCardHTML(m,'park'))
     + rulesHTML();
@@ -10103,7 +10396,9 @@ function syncURL(inp){
   const siteQ = String(inp.site || '').trim();
   if(siteQ) q.set('site', siteQ.slice(0, 40));
   /* 마감·조명 사양 — 시뮬레이터와 같은 키 이름으로 맞춰 둔다 */
+  if(inp.fin && inp.fin !== 'off') q.set('fin', inp.fin);
   if(inp.bbColor)    q.set('bb', inp.bbColor);
+  if(inp.fin === 'art' && inp.bbLow) q.set('low', inp.bbLow);
   if(inp.slatColor)  q.set('sl', inp.slatColor);
   if(inp.floorColor) q.set('fl', inp.floorColor);
   if(inp.ledTemp && inp.ledTemp !== '4000') q.set('lt', inp.ledTemp);
@@ -10579,7 +10874,7 @@ function init(){
   })();
 
   ['#site','#customer','#date','#dwgNo','#W','#D','#H','#doorW','#doorH','#winCount','#winSide','#mod','#joint','#ceilDir','#lenSplit',
-   '#cobDia','#cobInset','#railSpec','#bbColor','#bbAddr','#slatColor','#floorColor','#moldColor',
+   '#cobDia','#cobInset','#railSpec','#finTrim','#bbColor','#bbLow','#bbAddr','#slatColor','#floorColor','#moldColor',
    '#roomW','#roomD','#roomDoorW','#boothClear','#boothAnchor','#cornerW','#cornerD',
    '#pjBack','#pjDist','#pjW','#pjH','#pjGap']
     .forEach(s=>{ const el=$(s); if(!el) return;
@@ -10763,13 +11058,16 @@ function init(){
     const opt = Array.prototype.slice.call(el.options).find(o=>o.value===v || o.text===v);
     if(opt) el.value = opt.value;
     /* 과거 12색 이름이 링크로 넘어오면 발주표 글자가 틀어지지 않게 그 이름을 그대로 살린다 (목록은 5색 유지) */
-    else if(sel === '#bbColor'){
+    else if(sel === '#bbColor' || sel === '#bbLow'){
       const legacy = document.createElement('option');
       legacy.value = v; legacy.text = v; legacy.dataset.legacy = '1';
       el.appendChild(legacy); el.value = v;
     }
   };
+  const qFin = q.get('fin') || src.fin;
+  if($('#finTrim')) $('#finTrim').value = slatFinOf(qFin);
   setSel('#bbColor',    q.get('bb') || src.bbColor);
+  setSel('#bbLow',      q.get('low') || src.bbLow);
   setSel('#slatColor',  q.get('sl') || src.slatColor);
   setSel('#floorColor', q.get('fl') || src.floorColor);
   if(moldEl){
@@ -10849,7 +11147,7 @@ function init(){
 }
 
 /* 테스트·자동화용 핸들 (콘솔에서 __beo.render() 등) */
-window.__beo = { render, buildModel, bnbOrder, moldingCalc, moldCutPlan, moldPlanText, state, get model(){ return state.model; } };
+window.__beo = { render, buildModel, bnbOrder, slatPlan, slatCardHTML, slatSplit, moldingCalc, moldCutPlan, moldPlanText, state, get model(){ return state.model; } };
 
 /* =====================================================================
    관리자 키 인증 게이트
