@@ -164,6 +164,11 @@
         + '</section>';
     }
     var memoOpen = null;
+    /* 2026-12-28 설치 희망일 1~3순위 — admin.html 에서 [설치일] 이 이미 확정된 고객은 입력 폼 대신 확정 배지를 보여 준다 */
+    var PD_MIN_DAYS = 1;   /* 오늘 이후(내일부터) 날짜만 선택 — 과거 선택 방지 */
+    var installDate = /^\d{4}-\d{2}-\d{2}$/.test(String(opts.installDate || '')) ? String(opts.installDate) : '';
+    var installTime = String(opts.installTime || '').trim().slice(0, 12);
+    var datesLocked = !!installDate;
     /* 2026-12-28 — 3D 기본 메인 + 2D 보조(도면) 탭: 링크를 열자마자 3D 가 첫 화면에 바로 뜬다 */
     var pv = { mode: '3d', ready: false, iframe: null, timer: 0, slow: false, applied: null };
     var toastTimer = 0;
@@ -471,9 +476,10 @@
       return out;
     }
     function comboSelShort(){
-      if (sel.fin === 'art') return '투톤 모던 · ' + O.art(sel.ab).label + ' → ' + O.art(sel.low).label;
-      if (sel.fin === 'slat') return '세로결 · ' + O.art(sel.ab).label + ' / ' + O.slat(sel.sl).label + ' ' + O.slat(sel.sl).code;
-      return '기본 1단 · ' + O.art(sel.ab).label + ' / ' + O.slat(sel.sl).label + ' ' + O.slat(sel.sl).code;
+      /* 2026-12-28 — 하단 바 조합 문구를 01 스탠다드 · 02 투톤 · 03 시그니처 명칭으로 통일(options.html 정본과 같은 문구) */
+      if (sel.fin === 'art') return '02 투톤 · ' + O.art(sel.ab).label + ' → ' + O.art(sel.low).label;
+      if (sel.fin === 'slat') return '03 시그니처 · ' + O.art(sel.ab).label + ' / ' + O.slat(sel.sl).label + ' ' + O.slat(sel.sl).code;
+      return '01 스탠다드 · ' + O.art(sel.ab).label + ' / ' + O.slat(sel.sl).label + ' ' + O.slat(sel.sl).code;
     }
     function previewChipsHtml(){
       return comboChips().map(function(c){
@@ -712,17 +718,29 @@
     function presetButtonHtml(p){
       var on = presetOn(p);
       var abC = O.art(p.set.ab).hex;
-      var isSlat = p.set.fin !== 'art';
-      var lowC, lowG = abC;
-      if (isSlat){ var sl0 = O.slat(p.set.sl); lowC = sl0.hex; lowG = sl0.grain; }
-      else lowC = O.art(p.set.low).hex;
+      /* 2026-12-28 썸네일 구조 정본 — 3D 미리보기와 한눈에 일치:
+         · 01 스탠다드(fin 'off') : 좌측 포인트 1면 전체 라인타공(세로 약 29%) + 우측 넓은 통 아트보드 + 바닥 마루
+         · 02 투톤(fin 'art')    : 상단 아트보드 / 하단 아트보드 + 바닥 마루
+         · 03 시그니처(fin 'slat'): 상단 아트보드 / 하단 세로결 라인타공 + 바닥 마루 */
       var flC = O.floor(p.set.fl).hex;
-      return '<button type="button" class="apreset" data-act="preset" data-v="' + p.id + '" aria-pressed="' + (on ? 'true' : 'false') + '">'
-        + '<span class="apr-board" aria-hidden="true">'
-        + '<i class="apr-top" style="background-color:' + abC + '"></i>'
-        + '<i class="apr-low' + (isSlat ? ' slat' : '') + '" style="--c:' + lowC + ';--g:' + lowG + '"></i>'
-        + '<i class="apr-floor" style="background-color:' + flC + '"></i>'
-        + '</span>'
+      var board;
+      if (p.set.fin === 'off'){
+        var sl1 = O.slat(p.set.sl);
+        board = '<i class="apr-side slat" style="--c:' + sl1.hex + ';--g:' + sl1.grain + '"></i>'
+          + '<i class="apr-wall" style="background-color:' + abC + '"></i>'
+          + '<i class="apr-floor" style="background-color:' + flC + '"></i>';
+      } else if (p.set.fin === 'art'){
+        board = '<i class="apr-top" style="background-color:' + abC + '"></i>'
+          + '<i class="apr-low" style="background-color:' + O.art(p.set.low).hex + '"></i>'
+          + '<i class="apr-floor" style="background-color:' + flC + '"></i>';
+      } else {
+        var sl3 = O.slat(p.set.sl);
+        board = '<i class="apr-top" style="background-color:' + abC + '"></i>'
+          + '<i class="apr-low slat" style="--c:' + sl3.hex + ';--g:' + sl3.grain + '"></i>'
+          + '<i class="apr-floor" style="background-color:' + flC + '"></i>';
+      }
+      return '<button type="button" class="apreset" data-act="preset" data-v="' + p.id + '" data-fin="' + esc(p.set.fin) + '" aria-pressed="' + (on ? 'true' : 'false') + '">'
+        + '<span class="apr-board' + (p.set.fin === 'off' ? ' one' : '') + '" aria-hidden="true">' + board + '</span>'
         + '<span class="apr-trim">' + esc(p.trim || '') + (p.badge ? '<em class="apr-badge">' + esc(p.badge) + '</em>' : '') + '</span>'
         + '<b>' + esc(p.name) + '</b>'
         + '<small>' + esc(presetSubText(p, contract)) + '</small>'
@@ -1074,9 +1092,78 @@
       bindPayNote();
     }
 
+    /* ---------------- 설치 희망일 1~3순위 (2026-12-28) --------------
+       절대 원칙: 대표님 일정·예약 달력은 공개하지 않는다. 고객은 원하는 설치 희망일 1·2·3순위만 적고 최종 날짜는 대표님이 확정한다.
+       · admin.html 에서 [설치일] 이 확정된 고객(datesLocked) → 입력 폼 대신 「확정 설치일: YYYY. M. D (요일)」 배지
+       · 미확정 고객 → 1순위(권장) · 2순위(선택) · 3순위(선택) 날짜 + 시간대(오전/오후/무관) 칩 */
+    var ICON_CAL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.4"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M8 13.2h2.4M13.6 13.2H16M8 16.6h2.4M13.6 16.6H16"/></svg>';
+    var ICON_INFO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.2"/></svg>';
+    function pdFmtInstall(){
+      var dt = O.pdDateOf(installDate);
+      if (!dt) return '';
+      return dt.getFullYear() + '. ' + (dt.getMonth() + 1) + '. ' + dt.getDate() + ' (' + ['일','월','화','수','목','금','토'][dt.getDay()] + ')';
+    }
+    function pdMinAttr(){ return O.pdMinDate(PD_MIN_DAYS); }
+    function pdValidValue(v){
+      if (!O.pdDateOf(v)) return false;
+      return String(v) >= pdMinAttr();
+    }
+    function datesSection(){
+      if (datesLocked){
+        return '<section class="aic aidates is-locked" id="aiDatesSection" data-dates-locked="1" aria-label="확정 설치일">'
+          + '<div class="aidate-lock">'
+          + '<span class="aidate-lockic" aria-hidden="true">' + ICON_CAL + '</span>'
+          + '<div class="aidate-locktx"><span class="aiceyebrow">INSTALL DATE · 확정</span>'
+          + '<h2 class="aic-h">설치일이 확정되었습니다</h2>'
+          + '<p class="aidate-fixed" id="aiFixedDate">확정 설치일: ' + esc(pdFmtInstall()) + '</p>'
+          + (installTime ? '<span class="aidate-fixtime">' + esc(installTime) + ' 설치</span>' : '')
+          + '<small>대표님이 확정하신 설치일입니다. 일정 변경이 필요하시면 010-3001-5906으로 연락 주세요.</small>'
+          + '</div></div></section>';
+      }
+      var min = pdMinAttr();
+      var labels = ['1순위', '2순위', '3순위'];
+      var rows = '';
+      for (var i = 0; i < O.PD_RANKS; i++){
+        var it = sel.pd[i] || { d: '', t: 'any' };
+        var chips = O.PD_TIMES.map(function(t){
+          var on = it.t === t.v;
+          return '<button type="button" class="aidate-chip" data-act="pdtime" data-v="' + (i + 1) + ':' + t.v + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(t.label) + '</button>';
+        }).join('');
+        rows += '<div class="aidate-row' + (i === 0 ? ' is-first' : '') + '" data-rank="' + (i + 1) + '">'
+          + '<div class="aidate-line">'
+          + '<label class="aidate-rank" for="aiPd' + (i + 1) + '"><b>' + labels[i] + '</b>'
+          + (i === 0 ? '<em class="aidate-req">권장</em>' : '<em class="aidate-opt">선택</em>') + '</label>'
+          + '<input type="date" class="aidate-inp" id="aiPd' + (i + 1) + '" data-pd="' + (i + 1) + '" min="' + min + '" value="' + esc(it.d) + '" autocomplete="off" aria-label="' + labels[i] + ' 설치 희망일' + (i === 0 ? ' (권장)' : ' (선택)') + '">'
+          + '</div>'
+          + '<div class="aidate-times" role="group" aria-label="' + labels[i] + ' 시간대">' + chips + '</div>'
+          + '</div>';
+      }
+      return '<section class="aic aidates" id="aiDatesSection" aria-label="설치 희망일">'
+        + '<span class="aiceyebrow">STEP 05 · 설치 희망일</span>'
+        + '<h2 class="aic-h">설치 희망일 1~3순위</h2>'
+        + '<p class="aic-sub">원하시는 설치 날짜를 1순위부터 편하게 적어 주세요. 2·3순위는 비워 두셔도 됩니다.</p>'
+        + '<div class="aidate-rows">' + rows + '</div>'
+        + '<p class="aidate-note" id="aiDatesNote">' + ICON_INFO + '<span>적어 주신 1~3순위 중 제작·팀 일정을 확인해 확정 날짜를 문자로 안내해 드립니다.</span></p>'
+        + '</section>';
+    }
+    function sheetDatesHtml(){
+      if (datesLocked){
+        return '<div class="aisheet-block" id="aiSheetDates"><h3>설치일</h3>'
+          + '<div class="aisheet-pd is-fixed"><span class="aisheet-pdk">확정 설치일</span><b id="aiSheetFixedDate">' + esc(pdFmtInstall()) + '</b></div></div>';
+      }
+      var pdLn = O.pdLine(sel);
+      if (!pdLn){
+        return '<div class="aisheet-block" id="aiSheetDates"><h3>설치 희망일</h3>'
+          + '<div class="aisheet-pd is-empty" id="aiSheetPd">아직 설치 희망일을 적지 않으셨습니다. 「더 고르기」에서 1~3순위를 적어 주시면 함께 전달됩니다.</div></div>';
+      }
+      return '<div class="aisheet-block" id="aiSheetDates"><h3>설치 희망일</h3>'
+        + '<div class="aisheet-pd" id="aiSheetPd"><span class="aisheet-pdk">설치 희망</span><b id="aiSheetPdVal">' + esc(pdLn) + '</b></div>'
+        + '<p class="aisheet-pdnote">적어 주신 1~3순위 중 제작·팀 일정을 확인해 확정 날짜를 문자로 안내해 드립니다.</p></div>';
+    }
+
     /* ---------------- 결과 확인 ---------------- */
     function descHtml(withSwatch){
-      return O.describe(contract, sel).map(function(it){
+      return O.describe(contract, sel).filter(function(it){ return !(datesLocked && it.k === 'pd'); }).map(function(it){
         var sw = '';
         if (withSwatch) {
           if (it.k === 'fin' || it.k === 'ab') {
@@ -1131,6 +1218,13 @@
       var payLine = payLineText();
       if (payLine) L.push('결제·증빙: ' + payLine);
       if (depPaidOn()) L.push('잔금 안내: ' + paidBalanceNote(cal));
+      /* 설치 희망일 1~3순위 — 빈 순위는 생략 (확정 고객은 확정 설치일 한 줄) */
+      if (datesLocked){
+        L.push('확정 설치일: ' + pdFmtInstall() + (installTime ? ' ' + installTime : ''));
+      } else {
+        var pdLn = O.pdLine(sel);
+        if (pdLn) L.push('설치 희망: ' + pdLn);
+      }
       L.push('선택 링크: ' + resultUrl());
       return L.join('\n');
     }
@@ -1138,6 +1232,9 @@
       var smsHref = 'sms:01030015906?&body=' + encodeURIComponent(smsText(cal));
       var payLine = payLineText();
       var paidNote = depPaidOn() ? paidBalanceNote(cal) : '';
+      var dateLine = datesLocked
+        ? '<div class="aires-pay aires-date" id="aiResDate"><span>확정 설치일</span><b>' + esc(pdFmtInstall()) + (installTime ? ' ' + esc(installTime) : '') + '</b></div>'
+        : '';
       return '<section class="aic" aria-label="제작 요청 완료">'
         + '<div class="aires-top"><span class="aires-badge">' + ICON_CHECK + ' 제작 요청 완료' + (resultAt ? ' · ' + esc(resultAt) : '') + '</span><span class="aiceyebrow">YOUR CHOICE</span></div>'
         + '<h2 class="aic-h">고르신 옵션표</h2>'
@@ -1145,6 +1242,7 @@
         + '<div class="adesc-list">' + descHtml(true) + '</div>'
         + (payLine ? '<div class="aires-pay"><span>결제 · 증빙</span><b>' + esc(payLine) + '</b></div>' : '')
         + (paidNote ? '<div class="aires-pay"><span>잔금 안내</span><b>' + esc(paidNote) + '</b></div>' : '')
+        + dateLine
         + '</section>'
         + '<section class="aic" aria-label="금액">'
         + '<span class="aiceyebrow">PRICE</span><h2 class="aic-h">금액</h2>'
@@ -1202,9 +1300,9 @@
                d: c.d - fin('back') - fin('front') - INNER_FINISH_DROP, h: ih };
     }
     function finishLine(){
-      if (sel.fin === 'art') return '2단 투톤 · 상단 ' + O.art(sel.ab).label + ' / 하단 ' + O.art(sel.low).label;
-      if (sel.fin === 'slat') return '세로결 라인타공 · 상단 ' + O.art(sel.ab).label + ' / 하단 ' + O.slat(sel.sl).label;
-      return '기본 1단 · 아트보드 ' + O.art(sel.ab).label + ' · 라인타공 ' + O.slat(sel.sl).label + ' (' + O.slat(sel.sl).code + ')';
+      if (sel.fin === 'art') return '02 투톤 · 상단 ' + O.art(sel.ab).label + ' / 하단 ' + O.art(sel.low).label;
+      if (sel.fin === 'slat') return '03 시그니처 · 상단 ' + O.art(sel.ab).label + ' / 하단 세로결 ' + O.slat(sel.sl).label;
+      return '01 스탠다드 · 아트보드 ' + O.art(sel.ab).label + ' · 라인타공 ' + O.slat(sel.sl).label + ' (' + O.slat(sel.sl).code + ')';
     }
     function finalChecksHtml(cal){
       var g = O.grade(contract.g).label;
@@ -1249,6 +1347,7 @@
         + '<div class="aisheet-h"><div class="ttl"><span class="aiceyebrow">FINAL CHECK</span><h2 id="aiSheetTitle">이대로 제작 요청할까요?</h2></div>'
         + '<button type="button" class="aix" data-aisheet="close">닫기</button></div>'
         + finalChecksHtml(cal)
+        + sheetDatesHtml()
         + '<div class="aisheet-block"><h3>고르신 분위기 · 옵션</h3>' + descHtml(true) + '</div>'
         + (payLine ? '<div class="aisheet-block"><h3>결제 · 증빙</h3><div class="aisheet-pay"><b>' + esc(payLine) + '</b></div></div>' : '')
         + '<div class="aisheet-block"><h3>금액</h3>' + summaryHtml(cal) + '</div>'
@@ -1327,6 +1426,13 @@
         if (sel.rcpt !== v) sel.rcptNote = '';
         sel.rcpt = v;
         rcptMemo = { rcpt: sel.rcpt, rcptNote: sel.rcptNote || '' };
+      } else if (act === 'pdtime') {
+        /* 설치 희망일 시간대 칩 — data-v="<순위>:<am|pm|any>" */
+        var pvx = String(v || '').split(':');
+        var pri = Math.round(Number(pvx[0])) - 1;
+        var ptv = pvx[1];
+        if (datesLocked || pri < 0 || pri >= O.PD_RANKS || !O.PD_TIME_LABEL[ptv]) return;
+        sel.pd[pri].t = ptv;
       }
       sel = O.normalizeSel(sel, contract);
       clearDone();
@@ -1382,6 +1488,32 @@
       try { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e){}
     }
 
+    function bindDates(){
+      if (datesLocked) return;
+      var inps = el.querySelectorAll('[data-pd]');
+      for (var i = 0; i < inps.length; i++) bindPdInput(inps[i]);
+    }
+    function bindPdInput(inp){
+      if (!inp || inp.__pdWired) return;
+      inp.__pdWired = true;
+      var sync = function(){
+        var rank = Math.round(Number(inp.getAttribute('data-pd')) || 0) - 1;
+        if (rank < 0 || rank >= O.PD_RANKS) return;
+        var v = String(inp.value || '').trim();
+        if (v && !pdValidValue(v)){
+          /* 과거·너무 이른 날짜는 받지 않는다(min 속성과 같은 기준) */
+          inp.value = ''; v = '';
+          toast('내일 이후 날짜부터 선택하실 수 있습니다');
+        }
+        if (sel.pd[rank].d === v) return;
+        sel.pd[rank].d = v;
+        clearDone();
+        saveSel();
+        if (opts.onSelChange){ try { opts.onSelChange(sel); } catch (e){} }
+      };
+      inp.addEventListener('input', sync);
+      inp.addEventListener('change', sync);
+    }
     function render(){
       if (!contract || !sel) return;
       var isResult = mode === 'result';
@@ -1393,12 +1525,13 @@
         if (pv.mode !== '3d') setPvMode('3d');
       } else {
         body.innerHTML = doorSection() + moodSection() + detailSection() + requestSection()
-          + (depPaidOn() ? paidNoteHtml(cal) : paymentSection())
+          + (depPaidOn() ? paidNoteHtml(cal) : paymentSection()) + datesSection()
           + '<p class="ainline-note">' + (depPaidOn()
-              ? '마음에 드는 분위기를 고르시고 아래 <b>이대로 제작 요청!</b> 버튼을 눌러 주세요. 계약에 없는 옵션은 최종 확인 후 안내드립니다.'
-              : '마음에 드는 분위기를 고르시고, 결제 방법과 받으실 증빙을 고르신 뒤 아래 <b>이대로 제작 요청!</b> 버튼을 눌러 주세요. 계약에 없는 옵션은 최종 확인 후 안내드립니다.') + '</p>';
+              ? '마음에 드는 분위기를 고르시고' + (datesLocked ? '' : ', 설치 희망일을 적어 주신 뒤') + ' 아래 <b>이대로 제작 요청!</b> 버튼을 눌러 주세요. 계약에 없는 옵션은 최종 확인 후 안내드립니다.'
+              : '마음에 드는 분위기를 고르시고, 결제 방법과 받으실 증빙' + (datesLocked ? '' : ', 설치 희망일') + '을 고르신 뒤 아래 <b>이대로 제작 요청!</b> 버튼을 눌러 주세요. 계약에 없는 옵션은 최종 확인 후 안내드립니다.') + '</p>';
         bindMemo();
         bindPayNote();
+        bindDates();
         syncCardReq();
         bar.hidden = false;
         updateBar(cal);
@@ -1498,6 +1631,8 @@
       getMode: function(){ return mode; },
       getResultAt: function(){ return resultAt; },
       getCal: function(){ return O.compute(contract, sel); },
+      getDatesLocked: function(){ return datesLocked; },
+      getSmsText: function(){ return smsText(O.compute(contract, sel)); },
       setPvMode: setPvMode,
       openSheet: openSheet,
       closeSheet: closeSheet,
@@ -1506,5 +1641,5 @@
     };
   }
 
-  root.BEOCareAllIn = { version: '20261229b', create: create, restore: restore };
+  root.BEOCareAllIn = { version: '20261229c', create: create, restore: restore };
 })(typeof window !== 'undefined' ? window : this);

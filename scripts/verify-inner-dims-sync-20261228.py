@@ -425,7 +425,7 @@ def main():
                     low: (document.querySelector('#aiDetailSection [data-act="low"][aria-pressed="true"]') || {}).getAttribute ? document.querySelector('#aiDetailSection [data-act="low"][aria-pressed="true"]').getAttribute('data-v') : '' })""")
                 art_clicks.append({"id": pid, **st})
             ok_art = ok_art_names and all(
-                x["pressed"] == [x["id"]] and "+0원" in x["l1"] and "3,200,000원" in x["l2"] and "투톤 모던" in x["combo"]
+                x["pressed"] == [x["id"]] and "+0원" in x["l1"] and "3,200,000원" in x["l2"] and "02 투톤" in x["combo"]
                 for x in art_clicks)
             check("P2[390] 02 투톤 추천 조합 4종 — 카드 4장(화이트×연베이지 / 연베이지×진베이지 / 화이트×연그레이 / 연그레이×진그레이) · 각 원탭 → 그 카드만 선택 · 하단 바 「옵션 추가 +0원 / 최종 3,200,000원」",
                   ok_art, json.dumps({"cards": c_art, "clicks": art_clicks}, ensure_ascii=False)[:500])
@@ -453,7 +453,7 @@ def main():
                     sl: (document.querySelector('#aiDetailSection [data-act="sl"][aria-pressed="true"]') || {}).getAttribute ? document.querySelector('#aiDetailSection [data-act="sl"][aria-pressed="true"]').getAttribute('data-v') : '' })""")
                 slat_clicks.append({"id": pid, **st})
             ok_slat = ok_slat_names and all(
-                x["pressed"] == [x["id"]] and "+120,000원" in x["l1"] and "3,320,000원" in x["l2"] and "세로결" in x["combo"]
+                x["pressed"] == [x["id"]] and "+120,000원" in x["l1"] and "3,320,000원" in x["l2"] and "03 시그니처" in x["combo"]
                 for x in slat_clicks)
             check("P4[390] 03 시그니처 4종 원탭 — 각 카드만 선택 · 세로결 색(001·001·007·002) 반영 · 하단 바 「옵션 추가 +120,000원 / 최종 3,320,000원」 (단가 회귀 0)",
                   ok_slat, json.dumps(slat_clicks, ensure_ascii=False)[:500])

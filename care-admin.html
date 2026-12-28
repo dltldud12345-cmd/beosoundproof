@@ -218,6 +218,27 @@
   .opt-rline.paydep{border-bottom:0;padding-top:8px}
   .opt-rline.paydep + .opt-rline.paybal{border-bottom:0;padding-top:2px}
   .opt-rnote{margin:8px 0 0;font-size:11.5px;line-height:1.55;color:var(--muted);font-weight:600}
+  /* ---------- 설치 희망일 1~3순위 1탭 승인 (2026-12-29) ---------- */
+  .opt-pd{margin:10px 0 4px;border:1px solid #E3CEC2;border-radius:12px;background:#fff;padding:10px 12px;min-width:0}
+  .opt-pd-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+  .opt-pd-h b{font-size:12.5px;font-weight:800;color:var(--ink);letter-spacing:-.01em}
+  .opt-pd-h span{font-size:11px;font-weight:800;color:var(--accent-d);background:var(--accent-t);border:1px solid #A9D9CE;border-radius:999px;padding:2px 8px;white-space:nowrap}
+  .opt-pd-h span.none{color:var(--muted);background:var(--soft);border-color:var(--line)}
+  .opt-pd-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:8px;padding:5px 0;border-top:1px dashed var(--line2)}
+  .opt-pd-row.is-on{background:transparent}
+  .opt-pd-r{font-size:11px;font-weight:800;color:var(--muted);white-space:nowrap}
+  .opt-pd-d{font-size:13px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;min-width:0}
+  .opt-pd-t{font-size:11px;font-weight:700;color:var(--muted);white-space:nowrap}
+  .opt-pd-btn{min-height:44px;padding:0 14px;border:1px solid var(--accent-d);border-radius:10px;background:var(--accent-d);color:#fff;font-size:12.5px;font-weight:800;white-space:nowrap}
+  .opt-pd-btn:active{transform:translateY(1px)}
+  .opt-pd-btn[disabled]{opacity:.45;cursor:not-allowed}
+  .opt-pd-on{font-size:11.5px;font-weight:800;color:var(--accent-d);white-space:nowrap;padding:0 2px}
+  .opt-pd-note{margin:6px 0 0;font-size:11px;line-height:1.55;color:var(--muted);font-weight:600}
+  .opt-pd-conf{margin-top:8px;border-radius:10px;background:var(--warn-bg);border:1px solid #EDC3B5;padding:8px 10px}
+  .opt-pd-cq{margin:0 0 6px;font-size:12px;line-height:1.5;color:var(--warn);font-weight:700;overflow-wrap:anywhere}
+  .opt-pd-ca{display:flex;gap:8px}
+  .opt-pd-cbtn{flex:1;min-height:44px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink2);font-size:12.5px;font-weight:800}
+  .opt-pd-cbtn.ok{background:var(--accent-d);border-color:var(--accent-d);color:#fff}
   .opt-warn{margin:8px 0 0;border-radius:10px;background:var(--warn-bg);color:var(--warn);font-size:11.5px;font-weight:700;line-height:1.5}
   .opt-warn summary{min-height:44px;display:flex;align-items:center;padding:0 10px;cursor:pointer;font-size:12px;list-style:none}
   .opt-warn summary::-webkit-details-marker{display:none}
@@ -630,7 +651,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="assets/beo-pay-math.js?v=20261228a"></script>
-<script src="assets/option-select.js?v=20261229b"></script>
+<script src="assets/option-select.js?v=20261229c"></script>
 <script>
 (function(){
   "use strict";
@@ -1806,6 +1827,90 @@
     if (!box) return;
     box.outerHTML = optionBoxHtml(q);
   }
+  /* ---------- 설치 희망일 1~3순위 1탭 승인 (2026-12-29) ----------
+     고객이 고른 설치 희망일(결과 링크 s.pd)을 대표님이 「승인」 1탭으로 확정한다.
+     · 메모에 [설치일]YYYY-MM-DD (시간대 매핑: 오전 → 09:00 · 오후 → 13:00 · 무관 → 시간 없음)를 저장
+     · 기존 pushMemo 경로(운영 RPC relocation_admin update)를 그대로 쓴다 — 새 DB 컬럼 0
+     · admin.html 일정 탭은 같은 메모 [설치일] 태그를 읽으므로 저장 즉시 연동된다
+     · 기존 [설치일] 이 다른 날짜/시간이면 바로 덮지 않고 인라인 확인 바를 먼저 띄운다 */
+  function pdApproveKey(qid, rank){ return String(qid) + ":" + String(rank); }
+  function pdTimeOf(tv){ return tv === "am" ? "09:00" : (tv === "pm" ? "13:00" : ""); }
+  function memoWithInstall(raw, dateV, timeV){
+    var lines = String(raw || "").split(/\r?\n/).filter(function(l){ return String(l).trim().indexOf("[설치일]") !== 0; });
+    var tag = "[설치일]" + dateV + (timeV ? " " + timeV : "");
+    var at = -1;
+    for (var i = 0; i < lines.length; i++){ if (String(lines[i]).trim().indexOf("[문]") === 0) at = i; }
+    if (at >= 0) lines.splice(at + 1, 0, tag); else lines.push(tag);
+    return lines.join("\n").slice(0, 2000);
+  }
+  function approveInstallDate(q, dateV, timeV){
+    if (!q || !validDay(dateV)) return;
+    var prevPipe = JSON.stringify(pipeOf(q.id));
+    var prevMemo = q.memo;
+    var memo = memoWithInstall(q.memo, validDay(dateV), timeV || "");
+    state.pdConfirm = ""; state.pdBusy = String(q.id);
+    setPipeLocal(q.id, { installDate: validDay(dateV), installTime: timeV || "", noDate: false, timeCleared: false });
+    render();
+    pushMemo(q, memo, function(ok){
+      state.pdBusy = "";
+      if (!ok){
+        var o = readPipe(); var qk = String(q.id);
+        if (prevPipe && prevPipe !== "{}") o[qk] = JSON.parse(prevPipe); else delete o[qk];
+        writeJSON(PIPE_KEY, o);
+        q.memo = prevMemo;
+        render();
+        toast("설치일을 저장하지 못했습니다 — 잠시 뒤 다시 시도해 주세요");
+        return;
+      }
+      render();
+      toast("설치일 확정 — " + fmtDay(validDay(dateV)) + (timeV ? " " + timeV : " · 시간 미지정") + " · admin.html 일정 탭에 연동됐습니다");
+    });
+  }
+  function pdApproveHtml(q, sel){
+    if (!window.BEOOption || !window.BEOOption.pdEntries) return "";
+    var O = window.BEOOption;
+    var entries = O.pdEntries(sel);
+    if (!entries.length) return "";
+    var cur = installOf(q);
+    var curDate = cur.date || "", curTime = String(cur.time || "").trim();
+    var busy = String(state.pdBusy || "") === String(q.id);
+    var cf = String(state.pdConfirm || "");
+    var cfRank = cf.indexOf(String(q.id) + ":") === 0 ? Math.round(Number(cf.split(":")[1]) || 0) : 0;
+    var cfEnt = null;
+    entries.forEach(function(e){ if (e.rank === cfRank) cfEnt = e; });
+    var rows = entries.map(function(e){
+      var tm = pdTimeOf(e.t);
+      var on = (curDate === e.d && curTime === tm);
+      return '<div class="opt-pd-row' + (on ? ' is-on' : '') + '" data-optpdrow="' + esc(e.rank) + '">'
+        + '<span class="opt-pd-r">' + e.rank + '순위</span>'
+        + '<b class="opt-pd-d">' + esc(O.pdShort(e.d, e.t)) + '</b>'
+        + '<span class="opt-pd-t">' + (tm ? esc(tm) + ' 설치' : '시간 미지정') + '</span>'
+        + (on
+            ? '<span class="opt-pd-on" data-optpdon="' + esc(e.rank) + '">✓ 확정</span>'
+            : '<button type="button" class="opt-pd-btn" data-optpdok="' + esc(pdApproveKey(q.id, e.rank)) + '"' + (busy ? ' disabled' : '') + '>승인</button>')
+        + '</div>';
+    }).join('');
+    var cfBar = '';
+    if (cfEnt && curDate){
+      var cfTm = pdTimeOf(cfEnt.t);
+      if (!(curDate === cfEnt.d && curTime === cfTm)){
+        cfBar = '<div class="opt-pd-conf" role="group" aria-label="확정 설치일 변경 확인">'
+          + '<p class="opt-pd-cq">기존 확정 설치일 <b>' + esc(fmtDay(curDate)) + (curTime ? ' ' + esc(curTime) : '') + '</b>을(를) <b>'
+          + esc(O.pdShort(cfEnt.d, cfEnt.t)) + (cfTm ? ' ' + esc(cfTm) : ' 시간 미지정') + '</b>(으)로 바꿀까요?</p>'
+          + '<div class="opt-pd-ca"><button type="button" class="opt-pd-cbtn" data-optpdcancel="1"' + (busy ? ' disabled' : '') + '>취소</button>'
+          + '<button type="button" class="opt-pd-cbtn ok" data-optpdok="' + esc(cf) + '"' + (busy ? ' disabled' : '') + '>변경 승인</button></div></div>';
+      }
+    }
+    var anyT = entries.some(function(e){ return e.t === 'any'; });
+    var head = '<span' + (curDate ? '' : ' class="none"') + '>' + (curDate
+      ? '확정 설치일 ' + esc(fmtDay(curDate)) + (curTime ? ' ' + esc(curTime) : ' · 시간 미지정')
+      : '아직 미확정') + '</span>';
+    var note = '<p class="opt-pd-note">「승인」을 누르면 메모에 [설치일] 이 저장되고 admin.html 일정 탭에 바로 연동됩니다 · 오전 → 09:00 · 오후 → 13:00 · 무관은 시간 없이 저장'
+      + (anyT ? ' (무관으로 승인하면 시간 미지정 → admin 일정의 「날짜만 확인됨」 목록에 표시)' : '') + '.</p>';
+    return '<div class="opt-pd" data-optpd="' + esc(q.id) + '" data-optpddone="' + (curDate ? '1' : '') + '">'
+      + '<div class="opt-pd-h"><b>설치 희망일 1~3순위</b>' + head + '</div>'
+      + rows + cfBar + note + '</div>';
+  }
   function optionResultHtml(q, oc){
     var saved = optResOf(q.id);
     if (!saved || !saved.code || !window.BEOOption) return "";
@@ -1821,7 +1926,8 @@
       var depR = (Number(c.dp) > 0) ? Math.min(Number(c.dp), cal.total) : Math.floor(cal.base / 2);
       payR = { deposit: depR, balance: Math.max(0, cal.total - depR) };
     }
-    var desc = O.describe(c, sel).map(function(it){
+    /* 설치 희망일(pd)은 아래 1탭 승인 블록에서 순위·시간대·승인 버튼과 함께 보여 준다 */
+    var desc = O.describe(c, sel).filter(function(it){ return it.k !== 'pd'; }).map(function(it){
       return '<div class="opt-rline"><span>' + esc(it.label) + '</span><b>' + esc(it.value) + '</b></div>';
     }).join("");
     var lines = '<div class="opt-rline"><span>계약 금액</span><b>' + esc(O.won(cal.base)) + '원</b></div>';
@@ -1857,6 +1963,7 @@
       + '</div>'
       + diff
       + payH
+      + pdApproveHtml(q, sel)
       + '<div class="opt-rlist">' + desc + inc + lines + '</div>'
       + '<div class="actgrid">'
       + '<button type="button" class="obtn" data-optmemo="' + esc(q.id) + '">' + ic("copy") + '<span>발주 메모 복사</span></button>'
@@ -2979,7 +3086,9 @@
     inqLimit: 5,
     delTarget: "",
     delBusy: false,
-    stageBusy: ""
+    stageBusy: "",
+    pdConfirm: "",   /* 설치 희망일 승인 — 기존 [설치일] 교체 확인 대기 키(qid:rank) */
+    pdBusy: ""       /* 승인 저장 중인 고객 id */
   };
   var app = document.getElementById("app");
 
@@ -3531,7 +3640,7 @@
       importOptionResult(ta.getAttribute("data-optimport"), raw, true);
     });
     app.addEventListener("click", function(e){
-      var t = e.target.closest ? e.target.closest("[data-kpi],[data-fold],[data-toggle],[data-copy],[data-more],[data-copy-delay],[data-carelink],[data-inq-toggle],[data-inq-reply],[data-inq-more],[data-crq-jump],[data-crq-copy],[data-crq-done],[data-crq-open],[data-allincopy],[data-allinsms],[data-optload],[data-optmemo],[data-optbp],[data-optsim],[data-optclear],[data-ordpark],[data-ordsup],[data-del],[data-del-cancel],[data-del-ok],#inq-h") : null;
+      var t = e.target.closest ? e.target.closest("[data-kpi],[data-fold],[data-toggle],[data-copy],[data-more],[data-copy-delay],[data-carelink],[data-inq-toggle],[data-inq-reply],[data-inq-more],[data-crq-jump],[data-crq-copy],[data-crq-done],[data-crq-open],[data-allincopy],[data-allinsms],[data-optload],[data-optmemo],[data-optbp],[data-optsim],[data-optclear],[data-optpdok],[data-optpdcancel],[data-ordpark],[data-ordsup],[data-del],[data-del-cancel],[data-del-ok],#inq-h") : null;
       if (!t) return;
       if (t.hasAttribute("data-ordpark")){
         var qOrdP = findQuote(t.getAttribute("data-ordpark"));
@@ -3616,6 +3725,35 @@
         refreshOptionBox(qclr);
         render();
         toast("불러온 고객 선택을 지웠습니다");
+        return;
+      }
+      if (t.hasAttribute("data-optpdcancel")){
+        state.pdConfirm = "";
+        render();
+        return;
+      }
+      if (t.hasAttribute("data-optpdok")){
+        var pdKey = String(t.getAttribute("data-optpdok") || "");
+        var pdParts = pdKey.split(":");
+        var qpd = findQuote(pdParts[0]); if (!qpd) return;
+        var pdS = optResOf(qpd.id);
+        var pdDec = (pdS && window.BEOOption) ? window.BEOOption.decode(pdS.code) : null;
+        if (!pdDec || pdDec.kind !== "result"){ toast("불러온 고객 선택이 없습니다"); return; }
+        var pdN = window.BEOOption.pdNormalize(pdDec.sel.pd);
+        var pdIdx = Math.round(Number(pdParts[1]) || 0) - 1;
+        var pdE = (pdIdx >= 0 && pdIdx < pdN.length) ? pdN[pdIdx] : null;
+        if (!pdE || !pdE.d) return;
+        var pdTm = pdTimeOf(pdE.t);
+        var curI2 = installOf(qpd);
+        var curD2 = curI2.date || "", curT2 = String(curI2.time || "").trim();
+        if (curD2 === pdE.d && curT2 === pdTm){ toast("이미 이 날짜로 확정되어 있습니다"); return; }
+        if (curD2 && String(state.pdConfirm || "") !== pdKey){
+          /* 기존 [설치일] 이 있으면 바로 덮지 않고 확인 바를 먼저 띄운다 */
+          state.pdConfirm = pdKey;
+          render();
+          return;
+        }
+        approveInstallDate(qpd, pdE.d, pdTm);
         return;
       }
       if (t.hasAttribute("data-kpi")){

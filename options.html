@@ -244,10 +244,17 @@ button{cursor:pointer}
 .preset:active{transform:scale(.985)}
 .preset[aria-pressed="true"]{border-color:var(--navy);background:#FFFDF8;box-shadow:0 0 0 1px var(--navy),0 16px 30px -22px rgba(13,26,43,.55)}
 .pr-board{display:grid;grid-template-rows:1fr 1fr 6px;width:100%;height:58px;border-radius:3px;overflow:hidden;border:1px solid rgba(21,18,13,.16);margin-bottom:6px;background:#fff}
+/* 2026-12-28 — 01 스탠다드 썸네일 정본: 좌측 포인트 1면 전체 라인타공(세로 약 29%) + 우측 넓은 통 아트보드 + 바닥 마루 */
+.pr-board.one{grid-template-columns:29% minmax(0,1fr);grid-template-rows:1fr 6px}
+.pr-board.one .pr-side{grid-column:1;grid-row:1;display:block}
+.pr-board.one .pr-wall{grid-column:2;grid-row:1;display:block;box-shadow:inset 1px 0 0 rgba(21,18,13,.22)}
+.pr-board.one .pr-floor{grid-column:1 / -1;grid-row:2}
 .pr-board i{display:block}
 .pr-top{background-image:linear-gradient(180deg,rgba(255,255,255,.24),rgba(0,0,0,.07))}
+.pr-wall{background-image:linear-gradient(180deg,rgba(255,255,255,.24),rgba(0,0,0,.07))}
 .pr-low{background-color:var(--c);background-image:linear-gradient(180deg,rgba(255,255,255,.16),rgba(0,0,0,.09))}
 .pr-low.slat{background-color:var(--c);background-image:repeating-linear-gradient(90deg,var(--c) 0 3px,var(--g) 3px 4px)}
+.pr-side.slat{background-color:var(--c);background-image:repeating-linear-gradient(90deg,var(--c) 0 3px,var(--g) 3px 4px)}
 .pr-trim{display:flex;align-items:center;gap:5px;width:100%;font-size:9.5px;font-weight:800;letter-spacing:.12em;color:var(--gold-2);line-height:1.35}
 .pr-badge{font-style:normal;font-size:9.5px;font-weight:800;color:#FBF8F1;background:var(--navy);border-radius:2px;padding:1px 4px;letter-spacing:.04em;line-height:1.3}
 .preset b{display:block;font-family:var(--serif);font-size:14px;font-weight:600;color:var(--ink);letter-spacing:-.02em;line-height:1.32;min-width:0;max-width:100%;word-break:keep-all}
@@ -496,7 +503,7 @@ button{cursor:pointer}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="assets/beo-pay-math.js?v=20261228a"></script>
-<script src="assets/option-select.js?v=20261229b"></script>
+<script src="assets/option-select.js?v=20261229c"></script>
 <script>
 (function(){
   'use strict';
@@ -1132,17 +1139,26 @@ button{cursor:pointer}
       + '<div class="presets' + (presets.length === 1 ? ' one' : '') + '" role="group" aria-label="' + esc(finLabel) + ' 추천 조합">' + presets.map(function(p){
           var on = presetOn(p);
           var abC = O.art(p.set.ab).hex;
-          var isSlat = p.set.fin !== 'art';
-          var lowC, lowG = abC;
-          if (isSlat){ var sl0 = O.slat(p.set.sl); lowC = sl0.hex; lowG = sl0.grain; }
-          else lowC = O.art(p.set.low).hex;
+          /* 2026-12-28 썸네일 구조 정본 — care-allin.js 와 같음(01 스탠다드 = 좌측 라인타공 1면 + 우측 통 아트보드 · 02 투톤 = 상/하 아트보드 · 03 시그니처 = 상단 아트보드 + 하단 세로결) */
           var flC = O.floor(p.set.fl).hex;
-          return '<button type="button" class="preset" data-act="preset" data-v="' + p.id + '" aria-pressed="' + (on ? 'true' : 'false') + '">'
-            + '<span class="pr-board" aria-hidden="true">'
-            + '<i class="pr-top" style="background-color:' + abC + '"></i>'
-            + '<i class="pr-low' + (isSlat ? ' slat' : '') + '" style="--c:' + lowC + ';--g:' + lowG + '"></i>'
-            + '<i class="pr-floor" style="background-color:' + flC + '"></i>'
-            + '</span>'
+          var board;
+          if (p.set.fin === 'off'){
+            var sl1 = O.slat(p.set.sl);
+            board = '<i class="pr-side slat" style="--c:' + sl1.hex + ';--g:' + sl1.grain + '"></i>'
+              + '<i class="pr-wall" style="background-color:' + abC + '"></i>'
+              + '<i class="pr-floor" style="background-color:' + flC + '"></i>';
+          } else if (p.set.fin === 'art'){
+            board = '<i class="pr-top" style="background-color:' + abC + '"></i>'
+              + '<i class="pr-low" style="background-color:' + O.art(p.set.low).hex + '"></i>'
+              + '<i class="pr-floor" style="background-color:' + flC + '"></i>';
+          } else {
+            var sl3 = O.slat(p.set.sl);
+            board = '<i class="pr-top" style="background-color:' + abC + '"></i>'
+              + '<i class="pr-low slat" style="--c:' + sl3.hex + ';--g:' + sl3.grain + '"></i>'
+              + '<i class="pr-floor" style="background-color:' + flC + '"></i>';
+          }
+          return '<button type="button" class="preset" data-act="preset" data-v="' + p.id + '" data-fin="' + esc(p.set.fin) + '" aria-pressed="' + (on ? 'true' : 'false') + '">'
+            + '<span class="pr-board' + (p.set.fin === 'off' ? ' one' : '') + '" aria-hidden="true">' + board + '</span>'
             + '<span class="pr-trim">' + esc(p.trim || '') + (p.badge ? '<em class="pr-badge">' + esc(p.badge) + '</em>' : '') + '</span>'
             + '<b>' + esc(p.name) + '</b>'
             + '<small>' + esc(presetSubText(p)) + '</small>'

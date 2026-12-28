@@ -281,8 +281,8 @@ def main():
             # 02 투톤 추천 조합 원탭 → 3D/금액 즉시 (투톤은 +0원 유지)
             safe_tap(pg, '#aiMoodSection .apreset[data-v="twotone"]', wait=0.3)
             b_tw = bar(pg)
-            check("P3a[390] 02 투톤 추천 조합 원탭 → 하단 바 조합 문구 「투톤 모던 · 연베이지 → 화이트」 · 옵션 추가 +0원 / 3,200,000원 유지",
-                  "투톤 모던" in b_tw["combo"] and "화이트" in b_tw["combo"]
+            check("P3a[390] 02 투톤 추천 조합 원탭 → 하단 바 조합 문구 「02 투톤 · 연베이지 → 화이트」 · 옵션 추가 +0원 / 3,200,000원 유지",
+                  "02 투톤" in b_tw["combo"] and "화이트" in b_tw["combo"]
                   and "옵션 추가 +0원" in b_tw["l1"] and "3,200,000원" in b_tw["l2"], json.dumps(b_tw, ensure_ascii=False))
 
             # ================= M) 금액 정산표 — 1원 오차 0 (#53867 · #53893) =================
