@@ -860,7 +860,7 @@
         <div class="field"><label for="D">외경 세로 <span class="hint">mm</span></label><input type="number" id="D" value="1800" min="800" max="6000" step="10"></div>
       </div>
       <div class="row2">
-        <div class="field"><label for="H">외고 높이 <span class="hint">mm · 전체 높이(H)</span></label><input type="number" id="H" value="2280" min="1600" max="3000" step="10"></div>
+        <div class="field"><label for="H">외고 높이 <span class="hint">mm · 전체 높이(H)</span></label><input type="number" id="H" value="2195" min="1600" max="3000" step="10"></div>
         <div class="field"><label for="doorW">문 폭 <span class="hint">mm · 기본 600 / 700 / 800</span></label>
           <div class="seg" id="doorWSel" style="margin-bottom:6px">
             <button type="button" data-dw="600" aria-pressed="false">600</button>
@@ -9439,7 +9439,7 @@ function readInputs(){
     dwgNo: $('#dwgNo').value.trim() || 'BP-01',
     W: +$('#W').value || 1500,
     D: +$('#D').value || 1800,
-    H: +$('#H').value || 2280,
+    H: +$('#H').value || 2195,
     doorW: +$('#doorW').value || 700,
     doorH: +$('#doorH').value || 1800,
     doorSide: state.doorSide || 'front',
@@ -10962,7 +10962,7 @@ function init(){
     /* 관리자 견적(또는 시뮬레이터)에서 넘어온 치수 — 저장값보다 우선. 규격은 넘어온 값을 외경으로 쓴다. */
     src.W = qW || (+src.W || 1500);
     src.D = qD || (+src.D || 1800);
-    src.H = qH || 2280;
+    src.H = qH || 2195;
     const ds = pickV(q.get('ds'), ['front','back','left','right']);
     const da = pickV(q.get('da'), ['left','center','right']);
     if(ds) src.doorSide = ds;
@@ -11015,7 +11015,7 @@ function init(){
   /* 천장 마블 두께 옵션 — 기본 45T×2겹. 외고 기준 표준 높이(2,195/2,165/2,150)가 바뀌므로 curWallTop 계산 전에 먼저 복원한다 */
   const qCm = q.get('cm');
   if(CEIL_MARBLE[qCm]) setSeg('#ceilMarble','ceilMarble', qCm);
-  const curH = +$('#H').value || 2280;
+  const curH = +$('#H').value || 2195;
   const curWallTop = wallTopForH(curH, state.ceilMarble || '45x2');
   if(qDh && qDh >= 1200 && qDh <= 2100){
     $('#doorH').value = Math.round(qDh); state.doorHManual = true;
