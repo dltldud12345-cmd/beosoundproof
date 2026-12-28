@@ -314,6 +314,8 @@ def main():
               const nn = (s) => Number(String(s || '').replace(/[^0-9]/g, '') || 0);
               return { total: nn(t('aiTotal')), dep: nn(t('aiDep')), bal: nn(t('aiBal')),
                        bar2: (document.getElementById('aiBarL2') || {}).innerText || '',
+                       paid: (document.getElementById('aiPaidNote') || {}).textContent || '',
+                       hasPaySec: !!document.getElementById('aiPaySection'),
                        cardNote: (document.getElementById('aiPayCardReqNote') || {}).innerText || '',
                        cardBtn: (document.getElementById('aiPayCardReq') || {}).textContent || '' };
             }""")
@@ -326,8 +328,8 @@ def main():
         h1 = hero(pg)
         check("B2 시창 600×800(+240,000) 선택 즉시 — 히어로 총액 3,440,000 · 계약금 1,600,000 고정 · 잔금 1,840,000",
               h1["total"] == 3440000 and h1["dep"] == 1600000 and h1["bal"] == 1840000, h1)
-        check("B3 하단 바 최종 금액 3,440,000원 · 잔금 카드 결제 요청 안내 1,840,000원",
-              "3,440,000" in h1["bar2"] and "1,840,000" in h1["cardNote"] and "잔금" in (h1["cardNote"] + h1["cardBtn"]), h1)
+        check("B3 하단 바 최종 금액 3,440,000원 · 입금 완료(dep:1) 잔금 합산 안내(#406 유지: STEP 04 숨김)",
+              "3,440,000" in h1["bar2"] and "잔금에 합산" in h1["paid"] and not h1["hasPaySec"], h1)
         shot(pg, "care-beta-390-option240-hero.png")
 
         # 확인 시트
@@ -358,20 +360,13 @@ def main():
         pg.evaluate("""() => { const s = document.getElementById('aiPaySection'); if (s) s.scrollIntoView({block:'start'});
             const b = document.querySelector('#aiPaySection [data-act="pay"][data-v="card"]'); if (b) b.click(); }""")
         time.sleep(0.5)
-        bsel = pg.evaluate("""() => { const b = document.getElementById('aiPayCardReq'); return b ? { txt: b.textContent.trim(), note: (document.getElementById('aiPayCardReqNote')||{}).innerText||'' } : null; }""")
-        check("B6 STEP 04 카드결제 패널 — 「잔금 카드·할부 결제 요청하기」 버튼 · 1,840,000원 안내",
-              bsel and "잔금" in bsel["txt"] and "1,840,000" in bsel["note"], bsel)
-        pg.evaluate("() => { const b = document.getElementById('aiPayCardReq'); if (b) b.click(); }")
-        wait_for(lambda: pg.evaluate("!document.getElementById('crqModal').hidden"), 8)
-        time.sleep(0.3)
-        sc = ctl["submit_calls"]
-        msg = (sc[0] or {}).get("p_message", "") if sc else ""
-        modal_txt = pg.evaluate("() => document.getElementById('crqBody').innerText")
-        check("B7 잔금 카드 결제 요청 접수 — 구분: 잔금 · 금액: 1,840,000원 (옵션 +240,000 자동 합산)",
-              len(sc) == 1 and msg.startswith("[카드 결제 요청]\n구분: 잔금\n금액: 1,840,000원\n계약번호: " + CONTRACT_ID)
-              and "1,840,000원" in modal_txt, msg.replace("\n", " | "))
-        shot(pg, "care-beta-390-option240-cardreq.png")
-        pg.evaluate("() => { const b = document.getElementById('crqClose'); if (b) b.click(); }")
+        bsel = pg.evaluate("""() => ({ hasPay: !!document.getElementById('aiPaySection'), cardReq: !!document.getElementById('aiPayCardReq'),
+            paid: (document.getElementById('aiPaidNote') || {}).textContent || '', bal: (document.getElementById('aiBal') || {}).textContent || '' })""")
+        check("B6 입금 완료(dep:1) — STEP 04 결제·증빙 패널 숨김(#406 유지) · 잔금 합산 안내 표시",
+              bsel and not bsel["hasPay"] and not bsel["cardReq"] and "잔금에 합산" in bsel["paid"], bsel)
+        check("B7 입금 완료(dep:1) — 잔금 카드 요청 버튼 없음(#406) · 히어로 잔금 1,840,000원 유지",
+              "1,840,000" in bsel["bal"] and not bsel["cardReq"], bsel)
+        pg.evaluate("() => { const b = document.getElementById('aiSheetCopy'); if (b) b.click(); }")
         time.sleep(0.2)
         # 옵션을 다시 끄면 잔금 원복 (3,200,000 / 1,600,000 / 1,600,000)
         pg.evaluate("""() => { const b = document.querySelector('#aiDetailSection [data-act="win"][data-v="none"]'); if (b) b.click(); }""")
