@@ -374,8 +374,8 @@
     var k = s.replace(/[\[\]]/g, "").replace(/^진행/, "").replace(/\s/g, "");
     return STAGE_ALIAS[k] || "";
   }
-  var ARTBOARD_LABEL = { beige:"연베이지", white:"화이트", gray_l:"라이트그레이", charcoal:"차콜", black:"블랙",
-    beige_d:"진베이지", gray_d:"진그레이", orange:"오렌지", melon:"메론", green:"그린", sky:"스카이블루", blue:"블루", pink:"핑크" };
+  var ARTBOARD_LABEL = { beige:"연베이지", white:"화이트", gray_l:"연그레이", charcoal:"진그레이", gray_d:"진그레이", black:"블랙",
+    beige_d:"진베이지", orange:"오렌지", melon:"메론", green:"그린", sky:"스카이블루", blue:"블루", pink:"핑크" };
   var SLAT_LABEL = { oak:"내추럴 오크", walnut:"미디엄 월넛", white:"화이트", whitewash:"화이트워시",
     maple:"메이플", teak:"티크", ash:"애쉬 오크", dark:"다크 월넛" };
   var FLOOR_LABEL = { oak:"멜로우 오크", pine:"화이트 파인" };
@@ -383,9 +383,9 @@
   var DOOR_LABEL = { left:"좌측 구석", center:"가운데", right:"우측 구석" };
   var WIN_LABEL = { none:"없음", "600x800":"600 × 800 ㎜", "800x800":"800 × 800 ㎜", "1200x800":"1,200 × 800 ㎜", double1200:"이중창 1,200 ㎜", casement:"여닫이창(캐스먼트) 600 × 600 ㎜" };
   var GRADE_LABEL = { ss:"슈퍼싱글", ssp:"슈퍼싱글 플러스", db:"더블" };
-  var ART_HEX = { beige:"#D9B486", white:"#F2EEE5", gray_l:"#CFCCC4", charcoal:"#585C5F", black:"#2B2D2F",
-    beige_d:"#B9905F", gray_d:"#8A8B86", orange:"#D08A4E", melon:"#DCA9A0", green:"#7FA487", sky:"#A9C4D6", blue:"#6E8CB0", pink:"#D8AFC0" };
-  var SLAT_HEX = { oak:"#C69A6B", walnut:"#7A5537", white:"#EDE9E1", whitewash:"#D9CDBC", maple:"#DCC199", teak:"#9C6B41", ash:"#C9B394", dark:"#5B4130" };
+  var ART_HEX = { beige:"#DCC8A4", white:"#F2EEE5", gray_l:"#C3C0B8", gray_d:"#6E6D6B", black:"#26292C",
+    beige_d:"#B8926E", charcoal:"#6E6D6B", orange:"#D08A4E", melon:"#DCA9A0", green:"#7FA487", sky:"#A9C4D6", blue:"#6E8CB0", pink:"#D8AFC0" };
+  var SLAT_HEX = { oak:"#CBB594", walnut:"#A08063", white:"#F0EFEA", whitewash:"#DDD8CC", maple:"#E0CBA6", teak:"#BD8B65", ash:"#B1A28C", dark:"#514032" };
 
   /* ---------- helpers ---------- */
   function readJSON(k, d){ try { return JSON.parse(localStorage.getItem(k) || "null") || d; } catch(e){ return d; } }
@@ -918,8 +918,8 @@
       slFace: sim.sp === "left" ? "좌측" : (sim.sp === "right" ? "우측" : "후면"),
       slSide: sim.sp || "back",
       fl: fl,
-      abHex: (sim.ab && ART_HEX[sim.ab]) || ({ "연베이지":"#D9B486", "화이트":"#F2EEE5", "라이트그레이":"#CFCCC4", "차콜":"#585C5F", "블랙":"#2B2D2F" })[ab] || "#F2EEE5",
-      slHex: (sim.sl && SLAT_HEX[sim.sl]) || ({ "내추럴 오크":"#C69A6B", "미디엄 월넛":"#7A5537", "화이트":"#EDE9E1", "화이트워시":"#D9CDBC", "메이플":"#DCC199", "티크":"#9C6B41", "애쉬 오크":"#C9B394", "다크 월넛":"#5B4130" })[sl] || "#DCC199"
+      abHex: (sim.ab && ART_HEX[sim.ab]) || ({ "연베이지":"#DCC8A4", "진베이지":"#B8926E", "연그레이":"#C3C0B8", "진그레이":"#6E6D6B", "화이트":"#F2EEE5", "블랙":"#26292C" })[ab] || "#F2EEE5",
+      slHex: (sim.sl && SLAT_HEX[sim.sl]) || ({ "내추럴 오크":"#CBB594", "미디엄 월넛":"#A08063", "화이트":"#F0EFEA", "화이트워시":"#DDD8CC", "메이플":"#E0CBA6", "티크":"#BD8B65", "애쉬 오크":"#B1A28C", "다크 월넛":"#514032" })[sl] || "#E0CBA6"
     };
   }
 

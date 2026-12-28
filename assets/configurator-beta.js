@@ -81,21 +81,31 @@ const MODELS = [
 
 /* 색은 여기에 한 줄만 추가하면 패널·3D·사양 요약에 동시에 반영됩니다.
    아트보드 = 실제 멜란지 흡음 펠트 견본 / 라인타공 = RG-LT3203 8종 */
-/* 아트보드 5종 — 수급되는 핵심 단색·뉴트럴만 남깁니다 (주문재 색상은 정리) */
+/* 아트보드 6색 — 2026-12-28 실물 샘플판(비앤비 아트보드 비방염·방염 12색 중 뉴트럴 6색) 정본.
+   · 연베이지 · 진베이지 · 연그레이 · 진그레이 · 화이트 · 블랙 (인기 없는 원색은 쓰지 않는다).
+   · 배열 순서 = 공유 링크(?s=) 인덱스 정본(option-select.js ARTBOARD 와 동일).
+     새 색 진베이지(beige_d)는 기존 링크를 깨지 않도록 **맨 뒤에 추가**.
+   · 화면 표시 순서는 ARTBOARD_UI.
+   · hex·rough 는 IMG_0805/0806 실물 멜란지 펠트 색감에 맞춘 값(진그레이가 먹색으로 보이지 않도록 #6E6D6B). */
 const ARTBOARD = [
-  { v:'beige',   label:'연베이지',   sub:'기본', hex:'#DCC9A9', rough:0.97 },
-  { v:'white',   label:'화이트',     sub:'',     hex:'#F2EEE5', rough:0.96 },
-  { v:'gray_l',  label:'라이트그레이', sub:'',   hex:'#C2C1BE', rough:0.97 },
-  { v:'charcoal',label:'차콜',       sub:'',     hex:'#4A4F55', rough:0.96 },
-  { v:'black',   label:'블랙',       sub:'',     hex:'#26292C', rough:0.95 }
+  { v:'beige',   label:'연베이지', sub:'기본', hex:'#DCC8A4', rough:0.97 },
+  { v:'white',   label:'화이트',   sub:'',     hex:'#F2EEE5', rough:0.96 },
+  { v:'gray_l',  label:'연그레이', sub:'',     hex:'#C3C0B8', rough:0.97 },
+  { v:'gray_d',  label:'진그레이', sub:'',     hex:'#6E6D6B', rough:0.96 },
+  { v:'black',   label:'블랙',     sub:'',     hex:'#26292C', rough:0.95 },
+  { v:'beige_d', label:'진베이지', sub:'',     hex:'#B8926E', rough:0.97 }
 ];
+const AB_LEGACY = { charcoal:'gray_d' };
+/* 이전 명칭(구 라벨)로 넘어온 링크 호환 — ?bb= 에 구 표기가 실려도 새 키로 받는다 */
+const AB_LABEL_LEGACY = { '\uCC28\uCF5C':'gray_d', '\uB77C\uC774\uD2B8\uADF8\uB808\uC774':'gray_l' };
+const ARTBOARD_UI = ['beige','beige_d','gray_l','gray_d','white','black'].map(v => ARTBOARD.find(a => a.v === v)).filter(Boolean);
 /* 몰딩 3종 — 실제 수급 가능한 색만 사용하고, 아트보드 색에 맞춰 자동으로 골라집니다 */
 const MOLDING = [
   { v:'white', label:'화이트', hex:'#F3EFE6', rough:0.5 },
   { v:'maple', label:'메이플', hex:'#D9C09A', rough:0.55 },
   { v:'black', label:'블랙',   hex:'#2F3236', rough:0.46 }
 ];
-const AB_MOLDING = { white:'white', beige:'maple', gray_l:'white', charcoal:'black', black:'black' };
+const AB_MOLDING = { white:'white', beige:'maple', beige_d:'maple', gray_l:'white', gray_d:'black', black:'black' };
 /* 라인타공 8종 → 몰딩 3종(화이트·메이플·블랙) 자동 매칭 (2026-12-05 대표 승인 A안)
    · 아트보드를 고르면 그 색에, 라인타공을 고르면 그 색에 맞춰
      **부스 전체 상하부·기둥 몰딩(state.molding)** 이 함께 바뀝니다 — 면별 분리가 아닙니다. */
@@ -109,15 +119,16 @@ function moldForSlat(v){ return SLAT_MOLDING[v] || moldForArtboard(state.artboar
 function moldingPick(){
   return pick(MOLDING, state.molding || moldForArtboard(state.artboard));
 }
+/* 라인타공 RG-LT3203 8종 — 실물 샘플판 IMG_0804 색감(001~008) 기준 */
 const SLAT = [
-  { v:'oak',      label:'내추럴 오크', hex:'#C9B393', grain:'#8E7146', code:'001' },
+  { v:'oak',      label:'내추럴 오크', hex:'#CBB594', grain:'#8C6E44', code:'001' },
   { v:'walnut',   label:'미디엄 월넛', hex:'#A08063', grain:'#5C3F27', code:'002' },
   { v:'white',    label:'화이트',      hex:'#F0EFEA', grain:'#C6C3B8', code:'003' },
-  { v:'whitewash',label:'화이트워시',  hex:'#DFDBD0', grain:'#A9A498', code:'004' },
+  { v:'whitewash',label:'화이트워시',  hex:'#DDD8CC', grain:'#A7A193', code:'004' },
   { v:'maple',    label:'메이플',      hex:'#E0CBA6', grain:'#A98B5D', code:'005' },
-  { v:'teak',     label:'티크',        hex:'#BC8A64', grain:'#7B4E30', code:'006' },
-  { v:'ash',      label:'애쉬 오크',   hex:'#B5A896', grain:'#7C6E5B', code:'007' },
-  { v:'dark',     label:'다크 월넛',   hex:'#5B483A', grain:'#2E2018', code:'008' }
+  { v:'teak',     label:'티크',        hex:'#BD8B65', grain:'#7B4E30', code:'006' },
+  { v:'ash',      label:'애쉬 오크',   hex:'#B1A28C', grain:'#786A57', code:'007' },
+  { v:'dark',     label:'다크 월넛',   hex:'#514032', grain:'#281C14', code:'008' }
 ];
 /* 매립등은 주백색 4000K 고정 · 레일등은 라인타공 면 내부 2,100mm 이상의 기본값 */
 const LIGHT = [
@@ -135,7 +146,7 @@ const FLOOR = [
 ];
 /* ---- 2단 투톤 마감 (2026-12-26 대표 지시) ----
    허리 몰딩 없이 600×1,000 아트보드 두 장을 세로로 맞댄 상·하단 투톤.
-   · art  = 기본 투톤 · 상단 아트보드(위 5색) + 하단 아트보드(아래 5색)
+   · art  = 기본 투톤 · 상단 아트보드(위 6색) + 하단 아트보드(아래 6색)
    · slat = 프리미엄 세로결 · 상단 아트보드 + 하단 세로결 라인타공 실제 4색 (001·002·004·007)
    해상도·글자 대비와 무관한 마감 시안이라 금액(정가)은 바꾸지 않습니다. */
 const TONE_MODES = [
@@ -168,7 +179,7 @@ function toneSplitWorldY(){
   if (t.standard) return TONE_SPLIT_Y;
   return -0.12 + (t.low / t.wall) * (WALL_TOP + 0.12);
 }
-const TONE_LOW_DEFAULT = 'charcoal';   // 아트보드 2단 기본 하단 색 — 연베이지 상단 + 차콜 하단
+const TONE_LOW_DEFAULT = 'gray_l';   // 아트보드 2단 기본 하단 색 — 연베이지 상단 + 연그레이 하단 (2026-12-28 실물 정본)
 const TONE_SLAT = ['oak','walnut','whitewash','ash'];   // 세로결 라인타공 시공 4종 (001·002·004·007)
 const TONE_SLAT_PITCH = 0.032;         // 세로 홈 피치 32mm
 const TONE_SLAT_GROOVE = 0.003;        // 세로 홈 폭 3mm
@@ -568,9 +579,9 @@ function railUPlan(){
            heads: runs.reduce((a,r)=> a + r.heads, 0) };
 }
 const PRESETS = [
-  { id:'studio', label:'스튜디오 베스트', sw:['#D8C6A6','#E0CBA6','#C6A47E'], set:{ artboard:'beige',  slat:'maple',     floor:'oak',   light:'cob4000' } },
-  { id:'clean',  label:'클린 화이트',     sw:['#F2EEE5','#DFDBD0','#E4DDD0'], set:{ artboard:'white',  slat:'whitewash', floor:'pine',  light:'cob4000' } },
-  { id:'dark',   label:'모던 다크',       sw:['#AEAFAC','#5B483A','#C6A47E'], set:{ artboard:'gray_l', slat:'dark',      floor:'oak',   light:'cob4000' } },
+  { id:'studio', label:'스튜디오 베스트', sw:['#DCC8A4','#E0CBA6','#C6A47E'], set:{ artboard:'beige',  slat:'maple',     floor:'oak',   light:'cob4000' } },
+  { id:'clean',  label:'클린 화이트',     sw:['#F2EEE5','#DDD8CC','#E4DDD0'], set:{ artboard:'white',  slat:'whitewash', floor:'pine',  light:'cob4000' } },
+  { id:'dark',   label:'모던 다크',       sw:['#C3C0B8','#514032','#C6A47E'], set:{ artboard:'gray_l', slat:'dark',      floor:'oak',   light:'cob4000' } },
   { id:'bw',     label:'블랙 & 화이트',   sw:['#26292C','#F0EFEA','#E4DDD0'], set:{ artboard:'black',  slat:'white',     floor:'pine',  light:'cob4000' } }
 ];
 /* ---- 4기둥 '02 스타일' — 벽체 마감 트림 3종 (2026-12-27 대표 확정 · 현대차·테슬라식 3트림) ----
@@ -691,7 +702,7 @@ const state = {
   artboard:'beige', slat:'maple', slatPos:'back', molding:'maple', light:'cob4000', floor:'oak', ledTemp:'4000',
   door:'right', hinge:'right', open:false, window:'none', winPos:'right', project:'none', ac:false,
   /* 2026-12-26 — 2단 투톤 마감(베타 시안) · 조명 2구 스위치 연출 */
-  tone:'off', toneLow:'charcoal', lampMode:'all',
+  tone:'off', toneLow:'gray_l', lampMode:'all',
   /* 2026-12-07 대표 지시 — 대기업식 옵션 판매: 개별 옵션 상태와 운송 구간 */
   flame:false, slat2:'', floorvib:false, ship:'metro',
   /* 룸 어쿠스틱(B&B) — ac 는 에어컨 라인 플래그라 이름을 겹치지 않게 acoustic 으로 둡니다 */
@@ -1089,7 +1100,7 @@ function slotSpec(raw){
   const model = MODELS.some(x => x.id === raw.model) ? raw.model : gradeForDims(w, d);
   const fit = fitDims(w, d, model);
   const sp = slotPick(WALLS3, raw.sp, 'back');
-  const ab = slotPick(ARTBOARD, raw.ab, DEFAULTS.artboard);
+  const ab = slotPick(ARTBOARD, AB_LEGACY[raw.ab] || raw.ab, DEFAULTS.artboard);
   const light = raw.light === 'slim1' ? 'slim1' : slotPick(LIGHT, raw.light, 'cob4000');
   return {
     w: fit.w, d: fit.d, model,
@@ -1110,7 +1121,7 @@ function slotSpec(raw){
     fv: raw.fv === true,
     sh: slotPick(SHIP, raw.sh, SHIP[0].v),
     tone: slotPick(TONE_MODES, raw.tone, 'off'),
-    tl: slotPick(ARTBOARD, raw.tl, TONE_LOW_DEFAULT),
+    tl: slotPick(ARTBOARD, AB_LEGACY[raw.tl] || raw.tl, TONE_LOW_DEFAULT),
     lamp: slotPick(LAMP_MODES, raw.lamp, 'all'),
     ac: slotAc(raw.ac)
   };
@@ -1155,7 +1166,7 @@ function assignSpec(sp){
   if (typeof sp.fm === 'boolean') state.flame = sp.fm;
   if (typeof sp.fv === 'boolean') state.floorvib = sp.fv && state.model === 'db';
   if (SHIP.some(x => x.v === sp.sh)) state.ship = sp.sh;
-  if (ARTBOARD.some(x => x.v === sp.ab)) state.artboard = sp.ab;
+  if (ARTBOARD.some(x => x.v === (AB_LEGACY[sp.ab] || sp.ab))) state.artboard = AB_LEGACY[sp.ab] || sp.ab;
   if (SLAT.some(x => x.v === sp.sl)) state.slat = sp.sl;
   /* 몰딩은 링크·저장값에 실린 색을 그대로 따릅니다(없는 옛 링크는 아트보드 색으로 계산) */
   state.molding = MOLDING.some(x => x.v === sp.mo) ? sp.mo : moldForArtboard(state.artboard);
@@ -1177,7 +1188,7 @@ function assignSpec(sp){
   if (PROJECTS.some(x => x.v === sp.pr)) state.project = sp.pr;
   /* 2단 투톤·조명 2구 스위치는 있을 때만 — 옛 저장값·링크는 건드리지 않습니다 */
   if (TONE_MODES.some(x => x.v === sp.tone)) state.tone = sp.tone;
-  if (ARTBOARD.some(x => x.v === sp.tl)) state.toneLow = sp.tl;
+  if (ARTBOARD.some(x => x.v === (AB_LEGACY[sp.tl] || sp.tl))) state.toneLow = AB_LEGACY[sp.tl] || sp.tl;
   if (LAMP_MODES.some(x => x.v === sp.lamp)) state.lampMode = sp.lamp;
   if (state.tone === 'slat' && TONE_SLAT.indexOf(state.slat) < 0) state.slat = TONE_SLAT[0];
   if (state.tone !== 'off') state.slat2 = '';
@@ -1234,7 +1245,7 @@ function applyQueryParams(){
   assignSpec({
     w, d, contractDims: true,
     model: gradeFromQuery(q) || undefined,
-    ab: byLabel(ARTBOARD, q.get('bb')) || state.artboard,
+    ab: byLabel(ARTBOARD, q.get('bb')) || AB_LABEL_LEGACY[q.get('bb')] || state.artboard,
     sl: byLabel(SLAT, q.get('sl')) || state.slat,
     mo: byLabel(MOLDING, q.get('mo')),
     sp: q.get('lf') || state.slatPos,
@@ -1340,7 +1351,7 @@ const SHARE_FIELDS = [
   { k:'rd',     kind:'num',  def:3400, min:1500, max:8000 },     // 내 방 세로(mm)
   /* ---- 2026-12-26 17회차 — 맨 뒤에만 추가 (v1·v2 링크는 꼬리 없음 = 기본값) ---- */
   { k:'tone',   kind:'list', list: () => TONE_MODES.map(x => x.v),     def:'off' },       // 2단 투톤 (off·art·slat)
-  { k:'toneLow',kind:'list', list: () => ARTBOARD.map(x => x.v),       def:'charcoal' },  // 아트보드 2단 하단 색
+  { k:'toneLow',kind:'list', list: () => ARTBOARD.map(x => x.v),       def:'gray_l' },   // 아트보드 2단 하단 색
   { k:'lamp',   kind:'list', list: () => LAMP_MODES.map(x => x.v),     def:'all' }        // 조명 2구 스위치 연출
 ];
 /* 꼬리 7항목(치수 가이드·내 방 크기 4 · 2단 투톤 3) — 기본값이면 잘라 보내 URL 을 부풀리지 않습니다 */
@@ -1863,7 +1874,7 @@ function buildPanel(){
       </div>
       <details class="sub-custom" id="styleMore">
         <summary>
-          <span class="sc-tx"><b>세부 커스텀 더 보기</b><em>(선택)</em><small>색 무드 · 아트보드 5색 · 하단 색 · 라인타공 · 마루</small></span>
+          <span class="sc-tx"><b>세부 커스텀 더 보기</b><em>(선택)</em><small>색 무드 · 아트보드 6색 · 하단 색 · 라인타공 · 마루</small></span>
           <span class="sc-arw" aria-hidden="true"></span>
         </summary>
         <div class="sc-body">
@@ -1880,21 +1891,21 @@ function buildPanel(){
     </section>
 
     <section class="sec" data-seckey="artboard">
-      <div class="sec-h"><span class="n">06</span><h2>아트보드 색상</h2><span class="tag" id="artTag">3면 · 5색</span></div>
-      <div class="sw-circles five" id="artRow">
-        ${ARTBOARD.map(a => `<button type="button" class="csw" data-group="artboard" data-value="${a.v}" aria-pressed="false" title="${a.label}">
+      <div class="sec-h"><span class="n">06</span><h2>아트보드 색상</h2><span class="tag" id="artTag">3면 · 6색</span></div>
+      <div class="sw-circles five six" id="artRow">
+        ${ARTBOARD_UI.map(a => `<button type="button" class="csw" data-group="artboard" data-value="${a.v}" aria-pressed="false" title="${a.label}">
           <span class="cc" style="--c:${a.hex}"></span><span class="cl">${a.label}</span>
         </button>`).join('')}
       </div>
-      <p class="note" id="artNote">실제 멜란지 흡음 펠트 5색입니다. 연베이지가 기본이고, 이 색을 고르면 부스 전체 몰딩(화이트·메이플·블랙)이 함께 맞춰집니다.</p>
+      <p class="note" id="artNote">실제 멜란지 흡음 펠트 6색입니다. 연베이지가 기본이고, 이 색을 고르면 부스 전체 몰딩(화이트·메이플·블랙)이 함께 맞춰집니다.</p>
 
       <!-- 2026-12-28 대표 지적 — 위 02 스타일 3트림과 중복되는 '2단 투톤 마감' 토글은 제거.
            여기서는 투톤 트림을 골랐을 때의 하단 색만 고릅니다(구조는 위 트림에서 한 번만). -->
       <div class="tone2" id="tone2" hidden>
         <div class="tone2-low" id="toneLowWrap" hidden>
           <div class="rl"><b id="toneLowTitle">하단 아트보드 색</b><small id="toneLowSub">800mm 아래를 채우는 아랫장</small></div>
-          <div class="sw-circles five" id="toneLowRow">
-            ${ARTBOARD.map(a => `<button type="button" class="csw" data-group="toneLow" data-value="${a.v}" aria-pressed="false" title="하단 ${a.label}">
+          <div class="sw-circles five six" id="toneLowRow">
+            ${ARTBOARD_UI.map(a => `<button type="button" class="csw" data-group="toneLow" data-value="${a.v}" aria-pressed="false" title="하단 ${a.label}">
               <span class="cc" style="--c:${a.hex}"></span><span class="cl">${a.label}</span>
             </button>`).join('')}
           </div>
@@ -3236,9 +3247,9 @@ function syncToneUI(){
   const tLowSub = $('#toneLowSub');
   if (tLowSub) tLowSub.textContent = fmt(tsT.low) + 'mm 아래를 채우는 아랫장';
   const artNote = $('#artNote'), artTag = $('#artTag');
-  if (artTag) artTag.textContent = tone === 'off' ? '3면 · 5색' : '나머지 3면 · 상단';
+  if (artTag) artTag.textContent = tone === 'off' ? '3면 · 6색' : '나머지 3면 · 상단';
   if (artNote) artNote.textContent = tone === 'off'
-    ? '실제 멜란지 흡음 펠트 5색입니다. 연베이지가 기본이고, 이 색을 고르면 부스 전체 몰딩(화이트·메이플·블랙)이 함께 맞춰집니다.'
+    ? '실제 멜란지 흡음 펠트 6색입니다. 연베이지가 기본이고, 이 색을 고르면 부스 전체 몰딩(화이트·메이플·블랙)이 함께 맞춰집니다.'
     : (tone === 'art'
         ? `상단(위 ${fmt(tsT.high)}mm) 아트보드 색입니다. 포인트 1면(라인타공)을 뺀 나머지 3면에 쓰이고, 하단 ${fmt(tsT.low)}mm 색은 아래 “하단 아트보드 색”에서 따로 고릅니다.`
         : `상단(위 ${fmt(tsT.high)}mm) 아트보드 색입니다. 포인트 1면(라인타공)을 뺀 나머지 3면에 쓰이고, 하단 ${fmt(tsT.low)}mm는 세로결 라인타공(아래에서 4색)입니다.`);
@@ -3733,7 +3744,7 @@ document.addEventListener('click', e => {
 }, true);
 
 /* ---- 색 대비 안내 ----------------------------------------------------------
-   블랙·차콜 아트보드 + 화이트 계열 라인타공, 화이트·연베이지 아트보드 + 다크 계열
+   블랙·진그레이 아트보드 + 화이트 계열 라인타공, 화이트·연베이지 아트보드 + 다크 계열
    라인타공처럼 두 면의 명도가 크게 부딪히면 3D가 어색해 보입니다. 막지 않고
    패널 안 한 줄로만 알려 주고, 원하면 가장 어울리는 프리셋으로 옮겨 줍니다
    (2026-12-05 대표 승인 —— 화면을 가리지 않게 배지 한 줄로). */
@@ -3755,7 +3766,7 @@ function tonePreset(){
   /* 같은 아트보드로 해결되는 프리셋이 있으면 그것부터 — 없으면 분위기에 맞는 순서로 */
   const same = PRESETS.find(p => p.set.artboard === state.artboard && !toneStrong(p.set.artboard, p.set.slat));
   if (same) return same;
-  const dark = (state.artboard === 'black' || state.artboard === 'charcoal');
+  const dark = (state.artboard === 'black' || state.artboard === 'gray_d');
   const order = dark ? ['dark','studio','clean'] : ['studio','clean','dark'];
   for (const id of order){
     const p = PRESETS.find(x => x.id === id);
@@ -5104,7 +5115,7 @@ function baseShadowTexture(){
 /* ---- 아트보드 판 이음 (밸 V홈) ----
    실사 사진(clinic-interior-cob · interior-academy-clean)의 이음매를 그대로 옮깁니다:
    한쪽은 빛을 받은 밝은 모따기 면, 가운데는 어두운 심, 반대쪽은 옅게 번지는 음영.
-   판 색(연베이지·화이트·라이트그레이·차콜·블랙)이 달라도 경계가 남도록
+   판 색(연베이지·진베이지·연그레이·진그레이·화이트·블랙)이 달라도 경계가 남도록
    어두운 심과 밝은 면을 함께 그립니다. */
 const SEAM_BAND = 0.022;    // 이음 대 전체 폭(m) — 심 약 2.5∼3㎜ · 빛 약 1.5㎜ · 음영 약 6㎜
 const AB_MOD = 0.6;         // 아트보드 원판 가로 모듈(m) — 도면 600 분할과 같은 값
@@ -6255,8 +6266,9 @@ function artboardTexSet(strong, rx, ry){
   return s;
 }
 function artboardMaterial(hex, rough, opts){
-  /* 화이트·라이트그레이처럼 밝은 아트보드는 질감이 날아가 희게만 뜨므로
-     이음선·펠트 눌림이 강화된 텍스처를 쓰고 범프·반사도 조금 올립니다.
+  /* 밝은 아트보드(화이트·연그레이·연베이지)와 중간 톤(진베이지·진그레이)은 멝란지 섬유 질감이 날아가
+     희게만 뜨므로 이음선·펠트 눌림이 강화된 텍스처를 쓰고 범프·반사를 조금 올립니다.
+     (2026-12-28 — 진그레이·진베이지가 추가되며 기준을 lum>0.34 로 낮춰 두 색도 질감이 살게)
      role: inner(기본 벽·문) · toneTop(투톤 상단) · toneLow(투톤 하단 아트보드) · ceil(천장) */
   const rx = (opts && opts.rx) || 1 / 0.9;
   const ry = (opts && opts.ry) || 1 / 1.9;
@@ -6266,7 +6278,7 @@ function artboardMaterial(hex, rough, opts){
   return sharedMat(key, () => {
     const n = parseInt(String(hex).replace('#',''), 16);
     const lum = ((n >> 16 & 255) * 0.299 + (n >> 8 & 255) * 0.587 + (n & 255) * 0.114) / 255;
-    const strong = lum > 0.72;
+    const strong = lum > 0.34;
     const ts = artboardTexSet(strong, rx, ry);
     return stdMat({
       color: new THREE.Color(hex), map: ts.map,
@@ -7970,7 +7982,7 @@ function acTrapMaterial(){
   const tone = lum < 0.34 ? 'd' : (lum > 0.72 ? 's' : 'm');
   return sharedMat(`acTrap:${tone}`, () => {
     /* 벽 색과 같은 계열의 웜그레이 펠트 — 어떤 아트보드 색에서도 제품 윤곽이 읽힙니다.
-       (블랙·차콜 벽에서는 한 단계 밝게, 베이지·화이트 벽에서는 한 단계 어둡게) */
+       (블랙·진그레이 벽에서는 한 단계 밝게, 베이지·화이트 벽에서는 한 단계 어둡게) */
     const c = new THREE.Color(lum < 0.34 ? 0xB7B0A2 : 0xC9C2B3);
     const strong = lum > 0.72;
     const set = fabricSet(strong);
@@ -10398,7 +10410,7 @@ function initPhotoCache(cb){
     }
     photoCache.ledMask = lm;
     /* COB 매립등 2구 — 사진에서 실측한 위치(656,387 · 867,386), 알갱이 지름 ≈ 19×6px.
-       아트보드가 블랙·차콜이면 이 발광부가 도장색에 덮혀 조명알이 통째로 사라집니다.
+       아트보드가 블랙·진그레이면 이 발광부가 도장색에 덮혀 조명알이 통째로 사라집니다.
        발광부만 따로 마스크로 뽑아 두고 픽셀 루프에서 사진 밝기대로 되돌립니다. */
     const COB_LAMPS = [[656.5, 387.0], [867.0, 386.0]];
     const cm = new Float32Array(W * H);
@@ -10757,7 +10769,7 @@ function renderPhotoStage(){
           orr += wArt * 246 * wb; og += wArt * 243 * wb; ob += wArt * 233 * wb;
         } else {
           /* 아트보드: 기본 사진 밝기(~0.68)를 기준으로 목표 색상 입히기 (질감·조명 보존).
-             블랙·차콜처럼 어두운 색은 곱셈만 하면 최대 1.42배에서 잘려, 천장의 조명 웅덩이와
+             블랙·진그레이처럼 어두운 색은 곱셈만 하면 최대 1.42배에서 잘려, 천장의 조명 웅덩이와
              양쪽 벽에 떨어지는 빛·이음선 음영이 모두 같은 어둡기로 뭉개집니다.
              어두운 색일수록 상대 조도를 감마로 펴서(밝은 곳은 더 밝게, 어두운 곳은 더 어둡게)
              사진에 실제로 찍힌 조명과 그림자가 도장면 위에서도 살아나게 합니다. */
@@ -12159,7 +12171,7 @@ function updateHotspots(active){
    configurator-lab.html 전용. 라이브(configurator.html)·베타(configurator-beta.html)와
    완전히 분리된 테스트 모듈입니다.
    - 악기·장비 5종 프리셋(실제 비율) + 추천 사이즈 판정
-   - 베오방음 시그니처 캐릭터(버건디 · 아이보리 · 차콜, 스튜디오 헤드폰)
+   - 베오방음 시그니처 캐릭터(버건디 · 아이보리 · 다크그레이, 스튜디오 헤드폰)
    - 서기 / 앉기 / 연주 모션
    ============================================================================ */
 
@@ -12403,7 +12415,7 @@ function labLabel(text, w = 0.42, h = 0.105){
    캐릭터 — 베오방음 마스코트형 피규어 (2026-12-04 통합)
    · 둥근 비율(큰 머리 · 동글동글한 몸 · 짧은 목)로 친근하게
    · 큰 스튜디오 헤드폰(아이보리 밴드 · 버건디 패드) · 부드러운 눈·미소·볼터치
-   · 버건디 BEO 스웨트셔츠 + 차콜 팬츠 + 아이보리 스니커즈
+   · 버건디 BEO 스웨트셔츠 + 다크그레이 팬츠 + 아이보리 스니커즈
    · 기존 서기/앉기/연주 모션과 같은 관절 이름(root.userData.j)을 그대로 씁니다.
    · 1.75m 기준으로 만들고 키에 맞춰 통째로 스케일합니다.
    ============================================================================ */

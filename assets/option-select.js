@@ -13,23 +13,32 @@
   'use strict';
   var VERSION = 1;
 
-  /* ---------------- 색·마감 (3D 베타와 같은 순서·값) ---------------- */
+  /* ---------------- 색·마감 (3D 베타와 같은 순서·값) ----------------
+     2026-12-28 대표 확정 — 실물 샘플판(비앤비 아트보드 비방염·방염 12색 중 뉴트럴 6색) 기준.
+     · 배열 순서 = 공유 링크(?s=) 인덱스 정본(configurator-beta ARTBOARD 와 동일).
+       새 색 진베이지(beige_d)는 기존 링크를 깨지 않도록 **맨 뒤에 추가**.
+     · 화면 표시 순서는 ARTBOARD_UI(연베이지·진베이지·연그레이·진그레이·화이트·블랙).
+     · 옛 저장값 호환: AB_LEGACY(구 charcoal → gray_d). */
   var ARTBOARD = [
-    { v: 'beige',    label: '연베이지',    hex: '#DCC9A9' },
-    { v: 'white',    label: '화이트',      hex: '#F2EEE5' },
-    { v: 'gray_l',   label: '라이트그레이', hex: '#C2C1BE' },
-    { v: 'charcoal', label: '차콜',        hex: '#4A4F55' },
-    { v: 'black',    label: '블랙',        hex: '#26292C' }
+    { v: 'beige',   label: '연베이지', hex: '#DCC8A4', sub: '기본' },
+    { v: 'white',   label: '화이트',   hex: '#F2EEE5' },
+    { v: 'gray_l',  label: '연그레이', hex: '#C3C0B8' },
+    { v: 'gray_d',  label: '진그레이', hex: '#6E6D6B' },
+    { v: 'black',   label: '블랙',     hex: '#26292C' },
+    { v: 'beige_d', label: '진베이지', hex: '#B8926E' }
   ];
+  var AB_LEGACY = { charcoal: 'gray_d' };
+  var ARTBOARD_UI = ['beige', 'beige_d', 'gray_l', 'gray_d', 'white', 'black'].map(function (v) { return by(ARTBOARD, 'v', v); }).filter(Boolean);
+  /* 라인타공 RG-LT3203 8종 — 실물 샘플판 IMG_0804 색감(001~008) 기준 */
   var SLAT = [
-    { v: 'oak',      label: '내추럴 오크', code: '001', hex: '#C9B393', grain: '#8E7146' },
+    { v: 'oak',      label: '내추럴 오크', code: '001', hex: '#CBB594', grain: '#8C6E44' },
     { v: 'walnut',   label: '미디엄 월넛', code: '002', hex: '#A08063', grain: '#5C3F27' },
     { v: 'white',    label: '화이트',      code: '003', hex: '#F0EFEA', grain: '#C6C3B8' },
-    { v: 'whitewash', label: '화이트워시',  code: '004', hex: '#DFDBD0', grain: '#A9A498' },
+    { v: 'whitewash', label: '화이트워시',  code: '004', hex: '#DDD8CC', grain: '#A7A193' },
     { v: 'maple',    label: '메이플',      code: '005', hex: '#E0CBA6', grain: '#A98B5D' },
-    { v: 'teak',     label: '티크',        code: '006', hex: '#BC8A64', grain: '#7B4E30' },
-    { v: 'ash',      label: '애쉬 오크',   code: '007', hex: '#B5A896', grain: '#7C6E5B' },
-    { v: 'dark',     label: '다크 월넛',   code: '008', hex: '#5B483A', grain: '#2E2018' }
+    { v: 'teak',     label: '티크',        code: '006', hex: '#BD8B65', grain: '#7B4E30' },
+    { v: 'ash',      label: '애쉬 오크',   code: '007', hex: '#B1A28C', grain: '#786A57' },
+    { v: 'dark',     label: '다크 월넛',   code: '008', hex: '#514032', grain: '#281C14' }
   ];
   /* 세로결 라인타공 시공 4종 (001·002·004·007) — 3D 베타 TONE_SLAT 와 같음 */
   var TONE_SLAT = ['oak', 'walnut', 'whitewash', 'ash'];
@@ -138,22 +147,24 @@
     var h = Number(c && c.h);
     return isFinite(h) && h > 0 && h <= LOW_CEIL_MM;
   }
-  /* 2026-12-28 대표 지시(#53334 · #54842 · #54855) — 베오 추천 조합 12종 (options.html · care-beta 원탭 공용 정본).
-     실제 카탈로그 값만 쓴다 — 아트보드 5색 · 라인타공 TONE_SLAT 4색(001·002·004·007) · 마루 oak.
-     01 스탠다드 4종(첫 basic = BEST 배지) · 02 투톤 4종 · 03 시그니처 4종 — 없는 색·유색 필름은 넣지 않는다. */
+  /* 2026-12-28 대표 지시(#53334 · #54842 · #54855 · #39263) — 베오 추천 조합 12종 (options.html · care-beta 원탭 공용 정본).
+     실제 카탈로그 값만 쓴다 — 아트보드 뉴트럴 6색 · 라인타공 TONE_SLAT 4색(001·002·004·007) · 마루 oak.
+     01 스탠다드 4종(첫 basic = BEST 배지) · 02 투톤 4종 · 03 시그니처 4종 — 없는 색·유색 필름은 넣지 않는다.
+     2026-12-28 실물 샘플판 정본(연베이지·진베이지·연그레이·진그레이·화이트·블랙)으로 전면 교체 —
+     02 투톤은 어색한 대비를 걷어내고 잘 어울리는 조합 4종만 선별. */
   var PRESETS = [
     { id: 'basic',           name: '연베이지 × 메이플',      trim: '01 스탠다드', sub: '아트보드 연베이지 · 라인타공 005 메이플', set: { fin: 'off',  ab: 'beige',    sl: 'maple',  fl: 'oak' }, badge: 'BEST' },
     { id: 'white-oak',       name: '화이트 × 내추럴 오크',   trim: '01 스탠다드', sub: '아트보드 화이트 · 라인타공 001 내추럴 오크', set: { fin: 'off',  ab: 'white',    sl: 'oak',    fl: 'oak' } },
-    { id: 'gray-ash',        name: '라이트그레이 × 애쉬 오크', trim: '01 스탠다드', sub: '아트보드 라이트그레이 · 라인타공 007 애쉬 오크', set: { fin: 'off',  ab: 'gray_l',   sl: 'ash',    fl: 'oak' } },
-    { id: 'charcoal-walnut', name: '차콜 × 미디엄 월넛',     trim: '01 스탠다드', sub: '아트보드 차콜 · 라인타공 002 미디엄 월넛', set: { fin: 'off',  ab: 'charcoal', sl: 'walnut', fl: 'oak' } },
-    { id: 'twotone',          name: '연베이지 × 화이트 투톤',   trim: '02 투톤',    sub: '상단 연베이지 · 하단 화이트',           set: { fin: 'art',  ab: 'beige',    low: 'white',    sl: 'maple', fl: 'oak' } },
+    { id: 'gray-ash',        name: '연그레이 × 애쉬 오크',   trim: '01 스탠다드', sub: '아트보드 연그레이 · 라인타공 007 애쉬 오크', set: { fin: 'off',  ab: 'gray_l',   sl: 'ash',    fl: 'oak' } },
+    { id: 'beige-walnut',    name: '진베이지 × 미디엄 월넛', trim: '01 스탠다드', sub: '아트보드 진베이지 · 라인타공 002 미디엄 월넛', set: { fin: 'off',  ab: 'beige_d',  sl: 'walnut', fl: 'oak' } },
     { id: 'twotone-white',    name: '화이트 × 연베이지 투톤',   trim: '02 투톤',    sub: '상단 화이트 · 하단 연베이지',           set: { fin: 'art',  ab: 'white',    low: 'beige',    sl: 'maple', fl: 'oak' } },
-    { id: 'twotone-gray',     name: '라이트그레이 × 차콜 투톤', trim: '02 투톤',    sub: '상단 라이트그레이 · 하단 차콜',         set: { fin: 'art',  ab: 'gray_l',   low: 'charcoal', sl: 'maple', fl: 'oak' } },
-    { id: 'twotone-charcoal', name: '연베이지 × 차콜 투톤',     trim: '02 투톤',    sub: '상단 연베이지 · 하단 차콜',             set: { fin: 'art',  ab: 'beige',    low: 'charcoal', sl: 'maple', fl: 'oak' } },
+    { id: 'twotone-beige',    name: '연베이지 × 진베이지 투톤', trim: '02 투톤',    sub: '상단 연베이지 · 하단 진베이지',         set: { fin: 'art',  ab: 'beige',    low: 'beige_d',  sl: 'maple', fl: 'oak' } },
+    { id: 'twotone-gray',     name: '화이트 × 연그레이 투톤',   trim: '02 투톤',    sub: '상단 화이트 · 하단 연그레이',           set: { fin: 'art',  ab: 'white',    low: 'gray_l',   sl: 'ash',   fl: 'oak' } },
+    { id: 'twotone-grayd',    name: '연그레이 × 진그레이 투톤', trim: '02 투톤',    sub: '상단 연그레이 · 하단 진그레이',         set: { fin: 'art',  ab: 'gray_l',   low: 'gray_d',   sl: 'ash',   fl: 'oak' } },
     { id: 'slat',                  name: '연베이지 × 내추럴 오크', trim: '03 시그니처', sub: '하단 세로결 800 + 상단 아트보드 1,200', set: { fin: 'slat', ab: 'beige',    sl: 'oak',    fl: 'oak' }, badge: '추천' },
     { id: 'slat-white-oak',        name: '화이트 × 내추럴 오크',   trim: '03 시그니처', sub: '하단 세로결 800 + 상단 아트보드 1,200', set: { fin: 'slat', ab: 'white',    sl: 'oak',    fl: 'oak' } },
-    { id: 'slat-gray-ash',         name: '라이트그레이 × 애쉬 오크', trim: '03 시그니처', sub: '하단 세로결 800 + 상단 아트보드 1,200', set: { fin: 'slat', ab: 'gray_l',   sl: 'ash',    fl: 'oak' } },
-    { id: 'slat-charcoal-walnut',  name: '차콜 × 미디엄 월넛',     trim: '03 시그니처', sub: '하단 세로결 800 + 상단 아트보드 1,200', set: { fin: 'slat', ab: 'charcoal', sl: 'walnut', fl: 'oak' } }
+    { id: 'slat-gray-ash',         name: '연그레이 × 애쉬 오크',   trim: '03 시그니처', sub: '하단 세로결 800 + 상단 아트보드 1,200', set: { fin: 'slat', ab: 'gray_l',   sl: 'ash',    fl: 'oak' } },
+    { id: 'slat-beige-walnut',     name: '진베이지 × 미디엄 월넛', trim: '03 시그니처', sub: '하단 세로결 800 + 상단 아트보드 1,200', set: { fin: 'slat', ab: 'beige_d',  sl: 'walnut', fl: 'oak' } }
   ];
   function presetOf(id) {
     for (var i = 0; i < PRESETS.length; i++) if (PRESETS[i].id === id) return PRESETS[i];
@@ -373,7 +384,7 @@
     var da = lk ? lk.da : (c && DOOR_ALIGNS.indexOf(c.da) >= 0 ? c.da : 'right');
     var hg = lk ? lk.hg : (c && DOOR_HINGES.indexOf(c.hg) >= 0 ? c.hg : 'right');
     return {
-      fin: 'off', ab: 'beige', low: 'charcoal', sl: 'maple', sf: 'back',
+      fin: 'off', ab: 'beige', low: 'gray_l', sl: 'maple', sf: 'back',
       s2: 0, sf2: '', win: (inc.win && inc.win !== 'none') ? inc.win : 'none', wp: 'right',
       pr: (inc.pr && inc.pr !== 'none') ? inc.pr : 'none', fl: 'oak',
       /* 저층 공간(외고 1,850㎜ 이하)은 계약 포함과 상관없이 원형 직부등 1구(slim1) 고정 — normalizeSel 과 같은 기준 */
@@ -393,8 +404,8 @@
     var rcptNoteV = ((rcptV === 'tax' || rcptV === 'cash') ? cleanRcptNote(o.rcptNote).v : '');
     var sel = {
       fin: fin,
-      ab: ARTBOARD.some(function (x) { return x.v === o.ab; }) ? o.ab : 'beige',
-      low: ARTBOARD.some(function (x) { return x.v === o.low; }) ? o.low : 'charcoal',
+      ab: ARTBOARD.some(function (x) { return x.v === (AB_LEGACY[o.ab] || o.ab); }) ? (AB_LEGACY[o.ab] || o.ab) : 'beige',
+      low: ARTBOARD.some(function (x) { return x.v === (AB_LEGACY[o.low] || o.low); }) ? (AB_LEGACY[o.low] || o.low) : 'gray_l',
       sl: SLAT.some(function (x) { return x.v === o.sl; }) ? o.sl : 'maple',
       sf: WALL3.some(function (x) { return x.v === o.sf; }) ? o.sf : 'back',
       s2: 0, sf2: '',
@@ -636,6 +647,9 @@
     if (withSel !== false) {
       add('bb', art(sel.ab).label);
       add('sl', sel.fin === 'slat' ? slat(sel.sl).label : slat(sel.sl).label);
+      /* blueprint.html 은 몰딩 자동 규칙에서 구 표기(진그레이의 이전 이름)만 블랙으로 본다.
+         진그레이(gray_d) 도면 몰딩이 메이플으로 떨어지지 않도록 구 규칙과 같은 조건에서만 mc=블랙을 명시한다. */
+      if (art(sel.ab).v === 'gray_d' && !/화이트/.test(slat(sel.sl).label)) add('mc', '블랙');
       add('fl', floor(sel.fl).label);
       add('lf', sel.sf);
       /* 저층 공간 원형 직부등은 도면 링크에 대응 표기가 없어 lm 을 보내지 않는다(COB 로 적지 않음) */
@@ -683,7 +697,7 @@
   function simShareCode(c0, s0) {
     var c = normalizeContract(c0); var sel = normalizeSel(s0 || defaultSel(c), c);
     var MOLDING_ORDER = ['white', 'maple', 'black'];
-    var AB_MOLD = { white: 'white', beige: 'maple', gray_l: 'white', charcoal: 'black', black: 'black' };
+    var AB_MOLD = { white: 'white', beige: 'maple', beige_d: 'maple', gray_l: 'white', gray_d: 'black', black: 'black' };
     var SL_MOLD = { white: 'white', whitewash: 'white', maple: 'maple', oak: 'maple', ash: 'maple', walnut: 'black', teak: 'black', dark: 'black' };
     var WIN_ORDER = ['none', '600x800', '1200x800', '800x800', 'double1200', 'casement'];
     var wv = (c.i.win && c.i.win !== 'none') ? c.i.win : sel.win;
@@ -784,7 +798,7 @@
 
   var api = {
     VERSION: VERSION,
-    ARTBOARD: ARTBOARD, SLAT: SLAT, TONE_SLAT: TONE_SLAT, FLOOR: FLOOR, WALL3: WALL3,
+    ARTBOARD: ARTBOARD, ARTBOARD_UI: ARTBOARD_UI, AB_LEGACY: AB_LEGACY, SLAT: SLAT, TONE_SLAT: TONE_SLAT, FLOOR: FLOOR, WALL3: WALL3,
     GRADES: GRADES, FINISHES: FINISHES, WINDOWS: WINDOWS, PROJECTS: PROJECTS, LIGHTS: LIGHTS,
     LEDTEMP: LEDTEMP, EXTRAS: EXTRAS, CONSULT: CONSULT,
     LOW_CEIL_MM: LOW_CEIL_MM, SLIM_LIGHT: SLIM_LIGHT, LOW_CEIL_NOTE: LOW_CEIL_NOTE, lowCeiling: lowCeiling,

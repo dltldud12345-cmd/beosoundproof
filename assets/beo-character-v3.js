@@ -382,7 +382,7 @@ function buildHead(body, M) {
   }
   /* ── 헤어 끝 ── */
 
-  /* 스튜디오 헤드폰 — 아이보리 밴드 + 버건디 쿠션 + 차콜 셸 */
+  /* 스튜디오 헤드폰 — 아이보리 밴드 + 버건디 쿠션 + 다크그레이 셸 */
   const phones = new THREE.Group();
   phones.name = 'char-headphones';
   head.add(phones);

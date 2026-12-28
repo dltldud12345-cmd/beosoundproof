@@ -29,7 +29,7 @@ https://beosoundproof.com/configurator-beta.html?s=WzEsMjAwMCwyMDAwLDEsMywxLDAsM
 |---|---|---|---|
 | 1 | `w` · `d` | 외경 mm | 1500 · 1800 |
 | 3 | `model` | `ss` `ssp` `db` | `ss` |
-| 4 | `ab` | 아트보드 5색 | `beige` |
+| 4 | `ab` | 아트보드 뉴트럴 6색 (배열 순서 = 공유 인덱스: beige·white·gray_l·gray_d·black·beige_d) | `beige` |
 | 5 | `sl` | 라인타공 8색 | `maple` |
 | 6 | `sp` | 라인타공 면 `left` `back` `right` | `back` |
 | 7 | `sl2` | 라인타공 추가 면(없으면 `''`) | `''` |

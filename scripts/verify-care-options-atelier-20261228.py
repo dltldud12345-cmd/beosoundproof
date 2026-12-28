@@ -155,10 +155,10 @@ def main():
 
             # ---- 2026-12-28 STEP 01 기본 스타일(#53746 · #53755 · #53757): 트림 먼저 → 트림별 추천 조합 필터 → 조명 색감 ----
             presets = presets_now()
-            check("A1 STEP 01 — 01 스탠다드 선택 시 추천 조합은 스탠다드 4종만 (option-select.js PRESETS 정본: 연베이지×메이플 · 화이트×내추럴 오크 · 라이트그레이×애쉬 오크 · 차콜×미디엄 월넛)",
+            check("A1 STEP 01 — 01 스탠다드 선택 시 추천 조합은 스탠다드 4종만 (option-select.js PRESETS 정본: 연베이지×메이플 · 화이트×내추럴 오크 · 연그레이×애쉬 오크 · 진그레이×미디엄 월넛)",
                   [x["id"] for x in presets] == PRESET_IDS[:4] and presets[0]["name"] == "연베이지 × 메이플"
-                  and presets[1]["name"] == "화이트 × 내추럴 오크" and presets[2]["name"] == "라이트그레이 × 애쉬 오크"
-                  and presets[3]["name"] == "차콜 × 미디엄 월넛" and all(x["board"] for x in presets)
+                  and presets[1]["name"] == "화이트 × 내추럴 오크" and presets[2]["name"] == "연그레이 × 애쉬 오크"
+                  and presets[3]["name"] == "진베이지 × 미디엄 월넛" and all(x["board"] for x in presets)
                   and all(x["trim"].startswith("01 스탠다드") for x in presets) and presets[0]["pressed"] == "true",
                   json.dumps([x["id"] + ":" + x["name"] for x in presets], ensure_ascii=False))
             order = pg.evaluate("""() => { const m = document.getElementById('aiMoodSection');

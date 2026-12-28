@@ -409,11 +409,11 @@ def main():
         # --- 기본 1단 + 아트보드 색 + 라인타공 추가 1면 (몰딩 자동 연동 확인) ---
         pg.click('[data-act="preset"][data-v="basic"]')
         time.sleep(0.6)
-        pg.click('[data-act="ab"][data-v="charcoal"]')
+        pg.click('[data-act="ab"][data-v="gray_d"]')
         time.sleep(0.6)
         s6 = frame.evaluate("({ tone:__beo.state.tone, ab:__beo.state.artboard, sl:__beo.state.slat, mo:__beo.state.molding })")
-        check("A30 아트보드 색 차콜 → 3D artboard=charcoal · 몰딩 black 자동",
-              s6["tone"] == "off" and s6["ab"] == "charcoal" and s6["mo"] == "black", json.dumps(s6))
+        check("A30 아트보드 색 진그레이 → 3D artboard=gray_d · 몰딩 black 자동",
+              s6["tone"] == "off" and s6["ab"] == "gray_d" and s6["mo"] == "black", json.dumps(s6))
         pg.click('[data-act="s2"]')
         time.sleep(0.6)
         s7 = frame.evaluate("({ sl2:__beo.state.slat2, sp:__beo.state.slatPos, tone:__beo.state.tone })")

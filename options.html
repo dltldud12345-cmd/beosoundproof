@@ -273,8 +273,9 @@ button{cursor:pointer}
 
 /* ---------- 색상 스와치 — 2026-12-28 공홈급 각진 자재판 (원색 동그라미 X · 헤어라인 + 세로결 질감) ---------- */
 .swgrid{display:grid;gap:2px 0;margin:0 -4px}
-.swgrid.ab{grid-template-columns:repeat(5,minmax(0,1fr))}
+.swgrid.ab{grid-template-columns:repeat(3,minmax(0,1fr))}
 .swgrid.sl{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (min-width:560px){.swgrid.ab{grid-template-columns:repeat(6,minmax(0,1fr))}}
 @media (min-width:560px){.swgrid.sl{grid-template-columns:repeat(8,minmax(0,1fr))}}
 .swbtn{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;min-height:82px;padding:6px 4px 5px;border:0;background:transparent;border-radius:6px;min-width:0}
 .sw-dot{width:100%;max-width:60px;height:42px;border-radius:3px;position:relative;border:1px solid rgba(21,18,13,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.28), 0 1px 2px rgba(21,18,13,.08);transition:transform .2s var(--ease),box-shadow .2s var(--ease);flex:none}
@@ -312,7 +313,9 @@ button{cursor:pointer}
 
 /* ---------- 옵션 아이콘 카드 ---------- */
 .opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.opts.single{grid-template-columns:minmax(0,1fr)}
 @media (min-width:760px) and (max-width:959px){.opts{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:760px) and (max-width:959px){.opts.single{grid-template-columns:minmax(0,1fr)}}
 .opt{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"ic tx" "pr pr";align-items:center;gap:5px 10px;width:100%;min-height:78px;padding:11px 12px 10px;border:1px solid var(--line);border-radius:16px;background:#fff;text-align:left;min-width:0;transition:border-color .2s,box-shadow .2s,transform .2s var(--ease),background .2s}
 .opt:active{transform:scale(.985)}
 .opt[aria-pressed="true"]{border-color:var(--navy);background:#FFFDF8;box-shadow:0 0 0 1px var(--navy),0 16px 30px -22px rgba(13,26,43,.5)}
@@ -386,6 +389,18 @@ button{cursor:pointer}
 .btn.ghost{background:#fff;color:var(--navy);border-color:var(--line)}
 .btn.fluid{width:100%}
 .sheet-actions{display:flex;flex-direction:column;gap:9px;margin-top:16px}
+/* ---------- 문자 전달 피드백 — iOS 카톡 인앱 등에서 sms: 가 안 열려도 접수 상태를 분명히 (2026-12-28) ---------- */
+.sms-fb{margin-top:10px;padding:13px 14px 12px;border-radius:16px;background:#F7F0E2;border:1px solid #E6D2A6;color:var(--ink);text-align:left}
+.sms-fb[hidden]{display:none!important}
+.sms-fb-h{display:flex;align-items:flex-start;gap:8px;margin:0;font-size:13.5px;font-weight:800;letter-spacing:-.02em;line-height:1.4;color:var(--ink)}
+.sms-fb-h svg{width:16px;height:16px;flex:none;margin-top:2px;color:var(--gold-2)}
+.sms-fb p{margin:6px 0 0;font-size:12px;line-height:1.6;color:var(--ink-2);word-break:keep-all}
+.sms-fb-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.sms-fb-btn{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 13px;border-radius:999px;border:1px solid var(--navy);background:var(--navy);color:#FBF8F1;font-size:12px;font-weight:800;letter-spacing:-.01em;white-space:nowrap;text-decoration:none}
+.sms-fb-btn.ghost{background:#fff;color:var(--navy)}
+.sms-fb-btn:active{transform:scale(.97)}
+.sms-fb-tel{font-variant-numeric:tabular-nums}
+.btn.is-sent{filter:saturate(.85)}
 
 /* ---------- 하단 고정 액션 바 · 딥 네이비 + 샴페인 골드 ---------- */
 .bar{position:fixed;left:0;right:0;bottom:0;z-index:50;color:#F7F3EB;
@@ -476,7 +491,7 @@ button{cursor:pointer}
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/option-select.js?v=20261228f"></script>
+<script src="assets/option-select.js?v=20261229a"></script>
 <script>
 (function(){
   'use strict';
@@ -517,6 +532,51 @@ button{cursor:pointer}
       document.body.removeChild(ta);
       return ok;
     } catch (e){ return false; }
+  }
+  /* ---------- 문자 전달 피드백 (2026-12-28) — iOS 카톡 인앱 등에서 sms: 가 안 열려도 접수 상태를 분명히 ----------
+     버튼을 누르는 순간 ① 선택 요약을 동기 복사(execCommand) + 가능하면 클립보드 API ② 버튼 라벨을
+     「✓ 복사됨 · 문자 앱 여는 중…」으로 바꾸고 ③ 안내 배너(다시 복사 · 카톡으로 보내기 안내 010-3001-5906)를 띄운다.
+     sms: 링크는 그대로 살리기 위해 preventDefault 하지 않는다. */
+  function copyPlain(text){
+    var ok = false;
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+      document.body.appendChild(ta);
+      ta.focus(); ta.select();
+      try { ta.setSelectionRange(0, text.length); } catch (e){}
+      ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+    } catch (e){ ok = false; }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).catch(function(){});
+    } catch (e){}
+    return ok;
+  }
+  function smsFeedbackHtml(){
+    return '<p class="sms-fb-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>문자 앱을 열고 선택 내용을 복사했어요!</span></p>'
+      + '<p>아직 전송 전이에요 — 문자 앱에서 <b>[전송]</b>을 눌러 주세요. 카톡 인앱에서 안 열리면 아래 <b>[선택 내용 복사]</b> 눌러 카톡에 그대로 붙여 넣어 주세요.</p>'
+      + '<div class="sms-fb-acts">'
+      + '<button type="button" class="sms-fb-btn" data-sms-copy="1">선택 내용 다시 복사</button>'
+      + '<a class="sms-fb-btn ghost" href="https://pf.kakao.com/_xgjLvX" target="_blank" rel="noopener">카톡으로 보내기 안내 · <span class="sms-fb-tel">010-3001-5906</span></a>'
+      + '</div>';
+  }
+  function smsFeedback(btn, text){
+    var copied = copyPlain(text);
+    var host = btn.parentNode;
+    if (!host) return copied;
+    var box = host.querySelector('.sms-fb');
+    if (!box){
+      box = document.createElement('div');
+      box.className = 'sms-fb'; box.setAttribute('role', 'status'); box.setAttribute('aria-live', 'assertive');
+      host.insertBefore(box, btn.nextSibling);
+    }
+    box.innerHTML = smsFeedbackHtml();
+    box.hidden = false;
+    btn.textContent = copied ? '✓ 복사됨 · 문자 앱 여는 중…' : '문자 앱 여는 중… · 아래에서 다시 복사';
+    btn.classList.add('is-sent');
+    return copied;
   }
   function storeKey(){ return 'beo-opt-sel-v1:' + contract.id; }
   function saveSel(){
@@ -594,9 +654,9 @@ button{cursor:pointer}
   var ICON_LAYERS = '<svg ' + SV + '><path d="M4 8l8-4 8 4-8 4-8-4z"/><path d="M4 12l8 4 8-4"/><path d="M4 16l8 4 8-4"/></svg>';
   var ICON_PEN = '<svg ' + SV + '><path d="M4 20l1-4.5L16.5 4a1.8 1.8 0 0 1 2.5 0l1 1a1.8 1.8 0 0 1 0 2.5L8.5 19 4 20z"/><path d="M14.5 6l3.5 3.5"/></svg>';
   var FIN_ICON = {
-    off: '<svg viewBox="0 0 36 36" aria-hidden="true"><rect x="4" y="4" width="28" height="28" rx="6" fill="#DCC9A9" stroke="#C9B48F"/><rect x="4" y="4" width="28" height="28" rx="6" fill="none" stroke="rgba(21,18,13,.14)"/></svg>',
-    art: '<svg viewBox="0 0 36 36" aria-hidden="true"><rect x="4" y="4" width="28" height="13" rx="5" fill="#DCC9A9"/><rect x="4" y="19" width="28" height="13" rx="5" fill="#4A4F55"/><rect x="4" y="4" width="28" height="28" rx="6" fill="none" stroke="rgba(21,18,13,.14)"/></svg>',
-    slat: '<svg viewBox="0 0 36 36" aria-hidden="true"><rect x="4" y="4" width="28" height="12" rx="5" fill="#DCC9A9"/><rect x="4" y="18" width="28" height="14" rx="5" fill="#C9B393"/><g stroke="#8E7146" stroke-width="1.3"><path d="M9 19v13M14 19v13M19 19v13M24 19v13M29 19v13"/></g><rect x="4" y="4" width="28" height="28" rx="6" fill="none" stroke="rgba(21,18,13,.14)"/></svg>'
+    off: '<svg viewBox="0 0 36 36" aria-hidden="true"><rect x="4" y="4" width="28" height="28" rx="6" fill="#DCC8A4" stroke="#C9B48F"/><rect x="4" y="4" width="28" height="28" rx="6" fill="none" stroke="rgba(21,18,13,.14)"/></svg>',
+    art: '<svg viewBox="0 0 36 36" aria-hidden="true"><rect x="4" y="4" width="28" height="13" rx="5" fill="#DCC8A4"/><rect x="4" y="19" width="28" height="13" rx="5" fill="#C3C0B8"/><rect x="4" y="4" width="28" height="28" rx="6" fill="none" stroke="rgba(21,18,13,.14)"/></svg>',
+    slat: '<svg viewBox="0 0 36 36" aria-hidden="true"><rect x="4" y="4" width="28" height="12" rx="5" fill="#DCC8A4"/><rect x="4" y="18" width="28" height="14" rx="5" fill="#CBB594"/><g stroke="#8C6E44" stroke-width="1.3"><path d="M9 19v13M14 19v13M19 19v13M24 19v13M29 19v13"/></g><rect x="4" y="4" width="28" height="28" rx="6" fill="none" stroke="rgba(21,18,13,.14)"/></svg>'
   };
 
   /* ---------------- 원탭 추천 분위기 — option-select.js PRESETS 정본 (2026-12-28 #53334 · 12종: 스탠다드 4 · 투톤 4 · 시그니처 4) ---------------- */
@@ -605,13 +665,13 @@ button{cursor:pointer}
   function presetSubText(p){
     if (!p || !p.set || p.set.fin !== 'slat') return p ? p.sub : '';
     var ts = O.toneSplit(contract);
-    return '하단 세로결 ' + won(ts.low) + ' + 상단 아트보드 ' + won(ts.high);
+    return '하단 세로결 ' + O.won(ts.low) + ' + 상단 아트보드 ' + O.won(ts.high);
   }
   var LEDTEMP_NOTE = '실제 현장 조명은 모바일 화면 밝기 설정에 따라 미세하게 다르게 보일 수 있어요.';
   var LEDTEMP_SUB = { '4000': '따뜻하고 아늑한 톤 · 기본', '6500': '맑고 선명한 작업 톤' };
   function presetOn(p){ return O.presetOn(p, sel); }
   /* 3D 베타와 같은 몰딩 자동 매칭 */
-  var MOLD_AB = { white:'#F3EFE6', beige:'#D9C09A', gray_l:'#F3EFE6', charcoal:'#2F3236', black:'#2F3236' };
+  var MOLD_AB = { white:'#F3EFE6', beige:'#D9C09A', beige_d:'#D9C09A', gray_l:'#F3EFE6', gray_d:'#2F3236', black:'#2F3236' };
   var MOLD_SL = { white:'#F3EFE6', whitewash:'#F3EFE6', maple:'#D9C09A', oak:'#D9C09A', ash:'#D9C09A', walnut:'#2F3236', teak:'#2F3236', dark:'#2F3236' };
 
   /* ---------------- 링크 읽기 ---------------- */
@@ -1032,7 +1092,7 @@ button{cursor:pointer}
   function finCardSub(f){
     if (f.v !== 'slat') return f.sub;
     var ts = O.toneSplit(contract);
-    return '하단 세로결 ' + won(ts.low) + '\n+ 상단 아트보드 ' + won(ts.high);
+    return '하단 세로결 ' + O.won(ts.low) + '\n+ 상단 아트보드 ' + O.won(ts.high);
   }
   function finishPriceText(v){
     if (v === 'off' || v === 'art') return '기본 포함 (+0원)';
@@ -1117,7 +1177,7 @@ button{cursor:pointer}
   function colorBlocksHtml(){
     var b = '';
     if (sel.fin === 'off') {
-      b += swBlock('아트보드 색', '실제 흡음 펠트 5색', 'ab', O.ARTBOARD, sel.ab, 'felt', 'ab');
+      b += swBlock('아트보드 색', '실제 흡음 펠트 6색', 'ab', O.ARTBOARD_UI || O.ARTBOARD, sel.ab, 'felt', 'ab');
       b += '<div class="subhead"><h3>라인타공 1면 위치</h3><span class="hint">기본 1면 포함</span></div>'
         + faceSeg('sf', sel.sf, '라인타공 1면 위치');
       b += swBlock('라인타공 색', '8색', 'sl', O.SLAT, sel.sl, 'slat', 'sl');
@@ -1145,12 +1205,12 @@ button{cursor:pointer}
       }
     } else if (sel.fin === 'art') {
       var ts2 = O.toneSplit(contract);
-      b += swBlock('상단 아트보드 색', '상단 ' + O.won(ts2.high) + 'mm', 'ab', O.ARTBOARD, sel.ab, 'felt', 'ab');
-      b += swBlock('하단 아트보드 색', '하단 ' + O.won(ts2.low) + 'mm', 'low', O.ARTBOARD, sel.low, 'felt', 'ab');
+      b += swBlock('상단 아트보드 색', '상단 ' + O.won(ts2.high) + 'mm', 'ab', O.ARTBOARD_UI || O.ARTBOARD, sel.ab, 'felt', 'ab');
+      b += swBlock('하단 아트보드 색', '하단 ' + O.won(ts2.low) + 'mm', 'low', O.ARTBOARD_UI || O.ARTBOARD, sel.low, 'felt', 'ab');
       b += '<p class="sec-note">허리 몰딩 없이 상·하 아트보드가 만나는 투톤 구성입니다(' + O.toneSplitText(contract) + '). 포인트 1면 라인타공은 기본 포함(+0원)입니다.</p>';
     } else {
       var ts3 = O.toneSplit(contract);
-      b += swBlock('상단 아트보드 색', '상단 ' + O.won(ts3.high) + 'mm', 'ab', O.ARTBOARD, sel.ab, 'felt', 'ab');
+      b += swBlock('상단 아트보드 색', '상단 ' + O.won(ts3.high) + 'mm', 'ab', O.ARTBOARD_UI || O.ARTBOARD, sel.ab, 'felt', 'ab');
       b += swBlock('하단 세로결 라인타공 색', '시공 4색 · 001 · 002 · 004 · 007', 'sl', O.SLAT.filter(function(x){ return O.TONE_SLAT.indexOf(x.v) >= 0; }), sel.sl, 'slat', 'sl');
       var sp = O.signaturePrice(contract);
       b += '<p class="sec-note">' + O.toneSplitText(contract) + ' 구성입니다' + (ts3.standard ? '(라인타공판 600×2,400 기준 · 로스 0mm)' : '') + '. 추가금은 내경 둘레 구간으로 자동 계산됩니다(내경 둘레 ' + O.won(sp.perimeter) + 'mm · +' + won(sp.amount) + ').</p>';
@@ -1206,13 +1266,10 @@ button{cursor:pointer}
     var lowCeil = O.lowCeiling(contract);
     b += '<div class="subhead"><h3>조명 기구</h3><span class="hint">' + (lowCeil ? '저층 공간 · 원형 직부등 고정' : (incLi ? '계약 포함' : '조명 방식')) + '</span></div>';
     if (lowCeil) {
-      /* 저층 공간(외고 1,850㎜ 이하) — 상부 매립(COB·레일등) 선택 불가 잠금 · 원형 직부등 1구 자동 선택 고정 */
-      b += '<div class="opts" role="group" aria-label="조명 방식 — 저층 공간">'
+      /* 저층 공간(외고 1,850㎜ 이하) — 원형 직부등 1구 자동 선택 고정. 상부 매립등·레일등 카드는 노출하지 않는다(2026-12-28 P1-2). */
+      b += '<div class="opts single" role="group" aria-label="조명 방식 — 저층 공간">'
         + optCard('li', 'slim1', true, ICON_LIGHT_SLIM, O.SLIM_LIGHT.label, O.SLIM_LIGHT.sub, '포함', 'free', true)
-        + O.LIGHTS.map(function(l){
-            var ic = l.v === 'cob4000' ? ICON_LIGHT_COB : (l.v === 'rail' ? ICON_LIGHT_RAIL : ICON_LIGHT_U);
-            return optCard('li', l.v, false, ic, l.label, '외고 1,850㎜ 이하 선택 불가', '선택 불가', 'wait', true);
-          }).join('') + '</div>'
+        + '</div>'
         + lowNoteHtml();
     } else if (incLi) {
       b += '<div class="done-row"><span class="donechip">' + ICON_CHECK + esc(O.light(incLi).label) + ' — 계약 포함</span></div>';
@@ -1342,7 +1399,7 @@ button{cursor:pointer}
       + '<p class="sec-sub">고르신 마감 그대로 3D로 열어 보실 수 있습니다.</p></div>'
       + '<div class="sheet-actions" style="margin-top:0">'
       + '<a class="btn primary fluid" href="' + esc(O.simUrl(contract, sel)) + '" target="_blank" rel="noopener">3D로 내 부스 보기 ↗</a>'
-      + '<a class="btn gold fluid" href="' + esc(smsHref) + '">문자로 베오방음에 보내기</a>'
+      + '<a class="btn gold fluid" href="' + esc(smsHref) + '" data-sms-send="1">문자로 베오방음에 보내기</a>'
       + '<button type="button" class="btn ghost fluid" data-act="copyResult">결과 링크 복사</button>'
       + '<button type="button" class="btn ghost fluid" data-act="editAgain">선택 다시 수정하기</button>'
       + '</div></section>';
@@ -1477,6 +1534,16 @@ button{cursor:pointer}
   app.addEventListener('click', function(e){
     var pvb = e.target.closest('[data-pv]');
     if (pvb) { setPvMode(pvb.getAttribute('data-pv')); return; }
+    var smsA = e.target.closest('[data-sms-send]');
+    if (smsA) { smsFeedback(smsA, smsText(O.compute(contract, sel))); return; }
+    var smsC = e.target.closest('[data-sms-copy]');
+    if (smsC) {
+      var okC = copyPlain(smsText(O.compute(contract, sel)));
+      var hC = smsC.closest('.sms-fb') ? smsC.closest('.sms-fb').querySelector('.sms-fb-h span') : null;
+      if (hC) hC.textContent = okC ? '선택 내용을 다시 복사했어요!' : '복사가 안 됐어요 — 길게 눌러 직접 복사해 주세요.';
+      toast(okC ? '선택 내용을 복사했습니다' : '복사가 안 됐어요 — 길게 눌러 직접 복사해 주세요');
+      return;
+    }
     var b = e.target.closest('[data-act]');
     if (!b) return;
     var act = b.getAttribute('data-act'), v = b.getAttribute('data-v') || '';
@@ -1508,7 +1575,7 @@ button{cursor:pointer}
       + '<div class="doc-sec"><h3>선택 사양</h3>' + descHtml(true) + lowNoteHtml() + '</div>'
       + '<div class="doc-sec"><h3>금액 명세</h3>' + summaryHtml(cal) + '</div>'
       + '<div class="sheet-actions">'
-      + '<a class="btn primary fluid" href="' + esc(smsHref) + '" id="sheetSend">문자로 베오방음에 보내기</a>'
+      + '<a class="btn primary fluid" href="' + esc(smsHref) + '" id="sheetSend" data-sms-send="1">문자로 베오방음에 보내기</a>'
       + '<button type="button" class="btn ghost fluid" id="sheetCopy">결과 링크 복사</button>'
       + '<input class="sheet-url" id="sheetUrl" readonly value="' + esc(url) + '" aria-label="결과 링크">'
       + '<button type="button" class="btn ghost fluid" data-sheet="close">더 고르기</button>'
@@ -1528,13 +1595,29 @@ button{cursor:pointer}
   }
   $('#btnDone').addEventListener('click', function(){
     if (mode === 'result') {
-      window.location.href = 'sms:01030015906?&body=' + encodeURIComponent(smsText(O.compute(contract, sel)));
+      var calDone = O.compute(contract, sel);
+      var smsDone = smsText(calDone);
+      var anchor = $('#mainCol') && $('#mainCol').querySelector('[data-sms-send]');
+      if (anchor) smsFeedback(anchor, smsDone); else copyPlain(smsDone);
+      var doneBtn = $('#btnDone');
+      if (doneBtn) doneBtn.textContent = '✓ 복사됨 · 문자 앱 여는 중…';
+      window.location.href = 'sms:01030015906?&body=' + encodeURIComponent(smsDone);
       return;
     }
     openSheet();
   });
   sheet.addEventListener('click', function(e){
     if (e.target === sheet) { closeSheet(); return; }
+    var smsA = e.target.closest('[data-sms-send]');
+    if (smsA) { smsFeedback(smsA, smsText(O.compute(contract, sel))); return; }
+    var smsC = e.target.closest('[data-sms-copy]');
+    if (smsC) {
+      var okS = copyPlain(smsText(O.compute(contract, sel)));
+      var hS = smsC.closest('.sms-fb') ? smsC.closest('.sms-fb').querySelector('.sms-fb-h span') : null;
+      if (hS) hS.textContent = okS ? '선택 내용을 다시 복사했어요!' : '복사가 안 됐어요 — 길게 눌러 직접 복사해 주세요.';
+      toast(okS ? '선택 내용을 복사했습니다' : '복사가 안 됐어요 — 길게 눌러 직접 복사해 주세요');
+      return;
+    }
     var b = e.target.closest('[data-sheet]');
     if (b && b.getAttribute('data-sheet') === 'close') { closeSheet(); return; }
     if (e.target && e.target.id === 'sheetCopy') {

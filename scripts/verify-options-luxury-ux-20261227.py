@@ -228,7 +228,7 @@ def main():
               pv["fin"] == "slat" and pv["ab"] == "beige" and pv["sl"] == "oak"
               and "협의 중 1건" in pg.inner_text("#barL1") and f"{SAMPLE_AMT:,}원" in pg.inner_text("#barL2"),
               f'{pv["fin"]}/{pv["ab"]}/{pv["sl"]} · {pg.inner_text("#barL1")} · {pg.inner_text("#barL2")}')
-        check("A10 미리보기 SVG 즉시 변경(세로결 패턴 #8E7146 · #C9B393)", before_svg != pv["html"] and "#8E7146" in pv["html"] and "#C9B393" in pv["html"])
+        check("A10 미리보기 SVG 즉시 변경(세로결 패턴 #8C6E44 · #CBB594)", before_svg != pv["html"] and "#8C6E44" in pv["html"] and "#CBB594" in pv["html"])
         check("A11 프리셋 선택 표시(aria-pressed)", pg.get_attribute('[data-act="preset"][data-v="slat"]', "aria-pressed") == "true")
         check("A12 세로결 프리미엄 하단 색은 시공 4색(001·002·004·007)",
               pg.locator('.swgrid.sl .swbtn').count() == 4 and pg.locator('.swgrid.sl .swbtn[data-v="white"]').count() == 0 and pg.locator('.swgrid.sl .swbtn[data-v="oak"]').count() == 1,
@@ -241,11 +241,11 @@ def main():
         pg.screenshot(path=shot("03_options_390_preview_slat.png"))
 
         # 아트보드 색상 스와치
-        pg.click('[data-act="ab"][data-v="charcoal"]')
+        pg.click('[data-act="ab"][data-v="gray_d"]')
         time.sleep(0.25)
         pv2 = pg.evaluate("""() => { const s = document.querySelector('#previewSvg'); return {ab:s.dataset.ab, html:s.outerHTML}; }""")
-        check("A13 아트보드 스와치(차콜) → 미리보기 반영(#4A4F55)", pv2["ab"] == "charcoal" and "#4A4F55" in pv2["html"])
-        check("A14 아트보드 색 5종 스와치", pg.locator('.swgrid.ab .swbtn').count() == 5)
+        check("A13 아트보드 스와치(진그레이) → 미리보기 반영(#6E6D6B)", pv2["ab"] == "gray_d" and "#6E6D6B" in pv2["html"])
+        check("A14 아트보드 색 6종 스와치", pg.locator('.swgrid.ab .swbtn').count() == 6)
         pg.click('[data-act="fin"][data-v="off"]')
         time.sleep(0.25)
         check("A15 기본 1단 — 라인타공 색 8종 스와치", pg.locator('.swgrid.sl .swbtn').count() == 8)

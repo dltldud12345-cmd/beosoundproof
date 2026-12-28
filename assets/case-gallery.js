@@ -91,7 +91,7 @@
     'cheonan': {
       title: '천안 · 방송용 부스',
       cuts: [
-        { src: A + 'interior-door.jpg?v=2', alt: '천안 아파트 방송용 부스 내부. 세 면은 차콜 아트보드, 한 면은 흰 라인타공, 매립 조명.', cap: '내부 — 차콜 아트보드 세 면과 흰 라인타공 한 면' },
+        { src: A + 'interior-door.jpg?v=2', alt: '천안 아파트 방송용 부스 내부. 세 면은 블랙 아트보드, 한 면은 흰 라인타공, 매립 조명.', cap: '내부 — 블랙 아트보드 세 면과 흰 라인타공 한 면' },
         { src: A + 'case-black-panel-rib.jpg', alt: '천안 부스 내부 정면. 검정 천장과 벽 사이로 흰 라인타공 벽이 서 있다.', cap: '정면 — 검정 패널과 흰 리브, COB 매립등' },
         { src: A + 'case-cheonan-exterior-door.jpg', alt: '천안 부스 바깥. 문을 열면 복도 빛이 안쪽까지 들어온다.', cap: '바깥에서 — 문을 열면 복도 빛이 안까지 들어옵니다' },
         { src: A + 'case-cheonan-rib-light.jpg', alt: '천안 부스 내부. 블랙 벽과 화이트 라인타공, 매립등 두 구.', cap: '내부 — 블랙 벽과 화이트 리브, 매립등 두 구' }

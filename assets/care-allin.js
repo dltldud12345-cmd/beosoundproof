@@ -67,16 +67,16 @@
   var ICON_BANK = '<svg ' + SV + '><path d="M3 10h18"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8"/><path d="M3 18h18M12 4l9 4H3l9-4z"/></svg>';
   var ICON_CARD = '<svg ' + SV + '><rect x="3" y="5.5" width="18" height="13" rx="2.2"/><path d="M3 9.5h18"/><path d="M6.5 14.5h4"/></svg>';
   var FIN_ICON = {
-    off: '<svg viewBox="0 0 36 36" aria-hidden="true"><rect x="4" y="4" width="28" height="28" rx="6" fill="#DCC9A9" stroke="#C9B48F"/><rect x="4" y="4" width="28" height="28" rx="6" fill="none" stroke="rgba(21,18,13,.14)"/></svg>',
-    art: '<svg viewBox="0 0 36 36" aria-hidden="true"><rect x="4" y="4" width="28" height="13" rx="5" fill="#DCC9A9"/><rect x="4" y="19" width="28" height="13" rx="5" fill="#4A4F55"/><rect x="4" y="4" width="28" height="28" rx="6" fill="none" stroke="rgba(21,18,13,.14)"/></svg>',
-    slat: '<svg viewBox="0 0 36 36" aria-hidden="true"><rect x="4" y="4" width="28" height="12" rx="5" fill="#DCC9A9"/><rect x="4" y="18" width="28" height="14" rx="5" fill="#C9B393"/><g stroke="#8E7146" stroke-width="1.3"><path d="M9 19v13M14 19v13M19 19v13M24 19v13M29 19v13"/></g><rect x="4" y="4" width="28" height="28" rx="6" fill="none" stroke="rgba(21,18,13,.14)"/></svg>'
+    off: '<svg viewBox="0 0 36 36" aria-hidden="true"><rect x="4" y="4" width="28" height="28" rx="6" fill="#DCC8A4" stroke="#C9B48F"/><rect x="4" y="4" width="28" height="28" rx="6" fill="none" stroke="rgba(21,18,13,.14)"/></svg>',
+    art: '<svg viewBox="0 0 36 36" aria-hidden="true"><rect x="4" y="4" width="28" height="13" rx="5" fill="#DCC8A4"/><rect x="4" y="19" width="28" height="13" rx="5" fill="#C3C0B8"/><rect x="4" y="4" width="28" height="28" rx="6" fill="none" stroke="rgba(21,18,13,.14)"/></svg>',
+    slat: '<svg viewBox="0 0 36 36" aria-hidden="true"><rect x="4" y="4" width="28" height="12" rx="5" fill="#DCC8A4"/><rect x="4" y="18" width="28" height="14" rx="5" fill="#CBB594"/><g stroke="#8C6E44" stroke-width="1.3"><path d="M9 19v13M14 19v13M19 19v13M24 19v13M29 19v13"/></g><rect x="4" y="4" width="28" height="28" rx="6" fill="none" stroke="rgba(21,18,13,.14)"/></svg>'
   };
 
   /* ---------------- 원탭 추천 분위기 — option-select.js PRESETS 정본 (2026-12-28 #53334 · 12종: 스탠다드 4 · 투톤 4 · 시그니처 4) ---------------- */
   var MOOD_PRESETS = O.PRESETS;
   var LEDTEMP_NOTE = '실제 현장 조명은 모바일 화면 밝기 설정에 따라 미세하게 다르게 보일 수 있어요.';
   var LEDTEMP_SUB = { '4000': '따뜻하고 아늑한 톤 · 기본', '6500': '맑고 선명한 작업 톤' };
-  var MOLD_AB = { white:'#F3EFE6', beige:'#D9C09A', gray_l:'#F3EFE6', charcoal:'#2F3236', black:'#2F3236' };
+  var MOLD_AB = { white:'#F3EFE6', beige:'#D9C09A', beige_d:'#D9C09A', gray_l:'#F3EFE6', gray_d:'#2F3236', black:'#2F3236' };
   var MOLD_SL = { white:'#F3EFE6', whitewash:'#F3EFE6', maple:'#D9C09A', oak:'#D9C09A', ash:'#D9C09A', walnut:'#2F3236', teak:'#2F3236', dark:'#2F3236' };
   /* 2026-12-28 대표 확정(#53746 · #53755) — STEP 01 기본 스타일(트림)은 맨 먼저 · 문구는 option-select.js FINISHES 정본 */
   /* 2026-12-28 인앱 슬림(#54457) — 01/02 부제가 둘 다 「포인트 1면 라인타공 기본」으로 같아 헷갈리던 것을 트림 특징으로 구분.
@@ -244,6 +244,52 @@
       if (navigator.clipboard && navigator.clipboard.writeText){
         navigator.clipboard.writeText(text).then(ok, function(){ if (fallbackCopy(text)) ok(); });
       } else if (fallbackCopy(text)) ok();
+    }
+
+    /* ---------- 문자 전달 피드백 (2026-12-28) — iOS 카톡 인앱 등에서 sms: 가 안 열려도 접수 상태를 분명히 ----------
+       버튼을 누르는 순간 ① 선택 요약을 동기 복사(execCommand) + 가능하면 클립보드 API ② 버튼 라벨을
+       「✓ 복사됨 · 문자 앱 여는 중…」으로 바꾸고 ③ 안내 배너(다시 복사 · 카톡으로 보내기 안내 010-3001-5906)를 띄운다.
+       sms: 링크는 그대로 살리기 위해 preventDefault 하지 않는다. */
+    function copyPlain(text){
+      var ok = false;
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = text; ta.setAttribute('readonly', '');
+        ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+        document.body.appendChild(ta);
+        ta.focus(); ta.select();
+        try { ta.setSelectionRange(0, text.length); } catch (e){}
+        ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch (e){ ok = false; }
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).catch(function(){});
+      } catch (e){}
+      return ok;
+    }
+    function smsFeedbackHtml(){
+      return '<p class="sms-fb-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>문자 앱을 열고 선택 내용을 복사했어요!</span></p>'
+        + '<p>아직 전송 전이에요 — 문자 앱에서 <b>[전송]</b>을 눌러 주세요. 카톡 인앱에서 안 열리면 아래 <b>[선택 내용 복사]</b> 눌러 카톡에 그대로 붙여 넣어 주세요.</p>'
+        + '<div class="sms-fb-acts">'
+        + '<button type="button" class="sms-fb-btn" data-sms-copy="1">선택 내용 다시 복사</button>'
+        + '<a class="sms-fb-btn ghost" href="https://pf.kakao.com/_xgjLvX" target="_blank" rel="noopener">카톡으로 보내기 안내 · <span class="sms-fb-tel">010-3001-5906</span></a>'
+        + '</div>';
+    }
+    function smsFeedback(btn, text){
+      var copied = copyPlain(text);
+      var host = btn.parentNode;
+      if (!host) return copied;
+      var box = host.querySelector('.sms-fb');
+      if (!box){
+        box = document.createElement('div');
+        box.className = 'sms-fb'; box.setAttribute('role', 'status'); box.setAttribute('aria-live', 'assertive');
+        host.insertBefore(box, btn.nextSibling);
+      }
+      box.innerHTML = smsFeedbackHtml();
+      box.hidden = false;
+      btn.textContent = copied ? '✓ 복사됨 · 문자 앱 여는 중…' : '문자 앱 여는 중… · 아래에서 다시 복사';
+      btn.classList.add('is-sent');
+      return copied;
     }
 
     function saveSel(){
@@ -740,7 +786,7 @@
     function colorBlocksHtml(){
       var b = '';
       if (sel.fin === 'off') {
-        b += swBlock('아트보드 색', '실제 흡음 펠트 5색', 'ab', O.ARTBOARD, sel.ab, 'felt', 'ab');
+        b += swBlock('아트보드 색', '실제 흡음 펠트 6색', 'ab', O.ARTBOARD_UI || O.ARTBOARD, sel.ab, 'felt', 'ab');
         b += '<div class="asubhead"><h3>라인타공 1면 위치</h3><span class="ahint">기본 1면 포함</span></div>'
           + faceSeg('sf', sel.sf, '라인타공 1면 위치');
         b += swBlock('라인타공 색', '8색', 'sl', O.SLAT, sel.sl, 'slat', 'sl');
@@ -768,12 +814,12 @@
         }
       } else if (sel.fin === 'art') {
         var tsA = O.toneSplit(contract);
-        b += swBlock('상단 아트보드 색', '상단 ' + O.won(tsA.high) + 'mm', 'ab', O.ARTBOARD, sel.ab, 'felt', 'ab');
-        b += swBlock('하단 아트보드 색', '하단 ' + O.won(tsA.low) + 'mm', 'low', O.ARTBOARD, sel.low, 'felt', 'ab');
+        b += swBlock('상단 아트보드 색', '상단 ' + O.won(tsA.high) + 'mm', 'ab', O.ARTBOARD_UI || O.ARTBOARD, sel.ab, 'felt', 'ab');
+        b += swBlock('하단 아트보드 색', '하단 ' + O.won(tsA.low) + 'mm', 'low', O.ARTBOARD_UI || O.ARTBOARD, sel.low, 'felt', 'ab');
         b += '<p class="asec-note">허리 몰딩 없이 상·하 아트보드가 만나는 투톤 구성입니다(' + O.toneSplitText(contract) + '). 포인트 1면 라인타공까지 기본 포함(+0원)입니다.</p>';
       } else {
         var tsS = O.toneSplit(contract);
-        b += swBlock('상단 아트보드 색', '상단 ' + O.won(tsS.high) + 'mm', 'ab', O.ARTBOARD, sel.ab, 'felt', 'ab');
+        b += swBlock('상단 아트보드 색', '상단 ' + O.won(tsS.high) + 'mm', 'ab', O.ARTBOARD_UI || O.ARTBOARD, sel.ab, 'felt', 'ab');
         b += swBlock('하단 세로결 라인타공 색', '시공 4색 · 001 · 002 · 004 · 007', 'sl', O.SLAT.filter(function(x){ return O.TONE_SLAT.indexOf(x.v) >= 0; }), sel.sl, 'slat', 'sl');
         var sp = O.signaturePrice(contract);
         b += '<p class="asec-note">' + O.toneSplitText(contract) + ' 구성입니다' + (tsS.standard ? '(라인타공판 600×2,400 기준 · 로스 0mm)' : '') + '. 추가금은 내경 둘레 구간으로 자동 계산되어 금액에 바로 반영됩니다(내경 둘레 ' + O.won(sp.perimeter) + 'mm · +' + won(sp.amount) + ').</p>';
@@ -829,13 +875,10 @@
       var lowCeil = O.lowCeiling(contract);
       b += '<div class="asubhead"><h3>조명 기구</h3><span class="ahint">' + (lowCeil ? '저층 공간 · 원형 직부등 고정' : (incLi ? '계약 포함' : '조명 방식')) + '</span></div>';
       if (lowCeil) {
-        /* 저층 공간(외고 1,850㎜ 이하) — options.html 정본과 동일: 상부 매립(COB·레일등) 3종 잠금 · 원형 직부등 1구 자동 선택 고정 */
-        b += '<div class="aopts" role="group" aria-label="조명 방식 — 저층 공간">'
+        /* 저층 공간(외고 1,850㎜ 이하) — 원형 직부등 1구 자동 선택 고정. 상부 매립등·레일등 카드는 노출하지 않는다(2026-12-28 P1-2). */
+        b += '<div class="aopts single" role="group" aria-label="조명 방식 — 저층 공간">'
           + optCard('li', 'slim1', true, ICON_LIGHT_SLIM, O.SLIM_LIGHT.label, O.SLIM_LIGHT.sub, '포함', 'free', true)
-          + O.LIGHTS.map(function(l){
-              var ic = l.v === 'cob4000' ? ICON_LIGHT_COB : (l.v === 'rail' ? ICON_LIGHT_RAIL : ICON_LIGHT_U);
-              return optCard('li', l.v, false, ic, l.label, '외고 1,850㎜ 이하 선택 불가', '선택 불가', 'wait', true);
-            }).join('') + '</div>'
+          + '</div>'
           + '<p class="alow-note" id="lowLightNote">' + ICON_CHECK + '<span>' + esc(O.LOW_CEIL_NOTE) + '</span></p>';
       } else if (incLi) {
         b += '<div class="adone-row"><span class="adonechip">' + ICON_CHECK + esc(O.light(incLi).label) + ' — 계약 포함</span></div>';
@@ -1386,7 +1429,16 @@
           var missS = confUnchecked();
           if (missS.length){ e.preventDefault(); confWarn(missS); return; }
         }
+        smsFeedback(sms, smsText(O.compute(contract, sel)));
         markRequested(); return;
+      }
+      var smsC = tg.closest ? tg.closest('[data-sms-copy]') : null;
+      if (smsC) {
+        var okS = copyPlain(smsText(O.compute(contract, sel)));
+        var hS = smsC.closest('.sms-fb') ? smsC.closest('.sms-fb').querySelector('.sms-fb-h span') : null;
+        if (hS) hS.textContent = okS ? '선택 내용을 다시 복사했어요!' : '복사가 안 됐어요 — 길게 눌러 직접 복사해 주세요.';
+        toast(okS ? '선택 내용을 복사했습니다' : '복사가 안 됐어요 — 길게 눌러 직접 복사해 주세요');
+        return;
       }
 
       var cp = tg.closest ? tg.closest('[data-act="copyAcct"]') : null;
@@ -1441,5 +1493,5 @@
     };
   }
 
-  root.BEOCareAllIn = { version: '20261228g', create: create, restore: restore };
+  root.BEOCareAllIn = { version: '20261229a', create: create, restore: restore };
 })(typeof window !== 'undefined' ? window : this);

@@ -471,8 +471,8 @@ def main():
 
             d4 = card_data(Q_ART)
             rows4 = dict((r[0], r[1]) for r in (d4["rows"] or []))
-            check("D9 02 투톤 아트보드 — 배지 '투톤 트림 02 투톤 · 상단 연베이지 · 하단 차콜' · 사양 줄 · 레일등 유지",
-                  any("투톤 트림" in x and "상단 연베이지" in x and "하단 차콜" in x for x in d4["badges"])
+            check("D9 02 투톤 아트보드 — 배지 '투톤 트림 02 투톤 · 상단 연베이지 · 하단 진그레이' · 사양 줄 · 레일등 유지",
+                  any("투톤 트림" in x and "상단 연베이지" in x and "하단 진그레이" in x for x in d4["badges"])
                   and rows4.get("마감 트림", "").startswith("02 투톤") and "레일등" in rows4.get("조명", ""),
                   (d4["badges"], rows4.get("마감 트림"), rows4.get("조명")))
             check("D10 admin 콘솔·페이지 오류 0", not errs, errs[:4])
