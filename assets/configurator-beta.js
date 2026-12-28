@@ -17,6 +17,13 @@ import { BEO_PBR } from './beo-studio-pbr.js?v=20261217a';
 import { buildCharacter as buildCharacterV2, updateCharacter as updateCharacterV2 } from './beo-character-v3.js?v=20261221d';
 const LAB_CHARACTER_ENABLED = true;
 
+/* 2026-12-28 공홈 승격 — 룸 어쿠스틱은 베타(configurator-beta.html) 전용 기능으로 둔다.
+   정식 configurator.html 도 이 파일 하나를 같이 쓰되(중복 코드 0), 룸 어쿠스틱 옵션 섹션·3D 장착·
+   사양 요약·별도 상담 배지·사양 텍스트·공유 코드·저장 조합에서 모두 빠진다(화면·문구 노출 0건).
+   베타 테스트와 향후 재오픈은 configurator-beta.html 그대로 — 경로로만 갈린다. */
+const IS_BETA_PAGE = /configurator-beta\.html$/.test(location.pathname);
+const ROOM_ACOUSTIC = IS_BETA_PAGE;
+
 /* ============================ [1] 단가 · 판매가 엔진 ============================
    가격 계산은 **assets/ps-pricing.js** 한 곳에서만 한다 — 2026-12-08 대표 지시(#14428).
    · 규격이 10cm(100mm) 커질 때마다 금액이 반드시 달라지는 분할 단가 (고정 구간 0)
@@ -289,7 +296,7 @@ function acCounts(){
   const a = state.acoustic;
   return { bass: a.bass | 0, diff: a.diff | 0, cloud: a.cloud | 0 };
 }
-function acActive(){ const c = acCounts(); return (c.bass + c.diff + c.cloud) > 0; }
+function acActive(){ if (!ROOM_ACOUSTIC) return false; const c = acCounts(); return (c.bass + c.diff + c.cloud) > 0; }
 function acKitFor(use, pkg){
   const k = ACOUSTIC_KIT[use] || ACOUSTIC_KIT.vocal;
   return pkg === 'value' ? k.value : (pkg === 'studio' ? k.studio : { bass:0, diff:0, cloud:0 });
@@ -327,7 +334,7 @@ function acNearest(v, steps){
 }
 /* 링크·저장값에서 들어온 룸 어쿠스틱 값을 상태에 맞춘다 */
 function assignAcoustic(src){
-  if (!src) return;
+  if (!ROOM_ACOUSTIC || !src) return;
   const a = state.acoustic;
   if (ACOUSTIC_USES.some(u => u.v === src.use)) a.use = src.use;
   if (['none','value','studio','custom'].includes(src.pkg)) a.pkg = src.pkg;
@@ -660,7 +667,7 @@ const state = {
    · 이름·전화번호·주소 같은 개인정보는 파라미터에 절대 넣지 않습니다.
    · 슬라이더·드래그처럼 잦은 조작은 손을 뗀 뒤 마지막 값으로 한 번만 보냅니다(GA4 쿼터).
    베타는 page_variant='beta' 로 보내 정식 트래픽과 섞이지 않게 합니다. */
-const GA_VARIANT = /configurator-beta\.html/.test(location.pathname) ? 'beta' : 'live';
+const GA_VARIANT = IS_BETA_PAGE ? 'beta' : 'live';
 function gaEvent(name, params){
   try {
     if (typeof window.gtag !== 'function') return;   // 분석 스크립트가 없으면 조용히 넘어갑니다
@@ -958,7 +965,7 @@ function specSummary(sp){
     `문 ${d.label}·${sp.hg === 'left' ? '좌경첩' : '우경첩'}`,
     sp.win === 'casement' ? `여닫이창 600×600 (캐스먼트) · ${WALL_LABEL[sp.wp] || '좌측'}` : `시창 ${winName(sp)}`,
     sp.pr === 'in' ? '프로젝트창 1,200×600 포함' : (sp.pr === 'in600' ? '프로젝트창 600×600 포함' : ''),
-    (sp.ac && sp.ac.pkg && sp.ac.pkg !== 'none') ? `룸튜닝 ${AC_PKG_LABEL[sp.ac.pkg] || ''}` : ''
+    (ROOM_ACOUSTIC && sp.ac && sp.ac.pkg && sp.ac.pkg !== 'none') ? `룸튜닝 ${AC_PKG_LABEL[sp.ac.pkg] || ''}` : ''
   ].filter(Boolean).join(' · ');
 }
 /* 등급 → 링크 파라미터(gr). 도면 blueprint.html 이 읽는 single/plus/double 로 넘기고,
@@ -969,8 +976,8 @@ function simQueryStr(sp){
   const q = new URLSearchParams();
   q.set('sim', '1');
   /* 어느 시뮬레이터에서 왔는지 — 상담 신청서의 '3D에서 다시 보기'가
-     같은 시뮬레이터(configurator-beta)로 돌아가도록 (sv=b) */
-  q.set('sv', 'b');
+     같은 시뮬레이터로 돌아가도록 (beta 는 sv=b · 정식 configurator.html 은 sv 없음 = 신청서 기본값 configurator.html) */
+  if (IS_BETA_PAGE) q.set('sv', 'b');
   q.set('w', sp.w); q.set('d', sp.d);
   /* ?h= 높이 미리보기는 높이(mm)를 그대로 넘긴다 — 도면(blueprint)·3D 가 저층(≤1,850)을 같은 기준으로 그린다 */
   if (heightPreviewOn()) q.set('h', String(CUSTOM_H_MM));
@@ -991,8 +998,8 @@ function simQueryStr(sp){
   q.set('mo', pick(MOLDING, sp.mo || moldForArtboard(sp.ab)).label);
   q.set('fl', pick(FLOOR, sp.fl).label);
   if (sp.lt !== '4000') q.set('lt', sp.lt);
-  /* 룸 어쿠스틱 — 용도·패키지·수량을 상담 신청서와 3D 복귀 링크에 그대로 싣습니다 */
-  if (sp.ac && sp.ac.pkg && sp.ac.pkg !== 'none'){
+  /* 룸 어쿠스틱 — 용도·패키지·수량을 상담 신청서와 3D 복귀 링크에 그대로 싣습니다 (베타 전용) */
+  if (ROOM_ACOUSTIC && sp.ac && sp.ac.pkg && sp.ac.pkg !== 'none'){
     q.set('acu', sp.ac.use);
     q.set('acp', sp.ac.pkg);
     q.set('acb', sp.ac.bass);
@@ -1025,7 +1032,7 @@ function gradeForDims(w, d){
   return 'ss';
 }
 function slotAc(raw){
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  if (!ROOM_ACOUSTIC || !raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const a = state.acoustic;
   return {
     use: ACOUSTIC_USES.some(x => x.v === raw.use) ? raw.use : a.use,
@@ -1242,7 +1249,7 @@ function applyViewParam(){
 const SHARE_VERSION = 3;
 const SHARE_MIN_VERSION = 1;     /* 이 버전부터 계속 읽습니다 — 맨 뒤 추가만 한 바뀜은 하위 호환 */
 const SHARE_PARAM = 's';
-const SHARE_FILE = 'configurator-beta.html';
+const SHARE_FILE = IS_BETA_PAGE ? 'configurator-beta.html' : 'configurator.html';
 const SHARE_VIEWS = ['exterior', 'cut', 'interior', 'door', 'top'];
 const SHARE_MOTIONS = ['play', 'sit', 'stand'];
 const SHARE_AC_PKGS = ['none', 'value', 'studio', 'custom'];
@@ -2736,9 +2743,10 @@ function renderCompareBody(out){
     ['바닥 마루', sp => pick(FLOOR, sp.fl).label],
     ['문 · 경첩', sp => `${(DOORS.find(d => d.v === sp.door) || DOORS[0]).label} · ${sp.hg === 'left' ? '좌경첩' : '우경첩'}`],
     ['시창', sp => winName(sp)],
-    ['프로젝트창', sp => sp.pr === 'in' ? '1,200×600 포함' : (sp.pr === 'in600' ? '600×600 포함' : '없음')],
-    ['룸 어쿠스틱', sp => acSummaryFromSpec(sp)]
+    ['프로젝트창', sp => sp.pr === 'in' ? '1,200×600 포함' : (sp.pr === 'in600' ? '600×600 포함' : '없음')]
   ];
+  /* 룸 어쿠스틱은 베타 페이지에서만 비교표에 나온다 (정식 configurator.html 은 노출 0) */
+  if (ROOM_ACOUSTIC) rows.push(['룸 어쿠스틱', sp => acSummaryFromSpec(sp)]);
   const head = `<div class="cmp-row cmp-head"><span>항목</span>${cols.map(c => `<b>${c.name}</b>`).join('')}</div>`;
   const body = rows.map(([label, fn]) => {
     const vals = cols.map(c => fn(c.sp));
@@ -2806,7 +2814,7 @@ function specRows(){
   const winPosLabel = WALL_LABEL[state.winPos || 'left'];
   rows.push({ k:'시창', v:(state.window === 'none' ? '없음' : (state.window === 'casement' ? '여닫이창 600×600 (캐스먼트)' : (winSpec.isDouble ? '이중창 1,200×800' : `${winSpec.label} 시창`)) + ` · ${winPosLabel}`), chg:(state.window !== 'none'), chip:'', sub:(state.window === 'none' ? '' : `${winPosLabel} 벽`) });
   rows.push({ k:'프로젝트창', v:(projectOn() ? '포함 · ' + projectSizeLabel(state.project) : '없음'), chg:projectOn(), chip:'', sub:'천장 개폐형' });
-  rows.push({ k:'룸 어쿠스틱', v:acFullSummary(), chg:acActive(), chip:'', sub:(acActive() ? 'BNB 출시 연동 예정' : '') });
+  if (ROOM_ACOUSTIC) rows.push({ k:'룸 어쿠스틱', v:acFullSummary(), chg:acActive(), chip:'', sub:(acActive() ? 'BNB 출시 연동 예정' : '') });
   return rows;
 }
 
@@ -3487,7 +3495,7 @@ function syncEstimate(){
 
 /* ---- 룸 어쿠스틱 UI 동기화 (용도·트림 설명·추천 배지·수량) ---- */
 function syncAcoustic(){
-  if (!panel) return;
+  if (!panel || !ROOM_ACOUSTIC) return;
   const a = state.acoustic;
   const use = acUseInfo();
   panel.querySelectorAll('[data-ac-use]').forEach(b => {
@@ -3609,7 +3617,7 @@ function checkoutChips(){
   const d = pick(DOORS, state.door);
   const pos = state.slatPos === 'left' ? '좌측' : (state.slatPos === 'right' ? '우측' : '후면');
   const win = pick(WINDOWS, state.window);
-  const acPkg = (state.acoustic && state.acoustic.pkg && state.acoustic.pkg !== 'none')
+  const acPkg = (ROOM_ACOUSTIC && state.acoustic && state.acoustic.pkg && state.acoustic.pkg !== 'none')
     ? (typeof AC_PKG_LABEL !== 'undefined' ? (AC_PKG_LABEL[state.acoustic.pkg] || '포함') : '포함') : '';
   return [
     `아트보드 ${a.label}${state.flame ? ' · 방염' : ''}`,
@@ -14417,6 +14425,65 @@ function xsecHead(n, title, tag, valId){
 }
 
 function labSectionHTML(){
+  /* 2026-12-28 공홈 승격 — 룸 어쿠스틱(04) 섹션은 베타 페이지에서만 붙인다.
+     정식 configurator.html 에서는 DOM 에 아예 만들지 않는다(노출 0건). */
+  const acSection = ROOM_ACOUSTIC ? `
+    <section class="sec xsec ac-sec" data-xsec="ac">
+      ${xsecHead('04', '룸 어쿠스틱', '베타', 'xsecAcVal')}
+      <div class="xsec-b" hidden>
+        <div class="xsec-in">
+        <p class="ac-lead">부스 안에서 소리가 울리는 자리를 골라 잡습니다. 용도와 트림만 고르면 3D 부스에 바로 장착됩니다.</p>
+
+        <div class="ac-step"><b>STEP 1</b><span>용도</span><i></i></div>
+        <div class="ac-uses">
+          ${ACOUSTIC_USES.map(u => `<button type="button" class="ac-use" data-ac-use="${u.v}" aria-pressed="false">
+            ${acIcon(u.v)}<span class="tx"><b>${u.label}</b><small>${u.sub}</small></span>
+          </button>`).join('')}
+        </div>
+        <p class="ac-applied" id="acUseApplied" aria-live="polite" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.2 4.2L19 7"/></svg>
+          <span>추천 조합이 바로 적용됐어요 · 아래에서 구성을 바꿀 수 있어요</span>
+        </p>
+        <p class="ac-usedesc" id="acUseDesc"></p>
+
+        <div class="ac-step"><b>STEP 2</b><span>룸 어쿠스틱 패키지</span><i></i></div>
+        <div class="ac-packs">
+          ${['none','value','studio','custom'].map(p => `<button type="button" class="ac-pack" data-ac-pkg="${p}" aria-pressed="false">
+            <span class="rd" aria-hidden="true"></span>
+            <span class="tx">
+              <span class="nm"><b>${AC_PKG_LABEL[p]}</b><i>${AC_PKG_SUB[p]}</i><span class="ac-badge">추천</span>${p !== 'none' ? CONSULT_BADGE_HTML : ''}</span>
+              <span class="comp" data-ac-comp="${p}"></span>
+            </span>
+          </button>`).join('')}
+        </div>
+        <div class="ac-price"><span>금액</span><b>${AC_PRICE_NOTE}</b>${CONSULT_BADGE_HTML}</div>
+
+        <div class="ac-custom" id="acCustom" hidden>
+          <div class="ac-crow">
+            <div class="lb">코너 베이스트랩<small>앞·뒤 4코너 상단 · 8개는 상·하단</small></div>
+            <div class="seg" role="group" aria-label="코너 베이스트랩 개수">
+              ${AC_BASS_STEPS.map(n => `<button type="button" data-ac-bass="${n}" aria-pressed="false">${n}</button>`).join('')}
+            </div>
+          </div>
+          <div class="ac-crow">
+            <div class="lb">뒷벽 원목 디퓨저<small>눈높이 900~1,700mm · 책상 있으면 그 위로</small></div>
+            <div class="seg" role="group" aria-label="뒷벽 디퓨저 장수">
+              ${AC_DIFF_STEPS.map(n => `<button type="button" data-ac-diff="${n}" aria-pressed="false">${n}</button>`).join('')}
+            </div>
+          </div>
+          <div class="ac-crow">
+            <div class="lb">천장 클라우드<small>천장 중앙 흡음 패널</small></div>
+            <div class="seg" role="group" aria-label="천장 클라우드 장수">
+              ${AC_CLOUD_STEPS.map(n => `<button type="button" data-ac-cloud="${n}" aria-pressed="false">${n}</button>`).join('')}
+            </div>
+          </div>
+        </div>
+
+        <p class="ac-note" id="acNote"></p>
+        <button type="button" class="ac-view3d" id="acView3d">3D에서 장착 상태 보기 →</button>
+        </div>
+      </div>
+    </section>` : '';
   return `
     <section class="sec xsec xsec-space" data-xsec="space">
       ${xsecHead('03', '내 공간 체험', '악기 · 사람 · 배경', 'xsecSpaceVal')}
@@ -14493,62 +14560,7 @@ function labSectionHTML(){
       </div>
     </section>
 
-    <section class="sec xsec ac-sec" data-xsec="ac">
-      ${xsecHead('04', '룸 어쿠스틱', '베타', 'xsecAcVal')}
-      <div class="xsec-b" hidden>
-        <div class="xsec-in">
-        <p class="ac-lead">부스 안에서 소리가 울리는 자리를 골라 잡습니다. 용도와 트림만 고르면 3D 부스에 바로 장착됩니다.</p>
-
-        <div class="ac-step"><b>STEP 1</b><span>용도</span><i></i></div>
-        <div class="ac-uses">
-          ${ACOUSTIC_USES.map(u => `<button type="button" class="ac-use" data-ac-use="${u.v}" aria-pressed="false">
-            ${acIcon(u.v)}<span class="tx"><b>${u.label}</b><small>${u.sub}</small></span>
-          </button>`).join('')}
-        </div>
-        <p class="ac-applied" id="acUseApplied" aria-live="polite" hidden>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.2 4.2L19 7"/></svg>
-          <span>추천 조합이 바로 적용됐어요 · 아래에서 구성을 바꿀 수 있어요</span>
-        </p>
-        <p class="ac-usedesc" id="acUseDesc"></p>
-
-        <div class="ac-step"><b>STEP 2</b><span>룸 어쿠스틱 패키지</span><i></i></div>
-        <div class="ac-packs">
-          ${['none','value','studio','custom'].map(p => `<button type="button" class="ac-pack" data-ac-pkg="${p}" aria-pressed="false">
-            <span class="rd" aria-hidden="true"></span>
-            <span class="tx">
-              <span class="nm"><b>${AC_PKG_LABEL[p]}</b><i>${AC_PKG_SUB[p]}</i><span class="ac-badge">추천</span>${p !== 'none' ? CONSULT_BADGE_HTML : ''}</span>
-              <span class="comp" data-ac-comp="${p}"></span>
-            </span>
-          </button>`).join('')}
-        </div>
-        <div class="ac-price"><span>금액</span><b>${AC_PRICE_NOTE}</b>${CONSULT_BADGE_HTML}</div>
-
-        <div class="ac-custom" id="acCustom" hidden>
-          <div class="ac-crow">
-            <div class="lb">코너 베이스트랩<small>앞·뒤 4코너 상단 · 8개는 상·하단</small></div>
-            <div class="seg" role="group" aria-label="코너 베이스트랩 개수">
-              ${AC_BASS_STEPS.map(n => `<button type="button" data-ac-bass="${n}" aria-pressed="false">${n}</button>`).join('')}
-            </div>
-          </div>
-          <div class="ac-crow">
-            <div class="lb">뒷벽 원목 디퓨저<small>눈높이 900~1,700mm · 책상 있으면 그 위로</small></div>
-            <div class="seg" role="group" aria-label="뒷벽 디퓨저 장수">
-              ${AC_DIFF_STEPS.map(n => `<button type="button" data-ac-diff="${n}" aria-pressed="false">${n}</button>`).join('')}
-            </div>
-          </div>
-          <div class="ac-crow">
-            <div class="lb">천장 클라우드<small>천장 중앙 흡음 패널</small></div>
-            <div class="seg" role="group" aria-label="천장 클라우드 장수">
-              ${AC_CLOUD_STEPS.map(n => `<button type="button" data-ac-cloud="${n}" aria-pressed="false">${n}</button>`).join('')}
-            </div>
-          </div>
-        </div>
-
-        <p class="ac-note" id="acNote"></p>
-        <button type="button" class="ac-view3d" id="acView3d">3D에서 장착 상태 보기 →</button>
-        </div>
-      </div>
-    </section>
+    ${acSection}
   `;
 }
 
