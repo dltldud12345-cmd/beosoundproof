@@ -553,6 +553,10 @@
     var wall = (h >= 2195) ? 2000 : Math.min(2000, Math.max(0, Math.round(h - 200)));
     return { wall: wall, art: Math.max(0, wall - 20) };
   }
+  /* 저층 공간(외고 ≤ 1,850 ㎜) — 상부 매립등(COB 매립등 2구·레일등) 없이 천장 정중앙 원형 직부등 1구 고정.
+     blueprint.html LOW_LIGHT_H · care-beta.html isLowBoothH · option-select.js lowCeiling 과 같은 기준. */
+  var LOW_LIGHT_H = 1850;
+  function isLowLightBooth(h){ h = Number(h); return isFinite(h) && h > 0 && h <= LOW_LIGHT_H; }
   /* 창문 태그('벽면 시창 (800×800)') → 시창 키(800x800). 문서 도면이 창 크기를 읽는다 */
   function winSpecOf(q){
     var t = memoField(q, "창문");
@@ -638,16 +642,21 @@
     return b || t || "";
   }
   function wantsTwoDoors(grade){ return /플러스|더블/.test(grade || ""); }
-  /* 내경 산출 정본 — 도면(blueprint.html finOf · clearW/clearD)과 3D(configurator.js innerFor)와 같은 기준.
-     규격은 외경 기준이고 벽 두께는 모두 안쪽으로 들어간다.
-       · 슈퍼싱글       4면 110            → (W-220) × (D-220)
-       · 슈퍼싱글 플러스 문 면(정면) 220 · 나머지 110 → (W-220) × (D-330)
-       · 더블           4면 220(110+30+80) → (W-440) × (D-440) */
-  function innerDims(w, d, grade){
+  /* 실사용 내경 산출 정본 — care-beta.html · care-admin.html 과 1㎜까지 같은 기준(2026-12-28 #396 18mm 통일).
+     외경은 규격 기준이고, 벽 두께(110 / 2중 220)와 내부 아트보드 마감(양쪽 9+9=18)이 모두 안쪽으로 들어간다.
+       · 슈퍼싱글       4면 110            → (W-238) × (D-238)
+       · 슈퍼싱글 플러스 문 면 220 · 나머지 110 → 문 면 방향 -348 · 나머지 -238
+       · 더블           4면 220(110+30+80) → (W-458) × (D-458)
+     doorSide 는 문이 있는 면 — 플러스의 2중 벽 면. 없으면 정면(front)으로 본다. */
+  var INNER_FINISH_DROP = 18;
+  function innerDims(w, d, grade, doorSide){
     var g = String(grade || "");
-    if (/더블/.test(g)) return { w: w - 440, d: d - 440 };
-    if (/플러스/.test(g)) return { w: w - 220, d: d - 330 };
-    return { w: w - 220, d: d - 220 };
+    var ds = doorSide || "front";
+    var fin = function(k){
+      return 110 + ((/더블/.test(g) || (/플러스/.test(g) && k === ds)) ? 110 : 0);
+    };
+    return { w: w - fin("left") - fin("right") - INNER_FINISH_DROP,
+             d: d - fin("back") - fin("front") - INNER_FINISH_DROP };
   }
   function floorInfo(i){
     var fl = String(i.floor || "").replace(/\s*층$/, "");
@@ -726,7 +735,7 @@
     var flT = memoField(q, "바닥마감재") || memoPhrase(q, "마루");
     for (var k3 in FLOOR_LABEL) if (FLOOR_LABEL[k3] === flT) s.fl = k3;
     var lT = memoField(q, "조명");
-    if (/ㄷ자/.test(lT)) s.light = "rail_u"; else if (/레일등/.test(lT)) s.light = "rail"; else if (/COB/i.test(lT)) s.light = "cob";
+    if (/ㄷ자/.test(lT)) s.light = "rail_u"; else if (/레일등/.test(lT)) s.light = "rail"; else if (/COB/i.test(lT)) s.light = "cob"; else if (/원형\s*직부등|직부등/.test(lT)) s.light = "slim1";
     var cT = memoField(q, "중앙등");
     if (/6500/.test(cT)) s.lt = "6500"; else if (/4000/.test(cT)) s.lt = "4000";
     var wv = winSpecOf(q);
@@ -737,6 +746,9 @@
     else if (/프로젝트창/.test(memoField(q, "추가 옵션"))) s.pr = "in";
     var hT = memoField(q, "문");
     if (/좌경첩/.test(hT)) s.hg = "left"; else if (/우경첩/.test(hT)) s.hg = "right";
+    /* [문] 태그의 문 위치(좌측 구석 등) — 02 평면도와 같은 규칙(doorInfoOf)으로 링크에도 싣는다 */
+    var dTag = doorTagOf(q);
+    if (dTag){ var dAl = doorAlignFromText(dTag.split("·").slice(1).join(" ")); if (dAl) s.door = dAl; }
     return s;
   }
   function bpUrlOf(q){
@@ -752,6 +764,7 @@
       ["bb", sim.ab ? (ARTBOARD_LABEL[sim.ab] || sim.ab) : ""],
       ["sl", sim.sl ? (SLAT_LABEL[sim.sl] || sim.sl) : ""],
       ["fl", sim.fl ? (FLOOR_LABEL[sim.fl] || sim.fl) : ""],
+      ["dw", doorWidthOf(q)],
       ["from","care"]]);
     return "https://" + SITE + "/blueprint.html" + (qs ? "?" + qs : "");
   }
@@ -759,9 +772,14 @@
     var pm = parseMemo(q.memo), sim = simForLink(q);
     /* 접수 때 만든 고객용 3D 링크가 있으면 그대로 */
     if (pm.simUrl) return pm.simUrl;
+    /* 높이·문 폭도 싣는다 — configurator-beta.js applyHeightParam(h) 이 저층(≤1,850)이면 원형 직부등 1구로 고정하고,
+       setDoorWidthMm(dw) 이 계약 문 폭(전용우 600)을 반영한다(care-admin BEOOption.simUrl 과 같은 키). */
+    var hq = Number(q.height_mm) || Number(sim.h) || 0;
     var qs = queryOf([["sim","1"], ["w", sim.w || q.width_mm], ["d", sim.d || q.depth_mm],
       ["gr", { ss:"single", ssp:"plus", db:"double" }[sim.model]], ["da", sim.door], ["hg", sim.hg], ["lf", sim.sp],
-      ["lm", sim.light === "rail_u" ? "rail_u" : (sim.light === "rail" ? "rail" : "cob")],
+      ["lm", sim.light === "slim1" ? "" : (sim.light === "rail_u" ? "rail_u" : (sim.light === "rail" ? "rail" : "cob"))],
+      ["lt", sim.lt === "6500" ? "6500" : ""],
+      ["h", (hq && Math.abs(hq - 2280) >= 10) ? hq : ""], ["dw", doorWidthOf(q)],
       ["ws", sim.win && sim.win !== "none" ? sim.win : ""], ["wc", sim.win && sim.win !== "none" ? 1 : ""], ["wn", sim.wp],
       ["bb", sim.ab ? (ARTBOARD_LABEL[sim.ab] || sim.ab) : ""],
       ["sl", sim.sl ? (SLAT_LABEL[sim.sl] || sim.sl) : ""],
@@ -935,11 +953,15 @@
       ? (WIN_LABEL[sim.win] || sim.win) + (sim.wp ? " · " + (WALL_LABEL[sim.wp] || sim.wp) + " 벽" : "")
       : (sim.win === "none" ? "없음"
       : (memoField(i.q, "창문") || (winSpecOf(i.q) ? (WIN_LABEL[winSpecOf(i.q)] || winSpecOf(i.q)) : "없음")));
-    var light = sim.light === "slim1" ? "원형 직부등 1구" : (sim.light === "rail_u" ? "레일등 ㄷ자" : (sim.light === "rail" ? "레일등"
-      : (sim.light === "cob" ? "COB 매립등 2구" : (memoField(i.q, "조명") || "COB 매립등 2구"))));
+    /* 저층(외고 ≤ 1,850 ㎜)은 원형 직부등 1구 · 주백색 4000K 고정, > 1,850 ㎜ 표준 높이만 COB 매립등 2구 기본 */
+    var lowLight = isLowLightBooth(i.h);
+    var light = lowLight ? "원형 직부등 1구"
+      : (sim.light === "slim1" ? "원형 직부등 1구" : (sim.light === "rail_u" ? "레일등 ㄷ자" : (sim.light === "rail" ? "레일등"
+      : (sim.light === "cob" ? "COB 매립등 2구" : (memoField(i.q, "조명") || "COB 매립등 2구")))));
     var cen = sim.lt ? (sim.lt === "6500" ? "주광색 6500K" : "주백색 4000K") : memoField(i.q, "중앙등");
     if (cen && /상담/.test(cen)) cen = "";
-    var ab = (sim.ab ? (ARTBOARD_LABEL[sim.ab] || sim.ab) : "") || memoField(i.q, "아트보드 3면") || "라이트 오크";
+    if (lowLight) cen = (cen && /6500|주광/.test(cen)) ? "주광색 6500K" : "주백색 4000K";
+    var ab = (sim.ab ? (ARTBOARD_LABEL[sim.ab] || sim.ab) : "") || memoField(i.q, "아트보드 3면") || "연베이지";
     var sl = (sim.sl ? (SLAT_LABEL[sim.sl] || sim.sl) : "") || slatName(memoField(i.q, "라인타공 1면")) || "내추럴 오크";
     var slFace = sim.sp === "left" ? "좌측" : (sim.sp === "right" ? "우측" : (sim.sp === "back" ? "후면" : "후면"));
     var fl = (sim.fl ? (FLOOR_LABEL[sim.fl] || sim.fl) : "") || memoField(i.q, "바닥마감재") || memoPhrase(i.q, "마루") || "멜로우 오크";
@@ -967,14 +989,17 @@
     var winSpec = (sim.win && sim.win !== "none") ? sim.win : (winSpecOf(i.q) || "none");
     var winWall = sim.wp || (winSpec !== "none" ? "right" : "");
     var memoLight = memoField(i.q, "조명");
-    var light = sim.light === "slim1" ? "원형 직부등 1구"
+    var lowLight = isLowLightBooth(i.h);
+    var light = lowLight ? "원형 직부등 1구"
+      : (sim.light === "slim1" ? "원형 직부등 1구"
       : (sim.light === "rail_u" ? "레일등 ㄷ자 (문 쪽 제외 3면)"
       : (sim.light === "rail" ? "레일등"
-      : (sim.light === "cob" ? "COB 매립등 2구" : (memoLight || "COB 매립등 2구"))));
+      : (sim.light === "cob" ? "COB 매립등 2구" : (memoLight || "COB 매립등 2구")))));
     var doorInfo = doorInfoOf(i.q, sim);
     var cen = sim.lt ? (sim.lt === "6500" ? "주광색 6500K" : "주백색 4000K") : memoField(i.q, "중앙등");
     if (cen && /상담/.test(cen)) cen = "";
-    var ab = (sim.ab ? (ARTBOARD_LABEL[sim.ab] || sim.ab) : "") || memoField(i.q, "아트보드 3면") || "라이트 오크";
+    if (lowLight) cen = (cen && /6500|주광/.test(cen)) ? "주광색 6500K" : "주백색 4000K";
+    var ab = (sim.ab ? (ARTBOARD_LABEL[sim.ab] || sim.ab) : "") || memoField(i.q, "아트보드 3면") || "연베이지";
     var sl = (sim.sl ? (SLAT_LABEL[sim.sl] || sim.sl) : "") || slatName(memoField(i.q, "라인타공 1면")) || "내추럴 오크";
     var fl = (sim.fl ? (FLOOR_LABEL[sim.fl] || sim.fl) : "") || memoField(i.q, "바닥마감재") || memoPhrase(i.q, "마루") || "멜로우 오크";
     return {
@@ -989,6 +1014,7 @@
         : (WIN_LABEL[winSpec] || winSpec) + (winWall ? " · " + (WALL_LABEL[winWall] || "오른쪽") + " 벽" : ""),
       winPhrase: winSpec === "none" ? ""
         : ((winWall ? (WALL_LABEL[winWall] || "오른쪽") + " 벽 " : "") + (WIN_LABEL[winSpec] || winSpec)),
+      lowLight: lowLight,
       light: light + (cen ? " · " + cen : ""),
       lightTxt: light,
       cen: cen,
@@ -1162,7 +1188,7 @@
       + '<tr><th>문 위치·폭</th><td class="v"><b>' + esc(doorPos) + ' · ' + mm(i.dw) + ' ㎜</b> (도면 기준)</td><td class="c"><span class="box"></span></td></tr>'
       + '<tr><th>문 열림 방향</th><td class="v"><b>바깥 열림' + (hinge ? ' · ' + esc(hinge) : '') + '</b> — 부스 밖으로 열립니다</td><td class="c"><span class="box"></span></td></tr>'
       + '<tr><th>시창</th><td class="v"><b>' + esc(winTxt) + '</b>' + (sp.hasWin && winTxt.indexOf("중심") === -1 ? ' · 중심 높이 1,050 ㎜' : '') + '</td><td class="c"><span class="box"></span></td></tr>'
-      + '<tr><th>조명</th><td class="v"><b>' + esc(light) + '</b> · 2,100 ㎜ 기준</td><td class="c"><span class="box"></span></td></tr>'
+      + '<tr><th>조명</th><td class="v"><b>' + esc(light) + '</b> · ' + (sp.lowLight ? '천장 정중앙 직부 · 저층 공간 기준' : '2,100 ㎜ 기준') + '</td><td class="c"><span class="box"></span></td></tr>'
       + '<tr><th>콘센트</th><td class="v"><b>후면 벽 하단 1구 · 220 V 접지</b><small>마감 없는 알판 벽면 중 좌측·후면 선택 가능 · 유선 랜선은 같은 구멍으로 함께 인입 (고객 사전 구비)</small></td><td class="c"><span class="box"></span></td></tr>'
       + '<tr><th>내부 마감</th><td class="v"><b>아트보드 ' + esc(ab) + '</b> · 라인타공 ' + esc(slFace) + ' 1면<small>기본 후면, 좌측·우측 선택 가능</small></td><td class="c"><span class="box"></span></td></tr>'
       + '<tr><th>바닥</th><td class="v"><b>강화마루 ' + esc(fl) + '</b></td><td class="c"><span class="box"></span></td></tr>'
@@ -1226,7 +1252,7 @@
       + '<p class="sub">부스 안에서 바로 사용하실 수 있도록 네 가지만 확인해 주세요.</p>'
       + '<div class="kv">'
       + '<div class="b"><div class="k">POWER · LAN</div><p>벽면 <b>220 V 접지 콘센트 1구</b>에 멀티탭을 물리고, 유선 랜선은 같은 구멍으로 들어온 선을 공유기와 장비에 연결합니다.</p></div>'
-      + '<div class="b"><div class="k">LIGHT</div><p><b>' + esc(sp.light || "조명") + '</b> — 벽 스위치로 켜고 끕니다. 2,100 ㎜ 높이 기준으로 설치되었습니다.</p></div>'
+      + '<div class="b"><div class="k">LIGHT</div><p><b>' + esc(sp.light || "조명") + '</b> — 벽 스위치로 켜고 끕니다. ' + (sp.lowLight ? '천장 정중앙에 원형 직부등으로 설치되었습니다.' : '2,100 ㎜ 높이 기준으로 설치되었습니다.') + '</p></div>'
       + '<div class="b"><div class="k">DOOR</div><p><b>바깥으로 열리는 외여닫이</b>입니다. 닫을 때 손잡이를 끝까지 돌려 기밀을 맞춰 주세요.</p></div>'
       + '<div class="b"><div class="k">AIR</div><p>첫 2~3일은 문을 열어 공기를 바꾸고, 사용 중에도 <b>하루 한 번 짧게</b> 공기를 바꿔 주세요.</p></div>'
       + '</div></section>'
