@@ -313,8 +313,8 @@
   @font-face{font-family:"BEO Menu";src:url("assets/fonts/beo-menu-400.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
   @font-face{font-family:"BEO Menu";src:url("assets/fonts/beo-menu-500.woff2") format("woff2");font-weight:500;font-style:normal;font-display:swap}
   .site-head,.menu{font-family:"BEO Menu","Pretendard","Pretendard Variable",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans CJK KR","Noto Sans KR","Malgun Gothic",system-ui,sans-serif}
-  .site-head{position:fixed;inset:0 0 auto 0;z-index:200;height:var(--head);display:flex;align-items:center;color:var(--on-dark);transition:background .3s ease,border-color .3s ease,color .3s ease}
-  .site-head::before{content:"";position:absolute;inset:0 0 -26px 0;background:linear-gradient(180deg,rgba(6,8,7,.82) 0%,rgba(6,8,7,.78) 62%,rgba(6,8,7,.56) 82%,rgba(6,8,7,0) 100%);transition:opacity .3s ease;pointer-events:none}
+  /* 2026-12-28 · 상단 바 = 경량 프로스트 글라스(다크: 히어로 위 / 라이트: is-solid) — blur(18px) saturate(160%) + 1px specular 빛 테두리 + 상단 inset 하이라이트 */
+  .site-head{position:fixed;inset:0 0 auto 0;z-index:200;height:var(--head);display:flex;align-items:center;color:var(--on-dark);background:rgba(18,24,33,.74);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);border-bottom:1px solid rgba(255,255,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 10px 28px -14px rgba(0,0,0,.32);transition:background .3s ease,border-color .3s ease,color .3s ease,box-shadow .3s ease}
   .site-head .inner{position:relative;width:100%;max-width:var(--max);margin:0 auto;padding:0 var(--gut);display:flex;align-items:center;justify-content:space-between;gap:24px}
   .brand{display:inline-flex;align-items:center;flex:0 0 auto;min-height:44px}
   .brand img{height:26px;width:auto;transition:filter .3s ease}
@@ -327,8 +327,7 @@
   .head-cta:hover{background:#fff}
   .head-cta svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;transition:transform .3s var(--ease)}
   .head-cta:hover svg{transform:translateX(3px)}
-  .site-head.is-solid{background:rgba(246,243,236,.9);-webkit-backdrop-filter:saturate(140%) blur(14px);backdrop-filter:saturate(140%) blur(14px);border-bottom:1px solid var(--line);color:var(--ink);box-shadow:0 16px 40px -34px rgba(14,16,15,.5)}
-  .site-head.is-solid::before{opacity:0}
+  .site-head.is-solid{background:rgba(255,255,255,.74);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);border-bottom:1px solid rgba(255,255,255,.55);color:var(--ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 12px 32px -22px rgba(14,16,15,.4)}
   .site-head.is-solid .brand img{filter:brightness(0)}
   .site-head.is-solid .nav{color:rgba(14,16,15,.72)}
   .site-head.is-solid .nav a:hover{color:var(--ink)}
@@ -336,7 +335,6 @@
   .site-head.is-solid .head-cta:hover{background:#000}
   .site-head.is-solid .burger{border-color:rgba(14,16,15,.24)}
   body.menu-open .site-head{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;border-bottom-color:transparent;box-shadow:none;color:var(--on-dark)}
-  body.menu-open .site-head::before{opacity:0}
   body.menu-open .site-head .brand img{filter:none}
   body.menu-open .site-head .burger{border-color:rgba(255,255,255,.26)}
   /* 2026-12-26 · #4211 메뉴 오버레이 위로 헤더 로고·내비·CTA가 겹쳐 남지 않도록 — 닫기(≡→×) 버튼만 상단에 둔다 */
@@ -632,13 +630,29 @@
   .foot-bottom{margin-top:24px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px 24px;font-size:var(--fs-2);letter-spacing:.01em;color:rgba(244,241,234,.55)}
 
   /* ============ mobile bottom bar — 전화 · 카톡 · 3D · 간편 견적 (#172 이식) ============ */
-  .mbar{position:fixed;left:0;right:0;bottom:0;z-index:110;display:none;align-items:stretch;gap:4px;padding:8px 8px calc(6px + env(safe-area-inset-bottom));background:rgba(246,243,236,.94);-webkit-backdrop-filter:saturate(140%) blur(16px);backdrop-filter:saturate(140%) blur(16px);border-top:1px solid var(--line);box-shadow:0 -12px 30px -24px rgba(14,16,15,.5)}
+  /* 2026-12-28 · 하단 바 = 경량 프로스트 글라스(라이트) — blur(18px) saturate(160%) + 1px specular 빛 테두리 + 상단 inset 하이라이트 */
+  .mbar{position:fixed;left:0;right:0;bottom:0;z-index:110;display:none;align-items:stretch;gap:4px;padding:8px 8px calc(6px + env(safe-area-inset-bottom));background:rgba(255,255,255,.74);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);border-top:1px solid rgba(255,255,255,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 -12px 32px -22px rgba(14,16,15,.4)}
   .mbar a{flex:1 1 0;display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:46px;padding:0 4px;border-radius:var(--r-pill);font-size:var(--fs-2);font-weight:600;letter-spacing:-.01em;color:var(--ink);white-space:nowrap;transition:background .2s var(--ease),color .2s var(--ease)}
   .mbar a svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
   .mbar a:hover{background:rgba(14,16,15,.06)}
   .mbar a:active{background:rgba(14,16,15,.12)}
   .mbar a.mbar-primary{flex:1.34 1 0;background:var(--ink);color:#fff}
   .mbar a.mbar-primary:hover,.mbar a.mbar-primary:active{background:#000;color:#fff}
+
+  /* ============ frosted glass 폴백 — 감점 요인 방어 ============ */
+  /* ① backdrop-filter 미지원 구형 브라우저 → 기존 선명한 불투명 배경 */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
+    .site-head{background:rgba(14,16,15,.92)}
+    .site-head.is-solid{background:#F6F3EC}
+    .mbar{background:#F6F3EC}
+  }
+  /* ② 투명도 줄이기(prefers-reduced-transparency) 설정 → 불투명 배경 + blur 해제 */
+  @media (prefers-reduced-transparency: reduce){
+    .site-head,.site-head.is-solid{-webkit-backdrop-filter:none;backdrop-filter:none}
+    .site-head{background:#0E100F}
+    .site-head.is-solid{background:#F6F3EC}
+    .mbar{-webkit-backdrop-filter:none;backdrop-filter:none;background:#F6F3EC}
+  }
 
   /* ============ modal (certs) ============ */
   .modal{position:fixed;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;padding:clamp(12px,3vw,32px)}
