@@ -365,6 +365,28 @@
   .tback{line-height:1}
   .tbtn svg,.obtn svg,.tlink svg{flex:0 0 auto}
   .opt-acts .obtn{flex:0 1 auto}
+
+  /* ---------- 2026-12-28 대표 지시 · 카드 액션 완전 대칭 그리드 + 단색 선 아이콘 통일 ---------- */
+  .ic{width:16px;height:16px;display:block;flex:0 0 auto}
+  .actgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px;min-width:0}
+  .opt-acts.actgrid{display:grid}
+  .actgrid > .obtn{width:100%;min-width:0;height:42px;min-height:42px;padding:0 8px;gap:6px;font-size:12px;line-height:1;white-space:nowrap;overflow:hidden}
+  .actgrid > .obtn .ic{width:15px;height:15px}
+  .actgrid > .obtn.actfull{grid-column:1 / -1;height:46px;min-height:46px;padding:0 12px;gap:7px;font-size:13.5px}
+  .actgrid > .obtn.actfull .ic{width:17px;height:17px}
+  .actgrid > .obtn span{display:block;min-width:0;white-space:nowrap}
+  .actgrid > .obtn[aria-disabled="true"],.actgrid > .obtn[disabled]{opacity:.45;cursor:not-allowed;pointer-events:none}
+  .actgrid.qlinks > a.obtn:visited{color:var(--ink2)}
+  .actgrid.qlinks > a.obtn .ic{color:var(--accent-d)}
+  .actgrid.qlinks > .obtn:last-child:nth-child(odd){grid-column:1 / -1}
+  .tlink .ic{width:15px;height:15px}
+  .allin-edit{gap:7px}
+  .allin-edit .ic{width:15px;height:15px}
+  /* 정보 행 — 라벨 폭·좌우 패딩·세로 리듬 통일 */
+  .allin-sum .asum-h{padding:10px 14px}
+  .allin-sum .asum-list > div{grid-template-columns:52px minmax(0,1fr);gap:12px;padding:10px 14px}
+  .d-list .dr{grid-template-columns:84px minmax(0,1fr);gap:12px;padding:10px 2px}
+  .opt-res textarea{min-height:72px;padding:10px 12px}
 </style>
 </head>
 <body>
@@ -537,6 +559,22 @@
     return String(v == null ? "" : v).replace(/[&<>"']/g, function(c){
       return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c];
     });
+  }
+  /* ---------- 아이콘 (2026-12-28 대표 지시 · 컬러 이모지 대신 단색 선 아이콘 통일) ---------- */
+  var ICONS = {
+    link:  '<path d="M10 13a5 5 0 0 0 7.07 0l2.12-2.12a5 5 0 0 0-7.07-7.07L11 4.93"/><path d="M14 11a5 5 0 0 0-7.07 0L4.81 13.12a5 5 0 0 0 7.07 7.07L13 19.07"/>',
+    open:  '<path d="M13 5h6v6"/><path d="M19 5l-8 8"/><path d="M19 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h4"/>',
+    copy:  '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+    sms:   '<path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l2.3-3.4A8.5 8.5 0 1 1 21 11.5z"/>',
+    plan:  '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><path d="M9 9v11"/><path d="M13 13h4"/>',
+    cube:  '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M12 12l8-4.5"/><path d="M12 12v9"/><path d="M12 12L4 7.5"/>',
+    doc:   '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5z"/><path d="M14 3v5h5"/><path d="M9 13h6"/><path d="M9 17h4"/>',
+    card:  '<rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19"/>',
+    edit:  '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>',
+    trash: '<path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6.5 7l1 13h9l1-13"/>'
+  };
+  function ic(name){
+    return '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[name] || "") + '</svg>';
   }
   function digits(v){ return String(v || "").replace(/[^0-9]/g, ""); }
   function prettyPhone(v){
@@ -958,16 +996,20 @@
     if (/싱글/.test(b + t)) return "슈퍼싱글";
     return b || t || "";
   }
-  /* 내경 산출 정본 — 도면(blueprint.html finOf · clearW/clearD)과 3D(configurator.js innerFor)와 같은 기준.
-     규격은 외경 기준이고 벽 두께는 모두 안쪽으로 들어간다.
-       · 슈퍼싱글       4면 110            → (W-220) × (D-220)
-       · 슈퍼싱글 플러스 문 면(정면) 220 · 나머지 110 → (W-220) × (D-330)
-       · 더블           4면 220(110+30+80) → (W-440) × (D-440) */
-  function innerDims(w, d, grade){
+  /* 실시공 내경 산출 정본 — 고객 화면(care-beta.html innerDims · 2026-12-28 #396 18mm 통일)과 같은 기준.
+     외경은 규격 기준이고, 벽 두께(110 / 2중 220)와 내부 마감(18)이 모두 안쪽으로 들어간다.
+       · 슈퍼싱글       4면 110            → (W-238) × (D-238)
+       · 슈퍼싱글 플러스 문 면 220 · 나머지 110 → 문 면 방향 -348 · 나머지 -238
+       · 더블           4면 220(110+30+80) → (W-458) × (D-458) */
+  var INNER_FINISH_DROP = 18;
+  function innerDims(w, d, grade, doorSide){
     var g = String(grade || "");
-    if (/더블/.test(g)) return { w: w - 440, d: d - 440 };
-    if (/플러스/.test(g)) return { w: w - 220, d: d - 330 };
-    return { w: w - 220, d: d - 220 };
+    var ds = doorSide || "front";
+    var fin = function(k){
+      return 110 + ((/더블/.test(g) || (/플러스/.test(g) && k === ds)) ? 110 : 0);
+    };
+    return { w: w - fin("left") - fin("right") - INNER_FINISH_DROP,
+             d: d - fin("back") - fin("front") - INNER_FINISH_DROP };
   }
   var DEPOSIT_FLAT = { "슈퍼싱글": 1500000, "슈퍼싱글 플러스": 2000000, "더블": 2500000 };
   function depositDefault(total, grade){
@@ -1313,45 +1355,79 @@
     });
   }
   function allinTokenOf(q){ var c = careInfoOf(q.id); return (c && c.token) ? c.token : ""; }
-  /* 🏦 계약금 입금 확인 (2026-12-28 대표 지시) — 고객 케어 센터에서 1탭으로
-       · 메모 [진행]을 「예약확정」으로 바꾸고(나머지 줄·금액·실측 메모는 그대로)
-       · 이 기기 공유 상태(beo-pipeline-v1) stage=reserved로 올려
-       · 고객 링크가 옵션 고르기(dep:1)로 바로 갱신되게 한다. */
-  function depPaidMemo(memo){
+  /* 🔘 진행 3단계 버튼 (입금 전 · 입금 완료 · 시공 완료) — 2026-12-28 대표 지시
+       카드 안 3단계 버튼을 누르면 그 자리에서 단계가 바뀌고 DB · 고객 링크가 함께 연동된다.
+       · 입금 전   → [진행]상담중   · dep:0 (고객 링크 옵션 잠금)
+       · 입금 완료 → [진행]예약확정 · dep:1 (고객 링크에 옵션 고르기 열림)
+       · 시공 완료 → [진행]설치 완료 · status done
+       메모는 [진행] 줄만 바꾸고 나머지 줄([실측 메모]·[금액]·[BP] 등)은 그대로 둔다.
+       지금 단계의 버튼을 다시 누르면 기존처럼 안내 발송 [케어k] 기록만 켜고 끈다. */
+  var STAGE_STEP = {
+    1: { stage: "talk",     label: "상담중" },
+    2: { stage: "reserved", label: "예약확정" },
+    3: { stage: "done",     label: "설치 완료" }
+  };
+  function memoWithStage(memo, label){
     var lines = String(memo || "").split(/\r?\n/), hit = false;
     for (var i = 0; i < lines.length; i++){
       if (/^\s*\[진행\]/.test(lines[i])){
-        if (!hit){ lines[i] = "[진행]예약확정"; hit = true; }
+        if (!hit){ lines[i] = "[진행]" + label; hit = true; }
         else { lines.splice(i, 1); i--; }
       }
     }
-    if (!hit) lines.unshift("[진행]예약확정");
-    return lines.join("\n").trim().slice(0, 2000);
+    if (!hit) lines.unshift("[진행]" + label);
+    return lines.join("\n").trim();
   }
   function setPipeLocal(id, patch){
     var o = readPipe(); var k = String(id);
     o[k] = Object.assign({}, o[k] || {}, patch);
     writeJSON(PIPE_KEY, o);
   }
-  function confirmDeposit(q, btn){
+  function stageStepClick(q, k, btn){
     if (!q || (btn && btn.disabled)) return;
+    var def = STAGE_STEP[k];
+    if (!def) return;
+    if (String(state.stageBusy || "") === String(q.id)) return;
     var e = effectiveQuote(q);
-    var st0 = stageOf(e);
-    if (st0 === "reserved" || st0 === "done") return;
-    var prevKey = Object.keys(pipeOf(q.id)).length ? JSON.stringify(pipeOf(q.id)) : "";
-    if (btn){ btn.disabled = true; btn.textContent = "저장 중…"; }
-    setPipeLocal(q.id, { stage: "reserved", depAt: new Date().toISOString() });
-    pushMemo(q, depPaidMemo(q.memo), function(ok){
+    var curStage = stageOf(e);
+    var prevPhase = phaseOf(curStage).k;
+    var curCare = careOfQuote(q, k);
+    var stamp = stampFromInput(nowLocalInput());
+    var sameStage = curStage === def.stage;
+    var clearCare = sameStage && !!curCare;          /* 같은 단계 재탭 → 안내 발송 기록만 해제 */
+    var prevPipe = JSON.stringify(pipeOf(q.id));
+    var prevMemo = q.memo;
+    var memo;
+    if (sameStage){
+      memo = memoWithCare(q, k, clearCare ? "" : stamp);
+    } else {
+      memo = memoWithCare({ memo: memoWithStage(q.memo, def.label) }, k, stamp).slice(0, 2000);
+      var patch = { stage: def.stage };
+      if (k === 2 && !pipeOf(q.id).depAt) patch.depAt = new Date().toISOString();
+      if (k === 1) patch.depAt = "";
+      setPipeLocal(q.id, patch);
+    }
+    setCare(q.id, k, clearCare ? "" : stamp);
+    state.stageBusy = String(q.id);
+    render();
+    pushMemo(q, memo, function(ok){
+      state.stageBusy = "";
       if (!ok){
-        var o = readPipe(); var k = String(q.id);
-        if (prevKey) o[k] = JSON.parse(prevKey); else delete o[k];
+        var o = readPipe(); var qk = String(q.id);
+        if (prevPipe && prevPipe !== "{}") o[qk] = JSON.parse(prevPipe); else delete o[qk];
         writeJSON(PIPE_KEY, o);
+        q.memo = prevMemo;
+        setCare(q.id, k, curCare || "");
         render();
-        toast("입금 확인을 저장하지 못했습니다 — 잠시 뒤 다시 시도해 주세요");
+        toast("단계 변경을 저장하지 못했습니다 — 잠시 뒤 다시 시도해 주세요");
         return;
       }
       render();
-      toast("계약금 입금 확인 완료 — 고객 링크가 옵션 고르기 단계로 바뀌었습니다");
+      if (clearCare){ toast(CARE[k - 1].short + " 안내 기록을 지웠습니다"); return; }
+      if (sameStage){ toast(CARE[k - 1].short + " 안내 발송 완료로 기록했습니다"); return; }
+      if (k === 2) toast("입금 완료 — 고객 링크에 옵션 고르기가 열렸습니다");
+      else if (k === 1) toast(prevPhase !== "contract" ? "입금 전으로 되돌렸습니다 — 고객 링크 옵션이 잠겼습니다" : "입금 전으로 바꿨습니다 — 옵션은 입금 확인 후 열립니다");
+      else toast("시공 완료 — 고객 링크가 완료 단계로 넘어갑니다");
     });
   }
   function allinLinkOf(q, ac, token){
@@ -1470,11 +1546,11 @@
       + diff
       + payH
       + '<div class="opt-rlist">' + desc + inc + lines + '</div>'
-      + '<div class="opt-acts">'
-      + '<button type="button" class="obtn pri" data-optmemo="' + esc(q.id) + '">발주·도면 메모 복사</button>'
-      + '<button type="button" class="obtn" data-optbp="' + esc(q.id) + '">선택 반영 도면 열기</button>'
-      + '<button type="button" class="obtn" data-optsim="' + esc(q.id) + '">선택 반영 3D 열기</button>'
-      + '<button type="button" class="obtn" data-optclear="' + esc(q.id) + '">결과 지우기</button>'
+      + '<div class="actgrid">'
+      + '<button type="button" class="obtn" data-optmemo="' + esc(q.id) + '">' + ic("copy") + '<span>발주 메모 복사</span></button>'
+      + '<button type="button" class="obtn" data-optbp="' + esc(q.id) + '">' + ic("plan") + '<span>반영 도면 열기</span></button>'
+      + '<button type="button" class="obtn" data-optsim="' + esc(q.id) + '">' + ic("cube") + '<span>반영 3D 열기</span></button>'
+      + '<button type="button" class="obtn" data-optclear="' + esc(q.id) + '">' + ic("trash") + '<span>결과 지우기</span></button>'
       + '</div>' + bw;
   }
   function optionBoxHtml(q){
@@ -1499,39 +1575,39 @@
     /* ---------- 읽기 전용 정본 요약 카드 (admin.html 정본 1곳 · 2026-12-27) ---------- */
     var gLabel = ac.gLabel || ALLIN_GRADE_LABEL[st.g] || "슈퍼싱글";
     var two = /플러스|더블/.test(gLabel);
-    var inner = (ac.w && ac.d) ? innerDims(ac.w, ac.d, gLabel) : { w: 0, d: 0 };
     var lockD = O.lockedDoor(ac.c);
+    /* 내경 18mm 통일 — 고객 화면(care-beta)과 같은 기준(문 면 인식 · 내부 마감 18) */
+    var inner = (ac.w && ac.d) ? innerDims(ac.w, ac.d, gLabel, lockD ? lockD.ds : "front") : { w: 0, d: 0 };
     var doorTxt = lockD
-      ? (O.DOOR_SIDE_LABEL[lockD.ds] + " · " + O.DOOR_ALIGN_LABEL[lockD.da] + " · " + O.DOOR_HINGE_LABEL[lockD.hg] + " · 문 폭 " + num(ac.dw) + " ㎜")
-      : ("미정 — 고객이 care-beta 3D에서 선택 · 문 폭 " + num(ac.dw) + " ㎜");
+      ? (O.DOOR_SIDE_LABEL[lockD.ds] + " · " + O.DOOR_ALIGN_LABEL[lockD.da] + " · " + O.DOOR_HINGE_LABEL[lockD.hg] + " · 문\u00A0폭\u00A0" + num(ac.dw) + "\u00A0㎜")
+      : ("미정 — 고객이 care-beta 3D에서 선택 · 문\u00A0폭\u00A0" + num(ac.dw) + "\u00A0㎜");
     var sumHtml = '<div class="allin-sum" data-allin-sum="' + esc(q.id) + '">'
       + '<div class="asum-h"><span>확정 사양 · 금액</span><b>admin.html 정본</b></div>'
       + '<dl class="asum-list">'
       + '<div><dt>등급</dt><dd data-asum="g" data-v="' + esc(st.g) + '">' + esc(gLabel) + ' <small>' + (two ? "방음도어 2짝" : "방음도어 1짝") + '</small></dd></div>'
-      + '<div><dt>규격</dt><dd data-asum="size" data-w="' + ac.w + '" data-d="' + ac.d + '" data-h="' + ac.h + '">' + esc(num(ac.w) + " × " + num(ac.d) + " × " + num(ac.h) + " ㎜") + '<small>' + esc("내경 " + num(inner.w) + " × " + num(inner.d) + " ㎜ · 가로 × 세로 × 외고") + '</small></dd></div>'
+      + '<div><dt>규격</dt><dd data-asum="size" data-w="' + ac.w + '" data-d="' + ac.d + '" data-h="' + ac.h + '">' + esc(num(ac.w) + " × " + num(ac.d) + " × " + num(ac.h) + " ㎜") + '<small>' + esc("내경 " + num(inner.w) + "\u00A0×\u00A0" + num(inner.d) + "\u00A0㎜ · 가로\u00A0×\u00A0세로\u00A0×\u00A0외고") + '</small></dd></div>'
       + '<div><dt>문</dt><dd data-asum="door" data-df="' + (lockD ? "1" : "0") + '" data-ds="' + esc(st.ds || "") + '" data-da="' + esc(st.da || "") + '" data-hg="' + esc(st.hg || "") + '">' + esc(doorTxt) + '<small>' + (lockD ? "admin 확정 — 고객 화면 잠금 배지" : "admin 미정 — 고객이 3D로 고름") + '</small></dd></div>'
-      + '<div><dt>금액</dt><dd data-asum="amt" data-v="' + ac.amt + '" data-dp="' + ac.dp + '" data-bl="' + ac.bl + '">' + esc("총액 " + num(ac.amt) + "원") + '<small>' + esc("계약금 " + num(ac.dp) + "원 · 잔금 " + num(ac.bl) + "원 · 부가세 포함") + '</small></dd></div>'
+      + '<div><dt>금액</dt><dd data-asum="amt" data-v="' + ac.amt + '" data-dp="' + ac.dp + '" data-bl="' + ac.bl + '">' + esc("총액 " + num(ac.amt) + "원") + '<small>' + esc("계약금 " + num(ac.dp) + "원 · 잔금 " + num(ac.bl) + "원 · 부가세\u00A0포함") + '</small></dd></div>'
       + '<div><dt>입금</dt><dd data-asum="dep" data-v="' + (st.dep ? "1" : "0") + '">' + (st.dep ? "계약금 확인 완료" : "입금 확인 전") + (st.dep && st.dd ? ' <small>' + esc(st.dd) + '</small>' : '') + '</dd></div>'
       + '</dl>'
-      + '<a class="obtn allin-edit" href="admin.html?id=' + encodeURIComponent(q.id) + '" data-allin-edit="' + esc(q.id) + '">✏️ 사양·금액 수정 (admin)</a>'
+      + '<a class="obtn allin-edit" href="admin.html?id=' + encodeURIComponent(q.id) + '" data-allin-edit="' + esc(q.id) + '">' + ic("edit") + '<span>사양·금액 수정 (admin)</span></a>'
       + '</div>';
 
-    /* ---------- 발송 · 공유 전용 창구 (5) ---------- */
+    /* ---------- 액션 — 2026-12-28 대표 지시 · 주 버튼 1개 전폭 + 보조 4개 2×2 완전 대칭 그리드 ---------- */
     var acts = "";
-    /* 🏦 계약금 입금 확인 (2026-12-28) — 입금 전 고객은 1탭으로 [진행]예약확정 전환 → 아래 링크가 옵션 고르기(dep:1)로 바로 갱신된다 */
-    if (!st.dep) acts += '<button type="button" class="obtn pri" data-carepaid="' + esc(q.id) + '">🏦 입금 확인 → 옵션 고르기 열기</button>';
+    var copyLabel = st.dep ? "옵션 고르기 링크 복사" : "고객 링크 복사";
     if (ac.ok && token){
-      acts += '<button type="button" class="obtn' + (st.dep ? " pri" : "") + '" data-allincopy="' + esc(q.id) + '">' + (st.dep ? "🎨 옵션 고르기 링크 복사" : "올인원 링크 복사") + '</button>';
-      acts += '<a class="obtn" data-allinopen="' + esc(q.id) + '" href="' + esc(link) + '" target="_blank" rel="noopener">고객 화면 열기</a>';
+      acts += '<button type="button" class="obtn pri actfull" data-allincopy="' + esc(q.id) + '">' + ic("link") + '<span>' + copyLabel + '</span></button>';
     } else if (ac.ok){
-      acts += '<button type="button" class="obtn' + (st.dep ? " pri" : "") + '" data-allincopy="' + esc(q.id) + '">' + (st.dep ? "🎨 옵션 고르기 링크 만들기 · 복사" : "올인원 링크 만들기 · 복사") + '</button>';
-      acts += '<button type="button" class="obtn" data-allinopen disabled aria-disabled="true">고객 화면 열기</button>';
+      acts += '<button type="button" class="obtn pri actfull" data-allincopy="' + esc(q.id) + '">' + ic("link") + '<span>' + (st.dep ? "옵션 고르기 링크 만들기" : "고객 링크 만들기") + '</span></button>';
     } else {
-      acts += '<button type="button" class="obtn' + (st.dep ? " pri" : "") + '" data-allincopy disabled aria-disabled="true">' + (st.dep ? "🎨 옵션 고르기 링크 복사" : "올인원 링크 복사") + '</button>'
-        + '<button type="button" class="obtn" data-allinopen disabled aria-disabled="true">고객 화면 열기</button>';
+      acts += '<button type="button" class="obtn pri actfull" data-allincopy disabled aria-disabled="true">' + ic("link") + '<span>' + copyLabel + '</span></button>';
     }
-    acts += '<button type="button" class="obtn" data-allinsms="' + esc(q.id) + '"' + (ac.ok ? "" : " disabled aria-disabled=\"true\"") + '>안내 문자 초안 복사</button>';
-    if (smsHref) acts += '<a class="obtn" data-allinsmsgo="' + esc(q.id) + '" href="' + esc(smsHref) + '">' + (st.dep ? "🎨 옵션 고르기 문자 보내기" : "문자 열기") + '</a>';
+    acts += '<a class="obtn" data-allinopen="' + esc(q.id) + '"' + (link ? ' href="' + esc(link) + '" target="_blank" rel="noopener"' : ' aria-disabled="true"') + '>' + ic("open") + '<span>고객 화면 열기</span></a>';
+    acts += '<button type="button" class="obtn" data-allinsms="' + esc(q.id) + '"' + (ac.ok ? "" : " disabled aria-disabled=\"true\"") + '>' + ic("copy") + '<span>문자 초안 복사</span></button>';
+    var smsLabel = st.dep ? "옵션 문자 보내기" : "안내 문자 보내기";
+    if (smsHref) acts += '<a class="obtn" data-allinsmsgo="' + esc(q.id) + '" href="' + esc(smsHref) + '">' + ic("sms") + '<span>' + smsLabel + '</span></a>';
+    else acts += '<button type="button" class="obtn" data-allinsmsgo="" disabled aria-disabled="true">' + ic("sms") + '<span>' + smsLabel + '</span></button>';
     if (ac.ok && O.blueprintClientUrl){
       var rres = optResOf(q.id), rsel = null;
       if (rres && rres.code){
@@ -1539,23 +1615,26 @@
         if (rd && rd.kind === "result") rsel = rd.sel;
       }
       var bpClient = O.blueprintClientUrl(ac.c, rsel || O.defaultSel(ac.c), { customer: ac.c.n || "", date: todayLocal() });
-      if (bpClient) acts += '<a class="obtn" data-allinbp="' + esc(q.id) + '" href="' + esc(bpClient) + '" target="_blank" rel="noopener">정식 고객용 도면(A-101)</a>';
+      if (bpClient) acts += '<a class="obtn" data-allinbp="' + esc(q.id) + '" href="' + esc(bpClient) + '" target="_blank" rel="noopener">' + ic("plan") + '<span>고객 도면 A-101</span></a>';
+      else acts += '<button type="button" class="obtn" disabled aria-disabled="true">' + ic("plan") + '<span>고객 도면 A-101</span></button>';
+    } else {
+      acts += '<button type="button" class="obtn" disabled aria-disabled="true">' + ic("plan") + '<span>고객 도면 A-101</span></button>';
     }
     var saved = optResOf(q.id);
     var res = '<details class="opt-res" data-optres="' + esc(q.id) + '"' + (saved ? " open" : "") + '>'
       + '<summary>고객 선택 결과 붙여넣기' + (saved ? " · 불러옴" : "") + '</summary>'
       + '<textarea data-optimport="' + esc(q.id) + '" aria-label="고객 선택 결과 링크" placeholder="고객이 보낸 결과 링크(https://beosoundproof.com/care-beta.html?token=…&r=… 또는 options.html?r=…) 또는 ?r= 코드를 붙여넣기"></textarea>'
-      + '<div class="opt-acts"><button type="button" class="obtn" data-optload="' + esc(q.id) + '">선택 불러오기</button></div>'
+      + '<div class="actgrid"><button type="button" class="obtn actfull" data-optload="' + esc(q.id) + '">' + ic("doc") + '<span>선택 불러오기</span></button></div>'
       + '<p class="opt-resmsg" data-optmsg="' + esc(q.id) + '"></p>'
       + optionResultHtml(q, ac)
       + '</details>';
     return '<div class="optbox allinbox" data-optbox="' + esc(q.id) + '" data-allinbox="' + esc(q.id) + '">'
       + '<div class="opt-h"><b>고객케어 올인원</b><span class="opt-st ' + (st.dep ? "ok" : "warn") + '">' + (st.dep ? "계약금 확인 완료" : "입금 확인 전") + '</span></div>'
       + '<p class="allin-meta">' + esc(ac.c.n || "고객명 미입력") + ' 님 · 계약번호 ' + esc(ac.c.id) + '</p>'
-      + '<p class="opt-msg">사양·금액은 <b>admin.html 정본</b>을 그대로 읽습니다. 고치실 때는 아래 <b>✏️ 사양·금액 수정 (admin)</b> 한 곳에서만 고치고, 여기서는 고객님께 보낼 <b>링크·문자·문서</b>만 챙기세요.</p>'
+      + '<p class="opt-msg">사양·금액은 <b>admin.html 정본</b>을 그대로 읽습니다. 고치실 때는 아래 <b>사양·금액 수정 (admin)</b> 한 곳에서만 고치고, 여기서는 고객님께 보낼 <b>링크·문자·문서</b>만 챙기세요.</p>'
       + sumHtml
       + blk + wrn
-      + '<div class="opt-acts">' + acts + '</div>'
+      + '<div class="opt-acts actgrid" data-allinacts="' + esc(q.id) + '">' + acts + '</div>'
       + (st.dep ? '<p class="opt-help" data-allinpaid-help="1">계약금 확인 완료 — 고객님은 이 링크에서 <b>제작 옵션을 고르십니다</b>. 고르신 결과는 아래 <b>고객 선택 결과 붙여넣기</b>로 가져오세요.</p>' : '')
       + '<p class="opt-help">링크에는 고객명·계약번호·규격·금액만 담깁니다. 연락처·주소는 들어가지 않습니다.</p>'
       + res
@@ -1825,7 +1904,8 @@
     inqOpen: false,
     inqLimit: 5,
     delTarget: "",
-    delBusy: false
+    delBusy: false,
+    stageBusy: ""
   };
   var app = document.getElementById("app");
 
@@ -2124,10 +2204,9 @@
 
   function stepBtnHtml(q, cs, care){
     var doneAt = careOfQuote(q, care.k);
-    var isDone = !!doneAt;
-    var isNext = !isDone && cs.next === care.k;
-    var sub = isDone ? ("✓ " + shortKr(doneAt)) : (isNext ? "보낼 차례" : "미발송");
-    return '<button type="button" class="sbtn' + (isDone ? " on" : (isNext ? " next" : "")) + '" data-care-step="' + care.k + '" data-toggle="' + esc(q.id) + ':' + care.k + '" aria-pressed="' + (isDone ? "true" : "false") + '">'
+    var isCur = cs.phase.k === care.phase;
+    var sub = doneAt ? ("✓ " + shortKr(doneAt)) : (isCur ? "지금 단계" : "눌러서 변경");
+    return '<button type="button" class="sbtn' + (isCur ? " on" : "") + '" data-care-step="' + care.k + '" data-toggle="' + esc(q.id) + ':' + care.k + '" aria-pressed="' + (isCur ? "true" : "false") + '">'
       + esc(care.short) + '<i>' + esc(sub) + '</i></button>';
   }
 
@@ -2159,22 +2238,22 @@
     }
     var copyStage = cs.next || 3;
     var links = [];
-    links.push('<a class="tlink" href="' + esc(blueprintUrl(q)) + '" target="_blank" rel="noopener">도면</a>');
+    links.push('<a class="obtn" href="' + esc(blueprintUrl(q)) + '" target="_blank" rel="noopener">' + ic("plan") + '<span>도면</span></a>');
     var simHrefDetail = simulatorUrl(q);
-    if (simHrefDetail) links.push('<a class="tlink" href="' + esc(simHrefDetail) + '" target="_blank" rel="noopener">3D 보기</a>');
-    links.push('<a class="tlink" href="' + esc(docUrl(q, copyStage)) + '">케어 문서</a>');
-    if (i.payLink) links.push('<a class="tlink" href="' + esc(i.payLink) + '" target="_blank" rel="noopener">결제 링크</a>');
+    if (simHrefDetail) links.push('<a class="obtn" href="' + esc(simHrefDetail) + '" target="_blank" rel="noopener">' + ic("cube") + '<span>3D 보기</span></a>');
+    links.push('<a class="obtn" href="' + esc(docUrl(q, copyStage)) + '">' + ic("doc") + '<span>케어 문서</span></a>');
+    if (i.payLink) links.push('<a class="obtn" href="' + esc(i.payLink) + '" target="_blank" rel="noopener">' + ic("card") + '<span>결제 링크</span></a>');
     if (state.careReady !== false){
       var link = careLinkOf(q);
-      links.push('<button type="button" class="tlink" data-carelink="' + esc(q.id) + '">' + (link ? "전용 링크 복사" : "전용 링크 만들기") + '</button>');
+      links.push('<button type="button" class="obtn" data-carelink="' + esc(q.id) + '">' + ic("link") + '<span>' + (link ? "전용 링크 복사" : "전용 링크 만들기") + '</span></button>');
     }
-    if (phone) links.push('<a class="tlink" href="sms:' + phone + '">문자 보내기</a>');
+    if (phone) links.push('<a class="obtn" href="sms:' + phone + '">' + ic("sms") + '<span>문자 보내기</span></a>');
 
     return '<div class="c-detail" id="d-' + esc(q.id) + '">'
-      + '<div class="d-cap">안내 발송</div>'
+      + '<div class="d-cap">진행 단계</div>'
       + '<div class="steps3">' + CARE.map(function(c){ return stepBtnHtml(q, cs, c); }).join("") + '</div>'
       + '<div class="d-links">'
-      + (cs.next ? '<button type="button" class="tlink" data-copy="' + esc(q.id) + ':' + copyStage + '">안내 문구 복사 (' + esc(CARE[copyStage - 1].short) + ')</button>' : '')
+      + (cs.next ? '<button type="button" class="tlink" data-copy="' + esc(q.id) + ':' + copyStage + '">' + ic("doc") + '<span>안내 문구 복사 (' + esc(CARE[copyStage - 1].short) + ')</span></button>' : '')
       + '</div>'
       + optionBoxHtml(q)
       + '<dl class="d-list">'
@@ -2188,7 +2267,7 @@
       + (i.memo ? '<div class="dr"><dt>메모</dt><dd>' + memoCellHtml(i.memo) + '</dd></div>' : '')
       + '</dl>'
       + dHtml
-      + '<div class="d-links">' + links.join("") + '</div>'
+      + '<div class="actgrid qlinks" data-qlinks="' + esc(q.id) + '">' + links.join("") + '</div>'
       + '</div>';
   }
 
@@ -2361,13 +2440,8 @@
       importOptionResult(ta.getAttribute("data-optimport"), raw, true);
     });
     app.addEventListener("click", function(e){
-      var t = e.target.closest ? e.target.closest("[data-kpi],[data-fold],[data-toggle],[data-copy],[data-more],[data-copy-delay],[data-carelink],[data-carepaid],[data-inq-toggle],[data-inq-reply],[data-inq-more],[data-crq-jump],[data-crq-copy],[data-crq-done],[data-crq-open],[data-allincopy],[data-allinsms],[data-optload],[data-optmemo],[data-optbp],[data-optsim],[data-optclear],[data-del],[data-del-cancel],[data-del-ok],#inq-h") : null;
+      var t = e.target.closest ? e.target.closest("[data-kpi],[data-fold],[data-toggle],[data-copy],[data-more],[data-copy-delay],[data-carelink],[data-inq-toggle],[data-inq-reply],[data-inq-more],[data-crq-jump],[data-crq-copy],[data-crq-done],[data-crq-open],[data-allincopy],[data-allinsms],[data-optload],[data-optmemo],[data-optbp],[data-optsim],[data-optclear],[data-del],[data-del-cancel],[data-del-ok],#inq-h") : null;
       if (!t) return;
-      if (t.hasAttribute("data-carepaid")){
-        var qp = findQuote(t.getAttribute("data-carepaid"));
-        if (qp) confirmDeposit(qp, t);
-        return;
-      }
       if (t.hasAttribute("data-del")){
         state.delTarget = t.getAttribute("data-del");
         render();
@@ -2393,16 +2467,17 @@
       if (t.hasAttribute("data-allincopy")){
         var qa = findQuote(t.getAttribute("data-allincopy")); if (!qa) return;
         var aca = allinContractOf(qa);
-        if (!aca.ok){ toast(aca.blockers[0] || "올인원 링크를 만들 수 없습니다"); return; }
+        if (!aca.ok){ toast(aca.blockers[0] || "링크를 만들 수 없습니다"); return; }
         var tk = allinTokenOf(qa);
-        if (tk){ copyText(allinLinkOf(qa, aca, tk), "올인원 링크를 복사했습니다"); return; }
+        var okMsg = (aca.st && aca.st.dep) ? "옵션 고르기 링크를 복사했습니다" : "고객 링크를 복사했습니다";
+        if (tk){ copyText(allinLinkOf(qa, aca, tk), okMsg); return; }
         if (state.careReady === false){ toast("케어 토큰을 만들 수 없습니다 — 잠시 뒤 다시 시도해 주세요"); return; }
         t.disabled = true;
         careCall("issue", { id: qa.id, link_3d: simulatorUrl(qa) }).then(function(r){
           t.disabled = false;
           if (!r || !r.ok){ toast("링크를 만들지 못했습니다: " + ((r && r.error) || "오류")); return; }
           state.careMap[String(qa.id)] = Object.assign({}, state.careMap[String(qa.id)] || {}, { id: qa.id, token: r.token });
-          copyText(allinLinkOf(qa, aca, r.token), "올인원 링크를 만들었습니다");
+          copyText(allinLinkOf(qa, aca, r.token), okMsg);
           render();
         }).catch(function(er){ t.disabled = false; toast("링크를 만들지 못했습니다: " + er.message); });
         return;
@@ -2556,30 +2631,11 @@
       if (t.hasAttribute("data-toggle")){
         var pp = t.getAttribute("data-toggle").split(":");
         var quote = findQuote(pp[0]); var stage = Number(pp[1]);
-        toggleCare(quote, stage, t);
+        stageStepClick(quote, stage, t);
       }
     });
     var inqH = document.getElementById("inq-h");
     if (inqH){ /* handled by delegated click via id selector */ }
-  }
-
-  function toggleCare(q, stage, btn){
-    if (!q) return;
-    var cur = careOfQuote(q, stage);
-    if (cur){
-      setCare(q.id, stage, "");
-      toast(CARE[stage - 1].short + " 기록을 지웠습니다");
-      render();
-      pushMemo(q, memoWithCare(q, stage, ""), function(){});
-      return;
-    }
-    var stamp = stampFromInput(nowLocalInput());
-    setCare(q.id, stage, stamp);
-    render();
-    var memo = memoWithCare(q, stage, stamp);
-    pushMemo(q, memo, function(ok){
-      toast(CARE[stage - 1].short + " 발송 완료로 기록했습니다");
-    });
   }
 
   /* ================= 개별 삭제 =================
