@@ -441,6 +441,19 @@ input[type="range"]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;b
 }
 .split-alert[hidden]{display:none}
 .split-alert .sa-tx{flex:1 1 210px;min-width:0}
+/* 천장 분할 안내 안의 악기·장비 판정 배지 (2026-12-28 17회차) —
+   분할 경고(is-split)일 때만, 2,400mm 맞춤 규격 기준 (2026-12-29 P3: 2,400mm 이내 배지 제거) */
+.split-alert.is-split .sa-main{flex:1 1 210px;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:5px}
+.split-alert .sa-main .sa-tx{flex:none;min-width:0}
+.sa-fitbag{
+  display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;max-width:100%;box-sizing:border-box;
+  align-self:flex-start;padding:3px 4px 3px 9px;border-radius:999px;
+  background:rgba(255,255,255,.78);border:1px solid rgba(31,28,25,.10);
+  color:#2E2924;font-size:10.5px;font-weight:800;line-height:1.35;letter-spacing:-.01em;
+}
+.sa-fitbag .sa-k{color:#6B625A;font-weight:700;font-size:10px;white-space:nowrap}
+.sa-fitbag b{font-weight:800;min-width:0;overflow-wrap:anywhere}
+.sa-fitbag .lab-badge{font-size:10px;padding:2px 7px;flex:none;white-space:nowrap}
 /* "2,400mm로 맞추기 · −100만 원" — 안내 줄 안의 작은 실행 버튼 */
 .sa-fit{
   flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;
@@ -452,6 +465,10 @@ input[type="range"]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;b
 }
 .sa-fit:hover{background:#FBE9C6}
 .sa-fit:active{transform:translateY(1px)}
+@media (max-width:420px){
+  .split-alert.is-split .sa-fit{min-height:44px}
+  .split-alert.is-split.has-fit .sa-fit{width:100%;justify-content:center}
+}
 @keyframes spIn{from{opacity:0;transform:translateY(-2px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.split-alert{animation:none}}
 .inner-fit-bar{
