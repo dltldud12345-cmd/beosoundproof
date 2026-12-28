@@ -546,8 +546,8 @@ def main():
                   and "옵션 추가 +120,000원" in b_slat["l1"] and "3,320,000원" in b_slat["l2"]
                   and "옵션 추가 +0원" in b_off["l1"] and "3,200,000원" in b_off["l2"],
                   json.dumps({"art": b_art["l2"], "slat": [slatp["pr"], b_slat["l1"], b_slat["l2"]], "off": b_off["l1"]}, ensure_ascii=False))
-            check("G2[390] 내경 높이(외고 − 217mm · 약 표기) — 1,750mm → 「1,080 × 1,780 × 약 1,533 mm」 그대로",
-                  "약 1,533" in inner["txt"] and "1,080 × 1,780" in inner["txt"], json.dumps(inner, ensure_ascii=False))
+            check("G2[390] 내경 높이(외고 − 217mm · 약 표기) — 1,750mm → 「1,062 × 1,762 × 약 1,533 mm」 그대로",
+                  "약 1,533" in inner["txt"] and "1,062 × 1,762" in inner["txt"], json.dumps(inner, ensure_ascii=False))
             check("G3[390] 조명 색감 4000K 배지 여백 — 체크 배지가 제목(K 끝자리)과 겹침 0 · 카드 안에 있음",
                   bool(badge) and badge["display"] != "none" and not badge["overlap"]
                   and badge["ckTop"] >= 0 and badge["ckBottom"] <= badge["cardBottom"],

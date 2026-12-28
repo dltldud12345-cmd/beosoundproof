@@ -113,16 +113,22 @@
     var h = Number(c && c.h);
     return isFinite(h) && h > 0 && h <= LOW_CEIL_MM;
   }
-  /* 2026-12-28 대표 지시(#53334) — 베오 추천 조합 6종 (options.html · care-beta 원탭 공용 정본).
-     실제 카탈로그 값만 쓴다 — 아트보드 5색 · 라인타공 8종(001~008) · 마루 2종 · 01 스탠다드 / 02 투톤 / 03 시그니처.
-     없는 색·유색 필름은 넣지 않는다. */
+  /* 2026-12-28 대표 지시(#53334 · #54842 · #54855) — 베오 추천 조합 12종 (options.html · care-beta 원탭 공용 정본).
+     실제 카탈로그 값만 쓴다 — 아트보드 5색 · 라인타공 TONE_SLAT 4색(001·002·004·007) · 마루 oak.
+     01 스탠다드 4종(첫 basic = BEST 배지) · 02 투톤 4종 · 03 시그니처 4종 — 없는 색·유색 필름은 넣지 않는다. */
   var PRESETS = [
-    { id: 'basic',           name: '연베이지 × 메이플',      trim: '01 스탠다드', sub: '아트보드 연베이지 · 라인타공 005 메이플', set: { fin: 'off',  ab: 'beige',    sl: 'maple',  fl: 'oak' } },
+    { id: 'basic',           name: '연베이지 × 메이플',      trim: '01 스탠다드', sub: '아트보드 연베이지 · 라인타공 005 메이플', set: { fin: 'off',  ab: 'beige',    sl: 'maple',  fl: 'oak' }, badge: 'BEST' },
     { id: 'white-oak',       name: '화이트 × 내추럴 오크',   trim: '01 스탠다드', sub: '아트보드 화이트 · 라인타공 001 내추럴 오크', set: { fin: 'off',  ab: 'white',    sl: 'oak',    fl: 'oak' } },
     { id: 'gray-ash',        name: '라이트그레이 × 애쉬 오크', trim: '01 스탠다드', sub: '아트보드 라이트그레이 · 라인타공 007 애쉬 오크', set: { fin: 'off',  ab: 'gray_l',   sl: 'ash',    fl: 'oak' } },
     { id: 'charcoal-walnut', name: '차콜 × 미디엄 월넛',     trim: '01 스탠다드', sub: '아트보드 차콜 · 라인타공 002 미디엄 월넛', set: { fin: 'off',  ab: 'charcoal', sl: 'walnut', fl: 'oak' } },
-    { id: 'twotone',         name: '연베이지 × 화이트 투톤', trim: '02 투톤',    sub: '상단 연베이지 · 하단 화이트',              set: { fin: 'art',  ab: 'beige',    low: 'white', sl: 'maple', fl: 'oak' } },
-    { id: 'slat',            name: '시그니처 세로결',        trim: '03 시그니처', sub: '하단 세로결 800 + 상단 아트보드 1,200',    set: { fin: 'slat', ab: 'beige',    sl: 'oak',    fl: 'oak' }, badge: '추천' }
+    { id: 'twotone',          name: '연베이지 × 화이트 투톤',   trim: '02 투톤',    sub: '상단 연베이지 · 하단 화이트',           set: { fin: 'art',  ab: 'beige',    low: 'white',    sl: 'maple', fl: 'oak' } },
+    { id: 'twotone-white',    name: '화이트 × 연베이지 투톤',   trim: '02 투톤',    sub: '상단 화이트 · 하단 연베이지',           set: { fin: 'art',  ab: 'white',    low: 'beige',    sl: 'maple', fl: 'oak' } },
+    { id: 'twotone-gray',     name: '라이트그레이 × 차콜 투톤', trim: '02 투톤',    sub: '상단 라이트그레이 · 하단 차콜',         set: { fin: 'art',  ab: 'gray_l',   low: 'charcoal', sl: 'maple', fl: 'oak' } },
+    { id: 'twotone-charcoal', name: '연베이지 × 차콜 투톤',     trim: '02 투톤',    sub: '상단 연베이지 · 하단 차콜',             set: { fin: 'art',  ab: 'beige',    low: 'charcoal', sl: 'maple', fl: 'oak' } },
+    { id: 'slat',                  name: '연베이지 × 내추럴 오크', trim: '03 시그니처', sub: '하단 세로결 800 + 상단 아트보드 1,200', set: { fin: 'slat', ab: 'beige',    sl: 'oak',    fl: 'oak' }, badge: '추천' },
+    { id: 'slat-white-oak',        name: '화이트 × 내추럴 오크',   trim: '03 시그니처', sub: '하단 세로결 800 + 상단 아트보드 1,200', set: { fin: 'slat', ab: 'white',    sl: 'oak',    fl: 'oak' } },
+    { id: 'slat-gray-ash',         name: '라이트그레이 × 애쉬 오크', trim: '03 시그니처', sub: '하단 세로결 800 + 상단 아트보드 1,200', set: { fin: 'slat', ab: 'gray_l',   sl: 'ash',    fl: 'oak' } },
+    { id: 'slat-charcoal-walnut',  name: '차콜 × 미디엄 월넛',     trim: '03 시그니처', sub: '하단 세로결 800 + 상단 아트보드 1,200', set: { fin: 'slat', ab: 'charcoal', sl: 'walnut', fl: 'oak' } }
   ];
   function presetOf(id) {
     for (var i = 0; i < PRESETS.length; i++) if (PRESETS[i].id === id) return PRESETS[i];
