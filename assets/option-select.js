@@ -113,6 +113,29 @@
     var h = Number(c && c.h);
     return isFinite(h) && h > 0 && h <= LOW_CEIL_MM;
   }
+  /* 2026-12-28 대표 지시(#53334) — 베오 추천 조합 6종 (options.html · care-beta 원탭 공용 정본).
+     실제 카탈로그 값만 쓴다 — 아트보드 5색 · 라인타공 8종(001~008) · 마루 2종 · 01 스탠다드 / 02 투톤 / 03 시그니처.
+     없는 색·유색 필름은 넣지 않는다. */
+  var PRESETS = [
+    { id: 'basic',           name: '연베이지 × 메이플',      trim: '01 스탠다드', sub: '아트보드 연베이지 · 라인타공 005 메이플', set: { fin: 'off',  ab: 'beige',    sl: 'maple',  fl: 'oak' } },
+    { id: 'white-oak',       name: '화이트 × 내추럴 오크',   trim: '01 스탠다드', sub: '아트보드 화이트 · 라인타공 001 내추럴 오크', set: { fin: 'off',  ab: 'white',    sl: 'oak',    fl: 'oak' } },
+    { id: 'gray-ash',        name: '라이트그레이 × 애쉬 오크', trim: '01 스탠다드', sub: '아트보드 라이트그레이 · 라인타공 007 애쉬 오크', set: { fin: 'off',  ab: 'gray_l',   sl: 'ash',    fl: 'oak' } },
+    { id: 'charcoal-walnut', name: '차콜 × 미디엄 월넛',     trim: '01 스탠다드', sub: '아트보드 차콜 · 라인타공 002 미디엄 월넛', set: { fin: 'off',  ab: 'charcoal', sl: 'walnut', fl: 'oak' } },
+    { id: 'twotone',         name: '연베이지 × 화이트 투톤', trim: '02 투톤',    sub: '상단 연베이지 · 하단 화이트',              set: { fin: 'art',  ab: 'beige',    low: 'white', sl: 'maple', fl: 'oak' } },
+    { id: 'slat',            name: '시그니처 세로결',        trim: '03 시그니처', sub: '하단 세로결 800 + 상단 아트보드 1,200',    set: { fin: 'slat', ab: 'beige',    sl: 'oak',    fl: 'oak' }, badge: '추천' }
+  ];
+  function presetOf(id) {
+    for (var i = 0; i < PRESETS.length; i++) if (PRESETS[i].id === id) return PRESETS[i];
+    return null;
+  }
+  /* 지금 선택이 이 추천 조합과 같은가 — 마감(fin) · 상단 아트보드(ab) · 마루(fl) + 투톤은 하단(low) · 나머지는 라인타공(sl) */
+  function presetOn(p, s0) {
+    var s = s0 || {};
+    if (!p || !p.set) return false;
+    if (s.fin !== p.set.fin || s.ab !== p.set.ab || s.fl !== p.set.fl) return false;
+    if (p.set.fin === 'art') return s.low === p.set.low;
+    return s.sl === p.set.sl;
+  }
   /* 추가 옵션 — pending: 단가 협의 중이라 고객 금액에 더하지 않는다(ref 는 관리자 참고용) */
   /* 라인타공 추가 1면 — 2026-12-27 대표 확정 방식: 판 1장당 40,000원(부가세 포함) × 그 면 폭÷600 장수
      (표준 2,000×2,000 1면 = 3장 = 120,000원과 같은 금액) */
@@ -748,6 +771,7 @@
     signaturePerimeter: signaturePerimeter, signaturePrice: signaturePrice, signatureTiers: signatureTiers,
     SIG_BASE_MM: SIG_BASE_MM, SIG_BASE_PRICE: SIG_BASE_PRICE, SIG_STEP_MM: SIG_STEP_MM, SIG_STEP_PRICE: SIG_STEP_PRICE,
     railAllowed: railAllowed, railUAllowed: railUAllowed,
+    PRESETS: PRESETS, presetOf: presetOf, presetOn: presetOn,
     contractIncludedText: contractIncludedText, contractMemoText: contractMemoText, finalMemoText: finalMemoText
   };
   root.BEOOption = api;
