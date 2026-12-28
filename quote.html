@@ -1391,6 +1391,11 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
   <form id="q-form" novalidate autocomplete="on">
     <!-- 허니팟 — 봇만 채우는 칸. 값이 있으면 서버로 보내지 않는다 (2026-12-10) -->
     <div class="hp" aria-hidden="true"><label for="hp-field">회사 웹사이트</label><input type="text" id="hp-field" name="company_website" tabindex="-1" autocomplete="off" spellcheck="false"></div>
+    <!-- #4516 — 3D에서 넘어온 02 스타일 트림(tone)·바닥 마루(flmat)·저층 높이(qh)를 담는 숨김 칸 -->
+    <input type="hidden" name="tone" id="q-tone" value="">
+    <input type="hidden" name="tl" id="q-tl" value="">
+    <input type="hidden" name="flmat" id="q-flmat" value="">
+    <input type="hidden" name="qh" id="q-h" value="">
     <!-- 기본 포함 -->
     <section class="card" style="padding:14px">
       <div class="notice" style="margin-top:0">
@@ -1580,8 +1585,10 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
       </div>
 
       <div class="subopt">
-        <span class="lb">조명 — COB 매립등 2구 · 레일등 · 레일등 ㄷ자</span>
+        <span class="lb" id="light-lb">조명 — COB 매립등 2구 · 레일등 · 레일등 ㄷ자</span>
         <div class="chips" id="light-chips">
+          <!-- #4516 저층 공간(외고 ≤1,850mm) 전용 — 3D에서 h 와 함께 넘어올 때만 보입니다 -->
+          <label class="chip" id="slim-chip" hidden><input type="radio" name="light" value="원형 직부등 1구" disabled><span>원형 직부등 1구 <em>(저층 전용)</em></span></label>
           <label class="chip"><input type="radio" name="light" value="COB 매립등 2구 (주백색 4000K)" checked><span>COB 매립등 2구 (주백색 4000K)</span></label>
           <label class="chip"><input type="radio" name="light" value="레일등"><span>레일등</span></label>
           <label class="chip"><input type="radio" name="light" value="레일등 ㄷ자 (문 쪽 제외 3면)"><span>레일등 ㄷ자 (문 쪽 제외 3면)</span></label>
@@ -2296,9 +2303,52 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
     var fin = (grade === "double") ? 220 : FIN_MM;   /* 더블만 양 끝 220, 싱글·플러스·맞춤은 110 */
     return Math.max(0, dim.w - fin*2);
   }
+  /* #4516 저층 공간(외고 ≤1,850mm) — 3D에서 ?h= 로 넘어오면 원형 직부등 1구(slim1) 고정.
+     숨김 라디오를 같은 name="light" 로 두어 요약·금액 내역·접수 메모·SIM_SPEC 이 모두 이 값을 본다. */
+  var LIGHT_SLIM = "원형 직부등 1구";
+  function lowCeilH(){
+    var el = document.getElementById("q-h");
+    var h = Number(el && el.value) || 0;
+    return (h >= 1200 && h <= 1850) ? h : 0;
+  }
+  function applyLowCeilLight(){
+    var slim = document.querySelector('input[name="light"][value="' + LIGHT_SLIM + '"]');
+    if (!slim) return false;
+    var low = !!lowCeilH();
+    var chip = slim.closest("label");
+    var others = [LIGHT_COB, LIGHT_RAIL, LIGHT_RAIL_U, "상담 후 결정"];
+    var lb = document.getElementById("light-lb");
+    if (low){
+      if (chip) chip.hidden = false;
+      slim.disabled = false;
+      if (!slim.checked) slim.checked = true;
+      others.forEach(function(v){
+        var r = document.querySelector('input[name="light"][value="' + v + '"]');
+        if (!r) return;
+        r.disabled = true; r.checked = false;
+        var l = r.closest("label"); if (l) l.classList.add("is-locked");
+      });
+      if (lb) lb.textContent = "조명 — 원형 직부등 1구 (저층 전용)";
+      var rule = $("light-rule");
+      if (rule) rule.innerHTML = "저층 공간(외고 1,850mm 이하)은 <b>원형 직부등 1구</b>로 시공합니다. 색온도는 아래에서 고르신 값 그대로 적용됩니다.";
+    } else {
+      if (chip) chip.hidden = true;
+      slim.disabled = true; slim.checked = false;
+      others.forEach(function(v){
+        var r = document.querySelector('input[name="light"][value="' + v + '"]');
+        if (!r) return;
+        r.disabled = false;
+        var l = r.closest("label"); if (l) l.classList.remove("is-locked");
+      });
+      if (lb) lb.textContent = "조명 — COB 매립등 2구 · 레일등 · 레일등 ㄷ자";
+    }
+    return low;
+  }
+  window.BEOQ_APPLY_LOW_CEIL = applyLowCeilLight;
   function syncLightRule(){
     var inp = lightInputs();
     if (!inp.cob || !inp.rail) return;
+    if (applyLowCeilLight()) return;   /* 저층은 규격과 무관하게 원형 직부등 1구 고정 */
     var dim = selectedDims();
     var lineLen = lineLenOf(dim);
     var needRail = lineLen >= LIGHT_RAIL_MIN_MM;
@@ -2705,7 +2755,7 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
                   "캐스먼트창 (600×600)":"casement" };
   var WIN_TXT = { "600x800":"600×800 시창", "800x800":"800×800 시창", "1200x800":"1,200×800 시창",
                   double1200:"이중창 1,200", casement:"여닫이창 600×600 (캐스먼트)" };
-  var LIGHT_KEY = { "COB 매립등 2구 (주백색 4000K)":"cob", "레일등":"rail", "레일등 ㄷ자 (문 쪽 제외 3면)":"rail_u" };
+  var LIGHT_KEY = { "COB 매립등 2구 (주백색 4000K)":"cob", "레일등":"rail", "레일등 ㄷ자 (문 쪽 제외 3면)":"rail_u", "원형 직부등 1구":"slim1" };
   var MODEL_KEY = { ss:"ss", ssp:"ssp", double:"db" };
   var MODEL_GR = { ss:"single", ssp:"plus", db:"double" };
   var WALL_TXT = { left:"좌측", back:"후면", right:"우측" };
@@ -2719,6 +2769,7 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
   function simExtra(){
     return (window.BEOQ_SIM && typeof window.BEOQ_SIM === "object") ? window.BEOQ_SIM : {};
   }
+  function simHidden(id){ var e = document.getElementById(id); return e ? String(e.value || "").trim() : ""; }
   /* '005 메이플' → maple — 접수 메모의 3자리 접두를 도면(blueprint)이 색으로 못 읽던 원인 */
   function slatKey(v){ return SL_KEY[String(v || "").replace(/^\d{3}\s*/, "").trim()] || ""; }
   function simSpecNow(){
@@ -2756,6 +2807,12 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
     if (o.sl && ex.sp) o.sp = ex.sp;
     if (o.win !== "none" && ex.wp) o.wp = ex.wp;
     if (ex.fl) o.fl = ex.fl;
+    /* #4516 3D에서 넘어온 02 스타일 트림·저층 높이 — 접수 SIM_SPEC 과 3D 복귀 링크에 그대로 */
+    var toneNow = simHidden("q-tone");
+    if (toneNow === "slat" || toneNow === "art") o.tone = toneNow;
+    if (toneNow === "art") { var tlNow = simHidden("q-tl"); if (tlNow) o.tl = tlNow; }
+    var hNow = Number(simHidden("q-h")) || 0;
+    if (hNow) o.h = hNow;
     var moNow = MOLD_KEY[ex.mo || ""]; if (moNow) o.mo = moNow;
     /* 운송은 지금 견적서에서 고른 지역이 기준 — 3D에서 넘어온 옛 구간을 쓰지 않는다 */
     var shNow = SHIP_KEY[checkedValue("region") || ""] || ex.sh || "";
@@ -2781,7 +2838,8 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
     add("sim", "1"); add("w", spec.w); add("d", spec.d);
     add("gr", MODEL_GR[spec.model] || "single");
     add("da", spec.door); add("hg", spec.hg); add("lf", spec.sp);
-    add("lm", spec.light);
+    /* 저층 원형 직부등 1구(slim1)는 lm 을 싣지 않는다 — configurator 와 같은 규칙(COB 누출 0) */
+    if (spec.light && spec.light !== "slim1") add("lm", spec.light);
     if (spec.win && spec.win !== "none"){ add("ws", spec.win); add("wc", "1"); add("wn", spec.wp); if (spec.wins && spec.wins.length > 1) add("wsm", spec.wins.slice(1).join(",")); }
     if (spec.pr === "in") add("pj", "in");
     else if (spec.pr === "in600") add("pj", "in600");
@@ -2791,6 +2849,8 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
     add("fl", FL_LABEL[spec.fl] || spec.fl);
     add("mo", MOLD_TXT[spec.mo] || spec.mo);
     if (spec.lt === "6500") add("lt", "6500");
+    if (spec.tone === "slat" || spec.tone === "art"){ add("tone", spec.tone); if (spec.tone === "art" && spec.tl) add("tl", spec.tl); }
+    if (spec.h) add("h", spec.h);
     if (spec.fm) add("fm", "1");
     if (spec.fv) add("fv", "1");
     add("sh", spec.sh);
@@ -2826,9 +2886,11 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
     if (spec.w && spec.d) out.push(Number(spec.w).toLocaleString("ko-KR") + "×" + Number(spec.d).toLocaleString("ko-KR"));
     if (spec.ab) out.push(AB_LABEL[spec.ab] || spec.ab);
     if (spec.sl) out.push((SL_LABEL[spec.sl] || spec.sl) + (spec.sp ? "·" + (WALL_TXT[spec.sp] || "") : ""));
+    if (spec.tone === "slat") out.push("시그니처 트림");
+    else if (spec.tone === "art") out.push("투톤 아트보드");
     if (spec.sl2 && typeof spec.sl2 === "string") out.push("라인타공 추가 1면·" + (WALL_TXT[spec.sl2] || ""));
-    if (spec.light) out.push(spec.light === "rail_u" ? "레일등 ㄷ자(문 쪽 제외 3면)" : (spec.light === "rail" ? "레일등" : "COB 2구"));
-    if (spec.lt) out.push(spec.lt === "6500" ? "중앙등 6500K" : "중앙등 4000K");
+    if (spec.light) out.push(spec.light === "slim1" ? "원형 직부등 1구" : (spec.light === "rail_u" ? "레일등 ㄷ자(문 쪽 제외 3면)" : (spec.light === "rail" ? "레일등" : "COB 2구")));
+    if (spec.lt) out.push((spec.light === "slim1" ? "색온도 " : "중앙등 ") + (spec.lt === "6500" ? "6500K" : "4000K"));
     if (spec.fl) out.push("마루 " + (FL_LABEL[spec.fl] || spec.fl));
     if (spec.mo) out.push("몰딩 " + (MOLD_TXT[spec.mo] || spec.mo));
     if (spec.win && spec.win !== "none") out.push((WIN_TXT[spec.win] || spec.win) + (spec.wp ? "·" + (WALL_TXT[spec.wp] || "") : ""));
@@ -2844,6 +2906,8 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
   function simMemoLine(spec){
     var out = [];
     if (spec.fl) out.push("마루 " + (FL_LABEL[spec.fl] || spec.fl));
+    if (spec.tone === "slat") out.push("시그니처 트림(하단 세로결 800 + 상단 아트보드 1,200)");
+    else if (spec.tone === "art") out.push("투톤 아트보드");
     if (spec.mo) out.push("몰딩 " + (MOLD_TXT[spec.mo] || spec.mo));
     if (spec.sl) out.push("라인타공 " + (SL_LABEL[spec.sl] || spec.sl) + (spec.sp ? "(" + (WALL_TXT[spec.sp] || "") + " 벽)" : ""));
     if (spec.sl2 && typeof spec.sl2 === "string") out.push("라인타공 추가 1면(" + (WALL_TXT[spec.sl2] || spec.sl2) + " 벽)");
@@ -3124,6 +3188,20 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
     var SHIP = { metro:"수도권", near:"근거리", mid:"중거리", far:"원거리", far2:"초원거리" };
     var AC = { near:"창문·실외기 가까운 방 (일반 벽걸이)", far:"실외기실과 먼 방 (복도 쪽 방 등)", noext:"신축 아파트 등 외벽 실외기 불가", unknown:"잘 모르겠어요 (상담 시 확인)" };
 
+    /* #4516 — 공유 링크에 실린 02 스타일 트림(tone)과 바닥 마루(fl) 복원 */
+    var toneQ = p("tone");
+    if (toneQ === "slat" || toneQ === "art"){
+      var tEl = document.getElementById("q-tone"); if (tEl) tEl.value = toneQ;
+      var tlQ = p("tl");
+      if (toneQ === "art" && ["beige","white","gray_l","charcoal","black"].indexOf(tlQ) >= 0){
+        var tlEl = document.getElementById("q-tl"); if (tlEl) tlEl.value = tlQ;
+      }
+    }
+    var flQ = p("fl");
+    if (flQ === "pine" || flQ === "oak"){
+      var fmEl = document.getElementById("q-flmat"); if (fmEl) fmEl.value = (flQ === "pine" ? "화이트 파인" : "멜로우 오크");
+    }
+
     var bb = p("bb");
     if (bb) radio("board", AB[bb] || bb);
     var sl = p("sl");
@@ -3171,6 +3249,12 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
     var ac = p("ac");
     if (ac) radio("ac", AC[ac] || ac);
     if (p("acl") === "1") checkValue("opt", "에어컨 라인 벽체 매설");
+    /* #4516 — 저층 높이(h)가 실린 공유 링크는 원형 직부등 1구로 복원 */
+    var hQ = parseInt(p("h"), 10);
+    if (hQ >= 1200 && hQ <= 1850){
+      var hQEl = document.getElementById("q-h"); if (hQEl) hQEl.value = String(hQ);
+      applyLowCeilLight();
+    }
   })();
 
   renderShots();
@@ -3351,6 +3435,17 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
     return { w: Math.max(m.w, p.w), d: Math.max(m.d, p.d) };
   }
 
+  /* #4516 — 3D에서 넘어온 숨김 값(스타일 트림·마감 마루·저층 높이) 읽기 */
+  function hiddenVal(id){ var e = document.getElementById(id); return e ? String(e.value || "").trim() : ""; }
+  /* 03 시그니처 트림 추가금 — configurator-beta.js·admin.html 과 같은 정본 산식
+     (내경 둘레 2×(inW+inD) ≤ 7,500mm +120,000원 · 초과분 2m당 +30,000원 · 벽두께 ss 220/220 · ssp 220/330 · db 440/440) */
+  var SIG_WALL = { ss: { w: 220, d: 220 }, ssp: { w: 220, d: 330 }, "double": { w: 440, d: 440 } };
+  function sigTrimAmount(w, d){
+    var g = gradeKey(), t = SIG_WALL[g] || SIG_WALL.ss;
+    var iw = Math.max(700, Math.round(w - t.w)), id = Math.max(700, Math.round(d - t.d));
+    var perim = 2 * (iw + id);
+    return perim <= 7500 ? 120000 : 120000 + Math.ceil((perim - 7500) / 2000) * 30000;
+  }
   /* 옵션 합계 — 화면에 고른 것만 */
   function options(w, d) {
     var g = gradeKey();
@@ -3378,6 +3473,8 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
       var large = w > 2400 || d > 2400;
       out.push({ label: "바닥 방진·고출력" + (large ? " (2,400 초과)" : ""), amount: large ? 600000 : 450000 });
     }
+    /* #4516 02 스타일 03 시그니처 — 3D에서 tone=slat 으로 넘어온 경우 정본 산식으로 추가 */
+    if (hiddenVal("q-tone") === "slat") out.push({ label: "시그니처 트림", amount: sigTrimAmount(w, d) });
     return out;
   }
   /* 금액 내역·요약·익스프레스 상단 카드가 모두 이 목록 하나를 쓴다 — 금액에 포함된 유료 옵션이 요약에서 빠지지 않게 (#4063-2) */
@@ -3920,9 +4017,20 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
     else if (board || slat) st = "직접 고르기" + (board ? " · 아트보드 " + board : "") + (slat ? " · 라인타공 " + slat : "");
     var stBits = [];
     if (st) stBits.push(st);
-    if (light) stBits.push(shortLight(light) + (lightAdd ? " +" + won(lightAdd) : ""));
+    /* #4516: 3D에서 넘어온 02 스타일 트림(시그니처 +금액 · 투톤)과 바닥 마루를 같은 줄에 */
+    var trimNow = hiddenVal("q-tone");
+    if (trimNow === "slat") {
+      var sigAmt = 0;
+      paidNow.forEach(function(o){ if (o.label === "시그니처 트림") sigAmt = o.amount; });
+      stBits.push("시그니처 트림" + (sigAmt ? " +" + won(sigAmt) : ""));
+    } else if (trimNow === "art") stBits.push("투톤 아트보드");
+    var matNow = hiddenVal("q-flmat");
+    if (matNow) stBits.push("마루 " + matNow);
+    var slimNow = light === "원형 직부등 1구";
+    if (light) stBits.push(shortLight(light) + (lightAdd ? " +" + won(lightAdd) : "") +
+      (slimNow && cen ? " (" + String(cen).replace(/\s*\(([^)]*)\)\s*$/, " $1").trim() + ")" : ""));
     /* #4239: 색온도 값을 그대로 표시 — '주백색 (4000K)' → '주백색 4000K', '상담 후 결정'은 그대로 */
-    if (cen) stBits.push("중앙등 " + String(cen).replace(/\s*\(([^)]*)\)\s*$/, " $1").trim());
+    if (cen && !slimNow) stBits.push("중앙등 " + String(cen).replace(/\s*\(([^)]*)\)\s*$/, " $1").trim());
     var stTxt = stBits.join(" · ");
     rows.push(bsumRow("스타일·조명", stTxt || "선택 전", "#combo-chips", !stTxt));
 
@@ -3930,6 +4038,7 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
     var ob = [];
     paidNow.forEach(function(o){
       if (o.label.indexOf("레일등 ㄷ자") === 0) return;   /* 조명 줄에 금액과 함께 표시 */
+      if (o.label === "시그니처 트림") return;             /* 스타일·조명 줄에 금액과 함께 표시 (#4516) */
       /* 위쪽 상단 요약과 같은 표기 — 천장 프로젝트창은 괄호 안내까지 한 줄 (#4079) */
       var tail = o.label.indexOf("천장 프로젝트창") === 0 ? " (시스템에어컨 연동)" : "";
       ob.push(bsumOptItem(o.label, "+" + won(o.amount), tail));
@@ -4221,6 +4330,32 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
   var q = new URLSearchParams(location.search);
   if (q.get("sim") !== "1") return;
 
+  /* #4516 — 3D에서 넘어온 02 스타일 트림·마감 마루·저층 높이를 숨김 칸에 먼저 심는다.
+     아래 pickRadio 가 change 를 띄우면 정가·요약이 이 값을 읽은 채 바로 다시 계산된다. */
+  var toneIn = q.get("tone") || "";
+  if (toneIn === "slat" || toneIn === "art") {
+    var toneEl = document.getElementById("q-tone"); if (toneEl) toneEl.value = toneIn;
+    if (toneIn === "art") {
+      var tlIn = q.get("tl") || "";
+      if (["beige","white","gray_l","charcoal","black"].indexOf(tlIn) >= 0) {
+        var tlEl = document.getElementById("q-tl"); if (tlEl) tlEl.value = tlIn;
+      }
+    }
+  }
+  var flIn = String(q.get("fl") || "");
+  var flKey = /화이트\s*파인/.test(flIn) ? "pine" : (/오크/.test(flIn) ? "oak" : "");
+  if (flKey) { var flEl = document.getElementById("q-flmat"); if (flEl) flEl.value = (flKey === "pine" ? "화이트 파인" : "멜로우 오크"); }
+  var hRaw = parseInt(q.get("h"), 10), lowH = 0;
+  if (hRaw >= 1200 && hRaw <= 3000) {
+    var h10 = Math.round(hRaw / 10) * 10;
+    if (Math.abs(h10 - 2280) >= 10 && h10 <= 1850) lowH = h10;
+  }
+  if (lowH) {
+    var hEl = document.getElementById("q-h"); if (hEl) hEl.value = String(lowH);
+    var slimIn = document.querySelector('input[name="light"][value="원형 직부등 1구"]');
+    if (slimIn) { slimIn.disabled = false; slimIn.checked = true; var slimLb = slimIn.closest("label"); if (slimLb) slimLb.hidden = false; }
+  }
+
   function pickRadio(name, val) {
     if (!val) return false;
     var list = document.querySelectorAll('input[name="' + name + '"]');
@@ -4286,7 +4421,7 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
 
   var lm = q.get("lm");
   var LM = { rail_u: "레일등 ㄷ자 (문 쪽 제외 3면)", rail: "레일등", center: "중앙등만 (요청 시)", cob: "COB 매립등 2구 (주백색 4000K)" };
-  if (lm) pickRadio("light", LM[lm] || LM.cob);
+  if (!lowH && lm) pickRadio("light", LM[lm] || LM.cob);   /* 저층은 slim1 고정 — lm 이 와도 COB 를 고르지 않는다 */
   pickRadio("cen", q.get("lt") === "6500" ? "주광색 (6500K)" : "주백색 (4000K)");
 
   var WIN = {
@@ -4341,7 +4476,7 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
   var form = document.getElementById("q-form");
   var memoEl = document.getElementById("memo");
   var autoMemo = "";
-  var SIM_KEYS = ["sim","w","d","gr","da","hg","lf","lm","ws","wsm","wc","wn","pj","bb","sl","fl","lt","sh","mo","sl2","fm","fv","d2"];
+  var SIM_KEYS = ["sim","w","d","gr","da","hg","lf","lm","ws","wsm","wc","wn","pj","bb","sl","fl","lt","sh","mo","sl2","fm","fv","d2","tone","tl","h"];
 
   /* 자동 메모 한 줄 — 고객이 직접 쓴 문장은 남기고 자동 줄만 지금 선택에 맞춰 바꾼다 */
   var syncAutoMemo = function(){
@@ -4501,6 +4636,8 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
     if (checkedVals("slat2").length) slat = (slat ? slat + " + " : "") + "추가 1면";
     var light = checkedVal("light");
     var cen = checkedVal("cen");
+    var trimNow = ((document.getElementById("q-tone") || {}).value || "");
+    var matNow = ((document.getElementById("q-flmat") || {}).value || "");
     var hinge = checkedVal("hinge");
     var combo = checkedVal("combo");
     var wins = checkedVals("win");
@@ -4544,7 +4681,12 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
     grid += kv("규격", sizeTx);
     grid += kv("아트보드 3면", board);
     grid += kv("라인타공 1면", slat);
-    grid += kv("조명", light + (cen ? " · 중앙등 " + String(cen).replace(/\s*\(([^)]*)\)\s*$/, " $1").trim() : ""));
+    var cenTx = cen ? String(cen).replace(/\s*\(([^)]*)\)\s*$/, " $1").trim() : "";
+    var slimNow = light === "원형 직부등 1구";
+    grid += kv("조명", slimNow ? (light + (cenTx ? " (" + cenTx + ")" : "")) : (light + (cenTx ? " · 중앙등 " + cenTx : "")));
+    if (trimNow === "slat") grid += kv("마감 트림", "시그니처 · 하단 세로결 800 + 상단 아트보드 1,200");
+    else if (trimNow === "art") grid += kv("마감 트림", "02 투톤 · 상·하 아트보드");
+    if (matNow) grid += kv("바닥 마루", matNow);
     grid += kv("문 경첩", hinge);
     grid += kv("인테리어 스타일", combo);
     grid += kv("설치 지역", region ? region + (area ? " · " + area : "") : (area || ""));
@@ -5171,18 +5313,29 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
     }
     if (optEl) {
       var bits = [];
+      /* 금액에 포함된 유료 옵션 — 하단 요약과 같이 options() 목록을 그대로 쓰고 금액도 함께 (#4063-2) */
+      var paidBits = (typeof window.BEOQ_PAID_OPTS === "function") ? window.BEOQ_PAID_OPTS() : [];
+      var sigAmt = 0;
+      paidBits.forEach(function (o) { if (o.label === "시그니처 트림") sigAmt = o.amount; });
       var board = val("board"); if (board) bits.push("아트보드 " + board);
       var slat = val("slat"); if (slat) bits.push("라인타공 " + String(slat).replace(/^\d{3}\s*/, ""));
+      /* #4516: 3D에서 넘어온 02 스타일 트림(시그니처 +금액 · 투톤)과 바닥 마루 */
+      var trimNow = ((document.getElementById("q-tone") || {}).value || "");
+      if (trimNow === "slat") bits.push("시그니처 트림" + (sigAmt ? " +" + Math.round(sigAmt).toLocaleString("ko-KR") + "원" : ""));
+      else if (trimNow === "art") bits.push("투톤 아트보드");
+      var matNow = ((document.getElementById("q-flmat") || {}).value || "");
+      if (matNow) bits.push("마루 " + matNow);
       var light = val("light");
       /* 레일등 ㄷ자 (문 쪽 제외 3면) → '레일등 ㄷ자' — 라벨에 이미 'ㄷ자'가 있어 괄호만 떼고 'ㄷ자'를 덧붙이지 않는다 (지금 고른 사양 shortLight와 같은 표기) */
       if (light && light !== "상담 후 결정") bits.push(String(light).replace(/\s*\(주백색 4000K\)\s*$/, "").replace(/\s*\(문 쪽 제외 3면\)\s*$/, ""));
       /* #4239: 중앙 LED등 색온도 — 기본 주백색 4000K, 고른 값 그대로 */
       var cenNow = val("cen");
-      if (cenNow) bits.push("중앙등 " + String(cenNow).replace(/\s*\(([^)]*)\)\s*$/, " $1").trim());
-      /* 금액에 포함된 유료 옵션 — 하단 요약과 같이 options() 목록을 그대로 쓰고 금액도 함께 (#4063-2) */
-      var paidBits = (typeof window.BEOQ_PAID_OPTS === "function") ? window.BEOQ_PAID_OPTS() : [];
+      var slimNow = light === "원형 직부등 1구";
+      if (cenNow && slimNow) bits[bits.length - 1] = bits[bits.length - 1] + " (" + String(cenNow).replace(/\s*\(([^)]*)\)\s*$/, " $1").trim() + ")";
+      else if (cenNow) bits.push("중앙등 " + String(cenNow).replace(/\s*\(([^)]*)\)\s*$/, " $1").trim());
       paidBits.forEach(function (o) {
         if (o.label.indexOf("레일등 ㄷ자") === 0) return;   /* 조명 자리에 이미 표시 */
+        if (o.label === "시그니처 트림") return;             /* 스타일 자리에 금액과 함께 표시 (#4516) */
         /* 천장 프로젝트창은 '시스템에어컨 연동' 안내를 같은 줄 괄호로만 붙인다 — 별도 협의 줄을 따로 만들지 않는다 (#4079) */
         var tail = o.label.indexOf("천장 프로젝트창") === 0 ? " (시스템에어컨 연동)" : "";
         bits.push(o.label + " +" + Math.round(o.amount).toLocaleString("ko-KR") + "원" + tail);
@@ -5718,7 +5871,20 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
     if (dm.w && dm.d) p.set("spec", dm.w + "x" + dm.d);
     var board = val("board"); if (board) p.set("bb", board);
     var slat = val("slat"); if (slat) p.set("sl", String(slat).replace(/^\d{3}\s*/, ""));
+    /* #4516 — 02 스타일 트림·바닥 마루도 링크에 실어 복원 시 금액·요약이 같게 */
+    var trimNow = ((document.getElementById("q-tone") || {}).value || "");
+    if (trimNow === "slat" || trimNow === "art"){
+      p.set("tone", trimNow);
+      var tlNow = ((document.getElementById("q-tl") || {}).value || "");
+      if (trimNow === "art" && tlNow) p.set("tl", tlNow);
+    }
+    /* 기본 마루(멜로우 오크)는 싣지 않고, 3D에서 바꾼 화이트 파인만 fl=pine 으로 싣는다 */
+    var matNow = ((document.getElementById("q-flmat") || {}).value || "");
+    if (matNow === "화이트 파인") p.set("fl", "pine");
     var light = val("light"); if (light && LIGHT_KEY[light]) p.set("lm", LIGHT_KEY[light]);
+    /* 저층 원형 직부등 1구 — lm 대신 높이(h)로 복원 */
+    var lowHNow = ((document.getElementById("q-h") || {}).value || "");
+    if (light === "원형 직부등 1구" && lowHNow) p.set("h", lowHNow);
     var cen = val("cen"); if (cen && CEN_KEY[cen]) p.set("lt", CEN_KEY[cen]);
     var hinge = val("hinge"); if (hinge && HINGE_KEY[hinge]) p.set("hg", HINGE_KEY[hinge]);
     var win = val("win"); if (win && WIN_KEY[win]) p.set("ws", WIN_KEY[win]);
@@ -5746,8 +5912,13 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
       if (board) bits.push("아트보드 " + board);
       if (slat) bits.push("라인타공 " + String(slat).replace(/^\d{3}\s*/, ""));
     }
+    var trimNow = ((document.getElementById("q-tone") || {}).value || "");
+    if (trimNow === "slat") bits.push("시그니처 트림");
+    else if (trimNow === "art") bits.push("투톤 아트보드");
+    var matNow = ((document.getElementById("q-flmat") || {}).value || "");
+    if (matNow) bits.push("마루 " + matNow);
     var light = val("light"); if (light) bits.push("조명 " + light);
-    var cen = val("cen"); if (cen) bits.push("중앙등 " + String(cen).replace(/\s*\(([^)]*)\)\s*$/, " $1").trim());
+    var cen = val("cen"); if (cen) bits.push((light === "원형 직부등 1구" ? "색온도 " : "중앙등 ") + String(cen).replace(/\s*\(([^)]*)\)\s*$/, " $1").trim());
     return bits.join(" · ");
   }
   function shipLine() {
