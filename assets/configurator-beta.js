@@ -3154,24 +3154,7 @@ function syncUI(light){
       : '';
   }
   /* 천장 분할 안내 — 슬라이더로 2,400 → 2,500을 넘기는 순간 이유가 같이 보이게 */
-  const splitAlert = $('#splitAlert');
-  if (splitAlert){
-    const sp = PSP.parts(GRADE_KEY[state.model] || 'value', state.w, state.d, PRICE_H);
-    const bad = PSP.splitNotice(sp), ok = PSP.splitHint(sp);
-    splitAlert.hidden = !bad && !ok;
-    splitAlert.classList.toggle('is-split', !!bad);
-    if (bad){
-      /* 짧은 변을 2,400mm로 내렸을 때의 절약액 — 바로 누를 수 있는 버튼으로 */
-      const cut = labValueOuter({ w: sp.w, d: sp.d });
-      const save = estimateTotalAt(sp.w, sp.d) - estimateTotalAt(cut.w, cut.d);
-      const moved = cut.w !== sp.w || cut.d !== sp.d;
-      const saveTxt = save > 0 ? ` · −${PSP.man(save)} 원` : '';
-      splitAlert.innerHTML = `<span class="sa-tx">${bad}</span>`
-        + (moved ? `<button type="button" class="sa-fit" data-split-fit="1">${PSP.SPLIT_LIMIT.toLocaleString('ko-KR')}mm로 맞추기${saveTxt}</button>` : '');
-    } else {
-      splitAlert.textContent = ok || '';
-    }
-  }
+  syncSplitAlert();
   const innerN = $('#innerNote');
   if (innerN){
     const inn = innerDims();
@@ -13586,6 +13569,7 @@ function labBuild(){
     labClearMeasure();
     lab._builtSig = labBuildSig();
     syncDiffuserY();      /* 악기를 끄면 디퓨저도 제 높이로 돌아갑니다 */
+    syncSplitAlert();     /* 악기 배치를 끄면 분할 안내 줄의 배지도 숨김 */
     return;
   }
   const prevInst = lab._inst;
@@ -13668,6 +13652,7 @@ function labBuild(){
   lab._backZ = backZ;       // 이 리그를 세운 뒤벽 위치 — 규격만 바뀔 때 이 차이만큼만 옮깁니다
   lab._builtSig = labBuildSig();
   syncDiffuserY();          /* 미디 책상·피아노가 뒤벽을 쓰면 원목 디퓨저가 그 위로 */
+  syncSplitAlert();         /* 악기를 바꾸면 분할 안내 줄의 판정 배지도 바로 */
   invalidate(2);
 }
 
@@ -14934,6 +14919,63 @@ function labSplitPlanHTML(g){
   </div>`;
 }
 
+/* 천장 분할 안내(#splitAlert) — 17회차 (2026-12-28 · 2026-12-29 P1~P3 수정)
+   · 분할 경고(is-split)일 때만 2,400mm로 맞출 규격(cut)의 악기·장비 판정 배지를 붙입니다.
+     2,400mm 이내에는 배지를 만들지 않습니다(01 '배치 악기' 칩·03 공간 체험 카드와 중복 — P3).
+   · cutSt 는 버튼을 누른 뒤 labSettlePlace 가 세우는 자리(회전 0°)를 기준으로 labSpace 와
+     같은 키·어휘(narrow='딱 맞음' 등)로 판정합니다 — labStatusFor(0°/90° 허용 · tight='좁음')는
+     labSplitGuard 추천 로직 전용으로 그대로 둡니다(P1·P2). */
+let lastSplitAlertInfo = null;
+function labStatusPlaced(outer){
+  const p = labPreset();
+  const inner = innerFor(outer.w, outer.d);
+  const a0 = labAabbFor({ w: p.solid.w / 1000, d: p.solid.d / 1000 }, 0);
+  if (inner.w < a0.hw * 2000 - 0.5 || inner.d < a0.hd * 2000 - 0.5) return 'blocked';
+  const sideClear = Math.min(inner.w - a0.hw * 2000, inner.d - a0.hd * 2000) / 2;
+  if (sideClear < LAB_TIGHT_MM) return 'narrow';
+  if (!labBestPlaceAt(outer.w, outer.d)) return 'caution';
+  if (inner.w >= p.ideal.w && inner.d >= p.ideal.d) return 'roomy';
+  return 'ok';
+}
+function splitFitInfo(){
+  const sp = PSP.parts(GRADE_KEY[state.model] || 'value', state.w, state.d, PRICE_H);
+  const bad = PSP.splitNotice(sp), ok = PSP.splitHint(sp);
+  const cut = labValueOuter({ w: sp.w, d: sp.d });
+  const moved = cut.w !== sp.w || cut.d !== sp.d;
+  const on = !!(lab.on && lab.inst);
+  const cutSt = (on && bad && moved) ? labStatusPlaced(cut) : '';
+  const save = moved ? estimateTotalAt(sp.w, sp.d) - estimateTotalAt(cut.w, cut.d) : 0;
+  return { sp, bad, ok, cut, moved, on, cutSt, save,
+    name: on ? labPreset().name : '', limit: PSP.SPLIT_LIMIT };
+}
+function splitFitBadgeHTML(info){
+  if (!info.on || !info.bad || !info.moved || !info.cutSt) return '';
+  const st = info.cutSt;
+  const label = LAB_STATUS_SHORT[st] || LAB_STATUS_LABEL[st] || '';
+  const kTxt = `${info.limit.toLocaleString('ko-KR')}mm 맞춤 시`;
+  return `<span class="sa-fitbag" data-fit-kind="cut" data-fit-status="${st}">`
+    + `<span class="sa-k">${kTxt}</span><b>${info.name}</b>`
+    + `<span class="lab-badge ${st}">${label}</span></span>`;
+}
+function syncSplitAlert(){
+  const splitAlert = $('#splitAlert');
+  if (!splitAlert) return;
+  const info = splitFitInfo();
+  lastSplitAlertInfo = info;
+  const badge = splitFitBadgeHTML(info);
+  splitAlert.hidden = !info.bad && !info.ok;
+  splitAlert.classList.toggle('is-split', !!info.bad);
+  splitAlert.classList.toggle('has-fit', !!badge);
+  if (info.bad){
+    /* 짧은 변을 2,400mm로 내렸을 때의 절약액 — 바로 누를 수 있는 버튼으로 */
+    const saveTxt = info.save > 0 ? ` · −${PSP.man(info.save)} 원` : '';
+    splitAlert.innerHTML = `<span class="sa-main"><span class="sa-tx">${info.bad}</span>${badge}</span>`
+      + (info.moved ? `<button type="button" class="sa-fit" data-split-fit="1">${info.limit.toLocaleString('ko-KR')}mm로 맞추기${saveTxt}</button>` : '');
+  } else {
+    splitAlert.textContent = info.ok || '';
+  }
+}
+
 function labUpdateCard(){
   const box = $('#labFit');
   if (!box) return;
@@ -14949,6 +14991,7 @@ function labUpdateCard(){
     if (smLab){ smLab.hidden = true; smLab.innerHTML = ''; }
     labRenderGrade();
     syncInnerFitBar();
+    syncSplitAlert();
     return;
   }
   const sp = labSpace();
@@ -15073,6 +15116,7 @@ function labUpdateCard(){
   labApplyBlocked();
   labRenderGrade();
   syncInnerFitBar();
+  syncSplitAlert();
 }
 
 /* 01 규격 내경 안내 바로 아래 — 현재 악기 배치 + 내 방 크기 판정을 실시간 배지로 보여 주고,
@@ -15800,7 +15844,17 @@ async function start(){
     setDoorWidth: setDoorWidthMm, get doorWidthM(){ return doorWidthM(); }, get doorWidthMm(){ return Math.round(doorWidthM() * 1000); },
     get booth(){ return booth; }, get parts(){ return parts; },
     get reflRT(){ return reflRT; }, sizeReflRT, get camAnim(){ return camAnim; }, get camDur(){ return camDur; },
-    get dimGuide(){ return dimGuide; }, get room(){ return roomCheck; }, ceilSplitPlan, ceilArtboardPlan, projectWindowRect, centralLedOffset };
+    get dimGuide(){ return dimGuide; }, get room(){ return roomCheck; }, ceilSplitPlan, ceilArtboardPlan, projectWindowRect, centralLedOffset,
+    splitAlert: () => { const el = $('#splitAlert'); return el ? { hidden: el.hidden, isSplit: el.classList.contains('is-split'),
+      hasFit: el.classList.contains('has-fit'), text: (el.textContent || '').replace(/\s+/g, ' ').trim(),
+      badge: (() => { const b = el.querySelector('.sa-fitbag'); return b ? { kind: b.dataset.fitKind, status: b.dataset.fitStatus,
+        text: (b.textContent || '').replace(/\s+/g, ' ').trim(), cls: (b.querySelector('.lab-badge') || {}).className || '',
+        box: (() => { const r = b.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), right: Math.round(r.right) }; })() } : null; })(),
+      btn: (() => { const b = el.querySelector('.sa-fit'); return b ? { text: (b.textContent || '').replace(/\s+/g, ' ').trim(),
+        box: (() => { const r = b.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), right: Math.round(r.right) }; })() } : null; })(),
+      info: lastSplitAlertInfo ? { bad: lastSplitAlertInfo.bad, ok: lastSplitAlertInfo.ok, moved: lastSplitAlertInfo.moved,
+        cut: lastSplitAlertInfo.cut, cutSt: lastSplitAlertInfo.cutSt, save: lastSplitAlertInfo.save,
+        on: lastSplitAlertInfo.on, name: lastSplitAlertInfo.name } : null } : null; } };
 }
 
 start().catch(err => console.warn('[3D] 시작 중 오류:', err && (err.message || err)));
