@@ -243,7 +243,7 @@ class Mock:
             if act == "list":
                 return {"ok": True, "listings": [
                     {"id": l["id"], "title": l["title"], "brand": l["brand"], "price": l["price"],
-                     "region": l["region"], "status": l["status"], "seller_name": "박재현",
+                     "region": l["region"], "status": l["status"], "seller_name": "판매자A",
                      "seller_phone": "010-0000-0000", "width_mm": l["width_mm"], "depth_mm": l["depth_mm"],
                      "height_mm": l["height_mm"], "photos": l["photos"], "description": l["description"],
                      "created_at": l["created_at"]}

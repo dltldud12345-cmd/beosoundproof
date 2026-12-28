@@ -43,7 +43,7 @@ from playwright.sync_api import sync_playwright  # noqa: E402
 PORT = int(os.environ.get("BEO_CARE_PINTOP_PORT", "8978"))
 CASE = "고객A"
 CONTRACT_PAID = {
-    "id": "20261227-16969B", "n": CASE, "g": "single", "w": 1300, "d": 2000, "h": 1750, "dw": 600,
+    "id": "DEMO-0001", "n": CASE, "g": "single", "w": 1300, "d": 2000, "h": 1750, "dw": 600,
     "amt": 3200000, "dp": 1600000, "bl": 1600000, "dep": 1, "dd": "2026-12-28", "nt": "",
     "ds": "front", "da": "right", "hg": "right", "df": 1,
 }

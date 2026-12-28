@@ -7,7 +7,7 @@
 
 · Part A — blueprint.html 계산 코어 (window.__beo.buildModel / bnbOrder / moldingCalc / moldCutPlan)
     H = 1,750 / 1,800 / 2,000 / 2,195 / 2,280 5종 검산
-    은평 확정값: 알판 1,800 · 문 1,690 → 벽판 1000+820 · 아트보드 1000+800 · 코너 1,725 · 문 위 세로 70
+    예시구 확정값: 알판 1,800 · 문 1,690 → 벽판 1000+820 · 아트보드 1000+800 · 코너 1,725 · 문 위 세로 70
     표준: 벽판 1000+1000 (600×980 금지!) · 아트보드 1000+980 (천장 아트보드 20 여유)
 · Part B — 도면 제작 ↔ 상담 고객(relocation_admin) [BP:{…}] memo 태그 불러오기 / 임시 저장 / 확정
     운영 DB 쓰기 없음 — Playwright fetch 스텁(메모리 mock)만 사용
@@ -138,7 +138,7 @@ PART_A_JS = r"""
 
 def run_part_a(pg, shots):
     print("\n[Part A] 낮은 높이 · 2분할 · 문 높이 자동 추천 5종 검산")
-    # 기준: 은평 규격 1300×2000 · 문 폭 600 · 싱글 · 문 앞면 · 우경첩
+    # 기준: 예시구 규격 1300×2000 · 문 폭 600 · 싱글 · 문 앞면 · 우경첩
     pg.goto(base_url("w=1300&d=2000&h=1800&dw=600&gr=single&ds=front&da=center&hg=right&from=admin"))
     pg.wait_for_timeout(1800)
     errs = pg.evaluate("() => window.__bpErrors || []")
@@ -187,7 +187,7 @@ def run_part_a(pg, shots):
         check(dtop and dtop[0][2] == e["doorTop"], f"몰딩 문 위 세로 {dtop[0][2] if dtop else None} (기대 {e['doorTop']})")
         check(r["plan"]["ih"] == e["artH"], f"몰딩 ih={r['plan']['ih']} (기대 {e['artH']})")
         check(r["mld"]["winVLen"] == e["pillarH"], f"시창 세로 몰딩 winVLen={r['mld']['winVLen']} (기대 {e['pillarH']})")
-        # 9T 마감재(아트보드 면적)는 artArea 기준 → 표준 8.7㎡ / 은평 7.7㎡
+        # 9T 마감재(아트보드 면적)는 artArea 기준 → 표준 8.7㎡ / 예시구 7.7㎡
         print(f"   9T 마감재 amount={r['bom9T'].get('amount')} boards={r['bom9T'].get('boards')} · PB 벽판 amount={r['bomPB'].get('amount')} boards={r['bomPB'].get('boards')}")
         if k == "1800":
             check(r["bom9T"].get("amount") != "8.7", "9T 마감재 면적이 낮은 높이에서 줄어듦 (8.7 고정 아님)")
@@ -196,7 +196,7 @@ def run_part_a(pg, shots):
     # 자동 추천 표
     autos = res["autos"]
     check(autos["1980"]["dhRec"] == 1800 and autos["2280"]["dhRec"] == 1800, "표준(1980/2280) 자동 추천 1,800")
-    check(autos["1800"]["dhRec"] == 1700, "은평(1800) 자동 추천 1,700")
+    check(autos["1800"]["dhRec"] == 1700, "예시구(1800) 자동 추천 1,700")
     check(autos["1750"]["dhRec"] == 1600, "1750 자동 추천 1,600")
     check(autos["1600"]["dhRec"] == 1500, "1600 자동 추천 1,500")
     # 시창 800 at 1800
@@ -265,7 +265,7 @@ def run_part_a(pg, shots):
     pg.fill("#doorH", "1800"); pg.dispatch_event("#doorH", "change"); pg.wait_for_timeout(400)
     warn = pg.evaluate("() => ({ cls: document.querySelector('#doorHRec .dh-warn') ? document.querySelector('#doorHRec .dh-warn').textContent : '', dh: window.__bp.dh, fillH: window.__bp.fillH })")
     check(bool(warn["cls"]) and warn["fillH"] == 18, f"문 1,800 · H 1,800 → 경고 배지: {warn['cls'][:60]!r}")
-    # 1,690 수동 입력 → 은평 확정값 복원
+    # 1,690 수동 입력 → 예시구 확정값 복원
     pg.fill("#doorH", "1690"); pg.dispatch_event("#doorH", "change"); pg.wait_for_timeout(400)
     fin = pg.evaluate("() => ({ dh: window.__bp.dh, fillH: window.__bp.fillH, wallTop: window.__bp.wallTop, columns: window.__bp.cut.filter(c=>c.group==='벽판 95T PB').map(c=>[c.w,c.l,c.qty]) })")
     check(fin["dh"] == 1690 and fin["fillH"] == 128, f"수동 1,690 → fillH 128 · 벽판 {fin['columns']}")

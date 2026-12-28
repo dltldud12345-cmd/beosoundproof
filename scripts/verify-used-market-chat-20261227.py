@@ -117,7 +117,7 @@ class Mock:
              "photos": ["assets/studio-best-700.webp"], "status": "active",
              "created_at": ago(days=3, hours=1), "previous_price": 1500000, "price_changed_at": ago(hours=3),
              "last_bumped_at": ago(hours=2), "last_refreshed_at": ago(hours=2), "updated_at": ago(hours=2),
-             "seller_name": "박재현", "seller_contact": "010-1234-5678",
+             "seller_name": "판매자A", "seller_contact": "010-1234-5678",
              "pin_set": True, "has_token": True, "failed_attempts": 0, "locked_until": None},
             {"id": ID2, "title": "조용한청년들 싱글 부스 (시창·조명)", "brand": "조용한청년들",
              "width_mm": 1200, "depth_mm": 1200, "height_mm": 2100, "region": "경기", "region_detail": "성남시 분당구",
@@ -126,7 +126,7 @@ class Mock:
              "photos": ["assets/studio-best-700.webp"], "status": "reserved",
              "created_at": ago(days=5), "previous_price": None, "price_changed_at": None,
              "last_bumped_at": None, "last_refreshed_at": ago(days=1), "updated_at": ago(days=1),
-             "seller_name": "박재현", "seller_contact": "010-1234-5678",
+             "seller_name": "판매자A", "seller_contact": "010-1234-5678",
              "pin_set": True, "has_token": False, "failed_attempts": 0, "locked_until": None},
             {"id": ID3, "title": "베오방음 미니 부스", "brand": "베오방음",
              "width_mm": 1000, "depth_mm": 1000, "height_mm": 2000, "region": "인천", "region_detail": "연수구",
@@ -134,7 +134,7 @@ class Mock:
              "description": "미니 부스입니다.", "photos": [], "status": "sold",
              "created_at": ago(days=10), "previous_price": None, "price_changed_at": None,
              "last_bumped_at": None, "last_refreshed_at": ago(days=9), "updated_at": ago(days=9),
-             "seller_name": "박재현", "seller_contact": "010-1234-5678",
+             "seller_name": "판매자A", "seller_contact": "010-1234-5678",
              "pin_set": True, "has_token": False, "failed_attempts": 0, "locked_until": None},
             {"id": ID4, "title": "탐소리큐브 1인 부스 (오래된 매물)", "brand": "탐소리큐브",
              "width_mm": 1000, "depth_mm": 1000, "height_mm": 2100, "region": "부산", "region_detail": "해운대구",
@@ -673,7 +673,7 @@ def main():
         errs_before_ws = len(errs)
 
         # --- 실시간: 기본 1:1(매니저 없음) → '베오방음 부르기' → 매니저 메시지가 WS 핑으로 즉시 반영 ---
-        m_seller = mock.add_message(room["id"], "seller", "박재현", "이 부스 아직 판매 중입니다. 상태 좋아요.")
+        m_seller = mock.add_message(room["id"], "seller", "판매자A", "이 부스 아직 판매 중입니다. 상태 좋아요.")
         ws_push({"topic": f"realtime:market-chat-{room['id']}", "event": "broadcast",
                  "payload": {"event": "chat_ping", "payload": {"room_id": room["id"], "event": "message"}}})
         pg.wait_for_function("document.querySelectorAll('#mkc-list .mkc-row.b-seller').length >= 1", timeout=3000)
@@ -725,7 +725,7 @@ def main():
         pg.screenshot(path=shot("390-06-buyer-chat-called-manager.png"))
 
         # --- 폴링(4초) 경로: WS 핑 없이 새 메시지 ---
-        mock.add_message(room["id"], "seller", "박재현", "네, 내일 오후에도 보실 수 있습니다.")
+        mock.add_message(room["id"], "seller", "판매자A", "네, 내일 오후에도 보실 수 있습니다.")
         t0 = time.time()
         pg.wait_for_function("Array.from(document.querySelectorAll('#mkc-list .mkc-tx')).some(e => e.textContent.indexOf('내일 오후에도') >= 0)", timeout=9000)
         check("A16 4초 폴링으로 새 메시지 반영(WS 없이)", time.time() - t0 <= 8, f"{time.time()-t0:.1f}s")
@@ -810,7 +810,7 @@ def main():
         p6.wait_for_selector("#mk-chat:not([hidden])", timeout=6000)
         p6.wait_for_function("window.__wsCount >= 1", timeout=4000)
         # 끊김 직후 폴링으로 새 메시지 수신
-        mock.add_message(room["id"], "seller", "박재현", "재연결 중에도 폴링으로 들어오는 메시지")
+        mock.add_message(room["id"], "seller", "판매자A", "재연결 중에도 폴링으로 들어오는 메시지")
         p6.wait_for_function("Array.from(document.querySelectorAll('#mkc-list .mkc-tx')).some(e => e.textContent.indexOf('재연결 중에도') >= 0)", timeout=9000)
         check("A26 WS 가 끊겨도 4초 폴링으로 계속 수신", True)
         p6.wait_for_function("window.__wsCount >= 2", timeout=6000)
@@ -826,14 +826,14 @@ def main():
                                                   "p_body": "조용한청년들 부스 아직 있나요?"})
         rid2 = r2_start["room_id"]
         r2_tok = r2_start["chat_token"]
-        mock.add_message(rid2, "seller", "박재현", "네 남아 있습니다.")
+        mock.add_message(rid2, "seller", "판매자A", "네 남아 있습니다.")
         time.sleep(0.01)
         r_start = mock.rpc("market_chat_start", {"p_listing_id": ID1, "p_buyer_name": "부스찾아요",
                                                   "p_buyer_contact": "010-5555-6666",
                                                   "p_body": "이 부스 판매중인가요? 010-9876-5432로 연락주세요"})
         rid = r_start["room_id"]
         r_tok = r_start["chat_token"]
-        mock.add_message(rid, "seller", "박재현", "네 판매중입니다.")
+        mock.add_message(rid, "seller", "판매자A", "네 판매중입니다.")
         mock.add_message(rid, "buyer", "부스찾아요", "내일 볼 수 있을까요? 010-5555-6666 로 연락주세요")
         exp_seller_unread = mock.unread(mock.rooms[rid], "seller")
         check("B0 미리 준비: 호출 전 1:1 방 2개(R1·R2) 모두 manager_requested=false",
@@ -991,7 +991,7 @@ def main():
         body_txt = pa.inner_text("#app")
         check("D2 기본 화면 = 호출된 방만 — 호출된 방 카드(연락처 원문) 보이고 미호출 방은 숨김",
               "드림디자인" in body_txt and "부스찾아요" in body_txt and "010-5555-6666" in body_txt and "010-1234-5678" in body_txt
-              and "박재현" in body_txt and "조용한청년들" not in body_txt and "둘째손님" not in body_txt,
+              and "판매자A" in body_txt and "조용한청년들" not in body_txt and "둘째손님" not in body_txt,
               body_txt.replace("\n", " | ")[:240])
         check("D2b '호출된 방' 필터 활성 + '전체 1:1 보기 (신고·분쟁 확인용)' 보조 토글",
               pa.locator('[data-chatfilter="called"][aria-pressed="true"]').count() == 1

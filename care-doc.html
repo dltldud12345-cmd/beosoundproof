@@ -547,7 +547,7 @@
     return "";
   }
   /* 문 위치 — 3D에서 고른 위치(sim.door) → 메모 [문]의 위치 문구 → 기본 정면 오른쪽.
-     (예전엔 메모 [문]을 읽지 않아 전용우 님 '좌측 구석'이 '정면 오른쪽'으로 나왔다) */
+     (예전엔 메모 [문]을 읽지 않아 고객A 님 '좌측 구석'이 '정면 오른쪽'으로 나왔다) */
   function doorInfoOf(q, sim){
     var al = (sim && DOOR_LABEL[sim.door]) ? sim.door : "";
     if (!al){
@@ -812,7 +812,7 @@
     /* 접수 때 만든 고객용 3D 링크가 있으면 그대로 */
     if (pm.simUrl) return pm.simUrl;
     /* 높이·문 폭도 싣는다 — configurator-beta.js applyHeightParam(h) 이 저층(≤1,850)이면 원형 직부등 1구로 고정하고,
-       setDoorWidthMm(dw) 이 계약 문 폭(전용우 600)을 반영한다(care-admin BEOOption.simUrl 과 같은 키). */
+       setDoorWidthMm(dw) 이 계약 문 폭(고객A 600)을 반영한다(care-admin BEOOption.simUrl 과 같은 키). */
     var hq = Number(q.height_mm) || Number(sim.h) || 0;
     var qs = queryOf([["sim","1"], ["w", sim.w || q.width_mm], ["d", sim.d || q.depth_mm],
       ["gr", { ss:"single", ssp:"plus", db:"double" }[sim.model]], ["da", sim.door], ["hg", sim.hg], ["lf", sim.sp],

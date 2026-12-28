@@ -40,7 +40,7 @@ CASE_NAME = "고객A"
 CASE_PHONE = "010-0000-0000"
 CASE_P4 = "0000"
 TOKEN = "c" * 32
-Q_CARE = "16969b42-517c-4c80-b6b6-63c8ef43a88f"
+Q_CARE = "dec0de01-0000-4000-8000-000000000001"   # DEMO_TOKEN — 모의 토큰(가명), 실제 고객 토큰 아님
 Q_PLAIN = "aaaa1111-2222-3333-4444-555566667777"
 Q_CARE_TAG = "bbbb2222-3333-4444-5555-666677778888"
 Q_DW702 = "cccc3333-4444-5555-6666-777788889999"
@@ -48,7 +48,7 @@ Q_DW702 = "cccc3333-4444-5555-6666-777788889999"
 EYJ = "eyJ2IjoxLCJpZCI6IjIwMjYxMjI3LTAxIn0"
 MEMO_CARE = (
     "[등급] 슈퍼싱글 [규격] 1,300 × 2,000 · 외고 1,750 · 문 폭 600 "
-    "[실측 메모] 은평구 다락방 · 실측 1,800/1,818 · 외고 1,750 · 알판 1,800 · 문 위 여백 70 · 천장 마블 45mm · "
+    "[실측 메모] 예시구 예시동 · 실측 1,800/1,818 · 외고 1,750 · 알판 1,800 · 문 위 여백 70 · 천장 마블 45mm · "
     "2,400mm 판재 반입 여부/콘센트 위치 확인 필요 "
     "[옵션 링크] https://beosoundproof.com/options.html?c=" + EYJ + " · 계약금 160만원 입금 확인 후 발송 "
     "[문] 정면 · 우경첩 · 좌측 구석 [유류] 8,000 (44km) 자동\n"
@@ -69,7 +69,7 @@ MOCK_QUOTES = [
         "booth_type": "싱글", "brand": "[신규부스] 슈퍼싱글",
         "width_mm": 1300, "depth_mm": 2000, "height_mm": 1750,
         "from_region": "", "from_floor": "", "from_elevator": "",
-        "to_region": "서울시 은평구 다락방", "to_floor": "", "to_elevator": "",
+        "to_region": "서울시 예시구 예시동", "to_floor": "", "to_elevator": "",
         "status": "contacted", "created_at": "2026-12-27T09:15:15+00:00", "memo": MEMO_CARE,
     },
     {
@@ -109,7 +109,7 @@ ORDER_CARE = {
     "booth_type": "싱글",
     "brand": "[신규부스] 슈퍼싱글",
     "width_mm": 1300, "depth_mm": 2000, "height_mm": 1750,
-    "region": "서울시 은평구 다락방", "floor": "", "elevator": "",
+    "region": "서울시 예시구 예시동", "floor": "", "elevator": "",
     "desired_date": None,
     "memo": "[진행]상담중\n[문] 정면 · 우경첩 · 좌측 구석\n[금액]공급가액 2,909,091 / 부가세 290,909 / 합계 3,200,000 / 계약금 1,600,000",
     "sim": {},
@@ -282,7 +282,7 @@ def main():
           return { text: dd.innerText, hasEyj: dd.innerText.includes('eyJ2'), hasTag: dd.innerText.includes('[옵션 링크]'),
                    det: !!det, open: det ? det.open : null, html: dd.innerHTML.length };
         }""", Q_CARE)
-        check("M1 메모 칸에 사람 메모 먼저 (실측 메모 · 은평구 다락방)", bool(memo_info) and "은평구 다락방" in memo_info["text"] and "실측 메모" in memo_info["text"], (memo_info or {}).get("text", "")[:120].replace("\n", " | "))
+        check("M1 메모 칸에 사람 메모 먼저 (실측 메모 · 예시구 예시동)", bool(memo_info) and "예시구 예시동" in memo_info["text"] and "실측 메모" in memo_info["text"], (memo_info or {}).get("text", "")[:120].replace("\n", " | "))
         check("M2 메모 칸에 eyJ2 원문·[옵션 링크] 기본 미노출", bool(memo_info) and not memo_info["hasEyj"] and not memo_info["hasTag"], (memo_info or {}).get("text", "")[:80])
         check("M3 [등급]·[규격]·[문]·[유류] 기계 태그도 기본 미노출", "유류" not in memo_info["text"] and "8,000 (44km)" not in memo_info["text"])
         check("M4 「원문 보기」 토글 존재 · 기본 닫힘", bool(memo_info) and memo_info["det"] and memo_info["open"] is False)
@@ -441,7 +441,7 @@ def main():
         }""")
         body = unquote((cardreq or {}).get("href", "").split("body=")[-1]) if cardreq else ""
         check("B1 care-beta 로드 · 카드·할부 결제 요청 버튼 보임 (계좌 박스 안)", ok and bool(cardreq) and cardreq["visible"] and cardreq["text"] == "카드·할부 결제 요청 →" and cardreq["h"] >= 44, cardreq)
-        check("B2 탭 → sms:01030015906 문자 초안 (고객명·계약번호·총액·요청 문구)", (cardreq or {}).get("href", "").startswith("sms:01030015906?&body=") and all(x in body for x in (CASE_NAME, "20261227-16969B", "3,200,000원", "카드·할부 결제 링크 요청드립니다")), body.replace("\n", " / "))
+        check("B2 탭 → sms:01030015906 문자 초안 (고객명·계약번호·총액·요청 문구)", (cardreq or {}).get("href", "").startswith("sms:01030015906?&body=") and all(x in body for x in (CASE_NAME, "20261227-DEC0DE", "3,200,000원", "카드·할부 결제 링크 요청드립니다")), body.replace("\n", " / "))
         check("B3 계좌 복사 버튼 기존 그대로 유지", pg.locator("#aiAcctCopy").count() == 1 and "기업은행 301-115608-04-019" in pg.locator("#aiAcctNo").inner_text())
         pg.locator("#aiAcct").scroll_into_view_if_needed()
         pg.evaluate("document.getElementById('aiAcct').scrollIntoView({block:'center'})")

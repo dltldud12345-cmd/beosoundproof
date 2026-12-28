@@ -353,7 +353,7 @@
         s.push('<line x1="' + (24 + 312 * t).toFixed(1) + '" y1="268" x2="' + (96 + 168 * t).toFixed(1) + '" y2="222" stroke="rgba(21,18,13,.10)" stroke-width="1"/>');
       });
       /* 벽면 마감 — 02 투톤·03 시그니처 분할은 실제 벽체 판재 분할 연동 (option-select.js toneSplit 정본 · options.html 과 같은 그림)
-         표준 벽체(2,000) 하단 800 / 상단 1,200 · 낮은 벽체는 하단 1,000 고정 + 상단 자투리 (전용우 외고 1,800 → 1,000/600) */
+         표준 벽체(2,000) 하단 800 / 상단 1,200 · 낮은 벽체는 하단 1,000 고정 + 상단 자투리 (고객A 외고 1,800 → 1,000/600) */
       var tsP = O.toneSplit(contract);
       var tF = (tsP && tsP.wall > 0) ? Math.max(0, Math.min(1, tsP.low / tsP.wall)) : 0.4;
       var tYB = +(222 - tF * 152).toFixed(1), tYO = +(268 - tF * 244).toFixed(1);

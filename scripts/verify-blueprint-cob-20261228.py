@@ -168,7 +168,7 @@ with sync_playwright() as pw:
         for h, islow in [(1750, True), (2280, False)]:
             ctx, pg, errs = new_page(vw, vh, dsf)
             q = "client=1&w=1300&d=2000&h=%d&gr=single&ds=front&da=center&hg=right&dw=600&cu=%s&dt=2026-12-28&site=%s" % (
-                h, "전용우", "방음부스 제작 설계")
+                h, "고객A", "방음부스 제작 설계")
             pg.goto(BASE + "blueprint.html?" + q, wait_until="load")
             pg.wait_for_function("() => window.__bp && (document.querySelector('#clientViewer svg') || document.querySelector('.sheet-wrap[data-sheet=\"plan\"] svg'))", timeout=20000)
             pg.wait_for_timeout(500)

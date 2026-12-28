@@ -3,7 +3,7 @@
 
 로컬 저장소를 http 로 띄우고 Playwright(Chromium)로 확인합니다. 운영 DB·외부 요청 없음.
 
-  A) options.html 390×844 — 은평 다락방 샘플(1,300×2,000×1,750 · 가명 고객A · `?c=` 코드)
+  A) options.html 390×844 — 서울 예시구 샘플(1,300×2,000×1,750 · 가명 고객A · `?c=` 코드)
      · 기본은 2D SVG · `2D | 3D로 돌려 보기` 세그먼트 토글(터치 44px)
      · `3D로 돌려 보기` 원탭 → 같은 영역 안 configurator-beta.html?embed=1&exact=1&view=cut iframe
        로딩 중 '전용 3D 설계도를 불러오는 중…' 스켈레톤/스피너 → `beo:3d-ready` 받으면 페이드 인
@@ -65,7 +65,7 @@ def b64u(obj):
 
 
 def make_contract(**kw):
-    """assets/option-select.js encodeContract 와 같은 JSON 규격(v=1, t='c') — 은평 다락방 프리셋."""
+    """assets/option-select.js encodeContract 와 같은 JSON 규격(v=1, t='c') — 서울 예시구 프리셋."""
     c = {
         "v": 1, "t": "c", "id": "20261227-01", "n": CASE_NAME, "g": "single",
         "w": 1300, "d": 2000, "h": 1750, "dw": 600, "amt": SAMPLE_AMT, "dep": 1,
