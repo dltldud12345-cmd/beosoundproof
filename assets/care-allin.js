@@ -1055,10 +1055,20 @@
       });
     }
     /* ---------------- 제작 전 4줄 최종 확인 ---------------- */
+    /* 내경 높이 정본 — 외고 − 217mm.
+       골조 200 + 강화마루 8T + 천장 아트보드 9T = 217mm (바닥 90 + 천장 세움띠 110 = 골조 200 · 벽체 안쪽 강화마루 8T · 천장 아트보드 9T 마감 차감).
+       2026-12-28 대표 확정(#53571 · #53617 · #53622 · #53593). 공개 화면에는 두께 수치 없이 「약 1,533 mm」처럼 약 표기만 하고,
+       h 가 없거나 0 이하면 높이를 표시하지 않는다(가로 × 세로만). */
+    var INNER_H_DROP = 217;
+    function innerH(c){
+      var h = Number(c && c.h);
+      return (isFinite(h) && h > INNER_H_DROP) ? Math.round(h - INNER_H_DROP) : 0;
+    }
     function innerOf(c, g){
-      if (/더블/.test(g)) return { w: c.w - 440, d: c.d - 440 };
-      if (/플러스/.test(g)) return { w: c.w - 220, d: c.d - 330 };
-      return { w: c.w - 220, d: c.d - 220 };
+      var ih = innerH(c);
+      if (/더블/.test(g)) return { w: c.w - 440, d: c.d - 440, h: ih };
+      if (/플러스/.test(g)) return { w: c.w - 220, d: c.d - 330, h: ih };
+      return { w: c.w - 220, d: c.d - 220, h: ih };
     }
     function finishLine(){
       if (sel.fin === 'art') return '2단 투톤 · 상단 ' + O.art(sel.ab).label + ' / 하단 ' + O.art(sel.low).label;
@@ -1073,7 +1083,7 @@
         + '<h3>제작 전 최종 확인 · 4가지를 모두 확인해 주세요</h3>'
         + '<label class="aick"><input type="checkbox" data-conf="1"><span><b>① 규격 · 외고</b>'
         + '<span class="aick-dim"><em>외경</em> ' + esc(g + ' · ' + O.won(contract.w) + '\u00a0×\u00a0' + O.won(contract.d) + '\u00a0×\u00a0' + O.won(contract.h) + '\u00a0㎜') + '</span>'
-        + '<span class="aick-dim"><em>내경</em> ' + esc(O.won(inner.w) + '\u00a0×\u00a0' + O.won(inner.d) + '\u00a0㎜') + '</span>'
+        + '<span class="aick-dim"><em>내경</em> ' + esc(O.won(inner.w) + '\u00a0×\u00a0' + O.won(inner.d) + (inner.h ? '\u00a0×\u00a0약 ' + O.won(inner.h) + '\u00a0㎜' : '\u00a0㎜')) + '</span>'
         + '</span></label>'
         + '<label class="aick"><input type="checkbox" data-conf="2"><span><b>② 문 위치 · 경첩 · 문 폭</b>' + esc(doorSummaryText()) + '</span></label>'
         + '<label class="aick"><input type="checkbox" data-conf="3"><span><b>③ 내부 마감 · 아트보드</b>' + esc(finishLine()) + '</span></label>'

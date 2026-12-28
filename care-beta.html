@@ -603,7 +603,7 @@
     *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   }
 </style>
-<link rel="stylesheet" href="assets/care-allin.css?v=20261228d">
+<link rel="stylesheet" href="assets/care-allin.css?v=20261228e">
 <style>
   /* 2026-12-28 · Pretendard/Inter 정본 — 옵션 모듈(care-allin.css)의 세리프 헤딩 가중치·자간 보정 */
   .ai .aic-h{font-family:var(--serif);font-weight:700;letter-spacing:-.025em}
@@ -672,7 +672,7 @@
       <dl class="ai-rows">
         <div class="ai-r" data-rv style="--rd:40ms"><dt>등급</dt><dd id="aiGrade"></dd></div>
         <div class="ai-r ai-r-dim" data-rv style="--rd:80ms"><dt>외경</dt><dd><span class="ai-dim" id="aiSize"></span><small>가로 × 세로 × 외고</small></dd></div>
-        <div class="ai-r ai-r-dim" id="aiInnerRow" data-rv style="--rd:120ms"><dt>내경</dt><dd><span class="ai-dim" id="aiInner"></span><small>가로 × 세로</small></dd></div>
+        <div class="ai-r ai-r-dim" id="aiInnerRow" data-rv style="--rd:120ms"><dt>내경</dt><dd><span class="ai-dim" id="aiInner"></span><small id="aiInnerSub">가로 × 세로</small></dd></div>
         <div class="ai-r" data-rv style="--rd:160ms"><dt>문 위치</dt><dd><div class="ai-doortxt" id="aiDoorPos"></div></dd></div>
         <div class="ai-r" data-rv style="--rd:200ms"><dt>문 폭</dt><dd><span class="ai-dim" id="aiDoor"></span><small>바깥 열림</small></dd></div>
         <div class="ai-r ai-r-opt" id="aiOptRow" data-rv style="--rd:240ms" hidden><dt>마감 · 옵션</dt><dd><span class="ai-tbd" id="aiOptTbd">계약금 입금 후 직접 선택</span><small class="ai-tbd-sub" id="aiOptSubTbd">아트보드 · 라인타공 · 시창 · 조명 · 바닥 마감</small></dd></div>
@@ -862,7 +862,7 @@
 
 <script src="assets/beo-atelier-quote.js?v=20261227a"></script>
 <script src="assets/option-select.js?v=20261228d"></script>
-<script src="assets/care-allin.js?v=20261228d"></script>
+<script src="assets/care-allin.js?v=20261228e"></script>
 <script>
 /* ============================================================
    고객 전용 페이지 — 확정 사양 · 도면 · 상태 · 문의
@@ -954,6 +954,18 @@
     if (/더블/.test(g)) return { w: w - 440, d: d - 440 };
     if (/플러스/.test(g)) return { w: w - 220, d: d - 330 };
     return { w: w - 220, d: d - 220 };
+  }
+  /* 내경 높이 정본 — 외고에서 217 차감 (골조 200 + 강화마루 + 천장 아트보드 마감 차감 · 정본 수치·주석은 assets/care-allin.js).
+     공개 화면에는 두께 수치 없이 「약 1,533 mm」처럼 약 표기만 한다. h 가 없거나 0 이하면 높이를 표시하지 않는다(가로 × 세로만). */
+  var INNER_H_DROP = 217;
+  function innerHeight(h){ h = Number(h); return (isFinite(h) && h > INNER_H_DROP) ? Math.round(h - INNER_H_DROP) : 0; }
+  /* 내경 치수 표기 — 360/375/390 한 줄, 더 좁으면 「× 약 1,533 mm」만 통째로 다음 줄(단위 mm 고립 줄바꿈 0) */
+  function innerDimOf(inner, h){
+    var ih = innerHeight(h), wd = num(inner.w) + " × " + num(inner.d);
+    if (!ih) return { dim: wd + " mm", sub: "가로 × 세로",
+                      html: '<span class="ai-dim">' + esc(wd + " mm") + '</span>' };
+    return { dim: wd + " × 약 " + num(ih) + " mm", sub: "가로 × 세로 × 내고 (마감 반영)",
+             html: '<span class="ai-dim">' + esc(wd) + '</span><span class="ai-dim"> × 약 ' + esc(num(ih) + " mm") + '</span>' };
   }
 
   /* ---------- BEO ATELIER 표지 · 문 위치 · 전용 3D 링크 ---------- */
@@ -1250,9 +1262,12 @@
       }
     }
     if ($("sumInner")){
-      $("sumInner").innerHTML = (w && d && inner && inner.w > 0)
-        ? '<span class="ai-dim">' + esc(num(inner.w) + " × " + num(inner.d) + " mm") + '</span><small>가로 × 세로</small>'
-        : "확인 중";
+      if (w && d && inner && inner.w > 0){
+        var inS = innerDimOf(inner, o.height_mm);
+        $("sumInner").innerHTML = inS.html + '<small>' + esc(inS.sub) + '</small>';
+      } else {
+        $("sumInner").textContent = "확인 중";
+      }
     }
     if ($("sumDate")){
       $("sumDate").innerHTML = instDate
@@ -1294,7 +1309,8 @@
     rows.push(specRow("등급", grade || "확인 중", [two ? "도어 2짝" : "도어 1짝"]));
     if (w && d){
       rows.push(specRow("외경", num(w) + " × " + num(d) + " mm", ["가로 × 세로"], "row-dim"));
-      rows.push(specRow("내경", (inner && inner.w > 0) ? (num(inner.w) + " × " + num(inner.d) + " mm") : "확인 중", ["가로 × 세로"], "row-dim"));
+      var inL = (inner && inner.w > 0) ? innerDimOf(inner, o.height_mm) : null;
+      rows.push(specRow("내경", inL ? inL.dim : "확인 중", [inL ? inL.sub : "가로 × 세로"], "row-dim"));
     } else {
       rows.push(specRow("규격", "확인 중", []));
     }
@@ -1633,8 +1649,10 @@
     if ($("aiGrade")) $("aiGrade").innerHTML = esc(gLabel) + '<small>' + (two ? "방음도어 2짝" : "방음도어 1짝") + '</small>';
     if ($("aiSize")) $("aiSize").textContent = num(c.w) + " × " + num(c.d) + " × " + num(c.h) + " mm";
     var innerOk = !!(inner && inner.w > 0 && inner.d > 0);
+    var inA = innerOk ? innerDimOf(inner, c.h) : null;
     if ($("aiInnerRow")) $("aiInnerRow").hidden = !innerOk;
-    if ($("aiInner") && innerOk) $("aiInner").textContent = num(inner.w) + " × " + num(inner.d) + " mm";
+    if ($("aiInner") && inA) $("aiInner").innerHTML = inA.html;
+    if ($("aiInnerSub") && inA) $("aiInnerSub").textContent = inA.sub;
     if ($("aiDoor")) $("aiDoor").textContent = num(c.dw) + " mm";
     if ($("aiDate")) $("aiDate").innerHTML = instDate
       ? esc(dayKr(instDate)) + (instTime ? '<small>' + esc(instTime) + " 설치</small>" : "")
@@ -1698,8 +1716,9 @@
       var sNow = currentSel() || sel0;
       var rows = [];
       rows.push(specRow("등급", gLabel, [two ? "도어 2짝" : "도어 1짝"]));
+      var inP = innerDimOf(inner, c.h);
       rows.push(specRow("외경", num(c.w) + " × " + num(c.d) + " × " + num(c.h) + " mm", ["가로 × 세로 × 외고"], "row-dim"));
-      rows.push(specRow("내경", num(inner.w) + " × " + num(inner.d) + " mm", ["가로 × 세로"], "row-dim"));
+      rows.push(specRow("내경", inP.dim, [inP.sub], "row-dim"));
       if (ALLIN.chosen){
         var dr0 = O.doorOf(c, sNow);
         rows.push(specRow("문 위치", O.DOOR_SIDE_LABEL[dr0.ds] + " · " + O.DOOR_ALIGN_LABEL[dr0.da] + " · " + O.DOOR_HINGE_LABEL[dr0.hg],

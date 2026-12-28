@@ -7,6 +7,7 @@ verify-care-allinone-20261227.py 의 모의 Supabase/서버를 그대로 재사�
   A) care-beta 390 — 추천 조합 6종(option-select.js PRESETS 정본) · 각진 무드 보드(세로결 질감) · 원탭 → 3D/금액 즉시 반영
   B) 조명 색감(주백색 4000K / 주광색 6500K) — 분위기·무드 단계 추천 조합 바로 아래 단 한 곳 (조명 카드·맨 밑 중복 0)
      저층(1,750) · 일반 층고(2,280) 모두 열림 · 선택 → 3D ledTemp · 요약 · 최종 확인 시트 반영
+     체크 배지(aopt-ck) 여백 보정(2026-12-28) — 360/375/390에서 선택 카드 체크 배지가 제목(K 끝자리)과 겹침 0
   C) iOS Safari 3D 스크롤 전파 3중 잠금 — touch-action/overscroll-behavior · beo:3d-touch 잠금/해제 · [페이지 스크롤 / 3D 조작] 토글
   D) 공홈 일반 모드 vs care-beta embed 3D — 같은 규격·같은 시점 상태·품질 비교 캡처(조명·몸딩·바닥·세로결)
   E) options.html — 같은 추천 조합 6종 · 조명 색감 2칸 · 프리뷰 동기화 · 390/360 넘침 0
@@ -59,6 +60,22 @@ def check(name, cond, detail=""):
     else:
         FAIL.append(name)
         print("FAIL  " + name + ("  — " + str(detail) if detail else ""))
+
+# 조명 색감 카드 체크 배지(aopt-ck) ↔ 제목(b) 텍스트 실제 글자 영역(Range) 겹침 측정
+BADGE_JS = r"""
+() => {
+  const btn = document.querySelector('#aiMoodSection .altemp[aria-pressed="true"]');
+  const ck = btn && btn.querySelector('.aopt-ck'), b = btn && btn.querySelector('b');
+  if (!ck || !b) return null;
+  const rng = document.createRange(); rng.selectNodeContents(b);
+  const tr = rng.getBoundingClientRect(), cr = ck.getBoundingClientRect(), br = b.getBoundingClientRect();
+  const overlap = tr.right > cr.left + 0.5 && br.left < cr.right - 0.5 && tr.bottom > cr.top + 0.5 && tr.top < cr.bottom - 0.5;
+  return { v: btn.getAttribute('data-v'), text: b.textContent, display: getComputedStyle(ck).display, overlap: overlap,
+           textRight: Math.round(tr.right * 10) / 10, ckLeft: Math.round(cr.left * 10) / 10,
+           textBottom: Math.round(tr.bottom * 10) / 10, ckTop: Math.round(cr.top * 10) / 10, ckBottom: Math.round(cr.bottom * 10) / 10,
+           cardBottom: Math.round(btn.getBoundingClientRect().bottom * 10) / 10 };
+}
+"""
 
 
 def b64u(obj):
@@ -150,6 +167,11 @@ def main():
                   and "중앙등 색온도" not in lt["secH"], json.dumps(lt["labels"], ensure_ascii=False))
             check("B2 색온도 안내 1줄 — 실제 현장 조명은 화면 밝기 설정에 따라 다르게 보일 수 있어요",
                   "실제 현장 조명은 모바일 화면 밝기 설정에 따라 미세하게 다르게 보일 수 있어요" in lt["note"], lt["note"])
+            # ---- 체크 배지 여백 보정(2026-12-28) — 선택 카드(주백색 4000K) 체크 배지가 제목 K 끝자리와 겹치지 않는다 ----
+            bg390 = pg.evaluate(BADGE_JS)
+            check("B2a[390] 조명 색감 선택 카드(주백색 4000K) — 체크 배지가 제목(K 끝자리)과 겹침 0 · 카드 안에 있음",
+                  bool(bg390) and bg390["display"] != "none" and not bg390["overlap"]
+                  and bg390["ckTop"] >= 0 and bg390["ckBottom"] <= bg390["cardBottom"], json.dumps(bg390, ensure_ascii=False))
 
             # ---- 3D 켜기 (iframe 1개) ----
             pg.locator("#aiPv").scroll_into_view_if_needed(); time.sleep(0.3)
@@ -191,6 +213,10 @@ def main():
                   st.get("ledTemp") == "6500" and "주광색 6500K" in chips
                   and pg.get_attribute('#aiMoodSection [data-act="lt"][data-v="6500"]', "aria-pressed") == "true",
                   f"ledTemp={st.get('ledTemp')} chips={chips[:120]}")
+            bg6500 = pg.evaluate(BADGE_JS)
+            check("B3a[390] 조명 색감 선택 카드(주광색 6500K) — 체크 배지가 제목과 겹침 0",
+                  bg6500 and bg6500["v"] == "6500" and bg6500["display"] != "none" and not bg6500["overlap"],
+                  json.dumps(bg6500, ensure_ascii=False))    
             pg.click("#btnSpec"); time.sleep(0.3)
             folded = pg.inner_text("#specRows").replace("\n", " ")
             pg.click("#btnSpec"); time.sleep(0.2)
@@ -335,6 +361,9 @@ def main():
                 check(f"E1[{vw}] 무드 보드 6종 · 조명 색감 2칸 · 토글 — 칸 넘침 0 · 가로 넘침 0 · 오류 0",
                       w["docOv"] == 0 and len(w["over"]) == 0 and not recw["console"] and not recw["pageerror"],
                       json.dumps(w, ensure_ascii=False)[:200] + f" err={recw['console'][:2] + recw['pageerror'][:2]}")
+                bgw = pgw.evaluate(BADGE_JS)
+                check(f"E1b[{vw}] 조명 색감 선택 카드(주백색 4000K) — 체크 배지가 제목(K 끝자리)과 겹침 0",
+                      bgw and bgw["display"] != "none" and not bgw["overlap"], json.dumps(bgw, ensure_ascii=False))
                 if vw == 360:
                     pgw.locator("#aiMoodSection").scroll_into_view_if_needed(); time.sleep(0.3)
                     pgw.locator("#aiMoodSection").screenshot(path=shot("mood-board-360.png"))
