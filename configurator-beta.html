@@ -99,6 +99,10 @@ html.beo-embed #hPreviewChip,
 html.beo-embed .stage-mini,
 html.beo-embed .toast{display:none !important}
 html.beo-embed,html.beo-embed body{height:100%;overflow:hidden;background:#1B2023}
+/* 2026-12-28 — iOS Safari 3D 스크롤 전파 3중 잠금 (1/3): 3D 캔버스·임베드 문서는 터치 회전 전용 */
+#scene{touch-action:none; overscroll-behavior:none}
+html.beo-embed, html.beo-embed body, html.beo-exact, html.beo-exact body{overscroll-behavior:none}
+html.beo-embed .stage{overscroll-behavior:none; touch-action:none}
 html.beo-embed .app{display:block;height:100vh;height:100dvh;min-height:0;overflow:hidden}
 html.beo-embed .stage{position:relative;width:100%;height:100%;min-height:0;flex:none;border-bottom:0}
 html.beo-embed .beo-embed-badge{display:flex}
@@ -338,6 +342,30 @@ html.beo-embed .beo-embed-badge{display:flex}
     if (!beo){ pending = p; return; }
     try { applyPayload(p); } catch (err){ console.warn('[embed] 옵션 반영 오류', err && (err.message || err)); }
   });
+
+  /* 2026-12-28 — iOS Safari 3D 스크롤 전파 3중 잠금 (2/3):
+     임베드 3D 안에서 손가락이 움직이는 동안 touchmove 를 막고(preventDefault · passive:false),
+     부모 페이지(care-beta.html)에 beo:3d-touch start/move/end 를 보내 바깥 스크롤을 손 떼는 즉시까지 잡는다. */
+  function initEmbedTouch(){
+    var st = document.getElementById('stage') || document.getElementById('scene');
+    if (!st) return;
+    var lastPost = 0;
+    function tell(phase){
+      if (!embed) return;
+      try { if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'beo:3d-touch', phase: phase }, location.origin); } catch (e){}
+    }
+    st.addEventListener('touchstart', function(){ tell('start'); }, { passive: true });
+    st.addEventListener('touchmove', function(e){
+      if (!embed) return;
+      if (e.cancelable) e.preventDefault();
+      var now = Date.now();
+      if (now - lastPost > 120){ lastPost = now; tell('move'); }
+    }, { passive: false });
+    st.addEventListener('touchend', function(){ tell('end'); }, { passive: true });
+    st.addEventListener('touchcancel', function(){ tell('end'); }, { passive: true });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initEmbedTouch);
+  else initEmbedTouch();
 })();
 </script>
 <!-- 3D 엔진을 본 스크립트와 **병렬로** 받습니다 (2026-12-07 3회차 모바일 초기 로딩).

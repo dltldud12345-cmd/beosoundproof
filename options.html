@@ -204,19 +204,23 @@ button{cursor:pointer}
 .low-note svg{width:14px;height:14px;flex:none;margin-top:3px;color:var(--gold-2)}
 .sheet-body .low-note{margin-top:8px}
 
-/* ---------- 추천 분위기 프리셋 ---------- */
+/* ---------- 추천 분위기 프리셋 — 2026-12-28 공홈급 무드 보드 (각진 헤어라인 · 세로결 질감) ---------- */
 .presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:4px}
-@media (min-width:720px) and (max-width:959px){.presets{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media (min-width:1200px){.presets{grid-template-columns:repeat(4,minmax(0,1fr))}}
-.preset{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:11px 11px 12px;border:1px solid var(--line);border-radius:16px;background:#fff;text-align:left;min-height:104px;min-width:0;transition:border-color .2s,box-shadow .2s,transform .2s var(--ease),background .2s}
+@media (min-width:720px) and (max-width:959px){.presets{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:1200px){.presets{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.preset{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:9px 9px 11px;border:1px solid var(--line);border-radius:8px;background:#fff;text-align:left;min-height:138px;min-width:0;transition:border-color .2s,box-shadow .2s,transform .2s var(--ease),background .2s}
 .preset:active{transform:scale(.985)}
 .preset[aria-pressed="true"]{border-color:var(--navy);background:#FFFDF8;box-shadow:0 0 0 1px var(--navy),0 16px 30px -22px rgba(13,26,43,.55)}
-.pr-sw{display:flex;width:100%;height:26px;border-radius:9px;overflow:hidden;border:1px solid rgba(21,18,13,.08);margin-bottom:6px}
-.pr-sw i{flex:1;display:block}
-.preset b{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13.5px;font-weight:700;color:var(--ink);letter-spacing:-.02em;line-height:1.35;min-width:0;max-width:100%}
-.pr-badge{font-style:normal;font-size:11px;font-weight:700;color:#6B4A17;background:#F7ECD6;border:1px solid #E6D3AE;border-radius:999px;padding:1px 7px;letter-spacing:.02em;line-height:1.45}
-.preset small{font-size:11.5px;line-height:1.5;color:var(--muted);word-break:keep-all;text-wrap:balance}
-.pr-ck{position:absolute;top:16px;right:10px;width:20px;height:20px;border-radius:50%;background:var(--navy);color:#FBF8F1;display:none;place-items:center;box-shadow:0 2px 6px rgba(13,26,43,.35)}
+.pr-board{display:grid;grid-template-rows:1fr 1fr 6px;width:100%;height:58px;border-radius:3px;overflow:hidden;border:1px solid rgba(21,18,13,.16);margin-bottom:6px;background:#fff}
+.pr-board i{display:block}
+.pr-top{background-image:linear-gradient(180deg,rgba(255,255,255,.24),rgba(0,0,0,.07))}
+.pr-low{background-image:linear-gradient(180deg,rgba(255,255,255,.16),rgba(0,0,0,.09))}
+.pr-low.slat{background-color:var(--c);background-image:repeating-linear-gradient(90deg,var(--c) 0 3px,var(--g) 3px 4px)}
+.pr-trim{display:flex;align-items:center;gap:5px;width:100%;font-size:9.5px;font-weight:800;letter-spacing:.12em;color:var(--gold-2);line-height:1.35}
+.pr-badge{font-style:normal;font-size:9.5px;font-weight:800;color:#FBF8F1;background:var(--navy);border-radius:2px;padding:1px 4px;letter-spacing:.04em;line-height:1.3}
+.preset b{display:block;font-family:var(--serif);font-size:14px;font-weight:600;color:var(--ink);letter-spacing:-.02em;line-height:1.32;min-width:0;max-width:100%;word-break:keep-all}
+.preset small{font-size:11px;line-height:1.5;color:var(--muted);word-break:keep-all;text-wrap:balance}
+.pr-ck{position:absolute;top:18px;right:9px;width:20px;height:20px;border-radius:3px;background:var(--navy);color:#FBF8F1;display:none;place-items:center;box-shadow:0 2px 6px rgba(13,26,43,.35)}
 .pr-ck svg{width:11px;height:11px}
 .preset[aria-pressed="true"] .pr-ck{display:grid}
 
@@ -235,22 +239,34 @@ button{cursor:pointer}
 .opt-ck svg{width:11px;height:11px}
 [aria-pressed="true"] > .opt-ck{display:grid}
 
-/* ---------- 색상 스와치 ---------- */
+/* ---------- 색상 스와치 — 2026-12-28 공홈급 각진 자재판 (원색 동그라미 X · 헤어라인 + 세로결 질감) ---------- */
 .swgrid{display:grid;gap:2px 0;margin:0 -4px}
 .swgrid.ab{grid-template-columns:repeat(5,minmax(0,1fr))}
 .swgrid.sl{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media (min-width:560px){.swgrid.sl{grid-template-columns:repeat(8,minmax(0,1fr))}}
-.swbtn{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;min-height:88px;padding:8px 0 6px;border:0;background:transparent;border-radius:14px;min-width:0}
-.sw-dot{width:46px;height:46px;border-radius:50%;position:relative;border:1px solid rgba(21,18,13,.16);box-shadow:inset 0 -6px 10px rgba(0,0,0,.09), inset 0 4px 8px rgba(255,255,255,.22);transition:transform .2s var(--ease),box-shadow .2s var(--ease);flex:none}
-.swbtn:active .sw-dot{transform:scale(.94)}
-.sw-dot.felt{background-color:var(--c);background-image:radial-gradient(circle at 30% 25%,rgba(255,255,255,.4),rgba(255,255,255,0) 55%),radial-gradient(circle at 72% 82%,rgba(0,0,0,.12),rgba(0,0,0,0) 60%)}
-.sw-dot.slat{background-color:var(--c);background-image:repeating-linear-gradient(90deg,var(--c) 0 4px,var(--g) 4px 5px)}
-.swbtn[aria-pressed="true"] .sw-dot{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--navy),inset 0 -6px 10px rgba(0,0,0,.09)}
-.sw-lb{font-size:clamp(11px,2.95vw,12px);font-weight:600;color:var(--ink-2);line-height:1.3;text-align:center;letter-spacing:-.02em;word-break:keep-all;white-space:nowrap}
-.sw-lb small{display:block;font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.05em}
-.sw-ck{position:absolute;top:2px;left:calc(50% + 13px);width:19px;height:19px;border-radius:50%;background:var(--navy);color:#FBF8F1;display:none;place-items:center;box-shadow:0 2px 5px rgba(13,26,43,.3)}
+.swbtn{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;min-height:82px;padding:6px 4px 5px;border:0;background:transparent;border-radius:6px;min-width:0}
+.sw-dot{width:100%;max-width:60px;height:42px;border-radius:3px;position:relative;border:1px solid rgba(21,18,13,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.28), 0 1px 2px rgba(21,18,13,.08);transition:transform .2s var(--ease),box-shadow .2s var(--ease);flex:none}
+.swbtn:active .sw-dot{transform:scale(.95)}
+.sw-dot.felt{background-color:var(--c);background-image:linear-gradient(180deg,rgba(255,255,255,.22),rgba(0,0,0,.08))}
+.sw-dot.slat{background-color:var(--c);background-image:repeating-linear-gradient(90deg,var(--c) 0 3px,var(--g) 3px 4.5px)}
+.swbtn[aria-pressed="true"] .sw-dot{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--navy)}
+.sw-lb{font-family:var(--serif);font-size:clamp(11px,2.95vw,12px);font-weight:600;color:var(--ink-2);line-height:1.3;text-align:center;letter-spacing:-.02em;word-break:keep-all;white-space:nowrap}
+.sw-lb small{display:block;font-family:var(--sans);font-size:9.5px;font-weight:700;color:var(--gold-2);letter-spacing:.06em}
+.sw-ck{position:absolute;top:2px;right:calc(50% - 31px);width:19px;height:19px;border-radius:3px;background:var(--navy);color:#FBF8F1;display:none;place-items:center;box-shadow:0 2px 5px rgba(13,26,43,.3)}
 .sw-ck svg{width:11px;height:11px}
 .swbtn[aria-pressed="true"] .sw-ck{display:grid}
+
+/* ---------- 조명 색감 (중앙등 색온도) — 분위기·무드 단계 (#53440 A안) ---------- */
+.altemps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.altemp{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"dot tx" "sub sub";align-items:center;gap:2px 10px;padding:12px 12px 11px;border:1px solid var(--line);border-radius:8px;background:#fff;text-align:left;min-height:76px;min-width:0;transition:border-color .2s,box-shadow .2s,transform .2s var(--ease),background .2s}
+.altemp:active{transform:scale(.985)}
+.altemp[aria-pressed="true"]{border-color:var(--navy);background:#FFFDF8;box-shadow:0 0 0 1px var(--navy),0 16px 30px -22px rgba(13,26,43,.5)}
+.altemp-dot{grid-area:dot;width:26px;height:26px;border-radius:2px;border:1px solid rgba(21,18,13,.16)}
+.altemp.warm .altemp-dot{background:radial-gradient(circle at 50% 42%,#FFF6E4 0%,#FFD9A0 46%,#F0B05E 100%)}
+.altemp.cool .altemp-dot{background:radial-gradient(circle at 50% 42%,#FFFFFF 0%,#EAF4FF 46%,#B9D8F5 100%)}
+.altemp b{grid-area:tx;font-family:var(--serif);font-size:14.5px;font-weight:600;color:var(--ink);letter-spacing:-.02em;line-height:1.25;white-space:nowrap}
+.altemp small{grid-area:sub;font-size:11.5px;line-height:1.45;color:var(--muted);word-break:keep-all}
+.altemp .opt-ck{top:6px;right:6px}
 
 /* ---------- 면 선택(seg) ---------- */
 .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -428,7 +444,7 @@ button{cursor:pointer}
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/option-select.js?v=20261228c"></script>
+<script src="assets/option-select.js?v=20261228d"></script>
 <script>
 (function(){
   'use strict';
@@ -551,18 +567,11 @@ button{cursor:pointer}
     slat: '<svg viewBox="0 0 36 36" aria-hidden="true"><rect x="4" y="4" width="28" height="12" rx="5" fill="#DCC9A9"/><rect x="4" y="18" width="28" height="14" rx="5" fill="#C9B393"/><g stroke="#8E7146" stroke-width="1.3"><path d="M9 19v13M14 19v13M19 19v13M24 19v13M29 19v13"/></g><rect x="4" y="4" width="28" height="28" rx="6" fill="none" stroke="rgba(21,18,13,.14)"/></svg>'
   };
 
-  /* ---------------- 원탭 추천 분위기 (3D 스타일 트림과 같은 조합) ---------------- */
-  var MOOD_PRESETS = [
-    { id:'basic',   name:'스탠다드 베이직', sub:'연베이지 통 아트보드 · 라인타공 1면', top:'#DCC9A9', low:'#E0CBA6', floor:'#C6A47E', set:{ fin:'off',  ab:'beige',    sl:'maple', fl:'oak' } },
-    { id:'twotone', name:'투톤 모던',       sub:'상단 연베이지 · 하단 차콜',      top:'#DCC9A9', low:'#4A4F55', floor:'#C6A47E', set:{ fin:'art',  ab:'beige',    low:'charcoal', fl:'oak' } },
-    { id:'slat',    name:'시그니처 세로결', sub:'하단 세로결 001 · 상단 아트보드', top:'#DCC9A9', low:'#C9B393', floor:'#C6A47E', badge:'추천', set:{ fin:'slat', ab:'beige', sl:'oak', fl:'oak' } },
-    { id:'mono',    name:'모노 다크',       sub:'차콜 통 아트보드 · 다크 월넛',      top:'#4A4F55', low:'#5B483A', floor:'#C6A47E', set:{ fin:'off',  ab:'charcoal', sl:'dark',  fl:'oak' } }
-  ];
-  function presetOn(p){
-    if (sel.fin !== p.set.fin || sel.ab !== p.set.ab || sel.fl !== p.set.fl) return false;
-    if (p.set.fin === 'art') return sel.low === p.set.low;
-    return sel.sl === p.set.sl;
-  }
+  /* ---------------- 원탭 추천 분위기 — option-select.js PRESETS 정본 (2026-12-28 #53334 · 6종) ---------------- */
+  var MOOD_PRESETS = O.PRESETS;
+  var LEDTEMP_NOTE = '실제 현장 조명은 모바일 화면 밝기 설정에 따라 미세하게 다르게 보일 수 있어요.';
+  var LEDTEMP_SUB = { '4000': '따뜻하고 아늑한 톤 · 기본', '6500': '맑고 선명한 작업 톤' };
+  function presetOn(p){ return O.presetOn(p, sel); }
   /* 3D 베타와 같은 몰딩 자동 매칭 */
   var MOLD_AB = { white:'#F3EFE6', beige:'#D9C09A', gray_l:'#F3EFE6', charcoal:'#2F3236', black:'#2F3236' };
   var MOLD_SL = { white:'#F3EFE6', whitewash:'#F3EFE6', maple:'#D9C09A', oak:'#D9C09A', ash:'#D9C09A', walnut:'#2F3236', teak:'#2F3236', dark:'#2F3236' };
@@ -996,13 +1005,37 @@ button{cursor:pointer}
     var b = '';
     b += '<div class="presets" role="group" aria-label="추천 분위기 원탭 선택">' + MOOD_PRESETS.map(function(p){
         var on = presetOn(p);
+        var abC = O.art(p.set.ab).hex;
+        var isSlat = p.set.fin !== 'art';
+        var lowC, lowG = abC;
+        if (isSlat){ var sl0 = O.slat(p.set.sl); lowC = sl0.hex; lowG = sl0.grain; }
+        else lowC = O.art(p.set.low).hex;
+        var flC = O.floor(p.set.fl).hex;
         return '<button type="button" class="preset" data-act="preset" data-v="' + p.id + '" aria-pressed="' + (on ? 'true' : 'false') + '">'
-          + '<span class="pr-sw" aria-hidden="true"><i style="background:' + p.top + '"></i><i style="background:' + p.low + '"></i><i style="background:' + p.floor + '"></i></span>'
-          + '<b>' + esc(p.name) + (p.badge ? '<em class="pr-badge">' + esc(p.badge) + '</em>' : '') + '</b>'
+          + '<span class="pr-board" aria-hidden="true">'
+          + '<i class="pr-top" style="background-color:' + abC + '"></i>'
+          + '<i class="pr-low' + (isSlat ? ' slat' : '') + '" style="--c:' + lowC + ';--g:' + lowG + '"></i>'
+          + '<i class="pr-floor" style="background-color:' + flC + '"></i>'
+          + '</span>'
+          + '<span class="pr-trim">' + esc(p.trim || '') + (p.badge ? '<em class="pr-badge">' + esc(p.badge) + '</em>' : '') + '</span>'
+          + '<b>' + esc(p.name) + '</b>'
           + '<small>' + esc(p.sub) + '</small>'
           + '<span class="pr-ck" aria-hidden="true">' + ICON_CHECK + '</span>'
           + '</button>';
       }).join('') + '</div>';
+
+    /* 2026-12-28 대표 확정(#53440 A안) — 조명 색감(중앙등 색온도)은 분위기·무드 단계, 추천 조합 바로 아래 한 곳에서만 */
+    b += '<div class="subhead"><h3>조명 색감</h3><span class="hint">중앙등 색온도</span></div>'
+      + '<div class="altemps" role="group" aria-label="조명 색감 — 중앙등 색온도">' + O.LEDTEMP.map(function(t){
+          var on = sel.lt === t.v;
+          return '<button type="button" class="altemp ' + (t.v === '6500' ? 'cool' : 'warm') + '" data-act="lt" data-v="' + t.v + '" aria-pressed="' + (on ? 'true' : 'false') + '">'
+            + '<span class="altemp-dot" aria-hidden="true"></span>'
+            + '<b>' + esc(t.label) + '</b>'
+            + '<small>' + esc(LEDTEMP_SUB[t.v] || '') + '</small>'
+            + '<span class="opt-ck" aria-hidden="true">' + ICON_CHECK + '</span>'
+            + '</button>';
+        }).join('') + '</div>'
+      + '<p class="sec-note" id="ledTempNote">' + esc(LEDTEMP_NOTE) + '</p>';
 
     b += '<div class="subhead"><h3>마감 스타일</h3><span class="hint">구조 트림 3종</span></div>'
       + '<div class="fins" role="group" aria-label="마감 스타일">' + FIN_CARDS.map(function(f){
@@ -1131,11 +1164,7 @@ button{cursor:pointer}
         }).join('') + '</div>'
         + (railOk ? '' : '<p class="sec-note" id="railLockNote">짧은 변이 2,000mm 미만인 좁은 부스는 레일등·레일등 ㄷ자(3면)를 고를 수 없어 <b>COB 매립등 2구</b>가 기본입니다.</p>');
     }
-    b += '<div class="subhead"><h3>중앙등 색온도</h3><span class="hint">분위기를 바꾸는 빛</span></div>'
-      + '<div class="seg two" role="group" aria-label="중앙등 색온도">' + O.LEDTEMP.map(function(t){
-          return '<button type="button" class="segbtn" data-act="lt" data-v="' + t.v + '" aria-pressed="' + (sel.lt === t.v ? 'true' : 'false') + '">'
-            + (t.v === '6500' ? ICON_COOL : ICON_SUN) + esc(t.label) + '</button>';
-        }).join('') + '</div>';
+    /* 조명 색감(중앙등 색온도)은 분위기·무드 단계로 이동 (#53440 A안) — 여기 중복 없음 */
 
     /* 바닥 마루 */
     b += '<div class="subhead"><h3>바닥 마루</h3><span class="hint">2종 · 강화마루</span></div>'
@@ -1330,8 +1359,8 @@ button{cursor:pointer}
 
   /* ---------------- 선택 동작 ---------------- */
   function scopeOf(act){
-    if (/^(preset|fin|ab|low|sl|sf|sf2|s2)$/.test(act)) return 'mood';
-    if (/^(win|wp|pr|li|lt|fl|fm|fv)$/.test(act)) return 'detail';
+    if (/^(preset|fin|ab|low|sl|sf|sf2|s2|lt)$/.test(act)) return 'mood';   /* lt(조명 색감)는 분위기·무드 단계로 이동 (#53440 A안) */
+    if (/^(win|wp|pr|li|fl|fm|fv)$/.test(act)) return 'detail';
     if (act === 'cq') return 'request';
     return 'all';
   }
@@ -1339,10 +1368,9 @@ button{cursor:pointer}
     if (!sel) return;
     var inc = contract.i || {};
     if (act === 'preset') {
-      var p = null;
-      MOOD_PRESETS.forEach(function(x){ if (x.id === v) p = x; });
+      var p = O.presetOf(v);
       if (!p) return;
-      sel.fin = p.set.fin; sel.ab = p.set.ab; sel.fl = p.set.floor;
+      sel.fin = p.set.fin; sel.ab = p.set.ab; sel.fl = p.set.fl;
       if (p.set.fin === 'art') { sel.low = p.set.low; sel.s2 = 0; sel.sf2 = ''; }
       else if (p.set.fin === 'slat') {
         sel.sl = p.set.sl;

@@ -442,9 +442,10 @@ def main():
         spec_txt = pg2.inner_text("#aiSpec").replace("\n", " ")
         check("E5 명품 스펙 시트 — 배지·계약번호·등급·규격·문 위치(정면·좌측 구석·우경첩 잠금 배지)·문 폭·설치일",
               all(x in spec_txt for x in ["CONFIRMED SPECIFICATION", "계약금 확인 완료", "계약 20261225-BBBB22", "슈퍼싱글", "방음도어 1짝",
-                                          "1,300 × 2,000 × 1,750 ㎜", "가로 × 세로 × 외고",
-                                          "정면 · 좌측 구석 · 우경첩 · 문 600 ㎜", "확정 사양",
-                                          "600 ㎜", "2027. 1. 5 (화)", "오전 설치"])
+                                          "1,300 × 2,000 × 1,750 mm", "가로 × 세로 × 외고",
+                                          "내경 1,080 × 1,780 mm", "가로 × 세로",
+                                          "정면 · 좌측 구석 · 우경첩", "확정 사양",
+                                          "600 mm", "2027. 1. 5 (화)", "오전 설치"])
               and pg2.locator("#aiDoorLock").count() == 1, spec_txt[:260])
         check("E6 상단 금액 — 총액·계약금·잔금·입금 확인",
               all(x in spec_txt for x in ["3,200,000원", "계약금", "640,000원", "잔금", "2,560,000원", "계약금 입금 확인"]),
@@ -471,8 +472,8 @@ def main():
               and pg2.locator("#aiPvSeg .aipv-segb").count() == 2
               and pg2.get_attribute("#aiPvSeg", "data-mode") == "2d"
               and pg2.locator("#aiPv3d iframe").count() == 0)
-        check("E14 스와치·옵션 카드 렌더 (분위기 4 · 마감 3 · 아트보드 5색 · 라인타공 8색)",
-              pg2.locator(".apreset").count() == 4 and pg2.locator(".afin").count() == 3
+        check("E14 스와치·옵션 카드 렌더 (분위기 6 · 마감 3 · 아트보드 5색 · 라인타공 8색)",
+              pg2.locator(".apreset").count() == 6 and pg2.locator(".afin").count() == 3
               and pg2.locator('.aswbtn[data-act="ab"]').count() == 5 and pg2.locator('.aswbtn[data-act="sl"]').count() == 8)
         check("E15 하단 고정 바 — 이대로 제작 요청! · 최종 금액 3,200,000원",
               pg2.locator("#aiBar").is_visible() and pg2.inner_text("#aiBtnDone").strip() == "이대로 제작 요청!"
@@ -530,7 +531,7 @@ def main():
         check("G4 시창 600×800 → 3D window=600x800 즉시 반영", st3 and st3["window"] == "600x800", json.dumps((st3 or {}).get("window")))
         pg2.click('.aopt[data-act="li"][data-v="rail"]'); time.sleep(0.6)
         pg2.click('.aopt[data-act="fl"][data-v="pine"]'); time.sleep(0.6)
-        pg2.click('.asegbtn[data-act="lt"][data-v="6500"]'); time.sleep(0.8)
+        pg2.click('#aiMoodSection [data-act="lt"][data-v="6500"]'); time.sleep(0.8)
         st4 = frame_state(pg2)
         check("G5 조명 레일등 · 주광색 6500K · 마루 화이트 파인 → 3D 즉시 반영",
               st4 and st4["light"] == "rail" and st4["ledTemp"] == "6500" and st4["floor"] == "pine",

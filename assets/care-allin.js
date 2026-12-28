@@ -72,19 +72,16 @@
     slat: '<svg viewBox="0 0 36 36" aria-hidden="true"><rect x="4" y="4" width="28" height="12" rx="5" fill="#DCC9A9"/><rect x="4" y="18" width="28" height="14" rx="5" fill="#C9B393"/><g stroke="#8E7146" stroke-width="1.3"><path d="M9 19v13M14 19v13M19 19v13M24 19v13M29 19v13"/></g><rect x="4" y="4" width="28" height="28" rx="6" fill="none" stroke="rgba(21,18,13,.14)"/></svg>'
   };
 
-  /* ---------------- 원탭 추천 분위기 (options.html 과 같은 조합) ---------------- */
-  var MOOD_PRESETS = [
-    { id:'basic',   name:'베이직',          sub:'연베이지 1단 · 라인타공 1면',    top:'#DCC9A9', low:'#E0CBA6', floor:'#C6A47E', set:{ fin:'off',  ab:'beige',    sl:'maple', fl:'oak' } },
-    { id:'twotone', name:'투톤 모던',       sub:'연베이지 상단 · 차콜 하단',      top:'#DCC9A9', low:'#4A4F55', floor:'#C6A47E', set:{ fin:'art',  ab:'beige',    low:'charcoal', fl:'oak' } },
-    { id:'slat',    name:'세로결 프리미엄', sub:'상단 연베이지 · 하단 세로결 001', top:'#DCC9A9', low:'#C9B393', floor:'#C6A47E', badge:'추천', set:{ fin:'slat', ab:'beige', sl:'oak', fl:'oak' } },
-    { id:'mono',    name:'모노 다크',       sub:'차콜 아트보드 · 다크 월넛',      top:'#4A4F55', low:'#5B483A', floor:'#C6A47E', set:{ fin:'off',  ab:'charcoal', sl:'dark',  fl:'oak' } }
-  ];
+  /* ---------------- 원탭 추천 분위기 — option-select.js PRESETS 정본 (2026-12-28 #53334 · 6종) ---------------- */
+  var MOOD_PRESETS = O.PRESETS;
+  var LEDTEMP_NOTE = '실제 현장 조명은 모바일 화면 밝기 설정에 따라 미세하게 다르게 보일 수 있어요.';
+  var LEDTEMP_SUB = { '4000': '따뜻하고 아늑한 톤 · 기본', '6500': '맑고 선명한 작업 톤' };
   var MOLD_AB = { white:'#F3EFE6', beige:'#D9C09A', gray_l:'#F3EFE6', charcoal:'#2F3236', black:'#2F3236' };
   var MOLD_SL = { white:'#F3EFE6', whitewash:'#F3EFE6', maple:'#D9C09A', oak:'#D9C09A', ash:'#D9C09A', walnut:'#2F3236', teak:'#2F3236', dark:'#2F3236' };
   var FIN_CARDS = [
-    { v:'off',  name:'기본 1단', sub:'한 색 아트보드' },
-    { v:'art',  name:'2단 투톤', sub:'상·하단 다른 색' },
-    { v:'slat', name:'세로결 라인타공', sub:'상단 아트보드 · 하단 세로결' }
+    { v:'off',  name:'01 스탠다드', sub:'통 아트보드 · 한 색' },
+    { v:'art',  name:'02 투톤',     sub:'상·하단 다른 색' },
+    { v:'slat', name:'03 시그니처', sub:'하단 세로결 800 · 상단 아트보드 1,200' }
   ];
 
   /* ---------------- 저장값 복원 (고르는 중 선택 · 제작 요청 결과 코드) ---------------- */
@@ -156,18 +153,22 @@
       + '</div>'
       + '<button type="button" class="aipv-gate" id="aiPvGate" data-pvact="live" aria-label="3D로 돌려 보기 — 손가락으로 회전·확대">'
       + '<b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.7-5.6"/><path d="M18 3v4h-4"/><path d="M20 12a8 8 0 0 1-13.7 5.6"/><path d="M6 21v-4h4"/></svg>탭해서 3D로 돌려 보기</b>'
-      + '<small>손가락으로 돌리고 두 손가락으로 확대·축소 · 화면은 그대로 스크롤됩니다</small>'
+      + '<small>손가락으로 돌리고 두 손가락으로 확대·축소 · 3D 조작 중에만 페이지가 고정됩니다</small>'
       + '</button>'
       + '<div class="aipv-livebar" id="aiPvLivebar">'
       + '<button type="button" class="aipv-chipbtn" data-pvact="full" aria-label="3D 크게 보기 — 전체 화면">⤢ 크게 보기</button>'
-      + '<button type="button" class="aipv-chipbtn" data-pvact="liveoff" aria-label="3D 돌려보기 끝내고 스크롤로 돌아가기">✓ 돌려보기 끝내기</button>'
       + '</div>'
       + '<button type="button" class="aipv-fullclose" id="aiPvFullClose" data-pvact="fulloff" aria-label="전체 화면 닫기">✕ 닫기</button>'
       + '<p class="aipv-fullhint" aria-hidden="true">두 손가락으로 확대·축소 · 한 손가락으로 회전</p>'
       + '</div>'
       + '</div>'
+      /* 2026-12-28 — 3D 카드 하단 원탭 [스크롤 / 3D 조작] 토글 (iOS Safari 스크롤 전파 잠금) */
+      + '<div class="aipv-toggle" id="aiPvToggle" role="group" aria-label="3D 화면 조작 방식" hidden>'
+      + '<button type="button" class="aipv-tgbtn" data-pvact="liveoff" aria-pressed="true">↕ 페이지 스크롤</button>'
+      + '<button type="button" class="aipv-tgbtn" data-pvact="live" aria-pressed="false">⟳ 3D 조작</button>'
+      + '</div>'
       + '<div class="aipv-chips" id="aiPvChips"></div>'
-      + '<p class="aipv-hint" id="aiPvHint" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.7-5.6"/><path d="M18 3v4h-4"/><path d="M20 12a8 8 0 0 1-13.7 5.6"/><path d="M6 21v-4h4"/></svg><span>3D 박스를 탭하면 손가락으로 돌려 보고 두 손가락으로 확대·축소할 수 있어요. 화면은 위아래로 그대로 스크롤됩니다.</span></p>'
+      + '<p class="aipv-hint" id="aiPvHint" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.7-5.6"/><path d="M18 3v4h-4"/><path d="M20 12a8 8 0 0 1-13.7 5.6"/><path d="M6 21v-4h4"/></svg><span>3D 박스를 탭하거나 ⟳ 3D 조작을 누르면 손가락으로 돌리고 두 손가락으로 확대·축소할 수 있어요. ↕ 페이지 스크롤을 누르면 다시 스크롤됩니다.</span></p>'
       + '</section>'
       + '<div id="aiBody"></div>'
       + '</div>'
@@ -416,6 +417,19 @@
       if (d2) d2.hidden = pv.mode !== '2d';
       if (d3) d3.hidden = pv.mode !== '3d';
       if (hint) hint.hidden = pv.mode !== '3d';
+      syncPvToggle();
+    }
+    /* 3D 카드 하단 [↕ 페이지 스크롤 / ⟳ 3D 조작] 토글 상태 동기화 */
+    function syncPvToggle(){
+      var tg = $('aiPvToggle'); if (!tg) return;
+      tg.hidden = pv.mode !== '3d';
+      var box = $('aiPv3d');
+      var live = !!(box && box.classList.contains('is-live'));
+      var tb = tg.querySelectorAll('.aipv-tgbtn');
+      for (var k = 0; k < tb.length; k++){
+        var want = (tb[k].getAttribute('data-pvact') === 'live') === live;
+        tb[k].setAttribute('aria-pressed', want ? 'true' : 'false');
+      }
     }
     function pv3dUrl(){
       var u = 'configurator-beta.html?embed=1&exact=1&view=cut&s=' + encodeURIComponent(O.simShareCode(contract, sel))
@@ -476,19 +490,35 @@
     /* 2026-12-28 — 고객 페이지 세로 스크롤 보호:
        기본(비활성)은 iframe 이 터치를 가로채지 않는다. 게이트를 탭하면 is-live(그때만 회전·핀치),
        "크게 보기"를 탭하면 같은 iframe 을 화면 전체(is-full)로 키운다. */
+    /* 2026-12-28 — iOS Safari 3D 스크롤 전파 3중 잠금 (2/3):
+       3D iframe 안에서 손가락이 움직이는 동안만(beo:3d-touch start·move ~ end) 바깥 페이지를 잠근다. 손 때면 즉시 해제. */
+    var touchLocked = false;
+    function docTouchMoveBlock(e){ if (touchLocked && e.cancelable) e.preventDefault(); }
+    function lockTouchScroll(on){
+      if (touchLocked === on) return;
+      touchLocked = on;
+      try { document.documentElement.classList.toggle('aipv-touch-lock', !!on); } catch (e){}
+      try {
+        if (on) document.addEventListener('touchmove', docTouchMoveBlock, { passive: false });
+        else document.removeEventListener('touchmove', docTouchMoveBlock);
+      } catch (e){}
+    }
     function setPvLive(on){
       var box = $('aiPv3d'); if (!box) return;
       if (on) box.classList.add('is-live');
-      else { box.classList.remove('is-live'); setPvFull(false); }
+      else { box.classList.remove('is-live'); setPvFull(false); lockTouchScroll(false); }
+      syncPvToggle();
     }
     function setPvFull(on){
       var box = $('aiPv3d'); if (!box) return;
       if (on){ box.classList.add('is-full'); box.classList.add('is-live'); }
       else { box.classList.remove('is-full'); box.classList.remove('is-live'); }   /* 닫으면 스크롤 자유 상태(게이트)로 돌아간다 */
+      if (!on) lockTouchScroll(false);
       try { document.documentElement.classList.toggle('aipv-full-lock', !!on); } catch (e){}
       try { document.body.style.overflow = on ? 'hidden' : ''; } catch (e){}
       var fc = $('aiPvFullClose');
       if (fc) { try { fc.focus({ preventScroll: true }); } catch (e){} }
+      syncPvToggle();
     }
     window.addEventListener('message', function(e){
       if (e.origin !== location.origin) return;
@@ -500,6 +530,9 @@
         var box = $('aiPv3d'); if (box) box.classList.add('is-ready');
         var ld = $('aiPv3dLoad'); if (ld) ld.classList.add('off');
         pvPostApply();
+      } else if (d.type === 'beo:3d-touch'){
+        /* 3D 화면 안 손가락 조작 중에만 바깥 스크롤을 잠근다 (iOS Safari) — 손을 떼면 즉시 해제 */
+        lockTouchScroll(d.phase === 'start' || d.phase === 'move');
       } else if (d.type === 'beo:3d-applied'){
         pv.applied = d.state || null;
       }
@@ -527,11 +560,7 @@
           + FACE_ICON[w.v] + esc(w.label) + '</button>';
       }).join('') + '</div>';
     }
-    function presetOn(p){
-      if (sel.fin !== p.set.fin || sel.ab !== p.set.ab || sel.fl !== p.set.fl) return false;
-      if (p.set.fin === 'art') return sel.low === p.set.low;
-      return sel.sl === p.set.sl;
-    }
+    function presetOn(p){ return O.presetOn(p, sel); }
     function finishPriceText(v){
       if (v === 'off') return '기본 포함';
       if (v === 'slat') return '상담 후 안내';
@@ -587,13 +616,37 @@
       var b = '';
       b += '<div class="apresets" role="group" aria-label="추천 분위기 원탭 선택">' + MOOD_PRESETS.map(function(p){
           var on = presetOn(p);
+          var abC = O.art(p.set.ab).hex;
+          var isSlat = p.set.fin !== 'art';
+          var lowC, lowG = abC;
+          if (isSlat){ var sl0 = O.slat(p.set.sl); lowC = sl0.hex; lowG = sl0.grain; }
+          else lowC = O.art(p.set.low).hex;
+          var flC = O.floor(p.set.fl).hex;
           return '<button type="button" class="apreset" data-act="preset" data-v="' + p.id + '" aria-pressed="' + (on ? 'true' : 'false') + '">'
-            + '<span class="apr-sw" aria-hidden="true"><i style="background:' + p.top + '"></i><i style="background:' + p.low + '"></i><i style="background:' + p.floor + '"></i></span>'
-            + '<b>' + esc(p.name) + (p.badge ? '<em class="apr-badge">' + esc(p.badge) + '</em>' : '') + '</b>'
+            + '<span class="apr-board" aria-hidden="true">'
+            + '<i class="apr-top" style="background-color:' + abC + '"></i>'
+            + '<i class="apr-low' + (isSlat ? ' slat' : '') + '" style="--c:' + lowC + ';--g:' + lowG + '"></i>'
+            + '<i class="apr-floor" style="background-color:' + flC + '"></i>'
+            + '</span>'
+            + '<span class="apr-trim">' + esc(p.trim || '') + (p.badge ? '<em class="apr-badge">' + esc(p.badge) + '</em>' : '') + '</span>'
+            + '<b>' + esc(p.name) + '</b>'
             + '<small>' + esc(p.sub) + '</small>'
             + '<span class="apr-ck" aria-hidden="true">' + ICON_CHECK + '</span>'
             + '</button>';
         }).join('') + '</div>';
+
+      /* 2026-12-28 대표 확정(#53440 A안) — 조명 색감(중앙등 색온도)은 분위기·무드 단계, 추천 조합 바로 아래 한 곳에서만 */
+      b += '<div class="asubhead"><h3>조명 색감</h3><span class="ahint">중앙등 색온도</span></div>'
+        + '<div class="altemps" role="group" aria-label="조명 색감 — 중앙등 색온도">' + O.LEDTEMP.map(function(t){
+            var on = sel.lt === t.v;
+            return '<button type="button" class="altemp ' + (t.v === '6500' ? 'cool' : 'warm') + '" data-act="lt" data-v="' + t.v + '" aria-pressed="' + (on ? 'true' : 'false') + '">'
+              + '<span class="altemp-dot" aria-hidden="true"></span>'
+              + '<b>' + esc(t.label) + '</b>'
+              + '<small>' + esc(LEDTEMP_SUB[t.v] || '') + '</small>'
+              + '<span class="aopt-ck" aria-hidden="true">' + ICON_CHECK + '</span>'
+              + '</button>';
+          }).join('') + '</div>'
+        + '<p class="asec-note" id="ledTempNote">' + esc(LEDTEMP_NOTE) + '</p>';
 
       b += '<div class="asubhead"><h3>마감 스타일</h3><span class="ahint">아트보드 · 라인타공 구성</span></div>'
         + '<div class="afins" role="group" aria-label="마감 스타일">' + FIN_CARDS.map(function(f){
@@ -722,11 +775,7 @@
           }).join('') + '</div>'
           + (railOk ? '' : '<p class="asec-note">짧은 변이 2,000mm 미만인 좁은 부스는 레일등·레일등 ㄷ자(3면)를 고를 수 없어 <b>COB 매립등 2구</b>가 기본입니다.</p>');
       }
-      b += '<div class="asubhead"><h3>중앙등 색온도</h3><span class="ahint">분위기를 바꾸는 빛</span></div>'
-        + '<div class="aseg two" role="group" aria-label="중앙등 색온도">' + O.LEDTEMP.map(function(t){
-            return '<button type="button" class="asegbtn" data-act="lt" data-v="' + t.v + '" aria-pressed="' + (sel.lt === t.v ? 'true' : 'false') + '">'
-              + (t.v === '6500' ? ICON_COOL : ICON_SUN) + esc(t.label) + '</button>';
-          }).join('') + '</div>';
+      /* 조명 색감(중앙등 색온도)은 분위기·무드 단계로 이동 (#53440 A안) — 여기 중복 없음 */
 
       /* 바닥 마루 */
       b += '<div class="asubhead"><h3>바닥 마루</h3><span class="ahint">2종 · 강화마루</span></div>'
@@ -1022,7 +1071,10 @@
       var payLine = O.payRcptLine(sel);
       return '<div class="aisheet-block aiconfirm" id="aiFinalCheck">'
         + '<h3>제작 전 최종 확인 · 4가지를 모두 확인해 주세요</h3>'
-        + '<label class="aick"><input type="checkbox" data-conf="1"><span><b>① 규격 · 외고</b>' + esc(g + ' · ' + O.won(contract.w) + '\u00a0×\u00a0' + O.won(contract.d) + '\u00a0×\u00a0' + O.won(contract.h) + '\u00a0㎜ (내경\u00a0' + O.won(inner.w) + '\u00a0×\u00a0' + O.won(inner.d) + '\u00a0㎜)') + '</span></label>'
+        + '<label class="aick"><input type="checkbox" data-conf="1"><span><b>① 규격 · 외고</b>'
+        + '<span class="aick-dim"><em>외경</em> ' + esc(g + ' · ' + O.won(contract.w) + '\u00a0×\u00a0' + O.won(contract.d) + '\u00a0×\u00a0' + O.won(contract.h) + '\u00a0㎜') + '</span>'
+        + '<span class="aick-dim"><em>내경</em> ' + esc(O.won(inner.w) + '\u00a0×\u00a0' + O.won(inner.d) + '\u00a0㎜') + '</span>'
+        + '</span></label>'
         + '<label class="aick"><input type="checkbox" data-conf="2"><span><b>② 문 위치 · 경첩 · 문 폭</b>' + esc(doorSummaryText()) + '</span></label>'
         + '<label class="aick"><input type="checkbox" data-conf="3"><span><b>③ 내부 마감 · 아트보드</b>' + esc(finishLine()) + '</span></label>'
         + '<label class="aick"><input type="checkbox" data-conf="4"><span><b>④ 총액 · 결제/증빙</b>' + esc('최종 금액 ' + won(cal.total) + ' (부가세 포함)' + (payLine ? ' · ' + payLine : ' · 결제 방법 미선택')) + '</span></label>'
@@ -1078,10 +1130,9 @@
       if (!sel) return;
       var inc = contract.i || {};
       if (act === 'preset') {
-        var p = null;
-        MOOD_PRESETS.forEach(function(x){ if (x.id === v) p = x; });
+        var p = O.presetOf(v);
         if (!p) return;
-        sel.fin = p.set.fin; sel.ab = p.set.ab; sel.fl = p.set.floor;
+        sel.fin = p.set.fin; sel.ab = p.set.ab; sel.fl = p.set.fl;
         if (p.set.fin === 'art') { sel.low = p.set.low; sel.s2 = 0; sel.sf2 = ''; }
         else if (p.set.fin === 'slat') {
           sel.sl = p.set.sl;
@@ -1272,5 +1323,5 @@
     };
   }
 
-  root.BEOCareAllIn = { version: '20261228c', create: create, restore: restore };
+  root.BEOCareAllIn = { version: '20261228e', create: create, restore: restore };
 })(typeof window !== 'undefined' ? window : this);
