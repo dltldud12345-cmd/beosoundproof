@@ -198,9 +198,11 @@ function doorWidthM(){
 function doorX0Of(){
   const W = innerDims().w / 1000;
   const dw = doorWidthM();
-  /* 옆벽 두께(T) + 2cm 안쪽에 붙여 문틀이 옆벽을 파고들지 않게 합니다 */
-  if (state.door === 'left')  return  W/2 - T - 0.02 - dw;
-  if (state.door === 'right') return -W/2 + T + 0.02;
+  /* 2026-12-28 — W 는 이미 내경(양옆 벽 안쪽 면 사이)이다. 좌/우 구석 문은 옆벽 안쪽 면에 딱 붙인다.
+     (종전에는 옆벽 두께 T + 2cm 를 또 빼서 문 옆에 13~14cm 가짜 벽 자투리가 남아 양쪽 다 마감된 것처럼 보였다.
+      대표 시공 원칙: 문은 한쪽 구석 벽에 딱 붙이고 나머지 한쪽만 마감 — 가운데 문만 양쪽 마감.) */
+  if (state.door === 'left')  return  W/2 - dw;
+  if (state.door === 'right') return -W/2;
   return -dw/2;
 }
 const HINGES = [

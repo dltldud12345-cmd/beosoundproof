@@ -345,20 +345,23 @@ html.beo-embed .beo-embed-badge{display:flex}
     try { applyPayload(p); } catch (err){ console.warn('[embed] 옵션 반영 오류', err && (err.message || err)); }
   });
 
-  /* 2026-12-28 — iOS Safari 3D 스크롤 전파 3중 잠금 (2/3):
-     임베드 3D 안에서 손가락이 움직이는 동안 touchmove 를 막고(preventDefault · passive:false),
-     부모 페이지(care-beta.html)에 beo:3d-touch start/move/end 를 보내 바깥 스크롤을 손 떼는 즉시까지 잡는다. */
+  /* 2026-12-28 — iOS Safari 3D 스크롤 전파 잠금 (2/3):
+     임베드 3D 안에서 손가락이 움직이는 동안 touchstart·touchmove 를 막고(preventDefault · passive:false),
+     부모 페이지(care-beta.html)에 beo:3d-touch start/move/end 를 보내 바깥 스크롤을 손 떼는 즉시까지 잡는다.
+     일반 접속(!embed)에서는 리스너를 아예 붙이지 않는다(회귀 0). */
   function initEmbedTouch(){
+    if (!embed) return;
     var st = document.getElementById('stage') || document.getElementById('scene');
     if (!st) return;
     var lastPost = 0;
     function tell(phase){
-      if (!embed) return;
       try { if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'beo:3d-touch', phase: phase }, location.origin); } catch (e){}
     }
-    st.addEventListener('touchstart', function(){ tell('start'); }, { passive: true });
+    st.addEventListener('touchstart', function(e){
+      if (e.cancelable) e.preventDefault();
+      tell('start');
+    }, { passive: false });
     st.addEventListener('touchmove', function(e){
-      if (!embed) return;
       if (e.cancelable) e.preventDefault();
       var now = Date.now();
       if (now - lastPost > 120){ lastPost = now; tell('move'); }
@@ -378,7 +381,7 @@ html.beo-embed .beo-embed-badge{display:flex}
 <link rel="preload" as="image" type="image/webp" href="assets/load-poster-wide-1200.webp" media="(min-width:900px)" fetchpriority="high">
 <link rel="modulepreload" href="assets/three.module.min.js">
 <!-- 본 모듈과 의존 모듈도 문서 머리에서 미리 받기 시작해 three.js 를 기다리는 동안 내려받기를 겹칩니다 (정식 3D 10점 마감 기준) -->
-<link rel="modulepreload" href="assets/configurator-beta.js?v=20261228h">
+<link rel="modulepreload" href="assets/configurator-beta.js?v=20261228i">
 <link rel="modulepreload" href="assets/beo-studio-pbr.js?v=20261217a">
 <link rel="modulepreload" href="assets/beo-character-v3.js?v=20261221d">
 </head>
@@ -712,7 +715,7 @@ html.beo-embed .beo-embed-badge{display:flex}
 <script src="assets/ps-pricing.js?v=20261215a"></script>
 <script src="assets/ps-regions.js?v=20261209a"></script>
 <script src="assets/configurator-mobile.js?v=20261216a" defer></script>
-<script type="module" src="assets/configurator-beta.js?v=20261228h"></script>
+<script type="module" src="assets/configurator-beta.js?v=20261228i"></script>
 <!-- GA4 gtag.js — window.load 이후에 비동기로 불러와 초기 렌더··LCP·3D 첫 프레임이 대역폭을 다투지 않게 한다 -->
 <script>
   (function () {

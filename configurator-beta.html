@@ -343,20 +343,23 @@ html.beo-embed .beo-embed-badge{display:flex}
     try { applyPayload(p); } catch (err){ console.warn('[embed] 옵션 반영 오류', err && (err.message || err)); }
   });
 
-  /* 2026-12-28 — iOS Safari 3D 스크롤 전파 3중 잠금 (2/3):
-     임베드 3D 안에서 손가락이 움직이는 동안 touchmove 를 막고(preventDefault · passive:false),
-     부모 페이지(care-beta.html)에 beo:3d-touch start/move/end 를 보내 바깥 스크롤을 손 떼는 즉시까지 잡는다. */
+  /* 2026-12-28 — iOS Safari 3D 스크롤 전파 잠금 (2/3):
+     임베드 3D 안에서 손가락이 움직이는 동안 touchstart·touchmove 를 막고(preventDefault · passive:false),
+     부모 페이지(care-beta.html)에 beo:3d-touch start/move/end 를 보내 바깥 스크롤을 손 떼는 즉시까지 잡는다.
+     일반 접속(!embed)에서는 리스너를 아예 붙이지 않는다(회귀 0). */
   function initEmbedTouch(){
+    if (!embed) return;
     var st = document.getElementById('stage') || document.getElementById('scene');
     if (!st) return;
     var lastPost = 0;
     function tell(phase){
-      if (!embed) return;
       try { if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'beo:3d-touch', phase: phase }, location.origin); } catch (e){}
     }
-    st.addEventListener('touchstart', function(){ tell('start'); }, { passive: true });
+    st.addEventListener('touchstart', function(e){
+      if (e.cancelable) e.preventDefault();
+      tell('start');
+    }, { passive: false });
     st.addEventListener('touchmove', function(e){
-      if (!embed) return;
       if (e.cancelable) e.preventDefault();
       var now = Date.now();
       if (now - lastPost > 120){ lastPost = now; tell('move'); }
@@ -710,7 +713,7 @@ html.beo-embed .beo-embed-badge{display:flex}
 <script src="assets/ps-pricing.js?v=20261215a"></script>
 <script src="assets/ps-regions.js?v=20261209a"></script>
 <script src="assets/configurator-mobile.js?v=20261216a" defer></script>
-<script type="module" src="assets/configurator-beta.js?v=20261228h"></script>
+<script type="module" src="assets/configurator-beta.js?v=20261228i"></script>
 <noscript>
   <style>.panel-body{display:none}.panel-foot{display:none}</style>
   <p style="padding:20px">3D 견적 시뮬레이터는 자바스크립트가 필요합니다. 전화 상담 <a href="tel:01030015906">010-3001-5906</a> 으로 문의해 주세요.</p>

@@ -45,7 +45,8 @@
   margin-left:auto; font-size:11.5px; font-weight:800; color:var(--awine); background:var(--awine-t);
   border-radius:999px; padding:4px 10px; white-space:nowrap;
 }
-.ai .aipv-head .aipv-seg{ margin:0 0 0 8px; flex:0 0 232px; width:232px }
+/* 탭 순서 2026-12-28 — [3D 미리보기](기본 활성) | [2D 도면](보조) */
+.ai .aipv-head .aipv-seg{ margin:0 0 0 8px; flex:0 0 244px; width:244px }
 .ai .aipv-seg-l{ display:inline }
 .ai .aipv-seg-s{ display:none }
 .ai .aipv-for{ margin:0 0 10px; font-size:13.5px; font-weight:800; letter-spacing:-.025em; color:var(--aink); line-height:1.4; word-break:keep-all }
@@ -58,7 +59,7 @@
   background:#fff; border:1px solid var(--aline); box-shadow:0 2px 7px rgba(21,18,13,.10);
   transition:transform .28s cubic-bezier(.22,.61,.36,1);
 }
-.ai .aipv-seg[data-mode="3d"]::before{ transform:translateX(100%) }
+.ai .aipv-seg[data-mode="2d"]::before{ transform:translateX(100%) }
 @media (prefers-reduced-motion:reduce){ .ai .aipv-seg::before{ transition:none } }
 .ai .aipv-segb{
   position:relative; z-index:1; display:inline-flex; align-items:center; justify-content:center; gap:5px;
@@ -67,10 +68,16 @@
 }
 .ai .aipv-segb svg{ width:15px; height:15px; flex:none }
 .ai .aipv-segb[aria-pressed="true"]{ color:var(--awine); font-weight:800 }
-.ai .aipv-stage{ border-radius:14px; overflow:hidden; border:1px solid var(--aline); background:#EFE9DC }
+/* 2026-12-28 — 스테이지는 격자 한 칸에 2D SVG(포스터)와 3D 레이어를 겹쳐 둔다.
+   3D 가 준비되기 전에는 뒤의 2D SVG 가 그대로 보이고(빈 화면 0초), beo:3d-ready(is-ready)가 되면 3D iframe 이 덮으며 페이드인한다. */
+.ai .aipv-stage{ position:relative; display:grid; grid-template-columns:minmax(0,1fr); border-radius:14px; overflow:hidden; border:1px solid var(--aline); background:#EFE9DC }
+.ai .aipv-stage > #aiPv2d, .ai .aipv-stage > .aipv-3d{ grid-area:1 / 1; min-width:0 }
+/* 3D 모드에서는 2D 포스터가 레이아웃 높이를 늘리지 않게 겹침 전용(absolute) — 스테이지 높이는 3D 비율(4:3)이 정한다 */
+.ai .aipv-stage[data-pvmode="3d"] > #aiPv2d{ position:absolute; inset:0 }
 .ai .aipv-wrap{ overflow:hidden; background:#EFE9DC; line-height:0 }
 .ai .aipv-wrap svg{ display:block; width:100%; height:auto }
-.ai .aipv-3d{ position:relative; aspect-ratio:4/3; background:#1E2427 }
+.ai .aipv-3d{ position:relative; aspect-ratio:4/3; background:transparent }
+.ai .aipv-3d.is-ready{ background:#1E2427 }
 .ai .aipv-3d iframe{ position:absolute; inset:0; display:block; width:100%; height:100%; border:0; opacity:0; transition:opacity .4s ease; background:#1E2427 }
 .ai .aipv-3d.is-ready iframe{ opacity:1 }
 /* 2026-12-28 — 고객 페이지 세로 스크롤 보호: 기본은 3D iframe 이 터치를 가로채지 않는다(pointer-events:none).
@@ -110,26 +117,28 @@
 .ai .aipv-3d.is-full .aipv-fullclose{ right:calc(10px + env(safe-area-inset-right,0px)) }
 .ai .aipv-3d.is-full .aipv-fullclose:active{ transform:scale(.97) }
 html.aipv-full-lock, html.aipv-full-lock body{ overflow:hidden !important }
+/* 2026-12-28 — 3D 준비 전(2~4초)에도 뒤의 2D SVG 포스터가 깔끔하게 보이도록 로딩 표시는 하단 반투명 칩으로만 */
 .ai .aipv-load{
-  position:absolute; inset:0; z-index:2; display:flex; flex-direction:column; align-items:center; justify-content:center;
-  gap:9px; padding:16px; text-align:center; color:#F1EADB;
-  background:linear-gradient(155deg,#2A3236 0%,#1A2023 100%); transition:opacity .4s ease;
+  position:absolute; left:50%; bottom:10px; transform:translateX(-50%); z-index:4;
+  display:inline-flex; align-items:center; gap:7px; max-width:calc(100% - 20px);
+  padding:6px 12px 6px 9px; border-radius:999px; text-align:left; color:#F1EADB;
+  background:rgba(16,22,26,.74); border:1px solid rgba(255,255,255,.16);
+  -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
+  transition:opacity .4s ease; pointer-events:none;
 }
 .ai .aipv-load.off{ opacity:0; pointer-events:none }
-.ai .aipv-ring{ width:26px; height:26px; border-radius:50%; border:2px solid rgba(231,200,146,.24); border-top-color:var(--agold); animation:aipvspin .9s linear infinite }
+.ai .aipv-ring{ width:16px; height:16px; flex:none; border-radius:50%; border:2px solid rgba(231,200,146,.28); border-top-color:var(--agold); animation:aipvspin .9s linear infinite }
 @keyframes aipvspin{ to{ transform:rotate(360deg) } }
-.ai .aipv-load p{ margin:0; font-size:12px; font-weight:700; letter-spacing:-.01em; color:#F5EEE0 }
+.ai .aipv-load p{ margin:0; font-size:11.5px; font-weight:700; letter-spacing:-.01em; color:#F5EEE0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
 .ai .aipv-load small{ font-size:10.5px; font-weight:600; letter-spacing:-.01em; color:rgba(245,238,224,.62) }
-.ai .aipv-sk{ display:flex; gap:5px; margin:2px 0 1px }
-.ai .aipv-sk i{
-  display:block; width:34px; height:7px; border-radius:99px;
-  background:linear-gradient(90deg,rgba(255,255,255,.06) 0%,rgba(231,200,146,.26) 50%,rgba(255,255,255,.06) 100%);
-  background-size:200% 100%; animation:aipvshim 1.3s ease-in-out infinite;
+/* 3D WebGL 오류·15초 타임아웃 — 포스터 위에 안내 카드 + 한 번에 2D 도면으로 전환 */
+.ai .aipv-load.is-err{
+  left:50%; top:50%; bottom:auto; transform:translate(-50%,-50%);
+  flex-direction:column; align-items:center; gap:5px; padding:13px 16px; border-radius:14px;
+  text-align:center; background:rgba(16,22,26,.86); pointer-events:auto;
 }
-.ai .aipv-sk i:nth-child(2){ width:52px; animation-delay:.16s }
-.ai .aipv-sk i:nth-child(3){ width:22px; animation-delay:.32s }
-@keyframes aipvshim{ 0%{ background-position:100% 0 } 100%{ background-position:-100% 0 } }
-@media (prefers-reduced-motion:reduce){ .ai .aipv-ring,.ai .aipv-sk i{ animation:none } }
+.ai .aipv-load.is-err p{ white-space:normal }
+@media (prefers-reduced-motion:reduce){ .ai .aipv-ring{ animation:none } }
 .ai .aipv-back{
   margin-top:2px; min-height:44px; padding:0 16px; border-radius:999px;
   border:1px solid rgba(231,200,146,.5); background:rgba(255,255,255,.06); color:#F5EEE0; font-size:12.5px; font-weight:700;
@@ -245,10 +254,14 @@ html.aipv-full-lock, html.aipv-full-lock body{ overflow:hidden !important }
 /* 체크 배지 — 우상단(4·6)에 두고, 제목 첫 줄은 배지 아래(상단 여백 21)에서 시작해 K 끝자리와 겹치지 않게 (2026-12-28 여백 보정) */
 .ai .altemp .aopt-ck{ top:4px; right:6px }
 
-/* ---------- iOS Safari 3D 스크롤 전파 3중 잠금 (2026-12-28) ---------- */
-.ai .aipv-3d{ touch-action:none; overscroll-behavior:none }
+/* ---------- iOS Safari 3D 스크롤 전파 잠금 (2026-12-28 · sticky 튕김 수정) ----------
+   ※ 작은(sticky) 3D 에서는 html/body overflow:hidden 을 절대 켜지 않는다 — overflow 토글이
+      position:sticky 좌표·문서 스크롤 높이를 다시 계산시켜 화면이 통째로 튕겼다.
+      touch-action · overscroll-behavior · passive:false touchmove preventDefault 만으로 막는다.
+   ※ overflow 잠금은 전체 화면(aipv-full-lock · .is-full)일 때만. */
+.ai .aipv-3d.is-live, .ai .aipv-3d.is-full{ touch-action:none; overscroll-behavior:none }
 .ai .aipv-3d iframe{ touch-action:none; overscroll-behavior:none }
-html.aipv-touch-lock, html.aipv-touch-lock body{ overflow:hidden !important; touch-action:none !important; overscroll-behavior:none !important }
+html.aipv-touch-lock, html.aipv-touch-lock body{ touch-action:none !important; overscroll-behavior:none !important }
 .ai .aipv-toggle{ display:grid; grid-template-columns:1fr 1fr; margin-top:8px; border:1px solid var(--aline); border-radius:8px; overflow:hidden; background:#fff }
 .ai .aipv-toggle[hidden]{ display:none !important }
 .ai .aipv-tgbtn{ min-height:44px; padding:0 8px; border:0; background:transparent; font-size:12.5px; font-weight:700; color:var(--amuted); letter-spacing:-.01em; white-space:nowrap }
@@ -601,7 +614,7 @@ body.ai-bar-on main.wrap{ padding-bottom:148px }
 /* =========================================================================
    2026-12-28 · STICKY STUDIO — 3D 는 항상 떠 있고 옵션만 스크롤 (#53746 · #53755)
    · 모바일(≤1023px): 미리보기 카드가 상단 헤더(58px + safe-area) 아래에 sticky 로 고정.
-     컴팩트 높이(스테이지 clamp 150~210px · '고객님만을 위한' 줄·힌트 숨김 · 칩 1줄 가로 스크롤)
+     컴팩트 높이(스테이지 clamp 220~270px · '고객님만을 위한' 줄·힌트 숨김 · 칩 1줄 가로 스크롤)
    · 데스크톱(≥1024px): 좌측 3D 고정(sticky) · 우측 옵션 2컬럼 — configurator-beta 스튜디오와 같은 구조
    · sticky 카드는 stacking context 라서 전체 화면 3D(.is-full · z-index 400) 중에는
      .ai.is-pvfull 로 sticky 를 풀어 헤더(40)·하단 바(50)·시트(60) 위로 올라오게 한다.
@@ -619,11 +632,13 @@ body.ai-bar-on main.wrap{ padding-bottom:148px }
   .ai .aipv-head{ gap:6px; margin-bottom:6px }
   .ai .aipv-head > .aiceyebrow{ display:none }
   .ai .aipv-for{ display:none }
-  .ai .aipv-head .aipv-seg{ flex:0 0 122px; width:122px; margin-left:8px }
-  .ai .aipv-seg-l{ display:none }
-  .ai .aipv-seg-s{ display:inline }
-  .ai .aipv-segb{ min-height:40px; font-size:12.5px; padding:0 4px }
-  .ai .aipv-stage{ height:clamp(150px, 22vh, 210px) }
+  .ai .aipv-head .aipv-seg{ flex:0 0 188px; width:188px; margin-left:6px }
+  .ai .aipv-seg-l{ display:inline }
+  .ai .aipv-seg-s{ display:none }
+  .ai .aipv-segb{ min-height:40px; font-size:12px; padding:0 4px; gap:4px }
+  .ai .aipv-segb svg{ width:14px; height:14px }
+  /* 2026-12-28 대표 승인 — 모바일 sticky 3D 스테이지 높이 확대(390×844 약 250~270px · 기존 대비 +30%) */
+  .ai .aipv-stage{ height:clamp(220px, 32vh, 270px) }
   .ai #aiPv2d{ height:100% }
   .ai .aipv-wrap{ height:100% }
   .ai .aipv-wrap svg{ width:100%; height:100% }
