@@ -4409,8 +4409,11 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
 
   pickRadio("hinge", q.get("hg") === "left" ? "좌경첩" : "우경첩 (기본)");
 
+  /* #4559 — LEGACY_BOARD 는 앞 스크립트 IIFE 안에만 있어 여기서는 ReferenceError 를 내고
+     바로 아래 lm·lt·pj 적용까지 통째로 멈췄다. 같은 구→신 아트보드 매핑을 이 블록 안에 둔다. */
+  var LEGACY_BOARD_Q = { "\uB77C\uC774\uD2B8\uADF8\uB808\uC774":"연그레이", "\uCC28\uCF5C":"진그레이" };
   var bb = q.get("bb"), sl = q.get("sl");
-  if (bb) pickRadio("board", LEGACY_BOARD[bb] || bb);
+  if (bb) pickRadio("board", LEGACY_BOARD_Q[bb] || bb);
   if (sl) {
     var slatInputs = document.querySelectorAll('input[name="slat"]');
     for (var i = 0; i < slatInputs.length; i++) {
