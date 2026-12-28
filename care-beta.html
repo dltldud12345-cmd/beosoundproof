@@ -963,9 +963,12 @@
     var chosen = !!(ALLIN && ALLIN.chosen);
     /* 🪶 옵션 미선택 고객 — 임의 기본값(정면·우측 구석·우경첩)을 확정처럼 적지 않는다 */
     if (!lk && !isDone && !chosen){
+      var paid = !!(c && c.dep === 1);
       el.className = "ai-doortxt is-tbd";
-      el.innerHTML = '<span class="ai-tbd" id="aiDoorTbd">계약금 입금 후 직접 선택</span>'
-        + '<span class="ai-doorhint">계약금 입금 확인 후 3D 스튜디오에서 문 위치와 열림 방향을 고르실 수 있습니다.</span>';
+      el.innerHTML = '<span class="ai-tbd" id="aiDoorTbd">' + (paid ? OPT_TBD_OPEN : OPT_TBD_DEP) + '</span>'
+        + '<span class="ai-doorhint">' + (paid
+            ? '아래 3D 스튜디오에서 문 위치와 열림 방향을 고르실 수 있습니다. 고르신 내용은 도면·견적서·3D에 바로 반영됩니다.'
+            : '계약금 입금 확인 후 3D 스튜디오에서 문 위치와 열림 방향을 고르실 수 있습니다.') + '</span>';
       return;
     }
     var d = OE.doorOf(c, sel);
@@ -1189,9 +1192,12 @@
   function lowLtTxt(lt){ return lt === "6500" ? "주광색 6500K" : "주백색 4000K"; }
   function lowLightValue(lt){ return LOW_LIGHT_BASE + " · " + lowLtTxt(lt) + " (저층 공간 맞춤)"; }
   function isLowBoothH(h){ h = Number(h); return isFinite(h) && h > 0 && h <= 1850; }
-  /* 미선택 옵션 행 — 임의 기본값 대신 「계약금 입금 후 직접 선택」 골드/뮤트 배지 */
-  function specTbd(dt, sub){
-    return '<div class="row row-tbd"><dt>' + esc(dt) + '</dt><dd><span class="ai-tbd">계약금 입금 후 직접 선택</span>'
+  /* 미선택 옵션 행 — 임의 기본값 대신 골드/뮤트 배지.
+     입금 확인 전(paid=false)은 「계약금 입금 후 직접 선택」, 계약금 확인 완료(dep:1) 뒤에는 「직접 선택 가능」 */
+  var OPT_TBD_DEP = "계약금 입금 후 직접 선택";
+  var OPT_TBD_OPEN = "직접 선택 가능";
+  function specTbd(dt, sub, paid){
+    return '<div class="row row-tbd"><dt>' + esc(dt) + '</dt><dd><span class="ai-tbd">' + (paid ? OPT_TBD_OPEN : OPT_TBD_DEP) + '</span>'
       + (sub ? '<small class="ai-tbd-sub">' + esc(sub) + '</small>' : '') + '</dd></div>';
   }
   /* 고객이 실제로 옵션을 골랐는가 — r 결과 · [SIM_SPEC] · 계약 포함 옵션(i) 이 있을 때만 확정 사양으로 본다.
@@ -1666,9 +1672,6 @@
     var initBp = clientBpUrls(c, sel0);
     ALLIN.lastPlanKey = initBp ? initBp.embed : "";
     renderClientPlan(c, sel0);
-    if ($("planNote")) $("planNote").textContent = ALLIN.chosen
-      ? "고객용 A-101 벽체 평면도입니다. 도면을 탭하면 전체 맞춤으로 크게 보고, 두 손가락으로 확대·축소할 수 있습니다."
-      : "고객용 A-101 벽체 평면도입니다. 도면을 탭하면 전체 맞춤으로 크게 보고, 두 손가락으로 확대·축소할 수 있습니다. 마감·옵션은 계약금 입금 후 선택하시면 도면·견적서에 반영됩니다.";
     if ($("aiDocBar")) $("aiDocBar").hidden = false;
 
     /* 확정 사양 보기 — 접힘 목록 (미선택 고객은 임의 기본값 대신 「계약금 입금 후 직접 선택」) */
@@ -1693,13 +1696,20 @@
           rows.push(specRow("문 위치", O.DOOR_SIDE_LABEL[dr1.ds] + " · " + O.DOOR_ALIGN_LABEL[dr1.da] + " · " + O.DOOR_HINGE_LABEL[dr1.hg],
             ["문 폭 " + num(c.dw) + " mm · 바깥 열림"]));
         } else {
-          rows.push(specTbd("문 위치", "3D 스튜디오에서 위치와 열림 방향을 고르시면 도면·견적서에 반영됩니다."));
+          rows.push(specTbd("문 위치", "3D 스튜디오에서 위치와 열림 방향을 고르시면 도면·견적서에 반영됩니다.", paid));
         }
-        rows.push(specTbd("마감 · 옵션", lowH ? "아트보드 · 라인타공 · 시창 · 바닥 마감" : "아트보드 · 라인타공 · 시창 · 조명 · 바닥 마감"));
+        rows.push(specTbd("마감 · 옵션", lowH ? "아트보드 · 라인타공 · 시창 · 바닥 마감" : "아트보드 · 라인타공 · 시창 · 조명 · 바닥 마감", paid));
       }
       if (lowH) rows.push(specRow("조명", lowLightValue(sNow.lt), [LOW_LIGHT_NOTE]));
       if ($("specRows")) $("specRows").innerHTML = rows.join("");
       if ($("aiOptRow")) $("aiOptRow").hidden = ALLIN.chosen;
+      if ($("aiOptTbd")) $("aiOptTbd").textContent = paid ? OPT_TBD_OPEN : OPT_TBD_DEP;
+      /* 도면 안내 — 선택 완료/미선택(입금 전·후)에 맞춰 선택 수정 시에도 같이 갱신 */
+      if ($("planNote")) $("planNote").textContent = ALLIN.chosen
+        ? "고객용 A-101 벽체 평면도입니다. 도면을 탭하면 전체 맞춤으로 크게 보고, 두 손가락으로 확대·축소할 수 있습니다."
+        : "고객용 A-101 벽체 평면도입니다. 도면을 탭하면 전체 맞춤으로 크게 보고, 두 손가락으로 확대·축소할 수 있습니다. "
+          + (paid ? "마감·옵션은 아래 제작 옵션에서 고르시면 도면·견적서에 반영됩니다."
+                 : "마감·옵션은 계약금 입금 후 선택하시면 도면·견적서에 반영됩니다.");
       if ($("aiLightRow")) $("aiLightRow").hidden = !lowH;
       if (lowH && $("aiLightVal")) $("aiLightVal").innerHTML = esc(LOW_LIGHT_BASE + " · " + lowLtTxt(sNow.lt)) + "<em>저층 공간 맞춤</em>";
       if ($("aiOptSubTbd")) $("aiOptSubTbd").textContent = lowH ? "아트보드 · 라인타공 · 시창 · 바닥 마감" : "아트보드 · 라인타공 · 시창 · 조명 · 바닥 마감";
