@@ -6516,20 +6516,28 @@
     var memoOut = base.length > room ? base.slice(0, room).replace(/\s+$/, "") : base;
     return (memoOut ? memoOut + "\n" : "") + tagText.slice(0, 2000);
   }
+  /* CAP_KEY 는 마지막으로 성공한 저장 경로만 기억한다(다음 저장 때 맨 앞에 두는 힌트).
+     2026-12-28 — 예전에는 실패를 「none」으로 24시간 기억해 그동안 서버 저장을 아예 건너뛰었다.
+     이제 「none」은 저장을 막지 않는다: 남아 있으면 지우고 매번 실제 서버 경로를 시도한다.
+     (배포 직후 이미 「none」이 박힌 기기도 첫 저장부터 바로 서버로 올라간다.) */
   function memoCapable(){
     try {
       var v = localStorage.getItem(CAP_KEY) || "";
-      /* 서버가 아직 수정 액션을 안 열었더라도 하루 뒤에는 다시 확인한다 —
-         나중에 RPC가 열리면 손댈 것 없이 그때부터 서버로 저장된다. */
       if (v === "none"){
-        var at = Number(localStorage.getItem(CAP_KEY + "-at") || 0);
-        if (!at || Date.now() - at > 24 * 3600 * 1000) return "";
+        localStorage.removeItem(CAP_KEY);
+        localStorage.removeItem(CAP_KEY + "-at");
+        return "";
       }
       return v;
     } catch (e) { return ""; }
   }
   function markMemoCap(ok){
     try {
+      if (!ok || ok === "none"){
+        localStorage.removeItem(CAP_KEY);
+        localStorage.removeItem(CAP_KEY + "-at");
+        return;
+      }
       localStorage.setItem(CAP_KEY, ok);
       localStorage.setItem(CAP_KEY + "-at", String(Date.now()));
     } catch (e) {}
@@ -6589,49 +6597,60 @@
         return rpc("quote_admin", { p_key: state.adminKey, p_action: "update", p_payload: payload });
       } }
   ];
-  /* 저장 결과를 돌려주는 버전 — 제시가 저장은 성공·실패를 인라인으로 알려야 한다 */
+  /* 저장 결과를 돌려주는 버전 — 제시가 저장은 성공·실패를 인라인으로 알려야 한다.
+     경로 순서: ① relocation_admin + p_action "update"(서버가 beo_private.relocation_admin_update 로 넘김
+     — supabase/06-admin-update-route.sql) → ② relocation_admin_update → ③ quote_admin(예전 이름).
+     최근에 성공한 경로(cap)가 있으면 맨 앞에 두고, 거기서 실패하면 나머지 경로도 이어서 시도한다.
+     2026-12-28 — 모든 경로가 실패해도 「none」으로 기억하지 않는다(다음 저장도 다시 시도).
+     실패 메시지에는 어느 경로가 어떤 상태코드·오류로 실패했는지 그대로 담는다. */
   function pushQuoteUpdateAsync(q, stage){
     if (!q) return Promise.reject(new Error("상담요청서를 찾지 못했습니다"));
-    var cap = memoCapable();
-    if (cap === "none"){
-      var e0 = new Error("서버 저장 경로를 찾지 못했습니다"); e0.silent = true;
-      return Promise.reject(e0);
-    }
     var payload = buildQuotePatch(q, stage);
-    var routes = cap ? QUOTE_UPDATE_ROUTES.filter(function(r){ return r.key === cap; }) : QUOTE_UPDATE_ROUTES;
-    if (!routes.length) routes = QUOTE_UPDATE_ROUTES;
-    /* 서버가 "이 액션은 없다"고 분명히 답했을 때만 '이 기기 저장'으로 넘긴다.
-       네트워크·일시 오류까지 없음으로 기억해 두면 24시간 동안 저장이 조용히 건너뛰어진다. */
-    var absentReply = function(res, err){
-      if (res) return res.error === "unknown action" || res.status === 404;
-      return !!(err && err.status === 404);
+    var cap = memoCapable();
+    var routes = QUOTE_UPDATE_ROUTES.filter(function(r){ return r.key === cap; })
+      .concat(QUOTE_UPDATE_ROUTES.filter(function(r){ return r.key !== cap; }));
+    var fails = [];
+    var note = function(key, res, err){
+      var code = "";
+      if (res){
+        code = String(res.error || res.message || "").trim() || "ok=false";
+      } else {
+        var ms = String((err && err.message) || "").trim();
+        var st = err && err.status;
+        code = st ? ("HTTP " + st + (ms && ms.indexOf(String(st)) < 0 ? " · " + ms : "")) : (ms || "네트워크 오류");
+      }
+      fails.push(key + ": " + code.replace(/\s+/g, " ").slice(0, 80));
     };
-    var tryFrom = function(i, absent){
+    var tryFrom = function(i){
       if (i >= routes.length){
-        if (absent >= routes.length) markMemoCap("none");
-        return Promise.reject(new Error("서버 저장에 실패했습니다 — 잠시 뒤 한 번 더 저장해 주세요"));
+        if (cap) markMemoCap("");   /* 성공하던 경로가 막혔으면 기억을 지워 다음 저장 때 처음부터 다시 찾는다 */
+        var eAll = new Error("저장 경로 " + routes.length + "개 모두 실패 (" + fails.join(" · ") + ")");
+        eAll.fails = fails;
+        return Promise.reject(eAll);
       }
       var r = routes[i];
       return r.call(payload).then(function(res){
         if (res && res.ok){ markMemoCap(r.key); q.memo = payload.memo; return res; }
         if (res && res.error === "unauthorized"){
-          markMemoCap("none");
-          var eu = new Error("관리자 키가 만료되었거나 맞지 않습니다"); eu.silent = true;
+          /* 관리자 키 문제는 어느 경로도 같은 답이다 — 「none」으로 기억해 두지 않고 바로 알린다 */
+          var eu = new Error("관리자 키가 만료되었거나 맞지 않습니다 (unauthorized)");
+          eu.status = 401; eu.code = "unauthorized";
           throw eu;
         }
-        return tryFrom(i + 1, absent + (absentReply(res, null) ? 1 : 0));
+        note(r.key, res, null);
+        return tryFrom(i + 1);
       }, function(err){
-        return tryFrom(i + 1, absent + (absentReply(null, err) ? 1 : 0));
+        note(r.key, null, err);
+        return tryFrom(i + 1);
       });
     };
-    return tryFrom(0, 0);
+    return tryFrom(0);
   }
   function pushQuoteUpdate(q, stage){
     if (!q) return;
-    if (memoCapable() === "none") return;
     pushQuoteUpdateAsync(q, stage).catch(function(err){
       if (err && err.silent) return;
-      toast("서버 저장 실패 — 이 기기에만 저장됐습니다. 잠시 뒤 한 번 더 저장해 주세요");
+      toast("서버 저장 실패 — 이 기기에만 저장됐습니다 · " + ((err && err.message) || "잠시 뒤 한 번 더 저장해 주세요"));
     });
   }
   /* 예전 이름 — 저장 호출부가 그대로 부를 수 있게 남겨 둔다 */

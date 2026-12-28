@@ -486,18 +486,25 @@
     o[kk].at = new Date().toISOString();
     writeJSON(CARE_KEY, o);
   }
+  /* 2026-12-28 — admin.html 과 같은 규칙: CAP_KEY 는 마지막 성공 경로 힌트, 「none」으로 저장을 막지 않는다 */
   function memoSaveCap(){
     try {
       var v = localStorage.getItem(CAP_KEY) || "";
       if (v === "none"){
-        var at = Number(localStorage.getItem(CAP_KEY + "-at") || 0);
-        if (!at || Date.now() - at > 24 * 3600 * 1000) return "";
+        localStorage.removeItem(CAP_KEY);
+        localStorage.removeItem(CAP_KEY + "-at");
+        return "";
       }
       return v;
     } catch(e){ return ""; }
   }
   function memoSaveMark(v){
     try {
+      if (!v || v === "none"){
+        localStorage.removeItem(CAP_KEY);
+        localStorage.removeItem(CAP_KEY + "-at");
+        return;
+      }
       localStorage.setItem(CAP_KEY, v);
       localStorage.setItem(CAP_KEY + "-at", String(Date.now()));
     } catch(e){}
@@ -515,7 +522,11 @@
     }).then(function(res){
       return res.text().then(function(t){
         var d = null; try { d = t ? JSON.parse(t) : null; } catch(e){}
-        if (!res.ok) throw new Error((d && (d.message || d.error)) || ("요청 실패 (" + res.status + ")"));
+        if (!res.ok){
+          var err = new Error((d && (d.message || d.error)) || ("요청 실패 (" + res.status + ")"));
+          err.status = res.status;
+          throw err;
+        }
         return d;
       });
     });
@@ -1738,16 +1749,16 @@
   ];
   function pushMemo(q, memo, cb){
     var key = savedKey();
-    var cap = memoSaveCap();
-    if (!key || cap === "none"){ cb(false); return; }
+    if (!key){ cb(false); return; }
     var payload = buildPatch(q, memo);
-    var routes = cap ? UPDATE_ROUTES.filter(function(r){ return r.key === cap; }) : UPDATE_ROUTES;
-    if (!routes.length) routes = UPDATE_ROUTES;
+    var cap = memoSaveCap();
+    var routes = UPDATE_ROUTES.filter(function(r){ return r.key === cap; })
+      .concat(UPDATE_ROUTES.filter(function(r){ return r.key !== cap; }));
     var step = function(i){
-      if (i >= routes.length){ memoSaveMark("none"); cb(false); return; }
+      if (i >= routes.length){ if (cap) memoSaveMark(""); cb(false); return; }
       routes[i].call(key, payload).then(function(res){
         if (res && res.ok){ memoSaveMark(routes[i].key); q.memo = memo; cb(true); return; }
-        if (res && res.error === "unauthorized"){ memoSaveMark("none"); cb(false); return; }
+        if (res && res.error === "unauthorized"){ cb(false); return; }
         step(i + 1);
       }).catch(function(){ step(i + 1); });
     };

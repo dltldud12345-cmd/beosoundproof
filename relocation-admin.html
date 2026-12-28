@@ -465,47 +465,77 @@
     if (inst && inst.date) lines.push("[설치일]" + inst.date + (inst.time ? " " + inst.time : ""));
     return lines.join("\n").slice(0, 2000);
   }
+  /* 2026-12-28 — admin.html 과 같은 규칙: CAP_KEY 는 마지막 성공 경로 힌트일 뿐, 「none」으로 저장을 막지 않는다.
+     예전 버전이 남긴 none 은 지우고 매번 실제 서버 경로를 시도한다. */
   function memoCapable(){
     try {
       var v = localStorage.getItem(CAP_KEY) || "";
-      /* 서버가 아직 수정 액션을 안 열었더라도 하루 뒤에는 다시 확인한다 (admin.html 과 같은 규칙) */
       if (v === "none"){
-        var at = Number(localStorage.getItem(CAP_KEY + "-at") || 0);
-        if (!at || Date.now() - at > 24 * 3600 * 1000) return "";
+        localStorage.removeItem(CAP_KEY);
+        localStorage.removeItem(CAP_KEY + "-at");
+        return "";
       }
       return v;
     } catch (e) { return ""; }
   }
   function markMemoCap(ok){
-    try { localStorage.setItem(CAP_KEY, ok); localStorage.setItem(CAP_KEY + "-at", String(Date.now())); } catch (e) {}
+    try {
+      if (!ok || ok === "none"){
+        localStorage.removeItem(CAP_KEY);
+        localStorage.removeItem(CAP_KEY + "-at");
+        return;
+      }
+      localStorage.setItem(CAP_KEY, ok);
+      localStorage.setItem(CAP_KEY + "-at", String(Date.now()));
+    } catch (e) {}
   }
   /* 메모 저장(성공·실패를 돌려준다). 제시가 저장은 결과를 받아 인라인으로 알려야 한다.
-     되돌릴 수 없는 ‘저장 경로 없음(none)’은 서버가 권한을 거부했을 때만 기억한다 — 일시 오류로 막히지 않게. */
+     2026-12-28 — 「none」으로 기다리지 않고 매번 실제 경로를 시도하며, 모두 실패하면
+     어느 경로가 왜 실패했는지(상태코드·오류)를 메시지에 담는다. */
   function pushMemoUpdateAsync(q, stage){
     var cap = memoCapable();
-    if (cap === "none") return Promise.reject(new Error("서버 저장 경로를 찾지 못했습니다 — 새로고침 후 다시 시도해 주세요"));
     var memo = buildTaggedMemo(q, stage, installOf(q));
-    var tryAlt = function(){
-      return rpc("relocation_admin_update", { p_key: state.adminKey, p_payload: { id: q.id, memo: memo } })
-        .then(function(res){
-          if (res && res.ok){ markMemoCap("relocation_admin_update"); q.memo = memo; return res; }
-          if (res && res.error === "unauthorized") markMemoCap("none");
-          throw new Error(res && res.error === "unauthorized" ? "관리자 키가 만료되었거나 맞지 않습니다" : ((res && (res.error || res.message)) || "저장에 실패했습니다"));
-        });
+    var order = [
+      { key: "relocation_admin", call: function(){ return rpc("relocation_admin", { p_key: state.adminKey, p_action: "update", p_payload: { id: q.id, memo: memo } }); } },
+      { key: "relocation_admin_update", call: function(){ return rpc("relocation_admin_update", { p_key: state.adminKey, p_payload: { id: q.id, memo: memo } }); } }
+    ];
+    if (cap) order = order.filter(function(r){ return r.key === cap; }).concat(order.filter(function(r){ return r.key !== cap; }));
+    var fails = [];
+    var note = function(key, res, err){
+      var code = "";
+      if (res) code = String(res.error || res.message || "").trim() || "ok=false";
+      else {
+        var ms = String((err && err.message) || "").trim();
+        var st = err && err.status;
+        code = st ? ("HTTP " + st + (ms && ms.indexOf(String(st)) < 0 ? " · " + ms : "")) : (ms || "네트워크 오류");
+      }
+      fails.push(key + ": " + code.replace(/\s+/g, " ").slice(0, 80));
     };
-    if (cap === "relocation_admin_update") return tryAlt();
-    return rpc("relocation_admin", { p_key: state.adminKey, p_action: "update", p_payload: { id: q.id, memo: memo } })
-      .then(function(res){
-        if (res && res.ok){ markMemoCap("relocation_admin"); q.memo = memo; return res; }
-        if (res && /unknown action/i.test(String(res.error || ""))) return tryAlt();
-        if (res && res.error === "unauthorized") markMemoCap("none");
-        throw new Error(res && res.error === "unauthorized" ? "관리자 키가 만료되었거나 맞지 않습니다" : ((res && (res.error || res.message)) || "저장에 실패했습니다"));
-      }, function(){
-        return tryAlt();
+    var tryFrom = function(i){
+      if (i >= order.length){
+        if (cap) markMemoCap("");
+        var eAll = new Error("저장 경로 " + order.length + "개 모두 실패 (" + fails.join(" · ") + ")");
+        eAll.fails = fails;
+        return Promise.reject(eAll);
+      }
+      var r = order[i];
+      return r.call().then(function(res){
+        if (res && res.ok){ markMemoCap(r.key); q.memo = memo; return res; }
+        if (res && res.error === "unauthorized"){
+          var eu = new Error("관리자 키가 만료되었거나 맞지 않습니다 (unauthorized)");
+          eu.status = 401; eu.code = "unauthorized";
+          throw eu;
+        }
+        note(r.key, res, null);
+        return tryFrom(i + 1);
+      }, function(err){
+        note(r.key, null, err);
+        return tryFrom(i + 1);
       });
+    };
+    return tryFrom(0);
   }
   function pushMemoUpdate(q, stage){
-    if (memoCapable() === "none") return;
     pushMemoUpdateAsync(q, stage).catch(function(){});
   }
   function saveStage(id, stage){
@@ -566,7 +596,11 @@
       return res.text().then(function(t){
         var d = null;
         try { d = t ? JSON.parse(t) : null; } catch (e) {}
-        if (!res.ok) throw new Error((d && (d.message || d.error)) || ("요청 실패 (" + res.status + ")"));
+        if (!res.ok){
+          var err = new Error((d && (d.message || d.error)) || ("요청 실패 (" + res.status + ")"));
+          err.status = res.status;
+          throw err;
+        }
         return d;
       });
     });
