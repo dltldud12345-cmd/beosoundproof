@@ -648,7 +648,7 @@
     *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   }
 </style>
-<link rel="stylesheet" href="assets/care-allin.css?v=20261229a">
+<link rel="stylesheet" href="assets/care-allin.css?v=20261229b">
 <style>
   /* 2026-12-28 · Pretendard/Inter 정본 — 옵션 모듈(care-allin.css)의 세리프 헤딩 가중치·자간 보정 */
   .ai .aic-h{font-family:var(--serif);font-weight:700;letter-spacing:-.025em}
@@ -902,8 +902,9 @@
 </div>
 
 <script src="assets/beo-atelier-quote.js?v=20261227a"></script>
-<script src="assets/option-select.js?v=20261229a"></script>
-<script src="assets/care-allin.js?v=20261229a"></script>
+<script src="assets/beo-pay-math.js?v=20261228a"></script>
+<script src="assets/option-select.js?v=20261229b"></script>
+<script src="assets/care-allin.js?v=20261229b"></script>
 <script>
 /* ============================================================
    고객 전용 페이지 — 확정 사양 · 도면 · 상태 · 문의
@@ -1370,17 +1371,29 @@
   function crqWriteSaved(rec){
     try { sessionStorage.setItem(crqKey(), JSON.stringify(rec)); } catch(e){}
   }
+  /* 💰 계약금·잔금 정산 정본 — assets/beo-pay-math.js (BEO_PAY) 와 같은 공식.
+     계약금 = 기록 계약금(rec) 고정, 없으면 기본 트림(base) 50% 고정 · 옵션 추가금(add)은 총액·잔금에만 합산.
+     기본 3,200,000 + 옵션 240,000 → 총액 3,440,000 / 계약금 1,600,000 / 잔금 1,840,000 */
+  function payCalc(base, add, rec){
+    if (window.BEO_PAY && window.BEO_PAY.calc) return window.BEO_PAY.calc(base, add, rec);
+    var b = Math.max(0, Math.round(Number(base) || 0));
+    var a = Math.max(0, Math.round(Number(add) || 0));
+    var total = b + a;
+    var r = Math.round(Number(rec) || 0);
+    var dep = (r > 0) ? Math.min(r, total) : Math.floor(b / 2);
+    return { base: b, add: a, total: total, deposit: dep, balance: Math.max(0, total - dep) };
+  }
   function crqKindInfo(){
     var ctx = ALLIN && ALLIN.cardCtx;
     if (!ctx || !ctx.c) return null;
     var c = ctx.c;
-    if (!ctx.paid){
-      var dep = Number(ctx.dp) || 0;
-      return { kind: "계약금", amount: dep > 0 ? dep : (Number(c.amt) || 0) };
-    }
-    var total = Number(c.amt) || 0;
-    if (ALLIN.ctl && ALLIN.ctl.getCal){ try { var cal = ALLIN.ctl.getCal(); if (cal && Number(cal.total) > 0) total = Number(cal.total); } catch(e){} }
-    return { kind: "잔금", amount: Math.max(0, total - (Number(ctx.dp) || 0)) };
+    var base = Number(c.amt) || 0;
+    var add = 0;
+    if (ALLIN.ctl && ALLIN.ctl.getCal){ try { var cal = ALLIN.ctl.getCal(); if (cal && Number(cal.total) > 0) add = Math.max(0, Number(cal.total) - base); } catch(e){} }
+    var p = payCalc(base, add, Number(ALLIN.recDp) || 0);
+    /* 입금 전 = 계약금(기본 트림 50% 고정 · 기록 계약금) / 입금 후 = 잔금(옵션 추가금 자동 합산) */
+    if (!ctx.paid) return { kind: "계약금", amount: p.deposit };
+    return { kind: "잔금", amount: p.balance };
   }
   function crqServerHit(kind){
     var list = CARDREQ.srv || [];
@@ -1577,12 +1590,15 @@
     var instTime = instRaw.replace(/\d{4}-\d{2}-\d{2}/, "").trim();
     var scanned = moneyOf(pm);
     var paid = c.dep === 1;
-    var dp = (c.dp > 0) ? c.dp : (scanned.deposit || 0);
-    var bal = (c.dp > 0) ? Math.max(0, c.bl) : Math.max(0, c.amt - dp);
-    var hasPaySplit = dp > 0 || bal > 0;
+    var dp = (c.dp > 0) ? c.dp : (scanned.deposit || 0);   /* 기록된 계약금(계약·메모) */
+    ALLIN.recDp = dp;
+    /* 💰 계약금 = 기본 트림(옵션 전) 50% 고정 / 잔금 = 총액 − 계약금 (BEO_PAY 정본) */
+    var pay0 = payCalc(c.amt, 0, dp);
+    var bal = pay0.balance;
+    var hasPaySplit = pay0.deposit > 0 || bal > 0;
     var stKey = String(inst.status || "contacted");
     /* 💳 카드·할부 결제 요청 — 이 고객의 구분(계약금/잔금)·금액 기준 */
-    ALLIN.cardCtx = { c: c, paid: paid, dp: dp, bal: bal, amt: c.amt };
+    ALLIN.cardCtx = { c: c, paid: paid, dp: pay0.deposit, bal: bal, amt: c.amt, recDp: dp };
 
     document.title = name + " 님 전용 · 베오방음";
     document.documentElement.setAttribute("data-care-loaded", "1");
@@ -1614,11 +1630,11 @@
     if ($("aiDate")) $("aiDate").innerHTML = instDate
       ? esc(dayKr(instDate)) + (instTime ? '<small>' + esc(instTime) + " 설치</small>" : "")
       : "일정 조율 중";
-    if ($("aiTotal")){ $("aiTotal").textContent = num(c.amt) + "원"; markCount($("aiTotal"), c.amt); }
+    if ($("aiTotal")){ $("aiTotal").textContent = num(pay0.total) + "원"; markCount($("aiTotal"), pay0.total); }
     if ($("aiPay3")){
       $("aiPay3").hidden = !hasPaySplit;
       if (hasPaySplit){
-        if ($("aiDep")){ $("aiDep").textContent = num(dp) + "원"; markCount($("aiDep"), dp); }
+        if ($("aiDep")){ $("aiDep").textContent = num(pay0.deposit) + "원"; markCount($("aiDep"), pay0.deposit); }
         if ($("aiBal")){ $("aiBal").textContent = num(bal) + "원"; markCount($("aiBal"), bal); }
       }
     }
@@ -1639,7 +1655,7 @@
     }
 
     /* 지금 상태 — 확정 데이터 기준 */
-    var money = { total: c.amt, deposit: paid ? (dp || 1) : 0 };
+    var money = { total: pay0.total, deposit: paid ? (pay0.deposit || 1) : 0 };
     var stage = stageInfo({ status: stKey }, money, instDate);
     if ($("stateLine")) $("stateLine").textContent = stage.line;
     if ($("stateTag")) $("stateTag").textContent = stage.tag;
@@ -1697,15 +1713,17 @@
       }
       if (lowH) rows.push(specRow("조명", lowLightValue(sNow.lt), [LOW_LIGHT_NOTE]));
       if ($("specRows")) $("specRows").innerHTML = rows.join("");
-      /* 💰 금액 정본 (2026-12-28 #53867 · #53893) — 확정 계약 금액(c.amt)이 기준가,
-         선택한 옵션 추가금만 더한다: 총액 = O.compute 총액 · 계약금 = 기입금 계약금 고정(없으면 총액의 절반) ·
+      /* 💰 금액 정본 (2026-12-28 #53867 · #53893 · 계약금 기본 트림 50% 고정)
+         확정 계약 금액(c.amt)이 기준가, 선택한 옵션 추가금만 더한다:
+         총액 = O.compute 총액 · 계약금 = 기록 계약금 고정(없으면 기본 트림의 50% 고정 — 옵션 추가금 미포함) ·
          잔금 = 총액 − 계약금 (추가금은 잔금에 그대로 합산된다). 계약금 + 잔금 = 총액 항상 일치. */
       var calP = null;
       try { calP = O.compute(c, sNow); } catch(e){}
       if (calP && Number(calP.total) > 0){
-        var totalP = Number(calP.total);
-        var depP = (dp > 0) ? Math.min(dp, totalP) : Math.floor(totalP / 2);
-        var balP = Math.max(0, totalP - depP);
+        var baseP = (calP.base != null ? Number(calP.base) : Number(c.amt)) || 0;
+        var addP = (calP.add != null ? Number(calP.add) : Math.max(0, Number(calP.total) - baseP)) || 0;
+        var payP = payCalc(baseP, addP, dp);
+        var totalP = payP.total, depP = payP.deposit, balP = payP.balance;
         if ($("aiTotal")){ $("aiTotal").textContent = num(totalP) + "원"; markCount($("aiTotal"), totalP); }
         if ($("aiPay3")){
           $("aiPay3").hidden = !(depP > 0 || balP > 0);
@@ -1730,6 +1748,8 @@
       if ($("aiLightRow")) $("aiLightRow").hidden = !lowH;
       if (lowH && $("aiLightVal")) $("aiLightVal").innerHTML = esc(LOW_LIGHT_BASE + " · " + lowLtTxt(sNow.lt)) + "<em>저층 공간 맞춤</em>";
       if ($("aiOptSubTbd")) $("aiOptSubTbd").textContent = lowH ? "아트보드 · 라인타공 · 시창 · 바닥 마감" : "아트보드 · 라인타공 · 시창 · 조명 · 바닥 마감";
+      /* 옵션을 바꾸면 잔금 카드 결제 요청 금액·안내도 즉시 같이 갱신 */
+      if (ALLIN && ALLIN.ctl){ try { crqSyncUI(); } catch(e){} }
     }
     paintSpecRows();
 
@@ -1901,10 +1921,13 @@
     var scanned = moneyOf(pm);
     var paid = c.dep === 1;
     var dp = (c.dp > 0) ? c.dp : (scanned.deposit || 0);
-    var total = cal.total;
-    /* 2026-12-28 #53893 — 총액 = 계약 확정 금액 + 옵션 추가금 · 계약금은 기입금(dp) 고정(없으면 총액의 절반) · 잔금 = 총액 − 계약금 */
-    var dep = dp > 0 ? Math.min(dp, total) : Math.floor(total / 2);
-    var bal = Math.max(0, total - dep);
+    var baseQ = (cal.base != null ? Number(cal.base) : Number(c.amt)) || 0;
+    var addQ = (cal.add != null ? Number(cal.add) : Math.max(0, Number(cal.total) - baseQ)) || 0;
+    var payQ = payCalc(baseQ, addQ, dp);
+    var total = payQ.total;
+    /* 2026-12-28 — 계약금은 기본 트림 50% 고정(기록 계약금 고정) · 옵션 추가금은 총액·잔금에만 합산 */
+    var dep = payQ.deposit;
+    var bal = payQ.balance;
     var isCard = sel.pay === "card";
     var payLine = O.payRcptLine ? O.payRcptLine(sel) : "";
     var pay = isCard

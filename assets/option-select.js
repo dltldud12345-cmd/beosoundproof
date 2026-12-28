@@ -544,7 +544,20 @@
     sel.cq.forEach(function (k) { var it = consult(k); if (it) cons.push({ k: it.k, label: it.label, note: it.sub }); });
 
     lines.forEach(function (l) { add += l.amount; });
-    return { lines: lines, pending: pending, consult: cons, included: included, add: add, base: c.amt, total: c.amt + add };
+    /* 💰 계약금 · 잔금 정본 (2026-12-28 대표 확정 · assets/beo-pay-math.js)
+       계약금 = 기본 트림(c.amt, 옵션 추가 전)의 50% 고정(기록된 c.dp 가 있으면 그 값 고정) ·
+       옵션 추가금(add)은 총액과 잔금에만 더한다: 잔금 = 총액 − 계약금. */
+    var total = c.amt + add;
+    var pay;
+    if (root.BEO_PAY && root.BEO_PAY.calc) {
+      pay = root.BEO_PAY.calc(c.amt, add, c.dp);
+    } else {
+      var rec = (Number(c.dp) > 0) ? Number(c.dp) : 0;
+      var depF = rec > 0 ? Math.min(rec, total) : Math.floor(c.amt / 2);
+      pay = { deposit: depF, balance: Math.max(0, total - depF) };
+    }
+    return { lines: lines, pending: pending, consult: cons, included: included, add: add, base: c.amt, total: total,
+             deposit: pay.deposit, balance: pay.balance };
   }
 
   /* 사람이 읽는 선택 요약 — 목록: [{label, value}] */
@@ -763,6 +776,8 @@
     L.push('고객명: ' + (c.n || ''));
     L.push('등급·규격: ' + g.label + ' · 가로 ' + won(c.w) + ' × 세로 ' + won(c.d) + ' mm · 높이 ' + won(c.h) + ' mm · 문 폭 ' + won(c.dw) + ' mm');
     L.push('계약 금액: ' + won(c.amt) + '원 (부가세 포함)');
+    var depC = (Number(c.dp) > 0) ? Math.min(Number(c.dp), c.amt) : Math.floor(c.amt / 2);
+    L.push('계약금: ' + won(depC) + '원 (기본 트림 50% 고정) · 잔금: ' + won(Math.max(0, c.amt - depC)) + '원');
     var inc = contractIncludedText(c);
     if (inc.length) L.push('계약 포함 옵션: ' + inc.join(', '));
     if (c.m) L.push('메모: ' + c.m);
@@ -791,6 +806,8 @@
     if (payLn) L.push('결제·증빙: ' + payLn);
     L.push('옵션 추가(확정 금액): +' + won(cal.add) + '원');
     L.push('최종 금액: ' + won(cal.total) + '원 (부가세 포함' + (cal.pending.length ? ' · 협의 중 항목 별도' : '') + ')');
+    L.push('계약금: ' + won(cal.deposit) + '원 (기본 트림 50% 고정 · 옵션 추가금 미포함)');
+    L.push('잔금: ' + won(cal.balance) + '원 (총액 − 계약금 · 옵션 추가금 포함)');
     L.push('[도면] ' + root + blueprintUrl(c, sel, true));
     L.push('[3D] ' + root + simUrl(c, sel));
     return L.join('\n');
