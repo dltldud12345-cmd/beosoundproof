@@ -53,6 +53,27 @@ EXPECT_3D = {
 }
 
 
+def auto_scroll(pg):
+    """html{scroll-behavior:smooth} 를 꺼서 스크롤 이동을 즉시 끝낸다(측정·캡처 정확도)."""
+    pg.evaluate("() => { document.documentElement.style.scrollBehavior = 'auto'; }")
+
+
+def safe_tap(pg, sel, idx=0, wait=0.45):
+    """모바일 상단 고정(STICKY STUDIO) 3D 미리보기(약 350px)에 가리지 않는 화면 중앙으로
+    요소를 스크롤한 뒤 클릭한다 — 2026-12-28 sticky 레이아웃 대응."""
+    pg.evaluate("""([s, i]) => {
+        const e = document.querySelectorAll(s)[i]; if (!e) return;
+        const r = e.getBoundingClientRect(), vh = innerHeight;
+        const topSafe = innerWidth < 1024 ? Math.min(vh * 0.64, 440) : 110;
+        const botSafe = vh - 120;
+        const cy = (r.top + r.bottom) / 2;
+        if (cy < topSafe || cy > botSafe) window.scrollBy(0, cy - (topSafe + botSafe) / 2);
+    }""", [sel, idx])
+    time.sleep(0.25)
+    pg.locator(sel).nth(idx).click()
+    time.sleep(wait)
+
+
 def check(name, cond, detail=""):
     if cond:
         PASS.append(name)
@@ -122,26 +143,56 @@ def main():
             ctx, pg, rec = ALLIN.new_page(browser, 390, 844)
             pg.goto(base + "care-beta.html?token=" + ALLIN.TOKEN_PAID + "&c=" + code + "&p4=" + ALLIN.CASE_P4, wait_until="load")
             pg.wait_for_function("() => document.documentElement.getAttribute('data-care-loaded') === '1'", timeout=9000)
+            auto_scroll(pg)
             time.sleep(0.5)
 
-            presets = pg.evaluate("""() => Array.from(document.querySelectorAll('#aiMoodSection .apreset')).map(b => ({
-                id: b.getAttribute('data-v'), name: b.querySelector('b').textContent.trim(),
-                trim: (b.querySelector('.apr-trim') || {}).textContent.trim(),
-                board: !!b.querySelector('.apr-board'), slat: !!b.querySelector('.apr-low.slat'),
-                pressed: b.getAttribute('aria-pressed') }))""")
-            check("A1 베오 추천 조합 6종 — option-select.js PRESETS 정본 (연베이지×메이플 · 화이트×오크 · 라이트그레이×애쉬 · 차콜×월넛 · 연베이지×화이트 투톤 · 시그니처)",
-                  [x["id"] for x in presets] == PRESET_IDS and presets[0]["name"] == "연베이지 × 메이플"
+            def presets_now():
+                return pg.evaluate("""() => Array.from(document.querySelectorAll('#aiMoodSection .apreset')).map(b => ({
+                    id: b.getAttribute('data-v'), name: b.querySelector('b').textContent.trim(),
+                    trim: (b.querySelector('.apr-trim') || {}).textContent.trim(),
+                    board: !!b.querySelector('.apr-board'), slat: !!b.querySelector('.apr-low.slat'),
+                    pressed: b.getAttribute('aria-pressed') }))""")
+
+            # ---- 2026-12-28 STEP 01 기본 스타일(#53746 · #53755 · #53757): 트림 먼저 → 트림별 추천 조합 필터 → 조명 색감 ----
+            presets = presets_now()
+            check("A1 STEP 01 — 01 스탠다드 선택 시 추천 조합은 스탠다드 4종만 (option-select.js PRESETS 정본: 연베이지×메이플 · 화이트×내추럴 오크 · 라이트그레이×애쉬 오크 · 차콜×미디엄 월넛)",
+                  [x["id"] for x in presets] == PRESET_IDS[:4] and presets[0]["name"] == "연베이지 × 메이플"
                   and presets[1]["name"] == "화이트 × 내추럴 오크" and presets[2]["name"] == "라이트그레이 × 애쉬 오크"
-                  and presets[3]["name"] == "차콜 × 미디엄 월넛" and presets[4]["name"] == "연베이지 × 화이트 투톤"
-                  and presets[5]["name"] == "시그니처 세로결" and all(x["board"] for x in presets),
+                  and presets[3]["name"] == "차콜 × 미디엄 월넛" and all(x["board"] for x in presets)
+                  and all(x["trim"].startswith("01 스탠다드") for x in presets) and presets[0]["pressed"] == "true",
                   json.dumps([x["id"] + ":" + x["name"] for x in presets], ensure_ascii=False))
-            check("A2 추천 조합 카드 — 공홈급 무드 보드 (01 스탠다드/02 투톤/03 시그니처 트림 라벨 · 세로결 질감 보드)",
-                  all(x["trim"].startswith(t) for x, t in zip(presets, ["01 스탠다드", "01 스탠다드", "01 스탠다드", "01 스탠다드", "02 투톤", "03 시그니처"]))
-                  and presets[5]["slat"] and presets[4]["slat"] is False, json.dumps([x["trim"] for x in presets], ensure_ascii=False))
+            order = pg.evaluate("""() => { const m = document.getElementById('aiMoodSection');
+                const af = m.querySelector('.afins'), pr = m.querySelector('.apresets'), te = m.querySelector('.altemps');
+                const before = (a, b) => !!(a && b && (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING));
+                return { trims: Array.from(m.querySelectorAll('.afin')).map(e => e.getAttribute('data-v') + ':' + e.querySelector('b').textContent.trim() + ':' + e.querySelector('.afin-pr').textContent.trim()),
+                         trimFirst: before(af, pr), presetThenTemp: before(pr, te),
+                         eyebrow: (m.querySelector('.aiceyebrow') || {}).textContent || '',
+                         stillPresets: m.querySelectorAll('.apreset').length,
+                         swatchesInMood: m.querySelectorAll('.asw-dot').length, swatchesInDetail: document.querySelectorAll('#aiDetailSection .asw-dot').length }; }""")
+            check("A2 STEP 01 순서 — 기본 스타일(트림 3종) → 추천 조합 → 조명 색감 · 색상 스와치는 STEP 02(세부 선택)로 이동",
+                  [t.split(":")[1] for t in order["trims"]] == ["01 스탠다드", "02 투톤", "03 시그니처"]
+                  and order["trimFirst"] and order["presetThenTemp"] and "STEP 01" in order["eyebrow"]
+                  and order["swatchesInMood"] == 0 and order["swatchesInDetail"] > 0,
+                  json.dumps(order, ensure_ascii=False))
+            check("A2a 트림별 금액 표기 — 01 스탠다드·02 투톤 「기본 포함 (+0원)」 · 03 시그니처 즉시 계산 금액(+120,000원) · 「금액 협의 중」·「상담 후 안내」 0건",
+                  order["trims"][0].endswith("기본 포함 (+0원)") and order["trims"][1].endswith("기본 포함 (+0원)")
+                  and order["trims"][2].endswith("+120,000원")
+                  and not any(x in pg.inner_text("#aiMoodSection") for x in ("금액 협의 중", "상담 후 안내")),
+                  json.dumps(order["trims"], ensure_ascii=False))
+            # 트림 전환 → 그 트림 추천 조합만 남는가
+            trim_sets = {}
+            for fv in ("art", "slat", "off"):
+                safe_tap(pg, f'#aiMoodSection .afin[data-v="{fv}"]', wait=0.45)
+                trim_sets[fv] = [(x["id"], x["trim"], x["slat"]) for x in presets_now()]
+            check("A2b 트림 전환 — 02 투톤 → 투톤 추천 1종(연베이지×화이트) · 03 시그니처 → 시그니처 세로결 1종(세로결 보드) · 01 스탠다드 → 4종 복귀",
+                  [x[0] for x in trim_sets["art"]] == ["twotone"] and trim_sets["art"][0][1].startswith("02 투톤")
+                  and [x[0] for x in trim_sets["slat"]] == ["slat"] and trim_sets["slat"][0][2] is True
+                  and [x[0] for x in trim_sets["off"]] == PRESET_IDS[:4],
+                  json.dumps({k: [x[0] for x in v] for k, v in trim_sets.items()}, ensure_ascii=False))
             css = pg.evaluate("""() => {
                 const cs = (s) => getComputedStyle(document.querySelector(s));
-                return { dotR: parseFloat(cs('#aiMoodSection .asw-dot').borderTopLeftRadius), dotW: cs('#aiMoodSection .asw-dot').width,
-                         dotH: cs('#aiMoodSection .asw-dot').height, presetR: parseFloat(cs('#aiMoodSection .apreset').borderTopLeftRadius),
+                return { dotR: parseFloat(cs('#aiDetailSection .asw-dot').borderTopLeftRadius), dotW: cs('#aiDetailSection .asw-dot').width,
+                         dotH: cs('#aiDetailSection .asw-dot').height, presetR: parseFloat(cs('#aiMoodSection .apreset').borderTopLeftRadius),
                          presetFont: cs('#aiMoodSection .apreset b').fontFamily };
             }""")
             check("A3 스와치 — 둥근 원색 동그라미(반지름 50%) 아님: 각진 자재판 스와치(반지름 ≤ 6px) · 추천 조합 세리프 제목",
@@ -186,8 +237,10 @@ def main():
 
             # ---- 원탭 추천 조합 → 3D 상태 · 금액 즉시 반영 ----
             for pid in PRESET_IDS:
-                pg.click(f'#aiMoodSection .apreset[data-v="{pid}"]')
-                time.sleep(0.5)
+                # 2026-12-28 추천 조합은 트림별로 필터링 — 그 추천의 트림을 먼저 누른 뒤 추천 조합을 누른다
+                trim_of = {"basic": "off", "white-oak": "off", "gray-ash": "off", "charcoal-walnut": "off", "twotone": "art", "slat": "slat"}[pid]
+                safe_tap(pg, f'#aiMoodSection .afin[data-v="{trim_of}"]', wait=0.4)
+                safe_tap(pg, f'#aiMoodSection .apreset[data-v="{pid}"]', wait=0.5)
                 st = ALLIN.frame_state(pg) or {}
                 exp = EXPECT_3D[pid]   # (tone, artboard, toneLow, slat, floor, molding)
                 tone = exp[0]
@@ -206,7 +259,7 @@ def main():
                       f"got={got} pressed={has} bar={pg.inner_text('#aiBarL2')!r}")
 
             # ---- 조명 색감 6500K → 3D ledTemp + 요약 + 확인 시트 ----
-            pg.click('#aiMoodSection [data-act="lt"][data-v="6500"]'); time.sleep(0.5)
+            safe_tap(pg, '#aiMoodSection [data-act="lt"][data-v="6500"]', wait=0.5)
             st = ALLIN.frame_state(pg) or {}
             chips = pg.inner_text("#aiPvChips").replace("\n", " ")
             check("B3 저층(1,750 · 원형 직부등 고정)에서도 조명 색감 자유 선택 — 6500K → 3D ledTemp=6500 · 요약 칩 반영",
@@ -217,9 +270,9 @@ def main():
             check("B3a[390] 조명 색감 선택 카드(주광색 6500K) — 체크 배지가 제목과 겹침 0",
                   bg6500 and bg6500["v"] == "6500" and bg6500["display"] != "none" and not bg6500["overlap"],
                   json.dumps(bg6500, ensure_ascii=False))    
-            pg.click("#btnSpec"); time.sleep(0.3)
+            pg.evaluate("() => document.getElementById('btnSpec').click()"); time.sleep(0.3)
             folded = pg.inner_text("#specRows").replace("\n", " ")
-            pg.click("#btnSpec"); time.sleep(0.2)
+            pg.evaluate("() => document.getElementById('btnSpec').click()"); time.sleep(0.2)
             check("B4 접힘 사양 목록에도 주광색 6500K 반영", "주광색 6500K" in folded, folded[:160])
             # 최종 확인 시트
             pg.click("#aiBtnDone"); time.sleep(0.5)
@@ -342,14 +395,15 @@ def main():
                 ctxw, pgw, recw = ALLIN.new_page(browser, vw, vh)
                 pgw.goto(base + "care-beta.html?token=" + ALLIN.TOKEN_PAID + "&c=" + code + "&p4=" + ALLIN.CASE_P4, wait_until="load")
                 pgw.wait_for_function("() => document.documentElement.getAttribute('data-care-loaded') === '1'", timeout=9000)
+                auto_scroll(pgw)
                 time.sleep(0.4)
-                pgw.click('#aiPvSeg [data-pv="3d"]')
+                safe_tap(pgw, '#aiPvSeg [data-pv="3d"]', wait=0.1)
                 pgw.wait_for_selector("#aiPv3d iframe", timeout=8000)
                 ALLIN.wait_until(lambda: pgw.evaluate("() => document.getElementById('aiPv3d').classList.contains('is-ready')"), 60)
                 time.sleep(0.5)
                 w = pgw.evaluate("""() => {
                     const over = [];
-                    document.querySelectorAll('#aiMoodSection .apreset, #aiMoodSection .altemp, #aiMoodSection .asw-dot, #aiPvToggle .aipv-tgbtn').forEach(e => {
+                    document.querySelectorAll('#aiMoodSection .apreset, #aiMoodSection .altemp, #aiMoodSection .afin, #aiDetailSection .asw-dot, #aiPvToggle .aipv-tgbtn').forEach(e => {
                         const r = e.getBoundingClientRect(); const p = e.parentElement.getBoundingClientRect();
                         if (r.right > p.right + 1 || r.left < p.left - 1) over.push((e.className || '') + ':' + Math.round(r.right) + '>' + Math.round(p.right));
                         if (e.scrollWidth > e.clientWidth + 1) over.push('inner:' + (e.className || ''));
@@ -374,6 +428,7 @@ def main():
             ctxH, pgH, recH = ALLIN.new_page(browser, 390, 844)
             pgH.goto(base + "care-beta.html?token=" + ALLIN.TOKEN_PAID + "&c=" + code_h + "&p4=" + ALLIN.CASE_P4, wait_until="load")
             pgH.wait_for_function("() => document.documentElement.getAttribute('data-care-loaded') === '1'", timeout=9000)
+            auto_scroll(pgH)
             time.sleep(0.4)
             hres = pgH.evaluate("""() => {
                 const mood = document.getElementById('aiMoodSection'), det = document.getElementById('aiDetailSection');
@@ -385,8 +440,8 @@ def main():
                   hres["moodLT"] == 2 and hres["detLT"] == 0 and "COB 매립등 2구" in hres["detTxt"] and "레일등" in hres["detTxt"]
                   and "원형 직부등 1구" not in hres["detTxt"] and hres["slimLocked"] == 0,
                   json.dumps({k: (v[:120] if isinstance(v, str) else v) for k, v in hres.items()}, ensure_ascii=False))
-            pgH.click('#aiMoodSection [data-act="lt"][data-v="6500"]'); time.sleep(0.4)
-            pgH.click('#aiPvSeg [data-pv="3d"]')
+            safe_tap(pgH, '#aiMoodSection [data-act="lt"][data-v="6500"]', wait=0.4)
+            safe_tap(pgH, '#aiPvSeg [data-pv="3d"]', wait=0.1)
             pgH.wait_for_selector("#aiPv3d iframe", timeout=8000)
             ALLIN.wait_until(lambda: pgH.evaluate("() => document.getElementById('aiPv3d').classList.contains('is-ready')"), 60)
             time.sleep(0.6)
@@ -403,17 +458,29 @@ def main():
             time.sleep(0.5)
             o1 = pgO.evaluate("""() => {
                 const mood = document.getElementById('moodSection'), det = document.getElementById('detailSection');
-                const pre = mood.querySelector('.presets'), temps = mood.querySelector('.altemps');
+                const fins = mood.querySelector('.fins'), pre = mood.querySelector('.presets'), temps = mood.querySelector('.altemps');
+                const before = (a, b) => !!(a && b && (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING));
                 return { ids: Array.from(mood.querySelectorAll('.preset')).map(b => b.getAttribute('data-v')),
                          boards: mood.querySelectorAll('.preset .pr-board').length,
+                         fins: Array.from(mood.querySelectorAll('.fin')).map(b => b.getAttribute('data-v') + ':' + b.querySelector('.fin-pr').textContent.trim()),
+                         trimFirst: before(fins, pre) && before(pre, temps),
                          moodLT: mood.querySelectorAll('[data-act="lt"]').length, detLT: det ? det.querySelectorAll('[data-act="lt"]').length : 0,
-                         after: !!(pre && temps && (pre.compareDocumentPosition(temps) & Node.DOCUMENT_POSITION_FOLLOWING)),
+                         after: before(pre, temps),
                          note: (document.getElementById('ledTempNote') || {}).textContent || '',
-                         dotR: parseFloat(getComputedStyle(mood.querySelector('.sw-dot')).borderTopLeftRadius) };
+                         dotR: parseFloat(getComputedStyle(det.querySelector('.sw-dot')).borderTopLeftRadius),
+                         detFirst: (det.querySelector('.subhead h3') || {}).textContent || '' };
             }""")
-            check("E2 options.html 390 — 추천 조합 6종(같은 PRESETS 정본) · 무드 보드 · 각진 스와치 · 조명 색감 2칸이 추천 조합 바로 아래(단일 위치)",
-                  o1["ids"] == PRESET_IDS and o1["boards"] == 6 and o1["moodLT"] == 2 and o1["detLT"] == 0 and o1["after"]
+            check("E2 options.html 390 — care-beta 와 같은 순서: 트림 3종 먼저(01·02 기본 포함 (+0원) · 03 +120,000원) → 추천 조합 4종 필터(같은 PRESETS 정본) → 조명 색감 2칸 · 색상 스와치는 STEP 02",
+                  o1["ids"] == PRESET_IDS[:4] and o1["boards"] == 4 and o1["moodLT"] == 2 and o1["detLT"] == 0 and o1["after"]
+                  and o1["trimFirst"] and o1["fins"][0].endswith("기본 포함 (+0원)") and o1["fins"][1].endswith("기본 포함 (+0원)")
+                  and o1["fins"][2].endswith("+120,000원") and o1["detFirst"] == "아트보드 색"
                   and o1["dotR"] <= 6 and "화면 밝기 설정" in o1["note"], json.dumps(o1, ensure_ascii=False))
+            pgO.click('#moodSection .fin[data-v="art"]'); time.sleep(0.5)
+            o1b = pgO.evaluate("""() => ({ ids: Array.from(document.querySelectorAll('#moodSection .preset')).map(b => b.getAttribute('data-v')),
+                det: (document.querySelector('#detailSection .subhead h3') || {}).textContent || '' })""")
+            check("E2b options.html 트림 02 투톤 → 추천 조합 투톤 1종 · STEP 02 첫 항목 「상단 아트보드 색」",
+                  o1b["ids"] == ["twotone"] and o1b["det"] == "상단 아트보드 색", json.dumps(o1b, ensure_ascii=False))
+            pgO.click('#moodSection .fin[data-v="off"]'); time.sleep(0.5)
             pgO.click('#moodSection .preset[data-v="white-oak"]'); time.sleep(0.5)
             o2 = pgO.evaluate("""() => { const s = document.getElementById('previewSvg');
                 return { fin: s && s.getAttribute('data-fin'), ab: s && s.getAttribute('data-ab'), sl: s && s.getAttribute('data-sl'), fl: s && s.getAttribute('data-fl'),

@@ -45,6 +45,9 @@
   margin-left:auto; font-size:11.5px; font-weight:800; color:var(--awine); background:var(--awine-t);
   border-radius:999px; padding:4px 10px; white-space:nowrap;
 }
+.ai .aipv-head .aipv-seg{ margin:0 0 0 8px; flex:0 0 232px; width:232px }
+.ai .aipv-seg-l{ display:inline }
+.ai .aipv-seg-s{ display:none }
 .ai .aipv-for{ margin:0 0 10px; font-size:13.5px; font-weight:800; letter-spacing:-.025em; color:var(--aink); line-height:1.4; word-break:keep-all }
 .ai .aipv-seg{
   position:relative; display:grid; grid-template-columns:1fr 1fr; padding:3px;
@@ -145,6 +148,7 @@ html.aipv-full-lock, html.aipv-full-lock body{ overflow:hidden !important }
 
 /* ---------- 추천 분위기 프리셋 — 2026-12-28 공홈급 무드 보드 (각진 헤어라인 · 세로결 질감) ---------- */
 .ai .apresets{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; margin-bottom:4px }
+.ai .apresets.one{ grid-template-columns:minmax(0,1fr) }
 .ai .apreset{
   position:relative; display:flex; flex-direction:column; align-items:flex-start; gap:2px;
   padding:8px 8px 9px; border:1px solid var(--aline); border-radius:8px; background:#fff;
@@ -174,7 +178,7 @@ html.aipv-full-lock, html.aipv-full-lock body{ overflow:hidden !important }
 .ai .afin{
   position:relative; display:flex; flex-direction:column; align-items:center; text-align:center; gap:2px;
   padding:11px 5px 9px; border:1px solid var(--aline); border-radius:8px; background:#fff;
-  min-height:122px; min-width:0; transition:box-shadow .15s,border-color .15s,transform .1s;
+  min-height:128px; min-width:0; transition:box-shadow .15s,border-color .15s,transform .1s;
 }
 .ai .afin:active{ transform:scale(.98) }
 .ai .afin[aria-pressed="true"]{ border-color:var(--awine); background:#FAF7F1; box-shadow:inset 0 0 0 1px var(--awine) }
@@ -591,4 +595,51 @@ body.ai-bar-on main.wrap{ padding-bottom:148px }
 @media (max-width:360px){
   .aisheet .aick{ grid-template-columns:22px minmax(0,1fr); gap:8px; padding:10px }
   .aisheet .aick input[type="checkbox"]{ width:20px; height:20px }
+}
+
+
+/* =========================================================================
+   2026-12-28 · STICKY STUDIO — 3D 는 항상 떠 있고 옵션만 스크롤 (#53746 · #53755)
+   · 모바일(≤1023px): 미리보기 카드가 상단 헤더(58px + safe-area) 아래에 sticky 로 고정.
+     컴팩트 높이(스테이지 clamp 150~210px · '고객님만을 위한' 줄·힌트 숨김 · 칩 1줄 가로 스크롤)
+   · 데스크톱(≥1024px): 좌측 3D 고정(sticky) · 우측 옵션 2컬럼 — configurator-beta 스튜디오와 같은 구조
+   · sticky 카드는 stacking context 라서 전체 화면 3D(.is-full · z-index 400) 중에는
+     .ai.is-pvfull 로 sticky 를 풀어 헤더(40)·하단 바(50)·시트(60) 위로 올라오게 한다.
+   ========================================================================= */
+.ai.is-pvfull .aipvcard{ position:static; z-index:auto }
+@media (max-width:1023px){
+  .ai .aipvcard{
+    position:sticky; top:calc(58px + env(safe-area-inset-top,0px)); z-index:30;
+    padding:10px 11px 9px;
+  }
+  .ai.is-stuck .aipvcard{
+    border-radius:0 0 16px 16px;
+    box-shadow:0 16px 30px -24px rgba(20,23,26,.6);
+  }
+  .ai .aipv-head{ gap:6px; margin-bottom:6px }
+  .ai .aipv-head > .aiceyebrow{ display:none }
+  .ai .aipv-for{ display:none }
+  .ai .aipv-head .aipv-seg{ flex:0 0 122px; width:122px; margin-left:8px }
+  .ai .aipv-seg-l{ display:none }
+  .ai .aipv-seg-s{ display:inline }
+  .ai .aipv-segb{ min-height:40px; font-size:12.5px; padding:0 4px }
+  .ai .aipv-stage{ height:clamp(150px, 22vh, 210px) }
+  .ai #aiPv2d{ height:100% }
+  .ai .aipv-wrap{ height:100% }
+  .ai .aipv-wrap svg{ width:100%; height:100% }
+  .ai .aipv-3d{ height:100%; aspect-ratio:auto }
+  .ai .aipv-toggle{ margin-top:7px }
+  .ai .aipv-chips{ flex-wrap:nowrap; overflow-x:auto; margin-top:8px; padding-bottom:2px;
+    scrollbar-width:none; -webkit-overflow-scrolling:touch; overscroll-behavior-x:contain }
+  .ai .aipv-chips::-webkit-scrollbar{ display:none }
+  .ai .aipv-chip{ flex:none }
+  .ai .aipv-hint{ display:none }
+  .ai .aipv-gate{ padding:8px }
+  .ai .aipv-gate b{ min-height:38px; padding:0 14px; font-size:12.5px }
+  .ai .aipv-gate small{ font-size:10px; padding:3px 8px }
+}
+@media (min-width:1024px){
+  .ai{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,420px); column-gap:22px; align-items:start }
+  .ai > .aipvcard{ position:sticky; top:calc(58px + env(safe-area-inset-top,0px) + 16px); z-index:30 }
+  .ai #aiBody{ min-width:0 }
 }

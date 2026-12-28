@@ -90,7 +90,7 @@
   body{
     margin:0;background:var(--paper);color:var(--ink);
     font-family:var(--sans);font-size:16px;line-height:1.7;letter-spacing:-.012em;font-variant-numeric:tabular-nums;
-    word-break:keep-all;overflow-wrap:break-word;overflow-x:hidden;overflow-anchor:none;
+    word-break:keep-all;overflow-wrap:break-word;overflow-x:clip;overflow-anchor:none; /* 2026-12-28 — hidden 은 body 를 스크롤 컨테이너로 만들어 옵션 3D sticky(#aiPv)를 막는다 → clip */
     -webkit-font-smoothing:antialiased;
   }
   body::before{
@@ -603,7 +603,7 @@
     *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   }
 </style>
-<link rel="stylesheet" href="assets/care-allin.css?v=20261228e">
+<link rel="stylesheet" href="assets/care-allin.css?v=20261228f">
 <style>
   /* 2026-12-28 · Pretendard/Inter 정본 — 옵션 모듈(care-allin.css)의 세리프 헤딩 가중치·자간 보정 */
   .ai .aic-h{font-family:var(--serif);font-weight:700;letter-spacing:-.025em}
@@ -862,7 +862,7 @@
 
 <script src="assets/beo-atelier-quote.js?v=20261227a"></script>
 <script src="assets/option-select.js?v=20261228d"></script>
-<script src="assets/care-allin.js?v=20261228e"></script>
+<script src="assets/care-allin.js?v=20261228f"></script>
 <script>
 /* ============================================================
    고객 전용 페이지 — 확정 사양 · 도면 · 상태 · 문의
@@ -1740,6 +1740,28 @@
       }
       if (lowH) rows.push(specRow("조명", lowLightValue(sNow.lt), [LOW_LIGHT_NOTE]));
       if ($("specRows")) $("specRows").innerHTML = rows.join("");
+      /* 💰 금액 정본 (2026-12-28 #53867 · #53893) — 확정 계약 금액(c.amt)이 기준가,
+         선택한 옵션 추가금만 더한다: 총액 = O.compute 총액 · 계약금 = 기입금 계약금 고정(없으면 총액의 절반) ·
+         잔금 = 총액 − 계약금 (추가금은 잔금에 그대로 합산된다). 계약금 + 잔금 = 총액 항상 일치. */
+      var calP = null;
+      try { calP = O.compute(c, sNow); } catch(e){}
+      if (calP && Number(calP.total) > 0){
+        var totalP = Number(calP.total);
+        var depP = (dp > 0) ? Math.min(dp, totalP) : Math.floor(totalP / 2);
+        var balP = Math.max(0, totalP - depP);
+        if ($("aiTotal")){ $("aiTotal").textContent = num(totalP) + "원"; markCount($("aiTotal"), totalP); }
+        if ($("aiPay3")){
+          $("aiPay3").hidden = !(depP > 0 || balP > 0);
+          if ($("aiDep")){ $("aiDep").textContent = num(depP) + "원"; markCount($("aiDep"), depP); }
+          if ($("aiBal")){ $("aiBal").textContent = num(balP) + "원"; markCount($("aiBal"), balP); }
+        }
+        if (ALLIN.cardCtx){ ALLIN.cardCtx.dp = depP; ALLIN.cardCtx.bal = balP; }
+        if ($("aiAcct")){
+          var showAcctP = (!paid) || (paid && balP > 0);
+          $("aiAcct").hidden = !showAcctP;
+          if (showAcctP && $("aiAcctLab")) $("aiAcctLab").textContent = (!paid) ? "계약금 입금 계좌" : "잔금 입금 계좌";
+        }
+      }
       if ($("aiOptRow")) $("aiOptRow").hidden = ALLIN.chosen;
       if ($("aiOptTbd")) $("aiOptTbd").textContent = paid ? OPT_TBD_OPEN : OPT_TBD_DEP;
       /* 도면 안내 — 선택 완료/미선택(입금 전·후)에 맞춰 선택 수정 시에도 같이 갱신 */
@@ -1895,9 +1917,10 @@
     var scanned = moneyOf(pm);
     var paid = c.dep === 1;
     var dp = (c.dp > 0) ? c.dp : (scanned.deposit || 0);
-    var baseBl = (c.dp > 0) ? Math.max(0, c.bl) : Math.max(0, c.amt - dp);
-    var bal = dp > 0 ? Math.max(0, baseBl + cal.add) : 0;
     var total = cal.total;
+    /* 2026-12-28 #53893 — 총액 = 계약 확정 금액 + 옵션 추가금 · 계약금은 기입금(dp) 고정(없으면 총액의 절반) · 잔금 = 총액 − 계약금 */
+    var dep = dp > 0 ? Math.min(dp, total) : Math.floor(total / 2);
+    var bal = Math.max(0, total - dep);
     var isCard = sel.pay === "card";
     var payLine = O.payRcptLine ? O.payRcptLine(sel) : "";
     var pay = isCard
@@ -1916,14 +1939,14 @@
       dateText: AQ.dateText(O.today()),
       validText: "작성일로부터 7일",
       headline: (c.n || "고객") + " 님 · " + g + " · 외경 " + num(c.w) + " × " + num(c.d) + " × " + num(c.h) + " mm · 문 폭 " + num(c.dw) + " mm · 문 위치 " + O.doorText(c, sel),
-      band: { total: total, deposit: dp, balance: bal, depositNote: dp > 0 ? (paid ? ("입금 확인 완료" + (c.dd ? " · " + AQ.dateDot(c.dd) : "")) : "입금 확인 전") : "계약금 미정", install: instTxt || "일정 조율 중", installNote: instTxt ? "설치 예정" : " " },
+      band: { total: total, deposit: dep, balance: bal, depositNote: dep > 0 ? (paid ? ("입금 확인 완료" + (c.dd ? " · " + AQ.dateDot(c.dd) : "")) : "입금 확인 전") : "계약금 미정", install: instTxt || "일정 조율 중", installNote: instTxt ? "설치 예정" : " " },
       customer: { rows: [["고객명", c.n || "고객"], ["작업 구분", "신규설치"], ["문의처", "010-3001-5906"]] },
       items: [{ name: "방음부스 제작", spec: g + " · 외경 " + num(c.w) + " × " + num(c.d) + " × " + num(c.h) + " mm · 문 폭 " + num(c.dw) + " mm · 실사용 내경 " + num(inner.w) + " × " + num(inner.d) + " mm", qty: 1, amount: c.amt }],
       extraItems: cal.lines.map(function(l){ return { label: l.label, spec: "선택 옵션", amount: l.amount }; }),
       pending: pending,
       options: desc,
       memo: String(c.nt || "").trim(),
-      total: total, deposit: dp, balance: bal, depositPaid: paid,
+      total: total, deposit: dep, balance: bal, depositPaid: paid,
       pay: pay,
       notes: AQ.notesNew(isCard ? "카드결제" : "입금"),
       links: { blueprint: bpAbs, sim: simHref },
