@@ -68,6 +68,31 @@
     { v: 'slat', label: '03 시그니처', title: '03 시그니처 · 하단 세로결 800 + 상단 아트보드 1,200', sub: '하단 세로결 800 + 상단 아트보드 1,200', priceState: 'price' }
   ];
   var SIG_BASE_MM = 7500, SIG_BASE_PRICE = 120000, SIG_STEP_MM = 2000, SIG_STEP_PRICE = 30000;
+  /* 위아래 2톤(02 투톤 · 03 시그니처) 분할 높이 — 2026-12-28 대표 확정 (실제 벽체 판재 분할 연동)
+     · 표준 벽체(2,000mm): 하단 800 / 상단 1,200 (600×2,400 라인타공판 3조각 · 로스 0) — 현행 정본 유지
+     · 낮은 벽체(2,000mm 미만): 벽체 PB 적층 규칙(blueprint.html stack1000 = 하단 1,000 고정 + 상단 자투리)
+         전용우 님 은평 현장 외고 1,800 → 벽체 1,600 = 하단 1,000 / 상단 600
+     · 벽체 높이 = 외고(h) − 200 (바닥 골조 90 + 천장 세움띠 110), 표준 외고(2,195 이상)는 2,000 으로 캡
+     · configurator-beta.js toneSplitForHeight(h) · options.html · care-beta.html 미리보기가 모두 이 값 하나를 쓴다 */
+  var TONE_WALL_STD = 2000, TONE_STD_LOW = 800, TONE_STD_HIGH = 1200, TONE_LOW_FIXED = 1000, TONE_H_DROP = 200, TONE_EXT_STD = 2195;
+  function toneSplitOf(h0) {
+    var h = Number(h0);
+    var std = { low: TONE_STD_LOW, high: TONE_STD_HIGH, wall: TONE_WALL_STD, standard: true };
+    if (!isFinite(h) || h <= 0 || h >= TONE_EXT_STD) return std;   /* 표준 외고 2,195 이상 → 벽체 2,000 */
+    var wall = Math.min(TONE_WALL_STD, Math.round(h - TONE_H_DROP));
+    if (wall <= 0) return std;
+    var low = Math.min(TONE_LOW_FIXED, wall);
+    return { low: low, high: wall - low, wall: wall, standard: false };
+  }
+  function toneSplit(c0) {
+    var c = (c0 && typeof c0 === 'object') ? c0 : normalizeContract(c0);
+    return toneSplitOf(c && c.h);
+  }
+  /* 안내 문구용 — "하단 1,000 · 상단 600" (표준은 "하단 800 · 상단 1,200") */
+  function toneSplitText(c0, sep) {
+    var t = toneSplit(c0);
+    return '하단 ' + won(t.low) + (sep || ' · ') + '상단 ' + won(t.high);
+  }
   /* 구간표(안내용) — 4,000×4,000(내경 둘레 15,120mm)까지 2m 마다 +3만 */
   function signatureTiers() {
     var out = [{ max: SIG_BASE_MM, from: 0, amount: SIG_BASE_PRICE, label: SIG_BASE_MM.toLocaleString('ko-KR') + 'mm 이하' }];
@@ -469,6 +494,7 @@
   function compute(c0, s0) {
     var c = normalizeContract(c0);
     var sel = normalizeSel(s0, c);
+    var tsm = toneSplit(c);
     var inc = c.i;
     var lines = [], pending = [], cons = [], included = [];
     var add = 0;
@@ -502,7 +528,7 @@
     }
     if (sel.fin === 'slat') {
       var sig = signaturePrice(c);
-      lines.push({ k: 'fin', label: '03 시그니처 · 하단 세로결 800 + 상단 아트보드 1,200 (내경 둘레 ' + won(sig.perimeter) + 'mm · ' + sig.tier + ')', amount: sig.amount });
+      lines.push({ k: 'fin', label: '03 시그니처 · 하단 세로결 ' + won(tsm.low) + ' + 상단 아트보드 ' + won(tsm.high) + ' (내경 둘레 ' + won(sig.perimeter) + 'mm · ' + sig.tier + ')', amount: sig.amount });
     }
     sel.cq.forEach(function (k) { var it = consult(k); if (it) cons.push({ k: it.k, label: it.label, note: it.sub }); });
 
@@ -513,9 +539,10 @@
   /* 사람이 읽는 선택 요약 — 목록: [{label, value}] */
   function describe(c0, s0) {
     var c = normalizeContract(c0); var sel = normalizeSel(s0, c);
+    var tsm = toneSplit(c);
     var out = [];
     if (sel.fin === 'art') out.push({ k: 'fin', label: '마감', value: '02 투톤 · 상·하 아트보드 (상단 ' + art(sel.ab).label + ' · 하단 ' + art(sel.low).label + ')' });
-    else if (sel.fin === 'slat') out.push({ k: 'fin', label: '마감', value: '03 시그니처 · 하단 세로결 800 + 상단 아트보드 1,200 (상단 ' + art(sel.ab).label + ' · 하단 ' + slat(sel.sl).label + ' 세로결)' });
+    else if (sel.fin === 'slat') out.push({ k: 'fin', label: '마감', value: '03 시그니처 · 하단 세로결 ' + won(tsm.low) + ' + 상단 아트보드 ' + won(tsm.high) + ' (상단 ' + art(sel.ab).label + ' · 하단 ' + slat(sel.sl).label + ' 세로결)' });
     else {
       out.push({ k: 'fin', label: '마감', value: '01 스탠다드 · 통 아트보드' });
       out.push({ k: 'ab', label: '아트보드', value: art(sel.ab).label + ' · 3면' });
@@ -778,6 +805,8 @@
     SIG_BASE_MM: SIG_BASE_MM, SIG_BASE_PRICE: SIG_BASE_PRICE, SIG_STEP_MM: SIG_STEP_MM, SIG_STEP_PRICE: SIG_STEP_PRICE,
     railAllowed: railAllowed, railUAllowed: railUAllowed,
     PRESETS: PRESETS, presetOf: presetOf, presetOn: presetOn,
+    TONE_WALL_STD: TONE_WALL_STD, TONE_STD_LOW: TONE_STD_LOW, TONE_STD_HIGH: TONE_STD_HIGH, TONE_LOW_FIXED: TONE_LOW_FIXED, TONE_H_DROP: TONE_H_DROP, TONE_EXT_STD: TONE_EXT_STD,
+    toneSplitOf: toneSplitOf, toneSplit: toneSplit, toneSplitText: toneSplitText,
     contractIncludedText: contractIncludedText, contractMemoText: contractMemoText, finalMemoText: finalMemoText
   };
   root.BEOOption = api;

@@ -86,6 +86,18 @@
     { v:'art',  name:'02 투톤',     sub:'상·하 아트보드\n배색' },
     { v:'slat', name:'03 시그니처', sub:'하단 세로결 800\n+ 상단 아트보드 1,200' }
   ];
+  /* 03 시그니처 카드 부제 — 실제 벽체 판재 분할(표준 800/1,200 · 저층 1,000/600)을 그대로 쓴다 */
+  function finCardSub(f, c){
+    if (f.v !== 'slat') return f.sub;
+    var ts = O.toneSplit(c);
+    return '하단 세로결 ' + O.won(ts.low) + '\n+ 상단 아트보드 ' + O.won(ts.high);
+  }
+  /* 추천 조합 부제 — 03 시그니처 4종은 실제 벽체 판재 분할을 따른다 */
+  function presetSubText(p, c){
+    if (!p || !p.set || p.set.fin !== 'slat') return p ? p.sub : '';
+    var ts = O.toneSplit(c);
+    return '하단 세로결 ' + O.won(ts.low) + ' + 상단 아트보드 ' + O.won(ts.high);
+  }
 
   /* ---------------- 저장값 복원 (고르는 중 선택 · 제작 요청 결과 코드) ---------------- */
   function restore(c0){
@@ -129,9 +141,28 @@
     var mode = opts.mode === 'result' ? 'result' : 'edit';
     var resultAt = opts.resultAt || '';
     var sel = O.normalizeSel(opts.sel || O.defaultSel(contract), contract);
-    /* 결제 방법 — 고르는 화면은 계좌입금을 기본으로 (pay 가 없던 구형 결과 링크는 그대로 '' 유지) */
-    if (mode === 'edit' && !sel.pay) sel.pay = 'bank';
+    /* 계약금 입금 완료(dep:1) 고객 — 계약 단계에서 결제가 이미 끝났으므로 STEP 04 결제 방법·증빙 선택 UI 는 숨기고
+       잔금 합산 안내 1줄만 보여 준다 (2026-12-28 대표 선택 · ⭐ 9.6점). dep:0(입금 전) 흐름은 기존 그대로. */
+    function depPaidOn(){ return !!(contract && contract.dep === 1); }
+    /* 결제 방법 — 고르는 화면은 계좌입금을 기본으로 (pay 가 없던 구형 결과 링크는 그대로 '' 유지). dep:1 은 결제 선택 UI 가 없다 */
+    if (mode === 'edit' && !sel.pay && !depPaidOn()) sel.pay = 'bank';
     var rcptMemo = { rcpt: sel.rcpt || '', rcptNote: sel.rcptNote || '' };
+    function payLineText(){ return depPaidOn() ? '' : O.payRcptLine(sel); }
+    /* 잔금 합산 안내 1줄 — 추가금 > 0 이면 잔금 합산 문구, 0원이면 잔금 금액만 깔끔하게 */
+    function paidBalanceNote(cal){
+      var add = cal ? (Number(cal.add) || 0) : 0;
+      if (add > 0) return '옵션 추가금은 잔금에 합산됩니다 (카드·할부 요청 가능)';
+      var baseAmt = Number(contract.amt) || 0;
+      var dep = (Number(contract.dp) > 0) ? Number(contract.dp) : Math.floor(baseAmt / 2);
+      var bal = Math.max(0, (cal ? Number(cal.total) : baseAmt) - dep);
+      return '잔금 ' + O.won(bal) + '원 · 추가금 없음';
+    }
+    function paidNoteHtml(cal){
+      if (!depPaidOn()) return '';
+      return '<section class="aic aipaid" id="aiPaidNote" aria-label="잔금 안내">'
+        + '<p class="aipaid-line">' + esc(paidBalanceNote(cal)) + '</p>'
+        + '</section>';
+    }
     var memoOpen = null;
     /* 2026-12-28 — 3D 기본 메인 + 2D 보조(도면) 탭: 링크를 열자마자 3D 가 첫 화면에 바로 뜬다 */
     var pv = { mode: '3d', ready: false, iframe: null, timer: 0, slow: false, applied: null };
@@ -270,21 +301,20 @@
       [0.25, 0.5, 0.75].forEach(function(t){
         s.push('<line x1="' + (24 + 312 * t).toFixed(1) + '" y1="268" x2="' + (96 + 168 * t).toFixed(1) + '" y2="222" stroke="rgba(21,18,13,.10)" stroke-width="1"/>');
       });
-      /* 벽면 마감 */
-      if (sel.fin === 'art') {
-        s.push('<rect x="96" y="70" width="168" height="76" fill="' + ab.hex + '"/>');
-        s.push('<rect x="96" y="146" width="168" height="76" fill="' + low.hex + '"/>');
-        s.push('<polygon points="24,24 96,70 96,146 24,146" fill="' + ab.hex + '"/>');
-        s.push('<polygon points="24,146 96,146 96,222 24,268" fill="' + low.hex + '"/>');
-        s.push('<polygon points="336,24 264,70 264,146 336,146" fill="' + ab.hex + '"/>');
-        s.push('<polygon points="336,146 264,146 264,222 336,268" fill="' + low.hex + '"/>');
-      } else if (sel.fin === 'slat') {
-        s.push('<rect x="96" y="70" width="168" height="76" fill="' + ab.hex + '"/>');
-        s.push('<rect x="96" y="146" width="168" height="76" fill="url(#aiPvSlat)"/>');
-        s.push('<polygon points="24,24 96,70 96,146 24,146" fill="' + ab.hex + '"/>');
-        s.push('<polygon points="24,146 96,146 96,222 24,268" fill="url(#aiPvSlat)"/>');
-        s.push('<polygon points="336,24 264,70 264,146 336,146" fill="' + ab.hex + '"/>');
-        s.push('<polygon points="336,146 264,146 264,222 336,268" fill="url(#aiPvSlat)"/>');
+      /* 벽면 마감 — 02 투톤·03 시그니처 분할은 실제 벽체 판재 분할 연동 (option-select.js toneSplit 정본 · options.html 과 같은 그림)
+         표준 벽체(2,000) 하단 800 / 상단 1,200 · 낮은 벽체는 하단 1,000 고정 + 상단 자투리 (전용우 외고 1,800 → 1,000/600) */
+      var tsP = O.toneSplit(contract);
+      var tF = (tsP && tsP.wall > 0) ? Math.max(0, Math.min(1, tsP.low / tsP.wall)) : 0.4;
+      var tYB = +(222 - tF * 152).toFixed(1), tYO = +(268 - tF * 244).toFixed(1);
+      var tTopH = +(tYB - 70).toFixed(1), tLowH = +(222 - tYB).toFixed(1);
+      if (sel.fin === 'art' || sel.fin === 'slat') {
+        var lowFill = (sel.fin === 'art') ? low.hex : 'url(#aiPvSlat)';
+        s.push('<rect x="96" y="70" width="168" height="' + tTopH + '" fill="' + ab.hex + '"/>');
+        s.push('<rect x="96" y="' + tYB + '" width="168" height="' + tLowH + '" fill="' + lowFill + '"/>');
+        s.push('<polygon points="24,24 96,70 96,' + tYB + ' 24,' + tYO + '" fill="' + ab.hex + '"/>');
+        s.push('<polygon points="24,' + tYO + ' 96,' + tYB + ' 96,222 24,268" fill="' + lowFill + '"/>');
+        s.push('<polygon points="336,24 264,70 264,' + tYB + ' 336,' + tYO + '" fill="' + ab.hex + '"/>');
+        s.push('<polygon points="336,' + tYO + ' 264,' + tYB + ' 264,222 336,268" fill="' + lowFill + '"/>');
       } else {
         var sf = {}; sf[sel.sf] = 1; if (sel.s2 && sel.sf2) sf[sel.sf2] = 1;
         s.push('<rect x="96" y="70" width="168" height="152" fill="' + (sf.back ? 'url(#aiPvSlat)' : ab.hex) + '"/>');
@@ -649,7 +679,7 @@
         + '</span>'
         + '<span class="apr-trim">' + esc(p.trim || '') + (p.badge ? '<em class="apr-badge">' + esc(p.badge) + '</em>' : '') + '</span>'
         + '<b>' + esc(p.name) + '</b>'
-        + '<small>' + esc(p.sub) + '</small>'
+        + '<small>' + esc(presetSubText(p, contract)) + '</small>'
         + '<span class="apr-ck" aria-hidden="true">' + ICON_CHECK + '</span>'
         + '</button>';
     }
@@ -666,7 +696,7 @@
             return '<button type="button" class="afin" data-act="fin" data-v="' + f.v + '" aria-pressed="' + (on ? 'true' : 'false') + '">'
               + '<span class="afin-ic" aria-hidden="true">' + FIN_ICON[f.v] + '</span>'
               + '<b>' + esc(f.name) + '</b>'
-              + '<small>' + esc(f.sub).replace(/\n/g, '<br>') + '</small>'
+              + '<small>' + esc(finCardSub(f, contract)).replace(/\n/g, '<br>') + '</small>'
               + '<span class="afin-pr' + (pr.cls ? ' ' + pr.cls : '') + '">' + pr.text + '</span>'
               + '<span class="aopt-ck" aria-hidden="true">' + ICON_CHECK + '</span>'
               + '</button>';
@@ -737,14 +767,16 @@
           }
         }
       } else if (sel.fin === 'art') {
-        b += swBlock('상단 아트보드 색', '위쪽 절반', 'ab', O.ARTBOARD, sel.ab, 'felt', 'ab');
-        b += swBlock('하단 아트보드 색', '아래쪽 절반', 'low', O.ARTBOARD, sel.low, 'felt', 'ab');
-        b += '<p class="asec-note">허리 몰딩 없이 상·하 아트보드가 만나는 투톤 구성입니다. 포인트 1면 라인타공까지 기본 포함(+0원)입니다.</p>';
+        var tsA = O.toneSplit(contract);
+        b += swBlock('상단 아트보드 색', '상단 ' + O.won(tsA.high) + 'mm', 'ab', O.ARTBOARD, sel.ab, 'felt', 'ab');
+        b += swBlock('하단 아트보드 색', '하단 ' + O.won(tsA.low) + 'mm', 'low', O.ARTBOARD, sel.low, 'felt', 'ab');
+        b += '<p class="asec-note">허리 몰딩 없이 상·하 아트보드가 만나는 투톤 구성입니다(' + O.toneSplitText(contract) + '). 포인트 1면 라인타공까지 기본 포함(+0원)입니다.</p>';
       } else {
-        b += swBlock('상단 아트보드 색', '위쪽 절반', 'ab', O.ARTBOARD, sel.ab, 'felt', 'ab');
+        var tsS = O.toneSplit(contract);
+        b += swBlock('상단 아트보드 색', '상단 ' + O.won(tsS.high) + 'mm', 'ab', O.ARTBOARD, sel.ab, 'felt', 'ab');
         b += swBlock('하단 세로결 라인타공 색', '시공 4색 · 001 · 002 · 004 · 007', 'sl', O.SLAT.filter(function(x){ return O.TONE_SLAT.indexOf(x.v) >= 0; }), sel.sl, 'slat', 'sl');
         var sp = O.signaturePrice(contract);
-        b += '<p class="asec-note">하단 세로결 800 · 상단 아트보드 1,200 구성입니다. 추가금은 내경 둘레 구간으로 자동 계산되어 금액에 바로 반영됩니다(내경 둘레 ' + O.won(sp.perimeter) + 'mm · +' + won(sp.amount) + ').</p>';
+        b += '<p class="asec-note">' + O.toneSplitText(contract) + ' 구성입니다' + (tsS.standard ? '(라인타공판 600×2,400 기준 · 로스 0mm)' : '') + '. 추가금은 내경 둘레 구간으로 자동 계산되어 금액에 바로 반영됩니다(내경 둘레 ' + O.won(sp.perimeter) + 'mm · +' + won(sp.amount) + ').</p>';
       }
       return b;
     }
@@ -1040,20 +1072,23 @@
       var L = [];
       L.push('[베오방음] ' + (contract.n || '') + ' 님 옵션 선택을 마쳤습니다.');
       L.push('계약번호 ' + contract.id + ' · 최종 금액 ' + won(cal.total) + ' (부가세 포함' + (cal.pending.length ? ', 협의 중 항목 별도' : '') + ')');
-      var payLine = O.payRcptLine(sel);
+      var payLine = payLineText();
       if (payLine) L.push('결제·증빙: ' + payLine);
+      if (depPaidOn()) L.push('잔금 안내: ' + paidBalanceNote(cal));
       L.push('선택 링크: ' + resultUrl());
       return L.join('\n');
     }
     function resultHtml(cal){
       var smsHref = 'sms:01030015906?&body=' + encodeURIComponent(smsText(cal));
-      var payLine = O.payRcptLine(sel);
+      var payLine = payLineText();
+      var paidNote = depPaidOn() ? paidBalanceNote(cal) : '';
       return '<section class="aic" aria-label="제작 요청 완료">'
         + '<div class="aires-top"><span class="aires-badge">' + ICON_CHECK + ' 제작 요청 완료' + (resultAt ? ' · ' + esc(resultAt) : '') + '</span><span class="aiceyebrow">YOUR CHOICE</span></div>'
         + '<h2 class="aic-h">고르신 옵션표</h2>'
         + '<p class="aic-sub">' + esc(contract.n || '고객') + ' 님, 고르신 내부 분위기와 금액을 한눈에 확인해 주세요.</p>'
         + '<div class="adesc-list">' + descHtml(true) + '</div>'
         + (payLine ? '<div class="aires-pay"><span>결제 · 증빙</span><b>' + esc(payLine) + '</b></div>' : '')
+        + (paidNote ? '<div class="aires-pay"><span>잔금 안내</span><b>' + esc(paidNote) + '</b></div>' : '')
         + '</section>'
         + '<section class="aic" aria-label="금액">'
         + '<span class="aiceyebrow">PRICE</span><h2 class="aic-h">금액</h2>'
@@ -1118,7 +1153,8 @@
     function finalChecksHtml(cal){
       var g = O.grade(contract.g).label;
       var inner = innerOf(contract, g, O.doorOf(contract, sel).ds);
-      var payLine = O.payRcptLine(sel);
+      var payLine = payLineText();
+      var paidNote = depPaidOn() ? paidBalanceNote(cal) : '';
       return '<div class="aisheet-block aiconfirm" id="aiFinalCheck">'
         + '<h3>제작 전 최종 확인 · 4가지를 모두 확인해 주세요</h3>'
         + '<label class="aick"><input type="checkbox" data-conf="1"><span><b>① 규격 · 외고</b>'
@@ -1127,7 +1163,7 @@
         + '</span></label>'
         + '<label class="aick"><input type="checkbox" data-conf="2"><span><b>② 문 위치 · 경첩 · 문 폭</b>' + esc(doorSummaryText()) + '</span></label>'
         + '<label class="aick"><input type="checkbox" data-conf="3"><span><b>③ 내부 마감 · 아트보드</b>' + esc(finishLine()) + '</span></label>'
-        + '<label class="aick"><input type="checkbox" data-conf="4"><span><b>④ 총액 · 결제/증빙</b>' + esc('최종 금액 ' + won(cal.total) + ' (부가세 포함)' + (payLine ? ' · ' + payLine : ' · 결제 방법 미선택')) + '</span></label>'
+        + '<label class="aick"><input type="checkbox" data-conf="4"><span><b>' + (depPaidOn() ? '④ 총액 · 잔금' : '④ 총액 · 결제/증빙') + '</b>' + esc('최종 금액 ' + won(cal.total) + ' (부가세 포함)' + (depPaidOn() ? ' · ' + paidNote : (payLine ? ' · ' + payLine : ' · 결제 방법 미선택'))) + '</span></label>'
         + '</div>'
         + '<p class="aiconfirm-warn" id="aiConfWarn" role="status" aria-live="polite" hidden>위 4가지를 모두 확인하신 뒤에 요청해 주세요.</p>';
     }
@@ -1151,7 +1187,7 @@
     function openSheet(){
       var cal = O.compute(contract, sel);
       var url = resultUrl();
-      var payLine = O.payRcptLine(sel);
+      var payLine = payLineText();
       var smsHref = 'sms:01030015906?&body=' + encodeURIComponent(smsText(cal));
       sheetIn.innerHTML = '<div class="aisheet-grab" aria-hidden="true"></div>'
         + '<div class="aisheet-h"><div class="ttl"><span class="aiceyebrow">FINAL CHECK</span><h2 id="aiSheetTitle">이대로 제작 요청할까요?</h2></div>'
@@ -1300,8 +1336,11 @@
         document.body.classList.remove('ai-bar-on');
         if (pv.mode !== '3d') setPvMode('3d');
       } else {
-        body.innerHTML = doorSection() + moodSection() + detailSection() + requestSection() + paymentSection()
-          + '<p class="ainline-note">마음에 드는 분위기를 고르시고, 결제 방법과 받으실 증빙을 고르신 뒤 아래 <b>이대로 제작 요청!</b> 버튼을 눌러 주세요. 계약에 없는 옵션은 최종 확인 후 안내드립니다.</p>';
+        body.innerHTML = doorSection() + moodSection() + detailSection() + requestSection()
+          + (depPaidOn() ? paidNoteHtml(cal) : paymentSection())
+          + '<p class="ainline-note">' + (depPaidOn()
+              ? '마음에 드는 분위기를 고르시고 아래 <b>이대로 제작 요청!</b> 버튼을 눌러 주세요. 계약에 없는 옵션은 최종 확인 후 안내드립니다.'
+              : '마음에 드는 분위기를 고르시고, 결제 방법과 받으실 증빙을 고르신 뒤 아래 <b>이대로 제작 요청!</b> 버튼을 눌러 주세요. 계약에 없는 옵션은 최종 확인 후 안내드립니다.') + '</p>';
         bindMemo();
         bindPayNote();
         syncCardReq();
