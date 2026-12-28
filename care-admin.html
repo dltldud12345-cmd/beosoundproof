@@ -208,7 +208,7 @@
   .opt-paybadge.muted{background:var(--soft);color:var(--body)}
   .opt-rlist{display:grid;gap:0;margin-top:4px}
   .opt-rline{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:5px 0;border-bottom:1px dashed var(--line2);font-size:12.5px;line-height:1.5}
-  .opt-rline span{color:var(--muted);font-weight:700;flex:0 0 auto;word-break:keep-all}
+  .opt-rline span{color:var(--muted);font-weight:700;flex:0 1 auto;min-width:0;word-break:keep-all;overflow-wrap:anywhere}
   .opt-rline b{color:var(--ink);font-weight:800;text-align:right;min-width:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
   .opt-rline.pend b{color:var(--warn);font-weight:700}
   .opt-rline.tot{border-bottom:0;padding-top:8px;font-size:13.5px}
@@ -472,7 +472,19 @@
   .mgbox .mg-lines li{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px dashed var(--line2);font-size:11.5px;color:var(--ink2);font-weight:600}
   .mgbox .mg-lines li b{font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
   .mgbox .mg-note{margin:8px 0 0;font-size:10.5px;line-height:1.55;color:var(--muted);font-weight:600}
-  @media (max-width:420px){ .mgbox .mg-kpi{padding:7px 6px} .mgbox .mg-kpi b{font-size:11.5px;letter-spacing:-.03em} }
+  .mgbox .mg-low{margin-top:8px;border:1px solid var(--line2);border-radius:10px;background:#fff;padding:8px 9px;min-width:0}
+  .mgbox .mg-low-h{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;font-size:11px;font-weight:800;color:var(--ink2)}
+  .mgbox .mg-low-h > span{font-size:10px;font-weight:700;color:var(--muted)}
+  .mgbox .mg-low-h > b.mg-low-save{margin-left:auto;font-size:12px;font-weight:800;color:#0F6B4E;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .mgbox .mg-low.std .mg-low-h > b.mg-low-save{color:var(--muted)}
+  .mgbox .mg-low-list{margin:5px 0 0;padding:0;list-style:none}
+  .mgbox .mg-low-list li{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px dashed var(--line2);font-size:11px;color:var(--ink2);font-weight:600;line-height:1.45}
+  .mgbox .mg-low-list li:last-child{border-bottom:0}
+  .mgbox .mg-low-list li span{flex:0 0 auto;color:var(--muted);font-weight:700}
+  .mgbox .mg-low-list li b{font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;text-align:right;min-width:0;overflow-wrap:anywhere}
+  .mgbox .mg-low-note{margin:4px 0 0;font-size:10px;line-height:1.5;color:var(--muted);font-weight:700}
+  @media (max-width:420px){ .mgbox .mg-kpi{padding:7px 6px} .mgbox .mg-kpi b{font-size:11.5px;letter-spacing:-.03em} .mgbox .mg-sum{font-size:11px} }
+  @media (max-width:380px){ .mgbox > summary{gap:4px} .mgbox .mg-tag{font-size:9px;padding:1px 5px} .mgbox .mg-sum{font-size:10.5px} }
 
   /* ---------- 2026-12-28 · 발주·제작 미리보기 모달 (인쇄 / PDF) ---------- */
   .bp-hide-ifr{position:fixed;left:-10000px;top:0;width:900px;height:1200px;border:0;visibility:hidden;pointer-events:none}
@@ -1261,6 +1273,9 @@
        · 슈퍼싱글 플러스 문 면 220 · 나머지 110 → 문 면 방향 -348 · 나머지 -238
        · 더블           4면 220(110+30+80) → (W-458) × (D-458) */
   var INNER_FINISH_DROP = 18;
+  /* 내경 높이 정본 — care-beta.html innerHeight 와 같은 기준(외고 − 217 · 공개 화면은 「약」 표기). */
+  var INNER_H_DROP = 217;
+  function innerHeight(h){ h = Number(h); return (isFinite(h) && h > INNER_H_DROP) ? Math.round(h - INNER_H_DROP) : 0; }
   function innerDims(w, d, grade, doorSide){
     var g = String(grade || "");
     var ds = doorSide || "front";
@@ -1989,28 +2004,132 @@
       render();
     }).catch(function(){ PRICE_COST_STATE = "err"; render(); });
   }
+  /* ---------- 2026-12-29 · B안 예상 마진 — 요약 줄 금액·율 동시 표시 + 원판(600×2,400) 재단·표준 외고 대비 저층 절감 + 옵션 추가금 연동 ----------
+     정본(임의 수치 금지):
+       · 표준 부스 외고 — 슈퍼싱글·플러스 2,195 · 더블 2,207.5 · 더블+바닥 방진·고출력 2,217.5  (2,280 은 알판 기준)
+       · 벽체 PB 2,000(1,000×2단) · 벽 아트보드 1,980(1,000+980) — blueprint.html #4546 (외고 − 200 = 벽체, − 20 = 아트보드)
+       · 원판 600×2,400 환산 — 600 모듈 열 · 길이 합 2,400 이내 묶음 (blueprint.html stockCount 와 같은 규칙)
+       · 원가 계수 — price_admin RPC(base) · 옵션 원가는 price_admin.opt, 키가 없으면 admin.html PS_OPTS 기준계수(bp) ÷ 1.23 */
+  var MG_STD_H = { single: 2195, plus: 2195, double: 2207.5 };
+  var MG_FLOORVIB_H = 10;                       /* 더블 바닥 방진·고출력 10T — 2,207.5 → 2,217.5 */
+  var MG_WALL_STD = 2000, MG_ART_STD = 1980, MG_WALL_DROP = 200, MG_ART_GAP = 20, MG_STOCK_W = 600, MG_STOCK_L = 2400;
+  var MG_OPT_BP = {                             /* admin.html PS_OPTS.bp — 서버 opt 원가표에 키가 없을 때만 */
+    win600: 189420, win800: 243540, win1200: 297660, dblwin: 378840, casement: 270600,
+    project: 282900, project600: 186960, railu: 90909, slat: 81180,
+    floorvib: 319800, floorvibLarge: 528900
+  };
+  var MG_OPT_MUL = 1.23, MG_SLAT_PANEL_PRICE = 40000;
+  function mgStockSheets(lens){                 /* 원판 600×2,400 — 길이 합 2,400 이내 묶음 장수 */
+    var bins = [];
+    (lens || []).slice().sort(function(a, b){ return b - a; }).forEach(function(l){
+      var put = false;
+      for (var i = 0; i < bins.length; i++){ if (bins[i] + l <= MG_STOCK_L + 0.5){ bins[i] += l; put = true; break; } }
+      if (!put) bins.push(l);
+    });
+    return bins.length;
+  }
+  function mgStack(total){                      /* 1,000 ㎜ 적층 — 하단 1,000 + 상단 자투리 (blueprint stack1000) */
+    var out = [], rem = Math.max(0, Math.round(total));
+    while (rem > 1000.5){ out.push(1000); rem -= 1000; }
+    if (rem > 0.5) out.push(rem);
+    return out;
+  }
+  function mgSheetCount(cols, totalH){
+    var st = mgStack(totalH), arr = [];
+    for (var i = 0; i < cols; i++) for (var j = 0; j < st.length; j++) arr.push(st[j]);
+    return mgStockSheets(arr);
+  }
+  function mgOptKey(sel, line){
+    if (!line) return "";
+    if (line.k === "win") return ({ "600x800": "win600", "800x800": "win800", "1200x800": "win1200", "double1200": "dblwin", "casement": "casement" })[sel && sel.win] || "";
+    if (line.k === "pr") return (sel && sel.pr === "in600") ? "project600" : "project";
+    if (line.k === "li") return (sel && sel.li === "rail_u") ? "railu" : "";
+    if (line.k === "s2") return "slat";
+    if (line.k === "fv") return "floorvib";
+    return "";   /* fin(03 시그니처) 등 원가 기준 없는 옵션은 "" → 원가 미반영으로 표기 */
+  }
+  function mgOptResult(q){
+    var O = window.BEOOption, res = optResOf(q.id);
+    if (!O || !res || !res.code) return null;
+    var dec = null, cal = null;
+    try { dec = O.decode(res.code); if (dec && dec.kind === "result") cal = O.compute(dec.contract, dec.sel); } catch(e){}
+    return (dec && cal) ? { sel: dec.sel || {}, cal: cal } : null;
+  }
   function marginCalc(q){
     if (!PRICE_COST || !PRICE_COST.base) return null;
     var ac = allinContractOf(q);
     var b = PRICE_COST.base, w = ac.w, d = ac.d, h = ac.h;
     var gk = ac.c.g;
-    var aFloor = w * d / 1e6, aWall = 2 * (w + d) * h / 1e6, rF = aFloor / 4, rW = aWall / 18.24;
+    var aFloor = w * d / 1e6, rF = aFloor / 4;
     var wMul = gk === "double" ? 2 : (gk === "plus" ? (1 + Math.min(.5, Math.max(.15, w / (2 * (w + d))))) : 1);
     var wMulMat = gk === "double" ? 1.833 : wMul;
+    /* 고객 선택 결과 → 옵션 추가금·원가 · 바닥 방진 여부(표준 외고 +10) */
+    var optR = mgOptResult(q);
+    var sel = optR ? optR.sel : null;
+    var fvOn = !!(ac.c.i && ac.c.i.fv) || !!(sel && sel.fv);
+    var optAdd = 0, optCost = 0, optRows = [], optUnknown = [];
+    if (optR){
+      var serverOpt = (PRICE_COST.opt && typeof PRICE_COST.opt === "object") ? PRICE_COST.opt : {};
+      var large = w > 2400 || d > 2400;
+      (optR.cal.lines || []).forEach(function(l){
+        var amt = Math.round(Number(l.amount) || 0);
+        if (!(amt > 0)) return;
+        var key = mgOptKey(sel, l), cost = null;
+        if (key){
+          var sv = serverOpt[key];
+          if (key === "floorvib" && large){
+            cost = MG_OPT_BP.floorvibLarge / MG_OPT_MUL;       /* 2,400 초과 구간 — admin PS_OPTS.bpLarge ÷ 1.23 */
+          } else if (sv !== null && sv !== undefined && isFinite(Number(sv))){
+            cost = Number(sv);
+            if (key === "slat") cost = cost * (amt / MG_SLAT_PANEL_PRICE) / 3;   /* 서버 계수는 판 3장 기준 */
+          } else if (MG_OPT_BP[key] !== undefined){
+            cost = MG_OPT_BP[key] / MG_OPT_MUL;
+          }
+        }
+        var known = cost !== null && isFinite(cost);
+        if (!known){ optUnknown.push(l.label); cost = 0; }
+        cost = Math.round(cost);
+        optAdd += amt; optCost += cost;
+        optRows.push({ k: l.k, label: l.label, amount: amt, cost: cost, known: known });
+      });
+    }
+    /* 표준 외고 — 슈퍼싱글·플러스 2,195 · 더블 2,207.5 · 더블+바닥 방진 2,217.5 (2,280 은 알판 기준) */
+    var hStd = (MG_STD_H[gk] != null ? MG_STD_H[gk] : 2195) + ((gk === "double" && fvOn) ? MG_FLOORVIB_H : 0);
+    var low = h < hStd - 0.5;
+    var wallTop = low ? Math.max(0, Math.round(h) - MG_WALL_DROP) : MG_WALL_STD;   /* #4546 — 외고 − 200 */
+    var artH = Math.max(0, wallTop - MG_ART_GAP);                                   /* 벽 아트보드 = 벽체 − 20 */
+    function wallCost(hh){
+      var rW = 2 * (w + d) * hh / 1e6 / 18.24;
+      return { matW: 0.65 * (b.PSB || 0) * rW * wMulMat,
+               work: (b.PSW || 0) * (0.35 * rF + 0.65 * rW * (1 + (wMul - 1) * 0.7)) };
+    }
+    var cur = wallCost(h), std = wallCost(hStd);
     var matF = 0.35 * (b.PSB || 0) * rF;
-    var matW = 0.65 * (b.PSB || 0) * rW * wMulMat;
-    var work = (b.PSW || 0) * (0.35 * rF + 0.65 * rW * (1 + (wMul - 1) * 0.7));
+    var matW = cur.matW, work = cur.work;
     var door = (b.PSD || 0) * (gk === "single" ? 1 : 2);
     var days = aFloor > 9 ? 2 : 1;
     var one = Math.round((b.PSDY || 0) * 1.1);
     var labor = one * days;
     var fixed = (b.PSP || 0) + (b.PSS || 0);
-    var cost = matF + matW + work + door + fixed + labor;
-    var rev = ac.amt || 0;
+    var baseCost = matF + matW + work + door + fixed + labor;
+    var cost = baseCost + optCost;
+    var rev = (ac.amt || 0) + optAdd;
     var margin = rev - cost;
+    var saving = Math.max(0, (std.matW + std.work) - (matW + work));
+    var marginStd = margin - saving;
+    /* 원판 600×2,400 환산 — 벽판 열(600 모듈) · 내벽 판은 벽체 자재 계수(wMulMat)로 반영 · 아트보드 3면 */
+    var outerCols = 2 * Math.ceil(Math.max(1, w) / MG_STOCK_W) + 2 * Math.ceil(Math.max(1, d) / MG_STOCK_W);
+    var wallCols = Math.max(1, Math.round(outerCols * wMulMat));
+    var artCols = Math.max(1, Math.round(outerCols * 3 / 4));
     return { rev: rev, cost: cost, margin: margin, rate: rev > 0 ? margin / rev : 0,
+             stdRate: rev > 0 ? marginStd / rev : 0, saving: saving, low: low, h: h,
+             hStd: hStd, wallTop: wallTop, artH: artH, wallCols: wallCols, artCols: artCols,
+             sheetsWallStd: mgSheetCount(wallCols, MG_WALL_STD), sheetsWallCur: mgSheetCount(wallCols, wallTop),
+             sheetsArtStd: mgSheetCount(artCols, MG_ART_STD), sheetsArtCur: mgSheetCount(artCols, artH),
+             optAdd: optAdd, optCost: optCost, optRows: optRows, optUnknown: optUnknown,
              matF: matF, matW: matW, work: work, door: door, fixed: fixed, labor: labor, days: days, one: one, gk: gk };
   }
+  function mgNumList(arr){ return (arr || []).map(num).join("+"); }
   function marginBoxHtml(q){
     if (!PRICE_COST || !PRICE_COST.base){
       var msg = PRICE_COST_STATE === "loading" ? "서버 원가를 불러오는 중…" : "서버 원가(price_admin)를 받지 못했습니다 — 관리자 키를 다시 확인하거나 새로고침해 주세요.";
@@ -2019,20 +2138,55 @@
     var m = marginCalc(q);
     if (!m) return "";
     var rateTxt = (m.rate * 100).toFixed(1) + "%";
-    return '<details class="mgbox" data-mgbox="' + esc(q.id) + '">'
-      + '<summary><b>예상 마진</b><span class="mg-tag">관리자 전용 · 추정</span><span class="mg-sum">' + esc(rateTxt) + '</span></summary>'
-      + '<div class="mg-body"><div class="mg-kpis">'
-      + '<div class="mg-kpi"><span>예상 매출</span><b>' + esc(won(m.rev)) + '</b><small>계약 금액 · 부가세 포함</small></div>'
-      + '<div class="mg-kpi"><span>추정 원가</span><b>' + esc(won(Math.round(m.cost))) + '</b><small>자재·공임·도어·운송·인건비 ' + m.days + '일</small></div>'
-      + '<div class="mg-kpi"><span>예상 마진</span><b>' + esc(won(Math.round(m.margin))) + '</b><small>마진율 ' + esc(rateTxt) + '</small></div>'
-      + '</div><ul class="mg-lines">'
+    var sumTxt = won(Math.round(m.margin)) + " · " + rateTxt;
+    var revSub = m.optAdd > 0 ? ("옵션 +" + won(m.optAdd) + " 포함") : "계약 금액 · 부가세 포함";
+    var costSub = "자재·공임·도어·운송·인건비 " + m.days + "일" + (m.optCost > 0 ? " + 옵션" : "");
+    var lines = ''
       + '<li><span>판 · 마감재</span><b>' + esc(won(Math.round(m.matF))) + '</b></li>'
       + '<li><span>벽체 자재' + (m.gk === "double" ? ' (4면 2중 · 내벽 1겹 계수)' : (m.gk === "plus" ? ' (문 면 2중 계수)' : '')) + '</span><b>' + esc(won(Math.round(m.matW))) + '</b></li>'
       + '<li><span>재단 · 제작 공임</span><b>' + esc(won(Math.round(m.work))) + '</b></li>'
       + '<li><span>방음도어 ' + (m.gk === "single" ? "1짝" : "2짝") + ' · 합판·부자재 · 운송</span><b>' + esc(won(Math.round(m.door + m.fixed))) + '</b></li>'
-      + '<li><span>인건비 ' + m.days + '일 (1일 ' + esc(won(m.one)) + ')</span><b>' + esc(won(Math.round(m.labor))) + '</b></li>'
-      + '</ul>'
-      + '<p class="mg-note">추정치 — 단가 기준: 관리자 단가표(price_admin)의 판·공임·도어·부자재·운송·인건비 계수에 면적 비례(바닥 4㎡·벽 18.24㎡ 기준)를 적용. 도어는 등급별 1~2짝, 인건비는 9㎡ 초과 시 2일. 고객 옵션 추가금·할인·지역 운송 추가금은 반영하지 않았으며 실제 발주·시공 조건에 따라 달라질 수 있습니다.</p>'
+      + '<li><span>인건비 ' + m.days + '일 (1일 ' + esc(won(m.one)) + ')</span><b>' + esc(won(Math.round(m.labor))) + '</b></li>';
+    if (m.optAdd > 0){
+      lines += '<li data-mg="opt-add"><span>옵션 추가금 (고객 선택 ' + m.optRows.length + '건)</span><b>+' + esc(won(m.optAdd)) + '</b></li>';
+      lines += '<li data-mg="opt-cost"><span>옵션 원가' + (m.optUnknown.length ? ' (원가 미반영 ' + m.optUnknown.length + '건)' : '') + '</span><b>−' + esc(won(m.optCost)) + '</b></li>';
+    }
+    var lowHtml;
+    if (m.low){
+      var dWall = m.sheetsWallStd - m.sheetsWallCur, dArt = m.sheetsArtStd - m.sheetsArtCur;
+      lowHtml = '<div class="mg-low" data-mg-low="1">'
+        + '<div class="mg-low-h"><b>저층 절감</b><span>표준 외고 ' + esc(num(m.hStd)) + ' → 현재 ' + esc(num(m.h)) + '</span><b class="mg-low-save" data-mg="saving">+' + esc(won(Math.round(m.saving))) + '</b></div>'
+        + '<ul class="mg-low-list">'
+        + '<li><span>벽체 PB</span><b data-mg="wall-cut">' + esc(num(MG_WALL_STD) + ' (1,000×2) → ' + num(m.wallTop) + ' (' + mgNumList(mgStack(m.wallTop)) + ')') + '</b></li>'
+        + '<li><span>벽 아트보드</span><b data-mg="art-cut">' + esc(num(MG_ART_STD) + ' (1,000+980) → ' + num(m.artH) + ' (' + mgNumList(mgStack(m.artH)) + ')') + '</b></li>'
+        + '<li><span>원판 600×2,400 환산</span><b data-mg="sheets">' + esc('벽판 ' + m.sheetsWallStd + '→' + m.sheetsWallCur + '장 (−' + dWall + ') · 아트보드 ' + m.sheetsArtStd + '→' + m.sheetsArtCur + '장 (−' + dArt + ')') + '</b></li>'
+        + '</ul>'
+        + '<p class="mg-low-note">표준 외고 기준 마진율 ' + esc((m.stdRate * 100).toFixed(1) + '%') + ' → 현재 ' + esc(rateTxt) + ' (' + esc(((m.rate - m.stdRate) * 100).toFixed(1) + '%p)') + '. 절감액은 같은 원가 계수로 외고만 표준값(' + esc(num(m.hStd)) + ')으로 계산한 값입니다.</p>'
+        + '</div>';
+    } else {
+      lowHtml = '<div class="mg-low std" data-mg-low="0">'
+        + '<div class="mg-low-h"><b>표준 높이</b><span>외고 ' + esc(num(m.h)) + ' ≥ 표준 ' + esc(num(m.hStd)) + '</span><b class="mg-low-save" data-mg="saving">절감 0원</b></div>'
+        + '<ul class="mg-low-list">'
+        + '<li><span>벽체 PB</span><b data-mg="wall-cut">' + esc(num(MG_WALL_STD) + ' (1,000×2)') + '</b></li>'
+        + '<li><span>벽 아트보드</span><b data-mg="art-cut">' + esc(num(MG_ART_STD) + ' (1,000+980)') + '</b></li>'
+        + '<li><span>원판 600×2,400 환산</span><b data-mg="sheets">' + esc('벽판 ' + m.sheetsWallStd + '장 · 아트보드 ' + m.sheetsArtStd + '장') + '</b></li>'
+        + '</ul>'
+        + '</div>';
+    }
+    var note = '추정치 — price_admin 계수 면적 비례(기준 바닥 4㎡·벽 18.24㎡) · 도어 등급별 1~2짝 · 인건비 9㎡ 초과 2일. '
+      + '옵션 추가금은 고객 선택 금액을 매출에 더하고 원가는 price_admin.opt(없으면 admin.html PS_OPTS bp ÷ 1.23) 차감'
+      + (m.optUnknown.length ? ' — 원가 미반영: ' + m.optUnknown.join(', ') : '') + '. '
+      + '표준 부스 외고 2,195(ss·ssp) / 2,207.5(더블) / 2,217.5(더블+방진) — 2,280은 알판 기준. '
+      + '저층 절감은 표준 외고 대비 외고 차이 · 원판 600×2,400은 600 모듈 열·2,400 이내 묶음(blueprint #4546). 할인·지역 운송 미반영.';
+    return '<details class="mgbox" data-mgbox="' + esc(q.id) + '">'
+      + '<summary><b>예상 마진</b><span class="mg-tag">관리자 전용 · 추정</span><span class="mg-sum" data-mg="sum">' + esc(sumTxt) + '</span></summary>'
+      + '<div class="mg-body"><div class="mg-kpis">'
+      + '<div class="mg-kpi"><span>예상 매출</span><b data-mg="rev">' + esc(won(Math.round(m.rev))) + '</b><small>' + esc(revSub) + '</small></div>'
+      + '<div class="mg-kpi"><span>추정 원가</span><b data-mg="cost">' + esc(won(Math.round(m.cost))) + '</b><small>' + esc(costSub) + '</small></div>'
+      + '<div class="mg-kpi"><span>예상 마진</span><b data-mg="margin">' + esc(won(Math.round(m.margin))) + '</b><small>마진율 <span data-mg="rate">' + esc(rateTxt) + '</span></small></div>'
+      + '</div><ul class="mg-lines">' + lines + '</ul>'
+      + lowHtml
+      + '<p class="mg-note">' + esc(note) + '</p>'
       + '</div></details>';
   }
 
@@ -2389,7 +2543,7 @@
     var measSub = cf.measured && cf.measured.ceil ? ("외고 " + num(ac.h) + " → 위 여유 " + num(Math.max(0, cf.measured.ceil - ac.h)) + " ㎜") : "실측 메모 없음";
     var specHtml = '<div class="pk-specs">'
       + pkSpec("외경 (알판 기준)", num(ac.w) + " × " + num(ac.d), "외고(높이) " + num(ac.h) + " ㎜")
-      + pkSpec("실사용 내경", num(cf.inner.w) + " × " + num(cf.inner.d), "내경 " + num(cf.inner.w + 18) + " × " + num(cf.inner.d + 18) + " − 마감 18")
+      + pkSpec("실사용 내경", num(cf.inner.w) + " × " + num(cf.inner.d), "마감 전 내경 " + num(cf.inner.w + 18) + " × " + num(cf.inner.d + 18) + " − 마감\u00A018")
       + pkSpec("설치 층고 실측", measTxt, measSub)
       + pkSpec("벽체 PB · 바닥", num(cf.wallTop) + " · 90", "PB 1,000 + " + num(cf.stackUp) + " · 마블 60T + PB 2겹")
       + '</div>'
@@ -2738,6 +2892,8 @@
     var lockD = O.lockedDoor(ac.c);
     /* 내경 18mm 통일 — 고객 화면(care-beta)과 같은 기준(문 면 인식 · 내부 마감 18) */
     var inner = (ac.w && ac.d) ? innerDims(ac.w, ac.d, gLabel, lockD ? lockD.ds : "front") : { w: 0, d: 0 };
+    var innerH = innerHeight(ac.h);
+    var innerTxt = "내경 " + num(inner.w) + "\u00A0×\u00A0" + num(inner.d) + (innerH ? "\u00A0×\u00A0약\u00A0" + num(innerH) + "\u00A0㎜" : "\u00A0㎜") + " · 가로 × 세로 × 내고" + (innerH ? " (마감 반영)" : "");
     var doorTxt = lockD
       ? (O.DOOR_SIDE_LABEL[lockD.ds] + " · " + O.DOOR_ALIGN_LABEL[lockD.da] + " · " + O.DOOR_HINGE_LABEL[lockD.hg] + " · 문\u00A0폭\u00A0" + num(ac.dw) + "\u00A0㎜")
       : ("미정 — 고객이 care-beta 3D에서 선택 · 문\u00A0폭\u00A0" + num(ac.dw) + "\u00A0㎜");
@@ -2753,7 +2909,7 @@
       + '<div class="asum-h"><span>확정 사양 · 금액</span><b>admin.html 정본</b></div>'
       + '<dl class="asum-list">'
       + '<div><dt>등급</dt><dd data-asum="g" data-v="' + esc(st.g) + '">' + esc(gLabel) + ' <small>' + (two ? "방음도어 2짝" : "방음도어 1짝") + '</small></dd></div>'
-      + '<div><dt>규격</dt><dd data-asum="size" data-w="' + ac.w + '" data-d="' + ac.d + '" data-h="' + ac.h + '">' + esc(num(ac.w) + " × " + num(ac.d) + " × " + num(ac.h) + " ㎜") + '<small>' + esc("내경 " + num(inner.w) + "\u00A0×\u00A0" + num(inner.d) + "\u00A0㎜ · 가로\u00A0×\u00A0세로\u00A0×\u00A0외고") + '</small></dd></div>'
+      + '<div><dt>규격</dt><dd data-asum="size" data-w="' + ac.w + '" data-d="' + ac.d + '" data-h="' + ac.h + '" data-ih="' + innerH + '">' + esc(num(ac.w) + " × " + num(ac.d) + " × " + num(ac.h) + " ㎜") + '<small>' + esc("가로\u00A0×\u00A0세로\u00A0×\u00A0외고") + '</small>' + '<small data-asum="innerh">' + esc(innerTxt) + '</small></dd></div>'
       + '<div><dt>문</dt><dd data-asum="door" data-df="' + (lockD ? "1" : "0") + '" data-ds="' + esc(st.ds || "") + '" data-da="' + esc(st.da || "") + '" data-hg="' + esc(st.hg || "") + '">' + esc(doorTxt) + '<small>' + (lockD ? "admin 확정 — 고객 화면 잠금 배지" : "admin 미정 — 고객이 3D로 고름") + '</small></dd></div>'
       + '<div><dt>금액</dt><dd data-asum="amt" data-v="' + showTotal + '" data-base="' + ac.amt + '" data-add="' + (acPay ? acPay.add : 0) + '" data-dp="' + showDep + '" data-bl="' + showBal + '">' + esc("총액 " + num(showTotal) + "원") + ((acPay && acPay.add > 0) ? '<small>' + esc("옵션 +" + num(acPay.add) + "원 반영") + '</small>' : '') + '<small>' + esc("계약금 " + num(showDep) + "원 · 잔금 " + num(showBal) + "원 · 부가세 포함") + '</small></dd></div>'
       + '<div><dt>입금</dt><dd data-asum="dep" data-v="' + (st.dep ? "1" : "0") + '">' + (st.dep ? "계약금 확인 완료" : "입금 확인 전") + (st.dep && st.dd ? ' <small>' + esc(st.dd) + '</small>' : '') + '</dd></div>'
