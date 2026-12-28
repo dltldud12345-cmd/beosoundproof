@@ -648,6 +648,92 @@
     html.ord-print .pk-hi{font-size:12.2px;padding:7px 10px;margin-top:7px;break-inside:avoid;page-break-inside:avoid}
     html.ord-print .pk-sheet2 .pk-hello{margin-top:8px}
   }
+
+  /* ================= 2026-12-29 · 박 사장님 시공 의뢰서 — A4 세로 3장 체계 (pk-park) =================
+     · 1장 A-101 벽체 평면도 풀사이즈 · 2장 04 높이 단면도 + 안내 · 3장 02 확정 치수 6카드 + 03 참고용 집계 3표
+     · 한경희·비앤비 발주표(buildSupplierHtml)는 pk-park 클래스가 없어 기존 1장 흐름 그대로다. */
+  .pk-phead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-bottom:2px solid #14232B;padding-bottom:5px}
+  .pk-phead .pk-brand{white-space:nowrap}
+  .pk-phead .pk-meta{white-space:normal}
+  .pk-hero-head{display:flex;flex-direction:column;align-items:flex-start;gap:3px;margin-top:6px}
+  .pk-hero-title{font-family:var(--serif);font-size:19px;font-weight:800;letter-spacing:-.02em;line-height:1.2}
+  .pk-hero-title span{color:#9A7B4F;font-size:12px;letter-spacing:.12em;margin-right:4px}
+  .pk-hero-facts{font-size:10.5px;color:#33454E;text-align:left;line-height:1.5}
+  .pk-hero-sum{font-weight:700}
+  .pk-hero-facts .pk-hero-sub{display:block}
+  .pk-hero-facts b{color:#16242B}
+  .pk-hero-facts i{font-style:normal;color:#B8AC95;margin:0 2px}
+  .pk-hero-sub{color:#5A6A72}
+  .pk-hero-facts .pk-hero-sub{display:block}
+  .pk-hero-facts .pk-hero-sum .pk-hero-sub{display:inline}
+  .pk-legend{margin-top:4px;font-size:9.5px;color:#3F4B52;line-height:1.5;display:flex;flex-wrap:wrap;gap:2px 12px}
+  .pk-legend span{display:inline-flex;align-items:center;gap:.45em}
+  .pk-lg{display:inline-block;width:1.3em;height:.85em;border-radius:.15em;flex:0 0 auto}
+  .pk-lg-wall{background:repeating-linear-gradient(45deg,#98A1A8 0 34%,#fff 34% 66%);border:1px solid #5B646B}
+  .pk-lg-slat{background:repeating-linear-gradient(0deg,#0F6B4E 0 22%,#EFF7F5 22% 55%);border:1px solid #0F6B4E}
+  .pk-lg-cen{border-radius:50%;width:.85em;border:1.5px solid #0F6B4E;background:radial-gradient(circle,#0F6B4E 0 24%,transparent 28%)}
+  .pk-lg-win{background:repeating-linear-gradient(45deg,#2E6FA3 0 24%,#fff 24% 62%);border:1px solid #2E6FA3}
+  .pk-tables{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:2px;align-items:start}
+  .pk-tables > .pk-card:first-child{grid-row:span 2}
+  .pk-specs.pk-specs6{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .pk-spec.pk-rich .line{font-size:9.5px;line-height:1.5;color:#33454E;margin-top:1px}
+  .pk-spec.pk-rich .line b{color:#16242B}
+  .pk-plan-hero svg{display:block;width:100%;height:auto}
+  @media screen and (max-width:760px){
+    .pk-park .pk-plan svg{min-width:0}
+    .pk-tables{grid-template-columns:1fr;gap:8px}
+    .pk-tables > .pk-card:first-child{grid-row:auto}
+    .pk-specs.pk-specs6{grid-template-columns:1fr 1fr}
+    .pk-hero-facts{text-align:left}
+    .pk-phead{flex-wrap:wrap;gap:2px}
+    .pk-phead .pk-brand,.pk-phead .pk-meta{white-space:normal}
+  }
+  @media print{
+    html.ord-print .pk-page.pk-park{height:276.6mm;max-height:277mm;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;padding:0 !important;margin:0 !important;background:#fff !important;font-size:11pt;line-height:1.42}
+    html.ord-print .pk-page.pk-park + .pk-page.pk-park{break-before:page;page-break-before:always}
+    html.ord-print .pk-park .pk-phead{display:flex;justify-content:space-between;align-items:baseline;gap:5mm;border-bottom:0.55mm solid #14232B;padding-bottom:2mm;flex:0 0 auto}
+    html.ord-print .pk-park .pk-brand{font-size:3.2mm;letter-spacing:.14em;white-space:nowrap}
+    html.ord-print .pk-park .pk-meta{font-size:3.2mm;line-height:1.35;white-space:nowrap}
+    html.ord-print .pk-park .pk-hero-head{display:flex;flex-direction:column;align-items:stretch;gap:1.2mm;margin-top:2.4mm;flex:0 0 auto}
+    html.ord-print .pk-park .pk-hero-title{font-size:7.6mm;line-height:1.12;letter-spacing:-.02em;white-space:nowrap}
+    html.ord-print .pk-park .pk-hero-title span{font-size:3.8mm;letter-spacing:.12em;margin-right:1.2mm}
+    html.ord-print .pk-park .pk-hero-facts{font-size:3.7mm;line-height:1.4;text-align:left}
+    html.ord-print .pk-park .pk-hero-facts .pk-hero-sum{white-space:nowrap;font-weight:700}
+    html.ord-print .pk-park .pk-hero-facts .pk-hero-sub{font-size:3.25mm;margin-top:.3mm;display:block}
+    html.ord-print .pk-park .pk-hero-facts .pk-hero-sum .pk-hero-sub{display:inline;font-size:3.3mm}
+    html.ord-print .pk-park .pk-plan{flex:1 1 0;min-height:0;margin-top:2.2mm;padding:1.2mm;display:flex;align-items:center;justify-content:center;overflow:hidden !important;background:#fff !important}
+    html.ord-print .pk-park .pk-plan svg{display:block !important;width:100% !important;height:100% !important;max-width:100% !important;max-height:100% !important;min-width:0 !important}
+    html.ord-print .pk-park .pk-legend{font-size:3.05mm;margin-top:1.8mm;gap:.8mm 4.5mm;flex:0 0 auto}
+    html.ord-print .pk-park .pk-foot{font-size:2.8mm;line-height:1.4;margin-top:auto;padding-top:1.6mm;border-top:0.25mm solid #DED6C6;flex:0 0 auto;gap:4mm;flex-wrap:nowrap;white-space:nowrap}
+    html.ord-print .pk-park .pk-title{font-size:8.8mm;margin:2.4mm 0 0;line-height:1.15;flex:0 0 auto}
+    html.ord-print .pk-park .pk-hello{font-size:3.9mm;line-height:1.5;margin:1.6mm 0 0;flex:0 0 auto}
+    html.ord-print .pk-park .pk-h2{font-size:4.2mm;margin:5.6mm 0 2mm;letter-spacing:.07em;flex:0 0 auto}
+    html.ord-print .pk-park .pk-sec-svg{flex:0 0 auto;margin-top:3mm;padding:1.4mm;border-radius:2mm}
+    html.ord-print .pk-park .pk-sec-svg svg{display:block !important;width:100% !important;height:auto !important}
+    html.ord-print .pk-park .pk-hi{font-size:4.35mm;line-height:1.5;padding:3.4mm 4.2mm;margin-top:5mm;border-radius:2mm;flex:0 0 auto}
+    html.ord-print .pk-park .pk-check{font-size:4.05mm;padding:3.8mm 4.4mm;margin-top:4mm;border-radius:2mm;flex:0 0 auto}
+    html.ord-print .pk-park .pk-check .ch{font-size:4.3mm}
+    html.ord-print .pk-park .pk-check .ch b{font-size:5.5mm}
+    html.ord-print .pk-park .pk-c3{grid-template-columns:1fr 1fr 1fr !important;gap:5mm !important;margin-top:3mm}
+    html.ord-print .pk-park .pk-c3 > div{font-size:3.95mm;line-height:1.55;gap:2mm}
+    html.ord-print .pk-park .pk-c3 i{width:6.8mm;height:6.8mm;flex:0 0 6.8mm;font-size:3.5mm}
+    html.ord-print .pk-park .pk-note{font-size:3.85mm;line-height:1.55;padding:3.2mm 4.2mm;margin-top:4mm;border-radius:2mm;flex:0 0 auto}
+    html.ord-print .pk-park .pk-specs{gap:3.2mm !important}
+    html.ord-print .pk-park .pk-specs.pk-specs6{grid-template-columns:repeat(2,minmax(0,1fr)) !important}
+    html.ord-print .pk-park .pk-spec{padding:3.6mm 4.2mm !important;border-radius:2.2mm}
+    html.ord-print .pk-park .pk-spec .k{font-size:3.5mm}
+    html.ord-print .pk-park .pk-spec .v{font-size:9.4mm;line-height:1.14;white-space:nowrap;letter-spacing:-.02em;margin-top:.4mm}
+    html.ord-print .pk-park .pk-spec .s{font-size:3.4mm;line-height:1.4;margin-top:.8mm}
+    html.ord-print .pk-park .pk-spec.pk-rich .line{font-size:3.8mm;line-height:1.55;margin-top:.8mm}
+    html.ord-print .pk-park .pk-tables{gap:4.2mm;margin-top:0;align-items:start}
+    html.ord-print .pk-park .pk-tables > .pk-card:first-child{grid-row:span 2}
+    html.ord-print .pk-park .pk-tables .pk-card{padding:3.6mm 4.2mm;border-radius:2.2mm}
+    html.ord-print .pk-park .pk-tables .h{font-size:3.7mm}
+    html.ord-print .pk-park .pk-tables .h b{font-size:4.05mm}
+    html.ord-print .pk-park .pk-table{font-size:3.5mm;margin-top:1.6mm}
+    html.ord-print .pk-park .pk-table th{font-size:3.1mm;padding:1.2mm 0}
+    html.ord-print .pk-park .pk-table td{padding:2.05mm 0}
+  }
 </style>
 </head>
 <body>
@@ -2321,13 +2407,14 @@
     if (re.test(u)) return u.replace(re, "$1" + k + "=" + val);
     return u + (u.indexOf("?") >= 0 ? "&" : "?") + k + "=" + val;
   }
-  function loadBpData(q, cb){
+  function loadBpData(q, cb, opts){
     var O = window.BEOOption;
     var ac = allinContractOf(q);
     if (!O || !O.blueprintClientUrl || !ac.ok){ cb(null); return; }
     var cf = confirmedFacts(q);
     var sel = cf.sel || O.defaultSel(ac.c);
     var url = O.blueprintClientUrl(ac.c, sel, { embed: true, customer: ac.c.n || "", date: todayLocal(), site: (cf.site || "").slice(0, 40) });
+    if (opts && opts.pk) url = bpSetParam(url, "pk", "1");   /* 시공 의뢰서(pk-park) 전용 확대 도면 — 고객용 화면에는 넘기지 않는다 */
     url = bpSetParam(url, "fin", cf.fin !== "off" ? cf.fin : "");
     if (cf.fin === "art") url = bpSetParam(url, "low", cf.bbLow);
     url = bpSetParam(url, "dh", cf.dh);
@@ -2429,7 +2516,21 @@
   function pkSpec(k, v, s){
     return '<div class="pk-spec"><div class="k">' + esc(k) + '</div><div class="v">' + esc(v) + '</div>' + (s ? '<div class="s">' + esc(s) + '</div>' : '') + '</div>';
   }
-  /* 04 · 높이 단면도(옆에서 본 모습) — 2026-12-28 대표 승인. 고객별 확정 치수(외고 · 벽체 PB · 천장 마블/세움띠 · 실측 층고 · 문)로 현장마다 다시 그린다. */
+  /* 글자 폭 어림 — SVG 라벨이 칸을 넘지 않게 크기를 줄일 때만 쓴다 (한글 1.0em · 숫자/영문 0.62em · ㎜ 1.0em) */
+  function pkEstW(txt, size){
+    var w = 0, t = String(txt == null ? '' : txt);
+    for (var i = 0; i < t.length; i++){
+      var ch = t.charAt(i);
+      if (ch === ' ') w += 0.32 * size;
+      else if (/[가-힣ㄱ-ㅣ㎜㎝]/.test(ch)) w += 1.0 * size;
+      else if (/[0-9]/.test(ch)) w += 0.62 * size;
+      else if (/[A-Z]/.test(ch)) w += 0.72 * size;
+      else w += 0.56 * size;
+    }
+    return w;
+  }
+  /* 04 · 높이 단면도(옆에서 본 모습) — 2026-12-28 대표 승인 · 2026-12-29 시공 의뢰서 3장판에서 2페이지 전폭 확대(글자·굵기·대비 상향).
+     고객별 확정 치수(외고 · 벽체 PB · 천장 마블/세움띠 · 실측 층고 · 문)로 현장마다 다시 그린다. viewBox 860×540 */
   function buildHeightSectionSvg(cf, bandH){
     var ac = cf.ac;
     var H = Math.max(1, Number(ac.h) || 0);
@@ -2441,67 +2542,87 @@
     var ceilMeas = (cf.measured && cf.measured.ceil > 0) ? Number(cf.measured.ceil) : 0;
     var gap = ceilMeas ? Math.max(0, ceilMeas - H) : 0;
     var hasFill = !!cf.hasFill, fillH = hasFill ? Math.max(0, Number(cf.fillH) || 0) : 0;
-    var X0 = 170, X1 = 580, BW = X1 - X0, ctr = Math.round((X0 + X1) / 2);
-    var yT = 42, yB = 316, TH = yB - yT;
+    var X0 = 190, X1 = 640, BW = X1 - X0, ctr = Math.round((X0 + X1) / 2);
+    var yT = 78, yB = 468, TH = yB - yT;
     var k = TH / H;
-    var floorPx = Math.max(26, Math.round(FLOOR * k));
-    var ceilPx = ceilBand > 0 ? Math.max(24, Math.round(ceilBand * k)) : 0;
-    var wallPx = Math.max(70, TH - floorPx - ceilPx);
+    var floorPx = Math.max(40, Math.round(FLOOR * k));
+    var ceilPx = ceilBand > 0 ? Math.max(38, Math.round(ceilBand * k)) : 0;
+    var wallPx = Math.max(80, TH - floorPx - ceilPx);
     var yW0 = yT + ceilPx, yW1 = yW0 + wallPx;
     var upPx = wallTop > 0 ? Math.round(wallPx * upper / wallTop) : 0, loPx = wallPx - upPx, yUp1 = yW0 + upPx;
-    var drW = Math.max(28, Math.round(BW * Math.min(dw, ac.w) / Math.max(1, ac.w)));
-    var drX = X0 + 18, drX2 = Math.min(X1 - 8, drX + drW);
+    var drW = Math.max(34, Math.round(BW * Math.min(dw, ac.w) / Math.max(1, ac.w)));
+    var drX = X0 + 22, drX2 = Math.min(X1 - 10, drX + drW);
     var drTopY = yW1 - Math.round(wallPx * Math.min(dh, Math.max(1, wallTop)) / Math.max(1, wallTop));
-    var labX = (drX2 + 10 < X1 - 80) ? Math.round((drX2 + 10 + X1) / 2) : ctr;
-    var s = '<svg viewBox="0 0 860 350" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="높이 단면도">';
+    var labAvail = BW - 20;
+    var labX = ctr;
+    var s = '<svg viewBox="0 0 860 540" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="높이 단면도 — 외고 ' + esc(num(H)) + ' ㎜ · 벽체 PB ' + esc(num(wallTop)) + ' ㎜ · 바닥 90 ㎜">';
     if (ceilMeas){
-      var yLine = yT - Math.max(12, Math.round(gap * k));
-      s += '<line x1="112" y1="' + yLine + '" x2="720" y2="' + yLine + '" stroke="#dc2626" stroke-width="2" stroke-dasharray="7 5"/>';
-      s += '<text x="734" y="' + (yLine + 4) + '" font-size="13" font-weight="700" fill="#dc2626">실측 층고 ' + esc(num(ceilMeas)) + ' ㎜</text>';
+      var yLine = yT - Math.max(18, Math.round(gap * k));
+      s += '<line x1="' + (X0 - 22) + '" y1="' + yLine + '" x2="' + (X1 + 22) + '" y2="' + yLine + '" stroke="#dc2626" stroke-width="2.4" stroke-dasharray="8 6"/>';
+      s += '<text x="' + (X1 + 36) + '" y="' + (yLine + 6) + '" font-size="18" font-weight="800" fill="#c81e1e">실측 층고 ' + esc(num(ceilMeas)) + ' ㎜</text>';
       if (gap > 0){
-        s += '<rect x="' + X0 + '" y="' + yLine + '" width="' + BW + '" height="' + (yT - yLine) + '" fill="#fee2e2" opacity="0.85"/>';
-        s += '<text x="' + ctr + '" y="' + (yT - 2) + '" text-anchor="middle" font-size="11.5" font-weight="700" fill="#b91c1c">위 여유 ' + esc(num(gap)) + ' ㎜' + (gap <= 40 ? ' (손 닿는 한계)' : '') + '</text>';
+        s += '<rect x="' + X0 + '" y="' + yLine + '" width="' + BW + '" height="' + (yT - yLine) + '" fill="#fee2e2" opacity="0.9"/>';
+        s += '<text x="' + ctr + '" y="' + (yLine - 17) + '" text-anchor="middle" font-size="18" font-weight="800" fill="#b91c1c">위 여유 ' + esc(num(gap)) + ' ㎜' + (gap <= 40 ? ' (손 닿는 한계)' : '') + '</text>';
       }
     }
-    s += '<line x1="' + X0 + '" y1="' + yT + '" x2="' + X0 + '" y2="' + yB + '" stroke="#1c2430" stroke-width="3.4"/>';
-    s += '<line x1="' + X1 + '" y1="' + yT + '" x2="' + X1 + '" y2="' + yB + '" stroke="#1c2430" stroke-width="3.4"/>';
+    s += '<line x1="' + X0 + '" y1="' + yT + '" x2="' + X0 + '" y2="' + yB + '" stroke="#1c2430" stroke-width="3.6"/>';
+    s += '<line x1="' + X1 + '" y1="' + yT + '" x2="' + X1 + '" y2="' + yB + '" stroke="#1c2430" stroke-width="3.6"/>';
     if (ceilPx > 0){
-      s += '<rect x="' + (X0 + 3) + '" y="' + yT + '" width="' + (BW - 6) + '" height="' + ceilPx + '" fill="#e8dfd1" stroke="#8c6d46" stroke-width="1.4"/>';
-      s += '<text x="' + ctr + '" y="' + Math.round(yT + ceilPx / 2 + 4) + '" text-anchor="middle" font-size="11.5" font-weight="700" fill="#5c4628">천장 · 마블 ' + esc(cf.cmLabel) + (bandH && ceilBand === bandH ? ' · 세움띠 15×' + esc(String(bandH)) : '') + ' (' + esc(num(ceilBand)) + ' ㎜)</text>';
+      var ceilTxt = '천장 · 마블 ' + cf.cmLabel + (bandH && ceilBand === bandH ? ' · 세움띠 15×' + String(bandH) : '') + ' (' + num(ceilBand) + ' ㎜)';
+      var ceilSz = 18; while (ceilSz > 11 && pkEstW(ceilTxt, ceilSz) > BW - 18) ceilSz -= 0.5;
+      s += '<rect x="' + (X0 + 3) + '" y="' + yT + '" width="' + (BW - 6) + '" height="' + ceilPx + '" fill="#e8dfd1" stroke="#8c6d46" stroke-width="1.6"/>';
+      s += '<text x="' + ctr + '" y="' + Math.round(yT + ceilPx / 2 + ceilSz * 0.32) + '" text-anchor="middle" font-size="' + ceilSz + '" font-weight="800" fill="#4a3413">' + esc(ceilTxt) + '</text>';
     }
+    var lampTxtY = yW0 + 40;
     if (upPx > 0){
-      s += '<rect x="' + (X0 + 3) + '" y="' + yW0 + '" width="' + (BW - 6) + '" height="' + upPx + '" fill="#eef4f1" stroke="#2f6f5e" stroke-width="1.4"/>';
-      s += '<text x="' + labX + '" y="' + Math.round(yW0 + upPx / 2 + 8) + '" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e4e41">벽체 PB 상단 ' + esc(num(upper)) + ' ㎜</text>';
+      var upTxt = '벽체 PB 상단 ' + num(upper) + ' ㎜';
+      var upSz = 19; while (upSz > 12 && pkEstW(upTxt, upSz) > labAvail) upSz -= 0.5;
+      s += '<rect x="' + (X0 + 3) + '" y="' + yW0 + '" width="' + (BW - 6) + '" height="' + upPx + '" fill="#eef4f1" stroke="#2f6f5e" stroke-width="1.6"/>';
+      var upLabY = Math.max(Math.round(yW0 + upPx / 2 + 7), cf.low ? lampTxtY + 28 : 0);
+      upLabY = Math.min(upLabY, yUp1 - 12);
+      s += '<text x="' + labX + '" y="' + upLabY + '" text-anchor="middle" font-size="' + upSz + '" font-weight="800" fill="#14453a" stroke="#eef4f1" stroke-width="5" stroke-linejoin="round" paint-order="stroke">' + esc(upTxt) + '</text>';
     }
-    s += '<rect x="' + (X0 + 3) + '" y="' + yUp1 + '" width="' + (BW - 6) + '" height="' + loPx + '" fill="#e3efe9" stroke="#2f6f5e" stroke-width="1.4"/>';
-    s += '<text x="' + labX + '" y="' + Math.round(yUp1 + loPx / 2 + 6) + '" text-anchor="middle" font-size="14.5" font-weight="800" fill="#1e4e41">벽체 PB 하단 ' + esc(num(lower)) + ' ㎜</text>';
-    s += '<rect x="' + (X0 + 3) + '" y="' + yW1 + '" width="' + (BW - 6) + '" height="' + floorPx + '" fill="#e5e7eb" stroke="#4b5563" stroke-width="1.4"/>';
-    s += '<text x="' + ctr + '" y="' + Math.round(yW1 + floorPx / 2 + 4) + '" text-anchor="middle" font-size="11.5" font-weight="700" fill="#374151">바닥 · 마블 60T + PB 2겹 (90 ㎜)</text>';
-    s += '<line x1="112" y1="' + yB + '" x2="720" y2="' + yB + '" stroke="#1c2430" stroke-width="2.4"/>';
-    s += '<text x="734" y="' + (yB + 4) + '" font-size="12.5" font-weight="600" fill="#334155">기존 방 바닥 (기준 0)</text>';
-    var lx = X0 - 24, midY = Math.round((yT + yB) / 2);
-    s += '<line x1="' + lx + '" y1="' + yT + '" x2="' + lx + '" y2="' + yB + '" stroke="#1c2430" stroke-width="1.6"/>';
-    s += '<line x1="' + (lx - 8) + '" y1="' + yT + '" x2="' + (lx + 8) + '" y2="' + yT + '" stroke="#1c2430" stroke-width="1.6"/>';
-    s += '<line x1="' + (lx - 8) + '" y1="' + yB + '" x2="' + (lx + 8) + '" y2="' + yB + '" stroke="#1c2430" stroke-width="1.6"/>';
-    s += '<text x="' + (lx - 12) + '" y="' + (midY - 2) + '" text-anchor="end" font-size="14.5" font-weight="800" fill="#1c2430">외고 ' + esc(num(H)) + '</text>';
-    s += '<text x="' + (lx - 12) + '" y="' + (midY + 16) + '" text-anchor="end" font-size="11.5" fill="#64748b">(알판 높이)</text>';
-    var rx = X1 + 18, pbMid = Math.round((yW0 + yW1) / 2);
-    s += '<line x1="' + rx + '" y1="' + yW0 + '" x2="' + rx + '" y2="' + yW1 + '" stroke="#2f6f5e" stroke-width="1.7"/>';
-    s += '<line x1="' + (rx - 8) + '" y1="' + yW0 + '" x2="' + (rx + 8) + '" y2="' + yW0 + '" stroke="#2f6f5e" stroke-width="1.7"/>';
-    s += '<line x1="' + (rx - 8) + '" y1="' + yW1 + '" x2="' + (rx + 8) + '" y2="' + yW1 + '" stroke="#2f6f5e" stroke-width="1.7"/>';
-    s += '<text x="' + (rx + 11) + '" y="' + (pbMid - 2) + '" font-size="14.5" font-weight="800" fill="#1e4e41">벽체 PB ' + esc(num(wallTop)) + '</text>';
-    s += '<text x="' + (rx + 11) + '" y="' + (pbMid + 16) + '" font-size="12" fill="#2f6f5e">' + esc(num(lower) + ' + ' + num(upper)) + '</text>';
-    s += '<rect x="' + drX + '" y="' + drTopY + '" width="' + (drX2 - drX) + '" height="' + (yW1 - drTopY) + '" fill="none" stroke="#b45309" stroke-width="1.9" stroke-dasharray="5 4"/>';
-    if (hasFill && (drTopY - yW0) > 3){
-      s += '<rect x="' + drX + '" y="' + yW0 + '" width="' + (drX2 - drX) + '" height="' + (drTopY - yW0) + '" fill="#fef3c7" stroke="#b45309" stroke-width="1.3"/>';
-      s += '<text x="' + Math.round((drX + drX2) / 2) + '" y="' + Math.round((yW0 + drTopY) / 2 + 4) + '" text-anchor="middle" font-size="11" font-weight="700" fill="#92400e">문위틀 ' + esc(num(fillH)) + '</text>';
+    var loTxt = '벽체 PB 하단 ' + num(lower) + ' ㎜';
+    var loSz = 24; while (loSz > 13 && pkEstW(loTxt, loSz) > labAvail) loSz -= 0.5;
+    s += '<rect x="' + (X0 + 3) + '" y="' + yUp1 + '" width="' + (BW - 6) + '" height="' + loPx + '" fill="#e3efe9" stroke="#2f6f5e" stroke-width="1.6"/>';
+    s += '<text x="' + labX + '" y="' + Math.round(yUp1 + loPx / 2 + loSz * 0.34) + '" text-anchor="middle" font-size="' + loSz + '" font-weight="800" fill="#14453a" stroke="#e3efe9" stroke-width="6" stroke-linejoin="round" paint-order="stroke">' + esc(loTxt) + '</text>';
+    s += '<rect x="' + (X0 + 3) + '" y="' + yW1 + '" width="' + (BW - 6) + '" height="' + floorPx + '" fill="#e5e7eb" stroke="#4b5563" stroke-width="1.6"/>';
+    var floorTxt = '바닥 · 마블 60T + PB 2겹 (90 ㎜)';
+    var floorSz = 18; while (floorSz > 11 && pkEstW(floorTxt, floorSz) > BW - 18) floorSz -= 0.5;
+    s += '<text x="' + ctr + '" y="' + Math.round(yW1 + floorPx / 2 + floorSz * 0.32) + '" text-anchor="middle" font-size="' + floorSz + '" font-weight="800" fill="#1f2937">' + esc(floorTxt) + '</text>';
+    s += '<line x1="' + (X0 - 22) + '" y1="' + yB + '" x2="' + (X1 + 22) + '" y2="' + yB + '" stroke="#1c2430" stroke-width="2.6"/>';
+    s += '<text x="' + (X1 + 36) + '" y="' + (yB + 7) + '" font-size="17" font-weight="700" fill="#1f2937">기존 방 바닥 (기준 0)</text>';
+    var lx = X0 - 28, midY = Math.round((yT + yB) / 2);
+    s += '<line x1="' + lx + '" y1="' + yT + '" x2="' + lx + '" y2="' + yB + '" stroke="#1c2430" stroke-width="1.8"/>';
+    s += '<line x1="' + (lx - 9) + '" y1="' + yT + '" x2="' + (lx + 9) + '" y2="' + yT + '" stroke="#1c2430" stroke-width="1.8"/>';
+    s += '<line x1="' + (lx - 9) + '" y1="' + yB + '" x2="' + (lx + 9) + '" y2="' + yB + '" stroke="#1c2430" stroke-width="1.8"/>';
+    var hoTxt = '외고 ' + num(H);
+    var hoSz = 24; while (hoSz > 14 && pkEstW(hoTxt, hoSz) > lx - 20) hoSz -= 0.5;
+    s += '<text x="' + (lx - 12) + '" y="' + (midY - 4) + '" text-anchor="end" font-size="' + hoSz + '" font-weight="800" fill="#0f1720">' + esc(hoTxt) + '</text>';
+    s += '<text x="' + (lx - 12) + '" y="' + (midY + 22) + '" text-anchor="end" font-size="16" font-weight="700" fill="#475569">(알판 높이)</text>';
+    var rx = X1 + 32, pbMid = Math.round((yW0 + yW1) / 2);
+    s += '<line x1="' + rx + '" y1="' + yW0 + '" x2="' + rx + '" y2="' + yW1 + '" stroke="#2f6f5e" stroke-width="2"/>';
+    s += '<line x1="' + (rx - 9) + '" y1="' + yW0 + '" x2="' + (rx + 9) + '" y2="' + yW0 + '" stroke="#2f6f5e" stroke-width="2"/>';
+    s += '<line x1="' + (rx - 9) + '" y1="' + yW1 + '" x2="' + (rx + 9) + '" y2="' + yW1 + '" stroke="#2f6f5e" stroke-width="2"/>';
+    var pbTxt = '벽체 PB ' + num(wallTop);
+    var pbSz = 21; while (pbSz > 13 && pkEstW(pbTxt, pbSz) > 860 - (rx + 14) - 6) pbSz -= 0.5;
+    s += '<text x="' + (rx + 14) + '" y="' + (pbMid - 2) + '" font-size="' + pbSz + '" font-weight="800" fill="#14453a">' + esc(pbTxt) + '</text>';
+    s += '<text x="' + (rx + 14) + '" y="' + (pbMid + 21) + '" font-size="17" font-weight="700" fill="#1e4e41">' + esc(num(lower) + ' + ' + num(upper)) + '</text>';
+    s += '<rect x="' + drX + '" y="' + drTopY + '" width="' + (drX2 - drX) + '" height="' + (yW1 - drTopY) + '" fill="none" stroke="#b45309" stroke-width="2.2" stroke-dasharray="6 5"/>';
+    if (hasFill && (drTopY - yW0) > 4){
+      s += '<rect x="' + drX + '" y="' + yW0 + '" width="' + (drX2 - drX) + '" height="' + (drTopY - yW0) + '" fill="#fef3c7" stroke="#b45309" stroke-width="1.5"/>';
+      s += '<text x="' + Math.round((drX + drX2) / 2) + '" y="' + Math.round((yW0 + drTopY) / 2 + 5) + '" text-anchor="middle" font-size="13" font-weight="800" fill="#92400e">문위틀 ' + esc(num(fillH)) + '</text>';
     }
-    s += '<text x="' + Math.round((drX + drX2) / 2) + '" y="' + (yB + 24) + '" text-anchor="middle" font-size="12" font-weight="700" fill="#b45309">문 ' + esc(num(dw)) + ' × ' + esc(num(dh)) + ' (위 여유 ' + esc(num(Math.max(0, wallTop - dh))) + ')</text>';
+    var drMidY = Math.round((drTopY + yW1) / 2);
+    if (yW1 - drTopY > 90){
+      s += '<g transform="rotate(-90 ' + (drX + 22) + ' ' + drMidY + ')"><text x="' + (drX + 22) + '" y="' + (drMidY + 6) + '" text-anchor="middle" font-size="17" font-weight="800" fill="#9a3412">문 ' + esc(num(dw) + ' × ' + num(dh)) + '</text></g>';
+    }
+    s += '<text x="' + Math.round((drX + drX2) / 2) + '" y="' + (yB + 38) + '" text-anchor="middle" font-size="19" font-weight="800" fill="#9a3412">문 ' + esc(num(dw)) + ' × ' + esc(num(dh)) + ' (위 여유 ' + esc(num(Math.max(0, wallTop - dh))) + ')</text>';
     if (cf.low){
-      var pxc = X1 - 100, pw = 62;
-      if (pxc - pw / 2 > drX2 + 8){
-        s += '<rect x="' + (pxc - pw / 2) + '" y="' + (yW0 + 5) + '" width="' + pw + '" height="9" rx="4.5" fill="#f59e0b"/>';
-        s += '<text x="' + (X1 - 10) + '" y="' + (yW0 + 28) + '" text-anchor="end" font-size="11.5" font-weight="700" fill="#b45309">원형 직부등 1구</text>';
+      var pxc = X1 - 120, pw = 80;
+      if (pxc - pw / 2 > drX2 + 10){
+        s += '<rect x="' + (pxc - pw / 2) + '" y="' + (yW0 + 12) + '" width="' + pw + '" height="12" rx="6" fill="#f59e0b"/>';
+        s += '<text x="' + (X1 - 14) + '" y="' + lampTxtY + '" text-anchor="end" font-size="17" font-weight="800" fill="#9a3412">원형 직부등 1구</text>';
       }
     }
     s += '</svg>';
@@ -2511,7 +2632,8 @@
     var ac = cf.ac;
     var name = (ac.c.n || "고객") + " 님";
     if (!data || !data.svg){
-      return '<div class="pk-page"><div class="pk-top"><div><div class="pk-brand">BEO SOUNDPROOF · 시공 의뢰 1장</div><div class="pk-title">현장 확정 치수</div></div></div>'
+      return '<div class="pk-page pk-park pk-sheet1"><div class="pk-phead"><div class="pk-brand">BEO SOUNDPROOF · 시공 의뢰서 · 총 3장</div></div>'
+        + '<div class="pk-title">현장 확정 치수</div>'
         + '<div class="pk-warn">도면 계산 엔진을 불러오지 못했습니다 — 잠시 뒤 다시 시도해 주세요.</div></div>';
     }
     var m = data.model;
@@ -2545,15 +2667,20 @@
       + exOrder.map(function(k){ var arr = exMap[k]; return '<tr><td>' + esc(k + " " + arr.map(function(c){ return num(c.w) + " × " + num(c.l); }).join(" / ")) + '</td><td>' + esc(arr.map(function(c){ return c.qty; }).join(" / ")) + '</td></tr>'; }).join("") + '</table>';
     var measTxt = cf.measured ? num(cf.measured.ceil) : "—";
     var measSub = cf.measured && cf.measured.ceil ? ("외고 " + num(ac.h) + " → 위 여유 " + num(Math.max(0, cf.measured.ceil - ac.h)) + " ㎜") : "실측 메모 없음";
-    var specHtml = '<div class="pk-specs">'
+    /* 02 · 현장 확정 치수 — 6장 카드 (3열 × 2행) */
+    var specHtml = '<div class="pk-specs pk-specs6">'
       + pkSpec("외경 (알판 기준)", num(ac.w) + " × " + num(ac.d), "외고(높이) " + num(ac.h) + " ㎜")
       + pkSpec("실사용 내경", num(cf.inner.w) + " × " + num(cf.inner.d), "마감 전 내경 " + num(cf.inner.w + 18) + " × " + num(cf.inner.d + 18) + " − 마감\u00A018")
       + pkSpec("설치 층고 실측", measTxt, measSub)
       + pkSpec("벽체 PB · 바닥", num(cf.wallTop) + " · 90", "PB 1,000 + " + num(cf.stackUp) + " · 마블 60T + PB 2겹")
-      + '</div>'
-      + '<div class="pk-pair">'
-      + '<div class="pk-card"><div class="h">벽체 · 천장</div><div class="line">벽체 PB <b>' + esc(num(cf.wallTop) + ' ㎜') + '</b> (하단 1,000 + 상단 ' + esc(num(cf.stackUp)) + ')<br>천장 세움띠 <b>15 × 110</b><br>이 현장 천장 마블 <b>' + esc(cf.cmLabel) + '</b></div></div>'
-      + '<div class="pk-card"><div class="h">문 · 외부 알판</div><div class="line">문 <b>' + esc(cf.doorPosTxt) + '</b><br><b>' + esc(num(ac.dw) + " × " + num(cf.dh)) + '</b> (개구부 ' + esc(num(ac.dw + 2)) + ' · ' + (cf.hasFill ? '문위틀 있음' : '문위틀 생략') + ')<br>외부 알판 <b>' + esc(cf.extName + " " + cf.ext.length + "면 · 높이 " + num(ac.h)) + '</b> (9T)</div></div>'
+      + '<div class="pk-spec pk-rich"><div class="k">벽체 · 천장</div><div class="line">벽체 PB <b>' + esc(num(cf.wallTop) + ' ㎜') + '</b> — 하단 1,000 + 상단 ' + esc(num(cf.stackUp)) + '<br>천장 세움띠 <b>15 × 110</b><br>이 현장 천장 마블 <b>' + esc(cf.cmLabel) + '</b></div></div>'
+      + '<div class="pk-spec pk-rich"><div class="k">문 · 외부 알판</div><div class="line">문 <b>' + esc(String(cf.doorPosTxt).replace(/^문\s*/, '')) + '</b><br><b>' + esc(num(ac.dw) + " × " + num(cf.dh)) + '</b> · 개구부 ' + esc(num(ac.dw + 2)) + ' · ' + (cf.hasFill ? '문위틀 있음' : '문위틀 생략') + '<br>외부 알판 <b>' + esc(cf.extName + " " + cf.ext.length + "면 · 높이 " + num(ac.h)) + '</b> (9T)</div></div>'
+      + '</div>';
+    /* 03 · 참고용 집계 — 자재 3종 표 (3열 그리드) */
+    var tablesHtml = '<div class="pk-tables">'
+      + '<div class="pk-card"><div class="h">벽 PB 95T 틀 · <b>' + esc(String(wallTotal)) + '장</b></div>' + wallTable + '</div>'
+      + '<div class="pk-card"><div class="h">바닥 15T 합판 2겹 · <b>' + esc(String(floorTotal)) + '장</b> · 강화마루 <b>' + esc(String(maruBox)) + ' BOX</b></div>' + floorTable + '</div>'
+      + '<div class="pk-card"><div class="h">외부 알판 9T · ' + esc(cf.extName + " " + cf.ext.length + "면") + ' · <b>' + esc(String(extTotal)) + '장</b></div>' + extTable + '</div>'
       + '</div>';
     var checkHtml = '<div class="pk-check"><div class="ch"><b>사장님께 여쭙는 것</b> · 편하게 봐 주세요</div><div class="pk-c3">'
       + '<div><i>01</i><span>벽체 PB <b>' + esc(num(cf.wallTop) + " ㎜ (1,000 + " + num(cf.stackUp) + ")") + '</b> — ' + (cf.low ? '이 현장만 낮췄습니다' : '표준 높이입니다') + '. 틀 기준 이대로 괜찮으실까요?</span></div>'
@@ -2561,38 +2688,67 @@
       + '<div><i>03</i><span>문 <b>' + esc(num(ac.dw) + " × " + num(cf.dh)) + '</b> · ' + (cf.hasFill ? '문위틀(채움판) ' + esc(num(cf.fillH)) + ' ㎜ 포함입니다' : '문위틀(채움판)은 생략입니다') + '. 개구부 ' + esc(num(ac.dw + 2)) + ' ㎜로 봐 주세요.</span></div>'
       + '</div></div>';
     var ceilBandMm = Math.max(0, ac.h - cf.wallTop - 90);
-    var topMeta = '고객 <b>' + esc(name) + '</b> · 도면 <b>A-101</b><br>작성일 <b>' + esc(todayLocal()) + '</b> · 베오방음<br>문의 <b>010-3001-5906</b>';
-    var footHtml = '<div class="pk-foot"><div><b>베오방음</b> · 방음부스 제작 · 이전설치 &nbsp; beosoundproof.com · 010-3001-5906</div><div style="text-align:right">사장님 노하우대로 편하게 봐 주세요 · 다르게 잡으실 부분 있으면 언제든 말씀해 주세요</div></div>';
+    var headMeta = (cf.site ? esc(cf.site) + ' · ' : '') + '고객 <b>' + esc(name) + '</b> · 작성일 <b>' + esc(todayLocal()) + '</b> · 문의 <b>010-3001-5906</b>';
+    var brandTxt = 'BEO SOUNDPROOF · 시공 의뢰서 · 총 3장';
+    function pkHead(no){
+      return '<div class="pk-phead"><div class="pk-brand">' + brandTxt + '</div>'
+        + '<div class="pk-meta">' + headMeta + ' · <b>' + no + ' / 3</b></div></div>';
+    }
+    var footHtml = '<div class="pk-foot"><div><b>베오방음</b> · 방음부스 제작 · 이전설치 &nbsp; beosoundproof.com · 010-3001-5906</div><div style="text-align:right">사장님 노하우대로 편하게 봐 주세요 · 다르게 잡으실 부분은 말씀해 주세요</div></div>';
     var hiHtml = '<div class="pk-hi"><b>핵심 확인</b> · 바닥 90 + 벽체 PB ' + esc(num(cf.wallTop)) + ' + 천장 ' + esc(num(ceilBandMm)) + ' = 외고 <b>' + esc(num(ac.h) + ' ㎜') + '</b>'
       + (cf.measured && cf.measured.ceil ? ' <span>(실측 층고 ' + esc(num(cf.measured.ceil)) + ' − 외고 ' + esc(num(ac.h)) + ' = 위 여유 ' + esc(num(Math.max(0, cf.measured.ceil - ac.h))) + ' ㎜)</span>' : '')
       + (cf.hasFill ? ' <span>· 문위틀(채움판) ' + esc(num(cf.fillH)) + ' ㎜ 포함</span>' : ' <span>· 문위틀(채움판) 생략</span>')
       + '</div>';
-    return '<div class="pk-page pk-sheet1">'
-      + '<div class="pk-top"><div><div class="pk-brand">BEO SOUNDPROOF · 시공 의뢰 1장</div><div class="pk-title">현장 확정 치수' + (cf.site ? ' · ' + esc(cf.site) : '') + '</div></div>'
-      + '<div class="pk-meta">' + topMeta + '</div></div>'
-      + '<p class="pk-hello">사장님, 이번 현장 치수가 확정되어 한 장으로 정리해 드립니다.<br>아래 <b>참고용 집계</b>는 저희가 뽑아본 수량이니, 사장님 노하우대로 편하게 봐 주시고<br>다르게 잡으실 부분은 말씀해 주세요.</p>'
-      + '<div class="pk-body"><div class="pk-left"><div class="pk-h2">01 · A-101 벽체 평면도</div>'
-      + '<div class="pk-plan">' + data.svg + '</div>'
-      + '<div class="pk-cap">A-101 · ' + esc(cf.gLabel) + ' · ' + esc(num(ac.w) + " × " + num(ac.d) + " × " + num(ac.h)) + ' ㎜ · 문 폭 ' + esc(num(ac.dw)) + ' ㎜ · 외부 마감 ' + esc(cf.ext.length + "면(" + cf.extName + ")") + '</div></div>'
-      + '<div class="pk-right"><div class="pk-h2">02 · 현장 확정 치수</div>' + specHtml
-      + '<div class="pk-h2" style="margin-top:8px">03 · 참고용 집계 (사장님 몫)</div>'
-      + '<div class="pk-card"><div class="h">벽 PB 95T 틀 · <b>' + esc(String(wallTotal)) + '장</b></div>' + wallTable + '</div>'
-      + '<div class="pk-card" style="margin-top:4px"><div class="h">바닥 15T 합판 2겹 · <b>' + esc(String(floorTotal)) + '장</b> · 강화마루 <b>' + esc(String(maruBox)) + ' BOX</b></div>' + floorTable + '</div>'
-      + '<div class="pk-card" style="margin-top:4px"><div class="h">외부 알판 9T · ' + esc(cf.extName + " " + cf.ext.length + "면") + ' · <b>' + esc(String(extTotal)) + '장</b></div>' + extTable + '</div>'
-      + '</div></div>'
+    var noteHtml = '<div class="pk-note"><b>참고만 해 주세요.</b> 위 수량은 저희 시스템에서 참고용으로 뽑아본 것입니다. PB 틀·바닥 합판·외부 알판 재단은 사장님 공장 기준으로 편하게 맞춰 주시면 됩니다. 문·라인타공·몰딩·아트보드·마블폼은 저희가 따로 발주합니다.</div>';
+    /* 01 · 평면도 범례 — 도면 위 해치·기호가 무엇인지 한 줄로 (blueprint 고객용 범례와 같은 문구) */
+    var legWall = m.grade === 'single' ? '벽체 110 ㎜ (외벽 1중)'
+      : (m.grade === 'plus' ? '벽체 110 ㎜ · ' + ((m.sideName && m.sideName[(m.dblFaces || [])[0]]) || '문 면') + ' 220 ㎜ (2중)' : '벽체 220 ㎜ (4면 2중)');
+    var legSlat = '라인타공 1면 (' + ((m.sideName && m.sideName[m.lineFace]) || '뒷면') + ')';
+    var legArea = (m.cen && m.cen.area != null) ? (' · 실내 ' + Number(m.cen.area).toFixed(2) + '㎡') : '';
+    var legLight = m.lowLight ? ('원형 직부등 1구' + legArea) : ((m.lightMode === 'rail' ? '레일등' : (m.lightMode === 'rail_u' ? '레일등 ㄷ자' : 'COB 매립등 2구')) + legArea);
+    var legendHtml = '<div class="pk-legend">'
+      + '<span><i class="pk-lg pk-lg-wall"></i>' + esc(legWall) + '</span>'
+      + '<span><i class="pk-lg pk-lg-slat"></i>' + esc(legSlat) + '</span>'
+      + '<span><i class="pk-lg pk-lg-cen"></i>' + esc(legLight) + '</span>'
+      + (m.winCount > 0 ? '<span><i class="pk-lg pk-lg-win"></i>시창 ' + esc(m.winW + '×' + m.winH) + '</span>' : '')
+      + '</div>';
+    /* 핵심 한 줄 요약 — 외경 · 내경 · 문 */
+    var heroFacts = '<div class="pk-hero-sum"><b>외경</b> ' + esc(num(ac.w) + ' × ' + num(ac.d) + ' × 외고 ' + num(ac.h)) + ' ㎜ <i>·</i> <b>실사용 내경</b> ' + esc(num(cf.inner.w) + ' × ' + num(cf.inner.d)) + ' ㎜ <i>·</i> <b>문</b> ' + esc(num(ac.dw) + ' × ' + num(cf.dh)) + ' ㎜'
+      + ' <span class="pk-hero-sub">(개구부 ' + esc(num(ac.dw + 2)) + ' · ' + (cf.hasFill ? '문위틀 있음' : '문위틀 생략') + ')</span></div>'
+      + '<div class="pk-hero-sub">' + esc(cf.gLabel) + ' · 외부 마감 ' + esc(cf.extName + ' ' + cf.ext.length + '면') + ' · 문 ' + esc(cf.doorPosTxt) + '</div>';
+
+    /* 1페이지 — A-101 벽체 평면도 (풀사이즈 단독) */
+    var p1 = '<div class="pk-page pk-park pk-sheet1">'
+      + pkHead('1')
+      + '<div class="pk-hero-head"><div class="pk-hero-title"><span>01</span> A-101 벽체 평면도</div>'
+      + '<div class="pk-hero-facts">' + heroFacts + '</div></div>'
+      + '<div class="pk-plan pk-plan-hero">' + data.svg + '</div>'
+      + legendHtml
       + footHtml
-      + '</div>'
-      + '<div class="pk-page pk-sheet2">'
-      + '<div class="pk-top"><div><div class="pk-brand">BEO SOUNDPROOF · 시공 의뢰 1장</div><div class="pk-title">높이 단면' + (cf.site ? ' · ' + esc(cf.site) : '') + '</div></div>'
-      + '<div class="pk-meta">' + topMeta + '</div></div>'
+      + '</div>';
+    /* 2페이지 — 04 높이 단면도 (풀사이즈) + 핵심 확인 · 여쭙는 것 · 참고 */
+    var p2 = '<div class="pk-page pk-park pk-sheet2">'
+      + pkHead('2')
+      + '<div class="pk-title">04 · 높이 단면도' + (cf.site ? ' · ' + esc(cf.site) : '') + '</div>'
       + '<p class="pk-hello">옆에서 본 높이 구성입니다. 바닥 · 벽체 PB · 천장 순으로 쌓아 올린 높이가 외고와 맞는지 한눈에 봐 주세요.</p>'
-      + '<div class="pk-h2" style="margin-top:6px">04 · 높이 단면도 (옆에서 본 모습)</div>'
       + '<div class="pk-sec-svg">' + buildHeightSectionSvg(cf, (data.model && data.model.ceilBandH) || 110) + '</div>'
       + hiHtml
       + checkHtml
-      + '<div class="pk-note"><b>참고만 해 주세요.</b> 위 수량은 저희 시스템에서 참고용으로 뽑아본 것입니다. PB 틀·바닥 합판·외부 알판 재단은 사장님 공장 기준으로 편하게 맞춰 주시면 됩니다. 문·라인타공·몰딩·아트보드·마블폼은 저희가 따로 발주합니다.</div>'
+      + noteHtml
       + footHtml
       + '</div>';
+    /* 3페이지 — 02 현장 확정 치수 + 03 참고용 집계 (자재 3종) */
+    var p3 = '<div class="pk-page pk-park pk-sheet3">'
+      + pkHead('3')
+      + '<div class="pk-title">현장 확정 치수' + (cf.site ? ' · ' + esc(cf.site) : '') + '</div>'
+      + '<p class="pk-hello">현장 확정 치수 6가지와 참고용 집계입니다. 수량은 저희가 뽑아본 참고값이니 사장님 노하우대로 편하게 봐 주시고, 다르게 잡으실 부분은 말씀해 주세요.</p>'
+      + '<div class="pk-h2">02 · 현장 확정 치수</div>'
+      + specHtml
+      + '<div class="pk-h2">03 · 참고용 집계 (사장님 몫)</div>'
+      + tablesHtml
+      + footHtml
+      + '</div>';
+    return p1 + p2 + p3;
   }
   /* 02 투톤(표준)은 하단 800 / 상단 1,180 — blueprint bnbOrder 는 01 스탠다드 발주 규칙(1,000/980)을 쓰므로 하단·상단 높이만 확정값으로 바꾼다. */
   function adjustArtSplitBnb(bnb, cf){
@@ -2822,8 +2978,8 @@
   }
   function showParkPack(q){
     var cf = confirmedFacts(q);
-    openOrdModal("박 사장님 시공 의뢰 1장", '<div class="ordload">도면 계산 불러오는 중…</div>', ordFileName("park", cf));
-    loadBpData(q, function(data){ setOrdSheet(buildParkPackHtml(q, cf, data)); });
+    openOrdModal("박 사장님 시공 의뢰서 · 총 3장", '<div class="ordload">도면 계산 불러오는 중…</div>', ordFileName("park", cf));
+    loadBpData(q, function(data){ setOrdSheet(buildParkPackHtml(q, cf, data)); }, {pk: true});
   }
   function showSupplierSheet(q){
     var cf = confirmedFacts(q);
@@ -2952,7 +3108,7 @@
     var ordHtml = '<div class="ordpack" data-ordpack="' + esc(q.id) + '">'
       + '<div class="ordpack-h"><b>발주 · 제작</b><span>내부용 · 고객에게 보내지 않습니다</span></div>'
       + '<div class="actgrid ordgrid">'
-      + '<button type="button" class="obtn" data-ordpark="' + esc(q.id) + '"' + (ac.ok ? "" : ' disabled aria-disabled="true"') + '>' + ic("doc") + '<span>박 사장님 시공 의뢰 1장</span></button>'
+      + '<button type="button" class="obtn" data-ordpark="' + esc(q.id) + '"' + (ac.ok ? "" : ' disabled aria-disabled="true"') + '>' + ic("doc") + '<span>박 사장님 시공 의뢰서 · 총 3장</span></button>'
       + '<button type="button" class="obtn" data-ordsup="' + esc(q.id) + '"' + (ac.ok ? "" : ' disabled aria-disabled="true"') + '>' + ic("plan") + '<span>한경희·비앤비 발주표</span></button>'
       + '</div></div>';
     var prevHtml = optPreviewHtml(q, ac, saved);
