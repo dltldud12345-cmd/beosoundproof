@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """고객용 도면(?client=1) A-101 통일 · 외고(H) 기준 높이 자동 절단 · 천장 마블 옵션 · [BP] 연동 검수 (2026-12-27)
 
-  A) blueprint.html?client=1 — 전용우님 실제 파라미터, 390/820/1440
+  A) blueprint.html?client=1 — 고객A 님 예시 파라미터, 390/820/1440
      · 우리 A-101 원본 도면(SVG) 1장 · 내부 제작/발주 문구 제거 · 콘솔 에러 0 · 가로 넘침 0
      · ← 돌아가기(.client-back) 유지 · 390 좌우 스크롤(가운데 정렬 · 힌트) · 820/1440 비율 794:1123
   B) 외고(H) 기준 높이 자동 계산 — H=1750 45T×2 / 60T×1 / 45T×1 · 2195 · 2280 · 1800
@@ -27,10 +27,10 @@ SHOTS_DEFAULT = "/workspace/shots/bp-client-a101-1227"
 
 Q_BP = "dddd4444-5555-6666-7777-888899990000"
 
-# 전용우 님 실제 파라미터 (대표 지시 2026-12-27)
-JEON_PARAMS = ("w=1300&d=2000&h=1750&gr=single&dw=600&ds=front&da=left&hg=right&lf=back&lm=cob"
+# 고객A 님 예시 파라미터 (2026-12-27 확정 규격)
+DEMO_PARAMS = ("w=1300&d=2000&h=1750&gr=single&dw=600&ds=front&da=left&hg=right&lf=back&lm=cob"
                "&ws=none&bb=%EC%97%B0%EB%B2%A0%EC%9D%B4%EC%A7%80&sl=%EB%A9%94%EC%9D%B4%ED%94%8C"
-               "&fl=%EB%A9%9C%EB%A1%9C%EC%9A%B0%20%EC%98%A4%ED%81%AC&client=1&cu=%EC%A0%84%EC%9A%A9%EC%9A%B0&dt=2026-12-27")
+               "&fl=%EB%A9%9C%EB%A1%9C%EC%9A%B0%20%EC%98%A4%ED%81%AC&client=1&cu=%EA%B3%A0%EA%B0%9DA&dt=2026-12-27")
 
 # 도면에서 저장한 [BP] 스냅샷 — 컬럼(옛 값 1400/1900/2200)과 다른 값 + 이름이 다른 키(cdd·ct·ba2) + 충돌 키 ba(배송지)
 BP_SNAP = {
@@ -135,7 +135,7 @@ CLIENT_FORBID = ["15T 원판", "95T 날개", "액자틀", "45T 마블", "발주�
                  "9T×2 = 18 차감", "실사용 내경 (", "재단", "자투리", "산출표", "A-102", "A-103", "A-104",
                  "피스", "부재", "DXF", "NOTE"]
 CLIENT_MUST = ["A-101", "벽체 평면도", "고객용 설계도", "1,300", "2,000", "1,750", "1,062 × 1,762 ㎜",
-               "문 602", "우경첩", "COB 매립등 2구", "중앙등", "라인타공 1면", "전용우", "beosoundproof.com", "1 : "]
+               "문 602", "우경첩", "COB 매립등 2구", "중앙등", "라인타공 1면", "고객A", "beosoundproof.com", "1 : "]
 
 
 def new_page(browser, rec, vw=1440, vh=1000):
@@ -187,12 +187,12 @@ def main():
         br = p.chromium.launch(args=["--no-sandbox"])
 
         # ── A) 고객용 ?client=1 — 390 / 820 / 1440 ───────────────────────────
-        print("\n[A] blueprint.html?client=1 — 전용우님 파라미터 390/820/1440")
+        print("\n[A] blueprint.html?client=1 — 고객A 님 파라미터 390/820/1440")
         for vw, vh in [(390, 844), (820, 1180), (1440, 1000)]:
             rec = {"console": [], "pageerror": [], "supabase": [], "blocked": []}
             ctx, pg = new_page(br, rec, vw, vh)
             pg.route("**/*", make_route(rec))
-            pg.goto(base + "blueprint.html?" + JEON_PARAMS, wait_until="load")
+            pg.goto(base + "blueprint.html?" + DEMO_PARAMS, wait_until="load")
             pg.wait_for_selector("svg[data-bp-client-sheet]", timeout=15000)
             pg.wait_for_timeout(600)
             d = pg.evaluate("""() => {

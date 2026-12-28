@@ -3,7 +3,7 @@
 
 로컬 저장소를 http 로 띄우고 Playwright(Chromium)로 확인합니다. 운영 DB·외부 요청 없음.
 
-  A) 고객 options.html 390×844 (은평 다락방 샘플 · 가명 고객A · `?c=` 코드)
+  A) 고객 options.html 390×844 (서울 예시구 샘플 · 가명 고객A · `?c=` 코드)
      · 상단 고정 확정 요약(계약금 확인 · 고객명 · 등급 · 가로×세로×높이 · 문 폭 · 금액 · 포함 옵션)
      · 본문 첫 섹션 = '내부 분위기 · 아트보드 색상 조합' (원탭 프리셋 4 · 마감 스타일 3 · 색상 스와치)
      · 실시간 SVG 미리보기 반영 · 라인타공 추가 1면 장수 비례(3장 120,000원) · 레일등 ㄷ자 잠금
@@ -12,7 +12,7 @@
   C) 포함 옵션이 계약에 들어간 계약 — 포함 항목은 재선택 카드 없이 완료 칩으로만 표시
   D) 관리자 option-admin.html — `?preset=ep&name=` 요약 카드 뷰(기본 접힘) · 직접 수정 아코디언 ·
      입금 확인 → 고객용 옵션 링크 발급(복사 · 문자 · 미리보기) · 외고 표준(2,195 / 2,207.5) ·
-     빠른 시작(은평 h=1,750 · 문 폭 600 · 알판 1,800 · 문 위 여백 70) · `?r=` 결과 확인 뷰(스와치·아이콘 칩·제작 요청 상태·추가금)
+     빠른 시작(예시구 h=1,750 · 문 폭 600 · 알판 1,800 · 문 위 여백 70) · `?r=` 결과 확인 뷰(스와치·아이콘 칩·제작 요청 상태·추가금)
   E) 360×800 · 1440×900 가로 넘침 0 · 터치 44px · 명도 대비 · 콘솔 오류 0 · 하위 호환(`?c=`/`?r=` 디코드)
 
 고객명은 환경변수 BEO_CASE_NAME 으로만 넘깁니다(저장소·기본값에 실명을 남기지 않기 위함 · 기본 '고객A').
@@ -41,7 +41,7 @@ CASE_NAME = os.environ.get("BEO_CASE_NAME", "고객A")
 SAMPLE_AMT = int(os.environ.get("BEO_SAMPLE_AMT", "3600000"))
 TEST_PHONE = "010-0000-0000"
 TODAY = time.strftime("%Y-%m-%d")
-EP_MEMO = ("은평 다락방 · 실측 1,800/1,818 · 외고 1,750 · 알판 높이 1,800(100mm 단위) · "
+SAMPLE_MEMO = ("서울 예시구 · 실측 1,800/1,818 · 외고 1,750 · 알판 높이 1,800(100mm 단위) · "
            "문 위 여백 70(표준 140) · 천장 위 45mm 한 겹")
 SHOTS_DEFAULT = os.path.join(os.path.dirname(ROOT), "shots", "options-luxury-ux-20261227")
 
@@ -67,7 +67,7 @@ def make_contract(**kw):
     c = {
         "v": 1, "t": "c", "id": "20261227-01", "n": CASE_NAME, "g": "single",
         "w": 1300, "d": 2000, "h": 1750, "dw": 600, "amt": SAMPLE_AMT, "dep": 1,
-        "dd": "2026-12-27", "m": EP_MEMO,
+        "dd": "2026-12-27", "m": SAMPLE_MEMO,
         "i": {"win": "none", "pr": "none", "fm": 0, "s2": 0, "fv": 0, "li": ""},
     }
     c.update(kw)
@@ -180,7 +180,7 @@ def main():
         browser = p.chromium.launch(args=["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader"])
 
         # =====================================================================
-        # A) 고객 options.html — 390×844 · 은평 다락방 샘플 (?c=, 가명 고객A)
+        # A) 고객 options.html — 390×844 · 서울 예시구 샘플 (?c=, 가명 고객A)
         # =====================================================================
         ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2)
         pg = ctx.new_page()
@@ -453,7 +453,7 @@ def main():
               pa.evaluate("document.querySelector('#editFold').open") is False
               and all(x in sum_txt for x in [CASE_NAME, "슈퍼싱글", "1,300 × 2,000", "1,750", "600", "계약 20261227-01", "금액 미입력"]),
               sum_txt.replace("\n", " / ")[:150])
-        check("D2 빠른 시작 프리셋·은평 다락방(외고 1,750 · 문 폭 600 · 알판 1,800 · 문 위 여백 70)",
+        check("D2 빠른 시작 프리셋·서울 예시구(외고 1,750 · 문 폭 600 · 알판 1,800 · 문 위 여백 70)",
               pa.input_value("#fW") == "1300" and pa.input_value("#fD") == "2000" and pa.input_value("#fH") == "1750"
               and pa.input_value("#fDw") == "600" and "여백 70" in pa.input_value("#fMemo") and "1,800" in pa.input_value("#fMemo"))
         check("D3 입금 확인 전 링크 잠금", pa.is_disabled("#btnMakeLink"))
@@ -544,7 +544,7 @@ def main():
               f"ss={ss_h} / db={db_h} / {db_hint.strip()}")
         pa.click('[data-preset="ep"]')
         time.sleep(0.25)
-        check("D22 은평 다락방 프리셋 재선택 — h 1,750 · 문 폭 600 유지", pa.input_value("#fH") == "1750" and pa.input_value("#fDw") == "600")
+        check("D22 서울 예시구 프리셋 재선택 — h 1,750 · 문 폭 600 유지", pa.input_value("#fH") == "1750" and pa.input_value("#fDw") == "600")
 
         # =====================================================================
         # E) 관리자 ?r= 결과 확인 뷰

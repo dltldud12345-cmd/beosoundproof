@@ -43,9 +43,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PORT = int(os.environ.get("BEO_PAYHERE_PORT", "8936"))
 TOKEN = "c" * 32
 P4 = "0000"
-Q_CARE = "16969b42-517c-4c80-b6b6-63c8ef43a88f"
+Q_CARE = "dec0de01-0000-4000-8000-000000000001"   # DEMO_TOKEN — 모의 토큰(가명), 실제 고객 토큰 아님
 CASE_NAME = "고객A"
-CONTRACT_ID = "20261227-16969B"
+CONTRACT_ID = "20261227-DEC0DE"   # Q_CARE(dec0de01…)에서 파생되는 모의 계약번호
 CARD_INQ_ID = "11111111-2222-3333-4444-555566667777"
 
 MEMO = ("[등급] 슈퍼싱글 [규격] 1,300 × 2,000 · 외고 1,750 · 문 폭 600 "
@@ -55,7 +55,7 @@ MOCK_QUOTES = [{
     "booth_type": "싱글", "brand": "[신규부스] 슈퍼싱글",
     "width_mm": 1300, "depth_mm": 2000, "height_mm": 1750,
     "from_region": "", "from_floor": "", "from_elevator": "",
-    "to_region": "서울시 은평구 다락방", "to_floor": "", "to_elevator": "",
+    "to_region": "서울시 예시구 예시동", "to_floor": "", "to_elevator": "",
     "status": "contacted", "created_at": "2026-12-27T09:15:15+00:00", "memo": MEMO,
 }]
 ORDER_CARE = {
@@ -63,7 +63,7 @@ ORDER_CARE = {
     "created_at": "2026-12-27T09:15:15+00:00", "status": "contacted",
     "booth_type": "싱글", "brand": "[신규부스] 슈퍼싱글",
     "width_mm": 1300, "depth_mm": 2000, "height_mm": 1750,
-    "region": "서울시 은평구 다락방", "floor": "", "elevator": "", "desired_date": None,
+    "region": "서울시 예시구 예시동", "floor": "", "elevator": "", "desired_date": None,
     "memo": "[진행]상담중\n[문] 정면 · 우경첩 · 우측 구석\n[금액]공급가액 2,909,091 / 부가세 290,909 / 합계 3,200,000 / 계약금 1,600,000",
     "sim": {}, "link_3d": "", "phone_checked": True,
 }
@@ -326,7 +326,7 @@ def main():
           const txt = body ? body.innerText : '';
           return { shown: !document.getElementById('crqModal').hidden, title: (document.getElementById('crqTitle') || {}).textContent || '',
                    txt, payhere: txt.includes('페이히어 결제 링크'), smart: txt.includes('스마트스토어'),
-                   amount: txt.includes('1,600,000원'), cid: txt.includes('20261227-16969B'),
+                   amount: txt.includes('1,600,000원'), cid: txt.includes('20261227-DEC0DE'),
                    btn: document.getElementById('aiCardReq').textContent.trim(),
                    doneShown: !document.getElementById('aiCardReqDone').hidden,
                    doneTxt: document.getElementById('aiCardReqDone').innerText,

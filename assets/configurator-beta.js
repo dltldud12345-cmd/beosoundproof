@@ -159,7 +159,7 @@ const TONE_SPLIT_SLAT_Y = 0.8;         // 03 시그니처 — 하단 세로결 8
 /* ---- 위아래 2톤 분할 — 실제 벽체 판재 분할 연동 (2026-12-28 대표 확정) ------------------------
    · 표준 벽체(2,000mm): 하단 800 / 상단 1,200 — 현행 정본 그대로.
    · 낮은 벽체(2,000mm 미만): 벽체 PB 적층 규칙(blueprint.html stack1000 = 하단 1,000 고정 + 상단 자투리).
-       예) 전용우 님 은평 현장 외고 1,800 → 벽체 1,600 = 하단 1,000 / 상단 600.
+       예) 고객A 님 예시구 현장 외고 1,800 → 벽체 1,600 = 하단 1,000 / 상단 600.
    · 벽체 높이 = 외고(h) − 200 (바닥 골조 90 + 천장 세움띠 110) · 표준 외고(2,195 이상)는 2,000 으로 캡.
    · option-select.js 의 toneSplitOf(h) · options.html · care-beta.html 과 같은 정본 값이다. */
 const TONE_WALL_STD_MM = 2000, TONE_STD_LOW_MM = 800, TONE_STD_HIGH_MM = 1200, TONE_LOW_FIXED_MM = 1000, TONE_H_DROP_MM = 200, TONE_EXT_STD_MM = 2195;

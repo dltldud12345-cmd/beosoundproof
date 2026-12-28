@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """options.html 제작 옵션 선택 · 10점 고도화 검증 (2026-12-27)
 
-실전 계약(`전용우 님` 데이터 시뮬레이션: 1,300×2,000×1,750 · 슈퍼싱글 · 문 폭 600 · 계약금 입금 확인)으로
+실전 계약(`고객A 님` 데이터 시뮬레이션: 1,300×2,000×1,750 · 슈퍼싱글 · 문 폭 600 · 계약금 입금 확인)으로
 고객 옵션 선택 페이지(options.html · assets/option-select.js · configurator-beta 임베드)을
 390×844 / 820×1180 / 1440×900 / 360×800 에서 실제로 열고 전 옵션을 눌러 확인합니다.
 
-  A) 390×844 — 전용우 데이터
+  A) 390×844 — 고객A 데이터
      · 상단 고정 요약(딥 네이비) · 1,300×2,000 그대로(1,500 튕김 0) · 문 폭 600 mm(602 누출 0)
      · BEO ATELIER 토큰(네이비 커버 · 골드 eyebrow · 세리프 제목) · 잔글씨(<11px) 0 · 잘림/넘침 0 · 터치 44px
      · 섹션 첫 등장 reveal 후 opacity 1 · 선택 시 바뀐 섹션만 다시 그림(노드 유지 · 동기 반영 <50ms · 스크롤 점프 0)
@@ -24,7 +24,7 @@
 
 사용:
   LD_LIBRARY_PATH=/workspace/sysroot/usr/lib/x86_64-linux-gnu \\
-    BEO_CASE_NAME=전용우 python3 scripts/verify-options-10pt-20261227.py \\
+    BEO_CASE_NAME=고객A python3 scripts/verify-options-10pt-20261227.py \\
       --shots /workspace/deliverables/2026-12-27-options-10pt/after --json /workspace/tmp/options10/after.json
 """
 import argparse
@@ -68,7 +68,7 @@ def b64u(obj):
 def make_contract(**kw):
     """assets/option-select.js encodeContract 와 같은 JSON 규격(v=1, t='c')."""
     c = {
-        "v": 1, "t": "c", "id": "20261227-16969B", "n": CASE_NAME, "g": "single",
+        "v": 1, "t": "c", "id": "DEMO-0001", "n": CASE_NAME, "g": "single",
         "w": 1300, "d": 2000, "h": 1750, "dw": 600,
         "ds": "front", "da": "left", "hg": "right", "df": 1,
         "amt": SAMPLE_AMT, "dp": 1600000, "bl": 1600000, "dep": 1, "dd": "2026-12-27",
@@ -235,7 +235,7 @@ def main():
         browser = p.chromium.launch(args=["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader"])
 
         # =====================================================================
-        # A) 390×844 — 실전 데이터(전용우 님 규격)
+        # A) 390×844 — 실전 데이터(고객A 님 규격)
         # =====================================================================
         ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2)
         pg = ctx.new_page()
@@ -429,7 +429,7 @@ def main():
         pg.evaluate("""() => { const c = Array.from(document.querySelectorAll('#detailSection .opt')).find(o => /COB/.test(o.innerText)); if (c) c.click(); }""")
         time.sleep(0.15)
         check("A30d 잠긴 COB 카드 클릭해도 조명이 바뀌지 않음(COB 진입 0)", pg.get_attribute("#previewSvg", "data-li") == "slim1"
-              and pg.evaluate("BEOOption.normalizeSel(JSON.parse(localStorage.getItem('beo-opt-sel-v1:20261227-16969B')).sel, BEOOption.decode(new URLSearchParams(location.search).get('c')).contract).li") == "slim1")
+              and pg.evaluate("BEOOption.normalizeSel(JSON.parse(localStorage.getItem('beo-opt-sel-v1:DEMO-0001')).sel, BEOOption.decode(new URLSearchParams(location.search).get('c')).contract).li") == "slim1")
         for v in ["4000", "6500"]:
             pg.click(f'[data-act="lt"][data-v="{v}"]'); time.sleep(0.08)
         for v in ["oak", "pine"]:
