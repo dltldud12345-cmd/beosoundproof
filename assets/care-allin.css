@@ -614,8 +614,11 @@ body.ai-bar-on main.wrap{ padding-bottom:148px }
 /* =========================================================================
    2026-12-28 · STICKY STUDIO — 3D 는 항상 떠 있고 옵션만 스크롤 (#53746 · #53755)
    · 모바일(≤1023px): 미리보기 카드가 상단 헤더(58px + safe-area) 아래에 sticky 로 고정.
-     컴팩트 높이(스테이지 clamp 220~270px · '고객님만을 위한' 줄·힌트 숨김 · 칩 1줄 가로 스크롤)
-   · 데스크톱(≥1024px): 좌측 3D 고정(sticky) · 우측 옵션 2컬럼 — configurator-beta 스튜디오와 같은 구조
+   · 2026-12-28 인앱 슬림(#54457) — 아이폰 인앱 브라우저는 상·하단 바가 ~180px 을 먹어 가용 높이가 390×664 수준이라,
+     모바일 sticky 카드를 ≤ 290px 로 슬림화한다(스테이지 clamp(185px, 24dvh, 215px) · 상단 바 34px · 토글 34px ·
+     카드 상하 padding 6/8px). 무드 칩 줄은 JS(placeChips)가 sticky 카드 밖 바로 아래 흐름으로 옮겨
+     스크롤해 옵션을 고를 때 sticky 높이를 차지하지 않게 하고, 여러 줄로 자연스럽게 접어 가로 잘림을 없앤다.
+   · 데스크톱(≥1024px): 좌측 3D 고정(sticky) · 우측 옵션 2컬럼 — 기존 4:3 비율·칩 카드 안 유지.
    · sticky 카드는 stacking context 라서 전체 화면 3D(.is-full · z-index 400) 중에는
      .ai.is-pvfull 로 sticky 를 풀어 헤더(40)·하단 바(50)·시트(60) 위로 올라오게 한다.
    ========================================================================= */
@@ -623,31 +626,32 @@ body.ai-bar-on main.wrap{ padding-bottom:148px }
 @media (max-width:1023px){
   .ai .aipvcard{
     position:sticky; top:calc(58px + env(safe-area-inset-top,0px)); z-index:30;
-    padding:10px 11px 9px;
+    padding:6px 11px 8px;
   }
   .ai.is-stuck .aipvcard{
     border-radius:0 0 16px 16px;
     box-shadow:0 16px 30px -24px rgba(20,23,26,.6);
   }
-  .ai .aipv-head{ gap:6px; margin-bottom:6px }
+  .ai .aipv-head{ gap:6px; margin-bottom:4px }
   .ai .aipv-head > .aiceyebrow{ display:none }
   .ai .aipv-for{ display:none }
-  .ai .aipv-head .aipv-seg{ flex:0 0 188px; width:188px; margin-left:6px }
+  .ai .aipv-head .aipv-seg{ flex:0 0 188px; width:188px; margin-left:6px; padding:2px }
+  .ai .aipv-seg::before{ top:2px; bottom:2px; left:2px; width:calc(50% - 2px) }
   .ai .aipv-seg-l{ display:inline }
   .ai .aipv-seg-s{ display:none }
-  .ai .aipv-segb{ min-height:40px; font-size:12px; padding:0 4px; gap:4px }
+  .ai .aipv-segb{ min-height:28px; font-size:12px; padding:0 4px; gap:4px }
   .ai .aipv-segb svg{ width:14px; height:14px }
-  /* 2026-12-28 대표 승인 — 모바일 sticky 3D 스테이지 높이 확대(390×844 약 250~270px · 기존 대비 +30%) */
-  .ai .aipv-stage{ height:clamp(220px, 32vh, 270px) }
+  /* 2026-12-28 인앱 슬림 — 모바일 sticky 3D 스테이지: 인앱 390×664 약 185px · 일반 390×844 약 202px (dvh 미지원 폴백 vh) */
+  .ai .aipv-stage{ height:clamp(185px, 24vh, 215px); height:clamp(185px, 24dvh, 215px) }
   .ai #aiPv2d{ height:100% }
   .ai .aipv-wrap{ height:100% }
   .ai .aipv-wrap svg{ width:100%; height:100% }
   .ai .aipv-3d{ height:100%; aspect-ratio:auto }
-  .ai .aipv-toggle{ margin-top:7px }
-  .ai .aipv-chips{ flex-wrap:nowrap; overflow-x:auto; margin-top:8px; padding-bottom:2px;
-    scrollbar-width:none; -webkit-overflow-scrolling:touch; overscroll-behavior-x:contain }
-  .ai .aipv-chips::-webkit-scrollbar{ display:none }
-  .ai .aipv-chip{ flex:none }
+  .ai .aipv-toggle{ margin-top:5px }
+  .ai .aipv-tgbtn{ min-height:34px; padding:0 6px; font-size:12px }
+  /* 무드 칩 줄 — sticky 카드 밖(.aipvcard + .aipv-chips)으로 옮겨진 뒤: 접기(wrap)로 100% 표시 · 가로 잘림 0 */
+  .ai .aipvcard + .aipv-chips{ flex-wrap:wrap; overflow:visible; margin:6px 2px 0; padding-bottom:0; row-gap:4px }
+  .ai .aipv-chip{ flex:0 1 auto; max-width:100% }
   .ai .aipv-hint{ display:none }
   .ai .aipv-gate{ padding:8px }
   .ai .aipv-gate b{ min-height:38px; padding:0 14px; font-size:12.5px }

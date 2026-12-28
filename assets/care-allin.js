@@ -79,9 +79,11 @@
   var MOLD_AB = { white:'#F3EFE6', beige:'#D9C09A', gray_l:'#F3EFE6', charcoal:'#2F3236', black:'#2F3236' };
   var MOLD_SL = { white:'#F3EFE6', whitewash:'#F3EFE6', maple:'#D9C09A', oak:'#D9C09A', ash:'#D9C09A', walnut:'#2F3236', teak:'#2F3236', dark:'#2F3236' };
   /* 2026-12-28 대표 확정(#53746 · #53755) — STEP 01 기본 스타일(트림)은 맨 먼저 · 문구는 option-select.js FINISHES 정본 */
+  /* 2026-12-28 인앱 슬림(#54457) — 01/02 부제가 둘 다 「포인트 1면 라인타공 기본」으로 같아 헷갈리던 것을 트림 특징으로 구분.
+     단가는 option-select.js 정본 그대로(01·02 기본 포함 +0원 · 03 시그니처 +120,000원 유지) */
   var FIN_CARDS = [
-    { v:'off',  name:'01 스탠다드', sub:'통 아트보드\n포인트 1면 라인타공 기본' },
-    { v:'art',  name:'02 투톤',     sub:'상·하 아트보드\n포인트 1면 라인타공 기본' },
+    { v:'off',  name:'01 스탠다드', sub:'통 아트보드\n포인트 1면 라인타공' },
+    { v:'art',  name:'02 투톤',     sub:'상·하 아트보드\n배색' },
     { v:'slat', name:'03 시그니처', sub:'하단 세로결 800\n+ 상단 아트보드 1,200' }
   ];
 
@@ -1254,8 +1256,21 @@
       if (on !== aiRoot.classList.contains('is-stuck')) aiRoot.classList.toggle('is-stuck', on);
     }
     function queueStuck(){ if (!stuckRaf) stuckRaf = requestAnimationFrame(syncStuck); }
+    /* 2026-12-28 인앱 슬림(#54457) — 모바일(≤1023px)에서는 무드 칩 줄(#aiPvChips)을 sticky 카드 밖(바로 아래 일반 흐름)으로 옮긴다.
+       스크롤해 옵션을 고를 때 sticky 높이를 차지하지 않게 하고, 데스크톱에서는 카드 안(기존 그대로)으로 되돌린다. */
+    function placeChips(){
+      var chips = $('aiPvChips'); if (!chips || !pvCard || !pvCard.parentNode) return;
+      if (window.innerWidth < 1024){
+        if (chips.parentNode !== pvCard.parentNode || chips.previousElementSibling !== pvCard){
+          pvCard.parentNode.insertBefore(chips, pvCard.nextSibling);
+        }
+      } else if (chips.parentNode !== pvCard){
+        pvCard.insertBefore(chips, $('aiPvHint'));
+      }
+    }
+    placeChips();
     window.addEventListener('scroll', queueStuck, { passive: true });
-    window.addEventListener('resize', queueStuck, { passive: true });
+    window.addEventListener('resize', function(){ placeChips(); queueStuck(); }, { passive: true });
 
     function gotoEdit(){
       mode = 'edit'; resultAt = '';
