@@ -254,6 +254,68 @@
     return out;
   }
 
+  /* ---------------- 설치 희망일 1~3순위 (2026-12-28) ----------------
+     대표님 일정·예약 달력은 공개하지 않는다. 고객은 원하는 설치 희망일 1~3순위만 적어 보내고 최종 날짜는 대표님이 확정한다.
+       pd = [{ d:'YYYY-MM-DD', t:'am'|'pm'|'any' }, ...]  최대 3칸(빈 순위는 d:'' 자리 유지)
+     · 결과 링크(?r=) s.pd 에 담긴다 — 없던 링크는 빈 3칸으로 읽힌다(하위 호환). */
+  var PD_RANKS = 3;
+  var PD_TIMES = [
+    { v: 'am',  label: '오전' },
+    { v: 'pm',  label: '오후' },
+    { v: 'any', label: '무관' }
+  ];
+  var PD_TIME_LABEL = { am: '오전', pm: '오후', any: '무관' };
+  var PD_WD = ['일', '월', '화', '수', '목', '금', '토'];
+  function pdEmpty() { return [{ d: '', t: 'any' }, { d: '', t: 'any' }, { d: '', t: 'any' }]; }
+  function pdNormalize(raw) {
+    var out = pdEmpty();
+    if (!Array.isArray(raw)) return out;
+    for (var i = 0; i < PD_RANKS; i++) {
+      var it = raw[i];
+      if (!it || typeof it !== 'object') continue;
+      var d = dateStr(it.d);
+      if (!d || !pdDateOf(d)) continue;
+      out[i] = { d: d, t: PD_TIME_LABEL[it.t] ? it.t : 'any' };
+    }
+    return out;
+  }
+  function pdDateOf(d) {
+    var m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return null;
+    var dt = new Date(+m[1], +m[2] - 1, +m[3]);
+    if (dt.getFullYear() !== +m[1] || dt.getMonth() !== +m[2] - 1 || dt.getDate() !== +m[3]) return null;
+    return dt;
+  }
+  /* YYYY-MM-DD · 오늘 + n일 (기본 오늘) */
+  function pdMinDate(extraDays) {
+    var n = (extraDays == null) ? 0 : Math.round(Number(extraDays) || 0);
+    var d = new Date();
+    d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() + n);
+    var p = function (x) { return (x < 10 ? '0' : '') + x; };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  }
+  /* 사람이 읽는 한 칸 — 1/12(화) 오전 */
+  function pdShort(d, t) {
+    var dt = pdDateOf(d);
+    if (!dt) return '';
+    return (dt.getMonth() + 1) + '/' + dt.getDate() + '(' + PD_WD[dt.getDay()] + ') ' + (PD_TIME_LABEL[t] || '무관');
+  }
+  function pdEntries(s0) {
+    var pd = pdNormalize(s0 && s0.pd);
+    var out = [];
+    for (var i = 0; i < PD_RANKS; i++) {
+      if (!pd[i].d) continue;
+      var txt = pdShort(pd[i].d, pd[i].t);
+      if (txt) out.push({ rank: i + 1, d: pd[i].d, t: pd[i].t, text: txt });
+    }
+    return out;
+  }
+  /* 「1) 1/12(화) 오전 · 2) 1/14(목) 오후 · 3) 1/16(토) 무관」 — 빈 순위는 생략 */
+  function pdLine(s0) {
+    return pdEntries(s0).map(function (e) { return e.rank + ') ' + e.text; }).join(' · ');
+  }
+
   function by(arr, key, v) {
     for (var i = 0; i < arr.length; i++) { if (arr[i][key] === v) return arr[i]; }
     return null;
@@ -391,6 +453,7 @@
       li: lowCeiling(c) ? 'slim1' : (inc.li || 'cob4000'), lt: '4000', fm: inc.fm ? 1 : 0, fv: inc.fv ? 1 : 0,
       cq: [], rq: '',
       pay: '', rcpt: '', rcptNote: '',
+      pd: pdEmpty(),
       da: da, hg: hg
     };
   }
@@ -417,6 +480,7 @@
       fm: 0, fv: 0,
       cq: [], rq: s(o.rq, 300),
       pay: payV, rcpt: rcptV, rcptNote: rcptNoteV,
+      pd: pdNormalize(o.pd),
       da: 'right', hg: 'right'
     };
     /* 🚪 문 위치·경첩 — 확정(df=1)이면 계약값으로 잠그고, 미정이면 고객 선택(없으면 계약 힌트·기본) */
@@ -592,6 +656,8 @@
     if (c.g === 'double' && sel.fv) out.push({ k: 'fv', label: '추가', value: '바닥 방진·고출력' + (c.i.fv ? ' (계약 포함)' : '') });
     if (sel.cq.length) out.push({ k: 'cq', label: '상담 요청', value: sel.cq.map(function (k) { var it = consult(k); return it ? it.label : k; }).join(', ') });
     if (sel.rq) out.push({ k: 'rq', label: '요청 메모', value: sel.rq });
+    var pdLn = pdLine(sel);
+    if (pdLn) out.push({ k: 'pd', label: '설치 희망일', value: pdLn });
     return out;
   }
 
@@ -599,9 +665,11 @@
      계약: {v:1,t:'c', id,n,g,w,d,h,amt,dep,dd,dp,bl,nt,m, i:{win,pr,fm,s2,fv,li}}
        · dp·bl·nt 는 2026-12-27 올인원 확장에서 더한 선택 필드(계약금·잔금·특이사항 메모).
          없던 링크도 그대로 읽힌다(dp=0 · bl=amt−dp · nt='').
-     결과: 위 + {t:'r', s:{fin,ab,low,sl,sf,s2,sf2,win,wp,pr,fl,li,lt,fm,fv,cq,rq, pay,rcpt,rcptNote}, at:'YYYY-MM-DD'}
+     결과: 위 + {t:'r', s:{fin,ab,low,sl,sf,s2,sf2,win,wp,pr,fl,li,lt,fm,fv,cq,rq, pay,rcpt,rcptNote, pd}, at:'YYYY-MM-DD'}
        · pay·rcpt·rcptNote 는 2026-12-27 결제·증빙 선택에서 더한 선택 필드(고객케어 올인원).
-         없던 구형 결과 링크도 그대로 읽힌다(pay='' · rcpt='' · rcptNote=''). */
+         없던 구형 결과 링크도 그대로 읽힌다(pay='' · rcpt='' · rcptNote='').
+       · pd 는 2026-12-28 설치 희망일 1~3순위([{d:'YYYY-MM-DD',t:'am'|'pm'|'any'}×3]).
+         없던 구형 결과 링크도 그대로 읽힌다(pd 3칸 빈 값). */
   function encodeContract(c0) {
     var c = normalizeContract(c0);
     var o = Object.assign({}, c, { v: VERSION, t: 'c' });
@@ -804,6 +872,8 @@
     cal.consult.forEach(function (x) { L.push('· 상담 요청: ' + x.label); });
     var payLn = payRcptLine(sel);
     if (payLn) L.push('결제·증빙: ' + payLn);
+    var pdLn = pdLine(sel);
+    if (pdLn) L.push('설치 희망: ' + pdLn);
     L.push('옵션 추가(확정 금액): +' + won(cal.add) + '원');
     L.push('최종 금액: ' + won(cal.total) + '원 (부가세 포함' + (cal.pending.length ? ' · 협의 중 항목 별도' : '') + ')');
     L.push('계약금: ' + won(cal.deposit) + '원 (기본 트림 50% 고정 · 옵션 추가금 미포함)');
@@ -822,6 +892,8 @@
     PAY_OPTS: PAY_OPTS, RCPT_OPTS: RCPT_OPTS, PAY_LABEL: PAY_LABEL, RCPT_LABEL: RCPT_LABEL,
     payLabel: payLabel, rcptLabel: rcptLabel, cleanRcptNote: cleanRcptNote,
     payRcptLine: payRcptLine, payRcptBadges: payRcptBadges,
+    PD_RANKS: PD_RANKS, PD_TIMES: PD_TIMES, PD_TIME_LABEL: PD_TIME_LABEL,
+    pdEmpty: pdEmpty, pdNormalize: pdNormalize, pdDateOf: pdDateOf, pdMinDate: pdMinDate, pdShort: pdShort, pdEntries: pdEntries, pdLine: pdLine,
     DOOR_SIDES: DOOR_SIDES, DOOR_ALIGNS: DOOR_ALIGNS, DOOR_HINGES: DOOR_HINGES,
     DOOR_SIDE_LABEL: DOOR_SIDE_LABEL, DOOR_ALIGN_LABEL: DOOR_ALIGN_LABEL, DOOR_HINGE_LABEL: DOOR_HINGE_LABEL,
     art: art, slat: slat, floor: floor, wall: wall, grade: grade, win: win, proj: proj, light: light,
