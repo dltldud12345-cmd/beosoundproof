@@ -133,19 +133,23 @@
   .spec td b{font-weight:700;color:var(--ink)}
   .spec td .tail{margin-left:6px;font-size:10.4px;color:var(--muted)}
 
-  .flow{list-style:none;margin:11px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--line)}
-  .flow li{position:relative;padding:13px 10px 0 0}
+  /* 5단계 타임라인 — 점·선은 맨 위 트랙(border-top)에만 두고 글자는 그 아래(start 14px)에만 둔다.
+     5개 칸은 한 줄 고정(minmax(0,1fr)) · 640px 이하는 세로 타임라인으로 전환 */
+  .flow{list-style:none;margin:11px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid var(--line)}
+  .flow li{position:relative;min-width:0;padding:14px 10px 0 0}
   .flow li::before{content:"";position:absolute;top:-4.5px;left:0;width:8px;height:8px;border-radius:50%;background:var(--paper);border:1.6px solid var(--accent)}
   .flow li.key::before{background:var(--accent)}
-  .flow .d{display:block;font-size:8.8px;font-weight:800;letter-spacing:.14em;color:var(--accent)}
-  .flow b{display:block;margin-top:5px;font-size:11.8px;font-weight:700;color:var(--ink)}
-  .flow p{margin:4px 0 0;font-size:10.3px;line-height:1.62;color:var(--body)}
+  .flow .d{display:block;font-size:8.8px;font-weight:800;letter-spacing:.14em;color:var(--accent);white-space:nowrap}
+  .flow b{display:block;margin-top:5px;font-size:11.8px;font-weight:700;color:var(--ink);overflow-wrap:break-word}
+  .flow p{margin:4px 0 0;font-size:10.3px;line-height:1.62;color:var(--body);overflow-wrap:break-word}
 
   .grp{display:flex;align-items:center;gap:7px;margin:8px 0 4px;font-size:9.2px;font-weight:800;letter-spacing:.16em;color:var(--accent2);text-transform:uppercase}
   .grp i{width:12px;height:1px;background:var(--accent2);opacity:.6}
-  .check{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:3px 18px}
+  .check{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr;gap:3px 18px}
   .check li{position:relative;padding-left:19px;font-size:11.2px;line-height:1.6;color:var(--ink2)}
   .check li::before{content:"";position:absolute;left:0;top:4.4px;width:10px;height:10px;border:1px solid #BEB4A4;border-radius:2px;background:#fff}
+  .check-note{margin:8px 0 0;padding-top:7px;border-top:1px dashed var(--line2);font-size:9.6px;line-height:1.65;color:var(--muted)}
+  .check-note b{margin-right:5px;font-weight:800;color:var(--accent2)}
 
   .note{margin-top:11px;background:var(--cream);border-left:2.5px solid var(--accent);padding:9px 13px;font-size:11.2px;line-height:1.75;color:var(--ink2)}
   .note b{color:var(--ink);font-weight:700}
@@ -264,7 +268,7 @@
   .next .nx i{font-style:normal;font-size:8px;font-weight:800;letter-spacing:.08em;color:var(--accent);white-space:nowrap}
   .next .nx b{display:block;font-size:10.2px;font-weight:700;color:var(--ink)}
   .next .nx em{display:block;font-style:normal;font-size:8.8px;color:var(--muted)}
-  .day{display:grid;grid-template-columns:repeat(4,1fr);margin-top:10px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .day{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:10px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
   .day div{padding:6px 10px 6px 0}
   .day div + div{padding-left:11px;border-left:1px solid var(--line2)}
   .day b{display:block;font-size:10.4px;font-weight:800;color:var(--accent)}
@@ -289,7 +293,6 @@
     .hero{grid-template-columns:1fr;gap:13px}
     .meta{border-left:0;border-top:1px solid var(--line);padding-left:0;padding-top:9px}
     .meta dl{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
-    .flow{grid-template-columns:1fr 1fr;gap:0 10px}
     .check{grid-template-columns:1fr}
     .plates{grid-template-columns:1fr}
     .plate .frame{height:auto;min-height:0}
@@ -304,6 +307,9 @@
     .kv{grid-template-columns:1fr}
     .next{grid-template-columns:1fr}
     .day{grid-template-columns:1fr 1fr}
+    /* 2×2 — 둘째 줄 첫 칸(14:00)은 왼쪽 세로선을 지우고 위 가로선만 */
+    .day div:nth-child(3){padding-left:0;border-left:0;border-top:1px solid var(--line2)}
+    .day div:nth-child(4){border-top:1px solid var(--line2)}
     .steps li::after{width:12px;margin:0 5px}
     h1{font-size:23px}
     .sh .en{display:none}
@@ -317,12 +323,24 @@
     main{scroll-margin-top:96px}
   }
 
+  /* 휴대폰(≤640px): 타임라인은 세로선 하나 + 단계별 점 · 3·4칸 요약 박스는 읽기 좋은 폭으로 */
+  @media screen and (max-width:640px){
+    .flow{display:block;margin:12px 0 0 4px;padding:0 0 0 17px;border-top:0;border-left:1px solid var(--line)}
+    .flow li{padding:0 0 15px;min-width:0}
+    .flow li:last-child{padding-bottom:0}
+    .flow li::before{top:4px;left:-21.5px}
+    .flow b{margin-top:3px;font-size:12px}
+    .flow p{margin-top:2px;font-size:10.6px}
+    .kv.three{grid-template-columns:1fr}
+    .kv.four{grid-template-columns:1fr 1fr}
+  }
+
   @page{size:A4;margin:0}
   @media print{
-    body{background:#fff;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    html,body{width:210mm;background:#fff;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
     .bar,.skip,.toast{display:none}
-    .pages{padding:0;gap:0}
-    .page{box-shadow:none;page-break-after:always;break-after:page}
+    .pages{display:block;width:210mm;margin:0;padding:0;gap:0}
+    .page{width:210mm;height:297mm;margin:0;box-shadow:none;overflow:hidden;page-break-after:always;break-after:page;break-inside:avoid}
     .page:last-child{page-break-after:auto;break-after:auto}
   }
 </style>
@@ -430,7 +448,7 @@
   }
   function vatRateFor(pay){ return normalizePay(pay) === "현금결제" ? 0 : 0.1; }
   function parseMemo(raw){
-    var out = { stage:"", install:"", money:"", pay:"", sim:null, simUrl:"", bpUrl:"", category:"", note:"", care:{1:"",2:"",3:""}, rest:[] };
+    var out = { stage:"", install:"", money:"", pay:"", sim:null, bp:null, simUrl:"", bpUrl:"", category:"", note:"", care:{1:"",2:"",3:""}, rest:[] };
     String(raw || "").split(/\r?\n/).forEach(function(line){
       var t = line.trim();
       if (t.indexOf("[구분]") === 0) out.category = t.replace("[구분]","").trim();
@@ -442,6 +460,13 @@
       else if (t.indexOf("[케어2]") === 0) out.care[2] = t.replace("[케어2]","").trim();
       else if (t.indexOf("[케어3]") === 0) out.care[3] = t.replace("[케어3]","").trim();
       else if (t.indexOf("[SIM_SPEC]") === 0){ try { out.sim = JSON.parse(t.replace("[SIM_SPEC]","").trim()); } catch(e){ out.sim = null; } }
+      /* [BP:{…}] — 도면(blueprint.html)에서 저장한 값 한 줄 JSON (문 폭 dw · 높이 dh 등). 메모로 새지 않게 여기서 분리 */
+      else if (t.indexOf("[BP:") === 0){
+        var bpBody = t.slice(4), bpEnd = bpBody.lastIndexOf("]");
+        if (bpEnd >= 0) bpBody = bpBody.slice(0, bpEnd);
+        try { out.bp = JSON.parse(bpBody); } catch(e){ out.bp = null; }
+        if (!out.bp || typeof out.bp !== "object") out.bp = null;
+      }
       else if (t.indexOf("[시뮬레이터]") === 0) out.simUrl = t.replace("[시뮬레이터]","").trim();
       else if (t.indexOf("[설계도]") === 0) out.bpUrl = t.replace("[설계도]","").trim();
       /* 👷 [인건비] — 관리자 전용 인력·일당 기록. 고객용 케어 문서에 절대 내보내지 않는다 */
@@ -474,6 +499,59 @@
     if (/좌경첩/.test(t)) return "좌경첩";
     if (/우경첩/.test(t)) return "우경첩";
     return "";
+  }
+  /* 메모 [문] 태그 줄 — '정면 · 좌경첩 · 좌측 구석' (care-admin doorOfQuote 와 같은 규칙) */
+  function doorTagOf(q){
+    var lines = String((q && q.memo) || "").split(/\r?\n/);
+    for (var i = 0; i < lines.length; i++){
+      var t = lines[i].trim();
+      if (t.indexOf("[문]") === 0) return t.replace("[문]", "").trim();
+    }
+    return "";
+  }
+  function doorAlignFromText(t){
+    var s = String(t || "");
+    if (/좌측\s*구석|좌측|왼쪽/.test(s)) return "left";
+    if (/우측\s*구석|우측|오른쪽/.test(s)) return "right";
+    if (/가운데|중앙/.test(s)) return "center";
+    return "";
+  }
+  /* 문 위치 — 3D에서 고른 위치(sim.door) → 메모 [문]의 위치 문구 → 기본 정면 오른쪽.
+     (예전엔 메모 [문]을 읽지 않아 전용우 님 '좌측 구석'이 '정면 오른쪽'으로 나왔다) */
+  function doorInfoOf(q, sim){
+    var al = (sim && DOOR_LABEL[sim.door]) ? sim.door : "";
+    if (!al){
+      var tag = doorTagOf(q);
+      if (tag){ var bits = tag.split("·"); al = doorAlignFromText(bits.slice(1).join(" ")); }
+    }
+    if (!al) al = "right";
+    return { align: al, pos: "정면 " + DOOR_LABEL[al] };
+  }
+  /* 문 폭(mm) — 접수 메모 '문 폭 600'(admin 정본, care-admin doorWidthFor 와 같이) → [BP] dw → [SIM_SPEC] dw → 기본 700 (500~1,200 밖은 무시) */
+  var DOOR_W_PATS = [/\[\s*문\s*폭\s*\]\s*[:：]?\s*([0-9][0-9,]{1,6})/, /문\s*폭\s*[:：]?\s*([0-9][0-9,]{1,6})/, /문폭\s*[:：]?\s*([0-9][0-9,]{1,6})/];
+  function doorWidthOf(q){
+    var pm = parseMemo(q.memo), sim = pm.sim || {};
+    var memo = String(q.memo || "");
+    for (var i = 0; i < DOOR_W_PATS.length; i++){
+      var m = memo.match(DOOR_W_PATS[i]);
+      if (m){
+        var n = Math.round(Number(String(m[1]).replace(/,/g, "")));
+        if (isFinite(n) && n >= 500 && n <= 1200) return n;
+      }
+    }
+    var cand = [pm.bp && pm.bp.dw, sim.dw];
+    for (var k = 0; k < cand.length; k++){
+      var n0 = Math.round(Number(cand[k]));
+      if (isFinite(n0) && n0 >= 500 && n0 <= 1200) return n0;
+    }
+    return 700;
+  }
+  /* 외고(h) → 벽체 · 아트보드 높이 — option-select.js toneSplitOf 와 같은 규칙(표준 2,195 이상 2,000 / 저층 h−200, 아트보드 −20) */
+  function heightStack(h){
+    h = Number(h) || 0;
+    if (h <= 0) return null;
+    var wall = (h >= 2195) ? 2000 : Math.min(2000, Math.max(0, Math.round(h - 200)));
+    return { wall: wall, art: Math.max(0, wall - 20) };
   }
   /* 창문 태그('벽면 시창 (800×800)') → 시창 키(800x800). 문서 도면이 창 크기를 읽는다 */
   function winSpecOf(q){
@@ -616,7 +694,7 @@
     var contract = dayFromISO(q.created_at) || todayLocal();
     return {
       q: q, pm: pm, sim: sim, inst: inst, money: money, grade: grade,
-      w: w, d: d, h: h,
+      w: w, d: d, h: h, dw: doorWidthOf(q), hs: heightStack(h),
       name: (q.customer_name || "고객") + (/고객$/.test(q.customer_name || "") ? "" : " 고객님"),
       rawName: q.customer_name || "고객",
       phone: q.customer_phone || "",
@@ -696,7 +774,7 @@
     w = Number(w) || 1500; d = Number(d) || 1800;
     opts = opts || {};
     var grade = opts.grade || "";
-    var doorW = 700;
+    var doorW = Number(opts.doorW) || 700;   /* 고객 데이터(i.dw)에서 받는다 — 700 고정 금지 */
     var winSpec = opts.win || "800x800";
     var winW = winSpec === "600x800" ? 600 : (winSpec === "1200x800" ? 1200 : (winSpec === "double1200" ? 1200 : 800));
     /* 벽 두께 — 정본 기준(innerDims 와 같은 규칙). 문 면(정면)만 플러스·더블이 2중으로 220, 더블은 4면 220 */
@@ -819,7 +897,7 @@
       + hdim(ox, rx, oy - 12, mm(w))
       + vdim(oy, ry, ox - 13, mm(d))
       + (opts.door !== false ? '<text x="' + f((doorL+doorR)/2) + '" y="' + f(ry + dw + 12) + '" text-anchor="middle" font-size="8.2" font-weight="700" fill="#6B2224">도어 ' + doorW + ' · 바깥 열림</text>' : '')
-      + '<text x="' + f(winSide === "left" ? ox - 4 : rx + 8) + '" y="' + f(winSide === "back" ? oy - 6 : wt - 4) + '"' + (winSide === "left" ? ' text-anchor="end"' : '') + ' font-size="7.6" fill="#7E8F8D">시창 ' + esc(winSpec && winSpec !== "none" ? winSpec.replace("x", "×") : "") + '</text>'
+      + (opts.win !== "none" ? '<text x="' + f(winSide === "left" ? ox - 4 : rx + 8) + '" y="' + f(winSide === "back" ? oy - 6 : wt - 4) + '"' + (winSide === "left" ? ' text-anchor="end"' : '') + ' font-size="7.6" fill="#7E8F8D">시창 ' + esc(winSpec ? winSpec.replace("x", "×") : "") + '</text>' : '')
       + '<text x="' + f(ox + bw * outRatio + 7) + '" y="' + f(oy + Ts*s + 10) + '" font-size="7.2" fill="#6B2224">콘센트·랜선</text>'
       + '</svg>';
   }
@@ -850,8 +928,8 @@
     var sim = i.sim || {};
     var innerDim = (i.w && i.d) ? innerDims(i.w, i.d, i.grade) : null;
     var inner = innerDim ? (mm(innerDim.w) + " × " + mm(innerDim.d) + " ㎜") : "—";
-    var door = wantsTwoDoors(i.grade) ? "방음도어 700 ㎜ 2짝" : "방음도어 700 ㎜ 1짝";
-    var doorPos = sim.door ? (DOOR_LABEL[sim.door] || sim.door) : "정면 오른쪽";
+    var door = wantsTwoDoors(i.grade) ? "방음도어 " + mm(i.dw || 700) + " ㎜ 2짝" : "방음도어 " + mm(i.dw || 700) + " ㎜ 1짝";
+    var doorPos = doorInfoOf(i.q, sim).pos;
     var hinge = hingeOf(i);
     var winTxt = (sim.win && sim.win !== "none")
       ? (WIN_LABEL[sim.win] || sim.win) + (sim.wp ? " · " + (WALL_LABEL[sim.wp] || sim.wp) + " 벽" : "")
@@ -870,7 +948,7 @@
       + '<tr><th>등급</th><td><b>' + esc(i.grade || "—") + '</b></td></tr>'
       + '<tr><th>외경 규격</th><td><b>' + (i.w && i.d ? mm(i.w) + " × " + mm(i.d) + " ㎜" : "확인 중") + '</b><span class="tail">' + (i.w === 1500 && i.d === 1800 ? "최소 제작 규격" : "현장 실측 기준") + '</span></td></tr>'
       + '<tr><th>내부 규격</th><td><b>' + inner + '</b></td></tr>'
-      + '<tr><th>내부 높이</th><td><b>' + (i.h ? mm(i.h) + " ㎜" : "1,980 ㎜") + '</b></td></tr>'
+      + '<tr><th>외고(높이)</th><td>' + (i.h ? '<b>' + mm(i.h) + " ㎜</b>" + (i.hs ? '<span class="tail">벽체 ' + mm(i.hs.wall) + ' · 아트보드 ' + mm(i.hs.art) + ' ㎜</span>' : '') : '<b>확인 중</b>') + '</td></tr>'
       + '<tr><th>도어</th><td><b>' + esc(door) + '</b><span class="tail">' + esc(doorPos) + ' · 바깥 열림' + (hinge ? ' · ' + esc(hinge) : '') + '</span></td></tr>'
       + '<tr><th>시창</th><td><b>' + esc(winTxt) + '</b></td></tr>'
       + '<tr><th>조명</th><td><b>' + esc(light + (cen ? " · " + cen : "")) + '</b></td></tr>'
@@ -878,7 +956,7 @@
       + '<tr><th>바닥</th><td><b>강화마루 ' + esc(fl) + '</b></td></tr>'
       + '<tr><th>외부 마감</th><td><b>화이트 판넬 · 백색 4전 몰딩</b></td></tr>'
       + '<tr><th>결제 방법</th><td><b>' + esc(i.pay || "협의") + '</b><span class="tail">' + (i.payLink ? "페이히어 결제 링크 · 계약금·잔금 동일" : (i.pay === "카드결제" ? "페이히어 링크 발송 · 계약금·잔금 동일" : (i.pay === "현금결제" ? "부가세 0원" : "계좌 입금 · 증빙 요청 시 발행"))) + '</span></td></tr>'
-      + '<tr><th>계약 금액</th><td><b>' + won0(money.total) + '</b><span class="tail">부가세 포함' + (money.deposit !== "" ? ' · 계약금 ' + won(money.deposit) : '') + (money.balance != null ? ' · 잔금 ' + won(money.balance) : '') + '</span>'
+      + '<tr><th>계약 금액</th><td>' + (money.total !== "" ? '<b>' + won0(money.total) + '</b><span class="tail">부가세 포함' + (money.deposit !== "" ? ' · 계약금 ' + won(money.deposit) : '') + (money.balance != null ? ' · 잔금 ' + won(money.balance) : '') + '</span>' : '<b>확인 중</b>')
       + (i.appr && i.appr.disc ? '<span class="tail">정가 ' + won0(i.appr.list) + ' · ' + esc(i.appr.label || "대표 특별 할인") + ' −' + won0(i.appr.disc) + '</span>' : '') + '</td></tr>';
   }
 
@@ -892,7 +970,8 @@
     var light = sim.light === "slim1" ? "원형 직부등 1구"
       : (sim.light === "rail_u" ? "레일등 ㄷ자 (문 쪽 제외 3면)"
       : (sim.light === "rail" ? "레일등"
-      : (sim.light === "cob" ? "COB 매립등 2구" : memoLight)));
+      : (sim.light === "cob" ? "COB 매립등 2구" : (memoLight || "COB 매립등 2구"))));
+    var doorInfo = doorInfoOf(i.q, sim);
     var cen = sim.lt ? (sim.lt === "6500" ? "주광색 6500K" : "주백색 4000K") : memoField(i.q, "중앙등");
     if (cen && /상담/.test(cen)) cen = "";
     var ab = (sim.ab ? (ARTBOARD_LABEL[sim.ab] || sim.ab) : "") || memoField(i.q, "아트보드 3면") || "라이트 오크";
@@ -900,8 +979,8 @@
     var fl = (sim.fl ? (FLOOR_LABEL[sim.fl] || sim.fl) : "") || memoField(i.q, "바닥마감재") || memoPhrase(i.q, "마루") || "멜로우 오크";
     return {
       sim: sim,
-      doorPos: sim.door ? (DOOR_LABEL[sim.door] || sim.door) : "정면 오른쪽",
-      doorAlign: sim.door || "right",
+      doorPos: doorInfo.pos,
+      doorAlign: doorInfo.align,
       hinge: hingeOf(i),
       winSpec: winSpec,
       winWall: winWall,
@@ -947,7 +1026,7 @@
       + '<div class="hero"><div>'
       + '<p class="kicker">AFTER CONTRACT · WELCOME</p>'
       + '<h1>계약해 주셔서<br><em>감사합니다.</em></h1>'
-      + '<p class="lead">' + esc(i.name) + ', 오늘 계약이 확정되었습니다. 확정 사양과 일정, 준비하실 것을 정리했습니다.</p>'
+      + '<p class="lead">' + esc(i.name) + ', 계약이 확정되었습니다. 확정 사양과 일정, 준비하실 것을 정리했습니다.</p>'
       + '</div><div class="meta"><dl>'
       + '<div><dt>Customer</dt><dd>' + esc(i.rawName) + '</dd></div>'
       + '<div><dt>Site</dt><dd>' + esc(i.addr || "현장 확인 중") + '<small>' + esc(floorInfo(i)) + '</small></dd></div>'
@@ -971,13 +1050,15 @@
       + footHtml("01", 1, 2) + '</div>';
 
     var flowDates = [
-      ["D-DAY · " + shortDay(i.contract), "계약 완료", payConfirm + " 후 확정 사양으로 자재 재단을 시작합니다.", "key"],
-      ["D-7 · " + shortDay(addDays(i.install, -7)), "도면·3D 확인서", "확정 사양을 도면과 3D로 정리해 보내드립니다. 계약 때 말씀하신 내용과 같은지 한 번만 확인해 주세요.", ""],
-      ["D-2 · " + shortDay(addDays(i.install, -2)), "반입 준비", "재단된 자재의 반입 경로와 주차를 확인합니다.", ""],
-      ["D-DAY · " + shortDay(i.install), "시공", "오전 반입으로 시작해 검수까지 진행합니다(규격·현장에 따라 1~2일).", "key"],
-      ["D+1 · " + shortDay(addDays(i.install, 1)), "완료 안내", "완료 점검 결과와 관리·보증 안내서를 드립니다.", ""]
+      ["D-DAY", shortDay(i.contract), "계약 완료", payConfirm + " 후 확정 사양으로 자재 재단을 시작합니다.", "key"],
+      ["D-7", shortDay(addDays(i.install, -7)), "도면·3D 확인서", "확정 사양을 도면과 3D로 정리해 보내드립니다. 계약 때 말씀하신 내용과 같은지 한 번만 확인해 주세요.", ""],
+      ["D-2", shortDay(addDays(i.install, -2)), "반입 준비", "재단된 자재의 반입 경로와 주차를 확인합니다.", ""],
+      ["D-DAY", shortDay(i.install), "시공", "오전 반입으로 시작해 검수까지 진행합니다(규격·현장에 따라 1~2일).", "key"],
+      ["D+1", shortDay(addDays(i.install, 1)), "완료 안내", "완료 점검 결과와 관리·보증 안내서를 드립니다.", ""]
     ].map(function(x){
-      return '<li class="' + x[3] + '"><span class="d">' + esc(x[0]) + '</span><b>' + x[1] + '</b><p>' + x[2] + '</p></li>';
+      /* 날짜가 없으면(설치일 미정) 끝의 ' · ' 를 붙이지 않는다 */
+      var lab = x[1] ? x[0] + " · " + x[1] : x[0];
+      return '<li class="' + x[4] + '"><span class="d">' + esc(lab) + '</span><b>' + x[2] + '</b><p>' + x[3] + '</p></li>';
     }).join("");
 
     var p2 = '<div class="page">'
@@ -986,21 +1067,15 @@
       + '<p class="sub">계약부터 완료 안내까지 다섯 단계입니다. 일정이 바뀌면 새 날짜를 맞춘 뒤 진행합니다.</p>'
       + '<ol class="flow">' + flowDates + '</ol></section>'
       + '<section><div class="sh"><span class="n">04</span><h2>현장 준비 체크리스트</h2><span class="en">Site preparation</span></div>'
-      + '<p class="sub">아래 세 가지만 미리 확인해 두시면 당일이 매끄럽습니다.</p>'
-      + '<div class="grp"><i></i>엘리베이터 · 반입</div>'
-      + '<ul class="check"><li>엘리베이터 문 폭과 내부 길이에 2,400 ㎜ 자재가 들어가는지</li>'
-      + '<li>반입 신고·보양을 관리사무소에 미리 알려 두기</li>'
-      + '<li>계단 반입이면 사다리차 여부(당일 추가 비용 사전 안내)</li></ul>'
-      + '<div class="grp"><i></i>주차 · 전원</div>'
-      + '<ul class="check"><li>시공 차량 1대, 2~3시간 주차(방문 차량 등록)</li>'
-      + '<li>지하 주차장 높이 2.3 m 이상인지 확인</li>'
+      + '<p class="sub">아래 다섯 가지만 미리 확인해 두시면 당일이 매끄럽습니다.</p>'
+      + '<ul class="check">'
+      + '<li>엘리베이터·계단 반입 경로 (사다리차 여부)</li>'
+      + '<li>시공 차량 1대 주차 (방문 차량 등록)</li>'
       + '<li>부스 벽면 1 m 이내 220 V 접지 콘센트 1구</li>'
-      + '<li>유선 랜선은 공유기에서 부스 내부 장비 자리까지 여유 있게 닿는 길이로 준비 (콘센트 구멍으로 함께 인입)</li></ul>'
-      + '<div class="grp"><i></i>시공 자리</div>'
-      + '<ul class="check"><li>부스 자리 주변 가구·짐 정리(사방 1 m 여유)</li>'
-      + '<li>걸레받이·몰딩 철거가 필요한지 확인</li>'
-      + '<li>작업 가능 시간(평일 낮, 건물 층간소음 규정)</li>'
-      + '<li>반려동물·어린이 안전(시공 중 문을 여는 시간이 있습니다)</li></ul>'
+      + '<li>부스 자리 주변 가구·짐 정리 (사방 1 m 여유)</li>'
+      + '<li>작업 가능 시간(평일 낮, 건물 층간소음 규정) 확인</li>'
+      + '</ul>'
+      + '<p class="check-note"><b>참고:</b>유선 랜선(필요 시)·걸레받이/몰딩 철거·반려동물/어린이 안전은 시공 전날 다시 안내해 드려요. 지하주차장 높이 2.3 m 이상인지도 함께 확인해 주세요.</p>'
       + '<div class="day"><div><b>09:00</b><span>자재 반입 · 보양</span></div><div><b>10:30</b><span>골조 · 벽체 시공</span></div>'
       + '<div><b>14:00</b><span>마감 · 몰딩 · 청소</span></div><div><b>17:00</b><span>검수 · 사용 안내</span></div></div>'
       + '</section>'
@@ -1025,7 +1100,8 @@
   function doc02(i){
     var sp = visualSpec(i);
     var plan = (i.w && i.d) ? planSVG(i.w, i.d, { win: sp.winSpec, winSide: sp.winWall || "right",
-        doorAlign: sp.doorAlign, hinge: (sp.sim && sp.sim.hg) || "", slat: true, slatSide: sp.slSide, grade: i.grade })
+        doorAlign: sp.doorAlign, doorW: i.dw, hinge: sp.hinge === "좌경첩" ? "left" : (sp.hinge === "우경첩" ? "right" : ""),
+        slat: true, slatSide: sp.slSide, grade: i.grade })
       : '<div style="padding:16mm 6mm;text-align:center;color:#5F676D;font-size:11.4px;line-height:1.8">규격을 확정한 뒤 이 자리에 평면 도면이 들어갑니다.<br>확정되면 바로 보내드리겠습니다.</div>';
 
     var sim2 = sp.sim;
@@ -1037,7 +1113,7 @@
       + '<div class="hero"><div>'
       + '<p class="kicker">FINAL CONFIRMATION · BEFORE INSTALLATION</p>'
       + '<h1>시공 전, 마지막으로<br><em>한 번만 확인해 주세요.</em></h1>'
-      + '<p class="lead">' + esc(i.name) + ', ' + fmtDay(i.install) + ' 시공을 앞두고 최종 도면을 정리했습니다. 계약금 입금 확인과 함께 자재 재단이 시작되어 이 사양으로 제작이 진행됩니다. <b>계약 때 말씀하신 내용과 다른 점이 있으면 바로 알려 주세요.</b></p>'
+      + '<p class="lead">' + esc(i.name) + ', ' + (i.install ? fmtDay(i.install) + ' 시공을 앞두고' : '시공을 앞두고') + ' 최종 도면을 정리했습니다. 계약금 입금 확인과 함께 자재 재단이 시작되어 이 사양으로 제작이 진행됩니다. <b>계약 때 말씀하신 내용과 다른 점이 있으면 바로 알려 주세요.</b></p>'
       + '</div><div class="meta"><dl>'
       + '<div><dt>Customer</dt><dd>' + esc(i.rawName) + '</dd></div>'
       + '<div><dt>Install</dt><dd>' + fmtDay(i.install) + '<small>1일 시공 · 2인</small></dd></div>'
@@ -1064,8 +1140,8 @@
       + '    </div></div>'
       + '</div>'
       + '<div class="kv three" style="margin-top:4mm">'
-      + '<div class="b"><div class="k">DOOR</div><p><b>' + esc(doorPos) + ' · 700 ㎜</b><br>바깥 열림' + (hinge ? ' · ' + esc(hinge) : '') + '</p></div>'
-      + '<div class="b"><div class="k">WINDOW</div><p><b>' + esc(winTxt) + '</b><br>중심 높이 1,050 ㎜</p></div>'
+      + '<div class="b"><div class="k">DOOR</div><p><b>' + esc(doorPos) + ' · ' + mm(i.dw) + ' ㎜</b><br>바깥 열림' + (hinge ? ' · ' + esc(hinge) : '') + '</p></div>'
+      + '<div class="b"><div class="k">WINDOW</div><p><b>' + esc(winTxt) + '</b><br>' + (sp.hasWin ? '중심 높이 1,050 ㎜' : '시창 없음') + '</p></div>'
       + '<div class="b"><div class="k">OUTLET</div><p><b>후면 벽 하단 1구 · 220 V</b><br>유선 랜선 같은 구멍으로 인입</p></div>'
       + '</div>'
       + '</section>'
@@ -1083,9 +1159,9 @@
       + '<section style="margin-top:16px"><div class="sh"><span class="n">02</span><h2>최종 확인 항목</h2><span class="en">Checklist</span></div>'
       + '<p class="sub">맞으면 오른쪽 칸에 체크해 주세요. 다른 항목만 표시해 주셔도 됩니다.</p>'
       + '<table class="confirm">'
-      + '<tr><th>문 위치·폭</th><td class="v"><b>' + esc(doorPos) + ' · 700 ㎜</b> (도면 기준)</td><td class="c"><span class="box"></span></td></tr>'
+      + '<tr><th>문 위치·폭</th><td class="v"><b>' + esc(doorPos) + ' · ' + mm(i.dw) + ' ㎜</b> (도면 기준)</td><td class="c"><span class="box"></span></td></tr>'
       + '<tr><th>문 열림 방향</th><td class="v"><b>바깥 열림' + (hinge ? ' · ' + esc(hinge) : '') + '</b> — 부스 밖으로 열립니다</td><td class="c"><span class="box"></span></td></tr>'
-      + '<tr><th>시창</th><td class="v"><b>' + esc(winTxt) + '</b>' + (winTxt.indexOf("중심") === -1 ? ' · 중심 높이 1,050 ㎜' : '') + '</td><td class="c"><span class="box"></span></td></tr>'
+      + '<tr><th>시창</th><td class="v"><b>' + esc(winTxt) + '</b>' + (sp.hasWin && winTxt.indexOf("중심") === -1 ? ' · 중심 높이 1,050 ㎜' : '') + '</td><td class="c"><span class="box"></span></td></tr>'
       + '<tr><th>조명</th><td class="v"><b>' + esc(light) + '</b> · 2,100 ㎜ 기준</td><td class="c"><span class="box"></span></td></tr>'
       + '<tr><th>콘센트</th><td class="v"><b>후면 벽 하단 1구 · 220 V 접지</b><small>마감 없는 알판 벽면 중 좌측·후면 선택 가능 · 유선 랜선은 같은 구멍으로 함께 인입 (고객 사전 구비)</small></td><td class="c"><span class="box"></span></td></tr>'
       + '<tr><th>내부 마감</th><td class="v"><b>아트보드 ' + esc(ab) + '</b> · 라인타공 ' + esc(slFace) + ' 1면<small>기본 후면, 좌측·우측 선택 가능</small></td><td class="c"><span class="box"></span></td></tr>'
@@ -1131,11 +1207,11 @@
       + '<div class="inspect">'
       + '<div><span>외경 실측</span><b>' + (i.w && i.d ? mm(i.w) + " × " + mm(i.d) + " ㎜" : "이상 없음") + '</b></div>'
       + '<div><span>내부 실측</span><b>' + (i.w && i.d ? (function(){ var id = innerDims(i.w, i.d, i.grade); return mm(id.w) + " × " + mm(id.d) + " ㎜"; })() : "이상 없음") + '</b></div>'
-      + '<div><span>내부 높이</span><b>' + (i.h ? mm(i.h) + " ㎜" : "이상 없음") + '</b></div>'
+      + '<div><span>외고(높이)</span><b>' + (i.h ? mm(i.h) + " ㎜" : "이상 없음") + '</b></div>'
       + '<div><span>수평·수직</span><b>이상 없음</b></div>'
       + '<div><span>문 개폐·기밀</span><b>이상 없음</b></div>'
       + '<div><span>도어 잠금·손잡이</span><b>이상 없음</b></div>'
-      + '<div><span>시창 유리·실리콘</span><b>이상 없음</b></div>'
+      + '<div><span>시창 유리·실리콘</span><b>' + (sp.hasWin ? "이상 없음" : "해당 없음") + '</b></div>'
       + '<div><span>조명 점등</span><b>이상 없음</b></div>'
       + '<div><span>콘센트 전원</span><b>이상 없음</b></div>'
       + '<div><span>몰딩·마감</span><b>이상 없음</b></div>'
@@ -1156,7 +1232,7 @@
       + '</div></section>'
       + '<div class="grow"></div>'
       + '<div class="kv four" style="margin:2mm 0 5mm">'
-      + '<div class="b"><div class="k">DOOR</div><p><b>' + esc(wantsTwoDoors(i.grade) ? "700 ㎜ 2짝" : "700 ㎜ 1짝") + '</b><br>바깥 열림' + (sp.hinge ? ' · ' + esc(sp.hinge) : '') + '</p></div>'
+      + '<div class="b"><div class="k">DOOR</div><p><b>' + esc((wantsTwoDoors(i.grade) ? mm(i.dw) + " ㎜ 2짝" : mm(i.dw) + " ㎜ 1짝")) + '</b><br>바깥 열림' + (sp.hinge ? ' · ' + esc(sp.hinge) : '') + '</p></div>'
       + '<div class="b"><div class="k">WINDOW</div><p><b>' + esc(sp.hasWin ? (WIN_LABEL[sp.winSpec] || sp.winSpec) : "없음") + '</b><br>' + esc(sp.hasWin && sp.winWall ? (WALL_LABEL[sp.winWall] || sp.winWall) + " 벽" : (sp.hasWin ? "벽면" : "—")) + '</p></div>'
       + '<div class="b"><div class="k">LIGHT</div><p><b>' + esc(sp.lightTxt || "—") + '</b><br>' + esc(sp.cen || "—") + '</p></div>'
       + '<div class="b"><div class="k">FINISH</div><p><b>아트보드 ' + esc(sp.ab) + '</b><br>라인타공 1면 · ' + esc(sp.slFace) + '</p></div>'
@@ -1399,24 +1475,73 @@
     toast("인쇄 창에서 ‘PDF로 저장’을 선택하세요");
     setTimeout(function(){ window.print(); }, 250);
   });
+  /* 이미지 저장 — .page 한 장씩 캡처한다.
+     iOS 사파리는 캔버스 총 픽셀 한도(약 419만 px)를 넘으면 캔버스 폭을 잘라 그려 오른쪽이 반만 남는다
+     (2026-12-28 IMG_0811 · iPad 820: #pages 전체 = 1608×4966 = 798만 px → 오른쪽 47% 잘림).
+     → 페이지마다 따로 찍고, 페이지별 scale 을 상한(총 400만 px · 한 변 4,096 px) 안으로 맞춘다. */
+  var PNG_MAX_AREA = 4000000, PNG_MAX_SIDE = 4096, pngBusy = false;
+  function pngScaleFor(w, h){
+    var s = Math.min(2, Math.sqrt(PNG_MAX_AREA / Math.max(1, w * h)), PNG_MAX_SIDE / Math.max(1, w, h));
+    return Math.max(0.5, Math.floor(s * 100) / 100);
+  }
+  function waitMs(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+  function saveCanvasPng(canvas, name){
+    return new Promise(function(resolve){
+      try {
+        canvas.toBlob(function(blob){
+          if (!blob){ resolve(false); return; }
+          try {
+            var a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = name;
+            document.body.appendChild(a); a.click();
+            setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+            resolve(true);
+          } catch(e){ resolve(false); }
+        }, "image/png");
+      } catch(e){ resolve(false); }
+    });
+  }
   document.getElementById("btn-png").addEventListener("click", function(){
-    if (!INFO) return;
+    if (!INFO || pngBusy) return;
     if (typeof html2canvas !== "function"){ toast("이미지 저장을 불러오지 못했습니다 — PDF로 저장해 주세요"); return; }
-    var node = document.getElementById("pages");
-    if (!node) return;
-    toast("이미지로 만드는 중…");
-    html2canvas(node, { scale: 2, backgroundColor: "#ffffff", useCORS: true, logging: false }).then(function(canvas){
-      var name = (INFO.rawName || "고객") + "_BEO_CARE_0" + STAGE + ".png";
-      canvas.toBlob(function(blob){
-        if (!blob){ toast("이미지를 만들지 못했습니다 — PDF로 저장해 주세요"); return; }
-        var a = document.createElement("a");
-        a.href = URL.createObjectURL(blob);
-        a.download = name;
-        document.body.appendChild(a); a.click();
-        setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
-        toast("이미지를 저장했습니다 (" + name + ")");
-      }, "image/png");
-    }).catch(function(){ toast("이미지를 만들지 못했습니다 — PDF로 저장해 주세요"); });
+    var pages = Array.prototype.slice.call(document.querySelectorAll("#pages .page"));
+    if (!pages.length){ var root = document.getElementById("pages"); if (!root) return; pages = [root]; }
+    var base = (INFO.rawName || "고객") + "_BEO_CARE_0" + STAGE;
+    var sx = window.pageXOffset || 0, sy = window.pageYOffset || 0;
+    var ww = document.documentElement.clientWidth || window.innerWidth;
+    var wh = document.documentElement.clientHeight || window.innerHeight;
+    var i = 0, okCount = 0;
+    pngBusy = true;
+    toast("이미지 저장 준비 중…");
+    /* 사파리는 스크롤된 상태에서 캡처하면 위치가 어긋난다 — 맨 위로 잠깐 돌려 놓고 찍는다 */
+    if (sy || sx) window.scrollTo(0, 0);
+    function finish(){
+      if (sy || sx) window.scrollTo(sx, sy);
+      pngBusy = false;
+      if (okCount === pages.length) toast(pages.length > 1 ? "이미지 " + okCount + "장을 저장했습니다" : "이미지를 저장했습니다");
+      else toast("이미지를 만들지 못했습니다 — PDF로 저장해 주세요");
+    }
+    function captureNext(){
+      if (i >= pages.length){ finish(); return; }
+      var el = pages[i], n = i + 1;
+      var r = el.getBoundingClientRect();
+      var w = Math.ceil(r.width), h = Math.ceil(r.height);
+      if (!w || !h){ i++; captureNext(); return; }
+      toast("이미지 저장 중… (" + n + " / " + pages.length + ")");
+      html2canvas(el, {
+        scale: pngScaleFor(w, h), backgroundColor: "#FFFDF8", useCORS: true, logging: false,
+        x: 0, y: 0, width: w, height: h, scrollX: 0, scrollY: 0,
+        windowWidth: ww, windowHeight: wh
+      }).then(function(canvas){
+        var name = base + (pages.length > 1 ? "_" + n : "") + ".png";
+        return saveCanvasPng(canvas, name).then(function(ok){ if (ok) okCount++; });
+      }).catch(function(){}).then(function(){
+        i++;
+        waitMs(pages.length > 1 ? 600 : 0).then(captureNext);
+      });
+    }
+    waitMs((sy || sx) ? 140 : 30).then(captureNext);
   });
 
   boot();
