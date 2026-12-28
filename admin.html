@@ -7827,7 +7827,8 @@ function bookingConfirmMessage(d){
   /* 2026-12-16 대표 승인 · 10점판 + 아이폰 문자 말풍선 기준
      ㆍ고객이 "예약 부탁드립니다" 했을 때 계약서와 함께 나가는 문자 — 재인사 없이 계약 안내 제목부터.
      ㆍ결제 방식에 따라 안내가 갈린다: 카드결제는 링크만(계좌 비노출), 그 외는 계좌 + 증빙.
-     ㆍ계좌번호는 한 줄에 통째로(절대 꺾이지 않게) — 은행명은 라벨 줄에, 예금주는 별도 줄. */
+     ㆍ계좌번호는 한 줄에 통째로(절대 꺾이지 않게) — 은행명은 라벨 줄에, 예금주는 별도 줄.
+     ㆍ2026-12-28: 카드결제는 계약금·잔금 모두 카드결제 — '입금'·'현장 결제' 대신 '카드결제'·'결제 확인'으로 쓴다. */
   var supply = Number(d.supply) || 0, vat = Number(d.vat) || 0, total = Number(d.total) || 0;
   var finalAmt = d.pay === "현금결제" ? (total || supply) : (total || (supply + vat));
   var dep = Number(d.deposit) || 0;
@@ -7843,9 +7844,15 @@ function bookingConfirmMessage(d){
       out.push("· 총 공사비 " + krwHuman(finalAmt) + " (VAT 포함)");
     }
     if (dep){
-      out.push("1. 계약금 " + krwHuman(dep));
-      out.push("2. 잔금 " + krwHuman(bal));
-      out.push("· 잔금: 작업 완료 후 현장 결제");
+      if (d.pay === "카드결제"){
+        out.push("1. 계약금 " + krwHuman(dep) + " (카드결제)");
+        out.push("2. 잔금 " + krwHuman(bal));
+        out.push("· 잔금: 작업 완료 후 카드결제");
+      } else {
+        out.push("1. 계약금 " + krwHuman(dep));
+        out.push("2. 잔금 " + krwHuman(bal));
+        out.push("· 잔금: 작업 완료 후 현장 결제");
+      }
     }
     /* 계약금이 0원(빈칸)이면 계약금·잔금 줄을 적지 않는다 — 총 공사비 한 줄로 끝낸다 */
   } else {
@@ -7890,7 +7897,9 @@ function bookingConfirmMessage(d){
     out.push("고객 부담");
   }
   if (dep) {
-    out.push("계약금 " + krwHuman(dep) + " 입금해 주시면");
+    out.push(d.pay === "카드결제"
+      ? "계약금 " + krwHuman(dep) + " 결제 확인되면"
+      : "계약금 " + krwHuman(dep) + " 입금해 주시면");
     out.push("바로 예약 확정됩니다!");
   } else {
     out.push("진행 원하시면 편하게 알려 주세요!");
@@ -17562,7 +17571,7 @@ function qiDraw(c, W, H, doc, logo){
   qiTxt(c, "작 성 일", mx, titleY - 42, { a: "right", f: qiF(600, 9.2), c: QIC.mut, ls: 2 });
   qiTxt(c, d.dateText || "-", mx, titleY - 21, { a: "right", f: qiF(600, 13), c: QIC.ink });
   qiTxt(c, isContract ? "계 약 조 건" : "유 효 기 간", mx, titleY + 4, { a: "right", f: qiF(600, 9.2), c: QIC.mut, ls: 2 });
-  qiTxt(c, isContract ? "계약금 입금 시 확정" : "작성일로부터 7일", mx, titleY + 23, { a: "right", f: qiF(600, 11.5), c: QIC.navy });
+  qiTxt(c, isContract ? (d.pay === "카드결제" ? "계약금 카드결제 시 확정" : "계약금 입금 시 확정") : "작성일로부터 7일", mx, titleY + 23, { a: "right", f: qiF(600, 11.5), c: QIC.navy });
 
   var y = titleY + 46;
   var hlLines = d.headline ? qiWrap(c, d.headline, CW, qiF(600, 13.5)) : [];
