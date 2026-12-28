@@ -1313,6 +1313,47 @@
     });
   }
   function allinTokenOf(q){ var c = careInfoOf(q.id); return (c && c.token) ? c.token : ""; }
+  /* 🏦 계약금 입금 확인 (2026-12-28 대표 지시) — 고객 케어 센터에서 1탭으로
+       · 메모 [진행]을 「예약확정」으로 바꾸고(나머지 줄·금액·실측 메모는 그대로)
+       · 이 기기 공유 상태(beo-pipeline-v1) stage=reserved로 올려
+       · 고객 링크가 옵션 고르기(dep:1)로 바로 갱신되게 한다. */
+  function depPaidMemo(memo){
+    var lines = String(memo || "").split(/\r?\n/), hit = false;
+    for (var i = 0; i < lines.length; i++){
+      if (/^\s*\[진행\]/.test(lines[i])){
+        if (!hit){ lines[i] = "[진행]예약확정"; hit = true; }
+        else { lines.splice(i, 1); i--; }
+      }
+    }
+    if (!hit) lines.unshift("[진행]예약확정");
+    return lines.join("\n").trim().slice(0, 2000);
+  }
+  function setPipeLocal(id, patch){
+    var o = readPipe(); var k = String(id);
+    o[k] = Object.assign({}, o[k] || {}, patch);
+    writeJSON(PIPE_KEY, o);
+  }
+  function confirmDeposit(q, btn){
+    if (!q || (btn && btn.disabled)) return;
+    var e = effectiveQuote(q);
+    var st0 = stageOf(e);
+    if (st0 === "reserved" || st0 === "done") return;
+    var prevKey = Object.keys(pipeOf(q.id)).length ? JSON.stringify(pipeOf(q.id)) : "";
+    if (btn){ btn.disabled = true; btn.textContent = "저장 중…"; }
+    setPipeLocal(q.id, { stage: "reserved", depAt: new Date().toISOString() });
+    pushMemo(q, depPaidMemo(q.memo), function(ok){
+      if (!ok){
+        var o = readPipe(); var k = String(q.id);
+        if (prevKey) o[k] = JSON.parse(prevKey); else delete o[k];
+        writeJSON(PIPE_KEY, o);
+        render();
+        toast("입금 확인을 저장하지 못했습니다 — 잠시 뒤 다시 시도해 주세요");
+        return;
+      }
+      render();
+      toast("계약금 입금 확인 완료 — 고객 링크가 옵션 고르기 단계로 바뀌었습니다");
+    });
+  }
   function allinLinkOf(q, ac, token){
     if (!ac || !ac.ok || !window.BEOOption || !token) return "";
     var code = window.BEOOption.encodeContract(ac.c);
@@ -1477,18 +1518,20 @@
 
     /* ---------- 발송 · 공유 전용 창구 (5) ---------- */
     var acts = "";
+    /* 🏦 계약금 입금 확인 (2026-12-28) — 입금 전 고객은 1탭으로 [진행]예약확정 전환 → 아래 링크가 옵션 고르기(dep:1)로 바로 갱신된다 */
+    if (!st.dep) acts += '<button type="button" class="obtn pri" data-carepaid="' + esc(q.id) + '">🏦 입금 확인 → 옵션 고르기 열기</button>';
     if (ac.ok && token){
-      acts += '<button type="button" class="obtn pri" data-allincopy="' + esc(q.id) + '">올인원 링크 복사</button>';
+      acts += '<button type="button" class="obtn' + (st.dep ? " pri" : "") + '" data-allincopy="' + esc(q.id) + '">' + (st.dep ? "🎨 옵션 고르기 링크 복사" : "올인원 링크 복사") + '</button>';
       acts += '<a class="obtn" data-allinopen="' + esc(q.id) + '" href="' + esc(link) + '" target="_blank" rel="noopener">고객 화면 열기</a>';
     } else if (ac.ok){
-      acts += '<button type="button" class="obtn pri" data-allincopy="' + esc(q.id) + '">올인원 링크 만들기 · 복사</button>';
+      acts += '<button type="button" class="obtn' + (st.dep ? " pri" : "") + '" data-allincopy="' + esc(q.id) + '">' + (st.dep ? "🎨 옵션 고르기 링크 만들기 · 복사" : "올인원 링크 만들기 · 복사") + '</button>';
       acts += '<button type="button" class="obtn" data-allinopen disabled aria-disabled="true">고객 화면 열기</button>';
     } else {
-      acts += '<button type="button" class="obtn pri" data-allincopy disabled aria-disabled="true">올인원 링크 복사</button>'
+      acts += '<button type="button" class="obtn' + (st.dep ? " pri" : "") + '" data-allincopy disabled aria-disabled="true">' + (st.dep ? "🎨 옵션 고르기 링크 복사" : "올인원 링크 복사") + '</button>'
         + '<button type="button" class="obtn" data-allinopen disabled aria-disabled="true">고객 화면 열기</button>';
     }
     acts += '<button type="button" class="obtn" data-allinsms="' + esc(q.id) + '"' + (ac.ok ? "" : " disabled aria-disabled=\"true\"") + '>안내 문자 초안 복사</button>';
-    if (smsHref) acts += '<a class="obtn" data-allinsmsgo="' + esc(q.id) + '" href="' + esc(smsHref) + '">문자 열기</a>';
+    if (smsHref) acts += '<a class="obtn" data-allinsmsgo="' + esc(q.id) + '" href="' + esc(smsHref) + '">' + (st.dep ? "🎨 옵션 고르기 문자 보내기" : "문자 열기") + '</a>';
     if (ac.ok && O.blueprintClientUrl){
       var rres = optResOf(q.id), rsel = null;
       if (rres && rres.code){
@@ -1513,6 +1556,7 @@
       + sumHtml
       + blk + wrn
       + '<div class="opt-acts">' + acts + '</div>'
+      + (st.dep ? '<p class="opt-help" data-allinpaid-help="1">계약금 확인 완료 — 고객님은 이 링크에서 <b>제작 옵션을 고르십니다</b>. 고르신 결과는 아래 <b>고객 선택 결과 붙여넣기</b>로 가져오세요.</p>' : '')
       + '<p class="opt-help">링크에는 고객명·계약번호·규격·금액만 담깁니다. 연락처·주소는 들어가지 않습니다.</p>'
       + res
       + '</div>';
@@ -2317,8 +2361,13 @@
       importOptionResult(ta.getAttribute("data-optimport"), raw, true);
     });
     app.addEventListener("click", function(e){
-      var t = e.target.closest ? e.target.closest("[data-kpi],[data-fold],[data-toggle],[data-copy],[data-more],[data-copy-delay],[data-carelink],[data-inq-toggle],[data-inq-reply],[data-inq-more],[data-crq-jump],[data-crq-copy],[data-crq-done],[data-crq-open],[data-allincopy],[data-allinsms],[data-optload],[data-optmemo],[data-optbp],[data-optsim],[data-optclear],[data-del],[data-del-cancel],[data-del-ok],#inq-h") : null;
+      var t = e.target.closest ? e.target.closest("[data-kpi],[data-fold],[data-toggle],[data-copy],[data-more],[data-copy-delay],[data-carelink],[data-carepaid],[data-inq-toggle],[data-inq-reply],[data-inq-more],[data-crq-jump],[data-crq-copy],[data-crq-done],[data-crq-open],[data-allincopy],[data-allinsms],[data-optload],[data-optmemo],[data-optbp],[data-optsim],[data-optclear],[data-del],[data-del-cancel],[data-del-ok],#inq-h") : null;
       if (!t) return;
+      if (t.hasAttribute("data-carepaid")){
+        var qp = findQuote(t.getAttribute("data-carepaid"));
+        if (qp) confirmDeposit(qp, t);
+        return;
+      }
       if (t.hasAttribute("data-del")){
         state.delTarget = t.getAttribute("data-del");
         render();
