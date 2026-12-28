@@ -213,6 +213,10 @@
   .opt-rline.pend b{color:var(--warn);font-weight:700}
   .opt-rline.tot{border-bottom:0;padding-top:8px;font-size:13.5px}
   .opt-rline.tot b{color:var(--care);font-size:16px}
+  .opt-rline small{font-weight:600;color:var(--muted);margin-left:4px}
+  /* 계약금(기본 트림 50% 고정) · 잔금(옵션 추가금 반영) */
+  .opt-rline.paydep{border-bottom:0;padding-top:8px}
+  .opt-rline.paydep + .opt-rline.paybal{border-bottom:0;padding-top:2px}
   .opt-rnote{margin:8px 0 0;font-size:11.5px;line-height:1.55;color:var(--muted);font-weight:600}
   .opt-warn{margin:8px 0 0;border-radius:10px;background:var(--warn-bg);color:var(--warn);font-size:11.5px;font-weight:700;line-height:1.5}
   .opt-warn summary{min-height:44px;display:flex;align-items:center;padding:0 10px;cursor:pointer;font-size:12px;list-style:none}
@@ -625,7 +629,8 @@
 <main id="app"><div class="loading">불러오는 중…</div></main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/option-select.js?v=20261229a"></script>
+<script src="assets/beo-pay-math.js?v=20261228a"></script>
+<script src="assets/option-select.js?v=20261229b"></script>
 <script>
 (function(){
   "use strict";
@@ -1244,13 +1249,13 @@
     return { w: w - fin("left") - fin("right") - INNER_FINISH_DROP,
              d: d - fin("back") - fin("front") - INNER_FINISH_DROP };
   }
-  var DEPOSIT_FLAT = { "슈퍼싱글": 1500000, "슈퍼싱글 플러스": 2000000, "더블": 2500000 };
+  /* 계약금 기본값 — 2026-12-28 대표 확정: 기록 계약금이 없으면 항상 기본 트림 가격의 50%(내림) 고정.
+     규격별 정액(150/200/250만)은 폐지 — 옵션 추가금이 붙어도 계약금은 오르지 않는다(BEO_PAY.depositOf 와 같은 공식). */
   function depositDefault(total, grade){
     var t = Math.round(Number(total) || 0);
     if (t <= 0) return "";
-    var flat = DEPOSIT_FLAT[String(grade || "")] || 0;
-    if (flat) return Math.min(flat, t);
-    return t < 2000000 ? Math.min(200000, t) : Math.round(t * 0.5);
+    if (window.BEO_PAY && window.BEO_PAY.depositOf) return window.BEO_PAY.depositOf(t, 0);
+    return Math.floor(t / 2);
   }
   function careOfQuote(q, k){
     var local = careOf(q.id)["s" + k] || "";
@@ -1415,6 +1420,49 @@
     if (val) o[k] = val; else delete o[k];
     writeJSON(OPT_RES_KEY, o);
   }
+  /* 💰 옵션 선택 결과 → 계약금 · 잔금 정산 (2026-12-28 대표 확정 · assets/beo-pay-math.js)
+     계약금 = 기록 계약금(기본 트림 50% 고정) 그대로 · 옵션 추가금은 총액과 잔금에만 합산.
+     기본 3,200,000 + 옵션 240,000 → 총액 3,440,000 / 계약금 1,600,000 / 잔금 1,840,000.
+     결과가 없거나 결과 링크를 읽지 못하면 null. */
+  function optPayOf(q, money){
+    var res = q ? optResOf(q.id) : null;
+    if (!res || !res.code || !window.BEOOption) return null;
+    var dec = null;
+    try { dec = window.BEOOption.decode(res.code); } catch(e){}
+    if (!dec || dec.kind !== "result") return null;
+    var cal = null;
+    try { cal = window.BEOOption.compute(dec.contract, dec.sel); } catch(e){ cal = null; }
+    if (!cal) return null;
+    var baseAmt = (money && money.total !== "" && money.total != null) ? Math.round(Number(money.total) || 0) : Math.round(Number(cal.base) || 0);
+    if (!(baseAmt > 0)) baseAmt = Math.round(Number(cal.base) || 0);
+    var add = Math.max(0, Math.round(Number(cal.add) || 0));
+    /* rec 은 기록 계약금만 넘긴다(없으면 0) — 기본 트림 50% 자동값(depositAuto)을 기록처럼 쓰지 않는다 */
+    var rec = (money && money.deposit !== "" && money.deposit != null) ? Math.round(Number(money.deposit) || 0) : 0;
+    if (!(rec > 0)) rec = Math.round(Number(dec.contract.dp) || 0);
+    var pay;
+    if (window.BEO_PAY && window.BEO_PAY.calc) pay = window.BEO_PAY.calc(baseAmt, add, rec);
+    else {
+      var total = baseAmt + add;
+      var dep = (rec > 0) ? Math.min(rec, total) : Math.floor(baseAmt / 2);
+      pay = { base: baseAmt, add: add, total: total, deposit: dep, balance: Math.max(0, total - dep) };
+    }
+    pay.base = baseAmt; pay.add = add; pay.at = dec.at || res.at || "";
+    return pay;
+  }
+  /* 화면·문자에 보여 줄 금액 뷰 — 옵션 결과가 있으면 총액·잔금이 옵션 추가금까지 반영된 값으로 바뀐다(계약금은 고정). */
+  function moneyViewI(i){
+    if (!i) return null;
+    var m = i.money;
+    if (!i.optPay) return m;
+    var o = Object.assign({}, m);
+    o.baseTotal = m.total;
+    o.optionAdd = i.optPay.add;
+    o.total = i.optPay.total;
+    o.depositUse = i.optPay.deposit;
+    o.balance = i.optPay.balance;
+    o.optionSynced = true;
+    return o;
+  }
   function kstDay(s){
     var d = new Date(s || 0);
     if (isNaN(d.getTime()) || s == null || s === "") return "";
@@ -1548,7 +1596,8 @@
     var i = infoOf(e);
     var cs = careState(e);
     var amt = oc.amt || 0;
-    var dp = Math.round(Number(i.money.depositUse || 0) || 0);
+    /* dp = 고객 링크에 싣는 기록 계약금만(없으면 0 → 고객 화면이 기본 트림 50% 로 계산) */
+    var dp = Math.round(Number(i.money.deposit || 0) || 0);
     if (dp > amt) dp = amt;
     var paid = cs.phase.k !== "contract";   /* 계약금·시공 완료·잔금 완료 모두 계약금 입금 확인 상태(dep:1) */
     var dc = doorContractOf(e);
@@ -1731,8 +1780,23 @@
       }
       return false;
     }
-    setOptRes(qid, { code: got.code, at: got.dec.at || "", savedAt: new Date().toISOString() });
+    /* 💰 옵션 결과를 불러올 때 정산 요약(sum)도 함께 저장 — admin.html · care-doc.html 이 같은 정본 공식으로 바로 읽는다.
+       계약금 = 결과 링크의 기록 계약금(기본 트림 50% 고정) · 잔금 = 총액 − 계약금(옵션 추가금 합산) */
+    var sum = null;
+    try {
+      var cal0 = window.BEOOption.compute(got.dec.contract, got.dec.sel);
+      var p0;
+      if (window.BEO_PAY && window.BEO_PAY.calc) p0 = window.BEO_PAY.calc(cal0.base, cal0.add, got.dec.contract.dp || 0);
+      else {
+        var d0 = (Number(got.dec.contract.dp) > 0) ? Math.min(Number(got.dec.contract.dp), cal0.total) : Math.floor(cal0.base / 2);
+        p0 = { deposit: d0, balance: Math.max(0, cal0.total - d0) };
+      }
+      sum = { base: cal0.base, add: cal0.add, total: cal0.total, deposit: p0.deposit, balance: p0.balance };
+    } catch(e){ sum = null; }
+    setOptRes(qid, { code: got.code, at: got.dec.at || "", savedAt: new Date().toISOString(), sum: sum });
     refreshOptionBox(qid);
+    /* 💰 요약 카드 · 계약·입금 줄 · 안내 문구의 금액도 옵션 추가금 반영 값으로 바로 갱신 */
+    render();
     toast("고객 선택을 불러왔습니다");
     return true;
   }
@@ -1750,6 +1814,13 @@
     if (!dec || dec.kind !== "result") return '<p class="opt-resmsg">저장된 결과 링크를 읽을 수 없습니다. 다시 붙여넣어 주세요.</p>';
     var c = dec.contract, sel = dec.sel;
     var cal = O.compute(c, sel);
+    /* 💰 계약금(기본 트림 50% 고정 · 기록 계약금) · 잔금(총액 − 계약금 · 옵션 추가금 반영) */
+    var payR;
+    if (window.BEO_PAY && window.BEO_PAY.calc) payR = window.BEO_PAY.calc(cal.base, cal.add, (oc && oc.dp) || c.dp || 0);
+    else {
+      var depR = (Number(c.dp) > 0) ? Math.min(Number(c.dp), cal.total) : Math.floor(cal.base / 2);
+      payR = { deposit: depR, balance: Math.max(0, cal.total - depR) };
+    }
     var desc = O.describe(c, sel).map(function(it){
       return '<div class="opt-rline"><span>' + esc(it.label) + '</span><b>' + esc(it.value) + '</b></div>';
     }).join("");
@@ -1764,6 +1835,8 @@
       lines += '<div class="opt-rline pend"><span>' + esc(x.label) + '</span><b>상담 요청</b></div>';
     });
     lines += '<div class="opt-rline tot"><span>최종 금액' + (cal.pending.length ? ' (협의 중 항목 별도)' : '') + '</span><b>' + esc(O.won(cal.total)) + '원</b></div>';
+    lines += '<div class="opt-rline paydep"><span>계약금 <small>기본 트림 50% 고정</small></span><b>' + esc(O.won(payR.deposit)) + '원</b></div>';
+    lines += '<div class="opt-rline paybal"><span>잔금 <small>총액 − 계약금 · 옵션 추가금 반영</small></span><b>' + esc(O.won(payR.balance)) + '원</b></div>';
     var inc = cal.included.length
       ? '<p class="opt-rnote">계약 포함: ' + esc(cal.included.map(function(x){ return x.label; }).join(', ')) + '</p>' : '';
     var diff = "";
@@ -2561,13 +2634,21 @@
     var doorTxt = lockD
       ? (O.DOOR_SIDE_LABEL[lockD.ds] + " · " + O.DOOR_ALIGN_LABEL[lockD.da] + " · " + O.DOOR_HINGE_LABEL[lockD.hg] + " · 문\u00A0폭\u00A0" + num(ac.dw) + "\u00A0㎜")
       : ("미정 — 고객이 care-beta 3D에서 선택 · 문\u00A0폭\u00A0" + num(ac.dw) + "\u00A0㎜");
+    /* 💰 옵션 선택 결과가 있으면 총액·잔금을 옵션 추가금까지 반영한 정본 공식으로 보여 준다(계약금 고정)
+       계약금은 기록 계약금(ac.dp)만 rec 로 넘기고, 없으면 BEO_PAY 가 기본 트림 50% 로 정한다(정액 150만 금지). */
+    var acPay = optPayOf(q, { total: ac.amt, deposit: ac.dp });
+    var acDepEff = (window.BEO_PAY && window.BEO_PAY.depositOf) ? window.BEO_PAY.depositOf(ac.amt, ac.dp)
+      : (ac.dp > 0 ? Math.min(ac.dp, ac.amt) : Math.floor((Number(ac.amt) || 0) / 2));
+    var showTotal = acPay ? acPay.total : ac.amt;
+    var showDep = acPay ? acPay.deposit : acDepEff;
+    var showBal = acPay ? acPay.balance : Math.max(0, (Number(ac.amt) || 0) - acDepEff);
     var sumHtml = '<div class="allin-sum" data-allin-sum="' + esc(q.id) + '">'
       + '<div class="asum-h"><span>확정 사양 · 금액</span><b>admin.html 정본</b></div>'
       + '<dl class="asum-list">'
       + '<div><dt>등급</dt><dd data-asum="g" data-v="' + esc(st.g) + '">' + esc(gLabel) + ' <small>' + (two ? "방음도어 2짝" : "방음도어 1짝") + '</small></dd></div>'
       + '<div><dt>규격</dt><dd data-asum="size" data-w="' + ac.w + '" data-d="' + ac.d + '" data-h="' + ac.h + '">' + esc(num(ac.w) + " × " + num(ac.d) + " × " + num(ac.h) + " ㎜") + '<small>' + esc("내경 " + num(inner.w) + "\u00A0×\u00A0" + num(inner.d) + "\u00A0㎜ · 가로\u00A0×\u00A0세로\u00A0×\u00A0외고") + '</small></dd></div>'
       + '<div><dt>문</dt><dd data-asum="door" data-df="' + (lockD ? "1" : "0") + '" data-ds="' + esc(st.ds || "") + '" data-da="' + esc(st.da || "") + '" data-hg="' + esc(st.hg || "") + '">' + esc(doorTxt) + '<small>' + (lockD ? "admin 확정 — 고객 화면 잠금 배지" : "admin 미정 — 고객이 3D로 고름") + '</small></dd></div>'
-      + '<div><dt>금액</dt><dd data-asum="amt" data-v="' + ac.amt + '" data-dp="' + ac.dp + '" data-bl="' + ac.bl + '">' + esc("총액 " + num(ac.amt) + "원") + '<small>' + esc("계약금 " + num(ac.dp) + "원 · 잔금 " + num(ac.bl) + "원 · 부가세\u00A0포함") + '</small></dd></div>'
+      + '<div><dt>금액</dt><dd data-asum="amt" data-v="' + showTotal + '" data-base="' + ac.amt + '" data-add="' + (acPay ? acPay.add : 0) + '" data-dp="' + showDep + '" data-bl="' + showBal + '">' + esc("총액 " + num(showTotal) + "원") + ((acPay && acPay.add > 0) ? '<small>' + esc("옵션 +" + num(acPay.add) + "원 반영") + '</small>' : '') + '<small>' + esc("계약금 " + num(showDep) + "원 · 잔금 " + num(showBal) + "원 · 부가세 포함") + '</small></dd></div>'
       + '<div><dt>입금</dt><dd data-asum="dep" data-v="' + (st.dep ? "1" : "0") + '">' + (st.dep ? "계약금 확인 완료" : "입금 확인 전") + (st.dep && st.dd ? ' <small>' + esc(st.dd) + '</small>' : '') + '</dd></div>'
       + '</dl>'
       + '<a class="obtn allin-edit" href="admin.html?id=' + encodeURIComponent(q.id) + '" data-allin-edit="' + esc(q.id) + '">' + ic("edit") + '<span>사양·금액 수정 (admin)</span></a>'
@@ -2608,7 +2689,7 @@
       + '<button type="button" class="obtn" data-ordsup="' + esc(q.id) + '"' + (ac.ok ? "" : ' disabled aria-disabled="true"') + '>' + ic("plan") + '<span>한경희·비앤비 발주표</span></button>'
       + '</div></div>';
     var prevHtml = optPreviewHtml(q, ac, saved);
-    var res = '<details class="opt-res" data-optres="' + esc(q.id) + '">'
+    var res = '<details class="opt-res" data-optres="' + esc(q.id) + '"' + (saved ? ' open' : '') + '>'
       + '<summary>고객 선택 결과 붙여넣기' + (saved ? " · 다시 불러오기" : " · 결과 링크 넣기") + '</summary>'
       + '<textarea data-optimport="' + esc(q.id) + '" aria-label="고객 선택 결과 링크" placeholder="고객이 보낸 결과 링크(https://beosoundproof.com/care-beta.html?token=…&r=… 또는 options.html?r=…) 또는 ?r= 코드를 붙여넣기"></textarea>'
       + '<div class="actgrid"><button type="button" class="obtn actfull" data-optload="' + esc(q.id) + '">' + ic("doc") + '<span>선택 불러오기</span></button></div>'
@@ -2671,6 +2752,7 @@
       opts: opts,
       install: inst,
       money: money,
+      optPay: optPayOf(e, money),   /* 💰 옵션 선택 결과 반영 정산(없으면 null) — 기본 계약 금액은 money 그대로 */
       pay: payOf(e),
       appr: apprOf(e),
       apprMemo: apprMemoOf(e),
@@ -2685,6 +2767,7 @@
   /* ================= 발송 멘트 ================= */
   function msgOf(q, k){
     var i = infoOf(q);
+    var mv = moneyViewI(i);   /* 💰 옵션 선택 결과가 있으면 총액·잔금이 옵션 추가금 반영 값 */
     var name = (i.name && i.name !== "성함 미기재") ? i.name : "고객";
     var instTxt = i.install.date ? fmtDay(i.install.date) + (i.install.time ? " " + i.install.time : "") : "일정 협의 중";
     var lines = [];
@@ -2700,9 +2783,10 @@
       lines.push("");
       if (i.grade || i.size){ lines.push("· 확정 사양"); lines.push("  " + [i.grade, i.size].filter(Boolean).join(" / ")); }
       lines.push("· 설치 예정 — " + instTxt);
-      if (i.money.total !== ""){
-        lines.push("· 계약 금액 — " + won(i.money.total));
-        lines.push("  (부가세 포함)" + (i.money.depositUse !== "" ? " · 계약금 " + won(i.money.depositUse) : ""));
+      if (mv.total !== ""){
+        lines.push("· 계약 금액 — " + won(mv.total));
+        lines.push("  (부가세 포함)" + (mv.depositUse !== "" ? " · 계약금 " + won(mv.depositUse) : ""));
+        if (mv.optionSynced && mv.optionAdd > 0) lines.push("  · 옵션 추가 " + won(mv.optionAdd) + " · 잔금 " + won(mv.balance));
       }
       if (i.appr && i.appr.final){
         if (i.appr.disc){
@@ -2738,7 +2822,7 @@
     } else if (k === 2){
       var hasDate = !!i.install.date;
       lines.push("[베오방음] " + name + " 고객님,");
-      if (i.money.depositUse !== ""){ lines.push("계약금 " + won(i.money.depositUse) + " 입금 확인했습니다."); lines.push("감사합니다."); }
+      if (mv.depositUse !== ""){ lines.push("계약금 " + won(mv.depositUse) + " 입금 확인했습니다."); lines.push("감사합니다."); }
       else lines.push("계약금 입금 확인했습니다.", "감사합니다.");
       lines.push("");
       if (hasDate){
@@ -2752,10 +2836,10 @@
       lines.push("시공 전 최종 도면·3D 확인서를");
       lines.push("함께 보내드립니다.");
       lines.push("");
-      if (i.money.total !== ""){
-        lines.push("· 확정 금액 — " + won(i.money.total));
+      if (mv.total !== ""){
+        lines.push("· 확정 금액 — " + won(mv.total));
         lines.push("  (부가세 포함)");
-        if (i.money.balance != null) lines.push("· 잔금 — " + won(i.money.balance));
+        if (mv.balance != null) lines.push("· 잔금 — " + won(mv.balance));
       }
       lines.push("· 시공 일정 — " + (hasDate ? instTxt : "협의 중"));
       if (!hasDate) lines.push("  확정되는 대로 바로 안내드립니다");
@@ -3092,6 +3176,7 @@
     if (d.kind) L.push("· 구분 — " + d.kind);
     if (d.amount) L.push("· 요청 금액 — " + d.amount + " (부가세 포함)");
     if (d.contractNo) L.push("· 계약번호 — " + d.contractNo);
+    L.push("· 상품명 — 베오방음 방음부스 제작" + (d.kind === "잔금" ? " 잔금" : (d.kind === "계약금" ? " 계약금" : "")));
     L.push("");
     L.push("· 페이히어 결제 링크");
     L.push("[페이히어 결제 링크를 여기에 붙여넣어 주세요]");
@@ -3216,11 +3301,12 @@
         + ' <button type="button" class="tlink" data-copy-delay="' + esc(q.id) + '">변경 안내 복사</button></div>';
     }
     var ag = parseMemo(q.memo).agree;
-    var money = i.money;
+    var money = moneyViewI(i);   /* 💰 옵션 선택 결과가 있으면 옵션 추가금까지 반영된 총액·잔금 */
     var payLine = [];
     if (money.total !== "") payLine.push("확정 " + won(money.total));
     if (money.depositUse !== "") payLine.push("계약금 " + won(money.depositUse));
     if (money.balance != null) payLine.push("잔금 " + won(money.balance));
+    if (money.optionSynced && money.optionAdd > 0) payLine.push("옵션 +" + won(money.optionAdd));
     if (i.pay) payLine.push(i.pay);
     var apprA = i.appr, apprM = i.apprMemo;
     var apprTxt = "";
@@ -3273,7 +3359,8 @@
     var dlab = i.install.date ? dLabel(i.install.date) : "";
     var dnum = i.install.date ? daysBetween(todayLocal(), i.install.date) : null;
     var open = !!state.openIds[String(q.id)];
-    var amt = (i.money.total !== "") ? won(i.money.total) : "금액 미입력";
+    var mvC = moneyViewI(i);
+    var amt = (mvC.total !== "") ? won(mvC.total) : "금액 미입력";
     var specBits = [];
     if (i.grade) specBits.push(esc(i.grade));
     specBits.push(esc(i.plane));
@@ -3527,6 +3614,7 @@
         var qclr = t.getAttribute("data-optclear");
         setOptRes(qclr, null);
         refreshOptionBox(qclr);
+        render();
         toast("불러온 고객 선택을 지웠습니다");
         return;
       }

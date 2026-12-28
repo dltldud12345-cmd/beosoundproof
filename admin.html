@@ -4054,7 +4054,7 @@
       <div class="calc-line"><span>부가세 (공급가액 × 10%)</span><b id="calc-vat">—</b></div>
       <div class="calc-line"><span>운송</span><b id="calc-ship">—</b></div>
       <div class="calc-line"><span>매입가 · 마진</span><b id="calc-margin">—</b></div>
-      <div class="calc-line"><span>계약금 (규격별 정액)</span><b id="calc-deposit">—</b></div>
+      <div class="calc-line"><span>계약금 (기본 트림 50%)</span><b id="calc-deposit">—</b></div>
     </div>
     <div class="calc-acts">
       <button type="button" class="abtn solid" id="calc-copy-customer">💬 고객전용 견적 복사</button>
@@ -4138,6 +4138,7 @@
 <script src="assets/beo-photo-viewer.js?v=20261223a"></script>
 <script src="assets/beo-offer.js?v=20261222a"></script>
 <script src="assets/beo-labor.js?v=20261225a"></script>
+<script src="assets/beo-pay-math.js?v=20261228a"></script>
 <script>
 (function(){
   "use strict";
@@ -5119,7 +5120,7 @@
     }
     if (!base) base = wantBase === "total" ? "total" : "supply";
     var deposit = own("deposit") ? rnd(p.deposit) : (mDeposit != null && !isNaN(mDeposit) ? Math.round(mDeposit) : "");
-    /* 계약금 기본값 (2026-12-16) — 주문서(checkout.html)·약관과 같은 규격별 착수 계약금 정액.
+    /* 계약금 기본값 — 2026-12-28 대표 확정: 기록 계약금이 없으면 항상 기본 트림 가격의 50%(내림) 고정.
        2026-12-20 대표님 지적(잔금 불일치): 잔금은 **화면에 보이는 계약금 입력칸 값**으로만 계산한다.
        칸이 비어 있으면 0원으로 보고 잔금 = 전체 금액. 기본값(depositAuto)은 참고 힌트로만 보여 주고
        입력칸에 적히지 않은 채로 잔금에서 몰래 빼지 않는다. */
@@ -5131,20 +5132,40 @@
     return { supply: supply, vat: vat, total: total, deposit: depositUse, depositManual: deposit,
              depositAuto: depositAuto, balance: balance, base: base };
   }
+  /* 💰 고객 옵션 선택 반영 정산 (2026-12-28 대표 확정 · assets/beo-pay-math.js)
+     고객이 care-beta · options 에서 옵션을 골라 고객 케어 센터(care-admin)에 결과를 불러오면
+     같은 브라우저 저장소(beo-care-option-result-v1)의 정산 요약(sum)을 읽어 —
+     계약금 = 기본 트림 50% 고정(기록 계약금) · 총액·잔금 = 옵션 추가금 합산 — 을 관리자 화면에도 바로 반영한다. */
+  var CARE_OPT_RES_KEY = "beo-care-option-result-v1";
+  function careOptSumOf(qid, baseTotal){
+    try {
+      var o = JSON.parse(localStorage.getItem(CARE_OPT_RES_KEY) || "{}");
+      var r = o[String(qid)];
+      if (!r) return null;
+      var s = r.sum;
+      if (!s && r.code && window.BEOOption){   /* 예전 저장값은 결과 코드로 다시 계산 */
+        var dec = window.BEOOption.decode(r.code);
+        if (dec && dec.kind === "result"){
+          var cal = window.BEOOption.compute(dec.contract, dec.sel);
+          var pay = (window.BEO_PAY && window.BEO_PAY.calc) ? window.BEO_PAY.calc(cal.base, cal.add, dec.contract.dp || 0)
+            : (function(){ var d = (Number(dec.contract.dp) > 0) ? Math.min(Number(dec.contract.dp), cal.total) : Math.floor(cal.base / 2); return { deposit: d, balance: Math.max(0, cal.total - d) }; })();
+          s = { base: cal.base, add: cal.add, total: cal.total, deposit: pay.deposit, balance: pay.balance };
+        }
+      }
+      if (!s || !isFinite(Number(s.add))) return null;
+      if (baseTotal !== undefined && baseTotal !== null && baseTotal !== "" && Math.round(Number(baseTotal)) !== Math.round(Number(s.base))) return null;
+      return { base: Number(s.base) || 0, add: Math.max(0, Number(s.add) || 0), total: Number(s.total) || 0, deposit: Number(s.deposit) || 0, balance: Number(s.balance) || 0 };
+    } catch(e){ return null; }
+  }
   function won(v){ return v === "" || v == null || isNaN(v) ? "—" : Number(v).toLocaleString("ko-KR") + "원"; }
-  /* 착수 계약금 정액 — 주문서(checkout.html)·약관 제5조와 같은 금액(부가세 포함).
-     2026-12-16 정합: 슈퍼싱글 150만 · 슈퍼싱글 플러스 200만 · 더블 250만. */
-  var DEPOSIT_FLAT = { value: 1500000, standard: 2000000, premium: 2500000 };
-  /* 계약금 기본값 (직접 입력이 우선)
-     · 신규설치(온라인 주문서와 같은 건)는 규격별 착수 계약금 정액 — 12,307,000원 건이면 더블 250만.
-     · 이전설치·등급 미상은 종전 관행 그대로(총액 200만 원 미만 20만 원 · 200만 원 이상 50%).
-     · 총액이 정액보다 작으면 총액까지만 — 잔금이 음수가 되지 않게 방어한다. */
+  /* 계약금 기본값 — 2026-12-28 대표 확정: 계약금은 항상 기본 트림(옵션 추가 전) 가격의 50%(내림) 고정.
+     규격별 정액(150/200/250만)은 폐지 — 기록 계약금이 있으면 그 값을, 없으면 이 기본값을 쓴다(BEO_PAY.depositOf 와 같은 공식).
+     이전설치·등급 미상·신규설치 구분 없이 같은 공식이며, 총액이 양수면 항상 값이 나온다. */
   function defaultDeposit(total, gradeKey, isNew){
     var t = Math.round(Number(total) || 0);
     if (t <= 0) return "";
-    var flat = (isNew && DEPOSIT_FLAT[gradeKey]) ? DEPOSIT_FLAT[gradeKey] : 0;
-    if (flat) return Math.min(flat, t);
-    return t < 2000000 ? Math.min(200000, t) : Math.round(t * 0.5);
+    if (window.BEO_PAY && window.BEO_PAY.depositOf) return window.BEO_PAY.depositOf(t, 0);
+    return Math.floor(t / 2);
   }
   /* 금액 입력 칸 종류 — supply(공급가액) | total(전체 금액) | deposit(계약금) */
   function moneyKey(inp){
@@ -5753,13 +5774,29 @@
   }
   function schedPayLine(q){
     var m = moneyOf(q);
+    /* 💰 고객 옵션 선택 결과가 있으면 총액·잔금을 옵션 추가금 반영 값으로(계약금 고정).
+       총액이 바뀌면 공급가액·부가세도 총액 기준으로 다시 나누고(부가세 = round(총액/11), 현금결제는 0),
+       순수익도 옵션 포함 총액 기준으로 다시 계산한다. supply 기준 건도 동일 처리(M4 · 2026-12-28). */
+    var os = careOptSumOf(q.id, m.total);
+    var profitOverride = null;
+    if (os && os.add > 0){
+      var bp = (window.BEO_PAY && window.BEO_PAY.calc) ? window.BEO_PAY.calc(os.base, os.add, Number(m.deposit) || 0) : null;
+      if (bp){
+        var newTotal = bp.total;
+        var newVat = (Number(m.vat) === 0 && Number(m.total) > 0) ? 0 : Math.round(newTotal / 11);
+        var newSupply = newTotal - newVat;
+        m = Object.assign({}, m, { total: newTotal, supply: newSupply, vat: newVat, balance: bp.balance, deposit: bp.deposit });
+        var c0 = costOf(q);
+        if (c0.hasCost && newTotal > 0) profitOverride = newTotal - newVat - (Number(c0.spend) || 0);
+      }
+    }
     var c = costOf(q);
     return payLineHtml({ pay: payOf(q), supply: m.supply, vat: m.vat, total: m.total, deposit: m.deposit, balance: m.balance,
       day: c.day, crews: c.crews, paidList: laborPaidOf(q), wageKind: "q", wageId: String(q.id || ""),
-      expense: c.expense, expenseBase: c.expenseBase, fuelWon: c.fuelWon, fuel: c.fuel, profit: c.profit });
+      expense: c.expense, expenseBase: c.expenseBase, fuelWon: c.fuelWon, fuel: c.fuel, profit: profitOverride != null ? profitOverride : c.profit });
   }
   function moneyNote(m){
-    if (!m || (m.total === "" && m.supply === "")) return "공급가액 또는 전체 금액 중 편한 쪽을 입력하면 나머지가 자동 계산됩니다 · 계약금은 규격별 정액(슈퍼싱글 150만 · 플러스 200만 · 더블 250만) 기본 · 직접 수정 가능";
+    if (!m || (m.total === "" && m.supply === "")) return "공급가액 또는 전체 금액 중 편한 쪽을 입력하면 나머지가 자동 계산됩니다 · 계약금은 기본 트림 50% 고정 기본 · 직접 수정 가능";
     if (!m.vat) return "현금결제 — 부가세 0원 · 공급가액 " + won(m.supply) + " = 전체 금액";
     if (m.base === "total") return "전체 금액 " + won(m.total) + " 입력 → 공급가액 " + won(m.supply) + " + 부가세 " + won(m.vat) + " (역산)";
     return "공급가액 " + won(m.supply) + " + 부가세 " + won(m.vat) + " (10%) = 전체 금액 " + won(m.total);
@@ -7318,7 +7355,7 @@
     var d = customerData(q);
     var m = moneyOf(q);
     if (m.total === "" || m.total == null){
-      /* 금액을 아직 안 넣었을 때도 문자 속 계약금은 주문서와 같은 정액 — 50%를 지어내지 않는다 */
+      /* 금액을 아직 안 넣었을 때도 문자 속 계약금은 기본 트림 50% 고정 — 50% 공식 그대로 */
       var aDep = defaultDeposit(a.final, cur.auto.gKey, isNewBoothQuote(q));
       var m0 = moneySplit(a.final, "total", 0.1);
       m = Object.assign({}, m, { total: a.final, vat: m0.vat, supply: m0.supply,
@@ -11076,6 +11113,7 @@ function openContractModal(q){
     if (d.kind) L.push("· 구분 — " + d.kind);
     if (d.amount) L.push("· 요청 금액 — " + d.amount + " (부가세 포함)");
     if (d.contractNo) L.push("· 계약번호 — " + d.contractNo);
+    L.push("· 상품명 — 베오방음 방음부스 제작" + (d.kind === "잔금" ? " 잔금" : (d.kind === "계약금" ? " 계약금" : "")));
     L.push("");
     L.push("· 페이히어 결제 링크");
     L.push("[페이히어 결제 링크를 여기에 붙여넣어 주세요]");
@@ -11500,6 +11538,18 @@ function openContractModal(q){
     var m = moneyOf(q);
     var pay = payOf(q);
     var cst = costOf(q);
+    var optSync = careOptSumOf(q.id, m.total);   /* 💰 고객 옵션 선택 반영(있을 때만) */
+    if (optSync && optSync.add > 0){
+      var optPay = (window.BEO_PAY && window.BEO_PAY.calc) ? window.BEO_PAY.calc(optSync.base, optSync.add, Number(m.deposit) || 0) : null;
+      if (optPay) optSync = Object.assign({}, optSync, { deposit: optPay.deposit, total: optPay.total, balance: optPay.balance });
+    }
+    /* 옵션 반영 시 순수익도 옵션 포함 총액 − 부가세(총액/11) − 일당·경비 기준으로 다시 계산(M4) */
+    var optProfit = null;
+    if (optSync && optSync.add > 0 && cst.hasCost && cst.profit != null){
+      var optVat = (Number(m.vat) === 0 && Number(m.total) > 0) ? 0 : Math.round(optSync.total / 11);
+      optProfit = optSync.total - optVat - (Number(cst.spend) || 0);
+    }
+    var profitShow = optProfit != null ? optProfit : cst.profit;
     var payHintTxt = payHintFor(pay);
     var moneyHtml = '<div class="money-row">'
       + '  <div class="money-guide">' + (isNewTab ? '공급가액을 바꾸면 부가세 · 전체 금액 · 잔금이 자동 계산됩니다 · 전체 금액은 위 ⚡ 빠른 수정에서' : '공급가액 또는 전체 금액 중 편한 쪽을 입력하면 나머지(부가세 · 총액 · 잔금)가 자동 계산됩니다') + '</div>'
@@ -11522,10 +11572,13 @@ function openContractModal(q){
       + '    <input type="number" min="0" step="10000" inputmode="numeric" data-money-id="' + esc(q.id) + '" data-money-k="deposit" value="' + (m.depositManual === "" ? "" : m.depositManual) + '" placeholder="0">'
       + '    <div class="money-hint" data-hint="deposit">' + (m.depositManual === "" ? ("빈칸 = 0원" + (m.depositAuto ? " · 기본 참고 " + won(m.depositAuto) : "")) : "") + '</div></div>'
       + '  <div class="money-item span2"><label>잔금 (자동)</label>'
-      + '    <div class="bal" data-amt="balance">' + (m.balance == null ? "—" : won(m.balance)) + '<small>총액 − 계약금</small></div></div>'
+      + '    <div class="bal" data-amt="balance">' + ((optSync && optSync.add > 0 ? optSync.balance : m.balance) == null ? "—" : won(optSync && optSync.add > 0 ? optSync.balance : m.balance)) + '<small>' + (optSync && optSync.add > 0 ? ('총액 − 계약금 · 옵션 +' + won(optSync.add) + ' 반영') : '총액 − 계약금') + '</small></div></div>'
       + '  <div class="vat-note">' + moneyNote(m) + '</div>'
+      + (optSync && optSync.add > 0
+          ? '  <div class="vat-note money-optsync" data-amt="optsync" data-add="' + optSync.add + '" data-total="' + optSync.total + '" data-dp="' + optSync.deposit + '" data-bl="' + optSync.balance + '">💳 고객 옵션 선택 반영 — 옵션 +' + won(optSync.add) + ' · 총액 ' + won(optSync.total) + ' · 계약금 ' + won(optSync.deposit) + ' (고정) · 잔금 ' + won(optSync.balance) + '</div>'
+          : '')
       + (cst.hasCost
-          ? '  <div class="vat-note money-profit" data-amt="profit" data-day="' + esc(cst.day) + '" data-exp="' + esc(cst.expense) + '" data-fuel="' + esc(cst.fuelWon || 0) + '">일당 <b>' + won(cst.day) + '</b> · 경비 <b>' + won(cst.expense) + '</b> · 순수익 <b class="' + (cst.profit != null && cst.profit < 0 ? "loss" : "plus") + '">' + profitText(cst.profit) + '</b>'
+          ? '  <div class="vat-note money-profit" data-amt="profit" data-day="' + esc(cst.day) + '" data-exp="' + esc(cst.expense) + '" data-fuel="' + esc(cst.fuelWon || 0) + '">일당 <b>' + won(cst.day) + '</b> · 경비 <b>' + won(cst.expense) + '</b> · 순수익 <b class="' + (profitShow != null && profitShow < 0 ? "loss" : "plus") + '">' + profitText(profitShow) + '</b>'
             + (cst.fuelWon > 0 ? ' <span class="fuel-tag" title="경비에 ⛽ 유류·하이패스 ' + won(cst.fuelWon) + ' 자동 포함">⛽ ' + fuelMan(cst.fuelWon) + ' 포함</span>' : '') + '</div>'
           : '')
       + '</div>';
@@ -15506,7 +15559,7 @@ function openContractModal(q){
         out.push("  부가세 포함 " + krwPS(m.p.total));
       }
       out.push("· 계약금: " + krwPS(m.deposit));
-      out.push("  (규격별 정액)");
+      out.push("  (기본 트림 50% 고정)");
       out.push("· 3D 미리보기");
       out.push("  " + psSimUrl());
       out.push("· 진행 원하시면");
@@ -15578,7 +15631,7 @@ function openContractModal(q){
      스튜디오의 현재 값(PS · psPrice · psQuoteInfo)을 그대로 ‘견적서 · 계약서’ 모달로 넘긴다.
      · 총액(부가세 포함)을 그대로 넣고 vatIncluded=true → 공급가액·부가세가 기존 산식
        (supply = round(total/1.1), vat = total − supply)과 1원도 어긋나지 않는다.
-     · 계약금은 규격별 착수 계약금 정액(주문서와 같은 150·200·250만) — 스튜디오 KPI와 같은 금액.
+     · 계약금은 기본 트림(옵션 추가 전) 가격의 50% 고정 — 스튜디오 KPI와 같은 금액.
      · 인건비·매입가는 고객 문서에 절대 넣지 않는다(관리자 매입가 카드 전용). */
   var PS_DOC_OPTS = {
     win600: "시창 600×800", win800: "시창 800×800 (검사창)", win1200: "시창 1200×800",
@@ -16556,7 +16609,7 @@ function openContractModal(q){
       + '      <span class="v">' + krwPS(m.supply) + '</span>' 
       + '      <span class="sub">부가세 ' + krwPS(m.vat) + '</span>' 
       + '      <span class="sub">바닥 ' + m.p.basis.aFloor.toFixed(2) + '㎡ · 벽 ' + m.p.basis.aWall.toFixed(2) + '㎡' + (m.p.basis.wallMul>1? ' · 벽 '+Math.round(m.p.basis.wallMul*100)+'%':'') + '</span></div>' 
-      + '    <div class="ps-kpi mine"><span class="pslb">계약금 · 잔금 (규격별 정액)</span>'
+      + '    <div class="ps-kpi mine"><span class="pslb">계약금 · 잔금 (기본 트림 50% 고정)</span>'
       + '      <span class="v">' + krwPS(m.deposit) + '</span>' 
       + '      <span class="sub">잔금 ' + krwPS(m.p.total - m.deposit) + '</span>' 
       + '      <span class="sub">부가세 포함 총액 기준</span></div>' 
@@ -18445,6 +18498,16 @@ function qiFromQuote(q){
      공급가액 기준이면 종전대로 품목 금액 = 공급가액, 부가세 = round(공급가액×10%). 둘 다 moneySplit 한 곳. */
   var docVatInc = (m.base === "total" && m.total !== "" && m.total != null);
   var docAmt = docVatInc ? m.total : (m.supply === "" || m.supply == null ? "" : m.supply);
+  /* 💰 고객 옵션 선택 결과가 있으면 계약서·견적서의 총액도 옵션 추가금을 합산한 값으로 그린다(계약금은 기본 트림 50% 고정 그대로)
+     정본 공식(BEO_PAY): 총액 = 기본 트림 + 옵션 추가금 · 잔금 = 총액 − 계약금. 옵션 추가금은 부가세 포함 금액이라 총액 기준(vatIncluded)으로 넗는다. */
+  var _optSum = careOptSumOf(q.id, m.total);
+  var _optAddDoc = 0;
+  if (_optSum && _optSum.add > 0 && docAmt !== ""){
+    var _optPay = (window.BEO_PAY && window.BEO_PAY.calc) ? window.BEO_PAY.calc(_optSum.base, _optSum.add, 0) : null;
+    _optAddDoc = _optSum.add;
+    docVatInc = true;
+    docAmt = (_optPay ? _optPay.total : _optSum.total);
+  }
   var pay = payOf(q);
   var isNew = isNewBoothQuote(q);
   var pm = parseMemo(q.memo);
@@ -18503,6 +18566,7 @@ function qiFromQuote(q){
   var notesBase = qiNotesDefault("견적서", isNew, pay);
   var freeNote = qiQuoteFreeNote(pm);
   if (freeNote) notesBase += "\n\n[고객 요청사항]\n" + freeNote.slice(0, 400);
+  if (_optAddDoc > 0) notesBase += "\n\n[선택 옵션 반영]\n고객이 선택한 옵션 추가금 +" + qiNum(_optAddDoc) + "원을 총액에 포함했습니다. 계약금은 기본 트림 기준 그대로입니다.";
   if (!isNew){
     if (cat === "판매·철거"){
       /* 철거(해체만) 접수 — 품목은 철거 1개뿐. 규격 칸에는 해체 현장(주소·층·엘리베이터)을 적는다 */
@@ -19366,8 +19430,17 @@ function qiQuoteContractDoc(q){
   var d = qiFromQuote(q);
   var saved = qdocStore()["q:" + String(q.id)];
   if (saved) qiApplySaved(d, saved);
-  /* 계약서로 바꿀 때 접수 카드의 계약금(직접 입력한 값)을 계약서에 그대로 싣는다 — 견적서에는 쓰지 않는다 */
-  if (!d.deposit){ var qm = moneyOf(q); if (qm.deposit) d.deposit = Number(qm.deposit); }
+  /* 계약서로 바꿀 때 접수 카드의 계약금(직접 입력한 값)을 계약서에 그대로 싣는다 — 견적서에는 쓰지 않는다.
+     기록 계약금이 없으면 기본 트림 50% 고정 폴백(BEO_PAY.depositOf · 옵션 합산 전 base 기준) — 계약금 0원 · 잔금 = 총액 방지 */
+  if (!d.deposit){
+    var qm = moneyOf(q);
+    if (qm.deposit) d.deposit = Number(qm.deposit);
+    else if (qm.total !== "" && qm.total != null && Number(qm.total) > 0){
+      var _osq2 = careOptSumOf(q.id, qm.total);
+      var _depBase = (_osq2 && _osq2.base > 0) ? _osq2.base : Number(qm.total);
+      d.deposit = (window.BEO_PAY && window.BEO_PAY.depositOf) ? window.BEO_PAY.depositOf(_depBase, 0) : Math.floor(Math.round(_depBase) / 2);
+    }
+  }
   d.quoteId = String(q.id);
   if (d.kind !== "계약서"){
     var prevDef = qiNotesDefault(d.kind, !!d.isNew, d.pay);
@@ -20211,12 +20284,17 @@ function qiPasteApplyRaw(raw, fromOcr){
       QI.kind = v;
       /* 견적서로 돌리면 계약금은 지운다(12/20 확정) — 숨은 값이 나중에 계약서로 바꿀 때 되살아나지 않게 */
       if (v === "견적서") QI.deposit = "";
-      /* 계약서로 바꿈 — 연결된 접수 카드에 입력된 계약금이 있으면 빈 칸에 자동으로 채운다 */
+      /* 계약서로 바꿈 — 연결된 접수 카드에 입력된 계약금이 있으면 빈 칸에 자동으로 채운다.
+         기록 계약금이 없으면 기본 트림 50% 고정 폴백(BEO_PAY.depositOf) — 계약금 0원 · 잔금 = 총액 방지(2026-12-28 대표 확정) */
       if (v === "계약서" && !(Number(QI.deposit) > 0)){
         var lq = QI.quoteId ? quoteById(QI.quoteId) : null;
         if (lq){
           var lm = moneyOf(effectiveQuote(lq));
           if (lm && lm.deposit !== "" && lm.deposit != null && Number(lm.deposit) > 0) QI.deposit = Number(lm.deposit);
+          else if (lm && lm.total !== "" && lm.total != null && Number(lm.total) > 0){
+            QI.deposit = (window.BEO_PAY && window.BEO_PAY.depositOf) ? window.BEO_PAY.depositOf(lm.total, 0)
+              : Math.floor(Math.round(Number(lm.total) || 0) / 2);
+          }
         }
       }
       refresh();

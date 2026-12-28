@@ -1019,7 +1019,7 @@
         + (on ? ICON_CHECK + ' 결제 요청 접수 완료 · 다시 보기' : esc(r.kind) + ' 카드·할부 결제 요청하기') + '</button>'
         + '<p class="aipay-hint" id="aiPayCardReqNote">' + (on
             ? esc(r.kind) + ' ' + won(r.amount) + ' · 접수 완료 — 확인 후 페이히어 결제 링크를 문자로 보내드립니다.'
-            : '문자 앱을 열지 않고 바로 접수됩니다. 확인 후 페이히어 결제 링크를 문자로 보내드립니다.')
+            : esc(r.kind) + ' ' + won(r.amount) + ' · 문자 앱을 열지 않고 바로 접수됩니다. 확인 후 페이히어 결제 링크를 문자로 보내드립니다.')
         + '</p>';
     }
     function cardReqBlockHtml(r){
@@ -1103,7 +1103,18 @@
         rows += '<div class="aline pending"><span>' + esc(c.label) + '</span><b>상담 요청</b></div>';
       });
       rows += '<div class="aline total"><span>최종 금액' + (cal.pending.length ? ' <small>(협의 중 항목 별도)</small>' : '') + '</span><b>' + won(cal.total) + '</b></div>';
+      /* 💰 계약금 · 잔금 정본 (2026-12-28 대표 확정) — 계약금은 기본 트림 50% 고정,
+         옵션 추가금은 잔금에만 더한다. cal.deposit · cal.balance = O.compute(BEO_PAY) 결과. */
+      var payW = payOfCal(cal);
+      rows += '<div class="aline paydep"><span>계약금 <small>기본 트림 50% 고정</small></span><b>' + won(payW.deposit) + '</b></div>';
+      rows += '<div class="aline paybal"><span>잔금 <small>총액 − 계약금 · 옵션 추가금 반영</small></span><b>' + won(payW.balance) + '</b></div>';
       return rows;
+    }
+    /* 계약금·잔금 — O.compute 가 돌려준 deposit·balance 우선, 없으면 BEO_PAY 로 같은 공식 재계산 */
+    function payOfCal(cal){
+      if (root.BEO_PAY && root.BEO_PAY.calc) return root.BEO_PAY.calc(cal.base, cal.add, (contract && contract.dp) || 0);
+      var dep = (cal.deposit != null) ? cal.deposit : ((Number(contract && contract.dp) > 0) ? Math.min(Number(contract.dp), cal.total) : Math.floor(cal.base / 2));
+      return { deposit: dep, balance: Math.max(0, cal.total - dep) };
     }
     function resultUrl(){
       var code = O.encodeResult(contract, sel);
@@ -1113,8 +1124,10 @@
     }
     function smsText(cal){
       var L = [];
+      var payS = payOfCal(cal);
       L.push('[베오방음] ' + (contract.n || '') + ' 님 옵션 선택을 마쳤습니다.');
       L.push('계약번호 ' + contract.id + ' · 최종 금액 ' + won(cal.total) + ' (부가세 포함' + (cal.pending.length ? ', 협의 중 항목 별도' : '') + ')');
+      L.push('계약금 ' + won(payS.deposit) + ' (기본 트림 50% 고정) · 잔금 ' + won(payS.balance) + ' (옵션 추가금 반영)');
       var payLine = payLineText();
       if (payLine) L.push('결제·증빙: ' + payLine);
       if (depPaidOn()) L.push('잔금 안내: ' + paidBalanceNote(cal));
@@ -1493,5 +1506,5 @@
     };
   }
 
-  root.BEOCareAllIn = { version: '20261229a', create: create, restore: restore };
+  root.BEOCareAllIn = { version: '20261229b', create: create, restore: restore };
 })(typeof window !== 'undefined' ? window : this);
