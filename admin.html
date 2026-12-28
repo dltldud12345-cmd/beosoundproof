@@ -3101,6 +3101,12 @@
   .qquick button .qn{font-weight:900;margin-left:3px;font-variant-numeric:tabular-nums}
   .qquick button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
   .qquick-hint{margin:var(--sp-1) 0 0;padding:var(--sp-1) var(--sp-1);border:1px dashed #B9DDD3;border-radius:var(--r-md);background:#F3FAF7;font-size:var(--fs-2);font-weight:700;color:#1B5146;line-height:1.5}
+  /* 2026-12-28 · 이전설치 목록 [신규부스] 제외 필터 — 기본 이전설치만, 토글로 신규부스 포함 */
+  .reloc-scope{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:var(--sp-1) 0 0}
+  .reloc-scope button{min-height:40px;padding:0 var(--sp-1);border-radius:var(--r-pill);border:1px solid var(--line);background:#fff;color:var(--ink2);font-size:var(--fs-2);font-weight:800;white-space:nowrap}
+  .reloc-scope button .qn{font-weight:900;margin-left:3px;font-variant-numeric:tabular-nums}
+  .reloc-scope button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+  .reloc-scope .rs-hint{flex:1 1 100%;font-size:11.5px;font-weight:700;color:var(--muted);line-height:1.45}
   /* 2026-12-23 · 월별 문의 통계 — 첫 화면엔 한 줄 요약만(접힌 details), 눌러야 월별 칩·필터가 보인다 */
   .mq{margin:0 0 var(--sp-1);border:1px solid var(--line);border-radius:var(--r-md);background:#fff}
   .mq > summary{display:flex;align-items:center;gap:var(--sp-1);min-height:40px;padding:var(--sp-1) var(--sp-2);list-style:none;cursor:pointer;font-size:var(--fs-2);font-weight:800;color:var(--ink2);line-height:1.35;-webkit-tap-highlight-color:transparent}
@@ -5780,6 +5786,7 @@
     market: { listings: [], inquiries: [] },
     qStatus: "all",
     qQuick: "",   /* 빠른 필터 — "" 전체 최신순 | todo 할 일 | reply 답장 대기 | nodate 미정 (2026-12-23) */
+    relocIncludeNew: false,   /* 이전설치 목록 [신규부스] 포함 토글 — 기본 이전설치만 (2026-12-28) */
     qMonth: "",   /* 월별 필터 — "" 전체 | "YYYY-MM" 그 달만 | "none" 날짜 없음만 (2026-12-23) */
     query: "",
     qLimit: 20,   /* 목록에 한 번에 그리는 카드 수 — 나머지는 '더 보기'로 (전체 보기에서 화면이 무너지지 않게) */
@@ -11068,7 +11075,13 @@ function openContractModal(q){
   }
 
   function renderQuotesTab(isNewTab){
-    var base = state.quotes.filter(function(q){ return isNewTab ? isNewBoothQuote(q) : !isNewBoothQuote(q); });
+    var includeNew = !isNewTab && !!state.relocIncludeNew;
+    var newBoothN = isNewTab ? 0 : state.quotes.filter(isNewBoothQuote).length;
+    var relocOnlyN = isNewTab ? 0 : (state.quotes.length - newBoothN);
+    var base = state.quotes.filter(function(q){
+      if (isNewTab) return isNewBoothQuote(q);
+      return includeNew ? true : !isNewBoothQuote(q);
+    });
     /* 2026-12-23 · 탭을 바꾸면 월 필터·펼침 초기화 — 이전설치·신규설치 통계가 섞이지 않게 각각 계산 */
     if (mqTab !== isNewTab){ mqTab = isNewTab; state.qMonth = ""; mqOpen = false; }
     base.forEach(function(q){ q.__stage = stageOf(q); q.__turn = turnOf(q); q.__lc = lastContactOf(q); });
@@ -11144,6 +11157,10 @@ function openContractModal(q){
       ? '<div class="qquick-hint">🗓️ 날짜 미정 — 예약확정인데 <b>날짜·시간이 정해지지 않은 건</b>입니다. 카드를 펼쳐 <b>작업(해체) 일시</b>를 넣으면 일정 달력에 올라갑니다 · 비워 두면 일정 미정(달력 제외).</div>'
       : (qQuick === "todo" ? '<div class="qquick-hint">📌 할 일 — <b>내가 답할 차례</b>인 새 문의와 <b>오늘부터 7일 안</b>에 잡힌 일정입니다.</div>'
         : (qQuick === "reply" ? '<div class="qquick-hint">💬 답장 대기 — 우리가 견적·연락을 남기고 <b>고객 답장을 기다리는</b> 건입니다.</div>' : ''));
+    var relocScopeHtml = isNewTab ? "" : '<div class="reloc-scope" role="group" aria-label="이전설치 목록 신규부스 표시">'
+      + '<button type="button" data-relocnew="0" aria-pressed="' + (!includeNew ? "true" : "false") + '">이전설치만 <span class="qn">' + relocOnlyN + '</span></button>'
+      + '<button type="button" data-relocnew="1" aria-pressed="' + (includeNew ? "true" : "false") + '">[신규부스] 포함 <span class="qn">' + newBoothN + '</span></button>'
+      + '<span class="rs-hint">' + (includeNew ? '[신규부스] ' + newBoothN + '건을 이전설치 목록에 함께 보고 있습니다' : '[신규부스] ' + newBoothN + '건은 이전설치 목록에서 제외 — 신규설치 탭에만 표시됩니다') + '</span></div>';
     var qLower = state.query.trim().toLowerCase();
     /* 2026-12-23 — 전화번호 검색 정규화: 하이픈·공백·점 등 비숫자 문자를 무시한다.
        "010-3415" · "010 3415" · "0103415" 모두 같은 번호로 찾는다(이름·지역·메모 등 기존 텍스트 검색은 그대로). */
@@ -11268,6 +11285,7 @@ function openContractModal(q){
       + '  <button type="button" class="calc-open" id="qdoc-new">📄 새 견적서·계약서</button>'
       + '  <button type="button" class="calc-open" id="calc-open">🧮 단가 계산</button>'
       + '</div>'
+      + relocScopeHtml
       + filterHtml
       + quickHint
       + careFoldHtml
@@ -12245,6 +12263,10 @@ function openContractModal(q){
     /* 2026-12-23 — 빠른 필터(전체 · 할 일 · 답장 대기 · 미정) */
     Array.prototype.forEach.call(app.querySelectorAll("[data-qquick]"), function(b){
       b.addEventListener("click", function(){ state.qQuick = b.getAttribute("data-qquick") || ""; state.qLimit = 20; render(); });
+    });
+    /* 2026-12-28 — 이전설치 목록 [신규부스] 포함 토글 (기본 이전설치만) */
+    Array.prototype.forEach.call(app.querySelectorAll("[data-relocnew]"), function(b){
+      b.addEventListener("click", function(){ state.relocIncludeNew = b.getAttribute("data-relocnew") === "1"; state.qLimit = 20; render(); });
     });
     /* 2026-12-23 — 월별 칩(그 달만 보기 · 다시 누르면 해제) + 월별 카드 펼침 상태 기억 */
     Array.prototype.forEach.call(app.querySelectorAll("[data-qmonth]"), function(b){
@@ -17173,7 +17195,7 @@ function openContractModal(q){
     b.addEventListener("click", function(){
       var nv = b.getAttribute("data-nav");
       if (nv === "price") PS_SENT_OPEN = false;   /* 탭으로 들어오면 보낸 견적은 항상 접힘 — 아래 계산기가 먼저 보이게 */
-      state.nav = nv; state.qStatus = "all"; render(); window.scrollTo(0, 0);
+      state.nav = nv; state.qStatus = "all"; if (nv !== "reloc") state.relocIncludeNew = false; render(); window.scrollTo(0, 0);
     });
   });
   document.getElementById("btn-refresh").addEventListener("click", function(){ toast("최신 화면 불러오는 중…"); location.replace(location.pathname + "?v=" + Date.now() + (location.hash || "")); });
