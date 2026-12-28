@@ -872,7 +872,7 @@
         </div>
       </div>
       <p class="h-warn" id="heightWarn" role="note"></p>
-      <p class="note-small" id="heightNote">입력 <b>H = 외고(전체 높이)</b> 기준 — <b>외고 = 바닥 90 + 벽체 2,000 + 천장 골조(마블 + 15T PB)</b>. 표준 외고(45T×2 <b>2,195</b> · 60T×1 <b>2,165</b> · 45T×1 <b>2,150</b>)보다 낮으면 <b>Δ = 표준 외고 − H</b> 만큼 벽체·아트보드·기둥·문 높이를 자동으로 절단·추천합니다.</p>
+      <p class="note-small" id="heightNote">입력 <b>H = 외고(전체 높이)</b> 기준 — <b>외고 = 바닥 90 + 벽체 2,000 + 천장 골조(마블 + 15T PB)</b>. 표준 외고(45T×2 <b>2,195</b> · 60T×1 <b>2,165</b> · 45T×1 <b>2,150</b>)보다 낮으면 <b>벽체 = 외고 − (바닥 90 + 천장 세움 띠)</b> 정본(#4546)대로 자동 절단하고, 아트보드·기둥·문 높이까지 함께 맞춥니다.</p>
       <div class="field"><label>천장 마블 두께 <span class="hint">특수 현장용 · 선택 시만 적용</span></label>
         <div class="seg" id="ceilMarble">
           <button type="button" data-v="45x2" aria-pressed="true">45T×2겹 (기본)</button>
@@ -1049,22 +1049,22 @@
         </select>
         <p class="trim-note" id="trimNote">—</p>
       </div>
-      <div class="field"><label for="bbColor"><span id="bbColorLbl">아트보드 색상</span> <span class="hint" id="bbColorHint">3면 · 5색</span></label>
+      <div class="field"><label for="bbColor"><span id="bbColorLbl">아트보드 색상</span> <span class="hint" id="bbColorHint">3면 · 6색</span></label>
         <select id="bbColor">
-          <option>연베이지</option><option>화이트</option><option>라이트그레이</option>
-          <option>차콜</option><option>블랙</option>
+          <option>연베이지</option><option>진베이지</option><option>연그레이</option>
+          <option>진그레이</option><option>화이트</option><option>블랙</option>
         </select>
       </div>
-      <div class="field" id="bbLowRow" style="display:none"><label for="bbLow">하단 아트보드 색 <span class="hint">아래쪽 1,000 · 5색</span></label>
+      <div class="field" id="bbLowRow" style="display:none"><label for="bbLow">하단 아트보드 색 <span class="hint">아래쪽 1,000 · 6색</span></label>
         <select id="bbLow">
-          <option>연베이지</option><option selected>화이트</option><option>라이트그레이</option>
-          <option>차콜</option><option>블랙</option>
+          <option>연베이지</option><option>진베이지</option><option>연그레이</option>
+          <option>진그레이</option><option selected>화이트</option><option>블랙</option>
         </select>
       </div>
       <div class="field"><label for="slatColor"><span id="slatColorLbl">라인타공 색상</span> <span class="hint" id="slatColorHint">1면 · 8색</span></label>
         <select id="slatColor">
-          <option>내추럴 오크</option><option>미디엄 월넛</option><option>화이트</option><option>화이트워시</option>
-          <option>메이플</option><option>티크</option><option>애쉬 오크</option><option>다크 월넛</option>
+          <option value="내추럴 오크">001 내추럴 오크</option><option value="미디엄 월넛">002 미디엄 월넛</option><option value="화이트">003 화이트</option><option value="화이트워시">004 화이트워시</option>
+          <option value="메이플">005 메이플</option><option value="티크">006 티크</option><option value="애쉬 오크">007 애쉬 오크</option><option value="다크 월넛">008 다크 월넛</option>
         </select>
       </div>
       <div class="field"><label for="floorColor">바닥 마루</label>
@@ -1547,9 +1547,10 @@ function polyPerim(pts){
        - 천장 마블 60T×1겹 → 골조  75 → 표준 외고 2,165
        - 천장 마블 45T×1겹 → 골조  60 → 표준 외고 2,150
    · H 가 표준 외고 이상(2,195·2,280 등)이면 Δ=0 — 벽체 2,000 · 아트보드 1,980 · 문 1,800 (문위틀 198).
-   · H 가 표준 외고보다 낮으면 Δ = 표준 외고 − H 만큼 자동 절단 —
-     예) 외고 1,750 · 45T×2 → Δ445 · 벽체 1,555(1,000+555) · 아트보드 1,535(1,000+535) · 코너 기둥 1,460
-         · 문 자동 추천 1,550 (상단 여유 5 → 문위틀 자동 생략).
+   · H 가 표준 외고보다 낮으면 정본(#general #4546)대로 벽체 = H − (바닥 골조 90 + 천장 세움 띠) — 45T×2 세움 띠 110 → 200 차감:
+     예) 외고 1,800 · 45T×2 → Δ400 · 벽체 1,600(1,000+600) · 아트보드 1,580 · 코너 기둥 1,505 · 문 1,598 → 상단 여유 2 (문위틀 생략)
+         외고 1,750 · 45T×2 → Δ450 · 벽체 1,550(1,000+550) · 아트보드 1,530 · 코너 기둥 1,455 · 문 자동 추천 1,500
+         (60T×1 · 45T×1 은 세움 띠가 75 · 60 이라 각각 165 · 150 차감 — option-select.js · care-doc.html 과 같은 정본)
    · 마루 8T 는 벽 안쪽 내부 바닥이라 문틀 높이와 무관 (차감하지 않음). */
 const ART_GAP = 20;                     // 아트보드 = 벽판 상단(WALL_TOP) − 20 (마루 8 + 천장 아트보드 9 + 여유 3)
 const FLOOR_FRAME = 90;                 // 바닥 골조 — 60T 마블 + 15T PB 2겹
@@ -1572,10 +1573,13 @@ const CEIL_MARBLE = {
 function ceilMarbleOf(v){ return CEIL_MARBLE[v] || CEIL_MARBLE['45x2']; }
 function ceilFrameFor(v){ return ceilMarbleOf(v).mm + CEIL_PB; }            // 천장 골조 — 105 / 75 / 60
 function extStdFor(v){ return FLOOR_FRAME + WALL_STD_H + ceilFrameFor(v); } // 표준 외고 — 2,195 / 2,165 / 2,150
-/* 외고 H → 벽체(PB 액자틀 상단) 높이. 표준 외고 이상이면 2,000 그대로, 낮으면 Δ 만큼 절단 */
+/* 외고 H → 벽체(PB 액자틀 상단) 높이. 표준 외고 이상이면 2,000 그대로,
+   낮으면 정본(#4546) — H − (바닥 골조 90 + 천장 세움 띠 bandH) = 45T×2 200 / 60T×1 165 / 45T×1 150 차감.
+   option-select.js toneSplitOf · care-doc.html heightStack 과 같은 규칙(외고 1,800 → 1,600). */
 function wallTopForH(H, ceilMarble){
   const h = Math.round(+H || 0);
-  return WALL_STD_H - Math.max(0, extStdFor(ceilMarble) - h);
+  if (h >= extStdFor(ceilMarble)) return WALL_STD_H;
+  return Math.max(0, h - (FLOOR_FRAME + ceilMarbleOf(ceilMarble).bandH));
 }
 
 /* 1,000 ㎜ 적층 — 하단 1,000 고정 + (1,000 초과분은 1,000 단위) + 상단 자투리.
@@ -1599,7 +1603,8 @@ function stackLabel(total){
 }
 /* 문 높이 자동 추천 — 벽체 상단(WALL_TOP) 에서 최소 상단 여유 5 를 남기고 50 ㎜ 단위 내림 최대값.
    · 표준 (외고 ≥ 2,195 · 45T×2) → WALL_TOP 2,000 → 1,800 (상한)
-   · 외고 1,750 · 45T×2 → WALL_TOP 1,555 → 1,550 (상단 여유 5 · 문위틀 자동 생략)
+   · 외고 1,800 · 45T×2 → WALL_TOP 1,600 → 1,550 (상단 여유 50 · 문 1,598 은 수동 입력 시 상단 여유 2)
+   · 외고 1,750 · 45T×2 → WALL_TOP 1,550 → 1,500 (상단 여유 50)
    · 외고 1,750 · 60T×1 → WALL_TOP 1,585 → 1,550 (상단 여유 35)
    · 외고 1,750 · 45T×1 → WALL_TOP 1,600 → 1,550 (상단 여유 50)
    사용자가 수동 입력한 dh 는 덮지 않는다. */
@@ -1635,19 +1640,20 @@ function buildModel(inp){
      800·1200 은 아래 400 · 시창 · 위 400 · 상단 밴드 400 으로 쌓고,
      600×800 은 상부 1000 코스 안에 100 + 800 + 100 으로 넣는다.
      800×800 은 창 폭을 더 쪼개지 않는다 — 아래 800×400 1장 · 위 800×400 1장 · 상단 밴드 800×400 1장으로 재단. */
-  /* --- 높이 파생 상수 (2026-12-27 대표 확정 · H = 외고(전체 높이) 기준) ----------
+  /* --- 높이 파생 상수 (2026-12-27 대표 확정 · H = 외고(전체 높이) 기준 · 2026-12-29 #4546 정본) ----------
      외고 = 바닥 90 + 벽체 2,000 + 천장 골조(마블 + 15T PB) — 표준 외고 2,195(45T×2) / 2,165(60T×1) / 2,150(45T×1)
-     Δ = 표준 외고 − H  →  벽판(PB) WALL_TOP = 2,000 − Δ · 아트보드 ART_H = WALL_TOP − 20 · 코너 기둥 PILLAR_H = 1,905 − Δ */
+     표준 미만: WALL_TOP = H − (바닥 90 + 천장 세움 띠) · Δ = 2,000 − WALL_TOP · 아트보드 ART_H = WALL_TOP − 20 · 코너 기둥 PILLAR_H = 1,905 − Δ */
   const CM = ceilMarbleOf(inp.ceilMarble);
   const CEIL_FRAME = CM.mm + CEIL_PB;                       // 천장 골조 — 105 / 75 / 60
   const CEIL_BAND_H = CM.bandH;                             // 천장 15T 세움 띠 높이 — 110 / 75 / 60
   const EXT_STD_H  = FLOOR_FRAME + WALL_STD_H + CEIL_FRAME;  // 표준 외고 — 2,195 / 2,165 / 2,150
-  const DELTA      = Math.max(0, EXT_STD_H - H);             // 절단량 Δ (외고 1,750 · 45T×2 → 445)
-  const WALL_TOP   = CFG.HEAD - DELTA;                       // 벽판 95T PB 총높이 (표준 2,000 · 1,750 → 1,555)
-  const ART_H      = WALL_TOP - ART_GAP;                     // 벽 아트보드 (표준 1,980 · 1,750 → 1,535)
-  const PILLAR_H   = MOLD_PILLAR_H - DELTA;                  // 코너 기둥·시창 세로 몰딩 (표준 1,905 · 1,750 → 1,460)
-  const WALL_STACK = stack1000(WALL_TOP);                    // 벽판 적층 [1000, 1000] / [1000, 555]
-  const ART_STACK  = stack1000(ART_H);                       // 아트보드 적층 [1000, 980] / [1000, 535]
+  const WALL_DROP  = FLOOR_FRAME + CEIL_BAND_H;              // 정본 #4546 — 벽체 절단 = 바닥 골조 90 + 천장 세움 띠 (45T×2 200 · 60T×1 165 · 45T×1 150)
+  const WALL_TOP   = (H >= EXT_STD_H) ? WALL_STD_H : Math.max(0, Math.round(H) - WALL_DROP);  // 벽판 95T PB 총높이 (표준 2,000 · 1,800 → 1,600 · 1,750 → 1,550)
+  const DELTA      = Math.max(0, WALL_STD_H - WALL_TOP);     // 절단량 Δ (표준 0 · 외고 1,800 · 45T×2 → 400)
+  const ART_H      = WALL_TOP - ART_GAP;                     // 벽 아트보드 (표준 1,980 · 1,800 → 1,580 · 1,750 → 1,530)
+  const PILLAR_H   = MOLD_PILLAR_H - DELTA;                  // 코너 기둥·시창 세로 몰딩 (표준 1,905 · 1,800 → 1,505 · 1,750 → 1,455)
+  const WALL_STACK = stack1000(WALL_TOP);                    // 벽판 적층 [1000, 1000] / [1000, 600] / [1000, 550]
+  const ART_STACK  = stack1000(ART_H);                       // 아트보드 적층 [1000, 980] / [1000, 580] / [1000, 530]
   const WIN_SPEC = {
     none:       {w:0,    h:0, cols:[]},
     '600x800':  {w:600,  h:800, cols:[600]},
@@ -3265,7 +3271,7 @@ function buildModel(inp){
     /* 높이 파생값 — H = 외고 기준 절단 Δ (2026-12-27) */
     artH: ART_H, delta: DELTA, wallTop: WALL_TOP, pillarH: PILLAR_H, wallStack: WALL_STACK, artStack: ART_STACK,
     ceilMarble: inp.ceilMarble || '45x2', ceilMarbleTxt: CM.txt, ceilMarbleMm: CM.mm, ceilMarblePlies: CM.plies,
-    ceilFrame: CEIL_FRAME, extStd: EXT_STD_H, ceilBandH: CEIL_BAND_H,
+    ceilFrame: CEIL_FRAME, extStd: EXT_STD_H, ceilBandH: CEIL_BAND_H, wallDrop: WALL_DROP,
     doorTopGap, doorWarn, fillShort, hasFill, doorTight, winOverflow, dhRec, dhRecAlt,
     /* 등급별 벽체 구성 — 평면도·단면도·자재표가 같은 값을 본다 */
     wallCfg: { air: AIR_T, inT: IN_T, outT: CFG.FIN, total: CFG.FIN + AIR_T + IN_T,
@@ -8339,17 +8345,20 @@ function syncShip1(items){
   return v;
 }
 
-/* 내부 몰딩 색 — 라인타공 색에 맞춰 주문한다 (2026-11-26 대표님 기준)
+/* 내부 몰딩 색 — 라인타공 색에 맞춰 주문한다 (2026-11-26 대표님 기준) + 아트보드 6색 정본 매핑
    · 라인타공 화이트·화이트워시 → 백색 몰딩
-   · 아트보드 차콜·블랙(어두운 톤) → 블랙 몰딩
+   · 아트보드 진그레이·블랙(어두운 톤) → 블랙 몰딩
+   · 아트보드 연그레이·화이트 → 백색 몰딩 (assets/configurator.js AB_MOLDING 정본)
    · 그 외 우드 라인타공(메이플·오크·티크·월넛) → 메이플 몰딩
+   구 라벨(라이트그레이=연그레이 · 차콜=진그레이)도 같은 색으로 본다.
    사이드바 '마감 사양'에서 직접 고칠 수 있고, 비워 두면 이 규칙으로 자동 지정된다. */
 function innerMoldAuto(inp){
-  const bb = String((inp && inp.bbColor) || '연베이지').trim();
+  const bbRaw = String((inp && inp.bbColor) || '연베이지').trim();
+  const bb = ({ '라이트그레이':'연그레이', '차콜':'진그레이' })[bbRaw] || bbRaw;
   const sl = String((inp && inp.slatColor) || '내추럴 오크').trim();
   if(/화이트/.test(sl)) return '백색';
-  if(bb === '차콜' || bb === '블랙') return '블랙';
-  return '메이플';
+  const AB = { '진그레이':'블랙', '블랙':'블랙', '연그레이':'백색', '화이트':'백색', '연베이지':'메이플', '진베이지':'메이플' };
+  return AB[bb] || '메이플';
 }
 
 function moldingCalc(m, inp){
@@ -8999,7 +9008,7 @@ function orderCardHTML(m, part){
             <p class="ord-note" style="margin:0">${mld.outerLines.map(x=>esc(x)).join('<br>')}</p>
           </div>
         </div>
-        <p class="ord-note">내부 몰딩 색은 아트보드·라인타공 조합으로 자동 지정됩니다 — 메이플 라인타공 → 메이플 · 화이트/화이트워시 라인타공 → 백색 · 차콜·블랙 아트보드 → 블랙. 다른 색은 왼쪽 <b>마감 사양 → 내부 몰딩 색</b>에서 직접 바꿉니다.</p>
+        <p class="ord-note">내부 몰딩 색은 아트보드·라인타공 조합으로 자동 지정됩니다 — 화이트/화이트워시 라인타공 → 백색 · 진그레이·블랙 아트보드 → 블랙 · 연그레이·화이트 아트보드 → 백색 · 그 외 → 메이플. 다른 색은 왼쪽 <b>마감 사양 → 내부 몰딩 색</b>에서 직접 바꿉니다.</p>
       </div>
 
       <div class="ord-block">
@@ -9847,7 +9856,7 @@ function syncDoorHUI(m){
   const chip = (v, label) => v > 0 ? '<button type="button" class="chip" data-dh-set="' + v + '" aria-pressed="' + (dh === v ? 'true' : 'false') + '">' + (label || v.toLocaleString('ko-KR')) + '</button>' : '';
   parts.push('<span>추천</span>' + chip(rec) + (alt !== rec ? chip(alt) : '') + '<button type="button" class="chip" data-dh-auto="1" title="외고 H 에 맞춰 자동으로 다시 맞춤">자동</button>');
   parts.push('<span class="dh-base">' + (m.delta > 0
-    ? '외고 ' + m.H + ' − 바닥 90 − 천장 ' + m.ceilFrame + ' (' + m.ceilMarbleTxt + ' + 15T PB) = 벽체 ' + m.wallTop + ' (Δ' + m.delta + ') · 문 자동 = 벽체 − 최소 5, 50㎜ 내림'
+    ? '외고 ' + m.H + ' − 바닥 90 − 천장 세움 띠 ' + m.ceilBandH + ' (' + m.ceilMarbleTxt + ') = 벽체 ' + m.wallTop + ' (Δ' + m.delta + ') · 문 자동 = 벽체 − 최소 5, 50㎜ 내림'
     : '표준 외고 ' + m.extStd + ' 이상 (Δ0) — 벽체 ' + m.wallTop + ' · 아트보드 ' + m.artH + ' · 문 자동 최대 ' + DOOR_H_MAX) + '</span>');
   el.innerHTML = parts.join(' ');
   el.querySelectorAll('[data-dh-set]').forEach(b=>{
@@ -9870,17 +9879,18 @@ function syncDoorHUI(m){
 function syncHeightWarn(m){
   const el = $('#heightWarn'); if(!el) return;
   const std = m.extStd, cmTxt = m.ceilMarbleTxt, cf = m.ceilFrame;
-  const doorNote = '문 자동 ' + m.dhRec + ' (상단 여유 ' + Math.max(0, m.doorTopGap) + ' · ' + (m.hasFill ? '문위틀 ' + m.fillH : '문위틀 자동 생략') + ')';
+  const doorNow = (m.dh !== m.dhRec) ? ('문 ' + m.dh) : ('문 자동 ' + m.dhRec);
+  const doorNote = doorNow + ' (상단 여유 ' + Math.max(0, m.doorTopGap) + ' · ' + (m.hasFill ? '문위틀 ' + m.fillH : '문위틀 자동 생략') + ')';
   if(m.delta > 0){
     el.className = 'h-warn';
     el.innerHTML = '⚠ <b>외고 ' + fmt(m.H) + ' ㎜ → 자동 절단 Δ' + fmt(m.delta) + '</b>'
-      + ' · 표준 외고 ' + fmt(std) + ' (바닥 90 + 벽체 2,000 + 천장 ' + cf + ' = 마블 ' + cmTxt + ' + 15T PB)'
+      + ' · 표준 외고 ' + fmt(std) + ' (바닥 90 + 벽체 2,000 + 천장 골조 ' + cf + ' = ' + cmTxt + ' + 15T PB) · 절단 차감 ' + m.wallDrop + ' = 바닥 90 + 천장 세움 띠 ' + m.ceilBandH
       + '<span class="h-sub">벽체 <b>' + fmt(m.wallTop) + '</b> (' + stackLabel(m.wallTop).replace(/\(총 [^)]+\)/, '') + ') · 아트보드 <b>' + fmt(m.artH) + '</b> (' + stackLabel(m.artH).replace(/\(총 [^)]+\)/, '') + ') · ' + doorNote + ' · 코너 기둥 ' + fmt(m.pillarH) + '</span>';
   } else {
     el.className = 'h-warn ok';
     el.innerHTML = '✔ <b>표준 외고' + (m.H > std ? ' 이상 (' + fmt(m.H) + ')' : ' (' + fmt(std) + ')') + ' → Δ0</b>'
       + ' · 벽체 ' + fmt(m.wallTop) + ' · 아트보드 ' + fmt(m.artH) + ' · ' + doorNote
-      + '<span class="h-sub">표준 외고 = 바닥 90 + 벽체 2,000 + 천장 ' + cf + ' (' + cmTxt + ' + 15T PB) = ' + fmt(std) + ' ㎜ — 이보다 낮은 외고(H)를 넣으면 벽체·아트보드·문 높이를 자동으로 절단합니다.</span>';
+      + '<span class="h-sub">표준 외고 = 바닥 90 + 벽체 2,000 + 천장 골조 ' + cf + ' (' + cmTxt + ' + 15T PB) = ' + fmt(std) + ' ㎜ — 이보다 낮은 외고(H)를 넣으면 벽체 = 외고 − ' + m.wallDrop + ' (바닥 90 + 천장 세움 띠 ' + m.ceilBandH + ') 정본대로 아트보드·문 높이를 자동으로 절단합니다.</span>';
   }
 }
 
@@ -9894,7 +9904,7 @@ function syncTrimUI(m){
   const lowRow = $('#bbLowRow');
   const slLbl = $('#slatColorLbl'), slHint = $('#slatColorHint');
   if(bbLbl) bbLbl.textContent = fin === 'off' ? '아트보드 색상' : '상단 아트보드 색상';
-  if(bbHint) bbHint.textContent = fin === 'off' ? '3면 · 5색' : '위쪽 · 5색';
+  if(bbHint) bbHint.textContent = fin === 'off' ? '3면 · 6색' : '위쪽 · 6색';
   if(lowRow) lowRow.style.display = fin === 'art' ? '' : 'none';
   if(slLbl) slLbl.textContent = fin === 'slat' ? '하단 세로결 라인타공 색상' : '라인타공 색상';
   if(slHint) slHint.textContent = fin === 'slat' ? '하단 800 · 4면' : '1면 · 8색';
@@ -10889,7 +10899,7 @@ function init(){
     const auto = innerMoldAuto(readInputs());
     moldEl.placeholder = '자동 · ' + auto;
     if(!state.moldManual) moldEl.value = auto;
-    if(moldNote) moldNote.innerHTML = '자동 <b>' + esc(auto) + '</b> — 메이플 라인타공 → 메이플 · 화이트/화이트워시 라인타공 → 백색 · 차콜·블랙 아트보드 → 블랙. 직접 고치면 그 색으로 발주합니다.';
+    if(moldNote) moldNote.innerHTML = '자동 <b>' + esc(auto) + '</b> — 화이트/화이트워시 라인타공 → 백색 · 진그레이·블랙 아트보드 → 블랙 · 연그레이·화이트 아트보드 → 백색 · 그 외 → 메이플. 직접 고치면 그 색으로 발주합니다.';
   };
   ['#bbColor','#slatColor'].forEach(s=>{
     const el = $(s); if(!el) return;
@@ -11052,16 +11062,19 @@ function init(){
   const qRs = q.get('rs') || src.railSpec;
   if(qRs==='auto' || qRs==='1000' || qRs==='1500' || qRs==='2000') $('#railSpec').value = qRs;
 
-  /* 마감·조명 사양 파라미터 */
+  /* 마감·조명 사양 파라미터 · 아트보드 구 라벨 호환 (라이트그레이→연그레이 · 차콜→진그레이) */
+  const BB_LEGACY = { '라이트그레이':'연그레이', '차콜':'진그레이' };
   const setSel = (sel, v) => {
     const el = $(sel); if(!el || !v) return;
-    const opt = Array.prototype.slice.call(el.options).find(o=>o.value===v || o.text===v);
+    const isBb = sel === '#bbColor' || sel === '#bbLow';
+    const want = isBb ? (BB_LEGACY[v] || v) : v;
+    const opt = Array.prototype.slice.call(el.options).find(o=>o.value===want || o.text===want);
     if(opt) el.value = opt.value;
-    /* 과거 12색 이름이 링크로 넘어오면 발주표 글자가 틀어지지 않게 그 이름을 그대로 살린다 (목록은 5색 유지) */
-    else if(sel === '#bbColor' || sel === '#bbLow'){
+    /* 정본 6색 목록에 없는 이름이 링크로 넘어오면 발주표 글자가 틀어지지 않게 그 이름을 그대로 살린다 */
+    else if(isBb){
       const legacy = document.createElement('option');
-      legacy.value = v; legacy.text = v; legacy.dataset.legacy = '1';
-      el.appendChild(legacy); el.value = v;
+      legacy.value = want; legacy.text = want; legacy.dataset.legacy = '1';
+      el.appendChild(legacy); el.value = want;
     }
   };
   const qFin = q.get('fin') || src.fin;

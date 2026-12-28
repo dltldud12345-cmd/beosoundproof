@@ -3195,10 +3195,11 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
     var toneQ = p("tone");
     if (toneQ === "slat" || toneQ === "art"){
       var tEl = document.getElementById("q-tone"); if (tEl) tEl.value = toneQ;
-      var tlQ = p("tl");
+      /* 구 링크 호환 — 화이트리스트 검사 전에 charcoal → gray_d 로 정규화 (#408 구 별칭) */
+      var tlRawQ = p("tl");
+      var tlQ = (tlRawQ === "charcoal") ? "gray_d" : tlRawQ;
       if (toneQ === "art" && ["beige","beige_d","white","gray_l","gray_d","black"].indexOf(tlQ) >= 0){
-        var tlVal = (tlQ === "charcoal") ? "gray_d" : tlQ;
-        var tlEl = document.getElementById("q-tl"); if (tlEl) tlEl.value = tlVal;
+        var tlEl = document.getElementById("q-tl"); if (tlEl) tlEl.value = tlQ;
       }
     }
     var flQ = p("fl");
@@ -4340,9 +4341,11 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
   if (toneIn === "slat" || toneIn === "art") {
     var toneEl = document.getElementById("q-tone"); if (toneEl) toneEl.value = toneIn;
     if (toneIn === "art") {
-      var tlIn = q.get("tl") || "";
+      /* 구 링크 호환 — 화이트리스트 검사 전에 charcoal → gray_d 로 정규화 (#408 구 별칭) */
+      var tlRawIn = q.get("tl") || "";
+      var tlIn = (tlRawIn === "charcoal") ? "gray_d" : tlRawIn;
       if (["beige","beige_d","white","gray_l","gray_d","black"].indexOf(tlIn) >= 0) {
-        var tlEl = document.getElementById("q-tl"); if (tlEl) tlEl.value = (tlIn === "charcoal") ? "gray_d" : tlIn;
+        var tlEl = document.getElementById("q-tl"); if (tlEl) tlEl.value = tlIn;
       }
     }
   }

@@ -436,8 +436,8 @@ def run_variants(browser, base, ck):
               "투톤 아트보드" in q["xsumOpt"] and "시그니처" not in q["xsumOpt"] and "투톤 아트보드" in q["bsumStyle"]
               and q["xsumTotal"] == "3,600,000원" and len(errs) == 0,
               {"xsum": q["xsumOpt"], "total": q["xsumTotal"], "errs": errs[:2]})
-        ck.ck(vp, "③", "02 투톤 [SIM_SPEC] tone=art · tl=charcoal · 무액션 시그니처 0",
-              ss.get("tone") == "art" and ss.get("tl") == "charcoal", ss)
+        ck.ck(vp, "③", "02 투톤 [SIM_SPEC] tone=art · tl=charcoal → gray_d 정규화 · 무액션 시그니처 0",
+              ss.get("tone") == "art" and ss.get("tl") == "gray_d", ss)
         ctx.close()
 
     # 대형 시그니처 산식 — ss 4,000×4,000: 내경 3,780×3,780 → 둘레 15,120 → +240,000원

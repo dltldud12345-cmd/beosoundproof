@@ -5,11 +5,11 @@
 600×2,400×9T 라인타공 필요 장수와 분할 재단을 자동 계산하는지 검사한다.
 
   Case 1  1,300×2,000×1,800 단일 · 01 스탠다드 (lf=back / lf=left)
-          뒷면 1,062 → 600 + 462 · 2장 / 좌측면 1,762 → 600 + 600 + 562 · 3장 · 높이 1,585(내부 마감)
+          뒷면 1,062 → 600 + 462 · 2장 / 좌측면 1,762 → 600 + 600 + 562 · 3장 · 높이 1,580(내부 마감)
   Case 2  1,300×2,000×1,800 단일 · 03 시그니처
           앞면 문 602 공제 → 460 (1) · 뒷면 600+462 (2) · 좌·우 1,762 → 600+600+562 (3+3)
-          총 9조각 → 원판 600×2,400 최소 ceil(9/3)=3장 (남는 조각 0) · 상단 아트보드 1,585 − 800 = 785
-          B&B 발주표: '785쪽 면치기 (상단 아트보드 · 내경 1585 − 800)' + '라인타공 600×2,400 (…) : 3장'
+          총 9조각 → 원판 600×2,400 최소 ceil(9/3)=3장 (남는 조각 0) · 상단 아트보드 1,580 − 800 = 780
+          B&B 발주표: '780쪽 면치기 (상단 아트보드 · 내경 1580 − 800)' + '라인타공 600×2,400 (…) : 3장'
   Case 2b 2,000×2,000×2,195 단일 · 03 시그니처
           총 11조각 → 4장 · 남는 조각 1 · 상단 아트보드 1,980 − 800 = 1,180 · 문위틀 693×189
   Case 3  2,000×2,000×2,195 단일 · 02 투톤 (low=진그레이)
@@ -192,14 +192,14 @@ def main():
                   r["fin"] == "off" and r["finSel"] == "off" and sp["fin"] == "off" and sp["finName"] == "01 스탠다드",
                   "fin=%s finSel=%s name=%s" % (r["fin"], r["finSel"], sp["finName"]))
             face_w = 1062 if lf == "back" else 1762
-            check("C1[%s] 내경 높이 1585 · 실사용 내경 폭 %d" % (tag, face_w),
-                  sp["artH"] == 1585 and sp["mode"] == "single" and sp["faceName"] == exp_face
+            check("C1[%s] 내경 높이 1580 · 실사용 내경 폭 %d" % (tag, face_w),
+                  sp["artH"] == 1580 and sp["mode"] == "single" and sp["faceName"] == exp_face
                   and sp["faces"][0]["width"] == face_w,
                   json.dumps({"artH": sp["artH"], "faceName": sp["faceName"], "width": sp["faces"][0]["width"]}, ensure_ascii=False))
-            check("C1[%s] 분할 %s · 조각 %d · 원판 %d장 (높이 1,585 기준)" % (
+            check("C1[%s] 분할 %s · 조각 %d · 원판 %d장 (높이 1,580 기준)" % (
                     tag, " + ".join(map(str, exp_pieces)), len(exp_pieces), exp_sheets),
                   sp["pieces"] == exp_pieces and sp["totalPieces"] == len(exp_pieces)
-                  and sp["sheets"] == exp_sheets and sp["perSheet"] == 1 and sp["wasteMm"] == 815,
+                  and sp["sheets"] == exp_sheets and sp["perSheet"] == 1 and sp["wasteMm"] == 820,
                   json.dumps({"pieces": sp["pieces"], "sheets": sp["sheets"], "wasteMm": sp["wasteMm"]}, ensure_ascii=False))
             check("C1[%s] 재단표 카드 — 분할·장수 표시" % tag,
                   r["cardFin"] == "off" and (" + ".join(map(str, exp_pieces)) in (r["cardText"] or ""))
@@ -208,12 +208,12 @@ def main():
             bt = r["bnb"]["text"]
             check("C1[%s] B&B 발주 문구 — '라인타공 600×2,400 (…) : %d장' + 분할 요약" % (tag, exp_sheets),
                   ("라인타공 600×2,400 (내추럴 오크) : %d장" % exp_sheets) in bt
-                  and ("%s %d → %s (%d조각) · 높이 1585" % (exp_face, 1762 if lf == "left" else 1062,
+                  and ("%s %d → %s (%d조각) · 높이 1580" % (exp_face, 1762 if lf == "left" else 1062,
                                                           " + ".join(map(str, exp_pieces)), len(exp_pieces))) in bt,
                   bt.splitlines()[-8:])
-            check("C1[%s] 기존 B&B 아트보드 산출 유지 (하단 1,000 + 상단 585)" % tag,
+            check("C1[%s] 기존 B&B 아트보드 산출 유지 (하단 1,000 + 상단 580)" % tag,
                   group_by(r, "1000쪽 면치기 (하단 1,000)") is not None
-                  and group_by(r, "585쪽 면치기 (상단 · 절단 Δ395)") is not None
+                  and group_by(r, "580쪽 면치기 (상단 · 절단 Δ400)") is not None
                   and "상단 연베이지 / 하단" not in bt,
                   [g["header"] for g in r["bnb"]["groups"]])
             check("C1[%s] B&B 정보칸 라인타공 %d장" % (tag, exp_sheets),
@@ -235,9 +235,9 @@ def main():
             {"name": "좌측면", "width": 1762, "deduct": 0, "run": 1762, "pieces": [600, 600, 562]},
             {"name": "우측면", "width": 1762, "deduct": 0, "run": 1762, "pieces": [600, 600, 562]},
         ]
-        check("C2[03 시그니처] 하단 800 · 상단 785 (내경 1,585 − 800) · 모드 all",
-              sp["fin"] == "slat" and sp["mode"] == "all" and sp["artH"] == 1585
-              and sp["lowerH"] == 800 and sp["upperH"] == 785 and r["finSel"] == "slat",
+        check("C2[03 시그니처] 하단 800 · 상단 780 (내경 1,580 − 800) · 모드 all",
+              sp["fin"] == "slat" and sp["mode"] == "all" and sp["artH"] == 1580
+              and sp["lowerH"] == 800 and sp["upperH"] == 780 and r["finSel"] == "slat",
               json.dumps({"artH": sp["artH"], "lowerH": sp["lowerH"], "upperH": sp["upperH"]}, ensure_ascii=False))
         for i, ef in enumerate(exp_faces):
             got = sp["faces"][i]
@@ -252,27 +252,27 @@ def main():
               and sp["leftoverPieces"] == 0 and sp["wasteMm"] == 0,
               json.dumps({k: sp[k] for k in ("totalPieces", "perSheet", "sheets", "leftoverPieces", "wasteMm")}))
         ct = r["cardText"] or ""
-        check("C2 재단표 카드 — 3장 · 9조각 · 남는 조각 0 · 800 + 785 · 4면 분할표",
-              all(s in ct for s in ["3장", "9조각", "남는 조각 0", "800 + 785", "1,062", "1,762", "600 + 600 + 562",
+        check("C2 재단표 카드 — 3장 · 9조각 · 남는 조각 0 · 800 + 780 · 4면 분할표",
+              all(s in ct for s in ["3장", "9조각", "남는 조각 0", "800 + 780", "1,062", "1,762", "600 + 600 + 562",
                                      "문 602 공제 → 460", "460", "600 + 462", "4면 합계"]),
               ct.replace("\n", " ")[:170])
         bt = r["bnb"]["text"]
-        check("C2 B&B 발주 문구 — 상단 아트보드 785 한 줄 (1,000/585 2분할 제거)",
-              ("785쪽 면치기 (상단 아트보드 · 내경 1585 − 800)") in bt
-              and "1000쪽 면치기" not in bt and "585쪽 면치기" not in bt
-              and "785*478 1개" in bt and "785*600 3개" in bt,
+        check("C2 B&B 발주 문구 — 상단 아트보드 780 한 줄 (1,000/580 2분할 제거)",
+              ("780쪽 면치기 (상단 아트보드 · 내경 1580 − 800)") in bt
+              and "1000쪽 면치기" not in bt and "580쪽 면치기" not in bt
+              and "780*478 1개" in bt and "780*600 3개" in bt,
               [g["header"] for g in r["bnb"]["groups"]])
-        check("C2 B&B 발주 문구 — '라인타공 600×2,400 (내추럴 오크) : 3장' + 4면 분할 요약 + 상단 아트보드 785",
+        check("C2 B&B 발주 문구 — '라인타공 600×2,400 (내추럴 오크) : 3장' + 4면 분할 요약 + 상단 아트보드 780",
               ("라인타공 600×2,400 (내추럴 오크) : 3장") in bt
               and "하단 세로결 800 · 600×800 3조각/판(로스 0) · 총 9조각 → 원판 3장 · 남는 조각 0" in bt
               and "앞면 1062 − 문 602 = 460 → 460 (1조각)" in bt
               and "뒷면 1062 → 600 + 462 (2조각)" in bt
               and "좌측면 1762 → 600 + 600 + 562 (3조각)" in bt
               and "우측면 1762 → 600 + 600 + 562 (3조각)" in bt
-              and "상단 아트보드 785 (내경 1585 − 800) · 4면" in bt,
+              and "상단 아트보드 780 (내경 1580 − 800) · 4면" in bt,
               bt.splitlines()[-9:])
-        check("C2 B&B 정보칸 — 상단 아트보드 785 · 발주 면 4면 · 라인타공 3장",
-              r["kv"].get("상단 아트보드 높이") == "785 (내경 1585 − 800)"
+        check("C2 B&B 정보칸 — 상단 아트보드 780 · 발주 면 4면 · 라인타공 3장",
+              r["kv"].get("상단 아트보드 높이") == "780 (내경 1580 − 800)"
               and r["kv"].get("발주 면") == "4면 상단 아트보드 + 천장"
               and r["kv"].get("라인타공 600×2,400") == "내추럴 오크 · 3장 · 4면 9조각"
               and r["bnbHead"] == "03 시그니처 · 상단 아트보드 4면 + 천장",
@@ -282,8 +282,8 @@ def main():
               and "원판 3장 · 9조각" in (r["parkText"] or "")
               and "600 + 600 + 562" in (r["parkText"] or ""),
               (r["parkText"] or "").replace("\n", " ")[:140])
-        check("C2 트림 안내(제어판) — 03 시그니처 3장 · 785",
-              "03 시그니처" in (r["trimNote"] or "") and "785" in (r["trimNote"] or "")
+        check("C2 트림 안내(제어판) — 03 시그니처 3장 · 780",
+              "03 시그니처" in (r["trimNote"] or "") and "780" in (r["trimNote"] or "")
               and "3장" in (r["trimNote"] or ""), r["trimNote"])
         check("C2 음수·오버 문구 0건",
               not any(s in r["pageText"] for s in ["상단 -", "총 -", "남는 조각 -", "− -"]),
@@ -435,7 +435,7 @@ def main():
 
         # ================= Low — 낮은 높이 1,750 / 1,600 =================
         print("\n[Low] 낮은 외고 1,750 / 1,600 · 03 시그니처 — 하단 800 고정 · 상단 = 내경 − 800 (음수 0)")
-        for h, art_h, up_h in [(1750, 1535, 735), (1600, 1385, 585)]:
+        for h, art_h, up_h in [(1750, 1530, 730), (1600, 1380, 580)]:
             ctx, pg, rec = new_page(br)
             r = goto(pg, base_qs(h=h, fin="slat"))
             r = open_acc(pg, ["bnb", "slat"])
