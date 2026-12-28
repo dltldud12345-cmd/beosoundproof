@@ -100,21 +100,23 @@ function costPickGradeName(p){
 
 /* 색은 여기에 한 줄만 추가하면 패널·3D·사양 요약에 동시에 반영됩니다.
    아트보드 = 실제 멜란지 흡음 펠트 견본 / 라인타공 = RG-LT3203 8종 */
-/* 아트보드 5종 — 수급되는 핵심 단색·뉴트럴만 남깁니다 (주문재 색상은 정리) */
+/* 아트보드 뉴트럴 6색 — 2026-12-28 실물 샘플판 정본 (연베이지·진베이지·연그레이·진그레이·화이트·블랙) */
 const ARTBOARD = [
-  { v:'beige',   label:'연베이지',   sub:'기본', hex:'#DCC9A9', rough:0.97 },
-  { v:'white',   label:'화이트',     sub:'',     hex:'#F2EEE5', rough:0.96 },
-  { v:'gray_l',  label:'라이트그레이', sub:'',   hex:'#C2C1BE', rough:0.97 },
-  { v:'charcoal',label:'차콜',       sub:'',     hex:'#4A4F55', rough:0.96 },
-  { v:'black',   label:'블랙',       sub:'',     hex:'#26292C', rough:0.95 }
+  { v:'beige',   label:'연베이지', sub:'기본', hex:'#DCC8A4', rough:0.97 },
+  { v:'white',   label:'화이트',   sub:'',     hex:'#F2EEE5', rough:0.96 },
+  { v:'gray_l',  label:'연그레이', sub:'',     hex:'#C3C0B8', rough:0.97 },
+  { v:'gray_d',  label:'진그레이', sub:'',     hex:'#6E6D6B', rough:0.96 },
+  { v:'black',   label:'블랙',     sub:'',     hex:'#26292C', rough:0.95 },
+  { v:'beige_d', label:'진베이지', sub:'',     hex:'#B8926E', rough:0.97 }
 ];
+const ARTBOARD_UI = ['beige','beige_d','gray_l','gray_d','white','black'].map(v => ARTBOARD.find(a => a.v === v)).filter(Boolean);
 /* 몰딩 3종 — 실제 수급 가능한 색만 사용하고, 아트보드 색에 맞춰 자동으로 골라집니다 */
 const MOLDING = [
   { v:'white', label:'화이트', hex:'#F3EFE6', rough:0.5 },
   { v:'maple', label:'메이플', hex:'#D9C09A', rough:0.55 },
   { v:'black', label:'블랙',   hex:'#2F3236', rough:0.46 }
 ];
-const AB_MOLDING = { white:'white', beige:'maple', gray_l:'white', charcoal:'black', black:'black' };
+const AB_MOLDING = { white:'white', beige:'maple', beige_d:'maple', gray_l:'white', gray_d:'black', black:'black' };
 /* 라인타공 8종 → 몰딩 3종(화이트·메이플·블랙) 자동 매칭 (2026-12-05 대표 승인 A안)
    · 아트보드를 고르면 그 색에, 라인타공을 고르면 그 색에 맞춰
      **부스 전체 상하부·기둥 몰딩(state.molding)** 이 함께 바뀝니다 — 면별 분리가 아닙니다. */
@@ -129,14 +131,14 @@ function moldingPick(){
   return pick(MOLDING, state.molding || moldForArtboard(state.artboard));
 }
 const SLAT = [
-  { v:'oak',      label:'내추럴 오크', hex:'#C9B393', grain:'#8E7146', code:'001' },
+  { v:'oak',      label:'내추럴 오크', hex:'#CBB594', grain:'#8C6E44', code:'001' },
   { v:'walnut',   label:'미디엄 월넛', hex:'#A08063', grain:'#5C3F27', code:'002' },
   { v:'white',    label:'화이트',      hex:'#F0EFEA', grain:'#C6C3B8', code:'003' },
-  { v:'whitewash',label:'화이트워시',  hex:'#DFDBD0', grain:'#A9A498', code:'004' },
+  { v:'whitewash',label:'화이트워시',  hex:'#DDD8CC', grain:'#A7A193', code:'004' },
   { v:'maple',    label:'메이플',      hex:'#E0CBA6', grain:'#A98B5D', code:'005' },
-  { v:'teak',     label:'티크',        hex:'#BC8A64', grain:'#7B4E30', code:'006' },
-  { v:'ash',      label:'애쉬 오크',   hex:'#B5A896', grain:'#7C6E5B', code:'007' },
-  { v:'dark',     label:'다크 월넛',   hex:'#5B483A', grain:'#2E2018', code:'008' }
+  { v:'teak',     label:'티크',        hex:'#BD8B65', grain:'#7B4E30', code:'006' },
+  { v:'ash',      label:'애쉬 오크',   hex:'#B1A28C', grain:'#786A57', code:'007' },
+  { v:'dark',     label:'다크 월넛',   hex:'#514032', grain:'#281C14', code:'008' }
 ];
 /* 매립등은 주백색 4000K 고정 · 레일등은 라인타공 면 내부 2,100mm 이상의 기본값 */
 const LIGHT = [
@@ -911,13 +913,13 @@ function buildPanel(){
     </section>
 
     <section class="sec">
-      <div class="sec-h"><span class="n">06</span><h2>아트보드 색상</h2><span class="tag">3면 · 5색</span></div>
-      <div class="sw-circles five">
-        ${ARTBOARD.map(a => `<button type="button" class="csw" data-group="artboard" data-value="${a.v}" aria-pressed="false" title="${a.label}">
+      <div class="sec-h"><span class="n">06</span><h2>아트보드 색상</h2><span class="tag">3면 · 6색</span></div>
+      <div class="sw-circles six">
+        ${ARTBOARD_UI.map(a => `<button type="button" class="csw" data-group="artboard" data-value="${a.v}" aria-pressed="false" title="${a.label}">
           <span class="cc" style="--c:${a.hex}"></span><span class="cl">${a.label}</span>
         </button>`).join('')}
       </div>
-      <p class="note">실제 멜란지 흡음 펠트 5색입니다. 연베이지가 기본이고, 이 색을 고르면 부스 전체 몰딩(화이트·메이플·블랙)이 함께 맞춰집니다.</p>
+      <p class="note">실제 멜란지 흡음 펠트 6색입니다. 연베이지가 기본이고, 이 색을 고르면 부스 전체 몰딩(화이트·메이플·블랙)이 함께 맞춰집니다.</p>
     </section>
 
     <section class="sec">
@@ -2283,7 +2285,7 @@ document.addEventListener('click', e => {
 }, true);
 
 /* ---- 색 대비 안내 ----------------------------------------------------------
-   블랙·차콜 아트보드 + 화이트 계열 라인타공, 화이트·연베이지 아트보드 + 다크 계열
+   블랙·진그레이 아트보드 + 화이트 계열 라인타공, 화이트·연베이지 아트보드 + 다크 계열
    라인타공처럼 두 면의 명도가 크게 부딪히면 3D가 어색해 보입니다. 막지 않고
    패널 안 한 줄로만 알려 주고, 원하면 가장 어울리는 프리셋으로 옮겨 줍니다
    (2026-12-05 대표 승인 —— 화면을 가리지 않게 배지 한 줄로). */
@@ -2305,7 +2307,7 @@ function tonePreset(){
   /* 같은 아트보드로 해결되는 프리셋이 있으면 그것부터 — 없으면 분위기에 맞는 순서로 */
   const same = PRESETS.find(p => p.set.artboard === state.artboard && !toneStrong(p.set.artboard, p.set.slat));
   if (same) return same;
-  const dark = (state.artboard === 'black' || state.artboard === 'charcoal');
+  const dark = (state.artboard === 'black' || state.artboard === 'gray_d');
   const order = dark ? ['dark','studio','clean'] : ['studio','clean','dark'];
   for (const id of order){
     const p = PRESETS.find(x => x.id === id);
@@ -3562,7 +3564,7 @@ function baseShadowTexture(){
 /* ---- 아트보드 판 이음 (밸 V홈) ----
    실사 사진(clinic-interior-cob · interior-academy-clean)의 이음매를 그대로 옮깁니다:
    한쪽은 빛을 받은 밝은 모따기 면, 가운데는 어두운 심, 반대쪽은 옅게 번지는 음영.
-   판 색(연베이지·화이트·라이트그레이·차콜·블랙)이 달라도 경계가 남도록
+   판 색(연베이지·진베이지·연그레이·진그레이·화이트·블랙)이 달라도 경계가 남도록
    어두운 심과 밝은 면을 함께 그립니다. */
 const SEAM_BAND = 0.022;    // 이음 대 전체 폭(m) — 심 약 2.5∼3㎜ · 빛 약 1.5㎜ · 음영 약 6㎜
 const AB_MOD = 0.6;         // 아트보드 원판 가로 모듈(m) — 도면 600 분할과 같은 값
@@ -3983,7 +3985,7 @@ function buildStudioGround(){
    [BG] 부스 밖 배경 테마 — 갤러리 사이클로라마(기본) / 자연광 미니멀 콘크리트 (2종)
    2026-12-25 대표 확정(2026-12-24 시안 비교 1·2위)으로 기존 쇼룸·스튜디오·내 방을
    이 2종으로 정리했습니다.
-   · 갤러리 — 웜차콜 그라데이션(#232629→#17191C) + 부스 뒤 원형 스포트라이트 역광
+   · 갤러리 — 웜그레이 그라데이션(#232629→#17191C) + 부스 뒤 원형 스포트라이트 역광
      + 부드러운 바닥 접지. 화이트·우드·블랙 어느 마감도 색 틀어짐 없이 살아납니다.
    · 콘크리트 — 저채도 그레이-오트밀 콘크리트 벽 + 사선 자연광 + 1.2m 판 이음 바닥.
    · 둘 다 스튜디오 사이클로라마(라떼 한 장)의 셰이더만 갈아 끼웁니다 — 드로콜·조명 수 동일.
@@ -4058,7 +4060,7 @@ function cycloLatheGeometry(R, cove, top, steps){
   return new THREE.LatheGeometry(pts, 96);
 }
 
-/* ---- 갤러리 팔레트 — 웜차콜 #232629 → #17191C (2026-12-24 시안 비교 1위) ---- */
+/* ---- 갤러리 팔레트 — 웜그레이 #232629 → #17191C (2026-12-24 시안 비교 1위) ---- */
 const GALLERY = {
   floor: '#2F3235', pool: '#3C3F42', coveC: '#373A3D', wall: '#333639', wallTop: '#292B2E',
   glow: '#D8D1C4', reflK: 0.16
@@ -4400,7 +4402,7 @@ function rawBasicMat(opts){ return sharedMat('rbasic|' + matKeyOf(opts), () => n
 function rawPhysMat(opts){ return sharedMat('rphys|' + matKeyOf(opts), () => new THREE.MeshPhysicalMaterial(opts)); }
 
 function artboardMaterial(hex, rough, opts){
-  /* 화이트·라이트그레이처럼 밝은 아트보드는 질감이 날아가 희게만 뜨므로
+  /* 화이트·연그레이처럼 밝은 아트보드는 질감이 날아가 희게만 뜨므로
      이음선·펠트 눌림이 강화된 텍스처를 쓰고 범프·반사도 조금 올립니다 */
   const rx = (opts && opts.rx) || 1 / 0.9;
   const ry = (opts && opts.ry) || 1 / 1.9;
@@ -8027,7 +8029,7 @@ function initPhotoCache(cb){
     }
     photoCache.ledMask = lm;
     /* COB 매립등 2구 — 사진에서 실측한 위치(656,387 · 867,386), 알갱이 지름 ≈ 19×6px.
-       아트보드가 블랙·차콜이면 이 발광부가 도장색에 덮혀 조명알이 통째로 사라집니다.
+       아트보드가 블랙·진그레이면 이 발광부가 도장색에 덮혀 조명알이 통째로 사라집니다.
        발광부만 따로 마스크로 뽑아 두고 픽셀 루프에서 사진 밝기대로 되돌립니다. */
     const COB_LAMPS = [[656.5, 387.0], [867.0, 386.0]];
     const cm = new Float32Array(W * H);
@@ -8386,7 +8388,7 @@ function renderPhotoStage(){
           orr += wArt * 246 * wb; og += wArt * 243 * wb; ob += wArt * 233 * wb;
         } else {
           /* 아트보드: 기본 사진 밝기(~0.68)를 기준으로 목표 색상 입히기 (질감·조명 보존).
-             블랙·차콜처럼 어두운 색은 곱셈만 하면 최대 1.42배에서 잘려, 천장의 조명 웅덩이와
+             블랙·진그레이처럼 어두운 색은 곱셈만 하면 최대 1.42배에서 잘려, 천장의 조명 웅덩이와
              양쪽 벽에 떨어지는 빛·이음선 음영이 모두 같은 어둡기로 뭉개집니다.
              어두운 색일수록 상대 조도를 감마로 펴서(밝은 곳은 더 밝게, 어두운 곳은 더 어둡게)
              사진에 실제로 찍힌 조명과 그림자가 도장면 위에서도 살아나게 합니다. */
@@ -9532,7 +9534,7 @@ function updateHotspots(active){
    configurator-lab.html 전용. 라이브(configurator.html)·베타(configurator-beta.html)와
    완전히 분리된 테스트 모듈입니다.
    - 악기·장비 5종 프리셋(실제 비율) + 추천 사이즈 판정
-   - 베오방음 시그니처 캐릭터(버건디 · 아이보리 · 차콜, 스튜디오 헤드폰)
+   - 베오방음 시그니처 캐릭터(버건디 · 아이보리 · 다크그레이, 스튜디오 헤드폰)
    - 서기 / 앉기 / 연주 모션
    ============================================================================ */
 

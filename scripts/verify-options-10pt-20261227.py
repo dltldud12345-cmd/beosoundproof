@@ -345,10 +345,10 @@ def main():
         pg.screenshot(path=shot("03_390_preview_slat.png"))
 
         # 아트보드 스와치 5종
-        pg.click('[data-act="ab"][data-v="charcoal"]')
+        pg.click('[data-act="ab"][data-v="gray_d"]')
         time.sleep(0.15)
-        check("A16 아트보드 5색 스와치 · 차콜 선택 반영",
-              pg.locator('.swgrid.ab .swbtn').count() == 5 and pg.get_attribute("#previewSvg", "data-ab") == "charcoal")
+        check("A16 아트보드 6색 스와치 · 진그레이 선택 반영",
+              pg.locator('.swgrid.ab .swbtn').count() == 6 and pg.get_attribute("#previewSvg", "data-ab") == "gray_d")
         # 기본 1단 → 라인타공 8색
         pg.click('[data-act="fin"][data-v="off"]')
         time.sleep(0.15)

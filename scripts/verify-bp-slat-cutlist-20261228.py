@@ -12,8 +12,8 @@
           B&B 발주표: '785쪽 면치기 (상단 아트보드 · 내경 1585 − 800)' + '라인타공 600×2,400 (…) : 3장'
   Case 2b 2,000×2,000×2,195 단일 · 03 시그니처
           총 11조각 → 4장 · 남는 조각 1 · 상단 아트보드 1,980 − 800 = 1,180 · 문위틀 693×189
-  Case 3  2,000×2,000×2,195 단일 · 02 투톤 (low=차콜)
-          상단 연베이지 / 하단 차콜 — B&B 발주표 색 분리(상단 8개 · 하단 8개) + 포인트 1면 1,762 → 3장
+  Case 3  2,000×2,000×2,195 단일 · 02 투톤 (low=진그레이)
+          상단 연베이지 / 하단 진그레이 — B&B 발주표 색 분리(상단 8개 · 하단 8개) + 포인트 1면 1,762 → 3장
   Case 4  ?client=1 고객 클린 모드 — 재단표·발주 장수·트림 제어판 100% 비노출 (DOM/화면 모두)
   UI      #finTrim · #bbLow 선택 → URL(fin·low) · localStorage · 새로고침 복원
   Low     외고 1,750 / 1,600 — 하단 800 고정 · 상단 = 내경 − 800 (음수·오버 0)
@@ -39,7 +39,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FILE_URL = "file://" + os.path.join(ROOT, "blueprint.html")
 SHOTS_DEFAULT = "/workspace/shots/bp-slat-cutlist-20261228"
 SITE = quote("고객A현장")
-CHACOL = quote("차콜")
+CHACOL = quote("진그레이")
 
 STUB_JS = """
 (function(){
@@ -322,45 +322,45 @@ def main():
         ctx.close()
 
         # ================= Case 3 — 02 투톤 =================
-        print("\n[Case 3] 2,000×2,000×2,195 단일 · 02 투톤 (low=차콜) — 상·하단 색 분리 + 포인트 1면 3장")
+        print("\n[Case 3] 2,000×2,000×2,195 단일 · 02 투톤 (low=진그레이) — 상·하단 색 분리 + 포인트 1면 3장")
         ctx, pg, rec = new_page(br)
         r = goto(pg, base_qs(w=2000, d=2000, h=2195, dw=700, fin="art", low=CHACOL))
         r = open_acc(pg, ["bnb", "slat", "park"])
         sp = r["sp"]
-        check("C3[02 투톤] URL fin=art · low=차콜 복원 · 하단 색 행 표시",
-              r["finSel"] == "art" and r["lowSel"] == "차콜" and r["lowRowDisplay"] == ""
-              and r["fin"] == "art" and r["bbLow"] == "차콜" and r["bbColor"] == "연베이지",
+        check("C3[02 투톤] URL fin=art · low=진그레이 복원 · 하단 색 행 표시",
+              r["finSel"] == "art" and r["lowSel"] == "진그레이" and r["lowRowDisplay"] == ""
+              and r["fin"] == "art" and r["bbLow"] == "진그레이" and r["bbColor"] == "연베이지",
               json.dumps({"finSel": r["finSel"], "lowSel": r["lowSel"], "lowRow": r["lowRowDisplay"]}, ensure_ascii=False))
         check("C3[02 투톤] 포인트 1면(뒷면) 1,762 → 600 + 600 + 562 · 3장 · 높이 1,980",
               sp["fin"] == "art" and sp["faceName"] == "뒷면" and sp["faces"][0]["width"] == 1762
               and sp["pieces"] == [600, 600, 562] and sp["sheets"] == 3 and sp["artH"] == 1980 and sp["wasteMm"] == 420,
               json.dumps({"pieces": sp["pieces"], "sheets": sp["sheets"], "artH": sp["artH"], "wasteMm": sp["wasteMm"]}))
         bt = r["bnb"]["text"]
-        check("C3[02 투톤] B&B 원단 줄 — '상단 연베이지 / 하단 차콜 아트보드 비방염'",
-              r["bnb"]["colorLine"] == "상단 연베이지 / 하단 차콜 아트보드 비방염"
-              and bt.splitlines()[4] == "상단 연베이지 / 하단 차콜 아트보드 비방염",
+        check("C3[02 투톤] B&B 원단 줄 — '상단 연베이지 / 하단 진그레이 아트보드 비방염'",
+              r["bnb"]["colorLine"] == "상단 연베이지 / 하단 진그레이 아트보드 비방염"
+              and bt.splitlines()[4] == "상단 연베이지 / 하단 진그레이 아트보드 비방염",
               bt.splitlines()[:6])
-        g_low = group_by(r, "1000쪽 면치기 (하단 1,000) · 차콜")
+        g_low = group_by(r, "1000쪽 면치기 (하단 1,000) · 진그레이")
         g_up = group_by(r, "980쪽 면치기 (상단 · 천장 아트보드 20 여유) · 연베이지")
         g_ceil = group_by(r, "1775 면치기 (천장 · 연베이지)")
         low_q = sum(x["q"] for x in g_low["rows"]) if g_low else -1
         up_q = sum(x["q"] for x in g_up["rows"]) if g_up else -1
-        check("C3[02 투톤] B&B 발주표 상·하단 색 분리 — 하단 1,000(차콜) %d개 · 상단 980(연베이지) %d개 · 천장 연베이지" % (low_q, up_q),
+        check("C3[02 투톤] B&B 발주표 상·하단 색 분리 — 하단 1,000(진그레이) %d개 · 상단 980(연베이지) %d개 · 천장 연베이지" % (low_q, up_q),
               g_low is not None and g_up is not None and g_ceil is not None and low_q == 8 and up_q == 8
               and r["bnb"]["lowN"] == 8 and r["bnb"]["upN"] == 8,
               json.dumps({"low": g_low and g_low["rows"], "up": g_up and g_up["rows"]}, ensure_ascii=False)[:220])
         check("C3[02 투톤] B&B 정보칸 — 상단 아트보드 · 하단 아트보드 장수 구분",
               r["kv"].get("상단 아트보드") == "연베이지 · 8개 (980쪽 면치기)"
-              and r["kv"].get("하단 아트보드") == "차콜 · 8개 (1000쪽 면치기)",
+              and r["kv"].get("하단 아트보드") == "진그레이 · 8개 (1000쪽 면치기)",
               json.dumps({k: r["kv"].get(k) for k in ("상단 아트보드", "하단 아트보드")}, ensure_ascii=False))
         check("C3[02 투톤] B&B 발주 문구 — 라인타공 600×2,400 (내추럴 오크) : 3장 + 분할",
               "라인타공 600×2,400 (내추럴 오크) : 3장" in bt
               and "뒷면 1762 → 600 + 600 + 562 (3조각) · 높이 1980" in bt
               and r["bnbHead"] == "02 투톤 · 상·하 아트보드 · 포인트 1면 제외",
               bt.splitlines()[-3:])
-        check("C3[02 투톤] 재단표 카드 — 색 분리 요약 (상단 연베이지 8개 · 하단 차콜 8개)",
+        check("C3[02 투톤] 재단표 카드 — 색 분리 요약 (상단 연베이지 8개 · 하단 진그레이 8개)",
               "02 투톤 아트보드" in (r["cardText"] or "")
-              and "상단 연베이지 8개" in (r["cardText"] or "") and "하단 차콜 8개" in (r["cardText"] or ""),
+              and "상단 연베이지 8개" in (r["cardText"] or "") and "하단 진그레이 8개" in (r["cardText"] or ""),
               (r["cardText"] or "").replace("\n", " ")[-130:])
         check("C3[02 투톤] 콘솔·페이지 오류 0", not rec["console"] and not rec["pageerror"] and not r["errors"],
               rec["console"][:2] + rec["pageerror"][:2])
@@ -409,18 +409,18 @@ def main():
               json.dumps({"search": r2["search"][:110], "storedFin": r2["stored"] and r2["stored"].get("fin")}, ensure_ascii=False))
         pg.select_option("#finTrim", "art")
         pg.wait_for_timeout(500)
-        pg.select_option("#bbLow", "차콜")
+        pg.select_option("#bbLow", "진그레이")
         pg.wait_for_timeout(600)
         r3 = pg.evaluate(PROBE_JS)
-        check("UI3 #finTrim=art → 하단 색 행 표시 · #bbLow=차콜 → URL fin=art&low=차콜 · 저장",
-              r3["finSel"] == "art" and r3["lowRowDisplay"] == "" and r3["lowSel"] == "차콜"
+        check("UI3 #finTrim=art → 하단 색 행 표시 · #bbLow=진그레이 → URL fin=art&low=진그레이 · 저장",
+              r3["finSel"] == "art" and r3["lowRowDisplay"] == "" and r3["lowSel"] == "진그레이"
               and "fin=art" in r3["search"] and ("low=" + CHACOL) in r3["search"]
-              and r3["stored"] and r3["stored"].get("fin") == "art" and r3["stored"].get("bbLow") == "차콜",
+              and r3["stored"] and r3["stored"].get("fin") == "art" and r3["stored"].get("bbLow") == "진그레이",
               json.dumps({"search": r3["search"][:140], "stored": {k: (r3["stored"] or {}).get(k) for k in ("fin", "bbLow")}}, ensure_ascii=False))
         r4 = goto(pg, r3["search"].lstrip("?"))
-        check("UI4 새로고침(같은 URL) — 02 투톤 · 차콜 · 카드·B&B 유지",
-              r4["finSel"] == "art" and r4["lowSel"] == "차콜" and r4["cardFin"] == "art"
-              and r4["bnb"]["colorLine"] == "상단 연베이지 / 하단 차콜 아트보드 비방염",
+        check("UI4 새로고침(같은 URL) — 02 투톤 · 진그레이 · 카드·B&B 유지",
+              r4["finSel"] == "art" and r4["lowSel"] == "진그레이" and r4["cardFin"] == "art"
+              and r4["bnb"]["colorLine"] == "상단 연베이지 / 하단 진그레이 아트보드 비방염",
               json.dumps({"finSel": r4["finSel"], "lowSel": r4["lowSel"]}, ensure_ascii=False))
         pg.select_option("#finTrim", "off")
         pg.wait_for_timeout(600)

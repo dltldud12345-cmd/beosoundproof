@@ -351,11 +351,11 @@ def main():
 
             # ---------- 2b) 추천 조합 12종 — 02 투톤 4 · 03 시그니처 4 · 01 basic BEST 배지 (2026-12-28 #54842 · #54855) ----------
             EXP_OFF = [("basic", "연베이지 × 메이플"), ("white-oak", "화이트 × 내추럴 오크"),
-                       ("gray-ash", "라이트그레이 × 애쉬 오크"), ("charcoal-walnut", "차콜 × 미디엄 월넛")]
-            EXP_ART = [("twotone", "연베이지 × 화이트 투톤"), ("twotone-white", "화이트 × 연베이지 투톤"),
-                       ("twotone-gray", "라이트그레이 × 차콜 투톤"), ("twotone-charcoal", "연베이지 × 차콜 투톤")]
+                       ("gray-ash", "연그레이 × 애쉬 오크"), ("beige-walnut", "진베이지 × 미디엄 월넛")]
+            EXP_ART = [("twotone-white", "화이트 × 연베이지 투톤"), ("twotone-beige", "연베이지 × 진베이지 투톤"),
+                       ("twotone-gray", "화이트 × 연그레이 투톤"), ("twotone-grayd", "연그레이 × 진그레이 투톤")]
             EXP_SLAT = [("slat", "연베이지 × 내추럴 오크"), ("slat-white-oak", "화이트 × 내추럴 오크"),
-                        ("slat-gray-ash", "라이트그레이 × 애쉬 오크"), ("slat-charcoal-walnut", "차콜 × 미디엄 월넛")]
+                        ("slat-gray-ash", "연그레이 × 애쉬 오크"), ("slat-beige-walnut", "진베이지 × 미디엄 월넛")]
 
             ctx, pg, rec = ALLIN.new_page(browser, 390, 844)
             pg.goto(url_of(code_base), wait_until="load")
@@ -427,7 +427,7 @@ def main():
             ok_art = ok_art_names and all(
                 x["pressed"] == [x["id"]] and "+0원" in x["l1"] and "3,200,000원" in x["l2"] and "투톤 모던" in x["combo"]
                 for x in art_clicks)
-            check("P2[390] 02 투톤 추천 조합 4종 — 카드 4장(연베이지×화이트 / 화이트×연베이지 / 라이트그레이×차콜 / 연베이지×차콜) · 각 원탭 → 그 카드만 선택 · 하단 바 「옵션 추가 +0원 / 최종 3,200,000원」",
+            check("P2[390] 02 투톤 추천 조합 4종 — 카드 4장(화이트×연베이지 / 연베이지×진베이지 / 화이트×연그레이 / 연그레이×진그레이) · 각 원탭 → 그 카드만 선택 · 하단 바 「옵션 추가 +0원 / 최종 3,200,000원」",
                   ok_art, json.dumps({"cards": c_art, "clicks": art_clicks}, ensure_ascii=False)[:500])
 
             # P3: 03 시그니처 — 4종 카드 · 각각 클릭 → +120,000원 · 3,320,000원 · 세로결 시공 4색만
@@ -435,7 +435,7 @@ def main():
             time.sleep(0.45)
             c_slat = cards_in_mood(pg)
             ok_slat_names = [(x["v"], x["name"]) for x in c_slat] == EXP_SLAT and all("03 시그니처" in x["trim"] for x in c_slat)
-            check("P3[390] 03 시그니처 추천 조합 4종 카드 — 연베이지×내추럴 오크(추천) / 화이트×내추럴 오크 / 라이트그레이×애쉬 오크 / 차콜×미디엄 월넛 · 「추천」 배지 1개",
+            check("P3[390] 03 시그니처 추천 조합 4종 카드 — 연베이지×내추럴 오크(추천) / 화이트×내추럴 오크 / 연그레이×애쉬 오크 / 진베이지×미디엄 월넛 · 「추천」 배지 1개",
                   ok_slat_names and c_slat[0]["badge"] == "추천" and sum(1 for x in c_slat if x["badge"]) == 1,
                   json.dumps(c_slat, ensure_ascii=False)[:420])
             pg.evaluate("() => { const el = document.getElementById('aiMoodSection'); window.scrollTo(0, el.getBoundingClientRect().top + scrollY - 8); }")

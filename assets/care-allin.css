@@ -210,8 +210,9 @@ html.aipv-full-lock, html.aipv-full-lock body{ overflow:hidden !important }
 
 /* ---------- 색상 스와치 — 2026-12-28 공홈급 각진 자재판 (원색 동그라미 X · 헤어라인 + 세로결 질감) ---------- */
 .ai .aswgrid{ display:grid; gap:2px 0 }
-.ai .aswgrid.ab{ grid-template-columns:repeat(5,minmax(0,1fr)) }
+.ai .aswgrid.ab{ grid-template-columns:repeat(3,minmax(0,1fr)) }
 .ai .aswgrid.sl{ grid-template-columns:repeat(4,minmax(0,1fr)) }
+@media (min-width:560px){ .ai .aswgrid.ab{ grid-template-columns:repeat(6,minmax(0,1fr)) } }
 @media (min-width:560px){ .ai .aswgrid.sl{ grid-template-columns:repeat(8,minmax(0,1fr)) } }
 .ai .aswbtn{
   position:relative; display:flex; flex-direction:column; align-items:center; gap:5px; min-height:80px;
@@ -288,6 +289,7 @@ html.aipv-touch-lock, html.aipv-touch-lock body{ touch-action:none !important; o
 
 /* ---------- 옵션 아이콘 카드 ---------- */
 .ai .aopts{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
+.ai .aopts.single{ grid-template-columns:minmax(0,1fr) }
 .ai .aopt{
   position:relative; display:grid; grid-template-columns:auto minmax(0,1fr);
   grid-template-areas:"ic tx" "pr pr"; align-items:center; gap:4px 9px; width:100%; min-height:76px;
@@ -527,6 +529,29 @@ body.ai-bar-on main.wrap{ padding-bottom:148px }
 /* 💳 카드·할부 결제 요청 — 문자 앱 대신 원탭 접수 (2026-12-28) */
 .ai .aipay-req{ margin-top:10px }
 .ai .aibtn.done, .aisheet .aibtn.done{ background:var(--aok-bg,#E9F1EC); color:var(--aok,#1C5A43); border-color:#B7D6C8 }
+/* ---------- 문자 전달 피드백 — iOS 카톡 인앱 등에서 sms: 가 안 열려도 접수 상태를 분명히 (2026-12-28) ---------- */
+.ai .sms-fb, .aisheet .sms-fb{
+  margin-top:10px; padding:13px 14px 12px; border-radius:16px; background:#F7F0E2; border:1px solid #E6D2A6;
+  color:var(--aink,#101315); text-align:left; width:100%;
+}
+.ai .sms-fb[hidden], .aisheet .sms-fb[hidden]{ display:none !important }
+.ai .sms-fb-h, .aisheet .sms-fb-h{
+  display:flex; align-items:flex-start; gap:8px; margin:0; font-size:13.5px; font-weight:800;
+  letter-spacing:-.02em; line-height:1.4; color:var(--aink,#101315);
+}
+.ai .sms-fb-h svg, .aisheet .sms-fb-h svg{ width:16px; height:16px; flex:none; margin-top:2px; color:#8A6B3C }
+.ai .sms-fb p, .aisheet .sms-fb p{ margin:6px 0 0; font-size:12px; line-height:1.6; color:#3E4852; word-break:keep-all }
+.ai .sms-fb-acts, .aisheet .sms-fb-acts{ display:flex; flex-wrap:wrap; gap:6px; margin-top:10px }
+.ai .sms-fb-btn, .aisheet .sms-fb-btn{
+  display:inline-flex; align-items:center; justify-content:center; min-height:40px; padding:0 13px; border-radius:999px;
+  border:1px solid #14243A; background:#14243A; color:#FBF8F1; font-size:12px; font-weight:800; letter-spacing:-.01em;
+  white-space:nowrap; text-decoration:none; cursor:pointer;
+}
+.ai .sms-fb-btn.ghost, .aisheet .sms-fb-btn.ghost{ background:#fff; color:#14243A }
+.ai .sms-fb-btn:active, .aisheet .sms-fb-btn:active{ transform:scale(.97) }
+.ai .sms-fb-tel, .aisheet .sms-fb-tel{ font-variant-numeric:tabular-nums }
+.ai .aibtn.is-sent, .aisheet .aibtn.is-sent{ filter:saturate(.85) }
+
 .ai .aipay-req .aipay-hint{ margin-top:7px; text-align:center }
 
 /* 결과 화면 · 확인 시트의 결제·증빙 1줄 요약 */
@@ -635,6 +660,12 @@ body.ai-bar-on main.wrap{ padding-bottom:148px }
   .ai.is-stuck .aipvcard{
     border-radius:0 0 16px 16px;
     box-shadow:0 16px 30px -24px rgba(20,23,26,.6);
+    padding-bottom:12px;
+  }
+  /* 2026-12-28 — 스크롤 중 아래 설명 글이 토글 바에 잘려 붙지 않도록 카드 아래에 종이색 페이드 여백을 둔다 */
+  .ai.is-stuck .aipvcard::after{
+    content:""; position:absolute; left:0; right:0; top:100%; height:18px; pointer-events:none;
+    background:linear-gradient(to bottom, #F6F3EC 0%, rgba(246,243,236,.94) 46%, rgba(246,243,236,0) 100%);
   }
   .ai .aipv-head{ gap:6px; margin-bottom:4px }
   .ai .aipv-head > .aiceyebrow{ display:none }
