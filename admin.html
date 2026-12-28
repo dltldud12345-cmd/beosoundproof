@@ -19430,8 +19430,17 @@ function qiQuoteContractDoc(q){
   var d = qiFromQuote(q);
   var saved = qdocStore()["q:" + String(q.id)];
   if (saved) qiApplySaved(d, saved);
-  /* 계약서로 바꿀 때 접수 카드의 계약금(직접 입력한 값)을 계약서에 그대로 싣는다 — 견적서에는 쓰지 않는다 */
-  if (!d.deposit){ var qm = moneyOf(q); if (qm.deposit) d.deposit = Number(qm.deposit); else { var _osq2 = careOptSumOf(q.id, qm.total); if (_osq2 && window.BEO_PAY) d.deposit = window.BEO_PAY.depositOf(_osq2.base, 0); } }
+  /* 계약서로 바꿀 때 접수 카드의 계약금(직접 입력한 값)을 계약서에 그대로 싣는다 — 견적서에는 쓰지 않는다.
+     기록 계약금이 없으면 기본 트림 50% 고정 폴백(BEO_PAY.depositOf · 옵션 합산 전 base 기준) — 계약금 0원 · 잔금 = 총액 방지 */
+  if (!d.deposit){
+    var qm = moneyOf(q);
+    if (qm.deposit) d.deposit = Number(qm.deposit);
+    else if (qm.total !== "" && qm.total != null && Number(qm.total) > 0){
+      var _osq2 = careOptSumOf(q.id, qm.total);
+      var _depBase = (_osq2 && _osq2.base > 0) ? _osq2.base : Number(qm.total);
+      d.deposit = (window.BEO_PAY && window.BEO_PAY.depositOf) ? window.BEO_PAY.depositOf(_depBase, 0) : Math.floor(Math.round(_depBase) / 2);
+    }
+  }
   d.quoteId = String(q.id);
   if (d.kind !== "계약서"){
     var prevDef = qiNotesDefault(d.kind, !!d.isNew, d.pay);
