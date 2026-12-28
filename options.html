@@ -206,6 +206,7 @@ button{cursor:pointer}
 
 /* ---------- 추천 분위기 프리셋 — 2026-12-28 공홈급 무드 보드 (각진 헤어라인 · 세로결 질감) ---------- */
 .presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:4px}
+.presets.one{grid-template-columns:minmax(0,1fr)}
 @media (min-width:720px) and (max-width:959px){.presets{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (min-width:1200px){.presets{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .preset{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:9px 9px 11px;border:1px solid var(--line);border-radius:8px;background:#fff;text-align:left;min-height:138px;min-width:0;transition:border-color .2s,box-shadow .2s,transform .2s var(--ease),background .2s}
@@ -1001,28 +1002,46 @@ button{cursor:pointer}
       + '(7.5~9.5m +150,000원 · 9.5~11.5m +180,000원 · 11.5~13.5m +210,000원 …). '
       + '<b>내 부스 내경 둘레 ' + O.won(sp.perimeter) + 'mm → +' + won(sp.amount) + '</b></p>';
   }
+  /* STEP 01 · 기본 스타일 — 2026-12-28 대표 확정(#53746 · #53755 · #53757) · care-beta 와 같은 순서
+     ① 트림(01 스탠다드 · 02 투톤 · 03 시그니처) 제일 먼저 → ② 선택한 트림에 맞는 추천 조합만 → ③ 조명 색감 */
   function moodSection(first){
     var b = '';
-    b += '<div class="presets" role="group" aria-label="추천 분위기 원탭 선택">' + MOOD_PRESETS.map(function(p){
-        var on = presetOn(p);
-        var abC = O.art(p.set.ab).hex;
-        var isSlat = p.set.fin !== 'art';
-        var lowC, lowG = abC;
-        if (isSlat){ var sl0 = O.slat(p.set.sl); lowC = sl0.hex; lowG = sl0.grain; }
-        else lowC = O.art(p.set.low).hex;
-        var flC = O.floor(p.set.fl).hex;
-        return '<button type="button" class="preset" data-act="preset" data-v="' + p.id + '" aria-pressed="' + (on ? 'true' : 'false') + '">'
-          + '<span class="pr-board" aria-hidden="true">'
-          + '<i class="pr-top" style="background-color:' + abC + '"></i>'
-          + '<i class="pr-low' + (isSlat ? ' slat' : '') + '" style="--c:' + lowC + ';--g:' + lowG + '"></i>'
-          + '<i class="pr-floor" style="background-color:' + flC + '"></i>'
-          + '</span>'
-          + '<span class="pr-trim">' + esc(p.trim || '') + (p.badge ? '<em class="pr-badge">' + esc(p.badge) + '</em>' : '') + '</span>'
-          + '<b>' + esc(p.name) + '</b>'
-          + '<small>' + esc(p.sub) + '</small>'
-          + '<span class="pr-ck" aria-hidden="true">' + ICON_CHECK + '</span>'
-          + '</button>';
-      }).join('') + '</div>';
+    var finLabel = O.finish(sel.fin).label;
+    b += '<div class="subhead"><h3>기본 스타일 · 트림</h3><span class="hint">마감 구성 · 제일 먼저</span></div>'
+      + '<div class="fins" role="group" aria-label="기본 스타일 — 트림 선택">' + FIN_CARDS.map(function(f){
+          var on = sel.fin === f.v;
+          return '<button type="button" class="fin" data-act="fin" data-v="' + f.v + '" aria-pressed="' + (on ? 'true' : 'false') + '">'
+            + '<span class="fin-ic" aria-hidden="true">' + FIN_ICON[f.v] + '</span>'
+            + '<b>' + esc(f.name) + '</b>'
+            + '<small>' + esc(f.sub).replace(/\n/g, '<br>') + '</small>'
+            + '<span class="fin-pr' + (f.v === 'off' || f.v === 'art' ? ' free' : '') + '">' + finishPriceText(f.v) + '</span>'
+            + '<span class="opt-ck" aria-hidden="true">' + ICON_CHECK + '</span>'
+            + '</button>';
+        }).join('') + '</div>'
+      + signatureNoteHtml();
+
+    var presets = MOOD_PRESETS.filter(function(p){ return p.set.fin === sel.fin; });
+    b += '<div class="subhead"><h3>추천 조합</h3><span class="hint">' + esc(finLabel) + ' 추천</span></div>'
+      + '<div class="presets' + (presets.length === 1 ? ' one' : '') + '" role="group" aria-label="' + esc(finLabel) + ' 추천 조합">' + presets.map(function(p){
+          var on = presetOn(p);
+          var abC = O.art(p.set.ab).hex;
+          var isSlat = p.set.fin !== 'art';
+          var lowC, lowG = abC;
+          if (isSlat){ var sl0 = O.slat(p.set.sl); lowC = sl0.hex; lowG = sl0.grain; }
+          else lowC = O.art(p.set.low).hex;
+          var flC = O.floor(p.set.fl).hex;
+          return '<button type="button" class="preset" data-act="preset" data-v="' + p.id + '" aria-pressed="' + (on ? 'true' : 'false') + '">'
+            + '<span class="pr-board" aria-hidden="true">'
+            + '<i class="pr-top" style="background-color:' + abC + '"></i>'
+            + '<i class="pr-low' + (isSlat ? ' slat' : '') + '" style="--c:' + lowC + ';--g:' + lowG + '"></i>'
+            + '<i class="pr-floor" style="background-color:' + flC + '"></i>'
+            + '</span>'
+            + '<span class="pr-trim">' + esc(p.trim || '') + (p.badge ? '<em class="pr-badge">' + esc(p.badge) + '</em>' : '') + '</span>'
+            + '<b>' + esc(p.name) + '</b>'
+            + '<small>' + esc(p.sub) + '</small>'
+            + '<span class="pr-ck" aria-hidden="true">' + ICON_CHECK + '</span>'
+            + '</button>';
+        }).join('') + '</div>';
 
     /* 2026-12-28 대표 확정(#53440 A안) — 조명 색감(중앙등 색온도)은 분위기·무드 단계, 추천 조합 바로 아래 한 곳에서만 */
     b += '<div class="subhead"><h3>조명 색감</h3><span class="hint">중앙등 색온도</span></div>'
@@ -1037,19 +1056,24 @@ button{cursor:pointer}
         }).join('') + '</div>'
       + '<p class="sec-note" id="ledTempNote">' + esc(LEDTEMP_NOTE) + '</p>';
 
-    b += '<div class="subhead"><h3>마감 스타일</h3><span class="hint">구조 트림 3종</span></div>'
-      + '<div class="fins" role="group" aria-label="마감 스타일">' + FIN_CARDS.map(function(f){
-          var on = sel.fin === f.v;
-          return '<button type="button" class="fin" data-act="fin" data-v="' + f.v + '" aria-pressed="' + (on ? 'true' : 'false') + '">'
-            + '<span class="fin-ic" aria-hidden="true">' + FIN_ICON[f.v] + '</span>'
-            + '<b>' + esc(f.name) + '</b>'
-            + '<small>' + esc(f.sub).replace(/\n/g, '<br>') + '</small>'
-            + '<span class="fin-pr' + (f.v === 'off' || f.v === 'art' ? ' free' : '') + '">' + finishPriceText(f.v) + '</span>'
-            + '<span class="opt-ck" aria-hidden="true">' + ICON_CHECK + '</span>'
-            + '</button>';
-        }).join('') + '</div>'
-      + signatureNoteHtml();
+    return '<section class="section card' + (first ? ' reveal' : '') + '" id="moodSection" aria-label="내부 분위기 선택">'
+      + '<div class="sec-head"><span class="eyebrow">STEP 01 · 기본 스타일</span><h2>기본 스타일 고르기</h2>'
+      + '<p class="sec-sub">트림을 먼저 고르시면 그 트림에 맞는 추천 조합만 보여 드립니다. 세부 색상·라인타공·마루·시창·조명은 아래 STEP 02 에서 바꾸실 수 있어요.</p></div>'
+      + b + '</section>';
+  }
 
+  /* ---------- 02 세부 선택 ---------- */
+  function optCard(act, v, on, icon, label, sub, priceText, priceCls, locked){
+    var attrs = (locked ? ' aria-disabled="true"' : ' data-act="' + act + '"' + (v != null ? ' data-v="' + esc(v) + '"' : '')) + ' aria-pressed="' + (on ? 'true' : 'false') + '"';
+    return '<button type="button" class="opt' + (locked ? ' locked' : '') + '"' + attrs + '>'
+      + '<span class="opt-ic" aria-hidden="true">' + icon + '</span>'
+      + '<span class="opt-tx"><b>' + esc(label) + '<span class="opt-ck" aria-hidden="true">' + ICON_CHECK + '</span></b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>'
+      + '<span class="opt-pr ' + (priceCls || '') + '">' + priceText + '</span>'
+      + '</button>';
+  }
+  /* STEP 02 첫머리 — 선택한 트림에 해당하는 색상·라인타공만 (care-beta 와 같은 순서) */
+  function colorBlocksHtml(){
+    var b = '';
     if (sel.fin === 'off') {
       b += swBlock('아트보드 색', '실제 흡음 펠트 5색', 'ab', O.ARTBOARD, sel.ab, 'felt', 'ab');
       b += '<div class="subhead"><h3>라인타공 1면 위치</h3><span class="hint">기본 1면 포함</span></div>'
@@ -1084,30 +1108,25 @@ button{cursor:pointer}
     } else {
       b += swBlock('상단 아트보드 색', '위쪽 절반', 'ab', O.ARTBOARD, sel.ab, 'felt', 'ab');
       b += swBlock('하단 세로결 라인타공 색', '시공 4색 · 001 · 002 · 004 · 007', 'sl', O.SLAT.filter(function(x){ return O.TONE_SLAT.indexOf(x.v) >= 0; }), sel.sl, 'slat', 'sl');
-      b += '<p class="sec-note">하단 세로결 800 · 상단 아트보드 1,200 구성입니다(라인타공판 600×2,400 기준 · 로스 0mm). 추가금은 내경 둘레 구간으로 자동 계산됩니다.</p>';
+      var sp = O.signaturePrice(contract);
+      b += '<p class="sec-note">하단 세로결 800 · 상단 아트보드 1,200 구성입니다(라인타공판 600×2,400 기준 · 로스 0mm). 추가금은 내경 둘레 구간으로 자동 계산됩니다(내경 둘레 ' + O.won(sp.perimeter) + 'mm · +' + won(sp.amount) + ').</p>';
     }
-
-    return '<section class="section card' + (first ? ' reveal' : '') + '" id="moodSection" aria-label="내부 분위기 선택">'
-      + '<div class="sec-head"><span class="eyebrow">STEP 01</span><h2>내부 분위기 · 아트보드 색상 조합</h2>'
-      + '<p class="sec-sub">위 추천 분위기 중 하나를 누르시면 한 번에 골라집니다. 색은 아래에서 하나씩 바꿀 수도 있어요.</p></div>'
-      + b + '</section>';
-  }
-
-  /* ---------- 02 세부 선택 ---------- */
-  function optCard(act, v, on, icon, label, sub, priceText, priceCls, locked){
-    var attrs = (locked ? ' aria-disabled="true"' : ' data-act="' + act + '"' + (v != null ? ' data-v="' + esc(v) + '"' : '')) + ' aria-pressed="' + (on ? 'true' : 'false') + '"';
-    return '<button type="button" class="opt' + (locked ? ' locked' : '') + '"' + attrs + '>'
-      + '<span class="opt-ic" aria-hidden="true">' + icon + '</span>'
-      + '<span class="opt-tx"><b>' + esc(label) + '<span class="opt-ck" aria-hidden="true">' + ICON_CHECK + '</span></b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>'
-      + '<span class="opt-pr ' + (priceCls || '') + '">' + priceText + '</span>'
-      + '</button>';
+    return b;
   }
   function detailSection(first){
     var inc = contract.i || {};
     var incWin = (inc.win && inc.win !== 'none') ? inc.win : '';
     var incPr = (inc.pr && inc.pr !== 'none') ? inc.pr : '';
     var incLi = inc.li || '';
-    var b = '';
+    var b = colorBlocksHtml();
+
+    /* 바닥 마루 */
+    b += '<div class="subhead"><h3>바닥 마루</h3><span class="hint">2종 · 강화마루</span></div>'
+      + '<div class="opts" role="group" aria-label="바닥 마루">' + O.FLOOR.map(function(f){
+          var on = sel.fl === f.v;
+          var dot = '<span class="opt-dot felt" style="background-color:' + esc(f.hex) + '"></span>';
+          return optCard('fl', f.v, on, dot, f.label, '강화마루', '포함', 'free', false);
+        }).join('') + '</div>';
 
     /* 시창 */
     b += '<div class="subhead"><h3>시창</h3><span class="hint">' + (incWin ? '계약 포함' : '벽면 창') + '</span></div>';
@@ -1139,9 +1158,9 @@ button{cursor:pointer}
         }).join('') + '</div>';
     }
 
-    /* 조명 */
+    /* 조명 기구 */
     var lowCeil = O.lowCeiling(contract);
-    b += '<div class="subhead"><h3>조명</h3><span class="hint">' + (lowCeil ? '저층 공간 · 원형 직부등 고정' : (incLi ? '계약 포함' : '조명 방식')) + '</span></div>';
+    b += '<div class="subhead"><h3>조명 기구</h3><span class="hint">' + (lowCeil ? '저층 공간 · 원형 직부등 고정' : (incLi ? '계약 포함' : '조명 방식')) + '</span></div>';
     if (lowCeil) {
       /* 저층 공간(외고 1,850㎜ 이하) — 상부 매립(COB·레일등) 선택 불가 잠금 · 원형 직부등 1구 자동 선택 고정 */
       b += '<div class="opts" role="group" aria-label="조명 방식 — 저층 공간">'
@@ -1164,15 +1183,7 @@ button{cursor:pointer}
         }).join('') + '</div>'
         + (railOk ? '' : '<p class="sec-note" id="railLockNote">짧은 변이 2,000mm 미만인 좁은 부스는 레일등·레일등 ㄷ자(3면)를 고를 수 없어 <b>COB 매립등 2구</b>가 기본입니다.</p>');
     }
-    /* 조명 색감(중앙등 색온도)은 분위기·무드 단계로 이동 (#53440 A안) — 여기 중복 없음 */
-
-    /* 바닥 마루 */
-    b += '<div class="subhead"><h3>바닥 마루</h3><span class="hint">2종 · 강화마루</span></div>'
-      + '<div class="opts" role="group" aria-label="바닥 마루">' + O.FLOOR.map(function(f){
-          var on = sel.fl === f.v;
-          var dot = '<span class="opt-dot felt" style="background-color:' + esc(f.hex) + '"></span>';
-          return optCard('fl', f.v, on, dot, f.label, '강화마루', '포함', 'free', false);
-        }).join('') + '</div>';
+    /* 조명 색감(중앙등 색온도)은 STEP 01 조명 색감 단계로 이동 (#53440 A안) — 여기 중복 없음 */
 
     /* 추가 옵션 */
     var extra = '';
@@ -1188,8 +1199,8 @@ button{cursor:pointer}
     b += '<div class="subhead"><h3>추가 옵션</h3><span class="hint">필요한 것만</span></div><div class="opts" role="group" aria-label="추가 옵션">' + extra + '</div>';
 
     return '<section class="section card' + (first ? ' reveal' : '') + '" id="detailSection" aria-label="세부 옵션 선택">'
-      + '<div class="sec-head"><span class="eyebrow">STEP 02 · 선택</span><h2>세부 선택</h2>'
-      + '<p class="sec-sub">창문·조명·바닥은 기본값으로 두셔도 됩니다. 바꾸고 싶은 것만 골라 주세요.</p></div>'
+      + '<div class="sec-head"><span class="eyebrow">STEP 02 · 세부 선택</span><h2>색상 · 라인타공 · 마루 · 시창 · 조명</h2>'
+      + '<p class="sec-sub">선택한 트림에 맞는 항목만 보여 드립니다. 바꾸고 싶은 것만 골라 주세요.</p></div>'
       + b + '</section>';
   }
 
@@ -1359,7 +1370,9 @@ button{cursor:pointer}
 
   /* ---------------- 선택 동작 ---------------- */
   function scopeOf(act){
-    if (/^(preset|fin|ab|low|sl|sf|sf2|s2|lt)$/.test(act)) return 'mood';   /* lt(조명 색감)는 분위기·무드 단계로 이동 (#53440 A안) */
+    if (/^(preset|fin)$/.test(act)) return 'all';   /* 트림·추천 조합은 STEP 01(추천 조합 필터)과 STEP 02(트림별 색상) 를 함께 다시 그린다 */
+    if (act === 'lt') return 'mood';                /* lt(조명 색감)는 STEP 01 조명 색감 단계 (#53440 A안) */
+    if (/^(ab|low|sl|sf|sf2|s2)$/.test(act)) return 'detail';   /* 색상·라인타공은 STEP 02 (#53755) */
     if (/^(win|wp|pr|li|fl|fm|fv)$/.test(act)) return 'detail';
     if (act === 'cq') return 'request';
     return 'all';
