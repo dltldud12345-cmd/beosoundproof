@@ -572,6 +572,59 @@ const PILLAR_TABS = [
   { n:3, no:'03', label:'옵션' },
   { n:4, no:'04', label:'견적' }
 ];
+
+/* ============================ [2-E] 별도 상담 · 견적 상담 동선 (2026-12-28) ============================
+   비표준·상담 필요 항목을 골라도 뒤쪽 옵션(스타일·아트보드·라인타공·색상·조명·마루)을 잠그지 않고,
+   해당 항목에만 '별도 상담' 작은 배지를 붙입니다.
+   · 하단 고정 바: 중간 스텝(01~03) = '상담만 먼저' 링크 + '다음 단계' 주 버튼
+                    마지막 04 견적 = '이 사양으로 견적 상담' 주 버튼
+   · 선택한 별도 상담 항목은 마지막 견적의 상담 신청(모달 요약 · 사양 텍스트 · 접수 메모)에 함께 전달됩니다. */
+const CONSULT_BADGE_HTML = '<span class="consult-badge">별도 상담</span>';
+let consultUiKey = '';
+function consultItems(){
+  const out = [];
+  if (isCustomDims()) out.push({ k:'dims', label:'계약 특주 치수', tx:`외경 ${dimText()} — 등급 최소 규격과 다른 특주 치수` });
+  if (heightPreviewOn()) out.push({ k:'height', label:'특주 높이', tx:`외경 높이 ${fmt(CUSTOM_H_MM)}mm — 표준 2,280mm와 다른 주문 높이` });
+  if (Number(estimate().total) >= BIG_CONTRACT_MIN) out.push({ k:'big', label:'대형 규격·고액 구성', tx:'부스 본체와 음향·추가 품목을 나누어 맞춤 상담으로 안내' });
+  if (acActive()) out.push({ k:'acoustic', label:'룸 어쿠스틱', tx:acFullSummary() });
+  if (lab.on && lab.inst === 'drum') out.push({ k:'drum', label:'드럼 배치', tx:'전자드럼 — 진동·음량이 커서 별도 상담으로 확인' });
+  return out;
+}
+/* 하단 고정 바 라벨·동작 — 마지막 04 견적에서만 '이 사양으로 견적 상담', 그 전에는 '다음 단계' */
+function syncFooterFlow(){
+  const last = activePillar >= 4;
+  const cta = $('#ctaMain');
+  if (cta){
+    const mode = last ? 'consult' : 'next';
+    if (cta.dataset.flow !== mode){
+      cta.dataset.flow = mode;
+      cta.innerHTML = (last ? '이 사양으로 견적 상담' : '다음 단계')
+        + ' <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M12 5l7 7-7 7"/></svg>';
+    }
+  }
+  const first = $('#ctaConsultFirst');
+  if (first) first.hidden = last;
+}
+/* 상담 필요 항목 배지 — 01~04 각 스텝의 안내 줄과 견적 요약에 같은 내용을 맞춥니다 */
+function syncConsultUI(){
+  const items = consultItems();
+  const key = items.map(i => i.k + ':' + i.label + ':' + i.tx).join('|');
+  if (key === consultUiKey) return;
+  consultUiKey = key;
+  const lines = items.map(i => `<p class="consult-line">${CONSULT_BADGE_HTML}<span><b>${escHtml(i.label)}</b> · ${escHtml(i.tx)}</span></p>`).join('');
+  panel.querySelectorAll('[data-consult-reminder]').forEach(el => {
+    const n = +el.dataset.consultReminder || 0;
+    if (!items.length){ el.hidden = true; el.innerHTML = ''; return; }
+    const tail = n >= 4
+      ? '이 사양 그대로 상담 신청서에 함께 전달됩니다.'
+      : '별도 상담 항목이어도 다음 단계 옵션까지 그대로 고를 수 있습니다.';
+    el.innerHTML = lines + `<p class="consult-note-sub">${tail}</p>`;
+    el.hidden = false;
+  });
+  const bigNote = $('#bigNote');
+  if (bigNote) bigNote.hidden = !items.some(i => i.k === 'big');
+}
+
 const DEFAULTS = { artboard:'beige', slat:'maple', light:'cob4000', floor:'oak', ledTemp:'4000', door:'right' };
 /* 기본 포함 7가지 — index·quote·llms와 같은 7항목: COB 매립등 2구와 중앙 LED등을 나눈다 (2026-12-24) */
 const INCLUDED = ['세로 2구 콘센트','강화마루','3면 아트보드','1면 라인타공','COB 매립등 2구','중앙 LED등','시스템도어'];
@@ -1707,6 +1760,7 @@ function buildPanel(){
     <section class="step" id="pillar1" data-step="1" role="tabpanel" aria-labelledby="pillarTab1">
     <section class="sec trim-sec" data-seckey="trim">
       <div class="sec-h"><span class="n">01</span><h2>등급 · 사이즈 선택</h2><span class="tag">외경 기준·3단</span></div>
+      <div class="consult-note" data-consult-reminder="1" hidden></div>
       <div class="trims">
         ${MODELS.map(m => `<button type="button" class="trim" data-grade="${m.id}" aria-pressed="false">
           <span class="trim-top"><b>${m.name}</b><i class="pill">${m.tag}</i></span>
@@ -1747,6 +1801,7 @@ function buildPanel(){
     <!-- ===== 02 스타일 ===== -->
     <section class="step" id="pillar2" data-step="2" role="tabpanel" aria-labelledby="pillarTab2" hidden>
       <div class="pillar-h"><span class="n">02</span><h2>스타일</h2><span class="tag">벽체 마감 3트림</span></div>
+      <div class="consult-note" data-consult-reminder="2" hidden></div>
       <div class="style-trims" role="group" aria-label="벽체 마감 트림 3종 — 누르면 바로 적용">
         ${STYLE_TRIMS.map(t => `<button type="button" class="strim" data-strim="${t.id}" aria-pressed="false">
           <span class="strim-sw" aria-hidden="true" data-kind="${t.id}"><i></i></span>
@@ -1834,6 +1889,7 @@ function buildPanel(){
     <!-- ===== 03 옵션 ===== -->
     <section class="step" id="pillar3" data-step="3" role="tabpanel" aria-labelledby="pillarTab3" hidden>
       <div class="pillar-h"><span class="n">03</span><h2>옵션</h2><span class="tag">핵심만 먼저</span></div>
+      <div class="consult-note" data-consult-reminder="3" hidden></div>
 
       <div class="core-opts">
         <div class="core-grp">
@@ -1916,13 +1972,14 @@ function buildPanel(){
     <section class="step" id="pillar4" data-step="4" role="tabpanel" aria-labelledby="pillarTab4" hidden>
       <div class="pillar-h"><span class="n">04</span><h2>견적</h2><span class="tag">확인하고 상담 신청</span></div>
       <p class="quote-line" id="quoteLine" aria-live="polite"></p>
+      <div class="consult-note" data-consult-reminder="4" hidden></div>
 
     <div class="quote">
       <span class="lab">YOUR ESTIMATE</span>
       <div class="amt" id="quoteAmt">—</div>
       <div class="quote-pick" id="quotePick"></div>
       <p class="qnote" id="quoteNote"></p>
-      <p class="big-note" id="bigNote" hidden>대형 규격·옵션 구성은 부스 본체와 음향·추가 품목을 분리해 맞춤 상담으로 안내드립니다.</p>
+      <p class="big-note" id="bigNote" hidden>${CONSULT_BADGE_HTML} 대형 규격·옵션 구성은 부스 본체와 음향·추가 품목을 분리해 맞춤 상담으로 안내드립니다.</p>
       <dl class="est" id="estList"></dl>
       <p class="est-month" id="estMonth"></p>
       <div class="pay-zone" id="payZone">
@@ -2040,6 +2097,8 @@ function setPillar(n, opts){
     if (+st.dataset.step === k) st.removeAttribute('hidden');
     else st.setAttribute('hidden', '');
   });
+  /* 2026-12-28 견적 상담 동선 — 중간 스텝은 '다음 단계', 마지막 04 견적에서만 '이 사양으로 견적 상담' */
+  syncFooterFlow();
   /* 다른 기둥으로 넘어가면 그 기둥 맨 위부터 — 이전 스크롤 위치가 남지 않게 */
   if (!opts || !opts.keepScroll) panel.scrollTop = 0;
 }
@@ -2152,8 +2211,15 @@ function syncAccValues(){
   panel.querySelectorAll('section.sec').forEach(sec => {
     const el = sec.querySelector('.sec-val');
     if (!el) return;
-    const v = map[sec.dataset.secKey];
-    el.textContent = v || '';
+    const key = sec.dataset.secKey;
+    const v = map[key];
+    /* 2026-12-28 별도 상담 — 룸 어쿠스틱 · 드럼 배치 값 옆에 작은 배지를 함께 (잠금 없음) */
+    if (key === 'ac' || key === 'space'){
+      const badge = (key === 'ac' && acActive()) || (key === 'space' && lab.on && lab.inst === 'drum');
+      el.innerHTML = `<span class="sv-tx">${escHtml(v || '')}</span>` + (badge ? ' ' + CONSULT_BADGE_HTML : '');
+    } else {
+      el.textContent = v || '';
+    }
   });
 }
 
@@ -3085,6 +3151,9 @@ function syncUI(light){
 
   syncEstimate();
   syncAcoustic();
+  syncFooterFlow();
+  /* 슬라이더 드래그 중(light)에는 별도 상담 배지를 매 프레임 다시 그리지 않고, 손을 뗀 뒤 한 번에 맞춥니다 */
+  if (!light) syncConsultUI();
 
   if (!light){
     updateLegend();
@@ -3225,6 +3294,7 @@ function syncPick(est){
   g.opts.forEach(o => parts.push(`<span class="qp qp-add">${o.tx}<i>${signedWon(o.add)}</i></span>`));
   if (!g.opts.length) parts.push('<span class="qp qp-none">추가 옵션 없음</span>');
   parts.push(`<span class="qp qp-ship">운송 ${g.est.shipLabel}<i>${g.est.ship ? '+' + fmt(g.est.ship) : '무료'}</i></span>`);
+  consultItems().forEach(i => parts.push(`<span class="qp qp-consult">${CONSULT_BADGE_HTML}${escHtml(i.label)}</span>`));
   const html = `<div class="qp-h">지금 고른 사양<em>${g.est.items.length ? '옵션 ' + g.est.items.length + '개' : ''}</em></div>`
     + `<div class="qp-list">${parts.join('')}</div>`;
   if (html !== lastPickHTML){ el.innerHTML = html; lastPickHTML = html; }
@@ -3237,11 +3307,16 @@ function syncSpecSummary(est){
   const optChips = g.opts.map(o => `<span class="ms-c">${o.tx}<i>${signedWon(o.add)}원</i></span>`).join('')
     || '<span class="ms-c ms-none">추가 옵션 없음</span>';
   const colorChips = g.colors.map(c => `<span class="ms-c">${c.hex ? `<i class="ms-sw" style="background:${c.hex}"></i>` : ''}${c.tx}</span>`).join('');
+  const ci = consultItems();
+  const consultRow = ci.length
+    ? `<div class="ms-row"><span class="ms-k">별도 상담</span><div class="ms-chips">${ci.map(i => `<span class="ms-c ms-consult">${CONSULT_BADGE_HTML}${escHtml(i.label)} · ${escHtml(i.tx)}</span>`).join('')}</div></div>`
+    : '';
   const html = `
     <div class="ms-row"><span class="ms-k">등급 · 규격</span><b>${modelName()} · ${dimText()}</b><em>내경 ${fmt(inn.w)} × ${fmt(inn.d)}</em></div>
     <div class="ms-row"><span class="ms-k">추가 옵션</span><div class="ms-chips">${optChips}</div></div>
     <div class="ms-row"><span class="ms-k">색 · 마감</span><div class="ms-chips">${colorChips}</div></div>
     <div class="ms-row"><span class="ms-k">운송</span><b>${g.est.shipLabel}</b><em>${g.est.ship ? '+' + fmt(g.est.ship) + '원' : '무료'}</em></div>
+    ${consultRow}
     <div class="ms-total"><span>합계 · 부가세 포함</span><b>${fmt(g.est.total)}원</b></div>`;
   if (html !== lastSumHTML){ el.innerHTML = html; lastSumHTML = html; }
 }
@@ -3438,7 +3513,10 @@ function syncAcoustic(){
   if ($('#acNote')) $('#acNote').textContent = acNoteText();
   if ($('#acView3d')) $('#acView3d').hidden = !acActive();
   const v = $('#xsecAcVal');
-  if (v) v.textContent = acActive() ? `${acUseInfo().label.split(' ')[0]} · ${AC_PKG_LABEL[state.acoustic.pkg]}` : '기본';
+  if (v){
+    const svTx = acActive() ? `${acUseInfo().label.split(' ')[0]} · ${AC_PKG_LABEL[state.acoustic.pkg]}` : '기본';
+    v.innerHTML = `<span class="sv-tx">${escHtml(svTx)}</span>` + (acActive() ? ' ' + CONSULT_BADGE_HTML : '');
+  }
 }
 /* STEP 1 용도 클릭 안내 — 추천 조합이 바로 장착됐다는 한 줄 */
 function acShowApplied(on = true){
@@ -3673,6 +3751,8 @@ function specTextValue(){
                 '프로젝트창':'천장 프로젝트창', '룸 어쿠스틱':'룸 어쿠스틱' };
   rows.filter(r => r.k !== '규격').forEach(r => lines.push(`${map[r.k] || r.k}: ${r.v}`));
   if (acActive()) lines.push(`룸 어쿠스틱 금액: ${AC_PRICE_NOTE}`);
+  const ci = consultItems();
+  if (ci.length) lines.push('별도 상담: ' + ci.map(i => `${i.label} (${i.tx})`).join(' · '));
   lines.push('');
   const est = estimate();
   lines.push(`기본 정가: ${fmt(est.total)}원 (부가세 포함 · 운송 ${est.shipLabel}${est.ship ? ' +' + fmt(est.ship) : ' 무료'})`);
@@ -3802,6 +3882,10 @@ function leadMemoText(extra, agreeAt){
       + est.split.splitPct + '%, +' + fmt(est.split.splitFee) + '원 포함 · 할증 전 부스 ' + fmt(est.split.beforeSplitTotal) + '원)');
   }
   specRows().filter(r => r.k !== '규격' && r.k !== '시창' && r.k !== '프로젝트창').forEach(r => lines.push(r.k + ': ' + r.v));
+  const ci = consultItems();
+  if (ci.length) lines.push('[별도 상담] ' + ci.map(i => `${i.label} — ${i.tx}`).join(' · '));
+  if (heightPreviewOn()) lines.push('[높이] 외경 높이 ' + fmt(CUSTOM_H_MM) + 'mm');
+  if (lab.on && labPicked) lines.push('[악기 배치] ' + labPreset().name);
   const payEl = $('#leadPay');
   if (payEl) lines.push('[결제·증빙] ' + (payEl.value || '미정/없음'));
   readSlots().forEach((sp, i) => { if (sp) lines.push('[저장 조합 ' + (i + 1) + '안] ' + specSummary(sp)); });
@@ -3933,7 +4017,21 @@ function initActions(){
     if (!window.matchMedia('(max-width:900px)').matches && $('#leadName')) $('#leadName').focus({ preventScroll: true });
     if (!ok) showToast('사양은 상담 신청서에 그대로 함께 저장됩니다');
   };
-  $('#ctaMain').addEventListener('click', () => { gaCta('spec_modal', 'panel_foot'); open(); });
+  /* 2026-12-28 견적 상담 동선 — 중간 스텝은 '다음 단계'로 이동, 마지막 04 견적에서만 상담 신청 창.
+     '상담만 먼저'(작은 링크)는 어느 스텝에서든 바로 상담 신청 창을 엽니다. */
+  $('#ctaMain').addEventListener('click', () => {
+    if (activePillar < 4){
+      const from = activePillar, to = activePillar + 1;
+      setPillar(to);
+      gaView('pillar', to);
+      gaCta('step_next', 'panel_foot', { from, to });
+      return;
+    }
+    gaCta('spec_modal', 'panel_foot');
+    open();
+  });
+  const ctaConsultFirst = $('#ctaConsultFirst');
+  if (ctaConsultFirst) ctaConsultFirst.addEventListener('click', () => { gaCta('spec_modal', 'panel_foot_consult_first'); open(); });
   const leadForm = $('#leadForm');
   if (leadForm) leadForm.addEventListener('submit', submitLead);
   const slotSave = $('#slotSave');
@@ -14328,7 +14426,7 @@ function labSectionHTML(){
 
         <div class="lab-inst" role="group" aria-label="악기·장비 선택">
           ${LAB_INST.map(p => `<button type="button" class="lab-inst-b" data-lab-inst="${p.id}" aria-pressed="false">
-            ${labInstIcon(p.id)}<b>${p.name}</b><small>${p.sub}</small>
+            ${labInstIcon(p.id)}<b>${p.name}${p.id === 'drum' ? ' ' + CONSULT_BADGE_HTML : ''}</b><small>${p.sub}</small>
           </button>`).join('')}
         </div>
         <p class="lab-pick-note" id="labPickNote">악기를 누르면 3D에 바로 배치됩니다 · 한 번 더 누르면 사라집니다</p>
@@ -14418,12 +14516,12 @@ function labSectionHTML(){
           ${['none','value','studio','custom'].map(p => `<button type="button" class="ac-pack" data-ac-pkg="${p}" aria-pressed="false">
             <span class="rd" aria-hidden="true"></span>
             <span class="tx">
-              <span class="nm"><b>${AC_PKG_LABEL[p]}</b><i>${AC_PKG_SUB[p]}</i><span class="ac-badge">추천</span></span>
+              <span class="nm"><b>${AC_PKG_LABEL[p]}</b><i>${AC_PKG_SUB[p]}</i><span class="ac-badge">추천</span>${p !== 'none' ? CONSULT_BADGE_HTML : ''}</span>
               <span class="comp" data-ac-comp="${p}"></span>
             </span>
           </button>`).join('')}
         </div>
-        <div class="ac-price"><span>금액</span><b>${AC_PRICE_NOTE}</b></div>
+        <div class="ac-price"><span>금액</span><b>${AC_PRICE_NOTE}</b>${CONSULT_BADGE_HTML}</div>
 
         <div class="ac-custom" id="acCustom" hidden>
           <div class="ac-crow">
@@ -14873,7 +14971,10 @@ function labUpdateCard(){
       </div>`
     : '';
   const hv = $('#xsecSpaceVal');
-  if (hv) hv.textContent = `${p.name} · ${LAB_STATUS_SHORT[sp.status] || LAB_STATUS_LABEL[sp.status]}`;
+  if (hv){
+    const svTx = `${p.name} · ${LAB_STATUS_SHORT[sp.status] || LAB_STATUS_LABEL[sp.status]}`;
+    hv.innerHTML = `<span class="sv-tx">${escHtml(svTx)}</span>` + (p.id === 'drum' ? ' ' + CONSULT_BADGE_HTML : '');
+  }
   box.innerHTML = `
     <div class="lab-fit-h">
       <span class="lab-badge ${sp.status}">${label}</span>
@@ -14917,7 +15018,7 @@ function syncInnerFitBar(){
     const st = lab.space.status;
     const stTxt = LAB_STATUS_SHORT[st] || LAB_STATUS_LABEL[st] || '';
     chips.push(`<button type="button" class="ifb-chip" data-jump-space="fit" title="내 공간 체험 · 악기 판정으로 이동">
-      <span class="ifb-k">배치 악기</span><b>${p.name}</b><span class="lab-badge ${st}">${stTxt}</span>
+      <span class="ifb-k">배치 악기</span><b>${p.name}${p.id === 'drum' ? ' ' + CONSULT_BADGE_HTML : ''}</b><span class="lab-badge ${st}">${stTxt}</span>
     </button>`);
   }
   if (roomCheck.on){
@@ -15626,7 +15727,7 @@ async function start(){
                      get incoming(){ return shareIn; } };
   window.__beo = { THREE, scene, camera, renderer, lab, lift: LAB_ARM_LIFT, state, rebuild, setView, cam, camTarget, invalidate,
                    applyQuickView, quickViewSettings,
-    simSpec, simQueryStr, blueprintHref, specSummary, leadMemoText, readSlots,
+    simSpec, simQueryStr, blueprintHref, specSummary, leadMemoText, readSlots, consultItems,
     setDoorWidth: setDoorWidthMm, get doorWidthM(){ return doorWidthM(); }, get doorWidthMm(){ return Math.round(doorWidthM() * 1000); },
     get booth(){ return booth; }, get parts(){ return parts; },
     get reflRT(){ return reflRT; }, sizeReflRT, get camAnim(){ return camAnim; }, get camDur(){ return camDur; },
