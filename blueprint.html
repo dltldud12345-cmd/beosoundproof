@@ -3657,6 +3657,9 @@ function layoutPieces(sd){
 function sheetPlan(m, opt){
   /* 고객용 클린 도면(?client=1) — A-101 원본 그대로, 내부 제작·발주용 설명만 뺀다 (2026-12-27 대표 지시) */
   const CL = !!(opt && opt.client);
+  /* 시공 의뢰서(PDF) 확대판 — ?client=1&embed=1&pk=1 (care-admin 박 사장님 시공 의뢰서 인쇄 전용).
+     고객용 화면(?client=1)과 관리자/제작 도면에는 영향 없음 — pk=1 일 때만 글자·치수를 키우고 도면 영역만 잘라 낸다. */
+  const BIG = !!(opt && opt.big);
   /* 부제 — 등급별 벽체 구조(1중 / 정면만 2중 / 4면 2중)를 그대로 적는다.
      고객용은 내부 공법(15T 원판·날개·액자틀·공기층 수치)을 빼고 등급만 적는다 */
   const gradeTxtCl = m.grade==='single' ? '슈퍼싱글(외벽 1중)'
@@ -3674,10 +3677,12 @@ function sheetPlan(m, opt){
       + ' · 도어 '+m.doorCount+'짝 · 문 외부 열림('+hingeName(m.doorHinge)+')'
       + (m.doorCount > 1 ? ' · 안쪽 문은 안으로 열림('+(m.doorHinge==='left'?'우경첩':'좌경첩')+')' : ' · 좌·우 벽 전길이')
       + (m.notch.on ? ' · 코너 기둥 '+m.notch.cw+'×'+m.notch.cd+' 따냄' : '');
-  let s = sheetHead('A-101','벽체 평면도', subPlan);
-  s += pageNo('A-101',sheetSeq('plan'),PAGE_TOTAL);
-  /* 지금 적용된 외부 마감 면 — 제목 줄 오른쪽에 그대로 적는다 */
-  s += T(SW-M-8, M+44, '외부 마감 '+m.extTxt, {size:7.4, fill:ACC, weight:800, anchor:'end'});
+  let s = BIG ? '' : sheetHead('A-101','벽체 평면도', subPlan);
+  if(!BIG){
+    s += pageNo('A-101',sheetSeq('plan'),PAGE_TOTAL);
+    /* 지금 적용된 외부 마감 면 — 제목 줄 오른쪽에 그대로 적는다 */
+    s += T(SW-M-8, M+44, '외부 마감 '+m.extTxt, {size:7.4, fill:ACC, weight:800, anchor:'end'});
+  }
 
   /* 도면 영역 — 문이 있는 면은 바깥 여닫이 호(반지름 = 문 폭)만큼 자리를 비우고 축척을 역산 */
   const boxX0 = M+18, boxX1 = SW-M-10;
@@ -3761,7 +3766,7 @@ function sheetPlan(m, opt){
         out += L(rx,ry,rx,ry+rh,{stroke:EDGE,sw:2.5});
         out += L(rx+rw,ry,rx+rw,ry+rh,{stroke:EDGE,sw:2.5});
         const lbl = '문 '+Math.round(it.w);
-        const size = Math.min(t*0.34, (isH?rw:rh)*0.30, 12.5);
+        const size = BIG ? Math.min(t*0.66, (isH?rw:rh)*0.30, 16) : Math.min(t*0.34, (isH?rw:rh)*0.30, 12.5);
         pendingWallLabels.push({x:rx+rw/2, y:ry+rh/2, lbl, size, rot: isH?0:-90, door:true});
         return;
       }
@@ -3781,7 +3786,7 @@ function sheetPlan(m, opt){
       const cx   = isH ? cc : rx+rw/2, cy = isH ? ry+rh/2 : cc;
       /* 칸 길이가 모자라면 벽 두께 방향으로 눕혀 넣고, 그래도 좁으면 글자를 줄인다 —
          숫자가 빠진 '빈칸 벽'이 생기지 않게 (2026-12-02 대표 지적) */
-      const szMax = Math.min(th*0.60, 9.8);
+      const szMax = BIG ? Math.min(th*0.66, 16) : Math.min(th*0.60, 9.8);
       const fitL = cellLabelFit(lbl, span, th, szMax, isH ? 0 : -90);
       pendingWallLabels.push({x:cx, y:cy, lbl, size:fitL.size, rot:fitL.rot, win: it.kind==='win'});
       drawnCells.push({face:sd.k, x:Math.min(rx,rx+rw), y:Math.min(ry,ry+rh), w:Math.abs(rw), h:Math.abs(rh), lbl, kind:it.kind});
@@ -3825,7 +3830,7 @@ function sheetPlan(m, opt){
       /* 단차 벽도 외벽과 같은 숫자 규칙 — 칸 가운데, 벽 두께에 맞춘 크기 */
       const lTh = isH ? bh : bw;
       const lLbl = String(Math.round(p.w));
-      const lszMax = Math.min(lTh*0.60, 9.8);
+      const lszMax = BIG ? Math.min(lTh*0.66, 16) : Math.min(lTh*0.60, 9.8);
       const lfit = cellLabelFit(lLbl, ln, lTh, lszMax, isH ? 0 : -90);
       pendingWallLabels.push({x: isH ? bx + p.at*sc + ln/2 : bx + bw/2,
                               y: isH ? by + bh/2 : by + p.at*sc + ln/2,
@@ -4302,7 +4307,7 @@ function sheetPlan(m, opt){
     {
       const tq = Math.round(m.lineLen*0.12);
       const qa = pt(tq), qb = ptAt(tq, 0);
-      s += dimInset(qb[0], qb[1], qa[0], qa[1], String(m.cobInset), {size:7.6});
+      s += dimInset(qb[0], qb[1], qa[0], qa[1], String(m.cobInset), {size:BIG?10.5:7.6});
       /* 타공 줄을 잇는 점선 — 200 이 어느 등 줄인지 바로 보이게 */
       const q2 = pt(m.cobPos[0]);
       s += L(qa[0], qa[1], q2[0], q2[1], {stroke:ACC, sw:0.5, dash:'2 1.6', op:.55});
@@ -4314,8 +4319,8 @@ function sheetPlan(m, opt){
     const lpIn = (m.lineFace === m.doorSide) ? 58 : 26;
     const lp = horiz ? [lp0[0], lp0[1] + dirIn*lpIn] : [lp0[0] + dirIn*lpIn, lp0[1]];
     const lbl = '라인타공 1면 · COB 2구 Ø'+m.cobDia;
-    s += horiz ? tag(lp[0], lp[1], lbl, {size:7.6, fill:ACC, weight:800, bg:'#fff', bgop:0.95, stroke:'#9BD6C7', sw:0.5})
-               : tag(lp[0], lp[1], lbl, {size:7.6, fill:ACC, weight:800, bg:'#fff', bgop:0.95, stroke:'#9BD6C7', sw:0.5, rot:-90});
+    s += horiz ? tag(lp[0], lp[1], lbl, {size:BIG?10.8:7.6, fill:ACC, weight:800, bg:'#fff', bgop:0.95, stroke:'#9BD6C7', sw:0.5})
+               : tag(lp[0], lp[1], lbl, {size:BIG?10.8:7.6, fill:ACC, weight:800, bg:'#fff', bgop:0.95, stroke:'#9BD6C7', sw:0.5, rot:-90});
     } else {
     /* 저층 공간(외고 1,850 ㎜ 이하) — 천장 매립등(COB 2구) 없음. 라인타공 면 이름표만 남긴다 */
     const lp0 = ptAt(m.lineLen/2, m.cobInset);
@@ -4323,8 +4328,8 @@ function sheetPlan(m, opt){
     const lpIn = (m.lineFace === m.doorSide) ? 58 : 26;
     const lp = horiz ? [lp0[0], lp0[1] + dirIn*lpIn] : [lp0[0] + dirIn*lpIn, lp0[1]];
     const lbl = '라인타공 1면';
-    s += horiz ? tag(lp[0], lp[1], lbl, {size:7.6, fill:ACC, weight:800, bg:'#fff', bgop:0.95, stroke:'#9BD6C7', sw:0.5})
-               : tag(lp[0], lp[1], lbl, {size:7.6, fill:ACC, weight:800, bg:'#fff', bgop:0.95, stroke:'#9BD6C7', sw:0.5, rot:-90});
+    s += horiz ? tag(lp[0], lp[1], lbl, {size:BIG?10.8:7.6, fill:ACC, weight:800, bg:'#fff', bgop:0.95, stroke:'#9BD6C7', sw:0.5})
+               : tag(lp[0], lp[1], lbl, {size:BIG?10.8:7.6, fill:ACC, weight:800, bg:'#fff', bgop:0.95, stroke:'#9BD6C7', sw:0.5, rot:-90});
     }
   }
 
@@ -4334,10 +4339,10 @@ function sheetPlan(m, opt){
      칸 안에 숫자를 넣어 '벽에 숫자가 들어 있는' 예전 느낌을 살리되,
      라인타공·유리 빗금 위에서도 읽히게 한다. */
   pendingWallLabels.forEach(o=>{
-    const col = o.door ? '#8A4210' : (o.win ? '#1F5C86' : '#14171A');
+    const col = o.door ? (BIG ? '#7A3608' : '#8A4210') : (o.win ? '#1F5C86' : (BIG ? '#0B1114' : '#14171A'));
     s += `<g transform="rotate(${o.rot} ${n(o.x)} ${n(o.y)})">`
-      + T(o.x, o.y + o.size*0.36, o.lbl, {size:o.size, anchor:'middle', weight: o.door? 800 : 700,
-          fill:col, mono:true, halo:1.9, ls:0.15})
+      + T(o.x, o.y + o.size*0.36, o.lbl, {size:o.size, anchor:'middle', weight: (o.door || BIG) ? 800 : 700,
+          fill:col, mono:true, halo: BIG ? 2.6 : 1.9, ls: BIG ? 0.06 : 0.15})
       + `</g>`;
   });
   /* 검수용 — 벽 안 숫자 위치(칸 밖으로 삐져나오거나 서로 겹치는지) */
@@ -4369,12 +4374,12 @@ function sheetPlan(m, opt){
     s += cenSym(cx, cy, r0, m.cen, {sw:1.35});
     const flipL = (m.lightMode==='rail' && m.lineFace==='right');
     const lx0 = flipL ? cx - r0 - 8 : cx + r0 + 8;
-    s += T(lx0, cy + 1.4, m.lowLight ? '원형 직부등 1구' : ('중앙등 ' + cenShort(m.cen)), {size: m.cen.type==='round' ? 8.2 : 7.8, weight:800, fill:ACC, anchor: flipL? 'end':'start'});
-    s += T(lx0, cy + 11.6, '중심 '+cw+' / '+cd+' ㎜', {size:6.3, weight:700, fill:'#2E353B', anchor: flipL? 'end':'start'});
+    s += T(lx0, cy + (BIG?3:1.4), m.lowLight ? '원형 직부등 1구' : ('중앙등 ' + cenShort(m.cen)), {size: BIG ? 12.5 : (m.cen.type==='round' ? 8.2 : 7.8), weight:800, fill:BIG ? '#0F6B4E' : ACC, anchor: flipL? 'end':'start'});
+    s += T(lx0, cy + (BIG?17.5:11.6), '중심 '+cw+' / '+cd+' ㎜', {size:BIG ? 9.6 : 6.3, weight:800, fill:BIG ? '#1A232B' : '#2E353B', anchor: flipL? 'end':'start'});
     /* 중심 치수 — 라인타공 면 반대쪽 내부 면에서 중심까지 (내부 ÷ 2) */
     const dy = cy + r0 + 13, ex = cy + r0 + 4;
-    if(m.lineFace==='left') s += dimH(cx, ox+pw-innerInset('right'), dy, String(cw), {size:6.6, color:ACC, ext1:ex, ext2:ex, labelY:dy-3.6});
-    else                    s += dimH(ox+innerInset('left'), cx, dy, String(cw), {size:6.6, color:ACC, ext1:ex, ext2:ex, labelY:dy-3.6});
+    if(m.lineFace==='left') s += dimH(cx, ox+pw-innerInset('right'), dy, String(cw), {size:BIG?9.6:6.6, color:ACC, ext1:ex, ext2:ex, labelY:dy-3.6});
+    else                    s += dimH(ox+innerInset('left'), cx, dy, String(cw), {size:BIG?9.6:6.6, color:ACC, ext1:ex, ext2:ex, labelY:dy-3.6});
   }
 
   /* 시창 — 도면 위에서 면 방향으로 끌어 위치를 옮길 수 있다 */
@@ -4470,8 +4475,8 @@ function sheetPlan(m, opt){
       if(R0 > 62){
         const cx = H[0] + ((F[0]-H[0]) + (tip[0]-H[0]))/2;
         const cy = H[1] + ((F[1]-H[1]) + (tip[1]-H[1]))/2;
-        const cs = Math.max(5.4, Math.min(6.4, R0*0.034));
-        const hs = Math.max(6.6, Math.min(8.6, R0*0.046));
+        const cs = BIG ? Math.max(8, Math.min(9.4, R0*0.048)) : Math.max(5.4, Math.min(6.4, R0*0.034));
+        const hs = BIG ? Math.max(10, Math.min(12, R0*0.064)) : Math.max(6.6, Math.min(8.6, R0*0.046));
         s += T(cx, cy-1.6, '바깥 열림', {size:cs, anchor:'middle', fill:'#6B7378', weight:700})
           + T(cx, cy+hs+1.2, hingeName(m.doorHinge), {size:hs, anchor:'middle', fill:'#8A4210', weight:800});
       }
@@ -4492,7 +4497,7 @@ function sheetPlan(m, opt){
     return w + String(txt).length * size * (parseFloat(ls || 0) || 0);
   };
   const noteHW = Math.max(40, Math.max(
-    estW(noteA,6.4,'0.10em'), estW(noteB,14.5,'0.02em'),
+    estW(noteA,BIG?13.5:6.4,'0.10em'), estW(noteB,BIG?21:14.5,'0.02em'),
     estW(noteC,6.6,'0.01em'), estW(noteD,6.2)) / 2 + 7);
   const dyDef = ph*((m.lineFace==='front') ? -0.22 : 0.22);   /* 타공면 반대쪽 기본 자리 */
   let wmX = ctrX;
@@ -4535,8 +4540,8 @@ function sheetPlan(m, opt){
       if(best){ wmX = best[0]; wmY = best[1]; }
     }
   }
-  s += T(wmX, wmY-13, noteA, {size: CL ? 9.4 : 6.4, anchor:'middle', weight: CL ? 700 : undefined, fill: CL ? '#7A7468' : '#BDB6A7', ls:'0.10em'});
-  s += T(wmX, wmY+3, noteB, {size: CL ? 17.5 : 14.5, weight:800, anchor:'middle', fill: CL ? '#14243A' : '#D3CCBD', ls:'0.02em'});
+  s += T(wmX, wmY-(BIG?18:13), noteA, {size: BIG ? 13.5 : (CL ? 9.4 : 6.4), anchor:'middle', weight: (CL||BIG) ? 800 : undefined, fill: BIG ? '#463C31' : (CL ? '#7A7468' : '#BDB6A7'), ls:'0.10em'});
+  s += T(wmX, wmY+3, noteB, {size: BIG ? 21 : (CL ? 17.5 : 14.5), weight:800, anchor:'middle', fill: BIG ? '#0A1A2D' : (CL ? '#14243A' : '#D3CCBD'), ls:'0.02em'});
   if(noteC) s += T(wmX, wmY+17, noteC, {size:6.6, weight:700, anchor:'middle', fill:'#C6BFB0', ls:'0.01em'});
   if(noteD) s += T(wmX, wmY+27, noteD, {size:6.2, anchor:'middle', fill:'#C6BFB0'});
 
@@ -4573,7 +4578,7 @@ function sheetPlan(m, opt){
   m.sides.forEach(sd=>{
     segsOf(sd).forEach(it=>{
       pushDim(sd.k, 1, it.at, it.at + it.w, Math.round(it.w),
-        it.kind==='wall' ? '#78828A' : it.kind==='door' ? '#8A4210' : it.kind==='win' ? DIMC : '#5B666E');
+        it.kind==='wall' ? (BIG ? '#46525B' : '#78828A') : it.kind==='door' ? (BIG ? '#7A3608' : '#8A4210') : it.kind==='win' ? DIMC : (BIG ? '#2B343B' : '#5B666E'));
     });
   });
   /* 2단 — 코너 기둥 구간 + 기둥 제외 남은 벽 외경 (기둥을 따낸 두 면) */
@@ -4618,8 +4623,8 @@ function sheetPlan(m, opt){
         const items = list.filter(d=>d.tier===tier).sort((a,b)=>a.a-b.a);
         if(!items.length) return;
         const lineP = at(tier);
-        const sz = tier===3 ? 9.8 : (tier===2 ? 8.2 : 7.0);
-        const wt = tier===3 ? 800 : (tier===2 ? 800 : 700);
+        const sz = BIG ? (tier===3 ? 16 : (tier===2 ? 13.4 : 12.4)) : (tier===3 ? 9.8 : (tier===2 ? 8.2 : 7.0));
+        const wt = (tier===3 || tier===2 || BIG) ? 800 : 700;
         const base = tier===3 ? 0.95 : (tier===2 ? 0.7 : 0.58);
         const extA = (tier===1) ? face + dir*3 : face + dir*(d0 + (tier-2)*GAP + 5);
         items.forEach(d=>{
@@ -4656,6 +4661,26 @@ function sheetPlan(m, opt){
     s += out;
     /* 검수용 — 전 조합 자동 검사(scripts/check-blueprint.py)가 읽는 치수 목록 */
     window.__bpDims = dimsOf;
+  }
+
+  /* 시공 의뢰서 확대판(pk=1 · care-admin 인쇄 전용) — 범례·표제란·축척 막대 없이 도면 영역만.
+     실제 그려진 bbox 로 viewBox 를 다시 잡아 인쇄면(세로 1페이지)을 꽉 채운다. 고객용(?client=1)·관리자 도면은 그대로. */
+  if(BIG){
+    const ariaBig = 'A-101 벽체 평면도 — 외경 '+esc(fmt(m.W))+' × '+esc(fmt(m.D))+' × '+esc(fmt(m.H))+' 밀리미터, 문 폭 '+esc(fmt(doorDisplayW(m.dw)))+' 밀리미터, 실사용 내경 '+esc(fmt(artW))+' 곱하기 '+esc(fmt(artD))+' 밀리미터';
+    const raw = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SW} ${SH}" width="${SW}" height="${SH}" font-family="Pretendard,Apple SD Gothic Neo,Malgun Gothic,Noto Sans CJK KR,sans-serif">${defs()}${s}</svg>`;
+    const host = document.createElement('div');
+    host.setAttribute('aria-hidden','true');
+    host.style.cssText = 'position:fixed;left:-10000px;top:0;width:'+SW+'px;height:'+SH+'px;visibility:hidden;pointer-events:none';
+    host.innerHTML = raw;
+    document.body.appendChild(host);
+    let bb = null;
+    try { const el = host.querySelector('svg'); bb = el ? el.getBBox() : null; } catch(e){ bb = null; }
+    host.parentNode.removeChild(host);
+    if(!bb || !(bb.width > 0) || !(bb.height > 0)) bb = {x:M, y:M, width:SW-2*M, height:SH-2*M};
+    const padB = 5;
+    const vx = Math.floor((bb.x - padB)*10)/10, vy = Math.floor((bb.y - padB)*10)/10;
+    const vw = Math.ceil((bb.width + padB*2)*10)/10, vh = Math.ceil((bb.height + padB*2)*10)/10;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vx} ${vy} ${vw} ${vh}" width="${vw}" height="${vh}" data-bp-client-sheet="1" data-bp-big="1" role="img" aria-label="${ariaBig}" font-family="Pretendard,Apple SD Gothic Neo,Malgun Gothic,Noto Sans CJK KR,sans-serif">${defs()}${s}</svg>`;
   }
 
   /* 범례 — 2열로 넓게 (한 줄에 6~8항목이 쌓여 아래를 비우지 않게) */
@@ -9399,7 +9424,12 @@ let PAGE_TOTAL = 5;
    · blueprint.html?client=1 일 때만 그린다. 관리자/제작 도면(기본 모드)은 100% 그대로.
    · sheetPlan(m, {client:true}) 가 같은 도면·비율·표제란·3단 치수선·여닫이 호·COB 위치를 그리고,
      내부 제작·발주용 문구(공법·두께·발주표·NOTE)만 뺀다. data-bp-client-sheet 훅 유지. */
-function sheetClientPlan(m){ return sheetPlan(m, {client:true}); }
+function sheetClientPlan(m){
+  /* pk=1 — care-admin 박 사장님 시공 의뢰서(PDF) 전용 확대판 (글자·치수 확대 + 도면 영역만 잘라 viewBox 재설정) */
+  let pk = false;
+  try { pk = new URLSearchParams(location.search).get('pk') === '1'; } catch(e){ pk = false; }
+  return sheetPlan(m, {client:true, big: pk});
+}
 /* 고객용 상단 바 제목 — 아이패드 820px 에서도 말줄임 없이 한 줄로 (2026-12-28 대표 지시 IMG_0801)
    예전: 고객용 A-101 벽체 평면도 · 슈퍼싱글 · 1300 × 2000 × 1750 ㎜ · 문 폭 600 ㎜ → 문 폭에서 잘림 */
 function clientHeadTxt(m){
