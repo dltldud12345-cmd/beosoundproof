@@ -56,6 +56,14 @@
 <meta name="description" content="베오방음 확정 사양과 설치 일정을 한눈에 확인하는 고객 전용 페이지입니다.">
 <meta property="og:title" content="고객 전용 안내 · 베오방음">
 <meta property="og:description" content="베오방음 확정 사양과 설치 일정을 한눈에 확인하는 고객 전용 페이지입니다.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="베오방음">
+<meta property="og:image" content="https://beosoundproof.com/assets/og-care.png?v=20261228">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="베오방음 BEO SOUNDPROOF · 고객 전용 안내">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://beosoundproof.com/assets/og-care.png?v=20261228">
 <script>
 /* 2026-12-28 — 「{고객명} 님」을 가장 먼저: 이 링크의 계약 코드(?c=·?r=)에 담긴 이름을 읽어
    탭 제목·OG·확인 화면까지 같은 이름으로 맞춘다. 이름은 그 링크의 코드에만 있으므로 다른 고객에게 섞이지 않고,
@@ -403,9 +411,20 @@
   .plan-hit{position:absolute;inset:0;z-index:2;display:block;border:0;cursor:zoom-in;text-decoration:none;background:transparent;-webkit-tap-highlight-color:transparent}
   .plan-hit:active{background:rgba(13,26,43,.05)}
   .plan-sr,.sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
-  /* 도면 로드 실패 → 간략 SVG 폴백 안내 + 직접 열기 링크 */
-  .plan-fb{margin:12px 6px 4px;font-size:12.5px;line-height:1.6;color:var(--muted);text-align:center;letter-spacing:0}
-  .plan-fb a{color:var(--gold-2);font-weight:800;text-decoration:underline;text-underline-offset:3px}
+  /* 2026-12-28 — 도면은 A-101 정식 도면 하나만. 불러오는 동안 / 지연 / 실패 안내(가짜·간략 도면 그림 없음) */
+  .plan-body.client-bp .plan-state{position:absolute;inset:12px;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+    padding:24px;border:1px solid #E2D8C4;border-radius:6px;background:linear-gradient(180deg,#FCFAF6,#F6F1E6);text-align:center}
+  .plan-body.client-bp .plan-state[hidden]{display:none}
+  .plan-spin{width:26px;height:26px;border-radius:50%;border:2px solid #E2D8C4;border-top-color:var(--gold-2);animation:planSpin .8s linear infinite}
+  @keyframes planSpin{to{transform:rotate(360deg)}}
+  .plan-state-t{margin:0;font-size:13px;font-weight:700;line-height:1.5;color:var(--body);letter-spacing:-.01em}
+  .plan-open{display:none;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:999px;
+    background:var(--navy);color:#F7F2E7;font-size:13px;font-weight:800;letter-spacing:-.01em;text-decoration:none;white-space:nowrap}
+  .plan-state.is-slow .plan-open{display:inline-flex}
+  .plan-state.is-fail .plan-spin,.plan-state.is-fail .plan-state-t{display:none}
+  .plan-state.is-fail .plan-open{display:inline-flex}
+  .plan-empty{margin:22px 8px;font-size:13px;line-height:1.6;color:var(--muted);text-align:center}
+  @media (prefers-reduced-motion:reduce){.plan-spin{animation:none}}
 
   /* ---------------- 문의하기 — CONTACT ---------------- */
   .ask{margin-top:34px;padding:26px 22px;border-radius:var(--r);background:var(--card);border:1px solid var(--line);border-top:2px solid var(--navy);box-shadow:var(--shadow)}
@@ -629,7 +648,7 @@
     *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   }
 </style>
-<link rel="stylesheet" href="assets/care-allin.css?v=20261228h">
+<link rel="stylesheet" href="assets/care-allin.css?v=20261228i">
 <style>
   /* 2026-12-28 · Pretendard/Inter 정본 — 옵션 모듈(care-allin.css)의 세리프 헤딩 가중치·자간 보정 */
   .ai .aic-h{font-family:var(--serif);font-weight:700;letter-spacing:-.025em}
@@ -883,8 +902,8 @@
 </div>
 
 <script src="assets/beo-atelier-quote.js?v=20261227a"></script>
-<script src="assets/option-select.js?v=20261228e"></script>
-<script src="assets/care-allin.js?v=20261228i"></script>
+<script src="assets/option-select.js?v=20261228f"></script>
+<script src="assets/care-allin.js?v=20261228j"></script>
 <script>
 /* ============================================================
    고객 전용 페이지 — 확정 사양 · 도면 · 상태 · 문의
@@ -1105,127 +1124,6 @@
     return { key:"make", line:"제작이 정상 진행 중입니다.", tag:"진행 상태" };
   }
 
-  /* ---------- 도면 SVG (확정 사양 그대로, 위에서 본 모습) ---------- */
-  function planSVG(w, d, sim, grade, dwArg){
-    w = Number(w) || 2000; d = Number(d) || 2000;
-    sim = sim || {};
-    var doorW = Number(dwArg) || 700;
-    var winKey = sim.win || "none";
-    var winW = winKey === "600x800" ? 600 : (winKey === "1200x800" || winKey === "double1200" ? 1200 : 800);
-    /* 벽 두께 — 도면(blueprint.html)과 같은 규칙. 문 면(정면)만 플러스·더블이 2중으로 220, 더블은 4면 220 */
-    var g = String(grade || "");
-    var Ts = /더블/.test(g) ? 220 : 110;
-    var Tf = /플러스|더블/.test(g) ? 220 : 110;
-    var boxW = 292, boxH = 300;
-    var s = Math.min(boxW / w, boxH / d);
-    var bw = w * s, bh = d * s;
-    var ox = (400 - bw) / 2, oy = 32;
-    var ix = ox + Ts * s, iy = oy + Ts * s, iw = bw - 2 * Ts * s, ih = bh - Ts * s - Tf * s;
-    var rx = ox + bw, ry = oy + bh;
-    var dw = doorW * s;
-    var doorR = rx - 16, doorL = doorR - dw;
-    if (sim.door === "left"){ doorL = ox + 16; doorR = doorL + dw; }
-    else if (sim.door === "center"){ doorL = ox + bw / 2 - dw / 2; doorR = doorL + dw; }
-    var hingeLeft = (sim.hg === "left");
-    var winSide = sim.wp || "right";
-    var wh = Math.min(winW * s, ih * 0.86);
-    var wc = oy + bh / 2, wt = wc - wh / 2, wb = wc + wh / 2;
-    var INK = "#1A1E22", MUT = "#8A9096", ACC = "#6B2224";
-    var f = function(n){ return n.toFixed(2); };
-
-    var hdim = function(x1, x2, y, label){
-      return '<g stroke="' + MUT + '" stroke-width=".55" fill="none">'
-        + '<line x1="' + f(x1) + '" y1="' + y + '" x2="' + f(x2) + '" y2="' + y + '"/>'
-        + '<line x1="' + f(x1) + '" y1="' + (y-4) + '" x2="' + f(x1) + '" y2="' + (y+4) + '"/>'
-        + '<line x1="' + f(x2) + '" y1="' + (y-4) + '" x2="' + f(x2) + '" y2="' + (y+4) + '"/></g>'
-        + '<text x="' + f((x1+x2)/2) + '" y="' + (y-3.4) + '" text-anchor="middle" font-size="11" font-weight="700" fill="' + INK + '">' + esc(label) + '</text>';
-    };
-    var vdim = function(y1, y2, x, label){
-      var cy = (y1+y2)/2;
-      return '<g stroke="' + MUT + '" stroke-width=".55" fill="none">'
-        + '<line x1="' + x + '" y1="' + f(y1) + '" x2="' + x + '" y2="' + f(y2) + '"/>'
-        + '<line x1="' + (x-4) + '" y1="' + f(y1) + '" x2="' + (x+4) + '" y2="' + f(y1) + '"/>'
-        + '<line x1="' + (x-4) + '" y1="' + f(y2) + '" x2="' + (x+4) + '" y2="' + f(y2) + '"/></g>'
-        + '<text x="' + x + '" y="' + f(cy) + '" text-anchor="middle" font-size="11" font-weight="700" fill="' + INK + '" transform="rotate(-90 ' + x + ' ' + f(cy) + ') translate(0 -3.4)">' + esc(label) + '</text>';
-    };
-    var plank = "", i;
-    for (i = 1; i <= 5; i++){
-      var py = iy + ih * i / 6;
-      plank += '<line x1="' + f(ix) + '" y1="' + f(py) + '" x2="' + f(ix+iw) + '" y2="' + f(py) + '" stroke="#E6D8C2" stroke-width=".7"/>';
-    }
-    var slat = "";
-    if (sim.sl){
-      var sSide = sim.sp || "back";
-      if (sSide === "left" || sSide === "right"){
-        var sxp = (sSide === "left") ? ix : (ix + iw - 6.4);
-        var sy = iy + 2;
-        while (sy < iy + ih - 2){
-          slat += '<line x1="' + f(sxp) + '" y1="' + f(sy) + '" x2="' + f(sxp + 6.4) + '" y2="' + f(sy) + '" stroke="#B79A6E" stroke-width=".7" opacity=".7"/>';
-          sy += 2.1;
-        }
-      } else {
-        var sx = ix + 2;
-        while (sx < ix + iw - 2){
-          slat += '<line x1="' + f(sx) + '" y1="' + f(oy) + '" x2="' + f(sx) + '" y2="' + f(oy + 6.4) + '" stroke="#B79A6E" stroke-width=".7" opacity=".7"/>';
-          sx += 2.1;
-        }
-      }
-    }
-    var doorLeaf = '<rect x="' + f(doorL) + '" y="' + f(ry - Tf*s) + '" width="' + f(dw) + '" height="' + f(Tf*s) + '" fill="#FFF"/>'
-      + '<rect x="' + f(doorL) + '" y="' + f(ry - Tf*s + 2.6) + '" width="' + f(dw) + '" height="' + f(Tf*s - 5.2) + '" fill="none" stroke="#B9AF9F" stroke-width=".45"/>'
-      + '<line x1="' + f(doorL) + '" y1="' + f(ry - Tf*s - 2.4) + '" x2="' + f(doorL) + '" y2="' + f(ry + 2.4) + '" stroke="' + INK + '" stroke-width="1.15"/>'
-      + '<line x1="' + f(doorR) + '" y1="' + f(ry - Tf*s - 2.4) + '" x2="' + f(doorR) + '" y2="' + f(ry + 2.4) + '" stroke="' + INK + '" stroke-width="1.15"/>'
-      + (hingeLeft
-        ? '<path d="M' + f(doorR) + ',' + f(ry) + ' A' + f(dw) + ',' + f(dw) + ' 0 0 1 ' + f(doorL) + ',' + f(ry + dw) + '" fill="none" stroke="' + ACC + '" stroke-width=".6" stroke-dasharray="3 2.2"/>'
-          + '<line x1="' + f(doorL) + '" y1="' + f(ry) + '" x2="' + f(doorL) + '" y2="' + f(ry + dw) + '" stroke="' + ACC + '" stroke-width="1.6"/>'
-          + '<circle cx="' + f(doorL) + '" cy="' + f(ry) + '" r="1.7" fill="' + ACC + '"/>'
-        : '<path d="M' + f(doorL) + ',' + f(ry) + ' A' + f(dw) + ',' + f(dw) + ' 0 0 0 ' + f(doorR) + ',' + f(ry + dw) + '" fill="none" stroke="' + ACC + '" stroke-width=".6" stroke-dasharray="3 2.2"/>'
-          + '<line x1="' + f(doorR) + '" y1="' + f(ry) + '" x2="' + f(doorR) + '" y2="' + f(ry + dw) + '" stroke="' + ACC + '" stroke-width="1.6"/>'
-          + '<circle cx="' + f(doorR) + '" cy="' + f(ry) + '" r="1.7" fill="' + ACC + '"/>');
-    var winPart = "";
-    if (winKey !== "none"){
-      if (winSide === "back"){
-        var wwB = Math.min(winW * s, iw * 0.86);
-        var wxb = ox + bw / 2 - wwB / 2, wyb = oy;
-        winPart = '<rect x="' + f(wxb) + '" y="' + f(wyb) + '" width="' + f(wwB) + '" height="' + f(Ts*s) + '" fill="#FFF"/>'
-          + '<rect x="' + f(wxb + 2.2) + '" y="' + f(wyb + 3.2) + '" width="' + f(wwB - 4.4) + '" height="' + f(Ts*s - 6.4) + '" fill="url(#glassG)" stroke="#7E8F8D" stroke-width=".7"/>'
-          + '<line x1="' + f(wxb + wwB / 2) + '" y1="' + f(wyb + 3.2) + '" x2="' + f(wxb + wwB / 2) + '" y2="' + f(wyb + Ts*s - 3.2) + '" stroke="#7E8F8D" stroke-width=".45" opacity=".65"/>'
-          + '<line x1="' + f(wxb) + '" y1="' + f(wyb - 2.4) + '" x2="' + f(wxb) + '" y2="' + f(wyb + Ts*s + 2.4) + '" stroke="' + INK + '" stroke-width="1.15"/>'
-          + '<line x1="' + f(wxb + wwB) + '" y1="' + f(wyb - 2.4) + '" x2="' + f(wxb + wwB) + '" y2="' + f(wyb + Ts*s + 2.4) + '" stroke="' + INK + '" stroke-width="1.15"/>';
-      } else {
-        var wxl = (winSide === "left") ? ox : (rx - Ts*s);
-        var tickL = wxl - 2.4, tickR = wxl + Ts*s + 2.4;
-        winPart = '<rect x="' + f(wxl) + '" y="' + f(wt) + '" width="' + f(Ts*s) + '" height="' + f(wh) + '" fill="#FFF"/>'
-          + '<rect x="' + f(wxl + 3.2) + '" y="' + f(wt + 2.2) + '" width="' + f(Ts*s - 6.4) + '" height="' + f(wh - 4.4) + '" fill="url(#glassG)" stroke="#7E8F8D" stroke-width=".7"/>'
-          + '<line x1="' + f(wxl + 3.2) + '" y1="' + f(wc) + '" x2="' + f(wxl + Ts*s - 3.2) + '" y2="' + f(wc) + '" stroke="#7E8F8D" stroke-width=".45" opacity=".65"/>'
-          + '<line x1="' + f(tickL) + '" y1="' + f(wt) + '" x2="' + f(tickR) + '" y2="' + f(wt) + '" stroke="' + INK + '" stroke-width="1.15"/>'
-          + '<line x1="' + f(tickL) + '" y1="' + f(wb) + '" x2="' + f(tickR) + '" y2="' + f(wb) + '" stroke="' + INK + '" stroke-width="1.15"/>';
-      }
-    }
-    var winTxt = WIN_LABEL[winKey] || "";
-    return '<svg viewBox="0 0 400 ' + Math.round(oy + bh + dw + 30) + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="부스 확정 도면 ' + esc(num(w)) + ' 곱하기 ' + esc(num(d)) + ' 밀리미터, 위에서 본 모습">'
-      + '<defs>'
-      + '<pattern id="whH" width="3" height="3" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">'
-      + '<line x1="0" y1="0" x2="0" y2="3" stroke="#B3AA9A" stroke-width=".55" opacity=".5"/></pattern>'
-      + '<linearGradient id="glassG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#EAF1F0"/><stop offset="1" stop-color="#D3E1DF"/></linearGradient>'
-      + '</defs>'
-      + '<rect x="' + f(ix) + '" y="' + f(iy) + '" width="' + f(iw) + '" height="' + f(ih) + '" fill="#FBF4E7"/>'
-      + plank + slat
-      + '<path d="M' + f(ox) + ',' + f(oy) + ' H' + f(rx) + ' V' + f(ry) + ' H' + f(ox) + ' Z M' + f(ix) + ',' + f(iy) + ' H' + f(ix+iw) + ' V' + f(iy+ih) + ' H' + f(ix) + ' Z" fill="#EFEAE1" fill-rule="evenodd" stroke="' + INK + '" stroke-width="1.3"/>'
-      + '<path d="M' + f(ox) + ',' + f(oy) + ' H' + f(rx) + ' V' + f(ry) + ' H' + f(ox) + ' Z M' + f(ix) + ',' + f(iy) + ' H' + f(ix+iw) + ' V' + f(iy+ih) + ' H' + f(ix) + ' Z" fill="url(#whH)" fill-rule="evenodd"/>'
-      + doorLeaf + winPart
-      + hdim(ox, rx, oy - 12, num(w))
-      + vdim(oy, ry, ox - 13, num(d))
-      + '<text x="' + f((doorL+doorR)/2) + '" y="' + f(ry + dw + 13) + '" text-anchor="middle" font-size="10.2" font-weight="700" fill="#6B2224">도어 ' + esc(num(doorW)) + ' · 바깥 열림</text>'
-      + (winKey !== "none" && winTxt ? (function(){
-          var lp;
-          if (winSide === "back") lp = 'x="' + f(ox + bw / 2) + '" y="' + f(oy - 6) + '" text-anchor="middle"';
-          else if (winSide === "left") lp = 'x="' + f(ix + 6) + '" y="' + f(wt - 5) + '" text-anchor="start"';
-          else lp = 'x="' + f(rx - Ts*s - 6) + '" y="' + f(wt - 5) + '" text-anchor="end"';
-          return '<text ' + lp + ' font-size="10" fill="#5C7370">시창 ' + esc(winTxt.replace(/ mm$/, "")) + '</text>';
-        })() : '')
-      + '</svg>';
-  }
 
   /* ---------- 화면에 채우기 ---------- */
   function specRow(dt, dd, smalls, cls){
@@ -1319,7 +1217,7 @@
     }
 
     /* 도면 — 확정 규격·사양 그대로 (구형 토큰 링크 — 예전 화면 그대로) */
-    if ($("planBox")){ $("planBox").className = "plan-body"; $("planBox").innerHTML = planSVG(w, d, sim, grade); }
+    if ($("planBox")){ $("planBox").className = "plan-body"; $("planBox").innerHTML = '<p class="plan-empty">고객용 A-101 도면은 담당자가 안내드립니다.</p>'; }
     if ($("planNote")) $("planNote").textContent = "위에서 본 배치 도면입니다.";
     if ($("aiDocBar")) $("aiDocBar").hidden = true;
     if ($("linkBlueprint2")) $("linkBlueprint2").hidden = true;
@@ -1854,8 +1752,7 @@
 
   /* ============================================================
      고객용 클린 도면 미리보기 · 공식 견적서 모달 (2026-12-27)
-       · 「도면 · 배치」: 단순 SVG → blueprint.html?client=1&embed=1&dw=… (A-101 고객용 설계도)
-         이음표가 그려지지 않으면 예전 단순 SVG(planSVG)로 안전 폴백.
+       · 「도면 · 배치」: blueprint.html?client=1&embed=1&dw=… (A-101 고객용 설계도) 하나만 — 간략 배치도 폴백 없음.
        · 「견적서 보기 · PDF 저장」: BEO ATELIER 공식 양식(공급가·부가세·총액·계약금·잔금·계좌·유의사항).
          값은 전부 ?c= · ?r= 정본(계약 코드 + 현재 선택)에서 읽는다.
      ============================================================ */
@@ -1893,38 +1790,58 @@
     var caption = "고객용 A-101 벽체 평면도 — 외경 " + num(c.w) + " × " + num(c.d) + " × 외고 " + num(c.h) + " mm · 도어 " + num(c.dw) + " mm · 실사용 내경 " + num(inner.w) + " × " + num(inner.d) + " mm";
     if (!urls){
       box.className = "plan-body";
-      box.innerHTML = planSVG(c.w, c.d, sel, g, c.dw);
+      box.innerHTML = '<span class="plan-sr">' + esc(caption) + '</span><p class="plan-empty">고객용 A-101 도면은 담당자가 안내드립니다.</p>';
       if (link2) link2.hidden = true;
       return;
     }
     if (link2){ link2.href = urls.full; link2.hidden = false; }
     if ($("linkPlan")) $("linkPlan").hidden = true;
-    /* 2026-12-28 핫픽스 — 도면 박스는 투명·확대 리빌 없이 항상 보이게 두고,
-       iframe src 는 마크업에 바로 박아 생성 즉시 로드한다 (iPad Safari WebKit 빈 iframe 방지).
-       2026-12-28 스크롤 수정 — 미리보기 iframe 은 pointer-events:none(세로 스크롤을 가로채지 않음),
-       그 위를 덮는 링크(plan-hit)를 탭하면 같은 탭에서 전체 도면(맞춤+핀치 확대)으로 연다. */
-    box.className = "plan-body client-bp";
+    /* 2026-12-28 — 도면은 고객용 A-101 정식 도면(blueprint.html?client=1&embed=1) 하나만 보여 준다.
+       (간략 배치도 폴백 SVG 는 대표님 지시로 삭제 — 실제와 다른 그림을 보여 주지 않는다)
+       · 도면 박스는 투명·확대 리빌 없이 항상 보이게 두고, iframe src 는 마크업에 바로 박아 생성 즉시 로드한다.
+       · 미리보기 iframe 은 pointer-events:none(세로 스크롤을 가로채지 않음) + 그 위 투명 링크(plan-hit)를 탭하면 전체 도면.
+       · 불러오는 동안에는 「A-101 도면 불러오는 중…」 안내, 오래 걸리거나 실패하면 「고객용 A-101 정식 도면 크게 보기 →」 버튼만 보인다. */
+    box.className = "plan-body client-bp is-loading";
     box.innerHTML = '<span class="plan-sr" id="planSr">' + esc(caption) + '</span>'
       + '<iframe id="planFrame" title="고객용 A-101 벽체 평면도" scrolling="no" tabindex="-1" src="' + esc(urls.embed) + '"></iframe>'
+      + '<div class="plan-state" id="planState" role="status" aria-live="polite">'
+      +   '<span class="plan-spin" aria-hidden="true"></span>'
+      +   '<p class="plan-state-t">A-101 도면 불러오는 중…</p>'
+      +   '<a class="plan-open" id="planOpen" href="' + esc(urls.full) + '">고객용 A-101 정식 도면 크게 보기 →</a>'
+      + '</div>'
       + '<a class="plan-hit" id="planHit" href="' + esc(urls.full) + '" aria-label="고객용 A-101 도면 크게 보기 — 손가락으로 확대·축소할 수 있습니다"></a>';
-    var fr = $("planFrame"), fell = false;
-    var fallback = function(){
-      if (fell) return; fell = true;
-      box.className = "plan-body";
-      box.innerHTML = '<span class="plan-sr">' + esc(caption) + '</span>' + planSVG(c.w, c.d, sel, g, c.dw)
-        + '<p class="plan-fb">도면을 불러오지 못해 간략 배치도로 표시했습니다. <a href="' + esc(urls.full) + '" target="_blank" rel="noopener">고객용 A-101 도면 직접 열기</a></p>';
-      if (link) link.hidden = false;
-      if (link2) link2.hidden = false;
-    };
+    var fr = $("planFrame"), state = $("planState");
+    var settled = false, t0 = Date.now();
     var okDoc = function(){
       try {
         var doc = fr.contentDocument || (fr.contentWindow && fr.contentWindow.document);
         return !!(doc && doc.querySelector("svg[data-bp-client-sheet]"));
-      } catch(e){ return false; }   /* 같은 출처 blueprint 인데 접근이 막히면 로드 실패(오류 페이지)로 본다 → 폴백 */
+      } catch(e){ return false; }   /* 같은 출처 blueprint 인데 접근이 막히면 로드 실패(오류 페이지)로 본다 */
     };
-    fr.addEventListener("load", function(){ if (!okDoc()) fallback(); else if (window.__beoTop) window.__beoTop(); });
-    fr.addEventListener("error", fallback);
-    setTimeout(function(){ if (!fell && !okDoc()) fallback(); }, 6000);
+    var markReady = function(){
+      if (settled) return; settled = true;
+      box.classList.remove("is-loading"); box.classList.add("is-ready");
+      if (state) state.hidden = true;
+      if (window.__beoTop) window.__beoTop();
+    };
+    var markFail = function(){
+      if (settled) return; settled = true;
+      box.classList.remove("is-loading"); box.classList.add("is-fail");
+      /* 실패해도 가짜 도면 없이 「고객용 A-101 정식 도면 크게 보기 →」 버튼 하나만 남긴다 */
+      if (state) state.classList.add("is-fail");
+    };
+    fr.addEventListener("load", function(){ if (okDoc()) markReady(); else markFail(); });
+    fr.addEventListener("error", markFail);
+    /* blueprint 는 큰 스크립트를 실행한 뒤 svg 를 넣는다 — load 이벤트를 기다리지 않고 준비되는 대로 확인한다.
+       오래 걸리면(2.2초) 「정식 도면 크게 보기 →」 버튼을 같이 보여 주고, iframe 은 계속 그대로 두어 끝까지 기다린다. */
+    (function watch(){
+      if (settled) return;
+      if (okDoc()){ markReady(); return; }
+      var el = Date.now() - t0;
+      if (el > 2200 && state) state.classList.add("is-slow");
+      if (el > 45000){ markFail(); return; }
+      setTimeout(watch, 250);
+    })();
   }
   function quoteData(){
     if (!ALLIN || !OE || !AQ) return null;
