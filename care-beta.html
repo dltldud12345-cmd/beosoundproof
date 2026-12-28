@@ -52,8 +52,10 @@
   setTimeout(function(){ top(); }, 0); setTimeout(function(){ top(); }, 120); setTimeout(function(){ top(); }, 420); setTimeout(function(){ top(); }, 900);
 })();
 </script>
-<title>김민수 님 전용 · 베오방음</title>
+<title>고객 전용 안내 · 베오방음</title>
 <meta name="description" content="베오방음 확정 사양과 설치 일정을 한눈에 확인하는 고객 전용 페이지입니다.">
+<meta property="og:title" content="고객 전용 안내 · 베오방음">
+<meta property="og:description" content="베오방음 확정 사양과 설치 일정을 한눈에 확인하는 고객 전용 페이지입니다.">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#14243A">
 <link rel="icon" type="image/png" sizes="96x96" href="assets/favicon-96.png">
@@ -635,7 +637,7 @@
       <p class="pv-badge" id="pvBadge" hidden>예시 화면 · 실제 고객 정보가 아닙니다</p>
       <span class="kicker lux-i" id="heroKicker" style="--i:0">BEO ATELIER · PRIVATE STUDIO</span>
       <span class="lux-hair" aria-hidden="true"></span>
-      <h1 id="heroName" class="lux-i" style="--i:1">김민수 님의 <em>방음부스</em></h1>
+      <h1 id="heroName" class="lux-i" style="--i:1">고객님의 <em>방음부스</em></h1>
       <p class="sub lux-i" id="heroSub" style="--i:2">확정 사양과 설치 일정입니다.</p>
       <div class="hero-pillrow lux-i" style="--i:3">
         <span class="hero-state" id="heroStatePill">제작 준비</span>
@@ -705,7 +707,7 @@
       <p class="ai-note" id="aiNote" hidden data-rv style="--rd:110ms"></p>
     </div>
 
-    <!-- 통합 문서 쇼케이스 — 공식 견적서 보기·PDF 저장 + 정식 고객용 도면(A-101) 크게 보기 -->
+    <!-- 통합 문서 쇼케이스 — 공식 견적서 보기·PDF 저장 + 도면 보기 (A-101) -->
     <div class="ai-docbar" id="aiDocBar" hidden>
       <div class="ai-docrow">
         <button type="button" class="ai-docbtn" id="btnQuote" data-rv>
@@ -714,7 +716,7 @@
         </button>
         <a class="ai-docbtn ghost" id="linkBlueprint2" href="#" hidden data-rv style="--rd:80ms">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M4 10h16M10 4v16"/></svg>
-          정식 고객용 도면(A-101) 크게 보기
+          도면 보기 (A-101)
         </a>
       </div>
       <span class="ai-docmeta" data-rv style="--rd:150ms">BEO ATELIER 공식 양식 · A4 1장 · A-101 고객용 벽체 평면도</span>
@@ -772,10 +774,6 @@
     <div class="plan-body" id="planBox"></div>
     <p class="plan-note" id="planNote" data-rv style="--rd:80ms">위에서 본 배치 도면입니다.</p>
     <div class="plan-f">
-      <a class="gbtn primary" id="linkBlueprint" href="#" hidden data-rv>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M4 10h16M10 4v16"/></svg>
-        정식 고객용 도면 크게 보기
-      </a>
       <a class="gbtn" id="linkPlan" href="#" target="_blank" rel="noopener" hidden data-rv>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M4 10h16M10 4v16"/></svg>
         도면 보기
@@ -1300,7 +1298,6 @@
     if ($("planBox")){ $("planBox").className = "plan-body"; $("planBox").innerHTML = planSVG(w, d, sim, grade); }
     if ($("planNote")) $("planNote").textContent = "위에서 본 배치 도면입니다.";
     if ($("aiDocBar")) $("aiDocBar").hidden = true;
-    if ($("linkBlueprint")) $("linkBlueprint").hidden = true;
     if ($("linkBlueprint2")) $("linkBlueprint2").hidden = true;
     var bp = pm.tags["설계도"] || "";
     if ($("linkPlan")){
@@ -1852,8 +1849,7 @@
     if (!OE || !OE.blueprintClientUrl) return;
     var urls = clientBpUrls(c, sel);
     if (!urls) return;
-    var l1 = $("linkBlueprint"), l2 = $("linkBlueprint2");
-    if (l1 && !l1.hidden) l1.href = urls.full;
+    var l2 = $("linkBlueprint2");
     if (l2 && !l2.hidden) l2.href = urls.full;
   }
   function clientBpUrls(c, sel){
@@ -1864,7 +1860,7 @@
     return { full: full, embed: embed };
   }
   function renderClientPlan(c, sel){
-    var box = $("planBox"), link = $("linkBlueprint"), link2 = $("linkBlueprint2");
+    var box = $("planBox"), link2 = $("linkBlueprint2");
     if (!box) return;
     sel = sel || OE.defaultSel(c);
     var urls = clientBpUrls(c, sel);
@@ -1874,11 +1870,9 @@
     if (!urls){
       box.className = "plan-body";
       box.innerHTML = planSVG(c.w, c.d, sel, g, c.dw);
-      if (link) link.hidden = true;
       if (link2) link2.hidden = true;
       return;
     }
-    if (link){ link.href = urls.full; link.hidden = false; }
     if (link2){ link2.href = urls.full; link2.hidden = false; }
     if ($("linkPlan")) $("linkPlan").hidden = true;
     /* 2026-12-28 핫픽스 — 도면 박스는 투명·확대 리빌 없이 항상 보이게 두고,
@@ -2099,7 +2093,7 @@
 
   /* ---------- 미리보기 예시 (토큰 없을 때) ---------- */
   var SAMPLE = {
-    name: "김민수", status: "done", created_at: "2026-12-16T08:41:00+09:00",
+    name: "예시 고객", status: "done", created_at: "2026-12-16T08:41:00+09:00",
     width_mm: 2000, depth_mm: 2000, height_mm: 2280,
     link_3d: "",
     memo: "[SIM_SPEC] {\"model\":\"ssp\",\"w\":2000,\"d\":2000,\"ab\":\"beige\",\"sl\":\"maple\",\"sp\":\"back\",\"light\":\"cob\",\"lt\":\"4000\",\"win\":\"800x800\",\"wp\":\"right\",\"hg\":\"right\",\"door\":\"center\",\"fl\":\"oak\"}\n[설치일] 2026-12-22 10:00\n[금액] 공급가액 4,836,364 · 합계 5,320,000 · 계약금 2,000,000"
