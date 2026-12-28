@@ -999,6 +999,8 @@ function simQueryStr(sp){
   q.set('sl', pick(SLAT, sp.sl).label);
   q.set('mo', pick(MOLDING, sp.mo || moldForArtboard(sp.ab)).label);
   q.set('fl', pick(FLOOR, sp.fl).label);
+  /* 02 스타일 트림(#4516) — 03 시그니처 추가금·요약을 상담 신청서가 같은 기준으로 읽도록 */
+  if (sp.tone === 'slat' || sp.tone === 'art'){ q.set('tone', sp.tone); if (sp.tone === 'art') q.set('tl', sp.tl || TONE_LOW_DEFAULT); }
   if (sp.lt !== '4000') q.set('lt', sp.lt);
   /* 룸 어쿠스틱 — 용도·패키지·수량을 상담 신청서와 3D 복귀 링크에 그대로 싣습니다 (베타 전용) */
   if (ROOM_ACOUSTIC && sp.ac && sp.ac.pkg && sp.ac.pkg !== 'none'){
@@ -1188,7 +1190,7 @@ function applyQueryParams(){
   }
   customEntry = gradeFromQuery(q) === 'custom';
   if (!q.has('w') && !q.has('ws') && !q.has('bb') && !q.has('sl') && !q.has('lm')
-      && !q.has('gr') && !q.has('grade') && !q.has('model')
+      && !q.has('gr') && !q.has('grade') && !q.has('model') && !q.has('tone')
       && !q.has('acu') && !q.has('acp')) return;
   const byLabel = (arr, v) => (arr.find(x => x.label === v) || {}).v;
   const w = +q.get('w') || state.w, d = +q.get('d') || state.d;
@@ -1203,6 +1205,7 @@ function applyQueryParams(){
     light: (q.get('lm') === 'rail' || q.get('lm') === 'cob' || q.get('lm') === 'rail_u') ? (q.get('lm') === 'rail' ? 'rail' : (q.get('lm') === 'rail_u' ? 'rail_u' : 'cob4000')) : state.light,
     lt: q.get('lt') === '6500' ? '6500' : '4000',
     fl: byLabel(FLOOR, q.get('fl')) || state.floor,
+    tone: q.get('tone') || undefined, tl: q.get('tl') || undefined,
     door: DOORS.some(x => x.v === q.get('da')) ? q.get('da') : state.door,
     hg: q.get('hg') === 'left' ? 'left' : 'right',
     win: WINDOWS.some(x => x.v === q.get('ws')) ? q.get('ws') : 'none',
