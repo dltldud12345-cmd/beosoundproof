@@ -550,6 +550,26 @@ def main():
               and "1,840,000" in e3["bal"] and "3,440,000" in e3["os"]["txt"] and "1,600,000" in e3["os"]["txt"], e3)
         shot(pg, "admin-390-customer-option-sync.png")
         shot_el(pg, '[data-amt="optsync"]', "admin-390-option-sync-money.png")
+        # 📄 견적서 · 계약서 (qiDoc) — 옵션 추가금이 총액·잔금에 반영, 계약금은 기본 트림 50% 고정
+        pg.evaluate("(qid) => { const b = document.querySelector('[data-qdoc=\"' + qid + '\"]'); if (b) b.click(); }", Q_CARE)
+        okq = wait_for(lambda: pg.evaluate("() => { const m = document.getElementById('qi-modal'); return m && !m.hidden; }"), 12)
+        time.sleep(0.6)
+        e5a = pg.evaluate("""() => {
+          const sw = document.getElementById('qi-sumwrap'), b = document.getElementById('qi-body');
+          const ta = document.querySelector('#qi-body textarea[data-qi="notes"]');
+          return { sum: sw ? sw.innerText.replace(/\\s+/g, ' ') : '', body: b ? b.innerText.replace(/\\s+/g, ' ') : '', notes: ta ? ta.value : '' };
+        }""")
+        check("E5 admin 견적서(qiDoc) — 고객 옵션 반영 총액 3,440,000원 · 특약에 「선택 옵션 반영 · 옵션 추가금 +240,000원」 안내",
+              okq and "3,440,000" in e5a["sum"] and "선택 옵션 반영" in e5a["notes"] and "옵션 추가금 +240,000원" in e5a["notes"],
+              (e5a["sum"][:160], e5a["notes"][-120:]))
+        pg.evaluate("() => { const b = document.querySelector('#qi-modal [data-qi-kind=\"계약서\"]'); if (b) b.click(); }")
+        time.sleep(0.7)
+        e5b = pg.evaluate("() => { const b = document.getElementById('qi-body'); return b ? b.innerText.replace(/\\s+/g, ' ') : ''; }")
+        check("E6 admin 계약서(qiDoc) — 총액 3,440,000원 · 계약금 1,600,000원(고정) · 잔금 1,840,000원",
+              all(x in e5b for x in ["3,440,000", "1,600,000", "1,840,000"]), e5b[:260])
+        shot(pg, "admin-390-quote-contract-option.png")
+        pg.evaluate("() => { const m = document.getElementById('qi-modal'); if (m) m.hidden = true; }")
+        time.sleep(0.2)
         ovE = overflow(pg)
         check("E4 admin 390 가로 넘침 0 · 오류 0",
               ovE <= 0 and not rec["console"] and not rec["pageerror"], (ovE, rec["console"][:2], rec["pageerror"][:2]))
