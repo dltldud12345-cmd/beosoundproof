@@ -131,26 +131,26 @@
     if (mode === 'edit' && !sel.pay) sel.pay = 'bank';
     var rcptMemo = { rcpt: sel.rcpt || '', rcptNote: sel.rcptNote || '' };
     var memoOpen = null;
-    var pv = { mode: '2d', ready: false, iframe: null, timer: 0, slow: false, applied: null };
+    /* 2026-12-28 — 3D 기본 메인 + 2D 보조(도면) 탭: 링크를 열자마자 3D 가 첫 화면에 바로 뜬다 */
+    var pv = { mode: '3d', ready: false, iframe: null, timer: 0, slow: false, applied: null };
     var toastTimer = 0;
 
     el.innerHTML =
       '<div class="ai">'
       + '<section class="aic aipvcard" id="aiPv" aria-label="선택 조합 실시간 미리보기">'
       + '<div class="aipv-head"><span class="aiceyebrow">LIVE PREVIEW</span><span class="aipv-mood" id="aiPvMood"></span>'
-      + '<div class="aipv-seg" id="aiPvSeg" data-mode="2d" role="group" aria-label="미리보기 방식">'
-      + '<button type="button" class="aipv-segb" data-pv="2d" aria-pressed="true">2D</button>'
-      + '<button type="button" class="aipv-segb" data-pv="3d" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg><span class="aipv-seg-l">3D로 돌려 보기</span><span class="aipv-seg-s">3D</span></button>'
+      + '<div class="aipv-seg" id="aiPvSeg" data-mode="3d" role="group" aria-label="미리보기 방식">'
+      + '<button type="button" class="aipv-segb" data-pv="3d" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg><span class="aipv-seg-l">3D 미리보기</span><span class="aipv-seg-s">3D</span></button>'
+      + '<button type="button" class="aipv-segb" data-pv="2d" aria-pressed="false"><span class="aipv-seg-l">2D 도면</span><span class="aipv-seg-s">2D</span></button>'
       + '</div></div>'
       + '<p class="aipv-for" id="aiPvFor"></p>'
       + '<div class="aipv-stage" id="aiPvStage">'
       + '<div id="aiPv2d"><div class="aipv-wrap" id="aiPvWrap"></div></div>'
       + '<div class="aipv-3d" id="aiPv3d" hidden>'
+      /* 3D 준비 전(2~4초)에는 뒤에 깔린 2D SVG 포스터가 그대로 보이고, 로딩 표시는 하단 반투명 칩으로만 */
       + '<div class="aipv-load" id="aiPv3dLoad" role="status">'
       + '<span class="aipv-ring" aria-hidden="true"></span>'
       + '<p>전용 3D 설계도를 불러오는 중…</p>'
-      + '<span class="aipv-sk" aria-hidden="true"><i></i><i></i><i></i></span>'
-      + '<small>처음 한 번만 불러오고, 옵션은 바로바로 바뀝니다</small>'
       + '</div>'
       + '<button type="button" class="aipv-gate" id="aiPvGate" data-pvact="live" aria-label="3D로 돌려 보기 — 손가락으로 회전·확대">'
       + '<b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.7-5.6"/><path d="M18 3v4h-4"/><path d="M20 12a8 8 0 0 1-13.7 5.6"/><path d="M6 21v-4h4"/></svg>탭해서 3D로 돌려 보기</b>'
@@ -415,8 +415,13 @@
         var bs = seg.querySelectorAll('.aipv-segb');
         for (var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', bs[i].getAttribute('data-pv') === pv.mode ? 'true' : 'false');
       }
-      var d2 = $('aiPv2d'), d3 = $('aiPv3d'), hint = $('aiPvHint');
-      if (d2) d2.hidden = pv.mode !== '2d';
+      var d2 = $('aiPv2d'), d3 = $('aiPv3d'), hint = $('aiPvHint'), stg = $('aiPvStage');
+      /* 2D SVG 는 3D 모드에서도 포스터로 항상 뒤에 깔아 둔다(빈 화면 0초). is-ready 가 되면 3D iframe 이 덮으며 페이드인. */
+      if (stg) stg.setAttribute('data-pvmode', pv.mode);
+      if (d2){
+        d2.hidden = false;
+        if (pv.mode === '3d') d2.setAttribute('aria-hidden', 'true'); else d2.removeAttribute('aria-hidden');
+      }
       if (d3) d3.hidden = pv.mode !== '3d';
       if (hint) hint.hidden = pv.mode !== '3d';
       syncPvToggle();
@@ -449,6 +454,7 @@
       f.setAttribute('title', '전용 3D 설계도 — 손가락으로 돌려 보실 수 있습니다');
       f.setAttribute('allow', 'fullscreen');
       f.src = pv3dUrl();
+      f.addEventListener('error', function(){ pv3dSlow(); });
       box.appendChild(f);
       pv.iframe = f; pv.ready = false; pv.slow = false;
       clearTimeout(pv.timer);
@@ -460,8 +466,10 @@
       var ld = $('aiPv3dLoad');
       if (!ld) return;
       ld.classList.remove('off');
-      ld.innerHTML = '<p>3D 미리보기를 불러오지 못했습니다.</p><small>2D 미리보기로 계속 보실 수 있어요.</small>'
-        + '<button type="button" class="aipv-back" data-pv="2d">2D 미리보기로 보기</button>';
+      ld.classList.add('is-err');
+      /* WebGL 오류·15초 타임아웃 — 2D 포스터는 그대로 남고, 한 번에 2D 도면으로 전환 */
+      ld.innerHTML = '<p>3D 미리보기를 불러오지 못했습니다.</p><small>2D 도면으로 계속 보실 수 있어요.</small>'
+        + '<button type="button" class="aipv-back" data-pv="2d">2D 도면으로 보기</button>';
     }
     function pvPayload(){
       var inc = contract.i || {};
@@ -492,8 +500,11 @@
     /* 2026-12-28 — 고객 페이지 세로 스크롤 보호:
        기본(비활성)은 iframe 이 터치를 가로채지 않는다. 게이트를 탭하면 is-live(그때만 회전·핀치),
        "크게 보기"를 탭하면 같은 iframe 을 화면 전체(is-full)로 키운다. */
-    /* 2026-12-28 — iOS Safari 3D 스크롤 전파 3중 잠금 (2/3):
-       3D iframe 안에서 손가락이 움직이는 동안만(beo:3d-touch start·move ~ end) 바깥 페이지를 잠근다. 손 때면 즉시 해제. */
+    /* 2026-12-28 — iOS Safari 3D 스크롤 전파 잠금 (2/3):
+       3D iframe 안에서 손가락이 움직이는 동안만(beo:3d-touch start·move ~ end) 바깥 페이지를 잠근다. 손 때면 즉시 해제.
+       ※ 작은(sticky) 3D 에서는 html/body overflow:hidden 을 절대 켜지 않는다 — overflow 토글이 sticky 좌표·문서 높이를
+         다시 계산시켜 화면이 통째로 튕기는 iOS Safari 버그의 원인이었다. aipv-touch-lock 은 touch-action·overscroll-behavior
+         만 걸고, 스크롤 전파는 passive:false touchmove preventDefault 로 막는다. (overflow 잠금은 전체 화면 aipv-full-lock 전용) */
     var touchLocked = false;
     function docTouchMoveBlock(e){ if (touchLocked && e.cancelable) e.preventDefault(); }
     function lockTouchScroll(on){
@@ -1279,7 +1290,7 @@
         document.body.classList.add('ai-bar-on');
       }
       syncPvCard();
-      if (pv.mode === '3d') pvPostApply();
+      if (pv.mode === '3d'){ ensurePv3d(); pvPostApply(); }
       queueStuck();
     }
 
@@ -1371,5 +1382,5 @@
     };
   }
 
-  root.BEOCareAllIn = { version: '20261228f', create: create, restore: restore };
+  root.BEOCareAllIn = { version: '20261228g', create: create, restore: restore };
 })(typeof window !== 'undefined' ? window : this);
