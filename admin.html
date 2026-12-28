@@ -3498,9 +3498,40 @@
   .care-hero .ic{line-height:1}
   .care-hero .tx b{line-height:1.25}
   @media (max-width:680px){
-    .qs-foot .qacts:first-child .abtn{white-space:normal;padding:6px 8px;min-height:44px;height:auto}
+    .qs-foot .qacts:first-child .abtn{white-space:normal;padding:6px 8px;min-height:44px;height:44px}
     .qs-foot .qacts:first-child .abtn .bt{white-space:normal;word-break:keep-all}
     .qs-foot .qacts:last-child .abtn{min-height:44px}
+  }
+
+  /* ---------- 2026-12-28 · 카드 하단 액션 대칭 그리드 (단색 선 아이콘 · 4/3/2열 균등) ----------
+     · 휴대폰(≤680) 2열 · iPad(681~1023) 3열 · PC(≥1024) 4열 — 12트랙 그리드에 span으로 맞춰
+       마지막 줄에 1·2·3개가 남으면 각각 1·2·3등분으로 꽉 채운다. */
+  .qs-foot.qacts-grid{display:block;margin-top:var(--sp-2);padding-top:var(--sp-2);border-top:1px solid var(--line2);--qspan:6}
+  .qs-foot.qacts-grid .qacts{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px;margin:0;align-items:stretch}
+  .qs-foot.qacts-grid .qacts + .qacts{margin-top:8px}
+  .qs-foot.qacts-grid .qacts .abtn{grid-column:span var(--qspan);width:100%;min-width:0;height:44px;min-height:44px;padding:0 6px;gap:5px;font-size:12.5px;font-weight:800;line-height:1.15;white-space:nowrap;overflow:hidden;box-sizing:border-box}
+  .qs-foot.qacts-grid .qacts .abtn .bi{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;flex:0 0 auto}
+  .qs-foot.qacts-grid .qacts .abtn .bi svg{display:block;width:16px;height:16px}
+  .qs-foot.qacts-grid .qacts .abtn .bt{display:inline-block;min-width:0;white-space:nowrap;line-height:1.15}
+  .qs-foot.qacts-grid .qacts-end{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .qs-foot.qacts-grid .qacts-end .abtn{grid-column:auto}
+  .qs-foot.qacts-grid .qacts-main .abtn:last-child:nth-child(odd){grid-column:span 12}
+  @media (min-width:681px) and (max-width:1023.98px){
+    .qs-foot.qacts-grid{--qspan:4}
+    .qs-foot.qacts-grid .qacts-main .abtn:last-child:nth-child(odd){grid-column:span 4}
+    .qs-foot.qacts-grid .qacts-main .abtn:last-child:nth-child(3n+1){grid-column:span 12}
+    .qs-foot.qacts-grid .qacts-main .abtn:nth-last-child(2):nth-child(3n+1),
+    .qs-foot.qacts-grid .qacts-main .abtn:last-child:nth-child(3n+2){grid-column:span 6}
+  }
+  @media (min-width:1024px){
+    .qs-foot.qacts-grid{--qspan:3}
+    .qs-foot.qacts-grid .qacts-main .abtn:last-child:nth-child(odd){grid-column:span 3}
+    .qs-foot.qacts-grid .qacts-main .abtn:last-child:nth-child(4n+1){grid-column:span 12}
+    .qs-foot.qacts-grid .qacts-main .abtn:nth-last-child(2):nth-child(4n+1),
+    .qs-foot.qacts-grid .qacts-main .abtn:last-child:nth-child(4n+2){grid-column:span 6}
+    .qs-foot.qacts-grid .qacts-main .abtn:nth-last-child(3):nth-child(4n+1),
+    .qs-foot.qacts-grid .qacts-main .abtn:nth-last-child(2):nth-child(4n+2),
+    .qs-foot.qacts-grid .qacts-main .abtn:last-child:nth-child(4n+3){grid-column:span 4}
   }
 </style>
 <link rel="stylesheet" href="assets/beo-photo-viewer.css?v=20261223a">
@@ -4268,7 +4299,7 @@
     var dl = delayOf(q);
     if (dl && dl.at) push(dl.at, "일정 변경");
     var ap = apprOf(q);
-    if (ap && ap.at) push(ap.at, "승인");
+    if (ap && ap.at) push(ap.at, "견적 확정");
     if (pm.agree){ var ag = null; try { ag = typeof pm.agree === "string" ? JSON.parse(pm.agree) : pm.agree; } catch (e) { ag = null; } if (ag && ag.agree_at) push(ag.agree_at, "고객 동의"); }
     /* 명시적 기록이 없을 때만 — 문의 후 누군가 손본 흔적(수정 시각)이 있으면 그 날짜를 최근 처리로 본다 */
     if (!best){
@@ -6709,7 +6740,7 @@
    - 확정가는 기존 계약 금액(total · 부가세 포함)에 그대로 들어가므로 계약서·일정·케어가
      같은 금액을 본다. 정가·할인 내역은 기기 저장(pipe.appr) + 메모 [승인] 태그에 남는다.
    ============================================================ */
-  var PAY_LINK_DEFAULT = "https://smartstore.naver.com/beosoundproof";
+  /* 페이히어 결제 링크는 대표가 붙여 넣은 실제 URL만 쓴다 — 예전 스마트스토어 기본 주소 자동 주입 제거 (2026-12-28) */
   function apxNum(v){ return Number(v || 0).toLocaleString("ko-KR"); }
   var APX_MODE_LABEL = { none: "할인 없음", amt: "금액", rate: "정률", final: "최종가" };
   /* 지방 1박 체류비 — 수도권 외 원거리 현장 1박 2일 시공 때 대표가 승인 패널에서 직접 켜고 끈다.
@@ -6875,7 +6906,7 @@
     else { list = auto.total; from = "auto"; }
     var c = apxCalc(list, mode, val);
     var pm = d.pm || (a && a.pm) || "";
-    var link = d.link || (a && a.link) || (pm === "card" ? PAY_LINK_DEFAULT : "");
+    var link = d.link || (a && a.link) || "";
     /* 지방 1박(추가금) — 정가·할인으로 계산한 금액 뒤에 더한다: 확정가 = 할인 적용가 + 150,000 */
     var stay = apxStayOf(d, a);
     var fee = stay ? APX_STAY_FEE : 0;
@@ -6970,7 +7001,7 @@
         out.push("");
         out.push("· 카드·할부 결제");
         out.push("  페이히어 결제 링크");
-        out.push("  " + (cur.link || a.link || PAY_LINK_DEFAULT));
+        out.push("  " + (cur.link || a.link || "[페이히어 결제 링크를 붙여 넣어 주세요]"));
         out.push("  링크에서 카드·할부(개월)를 골라");
         out.push("  계약금을 결제해 주세요.");
         out.push("  잔금도 같은 링크에서 결제합니다.");
@@ -7168,7 +7199,7 @@
     var st = stageOf(q);
     var paid = (st === "reserved" || st === "done");   /* 통합 단계 — 예약확정 이후는 계약금이 들어온 건 */
     var depAt = pipeOf(q.id).depAt || "";    var c1 = careStampOf(q, 1), c2 = careStampOf(q, 2), c3 = careStampOf(q, 3);
-    var labels = ["접수", "승인", "결제 요청", "입금 확인", "시공·케어"];
+    var labels = ["접수", "견적 확정", "결제 요청", "입금 확인", "시공·케어"];
     var idx = paid ? 4 : (a ? 3 : 2);   /* 지금 해야 하는 칸 (1~5) */
     var flow = '<div class="apx-flow">' + labels.map(function(lb, i){
       var n = i + 1;
@@ -7321,7 +7352,7 @@
       out.push("💳 카드 · 할부");
       out.push("  페이히어 결제 링크");
       out.push("· 결제 링크");
-      out.push("  " + ((a && a.link) || payLinkOf(q) || PAY_LINK_DEFAULT));
+      out.push("  " + ((a && a.link) || payLinkOf(q) || "[페이히어 결제 링크를 붙여 넣어 주세요]"));
       out.push("· 링크에서 카드 · 할부(개월)를 골라");
       out.push("  계약금을 결제해 주세요.");
       out.push("  잔금도 같은 링크에서 결제합니다.");
@@ -7362,13 +7393,13 @@
       : "사양·규격을 읽지 못했습니다 — 정가를 직접 넣어 주세요";
     var optNames = auto.opts.filter(function(o){ return o.p > 0; }).map(function(o){ return o.t; }).join(" · ");
     var resTxt = (a
-      ? "승인 " + fmtDate(a.at) + " · 정가 " + won(a.list) + (a.disc ? " → " + label + " −" + won(a.disc) : "") + (a.stay ? " + 지방 1박 " + won(a.stayFee || APX_STAY_FEE) : "") + " → 확정 " + won(a.final)
+      ? "견적 확정 " + fmtDate(a.at) + " · 정가 " + won(a.list) + (a.disc ? " → " + label + " −" + won(a.disc) : "") + (a.stay ? " + 지방 1박 " + won(a.stayFee || APX_STAY_FEE) : "") + " → 확정 " + won(a.final)
         + " · " + (a.pm === "card" ? "카드·할부" : "계좌입금")
       : "");
 
     var html = '<div class="apx' + (done ? " done" : "") + '" data-apx="' + esc(q.id) + '">'
-      + '<div class="apx-h"><b>✅ 대표 승인</b><span class="sub">정가 → 특별할인 → 확정가 · 결제수단</span>'
-      + '<span class="apx-pill' + (done ? "" : " no") + '">' + (done ? "승인됨" : "대기") + '</span></div>'
+      + '<div class="apx-h"><b>✅ 견적 확정 · 저장</b><span class="sub">정가 → 특별할인 → 확정가 · 결제수단</span>'
+      + '<span class="apx-pill' + (done ? "" : " no") + '">' + (done ? "저장됨" : "미저장") + '</span></div>'
       + '<div class="apx-line"><span>정가 (부가세 포함)</span><span class="apx-listin">'
       + '<input type="text" inputmode="numeric" data-apx-in="list" value="' + (c.list ? apxNum(c.list) : "") + '" placeholder="정가 직접 입력" aria-label="정가">'
       + '<span class="unit">원</span>'
@@ -7405,12 +7436,13 @@
       + '<button type="button" data-apx-pm="card" aria-pressed="' + (cur.pm === "card" ? "true" : "false") + '">💳 카드 · 할부<small>페이히어 결제 링크</small></button>'
       + '</div>'
       + (cur.pm === "card"
-        ? '<div class="apx-link"><input type="url" data-apx-in="link" value="' + esc(cur.link || PAY_LINK_DEFAULT) + '" placeholder="페이히어 결제 링크 주소를 붙여넣어 주세요" aria-label="페이히어 결제 링크">'
-          + '<a class="apx-mini" href="' + esc(cur.link || PAY_LINK_DEFAULT) + '" target="_blank" rel="noopener">열기 ↗</a></div>'
+        ? '<div class="apx-link"><input type="url" data-apx-in="link" value="' + esc(cur.link || "") + '" placeholder="페이히어 결제 링크를 붙여 넣어 주세요" aria-label="페이히어 결제 링크">'
+          + (cur.link ? '<a class="apx-mini" href="' + esc(cur.link) + '" target="_blank" rel="noopener">열기 ↗</a>' : '')
+          + '</div>'
         : '')
-      + (stale ? '<div class="apx-err">계약 금액이 승인 뒤에 바뀌었습니다 — 아래 계산대로 다시 승인해 주세요</div>' : '')
+      + (stale ? '<div class="apx-err">계약 금액이 견적 확정 뒤에 바뀌었습니다 — 아래 계산대로 다시 저장해 주세요</div>' : '')
       + '<div class="apx-err" data-apx-err hidden></div>'
-      + '<button type="button" class="apx-go" data-apx-go="1">' + (done ? "✅ 승인 내용 다시 저장" : "✅ 승인 — 계약서 · 결제 안내 · 케어 1단계") + '</button>'
+      + '<button type="button" class="apx-go" data-apx-go="1">' + (done ? "✅ 견적 확정 내용 다시 저장" : "✅ 견적 확정 · 저장") + '</button>'
       + (done
         ? '<div class="apx-note" data-apx-out="res">' + esc(resTxt) + '</div>'
           + apxFlowHtml(q)
@@ -11296,6 +11328,26 @@ function openContractModal(q){
     if (window.BEO_WEATHER) window.BEO_WEATHER.mount(app);
   }
 
+  /* 카드 하단 버튼 단색 선 아이콘 (2026-12-28 · 이모지 들쑥날쑥 → 같은 16px 선 아이콘으로 통일) */
+  function abtnIco(k){
+    var P = {
+      tel: '<path d="M6.5 3.5h3l1.5 4-2 1.5a12 12 0 0 0 6 6l1.5-2 4 1.5v3a2 2 0 0 1-2 2A16 16 0 0 1 4.5 5.5a2 2 0 0 1 2-2z"/>',
+      sms: '<path d="M4 5h16v11H9l-5 4V5z"/><path d="M8 9h8M8 12h5"/>',
+      sim: '<path d="M12 3l8 8-8 8-8-8 8-8z"/><circle cx="12" cy="11" r="2.2"/>',
+      plan: '<path d="M5 3h9l5 5v13H5V3z"/><path d="M14 3v5h5M8 13h8M8 17h5"/>',
+      calc: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8"/><path d="M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 18h.01M12 18h.01M16 18h.01"/>',
+      care: '<path d="M12 3l7 3v5c0 4.4-3 8.3-7 10-4-1.7-7-5.6-7-10V6l7-3z"/><path d="M9 12l2.2 2.2L15.5 10"/>',
+      quote: '<path d="M5 4h14v16H5z"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+      confirm: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M9 14l2 2 4-4"/>',
+      party: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z"/>',
+      doc: '<path d="M6 3h8l4 4v14H6V3z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',
+      done: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+      undo: '<path d="M9 7L4 12l5 5"/><path d="M4 12h10a5 5 0 0 1 0 10h-3"/>',
+      del: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>'
+    };
+    return '<span class="bi" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (P[k] || "") + '</svg></span>';
+  }
+
   function renderQuoteCard(q, isNewTab){
     q = effectiveQuote(q);
     var st = q.__stage || stageOf(q);
@@ -11640,23 +11692,23 @@ function openContractModal(q){
       + (pm.listingUrl ? '<div class="memo-box"><b style="display:block;font-size:12px;color:#8A6A1F;margin-bottom:3px">🔗 매물 링크</b>' + linkify(pm.listingUrl) + '</div>' : '')
       + photosHtml
       + '</details>'
-      + '<div class="qs-foot">'
-      + '  <div class="qacts">'
-      + (phoneDigits ? '<a class="abtn solid" href="tel:' + esc(phoneDigits) + '"><span class="bi" aria-hidden="true">📞</span><span class="bt">전화</span></a>' : '')
-      + (phoneDigits ? '<a class="abtn" href="sms:' + esc(phoneDigits) + '"><span class="bi" aria-hidden="true">💬</span><span class="bt">문자</span></a>' : '')
-      + (isNewTab ? '    <a class="abtn doc" href="configurator.html?' + simQ + '" target="_blank" rel="noopener"><span class="bi" aria-hidden="true">🎨</span><span class="bt">시뮬레이터</span></a>' : '')
-      + (isNewTab ? '    <a class="abtn doc" href="' + esc(blueprintUrlFor(q)) + '" target="_blank" rel="noopener" data-bp-link="' + esc(q.id) + '"><span class="bi" aria-hidden="true">📐</span><span class="bt">이 치수로 도면 열기</span></a>' : '')
-      + (isNewTab ? '    <button type="button" class="abtn doc" data-qcalc="' + esc(q.id) + '"><span class="bi" aria-hidden="true">🧮</span><span class="bt">단가 계산</span></button>' : '')
-      + (isNewTab ? '    <a class="abtn carelink" href="care-admin.html?id=' + encodeURIComponent(q.id) + '&v=20261210a"><span class="bi" aria-hidden="true">🛡️</span><span class="bt">고객 케어</span></a>' : '')   /* 고객 케어는 신규설치 전용 — 이전설치 카드에는 두지 않는다(2026-12-10 대표 지시) */
-      + '    <button type="button" class="abtn" data-qquote="' + esc(q.id) + '"><span class="bi" aria-hidden="true">📝</span><span class="bt">간단 견적 복사</span></button>'
-      + '    <button type="button" class="abtn" data-qconfirm="' + esc(q.id) + '"><span class="bi" aria-hidden="true">📗</span><span class="bt">예약 확정 복사</span></button>'
-      + (st === "done" ? '    <button type="button" class="abtn" data-qdonenote="' + esc(q.id) + '"><span class="bi" aria-hidden="true">🎉</span><span class="bt">완료 안내 복사</span></button>' : '')
-      + '    <button type="button" class="abtn keyquote" data-qdoc="' + esc(q.id) + '"><span class="bi" aria-hidden="true">📄</span><span class="bt">견적서 · 계약서</span></button>'
+      + '<div class="qs-foot qacts-grid">'
+      + '  <div class="qacts qacts-main">'
+      + (phoneDigits ? '<a class="abtn solid" href="tel:' + esc(phoneDigits) + '">' + abtnIco("tel") + '<span class="bt">전화</span></a>' : '')
+      + (phoneDigits ? '<a class="abtn" href="sms:' + esc(phoneDigits) + '">' + abtnIco("sms") + '<span class="bt">문자</span></a>' : '')
+      + (isNewTab ? '    <a class="abtn doc" href="configurator.html?' + simQ + '" target="_blank" rel="noopener">' + abtnIco("sim") + '<span class="bt">시뮬레이터</span></a>' : '')
+      + (isNewTab ? '    <a class="abtn doc" href="' + esc(blueprintUrlFor(q)) + '" target="_blank" rel="noopener" data-bp-link="' + esc(q.id) + '">' + abtnIco("plan") + '<span class="bt">이 치수로 도면 열기</span></a>' : '')
+      + (isNewTab ? '    <button type="button" class="abtn doc" data-qcalc="' + esc(q.id) + '">' + abtnIco("calc") + '<span class="bt">단가 계산</span></button>' : '')
+      + (isNewTab ? '    <a class="abtn carelink" href="care-admin.html?id=' + encodeURIComponent(q.id) + '&v=20261210a">' + abtnIco("care") + '<span class="bt">고객 케어</span></a>' : '')   /* 고객 케어는 신규설치 전용 — 이전설치 카드에는 두지 않는다(2026-12-10 대표 지시) */
+      + '    <button type="button" class="abtn" data-qquote="' + esc(q.id) + '">' + abtnIco("quote") + '<span class="bt">간단 견적 복사</span></button>'
+      + '    <button type="button" class="abtn" data-qconfirm="' + esc(q.id) + '">' + abtnIco("confirm") + '<span class="bt">예약 확정 복사</span></button>'
+      + (st === "done" ? '    <button type="button" class="abtn" data-qdonenote="' + esc(q.id) + '">' + abtnIco("party") + '<span class="bt">완료 안내 복사</span></button>' : '')
+      + '    <button type="button" class="abtn keyquote" data-qdoc="' + esc(q.id) + '">' + abtnIco("doc") + '<span class="bt">견적서 · 계약서</span></button>'
       + '  </div>'
-      + '  <div class="qacts">'
-      + (st === "done" ? '<button type="button" class="abtn undo" data-qundone="' + esc(q.id) + '"><span class="bi" aria-hidden="true">↩️</span><span class="bt">완료 취소 (예약확정으로)</span></button>' : '')
-      + (st !== "done" ? '<button type="button" class="abtn done" data-qdone="' + esc(q.id) + '"><span class="bi" aria-hidden="true">✅</span><span class="bt">설치 완료</span></button>' : '')
-      + '    <button type="button" class="abtn danger" data-qdel="' + esc(q.id) + '">삭제</button>'
+      + '  <div class="qacts qacts-end">'
+      + (st === "done" ? '<button type="button" class="abtn undo" data-qundone="' + esc(q.id) + '" aria-label="완료 취소 (예약확정으로)" title="완료 취소 (예약확정으로)">' + abtnIco("undo") + '<span class="bt">완료 취소</span></button>' : '')
+      + (st !== "done" ? '<button type="button" class="abtn done" data-qdone="' + esc(q.id) + '">' + abtnIco("done") + '<span class="bt">설치 완료</span></button>' : '')
+      + '    <button type="button" class="abtn danger" data-qdel="' + esc(q.id) + '">' + abtnIco("del") + '<span class="bt">삭제</span></button>'
       + '  </div>'
       + '</div>'
       + '</article>';
@@ -20343,7 +20395,7 @@ function qiPasteApplyRaw(raw, fromOcr){
           var ph = cardEl.querySelector('.pay-hint');
           if (ph) ph.textContent = payHintFor(payOf(q));
         }
-        toast("승인했습니다 — 확정가 " + won(r.appr.final) + " · " + (r.appr.pm === "card" ? "카드·할부" : "계좌입금"));
+        toast("견적을 확정했습니다 — 확정가 " + won(r.appr.final) + " · " + (r.appr.pm === "card" ? "카드·할부" : "계좌입금"));
         return;
       }
       if (t.hasAttribute("data-apxdoc")){ qiOpen(t.getAttribute("data-apxdoc")); return; }
@@ -20414,8 +20466,10 @@ function qiPasteApplyRaw(raw, fromOcr){
       if (t && t.getAttribute && t.getAttribute("data-apx-in") === "link"){
         var q = apxQuoteOf(t);
         if (q && t.closest) {
-          var a = t.parentNode ? t.parentNode.querySelector("a.apx-mini") : null;
-          if (a){ a.href = t.value || PAY_LINK_DEFAULT; }
+          onInput(e);
+          var lbox = t.closest("[data-apx]");
+          if (lbox) lbox.outerHTML = apxCardHtml(q);   /* 링크 유무에 따라 「열기 ↗」 버튼을 다시 그린다 */
+          return;
         }
       }
       onInput(e);

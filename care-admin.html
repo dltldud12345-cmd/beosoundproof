@@ -51,7 +51,7 @@
   }
   .tb-title{flex:1 1 auto;min-width:0}
   .tb-title b{display:block;font-size:17px;font-weight:800;letter-spacing:-.03em}
-  .tb-title span{display:block;font-size:11.5px;font-weight:600;color:var(--muted);margin-top:1px}
+  .tb-title span{display:block;font-size:11.5px;font-weight:600;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .tb-act{flex:0 0 auto;display:flex;gap:6px}
   .tbtn{
     height:44px;padding:0 12px;border-radius:11px;border:1px solid var(--line);background:#fff;
@@ -63,7 +63,7 @@
 
   /* ---------- 3단계 탭 ---------- */
   .phasebar{display:flex;align-items:center;gap:8px;margin-bottom:10px}
-  .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;flex:1 1 auto;min-width:0}
+  .tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;flex:1 1 auto;min-width:0;width:100%}
   .ptab{
     display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:0 8px;
     border:1px solid var(--line);border-radius:12px;background:#fff;font-size:13px;font-weight:800;color:var(--ink2);
@@ -101,9 +101,10 @@
   .pill.contract{background:var(--amber-bg);border-color:#F2C877;color:var(--amber)}
   .pill.paid{background:var(--blue-bg);border-color:#93C5FD;color:var(--blue)}
   .pill.done{background:var(--ink);border-color:var(--ink);color:#fff}
+  .c-tools{margin-left:auto;display:flex;align-items:center;gap:6px;flex:0 0 auto}
   .c-tel{
-    margin-left:auto;display:inline-flex;align-items:center;min-height:44px;padding:0 11px;border-radius:999px;
-    font-size:12.5px;font-weight:800;color:var(--accent-d);background:var(--accent-t);white-space:nowrap;letter-spacing:0;
+    display:inline-flex;align-items:center;min-height:44px;padding:0 11px;border-radius:999px;
+    font-size:12px;font-weight:800;color:var(--accent-d);background:var(--accent-t);white-space:nowrap;letter-spacing:0;
   }
   .c-tel.none{color:var(--muted);background:var(--soft)}
 
@@ -115,10 +116,9 @@
   .c-r2 .due b{color:var(--ink2);font-weight:800}
   .c-r2 .due.soon b{color:var(--warn)}
 
-  .c-r3{display:flex;align-items:center;gap:8px;margin-top:12px}
   .foldbtn{
-    flex:1 1 auto;min-height:48px;padding:0 14px;border:1px solid var(--line);border-radius:13px;background:#fff;
-    font-size:12.5px;font-weight:800;color:var(--ink2);display:inline-flex;align-items:center;gap:4px;white-space:nowrap;
+    flex:0 0 auto;min-height:44px;padding:0 11px;border:1px solid var(--line);border-radius:11px;background:#fff;
+    font-size:12px;font-weight:800;color:var(--ink2);display:inline-flex;align-items:center;gap:3px;white-space:nowrap;
   }
   .foldbtn svg{width:12px;height:12px;transition:transform .16s ease}
   .foldbtn[aria-expanded="true"]{background:var(--soft)}
@@ -318,10 +318,13 @@
 
   /* ---------- 개별 삭제 (2단계 인라인 확인 · 12px 라운드 · 8px 간격 · 44px 터치) ---------- */
   .delrow{display:flex;justify-content:flex-end;margin-top:8px}
+  .c-danger{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line2)}
+  .c-danger .delrow{margin-top:0}
+  .c-danger .delbox{margin-top:0}
   .delbtn{
     display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0 12px;
-    border:1px solid #E4B4AE;border-radius:12px;background:#FFF6F4;color:#B3261E;
-    font-size:12.5px;font-weight:800;white-space:nowrap;
+    border:1px solid #E4B4AE;border-radius:10px;background:#FFF6F4;color:#B3261E;
+    font-size:11.5px;font-weight:800;white-space:nowrap;
   }
   .delbtn:active{background:#FBE7E3}
   .delbox{
@@ -355,9 +358,7 @@
   .toast.show{opacity:1;transform:translate(-50%,0)}
 
   @media (max-width:420px){
-    .tb-title span{display:none}
     .ptab{font-size:12.5px;gap:4px}
-    .total{display:none}
   }
 
   /* 2026-12-27 #52427 · 상단·박스 안 아이콘+텍스트 세로 가운데 정렬 통일 (390·360) */
@@ -557,7 +558,7 @@
 <header class="top">
   <div class="top-in">
     <a class="tback" href="admin.html" aria-label="관리자로 돌아가기">←</a>
-    <div class="tb-title"><b>고객 케어</b><span>신규설치 고객 · 고객 화면·케어 문서</span></div>
+    <div class="tb-title"><b>고객 케어</b><span id="tb-sub">신규설치 고객 · 전체 0명</span></div>
     <div class="tb-act">
       <button type="button" class="tbtn" id="btn-refresh">새로고침</button>
       <a class="tbtn dark" href="admin.html">관리자</a>
@@ -3022,13 +3023,14 @@
       + '<div class="dr"><dt>옵션</dt><dd>' + (i.opts.length ? i.opts.map(function(o){ return '<span class="chip">' + esc(o) + '</span>'; }).join("") : '<span style="color:var(--muted)">기본 사양</span>') + '</dd></div>'
       + '<div class="dr"><dt>계약 · 입금</dt><dd>' + (payLine.length ? esc(payLine.join(" · ")) : '<span style="color:var(--muted)">금액 미입력</span>')
       + '<small>진행 ' + esc((STAGE_BY_V[cs.stage] || {}).label || "") + '</small></dd></div>'
-      + (apprTxt ? '<div class="dr"><dt>대표 승인</dt><dd>' + esc(apprTxt) + '</dd></div>' : '')
+      + (apprTxt ? '<div class="dr"><dt>견적 확정</dt><dd>' + esc(apprTxt) + '</dd></div>' : '')
       + '<div class="dr"><dt>동의</dt><dd>' + agreeText(ag) + '</dd></div>'
       + '<div class="dr"><dt>접수</dt><dd>#' + esc(String(q.id || "").slice(0, 8).toUpperCase()) + ' · ' + esc(fmtDate(q.created_at)) + '</dd></div>'
       + (i.memo ? '<div class="dr"><dt>메모</dt><dd>' + memoCellHtml(i.memo) + '</dd></div>' : '')
       + '</dl>'
       + dHtml
       + '<div class="actgrid qlinks" data-qlinks="' + esc(q.id) + '">' + links.join("") + '</div>'
+      + '<div class="c-danger">' + delControlHtml("quote:" + String(q.id), esc(i.name) + ' · ' + esc(i.plane) + ' · 케어 링크와 고객 문의도 함께 삭제되며 되돌릴 수 없습니다') + '</div>'
       + '</div>';
   }
 
@@ -3049,21 +3051,20 @@
         + (i.install.time ? ' ' + esc(i.install.time) : '') + (dlab ? ' · ' + esc(dlab) : '') + '</span>'
       : '<span class="due">설치일 미정</span>';
 
-    return '<article class="cust" data-cid="' + esc(q.id) + '">'
+    return '<article class="cust' + (open ? ' is-open' : '') + '" data-cid="' + esc(q.id) + '">'
       + '<div class="c-r1">'
       + '<b class="c-name">' + esc(i.name) + '</b>'
       + pillHtml(cs.phase)
       + (cs.phase.k === "build" ? '<span class="pill baldue">잔금 대기' + (i.money.balance != null && Number(i.money.balance) > 0 ? ' · ' + esc(won(i.money.balance)) : '') + '</span>' : '')
       + (crqPendFor(q.id) ? '<span class="pill payreq">💳 카드 결제 요청</span>' : '')
+      + '<span class="c-tools">'
       + (phone ? '<a class="c-tel" href="tel:' + phone + '">' + esc(prettyPhone(i.phone)) + '</a>' : '<span class="c-tel none">연락처 없음</span>')
+      + '<button type="button" class="foldbtn" data-fold="' + esc(q.id) + '" aria-expanded="' + (open ? "true" : "false") + '" aria-controls="d-' + esc(q.id) + '"><span class="fold-tx">' + (open ? "접기" : "상세") + '</span>'
+      + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>'
+      + '</span>'
       + '</div>'
       + '<div class="c-r2"><span class="spec">' + specBits.join(' <i class="dot">·</i> ') + '</span>' + due + '</div>'
-      + '<div class="c-r3">'
-      + '<button type="button" class="foldbtn" data-fold="' + esc(q.id) + '" aria-expanded="' + (open ? "true" : "false") + '" aria-controls="d-' + esc(q.id) + '">상세'
-      + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>'
-      + '</div>'
       + (open ? detailHtml(q, cs, i) : '<div class="c-detail" id="d-' + esc(q.id) + '" hidden></div>')
-      + delControlHtml("quote:" + String(q.id), esc(i.name) + ' · ' + esc(i.plane) + ' · 케어 링크와 고객 문의도 함께 삭제되며 되돌릴 수 없습니다')
       + '</article>';
   }
 
@@ -3120,11 +3121,13 @@
           : '<div class="empty"><b>' + (scoped.length ? "조건에 맞는 고객이 없습니다" : "고객 케어 등록 고객이 없습니다") + '</b>'
             + (scoped.length ? "검색어나 단계를 바꿔 보세요." : "admin.html 신규설치 탭에서 고객 카드의 <b>🛡️ 고객 케어</b>로 들어와 전용 링크를 만들면 여기에 나타납니다.") + '</div>');
 
+    var tbSub = document.getElementById("tb-sub");
+    if (tbSub) tbSub.textContent = "신규설치 고객 · 전체 " + c.all + "명";
+
     app.innerHTML =
       cardReqBarHtml(cardReqPending())
       + '<div class="phasebar">'
       + '<div class="tabs" role="group" aria-label="진행 단계">' + tabs + '</div>'
-      + '<span class="total">전체 ' + c.all + '명</span>'
       + '</div>'
       + '<div class="toolbar">'
       + '<div class="search"><input id="q" type="search" placeholder="고객명 · 연락처 · 주소 · 규격 검색" value="' + esc(state.query) + '" aria-label="검색">'
@@ -3171,7 +3174,13 @@
       box.hidden = true;
       box.innerHTML = "";
     }
-    if (btn) btn.setAttribute("aria-expanded", open ? "true" : "false");
+    if (btn){
+      btn.setAttribute("aria-expanded", open ? "true" : "false");
+      var tx = btn.querySelector(".fold-tx");
+      if (tx) tx.textContent = open ? "접기" : "상세";
+    }
+    article.classList.toggle("is-open", open);
+    if (!open && state.delTarget === "quote:" + String(id)) state.delTarget = "";
   }
 
   function bind(){
