@@ -515,7 +515,17 @@
   .pk-diff b{color:#16242B}
   .pk-warn{background:#FFF7E6;border:1px solid #F0C36B;border-radius:7px;padding:6px 9px;font-size:9.2px;line-height:1.55;color:#6B4E12;margin-top:5px}
   .pk-tag{display:inline-block;font-size:8.5px;font-weight:800;border-radius:999px;padding:1px 7px;background:#F5EFE4;color:#9A7B4F;margin-left:4px;vertical-align:1px}
-  @media (max-width:760px){
+  /* 04 · 높이 단면도 (2026-12-28 대표 승인) — 박 사장님 시공 의뢰 2쪽 */
+  .pk-page + .pk-page{margin-top:12px}
+  .pk-sec-svg{border:1px solid #DED6C6;border-radius:8px;background:#fff;padding:5px 6px;margin-top:4px;overflow:hidden}
+  .pk-sec-svg svg{display:block;width:100%;height:auto}
+  .pk-sec-svg svg text{font-family:inherit}
+  .pk-hi{margin-top:6px;border:1px solid #E7DAC4;background:#F5EFE4;border-radius:7px;padding:5px 9px;font-size:9.6px;line-height:1.5;color:#33454E}
+  .pk-hi b{color:#16242B}
+  .pk-hi span{color:#6A7A82}
+  .pk-sheet2 .pk-check{margin-top:7px}
+  /* ※ 아래 화면용 모바일 규칙은 인쇄(@media print)에 절대 섞이지 않게 screen 한정 — iPad Safari 는 인쇄 시 창 폭(820px)으로 미디어쿼리를 재서 print 규칙을 덮어쓴다(WebKit #250685). */
+  @media screen and (max-width:760px){
     .pk-page{padding:14px 13px 13px;font-size:13px}
     .pk-body{grid-template-columns:minmax(0,1fr);gap:10px}
     .pk-title{font-size:19px}
@@ -537,19 +547,65 @@
     .pk-kvs{grid-template-columns:1fr}
     .pk-diff,.pk-warn,.pk-sub{font-size:11px}
   }
+  /* ================= 인쇄 / PDF (2026-12-28 2차 근본 수정) =================
+     · iPad Safari 는 @page size/margin 을 무시하고 인쇄 대화상자가 준 종이(A4 세로)의 인쇄 가능 영역(≈187mm)에 그대로 조판한다
+       → 고정 mm 그리드(120mm 등)를 쓰면 오른쪽 02 카드가 찌그러지고 03 이 다음 쪽으로 잘린다(IMG_0815).
+     · 그래서 인쇄는 ① 모든 폭을 비율(fr)로만 잡고 ② 글자 크기는 px 로 고정해 인쇄 폭이 187~190mm 어디서든 같은 1쪽 비율이 되게 한다.
+     · 배경·모달 스크림·blur·transform·position:fixed 는 전부 제거하고 #ordveil 만 static 으로 단독 렌더. */
   @media print{
-    @page{size:A4 portrait;margin:6mm}
-    html.ord-print, html.ord-print body{background:#fff !important}
+    @page{size:A4 portrait;margin:10mm}
+    html.ord-print, html.ord-print body{background:#fff !important;margin:0 !important;padding:0 !important;height:auto !important;max-height:none !important;overflow:visible !important;-webkit-text-size-adjust:100%}
     html.ord-print body > *:not(#ordveil){display:none !important}
-    html.ord-print #ordveil{position:static;display:block;background:#fff;inset:auto;overflow:visible}
-    html.ord-print #ordveil .ordbar{display:none}
-    html.ord-print #ordveil .ordscroll{overflow:visible;padding:0;display:block}
-    html.ord-print .ordsheet{max-width:none;margin:0}
-    html.ord-print .pk-page{box-shadow:none;border-radius:0;padding:0;background:#fff;font-size:9px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-    html.ord-print .pk-body{grid-template-columns:120mm minmax(0,1fr);gap:4mm}
-    html.ord-print .pk-plan{overflow:visible}
-    html.ord-print .pk-plan svg{min-width:0}
-    html.ord-print .pk-c3{grid-template-columns:1fr 1fr 1fr;gap:6px}
+    html.ord-print #ordveil{position:static !important;inset:auto !important;display:block !important;width:auto !important;height:auto !important;max-height:none !important;overflow:visible !important;background:#fff !important;z-index:auto !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+    html.ord-print #ordveil .ordbar{display:none !important}
+    html.ord-print #ordveil .ordscroll{display:block !important;overflow:visible !important;height:auto !important;min-height:0 !important;padding:0 !important;-webkit-overflow-scrolling:auto !important}
+    html.ord-print .ordsheet{display:block !important;width:auto !important;max-width:none !important;margin:0 !important}
+    html.ord-print .ordload{display:none !important}
+    html.ord-print .pk-page{box-shadow:none !important;border-radius:0 !important;padding:0 !important;margin:0 !important;width:100% !important;max-width:none !important;background:#fff !important;font-size:15px;line-height:1.45;word-break:keep-all;overflow-wrap:normal;-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important}
+    html.ord-print .pk-page + .pk-page{break-before:page;page-break-before:always;margin-top:0 !important}
+    html.ord-print .pk-top{padding-bottom:7px;border-bottom-width:2px}
+    html.ord-print .pk-title{font-size:30px}
+    html.ord-print .pk-brand{font-size:12px}
+    html.ord-print .pk-meta{font-size:12px;line-height:1.5}
+    html.ord-print .pk-hello{font-size:14.5px;line-height:1.55;margin-top:8px}
+    html.ord-print .pk-body{grid-template-columns:minmax(0,1fr) minmax(0,1.02fr) !important;gap:13px !important;margin-top:9px;align-items:start}
+    html.ord-print .pk-h2{font-size:12px;margin-bottom:4px}
+    html.ord-print .pk-plan{overflow:visible !important;padding:4px}
+    html.ord-print .pk-plan svg{display:block !important;width:100% !important;max-width:100% !important;height:auto !important;min-width:0 !important}
+    html.ord-print .pk-cap{font-size:10.5px;margin-top:3px}
+    html.ord-print .pk-specs{grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:5px !important}
+    html.ord-print .pk-spec{padding:5px 7px !important;break-inside:avoid;page-break-inside:avoid}
+    html.ord-print .pk-spec .k{font-size:10.4px}
+    html.ord-print .pk-spec .v{font-size:16px;white-space:nowrap;line-height:1.25;letter-spacing:-.03em}
+    html.ord-print .pk-spec .s{font-size:10.4px;line-height:1.35}
+    html.ord-print .pk-pair{gap:5px;margin-top:5px}
+    html.ord-print .pk-card{padding:6px 8px;break-inside:avoid;page-break-inside:avoid}
+    html.ord-print .pk-card .h{font-size:10.6px}
+    html.ord-print .pk-card .h b{font-size:11.8px}
+    html.ord-print .pk-card .line{font-size:11.2px;line-height:1.45}
+    html.ord-print .pk-table{font-size:10.4px}
+    html.ord-print .pk-table th{font-size:9.8px}
+    html.ord-print .pk-table td{padding:1.6px 0}
+    html.ord-print .pk-check{break-inside:avoid;page-break-inside:avoid;padding:8px 10px;margin-top:9px}
+    html.ord-print .pk-check .ch{font-size:11.2px}
+    html.ord-print .pk-check .ch b{font-size:12.8px}
+    html.ord-print .pk-c3{grid-template-columns:1fr 1fr 1fr !important;gap:10px !important}
+    html.ord-print .pk-c3 > div{font-size:11.6px;line-height:1.45}
+    html.ord-print .pk-c3 i{width:18px;height:18px;flex:0 0 18px;font-size:9.5px}
+    html.ord-print .pk-note{break-inside:avoid;page-break-inside:avoid;font-size:11.4px;line-height:1.45;padding:7px 10px;margin-top:8px}
+    html.ord-print .pk-foot{break-inside:avoid;page-break-inside:avoid;font-size:10.8px;padding-top:6px;margin-top:7px}
+    html.ord-print .pk-sec{break-inside:avoid;page-break-inside:avoid;padding:9px 12px;margin-top:9px}
+    html.ord-print .pk-sec > h3{font-size:12.4px}
+    html.ord-print .pk-sec > h3 b{font-size:15px}
+    html.ord-print .pk-sec > h3 span{font-size:10.8px}
+    html.ord-print .pk-kvs{font-size:11.8px;line-height:1.45;gap:4px 13px}
+    html.ord-print .pk-sub{font-size:11px;line-height:1.4}
+    html.ord-print .pk-diff{font-size:11.4px;line-height:1.45}
+    html.ord-print .pk-warn{font-size:11.4px;padding:7px 10px}
+    html.ord-print .pk-sec-svg{padding:4px 5px;margin-top:5px;break-inside:avoid;page-break-inside:avoid}
+    html.ord-print .pk-sec-svg svg{display:block !important;width:100% !important;max-width:100% !important;height:auto !important}
+    html.ord-print .pk-hi{font-size:12.2px;padding:7px 10px;margin-top:7px;break-inside:avoid;page-break-inside:avoid}
+    html.ord-print .pk-sheet2 .pk-hello{margin-top:8px}
   }
 </style>
 </head>
@@ -2035,6 +2091,84 @@
   function pkSpec(k, v, s){
     return '<div class="pk-spec"><div class="k">' + esc(k) + '</div><div class="v">' + esc(v) + '</div>' + (s ? '<div class="s">' + esc(s) + '</div>' : '') + '</div>';
   }
+  /* 04 · 높이 단면도(옆에서 본 모습) — 2026-12-28 대표 승인. 고객별 확정 치수(외고 · 벽체 PB · 천장 마블/세움띠 · 실측 층고 · 문)로 현장마다 다시 그린다. */
+  function buildHeightSectionSvg(cf, bandH){
+    var ac = cf.ac;
+    var H = Math.max(1, Number(ac.h) || 0);
+    var FLOOR = 90;
+    var wallTop = Math.max(0, Number(cf.wallTop) || 0);
+    var lower = Math.min(1000, wallTop), upper = Math.max(0, wallTop - lower);
+    var ceilBand = Math.max(0, H - wallTop - FLOOR);
+    var dw = Math.max(0, Number(ac.dw) || 0), dh = Math.max(0, Number(cf.dh) || 0);
+    var ceilMeas = (cf.measured && cf.measured.ceil > 0) ? Number(cf.measured.ceil) : 0;
+    var gap = ceilMeas ? Math.max(0, ceilMeas - H) : 0;
+    var hasFill = !!cf.hasFill, fillH = hasFill ? Math.max(0, Number(cf.fillH) || 0) : 0;
+    var X0 = 170, X1 = 580, BW = X1 - X0, ctr = Math.round((X0 + X1) / 2);
+    var yT = 42, yB = 316, TH = yB - yT;
+    var k = TH / H;
+    var floorPx = Math.max(26, Math.round(FLOOR * k));
+    var ceilPx = ceilBand > 0 ? Math.max(24, Math.round(ceilBand * k)) : 0;
+    var wallPx = Math.max(70, TH - floorPx - ceilPx);
+    var yW0 = yT + ceilPx, yW1 = yW0 + wallPx;
+    var upPx = wallTop > 0 ? Math.round(wallPx * upper / wallTop) : 0, loPx = wallPx - upPx, yUp1 = yW0 + upPx;
+    var drW = Math.max(28, Math.round(BW * Math.min(dw, ac.w) / Math.max(1, ac.w)));
+    var drX = X0 + 18, drX2 = Math.min(X1 - 8, drX + drW);
+    var drTopY = yW1 - Math.round(wallPx * Math.min(dh, Math.max(1, wallTop)) / Math.max(1, wallTop));
+    var labX = (drX2 + 10 < X1 - 80) ? Math.round((drX2 + 10 + X1) / 2) : ctr;
+    var s = '<svg viewBox="0 0 860 350" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="높이 단면도">';
+    if (ceilMeas){
+      var yLine = yT - Math.max(12, Math.round(gap * k));
+      s += '<line x1="112" y1="' + yLine + '" x2="720" y2="' + yLine + '" stroke="#dc2626" stroke-width="2" stroke-dasharray="7 5"/>';
+      s += '<text x="734" y="' + (yLine + 4) + '" font-size="13" font-weight="700" fill="#dc2626">실측 층고 ' + esc(num(ceilMeas)) + ' ㎜</text>';
+      if (gap > 0){
+        s += '<rect x="' + X0 + '" y="' + yLine + '" width="' + BW + '" height="' + (yT - yLine) + '" fill="#fee2e2" opacity="0.85"/>';
+        s += '<text x="' + ctr + '" y="' + (yT - 2) + '" text-anchor="middle" font-size="11.5" font-weight="700" fill="#b91c1c">위 여유 ' + esc(num(gap)) + ' ㎜' + (gap <= 40 ? ' (손 닿는 한계)' : '') + '</text>';
+      }
+    }
+    s += '<line x1="' + X0 + '" y1="' + yT + '" x2="' + X0 + '" y2="' + yB + '" stroke="#1c2430" stroke-width="3.4"/>';
+    s += '<line x1="' + X1 + '" y1="' + yT + '" x2="' + X1 + '" y2="' + yB + '" stroke="#1c2430" stroke-width="3.4"/>';
+    if (ceilPx > 0){
+      s += '<rect x="' + (X0 + 3) + '" y="' + yT + '" width="' + (BW - 6) + '" height="' + ceilPx + '" fill="#e8dfd1" stroke="#8c6d46" stroke-width="1.4"/>';
+      s += '<text x="' + ctr + '" y="' + Math.round(yT + ceilPx / 2 + 4) + '" text-anchor="middle" font-size="11.5" font-weight="700" fill="#5c4628">천장 · 마블 ' + esc(cf.cmLabel) + (bandH && ceilBand === bandH ? ' · 세움띠 15×' + esc(String(bandH)) : '') + ' (' + esc(num(ceilBand)) + ' ㎜)</text>';
+    }
+    if (upPx > 0){
+      s += '<rect x="' + (X0 + 3) + '" y="' + yW0 + '" width="' + (BW - 6) + '" height="' + upPx + '" fill="#eef4f1" stroke="#2f6f5e" stroke-width="1.4"/>';
+      s += '<text x="' + labX + '" y="' + Math.round(yW0 + upPx / 2 + 8) + '" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e4e41">벽체 PB 상단 ' + esc(num(upper)) + ' ㎜</text>';
+    }
+    s += '<rect x="' + (X0 + 3) + '" y="' + yUp1 + '" width="' + (BW - 6) + '" height="' + loPx + '" fill="#e3efe9" stroke="#2f6f5e" stroke-width="1.4"/>';
+    s += '<text x="' + labX + '" y="' + Math.round(yUp1 + loPx / 2 + 6) + '" text-anchor="middle" font-size="14.5" font-weight="800" fill="#1e4e41">벽체 PB 하단 ' + esc(num(lower)) + ' ㎜</text>';
+    s += '<rect x="' + (X0 + 3) + '" y="' + yW1 + '" width="' + (BW - 6) + '" height="' + floorPx + '" fill="#e5e7eb" stroke="#4b5563" stroke-width="1.4"/>';
+    s += '<text x="' + ctr + '" y="' + Math.round(yW1 + floorPx / 2 + 4) + '" text-anchor="middle" font-size="11.5" font-weight="700" fill="#374151">바닥 · 마블 60T + PB 2겹 (90 ㎜)</text>';
+    s += '<line x1="112" y1="' + yB + '" x2="720" y2="' + yB + '" stroke="#1c2430" stroke-width="2.4"/>';
+    s += '<text x="734" y="' + (yB + 4) + '" font-size="12.5" font-weight="600" fill="#334155">기존 방 바닥 (기준 0)</text>';
+    var lx = X0 - 24, midY = Math.round((yT + yB) / 2);
+    s += '<line x1="' + lx + '" y1="' + yT + '" x2="' + lx + '" y2="' + yB + '" stroke="#1c2430" stroke-width="1.6"/>';
+    s += '<line x1="' + (lx - 8) + '" y1="' + yT + '" x2="' + (lx + 8) + '" y2="' + yT + '" stroke="#1c2430" stroke-width="1.6"/>';
+    s += '<line x1="' + (lx - 8) + '" y1="' + yB + '" x2="' + (lx + 8) + '" y2="' + yB + '" stroke="#1c2430" stroke-width="1.6"/>';
+    s += '<text x="' + (lx - 12) + '" y="' + (midY - 2) + '" text-anchor="end" font-size="14.5" font-weight="800" fill="#1c2430">외고 ' + esc(num(H)) + '</text>';
+    s += '<text x="' + (lx - 12) + '" y="' + (midY + 16) + '" text-anchor="end" font-size="11.5" fill="#64748b">(알판 높이)</text>';
+    var rx = X1 + 18, pbMid = Math.round((yW0 + yW1) / 2);
+    s += '<line x1="' + rx + '" y1="' + yW0 + '" x2="' + rx + '" y2="' + yW1 + '" stroke="#2f6f5e" stroke-width="1.7"/>';
+    s += '<line x1="' + (rx - 8) + '" y1="' + yW0 + '" x2="' + (rx + 8) + '" y2="' + yW0 + '" stroke="#2f6f5e" stroke-width="1.7"/>';
+    s += '<line x1="' + (rx - 8) + '" y1="' + yW1 + '" x2="' + (rx + 8) + '" y2="' + yW1 + '" stroke="#2f6f5e" stroke-width="1.7"/>';
+    s += '<text x="' + (rx + 11) + '" y="' + (pbMid - 2) + '" font-size="14.5" font-weight="800" fill="#1e4e41">벽체 PB ' + esc(num(wallTop)) + '</text>';
+    s += '<text x="' + (rx + 11) + '" y="' + (pbMid + 16) + '" font-size="12" fill="#2f6f5e">' + esc(num(lower) + ' + ' + num(upper)) + '</text>';
+    s += '<rect x="' + drX + '" y="' + drTopY + '" width="' + (drX2 - drX) + '" height="' + (yW1 - drTopY) + '" fill="none" stroke="#b45309" stroke-width="1.9" stroke-dasharray="5 4"/>';
+    if (hasFill && (drTopY - yW0) > 3){
+      s += '<rect x="' + drX + '" y="' + yW0 + '" width="' + (drX2 - drX) + '" height="' + (drTopY - yW0) + '" fill="#fef3c7" stroke="#b45309" stroke-width="1.3"/>';
+      s += '<text x="' + Math.round((drX + drX2) / 2) + '" y="' + Math.round((yW0 + drTopY) / 2 + 4) + '" text-anchor="middle" font-size="11" font-weight="700" fill="#92400e">문위틀 ' + esc(num(fillH)) + '</text>';
+    }
+    s += '<text x="' + Math.round((drX + drX2) / 2) + '" y="' + (yB + 24) + '" text-anchor="middle" font-size="12" font-weight="700" fill="#b45309">문 ' + esc(num(dw)) + ' × ' + esc(num(dh)) + ' (위 여유 ' + esc(num(Math.max(0, wallTop - dh))) + ')</text>';
+    if (cf.low){
+      var pxc = X1 - 100, pw = 62;
+      if (pxc - pw / 2 > drX2 + 8){
+        s += '<rect x="' + (pxc - pw / 2) + '" y="' + (yW0 + 5) + '" width="' + pw + '" height="9" rx="4.5" fill="#f59e0b"/>';
+        s += '<text x="' + (X1 - 10) + '" y="' + (yW0 + 28) + '" text-anchor="end" font-size="11.5" font-weight="700" fill="#b45309">초슬림 중앙등 1구</text>';
+      }
+    }
+    s += '</svg>';
+    return s;
+  }
   function buildParkPackHtml(q, cf, data){
     var ac = cf.ac;
     var name = (ac.c.n || "고객") + " 님";
@@ -2088,9 +2222,16 @@
       + '<div><i>02</i><span>외부 알판 높이 <b>' + esc(num(ac.h) + " ㎜") + '</b>' + (cf.measured && cf.measured.ceil ? ' (실측 층고 ' + esc(num(cf.measured.ceil)) + ' − ' + esc(num(Math.max(0, cf.measured.ceil - ac.h))) + ')' : '') + ' · ' + esc(cf.extName + " " + cf.ext.length + "면") + '입니다.</span></div>'
       + '<div><i>03</i><span>문 <b>' + esc(num(ac.dw) + " × " + num(cf.dh)) + '</b> · ' + (cf.hasFill ? '문위틀(채움판) ' + esc(num(cf.fillH)) + ' ㎜ 포함입니다' : '문위틀(채움판)은 생략입니다') + '. 개구부 ' + esc(num(ac.dw + 2)) + ' ㎜로 봐 주세요.</span></div>'
       + '</div></div>';
-    return '<div class="pk-page">'
+    var ceilBandMm = Math.max(0, ac.h - cf.wallTop - 90);
+    var topMeta = '고객 <b>' + esc(name) + '</b> · 도면 <b>A-101</b><br>작성일 <b>' + esc(todayLocal()) + '</b> · 베오방음<br>문의 <b>010-3001-5906</b>';
+    var footHtml = '<div class="pk-foot"><div><b>베오방음</b> · 방음부스 제작 · 이전설치 &nbsp; beosoundproof.com · 010-3001-5906</div><div style="text-align:right">사장님 노하우대로 편하게 봐 주세요 · 다르게 잡으실 부분 있으면 언제든 말씀해 주세요</div></div>';
+    var hiHtml = '<div class="pk-hi"><b>핵심 확인</b> · 바닥 90 + 벽체 PB ' + esc(num(cf.wallTop)) + ' + 천장 ' + esc(num(ceilBandMm)) + ' = 외고 <b>' + esc(num(ac.h) + ' ㎜') + '</b>'
+      + (cf.measured && cf.measured.ceil ? ' <span>(실측 층고 ' + esc(num(cf.measured.ceil)) + ' − 외고 ' + esc(num(ac.h)) + ' = 위 여유 ' + esc(num(Math.max(0, cf.measured.ceil - ac.h))) + ' ㎜)</span>' : '')
+      + (cf.hasFill ? ' <span>· 문위틀(채움판) ' + esc(num(cf.fillH)) + ' ㎜ 포함</span>' : ' <span>· 문위틀(채움판) 생략</span>')
+      + '</div>';
+    return '<div class="pk-page pk-sheet1">'
       + '<div class="pk-top"><div><div class="pk-brand">BEO SOUNDPROOF · 시공 의뢰 1장</div><div class="pk-title">현장 확정 치수' + (cf.site ? ' · ' + esc(cf.site) : '') + '</div></div>'
-      + '<div class="pk-meta">고객 <b>' + esc(name) + '</b> · 도면 <b>A-101</b><br>작성일 <b>' + esc(todayLocal()) + '</b> · 베오방음<br>문의 <b>010-3001-5906</b></div></div>'
+      + '<div class="pk-meta">' + topMeta + '</div></div>'
       + '<p class="pk-hello">사장님, 이번 현장 치수가 확정되어 한 장으로 정리해 드립니다.<br>아래 <b>참고용 집계</b>는 저희가 뽑아본 수량이니, 사장님 노하우대로 편하게 봐 주시고<br>다르게 잡으실 부분은 말씀해 주세요.</p>'
       + '<div class="pk-body"><div class="pk-left"><div class="pk-h2">01 · A-101 벽체 평면도</div>'
       + '<div class="pk-plan">' + data.svg + '</div>'
@@ -2101,9 +2242,18 @@
       + '<div class="pk-card" style="margin-top:4px"><div class="h">바닥 15T 합판 2겹 · <b>' + esc(String(floorTotal)) + '장</b> · 강화마루 <b>' + esc(String(maruBox)) + ' BOX</b></div>' + floorTable + '</div>'
       + '<div class="pk-card" style="margin-top:4px"><div class="h">외부 알판 9T · ' + esc(cf.extName + " " + cf.ext.length + "면") + ' · <b>' + esc(String(extTotal)) + '장</b></div>' + extTable + '</div>'
       + '</div></div>'
+      + footHtml
+      + '</div>'
+      + '<div class="pk-page pk-sheet2">'
+      + '<div class="pk-top"><div><div class="pk-brand">BEO SOUNDPROOF · 시공 의뢰 1장</div><div class="pk-title">높이 단면' + (cf.site ? ' · ' + esc(cf.site) : '') + '</div></div>'
+      + '<div class="pk-meta">' + topMeta + '</div></div>'
+      + '<p class="pk-hello">옆에서 본 높이 구성입니다. 바닥 · 벽체 PB · 천장 순으로 쌓아 올린 높이가 외고와 맞는지 한눈에 봐 주세요.</p>'
+      + '<div class="pk-h2" style="margin-top:6px">04 · 높이 단면도 (옆에서 본 모습)</div>'
+      + '<div class="pk-sec-svg">' + buildHeightSectionSvg(cf, (data.model && data.model.ceilBandH) || 110) + '</div>'
+      + hiHtml
       + checkHtml
       + '<div class="pk-note"><b>참고만 해 주세요.</b> 위 수량은 저희 시스템에서 참고용으로 뽑아본 것입니다. PB 틀·바닥 합판·외부 알판 재단은 사장님 공장 기준으로 편하게 맞춰 주시면 됩니다. 문·라인타공·몰딩·아트보드·마블폼은 저희가 따로 발주합니다.</div>'
-      + '<div class="pk-foot"><div><b>베오방음</b> · 방음부스 제작 · 이전설치 &nbsp; beosoundproof.com · 010-3001-5906</div><div style="text-align:right">사장님 노하우대로 편하게 봐 주세요 · 다르게 잡으실 부분 있으면 언제든 말씀해 주세요</div></div>'
+      + footHtml
       + '</div>';
   }
   /* 02 투톤(표준)은 하단 800 / 상단 1,180 — blueprint bnbOrder 는 01 스탠다드 발주 규칙(1,000/980)을 쓰므로 하단·상단 높이만 확정값으로 바꾼다. */
@@ -2126,6 +2276,50 @@
       lowHead: (bnb.lowHead || "").replace(/^1000쪽/, cf.toneLow + "쪽"),
       upHead: (bnb.upHead || "").replace(new RegExp("^" + upOld + "쪽"), cf.toneHigh + "쪽")
     });
+  }
+  /* 01 스탠다드(단색 · fin off)는 상·하 2분할(하단 1,000 + 상단 자투리) 없이 벽 높이 통짜(artH × 폭) 한 장으로 합산한다
+     — 2026-12-28 대표 확정: "두개로 투톤일때만 나뉘어야지" (02 투톤 · 03 시그니처만 분할 유지). */
+  function mergeStdBnb(bnb, artH){
+    if (!bnb || !Array.isArray(bnb.groups)) return null;
+    var reLow = /^1000쪽\s*면치기/, reUp = /^\d+쪽\s*면치기\s*\(상단/;
+    var lowQ = {}, upQ = {}, order = [], groups = [], hit = false, insertAt = -1;
+    bnb.groups.forEach(function(g){
+      var h = String(g.header || "");
+      if (reLow.test(h) || reUp.test(h)){
+        hit = true;
+        if (insertAt < 0) insertAt = groups.length;
+        var isLow = reLow.test(h);
+        (g.rows || []).forEach(function(r){
+          var p = String(r.s).split("*").map(Number);
+          if (p.length !== 2 || !(p[1] > 0)) return;
+          var w = p[1];
+          if (!(w in lowQ)){ lowQ[w] = 0; upQ[w] = 0; order.push(w); }
+          if (isLow) lowQ[w] += r.q; else upQ[w] += r.q;
+        });
+        return;
+      }
+      groups.push({ header: h, rows: (g.rows || []).map(function(r){ return { s: r.s, q: r.q }; }) });
+    });
+    if (!hit || !order.length) return null;
+    var rows = order.map(function(w){ return { w: w, s: Math.round(artH) + "*" + w, q: Math.max(lowQ[w] || 0, upQ[w] || 0) }; })
+      .filter(function(r){ return r.q > 0; });
+    rows.sort(function(a, b){
+      var rank = function(w){ return w === 600 ? 0 : (w > 600 ? 1 : 2); };
+      return rank(a.w) - rank(b.w) || b.w - a.w;
+    });
+    var wallAfter = rows.reduce(function(a, r){ return a + r.q; }, 0);
+    var wallBefore = order.reduce(function(a, w){ return a + (lowQ[w] || 0) + (upQ[w] || 0); }, 0);
+    groups.splice(insertAt < 0 ? groups.length : insertAt, 0, {
+      header: Math.round(artH) + "쪽 면치기 (통짜 · 단색 · 상하 분할 없음)",
+      rows: rows.map(function(r){ return { s: r.s, q: r.q }; })
+    });
+    var count = 0, area = 0;
+    groups.forEach(function(g){ (g.rows || []).forEach(function(r){
+      var p = String(r.s).split("*").map(Number);
+      count += r.q; if (p.length === 2) area += p[0] * p[1] * r.q / 1e6;
+    }); });
+    return { bnb: Object.assign({}, bnb, { groups: groups, count: count, area: area }), artH: Math.round(artH),
+             beforeCount: bnb.count, beforeWall: wallBefore, afterWall: wallAfter, count: count, area: area };
   }
   function buildSupplierHtml(q, cf, data){
     var ac = cf.ac;
@@ -2151,18 +2345,21 @@
       + '<div>15T 세움 띠 · 내부 9T 마감 <b>' + esc((bpInner9 ? String(bpInner9.amount) + "㎡ / " + bpInner9.boards + "장" : "—")) + '</b></div></div>'
       + '<div class="pk-sub">천장 마블폼은 575×975 두 장이 포개지게 575·975 방향으로 나눈 최소 장수입니다(양 방향 중 적은 값).</div></div>';
     /* 아트보드 */
+    var stdMerge = (cf.fin === "off" && bnb) ? mergeStdBnb(bnb, cf.artH) : null;
+    var bnbTable = stdMerge ? stdMerge.bnb : bnb;
     var bnbHtml = '<div class="pk-sec"><h3>2 · 아트보드 (비앤비) <b>1,220 × 2,420</b><span>현재 고객 치수 · 선택 옵션 반영</span></h3>';
-    if (bnb){
-      var area = bnbArea(bnb);
+    if (bnbTable){
+      var area = bnbArea(bnbTable);
       var boardArea = Math.max(1, Math.ceil(area * 1.05 / (1.22 * 2.42)));
-      bnbHtml += '<div class="pk-kvs"><div>마감 <b>' + esc((slat && slat.finName) || "01 스탠다드") + ' · ' + esc(bnb.colorLine || "") + '</b></div>'
-        + '<div>조각 <b>' + esc(String(bnb.count)) + '개</b> · 면적 <b>' + esc(area.toFixed(1)) + '㎡</b> · 원판 <b>약 ' + esc(String(boardArea)) + '장</b> <span style="color:#6A7A82">(면적×1.05)</span></div></div>';
+      bnbHtml += '<div class="pk-kvs"><div>마감 <b>' + esc((slat && slat.finName) || "01 스탠다드") + ' · ' + esc(bnbTable.colorLine || "") + '</b></div>'
+        + '<div>조각 <b>' + esc(String(bnbTable.count)) + '개</b> · 면적 <b>' + esc(area.toFixed(1)) + '㎡</b> · 원판 <b>약 ' + esc(String(boardArea)) + '장</b> <span style="color:#6A7A82">(면적×1.05)</span></div></div>';
       bnbHtml += '<table class="pk-table"><tr><th>면치기 구분 · 규격 (㎜)</th><th>수량</th></tr>';
-      (bnb.groups || []).forEach(function(g){
+      (bnbTable.groups || []).forEach(function(g){
         bnbHtml += '<tr><td colspan="2" style="font-weight:800;color:#9A7B4F;padding-top:5px;text-align:left">' + esc(g.header) + '</td></tr>';
         g.rows.forEach(function(r){ bnbHtml += '<tr><td>' + esc(String(r.s).replace("*", " × ")) + '</td><td>' + esc(String(r.q)) + '개</td></tr>'; });
       });
       bnbHtml += '</table>';
+      if (cf.fin === "off") bnbHtml += '<div class="pk-sub">01 스탠다드(단색) — 상·하 분할 없이 벽 높이 ' + esc(num(cf.artH)) + ' 통짜 1장으로 합산했습니다(02 투톤·03 시그니처만 분할).</div>';
       if (cf.fin === "art") bnbHtml += '<div class="pk-sub">02 투톤 재단: 하단 ' + esc(num(cf.toneLow)) + ' / 상단 ' + esc(num(cf.toneHigh)) + ' (명목 ' + esc(num(cf.toneLow === 1000 ? 600 : 1200)) + ') — 확정 벽체 ' + esc(num(cf.wallTop)) + ' 기준.</div>';
       if (cf.fin === "slat") bnbHtml += '<div class="pk-sub">03 시그니처 확정 분할: 하단 ' + esc(num(cf.toneLow)) + ' / 상단 ' + esc(num(cf.toneHigh)) + ' — 도면 모델(하단 800)과 차이는 아래 3번 참고(확인 필요).</div>';
     } else bnbHtml += '<div class="pk-warn">아트보드 발주 계산을 읽지 못했습니다.</div>';
@@ -2193,6 +2390,7 @@
     var diffs = [];
     if (m.wallTop !== cf.wallTop) diffs.push('<b>벽체 PB 높이</b> — 확정 <b>' + esc(num(cf.wallTop)) + '</b> (외고 − 200) · blueprint ' + esc(num(m.wallTop)) + ' → 상단 판 ' + esc(num(cf.stackUp)) + ' 적용');
     if (m.artH !== cf.artH) diffs.push('<b>아트보드 높이</b> — 확정 <b>' + esc(num(cf.artH)) + '</b> (벽체 − 20) · blueprint ' + esc(num(m.artH)));
+    if (cf.fin === "off" && stdMerge) diffs.push('<b>01 스탠다드 단색 통짜 병합</b> — 하단 1,000 + 상단 ' + esc(num(cf.stackUp)) + ' 2분할 대신 <b>' + esc(num(cf.artH)) + ' × 폭 통짜 ' + esc(String(stdMerge.afterWall)) + '장</b> (조각 ' + esc(String(stdMerge.beforeWall)) + ' → ' + esc(String(stdMerge.afterWall)) + '개) · 투톤·시그니처만 분할');
     if (bpCeil && bpCeil !== cf.ceilSheets) diffs.push('<b>천장 마블폼 장수</b> — 확정 <b>' + esc(String(cf.ceilSheets)) + '장</b> (575×975 실규격) · blueprint BOM ' + esc(String(bpCeil)) + '장 (면적식)');
     if (cf.fin === "art" && (cf.toneLow !== 1000 || m.artH - 1000 !== cf.toneHigh)) diffs.push('<b>02 투톤 상·하 분할</b> — 확정 하단 ' + esc(num(cf.toneLow)) + ' / 상단 <b>' + esc(num(cf.toneHigh)) + '</b> · blueprint 1,000 / ' + esc(num(m.artH - 1000)));
     if (cf.fin === "slat"){
@@ -2213,6 +2411,29 @@
       + '</div>';
   }
   var ORD_MODAL = null;
+  /* 인쇄 / PDF 파일명 — 인쇄 직전 document.title 을 현장별 이름으로 바꿔 저장되게 하고(afterprint·닫기 때 원래 제목 복구).
+     예) 박사장님_시공의뢰_은평구다락방_전용우 · 한경희_비앤비_발주표_은평구다락방_전용우 */
+  var ORD_TITLE_ORIG = null, ORD_TITLE_TIMER = null;
+  function tidyFilePart(s){ return String(s == null ? "" : s).replace(/[\\\/:*?"<>|\r\n\t]+/g, " ").replace(/\s+/g, "").trim(); }
+  function ordFileName(kind, cf){
+    var nm = tidyFilePart(cf && cf.ac && cf.ac.c ? cf.ac.c.n : "");
+    var site = tidyFilePart(cf && cf.site ? cf.site : "");
+    var parts = [kind === "sup" ? "한경희_비앤비_발주표" : "박사장님_시공의뢰"];
+    if (site) parts.push(site);
+    if (nm) parts.push(nm);
+    if (parts.length === 1) parts.push("현장");
+    return parts.join("_");
+  }
+  function setOrdTitle(t){
+    if (ORD_TITLE_ORIG === null) ORD_TITLE_ORIG = document.title;
+    if (t) document.title = t;
+    clearTimeout(ORD_TITLE_TIMER);
+    ORD_TITLE_TIMER = setTimeout(restoreOrdTitle, 180000);
+  }
+  function restoreOrdTitle(){
+    clearTimeout(ORD_TITLE_TIMER); ORD_TITLE_TIMER = null;
+    if (ORD_TITLE_ORIG !== null){ document.title = ORD_TITLE_ORIG; ORD_TITLE_ORIG = null; }
+  }
   function ensureOrdModal(){
     if (ORD_MODAL) return ORD_MODAL;
     var veil = document.createElement("div");
@@ -2227,37 +2448,48 @@
       var t = e.target.closest ? e.target.closest("#ordClose,#ordPrint") : null;
       if (!t){ if (e.target === veil) closeOrdModal(); return; }
       if (t.id === "ordClose") closeOrdModal();
-      else if (t.id === "ordPrint"){ try { window.print(); } catch(err){} }
+      else if (t.id === "ordPrint"){
+        if (ORD_MODAL && ORD_MODAL.file) setOrdTitle(ORD_MODAL.file);
+        try { window.print(); } catch(err){}
+      }
     });
     document.addEventListener("keydown", function(e){ if (e.key === "Escape" && ORD_MODAL && !ORD_MODAL.veil.hidden) closeOrdModal(); });
-    ORD_MODAL = { veil: veil, title: veil.querySelector("#ordTitle"), sheet: veil.querySelector("#ordSheet") };
+    window.addEventListener("beforeprint", function(){ if (ORD_MODAL && !ORD_MODAL.veil.hidden && ORD_MODAL.file) setOrdTitle(ORD_MODAL.file); });
+    window.addEventListener("afterprint", function(){ restoreOrdTitle(); });
+    ORD_MODAL = { veil: veil, title: veil.querySelector("#ordTitle"), sheet: veil.querySelector("#ordSheet"), file: "" };
     return ORD_MODAL;
   }
-  function openOrdModal(title, html){
+  /* 인쇄에서 단위(㎜·mm)가 숫자와 떨어져 줄바꿈되지 않게 줄바꿈 없는 공백으로 묶는다 */
+  function ordNbsp(html){ return String(html).replace(/ ㎜/g, "&nbsp;㎜").replace(/ mm\b/g, "&nbsp;mm"); }
+  function openOrdModal(title, html, file){
     var md = ensureOrdModal();
     md.title.textContent = title;
-    md.sheet.innerHTML = html;
+    md.file = file || "";
+    md.sheet.innerHTML = ordNbsp(html);
     md.veil.hidden = false;
     document.documentElement.classList.add("ord-print");
     document.body.style.overflow = "hidden";
+    if (md.file) setOrdTitle(md.file);
     try { md.veil.querySelector(".ordscroll").scrollTop = 0; } catch(e){}
   }
-  function setOrdSheet(html){ if (ORD_MODAL) ORD_MODAL.sheet.innerHTML = html; }
+  function setOrdSheet(html){ if (ORD_MODAL) ORD_MODAL.sheet.innerHTML = ordNbsp(html); }
   function closeOrdModal(){
     if (!ORD_MODAL) return;
     ORD_MODAL.veil.hidden = true;
     ORD_MODAL.sheet.innerHTML = "";
+    ORD_MODAL.file = "";
     document.documentElement.classList.remove("ord-print");
     document.body.style.overflow = "";
+    restoreOrdTitle();
   }
   function showParkPack(q){
     var cf = confirmedFacts(q);
-    openOrdModal("박 사장님 시공 의뢰 1장", '<div class="ordload">도면 계산 불러오는 중…</div>');
+    openOrdModal("박 사장님 시공 의뢰 1장", '<div class="ordload">도면 계산 불러오는 중…</div>', ordFileName("park", cf));
     loadBpData(q, function(data){ setOrdSheet(buildParkPackHtml(q, cf, data)); });
   }
   function showSupplierSheet(q){
     var cf = confirmedFacts(q);
-    openOrdModal("한경희 · 비앤비 발주표", '<div class="ordload">도면 계산 불러오는 중…</div>');
+    openOrdModal("한경희 · 비앤비 발주표", '<div class="ordload">도면 계산 불러오는 중…</div>', ordFileName("sup", cf));
     loadBpData(q, function(data){ setOrdSheet(buildSupplierHtml(q, cf, data)); });
   }
   function optPreviewHtml(q, ac, saved){
