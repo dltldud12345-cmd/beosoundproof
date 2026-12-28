@@ -76,7 +76,7 @@
 }
 </script>
 <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon-96.png?v=3">
-<link rel="stylesheet" href="assets/configurator-beta.css?v=20261228b">
+<link rel="stylesheet" href="assets/configurator-beta.css?v=20261228c">
 <link rel="stylesheet" href="assets/atelier-config.css?v=20261210m">
 <!-- 2026-12-27 · options.html `LIVE PREVIEW 3D로 돌려 보기` 전용 임베드 뷰어 (?embed=1 · ?exact=1)
      · ?embed=1 : 상단 헤더 · 옵션 패널 · 가격/견적 바 · 도구를 숨기고 3D 캔버스만 꽉 차게
@@ -575,7 +575,8 @@ html.beo-embed .beo-embed-badge{display:flex}
       </div>
     </div>
 
-    <!-- 2026-12-27 A안 미니멀 — 하단 고정 바는 '총액 + 견적 상담' 한 줄(≈64px)만.
+    <!-- 2026-12-28 견적 상담 동선 — 중간 스텝(01~03)은 '총액 + 상담만 먼저 + 다음 단계',
+         마지막 04 견적에서만 '이 사양으로 견적 상담' 주 버튼입니다. 라벨·동작은 configurator-beta.js syncFooterFlow() 가 맞춥니다.
          아래의 보조 액션·요약·사업자 고지(#quoteExtras)는 JS 가 04 견적 탭 안으로 옮깁니다 (노드·ID·핸들러 그대로). -->
     <div class="panel-foot">
       <div class="pf-row">
@@ -583,8 +584,9 @@ html.beo-embed .beo-embed-badge{display:flex}
           <span>총액 · 부가세 포함</span>
           <b id="footPrice">—</b>
         </div>
+        <button type="button" class="pf-consult-first" id="ctaConsultFirst">상담만 먼저</button>
         <button type="button" class="btn btn-primary" id="ctaMain">
-          견적 상담
+          다음 단계
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M12 5l7 7-7 7"/></svg>
         </button>
       </div>
@@ -708,7 +710,7 @@ html.beo-embed .beo-embed-badge{display:flex}
 <script src="assets/ps-pricing.js?v=20261215a"></script>
 <script src="assets/ps-regions.js?v=20261209a"></script>
 <script src="assets/configurator-mobile.js?v=20261216a" defer></script>
-<script type="module" src="assets/configurator-beta.js?v=20261228f"></script>
+<script type="module" src="assets/configurator-beta.js?v=20261228g"></script>
 <noscript>
   <style>.panel-body{display:none}.panel-foot{display:none}</style>
   <p style="padding:20px">3D 견적 시뮬레이터는 자바스크립트가 필요합니다. 전화 상담 <a href="tel:01030015906">010-3001-5906</a> 으로 문의해 주세요.</p>
