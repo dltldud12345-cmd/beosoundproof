@@ -5,6 +5,29 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>내 부스 분위기 고르기 | 베오방음</title>
 <meta name="description" content="계약금 입금 확인 후 내부 분위기와 옵션을 고르는 베오방음 고객 페이지입니다.">
+<meta property="og:title" content="내 부스 분위기 고르기 | 베오방음">
+<meta property="og:description" content="계약금 입금 확인 후 내부 분위기와 옵션을 고르는 베오방음 고객 페이지입니다.">
+<script>
+/* 2026-12-28 — 이 링크의 계약 코드(?c=·?r=)에 담긴 고객명을 먼저 읽어 탭 제목·미리보기를 「{고객명} 님」으로 맞춘다.
+   이름은 그 링크의 코드에만 있으므로 다른 고객에게 섞이지 않고, 코드가 없으면 중립 표기 그대로 둔다. */
+(function(){
+  try{
+    var q = new URLSearchParams(location.search);
+    var code = q.get("r") || q.get("c") || "";
+    if (!code) return;
+    var b = code.replace(/-/g, "+").replace(/_/g, "/");
+    while (b.length % 4) b += "=";
+    var bin = atob(b), o = null;
+    try { o = JSON.parse(decodeURIComponent(escape(bin))); } catch(e){ try { o = JSON.parse(bin); } catch(e2){ o = null; } }
+    var n = String((o && o.n) || "").replace(/[<>&"'`]/g, "").replace(/\s+/g, " ").trim().slice(0, 20);
+    if (!n) return;
+    window.__BEO_CUST_NAME = n;
+    var t = n + " 님 · 내 부스 분위기 고르기 | 베오방음";
+    document.title = t;
+    var og = document.querySelector('meta[property="og:title"]'); if (og) og.setAttribute("content", t);
+  }catch(e){}
+})();
+</script>
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#F5F0E6">
 <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon-96.png?v=3">
@@ -1336,7 +1359,7 @@ button{cursor:pointer}
     if (!contract) return;
     var isResult = mode === 'result';
     var cal = O.compute(contract, sel);
-    document.title = (isResult ? '고르신 옵션표' : '내 부스 분위기 고르기') + ' | 베오방음';
+    document.title = (contract.n ? contract.n + ' 님 · ' : '') + (isResult ? '고르신 옵션표' : '내 부스 분위기 고르기') + ' | 베오방음';
     setTop(isResult);
     if (first) document.documentElement.classList.add('js-rev');
     ensureShell();

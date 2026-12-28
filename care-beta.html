@@ -56,6 +56,30 @@
 <meta name="description" content="베오방음 확정 사양과 설치 일정을 한눈에 확인하는 고객 전용 페이지입니다.">
 <meta property="og:title" content="고객 전용 안내 · 베오방음">
 <meta property="og:description" content="베오방음 확정 사양과 설치 일정을 한눈에 확인하는 고객 전용 페이지입니다.">
+<script>
+/* 2026-12-28 — 「{고객명} 님」을 가장 먼저: 이 링크의 계약 코드(?c=·?r=)에 담긴 이름을 읽어
+   탭 제목·OG·확인 화면까지 같은 이름으로 맞춘다. 이름은 그 링크의 코드에만 있으므로 다른 고객에게 섞이지 않고,
+   코드가 없거나 이름이 비면 중립 표기 그대로 둔다. */
+(function(){
+  try{
+    var q = new URLSearchParams(location.search);
+    var code = q.get("r") || q.get("c") || "";
+    if (!code) return;
+    var b = code.replace(/-/g, "+").replace(/_/g, "/");
+    while (b.length % 4) b += "=";
+    var bin = atob(b), o = null;
+    try { o = JSON.parse(decodeURIComponent(escape(bin))); } catch(e){ try { o = JSON.parse(bin); } catch(e2){ o = null; } }
+    var n = String((o && o.n) || "").replace(/[<>&"'`]/g, "").replace(/\s+/g, " ").trim().slice(0, 20);
+    if (!n) return;
+    window.__BEO_CUST_NAME = n;
+    var t = n + " 님 전용 · 베오방음";
+    document.title = t;
+    var og = document.querySelector('meta[property="og:title"]'); if (og) og.setAttribute("content", t);
+    var od = document.querySelector('meta[property="og:description"]');
+    if (od) od.setAttribute("content", n + " 님의 베오방음 확정 사양과 설치 일정을 한눈에 확인하는 고객 전용 페이지입니다.");
+  }catch(e){}
+})();
+</script>
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#14243A">
 <link rel="icon" type="image/png" sizes="96x96" href="assets/favicon-96.png">
@@ -831,7 +855,7 @@
   <div class="gate-card" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
     <div class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
     <h2 id="gateTitle">계약자 확인</h2>
-    <p>이 페이지는 계약하신 고객님께만 열립니다.<br><b>전화번호 뒤 4자리</b>를 넣어 주세요.</p>
+    <p id="gateLead">이 페이지는 계약하신 고객님께만 열립니다.<br><b>전화번호 뒤 4자리</b>를 넣어 주세요.</p>
     <div class="p4">
       <input id="p4" type="tel" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="0000" aria-label="전화번호 뒤 4자리">
       <button type="button" id="p4go">열기</button>
@@ -2105,6 +2129,12 @@
     wireQuote();
     var q = new URLSearchParams(location.search);
     TOKEN = String(q.get("token") || "").trim();
+    /* 2026-12-28 — 링크의 계약 코드에서 읽어 둔 고객명을 PIN 확인 전(히어로·게이트)에도 먼저 보여 준다 */
+    var CN = String(window.__BEO_CUST_NAME || "");
+    if (CN){
+      if ($("heroName")) $("heroName").innerHTML = esc(CN) + " 님의 <em>방음부스</em>";
+      if ($("gateLead")) $("gateLead").innerHTML = esc(CN) + " 님의 전용 페이지입니다.<br><b>전화번호 뒤 4자리</b>를 넣어 주세요.";
+    }
     var p4 = String(q.get("p4") || "").replace(/\D/g, "").slice(0, 4);
     ALLIN = readAllIn();
     if (ALLIN) ALLIN.init = allInInit(ALLIN.dec);
@@ -2149,7 +2179,7 @@
     mask.className = "lux-mask";
     mask.setAttribute("role", "status");
     mask.setAttribute("aria-live", "polite");
-    mask.innerHTML = '<span class="lux-mask-k">BEO ATELIER</span><span class="lux-mask-bar" aria-hidden="true"></span><span class="lux-mask-t">고객 전용 스튜디오를 준비하고 있습니다</span>';
+    mask.innerHTML = '<span class="lux-mask-k">BEO ATELIER</span><span class="lux-mask-bar" aria-hidden="true"></span><span class="lux-mask-t">' + (CN ? esc(CN) + ' 님의 스튜디오를 준비하고 있습니다' : '고객 전용 스튜디오를 준비하고 있습니다') + '</span>';
     document.body.appendChild(mask);
     if ($("footPv")) $("footPv").hidden = true;
     if ($("pvBadge")) $("pvBadge").hidden = true;
