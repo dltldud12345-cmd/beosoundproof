@@ -665,7 +665,7 @@
     <!-- 명품 스펙 시트 — 올인원(?c= · ?r=) 확정 사양 · 문 위치/경첩 · 금액/입금 상태 · 계좌 -->
     <div class="ai-spec" id="aiSpec" hidden aria-label="확정 사양과 금액">
       <div class="ai-spec-top" data-rv>
-        <span class="spec-eyebrow">CONFIRMED SPECIFICATION</span>
+        <span class="spec-eyebrow" id="aiSpecEye">CONFIRMED SPECIFICATION</span>
         <span class="ai-badge" id="aiPayBadge">계약금 확인 완료</span>
         <span class="ai-contract" id="aiContractNo"></span>
       </div>
@@ -976,6 +976,35 @@
     p.textContent = txt || "제작 준비";
     p.className = "hero-state" + (wait ? " is-wait" : "");
   }
+  /* ---------- 확정 사양 단계 분리 (2026-12-28 대표님 지시) ----------
+     올인원(?c= · ?r=)에서 고객이 옵션을 고르고 제작 요청을 마치기 전에는 「계약 기본 사양」 단계로 보여 준다.
+       · 계약 기본 사양 — eyebrow 「CONTRACT SUMMARY · 계약 기본 사양」 · aria-label 「계약 기본 사양과 금액」
+         · heroSub 「계약 기본 사양과 제작 옵션, …」 · 문 잠금 배지 「계약 사양」 · 「확정 사양 보기」(#btnSpec) · #specSheet 숨김
+       · 확정 사양 — 제작 요청 완료(?r= · beo-care-allin-done-v1 · 옵션 확정) 또는 시공 완료 → 「CONFIRMED SPECIFICATION · 확정 사양」
+         · 「확정 사양 보기」 표시
+     구형(레거시 ?token=) 링크는 옵션 선택 흐름이 없으므로 bindOrder 그대로 확정 사양으로 유지한다. */
+  var SPEC_STAGE = {
+    base: { eyebrow: "CONTRACT SUMMARY · 계약 기본 사양", aria: "계약 기본 사양과 금액",
+            sub: "계약 기본 사양과 제작 옵션, 진행 상황을 한 페이지에서 확인하실 수 있습니다.", lockTx: "계약 사양" },
+    confirmed: { eyebrow: "CONFIRMED SPECIFICATION · 확정 사양", aria: "확정 사양과 금액",
+            sub: "확정 사양과 제작 옵션, 진행 상황을 한 페이지에서 확인하실 수 있습니다.", lockTx: "확정 사양" }
+  };
+  function applySpecStage(confirmed){
+    var st = confirmed ? SPEC_STAGE.confirmed : SPEC_STAGE.base;
+    if (ALLIN) ALLIN.specStage = confirmed ? "confirmed" : "base";
+    var eye = $("aiSpecEye"); if (eye) eye.textContent = st.eyebrow;
+    if ($("aiSpec")) $("aiSpec").setAttribute("aria-label", st.aria);
+    if ($("heroSub")) $("heroSub").textContent = st.sub;
+    var btn = $("btnSpec"), sheet = $("specSheet"), tx = $("btnSpecTx");
+    if (btn){
+      btn.hidden = !confirmed;
+      if (!confirmed){ btn.setAttribute("aria-expanded", "false"); if (tx) tx.textContent = "확정 사양 보기"; }
+    }
+    if (!confirmed && sheet) sheet.hidden = true;
+    var de = document.documentElement;
+    if (de && de.setAttribute) de.setAttribute("data-spec-stage", confirmed ? "confirmed" : "base");
+  }
+
   /* 스펙 시트 「문 위치」 줄 — 확정(df=1)이면 잠금 배지, 미정이면 고객 선택/미정 배지 */
   function renderHeroDoor(c, sel){
     var el = $("aiDoorPos"); if (!el || !OE) return;
@@ -995,9 +1024,10 @@
     var d = OE.doorOf(c, sel);
     var txt = OE.DOOR_SIDE_LABEL[d.ds] + " · " + OE.DOOR_ALIGN_LABEL[d.da] + " · " + OE.DOOR_HINGE_LABEL[d.hg];
     el.className = "ai-doortxt" + (lk ? "" : " is-pending");
+    var lockTx = (ALLIN && ALLIN.specStage === "base") ? SPEC_STAGE.base.lockTx : SPEC_STAGE.confirmed.lockTx;
     el.innerHTML = '<span class="dv">' + esc(txt) + '</span>'
       + (lk
-          ? '<span class="ai-lockbadge" id="aiDoorLock">' + LOCK_ICON + '확정 사양</span>'
+          ? '<span class="ai-lockbadge" id="aiDoorLock">' + LOCK_ICON + lockTx + '</span>'
           : '<span class="ai-openbadge" id="aiDoorOpen">' + (isDone ? '확정 선택' : '선택 사양') + '</span>')
       + (lk && d.ds !== "front"
           ? '<span class="ai-doorhint">문이 ' + esc(OE.DOOR_SIDE_LABEL[d.ds]) + ' 면에 있는 사양입니다. 3D 미리보기는 정면 문 기준으로 보여 드리고, 정확한 위치는 도면(A-101)과 견적서에 반영됩니다.</span>'
@@ -1633,7 +1663,9 @@
     document.documentElement.setAttribute("data-care-loaded", "1");
     setHeroKicker("BEO ATELIER · PRIVATE STUDIO");
     if ($("heroName")) $("heroName").innerHTML = esc(name) + ' 님 <em>맞춤 설계 스튜디오</em>';
-    if ($("heroSub")) $("heroSub").textContent = "확정 사양과 제작 옵션, 진행 상황을 한 페이지에서 확인하실 수 있습니다.";
+    /* 단계 라벨 — 옵션 확정·제작 요청 완료 또는 시공 완료일 때만 「확정 사양」 (2026-12-28) */
+    function paintStage(){ applySpecStage(!!ALLIN.chosen || stKey === "done"); }
+    paintStage();
     if ($("summaryBox")) $("summaryBox").hidden = true;
     var hrf = $("heroRef");
     if (hrf){ hrf.textContent = "NO. " + c.id; hrf.hidden = false; }
@@ -1799,9 +1831,13 @@
             onModeChange: function(mode, s2){
               if (ALLIN.init) ALLIN.init.mode = mode;
               ALLIN.chosen = (mode === "result") || !!ALLIN.baseChosen;
+              paintStage();
               allInHead(mode); renderAllInTimeline(stKey, paid, instDate, mode); renderHeroDoor(c, s2 || currentSel()); paintSpecRows();
             },
             onSelChange: function(sel){
+              /* 옵션을 바꾸면 제작 요청 완료 표시가 풀리므로(clearDone) 단계 라벨도 함께 되돌린다 */
+              ALLIN.chosen = ((ALLIN.init && ALLIN.init.mode === "result") || !!ALLIN.baseChosen);
+              paintStage();
               renderHeroDoor(c, sel);
               refreshPlanLinks(c, sel);
               /* 도면 미리보기 — 문 위치·경첩뿐 아니라 마감·조명·색온도(lt) 등 도면 링크가 바뀔 때도 그대로 따라간다 */
@@ -1811,7 +1847,14 @@
               ALLIN.lastDoorKey = (sel.da || "") + "|" + (sel.hg || "");
               paintSpecRows();
             },
-            onRequested: function(){}
+            /* 문자 전송·결과 링크 복사로 제작 요청을 마치면 새로고침 없이 바로 「확정 사양」 단계로 전환 */
+            onRequested: function(){
+              ALLIN.chosen = true;
+              paintStage();
+              renderAllInTimeline(stKey, paid, instDate, "result");
+              renderHeroDoor(c, currentSel());
+              paintSpecRows();
+            }
           });
         }
         allInHead(init.mode);
