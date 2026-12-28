@@ -387,6 +387,169 @@
   .allin-sum .asum-list > div{grid-template-columns:52px minmax(0,1fr);gap:12px;padding:10px 14px}
   .d-list .dr{grid-template-columns:84px minmax(0,1fr);gap:12px;padding:10px 2px}
   .opt-res textarea{min-height:72px;padding:10px 12px}
+
+  /* ---------- 2026-12-28 · 진행 4단계 (입금 전 · 계약금 · 시공 완료 · 잔금 완료) ---------- */
+  .tabs{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+  .ptab{padding:0 4px;gap:4px;font-size:12.5px;letter-spacing:-.02em}
+  .ptab.deposit[aria-pressed="true"]{background:var(--accent-d);border-color:var(--accent-d)}
+  .ptab.build[aria-pressed="true"]{background:var(--ink);border-color:var(--ink)}
+  .ptab.settled[aria-pressed="true"]{background:#2F6B3A;border-color:#2F6B3A}
+  .ptab.deposit[aria-pressed="true"] i,.ptab.build[aria-pressed="true"] i,.ptab.settled[aria-pressed="true"] i{color:#fff}
+  .pill.deposit{background:var(--blue-bg);border-color:#93C5FD;color:var(--blue)}
+  .pill.build{background:var(--ink);border-color:var(--ink);color:#fff}
+  .pill.settled{background:#EAF4EC;border-color:#9CCBA5;color:#2F6B3A}
+  .pill.baldue{background:#FFF2D9;border-color:#F0C36B;color:#8A5A00;font-variant-numeric:tabular-nums}
+  .steps4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+  .steps4 .sbtn{min-height:52px;padding:5px 2px;font-size:12px;min-width:0}
+  .steps4 .sbtn i{font-size:9.5px;white-space:nowrap}
+  @media (max-width:420px){
+    .ptab{font-size:12px;gap:3px;padding:0 2px}
+    .ptab i{font-size:10.5px}
+    .steps4 .sbtn{font-size:11.5px}
+    .steps4 .sbtn i{font-size:9px}
+  }
+
+  /* ---------- 2026-12-28 · 발주·제작 2칸 (내부용 · 고객에게 보내지 않습니다) ---------- */
+  .ordpack{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+  .ordpack-h{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;font-size:12px;font-weight:800;color:var(--ink);margin-bottom:6px}
+  .ordpack-h span{font-size:10.5px;font-weight:800;color:var(--accent-d);background:var(--accent-t);border-radius:999px;padding:2px 7px;white-space:nowrap}
+  .ordgrid{margin-top:0}
+  .ordgrid > .obtn{height:46px;min-height:46px;padding:0 4px;gap:5px;font-size:11px;letter-spacing:-.02em}
+  .ordgrid > .obtn .ic{width:14px;height:14px;color:var(--accent-d)}
+
+  /* ---------- 2026-12-28 · 고객 선택 결과 미리보기 (숨김 없이 3~4줄 요약) ---------- */
+  .opt-prev{margin-top:10px;border:1px solid var(--line);border-radius:11px;background:#fff;padding:9px 11px;text-align:left}
+  .opt-prev .op-h{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11.5px;font-weight:800;color:var(--ink2);margin-bottom:3px}
+  .opt-prev .op-h em{font-style:normal;font-size:10px;font-weight:800;color:var(--accent-d);background:var(--accent-t);border-radius:999px;padding:1px 6px;white-space:nowrap}
+  .opt-prev .op-l{font-size:12px;line-height:1.55;color:var(--ink2);font-weight:600;overflow-wrap:anywhere}
+  .opt-prev .op-l b{color:var(--ink);font-weight:800}
+  .opt-prev .op-l + .op-l{margin-top:2px}
+  .opt-prev .op-amt{font-variant-numeric:tabular-nums}
+  .opt-prev.empty{background:var(--soft)}
+  .opt-prev.empty .op-l{color:var(--muted);font-weight:700;text-align:center}
+
+  /* ---------- 2026-12-28 · 예상 마진 · 관리자 전용 (기본 닫힘) ---------- */
+  .mgbox{margin-top:10px;border:1px solid var(--line);border-radius:12px;background:#FBFAF7;padding:0 12px;min-width:0}
+  .mgbox > summary{list-style:none;display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-height:46px;cursor:pointer;font-size:12.5px;font-weight:800;color:var(--ink2)}
+  .mgbox > summary::-webkit-details-marker{display:none}
+  .mgbox > summary::before{content:"▸";font-size:10px;color:var(--muted)}
+  .mgbox[open] > summary::before{content:"▾"}
+  .mgbox .mg-tag{font-size:10px;font-weight:800;color:#8A5A00;background:#FFF2D9;border-radius:999px;padding:1px 7px;white-space:nowrap}
+  .mgbox .mg-sum{margin-left:auto;font-size:11.5px;font-weight:800;color:var(--accent-d);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .mgbox .mg-body{padding:0 0 12px;min-width:0}
+  .mgbox .mg-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .mgbox .mg-kpi{border:1px solid var(--line2);border-radius:10px;background:#fff;padding:8px 8px;min-width:0}
+  .mgbox .mg-kpi span{display:block;font-size:10.5px;font-weight:800;color:var(--muted)}
+  .mgbox .mg-kpi b{display:block;font-size:13px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;margin-top:1px;letter-spacing:-.02em;overflow-wrap:anywhere}
+  .mgbox .mg-kpi small{display:block;font-size:10px;color:var(--muted);font-weight:600;line-height:1.4;margin-top:1px}
+  .mgbox .mg-lines{margin:8px 0 0;padding:0;list-style:none}
+  .mgbox .mg-lines li{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px dashed var(--line2);font-size:11.5px;color:var(--ink2);font-weight:600}
+  .mgbox .mg-lines li b{font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .mgbox .mg-note{margin:8px 0 0;font-size:10.5px;line-height:1.55;color:var(--muted);font-weight:600}
+  @media (max-width:420px){ .mgbox .mg-kpi{padding:7px 6px} .mgbox .mg-kpi b{font-size:11.5px;letter-spacing:-.03em} }
+
+  /* ---------- 2026-12-28 · 발주·제작 미리보기 모달 (인쇄 / PDF) ---------- */
+  .bp-hide-ifr{position:fixed;left:-10000px;top:0;width:900px;height:1200px;border:0;visibility:hidden;pointer-events:none}
+  .ordveil{position:fixed;inset:0;z-index:200;background:rgba(20,35,43,.58);display:flex;flex-direction:column}
+  .ordveil[hidden]{display:none !important}
+  .ordbar{flex:0 0 auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 14px;background:#fff;border-bottom:1px solid var(--line)}
+  .ordbar b{font-size:14px;font-weight:800;letter-spacing:-.02em}
+  .ordbar .ordbar-note{font-size:10.5px;font-weight:800;color:var(--accent-d);background:var(--accent-t);border-radius:999px;padding:2px 8px;white-space:nowrap}
+  .ordbar .ordbar-sp{flex:1 1 auto}
+  .ordbar .ordbtn{height:40px;padding:0 12px;border-radius:10px;border:0;background:var(--ink);color:#fff;font-size:12.5px;font-weight:800;white-space:nowrap}
+  .ordbar .ordbtn.ghost{background:#fff;border:1px solid var(--line);color:var(--ink2)}
+  .ordscroll{flex:1 1 auto;overflow:auto;-webkit-overflow-scrolling:touch;padding:12px 12px calc(24px + env(safe-area-inset-bottom))}
+  .ordsheet{max-width:880px;margin:0 auto}
+  .ordsheet .ordload{color:#fff;text-align:center;font-size:13px;font-weight:700;padding:44px 0}
+
+  /* 골드·딥톤 A4 1장 — 박 사장님 시공 의뢰 1장 / 한경희·비앤비 발주표 */
+  .pk-page{background:#FCFBF7;color:#16242B;border-radius:14px;padding:18px 18px 16px;box-shadow:0 14px 44px rgba(10,20,25,.35);font-size:12px;line-height:1.5;word-break:keep-all;overflow-wrap:break-word}
+  .pk-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;border-bottom:2px solid #14232B;padding-bottom:6px}
+  .pk-brand{font-size:9.5px;letter-spacing:.2em;font-weight:800;color:#9A7B4F}
+  .pk-title{font-family:var(--serif);font-size:21px;font-weight:800;letter-spacing:-.02em;margin:2px 0 0;line-height:1.28}
+  .pk-meta{text-align:right;font-size:9.5px;color:#6A7A82;line-height:1.6;white-space:nowrap}
+  .pk-meta b{color:#16242B}
+  .pk-hello{margin:8px 0 0;font-size:11.5px;line-height:1.62;color:#33454E}
+  .pk-hello b{color:#16242B}
+  .pk-body{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:14px;margin-top:9px;align-items:start}
+  .pk-h2{font-size:10px;letter-spacing:.14em;color:#9A7B4F;margin:0 0 5px;font-weight:800}
+  .pk-plan{border:1px solid #DED6C6;border-radius:8px;background:#fff;padding:4px;overflow:hidden}
+  .pk-plan svg{display:block;width:100%;height:auto}
+  .pk-cap{font-size:8.5px;color:#6A7A82;margin-top:3px;text-align:center;line-height:1.45}
+  .pk-specs{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+  .pk-spec{border:1px solid #DED6C6;border-radius:7px;padding:5px 7px;background:#fff;min-width:0}
+  .pk-spec .k{font-size:8.5px;color:#6A7A82;font-weight:700;letter-spacing:.02em}
+  .pk-spec .v{font-size:12px;font-weight:800;margin-top:1px;font-variant-numeric:tabular-nums;letter-spacing:-.02em;line-height:1.32}
+  .pk-spec .s{font-size:8.5px;color:#6A7A82;line-height:1.42;margin-top:1px}
+  .pk-card{border:1px solid #DED6C6;border-radius:7px;background:#fff;padding:6px 8px;min-width:0}
+  .pk-card .h{font-size:8.8px;font-weight:800;color:#9A7B4F;letter-spacing:.04em}
+  .pk-card .h b{color:#16242B;font-size:10px}
+  .pk-card .line{font-size:9.5px;line-height:1.52;margin-top:1px;color:#33454E}
+  .pk-card .line b{color:#16242B}
+  .pk-pair{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:4px}
+  .pk-table{width:100%;border-collapse:collapse;margin-top:2px;font-size:8.5px;font-variant-numeric:tabular-nums}
+  .pk-table th{text-align:left;font-size:8px;color:#6A7A82;font-weight:700;padding:1px 0;border-bottom:1px solid #DED6C6}
+  .pk-table td{padding:1.6px 0;border-bottom:1px dotted #E6E0D2}
+  .pk-table td:last-child,.pk-table th:last-child{text-align:right}
+  .pk-check{margin-top:8px;border:1px solid #DED6C6;border-radius:8px;background:#fff;padding:7px 9px}
+  .pk-check .ch{font-size:8.8px;letter-spacing:.05em;color:#9A7B4F;font-weight:800}
+  .pk-check .ch b{color:#16242B;font-size:9.8px}
+  .pk-c3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:4px}
+  .pk-c3 > div{display:flex;gap:5px;align-items:flex-start;font-size:9px;line-height:1.5;color:#33454E}
+  .pk-c3 i{font-style:normal;font-weight:800;font-size:8px;color:#fff;background:#9A7B4F;border-radius:50%;width:15px;height:15px;flex:0 0 15px;display:inline-flex;align-items:center;justify-content:center;margin-top:1px}
+  .pk-c3 b{color:#16242B}
+  .pk-note{margin-top:6px;background:#F5EFE4;border:1px solid #E7DAC4;border-radius:7px;padding:6px 9px;font-size:9.5px;line-height:1.55;color:#33454E}
+  .pk-foot{margin-top:6px;border-top:1px solid #DED6C6;padding-top:5px;display:flex;justify-content:space-between;gap:10px;font-size:8.8px;color:#6A7A82;line-height:1.5}
+  .pk-foot b{color:#33454E}
+  .pk-sec{margin-top:8px;border:1px solid #DED6C6;border-radius:8px;background:#fff;padding:8px 10px}
+  .pk-sec > h3{margin:0 0 4px;font-size:10px;letter-spacing:.08em;color:#9A7B4F;font-weight:800;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+  .pk-sec > h3 b{color:#16242B;font-size:12px;letter-spacing:-.01em}
+  .pk-sec > h3 span{margin-left:auto;font-size:8.8px;font-weight:700;color:#6A7A82;letter-spacing:0}
+  .pk-kvs{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin:2px 0 0;font-size:9.5px;line-height:1.55;color:#33454E}
+  .pk-kvs b{color:#16242B}
+  .pk-big{font-size:13px;font-weight:800;color:#16242B;font-variant-numeric:tabular-nums}
+  .pk-sub{font-size:8.8px;color:#6A7A82;line-height:1.5;margin-top:2px}
+  .pk-diff{margin:4px 0 0;padding:0 0 0 14px;font-size:9.2px;line-height:1.55;color:#33454E}
+  .pk-diff li{margin:2px 0}
+  .pk-diff b{color:#16242B}
+  .pk-warn{background:#FFF7E6;border:1px solid #F0C36B;border-radius:7px;padding:6px 9px;font-size:9.2px;line-height:1.55;color:#6B4E12;margin-top:5px}
+  .pk-tag{display:inline-block;font-size:8.5px;font-weight:800;border-radius:999px;padding:1px 7px;background:#F5EFE4;color:#9A7B4F;margin-left:4px;vertical-align:1px}
+  @media (max-width:760px){
+    .pk-page{padding:14px 13px 13px;font-size:13px}
+    .pk-body{grid-template-columns:minmax(0,1fr);gap:10px}
+    .pk-title{font-size:19px}
+    .pk-meta{font-size:9.5px}
+    .pk-hello{font-size:12.5px}
+    .pk-plan{overflow-x:auto}
+    .pk-plan svg{min-width:520px}
+    .pk-spec .v{font-size:14px}
+    .pk-spec .k,.pk-spec .s{font-size:10px}
+    .pk-card .line{font-size:11.5px}
+    .pk-card .h{font-size:10px}
+    .pk-table{font-size:11px}
+    .pk-table th{font-size:10px}
+    .pk-c3{grid-template-columns:1fr;gap:5px}
+    .pk-c3 > div{font-size:11.5px}
+    .pk-note,.pk-check .ch{font-size:11px}
+    .pk-foot{flex-direction:column;gap:2px;font-size:10px}
+    .pk-sec{padding:9px 10px}
+    .pk-kvs{grid-template-columns:1fr}
+    .pk-diff,.pk-warn,.pk-sub{font-size:11px}
+  }
+  @media print{
+    @page{size:A4 portrait;margin:6mm}
+    html.ord-print, html.ord-print body{background:#fff !important}
+    html.ord-print body > *:not(#ordveil){display:none !important}
+    html.ord-print #ordveil{position:static;display:block;background:#fff;inset:auto;overflow:visible}
+    html.ord-print #ordveil .ordbar{display:none}
+    html.ord-print #ordveil .ordscroll{overflow:visible;padding:0;display:block}
+    html.ord-print .ordsheet{max-width:none;margin:0}
+    html.ord-print .pk-page{box-shadow:none;border-radius:0;padding:0;background:#fff;font-size:9px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    html.ord-print .pk-body{grid-template-columns:120mm minmax(0,1fr);gap:4mm}
+    html.ord-print .pk-plan{overflow:visible}
+    html.ord-print .pk-plan svg{min-width:0}
+    html.ord-print .pk-c3{grid-template-columns:1fr 1fr 1fr;gap:6px}
+  }
 </style>
 </head>
 <body>
@@ -405,7 +568,7 @@
 <main id="app"><div class="loading">불러오는 중…</div></main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/option-select.js?v=20261228f"></script>
+<script src="assets/option-select.js?v=20261229a"></script>
 <script>
 (function(){
   "use strict";
@@ -423,17 +586,21 @@
   var SITE      = "beosoundproof.com";
   var V         = "20261207a";
 
-  /* 진행 상태 — 화면 3단계 ↔ DB status */
+  /* 진행 상태 — 화면 4단계 ↔ DB status (2026-12-28 · 입금 전 · 계약금 · 시공 완료 · 잔금 완료)
+     잔금 완료는 새 DB 컬럼 없이 기존 memo [진행]잔금 완료 태그 + 이 기기 pipe.stage="settled" 로 저장한다.
+     DB status 는 done 그대로라 다른 화면(admin·care-beta)과 100% 하위 호환. */
   var STAGES = [
     { v: "new",      label: "신규",       db: "new" },
     { v: "talk",     label: "상담중",     db: "contacted" },
     { v: "reserved", label: "예약확정",   db: "contacted" },
-    { v: "done",     label: "설치 완료",  db: "done" }
+    { v: "done",     label: "설치 완료",  db: "done" },
+    { v: "settled",  label: "잔금 완료",  db: "done" }
   ];
   var STAGE_BY_V = {};
   STAGES.forEach(function(s){ STAGE_BY_V[s.v] = s; });
   var STAGE_ALIAS = { deposit:"reserved", "계약금":"reserved", "계약금입금":"reserved", "예약":"reserved", "예약중":"reserved", "예약확정":"reserved",
-    "신규":"new", "상담":"talk", "상담중":"talk", "연락완료":"talk", "설치완료":"done", "완료":"done" };
+    "신규":"new", "상담":"talk", "상담중":"talk", "연락완료":"talk", "설치완료":"done", "완료":"done",
+    "잔금완료":"settled", "잔금":"settled", "정산완료":"settled", "정산완료처리":"settled" };
   function normStage(v){
     var s = String(v == null ? "" : v).replace(/^\s+|\s+$/g, "");
     if (!s) return "";
@@ -442,11 +609,12 @@
     return STAGE_ALIAS[k] || "";
   }
 
-  /* 핵심 3단계 — 입금 전 · 입금 완료 · 시공 완료 */
+  /* 핵심 4단계 — 입금 전 · 계약금 · 시공 완료 · 잔금 완료 (기존 입금 완료 = 계약금 · 기존 설치 완료 = 시공 완료 잔금 대기) */
   var PHASES = [
     { k: "contract", label: "입금 전",   stages: ["new", "talk"] },
-    { k: "paid",     label: "입금 완료", stages: ["reserved"] },
-    { k: "done",     label: "시공 완료", stages: ["done"] }
+    { k: "deposit",  label: "계약금",    stages: ["reserved"] },
+    { k: "build",    label: "시공 완료", stages: ["done"] },
+    { k: "settled",  label: "잔금 완료", stages: ["settled"] }
   ];
   function phaseOf(stage){
     for (var i = 0; i < PHASES.length; i++){
@@ -454,15 +622,23 @@
     }
     return PHASES[0];
   }
-  /* 안내 3단계 — 버튼 이름은 입금 전 · 입금 완료 · 시공 완료, 문구·문서는 기존 3종 그대로 */
+  /* 안내 3단계 — 문구·문서는 기존 3종 그대로 (입금 전 · 계약금 · 시공 완료) */
   var CARE = [
     { k: 1, code: "01", short: "입금 전",  title: "웰컴 가이드",            when: "계약 당일",     phase: "contract", doc: "welcome" },
-    { k: 2, code: "02", short: "입금 완료", title: "계약금 확인 · 시공 준비", when: "계약금 입금 직후", phase: "paid",     doc: "confirm" },
-    { k: 3, code: "03", short: "시공 완료", title: "완료 · 사후 관리 보증서", when: "시공 완료 당일",  phase: "done",     doc: "complete" }
+    { k: 2, code: "02", short: "계약금",   title: "계약금 확인 · 시공 준비", when: "계약금 입금 직후", phase: "deposit",  doc: "confirm" },
+    { k: 3, code: "03", short: "시공 완료", title: "완료 · 사후 관리 보증서", when: "시공 완료 당일",  phase: "build",    doc: "complete" }
+  ];
+  /* 카드 안 진행 단계 버튼 4개 — 1~3 은 기존 안내 [케어1~3] 기록 연동, 4(잔금 완료)는 [진행]잔금 완료 + 기기 settleAt */
+  var STEPS = [
+    { k: 1, phase: "contract", label: "입금 전",  stage: "talk",     stageLabel: "상담중",   care: 1 },
+    { k: 2, phase: "deposit",  label: "계약금",   stage: "reserved", stageLabel: "예약확정", care: 2 },
+    { k: 3, phase: "build",    label: "시공 완료", stage: "done",     stageLabel: "설치 완료", care: 3 },
+    { k: 4, phase: "settled",  label: "잔금 완료", stage: "settled",  stageLabel: "잔금 완료", care: 0 }
   ];
 
-  var ARTBOARD_LABEL = { beige:"연베이지", white:"화이트", gray_l:"라이트그레이", charcoal:"차콜", black:"블랙",
-    beige_d:"진베이지", gray_d:"진그레이", orange:"오렌지", melon:"메론", green:"그린", sky:"스카이블루", blue:"블루", pink:"핑크" };
+  /* 2026-12-28 실물 샘플판 정본 — 연베이지·진베이지·연그레이·진그레이·화이트·블랙 (구 라벨 2종 폐기 · charcoal 은 진그레이 별칭) */
+  var ARTBOARD_LABEL = { beige:"연베이지", beige_d:"진베이지", gray_l:"연그레이", gray_d:"진그레이", charcoal:"진그레이", white:"화이트", black:"블랙",
+    orange:"오렌지", melon:"메론", green:"그린", sky:"스카이블루", blue:"블루", pink:"핑크" };
   var SLAT_LABEL = { oak:"내추럴 오크", walnut:"미디엄 월넛", white:"화이트", whitewash:"화이트워시",
     maple:"메이플", teak:"티크", ash:"애쉬 오크", dark:"다크 월넛" };
   var FLOOR_LABEL = { oak:"멜로우 오크", pine:"화이트 파인" };
@@ -1026,7 +1202,7 @@
   }
   function expectStage(q){
     var ph = phaseOf(stageOf(q));
-    var k = ph.k === "contract" ? 1 : (ph.k === "paid" ? 2 : 3);
+    var k = ph.k === "contract" ? 1 : (ph.k === "deposit" ? 2 : (ph.k === "build" ? 3 : 0));
     for (var i = 1; i <= k; i++){
       if (!careOfQuote(q, i)) return i;
     }
@@ -1317,7 +1493,7 @@
     var amt = oc.amt || 0;
     var dp = Math.round(Number(i.money.depositUse || 0) || 0);
     if (dp > amt) dp = amt;
-    var paid = cs.phase.k === "paid";
+    var paid = cs.phase.k !== "contract";   /* 계약금·시공 완료·잔금 완료 모두 계약금 입금 확인 상태(dep:1) */
     var dc = doorContractOf(e);
     return { g: oc.c.g || "single", w: oc.w || 0, d: oc.d || 0, h: oc.h || 2280, dw: oc.dw || 702,
              amt: amt, dp: dp, dep: paid ? 1 : 0, dd: paid ? (oc.c.dd || todayLocal()) : "", nt: "",
@@ -1363,9 +1539,10 @@
        메모는 [진행] 줄만 바꾸고 나머지 줄([실측 메모]·[금액]·[BP] 등)은 그대로 둔다.
        지금 단계의 버튼을 다시 누르면 기존처럼 안내 발송 [케어k] 기록만 켜고 끈다. */
   var STAGE_STEP = {
-    1: { stage: "talk",     label: "상담중" },
-    2: { stage: "reserved", label: "예약확정" },
-    3: { stage: "done",     label: "설치 완료" }
+    1: { stage: "talk",     label: "상담중",   care: 1, toast: "입금 전" },
+    2: { stage: "reserved", label: "예약확정", care: 2 },
+    3: { stage: "done",     label: "설치 완료", care: 3 },
+    4: { stage: "settled",  label: "잔금 완료", care: 0 }
   };
   function memoWithStage(memo, label){
     var lines = String(memo || "").split(/\r?\n/), hit = false;
@@ -1391,9 +1568,10 @@
     var e = effectiveQuote(q);
     var curStage = stageOf(e);
     var prevPhase = phaseOf(curStage).k;
-    var curCare = careOfQuote(q, k);
+    var curCare = def.care ? careOfQuote(q, k) : "";
     var stamp = stampFromInput(nowLocalInput());
     var sameStage = curStage === def.stage;
+    if (sameStage && k === 4){ toast("이미 잔금 완료 단계입니다"); return; }
     var clearCare = sameStage && !!curCare;          /* 같은 단계 재탭 → 안내 발송 기록만 해제 */
     var prevPipe = JSON.stringify(pipeOf(q.id));
     var prevMemo = q.memo;
@@ -1401,13 +1579,16 @@
     if (sameStage){
       memo = memoWithCare(q, k, clearCare ? "" : stamp);
     } else {
-      memo = memoWithCare({ memo: memoWithStage(q.memo, def.label) }, k, stamp).slice(0, 2000);
+      var baseMemo = memoWithStage(q.memo, def.label);
+      memo = (def.care ? memoWithCare({ memo: baseMemo }, k, stamp) : baseMemo).slice(0, 2000);
       var patch = { stage: def.stage };
       if (k === 2 && !pipeOf(q.id).depAt) patch.depAt = new Date().toISOString();
       if (k === 1) patch.depAt = "";
+      if (k === 4) patch.settledAt = new Date().toISOString();
+      else if (pipeOf(q.id).settledAt) patch.settledAt = "";
       setPipeLocal(q.id, patch);
     }
-    setCare(q.id, k, clearCare ? "" : stamp);
+    if (def.care) setCare(q.id, k, clearCare ? "" : stamp);
     state.stageBusy = String(q.id);
     render();
     pushMemo(q, memo, function(ok){
@@ -1417,7 +1598,7 @@
         if (prevPipe && prevPipe !== "{}") o[qk] = JSON.parse(prevPipe); else delete o[qk];
         writeJSON(PIPE_KEY, o);
         q.memo = prevMemo;
-        setCare(q.id, k, curCare || "");
+        if (def.care) setCare(q.id, k, curCare || "");
         render();
         toast("단계 변경을 저장하지 못했습니다 — 잠시 뒤 다시 시도해 주세요");
         return;
@@ -1425,9 +1606,10 @@
       render();
       if (clearCare){ toast(CARE[k - 1].short + " 안내 기록을 지웠습니다"); return; }
       if (sameStage){ toast(CARE[k - 1].short + " 안내 발송 완료로 기록했습니다"); return; }
-      if (k === 2) toast("입금 완료 — 고객 링크에 옵션 고르기가 열렸습니다");
-      else if (k === 1) toast(prevPhase !== "contract" ? "입금 전으로 되돌렸습니다 — 고객 링크 옵션이 잠겼습니다" : "입금 전으로 바꿨습니다 — 옵션은 입금 확인 후 열립니다");
-      else toast("시공 완료 — 고객 링크가 완료 단계로 넘어갑니다");
+      if (k === 4) toast("잔금 완료 — 정산 끝 · 보증·관리 안내 단계로 넘어갑니다");
+      else if (k === 3) toast("시공 완료 — 잔금 입금 대기로 표시했습니다");
+      else if (k === 2) toast("계약금 확인 — 고객 링크에 옵션 고르기가 열렸습니다");
+      else toast(prevPhase !== "contract" ? "입금 전으로 되돌렸습니다 — 고객 링크 옵션이 잠겼습니다" : "입금 전으로 바꿨습니다 — 옵션은 입금 확인 후 열립니다");
     });
   }
   function allinLinkOf(q, ac, token){
@@ -1553,9 +1735,574 @@
       + '<button type="button" class="obtn" data-optclear="' + esc(q.id) + '">' + ic("trash") + '<span>결과 지우기</span></button>'
       + '</div>' + bw;
   }
+  /* ================= 발주·제작 (2026-12-28) — 박 사장님 시공 의뢰 1장 · 한경희·비앤비 발주표 =================
+     · 고객 발송 버튼(opt-acts)과 섞지 않는 내부용 2칸. 두 버튼 모두 현재 고객 확정 치수 기준.
+     · 도면·재단 데이터는 같은 사이트 blueprint.html?client=1&embed=1 을 숨은 iframe 으로 열어 __beo.model 을 읽는다.
+       (blueprint 원본의 저층 +5㎜·마블폼 장수·문 높이 불일치는 확인된 값 기준으로 보정해 표시 · 원본은 저장하지 않음)
+     · 예상 마진은 price_admin 서버 원가(RPC)가 있을 때만 숫자를 보여 준다. 기본 닫힘 아코디언 · 관리자 전용. */
+  var PRICE_COST = null, PRICE_COST_STATE = "idle";
+  function loadPriceCost(){
+    if (PRICE_COST_STATE === "loading" || PRICE_COST_STATE === "ok") return;
+    var k = savedKey();
+    if (!k){ PRICE_COST_STATE = "err"; return; }
+    PRICE_COST_STATE = "loading";
+    rpc("price_admin", { p_key: k }).then(function(res){
+      if (res && res.ok && res.base){ PRICE_COST = res; PRICE_COST_STATE = "ok"; }
+      else PRICE_COST_STATE = "err";
+      render();
+    }).catch(function(){ PRICE_COST_STATE = "err"; render(); });
+  }
+  function marginCalc(q){
+    if (!PRICE_COST || !PRICE_COST.base) return null;
+    var ac = allinContractOf(q);
+    var b = PRICE_COST.base, w = ac.w, d = ac.d, h = ac.h;
+    var gk = ac.c.g;
+    var aFloor = w * d / 1e6, aWall = 2 * (w + d) * h / 1e6, rF = aFloor / 4, rW = aWall / 18.24;
+    var wMul = gk === "double" ? 2 : (gk === "plus" ? (1 + Math.min(.5, Math.max(.15, w / (2 * (w + d))))) : 1);
+    var wMulMat = gk === "double" ? 1.833 : wMul;
+    var matF = 0.35 * (b.PSB || 0) * rF;
+    var matW = 0.65 * (b.PSB || 0) * rW * wMulMat;
+    var work = (b.PSW || 0) * (0.35 * rF + 0.65 * rW * (1 + (wMul - 1) * 0.7));
+    var door = (b.PSD || 0) * (gk === "single" ? 1 : 2);
+    var days = aFloor > 9 ? 2 : 1;
+    var one = Math.round((b.PSDY || 0) * 1.1);
+    var labor = one * days;
+    var fixed = (b.PSP || 0) + (b.PSS || 0);
+    var cost = matF + matW + work + door + fixed + labor;
+    var rev = ac.amt || 0;
+    var margin = rev - cost;
+    return { rev: rev, cost: cost, margin: margin, rate: rev > 0 ? margin / rev : 0,
+             matF: matF, matW: matW, work: work, door: door, fixed: fixed, labor: labor, days: days, one: one, gk: gk };
+  }
+  function marginBoxHtml(q){
+    if (!PRICE_COST || !PRICE_COST.base){
+      var msg = PRICE_COST_STATE === "loading" ? "서버 원가를 불러오는 중…" : "서버 원가(price_admin)를 받지 못했습니다 — 관리자 키를 다시 확인하거나 새로고침해 주세요.";
+      return '<details class="mgbox" data-mgbox="' + esc(q.id) + '"><summary><b>예상 마진</b><span class="mg-tag">관리자 전용 · 추정</span></summary><div class="mg-body"><p class="mg-note">' + esc(msg) + '</p></div></details>';
+    }
+    var m = marginCalc(q);
+    if (!m) return "";
+    var rateTxt = (m.rate * 100).toFixed(1) + "%";
+    return '<details class="mgbox" data-mgbox="' + esc(q.id) + '">'
+      + '<summary><b>예상 마진</b><span class="mg-tag">관리자 전용 · 추정</span><span class="mg-sum">' + esc(rateTxt) + '</span></summary>'
+      + '<div class="mg-body"><div class="mg-kpis">'
+      + '<div class="mg-kpi"><span>예상 매출</span><b>' + esc(won(m.rev)) + '</b><small>계약 금액 · 부가세 포함</small></div>'
+      + '<div class="mg-kpi"><span>추정 원가</span><b>' + esc(won(Math.round(m.cost))) + '</b><small>자재·공임·도어·운송·인건비 ' + m.days + '일</small></div>'
+      + '<div class="mg-kpi"><span>예상 마진</span><b>' + esc(won(Math.round(m.margin))) + '</b><small>마진율 ' + esc(rateTxt) + '</small></div>'
+      + '</div><ul class="mg-lines">'
+      + '<li><span>판 · 마감재</span><b>' + esc(won(Math.round(m.matF))) + '</b></li>'
+      + '<li><span>벽체 자재' + (m.gk === "double" ? ' (4면 2중 · 내벽 1겹 계수)' : (m.gk === "plus" ? ' (문 면 2중 계수)' : '')) + '</span><b>' + esc(won(Math.round(m.matW))) + '</b></li>'
+      + '<li><span>재단 · 제작 공임</span><b>' + esc(won(Math.round(m.work))) + '</b></li>'
+      + '<li><span>방음도어 ' + (m.gk === "single" ? "1짝" : "2짝") + ' · 합판·부자재 · 운송</span><b>' + esc(won(Math.round(m.door + m.fixed))) + '</b></li>'
+      + '<li><span>인건비 ' + m.days + '일 (1일 ' + esc(won(m.one)) + ')</span><b>' + esc(won(Math.round(m.labor))) + '</b></li>'
+      + '</ul>'
+      + '<p class="mg-note">추정치 — 단가 기준: 관리자 단가표(price_admin)의 판·공임·도어·부자재·운송·인건비 계수에 면적 비례(바닥 4㎡·벽 18.24㎡ 기준)를 적용. 도어는 등급별 1~2짝, 인건비는 9㎡ 초과 시 2일. 고객 옵션 추가금·할인·지역 운송 추가금은 반영하지 않았으며 실제 발주·시공 조건에 따라 달라질 수 있습니다.</p>'
+      + '</div></details>';
+  }
+
+  var EXT_ORDER = ["front", "back", "left", "right"];
+  var EXT_SHORT = { front: "앞", back: "뒤", left: "좌", right: "우" };
+  function normExtFaces(xf){
+    var a = Array.isArray(xf) ? xf.map(String) : (xf ? String(xf).split(",") : []);
+    var out = EXT_ORDER.filter(function(k){ return a.indexOf(k) >= 0; });
+    return out.length ? out : ["front", "left"];
+  }
+  function extTxtOf(list){ return list.map(function(k){ return EXT_SHORT[k] || k; }).join("·"); }
+  function artLabelOf(v){
+    var O = window.BEOOption;
+    var vv = (O && O.AB_LEGACY && O.AB_LEGACY[v]) || v || "beige";
+    if (O && O.ARTBOARD){ for (var i = 0; i < O.ARTBOARD.length; i++) if (O.ARTBOARD[i].v === vv) return O.ARTBOARD[i].label; }
+    return ARTBOARD_LABEL[vv] || ARTBOARD_LABEL[v] || "연베이지";
+  }
+  function slatLabelOf(v){
+    var O = window.BEOOption;
+    if (O && O.SLAT){ for (var i = 0; i < O.SLAT.length; i++) if (O.SLAT[i].v === v) return O.SLAT[i].label; }
+    return SLAT_LABEL[v] || v || "내추럴 오크";
+  }
+  function optSelOf(q){
+    var r = optResOf(q.id);
+    if (r && r.code && window.BEOOption){
+      var d = window.BEOOption.decode(r.code);
+      if (d && d.kind === "result" && d.sel) return d.sel;
+    }
+    return null;
+  }
+  function measuredCeilOf(q){
+    var e = effectiveQuote(q);
+    var t = memoField(e, "실측 메모") || memoField(e, "실측") || "";
+    var m = t.match(/실측\s*([\d,]+)\s*(?:\/\s*([\d,]+))?/);
+    if (!m) return null;
+    var a = Number(String(m[1]).replace(/,/g, ""));
+    var b = m[2] ? Number(String(m[2]).replace(/,/g, "")) : 0;
+    if (b > 0) return { ceil: b, ext: a || null };
+    if (a >= 1200) return { ceil: a, ext: null };
+    return null;
+  }
+  function siteNameOf(q){
+    var e = effectiveQuote(q);
+    var t = memoField(e, "실측 메모") || "";
+    var first = t.split("·")[0].trim();
+    if (first && !/실측/.test(first)) return first;
+    return infoOf(e).addr || "";
+  }
+  function keyByLabel(list, label){
+    for (var i = 0; i < (list || []).length; i++) if (String(list[i].label) === String(label)) return list[i].v;
+    return "";
+  }
+  /* 고객 선택 결과가 아직 없으면 — [BP]·[SIM_SPEC] 의 색·마감을 기본 선택에 반영한다 (기본 01 스탠다드) */
+  function selFallback(ac, q){
+    var O = window.BEOOption;
+    if (!O || !O.defaultSel) return null;
+    var sel = O.defaultSel(ac.c);
+    var e = effectiveQuote(q), bp = parseMemo(e.memo).bp || {}, sim = simOf(e) || {};
+    var k;
+    if (bp.bb && (k = keyByLabel(O.ARTBOARD, bp.bb))) sel.ab = (O.AB_LEGACY && O.AB_LEGACY[k]) || k;
+    if (bp.sl && (k = keyByLabel(O.SLAT, bp.sl))) sel.sl = k;
+    if (bp.fl && (k = keyByLabel(O.FLOOR, bp.fl))) sel.fl = k;
+    if (bp.lf && ["left", "back", "right"].indexOf(bp.lf) >= 0) sel.sf = bp.lf;
+    if (bp.lm && ["cob", "rail", "rail_u"].indexOf(bp.lm) >= 0) sel.li = bp.lm;
+    if (bp.lt === "6500" || bp.lt === "4000") sel.lt = bp.lt;
+    if (bp.bf === "flame") sel.fm = 1;
+    if (sim.ab) sel.ab = sim.ab;
+    if (sim.sl) sel.sl = sim.sl;
+    if (sim.fl) sel.fl = sim.fl;
+    if (sim.sp) sel.sf = sim.sp;
+    if (sim.win) sel.win = sim.win;
+    if (sim.wp) sel.wp = sim.wp;
+    if (sim.pr) sel.pr = sim.pr;
+    if (sim.light === "cob" || sim.light === "rail" || sim.light === "rail_u") sel.li = sim.light;
+    if (sim.lt) sel.lt = sim.lt;
+    return sel;
+  }
+  function confirmedFacts(q){
+    var ac = allinContractOf(q);
+    var O = window.BEOOption;
+    var e = effectiveQuote(q);
+    var bp = parseMemo(e.memo).bp || {};
+    var gLabel = ac.gLabel || ALLIN_GRADE_LABEL[ac.c.g] || "슈퍼싱글";
+    var lockD = (O && O.lockedDoor) ? O.lockedDoor(ac.c) : null;
+    var doorSide = lockD ? lockD.ds : "front";
+    var inner = innerDims(ac.w, ac.d, gLabel, doorSide);
+    var low = ac.h < 2195;
+    var wallTop = low ? Math.max(0, ac.h - 200) : 2000;
+    var artH = Math.max(0, wallTop - 20);
+    var stackUp = Math.max(0, wallTop - 1000);
+    var dh = Math.round(Number(bp.dh) || 0);
+    if (!(dh >= 1200 && dh <= 2100)) dh = low ? Math.max(0, wallTop - 2) : Math.min(1800, Math.max(0, wallTop - 2));
+    if (dh > wallTop) dh = Math.max(0, wallTop - 2);
+    var gap = Math.max(0, wallTop - dh);
+    var hasFill = gap > 40;
+    var fillH = Math.max(0, gap - 2);
+    var ext = normExtFaces(bp.xf);
+    var cm = (bp.cm === "45x1" || bp.cm === "60x1") ? bp.cm : "45x2";
+    var plies = cm === "45x2" ? 2 : 1;
+    var cmLabel = cm === "45x2" ? "45T 2겹" : (cm === "45x1" ? "45T 1겹" : "60T 1겹");
+    var cA = Math.ceil(ac.w / 575) * Math.ceil(ac.d / 975);
+    var cB = Math.ceil(ac.w / 975) * Math.ceil(ac.d / 575);
+    var ceilRows, ceilCols;
+    if (cA <= cB){ ceilCols = Math.ceil(ac.w / 575); ceilRows = Math.ceil(ac.d / 975); }
+    else { ceilCols = Math.ceil(ac.w / 975); ceilRows = Math.ceil(ac.d / 575); }
+    var ceilSheets = Math.min(cA, cB) * plies;
+    var savedSel = optSelOf(q);
+    var sel = savedSel || selFallback(ac, q);
+    var fin = sel && (sel.fin === "art" || sel.fin === "slat") ? sel.fin : "off";
+    var bbColor = sel ? artLabelOf(sel.ab) : "연베이지";
+    var bbLow = sel ? artLabelOf(sel.low) : "연그레이";
+    var slatColor = sel ? slatLabelOf(sel.sl) : "내추럴 오크";
+    var toneLow = low ? 1000 : 800;
+    var toneHigh = Math.max(0, artH - toneLow);
+    var dSide = lockD ? lockD.ds : ac.c.ds, dAlign = lockD ? lockD.da : ac.c.da, dHinge = lockD ? lockD.hg : ac.c.hg;
+    var sidL = O ? O.DOOR_SIDE_LABEL[dSide] : "", alL = O ? O.DOOR_ALIGN_LABEL[dAlign] : "", hgL = O ? O.DOOR_HINGE_LABEL[dHinge] : "";
+    var doorPosTxt = [sidL, alL, hgL].filter(Boolean).join(" · ") || "문 위치 미정";
+    return { ac: ac, gLabel: gLabel, inner: inner, low: low, wallTop: wallTop, artH: artH, stackUp: stackUp, dh: dh, gap: gap,
+             hasFill: hasFill, fillH: fillH, ext: ext, extName: extTxtOf(ext), cm: cm, plies: plies, cmLabel: cmLabel,
+             ceilSheets: ceilSheets, ceilCols: ceilCols, ceilRows: ceilRows, sel: sel, fin: fin, bbColor: bbColor, bbLow: bbLow,
+             slatColor: slatColor, toneLow: toneLow, toneHigh: toneHigh, doorSide: doorSide, doorPosTxt: doorPosTxt,
+             measured: measuredCeilOf(q), site: siteNameOf(q), hasSel: !!savedSel, flame: !!(sel && sel.fm) };
+  }
+  function bpSetParam(u, k, v){
+    if (v === undefined || v === null || v === "") return u;
+    var re = new RegExp("([?&])" + k + "=[^&]*");
+    var val = encodeURIComponent(String(v));
+    if (re.test(u)) return u.replace(re, "$1" + k + "=" + val);
+    return u + (u.indexOf("?") >= 0 ? "&" : "?") + k + "=" + val;
+  }
+  function loadBpData(q, cb){
+    var O = window.BEOOption;
+    var ac = allinContractOf(q);
+    if (!O || !O.blueprintClientUrl || !ac.ok){ cb(null); return; }
+    var cf = confirmedFacts(q);
+    var sel = cf.sel || O.defaultSel(ac.c);
+    var url = O.blueprintClientUrl(ac.c, sel, { embed: true, customer: ac.c.n || "", date: todayLocal(), site: (cf.site || "").slice(0, 40) });
+    url = bpSetParam(url, "fin", cf.fin !== "off" ? cf.fin : "");
+    if (cf.fin === "art") url = bpSetParam(url, "low", cf.bbLow);
+    url = bpSetParam(url, "dh", cf.dh);
+    var fr = document.createElement("iframe");
+    fr.className = "bp-hide-ifr"; fr.setAttribute("aria-hidden", "true"); fr.tabIndex = -1; fr.title = "도면 계산";
+    var done = false;
+    var timer = setTimeout(function(){ finish(null); }, 15000);
+    function finish(res){
+      if (done) return; done = true; clearTimeout(timer);
+      try { if (fr.parentNode) fr.parentNode.removeChild(fr); } catch(e){}
+      cb(res);
+    }
+    fr.onload = function(){
+      var tries = 0;
+      (function poll(){
+        if (done) return;
+        try {
+          var w = fr.contentWindow, d = fr.contentDocument;
+          if (w && w.__beo && w.__beo.model && d){
+            var m = w.__beo.model;
+            var inp = Object.assign({}, m.inp, { fin: cf.fin, bbColor: cf.bbColor, bbLow: cf.bbLow, slatColor: cf.slatColor, bbFlame: cf.flame ? "flame" : "non" });
+            var m2 = Object.assign({}, m, { wallTop: cf.wallTop, artH: cf.artH, delta: Math.max(0, 2000 - cf.wallTop),
+              wallStack: cf.wallTop > 1000 ? [1000, cf.wallTop - 1000] : [cf.wallTop],
+              artStack: cf.artH > 1000 ? [1000, cf.artH - 1000] : [cf.artH] });
+            var bnb = null, slat = null;
+            try { bnb = w.__beo.bnbOrder(m2, inp); } catch(e){}
+            try { slat = w.__beo.slatPlan(m2, inp); } catch(e){}
+            var svgEl = d.querySelector("[data-bp-client-sheet]");
+            finish({ model: m, m2: m2, inp: inp, bnb: bnb, slat: slat, svg: svgEl ? svgEl.outerHTML : "" });
+            return;
+          }
+        } catch(e){}
+        if (tries++ < 120) setTimeout(poll, 100); else finish(null);
+      })();
+    };
+    fr.src = url;
+    document.body.appendChild(fr);
+  }
+  function fixCutRows(rows, m, cf){
+    var bpTop = m.wallTop;
+    return (rows || []).map(function(r){
+      var o = Object.assign({}, r);
+      if (o.group === "벽판 95T PB" && bpTop !== cf.wallTop){
+        if (o.l === bpTop) o.l = cf.wallTop;
+        else if (bpTop > 1000 && o.l === bpTop - 1000) o.l = cf.wallTop - 1000;
+      }
+      return o;
+    });
+  }
+  function slatSplitW(w, mod){
+    mod = +mod || 600;
+    var W = Math.max(0, Math.round(+w || 0));
+    var n = Math.floor(W / mod), rest = W - n * mod, out = [];
+    if (rest > 0.5 && rest < 40 && n >= 1){
+      for (var i = 0; i < n - 1; i++) out.push(mod);
+      var tot = mod + rest, a = Math.round(tot / 2 / 5) * 5;
+      out.push(a, tot - a);
+    } else {
+      for (var j = 0; j < n; j++) out.push(mod);
+      if (rest > 0.5) out.push(rest);
+    }
+    return out;
+  }
+  /* 03 시그니처 — 3D/옵션 모델(A안): 포인트 1면 풀 + 3면 하단 분할 (blueprint 4면 하단 800 모델과 다름) */
+  function slat3DCalc(cf, inp){
+    var artW = Math.max(0, Math.round(cf.inner.w));
+    var artD = Math.max(0, Math.round(cf.inner.d));
+    var artH = cf.artH, lowH = cf.toneLow;
+    var lineFace = (inp && inp.lineFace) || "back";
+    var order = ["front", "back", "left", "right"];
+    var pointK = order.indexOf(lineFace) >= 0 ? lineFace : "back";
+    var faceW = function(k){ return (k === "front" || k === "back") ? artW : artD; };
+    var pointPieces = slatSplitW(Math.max(0, faceW(pointK) - (pointK === cf.doorSide ? cf.dw : 0)), 600);
+    var pointPer = Math.max(1, Math.floor(2400 / Math.max(1, artH)));
+    var pointSheets = pointPieces.length ? Math.ceil(pointPieces.length / pointPer) : 0;
+    var lowPieces = [];
+    order.forEach(function(k){
+      if (k === pointK) return;
+      lowPieces = lowPieces.concat(slatSplitW(Math.max(0, faceW(k) - (k === cf.doorSide ? cf.dw : 0)), 600));
+    });
+    var lowPer = Math.max(1, Math.floor(2400 / Math.max(1, lowH)));
+    var lowSheets = lowPieces.length ? Math.ceil(lowPieces.length / lowPer) : 0;
+    return { pointK: pointK, pointPieces: pointPieces, pointSheets: pointSheets, pointPer: pointPer,
+             lowH: lowH, lowPieces: lowPieces, lowPer: lowPer, lowSheets: lowSheets, total: pointSheets + lowSheets, artH: artH };
+  }
+  function bnbArea(bnb){
+    var a = 0;
+    ((bnb && bnb.groups) || []).forEach(function(g){ (g.rows || []).forEach(function(r){
+      var p = String(r.s || "").split("*").map(Number);
+      if (p.length === 2 && p[0] > 0 && p[1] > 0) a += p[0] * p[1] * r.q / 1e6;
+    }); });
+    return a;
+  }
+  function bpBomRow(m, re){
+    var rows = (m && m.bom) || [];
+    for (var i = 0; i < rows.length; i++) if (re.test(String(rows[i].mat || ""))) return rows[i];
+    return null;
+  }
+  function pkSpec(k, v, s){
+    return '<div class="pk-spec"><div class="k">' + esc(k) + '</div><div class="v">' + esc(v) + '</div>' + (s ? '<div class="s">' + esc(s) + '</div>' : '') + '</div>';
+  }
+  function buildParkPackHtml(q, cf, data){
+    var ac = cf.ac;
+    var name = (ac.c.n || "고객") + " 님";
+    if (!data || !data.svg){
+      return '<div class="pk-page"><div class="pk-top"><div><div class="pk-brand">BEO SOUNDPROOF · 시공 의뢰 1장</div><div class="pk-title">현장 확정 치수</div></div></div>'
+        + '<div class="pk-warn">도면 계산 엔진을 불러오지 못했습니다 — 잠시 뒤 다시 시도해 주세요.</div></div>';
+    }
+    var m = data.model;
+    var cut = fixCutRows(m.cut || [], m, cf);
+    /* ① 벽 PB 95T 틀 */
+    var wall = cut.filter(function(c){ return c.group === "벽판 95T PB"; });
+    var wallMap = {}, wallOrder = [];
+    wall.forEach(function(c){ if (!wallMap[c.w]){ wallMap[c.w] = { lo: 0, up: 0 }; wallOrder.push(c.w); } if (c.l === 1000) wallMap[c.w].lo += c.qty; else wallMap[c.w].up += c.qty; });
+    var wallTotal = wall.reduce(function(a, c){ return a + c.qty; }, 0);
+    var wallTable = '<table class="pk-table"><tr><th>규격 (㎜)</th><th>수량</th></tr>'
+      + wallOrder.map(function(w){
+          var v = wallMap[w];
+          var spec = num(w) + " × 1,000" + (v.up ? " / " + num(w) + " × " + num(cf.stackUp) : "");
+          var qty = v.up ? (v.lo + " / " + v.up) : String(v.lo);
+          return '<tr><td>' + esc(spec) + '</td><td>' + esc(qty) + '</td></tr>';
+        }).join("") + '</table>';
+    /* ② 바닥 15T 합판 2겹 */
+    var fl = cut.filter(function(c){ return c.group === "바닥 15T (2겹 교차)"; });
+    var flLayers = {}, flOrder = [];
+    fl.forEach(function(c){ var ly = /2층/.test(c.note || "") ? "2층(가로 결)" : "1층(세로 결)"; if (!flLayers[ly]){ flLayers[ly] = []; flOrder.push(ly); } flLayers[ly].push(c); });
+    var floorTotal = fl.reduce(function(a, c){ return a + c.qty; }, 0);
+    var floorTable = '<table class="pk-table"><tr><th>층 · 규격 (㎜)</th><th>수량</th></tr>'
+      + flOrder.map(function(ly){ var arr = flLayers[ly]; return '<tr><td>' + esc(ly + " " + arr.map(function(c){ return num(c.w) + " × " + num(c.l); }).join(" / ")) + '</td><td>' + esc(arr.map(function(c){ return c.qty; }).join(" / ")) + '</td></tr>'; }).join("") + '</table>';
+    var maruBox = Math.max(1, Math.ceil((cf.inner.w * cf.inner.d / 1e6) * 1.05 / 1.596));
+    /* ③ 외부 알판 9T */
+    var ex = cut.filter(function(c){ return c.group === "외벽 알판"; });
+    var exMap = {}, exOrder = [];
+    ex.forEach(function(c){ var k = String(c.note || "").replace(/\s*알판$/, ""); if (!exMap[k]){ exMap[k] = []; exOrder.push(k); } exMap[k].push(c); });
+    var extTotal = ex.reduce(function(a, c){ return a + c.qty; }, 0);
+    var extTable = '<table class="pk-table"><tr><th>면 · 규격 (㎜)</th><th>수량</th></tr>'
+      + exOrder.map(function(k){ var arr = exMap[k]; return '<tr><td>' + esc(k + " " + arr.map(function(c){ return num(c.w) + " × " + num(c.l); }).join(" / ")) + '</td><td>' + esc(arr.map(function(c){ return c.qty; }).join(" / ")) + '</td></tr>'; }).join("") + '</table>';
+    var measTxt = cf.measured ? num(cf.measured.ceil) : "—";
+    var measSub = cf.measured && cf.measured.ceil ? ("외고 " + num(ac.h) + " → 위 여유 " + num(Math.max(0, cf.measured.ceil - ac.h)) + " ㎜") : "실측 메모 없음";
+    var specHtml = '<div class="pk-specs">'
+      + pkSpec("외경 (알판 기준)", num(ac.w) + " × " + num(ac.d), "외고(높이) " + num(ac.h) + " ㎜")
+      + pkSpec("실사용 내경", num(cf.inner.w) + " × " + num(cf.inner.d), "내경 " + num(cf.inner.w + 18) + " × " + num(cf.inner.d + 18) + " − 마감 18")
+      + pkSpec("설치 층고 실측", measTxt, measSub)
+      + pkSpec("벽체 PB · 바닥", num(cf.wallTop) + " · 90", "PB 1,000 + " + num(cf.stackUp) + " · 마블 60T + PB 2겹")
+      + '</div>'
+      + '<div class="pk-pair">'
+      + '<div class="pk-card"><div class="h">벽체 · 천장</div><div class="line">벽체 PB <b>' + esc(num(cf.wallTop) + ' ㎜') + '</b> (하단 1,000 + 상단 ' + esc(num(cf.stackUp)) + ')<br>천장 세움띠 <b>15 × 110</b><br>이 현장 천장 마블 <b>' + esc(cf.cmLabel) + '</b></div></div>'
+      + '<div class="pk-card"><div class="h">문 · 외부 알판</div><div class="line">문 <b>' + esc(cf.doorPosTxt) + '</b><br><b>' + esc(num(ac.dw) + " × " + num(cf.dh)) + '</b> (개구부 ' + esc(num(ac.dw + 2)) + ' · ' + (cf.hasFill ? '문위틀 있음' : '문위틀 생략') + ')<br>외부 알판 <b>' + esc(cf.extName + " " + cf.ext.length + "면 · 높이 " + num(ac.h)) + '</b> (9T)</div></div>'
+      + '</div>';
+    var checkHtml = '<div class="pk-check"><div class="ch"><b>사장님께 여쭙는 것</b> · 편하게 봐 주세요</div><div class="pk-c3">'
+      + '<div><i>01</i><span>벽체 PB <b>' + esc(num(cf.wallTop) + " ㎜ (1,000 + " + num(cf.stackUp) + ")") + '</b> — ' + (cf.low ? '이 현장만 낮췄습니다' : '표준 높이입니다') + '. 틀 기준 이대로 괜찮으실까요?</span></div>'
+      + '<div><i>02</i><span>외부 알판 높이 <b>' + esc(num(ac.h) + " ㎜") + '</b>' + (cf.measured && cf.measured.ceil ? ' (실측 층고 ' + esc(num(cf.measured.ceil)) + ' − ' + esc(num(Math.max(0, cf.measured.ceil - ac.h))) + ')' : '') + ' · ' + esc(cf.extName + " " + cf.ext.length + "면") + '입니다.</span></div>'
+      + '<div><i>03</i><span>문 <b>' + esc(num(ac.dw) + " × " + num(cf.dh)) + '</b> · ' + (cf.hasFill ? '문위틀(채움판) ' + esc(num(cf.fillH)) + ' ㎜ 포함입니다' : '문위틀(채움판)은 생략입니다') + '. 개구부 ' + esc(num(ac.dw + 2)) + ' ㎜로 봐 주세요.</span></div>'
+      + '</div></div>';
+    return '<div class="pk-page">'
+      + '<div class="pk-top"><div><div class="pk-brand">BEO SOUNDPROOF · 시공 의뢰 1장</div><div class="pk-title">현장 확정 치수' + (cf.site ? ' · ' + esc(cf.site) : '') + '</div></div>'
+      + '<div class="pk-meta">고객 <b>' + esc(name) + '</b> · 도면 <b>A-101</b><br>작성일 <b>' + esc(todayLocal()) + '</b> · 베오방음<br>문의 <b>010-3001-5906</b></div></div>'
+      + '<p class="pk-hello">사장님, 이번 현장 치수가 확정되어 한 장으로 정리해 드립니다.<br>아래 <b>참고용 집계</b>는 저희가 뽑아본 수량이니, 사장님 노하우대로 편하게 봐 주시고<br>다르게 잡으실 부분은 말씀해 주세요.</p>'
+      + '<div class="pk-body"><div class="pk-left"><div class="pk-h2">01 · A-101 벽체 평면도</div>'
+      + '<div class="pk-plan">' + data.svg + '</div>'
+      + '<div class="pk-cap">A-101 · ' + esc(cf.gLabel) + ' · ' + esc(num(ac.w) + " × " + num(ac.d) + " × " + num(ac.h)) + ' ㎜ · 문 폭 ' + esc(num(ac.dw)) + ' ㎜ · 외부 마감 ' + esc(cf.ext.length + "면(" + cf.extName + ")") + '</div></div>'
+      + '<div class="pk-right"><div class="pk-h2">02 · 현장 확정 치수</div>' + specHtml
+      + '<div class="pk-h2" style="margin-top:8px">03 · 참고용 집계 (사장님 몫)</div>'
+      + '<div class="pk-card"><div class="h">벽 PB 95T 틀 · <b>' + esc(String(wallTotal)) + '장</b></div>' + wallTable + '</div>'
+      + '<div class="pk-card" style="margin-top:4px"><div class="h">바닥 15T 합판 2겹 · <b>' + esc(String(floorTotal)) + '장</b> · 강화마루 <b>' + esc(String(maruBox)) + ' BOX</b></div>' + floorTable + '</div>'
+      + '<div class="pk-card" style="margin-top:4px"><div class="h">외부 알판 9T · ' + esc(cf.extName + " " + cf.ext.length + "면") + ' · <b>' + esc(String(extTotal)) + '장</b></div>' + extTable + '</div>'
+      + '</div></div>'
+      + checkHtml
+      + '<div class="pk-note"><b>참고만 해 주세요.</b> 위 수량은 저희 시스템에서 참고용으로 뽑아본 것입니다. PB 틀·바닥 합판·외부 알판 재단은 사장님 공장 기준으로 편하게 맞춰 주시면 됩니다. 문·라인타공·몰딩·아트보드·마블폼은 저희가 따로 발주합니다.</div>'
+      + '<div class="pk-foot"><div><b>베오방음</b> · 방음부스 제작 · 이전설치 &nbsp; beosoundproof.com · 010-3001-5906</div><div style="text-align:right">사장님 노하우대로 편하게 봐 주세요 · 다르게 잡으실 부분 있으면 언제든 말씀해 주세요</div></div>'
+      + '</div>';
+  }
+  /* 02 투톤(표준)은 하단 800 / 상단 1,180 — blueprint bnbOrder 는 01 스탠다드 발주 규칙(1,000/980)을 쓰므로 하단·상단 높이만 확정값으로 바꾼다. */
+  function adjustArtSplitBnb(bnb, cf){
+    if (!bnb) return bnb;
+    var upOld = Math.max(0, cf.artH - 1000);
+    return Object.assign({}, bnb, {
+      groups: (bnb.groups || []).map(function(g){
+        var h = g.header, mapS = function(s){ return s; };
+        if (/^1000쪽/.test(h)){
+          h = h.replace(/^1000쪽/, cf.toneLow + "쪽").replace("(하단 1,000)", "(하단 " + num(cf.toneLow) + ")");
+          mapS = function(s){ return s.replace(/^1000\*/, cf.toneLow + "*"); };
+        } else if (upOld > 0 && h.indexOf(upOld + "쪽") === 0){
+          h = h.replace(new RegExp("^" + upOld + "쪽"), cf.toneHigh + "쪽").replace(/\(상단[^)]*\)/, "(상단 · 확정 분할)");
+          mapS = function(s){ return s.replace(new RegExp("^" + upOld + "\\*"), cf.toneHigh + "*"); };
+        }
+        return { header: h, rows: (g.rows || []).map(function(r){ return { s: mapS(String(r.s)), q: r.q }; }) };
+      }),
+      lowH: cf.toneLow, upH: cf.toneHigh,
+      lowHead: (bnb.lowHead || "").replace(/^1000쪽/, cf.toneLow + "쪽"),
+      upHead: (bnb.upHead || "").replace(new RegExp("^" + upOld + "쪽"), cf.toneHigh + "쪽")
+    });
+  }
+  function buildSupplierHtml(q, cf, data){
+    var ac = cf.ac;
+    var name = (ac.c.n || "고객") + " 님";
+    if (!data || !data.model){
+      return '<div class="pk-page"><div class="pk-top"><div><div class="pk-brand">BEO SOUNDPROOF · 한경희 · 비앤비 발주표</div><div class="pk-title">발주 참고 수량</div></div></div>'
+        + '<div class="pk-warn">도면 계산 엔진을 불러오지 못했습니다 — 잠시 뒤 다시 시도해 주세요.</div></div>';
+    }
+    var m = data.model, bnb = data.bnb, slat = data.slat;
+    if (cf.fin === "art" && cf.toneLow !== 1000) bnb = adjustArtSplitBnb(bnb, cf);
+    var bpCeilRow = bpBomRow(m, /마블폼\s*—\s*천장/);
+    var bpCeil = bpCeilRow ? Math.round(Number(String(bpCeilRow.amount).replace(/[^0-9.]/g, "")) || 0) : 0;
+    var bpWallMarble = bpBomRow(m, /마블폼\s*—\s*벽체 외벽/);
+    var bpFloorMarble = bpBomRow(m, /마블폼\s*—\s*바닥/);
+    var bpInner9 = bpBomRow(m, /9T 마감재\s*—\s*내부/);
+    var bpFloor15 = bpBomRow(m, /15T 합판\s*—\s*바닥/);
+    var bpWallPB = bpBomRow(m, /PB 95T\s*—\s*벽판/);
+    /* 마블폼 */
+    var marbleHtml = '<div class="pk-sec"><h3>1 · 천장 마블폼 (확정값) <b>575 × 975 · ' + esc(cf.cmLabel) + ' · 최소 ' + esc(String(cf.ceilSheets)) + '장</b><span>실규격 기준</span></h3>'
+      + '<div class="pk-kvs"><div>배열 <b>' + esc(cf.ceilCols + "열 × " + cf.ceilRows + "줄 × " + cf.plies + "겹 = " + cf.ceilSheets + "장") + '</b></div>'
+      + '<div>벽체 외벽 마블폼 <b>' + esc((bpWallMarble ? String(bpWallMarble.amount) : "—") + '장') + '</b> <span style="color:#6A7A82">(blueprint BOM · 추정)</span></div>'
+      + '<div>바닥 마블폼 60T <b>' + esc((bpFloorMarble ? String(bpFloorMarble.amount) : "—") + '장') + '</b> <span style="color:#6A7A82">(blueprint BOM · 추정)</span></div>'
+      + '<div>15T 세움 띠 · 내부 9T 마감 <b>' + esc((bpInner9 ? String(bpInner9.amount) + "㎡ / " + bpInner9.boards + "장" : "—")) + '</b></div></div>'
+      + '<div class="pk-sub">천장 마블폼은 575×975 두 장이 포개지게 575·975 방향으로 나눈 최소 장수입니다(양 방향 중 적은 값).</div></div>';
+    /* 아트보드 */
+    var bnbHtml = '<div class="pk-sec"><h3>2 · 아트보드 (비앤비) <b>1,220 × 2,420</b><span>현재 고객 치수 · 선택 옵션 반영</span></h3>';
+    if (bnb){
+      var area = bnbArea(bnb);
+      var boardArea = Math.max(1, Math.ceil(area * 1.05 / (1.22 * 2.42)));
+      bnbHtml += '<div class="pk-kvs"><div>마감 <b>' + esc((slat && slat.finName) || "01 스탠다드") + ' · ' + esc(bnb.colorLine || "") + '</b></div>'
+        + '<div>조각 <b>' + esc(String(bnb.count)) + '개</b> · 면적 <b>' + esc(area.toFixed(1)) + '㎡</b> · 원판 <b>약 ' + esc(String(boardArea)) + '장</b> <span style="color:#6A7A82">(면적×1.05)</span></div></div>';
+      bnbHtml += '<table class="pk-table"><tr><th>면치기 구분 · 규격 (㎜)</th><th>수량</th></tr>';
+      (bnb.groups || []).forEach(function(g){
+        bnbHtml += '<tr><td colspan="2" style="font-weight:800;color:#9A7B4F;padding-top:5px;text-align:left">' + esc(g.header) + '</td></tr>';
+        g.rows.forEach(function(r){ bnbHtml += '<tr><td>' + esc(String(r.s).replace("*", " × ")) + '</td><td>' + esc(String(r.q)) + '개</td></tr>'; });
+      });
+      bnbHtml += '</table>';
+      if (cf.fin === "art") bnbHtml += '<div class="pk-sub">02 투톤 재단: 하단 ' + esc(num(cf.toneLow)) + ' / 상단 ' + esc(num(cf.toneHigh)) + ' (명목 ' + esc(num(cf.toneLow === 1000 ? 600 : 1200)) + ') — 확정 벽체 ' + esc(num(cf.wallTop)) + ' 기준.</div>';
+      if (cf.fin === "slat") bnbHtml += '<div class="pk-sub">03 시그니처 확정 분할: 하단 ' + esc(num(cf.toneLow)) + ' / 상단 ' + esc(num(cf.toneHigh)) + ' — 도면 모델(하단 800)과 차이는 아래 3번 참고(확인 필요).</div>';
+    } else bnbHtml += '<div class="pk-warn">아트보드 발주 계산을 읽지 못했습니다.</div>';
+    bnbHtml += '</div>';
+    /* 라인타공 */
+    var slatHtml = '<div class="pk-sec"><h3>3 · 라인타공 (비앤비) <b>600 × 2,400 × 9T</b><span>' + esc(cf.slatColor) + '</span></h3>';
+    if (cf.fin === "slat"){
+      var a3 = slat3DCalc(cf, data.inp);
+      slatHtml += '<div class="pk-kvs"><div>A안 (3D · 옵션 모델) <b>합계 ' + esc(String(a3.total)) + '장</b></div>'
+        + '<div>포인트 1면 풀 <b>' + esc(a3.artH + " 높이 · " + a3.pointPieces.join("+") + " → " + a3.pointSheets + "장") + '</b></div>'
+        + '<div>3면 하단 <b>' + esc(a3.lowH + " · " + a3.lowPieces.length + "조각 → " + a3.lowSheets + "장") + '</b></div>'
+        + '<div>B안 (도면 모델 · 4면 하단 800) <b>' + esc(String(slat ? slat.sheets : "—")) + '장</b></div></div>'
+        + '<div class="pk-warn">03 시그니처 라인타공 모델은 옵션·3D(A안)와 도면(B안)이 다릅니다 — 대표 확정 전이라 두 값 모두 표시합니다(확인 필요).</div>';
+    } else if (slat){
+      var sf = slat.faces && slat.faces[0];
+      slatHtml += '<div class="pk-kvs"><div>포인트 1면 <b>' + esc(slat.faceName || (sf && sf.name) || "뒷면") + ' · 높이 ' + esc(num(cf.artH)) + '</b></div>'
+        + '<div>분할 <b>' + esc((sf ? sf.pieces.join(" + ") : "—") + " (" + (sf ? sf.count : 0) + "조각)") + '</b></div>'
+        + '<div>원판 <b>' + esc(String(slat.sheets)) + '장</b> (600 × ' + esc(num(cf.artH)) + ' · ' + esc(String(slat.perSheet || 1)) + '조각/판)</div></div>';
+    } else slatHtml += '<div class="pk-warn">라인타공 계산을 읽지 못했습니다.</div>';
+    slatHtml += '</div>';
+    /* 도어 */
+    var doorCount = ac.c.g === "single" ? 1 : 2;
+    var fillSize = (ac.dw - 15) + " × " + Math.max(0, cf.fillH - 15);
+    var doorHtml = '<div class="pk-sec"><h3>4 · 도어 (한경희) <b>' + esc(num(ac.dw) + " × " + num(cf.dh) + " · " + doorCount + "짝") + '</b><span>' + esc(cf.doorPosTxt) + '</span></h3>'
+      + '<div class="pk-kvs"><div>시스템도어 <b>' + esc(num(ac.dw) + " × " + num(cf.dh)) + '</b> · 개구부 <b>' + esc(num(ac.dw + 2) + " × " + num(cf.dh)) + '</b> · ' + doorCount + '짝</div>'
+      + '<div>문위틀(채움판) <b>' + (cf.hasFill ? esc(fillSize + " · " + doorCount + "개") : esc("생략 (상단 여유 " + cf.gap + " ㎜)")) + '</b></div></div></div>';
+    /* 확정값 기준 보정 내역 */
+    var diffs = [];
+    if (m.wallTop !== cf.wallTop) diffs.push('<b>벽체 PB 높이</b> — 확정 <b>' + esc(num(cf.wallTop)) + '</b> (외고 − 200) · blueprint ' + esc(num(m.wallTop)) + ' → 상단 판 ' + esc(num(cf.stackUp)) + ' 적용');
+    if (m.artH !== cf.artH) diffs.push('<b>아트보드 높이</b> — 확정 <b>' + esc(num(cf.artH)) + '</b> (벽체 − 20) · blueprint ' + esc(num(m.artH)));
+    if (bpCeil && bpCeil !== cf.ceilSheets) diffs.push('<b>천장 마블폼 장수</b> — 확정 <b>' + esc(String(cf.ceilSheets)) + '장</b> (575×975 실규격) · blueprint BOM ' + esc(String(bpCeil)) + '장 (면적식)');
+    if (cf.fin === "art" && (cf.toneLow !== 1000 || m.artH - 1000 !== cf.toneHigh)) diffs.push('<b>02 투톤 상·하 분할</b> — 확정 하단 ' + esc(num(cf.toneLow)) + ' / 상단 <b>' + esc(num(cf.toneHigh)) + '</b> · blueprint 1,000 / ' + esc(num(m.artH - 1000)));
+    if (cf.fin === "slat"){
+      var a3d = slat3DCalc(cf, data.inp);
+      diffs.push('<b>03 시그니처 라인타공 모델</b> — A안(3D/옵션) <b>' + esc(String(a3d.total)) + '장</b> vs B안(도면 4면 하단 800) ' + esc(String(slat ? slat.sheets : "—")) + '장 · 대표 확정 전(확인 필요)');
+    }
+    if (m.dh !== cf.dh) diffs.push('<b>문 높이</b> — 확정 <b>' + esc(num(cf.dh)) + '</b> · blueprint ' + esc(num(m.dh)));
+    var diffHtml = '<div class="pk-sec"><h3>5 · 확정값 기준 보정 내역 <b>' + (diffs.length ? diffs.length + '건' : '차이 없음') + '</b><span>blueprint 원본과 대조</span></h3>'
+      + (diffs.length ? '<ul class="pk-diff">' + diffs.map(function(x){ return '<li>' + x + '</li>'; }).join("") + '</ul>'
+        : '<p class="pk-sub" style="margin:0">blueprint 원본과 차이 없음 — 확정값 그대로 발주 참고로 씁니다.</p>')
+      + '<div class="pk-sub">' + (cf.hasSel ? '고객 선택 결과(마감·색)를 반영했습니다.' : '고객 선택 결과 미접수 — 기본(01 스탠다드) 기준 참고 발주입니다.') + ' · 원가·단가는 이 표에 담지 않았습니다.</div></div>';
+    return '<div class="pk-page">'
+      + '<div class="pk-top"><div><div class="pk-brand">BEO SOUNDPROOF · 한경희 · 비앤비 발주표</div><div class="pk-title">발주 참고 수량' + (cf.site ? ' · ' + esc(cf.site) : '') + '</div></div>'
+      + '<div class="pk-meta">고객 <b>' + esc(name) + '</b> · 도면 <b>A-101</b><br>작성일 <b>' + esc(todayLocal()) + '</b> · 관리자 전용<br>규격 <b>' + esc(num(ac.w) + " × " + num(ac.d) + " × " + num(ac.h)) + ' ㎜ · ' + esc(cf.gLabel) + '</b></div></div>'
+      + '<p class="pk-hello">현재 고객 확정 치수 기준 발주 참고표입니다. <b>원가·단가는 담지 않았습니다</b> · 관리자 전용.</p>'
+      + marbleHtml + bnbHtml + slatHtml + doorHtml + diffHtml
+      + '<div class="pk-foot"><div><b>베오방음</b> · 관리자 전용 발주 참고 &nbsp; beosoundproof.com</div><div style="text-align:right">고객에게 보내지 않습니다 · 실제 발주 전 한 번 더 확인해 주세요</div></div>'
+      + '</div>';
+  }
+  var ORD_MODAL = null;
+  function ensureOrdModal(){
+    if (ORD_MODAL) return ORD_MODAL;
+    var veil = document.createElement("div");
+    veil.id = "ordveil"; veil.className = "ordveil"; veil.hidden = true;
+    veil.setAttribute("role", "dialog"); veil.setAttribute("aria-modal", "true"); veil.setAttribute("aria-labelledby", "ordTitle");
+    veil.innerHTML = '<div class="ordbar"><b id="ordTitle">발주·제작</b><span class="ordbar-note">관리자 전용 · 고객에게 보내지 않습니다</span><span class="ordbar-sp"></span>'
+      + '<button type="button" class="ordbtn" id="ordPrint">🖨 인쇄 / PDF</button>'
+      + '<button type="button" class="ordbtn ghost" id="ordClose">닫기</button></div>'
+      + '<div class="ordscroll"><div class="ordsheet" id="ordSheet"></div></div>';
+    document.body.appendChild(veil);
+    veil.addEventListener("click", function(e){
+      var t = e.target.closest ? e.target.closest("#ordClose,#ordPrint") : null;
+      if (!t){ if (e.target === veil) closeOrdModal(); return; }
+      if (t.id === "ordClose") closeOrdModal();
+      else if (t.id === "ordPrint"){ try { window.print(); } catch(err){} }
+    });
+    document.addEventListener("keydown", function(e){ if (e.key === "Escape" && ORD_MODAL && !ORD_MODAL.veil.hidden) closeOrdModal(); });
+    ORD_MODAL = { veil: veil, title: veil.querySelector("#ordTitle"), sheet: veil.querySelector("#ordSheet") };
+    return ORD_MODAL;
+  }
+  function openOrdModal(title, html){
+    var md = ensureOrdModal();
+    md.title.textContent = title;
+    md.sheet.innerHTML = html;
+    md.veil.hidden = false;
+    document.documentElement.classList.add("ord-print");
+    document.body.style.overflow = "hidden";
+    try { md.veil.querySelector(".ordscroll").scrollTop = 0; } catch(e){}
+  }
+  function setOrdSheet(html){ if (ORD_MODAL) ORD_MODAL.sheet.innerHTML = html; }
+  function closeOrdModal(){
+    if (!ORD_MODAL) return;
+    ORD_MODAL.veil.hidden = true;
+    ORD_MODAL.sheet.innerHTML = "";
+    document.documentElement.classList.remove("ord-print");
+    document.body.style.overflow = "";
+  }
+  function showParkPack(q){
+    var cf = confirmedFacts(q);
+    openOrdModal("박 사장님 시공 의뢰 1장", '<div class="ordload">도면 계산 불러오는 중…</div>');
+    loadBpData(q, function(data){ setOrdSheet(buildParkPackHtml(q, cf, data)); });
+  }
+  function showSupplierSheet(q){
+    var cf = confirmedFacts(q);
+    openOrdModal("한경희 · 비앤비 발주표", '<div class="ordload">도면 계산 불러오는 중…</div>');
+    loadBpData(q, function(data){ setOrdSheet(buildSupplierHtml(q, cf, data)); });
+  }
+  function optPreviewHtml(q, ac, saved){
+    if (!saved || !saved.code || !window.BEOOption){
+      return '<div class="opt-prev empty" data-optprev="' + esc(q.id) + '">'
+        + '<div class="op-h"><b>고객 선택 결과</b><em>미접수</em></div>'
+        + '<div class="op-l">아직 선택 결과 미접수 · 카톡 링크 붙여넣기</div></div>';
+    }
+    var O = window.BEOOption;
+    var dec = O.decode(saved.code);
+    if (!dec || dec.kind !== "result"){
+      return '<div class="opt-prev empty" data-optprev="' + esc(q.id) + '">'
+        + '<div class="op-h"><b>고객 선택 결과</b><em>확인 필요</em></div>'
+        + '<div class="op-l">저장된 결과 링크를 읽을 수 없습니다 — 다시 붙여넣어 주세요.</div></div>';
+    }
+    var c = dec.contract, sel = dec.sel;
+    var cal = O.compute(c, sel);
+    var d = O.describe(c, sel);
+    var byK = {}; d.forEach(function(x){ byK[x.k] = x; });
+    var l1 = [], l2 = [];
+    if (byK.fin) l1.push(byK.fin.value);
+    if (byK.ab) l1.push(byK.ab.value);
+    if (byK.sl) l1.push('라인타공 ' + byK.sl.value);
+    if (byK.door) l2.push(byK.door.value);
+    if (byK.win) l2.push('시창 ' + byK.win.value);
+    if (byK.fl) l2.push('마루 ' + byK.fl.value);
+    if (byK.li) l2.push('조명 ' + byK.li.value);
+    if (byK.pr) l2.push('프로젝트창 ' + byK.pr.value);
+    if (byK.fm) l2.push(byK.fm.value);
+    if (byK.fv) l2.push(byK.fv.value);
+    if (byK.cq) l2.push('상담 요청 ' + byK.cq.value);
+    if (byK.rq) l2.push('요청 ' + byK.rq.value);
+    var optSum = 0;
+    (cal.lines || []).forEach(function(x){ optSum += Number(x.amount) || 0; });
+    var payBits = '계약 ' + O.won(cal.base) + '원' + (optSum ? ' + 옵션 ' + O.won(optSum) + '원' : '') + (cal.pending.length ? ' · 별도 안내 ' + cal.pending.length + '건' : '');
+    return '<div class="opt-prev" data-optprev="' + esc(q.id) + '">'
+      + '<div class="op-h"><b>고객 선택 결과</b><em>불러옴</em>' + (dec.at ? '<span style="font-weight:600;color:var(--muted)">' + esc(dec.at) + ' 완료</span>' : '') + '</div>'
+      + '<div class="op-l"><b>마감</b> ' + esc(l1.join(' · ')) + '</div>'
+      + (l2.length ? '<div class="op-l"><b>사양</b> ' + esc(l2.join(' · ')) + '</div>' : '')
+      + '<div class="op-l op-amt"><b>최종 금액</b> ' + esc(O.won(cal.total)) + '원 <span style="color:var(--muted);font-weight:600">(' + esc(payBits) + ')</span></div>'
+      + '<div class="op-l" style="color:var(--muted);font-size:11px">고객 선택 완료 ' + esc(dec.at || saved.at || '') + ' · 결과 링크 불러옴</div>'
+      + '</div>';
+  }
   function optionBoxHtml(q){
     var cs = careState(q);
-    if (cs.phase.k === "done") return "";
+    if (cs.phase.k === "build" || cs.phase.k === "settled") return "";
     var O = window.BEOOption;
     if (!O){
       return '<div class="optbox" data-optbox="' + esc(q.id) + '"><div class="opt-h"><b>고객케어 올인원</b></div>'
@@ -1621,8 +2368,15 @@
       acts += '<button type="button" class="obtn" disabled aria-disabled="true">' + ic("plan") + '<span>고객 도면 A-101</span></button>';
     }
     var saved = optResOf(q.id);
-    var res = '<details class="opt-res" data-optres="' + esc(q.id) + '"' + (saved ? " open" : "") + '>'
-      + '<summary>고객 선택 결과 붙여넣기' + (saved ? " · 불러옴" : "") + '</summary>'
+    var ordHtml = '<div class="ordpack" data-ordpack="' + esc(q.id) + '">'
+      + '<div class="ordpack-h"><b>발주 · 제작</b><span>내부용 · 고객에게 보내지 않습니다</span></div>'
+      + '<div class="actgrid ordgrid">'
+      + '<button type="button" class="obtn" data-ordpark="' + esc(q.id) + '"' + (ac.ok ? "" : ' disabled aria-disabled="true"') + '>' + ic("doc") + '<span>박 사장님 시공 의뢰 1장</span></button>'
+      + '<button type="button" class="obtn" data-ordsup="' + esc(q.id) + '"' + (ac.ok ? "" : ' disabled aria-disabled="true"') + '>' + ic("plan") + '<span>한경희·비앤비 발주표</span></button>'
+      + '</div></div>';
+    var prevHtml = optPreviewHtml(q, ac, saved);
+    var res = '<details class="opt-res" data-optres="' + esc(q.id) + '">'
+      + '<summary>고객 선택 결과 붙여넣기' + (saved ? " · 다시 불러오기" : " · 결과 링크 넣기") + '</summary>'
       + '<textarea data-optimport="' + esc(q.id) + '" aria-label="고객 선택 결과 링크" placeholder="고객이 보낸 결과 링크(https://beosoundproof.com/care-beta.html?token=…&r=… 또는 options.html?r=…) 또는 ?r= 코드를 붙여넣기"></textarea>'
       + '<div class="actgrid"><button type="button" class="obtn actfull" data-optload="' + esc(q.id) + '">' + ic("doc") + '<span>선택 불러오기</span></button></div>'
       + '<p class="opt-resmsg" data-optmsg="' + esc(q.id) + '"></p>'
@@ -1635,9 +2389,12 @@
       + sumHtml
       + blk + wrn
       + '<div class="opt-acts actgrid" data-allinacts="' + esc(q.id) + '">' + acts + '</div>'
-      + (st.dep ? '<p class="opt-help" data-allinpaid-help="1">계약금 확인 완료 — 고객님은 이 링크에서 <b>제작 옵션을 고르십니다</b>. 고르신 결과는 아래 <b>고객 선택 결과 붙여넣기</b>로 가져오세요.</p>' : '')
+      + ordHtml
+      + (st.dep ? '<p class="opt-help" data-allinpaid-help="1">계약금 확인 완료 — 고객님은 이 링크에서 <b>제작 옵션을 고르십니다</b>. 고르신 결과는 아래 <b>고객 선택 결과</b>로 가져오세요.</p>' : '')
       + '<p class="opt-help">링크에는 고객명·계약번호·규격·금액만 담깁니다. 연락처·주소는 들어가지 않습니다.</p>'
+      + prevHtml
       + res
+      + marginBoxHtml(q)
       + '</div>';
   }
 
@@ -2022,6 +2779,7 @@
       }
       saveKey(key);
       state.quotes = (Array.isArray(r.quotes) ? r.quotes : []).filter(function(q){ return isNewBooth(q) && !isExtQuote(q); });
+      loadPriceCost();
       careLoad(function(){
         if (cb) return cb(true);
         render();
@@ -2188,7 +2946,7 @@
 
   function counts(){
     var scoped = scopedQuotes();
-    var out = { all: scoped.length, contract: 0, paid: 0, done: 0 };
+    var out = { all: scoped.length, contract: 0, deposit: 0, build: 0, settled: 0 };
     scoped.forEach(function(q){
       var c = careState(q);
       out[c.phase.k] = (out[c.phase.k] || 0) + 1;
@@ -2197,17 +2955,20 @@
   }
 
   function pillHtml(phase){
-    var cls = phase.k === "contract" ? "contract" : (phase.k === "paid" ? "paid" : "done");
-    var label = phase.k === "contract" ? "입금 전" : (phase.k === "paid" ? "입금 완료" : "시공 완료");
-    return '<span class="pill ' + cls + '">' + label + '</span>';
+    return '<span class="pill ' + phase.k + '">' + esc(phase.label) + '</span>';
   }
 
-  function stepBtnHtml(q, cs, care){
-    var doneAt = careOfQuote(q, care.k);
-    var isCur = cs.phase.k === care.phase;
+  function stepDoneAt(q, step){
+    if (step.care) return careOfQuote(q, step.care);
+    var p = pipeOf(q.id);
+    return p && p.settledAt ? String(p.settledAt).slice(0, 10) : "";
+  }
+  function stepBtnHtml(q, cs, step){
+    var doneAt = stepDoneAt(q, step);
+    var isCur = cs.phase.k === step.phase;
     var sub = doneAt ? ("✓ " + shortKr(doneAt)) : (isCur ? "지금 단계" : "눌러서 변경");
-    return '<button type="button" class="sbtn' + (isCur ? " on" : "") + '" data-care-step="' + care.k + '" data-toggle="' + esc(q.id) + ':' + care.k + '" aria-pressed="' + (isCur ? "true" : "false") + '">'
-      + esc(care.short) + '<i>' + esc(sub) + '</i></button>';
+    return '<button type="button" class="sbtn' + (isCur ? " on" : "") + '" data-care-step="' + step.k + '" data-toggle="' + esc(q.id) + ':' + step.k + '" aria-pressed="' + (isCur ? "true" : "false") + '">'
+      + esc(step.label) + '<i>' + esc(sub) + '</i></button>';
   }
 
   function detailHtml(q, cs, i){
@@ -2251,7 +3012,7 @@
 
     return '<div class="c-detail" id="d-' + esc(q.id) + '">'
       + '<div class="d-cap">진행 단계</div>'
-      + '<div class="steps3">' + CARE.map(function(c){ return stepBtnHtml(q, cs, c); }).join("") + '</div>'
+      + '<div class="steps4" role="group" aria-label="진행 단계 4단계">' + STEPS.map(function(stp){ return stepBtnHtml(q, cs, stp); }).join("") + '</div>'
       + '<div class="d-links">'
       + (cs.next ? '<button type="button" class="tlink" data-copy="' + esc(q.id) + ':' + copyStage + '">' + ic("doc") + '<span>안내 문구 복사 (' + esc(CARE[copyStage - 1].short) + ')</span></button>' : '')
       + '</div>'
@@ -2292,6 +3053,7 @@
       + '<div class="c-r1">'
       + '<b class="c-name">' + esc(i.name) + '</b>'
       + pillHtml(cs.phase)
+      + (cs.phase.k === "build" ? '<span class="pill baldue">잔금 대기' + (i.money.balance != null && Number(i.money.balance) > 0 ? ' · ' + esc(won(i.money.balance)) : '') + '</span>' : '')
       + (crqPendFor(q.id) ? '<span class="pill payreq">💳 카드 결제 요청</span>' : '')
       + (phone ? '<a class="c-tel" href="tel:' + phone + '">' + esc(prettyPhone(i.phone)) + '</a>' : '<span class="c-tel none">연락처 없음</span>')
       + '</div>'
@@ -2321,8 +3083,9 @@
     var c = counts();
     var tabs = [
       { k: "contract", label: "입금 전", n: c.contract },
-      { k: "paid", label: "입금 완료", n: c.paid },
-      { k: "done", label: "시공 완료", n: c.done }
+      { k: "deposit", label: "계약금", n: c.deposit },
+      { k: "build", label: "시공 완료", n: c.build },
+      { k: "settled", label: "잔금 완료", n: c.settled }
     ].map(function(x){
       return '<button type="button" class="ptab ' + x.k + '" data-kpi="' + x.k + '" aria-pressed="' + (state.phase === x.k ? "true" : "false") + '">'
         + x.label + ' <i>' + x.n + '</i></button>';
@@ -2440,8 +3203,18 @@
       importOptionResult(ta.getAttribute("data-optimport"), raw, true);
     });
     app.addEventListener("click", function(e){
-      var t = e.target.closest ? e.target.closest("[data-kpi],[data-fold],[data-toggle],[data-copy],[data-more],[data-copy-delay],[data-carelink],[data-inq-toggle],[data-inq-reply],[data-inq-more],[data-crq-jump],[data-crq-copy],[data-crq-done],[data-crq-open],[data-allincopy],[data-allinsms],[data-optload],[data-optmemo],[data-optbp],[data-optsim],[data-optclear],[data-del],[data-del-cancel],[data-del-ok],#inq-h") : null;
+      var t = e.target.closest ? e.target.closest("[data-kpi],[data-fold],[data-toggle],[data-copy],[data-more],[data-copy-delay],[data-carelink],[data-inq-toggle],[data-inq-reply],[data-inq-more],[data-crq-jump],[data-crq-copy],[data-crq-done],[data-crq-open],[data-allincopy],[data-allinsms],[data-optload],[data-optmemo],[data-optbp],[data-optsim],[data-optclear],[data-ordpark],[data-ordsup],[data-del],[data-del-cancel],[data-del-ok],#inq-h") : null;
       if (!t) return;
+      if (t.hasAttribute("data-ordpark")){
+        var qOrdP = findQuote(t.getAttribute("data-ordpark"));
+        if (qOrdP) showParkPack(qOrdP);
+        return;
+      }
+      if (t.hasAttribute("data-ordsup")){
+        var qOrdS = findQuote(t.getAttribute("data-ordsup"));
+        if (qOrdS) showSupplierSheet(qOrdS);
+        return;
+      }
       if (t.hasAttribute("data-del")){
         state.delTarget = t.getAttribute("data-del");
         render();
