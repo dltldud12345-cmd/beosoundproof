@@ -2078,6 +2078,25 @@ textarea.in{padding:16px}
     r.addEventListener("change", applyScope);
   });
 
+  /* URL mode 파라미터로 진행 구분을 먼저 골라 둔다 (#4554)
+     sell → 판매 · 철거 / buy → 중고 구매 후 설치 / move·없음·알 수 없는 값 → 기본 '내 부스 이사' */
+  function applyScopeFromQuery(){
+    var mode = "";
+    try { mode = (new URLSearchParams(location.search).get("mode") || "").trim().toLowerCase(); } catch (e) { mode = ""; }
+    var label = mode === "sell" ? "판매 · 철거"
+      : mode === "buy" ? "중고 구매 후 설치"
+      : mode === "move" ? "내 부스 이사" : "";
+    if (!label) return;
+    var target = null;
+    Array.prototype.forEach.call(document.querySelectorAll('input[name="scope"]'), function(r){
+      if (r.value === label) target = r;
+    });
+    if (!target) return;
+    Array.prototype.forEach.call(document.querySelectorAll('input[name="scope"]'), function(r){
+      r.checked = (r === target);
+    });
+  }
+
   /* ---------- 날짜 최소값 ---------- */
   var dateEl = $("date");
   if (dateEl) {
@@ -2679,6 +2698,7 @@ textarea.in{padding:16px}
 
   renderShots();
   syncAirconCopy();
+  applyScopeFromQuery();
   applyScope();
 })();
 </script>
