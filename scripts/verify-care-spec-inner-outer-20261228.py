@@ -4,7 +4,7 @@
 verify-care-allinone-20261227.py 의 모의 Supabase/서버를 그대로 재사용한다(실제 DB 쓰기 0 · 가명 고객A).
 
   1) 확정 사양 카드(CONFIRMED SPECIFICATION) — 외경 1,300 × 2,000 × 1,750 mm(가로 × 세로 × 외고) 와
-     내경 1,080 × 1,780 × 약 1,533 mm(가로 × 세로 × 내고 (마감 반영)) 가 각각 별도 행 · 내경 텍스트가 외경 행에 섞이지 않는다
+     내경 1,062 × 1,762 × 약 1,533 mm(가로 × 세로 × 내고 (마감 반영)) 가 각각 별도 행 · 내경 텍스트가 외경 행에 섞이지 않는다
      (내경 높이 정본 = 골조 200 + 강화마루 8T + 천장 아트보드 9T = 217mm 차감 · 공개 화면은 「약」 표기만 · 두께 수치 0건)
   2) 접힘 목록(확정 사양 보기) · 구형 요약 카드 · 제작 전 최종 확인 ① 줄 — 같은 기준으로 외경 / 내경 분리 · 내경 높이 반영
   3) 390×844 · 375×812 · 360×780 — mm/㎜ 만 홀로 줄바꿈되는 줄 0건 · 가로 넘침 0 · 콘솔 오류 0
@@ -183,11 +183,11 @@ def main():
                 rows = pg.evaluate(ROWS_JS)
                 dts = [r["dt"] for r in rows]
                 exp_size = "1,300 × 2,000 × 1,750 mm 가로 × 세로 × 외고"
-                exp_inner = "1,080 × 1,780 × 약 1,533 mm 가로 × 세로 × 내고 (마감 반영)"
+                exp_inner = "1,062 × 1,762 × 약 1,533 mm 가로 × 세로 × 내고 (마감 반영)"
                 by_dt = {r["dt"]: r["dd"] for r in rows}
                 check(f"S1[{vw}] 확정 사양 카드 — 외경 행 「{exp_size}」 · 내경 행 「{exp_inner}」 별도 분리 (내경 텍스트가 외경 행에 없음)",
                       by_dt.get("외경") == exp_size and by_dt.get("내경") == exp_inner
-                      and "내경" not in by_dt.get("외경", "") and "1,080" not in by_dt.get("외경", "")
+                      and "내경" not in by_dt.get("외경", "") and "1,062" not in by_dt.get("외경", "")
                       and "외경" not in by_dt.get("내경", "")
                       and "외경" in dts and "내경" in dts and dts.index("내경") == dts.index("외경") + 1,
                       f"dt={dts} 외경={by_dt.get('외경')!r} 내경={by_dt.get('내경')!r}")
@@ -203,7 +203,7 @@ def main():
                 sdts = [r["dt"] for r in srows]
                 check(f"S4[{vw}] 접힘 목록(확정 사양 보기) — 외경 · 내경 별도 행 · 내경 높이 반영",
                       sby.get("외경") == "1,300 × 2,000 × 1,750 mm 가로 × 세로 × 외고"
-                      and sby.get("내경") == "1,080 × 1,780 × 약 1,533 mm 가로 × 세로 × 내고 (마감 반영)"
+                      and sby.get("내경") == "1,062 × 1,762 × 약 1,533 mm 가로 × 세로 × 내고 (마감 반영)"
                       and "규격" not in sdts, f"dt={sdts}")
                 snap = pg.evaluate(LINES_JS, "#aiSpec dd, #specRows dd")
                 check(f"S5[{vw}] mm/㎜ 만 홀로 줄바꿈된 줄 0건 (스펙 카드 + 접힘 목록)",
@@ -226,9 +226,9 @@ def main():
                                txt: w.innerText.replace(/\\s+/g, ' ').trim(), dims: dims };
                     }""")
                     dims = conf["dims"]
-                    check(f"S7[{vw}] 최종 확인 ① 줄 — 외경 · 내경 각각 별도 줄 (「외경 슈퍼싱글 · 1,300 × 2,000 × 1,750 ㎜」 / 「내경 1,080 × 1,780 × 약 1,533 ㎜」) · 칸 넘침 0",
+                    check(f"S7[{vw}] 최종 확인 ① 줄 — 외경 · 내경 각각 별도 줄 (「외경 슈퍼싱글 · 1,300 × 2,000 × 1,750 ㎜」 / 「내경 1,062 × 1,762 × 약 1,533 ㎜」) · 칸 넘침 0",
                           conf["n"] == 4 and len(dims) == 2 and dims[0]["txt"].startswith("외경 슈퍼싱글 · 1,300 × 2,000 × 1,750 ㎜")
-                          and dims[1]["txt"] == "내경 1,080 × 1,780 × 약 1,533 ㎜" and dims[0]["top"] != dims[1]["top"]
+                          and dims[1]["txt"] == "내경 1,062 × 1,762 × 약 1,533 ㎜" and dims[0]["top"] != dims[1]["top"]
                           and dims[0]["fit"] and dims[1]["fit"]
                           and "(내경" not in conf["txt"], json.dumps(dims, ensure_ascii=False)[:220])
                     if vw == 360:
@@ -264,7 +264,7 @@ def main():
                 check(f"S8[{vw}] 입금 확인 전 상태 — 배지 「입금 확인 전」 · 마감·옵션 미선택 행 · 저층 조명 행 · 내경 높이",
                       pg.inner_text("#aiPayBadge").strip() == "입금 확인 전" and "마감 · 옵션" in dts
                       and "조명" in dts and by_dt.get("외경") == "1,300 × 2,000 × 1,750 mm 가로 × 세로 × 외고"
-                      and by_dt.get("내경") == "1,080 × 1,780 × 약 1,533 mm 가로 × 세로 × 내고 (마감 반영)", f"dt={dts}")
+                      and by_dt.get("내경") == "1,062 × 1,762 × 약 1,533 mm 가로 × 세로 × 내고 (마감 반영)", f"dt={dts}")
                 snap = pg.evaluate(LINES_JS, "#aiSpec dd")
                 check(f"S9[{vw}] 스펙 카드 mm 고립 줄바꿈 0건 · 가로 넘침 0 · 오류 0",
                       len(orphans_of(snap)) == 0 and ALLIN.overflow(pg) == 0 and not rec["console"] and not rec["pageerror"],
@@ -289,7 +289,7 @@ def main():
             smap = {r["k"]: r["v"] for r in srows}
             check("S10 구형 토큰 요약 카드 — 외경 · 내경 별도 행 (규격 한 줄에 섞지 않음) · 내경 높이 반영",
                   smap.get("외경") == "1,300 × 2,000 mm 가로 × 세로 · 높이 1,750 mm"
-                  and smap.get("내경") == "1,080 × 1,780 × 약 1,533 mm 가로 × 세로 × 내고 (마감 반영)" and "규격" not in smap,
+                  and smap.get("내경") == "1,062 × 1,762 × 약 1,533 mm 가로 × 세로 × 내고 (마감 반영)" and "규격" not in smap,
                   json.dumps(srows, ensure_ascii=False)[:220])
             snapL = pgL.evaluate(LINES_JS, "#summaryBox .s-v, #specRows dd")
             check("S11 구형 토큰 페이지 — mm 고립 줄바꿈 0건 · 가로 넘침 0 · 오류 0",
@@ -317,7 +317,7 @@ def main():
                 }""")
                 snapM = pgM.evaluate(LINES_JS, "#summaryBox .s-v, #specRows dd")
                 check(f"S11b[{vw}] 구형 토큰 요약 카드 — 내경 높이 텍스트 칸 안에 들어옴 · mm 고립 줄바꿈 0건 · 가로 넘침 0",
-                      fitM["ok"] and fitM["text"] == "1,080 × 1,780 × 약 1,533 mm 가로 × 세로 × 내고 (마감 반영)"
+                      fitM["ok"] and fitM["text"] == "1,062 × 1,762 × 약 1,533 mm 가로 × 세로 × 내고 (마감 반영)"
                       and len(orphans_of(snapM)) == 0 and ALLIN.overflow(pgM) == 0 and not recM["console"] and not recM["pageerror"],
                       json.dumps(fitM, ensure_ascii=False)[:240] + f" orphans={orphans_of(snapM)}")
                 if vw == 360:
@@ -337,9 +337,9 @@ def main():
                 zspec = pgZ.evaluate(SPEC_ROWS_JS)
                 zby = {r["dt"]: r["dd"] for r in zspec}
                 zspec_flat = "".join(zby.get("내경", "").split())
-                check(f"S12 height_mm={hval!r} — 내경 높이 미표시 「1,080 × 1,780 mm 가로 × 세로」(요약 카드 · 접힘 목록) · 약 표기 0건",
-                      zmap.get("내경") == "1,080 × 1,780 mm 가로 × 세로"
-                      and zspec_flat == "1,080×1,780mm가로×세로"
+                check(f"S12 height_mm={hval!r} — 내경 높이 미표시 「1,062 × 1,762 mm 가로 × 세로」(요약 카드 · 접힘 목록) · 약 표기 0건",
+                      zmap.get("내경") == "1,062 × 1,762 mm 가로 × 세로"
+                      and zspec_flat == "1,062×1,762mm가로×세로"
                       and "약" not in zmap.get("내경", "") and "내고" not in zspec_flat
                       and ALLIN.overflow(pgZ) == 0 and not recZ["console"] and not recZ["pageerror"],
                       json.dumps({"sum": zmap.get("내경"), "spec": zby.get("내경")}, ensure_ascii=False))

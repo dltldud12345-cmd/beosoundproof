@@ -72,7 +72,7 @@
     slat: '<svg viewBox="0 0 36 36" aria-hidden="true"><rect x="4" y="4" width="28" height="12" rx="5" fill="#DCC9A9"/><rect x="4" y="18" width="28" height="14" rx="5" fill="#C9B393"/><g stroke="#8E7146" stroke-width="1.3"><path d="M9 19v13M14 19v13M19 19v13M24 19v13M29 19v13"/></g><rect x="4" y="4" width="28" height="28" rx="6" fill="none" stroke="rgba(21,18,13,.14)"/></svg>'
   };
 
-  /* ---------------- 원탭 추천 분위기 — option-select.js PRESETS 정본 (2026-12-28 #53334 · 6종) ---------------- */
+  /* ---------------- 원탭 추천 분위기 — option-select.js PRESETS 정본 (2026-12-28 #53334 · 12종: 스탠다드 4 · 투톤 4 · 시그니처 4) ---------------- */
   var MOOD_PRESETS = O.PRESETS;
   var LEDTEMP_NOTE = '실제 현장 조명은 모바일 화면 밝기 설정에 따라 미세하게 다르게 보일 수 있어요.';
   var LEDTEMP_SUB = { '4000': '따뜻하고 아늑한 톤 · 기본', '6500': '맑고 선명한 작업 톤' };
@@ -1099,11 +1099,16 @@
       var h = Number(c && c.h);
       return (isFinite(h) && h > INNER_H_DROP) ? Math.round(h - INNER_H_DROP) : 0;
     }
-    function innerOf(c, g){
+    /* 실시공 내경 — care-beta.html 스펙 카드 · blueprint.html 고객용 A-101(artW/artD)과 1mm 까지 같다.
+       외경에서 벽체(110 / 2중 220)와 내부 아트보드 마감(양쪽 9+9=18)을 뺀 실제 마감 내경.
+       슈퍼싱글 (W-238)×(D-238) · 플러스 문 면(ds) 방향 -348 · 더블 (W-458)×(D-458). */
+    var INNER_FINISH_DROP = 18;
+    function innerOf(c, g, doorSide){
       var ih = innerH(c);
-      if (/더블/.test(g)) return { w: c.w - 440, d: c.d - 440, h: ih };
-      if (/플러스/.test(g)) return { w: c.w - 220, d: c.d - 330, h: ih };
-      return { w: c.w - 220, d: c.d - 220, h: ih };
+      var ds = doorSide || 'front';
+      function fin(k){ return 110 + ((/더블/.test(g) || (/플러스/.test(g) && k === ds)) ? 110 : 0); }
+      return { w: c.w - fin('left') - fin('right') - INNER_FINISH_DROP,
+               d: c.d - fin('back') - fin('front') - INNER_FINISH_DROP, h: ih };
     }
     function finishLine(){
       if (sel.fin === 'art') return '2단 투톤 · 상단 ' + O.art(sel.ab).label + ' / 하단 ' + O.art(sel.low).label;
@@ -1112,7 +1117,7 @@
     }
     function finalChecksHtml(cal){
       var g = O.grade(contract.g).label;
-      var inner = innerOf(contract, g);
+      var inner = innerOf(contract, g, O.doorOf(contract, sel).ds);
       var payLine = O.payRcptLine(sel);
       return '<div class="aisheet-block aiconfirm" id="aiFinalCheck">'
         + '<h3>제작 전 최종 확인 · 4가지를 모두 확인해 주세요</h3>'

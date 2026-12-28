@@ -654,7 +654,7 @@
       </div>
       <div class="s-row">
         <span class="s-k">내경</span>
-        <span class="s-v" id="sumInner">1,780 × 1,670 mm</span>
+        <span class="s-v" id="sumInner">1,762 × 1,652 mm</span>
       </div>
       <div class="s-row">
         <span class="s-k">설치일</span>
@@ -789,7 +789,7 @@
       <dl id="specRows">
         <div class="row"><dt>등급</dt><dd><b>슈퍼싱글 플러스</b><small>도어 2짝</small></dd></div>
         <div class="row row-dim"><dt>외경</dt><dd><b>2,000 × 2,000 mm</b><small>가로 × 세로</small></dd></div>
-        <div class="row row-dim"><dt>내경</dt><dd><b>1,780 × 1,670 mm</b><small>가로 × 세로</small></dd></div>
+        <div class="row row-dim"><dt>내경</dt><dd><b>1,762 × 1,652 mm</b><small>가로 × 세로</small></dd></div>
         <div class="row"><dt>문 위치</dt><dd><b>정면 · 우측 구석 · 우경첩</b><small>문 폭 700 mm · 바깥 열림</small></dd></div>
         <div class="row"><dt>시창</dt><dd><b>800 × 800 mm · 우측 벽</b></dd></div>
         <div class="row"><dt>내부 마감</dt><dd><b>아트보드 연베이지</b><small>라인타공 메이플 · 후면 1면</small></dd></div>
@@ -861,8 +861,8 @@
 </div>
 
 <script src="assets/beo-atelier-quote.js?v=20261227a"></script>
-<script src="assets/option-select.js?v=20261228d"></script>
-<script src="assets/care-allin.js?v=20261228h"></script>
+<script src="assets/option-select.js?v=20261228e"></script>
+<script src="assets/care-allin.js?v=20261228i"></script>
 <script>
 /* ============================================================
    고객 전용 페이지 — 확정 사양 · 도면 · 상태 · 문의
@@ -944,16 +944,21 @@
     "1200x800":"1,200 × 800 mm", double1200:"이중창 1,200 mm", casement:"여닫이창(캐스먼트) 600 × 600 mm" };
   var LIGHT_LABEL = { rail_u:"레일등 ㄷ자", rail:"레일등", cob:"COB 매립등 · 2구" };
 
-  /* 내경 산출 정본 — 도면(blueprint.html finOf · clearW/clearD)과 3D(configurator.js innerFor)와 같은 기준.
-     규격은 외경 기준이고 벽 두께는 모두 안쪽으로 들어간다.
-       · 슈퍼싱글       4면 110            → (W-220) × (D-220)
-       · 슈퍼싱글 플러스 문 면(정면) 220 · 나머지 110 → (W-220) × (D-330)
-       · 더블           4면 220(110+30+80) → (W-440) × (D-440) */
-  function innerDims(w, d, grade){
+  /* 실시공 내경 산출 정본 — 고객용 도면(blueprint.html A-101 · artW/artD)과 1mm 까지 같은 기준.
+     외경은 규격 기준이고, 벽 두께(110 / 2중 220)와 내부 마감(양쪽 18)이 모두 안쪽으로 들어간다.
+       · 슈퍼싱글       4면 110            → (W-238) × (D-238)
+       · 슈퍼싱글 플러스 문 면 220 · 나머지 110 → 문 면 방향 -348 · 나머지 -238
+       · 더블           4면 220(110+30+80) → (W-458) × (D-458)
+     doorSide 는 문이 있는 면 — 플러스의 2중 벽 면. 없으면 정면(front)으로 본다. */
+  var INNER_FINISH_DROP = 18;
+  function innerDims(w, d, grade, doorSide){
     var g = String(grade || "");
-    if (/더블/.test(g)) return { w: w - 440, d: d - 440 };
-    if (/플러스/.test(g)) return { w: w - 220, d: d - 330 };
-    return { w: w - 220, d: d - 220 };
+    var ds = doorSide || "front";
+    var fin = function(k){
+      return 110 + ((/더블/.test(g) || (/플러스/.test(g) && k === ds)) ? 110 : 0);
+    };
+    return { w: w - fin("left") - fin("right") - INNER_FINISH_DROP,
+             d: d - fin("back") - fin("front") - INNER_FINISH_DROP };
   }
   /* 내경 높이 정본 — 외고에서 217 차감 (골조 200 + 강화마루 + 천장 아트보드 마감 차감 · 정본 수치·주석은 assets/care-allin.js).
      공개 화면에는 두께 수치 없이 「약 1,533 mm」처럼 약 표기만 한다. h 가 없거나 0 이하면 높이를 표시하지 않는다(가로 × 세로만). */
@@ -1085,7 +1090,7 @@
     var doorW = Number(dwArg) || 700;
     var winKey = sim.win || "none";
     var winW = winKey === "600x800" ? 600 : (winKey === "1200x800" || winKey === "double1200" ? 1200 : 800);
-    /* 벽 두께 — 정본 기준(innerDims 와 같은 규칙). 문 면(정면)만 플러스·더블이 2중으로 220, 더블은 4면 220 */
+    /* 벽 두께 — 도면(blueprint.html)과 같은 규칙. 문 면(정면)만 플러스·더블이 2중으로 220, 더블은 4면 220 */
     var g = String(grade || "");
     var Ts = /더블/.test(g) ? 220 : 110;
     var Tf = /플러스|더블/.test(g) ? 220 : 110;
@@ -1616,7 +1621,7 @@
     var name = c.n || String(inst.name || "고객").trim() || "고객";
     var gLabel = O.grade(c.g).label;
     var two = /플러스|더블/.test(gLabel);
-    var inner = innerDims(c.w, c.d, gLabel);
+    var inner = innerDims(c.w, c.d, gLabel, O.doorOf(c, sel0).ds);
     var instRaw = String(pm.tags["설치일"] || "").trim();
     var instDate = (instRaw.match(/\d{4}-\d{2}-\d{2}/) || [""])[0] || String(inst.desired_date || "");
     var instTime = instRaw.replace(/\d{4}-\d{2}-\d{2}/, "").trim();
@@ -1864,7 +1869,7 @@
     sel = sel || OE.defaultSel(c);
     var urls = clientBpUrls(c, sel);
     var g = OE.grade(c.g).label;
-    var inner = innerDims(c.w, c.d, g);
+    var inner = innerDims(c.w, c.d, g, OE.doorOf(c, sel).ds);
     var caption = "고객용 A-101 벽체 평면도 — 외경 " + num(c.w) + " × " + num(c.d) + " × 외고 " + num(c.h) + " mm · 도어 " + num(c.dw) + " mm · 실사용 내경 " + num(inner.w) + " × " + num(inner.d) + " mm";
     if (!urls){
       box.className = "plan-body";
@@ -1908,7 +1913,7 @@
     var O = OE, c = ALLIN.dec.contract;
     var sel = currentSel();
     var g = O.grade(c.g).label;
-    var inner = innerDims(c.w, c.d, g);
+    var inner = innerDims(c.w, c.d, g, O.doorOf(c, sel).ds);
     var cal = O.compute(c, sel);
     var inst = ALLIN.order || {};
     var pm = parseMemo(inst.memo);
