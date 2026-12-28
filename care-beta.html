@@ -707,7 +707,7 @@
       <p class="ai-note" id="aiNote" hidden data-rv style="--rd:110ms"></p>
     </div>
 
-    <!-- 통합 문서 쇼케이스 — 공식 견적서 보기·PDF 저장 + 정식 고객용 도면(A-101) 크게 보기 -->
+    <!-- 통합 문서 쇼케이스 — 공식 견적서 보기·PDF 저장 + 도면 보기 (A-101) -->
     <div class="ai-docbar" id="aiDocBar" hidden>
       <div class="ai-docrow">
         <button type="button" class="ai-docbtn" id="btnQuote" data-rv>
@@ -716,7 +716,7 @@
         </button>
         <a class="ai-docbtn ghost" id="linkBlueprint2" href="#" hidden data-rv style="--rd:80ms">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M4 10h16M10 4v16"/></svg>
-          정식 고객용 도면(A-101) 크게 보기
+          도면 보기 (A-101)
         </a>
       </div>
       <span class="ai-docmeta" data-rv style="--rd:150ms">BEO ATELIER 공식 양식 · A4 1장 · A-101 고객용 벽체 평면도</span>
@@ -774,10 +774,6 @@
     <div class="plan-body" id="planBox"></div>
     <p class="plan-note" id="planNote" data-rv style="--rd:80ms">위에서 본 배치 도면입니다.</p>
     <div class="plan-f">
-      <a class="gbtn primary" id="linkBlueprint" href="#" hidden data-rv>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M4 10h16M10 4v16"/></svg>
-        정식 고객용 도면 크게 보기
-      </a>
       <a class="gbtn" id="linkPlan" href="#" target="_blank" rel="noopener" hidden data-rv>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M4 10h16M10 4v16"/></svg>
         도면 보기
@@ -1302,7 +1298,6 @@
     if ($("planBox")){ $("planBox").className = "plan-body"; $("planBox").innerHTML = planSVG(w, d, sim, grade); }
     if ($("planNote")) $("planNote").textContent = "위에서 본 배치 도면입니다.";
     if ($("aiDocBar")) $("aiDocBar").hidden = true;
-    if ($("linkBlueprint")) $("linkBlueprint").hidden = true;
     if ($("linkBlueprint2")) $("linkBlueprint2").hidden = true;
     var bp = pm.tags["설계도"] || "";
     if ($("linkPlan")){
@@ -1854,8 +1849,7 @@
     if (!OE || !OE.blueprintClientUrl) return;
     var urls = clientBpUrls(c, sel);
     if (!urls) return;
-    var l1 = $("linkBlueprint"), l2 = $("linkBlueprint2");
-    if (l1 && !l1.hidden) l1.href = urls.full;
+    var l2 = $("linkBlueprint2");
     if (l2 && !l2.hidden) l2.href = urls.full;
   }
   function clientBpUrls(c, sel){
@@ -1866,7 +1860,7 @@
     return { full: full, embed: embed };
   }
   function renderClientPlan(c, sel){
-    var box = $("planBox"), link = $("linkBlueprint"), link2 = $("linkBlueprint2");
+    var box = $("planBox"), link2 = $("linkBlueprint2");
     if (!box) return;
     sel = sel || OE.defaultSel(c);
     var urls = clientBpUrls(c, sel);
@@ -1876,11 +1870,9 @@
     if (!urls){
       box.className = "plan-body";
       box.innerHTML = planSVG(c.w, c.d, sel, g, c.dw);
-      if (link) link.hidden = true;
       if (link2) link2.hidden = true;
       return;
     }
-    if (link){ link.href = urls.full; link.hidden = false; }
     if (link2){ link2.href = urls.full; link2.hidden = false; }
     if ($("linkPlan")) $("linkPlan").hidden = true;
     /* 2026-12-28 핫픽스 — 도면 박스는 투명·확대 리빌 없이 항상 보이게 두고,
