@@ -1,0 +1,124 @@
+/* care-admin.html 인쇄(@media print) 규칙의 PDF 캡처용 복제 — 자동 생성 파일.
+   원본: care-admin.html <style> 안의 @media print 두 블록 (html.ord-print …)
+   생성: python3 scripts/gen-care-ordpdf-css.py   (직접 고치지 말 것 · scripts/verify-care-admin-pdf-share-20261229.py 가 동기 확인)
+   html2canvas 는 screen 미디어로 문서를 복제하므로, 캡처하는 동안 <html class="ordpdf"> 로 같은 조판을 만든다. */
+
+
+/* ---- 캡처용 구조 (인쇄의 '문서를 인쇄 조판으로 눕히기'를 화면에서 흉내낸다) ----
+   190mm = A4 가로 210mm − 좌우 여백 10mm · 276.6mm = A4 세로 297mm − 위아래 여백 10mm 근사(인쇄 규칙과 같은 값). */
+html.ordpdf,html.ordpdf body{overflow:visible !important;width:auto !important;height:auto !important;max-height:none !important;background:#fff !important}
+html.ordpdf #ordveil{position:static !important;inset:auto !important;display:block !important;width:auto !important;height:auto !important;max-height:none !important;overflow:visible !important;background:#fff !important;z-index:auto !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+html.ordpdf #ordveil .ordscroll{display:block !important;overflow:visible !important;height:auto !important;min-height:0 !important;padding:0 !important}
+html.ordpdf #ordveil .ordsheet{display:block !important;width:718.11px !important;max-width:none !important;margin:0 !important;background:#fff !important}
+html.ordpdf #ordveil .ordbar{display:none !important}
+/* 캡처 대상 폭 — 인쇄는 @page margin 10mm 로 190mm 를 조판한다. 화면에서도 같은 폭을 준다. */
+html.ordpdf .pk-page{width:718.11px !important}
+/* 머리말 — baseline 정렬이면 html2canvas 가 작은 글꼴(메타)을 조금 아래로 그려 밑줄과 겹친다. 위 정렬 + 여유 */
+html.ordpdf .pk-park .pk-phead{align-items:flex-start !important;padding-bottom:9px !important}
+/* 발주표 머리 — 큰 제목(30px) 바로 아래 밑줄이면 html2canvas 가 제목을 조금 아래로 그려 선과 겹친다.
+   (제목·메타가 190mm 폭을 넘어 오른쪽이 잘리는 인쇄 쪽 문제는 건드리지 않고, 캡처에서만 줄바꿈을 허용한다) */
+html.ordpdf .pk-page .pk-top{padding-bottom:16px !important;flex-wrap:wrap !important;gap:6px !important}
+html.ordpdf .pk-page .pk-top > div{min-width:0 !important}
+html.ordpdf .pk-page .pk-top .pk-title{white-space:normal !important}
+html.ordpdf .pk-page .pk-top .pk-meta{white-space:normal !important}
+/* 장 사이 여백 — 캡처 크롭이 상자 아래로 조금 넉넉할 때 다음 장이 섞이지 않게 */
+html.ordpdf .ordsheet .pk-page + .pk-page{margin-top:320px !important}
+/* 도면 범례 견본 — html2canvas 는 repeating-linear-gradient 를 그리지 못해 빈 칸이 된다. 단색으로 대신한다. */
+html.ordpdf .pk-lg-wall{background:#C3C9CE !important}
+html.ordpdf .pk-lg-slat{background:#0F6B4E !important}
+html.ordpdf .pk-lg-win{background:#2E6FA3 !important}
+
+@media screen{
+.ordpdf .ordsheet{display:block !important;width:auto !important;max-width:none !important;margin:0 !important}
+.ordpdf .pk-page{box-shadow:none !important;border-radius:0 !important;padding:0 !important;margin:0 !important;width:100% !important;max-width:none !important;background:#fff !important;font-size:15px;line-height:1.45;word-break:keep-all;overflow-wrap:normal;-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important}
+.ordpdf .pk-page + .pk-page{break-before:page;page-break-before:always;margin-top:0 !important}
+.ordpdf .pk-top{padding-bottom:7px;border-bottom-width:2px}
+.ordpdf .pk-title{font-size:30px}
+.ordpdf .pk-brand{font-size:12px}
+.ordpdf .pk-meta{font-size:12px;line-height:1.5}
+.ordpdf .pk-hello{font-size:14.5px;line-height:1.55;margin-top:8px}
+.ordpdf .pk-body{grid-template-columns:minmax(0,1fr) minmax(0,1.02fr) !important;gap:13px !important;margin-top:9px;align-items:start}
+.ordpdf .pk-h2{font-size:12px;margin-bottom:4px}
+.ordpdf .pk-plan{overflow:visible !important;padding:4px}
+.ordpdf .pk-plan svg{display:block !important;width:100% !important;max-width:100% !important;height:auto !important;min-width:0 !important}
+.ordpdf .pk-cap{font-size:10.5px;margin-top:3px}
+.ordpdf .pk-specs{grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:5px !important}
+.ordpdf .pk-spec{padding:5px 7px !important;break-inside:avoid;page-break-inside:avoid}
+.ordpdf .pk-spec .k{font-size:10.4px}
+.ordpdf .pk-spec .v{font-size:16px;white-space:nowrap;line-height:1.25;letter-spacing:-.03em}
+.ordpdf .pk-spec .s{font-size:10.4px;line-height:1.35}
+.ordpdf .pk-pair{gap:5px;margin-top:5px}
+.ordpdf .pk-card{padding:6px 8px;break-inside:avoid;page-break-inside:avoid}
+.ordpdf .pk-card .h{font-size:10.6px}
+.ordpdf .pk-card .h b{font-size:11.8px}
+.ordpdf .pk-card .line{font-size:11.2px;line-height:1.45}
+.ordpdf .pk-table{font-size:10.4px}
+.ordpdf .pk-table th{font-size:9.8px}
+.ordpdf .pk-table td{padding:1.6px 0}
+.ordpdf .pk-check{break-inside:avoid;page-break-inside:avoid;padding:8px 10px;margin-top:9px}
+.ordpdf .pk-check .ch{font-size:11.2px}
+.ordpdf .pk-check .ch b{font-size:12.8px}
+.ordpdf .pk-c3{grid-template-columns:1fr 1fr 1fr !important;gap:10px !important}
+.ordpdf .pk-c3 > div{font-size:11.6px;line-height:1.45}
+.ordpdf .pk-c3 i{width:18px;height:18px;flex:0 0 18px;font-size:9.5px}
+.ordpdf .pk-note{break-inside:avoid;page-break-inside:avoid;font-size:11.4px;line-height:1.45;padding:7px 10px;margin-top:8px}
+.ordpdf .pk-foot{break-inside:avoid;page-break-inside:avoid;font-size:10.8px;padding-top:6px;margin-top:7px}
+.ordpdf .pk-sec{break-inside:avoid;page-break-inside:avoid;padding:9px 12px;margin-top:9px}
+.ordpdf .pk-sec > h3{font-size:12.4px}
+.ordpdf .pk-sec > h3 b{font-size:15px}
+.ordpdf .pk-sec > h3 span{font-size:10.8px}
+.ordpdf .pk-kvs{font-size:11.8px;line-height:1.45;gap:4px 13px}
+.ordpdf .pk-sub{font-size:11px;line-height:1.4}
+.ordpdf .pk-diff{font-size:11.4px;line-height:1.45}
+.ordpdf .pk-warn{font-size:11.4px;padding:7px 10px}
+.ordpdf .pk-sec-svg{padding:4px 5px;margin-top:5px;break-inside:avoid;page-break-inside:avoid}
+.ordpdf .pk-sec-svg svg{display:block !important;width:100% !important;max-width:100% !important;height:auto !important}
+.ordpdf .pk-hi{font-size:12.2px;padding:7px 10px;margin-top:7px;break-inside:avoid;page-break-inside:avoid}
+.ordpdf .pk-sheet2 .pk-hello{margin-top:8px}
+.ordpdf .pk-page.pk-park{height:861.732px;max-height:861.732px;min-height:0;width:100% !important;max-width:100% !important;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;overflow:visible !important;padding:0 !important;margin:0 !important;background:#fff !important;font-size:13.333px;line-height:1.4}
+.ordpdf .pk-page.pk-park *{box-sizing:border-box;min-width:0;max-width:100%}
+.ordpdf .pk-page.pk-park + .pk-page.pk-park{break-before:page;page-break-before:always}
+.ordpdf .pk-park .pk-phead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2.268px 15.118px;border-bottom:1.89px solid #14232B;padding-bottom:5.669px;flex:0 0 auto}
+.ordpdf .pk-park .pk-brand{font-size:10.961px;letter-spacing:.12em;white-space:nowrap;flex:0 1 auto}
+.ordpdf .pk-park .pk-meta{font-size:10.583px;line-height:1.3;white-space:normal;text-align:right;margin-left:auto;flex:0 1 auto;overflow-wrap:anywhere}
+.ordpdf .pk-park .pk-hero-head{display:flex;flex-direction:column;align-items:stretch;gap:3.402px;margin-top:7.559px;flex:0 0 auto}
+.ordpdf .pk-park .pk-hero-title{font-size:26.457px;line-height:1.12;letter-spacing:-.02em;white-space:normal}
+.ordpdf .pk-park .pk-hero-title span{font-size:13.228px;letter-spacing:.12em;margin-right:4.535px}
+.ordpdf .pk-park .pk-hero-facts{font-size:13.039px;line-height:1.38;text-align:left;overflow-wrap:anywhere}
+.ordpdf .pk-park .pk-hero-facts .pk-hero-sum{white-space:normal;font-weight:700}
+.ordpdf .pk-park .pk-hero-facts .pk-hero-sub{font-size:11.528px;margin-top:0.756px;display:block}
+.ordpdf .pk-park .pk-hero-facts .pk-hero-sum .pk-hero-sub{display:inline;font-size:11.528px}
+.ordpdf .pk-park .pk-plan{flex:1 1 0;min-height:0;margin-top:7.559px;padding:3.78px;display:flex;align-items:center;justify-content:center;overflow:visible !important;background:#fff !important}
+.ordpdf .pk-park .pk-plan svg{display:block !important;width:100% !important;height:100% !important;max-width:100% !important;max-height:661.417px !important;min-width:0 !important}
+.ordpdf .pk-park .pk-legend{font-size:11.15px;line-height:1.4;margin-top:5.291px;gap:2.268px 15.118px;flex:0 0 auto}
+.ordpdf .pk-park .pk-foot{font-size:10.394px;line-height:1.35;margin-top:auto;padding-top:4.913px;border-top:0.945px solid #DED6C6;flex:0 0 auto;gap:1.89px 15.118px;flex-wrap:wrap;white-space:normal}
+.ordpdf .pk-park .pk-foot > div{min-width:0}
+.ordpdf .pk-park .pk-title{font-size:27.213px;margin:6.803px 0 0;line-height:1.14;flex:0 0 auto;white-space:normal}
+.ordpdf .pk-park .pk-hello{font-size:12.85px;line-height:1.42;margin:4.157px 0 0;flex:0 0 auto}
+.ordpdf .pk-park .pk-h2{font-size:14.362px;margin:12.094px 0 5.291px;letter-spacing:.06em;flex:0 0 auto}
+.ordpdf .pk-park .pk-sec-svg{flex:0 0 auto;margin-top:8.315px;padding:3.78px;border-radius:7.559px;height:393.071px;display:flex;align-items:center;justify-content:center;overflow:visible !important}
+.ordpdf .pk-park .pk-sec-svg svg{display:block !important;width:100% !important;height:100% !important;max-width:100% !important;max-height:100% !important}
+.ordpdf .pk-park .pk-hi{font-size:14.551px;line-height:1.42;padding:9.827px 13.606px;margin-top:12.094px;border-radius:7.559px;flex:0 0 auto}
+.ordpdf .pk-park .pk-check{font-size:13.606px;line-height:1.42;padding:10.583px 13.606px;margin-top:11.339px;border-radius:7.559px;flex:0 0 auto}
+.ordpdf .pk-park .pk-check .ch{font-size:14.362px}
+.ordpdf .pk-park .pk-check .ch b{font-size:18.142px}
+.ordpdf .pk-park .pk-c3{grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:12.85px !important;margin-top:8.315px}
+.ordpdf .pk-park .pk-c3 > div{font-size:13.039px;line-height:1.44;gap:5.669px}
+.ordpdf .pk-park .pk-c3 i{width:21.165px;height:21.165px;flex:0 0 21.165px;font-size:10.961px}
+.ordpdf .pk-park .pk-note{font-size:12.661px;line-height:1.44;padding:9.071px 13.606px;margin-top:10.583px;border-radius:7.559px;flex:0 0 auto}
+.ordpdf .pk-park .pk-specs{gap:9.071px !important}
+.ordpdf .pk-park .pk-specs.pk-specs6{grid-template-columns:repeat(2,minmax(0,1fr)) !important}
+.ordpdf .pk-park .pk-spec{padding:10.583px 12.85px !important;border-radius:7.559px;overflow-wrap:anywhere}
+.ordpdf .pk-park .pk-spec .k{font-size:11.717px}
+.ordpdf .pk-park .pk-spec .v{font-size:30.992px;line-height:1.12;white-space:nowrap;letter-spacing:-.03em;margin-top:1.134px}
+.ordpdf .pk-park .pk-spec .s{font-size:11.15px;line-height:1.35;margin-top:1.89px}
+.ordpdf .pk-park .pk-spec.pk-rich .line{font-size:12.283px;line-height:1.45;margin-top:1.89px}
+.ordpdf .pk-park .pk-tables{gap:11.339px;margin-top:0;align-items:start}
+.ordpdf .pk-park .pk-tables > .pk-card:first-child{grid-row:span 2}
+.ordpdf .pk-park .pk-tables .pk-card{padding:9.827px 12.85px;border-radius:7.559px}
+.ordpdf .pk-park .pk-tables .h{font-size:12.283px}
+.ordpdf .pk-park .pk-tables .h b{font-size:13.417px}
+.ordpdf .pk-park .pk-table{font-size:11.528px;margin-top:4.535px}
+.ordpdf .pk-park .pk-table th{font-size:10.583px;padding:3.024px 0}
+.ordpdf .pk-park .pk-table td{padding:5.291px 0}
+}

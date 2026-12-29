@@ -9,6 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="고객 케어">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2314171A'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle'%3E%F0%9F%9B%A1%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/care/ord-pdf.css?v=20261229b">
 <style>
   :root{
     --ink:#14171A; --ink2:#2E353B; --body:#4B555D; --muted:#5F676D;
@@ -498,8 +499,20 @@
   .ordbar b{font-size:14px;font-weight:800;letter-spacing:-.02em}
   .ordbar .ordbar-note{font-size:10.5px;font-weight:800;color:var(--accent-d);background:var(--accent-t);border-radius:999px;padding:2px 8px;white-space:nowrap}
   .ordbar .ordbar-sp{flex:1 1 auto}
-  .ordbar .ordbtn{height:40px;padding:0 12px;border-radius:10px;border:0;background:var(--ink);color:#fff;font-size:12.5px;font-weight:800;white-space:nowrap}
+  .ordbar .ordbtn{height:44px;padding:0 12px;border-radius:10px;border:0;background:var(--ink);color:#fff;font-size:12.5px;font-weight:800;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:5px}
   .ordbar .ordbtn.ghost{background:#fff;border:1px solid var(--line);color:var(--ink2)}
+  /* 2026-12-29 · PDF 저장·공유가 주 버튼 — 아이폰·인앱 브라우저에서도 한 번에(공유 시트 → 카톡) */
+  .ordbar .ordbtn.pri{background:var(--accent-d);color:#fff}
+  .ordbar .ordbtn.pri[disabled],.ordbar .ordbtn[disabled]{opacity:.62;cursor:default}
+  /* 좁은 화면 — 제목 한 줄 + [PDF 저장·공유][인쇄][닫기] 한 줄 (44px 터치 유지 · 줄바꿈·말줄임 없음) */
+  @media (max-width:560px){
+    .ordbar{padding:8px 10px;gap:6px}
+    .ordbar b#ordTitle{flex:1 1 100%;min-width:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .ordbar .ordbar-note{display:none}
+    .ordbar .ordbar-sp{display:none}
+    .ordbar .ordbtn{padding:0 10px;font-size:12px}
+    .ordbar #ordPdf{flex:1 1 auto;min-width:0}
+  }
   .ordscroll{flex:1 1 auto;overflow:auto;-webkit-overflow-scrolling:touch;padding:12px 12px calc(24px + env(safe-area-inset-bottom))}
   .ordsheet{max-width:880px;margin:0 auto}
   .ordsheet .ordload{color:#fff;text-align:center;font-size:13px;font-weight:700;padding:44px 0}
@@ -2943,24 +2956,295 @@
     veil.id = "ordveil"; veil.className = "ordveil"; veil.hidden = true;
     veil.setAttribute("role", "dialog"); veil.setAttribute("aria-modal", "true"); veil.setAttribute("aria-labelledby", "ordTitle");
     veil.innerHTML = '<div class="ordbar"><b id="ordTitle">발주·제작</b><span class="ordbar-note">관리자 전용 · 고객에게 보내지 않습니다</span><span class="ordbar-sp"></span>'
-      + '<button type="button" class="ordbtn" id="ordPrint">🖨 인쇄 / PDF</button>'
+      + '<button type="button" class="ordbtn pri" id="ordPdf">📤 PDF 저장·공유</button>'
+      + '<button type="button" class="ordbtn ghost" id="ordPrint">🖨 인쇄</button>'
       + '<button type="button" class="ordbtn ghost" id="ordClose">닫기</button></div>'
       + '<div class="ordscroll"><div class="ordsheet" id="ordSheet"></div></div>';
     document.body.appendChild(veil);
     veil.addEventListener("click", function(e){
-      var t = e.target.closest ? e.target.closest("#ordClose,#ordPrint") : null;
+      var t = e.target.closest ? e.target.closest("#ordClose,#ordPrint,#ordPdf") : null;
       if (!t){ if (e.target === veil) closeOrdModal(); return; }
       if (t.id === "ordClose") closeOrdModal();
-      else if (t.id === "ordPrint"){
-        if (ORD_MODAL && ORD_MODAL.file) setOrdTitle(ORD_MODAL.file);
-        try { window.print(); } catch(err){}
-      }
+      else if (t.id === "ordPdf") ordPdfGo();
+      else if (t.id === "ordPrint") ordPrintGo();
     });
     document.addEventListener("keydown", function(e){ if (e.key === "Escape" && ORD_MODAL && !ORD_MODAL.veil.hidden) closeOrdModal(); });
     window.addEventListener("beforeprint", function(){ if (ORD_MODAL && !ORD_MODAL.veil.hidden && ORD_MODAL.file) setOrdTitle(ORD_MODAL.file); });
     window.addEventListener("afterprint", function(){ restoreOrdTitle(); });
     ORD_MODAL = { veil: veil, title: veil.querySelector("#ordTitle"), sheet: veil.querySelector("#ordSheet"), file: "" };
     return ORD_MODAL;
+  }
+  /* ================= 2026-12-29 · PDF 저장·공유 (아이폰·아이패드·인앱 브라우저) =================
+     🖨 인쇄(window.print)가 iOS·인앱 WebView에서 무반응이던 문제를 풀기 위해 미리보기 장을 화면에
+     굽지 않고 숨은 iframe 안에서 인쇄 조판(190mm 폭) 그대로 캔버스로 찍어, 순수 JS PDF 빌더로
+     진짜 .pdf 파일을 만든다.
+       · navigator.canShare({files}) 참 → navigator.share (아이폰 공유 시트 → 카톡·문자·메일)
+       · 미지원·실패(사용자가 닫은 AbortError 는 제외) → <a download> 로 파일 저장 + 안내
+     · 화면에 보이는 모달은 건드리지 않는다(360px 화면에서도 A4 3장 그대로 찍힌다).
+     · 외부 CDN 없음 — 저장소 안 assets/care/html2canvas.min.js 만 쓴다. */
+  var ORD_PDF = { busy: false, quiet: false, key: "", blob: null, libP: null, p: null, run: 0 };
+  var ORD_PDF_LIB = "assets/care/html2canvas.min.js?v=20261229b";
+  var ORD_PDF_CSS = "assets/care/ord-pdf.css?v=20261229b";
+  var A4 = { w: 595.28, h: 841.89, m: 28.346, cw: 538.583 };   /* A4 pt · 여백 10mm(28.346pt) · 내용폭 190mm */
+  var ORD_CAP_W = 718.11;    /* 190mm @96dpi — 인쇄 @page margin 10mm 와 같은 폭 */
+  var ORD_CAP_EXTRA = 240;   /* 아래로 넉넉히 찍은 뒤 마지막 글자 아래만 남기고 잘라 낸다 */
+  var ORD_CAP_TRIM = 14;     /* 잘라 낸 뒤 남기는 아래 여유(px) */
+
+  function ordPdfInvalidate(){ ORD_PDF.key = ""; ORD_PDF.blob = null; ORD_PDF.p = null; ORD_PDF.run++; clearTimeout(ordPdfPrewarm._t); }
+  function ordPdfKey(){ var md = ORD_MODAL; return md ? (md.file || "") + "|" + md.sheet.innerHTML.length : ""; }
+  function ordPdfSetBtn(txt, off){
+    var b = ORD_MODAL && ORD_MODAL.veil ? ORD_MODAL.veil.querySelector("#ordPdf") : null;
+    if (!b) return;
+    if (txt) b.textContent = txt;
+    b.disabled = !!off;
+  }
+  function ordPdfLoadLib(){
+    if (window.html2canvas) return Promise.resolve(window.html2canvas);
+    if (ORD_PDF.libP) return ORD_PDF.libP;
+    ORD_PDF.libP = new Promise(function(res, rej){
+      var s = document.createElement("script");
+      s.src = ORD_PDF_LIB; s.async = true; s.setAttribute("data-ordpdf", "1");
+      s.onload = function(){ window.html2canvas ? res(window.html2canvas) : rej(new Error("html2canvas 없음")); };
+      s.onerror = function(){ ORD_PDF.libP = null; rej(new Error("html2canvas 불러오기 실패")); };
+      document.head.appendChild(s);
+    });
+    return ORD_PDF.libP;
+  }
+  function ordPdfStageHtml(pagesHtml){
+    var head = '<meta charset="utf-8"><link rel="stylesheet" href="' + ORD_PDF_CSS + '">';
+    var st = document.querySelectorAll("style");
+    for (var i = 0; i < st.length; i++) head += "<style>" + st[i].innerHTML + "</style>";
+    return '<!DOCTYPE html><html lang="ko" class="ordpdf"><head>' + head + '</head><body>'
+      + '<div id="ordveil"><div class="ordscroll"><div class="ordsheet">' + pagesHtml + '</div></div></div></body></html>';
+  }
+  /* 아래 흰 줄만 걱정해 한 번에 재고 잘라 낸다 — 마지막 글자가 상자 밖으로 나가도 잘리지 않는다 */
+  function ordPdfTrimBottom(cv, chCss){
+    var w = cv.width, h = cv.height;
+    var ratio = chCss ? (h / chCss) : 1;
+    var band = Math.min(h, Math.ceil((ORD_CAP_EXTRA + 80) * ratio)), y0 = h - band, d;
+    try { d = cv.getContext("2d").getImageData(0, y0, w, band).data; } catch(e){ return cv; }
+    var lastRow = -1;
+    for (var y = band - 1; y >= 0 && lastRow < 0; y--){
+      var off = y * w * 4;
+      for (var x = 0; x < w; x += 3){
+        var i = off + x * 4;
+        if (d[i] < 246 || d[i + 1] < 246 || d[i + 2] < 246){ lastRow = y; break; }
+      }
+    }
+    if (lastRow < 0) return cv;
+    var cut = y0 + lastRow + Math.round(ORD_CAP_TRIM * ratio);
+    if (cut >= h - 1) return cv;
+    var out = document.createElement("canvas");
+    out.width = w; out.height = cut;
+    out.getContext("2d").drawImage(cv, 0, 0);
+    return out;
+  }
+  /* 숨은 iframe 안에서 장마다 2배 해상도 캔버스로 굽는다(아이폰 캔버스 한도 4백만 px 안) */
+  function ordPdfCapture(progress){
+    var md = ORD_MODAL;
+    var pages = [].slice.call(md.sheet.querySelectorAll(".pk-page"));
+    if (!pages.length) return Promise.reject(new Error("장 없음"));
+    var fr = document.createElement("iframe");
+    fr.setAttribute("aria-hidden", "true"); fr.setAttribute("tabindex", "-1"); fr.title = "PDF 조판";
+    fr.style.cssText = "position:fixed;left:-20000px;top:0;width:" + Math.ceil(ORD_CAP_W + 90) + "px;height:1600px;border:0;pointer-events:none";
+    document.body.appendChild(fr);
+    var d = fr.contentDocument, w = fr.contentWindow;
+    d.open(); d.write(ordPdfStageHtml(pages.map(function(p){ return p.outerHTML; }).join(""))); d.close();
+    var libP = new Promise(function(res, rej){
+      var s = d.createElement("script");
+      s.src = ORD_PDF_LIB;
+      s.onload = function(){ w.html2canvas ? res(w.html2canvas) : rej(new Error("no lib")); };
+      s.onerror = function(){ rej(new Error("no lib")); };
+      (d.body || d.documentElement).appendChild(s);
+    });
+    var fontP = (d.fonts && d.fonts.ready) ? d.fonts.ready : Promise.resolve();
+    function cleanup(){ try { if (fr.parentNode) fr.parentNode.removeChild(fr); } catch(e){} }
+    return Promise.all([libP, fontP]).then(function(r){
+      var h2 = r[0], els = [].slice.call(d.querySelectorAll(".pk-page")), out = [], i = 0;
+      function step(){
+        if (i >= els.length) return out;
+        var el = els[i];
+        var rect = el.getBoundingClientRect();
+        var cw = Math.ceil(rect.width);
+        /* 마지막 요소 바닥까지만큼 찍는다 — 228mm 안전 박스(overflow:visible)나 자동 높이 장에서 내용이
+           상자보다 길어도 잘리지 않고, 마지막 줄 글자가 조금 나가는 경우까지 덮는다. */
+        var lastB = rect.height;
+        var last = el.lastElementChild;
+        if (last){
+          var lb = last.getBoundingClientRect().bottom - rect.top;
+          if (lb > lastB) lastB = lb;
+        }
+        if (el.scrollHeight && el.scrollHeight > lastB) lastB = el.scrollHeight;
+        var ch = Math.ceil(lastB) + ORD_CAP_EXTRA;
+        var sc = Math.min(2, Math.max(1, Math.sqrt(4000000 / Math.max(1, cw * ch))));
+        sc = Math.round(sc * 100) / 100;
+        if (progress) progress(i + 1, els.length);
+        return h2(el, {
+          scale: sc, backgroundColor: "#ffffff", useCORS: true, logging: false,
+          width: cw, height: ch,
+          windowWidth: Math.ceil(ORD_CAP_W + 80),
+          windowHeight: Math.max(1200, Math.ceil(d.documentElement.scrollHeight) + 200),
+          scrollX: 0, scrollY: 0
+        }).then(function(cv){
+          var out2 = ordPdfTrimBottom(cv, ch);
+          out.push({ url: out2.toDataURL("image/jpeg", 0.92), w: out2.width, h: out2.height });
+          i++;
+          return new Promise(function(res){ setTimeout(res, 40); }).then(step);
+        });
+      }
+      return Promise.resolve().then(step);
+    }).then(function(list){ cleanup(); return list; }, function(err){ cleanup(); throw err; });
+  }
+  function ordPdfAscii(str){
+    var n = str.length, u8 = new Uint8Array(n);
+    for (var i = 0; i < n; i++) u8[i] = str.charCodeAt(i) & 0xff;
+    return u8;
+  }
+  /* JPEG 한 장을 A4 한 쪽에 앉히는 최소 PDF(외부 라이브러리 없음 · JPEG 은 DCTDecode 로 그대로) */
+  function ordPdfBuildPdf(images){
+    var parts = [], pos = 0, offs = [];
+    function push(b){ var u8 = (typeof b === "string") ? ordPdfAscii(b) : b; parts.push(u8); pos += u8.length; }
+    push("%PDF-1.4\n");
+    push(new Uint8Array([0x25, 0xE2, 0xE3, 0xCF, 0xD3, 0x0A]));   /* 바이너리 표시 주석 */
+    function obj(n, dict, stream){
+      offs[n] = pos;
+      push(n + " 0 obj\n" + dict + "\n");
+      if (stream){ push("stream\n"); push(stream); push("\nendstream\n"); }
+      push("endobj\n");
+    }
+    function pad10(n){ var s = String(n); while (s.length < 10) s = "0" + s; return s; }
+    var kids = [], n = images.length;
+    for (var i = 1; i <= n; i++) kids.push((3 + (i - 1) * 3) + " 0 R");
+    obj(1, "<< /Type /Catalog /Pages 2 0 R >>");
+    obj(2, "<< /Type /Pages /Kids [" + kids.join(" ") + "] /Count " + n + " >>");
+    for (var k = 0; k < n; k++){
+      var im = images[k];
+      var iw = A4.cw, ih = A4.cw * (im.h / im.w);
+      if (ih > A4.h - A4.m * 2) ih = A4.h - A4.m * 2;   /* A4 한 쪽보다 길면 위아래 여백에 맞춰 줄인다 */
+      var iwPt = iw;
+      if (im.h / im.w * iw > A4.h - A4.m * 2) iwPt = (A4.h - A4.m * 2) * (im.w / im.h);
+      var x = A4.m + (A4.cw - iwPt) / 2, y = A4.h - A4.m - ih;
+      if (y < A4.m) y = A4.m;
+      var po = 3 + k * 3, co = po + 1, io = po + 2;
+      var b64 = String(im.url).split(",", 2)[1] || "";
+      var bin = atob(b64), jpg = new Uint8Array(bin.length);
+      for (var j = 0; j < bin.length; j++) jpg[j] = bin.charCodeAt(j);
+      obj(po, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + A4.w + " " + A4.h + "] /Resources << /XObject << /Im0 " + io + " 0 R >> >> /Contents " + co + " 0 R >>");
+      obj(co, "<< /Length " + (ordPdfAscii("q " + iwPt.toFixed(2) + " 0 0 " + ih.toFixed(2) + " " + x.toFixed(2) + " " + y.toFixed(2) + " cm /Im0 Do Q").length) + " >>",
+        ordPdfAscii("q " + iwPt.toFixed(2) + " 0 0 " + ih.toFixed(2) + " " + x.toFixed(2) + " " + y.toFixed(2) + " cm /Im0 Do Q"));
+      obj(io, "<< /Type /XObject /Subtype /Image /Width " + im.w + " /Height " + im.h
+        + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + jpg.length + " >>", jpg);
+    }
+    var total = 2 + n * 3, xref = pos;
+    push("xref\n0 " + (total + 1) + "\n0000000000 65535 f \n");
+    for (var m = 1; m <= total; m++) push(pad10(offs[m] || 0) + " 00000 n \n");
+    push("trailer\n<< /Size " + (total + 1) + " /Root 1 0 R >>\nstartxref\n" + xref + "\n%%EOF\n");
+    return new Blob(parts, { type: "application/pdf" });
+  }
+  function ordPdfName(){ return ((ORD_MODAL && ORD_MODAL.file) || "베오방음_시공의뢰서") + ".pdf"; }
+  function ordPdfDownload(blob, name){
+    try {
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url; a.download = name; a.rel = "noopener";
+      document.body.appendChild(a); a.click();
+      setTimeout(function(){ try { URL.revokeObjectURL(url); if (a.parentNode) a.parentNode.removeChild(a); } catch(e){} }, 5000);
+      toast("PDF 파일을 저장했습니다 — 카톡으로 보내려면 파일 앱에서 열어 주세요");
+    } catch(e){
+      toast("PDF 저장을 시작하지 못했습니다 — 🖨 인쇄에서 ‘PDF로 저장’을 눌러 주세요");
+    }
+  }
+  /* 반드시 클릭 제스처 안에서 부른다 — 아이폰은 제스처 밖의 공유 호출을 막는다 */
+  function ordPdfShare(blob, name){
+    var file = null;
+    try { file = new File([blob], name, { type: "application/pdf" }); } catch(e){ file = null; }
+    var can = false;
+    if (file && navigator.share && navigator.canShare){
+      try { can = !!navigator.canShare({ files: [file] }); } catch(e){ can = false; }
+    }
+    if (!can || !navigator.share){ ordPdfDownload(blob, name); return; }
+    var title = (ORD_MODAL && ORD_MODAL.title.textContent) || "베오방음";
+    var p;
+    try { p = navigator.share({ files: [file], title: title }); }
+    catch(err){ ordPdfDownload(blob, name); return; }
+    if (p && p.then) p.then(function(){}, function(err){
+      if (err && err.name === "AbortError") return;    /* 사용자가 공유 시트를 닫음 */
+      ordPdfDownload(blob, name);
+    });
+  }
+  /* 한 번 만든 PDF 는 모달 내용이 바뀔 때까지 재사용한다(두 번째 누름은 즉시 공유) */
+  function ordPdfEnsure(quiet){
+    var md = ORD_MODAL;
+    if (!md) return Promise.reject(new Error("no modal"));
+    var key = ordPdfKey();
+    if (ORD_PDF.blob && ORD_PDF.key === key) return Promise.resolve(ORD_PDF.blob);
+    if (ORD_PDF.p) return ORD_PDF.p;
+    if (!md.sheet.querySelector(".pk-page")) return Promise.reject(new Error("empty"));
+    var run = ++ORD_PDF.run;
+    ORD_PDF.busy = true; ORD_PDF.quiet = !!quiet;
+    if (!quiet) ordPdfSetBtn("PDF 만드는 중…", true);
+    ORD_PDF.p = ordPdfLoadLib()
+      .then(function(){ return ordPdfCapture(function(nn, total){
+        if (run !== ORD_PDF.run || quiet) return;
+        ordPdfSetBtn("PDF 만드는 중 (" + nn + "/" + total + ")…", true);
+      }); })
+      .then(function(imgs){
+        if (run !== ORD_PDF.run) throw new Error("cancelled");
+        var blob = ordPdfBuildPdf(imgs);
+        ORD_PDF.blob = blob; ORD_PDF.key = key; ORD_PDF.busy = false; ORD_PDF.p = null;
+        ordPdfSetBtn("📤 PDF 저장·공유", false);
+        return blob;
+      })
+      .catch(function(err){
+        ORD_PDF.busy = false; ORD_PDF.p = null;
+        if (run === ORD_PDF.run) ordPdfSetBtn("📤 PDF 저장·공유", false);
+        if (!quiet && run === ORD_PDF.run && (!err || err.message !== "cancelled"))
+          toast("PDF를 만들지 못했습니다 — 🖨 인쇄에서 ‘PDF로 저장’을 눌러 주세요");
+        throw err;
+      });
+    return ORD_PDF.p;
+  }
+  function ordPdfGo(){
+    var md = ORD_MODAL;
+    if (!md || md.veil.hidden) return;
+    if (!md.sheet.querySelector(".pk-page")){
+      toast("문서를 아직 불러오는 중입니다 — 잠시 뒤 다시 눌러 주세요");
+      return;
+    }
+    var key = ordPdfKey();
+    if (ORD_PDF.blob && ORD_PDF.key === key){ ordPdfShare(ORD_PDF.blob, ordPdfName()); return; }   /* 제스처 안 즉시 공유 */
+    if (ORD_PDF.busy && ORD_PDF.p){
+      /* 이미 만들고 있으면 끝나면 이어서 공유(제스처가 남아 있으면 공유 시트, 아니면 저장) */
+      if (ORD_PDF.quiet) ordPdfSetBtn("PDF 만드는 중…", true);
+      ORD_PDF.p.then(function(blob){ ordPdfShare(blob, ordPdfName()); }, function(){});
+      return;
+    }
+    ordPdfEnsure(false).then(function(blob){ ordPdfShare(blob, ordPdfName()); }, function(){});
+  }
+  /* 아이폰·안드로이드에서는 모달이 뜨자마자 조용히 미리 만들어 둔다 — 첫 누름에 바로 공유 시트가 뜨게 */
+  function ordPdfPrewarm(){
+    clearTimeout(ordPdfPrewarm._t);
+    if (!(navigator.share && navigator.canShare)) return;
+    ordPdfPrewarm._t = setTimeout(function(){
+      var md = ORD_MODAL;
+      if (!md || md.veil.hidden || ORD_PDF.busy) return;
+      if (ORD_PDF.blob && ORD_PDF.key === ordPdfKey()) return;
+      if (!md.sheet.querySelector(".pk-page")) return;
+      ordPdfEnsure(true).then(function(){}, function(){});
+    }, 900);
+  }
+  function ordPrintGo(){
+    var md = ORD_MODAL; if (!md) return;
+    if (md.file) setOrdTitle(md.file);
+    var fired = false;
+    function onBefore(){ fired = true; }
+    try { window.addEventListener("beforeprint", onBefore); } catch(e){}
+    try { window.print(); } catch(err){}
+    setTimeout(function(){
+      try { window.removeEventListener("beforeprint", onBefore); } catch(e){}
+      if (!fired && ORD_MODAL && !ORD_MODAL.veil.hidden)
+        toast("인쇄 창이 안 뜨면 옆의 [PDF 저장·공유]를 눌러 주세요");
+    }, 1200);
   }
   /* 인쇄에서 단위(㎜·mm)가 숫자와 떨어져 줄바꿈되지 않게 줄바꿈 없는 공백으로 묶는다 */
   function ordNbsp(html){ return String(html).replace(/ ㎜/g, "&nbsp;㎜").replace(/ mm\b/g, "&nbsp;mm"); }
@@ -2972,15 +3256,17 @@
     md.veil.hidden = false;
     document.documentElement.classList.add("ord-print");
     document.body.style.overflow = "hidden";
+    ordPdfInvalidate(); ordPdfSetBtn("📤 PDF 저장·공유", false);
     if (md.file) setOrdTitle(md.file);
     try { md.veil.querySelector(".ordscroll").scrollTop = 0; } catch(e){}
   }
-  function setOrdSheet(html){ if (ORD_MODAL) ORD_MODAL.sheet.innerHTML = ordNbsp(html); }
+  function setOrdSheet(html){ if (ORD_MODAL){ ORD_MODAL.sheet.innerHTML = ordNbsp(html); ordPdfInvalidate(); ordPdfPrewarm(); } }
   function closeOrdModal(){
     if (!ORD_MODAL) return;
     ORD_MODAL.veil.hidden = true;
     ORD_MODAL.sheet.innerHTML = "";
     ORD_MODAL.file = "";
+    ordPdfInvalidate(); ordPdfSetBtn("📤 PDF 저장·공유", false);
     document.documentElement.classList.remove("ord-print");
     document.body.style.overflow = "";
     restoreOrdTitle();
