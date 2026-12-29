@@ -221,6 +221,8 @@
   .chip i{display:block;height:28px}
   .chip span{display:block;padding:4px 7px 3px;font-size:8.8px;color:var(--ink2)}
   .chip span b{display:block;font-size:8px;font-weight:700;color:var(--muted);letter-spacing:.08em}
+  .chip span .stk{font-style:normal;display:inline-block;margin-left:3px;padding:0 4px;border-radius:99px;background:rgba(31,122,105,.12);color:#1B6E5E;font-size:7.6px;font-weight:800;letter-spacing:.02em}
+  .chip span .stk.ord{background:rgba(21,18,13,.06);color:#7B858C;font-weight:700}
 
   .notice-box{margin-top:3.6mm;border:1px solid var(--line);background:var(--cream);padding:4mm 5.6mm 4.2mm}
   .notice-box .k{font-size:9.2px;font-weight:800;letter-spacing:.2em;color:var(--accent)}
@@ -406,6 +408,15 @@
   var ART_HEX = { beige:"#DCC8A4", white:"#F2EEE5", gray_l:"#C3C0B8", gray_d:"#6E6D6B", black:"#26292C",
     beige_d:"#B8926E", charcoal:"#6E6D6B", orange:"#D08A4E", melon:"#DCA9A0", green:"#7FA487", sky:"#A9C4D6", blue:"#6E8CB0", pink:"#D8AFC0" };
   var SLAT_HEX = { oak:"#CBB594", walnut:"#A08063", white:"#F0EFEA", whitewash:"#DDD8CC", maple:"#E0CBA6", teak:"#BD8B65", ash:"#B1A28C", dark:"#514032" };
+  /* 라인타공 재고/주문재 — 한경희마루 RG-LT3203 보유 재고 3색(001·003·008) / 주문재 5색 (2026-12-29 09:01 실측) */
+  var SLAT_STOCK_LABEL = { "내추럴 오크":"재고", "화이트":"재고", "다크 월넛":"재고",
+    "미디엄 월넛":"주문재", "화이트워시":"주문재", "메이플":"주문재", "티크":"주문재", "애쉬 오크":"주문재" };
+  function slatStockText(x){
+    var O = window.BEOOption;
+    if (O && O.slatStockLabel){ var t = O.slatStockLabel(x); if (t) return t; }
+    return SLAT_STOCK_LABEL[x] || "";
+  }
+  function slatStockTag(x){ var t = slatStockText(x); return t ? ' <em class="stk' + (t === "재고" ? "" : " ord") + '">' + t + '</em>' : ""; }
 
   /* ---------- helpers ---------- */
   function readJSON(k, d){ try { return JSON.parse(localStorage.getItem(k) || "null") || d; } catch(e){ return d; } }
@@ -1016,7 +1027,7 @@
       + '<tr><th>도어</th><td><b>' + esc(door) + '</b><span class="tail">' + esc(doorPos) + ' · 바깥 열림' + (hinge ? ' · ' + esc(hinge) : '') + '</span></td></tr>'
       + '<tr><th>시창</th><td><b>' + esc(winTxt) + '</b></td></tr>'
       + '<tr><th>조명</th><td><b>' + esc(light + (cen ? " · " + cen : "")) + '</b></td></tr>'
-      + '<tr><th>내부 마감</th><td><b>아트보드 ' + esc(ab) + '</b><span class="tail">라인타공 ' + esc(sl) + ' · ' + esc(slFace) + ' 1면</span></td></tr>'
+      + '<tr><th>내부 마감</th><td><b>아트보드 ' + esc(ab) + '</b><span class="tail">라인타공 ' + esc(sl) + (slatStockText(sl) ? ' (' + esc(slatStockText(sl)) + ')' : '') + ' · ' + esc(slFace) + ' 1면</span></td></tr>'
       + '<tr><th>바닥</th><td><b>강화마루 ' + esc(fl) + '</b></td></tr>'
       + '<tr><th>외부 마감</th><td><b>화이트 판넬 · 백색 4전 몰딩</b></td></tr>'
       + '<tr><th>결제 방법</th><td><b>' + esc(i.pay || "협의") + '</b><span class="tail">' + (i.payLink ? "페이히어 결제 링크 · 계약금·잔금 동일" : (i.pay === "카드결제" ? "페이히어 링크 발송 · 계약금·잔금 동일" : (i.pay === "현금결제" ? "부가세 0원" : "계좌 입금 · 증빙 요청 시 발행"))) + '</span></td></tr>'
@@ -1218,7 +1229,7 @@
 
     var chips = ''
       + '<div class="chip"><i style="background:' + sp.abHex + '"></i><span><b>ARTBOARD</b>' + esc(ab) + '</span></div>'
-      + '<div class="chip"><i style="background:' + sp.slHex + '"></i><span><b>SLAT</b>' + esc(sl) + '</span></div>'
+      + '<div class="chip"><i style="background:' + sp.slHex + '"></i><span><b>SLAT</b>' + esc(sl) + slatStockTag(sl) + '</span></div>'
       + '<div class="chip"><i style="background:#C69A6B"></i><span><b>FLOOR</b>' + esc(fl) + '</span></div>'
       + '<div class="chip"><i style="background:#EFEAE1"></i><span><b>TRIM</b>백색 몰딩</span></div>';
 
@@ -1232,7 +1243,7 @@
       + '<tr><th>시창</th><td class="v"><b>' + esc(winTxt) + '</b>' + (sp.hasWin && winTxt.indexOf("중심") === -1 ? ' · 중심 높이 1,050 ㎜' : '') + '</td><td class="c"><span class="box"></span></td></tr>'
       + '<tr><th>조명</th><td class="v"><b>' + esc(light) + '</b> · ' + (sp.lowLight ? '천장 정중앙 직부 · 저층 공간 기준' : '2,100 ㎜ 기준') + '</td><td class="c"><span class="box"></span></td></tr>'
       + '<tr><th>콘센트</th><td class="v"><b>후면 벽 하단 1구 · 220 V 접지</b><small>마감 없는 알판 벽면 중 좌측·후면 선택 가능 · 유선 랜선은 같은 구멍으로 함께 인입 (고객 사전 구비)</small></td><td class="c"><span class="box"></span></td></tr>'
-      + '<tr><th>내부 마감</th><td class="v"><b>아트보드 ' + esc(ab) + '</b> · 라인타공 ' + esc(slFace) + ' 1면<small>기본 후면, 좌측·우측 선택 가능</small></td><td class="c"><span class="box"></span></td></tr>'
+      + '<tr><th>내부 마감</th><td class="v"><b>아트보드 ' + esc(ab) + '</b> · 라인타공 ' + esc(sl) + (slatStockText(sl) ? ' (' + esc(slatStockText(sl)) + ')' : '') + ' · ' + esc(slFace) + ' 1면<small>기본 후면, 좌측·우측 선택 가능</small></td><td class="c"><span class="box"></span></td></tr>'
       + '<tr><th>바닥</th><td class="v"><b>강화마루 ' + esc(fl) + '</b></td><td class="c"><span class="box"></span></td></tr>'
       + '<tr><th>외부 마감</th><td class="v"><b>화이트 판넬 · 백색 4전 몰딩</b></td><td class="c"><span class="box"></span></td></tr>'
       + '<tr><th>반입 경로</th><td class="v"><b>엘리베이터 반입</b>' + (floorInfo(i) ? ' · ' + esc(floorInfo(i)) : '') + '</td><td class="c"><span class="box"></span></td></tr>'
