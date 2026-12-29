@@ -5175,6 +5175,17 @@
       return { base: Number(s.base) || 0, add: Math.max(0, Number(s.add) || 0), total: Number(s.total) || 0, deposit: Number(s.deposit) || 0, balance: Number(s.balance) || 0 };
     } catch(e){ return null; }
   }
+  /* 💰 고객 옵션 추가금을 금액에 반영 — 카드 · 일정 입금 줄 · 월 매출 · 계약 안내서 · 복사 문구가 같은 공식을 쓰도록
+     한 곳에서만 합산한다(2026-12-29 F1). 계약금은 기록 계약금(없으면 기본 트림 50% 내림) 고정, 옵션 추가금은 총액·잔금에만.
+     현금결제(vat 0)는 부가세 0원 유지. 옵션 결과가 없거나 추가금 0이면 원래 금액 그대로 돌려준다. */
+  function careOptApplyMoney(m, q){
+    var os = careOptSumOf(q && q.id, m.total);
+    if (!os || !(os.add > 0)) return m;
+    var bp = (window.BEO_PAY && window.BEO_PAY.calc) ? window.BEO_PAY.calc(os.base, os.add, Number(m.deposit) || 0) : null;
+    if (!bp) return m;
+    var newVat = (Number(m.vat) === 0 && Number(m.total) > 0) ? 0 : Math.round(bp.total / 11);
+    return Object.assign({}, m, { total: bp.total, supply: bp.total - newVat, vat: newVat, deposit: bp.deposit, balance: bp.balance });
+  }
   function won(v){ return v === "" || v == null || isNaN(v) ? "—" : Number(v).toLocaleString("ko-KR") + "원"; }
   /* 계약금 기본값 — 2026-12-28 대표 확정: 계약금은 항상 기본 트림(옵션 추가 전) 가격의 50%(내림) 고정.
      규격별 정액(150/200/250만)은 폐지 — 기록 계약금이 있으면 그 값을, 없으면 이 기본값을 쓴다(BEO_PAY.depositOf 와 같은 공식).
@@ -5775,6 +5786,11 @@
         + (d.fuel.km ? " · " + d.fuel.km + "km" : "") + (d.fuel.route ? " · " + d.fuel.route : "") + " · 경비에 자동 포함") + '">'
         + '⛽ ' + fuelMan(d.fuelWon) + ' 포함</span>';
     }
+    /* ❄️ 에어컨 해체·이전 포함 배지 — 위 금액(총액·잔금·순수익)에 이미 합산됐다는 표시만 */
+    if (d.aircon){
+      h += '<span class="fuel-tag aircon-tag" data-amt="aircon" title="' + esc(d.aircon + " — 저장 문서의 에어컨 옵션 금액이 위 금액에 포함되어 있습니다") + '">'
+        + '❄️ ' + esc(d.aircon) + '</span>';
+    }
     /* ＋ 일당 — 이 현장에 일당 한 줄 원탭 추가(44px · #wage-quick 시트) */
     if (d.wageKind){
       h += '<button type="button" class="dw-addwage" data-wage-open="' + esc(d.wageKind) + '" data-wage-id="' + esc(String(d.wageId || "")) + '" aria-label="이 현장에 일당 추가">＋ 일당</button>';
@@ -5791,27 +5807,23 @@
     return "일당 합계 " + tot.toLocaleString("ko-KR") + "원 · " + payTxt + (t ? " · " + t : "") + " · 고객 화면 비노출";
   }
   function schedPayLine(q){
-    var m = moneyOf(q);
-    /* 💰 고객 옵션 선택 결과가 있으면 총액·잔금을 옵션 추가금 반영 값으로(계약금 고정).
+    var m0 = moneyOf(q);
+    /* 💰 금액 정본(quoteMoneyFull) — 고객 옵션 추가금 + ❄️ 에어컨 해체·이전을 카드·계약 안내서와 같은 공식으로 합산(2026-12-29 F1·F2).
        총액이 바뀌면 공급가액·부가세도 총액 기준으로 다시 나누고(부가세 = round(총액/11), 현금결제는 0),
-       순수익도 옵션 포함 총액 기준으로 다시 계산한다. supply 기준 건도 동일 처리(M4 · 2026-12-28). */
-    var os = careOptSumOf(q.id, m.total);
-    var profitOverride = null;
-    if (os && os.add > 0){
-      var bp = (window.BEO_PAY && window.BEO_PAY.calc) ? window.BEO_PAY.calc(os.base, os.add, Number(m.deposit) || 0) : null;
-      if (bp){
-        var newTotal = bp.total;
-        var newVat = (Number(m.vat) === 0 && Number(m.total) > 0) ? 0 : Math.round(newTotal / 11);
-        var newSupply = newTotal - newVat;
-        m = Object.assign({}, m, { total: newTotal, supply: newSupply, vat: newVat, balance: bp.balance, deposit: bp.deposit });
-        var c0 = costOf(q);
-        if (c0.hasCost && newTotal > 0) profitOverride = newTotal - newVat - (Number(c0.spend) || 0);
-      }
-    }
+       순수익도 바뀐 공급가액 기준으로 다시 계산한다(M4 · 2026-12-28). */
+    var m = quoteMoneyFull(q);
     var c = costOf(q);
+    var profitOverride = null;
+    if (c.hasCost && c.profit != null && Number(m.supply) !== Number(m0.supply) && Number(m.supply) > 0){
+      profitOverride = Number(m.supply) - (Number(c.spend) || 0);
+    }
+    var acDoc = docAirconOf(q);
+    var acAmt = acDoc ? qiAirconAmt(acDoc) : 0;
+    var acTag = (acAmt > 0 && Number(m0.total) > 0) ? (qiAirconName(acDoc) + " " + qiNum(acAmt) + "원 포함") : "";
     return payLineHtml({ pay: payOf(q), supply: m.supply, vat: m.vat, total: m.total, deposit: m.deposit, balance: m.balance,
       day: c.day, crews: c.crews, paidList: laborPaidOf(q), wageKind: "q", wageId: String(q.id || ""),
-      expense: c.expense, expenseBase: c.expenseBase, fuelWon: c.fuelWon, fuel: c.fuel, profit: profitOverride != null ? profitOverride : c.profit });
+      expense: c.expense, expenseBase: c.expenseBase, fuelWon: c.fuelWon, fuel: c.fuel,
+      profit: profitOverride != null ? profitOverride : c.profit, aircon: acTag });
   }
   function moneyNote(m){
     if (!m || (m.total === "" && m.supply === "")) return "공급가액 또는 전체 금액 중 편한 쪽을 입력하면 나머지가 자동 계산됩니다 · 계약금은 기본 트림 50% 고정 기본 · 직접 수정 가능";
@@ -5825,33 +5837,36 @@
   function paintMoney(card, m, opts){
     if (!card) return;
     opts = opts || {};
+    /* m = 옵션 추가금·❄️ 에어컨까지 반영한 표시용 금액(잔금·순수익), opts.base = 입력 칸에 보여 줄 저장값(기본 금액).
+       opts.base 가 없으면 m 그대로(예전 호출 호환). */
+    var base = opts.base || m;
     var put = function(sel, txt){ var el = card.querySelector(sel); if (el) el.textContent = txt; };
-    put('[data-amt="vat"]', won(m.vat));
+    put('[data-amt="vat"]', won(base.vat));
     put('[data-amt="total"]', won(m.total));
     put('[data-amt="supply"]', won(m.supply));
-    /* 공급가액 · 전체 금액 입력 칸을 서로 맞춰 준다 (지금 고치고 있는 칸은 그대로 둔다) */
+    /* 공급가액 · 전체 금액 입력 칸은 저장값 그대로 — 옵션·에어컨 금액은 잔금·안내 줄에만 합산해 보여 준다 */
     if (!opts.small){
       var sIn = card.querySelector('[data-money-k="supply"]');
       var tIn = card.querySelector('[data-money-k="total"]');
-      if (sIn && opts.focus !== "supply") sIn.value = m.supply === "" ? "" : String(m.supply);
-      if (tIn && opts.focus !== "total") tIn.value = m.total === "" ? "" : String(m.total);
+      if (sIn && opts.focus !== "supply") sIn.value = base.supply === "" ? "" : String(base.supply);
+      if (tIn && opts.focus !== "total") tIn.value = base.total === "" ? "" : String(base.total);
     }
     var bal = card.querySelector('[data-amt="balance"]');
-    if (bal) bal.innerHTML = (m.balance == null ? "—" : won(m.balance)) + '<small>총액 − 계약금</small>';
+    if (bal) bal.innerHTML = (m.balance == null ? "—" : won(m.balance)) + '<small>' + esc(opts.balNote || "총액 − 계약금") + '</small>';
     /* 계약금 칸 — 빈칸은 0원(placeholder 0)이라는 표시와 기본 참고 힌트를 숫자와 함께 맞춘다 */
     var dIn = card.querySelector('[data-money-k="deposit"]');
     if (dIn){
       dIn.placeholder = "0";
-      if (opts.focus !== "deposit") dIn.value = m.depositManual === "" ? "" : String(m.depositManual);
+      if (opts.focus !== "deposit") dIn.value = base.depositManual === "" ? "" : String(base.depositManual);
     }
     /* ⚡ 빠른 수정의 금액 칸(신규설치 카드 위쪽) — 공급가액·계약금을 고치면 전체 금액도 같이 맞춘다 */
     var qeT = card.querySelector('[data-qe-k="total"]');
     if (qeT && opts.focus !== "total"){
-      qeT.value = (m.total === "" || m.total == null) ? "" : String(m.total);
+      qeT.value = (base.total === "" || base.total == null) ? "" : String(base.total);
       qeT.setAttribute("data-qe-init", qeT.value);
     }
     var dh = card.querySelector('[data-hint="deposit"]');
-    if (dh && opts.focus !== "deposit") dh.textContent = m.depositManual === "" ? ("빈칸 = 0원" + (m.depositAuto ? " · 기본 참고 " + won(m.depositAuto) : "")) : "";
+    if (dh && opts.focus !== "deposit") dh.textContent = base.depositManual === "" ? ("빈칸 = 0원" + (base.depositAuto ? " · 기본 참고 " + won(base.depositAuto) : "")) : "";
     var pl = card.querySelector('[data-amt="profit"]');
     if (pl){
       var dV = pl.getAttribute("data-day") || "", eV = pl.getAttribute("data-exp") || "";
@@ -5862,7 +5877,7 @@
         + (net != null && net < 0 ? "loss" : "plus") + '">' + profitText(net) + '</b>'
         + (fV > 0 ? ' <span class="fuel-tag" title="경비에 ⛽ 유류·하이패스 ' + won(fV) + ' 자동 포함">⛽ ' + fuelMan(fV) + ' 포함</span>' : "");
     }
-    put(".vat-note", moneyNote(m));
+    put(".vat-note", moneyNote(base));
   }
 
   var state = {
@@ -7027,7 +7042,7 @@
   function apxCare1Text(q){
     var cur = apxCurrent(q);
     var a = cur.appr || (apprOf(q) ? apprOf(q) : null);
-    var d = customerData(q), m = moneyOf(q), inst = installOf(q);
+    var d = customerData(q), m = quoteMoneyFull(q), inst = installOf(q);   /* 💰 옵션·에어컨 반영 금액(계약 안내서·카드와 같은 정본 · 2026-12-29 F1) */
     var name = d.name || "고객";
     var instTxt = inst.date ? fmtDay(inst.date) + (workDaysOf(q) >= 2 ? " ~ " + fmtDay(workEndDate(inst.date, workDaysOf(q))) + " (" + workDaysOf(q) + "일)" : "") + (inst.time ? " " + inst.time : "") : "일정 협의 중";
     var spec = [d.grade || boothLabel(q.booth_type), sizeLine(q)].filter(Boolean).join(" / ");
@@ -7082,7 +7097,7 @@
   /* 케어 2단계(계약금 확인 · 시공 준비) — 입금 확인 직후 고객에게 바로 보내는 문구.
      care-admin.html 2단계(최종 도면·3D 확인서)와 같은 흐름이라 도면·3D 링크까지 함께 들어간다. */
   function apxDepositText(q){
-    var d = customerData(q), m = moneyOf(q), inst = installOf(q);
+    var d = customerData(q), m = quoteMoneyFull(q), inst = installOf(q);   /* 💰 옵션·에어컨 반영 금액(계약 안내서·카드와 같은 정본 · 2026-12-29 F1) */
     var name = d.name || "고객";
     var dep = (m.deposit === "" || m.deposit == null) ? "" : won(m.deposit);
     var hasDate = !!inst.date;
@@ -7615,12 +7630,13 @@ function contractData(q){
   q = effectiveQuote(q);
   var isNewB = isNewBoothQuote(q);
   var inst = installOf(q);
-  var m = moneyOf(q);
+  var m = careOptApplyMoney(moneyOf(q), q);   /* 💰 고객 옵션 추가금 반영(계약금 고정 · 잔금 자동) — 2026-12-29 F1 */
   var pay = payOf(q);
-  /* ❄️ 에어컨 해체 · 이전 — 견적서·계약서 창에서 저장한 문서(q:<id>)의 옵션.
+  /* ❄️ 에어컨 해체 · 이전 — 저장된 문서(q:<id>, 없으면 ☁️ 서버 저장본)의 옵션.
      금액이 있으면 카드 금액에도 합산해 계약 금액 표·잔금이 문서와 같은 숫자가 되게 한다 */
-  var sdoc = qdocStore()["q:" + String(q.id || "")] || null;
+  var sdoc = qdocForQuote(q);
   var acMode = qiAirconMode(sdoc), acAmt = qiAirconAmt(sdoc);
+  var acIncl = !!(acMode && acAmt > 0 && Number(m.total) > 0);   /* 기본 금액이 있을 때만 총액에 포함(빈 금액 55,000원 방지) */
   if (acMode) m = qiAirconAddToMoney(m, sdoc, pay);
   var work = isNewB
     ? "신규 부스 맞춤 제작 · 설치"
@@ -7646,7 +7662,7 @@ function contractData(q){
     ladRows: qiLadderRows(sdoc),
     ladTitle: qiLadderTitle(sdoc),
     /* ❄️ 에어컨 해체·이전 — 금액이 있으면 총액에 포함, 비었으면 ‘별도’ */
-    airconRows: acMode ? [{ l: qiAirconName(sdoc), v: acAmt > 0 ? qiNum(acAmt) + "원 (총액 포함)" : "별도" }] : [],
+    airconRows: acMode ? [{ l: qiAirconName(sdoc), v: acIncl ? qiNum(acAmt) + "원 (총액 포함)" : "별도" }] : [],
     airconTitle: "에어컨 해체 · 이전"
   };
 }
@@ -7730,10 +7746,12 @@ function customerData(q, o){
   q = effectiveQuote(q);
   var isNewB = isNewBoothQuote(q);
   var inst = installOf(q);
-  var m = moneyOf(q);
-  /* ❄️ 에어컨 해체·이전 — 저장된 문서(q:<id>)에 옵션이 있으면 금액에 합산하고 문구에도 한 줄 넣는다 */
-  var sdocAC = qdocStore()["q:" + String(q.id || "")] || null;
-  if (qiAirconMode(sdocAC)) m = qiAirconAddToMoney(m, sdocAC, payOf(q));
+  var m = careOptApplyMoney(moneyOf(q), q);   /* 💰 고객 옵션 추가금 반영(계약금 고정 · 잔금 자동) — 2026-12-29 F1 */
+  /* ❄️ 에어컨 해체·이전 — 저장된 문서(q:<id>, 없으면 ☁️ 서버 저장본)에 옵션이 있으면 금액에 합산하고 문구에도 한 줄 넣는다 */
+  var sdocAC = qdocForQuote(q);
+  var acModeC = qiAirconMode(sdocAC), acAmtC = qiAirconAmt(sdocAC);
+  var acInclC = !!(acModeC && acAmtC > 0 && Number(m.total) > 0);   /* 기본 금액이 있을 때만 총액에 포함 */
+  if (acModeC) m = qiAirconAddToMoney(m, sdocAC, payOf(q));
   var pm = parseMemo(q.memo);
   var fe = elvVal(q.from_elevator), te = elvVal(q.to_elevator);
   /* [에어컨] 태그가 없어도 메모 본문에 적힌 에어컨 이야기는 안내에 넣는다 */
@@ -7767,8 +7785,8 @@ function customerData(q, o){
     /* 🪜 사다리차·양중비 — 대표님이 견적서·계약서 창에서 켠 항목(이 기기에 저장된 문서 값)을
        간단 견적·예약 확정 문구에도 그대로 넣는다. 저장된 문서가 없으면 아무 줄도 넣지 않는다 */
     lad: qiLadderLines(sdocAC),
-    /* ❄️ 에어컨 해체·이전 — 같은 저장 문서의 옵션 (없으면 빈 배열) */
-    acLines: qiAirconSmsLines(sdocAC)
+    /* ❄️ 에어컨 해체·이전 — 같은 저장 문서의 옵션 (없으면 빈 배열 · 기본 금액이 없으면 ‘별도’) */
+    acLines: acModeC ? (acInclC ? qiAirconSmsLines(sdocAC) : [QI_AIRCON_LABEL[acModeC] + " 별도"]) : []
   };
   if (o) Object.keys(o).forEach(function(k){ if (o[k] !== undefined && o[k] !== null) d[k] = o[k]; });
   return d;
@@ -9189,6 +9207,12 @@ function openContractModal(q){
       document.getElementById("sd-deposit").value,
       SEDIT_BASE);
   }
+  /* ❄️ 일정 수정 창의 에어컨 해체·이전 문서 — 수정 창은 에어컨 금액을 포함한 금액을 보여 주고,
+     저장할 때 그 몫을 빼서 저장 문서의 에어컨 옵션과 이중 합산되지 않게 한다(2026-12-29 F2). */
+  function schedAirconDocOf(id){
+    var raw = quoteById(id);
+    return raw ? docAirconOf(effectiveQuote(raw)) : null;
+  }
   function schedMoneyPaint(opts){
     opts = opts || {};
     var m = schedMoneyCalc();
@@ -9196,9 +9220,12 @@ function openContractModal(q){
     put("sd-vat", m.vat === "" ? "—" : won(m.vat));
     put("sd-balance", m.balance == null ? "—" : won(m.balance));
     put("sd-vat-label", m.cash ? "부가세 (현금 · 0원)" : (m.unset ? "부가세 (미정 · 10%)" : "부가세 (공급가액×10%)"));
-    put("sd-money-note", (m.supply === "" && m.total === "")
+    var sdAcDoc = schedAirconDocOf(SEDIT_ID);
+    var sdAcAmt = sdAcDoc ? qiAirconAmt(sdAcDoc) : 0;
+    var sdAcNote = sdAcAmt > 0 ? " · ❄️ " + qiAirconName(sdAcDoc) + " " + won(sdAcAmt) + " 포함 금액" : "";
+    put("sd-money-note", ((m.supply === "" && m.total === "")
       ? "공급가액 또는 전체 금액 중 편한 쪽을 입력하면 나머지가 자동 계산됩니다."
-      : moneyNote(m));
+      : moneyNote(m)) + sdAcNote);
     /* 두 금액 칸을 서로 맞추기 — 지금 고치고 있는 칸은 건드리지 않는다 */
     if (!opts.small){
       var sIn = document.getElementById("sd-supply-in");
@@ -9234,7 +9261,11 @@ function openContractModal(q){
     if (!raw) return;
     var q = effectiveQuote(raw);
     var inst = installOf(q);
-    var m = moneyOf(q);
+    /* ❄️ 수정 창에는 에어컨 해체·이전 금액을 포함한 금액을 채운다(카드·계약 안내서 금액과 동일).
+       저장할 때 saveSchedEdit 이 그 몫을 빼서 저장 문서의 에어컨 옵션과 이중 합산을 막는다 */
+    var mBase = moneyOf(q);
+    var sdAcDoc0 = docAirconOf(q);
+    var m = (sdAcDoc0 && Number(mBase.total) > 0) ? qiAirconAddToMoney(mBase, sdAcDoc0, payOf(q)) : mBase;
     SEDIT_ID = String(id);
     SEDIT_CLEARED = false;
     /* 삭제 성공 후 비활성으로 남은 버튼을 다시 열 때마다 되살린다 */
@@ -9274,10 +9305,10 @@ function openContractModal(q){
       return '<button type="button" class="pay-chip" data-sd-pay="' + p + '">' + p + '</button>';
     }).join("") + '<button type="button" class="pay-chip" data-sd-pay="">미정</button>';
     schedPaySet(payOf(q));
-    SEDIT_BASE = (m.base === "total") ? "total" : "supply";
+    SEDIT_BASE = (mBase.base === "total") ? "total" : "supply";
     document.getElementById("sd-supply-in").value = m.supply === "" ? "" : m.supply;
     document.getElementById("sd-total-in").value = m.total === "" ? "" : m.total;
-    document.getElementById("sd-deposit").value = m.depositManual === "" ? "" : m.depositManual;
+    document.getElementById("sd-deposit").value = mBase.depositManual === "" ? "" : mBase.depositManual;
     var c = costOf(q);
     crewSet("sd", laborRowsForEdit(q), laborPaidOf(q));
     /* 기타 경비 칸에는 ‘추가 경비’만 넣는다 — ⛽ 유류·하이패스는 자동으로 더해진다 */
@@ -9387,6 +9418,22 @@ function openContractModal(q){
     if (dateV && !/^\d{4}-\d{2}-\d{2}$/.test(dateV)){ toast("날짜를 연도 4자리로 다시 확인해 주세요"); return; }
     var timeV = document.getElementById("sd-time").value || "";
     var m = schedMoneyCalc();
+    /* ❄️ 수정 창 입력값은 에어컨 포함 금액이다 — 저장 문서의 에어컨 옵션이 다시 더하므로 그 몫을 빼서 저장한다(이중 합산 방지 · 2026-12-29 F2).
+       문서의 부가세 기준(vatIncluded)에 맞는 축에서 뺀다: 총액 기준 문서면 총액에서, 공급가액 기준 문서면 공급가액에서. */
+    var acSaveDoc = schedAirconDocOf(id);
+    var acSaveAmt = (acSaveDoc && qiAirconAmt(acSaveDoc) > 0 && (m.supply !== "" || m.total !== "")) ? qiAirconAmt(acSaveDoc) : 0;
+    var saveSupply = (m.base === "supply" && m.supply !== "") ? Math.round(Number(m.supply)) : "";
+    var saveTotal = (m.base === "total" && m.total !== "") ? Math.round(Number(m.total)) : "";
+    var saveBase = m.base;
+    if (acSaveAmt > 0){
+      if (acSaveDoc.vatIncluded){
+        saveTotal = Math.max(0, ((saveTotal !== "") ? saveTotal : Math.round(Number(m.total) || 0)) - acSaveAmt);
+        saveSupply = ""; saveBase = "total";
+      } else {
+        saveSupply = Math.max(0, ((saveSupply !== "") ? saveSupply : Math.round(Number(m.supply) || 0)) - acSaveAmt);
+        saveTotal = ""; saveBase = "supply";
+      }
+    }
     var dayCrews = crewRead("sd");
     var dayTotal = LABOR.total(dayCrews);
     var dayV = dayTotal > 0 ? dayTotal : "";
@@ -9418,9 +9465,9 @@ function openContractModal(q){
       stage: nextStage,
       pay: SEDIT_PAY,
       /* 마지막으로 고친 칸만 저장한다 — 전체 금액으로 넣었으면 총액을 그대로 보관해 1원도 안 튄다 */
-      supply: (m.base === "supply" && m.supply !== "") ? Math.round(Number(m.supply)) : "",
-      total: (m.base === "total" && m.total !== "") ? Math.round(Number(m.total)) : "",
-      amtBase: m.base,
+      supply: saveSupply,
+      total: saveTotal,
+      amtBase: saveBase,
       /* 🐛 2026-12-23 — schedMoneyCalc()(moneyCalcCore)는 depositManual 이 아니라 deposit 을 돌려준다.
          예전에는 deposit: undefined 가 되어 JSON 저장에서 빠졌고 → 일정 창에서 한 번 저장하면
          계약금이 통째로 사라졌다(대표님 “이전설치 계약서에 계약금 어디갔어”의 원인). */
@@ -9532,7 +9579,7 @@ function openContractModal(q){
         }
         return;
       }
-      var mm = moneyOf(i.q);
+      var mm = quoteMoneyFull(i.q);   /* 💰 옵션 추가금 + ❄️ 에어컨 해체·이전까지 반영한 금액 정본(2026-12-29 F1·F2) */
       var ms = Number(mm.supply) || 0;
       if (ms > 0){
         /* 매출 = 공급가액(부가세 제외) — 부가세는 고객에게 받아 넘기는 돈이라 매출·순수익에서 뺀다 */
@@ -11579,18 +11626,24 @@ function openContractModal(q){
     var m = moneyOf(q);
     var pay = payOf(q);
     var cst = costOf(q);
+    var mFull = quoteMoneyFull(q);   /* 💰 옵션 추가금 + ❄️ 에어컨 해체·이전까지 더한 금액 정본 — 잔금·순수익 표시에 쓴다(2026-12-29 F1·F2) */
     var optSync = careOptSumOf(q.id, m.total);   /* 💰 고객 옵션 선택 반영(있을 때만) */
     if (optSync && optSync.add > 0){
       var optPay = (window.BEO_PAY && window.BEO_PAY.calc) ? window.BEO_PAY.calc(optSync.base, optSync.add, Number(m.deposit) || 0) : null;
       if (optPay) optSync = Object.assign({}, optSync, { deposit: optPay.deposit, total: optPay.total, balance: optPay.balance });
     }
-    /* 옵션 반영 시 순수익도 옵션 포함 총액 − 부가세(총액/11) − 일당·경비 기준으로 다시 계산(M4) */
-    var optProfit = null;
-    if (optSync && optSync.add > 0 && cst.hasCost && cst.profit != null){
-      var optVat = (Number(m.vat) === 0 && Number(m.total) > 0) ? 0 : Math.round(optSync.total / 11);
-      optProfit = optSync.total - optVat - (Number(cst.spend) || 0);
+    var acDocCard = docAirconOf(q);
+    var acAmtCard = (acDocCard && Number(m.total) > 0) ? qiAirconAmt(acDocCard) : 0;
+    var acNameCard = acAmtCard > 0 ? qiAirconName(acDocCard) : "";
+    /* 옵션·에어컨 반영 시 순수익도 반영 공급가액 − 일당·경비 기준으로 다시 계산(M4 · 2026-12-29 F2) */
+    var profitShow = cst.profit;
+    if (cst.hasCost && cst.profit != null && Number(mFull.supply) !== Number(m.supply) && Number(mFull.supply) > 0){
+      profitShow = Number(mFull.supply) - (Number(cst.spend) || 0);
     }
-    var profitShow = optProfit != null ? optProfit : cst.profit;
+    var balParts = [];
+    if (optSync && optSync.add > 0) balParts.push("옵션 +" + won(optSync.add));
+    if (acAmtCard > 0) balParts.push("에어컨 +" + won(acAmtCard));
+    var balSmall = "총액 − 계약금" + (balParts.length ? " · " + balParts.join(" · ") + " 반영" : "");
     var payHintTxt = payHintFor(pay);
     var moneyHtml = '<div class="money-row">'
       + '  <div class="money-guide">' + (isNewTab ? '공급가액을 바꾸면 부가세 · 전체 금액 · 잔금이 자동 계산됩니다 · 전체 금액은 위 ⚡ 빠른 수정에서' : '공급가액 또는 전체 금액 중 편한 쪽을 입력하면 나머지(부가세 · 총액 · 잔금)가 자동 계산됩니다') + '</div>'
@@ -11613,10 +11666,13 @@ function openContractModal(q){
       + '    <input type="number" min="0" step="10000" inputmode="numeric" data-money-id="' + esc(q.id) + '" data-money-k="deposit" value="' + (m.depositManual === "" ? "" : m.depositManual) + '" placeholder="0">'
       + '    <div class="money-hint" data-hint="deposit">' + (m.depositManual === "" ? ("빈칸 = 0원" + (m.depositAuto ? " · 기본 참고 " + won(m.depositAuto) : "")) : "") + '</div></div>'
       + '  <div class="money-item span2"><label>잔금 (자동)</label>'
-      + '    <div class="bal" data-amt="balance">' + ((optSync && optSync.add > 0 ? optSync.balance : m.balance) == null ? "—" : won(optSync && optSync.add > 0 ? optSync.balance : m.balance)) + '<small>' + (optSync && optSync.add > 0 ? ('총액 − 계약금 · 옵션 +' + won(optSync.add) + ' 반영') : '총액 − 계약금') + '</small></div></div>'
+      + '    <div class="bal" data-amt="balance">' + (mFull.balance == null ? "—" : won(mFull.balance)) + '<small>' + balSmall + '</small></div></div>'
       + '  <div class="vat-note">' + moneyNote(m) + '</div>'
       + (optSync && optSync.add > 0
           ? '  <div class="vat-note money-optsync" data-amt="optsync" data-add="' + optSync.add + '" data-total="' + optSync.total + '" data-dp="' + optSync.deposit + '" data-bl="' + optSync.balance + '">💳 고객 옵션 선택 반영 — 옵션 +' + won(optSync.add) + ' · 총액 ' + won(optSync.total) + ' · 계약금 ' + won(optSync.deposit) + ' (고정) · 잔금 ' + won(optSync.balance) + '</div>'
+          : '')
+      + (acAmtCard > 0
+          ? '  <div class="vat-note money-airconsync" data-amt="airconsync" data-add="' + acAmtCard + '" data-mode="' + esc(qiAirconMode(acDocCard)) + '" data-total="' + mFull.total + '" data-bl="' + (mFull.balance == null ? "" : mFull.balance) + '">❄️ ' + esc(acNameCard) + ' +' + won(acAmtCard) + ' 포함 — 총액 ' + won(mFull.total) + (mFull.balance != null ? ' · 잔금 ' + won(mFull.balance) : '') + '</div>'
           : '')
       + (cst.hasCost
           ? '  <div class="vat-note money-profit" data-amt="profit" data-day="' + esc(cst.day) + '" data-exp="' + esc(cst.expense) + '" data-fuel="' + esc(cst.fuelWon || 0) + '">일당 <b>' + won(cst.day) + '</b> · 경비 <b>' + won(cst.expense) + '</b> · 순수익 <b class="' + (profitShow != null && profitShow < 0 ? "loss" : "plus") + '">' + profitText(profitShow) + '</b>'
@@ -11683,7 +11739,7 @@ function openContractModal(q){
       + '<div class="kf"><span>규격</span><b data-size-key="' + esc(q.id) + '">' + esc((isNewTab ? sizeLineWithDoor(q, true) : sizeLine(q)) || "미기재") + '</b></div>'
       + '<div class="kf"><span>' + (isNewTab ? "설치 장소" : (saleNow ? "철거지" : "이동 경로")) + '</span><b>' + esc(keyRoute) + '</b></div>'
       + '<div class="kf"><span>설치일</span><b data-inst-key="' + esc(q.id) + '"' + (keyDate === "미정" ? ' class="dim"' : '') + '>' + esc(keyDate) + '</b></div>'
-      + '<div class="kf"><span>금액 (VAT 포함)</span><b class="amt">' + ((m.total === "" || m.total == null) ? "미정" : won(m.total)) + '</b></div>'
+      + '<div class="kf"><span>금액 (VAT 포함)</span><b class="amt">' + ((mFull.total === "" || mFull.total == null) ? "미정" : won(mFull.total)) + '</b></div>'
       + '</div>';
     /* ⚡ 빠른 수정 (2026-12-27 대표 지시 #52339·#52351) — 신규설치 카드 맨 위 한 곳에서
        가로 · 세로 · 외고 · 문 폭(mm) · 금액을 고치고 한 번에 저장한다.
@@ -12283,7 +12339,8 @@ function openContractModal(q){
     var eff = effectiveQuote(raw);
     var qd = quickDimsOf(eff);
     var dw = doorWidthOf(eff);
-    var m = moneyOf(eff);
+    var cm = cardMoneyOf(eff);
+    var m = cm.base;
     qeSetVal(cardEl, "width", qd.w || "");
     qeSetVal(cardEl, "depth", qd.d || "");
     qeSetVal(cardEl, "height", qd.h || "");
@@ -12298,7 +12355,7 @@ function openContractModal(q){
     qePaintSizes(cardEl, id, eff);
     /* 📐 도면 링크·문 위치 칩·박 사장님 메뉴를 정본에서 다시 맞춘다 — 문 폭 dw= · 문 위치 ds·da·hg (#52414·#52642) */
     qeSyncDoor(cardEl, id, eff);
-    try { paintMoney(cardEl, m, {}); } catch (e) {}
+    try { paintMoney(cardEl, cm.full, { base: cm.base, balNote: cm.balNote }); } catch (e) {}
   }
   /* 빠른 수정 저장 — 가로 · 세로 · 외고(DB 컬럼) · 문 폭(메모 "문 폭 N" 글자) · 금액(pipe total)을 한 번에.
      고치지 않은 칸은 건드리지 않는다(data-qe-init 기준) · 저장 경로는 기존 relocation_admin(update) 그대로. */
@@ -12811,7 +12868,8 @@ function openContractModal(q){
         /* 1000 미만 입력은 만 원 단위로 읽었다고 알려 준다 (예: 50 → 50만 원) */
         var rawNum = Number(String(inp.value).replace(/[^0-9.]/g, ""));
         var small = (v !== "" && rawNum > 0 && rawNum < 1000);
-        paintMoney(inp.closest(".qsheet"), moneyOf(q), { focus: k, small: small });
+        var cmP = cardMoneyOf(q);
+        paintMoney(inp.closest(".qsheet"), cmP.full, { base: cmP.base, balNote: cmP.balNote, focus: k, small: small });
         var hint = inp.parentNode.querySelector(".money-hint");
         if (hint) hint.textContent = small ? ("→ " + won(v) + " (만 원 단위)") : ((k === "deposit" && v === "") ? "빈칸 = 0원" : "");
       });
@@ -12825,7 +12883,8 @@ function openContractModal(q){
         setPipe(id, patch);
         var q = state.quotes.filter(function(x){ return String(x.id) === String(id); })[0];
         if (!q) return;
-        paintMoney(inp.closest(".qsheet"), moneyOf(q));
+        var cmC = cardMoneyOf(q);
+        paintMoney(inp.closest(".qsheet"), cmC.full, { base: cmC.base, balNote: cmC.balNote });
         var hint = inp.parentNode.querySelector(".money-hint");
         if (hint) hint.textContent = "";
         pushMemoUpdate(q, stageOf(q));
@@ -17498,8 +17557,9 @@ function qiTotals(d){
   var rate = d.pay === "현금결제" ? 0 : 0.1;
   var sum = 0;
   (d.items || []).forEach(function(it){ sum += Number(it.amt) || 0; });
-  /* ❄️ 에어컨 해체·이전 — 당사 시공 옵션 비용이라 품목 금액에 합산한다(0/빈칸이면 0 — ‘별도’ 표기) */
-  sum += qiAirconAmt(d);
+  /* ❄️ 에어컨 해체·이전 — 당사 시공 옵션 비용이라 품목 금액에 합산한다(0/빈칸이면 0 — ‘별도’ 표기).
+     2026-12-29 F5 — 기본 품목 금액이 있는 문서에만 합산: 금액 미입력 견적이 55,000원으로 확정되지 않게. */
+  if (sum > 0) sum += qiAirconAmt(d);
   /* 2026-12-23 — 카드와 같은 공용 헬퍼(moneySplit)로 나눈다.
      · 품목 금액이 부가세 포함 총액(vatIncluded)이면 총액 기준: 부가세 = round(총액 ÷ 11), 공급가액 = 총액 − 부가세
      · 품목 금액이 공급가액이면 공급가액 기준: 부가세 = round(공급가액 × 10%), 총액 = 공급가액 + 부가세
@@ -17595,7 +17655,13 @@ function qiAirconFromText(txt){
   if (!s) return null;
   if (/^(?:없음|없|미사용|no|none|×|-)$/i.test(s)) return null;
   if (/^(?:있음|유|y|yes)$/i.test(s)) return null;   /* ‘있음’만으로는 해체만·이동을 가릅니다 — 비워 둡니다 */
-  var c = s.replace(/\s/g, "");
+  /* 2026-12-29 F5 — 부정문 가드: ‘이동 없음’·‘해체만 아님’·‘에어컨 없음’을 옵션으로 오인하지 않는다.
+     괄호·대괄호 속 부가 설명(예: ‘실외기 없음’)은 본문 판정에서 빼고, 본문에 부정어가 있으면 선택 없음. */
+  var core = s.replace(/\([^)]*\)|\[[^\]]*\]|【[^】]*】/g, " ").replace(/\s+/g, " ").trim();
+  if (!core) return null;
+  if (/(?:없음|없|미사용|미포함|제외|불필요|안\s*함|아님|아니|않음|않기|\bno\b|\bnone\b)/i.test(core)) return null;
+  /* ‘분리배출’·‘분리수거’ 같은 무관한 단어의 ‘분리’는 에어컨 해체로 보지 않는다 */
+  var c = core.replace(/분리\s*(?:배출|수거|함|된|되는)/g, "").replace(/\s/g, "");
   var moveRe = /해체(?:후|및)?[·・.,:\/\-]?(?:이전|이동)/;
   if (/해체만/.test(c) && moveRe.test(c)) return null;   /* 두 선택지를 나란히 적은 문구는 모호 — 비워 둡니다 */
   var isMove = moveRe.test(c) || /(?:이전|이동|옮김|옮기|재설치)/.test(c);
@@ -17619,6 +17685,11 @@ function qiAirconFromText(txt){
 function qiAirconAddToMoney(m, d, pay){
   var amt = qiAirconAmt(d);
   if (!amt) return m;
+  /* 2026-12-29 F5 — 기본 금액이 없는(0원·미정) 견적에는 에어컨 금액만으로 총액을 만들지 않는다.
+     예전에는 금액 미입력 견적이 에어컨 50,000원만 남아 계약 안내서가 55,000원으로 확정됐다. */
+  var hasBase = !!(m && ((m.total !== "" && m.total != null && Number(m.total) > 0)
+    || (m.supply !== "" && m.supply != null && Number(m.supply) > 0)));
+  if (!hasBase) return m;
   var rate = vatRateFor(pay || "");
   var sp = d && d.vatIncluded
     ? moneySplit((Number(m.total) || 0) + amt, "total", rate)
@@ -17626,6 +17697,46 @@ function qiAirconAddToMoney(m, d, pay){
   var dep = (m.deposit === "" || m.deposit == null || isNaN(Number(m.deposit))) ? 0 : Number(m.deposit);
   return Object.assign({}, m, { supply: sp.supply, vat: sp.vat, total: sp.total,
     balance: Math.max(0, sp.total - dep) });
+}
+/* 저장된 견적서·계약서 문서(doc) — 이 기기 사본(q:<id>) 우선, 서버 번호가 붙은 사본이거나 이 기기에 없으면
+   ☁️ 서버 저장본(qiSrvDocs · 같은 quoteId)을 읽는다. 다른 폰에서 저장한 에어컨·금액 옵션도 카드·안내서에 반영(2026-12-29 F2). */
+function qdocForQuote(q){
+  var id = String((q && q.id) || "");
+  if (!id) return null;
+  var local = qdocStore()["q:" + id] || null;
+  if (local && !local.serverDocId) return local;
+  var srv = qiSrvDocs();
+  for (var i = 0; i < srv.length; i++){
+    var d = srv[i] && srv[i].doc;
+    if (d && String(d.quoteId || "") === id) return d;
+  }
+  return local;
+}
+/* ❄️ 이 견적 카드에 저장된 에어컨 해체·이전 문서 (없으면 null) */
+function docAirconOf(q){
+  var d = qdocForQuote(q);
+  return (d && qiAirconMode(d)) ? d : null;
+}
+/* 💰 카드·일정·월 매출·계약 안내서가 함께 쓰는 금액 정본 — moneyOf(기본) + 고객 옵션 추가금 + ❄️ 에어컨 해체·이전.
+   문서 편집(qiFromQuote·qiTotals)은 기본 금액과 문서 옵션을 따로 계산하므로 이 함수를 쓰지 않는다(이중 합산 금지). */
+function quoteMoneyFull(q){
+  var m = careOptApplyMoney(moneyOf(q), q);
+  var d = docAirconOf(q);
+  if (d) m = qiAirconAddToMoney(m, d, payOf(q));
+  return m;
+}
+/* 카드 금액 묶음 — 입력 칸에 보여 줄 저장값(base)과 옵션·에어컨이 더해진 표시값(full · 잔금·순수익용)을 한 번에 */
+function cardMoneyOf(q){
+  var base = moneyOf(q);
+  var opt = careOptSumOf(q.id, base.total);
+  var optAdd = (opt && opt.add > 0) ? opt.add : 0;
+  var acDoc = docAirconOf(q);
+  var acAmt = (acDoc && Number(base.total) > 0) ? qiAirconAmt(acDoc) : 0;
+  var parts = [];
+  if (optAdd > 0) parts.push("옵션 +" + won(optAdd));
+  if (acAmt > 0) parts.push("에어컨 +" + won(acAmt));
+  return { base: base, full: quoteMoneyFull(q), optAdd: optAdd, acAmt: acAmt, acDoc: acDoc,
+    balNote: "총액 − 계약금" + (parts.length ? " · " + parts.join(" · ") + " 반영" : "") };
 }
 /* 주소에 엘리베이터가 없다고 적혀 있는지 — 자동 체크는 하지 않고 칩에 표시만 한다 */
 function qiNoElevator(txt){
@@ -18754,6 +18865,12 @@ function qiFromQuote(q){
     var gross0 = split0.total;
     var dd = gross0 - Number(ap.final);
     if (dd > 0){
+      /* 2026-12-29 F5 — 고객 옵션 추가금(_optAddDoc)은 대표 승인 할인 계산 뒤에 더한다.
+         할인은 승인한 정가에 그대로 적용하고, 고객이 고른 옵션 몫은 할인 대상이 아니라 정상가·최종가에 각각 합산한다. */
+      if (_optAddDoc > 0){
+        var splitOpt0 = moneySplit(apList0 + _optAddDoc, "total", 0.1);
+        sup0 = splitOpt0.supply;
+      }
       amt0 = sup0; disc0 = dd; discLabel0 = ap.label || "대표 특별 할인"; vatInc0 = false;
     }
   }
@@ -19612,7 +19729,7 @@ function qiDocFileName(d){
    견적서로 저장돼 있으면 계약서 사본으로 바꿔 그린다(저장된 견적서는 건드리지 않는다). */
 function qiQuoteContractDoc(q){
   var d = qiFromQuote(q);
-  var saved = qdocStore()["q:" + String(q.id)];
+  var saved = qdocForQuote(q);   /* 이 기기 사본 → 없으면 ☁️ 서버 저장본(다른 폰에서 저장한 에어컨·금액 옵션도 반영) */
   if (saved) qiApplySaved(d, saved);
   /* 계약서로 바꿀 때 접수 카드의 계약금(직접 입력한 값)을 계약서에 그대로 싣는다 — 견적서에는 쓰지 않는다.
      기록 계약금이 없으면 기본 트림 50% 고정 폴백(BEO_PAY.depositOf · 옵션 합산 전 base 기준) — 계약금 0원 · 잔금 = 총액 방지 */
@@ -20678,10 +20795,10 @@ function qiPasteApplyRaw(raw, fromOcr){
         if (box) box.outerHTML = apxCardHtml(q);
         /* 승인으로 바뀐 확정가·계약금·결제수단을 위쪽 계약 금액 줄에도 바로 반영 */
         if (cardEl){
-          var mm2 = moneyOf(q);
-          paintMoney(cardEl, mm2);
+          var cm2 = cardMoneyOf(q);
+          paintMoney(cardEl, cm2.full, { base: cm2.base, balNote: cm2.balNote });
           var dIn = cardEl.querySelector('[data-money-k="deposit"]');
-          if (dIn) dIn.value = mm2.deposit === "" ? "" : String(mm2.deposit);
+          if (dIn) dIn.value = cm2.base.deposit === "" ? "" : String(cm2.base.deposit);
           var pc = cardEl.querySelector('[data-pay-fixed]');
           if (pc){
             var pv = payOf(q);
