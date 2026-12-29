@@ -5006,6 +5006,11 @@
       var mh = memo.match(/외고\s*[:：]?\s*([0-9][0-9,]{2,5})/);
       if (mh) h = Number(mh[1].replace(/,/g, "")) || 0;
     }
+    if (isNewBoothQuote(q) && (!h || Math.round(h) === LEGACY_DEFAULT_H)){
+      var shQ = Number(((parseMemo(memo).sim) || {}).h || 0);   /* 예전 기본값이면 [SIM_SPEC] h 가 기록된 외고 */
+      if (shQ) h = shQ;
+    }
+    h = displayOuterH(q, h);   /* 신규 부스의 예전 기본값 2,280 만 등급 표준 외고로 — 저장값·직접 입력 높이는 그대로 */
     return { w: w, d: d, h: h };
   }
   function settleOf(q){
@@ -5171,8 +5176,17 @@
         }
       }
       if (!s || !isFinite(Number(s.add))) return null;
-      if (baseTotal !== undefined && baseTotal !== null && baseTotal !== "" && Math.round(Number(baseTotal)) !== Math.round(Number(s.base))) return null;
-      return { base: Number(s.base) || 0, add: Math.max(0, Number(s.add) || 0), total: Number(s.total) || 0, deposit: Number(s.deposit) || 0, balance: Number(s.balance) || 0 };
+      var sum = { base: Number(s.base) || 0, add: Math.max(0, Number(s.add) || 0), total: Number(s.total) || 0,
+                  deposit: Number(s.deposit) || 0, balance: Number(s.balance) || 0, match: "base" };
+      if (baseTotal === undefined || baseTotal === null || baseTotal === "") return sum;
+      var bt = Math.round(Number(baseTotal));
+      if (Math.round(sum.base) === bt) return sum;
+      /* 2026-12-29 Track 7 — 대표 승인(apxApprove)이 pipe total 을 확정가(final)로 덮어쓴 뒤:
+         승인 기록의 확정가와 현재 금액이 같으면 승인된 건으로 보고 옵션 추가금을 확정가 위에 더한다.
+         (승인 할인·지방 1박은 final 에 이미 반영 · 옵션 몫은 할인 대상이 아니라 그대로 보존 · 기준 금액이 다른 옛 정산은 종전대로 버린다) */
+      var ap = pipeOf(String(qid)).appr;
+      if (ap && Number(ap.final) > 0 && Math.round(Number(ap.final)) === bt) return Object.assign({}, sum, { match: "appr" });
+      return null;
     } catch(e){ return null; }
   }
   /* 💰 고객 옵션 추가금을 금액에 반영 — 카드 · 일정 입금 줄 · 월 매출 · 계약 안내서 · 복사 문구가 같은 공식을 쓰도록
@@ -5181,7 +5195,10 @@
   function careOptApplyMoney(m, q){
     var os = careOptSumOf(q && q.id, m.total);
     if (!os || !(os.add > 0)) return m;
-    var bp = (window.BEO_PAY && window.BEO_PAY.calc) ? window.BEO_PAY.calc(os.base, os.add, Number(m.deposit) || 0) : null;
+    /* 승인 후(os.match === "appr")에는 확정가(m.total) 위에 옵션 몫을 더한다 — 할인·지방 1박 보존.
+       승인 전에는 m.total = 기본 트림 금액(os.base)이라 종전과 같은 금액이다. */
+    var payBase = (os.match === "appr") ? Number(m.total) : os.base;
+    var bp = (window.BEO_PAY && window.BEO_PAY.calc) ? window.BEO_PAY.calc(payBase, os.add, Number(m.deposit) || 0) : null;
     if (!bp) return m;
     var newVat = (Number(m.vat) === 0 && Number(m.total) > 0) ? 0 : Math.round(bp.total / 11);
     return Object.assign({}, m, { total: bp.total, supply: bp.total - newVat, vat: newVat, deposit: bp.deposit, balance: bp.balance });
@@ -6007,9 +6024,16 @@
     return m[1] + "-" + m[2] + "-" + m[3];
   }
   function sizeLine(q){
-    /* 높이는 접수 폼이 받지 않는다(기본 2,280) — 비어 있을 때 ‘× ? mm’로 보이지 않게 높이만 생략한다.
+    /* 높이는 접수 폼이 받지 않는다 — 비어 있을 때 ‘× ? mm’로 보이지 않게 높이만 생략한다.
+       예전 기본값 2,280 은 알판 기준이라 신규 부스는 [SIM_SPEC] h · 등급 표준 외고로 보여 준다(displayOuterH · 2026-12-29 Track 7).
        2026-12-20: 한쪽 치수만 있을 때는 ‘1,100 × ? mm’ 대신 ‘가로 1,100 mm’처럼 어느 쪽인지 밝혀 적는다 */
-    var w = q.width_mm, d = q.depth_mm, h = q.height_mm;
+    var w = q.width_mm, d = q.depth_mm;
+    var hRaw = Number(q.height_mm || 0);
+    if (isNewBoothQuote(q) && (!hRaw || Math.round(hRaw) === LEGACY_DEFAULT_H)){
+      var shS = Number(((parseMemo(q.memo || "").sim) || {}).h || 0);
+      if (shS) hRaw = shS;
+    }
+    var h = displayOuterH(q, hRaw);
     var n = function(v){ return Number(v).toLocaleString("ko-KR"); };
     if (!w && !d) return h ? "높이 " + n(h) + " mm" : "크기 미기재";
     if (w && !d) return "가로 " + n(w) + " mm" + (h ? " · 높이 " + n(h) + " mm" : "");
@@ -6317,7 +6341,7 @@
     var qd0 = quickDimsOf(q);
     var w = Number(q.width_mm || (sim && sim.w) || qd0.w || 0);
     var d = Number(q.depth_mm || (sim && sim.d) || qd0.d || 0);
-    var h = Number(q.height_mm || (sim && sim.h) || qd0.h || 0);
+    var h = displayOuterH(q, Number(q.height_mm || (sim && sim.h) || qd0.h || 0));
     add("w", w || ""); add("d", d || ""); if (h) add("h", h);
     add("ds", bpDoor.ds); add("da", bpDoor.da); add("hg", bpDoor.hg);
     if (dwBp) add("dw", dwBp);
@@ -6888,7 +6912,8 @@
       var m = String(memoField(q, "규격")).match(/([\d,]{3,5})\s*[×xX*]\s*([\d,]{3,5})/);
       if (m){ w = w || Number(m[1].replace(/,/g, "")); d = d || Number(m[2].replace(/,/g, "")); }
     }
-    return { w: w || 0, d: d || 0, h: Number(q.height_mm || sim.h || 0) || 2280 };
+    var hRaw = Number(q.height_mm || sim.h || 0);
+    return { w: w || 0, d: d || 0, h: displayOuterH(q, hRaw) || stdOuterHFor(q) };
   }
   /* 사양 → 단가 스튜디오 옵션 키 (판매가가 붙는 것만) */
   function apxOptKeys(q){
@@ -7363,7 +7388,11 @@
     if (cur.pm === "card" && !String(cur.link || "").trim()) return { ok: false, err: "페이히어 결제 링크를 넣어 주세요" };
     var inst = installOf(q);
     var dep = moneyOf(q).deposit;
-    if (dep === "" || dep == null) dep = defaultDeposit(cur.final, cur.auto.gKey, isNewBoothQuote(q));
+    if (dep === "" || dep == null){
+      /* 고객 옵션 정산이 있으면 계약금 기본값은 기본 트림(osDep.base) 50% 고정 — 승인 확정가의 50%가 아니다 */
+      var osDep = careOptSumOf(q.id, moneyOf(q).total);
+      dep = defaultDeposit(osDep && osDep.base > 0 ? osDep.base : cur.final, cur.auto.gKey, isNewBoothQuote(q));
+    }
     var payNow = cur.pm === "card" ? "카드결제" : (normalizePay(payOf(q)) === "카드결제" ? "" : payOf(q));
     var link = cur.pm === "card" ? String(cur.link || "").trim() : "";
     var appr = {
@@ -7552,16 +7581,59 @@ function memoField(q, label){
   var m = String(q.memo || "").match(new RegExp("\\[" + l + "\\]\\s*([^\\n\\r]+)"));
   return m ? m[1].trim() : "";
 }
+/* 📏 높이 정본(2026-12-26 안 A 확정 · 2026-12-29 Track 7) — 2,280 은 알판 높이(높이 마감) 기준이지 부스 외고가 아니다.
+   · 표준 외고: 슈퍼싱글·슈퍼싱글 플러스 2,195 · 더블 2,207.5 · 더블+바닥 방진·고출력 2,217.5
+   · 내고 = 외고 − 217 (골조 200 + 바닥·천장 마감) · 내경 가로·세로는 care-beta.html · care-admin.html innerDims 와 같은 기준
+     (슈퍼싱글·플러스 (W−238)×(D−238) — 플러스 문 면 방향 −348 · 더블 (W−458)×(D−458) · 내부 마감 18 포함, 문은 정면)
+   · 예전 접수는 높이를 받지 않아 2,280 이 기본값으로 남아 있다 — 화면에 보일 때만 등급 표준 외고로 보고,
+     저장값(height_mm) · 직접 입력한 높이(저층 1,750 등) · 이전설치 부스 높이는 건드리지 않는다. */
+var STD_OUTER_H_BY_GRADE = { value: 2195, standard: 2195, premium: 2207.5 };
+var LEGACY_DEFAULT_H = 2280;
+var INNER_H_DROP = 217;
+var INNER_FINISH_DROP = 18;
+function stdOuterHFor(q){
+  var gk = apxGradeKey(q);
+  var h = STD_OUTER_H_BY_GRADE[gk] || 2195;
+  var pm = parseMemo((q && q.memo) || ""), sim = pm.sim || null;
+  var fv = !!(sim && sim.fv) || !!String(memoField(q, "바닥 방진·고출력") || "").trim();
+  if (gk === "premium" && fv) h += 10;   /* 더블 + 바닥 방진·고출력 10T — 2,207.5 → 2,217.5 */
+  return h;
+}
+/* 기록된 외고 표시 — 신규 부스의 예전 기본값 2,280 만 등급 표준 외고로 본다(그 밖의 높이는 입력값 그대로) */
+function displayOuterH(q, h){
+  var v = Number(h) || 0;
+  if (v && Math.round(v) === LEGACY_DEFAULT_H && isNewBoothQuote(q)) return stdOuterHFor(q);
+  return v;
+}
+/* 기록된 외고 원값 — 컬럼(height_mm)이 비었거나 예전 기본값 2,280 이면 신규 부스는 [SIM_SPEC] h 를 먼저 본다 */
+function recordedOuterHRaw(q, sim){
+  var h = Number(q.height_mm || 0);
+  var sh = isNewBoothQuote(q) ? Number((sim && sim.h) || 0) : 0;
+  if (sh && (!h || Math.round(h) === LEGACY_DEFAULT_H)) return sh;
+  return h;
+}
+/* 내경 가로·세로 — care-admin.html innerDims 와 같은 정본(내부 마감 18 포함 · 문은 정면) */
+function innerDimsCanon(w, d, gradeKey){
+  var g = gradeKey === "premium" ? "더블" : (gradeKey === "standard" ? "플러스" : "슈퍼싱글");
+  var fin = function(k){ return 110 + ((g === "더블" || (g === "플러스" && k === "front")) ? 110 : 0); };
+  return { w: w - fin("left") - fin("right") - INNER_FINISH_DROP,
+           d: d - fin("back") - fin("front") - INNER_FINISH_DROP };
+}
+function innerHeightCanon(h){ h = Number(h); return (isFinite(h) && h > INNER_H_DROP) ? Math.round(h - INNER_H_DROP) : 0; }
 /* 신규설치 사양표 — 외부/내부 규격 + 색상·문·바닥·조명·창·옵션 */
 function specRowsFor(q){
   var pm = parseMemo(q.memo), sim = pm.sim || null;
   var w = Number(q.width_mm || (sim && sim.w) || 0);
   var dp = Number(q.depth_mm || (sim && sim.d) || 0);
-  var hg = Number(q.height_mm || (sim && sim.h) || 0);
+  var hg = displayOuterH(q, recordedOuterHRaw(q, sim));
   var rows = [], mm = function(v){ return Number(v).toLocaleString("ko-KR"); };
   if (w && dp){
     rows.push(["외부 규격", mm(w) + " × " + mm(dp) + (hg ? " × " + mm(hg) : "") + " mm"]);
-    rows.push(["내부 규격", mm(Math.max(0, w - 240)) + " × " + mm(Math.max(0, dp - 240)) + " × 2,000 mm (외부 −240mm 기준)"]);
+    /* 내부 규격 — 외고 − 217 · 내경 가로·세로 정본(2026-12-29 Track 7: 2,000 고정 · −240 기준 삭제) */
+    var inn = innerDimsCanon(w, dp, apxGradeKey(q));
+    var ih = hg ? innerHeightCanon(hg) : 0;
+    rows.push(["내부 규격", mm(Math.max(0, Math.round(inn.w))) + " × " + mm(Math.max(0, Math.round(inn.d)))
+      + (ih ? " × 약 " + mm(ih) : "") + " mm" + (ih ? " (외고 − 217mm 기준 · 마감 반영)" : "")]);
   }
   var ab = (sim && sim.ab ? (ARTBOARD_LABEL[sim.ab] || sim.ab) : "") || memoField(q, "아트보드 3면");
   /* 라인타공 '005 메이플' 의 3자리 접두를 떼고 — 도면·견적서가 색 이름만 읽는다 */
@@ -11629,7 +11701,8 @@ function openContractModal(q){
     var mFull = quoteMoneyFull(q);   /* 💰 옵션 추가금 + ❄️ 에어컨 해체·이전까지 더한 금액 정본 — 잔금·순수익 표시에 쓴다(2026-12-29 F1·F2) */
     var optSync = careOptSumOf(q.id, m.total);   /* 💰 고객 옵션 선택 반영(있을 때만) */
     if (optSync && optSync.add > 0){
-      var optPay = (window.BEO_PAY && window.BEO_PAY.calc) ? window.BEO_PAY.calc(optSync.base, optSync.add, Number(m.deposit) || 0) : null;
+      var optBaseCard = (optSync.match === "appr") ? Number(m.total) : optSync.base;   /* 승인 후에는 확정가 위에 더한다 */
+      var optPay = (window.BEO_PAY && window.BEO_PAY.calc) ? window.BEO_PAY.calc(optBaseCard, optSync.add, Number(m.deposit) || 0) : null;
       if (optPay) optSync = Object.assign({}, optSync, { deposit: optPay.deposit, total: optPay.total, balance: optPay.balance });
     }
     var acDocCard = docAirconOf(q);
@@ -11768,7 +11841,7 @@ function openContractModal(q){
         + '<div class="qe-cells">'
         + qeInHtml("width", "가로 (mm)", qd.w || "", "1300")
         + qeInHtml("depth", "세로 (mm)", qd.d || "", "2000")
-        + qeInHtml("height", "외고 (mm)", qd.h || "", "2280")
+        + qeInHtml("height", "외고 (mm)", qd.h || "", "2195")
         + qeInHtml("doorw", "문 폭 (mm)", dwNow || "", "미지정")
         + qeInHtml("total", "금액 (원 · VAT 포함)", qeTotal0, "예: 3200000", "qe-total")
         + '</div>'
@@ -15087,15 +15160,16 @@ function openContractModal(q){
     if (g.k === "premium") return 1 + PS_INNER_COEF;   // 내벽 1겹 — 2 → 1.833
     return psWallMul(g, dim);                          // 플러스는 밀착 110 그대로
   }
+  /* h = 표준 외고 기준값(2026-12-29 Track 7 · 2,280 은 알판 기준) — 실제 높이는 psDims() 가 등급별로 정한다 */
   var PS_SIZES = [
-    { k: "1500x1800", w: 1500, d: 1800, h: 2280, t: "1500×1800", note: "최소 제작" },
-    { k: "2000x2000", w: 2000, d: 2000, h: 2280, t: "2000×2000", note: "주력 360만" },
-    { k: "2200x2400", w: 2200, d: 2400, h: 2280, t: "2200×2400", note: "" },
-    { k: "2400x3000", w: 2400, d: 3000, h: 2280, t: "2400×3000", note: "대형" },
-    { k: "3000x3000", w: 3000, d: 3000, h: 2280, t: "3000×3000", note: "9㎡" },
-    { k: "3500x3500", w: 3500, d: 3500, h: 2280, t: "3500×3500", note: "12㎡" },
-    { k: "4000x4000", w: 4000, d: 4000, h: 2280, t: "4000×4000", note: "최대 16㎡" },
-    { k: "custom",    w: 0,    d: 0,    h: 2280, t: "직접 입력",  note: "" }
+    { k: "1500x1800", w: 1500, d: 1800, h: 2195, t: "1500×1800", note: "최소 제작" },
+    { k: "2000x2000", w: 2000, d: 2000, h: 2195, t: "2000×2000", note: "주력 360만" },
+    { k: "2200x2400", w: 2200, d: 2400, h: 2195, t: "2200×2400", note: "" },
+    { k: "2400x3000", w: 2400, d: 3000, h: 2195, t: "2400×3000", note: "대형" },
+    { k: "3000x3000", w: 3000, d: 3000, h: 2195, t: "3000×3000", note: "9㎡" },
+    { k: "3500x3500", w: 3500, d: 3500, h: 2195, t: "3500×3500", note: "12㎡" },
+    { k: "4000x4000", w: 4000, d: 4000, h: 2195, t: "4000×4000", note: "최대 16㎡" },
+    { k: "custom",    w: 0,    d: 0,    h: 2195, t: "직접 입력",  note: "" }
   ];
   /* 기준가 (부가세 포함) — 2026-12-08 대표 지시(#14428·#14668)로 **10cm 분할 단가 엔진이 계산한 값**을
      그대로 담는다(손으로 적지 않는다 → 화면과 계산이 어긋날 수 없다). 금액은 assets/ps-pricing.js 가 정한다.
@@ -15237,7 +15311,7 @@ function openContractModal(q){
   if (!BEO_REGIONS) throw new Error("assets/ps-regions.js 를 먼저 불러와야 합니다");
   var PS_SHIP = BEO_REGIONS.SHIP;
   var PS_REGIONS = BEO_REGIONS.REGIONS;
-  var PS = { grade: "value", size: "2000x2000", w: 2000, d: 2000, h: 2280,
+  var PS = { grade: "value", size: "2000x2000", w: 2000, d: 2000, h: 2195,
              ship: "metro", shipOv: null, regionQ: "", day: 1, price: 0, disc: 0,
              workDays: null, discLabel: "대표 특별 할인", custWin: null };
   var PS_REGION_MSG = "";
@@ -15247,6 +15321,7 @@ function openContractModal(q){
       var s = JSON.parse(localStorage.getItem(PS_KEY) || "null");
       if (s && typeof s === "object") { for (var k in PS) if (s[k] !== undefined) PS[k] = s[k]; }
       if (PS.size === "1800x1500") PS.size = "1500x1800";   // 최소 규격 키 변경 전 저장값 호환
+      if (Math.round(Number(PS.h)) === 2280) PS.h = psStdOuterH();   /* 예전 기본값 2,280 → 등급 표준 외고 */
       /* 운송비 직접 입력(원) — 비어 있으면 null = 구간 금액 사용 */
       if (PS.shipOv !== null && PS.shipOv !== undefined && PS.shipOv !== "") PS.shipOv = Math.max(0, Number(PS.shipOv) || 0);
       else PS.shipOv = null;
@@ -15373,10 +15448,21 @@ function openContractModal(q){
       .map(function(x){ return '<option value="' + esc(x.n) + '"></option>'; }).join("");
   }
   function psGradeOf(k){ for (var i=0;i<PS_GRADES.length;i++) if (PS_GRADES[i].k===k) return PS_GRADES[i]; return PS_GRADES[0]; }
+  /* 등급 표준 외고 — 슈퍼싱글·플러스 2,195 · 더블 2,207.5 · 더블+바닥 방진·고출력 2,217.5 (2,280 은 알판 기준) */
+  function psStdOuterH(){
+    var h = PS.grade === "premium" ? 2207.5 : 2195;
+    if (PS.grade === "premium" && PS.floorvib) h += 10;
+    return h;
+  }
   function psDims(){
-    if (PS.size === "custom") return { w: Math.min(4000, Math.max(800, Number(PS.w)||2000)), d: Math.min(4000, Math.max(800, Number(PS.d)||2000)), h: Math.max(1900, Number(PS.h)||2280) };
-    for (var i=0;i<PS_SIZES.length;i++) if (PS_SIZES[i].k === PS.size) return { w: PS_SIZES[i].w, d: PS_SIZES[i].d, h: PS_SIZES[i].h };
-    return { w: 2000, d: 2000, h: 2280 };
+    var hStd = psStdOuterH();
+    if (PS.size === "custom"){
+      var hc = Number(PS.h) || 0;
+      if (!hc || Math.round(hc) === 2280) hc = hStd;   /* 비었거나 예전 기본값 2,280 이면 등급 표준 외고 */
+      return { w: Math.min(4000, Math.max(800, Number(PS.w)||2000)), d: Math.min(4000, Math.max(800, Number(PS.d)||2000)), h: Math.max(1900, hc) };
+    }
+    for (var i=0;i<PS_SIZES.length;i++) if (PS_SIZES[i].k === PS.size) return { w: PS_SIZES[i].w, d: PS_SIZES[i].d, h: hStd };
+    return { w: 2000, d: 2000, h: hStd };
   }
   /* 원가 계수(psBasePrice) — 매입가·마진 계산용. 고객 판매가는 psTablePrice → assets/ps-pricing.js 가 정한다.
      2000×2000 슈퍼싱글(3,600,000원 · 부가세 포함)을 기준점으로 면적·겹수에 비례해 확장한다.
@@ -15449,7 +15535,7 @@ function openContractModal(q){
   /* 검증용 조회 — 공개 가격표와 같은 함수를 그대로 부릅니다(비밀 값 아님).
      scripts/check-ps-pricing.py · work/ps10/probe_admin_calc.py 가 3D 시뮬레이터와 1원 일치를 확인할 때 씁니다. */
   window.__psPriceFor = function(gKey, w, d, h){
-    return psTablePrice(gKey, w + "x" + d, 0, { w: w, d: d, h: h || 2280 });
+    return psTablePrice(gKey, w + "x" + d, 0, { w: w, d: d, h: h || 2195 });
   };
   /* 검증용 조회 — 접수 메모([SIM_SPEC]) → 견적서 사양 줄(contractData().specs)을 그대로 읽습니다(읽기 전용 · 비밀 값 아님).
      scripts/verify-374-qa-unified-20261228.py 가 시그니처 트림·저층 원형 직부등 사양 줄을 확인할 때 씁니다. */
@@ -16725,7 +16811,7 @@ function openContractModal(q){
       + '    <div class="ps-grade">' + gradeBtns + '</div></div>'
 
       /* 2 규격 */
-      + '  <div class="ps-card"><div class="ps-step"><span class="n">2</span><span class="t">규격</span><span class="s">외경 mm · 층고 2280 기준</span></div>'
+      + '  <div class="ps-card"><div class="ps-step"><span class="n">2</span><span class="t">규격</span><span class="s">외경 mm · 표준 외고 기준</span></div>'
       + '    <div class="ps-chips ps-grid-size">' + sizeChips + '</div>'
       + (PS.size === "custom"
           ? '<div class="ps-custom"><label>가로<input id="ps-w" type="number" min="800" max="4000" step="50" value="' + PS.w + '"></label>'
@@ -17109,7 +17195,7 @@ function openContractModal(q){
      - 금액은 단가·견적 스튜디오와 같은 함수(psBasePrice · psTablePrice)로 계산
      - 고객전용 견적 복사 : 사이즈·등급만 물어본 고객에게 바로 붙여넣는 기본부스 견적
      ============================================================ */
-  var CALC_H = 2280;                                   // 층고 기준 (단가 스튜디오와 동일)
+  var CALC_H = 2195;                                   // 표준 외고 기준 (단가 스튜디오와 동일 · 2,280 은 알판 기준)
   var CALC = { region: "metro", ovr: null, regionQ: "", targetId: "", w: 2000, d: 2000, grade: "value" };
   function calcRegionStep(k){
     for (var i=0;i<REGION_STEPS.length;i++) if (REGION_STEPS[i].k === k) return REGION_STEPS[i];
@@ -18718,7 +18804,7 @@ function qiSpecSecHtml(){
   h.push('<div class="qi-dim3">'
     + '<label class="qi-f"><span>가로 (mm)</span><input class="qi-in" type="number" inputmode="numeric" min="0" step="50" data-qi="wmm" value="' + qiEsc(d.wmm) + '" placeholder="2000"></label>'
     + '<label class="qi-f"><span>세로 (mm)</span><input class="qi-in" type="number" inputmode="numeric" min="0" step="50" data-qi="dmm" value="' + qiEsc(d.dmm) + '" placeholder="2000"></label>'
-    + '<label class="qi-f"><span>높이 (선택)</span><input class="qi-in" type="number" inputmode="numeric" min="0" step="10" data-qi="hmm" value="' + qiEsc(d.hmm) + '" placeholder="2280"></label>'
+    + '<label class="qi-f"><span>높이 (선택)</span><input class="qi-in" type="number" inputmode="numeric" min="0" step="10" data-qi="hmm" value="' + qiEsc(d.hmm) + '" placeholder="2195"></label>'
     + '</div>');
   h.push('</div>');
   return h.join("");
@@ -18738,10 +18824,13 @@ function qiFromQuote(q){
   var _optSum = careOptSumOf(q.id, m.total);
   var _optAddDoc = 0;
   if (_optSum && _optSum.add > 0 && docAmt !== ""){
-    var _optPay = (window.BEO_PAY && window.BEO_PAY.calc) ? window.BEO_PAY.calc(_optSum.base, _optSum.add, 0) : null;
+    /* 2026-12-29 Track 7 — 승인 후(_optSum.match === "appr")에는 확정가(m.total) 위에 옵션 몫을 더한다.
+       승인 전에는 m.total = 기본 트림 금액이라 종전과 같은 금액(기본 + 옵션)이다. */
+    var _optBase = Number(m.total);
+    var _optPay = (window.BEO_PAY && window.BEO_PAY.calc) ? window.BEO_PAY.calc(_optBase, _optSum.add, 0) : null;
     _optAddDoc = _optSum.add;
     docVatInc = true;
-    docAmt = (_optPay ? _optPay.total : _optSum.total);
+    docAmt = (_optPay ? _optPay.total : (_optBase + _optSum.add));
   }
   var pay = payOf(q);
   var isNew = isNewBoothQuote(q);
