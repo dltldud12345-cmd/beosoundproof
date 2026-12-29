@@ -2678,6 +2678,19 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
     }
     refCur = key;
   }
+  /* 색 조합(아트보드·라인타공)에 맞춰 추천 조합 칩·기준 사진을 다시 맞춘다 —
+     '원래 사양으로 되돌리기'처럼 프로그램으로 색을 되돌릴 때 change 이벤트가 없어 칩만 남던 불일치 */
+  window.BEOQ_SYNC_COMBO = function(){
+    var bEl = document.querySelector('#q-form input[name="board"]:checked');
+    var sEl = document.querySelector('#q-form input[name="slat"]:checked');
+    var b = bEl ? bEl.value : "", s = sEl ? sEl.value : "";
+    var lbl = "직접 고르기";
+    Object.keys(COMBO).forEach(function(k){ if (COMBO[k][0] === b && COMBO[k][1] === s) lbl = k; });
+    var cEl = document.querySelector('#q-form input[name="combo"][value="' + lbl + '"]');
+    if (cEl) cEl.checked = true;
+    setRef(lbl);
+    return lbl;
+  };
 
   /* ---------- 메시지 ---------- */
   var _toastT = null;
@@ -2863,7 +2876,8 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
     add("w", spec.w); add("d", spec.d); add("ds", "front");
     add("gr", MODEL_GR[spec.model] || "single");
     add("da", spec.door); add("hg", spec.hg); add("lf", spec.sp);
-    add("lm", spec.light);
+    /* 저층 원형 직부등 1구(slim1)는 lm 을 싣지 않는다 — 도면은 외고(h)로 저층을 판정한다 */
+    if (spec.light && spec.light !== "slim1") add("lm", spec.light);
     if (spec.win && spec.win !== "none"){ add("ws", spec.win); add("wc", "1"); add("wn", spec.wp); }
     if (spec.pr === "in") add("pj", "in");
     else if (spec.pr === "in600") add("pj", "in600");
@@ -2871,7 +2885,16 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
     add("sl", SL_LABEL[spec.sl] || spec.sl);   /* 3자리 접두 없이 — 도면은 '005 메이플'을 색으로 못 읽는다 */
     add("fl", FL_LABEL[spec.fl] || spec.fl);
     if (spec.lt === "6500") add("lt", "6500");
-    if (spec.mo) add("mc", MOLD_TXT[spec.mo] || spec.mo);
+    /* 몰딩은 도면 정본 표기 — 3D '화이트' → 도면 '백색' (연그레이·화이트 아트보드 정본) */
+    if (spec.mo) add("mc", spec.mo === "white" ? "백색" : (MOLD_TXT[spec.mo] || spec.mo));
+    /* 02 투톤(fin=art · 하단 low) · 03 시그니처(fin=slat) — 도면 트림·발주표에 그대로 */
+    if (spec.tone === "slat" || spec.tone === "art"){
+      add("fin", spec.tone);
+      if (spec.tone === "art" && spec.tl) add("low", AB_LABEL[spec.tl] || spec.tl);
+    }
+    /* 저층 외고 · 방염 아트보드 — 도면 높이 판정(≤1,850 원형 직부등)과 발주표 방염 표기 */
+    if (spec.h) add("h", spec.h);
+    if (spec.fm) add("fm", "1");
     add("from", "quote");
     return p.join("&");
   }
@@ -5252,6 +5275,10 @@ html.is-express .xnote .xkakao{display:inline-block;padding:13px 2px;margin:-13p
         if (s.regionMsgCls != null) rmsgE.className = s.regionMsgCls;
       }
     }
+    /* 추천 조합 칩·기준 사진도 되돌린 색 조합에 맞춘다 — 조합을 골랐다가 되돌리면
+       칩과 '스타일·조명' 줄만 바뀐 조합 이름으로 남던 불일치 */
+    if (typeof window.BEOQ_SYNC_COMBO === "function") window.BEOQ_SYNC_COMBO();
+    if (typeof window.BEOQ_PAINT_SUMMARY === "function") window.BEOQ_PAINT_SUMMARY();
     origGradeSize = { size: s.size, cw: s.cw, cd: s.cd };
     sizeEditedAway = false;
     paintCard();

@@ -1219,6 +1219,22 @@ function gradeFromQuery(q){
 /* 쇼룸 '04 나만의 커스텀'에서 넘어왔는지 — 넘어오면 규격 슬라이더로 안내합니다 */
 let customEntry = false;
 
+/* 결제 화면에서 돌아온 경우(?from=checkout) — 같은 탭 sessionStorage 에 남긴
+   마지막 3D 구성(checkoutData 의 s·hp)을 등급이 같을 때만 돌려준다. */
+function checkoutBackSaved(){
+  try {
+    const q = new URLSearchParams(location.search);
+    if (q.get('from') !== 'checkout') return null;
+    const raw = sessionStorage.getItem('beo_checkout_from_3d');
+    if (!raw) return null;
+    const d = JSON.parse(raw);
+    if (!d || !d.s) return null;
+    if (d.ts && (Date.now() - d.ts) > 1000 * 60 * 180) return null;
+    const gr = q.get('gr') || q.get('grade') || q.get('model');
+    if (gr && GRADE_ALIAS[String(gr).trim().toLowerCase()] && GRADE_ALIAS[String(gr).trim().toLowerCase()] !== d.tier) return null;
+    return d;
+  } catch (e){ return null; }
+}
 function applyQueryParams(){
   const q = new URLSearchParams(location.search);
   /* 문 폭 &dw=(mm) — 옵션 선택 계약 링크에서 넘어온 문 폭. ?s= 유무와 무관하게 먼저 읽는다(공유 코드 밖 파라미터) */
@@ -1234,6 +1250,20 @@ function applyQueryParams(){
       return;
     }
     console.warn('[공유 링크] 주소가 손상되어 기본 사양으로 엽니다');
+  }
+  /* 결제 화면(checkout-beta)의 '3D에서 다시 보기' — ?from=checkout&gr=..&w=..&d=.. 로만 돌아와
+     구성이 초기화되던 문제. checkoutData() 가 sessionStorage 에 남긴 공유 코드를 같은 등급일 때만 되살린다. */
+  if (q.get('from') === 'checkout'){
+    const cs = checkoutBackSaved();
+    if (cs){
+      const shared = decodeShare(cs.s);
+      if (shared){
+        applyShareSpec(shared);
+        shareIn = shared;
+        customEntry = false;
+        return;
+      }
+    }
   }
   customEntry = gradeFromQuery(q) === 'custom';
   if (!q.has('w') && !q.has('ws') && !q.has('bb') && !q.has('sl') && !q.has('lm')
@@ -3602,9 +3632,25 @@ function ctaQuoteNode(){
   if (!ctaQuoteEl) ctaQuoteEl = document.getElementById('ctaQuote');
   return ctaQuoteEl;                            // 잠깐 떨어져 있어도 기억한 노드에 쓴다
 }
+/* WebGL 폴백 안내(#stageFallback)에도 지금 고른 사양·금액과 간편 견적(quote.html) 동선을 보여 준다.
+   폴백 문구는 '아래 사양으로 상담해 주세요'인데 안에 사양 요약·견적 링크가 없고 전화만 있어
+   홈에서 넘어온 사양(?model=ssp&w=2000&d=2000 등)이 화면에 남지 않던 문제(2026-12-29). */
+function syncFallbackLinks(sp){
+  const sq = document.getElementById('sfQuote');
+  if (sq) sq.href = 'quote.html?' + simQueryStr(sp);
+  const el = document.getElementById('sfSpec');
+  if (!el) return;
+  let line = '';
+  try {
+    if (sp && sp.w && sp.d) line = modelName() + ' · ' + specSummary(sp) + ' · ' + fmt(estimate().total) + '원 (부가세 포함)';
+  } catch (e){ line = ''; }
+  if (line && el.textContent !== line) el.textContent = line;
+  el.hidden = !line;
+}
 function syncCtaLinks(){
   const sp = simSpec();
   syncSimUrl();
+  syncFallbackLinks(sp);
   const q = ctaQuoteNode();
   if (!q) return;
   q.href = 'quote.html?' + simQueryStr(sp);
@@ -3685,6 +3731,11 @@ function checkoutData(){
     optSummary: specSummary(simSpec()),
     specText: currentSpec || '',
     shipLabel: est.shipLabel,
+    /* 💾 결제 화면의 '3D에서 다시 보기'(?from=checkout)가 gr·w·d 만 담고 돌아와
+       색상·마루·창·조명 등 구성이 초기화되던 문제 — 지금 구성의 공유 코드(?s=)와
+       특주 높이를 함께 저장해 두고, 같은 등급으로 돌아올 때 configurator 가 되살립니다. */
+    s: encodeShare(),
+    hp: heightPreviewOn() ? CUSTOM_H_MM : 0,
     thumb: captureStageThumb()
   };
 }
@@ -4360,6 +4411,8 @@ function applyHeightParam(){
     const raw = Number(new URLSearchParams(location.search).get('h'));
     if (raw >= 1200 && raw <= 3000) mm = Math.round(raw / 10) * 10;
   } catch (e){}
+  /* 결제 화면에서 돌아오면 특주 높이(?h= 없이 저장값)도 함께 되살린다 */
+  if (!mm){ const cs = checkoutBackSaved(); if (cs && cs.hp >= 1200 && cs.hp <= 3000) mm = Math.round(cs.hp / 10) * 10; }
   CUSTOM_H_MM = (mm && Math.abs(mm - 2280) >= 10) ? mm : 0;
   const chip = document.getElementById('hPreviewChip');
   if (chip){
