@@ -12,7 +12,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>맞춤 제작 착수 계약금 결제 | 베오방음</title>
-<meta name="description" content="베오방음 방음부스 맞춤 제작 착수 계약금을 온라인으로 결제하세요. 규격별 착수 계약금은 부가세 포함 150만·200만·250만 원이며, 회원가입 없이 비회원으로 주문합니다. 결제 후 방문 실측과 사양 확정을 거쳐 제작·설치하며, 잔금은 총액에서 계약금을 제외한 금액으로 안내드립니다.">
+<meta name="description" content="베오방음 방음부스 맞춤 제작 착수 계약금을 온라인으로 결제하세요. 착수 계약금은 기본 트림 가격의 50%(부가세 포함)이며, 회원가입 없이 비회원으로 주문합니다. 결제 후 방문 실측과 사양 확정을 거쳐 제작·설치하며, 잔금은 총액에서 계약금을 제외한 금액으로 안내드립니다.">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta property="og:type" content="website">
@@ -282,7 +282,7 @@
   .agree label{display:flex;align-items:center;gap:9px;min-height:44px;padding:2px 0;font-size:12px;line-height:1.55;color:var(--body)}
   .agree input{width:20px;height:20px;margin:0;flex:0 0 auto;accent-color:var(--accent)}
   .agree b{color:var(--ink2)}
-  .agree a{display:inline-flex;align-items:center;min-height:44px;padding:0 2px;margin:0 -1px;color:var(--accent-d);font-weight:800;text-decoration:underline;text-underline-offset:2px}
+  .agree a{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0 2px;margin:0 -1px;color:var(--accent-d);font-weight:800;text-decoration:underline;text-underline-offset:2px}
   .agree .all{order:-1;min-height:44px;padding:11px 12px;border:1px solid var(--line);border-radius:11px;background:var(--paper);
     font-size:13px;font-weight:800;color:var(--ink)}
   .agree .all input{width:21px;height:21px}
@@ -478,7 +478,7 @@
    · 8px 스페이싱 : padding·margin·gap 을 8px 배수로 (0·8·16·24·32)
    · 타입 스케일 : 10.5(캡션) · 12(보조) · 14(본문·버튼) · 16(라벨·제목) · 22/31(금액·H1) — 17단 → 6단
    · 보더 레디어스 : 카드 16 · 버튼·입력 12 · 아이콘·썸네일 8 · 배지 999 — 8종 → 4종
-   · 보존 : 명도 대비 4.83↑ · 터치 44px↑ · 정액 계약금 150/200/250만 · 간편결제 3종 비활성 · 문구
+   · 보존 : 명도 대비 4.83↑ · 터치 44px↑ · 계약금 = 기본 트림 50% 정본(assets/beo-pay-math.js · 2026-12-28 확정) · 간편결제 3종 비활성 · 문구
    ========================================================================= */
 
 /* ---------- 헤더 · 거터 · 인트로 ---------- */
@@ -674,7 +674,7 @@
 
       <!-- 01 주문 상품 -->
       <section class="card" aria-labelledby="h1p">
-        <div class="card-h"><span class="n">01</span><h2 id="h1p">주문 상품</h2><span class="side" id="prodSide">계약금 정액</span></div>
+        <div class="card-h"><span class="n">01</span><h2 id="h1p">주문 상품</h2><span class="side" id="prodSide">기본 트림 50%</span></div>
 
         <!-- 3D에서 넘어온 경우 -->
         <div class="p3d" id="p3d">
@@ -705,28 +705,28 @@
           </div>
         </div>
 
-        <p class="hint" id="prodHint">규격별 <b>착수 계약금</b>은 정액입니다. 총액에서 계약금을 뺀 금액을 잔금으로 정산합니다.</p>
+        <p class="hint" id="prodHint">착수 계약금은 <b>기본 트림 가격의 50%</b>입니다. 옵션 추가금은 총액과 잔금에 합산해 정산합니다.</p>
         <div class="pk-wrap" id="pkWrap">
           <div class="pk" role="radiogroup" aria-labelledby="h1p">
             <label>
-              <input type="radio" name="sku" value="ss" data-tier="ss" data-name="맞춤 제작 착수 계약금 · 슈퍼싱글" data-amt="1500000" data-spc="최소 규격 1,500 × 1,800mm" checked>
+              <input type="radio" name="sku" value="ss" data-tier="ss" data-name="맞춤 제작 착수 계약금 · 슈퍼싱글" data-amt="1550000" data-spc="최소 규격 1,500 × 1,800mm" checked>
               <span class="top"><span class="nm">슈퍼싱글</span><span class="tick"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg></span></span>
               <span class="spc">최소 규격 1,500 × 1,800mm</span>
-              <span class="amt">1,500,000<small>원</small></span>
+              <span class="amt">1,550,000<small>원</small></span>
               <span class="vat">부가세 포함 · 계약금</span>
             </label>
             <label>
-              <input type="radio" name="sku" value="ssp" data-tier="ssp" data-name="맞춤 제작 착수 계약금 · 슈퍼싱글 플러스" data-amt="2000000" data-spc="최소 규격 2,000 × 2,000mm">
+              <input type="radio" name="sku" value="ssp" data-tier="ssp" data-name="맞춤 제작 착수 계약금 · 슈퍼싱글 플러스" data-amt="2400000" data-spc="최소 규격 2,000 × 2,000mm">
               <span class="top"><span class="nm">슈퍼싱글 플러스</span><span class="tick"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg></span></span>
               <span class="spc">최소 규격 2,000 × 2,000mm</span>
-              <span class="amt">2,000,000<small>원</small></span>
+              <span class="amt">2,400,000<small>원</small></span>
               <span class="vat">부가세 포함 · 계약금</span>
             </label>
             <label>
-              <input type="radio" name="sku" value="db" data-tier="db" data-name="맞춤 제작 착수 계약금 · 더블" data-amt="2500000" data-spc="최소 규격 2,200 × 2,400mm">
+              <input type="radio" name="sku" value="db" data-tier="db" data-name="맞춤 제작 착수 계약금 · 더블" data-amt="3750000" data-spc="최소 규격 2,200 × 2,400mm">
               <span class="top"><span class="nm">더블</span><span class="tick"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg></span></span>
               <span class="spc">최소 규격 2,200 × 2,400mm</span>
-              <span class="amt">2,500,000<small>원</small></span>
+              <span class="amt">3,750,000<small>원</small></span>
               <span class="vat">부가세 포함 · 계약금</span>
             </label>
           </div>
@@ -860,9 +860,9 @@
           </dl>
           <p class="calc-note" id="mCalcNote" hidden>현장 반입 조건·사양 변경으로 금액이 조정되면 사전 안내 후 동의를 받고 진행합니다.</p>
           <p class="today">오늘 결제 금액</p>
-          <p class="won" id="mWon">1,500,000<small>원</small></p>
+          <p class="won" id="mWon">1,550,000<small>원</small></p>
           <p class="vat">부가세 포함 · <span id="mMethod">신용카드</span></p>
-          <button class="pay" type="button" data-pay id="mPay">신용카드로 1,500,000원 결제하기</button>
+          <button class="pay" type="button" data-pay id="mPay">신용카드로 1,550,000원 결제하기</button>
           <p class="pay-note">맞춤 제작 착수 후에는 단순 변심 취소·환불이 제한됩니다</p>
           <p class="msg" data-msg role="alert"></p>
           <p class="safe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4.3-2.9 7.7-7 9-4.1-1.3-7-4.7-7-9V6l7-3Z"/><path d="M9 12l2 2 4-4"/></svg> 결제대행사 보안 결제 · 카드 정보는 저장되지 않습니다</p>
@@ -895,9 +895,9 @@
         </dl>
         <p class="calc-note" id="pCalcNote" hidden>현장 반입 조건·사양 변경으로 금액이 조정되면 사전 안내 후 동의를 받고 진행합니다.</p>
         <p class="today">오늘 결제 금액</p>
-        <p class="won" id="pWon">1,500,000<small>원</small></p>
+        <p class="won" id="pWon">1,550,000<small>원</small></p>
         <p class="vat">부가세 포함 · <span id="pMethod">신용카드</span></p>
-        <button class="pay" type="button" data-pay id="pPay">신용카드로 1,500,000원 결제하기</button>
+        <button class="pay" type="button" data-pay id="pPay">신용카드로 1,550,000원 결제하기</button>
         <p class="pay-note">맞춤 제작 착수 후에는 단순 변심 취소·환불이 제한됩니다</p>
         <p class="msg" data-msg role="alert"></p>
         <p class="safe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4.3-2.9 7.7-7 9-4.1-1.3-7-4.7-7-9V6l7-3Z"/><path d="M9 12l2 2 4-4"/></svg> 결제대행사 보안 결제 · 카드 정보는 저장되지 않습니다</p>
@@ -913,7 +913,7 @@
     <p class="lead">제작 일정이 확정되었습니다. 영업일 1일 안에 담당자가 연락드려 <b>방문 실측 일정</b>을 잡아 드립니다.</p>
     <dl>
       <div><dt>상품</dt><dd id="doneName">맞춤 제작 착수 계약금 · 슈퍼싱글</dd></div>
-      <div><dt>결제 금액</dt><dd id="doneAmt">1,500,000원</dd></div>
+      <div><dt>결제 금액</dt><dd id="doneAmt">1,550,000원</dd></div>
       <div><dt>결제 수단</dt><dd id="doneMethod">신용카드 (일시불)</dd></div>
       <div><dt>이행 기간</dt><dd>결제일 기준 최대 21영업일</dd></div>
     </dl>
@@ -941,7 +941,7 @@
 
 <!-- 모바일 하단 결제바 -->
 <div class="bar" id="bar">
-  <div class="t"><span>오늘 결제 · 계약금</span><b id="barWon">1,500,000원</b></div>
+  <div class="t"><span>오늘 결제 · 계약금</span><b id="barWon">1,550,000원</b></div>
   <button type="button" data-pay>결제하기</button>
 </div>
 
@@ -960,7 +960,7 @@
     </div>
     <div class="ov-body">
       <div id="ovMain" class="ov-main">
-      <div class="amt"><span>결제 금액</span><b id="ovAmt">1,500,000원</b></div>
+      <div class="amt"><span>결제 금액</span><b id="ovAmt">1,550,000원</b></div>
       <div id="ovCardFields">
         <div class="fld">
           <label class="lb" for="ovCard">카드사</label>
@@ -999,7 +999,7 @@
         </svg>
         <b>결제가 완료되었습니다</b>
         <span>주문번호를 발급합니다</span>
-        <em class="ov-amt" id="ovDoneAmt">1,500,000원</em>
+        <em class="ov-amt" id="ovDoneAmt">1,550,000원</em>
       </div>
     </div>
   </div>
@@ -1046,6 +1046,9 @@
   }
 })();
 </script>
+<!-- 2026-12-29 · 계약금 정산 정본 — 기본 트림 가격의 50% (assets/beo-pay-math.js · 3D 기본 트림 가격은 assets/ps-pricing.js) -->
+<script src="assets/ps-pricing.js?v=20261215a"></script>
+<script src="assets/beo-pay-math.js?v=20261228a"></script>
 <script>
 (function(){
   "use strict";
@@ -1122,7 +1125,7 @@
     sku: "ss", tier: "ss",
     name: "맞춤 제작 착수 계약금 · 슈퍼싱글",
     spc: "최소 규격 1,500 × 1,800mm",
-    amt: 1500000,
+    amt: 1550000,
     method: "card",
     from3d: null,
     total: null,
@@ -1136,11 +1139,32 @@
      · 3시간이 지난 값은 쓰지 않습니다 (다른 날 열었을 때 옛 구성이 뜨지 않게)
      ============================================================ */
   var CHECKOUT_KEY = "beo_checkout_from_3d";
+  /* 2026-12-28 대표 확정 — 계약금은 항상 기본 트림(옵션 추가 전) 가격의 50%(내림) 고정. 옵션 추가금은 총액·잔금에만 합산.
+     정본 공식은 assets/beo-pay-math.js (BEO_PAY.depositOf(base) = floor(base/2)) — 여기서는 같은 함수를 그대로 쓴다. */
+  function depOfBase(base){
+    if (window.BEO_PAY && window.BEO_PAY.depositOf) return window.BEO_PAY.depositOf(base);
+    return Math.floor(Math.max(0, Number(base) || 0) / 2);
+  }
   var TIERS = {
-    ss:  { name: "슈퍼싱글", sku: "ss", dep: 1500000 },
-    ssp: { name: "슈퍼싱글 플러스", sku: "ssp", dep: 2000000 },
-    db:  { name: "더블", sku: "db", dep: 2500000 }
+    ss:  { name: "슈퍼싱글", sku: "ss", base: 3100000, dep: depOfBase(3100000) },   /* 1,550,000 */
+    ssp: { name: "슈퍼싱글 플러스", sku: "ssp", base: 4800000, dep: depOfBase(4800000) },   /* 2,400,000 */
+    db:  { name: "더블", sku: "db", base: 7500000, dep: depOfBase(7500000) }   /* 3,750,000 */
   };
+  /* 3D 가 넘긴 금액은 기본 트림 + 옵션 + 운송 합계다. 계약금은 '선택한 기본 트림' 가격의 50% — ps-pricing 으로 그 규격·등급의 기본 트림 가격을 다시 구한다.
+     (3D 가 넘긴 예전 고정 dep 값은 쓰지 않는다) */
+  var GRADE_OF = { ss: "value", ssp: "standard", db: "premium" };
+  function baseTrimOf(tier, w, d){
+    try {
+      var P = window.PSPricing;
+      if (!P || !P.parts) return 0;
+      var p = P.parts(GRADE_OF[tier] || "value", Number(w) || 0, Number(d) || 0, 2280);
+      return p && p.total > 0 ? p.total : 0;
+    } catch (e){ return 0; }
+  }
+  function depositFrom3d(d, tier){
+    var base = d.w && d.d ? baseTrimOf(d.tier || tier, d.w, d.d) : 0;
+    return base > 0 ? depOfBase(base) : tierOf(tier).dep;
+  }
 
   /* 2026-12-26 안 A — 등급·방진별 실제 부스 외고(mm, 적층 기준) — 슈퍼싱글·플러스 2,195 · 더블 2,207.5 ·
      더블+바닥 방진·고출력(10T 고무칩) 2,217.5. 2,280 은 알판 높이(높이 마감) 기준(PRICE_H)이지 부스 외고가 아닙니다. */
@@ -1294,6 +1318,8 @@
       state.total = null; state.balance = null;
     } else if (d){
       state.total = Number(d.total) || null;
+      /* 계약금 = 선택 기본 트림의 50%(옵션 추가금 제외) — 3D 구성 그대로일 때 규격·등급 기준으로 정본 계산 */
+      state.amt = depositFrom3d(d, r.value);
       state.balance = state.total ? Math.max(0, state.total - state.amt) : null;
       if (d.w && d.d) state.spc = mm(d.w) + " × " + mm(d.d) + (d.h ? " × " + mm(d.h) : "") + "mm";
     }
