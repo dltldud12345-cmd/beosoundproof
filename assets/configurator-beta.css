@@ -3201,3 +3201,136 @@ body .panel-foot .pf-consult-first:focus-visible{outline:2px solid var(--ink,#14
   body .panel-foot #ctaMain{padding:0 12px;font-size:12.5px}
   body .panel-foot .pf-price b{font-size:18px}
 }
+
+/* =========================================================================
+   2026-12-30 Slot 2-B — 정식 3D 9.5+ 마감 (IMG_0821 3건 · @mengto 글라스 조명 무드 ·
+   최소 글자 11.5px · 44px 터치 타깃 · 하단 바 여백)
+   ========================================================================= */
+
+/* ---- ① 색 무드 카드 — 선택/커스텀 상태를 분명하게 ---- */
+.preset .ps-tx{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.preset .ps-sel{display:none;flex:none;padding:2px 7px;border-radius:999px;background:var(--ink);color:#FAF7F0;font-size:11.5px;font-weight:800;letter-spacing:-.01em;line-height:1.35;font-style:normal}
+.preset[aria-pressed="true"] .ps-sel{display:inline-block}
+.preset[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink);background:#fff}
+.preset[aria-pressed="true"] .sw{box-shadow:inset 0 0 0 1px rgba(20,23,26,.18)}
+.preset[aria-pressed="true"] .ps-tx b{font-weight:800}
+.mood-state{display:flex;align-items:flex-start;gap:7px;margin:9px 0 0;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:#fff;font-size:11.5px;line-height:1.45;font-weight:600;color:var(--body)}
+.mood-state b{color:var(--ink);font-weight:800}
+.mood-state .ms-dot{flex:none;width:7px;height:7px;margin-top:4px;border-radius:50%;background:var(--ink)}
+.mood-state[data-match="custom"]{border-color:#D9C7A6;background:#FBF6EA}
+.mood-state[data-match="custom"] .ms-dot{background:#B8862E;box-shadow:0 0 0 2px rgba(184,134,46,.2)}
+
+/* ---- ② @mengto식 글라스 조명 무드 전환 — 4000K(밤) / 6500K(낮), 대비 ≥4.5:1, 전환은 색 페이드만 ---- */
+.mood-glass{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mg-btn{position:relative;display:flex;align-items:center;gap:9px;min-height:52px;padding:9px 10px;border-radius:12px;
+  border:1px solid rgba(20,20,20,.14);
+  background:linear-gradient(160deg,rgba(255,255,255,.88),rgba(246,244,239,.7));
+  -webkit-backdrop-filter:blur(14px) saturate(1.35);backdrop-filter:blur(14px) saturate(1.35);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 8px 18px -14px rgba(20,20,20,.45);
+  color:var(--ink);text-align:left;
+  transition:background-color .22s var(--ease),border-color .22s var(--ease),box-shadow .22s var(--ease),transform .16s var(--ease);
+  -webkit-tap-highlight-color:transparent}
+.mg-btn:hover{border-color:rgba(20,20,20,.34)}
+.mg-btn:active{transform:scale(.985)}
+.mg-btn .mg-orb{flex:none;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0 20%,var(--c) 58%,rgba(20,20,20,.16) 100%);box-shadow:inset 0 0 0 1px rgba(20,20,20,.12)}
+.mg-btn .mg-tx{flex:1 1 auto;min-width:0;display:grid;gap:1px}
+.mg-btn .mg-tx b{font-size:14px;font-weight:800;letter-spacing:-.02em;line-height:1.15;color:var(--ink)}
+.mg-btn .mg-tx em{font-style:normal;font-size:11.5px;font-weight:600;color:var(--body);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mg-btn .mg-check{flex:none;display:grid;place-items:center;width:18px;height:18px;border-radius:50%;border:1.5px solid rgba(20,20,20,.24);background:rgba(255,255,255,.6);color:transparent;transition:background-color .2s var(--ease),color .2s var(--ease),border-color .2s var(--ease)}
+.mg-btn .mg-check svg{width:10px;height:10px}
+.mg-btn[aria-pressed="true"]{background:rgba(20,20,20,.95);border-color:rgba(20,20,20,.95);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 10px 22px -14px rgba(20,20,20,.7)}
+.mg-btn[aria-pressed="true"] .mg-tx b{color:#FAF7F0}
+.mg-btn[aria-pressed="true"] .mg-tx em{color:rgba(250,247,240,.9)}
+.mg-btn[aria-pressed="true"] .mg-check{background:#FAF7F0;border-color:#FAF7F0;color:#141414}
+.mg-btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+/* ---- ③ 하단 고정 바 — 여백 확보 · '상담만 먼저' 버튼 터치/비율 보강 ---- */
+body .panel-foot .pf-consult-first{min-height:44px;min-width:64px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font-size:12.5px;font-weight:700;letter-spacing:-.02em;text-decoration:none}
+body .panel-foot .pf-consult-first:hover{border-color:var(--ink);color:var(--ink);background:#fff}
+body .panel-body{scroll-padding-bottom:28px}
+@media (min-width:768px){
+  body .panel-body{padding-bottom:22px}
+}
+@media (max-width:767px){
+  html{scroll-padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))}
+  body .panel-body{padding-bottom:calc(106px + env(safe-area-inset-bottom,0px))}
+  body .panel-foot .pf-consult-first{font-size:12.5px;padding:0 11px;min-width:0}
+  body .step .sec,body .sub-custom{scroll-margin-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+}
+@media (max-width:380px){
+  body .panel-foot .pf-consult-first{font-size:11.5px;padding:0 9px}
+}
+
+/* 태블릿 좌우 분할(768~900) — 패널 폭 340 안에서 총액·상담만 먼저·다음 단계가 겹치지 않게 */
+@media (min-width:768px) and (max-width:900px){
+  body .panel-foot{padding:9px 12px 10px}
+  body .panel-foot .pf-row{gap:8px}
+  body .panel-foot .pf-price b{font-size:17px}
+  body .panel-foot .pf-consult-first{min-width:0;padding:0 9px;font-size:11.5px}
+  body .panel-foot #ctaMain{padding:0 12px;font-size:13px;gap:4px}
+}
+/* ---- ④ 터치 타깃 44px ---- */
+body .pillar{min-height:44px}
+body .seg button{min-height:44px}
+body .stage-dock .views button{min-height:44px;min-width:44px}
+body .stage-dock .tools-btn{min-height:44px;min-width:44px}
+body .top-link,body .top-tel{min-height:44px}
+body .brand{min-height:44px;display:inline-flex;align-items:center}
+body .fs-btn{min-height:44px}
+body .stp{width:44px;height:44px}
+body .sl-row{grid-template-columns:max-content 44px minmax(0,1fr) 44px 100px}
+body .sl-row input[type="range"]{height:44px}
+body .sl-row .vl input.vl-in{min-height:44px}
+body .ifb-chip{min-height:44px}
+body .quote-extras .pf-legal a{min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center}
+body .quote-extras .pf-biz a{min-height:44px;display:inline-flex;align-items:center}
+body .slot-btn,body #slotSave{min-height:44px}
+body input#shipQ{min-height:44px}
+body .sw-circles.six{column-gap:0}
+body .sw-circles .csw{min-width:44px}
+@media (max-width:900px){
+  body .sl-row{grid-template-columns:max-content 44px minmax(0,1fr) 44px 86px}
+}
+
+/* ---- ⑤ 최소 글자 11.5px — 8~11px 미세 글씨를 없앤다 ---- */
+body .panel-foot .pf-price span{font-size:11.5px}
+body .pillar em{font-size:11.5px}
+body .hs span,.hs span{font-size:11.5px;padding:3px 8px}
+body .trim-note{font-size:11.5px}
+body .trim-use{font-size:11.5px}
+body .sl-row .vl span{font-size:11.5px}
+body .ifb-chip .ifb-k{font-size:11.5px}
+body .ifb-chip .lab-badge{font-size:11.5px;padding:2px 7px}
+body .sw .tx em{font-size:11.5px}
+body .sw.tight .tx{font-size:12px}
+body .sec-h .tag,body .sub-custom .sec-h .tag,body .sec-h .n,body .sub-custom .sec-h .n{font-size:11.5px}
+body .sw-circles .csw .cl{font-size:11.5px}
+body .sw-circles .csw .cl .cn{font-size:11.5px}
+body .pos-block .pos-h small,body .pos-block .pos-note{font-size:11.5px}
+body .sub-custom .sc-tx small{font-size:11.5px}
+body .sub-custom .sc-tx em{font-size:11.5px}
+body .tone2-low .rl small{font-size:11.5px}
+body .strim-tx small{font-size:11.5px}
+body .strim-tx .strim-cost{font-size:11.5px}
+body .opt-list .otx small{font-size:11.5px}
+body .opt-grp .opt-h small{font-size:11.5px}
+body p.note,body p.sl-hint,body p#innerNote,body p#sizeNote,body p#splitNote,body p#artNote,body p#slatNote,body p#lampNote,body p#lightNote,body p#quoteNote,body p#innerNote b{font-size:11.5px}
+body .seg.three button{font-size:11.5px}
+body .sw-grid .sw.tight .tx{font-size:12px}
+body .opt-badge{font-size:11.5px}
+body .est-row dt,body .est-row dt span,body .est-row dt b{font-size:11.5px}
+body .pz-row span{font-size:11.5px}
+body .pz-k,body .pz-chip,body .pz-note{font-size:11.5px}
+body .pz-note{color:rgba(255,255,255,.74)}
+body .quote .lab,body .ql-lead,body .qp-h,body #estMonth{font-size:11.5px}
+body .quote .qnote,body .quote .inc li,body .quote .inc b,body .quote .fine,body .quote .fine b{font-size:11.5px}
+body .sum-row dt,body .sum-row dd>span,body .sum-row .chg{font-size:11.5px}
+body #quotePick .qp{font-size:11.5px}
+body .ship small,body .ship em,body #shipQMsg{font-size:11.5px}
+body .slot-h span,body .slot-btn{font-size:11.5px}
+body #incTitle,body #lightSecTag,body #artTag,body #slatTag,body #cenLedNote,body #xsecSpaceVal .sv-tx{font-size:11.5px}
+body .quote-extras .pf-legal,body .quote-extras .pf-legal a,body .quote-extras .pf-legal span{font-size:11.5px}
+body .quote-extras .pf-biz p,body .quote-extras .pf-biz p b,body .quote-extras .pf-biz p a{font-size:11.5px}
+body .quote-extras .pf-split,body .quote-extras .pf-share-sum{font-size:12px}
+body .opt-chip i,body .opt-chip[aria-pressed="false"] i,body .opt-chip[aria-pressed="true"] i{font-size:11.5px}
+body .quote-line .ql-lead{font-size:11.5px}
