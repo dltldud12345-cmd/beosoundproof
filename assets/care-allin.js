@@ -1017,7 +1017,7 @@
       } else {
         var tsS = O.toneSplit(contract);
         b += swBlock('상단 아트보드 색', '상단 ' + O.won(tsS.high) + 'mm', 'ab', O.ARTBOARD_UI || O.ARTBOARD, sel.ab, 'felt', 'ab');
-        b += swBlock('하단 세로결 라인타공 색', '시공 4색 · 001 · 002 · 004 · 007', 'sl', O.SLAT.filter(function(x){ return O.TONE_SLAT.indexOf(x.v) >= 0; }), sel.sl, 'slat', 'sl');
+        b += swBlock('하단 세로결 라인타공 색', '시공 5색 · 001·002·004·007·008', 'sl', O.SLAT.filter(function(x){ return O.TONE_SLAT.indexOf(x.v) >= 0; }), sel.sl, 'slat', 'sl sl5');
         var sp = O.signaturePrice(contract);
         b += '<p class="asec-note">' + O.toneSplitText(contract) + ' 구성입니다' + (tsS.standard ? '(라인타공판 600×2,400 기준 · 로스 0mm)' : '') + '. 추가금은 내경 둘레 구간으로 자동 계산되어 금액에 바로 반영됩니다(내경 둘레 ' + O.won(sp.perimeter) + 'mm · +' + won(sp.amount) + ').</p>';
       }

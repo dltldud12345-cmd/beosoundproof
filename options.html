@@ -286,6 +286,7 @@ button{cursor:pointer}
 .swgrid.sl{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media (min-width:560px){.swgrid.ab{grid-template-columns:repeat(6,minmax(0,1fr))}}
 @media (min-width:560px){.swgrid.sl{grid-template-columns:repeat(8,minmax(0,1fr))}}
+@media (max-width:559.98px){.swgrid.sl5{grid-template-columns:repeat(5,minmax(0,1fr))}}
 .swbtn{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;min-height:82px;padding:6px 4px 5px;border:0;background:transparent;border-radius:6px;min-width:0}
 .sw-dot{width:100%;max-width:60px;height:42px;border-radius:3px;position:relative;border:1px solid rgba(21,18,13,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.28), 0 1px 2px rgba(21,18,13,.08);transition:transform .2s var(--ease),box-shadow .2s var(--ease);flex:none}
 .swbtn:active .sw-dot{transform:scale(.95)}
@@ -599,7 +600,7 @@ body.is-gate .empty .gate-note{margin:12px 0 0;font-size:12.5px;line-height:1.6;
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="assets/beo-pay-math.js?v=20261228a" defer></script>
-<script src="assets/option-select.js?v=20261230a" defer></script>
+<script src="assets/option-select.js?v=20261230c" defer></script>
 <script>
 /* 2026-12-29 · option-select.js defer 와 순서 보장 — defer 스크립트는 DOM 파싱 후 DOMContentLoaded 전에 실행된다 */
 document.addEventListener('DOMContentLoaded', function(){
@@ -1349,7 +1350,7 @@ document.addEventListener('DOMContentLoaded', function(){
     } else {
       var ts3 = O.toneSplit(contract);
       b += swBlock('상단 아트보드 색', '상단 ' + O.won(ts3.high) + 'mm', 'ab', O.ARTBOARD_UI || O.ARTBOARD, sel.ab, 'felt', 'ab');
-      b += swBlock('하단 세로결 라인타공 색', '시공 4색 · 001 · 002 · 004 · 007', 'sl', O.SLAT.filter(function(x){ return O.TONE_SLAT.indexOf(x.v) >= 0; }), sel.sl, 'slat', 'sl');
+      b += swBlock('하단 세로결 라인타공 색', '시공 5색 · 001·002·004·007·008', 'sl', O.SLAT.filter(function(x){ return O.TONE_SLAT.indexOf(x.v) >= 0; }), sel.sl, 'slat', 'sl sl5');
       var sp = O.signaturePrice(contract);
       b += '<p class="sec-note">' + O.toneSplitText(contract) + ' 구성입니다' + (ts3.standard ? '(라인타공판 600×2,400 기준 · 로스 0mm)' : '') + '. 추가금은 내경 둘레 구간으로 자동 계산됩니다(내경 둘레 ' + O.won(sp.perimeter) + 'mm · +' + won(sp.amount) + ').</p>';
     }
