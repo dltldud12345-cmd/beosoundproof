@@ -66,6 +66,7 @@
   .brand-title{font-size:15px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
   .brand-sub{font-size:11.5px;font-weight:700;color:var(--accent-d);background:var(--accent-t);padding:3px 8px;border-radius:999px;white-space:nowrap}
   .top-actions{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+  .top-actions[hidden]{display:none}   /* 2026-12-30 Slot 2-F — display:flex 가 UA [hidden] 을 덮어 로그인 화면에도 관리자 버튼 4개가 남던 것 */
   .tbtn{
     border:1px solid var(--line);background:#fff;border-radius:10px;
     padding:7px 11px;font-size:12.5px;font-weight:700;color:var(--ink2);
@@ -119,6 +120,9 @@
     padding:0 36px 0 14px;background:#fff;font-size:14px;
   }
   .search-wrap input:focus{outline:0;border-color:var(--accent)}
+  /* 2026-12-30 Slot 2-F — 지우기 × 는 .search-clear 하나만(크롬 기본 검색 취소 버튼이 겹쳐 × 가 둘로 보이던 것) */
+  .search-wrap input[type="search"]::-webkit-search-cancel-button,
+  .search-wrap input[type="search"]::-webkit-search-decoration{-webkit-appearance:none;appearance:none;display:none}
   .search-clear{
     position:absolute;right:8px;top:50%;transform:translateY(-50%);
     border:0;background:none;color:var(--muted);font-size:16px;padding:4px 6px;display:none;
@@ -174,7 +178,7 @@
   .inst-row{display:flex;align-items:center;gap:7px;margin-top:10px;padding:9px 11px;border:1px dashed #CFE0DA;background:#FAFDFB;border-radius:12px;flex-wrap:wrap}
   .inst-l{display:flex;flex-direction:column;margin-right:2px}
   .inst-l b{font-size:12px;font-weight:800;color:var(--accent-d)}
-  .inst-l small{font-size:10px;font-weight:700;color:var(--muted)}
+  .inst-l small{font-size:11.5px;font-weight:700;color:var(--muted)}
   .inst-in{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 9px;font-size:12.5px;font-weight:700;color:var(--ink2)}
   .inst-in:focus{outline:0;border-color:var(--accent)}
   .abtn.done{background:var(--accent-d);border-color:var(--accent-d);color:#fff;font-weight:800}
@@ -194,6 +198,8 @@
   /* 주차 배지 (관리자 전용 · 고객 화면에는 절대 내보내지 않는다) */
   .tt-line{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px;padding:9px 11px;
     border:1px dashed #CFE0DA;background:#FAFDFB;border-radius:12px;font-size:12.5px;line-height:1.45}
+  /* 2026-12-30 Slot 2-F — 숨긴 날씨 배지(.beo-wx[hidden])가 display:inline-flex 로 남아 여백 8px·빈 줄이 생기던 것 */
+  .beo-wx[hidden]{display:none}
   .spec-grid{
     display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;
     margin-top:12px;background:var(--soft);border:1px solid var(--line2);
@@ -987,7 +993,7 @@
       + '<div class="offer-hd"><b>💰 제시가 기록</b><small>관리자 전용 · 고객 화면·케어 페이지에 보이지 않습니다</small></div>'
       + '<div class="offer-grid">'
       + '  <label>제시가 (원)<input type="text" inputmode="numeric" autocomplete="off" class="offer-in" data-offer-k="price" value="' + esc(offNow && offNow.price ? offNow.price.toLocaleString("ko-KR") : "") + '" placeholder="예: 990,000"></label>'
-      + '  <label>최종 확정가 (원)<input type="text" inputmode="numeric" autocomplete="off" class="offer-in" data-offer-k="final" value="' + esc(offNow && offNow.final ? offNow.final.toLocaleString("ko-KR") : "") + '" placeholder="선택 · 예: 950,000"></label>'
+      + '  <label>최종 확정가 (원)<input type="text" inputmode="numeric" autocomplete="off" class="offer-in" data-offer-k="final" value="' + esc(offNow && offNow.final ? offNow.final.toLocaleString("ko-KR") : "") + '" placeholder="예: 950,000"></label>'
       + '  <label>제시일<input type="date" class="offer-in" data-offer-k="date" value="' + esc(offNow ? (offNow.date || "") : (OFF ? OFF.todayYmd() : "")) + '"></label>'
       + '  <label class="wide">견적 메모<input type="text" class="offer-in" data-offer-k="memo" maxlength="160" autocomplete="off" value="' + esc(offNow ? (offNow.memo || "") : "") + '" placeholder="할인 사유 · 조건 · 운송비 포함 여부 등"></label>'
       + '</div>'
