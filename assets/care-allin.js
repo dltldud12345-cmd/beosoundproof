@@ -83,7 +83,7 @@
      단가는 option-select.js 정본 그대로(01·02 기본 포함 +0원 · 03 시그니처 +120,000원 유지) */
   var FIN_CARDS = [
     { v:'off',  name:'01 스탠다드', sub:'통 아트보드\n포인트 1면 라인타공' },
-    { v:'art',  name:'02 투톤',     sub:'상·하 아트보드\n배색' },
+    { v:'art',  name:'02 투톤',     sub:'상·하 반반 아트보드\n배색' },
     { v:'slat', name:'03 시그니처', sub:'하단 세로결 800\n+ 상단 아트보드 1,200' }
   ];
   /* 03 시그니처 카드 부제 — 실제 벽체 판재 분할(표준 800/1,200 · 저층 1,000/600)을 그대로 쓴다 */
@@ -517,9 +517,10 @@
       [0.25, 0.5, 0.75].forEach(function(t){
         s.push('<line x1="' + (24 + 312 * t).toFixed(1) + '" y1="268" x2="' + (96 + 168 * t).toFixed(1) + '" y2="222" stroke="rgba(21,18,13,.10)" stroke-width="1"/>');
       });
-      /* 벽면 마감 — 02 투톤·03 시그니처 분할은 실제 벽체 판재 분할 연동 (option-select.js toneSplit 정본 · options.html 과 같은 그림)
-         표준 벽체(2,000) 하단 800 / 상단 1,200 · 낮은 벽체는 하단 1,000 고정 + 상단 자투리 (고객A 외고 1,800 → 1,000/600) */
-      var tsP = O.toneSplit(contract);
+      /* 벽면 마감 — 02 투톤은 상·하 반반(artSplit 정본) · 03 시그니처는 toneSplit 정본 (options.html 과 같은 그림)
+         02 투톤 표준 벽체(2,000) → 1,000/1,000 · 저층 외고 1,800 → 벽체 1,600 → 800/800
+         03 시그니처 표준 800/1,200 · 낮은 벽체는 하단 1,000 고정 + 상단 자투리 (고객A 외고 1,800 → 1,000/600) */
+      var tsP = (sel.fin === 'art') ? O.artSplit(contract) : O.toneSplit(contract);
       var tF = (tsP && tsP.wall > 0) ? Math.max(0, Math.min(1, tsP.low / tsP.wall)) : 0.4;
       var tYB = +(222 - tF * 152).toFixed(1), tYO = +(268 - tF * 244).toFixed(1);
       var tTopH = +(tYB - 70).toFixed(1), tLowH = +(222 - tYB).toFixed(1);
@@ -617,15 +618,16 @@
       var inc = contract.i || {};
       var out = [];
       out.push({ c:'#F3EFE6', t:'외부 화이트' });
+      var slStk = slatStockLabel(sel.sl);
       if (sel.fin === 'off') {
         out.push({ c:O.art(sel.ab).hex, t:'아트보드 ' + O.art(sel.ab).label });
-        out.push({ c:O.slat(sel.sl).hex, t:'라인타공 ' + O.slat(sel.sl).label + ' ' + O.slat(sel.sl).code + ' · ' + O.wall(sel.sf).label });
+        out.push({ c:O.slat(sel.sl).hex, t:'라인타공 ' + O.slat(sel.sl).label + ' ' + O.slat(sel.sl).code + ' · ' + O.wall(sel.sf).label, stk:slStk });
       } else if (sel.fin === 'art') {
         out.push({ c:O.art(sel.ab).hex, t:'상단 ' + O.art(sel.ab).label });
         out.push({ c:O.art(sel.low).hex, t:'하단 ' + O.art(sel.low).label });
       } else {
         out.push({ c:O.art(sel.ab).hex, t:'상단 ' + O.art(sel.ab).label });
-        out.push({ c:O.slat(sel.sl).hex, t:'하단 세로결 ' + O.slat(sel.sl).label + ' ' + O.slat(sel.sl).code });
+        out.push({ c:O.slat(sel.sl).hex, t:'하단 세로결 ' + O.slat(sel.sl).label + ' ' + O.slat(sel.sl).code, stk:slStk });
       }
       var wv = (inc.win && inc.win !== 'none') ? inc.win : sel.win;
       if (wv && wv !== 'none') out.push({ t:(inc.win && inc.win !== 'none' ? '계약 포함 시창 ' : '시창 ') + O.win(wv).label.replace(/^시창\s*/, '') + ' · ' + O.wall(sel.wp).label });
@@ -648,7 +650,7 @@
     }
     function previewChipsHtml(){
       return comboChips().map(function(c){
-        return '<span class="aipv-chip">' + (c.c ? '<i style="background:' + esc(c.c) + '"></i>' : '') + esc(c.t) + '</span>';
+        return '<span class="aipv-chip">' + (c.c ? '<i style="background:' + esc(c.c) + '"></i>' : '') + esc(c.t) + stockTagHtml(c.stk, 'aipv-stk') + '</span>';
       }).join('');
     }
 
@@ -803,16 +805,27 @@
     });
 
     /* ---------------- 선택 UI 조각 ---------------- */
+    /* 라인타공 재고/주문재 — 한경희마루 RG-LT3203 보유 재고 3색(001·003·008) / 주문재 5색 (option-select.js slatStock 정본) */
+    function slatStockLabel(x){
+      if (typeof O.slatStock !== 'function' || typeof O.slatStockLabel !== 'function') return '';
+      return O.slatStock(x) === null ? '' : O.slatStockLabel(x);
+    }
+    function stockTagHtml(lab, cls){
+      if (!lab) return '';
+      return '<em class="' + (cls || 'asw-stk') + (lab === '재고' ? '' : ' ord') + '">' + esc(lab) + '</em>';
+    }
     function swBlock(title, hint, act, items, cur, kind, grid){
       return '<div class="asubhead"><h3>' + esc(title) + '</h3>' + (hint ? '<span class="ahint">' + esc(hint) + '</span>' : '') + '</div>'
         + '<div class="aswgrid ' + grid + '" role="group" aria-label="' + esc(title) + '">' + items.map(function(it){
             var on = cur === it.v;
             var style = '--c:' + it.hex + (it.grain ? ';--g:' + it.grain : '');
             var lb = esc(it.label) + (it.code ? '<small>' + esc(it.code) + '</small>' : '');
-            var al = it.label + (it.code ? ' ' + it.code : '');
-            return '<button type="button" class="aswbtn" data-act="' + act + '" data-v="' + esc(it.v) + '" aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="' + esc(al) + '">'
+            /* 라인타공 색 — 재고 3색 / 주문재 5색 구분 (2026-12-30 · 조용한 소형 배지). 아트보드 색(흰색 키 'white')은 제외 */
+            var stkLab = (kind === 'slat') ? slatStockLabel(it.v) : '';
+            var al = it.label + (it.code ? ' ' + it.code : '') + (stkLab ? ' ' + stkLab : '');
+            return '<button type="button" class="aswbtn" data-act="' + act + '" data-v="' + esc(it.v) + '" data-stock="' + (stkLab ? (stkLab === '재고' ? '1' : '0') : '') + '" aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="' + esc(al) + '">'
               + '<span class="asw-dot ' + kind + '" style="' + style + '" aria-hidden="true"></span>'
-              + '<span class="asw-lb">' + lb + '</span>'
+              + '<span class="asw-lb">' + lb + stockTagHtml(stkLab) + '</span>'
               + '<span class="asw-ck" aria-hidden="true">' + ICON_CHECK + '</span>'
               + '</button>';
           }).join('') + '</div>';
@@ -972,7 +985,7 @@
         b += swBlock('아트보드 색', '실제 흡음 펠트 6색', 'ab', O.ARTBOARD_UI || O.ARTBOARD, sel.ab, 'felt', 'ab');
         b += '<div class="asubhead"><h3>라인타공 1면 위치</h3><span class="ahint">기본 1면 포함</span></div>'
           + faceSeg('sf', sel.sf, '라인타공 1면 위치');
-        b += swBlock('라인타공 색', '8색', 'sl', O.SLAT, sel.sl, 'slat', 'sl');
+        b += swBlock('라인타공 색', '8색 · 재고 3색 · 주문재 5색', 'sl', O.SLAT, sel.sl, 'slat', 'sl');
 
         var incS2 = !!(contract.i && contract.i.s2);
         var sf2 = sel.sf2 || otherFace(sel.sf);
@@ -996,10 +1009,11 @@
           }
         }
       } else if (sel.fin === 'art') {
-        var tsA = O.toneSplit(contract);
-        b += swBlock('상단 아트보드 색', '상단 ' + O.won(tsA.high) + 'mm', 'ab', O.ARTBOARD_UI || O.ARTBOARD, sel.ab, 'felt', 'ab');
-        b += swBlock('하단 아트보드 색', '하단 ' + O.won(tsA.low) + 'mm', 'low', O.ARTBOARD_UI || O.ARTBOARD, sel.low, 'felt', 'ab');
-        b += '<p class="asec-note">허리 몰딩 없이 상·하 아트보드가 만나는 투톤 구성입니다(' + O.toneSplitText(contract) + '). 포인트 1면 라인타공까지 기본 포함(+0원)입니다.</p>';
+        /* 02 투톤 — 상·하 반반(50:50) · option-select.js artSplit 정본 (표준 1,000/1,000 · 저층 800/800) */
+        var tsA = O.artSplit(contract);
+        b += swBlock('상단 아트보드 색', '상단 ' + O.won(tsA.high) + 'mm · 반반', 'ab', O.ARTBOARD_UI || O.ARTBOARD, sel.ab, 'felt', 'ab');
+        b += swBlock('하단 아트보드 색', '하단 ' + O.won(tsA.low) + 'mm · 반반', 'low', O.ARTBOARD_UI || O.ARTBOARD, sel.low, 'felt', 'ab');
+        b += '<p class="asec-note">허리 몰딩 없이 상·하 아트보드가 반반으로 만나는 투톤 구성입니다(' + O.artSplitText(contract) + '). 포인트 1면 라인타공까지 기본 포함(+0원)입니다.</p>';
       } else {
         var tsS = O.toneSplit(contract);
         b += swBlock('상단 아트보드 색', '상단 ' + O.won(tsS.high) + 'mm', 'ab', O.ARTBOARD_UI || O.ARTBOARD, sel.ab, 'felt', 'ab');
@@ -1338,8 +1352,9 @@
           } else if (it.k === 'sl') sw = '<i class="adot-mini slat" style="--c:' + O.slat(sel.sl).hex + ';--g:' + O.slat(sel.sl).grain + '"></i>';
           else if (it.k === 'fl') sw = '<i class="adot-mini felt" style="--c:' + O.floor(sel.fl).hex + '"></i>';
         }
+        var dStk = (it.k === 'sl' || (it.k === 'fin' && sel.fin === 'slat')) ? slatStockLabel(sel.sl) : '';
         return '<div class="adesc-row">' + (withSwatch ? '<span class="adesc-sw" aria-hidden="true">' + sw + '</span>' : '')
-          + '<span class="adesc-k">' + esc(it.label) + '</span><b>' + esc(it.value) + '</b></div>';
+          + '<span class="adesc-k">' + esc(it.label) + '</span><b>' + esc(it.value) + stockTagHtml(dStk) + '</b></div>';
       }).join('');
     }
     function summaryHtml(cal){
@@ -1474,8 +1489,9 @@
     }
     function finishLine(){
       if (sel.fin === 'art') return '02 투톤 · 상단 ' + O.art(sel.ab).label + ' / 하단 ' + O.art(sel.low).label;
-      if (sel.fin === 'slat') return '03 시그니처 · 상단 ' + O.art(sel.ab).label + ' / 하단 세로결 ' + O.slat(sel.sl).label;
-      return '01 스탠다드 · 아트보드 ' + O.art(sel.ab).label + ' · 라인타공 ' + O.slat(sel.sl).label + ' (' + O.slat(sel.sl).code + ')';
+      var stkLn = slatStockLabel(sel.sl);
+      if (sel.fin === 'slat') return '03 시그니처 · 상단 ' + O.art(sel.ab).label + ' / 하단 세로결 ' + O.slat(sel.sl).label + (stkLn ? ' · ' + stkLn : '');
+      return '01 스탠다드 · 아트보드 ' + O.art(sel.ab).label + ' · 라인타공 ' + O.slat(sel.sl).label + ' (' + O.slat(sel.sl).code + ')' + (stkLn ? ' · ' + stkLn : '');
     }
     function finalChecksHtml(cal){
       var g = O.grade(contract.g).label;
@@ -1548,7 +1564,7 @@
         var p = O.presetOf(v);
         if (!p) return;
         sel.fin = p.set.fin; sel.ab = p.set.ab; sel.fl = p.set.fl;
-        if (p.set.fin === 'art') { sel.low = p.set.low; sel.s2 = 0; sel.sf2 = ''; }
+        if (p.set.fin === 'art') { sel.low = p.set.low; sel.sl = p.set.sl; sel.s2 = 0; sel.sf2 = ''; }
         else if (p.set.fin === 'slat') {
           sel.sl = p.set.sl;
           if (O.TONE_SLAT.indexOf(sel.sl) < 0) sel.sl = 'oak';
