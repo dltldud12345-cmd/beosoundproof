@@ -405,7 +405,7 @@
       g: g,
       w: intIn(raw.w, 2000, 800, 5000),
       d: intIn(raw.d, 2000, 800, 5000),
-      h: intIn(raw.h, 2280, 1200, 3000),
+      h: intIn(raw.h, TONE_EXT_STD, 1200, 3000),   /* 2026-12-29 표준 외고 정본 2,195 — 도면·3D 와 일치(구 기본값 2,280 정정) */
       amt: amt,
       dw: intIn(raw.dw, 702, 500, 1200),
       dep: raw.dep ? 1 : 0,
@@ -818,7 +818,8 @@
     var c = normalizeContract(c0);
     /* 문 폭은 공유 코드(?s= · SHARE_FIELDS 43항목) 밖의 별도 파라미터 &dw= 로 넘긴다 — 기존 ?s= 링크 100% 호환 */
     var u = 'configurator-beta.html?s=' + simShareCode(c, s0) + '&dw=' + c.dw;
-    if (Number(c.h) !== 2280) u += '&h=' + c.h + '&view=exterior';
+    /* 표준 외고 정본 2,195 는 파라미터 생략 — 3D 높이 미리보기(특주)로 잡히지 않게. 구 2,280 코드는 명시 전달 */
+    if (Number(c.h) !== TONE_EXT_STD) u += '&h=' + c.h + '&view=exterior';
     return u;
   }
 
