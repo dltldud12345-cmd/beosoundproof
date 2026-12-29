@@ -147,7 +147,7 @@ const FLOOR = [
 /* ---- 2단 투톤 마감 (2026-12-26 대표 지시) ----
    허리 몰딩 없이 600×1,000 아트보드 두 장을 세로로 맞댄 상·하단 투톤.
    · art  = 기본 투톤 · 상단 아트보드(위 6색) + 하단 아트보드(아래 6색)
-   · slat = 프리미엄 세로결 · 상단 아트보드 + 하단 세로결 라인타공 실제 4색 (001·002·004·007)
+   · slat = 프리미엄 세로결 · 상단 아트보드 + 하단 세로결 라인타공 실제 5색 (001·002·004·007·008)
    해상도·글자 대비와 무관한 마감 시안이라 금액(정가)은 바꾸지 않습니다. */
 const TONE_MODES = [
   { v:'off',  label:'기본 1단' },
@@ -200,7 +200,7 @@ function slatSplitWorldY(){
   return -0.12 + (t.low / t.wall) * (WALL_TOP + 0.12);
 }
 const TONE_LOW_DEFAULT = 'beige_d';   // 2026-12-30 정본 — 아트보드 2단 기본 하단 색: 연베이지 상단 + 진베이지 하단
-const TONE_SLAT = ['oak','walnut','whitewash','ash'];   // 세로결 라인타공 시공 4종 (001·002·004·007)
+const TONE_SLAT = ['oak','walnut','whitewash','ash','dark'];   // 세로결 라인타공 시공 5종 (001·002·004·007·008)
 const TONE_SLAT_PITCH = 0.032;         // 세로 홈 피치 32mm
 const TONE_SLAT_GROOVE = 0.003;        // 세로 홈 폭 3mm
 /* 조명 2구 스위치 연출 — 중앙등 1구 / COB 2구(또는 레일등)를 실제 스위치처럼 따로 */
@@ -2541,7 +2541,7 @@ function onPanelClick(e){
       Object.assign(state, p.set);
       /* 프리셋도 조합의 아트보드 색에 맞춰 몰딩을 맞춥니다 (2026-12-05 A안) */
       state.molding = moldForArtboard(state.artboard);
-      /* 2단 투톤 세로결은 시공 4종(001·002·004·007)만 — 프리셋이 다른 라인타공을 고르면 오크로 */
+      /* 2단 투톤 세로결은 시공 5종(001·002·004·007·008)만 — 프리셋이 다른 라인타공을 고르면 오크로 */
       if (state.tone === 'slat' && TONE_SLAT.indexOf(state.slat) < 0){ state.slat = TONE_SLAT[0]; state.molding = moldForSlat(state.slat); }
       guardRailU(true);
       syncUI();
@@ -3318,23 +3318,23 @@ function syncToneUI(){
     ? '실제 멜란지 흡음 펠트 6색입니다. 연베이지가 기본이고, 이 색을 고르면 부스 전체 몰딩(화이트·메이플·블랙)이 함께 맞춰집니다.'
     : (tone === 'art'
         ? `상단(위 ${fmt(tsT.high)}mm) 아트보드 색입니다. 포인트 1면(라인타공)을 뺀 나머지 3면에 쓰이고, 하단 ${fmt(tsT.low)}mm 색은 아래 “하단 아트보드 색”에서 따로 고릅니다.`
-        : `상단(위 ${fmt(tsT.high)}mm) 아트보드 색입니다. 포인트 1면(라인타공)을 뺀 나머지 3면에 쓰이고, 하단 ${fmt(tsT.low)}mm는 세로결 라인타공(아래에서 4색)입니다.`);
+        : `상단(위 ${fmt(tsT.high)}mm) 아트보드 색입니다. 포인트 1면(라인타공)을 뺀 나머지 3면에 쓰이고, 하단 ${fmt(tsT.low)}mm는 세로결 라인타공(아래에서 5색)입니다.`);
   const lowTitle = $('#toneLowTitle');
   if (lowTitle) lowTitle.textContent = '하단 아트보드 색';
 
   const slatTitle = $('#slatSecTitle'), slatTag = $('#slatTag'), slatNote = $('#slatNote'), slatPosWrap = $('#slatPosWrap');
   if (slatTitle) slatTitle.textContent = tone === 'slat' ? '세로결 라인타공' : '라인타공 포인트';
-  if (slatTag) slatTag.textContent = tone === 'slat' ? '4종 · 같은 색·결' : '1면 · 8종';
+  if (slatTag) slatTag.textContent = tone === 'slat' ? '5종 · 같은 색·결' : '1면 · 8종';
   /* 포인트 1면 라인타공은 세 트림 모두 항상 들어가므로 위치 선택을 계속 쓸 수 있습니다 */
   if (slatPosWrap) slatPosWrap.hidden = false;
   if (slatNote) slatNote.textContent = tone === 'slat'
-    ? `RG-LT3203 세로결 라인타공 4종 — 001 내추럴 오크 · 002 미디엄 월넛 · 004 화이트워시 · 007 애쉬 오크. 포인트 1면은 풀 라인타공, 나머지 3면은 하단 ${fmt(tsT.low)}mm${tsT.standard ? '(790 재단)' : ''} 세로결로 같은 색·결을 씁니다.`
+    ? `RG-LT3203 세로결 라인타공 5종 — 001 내추럴 오크 · 002 미디엄 월넛 · 004 화이트워시 · 007 애쉬 오크 · 008 다크 월넛. 포인트 1면은 풀 라인타공, 나머지 3면은 하단 ${fmt(tsT.low)}mm${tsT.standard ? '(790 재단)' : ''} 세로결로 같은 색·결을 씁니다.`
     : (tone === 'art'
         ? `포인트 1면은 라인타공 8종 그대로이고, 나머지 3면만 상·하 투톤(하단 ${fmt(tsT.low)} / 상단 ${fmt(tsT.high)})입니다. 이 색을 고르면 포인트 1면 라인타공과 몰딩 색이 함께 맞춰집니다.`
         : 'RG-LT3203 라인타공 8종. 선 사이로는 검정 흡음 펠트가 보입니다. 라인타공을 고르면 부스 전체 상하부·기둥 몰딩도 그 색에 맞춘 화이트·메이플·블랙으로 함께 바뀝니다.');
   panel.querySelectorAll('#slatRow .csw').forEach(b => {
-    const four = TONE_SLAT.indexOf(b.dataset.value) >= 0;
-    const dis = tone === 'slat' && !four;
+    const okSl = TONE_SLAT.indexOf(b.dataset.value) >= 0;
+    const dis = tone === 'slat' && !okSl;
     b.disabled = dis;
     b.setAttribute('aria-disabled', dis ? 'true' : 'false');
     const label = (SLAT.find(x => x.v === b.dataset.value) || {}).label || '';
