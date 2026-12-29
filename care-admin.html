@@ -2055,7 +2055,9 @@
     }
     /* 설치 희망일(pd)은 아래 1탭 승인 블록에서 순위·시간대·승인 버튼과 함께 보여 준다 */
     var desc = O.describe(c, sel).filter(function(it){ return it.k !== 'pd'; }).map(function(it){
-      return '<div class="opt-rline"><span>' + esc(it.label) + '</span><b>' + esc(it.value) + '</b></div>';
+      /* 시창 — describe 의 값이 이미 「시창 600×800」으로 시작해 라벨 「시창」과 겹치던 것 정리 (2026-12-29) */
+      var val = (it.k === 'win') ? String(it.value || '').replace(/^시창\s*/, '') : it.value;
+      return '<div class="opt-rline"><span>' + esc(it.label) + '</span><b>' + esc(val) + '</b></div>';
     }).join("");
     var lines = '<div class="opt-rline"><span>계약 금액</span><b>' + esc(O.won(cal.base)) + '원</b></div>';
     cal.lines.forEach(function(l){
@@ -2193,9 +2195,13 @@
             cost = MG_OPT_BP.floorvibLarge / MG_OPT_MUL;       /* 2,400 초과 구간 — admin PS_OPTS.bpLarge ÷ 1.23 */
           } else if (sv !== null && sv !== undefined && isFinite(Number(sv))){
             cost = Number(sv);
-            if (key === "slat") cost = cost * (amt / MG_SLAT_PANEL_PRICE) / 3;   /* 서버 계수는 판 3장 기준 */
           } else if (MG_OPT_BP[key] !== undefined){
             cost = MG_OPT_BP[key] / MG_OPT_MUL;
+          }
+          /* 라인타공 추가 1면 — 판 1장당 40,000원 판매이므로 원가도 장수 비례(3장 기준 → amt/40,000 장수).
+             서버 opt·폴백 MG_OPT_BP 두 경로 모두 같은 환산을 적용한다 (2026-12-29 · 폴백 경로 누락 수정) */
+          if (key === "slat" && cost !== null && isFinite(cost) && amt > 0){
+            cost = cost * (amt / MG_SLAT_PANEL_PRICE) / 3;
           }
         }
         var known = cost !== null && isFinite(cost);
@@ -2382,8 +2388,13 @@
     var e = effectiveQuote(q);
     var bp = parseMemo(e.memo).bp || {};
     var gLabel = ac.gLabel || ALLIN_GRADE_LABEL[ac.c.g] || "슈퍼싱글";
+    var savedSel = optSelOf(q);
+    var sel = savedSel || selFallback(ac, q);
     var lockD = (O && O.lockedDoor) ? O.lockedDoor(ac.c) : null;
-    var doorSide = lockD ? lockD.ds : "front";
+    /* 🚪 문 위치 — 잠긴 계약값(df=1) > 고객이 care-beta에서 고른 값(결과 코드 sel.da·sel.hg) > 미정.
+       A-101 도면(O.doorOf · doorOf(c, sel))과 시공 의뢰서·발주표 문구가 같은 값을 쓰도록 맞춘다 (2026-12-29). */
+    var doorCur = (lockD || (savedSel && O && O.doorOf)) ? O.doorOf(ac.c, sel) : null;
+    var doorSide = doorCur ? doorCur.ds : "front";
     var inner = innerDims(ac.w, ac.d, gLabel, doorSide);
     var low = ac.h < 2195;
     var wallTop = low ? Math.max(0, ac.h - 200) : 2000;
@@ -2405,16 +2416,14 @@
     if (cA <= cB){ ceilCols = Math.ceil(ac.w / 575); ceilRows = Math.ceil(ac.d / 975); }
     else { ceilCols = Math.ceil(ac.w / 975); ceilRows = Math.ceil(ac.d / 575); }
     var ceilSheets = Math.min(cA, cB) * plies;
-    var savedSel = optSelOf(q);
-    var sel = savedSel || selFallback(ac, q);
     var fin = sel && (sel.fin === "art" || sel.fin === "slat") ? sel.fin : "off";
     var bbColor = sel ? artLabelOf(sel.ab) : "연베이지";
     var bbLow = sel ? artLabelOf(sel.low) : "연그레이";
     var slatColor = sel ? slatLabelOf(sel.sl) : "내추럴 오크";
     var toneLow = low ? 1000 : 800;
     var toneHigh = Math.max(0, artH - toneLow);
-    var dSide = lockD ? lockD.ds : ac.c.ds, dAlign = lockD ? lockD.da : ac.c.da, dHinge = lockD ? lockD.hg : ac.c.hg;
-    var sidL = O ? O.DOOR_SIDE_LABEL[dSide] : "", alL = O ? O.DOOR_ALIGN_LABEL[dAlign] : "", hgL = O ? O.DOOR_HINGE_LABEL[dHinge] : "";
+    var dSide = doorCur ? doorCur.ds : "", dAlign = doorCur ? doorCur.da : "", dHinge = doorCur ? doorCur.hg : "";
+    var sidL = O ? (O.DOOR_SIDE_LABEL[dSide] || "") : "", alL = O ? (O.DOOR_ALIGN_LABEL[dAlign] || "") : "", hgL = O ? (O.DOOR_HINGE_LABEL[dHinge] || "") : "";
     var doorPosTxt = [sidL, alL, hgL].filter(Boolean).join(" · ") || "문 위치 미정";
     return { ac: ac, gLabel: gLabel, inner: inner, low: low, wallTop: wallTop, artH: artH, stackUp: stackUp, dh: dh, gap: gap,
              hasFill: hasFill, fillH: fillH, ext: ext, extName: extTxtOf(ext), cm: cm, plies: plies, cmLabel: cmLabel,
@@ -2443,7 +2452,8 @@
     var fr = document.createElement("iframe");
     fr.className = "bp-hide-ifr"; fr.setAttribute("aria-hidden", "true"); fr.tabIndex = -1; fr.title = "도면 계산";
     var done = false;
-    var timer = setTimeout(function(){ finish(null); }, 15000);
+    /* 도면이 큰 문서(≈750KB)라 느린 회선에서도 한 번에 끝나도록 여유를 둔다 (2026-12-29 · 15s→25s) */
+    var timer = setTimeout(function(){ finish(null); }, 25000);
     function finish(res){
       if (done) return; done = true; clearTimeout(timer);
       try { if (fr.parentNode) fr.parentNode.removeChild(fr); } catch(e){}
@@ -2456,20 +2466,24 @@
         try {
           var w = fr.contentWindow, d = fr.contentDocument;
           if (w && w.__beo && w.__beo.model && d){
-            var m = w.__beo.model;
-            var inp = Object.assign({}, m.inp, { fin: cf.fin, bbColor: cf.bbColor, bbLow: cf.bbLow, slatColor: cf.slatColor, bbFlame: cf.flame ? "flame" : "non" });
-            var m2 = Object.assign({}, m, { wallTop: cf.wallTop, artH: cf.artH, delta: Math.max(0, 2000 - cf.wallTop),
-              wallStack: cf.wallTop > 1000 ? [1000, cf.wallTop - 1000] : [cf.wallTop],
-              artStack: cf.artH > 1000 ? [1000, cf.artH - 1000] : [cf.artH] });
-            var bnb = null, slat = null;
-            try { bnb = w.__beo.bnbOrder(m2, inp); } catch(e){}
-            try { slat = w.__beo.slatPlan(m2, inp); } catch(e){}
+            /* __beo.model 만 보고 끝내면 시트(svg)가 아직 안 그려진 틱에 svg="" 로 떨어져
+               「도면 계산 엔진…」 폴백이 뜰 수 있다 — 고객용 시트가 그려진 것을 확인한 뒤에만 넘긴다 (2026-12-29 경합 수정). */
             var svgEl = d.querySelector("[data-bp-client-sheet]");
-            finish({ model: m, m2: m2, inp: inp, bnb: bnb, slat: slat, svg: svgEl ? svgEl.outerHTML : "" });
-            return;
+            if (svgEl){
+              var m = w.__beo.model;
+              var inp = Object.assign({}, m.inp, { fin: cf.fin, bbColor: cf.bbColor, bbLow: cf.bbLow, slatColor: cf.slatColor, bbFlame: cf.flame ? "flame" : "non" });
+              var m2 = Object.assign({}, m, { wallTop: cf.wallTop, artH: cf.artH, delta: Math.max(0, 2000 - cf.wallTop),
+                wallStack: cf.wallTop > 1000 ? [1000, cf.wallTop - 1000] : [cf.wallTop],
+                artStack: cf.artH > 1000 ? [1000, cf.artH - 1000] : [cf.artH] });
+              var bnb = null, slat = null;
+              try { bnb = w.__beo.bnbOrder(m2, inp); } catch(e){}
+              try { slat = w.__beo.slatPlan(m2, inp); } catch(e){}
+              finish({ model: m, m2: m2, inp: inp, bnb: bnb, slat: slat, svg: svgEl.outerHTML });
+              return;
+            }
           }
         } catch(e){}
-        if (tries++ < 120) setTimeout(poll, 100); else finish(null);
+        if (tries++ < 200) setTimeout(poll, 100); else finish(null);
       })();
     };
     fr.src = url;
@@ -2927,6 +2941,7 @@
       + '</div>';
   }
   var ORD_MODAL = null;
+  var ORD_SEQ = 0;   /* 발주 모달 열기/닫기마다 +1 — 늦게 도착한 이전 도면 응답이 지금 모달을 덮어쓰지 않게 (2026-12-29 경합 수정) */
   /* 인쇄 / PDF 파일명 — 인쇄 직전 document.title 을 현장별 이름으로 바꿔 저장되게 하고(afterprint·닫기 때 원래 제목 복구).
      예) 박사장님_시공의뢰_지역A_현장A · 한경희_비앤비_발주표_지역A_현장A */
   var ORD_TITLE_ORIG = null, ORD_TITLE_TIMER = null;
@@ -3142,15 +3157,38 @@
     return new Blob(parts, { type: "application/pdf" });
   }
   function ordPdfName(){ return ((ORD_MODAL && ORD_MODAL.file) || "베오방음_시공의뢰서") + ".pdf"; }
+  /* 인앱 WebView(카톡·네이버·인스타 등) 판별 — 이 안에서는 <a download>(blob:) 가 조용히 막혀
+     저장된 척하는 거짓 성공 토스트가 뜬다. 새 창 열기 또는 「⋯ → 다른 브라우저로 열기」 안내로 분기한다 (2026-12-29). */
+  function ordInAppWebView(){
+    var ua = String((navigator && navigator.userAgent) || "");
+    if (/KAKAOTALK|NAVER\(inapp\)|Instagram|FBAN|FBAV|Line\/|DaumApps|Snapchat/i.test(ua)) return true;
+    if (/Android/i.test(ua) && (/\bwv\b/i.test(ua) || /Version\/[\d.]+ Chrome/i.test(ua))) return true;   /* 안드로이드 인앱 WebView */
+    if (/iPhone|iPad|iPod/i.test(ua) && !/Safari\//.test(ua)) return true;                                 /* iOS 인앱(사파리 엔진 아님) */
+    return false;
+  }
   function ordPdfDownload(blob, name){
+    var url = null;
+    /* iOS·인앱 WebView 는 저장이 늦게 읽힌다 — 5초에 revoke 하면 파일이 비어 보일 수 있어 60초로 늘린다 (2026-12-29) */
+    function revokeLater(u, a){
+      setTimeout(function(){ try { URL.revokeObjectURL(u); if (a && a.parentNode) a.parentNode.removeChild(a); } catch(e){} }, 60000);
+    }
     try {
-      var url = URL.createObjectURL(blob);
+      url = URL.createObjectURL(blob);
+      if (ordInAppWebView()){
+        var w = null;
+        try { w = window.open(url, "_blank"); } catch(e){ w = null; }
+        if (w) toast("새 창에서 PDF를 연 뒤 ⋯ 메뉴의 ‘다른 브라우저로 열기’로 저장해 주세요");
+        else toast("앱 안에서는 파일 저장이 막혀요 — 오른쪽 위 ⋯ → ‘다른 브라우저로 열기’로 연 뒤 다시 눌러 주세요");
+        revokeLater(url, null);
+        return;
+      }
       var a = document.createElement("a");
       a.href = url; a.download = name; a.rel = "noopener";
       document.body.appendChild(a); a.click();
-      setTimeout(function(){ try { URL.revokeObjectURL(url); if (a.parentNode) a.parentNode.removeChild(a); } catch(e){} }, 5000);
+      revokeLater(url, a);
       toast("PDF 파일을 저장했습니다 — 카톡으로 보내려면 파일 앱에서 열어 주세요");
     } catch(e){
+      if (url) revokeLater(url, null);
       toast("PDF 저장을 시작하지 못했습니다 — 🖨 인쇄에서 ‘PDF로 저장’을 눌러 주세요");
     }
   }
@@ -3164,11 +3202,18 @@
     }
     if (!can || !navigator.share){ ordPdfDownload(blob, name); return; }
     var title = (ORD_MODAL && ORD_MODAL.title.textContent) || "베오방음";
+    /* 제스처 밖 호출(프리웜이 막 끝난 직후의 탭 등) → NotAllowedError. PDF 는 이미 캐시됐으니
+       한 번 더 누르면 같은 제스처 안에서 동기 공유가 된다 (2026-12-29). */
+    function notAllowed(){ toast("PDF를 만들었어요 — 버튼을 한 번 더 누르면 공유 시트가 열립니다"); }
     var p;
     try { p = navigator.share({ files: [file], title: title }); }
-    catch(err){ ordPdfDownload(blob, name); return; }
+    catch(err){
+      if (err && err.name === "NotAllowedError"){ notAllowed(); return; }
+      ordPdfDownload(blob, name); return;
+    }
     if (p && p.then) p.then(function(){}, function(err){
       if (err && err.name === "AbortError") return;    /* 사용자가 공유 시트를 닫음 */
+      if (err && err.name === "NotAllowedError"){ notAllowed(); return; }
       ordPdfDownload(blob, name);
     });
   }
@@ -3196,10 +3241,13 @@
         return blob;
       })
       .catch(function(err){
-        ORD_PDF.busy = false; ORD_PDF.p = null;
-        if (run === ORD_PDF.run) ordPdfSetBtn("📤 PDF 저장·공유", false);
-        if (!quiet && run === ORD_PDF.run && (!err || err.message !== "cancelled"))
-          toast("PDF를 만들지 못했습니다 — 🖨 인쇄에서 ‘PDF로 저장’을 눌러 주세요");
+        /* 이전 run 의 실패가 새 run 의 busy·p 를 지우지 않게 run 가드 안에서만 초기화한다 (2026-12-29) */
+        if (run === ORD_PDF.run){
+          ORD_PDF.busy = false; ORD_PDF.p = null;
+          ordPdfSetBtn("📤 PDF 저장·공유", false);
+          if (!quiet && (!err || err.message !== "cancelled"))
+            toast("PDF를 만들지 못했습니다 — 🖨 인쇄에서 ‘PDF로 저장’을 눌러 주세요");
+        }
         throw err;
       });
     return ORD_PDF.p;
@@ -3250,6 +3298,7 @@
   function ordNbsp(html){ return String(html).replace(/ ㎜/g, "&nbsp;㎜").replace(/ mm\b/g, "&nbsp;mm"); }
   function openOrdModal(title, html, file){
     var md = ensureOrdModal();
+    ORD_SEQ++;
     md.title.textContent = title;
     md.file = file || "";
     md.sheet.innerHTML = ordNbsp(html);
@@ -3263,6 +3312,7 @@
   function setOrdSheet(html){ if (ORD_MODAL){ ORD_MODAL.sheet.innerHTML = ordNbsp(html); ordPdfInvalidate(); ordPdfPrewarm(); } }
   function closeOrdModal(){
     if (!ORD_MODAL) return;
+    ORD_SEQ++;
     ORD_MODAL.veil.hidden = true;
     ORD_MODAL.sheet.innerHTML = "";
     ORD_MODAL.file = "";
@@ -3274,12 +3324,14 @@
   function showParkPack(q){
     var cf = confirmedFacts(q);
     openOrdModal("박 사장님 시공 의뢰서 · 총 3장", '<div class="ordload">도면 계산 불러오는 중…</div>', ordFileName("park", cf));
-    loadBpData(q, function(data){ setOrdSheet(buildParkPackHtml(q, cf, data)); }, {pk: true});
+    var seq = ORD_SEQ;
+    loadBpData(q, function(data){ if (seq !== ORD_SEQ) return; setOrdSheet(buildParkPackHtml(q, cf, data)); }, {pk: true});
   }
   function showSupplierSheet(q){
     var cf = confirmedFacts(q);
     openOrdModal("한경희 · 비앤비 발주표", '<div class="ordload">도면 계산 불러오는 중…</div>', ordFileName("sup", cf));
-    loadBpData(q, function(data){ setOrdSheet(buildSupplierHtml(q, cf, data)); });
+    var seq = ORD_SEQ;
+    loadBpData(q, function(data){ if (seq !== ORD_SEQ) return; setOrdSheet(buildSupplierHtml(q, cf, data)); });
   }
   function optPreviewHtml(q, ac, saved){
     if (!saved || !saved.code || !window.BEOOption){
@@ -3303,7 +3355,7 @@
     if (byK.ab) l1.push(byK.ab.value);
     if (byK.sl) l1.push('라인타공 ' + byK.sl.value);
     if (byK.door) l2.push(byK.door.value);
-    if (byK.win) l2.push('시창 ' + byK.win.value);
+    if (byK.win) l2.push('시창 ' + String(byK.win.value || '').replace(/^시창\s*/, ''));
     if (byK.fl) l2.push('마루 ' + byK.fl.value);
     if (byK.li) l2.push('조명 ' + byK.li.value);
     if (byK.pr) l2.push('프로젝트창 ' + byK.pr.value);
@@ -3349,9 +3401,14 @@
     var inner = (ac.w && ac.d) ? innerDims(ac.w, ac.d, gLabel, lockD ? lockD.ds : "front") : { w: 0, d: 0 };
     var innerH = innerHeight(ac.h);
     var innerTxt = "내경 " + num(inner.w) + "\u00A0×\u00A0" + num(inner.d) + (innerH ? "\u00A0×\u00A0약\u00A0" + num(innerH) + "\u00A0㎜" : "\u00A0㎜") + " · 가로 × 세로 × 내고" + (innerH ? " (마감 반영)" : "");
+    /* admin 미정(df=0) 고객이 care-beta에서 문 위치·경첩을 고른 경우(결과 코드 sel.da·sel.hg)에는 그 값을 보여 준다 */
+    var pickSel = optSelOf(q);
+    var doorPick = (!lockD && pickSel && O.doorOf) ? O.doorOf(ac.c, pickSel) : null;
     var doorTxt = lockD
       ? (O.DOOR_SIDE_LABEL[lockD.ds] + " · " + O.DOOR_ALIGN_LABEL[lockD.da] + " · " + O.DOOR_HINGE_LABEL[lockD.hg] + " · 문\u00A0폭\u00A0" + num(ac.dw) + "\u00A0㎜")
-      : ("미정 — 고객이 care-beta 3D에서 선택 · 문\u00A0폭\u00A0" + num(ac.dw) + "\u00A0㎜");
+      : (doorPick
+          ? (O.DOOR_SIDE_LABEL[doorPick.ds] + " · " + O.DOOR_ALIGN_LABEL[doorPick.da] + " · " + O.DOOR_HINGE_LABEL[doorPick.hg] + " · 문\u00A0폭\u00A0" + num(ac.dw) + "\u00A0㎜")
+          : ("미정 — 고객이 care-beta 3D에서 선택 · 문\u00A0폭\u00A0" + num(ac.dw) + "\u00A0㎜"));
     /* 💰 옵션 선택 결과가 있으면 총액·잔금을 옵션 추가금까지 반영한 정본 공식으로 보여 준다(계약금 고정)
        계약금은 기록 계약금(ac.dp)만 rec 로 넘기고, 없으면 BEO_PAY 가 기본 트림 50% 로 정한다(정액 150만 금지). */
     var acPay = optPayOf(q, { total: ac.amt, deposit: ac.dp });
@@ -3365,7 +3422,7 @@
       + '<dl class="asum-list">'
       + '<div><dt>등급</dt><dd data-asum="g" data-v="' + esc(st.g) + '">' + esc(gLabel) + ' <small>' + (two ? "방음도어 2짝" : "방음도어 1짝") + '</small></dd></div>'
       + '<div><dt>규격</dt><dd data-asum="size" data-w="' + ac.w + '" data-d="' + ac.d + '" data-h="' + ac.h + '" data-ih="' + innerH + '">' + esc(num(ac.w) + " × " + num(ac.d) + " × " + num(ac.h) + " ㎜") + '<small>' + esc("가로\u00A0×\u00A0세로\u00A0×\u00A0외고") + '</small>' + '<small data-asum="innerh">' + esc(innerTxt) + '</small></dd></div>'
-      + '<div><dt>문</dt><dd data-asum="door" data-df="' + (lockD ? "1" : "0") + '" data-ds="' + esc(st.ds || "") + '" data-da="' + esc(st.da || "") + '" data-hg="' + esc(st.hg || "") + '">' + esc(doorTxt) + '<small>' + (lockD ? "admin 확정 — 고객 화면 잠금 배지" : "admin 미정 — 고객이 3D로 고름") + '</small></dd></div>'
+      + '<div><dt>문</dt><dd data-asum="door" data-df="' + (lockD ? "1" : "0") + '" data-ds="' + esc(doorPick ? doorPick.ds : (st.ds || "")) + '" data-da="' + esc(doorPick ? doorPick.da : (st.da || "")) + '" data-hg="' + esc(doorPick ? doorPick.hg : (st.hg || "")) + '"' + (doorPick ? ' data-picked="1"' : '') + '>' + esc(doorTxt) + '<small>' + (lockD ? "admin 확정 — 고객 화면 잠금 배지" : (doorPick ? "고객 선택 — care-beta 3D" : "admin 미정 — 고객이 3D로 고름")) + '</small></dd></div>'
       + '<div><dt>금액</dt><dd data-asum="amt" data-v="' + showTotal + '" data-base="' + ac.amt + '" data-add="' + (acPay ? acPay.add : 0) + '" data-dp="' + showDep + '" data-bl="' + showBal + '">' + esc("총액 " + num(showTotal) + "원") + ((acPay && acPay.add > 0) ? '<small>' + esc("옵션 +" + num(acPay.add) + "원 반영") + '</small>' : '') + '<small>' + esc("계약금 " + num(showDep) + "원 · 잔금 " + num(showBal) + "원 · 부가세 포함") + '</small></dd></div>'
       + '<div><dt>입금</dt><dd data-asum="dep" data-v="' + (st.dep ? "1" : "0") + '">' + (st.dep ? "계약금 확인 완료" : "입금 확인 전") + (st.dep && st.dd ? ' <small>' + esc(st.dd) + '</small>' : '') + '</dd></div>'
       + '</dl>'
