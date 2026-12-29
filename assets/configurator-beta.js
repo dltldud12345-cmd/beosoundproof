@@ -1800,6 +1800,385 @@ document.addEventListener('click', e => {
   copyShareLink(src === 'summary' ? 'panel' : src, src === 'summary');
 });
 
+/* =========================================================================
+   2026-12-30 18회차 — 견적 카드 이미지 (지금 3D 화면 + 규격·주요 사양·금액 → PNG 한 장)
+   -------------------------------------------------------------------------
+   · 04 견적 → 공유 영역의 '견적 카드 이미지로 저장'(#ctaCard) → 미리보기 모달(#cardModal).
+   · 카드에는 지금 카메라에 보이는 3D 장면(현재 배경·시점 그대로)과 규격·주요 사양·
+     예상 금액(estimate() 와 같은 값 · 부가세 포함 기본 정가)이 담깁니다.
+   · 저장: <a download> PNG / 공유: navigator.share({files}) 가 되는 기기(폰)에서만
+     나타나며 카카오톡·사진 앱으로 바로 보냅니다. 공유가 막히면 저장으로 대체합니다.
+   · 금액·약속 문구는 화면의 문구를 그대로 씁니다(새 약속·보증 없음 · 금지어 0).
+   ========================================================================= */
+const CARD_FONT = '"Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+const CARD_COLOR = { paper:'#FBF9F5', ink:'#101315', ink2:'#2B3237', body:'#4F585F', muted:'#6E757B',
+  accentDark:'#1E7566', cream:'#F3EFE6', hair:'rgba(16,19,21,.14)', warn:'#9A5B12', bad:'#B42318' };
+const CARD_LAB_COLOR = { roomy:'#1E7566', ok:'#1E7566', caution:'#9A5B12', narrow:'#9A5B12', tight:'#9A5B12', blocked:'#B42318' };
+let cardObjUrl = '', cardFile = null, cardMeta = null, cardLogoImg, cardBusy = false, cardLastFocus = null;
+
+function cardLoadLogo(){
+  if (cardLogoImg !== undefined) return Promise.resolve(cardLogoImg);
+  return new Promise((resolve) => {
+    const im = new Image();
+    im.onload = () => { cardLogoImg = im.naturalWidth ? im : null; resolve(cardLogoImg); };
+    im.onerror = () => { cardLogoImg = null; resolve(null); };
+    im.src = 'assets/logo-horizontal.png';
+  });
+}
+/* 카드 한 장에 들어갈 지금 구성 — 화면(사양 요약·견적)과 같은 함수·같은 값을 씁니다 */
+function quoteCardData(){
+  const est = estimate();
+  const inn = innerDims();
+  const trim = currentStyleTrim();
+  const a = pick(ARTBOARD, state.artboard), s = pick(SLAT, state.slat), f = pick(FLOOR, state.floor);
+  const d = pick(DOORS, state.door);
+  const ltP = pick(LEDTEMP, state.ledTemp);
+  const winSpec = pick(WINDOWS, state.window);
+  const slatPos = state.slatPos === 'left' ? '좌측' : (state.slatPos === 'right' ? '우측' : '후면');
+  const chips = [];
+  chips.push({ k:'스타일', v: styleTrimName(trim) });
+  if (state.tone === 'art'){
+    const lowAb = pick(ARTBOARD, state.toneLow || TONE_LOW_DEFAULT);
+    chips.push({ k:'아트보드', v:`상단 ${a.label} · 하단 ${lowAb.label}` + (state.flame ? ' · 방염' : '') });
+  } else {
+    chips.push({ k:'아트보드', v:`${a.label} · 3면` + (state.flame ? ' · 방염' : '') });
+  }
+  chips.push({ k:'라인타공', v:`${s.label}${s.code ? ' ' + s.code : ''} · ${slatPos}` + (slatFaces() > 1 ? ` + ${WALL_LABEL[state.slat2] || ''} 1면` : '') });
+  let lightTxt;
+  if (lowCeilOn()) lightTxt = `원형 직부등 1구 · ${ltP.label}`;
+  else {
+    const mainLight = state.light === 'rail' ? '레일등' : (state.light === 'rail_u' ? '레일등 ㄷ자' : 'COB 매립등 2구');
+    lightTxt = `${mainLight} · ${ltP.label}` + (lampModeNow() === 'all' ? '' : (lampModeNow() === 'center' ? ' · 중앙등만 ON' : ' · COB 무드만 ON'));
+  }
+  chips.push({ k:'조명', v: lightTxt });
+  chips.push({ k:'바닥', v: `${f.label} · 강화마루` + (state.floorvib ? ' · 방진·고출력' : '') });
+  chips.push({ k:'문', v: `${d.label} · ${state.hinge === 'right' ? '우경첩' : '좌경첩'} · ${state.model === 'ss' ? '1짝' : '2짝'}` });
+  if (state.window !== 'none'){
+    const wTxt = state.window === 'casement' ? '여닫이창 600×600' : (winSpec.isDouble ? '이중창 1,200×800' : `${winSpec.label} 시창`);
+    chips.push({ k:'시창', v: `${wTxt} · ${WALL_LABEL[state.winPos || 'left'] || '좌측'}` });
+  }
+  if (projectOn()) chips.push({ k:'천장 프로젝트창', v: `${projectSizeLabel(state.project)} · 개폐형` });
+  if (state.window === 'none' && !projectOn()) chips.push({ k:'창호', v:'없음' });
+  let labInfo = null;
+  if (lab.on && labPicked && lab.inst){
+    try {
+      const sp = labSpace();
+      labInfo = { name: labPreset().name, status: sp.status, label: LAB_STATUS_SHORT[sp.status] || LAB_STATUS_LABEL[sp.status] || '' };
+      chips.push({ k:'악기 배치', v: `${labInfo.name} · ${labInfo.label}`, tone: sp.status });
+    } catch (e){ labInfo = null; }
+  }
+  return {
+    model: modelName(), dims: `${fmt(state.w)} × ${fmt(state.d)}`, inner: `내경 ${fmt(inn.w)} × ${fmt(inn.d)}mm`,
+    trimName: styleTrimName(trim), total: est.total, base: est.base,
+    items: est.items.map(i => ({ label: i.label, amount: i.amount })), optSum: est.optSum,
+    shipLabel: est.shipLabel, shipAdd: est.ship, consult: consultItems().map(x => x.label),
+    chips, lab: labInfo
+  };
+}
+/* 지금 3D 캔버스 한 장 — preserveDrawingBuffer:false 라서 render() 직후 같은 tick 에 복사합니다 */
+function captureStageFrame(){
+  try {
+    if (!renderer || !scene || !camera || !canvas || !canvas.width || !canvas.height) return null;
+    renderer.render(scene, camera);
+    const out = document.createElement('canvas');
+    out.width = canvas.width; out.height = canvas.height;
+    const g = out.getContext('2d');
+    if (!g) return null;
+    g.fillStyle = '#14171A'; g.fillRect(0, 0, out.width, out.height);
+    g.drawImage(canvas, 0, 0);
+    return out;
+  } catch (e){ return null; }
+}
+function cardRR(g, x, y, w, h, r){
+  const rr = Math.max(0, Math.min(r, w / 2, h / 2));
+  g.beginPath();
+  g.moveTo(x + rr, y); g.lineTo(x + w - rr, y); g.quadraticCurveTo(x + w, y, x + w, y + rr);
+  g.lineTo(x + w, y + h - rr); g.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+  g.lineTo(x + rr, y + h); g.quadraticCurveTo(x, y + h, x, y + h - rr);
+  g.lineTo(x, y + rr); g.quadraticCurveTo(x, y, x + rr, y); g.closePath();
+}
+/* 줄바꿈 — 어절(띄우쓰기) 단위, 한 어절이 칸보다 길면 글자 단위로 자릅니다.
+   줄바꿈 없는 공백(\u00A0)으로 묶은 낱말은 한 어절로 유지합니다(예: '바닥\u00A0방진'). */
+function cardWrapLines(g, text, maxW){
+  const words = String(text || '').split(/ +/).filter(Boolean);
+  const lines = []; let cur = '';
+  for (const w of words){
+    const t = cur ? cur + ' ' + w : w;
+    if (g.measureText(t).width <= maxW){ cur = t; continue; }
+    if (cur){ lines.push(cur); cur = ''; }
+    if (g.measureText(w).width <= maxW){ cur = w; continue; }
+    let part = '';
+    for (const ch of w){
+      if (part && g.measureText(part + ch).width > maxW){ lines.push(part); part = ch; }
+      else part += ch;
+    }
+    cur = part;
+  }
+  if (cur) lines.push(cur);
+  return lines.length ? lines : [''];
+}
+/* 한 줄에 들어가게 글자를 줄이고, 최소 크기에서도 넘치면 말줄임 */
+function cardFitText(g, text, maxW, startPx, minPx, weight){
+  let px = startPx;
+  while (px > minPx){
+    g.font = `${weight || 700} ${px}px ${CARD_FONT}`;
+    if (g.measureText(text).width <= maxW) return { text, px };
+    px -= 1;
+  }
+  g.font = `${weight || 700} ${minPx}px ${CARD_FONT}`;
+  let t = text;
+  while (t.length > 1 && g.measureText(t + '…').width > maxW) t = t.slice(0, -1);
+  return { text: t + '…', px: minPx };
+}
+/* 카드 그리기 — 넉넉한 임시 캔버스에 그린 뒤 실제 높이만큼 잘라 돌려줍니다 */
+function drawQuoteCard(data, frame, logo){
+  const W = 1080, M = 60, CW = W - M * 2;
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = 2600;
+  const g = cv.getContext('2d');
+  if (!g) return null;
+  g.textBaseline = 'top';
+  g.fillStyle = CARD_COLOR.paper; g.fillRect(0, 0, W, cv.height);
+  const F = (px, wt) => `${wt || 700} ${px}px ${CARD_FONT}`;
+
+  /* ---------- 머리글: 로고 + 카드 이름 ---------- */
+  const topY = 50;
+  if (logo){ const lh = 68, lw = Math.round(logo.width * lh / logo.height); g.drawImage(logo, M, topY + 2, lw, lh); }
+  else { g.font = F(40, 800); g.fillStyle = CARD_COLOR.ink; g.fillText('베오방음', M, topY + 8); }
+  g.textAlign = 'right';
+  g.font = F(26, 800); g.fillStyle = CARD_COLOR.ink; g.fillText('3D 견적 카드', W - M, topY + 4);
+  g.font = F(21, 600); g.fillStyle = CARD_COLOR.muted; g.fillText('beosoundproof.com', W - M, topY + 40);
+  g.textAlign = 'left';
+  let y = topY + 68 + 26;
+
+  /* ---------- 3D 장면 ---------- */
+  const HERO_H = 560;
+  g.save();
+  cardRR(g, M, y, CW, HERO_H, 18); g.clip();
+  if (frame){
+    const iw = frame.width, ih = frame.height;
+    const sc = Math.max(CW / iw, HERO_H / ih);
+    const sw = CW / sc, sh = HERO_H / sc;
+    g.drawImage(frame, (iw - sw) / 2, (ih - sh) * 0.5, sw, sh, M, y, CW, HERO_H);
+  } else {
+    const lg = g.createLinearGradient(0, y, 0, y + HERO_H);
+    lg.addColorStop(0, '#2B3235'); lg.addColorStop(1, '#232A2D');
+    g.fillStyle = lg; g.fillRect(M, y, CW, HERO_H);
+    g.textAlign = 'center'; g.font = F(28, 700); g.fillStyle = 'rgba(255,255,255,.74)';
+    g.fillText('3D 장면을 담지 못해 사양·금액만 담았습니다', W / 2, y + HERO_H / 2 - 16);
+    g.textAlign = 'left';
+  }
+  g.restore();
+  y += HERO_H + 38;
+
+  /* ---------- 제목: 모델 · 외경 / 내경 · 스타일 ---------- */
+  g.font = F(58, 800); g.fillStyle = CARD_COLOR.ink;
+  g.fillText(`${data.model}  ${data.dims}`, M, y);
+  y += 72;
+  g.font = F(27, 600); g.fillStyle = CARD_COLOR.body;
+  g.fillText(`${data.inner}  ·  ${data.trimName}`, M, y);
+  y += 42 + 38;
+
+  /* ---------- 금액 패널 ---------- */
+  const PANEL_H = 212, padIn = 36;
+  cardRR(g, M, y, CW, PANEL_H, 16);
+  g.fillStyle = CARD_COLOR.cream; g.fill();
+  g.strokeStyle = 'rgba(16,19,21,.10)'; g.lineWidth = 1.5; g.stroke();
+  const px0 = M + padIn;
+  g.font = F(24, 700); g.fillStyle = CARD_COLOR.muted;
+  g.fillText('총액 · 부가세 포함', px0, y + 28);
+  const numTxt = fmt(data.total);
+  g.font = F(84, 800); g.fillStyle = CARD_COLOR.ink;
+  g.fillText(numTxt, px0, y + 72);
+  const numW = g.measureText(numTxt).width;
+  g.font = F(44, 800); g.fillText('원', px0 + numW + 8, y + 72 + 36);
+  const rx = W - M - padIn, lx = M + 566;
+  const led = [
+    ['부스 기본', `${fmt(data.base)}원`],
+    [data.items.length ? `옵션 ${data.items.length}개` : '옵션 없음', data.items.length ? `+${fmt(data.optSum)}원` : '—'],
+    [`운송 ${data.shipLabel}`, data.shipAdd ? `+${fmt(data.shipAdd)}원` : '무료']
+  ];
+  led.forEach((r, i) => {
+    const ly = y + 36 + i * 52;
+    g.font = F(24, 600); g.fillStyle = CARD_COLOR.body;
+    const lf = cardFitText(g, r[0], lx + 190 - lx, 24, 18, 600);
+    g.font = F(lf.px, 600); g.fillText(lf.text, lx, ly + (24 - lf.px) / 2);
+    g.textAlign = 'right';
+    g.font = F(26, 800); g.fillStyle = i === 0 ? CARD_COLOR.ink : CARD_COLOR.ink2; g.fillText(r[1], rx, ly - 1);
+    g.textAlign = 'left';
+  });
+  y += PANEL_H + 20;
+
+  /* ---------- 옵션 내역 · 별도 상담 ---------- */
+  if (data.items.length){
+    g.font = F(24, 600); g.fillStyle = CARD_COLOR.body;
+    const lines = cardWrapLines(g, '옵션 · ' + data.items.map(i => `${i.label} +${fmt(i.amount)}원`).join(' · '), CW);
+    lines.slice(0, 3).forEach((ln, i) => g.fillText(ln, M, y + i * 34));
+    y += Math.min(lines.length, 3) * 34 + 12;
+  }
+  if (data.consult.length){
+    g.font = F(24, 700); g.fillStyle = CARD_COLOR.warn;
+    const lines = cardWrapLines(g, '별도 상담 · ' + data.consult.join(' · '), CW);
+    lines.slice(0, 2).forEach((ln, i) => g.fillText(ln, M, y + i * 34));
+    y += Math.min(lines.length, 2) * 34 + 12;
+  }
+  y += 12;
+
+  /* ---------- 주요 사양 칩 (2열) ---------- */
+  g.font = F(22, 800); g.fillStyle = CARD_COLOR.accentDark;
+  g.fillText('주요 사양', M, y);
+  y += 38;
+  const gapX = 16, gapY = 12, colW = (CW - gapX) / 2, chipH = 92;
+  const chipN = data.chips.length;
+  data.chips.forEach((c, i) => {
+    /* 홀수로 남은 마지막 칩은 두 칸을 다 채워 아래 줄이 비어 보이지 않게 */
+    const full = (i === chipN - 1) && (chipN % 2 === 1);
+    const cw = full ? CW : colW;
+    const cx = M + (i % 2) * (colW + gapX), cy = y + Math.floor(i / 2) * (chipH + gapY);
+    cardRR(g, cx, cy, cw, chipH, 10);
+    g.fillStyle = '#FFFFFF'; g.fill();
+    g.strokeStyle = 'rgba(16,19,21,.10)'; g.lineWidth = 1.5; g.stroke();
+    g.font = F(21, 700); g.fillStyle = CARD_COLOR.muted;
+    g.fillText(c.k, cx + 20, cy + 13);
+    const fit = cardFitText(g, c.v, cw - 40, 29, 21, 700);
+    g.font = F(fit.px, 700);
+    g.fillStyle = (c.tone && CARD_LAB_COLOR[c.tone]) || CARD_COLOR.ink;
+    g.fillText(fit.text, cx + 20, cy + 44 + Math.round((29 - fit.px) / 2));
+  });
+  y += Math.ceil(chipN / 2) * (chipH + gapY) - gapY + 40;
+
+  /* ---------- 바닥글 ---------- */
+  g.strokeStyle = CARD_COLOR.hair; g.lineWidth = 1.5;
+  g.beginPath(); g.moveTo(M, y); g.lineTo(W - M, y); g.stroke();
+  y += 24;
+  g.font = F(22, 600); g.fillStyle = CARD_COLOR.muted;
+  const note = '금액은 규격·사양으로 바로 계산한 부가세 포함 기본 정가입니다. 현장 조건(사다리차·바닥\u00A0방진·특수\u00A0치수)만 상담으로 확정합니다.';
+  const nLines = cardWrapLines(g, note, CW);
+  nLines.forEach((ln, i) => g.fillText(ln, M, y + i * 32));
+  y += nLines.length * 32 + 22;
+  g.font = F(24, 800); g.fillStyle = CARD_COLOR.ink;
+  g.fillText('베오방음 · 3D 견적 시뮬레이터', M, y);
+  g.textAlign = 'right'; g.font = F(24, 700); g.fillStyle = CARD_COLOR.body;
+  g.fillText('beosoundproof.com', W - M, y);
+  g.textAlign = 'left';
+  y += 36 + 46;
+
+  const H = Math.ceil(y);
+  const out = document.createElement('canvas');
+  out.width = W; out.height = H;
+  const og = out.getContext('2d');
+  og.drawImage(cv, 0, 0, W, H, 0, 0, W, H);
+  return out;
+}
+function cardBlobFromCanvas(cv){
+  return new Promise(resolve => {
+    try {
+      cv.toBlob(b => {
+        if (b){ resolve(b); return; }
+        try { resolve(dataUrlToBlob(cv.toDataURL('image/png'))); } catch (e){ resolve(null); }
+      }, 'image/png');
+    } catch (e){ resolve(null); }
+  });
+}
+function dataUrlToBlob(url){
+  const parts = String(url).split(',');
+  const bin = atob(parts[1] || '');
+  const buf = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+  return new Blob([buf], { type: 'image/png' });
+}
+function cardFileName(data){
+  return `베오방음-견적카드-${data.model}-${state.w}x${state.d}.png`;
+}
+async function buildQuoteCard(){
+  const data = quoteCardData();
+  const frame = captureStageFrame();
+  const logo = await cardLoadLogo();
+  const cv = drawQuoteCard(data, frame, logo);
+  if (!cv) throw new Error('card_canvas');
+  const blob = await cardBlobFromCanvas(cv);
+  if (!blob) throw new Error('card_blob');
+  const file = new File([blob], cardFileName(data), { type: 'image/png' });
+  cardMeta = { data, frame: frame ? { w: frame.width, h: frame.height } : null,
+    width: cv.width, height: cv.height, bytes: blob.size, name: file.name };
+  return { canvas: cv, blob, file, data };
+}
+function cardCanShare(){
+  try { return !!(cardFile && navigator.canShare && navigator.canShare({ files: [cardFile] })); }
+  catch (e){ return false; }
+}
+/* 화면의 카메라 이동(시점 전환 트윈)이 끝나기를 잠깐 기다립니다 — 움직이는 도중을 담으면
+   대각으로 치우친 장면이 찍히기 때문입니다(최대 maxMs · 그 안에 안 끝나면 지금 화면 그대로). */
+function cardWaitIdle(maxMs){
+  return new Promise(resolve => {
+    const t0 = performance.now();
+    const tick = () => {
+      if (camAnim && performance.now() - t0 < (maxMs || 900)){ setTimeout(tick, 60); return; }
+      resolve();
+    };
+    tick();
+  });
+}
+async function openQuoteCard(){
+  if (cardBusy) return;
+  cardBusy = true;
+  const btn = $('#ctaCard');
+  if (btn) btn.classList.add('is-busy');
+  hideToast();
+  try {
+    try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e){}
+    await cardWaitIdle(900);
+    const res = await buildQuoteCard();
+    if (cardObjUrl){ try { URL.revokeObjectURL(cardObjUrl); } catch (e){} }
+    cardObjUrl = URL.createObjectURL(res.blob);
+    cardFile = res.file;
+    const prev = $('#cardPreview'); if (prev) prev.src = cardObjUrl;
+    const canShare = cardCanShare();
+    const shareBtn = $('#cardShareBtn'), saveBtn = $('#cardSaveBtn');
+    if (shareBtn){ shareBtn.hidden = !canShare; shareBtn.classList.toggle('btn-primary', canShare); shareBtn.classList.toggle('btn-ink2', !canShare); }
+    if (saveBtn){ saveBtn.classList.toggle('btn-primary', !canShare); saveBtn.classList.toggle('btn-ink2', canShare); }
+    const noteEl = $('#cardNote');
+    if (noteEl) noteEl.textContent = canShare
+      ? '저장하거나 카카오톡·문자로 그대로 보낼 수 있습니다.'
+      : '내려받은 이미지를 카카오톡·문자에 붙여 보내면 됩니다.';
+    cardLastFocus = document.activeElement;
+    const m = $('#cardModal');
+    if (m){ m.classList.add('on'); document.body.style.overflow = 'hidden'; const card = m.querySelector('.modal-card'); if (card) { try { card.focus({ preventScroll: true }); } catch (e){} } }
+    gaEvent('booth_card_image', { action: 'open', result: 'ok' });
+  } catch (e){
+    showToast('견적 카드를 만들지 못했습니다 · 잠시 후 다시 시도해 주세요', 3200, 'warn');
+    gaEvent('booth_card_image', { action: 'open', result: 'fail' });
+  } finally {
+    cardBusy = false;
+    if (btn) btn.classList.remove('is-busy');
+  }
+}
+function closeQuoteCard(){
+  const m = $('#cardModal');
+  if (m) m.classList.remove('on');
+  if (!($('#specModal') && $('#specModal').classList.contains('on'))) document.body.style.overflow = '';
+  if (cardLastFocus && cardLastFocus.focus){ try { cardLastFocus.focus({ preventScroll: true }); } catch (e){} }
+}
+function saveQuoteCard(){
+  if (!cardObjUrl || !cardFile) return;
+  const a = document.createElement('a');
+  a.href = cardObjUrl; a.download = cardFile.name; a.rel = 'noopener';
+  document.body.appendChild(a); a.click(); a.remove();
+  gaEvent('booth_card_image', { action: 'save', result: 'ok' });
+  showToast('견적 카드 이미지로 저장했습니다', 2400);
+}
+async function shareQuoteCard(){
+  if (!cardFile) return;
+  try {
+    await navigator.share({ files: [cardFile], title: '베오방음 3D 견적 카드', text: '베오방음 3D 견적 카드입니다.' });
+    gaEvent('booth_card_image', { action: 'share', result: 'ok' });
+  } catch (e){
+    if (e && e.name === 'AbortError') return;   /* 사용자가 공유 시트를 닫음 */
+    gaEvent('booth_card_image', { action: 'share', result: 'fail' });
+    saveQuoteCard();
+  }
+}
+
 /* ============================ [3] UI ============================ */
 const panel = $('#panelBody');
 
@@ -4235,6 +4614,18 @@ function initActions(){
   addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && $('#specModal').classList.contains('on')) closeModal();
   });
+
+  /* 18회차 — 견적 카드 이미지: 만들기(#ctaCard) → 미리보기(#cardModal) → 저장/공유 */
+  const ctaCard = $('#ctaCard');
+  if (ctaCard) ctaCard.addEventListener('click', openQuoteCard);
+  const cardModal = $('#cardModal');
+  if (cardModal){
+    cardModal.addEventListener('click', (e) => { if (e.target === cardModal) closeQuoteCard(); });
+    const cardClose = $('#cardClose'); if (cardClose) cardClose.addEventListener('click', closeQuoteCard);
+    const cardSave = $('#cardSaveBtn'); if (cardSave) cardSave.addEventListener('click', saveQuoteCard);
+    const cardShare = $('#cardShareBtn'); if (cardShare) cardShare.addEventListener('click', shareQuoteCard);
+    addEventListener('keydown', (e) => { if (e.key === 'Escape' && cardModal.classList.contains('on')) closeQuoteCard(); });
+  }
 
   document.querySelectorAll('#modeSwitch button').forEach(b => {
     b.addEventListener('click', () => { setView(b.dataset.mode === 'photo' ? 'photo' : 'exterior', true); gaView('mode', b.dataset.mode); });
@@ -16184,6 +16575,16 @@ async function start(){
       info: lastSplitAlertInfo ? { bad: lastSplitAlertInfo.bad, ok: lastSplitAlertInfo.ok, moved: lastSplitAlertInfo.moved,
         cut: lastSplitAlertInfo.cut, cutSt: lastSplitAlertInfo.cutSt, save: lastSplitAlertInfo.save,
         on: lastSplitAlertInfo.on, name: lastSplitAlertInfo.name } : null } : null; } };
+  /* 18회차 (2026-12-30) — 견적 카드 이미지 검수용 훅 */
+  window.__beoCard = { data: quoteCardData, build: buildQuoteCard, open: openQuoteCard, close: closeQuoteCard,
+    save: saveQuoteCard, share: shareQuoteCard, meta: () => cardMeta,
+    state: () => { const m = $('#cardModal'), p = $('#cardPreview'), s = $('#cardShareBtn'), b = $('#cardSaveBtn'), n = $('#cardNote'), btn = $('#ctaCard');
+      const box = el => { if (!el) return null; const r = el.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), right: Math.round(r.right), bottom: Math.round(r.bottom) }; };
+      return { open: !!(m && m.classList.contains('on')), previewW: (p && p.naturalWidth) || 0, previewH: (p && p.naturalHeight) || 0,
+        previewSrc: (p && p.src) || '', shareHidden: !!(s && s.hidden), shareCls: (s && s.className) || '', saveCls: (b && b.className) || '',
+        shareBox: box(s), saveBox: box(b), closeBox: box($('#cardClose')), ctaBox: box(btn), ctaText: btn ? (btn.innerText || '').trim() : '',
+        modalCard: box(m && m.querySelector('.modal-card')), note: (n && n.textContent) || '', busy: cardBusy, objUrl: !!cardObjUrl,
+        bodyOverflow: document.body.style.overflow }; } };
 }
 
 start().catch(err => console.warn('[3D] 시작 중 오류:', err && (err.message || err)));
