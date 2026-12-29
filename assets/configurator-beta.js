@@ -1746,6 +1746,7 @@ function showShareToast(title, segs, ms){
   if (!t) return;
   t.classList.remove('warn');
   t.classList.add('multi');
+  t.style.top = ''; t.style.bottom = '';   // 필 토스트가 남긴 인라인 자리 정리(공유 토스트는 CSS 하단 자리)
   t.innerHTML = `<b class="toast-h">${escHtml(title)}</b>`
     + `<span class="toast-s">${segs.map((s, i) => `<span class="ts-seg">${escHtml(s.t)}${i < segs.length - 1 ? '<i class="ss-dot" aria-hidden="true"> · </i>' : ''}</span>`).join('')}</span>`
     + `<span class="toast-n">카톡·문자에 붙여넣으면 이 3D 화면 그대로 열립니다</span>`;
@@ -2224,8 +2225,14 @@ function applyStyleTrim(id){
   syncUI();
   if (!restyleInPlace()) rebuild();
   flashOption('artboard');
-  showToast(`${t.name} 스타일을 적용했습니다`);
+  /* 2026-12-29 — 토스트는 슬림 1줄 필: 짧고 분명한 문구 ("03 시그니처 적용") */
+  showToast(`${t.no} ${styleTrimShortName(t)} 적용`);
   gaEvent('booth_style_trim', { trim: t.id });
+}
+/* 토스트용 짧은 트림 이름 */
+function styleTrimShortName(t){
+  if (!t) return '';
+  return t.id === 'signature' ? '시그니처' : (t.id === 'tone' ? '투톤' : '스탠다드');
 }
 
 /* 지금 상태의 벽체 구조와 같은 트림에 표시 — state.tone → 카드 id (색은 보지 않습니다) */
@@ -2536,9 +2543,8 @@ function onPanelClick(e){
     syncUI();
     if (!restyleInPlace()) rebuild();
     flashOption('artboard');
-    showToast(value === 'off' ? '기본 1단 마감으로 되돌렸습니다'
-      : (value === 'art' ? '2단 투톤 · 아트보드 상·하단 마감으로 바꿨습니다 (베타 시안)'
-                          : '2단 투톤 · 하단 세로결 라인타공으로 바꿨습니다 (베타 시안)'));
+    showToast(value === 'off' ? '01 스탠다드 적용'
+      : (value === 'art' ? '02 투톤 적용' : '03 시그니처 적용'));
     return;
   }
   if (group === 'toneLow'){
@@ -2645,13 +2651,14 @@ function onPanelClick(e){
   /* 02 스타일 색·마감(아트보드·라인타공·마루) — 벽을 다시 짓지 않고 공유 재질 참조만 교체 (2026-12-27) */
   else if ((group === 'artboard' || group === 'slat' || group === 'floor') && restyleInPlace()) { /* in-place */ }
   else rebuild({ noShadow: colorOnly });
-  /* 옵션을 고르면 그 부위로 살짝 시선을 옮기고, 그 부위만 은은하게 한 번 빛냅니다
-     — "방금 이게 바뀌었구나"가 바로 보이도록 (2026-12-16 대표님 지시 #27379) */
+  /* 옵션을 고르면 그 부위만 은은하게 한 번 빛냅니다 — "방금 이게 바뀌었구나"가 바로 보이도록 (2026-12-16 대표님 지시 #27379).
+     2026-12-29 — 색·마감(라인타공·LED 색온도) 변경은 시점을 유지하고 카메라를 흔들지 않습니다(바로바로 전환) */
   if (group === 'window'){ cameraFocus('wall', state.winPos); flashOption('window'); }
-  else if (group === 'slat'){ cameraFocus('wall', state.slatPos); flashOption('slat'); }
+  else if (group === 'slat'){ flashOption('slat'); }
   else if (group === 'artboard'){ cameraFocus('artboard'); flashOption('artboard'); }
   else if (group === 'floor'){ cameraFocus('floor'); flashOption('floor'); }
-  else if (group === 'light' || group === 'ledTemp'){ cameraFocus('light'); flashOption('light'); }
+  else if (group === 'light'){ cameraFocus('light'); flashOption('light'); }
+  else if (group === 'ledTemp'){ flashOption('light'); }
   else if (group === 'project'){ cameraFocus('project'); flashOption('ceiling'); }
 }
 
@@ -3869,13 +3876,34 @@ function updateSpecText(){
 }
 
 /* ---- CTA ---- */
+/* 슬림 필 토스트 자리 (2026-12-29) — 폰(≤900px)에서는 3D 스테이지 위(캔버스 위) 중앙에 띄워
+   옵션 카드·버튼을 가리지 않게 합니다. 인앱 브라우저의 주소창·하단 툴바로 보이는 영역이
+   달라도 스테이지 기준이라 항상 같은 자리(화면 맨 위 캔버스) 에 보입니다. */
+const TOAST_STAGE_MQ = (typeof window.matchMedia === 'function') ? window.matchMedia('(max-width: 900px)') : null;
+function placeToast(t){
+  if (!t) return;
+  if (t.classList.contains('multi') || !TOAST_STAGE_MQ || !TOAST_STAGE_MQ.matches){
+    t.style.top = ''; t.style.bottom = '';
+    return;
+  }
+  const st = document.getElementById('stage');
+  if (!st){ t.style.top = ''; t.style.bottom = ''; return; }
+  const r = st.getBoundingClientRect();
+  /* 3D 접힘(미니 바)처럼 스테이지가 좁으면 기존 하단 자리로 */
+  if (r.height < 140 || r.width < 40){ t.style.top = ''; t.style.bottom = ''; return; }
+  const h = t.offsetHeight || 34;
+  const top = Math.max(8, Math.min(window.innerHeight - h - 8, r.top + 14));
+  t.style.bottom = 'auto';
+  t.style.top = Math.round(top) + 'px';
+}
 function showToast(msg, ms, kind){
   const t = $('#toast');
   if (!t) return;
   t.textContent = msg;
-  t.classList.toggle('multi', false);            // 일반 토스트는 한 줄 알약 모양 (공유 요약 토스트는 showShareToast)
+  t.classList.toggle('multi', false);            // 일반 토스트는 한 줄 필 모양 (공유 요약 토스트는 showShareToast)
   t.classList.toggle('warn', kind === 'warn');
   t.classList.add('on');
+  placeToast(t);
   clearTimeout(showToast._t);
   showToast._t = setTimeout(() => t.classList.remove('on'), ms || 1800);
 }
@@ -7657,7 +7685,7 @@ function refreshHotspotsAfterSwap(winWall, winOpen){
   buildHotspots(parts.walls, state.slatPos || 'back', 'front', ['left', 'right'], winWall, winOpen);
   applyViewState();
   shadowDirty = true;
-  fitCamera(true);
+  fitCamera(false);      // 2026-12-29 — 창호·문 옵션 변경: 순간이동 대신 필요할 때만 짧게 미끄러지게
   invalidate(2);
 }
 /* 바뀐 벽 한 면을 새로 만들고 booth 안의 같은 이름 그룹과 맞바꿉니다 */
@@ -9651,7 +9679,17 @@ const camTarget = { ...cam };
 let camFovBase = cam.fov;
 let camAnim = 0;                 // 트윈 시작 시각 (0 = 이동 없음)
 let camDur = 900;                // 이번 트윈 길이(ms)
+let camEase = 'inout';           // 'inout'(옵션 포커스) · 'out'(시점 전환 — 빠르게 출발해 부드럽게 정착)
 const camFrom = { ...cam };      // 트윈 시작 카메라
+/* 시점 전환 전용 상태 (2026-12-29) — '깜빡임 0 · 딜레이 0' 개편
+   · lightMix : 0 = 바깥 시점 조명, 1 = 내부·컷어웨이 조명. 전환 트윈 동안 0↔1 로 이어 녹여 팝(번쩍)을 없앱니다
+   · lightAnim: 지금 보간 중인 조명 블렌드 {from,to}
+   · viewTween: 열린 시점(컷어웨이·내부) → 닫힌 시점(외관·문·위)으로 갈 때, 카메라가 도착하는 순간에
+                벽·외벽을 닫기 위한 표시(전환 첫 프레임에 벽이 튀어 바뀌던 '깜빡'의 원인 제거) */
+let lightMix = 0;
+let lightAnim = null;
+let viewTween = null;
+let ceilWashOn = true;           // 카메라가 천장 아래일 때만 천장 워시등을 켬 — visible 토글 대신 세기로 끔(셰이더 재링크 0)
 let dragging = false;
 let quickView = '';          // 지금 적용된 빠른 시점 (front·corner·slat·ceiling)
 let autoFocus = true;        // 옵션을 고를 때 그 부위로 살짝 시선을 옮길지 (?nofocus=1 로 끔)
@@ -9670,9 +9708,20 @@ function camShortest(from, to){
 function easeInOutCubic(t){
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 }
-function startCamTween(dur){
+function easeOutCubic(t){ return 1 - Math.pow(1 - t, 3); }
+/* 시점 전환 트윈 길이 — 탭하자마자 반응하고(빠른 출발) 0.3~0.42초 안에 정착합니다.
+   (기존엔 이동량에 따라 0.62~1.35초라 '딜레이'로 느껴졌습니다) */
+function viewTweenDur(){
+  const span = Math.abs(camTarget.theta - cam.theta)
+             + Math.abs(camTarget.phi - cam.phi) * 1.6
+             + Math.abs(Math.log(Math.max(0.2, camTarget.r) / Math.max(0.2, cam.r))) * 1.5
+             + Math.abs(camTarget.ty - cam.ty) * 0.5;
+  return Math.max(280, Math.min(430, 280 + span * 120));
+}
+function startCamTween(dur, ease){
   camFrom.theta = cam.theta; camFrom.phi = cam.phi; camFrom.r = cam.r;
   camFrom.ty = cam.ty; camFrom.tx = cam.tx; camFrom.tz = cam.tz; camFrom.fov = cam.fov;
+  camEase = ease || 'inout';
   camTarget.theta = camShortest(cam.theta, camTarget.theta);
   const span = Math.abs(camTarget.theta - cam.theta)
              + Math.abs(camTarget.phi - cam.phi) * 1.6
@@ -9859,27 +9908,33 @@ function cameraFocus(kind, wallName){
   if (lab.edit) return;                       // 배치 중에는 카메라를 건드리지 않습니다
   /* '위'(평면) 시점은 도면 확인용이라 카메라를 옮기지 않습니다 — 등기구도 위에서 그대로 보입니다 */
   if (state.view === 'top') return;
-  /* 2026-12-22 대표 지시 — 조명·천장(프로젝트창) 옵션은 컷어웨이/외부 밖으로 튕기지 않고
-     부스 안 낮은 눈높이에서 천장을 올려다봅니다. 어느 시점에서 눌러도 '내부'로
-     부드럽게 넘어가 시선을 잡습니다(즉시 점프 없이 트윈). */
-  if ((kind === 'light' || kind === 'project') && state.view !== 'interior'){
+  /* 2026-12-29 — '옵션 변화 바로바로 전환'
+     · 색·마감(아트보드·마루)만 바꿀 때는 이미 그 면이 보이는 시점(컷어웨이·내부)에서 카메라를
+       건드리지 않습니다(예전엔 누를 때마다 카메라가 1초 트윈으로 돌아 흔들렸고, 반복 클릭 시 6%씩
+       계속 당겨졌습니다). 바뀐 부위는 flashOption 이 은은하게 한 번 표시합니다.
+     · 바깥 시점(외관·문)에서 안쪽 마감을 바꿀 때만 컷어웨이로 '부드럽게' 안내합니다
+       — 예전처럼 setView('cut', true) 로 순간이동(시점 튐)하지 않습니다. */
+  if (kind === 'artboard' || kind === 'floor'){
+    if (state.view === 'exterior' || state.view === 'door'){
+      setView('cut');
+      return;                                 // 컷어웨이 구도로 미끄러지며 안쪽 마감이 드러납니다
+    }
+    if (state.view === 'cut' || state.view === 'interior') return;  // 보이는 시점 — 카메라 그대로
+  }
+  /* 조명·천장(프로젝트창) 옵션은 부스 안 낮은 눈높이에서 천장을 올려다봅니다.
+     컷어웨이에서는 천장·등기구가 그대로 보이므로 시점을 바꾸지 않고 그 자리에서 올려다봅니다. */
+  if ((kind === 'light' || kind === 'project') && state.view !== 'interior' && state.view !== 'cut'){
     setView('interior');
   }
-  /* 마루·아트보드는 외관·문 시점에서 누르면 벽과 지붕에 가려 안 보입니다.
-     그때만 컷어웨이로 한 번 넘겨 안을 보여 줍니다. */
-  if ((kind === 'floor' || kind === 'artboard') &&
-      (state.view === 'exterior' || state.view === 'door')){
-    setView('cut', true);
-  }
   if (kind === 'light'){
-    return camApplyPose(lightLookUpPose(parts.lightAnchor, lightFixtureSpan(), state.light === 'rail_u'), 1050);
+    return camApplyPose(lightLookUpPose(parts.lightAnchor, lightFixtureSpan(), state.light === 'rail_u'), 520);
   }
   if (kind === 'project'){
     const a = parts.projectAnchor ? new THREE.Vector3(parts.projectAnchor.x, hpY(H - 0.05), parts.projectAnchor.z) : null;
-    return camApplyPose(lightLookUpPose(a, 1.35, false), 1050);
+    return camApplyPose(lightLookUpPose(a, 1.35, false), 520);
   }
   if (kind === 'floor'){
-    return camApplyPose(floorLookPose(), 1000);
+    return camApplyPose(floorLookPose(), 520);
   }
   if (kind === 'artboard'){
     return cameraFocus('wall', 'back');
@@ -9922,7 +9977,7 @@ function cameraFocus(kind, wallName){
       if (near > 0.9 && Math.abs(near - t.r) > 1e-3){ t.r = near; changed = true; }
     }
   }
-  if (changed) startCamTween(1000);
+  if (changed) startCamTween(520);
 }
 
 /* ============================================================================
@@ -10077,6 +10132,71 @@ function warmOptionTextures(){
     else setTimeout(next, 260);
   }, 1200);
 }
+/* ---- 시점별 셰이더 프로그램 예열 (2026-12-29) ----
+   처음 외관·문·위·컷어웨이·내부를 열 때는 그 시점에서만 보이는 재질(도어 유리·외벽 알판·치수선 등)의
+   셰이더가 처음 컴파일돼 첫 전환에서 한 번 툭 튈 수 있었습니다(실측: 문 +5 · 위 +6 프로그램).
+   첫 프레임 뒤 유휴 시간에 다섯 시점을 한 태스크 안에서 렌더해 두고 한 번에 원래 시점으로 되돌립니다
+   — 브라우저가 그리기 전에 끝나므로 화면은 그대로, 어느 시점을 눌러도 첫 전환부터 바로 열립니다. */
+let viewWarmDone = false;
+function warmViewPrograms(){
+  if (viewWarmDone || !renderer || !scene || !camera || !booth) return;
+  if (typeof renderer.render !== 'function') return;
+  viewWarmDone = true;
+  const homeView = state.view;
+  const homeCam = { ...cam };
+  const homeTarget = { ...camTarget };
+  const wasAnim = camAnim;
+  const info = window.__cfgViewWarmInfo = { before: renderer.info.programs.length, steps: [], err: null };
+  try {
+    ['exterior', 'door', 'top', 'cut', 'interior'].forEach(name => {
+      if (name === homeView) return;
+      setView(name, true);
+      /* 카메라 위치·화각을 그 시점으로 먼저 옮기고(가시성 판정이 camera.position 기준) 한 프레임 렌더 */
+      updateCameraState();
+      camera.fov = cam.fov; camera.updateProjectionMatrix();
+      applyViewState();
+      renderer.shadowMap.needsUpdate = true;     // 그림자(depth) 프로그램도 함께 예열
+      renderer.render(scene, camera);
+      /* 바닥 반사 패스는 톤매핑 없는 별도 셰이더를 쒬니다 — 그 시점에서 보이는 재질의 반사용 프로그램도 함께 예열 */
+      try { renderReflection(); } catch (_) {}
+      info.steps.push(name + ':' + renderer.info.programs.length);
+    });
+    /* 02 스타일 트림 변형(02 투톤·03 시그니처)은 숨은 그룹이라 첫 선택 때만 셰이더·텍스처를 새로 올립니다
+       — 여기서 한 번 보여 줘 렌더해 두면 첫 탭부터 바로 바뀝니다 */
+    const homeTone = state.tone;
+    ['art', 'slat'].forEach(t => {
+      if (t === homeTone) return;
+      state.tone = t;
+      restyleInPlace();
+      renderer.shadowMap.needsUpdate = true;
+      renderer.render(scene, camera);
+      try { renderReflection(); } catch (_) {}
+      info.steps.push('tone:' + t + ':' + renderer.info.programs.length);
+    });
+    state.tone = homeTone;
+    restyleInPlace();
+  } catch (e){ info.err = String(e && e.stack || e); }
+  /* 원래 시점·카메라로 복원 — 이 태스크 안에서 끝나므로 화면에는 원래 시점만 그려집니다 */
+  try {
+    setView(homeView, true);
+    Object.assign(cam, homeCam);
+    Object.assign(camTarget, homeTarget);
+    camAnim = wasAnim;
+    updateCameraState();
+    camera.fov = cam.fov; camera.updateProjectionMatrix();
+    applyViewState();
+    shadowDirty = true;
+    invalidate(2);
+  } catch (e){}
+  window.__cfgViewWarm = true;
+}
+function scheduleViewWarm(tries){
+  setTimeout(() => {
+    if (viewWarmDone) return;
+    if (document.hidden || userBusy()){ if ((tries || 0) < 8) scheduleViewWarm((tries || 0) + 1); return; }
+    try { warmViewPrograms(); } catch (e){}
+  }, 1100);
+}
 function aspectFactor(){
   const a = camera.aspect;
   /* 세로로 아주 긴 스테이지(아이패드 세로 820 — 480×1120)에서는 1/a 가 2.3 까지 커져
@@ -10230,8 +10350,8 @@ function applyQuickView(id, immediate = false){
   camTarget.theta = v.theta; camTarget.phi = v.phi; camTarget.r = v.r;
   camTarget.ty = v.ty; camTarget.tx = v.tx || 0; camTarget.tz = v.tz || 0;
   camFovBase = v.fov; camTarget.fov = v.fov;
-  if (immediate){ Object.assign(cam, camTarget); camAnim = 0; }
-  else startCamTween(1050);
+  if (immediate){ Object.assign(cam, camTarget); camAnim = 0; settleViewTransition(); }
+  else startCamTween(460, 'out');
   syncQuickViews();
 }
 /* ---- 실사 보기: 실제 시공 사진(interior-academy.jpg) 기반 실시간 컬러 체인저 ---- */
@@ -10950,6 +11070,7 @@ function syncPhotoOutHinge(){
 function setView(name, force = false){
   /* 3D 단독 모드 — 실사 뷰 요청(토글·저장값·링크)은 조용히 3D 외관으로 돌린다 */
   if (!PHOTO_MODE_ENABLED && (name === 'photo' || name === 'photo-out')) name = 'exterior';
+  const prevView = state.view;
   state.view = name;
   quickView = '';
   syncQuickViews();
@@ -11003,17 +11124,49 @@ function setView(name, force = false){
       if (fit.fov && fit.fov > camTarget.fov){ camFovBase = fit.fov; camTarget.fov = fit.fov; }
     }
   }
-  if (force){
+  const openNow = (name === 'cut' || name === 'interior');
+  const openPrev = (prevView === 'cut' || prevView === 'interior');
+  if (force || !camera){
     Object.assign(cam, camTarget);
     camAnim = 0;
+    applyViewState();                 // lightMix·viewTween 도 여기서 정리됩니다
   } else {
-    startCamTween();
+    /* 2026-12-29 — 시점 전환 '깜빡 0 · 딜레이 0'
+       · 짧은 easeOut 트윈(0.28~0.43초) — 탭 즉시 출발하고 부드럽게 정착
+       · 열린 시점(컷어웨이·내부) 클리핑은 즉시, 닫힌 시점(외관·문·위)은 카메라가 도착할 때 닫아
+         전환 첫 프레임에 벽이 통째로 튀어 바뀌던 현상을 없앱니다
+       · 조명(안/밖)은 트윈 동안 0↔1 블렌드로 이어 번쩍임 없이 */
+    const fromLight = lightMix;
+    const toLight = openNow ? 1 : 0;
+    startCamTween(viewTweenDur(), 'out');
+    if (openNow || !openPrev){
+      viewTween = null;
+      applyViewState();
+    } else {
+      /* 열린 시점 → 닫힌 시점: 지금의 클리핑·조명을 도착까지 그대로 유지 */
+      viewTween = { to: name };
+    }
+    if (fromLight !== toLight){
+      lightAnim = { from: fromLight, to: toLight };
+      lightMix = fromLight;
+      applyViewLighting();
+    } else {
+      lightAnim = null;
+    }
   }
-  applyViewState();
   /* 벽 가시성·조명이 바뀌었으니 그림자도 다시 계산 */
   shadowDirty = true;
   invalidate(2);
   shareUrlSoon();          // 시점도 공유 항목입니다
+}
+/* 시점 전환 트윈이 도중에 끊길 때(드래그·핀치 시작) — 열린 클리핑·조명 블렌드를 목표 시점 기준으로 마무리 */
+function settleViewTransition(){
+  if (viewTween){ viewTween = null; applyViewState(); shadowDirty = true; }
+  else if (lightAnim){
+    lightAnim = null;
+    lightMix = (state.view === 'interior' || state.view === 'cut') ? 1 : 0;
+    applyViewLighting();
+  }
 }
 /* 도어 유리 농도 — 바깥 시점에서는 반사를 줄이고 투명하게 */
 function setDoorGlassClear(on){
@@ -11064,9 +11217,21 @@ function fitCamera(immediate){
     cam.r = vr; cam.ty = v.ty; cam.tx = camTarget.tx; cam.tz = camTarget.tz; cam.fov = camTarget.fov;
     if (qv){ cam.theta = v.theta; cam.phi = v.phi; }
     camAnim = 0;
+    settleViewTransition();     // 전환 트윈이 끊겨도 열린 클리핑·조명이 목표 시점으로 마감되게
   } else {
-    /* 규격이 바뀌면 거리·높이만 살짝 — 각도는 그대로 두고 짧게 미끄러집니다 */
-    startCamTween(520);
+    /* 규격이 바뀌면 거리·높이만 살짝 — 각도는 그대로 두고 짧게 미끄러집니다.
+       2026-12-29 — 바뀔 게 없으면 트윈도 시작하지 않습니다(문·창호 옵션 클릭마다 0.5초짜리
+       빈 트윈이 돌아 '딜레이'처럼 느껴지던 것 제거) */
+    const same = Math.abs(camTarget.r - cam.r) < 0.004 && Math.abs(camTarget.ty - cam.ty) < 0.004
+      && Math.abs(camTarget.fov - cam.fov) < 0.05 && Math.abs(camTarget.tx - cam.tx) < 0.004
+      && Math.abs(camTarget.tz - cam.tz) < 0.004
+      && Math.abs(camShortest(cam.theta, camTarget.theta) - cam.theta) < 0.004
+      && Math.abs(camTarget.phi - cam.phi) < 0.004;
+    if (same){
+      cam.r = camTarget.r; cam.ty = camTarget.ty; cam.tx = camTarget.tx; cam.tz = camTarget.tz; cam.fov = camTarget.fov;
+    } else {
+      startCamTween(520);
+    }
   }
   invalidate(2);
 }
@@ -11122,7 +11287,10 @@ function applyViewState(){
   const interior = state.view === 'interior';
   const top = state.view === 'top';
   const cut = state.view === 'cut';
-  const insideLike = interior || cut;
+  /* 최종 시점이 적용된 순간 — 전환 중이던 블렌드 표시를 모두 정리하고 조명을 최종값으로 확정 */
+  viewTween = null;
+  lightAnim = null;
+  lightMix = (interior || cut) ? 1 : 0;
   /* 위 시점에서도 천장을 그대로 보여 줍니다 — 천장판 분할(도면 A-102)을 위에서 확인 (2026-12-21)
      2026-12-22 대표님 지시 — 컷어웨이에서도 내부 천장·천장 프레임·프로젝트창·조명(COB/레일등)·
      중앙등을 다시 보여 줍니다(#168에서 걷어 두었던 표시 복구). 앞·옆벽만 걷는 컷어웨이 구조는
@@ -11152,17 +11320,7 @@ function applyViewState(){
   /* 바깥에서 볼 때(외관·문)는 도어 유리를 더 투명하게 —
      유리 너머로 내부 악기·캐릭터가 비쳐 보이게 합니다 (2026-12-04 처남 피드백) */
   setDoorGlassClear(state.view === 'exterior' || state.view === 'door');
-  if (parts.fillLight){
-    /* 고와트 사각등(실내 4.0㎡ 이상)은 같은 세기로 두면 큰 방이 어둡게 보여 gain 만큼 올립니다 */
-    const cGain = insideLike ? centralLightPlan().gain : 1;
-    parts.fillLight.intensity = (insideLike ? TUNE.interiorFill : TUNE.interiorFill * 0.16) * cGain;
-    /* 실사는 조명이 천장 가까이 있어 벽 상단이 밝고 바닥 쪽이 살짝 가라앉습니다.
-       점광원을 1.05m(허리 높이)에 두면 역제곱 감쇠로 벽 상단만 어두운 띠가 졌습니다. */
-    parts.fillLight.position.set(0, hpY(insideLike ? 1.62 : 1.05), 0);
-  }
-  if (parts.keyLight) parts.keyLight.intensity = insideLike ? TUNE.key * 0.55 : TUNE.key;
-  if (parts.softLight) parts.softLight.intensity = insideLike ? 6 : 26;
-  if (parts.hemi) parts.hemi.intensity = insideLike ? TUNE.hemi * 0.7 : TUNE.hemi;
+  /* 장면 광량(안·밖)은 applyViewLighting() 한 곳에서 — lightMix 로 전환 중에도 이어 녹입니다 */
   applyViewLighting();
   applyLowCeilFx();          /* 저층 특주 — 천장 보조등(COB 2구) 숨김, 중앙등 1구만 */
 }
@@ -11361,31 +11519,37 @@ function collectLampFx(){
   return parts.lampFx;
 }
 
-/* 시점·조명 스위치에 따라 장면 광량을 한 곳에서 계산 (applyViewState · applyLampMode 공용) */
+/* 시점·조명 스위치에 따라 장면 광량을 한 곳에서 계산 (applyViewState · applyLampMode·전환 블렌드 공용)
+   lightMix 0 = 바깥 시점(외관·문·위) · 1 = 안 시점(컷어웨이·내부). 시점 전환 트윈 동안 0↔1 로 이어 녹아
+   조명이 탁 바뀌며 번쩍이던 현상을 없앱니다. */
 function applyViewLighting(){
   if (!parts) return;
-  const interior = state.view === 'interior', cut = state.view === 'cut';
-  const insideLike = interior || cut;
+  const k = Math.max(0, Math.min(1, lightMix));
+  const insideLike = k >= 0.5;
   const lm = lampModeNow();
-  const cenOn = !insideLike || lm !== 'cob';
   const mood = insideLike && lm === 'cob';
+  const mixN = (a, b) => a + (b - a) * k;      /* a = 바깥 값 · b = 안 값 */
   if (parts.fillLight){
     /* 고와트 사각등(실내 4.0㎡ 이상)은 같은 세기로 두면 큰 방이 어둡게 보여 gain 만큼 올립니다 */
-    const cGain = insideLike ? centralLightPlan().gain : 1;
+    const cGain = mixN(1, centralLightPlan().gain);
     /* 중앙등이 꺼진 COB 무드에서는 확산광을 0.22 배로 — COB 두 구의 빛 웅덩이가 살아 있게 */
     const fillK = mood ? 0.22 : 1;
-    parts.fillLight.intensity = (insideLike ? TUNE.interiorFill : TUNE.interiorFill * 0.16) * cGain * fillK;
-    parts.fillLight.position.set(0, hpY(insideLike ? 1.62 : 1.05), 0);
+    parts.fillLight.intensity = mixN(TUNE.interiorFill * 0.16, TUNE.interiorFill) * cGain * fillK;
+    /* 실사는 조명이 천장 가까이 있어 벽 상단이 밝고 바닥 쪽이 살짝 가라앉습니다.
+       점광원을 1.05m(허리 높이)에 두면 역제곱 감쇠로 벽 상단만 어두운 띠가 졌습니다. */
+    parts.fillLight.position.set(0, hpY(mixN(1.05, 1.62)), 0);
     if (mood) parts.fillLight.color.setHex(LAMP_MOOD_COLOR);
     else parts.fillLight.color.set(ledTempPick().light);
   }
-  if (parts.keyLight) parts.keyLight.intensity = insideLike ? TUNE.key * 0.55 * (mood ? 0.55 : 1) : TUNE.key;
-  if (parts.softLight) parts.softLight.intensity = insideLike ? 6 * (mood ? 0.60 : 1) : 26;
-  if (parts.hemi) parts.hemi.intensity = insideLike ? TUNE.hemi * 0.7 * (mood ? 0.62 : 1) : TUNE.hemi;
+  if (parts.keyLight) parts.keyLight.intensity = mixN(TUNE.key, TUNE.key * 0.55 * (mood ? 0.55 : 1));
+  if (parts.softLight) parts.softLight.intensity = mixN(26, 6 * (mood ? 0.60 : 1));
+  if (parts.hemi) parts.hemi.intensity = mixN(TUNE.hemi, TUNE.hemi * 0.7 * (mood ? 0.62 : 1));
   if (parts.ceilWash){
     const wc = new THREE.Color(ledTempPick().wash || ledTempPick().light).lerp(new THREE.Color(0xFFFFFF), 0.90);
     parts.ceilWash.color.copy(mood ? new THREE.Color(LAMP_MOOD_COLOR) : wc);
-    parts.ceilWash.intensity = (state.ledTemp === '6500' ? 0.32 : 0.30) * centralLightPlan().gain * (cenOn ? 1 : 0.30);
+    /* 중앙등이 꺼지는 COB 무드(안 시점)에서만 0.30 으로 — 전환 중에는 k 로 이어 내립니다 */
+    const cenK = (lm === 'cob') ? (1 - 0.70 * k) : 1;
+    parts.ceilWash.intensity = (state.ledTemp === '6500' ? 0.32 : 0.30) * centralLightPlan().gain * cenK * (ceilWashOn ? 1 : 0);
   }
 }
 
@@ -11436,7 +11600,13 @@ function updateInteriorVisibility(){
   if (parts.ceilFrame) parts.ceilFrame.visible = ceilOn;
   if (parts.lightGroup) parts.lightGroup.visible = ceilOn;
   if (parts.led) parts.led.visible = ceilOn;
-  if (parts.ceilWash) parts.ceilWash.visible = ceilOn;
+  /* 2026-12-29 — ceilWash(방향광)는 visible 를 꺼 버리면 Three.js 셰이더의 방향광 개수(NUM_DIR_LIGHTS)
+     가 달라져 모든 재질의 프로그램을 다시 링크합니다(시점 전환 '딜레이·튀는 한 프레임'의 원인).
+     조명은 항상 켜 둔 채 세기로만 끕니다(applyViewLighting) — 재컴파일 0. */
+  if (parts.ceilWash){
+    parts.ceilWash.visible = true;
+    if (ceilWashOn !== ceilOn){ ceilWashOn = ceilOn; applyViewLighting(); }
+  }
   applyLowCeilFx();
   /* 2중 벽 안쪽 층(안쪽 문)은 바깥 벽과 같은 규칙 — 카메라가 문 면 안쪽에 있을 때만 보입니다.
      바깥 컷어웨이에서는 바깥 벽과 함께 걷혀 문짝만 공중에 뜼지 않습니다. */
@@ -11478,6 +11648,7 @@ function initControls(){
     dragging = true;
     dragAcc.th = 0; dragAcc.ph = 0;   // 새 제스처 — 지난 드래그의 남은 회전량은 버립니다
     camAnim = 0;
+    settleViewTransition();            // 전환 트윈을 손으로 끊으면 클리핑·조명을 목표 시점으로 마무리
     orbitStop();
     if (quickView){ quickView = ''; syncQuickViews(); }
     /* 배치 모드 — 한 손가락 드래그는 카메라 대신 장비를 옮깁니다 */
@@ -11601,6 +11772,7 @@ function interiorMaxR(){
 function applyZoomGesture(k){
   if (!(k > 0) || !isFinite(k)) return;
   camAnim = 0;
+  settleViewTransition();
   if (quickView){ quickView = ''; syncQuickViews(); }
   const inside = state.view === 'interior';
   if (inside){
@@ -11999,7 +12171,7 @@ function frameBody(nowT){
   if (stepLampFade(nowT)) moving = true;
   if (camAnim){
     const u = Math.min(1, (nowT - camAnim) / camDur);
-    const e = easeInOutCubic(u);
+    const e = (camEase === 'out') ? easeOutCubic(u) : easeInOutCubic(u);
     cam.theta = camFrom.theta + (camTarget.theta - camFrom.theta) * e;
     cam.phi   = camFrom.phi   + (camTarget.phi   - camFrom.phi)   * e;
     cam.r     = camFrom.r     + (camTarget.r     - camFrom.r)     * e;
@@ -12008,12 +12180,20 @@ function frameBody(nowT){
     cam.tz    = camFrom.tz    + (camTarget.tz    - camFrom.tz)    * e;
     cam.fov   = camFrom.fov   + (camTarget.fov   - camFrom.fov)   * e;
     moving = true;
+    /* 시점 전환 중 안·밖 조명 블렌드 — 프레임마다 이어 녹입니다(탁 끊기는 번쩍임 0) */
+    if (lightAnim){
+      lightMix = lightAnim.from + (lightAnim.to - lightAnim.from) * e;
+      applyViewLighting();
+    }
     if (u >= 1){
       // 느린 기기에서도 목표 시점을 정확히 맞추도록 마지막에 한 번 맞춤
       camAnim = 0;
       Object.assign(cam, { theta: camTarget.theta, phi: camTarget.phi, r: camTarget.r, ty: camTarget.ty, fov: camTarget.fov, tx: camTarget.tx, tz: camTarget.tz });
       /* 화각도 목표값으로 확정 — 남은 프레임이 없어도 중간 화각으로 끝나지 않게 */
       if (camera.fov !== cam.fov){ camera.fov = cam.fov; camera.updateProjectionMatrix(); }
+      /* 열린 시점 → 닫힌 시점: 카메라가 도착한 지금 외벽·벽·조명을 최종 상태로 마감 */
+      if (viewTween){ applyViewState(); shadowDirty = true; }
+      else if (lightAnim){ lightAnim = null; lightMix = (state.view === 'interior' || state.view === 'cut') ? 1 : 0; applyViewLighting(); }
     }
   }
   /* 드래그 중 쌓인 회전량을 프레임당 한 번 적용 — 같은 프레임에 도착한 pointermove 를 합칩니다.
@@ -12128,6 +12308,7 @@ function frameBody(nowT){
   if (firstFrame && renderer && sizeReady){
     firstFrame = false;
     warmOptionTextures();     /* 첫 프레임 뒤 유휴 시간에 자재 텍스처 예열 */
+    scheduleViewWarm(0);      /* 시점 5종 셰이더 예열 — 첫 전환도 히치 0 */
     armTouchHint();           /* 터치 기기 — 첫 진입 조작 힌트 한 번 (2026-12-22) */
     const l = $('#stageLoad');
     if (l) l.classList.add('off');
@@ -14476,7 +14657,11 @@ function labCutVisibility(){
   if (parts.projectGroup) parts.projectGroup.visible = ceilOn;
   if (parts.lightGroup) parts.lightGroup.visible = ceilOn;
   if (parts.led) parts.led.visible = ceilOn;
-  if (parts.ceilWash) parts.ceilWash.visible = ceilOn;
+  /* 2026-12-29 — 방향광은 visible 를 끄지 않고 세기로만(셰이더 재링크 0). updateInteriorVisibility 와 같은 규칙 */
+  if (parts.ceilWash){
+    parts.ceilWash.visible = true;
+    if (ceilWashOn !== ceilOn){ ceilWashOn = ceilOn; applyViewLighting(); }
+  }
   if (parts.cap) parts.cap.visible = false;
   applyLowCeilFx();
   updateAcousticVisibility();
@@ -15892,6 +16077,7 @@ async function start(){
                      summary: shareSummaryLine, syncSummary: syncShareSummary,
                      get incoming(){ return shareIn; } };
   window.__beo = { THREE, scene, camera, renderer, lab, lift: LAB_ARM_LIFT, state, rebuild, setView, cam, camTarget, invalidate,
+    get lightMix(){ return lightMix; }, get viewTween(){ return viewTween; }, get viewWarmDone(){ return viewWarmDone; },
                    applyQuickView, quickViewSettings,
     simSpec, simQueryStr, blueprintHref, specSummary, leadMemoText, readSlots, consultItems,
     setDoorWidth: setDoorWidthMm, get doorWidthM(){ return doorWidthM(); }, get doorWidthMm(){ return Math.round(doorWidthM() * 1000); },

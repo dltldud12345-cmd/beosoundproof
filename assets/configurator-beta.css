@@ -766,13 +766,24 @@ input[type="range"]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;b
 .btn-pay svg{width:14px;height:14px;flex:none}
 .modal-acts .btn{width:100%;padding:13px 16px}
 .modal-tip{margin-top:10px;font-size:10.5px;color:var(--muted);line-height:1.6}
+/* 슬림 1줄 필 토스트 (2026-12-29) — 옵션 카드·버튼을 가리지 않는 유리 알약
+   · 폰(≤900px)에서는 JS(placeToast)가 3D 스테이지 위(캔버스) 중앙으로 자리를 잡아 카드 가림 0
+   · 문구는 짧게("03 시그니처 적용") · max-width 안에서 한 줄 말줄임 · 1.8초 자동 페이드아웃 */
 .toast{
-  position:fixed;left:50%;bottom:26px;transform:translate(-50%,14px);z-index:200;
-  padding:10px 16px;border-radius:999px;background:var(--ink);color:#fff;
-  font-size:12px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;
+  position:fixed;left:50%;bottom:26px;transform:translate(-50%,10px) scale(.97);z-index:200;
+  display:block;max-width:min(340px,calc(100vw - 32px));
+  padding:8px 15px;border-radius:999px;
+  background:rgba(18,21,24,.84);color:#fff;
+  -webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%);
+  border:1px solid rgba(255,255,255,.16);
+  box-shadow:0 10px 26px -14px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.08);
+  font-size:12px;font-weight:700;letter-spacing:-.02em;line-height:1.25;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;
+  opacity:0;pointer-events:none;
+  transition:opacity .2s ease,transform .24s cubic-bezier(.2,.8,.2,1);
 }
-.toast.on{opacity:1;transform:translate(-50%,0)}
-.toast.warn{background:#7E1F2B}
+.toast.on{opacity:1;transform:translate(-50%,0) scale(1)}
+.toast.warn{background:rgba(126,31,43,.92)}
 
 /* ============================ 조합 저장 슬롯 ============================ */
 .slots{display:grid;gap:7px;margin-top:2px}
