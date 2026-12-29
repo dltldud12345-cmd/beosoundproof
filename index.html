@@ -1057,6 +1057,9 @@
 .used-note{margin-top:16px;font-size:var(--fs-3);line-height:1.75;color:var(--muted)}
 .used-note a{color:var(--ink-2);border-bottom:1px solid var(--line);transition:color .2s var(--ease-out),border-color .2s var(--ease-out)}
 .used-note a:hover{color:var(--accent-dark);border-color:var(--accent-dark)}
+/* 2026-12-29 · 인라인 소셜 링크 터치 타겟 44px — 레이아웃은 그대로 두고 히트영역만 넓힌다 */
+.used-note a{position:relative}
+.used-note a::before{content:"";position:absolute;left:-4px;right:-4px;top:50%;height:44px;transform:translateY(-50%)}
 .used-points{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(14px,2vw,22px);margin-top:clamp(26px,3.4vw,36px)}
 .used-points div{padding:24px 0 0;border-top:1px solid var(--line)}
 .used-points b{display:block;font-size:var(--fs-5);letter-spacing:-.02em}
@@ -1132,6 +1135,9 @@ html.mk-open{overflow:hidden}
 .mk-spin{display:inline-block;width:15px;height:15px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:mkspin .8s linear infinite;vertical-align:-3px;margin-right:8px}
 .mk-empty{margin-top:2px;padding:clamp(30px,5vw,48px) clamp(20px,4vw,32px);text-align:center;border:1px dashed var(--line);border-radius:var(--r-card);background:linear-gradient(180deg,#fff,var(--paper))}
 .mk-empty[hidden]{display:none}
+/* 2026-12-29 · 매물 0건·오류로 빈 상태를 보여 줄 때는 필터·도움말을 접고 CTA 만 남긴다 (grid hidden 속성이 display:grid 에 먹히지 않던 것도 함께 수정) */
+.mk-grid[hidden]{display:none}
+.mk.is-zero .mk-filters,.mk.is-zero .mk-help{display:none}
 .mk-empty .mk-empty-ic{width:54px;height:54px;margin:0 auto 16px;border-radius:var(--r-card);background:var(--accent-tint);display:flex;align-items:center;justify-content:center;color:var(--accent-dark)}
 .mk-empty b{display:block;font-size:var(--fs-5);letter-spacing:-.03em}
 .mk-empty p{margin:10px auto 0;max-width:44em;font-size:var(--fs-4);line-height:1.8;color:var(--body)}
@@ -4037,6 +4043,19 @@ html.mk-open{overflow:hidden}
       return rpc("market_listings", {});
     });
   }
+  /* 2026-12-29 · 응답이 끝내 오지 않아도 '불러오는 중…'에 갇히지 않게 10초 뒤 오류·빈 상태로 전환 */
+  var MKT_LOAD_TIMEOUT_MS = 10000;
+  function withTimeout(p, ms){
+    return new Promise(function(resolve, reject){
+      var done = false;
+      var t = setTimeout(function(){
+        if (done) return; done = true;
+        var e = new Error("market listings timeout"); e.code = "TIMEOUT"; reject(e);
+      }, ms);
+      p.then(function(v){ if (done) return; done = true; clearTimeout(t); resolve(v); },
+             function(e){ if (done) return; done = true; clearTimeout(t); reject(e); });
+    });
+  }
 
   /* ---------- 목록 ---------- */
   function setLoading(on){
@@ -4050,18 +4069,23 @@ html.mk-open{overflow:hidden}
       return;
     }
     setLoading(true);
-    fetchListings().then(function(rows){
+    withTimeout(fetchListings(), MKT_LOAD_TIMEOUT_MS).then(function(rows){
       state.all = Array.isArray(rows) ? rows : [];
       render();
     }).catch(function(e){
       setLoading(false);
       showEmpty("매물을 불러오지 못했습니다", "잠시 후 다시 시도해 주세요. 계속되면 전화나 견적 신청 페이지로 접수해 주시면 바로 확인해 드립니다.", true);
+      /* 2026-12-29 · '연결 오류: Failed to fetch' 같은 영문 기술 메시지를 고객 화면에 노출하지 않는다 */
+      try { console.warn("[market] 목록 로드 실패", e); } catch (_e) {}
       var sub = $("mk-sub");
-      if (sub) sub.textContent = "연결 오류: " + e.message;
+      if (sub) sub.textContent = (e && e.code === "TIMEOUT") ? "응답이 늦어 목록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요." : "목록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.";
     }).then(function(){ setLoading(false); });
   }
   function showEmpty(title, text, keepCount){
     var empty = $("mk-empty"), grid = $("mk-grid");
+    setLoading(false);
+    var mkEl = $("mk-market");
+    if (mkEl) mkEl.classList.add("is-zero");
     var t = $("mk-empty-title"), p = $("mk-empty-text");
     if (t) t.textContent = title;
     if (p) p.textContent = text;
@@ -4088,6 +4112,9 @@ html.mk-open{overflow:hidden}
     if (f.sort === "price_asc") list.sort(function(a,b){ return (a.price||0) - (b.price||0); });
     else if (f.sort === "price_desc") list.sort(function(a,b){ return (b.price||0) - (a.price||0); });
     else list.sort(function(a,b){ return bumpOrder(b) - bumpOrder(a) || (new Date(b.created_at) - new Date(a.created_at)); });
+
+    var mkEl = $("mk-market");
+    if (mkEl) mkEl.classList.toggle("is-zero", !state.all.length);
 
     var total = $("mk-total");
     if (total) total.textContent = String(state.all.length);
