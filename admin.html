@@ -1259,6 +1259,13 @@
   .qi-lgamt input:disabled{background:#FBFAF7;color:#B4ADA1}
   .qi-lgamt small{font-size:var(--fs-1);font-weight:700;color:var(--muted);line-height:1.3}
   .qi-lgcell.on .qi-lgamt small{color:rgba(244,240,231,.7)}
+  /* ❄️ 에어컨 해체 · 이전 — 이전설치·철거 문서 전용 옵션 (없음 / 해체만 / 해체·이전 + 금액) */
+  #qi-airconwrap{display:grid;gap:var(--sp-1)}
+  .qi-ac-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-0)}
+  .qi-ac-chips .qi-chip{width:100%;min-width:0;text-align:center;white-space:normal;line-height:1.25;min-height:44px;padding:var(--sp-1) var(--sp-0)}
+  .qi-ac-amt{gap:4px}
+  .qi-ac-amt input{height:42px;font-size:var(--fs-3);font-weight:800;font-variant-numeric:tabular-nums}
+  .qi-ac-amt small{font-size:var(--fs-1);font-weight:700;color:#6B665C;line-height:1.4}
   /* 최근 문의 고객 — 고객명·연락처 칸 바로 위, 손가락으로 누르기 좋은 가로 스크롤 칩 */
   .qi-recents-wrap{display:grid;gap:var(--sp-0);min-width:0;max-width:100%}
   .qi-recents-hd{display:flex;align-items:baseline;justify-content:space-between;gap:var(--sp-1);font-size:var(--fs-1);font-weight:700;color:#6B665C}
@@ -1369,6 +1376,8 @@
   .qi-line.tot{font-size:var(--fs-2);font-weight:800;color:#0F6B57}
   .qi-line.tot b{font-size:var(--fs-4);color:#0F6B57;letter-spacing:-.02em}
   .qi-line.disc b{color:#8A6B3C}
+  .qi-line.ac b{color:#14243A}
+  .qi-line.ac small{font-weight:600;color:#6B665C;font-size:10px}
   .qi-line .qi-strike{text-decoration:line-through;color:#6B665C;font-weight:700;font-size:var(--fs-2)}
   .qi-fold{padding:0}
   /* <details>에 display:grid(.qi-sec)나 overflow:hidden을 주면 접힌 summary가 높이 0으로 사라진다 → 껍데기만 카드로 */
@@ -7599,6 +7608,11 @@ function contractData(q){
   var inst = installOf(q);
   var m = moneyOf(q);
   var pay = payOf(q);
+  /* ❄️ 에어컨 해체 · 이전 — 견적서·계약서 창에서 저장한 문서(q:<id>)의 옵션.
+     금액이 있으면 카드 금액에도 합산해 계약 금액 표·잔금이 문서와 같은 숫자가 되게 한다 */
+  var sdoc = qdocStore()["q:" + String(q.id || "")] || null;
+  var acMode = qiAirconMode(sdoc), acAmt = qiAirconAmt(sdoc);
+  if (acMode) m = qiAirconAddToMoney(m, sdoc, pay);
   var work = isNewB
     ? "신규 부스 맞춤 제작 · 설치"
     : ("이전 제품: " + (boothLabel(q.booth_type) || "유형 미상") + (q.brand ? " (" + q.brand + ")" : "") + " · " + sizeLine(q));
@@ -7620,8 +7634,11 @@ function contractData(q){
     supplier: SUPPLIER,
     date: inst.date ? fmtDay(inst.date) + (inst.time ? " " + inst.time : "") : (q.desired_date ? fmtDay(q.desired_date) + " (희망)" : "확정 예정"),
     /* 🪜 사다리차·양중비 — 대표님이 견적서·계약서 창에서 켠 항목(이 기기에 저장된 문서 값) */
-    ladRows: qiLadderRows(qdocStore()["q:" + String(q.id || "")] || null),
-    ladTitle: qiLadderTitle(qdocStore()["q:" + String(q.id || "")] || null)
+    ladRows: qiLadderRows(sdoc),
+    ladTitle: qiLadderTitle(sdoc),
+    /* ❄️ 에어컨 해체·이전 — 금액이 있으면 총액에 포함, 비었으면 ‘별도’ */
+    airconRows: acMode ? [{ l: qiAirconName(sdoc), v: acAmt > 0 ? qiNum(acAmt) + "원 (총액 포함)" : "별도" }] : [],
+    airconTitle: "에어컨 해체 · 이전"
   };
 }
 function payVatLine(d){
@@ -7705,6 +7722,9 @@ function customerData(q, o){
   var isNewB = isNewBoothQuote(q);
   var inst = installOf(q);
   var m = moneyOf(q);
+  /* ❄️ 에어컨 해체·이전 — 저장된 문서(q:<id>)에 옵션이 있으면 금액에 합산하고 문구에도 한 줄 넣는다 */
+  var sdocAC = qdocStore()["q:" + String(q.id || "")] || null;
+  if (qiAirconMode(sdocAC)) m = qiAirconAddToMoney(m, sdocAC, payOf(q));
   var pm = parseMemo(q.memo);
   var fe = elvVal(q.from_elevator), te = elvVal(q.to_elevator);
   /* [에어컨] 태그가 없어도 메모 본문에 적힌 에어컨 이야기는 안내에 넣는다 */
@@ -7737,7 +7757,9 @@ function customerData(q, o){
     noToElv: !!toRegion && q.to_elevator === "없음",
     /* 🪜 사다리차·양중비 — 대표님이 견적서·계약서 창에서 켠 항목(이 기기에 저장된 문서 값)을
        간단 견적·예약 확정 문구에도 그대로 넣는다. 저장된 문서가 없으면 아무 줄도 넣지 않는다 */
-    lad: qiLadderLines(qdocStore()["q:" + String(q.id || "")] || null)
+    lad: qiLadderLines(sdocAC),
+    /* ❄️ 에어컨 해체·이전 — 같은 저장 문서의 옵션 (없으면 빈 배열) */
+    acLines: qiAirconSmsLines(sdocAC)
   };
   if (o) Object.keys(o).forEach(function(k){ if (o[k] !== undefined && o[k] !== null) d[k] = o[k]; });
   return d;
@@ -7851,6 +7873,7 @@ function simpleQuoteMessage(d){
     out.push("바로 안내드리겠습니다.");
   }
   (d.lad || []).forEach(function(l){ out.push("· " + l); });
+  (d.acLines || []).forEach(function(l){ out.push("· " + l); });
   if (!d.isNew && d.cat !== "판매·철거"){
     var rt = qiRouteShort(d.from, d.to);
     if (rt) out.push("· 구간: " + rt);
@@ -7933,6 +7956,7 @@ function bookingConfirmMessage(d){
     out.push("· 사다리차·양중비 필요 시");
     out.push("고객 부담");
   }
+  (d.acLines || []).forEach(function(l){ out.push("· " + l); });
   if (dep) {
     out.push(d.pay === "카드결제"
       ? "계약금 " + krwHuman(dep) + " 결제 확인되면"
@@ -8209,6 +8233,14 @@ function drawContract(c, W, H, d, q, logo){
     y = sectionLabel(d.ladTitle || "사다리차 · 양중비", y);
     y += 8;
     y = kvTable(y, d.ladRows.map(function(r){ return [r.l, r.v]; }), 200);
+  }
+
+  /* ── ❄️ 에어컨 해체 · 이전 (이전설치·철거 문서 · 금액은 품목 금액에 합산) ── */
+  if (d.airconRows && d.airconRows.length){
+    y += 30;
+    y = sectionLabel(d.airconTitle || "에어컨 해체 · 이전", y);
+    y += 8;
+    y = kvTable(y, d.airconRows.map(function(r){ return [r.l, r.v]; }), 200);
   }
 
   /* ── 계약 금액 표 ── */
@@ -14927,7 +14959,9 @@ function openContractModal(q){
       to: placeOf(g("sd-to"), g("sd-tfl"), te),
       noFromElv: !isNewB && fe === "없음",
       noToElv: te === "없음",
-      total: m.total, supply: m.supply, vat: m.vat, deposit: m.deposit, balance: m.balance, pay: SEDIT_PAY
+      total: m.total, supply: m.supply, vat: m.vat, deposit: m.deposit, balance: m.balance, pay: SEDIT_PAY,
+      /* 일정 수정 창의 금액 칸 값 그대로 문구를 만든다 — 저장 문서의 에어컨 옵션 줄은 넣지 않는다 */
+      acLines: []
     });
   }
   document.getElementById("sd-copy-quote").addEventListener("click", function(){
@@ -17455,6 +17489,8 @@ function qiTotals(d){
   var rate = d.pay === "현금결제" ? 0 : 0.1;
   var sum = 0;
   (d.items || []).forEach(function(it){ sum += Number(it.amt) || 0; });
+  /* ❄️ 에어컨 해체·이전 — 당사 시공 옵션 비용이라 품목 금액에 합산한다(0/빈칸이면 0 — ‘별도’ 표기) */
+  sum += qiAirconAmt(d);
   /* 2026-12-23 — 카드와 같은 공용 헬퍼(moneySplit)로 나눈다.
      · 품목 금액이 부가세 포함 총액(vatIncluded)이면 총액 기준: 부가세 = round(총액 ÷ 11), 공급가액 = 총액 − 부가세
      · 품목 금액이 공급가액이면 공급가액 기준: 부가세 = round(공급가액 × 10%), 총액 = 공급가액 + 부가세
@@ -17512,6 +17548,76 @@ function qiLadderNote(d){
 function qiLadderLines(d){
   return qiLadderRows(d).map(function(r){ return r.l + " " + r.v; });
 }
+/* ❄️ 에어컨 해체 · 이전 — 이전설치·철거 문서의 당사 시공 옵션 (2026-12-29 대표 지시).
+   없음(기본) · 해체만 30,000원 · 해체·이전 50,000원 — 금액은 자유 수정, 비우면 ‘별도’로만 표기하고 총액에 더하지 않는다.
+   사다리차·양중비(기사 별도 정산 · 총액 미포함)와 달리 품목 한 줄로 들어가 공급가액·부가세·총액에 합산된다.
+   신규설치 문서에는 적용하지 않는다 — 신규설치의 ‘에어컨 라인 벽체 매설’ 옵션과 섞이지 않게. */
+var QI_AIRCON_FEE = { remove: 30000, move: 50000 };
+var QI_AIRCON_LABEL = { remove: "에어컨 해체만", move: "에어컨 해체·이전" };
+var QI_AIRCON_SHORT = { remove: "해체만", move: "해체·이전" };
+function qiAirconMode(d){
+  d = d || {};
+  var qt = d.qtype || (d.isNew === false ? "이전설치" : "신규설치");
+  if (qt === "신규설치") return "";
+  return (d.airconMode === "remove" || d.airconMode === "move") ? d.airconMode : "";
+}
+function qiAirconAmt(d){
+  if (!qiAirconMode(d)) return 0;
+  var n = Math.round(Number(String(d.airconAmt == null ? "" : d.airconAmt).replace(/[^0-9]/g, "")) || 0);
+  return n > 0 ? n : 0;
+}
+function qiAirconName(d){ var m = qiAirconMode(d); return m ? QI_AIRCON_LABEL[m] : ""; }
+/* 문서·복사 문구용 한 줄 — ‘에어컨 해체·이전 50,000원 (총액 포함)’ / ‘에어컨 해체만 별도’ */
+function qiAirconLine(d){
+  var m = qiAirconMode(d); if (!m) return "";
+  var a = qiAirconAmt(d);
+  return QI_AIRCON_LABEL[m] + " " + (a > 0 ? qiNum(a) + "원 (총액 포함)" : "별도");
+}
+/* 문자용 한 줄 — 금액은 만원 단위로 줄여 말풍선 폭 안에 */
+function qiAirconSmsLines(d){
+  var m = qiAirconMode(d); if (!m) return [];
+  var a = qiAirconAmt(d);
+  return [QI_AIRCON_LABEL[m] + (a > 0 ? " 포함 (" + krwHuman(a) + ")" : " 별도")];
+}
+/* 접수 메모 [에어컨]·수정 칸(ov.__airconOverride) 문구 → { mode, amt } 또는 null(모호·없음)
+   예: ‘벽걸이 에어컨 해체만(+30,000원)’ · ‘벽걸이 에어컨 해체·이동(+50,000원, 실외기 포함)’ · ‘해체만’ · ‘이동 5만원’ */
+function qiAirconFromText(txt){
+  var s = String(txt == null ? "" : txt).replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
+  if (!s) return null;
+  if (/^(?:없음|없|미사용|no|none|×|-)$/i.test(s)) return null;
+  if (/^(?:있음|유|y|yes)$/i.test(s)) return null;   /* ‘있음’만으로는 해체만·이동을 가릅니다 — 비워 둡니다 */
+  var c = s.replace(/\s/g, "");
+  var moveRe = /해체(?:후|및)?[·・.,:\/\-]?(?:이전|이동)/;
+  if (/해체만/.test(c) && moveRe.test(c)) return null;   /* 두 선택지를 나란히 적은 문구는 모호 — 비워 둡니다 */
+  var isMove = moveRe.test(c) || /(?:이전|이동|옮김|옮기|재설치)/.test(c);
+  var isRem = /(?:해체|철거|분리|탈착)/.test(c);
+  if (!isMove && !isRem) return null;
+  var amt = 0;
+  var mWon = s.match(/(\d[\d,]{2,})\s*원/);
+  if (mWon) amt = Number(mWon[1].replace(/,/g, ""));
+  if (!amt){
+    var mMan = s.match(/(\d+(?:\.\d+)?)\s*만\s*(?:(\d)\s*천)?\s*(?:원)?/);
+    if (mMan) amt = Math.round(Number(mMan[1]) * 10000 + Number(mMan[2] || 0) * 1000);
+  }
+  if (!amt){
+    var mCheon = s.match(/(\d+)\s*천\s*원?/);
+    if (mCheon) amt = Number(mCheon[1]) * 1000;
+  }
+  return { mode: isMove ? "move" : "remove", amt: amt > 0 ? amt : 0 };
+}
+/* 카드 금액(moneyOf)에 에어컨 옵션 금액을 합산 — 문서의 부가세 기준(vatIncluded)을 따라
+   총액 기준이면 총액에 더해 나누고, 공급가액 기준이면 공급가액에 더해 다시 나눈다(잔금도 다시 계산). */
+function qiAirconAddToMoney(m, d, pay){
+  var amt = qiAirconAmt(d);
+  if (!amt) return m;
+  var rate = vatRateFor(pay || "");
+  var sp = d && d.vatIncluded
+    ? moneySplit((Number(m.total) || 0) + amt, "total", rate)
+    : moneySplit((Number(m.supply) || 0) + amt, "supply", rate);
+  var dep = (m.deposit === "" || m.deposit == null || isNaN(Number(m.deposit))) ? 0 : Number(m.deposit);
+  return Object.assign({}, m, { supply: sp.supply, vat: sp.vat, total: sp.total,
+    balance: Math.max(0, sp.total - dep) });
+}
 /* 주소에 엘리베이터가 없다고 적혀 있는지 — 자동 체크는 하지 않고 칩에 표시만 한다 */
 function qiNoElevator(txt){
   var s = String(txt == null ? "" : txt).replace(/\s+/g, "");
@@ -17541,10 +17647,16 @@ function qiDepositOf(d){
 function qiDoc(d){
   var t = qiTotals(d);
   var qtype = d.qtype || (d.isNew === false ? "이전설치" : "신규설치");
+  var acMode = qiAirconMode(d), acAmt = qiAirconAmt(d);
   /* 옵션 사항은 신규설치 문서에만 그린다 — 이전설치·철거는 새로 짓는 옵션이라 쓰지 않는다 */
   var opts = qtype !== "신규설치" ? [] : (d.options || []).filter(function(o){ return o.on && String(o.label || "").trim(); })
     .map(function(o){ return qiClean(o.label).trim(); }).filter(Boolean);
   var notes = String(d.notes || "").split(/\r?\n/).map(function(s){ return qiClean(s).trim(); }).filter(Boolean);
+  var itemsDoc = (d.items || []).map(function(it){
+    return { name: qiClean(it.name).trim(), spec: qiClean(it.spec).trim(), qty: it.qty, amt: it.amt };
+  });
+  /* ❄️ 에어컨 해체·이전 — 금액이 있으면 품목 한 줄(총액 합산), 비우면 ‘별도’ 행(합산 0) */
+  if (acMode) itemsDoc.push({ name: QI_AIRCON_LABEL[acMode], spec: "", qty: 1, amt: acAmt || "", isAircon: true });
   return {
     kind: d.kind === "계약서" ? "계약서" : "견적서", qtype: qtype,
     pay: d.pay, name: qiClean(d.name).trim(), phone: String(d.phone || "").trim(),
@@ -17557,9 +17669,8 @@ function qiDoc(d){
     workDays: workDaysNorm(d.workDays),
     ladder: qiLadderLines(d),
     ladRows: qiLadderRows(d), ladTitle: qiLadderTitle(d), ladNote: qiLadderNote(d),
-    items: (d.items || []).map(function(it){
-      return { name: qiClean(it.name).trim(), spec: qiClean(it.spec).trim(), qty: it.qty, amt: it.amt };
-    }),
+    aircon: acMode ? { mode: acMode, name: QI_AIRCON_LABEL[acMode], amt: acAmt, text: qiAirconLine(d) } : null,
+    items: itemsDoc,
     options: opts, notes: notes, t: t, vatIncluded: !!d.vatIncluded, deposit: qiDepositOf(d),
     specRows: qiSpecRows(d),
     disc: t.disc, discLabel: qiClean(d.discLabel || "대표 특별 할인").trim() || "대표 특별 할인"
@@ -17811,6 +17922,7 @@ function qiDraw(c, W, H, doc, logo){
       c.fillText(it.isDisc ? "—" : String(it.qty || 1), PAD + noW + nameW + specW + qtyW / 2, midY);
       c.textAlign = "right";
       if (it.isDisc){ c.fillStyle = QIC.goldInk2; c.font = qiF(800, 14.5); c.fillText("−" + qiNum(t.disc) + " 원", RIGHT - 14, midY); }
+      else if (it.isAircon && !qiNum(it.amt)){ c.fillStyle = QIC.goldInk2; c.font = qiF(800, 14); c.fillText("별도", RIGHT - 14, midY); }
       else { c.fillStyle = QIC.navy; c.font = qiF(700, 14); c.fillText(qiNum(it.amt) ? qiNum(it.amt) + " 원" : "-", RIGHT - 14, midY); }
       c.textBaseline = "alphabetic"; c.textAlign = "left";
     }
@@ -18133,6 +18245,8 @@ function qiApplyType(d, type){
   d.items = items.concat(extras);
   d.qtype = type;
   d.isNew = type === "신규설치";
+  /* ❄️ 에어컨 해체·이전 옵션은 신규설치 문서에서 쓰지 않는다 — 유형을 신규설치로 바꾸면 비운다 */
+  if (type === "신규설치"){ d.airconMode = ""; d.airconAmt = ""; }
   var hl = String(d.headline || "").trim();
   if (!hl || hl === qiTypeHeadline(prev, spec)) d.headline = qiTypeHeadline(type, spec);
 }
@@ -18195,6 +18309,7 @@ function qiApplySaved(base, saved, withCustomer){
    "deposit", "spec", "fromPlace", "fromSpec", "toSpec", "docNo", "docKey", "simUrl", "disc", "discLabel",
    "maker", "grade", "wmm", "dmm", "hmm", "serverDocId", "schedId", "workTime", "workDays",
    "ladderFrom", "ladderTo", "carryFrom", "carryTo", "carryFromAmt", "carryToAmt",
+   "airconMode", "airconAmt",
    "status", "sentAt", "statusAt", "careId", "sentMemo", "schedDate", "schedTime"];
   if (withCustomer) keys = keys.concat(["name", "phone", "date", "workDate", "place"]);
   keys.forEach(function(k){
@@ -18313,7 +18428,7 @@ function qiBlank(){
     options: qiOptionDefaults(),
     notes: qiNotesDefault("견적서", true, "카드결제"),
     ladderFrom: false, ladderTo: false, carryFrom: false, carryTo: false,
-    carryFromAmt: "", carryToAmt: "",
+    carryFromAmt: "", carryToAmt: "", airconMode: "", airconAmt: "",
     quoteId: "", docNo: "", docKey: "", serverDocId: "", disc: 0, discLabel: "대표 특별 할인", simUrl: "",
     status: "", sentAt: "", statusAt: "", careId: "", sentMemo: ""
   };
@@ -18511,6 +18626,13 @@ function qiFromQuote(q){
   var pay = payOf(q);
   var isNew = isNewBoothQuote(q);
   var pm = parseMemo(q.memo);
+  /* ❄️ 에어컨 해체 · 이전 — ✏️ 수정의 에어컨 칸(ov.__airconOverride)이 [에어컨] 메모보다 우선.
+     ‘해체만(+30,000원)’·‘해체·이동(+50,000원, 실외기 포함)’처럼 해체/이전/이동과 금액이 있으면 자동 매핑,
+     모호하거나 ‘없음’이면 선택 없음 유지 — 자동 저장·외부 발송은 하지 않는다. */
+  var acSrc = String((q.__airconOverride != null && String(q.__airconOverride).trim() !== "") ? q.__airconOverride : (pm.aircon || "")).trim();
+  var acAuto = qiAirconFromText(acSrc);
+  var acMode0 = acAuto ? acAuto.mode : "";
+  var acAmt0 = acAuto ? String(acAuto.amt > 0 ? acAuto.amt : QI_AIRCON_FEE[acAuto.mode]) : "";
   /* 제조사 · 부스 유형 · 규격 — 구조화 값이 우선, 비면 자동분류 파서로 채운다 */
   var spr = qiSpecFromQuote(q);
   var grade = spr.grade || String(q.brand || "").replace(/^\[신규부스\]\s*/, "").trim();
@@ -18584,7 +18706,7 @@ function qiFromQuote(q){
         vatIncluded: docVatInc, deposit: "", isNew: isNew,
         options: opts, notes: notesBase,
         ladderFrom: false, ladderTo: false, carryFrom: false, carryTo: false,
-        carryFromAmt: "", carryToAmt: "",
+        carryFromAmt: "", carryToAmt: "", airconMode: acMode0, airconAmt: acAmt0,
         quoteId: String(raw.id || ""), docNo: "", docKey: "", disc: 0, discLabel: "대표 특별 할인"
       };
     }
@@ -18602,7 +18724,7 @@ function qiFromQuote(q){
       vatIncluded: docVatInc, deposit: "", isNew: isNew,
       options: opts, notes: notesBase,
       ladderFrom: false, ladderTo: false, carryFrom: false, carryTo: false,
-      carryFromAmt: "", carryToAmt: "",
+      carryFromAmt: "", carryToAmt: "", airconMode: acMode0, airconAmt: acAmt0,
       quoteId: String(raw.id || ""), docNo: "", docKey: "", disc: 0, discLabel: "대표 특별 할인"
     };
   }
@@ -18639,7 +18761,7 @@ function qiFromQuote(q){
     vatIncluded: vatInc0, deposit: "", isNew: isNew,
     options: opts, notes: notesBase,
     ladderFrom: false, ladderTo: false, carryFrom: false, carryTo: false,
-    carryFromAmt: "", carryToAmt: "",
+    carryFromAmt: "", carryToAmt: "", airconMode: "", airconAmt: "",
     quoteId: String(raw.id || ""), docNo: "", docKey: "", disc: disc0, discLabel: discLabel0
   };
 }
@@ -18752,6 +18874,45 @@ function qiLadderSync(){
     Array.prototype.forEach.call(document.querySelectorAll('#qi-body [data-qi-lgf="' + k + '"]'), function(el){ el.hidden = !show; });
   });
 }
+/* ❄️ 에어컨 해체 · 이전 — 없음(기본) / 해체만 / 해체·이전 3택 + 고른 경우에만 금액 칸.
+   이전설치·철거 문서에만 보인다(신규설치는 기존 ‘에어컨 라인 벽체 매설’ 옵션 그대로). */
+var QI_AC_OPTIONS = [
+  { v: "", label: "없음" },
+  { v: "remove", label: "❄️ 해체만" },
+  { v: "move", label: "❄️ 해체·이전" }
+];
+function qiAirconBrief(d){
+  d = d || QI || {};
+  var m = qiAirconMode(d);
+  if (!m) return "없음";
+  var a = qiAirconAmt(d);
+  return QI_AIRCON_SHORT[m] + " · " + (a > 0 ? qiNum(a) + "원" : "별도");
+}
+function qiAirconHtml(){
+  var d = QI, m = qiAirconMode(d) || "";
+  var h = ['<div class="qi-ac">'];
+  h.push('<div class="qi-ac-chips">' + QI_AC_OPTIONS.map(function(o){
+    var on = m === o.v;
+    return '<button type="button" class="qi-chip' + (on ? " on" : "") + '" data-qi-ac="' + o.v + '" aria-pressed="' + (on ? "true" : "false") + '">' + o.label + '</button>';
+  }).join("") + '</div>');
+  if (m){
+    var amt = d.airconAmt == null ? "" : String(d.airconAmt);
+    h.push('<label class="qi-f qi-ac-amt"><span>' + qiEsc(QI_AIRCON_LABEL[m]) + ' 금액 (원) — ' + (d.vatIncluded ? "부가세 포함" : "부가세 별도") + '</span>'
+      + '<input class="qi-in" type="number" min="0" step="10000" inputmode="numeric" data-qi-ac-amt="1" value="' + qiEsc(amt) + '" placeholder="비우면 별도">'
+      + '<small>기본 ' + qiNum(QI_AIRCON_FEE[m]) + '원 — 금액을 고치거나 비우면 ‘별도’로 표기하고 총액에 더하지 않습니다.</small></label>');
+  }
+  h.push('<p class="qi-hint">'
+    + (d.qtype === "철거" ? "철거 문서에서는 보통 <b>해체만</b>을 씁니다." : "부스 안 벽걸이 에어컨을 해체하거나 옮기는 비용입니다(실외기 포함 · 재설치는 별도 업체).")
+    + ' 고른 옵션은 견적서·계약서 <b>품목 한 줄</b>로 들어가고, 금액이 있으면 <b>총액에 합산</b>됩니다.</p>');
+  h.push('</div>');
+  return h.join("");
+}
+function qiAirconRefresh(){
+  var wrap = document.getElementById("qi-airconwrap");
+  if (wrap) wrap.innerHTML = qiAirconHtml();
+  var br = document.getElementById("qi-aircon-brief");
+  if (br) br.textContent = qiAirconBrief(QI);
+}
 /* 금액 요약 — 신규설치 제작 견적(단가 계산기)과 같은 순서: 총액(부가세 포함) → 공급가액 → 부가세 10% → 합계 */
 function qiSumHtml(){
   var t = qiTotals(QI);
@@ -18765,6 +18926,11 @@ function qiSumHtml(){
     out.push('<div class="qi-line disc"><span>' + qiEsc(QI.discLabel || "대표 특별 할인") + '</span><b>−' + won(t.disc) + '</b></div>');
   }
   out.push('<div class="qi-line tot"><span>' + (t.disc ? "최종 특별가 (부가세 포함)" : "총액 (부가세 포함)") + '</span><b>' + (has ? ((qiNum(t.total) || "0") + "원") : "금액 미입력") + '</b></div>');
+  /* ❄️ 에어컨 해체·이전 — 총액에 합산된 옵션 비용을 한 줄로 밝힌다(비워 두면 ‘별도’ · 총액 미포함) */
+  if (qiAirconMode(QI)){
+    var acSumAmt = qiAirconAmt(QI);
+    out.push('<div class="qi-line ac"><span>❄️ ' + qiEsc(qiAirconName(QI)) + ' <small>' + (acSumAmt > 0 ? "(품목 금액에 합산)" : "(별도 · 총액 미포함)") + '</small></span><b>' + (acSumAmt > 0 ? qiNum(acSumAmt) + "원" : "별도") + '</b></div>');
+  }
   out.push('<div class="qi-line"><span>공급가액</span><b>' + won(t.supply) + '</b></div>');
   out.push('<div class="qi-line"><span>부가세' + (rate === 0 ? ' (현금결제 · 없음)' : ' (공급가액 × 10%)') + '</span><b>' + won(t.vat) + '</b></div>');
   out.push('<div class="qi-line"><span>합계 (청구 금액)</span><b>' + won(t.total) + '</b></div>');
@@ -19029,6 +19195,12 @@ function qiRenderBody(){
   h.push('<details class="qi-fold qi-sec-card" data-qifold="ladder"' + (QI_FOLD.ladder ? " open" : "") + '>'
     + '<summary>🪜 사다리차 · 양중비<small>' + qiEsc(qiLadderBrief(d)) + '</small></summary>'
     + '<div class="qi-foldin"><div id="qi-ladderwrap">' + qiLadderHtml() + '</div></div></details>');
+  /* ⑥-2 ❄️ 에어컨 해체 · 이전 — 이전설치·철거 문서에만(신규설치 무영향) */
+  if (d.qtype !== "신규설치"){
+    h.push('<details class="qi-fold qi-sec-card" data-qifold="aircon"' + (QI_FOLD.aircon ? " open" : "") + '>'
+      + '<summary>❄️ 에어컨 해체 · 이전<small id="qi-aircon-brief">' + qiEsc(qiAirconBrief(d)) + '</small></summary>'
+      + '<div class="qi-foldin"><div id="qi-airconwrap">' + qiAirconHtml() + '</div></div></details>');
+  }
   /* ⑦ 문서 설정 (설치 유형 · 문서 구분 · 제목 · 품목 상세) */
   h.push(qiDocSetSecHtml());
   /* ⑧ 옵션 사항 — 신규설치만 */
@@ -19177,6 +19349,7 @@ function qiGuideText(d){
     out.push("· 잔금: " + qiNum(t.total - d.deposit) + "원");
   }
   qiLadderLines(d).forEach(function(s){ out.push("· " + s); });
+  if (qiAirconMode(d)) out.push("· " + qiAirconLine(d));
   if (d.simUrl){ out.push("· 3D 미리보기"); out.push("  " + d.simUrl); }
   out.push("· 진행 원하시면");
   out.push("  편한 날짜 알려주세요.");
@@ -19312,6 +19485,7 @@ function qiSmsNewBoothBody(d, t){
     out.push("· 금액: 확인 후 안내드리겠습니다.");
   }
   qiSmsLadderLines(d).forEach(function(s){ out.push(s); });
+  qiAirconSmsLines(d).forEach(function(s){ out.push("· " + s); });
   qiSmsPayBlock(d.pay).forEach(function(l){ out.push(l); });
   if (total > 0){
     out.push("");
@@ -19374,6 +19548,7 @@ function qiSmsBody(d){
     out.push("확인 후 안내드리겠습니다.");
   }
   qiSmsLadderLines(d).forEach(function(s){ out.push(s); });
+  qiAirconSmsLines(d).forEach(function(s){ out.push("· " + s); });
   msgPayLines(d.pay).forEach(function(l){ out.push(l); });
   if (total > 0){
     out.push("");
@@ -19482,6 +19657,7 @@ function qiExtContractDoc(e){
     carryFrom: !!e.carryFrom && sides.from, carryTo: !!e.carryTo && sides.to,
     carryFromAmt: e.carryFromAmt == null ? "" : String(e.carryFromAmt),
     carryToAmt: e.carryToAmt == null ? "" : String(e.carryToAmt),
+    airconMode: "", airconAmt: "",
     quoteId: "", docNo: qiDocNo("계약서"), docKey: "", disc: 0, discLabel: "대표 특별 할인", simUrl: ""
   };
 }
@@ -19685,7 +19861,8 @@ function qiContractMessage(d){
     supply: t.supply, vat: t.vat, total: total,
     deposit: dep, balance: Math.max(0, total - dep),
     pay: String(d.pay || ""),
-    lad: qiLadderLines(d)
+    lad: qiLadderLines(d),
+    acLines: qiAirconSmsLines(d)
   });
   return bannedWordsIn(msg).length ? sanitizeCustomerText(msg) : msg;
 }
@@ -20354,6 +20531,21 @@ function qiPasteApplyRaw(raw, fromOcr){
       qiLadderRefresh();
       qiPrePaint(); return;
     }
+    if (el.hasAttribute("data-qi-ac")){
+      /* ❄️ 에어컨 해체 · 이전 — 없음 / 해체만 / 해체·이전.
+         고르면 기본 금액(30,000 / 50,000)을 자동으로 채운다 — 직접 고친 금액은 그대로 둔다. */
+      var acv = el.getAttribute("data-qi-ac") || "";
+      var prevAc = qiAirconMode(QI) || "";
+      if (prevAc === acv) return;
+      var prevAcAmt = qiAirconAmt(QI);
+      var prevAcDef = prevAc ? QI_AIRCON_FEE[prevAc] : 0;
+      QI.airconMode = acv;
+      if (!acv) QI.airconAmt = "";
+      else QI.airconAmt = String((!prevAcAmt || prevAcAmt === prevAcDef) ? QI_AIRCON_FEE[acv] : prevAcAmt);
+      qiAirconRefresh();
+      qiPaintSum();
+      qiPrePaint(); return;
+    }
   });
 
   function onEdit(t){
@@ -20383,6 +20575,13 @@ function qiPasteApplyRaw(raw, fromOcr){
     if (t.hasAttribute("data-qi-lgamt")){
       QI[t.getAttribute("data-qi-lgamt")] = t.value;
       qiPrePaint(); return;
+    }
+    if (t.hasAttribute("data-qi-ac-amt")){
+      /* 에어컨 옵션 금액 — 비우면 ‘별도’(총액 미포함), 적으면 품목 금액에 합산 */
+      QI.airconAmt = t.value;
+      var acBr = document.getElementById("qi-aircon-brief");
+      if (acBr) acBr.textContent = qiAirconBrief(QI);
+      qiPaintSum(); qiPrePaint(); return;
     }
     if (t.hasAttribute("data-qi-optlabel")){
       QI.options[+t.getAttribute("data-qi-optlabel")].label = t.value;
