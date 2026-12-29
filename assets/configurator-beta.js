@@ -154,15 +154,28 @@ const TONE_MODES = [
   { v:'art',  label:'아트보드 2단' },
   { v:'slat', label:'세로결 라인타공' }
 ];
-const TONE_SPLIT_Y = 0.8;              // 2026-12-28 정본(options.html 연동) — 02 투톤·03 시그니처 공통 하단 800 / 상단 1,200 분할 (표준 벽체 2,000)
-const TONE_SPLIT_SLAT_Y = 0.8;         // 03 시그니처 — 하단 세로결 800mm(790mm 재단) · 상단 아트보드 1,200mm (표준 벽체 2,000)
-/* ---- 위아래 2톤 분할 — 실제 벽체 판재 분할 연동 (2026-12-28 대표 확정) ------------------------
-   · 표준 벽체(2,000mm): 하단 800 / 상단 1,200 — 현행 정본 그대로.
-   · 낮은 벽체(2,000mm 미만): 벽체 PB 적층 규칙(blueprint.html stack1000 = 하단 1,000 고정 + 상단 자투리).
-       예) 고객A 님 예시구 현장 외고 1,800 → 벽체 1,600 = 하단 1,000 / 상단 600.
-   · 벽체 높이 = 외고(h) − 200 (바닥 골조 90 + 천장 세움띠 110) · 표준 외고(2,195 이상)는 2,000 으로 캡.
-   · option-select.js 의 toneSplitOf(h) · options.html · care-beta.html 과 같은 정본 값이다. */
+const TONE_SPLIT_Y = 1.0;              // 2026-12-30 정본 "아트보드는 반반" — 02 투톤 상·하 50:50 (표준 벽체 2,000 → 하단 1,000 / 상단 1,000 · 월드 y=1.0)
+const TONE_SPLIT_SLAT_Y = 0.8;         // 03 시그니처 — 하단 세로결 800mm(790mm 재단) · 상단 아트보드 1,200mm 유지 (표준 벽체 2,000)
+/* ---- 위아래 2톤 분할 — 실제 벽체 판재 분할 연동 (2026-12-30 대표 확정) ------------------------
+   · 02 투톤(상·하 아트보드) = 항상 반반 50:50. 표준 벽체 2,000 → 1,000 / 1,000 · 저층도 벽체 높이의 절반
+       (예: 외고 1,800 → 벽체 1,600 → 800 / 800) — option-select.js artSplitOf(h) 와 같은 정본.
+   · 03 시그니처(하단 세로결 + 상단 아트보드) = 아래 toneSplitForHeight 그대로. 표준 벽체 하단 800 / 상단 1,200,
+       낮은 벽체(2,000mm 미만)는 벽체 PB 적층 규칙(하단 1,000 고정 + 상단 자투리) — 라인타공판 600×2,400 3조각·로스 0 유지.
+   · 벽체 높이 = 외고(h) − 200 (바닥 골조 90 + 천장 세움띠 110) · 표준 외고(2,195 이상)는 2,000 으로 캡. */
 const TONE_WALL_STD_MM = 2000, TONE_STD_LOW_MM = 800, TONE_STD_HIGH_MM = 1200, TONE_LOW_FIXED_MM = 1000, TONE_H_DROP_MM = 200, TONE_EXT_STD_MM = 2195;
+function toneWallHeightFor(hMm){
+  const h = Number(hMm) || 0;
+  if (!(h > 0) || h >= TONE_EXT_STD_MM) return TONE_WALL_STD_MM;   /* 표준 외고 2,195 이상 → 벽체 2,000 */
+  const wall = Math.min(TONE_WALL_STD_MM, Math.round(h - TONE_H_DROP_MM));
+  return wall > 0 ? wall : TONE_WALL_STD_MM;
+}
+/* 02 투톤 — 상·하 반반 (option-select.js artSplitOf(h) 와 같은 값) */
+function artSplitForHeight(hMm){
+  const wall = toneWallHeightFor(hMm);
+  const low = Math.floor(wall / 2);
+  return { low: low, high: wall - low, wall: wall, standard: wall === TONE_WALL_STD_MM };
+}
+/* 03 시그니처 — 하단 세로결 800 / 상단 아트보드 1,200 (저층은 하단 1,000 고정 + 상단 자투리) */
 function toneSplitForHeight(hMm){
   const h = Number(hMm) || 0;
   const std = { low: TONE_STD_LOW_MM, high: TONE_STD_HIGH_MM, wall: TONE_WALL_STD_MM, standard: true };
@@ -172,14 +185,21 @@ function toneSplitForHeight(hMm){
   const low = Math.min(TONE_LOW_FIXED_MM, wall);
   return { low: low, high: wall - low, wall: wall, standard: false };
 }
-function toneSplitNow(){ return toneSplitForHeight(CUSTOM_H_MM); }
-/* 3D 분할선 월드 y — 표준은 현행 0.8 그대로, 저층은 벽체 안쪽면(Y0=-0.12 ~ WALL_TOP)에서 하단 비율(low/wall) 위치 */
-function toneSplitWorldY(){
-  const t = toneSplitNow();
+/* 지금 트림의 분할 — 02 투톤은 반반, 03 시그니처는 800/1,200 (그 외 off 는 03 값과 무관하게 쓰이지 않음) */
+function toneSplitNow(){ return state.tone === 'art' ? artSplitForHeight(CUSTOM_H_MM) : toneSplitForHeight(CUSTOM_H_MM); }
+/* 3D 분할선 월드 y — 견본 그룹은 tone 과 무관하게 같이 만들어 두므로(restyleInPlace 전환) 변형별로 따로 계산한다.
+   표준은 02 투톤 1.0(반반) · 03 시그니처 0.8, 저층은 벽체 안쪽면(Y0=-0.12 ~ WALL_TOP)에서 하단 비율(low/wall) 위치 */
+function artSplitWorldY(){
+  const t = artSplitForHeight(CUSTOM_H_MM);
   if (t.standard) return TONE_SPLIT_Y;
   return -0.12 + (t.low / t.wall) * (WALL_TOP + 0.12);
 }
-const TONE_LOW_DEFAULT = 'gray_l';   // 아트보드 2단 기본 하단 색 — 연베이지 상단 + 연그레이 하단 (2026-12-28 실물 정본)
+function slatSplitWorldY(){
+  const t = toneSplitForHeight(CUSTOM_H_MM);
+  if (t.standard) return TONE_SPLIT_SLAT_Y;
+  return -0.12 + (t.low / t.wall) * (WALL_TOP + 0.12);
+}
+const TONE_LOW_DEFAULT = 'beige_d';   // 2026-12-30 정본 — 아트보드 2단 기본 하단 색: 연베이지 상단 + 진베이지 하단
 const TONE_SLAT = ['oak','walnut','whitewash','ash'];   // 세로결 라인타공 시공 4종 (001·002·004·007)
 const TONE_SLAT_PITCH = 0.032;         // 세로 홈 피치 32mm
 const TONE_SLAT_GROOVE = 0.003;        // 세로 홈 폭 3mm
@@ -595,7 +615,7 @@ const STYLE_TRIMS = [
     desc:'포인트 1면 라인타공 기본 + 나머지 통 아트보드',
     set:{ tone:'off' } },
   { id:'tone',      no:'02', name:'투톤 · 상·하 아트보드',
-    desc:'포인트 1면 라인타공 기본 + 나머지 상·하 투톤',
+    desc:'포인트 1면 라인타공 기본 + 나머지 상·하 반반(50:50) 투톤',
     set:{ tone:'art' } },
   { id:'signature', no:'03', name:'시그니처 · 하단 세로결 800 + 상단 아트보드 1,200',
     desc:'포인트 1면 풀 라인타공 + 3면 하단 세로결 800mm · 같은 색·결 통일',
@@ -604,13 +624,13 @@ const STYLE_TRIMS = [
 /* 트림 이름·설명 — 저층 현장은 실제 벽체 판재 분할(하단 1,000 / 상단 600 등)을 그대로 쓴다 */
 function styleTrimName(t){
   if (!t) return '';
-  const ts = toneSplitNow();
+  const ts = toneSplitForHeight(CUSTOM_H_MM);
   if (t.id !== 'signature' || ts.standard) return t.name;
   return '시그니처 · 하단 세로결 ' + fmt(ts.low) + ' + 상단 아트보드 ' + fmt(ts.high);
 }
 function styleTrimDesc(t){
   if (!t) return '';
-  const ts = toneSplitNow();
+  const ts = toneSplitForHeight(CUSTOM_H_MM);
   if (t.id !== 'signature' || ts.standard) return t.desc;
   return '포인트 1면 풀 라인타공 + 3면 하단 세로결 ' + fmt(ts.low) + 'mm · 상단 아트보드 ' + fmt(ts.high) + 'mm · 같은 색·결 통일';
 }
@@ -702,7 +722,7 @@ const state = {
   artboard:'beige', slat:'maple', slatPos:'back', molding:'maple', light:'cob4000', floor:'oak', ledTemp:'4000',
   door:'right', hinge:'right', open:false, window:'none', winPos:'right', project:'none', ac:false,
   /* 2026-12-26 — 2단 투톤 마감(베타 시안) · 조명 2구 스위치 연출 */
-  tone:'off', toneLow:'gray_l', lampMode:'all',
+  tone:'off', toneLow:'beige_d', lampMode:'all',
   /* 2026-12-07 대표 지시 — 대기업식 옵션 판매: 개별 옵션 상태와 운송 구간 */
   flame:false, slat2:'', floorvib:false, ship:'metro',
   /* 룸 어쿠스틱(B&B) — ac 는 에어컨 라인 플래그라 이름을 겹치지 않게 acoustic 으로 둡니다 */
@@ -1381,7 +1401,7 @@ const SHARE_FIELDS = [
   { k:'rd',     kind:'num',  def:3400, min:1500, max:8000 },     // 내 방 세로(mm)
   /* ---- 2026-12-26 17회차 — 맨 뒤에만 추가 (v1·v2 링크는 꼬리 없음 = 기본값) ---- */
   { k:'tone',   kind:'list', list: () => TONE_MODES.map(x => x.v),     def:'off' },       // 2단 투톤 (off·art·slat)
-  { k:'toneLow',kind:'list', list: () => ARTBOARD.map(x => x.v),       def:'gray_l' },   // 아트보드 2단 하단 색
+  { k:'toneLow',kind:'list', list: () => ARTBOARD.map(x => x.v),       def:'beige_d' }, // 아트보드 2단 하단 색 — 2026-12-30 기본값 진베이지
   { k:'lamp',   kind:'list', list: () => LAMP_MODES.map(x => x.v),     def:'all' }        // 조명 2구 스위치 연출
 ];
 /* 꼬리 7항목(치수 가이드·내 방 크기 4 · 2단 투톤 3) — 기본값이면 잘라 보내 URL 을 부풀리지 않습니다 */
@@ -1807,7 +1827,7 @@ function miniPlan(kind){
     <line x1="37" y1="64" x2="52" y2="64" stroke="#DDD7C9" stroke-width="1.5"/>
     ${otherLine}
     <line ${line(mine)} stroke="${mineCol}" stroke-width="5.5" stroke-linecap="round"/>
-    <text x="30" y="74" text-anchor="middle" font-size="7.5" fill="#8A867E">문</text>
+    <text x="30" y="73" text-anchor="middle" font-size="12" fill="#8A867E">문</text>
   </svg>`;
 }
 function posBlock(kind){
@@ -1915,10 +1935,11 @@ function buildPanel(){
       <div class="presets">
         ${PRESETS.map(p => `<button type="button" class="preset" data-preset="${p.id}" aria-pressed="false">
           <span class="sw" aria-hidden="true">${p.sw.map(c => `<i style="background:${c}"></i>`).join('')}</span>
-          <span class="ps-tx"><b>${p.label}</b></span>
+          <span class="ps-tx"><b>${p.label}</b><em class="ps-sel" aria-hidden="true">선택됨</em></span>
           <span class="ps-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
         </button>`).join('')}
       </div>
+      <p class="mood-state" id="moodState" aria-live="polite"></p>
     </section>
 
     <section class="sec" data-seckey="artboard">
@@ -1934,7 +1955,7 @@ function buildPanel(){
            여기서는 투톤 트림을 골랐을 때의 하단 색만 고릅니다(구조는 위 트림에서 한 번만). -->
       <div class="tone2" id="tone2" hidden>
         <div class="tone2-low" id="toneLowWrap" hidden>
-          <div class="rl"><b id="toneLowTitle">하단 아트보드 색</b><small id="toneLowSub">800mm 아래를 채우는 아랫장</small></div>
+          <div class="rl"><b id="toneLowTitle">하단 아트보드 색</b><small id="toneLowSub">1,000mm 아래를 채우는 아랫장</small></div>
           <div class="sw-circles five six" id="toneLowRow">
             ${ARTBOARD_UI.map(a => `<button type="button" class="csw" data-group="toneLow" data-value="${a.v}" aria-pressed="false" title="하단 ${a.label}">
               <span class="cc" style="--c:${a.hex}"></span><span class="cl">${a.label}</span>
@@ -2009,7 +2030,7 @@ function buildPanel(){
 
       <details class="sub-custom" id="optMore">
         <summary>
-          <span class="sc-tx"><b>세부 커스텀 더 보기</b><em>(선택)</em><small>방염 · 라인타공 추가 · 레일등 ㄷ자 · 바닥 방진 · 문 방향 · 악기 배치 · 조명 상세</small></span>
+          <span class="sc-tx"><b>세부 커스텀 더 보기</b><em>(선택)</em><small>방염 · 라인타공 추가 · 바닥 방진 · 문 방향 · 악기 배치</small></span>
           <span class="sc-arw" aria-hidden="true"></span>
         </summary>
         <div class="sc-body">
@@ -2046,9 +2067,15 @@ function buildPanel(){
         <button type="button" class="light-slim" data-group="light" data-value="slim1" aria-pressed="false" hidden>원형 직부등 1구</button>
       </div>
       <div class="row" style="display:block;padding:10px 0 2px">
-        <div class="rl" style="margin-bottom:7px"><b>중앙등 색온도</b><small id="cenLedNote">천장 중앙 원형등</small></div>
-        <div class="seg two">
-          ${LEDTEMP.map(t => `<button type="button" data-group="ledTemp" data-value="${t.v}" aria-pressed="false">${t.label}</button>`).join('')}
+        <div class="rl" style="margin-bottom:7px"><b>조명 무드</b><small id="cenLedNote">천장 중앙 원형등</small></div>
+        <!-- 2026-12-30 @mengto식 글라스 조명 무드 전환 — 4000K(아늑한 밤) / 6500K(환한 낮).
+             누르면 지금까지처럼 swapLightOnly() 로 발광색만 0.32s 페이드(기하 재빌드 0 · GPU 부담 0). -->
+        <div class="mood-glass" id="ledMoodSeg" role="group" aria-label="조명 무드 전환 · 4000K 밤 · 6500K 낮">
+          ${LEDTEMP.map(t => `<button type="button" class="mg-btn" data-group="ledTemp" data-value="${t.v}" aria-pressed="false" aria-label="${t.label} — ${t.v === '4000' ? '아늑한 밤 무드' : '환한 낮 무드'}">
+            <span class="mg-orb" aria-hidden="true" style="--c:${t.hex}"></span>
+            <span class="mg-tx"><b>${t.v}K</b><em>${t.v === '4000' ? '아늑한 밤' : '환한 낮'}</em></span>
+            <span class="mg-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+          </button>`).join('')}
         </div>
       </div>
       <p class="note" id="lightNote">COB 매립등 2구를 주백색 4000K로 시공합니다. 라인타공 면 내부 2,100mm 이상은 레일등이 기본입니다.</p>
@@ -2293,7 +2320,7 @@ function syncAccValues(){
     option: est.items.length ? `옵 ${est.items.length}개 · ${signedWon(est.optSum)}` : '옵션 없음',
     preset: `${PRESETS.length}가지 무드`,
     artboard: `${state.tone === 'off' ? '' : '상단 '}${a.label}${state.flame ? ' · 방염' : ''}`
-      + (state.tone === 'slat' ? ' · 하단 세로결 ' + fmt(toneSplitNow().low) : ''),
+      + (state.tone === 'slat' ? ' · 하단 세로결 ' + fmt(toneSplitForHeight(CUSTOM_H_MM).low) : ''),
     slat: state.tone === 'art' ? `포인트 1면 ${s.label} (${s.code || ''}) · 하단 ${fmt(toneSplitNow().low)}` : (state.tone === 'slat' ? `포인트 1면 풀 + 3면 하단 세로결 · ${s.label} (${s.code || ''})`
       : `${s.label} · ${WALL_LABEL[state.slatPos || 'back']}${slatFaces() > 1 ? ' · 2면' : ''}`),
     light: lowCeilOn() ? '원형 직부등 1구 (' + (state.ledTemp === '6500' ? '주광색 6500K' : '주백색 4000K') + ')'
@@ -2936,7 +2963,7 @@ function signatureTrimAmountAt(inn){
   return SIG_TRIM_BASE + Math.ceil((perim - SIG_TRIM_BASE_MM) / SIG_TRIM_STEP_MM) * SIG_TRIM_STEP_WON;
 }
 function signatureTrimAmount(inn){ return signatureTrimAmountAt(inn || innerDims()); }
-function signatureTrimLabel(){ const ts = toneSplitNow(); return `시그니처 세로결 ${fmt(ts.low)} + 아트보드 ${fmt(ts.high)}`; }
+function signatureTrimLabel(){ const ts = toneSplitForHeight(CUSTOM_H_MM); return `시그니처 세로결 ${fmt(ts.low)} + 아트보드 ${fmt(ts.high)}`; }
 function innerForModel(w, d, model){
   const keep = state.model; state.model = model;
   const r = innerFor(w, d); state.model = keep; return r;
@@ -3128,11 +3155,7 @@ function syncUI(light){
             : (state.light === 'rail_u'
                 ? '레일등 ㄷ자 — 문 쪽을 뺀 좌·뒤·우 3면에 벽 안쪽면 400mm 이격으로 3줄을 깝니다. ㄱ자 코너 2개 · 스팟 '+railUPlan().heads+'개 + 중앙등 1구.'
                 : 'COB 매립등 2구를 주백색 4000K로 시공합니다. 원하시면 레일등으로 바꾸실 수 있습니다.')));
-  panel.querySelectorAll('[data-preset]').forEach(b => {
-    const p = PRESETS.find(x => x.id === b.dataset.preset);
-    const on = p && Object.keys(p.set).every(k => state[k] === p.set[k]);
-    b.setAttribute('aria-pressed', on ? 'true' : 'false');
-  });
+  syncPresetUI();
   const swAc = $('#swAc');
   if (swAc) swAc.setAttribute('aria-checked', state.ac ? 'true' : 'false');
 
@@ -3225,7 +3248,7 @@ function syncUI(light){
     if ($('#sumList')) $('#sumList').innerHTML = rows.map(r => `
     <div class="sum-row"><dt>${r.k}</dt><dd>
       <span class="chip">${r.chip ? `<i style="background:${r.chip}"></i>` : ''}${r.v}</span>
-      ${r.sub ? `<span style="color:var(--muted);font-weight:600;font-size:10px">${r.sub}</span>` : ''}
+      ${r.sub ? `<span style="color:var(--muted);font-weight:600;font-size:11.5px">${r.sub}</span>` : ''}
       ${r.chg ? '<span class="chg">선택</span>' : ''}
     </dd></div>`).join('');
   }
@@ -3248,6 +3271,29 @@ function syncUI(light){
   /* 사양이 바뀌면 공유 주소·공유 요약도 따라갑니다(주소는 0.4초 묶어서) — 주소창 복사도 같은 화면 */
   syncShareSummary();
   shareUrlSoon();
+}
+
+/* ---- 색 무드(프리셋) 선택 상태 — 2026-12-30 대표 지적(IMG_0821): 선택/커스텀을 분명하게 ----
+   4가지 무드는 '색'의 조합이라 아트보드·라인타공·마루 색으로 비교합니다(조명 기구·투톤 하단 색은 무드가 분리).
+   어느 무드와도 다르면 지금 조합이 '커스텀 무드'임을 한 줄로 분명히 알립니다. */
+const PRESET_MATCH_KEYS = ['artboard','slat','floor'];
+function presetMatchNow(){
+  return PRESETS.find(p => PRESET_MATCH_KEYS.every(k => state[k] === p.set[k])) || null;
+}
+function syncPresetUI(){
+  const cur = presetMatchNow();
+  panel.querySelectorAll('[data-preset]').forEach(b => {
+    const p = PRESETS.find(x => x.id === b.dataset.preset);
+    const on = !!(cur && p && cur.id === p.id);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  const st = $('#moodState');
+  if (st){
+    st.dataset.match = cur ? cur.id : 'custom';
+    st.innerHTML = cur
+      ? `<i class="ms-dot" aria-hidden="true"></i><span><b>${cur.label}</b> 무드로 선택되어 있습니다</span>`
+      : `<i class="ms-dot" aria-hidden="true"></i><span><b>커스텀 무드</b> · 지금 고른 색은 4가지 무드에 없는 직접 조합입니다</span>`;
+  }
 }
 
 /* ---- 2단 투톤 · 조명 2구 스위치 UI 동기화 (2026-12-26) ---- */
@@ -6514,7 +6560,7 @@ function addToneInnerFace(g, width, openings, zIn, tone, fromLeft, splitY){
   if (!tone) return null;
   const topAb = pick(ARTBOARD, state.artboard);
   const side = tone.side || THREE.FrontSide;
-  /* splitY — 02 투톤·03 시그니처 모두 하단 800mm · 상단 1,200mm (2026-12-28 정본) */
+  /* splitY — 02 투톤 반반(1,000/1,000) · 03 시그니처 800/1,200 (2026-12-30 정본). 변형별 split 함수가 넘겨준다 */
   const yS = splitY || TONE_SPLIT_Y;
   const Y0 = -0.12;
   const topOpt = { role: 'toneTop' };
@@ -6718,9 +6764,9 @@ function buildWallGroup(name, openings, opts){
         THREE, group: vOff, width: d.innerW, z: zIn + 0.0028, top: WALL_TOP, openings
       });
       g.add(vOff);
-      /* 02 투톤 — 상단 아트보드 1,200 + 하단 아트보드 800 */
+      /* 02 투톤 — 상·하 반반 50:50 (표준 벽체 1,000/1,000 · 2026-12-30 정본) */
       vToneArt = new THREE.Group(); vToneArt.name = 'innerToneArt';
-      addToneInnerFace(vToneArt, d.innerW, openings, zIn, { mode: 'art', lowHex: toneLowAb().hex, lowRough: toneLowAb().rough, side: null }, name !== 'right', toneSplitWorldY());
+      addToneInnerFace(vToneArt, d.innerW, openings, zIn, { mode: 'art', lowHex: toneLowAb().hex, lowRough: toneLowAb().rough, side: null }, name !== 'right', artSplitWorldY());
       addSkirting(vToneArt, d.innerW, openings, zIn);
       addCeilReveal(vToneArt, d.innerW, zIn);
       if (!(opts && opts.live) && window.BEO_PBR) window.BEO_PBR.dressWall({
@@ -6730,7 +6776,7 @@ function buildWallGroup(name, openings, opts){
       /* 03 시그니처 — 상단 아트보드 1,200 + 하단 세로결 라인타공 800 */
       vToneSlat = new THREE.Group(); vToneSlat.name = 'innerToneSlat';
       const ts = toneSlatObj();
-      addToneInnerFace(vToneSlat, d.innerW, openings, zIn, { mode: 'slat', slatHex: ts.hex, slatGrain: ts.grain, side: null }, name !== 'right', toneSplitWorldY());
+      addToneInnerFace(vToneSlat, d.innerW, openings, zIn, { mode: 'slat', slatHex: ts.hex, slatGrain: ts.grain, side: null }, name !== 'right', slatSplitWorldY());
       addSkirting(vToneSlat, d.innerW, openings, zIn);
       addCeilReveal(vToneSlat, d.innerW, zIn);
       if (!(opts && opts.live) && window.BEO_PBR) window.BEO_PBR.dressWall({
@@ -8610,8 +8656,8 @@ function buildInnerDoor(g, o){
     addCeilReveal(vOff, fd.innerW, zFace);
   }
   {
-    /* 02 투톤 — 상단 아트보드 1,200 + 하단 아트보드 800 */
-    addToneInnerFace(vTone, fd.innerW, [o], zFace, { mode: 'art', lowHex: toneLowAb().hex, lowRough: toneLowAb().rough, side: THREE.DoubleSide }, true, toneSplitWorldY());
+    /* 02 투톤 — 상·하 반반 50:50 (표준 벽체 1,000/1,000 · 2026-12-30 정본) */
+    addToneInnerFace(vTone, fd.innerW, [o], zFace, { mode: 'art', lowHex: toneLowAb().hex, lowRough: toneLowAb().rough, side: THREE.DoubleSide }, true, artSplitWorldY());
     addSkirting(vTone, fd.innerW, [o], zFace);
     addCeilReveal(vTone, fd.innerW, zFace);
   }
@@ -8619,7 +8665,7 @@ function buildInnerDoor(g, o){
   {
     /* 03 시그니처 — 상단 아트보드 1,200 + 하단 세로결 800 */
     const ts = toneSlatObj();
-    addToneInnerFace(vToneSlat, fd.innerW, [o], zFace, { mode: 'slat', slatHex: ts.hex, slatGrain: ts.grain, side: THREE.DoubleSide }, true, toneSplitWorldY());
+    addToneInnerFace(vToneSlat, fd.innerW, [o], zFace, { mode: 'slat', slatHex: ts.hex, slatGrain: ts.grain, side: THREE.DoubleSide }, true, slatSplitWorldY());
     addSkirting(vToneSlat, fd.innerW, [o], zFace);
     addCeilReveal(vToneSlat, fd.innerW, zFace);
   }
@@ -9659,9 +9705,11 @@ function addHotspot(pos, label, scope = 'all', needInner = false){
 function buildHotspots(walls, slatName, doorName, perp, winWall, winOpen){
   const slat = walls[slatName];
   if (slat){
-    /* 라벨은 벽 위쪽 가장자리로 — 내부 시점에서 캐릭터 얼굴을 가리지 않게 (2026-12-04 다닐 #996) */
+    /* 라벨은 벽 위쪽 가장자리로 — 내부 시점에서 캐릭터 얼굴을 가리지 않게 (2026-12-04 다닐 #996)
+       2026-12-30 IMG_0821 — 천장 중앙등·레일등 라벨과 나란히 붙어 시선이 분산되던 것 → 라인타공 벽의 왼쪽 위 모서리로
+       치우쳐(가로 -40% · 높이 1.80m) 천장 조명 라벨과 분리한다. */
     const sw = wallDesc(slatName).innerW || 1.4;
-    addHotspot(wallPoint(slatName, -sw * 0.30, hpY(1.92), wallDesc(slatName).zIn).addScaledVector(wallInward(slatName), 0.05), slatFaces() > 1 ? '라인타공 1면' : '1면 라인타공', 'in');
+    addHotspot(wallPoint(slatName, -sw * 0.40, hpY(1.80), wallDesc(slatName).zIn).addScaledVector(wallInward(slatName), 0.05), slatFaces() > 1 ? '라인타공 1면' : '1면 라인타공', 'in');
   }
   if (state.slat2 && walls[state.slat2]){
     const sw2 = wallDesc(state.slat2).innerW || 1.4;
