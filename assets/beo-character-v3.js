@@ -1,4 +1,17 @@
 /* ============================================================================
+   BEO SOUNDPROOF — 3D 캐릭터 v3 'BEO 토이'  (2026-12-30a)
+   2026-12-30 — 대표 실기기 캡처(IMG_0821) "팔·무릎 관절이 각지고 마네킹 같다" 보정.
+   · 어깨·팔꿈치·손목·고관절·무릎 마디를 `limb()` 회전체 하나로 다시 만듭니다.
+     두 마디의 끝 반구가 **관절 피벗을 같은 중심으로 공유**하도록 길이·위치를 맞춰,
+     팔꿈치를 100° 굽혀도 구슬이 튀어나오거나 잘록한 이음매 없이 한 덩어리로 이어집니다.
+     (예전엔 윗소매 반구 중심이 팔꿈치보다 48mm 위에 있어 팔꿈치마다 두 구슬이 겹친
+      '꼬치' 모양이 됐고, 무릎은 세 덩어리(허벅지 캡·무릎 구슬·정강이 캡)가 겹쳐
+      구슬 목걸이처럼 보였습니다.)
+   · 소매·바지는 위→아래로 살짝 가늘어지는 테이퍼(어깨 52→팔꿈치 49→손목 42mm,
+     허벅지 63→무릎 61→정강이 52mm)로 스튜디오 피규어의 정돈된 실루엣을 냅니다.
+   · 무릎 구슬 메시 2개 제거 · 커프스 토러스 축소 · 정점/삼각형 수는 기존 이하.
+   · 골격 계약(root.userData.j 20키)·관절 좌표·뼈 길이·목·헤드폰·얼굴·발 접지는 그대로.
+   ----------------------------------------------------------------------------
    BEO SOUNDPROOF — 3D 캐릭터 v3 'BEO 토이'  (2026-12-21d)
    대표 지시: "너무 기괴하고 무서우니까 완전 싹 바꿔. 저번에 말한 피규어로
    9.5점 이상으로 피규어로 바꾸든지."
@@ -15,7 +28,7 @@
    ========================================================================= */
 import * as THREE from './three.module.min.js';
 
-export const CHAR_V3_VERSION = '2026-12-21d';
+export const CHAR_V3_VERSION = '2026-12-30a';
 
 /* v2와 동일한 골격 계약 — 관절 좌표를 바꾸면 연주 모션·악기 접점이 어긋납니다. */
 export const RIG = {
@@ -86,6 +99,30 @@ function capsule(parent, mat, r, len, y, z = 0, seg = 8, capSeg = 4) {
   m.position.set(0, y, z);
   m.castShadow = true; m.receiveShadow = true;
   parent.add(m);
+  return m;
+}
+
+/* 팔다리 마디 — 관절 피벗을 중심으로 공유하는 매끈한 회전체.
+   위 끝 반구의 중심 = y 0 (위 관절 피벗), 아래 끝 반구의 중심 = y -len (아래 관절 피벗).
+   두 마디가 맞닿는 관절에서 앞 마디의 아래 반구와 뒤 마디의 위 반구가 같은 중심·
+   같은 반지름으로 겹치므로, 어떤 각도로 굽혀도 실루엣이 구슬 하나로 이어집니다.
+   rTop → rBot 으로 위에서 아래로 완만하게 가늘어져 관처럼 보이지 않습니다. */
+function limb(parent, mat, rTop, rBot, len, seg = 14, n = 4) {
+  const pts = [];
+  for (let i = 0; i <= n; i++) {              // 아래 반구 (중심 y=-len)
+    const a = -Math.PI * 0.5 + (i / n) * (Math.PI * 0.5);
+    pts.push([rBot * Math.cos(a), -len + rBot * Math.sin(a)]);
+  }
+  for (let i = 1; i <= 2; i++) {              // 통 — 아주 살짝 배가 부른 테이퍼
+    const k = i / 3;
+    pts.push([rBot + (rTop - rBot) * k + Math.sin(Math.PI * k) * (rTop - rBot) * 0.08, -len + len * k]);
+  }
+  for (let i = 1; i <= n; i++) {              // 위 반구 (중심 y=0 = 관절 피벗)
+    const a = (i / n) * (Math.PI * 0.5);
+    pts.push([rTop * Math.cos(a), rTop * Math.sin(a)]);
+  }
+  const m = lathe(parent, pts, mat, seg);
+  m.castShadow = true; m.receiveShadow = true;
   return m;
 }
 
@@ -443,23 +480,25 @@ function buildArm(body, M, s) {
   sh.position.set(s * RIG.shoulder.x, RIG.shoulder.y, 0);
   body.add(sh);
 
-  /* 윗소매 — 캡슐 윗 반구의 중심을 어깨 피벗(=관절 좌표 0,0,0)에 그대로 맞춥니다.
-     반구가 어깨 관절을 감싸는 둥근 덩어리가 되고, 어깨를 어느 각도로 돌려도
-     반구는 피벗을 중심으로 제자리 회전하므로 각짐·단차·틈이 생기지 않습니다.
-     (y = -len/2 → 윗 반구 중심 0 · 아래 반구 중심 -len, 팔꿈치 -0.288 을 덮습니다) */
-  const upper = capsule(sh, M.knit, 0.051, 0.240, -0.120, 0, 12, 5);
+  /* 윗소매 — 위 반구 = 어깨 피벗(0), 아래 반구 = 팔꿈치 피벗(RIG.elbowY)에 정확히 중심을 둡니다.
+     어깨를 어느 각도로 돌려도 윗 반구는 피벗 제자리에서 돌고, 팔꿈치를 굽혀도
+     아래 반구와 아랫소매 윗 반구가 같은 중심을 공유해 이음매·단차가 생기지 않습니다. */
+  const upper = limb(sh, M.knit, 0.052, 0.049, -RIG.elbowY, 18, 5);
   upper.name = 'char-upper-arm-' + side;
 
   const el = new THREE.Group();
   el.position.set(0, RIG.elbowY, 0);
   sh.add(el);
 
-  /* 아랫소매 — 같은 방식으로 윗 반구 중심을 팔꿈치 피벗에 맞춰 팔꿈치도 매끈하게 */
-  capsule(el, M.knit, 0.048, 0.228, -0.114, 0, 12, 4);
-  /* 소매 커프스 */
-  const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.037, 0.013, 8, 20), M.knitDk);
+  /* 아랫소매 — 위 반구 중심 = 팔꿈치 피벗(0), 아래 반구 중심 = 손목(RIG.wristY).
+     윗소매(49mm)보다 한 치수 얇게(47→42mm)해 팔꿈치에서 아랫소매가 소매 안으로
+     자연스럽게 파고들며, 굽힌 각도에서도 바깥 실루엣은 윗소매의 둥근 팔꿈치가 됩니다. */
+  const fore = limb(el, M.knit, 0.047, 0.042, -RIG.wristY, 18, 5);
+  fore.name = 'char-fore-arm-' + side;
+  /* 소매 커프스 — 시보리처럼 소매 끝만 살짝 도톰하게 */
+  const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.0345, 0.0115, 8, 20), M.knitDk);
   cuff.rotation.x = Math.PI / 2;
-  cuff.position.set(0, -0.256, 0);
+  cuff.position.set(0, -0.252, 0);
   cuff.castShadow = true; cuff.receiveShadow = true;
   el.add(cuff);
 
@@ -499,19 +538,22 @@ function buildLeg(body, M, s) {
   hip.position.set(s * RIG.hip.x, RIG.hip.y, 0);
   body.add(hip);
 
-  /* 허벅지 — 살짝 넓은 팬츠 통 */
-  capsule(hip, M.pants, 0.0630, 0.330, -0.222, 0, 9).name = 'char-thigh-' + side;
+  /* 허벅지 — 위 반구 = 고관절 피벗(0), 아래 반구 = 무릎 피벗(RIG.kneeY).
+     2026-12-30: 예전 캡슐은 아래 반구 중심이 무릎보다 73mm 위에 있어, 무릎 구슬·
+     정강이 캡과 함께 세 덩어리가 겹친 '구슬 목걸이' 무릎을 만들었습니다. 이제
+     허벅지 아래 반구가 무릎 피벗에 정확히 중심을 둡니다. */
+  limb(hip, M.pants, 0.0630, 0.0610, -RIG.kneeY, 16, 5).name = 'char-thigh-' + side;
 
   const kn = new THREE.Group();
   kn.position.set(0, RIG.kneeY, 0);
   hip.add(kn);
-  /* 무릎 이음 — 허벅지·정강이 사이를 부드럽게 잇는 둥근 보강 */
-  blob(kn, M.pants, 0, -0.002, 0, 0.0575, 0.0575, 0.0575, 10);
 
-  /* 정강이 */
-  capsule(kn, M.pants, 0.0545, 0.330, -0.218, 0, 9).name = 'char-shin-' + side;
-  /* 밑단 커프스 */
-  const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.0395, 0.0125, 6, 12), M.pants);
+  /* 정강이 — 위 반구 중심 = 무릎 피벗(0) · 아래 반구 중심 = 발목(−0.383).
+     무릎 구슬 보강 메시는 없앴습니다 — 정강이 윗 반구(59mm)가 허벅지 아래 반구(61mm)
+     안에 같은 중심으로 들어가, 무릎을 굽혀도 바깥 실루엣은 둥근 무릎 하나로 남습니다. */
+  limb(kn, M.pants, 0.0590, 0.0520, 0.383, 16, 5).name = 'char-shin-' + side;
+  /* 밑단 커프스 — 발목 밴드 */
+  const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.0375, 0.0105, 6, 14), M.pants);
   cuff.rotation.x = Math.PI / 2;
   cuff.position.set(0, -0.423, 0);
   cuff.castShadow = true; cuff.receiveShadow = true;
