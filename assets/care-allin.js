@@ -273,11 +273,14 @@
       return ok;
     }
     function smsFeedbackHtml(){
+      /* 2026-12-29 — sms: 는 대체 경로. 전송 전에는 요청 완료로 표시하지 않고, 문자를 보낸 뒤 「문자를 보냈어요」로 직접 확인한다 */
+      var sentBtn = (mode === 'result') ? '' : '<button type="button" class="sms-fb-btn ghost" data-act="smsSent">문자를 보냈어요</button>';
       return '<p class="sms-fb-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>문자 앱을 열고 선택 내용을 복사했어요!</span></p>'
         + '<p>아직 전송 전이에요 — 문자 앱에서 <b>[전송]</b>을 눌러 주세요. 카톡 인앱에서 안 열리면 아래 <b>[선택 내용 복사]</b> 눌러 카톡에 그대로 붙여 넣어 주세요.</p>'
         + '<div class="sms-fb-acts">'
         + '<button type="button" class="sms-fb-btn" data-sms-copy="1">선택 내용 다시 복사</button>'
         + '<a class="sms-fb-btn ghost" href="https://pf.kakao.com/_xgjLvX" target="_blank" rel="noopener">카톡으로 보내기 안내 · <span class="sms-fb-tel">010-3001-5906</span></a>'
+        + sentBtn
         + '</div>';
     }
     function smsFeedback(btn, text){
@@ -307,6 +310,168 @@
       var code = O.encodeResult(contract, sel);
       try { localStorage.setItem(doneKey(contract), JSON.stringify({ code: code, at: O.today() })); } catch (e){}
       if (opts.onRequested){ try { opts.onRequested(code); } catch (e){} }
+    }
+
+    /* ---------- 🛠 제작 요청 원탭 접수 (2026-12-29) — 문자 앱 대신 care_inquiry_submit 시스템 접수 ----------
+       · 카드 결제 요청(care-beta.html submitCardReq)과 같은 기존 RPC public.care_inquiry_submit(p_token, p_phone4, p_message) 재사용
+         (supabase/05-care-token.sql — 새 API·DB 컬럼 0)
+       · 접수 성공 뒤에만 markRequested() — 문자 전송 전에 「제작 요청 완료」로 기록되던 어긋남을 없앤다
+       · sms: 문자 앱은 대체 경로로 남기고, 결과 링크 복사 폴백도 그대로 둔다
+       · 같은 선택으로 이미 접수한 건은 localStorage 기록과 비교해 중복 접수를 막는다 */
+    var CARE_RPC = { url: "https://jbqilpvxdzizumjvzgvm.supabase.co", key: "sb_publishable_4JZK0mjoMFnkU8A_QbW-Iw_hcd_F3ce" };   /* care-beta.html 과 같은 공개(publishable) 키 */
+    var REQ = { busy: false };
+    function careRpc(name, body){
+      return fetch(CARE_RPC.url + "/rest/v1/rpc/" + name, {
+        method: "POST",
+        headers: { "apikey": CARE_RPC.key, "Authorization": "Bearer " + CARE_RPC.key, "Content-Type": "application/json" },
+        body: JSON.stringify(body || {}),
+        cache: "no-store"
+      }).then(function(res){
+        return res.text().then(function(t){
+          var d = null;
+          try { d = t ? JSON.parse(t) : null; } catch (e){ d = null; }
+          if (!res.ok){
+            if (d && String(d.code || "").indexOf("PGRST202") >= 0) throw new Error("not_ready");
+            throw new Error((d && (d.message || d.error)) || ("http_" + res.status));
+          }
+          if (!d) throw new Error("bad_response");
+          return d;
+        });
+      });
+    }
+    function reqPhone4(){
+      try { return sessionStorage.getItem("beo-care-p4:" + token.slice(0, 10)) || ""; } catch (e){ return ""; }
+    }
+    function reqKey(){ return "beo-care-req-v1:" + (token ? token.slice(0, 10) : "pv") + ":" + String(contract.id || ""); }
+    function reqSaved(){
+      try {
+        var o = JSON.parse(localStorage.getItem(reqKey()) || "null");
+        return (o && o.sig && o.sig === JSON.stringify(sel)) ? o : null;
+      } catch (e){ return null; }
+    }
+    function reqSave(rec){ try { localStorage.setItem(reqKey(), JSON.stringify(rec)); } catch (e){} }
+    function reqAtText(iso){
+      if (!iso) return "";
+      var d = new Date(iso); if (isNaN(d.getTime())) return "";
+      var k = new Date(d.getTime() + 9 * 3600 * 1000);
+      var p2 = function(n){ return (n < 10 ? "0" : "") + n; };
+      return k.getUTCFullYear() + ". " + (k.getUTCMonth() + 1) + ". " + k.getUTCDate() + ". " + p2(k.getUTCHours()) + ":" + p2(k.getUTCMinutes());
+    }
+    function reqMessage(cal){
+      var payS = payOfCal(cal);
+      var L = [];
+      L.push("[제작 요청]");
+      L.push("계약번호: " + (contract.id || "-"));
+      L.push("고객명: " + (contract.n || "고객"));
+      L.push("최종 금액: " + won(cal.total) + " (부가세 포함" + (cal.pending.length ? ", 협의 중 항목 별도" : "") + ")");
+      L.push("계약금: " + won(payS.deposit) + " (기본 트림 50% 고정) · 잔금: " + won(payS.balance) + " (옵션 추가금 반영)");
+      var payLine = payLineText();
+      if (payLine) L.push("결제·증빙: " + payLine);
+      if (depPaidOn()) L.push("잔금 안내: " + paidBalanceNote(cal));
+      if (datesLocked){
+        L.push("확정 설치일: " + pdFmtInstall() + (installTime ? " " + installTime : ""));
+      } else {
+        var pdLn = O.pdLine(sel);
+        if (pdLn) L.push("설치 희망: " + pdLn);
+      }
+      var rq = String(sel.rq || "").trim();
+      if (rq) L.push("요청 메모: " + rq);
+      var link = resultUrl();
+      if ((L.join("\n").length + 1 + ("선택 링크: " + link).length) > 2000) link = resultUrlNoRq();   /* RPC 상한 2,000자 — 링크가 길면 요청 메모를 뺀 링크 */
+      L.push("선택 링크: " + link);
+      return L.join("\n").slice(0, 2000);
+    }
+    function reqBtnHtml(){
+      if (reqSaved()){
+        return '<button type="button" class="aibtn done fluid" data-act="reqSubmit">✓ 제작 요청 접수 완료 · 다시 보기</button>';
+      }
+      return '<button type="button" class="aibtn gold fluid" data-act="reqSubmit"' + (REQ.busy ? ' disabled' : '') + '>' + (REQ.busy ? '접수 중…' : '제작 요청 접수하기') + '</button>';
+    }
+    function reqBoxEl(btn){
+      var host = btn && btn.parentNode; if (!host) return null;
+      var box = host.querySelector('.sms-fb');
+      if (!box){
+        box = document.createElement('div');
+        box.className = 'sms-fb req-fb'; box.setAttribute('role', 'status'); box.setAttribute('aria-live', 'assertive');
+        host.insertBefore(box, btn.nextSibling);
+      } else box.classList.add('req-fb');
+      box.hidden = false;
+      return box;
+    }
+    function reqOkHtml(rec, again){
+      var at = reqAtText(rec && rec.at);
+      return '<p class="sms-fb-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>'
+        + (again ? '이미 제작 요청이 접수되어 있습니다' : '제작 요청이 접수되었습니다!') + '</span></p>'
+        + '<p>' + (again
+            ? '이미 접수된 제작 요청입니다. 문자를 다시 보내지 않으셔도 대표님께 전달되어 있습니다.'
+            : '문자를 보내지 않으셔도 대표님께 바로 전달되었습니다. 확인 후 안내드립니다.')
+        + (at ? ' · 접수 시각 <b>' + esc(at) + '</b>' : '') + '</p>';
+    }
+    function reqErrHtml(err){
+      var tel = ' 급하시면 <a href="tel:01030015906">010-3001-5906</a>으로 연락 주세요.';
+      if (err === 'too_many') return '<p class="sms-fb-h"><span>잠시 뒤 다시 시도해 주세요</span></p><p>요청이 잠시 많아 지금은 접수되지 않았습니다.' + tel + '</p>';
+      if (err === 'need_phone4' || err === 'bad_phone4') return '<p class="sms-fb-h"><span>전화번호 뒤 4자리 확인이 필요합니다</span></p><p>페이지를 새로고침한 뒤 다시 시도해 주세요.' + tel + '</p>';
+      if (err === 'invalid_token' || err === 'not_found') return '<p class="sms-fb-h"><span>링크를 확인할 수 없습니다</span></p><p>대표님께 <a href="tel:01030015906">010-3001-5906</a>으로 연락 주세요. 아래 문자로 보내기도 그대로 쓰실 수 있습니다.</p>';
+      return '<p class="sms-fb-h"><span>접수하지 못했습니다</span></p><p>잠시 뒤 다시 시도해 주세요.' + tel + '</p>';
+    }
+    function reqSetBusy(btn, on){
+      REQ.busy = !!on;
+      if (!btn) return;
+      btn.disabled = !!on;
+      btn.textContent = on ? '접수 중…' : '제작 요청 접수하기';
+    }
+    function reqSubmit(btn, inSheet){
+      if (inSheet){
+        var miss = confUnchecked();
+        if (miss.length){ confWarn(miss); return; }
+      }
+      var saved = reqSaved();
+      if (saved){
+        var bxS = reqBoxEl(btn);
+        if (bxS) bxS.innerHTML = reqOkHtml(saved, true);
+        return;
+      }
+      if (REQ.busy) return;
+      var msg = reqMessage(O.compute(contract, sel));
+      reqSetBusy(btn, true);
+      var p;
+      if (!token){
+        /* 미리보기(?c= 만 있는 예시 링크) — 실제 DB 접수 없이 같은 완료 안내 */
+        p = new Promise(function(res){ setTimeout(function(){ res({ ok: true, id: "preview", at: new Date().toISOString() }); }, 420); });
+      } else {
+        p = careRpc("care_inquiry_submit", { p_token: token, p_phone4: reqPhone4() || null, p_message: msg });
+      }
+      p.then(function(d){
+        if (!d || d.ok !== true){
+          reqSetBusy(btn, false);
+          var bxE = reqBoxEl(btn);
+          if (bxE) bxE.innerHTML = reqErrHtml(d && d.error);
+          toast("제작 요청을 접수하지 못했습니다");
+          return;
+        }
+        var at = d.at || new Date().toISOString();
+        reqSave({ sig: JSON.stringify(sel), at: at, id: d.id || "" });
+        markRequested();
+        reqSetBusy(btn, false);
+        btn.classList.remove('gold'); btn.classList.add('done');
+        btn.innerHTML = '✓ 제작 요청 접수 완료 · 다시 보기';
+        var bx = reqBoxEl(btn);
+        if (bx) bx.innerHTML = reqOkHtml({ at: at }, false);
+        if (sheet && !sheet.hidden && sheetIn.contains(btn)){
+          var ttl = $('aiSheetTitle'); if (ttl) ttl.textContent = "제작 요청이 접수되었습니다";
+        }
+        /* 결과 화면(「제작 요청 완료」)으로 전환 — 시트를 닫으면 바로 보인다 */
+        if (mode !== 'result'){
+          mode = 'result';
+          render();
+          if (opts.onModeChange){ try { opts.onModeChange('result', sel, O.today()); } catch (e){} }
+        }
+      }).catch(function(){
+        reqSetBusy(btn, false);
+        var bxN = reqBoxEl(btn);
+        if (bxN) bxN.innerHTML = reqErrHtml("network");
+        toast("제작 요청을 접수하지 못했습니다");
+      });
     }
 
     /* ---------------- 2D 미리보기 SVG (options.html 과 같은 그림) ---------------- */
@@ -1203,11 +1368,18 @@
       var dep = (cal.deposit != null) ? cal.deposit : ((Number(contract && contract.dp) > 0) ? Math.min(Number(contract.dp), cal.total) : Math.floor(cal.base / 2));
       return { deposit: dep, balance: Math.max(0, cal.total - dep) };
     }
-    function resultUrl(){
-      var code = O.encodeResult(contract, sel);
+    function resultUrlFor(s0){
+      var code = O.encodeResult(contract, s0);
       var base = location.pathname;
       if (token) return new URL(base + '?token=' + encodeURIComponent(token) + '&r=' + code, location.href).href;
       return new URL(base + '?r=' + code, location.href).href;
+    }
+    function resultUrl(){ return resultUrlFor(sel); }
+    /* 접수 메시지(2,000자 상한)용 짧은 결과 링크 — 요청 메모(rq)는 메시지 본문에 따로 적으므로 링크에서는 뺀다 */
+    function resultUrlNoRq(){
+      if (!sel.rq) return resultUrl();
+      var s2 = JSON.parse(JSON.stringify(sel)); s2.rq = "";
+      return resultUrlFor(s2);
     }
     function smsText(cal){
       var L = [];
@@ -1251,8 +1423,9 @@
         + '</section>'
         + '<div class="aires-acts">'
         + '<button type="button" class="aibtn primary fluid" data-act="editAgain">선택 수정하기</button>'
+        + reqBtnHtml()
         + '<a class="aibtn ghost fluid" href="' + esc(O.simUrl(contract, sel)) + '" target="_blank" rel="noopener">3D로 내 부스 크게 보기 ↗</a>'
-        + '<a class="aibtn gold fluid" href="' + esc(smsHref) + '" data-allin-sms="1">문자로 베오방음에 보내기</a>'
+        + '<a class="aibtn ghost fluid" href="' + esc(smsHref) + '" data-allin-sms="1">문자로 베오방음에 보내기</a>'
         + '<button type="button" class="aibtn ghost fluid" data-act="copyResult">결과 링크 복사</button>'
         + '</div>'
         + '<p class="ares-door" id="aiResDoor"><span>문 위치</span><b>' + esc(O.doorText(contract, sel)) + ' · 문 폭\u00a0' + O.won(contract.dw) + '\u00a0㎜</b></p>';
@@ -1352,12 +1525,13 @@
         + (payLine ? '<div class="aisheet-block"><h3>결제 · 증빙</h3><div class="aisheet-pay"><b>' + esc(payLine) + '</b></div></div>' : '')
         + '<div class="aisheet-block"><h3>금액</h3>' + summaryHtml(cal) + '</div>'
         + '<div class="aisheet-actions">'
-        + '<a class="aibtn primary fluid" href="' + esc(smsHref) + '" data-allin-sms="1">문자로 베오방음에 보내기</a>'
+        + reqBtnHtml()
+        + '<a class="aibtn ghost fluid" href="' + esc(smsHref) + '" data-allin-sms="1">문자로 베오방음에 보내기</a>'
         + '<button type="button" class="aibtn ghost fluid" id="aiSheetCopy">결과 링크 복사</button>'
         + '<input class="aisheet-url" id="aiSheetUrl" readonly value="' + esc(url) + '" aria-label="결과 링크">'
         + '<button type="button" class="aibtn ghost fluid" data-aisheet="close">더 고르기</button>'
         + '</div>'
-        + '<p class="aisheet-note">위 4가지를 확인하신 뒤 문자를 보내거나 결과 링크를 복사해 베오방음에 전달해 주시면, 확인 후 제작에 들어갑니다.</p>';
+        + '<p class="aisheet-note">위 4가지를 확인하신 뒤 「제작 요청 접수하기」를 누르시면 문자를 보내지 않아도 바로 접수됩니다. 문자로 보내거나 결과 링크를 복사해 보내셔도 확인 후 제작에 들어갑니다.</p>';
       sheet.hidden = false;
       document.body.style.overflow = 'hidden';
     }
@@ -1569,14 +1743,27 @@
         var inp = $('aiSheetUrl'); if (inp) { inp.focus(); try { inp.select(); } catch (err){} }
         return;
       }
+      var rqB = tg.closest ? tg.closest('[data-act="reqSubmit"]') : null;
+      if (rqB) {
+        reqSubmit(rqB, !!(sheet && !sheet.hidden && sheetIn.contains(rqB)));
+        return;
+      }
       var sms = tg.closest ? tg.closest('[data-allin-sms]') : null;
       if (sms) {
         if (sheet && !sheet.hidden){
           var missS = confUnchecked();
           if (missS.length){ e.preventDefault(); confWarn(missS); return; }
         }
+        /* sms: 는 대체 경로 — 문자 앱을 여는 순간이 아니라 실제로 보낸 뒤 「문자를 보냈어요」로 요청 완료를 표시한다 */
         smsFeedback(sms, smsText(O.compute(contract, sel)));
-        markRequested(); return;
+        return;
+      }
+      var smsSentB = tg.closest ? tg.closest('[data-act="smsSent"]') : null;
+      if (smsSentB) {
+        markRequested();
+        smsSentB.disabled = true;
+        smsSentB.textContent = "✓ 보냈어요 — 요청 완료로 표시했습니다";
+        return;
       }
       var smsC = tg.closest ? tg.closest('[data-sms-copy]') : null;
       if (smsC) {
