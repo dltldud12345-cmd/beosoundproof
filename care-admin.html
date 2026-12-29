@@ -756,6 +756,17 @@
     html.ord-print .pk-park .pk-table th{font-size:2.8mm;padding:.8mm 0}
     html.ord-print .pk-park .pk-table td{padding:1.4mm 0}
   }
+  /* ================= 2026-12-29 · Chrome 인쇄 머리글(제목·URL·페이지번호) 제거 =================
+     Chrome 은 @page 여백이 0 이면 자동 머리글·꼬리글을 그리지 않는다(여백에 자리가 없어서) — #dev #4637 4번(9.6점).
+     · named page `ordzero`(margin 0) 는 ordPrintGo 가 Chromium 일 때만 html 에 ord-print-zero 클래스를 붙일 때만 적용된다.
+     · 여백은 .pk-page padding 10mm 로 옮긴다 → 내용 조판 폭 190mm 그대로 · 높이도 그대로.
+     · pk-park 는 고정 높이 228mm(내용 박스)라 padding 10mm×2 를 더해 높이 248mm 로 보정한다.
+     · Safari(iOS)는 @page 여백을 무시하므로 이 클래스를 붙이지 않는다 — 기존 인쇄 그대로. */
+  @media print{
+    @page ordzero{size:A4 portrait;margin:0}
+    html.ord-print.ord-print-zero .pk-page{page:ordzero;padding:10mm !important}
+    html.ord-print.ord-print-zero .pk-page.pk-park{height:248mm;max-height:248mm}
+  }
 </style>
 </head>
 <body>
@@ -1962,13 +1973,53 @@
      · 기존 [설치일] 이 다른 날짜/시간이면 바로 덮지 않고 인라인 확인 바를 먼저 띄운다 */
   function pdApproveKey(qid, rank){ return String(qid) + ":" + String(rank); }
   function pdTimeOf(tv){ return tv === "am" ? "09:00" : (tv === "pm" ? "13:00" : ""); }
+  /* 📝 메모 합치기 (2026-12-29) — [설치일] 한 줄을 [문] 다음(없으면 꼬리 메타 [동의] 앞)에 끼워 넣고 2,000자 상한을 지킨다.
+     꽉 찬 메모에서 그냥 slice(0,2000) 하면 꼬리의 [동의] JSON 이 반토막 나거나 새 [설치일] 이 통째로 잘려 나갔다.
+     → 메타 줄([동의]·[BP:…]·[옵션 링크] 등)은 보존하고, 길이 초과분은 태그 없는 일반 본문·사람 메모 줄에서만 뒤에서부터 덜어 낸다. */
   function memoWithInstall(raw, dateV, timeV){
+    var LIM = 2000;
     var lines = String(raw || "").split(/\r?\n/).filter(function(l){ return String(l).trim().indexOf("[설치일]") !== 0; });
     var tag = "[설치일]" + dateV + (timeV ? " " + timeV : "");
-    var at = -1;
-    for (var i = 0; i < lines.length; i++){ if (String(lines[i]).trim().indexOf("[문]") === 0) at = i; }
+    var at = -1, i;
+    for (i = 0; i < lines.length; i++){ if (String(lines[i]).trim().indexOf("[문]") === 0) at = i; }
+    if (at < 0){
+      /* [문] 이 없으면 [동의] 같은 꼬리 메타 앞에 넣는다 — 맨 끝에 붙이면 절단 때 먼저 잘린다 */
+      for (i = lines.length - 1; i >= 0; i--){ if (String(lines[i]).trim().indexOf("[동의]") === 0){ at = i - 1; break; } }
+    }
     if (at >= 0) lines.splice(at + 1, 0, tag); else lines.push(tag);
-    return lines.join("\n").slice(0, 2000);
+    var join = function(arr){ return arr.join("\n"); };
+    if (join(lines).length <= LIM) return join(lines);
+    var isMeta = function(l){
+      var t = String(l).trim();
+      if (t.charAt(0) !== "[") return false;
+      var m = t.match(/^\[([^\[\]\n]{1,24})\]/);
+      return !(m && MEMO_HUMAN_TAGS[m[1]]);
+    };
+    var isKey = function(l){ var t = String(l).trim(); return t.indexOf("[설치일]") === 0 || t.indexOf("[동의]") === 0; };
+    /* ① 일반 본문·사람 메모 줄을 뒤에서부터 덜어 초과분을 맞춘다 */
+    for (i = lines.length - 1; i >= 0 && join(lines).length > LIM; i--){
+      if (isMeta(lines[i])) continue;
+      var over = join(lines).length - LIM;
+      if (lines[i].length <= over) lines.splice(i, 1);
+      else lines[i] = lines[i].slice(0, lines[i].length - over);
+    }
+    /* ② 본문을 다 덜어도 넘치면 [설치일]·[동의] 를 뺀 나머지 메타 줄을 뒤에서부터 덜어 낸다 */
+    for (i = lines.length - 1; i >= 0 && join(lines).length > LIM; i--){
+      if (isKey(lines[i])) continue;
+      lines.splice(i, 1);
+    }
+    var out = join(lines);
+    if (out.length > LIM){
+      /* ③ 그래도 넘치는 비정상 메모 — [동의] 한 줄은 통째로 보존하고 앞쪽에서만 자른다 */
+      var ag = -1, a;
+      for (a = 0; a < lines.length; a++){ if (String(lines[a]).trim().indexOf("[동의]") === 0) ag = a; }
+      if (ag >= 0 && lines[ag].length + 1 <= LIM){
+        var headRoom = LIM - lines[ag].length - 1;
+        var headTxt = join(lines.slice(0, ag));
+        out = (headTxt ? headTxt.slice(0, headRoom) + "\n" : "") + lines[ag];
+      } else out = out.slice(0, LIM);
+    }
+    return out;
   }
   function approveInstallDate(q, dateV, timeV){
     if (!q || !validDay(dateV)) return;
@@ -3284,14 +3335,24 @@
   function ordPrintGo(){
     var md = ORD_MODAL; if (!md) return;
     if (md.file) setOrdTitle(md.file);
+    /* 2026-12-29 Chrome 인쇄 머리글(제목·URL·페이지번호) 제거 — Chromium 에서만 ord-print-zero 를 붙여
+       @page 여백 0(named page ordzero) + .pk-page padding 10mm 로 같은 조판을 유지한다. Safari 는 종전 그대로. */
+    var ua = navigator.userAgent || "";
+    var isChromium = /Chrome\/\d+/.test(ua) && !/CriOS|FxiOS|iPhone|iPad|iPod/.test(ua);
+    var de = document.documentElement, zeroed = false;
+    if (isChromium){ de.classList.add("ord-print-zero"); zeroed = true; }
+    var clearZero = function(){ if (zeroed){ de.classList.remove("ord-print-zero"); zeroed = false; } };
+    try { window.addEventListener("afterprint", clearZero, { once: true }); } catch(e){}
     var fired = false;
     function onBefore(){ fired = true; }
     try { window.addEventListener("beforeprint", onBefore); } catch(e){}
     try { window.print(); } catch(err){}
     setTimeout(function(){
       try { window.removeEventListener("beforeprint", onBefore); } catch(e){}
-      if (!fired && ORD_MODAL && !ORD_MODAL.veil.hidden)
+      if (!fired && ORD_MODAL && !ORD_MODAL.veil.hidden){
         toast("인쇄 창이 안 뜨면 옆의 [PDF 저장·공유]를 눌러 주세요");
+        clearZero();
+      }
     }, 1200);
   }
   /* 인쇄에서 단위(㎜·mm)가 숫자와 떨어져 줄바꿈되지 않게 줄바꿈 없는 공백으로 묶는다 */
@@ -3918,7 +3979,7 @@
       return careCall("inquiries");
     }).then(function(r2){
       state.careInq = (r2 && Array.isArray(r2.inquiries)) ? r2.inquiries : [];
-      if (!state._inqInit){ state._inqInit = true; if (cardReqPending().length) state.inqOpen = true; }
+      if (!state._inqInit){ state._inqInit = true; if (cardReqPending().length || makeReqPending().length) state.inqOpen = true; }
       if (cb) cb(true);
     }).catch(function(){
       /* 아직 연결 전이어도 화면은 조용히 그대로 — 링크·문의 칸만 보이지 않는다 */
@@ -3943,6 +4004,10 @@
   function cardReqDone(x){ return !!(x && (x.replied_at || x.status === "replied")); }
   function cardReqPending(){ return (state.careInq || []).filter(function(x){ return isCardReq(x) && !cardReqDone(x); }); }
   function crqPendFor(qid){ return (state.careInq || []).some(function(x){ return isCardReq(x) && !cardReqDone(x) && String(x.quote_id) === String(qid); }); }
+  /* 🛠 제작 요청 (care-beta 옵션 선택 마무리 → care_inquiry_submit, 2026-12-29) — 카드 결제 요청과 같은 문의 목록에 들어온다 */
+  function isMakeReq(x){ return /^\s*\[제작 요청\]/.test(String((x && x.message) || "")); }
+  function makeReqPending(){ return (state.careInq || []).filter(function(x){ return isMakeReq(x) && !cardReqDone(x); }); }
+  function mrqPendFor(qid){ return (state.careInq || []).some(function(x){ return isMakeReq(x) && !cardReqDone(x) && String(x.quote_id) === String(qid); }); }
   function cardReqMemoText(x){
     var d = parseCardReq(x);
     var nm = d.name || "고객";
@@ -3984,6 +4049,7 @@
         + '<div class="inq-top">' + esc(x.customer_name || "고객")
         + '<span class="ph">' + esc(x.customer_phone || "") + '</span>'
         + '<span class="ph">' + esc(fmtDate(x.created_at)) + '</span>'
+        + (isMakeReq(x) ? '<span class="tag crq">🛠 제작 요청</span>' : '')
         + '<span class="tag' + (x.status === "new" ? " new" : "") + '">'
         + (done0 ? "답변 완료" : (x.status === "read" ? "읽음" : "새 문의")) + '</span></div>'
         + '<div class="inq-msg">' + esc(x.message) + '</div>'
@@ -4025,6 +4091,7 @@
     if (!list.length) return "";
     var nw = list.filter(function(x){ return x.status === "new"; }).length;
     var crPend = list.filter(function(x){ return isCardReq(x) && !cardReqDone(x); }).length;
+    var mrPend = list.filter(function(x){ return isMakeReq(x) && !cardReqDone(x); }).length;
     var shown = list.slice(0, state.inqLimit || 5);
     var items = shown.map(inqItemHtml).join("");
     if (list.length > shown.length){
@@ -4032,7 +4099,7 @@
     }
     return '<div class="inq">'
       + '<button type="button" class="inq-h" id="inq-h" aria-expanded="' + (state.inqOpen ? "true" : "false") + '" aria-controls="inq-body">'
-      + '<b>고객 문의</b>' + (crPend ? '<span class="n crq">💳 결제 요청 ' + crPend + '</span>' : '') + (nw ? '<span class="n">새 ' + nw + '</span>' : "") + '<span>전체 ' + list.length + '건</span>'
+      + '<b>고객 문의</b>' + (crPend ? '<span class="n crq">💳 결제 요청 ' + crPend + '</span>' : '') + (mrPend ? '<span class="n crq">🛠 제작 요청 ' + mrPend + '</span>' : '') + (nw ? '<span class="n">새 ' + nw + '</span>' : "") + '<span>전체 ' + list.length + '건</span>'
       + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>'
       + '</button>'
       + '<div class="inq-body" id="inq-body"' + (state.inqOpen ? "" : " hidden") + '>' + items + '</div>'
@@ -4153,6 +4220,7 @@
       + pillHtml(cs.phase)
       + (cs.phase.k === "build" ? '<span class="pill baldue">잔금 대기' + (i.money.balance != null && Number(i.money.balance) > 0 ? ' · ' + esc(won(i.money.balance)) : '') + '</span>' : '')
       + (crqPendFor(q.id) ? '<span class="pill payreq">💳 카드 결제 요청</span>' : '')
+      + (mrqPendFor(q.id) ? '<span class="pill payreq">🛠 제작 요청</span>' : '')
       + '<span class="c-tools">'
       + (phone ? '<a class="c-tel" href="tel:' + phone + '">' + esc(prettyPhone(i.phone)) + '</a>' : '<span class="c-tel none">연락처 없음</span>')
       + '<button type="button" class="foldbtn" data-fold="' + esc(q.id) + '" aria-expanded="' + (open ? "true" : "false") + '" aria-controls="d-' + esc(q.id) + '"><span class="fold-tx">' + (open ? "접기" : "상세") + '</span>'
