@@ -1,0 +1,53 @@
+name: PR 자동 검증
+
+# pull_request(→ main) 와 수동 실행(workflow_dispatch)에서만 돈다.
+# GitHub Pages 배포(dynamic/pages)와 완전히 분리 — 배포를 막거나 느리게 하지 않는다.
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# 최소 권한 — 저장소 읽기만 (코드·PR·배포 수정 없음)
+permissions:
+  contents: read
+
+# 같은 PR 에 새 커밋이 오면 앞 실행은 취소하고 최신 커밋만 검사
+concurrency:
+  group: pr-check-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pr-check:
+    name: 문구 · 자산 · JS 구문 · HTML 무결성
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 저장소 체크아웃
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: 도구 확인 (Python · Node · Pillow)
+        run: |
+          python3 --version
+          node --version
+          python3 -c "import PIL; print('Pillow', PIL.__version__)" 2>/dev/null \
+            || python3 -m pip install --quiet --disable-pip-version-check --break-system-packages pillow \
+            || python3 -m pip install --quiet --disable-pip-version-check --user --break-system-packages pillow
+
+      - name: "1) 공개 문구 가드 --strict (금지어 · 가명 잔존)"
+        run: python3 scripts/check-copy-guard.py --strict
+
+      - name: "2) 자산 무결성 검사 (0바이트 · 깨진 이미지 · 누락 참조)"
+        run: |
+          if [ -f scripts/check-assets-integrity.py ]; then
+            python3 scripts/check-assets-integrity.py
+          else
+            echo "scripts/check-assets-integrity.py 없음 — 건너뜀"
+          fi
+
+      - name: "3) 인라인 <script> · assets/*.js 구문 검사 (node --check)"
+        run: python3 scripts/check-pr-integrity.py --only js
+
+      - name: "4) HTML 기본 무결성 (핵심 페이지 · title · 고객 페이지 가명 0건)"
+        run: python3 scripts/check-pr-integrity.py --only html
