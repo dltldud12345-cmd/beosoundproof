@@ -118,6 +118,20 @@ html.beo-embed .beo-embed-badge{display:flex}
   .h-chip{max-width:calc(100% - 122px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
 </style>
+<style id="sfFallbackCss">
+/* WebGL 폴백 안내 — 지금 고른 사양 요약 + 간편 견적 CTA (2026-12-29) */
+.stage-fallback #sfSpec{font-size:13px;font-weight:700;color:#EDE9E1;line-height:1.5;max-width:40em;word-break:keep-all}
+.stage-fallback .sf-acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:4px auto 0}
+.stage-fallback .sf-acts .btn{padding:11px 18px;font-size:13px}
+.stage-fallback #sfQuote{background:#EDE9E1;color:#14181A}
+.stage-fallback #sfQuote:hover{background:#fff}
+@media (max-width:900px){
+  .stage-fallback.on{gap:6px;padding:10px 14px}
+  .stage-fallback img{max-height:76px}
+  .stage-fallback #sfSpec{font-size:11.5px;line-height:1.45}
+  .stage-fallback .sf-acts .btn{padding:9px 14px;font-size:12px}
+}
+</style>
 <script id="beoEmbedBoot">
 /* 2026-12-27 · options.html '3D로 돌려 보기' 전용 임베드 컨트롤러 — 일반 접속(?embed·?exact 없음)에서는 아무것도 하지 않습니다. */
 (function(){
@@ -519,7 +533,8 @@ html.beo-embed .beo-embed-badge{display:flex}
     <div class="stage-fallback" id="stageFallback">
       <img data-src="assets/interior-academy.jpg" alt="베오방음 방음부스 내부 시공 사례">
       <p>이 브라우저에서는 3D 미리보기를 열 수 없습니다. 실제 시공 사진으로 확인하시고, 아래 사양으로 상담해 주세요.</p>
-      <p style="margin-top:4px"><a class="btn btn-ink2" href="tel:01030015906" style="color:#EDE9E1;border-color:rgba(255,255,255,.3);background:transparent">전화 상담 010-3001-5906</a></p>
+      <p id="sfSpec" hidden></p>
+      <p class="sf-acts"><a class="btn" id="sfQuote" href="quote.html">이 사양으로 간편 견적 →</a><a class="btn btn-ink2" href="tel:01030015906" style="color:#EDE9E1;border-color:rgba(255,255,255,.3);background:transparent">전화 상담 010-3001-5906</a></p>
     </div>
 
     <!-- 3D 접힘 미니 바 (폰 <768) — 옵션을 내리면 이 한 줄만 남습니다 (2026-12-08 #14748) -->

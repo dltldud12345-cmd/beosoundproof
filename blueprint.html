@@ -11107,18 +11107,26 @@ function init(){
       el.appendChild(legacy); el.value = want;
     }
   };
-  const qFin = q.get('fin') || src.fin;
+  /* 3D·견적 링크 호환 — tone(art/slat)=fin · tl(gray_d 등 키)=low · mo(3D 화이트/메이플/블랙)=mc */
+  const BB_KEY_LABEL = { beige:'연베이지', beige_d:'진베이지', white:'화이트', gray_l:'연그레이', gray_d:'진그레이', black:'블랙', charcoal:'진그레이' };
+  const qFin = q.get('fin') || q.get('tone') || src.fin;
   if($('#finTrim')) $('#finTrim').value = slatFinOf(qFin);
   setSel('#bbColor',    q.get('bb') || src.bbColor);
-  setSel('#bbLow',      q.get('low') || src.bbLow);
+  const qTlRaw = q.get('tl');
+  const qLow = q.get('low') || (qTlRaw ? (BB_KEY_LABEL[qTlRaw] || qTlRaw) : '');
+  setSel('#bbLow',      qLow || src.bbLow);
   setSel('#slatColor',  q.get('sl') || src.slatColor);
   setSel('#floorColor', q.get('fl') || src.floorColor);
   if(moldEl){
-    const mv = String(q.get('mc') || src.moldColor || '').trim();
+    /* 3D 라벨 '화이트'는 도면 정본 '백색'으로 맞춘다 */
+    const mvRaw = String(q.get('mc') || q.get('mo') || src.moldColor || '').trim();
+    const mv = (mvRaw === '화이트') ? '백색' : mvRaw;
     moldEl.value = mv;
     state.moldManual = !!mv;
     syncMold();
   }
+  /* 방염 아트보드 — 3D·견적 링크(fm=1) 를 발주표 '방염' 표기에 반영 */
+  if(q.get('fm') === '1' || q.get('bbFlame') === 'flame') setSeg('#bbFlame','bbFlame','flame');
   const qLt = q.get('lt') || src.ledTemp;
   if(qLt==='4000' || qLt==='6500') setSeg('#ledTemp','ledTemp', qLt);
   const qPj = q.get('pj') || src.projectWin;
