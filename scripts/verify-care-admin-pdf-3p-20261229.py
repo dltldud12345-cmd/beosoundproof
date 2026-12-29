@@ -231,12 +231,13 @@ def main():
         for l in b.get("lines", []):
             for s in l["spans"]:
                 spans.append((round(s["size"], 1), s["text"].strip()))
-    # 같은 숫자라도 1단 치수 체인(작은 pill)에도 나오므로 '벽 안 숫자'(≥12pt) 스팬만 센다
-    wall = [sz for sz, tx in spans if tx in ("600", "480", "200", "478", "문 602") and sz >= 12.0]
+    # 같은 숫자라도 1단 치수 체인(작은 pill)에도 나오므로 '벽 안 숫자'(≥9.5pt) 스팬만 센다
+    # 2026-12-29 iOS Safe 핫픽스 — 인쇄 안전 박스 228mm(평면도 SVG ≤175mm)로 줄며 실측 10.3pt(이전 233mm·13.6pt)
+    wall = [sz for sz, tx in spans if tx in ("600", "480", "200", "478", "문 602") and sz >= 9.5]
     dim = [sz for sz, tx in spans if tx in ("1300", "2000")]
-    check("② PDF 실측 — 벽 안 숫자(600·480·200·478·문602) 12pt 이상 스팬 20개 이상 · 최대 13.6pt", len(wall) >= 20 and max(wall) >= 13.5,
+    check("② PDF 실측 — 벽 안 숫자(600·480·200·478·문602) 9.5pt 이상 스팬 20개 이상 · 최대 10.3pt", len(wall) >= 20 and max(wall) >= 10.0,
           "n=%d min=%.1f max=%.1f" % (len(wall), min(wall) if wall else 0, max(wall) if wall else 0))
-    check("② PDF 실측 — 외경 치수(1300·2000) 13pt 이상", bool(dim) and min(dim) >= 13.0, dim[:4])
+    check("② PDF 실측 — 외경 치수(1300·2000) 9.5pt 이상", bool(dim) and min(dim) >= 9.5, dim[:4])
     txt1 = d1[0].get_text()
     check("② 1장 요약 한 줄 — 외경·내경·문", ("외경" in txt1 and "실사용 내경" in txt1 and "1,062 × 1,762" in txt1 and "1,598" in txt1), "")
     check("③ 1장 상단 문구 — 시공 의뢰서 · 총 3장 + 1 / 3", ("시공 의뢰서" in txt1 and "총 3장" in txt1 and "1 / 3" in txt1), txt1[:80].replace("\n", " "))
