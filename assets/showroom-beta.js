@@ -2305,7 +2305,7 @@ const view = {
 };
 
 /* 기본 카메라 — 정면이 아니라 왼쪽 앞에서 비스듬히 들어온 대각선 앵글 */
-const OVW = { az: -0.44, el: 0.255, fov: 38, azM: -0.38, elM: 0.14, fovM: 58 };
+const OVW = { az: -0.44, el: 0.255, fov: 38, azM: -0.50, elM: 0.14, fovM: 60 };
 
 let booths = [];
 const camPos = new THREE.Vector3();
@@ -2544,11 +2544,11 @@ function overviewSetup(){
   const key = W + 'x' + H + '|' + az.toFixed(3) + '|' + view.ovEl.toFixed(3) + '|' + topPadInfo().key;
   if (ovCache.key === key && ovCache.val) return ovCache.val;
 
-  const fov = portrait ? OVW.fovM : OVW.fov;
+  let fov = portrait ? OVW.fovM : OVW.fov;
   let elev = (portrait ? OVW.elM : OVW.el) + view.ovEl;
 
-  /* 모바일은 양끝 부스를 살짝 잘라도 보이는 크기를 우선한다 */
-  const padX = portrait ? -0.015 : 0.02;
+  /* 세로 화면도 네 부스가 양끝 잘림 없이 한눈에 들어오도록 좌우 여백을 둔다 */
+  const padX = portrait ? 0.045 : 0.02;
   const tp = topPadInfo();
   const topPad = tp.topPad;
   const botPad = portrait ? 0.215 : 0.19;
@@ -2574,6 +2574,7 @@ function overviewSetup(){
     const v = new THREE.Vector3();
     for (let i = 0; i < 12; i++){
       cam.position.copy(t).addScaledVector(dir, d);
+      cam.fov = fov;
       cam.lookAt(t);
       cam.updateMatrixWorld(true);
       cam.updateProjectionMatrix();
@@ -2629,6 +2630,16 @@ function overviewSetup(){
   if (pos.z > LIMZ) k = Math.min(k, (LIMZ - tgt.z) / (pos.z - tgt.z));
   if (k < 1 && k > 0.35){
     pos = tgt.clone().addScaledVector(pos.clone().sub(tgt), k);
+  }
+  /* 방 경계에 걸려 더 물러나지 못하면 자리를 지키고 화각을 넓혀 프레임을 맞춘다
+     — 카메라를 당겨 부스 끝이 잘리는 대신 네 부스가 여백까지 그대로 담긴다 */
+  const dAct = pos.distanceTo(tgt);
+  if (dAct < r.d - 0.01 && dAct > 1){
+    const need = measure(tgt, dAct).d / dAct;
+    if (need > 1.002){
+      fov = Math.min(72, 2 * Math.atan(Math.tan(fov * Math.PI / 360) * need) * 180 / Math.PI);
+      r = measure(tgt, dAct);
+    }
   }
 
   const out = { pos, tgt, fov, d: r.d };
