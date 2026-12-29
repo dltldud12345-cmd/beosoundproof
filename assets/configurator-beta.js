@@ -3672,17 +3672,23 @@ document.addEventListener('click', e => {
 
 /* ---- 3D 구성 → 계약금 결제 (2026-12-14 대표 지시 "자연스럽게 넘어가게 해줘") ----------
    지금 화면에서 맞춘 사양을 그대로 주문서(checkout-beta.html)로 넘깁니다.
-   · 넘기는 값: 등급 · 가로×세로×높이(mm) · 옵션 이름 · 예상 총액 · 등급별 계약금
+   · 넘기는 값: 등급 · 가로×세로×높이(mm) · 옵션 이름 · 예상 총액 · 계약금(기본 트림 50%)
    · 두 길로 함께 넘겨서 어느 하나가 막혀도 복원됩니다
        sessionStorage 'beo_checkout_from_3d'  ← 썸네일까지 (같은 탭)
        URL ?from=3d&tier=…&w=…&d=…&h=…&total=…&dep=…  ← 주소만으로도 금액 복원
    · 3D 썸네일은 지금 카메라에 보이는 화면 그대로 한 장. preserveDrawingBuffer:false
      라서 render() 직후 같은 tick 안에서 toDataURL 해야 버퍼가 살아 있습니다.
      컨텍스트 손실·캡처 실패·용량 초과 때는 썸네일 없이 그대로 진행합니다. */
-const DEPOSIT_BY_MODEL = { ss: 1500000, ssp: 2000000, db: 2500000 };
 const CHECKOUT_KEY = 'beo_checkout_from_3d';
 const CHECKOUT_FILE = 'checkout-beta.html';
-function depositOf(model){ return DEPOSIT_BY_MODEL[model] || DEPOSIT_BY_MODEL.ss; }
+/* 계약금 = 기본 트림(옵션 추가 전) 가격의 50% — 2026-12-28 대표 확정 · 2026-12-29 dev #4664 정액(150/200/250만) 폐지.
+   정본 공식은 assets/beo-pay-math.js BEO_PAY.depositOf(base) = Math.floor(base / 2).
+   옵션 추가금(시그니처 트림·시창 등)이 붙어도 계약금은 오르지 않고, 잔금에만 더해진다.
+   checkout-beta.html 의 depOfBase(base) 와 1원 단위까지 같은 공식입니다. */
+function depositOf(base){
+  if (window.BEO_PAY && window.BEO_PAY.depositOf) return window.BEO_PAY.depositOf(base);
+  return Math.floor(Math.max(0, Number(base) || 0) / 2);
+}
 
 function captureStageThumb(){
   try {
@@ -3726,7 +3732,7 @@ function checkoutChips(){
 function checkoutData(){
   const est = estimate();
   const inn = innerDims();
-  const dep = depositOf(state.model);
+  const dep = depositOf(est.base);
   return {
     v: 1, ts: Date.now(), from: '3d', sv: 'b',
     tier: state.model, tierName: modelName(),
@@ -3762,11 +3768,11 @@ function goCheckout(){
   window.location.href = CHECKOUT_FILE + '?' + q.toString();
 }
 
-/* 견적 박스의 결제 줄 — 금액이 바뀔 때마다 등급별 계약금을 다시 맞춥니다 */
+/* 견적 박스의 결제 줄 — 금액이 바뀔 때마다 기본 트림 50% 계약금을 다시 맞춥니다 */
 function syncPayZone(est){
   const dep = $('#pzDep');
   if (!dep) return;
-  const d = depositOf(state.model);
+  const d = depositOf(est && est.base ? est.base : estimate().base);
   dep.textContent = fmt(d) + '원';
   const note = $('#payZone .pz-note');
   if (note && est && est.total){
