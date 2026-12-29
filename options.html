@@ -994,7 +994,8 @@ document.addEventListener('DOMContentLoaded', function(){
   function pv3dUrl(){
     var u = 'configurator-beta.html?embed=1&exact=1&view=cut&s=' + encodeURIComponent(O.simShareCode(contract, sel))
       + '&dw=' + encodeURIComponent(contract.dw);
-    if (Number(contract.h) !== 2280) u += '&h=' + encodeURIComponent(contract.h);
+    /* 표준 외고 정본 2,195 는 생략 — 3D 높이 미리보기(특주)로 잡히지 않게. 구 2,280 코드는 명시 전달 */
+    if (Number(contract.h) !== 2195) u += '&h=' + encodeURIComponent(contract.h);
     if (contract.n) u += '&nm=' + encodeURIComponent(contract.n);
     return u;
   }
