@@ -1315,9 +1315,13 @@
   .qi-chk.on{background:#14243A;border-color:#14243A;color:#fff}
   .qi-opt .qi-in{flex:1 1 auto;height:34px;font-size:var(--fs-2);padding:var(--sp-1) var(--sp-1)}
   .qi-warn{margin:0;padding:var(--sp-1) var(--sp-1);border-radius:var(--r-md);background:#FDF1EC;border:1px solid #F0D3C7;color:#96351F;font-size:var(--fs-2);font-weight:700;line-height:1.5}
-  .qi-foot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-1);padding:var(--sp-1) var(--sp-2) calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #E3DDD3}
+  /* ✨ 2026-12-29 · 하단 액션 바 2줄 슬림 — 3줄(183.1px) → 2줄(117px · safe-area 별도)  −36.1% · 본문 보이는 높이 +66px
+     · 9열 그리드: 1행 = 📤 이미지+문자(5/9) + 💬 문자만(4/9) = 1.25 : 1 · 2행 = ☁️ 저장 + 📅 일정 추가 + 🔍 미리보기(각 3/9)
+     · 모든 버튼 ID·이벤트·기능 그대로 · 최소 터치 높이 44px 이상(1행 46 · 2행 44) */
+  .qi-foot{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:var(--sp-1);padding:var(--sp-1) var(--sp-2) calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #E3DDD3}
   .qi-btn{border:1px solid #E1D9C9;background:#fff;border-radius:var(--r-md);padding:var(--sp-2) var(--sp-1);font-size:var(--fs-2);font-weight:800;color:#2B2A28;white-space:nowrap;min-width:0}
-  .qi-foot .qi-btn{padding:var(--sp-2) var(--sp-0);font-size:var(--fs-2)}
+  /* 푸터 버튼은 세로 패딩 대신 고정 min-height + 가운데 정렬 — 2줄 높이를 정확히 맞춘다 */
+  .qi-foot .qi-btn{display:flex;align-items:center;justify-content:center;gap:3px;min-height:46px;padding:0 var(--sp-1);font-size:var(--fs-2);line-height:1.15}
   .qi-saverow{display:flex;align-items:baseline;justify-content:space-between;gap:var(--sp-1);flex-wrap:wrap}
   .qi-status{font-size:var(--fs-1);font-weight:700;color:#6B665C}
   .qi-status.saved{color:#3F7A5E}
@@ -1330,15 +1334,20 @@
   .qi-savedbtn small{font-weight:600;color:#6B665C;font-size:var(--fs-1);flex:0 0 auto}
   .qi-drop{border:0;background:#F6EEE9;color:#A03A2E;border-radius:var(--r-sm);width:28px;font-size:var(--fs-3);font-weight:800;flex:0 0 auto}
   .qi-btn.solid{background:#14243A;border-color:#14243A;color:#fff}
-  /* 📤 이미지+문자 바로 보내기 — 주 action. 푸터 맨 앞 위쪽 한 줄을 다 쓰고, 나머지는 그 뒤 보조 버튼 */
-  .qi-foot .qi-btn.share{grid-column:1 / -1;background:#2E9C86;border-color:#2E9C86;color:#fff;padding:var(--sp-2) var(--sp-1);font-size:var(--fs-3);font-weight:900;letter-spacing:-.01em;box-shadow:0 6px 16px -10px rgba(46,156,134,.9)}
+  /* 📤 이미지+문자 바로 보내기 — 주 action. 1행 왼쪽 5/9 열, 💬 문자만과 나란히 */
+  .qi-foot .qi-btn.share{grid-column:span 5;background:#2E9C86;border-color:#2E9C86;color:#fff;padding:0 var(--sp-1);font-size:var(--fs-3);font-weight:900;letter-spacing:-.01em;box-shadow:0 6px 16px -10px rgba(46,156,134,.9)}
   .qi-foot .qi-btn.share:active{background:#237C6A}
-  /* 💬 문자만 보내기 — 문구 복사 + 문자 앱 열기. 이미지 없이 글만 보낼 때도 보낸 견적에 자동 저장된다 */
-  .qi-foot .qi-btn.smsonly{grid-column:1 / -1;padding:var(--sp-1) var(--sp-1);font-size:var(--fs-2);font-weight:800;color:#1F6B54;background:#F3FAF7;border-color:#9FD3C6;letter-spacing:-.01em}
+  /* 💬 문자만 보내기 — 문구 복사 + 문자 앱 열기. 1행 오른쪽 4/9 열 보조 CTA · 이미지 없이 글만 보낼 때도 보낸 견적에 자동 저장된다 */
+  .qi-foot .qi-btn.smsonly{grid-column:span 4;padding:0 var(--sp-1);font-size:var(--fs-3);font-weight:800;color:#1F6B54;background:#F3FAF7;border-color:#9FD3C6;letter-spacing:-.01em}
   .qi-foot .qi-btn.smsonly:active{background:#E4F4EE}
-  /* 2줄 — 3등분 보조 버튼(☁️ 저장 · 📅 일정 추가 · 🔍 미리보기)이 좁은 화면에서도 줄바꿈·잘림 없이 한 줄에 */
-  .qi-foot .qi-btn.tool{grid-column:span 1;min-width:0;padding:var(--sp-1) var(--sp-0);font-size:var(--fs-2);font-weight:800;color:#2B2A28;overflow:hidden;text-overflow:ellipsis}
-  @media (max-width:350px){ .qi-foot{gap:var(--sp-0);padding-left:var(--sp-1);padding-right:var(--sp-1)} .qi-foot .qi-btn{padding:var(--sp-2) 2px;font-size:var(--fs-2)} .qi-foot .qi-btn.tool{font-size:var(--fs-1);padding:var(--sp-1) 2px} .qi-foot .qi-btn.share{font-size:var(--fs-2)} .qi-foot .qi-btn.smsonly{font-size:var(--fs-2);padding:var(--sp-1) var(--sp-0)} }
+  /* 반응형 라벨 — 모바일(<600px)은 짧은 문구(📤 이미지+문자 · 💬 문자만), 데스크톱(시트 560px)은 원래 문구.
+     좁은 화면에서 한 줄에 서로 겹치지 않게 하려는 것뿐이고, 원문은 두 버튼 모두 aria-label·title 에 그대로 남는다 */
+  .qi-foot .qi-txt-full{display:none}
+  .qi-foot .qi-txt-short{display:inline}
+  @media (min-width:600px){ .qi-foot .qi-txt-full{display:inline} .qi-foot .qi-txt-short{display:none} }
+  /* 2행 — 3등분 보조 버튼(☁️ 저장 · 📅 일정 추가 · 🔍 미리보기) · 44px 터치 최소 높이 · 좁은 화면에서도 줄바꿈·잘림 없이 한 줄에 */
+  .qi-foot .qi-btn.tool{grid-column:span 3;min-width:0;min-height:44px;padding:0 var(--sp-0);font-size:var(--fs-2);font-weight:800;color:#2B2A28;overflow:hidden;text-overflow:ellipsis}
+  @media (max-width:350px){ .qi-foot{gap:var(--sp-0);padding-left:var(--sp-1);padding-right:var(--sp-1)} .qi-foot .qi-btn{padding:0 2px;font-size:var(--fs-2)} .qi-foot .qi-btn.tool{font-size:var(--fs-1);padding:0 2px} .qi-foot .qi-btn.share{font-size:var(--fs-2)} .qi-foot .qi-btn.smsonly{font-size:var(--fs-2);padding:0 2px} }
   .qi-btn:disabled{opacity:.55}
   /* 💰 계약금 확인 → 일정에 넣기 — 보낸 견적 상세에서 설치일·시각만 받아 [외부계약] 일정으로 넘긴다
      · 2026-12-24 핫픽스(#246 회귀): 접수 카드가 쓰는 .qs-head · .qs-foot 클래스와 이름이 겹쳐
@@ -2570,7 +2579,7 @@
   .qi-x{min-height:38px;padding:0 var(--sp-2);border-radius:var(--r-md);border:1px solid rgba(244,240,231,.32);font-size:var(--fs-2);font-weight:700}
   .qi-btn{min-height:46px;border-radius:var(--r-md);font-size:var(--fs-2);font-weight:800}
   .qi-btn.solid{background:#14243A;border-color:#14243A;color:#fff}
-  .qi-foot .qi-btn.share{background:var(--accent-fill);border-color:var(--accent-fill);color:#fff;min-height:50px;font-size:var(--fs-3);font-weight:800}
+  .qi-foot .qi-btn.share{background:var(--accent-fill);border-color:var(--accent-fill);color:#fff;min-height:46px;font-size:var(--fs-3);font-weight:800}
   .qi-chip{min-height:36px;padding:0 var(--sp-2);border-radius:var(--r-sm);font-size:var(--fs-2);font-weight:700}
   .qi-in{height:42px;border-radius:var(--r-md);border:1px solid #E1D9C9;font-size:var(--fs-3);font-weight:600}
   .qi-lgcell{border-radius:var(--r-md)}
@@ -3626,11 +3635,11 @@
     </div>
     <div class="qi-body" id="qi-body"></div>
     <div class="qi-foot">
-      <button type="button" class="qi-btn share" id="qi-share">📤 이미지+문자 보내기</button>
-      <button type="button" class="qi-btn smsonly" id="qi-sms">💬 문자만 보내기 (문구 복사 · 문자 앱 열기)</button>
-      <button type="button" class="qi-btn tool" id="qi-savedoc">☁️ 저장</button>
-      <button type="button" class="qi-btn tool" id="qi-addsched">📅 일정 추가</button>
-      <button type="button" class="qi-btn tool" id="qi-zoom">🔍 미리보기</button>
+      <button type="button" class="qi-btn share" id="qi-share" aria-label="이미지+문자 보내기" title="이미지+문자 보내기"><span class="qi-txt-full">📤 이미지+문자 보내기</span><span class="qi-txt-short" aria-hidden="true">📤 이미지+문자</span></button>
+      <button type="button" class="qi-btn smsonly" id="qi-sms" aria-label="문자만 보내기 (문구 복사 · 문자 앱 열기)" title="문자만 보내기 (문구 복사 · 문자 앱 열기)"><span class="qi-txt-full">💬 문자만 보내기</span><span class="qi-txt-short" aria-hidden="true">💬 문자만</span></button>
+      <button type="button" class="qi-btn tool" id="qi-savedoc" title="저장">☁️ 저장</button>
+      <button type="button" class="qi-btn tool" id="qi-addsched" title="일정 추가">📅 일정 추가</button>
+      <button type="button" class="qi-btn tool" id="qi-zoom" title="미리보기">🔍 미리보기</button>
     </div>
   </div>
 </div>
@@ -19820,13 +19829,14 @@ function qiShareModalClick(){
     qiSharePayload(QI_SHARE_WARM.payload);
     return;
   }
-  var oldTxt = btn.textContent;
+  /* 라벨이 두 벌(모바일 짧은 문구 · 데스크톱 원래 문구 span)이라 textContent 대신 innerHTML 로 되돌린다 (2026-12-29 슬림 바) */
+  var oldHtml = btn.innerHTML;
   btn.disabled = true; btn.textContent = "만드는 중…";
   qiShareEnsureModal().then(function(p){
-    btn.disabled = false; btn.textContent = oldTxt;
+    btn.disabled = false; btn.innerHTML = oldHtml;
     return qiSharePayload(p);
   }).catch(function(){
-    btn.disabled = false; btn.textContent = oldTxt;
+    btn.disabled = false; btn.innerHTML = oldHtml;
     toast("이미지를 만들지 못했습니다");
   });
 }
