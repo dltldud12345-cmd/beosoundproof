@@ -150,6 +150,14 @@
         },
         {
           "@type": "Question",
+          "name": "비용은 어떻게 확인하나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "금액은 네이버 스마트스토어 「청력검사실 방음부스」 또는 견적 상담에서 안내드립니다. 방 치수와 시창·방염 옵션 등 구성이 확정되면 실측 후 견적서로 정리해 드립니다. 기관 발주는 세금계산서를 발행하고 나라장터·학교장터 절차에 맞춰 견적서를 제출합니다."
+          }
+        },
+        {
+          "@type": "Question",
           "name": "방음 성능을 수치로 보장하나요?",
           "acceptedAnswer": {
             "@type": "Answer",
@@ -488,6 +496,62 @@ main{padding:0}
   .cl-proc-step:nth-child(even){border-left:0;padding-left:0}
   .cl-proc-step:last-child{border-bottom:0;padding-bottom:0}
   .cl-std-shot .ph{border-radius:3px}
+}
+/* ── 기관 품의용 1장 인쇄 버튼 ── */
+.cl-print-cta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 24px;margin-top:clamp(22px,2.6vw,32px);padding:clamp(18px,2.2vw,24px) clamp(18px,2.2vw,26px);background:#fff;border:1px solid var(--line);border-top:2px solid var(--gold);border-radius:3px}
+.cl-print-cta-copy{flex:1 1 300px;min-width:0}
+.cl-print-cta b{display:block;font-size:15.5px;font-weight:700;letter-spacing:-.03em;line-height:1.4;color:var(--ink)}
+.cl-print-cta span{display:block;margin-top:5px;font-size:12.5px;line-height:1.72;color:var(--body);word-break:keep-all}
+.cl-print-btn{flex:none;min-height:48px}
+.cl-print-btn svg{width:17px;height:17px;flex:none}
+@media (max-width:640px){
+  .cl-print-cta{padding:18px 16px}
+  .cl-print-cta-copy{flex-basis:100%}
+  .cl-print-btn{width:100%}
+}
+
+/* ── 기관 품의용 1장 요약 — 화면에서는 숨기고 인쇄(@media print)에서만 A4 1장으로 출력 ── */
+.cl-psheet{display:none}
+@media print{
+  @page{size:A4 portrait;margin:10mm 11mm}
+  html,body{background:#fff !important}
+  body > *:not(.cl-psheet){display:none !important}
+  .cl-psheet,.cl-psheet *{box-sizing:border-box}
+  .cl-psheet{display:block !important;width:100%;color:#101315;font-size:9.6pt;line-height:1.5;letter-spacing:-.01em;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .cl-psheet p,.cl-psheet h2,.cl-psheet ul,.cl-psheet ol,.cl-psheet table{margin:0;padding:0}
+  .cl-psheet ul,.cl-psheet ol{list-style:none}
+  .ps-head{display:flex;justify-content:space-between;align-items:flex-end;gap:6mm;padding-bottom:3.2mm;border-bottom:.7mm solid #101315}
+  .ps-kicker{font-size:8pt;font-weight:800;letter-spacing:.18em;color:#1E7566}
+  .ps-h1{margin-top:1.8mm !important;font-size:19pt;font-weight:800;letter-spacing:-.04em;line-height:1.22}
+  .ps-sub{margin-top:1.2mm !important;font-size:9pt;color:#4C565C}
+  .ps-brand{flex:none;text-align:right;font-size:12.5pt;font-weight:800;letter-spacing:-.03em;line-height:1.2;white-space:nowrap}
+  .ps-brand span{display:block;margin-top:.8mm;font-size:7pt;font-weight:800;letter-spacing:.16em;color:#8A6D3C}
+  .ps-key{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2mm;margin-top:3.4mm}
+  .ps-key > div{border:.22mm solid #D8D1C4;border-top:.7mm solid #2E9C86;border-radius:.8mm;padding:2.4mm 2.6mm 2.6mm}
+  .ps-key b{display:block;font-size:7.4pt;font-weight:800;letter-spacing:.1em;color:#1E7566;line-height:1.3}
+  .ps-key strong{display:block;margin-top:.9mm;font-size:10pt;font-weight:800;letter-spacing:-.03em;line-height:1.28;white-space:nowrap}
+  .ps-key em{display:block;margin-top:.7mm;font-style:normal;font-size:8pt;color:#4C565C;line-height:1.4;word-break:keep-all}
+  .ps-sec{margin-top:3.8mm;break-inside:avoid}
+  .ps-sec h2{display:flex;align-items:center;gap:1.6mm;font-size:10pt;font-weight:800;letter-spacing:-.02em;line-height:1.3}
+  .ps-sec h2::before{content:"";flex:none;width:1.4mm;height:3.6mm;background:#C0A57C;border-radius:.3mm}
+  .ps-tbl{width:100%;margin-top:1.8mm;border-collapse:collapse;table-layout:fixed}
+  .ps-tbl th,.ps-tbl td{padding:1.5mm 2.1mm;border:.22mm solid #D8D1C4;text-align:left;vertical-align:top;font-size:9pt;line-height:1.48;word-break:keep-all}
+  .ps-tbl th{width:21mm;background:#F3EFE6;font-weight:800;color:#2B3237}
+  .ps-tbl td b{font-weight:800}
+  .ps-cols{columns:2;column-gap:5mm;margin-top:1.8mm}
+  .ps-cols li{position:relative;padding-left:3mm;margin-bottom:1.1mm;font-size:9pt;line-height:1.5;word-break:keep-all;break-inside:avoid}
+  .ps-cols li::before{content:"";position:absolute;left:0;top:1.7mm;width:1.2mm;height:1.2mm;background:#2E9C86;border-radius:.2mm}
+  .ps-cols b{font-weight:800}
+  .ps-flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1.8mm;margin-top:1.8mm}
+  .ps-flow li{border:.22mm solid #D8D1C4;border-radius:.8mm;padding:2.2mm 2.3mm 2.5mm;background:#FBF9F5}
+  .ps-flow span{display:block;font-size:7.2pt;font-weight:800;letter-spacing:.14em;color:#1E7566;line-height:1}
+  .ps-flow b{display:block;margin-top:1mm;font-size:9pt;font-weight:800;letter-spacing:-.02em;line-height:1.3;word-break:keep-all}
+  .ps-flow em{display:block;margin-top:.7mm;font-style:normal;font-size:7.8pt;color:#4C565C;line-height:1.38;word-break:keep-all}
+  .ps-amount{margin-top:1.8mm !important;padding:2.4mm 2.8mm;border:.22mm solid #D8D1C4;border-left:.9mm solid #2E9C86;background:#F3EFE6;font-size:9pt;line-height:1.5;word-break:keep-all}
+  .ps-amount b{font-weight:800}
+  .ps-foot{margin-top:3.8mm;padding-top:2.4mm;border-top:.22mm solid #D8D1C4;font-size:7.8pt;line-height:1.55;color:#4C565C;word-break:keep-all}
+  .ps-foot p + p{margin-top:.7mm !important}
+  .ps-foot-c{margin-top:1.4mm !important;font-weight:800;color:#101315;letter-spacing:-.01em}
 }
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
@@ -1071,6 +1135,17 @@ main{padding:0}
           <p class="cl-fire-terms"><b>견적·계약 조건</b> 견적 무료 · 현장 실측 후 확정 · 품질보증 1년. 추가 비용은 진행 전 안내 후 동의를 받고 진행합니다.</p>
         </aside>
       </div>
+
+      <div class="cl-print-cta">
+        <div class="cl-print-cta-copy">
+          <b>기관 품의용 1장 요약</b>
+          <span>규격·기본 구성·발주 절차·납품 기간·연락처를 결재 검토용 A4 한 장으로 정리해 인쇄합니다.</span>
+        </div>
+        <button type="button" class="cl-btn is-line cl-print-btn" id="clPrintBtn" aria-label="기관 품의용 1장 요약 인쇄">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></svg>
+          품의용 1장 인쇄
+        </button>
+      </div>
     </div>
   </section>
 
@@ -1123,6 +1198,10 @@ main{padding:0}
         <details>
           <summary>제작과 설치 기간은 얼마나 걸리나요?</summary>
           <div class="cl-a"><p>제작·납품은 결제일 기준 최대 21영업일 안에 완료를 목표로 진행하며, 현장 설치는 통상 1~2일(더블 등급 2~4일)입니다. 규격과 현장 상황에 따라 달라질 수 있어 일정은 상담에서 협의해 정합니다.</p></div>
+        </details>
+        <details>
+          <summary>비용은 어떻게 확인하나요?</summary>
+          <div class="cl-a"><p>금액은 네이버 스마트스토어 「청력검사실 방음부스」 또는 견적 상담에서 안내드립니다. 방 치수와 시창·방염 옵션 등 구성이 확정되면 실측 후 견적서로 정리해 드립니다. 기관 발주는 세금계산서를 발행하고 나라장터·학교장터 절차에 맞춰 견적서를 제출합니다.</p></div>
         </details>
         <details>
           <summary>방음 성능을 수치로 보장하나요?</summary>
@@ -1204,6 +1283,85 @@ main{padding:0}
   </div>
 </footer>
 
+<!-- 기관 품의용 1장 요약 — 화면 숨김 · 인쇄(@media print)에서만 A4 1장으로 출력 -->
+<div class="cl-psheet" id="clPrintSheet" aria-hidden="true">
+  <div class="ps-head">
+    <div>
+      <p class="ps-kicker">기관 품의용 1장 요약 · BEO SOUNDPROOF</p>
+      <p class="ps-h1">청력검사실 방음부스 도입 검토 요약</p>
+      <p class="ps-sub">병원·보청기센터·학교·기관 발주 담당자 결재 검토용</p>
+    </div>
+    <div class="ps-brand">베오방음<span>BEO SOUNDPROOF</span></div>
+  </div>
+
+  <div class="ps-key">
+    <div><b>표준 외경</b><strong>2,000×2,000×2,195㎜</strong><em>슈퍼싱글 · 최소 1,500×1,800㎜</em></div>
+    <div><b>검사시창</b><strong>800×800㎜</strong><em>기본 · 4종 선택 · 위치 협의</em></div>
+    <div><b>납품 기간</b><strong>최대 21영업일</strong><em>결제일 기준 · 현장 설치 1~2일</em></div>
+    <div><b>기관 발주</b><strong>세금계산서·조달</strong><em>나라장터 · 학교장터(S2B)</em></div>
+  </div>
+
+  <div class="ps-sec">
+    <h2>공급처 정보</h2>
+    <table class="ps-tbl">
+      <tbody>
+        <tr><th>공급처</th><td><b>베오방음 (BEO SOUNDPROOF)</b> · 대표 이시영 · 사업자등록번호 412-29-01799 · 통신판매업 신고번호 제2026-경기김포-7317호</td></tr>
+        <tr><th>주소</th><td>경기 김포시 김포한강10로133번길 127, 530-AC06호 (구래동)</td></tr>
+        <tr><th>연락처</th><td><b>010-3001-5906</b> · danielee96@naver.com · beosoundproof.com/clinic.html (평일 09:00 ~ 18:00)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="ps-sec">
+    <h2>표준 규격 · 기본 구성</h2>
+    <table class="ps-tbl">
+      <tbody>
+        <tr><th>외경</th><td><b>2,000 × 2,000 × 2,195 ㎜</b> (슈퍼싱글 표준) · 최소 제작 1,500 × 1,800 ㎜부터 방 치수와 문 위치에 맞춰 재단</td></tr>
+        <tr><th>검사시창</th><td><b>800 × 800 ㎜</b> 기본 · 600×800 · 1,200×800 · 이중창 1,200×800 · 여닫이창 600×600 중 선택 (위치·방향 협의)</td></tr>
+        <tr><th>도어</th><td><b>시스템도어 1짝</b> · 문틈 현장 마감 · 문이 복도로 90° 열리는지 실측 도면으로 먼저 확인</td></tr>
+        <tr><th>내부</th><td><b>3면 아트보드 + 1면 라인타공</b> · 강화마루 · COB 매립등 2구 + 중앙 LED등 · 세로 2구 콘센트</td></tr>
+        <tr><th>선택 옵션</th><td>방염 아트보드(KFI 방염필증 비앤비 아트보드) · 시창 크기 변경 · 도어 추가 · 바닥 방진(더블 등급)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="ps-sec">
+    <h2>기관 발주 · 납품 조건</h2>
+    <ul class="ps-cols">
+      <li><b>세금계산서 발행</b> — 계약·납품 절차에 맞춰 발행</li>
+      <li><b>나라장터</b> — 방음실(세부품명번호 3020179301) 또는 방음부스로 검색·견적 제출</li>
+      <li><b>학교장터(S2B)</b> — 공급업체 등록 절차에 맞춰 견적요청 대응</li>
+      <li><b>발주 단위</b> — 1대 단위 발주 가능 · 여러 대는 분할 발주 함께 협의</li>
+      <li><b>제작·납품</b> — 결제일 기준 최대 21영업일 안에 완료 목표</li>
+      <li><b>현장 설치</b> — 통상 1~2일(더블 등급 2~4일) · 운송·설치 포함(현장설치도 기준)</li>
+      <li><b>보증·견적</b> — 품질보증 1년 · 견적 무료 · 현장 실측 후 확정</li>
+      <li><b>추가 비용</b> — 진행 전 안내 후 동의를 받고 진행</li>
+    </ul>
+  </div>
+
+  <div class="ps-sec">
+    <h2>도입 절차 5단계</h2>
+    <ol class="ps-flow">
+      <li><span>01</span><b>상담 · 현장 실측</b><em>방 치수·문 위치·장비 배치 확인</em></li>
+      <li><span>02</span><b>도면 · 3D 확인</b><em>문 90° 열림 판정 · 3D 미리보기</em></li>
+      <li><span>03</span><b>견적 · 계약</b><em>세금계산서 · 조달 견적서</em></li>
+      <li><span>04</span><b>제작</b><em>최대 21영업일 완료 목표</em></li>
+      <li><span>05</span><b>현장 설치 · 검수</b><em>통상 1~2일 · 보증 1년</em></li>
+    </ol>
+  </div>
+
+  <div class="ps-sec">
+    <h2>금액 안내</h2>
+    <p class="ps-amount"><b>금액은 네이버 스마트스토어 「청력검사실 방음부스」 또는 견적 상담에서 안내드립니다.</b> 방 치수와 시창·방염 옵션 등 구성이 확정되면 실측 후 견적서로 정리해 드립니다.</p>
+  </div>
+
+  <div class="ps-foot">
+    <p>본 요약은 기관 내부 결재 검토용으로 정리한 자료입니다. 최종 규격·금액·일정은 현장 실측과 상담 후 견적·계약으로 확정됩니다.</p>
+    <p>방음 성능은 설치 공간의 구조·마감·용도와 주변 소음에 따라 달라지며, 특정 소음 수치나 측정 결과를 보증하지 않습니다. 100% 차단은 없습니다.</p>
+    <p class="ps-foot-c">베오방음 (BEO SOUNDPROOF) · 010-3001-5906 · danielee96@naver.com · beosoundproof.com/clinic.html</p>
+  </div>
+</div>
+
 <script src="assets/atelier-sub.js?v=20261202b" defer></script>
 <script>
 /* 청력검사실 시공사례 — 분류 칩 + 사진 뷰어(좌우 스와이프·확대) */
@@ -1244,6 +1402,17 @@ main{padding:0}
   gal.addEventListener("click", function (e) {
     var btn = e.target.closest ? e.target.closest("[data-full]") : null;
     if (btn) openAt(btn.getAttribute("data-full"));
+  });
+})();
+/* 기관 품의용 1장 인쇄 — 인쇄 전용 요약 시트(A4 1장)를 브라우저 인쇄로 출력 */
+(function () {
+  var btn = document.getElementById("clPrintBtn");
+  if (!btn) return;
+  btn.addEventListener("click", function () {
+    if (window.gtag) gtag("event", "clinic_print_approval_sheet", {
+      event_category: "lead", event_label: "b2b_print"
+    });
+    window.print();
   });
 })();
 /* 모바일 하단 상담 바 — 누른 버튼을 GA4 이벤트로 남긴다 */
