@@ -278,7 +278,7 @@
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.3.32/dist/lenis.min.js" defer></script>
 <style>
   /* ============ tokens ============ */
-  :root{--fs-1:10px;--fs-2:11.5px;--fs-3:12.5px;--fs-4:14px;--fs-5:15.5px;--r-ctl:12px;--r-card:16px;--r-pill:999px;
+  :root{--fs-1:11.5px;--fs-2:11.5px;--fs-3:12.5px;--fs-4:14px;--fs-5:15.5px;--r-ctl:12px;--r-card:16px;--r-pill:999px;
     --ink:#0E100F;
     --ink-2:#151816;
     --ink-3:#1A1E1B;
@@ -323,7 +323,7 @@
   figure{margin:0}
   ::selection{background:var(--accent-deep);color:#fff}
   :focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
-  .skip{position:absolute;left:-9999px;top:0;z-index:400}
+  .skip{position:absolute;left:-9999px;top:0;z-index:400;display:inline-flex;align-items:center;min-height:44px}
   .skip:focus{left:16px;top:16px;background:var(--ink);color:#fff;padding:8px 16px;border-radius:var(--r-ctl)}
   .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
   .wrap{width:100%;max-width:var(--max);margin:0 auto;padding:0 var(--gut)}
@@ -561,7 +561,7 @@
   /* ============ cases ============ */
   .filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:clamp(20px,3vw,34px)}
   .filter{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:var(--r-pill);border:1px solid rgba(244,241,234,.22);font-size:var(--fs-3);font-weight:600;color:rgba(244,241,234,.74);transition:background .25s,color .25s,border-color .25s}
-  .filter b{font-size:var(--fs-2);font-weight:600;opacity:.6}
+  .filter b{font-size:var(--fs-2);font-weight:600;opacity:.75}
   .filter:hover{border-color:rgba(244,241,234,.55);color:#fff}
   .filter[aria-pressed="true"]{background:var(--on-dark);border-color:var(--on-dark);color:var(--ink)}
   .gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(8px,1vw,14px);grid-auto-flow:dense}
@@ -582,7 +582,7 @@
   .pcard[data-kind="move"] .pbadge i{background:#E4B36E}
   .pcap{position:absolute;z-index:2;left:0;right:0;bottom:0;padding:16px 16px 16px}
   .pcap b{display:block;font-size:var(--fs-5);font-weight:600;letter-spacing:-.025em;line-height:1.36}
-  .pcap span{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;margin-top:4px;font-size:var(--fs-2);line-height:1.5;color:rgba(244,241,234,.8)}
+  .pcap span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:4px;font-size:var(--fs-2);line-height:1.5;color:rgba(244,241,234,.8)}
   .pcap .ptag{display:inline-block;margin-bottom:8px;font-size:var(--fs-2);font-weight:600;letter-spacing:.02em;color:#F0C98A;line-height:1.2}
   .pcard--feature .pcap{padding:clamp(16px,2vw,26px)}
   .pcard--feature .pcap b{font-size:clamp(1.15rem,1.8vw,1.62rem)}
@@ -755,6 +755,18 @@
     .pcard--feature{grid-column:span 2;grid-row:auto;aspect-ratio:16/9}
     .mc-grid{grid-template-columns:1fr}
     .move-panel{min-height:480px}
+  }
+  /* 2026-12-30 · Slot 3-D — 768~1023px(태블릿)에서도 세 등급 카드가 한눈에 보이도록 3열 그리드로 */
+  @media (min-width:768px) and (max-width:1023px){
+    .tiers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible;margin:0;padding:0}
+    .tier{flex:none;padding:22px 20px}
+    .tier-top{gap:8px;letter-spacing:.14em}
+    .tier h3{margin-top:18px;font-size:1.5rem}
+    .tier-tag{min-height:0}
+    .tier-plan{gap:12px}
+    .tier-plan svg{width:64px}
+    .tier-spec div{grid-template-columns:64px 1fr;gap:10px}
+    .swipe-hint{display:none}
   }
   @media (max-width:860px){
     .hero-scroll{display:none}
@@ -1344,9 +1356,9 @@ html.mk-open{overflow:hidden}
   .mk-admin-link{min-height:44px;display:inline-flex;align-items:center}
   .mk-mini{min-height:44px}
   .mk-badge{backdrop-filter:none;-webkit-backdrop-filter:none}
-  .mk-badge.active{background:linear-gradient(135deg,#1E7566,#2E9C86);color:#fff;box-shadow:0 8px 18px -10px rgba(30,117,102,.9);display:inline-flex;align-items:center;gap:5px}
+  .mk-badge.active{background:linear-gradient(135deg,#1B7062,#237E6C);color:#fff;box-shadow:0 8px 18px -10px rgba(30,117,102,.9);display:inline-flex;align-items:center;gap:5px}
   .mk-badge.active::before{content:"";width:6px;height:6px;border-radius:50%;background:#9AF2DD;flex:none;animation:mkPulse 2.4s cubic-bezier(.22,1,.36,1) infinite}
-  .mk-badge.reserved{background:linear-gradient(135deg,#8A6410,#C9A45A);color:#fff;box-shadow:0 8px 18px -10px rgba(138,100,16,.7)}
+  .mk-badge.reserved{background:linear-gradient(135deg,#6E500C,#936B16);color:#fff;box-shadow:0 8px 18px -10px rgba(138,100,16,.7)}
   .mk-badge.sold{background:linear-gradient(135deg,#464D53,#6B747B);color:#fff}
   .mk-badge.static{position:static;padding:5px 9px;font-size:var(--fs-2)}
   .mk-badge.static.active::before{animation:none}
@@ -4139,30 +4151,10 @@ html.mk-open{overflow:hidden}
   function rpc(name, body){
     return api("/rest/v1/rpc/" + name, {method: "POST", body: JSON.stringify(body || {})});
   }
-  /* 공개 목록 — SQL(07-market-self-manage) 적용 후에는 v2(갱신·끌올·이전 가격), 아직이면 기존 RPC 로.
-     07 미적용 운영 DB 에서는 v2 가 404(PGRST202)라 부를 때마다 콘솔 오류가 남으므로,
-     한 번 404 를 받은 세션에서는 30분 동안 v2 시도를 건너뛰고 기존 RPC 로 직행한다.
-     (새 세션은 즉시 v2 를 다시 시도하므로 07 적용 시 자동 복구 · sessionStorage 를 막은 브라우저는 예전처럼 동작) */
-  var MKT_V2_DOWN_KEY = "beo_market_v2_down";
-  var MKT_V2_RETRY_MS = 30 * 60 * 1000;
-  function marketV2Down(){
-    try {
-      var t = Number(sessionStorage.getItem(MKT_V2_DOWN_KEY) || 0);
-      return !!t && (Date.now() - t) < MKT_V2_RETRY_MS;
-    } catch (e) { return false; }
-  }
-  function markMarketV2Down(){
-    try { sessionStorage.setItem(MKT_V2_DOWN_KEY, String(Date.now())); } catch (e) {}
-  }
+  /* 공개 목록 — 운영 DB 에 market_listings_v2 RPC 가 없어(404) 부를 때마다 콘솔 오류가 남으므로
+     기본 RPC market_listings 를 바로 부른다. (2026-12-30 · Slot 3-D) */
   function fetchListings(){
-    if (marketV2Down()) return rpc("market_listings", {});
-    return rpc("market_listings_v2", {}).then(function(res){
-      if (Array.isArray(res)) return res;
-      return rpc("market_listings", {});
-    }).catch(function(err){
-      if (err && (err.code === "PGRST202" || err.status === 404)) markMarketV2Down();
-      return rpc("market_listings", {});
-    });
+    return rpc("market_listings", {});
   }
   /* 2026-12-29 · 응답이 끝내 오지 않아도 '불러오는 중…'에 갇히지 않게 10초 뒤 오류·빈 상태로 전환 */
   var MKT_LOAD_TIMEOUT_MS = 10000;
