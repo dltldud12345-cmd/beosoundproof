@@ -229,10 +229,21 @@ html.beo-embed .beo-embed-badge{display:flex}
              floor: st.floor, flame: !!st.flame, floorvib: !!st.floorvib, view: st.view,
              name: embedName, hMm: Math.round(+q.get('h')) || 2280 };
   }
+  /* 지금 3D 를 실제로 바꾸는 상태만 모은 서명 — beo:apply-option 이 와도 값이 그대로면
+     다시 짓지(skip rebuild) 앞선 로딩 직후의 중복 재빌드·카메라 트윈·불필요한 프레임을 없앱니다 (2026-12-30).
+     최초 표시 뒤 부모가 보내는 옵션은 주소(?s=)로 이미 세운 값과 같아서, 이 가드가 없으면
+     첫 화면이 뜨자마자 전체 rebuild + 520ms 카메라 트윈이 한 번 더 돌았습니다. */
+  function renderSig(){
+    var st = beo.state;
+    return [st.w, st.d, st.model, st.tone, st.artboard, st.toneLow, st.slat, st.slatPos, st.slat2, st.molding,
+            st.door, st.hinge, (beo && beo.doorWidthMm) || 0, st.window, st.winPos, st.project,
+            st.light, st.ledTemp, st.floor, !!st.flame, !!st.floorvib, st.lampMode].join('|');
+  }
 
   /* 부모(options.html)가 보내는 옵션 — 3D 내부 상태를 새로고침 없이 바로 바꿉니다 */
   function applyPayload(p){
     if (!beo || !p || typeof p !== 'object') return;
+    var sigBefore = renderSig();
     var st = beo.state;
     var prevAb = st.artboard, prevSl = st.slat, prevTone = st.tone;
 
@@ -308,15 +319,19 @@ html.beo-embed .beo-embed-badge{display:flex}
     else if (st.slat !== prevSl) st.molding = SL_MOLD[st.slat] || 'maple';
 
     badgeSet();
-    beo.rebuild();
-    beo.invalidate(3);
+    /* 값이 실제로 바뀐 경우에만 다시 짓습니다 — 같은 옵션이 한 번 더 와도 화면·렌더 비용 0 */
+    if (renderSig() !== sigBefore){
+      beo.rebuild();
+      beo.invalidate(3);
+    }
     post({ type: 'beo:3d-applied', state: snapshot() });
   }
 
   function onBeoReady(v){
     beo = v;
-    if (exactDims){
-      /* 등급 최소 1,500mm 보정을 건너뛰고 계약 규격 그대로 — 첫 프레임 전에 다시 세웁니다 */
+    if (exactDims && (v.state.w !== exactDims.w || v.state.d !== exactDims.d)){
+      /* 등급 최소 1,500mm 보정을 건너뛰고 계약 규격 그대로 — 첫 프레임 전에 다시 세웁니다.
+         ?s= 코드가 계약 규격을 이미 세웠으면(대부분) 다시 짓지 않습니다 (2026-12-30). */
       v.state.w = exactDims.w; v.state.d = exactDims.d;
       v.rebuild();
     }
@@ -389,6 +404,8 @@ html.beo-embed .beo-embed-badge{display:flex}
      기존에는 모듈 그래프를 따라 본 JS를 받고 파싱한 뒤에야 three.js 요청이 나가
      670KB를 한 줄로 기다렸습니다. 미리 알려 주면 두 파일이 동시에 내려옵니다. -->
 <link rel="modulepreload" href="assets/three.module.min.js">
+<!-- 2026-12-30 · 본 모듈(configurator-beta.js)을 문서 머리에서 미리 받기 시작해 three.js 와 병렬로 내려받습니다 (configurator.html 과 같은 방식) -->
+<link rel="modulepreload" href="assets/configurator-beta.js?v=20261230a">
 <!-- 2026-12-29 · 잔존 @view-transition CSS 제거 — index.html(#379)과 같은 정리(도착 페이지에 opt-in 없음 · JS·3D·카메라 로직 0줄 변경) -->
 </head>
 <body>
@@ -723,7 +740,7 @@ html.beo-embed .beo-embed-badge{display:flex}
 <script src="assets/ps-pricing.js?v=20261215a"></script>
 <script src="assets/ps-regions.js?v=20261209a"></script>
 <script src="assets/configurator-mobile.js?v=20261216a" defer></script>
-<script type="module" src="assets/configurator-beta.js?v=20261229b"></script>
+<script type="module" src="assets/configurator-beta.js?v=20261230a"></script>
 <noscript>
   <style>.panel-body{display:none}.panel-foot{display:none}</style>
   <p style="padding:20px">3D 견적 시뮬레이터는 자바스크립트가 필요합니다. 전화 상담 <a href="tel:01030015906">010-3001-5906</a> 으로 문의해 주세요.</p>

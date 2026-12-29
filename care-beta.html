@@ -648,7 +648,7 @@
     *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   }
 </style>
-<link rel="stylesheet" href="assets/care-allin.css?v=20261229c">
+<link rel="stylesheet" href="assets/care-allin.css?v=20261230a">
 <style>
   /* 2026-12-28 · Pretendard/Inter 정본 — 옵션 모듈(care-allin.css)의 세리프 헤딩 가중치·자간 보정 */
   .ai .aic-h{font-family:var(--serif);font-weight:700;letter-spacing:-.025em}
@@ -1849,6 +1849,9 @@
     var embed = OE.blueprintClientUrl(c, sel, { embed: true, customer: c.n || "", date: todayYmd() });
     return { full: full, embed: embed };
   }
+  /* 2026-12-30 — 도면 iframe 지연 로드 상태. 3D 가 준비(beo:3d-ready)되거나 도면 영역이 화면에 들어오면 true 가 되고,
+     이후 옵션 변경으로 도면을 다시 그릴 때는 곧바로 받습니다. */
+  var planAutoLoad = false;
   function renderClientPlan(c, sel){
     var box = $("planBox"), link2 = $("linkBlueprint2");
     if (!box) return;
@@ -1872,7 +1875,7 @@
        · 불러오는 동안에는 「A-101 도면 불러오는 중…」 안내, 오래 걸리거나 실패하면 「고객용 A-101 정식 도면 크게 보기 →」 버튼만 보인다. */
     box.className = "plan-body client-bp is-loading";
     box.innerHTML = '<span class="plan-sr" id="planSr">' + esc(caption) + '</span>'
-      + '<iframe id="planFrame" title="고객용 A-101 벽체 평면도" scrolling="no" tabindex="-1" src="' + esc(urls.embed) + '"></iframe>'
+      + '<iframe id="planFrame" title="고객용 A-101 벽체 평면도" scrolling="no" tabindex="-1" data-src="' + esc(urls.embed) + '"></iframe>'
       + '<div class="plan-state" id="planState" role="status" aria-live="polite">'
       +   '<span class="plan-spin" aria-hidden="true"></span>'
       +   '<p class="plan-state-t">A-101 도면 불러오는 중…</p>'
@@ -1880,7 +1883,7 @@
       + '</div>'
       + '<a class="plan-hit" id="planHit" href="' + esc(urls.full) + '" aria-label="고객용 A-101 도면 크게 보기 — 손가락으로 확대·축소할 수 있습니다"></a>';
     var fr = $("planFrame"), state = $("planState");
-    var settled = false, t0 = Date.now();
+    var settled = false, started = false, t0 = Date.now();
     var okDoc = function(){
       try {
         var doc = fr.contentDocument || (fr.contentWindow && fr.contentWindow.document);
@@ -1891,7 +1894,9 @@
       if (settled) return; settled = true;
       box.classList.remove("is-loading"); box.classList.add("is-ready");
       if (state) state.hidden = true;
-      if (window.__beoTop) window.__beoTop();
+      /* 2026-12-30 — 도면 iframe 이 지연 로드되면 이 시점이 사용자가 스크롤한 뒤일 수 있어
+         맨 위에 있을 때만 맨 위 고정(__beoTop)을 부릅니다(스크롤 중 화면이 맨 위로 튀지 않게). */
+      if (window.__beoTop && (window.scrollY || window.pageYOffset || 0) < 2) window.__beoTop();
     };
     var markFail = function(){
       if (settled) return; settled = true;
@@ -1899,12 +1904,28 @@
       /* 실패해도 가짜 도면 없이 「고객용 A-101 정식 도면 크게 보기 →」 버튼 하나만 남긴다 */
       if (state) state.classList.add("is-fail");
     };
-    fr.addEventListener("load", function(){ if (okDoc()) markReady(); else markFail(); });
-    fr.addEventListener("error", markFail);
+    /* 2026-12-30 — 3D 로딩 가속: blueprint.html(약 768KB) iframe 을 페이지 열리자마자 내려받으면
+       모바일 회선에서 3D 자산(three.js · configurator-beta.js)과 대역폭을 다퉈 3D 가 늦게 뜹니다.
+       그래서 도면 iframe 은 ① 3D 가 준비(beo:3d-ready)되거나 ② 도면 영역이 화면에 들어오거나
+       ③ 15초 안전망 중 먼저 오는 때에 받기 시작합니다. 그 전에는 「A-101 도면 불러오는 중…」 상태로 둡니다. */
+    var startLoad = function(){
+      if (started) return; started = true;
+      planAutoLoad = true;
+      t0 = Date.now();
+      fr.setAttribute("src", fr.getAttribute("data-src") || "");
+    };
+    window.__beoPlanStart = startLoad;
+    if (planAutoLoad) startLoad();     /* 이미 3D 준비·도면 진입이 끝난 뒤의 재렌더(옵션 변경) */
+    fr.addEventListener("load", function(){
+      if (!started) return;            /* 아직 안 받은 about:blank 의 load 는 무시 */
+      if (okDoc()) markReady(); else markFail();
+    });
+    fr.addEventListener("error", function(){ if (started) markFail(); });
     /* blueprint 는 큰 스크립트를 실행한 뒤 svg 를 넣는다 — load 이벤트를 기다리지 않고 준비되는 대로 확인한다.
        오래 걸리면(2.2초) 「정식 도면 크게 보기 →」 버튼을 같이 보여 주고, iframe 은 계속 그대로 두어 끝까지 기다린다. */
     (function watch(){
       if (settled) return;
+      if (!started){ setTimeout(watch, 250); return; }
       if (okDoc()){ markReady(); return; }
       var el = Date.now() - t0;
       if (el > 2200 && state) state.classList.add("is-slow");
@@ -2116,6 +2137,20 @@
   (function boot(){
     wireToggle();
     wireQuote();
+    /* 2026-12-30 — 도면 iframe 지연 로드 트리거: 3D 준비(beo:3d-ready) · 도면 영역 접근 · 15초 안전망 */
+    var planStart = function(){ try { if (window.__beoPlanStart) window.__beoPlanStart(); } catch(e){} };
+    window.addEventListener("message", function(e){
+      if (e.origin !== location.origin) return;
+      if (e.data && e.data.type === "beo:3d-ready") planStart();
+    });
+    try {
+      if (window.IntersectionObserver && $("planBox")){
+        new IntersectionObserver(function(es){
+          for (var i = 0; i < es.length; i++){ if (es[i].isIntersecting){ planStart(); break; } }
+        }, { rootMargin: "320px 0px" }).observe($("planBox"));
+      }
+    } catch(e){}
+    setTimeout(planStart, 15000);
     var q = new URLSearchParams(location.search);
     TOKEN = String(q.get("token") || "").trim();
     /* 2026-12-28 — 링크의 계약 코드에서 읽어 둔 고객명을 PIN 확인 전(히어로·게이트)에도 먼저 보여 준다 */

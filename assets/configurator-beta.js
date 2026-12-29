@@ -7414,6 +7414,16 @@ function attachCentralLed(){
 /* ---- 조명 배치 계획 (천장 홀 · 실제 조명이 같은 좌표를 씁니다) ---- */
 function lightLayout(slatName){
   const w = wallDesc(slatName).innerW;
+  /* 저층 공간(외고 ≤ 1,850mm · slim1) — 상부 매립등(COB 2구)을 시공하지 않으므로
+     천장 매립 홀(cobHoles)도, COB 기구·스포트도 만들지 않는다. 천장 중앙 원형 직부등 1구는
+     attachCentralLed() 가 그립니다. (2026-12-30 대표 제보 — 저층인데 COB 구멍이 뚫려 보이던 것)
+     이전에는 lightLayout 기본(COB) 경로로 떨어져 구멍 2개가 천장 판에 그대로 뚫렸고,
+     applyLowCeilFx 는 기구만 숨겨 구멍이 하늘처럼 비쳐 보였습니다. */
+  if (lowCeilOn() || state.light === 'slim1'){
+    const g = new THREE.Group();
+    g.name = 'lights-slim';
+    return { mode:'slim', group:g, cobHoles: [], cobs: [], n: 0, w };
+  }
   if (state.light === 'rail_u'){
     /* ㄷ자 — 라인타공 면과 무관하게 부스 좌표로 3면에 깐다 (문은 항상 정면) */
     const g = new THREE.Group();
@@ -7562,7 +7572,7 @@ function pruneBoothSpots(){ applySpotPool(); }
    여기서는 ① 천장 판 1장의 지오메트리 ② 조명 기구 그룹 ③ 중앙등 ④ 스포트 배분만
    갈아 끼웁니다 — 구조는 그대로 두므로 지오메트리 재업로드도, 카메라 트윈도 없습니다.
    ============================================================================ */
-function lightModeKey(){ return state.light === 'rail_u' ? 'rail_u' : (state.light === 'rail' ? 'rail' : 'cob4000'); }
+function lightModeKey(){ return state.light === 'rail_u' ? 'rail_u' : (state.light === 'rail' ? 'rail' : (state.light === 'slim1' ? 'slim1' : 'cob4000')); }
 function registerLightVariant(mode, group, anchor, holes){
   _lightVariants[mode] = { group, anchor, spots: spotWanted.slice(), holes: (holes || []) };
   return _lightVariants[mode];
@@ -7622,13 +7632,20 @@ function swapLightOnly(){
 let lightWarmTimer = 0;
 function scheduleLightWarmup(){
   clearTimeout(lightWarmTimer);
+  /* 저층(slim1)은 조명 모드가 하나뿐 — 미리 만들 다른 모드가 없습니다.
+     임베드(케어센터 3D)에서는 첫 화면이 뜬 뒤 예열이 곧바로 메인 스레드를 붙잡아
+     로딩 완료(ready) 처리를 늦추지 않게 여유 있게 미룹니다 (2026-12-30). */
+  if (lowCeilOn()) return;
+  const delay = isEmbedView() ? 6000 : 1500;
   lightWarmTimer = setTimeout(() => {
     if (document.hidden) return;
     try { warmLightModes(); } catch (e) {}
-  }, 1500);
+  }, delay);
 }
+function isEmbedView(){ try { return !!window.__BEO_EMBED; } catch (e){ return false; } }
 function warmLightModes(){
   if (!booth || !scene || !renderer || !renderer.compile) return;
+  if (lowCeilOn()) return;
   const cur = lightModeKey();
   let built = false;
   ['cob4000', 'rail', 'rail_u'].forEach(m => {
@@ -7778,6 +7795,14 @@ function buildLights(plan){
   booth.add(group);
   booth.updateMatrixWorld(true);
   parts.lightGroup = group;
+
+  /* 저층 — 천장 중앙 원형 직부등 1구만. COB 매립등·빛 웅덩이·스포트는 만들지 않습니다. */
+  if (plan.mode === 'slim'){
+    if (!parts.led) attachCentralLed();
+    const lo = centralLedOffset();
+    parts.lightAnchor = new THREE.Vector3(lo.x, H - 0.06, lo.z);
+    return group;
+  }
 
   const warm = lightColor();
   const tempK = 4000;
@@ -10130,13 +10155,18 @@ function warmOptionTextures(){
     const job = jobs.shift();
     try { job(); } catch (e) {}
     if (!jobs.length) return;
+    if (isEmbedView()){ setTimeout(next, 320); return; }
     if (typeof requestIdleCallback === 'function') requestIdleCallback(next, { timeout: 2500 });
     else setTimeout(next, 260);
   };
+  /* 임베드(케어센터 3D)는 첫 화면 페이드인이 끝난 뒤로 예열을 미룹니다 — 로딩 직후
+     다른 색·소재 텍스처를 만들며 메인 스레드를 붙잡지 않게 (2026-12-30).
+     임베드 예열 간격은 setTimeout 으로 띄워 한 번에 이어 돌지 않고 끊어서 처리합니다. */
+  const embed = isEmbedView();
   setTimeout(() => {
-    if (typeof requestIdleCallback === 'function') requestIdleCallback(next, { timeout: 2500 });
-    else setTimeout(next, 260);
-  }, 1200);
+    if (typeof requestIdleCallback === 'function') requestIdleCallback(next, { timeout: embed ? 4000 : 2500 });
+    else setTimeout(next, embed ? 420 : 260);
+  }, embed ? 4200 : 1200);
 }
 /* ---- 시점별 셰이더 프로그램 예열 (2026-12-29) ----
    처음 외관·문·위·컷어웨이·내부를 열 때는 그 시점에서만 보이는 재질(도어 유리·외벽 알판·치수선 등)의
@@ -10197,11 +10227,12 @@ function warmViewPrograms(){
   window.__cfgViewWarm = true;
 }
 function scheduleViewWarm(tries){
+  /* 임베드(케어센터 3D)는 시점 5종 예열 렌더가 첫 화면 표시·로딩 완료 처리와 겹치지 않게 뒤로 미룹니다 (2026-12-30). */
   setTimeout(() => {
     if (viewWarmDone) return;
     if (document.hidden || userBusy()){ if ((tries || 0) < 8) scheduleViewWarm((tries || 0) + 1); return; }
     try { warmViewPrograms(); } catch (e){}
-  }, 1100);
+  }, (isEmbedView() && !tries) ? 5000 : 1100);
 }
 function aspectFactor(){
   const a = camera.aspect;
@@ -16035,8 +16066,13 @@ async function start(){
   /* 첫 화면이 뜬 뒤 유휴 시간에 다른 배경을 미리 만들어 셰이더까지 예열합니다 —
      고객이 '내 방'을 눌렀을 때 그 자리에서 만들지 않게(2026-12-12). */
   const warm = () => { if (userBusy()){ setTimeout(warm, 800); return; } try { bgPrewarm(); } catch (_) {} };
-  if (window.requestIdleCallback) requestIdleCallback(warm, { timeout: 2500 });
-  else setTimeout(warm, 1200);
+  const warmStart = () => {
+    if (window.requestIdleCallback) requestIdleCallback(warm, { timeout: 2500 });
+    else setTimeout(warm, 1200);
+  };
+  /* 임베드(케어센터 3D) — 다른 배경 예열(씬 생성 + 셰이더 컴파일)이 첫 화면 표시를 가로채지 않게
+     4.5초 뒤로 미룹니다 (2026-12-30). */
+  if (isEmbedView()) setTimeout(warmStart, 4500); else warmStart();
   /* 첫 화면 안전망 — 아이패드 사파이 첫 레이아웃 지연으로 캔버스가 빈 채 남는 경우 대비 */
   const refit = () => { try { onResize(); invalidate(3); } catch (_) {} };
   addEventListener('load', refit);

@@ -368,7 +368,7 @@ def main():
               pgB.locator("#aiDocBar").is_visible() and "견적서 보기 · PDF 저장" in pgB.inner_text("#btnQuote"))
         b3 = pgB.evaluate("""() => {
           const fr = document.getElementById('planFrame');
-          return { hasFrame: !!fr, src: fr ? (fr.getAttribute('src') || '') : '', cls: document.getElementById('planBox').className,
+          return { hasFrame: !!fr, src: fr ? (fr.getAttribute('src') || fr.getAttribute('data-src') || '') : '', cls: document.getElementById('planBox').className,
                    linkHref: document.getElementById('linkBlueprint').getAttribute('href') || '',
                    linkHidden: document.getElementById('linkBlueprint').hidden,
                    linkTxt: document.getElementById('linkBlueprint').textContent.replace(/\\s+/g, ' ').trim(),
@@ -383,7 +383,14 @@ def main():
               and "blueprint.html?" in b3["linkHref"] and "client=1" in b3["linkHref"] and "dw=600" in b3["linkHref"]
               and "cu=%EA%B3%A0%EA%B0%9DA" in b3["linkHref"] and "embed=1" not in b3["linkHref"],
               b3["linkHref"][:150])
-        fr = pgB.frame(url=lambda u: "blueprint.html" in u)
+        # 2026-12-30 — 도면 iframe 지연 로드: 3D 준비(beo:3d-ready)·도면 영역 진입·15초 안전망 중 먼저 오는 때에 받습니다.
+        # 도면 영역을 화면 안으로 스크롤해 로드를 깨운 뒤 iframe 이 붙기를 기다립니다.
+        pgB.locator(".plan").scroll_into_view_if_needed(); time.sleep(0.2)
+        fr = None
+        for _ in range(60):
+            fr = pgB.frame(url=lambda u: "blueprint.html" in u)
+            if fr: break
+            time.sleep(0.25)
         fr_ok = False
         fr_txt = ""
         if fr:
