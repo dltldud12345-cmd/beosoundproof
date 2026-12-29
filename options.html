@@ -473,6 +473,98 @@ button{cursor:pointer}
   .js-rev .reveal{opacity:1 !important;transform:none !important}
 }
 </style>
+<style id="slot4e-options-ux-layer">
+/* =========================================================================
+   Slot 4-E · 2026-12-30 — options.html UX · 타이포 9.2 → 9.8 마감
+   · O-01 안내문 리터럴 … 제거(스크립트 문구)
+   · O-02 메모 여닫기 화살표 대비 4.35 → 5.3:1
+   · O-03 제목이 2줄인 옵션 카드도 가격줄이 카드 하단에 정렬
+   · O-04 390 하단 고정 바 80 → 61px · 상단 68 → 65px
+   · 하단 바에 가려지던 푸터 — 바 높이만큼의 여백을 푸터로 이동
+   · 11px 미만 라벨(.pr-trim 9.5 · .pr-badge 9.5 · .sw-lb small 9.5 · .sw-stk 8.5) → 11px
+   · 읽는 글자 11~12px → 12~12.5px (계층은 그대로)
+   · 링크 오류 · 입금 전 게이트(OG-01~03) — 세로 중앙 · 대체 연락 44px 버튼 · 본문 14.5px
+   ========================================================================= */
+
+/* ---------- 11px 미만 마이크로 라벨 → 11px ---------- */
+.pr-trim{font-size:11px;letter-spacing:.09em}
+.pr-badge{font-size:11px;padding:1px 5px;letter-spacing:.03em}
+.sw-lb{font-size:clamp(11.5px,2.95vw,12px)}
+.sw-lb small{font-size:11px;letter-spacing:.04em}
+.sw-stk{font-size:11px;line-height:1.35;padding:1px 6px;letter-spacing:.01em}
+
+/* ---------- 읽는 글자 (11~12px → 12~12.5px) ---------- */
+.hero-kicker{font-size:11.5px}
+.hero-contract{font-size:12px}
+.seal{font-size:12px}
+.top-spec{font-size:12.5px}
+.atelier-mood{font-size:12px}
+.spec span{font-size:12px}
+.spec b small{font-size:12px}
+.incl-lb{font-size:12px}
+.donechip{font-size:12.5px}
+.pv-chip{font-size:12px}
+.pv-hint3d{font-size:12px}
+.eyebrow{font-size:12px}
+.subhead .hint{font-size:12px}
+.sec-note{font-size:12.5px}
+.fin-tier{font-size:12.5px;line-height:1.65}
+.low-note{font-size:12.5px}
+.fin small{font-size:11.5px}
+.fin-pr{font-size:12px}
+.preset small{font-size:11.5px}
+.altemp small{font-size:12px}
+.opt-tx small{font-size:12px}
+.opt-pr{font-size:12.5px}
+.memo-toggle small{font-size:12px}
+.ta-count{font-size:12px}
+.inline-note{font-size:12.5px}
+.desc-k{font-size:12.5px}
+.line small{font-size:12.5px}
+.grand span{font-size:12.5px}
+.x{font-size:13px}
+.doc-sec h3{font-size:12px}
+.sheet-url{font-size:12px}
+.sheet-note{font-size:12.5px}
+.foot{font-size:12px}
+
+/* ---------- O-02 대비: 메모 여닫기 화살표 4.35 → 5.3:1 ---------- */
+.memo-chev{color:#7A5F35}
+
+/* ---------- O-03: 제목 2줄 카드도 가격줄이 카드 하단에 정렬 ---------- */
+.opt{align-content:space-between}
+
+/* ---------- 하단 고정 바에 가려지던 푸터 ---------- */
+.wrap{padding-bottom:10px}
+.foot{padding:4px 18px calc(96px + env(safe-area-inset-bottom))}
+
+/* ---------- O-04: 390 하단 바 80 → 61px · 상단 68 → 65px ---------- */
+@media (max-width:480px){
+  .top-in{padding:8px 12px;gap:1px 8px}
+  .bar{padding:7px 12px calc(7px + env(safe-area-inset-bottom))}
+  .bar-in{gap:10px}
+  .bar-combo{display:none}
+  .bar-sum{gap:0;line-height:1.25}
+  .bar-l1,.bar-l2{font-size:11.5px}
+  .bar-l2 b{font-size:19px}
+  .bar-cta{min-height:46px;padding:0 16px;font-size:14px}
+  .toast{bottom:80px}
+  .foot{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+}
+
+/* ---------- OG-01~03: 링크 오류 · 입금 전 게이트 ---------- */
+body.is-gate{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+body.is-gate .wrap{flex:1;display:flex;align-items:center;justify-content:center;width:100%;padding:26px 14px 22px}
+body.is-gate .foot{padding-bottom:26px}
+body.is-gate .empty{margin:0;width:100%;max-width:460px;padding:30px 22px 26px;border-radius:24px}
+body.is-gate .empty h1{font-size:22px;margin-bottom:8px}
+body.is-gate .empty p{font-size:14.5px;line-height:1.72;color:var(--body)}
+body.is-gate .empty .gate-note{margin:12px 0 0;font-size:12.5px;line-height:1.6;color:var(--muted)}
+.gate-logo{display:block;height:22px;width:auto;margin:0 auto 16px}
+.gate-acts{display:flex;flex-direction:column;gap:8px;margin-top:18px}
+.gate-acts .btn{width:100%;min-height:48px}
+@media (min-width:560px){.gate-acts{flex-direction:row}.gate-acts .btn{flex:1}}
+</style>
 </head>
 <body>
 <a class="skip" href="#app">본문으로 바로가기</a>
@@ -715,8 +807,16 @@ document.addEventListener('DOMContentLoaded', function(){
   function renderMissing(){
     bar.hidden = true;
     $('#top').hidden = true;
-    app.innerHTML = '<div class="empty"><h1>링크를 확인해 주세요</h1>'
-      + '<p>베오방음에서 보내드린 옵션 선택 링크가 맞는지 다시 한 번 확인해 주세요.<br>링크가 잘렸다면 전체 주소를 복사해 다시 열어 주세요.</p></div>';
+    document.body.classList.add('is-gate');
+    app.innerHTML = '<div class="empty gate-card">'
+      + '<img class="gate-logo" src="assets/logo-horizontal.png" alt="베오방음 BEO SOUNDPROOF" width="1280" height="322">'
+      + '<h1>링크를 확인해 주세요</h1>'
+      + '<p>베오방음에서 보내드린 옵션 선택 링크가 맞는지 다시 한 번 확인해 주세요.<br>링크가 잘렸다면 전체 주소를 복사해 다시 열어 주세요.</p>'
+      + '<div class="gate-acts">'
+      + '<a class="btn primary" href="tel:01030015906">010-3001-5906 전화 상담</a>'
+      + '<a class="btn ghost" href="https://pf.kakao.com/_xgjLvX" target="_blank" rel="noopener">카카오톡 채널로 문의</a>'
+      + '</div>'
+      + '<p class="gate-note">대표번호로 연락 주시면 선택 링크를 다시 보내드립니다.</p></div>';
   }
   function renderUnpaid(){
     bar.hidden = true;
@@ -724,8 +824,13 @@ document.addEventListener('DOMContentLoaded', function(){
     $('#topName').textContent = (contract.n || '고객') + ' 님';
     $('#topSpec').textContent = O.grade(contract.g).label + ' · ' + O.won(contract.w) + ' × ' + O.won(contract.d) + ' × ' + O.won(contract.h) + ' mm';
     $('#topAmt').textContent = won(contract.amt);
-    app.innerHTML = '<div class="empty"><h1>아직 입금 확인 전입니다</h1>'
-      + '<p>계약금 입금이 확인되면 내부 분위기를 고를 수 있습니다.<br>입금 확인 후 받은 링크로 다시 열어 주세요.</p></div>';
+    document.body.classList.add('is-gate');
+    app.innerHTML = '<div class="empty gate-card">'
+      + '<h1>아직 입금 확인 전입니다</h1>'
+      + '<p>계약금 입금이 확인되면 내부 분위기를 고를 수 있습니다.<br>입금 확인 후 받은 링크로 다시 열어 주세요.</p>'
+      + '<div class="gate-acts">'
+      + '<a class="btn primary" href="tel:01030015906">010-3001-5906 전화 상담</a>'
+      + '</div></div>';
   }
 
   /* ---------------- 실시간 미리보기 SVG ---------------- */
@@ -1125,7 +1230,7 @@ document.addEventListener('DOMContentLoaded', function(){
   function signatureNoteHtml(){
     var sp = O.signaturePrice(contract);
     return '<p class="fin-tier"><b>03 시그니처</b> 추가금은 내경 둘레 2×(가로+세로) 기준 — 7,500mm 이하 +120,000원, 초과분은 2,000mm마다 +30,000원'
-      + '(7.5~9.5m +150,000원 · 9.5~11.5m +180,000원 · 11.5~13.5m +210,000원 …). '
+      + '(7.5~9.5m +150,000원 · 9.5~11.5m +180,000원 · 11.5~13.5m +210,000원 등). '
       + '<b>내 부스 내경 둘레 ' + O.won(sp.perimeter) + 'mm → +' + won(sp.amount) + '</b></p>';
   }
   /* STEP 01 · 기본 스타일 — 2026-12-28 대표 확정(#53746 · #53755 · #53757) · care-beta 와 같은 순서
