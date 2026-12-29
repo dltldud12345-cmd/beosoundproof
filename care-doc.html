@@ -440,6 +440,8 @@
   }
   function savedKey(){ try { return localStorage.getItem(KEY_RELOC) || ""; } catch(e){ return ""; } }
   function esc(v){ return String(v == null ? "" : v).replace(/[&<>"']/g, function(c){ return { "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]; }); }
+  /* 높이 코드 정규화 — 2,280 은 3D 단가 기준(알판) 코드라 실제 외고 정본 2,195 로 바꿔 읽는다(checkout-beta OUTER_H_MM 과 같은 기준) */
+  function outerHOf(v){ var n = Number(v) || 0; return n === 2280 ? 2195 : n; }
   function won(v){ return (v === "" || v == null || isNaN(v)) ? "—" : Number(v).toLocaleString("ko-KR") + "원"; }
   function won0(v){ return (v === "" || v == null || isNaN(v)) ? "___" : Number(v).toLocaleString("ko-KR") + "원"; }
   function mm(v){ return v ? Number(v).toLocaleString("ko-KR") : ""; }
@@ -738,7 +740,7 @@
         deposit: optPay.deposit, balance: optPay.balance, optionSynced: true
       });
     }
-    var w = Number(q.width_mm || sim.w || 0), d = Number(q.depth_mm || sim.d || 0), h = Number(q.height_mm || 0);
+    var w = Number(q.width_mm || sim.w || 0), d = Number(q.depth_mm || sim.d || 0), h = outerHOf(q.height_mm || 0);
     var contract = dayFromISO(q.created_at) || todayLocal();
     return {
       q: q, pm: pm, sim: sim, inst: inst, money: money, grade: grade,
@@ -794,7 +796,7 @@
     var pm = parseMemo(q.memo), sim = simForLink(q);
     /* 접수 때 만든 고객용 도면 링크가 있으면 그대로 — "고객님 사양 그대로"와 화면이 어긋나지 않게 */
     if (pm.bpUrl) return pm.bpUrl;
-    var qs = queryOf([["w", q.width_mm || sim.w || ""], ["d", q.depth_mm || sim.d || ""], ["h", q.height_mm || ""], ["ds","front"],
+    var qs = queryOf([["w", q.width_mm || sim.w || ""], ["d", q.depth_mm || sim.d || ""], ["h", (outerHOf(Number(q.height_mm) || Number(sim.h) || 0) || "")], ["ds","front"],
       ["gr", { ss:"single", ssp:"plus", db:"double" }[sim.model]],
       ["da", sim.door], ["hg", sim.hg], ["lf", sim.sp],
       ["lm", sim.light === "slim1" ? "" : (sim.light === "rail_u" ? "rail_u" : (sim.light === "rail" ? "rail" : "cob"))],
@@ -812,13 +814,14 @@
     /* 접수 때 만든 고객용 3D 링크가 있으면 그대로 */
     if (pm.simUrl) return pm.simUrl;
     /* 높이·문 폭도 싣는다 — configurator-beta.js applyHeightParam(h) 이 저층(≤1,850)이면 원형 직부등 1구로 고정하고,
-       setDoorWidthMm(dw) 이 계약 문 폭(고객A 600)을 반영한다(care-admin BEOOption.simUrl 과 같은 키). */
-    var hq = Number(q.height_mm) || Number(sim.h) || 0;
+       setDoorWidthMm(dw) 이 계약 문 폭(고객A 600)을 반영한다(care-admin BEOOption.simUrl 과 같은 키).
+       외고 정본 2,195(표준 · 구 코드 2,280 정규화)과 같으면 &h= 를 생략한다 — 넘기면 3D 가 '높이 미리보기(특주)'로 오인한다. */
+    var hq = outerHOf(Number(q.height_mm) || Number(sim.h) || 0);
     var qs = queryOf([["sim","1"], ["w", sim.w || q.width_mm], ["d", sim.d || q.depth_mm],
       ["gr", { ss:"single", ssp:"plus", db:"double" }[sim.model]], ["da", sim.door], ["hg", sim.hg], ["lf", sim.sp],
       ["lm", sim.light === "slim1" ? "" : (sim.light === "rail_u" ? "rail_u" : (sim.light === "rail" ? "rail" : "cob"))],
       ["lt", sim.lt === "6500" ? "6500" : ""],
-      ["h", (hq && Math.abs(hq - 2280) >= 10) ? hq : ""], ["dw", doorWidthOf(q)],
+      ["h", (hq && hq !== 2195) ? hq : ""], ["dw", doorWidthOf(q)],
       ["ws", sim.win && sim.win !== "none" ? sim.win : ""], ["wc", sim.win && sim.win !== "none" ? 1 : ""], ["wn", sim.wp],
       ["bb", sim.ab ? (ARTBOARD_LABEL[sim.ab] || sim.ab) : ""],
       ["sl", sim.sl ? (SLAT_LABEL[sim.sl] || sim.sl) : ""],

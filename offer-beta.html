@@ -424,7 +424,7 @@ footer{border-top:1px solid var(--hair);background:#F7F4ED;padding:38px 0 46px;m
 .foot-info b{color:var(--ink-2);font-weight:700;margin-right:5px}
 .foot-info a{display:inline-block;padding:13px 0;margin:-13px 0;text-decoration:underline;text-decoration-color:rgba(16,19,21,.2);text-underline-offset:3px}
 .foot-links{display:flex;flex-wrap:wrap;gap:14px;justify-content:flex-end;font-size:11.5px;font-weight:700;color:var(--ink-2)}
-.foot-links a{display:inline-flex;align-items:center;padding:14px 0;margin:-14px 0;text-decoration:underline;text-decoration-color:rgba(16,19,21,.22);text-underline-offset:3px}
+.foot-links a{display:inline-flex;align-items:center;justify-content:center;min-width:44px;padding:14px 0;margin:-14px 0;text-decoration:underline;text-decoration-color:rgba(16,19,21,.22);text-underline-offset:3px}
 .foot-mark{
   margin:26px 0 0;font-size:clamp(28px,5vw,44px);font-weight:800;letter-spacing:-.04em;
   color:rgba(16,19,21,.06);line-height:1;white-space:nowrap;
@@ -703,7 +703,7 @@ footer{border-top:1px solid var(--hair);background:#F7F4ED;padding:38px 0 46px;m
     <div class="gen-row">
       <div class="gen-f"><label for="gW">가로(mm)</label><input id="gW" type="number" step="50" min="1500" max="4000" value="3000"></div>
       <div class="gen-f"><label for="gD">세로(mm)</label><input id="gD" type="number" step="50" min="1500" max="4000" value="4000"></div>
-      <div class="gen-f"><label for="gH">높이(mm)</label><input id="gH" type="number" step="50" min="2000" max="4000" value="2280"></div>
+      <div class="gen-f"><label for="gH">높이(mm · 표준 2,280)</label><input id="gH" type="number" step="50" min="2000" max="4000" value="2280"></div>
       <div class="gen-f"><label for="gGrade">등급</label>
         <select id="gGrade">
           <option value="value">슈퍼싱글</option>
@@ -772,7 +772,7 @@ footer{border-top:1px solid var(--hair);background:#F7F4ED;padding:38px 0 46px;m
 /* ==========================================================================
    맞춤 견적 제안 — URL 파라미터
      w, d      가로·세로 외경(mm, 50mm 단위로 맞춤, 1,500~4,000)
-     h         높이(mm, 기본 2,280)
+     h         높이(mm, 표준 코드 2,280 = 고객 안내 외고 2,195)
      grade     value | standard | premium  (= ss | ssp | db)
      use       용도(보컬·드럼·피아노·작업실 등, 표기용)
      voucher   차감 금액(기본 100,000원) — 이번 달 자동 반영
@@ -783,6 +783,11 @@ footer{border-top:1px solid var(--hair);background:#F7F4ED;padding:38px 0 46px;m
   "use strict";
   var P = window.PSPricing;
   if (!P) return;
+
+  /* 높이 — 단가 계산은 기준 높이 2,280(알판 기준)을 쓰고, 고객 화면·도면·3D 에는 외고 정본으로 바꿔 보여 준다.
+     표준 코드 2,280 → 외고 2,195(2026-12-28 2,195 통일 · checkout-beta OUTER_H_MM 과 같은 기준). */
+  var PRICE_H = 2280, OUTER_H = 2195;
+  function outerHOf(h){ return Number(h) === PRICE_H ? OUTER_H : Number(h); }
 
   var q = new URLSearchParams(location.search);
   var WON = function (n) { return Math.round(n).toLocaleString("ko-KR"); };
@@ -859,7 +864,7 @@ footer{border-top:1px solid var(--hair);background:#F7F4ED;padding:38px 0 46px;m
     chips.innerHTML = "";
     chips.appendChild(chip("가로", WON(p.w) + " mm"));
     chips.appendChild(chip("세로", WON(p.d) + " mm"));
-    chips.appendChild(chip("높이", WON(p.h) + " mm"));
+    chips.appendChild(chip("높이", WON(outerHOf(p.h)) + " mm"));
     chips.appendChild(chip("등급", p.grade));
     if (useLabel) chips.appendChild(chip("용도", useLabel));
     var area = Math.round(p.w * p.d / 1e4) / 100;
@@ -868,6 +873,7 @@ footer{border-top:1px solid var(--hair);background:#F7F4ED;padding:38px 0 46px;m
 
   function renderHero() {
     var p = results[current];
+    document.getElementById("mLabel").textContent = monthName;
     document.getElementById("ebTail").textContent = whoName ? whoName + "님 맞춤 견적" : "맞춤 견적 제안";
     renderChips(p);
     document.getElementById("pBase").textContent = WON(p.total) + "원";
@@ -959,12 +965,13 @@ footer{border-top:1px solid var(--hair);background:#F7F4ED;padding:38px 0 46px;m
   /* ---------- 3D ---------- */
   function configuratorUrl(key) {
     var p = results[key || current];
-    return "configurator.html?w=" + p.w + "&d=" + p.d + "&grade=" + p.key + "&view=exterior&nofocus";
+    /* 표준 코드 2,280 은 3D 기본값과 같아 생략 — 특주 높이만 &h= 로 넘겨 3D 높이 미리보기를 맞춘다 */
+    return "configurator.html?w=" + p.w + "&d=" + p.d + (p.h !== PRICE_H ? "&h=" + p.h : "") + "&grade=" + p.key + "&view=exterior&nofocus";
   }
   function blueprintUrl(key) {
     var map = { value: "single", standard: "plus", premium: "double" };
     var p = results[key || current];
-    return "blueprint.html?w=" + p.w + "&d=" + p.d + "&h=" + p.h + "&gr=" + map[p.key];
+    return "blueprint.html?w=" + p.w + "&d=" + p.d + "&h=" + outerHOf(p.h) + "&gr=" + map[p.key];
   }
   function render3D(p) {
     var url = configuratorUrl(p.key);
