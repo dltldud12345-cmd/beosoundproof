@@ -1027,6 +1027,35 @@
   .chk-clinic a:hover{color:var(--ink)}
   .chk-clinic a:hover svg{transform:translateX(4px)}
 
+  /* ============ 2026-12-30 · 시공사례 전체 한눈에 보기 그리드 (Slot 4-B) ============ */
+  .cases-viewbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;margin-top:calc(-1 * clamp(10px,1.9vw,24px));margin-bottom:clamp(18px,2.4vw,30px)}
+  .cases-view-toggle{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;max-width:100%;padding:0 22px;border-radius:var(--r-pill);border:1px solid rgba(244,241,234,.36);background:rgba(244,241,234,.08);color:#fff;font-size:var(--fs-4);font-weight:600;letter-spacing:-.01em;line-height:1.2;white-space:nowrap;cursor:pointer;transition:background .25s var(--ease),border-color .25s var(--ease),color .25s var(--ease)}
+  .cases-view-toggle:hover{background:#F4F1EA;border-color:#F4F1EA;color:var(--ink)}
+  .cases-view-toggle:focus-visible{outline:2px solid var(--accent-light);outline-offset:3px}
+  .cases-view-toggle svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .cases-view-toggle .cvt-ico-row{display:none}
+  .cases-view-toggle[aria-expanded="true"] .cvt-ico-grid{display:none}
+  .cases-view-toggle[aria-expanded="true"] .cvt-ico-row{display:block}
+  .cases-view-toggle .cvt-arrow{font-weight:400;transition:transform .25s var(--ease)}
+  .cases-view-toggle:hover .cvt-arrow{transform:translateX(3px)}
+  .cases-view-toggle[aria-expanded="true"] .cvt-arrow{display:inline-block;transform:translateX(-3px)}
+  .cases-view-toggle[aria-expanded="true"]:hover .cvt-arrow{transform:translateX(-5px)}
+  .cases-view-note{margin:0;font-size:var(--fs-3);line-height:1.5;letter-spacing:.01em;color:rgba(244,241,234,.62)}
+  .cases-view-note b{font-weight:600;color:rgba(244,241,234,.86)}
+  .gallery-swiper.cases-grid > .gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,1vw,14px);grid-auto-flow:dense}
+  .gallery-swiper.cases-grid .pcard{width:100%;height:auto;aspect-ratio:4/3;-webkit-transform:none;transform:none}
+  .gallery-swiper.cases-grid .gallery-swipe-hint{display:none}
+  @media (max-width:1279px){
+    .gallery-swiper.cases-grid > .gallery{grid-template-columns:repeat(3,minmax(0,1fr))}
+  }
+  @media (max-width:640px){
+    .gallery-swiper.cases-grid > .gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .cases-viewbar{gap:8px 14px}
+    .cases-view-toggle{min-height:46px;padding:0 16px;gap:8px;font-size:var(--fs-3)}
+    .cases-view-toggle svg{width:14px;height:14px}
+    .cases-view-note{font-size:var(--fs-2)}
+  }
+
 @media (min-width:641px){:root{--gut:clamp(32px,4.5vw,48px)}}
 </style>
 
@@ -2071,6 +2100,17 @@ html.mk-open{overflow:hidden}
       <button class="filter" type="button" data-filter="new" aria-pressed="false">신규 설치 <b>12</b></button>
       <button class="filter" type="button" data-filter="clinic" aria-pressed="false">청력검사실 <b>9</b></button>
       <button class="filter" type="button" data-filter="move" aria-pressed="false">해체 · 이전 <b>14</b></button>
+    </div>
+
+    <!-- 2026-12-30 · 전체 35곳 한눈에 보기 그리드 토글 (Slot 4-B) -->
+    <div class="cases-viewbar">
+      <button class="cases-view-toggle" type="button" id="casesViewToggle" aria-expanded="false" aria-controls="gallery">
+        <svg class="cvt-ico-grid" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.6"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.6"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.6"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.6"/></svg>
+        <svg class="cvt-ico-row" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6.5" width="8.5" height="11" rx="1.8"/><rect x="13" y="6.5" width="8.5" height="11" rx="1.8"/></svg>
+        <span class="cvt-label">전체 35곳 한눈에 보기</span>
+        <span class="cvt-arrow" aria-hidden="true">→</span>
+      </button>
+      <p class="cases-view-note">1현장 1카드로 묶어 <b>35곳 · 156컷</b></p>
     </div>
 
     <!-- 청력검사실 상담 전 확인 — 6가지 상세는 clinic.html#checklist로 통합, 홈에는 1줄 연결 카드만 (PR #307 · 2026-12-26 승격 이식) -->
@@ -3239,7 +3279,7 @@ html.mk-open{overflow:hidden}
   })();
 
   function initGallerySwiper(){
-    if (!gMQ.matches || gallerySwiper || !window.Swiper) return;
+    if (!gMQ.matches || gallerySwiper || galleryGridOpen || !window.Swiper) return;
     var el = document.getElementById('gallerySwiper');
     if (!el) return;
     gallerySwiper = new window.Swiper(el, {
@@ -3264,6 +3304,50 @@ html.mk-open{overflow:hidden}
   function setupSwipers(){
     if (gMQ.matches) { initGallerySwiper(); initCertSwiper(); }
   }
+  /* ---------- 2026-12-30 · 전체 한눈에 보기 그리드 (Slot 4-B) ----------
+     모바일·태블릿의 가로 Swiper 를 끄고 같은 카드를 반응형 그리드로 펼친다.
+     카드 DOM·이미지 srcset·라이트박스(PhotoSwipe) 핸들러는 그대로 재사용. ---------- */
+  var galleryGridOpen = false;
+  var CASES_FILTER_LABEL = { all: ['전체', 35], new: ['신규 설치', 12], clinic: ['청력검사실', 9], move: ['해체·이전', 14] };
+  function updateViewToggleLabel(){
+    var tg = document.getElementById('casesViewToggle');
+    if (!tg) return;
+    var lb = tg.querySelector('.cvt-label');
+    var ar = tg.querySelector('.cvt-arrow');
+    var fl = CASES_FILTER_LABEL[currentFilter] || CASES_FILTER_LABEL.all;
+    if (galleryGridOpen) {
+      if (lb) lb.textContent = '가로로 보기';
+      if (ar) ar.textContent = '←';
+    } else {
+      if (lb) lb.textContent = fl[0] + ' ' + fl[1] + '곳 한눈에 보기';
+      if (ar) ar.textContent = '→';
+    }
+    tg.setAttribute('aria-expanded', galleryGridOpen ? 'true' : 'false');
+  }
+  function setGalleryGrid(open){
+    open = !!open;
+    if (galleryGridOpen === open) return;
+    galleryGridOpen = open;
+    var gs = document.getElementById('gallerySwiper');
+    if (!gs) return;
+    if (open && gallerySwiper) { gallerySwiper.destroy(true, true); gallerySwiper = null; }
+    gs.classList.toggle('cases-grid', open);
+    if (!open && gMQ.matches) initGallerySwiper();
+    updateViewToggleLabel();
+  }
+  (function(){
+    var tg = document.getElementById('casesViewToggle');
+    if (!tg) return;
+    updateViewToggleLabel();
+    tg.addEventListener('click', function(){
+      setGalleryGrid(!galleryGridOpen);
+      var anchor = document.querySelector('.cases-viewbar') || document.getElementById('gallerySwiper');
+      if (anchor) {
+        var top = anchor.getBoundingClientRect().top + window.pageYOffset - 96;
+        if (window.__lenis) window.__lenis.scrollTo(top); else window.scrollTo({top: top, behavior:'smooth'});
+      }
+    });
+  })();
   function applyFilter(kind){
     currentFilter = kind;
     var cc = document.getElementById('clinic-check');
@@ -3281,6 +3365,7 @@ html.mk-open{overflow:hidden}
       });
     }
     if (gMQ.matches) initGallerySwiper();
+    if (typeof updateViewToggleLabel === 'function') updateViewToggleLabel();
   }
   filters.forEach(function(f){
     f.addEventListener('click', function(){
