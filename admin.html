@@ -16,7 +16,7 @@
   :root{
     /* === 2026-12-26 UX 수치형 7종 토큰 (보더 레디어스 4단 · 타입 5단 · 스페이싱 8px 스케일) === */
     --r-sm:8px; --r-md:12px; --r-lg:16px; --r-pill:999px;
-    --fs-1:10px; --fs-2:12px; --fs-3:14px; --fs-4:16px; --fs-5:24px;
+    --fs-1:11.5px; --fs-2:12px; --fs-3:14px; --fs-4:16px; --fs-5:24px;
     --sp-0:4px; --sp-1:8px; --sp-2:16px; --sp-3:24px; --sp-4:32px; --sp-5:48px;
     --ink:#14171A;
     --ink2:#2E353B;
@@ -1386,7 +1386,7 @@
   .qi-line.tot b{font-size:var(--fs-4);color:#0F6B57;letter-spacing:-.02em}
   .qi-line.disc b{color:#8A6B3C}
   .qi-line.ac b{color:#14243A}
-  .qi-line.ac small{font-weight:600;color:#6B665C;font-size:10px}
+  .qi-line.ac small{font-weight:600;color:#6B665C;font-size:11.5px}
   .qi-line .qi-strike{text-decoration:line-through;color:#6B665C;font-weight:700;font-size:var(--fs-2)}
   .qi-fold{padding:0}
   /* <details>에 display:grid(.qi-sec)나 overflow:hidden을 주면 접힌 summary가 높이 0으로 사라진다 → 껍데기만 카드로 */
@@ -3551,6 +3551,19 @@
     .qs-foot.qacts-grid .qacts-main .abtn:nth-last-child(2):nth-child(4n+2),
     .qs-foot.qacts-grid .qacts-main .abtn:last-child:nth-child(4n+3){grid-column:span 4}
   }
+
+  /* ============================================================
+     2026-12-30 · Slot 1-E 터치 44px 마감 (≤900px — 폰·태블릿)
+     · 12-23 44px 레이어 이후에 추가된 요소 중 40px 미만으로 남은 것만 최소 높이·폭 44px.
+     · 721~900(태블릿)에서는 단가 스튜디오 .ps-mini 가 36~38px 로 떨어져 있어 함께 올린다.
+     ============================================================ */
+  @media (max-width:900px){
+    .reloc-scope button{min-height:44px}
+    .dl-chip.clear{min-width:44px}
+    .carefold-toggle{min-height:44px}
+    .ps-price-btns .ps-mini,.ps-disc-btns .ps-mini{min-height:44px}
+    .promo-row{min-height:44px}
+  }
 </style>
 <link rel="stylesheet" href="assets/beo-photo-viewer.css?v=20261223a">
 </head>
@@ -3751,7 +3764,7 @@
     <label style="display:grid;gap:var(--sp-0);font-size:12px;font-weight:800;color:var(--muted)">메모
       <textarea id="ext-memo" rows="2" style="border:1px solid var(--line);border-radius:var(--r-md);padding:var(--sp-1) var(--sp-1);font-size:12px;font-family:inherit;background:#FAF9F6"></textarea>
     </label>
-    <p style="margin:0;font-size:10px;font-weight:700;color:var(--muted);line-height:1.5">☁️ 서버에 저장됩니다 — 대표님·릴로·다니엘 어느 폰에서 열어도 같은 일정이 보입니다. 인터넷이 없으면 이 기기에 임시로 두었다가 다음에 올립니다.</p>
+    <p style="margin:0;font-size:11.5px;font-weight:700;color:var(--muted);line-height:1.5">☁️ 서버에 저장됩니다 — 대표님·릴로·다니엘 어느 폰에서 열어도 같은 일정이 보입니다. 인터넷이 없으면 이 기기에 임시로 두었다가 다음에 올립니다.</p>
     <button type="button" class="abtn solid sedit-save" id="ext-save">저장</button>
   </div>
 </div>
@@ -3782,10 +3795,10 @@
           <button type="button" class="pay-chip" data-ed-pay="현금결제">현금결제</button>
           <button type="button" class="pay-chip" data-ed-pay="">미정</button>
         </div>
-        <div style="font-size:10px;font-weight:700;color:var(--muted);line-height:1.35">현금결제는 부가세 0원 · 나머지(카드 · 세금계산서 · 현금영수증 · 미정)는 부가세 = 공급가액 × 10%로 다시 계산됩니다</div>
+        <div style="font-size:11.5px;font-weight:700;color:var(--muted);line-height:1.35">현금결제는 부가세 0원 · 나머지(카드 · 세금계산서 · 현금영수증 · 미정)는 부가세 = 공급가액 × 10%로 다시 계산됩니다</div>
       </div>
       <label style="display:grid;gap:var(--sp-0)">에어컨<input id="ed-aircon" class="inst-in" style="text-align:left;padding:0 var(--sp-1)" placeholder="없음 / 해체만(+30,000원) / 해체·이동(+50,000원)"></label>
-      <div style="font-size:10px;font-weight:700;color:var(--muted);line-height:1.35">카드의 📋 고객 조건 · 요청사항에 그대로 표시됩니다 · 비우면 고객이 적은 내용으로 돌아갑니다</div>
+      <div style="font-size:11.5px;font-weight:700;color:var(--muted);line-height:1.35">카드의 📋 고객 조건 · 요청사항에 그대로 표시됩니다 · 비우면 고객이 적은 내용으로 돌아갑니다</div>
     </div>
     <div class="paste-box" id="ed-paste-box">
       <div class="pb-hd"><span>📋 문자·주소·부스 사진 한 번에 붙여넣기</span><small>자동 분리 · 주소·층수·엘베·부스(제조사·유형·규격·옵션)·날짜·연락처</small></div>
@@ -19154,7 +19167,7 @@ function qiSumHtml(){
   if (String(QI.kind || "") === "계약서"){
     var dep = Math.max(0, Math.round(Number(QI.deposit) || 0));
     if (dep > 0 && has) out.push('<div class="qi-line"><span>계약금</span><b>' + qiNum(dep) + '원</b></div>');
-    out.push('<div class="qi-line"><span>잔금 (자동) <small style="font-weight:600;color:#6B665C;font-size:10px">총액 − 계약금</small></span><b>' + (has ? (qiNum(Math.max(0, (Number(t.total) || 0) - dep)) + '원') : '—') + '</b></div>');
+    out.push('<div class="qi-line"><span>잔금 (자동) <small style="font-weight:600;color:#6B665C;font-size:11.5px">총액 − 계약금</small></span><b>' + (has ? (qiNum(Math.max(0, (Number(t.total) || 0) - dep)) + '원') : '—') + '</b></div>');
   }
   out.push('</div>');
   return out.join("");
