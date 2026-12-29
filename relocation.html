@@ -8,7 +8,9 @@
   gtag('js', new Date());
   gtag('config', 'G-R6BJY75WQN');
 </script>
-<!-- 당근 전환 추적 — 광고 도구 > 전환 추적 관리에서 발급된 ID를 넣으면 자동 활성화 -->
+<!-- 당근 전환 추적 — 광고 도구 > 전환 추적 관리에서 발급된 ID를 넣으면 자동 활성화
+     2026-12-30: karrot-pixel.js도 gtag.js와 같은 스케줄(load 이후 유휴·fetchpriority="low")로 내려받는다.
+     스텁 queue에 init·ViewPage를 미리 쌓아 두면 공식 스크립트가 로드 직후 순서대로 재생한다. -->
 <script>
   window.BEO_KARROT_TRACK_ID = '1796607826883136001';
   (function () {
@@ -20,13 +22,26 @@
     k.init = function () { k.queue.push(['init', arguments, Date.now()]); };
     k.track = function () { k.queue.push(['track', arguments, Date.now()]); };
     w.karrotPixel = k;
-    var s = d.createElement('script');
-    s.async = true;
-    s.src = 'https://karrot-pixel.business.daangn.com/karrot-pixel.js';
-    var f = d.getElementsByTagName('script')[0];
-    f && f.parentNode ? f.parentNode.insertBefore(s, f) : d.head.appendChild(s);
     w.karrotPixel.init(id);
     w.karrotPixel.track('ViewPage');
+    function loadKarrot() {
+      if (w.__beoKarrotLoaded) return;
+      w.__beoKarrotLoaded = true;
+      var s = d.createElement('script');
+      s.async = true;
+      s.src = 'https://karrot-pixel.business.daangn.com/karrot-pixel.js';
+      s.setAttribute('fetchpriority', 'low');
+      (d.head || d.documentElement).appendChild(s);
+    }
+    function schedule() {
+      if (typeof requestIdleCallback === 'function') requestIdleCallback(loadKarrot, { timeout: 2500 });
+      else setTimeout(loadKarrot, 1200);
+    }
+    if (d.readyState === 'complete') schedule();
+    else w.addEventListener('load', schedule, { once: true });
+    d.addEventListener('visibilitychange', function () {
+      if (d.visibilityState === 'hidden') loadKarrot();
+    });
   })();
 </script>
 <meta charset="utf-8">
@@ -2826,7 +2841,7 @@ html{scroll-behavior:smooth}
 <script src="assets/atelier-sub.js?v=20261202b" defer></script>
 <script src="assets/vendor/img-comparison-slider.js?v=8.0.7" defer></script>
 <script>
-/* GA4 gtag.js — 초기 렌더링·LCP와 대역폭을 다투지 않도록 load 이후에 내려받는다 (2026-12-24).
+/* GA4 gtag.js — 초기 렌더링·LCP와 대역폭을 다투지 않도록 load 이후 유휴 시간에 fetchpriority="low"로 내려받는다 (2026-12-30).
    위 <head>의 dataLayer 스텁·config 큐는 그대로라 첫 page_view와 이후 이벤트는 gtag.js 로드 직후 정상 전송된다. */
 (function () {
   function loadGtag() {
@@ -2835,10 +2850,18 @@ html{scroll-behavior:smooth}
     var s = document.createElement('script');
     s.async = true;
     s.src = 'https://www.googletagmanager.com/gtag/js?id=G-R6BJY75WQN';
+    s.setAttribute('fetchpriority', 'low');
     document.head.appendChild(s);
   }
-  if (document.readyState === 'complete') loadGtag();
-  else window.addEventListener('load', loadGtag, { once: true });
+  function schedule() {
+    if (typeof requestIdleCallback === 'function') requestIdleCallback(loadGtag, { timeout: 2500 });
+    else setTimeout(loadGtag, 1200);
+  }
+  if (document.readyState === 'complete') schedule();
+  else window.addEventListener('load', schedule, { once: true });
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') loadGtag();
+  });
 })();
 </script>
 </body>
