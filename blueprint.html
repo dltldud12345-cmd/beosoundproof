@@ -1055,10 +1055,10 @@
           <option>진그레이</option><option>화이트</option><option>블랙</option>
         </select>
       </div>
-      <div class="field" id="bbLowRow" style="display:none"><label for="bbLow">하단 아트보드 색 <span class="hint">아래쪽 1,000 · 6색</span></label>
+      <div class="field" id="bbLowRow" style="display:none"><label for="bbLow">하단 아트보드 색 <span class="hint" id="bbLowHint">아래쪽 1,000 · 반반 · 6색</span></label>
         <select id="bbLow">
-          <option>연베이지</option><option>진베이지</option><option>연그레이</option>
-          <option>진그레이</option><option selected>화이트</option><option>블랙</option>
+          <option>연베이지</option><option selected>진베이지</option><option>연그레이</option>
+          <option>진그레이</option><option>화이트</option><option>블랙</option>
         </select>
       </div>
       <div class="field"><label for="slatColor"><span id="slatColorLbl">라인타공 색상</span> <span class="hint" id="slatColorHint">1면 · 8색</span></label>
@@ -7901,7 +7901,7 @@ function slatPlan(m, inp){
   const dw = Math.max(0, Math.round(m.dw || 0));
   const slatColor = (i.slatColor || '내추럴 오크').trim() || '내추럴 오크';
   const bbColor = (i.bbColor || '연베이지').trim() || '연베이지';
-  const bbLow = (i.bbLow || '화이트').trim() || '화이트';
+  const bbLow = (i.bbLow || '진베이지').trim() || '진베이지';
   const mkFace = k => {
     const full = faceW(k);
     const isDoor = (k === m.doorSide);
@@ -7994,18 +7994,23 @@ function slatTableHTML(sp){
 
 function bnbOrder(m, inp){
   const MOD = m.MOD || 600, T = BNB.T;
-  /* 벽 아트보드 높이 = 1,980 − Δ (표준 1,980 · 저층 1,800). 상단 980 은 천장 아트보드 선시공 20㎜ 여유가 반영된 값.
-     모든 높이에서 벽면 열은 '하단 1,000 × w + 상단 (ART_H − 1,000) × w' 2분할로 발주한다 (허리 몰딩 없음).
+  /* 벽 아트보드 높이 = 1,980 − Δ (표준 1,980 · 저층 1,580). 상단 980 은 천장 아트보드 선시공 20㎜ 여유가 반영된 값.
+     01 스탠다드(통 아트보드)는 모든 높이에서 '하단 1,000 × w + 상단 (ART_H − 1,000) × w' 2분할로 발주한다 (허리 몰딩 없음).
+     ★ 02 투톤은 2026-12-30 대표 확정 "아트보드는 반반이야" — 상·하 반반(50:50)으로 나눈다.
+         하단 = round(벽체 높이 m.wallTop ÷ 2) (표준 2,000 → 1,000 · 저층 외고 1,800 → 벽체 1,600 → 800)
+         상단 = ART_H − 하단 (아트보드 1,980 기준 — 표준 980 · 저층 780). 03 시그니처 하단 세로결 800 은 그대로(SLAT_LOWER_H).
      벽판 95T PB(2,000 = 1,000 + 1,000)와의 차이 20㎜ 를 섞지 않는다 — 980 은 아트보드 상단 전용. */
   const ART_H = (m.artH != null ? m.artH : BNB.WALL_H);
-  const LOW_H = 1000;                          // 하단 1,000 고정
-  const UP_H  = Math.max(0, ART_H - LOW_H);    // 상단 자투리 — 표준 980 · 저층 800
+  const fin0 = slatFinOf((inp || {}).fin);
+  const wallH = (m.wallTop != null && +m.wallTop > 0) ? Math.round(+m.wallTop) : (ART_H + 20);
+  const LOW_H = fin0 === 'art' ? Math.max(0, Math.round(wallH / 2)) : 1000;   // 02 투톤 반반 · 그 외 하단 1,000 고정
+  const UP_H  = Math.max(0, ART_H - LOW_H);    // 상단 — 02 투톤 표준 980/저층 780 · 01 스탠다드 표준 980/저층 580
   const MINP = 100;            // 아트보드 최소 제작 100㎜ — 이보다 작은 조각은 단독 발주 불가
   const smallW = [];           // 100 미만이라 100으로 올려 발주한 조각(현장 재단)
   const fixMin = w => { if(w > 0 && w < MINP){ smallW.push(w); return MINP; } return w; };
   const i = inp || {};
   const color = (i.bbColor || '연베이지').trim() || '연베이지';
-  const lowColor = (i.bbLow || '화이트').trim() || '화이트';
+  const lowColor = (i.bbLow || '진베이지').trim() || '진베이지';
   const flame = i.bbFlame === 'flame' ? '방염' : '비방염';
   const fin = slatFinOf(i.fin);
   const slat = slatPlan(m, i);
@@ -8124,11 +8129,10 @@ function bnbOrder(m, inp){
   });
   /* 2000×2000 앞면 문(우경첩) · 시창 800 · 라인타공 뒷면 → 좌 681·600·490 / 우 681·600·481 / 문 면 139·139 */
   const jointFrom = joints.length ? joints : null;
-  /* 벽 판 목록은 후접(-9T)과 100㎜ 미만 병합을 끝낸 뒤에 모은다.
-     병합으로 빠진 조각이 옛 수량으로 남아 한 장 더 발주되는 일을 막는다.
-     01/02 — 모든 높이 2분할: 하단 1,000 × w 1장 + 상단 (ART_H − 1,000) × w 1장 (허리 몰딩 없음).
-        표준 1,980 → 하단 1,000 + 상단 980 · 저층 1,800 → 하단 1,000 + 상단 800.
-        (02 투톤은 하단 = lowColor · 상단 = color — B&B 발주표에 색별로 나눠 싣는다)
+  /* 01/02 — 01 스탠다드는 하단 1,000 고정 2분할 · 02 투톤은 상·하 반반(벽체 ÷ 2)으로 발주한다.
+       02 투톤 표준 2,000 → 하단 1,000 + 상단 980 · 저층 1,600 → 하단 800 + 상단 780.
+       01 스탠다드 표준 1,980 → 하단 1,000 + 상단 980 · 저층 1,580 → 하단 1,000 + 상단 580.
+       (02 투톤은 하단 = lowColor · 상단 = color — B&B 발주표에 색별로 나눠 싣는다)
      03 시그니처 — 하단 800 은 세로결 라인타공으로 넘기고, 상단 아트보드 (ART_H − 800) 한 줄로 발주. */
   const UP_H3 = Math.max(0, ART_H - SLAT_LOWER_H);
   const lowItems = [], upItems = [];
@@ -8156,7 +8160,7 @@ function bnbOrder(m, inp){
   };
   /* 줄 순서 정리 (2026-11-26 대표님 실제 발주서 순서) — 600 모듈 먼저, 그 다음 합침으로 길어진 판,
      나머지는 긴 판부터. 같은 치수는 한 줄로 합쳐 둔다. 수량·치수는 바뀌지 않는다. */
-  const LOW_HEAD = LOW_H + '쪽 면치기 (하단 1,000)' + (fin === 'art' ? ' · ' + lowColor : '');
+  const LOW_HEAD = LOW_H + '쪽 면치기 (하단 ' + fmt(LOW_H) + ')' + (fin === 'art' ? ' · ' + lowColor : '');
   const UP_HEAD = fin === 'slat'
     ? (UP_H3 + '쪽 면치기 (상단 아트보드 · 내경 ' + ART_H + ' − 800)')
     : (UP_H + '쪽 면치기 (상단 · ' + (m.delta > 0 ? '절단 Δ' + m.delta : '천장 아트보드 20 여유') + ')' + (fin === 'art' ? ' · ' + color : ''));
@@ -8236,7 +8240,7 @@ function bnbCardHTML(m){
     ['벽 길이', '앞·뒤 ' + m.clearW + ' · 좌·우 ' + m.clearD + ' (내부 유효 기준)'],
     fin === 'slat'
       ? ['상단 아트보드 높이', o.upH + ' (내경 ' + o.artH + ' − 800)']
-      : ['벽 아트보드 높이', o.artH + ' = 하단 1,000 + 상단 ' + o.upH + (m.delta > 0 ? ' (절단 Δ' + m.delta + ')' : ' (천장 아트보드 20 여유)')],
+      : ['벽 아트보드 높이', o.artH + ' = 하단 ' + o.lowH + ' + 상단 ' + o.upH + (fin === 'art' ? ' (상·하 반반)' : '') + (m.delta > 0 ? ' (절단 Δ' + m.delta + ')' : ' (천장 아트보드 20 여유)')],
     fin === 'art' ? ['상단 아트보드', o.color + ' · ' + o.upN + '개 (' + o.upH + '쪽 면치기)'] : null,
     fin === 'art' ? ['하단 아트보드', o.lowColor + ' · ' + o.lowN + '개 (' + o.lowH + '쪽 면치기)'] : null,
     ['원단', o.colorLine],
@@ -8268,11 +8272,11 @@ function bnbCardHTML(m){
             <li>${fin === 'slat'
               ? '03 시그니처 — <b>하단 세로결 800 라인타공 4면 + 상단 아트보드 4면 + 천장</b>을 발주합니다. 하단 라인타공 장수·분할은 아래 <b>라인타공 재단표</b>와 발주 문구의 <b>라인타공 600×2,400</b> 줄에 실립니다.'
               : (fin === 'art'
-                ? '02 투톤 — 라인타공 <b>1면을 빼고 나머지 3면 + 천장</b>만 발주합니다. 벽 아트보드는 <b>하단 1,000 = ' + esc(o.lowColor) + ' · 상단 ' + o.upH + ' = ' + esc(o.color) + '</b> 로 색을 나눠 싣습니다.'
+                ? '02 투톤 — 라인타공 <b>1면을 빼고 나머지 3면 + 천장</b>만 발주합니다. 벽 아트보드는 <b>하단 ' + o.lowH + ' = ' + esc(o.lowColor) + ' · 상단 ' + o.upH + ' = ' + esc(o.color) + '</b> 로 상·하 반반(50:50) 색을 나눠 싣습니다.'
                 : '라인타공 <b>1면을 빼고 나머지 3면 + 천장</b>만 발주합니다.')}</li>
             ${fin === 'slat'
               ? '<li>상단 아트보드 — 내경 <b>' + o.artH + ' − 800 = ' + o.upH + '</b> 높이 한 줄로 4면 발주합니다(허리 몰딩 없음). 문 면은 문 폭을 빼고 좌·우 판과 문 위 판을 따로 셉니다.</li>'
-              : '<li>벽 <b>하단 ' + o.lowH + '쪽 + 상단 ' + o.upH + '쪽 면치기</b> — 벽면 열을 <b>하단 1,000 × w 1장 + 상단 (' + o.artH + ' − 1,000) × w 1장</b>으로 항상 2분할 발주합니다(허리 몰딩 없음). 상단 ' + o.upH + '은 천장 아트보드 선시공 20㎜ 여유가 반영된 아트보드 높이 ' + o.artH + ' 기준이고 벽판 95T PB(2,000 = 1,000 + 1,000)와는 별개입니다. 외벽 PB 모듈(<b>600 + 끝 자투리</b>)을 그대로 따라 자르며, 좌·우 벽처럼 <b>전길이로 서는 면</b>은 양 끝에서 교차 벽 두께(<b>110 · 2중 220</b>)를 빼고 시작하고, <b>100㎜ 미만</b> 조각은 안쪽 판에 합칩니다 (2000×2000 → 위 200+600+600+600 → 90·600·600·490 → 690·600·490).</li>'}
+              : '<li>벽 <b>하단 ' + o.lowH + '쪽 + 상단 ' + o.upH + '쪽 면치기</b> — 벽면 열을 <b>하단 ' + o.lowH + ' × w 1장 + 상단 (' + o.artH + ' − ' + o.lowH + ') × w 1장</b>으로 ' + (fin === 'art' ? '상·하 반반(50:50 — 벽체 높이 ÷ 2) 2분할' : '항상 2분할') + ' 발주합니다(허리 몰딩 없음). 상단 ' + o.upH + '은 천장 아트보드 선시공 20㎜ 여유가 반영된 아트보드 높이 ' + o.artH + ' 기준이고 벽판 95T PB(2,000 = 1,000 + 1,000)와는 별개입니다. 외벽 PB 모듈(<b>600 + 끝 자투리</b>)을 그대로 따라 자르며, 좌·우 벽처럼 <b>전길이로 서는 면</b>은 양 끝에서 교차 벽 두께(<b>110 · 2중 220</b>)를 빼고 시작하고, <b>100㎜ 미만</b> 조각은 안쪽 판에 합칩니다 (2000×2000 → 위 200+600+600+600 → 90·600·600·490 → 690·600·490).</li>'}
             <li><b>선접·후접</b> — 판이 양 끝 다 노출되는 <b>선접 면(앞·뒤)</b>은 그대로 두고, 교차 벽에 가려지는 <b>후접 면(좌·우)</b>만 끝 판을 9T 짧게 발주합니다. <b>문 반대쪽(뒷면) 끝은 항상 후접</b>(690 → 681), <b>문 면 쪽 끝은 경첩 쪽만 후접</b>(490 → 481)이고 <b>문틀(래치) 쪽은 선접 그대로</b>(490)입니다. 라인타공 면이 문 면이면 그 끝도 후접입니다. 차감 뒤 <b>100㎜ 미만</b>이 되면 안쪽 판에 합쳐 한 장으로 발주합니다.</li>
             <li>외벽 PB 모듈 방향 — 자투리(200 등)는 <b>문 반대쪽(맨 상단)</b>, 600 본판은 <b>문 면 쪽</b>입니다. 라인타공 면을 어느 쪽으로 옮기든 바뀌지 않고, 평면도 A-101 좌·우 벽체 분할과 같은 방향입니다.</li>
             <li>문 위 ${m.hasFill ? '<b>' + Math.round(m.fillH - BNB.T) + '면치기</b> — ' + Math.round(m.dw-BNB.T) + ' × ' + Math.round(m.fillH-BNB.T) + ' (' + m.dw + ' − 9) × ' + (m.doorCount || 1) + ((m.doorCount||1)>1? ' (외벽·내벽 각 1짝)' : '') : '문위틀 생략 — 상단 여유 ' + Math.max(0, m.doorTopGap) + '㎜ 로 40㎜ 이하'}. (상단 여유 = 벽판 상단 ${m.wallTop} − 문 ${m.dh} = ${Math.max(0, m.doorTopGap)} · 문위틀 = 여유 − 2 = ${m.fillH})</li>
@@ -9492,7 +9496,7 @@ function readInputs(){
     cobDia: +$('#cobDia').value || 55,
     cobInset: ($('#cobInset').value === '' ? 200 : (+$('#cobInset').value || 0)),
     bbColor: ($('#bbColor').value || '연베이지').trim(),
-    bbLow: (($('#bbLow') && $('#bbLow').value) || '화이트').trim(),
+    bbLow: (($('#bbLow') && $('#bbLow').value) || '진베이지').trim(),
     fin: (($('#finTrim') && $('#finTrim').value) || 'off'),
     bbFlame: state.bbFlame || 'non',
     bbAddr: ($('#bbAddr').value || '').trim(),
@@ -9935,12 +9939,16 @@ function syncTrimUI(m){
   const slLbl = $('#slatColorLbl'), slHint = $('#slatColorHint');
   if(bbLbl) bbLbl.textContent = fin === 'off' ? '아트보드 색상' : '상단 아트보드 색상';
   if(bbHint) bbHint.textContent = fin === 'off' ? '3면 · 6색' : '위쪽 · 6색';
-  if(lowRow) lowRow.style.display = fin === 'art' ? '' : 'none';
+  if(lowRow){
+    lowRow.style.display = fin === 'art' ? '' : 'none';
+    var lowHint = $('#bbLowHint');
+    if(lowHint && fin === 'art') lowHint.textContent = '아래쪽 ' + fmt(Math.max(0, Math.round((m.wallTop || (sp.artH + 20)) / 2))) + ' · 반반 · 6색';
+  }
   if(slLbl) slLbl.textContent = fin === 'slat' ? '하단 세로결 라인타공 색상' : '라인타공 색상';
   if(slHint) slHint.textContent = fin === 'slat' ? '하단 800 · 4면' : '1면 · 8색';
   if(tnote){
     if(fin === 'slat') tnote.innerHTML = '<b>03 시그니처</b> — 4면 하단 세로결 <b>800</b> 라인타공 + 상단 아트보드 <b>' + fmt(sp.artH) + ' − 800 = ' + fmt(sp.upperH) + '</b> · 600×2,400 원판 <b>' + sp.sheets + '장</b> (600×800 3조각/판 · ' + sp.totalPieces + '조각 · 남는 조각 ' + sp.leftoverPieces + ')';
-    else if(fin === 'art') tnote.innerHTML = '<b>02 투톤</b> — 상단 <b>' + esc(sp.bbColor) + '</b> · 하단 <b>' + esc(sp.bbLow) + '</b> 아트보드 + 포인트 1면(' + esc(sp.faceName) + ') 라인타공 <b>' + sp.sheets + '장</b> (' + sp.pieces.join(' + ') + ' · 높이 ' + fmt(sp.artH) + ')';
+    else if(fin === 'art') tnote.innerHTML = '<b>02 투톤</b> — 상단 <b>' + esc(sp.bbColor) + '</b> ' + fmt(sp.artH - Math.max(0, Math.round((m.wallTop || (sp.artH + 20)) / 2))) + ' · 하단 <b>' + esc(sp.bbLow) + '</b> ' + fmt(Math.max(0, Math.round((m.wallTop || (sp.artH + 20)) / 2))) + ' <b>반반</b> 아트보드 + 포인트 1면(' + esc(sp.faceName) + ') 라인타공 <b>' + sp.sheets + '장</b> (' + sp.pieces.join(' + ') + ' · 높이 ' + fmt(sp.artH) + ')';
     else tnote.innerHTML = '<b>01 스탠다드</b> — 통 아트보드 3면 + 포인트 1면(' + esc(sp.faceName) + ') 전체 라인타공 <b>' + sp.sheets + '장</b> (' + sp.pieces.join(' + ') + ' · 높이 ' + fmt(sp.artH) + ')';
   }
 }

@@ -560,6 +560,8 @@
   .pk-sec > h3{margin:0 0 4px;font-size:10px;letter-spacing:.08em;color:#9A7B4F;font-weight:800;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
   .pk-sec > h3 b{color:#16242B;font-size:12px;letter-spacing:-.01em}
   .pk-sec > h3 span{margin-left:auto;font-size:8.8px;font-weight:700;color:#6A7A82;letter-spacing:0}
+  .pk-sec > h3 span .pk-stk{font-style:normal;display:inline-block;margin-left:3px;padding:0 4px;border-radius:99px;background:rgba(31,122,105,.12);color:#1B6E5E;font-size:8.4px;font-weight:800;letter-spacing:.02em}
+  .pk-sec > h3 span .pk-stk.ord{background:rgba(21,18,13,.06);color:#7B858C;font-weight:700}
   .pk-kvs{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin:2px 0 0;font-size:9.5px;line-height:1.55;color:#33454E}
   .pk-kvs b{color:#16242B}
   .pk-big{font-size:13px;font-weight:800;color:#16242B;font-variant-numeric:tabular-nums}
@@ -2378,6 +2380,15 @@
     if (O && O.SLAT){ for (var i = 0; i < O.SLAT.length; i++) if (O.SLAT[i].v === v) return O.SLAT[i].label; }
     return SLAT_LABEL[v] || v || "내추럴 오크";
   }
+  /* 라인타공 재고/주문재 — 한경희마루 RG-LT3203 보유 재고 3색(001·003·008) / 주문재 5색 (2026-12-29 09:01 실측) */
+  var SLAT_STOCK_LABEL = { "내추럴 오크":"재고", "화이트":"재고", "다크 월넛":"재고",
+    "미디엄 월넛":"주문재", "화이트워시":"주문재", "메이플":"주문재", "티크":"주문재", "애쉬 오크":"주문재" };
+  function slatStockText(x){
+    var O = window.BEOOption;
+    if (O && O.slatStockLabel){ var t = O.slatStockLabel(x); if (t) return t; }
+    return SLAT_STOCK_LABEL[x] || "";
+  }
+  function slatStockSuffix(x){ var t = slatStockText(x); return t ? ' <em class="pk-stk' + (t === "재고" ? "" : " ord") + '">' + t + '</em>' : ""; }
   function optSelOf(q){
     var r = optResOf(q.id);
     if (r && r.code && window.BEOOption){
@@ -2469,9 +2480,11 @@
     var ceilSheets = Math.min(cA, cB) * plies;
     var fin = sel && (sel.fin === "art" || sel.fin === "slat") ? sel.fin : "off";
     var bbColor = sel ? artLabelOf(sel.ab) : "연베이지";
-    var bbLow = sel ? artLabelOf(sel.low) : "연그레이";
+    var bbLow = sel ? artLabelOf(sel.low) : "진베이지";
     var slatColor = sel ? slatLabelOf(sel.sl) : "내추럴 오크";
-    var toneLow = low ? 1000 : 800;
+    /* 02 투톤(상·하 아트보드)은 2026-12-30 대표 확정 "아트보드는 반반이야" — 벽체 높이 ÷ 2 (표준 2,000 → 1,000/1,000 · 저층 1,600 → 800/800)
+       03 시그니처(하단 세로결 라인타공 800 + 상단 아트보드 1,200)는 현행 그대로 — 저층은 1,000/600. */
+    var toneLow = (fin === "art") ? Math.round(wallTop / 2) : (low ? 1000 : 800);
     var toneHigh = Math.max(0, artH - toneLow);
     var dSide = doorCur ? doorCur.ds : "", dAlign = doorCur ? doorCur.da : "", dHinge = doorCur ? doorCur.hg : "";
     var sidL = O ? (O.DOOR_SIDE_LABEL[dSide] || "") : "", alL = O ? (O.DOOR_ALIGN_LABEL[dAlign] || "") : "", hgL = O ? (O.DOOR_HINGE_LABEL[dHinge] || "") : "";
@@ -2837,25 +2850,28 @@
       + '</div>';
     return p1 + p2 + p3;
   }
-  /* 02 투톤(표준)은 하단 800 / 상단 1,180 — blueprint bnbOrder 는 01 스탠다드 발주 규칙(1,000/980)을 쓰므로 하단·상단 높이만 확정값으로 바꾼다. */
+  /* 02 투톤 상·하 반반(50:50) 확정 분할이 도면 발주표와 다를 때만 하단·상단 높이를 바꾼다.
+     (2026-12-30 대표 확정 — 예전엔 표준 800/1,180 고정이었다. 이제 도면·옵션과 같은 반반 분할을 쓴다.) */
   function adjustArtSplitBnb(bnb, cf){
-    if (!bnb) return bnb;
-    var upOld = Math.max(0, cf.artH - 1000);
+    if (!bnb || !Array.isArray(bnb.groups)) return bnb;
+    var oldLow = Number(bnb.lowH) || 1000;
+    var oldUp = (bnb.upH != null) ? Math.round(Number(bnb.upH)) : Math.max(0, cf.artH - oldLow);
+    var newLow = Math.round(cf.toneLow), newUp = Math.round(cf.toneHigh);
     return Object.assign({}, bnb, {
       groups: (bnb.groups || []).map(function(g){
         var h = g.header, mapS = function(s){ return s; };
-        if (/^1000쪽/.test(h)){
-          h = h.replace(/^1000쪽/, cf.toneLow + "쪽").replace("(하단 1,000)", "(하단 " + num(cf.toneLow) + ")");
-          mapS = function(s){ return s.replace(/^1000\*/, cf.toneLow + "*"); };
-        } else if (upOld > 0 && h.indexOf(upOld + "쪽") === 0){
-          h = h.replace(new RegExp("^" + upOld + "쪽"), cf.toneHigh + "쪽").replace(/\(상단[^)]*\)/, "(상단 · 확정 분할)");
-          mapS = function(s){ return s.replace(new RegExp("^" + upOld + "\\*"), cf.toneHigh + "*"); };
+        if (oldLow !== newLow && new RegExp("^" + oldLow + "쪽").test(h)){
+          h = h.replace(new RegExp("^" + oldLow + "쪽"), newLow + "쪽").replace(/\(하단[^)]*\)/, "(하단 " + num(newLow) + ")");
+          mapS = function(s){ return s.replace(new RegExp("^" + oldLow + "\\*"), newLow + "*"); };
+        } else if (oldUp > 0 && oldUp !== newUp && h.indexOf(oldUp + "쪽") === 0){
+          h = h.replace(new RegExp("^" + oldUp + "쪽"), newUp + "쪽").replace(/\(상단[^)]*\)/, "(상단 · 확정 분할)");
+          mapS = function(s){ return s.replace(new RegExp("^" + oldUp + "\\*"), newUp + "*"); };
         }
         return { header: h, rows: (g.rows || []).map(function(r){ return { s: mapS(String(r.s)), q: r.q }; }) };
       }),
-      lowH: cf.toneLow, upH: cf.toneHigh,
-      lowHead: (bnb.lowHead || "").replace(/^1000쪽/, cf.toneLow + "쪽"),
-      upHead: (bnb.upHead || "").replace(new RegExp("^" + upOld + "쪽"), cf.toneHigh + "쪽")
+      lowH: newLow, upH: newUp,
+      lowHead: (bnb.lowHead || "").replace(new RegExp("^" + oldLow + "쪽"), newLow + "쪽"),
+      upHead: (bnb.upHead || "").replace(new RegExp("^" + oldUp + "쪽"), newUp + "쪽")
     });
   }
   /* 01 스탠다드(단색 · fin off)는 상·하 2분할(하단 1,000 + 상단 자투리) 없이 벽 높이 통짜(artH × 폭) 한 장으로 합산한다
@@ -2910,7 +2926,8 @@
         + '<div class="pk-warn">도면 계산 엔진을 불러오지 못했습니다 — 잠시 뒤 다시 시도해 주세요.</div></div>';
     }
     var m = data.model, bnb = data.bnb, slat = data.slat;
-    if (cf.fin === "art" && cf.toneLow !== 1000) bnb = adjustArtSplitBnb(bnb, cf);
+    var bnbOrig = bnb;
+    if (cf.fin === "art" && bnb && (Number(bnb.lowH) !== Math.round(cf.toneLow) || Math.round(Number(bnb.upH)) !== Math.round(cf.toneHigh))) bnb = adjustArtSplitBnb(bnb, cf);
     var bpCeilRow = bpBomRow(m, /마블폼\s*—\s*천장/);
     var bpCeil = bpCeilRow ? Math.round(Number(String(bpCeilRow.amount).replace(/[^0-9.]/g, "")) || 0) : 0;
     var bpWallMarble = bpBomRow(m, /마블폼\s*—\s*벽체 외벽/);
@@ -2941,12 +2958,12 @@
       });
       bnbHtml += '</table>';
       if (cf.fin === "off") bnbHtml += '<div class="pk-sub">01 스탠다드(단색) — 상·하 분할 없이 벽 높이 ' + esc(num(cf.artH)) + ' 통짜 1장으로 합산했습니다(02 투톤·03 시그니처만 분할).</div>';
-      if (cf.fin === "art") bnbHtml += '<div class="pk-sub">02 투톤 재단: 하단 ' + esc(num(cf.toneLow)) + ' / 상단 ' + esc(num(cf.toneHigh)) + ' (명목 ' + esc(num(cf.toneLow === 1000 ? 600 : 1200)) + ') — 확정 벽체 ' + esc(num(cf.wallTop)) + ' 기준.</div>';
+      if (cf.fin === "art") bnbHtml += '<div class="pk-sub">02 투톤 재단: 하단 ' + esc(num(cf.toneLow)) + ' / 상단 ' + esc(num(cf.toneHigh)) + ' — 상·하 <b>반반(50:50)</b> · 확정 벽체 ' + esc(num(cf.wallTop)) + ' ÷ 2 = ' + esc(num(cf.toneLow)) + '.</div>';
       if (cf.fin === "slat") bnbHtml += '<div class="pk-sub">03 시그니처 확정 분할: 하단 ' + esc(num(cf.toneLow)) + ' / 상단 ' + esc(num(cf.toneHigh)) + ' — 도면 모델(하단 800)과 차이는 아래 3번 참고(확인 필요).</div>';
     } else bnbHtml += '<div class="pk-warn">아트보드 발주 계산을 읽지 못했습니다.</div>';
     bnbHtml += '</div>';
     /* 라인타공 */
-    var slatHtml = '<div class="pk-sec"><h3>3 · 라인타공 (비앤비) <b>600 × 2,400 × 9T</b><span>' + esc(cf.slatColor) + '</span></h3>';
+    var slatHtml = '<div class="pk-sec"><h3>3 · 라인타공 (비앤비) <b>600 × 2,400 × 9T</b><span>' + esc(cf.slatColor) + slatStockSuffix(cf.slatColor) + '</span></h3>';
     if (cf.fin === "slat"){
       var a3 = slat3DCalc(cf, data.inp);
       slatHtml += '<div class="pk-kvs"><div>A안 (3D · 옵션 모델) <b>합계 ' + esc(String(a3.total)) + '장</b></div>'
@@ -2973,7 +2990,7 @@
     if (m.artH !== cf.artH) diffs.push('<b>아트보드 높이</b> — 확정 <b>' + esc(num(cf.artH)) + '</b> (벽체 − 20) · blueprint ' + esc(num(m.artH)));
     if (cf.fin === "off" && stdMerge) diffs.push('<b>01 스탠다드 단색 통짜 병합</b> — 하단 1,000 + 상단 ' + esc(num(cf.stackUp)) + ' 2분할 대신 <b>' + esc(num(cf.artH)) + ' × 폭 통짜 ' + esc(String(stdMerge.afterWall)) + '장</b> (조각 ' + esc(String(stdMerge.beforeWall)) + ' → ' + esc(String(stdMerge.afterWall)) + '개) · 투톤·시그니처만 분할');
     if (bpCeil && bpCeil !== cf.ceilSheets) diffs.push('<b>천장 마블폼 장수</b> — 확정 <b>' + esc(String(cf.ceilSheets)) + '장</b> (575×975 실규격) · blueprint BOM ' + esc(String(bpCeil)) + '장 (면적식)');
-    if (cf.fin === "art" && (cf.toneLow !== 1000 || m.artH - 1000 !== cf.toneHigh)) diffs.push('<b>02 투톤 상·하 분할</b> — 확정 하단 ' + esc(num(cf.toneLow)) + ' / 상단 <b>' + esc(num(cf.toneHigh)) + '</b> · blueprint 1,000 / ' + esc(num(m.artH - 1000)));
+    if (cf.fin === "art" && bnbOrig && (Number(bnbOrig.lowH) !== Math.round(cf.toneLow) || Math.round(Number(bnbOrig.upH)) !== Math.round(cf.toneHigh))) diffs.push('<b>02 투톤 상·하 반반 분할</b> — 확정 하단 ' + esc(num(cf.toneLow)) + ' / 상단 <b>' + esc(num(cf.toneHigh)) + '</b> · blueprint ' + esc(num(bnbOrig.lowH)) + ' / ' + esc(num(bnbOrig.upH)));
     if (cf.fin === "slat"){
       var a3d = slat3DCalc(cf, data.inp);
       diffs.push('<b>03 시그니처 라인타공 모델</b> — A안(3D/옵션) <b>' + esc(String(a3d.total)) + '장</b> vs B안(도면 4면 하단 800) ' + esc(String(slat ? slat.sheets : "—")) + '장 · 대표 확정 전(확인 필요)');
