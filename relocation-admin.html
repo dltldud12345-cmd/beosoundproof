@@ -191,6 +191,10 @@
   }
   .abadge.warn{background:var(--warn-bg);color:var(--warn);border:1px solid #F3CFC6}
   .abadge.info{background:var(--soft);color:var(--ink2);border:1px solid var(--line)}
+  .abadge .nw{white-space:nowrap}
+  /* 에어컨 배지는 글이 길어 두 줄로 꺾인다 — 내용을 한 덩어리로 묶어 flex 아이템으로
+     쪼개지지 않게 하고, 줄바꿈은 일반 문단처럼 하되 `부가세 포함`은 한 줄에 둔다 */
+  .abadge-tx{min-width:0}
   .abadge.link{background:var(--blue-bg);color:var(--blue);border:1px solid #BFDBFE}
   .abadge.link:hover{text-decoration:underline}
 
@@ -706,10 +710,17 @@
     return { key: "etc", label: t, ground: false };
   }
 
+  /* 에어컨 금액 정본 — relocation.html AC_FEE·AC_VAT(2026-12-30 F3 #492)와 같은 부가세 포함 고객가.
+     해체만 30,000원 · 해체·이동 50,000원(실외기 포함) — 숫자와 `부가세 포함` 표기를 여기서만 고친다. */
+  var AC_FEE = { remove: 30000, move: 50000 };
+  var AC_VAT = "부가세 포함";
+  function acWon(n){ return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",") + "원"; }
+  function acFeeTxt(n){ return acWon(n) + "·" + AC_VAT; }
+
   /* 에어컨 표기 — 2026-12-04부터 접수 메모가
-     `벽걸이 에어컨 해체만(+30,000원)` / `벽걸이 에어컨 해체·이동(+50,000원, 실외기 포함)`으로 내려온다.
+     `벽걸이 에어컨 해체만(+30,000원·부가세 포함)` / `벽걸이 에어컨 해체·이동(+50,000원·부가세 포함, 실외기 포함)`으로 내려온다(#492 F3 · #499 F-06).
      배지·복사문에서는 종류와 금액을 한눈에 읽히게 정리하고,
-     예전 접수(`해체만(+30,000원)`·`있음`)도 같은 모양으로 보여 준다.
+     예전 접수(`해체만(+30,000원)`·`있음`)와 부가세 포함 표기가 없던 접수도 같은 모양(부가세 포함)으로 보여 준다.
      알아보지 못한 문구는 지우지 않고 고객이 적은 그대로 붙인다. */
   function airconLabel(raw){
     var t = String(raw || "").replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
@@ -718,11 +729,15 @@
     var name = (c.indexOf("벽걸이") === -1) ? "에어컨" : "벽걸이 에어컨";
     if (/^없음/.test(c)) return name + ": 없음";
     if (/해체(?:후|및)?[·・.,:/-]?이동/.test(c)) {
-      return name + ": 해체·이동 (+50,000원" + (/실외기/.test(c) ? " · 실외기 포함" : "") + ")";
+      return name + ": 해체·이동 (+" + acFeeTxt(AC_FEE.move) + (/실외기/.test(c) ? ", 실외기 포함" : "") + ")";
     }
-    if (c.indexOf("해체만") !== -1) return name + ": 해체만 (+30,000원)";
+    if (c.indexOf("해체만") !== -1) return name + ": 해체만 (+" + acFeeTxt(AC_FEE.remove) + ")";
     if (/^있음/.test(c)) return name + ": 있음 (해체만·이동 확인 필요)";
     return name + ": " + t;
+  }
+  /* 배지 전용 — 360px에서 `부가세 / 포함`으로 단어 중간이 꺾이지 않게 `부가세 포함`을 한 덩어리로 묶는다 */
+  function airconBadgeHtml(raw){
+    return esc(airconLabel(raw)).replace(/부가세 포함/g, '<span class="nw">부가세 포함</span>');
   }
 
   function isNewBoothQuote(q){
@@ -928,7 +943,7 @@
     var alerts = [];
     if (!isNewB && q.from_elevator === "없음") alerts.push('<span class="abadge warn">⚠️ 해체지 엘베 없음</span>');
     if (q.to_elevator === "없음") alerts.push('<span class="abadge warn">⚠️ 설치지 엘베 없음</span>');
-    if (pm.aircon) alerts.push('<span class="abadge info">❄️ ' + esc(airconLabel(pm.aircon)) + '</span>');
+    if (pm.aircon) alerts.push('<span class="abadge info"><span class="abadge-tx">❄️ ' + airconBadgeHtml(pm.aircon) + '</span></span>');
     if (pm.pay) alerts.push('<span class="abadge info">💳 ' + esc(pm.pay) + '</span>');
     if (pm.listingUrl) alerts.push('<a class="abadge link" href="' + esc(pm.listingUrl) + '" target="_blank" rel="noopener">🔗 매물 링크 열기 ↗</a>');
 
