@@ -1004,8 +1004,8 @@ html{scroll-behavior:smooth}
 
   <section class="intro" id="intro">
     <p class="eyebrow">Relocation Quote</p>
-    <h1>방음부스 이전설치,<br>4개만 채우면<br>견적서로 안내드립니다</h1>
-    <p class="lead">부스 유형, 해체·설치 장소, 부스 사진(또는 매물 링크), 연락처만 알려 주시면 접수됩니다. 다른 회사 부스도 이전할 수 있습니다.</p>
+    <h1 id="heroTitle">방음부스 이전설치,<br>4개만 채우면<br>견적서로 안내드립니다</h1>
+    <p class="lead" id="heroLead">부스 유형, 해체·설치 장소, 부스 사진(또는 매물 링크), 연락처만 알려 주시면 접수됩니다. 다른 회사 부스도 이전할 수 있습니다.</p>
     <div class="intro-cta" role="group" aria-label="빠른 상담">
       <a class="btn btn-solid" href="#q-form" data-icta="quote">이전설치 견적 신청하기</a>
       <a class="btn btn-line" href="https://pf.kakao.com/_xgjLvX" target="_blank" rel="noopener" data-icta="kakao">카톡 상담</a>
@@ -1033,7 +1033,26 @@ html{scroll-behavior:smooth}
           <label class="chip"><input type="radio" name="scope" value="중고 구매 후 설치"><span>중고 구매 후 설치</span></label>
           <label class="chip"><input type="radio" name="scope" value="판매 · 철거"><span>판매 · 철거</span></label>
         </div>
-        <p class="hint"><b>판매 · 철거</b>는 부스를 해체·철거만 하는 경우입니다.</p>
+        <p class="hint" id="scope-hint"><b>판매 · 철거</b>는 부스를 해체·철거만 하는 경우입니다.</p>
+      </div>
+
+      <!-- 위탁 희망 조건 — 판매 · 철거(중고 위탁)에서만 보입니다 (#4721 · 2026-12-30) -->
+      <div class="qk-item" id="qk-sell" hidden>
+        <div class="step-h"><b>위탁 희망 조건</b><span class="opt">선택 · 비워도 접수됩니다</span></div>
+        <div class="field">
+          <label class="lb" for="want-price">희망 금액 <em>선택</em></label>
+          <input class="in" id="want-price" inputmode="numeric" maxlength="16" autocomplete="off" placeholder="예: 250만원 (모르시면 비워 두세요)">
+        </div>
+        <div class="field">
+          <label class="lb" id="when-lb">처분 시기 <em>선택</em></label>
+          <div class="chips" id="when-chips" role="radiogroup" aria-labelledby="when-lb">
+            <label class="chip"><input type="radio" name="dispose_when" value="1개월 이내"><span>1개월 이내</span></label>
+            <label class="chip"><input type="radio" name="dispose_when" value="3개월 이내"><span>3개월 이내</span></label>
+            <label class="chip"><input type="radio" name="dispose_when" value="6개월 이내"><span>6개월 이내</span></label>
+            <label class="chip"><input type="radio" name="dispose_when" value="시기 미정 · 상담 후 결정"><span>시기 미정</span></label>
+          </div>
+        </div>
+        <p class="hint"><b>매물 정리 → 구매 희망 연결 → 해체·운반</b> 순으로 안내드립니다. 희망 금액·처분 시기는 시세와 일정을 맞추는 데만 쓰고, 매물로 올리기 전에 확인해 주세요.</p>
       </div>
 
       <!-- 1 부스 유형 -->
@@ -1070,7 +1089,7 @@ html{scroll-behavior:smooth}
         <div class="shots" id="shots"></div>
         <input type="file" id="file" accept="image/*" multiple hidden>
         <div class="field">
-          <label class="lb" for="listing-link">보고 계신 매물 링크<em>선택</em></label>
+          <label class="lb" for="listing-link" id="listing-link-lb">보고 계신 매물 링크<em>선택</em></label>
           <input class="in" id="listing-link" type="url" inputmode="url" maxlength="300" autocomplete="off" placeholder="중고나라 · 번개장터 · 당근 주소 붙여넣기">
         </div>
       </div>
@@ -1092,13 +1111,13 @@ html{scroll-behavior:smooth}
 
       <label class="agree">
         <input type="checkbox" id="agree">
-        <span><b>개인정보 수집·이용에 동의합니다.</b> 입력하신 정보는 이전설치 견적 안내와 일정 조율을 위해서만 사용합니다.<br><a class="agree-t" href="terms.html" target="_blank" rel="noopener">이용약관</a> 및 주문제작 청약철회 제한 안내(신규 주문제작·맞춤 자재 재단 시 적용)에 동의합니다. <span class="req">*</span></span>
+        <span><b>개인정보 수집·이용에 동의합니다.</b> 입력하신 정보는 이전설치·중고 위탁 안내와 일정 조율을 위해서만 사용합니다.<br><a class="agree-t" href="terms.html" target="_blank" rel="noopener">이용약관</a> 및 주문제작 청약철회 제한 안내(신규 주문제작·맞춤 자재 재단 시 적용)에 동의합니다. <span class="req">*</span></span>
       </label>
       <details class="privacy">
         <summary>수집 항목과 이용 목적 보기</summary>
         <div class="pbody">
-          <p>· 수집 항목: 진행 구분, 부스 유형·에어컨, 제조사·외부 크기, 부스 사진·매물 링크, 해체·설치 장소·층수·엘리베이터, 희망 설치 날짜, 결제·증빙 희망, 추가 메모, 성함·연락처</p>
-          <p>· 이용 목적: 이전설치 가능 여부 확인, 견적 안내, 일정 조율을 위한 연락</p>
+          <p>· 수집 항목: 진행 구분, 부스 유형·에어컨, 제조사·외부 크기, 부스 사진·매물 링크, 해체·설치 장소·층수·엘리베이터, 희망 설치 날짜, 결제·증빙 희망, 위탁 희망 금액·처분 시기, 추가 메모, 성함·연락처</p>
+          <p>· 이용 목적: 이전설치·중고 위탁 가능 여부 확인, 견적·매물 연결 안내, 일정 조율을 위한 연락</p>
           <p>· 보관: 견적 상담이 끝나면 파기합니다. 동의를 거부하실 수 있으나, 그 경우 견적 접수가 어렵습니다.</p>
           <p>· 자세한 내용은 <a href="privacy.html" target="_blank" rel="noopener"><b>개인정보처리방침</b></a>에서 보실 수 있습니다.</p>
         </div>
@@ -2109,8 +2128,32 @@ html{scroll-behavior:smooth}
      돌아오면 되살린다. 판매 · 철거 상태에서는 접수 메모에서도 '해체·이동'을 빼다. */
   var saleSavedAircon = "";
   var airconAutoReset = false;
+  var BASE_TITLE = document.title;
   function applyScope(){
     var sale = isSaleScope();
+    /* 판매 · 철거(= 중고 위탁·철거) — 홈의 위탁 CTA(relocation.html?mode=sell)로 들어오면 제목·안내를
+       위탁 맥락으로 바꾸고 희망 금액·처분 시기 칸을 연다 (#4721) */
+    var heroT = $("heroTitle");
+    if (heroT) heroT.innerHTML = sale
+      ? "중고 방음부스 위탁·철거,<br>4개만 채우면<br>견적서로 안내드립니다"
+      : "방음부스 이전설치,<br>4개만 채우면<br>견적서로 안내드립니다";
+    var heroL = $("heroLead");
+    if (heroL) heroL.textContent = sale
+      ? "부스 유형, 해체 장소, 부스 사진(또는 매물 링크), 연락처만 알려 주시면 접수됩니다. 희망 금액과 처분 시기를 함께 알려 주시면 매물 정리부터 구매 희망 연결까지 도와드립니다."
+      : "부스 유형, 해체·설치 장소, 부스 사진(또는 매물 링크), 연락처만 알려 주시면 접수됩니다. 다른 회사 부스도 이전할 수 있습니다.";
+    var qkTitle = $("qk-title");
+    if (qkTitle) qkTitle.textContent = sale ? "중고 위탁 · 철거 접수" : "이전설치 견적 접수";
+    document.title = sale ? "중고 방음부스 위탁·철거 접수 | 베오방음" : BASE_TITLE;
+    var scopeHint = $("scope-hint");
+    if (scopeHint) scopeHint.innerHTML = sale
+      ? "<b>판매 · 철거</b>는 부스를 해체·철거만 하는 경우입니다. 위탁을 함께 맡기시면 매물 정리 → 구매 희망 연결 → 해체·운반 순으로 안내드립니다."
+      : "<b>판매 · 철거</b>는 부스를 해체·철거만 하는 경우입니다.";
+    var sellBox = $("qk-sell");
+    if (sellBox) sellBox.hidden = !sale;
+    var llb = $("listing-link-lb");
+    if (llb) llb.innerHTML = sale ? "올려 두신 판매글 링크<em>선택</em>" : "보고 계신 매물 링크<em>선택</em>";
+    var ll = $("listing-link");
+    if (ll) ll.placeholder = sale ? "중고나라 · 번개장터 · 당근에 올린 글 주소" : "중고나라 · 번개장터 · 당근 주소 붙여넣기";
     var toBox = $("to-place");
     if (toBox) toBox.hidden = sale;
     var toBoxD = $("to-place-detail");
@@ -2345,6 +2388,12 @@ html{scroll-behavior:smooth}
     var memo = ($("memo").value || "").trim();
     var head = ["[구분] " + scope];
     if (link) head.push("[매물 링크] " + link);
+    if (sale){
+      var wantPrice = (($("want-price") && $("want-price").value) || "").replace(/\s+/g, " ").trim();
+      var disposeWhen = checkedValue("dispose_when");
+      if (wantPrice) head.push("[희망 금액] " + wantPrice);
+      if (disposeWhen) head.push("[처분 시기] " + disposeWhen);
+    }
     var aircon = checkedValue("aircon");
     if (sale && aircon === "해체·이동") aircon = "";   /* 판매 · 철거에는 옮길 곳이 없어 '해체·이동'은 접수 · 금액에서 뺀다 (#4317) */
     if (aircon === "해체만") head.push("[에어컨] 벽걸이 에어컨 해체만(+" + acWon(AC_FEE.remove) + ")");
