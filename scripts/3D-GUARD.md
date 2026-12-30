@@ -37,7 +37,7 @@ python3 scripts/check-3d-guard.py --root /path/to/repo
 | 1 | `kelvin-mood-conflict` | `copy` | 수정 대기 | 색온도 토글(`LEDTEMP` 4000K·6500K / 무드 라벨)이 있는데 조명 옵션 라벨에 `label:'COB 매립등 4000K'` 처럼 Kelvin 고정 표기 → 6500K 선택 시 문구 충돌. 4000K↔6500K 설명 뒤바뀜도 검출 |
 | 2 | `interior-zoom-trap` | `camera` | 수정 대기 | ① 내부(`interior`) `applyZoomGesture` 축소(`k > 1`)가 화각(FOV)만 넓히고 `cam.r` 은 `Math.min(rHome, …)` / `rHome*(1-…)` 로 묶여 벽 앞에서 정지(한곳 뱅뱅) · ② `clampR` 내부 상한이 벽 한계(`maxInsideR`) 그대로(배율 ≤ 1.05) · ③ OrbitControls `enableZoom=false` · `maxDistance < 2.5` · `minDistance === maxDistance` |
 | 3 | `fixed-deposit-regression` | `deposit` | **HARD** | 폐지된 계약금 정액 상수 `DEPOSIT_BY_MODEL` · 모델별 `{ ss: 1500000 … }` · `deposit = 2,000,000` · `계약금 ? 1500000 : …` (정본은 `assets/beo-pay-math.js` `BEO_PAY.depositOf(base)` = 기본 트림 50%). 주석·문서 속 폐지 메모와 데모 메모 문자열은 제외 |
-| 4 | `mobile-gallery-sizes` | `mobile` | 수정 대기 | `index.html`·`index-beta.html` 시공사례 `<img>` 의 `sizes` 가 `(max-width:1023px) 82vw` 로 되돌아가 ≤640px 2열 카드에 1000w 과대 로딩, 또는 `warmGalleryImages()` 에 `if (gGridMQ.matches) return;` 조기 반환 없음 |
+| 4 | `mobile-gallery-sizes` | `mobile` | 수정 대기 | `index.html` 시공사례 `<img>` 의 `sizes` 가 `(max-width:1023px) 82vw` 로 되돌아가 ≤640px 2열 카드에 1000w 과대 로딩, 또는 `warmGalleryImages()` 에 `if (gGridMQ.matches) return;` 조기 반환 없음 (`index-beta.html` 은 2026-12-30 archive 스텁화로 검사 대상 제외) |
 | 5 | `blacklist-image-id` | `blacklist` | **HARD** | 대표님이 직접 판별한 경쟁사(타사) 블랙리스트 이미지 ID `IMG_9728`·`IMG_9604`·`IMG_9802`·`IMG_9686`·`IMG_9684`·`IMG_9415` (`img_*`·`IMG-*` 대소문자 변형 포함)가 루트 HTML·`assets/**` JS/JSON·`manifest*.json` 어디에도 참조되면 안 됨 |
 | 6 | `pii-secret-leak` | `pii` | **HARD** | 공개 HTML/JS(관리자 `admin.html`·`*-admin.html` 제외)에 care 토큰 원문 hex 리터럴(`?token=…`·`careToken="…"`) 또는 마스킹 안 된 개인 휴대폰 번호. 사업자 공개번호 `010-3001-5906`·플레이스홀더(`010-0000-0000`·`010-1234-5678`·`010-1111-1111` 형)·주석은 제외, 증거·메시지의 번호는 항상 `010-****-5678` 로 가림 |
 
@@ -49,7 +49,7 @@ python3 scripts/check-3d-guard.py --root /path/to/repo
 | --- | --- | --- |
 | `kelvin-mood-conflict` | `assets/configurator-beta.js:135` `label:'COB 매립등 4000K'` 1건 | Slot 1 · 3D 4-bug 수정 PR (색온도 문구 통일) |
 | `interior-zoom-trap` | `assets/configurator-beta.js:12271` `if (k > 1)` 내부 축소 거리 `rHome` 고정 1건 | Slot 1 · 3D 4-bug 수정 PR (내부 줌아웃) |
-| `mobile-gallery-sizes` | `index.html`·`index-beta.html` 각각 sizes 53/53장 + `warmGalleryImages` 1건 = 4건 | PR #478 · 모바일 2열 그리드 sizes/warm 수정 |
+| `mobile-gallery-sizes` | `index.html` sizes 53장 + `warmGalleryImages` 1건 = 2건 (`index-beta.html` 은 2026-12-30 archive 스텁화로 제외) | PR #478 · 모바일 2열 그리드 sizes/warm 수정 |
 
 두 PR 이 머지된 뒤에는 `.github/workflows/pr-check.yml` 의 5번 스텝을 `--strict-all` 로 한 글자만 올리면 6규칙 전부가 머지 차단 게이트가 됩니다.
 

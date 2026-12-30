@@ -27,7 +27,7 @@
   3. fixed-deposit-regression 폐지된 계약금 정액(`DEPOSIT_BY_MODEL`, 모델별 1,500,000/2,000,000/2,500,000) 상수 잔존
                               (정본은 `BEO_PAY.depositOf(base)` = 기본 트림 50%)
 [모바일]
-  4. mobile-gallery-sizes     index·index-beta 시공사례 ≤640px 2열 그리드인데 sizes 가 `(max-width:1023px) 82vw`
+  4. mobile-gallery-sizes     index 시공사례 ≤640px 2열 그리드인데 sizes 가 `(max-width:1023px) 82vw` (index-beta.html 은 2026-12-30 archive 스텁화로 제외)
                               로 되돌아가 1000w 과대 로딩, 또는 warmGalleryImages 가 gGridMQ(≤768)에서 조기 반환 없음
 [자산·보안]
   5. blacklist-image-id       대표님이 직접 판별한 경쟁사(타사) 블랙리스트 이미지 ID
@@ -94,7 +94,7 @@ RULE_INFO: dict[str, dict[str, str]] = {
         "family": "mobile",
         "gate": "pending",
         "pending": "PR #478 · index 모바일 2열 그리드 sizes/warm 수정",
-        "desc": "index·index-beta 시공사례 ≤640px 2열 그리드 sizes 82vw 회귀 · warmGalleryImages 조기 반환 없음",
+        "desc": "index 시공사례 ≤640px 2열 그리드 sizes 82vw 회귀 · warmGalleryImages 조기 반환 없음",
     },
     "blacklist-image-id": {
         "family": "blacklist",
@@ -630,7 +630,9 @@ def check_deposit(root: str) -> tuple[list[Finding], int]:
 
 
 # ── 규칙 4: 모바일 시공사례 sizes · warmGalleryImages 회귀 ────────────────
-GALLERY_FILES = ("index.html", "index-beta.html")
+# 2026-12-30 시스템 다이어트 1-E — index-beta.html 은 archive/legacy-20261230 스텁(→ index.html 리다이렉트)화되어
+# 시공사례 갤러리 검사 대상은 index.html 한 곳만 남긴다.
+GALLERY_FILES = ("index.html",)
 IMG_TAG_RE = re.compile(r"<img\b[^>]*?>", re.I | re.S)
 SIZES_ATTR_RE = re.compile(r"sizes\s*=\s*\"([^\"]*)\"", re.I)
 MOBILE_OK_RE = re.compile(r"\(max-width\s*:\s*(?:640|768)px\)\s*(?:calc\()?50vw", re.I)

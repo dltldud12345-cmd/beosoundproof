@@ -26,7 +26,7 @@
   7. legacy-slat              폐기 용어 `슬랫`(→ 라인타공, 병기 설명은 허용)
   8. legacy-name              고객 노출 페이지의 예시명 `김민수`(입력창 placeholder 예시는 허용)
 [모바일]
-  9. mobile-gallery-grid      index·index-beta 시공사례 ≤768px 세로 2열 그리드 회귀
+  9. mobile-gallery-grid      index 시공사례 ≤768px 세로 2열 그리드 회귀 (index-beta.html 은 2026-12-30 archive 스텁화로 제외)
                               (2열 규칙·스와이프 힌트 숨김·Swiper 조기 반환·더 보기 10곳)
 
 사용
@@ -571,7 +571,9 @@ def check_legacy(root: str, only: set[str]) -> tuple[list[Finding], int, dict]:
 
 
 # ── 규칙 4: 모바일 시공사례 그리드 ──────────────────────────────────────
-GALLERY_FILES = ("index.html", "index-beta.html")
+# 2026-12-30 시스템 다이어트 1-E — index-beta.html 은 archive/legacy-20261230 스텁(→ index.html 리다이렉트)화되어
+# 시공사례 그리드 검사 대상은 index.html 한 곳만 남긴다.
+GALLERY_FILES = ("index.html",)
 MEDIA_768_RE = re.compile(r"@media\s*\(\s*max-width\s*:\s*768px\s*\)\s*\{", re.I)
 GALLERY_2COL_RE = re.compile(
     r"\.gallery\s*\{[^}]*grid-template-columns\s*:\s*repeat\(\s*2\b", re.I | re.S
