@@ -692,7 +692,8 @@
     function pv3dUrl(){
       var u = 'configurator-beta.html?embed=1&exact=1&view=cut&s=' + encodeURIComponent(O.simShareCode(contract, sel))
         + '&dw=' + encodeURIComponent(contract.dw);
-      if (Number(contract.h) !== 2280) u += '&h=' + encodeURIComponent(contract.h);
+      /* 표준 외고 정본 2,195 는 생략 — 3D 높이 미리보기(특주)로 잡히지 않게(options.html pv3dUrl 과 같은 기준 · 2026-12-30 구 비교값 정정) */
+      if (Number(contract.h) !== 2195) u += '&h=' + encodeURIComponent(contract.h);
       if (contract.n) u += '&nm=' + encodeURIComponent(contract.n);
       return u;
     }
