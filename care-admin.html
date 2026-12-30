@@ -241,6 +241,7 @@
   .opt-pd-note{margin:6px 0 0;font-size:11px;line-height:1.55;color:var(--muted);font-weight:600}
   .opt-pd-conf{margin-top:8px;border-radius:10px;background:var(--warn-bg);border:1px solid #EDC3B5;padding:8px 10px}
   .opt-pd-cq{margin:0 0 6px;font-size:12px;line-height:1.5;color:var(--warn);font-weight:700;overflow-wrap:anywhere}
+  .opt-pd-cfnote{margin:0 0 6px;font-size:11px;line-height:1.5;color:var(--warn);font-weight:600;overflow-wrap:anywhere}
   .opt-pd-ca{display:flex;gap:8px}
   .opt-pd-cbtn{flex:1;min-height:44px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink2);font-size:12.5px;font-weight:800}
   .opt-pd-cbtn.ok{background:var(--accent-d);border-color:var(--accent-d);color:#fff}
@@ -2002,6 +2003,8 @@
      · 메모에 [설치일]YYYY-MM-DD (시간대 매핑: 오전 → 09:00 · 오후 → 13:00 · 무관 → 시간 없음)를 저장
      · 기존 pushMemo 경로(운영 RPC relocation_admin update)를 그대로 쓴다 — 새 DB 컬럼 0
      · admin.html 일정 탭은 같은 메모 [설치일] 태그를 읽으므로 저장 즉시 연동된다
+     · 2026-12-30 F4 대표 확정 — 신규·상담중 고객은 승인과 함께 예약확정 단계로 올린다(메모 [진행]예약확정 + pipe.stage=reserved).
+       그러면 admin.html schedItems(isSchedStage: reserved·done)를 통과해 달력에 바로 뜬다. 예약확정·설치 완료·잔금 완료는 다운그레이드하지 않는다.
      · 기존 [설치일] 이 다른 날짜/시간이면 바로 덮지 않고 인라인 확인 바를 먼저 띄운다 */
   function pdApproveKey(qid, rank){ return String(qid) + ":" + String(rank); }
   function pdTimeOf(tv){ return tv === "am" ? "09:00" : (tv === "pm" ? "13:00" : ""); }
@@ -2053,13 +2056,23 @@
     }
     return out;
   }
+  /* 2026-12-30 F4 — 승인할 때 예약확정으로 함께 올릴지: 신규·상담중(new·talk)만. 예약확정·설치 완료·잔금 완료는 그대로 둔다. */
+  function pdWillPromote(q){
+    var st = stageOf(effectiveQuote(q));
+    return st === "new" || st === "talk";
+  }
   function approveInstallDate(q, dateV, timeV){
     if (!q || !validDay(dateV)) return;
+    var promote = pdWillPromote(q);
     var prevPipe = JSON.stringify(pipeOf(q.id));
     var prevMemo = q.memo;
-    var memo = memoWithInstall(q.memo, validDay(dateV), timeV || "");
+    /* 단계를 먼저 바꾼 메모에 [설치일] 을 끼워 넣는다 — memoWithInstall 이 2,000자 상한과 [동의] 꼬리를 지킨다 */
+    var baseMemo = promote ? memoWithStage(q.memo, "예약확정") : q.memo;
+    var memo = memoWithInstall(baseMemo, validDay(dateV), timeV || "");
     state.pdConfirm = ""; state.pdBusy = String(q.id);
-    setPipeLocal(q.id, { installDate: validDay(dateV), installTime: timeV || "", noDate: false, timeCleared: false });
+    var localPatch = { installDate: validDay(dateV), installTime: timeV || "", noDate: false, timeCleared: false };
+    if (promote) localPatch.stage = "reserved";
+    setPipeLocal(q.id, localPatch);
     render();
     pushMemo(q, memo, function(ok){
       state.pdBusy = "";
@@ -2073,7 +2086,14 @@
         return;
       }
       render();
-      toast("설치일 확정 — " + fmtDay(validDay(dateV)) + (timeV ? " " + timeV : " · 시간 미지정") + " · admin.html 일정 탭에 연동됐습니다");
+      var whenTxt = fmtDay(validDay(dateV)) + (timeV ? " " + timeV : " · 시간 미지정");
+      if (promote){
+        toast("설치일 확정 — " + whenTxt + " · 예약확정으로 함께 전환" + (timeV
+          ? " — admin.html 일정 달력에 올렸습니다"
+          : " (시간 미지정 — admin 달력에는 시간을 넣어야 표시됩니다)"));
+      } else {
+        toast("설치일 확정 — " + whenTxt + " · admin.html 일정 탭에 연동됐습니다");
+      }
     });
   }
   function pdApproveHtml(q, sel){
@@ -2104,9 +2124,14 @@
     if (cfEnt && curDate){
       var cfTm = pdTimeOf(cfEnt.t);
       if (!(curDate === cfEnt.d && curTime === cfTm)){
+        var cfPromote = pdWillPromote(q);
+        var cfStageLb = (STAGE_BY_V[stageOf(effectiveQuote(q))] || {}).label || "";
         cfBar = '<div class="opt-pd-conf" role="group" aria-label="확정 설치일 변경 확인">'
           + '<p class="opt-pd-cq">기존 확정 설치일 <b>' + esc(fmtDay(curDate)) + (curTime ? ' ' + esc(curTime) : '') + '</b>을(를) <b>'
           + esc(O.pdShort(cfEnt.d, cfEnt.t)) + (cfTm ? ' ' + esc(cfTm) : ' 시간 미지정') + '</b>(으)로 바꿀까요?</p>'
+          + '<p class="opt-pd-cfnote">' + (cfPromote
+              ? '변경 승인하면 확정 설치일이 바뀌고, 지금 ‘' + esc(cfStageLb) + '’ 단계는 예약확정으로 함께 전환되어 admin.html 일정 달력에 표시됩니다.'
+              : '변경 승인하면 확정 설치일만 바뀝니다 — 단계는 지금 ‘' + esc(cfStageLb) + '’ 그대로 유지됩니다.') + '</p>'
           + '<div class="opt-pd-ca"><button type="button" class="opt-pd-cbtn" data-optpdcancel="1"' + (busy ? ' disabled' : '') + '>취소</button>'
           + '<button type="button" class="opt-pd-cbtn ok" data-optpdok="' + esc(cf) + '"' + (busy ? ' disabled' : '') + '>변경 승인</button></div></div>';
       }
@@ -2115,8 +2140,8 @@
     var head = '<span' + (curDate ? '' : ' class="none"') + '>' + (curDate
       ? '확정 설치일 ' + esc(fmtDay(curDate)) + (curTime ? ' ' + esc(curTime) : ' · 시간 미지정')
       : '아직 미확정') + '</span>';
-    var note = '<p class="opt-pd-note">「승인」을 누르면 메모에 [설치일] 이 저장되고 admin.html 일정 탭에 바로 연동됩니다 · 오전 → 09:00 · 오후 → 13:00 · 무관은 시간 없이 저장'
-      + (anyT ? ' (무관으로 승인하면 시간 미지정 → admin 일정의 「날짜만 확인됨」 목록에 표시)' : '') + '.</p>';
+    var note = '<p class="opt-pd-note">「승인」을 누르면 메모에 [설치일] 이 저장되고, 신규·상담중 고객은 예약확정 단계로 함께 바뀌어 admin.html 일정 달력에 바로 표시됩니다(예약확정·설치 완료된 고객은 단계 그대로) · 오전 → 09:00 · 오후 → 13:00 · 무관은 시간 없이 저장'
+      + (anyT ? ' (무관으로 승인하면 시간 미지정 — admin 달력에는 시간을 넣어야 표시됩니다)' : '') + '.</p>';
     return '<div class="opt-pd" data-optpd="' + esc(q.id) + '" data-optpddone="' + (curDate ? '1' : '') + '">'
       + '<div class="opt-pd-h"><b>설치 희망일 1~3순위</b>' + head + '</div>'
       + rows + cfBar + note + '</div>';

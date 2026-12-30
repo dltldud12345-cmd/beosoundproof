@@ -3946,7 +3946,7 @@
         </div>
         <div style="font-size:11.5px;font-weight:700;color:var(--muted);line-height:1.35">현금결제는 부가세 0원 · 나머지(카드 · 세금계산서 · 현금영수증 · 미정)는 부가세 = 공급가액 × 10%로 다시 계산됩니다</div>
       </div>
-      <label style="display:grid;gap:var(--sp-0)">에어컨<input id="ed-aircon" class="inst-in" style="text-align:left;padding:0 var(--sp-1)" placeholder="없음 / 해체만(+30,000원) / 해체·이동(+50,000원)"></label>
+      <label style="display:grid;gap:var(--sp-0)">에어컨<input id="ed-aircon" class="inst-in" style="text-align:left;padding:0 var(--sp-1)" placeholder="없음 / 해체만(+30,000원·부가세 포함) / 해체·이동(+50,000원·부가세 포함)"></label>
       <div style="font-size:11.5px;font-weight:700;color:var(--muted);line-height:1.35">카드의 📋 고객 조건 · 요청사항에 그대로 표시됩니다 · 비우면 고객이 적은 내용으로 돌아갑니다</div>
     </div>
     <div class="paste-box" id="ed-paste-box">
@@ -7899,7 +7899,7 @@ function contractData(q){
     ladRows: qiLadderRows(sdoc),
     ladTitle: qiLadderTitle(sdoc),
     /* ❄️ 에어컨 해체·이전 — 금액이 있으면 총액에 포함, 비었으면 ‘별도’ */
-    airconRows: acMode ? [{ l: qiAirconName(sdoc), v: acIncl ? qiNum(acAmt) + "원 (총액 포함)" : "별도" }] : [],
+    airconRows: acMode ? [{ l: qiAirconName(sdoc), v: acIncl ? qiNum(acAmt) + "원 (부가세 포함 · 총액 포함)" : "별도" }] : [],
     airconTitle: "에어컨 해체 · 이전"
   };
 }
@@ -9542,7 +9542,8 @@ function openContractModal(q){
       return '<button type="button" class="pay-chip" data-sd-pay="' + p + '">' + p + '</button>';
     }).join("") + '<button type="button" class="pay-chip" data-sd-pay="">미정</button>';
     schedPaySet(payOf(q));
-    SEDIT_BASE = (mBase.base === "total") ? "total" : "supply";
+    /* 수정 창 금액은 에어컨 포함 금액 — 에어컨이 있으면 총액 기준으로 열어 반올림 1원 어긋남을 막는다(2026-12-30 F3) */
+    SEDIT_BASE = (mBase.base === "total" || (sdAcDoc0 && Number(mBase.total) > 0)) ? "total" : "supply";
     document.getElementById("sd-supply-in").value = m.supply === "" ? "" : m.supply;
     document.getElementById("sd-total-in").value = m.total === "" ? "" : m.total;
     document.getElementById("sd-deposit").value = mBase.depositManual === "" ? "" : mBase.depositManual;
@@ -9656,19 +9657,21 @@ function openContractModal(q){
     var timeV = document.getElementById("sd-time").value || "";
     var m = schedMoneyCalc();
     /* ❄️ 수정 창 입력값은 에어컨 포함 금액이다 — 저장 문서의 에어컨 옵션이 다시 더하므로 그 몫을 빼서 저장한다(이중 합산 방지 · 2026-12-29 F2).
-       문서의 부가세 기준(vatIncluded)에 맞는 축에서 뺀다: 총액 기준 문서면 총액에서, 공급가액 기준 문서면 공급가액에서. */
+       에어컨 금액은 부가세 포함 고객가(2026-12-30 F3)라, 총액에서 에어컨 금액을 빼 ‘기본 금액의 총액’을 만든 뒤 문서 기준에 맞게 저장한다. */
     var acSaveDoc = schedAirconDocOf(id);
     var acSaveAmt = (acSaveDoc && qiAirconAmt(acSaveDoc) > 0 && (m.supply !== "" || m.total !== "")) ? qiAirconAmt(acSaveDoc) : 0;
     var saveSupply = (m.base === "supply" && m.supply !== "") ? Math.round(Number(m.supply)) : "";
     var saveTotal = (m.base === "total" && m.total !== "") ? Math.round(Number(m.total)) : "";
     var saveBase = m.base;
     if (acSaveAmt > 0){
+      var acRateS = vatRateFor(SEDIT_PAY);
+      var nowTotal = (m.total !== "" && m.total != null && !isNaN(Number(m.total))) ? Number(m.total)
+        : moneySplit(Number(m.supply) || 0, "supply", acRateS).total;
+      var baseTotalS = Math.max(0, Math.round(nowTotal) - acSaveAmt);   /* 에어컨 몫을 뺀 기본 금액의 총액 */
       if (acSaveDoc.vatIncluded){
-        saveTotal = Math.max(0, ((saveTotal !== "") ? saveTotal : Math.round(Number(m.total) || 0)) - acSaveAmt);
-        saveSupply = ""; saveBase = "total";
+        saveTotal = baseTotalS; saveSupply = ""; saveBase = "total";
       } else {
-        saveSupply = Math.max(0, ((saveSupply !== "") ? saveSupply : Math.round(Number(m.supply) || 0)) - acSaveAmt);
-        saveTotal = ""; saveBase = "supply";
+        saveSupply = moneySplit(baseTotalS, "total", acRateS).supply; saveTotal = ""; saveBase = "supply";
       }
     }
     var dayCrews = crewRead("sd");
@@ -18304,21 +18307,28 @@ function qiTotals(d){
   var rate = d.pay === "현금결제" ? 0 : 0.1;
   var sum = 0;
   (d.items || []).forEach(function(it){ sum += Number(it.amt) || 0; });
-  /* ❄️ 에어컨 해체·이전 — 당사 시공 옵션 비용이라 품목 금액에 합산한다(0/빈칸이면 0 — ‘별도’ 표기).
-     2026-12-29 F5 — 기본 품목 금액이 있는 문서에만 합산: 금액 미입력 견적이 55,000원으로 확정되지 않게. */
-  if (sum > 0) sum += qiAirconAmt(d);
+  /* ❄️ 에어컨 해체·이전 — 부가세 포함 고객가(30,000 / 50,000원 · 2026-12-30 F3 대표 확정).
+     기본 품목 금액이 있을 때만 합산한다(2026-12-29 F5 — 금액 미입력 견적이 55,000원으로 확정되지 않게).
+     문서 기준과 상관없이 ‘기본 금액 총액 + 에어컨 금액’으로 더한 뒤 공급가액·부가세를 총액에서 다시 나눈다 —
+     공급가액 문서에서도 50,000원이 55,000원으로 불어나지 않는다. 에어컨 금액이 없으면 예전 산식 그대로. */
+  var acAmt = sum > 0 ? qiAirconAmt(d) : 0;
   /* 2026-12-23 — 카드와 같은 공용 헬퍼(moneySplit)로 나눈다.
      · 품목 금액이 부가세 포함 총액(vatIncluded)이면 총액 기준: 부가세 = round(총액 ÷ 11), 공급가액 = 총액 − 부가세
      · 품목 금액이 공급가액이면 공급가액 기준: 부가세 = round(공급가액 × 10%), 총액 = 공급가액 + 부가세
      어느 쪽이든 supply + vat === total 이 항상 참이고 카드(moneyOf) 숫자와 1원도 다르지 않다. */
-  var sp = (d.vatIncluded && rate > 0) ? moneySplit(sum, "total", rate) : moneySplit(sum, "supply", rate);
+  var baseSp = (d.vatIncluded && rate > 0) ? moneySplit(sum, "total", rate) : moneySplit(sum, "supply", rate);
+  var grossBefore = baseSp.total + acAmt;
+  var sp = acAmt > 0 ? moneySplit(grossBefore, "total", rate) : baseSp;
   var supply = sp.supply, vat = sp.vat;
-  var grossBefore = sp.total;
+  /* 에어컨 금액 몫의 공급가액 — 품목표의 에어컨 줄을 공급가액 기준 문서에서 이 금액으로 그린다 */
+  var acSupply = acAmt > 0 ? Math.max(0, sp.supply - baseSp.supply) : 0;
   var disc = Math.min(Math.max(0, Math.round(Number(d.disc) || 0)), grossBefore);
-  if (!disc) return { sum: sum, disc: 0, totalBefore: grossBefore, supply: supply, vat: vat, total: grossBefore, rate: rate };
+  /* 에어컨 금액이 없을 때는 반환 필드도 예전 그대로 — 숫자·키 1개도 달라지지 않는다 */
+  var extra = acAmt > 0 ? { acAmt: acAmt, acSupply: acSupply } : {};
+  if (!disc) return Object.assign({ sum: sum + acAmt, disc: 0, totalBefore: grossBefore, supply: supply, vat: vat, total: grossBefore, rate: rate }, extra);
   var grossAfter = grossBefore - disc;
   var sp2 = moneySplit(grossAfter, "total", rate);
-  return { sum: sum, disc: disc, totalBefore: grossBefore, supply: sp2.supply, vat: sp2.vat, total: grossAfter, rate: rate };
+  return Object.assign({ sum: sum + acAmt, disc: disc, totalBefore: grossBefore, supply: sp2.supply, vat: sp2.vat, total: grossAfter, rate: rate }, extra);
 }
 /* 🪜 사다리차 · 양중비 — 해체지/설치지 × 사다리차/양중비 4개를 각각 켜고 끈다.
    켠 항목만 문서에 남기고, 양쪽이 같은 값이면 '해체지·설치지'로 합쳐 한 줄로 쓴다.
@@ -18365,7 +18375,8 @@ function qiLadderLines(d){
   return qiLadderRows(d).map(function(r){ return r.l + " " + r.v; });
 }
 /* ❄️ 에어컨 해체 · 이전 — 이전설치·철거 문서의 당사 시공 옵션 (2026-12-29 대표 지시).
-   없음(기본) · 해체만 30,000원 · 해체·이전 50,000원 — 금액은 자유 수정, 비우면 ‘별도’로만 표기하고 총액에 더하지 않는다.
+   없음(기본) · 해체만 30,000원 · 해체·이전 50,000원 — 이 금액은 부가세 포함 고객가(relocation.html 표기와 일치 · 2026-12-30 F3 대표 확정).
+   금액은 자유 수정, 비우면 ‘별도’로만 표기하고 총액에 더하지 않는다.
    사다리차·양중비(기사 별도 정산 · 총액 미포함)와 달리 품목 한 줄로 들어가 공급가액·부가세·총액에 합산된다.
    신규설치 문서에는 적용하지 않는다 — 신규설치의 ‘에어컨 라인 벽체 매설’ 옵션과 섞이지 않게. */
 var QI_AIRCON_FEE = { remove: 30000, move: 50000 };
@@ -18383,17 +18394,17 @@ function qiAirconAmt(d){
   return n > 0 ? n : 0;
 }
 function qiAirconName(d){ var m = qiAirconMode(d); return m ? QI_AIRCON_LABEL[m] : ""; }
-/* 문서·복사 문구용 한 줄 — ‘에어컨 해체·이전 50,000원 (총액 포함)’ / ‘에어컨 해체만 별도’ */
+/* 문서·복사 문구용 한 줄 — ‘에어컨 해체·이전 50,000원 (부가세 포함 · 총액 포함)’ / ‘에어컨 해체만 별도’ */
 function qiAirconLine(d){
   var m = qiAirconMode(d); if (!m) return "";
   var a = qiAirconAmt(d);
-  return QI_AIRCON_LABEL[m] + " " + (a > 0 ? qiNum(a) + "원 (총액 포함)" : "별도");
+  return QI_AIRCON_LABEL[m] + " " + (a > 0 ? qiNum(a) + "원 (부가세 포함 · 총액 포함)" : "별도");
 }
 /* 문자용 한 줄 — 금액은 만원 단위로 줄여 말풍선 폭 안에 */
 function qiAirconSmsLines(d){
   var m = qiAirconMode(d); if (!m) return [];
   var a = qiAirconAmt(d);
-  return [QI_AIRCON_LABEL[m] + (a > 0 ? " 포함 (" + krwHuman(a) + ")" : " 별도")];
+  return [QI_AIRCON_LABEL[m] + (a > 0 ? " 포함 (" + krwHuman(a) + " · 부가세 포함)" : " 별도")];
 }
 /* 접수 메모 [에어컨]·수정 칸(ov.__airconOverride) 문구 → { mode, amt } 또는 null(모호·없음)
    예: ‘벽걸이 에어컨 해체만(+30,000원)’ · ‘벽걸이 에어컨 해체·이동(+50,000원, 실외기 포함)’ · ‘해체만’ · ‘이동 5만원’ */
@@ -18427,8 +18438,9 @@ function qiAirconFromText(txt){
   }
   return { mode: isMove ? "move" : "remove", amt: amt > 0 ? amt : 0 };
 }
-/* 카드 금액(moneyOf)에 에어컨 옵션 금액을 합산 — 문서의 부가세 기준(vatIncluded)을 따라
-   총액 기준이면 총액에 더해 나누고, 공급가액 기준이면 공급가액에 더해 다시 나눈다(잔금도 다시 계산). */
+/* 카드 금액(moneyOf)에 에어컨 옵션 금액을 합산 — 에어컨 금액은 부가세 포함 고객가(2026-12-30 F3)라
+   문서 기준과 상관없이 ‘기본 총액 + 에어컨 금액’으로 더한 뒤 공급가액·부가세를 총액에서 다시 나눈다(잔금도 다시 계산).
+   공급가액 문서에서도 50,000원이 55,000원으로 불어나지 않는다. */
 function qiAirconAddToMoney(m, d, pay){
   var amt = qiAirconAmt(d);
   if (!amt) return m;
@@ -18438,9 +18450,9 @@ function qiAirconAddToMoney(m, d, pay){
     || (m.supply !== "" && m.supply != null && Number(m.supply) > 0)));
   if (!hasBase) return m;
   var rate = vatRateFor(pay || "");
-  var sp = d && d.vatIncluded
-    ? moneySplit((Number(m.total) || 0) + amt, "total", rate)
-    : moneySplit((Number(m.supply) || 0) + amt, "supply", rate);
+  var baseTotal = Number(m.total);
+  if (!(baseTotal > 0) && Number(m.supply) > 0) baseTotal = moneySplit(Number(m.supply), "supply", rate).total;
+  var sp = moneySplit((baseTotal || 0) + amt, "total", rate);
   var dep = (m.deposit === "" || m.deposit == null || isNaN(Number(m.deposit))) ? 0 : Number(m.deposit);
   return Object.assign({}, m, { supply: sp.supply, vat: sp.vat, total: sp.total,
     balance: Math.max(0, sp.total - dep) });
@@ -18522,8 +18534,11 @@ function qiDoc(d){
   var itemsDoc = (d.items || []).map(function(it){
     return { name: qiClean(it.name).trim(), spec: qiClean(it.spec).trim(), qty: it.qty, amt: it.amt };
   });
-  /* ❄️ 에어컨 해체·이전 — 금액이 있으면 품목 한 줄(총액 합산), 비우면 ‘별도’ 행(합산 0) */
-  if (acMode) itemsDoc.push({ name: QI_AIRCON_LABEL[acMode], spec: "", qty: 1, amt: acAmt || "", isAircon: true });
+  /* ❄️ 에어컨 해체·이전 — 금액이 있으면 품목 한 줄(총액 합산), 비우면 ‘별도’ 행(합산 0).
+     금액은 부가세 포함 고객가 — 공급가액 문서(vatIncluded=false)에서는 품목표가 공급가액 기준이라
+     에어컨 줄은 부가세 몫을 뺀 공급가액(t.acSupply)으로 그리고 규격 칸에 ‘부가세 포함 50,000원’을 밝힌다. */
+  var acSupplyRow = !!(acAmt > 0 && !d.vatIncluded && t.rate > 0);
+  if (acMode) itemsDoc.push({ name: QI_AIRCON_LABEL[acMode], spec: acSupplyRow ? ("부가세 포함 " + qiNum(acAmt) + "원") : "", qty: 1, amt: acAmt ? (acSupplyRow ? t.acSupply : acAmt) : "", isAircon: true });
   return {
     kind: d.kind === "계약서" ? "계약서" : "견적서", qtype: qtype,
     pay: d.pay, name: qiClean(d.name).trim(), phone: String(d.phone || "").trim(),
@@ -18536,7 +18551,7 @@ function qiDoc(d){
     workDays: workDaysNorm(d.workDays),
     ladder: qiLadderLines(d),
     ladRows: qiLadderRows(d), ladTitle: qiLadderTitle(d), ladNote: qiLadderNote(d),
-    aircon: acMode ? { mode: acMode, name: QI_AIRCON_LABEL[acMode], amt: acAmt, text: qiAirconLine(d) } : null,
+    aircon: acMode ? { mode: acMode, name: QI_AIRCON_LABEL[acMode], amt: acAmt, supply: acSupplyRow ? t.acSupply : acAmt, text: qiAirconLine(d) } : null,
     items: itemsDoc,
     options: opts, notes: notes, t: t, vatIncluded: !!d.vatIncluded, deposit: qiDepositOf(d),
     specRows: qiSpecRows(d),
@@ -19762,7 +19777,7 @@ function qiAirconBrief(d){
   var m = qiAirconMode(d);
   if (!m) return "없음";
   var a = qiAirconAmt(d);
-  return QI_AIRCON_SHORT[m] + " · " + (a > 0 ? qiNum(a) + "원" : "별도");
+  return QI_AIRCON_SHORT[m] + " · " + (a > 0 ? qiNum(a) + "원 (부가세 포함)" : "별도");
 }
 function qiAirconHtml(){
   var d = QI, m = qiAirconMode(d) || "";
@@ -19773,13 +19788,13 @@ function qiAirconHtml(){
   }).join("") + '</div>');
   if (m){
     var amt = d.airconAmt == null ? "" : String(d.airconAmt);
-    h.push('<label class="qi-f qi-ac-amt"><span>' + qiEsc(QI_AIRCON_LABEL[m]) + ' 금액 (원) — ' + (d.vatIncluded ? "부가세 포함" : "부가세 별도") + '</span>'
+    h.push('<label class="qi-f qi-ac-amt"><span>' + qiEsc(QI_AIRCON_LABEL[m]) + ' 금액 (원) — 부가세 포함 고객가</span>'
       + '<input class="qi-in" type="number" min="0" step="10000" inputmode="numeric" data-qi-ac-amt="1" value="' + qiEsc(amt) + '" placeholder="비우면 별도">'
-      + '<small>기본 ' + qiNum(QI_AIRCON_FEE[m]) + '원 — 금액을 고치거나 비우면 ‘별도’로 표기하고 총액에 더하지 않습니다.</small></label>');
+      + '<small>기본 ' + qiNum(QI_AIRCON_FEE[m]) + '원(부가세 포함 고객가) — 이 금액 그대로 총액에 더해집니다. 공급가액 문서에서는 부가세 몫을 빼서 계산합니다. 금액을 고치면 고친 금액 기준, 비우면 ‘별도’로 표기하고 총액에 더하지 않습니다.</small></label>');
   }
   h.push('<p class="qi-hint">'
     + (d.qtype === "철거" ? "철거 문서에서는 보통 <b>해체만</b>을 씁니다." : "부스 안 벽걸이 에어컨을 해체하거나 옮기는 비용입니다(실외기 포함 · 재설치는 별도 업체).")
-    + ' 고른 옵션은 견적서·계약서 <b>품목 한 줄</b>로 들어가고, 금액이 있으면 <b>총액에 합산</b>됩니다.</p>');
+    + ' 고른 옵션은 견적서·계약서 <b>품목 한 줄</b>로 들어가고, 금액이 있으면 <b>총액에 합산</b>됩니다(금액은 부가세 포함 고객가).</p>');
   h.push('</div>');
   return h.join("");
 }
@@ -19805,7 +19820,7 @@ function qiSumHtml(){
   /* ❄️ 에어컨 해체·이전 — 총액에 합산된 옵션 비용을 한 줄로 밝힌다(비워 두면 ‘별도’ · 총액 미포함) */
   if (qiAirconMode(QI)){
     var acSumAmt = qiAirconAmt(QI);
-    out.push('<div class="qi-line ac"><span>❄️ ' + qiEsc(qiAirconName(QI)) + ' <small>' + (acSumAmt > 0 ? "(품목 금액에 합산)" : "(별도 · 총액 미포함)") + '</small></span><b>' + (acSumAmt > 0 ? qiNum(acSumAmt) + "원" : "별도") + '</b></div>');
+    out.push('<div class="qi-line ac"><span>❄️ ' + qiEsc(qiAirconName(QI)) + ' <small>' + (acSumAmt > 0 ? "(부가세 포함 · 총액 합산)" : "(별도 · 총액 미포함)") + '</small></span><b>' + (acSumAmt > 0 ? qiNum(acSumAmt) + "원" : "별도") + '</b></div>');
   }
   out.push('<div class="qi-line"><span>공급가액</span><b>' + won(t.supply) + '</b></div>');
   out.push('<div class="qi-line"><span>부가세' + (rate === 0 ? ' (현금결제 · 없음)' : ' (공급가액 × 10%)') + '</span><b>' + won(t.vat) + '</b></div>');
