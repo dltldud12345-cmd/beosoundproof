@@ -273,6 +273,16 @@
       }
     }
 
+    /* 조사 '로/으로' — 태그 끝 글자 받침으로 고른다. '지상(1층)'처럼 괄호로 끝나면 읽는 소리(층) 기준 (2026-12-30) */
+    function roParticle(tag) {
+      var s = String(tag || '');
+      var last = s.charAt(s.length - 1);
+      if (last === ')') last = s.charAt(s.length - 2);
+      var code = last ? last.charCodeAt(0) - 0xAC00 : -1;
+      if (code < 0 || code > 11171) return '로';
+      return (code % 28) ? '으로' : '로';
+    }
+
     function render(fromForm) {
       var sale = isSaleScope();
       var f = plan('from');
@@ -333,7 +343,7 @@
         } else if (f.kind === 'ground' && t.kind === 'ground') {
           verdictEl.textContent = '두 곳 모두 1층입니다. 사다리차 없이 진행할 수 있습니다(참고).';
         } else {
-          verdictEl.textContent = '해체지는 ' + f.tag + ', 설치지는 ' + t.tag + '로 옮깁니다.';
+          verdictEl.textContent = '해체지는 ' + f.tag + ', 설치지는 ' + t.tag + roParticle(t.tag) + ' 옮깁니다.';
         }
       }
 
