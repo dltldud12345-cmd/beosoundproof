@@ -204,6 +204,52 @@ const TONE_LOW_DEFAULT = 'beige_d';   // 2026-12-30 정본 — 아트보드 2단
 const TONE_SLAT = ['oak','walnut','whitewash','ash','dark'];   // 세로결 라인타공 시공 5종 (001·002·004·007·008)
 const TONE_SLAT_PITCH = 0.032;         // 세로 홈 피치 32mm
 const TONE_SLAT_GROOVE = 0.003;        // 세로 홈 폭 3mm
+/* ---- 02 투톤 · 03 시그니처 색 조합 짝 (2026-12-30 대표 지시 — "조합의 조합을 바로바로 탁탁탁탁") ----
+   · 위(상단) 아트보드 색을 고르거나 색 무드를 누르면, 아래(하단) 색이 이 표의 짝으로 같은 클릭에 맞춰집니다.
+   · 02 투톤 4조합은 option-select.js 추천 조합과 같은 값(연베이지×진베이지 BEST · 화이트×연베이지 ·
+     연그레이×블랙), 나머지 상단 색들도 같은 원칙(밝은 위 → 한 단계 어두운 앵커 아래)으로 채웠습니다.
+   · 03 시그니처는 시공 5색(TONE_SLAT)만 — 추천 4조합(연베이지×오크 · 화이트×화이트워시 ·
+     진베이지×월넛 · 블랙×다크월넛)을 그대로 쓰고 연그레이→애쉬오크 · 진그레이→다크월넛. */
+const TONE_LOW_PAIR = {
+  beige:'beige_d',     /* 연베이지 × 진베이지 — 웜 톤온톤 (추천 BEST) */
+  white:'beige',       /* 화이트 × 연베이지 — 소프트 브라이트 (추천) */
+  gray_l:'black',      /* 연그레이 × 블랙 — 하이엔드 대비 (추천) */
+  gray_d:'black',      /* 진그레이 × 블랙 — 딥 모던 */
+  beige_d:'black',     /* 진베이지 × 블랙 — 딥 웜 대비 */
+  black:'gray_d'       /* 블랙 × 진그레이 — 딥 모노 */
+};
+const TONE_SLAT_PAIR = {
+  beige:'oak',         /* 연베이지 × 내추럴 오크 (추천) */
+  white:'whitewash',   /* 화이트 × 화이트워시 (추천) */
+  beige_d:'walnut',    /* 진베이지 × 미디엄 월넛 (추천) */
+  black:'dark',        /* 블랙 × 다크 월넛 (추천) */
+  gray_l:'ash',        /* 연그레이 × 애쉬 오크 */
+  gray_d:'dark'        /* 진그레이 × 다크 월넛 */
+};
+function toneLowPairFor(ab){ const v = TONE_LOW_PAIR[ab]; return ARTBOARD.some(a => a.v === v) ? v : TONE_LOW_DEFAULT; }
+function toneSlatPairFor(ab){ const v = TONE_SLAT_PAIR[ab]; return TONE_SLAT.indexOf(v) >= 0 ? v : TONE_SLAT[0]; }
+/* 지금 마감의 자동 몰딩 — 실재 몰딩 3종(화이트·메이플·블랙)만 사용합니다.
+   01 스탠다드 = 아트보드 색 · 02 투톤 = 하단(앵커) 아트보드 색 · 03 시그니처 = 하단 세로결 색.
+   (상·하 조합이 바뀌면 몰딩도 같은 클릭에서 함께 — 흰/연회색→화이트 · 베이지/오크→메이플 · 진회색/블랙/월넛→블랙) */
+function autoMoldingFor(tone, artboard, toneLow, slat){
+  const t = tone || 'off';
+  if (t === 'slat') return moldForSlat(slat);
+  if (t === 'art') return moldForArtboard(toneLow || TONE_LOW_DEFAULT);
+  return moldForArtboard(artboard);
+}
+function autoMolding(){ return autoMoldingFor(state.tone, state.artboard, state.toneLow, state.slat); }
+/* 조명 장면 3번째 버튼 이름 — 지금 조명 기구에 맞춰 '레일등만' / 'COB 무드만' (2026-12-30 대표 지시) */
+function lampIsRail(){ return state.light === 'rail' || state.light === 'rail_u'; }
+function lampMoodWord(){ return lampIsRail() ? '레일등만' : 'COB 무드만'; }
+function lampSwitchWord(){ return state.light === 'rail' ? '레일등' : (state.light === 'rail_u' ? '레일등 ㄷ자' : 'COB 2구'); }
+/* 받침 조사 — '레일등'은 은 · 'COB 2구'는 는 */
+function josaEun(word){
+  const ch = String(word || '').trim().slice(-1);
+  if (!ch) return '은';
+  const n = ch.charCodeAt(0);
+  if (n < 0xAC00 || n > 0xD7A3) return '은';
+  return ((n - 0xAC00) % 28) ? '은' : '는';
+}
 /* 조명 2구 스위치 연출 — 중앙등 1구 / COB 2구(또는 레일등)를 실제 스위치처럼 따로 */
 const LAMP_MODES = [
   { v:'all',    label:'전체 ON' },
@@ -1190,7 +1236,7 @@ function assignSpec(sp){
   if (ARTBOARD.some(x => x.v === (AB_LEGACY[sp.ab] || sp.ab))) state.artboard = AB_LEGACY[sp.ab] || sp.ab;
   if (SLAT.some(x => x.v === sp.sl)) state.slat = sp.sl;
   /* 몰딩은 링크·저장값에 실린 색을 그대로 따릅니다(없는 옛 링크는 아트보드 색으로 계산) */
-  state.molding = MOLDING.some(x => x.v === sp.mo) ? sp.mo : moldForArtboard(state.artboard);
+  state.molding = MOLDING.some(x => x.v === sp.mo) ? sp.mo : autoMolding();
   if (WALLS3.some(x => x.v === sp.sp)) state.slatPos = sp.sp;
   /* 저장한 조합·링크가 조명을 지정했으면 그 값을 사용자의 선택으로 봅니다 (2026-12-14 수정).
      예전에는 지정 값만 넣고 lightAuto 를 그대로 둬서, 저장해 둔 '레일등 ㄷ자' 조합을
@@ -1565,7 +1611,7 @@ function applyShareSpec(o){
   state.lampMode = LAMP_MODES.some(m => m.v === o.lamp) ? o.lamp : 'all';
   if (state.tone === 'slat' && TONE_SLAT.indexOf(state.slat) < 0) state.slat = TONE_SLAT[0];
   if (state.tone !== 'off') state.slat2 = '';
-  if (o.tone && o.tone !== 'off') state.molding = state.tone === 'slat' ? moldForSlat(state.slat) : moldForArtboard(state.artboard);
+  if (o.tone && o.tone !== 'off') state.molding = autoMoldingFor(state.tone, state.artboard, state.toneLow, state.slat);
 }
 
 /* ---- 값 → 3D (악기·사람·배경·시점) — 3D 씬이 선 뒤에만 부를 수 있습니다 ---- */
@@ -1849,7 +1895,7 @@ function quoteCardData(){
   if (lowCeilOn()) lightTxt = `원형 직부등 1구 · ${ltP.label}`;
   else {
     const mainLight = state.light === 'rail' ? '레일등' : (state.light === 'rail_u' ? '레일등 ㄷ자' : 'COB 매립등 2구');
-    lightTxt = `${mainLight} · ${ltP.label}` + (lampModeNow() === 'all' ? '' : (lampModeNow() === 'center' ? ' · 중앙등만 ON' : ' · COB 무드만 ON'));
+    lightTxt = `${mainLight} · ${ltP.label}` + (lampModeNow() === 'all' ? '' : (lampModeNow() === 'center' ? ' · 중앙등만 ON' : ` · ${lampMoodWord()} ON`));
   }
   chips.push({ k:'조명', v: lightTxt });
   chips.push({ k:'바닥', v: `${f.label} · 강화마루` + (state.floorvib ? ' · 방진·고출력' : '') });
@@ -2303,6 +2349,37 @@ function buildPanel(){
           <span class="strim-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
         </button>`).join('')}
       </div>
+      <!-- 2026-12-30 대표 지시 — 02 투톤·03 시그니처 색 조합을 '세부 커스텀 더 보기' 밖으로 올려서
+           트림을 고르자마자 상단·하단(앵커) 색을 바로 보고 누를 수 있게 합니다.
+           위 색을 누르면 어울리는 아래 색으로 같은 클릭에 맞춰지고, 아래 색은 따로 골라 섞을 수도 있습니다. -->
+      <div class="tone-pair" id="tonePair" hidden>
+        <div class="tp-h"><b id="tonePairTitle">투톤 색 조합</b><small id="tonePairSub">상단 6색 · 하단 6색</small></div>
+        <div class="tp-row">
+          <div class="rl"><b id="toneTopTitle">상단 아트보드 색</b><small id="toneTopSub">위 1,000mm</small></div>
+          <div class="sw-circles five six" id="toneTopRow">
+            ${ARTBOARD_UI.map(a => `<button type="button" class="csw" data-group="artboard" data-value="${a.v}" aria-pressed="false" title="상단 ${a.label}">
+              <span class="cc" style="--c:${a.hex}"></span><span class="cl">${a.label}</span>
+            </button>`).join('')}
+          </div>
+        </div>
+        <div class="tp-row" id="toneLowWrap" hidden>
+          <div class="rl"><b id="toneLowTitle">하단 아트보드 색</b><small id="toneLowSub">1,000mm 아래를 채우는 아랫장</small></div>
+          <div class="sw-circles five six" id="toneLowRow">
+            ${ARTBOARD_UI.map(a => `<button type="button" class="csw" data-group="toneLow" data-value="${a.v}" aria-pressed="false" title="하단 ${a.label}">
+              <span class="cc" style="--c:${a.hex}"></span><span class="cl">${a.label}</span>
+            </button>`).join('')}
+          </div>
+        </div>
+        <div class="tp-row" id="toneSlatWrap" hidden>
+          <div class="rl"><b id="toneSlatTitle">하단 세로결 라인타공</b><small id="toneSlatSub">800mm 아래 · 시공 5색</small></div>
+          <div class="sw-circles five" id="toneSlatRow">
+            ${TONE_SLAT.map(v => SLAT.find(x => x.v === v) || SLAT[0]).map(s => `<button type="button" class="csw wood" data-group="slat" data-value="${s.v}" aria-pressed="false" title="하단 ${s.label} ${s.code || ''}" data-code="${s.code || ''}">
+              <span class="cc" style="--c:${s.hex}"></span><span class="cl"><em class="cn">${s.code || ''}</em>${s.label}</span>
+            </button>`).join('')}
+          </div>
+        </div>
+        <p class="note" id="tonePairNote"></p>
+      </div>
       <details class="sub-custom" id="styleMore">
         <summary>
           <span class="sc-tx"><b>세부 커스텀 더 보기</b><em>(선택)</em><small>색 무드 · 아트보드 6색 · 하단 색 · 라인타공 · 마루</small></span>
@@ -2331,19 +2408,6 @@ function buildPanel(){
       </div>
       <p class="note" id="artNote">실제 멜란지 흡음 펠트 6색입니다. 연베이지가 기본이고, 이 색을 고르면 부스 전체 몰딩(화이트·메이플·블랙)이 함께 맞춰집니다.</p>
 
-      <!-- 2026-12-28 대표 지적 — 위 02 스타일 3트림과 중복되는 '2단 투톤 마감' 토글은 제거.
-           여기서는 투톤 트림을 골랐을 때의 하단 색만 고릅니다(구조는 위 트림에서 한 번만). -->
-      <div class="tone2" id="tone2" hidden>
-        <div class="tone2-low" id="toneLowWrap" hidden>
-          <div class="rl"><b id="toneLowTitle">하단 아트보드 색</b><small id="toneLowSub">1,000mm 아래를 채우는 아랫장</small></div>
-          <div class="sw-circles five six" id="toneLowRow">
-            ${ARTBOARD_UI.map(a => `<button type="button" class="csw" data-group="toneLow" data-value="${a.v}" aria-pressed="false" title="하단 ${a.label}">
-              <span class="cc" style="--c:${a.hex}"></span><span class="cl">${a.label}</span>
-            </button>`).join('')}
-          </div>
-        </div>
-        <p class="note" id="tone2Note"></p>
-      </div>
     </section>
 
     <section class="sec" data-seckey="slat">
@@ -2623,11 +2687,15 @@ function onPillarKeys(e){
 function applyStyleTrim(id){
   const t = STYLE_TRIMS.find(x => x.id === id);
   if (!t) return;
+  const prevTone = state.tone || 'off';
   Object.assign(state, t.set);
-  if (state.tone === 'art' && !ARTBOARD.some(a => a.v === state.toneLow)) state.toneLow = TONE_LOW_DEFAULT;
-  if (state.tone === 'slat' && TONE_SLAT.indexOf(state.slat) < 0) state.slat = TONE_SLAT[0];
+  /* 2026-12-30 — 02 투톤·03 시그니처로 들어올 때, 지금 상단 아트보드 색에 어울리는 하단(앵커) 색으로 바로 맞춥니다 */
+  if (state.tone === 'art'){
+    if (prevTone !== 'art' || !ARTBOARD.some(a => a.v === state.toneLow)) state.toneLow = toneLowPairFor(state.artboard);
+  }
+  if (state.tone === 'slat' && (prevTone !== 'slat' || TONE_SLAT.indexOf(state.slat) < 0)) state.slat = toneSlatPairFor(state.artboard);
   if (state.tone !== 'off') state.slat2 = '';
-  state.molding = state.tone === 'slat' ? moldForSlat(state.slat) : moldForArtboard(state.artboard);
+  state.molding = autoMolding();
   guardRailU(true);
   syncUI();
   if (!restyleInPlace()) rebuild();
@@ -2699,7 +2767,7 @@ function syncAccValues(){
       : `${s.label} · ${WALL_LABEL[state.slatPos || 'back']}${slatFaces() > 1 ? ' · 2면' : ''}`),
     light: lowCeilOn() ? '원형 직부등 1구 (' + (state.ledTemp === '6500' ? '주광색 6500K' : '주백색 4000K') + ')'
       : ((state.light === 'rail' ? '레일등' : (state.light === 'rail_u' ? '레일등 ㄷ자' : 'COB 매립등 2구')) + ' · ' + (state.ledTemp === '6500' ? '주광색 6500K' : '주백색 4000K')
-      + (lampModeNow() === 'all' ? '' : (lampModeNow() === 'center' ? ' · 중앙등만' : ' · COB 무드만'))),
+      + (lampModeNow() === 'all' ? '' : (lampModeNow() === 'center' ? ' · 중앙등만' : ` · ${lampMoodWord()}`))),
     floor: f.label,
     ship: est.ship ? `${est.shipLabel} +${fmt(est.ship)}` : '수도권 무료',
     slot: `${readSlots().filter(Boolean).length}/3안`,
@@ -2889,7 +2957,9 @@ function onPanelClick(e){
   if (e.target.closest('#toneHintGo')){
     const p = tonePreset();
     Object.assign(state, p.set);
-    state.molding = moldForArtboard(state.artboard);
+    if (state.tone === 'art') state.toneLow = toneLowPairFor(state.artboard);
+    else if (state.tone === 'slat') state.slat = toneSlatPairFor(state.artboard);
+    state.molding = autoMolding();
     syncUI(); rebuild();
     gaView('tone_fix', p.id);
     return;
@@ -2905,10 +2975,10 @@ function onPanelClick(e){
     if (p){
       const prevLight = state.light;
       Object.assign(state, p.set);
-      /* 프리셋도 조합의 아트보드 색에 맞춰 몰딩을 맞춥니다 (2026-12-05 A안) */
-      state.molding = moldForArtboard(state.artboard);
-      /* 2단 투톤 세로결은 시공 5종(001·002·004·007·008)만 — 프리셋이 다른 라인타공을 고르면 오크로 */
-      if (state.tone === 'slat' && TONE_SLAT.indexOf(state.slat) < 0){ state.slat = TONE_SLAT[0]; state.molding = moldForSlat(state.slat); }
+      /* 색 무드도 조합 — 상단이 바뀌면 02 투톤 하단 · 03 시그니처 세로결이 짝으로 바로 맞춰지고, 몰딩은 하단(앵커) 색을 따릅니다 (2026-12-30) */
+      if (state.tone === 'art') state.toneLow = toneLowPairFor(state.artboard);
+      else if (state.tone === 'slat') state.slat = toneSlatPairFor(state.artboard);
+      state.molding = autoMolding();
       guardRailU(true);
       syncUI();
       if (state.light !== prevLight) swapLightOnly();
@@ -2923,14 +2993,14 @@ function onPanelClick(e){
   const { group, value } = btn.dataset;
   /* ---- 2단 투톤 마감 (2026-12-26 대표 지시 · 베타 시안) — 금액 변동 없이 마감만 바뀝니다 ---- */
   if (group === 'tone'){
+    const prevTone = state.tone || 'off';
     state.tone = value;
     if (value === 'slat'){
-      if (TONE_SLAT.indexOf(state.slat) < 0) state.slat = TONE_SLAT[0];
-      state.molding = moldForSlat(state.slat);
-    } else {
-      state.molding = moldForArtboard(state.artboard);
-      if (value === 'art' && !ARTBOARD.some(a => a.v === state.toneLow)) state.toneLow = TONE_LOW_DEFAULT;
+      if (prevTone !== 'slat' || TONE_SLAT.indexOf(state.slat) < 0) state.slat = toneSlatPairFor(state.artboard);
+    } else if (value === 'art'){
+      if (prevTone !== 'art' || !ARTBOARD.some(a => a.v === state.toneLow)) state.toneLow = toneLowPairFor(state.artboard);
     }
+    state.molding = autoMolding();
     if (value !== 'off' && state.slat2){ state.slat2 = ''; }
     gaOption('tone', value, value !== 'off');
     syncUI();
@@ -2940,6 +3010,8 @@ function onPanelClick(e){
   }
   if (group === 'toneLow'){
     state.toneLow = value;
+    /* 하단(앵커) 색을 직접 골라도 몰딩은 그 앵커 색에 맞춰 같은 클릭에 바뀝니다 */
+    state.molding = autoMolding();
     gaOption('toneLow', value, true);
     syncUI();
     if (!restyleInPlace()) rebuild({ noShadow: true });
@@ -3036,10 +3108,14 @@ function onPanelClick(e){
     showToast('3면 레일등은 짧은 변 2,000mm 이상부터 선택할 수 있습니다.');
     return;
   }
-  /* 몰딩 자동 연동 — 마지막에 고른 자재 색을 따릅니다 (부스 전체 1종, 2026-12-05 대표 승인 A안)
-     2단 투톤 세로결에서는 라인타공 색, 아트보드 2단에서는 상단 아트보드 색을 따릅니다 */
-  if (group === 'artboard') state.molding = (state.tone === 'slat' && toneOn()) ? moldForSlat(state.slat) : moldForArtboard(value);
-  else if (group === 'slat') state.molding = state.tone === 'art' ? moldForArtboard(state.artboard) : moldForSlat(value);
+  /* 몰딩 자동 연동 — 01 스탠다드=아트보드 색 · 02 투톤=하단(앵커) 색 · 03 시그니처=하단 세로결 색 (2026-12-30)
+     · 상단 색을 누르면 02 투톤은 하단 색 · 03 시그니처는 세로결이 그 색의 짝으로 바로 맞춰집니다.
+     · 하단(하단 아트보드·세로결)을 직접 누를 때는 상단을 건드리지 않아 어떤 위×아래 조합이든 섞을 수 있습니다. */
+  if (group === 'artboard'){
+    if (state.tone === 'art') state.toneLow = toneLowPairFor(value);
+    else if (state.tone === 'slat') state.slat = toneSlatPairFor(value);
+  }
+  state.molding = autoMolding();
   if (group === 'light') lightAuto = false;
   gaOption(group, value, true);
   syncUI();
@@ -3296,7 +3372,7 @@ function specRows(){
     const ltP = pick(LEDTEMP, state.ledTemp);
     rows.push({ k:'조명', v:`원형 직부등 1구 (${ltP.label})`, chg:true, chip:ltP.hex, sub:`저층 공간(외고 ${fmt(CUSTOM_H_MM)}mm 이하) · 상부 매립등 없음` });
   } else {
-    rows.push({ k:'조명', v:(state.light === 'rail' ? '레일등' : (state.light === 'rail_u' ? '레일등 ㄷ자 · 문 쪽 제외' : 'COB 매립등 2구')) + (lampModeNow() === 'all' ? '' : (lampModeNow() === 'center' ? ' · 중앙등만 ON' : ' · COB 무드만 ON')), chg:(state.light !== defaultLight() || lampModeNow() !== 'all'), chip:'', sub:(state.light === 'rail_u' ? '문 쪽 제외 · 400 이격 · 스팟 '+railUPlan().heads+'개' : (state.light === 'rail' ? (railRequired() ? '내부 '+fmt(slatLineLen())+'mm · 자동 레일' : '천장 트랙') : '2구 스위치 분리')) });
+    rows.push({ k:'조명', v:(state.light === 'rail' ? '레일등' : (state.light === 'rail_u' ? '레일등 ㄷ자 · 문 쪽 제외' : 'COB 매립등 2구')) + (lampModeNow() === 'all' ? '' : (lampModeNow() === 'center' ? ' · 중앙등만 ON' : ` · ${lampMoodWord()} ON`)), chg:(state.light !== defaultLight() || lampModeNow() !== 'all'), chip:'', sub:(state.light === 'rail_u' ? '문 쪽 제외 · 400 이격 · 스팟 '+railUPlan().heads+'개' : (state.light === 'rail' ? (railRequired() ? '내부 '+fmt(slatLineLen())+'mm · 자동 레일' : '천장 트랙') : '2구 스위치 분리')) });
     rows.push({ k:'중앙등', v:pick(LEDTEMP, state.ledTemp).label, chg:state.ledTemp !== DEFAULTS.ledTemp, chip:pick(LEDTEMP, state.ledTemp).hex, sub:'천장 ' + centralLightPlan().label });
   }
   rows.push({ k:'바닥', v:f.label + (state.floorvib ? ' · 방진·고출력' : ''), chg:(state.floor !== DEFAULTS.floor || state.floorvib), chip:f.hex, sub:'강화마루' });
@@ -3674,26 +3750,34 @@ function syncPresetUI(){
 /* ---- 2단 투톤 · 조명 2구 스위치 UI 동기화 (2026-12-26) ---- */
 function syncToneUI(){
   const tone = state.tone || 'off';
+  const tsT = toneSplitNow();
+  /* 02 투톤·03 시그니처 색 조합 — 트림을 고르면 '세부 커스텀 더 보기'를 열지 않아도 바로 보이게 (2026-12-30) */
+  const tPair = $('#tonePair');
+  if (tPair) tPair.hidden = tone === 'off';
+  const artSec = panel.querySelector('section[data-seckey="artboard"]');
+  if (artSec) artSec.hidden = tone !== 'off';      /* 투톤·시그니처에서는 위 색 조합 블록이 상단 색을 겸합니다(중복 0) */
   const tw = $('#toneLowWrap');
   if (tw) tw.hidden = tone !== 'art';
-  const t2 = $('#tone2');
-  if (t2) t2.hidden = tone !== 'art';
-  const tNote = $('#tone2Note');
-  const tsT = toneSplitNow();
-  if (tNote){
-    tNote.textContent = tone === 'art'
-      ? `투톤 상단(위 ${fmt(tsT.high)}mm)은 위 아트보드 색, 하단(${fmt(tsT.low)}mm)은 여기서 고르는 색입니다. 벽체 구조는 위 02 스타일 트림에서 한 번만 고릅니다.`
-      : '';
-  }
+  const tsw = $('#toneSlatWrap');
+  if (tsw) tsw.hidden = tone !== 'slat';
+  const pairTitle = $('#tonePairTitle'), pairSub = $('#tonePairSub');
+  if (pairTitle) pairTitle.textContent = tone === 'slat' ? '시그니처 색 조합' : '투톤 색 조합';
+  if (pairSub) pairSub.textContent = tone === 'slat' ? '상단 6색 · 하단 세로결 5색' : '상단 6색 · 하단 6색';
+  const topSub = $('#toneTopSub');
+  if (topSub) topSub.textContent = `위 ${fmt(tsT.high)}mm`;
   const tLowSub = $('#toneLowSub');
   if (tLowSub) tLowSub.textContent = fmt(tsT.low) + 'mm 아래를 채우는 아랫장';
+  const tSlatSub = $('#toneSlatSub');
+  if (tSlatSub) tSlatSub.textContent = fmt(tsT.low) + 'mm 아래 세로결 · 시공 5색';
+  const pairNote = $('#tonePairNote');
+  if (pairNote){
+    pairNote.textContent = tone === 'slat'
+      ? `위 상단 아트보드 색을 누르면 어울리는 세로결 색으로 바로 맞춰집니다. 아래 5색(001·002·004·007·008)은 따로 골라 섞어도 됩니다.`
+      : `위 상단 아트보드 색을 누르면 어울리는 하단 색으로 바로 맞춰집니다. 하단은 6색 안에서 따로 골라 섞어도 됩니다.`;
+  }
   const artNote = $('#artNote'), artTag = $('#artTag');
-  if (artTag) artTag.textContent = tone === 'off' ? '3면 · 6색' : '나머지 3면 · 상단';
-  if (artNote) artNote.textContent = tone === 'off'
-    ? '실제 멜란지 흡음 펠트 6색입니다. 연베이지가 기본이고, 이 색을 고르면 부스 전체 몰딩(화이트·메이플·블랙)이 함께 맞춰집니다.'
-    : (tone === 'art'
-        ? `상단(위 ${fmt(tsT.high)}mm) 아트보드 색입니다. 포인트 1면(라인타공)을 뺀 나머지 3면에 쓰이고, 하단 ${fmt(tsT.low)}mm 색은 아래 “하단 아트보드 색”에서 따로 고릅니다.`
-        : `상단(위 ${fmt(tsT.high)}mm) 아트보드 색입니다. 포인트 1면(라인타공)을 뺀 나머지 3면에 쓰이고, 하단 ${fmt(tsT.low)}mm는 세로결 라인타공(아래에서 5색)입니다.`);
+  if (artTag) artTag.textContent = '3면 · 6색';
+  if (artNote) artNote.textContent = '실제 멜란지 흡음 펠트 6색입니다. 연베이지가 기본이고, 이 색을 고르면 부스 전체 몰딩(화이트·메이플·블랙)이 함께 맞춰집니다.';
   const lowTitle = $('#toneLowTitle');
   if (lowTitle) lowTitle.textContent = '하단 아트보드 색';
 
@@ -3727,27 +3811,30 @@ function syncToneUI(){
   }
   const ln = $('#lampNote');
   const lowC2 = lowCeilOn();
+  const moodWord = lampMoodWord(), swW = lampSwitchWord();
   /* 저층 공간 — 조명 장면(전체 ON·COB 무드) 칩은 숨기고 원형 직부등 1구 고정 안내만 남긴다 (#4449) */
   const lampSeg = $('#lampSeg');
   if (lampSeg) lampSeg.hidden = lowC2;
   const lampHead = $('#lampHeadSub');
-  if (lampHead) lampHead.textContent = lowC2 ? '원형 직부등 1구 고정 · 1구 스위치' : '전체 ON / 중앙등만 / COB 무드만';
+  if (lampHead) lampHead.textContent = lowC2 ? '원형 직부등 1구 고정 · 1구 스위치' : `전체 ON / 중앙등만 / ${moodWord}`;
   panel.querySelectorAll('#lampSeg [data-group="lampMode"]').forEach(b => {
     const dis = lowC2 && b.dataset.value !== 'center';
     b.disabled = dis;
     b.setAttribute('aria-disabled', dis ? 'true' : 'false');
     if (dis) b.title = LOW_CEIL_MSG; else b.removeAttribute('title');
+    /* 조명 장면 3번째 버튼 — 지금 조명 기구에 맞춰 '레일등만' / 'COB 무드만' (2026-12-30 대표 지시) */
+    if (b.dataset.value === 'cob' && b.textContent !== moodWord) b.textContent = moodWord;
   });
   if (ln){
     const lm = lampModeNow();
-    const sec2 = state.light === 'cob4000' ? 'COB 2구' : (state.light === 'rail_u' ? '레일등 ㄷ자' : '레일등');
+    const eun = josaEun(swW);
     ln.textContent = lowC2
       ? LOW_CEIL_MSG
       : (lm === 'all'
-          ? `두 스위치 모두 켜짐 — 중앙등 1구 + ${sec2}`
+          ? `두 스위치 모두 켜짐 — 중앙등 1구 + ${swW}`
           : (lm === 'center'
-              ? `중앙등 1구만 켜짐 — ${sec2}는 꺼짐`
-              : `${sec2} 3000K 무드만 켜짐 — 중앙등은 꺼짐`));
+              ? `중앙등 1구만 켜짐 — ${swW}${eun} 꺼짐`
+              : `${lampIsRail() ? '레일등만' : '매립등만'} 켜짐 — 중앙등은 꺼짐`));
   }
 }
 
@@ -4260,7 +4347,7 @@ function updateLegend(){
     ? `<span class="lg"><i style="background:${pick(ARTBOARD, state.toneLow || TONE_LOW_DEFAULT).hex}"></i>하단 아트보드 ${pick(ARTBOARD, state.toneLow || TONE_LOW_DEFAULT).label}</span>`
     : (state.tone === 'slat' ? `<span class="lg"><i style="background:${s.hex}"></i>하단 세로결 ${s.label}${s.code ? ' ' + s.code : ''}</span>` : '');
   const lowC = lowCeilOn();
-  const lampLg = (lowC || lampModeNow() === 'all') ? '' : `<span class="lg"><i style="background:${lampModeNow() === 'cob' ? '#FFC98A' : '#FFF1DC'}"></i>조명 ${lampModeNow() === 'center' ? '중앙등만' : 'COB 무드만'}</span>`;
+  const lampLg = (lowC || lampModeNow() === 'all') ? '' : `<span class="lg"><i style="background:${lampModeNow() === 'cob' ? '#FFC98A' : '#FFF1DC'}"></i>조명 ${lampModeNow() === 'center' ? '중앙등만' : lampMoodWord()}</span>`;
   el.innerHTML = `
     <span class="lg"><i style="background:${a.hex}"></i>${state.tone === 'off' ? '아트보드' : '상단 아트보드'} ${a.label}${state.flame ? ' · 방염' : ''}</span>
     ${state.tone === 'off' ? `<span class="lg"><i style="background:${s.hex}"></i>라인타공 ${s.label}${slatFaces() > 1 ? ' · 2면' : ''}</span>` : toneLg}
@@ -4947,7 +5034,7 @@ const TUNE = {
   fill: 0.18,
   cob: 1.30,
   led: 2.4,
-  rail: 2.4,
+  rail: 3.2,
   interiorFill: 1.15,
   groundShadow: 0.12
 };
@@ -5503,53 +5590,8 @@ function glowTexture(){
   return t;
 }
 
-/* 벽면 그레이징 글로우 (아래로 퍼지는 부드러운 빛)
-   2026-12-30 — 예전엔 타원(118×250)으로 잘라 칠해서 좌우 가장자리에서 불투명도가 0.24쯤
-   남은 채 뚝 끊겼습니다. 그래서 조명을 켜면 뒤쪽 벽면에 사각형 밝은 패치(네모난 빛)가
-   생겼습니다. 이제 타원 반경 안에서 알파가 0까지 완전히 사라지는 방사형 그라디언트만
-   칠합니다 — 텍스처 테두리·타원 경계 어디에도 잘리는 선이 없습니다. */
-function grazeTexture(){
-  const key = 'graze';
-  if (texCache.has(key)) return texCache.get(key);
-  const W = 256, Hh = 512;
-  const c = cv2d(W,Hh), g = c.getContext('2d');
-  g.save();
-  g.translate(W / 2, Hh * 0.42);
-  g.scale(1, 1.62);                       /* 가로 128px(0.5W) · 세로 ≈207px 타원형 — 텍스처 테두리 안에서 알파 0 */
-  const grad = g.createRadialGradient(0, 0, 0, 0, 0, W / 2);
-  grad.addColorStop(0.00, 'rgba(255,255,255,0.86)');
-  grad.addColorStop(0.16, 'rgba(255,250,238,0.58)');
-  grad.addColorStop(0.38, 'rgba(255,244,226,0.27)');
-  grad.addColorStop(0.62, 'rgba(255,240,218,0.10)');
-  grad.addColorStop(0.84, 'rgba(255,238,214,0.025)');
-  grad.addColorStop(1.00, 'rgba(255,236,210,0)');
-  g.fillStyle = grad;
-  g.beginPath(); g.arc(0, 0, W / 2, 0, Math.PI * 2); g.fill();
-  g.restore();
-  const t = makeTex(c);
-  texCache.set(key, t);
-  return t;
-}
-/* 레일등 헤드에서 내려오는 빛 기둥용 — 길이 양 끝이 0으로 사라지는 부드러운 막 */
-function beamTexture(){
-  const key = 'beam';
-  if (texCache.has(key)) return texCache.get(key);
-  const W = 64, Hh = 256;
-  const c = cv2d(W,Hh), g = c.getContext('2d');
-  const img = g.createImageData(W, Hh);
-  for (let y = 0; y < Hh; y++){
-    const v = y / (Hh - 1);
-    const a = Math.pow(Math.sin(Math.PI * v), 1.5);        /* 위·아래 끝 0 · 가운데 최대 */
-    for (let x = 0; x < W; x++){
-      const i = (y * W + x) * 4;
-      img.data[i] = 255; img.data[i+1] = 250; img.data[i+2] = 240; img.data[i+3] = Math.round(255 * a);
-    }
-  }
-  g.putImageData(img, 0, 0);
-  const t = makeTex(c);
-  texCache.set(key, t);
-  return t;
-}
+/* 지운 함수 (2026-12-30): 레일등 빛 기둥(beamTexture)과 벽면 그레이즈 평면(grazeTexture)은
+   가짜 사각 패치·하현 콘 잔상의 원인이라 걷어 냈습니다 — 빛은 스포트라이트·발광으로만 냅니다. */
 
 /* 방 안쪽 모서리 음영용 가로 그라디언트 (왼쪽이 진하고 오른쪽으로 사라짐) */
 function cornerShadeTex(flip){
@@ -7942,25 +7984,8 @@ function lightLayout(slatName){
 }
 
 /* ---- 조명 설치 ---- */
-/* 레일등 헤드 → 타공판 벽까지 이어지는 은은한 빛 기둥 (가산 블렌딩) */
-function addBeamCone(parent, from, to, color){
-  const dir = new THREE.Vector3().subVectors(from, to);
-  const len = dir.length();
-  if (!(len > 0.05)) return null;
-  const geo = new THREE.ConeGeometry(0.26, len, 22, 1, true);
-  /* 2026-12-30 — 빛 기둥은 위·아래 끝이 0으로 사라지는 부드러운 막(beamTexture)으로.
-     예전엔 균일 색 콘이라 가장자리·끝단이 띄는 선으로 보였습니다. */
-  const mat = new THREE.MeshBasicMaterial({
-    map: beamTexture(), color, transparent: true, opacity: 0.045,
-    blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
-  });
-  const m = new THREE.Mesh(geo, mat);
-  m.position.copy(to).addScaledVector(dir, 0.5);
-  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
-  m.renderOrder = 2;
-  parent.add(m);
-  return m;
-}
+/* 2026-12-30 — 레일등 헤드에서 벽까지 이어지던 가산 빛 기둥(addBeamCone)은 걷어 냈습니다.
+   둘레 방향 감쇠가 없어 칼날 같은 콘 가장자리가 생겼고, 빛 기둥이 사각 잔상처럼 보였습니다. */
 /* 트랙 헤드 한 개 — 기존 레일등 헤드와 같은 모양 (어댑터·몸통·반사경·렌즈·후광) */
 function buildRailHead(warm, trackMat){
   const head = new THREE.Group();
@@ -8448,20 +8473,9 @@ function buildLights(plan){
       const tp = group.localToWorld(new THREE.Vector3(x, 1.0, zRail + 0.16));
       wantSpot(wp, tp, warm, TUNE.rail * 0.85, 5.2, 0.95, 1.0, 2);
 
-      /* 타공판 벽면에 맺히는 따뜻한 빛 웅덩이 — 가장자리까지 0으로 사라지는 부드러운 그라디언트 */
-      const graze = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.8, 1.8),
-        new THREE.MeshBasicMaterial({
-          map: grazeTexture(), color: lightGlowColor(), transparent: true,
-          blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.055
-        })
-      );
-      graze.position.set(x, 1.22, 0.034);
-      graze.renderOrder = 2;
-      group.add(graze);
-
-      /* 헤드에서 벽면까지 이어지는 은은한 빛 기둥 */
-      addBeamCone(group, new THREE.Vector3(x, H - 0.085, zRail), new THREE.Vector3(x, 1.18, 0.05), warm);
+      /* 2026-12-30 대표 지시 — 벽면 가짜 빛 패치(0.8×1.8 사각 평면 graze)와 칼날 가장자리 빛 기둥(콘)은
+         걷어 냈습니다. 스포트라이트 실제 빛 웅덩이·발광 헤일로(원형 그라디언트)만 남겨
+         사각 잔상·하현 콘 없이 부드럽게 빛납니다. */
       /* 레일등은 그림자 없이 (실내에서 아티팩트가 커집니다) */
     }
     parts.lightAnchor = group.localToWorld(new THREE.Vector3(0, H - 0.09, zRail));
@@ -8487,22 +8501,8 @@ function buildLights(plan){
        매립등 하나로 인한 진한 그림자가 없어, 그림자 없이 간접광 톤으로 둡니다.
        (2026-11-30 대표님: 내부 후면·측면 상단 빛 번짐) */
 
-    /* 벽면에 덧대던 가산 그레이징 평면은 걷어냈습니다 — 스포트라이트가 만드는
-       실제 빛 웅덩이 위에 사선 얼룩으로 겹쳐 '빛 번짐'처럼 보였습니다 (2026-11-30).
-       2026-12-22 — 실사 사진(clinic-interior-cob)처럼 다운라이트 두 구가 라인타공
-       벽 상단에 따뜻한 빛 웅덩이를 내리쬐는 형상을 아주 은은하게(0.20) 더합니다.
-       레일등의 graze 와 같은 텍스처·같은 방식이라 추가 비용은 평면 2장뿐입니다. */
-    const graze = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.72, 1.30),
-      new THREE.MeshBasicMaterial({
-        map: grazeTexture(), color: lightGlowColor(), transparent: true,
-        blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.065
-      })
-    );
-    graze.position.set(t, 1.64, 0.040);
-    graze.renderOrder = 2;
-    group.add(graze);
-
+    /* 2026-12-30 대표 지시 — 벽면 가산 그레이즈 평면(0.72×1.30 사각 패치)도 걷어 냈습니다.
+       스포트라이트 풀과 발광 헤일로만으로 빛납니다(사각 잔상 0). */
     // 바닥 웅덩이
     const pool = new THREE.Mesh(
       new THREE.PlaneGeometry(0.85, 0.85),
@@ -10529,6 +10529,8 @@ function flashPart(target, opts){
   let n = 0;
   const addMesh = obj => {
     if (!obj.isMesh || !obj.geometry || obj.userData._noFlash) return;
+    /* 2026-12-30 — 투명 발광 평면(헤일로·글로우)은 반사 사본을 만들지 않습니다(사각 잔상 방지) */
+    if (obj.material && obj.material.transparent) return;
     /* 화면에 실제로 보이는 메쉬만 — 컷어웨이로 걷힌 벽을 강조해도 아무것도 안 보입니다 */
     let p = obj, visible = true;
     while (p){ if (p.visible === false){ visible = false; break; } p = p.parent; }
@@ -11898,8 +11900,8 @@ function captureLampVisual(){
       snap.mats.push({ m, i: m.emissiveIntensity, c: m.emissive.getHex() });
     });
     side.glows.forEach(o => {
-      snap.glows.push({ o, on: !!o.visible });
       const mm = o.material;
+      snap.glows.push({ o, on: !!o.visible, op: mm ? mm.opacity : 0 });
       if (mm && mm.color && !seenG.has(mm)){
         seenG.add(mm);
         snap.glMat.push({ m: mm, o: mm.opacity, c: mm.color.getHex() });
@@ -11920,7 +11922,7 @@ function _lampLerpHex(obj, a, b, e){
 function applyLampSnap(snap){
   if (!snap) return;
   snap.mats.forEach(x => { x.m.emissiveIntensity = x.i; x.m.emissive.setHex(x.c); });
-  snap.glows.forEach(x => { x.o.visible = x.on; });
+  snap.glows.forEach(x => { x.o.visible = x.on; if (x.o.material) x.o.material.opacity = x.op; });
   snap.glMat.forEach(x => { x.m.opacity = x.o; x.m.color.setHex(x.c); });
   snap.spots.forEach(x => { x.sp.intensity = x.i; x.sp.color.setHex(x.c); });
   snap.lights.forEach(x => { x.l.intensity = x.i; x.l.color.setHex(x.c); });
@@ -11936,7 +11938,8 @@ function applyLampBlend(from, to, e){
   for (let i = 0; i < to.glows.length; i++){
     const a = from.glows[i], b = to.glows[i];
     if (!a || a.o !== b.o) continue;
-    b.o.visible = a.on || b.on;     /* 꺼질 때는 맥높아진 뒤 0에서 숨김 */
+    b.o.visible = a.on || b.on;     /* 꺼질 때는 opacity 가 0 이 된 뒤 마지막 스냅에서 숨김 */
+    if (b.o.material) b.o.material.opacity = a.op + (b.op - a.op) * e;
   }
   for (let i = 0; i < to.glMat.length; i++){
     const a = from.glMat[i], b = to.glMat[i];
@@ -11958,12 +11961,22 @@ function applyLampBlend(from, to, e){
   }
 }
 /* 화면이 그려질 때(frameBody) 한 번 부름 — 전환 중이면 이번 프레임 값을 보간. 계속 그릴지(true) 반환 */
+let lampFadeTimer = 0;
+function finishLampFade(){
+  if (!lampFade) return;
+  applyLampSnap(lampFade.to);
+  lampFade = null;
+  clearTimeout(lampFadeTimer); lampFadeTimer = 0;
+  shadowDirty = true;
+  invalidate(2);
+}
 function stepLampFade(nowT){
   if (!lampFade) return false;
   const u = Math.min(1, (nowT - lampFade.t0) / lampFade.dur);
   if (u >= 1){
     applyLampSnap(lampFade.to);
     lampFade = null;
+    clearTimeout(lampFadeTimer); lampFadeTimer = 0;
     shadowDirty = true;
     return false;
   }
@@ -12018,13 +12031,31 @@ function applyLampMode(opts){
   }
   applySpotPool();
   applyViewLighting();
+  /* 2026-12-30 대표 제보 — 중앙등이 꺼지는 장면(레일등만·COB 무드만)에서 확산판은 emissiveIntensity 0 이 돼도
+     흰색 재질 + 환경 반사 때문에 "꺼진 네모 판"처럼 밝게 남았습니다(사각 잔상).
+     중앙등 OFF 일 때는 확산판 색과 환경 반사를 함께 낮춰 완전히 꺼진 판으로 보이게 합니다. */
+  const ledDiff = parts.led && parts.led.userData && parts.led.userData.diff;
+  if (ledDiff && ledDiff.material){
+    const dm = ledDiff.material;
+    if (dm.userData._ledOnCol == null) dm.userData._ledOnCol = dm.color.getHex();
+    if (dm.userData._ledOnEnv == null) dm.userData._ledOnEnv = dm.envMapIntensity == null ? 1 : dm.envMapIntensity;
+    dm.color.setHex(cenOn ? dm.userData._ledOnCol : 0x56534F);
+    dm.envMapIntensity = cenOn ? dm.userData._ledOnEnv : 0.10;
+    const ledHalo = parts.led.userData && parts.led.userData.halo;
+    if (ledHalo && !cenOn) ledHalo.visible = false;
+  }
   shadowDirty = true;
   if (animate){
     const to = captureLampVisual();
     lampFade = { t0: performance.now(), dur: LAMP_FADE_MS, from, to };
     applyLampBlend(from, to, 0);
+    /* 2026-12-30 — rAF 페이드가 어떤 이유로 끝나지 않아도(백그라운드 탭 등) 목표 상태로 반드시
+       마감되도록 타이머 폴백을 같이 걸어 둠 — '한 단계 뒤처진 조명' 방지 */
+    clearTimeout(lampFadeTimer);
+    lampFadeTimer = setTimeout(() => { if (lampFade) finishLampFade(); }, LAMP_FADE_MS + 90);
   } else {
     lampFade = null;
+    clearTimeout(lampFadeTimer); lampFadeTimer = 0;
   }
   applyLowCeilFx();
   invalidate(2);
@@ -12063,6 +12094,7 @@ function collectLampFx(){
          COB 개구부(aperture)처럼 NormalBlending 인 발광판이 빠져 껐는데도 남아 있는 잔상이 있었습니다. */
       if (m.transparent){
         if (m.userData._glowBase == null) m.userData._glowBase = m.opacity;
+        o.userData._noFlash = true;      /* 가산 강조 사본(flashPart)이 글로우 평면을 복사하지 않게 */
         if (!glows.includes(o)) glows.push(o);
         return;
       }
@@ -12160,12 +12192,15 @@ function applyViewLighting(){
   const mixN = (a, b) => a + (b - a) * k;      /* a = 바깥 값 · b = 안 값 */
   /* 바깥(스튜디오) 색 ↔ 안쪽 조명 무드 색을 lightMix 로 이어 녹입니다 */
   const mixC = (outHex, inHex) => _vlColA.setHex(outHex).lerp(_vlColB.setHex(inHex), k);
+  /* 2026-12-30 — 레일등(천장 트랙 스팟)은 매립등보다 안쪽 확산광이 약해 어둡게 읽혔습니다.
+     레일등·레일등 ㄷ자일 때는 실내 확산광·환경광을 1.46배로 올려 밝고 따뜻하게 맞춥니다. */
+  const railBoost = mixN(1, (state.light === 'rail' || state.light === 'rail_u') ? 1.46 : 1);
   if (parts.fillLight){
     /* 고와트 사각등(실내 4.0㎡ 이상)은 같은 세기로 두면 큰 방이 어둡게 보여 gain 만큼 올립니다 */
     const cGain = mixN(1, centralLightPlan().gain);
     /* 중앙등이 꺼진 COB 무드에서는 확산광을 0.22 배로 — COB 두 구의 빛 웅덩이가 살아 있게 */
     const fillK = mood ? 0.22 : 1;
-    parts.fillLight.intensity = mixN(TUNE.interiorFill * 0.16, TUNE.interiorFill * tf.fillK) * cGain * fillK;
+    parts.fillLight.intensity = mixN(TUNE.interiorFill * 0.16, TUNE.interiorFill * tf.fillK) * cGain * fillK * railBoost;
     /* 실사는 조명이 천장 가까이 있어 벽 상단이 밝고 바닥 쪽이 살짝 가라앉습니다.
        점광원을 1.05m(허리 높이)에 두면 역제곱 감쇠로 벽 상단만 어두운 띠가 졌습니다. */
     parts.fillLight.position.set(0, hpY(mixN(1.05, 1.62)), 0);
@@ -12180,7 +12215,7 @@ function applyViewLighting(){
     parts.softLight.color.copy(mixC(0xFFF6EC, tf.softCol));
   }
   if (parts.hemi){
-    parts.hemi.intensity = mixN(TUNE.hemi, TUNE.hemi * 0.7 * tf.hemiK * (mood ? 0.62 : 1));
+    parts.hemi.intensity = mixN(TUNE.hemi, TUNE.hemi * 0.7 * tf.hemiK * (mood ? 0.62 : 1)) * railBoost;
     parts.hemi.color.copy(mixC(0xF2F6F8, tf.hemiCol));
   }
   if (parts.ceilWash){
