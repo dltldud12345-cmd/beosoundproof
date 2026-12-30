@@ -712,6 +712,7 @@
             <div class="p3d-top"><b id="p3dName">슈퍼싱글</b><span id="p3dDim">1,500 × 1,800 × 2,195mm</span></div>
             <div class="p3d-chips" id="p3dChips"></div>
             <dl class="p3d-price">
+              <div id="p3dShipRow" hidden><dt>운송비</dt><dd id="p3dShip">—</dd></div>
               <div><dt>예상 총액 · VAT 포함</dt><dd id="p3dTotal">—</dd></div>
               <div class="dep"><dt>오늘 결제할 계약금</dt><dd id="p3dDep">—</dd></div>
               <div><dt>실측 후 잔금</dt><dd id="p3dBal">—</dd></div>
@@ -877,6 +878,7 @@
             <span class="ch">계약금</span>
           </div>
           <dl class="calc" id="mCalc" hidden>
+            <div id="mShipRow" hidden><dt>운송비</dt><dd id="mShip">—</dd></div>
             <div><dt>예상 총액</dt><dd id="mTotal">—</dd></div>
             <div><dt>실측 후 잔금</dt><dd id="mBal">—</dd></div>
           </dl>
@@ -912,6 +914,7 @@
           <span class="ch">계약금</span>
         </div>
         <dl class="calc" id="pCalc" hidden>
+          <div id="pShipRow" hidden><dt>운송비</dt><dd id="pShip">—</dd></div>
           <div><dt>예상 총액</dt><dd id="pTotal">—</dd></div>
           <div><dt>실측 후 잔금</dt><dd id="pBal">—</dd></div>
         </dl>
@@ -1071,6 +1074,7 @@
 <!-- 2026-12-29 · 계약금 정산 정본 — 기본 트림 가격의 50% (assets/beo-pay-math.js · 3D 기본 트림 가격은 assets/ps-pricing.js) -->
 <script src="assets/ps-pricing.js?v=20261215a"></script>
 <script src="assets/beo-pay-math.js?v=20261228a"></script>
+<script src="assets/ps-regions.js?v=20261209a"></script>
 <script>
 (function(){
   "use strict";
@@ -1152,6 +1156,7 @@
     from3d: null,
     total: null,
     balance: null,
+    ship: null,
     busy: false
   };
 
@@ -1186,6 +1191,49 @@
   function depositFrom3d(d, tier){
     var base = d.w && d.d ? baseTrimOf(d.tier || tier, d.w, d.d) : 0;
     return base > 0 ? depOfBase(base) : tierOf(tier).dep;
+  }
+
+  /* #4689 — 3D에서 운송 구간을 고르기 전(기본 수도권 0원)에 계약금 결제로 넘어오면,
+     여기서 설치 지역을 부산(초원거리)으로 골라도 총액·잔금에 운송비가 반영되지 않았습니다.
+     운송 5구간 표는 3D·견적과 같은 assets/ps-regions.js 한 곳만 봅니다. */
+  function shipRowOfArea(area){
+    try {
+      var R = window.BEO_REGIONS;
+      if (!R || !area) return null;
+      var f = R.find(String(area));
+      if (!f || !f.k) return null;
+      var row = R.shipOf(f.k);
+      return row ? { k: f.k, label: row.l, add: row.add, island: R.isIsland(String(area)) } : null;
+    } catch (e){ return null; }
+  }
+  /* 3D가 넘긴 총액에는 그때 고른 운송 구간의 추가금이 이미 들어 있습니다(기본 수도권 0원).
+     그 금액을 3D가 남긴 shipLabel로 같은 표에서 찾아 빼면 '부스 + 옵션'만 남습니다. */
+  function shipAddFromLabel(label){
+    try {
+      var R = window.BEO_REGIONS;
+      if (!R || !label) return 0;
+      var hit = 0;
+      R.SHIP.forEach(function(s){ if (s.l === String(label).trim()) hit = s.add; });
+      return hit;
+    } catch (e){ return 0; }
+  }
+  /* 3D 구성 그대로일 때만 — 설치 지역(시·도)의 운송비를 총액·잔금에 다시 반영합니다.
+     지역을 아직 고르지 않았으면 3D가 고른 구간(shipLabel) 그대로 둡니다. */
+  function applyAreaShip(){
+    var d = state.from3d;
+    if (!d) return;
+    var r = document.querySelector('input[name="sku"]:checked');
+    if (r && r.value !== d.tier){ state.ship = null; return; }   /* 규격을 바꿨으면 총액·잔금은 숨김 상태 */
+    var carriedLabel = String(d.shipLabel || "").trim();
+    var carriedAdd = shipAddFromLabel(carriedLabel);
+    var goods = Math.max(0, (Number(d.total) || 0) - carriedAdd);
+    var area = $("area") ? $("area").value : "";
+    var row = area ? shipRowOfArea(area) : null;
+    if (row) state.ship = { label: row.label, add: row.add, island: row.island };
+    else if (carriedLabel) state.ship = { label: carriedLabel, add: carriedAdd, island: false };
+    else state.ship = null;
+    state.total = goods + (row ? row.add : carriedAdd);
+    state.balance = Math.max(0, state.total - state.amt);
   }
 
   /* 2026-12-26 안 A — 등급·방진별 실제 부스 외고(mm, 적층 기준) — 슈퍼싱글·플러스 2,195 · 더블 2,207.5 ·
@@ -1337,13 +1385,14 @@
     /* 3D 구성과 다른 등급을 골랐으면 총액·잔금은 숨기고 '실측 후 확정'으로 */
     var d = state.from3d;
     if (d && d.tier !== r.value){
-      state.total = null; state.balance = null;
+      state.total = null; state.balance = null; state.ship = null;
     } else if (d){
       state.total = Number(d.total) || null;
       /* 계약금 = 선택 기본 트림의 50%(옵션 추가금 제외) — 3D 구성 그대로일 때 규격·등급 기준으로 정본 계산 */
       state.amt = depositFrom3d(d, r.value);
       state.balance = state.total ? Math.max(0, state.total - state.amt) : null;
       if (d.w && d.d) state.spc = mm(d.w) + " × " + mm(d.d) + (d.h ? " × " + mm(d.h) : "") + "mm";
+      applyAreaShip();   /* 설치 지역 운송비를 총액·잔금에 반영 (#4689) */
     }
     if (d) sync3dCard();
     renderSummary();
@@ -1409,7 +1458,15 @@
       if ($("mBal")) $("mBal").textContent = bal;
       if ($("p3dTotal")) $("p3dTotal").textContent = tot;
       if ($("p3dBal")) $("p3dBal").textContent = bal;
-      if ($("p3dNote")) $("p3dNote").textContent = "총액은 3D에서 고른 사양 기준입니다. 현장 반입 조건·사양 변경으로 금액이 조정되면 사전 안내 후 동의를 받고 진행합니다.";
+      /* 운송비 — 고른 설치 지역(시·도) 구간의 추가금 (#4689) */
+      var sh = state.ship;
+      var shTx = sh ? (sh.label + (sh.add ? " +" + won(sh.add) + "원" : " 무료") + (sh.island ? " · 제주·도서는 별도 협의" : "")) : "";
+      [["p3dShipRow","p3dShip"],["pShipRow","pShip"],["mShipRow","mShip"]].forEach(function(ids){
+        var row = $(ids[0]); if (!row) return;
+        row.hidden = !sh;
+        if (sh && $(ids[1])) $(ids[1]).textContent = shTx;
+      });
+      if ($("p3dNote")) $("p3dNote").textContent = "총액은 3D에서 고른 사양" + (sh ? "과 설치 지역 운송비" : "") + " 기준입니다. 현장 반입 조건·사양 변경으로 금액이 조정되면 사전 안내 후 동의를 받고 진행합니다.";
     } else if (state.from3d){
       if ($("p3dTotal")) $("p3dTotal").textContent = "실측 후 확정";
       if ($("p3dBal")) $("p3dBal").textContent = "—";
@@ -1499,6 +1556,13 @@
       hideMsg();
       if ($("agreeMsg")) $("agreeMsg").textContent = "";
     });
+  });
+  /* 설치 지역(시·도)을 고르면 그 운송 구간을 총액·잔금에 바로 반영한다 (#4689) */
+  var areaEl = $("area");
+  if (areaEl) areaEl.addEventListener("change", function(){
+    if (!state.from3d) return;
+    applyAreaShip();
+    renderSummary();
   });
 
   /* 휴대폰 번호 자동 하이픈 */
