@@ -205,14 +205,12 @@ class UiGuardUnitTests(unittest.TestCase):
 
     def test_mobile_gallery_ok_passes(self):
         write(self.root, "index.html", self._gallery_fixture())
-        write(self.root, "index-beta.html", self._gallery_fixture())
         findings, n = guard.check_mobile_gallery(self.root)
-        self.assertEqual(n, 2)
+        self.assertEqual(n, 1)
         self.assertEqual(findings, [])
 
     def test_mobile_gallery_regression_detected(self):
         write(self.root, "index.html", self._gallery_fixture(grid_rule=False, ggrid_guard=False))
-        write(self.root, "index-beta.html", self._gallery_fixture())
         findings, _ = guard.check_mobile_gallery(self.root)
         msgs = [f.message for f in findings]
         self.assertTrue(any("2열 그리드" in m for m in msgs))
@@ -224,7 +222,6 @@ class UiGuardUnitTests(unittest.TestCase):
             "@media (max-width:768px){\n    .gallery{display:flex;overflow-x:auto;scroll-snap-type:x mandatory}",
         )
         write(self.root, "index.html", html)
-        write(self.root, "index-beta.html", self._gallery_fixture())
         findings, _ = guard.check_mobile_gallery(self.root)
         self.assertTrue(any("가로 스와이프" in f.message for f in findings))
 
@@ -252,7 +249,6 @@ class UiGuardUnitTests(unittest.TestCase):
     def test_clean_repo_strict_exit_0_and_json(self):
         write(self.root, "assets/configurator-beta.js", "const a = '주백색 4000K';\n")
         write(self.root, "index.html", self._gallery_fixture())
-        write(self.root, "index-beta.html", self._gallery_fixture())
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
             rc = guard.main(["--root", self.root, "--strict", "--json"])
