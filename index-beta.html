@@ -824,6 +824,21 @@
   .gallery-swiper.swiper-initialized .gallery-pag .swiper-pagination-bullet-active::before{width:18px;background:var(--on-dark)}
   .gallery-swiper.swiper-initialized .gallery-swipe-hint{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:8px;font-size:var(--fs-2);color:rgba(244,241,234,.55)}
   .gallery-swipe-hint i{display:block;width:22px;height:1px;background:rgba(244,241,234,.4)}
+  /* ============ 2026-12-30 · 시공사례 모바일(≤768px) 세로 2열 그리드 ============ */
+  @media (max-width:768px){
+    .gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .gallery .pcard{width:100%;height:auto;aspect-ratio:4/5;border-radius:14px}
+    .gallery .pcard--feature{grid-column:auto;grid-row:auto;aspect-ratio:4/5}
+    .gallery .pbadge{top:8px;left:8px;gap:4px;padding:3px 7px;font-size:var(--fs-1);line-height:1.2;white-space:nowrap}
+    .gallery .pcount{top:8px;right:8px;gap:3px;padding:3px 7px;font-size:var(--fs-1);line-height:1.2;white-space:nowrap}
+    .gallery .pcount svg{width:11px;height:11px}
+    .gallery .pcap{padding:24px 10px 10px}
+    .gallery .pcap b{font-size:12px;line-height:1.36;letter-spacing:-.02em}
+    .gallery .pcap span{display:none}
+    .gallery .pcap .ptag{margin-bottom:4px;font-size:var(--fs-1)}
+    .gallery-swipe-hint{display:none!important}
+    .cases-more{scroll-margin-bottom:calc(var(--mbar-h,0px) + 28px)}
+  }
   /* 자재 인증 — 모바일/패드 Swiper */
   .certbar.swiper{display:block}
   .certbar .swiper-wrapper{display:grid;grid-template-columns:repeat(3,1fr)}
@@ -2560,6 +2575,8 @@
   var cards = Array.prototype.slice.call(document.querySelectorAll('.pcard'));
   var currentFilter = 'all';
   var gMQ = window.matchMedia('(max-width:1023px)');
+  /* 2026-12-30 · ≤768px 시공사례는 가로 스와이프 대신 세로 2열 그리드 (769~1023 태블릿만 가로 스와이프) */
+  var gGridMQ = window.matchMedia('(max-width:768px)');
   var gallerySwiper = null, certSwiper = null;
   var siteData = {};
   try { siteData = JSON.parse(document.getElementById('caseSiteData').textContent || '{}'); } catch (e) { siteData = {}; }
@@ -2596,7 +2613,7 @@
   })();
 
   function initGallerySwiper(){
-    if (!gMQ.matches || gallerySwiper || !window.Swiper) return;
+    if (!gMQ.matches || gGridMQ.matches || gallerySwiper || !window.Swiper) return;
     var el = document.getElementById('gallerySwiper');
     if (!el) return;
     gallerySwiper = new window.Swiper(el, {
@@ -2614,8 +2631,11 @@
       breakpoints: { 640: { slidesPerView: 1.32, spaceBetween: 14 } }
     });
   }
-  function destroySwipers(){
+  function destroyGallerySwiper(){
     if (gallerySwiper) { gallerySwiper.destroy(true, true); gallerySwiper = null; }
+  }
+  function destroySwipers(){
+    destroyGallerySwiper();
     if (certSwiper) { certSwiper.destroy(true, true); certSwiper = null; }
   }
   function setupSwipers(){
@@ -2624,7 +2644,9 @@
   /* ---------- 2026-12-30 · 시공사례 9곳씩 더 보기 (Slot 4-B 후속 · 한눈에 보기 그리드 토글 대체) ----------
      처음에는 지금 필터 기준 9곳만 보여 주고, '더 보기' 버튼을 누를 때마다 9곳씩 이어서 보여 준다.
      카드 DOM·이미지 srcset·PhotoSwipe 핸들러는 그대로 재사용하고, 모바일 Swiper 에는 appendSlide 로 잇는다. ---------- */
-  var CASES_PAGE = 9;
+  /* 모바일 2열 그리드 = 10곳(5줄) · 태블릿·데스크톱 = 9곳(3줄/3×3) — 1줄에 1개만 남는 고아 카드 방지 */
+  function casesPageSize(){ return gGridMQ.matches ? 10 : 9; }
+  var CASES_PAGE = casesPageSize();
   var casesShown = CASES_PAGE;
   function matchedCards(kind){
     return cards.filter(function(c){ return kind === 'all' || c.getAttribute('data-kind') === kind; });
@@ -2707,8 +2729,25 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setupSwipers);
   else setupSwipers();
   window.addEventListener('load', setupSwipers);
-  if (gMQ.addEventListener) gMQ.addEventListener('change', function(){ if (gMQ.matches) setupSwipers(); else destroySwipers(); });
-  else if (gMQ.addListener) gMQ.addListener(function(){ if (gMQ.matches) setupSwipers(); else destroySwipers(); });
+  /* 2026-12-30 · 브레이크포인트를 넘나들 때(768·1023px) 스와이프 ↔ 2열 그리드 전환과 더 보기 단위(10↔9)를 다시 맞춘다 */
+  function onGalleryBreakpoint(){
+    var page = casesPageSize();
+    var pageChanged = page !== CASES_PAGE;
+    if (pageChanged) {
+      CASES_PAGE = page;
+      casesShown = Math.max(page, Math.ceil(casesShown / page) * page);
+    }
+    destroyGallerySwiper();
+    if (pageChanged) renderCases();
+    if (gMQ.matches && !gGridMQ.matches) initGallerySwiper();
+    if (pageChanged) updateCasesMore();
+  }
+  function bindGalleryMQ(mq){
+    if (mq.addEventListener) mq.addEventListener('change', onGalleryBreakpoint);
+    else if (mq.addListener) mq.addListener(onGalleryBreakpoint);
+  }
+  bindGalleryMQ(gMQ);
+  bindGalleryMQ(gGridMQ);
 
   /* ---------- PhotoSwipe v5 (핀치줌 · 1:1 손터치 스와이프) ---------- */
   var pswpModulePromise = null;
