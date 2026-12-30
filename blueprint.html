@@ -535,7 +535,7 @@
   @page{size:A4 portrait;margin:8mm}
   @media print{
     html,body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-    .topbar,.panel,.foot,.sheet-bar,.bnb-card,.ord-card,.mold-card,.toast,.sum-card,.sec-head,.ref-band,.rules-card,.ref-toggle,.panel-toggle{display:none !important}
+    .topbar,.panel,.foot,.sheet-bar,.bnb-card,.ord-card,.mold-card,.toast,.sum-card,.sec-head,.ref-band,.rules-card,.ref-toggle,.panel-toggle,.bp-sync,.skip{display:none !important}
     /* 참고 정보를 접어 두었어도 도면은 전부 인쇄한다 */
     .ref-group{border:0;border-radius:0;box-shadow:none;background:transparent}
     .ref-group.closed .ref-body{display:block !important}
@@ -791,6 +791,9 @@
      bp-sync 바(불러오기·반영 대기·확정) · 문 높이 추천 칩 · 발주 저장/삭제/인쇄 버튼은
      30~40px 로 남아 있어 최소 높이·폭만 44px 로 올린다. 클래스·동작 무변경. */
   @media (max-width:900px){
+    /* 2026-12-30 — iOS Safari 입력 자동 확대 방지: 16px 미만 입력·선택은 포커스 때 화면이 확대된다 (게이트 키 · 설정 패널 · 상담 불러오기) */
+    input[type=text],input[type=number],input[type=date],input[type=search],select,textarea,
+    .gate-card input,.bp-sync input[type=search],.bp-sync select,.ord-in,.switch input{font-size:16px}
     .bp-sync .bs-filter button{min-height:44px;min-width:44px}
     .bp-sync input[type=search],.bp-sync select{height:44px}
     .bp-sync .bs-btn{min-height:44px}
@@ -804,6 +807,13 @@
     .brand b{font-size:11.5px;letter-spacing:0}
     .topbar .btn{padding:6px 5px;gap:3px}
   }
+  /* 2026-12-30 — 가로(landscape) 좌우 safe-area: 노치·홈 인디케이터 쪽 버튼이 잘리지 않게 좌우 여백에만 inset 을 더한다 */
+  .topbar{padding-left:calc(clamp(12px,2.4vw,26px) + env(safe-area-inset-left,0px));padding-right:calc(clamp(12px,2.4vw,26px) + env(safe-area-inset-right,0px))}
+  @media (max-width:600px){ .topbar{padding-left:calc(10px + env(safe-area-inset-left,0px));padding-right:calc(10px + env(safe-area-inset-right,0px))} }
+  @media (max-width:420px){ .topbar{padding-left:calc(8px + env(safe-area-inset-left,0px));padding-right:calc(8px + env(safe-area-inset-right,0px))} }
+  .client-head-in{padding-left:calc(14px + env(safe-area-inset-left,0px));padding-right:calc(14px + env(safe-area-inset-right,0px))}
+  @media (max-width:430px){ .client-head-in{padding-left:calc(10px + env(safe-area-inset-left,0px));padding-right:calc(10px + env(safe-area-inset-right,0px))} }
+  .client-zbar{left:calc(50% + (env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)) / 2)}
 </style>
 </head>
 <body class="auth-locked">
@@ -10001,16 +10011,19 @@ function initClientViewer(){
 
   const clampNum = (v, a, b) => Math.max(a, Math.min(b, v));
   const scaleNow = () => fit * z;
+  /* 하단 조작 바(zbar)가 차지하는 높이 — 2026-12-30: iPad 820×1180 맞춤에서 zbar 가 표제란을 58px 덮던 문제를 막기 위해
+     맞춤(fit) 계산과 세로 중앙 정렬에서 이 높이를 뺀다 */
+  const barSpace = () => bar ? (bar.offsetHeight + 24) : 0;
   function measure(){
     const r = pan.getBoundingClientRect();
     vw = Math.max(1, Math.round(r.width)); vh = Math.max(1, Math.round(r.height));
-    fit = Math.min((vw - PAD*2) / W, (vh - PAD*2) / H);
+    fit = Math.min((vw - PAD*2) / W, (vh - PAD*2 - barSpace()) / H);
     if(!(fit > 0.01)) fit = 0.01;
   }
   function clampPan(){
-    const s = scaleNow(), sw = W*s, sh = H*s;
+    const s = scaleNow(), sw = W*s, sh = H*s, vhe = Math.max(1, vh - barSpace());
     x = (sw <= vw) ? (vw - sw) / 2 : clampNum(x, vw - sw, 0);
-    y = (sh <= vh) ? (vh - sh) / 2 : clampNum(y, vh - sh, 0);
+    y = (sh <= vhe) ? (vhe - sh) / 2 : clampNum(y, vhe - sh, 0);
   }
   function paint(){
     const s = scaleNow();
@@ -11071,7 +11084,12 @@ function init(){
     const qDt = String(q.get('dt') || '').trim();
     if(/^\d{4}-\d{2}-\d{2}$/.test(qDt) && $('#date')) $('#date').value = qDt;
     const cp = $('#clientPrint');
-    if(cp) cp.addEventListener('click', ()=>window.print());
+    if(cp){
+      /* 2026-12-30 — 카톡·네이버 등 인앱 WebView 는 window.print() 를 조용히 무시한다: 인앱일 때만 안내로 바꾼다 */
+      const ua = String((navigator && navigator.userAgent) || '');
+      const inApp = /KAKAOTALK|NAVER\(inapp\)|Instagram|FBAN|FBAV|Line\/|DaumApps|Snapchat/i.test(ua) || (/iPhone|iPad|iPod/i.test(ua) && !/Safari\//.test(ua));
+      cp.addEventListener('click', ()=>{ if(inApp){ alert('앱 안에서는 인쇄 창이 열리지 않아요 — 오른쪽 위 ⋯ → 다른 브라우저(Safari)로 열어 주세요'); return; } window.print(); });
+    }
     const cb = $('#clientBack');
     if(cb) cb.addEventListener('click', goClientBack);
   }

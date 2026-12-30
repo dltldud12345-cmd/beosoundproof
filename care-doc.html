@@ -52,6 +52,12 @@
   }
   .bar-in{
     max-width:1040px;margin:0 auto;padding:9px 14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+    /* 2026-12-30 — 가로(landscape) 좌우 safe-area: 노치·홈 인디케이터 쪽 버튼이 잘리지 않게 좌우 여백에만 inset 을 더한다 */
+    padding-left:calc(14px + env(safe-area-inset-left,0px));padding-right:calc(14px + env(safe-area-inset-right,0px));
+  }
+  /* 2026-12-30 — 360px 폰에서 고객명(.who)이 탭을 3줄로 밀어내던 문제: 370px 미만에서만 .who 를 숨겨 툴바를 2줄(~120px)로 압축 */
+  @media screen and (max-width:369px){
+    .bar .who{display:none}
   }
   .bar a.back{
     height:44px;padding:0 12px;border-radius:10px;background:rgba(255,255,255,.12);
@@ -318,12 +324,6 @@
     .sh .en{display:none}
     .foot{flex-direction:column;align-items:flex-start;gap:5px}
     .foot .f-r{text-align:left}
-  }
-
-  /* 640~860px(태블릿)에서는 툴바가 한 줄이라 여백을 96px로 되돌린다 */
-  @media screen and (min-width:640px) and (max-width:860px){
-    body{padding-top:96px}
-    main{scroll-margin-top:96px}
   }
 
   /* 휴대폰(≤640px): 타임라인은 세로선 하나 + 단계별 점 · 3·4칸 요약 박스는 읽기 좋은 폭으로 */
@@ -1595,6 +1595,10 @@
   });
   document.getElementById("btn-pdf").addEventListener("click", function(){
     if (!INFO) return;
+    /* 2026-12-30 — 카톡·네이버 등 인앱 WebView 는 window.print() 를 조용히 무시한다: 인앱일 때만 안내로 바꾼다 */
+    var ua = String((navigator && navigator.userAgent) || "");
+    var inApp = /KAKAOTALK|NAVER\(inapp\)|Instagram|FBAN|FBAV|Line\/|DaumApps|Snapchat/i.test(ua) || (/iPhone|iPad|iPod/i.test(ua) && !/Safari\//.test(ua));
+    if (inApp){ toast("앱 안에서는 PDF 인쇄가 안 돼요 — ‘이미지 저장’을 쓰거나 ⋯ → 다른 브라우저로 열어 주세요"); return; }
     toast("인쇄 창에서 ‘PDF로 저장’을 선택하세요");
     setTimeout(function(){ window.print(); }, 250);
   });
