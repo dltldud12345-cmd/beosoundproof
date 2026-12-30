@@ -952,15 +952,14 @@ html{scroll-behavior:smooth}
 /* 2026-12-30 · 좁은 화면에서 마지막 선택지가 혼자 다음 줄에 남던 줄바꿈 정리 (390 실측)
    · 진행 구분 3지선다: 2+1 고아 줄 → 3열 등폭 한 줄
    · 부스 유형 4지선다: 3+1 → 2×2
-   · 벽걸이 에어컨 3지선다: 2+1 → 2열 + 마지막 항목 한 줄 전체 */
+   · 벽걸이 에어컨 3지선다: 2+1 → 세로 3줄 전체 폭 (금액에 부가세 포함 표기가 붙어 두 줄로 꺾임) */
 @media (max-width:559px){
   #scope-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
   #scope-chips .chip > span{width:100%;height:100%;padding:8px 4px;letter-spacing:-.03em;line-height:1.25}
   #type-chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
   #type-chips .chip > span{width:100%;height:100%}
-  #aircon-chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  #aircon-chips{display:grid;grid-template-columns:1fr}
   #aircon-chips .chip > span{width:100%;height:100%;padding:8px}
-  #aircon-chips .chip:nth-child(3){grid-column:1/-1}
 }
 /* '해체·이동'이 가운뎃점에서 두 줄로 갈라지지 않게 (390 자가진단 안내문) */
 #aircon-hint b{white-space:nowrap}
@@ -1219,10 +1218,10 @@ html{scroll-behavior:smooth}
           <div class="step-h"><b>부스 내 벽걸이 에어컨</b><span class="opt">선택</span></div>
           <div class="chips" id="aircon-chips" role="radiogroup" aria-label="부스 내 벽걸이 에어컨">
             <label class="chip"><input type="radio" name="aircon" value="없음" checked><span>없음</span></label>
-            <label class="chip"><input type="radio" name="aircon" value="해체만"><span id="aircon-chip-remove-tx">해체만 (+30,000원)</span></label>
-            <label class="chip" id="aircon-chip-move"><input type="radio" name="aircon" value="해체·이동"><span id="aircon-chip-move-tx">해체·이동 (+50,000원)</span></label>
+            <label class="chip"><input type="radio" name="aircon" value="해체만"><span id="aircon-chip-remove-tx">해체만 (+30,000원·부가세 포함)</span></label>
+            <label class="chip" id="aircon-chip-move"><input type="radio" name="aircon" value="해체·이동"><span id="aircon-chip-move-tx">해체·이동 (+50,000원·부가세 포함)</span></label>
           </div>
-          <p class="hint" id="aircon-hint">부스에 달린 <b>벽걸이 에어컨</b>은 재설치까지는 진행하지 않으며, <b>해체만(+30,000원)</b> 또는 <b>해체·이동(+50,000원, 실외기 포함)</b> 중 선택하실 수 있습니다 (재설치는 에어컨 설치 전문업체 이용 필요).</p>
+          <p class="hint" id="aircon-hint">부스에 달린 <b>벽걸이 에어컨</b>은 재설치까지는 진행하지 않으며, <b>해체만</b>(+30,000원·부가세 포함) 또는 <b>해체·이동</b>(+50,000원·부가세 포함, 실외기 포함) 중 선택하실 수 있습니다 (재설치는 에어컨 설치 전문업체 이용 필요).</p>
         </section>
 
         <!-- 희망 설치 날짜 -->
@@ -1746,7 +1745,7 @@ html{scroll-behavior:smooth}
   <details class="sms">
     <summary><span>링크 입력이 번거로우시면, 이 양식을 복사해 문자로 보내주세요</span><span class="chev">▾</span></summary>
     <div class="inner">
-      <p class="hint" id="aircon-sms-hint">아래 항목을 채워 문자로 보내주시면 똑같이 접수해 드립니다.<br>사다리차 이용 시 비용은 별도(해체지 · 설치지 각각)이고, 엘리베이터 없는 3층 이상은 사다리차로 진행합니다. 부스에 벽걸이 에어컨이 있으면 해체만(+30,000원) 또는 해체·이동(+50,000원, 실외기 포함) 중 선택하실 수 있고, 카드결제 · 세금계산서 · 현금영수증 발행도 가능합니다.</p>
+      <p class="hint" id="aircon-sms-hint">아래 항목을 채워 문자로 보내주시면 똑같이 접수해 드립니다.<br>사다리차 이용 시 비용은 별도(해체지 · 설치지 각각)이고, 엘리베이터 없는 3층 이상은 사다리차로 진행합니다. 부스에 벽걸이 에어컨이 있으면 해체만(+30,000원·부가세 포함) 또는 해체·이동(+50,000원·부가세 포함, 실외기 포함) 중 선택하실 수 있고, 카드결제 · 세금계산서 · 현금영수증 발행도 가능합니다.</p>
       <!-- 2026-12-23 줄 정렬: 문자·카톡 말풍선(한글 16~18자)에서 단어가 중간에 꺾이지 않게 문구 단위로 줄을 나눔 -->
       <pre class="tmpl" id="tmpl">[베오방음 이전설치 견적 문의]
 1. 부스 유형
@@ -1754,8 +1753,8 @@ html{scroll-behavior:smooth}
    (모르면 '잘 모름')
 2. 제조사:
 3. 부스 내 벽걸이 에어컨
-   없음 / <span id="tmpl-ac-remove">해체만(+30,000원)</span>
-   <span id="tmpl-ac-move">해체·이동(+50,000원·실외기 포함)</span>
+   없음 / <span id="tmpl-ac-remove">해체만(+30,000원·부가세 포함)</span>
+   <span id="tmpl-ac-move">해체·이동(+50,000원·부가세 포함, 실외기 포함)</span>
 4. 외부 크기(가로×세로×높이, mm):
 5. 부스 사진: 1~2장 (최대 6장)
    사진이 없으면 6번만 적어도 됩니다
@@ -1861,12 +1860,14 @@ html{scroll-behavior:smooth}
   /* 이용약관 버전 — terms.html 시행일. 약관을 개정하면 이 값만 바꾼다. */
   var TERMS_VERSION = "2026-12-10";
 
-  /* ---------- 벽걸이 에어컨 금액 정본 (2026-12-27 #4317) ----------
+  /* ---------- 벽걸이 에어컨 금액 정본 (2026-12-27 #4317 · 부가세 포함 표기 2026-12-30 F3 #492) ----------
      버튼·설명·체크리스트·접수 메모 태그·문자 양식이 모두 이 상수 하나를 쓴다.
-     해체만 30,000원 · 해체·이동 50,000원(실외기 포함, 재설치는 별도 업체) — 2026-11-24 f04366b 도입 이후 동일. */
+     해체만 30,000원 · 해체·이동 50,000원(실외기 포함, 재설치는 별도 업체) — 부가세 포함 고객가다. */
   var AC_FEE = { remove: 30000, move: 50000 };
   var AC_LABEL = { remove: "해체만", move: "해체·이동" };
+  var AC_VAT = "부가세 포함";
   function acWon(n){ return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",") + "원"; }
+  function acFeeTxt(n){ return acWon(n) + "·" + AC_VAT; }
 
   /* ---------- 봇·중복 접수 방지 (2026-12-10) ----------
      · 허니팟: 화면 밖 칸(#hp-field)이 채워졌으면 사람이 아니다 — 서버로 보내지 않고 조용히 막는다
@@ -2113,14 +2114,14 @@ html{scroll-behavior:smooth}
   /* 벽걸이 에어컨 선택지·문자 양식의 금액 표기를 정본 상수(AC_FEE) 하나로 맞춘다 (2026-12-27 #4317) */
   function syncAirconCopy(){
     var txR = $("aircon-chip-remove-tx"), txM = $("aircon-chip-move-tx");
-    if (txR) txR.textContent = AC_LABEL.remove + " (+" + acWon(AC_FEE.remove) + ")";
-    if (txM) txM.textContent = AC_LABEL.move + " (+" + acWon(AC_FEE.move) + ")";
+    if (txR) txR.textContent = AC_LABEL.remove + " (+" + acFeeTxt(AC_FEE.remove) + ")";
+    if (txM) txM.textContent = AC_LABEL.move + " (+" + acFeeTxt(AC_FEE.move) + ")";
     var sms = $("aircon-sms-hint");
     if (sms) sms.innerHTML = "아래 항목을 채워 문자로 보내주시면 똑같이 접수해 드립니다.<br>사다리차 이용 시 비용은 별도(해체지 · 설치지 각각)이고, 엘리베이터 없는 3층 이상은 사다리차로 진행합니다. 부스에 벽걸이 에어컨이 있으면 "
-      + AC_LABEL.remove + "(+" + acWon(AC_FEE.remove) + ") 또는 " + AC_LABEL.move + "(+" + acWon(AC_FEE.move) + ", 실외기 포함) 중 선택하실 수 있고, 카드결제 · 세금계산서 · 현금영수증 발행도 가능합니다.";
+      + AC_LABEL.remove + "(+" + acFeeTxt(AC_FEE.remove) + ") 또는 " + AC_LABEL.move + "(+" + acFeeTxt(AC_FEE.move) + ", 실외기 포함) 중 선택하실 수 있고, 카드결제 · 세금계산서 · 현금영수증 발행도 가능합니다.";
     var tr = $("tmpl-ac-remove"), tm = $("tmpl-ac-move");
-    if (tr) tr.textContent = AC_LABEL.remove + "(+" + acWon(AC_FEE.remove) + ")";
-    if (tm) tm.textContent = AC_LABEL.move + "(+" + acWon(AC_FEE.move) + "·실외기 포함)";
+    if (tr) tr.textContent = AC_LABEL.remove + "(+" + acFeeTxt(AC_FEE.remove) + ")";
+    if (tm) tm.textContent = AC_LABEL.move + "(+" + acFeeTxt(AC_FEE.move) + ", 실외기 포함)";
   }
 
   /* 판매 · 철거는 옮길 곳이 없으니 설치 장소(도착지) 입력과 설치지 관련 항목·이동 표현을 접는다 (2026-12-24 #3787) */
@@ -2185,9 +2186,9 @@ html{scroll-behavior:smooth}
     }
     var ah = $("aircon-hint");
     if (ah) ah.innerHTML = sale
-      ? '부스에 달린 <b>벽걸이 에어컨</b>은 <b>' + AC_LABEL.remove + '(+' + acWon(AC_FEE.remove) + ')</b> 진행하며, 재설치는 에어컨 설치 전문업체 이용이 필요합니다.'
+      ? '부스에 달린 <b>벽걸이 에어컨</b>은 <b>' + AC_LABEL.remove + '</b>(+' + acFeeTxt(AC_FEE.remove) + ') 진행하며, 재설치는 에어컨 설치 전문업체 이용이 필요합니다.'
         + (saleSavedAircon ? ' 고르셨던 <b>' + AC_LABEL.move + '</b>은 다른 진행 구분으로 돌아오시면 그대로 이어집니다.' : '')
-      : '부스에 달린 <b>벽걸이 에어컨</b>은 재설치까지는 진행하지 않으며, <b>' + AC_LABEL.remove + '(+' + acWon(AC_FEE.remove) + ')</b> 또는 <b>' + AC_LABEL.move + '(+' + acWon(AC_FEE.move) + ', 실외기 포함)</b> 중 선택하실 수 있습니다 (재설치는 에어컨 설치 전문업체 이용 필요).';
+      : '부스에 달린 <b>벽걸이 에어컨</b>은 재설치까지는 진행하지 않으며, <b>' + AC_LABEL.remove + '</b>(+' + acFeeTxt(AC_FEE.remove) + ') 또는 <b>' + AC_LABEL.move + '</b>(+' + acFeeTxt(AC_FEE.move) + ', 실외기 포함) 중 선택하실 수 있습니다 (재설치는 에어컨 설치 전문업체 이용 필요).';
 
     /* 사다리차 안내 — 설치지 비용 언급을 판매 · 철거에서는 뺀다 */
     var nb = $("notice-both-li");
@@ -2200,7 +2201,7 @@ html{scroll-behavior:smooth}
     if (c1) c1.textContent = sale ? "해체지 층수와 엘리베이터" : "해체지 · 설치지 층수와 엘리베이터";
     var c6 = $("chk-aircon-d");
     if (c6) c6.textContent = sale
-      ? "부스 안에 벽걸이 에어컨이 있으면 " + AC_LABEL.remove + "(+" + acWon(AC_FEE.remove) + ") 고르시면 됩니다."
+      ? "부스 안에 벽걸이 에어컨이 있으면 " + AC_LABEL.remove + "(+" + acFeeTxt(AC_FEE.remove) + ") 고르시면 됩니다."
       : "부스 안에 벽걸이 에어컨이 있으면 " + AC_LABEL.remove + " 또는 " + AC_LABEL.move + "(실외기 포함) 중 고르시면 됩니다.";
     var c8 = $("chk-to-item");
     if (c8) c8.style.display = sale ? "none" : "";
@@ -2396,8 +2397,8 @@ html{scroll-behavior:smooth}
     }
     var aircon = checkedValue("aircon");
     if (sale && aircon === "해체·이동") aircon = "";   /* 판매 · 철거에는 옮길 곳이 없어 '해체·이동'은 접수 · 금액에서 뺀다 (#4317) */
-    if (aircon === "해체만") head.push("[에어컨] 벽걸이 에어컨 해체만(+" + acWon(AC_FEE.remove) + ")");
-    else if (aircon === "해체·이동" || aircon === "있음") head.push("[에어컨] 벽걸이 에어컨 해체·이동(+" + acWon(AC_FEE.move) + ", 실외기 포함)");
+    if (aircon === "해체만") head.push("[에어컨] 벽걸이 에어컨 해체만(+" + acFeeTxt(AC_FEE.remove) + ")");
+    else if (aircon === "해체·이동" || aircon === "있음") head.push("[에어컨] 벽걸이 에어컨 해체·이동(+" + acFeeTxt(AC_FEE.move) + ", 실외기 포함)");
     /* 주차·하차 환경 — 관리자 화면이 [주차/하차] 한 줄로 읽어 배지·우천 경고에 쓴다 */
     var parking = checkedValue("parking");
     if (parking) head.push("[주차/하차] " + parking);
