@@ -790,6 +790,9 @@
     if (o.customer) p.push('cu=' + encodeURIComponent(String(o.customer).slice(0, 30)));
     if (o.date) p.push('dt=' + encodeURIComponent(String(o.date)));
     if (o.site) p.push('site=' + encodeURIComponent(String(o.site).slice(0, 40)));
+    /* 2026-12-30 — 돌아가기 목적지(?back=)를 링크에 싣는다. 새 탭·인앱 브라우저에서도
+       blueprint 의 ← 돌아가기 / ✕ 나가기가 빈 about:blank 대신 원래 고객 페이지로 복귀한다. */
+    if (o.back) p.push('back=' + encodeURIComponent(String(o.back)));
     return u + (u.indexOf('?') >= 0 ? '&' : '?') + p.join('&');
   }
   function bpWarnings(c0, s0) {
