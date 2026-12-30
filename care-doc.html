@@ -441,6 +441,30 @@
     return SLAT_STOCK_LABEL[x] || "";
   }
   function slatStockTag(x){ var t = slatStockText(x); return t ? ' <em class="stk' + (t === "재고" ? "" : " ord") + '">' + t + '</em>' : ""; }
+  /* 2026-12-30 — [SIM_SPEC] tone(off·art·slat) · tl(하단 아트보드 키) 마감 트림 정본.
+     02 투톤 = 상·하 반반 아트보드(상단 ab · 하단 tl) + 포인트 1면 라인타공 · 03 시그니처 = 하단 세로결 라인타공 4면 + 상단 아트보드(ab) */
+  var TONE_SLAT_KEYS = ["oak", "walnut", "whitewash", "ash", "dark"];   /* 03 시그니처 하단 세로결 시공 5색 (001·002·004·007·008) */
+  function toneOfSim(sim){
+    sim = sim || {};
+    var tone = (sim.tone === "art" || sim.tone === "slat") ? sim.tone : "off";
+    var lowKey = sim.tl ? (sim.tl === "charcoal" ? "gray_d" : sim.tl) : "beige_d";
+    return { tone: tone, lowKey: lowKey, low: ARTBOARD_LABEL[lowKey] || "진베이지" };
+  }
+  /* 03 시그니처 하단 세로결 색 키 — 시공 5색 밖이면 내추럴 오크로 보정 */
+  function toneSlatKeyOf(sim, key){
+    var k = key || (sim && sim.sl) || "";
+    if (!k) return "";
+    return (toneOfSim(sim).tone === "slat" && TONE_SLAT_KEYS.indexOf(k) < 0) ? "oak" : k;
+  }
+  /* 내부 마감 표기 — 01 스탠다드 / 02 투톤 / 03 시그니처 */
+  function finishOf(sim, ab, sl){
+    var tn = toneOfSim(sim);
+    var stk = slatStockText(sl);
+    var stkTxt = stk ? " (" + stk + ")" : "";
+    if (tn.tone === "slat") return { tone: "slat", main: "03 시그니처", sub: "상단 아트보드 " + ab + " · 하단 세로결 라인타공 " + sl + stkTxt + " · 4면" };
+    if (tn.tone === "art") return { tone: "art", main: "02 투톤 아트보드", sub: "상단 " + ab + " · 하단 " + tn.low + " (반반) · 라인타공 " + sl + stkTxt };
+    return { tone: "off", main: "아트보드 " + ab, sub: "라인타공 " + sl + stkTxt };
+  }
 
   /* ---------- helpers ---------- */
   function readJSON(k, d){ try { return JSON.parse(localStorage.getItem(k) || "null") || d; } catch(e){ return d; } }
@@ -839,7 +863,10 @@
       ["lt", sim.lt === "6500" ? "6500" : ""],
       ["ws", sim.win], ["wc", sim.win && sim.win !== "none" ? 1 : ""], ["wn", sim.wp],
       ["bb", sim.ab ? (ARTBOARD_LABEL[sim.ab] || sim.ab) : ""],
-      ["sl", sim.sl ? (SLAT_LABEL[sim.sl] || sim.sl) : ""],
+      ["sl", sim.sl ? (SLAT_LABEL[toneSlatKeyOf(sim, sim.sl)] || SLAT_LABEL[sim.sl] || sim.sl) : ""],
+      /* 2026-12-30 — 02 투톤·03 시그니처 마감 트림을 고객 도면 링크에도 그대로 (blueprint fin · low) */
+      ["fin", (sim.tone === "art" || sim.tone === "slat") ? sim.tone : ""],
+      ["low", sim.tone === "art" ? (ARTBOARD_LABEL[sim.tl || "beige_d"] || "진베이지") : ""],
       ["fl", sim.fl ? (FLOOR_LABEL[sim.fl] || sim.fl) : ""],
       ["dw", doorWidthOf(q)],
       ["from","care"], ["client","1"], ["back", backUrl], ["cu", q.customer_name || ""]]);
@@ -878,7 +905,10 @@
       ["h", (hq && hq !== 2195) ? hq : ""], ["dw", doorWidthOf(q)],
       ["ws", sim.win && sim.win !== "none" ? sim.win : ""], ["wc", sim.win && sim.win !== "none" ? 1 : ""], ["wn", sim.wp],
       ["bb", sim.ab ? (ARTBOARD_LABEL[sim.ab] || sim.ab) : ""],
-      ["sl", sim.sl ? (SLAT_LABEL[sim.sl] || sim.sl) : ""],
+      ["sl", sim.sl ? (SLAT_LABEL[toneSlatKeyOf(sim, sim.sl)] || SLAT_LABEL[sim.sl] || sim.sl) : ""],
+      /* 2026-12-30 — 3D(configurator-beta)는 tone · tl 키로 읽는다 · 02 투톤·03 시그니처 그대로 열리게 */
+      ["tone", (sim.tone === "art" || sim.tone === "slat") ? sim.tone : ""],
+      ["tl", sim.tone === "art" ? (sim.tl === "charcoal" ? "gray_d" : (sim.tl || "beige_d")) : ""],
       ["fl", sim.fl ? (FLOOR_LABEL[sim.fl] || sim.fl) : ""]]);
     return "https://" + SITE + "/configurator.html" + (qs ? "?" + qs : "");
   }
@@ -1059,9 +1089,11 @@
     if (lowLight) cen = (cen && /6500|주광/.test(cen)) ? "주광색 6500K" : "주백색 4000K";
     var ab = (sim.ab ? (ARTBOARD_LABEL[sim.ab] || sim.ab) : "") || memoField(i.q, "아트보드 3면") || "연베이지";
     var sl = (sim.sl ? (SLAT_LABEL[sim.sl] || sim.sl) : "") || slatName(memoField(i.q, "라인타공 1면")) || "내추럴 오크";
+    if (sim.sl) sl = SLAT_LABEL[toneSlatKeyOf(sim, sim.sl)] || sl;   /* 03 시그니처 하단 세로결 — 시공 5색 밖은 내추럴 오크 */
     var slFace = sim.sp === "left" ? "좌측" : (sim.sp === "right" ? "우측" : (sim.sp === "back" ? "후면" : "후면"));
     var fl = (sim.fl ? (FLOOR_LABEL[sim.fl] || sim.fl) : "") || memoField(i.q, "바닥마감재") || memoPhrase(i.q, "마루") || "멜로우 오크";
     var money = i.money;
+    var fo = finishOf(sim, ab, sl);
     return ''
       + '<tr><th>등급</th><td><b>' + esc(i.grade || "—") + '</b></td></tr>'
       + '<tr><th>외경 규격</th><td><b>' + (i.w && i.d ? mm(i.w) + " × " + mm(i.d) + " ㎜" : "확인 중") + '</b><span class="tail">' + (i.w === 1500 && i.d === 1800 ? "최소 제작 규격" : "현장 실측 기준") + '</span></td></tr>'
@@ -1070,7 +1102,7 @@
       + '<tr><th>도어</th><td><b>' + esc(door) + '</b><span class="tail">' + esc(doorPos) + ' · 바깥 열림' + (hinge ? ' · ' + esc(hinge) : '') + '</span></td></tr>'
       + '<tr><th>시창</th><td><b>' + esc(winTxt) + '</b></td></tr>'
       + '<tr><th>조명</th><td><b>' + esc(light + (cen ? " · " + cen : "")) + '</b></td></tr>'
-      + '<tr><th>내부 마감</th><td><b>아트보드 ' + esc(ab) + '</b><span class="tail">라인타공 ' + esc(sl) + (slatStockText(sl) ? ' (' + esc(slatStockText(sl)) + ')' : '') + ' · ' + esc(slFace) + ' 1면</span></td></tr>'
+      + '<tr><th>내부 마감</th><td><b>' + esc(fo.main) + '</b><span class="tail">' + esc(fo.sub) + (fo.tone === "slat" ? '' : ' · ' + esc(slFace) + ' 1면') + '</span></td></tr>'
       + '<tr><th>바닥</th><td><b>강화마루 ' + esc(fl) + '</b></td></tr>'
       + '<tr><th>외부 마감</th><td><b>화이트 판넬 · 백색 4전 몰딩</b></td></tr>'
       + '<tr><th>결제 방법</th><td><b>' + esc(i.pay || "협의") + '</b><span class="tail">' + (i.payLink ? "페이히어 결제 링크 · 계약금·잔금 동일" : (i.pay === "카드결제" ? "페이히어 링크 발송 · 계약금·잔금 동일" : (i.pay === "현금결제" ? "부가세 0원" : "계좌 입금 · 증빙 요청 시 발행"))) + '</span></td></tr>'
@@ -1097,7 +1129,9 @@
     if (lowLight) cen = (cen && /6500|주광/.test(cen)) ? "주광색 6500K" : "주백색 4000K";
     var ab = (sim.ab ? (ARTBOARD_LABEL[sim.ab] || sim.ab) : "") || memoField(i.q, "아트보드 3면") || "연베이지";
     var sl = (sim.sl ? (SLAT_LABEL[sim.sl] || sim.sl) : "") || slatName(memoField(i.q, "라인타공 1면")) || "내추럴 오크";
+    if (sim.sl) sl = SLAT_LABEL[toneSlatKeyOf(sim, sim.sl)] || sl;   /* 03 시그니처 하단 세로결 — 시공 5색 밖은 내추럴 오크 */
     var fl = (sim.fl ? (FLOOR_LABEL[sim.fl] || sim.fl) : "") || memoField(i.q, "바닥마감재") || memoPhrase(i.q, "마루") || "멜로우 오크";
+    var tn = toneOfSim(sim);
     return {
       sim: sim,
       doorPos: doorInfo.pos,
@@ -1116,6 +1150,9 @@
       cen: cen,
       ab: ab,
       sl: sl,
+      tone: tn.tone,
+      toneLow: tn.low,
+      toneLowKey: tn.lowKey,
       slFace: sim.sp === "left" ? "좌측" : (sim.sp === "right" ? "우측" : "후면"),
       slSide: sim.sp || "back",
       fl: fl,
@@ -1229,6 +1266,7 @@
     var sim2 = sp.sim;
     var doorPos = sp.doorPos, winTxt = sp.winTxt, light = sp.light, ab = sp.ab, sl = sp.sl, slFace = sp.slFace, fl = sp.fl;
     var hinge = sp.hinge;
+    var fo2 = finishOf(sp.sim, ab, sl);
 
     var p1 = '<div class="page">'
       + headHtml("02", "시공 전 최종 도면·3D 확인서", 2)
@@ -1271,8 +1309,8 @@
       + footHtml("02", 1, 2) + '</div>';
 
     var chips = ''
-      + '<div class="chip"><i style="background:' + sp.abHex + '"></i><span><b>ARTBOARD</b>' + esc(ab) + '</span></div>'
-      + '<div class="chip"><i style="background:' + sp.slHex + '"></i><span><b>SLAT</b>' + esc(sl) + slatStockTag(sl) + '</span></div>'
+      + '<div class="chip"><i style="background:' + sp.abHex + '"></i><span><b>ARTBOARD</b>' + esc(ab) + (sp.tone === "art" ? ' · ' + esc(sp.toneLow) : '') + '</span></div>'
+      + '<div class="chip"><i style="background:' + sp.slHex + '"></i><span><b>' + (sp.tone === "slat" ? 'SLAT · 4면' : 'SLAT') + '</b>' + esc(sl) + slatStockTag(sl) + '</span></div>'
       + '<div class="chip"><i style="background:#C69A6B"></i><span><b>FLOOR</b>' + esc(fl) + '</span></div>'
       + '<div class="chip"><i style="background:#EFEAE1"></i><span><b>TRIM</b>백색 몰딩</span></div>';
 
@@ -1286,7 +1324,7 @@
       + '<tr><th>시창</th><td class="v"><b>' + esc(winTxt) + '</b>' + (sp.hasWin && winTxt.indexOf("중심") === -1 ? ' · 중심 높이 1,050 ㎜' : '') + '</td><td class="c"><span class="box"></span></td></tr>'
       + '<tr><th>조명</th><td class="v"><b>' + esc(light) + '</b> · ' + (sp.lowLight ? '천장 정중앙 직부 · 저층 공간 기준' : '2,100 ㎜ 기준') + '</td><td class="c"><span class="box"></span></td></tr>'
       + '<tr><th>콘센트</th><td class="v"><b>후면 벽 하단 1구 · 220 V 접지</b><small>마감 없는 알판 벽면 중 좌측·후면 선택 가능 · 유선 랜선은 같은 구멍으로 함께 인입 (고객 사전 구비)</small></td><td class="c"><span class="box"></span></td></tr>'
-      + '<tr><th>내부 마감</th><td class="v"><b>아트보드 ' + esc(ab) + '</b> · 라인타공 ' + esc(sl) + (slatStockText(sl) ? ' (' + esc(slatStockText(sl)) + ')' : '') + ' · ' + esc(slFace) + ' 1면<small>기본 후면, 좌측·우측 선택 가능</small></td><td class="c"><span class="box"></span></td></tr>'
+      + '<tr><th>내부 마감</th><td class="v"><b>' + esc(fo2.main) + '</b> · ' + esc(fo2.sub) + (fo2.tone === "slat" ? '' : ' · ' + esc(slFace) + ' 1면') + '<small>' + (fo2.tone === "slat" ? '하단 세로결 4면 · 상단 아트보드 ' + esc(ab) : (fo2.tone === "art" ? '상·하 반반 · 기본 후면 1면 라인타공' : '기본 후면, 좌측·우측 선택 가능')) + '</small></td><td class="c"><span class="box"></span></td></tr>'
       + '<tr><th>바닥</th><td class="v"><b>강화마루 ' + esc(fl) + '</b></td><td class="c"><span class="box"></span></td></tr>'
       + '<tr><th>외부 마감</th><td class="v"><b>화이트 판넬 · 백색 4전 몰딩</b></td><td class="c"><span class="box"></span></td></tr>'
       + '<tr><th>반입 경로</th><td class="v"><b>엘리베이터 반입</b>' + (floorInfo(i) ? ' · ' + esc(floorInfo(i)) : '') + '</td><td class="c"><span class="box"></span></td></tr>'
@@ -1357,7 +1395,7 @@
       + '<div class="b"><div class="k">DOOR</div><p><b>' + esc((wantsTwoDoors(i.grade) ? mm(i.dw) + " ㎜ 2짝" : mm(i.dw) + " ㎜ 1짝")) + '</b><br>바깥 열림' + (sp.hinge ? ' · ' + esc(sp.hinge) : '') + '</p></div>'
       + '<div class="b"><div class="k">WINDOW</div><p><b>' + esc(sp.hasWin ? (WIN_LABEL[sp.winSpec] || sp.winSpec) : "없음") + '</b><br>' + esc(sp.hasWin && sp.winWall ? (WALL_LABEL[sp.winWall] || sp.winWall) + " 벽" : (sp.hasWin ? "벽면" : "—")) + '</p></div>'
       + '<div class="b"><div class="k">LIGHT</div><p><b>' + esc(sp.lightTxt || "—") + '</b><br>' + esc(sp.cen || "—") + '</p></div>'
-      + '<div class="b"><div class="k">FINISH</div><p><b>아트보드 ' + esc(sp.ab) + '</b><br>라인타공 1면 · ' + esc(sp.slFace) + '</p></div>'
+      + '<div class="b"><div class="k">FINISH</div><p><b>' + esc(finishOf(sp.sim, sp.ab, sp.sl).main) + '</b><br>' + esc(sp.tone === "slat" ? '하단 세로결 4면 · ' + sp.sl : (sp.tone === "art" ? '상단 ' + sp.ab + ' · 하단 ' + sp.toneLow : '라인타공 1면 · ' + sp.slFace)) + '</p></div>'
       + '</div>'
       + '<div class="grow"></div>'
       + footHtml("03", 1, 2) + '</div>';

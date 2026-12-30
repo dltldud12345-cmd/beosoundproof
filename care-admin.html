@@ -377,7 +377,8 @@
   .gate input{width:100%;height:48px;margin-top:16px;border:1px solid var(--line);border-radius:12px;padding:0 14px;font-size:14px}
   .gate button{width:100%;height:48px;margin-top:9px;border:0;border-radius:12px;background:var(--ink);color:#fff;font-size:14.5px;font-weight:800}
   .gate .msg{min-height:18px;margin-top:9px;font-size:12.5px;font-weight:700;color:var(--warn)}
-  .gate a.mini{display:inline-block;margin-top:12px;font-size:12.5px;font-weight:800;color:var(--accent-d)}
+  /* 2026-12-30 — 게이트 보조 링크 터치 영역 44px (19.4px → 44px · Slot 4-C F4) */
+  .gate a.mini{display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin-top:8px;padding:0 8px;font-size:12.5px;font-weight:800;line-height:1.35;color:var(--accent-d)}
 
   .loading{padding:40px 0;text-align:center;color:var(--muted);font-size:13.5px;font-weight:700}
   .toast{
@@ -1535,7 +1536,7 @@
     var sim = simOf(q) || {};
     var w = Number(q.width_mm || sim.w || 0);
     var d = Number(q.depth_mm || sim.d || 0);
-    var h = Number(q.height_mm || sim.h || 0);
+    var h = displayOuterH(q, Number(q.height_mm || sim.h || 0));
     var qs = queryOf([
       ["w", w || ""], ["d", d || ""], ["h", h || ""], ["ds", "front"],
       ["gr", BP_GRADE_Q[sim.model]],
@@ -1545,6 +1546,9 @@
       ["ws", sim.win], ["wc", sim.win && sim.win !== "none" ? 1 : ""], ["wn", sim.wp],
       ["bb", sim.ab ? (ARTBOARD_LABEL[sim.ab] || sim.ab) : ""],
       ["sl", sim.sl ? (SLAT_LABEL[sim.sl] || sim.sl) : ""],
+      /* 02 투톤·03 시그니처 마감 트림 — 도면 링크에도 그대로 */
+      ["fin", (sim.tone === "art" || sim.tone === "slat") ? sim.tone : ""],
+      ["low", sim.tone === "art" ? (ARTBOARD_LABEL[sim.tl] || "") : ""],
       ["fl", sim.fl ? (FLOOR_LABEL[sim.fl] || sim.fl) : ""],
       ["dw", dwBp],
       ["from", "care"]
@@ -1565,6 +1569,8 @@
         var dec = O.decode(res.code);
         if (dec && dec.kind === "result") sel = dec.sel;
       }
+      /* 2026-12-30 — 고객 선택 결과가 없으면 [SIM_SPEC]·[BP] 폴백 선택(selFallback)으로 연다 — 02 투톤·03 시그니처가 01 스탠다드로 열리지 않게 */
+      if (!sel){ var cfx = confirmedFacts(q); sel = cfx.sel || null; }
       var rel = O.simUrl(ac.c, sel || O.defaultSel(ac.c));
       try { return new URL(rel, location.href).href; } catch(e){ return "https://" + SITE + "/" + rel; }
     } catch(e){ return ""; }
@@ -1645,6 +1651,23 @@
     }
     return 0;
   }
+  /* 📏 높이·문 폭 정본 (2026-12-30 · docs/manufacturing-rules.md · admin.html displayOuterH 와 같은 기준)
+     · 예전 접수 기본값 2,280 은 알판 기준 — 외고 표시·도면·링크는 등급 표준 외고로 본다:
+       슈퍼싱글·슈퍼싱글 플러스 2,195 · 더블 2,207.5 · 더블+바닥 방진·고출력 2,217.5
+     · 문 폭 표시 정본은 700(600/700/800) — 시공 개구부는 +2㎜ (602·702·802 는 표시값 600·700·800 으로 되돌린다) */
+  function stdOuterHOf(q){
+    var sim = simOf(q) || {};
+    if (/더블/.test(gradeOf(q))) return (sim.fv || memoField(q, "바닥 방진·고출력")) ? 2217.5 : 2207.5;
+    return 2195;
+  }
+  function displayOuterH(q, h){
+    var v = Math.round(Number(h) * 10) / 10;
+    return Math.round(v) === 2280 ? stdOuterHOf(q) : v;
+  }
+  function doorDisplayW(v){
+    var n = Math.round(Number(v) || 0);
+    return (n === 602 || n === 702 || n === 802) ? n - 2 : n;
+  }
   /* 카드 데이터 → 옵션 선택 계약 값. 없는 값은 지어내지 않는다(기본값을 쓴 경우 경고 1줄). */
   function optionContractOf(q){
     var e = effectiveQuote(q);
@@ -1657,14 +1680,17 @@
     if (!(d >= 800 && d <= 5000)) d = Math.round(Number(sim.d || 0));
     if (!(w >= 800 && w <= 5000)){ var mw = optMemoNum(e.memo, ["가로"]); w = (mw >= 800 && mw <= 5000) ? mw : 0; }
     if (!(d >= 800 && d <= 5000)){ var md = optMemoNum(e.memo, ["세로"]); d = (md >= 800 && md <= 5000) ? md : 0; }
-    var h = Math.round(Number(e.height_mm || 0)), hSrc = (h >= 1200 && h <= 3000) ? "db" : "";
+    var stdH = stdOuterHOf(e);
+    var h = Math.round(Number(e.height_mm || 0) * 10) / 10, hSrc = (h >= 1200 && h <= 3000) ? "db" : "";
     if (!hSrc){
       var mh = optMemoNum(e.memo, ["외고"]);
-      if (mh >= 1200 && mh <= 3000){ h = mh; hSrc = "memo"; } else { h = 2280; hSrc = "default"; }
+      if (mh >= 1200 && mh <= 3000){ h = mh; hSrc = "memo"; } else { h = stdH; hSrc = "default"; }
     }
-    var dw = 702, dwSrc = "default";
+    /* 구 접수 기본값 2,280 → 등급 표준 외고로 정규화 (저장값 height_mm 은 건드리지 않는다) */
+    if (Math.round(h) === 2280) h = stdH;
+    var dw = 700, dwSrc = "default";
     var mdw = optMemoNum(e.memo, ["문\\s*폭", "문폭"]);
-    if (mdw >= 500 && mdw <= 1200){ dw = mdw; dwSrc = "memo"; }
+    if (mdw >= 500 && mdw <= 1200){ dw = doorDisplayW(mdw); dwSrc = "memo"; }
     var amt = Math.round(Number(i.money.total || 0));
     if (!(amt > 0) || !isFinite(amt)) amt = 0;
     var day = kstDay(e.created_at) || todayLocal();
@@ -1683,9 +1709,9 @@
     if (!amt) blockers.push("계약 금액(총액)이 비어 있어 옵션 링크를 만들 수 없습니다 — admin.html에서 금액을 먼저 입력해 주세요.");
     if (!gk) warns.push("등급 정보가 없어 슈퍼싱글 기준으로 열었습니다.");
     var defs = [];
-    if (hSrc === "default") defs.push("높이 2,280");
-    if (dwSrc === "default") defs.push("문 폭 702");
-    if (defs.length) warns.push("높이·문 폭 값이 DB에 없어 표준(" + defs.join(" · ") + ")으로 열었습니다.");
+    if (hSrc === "default") defs.push("높이 " + num(stdH));
+    if (dwSrc === "default") defs.push("문 폭 " + num(dw));
+    if (defs.length) warns.push("높이·문 폭 값이 DB에 없어 표준(" + defs.join(" · ") + ")으로 열었습니다. 문 폭은 문짝 기준이고 시공 개구부는 +2 ㎜입니다.");
     var c = { id: cid, n: name, g: gk || "single", w: w || 2000, d: d || 2000, h: h, dw: dw, amt: amt,
               dep: 1, dd: dd, m: "", i: inc };
     return { c: c, w: w, d: d, h: h, dw: dw, amt: amt, gLabel: gLabel || "슈퍼싱글", ok: blockers.length === 0,
@@ -1766,7 +1792,7 @@
     if (dp > amt) dp = amt;
     var paid = cs.phase.k !== "contract";   /* 계약금·시공 완료·잔금 완료 모두 계약금 입금 확인 상태(dep:1) */
     var dc = doorContractOf(e);
-    return { g: oc.c.g || "single", w: oc.w || 0, d: oc.d || 0, h: oc.h || 2280, dw: oc.dw || 702,
+    return { g: oc.c.g || "single", w: oc.w || 0, d: oc.d || 0, h: oc.h || 2195, dw: oc.dw || 700,
              amt: amt, dp: dp, dep: paid ? 1 : 0, dd: paid ? (oc.c.dd || todayLocal()) : "", nt: "",
              ds: dc.ds, da: dc.da, hg: dc.hg, df: dc.df };
   }
@@ -1777,7 +1803,7 @@
     var st = allinSet(e);
     var amt = Math.max(0, Math.round(Number(String(st.amt).replace(/[^0-9]/g, "")) || 0));
     var dp = Math.max(0, Math.min(amt, Math.round(Number(String(st.dp).replace(/[^0-9]/g, "")) || 0)));
-    var w = Math.round(Number(st.w) || 0), d = Math.round(Number(st.d) || 0), h = Math.round(Number(st.h) || 0), dw = Math.round(Number(st.dw) || 0);
+    var w = Math.round(Number(st.w) || 0), d = Math.round(Number(st.d) || 0), h = Math.round(Number(st.h) * 10) / 10, dw = Math.round(Number(st.dw) || 0);
     var g = ALLIN_GRADE_LABEL[st.g] ? st.g : "single";
     var c = Object.assign({}, oc.c, {
       g: g, w: w, d: d, h: h, dw: dw,
@@ -1793,8 +1819,8 @@
     if (!(dw >= 500 && dw <= 1200)) blockers.push("문 폭은 500~1,200 ㎜ 사이여야 합니다 — admin.html ⚡ 빠른 수정에서 확인해 주세요.");
     if (!(amt > 0)) blockers.push("총액이 비어 있습니다 — admin.html에서 금액을 먼저 입력해 주세요.");
     if (dp > 0 && dp >= amt) warns.push("계약금이 총액과 같거나 커서 잔금이 0원으로 계산됩니다.");
-    if (oc.hSrc === "default") warns.push("높이가 DB에 없어 표준 2,280 ㎜로 채웠습니다 — 다르면 admin.html에서 외고를 고쳐 주세요.");
-    if (oc.dwSrc === "default") warns.push("문 폭이 DB에 없어 표준 702 ㎜로 채웠습니다 — 다르면 admin.html에서 문 폭을 고쳐 주세요.");
+    if (oc.hSrc === "default") warns.push("높이가 DB에 없어 표준 " + num(stdOuterHOf(e)) + " ㎜로 채웠습니다 — 다르면 admin.html에서 외고를 고쳐 주세요.");
+    if (oc.dwSrc === "default") warns.push("문 폭이 DB에 없어 표준 700 ㎜(시공 개구부 702 ㎜)로 채웠습니다 — 다르면 admin.html에서 문 폭을 고쳐 주세요.");
     if (!st.df) warns.push("문 위치가 미정입니다 — 고객이 care-beta 3D에서 직접 고릅니다(admin.html ⚡ 빠른 수정에서 미리 잠글 수 있습니다).");
     return Object.assign({}, oc, {
       c: c, w: w, d: d, h: h, dw: dw, amt: amt, dp: dp, bl: c.bl, dep: c.dep,
@@ -1893,7 +1919,7 @@
       if (dec && dec.kind === "result"){
         var rc = dec.contract;
         /* 결과 코드의 계약 값이 지금 링크의 계약 값과 같을 때만 붙인다 — 입금 상태·계약금·문 위치·메모가 바뀌었으면 뺀다. */
-        if (rc.id === ac.c.id && rc.amt === ac.c.amt && rc.w === ac.c.w && rc.d === ac.c.d && rc.h === ac.c.h
+        if (rc.id === ac.c.id && rc.amt === ac.c.amt && rc.w === ac.c.w && rc.d === ac.c.d && Math.round(rc.h * 10) === Math.round(ac.c.h * 10)
             && rc.g === ac.c.g && rc.dw === ac.c.dw && rc.dep === ac.c.dep && rc.dp === ac.c.dp && rc.nt === ac.c.nt
             && rc.ds === ac.c.ds && rc.da === ac.c.da && rc.hg === ac.c.hg && rc.df === ac.c.df) rpart = "&r=" + res.code;
       }
@@ -2446,6 +2472,16 @@
     if (sim.pr) sel.pr = sim.pr;
     if (sim.light === "cob" || sim.light === "rail" || sim.light === "rail_u") sel.li = sim.light;
     if (sim.lt) sel.lt = sim.lt;
+    /* 2026-12-30 — [SIM_SPEC] tone(off·art·slat) · tl(하단 아트보드 키) 정본을 마감 트림으로 읽는다.
+       02 투톤 = 상단 sim.ab · 하단 sim.tl(반반) / 03 시그니처 = 상단 sim.ab · 하단 세로결 sim.sl(시공 5색 TONE_SLAT 만) */
+    if (sim.tone === "art" || sim.tone === "slat") sel.fin = sim.tone;
+    if (sim.tl){
+      var tlKey = (O.AB_LEGACY && O.AB_LEGACY[sim.tl]) || sim.tl;
+      if (O.ARTBOARD && O.ARTBOARD.some(function(x){ return x.v === tlKey; })) sel.low = tlKey;
+    }
+    if (sel.fin === "slat" && O.TONE_SLAT && O.TONE_SLAT.indexOf(sel.sl) < 0) sel.sl = "oak";
+    /* 저층 공간(외고 ≤1,850㎜)은 3D 접수 값과 상관없이 원형 직부등 1구 고정 (option-select lowCeiling 과 같은 기준) */
+    if (ac && ac.h && ac.h <= 1850) sel.li = "slim1";
     return sel;
   }
   function confirmedFacts(q){
@@ -3071,7 +3107,7 @@
      · 외부 CDN 없음 — 저장소 안 assets/care/html2canvas.min.js 만 쓴다. */
   var ORD_PDF = { busy: false, quiet: false, key: "", blob: null, libP: null, p: null, run: 0 };
   var ORD_PDF_LIB = "assets/care/html2canvas.min.js?v=20261229b";
-  var ORD_PDF_CSS = "assets/care/ord-pdf.css?v=20261229b";
+  var ORD_PDF_CSS = "assets/care/ord-pdf.css?v=20261230a";
   var A4 = { w: 595.28, h: 841.89, m: 28.346, cw: 538.583 };   /* A4 pt · 여백 10mm(28.346pt) · 내용폭 190mm */
   var ORD_CAP_W = 718.11;    /* 190mm @96dpi — 인쇄 @page margin 10mm 와 같은 폭 */
   var ORD_CAP_EXTRA = 240;   /* 아래로 넉넉히 찍은 뒤 마지막 글자 아래만 남기고 잘라 낸다 */
@@ -3487,10 +3523,10 @@
     var pickSel = optSelOf(q);
     var doorPick = (!lockD && pickSel && O.doorOf) ? O.doorOf(ac.c, pickSel) : null;
     var doorTxt = lockD
-      ? (O.DOOR_SIDE_LABEL[lockD.ds] + " · " + O.DOOR_ALIGN_LABEL[lockD.da] + " · " + O.DOOR_HINGE_LABEL[lockD.hg] + " · 문\u00A0폭\u00A0" + num(ac.dw) + "\u00A0㎜")
+      ? (O.DOOR_SIDE_LABEL[lockD.ds] + " · " + O.DOOR_ALIGN_LABEL[lockD.da] + " · " + O.DOOR_HINGE_LABEL[lockD.hg] + " · 문\u00A0폭\u00A0" + num(ac.dw) + "\u00A0㎜ · 개구부\u00A0" + num(ac.dw + 2) + "\u00A0㎜")
       : (doorPick
-          ? (O.DOOR_SIDE_LABEL[doorPick.ds] + " · " + O.DOOR_ALIGN_LABEL[doorPick.da] + " · " + O.DOOR_HINGE_LABEL[doorPick.hg] + " · 문\u00A0폭\u00A0" + num(ac.dw) + "\u00A0㎜")
-          : ("미정 — 고객이 care-beta 3D에서 선택 · 문\u00A0폭\u00A0" + num(ac.dw) + "\u00A0㎜"));
+          ? (O.DOOR_SIDE_LABEL[doorPick.ds] + " · " + O.DOOR_ALIGN_LABEL[doorPick.da] + " · " + O.DOOR_HINGE_LABEL[doorPick.hg] + " · 문\u00A0폭\u00A0" + num(ac.dw) + "\u00A0㎜ · 개구부\u00A0" + num(ac.dw + 2) + "\u00A0㎜")
+          : ("미정 — 고객이 care-beta 3D에서 선택 · 문\u00A0폭\u00A0" + num(ac.dw) + "\u00A0㎜ · 개구부\u00A0" + num(ac.dw + 2) + "\u00A0㎜"));
     /* 💰 옵션 선택 결과가 있으면 총액·잔금을 옵션 추가금까지 반영한 정본 공식으로 보여 준다(계약금 고정)
        계약금은 기록 계약금(ac.dp)만 rec 로 넘기고, 없으면 BEO_PAY 가 기본 트림 50% 로 정한다(정액 150만 금지). */
     var acPay = optPayOf(q, { total: ac.amt, deposit: ac.dp });
@@ -3532,7 +3568,13 @@
         var rd = O.decode(rres.code);
         if (rd && rd.kind === "result") rsel = rd.sel;
       }
-      var bpClient = O.blueprintClientUrl(ac.c, rsel || O.defaultSel(ac.c), { customer: ac.c.n || "", date: todayLocal(), back: location.href.split("#")[0] });
+      var cfx = confirmedFacts(q);
+      var bpClient = O.blueprintClientUrl(ac.c, rsel || cfx.sel || O.defaultSel(ac.c), { customer: ac.c.n || "", date: todayLocal(), back: location.href.split("#")[0] });
+      /* 2026-12-30 — 02 투톤·03 시그니처 마감 트림(fin · low)을 고객 도면 링크에도 그대로 싣는다 */
+      if (bpClient && cfx.fin !== "off"){
+        bpClient = bpSetParam(bpClient, "fin", cfx.fin);
+        if (cfx.fin === "art") bpClient = bpSetParam(bpClient, "low", cfx.bbLow);
+      }
       if (bpClient) acts += '<a class="obtn" data-allinbp="' + esc(q.id) + '" href="' + esc(bpClient) + '" target="_blank" rel="noopener">' + ic("plan") + '<span>고객 도면 A-101</span></a>';
       else acts += '<button type="button" class="obtn" disabled aria-disabled="true">' + ic("plan") + '<span>고객 도면 A-101</span></button>';
     } else {
@@ -3581,23 +3623,38 @@
       ? (WIN_LABEL[sim.win] || sim.win) + (sim.wp ? " · " + (WALL_LABEL[sim.wp] || sim.wp) : "")
       : (sim.win === "none" ? "" : memoField(e, "창문"));
     if (winTxt && !/없/.test(winTxt)) opts.push("시창 " + winTxt);
+    var tone = (sim.tone === "art" || sim.tone === "slat") ? sim.tone : "";
+    var lowTxt = (sim.tl && ARTBOARD_LABEL[sim.tl]) ? ARTBOARD_LABEL[sim.tl] : "진베이지";
     var abTxt = (sim.ab ? (ARTBOARD_LABEL[sim.ab] || sim.ab) : "") || memoField(e, "아트보드 3면");
-    if (abTxt) opts.push("아트보드 " + abTxt);
-    var slTxt = (sim.sl ? (SLAT_LABEL[sim.sl] || sim.sl) : "") || slatName(memoField(e, "라인타공 1면"));
-    if (slTxt) opts.push("라인타공 " + slTxt + (sim.sp ? " · " + (WALL_LABEL[sim.sp] || sim.sp) + " 1면" : ""));
+    /* 2026-12-30 — [SIM_SPEC] tone·tl 정본: 02 투톤(상단 ab · 하단 tl 반반) · 03 시그니처(상단 아트보드 · 하단 세로결 4면) */
+    if (tone === "art") opts.push("02 투톤 · 상단 아트보드 " + (abTxt || "연베이지") + " · 하단 " + lowTxt + " (반반)");
+    else if (tone === "slat") opts.push("03 시그니처 · 상단 아트보드 " + (abTxt || "연베이지"));
+    else if (abTxt) opts.push("아트보드 " + abTxt);
+    var slKey = sim.sl;
+    /* 03 시그니처 하단 세로결은 시공 5색(TONE_SLAT)만 — 목록 밖 색이 실려 있으면 내추럴 오크로 보정해 보여 준다 */
+    if (tone === "slat" && slKey && window.BEOOption && window.BEOOption.TONE_SLAT && window.BEOOption.TONE_SLAT.indexOf(slKey) < 0) slKey = "oak";
+    var slTxt = (slKey ? (SLAT_LABEL[slKey] || slKey) : "") || slatName(memoField(e, "라인타공 1면"));
+    if (slTxt){
+      if (tone === "slat") opts.push("하단 세로결 라인타공 " + slTxt + " · 4면");
+      else opts.push("라인타공 " + slTxt + (sim.sp ? " · " + (WALL_LABEL[sim.sp] || sim.sp) + " 1면" : ""));
+    }
     var flTxt = (sim.fl ? (FLOOR_LABEL[sim.fl] || sim.fl) : "") || memoField(e, "바닥마감재");
     if (flTxt) opts.push("마루 " + flTxt);
-    var lightTxt = sim.light === "slim1" ? "원형 직부등 1구" : (sim.light === "rail_u" ? "레일등 ㄷ자" : (sim.light === "rail" ? "레일등" : (sim.light === "cob" ? "COB 매립등 2구" : memoField(e, "조명"))));
+    /* 저층 공간(외고 ≤1,850㎜)은 COB·레일등 대신 원형 직부등 1구 고정 — 시트·의뢰서와 같은 표기 (Slot 4-C F5) */
+    var hNum = Number(e.height_mm || 0) ? displayOuterH(e, e.height_mm) : (sim.h ? displayOuterH(e, sim.h) : 0);
+    var lowCeil = hNum > 0 && hNum <= 1850;
+    var lightTxt = (lowCeil || sim.light === "slim1") ? "원형 직부등 1구" : (sim.light === "rail_u" ? "레일등 ㄷ자" : (sim.light === "rail" ? "레일등" : (sim.light === "cob" ? "COB 매립등 2구" : memoField(e, "조명"))));
     if (lightTxt) opts.push(lightTxt);
+    var isSlim = lowCeil || sim.light === "slim1";
     var cenTxt = sim.lt ? (sim.lt === "6500" ? "주광색 6500K" : "주백색 4000K") : memoField(e, "중앙등");
-    if (cenTxt && !/상담/.test(cenTxt)) opts.push("중앙등 " + cenTxt);
+    if (cenTxt && !/상담/.test(cenTxt)) opts.push((isSlim ? "색온도 " : "중앙등 ") + cenTxt);
     var pjMemo = memoField(e, "추가 옵션");
     if (sim.pr === "in600" || /프로젝트창\s*600\s*(×|x|X|\*)\s*600/.test(pjMemo)) opts.push("프로젝트창 포함 · 600×600");
     else if (sim.pr === "in" || /프로젝트창/.test(pjMemo)) opts.push("프로젝트창 포함 · 1,200×600");
     if (sim.door) opts.push("도어 " + (DOOR_LABEL[sim.door] || sim.door) + (hingeTxtOf(e) ? " · " + hingeTxtOf(e) : ""));
     if (pm.pay || payOf(e)) opts.push("결제 " + (payOf(e) || pm.pay));
-    var ww = Number(e.width_mm || sim.w || 0), dd = Number(e.depth_mm || sim.d || 0), hh = Number(e.height_mm || 0);
-    var size = [e.width_mm, e.depth_mm, e.height_mm].filter(function(v){ return !!v; })
+    var ww = Number(e.width_mm || sim.w || 0), dd = Number(e.depth_mm || sim.d || 0), hh = hNum;
+    var size = [e.width_mm, e.depth_mm, hh || null].filter(function(v){ return !!v; })
       .map(function(v){ return mm(v); }).join(" × ");
     return {
       name: e.customer_name || "성함 미기재",
