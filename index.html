@@ -570,6 +570,19 @@
   .filter b{font-size:var(--fs-2);font-weight:600;opacity:.75}
   .filter:hover{border-color:rgba(244,241,234,.55);color:#fff}
   .filter[aria-pressed="true"]{background:var(--on-dark);border-color:var(--on-dark);color:var(--ink)}
+  /* ============ 2026-12-30 · 시공사례 필터 1줄 고정(≤640px) — 3+1 고아 줄바꿈 제거 ============
+     ≤640px: 줄바꿈 없이 4개가 한 줄. 라벨 12px·카운트 10.5px·안쪽 간격 3px·좌우 패딩 6px,
+     flex:1 1 auto로 남는 폭을 버튼에 고르게 나눠 360px에서도 버튼당 여유 ≈4px(터치 높이 44px 유지). */
+  @media (max-width:640px){
+    .filters{flex-wrap:nowrap;gap:5px}
+    .filter{flex:1 1 auto;min-width:0;padding:0 6px;gap:3px;justify-content:center;font-size:12px;letter-spacing:-.02em;white-space:nowrap}
+    .filter b{font-size:10.5px}
+  }
+  @media (max-width:359px){
+    .filters{gap:4px}
+    .filter{padding:0 4px;gap:2px;font-size:11px}
+    .filter b{font-size:10px}
+  }
   .gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(8px,1vw,14px);grid-auto-flow:dense}
   .pcard{position:relative;display:block;width:100%;aspect-ratio:4/3;border-radius:var(--r-card);overflow:hidden;background:#191C1A;color:var(--on-dark);text-align:left;cursor:zoom-in;isolation:isolate}
   .pcard[hidden]{display:none}
