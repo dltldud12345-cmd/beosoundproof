@@ -661,7 +661,7 @@ let consultUiKey = '';
 function consultItems(){
   const out = [];
   if (isCustomDims()) out.push({ k:'dims', label:'계약 특주 치수', tx:`외경 ${dimText()} — 등급 최소 규격과 다른 특주 치수` });
-  if (heightPreviewOn()) out.push({ k:'height', label:'특주 높이', tx:`외경 높이 ${fmt(CUSTOM_H_MM)}mm — 표준 2,280mm와 다른 주문 높이` });
+  if (heightPreviewOn()) out.push({ k:'height', label:'특주 높이', tx:`외경 높이 ${fmt(CUSTOM_H_MM)}mm — 표준 2,195mm와 다른 주문 높이` });
   if (Number(estimate().total) >= BIG_CONTRACT_MIN) out.push({ k:'big', label:'대형 규격·고액 구성', tx:'부스 본체와 음향·추가 품목을 나누어 맞춤 상담으로 안내' });
   if (acActive()) out.push({ k:'acoustic', label:'룸 어쿠스틱', tx:acFullSummary() });
   if (lab.on && lab.inst === 'drum') out.push({ k:'drum', label:'드럼 배치', tx:'전자드럼 — 진동·음량이 커서 별도 상담으로 확인' });
