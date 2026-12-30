@@ -130,11 +130,12 @@ const SLAT = [
   { v:'ash',      label:'애쉬 오크',   hex:'#B1A28C', grain:'#786A57', code:'007' },
   { v:'dark',     label:'다크 월넛',   hex:'#514032', grain:'#281C14', code:'008' }
 ];
-/* 매립등은 주백색 4000K 고정 · 레일등은 라인타공 면 내부 2,100mm 이상의 기본값 */
+/* 조명 기구 3종 — 색온도(4000K/6500K)는 아래 '조명 무드' 글라스 토글이 정합니다.
+   2026-12-30 — 버튼에 '4000K' 를 박아 두면 무드 6500K 와 화면에서 서로 모순돼 보였습니다. */
 const LIGHT = [
-  { v:'cob4000', label:'COB 매립등 4000K', sub:'2구 · 주백색', temp:4000 },
-  { v:'rail',    label:'레일등',           sub:'대형 공간',   temp:4000 },
-  { v:'rail_u',  label:'레일등 ㄷ자',      sub:'문 쪽 제외 3면 · 400 이격', temp:4000 }
+  { v:'cob4000', label:'COB 매립등', sub:'2구' },
+  { v:'rail',    label:'레일등',           sub:'대형 공간' },
+  { v:'rail_u',  label:'레일등 ㄷ자',      sub:'문 쪽 제외 3면 · 400 이격' }
 ];
 const LEDTEMP = [
   { v:'4000', label:'주백색 4000K', hex:'#FFEFD0', light:'#FFE1B8', wash:'#FFE3BF' },
@@ -2457,7 +2458,7 @@ function buildPanel(){
           </button>`).join('')}
         </div>
       </div>
-      <p class="note" id="lightNote">COB 매립등 2구를 주백색 4000K로 시공합니다. 라인타공 면 내부 2,100mm 이상은 레일등이 기본입니다.</p>
+      <p class="note" id="lightNote">COB 매립등 2구를 시공합니다. 조명 무드 주백색 4000K · 아늑한 밤 · 원하시면 레일등으로 바꾸실 수 있습니다.</p>
     </section>
         </div>
       </details>
@@ -2697,7 +2698,7 @@ function syncAccValues(){
     slat: state.tone === 'art' ? `포인트 1면 ${s.label} (${s.code || ''}) · 하단 ${fmt(toneSplitNow().low)}` : (state.tone === 'slat' ? `포인트 1면 풀 + 3면 하단 세로결 · ${s.label} (${s.code || ''})`
       : `${s.label} · ${WALL_LABEL[state.slatPos || 'back']}${slatFaces() > 1 ? ' · 2면' : ''}`),
     light: lowCeilOn() ? '원형 직부등 1구 (' + (state.ledTemp === '6500' ? '주광색 6500K' : '주백색 4000K') + ')'
-      : ((state.light === 'rail' ? '레일등' : (state.light === 'rail_u' ? '레일등 ㄷ자' : 'COB 2구 · ' + (state.ledTemp === '6500' ? '6500K' : '4000K')))
+      : ((state.light === 'rail' ? '레일등' : (state.light === 'rail_u' ? '레일등 ㄷ자' : 'COB 매립등 2구')) + ' · ' + (state.ledTemp === '6500' ? '주광색 6500K' : '주백색 4000K')
       + (lampModeNow() === 'all' ? '' : (lampModeNow() === 'center' ? ' · 중앙등만' : ' · COB 무드만'))),
     floor: f.label,
     ship: est.ship ? `${est.shipLabel} +${fmt(est.ship)}` : '수도권 무료',
@@ -3007,7 +3008,18 @@ function onPanelClick(e){
       showToast(`시창을 ${WALL_LABEL[target]} 벽에 넣었습니다. ${WALL_LABEL[state.slatPos || 'back']} 벽의 타공판과는 같이 시공할 수 없습니다.`);
     }
   }
-  else if (group === 'project') state.project = value;
+  /* ---- 조명 무드(색온도) — 4000K 아늑한 밤 ↔ 6500K 환한 낮 ----------------
+     2026-12-30 — rebuild 없이 재질 색·세기만 0.32초 페이드(카메라 이동 0 · 지오 재생성 0). */
+  if (group === 'ledTemp'){
+    if (state.ledTemp === value) return;
+    state.ledTemp = value;
+    gaOption('ledTemp', value, true);
+    syncUI();
+    applyLedTemp(true);
+    flashOption('light');
+    return;
+  }
+  if (group === 'project') state.project = value;
   else state[group] = value;
   /* 저층 공간(?h=≤1,850) — 조명은 원형 직부등 1구 고정. 칩은 숨겨 두었지만 키보드·프로그램 클릭도 막는다 */
   if (group === 'light' && lowCeilOn()){
@@ -3216,7 +3228,7 @@ function renderCompareBody(out){
     ['규격', sp => `${fmt(sp.w)} × ${fmt(sp.d)}`],
     ['아트보드', sp => pick(ARTBOARD, sp.ab).label],
     ['라인타공', sp => `${pick(SLAT, sp.sl).label} · ${WALL_LABEL[sp.sp] || '후면'}`],
-    ['조명', sp => sp.light === 'slim1' ? '원형 직부등 1구' : (sp.light === 'rail' ? '레일등' : (sp.light === 'rail_u' ? '레일등 ㄷ자' : 'COB 2구 4000K'))],
+    ['조명', sp => sp.light === 'slim1' ? '원형 직부등 1구' : (sp.light === 'rail' ? '레일등' : (sp.light === 'rail_u' ? '레일등 ㄷ자' : 'COB 매립등 2구'))],
     ['중앙등', sp => sp.lt === '6500' ? '주광색 6500K' : '주백색 4000K'],
     ['바닥 마루', sp => pick(FLOOR, sp.fl).label],
     ['문 · 경첩', sp => `${(DOORS.find(d => d.v === sp.door) || DOORS[0]).label} · ${sp.hg === 'left' ? '좌경첩' : '우경첩'}`],
@@ -3284,7 +3296,7 @@ function specRows(){
     const ltP = pick(LEDTEMP, state.ledTemp);
     rows.push({ k:'조명', v:`원형 직부등 1구 (${ltP.label})`, chg:true, chip:ltP.hex, sub:`저층 공간(외고 ${fmt(CUSTOM_H_MM)}mm 이하) · 상부 매립등 없음` });
   } else {
-    rows.push({ k:'조명', v:(state.light === 'rail' ? '레일등' : (state.light === 'rail_u' ? '레일등 ㄷ자 · 문 쪽 제외' : 'COB 매립등 2구 · 주백색 4000K')) + (lampModeNow() === 'all' ? '' : (lampModeNow() === 'center' ? ' · 중앙등만 ON' : ' · COB 무드만 ON')), chg:(state.light !== defaultLight() || lampModeNow() !== 'all'), chip:'', sub:(state.light === 'rail_u' ? '문 쪽 제외 · 400 이격 · 스팟 '+railUPlan().heads+'개' : (state.light === 'rail' ? (railRequired() ? '내부 '+fmt(slatLineLen())+'mm · 자동 레일' : '천장 트랙') : '2구 스위치 분리')) });
+    rows.push({ k:'조명', v:(state.light === 'rail' ? '레일등' : (state.light === 'rail_u' ? '레일등 ㄷ자 · 문 쪽 제외' : 'COB 매립등 2구')) + (lampModeNow() === 'all' ? '' : (lampModeNow() === 'center' ? ' · 중앙등만 ON' : ' · COB 무드만 ON')), chg:(state.light !== defaultLight() || lampModeNow() !== 'all'), chip:'', sub:(state.light === 'rail_u' ? '문 쪽 제외 · 400 이격 · 스팟 '+railUPlan().heads+'개' : (state.light === 'rail' ? (railRequired() ? '내부 '+fmt(slatLineLen())+'mm · 자동 레일' : '천장 트랙') : '2구 스위치 분리')) });
     rows.push({ k:'중앙등', v:pick(LEDTEMP, state.ledTemp).label, chg:state.ledTemp !== DEFAULTS.ledTemp, chip:pick(LEDTEMP, state.ledTemp).hex, sub:'천장 ' + centralLightPlan().label });
   }
   rows.push({ k:'바닥', v:f.label + (state.floorvib ? ' · 방진·고출력' : ''), chg:(state.floor !== DEFAULTS.floor || state.floorvib), chip:f.hex, sub:'강화마루' });
@@ -3508,15 +3520,16 @@ function syncUI(light){
   });
   syncCenNote();
   syncToneUI();
+  const moodK = state.ledTemp === '6500' ? '주광색 6500K · 환한 낮' : '주백색 4000K · 아늑한 밤';
   if ($('#lightNote')) $('#lightNote').textContent = lowC
     ? LOW_CEIL_MSG
     : (lockRail
         ? '라인타공 면 내부 ' + fmt(slatLineLen()) + 'mm(2,100mm 이상)은 레일등(천장 트랙)으로 시공합니다. COB 매립등은 이 규격에서 선택할 수 없습니다.'
         : (state.light === 'rail'
-            ? '레일등을 선택하셨습니다. COB 매립등 2구(주백색 4000K)로 바꾸실 수 있습니다.'
+            ? '레일등을 선택하셨습니다. 현재 조명 무드 ' + moodK + ' · COB 매립등 2구로 바꾸실 수 있습니다.'
             : (state.light === 'rail_u'
-                ? '레일등 ㄷ자 — 문 쪽을 뺀 좌·뒤·우 3면에 벽 안쪽면 400mm 이격으로 3줄을 깝니다. ㄱ자 코너 2개 · 스팟 '+railUPlan().heads+'개 + 중앙등 1구.'
-                : 'COB 매립등 2구를 주백색 4000K로 시공합니다. 원하시면 레일등으로 바꾸실 수 있습니다.')));
+                ? '레일등 ㄷ자 — 문 쪽을 뺀 좌·뒤·우 3면에 벽 안쪽면 400mm 이격으로 3줄을 깝니다. ㄱ자 코너 2개 · 스팟 '+railUPlan().heads+'개 + 중앙등 1구 · ' + moodK + '.'
+                : 'COB 매립등 2구를 시공합니다. 조명 무드 ' + moodK + ' · 원하시면 레일등으로 바꾸실 수 있습니다.')));
   syncPresetUI();
   const swAc = $('#swAc');
   if (swAc) swAc.setAttribute('aria-checked', state.ac ? 'true' : 'false');
@@ -4253,7 +4266,7 @@ function updateLegend(){
     ${state.tone === 'off' ? `<span class="lg"><i style="background:${s.hex}"></i>라인타공 ${s.label}${slatFaces() > 1 ? ' · 2면' : ''}</span>` : toneLg}
     <span class="lg"><i style="background:${f.hex}"></i>마루 ${f.label}${state.floorvib ? ' · 방진' : ''}</span>
     ${lowC ? `<span class="lg"><i style="background:${state.ledTemp === '6500' ? '#CFE2FF' : '#FFF1DC'}"></i>원형 직부등 1구</span>`
-      : `<span class="lg"><i style="background:${state.light === 'rail' || state.light === 'rail_u' ? '#C9CDD1' : '#FFF1DC'}"></i>${state.light === 'rail' ? '레일등' : (state.light === 'rail_u' ? '레일등 ㄷ자' : 'COB 4000K')}</span>`}
+      : `<span class="lg"><i style="background:${state.light === 'rail' || state.light === 'rail_u' ? '#C9CDD1' : '#FFF1DC'}"></i>${state.light === 'rail' ? '레일등' : (state.light === 'rail_u' ? '레일등 ㄷ자' : 'COB 매립등')}</span>`}
     ${lampLg}`;
 }
 
@@ -5490,19 +5503,49 @@ function glowTexture(){
   return t;
 }
 
-/* 벽면 그레이징 글로우 (아래로 퍼지는 부드러운 빛) */
+/* 벽면 그레이징 글로우 (아래로 퍼지는 부드러운 빛)
+   2026-12-30 — 예전엔 타원(118×250)으로 잘라 칠해서 좌우 가장자리에서 불투명도가 0.24쯤
+   남은 채 뚝 끊겼습니다. 그래서 조명을 켜면 뒤쪽 벽면에 사각형 밝은 패치(네모난 빛)가
+   생겼습니다. 이제 타원 반경 안에서 알파가 0까지 완전히 사라지는 방사형 그라디언트만
+   칠합니다 — 텍스처 테두리·타원 경계 어디에도 잘리는 선이 없습니다. */
 function grazeTexture(){
   const key = 'graze';
   if (texCache.has(key)) return texCache.get(key);
   const W = 256, Hh = 512;
   const c = cv2d(W,Hh), g = c.getContext('2d');
-  const grad = g.createRadialGradient(W/2, 60, 4, W/2, 90, 260);
-  grad.addColorStop(0, 'rgba(255,255,255,0.90)');
-  grad.addColorStop(0.30, 'rgba(255,248,232,0.40)');
-  grad.addColorStop(0.62, 'rgba(255,240,216,0.13)');
-  grad.addColorStop(1, 'rgba(255,236,208,0)');
+  g.save();
+  g.translate(W / 2, Hh * 0.42);
+  g.scale(1, 1.62);                       /* 가로 128px(0.5W) · 세로 ≈207px 타원형 — 텍스처 테두리 안에서 알파 0 */
+  const grad = g.createRadialGradient(0, 0, 0, 0, 0, W / 2);
+  grad.addColorStop(0.00, 'rgba(255,255,255,0.86)');
+  grad.addColorStop(0.16, 'rgba(255,250,238,0.58)');
+  grad.addColorStop(0.38, 'rgba(255,244,226,0.27)');
+  grad.addColorStop(0.62, 'rgba(255,240,218,0.10)');
+  grad.addColorStop(0.84, 'rgba(255,238,214,0.025)');
+  grad.addColorStop(1.00, 'rgba(255,236,210,0)');
   g.fillStyle = grad;
-  g.beginPath(); g.ellipse(W/2, 120, 118, 250, 0, 0, Math.PI*2); g.fill();
+  g.beginPath(); g.arc(0, 0, W / 2, 0, Math.PI * 2); g.fill();
+  g.restore();
+  const t = makeTex(c);
+  texCache.set(key, t);
+  return t;
+}
+/* 레일등 헤드에서 내려오는 빛 기둥용 — 길이 양 끝이 0으로 사라지는 부드러운 막 */
+function beamTexture(){
+  const key = 'beam';
+  if (texCache.has(key)) return texCache.get(key);
+  const W = 64, Hh = 256;
+  const c = cv2d(W,Hh), g = c.getContext('2d');
+  const img = g.createImageData(W, Hh);
+  for (let y = 0; y < Hh; y++){
+    const v = y / (Hh - 1);
+    const a = Math.pow(Math.sin(Math.PI * v), 1.5);        /* 위·아래 끝 0 · 가운데 최대 */
+    for (let x = 0; x < W; x++){
+      const i = (y * W + x) * 4;
+      img.data[i] = 255; img.data[i+1] = 250; img.data[i+2] = 240; img.data[i+3] = Math.round(255 * a);
+    }
+  }
+  g.putImageData(img, 0, 0);
   const t = makeTex(c);
   texCache.set(key, t);
   return t;
@@ -7601,12 +7644,29 @@ function buildSlatWall(g, width, hex, grain){
   return inner;
 }
 
-/* ---- 조명 색 (매립등은 주백색 4000K 고정) ---- */
+/* ---- 조명 무드(색온도) 연출 — 4000K 아늑한 밤 · 6500K 환한 낮 (2026-12-30) ----
+   state.ledTemp 하나가 기구 발광·빛 웅덩이·스포트·실내 확산광·천장 워시까지 모두 같은 방향으로
+   끌고 갑니다. 4000K = 따뜻한 앰버 + 은은히 낮춘 광량 / 6500K = 시원한 주광 + 한 단계 밝은 광량.
+   · 색온도를 바꿀 때는 applyLedTemp() 가 이 값으로 재질 색만 제자리에서 갈아 끼우고 0.32초 페이드합니다
+     (지오메트리 재생성·rebuild 0 · 카메라 이동 0). */
+const TEMP_FX = {
+  '4000': {
+    fixture: 0xFFD293, led: 0xFFEFD0, glow: 0xFFDDB0, spot: 0xFFD293,
+    fill: 0xFFCB92, wash: 0xFFD8AE, hemiCol: 0xFFE6C8, keyCol: 0xFFE5C8, softCol: 0xFFDFC0,
+    fillK: 0.68, hemiK: 0.62, keyK: 0.68, softK: 0.66, washK: 0.15, ledEm: 1.20
+  },
+  '6500': {
+    fixture: 0xC9DEFF, led: 0xE3F0FF, glow: 0xD3E5FF, spot: 0xC9DEFF,
+    fill: 0xC0D9FF, wash: 0xD6E6FF, hemiCol: 0xE4F0FF, keyCol: 0xF0F6FF, softCol: 0xE3EFFF,
+    fillK: 1.26, hemiK: 1.07, keyK: 1.00, softK: 1.03, washK: 0.46, ledEm: 1.55
+  }
+};
+function tempFx(){ return TEMP_FX[state.ledTemp] || TEMP_FX['4000']; }
 function lightColor(){
-  return 0xFFF6E8;
+  return tempFx().fixture;
 }
 function lightGlowColor(){
-  return 0xFFF7EC;
+  return tempFx().glow;
 }
 
 /* ---- COB 매립등 (실제 다운라이트 구조) ---- */
@@ -7746,7 +7806,7 @@ function buildRoundLed(){
     new THREE.CircleGeometry(R - 0.026, 56),
     new THREE.MeshStandardMaterial({
       color: 0xFFFDF8, emissive: ledTempPick().hex,
-      emissiveIntensity: state.ledTemp === '6500' ? 1.45 : 1.25,
+      emissiveIntensity: tempFx().ledEm,
       emissiveMap: diffuserTexture(), roughness: 0.62, metalness: 0
     })
   );
@@ -7759,7 +7819,7 @@ function buildRoundLed(){
     new THREE.MeshBasicMaterial({
       map: glowTexture(), color: ledTempPick().hex, transparent: true,
       blending: THREE.AdditiveBlending, depthWrite: false,
-      opacity: state.ledTemp === '6500' ? 0.05 : 0.045
+      opacity: state.ledTemp === '6500' ? 0.055 : 0.045
     })
   );
   halo.rotation.x = Math.PI / 2;
@@ -7799,7 +7859,7 @@ function buildPanelLed(plan){
     new THREE.PlaneGeometry(Math.max(0.05, sx - edge*2), Math.max(0.05, sz - edge*2)),
     new THREE.MeshStandardMaterial({
       color: 0xFFFDF8, emissive: ledTempPick().hex,
-      emissiveIntensity: state.ledTemp === '6500' ? 1.35 : 1.15,
+      emissiveIntensity: tempFx().ledEm * 0.90,
       emissiveMap: diffuserTexture(), roughness: 0.58, metalness: 0
     })
   );
@@ -7812,7 +7872,7 @@ function buildPanelLed(plan){
     new THREE.MeshBasicMaterial({
       map: glowTexture(), color: ledTempPick().hex, transparent: true,
       blending: THREE.AdditiveBlending, depthWrite: false,
-      opacity: state.ledTemp === '6500' ? 0.045 : 0.04
+      opacity: state.ledTemp === '6500' ? 0.055 : 0.045
     })
   );
   halo.rotation.x = Math.PI / 2;
@@ -7888,8 +7948,10 @@ function addBeamCone(parent, from, to, color){
   const len = dir.length();
   if (!(len > 0.05)) return null;
   const geo = new THREE.ConeGeometry(0.26, len, 22, 1, true);
+  /* 2026-12-30 — 빛 기둥은 위·아래 끝이 0으로 사라지는 부드러운 막(beamTexture)으로.
+     예전엔 균일 색 콘이라 가장자리·끝단이 띄는 선으로 보였습니다. */
   const mat = new THREE.MeshBasicMaterial({
-    color, transparent: true, opacity: 0.014,
+    map: beamTexture(), color, transparent: true, opacity: 0.045,
     blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
   });
   const m = new THREE.Mesh(geo, mat);
@@ -8051,8 +8113,9 @@ function swapLightOnly(){
     if (lb) lb.textContent = lowCeilOn() ? '원형 직부등 1구' : (state.light === 'rail' ? '레일등' : (state.light === 'rail_u' ? '레일등 ㄷ자' : 'COB 매립등'));
   }
   syncCenNote();
-  /* rebuild 와 같은 카메라 목표로 맞추되 520ms 트윈 없이 즉시 — 클릭할 때마다 화면이 0.5초 미끄러지지 않게 */
-  fitCamera(true);
+  /* 2026-12-30 — 조명 기구만 갈아 끼울 때는 카메라를 건드리지 않습니다.
+     예전엔 fitCamera(true) 로 프리셋 거리로 순간이동해서, 옵션을 누를 때마다
+     보던 화면이 튀고 이어서 조명 포커스가 확 당겨 '오버 줌인'처럼 보였습니다. */
   shadowDirty = true;
   invalidate(2);
 }
@@ -8278,8 +8341,10 @@ function buildLights(plan){
         group.add(head);
 
         const wp = new THREE.Vector3(px, H - 0.085, pz);
-        const tp = new THREE.Vector3(px + r.ax*0.5, 1.12, pz + r.az*0.5);
-        wantSpot(wp, tp, warm, TUNE.rail, 4.4, 0.78, 0.9, 2);
+        /* 2026-12-30 — 벽을 정통으로 치면 흰 핫스팟(클리핑)이 생깁니다. 조준을 방 안쪽으로
+           돌려 벽은 은은한 번짐만, 바닥·사람·악기는 그대로 밝게 받게 합니다. */
+        const tp = new THREE.Vector3(px - r.ax*0.18, 1.0, pz - r.az*0.18);
+        wantSpot(wp, tp, warm, TUNE.rail * 0.85, 4.8, 0.95, 1.0, 2);
       }
     });
 
@@ -8377,15 +8442,18 @@ function buildLights(plan){
       group.add(head);
 
       const wp = group.localToWorld(new THREE.Vector3(x, H - 0.085, zRail));
-      const tp = group.localToWorld(new THREE.Vector3(x, 1.18, 0.05));
-      wantSpot(wp, tp, warm, TUNE.rail, 5.2, 0.80, 0.90, 2);
+      /* 2026-12-30 — 예전 target(z=0.05)은 벽면 바로 앞이라 스포트가 벽을 정통으로 때려
+         흰 동그란 핫스팟이 번쩍였습니다. 조준을 방 안쪽으로 돌려(target z = zRail + 0.16)
+         벽에는 콘 가장자리의 은은한 번짐만 앉고 바닥·사람은 그대로 밝게 받습니다. */
+      const tp = group.localToWorld(new THREE.Vector3(x, 1.0, zRail + 0.16));
+      wantSpot(wp, tp, warm, TUNE.rail * 0.85, 5.2, 0.95, 1.0, 2);
 
-      /* 타공판 벽면에 맺히는 따뜻한 빛 웅덩이 */
+      /* 타공판 벽면에 맺히는 따뜻한 빛 웅덩이 — 가장자리까지 0으로 사라지는 부드러운 그라디언트 */
       const graze = new THREE.Mesh(
         new THREE.PlaneGeometry(0.8, 1.8),
         new THREE.MeshBasicMaterial({
           map: grazeTexture(), color: lightGlowColor(), transparent: true,
-          blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.028
+          blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.055
         })
       );
       graze.position.set(x, 1.22, 0.034);
@@ -8428,7 +8496,7 @@ function buildLights(plan){
       new THREE.PlaneGeometry(0.72, 1.30),
       new THREE.MeshBasicMaterial({
         map: grazeTexture(), color: lightGlowColor(), transparent: true,
-        blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.07
+        blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.065
       })
     );
     graze.position.set(t, 1.64, 0.040);
@@ -8893,12 +8961,12 @@ function rebuild(opts){
 
   // 조명
   if (parts.fillLight) parts.fillLight.color.set(ledTempPick().light);
-  /* 천장 상향광은 조명 색을 90% 흰색으로 빼서 씨 — 4000K 주백색 워시를 그대로 쓰면
-     아래를 향한 천장 면만 주황으로 물들어 벽과 색이 갈라집니다(2026-11-30 대표님 지적). */
+  /* 천장 상향광은 조명 색을 86% 흰색으로 빼서 씨 — 무드 색을 그대로 쓰면
+     아래를 향한 천장 면만 주황·파랑으로 물들어 벽과 색이 갈라집니다 (2026-11-30 대표님 지적) */
   if (parts.ceilWash){
-    const wc = new THREE.Color(ledTempPick().wash || ledTempPick().light).lerp(new THREE.Color(0xFFFFFF), 0.90);
+    const wc = new THREE.Color(tempFx().wash).lerp(new THREE.Color(0xFFFFFF), 0.86);
     parts.ceilWash.color.copy(wc);
-    parts.ceilWash.intensity = (state.ledTemp === '6500' ? 0.32 : 0.30) * centralLightPlan().gain;
+    parts.ceilWash.intensity = tempFx().washK * centralLightPlan().gain;
   }
   const lv = registerLightVariant(lightModeKey(), buildLights(plan), parts.lightAnchor, plan.cobHoles);
   parts.lightSpots = (lv && lv.spots ? lv.spots.slice() : spotWanted.slice());
@@ -10382,18 +10450,11 @@ function cameraFocus(kind, wallName){
     }
     if (state.view === 'cut' || state.view === 'interior') return;  // 보이는 시점 — 카메라 그대로
   }
-  /* 조명·천장(프로젝트창) 옵션은 부스 안 낮은 눈높이에서 천장을 올려다봅니다.
-     컷어웨이에서는 천장·등기구가 그대로 보이므로 시점을 바꾸지 않고 그 자리에서 올려다봅니다. */
-  if ((kind === 'light' || kind === 'project') && state.view !== 'interior' && state.view !== 'cut'){
-    setView('interior');
-  }
-  if (kind === 'light'){
-    return camApplyPose(lightLookUpPose(parts.lightAnchor, lightFixtureSpan(), state.light === 'rail_u'), 520);
-  }
-  if (kind === 'project'){
-    const a = parts.projectAnchor ? new THREE.Vector3(parts.projectAnchor.x, hpY(H - 0.05), parts.projectAnchor.z) : null;
-    return camApplyPose(lightLookUpPose(a, 1.35, false), 520);
-  }
+  /* 2026-12-30 — 조명·프로젝트창 옵션은 카메라를 움직이지 않습니다.
+     예전엔 누를 때마다 setView('interior') + lightLookUpPose 로 부스 안 천장을 0.5초 만에
+     확 당겨 보여 줘 "오버 줌인" 이 됐습니다. 지금 보던 거리·각도·시선 그대로 두고
+     바뀐 등기구만 flashOption 이 은은하게 한 번 표시합니다. */
+  if (kind === 'light' || kind === 'project') return;
   if (kind === 'floor'){
     return camApplyPose(floorLookPose(), 520);
   }
@@ -10820,6 +10881,7 @@ function applyQuickView(id, immediate = false){
   if (immediate){ Object.assign(cam, camTarget); camAnim = 0; settleViewTransition(); }
   else startCamTween(460, 'out');
   syncQuickViews();
+  _fitSig = fitSigNow();
 }
 /* ---- 실사 보기: 실제 시공 사진(interior-academy.jpg) 기반 실시간 컬러 체인저 ---- */
 const photoCache = { ready: false, loading: false, w: 1500, h: 1125, orig: null, cov: null };
@@ -11624,6 +11686,7 @@ function setView(name, force = false){
   /* 벽 가시성·조명이 바뀌었으니 그림자도 다시 계산 */
   shadowDirty = true;
   invalidate(2);
+  _fitSig = fitSigNow();   /* 이 시점·화면비 기준 카메라 자리는 바로잡았음 — 이후 옵션 클릭 rebuild 는 카메라를 건드리지 않습니다 */
   shareUrlSoon();          // 시점도 공유 항목입니다
 }
 /* 시점 전환 트윈이 도중에 끊길 때(드래그·핀치 시작) — 열린 클리핑·조명 블렌드를 목표 시점 기준으로 마무리 */
@@ -11650,8 +11713,19 @@ function setDoorGlassClear(on){
   walk(parts.doorWall);
   walk(parts.innerDoor);
 }
+/* 2026-12-30 — fitCamera 는 '부스 규격·등급·시점·화면비·빠른시점·배치모드'가 바뀔 때만
+   카메라를 다시 맞춥니다. 색·조명·창호 같은 옵션 클릭으로 rebuild() 가 돌 때마다
+   프리셋 거리로 스냅되던(옵션 누르면 화면이 튀고 이어서 확 당겨지던) 문제 제거. */
+let _fitSig = '';
+function fitSigNow(){
+  return [state.w, state.d, state.model, state.view, quickView || '', lab.edit ? 1 : 0,
+          camera ? (camera.aspect || 1).toFixed(3) : '1'].join('|');
+}
 function fitCamera(immediate){
   if (!camera) return;
+  const sig = fitSigNow();
+  if (sig === _fitSig) return;            /* 규격·시점·화면비 그대로 — 사용자가 잡은 카메라 자리 보존 */
+  _fitSig = sig;
   const qv = quickView ? quickViewSettings(quickView) : null;
   const v = qv || (lab.edit ? labPlaceViewSpec() : viewSettings(state.view));
   /* 세로로 긴 화면에서 r 이 커져도 배경 벽 안쪽으로만 — '내부' 시점은 문 밖 프리셋 거리 유지 */
@@ -11723,7 +11797,11 @@ function updateCameraState(){
   const gy = camAnim ? camTarget.ty : cam.ty;
   const gr = camAnim ? camTarget.r : cam.r;
   const floorGuard = Math.acos(Math.max(-1, Math.min(1, (0.30 * heightPreviewScale() - gy) / Math.max(0.20, gr))));
-  const phiMax = insideLike ? Math.max(inside ? 1.80 : 1.52, floorGuard) : 1.52;
+  /* 2026-12-30 — 내부 시점은 거리(r)를 크게(부스 밖까지) 빼는 줌아웃을 허용하게 되면서,
+     max(1.80, floorGuard) 로는 먼 거리에서 phi 1.80 이 바닥(0.30m) 밑으로 내려갔습니다.
+     내부는 언제나 바닥 고도로 제한합니다. */
+  const phiMax = inside ? Math.min(Math.PI - 0.02, floorGuard)
+    : (insideLike ? Math.max(1.52, floorGuard) : 1.52);
   cam.phi = Math.max(phiMin, Math.min(phiMax, cam.phi));
   const v = cam;
   const sp = Math.sin(v.phi);
@@ -11988,10 +12066,16 @@ function collectLampFx(){
         if (!glows.includes(o)) glows.push(o);
         return;
       }
-      if (m.emissive && m.emissiveIntensity > 0 && !seen.has(m)){
-        seen.add(m);
-        if (m.userData._emBase == null){ m.userData._emBase = m.emissiveIntensity; m.userData._emCol = m.emissive.getHex(); }
-        mats.push(m);
+      /* 2026-12-30 — 기본 emissiveIntensity(=1)만으로는 발전 재질인지 가려내지 못합니다
+         (MeshStandardMaterial 은 emissive 가 검정(0x000000)이어도 emissiveIntensity 기본값이 1).
+         emissive 색이 있는 재질만 발전 재질로 모읍니다 — 레일 트랙·바디·베젤까지 발전으로 물드는 것 방지. */
+      if (m.emissive && !seen.has(m)){
+        const lampish = (m.userData._emBase != null) || (m.emissiveIntensity > 0 && m.emissive.getHex() !== 0);
+        if (lampish){
+          seen.add(m);
+          if (m.userData._emBase == null){ m.userData._emBase = m.emissiveIntensity; m.userData._emCol = m.emissive.getHex(); }
+          mats.push(m);
+        }
       }
     });
     return { mats, glows };
@@ -12000,37 +12084,113 @@ function collectLampFx(){
   return parts.lampFx;
 }
 
+/* ---- 색온도(조명 무드) 전환 — 재질 색만 제자리에서 갈아 끼우고 0.32초 페이드 (2026-12-30) ----
+   예전엔 4000↔6500 을 누를 때 rebuild() 로 부스를 통째로 다시 지어 카메라가 프리셋으로 튕겼고,
+   바뀌는 색도 약해 체감이 안 났습니다. 이제 기구 발광·빛 웅덩이·스포트·실내 확산광·천장 워시의
+   색과 세기만 TEMP_FX 값으로 갈아 끼웁니다 (지오·셰이더 재생성 0 · 카메라 이동 0). */
+function tintLampRoot(root, emHex, glowHex){
+  if (!root || !root.traverse) return;
+  const seen = new Set();
+  root.traverse(o => {
+    if (!o.isMesh || !o.material || seen.has(o.material)) return;
+    const m = o.material;
+    seen.add(m);
+    if (m.transparent){
+      if (m.color) m.color.setHex(glowHex);
+      o.userData._glowCol = glowHex;
+      m.userData._glowCol = glowHex;
+      return;
+    }
+    if (m.emissive){
+      const col0 = m.userData._emCol != null ? m.userData._emCol : m.emissive.getHex();
+      if (col0 !== 0 && (m.emissiveIntensity > 0 || (m.userData._emBase != null && m.userData._emBase > 0))){
+        m.emissive.setHex(emHex);
+        m.userData._emCol = emHex;
+        if (m.userData._emBase == null) m.userData._emBase = m.emissiveIntensity;
+      }
+    }
+  });
+}
+function applyLedTemp(animate){
+  if (!scene) return;
+  const tf = tempFx();
+  if (!parts.lampFx) collectLampFx();
+  const from = animate ? captureLampVisual() : null;
+  /* 아직 안 보이는 캐시 변형(레일등·ㄷ자 등)도 같이 물들여 둬서 나중에 바꿔도 색이 어긋나지 않게 */
+  Object.keys(_lightVariants).forEach(mode => {
+    const v = _lightVariants[mode];
+    if (!v) return;
+    if (v.group) tintLampRoot(v.group, tf.fixture, tf.glow);
+    if (v.spots) v.spots = v.spots.map(s => Object.assign({}, s, { color: tf.spot }));
+  });
+  if (parts.lightGroup) tintLampRoot(parts.lightGroup, tf.fixture, tf.glow);
+  if (parts.led){
+    tintLampRoot(parts.led, tf.led, tf.led);
+    const diff = parts.led.userData && parts.led.userData.diff;
+    if (diff && diff.material){
+      const isPanel = parts.led.userData.plan && parts.led.userData.plan.type === 'square';
+      diff.material.emissive.setHex(tf.led);
+      diff.material.emissiveIntensity = tf.ledEm * (isPanel ? 0.90 : 1);
+      diff.material.userData._emCol = tf.led;
+      diff.material.userData._emBase = diff.material.emissiveIntensity;
+    }
+  }
+  parts.lightSpots = (parts.lightSpots || []).map(s => Object.assign({}, s, { color: tf.spot }));
+  applyLampMode();          /* 현재 2구 스위치(전체 ON/중앙등만/COB 무드만)로 발광·스포트·확산광 재적용 */
+  if (animate && from){
+    const to = captureLampVisual();
+    lampFade = { t0: performance.now(), dur: LAMP_FADE_MS, from, to };
+    applyLampBlend(from, to, 0);
+    invalidate(2);
+  }
+  window.__cfgLedTemp = state.ledTemp;
+}
+
 /* 시점·조명 스위치에 따라 장면 광량을 한 곳에서 계산 (applyViewState · applyLampMode·전환 블렌드 공용)
    lightMix 0 = 바깥 시점(외관·문·위) · 1 = 안 시점(컷어웨이·내부). 시점 전환 트윈 동안 0↔1 로 이어 녹아
    조명이 탁 바뀌며 번쩍이던 현상을 없앱니다. */
+const _vlColA = new THREE.Color(), _vlColB = new THREE.Color(), _vlWhite = new THREE.Color(0xFFFFFF);
 function applyViewLighting(){
   if (!parts) return;
   const k = Math.max(0, Math.min(1, lightMix));
   const insideLike = k >= 0.5;
   const lm = lampModeNow();
   const mood = insideLike && lm === 'cob';
+  const tf = tempFx();                                   /* 4000K 아늑한 밤 · 6500K 환한 낮 */
   const mixN = (a, b) => a + (b - a) * k;      /* a = 바깥 값 · b = 안 값 */
+  /* 바깥(스튜디오) 색 ↔ 안쪽 조명 무드 색을 lightMix 로 이어 녹입니다 */
+  const mixC = (outHex, inHex) => _vlColA.setHex(outHex).lerp(_vlColB.setHex(inHex), k);
   if (parts.fillLight){
     /* 고와트 사각등(실내 4.0㎡ 이상)은 같은 세기로 두면 큰 방이 어둡게 보여 gain 만큼 올립니다 */
     const cGain = mixN(1, centralLightPlan().gain);
     /* 중앙등이 꺼진 COB 무드에서는 확산광을 0.22 배로 — COB 두 구의 빛 웅덩이가 살아 있게 */
     const fillK = mood ? 0.22 : 1;
-    parts.fillLight.intensity = mixN(TUNE.interiorFill * 0.16, TUNE.interiorFill) * cGain * fillK;
+    parts.fillLight.intensity = mixN(TUNE.interiorFill * 0.16, TUNE.interiorFill * tf.fillK) * cGain * fillK;
     /* 실사는 조명이 천장 가까이 있어 벽 상단이 밝고 바닥 쪽이 살짝 가라앉습니다.
        점광원을 1.05m(허리 높이)에 두면 역제곱 감쇠로 벽 상단만 어두운 띠가 졌습니다. */
     parts.fillLight.position.set(0, hpY(mixN(1.05, 1.62)), 0);
-    if (mood) parts.fillLight.color.setHex(LAMP_MOOD_COLOR);
-    else parts.fillLight.color.set(ledTempPick().light);
+    parts.fillLight.color.copy(mixC(0xFFF5E9, mood ? LAMP_MOOD_COLOR : tf.fill));
   }
-  if (parts.keyLight) parts.keyLight.intensity = mixN(TUNE.key, TUNE.key * 0.55 * (mood ? 0.55 : 1));
-  if (parts.softLight) parts.softLight.intensity = mixN(26, 6 * (mood ? 0.60 : 1));
-  if (parts.hemi) parts.hemi.intensity = mixN(TUNE.hemi, TUNE.hemi * 0.7 * (mood ? 0.62 : 1));
+  if (parts.keyLight){
+    parts.keyLight.intensity = mixN(TUNE.key, TUNE.key * 0.55 * tf.keyK * (mood ? 0.55 : 1));
+    parts.keyLight.color.copy(mixC(0xFFF8EE, tf.keyCol));
+  }
+  if (parts.softLight){
+    parts.softLight.intensity = mixN(26, 6 * tf.softK * (mood ? 0.60 : 1));
+    parts.softLight.color.copy(mixC(0xFFF6EC, tf.softCol));
+  }
+  if (parts.hemi){
+    parts.hemi.intensity = mixN(TUNE.hemi, TUNE.hemi * 0.7 * tf.hemiK * (mood ? 0.62 : 1));
+    parts.hemi.color.copy(mixC(0xF2F6F8, tf.hemiCol));
+  }
   if (parts.ceilWash){
-    const wc = new THREE.Color(ledTempPick().wash || ledTempPick().light).lerp(new THREE.Color(0xFFFFFF), 0.90);
-    parts.ceilWash.color.copy(mood ? new THREE.Color(LAMP_MOOD_COLOR) : wc);
-    /* 중앙등이 꺼지는 COB 무드(안 시점)에서만 0.30 으로 — 전환 중에는 k 로 이어 내립니다 */
+    /* 바깥에서는 중립 화이트 — 안에서는 무드 색을 86% 흰색으로 빼서 천장만 주황·파랑으로 물들지 않게 */
+    _vlColA.setHex(0xFFF7EF);
+    _vlColB.setHex(mood ? LAMP_MOOD_COLOR : tf.wash).lerp(_vlWhite, mood ? 0 : 0.86);
+    parts.ceilWash.color.copy(_vlColA.lerp(_vlColB, k));
+    /* 중앙등이 꺼지는 COB 무드(안 시점)에서만 줄여 이어 녹입니다 */
     const cenK = (lm === 'cob') ? (1 - 0.70 * k) : 1;
-    parts.ceilWash.intensity = (state.ledTemp === '6500' ? 0.32 : 0.30) * centralLightPlan().gain * cenK * (ceilWashOn ? 1 : 0);
+    parts.ceilWash.intensity = mixN(0.31, tf.washK) * centralLightPlan().gain * cenK * (ceilWashOn ? 1 : 0);
   }
 }
 
@@ -12236,68 +12396,37 @@ function clampR(r){
    · 카메라는 벽을 뚫지 않습니다 — 물러날 여유가 있으면 먼저 물러나고, 다 물러났으면 화각을 넓힙니다.
    · 화각은 1.35배당 한 스텝으로, 넣을수록 둔해지며 상한(95~104°)에 부드럽게 붙습니다(어안 방지).
    · 확대할 때는 반대로 넓힌 화각을 먼저 되돌리고, 기본 화각이 되면 카메라를 당깁니다. */
-function fovWideCap(base){
-  /* 상한은 화면 비율로 정합니다 — 와이드 모니터에서 세로 화각을 과하게 넓히면
-     가장자리가 늘어나 어안처럼 보입니다(대표님 2026-12-09 "너무 소멸되면 안 되지만"). */
-  const a = camera ? camera.aspect : 1.6;
-  const cap = a >= 1.45 ? 84 : (a >= 1.05 ? 90 : 98);
-  return Math.max(base + 10, cap);
-}
-function interiorMaxR(){
-  /* 프리셋 카메라가 이미 부스 밖(문 밖)에 서 있으면 그 자리를 기준으로 삼습니다 —
-     예전 clampR 은 벽까지 거리로 잘라서 첫 핀치에 카메라가 안쪽으로 튀었습니다. */
-  const rHome = viewSettings('interior').r;
-  const lim = maxInsideR(cam.theta, cam.phi, cam.tx, cam.ty, cam.tz);
-  return Math.max(rHome, Math.min(lim, rHome * 1.3));
+/* ---- 내부 시점 줌 — 거리(r)로 자유롭게 당기고 밀기 (2026-12-30) ----
+   대표님: "내부를 눌렀을 때 축소가 안 돼. 바깥으로 쭉쭉 축소돼야 하는데 한곳에서 뱅뱅 도네."
+   예전엔 FOV 를 98° 까지 넓히면서 카메라를 오히려 안으로 당기다가, 화각 상한에 닿으면
+   그 뒤로 핀치·휠이 아무것도 못 해 '한곳에서 뱅뱅 도는' 막힘이 생겼습니다.
+   이제는 다른 시점과 같은 거리 줌으로 — 부스 밖 배경 벽 안쪽(maxOrbitR)까지 쭉 물러나고,
+   지나온 벽은 updateInteriorVisibility 가 자동으로 걷어 내며 360° 둘러볼 수 있습니다.
+   줌아웃 때는 카메라 높이를 그대로 유지(레벨 트랙)해 천장이 툭 걷히지 않고 부드럽게 멀어집니다. */
+function interiorZoomRange(){
+  const v = viewSettings('interior');
+  /* 배경 벽 안쪽 한도까지 충분히 — 단 부스가 너무 작아지지 않게 최대 약 8.5m */
+  return { rHome: v.r, rMax: Math.min(maxOrbitR(v), Math.max(v.r * 3.2, 8.5)) };
 }
 function applyZoomGesture(k){
   if (!(k > 0) || !isFinite(k)) return;
   camAnim = 0;
   settleViewTransition();
   if (quickView){ quickView = ''; syncQuickViews(); }
-  const inside = state.view === 'interior';
-  if (inside){
-    const baseFov = camFovBase;
-    const cap = fovWideCap(baseFov);
-    const span = Math.max(0, cap - baseFov);
-    if (span > 0.5){
-      const rHome = interiorMaxR();
-      let t = Math.max(0, Math.min(1, (cam.fov - baseFov) / span));
-      const widen = (rest) => {
-        const step = Math.min(1, Math.abs(Math.log(rest)) / Math.log(1.35)) * 0.55;
-        t = t + (1 - t) * step;
-        cam.fov = camTarget.fov = baseFov + span * t;
-      };
-      if (k > 1){
-        /* 축소 — 넓히는 만큼 카메라도 안으로 들어와, 넓은 화각이 방 밖 풍경을
-           드러내지 않고 부스 안을 가득 담게 합니다(돌리 줌). */
-        let rest = k;
-        if (t < 0.001 && cam.r < rHome - 0.005){
-          const want = Math.min(rHome, cam.r * k);
-          rest = k / Math.max(1e-4, want / cam.r);
-          cam.r = camTarget.r = want;
-        }
-        if (rest > 1.002 && t < 0.995){
-          widen(rest);
-          /* 넓어질수록 카메라도 조금씩 들어와 프레임을 채우지만, 부스 안 조명이 죽는
-             깊이(벽 안쪽)까지 들어가지는 않습니다 (2026-12-09 실측). */
-          cam.r = camTarget.r = rHome * (1 - 0.22 * t);
-        }
-      } else {
-        /* 확대 — 넓힌 화각을 먼저 되돌리고, 기본 화각이 되면 카메라를 당깁니다 */
-        if (t > 0.001){
-          const step = Math.min(1, Math.abs(Math.log(k)) / Math.log(1.35)) * 0.55;
-          t = t * (1 - step);
-          if (t < 0.02) t = 0;
-          cam.fov = camTarget.fov = baseFov + span * t;
-          cam.r = camTarget.r = rHome * (1 - 0.22 * t);
-        } else {
-          cam.r = camTarget.r = Math.max(0.34, cam.r * k);
-        }
-      }
-      invalidate();
-      return;
+  if (state.view === 'interior'){
+    const zr = interiorZoomRange();
+    const r0 = cam.r;
+    const r2 = Math.max(0.34, Math.min(zr.rMax, r0 * k));
+    if (k > 1 && r2 > r0 + 1e-5){
+      /* 줌아웃 — 지금 카메라 높이를 유지한 채 뒤로 (천장·조명 가시성 팝 0) */
+      const yNow = cam.ty + Math.cos(cam.phi) * r0;
+      const c = Math.max(-0.98, Math.min(0.98, (yNow - cam.ty) / Math.max(0.2, r2)));
+      cam.phi = camTarget.phi = Math.acos(c);
     }
+    cam.r = camTarget.r = r2;
+    cam.fov = camTarget.fov = camFovBase;
+    invalidate();
+    return;
   }
   /* 그 밖의 시점 — 기존처럼 카메라 거리로 확대·축소 */
   cam.r = camTarget.r = clampR(cam.r * k);
