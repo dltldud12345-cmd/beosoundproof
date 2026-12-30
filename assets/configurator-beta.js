@@ -5840,6 +5840,130 @@ function buildStudioEnv(){
   return s;
 }
 
+/* ---- 스튜디오 환경맵(PMREM) + 바닥 반사 타깃 — 처음과 컨텍스트 복구 때 같이 씁니다 ---- */
+function buildStudioEnvironment(){
+  if (!renderer || !scene) return;
+  try {
+    if (reflRT){ reflRT.dispose(); reflRT = null; }
+    reflRT = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: true, stencilBuffer: false, samples: 0 });
+    reflRT.texture.minFilter = THREE.LinearFilter;
+    reflRT.texture.magFilter = THREE.LinearFilter;
+    reflRT.texture.generateMipmaps = false;
+  } catch (_) { reflRT = null; }
+  try {
+    if (pmrem){ pmrem.dispose(); pmrem = null; }
+    if (envRT){ envRT.dispose(); envRT = null; }
+    pmrem = new THREE.PMREMGenerator(renderer);
+    pmrem.compileEquirectangularShader();
+    const envScene = buildStudioEnv();
+    envRT = pmrem.fromScene(envScene, 0.035);
+    scene.environment = envRT.texture;
+    /* 실사 PBR 시안 — 절차적 Studio HDRI(중립 주광)로 교체. 실패하면 위에서 구운 환경맵을
+       그대로 씁니다(구 configurator.js 와 같은 폴백 경로). */
+    if (window.BEO_PBR){
+      const pbrEnv = window.BEO_PBR.installEnv({ THREE, renderer, pmrem, scene, oldRT: envRT });
+      if (pbrEnv) envRT = pbrEnv;      /* 컨텍스트 복구 뒤에도 유효한 환경맵을 가리키게 */
+    }
+    envScene.traverse(o => {
+      if (o.geometry) o.geometry.dispose();
+      if (o.material) o.material.dispose();
+    });
+  } catch (_) { /* 환경맵을 못 구우면 직접 조명만으로 계속 그립니다 */ }
+}
+
+/* 컨텍스트 복구 (2026-12-31) — 컨텍스트를 잃으면 GPU 자원이 통째로 사라집니다. three 는
+   텍스처·셰이더를 다시 올려 주지만, PMREM 환경맵과 반사 타깃은 다시 구워 주지 않아
+   복구 후 화면이 어둑하게 죽었습니다(실내 벽·천장이 칠흑으로 — 2026-12-31 PR #502 QA).
+   환경맵을 다시 굽고 부스를 재구성합니다. 구 configurator.js(c91~ff6e498 이전) 가 갖고 있던
+   복구 경로를 configurator-beta.js 로 옮겨 왔습니다. */
+function restoreGLResources(){
+  if (!renderer || !scene) return;
+  shadowDirty = true;
+  const before = collectSceneTextures();
+  buildStudioEnvironment();
+  /* PBR 모듈이 캐시한 재질·텍스처와 접촉 그림자 메시도 함께 버립니다 — 캐시된 재질을
+     그대로 쓰면 복구 뒤 검게 남을 수 있습니다(아래 _sharedMats 를 비우는 것과 같은 원칙). */
+  try { if (window.BEO_PBR && window.BEO_PBR.resetGL) window.BEO_PBR.resetGL(scene); } catch (_) {}
+  /* 절차 텍스처 캐시를 비우고 부스를 새로 만듭니다 — 복구 뒤에는 이미 올린 것으로 기록된
+     텍스처를 다시 올리지 않아, 같은 그림이라도 새 텍스처 객체로 만들어야 살아납니다. */
+  try { texCache.clear(); } catch (_) {}
+  try { Object.keys(_sharedMats).forEach(k => { delete _sharedMats[k]; }); } catch (_) {}
+  try { _perfCache.clear(); } catch (_) {}
+  try { _abTexSets.clear(); } catch (_) {}
+  try { rebuild(); } catch (_) {}
+  /* rebuild 가 건드리지 않는 배경·바닥처럼 처음 한 번만 만든 객체의 텍스처는 Source 를 새로 */
+  refreshSceneTextures();
+  releaseUnusedTextures(before);
+  invalidate(3);
+}
+
+/* 씬이 쓰는 Texture 를 모읍니다 */
+function collectSceneTextures(){
+  const set = new Set();
+  if (!scene) return set;
+  scene.traverse(o => {
+    const mats = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+    mats.forEach(m => {
+      if (!m) return;
+      Object.keys(m).forEach(k => { const v = m[k]; if (v && v.isTexture) set.add(v); });
+      if (m.uniforms) Object.keys(m.uniforms).forEach(k => {
+        const v = m.uniforms[k] && m.uniforms[k].value;
+        if (v && v.isTexture) set.add(v);
+      });
+    });
+  });
+  return set;
+}
+
+/* 복구 전에 쓰던 텍스처 중 지금 씬 어느 재질도 쓰지 않고, 그 원본(source)조차 안 쓰는 것만
+   GPU 에서 놓아 줍니다 — 원본을 공유하는 텍스처를 함부로 dispose 하면 살아 있는 벽까지
+   검게 되므로 source 까지 확인합니다. */
+function releaseUnusedTextures(before){
+  if (!scene || !before || !before.size) return;
+  const now = collectSceneTextures();
+  const liveSources = new Set();
+  now.forEach(t => { if (t.source) liveSources.add(t.source); });
+  before.forEach(t => {
+    if (now.has(t)) return;
+    if (t.source && liveSources.has(t.source)) return;
+    try { t.dispose(); } catch (_) {}
+  });
+}
+
+/* 컨텍스트 복구 후 텍스처 다시 올리기 — 텍스처 객체와 그림은 그대로 두고 같은 그림으로
+   Source 만 새로 갈아 끼웁니다(원본을 clone() 해 쓰는 텍스처들이 GPU 텍스처 하나를 공유하던
+   구조는 그대로 유지). */
+function refreshSceneTextures(){
+  if (!scene) return;
+  const srcMap = new Map();
+  const freshSource = (src) => {
+    if (!src) return src;
+    if (!srcMap.has(src)) srcMap.set(src, new THREE.Source(src.data));
+    return srcMap.get(src);
+  };
+  const seenMat = new Set();
+  const fix = (tex) => {
+    if (!tex || !tex.isTexture || tex.isRenderTargetTexture) return tex;
+    if (!tex.image || !tex.source) return tex;
+    tex.source = freshSource(tex.source);
+    tex.needsUpdate = true;
+    return tex;
+  };
+  scene.traverse(o => {
+    const mats = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+    mats.forEach(m => {
+      if (!m || seenMat.has(m)) return;
+      seenMat.add(m);
+      Object.keys(m).forEach(k => { const v = m[k]; if (v && v.isTexture) m[k] = fix(v); });
+      if (m.uniforms) Object.keys(m.uniforms).forEach(k => {
+        const v = m.uniforms[k] && m.uniforms[k].value;
+        if (v && v.isTexture) m.uniforms[k].value = fix(v);
+      });
+      m.needsUpdate = true;
+    });
+  });
+}
+
 /* ---- 씬 초기화 ---- */
 function initScene(){
   renderer = new THREE.WebGLRenderer({
@@ -5885,10 +6009,16 @@ function initScene(){
     clearTimeout(ctxLostT);
     sizeReady = false;
     shadowDirty = true;
-    /* 복구의 어느 단계가 실패해도 다음 프레임은 반드시 예약합니다 — 안 그러면
-       '다시 그리고 있습니다' 문구가 영원히 남습니다 (2026-12-14 안정화) */
-    try { onResize(); } catch (err) { console.warn('[3D] 복구 후 크기 조정 실패:', err && (err.message || err)); }
-    finally { setTimeout(() => invalidate(3), 60); }
+    /* 복구 직후 같은 틱에서는 렌더러가 아직 새 GL 상태를 다 세우기 전입니다. 한 박자 뒤에
+       환경맵을 다시 굽고 부스를 재구성해야 텍스처가 새 컨텍스트에 정상으로 올라갑니다.
+       (2026-12-31 PR #502 — 구 configurator.js 가 갖고 있던 복구 경로를 되살렸습니다) */
+    setTimeout(() => {
+      try { restoreGLResources(); } catch (err) { console.warn('[3D] 컨텍스트 복구 중 오류:', err && (err.message || err)); }
+      /* 복구의 어느 단계가 실패해도 다음 프레임은 반드시 예약합니다 — 안 그러면
+         '다시 그리고 있습니다' 문구가 영원히 남습니다 (2026-12-14 안정화) */
+      try { onResize(); } catch (err) { console.warn('[3D] 복구 후 크기 조정 실패:', err && (err.message || err)); }
+      finally { invalidate(3); }
+    }, 300);
   });
   /* 다른 앱·다른 탭에 다녀오면 프레임을 한 번 다시 그립니다 (아이패드에서 멈춰 보이던 증상) */
   document.addEventListener('visibilitychange', () => {
@@ -5899,28 +6029,8 @@ function initScene(){
   scene = new THREE.Scene();
   camera = new THREE.PerspectiveCamera(38, 1, 0.05, 100);
 
-  /* 바닥 반사(미러 월드)용 렌더 타깃 — 화면의 절반 크기. 매 프레임이 아니라
-     그려야 할 때만(우리 렌더러는 demand 방식) 한 번 더 그립니다. */
-  try {
-    reflRT = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: true, stencilBuffer: false, samples: 0 });
-    reflRT.texture.minFilter = THREE.LinearFilter;
-    reflRT.texture.magFilter = THREE.LinearFilter;
-    reflRT.texture.generateMipmaps = false;
-  } catch (_) { reflRT = null; }
-  pmrem = new THREE.PMREMGenerator(renderer);
-  pmrem.compileEquirectangularShader();
-  const envScene = buildStudioEnv();
-  envRT = pmrem.fromScene(envScene, 0.035);
-  scene.environment = envRT.texture;
-  envScene.traverse(o => {
-    if (o.geometry) o.geometry.dispose();
-    if (o.material) o.material.dispose();
-  });
-  /* 실사 PBR 시안 — 절차적 Studio HDRI(중립 주광)로 교체. 실패하면 기존 환경맵 유지 */
-  if (window.BEO_PBR){
-    const pbrRT = window.BEO_PBR.installEnv({ THREE, renderer, pmrem, scene, oldRT: envRT });
-    if (pbrRT) envRT = pbrRT;   /* 컨텍스트 복구 뒤에도 유효한 환경맵을 가리키게 */
-  }
+  /* 바닥 반사(미러 월드)용 렌더 타깃 + 스튜디오 환경맵(PMREM) — 처음과 컨텍스트 복구 때 같이 씁니다 */
+  buildStudioEnvironment();
 
   const hemi = new THREE.HemisphereLight(0xf2f6f8, 0x8F877C, TUNE.hemi);
   scene.add(hemi);
