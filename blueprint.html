@@ -1096,10 +1096,10 @@
           <option>진그레이</option><option>화이트</option><option>블랙</option>
         </select>
       </div>
-      <div class="field"><label for="slatColor"><span id="slatColorLbl">라인타공 색상</span> <span class="hint" id="slatColorHint">1면 · 8색</span></label>
+      <div class="field"><label for="slatColor"><span id="slatColorLbl">라인타공 색상</span> <span class="hint" id="slatColorHint">1면 · 8색 (재고 001·003·008)</span></label>
         <select id="slatColor">
-          <option value="내추럴 오크">001 내추럴 오크</option><option value="미디엄 월넛">002 미디엄 월넛</option><option value="화이트">003 화이트</option><option value="화이트워시">004 화이트워시</option>
-          <option value="메이플">005 메이플</option><option value="티크">006 티크</option><option value="애쉬 오크">007 애쉬 오크</option><option value="다크 월넛">008 다크 월넛</option>
+          <option value="내추럴 오크">001 내추럴 오크 (재고)</option><option value="미디엄 월넛">002 미디엄 월넛 (주문재)</option><option value="화이트">003 화이트 (재고)</option><option value="화이트워시">004 화이트워시 (주문재)</option>
+          <option value="메이플">005 메이플 (주문재)</option><option value="티크">006 티크 (주문재)</option><option value="애쉬 오크">007 애쉬 오크 (주문재)</option><option value="다크 월넛">008 다크 월넛 (재고)</option>
         </select>
       </div>
       <div class="field"><label for="floorColor">바닥 마루</label>
@@ -7911,6 +7911,32 @@ const SLAT_FIN = {
   slat: {key:'slat', name:'03 시그니처', sub:'하단 세로결 800 + 상단 아트보드'}
 };
 function slatFinOf(v){ return (v === 'art' || v === 'slat') ? v : 'off'; }
+/* 라인타공 RG-LT3203 8색 — 한경희마루 보유 재고 3색(001 내추럴 오크 · 003 화이트 · 008 다크 월넛) / 주문재 5색 (docs/manufacturing-rules.md §4)
+   03 시그니처(fin=slat) 하단 세로결은 시공 5색 TONE_SLAT(001·002·004·007·008)만 — configurator-beta · option-select TONE_SLAT 와 같다 */
+const SLAT_CANON = [
+  { v:'내추럴 오크', code:'001', stock:true },  { v:'미디엄 월넛', code:'002', stock:false },
+  { v:'화이트', code:'003', stock:true },       { v:'화이트워시', code:'004', stock:false },
+  { v:'메이플', code:'005', stock:false },      { v:'티크', code:'006', stock:false },
+  { v:'애쉬 오크', code:'007', stock:false },   { v:'다크 월넛', code:'008', stock:true }
+];
+const TONE_SLAT_CANON = ['내추럴 오크', '미디엄 월넛', '화이트워시', '애쉬 오크', '다크 월넛'];
+function slatCanonList(fin){ return fin === 'slat' ? SLAT_CANON.filter(c => TONE_SLAT_CANON.indexOf(c.v) >= 0) : SLAT_CANON; }
+function slatCanonLabel(c){ return c.code + ' ' + c.v + ' (' + (c.stock ? '재고' : '주문재') + ')'; }
+/* #slatColor 옵션을 현재 트림 정본으로 맞춘다 — 03 시그니처는 시공 5색만, 목록 밖 색이면 내추럴 오크로 보정 */
+function syncSlatColorOptions(fin, want){
+  const el = $('#slatColor'); if(!el) return '';
+  const f = slatFinOf(fin);
+  const list = slatCanonList(f);
+  const cur = (want !== undefined && want !== null) ? String(want) : el.value;   /* 옵션을 다시 그리기 전에 현재 값을 먼저 잡는다 */
+  const sig = f + ':' + list.map(c => c.v).join('|');
+  if(el.dataset.canon !== sig){
+    el.innerHTML = list.map(c => '<option value="' + c.v + '">' + slatCanonLabel(c) + '</option>').join('');
+    el.dataset.canon = sig;
+  }
+  const ok = list.some(c => c.v === cur) ? cur : '내추럴 오크';
+  if(el.value !== ok) el.value = ok;
+  return ok;
+}
 /* 600 모듈 + 자투리 — blueprint 벽판 modSplit 과 같은 규칙(자투리 <40 이면 600 한 장을 반으로 나눔) */
 function slatSplit(w, MOD){
   MOD = +MOD || 600;
@@ -9971,6 +9997,7 @@ function syncHeightWarn(m){
 function syncTrimUI(m){
   const finEl = $('#finTrim');
   const fin = slatFinOf(finEl ? finEl.value : 'off');
+  syncSlatColorOptions(fin);
   const sp = slatPlan(m, m.inp);
   const tnote = $('#trimNote');
   const bbLbl = $('#bbColorLbl'), bbHint = $('#bbColorHint');
@@ -9984,7 +10011,7 @@ function syncTrimUI(m){
     if(lowHint && fin === 'art') lowHint.textContent = '아래쪽 ' + fmt(Math.max(0, Math.round((m.wallTop || (sp.artH + 20)) / 2))) + ' · 반반 · 6색';
   }
   if(slLbl) slLbl.textContent = fin === 'slat' ? '하단 세로결 라인타공 색상' : '라인타공 색상';
-  if(slHint) slHint.textContent = fin === 'slat' ? '하단 800 · 4면' : '1면 · 8색';
+  if(slHint) slHint.textContent = fin === 'slat' ? '하단 800 · 4면 · 시공 5색 (재고 001·008)' : '1면 · 8색 (재고 001·003·008 · 주문재 그 외)';
   if(tnote){
     if(fin === 'slat') tnote.innerHTML = '<b>03 시그니처</b> — 4면 하단 세로결 <b>800</b> 라인타공 + 상단 아트보드 <b>' + fmt(sp.artH) + ' − 800 = ' + fmt(sp.upperH) + '</b> · 600×2,400 원판 <b>' + sp.sheets + '장</b> (600×800 3조각/판 · ' + sp.totalPieces + '조각 · 남는 조각 ' + sp.leftoverPieces + ')';
     else if(fin === 'art') tnote.innerHTML = '<b>02 투톤</b> — 상단 <b>' + esc(sp.bbColor) + '</b> ' + fmt(sp.artH - Math.max(0, Math.round((m.wallTop || (sp.artH + 20)) / 2))) + ' · 하단 <b>' + esc(sp.bbLow) + '</b> ' + fmt(Math.max(0, Math.round((m.wallTop || (sp.artH + 20)) / 2))) + ' <b>반반</b> 아트보드 + 포인트 1면(' + esc(sp.faceName) + ') 라인타공 <b>' + sp.sheets + '장</b> (' + sp.pieces.join(' + ') + ' · 높이 ' + fmt(sp.artH) + ')';
@@ -10182,6 +10209,8 @@ function render(){
      · 대표님이 '조명 방식' 버튼을 직접 누르면 그 선택을 유지한다(state.lightManual).
      · 규격·등급·타공면이 바뀌어 내부 길이가 달라지면 자동 규칙을 다시 적용한다.
      · quote.html · configurator.js(3D 시뮬레이터)와 같은 기준을 쓴다. */
+  /* 03 시그니처(fin=slat) 라인타공 색 정본 — 시공 5색(TONE_SLAT)만 · 모델 계산 전에 셀렉트를 먼저 맞춘다 */
+  syncSlatColorOptions(($('#finTrim') && $('#finTrim').value) || 'off');
   let inp = readInputs();
   /* 문 높이 자동 맞춤 (2026-12-27) — 직접 입력(state.doorHManual)이 아니면 외고 H 와 천장 마블 두께로
      벽체 상단(WALL_TOP) 을 구해 최소 상단 여유 5 를 남긴 50㎜ 단위 내림 최대값(표준 1,800 · 외고 1,750 45T×2 → 1,550)으로 맞춘다. 수동 입력은 존중한다. */
