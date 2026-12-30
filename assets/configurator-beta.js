@@ -11,10 +11,10 @@
 import * as THREE from './three.module.min.js';
 /* 실사 PBR 시안(스튜디오 HDRI · 고해상도 텍스처 · 접촉 그림자) — 2026-12-17 레이첼.
    ?pbr=0 으로 끄면 예전 화면 그대로입니다. 자세한 원칙은 모듈 머리말 참고. */
-import { BEO_PBR } from './beo-studio-pbr.js?v=20261217a';
+import { BEO_PBR } from './beo-studio-pbr.js?v=20261231a';
 /* 2026-12-21 — 미니멀 디자이너 토이 피규어 v3 (assets/beo-character-v3.js) 미리보기.
    사람 얼굴 흉내를 버린 매트 세라믹 토이 피규어 · 골격 계약(userData.j 20키)은 v2와 동일. */
-import { buildCharacter as buildCharacterV2, updateCharacter as updateCharacterV2 } from './beo-character-v3.js?v=20261221d';
+import { buildCharacter as buildCharacterV2, updateCharacter as updateCharacterV2 } from './beo-character-v3.js?v=20261231a';
 const LAB_CHARACTER_ENABLED = true;
 
 /* 2026-12-28 공홈 승격 — 룸 어쿠스틱은 베타(configurator-beta.html) 전용 기능으로 둔다.
@@ -707,7 +707,7 @@ let consultUiKey = '';
 function consultItems(){
   const out = [];
   if (isCustomDims()) out.push({ k:'dims', label:'계약 특주 치수', tx:`외경 ${dimText()} — 등급 최소 규격과 다른 특주 치수` });
-  if (heightPreviewOn()) out.push({ k:'height', label:'특주 높이', tx:`외경 높이 ${fmt(CUSTOM_H_MM)}mm — 표준 2,195mm와 다른 주문 높이` });
+  if (heightPreviewOn()) out.push({ k:'height', label:'특주 높이', tx:`외경 높이 ${fmt(CUSTOM_H_MM)}mm — 표준 ${fmt(Math.round(standardOuterHeightMm()))}mm와 다른 주문 높이` });
   if (Number(estimate().total) >= BIG_CONTRACT_MIN) out.push({ k:'big', label:'대형 규격·고액 구성', tx:'부스 본체와 음향·추가 품목을 나누어 맞춤 상담으로 안내' });
   if (acActive()) out.push({ k:'acoustic', label:'룸 어쿠스틱', tx:acFullSummary() });
   if (lab.on && lab.inst === 'drum') out.push({ k:'drum', label:'드럼 배치', tx:'전자드럼 — 진동·음량이 커서 별도 상담으로 확인' });
@@ -891,8 +891,9 @@ function fitDimsLo(w, d){
 function isCustomDims(){ const m = modelMin(); return state.w < m.w || state.d < m.d; }
 
 /* ---- 조명 규칙 ----
-   매립등은 주백색 4000K 고정. '라인타공 면 내부 유효 길이' 2,100mm 이상이면 레일등이
-   필수(자동 선택)이고, 그 미만은 COB 매립등 2구가 기본(레일등 선택 가능).
+   색온도는 조명 무드 토글(주백색 4000K ↔ 주광색 6500K)이 정하고 기본은 주백색 4000K.
+   '라인타공 면 내부 유효 길이' 2,100mm 이상이면 레일등이 필수(자동 선택)이고,
+   그 미만은 COB 매립등 2구가 기본(레일등 선택 가능).
    2026-11-28 대표님 확정 — blueprint.html 과 같은 기준(finOf · 양 끝 벽 두께)을 씁니다. */
 const LIGHT_RAIL_MIN_MM = 2100;
 /* 레일등 ㄷ자(3면) 최소 사이즈 — 짧은 변이 이보다 짧으면 3면 레일이 너무 좁아 고를 수 없습니다
@@ -4967,15 +4968,31 @@ function applyLowCeilFx(){
   if (!lowCeilOn()) return;
   if (parts.lightGroup) parts.lightGroup.visible = false;
 }
+/* 표준 외고 — 등급별 적층 기준(OUTER_H_MM: 슈퍼싱글·플러스 2,195 · 더블 2,207.5 · 더블+바닥 방진 2,217.5).
+   계약 코드(option-select normalizeContract)는 높이를 정수로 반올림해 2,208 · 2,218 로도 넘긴다 —
+   ±1mm 허용 오차로 같은 표준 외고인지 가른다. 2026-12-31 — 더블 표준 2,208 이 '특주 2,210mm' 로
+   오탐되던 버그(applyHeightParam 이 2,280 만 기준으로 삼던 문제) 수정. */
+const STD_OUTER_H_ALLOW = { ss: [2195], ssp: [2195], db: [2207.5, 2217.5] };
+function isStdOuterHeight(mm){
+  const v = Number(mm);
+  if (!isFinite(v)) return false;
+  const stds = STD_OUTER_H_ALLOW[state.model] || STD_OUTER_H_ALLOW.ss;
+  return stds.some(s => Math.abs(v - s) <= 1);
+}
+function standardOuterHeightMm(model = state.model, floorvib = state.floorvib){
+  const base = OUTER_H_MM[model] != null ? OUTER_H_MM[model] : OUTER_H_MM.ss;
+  return base + ((model === 'db' && floorvib) ? FLOORVIB_H_ADD_MM : 0);
+}
 function applyHeightParam(){
-  let mm = 0;
+  let mm = 0, rawH = 0;
   try {
-    const raw = Number(new URLSearchParams(location.search).get('h'));
-    if (raw >= 1200 && raw <= 3000) mm = Math.round(raw / 10) * 10;
+    rawH = Number(new URLSearchParams(location.search).get('h'));
+    if (rawH >= 1200 && rawH <= 3000) mm = Math.round(rawH / 10) * 10; else rawH = 0;
   } catch (e){}
   /* 결제 화면에서 돌아오면 특주 높이(?h= 없이 저장값)도 함께 되살린다 */
-  if (!mm){ const cs = checkoutBackSaved(); if (cs && cs.hp >= 1200 && cs.hp <= 3000) mm = Math.round(cs.hp / 10) * 10; }
-  CUSTOM_H_MM = (mm && Math.abs(mm - 2280) >= 10) ? mm : 0;
+  if (!mm){ const cs = checkoutBackSaved(); if (cs && cs.hp >= 1200 && cs.hp <= 3000){ rawH = Number(cs.hp); mm = Math.round(rawH / 10) * 10; } }
+  /* 표준 외고(2,195 / 2,207.5→2,208 / 2,217.5→2,218)는 ?h= 로 받아도 특주 미리보기로 잡지 않는다 */
+  CUSTOM_H_MM = (mm && Math.abs(mm - 2280) >= 10 && !(rawH && isStdOuterHeight(rawH))) ? mm : 0;
   const chip = document.getElementById('hPreviewChip');
   if (chip){
     if (heightPreviewOn()){
@@ -9842,8 +9859,7 @@ const OUTER_H_MM = { ss: 2195, ssp: 2195, db: 2207.5 };
 const FLOORVIB_H_ADD_MM = 10;    /* 더블 바닥 방진·고출력 — 10T 고무칩 */
 function boothOuterHeightMm(model = state.model, floorvib = state.floorvib){
   if (heightPreviewOn()) return CUSTOM_H_MM;
-  const base = OUTER_H_MM[model] != null ? OUTER_H_MM[model] : OUTER_H_MM.ss;
-  return base + ((model === 'db' && floorvib) ? FLOORVIB_H_ADD_MM : 0);
+  return standardOuterHeightMm(model, floorvib);
 }
 function disposeDimGuideGroup(g){
   g.traverse(o => {
