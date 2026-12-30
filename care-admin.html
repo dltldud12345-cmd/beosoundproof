@@ -59,7 +59,8 @@
     font-size:12.5px;font-weight:800;color:var(--ink2);display:inline-flex;align-items:center;gap:5px;white-space:nowrap;
   }
   .tbtn.dark{background:var(--ink);border-color:var(--ink);color:#fff}
-  /* 2026-12-30 — 360px 좁은 폭에서 헤더 부제 「신규설치 고객 · 전체 N명」 이 잘리지 않게 두 줄 허용 */
+  /* 2026-12-30 — 360px 좁은 폭에서 헤더 부제 「신규설치 고객 · 전체 N명」 이 잘리지 않게 두 줄 허용
+     2026-12-31 — 두 줄이 될 때는 「 · 」 뒤에서만 갈라지게 「전체 N명」을 줄바꿈 없는 공백(U+00A0)으로 묶는다 */
   @media (max-width:400px){
     .tb-title span{white-space:normal;line-height:1.35}
   }
@@ -782,7 +783,7 @@
 <header class="top">
   <div class="top-in">
     <a class="tback" href="admin.html" aria-label="관리자로 돌아가기">←</a>
-    <div class="tb-title"><b>고객 케어</b><span id="tb-sub">신규설치 고객 · 전체 0명</span></div>
+    <div class="tb-title"><b>고객 케어</b><span id="tb-sub">신규설치 고객 · 전체&nbsp;0명</span></div>
     <div class="tb-act">
       <button type="button" class="tbtn" id="btn-refresh">새로고침</button>
       <a class="tbtn dark" href="admin.html">관리자</a>
@@ -4389,7 +4390,8 @@
             + (scoped.length ? "검색어나 단계를 바꿔 보세요." : "admin.html 신규설치 탭에서 고객 카드의 <b>🛡️ 고객 케어</b>로 들어와 전용 링크를 만들면 여기에 나타납니다.") + '</div>');
 
     var tbSub = document.getElementById("tb-sub");
-    if (tbSub) tbSub.textContent = "신규설치 고객 · 전체 " + c.all + "명";
+    /* 2026-12-31 — 360px 두 줄 허용 시 「전체」와 「3명」이 갈라지던 줄바꿈을 「신규설치 고객 ·」/「전체 3명」으로 정리(전체↔N명 줄바꿈 없음) */
+    if (tbSub) tbSub.textContent = "신규설치 고객 · 전체\u00A0" + c.all + "명";
 
     app.innerHTML =
       cardReqBarHtml(cardReqPending())
