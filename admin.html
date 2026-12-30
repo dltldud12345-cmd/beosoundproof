@@ -3658,8 +3658,43 @@
     .td-money{grid-template-columns:1fr;gap:6px}
     .td-m{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-1)}
     .td-f{grid-template-columns:70px minmax(0,1fr) auto}
-    /* 하단 내비 7칸(오늘 현장 추가) — 390·360에서도 라벨 한 줄 유지 */
-    .bnav-btn{letter-spacing:-.04em;padding-left:0;padding-right:0}
+  }
+
+  /* ============================================================
+     2026-12-30 · 첫 화면 로딩 스켈레톤 (LCP) — 정적 HTML·CSS 만 · JS 0 · 저장 0
+     · 관리자 키로 들어오면 RPC 응답(2~4초) 전까지 #app 이 '불러오는 중입니다…' 한 줄뿐이라
+       첫 화면 LCP 가 목록 렌더 시점(3.5~4.2초)까지 밀렸다.
+     · 첫 페인트에 스켈레톤 + 상태 문구를 바로 그려 첫 화면을 채운다.
+     · RPC 가 끝나면 기존 render() 가 #app 내용을 통째로 바꿔 끼운다(흐름 변경 없음).
+     ============================================================ */
+  .bootsk{display:grid;gap:var(--sp-2)}
+  .bootsk-t{margin:0;font-size:17px;font-weight:800;line-height:1.5;letter-spacing:-.02em;color:var(--ink);word-break:keep-all}
+  .bootsk-s{margin:4px 0 0;font-size:14px;font-weight:700;line-height:1.5;color:var(--muted);word-break:keep-all}
+  .bootsk-sk{display:grid;gap:var(--sp-2)}
+  .bk-sh{display:block;border-radius:var(--r-md);background:linear-gradient(100deg,#EDE8DF 25%,#F7F4EE 45%,#EDE8DF 65%);background-size:400% 100%;animation:bk-shim 1.6s ease-in-out infinite}
+  .bk-g{display:grid;gap:var(--sp-1)}
+  .bk-g4{grid-template-columns:repeat(4,1fr)}
+  .bk-g3{grid-template-columns:repeat(3,1fr)}
+  .bk-g2{grid-template-columns:1fr 1fr}
+  .bk-bar{height:46px;border-radius:var(--r-lg)}
+  .bk-chip{height:44px;border-radius:var(--r-pill)}
+  .bk-kpi{height:64px}
+  .bk-tool{height:44px}
+  .bk-tool.w{grid-column:1 / -1}
+  .bk-card{height:210px;border-radius:var(--r-lg)}
+  @keyframes bk-shim{0%{background-position:100% 0}100%{background-position:0 0}}
+  @media (prefers-reduced-motion:reduce){.bk-sh{animation:none}}
+
+  /* 2026-12-30 · 하단 내비 1줄 — ≤430px 7칸(오늘 현장 포함)도 라벨 한 줄 유지
+     · #477(7칸: letter-spacing -.04em · 좌우 padding 0) + #481(11px · nowrap) 병합 — 리베이스 해결 */
+  @media (max-width:430px){
+    .bnav-btn{font-size:11px;letter-spacing:-.04em;padding:var(--sp-1) 0}
+    .bnav-btn > span:not(.bnav-ico):not(.bnav-badge){white-space:nowrap}
+  }
+  /* 2026-12-30 · 「💬 변경 안내 복사」 버튼 32px → 44px 히트영역(::after · 줄 높이·레이아웃 그대로) */
+  @media (max-width:900px){
+    .delay-line button{position:relative}
+    .delay-line button::after{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
   }
 </style>
 <link rel="stylesheet" href="assets/beo-photo-viewer.css?v=20261223a">
@@ -3668,7 +3703,7 @@
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">
-      <img class="brand-logo" src="assets/logo-horizontal.png?v=2" alt="베오방음 BEO SOUNDPROOF">
+      <picture style="display:contents"><source type="image/webp" srcset="assets/logo-horizontal.webp?v=1"><img class="brand-logo" src="assets/logo-horizontal.png" alt="베오방음 BEO SOUNDPROOF" width="1280" height="322" fetchpriority="high" decoding="async"></picture>
       <span class="brand-sub" id="top-sub">통합 허브</span>
     </div>
     <div class="top-actions" id="top-actions" hidden>
@@ -3680,7 +3715,21 @@
 </header>
 
 <main class="wrap" id="app">
-  <p class="empty">불러오는 중입니다…</p>
+  <div class="bootsk" id="bootsk" role="status" aria-live="polite">
+    <div>
+      <p class="bootsk-t">이전설치·신규설치·중고마켓 관리자 데이터를 불러오고 있습니다</p>
+      <p class="bootsk-s">잠시만 기다려 주세요. 목록이 준비되면 자동으로 표시됩니다.</p>
+    </div>
+    <div class="bootsk-sk" aria-hidden="true">
+      <span class="bk-sh bk-bar"></span>
+      <div class="bk-g bk-g4"><span class="bk-sh bk-chip"></span><span class="bk-sh bk-chip"></span><span class="bk-sh bk-chip"></span><span class="bk-sh bk-chip"></span></div>
+      <div class="bk-g bk-g3"><span class="bk-sh bk-kpi"></span><span class="bk-sh bk-kpi"></span><span class="bk-sh bk-kpi"></span><span class="bk-sh bk-kpi"></span><span class="bk-sh bk-kpi"></span><span class="bk-sh bk-kpi"></span></div>
+      <div class="bk-g bk-g2"><span class="bk-sh bk-tool w"></span><span class="bk-sh bk-tool"></span><span class="bk-sh bk-tool"></span></div>
+      <div class="bk-g bk-g2"><span class="bk-sh bk-chip"></span><span class="bk-sh bk-chip"></span></div>
+      <div class="bk-sh bk-card"></div>
+      <div class="bk-sh bk-card"></div>
+    </div>
+  </div>
 </main>
 
 <nav class="bottom-nav" id="bottom-nav" hidden aria-label="관리자 메뉴">
@@ -6566,7 +6615,7 @@
     topSub.textContent = "로그인";
     app.innerHTML = ''
       + '<form class="login-box" id="login-form">'
-      + '  <img class="login-logo" src="assets/logo-horizontal.png?v=2" alt="베오방음 BEO SOUNDPROOF">'
+      + '  <picture style="display:contents"><source type="image/webp" srcset="assets/logo-horizontal.webp?v=1"><img class="login-logo" src="assets/logo-horizontal.png" alt="베오방음 BEO SOUNDPROOF" width="1280" height="322" decoding="async"></picture>'
       + '  <h1>통합 관리자</h1>'
       + '  <p>관리자 키를 한 번 입력하면 이전설치·신규설치·중고마켓을 한 곳에서 바로 관리할 수 있습니다.</p>'
       + '  <div style="margin-top:var(--sp-2)">'
