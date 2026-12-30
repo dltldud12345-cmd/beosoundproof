@@ -78,7 +78,7 @@
 }
 </script>
 <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon-96.png?v=3">
-<link rel="stylesheet" href="assets/configurator-beta.css?v=20261230f">
+<link rel="stylesheet" href="assets/configurator-beta.css?v=20261230h">
 <link rel="stylesheet" href="assets/atelier-config.css?v=20261229a">
 <!-- 2026-12-27 · options.html `LIVE PREVIEW 3D로 돌려 보기` 전용 임베드 뷰어 (?embed=1 · ?exact=1)
      · ?embed=1 : 상단 헤더 · 옵션 패널 · 가격/견적 바 · 도구를 숨기고 3D 캔버스만 꽉 차게
@@ -304,8 +304,9 @@ html.beo-embed .beo-embed-badge{display:flex}
       if (railReq && st.light !== 'rail' && st.light !== 'rail_u') st.light = 'rail';
     }
 
-    /* 몰딩 자동 연동 — 마지막에 고른 자재 색을 따릅니다 (configurator-beta 와 같은 규칙) */
+    /* 몰딩 자동 연동 — 01 스탠다드=아트보드 색 · 02 투톤=하단(앵커) 색 · 03 시그니처=하단 세로결 색 (configurator-beta 와 같은 규칙) */
     if (st.tone === 'slat') st.molding = SL_MOLD[st.slat] || 'maple';
+    else if (st.tone === 'art') st.molding = AB_MOLD[st.toneLow] || 'maple';
     else if (st.tone !== prevTone || st.artboard !== prevAb) st.molding = AB_MOLD[st.artboard] || 'white';
     else if (st.slat !== prevSl) st.molding = SL_MOLD[st.slat] || 'maple';
 
@@ -396,7 +397,7 @@ html.beo-embed .beo-embed-badge{display:flex}
 <!-- 2026-12-30 · 모듈 4개(462KB)는 fetchpriority="low" — 렌더블로킹 CSS·LCP 포스터(85KB)와 대역폭을 나눠 쓰느라 포스터가 1.34초에 도착하던 것(LCP 1.56s)을 막는다. 3D 기동 순서는 그대로. -->
 <link rel="modulepreload" href="assets/three.module.min.js" fetchpriority="low">
 <!-- 본 모듈과 의존 모듈도 문서 머리에서 미리 받기 시작해 three.js 를 기다리는 동안 내려받기를 겹칩니다 (정식 3D 10점 마감 기준) -->
-<link rel="modulepreload" href="assets/configurator-beta.js?v=20261230g" fetchpriority="low">
+<link rel="modulepreload" href="assets/configurator-beta.js?v=20261230h" fetchpriority="low">
 <link rel="modulepreload" href="assets/beo-studio-pbr.js?v=20261217a" fetchpriority="low">
 <link rel="modulepreload" href="assets/beo-character-v3.js?v=20261221d" fetchpriority="low">
 </head>
@@ -732,7 +733,7 @@ html.beo-embed .beo-embed-badge{display:flex}
 <script src="assets/ps-pricing.js?v=20261215a"></script>
 <script src="assets/ps-regions.js?v=20261209a"></script>
 <script src="assets/configurator-mobile.js?v=20261216a" defer></script>
-<script type="module" src="assets/configurator-beta.js?v=20261230g"></script>
+<script type="module" src="assets/configurator-beta.js?v=20261230h"></script>
 <!-- GA4 gtag.js — window.load 이후에 비동기로 불러와 초기 렌더··LCP·3D 첫 프레임이 대역폭을 다투지 않게 한다 -->
 <script>
   (function () {
