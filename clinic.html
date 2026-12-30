@@ -1483,7 +1483,8 @@ main{padding:0}
   else window.addEventListener('load', function () { loadViewer(); }, { once: true });
 })();
 </script>
-<!-- GA4 gtag.js — 초기 렌더·LCP와 대역폭을 다투지 않도록 load 이후에 내려받는다 -->
+<!-- GA4 gtag.js — 초기 렌더·LCP와 대역폭을 다투지 않도록 load 이후 유휴 시간에 fetchpriority="low"로 내려받는다 (2026-12-30).
+     위 <head>의 dataLayer 스텁·config 큐는 그대로라 첫 page_view와 이후 이벤트는 gtag.js 로드 직후 정상 전송된다. -->
 <script>
 (function () {
   function loadGtag() {
@@ -1492,10 +1493,18 @@ main{padding:0}
     var s = document.createElement('script');
     s.async = true;
     s.src = 'https://www.googletagmanager.com/gtag/js?id=G-R6BJY75WQN';
+    s.setAttribute('fetchpriority', 'low');
     document.head.appendChild(s);
   }
-  if (document.readyState === 'complete') loadGtag();
-  else window.addEventListener('load', loadGtag, { once: true });
+  function schedule() {
+    if (typeof requestIdleCallback === 'function') requestIdleCallback(loadGtag, { timeout: 2500 });
+    else setTimeout(loadGtag, 1200);
+  }
+  if (document.readyState === 'complete') schedule();
+  else window.addEventListener('load', schedule, { once: true });
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') loadGtag();
+  });
 })();
 </script>
 </body>
