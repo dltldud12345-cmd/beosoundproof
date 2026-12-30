@@ -283,8 +283,9 @@
   .gate a{display:inline-flex;align-items:center;min-height:44px;margin-top:12px;padding:0 12px;border-radius:10px;font-size:13px;font-weight:800;color:#6B2224;text-decoration:none}
 
   @media screen and (max-width:860px){
-    body{padding:120px 8px 28px}
-    main{scroll-margin-top:120px}
+    /* 2026-12-30 — 상단 고정 툴바가 360px 에서 3줄로 줄바꿈해도 본문을 가리지 않게 실제 툴바 높이(--bar-h)만큼 띄운다 */
+    body{padding:var(--bar-h, 120px) 8px 28px}
+    main{scroll-margin-top:var(--bar-h, 120px)}
     .bar a.back,.bar .bbtn{height:44px;padding:0 14px;font-size:13px}
     .tabs a{height:44px;padding:0 13px}
     .linkbox .lb .u{min-height:44px;padding:10px 16px;font-size:11.5px}
@@ -391,7 +392,7 @@
 
 <script src="assets/care/html2canvas.min.js?v=20261229b"></script>
 <script src="assets/beo-pay-math.js?v=20261228a"></script>
-<script src="assets/option-select.js?v=20261230c"></script>
+<script src="assets/option-select.js?v=20261230d"></script>
 <script>
 (function(){
   "use strict";
@@ -828,8 +829,9 @@
   }
   function bpUrlOf(q){
     var pm = parseMemo(q.memo), sim = simForLink(q);
-    /* 접수 때 만든 고객용 도면 링크가 있으면 그대로 — "고객님 사양 그대로"와 화면이 어긋나지 않게 */
-    if (pm.bpUrl) return pm.bpUrl;
+    var backUrl = careDocBackUrl(q);
+    /* 접수 때 만든 [설계도] 링크가 있으면 쓰되, 고객 문서 링크이므로 client=1·back 을 채운다 */
+    if (pm.bpUrl) return clientDocBpUrl(pm.bpUrl, backUrl, q.customer_name || "");
     var qs = queryOf([["w", q.width_mm || sim.w || ""], ["d", q.depth_mm || sim.d || ""], ["h", (outerHOf(Number(q.height_mm) || Number(sim.h) || 0) || "")], ["ds","front"],
       ["gr", { ss:"single", ssp:"plus", db:"double" }[sim.model]],
       ["da", sim.door], ["hg", sim.hg], ["lf", sim.sp],
@@ -840,8 +842,26 @@
       ["sl", sim.sl ? (SLAT_LABEL[sim.sl] || sim.sl) : ""],
       ["fl", sim.fl ? (FLOOR_LABEL[sim.fl] || sim.fl) : ""],
       ["dw", doorWidthOf(q)],
-      ["from","care"]]);
+      ["from","care"], ["client","1"], ["back", backUrl], ["cu", q.customer_name || ""]]);
     return "https://" + SITE + "/blueprint.html" + (qs ? "?" + qs : "");
+  }
+  /* 2026-12-30 — 고객이 여는 도면 링크는 항상 고객용 클린 모드(?client=1) + 돌아가기(?back=).
+     ?embed=1·내부용 링크가 섞여 있어도 고객 클린 모드로 고치고, back 은 지금 이 문서 주소로 둔다 →
+     도면 상단 ← 돌아가기 / 하단 ✕ 나가기로 이 문서에 그대로 복귀한다. */
+  function careDocBackUrl(q){
+    var base = (/^https?:$/.test(location.protocol) && location.origin && location.origin !== "null")
+      ? location.origin + location.pathname : ("https://" + SITE + "/care-doc.html");
+    return base + "?id=" + encodeURIComponent(q.id) + "&stage=" + STAGE;
+  }
+  function clientDocBpUrl(u, backUrl, name){
+    try {
+      var x = new URL(u, location.href);
+      x.searchParams.set("client", "1");
+      x.searchParams.delete("embed");
+      if (backUrl) x.searchParams.set("back", backUrl);
+      if (name && !x.searchParams.get("cu")) x.searchParams.set("cu", String(name).slice(0, 30));
+      return x.href;
+    } catch(e){ return u; }
   }
   function simUrlOf(q){
     var pm = parseMemo(q.memo), sim = simForLink(q);
@@ -1646,6 +1666,18 @@
     }
     waitMs((sy || sx) ? 140 : 30).then(captureNext);
   });
+
+  /* 2026-12-30 — 고정 툴바 높이를 CSS 변수(--bar-h)로 반영: 360px 3줄(≈172px) 등 줄바꿈해도 첫 장 머리(로고·제목)가 가리지 않는다 */
+  function syncBarSpace(){
+    var bar = document.querySelector(".bar"); if (!bar) return;
+    var h = Math.round(bar.getBoundingClientRect().height || 0);
+    if (h > 0) document.documentElement.style.setProperty("--bar-h", h + "px");
+  }
+  syncBarSpace();
+  window.addEventListener("resize", syncBarSpace);
+  window.addEventListener("load", syncBarSpace);
+  try { if (window.ResizeObserver && document.querySelector(".bar")) new ResizeObserver(syncBarSpace).observe(document.querySelector(".bar")); } catch(e){}
+  try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(syncBarSpace); } catch(e){}
 
   boot();
 })();

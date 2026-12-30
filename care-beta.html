@@ -105,9 +105,9 @@
      ============================================================ */
   :root{
     --navy:#14243A; --navy-2:#0D1A2B; --navy-3:#1C3049;
-    --gold:#B09159; --gold-2:#8A6B3C; --gold-3:#D6C4A0; --gold-soft:#EADFC8;
+    --gold:#B09159; --gold-2:#82653B; --gold-3:#D6C4A0; --gold-soft:#EADFC8;
     --paper:#F6F3EC; --card:#FBF9F5; --cream:#F5F0E6; --cream-2:#EDE6DA;
-    --ink:#101315; --ink-2:#26313D; --body:#3E4852; --muted:#666E75;
+    --ink:#101315; --ink-2:#26313D; --body:#3E4852; --muted:#5C646B;
     --line:#E2DACB; --line-2:#EDE6DA;
     --ok:#1C5A43; --ok-bg:#E9F1EC;
     --bad:#B94A2F; --warn:#7A4A06; --warn-bg:#FFF3E0;
@@ -198,6 +198,8 @@
     font-size:11px;font-weight:700;letter-spacing:.16em;color:var(--gold-3);text-transform:uppercase;line-height:1.4;
   }
   .kicker::before{content:"";flex:0 0 auto;width:26px;height:1px;background:rgba(214,196,160,.7)}
+  /* 2026-12-30 — 크림 배경 섹션의 킥커는 AA 대비 gold-2 로 (딥 네이비 표지 위는 gold-3 유지) */
+  .ai-opt-h .kicker,.ask .kicker{color:var(--gold-2)}
   .hero-cover h1{margin-top:12px;font-size:clamp(27px,7.2vw,42px);line-height:1.26;letter-spacing:-.025em;font-weight:700;color:#FBF8F1}
   .hero-cover h1 em{font-style:normal;color:var(--gold-3)}
   .hero-cover .sub{margin-top:12px;font-size:14px;line-height:1.65;color:rgba(244,239,228,.76);word-break:keep-all}
@@ -339,7 +341,7 @@
 
   /* ---------------- 섹션 공통 헤딩 — 번호 · 세리프 · 골드 헤어라인 ---------------- */
   .sec-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-  .sec-no{font-family:var(--serif);font-size:12px;font-weight:700;letter-spacing:.16em;color:var(--gold);line-height:1.4}
+  .sec-no{font-family:var(--serif);font-size:12px;font-weight:700;letter-spacing:.16em;color:var(--gold-2);line-height:1.4}
   .ai-opt{margin-top:34px}
   .ai-opt-h{padding:0 2px 14px;border-bottom:1px solid var(--line);margin-bottom:14px}
   .ai-opt-h h2{margin-top:8px;font-size:clamp(21px,5.2vw,26px)}
@@ -648,7 +650,7 @@
     *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   }
 </style>
-<link rel="stylesheet" href="assets/care-allin.css?v=20261230a">
+<link rel="stylesheet" href="assets/care-allin.css?v=20261230b">
 <style>
   /* 2026-12-28 · Pretendard/Inter 정본 — 옵션 모듈(care-allin.css)의 세리프 헤딩 가중치·자간 보정 */
   .ai .aic-h{font-family:var(--serif);font-weight:700;letter-spacing:-.025em}
@@ -660,7 +662,7 @@
   .ai .asw-stk.ord{background:rgba(21,18,13,.05);color:var(--amuted);font-weight:600}
   .ai .adesc-row b .asw-stk{margin-top:0;margin-left:4px;font-size:8.5px;vertical-align:1px}
   .ai .aipv-stk{font-style:normal;display:inline-block;margin-left:4px;padding:0 4px;border-radius:99px;background:rgba(31,122,105,.12);color:#1B6E5E;font-family:var(--sans);font-size:8.5px;font-weight:700;letter-spacing:.02em;line-height:1.5}
-  .ai .aipv-stk.ord{background:rgba(21,18,13,.06);color:#7B858C;font-weight:600}
+  .ai .aipv-stk.ord{background:rgba(21,18,13,.06);color:#5F676D;font-weight:600}
   /* 2026-12-30 · 03 시그니처 하단 세로결 5색 — 모바일(390) 한 줄 5칸 */
   @media (max-width:559.98px){ .ai .aswgrid.sl5{ grid-template-columns:repeat(5,minmax(0,1fr)) } }
 </style>
@@ -911,7 +913,7 @@
 
 <script src="assets/beo-atelier-quote.js?v=20261227a"></script>
 <script src="assets/beo-pay-math.js?v=20261228a"></script>
-<script src="assets/option-select.js?v=20261230c"></script>
+<script src="assets/option-select.js?v=20261230d"></script>
 <script src="assets/care-allin.js?v=20261230c"></script>
 <script>
 /* ============================================================
@@ -1852,9 +1854,11 @@
   }
   function clientBpUrls(c, sel){
     if (!OE || !OE.blueprintClientUrl) return null;
-    var base = { customer: c.n || "", date: todayYmd() };
+    /* 2026-12-30 — 이 페이지로 돌아오는 ?back= 를 명시 (새 탭·인앱 브라우저에서도 ← 돌아가기·✕ 나가기로 복귀) */
+    var backUrl = location.href.split("#")[0];
+    var base = { customer: c.n || "", date: todayYmd(), back: backUrl };
     var full = OE.blueprintClientUrl(c, sel, base);
-    var embed = OE.blueprintClientUrl(c, sel, { embed: true, customer: c.n || "", date: todayYmd() });
+    var embed = OE.blueprintClientUrl(c, sel, { embed: true, customer: c.n || "", date: todayYmd(), back: backUrl });
     return { full: full, embed: embed };
   }
   /* 2026-12-30 — 도면 iframe 지연 로드 상태. 3D 가 준비(beo:3d-ready)되거나 도면 영역이 화면에 들어오면 true 가 되고,

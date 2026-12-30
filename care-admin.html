@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="고객 케어">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2314171A'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle'%3E%F0%9F%9B%A1%EF%B8%8F%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/care/ord-pdf.css?v=20261229b">
+<link rel="stylesheet" href="assets/care/ord-pdf.css?v=20261230a">
 <style>
   :root{
     --ink:#14171A; --ink2:#2E353B; --body:#4B555D; --muted:#5F676D;
@@ -59,6 +59,10 @@
     font-size:12.5px;font-weight:800;color:var(--ink2);display:inline-flex;align-items:center;gap:5px;white-space:nowrap;
   }
   .tbtn.dark{background:var(--ink);border-color:var(--ink);color:#fff}
+  /* 2026-12-30 — 360px 좁은 폭에서 헤더 부제 「신규설치 고객 · 전체 N명」 이 잘리지 않게 두 줄 허용 */
+  @media (max-width:400px){
+    .tb-title span{white-space:normal;line-height:1.35}
+  }
 
   main{max-width:860px;margin:0 auto;padding:14px var(--pad-x) 8px}
 
@@ -788,7 +792,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="assets/beo-pay-math.js?v=20261228a"></script>
-<script src="assets/option-select.js?v=20261230c"></script>
+<script src="assets/option-select.js?v=20261230d"></script>
 <script>
 (function(){
   "use strict";
@@ -3528,7 +3532,7 @@
         var rd = O.decode(rres.code);
         if (rd && rd.kind === "result") rsel = rd.sel;
       }
-      var bpClient = O.blueprintClientUrl(ac.c, rsel || O.defaultSel(ac.c), { customer: ac.c.n || "", date: todayLocal() });
+      var bpClient = O.blueprintClientUrl(ac.c, rsel || O.defaultSel(ac.c), { customer: ac.c.n || "", date: todayLocal(), back: location.href.split("#")[0] });
       if (bpClient) acts += '<a class="obtn" data-allinbp="' + esc(q.id) + '" href="' + esc(bpClient) + '" target="_blank" rel="noopener">' + ic("plan") + '<span>고객 도면 A-101</span></a>';
       else acts += '<button type="button" class="obtn" disabled aria-disabled="true">' + ic("plan") + '<span>고객 도면 A-101</span></button>';
     } else {
