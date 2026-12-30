@@ -692,7 +692,9 @@
     function pv3dUrl(){
       var u = 'configurator-beta.html?embed=1&exact=1&view=cut&s=' + encodeURIComponent(O.simShareCode(contract, sel))
         + '&dw=' + encodeURIComponent(contract.dw);
-      /* 표준 외고 정본 2,195 는 생략 — 3D 높이 미리보기(특주)로 잡히지 않게(options.html pv3dUrl 과 같은 기준 · 2026-12-30 구 비교값 정정) */
+      /* 표준 외고 2,195(슈퍼싱글·플러스)는 생략 — 3D 높이 미리보기(특주)로 잡히지 않게(options.html pv3dUrl 과 같은 기준 · 2026-12-30 구 비교값 정정).
+         더블 표준 2,207.5(계약 코드 반올림 2,208)·더블+바닥 방진 2,217.5(2,218)는 embed 배지 표시를 위해 그대로 넘기고,
+         configurator-beta.js applyHeightParam 이 표준 외고 허용 오차(±1mm)로 특주 오탐을 거른다(2026-12-31). */
       if (Number(contract.h) !== 2195) u += '&h=' + encodeURIComponent(contract.h);
       if (contract.n) u += '&nm=' + encodeURIComponent(contract.n);
       return u;
