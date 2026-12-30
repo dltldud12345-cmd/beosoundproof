@@ -67,7 +67,21 @@
 </script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script>try{var _q0=new URLSearchParams(location.search);if(_q0.get("sim")==="1"||_q0.get("spec")||_q0.get("grade"))document.documentElement.classList.add("is-express");}catch(e){}</script>
+<!-- 2026-12-30 (CLS): Slow4G 스트리밍 중 헤더가 476px→65px로 접히며 본문이 밀리던 점프 방지 —
+     외부 assets/atelier-sub.css가 도착하기 전에도 헤더 골격을 먼저 고정한다(값은 atelier-sub.css 헤더 규칙과 동일). -->
+<style id="critical-head">
+  .site-head{position:sticky;top:0;z-index:120;background:rgba(251,249,245,.96);border-bottom:1px solid transparent}
+  .site-head .inner{display:flex;align-items:center;justify-content:space-between;gap:24px;height:68px;max-width:1180px;margin:0 auto;padding:0 clamp(20px,5vw,34px)}
+  .site-head .brand{display:inline-flex;align-items:center;flex:0 0 auto;min-height:44px}
+  .site-head .brand img{height:26px;width:auto}
+  .nav{display:flex;align-items:center;gap:clamp(15px,1.9vw,28px);font-size:13.5px;font-weight:600;color:#2B3237}
+  .nav a{padding:7px 0;white-space:nowrap}
+  .burger{display:none;flex:0 0 auto;width:44px;height:44px;padding:0;border:1px solid rgba(16,19,21,.18);border-radius:2px;background:transparent;align-items:center;justify-content:center;flex-direction:column;gap:5px;cursor:pointer}
+  .burger span{display:block;width:18px;height:1.6px;background:#101315}
+  .drawer{display:none}
+  @media (max-width:980px){.nav{display:none}.burger{display:flex}.site-head .inner{height:64px}}
+</style>
+<script>try{var _q0=new URLSearchParams(location.search);if(_q0.get("sim")==="1"||_q0.get("spec")||_q0.get("grade"))document.documentElement.classList.add("is-express");else document.documentElement.classList.add("is-quick");}catch(e){}</script>
 <title>조립식 방음부스 신규 설치 견적 | 베오방음</title>
 <meta name="description" content="조립식 방음부스 신규 견적을 1분에 접수하세요. 규격·인테리어 스타일·조명·추가 옵션·설치 지역을 고르시면 확인 후 견적서로 안내드립니다. 세로 2구 콘센트·강화마루·3면 아트보드·1면 라인타공·COB 매립등·중앙 LED등·시스템도어 기본 포함, 신규 설치·수도권 무료 방문 실측.">
 <meta name="robots" content="index,follow">
@@ -1244,6 +1258,13 @@ html.is-quick .qmore-body .submit{margin-top:2px}
 @media (min-width:560px){
   html.is-quick .qmore-body{padding:12px 14px 14px}
 }
+/* 2026-12-30 (CLS): 스트리밍 중 긴 기본 폼이 먼저 그려졌다가 간편/익스프레스 카드로 재배치되며 생기던 점프 방지 —
+   모드별 JS(quote-quick-js / quote-express-js)가 끝나고 .q-ready / .x-ready 가 붙으면 바로 보인다.
+   FAQ(#faq)도 폼과 함께 숨김 — 폼이 숨은 동안 위로 떠오르면 폼이 열릴 때 밀려 내려가 점프가 된다. */
+html.is-quick:not(.q-ready) #q-form,
+html.is-quick:not(.q-ready) #faq,
+html.is-express:not(.x-ready) #q-form,
+html.is-express:not(.x-ready) #faq{display:none}
 </style>
 
 <style id="ux7-quote-layer">
@@ -1614,9 +1635,9 @@ html.is-express #region-chips .chip.big .s{font-size:11.5px}
   </a>
 
   <section class="intro" id="intro">
-    <p class="eyebrow">New Booth Quote</p>
-    <h1>새 방음부스,<br>고르고 보내주시면<br>견적서로 안내드립니다</h1>
-    <p class="lead">등급과 규격, 스타일, 설치 지역만 골라 주시면 확인 후 견적서로 안내드립니다. 같은 조건에서도 층수, 문 위치, 자재 일정에 따라 달라지는 부분은 견적서에 미리 적어 드립니다. 기본 포함 항목은 따로 값을 받지 않습니다.</p>
+    <p class="eyebrow">Quote · 30 sec</p>
+    <h1>새 방음부스 견적,<br>4개만 채우면 접수됩니다</h1>
+    <p class="lead">성함·연락처·설치 지역·부스 용도만 알려 주시면 접수됩니다. 규격·마감·옵션은 상세 사양에서 고르시거나 상담 때 함께 정합니다.</p>
     <ul class="facts">
       <li>기본 포함 7가지</li>
       <li>수도권 무료 실측 (선택)</li>
@@ -5858,6 +5879,7 @@ html.is-express #region-chips .chip.big .s{font-size:11.5px}
   paintCard();
 })();
 </script>
+<script>if(document.documentElement.classList.contains("is-express"))document.documentElement.classList.add("x-ready");</script>
 <script>
 /* 첫 화면 빠른 상담(전화·카톡) — 접수 완료 화면이 열리면 함께 숨긴다 (2026-12-25 PR-4) */
 (function () {
@@ -6156,6 +6178,7 @@ html.is-express #region-chips .chip.big .s{font-size:11.5px}
   paintUse();
 })();
 </script>
+<script>if(document.documentElement.classList.contains("is-quick"))document.documentElement.classList.add("q-ready");</script>
 <script id="quote-share-js">
 /* =========================================================================
    #4101 이 사양 링크 복사 (2026-12-26)
