@@ -2631,14 +2631,8 @@ function applyStyleTrim(id){
   syncUI();
   if (!restyleInPlace()) rebuild();
   flashOption('artboard');
-  /* 2026-12-29 — 토스트는 슬림 1줄 필: 짧고 분명한 문구 ("03 시그니처 적용") */
-  showToast(`${t.no} ${styleTrimShortName(t)} 적용`);
+  /* 2026-12-30 — 스타일 카드 선택 상태·강조가 화면에 이미 보이므로 중복 토스트 없음 */
   gaEvent('booth_style_trim', { trim: t.id });
-}
-/* 토스트용 짧은 트림 이름 */
-function styleTrimShortName(t){
-  if (!t) return '';
-  return t.id === 'signature' ? '시그니처' : (t.id === 'tone' ? '투톤' : '스탠다드');
 }
 
 /* 지금 상태의 벽체 구조와 같은 트림에 표시 — state.tone → 카드 id (색은 보지 않습니다) */
@@ -2772,7 +2766,6 @@ function onPanelClick(e){
       if (m.id !== 'db') state.floorvib = false;
       guardRailU(true);
       syncUI(); rebuild();
-      showToast(`${m.name} ${fmt(state.w)} × ${fmt(state.d)}`);
       gaEvent('booth_tier_select', { tier: m.id, tier_name: m.name, w: state.w, d: state.d, trigger: 'grade' });
     }
     return;
@@ -2793,7 +2786,6 @@ function onPanelClick(e){
       syncUI(); rebuild();
       cameraFocus('floor');
       flashOption('floor');
-      showToast(state.floorvib ? `바닥 방진·고출력 ＋${fmt(floorvibAmount({ w: state.w, d: state.d }))}원` : '기본 바닥으로 되돌렸습니다');
       gaOption('floorvib', state.floorvib, state.floorvib);
       return;
     }
@@ -2814,18 +2806,16 @@ function onPanelClick(e){
       syncUI(); rebuild();
       cameraFocus('wall', state.slat2);
       flashOption('slat');
-      showToast(state.slat2 ? `라인타공을 ${WALL_LABEL[state.slat2]} 벽에 한 면 더 넣었습니다 (+120,000원)` : '라인타공을 1면으로 되돌렸습니다');
       gaOption('slat2', state.slat2 || 'none', !!state.slat2);
       return;
     }
-    if (k === 'flame'){ state.flame = !state.flame; syncUI(); rebuild({ noShadow: true }); flashOption('artboard'); showToast(state.flame ? '방염 아트보드 적용 (+220,000원)' : '기본 아트보드'); gaOption('flame', state.flame, state.flame); return; }
+    if (k === 'flame'){ state.flame = !state.flame; syncUI(); rebuild({ noShadow: true }); flashOption('artboard'); gaOption('flame', state.flame, state.flame); return; }
     if (k === 'project'){
       /* 예전 옵션 줄 토글 — 지금은 위 칩(1,200×600 · 600×600)으로 고른다 */
       state.project = projectOn() ? 'none' : 'in';
       syncUI(); rebuild();
       cameraFocus('project');
       flashOption('ceiling');
-      showToast(projectOn() ? `천장 프로젝트창 ${projectSizeLabel(state.project)} 포함 (+${fmt(OPT_PRICE[projectPriceKey(state.project)])}원)` : '프로젝트창 제외');
       gaOption('project', state.project, projectOn());
       return;
     }
@@ -2844,7 +2834,6 @@ function onPanelClick(e){
       syncUI(); swapLightOnly();
       cameraFocus('light');
       flashOption('light');
-      showToast(state.light === 'rail_u' ? '레일등 ㄷ자 · 문 쪽 제외 3면 (+100,000원)' : '기본 조명으로 되돌렸습니다');
       gaOption('railu', state.light, state.light === 'rail_u');
       return;
     }
@@ -2855,8 +2844,6 @@ function onPanelClick(e){
   if (sh){
     state.ship = sh.dataset.ship;
     syncUI();
-    const s = SHIP.find(x => x.v === state.ship);
-    showToast(s.add ? `운송 ${s.label} +${fmt(s.add)}원` : '운송 수도권 무료');
     gaOption('ship', state.ship, true);
     return;
   }
@@ -2903,7 +2890,6 @@ function onPanelClick(e){
     Object.assign(state, p.set);
     state.molding = moldForArtboard(state.artboard);
     syncUI(); rebuild();
-    showToast(`${p.label} 조합으로 맞췄습니다`);
     gaView('tone_fix', p.id);
     return;
   }
@@ -2949,8 +2935,6 @@ function onPanelClick(e){
     syncUI();
     if (!restyleInPlace()) rebuild();
     flashOption('artboard');
-    showToast(value === 'off' ? '01 스탠다드 적용'
-      : (value === 'art' ? '02 투톤 적용' : '03 시그니처 적용'));
     return;
   }
   if (group === 'toneLow'){
@@ -2973,9 +2957,8 @@ function onPanelClick(e){
     applyLampMode({ animate: true });
     syncUI();
     flashOption('light');
-    showToast(value === 'all' ? '조명 2구 모두 켬 — 중앙등 + COB 2구'
-      : (value === 'center' ? '중앙등 스위치만 켬 — COB 2구는 꺼짐'
-                             : 'COB 스위치만 켬 — 중앙등은 꺼지고 COB 무드 3000K'));
+    /* 2026-12-30 — 조명 장면은 버튼 선택 상태 + 카드 바로 아래 #lampNote 가 같은 문구를
+       이미 보여 주므로 3D 위 중복 토스트를 없앤다 (천장 조명·전체화면 버튼 가림 0). */
     return;
   }
   if (group === 'model'){
@@ -4307,25 +4290,34 @@ function updateSpecText(){
 }
 
 /* ---- CTA ---- */
-/* 슬림 필 토스트 자리 (2026-12-29) — 폰(≤900px)에서는 3D 스테이지 위(캔버스 위) 중앙에 띄워
-   옵션 카드·버튼을 가리지 않게 합니다. 인앱 브라우저의 주소창·하단 툴바로 보이는 영역이
-   달라도 스테이지 기준이라 항상 같은 자리(화면 맨 위 캔버스) 에 보입니다. */
+/* 슬림 필 토스트 자리 (2026-12-30) — 폰(≤900px)에서는 3D 스테이지 **하단, 시점 도크 바로 위**.
+   · 예전에는 스테이지 상단(+14px)이라 천장 조명(중앙등·COB 2구)을 정통으로 덮고, 긴 문구는
+     우측 '전체화면' 버튼 글자까지 가렸습니다 (2026-12-30 대표 제보).
+   · 도크(.stage-dock) 위 8px 에 앉히고, 어떤 경우에도 스테이지 상단 안전 띠(전체화면 버튼
+     아래선) 위로는 올라가지 않게 계산합니다 — 천장 조명·전체화면 버튼 가림 0.
+   · 옵션 카드·버튼·하단 바는 스테이지 밖이라 겹침 0. 인앱 브라우저 주소창·툴바가 달라도
+     스테이지 기준 자리라 항상 같은 곳에 보입니다. */
 const TOAST_STAGE_MQ = (typeof window.matchMedia === 'function') ? window.matchMedia('(max-width: 900px)') : null;
 function placeToast(t){
   if (!t) return;
-  if (t.classList.contains('multi') || !TOAST_STAGE_MQ || !TOAST_STAGE_MQ.matches){
-    t.style.top = ''; t.style.bottom = '';
-    return;
-  }
+  t.style.top = ''; t.style.bottom = '';
+  if (t.classList.contains('multi') || !TOAST_STAGE_MQ || !TOAST_STAGE_MQ.matches) return;
   const st = document.getElementById('stage');
-  if (!st){ t.style.top = ''; t.style.bottom = ''; return; }
+  if (!st) return;
   const r = st.getBoundingClientRect();
-  /* 3D 접힘(미니 바)처럼 스테이지가 좁으면 기존 하단 자리로 */
-  if (r.height < 140 || r.width < 40){ t.style.top = ''; t.style.bottom = ''; return; }
+  /* 3D 접힘(미니 바)처럼 스테이지가 좁으면 CSS 의 하단 자리로 */
+  if (r.height < 140 || r.width < 40) return;
   const h = t.offsetHeight || 34;
-  const top = Math.max(8, Math.min(window.innerHeight - h - 8, r.top + 14));
+  const dock = st.querySelector('.stage-dock');
+  const dockTop = dock ? dock.getBoundingClientRect().top : (r.bottom - 58);
+  const fs = document.getElementById('fsToggle');
+  const fsR = (fs && fs.getClientRects().length) ? fs.getBoundingClientRect() : null;
+  const topSafe = Math.max(r.top + 8, fsR ? fsR.bottom + 8 : r.top + 8);
+  let top = Math.round(dockTop - 8 - h);
+  if (top < topSafe) top = Math.round(Math.min(r.bottom - h - 8, topSafe));
+  if (top < r.top + 4) top = Math.round(r.top + 4);
   t.style.bottom = 'auto';
-  t.style.top = Math.round(top) + 'px';
+  t.style.top = top + 'px';
 }
 function showToast(msg, ms, kind){
   const t = $('#toast');
@@ -4549,7 +4541,6 @@ function initActions(){
     if (kind === lab.bg) return;
     bgApply(kind);
     gaView('background', kind);
-    showToast(`배경을 ${BG_THEMES.find(t => t.v === kind).name}로 바꿨습니다`);
   });
 
   let lastFocus = null;
@@ -11921,9 +11912,17 @@ function applyLampMode(opts){
     });
     side.glows.forEach(o => {
       o.visible = on;
-      if (!o.material || !o.material.color) return;
-      const col0 = o.userData._glowCol != null ? o.userData._glowCol : (o.userData._glowCol = o.material.color.getHex());
-      o.material.color.setHex(on && warm ? LAMP_MOOD_COLOR : col0);
+      const mm = o.material;
+      if (!mm) return;
+      /* 2026-12-30 — 가산 발광판(헤일로·그레이즈·바닥 웅덩이·빔·개구부 글로우)을 껐다 켤 때
+         visible 만 토글하면 fade 중 내내 밝게 남았다가 마지막에 뚝 사라지는 잔상이 났습니다.
+         재질 opacity 도 함께 0 ↔ 원래 세기 로 보간해 빛과 같이 사라지고 같이 켜집니다. */
+      const baseOp = mm.userData._glowBase != null ? mm.userData._glowBase : (mm.userData._glowBase = mm.opacity);
+      mm.opacity = on ? baseOp : 0;
+      if (mm.color){
+        const col0 = o.userData._glowCol != null ? o.userData._glowCol : (o.userData._glowCol = mm.color.getHex());
+        mm.color.setHex(on && warm ? LAMP_MOOD_COLOR : col0);
+      }
     });
   };
   dress(fx && fx.group, cobOn, mood);
@@ -11982,7 +11981,13 @@ function collectLampFx(){
     if (root && root.traverse) root.traverse(o => {
       if (!o.isMesh || !o.material) return;
       const m = o.material;
-      if (m.blending === THREE.AdditiveBlending && m.transparent){ glows.push(o); return; }
+      /* 2026-12-30 — transparent 글로우는 blending 종류를 가리지 않고 모두 수집합니다.
+         COB 개구부(aperture)처럼 NormalBlending 인 발광판이 빠져 껐는데도 남아 있는 잔상이 있었습니다. */
+      if (m.transparent){
+        if (m.userData._glowBase == null) m.userData._glowBase = m.opacity;
+        if (!glows.includes(o)) glows.push(o);
+        return;
+      }
       if (m.emissive && m.emissiveIntensity > 0 && !seen.has(m)){
         seen.add(m);
         if (m.userData._emBase == null){ m.userData._emBase = m.emissiveIntensity; m.userData._emCol = m.emissive.getHex(); }
@@ -16270,7 +16275,6 @@ function initUnifiedUI(){
       const kind = bg.dataset.labBg;
       bgApply(kind);
       gaView('background', kind);
-      showToast(`배경을 ${BG_THEMES.find(t => t.v === kind).name}로 바꿨습니다`);
       return;
     }
     if (e.target.closest('#labCharToggle')){ const on = !lab.charOn; labSetCharOn(on); gaView('character', on ? 'on' : 'off'); return; }

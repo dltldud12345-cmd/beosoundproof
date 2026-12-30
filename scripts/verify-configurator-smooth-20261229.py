@@ -249,14 +249,43 @@ async def main():
             all(r["metric"]["sync"] <= 40 for r in trim_rows) and med([r["metric"]["firstFrame"] for r in trim_rows]) <= 400,
             "sync=" + str([r["metric"]["sync"] for r in trim_rows]) + " firstFrame=" + str([r["metric"]["firstFrame"] for r in trim_rows]))
         chk("C2 02 스타일 — 시점 유지 · 카메라 불변(강제 이동 0)", all(r["viewHeld"] and r["camHeld"] and not r["camAnim"] for r in trim_rows))
-        chk("C3 토스트 문구 — 짧은 1줄 문구", all(r["toast"]["text"] == w for r, w in zip(trim_rows, ["01 스탠다드 적용", "02 투톤 적용", "03 시그니처 적용"])),
-            str([r["toast"]["text"] for r in trim_rows]))
-        chk("C4 토스트 — 1줄(높이 ≤ 40px) · 말줄임 없음", all(r["toast"]["rect"]["h"] <= 40 and r["toast"]["noClip"] for r in trim_rows),
-            str([r["toast"]["rect"]["h"] for r in trim_rows]))
-        chk("C5 토스트 — 3D 스테이지 위(캔버스) · 카드·버튼·하단바 겹침 0", all(r["toast"]["inStage"] and not r["toast"]["overlaps"] for r in trim_rows),
-            str([r["toast"]["overlaps"] for r in trim_rows]))
-        chk("C6 토스트 — 필 모양(999px) · 반투명 블러", all(r["toast"]["radius"] in ("999px", "999.5px") and "blur" in (r["toast"]["blur"] or "") and "opacity" not in (r["toast"]["blur"] or "") for r in trim_rows),
-            str((trim_rows[-1]["toast"]["radius"], trim_rows[-1]["toast"]["blur"])))
+        # 2026-12-30 — 스타일 카드는 선택 상태·강조가 이미 보이므로 중복 토스트를 없앴습니다.
+        chk("C3 02 스타일 3종 — 카드 선택 상태로 피드백, 중복 토스트 0건",
+            all((not r["toast"]["on"]) and not (r["toast"]["text"] or "").strip() for r in trim_rows),
+            str([(r["toast"]["on"], r["toast"]["text"]) for r in trim_rows]))
+        # 시스템 안내 토스트(조합 저장 확인)는 유지 — 자리·모양·자동 페이드아웃을 검수
+        slot_res = await pg.evaluate("""async () => {
+          const b = document.querySelector('[data-slot-save="0"]');
+          if (!b) return { missing: true };
+          b.click();
+          await new Promise(r => requestAnimationFrame(r));
+          return { missing: false };
+        }""")
+        await pg.wait_for_timeout(140)
+        sys_toast = await pg.evaluate(TOAST_INFO)
+        chk("C4 시스템 안내 토스트 유지 — 조합 저장 확인 1줄(높이 ≤ 40px) · 말줄임 없음",
+            (not slot_res.get("missing")) and sys_toast["on"] and "저장했습니다" in sys_toast["text"]
+            and sys_toast["rect"]["h"] <= 40 and sys_toast["noClip"], str(sys_toast["text"]))
+        chk("C5 토스트 — 3D 스테이지 안(도크 위) · 카드·버튼·하단바·전체화면 버튼 겹침 0",
+            sys_toast["inStage"] and not sys_toast["overlaps"] and "fs-btn" not in sys_toast["overlaps"],
+            str(sys_toast["overlaps"]) + " rect=" + str(sys_toast["rect"]))
+        ceil_res = await pg.evaluate("""() => {
+          const t = document.querySelector('#toast').getBoundingClientRect();
+          const st = document.querySelector('#stage').getBoundingClientRect();
+          const b = window.__beo; const pts = [];
+          if (b.parts && b.parts.lightAnchor) pts.push(b.parts.lightAnchor.clone().project(b.camera));
+          if (b.parts && b.parts.led && b.parts.led.parent){ const v = b.parts.led.position.clone().applyMatrix4(b.parts.led.parent.matrixWorld); pts.push(v.project(b.camera)); }
+          const boxes = pts.filter(v => v.z < 1 && Math.abs(v.x) <= 1 && Math.abs(v.y) <= 1).map(v => {
+            const x = (v.x * 0.5 + 0.5) * st.width + st.left, y = (-v.y * 0.5 + 0.5) * st.height + st.top;
+            return { l: x - 44, t: y - 30, r: x + 44, b: y + 30 };
+          });
+          const area = q => Math.max(0, Math.min(t.right, q.r) - Math.max(t.left, q.l)) * Math.max(0, Math.min(t.bottom, q.b) - Math.max(t.top, q.t));
+          return { n: boxes.length, overlapArea: Math.round(boxes.reduce((m, q) => m + area(q), 0)), toastTop: Math.round(t.top), stageTop: Math.round(st.top) };
+        }""")
+        chk("C5b 토스트 — 천장 조명 영역(투영 박스)과 겹침 0px", ceil_res["n"] > 0 and ceil_res["overlapArea"] == 0, json.dumps(ceil_res))
+        chk("C6 토스트 — 필 모양(999px) · 반투명 블러",
+            sys_toast["radius"] in ("999px", "999.5px") and "blur" in (sys_toast["blur"] or "") and "opacity" not in (sys_toast["blur"] or ""),
+            str((sys_toast["radius"], sys_toast["blur"])))
         # 1.8초 자동 페이드아웃
         await pg.wait_for_timeout(2100)
         on_after = await pg.evaluate("() => document.querySelector('#toast').classList.contains('on')")
