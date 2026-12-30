@@ -785,6 +785,26 @@
   body.auth-locked .bp-sync{display:none!important}
   html.client-mode .bp-sync,html.client-mode .dh-rec{display:none!important}
   @media (max-width:700px){ .bp-sync{gap:6px} .bp-sync select{max-width:100%;flex:1 1 160px} .bp-sync input[type=search]{flex:1 1 110px;width:auto} }
+  /* ---------- 2026-12-30 · B-3 관리자 ≤600px 상담 고객 바 1줄 접기 (첫 화면 도면 시인성) ----------
+     ≤600px 에서만 .bs-head(현재 고객/상태 + '고객 바꾸기' 토글 ≥44px) 1줄로 접히고, 누르면 기존 검색·선택 UI(.bs-body)가 그대로 펼쳐진다.
+     ≥601px 데스크톱은 .bs-head/.bs-body/.bs-sum 를 display:contents 로 펼쳐 기존 flex 1줄 배치를 그대로 유지한다. */
+  .bp-sync .bs-head,.bp-sync .bs-body,.bp-sync .bs-sum{display:contents}
+  .bp-sync .bs-title{order:1} .bp-sync .bs-filter{order:2} .bp-sync #bpSyncSearch{order:3} .bp-sync #bpSyncPick{order:4}
+  .bp-sync #bpSyncLoad{order:5} .bp-sync .bs-spacer{order:6} .bp-sync .bs-cur{order:7} .bp-sync .bs-status{order:8}
+  .bp-sync #bpSyncDraft{order:9} .bp-sync #bpSyncFinal{order:10}
+  .bp-sync .bs-toggle{display:none}
+  @media (max-width:600px){
+    .bp-sync{padding:6px clamp(10px,3vw,14px)}
+    .bp-sync .bs-head{display:flex;align-items:center;gap:8px;flex:1 1 100%;min-width:0;height:44px}
+    .bp-sync .bs-sum{display:block;flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .bp-sync .bs-cur,.bp-sync .bs-status{display:inline}
+    .bp-sync .bs-status{margin-left:6px}
+    .bp-sync .bs-toggle{display:inline-flex;align-items:center;justify-content:center;gap:4px;flex:none;min-height:44px;min-width:44px;padding:0 12px;border:1px solid var(--line);border-radius:9px;background:#fff;font:inherit;font-size:13px;font-weight:800;color:var(--ink);cursor:pointer;white-space:nowrap}
+    .bp-sync .bs-toggle .bs-caret{display:inline-block;transition:transform .15s}
+    .bp-sync.is-open .bs-toggle .bs-caret{transform:rotate(180deg)}
+    .bp-sync:not(.is-open) .bs-body{display:none}
+    .bp-sync.is-open .bs-body{display:flex;flex-wrap:wrap;align-items:center;gap:6px;flex:1 1 100%;min-width:0}
+  }
   @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 
   /* ---------- 2026-12-30 · Slot 1-E 터치 44px 마감 (≤900px — 폰·태블릿) ----------
@@ -856,19 +876,23 @@
 <!-- 📂 상담 고객 불러오기 · 반영 바 (2026-12-27) — 관리자 기본 모드 전용.
      ?client=1 고객 클린 모드에서는 CSS(html.client-mode .bp-sync)와 blueprint-sync.js 가 모두 막는다. -->
 <div class="bp-sync" id="bpSync" hidden>
-  <span class="bs-title">📂 상담 고객 불러오기</span>
-  <span class="bs-filter" id="bpSyncMode" role="group" aria-label="고객 범위">
-    <button type="button" data-mode="new" aria-pressed="true" title="신규 설치 문의만 (브랜드 [신규부스] 기준)">신규만</button>
-    <button type="button" data-mode="all" aria-pressed="false" title="이전 설치 문의까지 전체 보기">전체</button>
-  </span>
-  <input type="search" id="bpSyncSearch" placeholder="고객명 · 현장 검색" autocomplete="off" aria-label="상담 고객 검색">
-  <select id="bpSyncPick" aria-label="상담 고객 선택"><option value="">불러오는 중…</option></select>
-  <button type="button" class="bs-btn" id="bpSyncLoad" disabled>📐 도면으로 불러오기</button>
-  <span class="bs-spacer"></span>
-  <span class="bs-cur" id="bpSyncCur">불러온 고객 없음</span>
-  <span class="bs-status" id="bpSyncStatus" role="status" aria-live="polite"></span>
-  <button type="button" class="bs-btn draft" id="bpSyncDraft" disabled title="고객 상담 레코드에 도면값을 임시 저장 (반영 대기)">💾 반영 대기(임시 저장)</button>
-  <button type="button" class="bs-btn final" id="bpSyncFinal" disabled title="고객 계약에 이 도면을 확정 반영">✅ 고객 계약에 반영(확정)</button>
+  <div class="bs-head">
+    <span class="bs-sum"><span class="bs-cur" id="bpSyncCur">불러온 고객 없음</span><span class="bs-status" id="bpSyncStatus" role="status" aria-live="polite"></span></span>
+    <button type="button" class="bs-toggle" id="bpSyncToggle" aria-expanded="false" aria-controls="bpSyncBody">고객 바꾸기 <span class="bs-caret" aria-hidden="true">▾</span></button>
+  </div>
+  <div class="bs-body" id="bpSyncBody">
+    <span class="bs-title">📂 상담 고객 불러오기</span>
+    <span class="bs-filter" id="bpSyncMode" role="group" aria-label="고객 범위">
+      <button type="button" data-mode="new" aria-pressed="true" title="신규 설치 문의만 (브랜드 [신규부스] 기준)">신규만</button>
+      <button type="button" data-mode="all" aria-pressed="false" title="이전 설치 문의까지 전체 보기">전체</button>
+    </span>
+    <input type="search" id="bpSyncSearch" placeholder="고객명 · 현장 검색" autocomplete="off" aria-label="상담 고객 검색">
+    <select id="bpSyncPick" aria-label="상담 고객 선택"><option value="">불러오는 중…</option></select>
+    <button type="button" class="bs-btn" id="bpSyncLoad" disabled>📐 도면으로 불러오기</button>
+    <span class="bs-spacer"></span>
+    <button type="button" class="bs-btn draft" id="bpSyncDraft" disabled title="고객 상담 레코드에 도면값을 임시 저장 (반영 대기)">💾 반영 대기(임시 저장)</button>
+    <button type="button" class="bs-btn final" id="bpSyncFinal" disabled title="고객 계약에 이 도면을 확정 반영">✅ 고객 계약에 반영(확정)</button>
+  </div>
 </div>
 
 <div class="layout">
@@ -11424,6 +11448,27 @@ function gateStart(){
   });
 }
 gateStart();
+})();
+</script>
+<script>
+/* 2026-12-30 · B-3 관리자 ≤600px 상담 고객 바 1줄 접기 토글 (≥601px·고객 모드·인쇄는 CSS 로 무변경) */
+(function () {
+  var bar = document.getElementById("bpSync"), tg = document.getElementById("bpSyncToggle");
+  if (!bar || !tg) return;
+  var mq = window.matchMedia("(max-width: 600px)");
+  function setOpen(open) {
+    var on = !!open && mq.matches;
+    bar.classList.toggle("is-open", on);
+    tg.setAttribute("aria-expanded", on ? "true" : "false");
+  }
+  tg.addEventListener("click", function () { setOpen(!bar.classList.contains("is-open")); });
+  function onChange() { if (!mq.matches) setOpen(false); }
+  if (mq.addEventListener) mq.addEventListener("change", onChange); else if (mq.addListener) mq.addListener(onChange);
+  /* 상단 💾 저장을 눌렀는데 불러온 고객이 없으면 접힌 바를 먼저 펼쳐 검색·선택칸이 포커스되게 한다 (blueprint-sync.js 무수정) */
+  var ts = document.getElementById("bpTopSave");
+  if (ts) ts.addEventListener("click", function () {
+    try { if (mq.matches && window.__bpSync && !window.__bpSync.state.cur) setOpen(true); } catch (e) {}
+  });
 })();
 </script>
 <script src="assets/blueprint-sync.js?v=20261227b"></script>
