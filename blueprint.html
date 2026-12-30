@@ -693,11 +693,19 @@
   .client-head .client-back{display:inline-flex;align-items:center;gap:4px;padding:0 12px;background:#fff;color:#14243A;border:1px solid #E5DFD4;text-decoration:none;white-space:nowrap}
   .client-head .client-back:active{transform:translateY(1px);background:#F4F0E7}
   .client-head span#clientHeadSubSm{display:none}
-  @media (max-width:430px){
+  /* 2026-12-31 — 431~719px 에서도 전체 부제(약 295px)가 부족해 「…」로 잘리던 것: 폰과 같은 규격 표기로 전환 (720px+ 는 전체 부제 그대로) */
+  @media (max-width:719px){
     .client-head b{display:none}
     .client-head span#clientHeadSub{display:none}
     .client-head span#clientHeadSubSm{display:block}
+  }
+  @media (max-width:430px){
     .client-head-in{gap:8px;padding-left:10px;padding-right:10px}
+  }
+  /* 2026-12-31 — 320px 급 초소형 폰: 버튼 여백·간격만 줄여 규격 부제가 「…」로 잘리지 않게 (터치 44px 유지) */
+  @media (max-width:340px){
+    .client-head-in{gap:4px;padding-left:6px;padding-right:6px}
+    .client-head button,.client-head .client-back{font-size:11.5px;padding:0 6px}
   }
   html.client-mode.embed-mode .client-head{display:none !important}
   html.client-mode.embed-mode body{background:#FCFAF6}
@@ -785,6 +793,11 @@
   body.auth-locked .bp-sync{display:none!important}
   html.client-mode .bp-sync,html.client-mode .dh-rec{display:none!important}
   @media (max-width:700px){ .bp-sync{gap:6px} .bp-sync select{max-width:100%;flex:1 1 160px} .bp-sync input[type=search]{flex:1 1 110px;width:auto} }
+  /* 2026-12-31 — CLS 0 (≥601px): 목록 로드 뒤 '상담 고객 N명' 상태 문구가 생기며 flex 줄바꿈이 바뀌어 바 높이·버튼 자리가 재배치되던 문제(820 0.447 · 601 0.219 · 1280 0.016).
+     상태 문구 자리를 처음부터 고정 폭으로 예약(최대 2줄 — 한 줄 행 높이 44px 를 넘지 않음)해 로드 전·후 레이아웃을 같게 둔다. ≤600px 는 #496 접힌 1줄 그대로. */
+  @media (min-width:601px){
+    .bp-sync .bs-status{flex:0 0 252px;min-width:0;white-space:normal;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  }
   /* ---------- 2026-12-30 · B-3 관리자 ≤600px 상담 고객 바 1줄 접기 (첫 화면 도면 시인성) ----------
      ≤600px 에서만 .bs-head(현재 고객/상태 + '고객 바꾸기' 토글 ≥44px) 1줄로 접히고, 누르면 기존 검색·선택 UI(.bs-body)가 그대로 펼쳐진다.
      ≥601px 데스크톱은 .bs-head/.bs-body/.bs-sum 를 display:contents 로 펼쳐 기존 flex 1줄 배치를 그대로 유지한다. */
@@ -10065,16 +10078,29 @@ function initClientViewer(){
   /* 하단 조작 바(zbar)가 차지하는 높이 — 2026-12-30: iPad 820×1180 맞춤에서 zbar 가 표제란을 58px 덮던 문제를 막기 위해
      맞춤(fit) 계산과 세로 중앙 정렬에서 이 높이를 뺀다 */
   const barSpace = () => bar ? (bar.offsetHeight + 24) : 0;
+  /* 2026-12-31 — 상단 힌트 알약이 도면을 덮지 않게 할 상단 여백. 세로 맞춤(320·태블릿·가로)에서 도면이 뷰어 맨 위에
+     붙으면 힌트가 제목·도면 테두리를 가리므로, 실제로 겹칠 때만(360·390 가로 맞춤은 그대로) 힌트 높이만큼 띠을 비운다. */
+  let topBand = 0;
+  const hintSpace = () => (hint && !hintOff && hint.offsetHeight) ? Math.round(hint.offsetTop + hint.offsetHeight + 6) : 0;
   function measure(){
     const r = pan.getBoundingClientRect();
     vw = Math.max(1, Math.round(r.width)); vh = Math.max(1, Math.round(r.height));
-    fit = Math.min((vw - PAD*2) / W, (vh - PAD*2 - barSpace()) / H);
+    const vhe = Math.max(1, vh - barSpace());
+    const fitW = (vw - PAD*2) / W, fitH = (vhe - PAD*2) / H;
+    fit = Math.min(fitW, fitH);
+    topBand = 0;
+    const hs = hintSpace();
+    if(hs && fitH <= fitW && (vhe - H*fit) / 2 < hs){
+      topBand = hs;
+      fit = Math.min(fitW, (vhe - PAD*2 - hs) / H);
+    }
     if(!(fit > 0.01)) fit = 0.01;
   }
   function clampPan(){
     const s = scaleNow(), sw = W*s, sh = H*s, vhe = Math.max(1, vh - barSpace());
+    const area = Math.max(1, vhe - topBand);
     x = (sw <= vw) ? (vw - sw) / 2 : clampNum(x, vw - sw, 0);
-    y = (sh <= vhe) ? (vhe - sh) / 2 : clampNum(y, vhe - sh, 0);
+    y = (sh <= area) ? topBand + (area - sh) / 2 : clampNum(y, vhe - sh, 0);
   }
   function paint(){
     const s = scaleNow();
