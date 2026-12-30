@@ -518,7 +518,28 @@
       cuts: [
         { src: A + 'case-ilsan-move-booth.jpg', alt: '고양 일산에 다시 세운 흰 부스. 글라스 도어와 흰 패널.', cap: '재설치 — 글라스 도어 부스' }
       ]
-    }  };
+    },
+    /* 서울 성북 · 유리 도어 부스 이전 (2026-12-30 추가) */
+    'seongbuk-glass': {
+      title: '서울 성북 · 유리 도어 부스 이전',
+      cuts: [
+        { src: A + 'case-seongbuk-glass-exterior.jpg', alt: '서울 성북 · 유리 도어 부스 이전 — 외관 — 문을 활짝 연 유리 도어', cap: '외관 — 문을 활짝 연 유리 도어' },
+        { src: A + 'case-seongbuk-glass-interior.jpg', alt: '서울 성북 · 유리 도어 부스 이전 — 내부 — 흡음 마감 벽과 매립등', cap: '내부 — 흡음 마감 벽과 매립등' },
+        { src: A + 'case-seongbuk-glass-desk.jpg', alt: '서울 성북 · 유리 도어 부스 이전 — 책상 — 벽면 콘센트와 선반 책상', cap: '책상 — 벽면 콘센트와 선반 책상' },
+        { src: A + 'case-seongbuk-glass-ceiling.jpg', alt: '서울 성북 · 유리 도어 부스 이전 — 천장 — 매립등과 천장 패널', cap: '천장 — 매립등과 천장 패널' }
+      ]
+    },
+    /* 서울 강남 → 역삼 · 사무실 부스 이전 (2026-12-30 추가) */
+    'yeoksam-move': {
+      title: '서울 강남 → 역삼 · 사무실 부스 이전',
+      cuts: [
+        { src: A + 'case-yeoksam-move-exterior.jpg', alt: '서울 강남 → 역삼 · 사무실 부스 이전 — 외관 — 새 자리에 세운 화이트 부스', cap: '외관 — 새 자리에 세운 화이트 부스' },
+        { src: A + 'case-yeoksam-move-interior.jpg', alt: '서울 강남 → 역삼 · 사무실 부스 이전 — 내부 — 문을 연 자리에서 본 흡음 마감 벽', cap: '내부 — 문을 연 자리에서 본 흡음 마감 벽' },
+        { src: A + 'case-yeoksam-move-assembly.jpg', alt: '서울 강남 → 역삼 · 사무실 부스 이전 — 조립 — 새 자리에서 프레임 조립', cap: '조립 — 새 자리에서 프레임을 세우는 중' },
+        { src: A + 'case-yeoksam-move-before.jpg', alt: '서울 강남 → 역삼 · 사무실 부스 이전 — 이전 전 — 원래 사무실의 부스', cap: '이전 전 — 원래 사무실의 부스' }
+      ]
+    }
+  };
 
   function ready(fn) {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn);
