@@ -11307,6 +11307,11 @@ function openContractModal(q){
   }
   function tdManualWrite(o){ try { localStorage.setItem(TD_MANUAL_KEY, JSON.stringify(o || {})); } catch (e) {} }
 
+  function tdRo(word){
+    var t = String(word || ""), ch = t.charCodeAt(t.length - 1);
+    var batchim = (ch >= 0xAC00 && ch <= 0xD7A3) ? ((ch - 0xAC00) % 28 !== 0) : false;
+    return batchim ? "으로" : "로";
+  }
   function tdFmt(n){ return (n === "" || n == null || isNaN(Number(n))) ? "—" : Number(n).toLocaleString("ko-KR"); }
   function tdWon(n){ return (n === "" || n == null || isNaN(Number(n))) ? "—" : Number(n).toLocaleString("ko-KR") + "원"; }
   function tdAmt(n){ return (Number(n) > 0) ? tdWon(n) : "—"; }
@@ -11699,9 +11704,10 @@ function openContractModal(q){
           var done = val === "1";
           var badge = card.querySelector('[data-td-badge="' + part + '"]');
           if (badge){ badge.textContent = done ? "발행완료" : "미발행"; badge.classList.toggle("done", done); }
-          toast((part === "dep" ? "계약금" : "잔금") + " 증빙 상태를 " + (done ? "발행완료" : "미발행") + "(으)로 바꿨어요");
+          var stTxt = done ? "발행완료" : "미발행";
+          toast((part === "dep" ? "계약금" : "잔금") + " 증빙 상태를 " + stTxt + tdRo(stTxt) + " 바꿨어요");
         } else {
-          toast((part === "dep" ? "계약금" : "잔금") + " 증빙 종류를 " + val + "(으)로 바꿨어요");
+          toast((part === "dep" ? "계약금" : "잔금") + " 증빙 종류를 " + val + tdRo(val) + " 바꿨어요");
         }
       });
     });
