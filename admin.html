@@ -2934,28 +2934,74 @@
     .offer-in{font-size:var(--fs-4)}   /* iOS 키보드 자동 확대 방지 */
   }
 
-  /* ---------- 👷 인력 · 일당 · 예상 순수익 (관리자 전용 · 2026-12-22) ----------
-     메인 일정(sd)·외부 계약 일정(ext) 모달이 같은 컴포넌트를 쓴다 — 고객 화면 비노출 */
-  .crew-box{margin-top:var(--sp-1);padding:var(--sp-1) var(--sp-2);border:1px solid #D9E4F0;border-radius:var(--r-md);background:#F7FAFD;display:grid;gap:var(--sp-1);min-width:0}
-  .crew-hd{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--sp-1)}
-  .crew-hd b{font-size:var(--fs-2);font-weight:800;color:#1E4C7A}
-  .crew-hd small{font-size:var(--fs-2);font-weight:700;color:var(--muted)}
-  .crew-quick{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-0)}
-  .crew-quick > span{font-size:var(--fs-1);font-weight:800;color:#5E7488;margin-right:1px}
-  .crew-chip{min-height:32px;padding:0 var(--sp-1);border:1px solid #C9D8E8;background:#fff;border-radius:var(--r-pill);font-size:var(--fs-2);font-weight:800;color:#274B6E;white-space:nowrap;font-family:inherit}
+  /* ---------- 👷 일당 간편 블록 (관리자 전용 · 2026-12-31) ----------
+     메인 일정(#sched-modal · sd) · 외부 계약(#ext-modal · ext) 두 모달이 같은 컴포넌트(crewMount)를 쓴다 — 고객 화면 비노출
+     고정·최근 사람 칩 → 행(이름·금액·일용직/세금계산서·📌고정·지급) → 금액 원터치 → ＋사람 추가 → 합계·순수익 */
+  .crew-box{margin-top:var(--sp-1);padding:var(--sp-1) var(--sp-2);border:1px solid rgba(190,208,228,.78);border-radius:var(--r-md);
+    background:linear-gradient(180deg,rgba(255,255,255,.94),rgba(242,249,255,.86));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.96),0 1px 3px rgba(24,58,96,.07),0 10px 26px -22px rgba(24,58,96,.35);
+    display:grid;gap:var(--sp-1);min-width:0}
+  .crew-box [hidden]{display:none!important}
+  .crew-hd{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px var(--sp-1)}
+  .crew-hd b{font-size:var(--fs-3);font-weight:800;color:#1E4C7A;letter-spacing:-.02em}
+  .crew-hd small{font-size:var(--fs-1);font-weight:700;color:var(--muted)}
+  .crew-sec{display:grid;gap:5px;min-width:0}
+  .crew-sec-hd{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;min-width:0}
+  .crew-sec-lb{font-size:var(--fs-1);font-weight:800;color:#5E7488;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .crew-chips{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+  .crew-chip{display:inline-flex;align-items:center;gap:4px;min-height:40px;max-width:100%;padding:0 10px;border:1px solid #C9D8E8;background:rgba(255,255,255,.94);border-radius:var(--r-pill);
+    font-size:var(--fs-2);font-weight:800;color:#274B6E;white-space:nowrap;font-family:inherit;box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
   .crew-chip:active{background:#EDF4FB}
+  .crew-chip .cw-amt{color:#14406B;font-variant-numeric:tabular-nums}
+  .crew-chip .cw-tag{font-style:normal;font-size:10px;font-weight:800;line-height:1.5;padding:0 5px;border-radius:var(--r-pill);background:#FFF4D6;border:1px solid #E0BD63;color:#6B4E12;white-space:nowrap}
+  .crew-chip.crew-fix{border-color:#E0BD63;background:linear-gradient(180deg,#FFFEF8,#FFF5DC)}
+  .crew-chip.crew-fix .cw-pin{font-size:11px;line-height:1}
+  .crew-addall{min-height:40px;padding:0 10px;border-radius:var(--r-pill);border:1px solid #D9B65C;background:#FFF8E3;color:#6B4E12;font-size:var(--fs-2);font-weight:800;font-family:inherit;white-space:nowrap}
+  .crew-addall:active{background:#FFEFC4}
   .crew-rows{display:grid;gap:var(--sp-1);min-width:0}
   .crew-rows:empty{display:none}
-  .crew-row{display:grid;grid-template-columns:minmax(0,1fr) 104px auto 40px;gap:var(--sp-0);align-items:center;min-width:0}
-  .crew-name,.crew-amt{width:100%;min-width:0;height:38px;box-sizing:border-box;border:1px solid #C9D8E8;background:#fff;border-radius:var(--r-sm);padding:0 var(--sp-1);font-size:var(--fs-2);font-weight:700;color:var(--ink);font-family:inherit;-webkit-appearance:none;appearance:none}
+  .crew-row{display:grid;grid-template-columns:minmax(0,1fr) 104px 44px;gap:6px var(--sp-0);align-items:center;min-width:0;
+    padding:var(--sp-1);border:1px solid #D6E2EF;border-radius:var(--r-sm);background:rgba(255,255,255,.86);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.9);transition:border-color .15s ease,box-shadow .15s ease}
+  .crew-row.is-active{border-color:var(--accent);box-shadow:0 0 0 2px rgba(30,142,120,.13)}
+  .crew-row .crew-name{grid-column:1}
+  .crew-row .crew-amt{grid-column:2}
+  .crew-row .crew-del{grid-column:3}
+  .crew-ctl{grid-column:1 / -1;display:flex;align-items:center;gap:6px;min-width:0}
+  .crew-type{flex:1 1 auto;display:grid;grid-template-columns:1fr 1fr;gap:3px;min-width:0}
+  .crew-pin{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:3px;min-height:40px;padding:0 10px;border:1px solid #C9D8E8;border-radius:var(--r-sm);background:#fff;color:#5E7488;font-size:var(--fs-1);font-weight:800;font-family:inherit;white-space:nowrap;line-height:1}
+  .crew-pin[aria-pressed="true"]{background:#FFF4D6;border-color:#E0BD63;color:#6B4E12}
+  .crew-vat{grid-column:1 / -1;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;min-width:0;padding:5px 8px;border-radius:var(--r-sm);background:#FFF9EC;border:1px solid #EAD7A8;
+    font-size:var(--fs-1);font-weight:700;color:#6B4E12;font-variant-numeric:tabular-nums;line-height:1.4}
+  .crew-vat b{font-weight:800;color:#4A3407}
+  .crew-vat .cv-op{color:#A98A3E;font-weight:800}
+  .crew-vat .cv-tot b{color:#14584A}
+  .crew-vat .cv-idle{font-weight:700;color:#8A6A1F}
+  .crew-name,.crew-amt{width:100%;min-width:0;height:40px;box-sizing:border-box;border:1px solid #C9D8E8;background:#fff;border-radius:var(--r-sm);padding:0 var(--sp-1);font-size:var(--fs-3);font-weight:700;color:var(--ink);font-family:inherit;-webkit-appearance:none;appearance:none}
   .crew-amt{text-align:right;font-variant-numeric:tabular-nums}
   .crew-name:focus,.crew-amt:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px rgba(30,142,120,.12)}
-  .crew-type{display:grid;grid-template-columns:1fr 1fr;gap:3px}
-  .ct-btn{min-height:38px;padding:0 var(--sp-1);border:1px solid #C9D8E8;background:#fff;border-radius:var(--r-sm);font-size:var(--fs-1);font-weight:800;color:#5E7488;white-space:nowrap;font-family:inherit}
+  .ct-btn{min-height:40px;padding:0 6px;border:1px solid #C9D8E8;background:#fff;border-radius:var(--r-sm);font-size:var(--fs-2);font-weight:800;color:#5E7488;white-space:nowrap;font-family:inherit;line-height:1.15}
   .ct-btn[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
-  .crew-del{width:40px;height:38px;border:1px solid #E4B4AE;background:#FFF6F4;border-radius:var(--r-sm);color:#B3261E;font-size:var(--fs-2);font-weight:800;line-height:1}
-  .crew-add{justify-self:start;min-height:36px;padding:0 var(--sp-2);border:1px dashed #9DB8D2;background:#fff;border-radius:var(--r-sm);font-size:var(--fs-2);font-weight:800;color:#274B6E;font-family:inherit}
-  .crew-sum{font-size:var(--fs-2);font-weight:800;color:#274B6E;line-height:1.45;word-break:keep-all}
+  .ct-btn[data-crew-type="tax"][aria-pressed="true"]{background:#8A5A00;border-color:#8A5A00;color:#fff}
+  .crew-del{width:44px;height:40px;border:1px solid #E4B4AE;background:#FFF6F4;border-radius:var(--r-sm);color:#B3261E;font-size:var(--fs-2);font-weight:800;line-height:1}
+  .crew-wchips{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+  .crew-wchip{min-height:40px;padding:0 12px;border:1px solid #BFD3E6;border-radius:var(--r-pill);background:#fff;font-size:var(--fs-2);font-weight:800;color:#1E4C7A;font-family:inherit;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .crew-wchip:active{background:#E3F0FB}
+  .crew-add{justify-self:start;min-height:40px;padding:0 var(--sp-2);border:1px dashed #9DB8D2;background:#fff;border-radius:var(--r-sm);font-size:var(--fs-2);font-weight:800;color:#274B6E;font-family:inherit}
+  .crew-add:active{background:#EDF4FB}
+  .crew-addbox{display:flex;gap:6px;align-items:center;min-width:0}
+  .crew-new-name{flex:1 1 auto;min-width:0;height:40px;box-sizing:border-box;border:1px solid #C9D8E8;background:#fff;border-radius:var(--r-sm);padding:0 var(--sp-1);font-size:var(--fs-3);font-weight:700;color:var(--ink);font-family:inherit;-webkit-appearance:none;appearance:none}
+  .crew-new-name:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px rgba(30,142,120,.12)}
+  .crew-new-go{flex:0 0 auto;min-height:40px;padding:0 14px;border:1px solid #157A67;background:linear-gradient(180deg,#239A80,#157A67);border-radius:var(--r-sm);font-size:var(--fs-2);font-weight:800;color:#fff;font-family:inherit;white-space:nowrap}
+  .crew-sum{display:flex;flex-wrap:wrap;align-items:center;gap:3px 6px;font-size:var(--fs-2);font-weight:800;color:#274B6E;line-height:1.45;word-break:keep-all}
+  .crew-sum .cs-part{display:inline-flex;align-items:baseline;flex-wrap:wrap;gap:3px;font-weight:700;color:#3C556B;font-variant-numeric:tabular-nums}
+  .crew-sum .cs-part b{font-weight:800;color:#14406B}
+  .crew-sum .cs-part i{font-style:normal;font-size:var(--fs-1);font-weight:700;color:#6B8195}
+  .crew-sum .cs-part.cs-tax{background:#FFF7E3;border:1px solid #EAD7A8;border-radius:var(--r-sm);padding:1px 6px;color:#6B4E12}
+  .crew-sum .cs-part.cs-tax b{color:#4A3407}
+  .crew-sum .cs-part.cs-tax i{color:#8A6A1F}
+  .crew-sum .cs-part.cs-all{padding-left:6px;border-left:1px solid #C9D8E8}
+  .crew-sum .cs-idle{font-weight:700;color:var(--muted)}
   .crew-live{font-size:var(--fs-2);font-weight:800;color:#155F51;background:#fff;border:1px dashed #9AD3C5;border-radius:var(--r-sm);padding:var(--sp-1) var(--sp-1);line-height:1.45;word-break:keep-all;font-variant-numeric:tabular-nums}
   .crew-live.minus{color:#8E2020;border-color:#F3C4C4;background:#FDECEC}
   .crew-live.idle{color:var(--muted);border-color:var(--line2);background:#FBFAF7;font-weight:700}
@@ -2964,12 +3010,17 @@
   .sstage[data-st="paid"]{background:#E6F3EF;color:#155F51}
   @media (max-width:520px){
     .crew-box{padding:var(--sp-1) var(--sp-1)}
-    .crew-name,.crew-amt{height:44px;font-size:var(--fs-3)}
-    .ct-btn{min-height:44px;font-size:var(--fs-1);padding:0 var(--sp-0)}
+    .crew-name,.crew-amt{height:44px}
+    .crew-new-name{height:44px}
+    .ct-btn{min-height:44px;padding:0 4px}
+    .crew-pin{min-height:44px}
     .crew-del{width:44px;height:44px}
     .crew-chip{min-height:44px;padding:0 var(--sp-2);font-size:var(--fs-2)}
+    .crew-wchip{min-height:44px}
+    .crew-addall{min-height:44px}
     .crew-add{min-height:44px;padding:0 var(--sp-2);font-size:var(--fs-2)}
-    .crew-row{grid-template-columns:minmax(0,1fr) 88px auto 44px;gap:var(--sp-0)}
+    .crew-new-go{min-height:44px}
+    .crew-row{grid-template-columns:minmax(0,1fr) 96px 44px}
     /* 모달 안 주요 버튼·결제 칩도 44px 터치 영역 */
     #ext-modal .tbtn, #sched-modal .tbtn{min-height:44px}
     #ext-modal .pay-chips.pay5 .pay-chip, #sched-modal .pay-chips.pay5 .pay-chip{height:44px;min-height:44px}
@@ -2977,8 +3028,8 @@
     #ext-modal .paste-go, #sched-modal .paste-go{min-height:44px}
   }
   @media (max-width:360px){
-    .crew-row{grid-template-columns:minmax(0,1fr) 88px auto 44px}
-    .ct-btn{font-size:var(--fs-1)}
+    .crew-row{grid-template-columns:minmax(0,1fr) 92px 44px}
+    .ct-btn{letter-spacing:-.02em}
     /* 2026-12-31 D3 — 360 결제 5칩 '세금계산서'·'현금영수증' 글자 잘림 0 (칸 내용폭 54px) */
     .pay-chips.pay5 .pay-chip{font-size:11px;letter-spacing:-.03em}
   }
@@ -3017,6 +3068,7 @@
   .dw-rowtop{display:flex;align-items:center;gap:var(--sp-1);min-width:0}
   .dw-rowtop b{font-size:var(--fs-2);font-weight:800;color:var(--ink);flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
   .dw-rowamt{font-size:var(--fs-2);font-weight:800;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .dw-rowvat{font-size:var(--fs-1);font-weight:700;color:#8A6A1F;font-variant-numeric:tabular-nums;line-height:1.35}
   .dw-rowctl{display:flex;gap:var(--sp-1);flex-wrap:wrap;min-width:0}
   .dw-rowctl .dw-seg:first-child{flex:1 1 130px}
   .dw-rowctl .dw-seg:last-child{flex:1 1 100px}
@@ -3802,7 +3854,7 @@
 
   /* ---------- 반투명 글래스 카드 (blur 없음 · 200건 목록 성능) ---------- */
   .qsheet,.srow,.kpi-row,.sched-sum,.cal-box,.hub-card,.msum,.stool,.sched-note,
-  .td-receipt,.td-sumbar,.td-facts,.td-rcell,.sd-rec,.offer-box,.crew-box,.dw-card{
+  .td-receipt,.td-sumbar,.td-facts,.td-rcell,.sd-rec,.offer-box,.dw-card{
     background:linear-gradient(180deg,rgba(255,255,255,.86),rgba(255,255,255,.68));
     border:1px solid var(--glass-stroke);
     box-shadow:var(--glass-hi), var(--glass-sh);
@@ -4647,10 +4699,10 @@
     <button type="button" class="dw-directbtn" id="wq-direct-toggle" aria-expanded="false" aria-controls="wq-direct">＋ 직접 입력</button>
     <div class="dw-direct" id="wq-direct" hidden>
       <label class="dw-field">이름<input id="wq-name" type="text" maxlength="24" autocomplete="off" placeholder="예: 일홍지"></label>
-      <label class="dw-field">일당 (원)<input id="wq-amt" type="text" inputmode="numeric" autocomplete="off" placeholder="예: 180,000"></label>
-      <div class="dw-seg" role="group" aria-label="지급 구분">
-        <button type="button" class="dw-segbtn" data-wq-dtype="cash" aria-pressed="true">현금</button>
-        <button type="button" class="dw-segbtn" data-wq-dtype="tax" aria-pressed="false">계산서</button>
+      <label class="dw-field">금액 (원 · 세금계산서는 공급가)<input id="wq-amt" type="text" inputmode="numeric" autocomplete="off" placeholder="예: 180,000"></label>
+      <div class="dw-seg" role="group" aria-label="정산 구분">
+        <button type="button" class="dw-segbtn" data-wq-dtype="cash" aria-pressed="true">일용직</button>
+        <button type="button" class="dw-segbtn" data-wq-dtype="tax" aria-pressed="false">세금계산서</button>
       </div>
       <div class="dw-seg" role="group" aria-label="지급 상태">
         <button type="button" class="dw-segbtn" data-wq-dpaid="0" aria-pressed="true">미지급</button>
@@ -4673,10 +4725,10 @@
     <div class="dw-presets" id="wo-presets" role="group" aria-label="일당 프리셋"></div>
     <div class="dw-form">
       <label class="dw-field">이름<input id="wo-name" type="text" maxlength="24" autocomplete="off" placeholder="예: 일홍지"></label>
-      <label class="dw-field">일당 (원)<input id="wo-amt" type="text" inputmode="numeric" autocomplete="off" placeholder="예: 180,000"></label>
-      <div class="dw-seg" role="group" aria-label="지급 구분">
-        <button type="button" class="dw-segbtn" data-wo-type="cash" aria-pressed="true">현금</button>
-        <button type="button" class="dw-segbtn" data-wo-type="tax" aria-pressed="false">계산서</button>
+      <label class="dw-field">금액 (원 · 세금계산서는 공급가)<input id="wo-amt" type="text" inputmode="numeric" autocomplete="off" placeholder="예: 180,000"></label>
+      <div class="dw-seg" role="group" aria-label="정산 구분">
+        <button type="button" class="dw-segbtn" data-wo-type="cash" aria-pressed="true">일용직</button>
+        <button type="button" class="dw-segbtn" data-wo-type="tax" aria-pressed="false">세금계산서</button>
       </div>
       <div class="dw-seg" role="group" aria-label="지급 상태">
         <button type="button" class="dw-segbtn" data-wo-paid="0" aria-pressed="true">미지급</button>
@@ -9340,37 +9392,181 @@ function openContractModal(q){
      - 표시: 카드 컴팩트 뱃지(👷 일당 64만) + 모달 실시간 예상 순수익 1줄
      ============================================================ */
   var CREW_HOOK = {};   /* prefix → 인력 입력이 바뀌면 다시 계산할 함수 */
-  function crewRowHtml(prefix, c, paidInfo){
-    c = c || {};
-    var amt = c.amount ? Number(c.amount).toLocaleString("ko-KR") : "";
-    var type = LABOR.normType(c.type);
-    var isPaid = !!paidInfo;
-    var pdate = (paidInfo && paidInfo.date) ? paidInfo.date : "";
-    return '<div class="crew-row" data-crew-row data-paid="' + (isPaid ? "1" : "0") + '" data-paid-date="' + esc(pdate) + '" data-paid-amt="' + (isPaid ? Number(c.amount) : "") + '">'
-      + '<input type="text" class="crew-name" value="' + esc(c.name || "") + '" placeholder="이름 (직접 입력)" aria-label="인력 이름" list="crew-names" autocomplete="off" maxlength="24">'
-      + '<input type="text" class="crew-amt" value="' + esc(amt) + '" placeholder="일당 (원)" aria-label="일당 (원)" inputmode="numeric" autocomplete="off">'
-      + '<div class="crew-type" role="group" aria-label="지급 구분">'
-      + '<button type="button" class="ct-btn" data-crew-type="cash" aria-pressed="' + (type === "cash" ? "true" : "false") + '">현금</button>'
-      + '<button type="button" class="ct-btn" data-crew-type="tax" aria-pressed="' + (type === "tax" ? "true" : "false") + '">계산서</button>'
-      + '</div>'
-      + '<button type="button" class="crew-del" data-crew-del aria-label="이 인력 삭제">✕</button>'
-      + '<div class="dw-mpaid" role="group" aria-label="지급 상태">'
-      + '<button type="button" class="dw-segbtn" data-crew-paid="0" aria-pressed="' + (isPaid ? "false" : "true") + '">미지급</button>'
-      + '<button type="button" class="dw-segbtn" data-crew-paid="1" aria-pressed="' + (isPaid ? "true" : "false") + '">지급 완료</button>'
-      + (pdate ? '<small class="dw-crewdate">지급일 ' + esc(pdate) + '</small>' : '')
-      + '</div>'
-      + '</div>';
+  /* ============================================================
+     👷 일당 간편 블록 공용 헬퍼 (관리자 전용 · 2026-12-31)
+     #sched-modal(sd) · #ext-modal(ext) 두 모달이 같은 컴포넌트(crewMount)를 쓴다 — 고객 화면 비노출.
+     · 정산 구분 2택 — cash = 일용직(원천세 참고 대상) / tax = 세금계산서(공급가 + 부가세 10%)
+     · 저장은 기존 [인건비] 태그 그대로 {name, amount, type} 이고, tax 행의 amount 는 ‘총액(부가세 포함) —
+       기존 저장값(예: 박 사장님 440000:tax)과 100% 호환이고 손익에서도 한 번만(이중 합산 0) 빠진다.
+     · 화면의 금액칸(.crew-amt)은 tax 행이면 ‘공급가’를 보여 주고 부가세 10%를 더한 총액을 저장한다.
+     · 📌 고정 명단 = localStorage beo_fixed_workers_v1 [{name, defaultWage, type}] — defaultWage 는 금액칸 기준(tax 면 공급가).
+       고정은 ‘새로 넣을 때의 기본값’일 뿐이라 이미 저장된 과거 일정 금액은 건드리지 않는다.
+     · 최근 인원 = 최근 일정(외부 계약 EXT_LIST · 접수 state.quotes)의 [인건비] 행에서 추린 이름 (지어낸 명단 없음).
+     ============================================================ */
+  var CREW_FIXED_KEY = "beo_fixed_workers_v1";
+  var CREW_WAGE_PRESETS = [200000, 250000, 300000, 320000, 350000, 400000];   /* 20·25·30·32·35·40만 */
+  var CREW_ACTIVE = {};   /* prefix → 금액 원터치를 받을 행 */
+  function crewIsTaxName(name){
+    var s = String(name == null ? "" : name).replace(/\s+/g, "");
+    return /박사장|박정호/.test(s);
+  }
+  function crewAutoType(name){ return crewIsTaxName(name) ? "tax" : "cash"; }
+  /* 세금계산서 금액 — 공급가 → 부가세 10% → 총액(저장값) / 총액 → 공급가 */
+  function crewTaxVat(supply){ return Math.round(Math.max(0, Math.round(Number(supply) || 0)) * 0.1); }
+  function crewTaxTotal(supply){ var v = Math.max(0, Math.round(Number(supply) || 0)); return v + crewTaxVat(v); }
+  function crewTaxSupply(total){ return Math.round(Math.max(0, Math.round(Number(total) || 0)) / 1.1); }
+  function crewTypeWord(type){ return type === "tax" ? "세금계산서" : "일용직"; }
+  function crewFixedLoad(){
+    var out = [];
+    try {
+      var raw = JSON.parse(localStorage.getItem(CREW_FIXED_KEY) || "[]");
+      (Array.isArray(raw) ? raw : []).forEach(function(x){
+        if (!x || typeof x !== "object") return;
+        var name = LABOR.cleanName(x.name);
+        if (!name) return;
+        for (var i = 0; i < out.length; i++) if (out[i].name === name) return;
+        var wage = Math.max(0, Math.round(Number(x.defaultWage != null ? x.defaultWage : x.amount) || 0));
+        var type = (x.type === "tax" || x.type === "cash") ? x.type : crewAutoType(name);
+        out.push({ name: name, defaultWage: wage, type: type });
+      });
+    } catch (e) {}
+    return out;
+  }
+  function crewFixedSave(list){
+    try {
+      localStorage.setItem(CREW_FIXED_KEY, JSON.stringify((list || []).map(function(f){
+        return { name: f.name, defaultWage: Math.max(0, Math.round(Number(f.defaultWage) || 0)), type: f.type === "tax" ? "tax" : "cash" };
+      })));
+    } catch (e) {}
+  }
+  function crewFixedOf(name){
+    var nm = LABOR.cleanName(name);
+    if (!nm) return null;
+    var list = crewFixedLoad();
+    for (var i = 0; i < list.length; i++) if (list[i].name === nm) return list[i];
+    return null;
+  }
+  /* 최근 일정에서 추린 인원 — 최신 날짜 우선 · 같은 이름은 최근 1건만 · 금액 없는 행은 뺀다 */
+  function crewRecentLoad(limit){
+    var rows = [];
+    function push(name, amount, type, day){
+      var nm = LABOR.cleanName(name);
+      var amt = Math.round(Number(amount) || 0);
+      if (!nm || !amt) return;
+      rows.push({ name: nm, amount: amt, type: LABOR.normType(type), day: String(day || "") });
+    }
+    try {
+      (EXT_LIST || []).forEach(function(e){
+        if (!e || e.docOnly) return;
+        var day = validDay(e.date) || String(e.at || "").slice(0, 10);
+        (e.labor || []).forEach(function(c){ if (c) push(c.name, c.amount, c.type, day); });
+      });
+    } catch (e) {}
+    try {
+      (state.quotes || []).forEach(function(q){
+        var crews = laborOf(q);
+        if (!crews || !crews.length) return;
+        var day = validDay(installOf(effectiveQuote(q)).date) || validDay(q.desired_date) || String(q.updated_at || q.created_at || "").slice(0, 10);
+        crews.forEach(function(c){ if (c) push(c.name, c.amount, c.type, day); });
+      });
+    } catch (e) {}
+    rows.sort(function(a, b){ return String(b.day).localeCompare(String(a.day)); });
+    var out = [];
+    rows.forEach(function(r){
+      if (out.length >= (limit || 8)) return;
+      if (out.some(function(x){ return x.name === r.name; })) return;
+      out.push(r);
+    });
+    return out;
+  }
+  function crewChipList(){
+    var fixed = crewFixedLoad();
+    var recent = crewRecentLoad(8).filter(function(r){
+      return !fixed.some(function(f){ return f.name === r.name; });
+    }).map(function(r){
+      var type = r.type === "tax" ? "tax" : "cash";
+      return { name: r.name, wage: type === "tax" ? crewTaxSupply(r.amount) : r.amount, type: type };
+    });
+    var quick = [];
+    LABOR.QUICK.forEach(function(n){
+      if (fixed.some(function(f){ return f.name === n; }) || recent.some(function(r){ return r.name === n; })) return;
+      quick.push({ name: n, wage: 0, type: crewAutoType(n) });
+    });
+    return {
+      fixed: fixed.map(function(f){ return { name: f.name, wage: f.defaultWage, type: f.type === "tax" ? "tax" : "cash" }; }),
+      recent: recent, quick: quick
+    };
+  }
+  function crewChipHtml(c, isFixed){
+    var wage = Math.round(Number(c.wage) || 0);
+    var type = c.type === "tax" ? "tax" : "cash";
+    return '<button type="button" class="crew-chip' + (isFixed ? " crew-fix" : "") + '"'
+      + ' data-crew-add="' + esc(c.name) + '"'
+      + ' data-crew-amt="' + (wage > 0 ? String(wage) : "") + '"'
+      + ' data-crew-type="' + type + '"'
+      + ' aria-label="' + esc(c.name + (wage > 0 ? " " + LABOR.man(wage) : "") + " 추가" + (type === "tax" ? " · 세금계산서" : "")) + '">'
+      + (isFixed ? '<span class="cw-pin" aria-hidden="true">📌</span>' : '')
+      + '<span class="cw-nm">' + esc(c.name) + '</span>'
+      + (wage > 0 ? '<b class="cw-amt">' + esc(LABOR.man(wage)) + '</b>' : '')
+      + (type === "tax" ? '<i class="cw-tag">계산서</i>' : '')
+      + '</button>';
   }
   function crewBoxInner(prefix){
-    var quick = LABOR.QUICK.map(function(n){
-      return '<button type="button" class="crew-chip" data-crew-add="' + esc(n) + '">＋ ' + esc(n) + '</button>';
+    var presets = CREW_WAGE_PRESETS.map(function(v){
+      return '<button type="button" class="crew-wchip" data-crew-wage="' + v + '" aria-label="금액 ' + esc(LABOR.man(v)) + '">' + esc(LABOR.man(v)) + '</button>';
     }).join("");
-    return '<div class="crew-hd"><b>👷 인력 · 일당</b><small>현금 / 세금계산서 · 고객 화면에는 보이지 않습니다</small></div>'
-      + '<div class="crew-quick" role="group" aria-label="빠른 인력 선택"><span>빠른 선택</span>' + quick + '</div>'
+    return '<div class="crew-hd"><b>👷 일당</b><small>일용직 · 세금계산서 분리 · 📌 고정은 다음 일정에서 한 번에 · 고객 화면 비노출</small></div>'
+      + '<div class="crew-sec" id="' + prefix + '-crew-fix" hidden>'
+      +   '<div class="crew-sec-hd"><span class="crew-sec-lb">📌 고정 명단</span>'
+      +   '<button type="button" class="crew-addall" data-crew-addall>고정 인원 한 번에 넣기</button></div>'
+      +   '<div class="crew-chips" id="' + prefix + '-crew-fix-chips" role="group" aria-label="고정 명단"></div>'
+      + '</div>'
+      + '<div class="crew-sec" id="' + prefix + '-crew-recent">'
+      +   '<div class="crew-sec-hd"><span class="crew-sec-lb">최근 인원 · 빠른 선택</span></div>'
+      +   '<div class="crew-chips" id="' + prefix + '-crew-recent-chips" role="group" aria-label="최근 인원 빠른 선택"></div>'
+      + '</div>'
       + '<div class="crew-rows" id="' + prefix + '-crew-rows"></div>'
-      + '<button type="button" class="crew-add" data-crew-add="">＋ 인력 추가 (직접 입력)</button>'
-      + '<div class="crew-sum" id="' + prefix + '-crew-sum">일당 없음 — ＋ 로 인력을 추가하세요</div>'
+      + '<div class="crew-sec">'
+      +   '<div class="crew-sec-hd"><span class="crew-sec-lb" id="' + prefix + '-crew-wage-lb">금액 원터치 — 사람을 먼저 추가하세요</span></div>'
+      +   '<div class="crew-wchips" role="group" aria-label="일당 금액 프리셋">' + presets + '</div>'
+      + '</div>'
+      + '<button type="button" class="crew-add" data-crew-addtoggle aria-expanded="false" aria-controls="' + prefix + '-crew-addbox">＋ 사람 추가 (새 이름)</button>'
+      + '<div class="crew-addbox" id="' + prefix + '-crew-addbox" hidden>'
+      +   '<input type="text" class="crew-new-name" id="' + prefix + '-crew-new-name" placeholder="새 작업자 이름 (예: 이한용)" aria-label="새 작업자 이름" autocomplete="off" maxlength="24">'
+      +   '<button type="button" class="crew-new-go" data-crew-addnew>추가</button>'
+      + '</div>'
+      + '<div class="crew-sum" id="' + prefix + '-crew-sum" aria-live="polite"></div>'
       + '<div class="crew-live idle" id="' + prefix + '-crew-live">공급가액을 입력하면 예상 순수익이 바로 계산됩니다 · 부가세 별도(공급가액) 기준</div>';
+  }
+  function crewRowHtml(prefix, c, paidInfo){
+    c = c || {};
+    var type = LABOR.normType(c.type);
+    var total = Math.round(Number(c.amount) || 0);
+    /* 금액칸 = 일용직은 일당 · 세금계산서는 공급가(총액 ÷ 1.1) */
+    var shown = type === "tax" ? crewTaxSupply(total) : total;
+    var amt = shown ? shown.toLocaleString("ko-KR") : "";
+    var isPaid = !!paidInfo;
+    var pdate = (paidInfo && paidInfo.date) ? paidInfo.date : "";
+    var pinned = !!crewFixedOf(c.name);
+    var ph = type === "tax" ? "공급가 (원)" : "일당 (원)";
+    return '<div class="crew-row" data-crew-row data-crew-type-now="' + type + '" data-paid="' + (isPaid ? "1" : "0") + '" data-paid-date="' + esc(pdate) + '" data-paid-amt="' + (isPaid ? total : "") + '">'
+      + '<input type="text" class="crew-name" value="' + esc(c.name || "") + '" placeholder="이름 (직접 입력)" aria-label="인력 이름" list="crew-names" autocomplete="off" maxlength="24">'
+      + '<input type="text" class="crew-amt" value="' + esc(amt) + '" placeholder="' + ph + '" aria-label="' + ph + '" inputmode="numeric" autocomplete="off">'
+      + '<button type="button" class="crew-del" data-crew-del aria-label="이 인력 삭제">✕</button>'
+      + '<div class="crew-ctl">'
+      +   '<div class="crew-type" role="group" aria-label="정산 구분">'
+      +     '<button type="button" class="ct-btn" data-crew-type="cash" aria-pressed="' + (type === "cash" ? "true" : "false") + '">일용직</button>'
+      +     '<button type="button" class="ct-btn" data-crew-type="tax" aria-pressed="' + (type === "tax" ? "true" : "false") + '">세금계산서</button>'
+      +   '</div>'
+      +   '<button type="button" class="crew-pin" data-crew-pin aria-pressed="' + (pinned ? "true" : "false") + '" aria-label="고정 — 다음 일정에서 원터치로 불러오기" title="고정 — 다음 일정에서 원터치로 불러오기">📌<span>고정</span></button>'
+      + '</div>'
+      + '<div class="crew-vat" data-crew-vat' + (type === "tax" ? "" : " hidden") + '></div>'
+      + '<div class="dw-mpaid" role="group" aria-label="지급 상태">'
+      +   '<button type="button" class="dw-segbtn" data-crew-paid="0" aria-pressed="' + (isPaid ? "false" : "true") + '">미지급</button>'
+      +   '<button type="button" class="dw-segbtn" data-crew-paid="1" aria-pressed="' + (isPaid ? "true" : "false") + '">지급 완료</button>'
+      +   (pdate ? '<small class="dw-crewdate">지급일 ' + esc(pdate) + '</small>' : '')
+      + '</div>'
+      + '</div>';
   }
   function crewFormatMoney(el){
     var raw = String(el.value || "");
@@ -9387,26 +9583,344 @@ function openContractModal(q){
     var v = amountOf(raw);
     return (v === "" || isNaN(v)) ? 0 : Math.round(Number(v));
   }
+  function crewRowType(row){
+    var tp = row ? row.querySelector('[data-crew-type][aria-pressed="true"]') : null;
+    return tp && LABOR.normType(tp.getAttribute("data-crew-type")) === "tax" ? "tax" : "cash";
+  }
+  function crewRowInput(row){
+    var am = row ? row.querySelector(".crew-amt") : null;
+    return am ? crewAmtOf(am.value) : 0;
+  }
+  /* 행 하나의 금액 — tax 행은 금액칸이 공급가 → 부가세 10%를 더한 총액을 저장값(amount)으로 돌려준다 */
+  function crewRowSplit(row){
+    var type = crewRowType(row);
+    var v = crewRowInput(row);
+    if (type === "tax"){
+      var vat = crewTaxVat(v);
+      return { type: "tax", supply: v, vat: vat, total: v + vat };
+    }
+    return { type: "cash", supply: v, vat: 0, total: v };
+  }
+  function crewSetRowType(row, type){
+    if (!row) return;
+    type = type === "tax" ? "tax" : "cash";
+    row.setAttribute("data-crew-type-now", type);
+    Array.prototype.forEach.call(row.querySelectorAll("[data-crew-type]"), function(b){
+      b.setAttribute("aria-pressed", b.getAttribute("data-crew-type") === type ? "true" : "false");
+    });
+    crewPaintVat(row);
+  }
+  /* 이름을 고치면 — 박 사장님/박정호는 자동으로 세금계산서 (대표님이 직접 바꾼 행은 건드리지 않는다) */
+  function crewNameMaybeTax(row){
+    if (!row || row.getAttribute("data-type-manual") === "1") return;
+    var nm = LABOR.cleanName((row.querySelector(".crew-name") || {}).value || "");
+    var want = crewIsTaxName(nm) ? "tax" : "cash";
+    if (crewRowType(row) !== want){
+      crewSetRowType(row, want);
+      crewAmtTouched(row);
+    }
+  }
+  function crewAmtTouched(row){
+    if (!row) return false;
+    if (row.getAttribute("data-paid") !== "1") return false;
+    var sp = crewRowSplit(row);
+    if (Number(row.getAttribute("data-paid-amt") || 0) !== sp.total){
+      setCrewRowPaid(row, false);
+      toast("금액이 바뀌어 지급 상태를 다시 확인하세요");
+      return true;
+    }
+    return false;
+  }
+  function crewPaintVat(row){
+    if (!row) return;
+    var sp = crewRowSplit(row);
+    var box = row.querySelector("[data-crew-vat]");
+    if (box){
+      if (sp.type === "tax"){
+        box.hidden = false;
+        box.innerHTML = sp.supply > 0
+          ? '<span>공급가 <b>' + won(sp.supply) + '</b></span><span class="cv-op">+</span><span>부가세 10% <b>' + won(sp.vat) + '</b></span><span class="cv-op">=</span><span class="cv-tot">총 <b>' + won(sp.total) + '</b></span>'
+          : '<span class="cv-idle">공급가를 넣으면 부가세 10%를 자동으로 더해 총액을 보여 줍니다</span>';
+      } else box.hidden = true;
+    }
+    var am = row.querySelector(".crew-amt");
+    if (am){
+      var ph = sp.type === "tax" ? "공급가 (원)" : "일당 (원)";
+      am.placeholder = ph;
+      am.setAttribute("aria-label", ph);
+    }
+    var pin = row.querySelector("[data-crew-pin]");
+    if (pin){
+      var nm = LABOR.cleanName((row.querySelector(".crew-name") || {}).value || "");
+      pin.setAttribute("aria-pressed", (nm && crewFixedOf(nm)) ? "true" : "false");
+    }
+  }
+  function crewPaintChips(prefix){
+    var lists = crewChipList();
+    var fix = document.getElementById(prefix + "-crew-fix");
+    var fixChips = document.getElementById(prefix + "-crew-fix-chips");
+    if (fix && fixChips){
+      fixChips.innerHTML = lists.fixed.map(function(f){ return crewChipHtml(f, true); }).join("");
+      fix.hidden = !lists.fixed.length;
+    }
+    var recChips = document.getElementById(prefix + "-crew-recent-chips");
+    if (recChips){
+      var rest = lists.recent.concat(lists.quick);
+      recChips.innerHTML = rest.map(function(r){ return crewChipHtml(r, false); }).join("");
+      var rec = document.getElementById(prefix + "-crew-recent");
+      if (rec) rec.hidden = !rest.length;
+    }
+    /* 이름 입력 제안(공용 datalist) — 고정·최근·기본 이름만. 새 이름을 지어 등록하지는 않는다 */
+    var dl = document.getElementById("crew-names");
+    if (dl){
+      var names = [];
+      function put(n){ n = LABOR.cleanName(n); if (n && names.indexOf(n) < 0) names.push(n); }
+      lists.fixed.forEach(function(f){ put(f.name); });
+      lists.recent.forEach(function(r){ put(r.name); });
+      LABOR.QUICK.forEach(put);
+      dl.innerHTML = names.map(function(n){ return '<option value="' + esc(n) + '"></option>'; }).join("");
+    }
+  }
+  function crewActiveRow(prefix){
+    var rowsEl = document.getElementById(prefix + "-crew-rows");
+    if (!rowsEl) return null;
+    var rows = Array.prototype.slice.call(rowsEl.querySelectorAll("[data-crew-row]"));
+    if (!rows.length) return null;
+    var a = CREW_ACTIVE[prefix];
+    if (a && a.parentNode === rowsEl) return a;
+    return rows[rows.length - 1];
+  }
+  function crewWageLabel(prefix){
+    var el = document.getElementById(prefix + "-crew-wage-lb");
+    if (!el) return;
+    var row = crewActiveRow(prefix);
+    if (!row){ el.textContent = "금액 원터치 — 사람을 먼저 추가하세요"; return; }
+    var nm = LABOR.cleanName((row.querySelector(".crew-name") || {}).value || "이름 없는 행");
+    if (nm.length > 10) nm = nm.slice(0, 10) + "…";
+    var sp = crewRowSplit(row);
+    el.textContent = "금액 원터치 → " + nm + (sp.type === "tax" ? " (공급가)" : "");
+  }
+  function crewSetActive(prefix, row){
+    var rowsEl = document.getElementById(prefix + "-crew-rows");
+    if (rowsEl) Array.prototype.forEach.call(rowsEl.querySelectorAll("[data-crew-row]"), function(r){ r.classList.toggle("is-active", r === row); });
+    CREW_ACTIVE[prefix] = row || null;
+    crewWageLabel(prefix);
+  }
+  function crewPaint(prefix){
+    var rowsEl = document.getElementById(prefix + "-crew-rows");
+    if (!rowsEl) return 0;
+    var rows = Array.prototype.slice.call(rowsEl.querySelectorAll("[data-crew-row]"));
+    var cash = 0, cashN = 0, sup = 0, vat = 0, taxN = 0;
+    rows.forEach(function(row){
+      crewPaintVat(row);
+      var sp = crewRowSplit(row);
+      if (!sp.total) return;
+      if (sp.type === "tax"){ sup += sp.supply; vat += sp.vat; taxN++; }
+      else { cash += sp.total; cashN++; }
+    });
+    var total = cash + sup + vat;
+    var sumEl = document.getElementById(prefix + "-crew-sum");
+    if (sumEl){
+      if (!rows.length || !total){
+        sumEl.innerHTML = '<span class="cs-idle">일당 없음 — 위 사람 칩을 누르거나 ＋ 사람 추가로 넣으세요</span>';
+      } else {
+        var parts = [];
+        if (cashN) parts.push('<span class="cs-part cs-cash">일용직 합계 <b>' + won(cash) + '</b><i>' + cashN + '명</i></span>');
+        if (taxN) parts.push('<span class="cs-part cs-tax">계산서 합계 <b>' + won(sup) + '</b><i>부가세 ' + won(vat) + ' 별도 · 총 ' + won(sup + vat) + '</i></span>');
+        parts.push('<span class="cs-part cs-all">일당 합계 <b>' + won(total) + '</b></span>');
+        sumEl.innerHTML = parts.join("");
+      }
+    }
+    crewWageLabel(prefix);
+    return total;
+  }
+  function crewAdd(prefix, name, opts){
+    var rowsEl = document.getElementById(prefix + "-crew-rows");
+    if (!rowsEl) return;
+    opts = opts || {};
+    var nm = LABOR.cleanName(name);
+    if (nm){
+      var dup = Array.prototype.filter.call(rowsEl.querySelectorAll(".crew-name"), function(i){ return i.value.trim() === nm; })[0];
+      if (dup){
+        var drow = dup.closest("[data-crew-row]");
+        if (drow) crewSetActive(prefix, drow);
+        try { dup.focus(); } catch (e) {}
+        toast(nm + "은(는) 이미 이 현장에 있습니다");
+        return;
+      }
+    }
+    var type = (opts.type === "tax" || opts.type === "cash") ? opts.type : crewAutoType(nm);
+    var supply = Math.max(0, Math.round(Number(opts.amount) || 0));
+    var total = type === "tax" ? crewTaxTotal(supply) : supply;
+    rowsEl.insertAdjacentHTML("beforeend", crewRowHtml(prefix, { name: nm, amount: total, type: type }, null));
+    var rows = rowsEl.querySelectorAll("[data-crew-row]");
+    var row = rows[rows.length - 1];
+    crewSetActive(prefix, row);
+    if (!total){
+      var am = row.querySelector(".crew-amt");
+      if (am){ try { am.focus(); } catch (e) {} }
+    }
+    crewPaint(prefix); if (CREW_HOOK[prefix]) CREW_HOOK[prefix]();
+  }
+  function crewAddNew(prefix){
+    var inp = document.getElementById(prefix + "-crew-new-name");
+    var nm = LABOR.cleanName(inp ? inp.value : "");
+    if (!nm){
+      toast("새 작업자 이름을 넣어 주세요");
+      if (inp){ try { inp.focus(); } catch (e) {} }
+      return;
+    }
+    var rowsEl = document.getElementById(prefix + "-crew-rows");
+    var dup = rowsEl ? Array.prototype.filter.call(rowsEl.querySelectorAll(".crew-name"), function(i){ return i.value.trim() === nm; })[0] : null;
+    if (dup){
+      var drow = dup.closest("[data-crew-row]");
+      if (drow) crewSetActive(prefix, drow);
+      try { dup.focus(); } catch (e) {}
+      toast(nm + "은(는) 이미 이 현장에 있습니다");
+      return;
+    }
+    if (inp) inp.value = "";
+    var type = crewAutoType(nm);
+    crewAdd(prefix, nm, { amount: "", type: type });
+    /* 이름을 넣었으면 입력칸은 닫는다 — 바로 금액 원터치/입력으로 이어지게 */
+    var ab = document.getElementById(prefix + "-crew-addbox");
+    if (ab) ab.hidden = true;
+    var tg = ab && ab.parentNode ? ab.parentNode.querySelector("[data-crew-addtoggle]") : null;
+    if (tg) tg.setAttribute("aria-expanded", "false");
+    toast(nm + " 추가 (" + crewTypeWord(type) + ") — 금액을 눌러 주세요");
+  }
+  function crewAddAllFixed(prefix){
+    var list = crewFixedLoad();
+    if (!list.length) return;
+    var rowsEl = document.getElementById(prefix + "-crew-rows");
+    if (!rowsEl) return;
+    var existing = Array.prototype.map.call(rowsEl.querySelectorAll(".crew-name"), function(i){ return i.value.trim(); });
+    var added = 0;
+    list.forEach(function(f){
+      if (existing.indexOf(f.name) >= 0) return;
+      var total = f.type === "tax" ? crewTaxTotal(f.defaultWage) : f.defaultWage;
+      rowsEl.insertAdjacentHTML("beforeend", crewRowHtml(prefix, { name: f.name, amount: total, type: f.type }, null));
+      added++;
+    });
+    if (!added){ toast("고정 인원이 이미 모두 들어 있습니다"); return; }
+    var rows = rowsEl.querySelectorAll("[data-crew-row]");
+    crewSetActive(prefix, rows[rows.length - 1]);
+    crewPaint(prefix); if (CREW_HOOK[prefix]) CREW_HOOK[prefix]();
+    toast("📌 고정 인원 " + added + "명을 넣었습니다 — 기본 금액 그대로");
+  }
+  function crewApplyWage(prefix, value){
+    var amt = Math.round(Number(value) || 0);
+    if (!amt) return;
+    var row = crewActiveRow(prefix);
+    if (!row){ toast("금액을 넣을 사람을 먼저 추가하세요 — 위 사람 칩이나 ＋ 사람 추가"); return; }
+    var am = row.querySelector(".crew-amt");
+    if (!am) return;
+    am.value = amt.toLocaleString("ko-KR");
+    var paidReset = crewAmtTouched(row);
+    crewSetActive(prefix, row);
+    crewPaint(prefix); if (CREW_HOOK[prefix]) CREW_HOOK[prefix]();
+    var sp = crewRowSplit(row);
+    var nm = LABOR.cleanName((row.querySelector(".crew-name") || {}).value || "선택한 행");
+    if (!paidReset) toast(nm + " " + (sp.type === "tax" ? "공급가 " + won(sp.supply) + " + 부가세 " + won(sp.vat) + " = 총 " : "") + won(sp.total));
+  }
+  function crewPinToggle(prefix, row){
+    if (!row) return;
+    var name = LABOR.cleanName((row.querySelector(".crew-name") || {}).value || "");
+    if (!name){
+      toast("고정할 사람 이름을 먼저 넣어 주세요");
+      var ni = row.querySelector(".crew-name");
+      if (ni){ try { ni.focus(); } catch (e) {} }
+      return;
+    }
+    var list = crewFixedLoad();
+    var idx = -1;
+    list.forEach(function(f, i){ if (f.name === name) idx = i; });
+    var sp = crewRowSplit(row);
+    if (idx >= 0){
+      list.splice(idx, 1);
+      crewFixedSave(list);
+      toast("📌 고정 해제 · " + name);
+    } else {
+      list.push({ name: name, defaultWage: sp.supply, type: sp.type });
+      crewFixedSave(list);
+      toast("📌 " + name + " 고정 저장" + (sp.supply ? (sp.type === "tax" ? " · 공급가 " + won(sp.supply) + " (+부가세 " + won(sp.vat) + ")" : " · " + won(sp.supply)) : "") + " — 다음 일정부터 한 번에");
+    }
+    crewPaintChips(prefix);
+    crewPaint(prefix); if (CREW_HOOK[prefix]) CREW_HOOK[prefix]();
+  }
+  function crewDeleteRow(prefix, row){
+    if (!row || !row.parentNode) return;
+    var rowsEl = row.parentNode;
+    /* 되돌리기용 HTML — 입력칸의 현재 값(property)을 속성에도 반영해야 복원 때 금액이 살아 있다 */
+    Array.prototype.forEach.call(row.querySelectorAll("input"), function(i){ i.setAttribute("value", i.value); });
+    var html = row.outerHTML;
+    var idx = Array.prototype.indexOf.call(rowsEl.children, row);
+    var nm = LABOR.cleanName((row.querySelector(".crew-name") || {}).value || "");
+    var sp = crewRowSplit(row);
+    rowsEl.removeChild(row);
+    if (CREW_ACTIVE[prefix] === row) CREW_ACTIVE[prefix] = null;
+    crewPaint(prefix); if (CREW_HOOK[prefix]) CREW_HOOK[prefix]();
+    toastUndo((nm || "인력") + (sp.total ? " " + won(sp.total) : "") + " 삭제했습니다 ·", "되돌리기", function(){
+      var rowsEl2 = document.getElementById(prefix + "-crew-rows");
+      if (!rowsEl2) return;
+      var cur = rowsEl2.children;
+      var at = Math.max(0, Math.min(idx, cur.length));
+      if (at >= cur.length) rowsEl2.insertAdjacentHTML("beforeend", html);
+      else cur[at].insertAdjacentHTML("beforebegin", html);
+      var newRow = rowsEl2.children[Math.min(at, rowsEl2.children.length - 1)];
+      crewSetActive(prefix, newRow);
+      crewPaint(prefix); if (CREW_HOOK[prefix]) CREW_HOOK[prefix]();
+      toast("되돌렸습니다");
+    });
+  }
   function crewMount(prefix, boxId, hook){
     var box = document.getElementById(boxId);
     if (!box) return;
     CREW_HOOK[prefix] = hook || null;
     box.innerHTML = crewBoxInner(prefix);
+    crewPaintChips(prefix);
     var recalc = function(){ crewPaint(prefix); if (CREW_HOOK[prefix]) CREW_HOOK[prefix](); };
     box.addEventListener("click", function(ev){
       var t = ev.target;
       if (!t || !t.closest) return;
       var add = t.closest("[data-crew-add]");
-      if (add){ crewAdd(prefix, add.getAttribute("data-crew-add") || ""); recalc(); return; }
+      if (add){
+        crewAdd(prefix, add.getAttribute("data-crew-add") || "", {
+          amount: add.getAttribute("data-crew-amt") || "",
+          type: add.getAttribute("data-crew-type") || ""
+        });
+        return;
+      }
+      var addAll = t.closest("[data-crew-addall]");
+      if (addAll){ crewAddAllFixed(prefix); return; }
+      var tg = t.closest("[data-crew-addtoggle]");
+      if (tg){
+        var ab = document.getElementById(prefix + "-crew-addbox");
+        if (ab){
+          ab.hidden = !ab.hidden;
+          tg.setAttribute("aria-expanded", ab.hidden ? "false" : "true");
+          if (!ab.hidden){ var nin = document.getElementById(prefix + "-crew-new-name"); if (nin){ try { nin.focus(); } catch (e) {} } }
+        }
+        return;
+      }
+      var go = t.closest("[data-crew-addnew]");
+      if (go){ crewAddNew(prefix); return; }
+      var wc = t.closest("[data-crew-wage]");
+      if (wc){ crewApplyWage(prefix, wc.getAttribute("data-crew-wage")); return; }
       var tp = t.closest("[data-crew-type]");
       if (tp){
         var row = tp.closest("[data-crew-row]");
-        var want = tp.getAttribute("data-crew-type") === "tax" ? "tax" : "cash";
-        if (row) Array.prototype.forEach.call(row.querySelectorAll("[data-crew-type]"), function(b){
-          b.setAttribute("aria-pressed", b.getAttribute("data-crew-type") === want ? "true" : "false");
-        });
-        recalc(); return;
+        if (row){
+          row.setAttribute("data-type-manual", "1");
+          crewSetRowType(row, tp.getAttribute("data-crew-type") === "tax" ? "tax" : "cash");
+          crewAmtTouched(row);
+          crewSetActive(prefix, row);
+          recalc();
+        }
+        return;
       }
+      var pin = t.closest("[data-crew-pin]");
+      if (pin){ crewPinToggle(prefix, pin.closest("[data-crew-row]")); return; }
       /* 💸 지급 상태 토글(미지급 | 지급 완료) — 지급 완료는 오늘 날짜로 기록 */
       var pdBtn = t.closest("[data-crew-paid]");
       if (pdBtn){
@@ -9415,37 +9929,58 @@ function openContractModal(q){
         recalc(); return;
       }
       var del = t.closest("[data-crew-del]");
-      if (del){
-        var r = del.closest("[data-crew-row]");
-        if (r && r.parentNode) r.parentNode.removeChild(r);
-        recalc();
+      if (del){ crewDeleteRow(prefix, del.closest("[data-crew-row]")); }
+    });
+    box.addEventListener("focusin", function(ev){
+      var t = ev.target;
+      if (!t || !t.closest || !t.classList) return;
+      if (t.classList.contains("crew-name") || t.classList.contains("crew-amt")){
+        var row = t.closest("[data-crew-row]");
+        var rowsEl = document.getElementById(prefix + "-crew-rows");
+        if (row && rowsEl && row.parentNode === rowsEl) crewSetActive(prefix, row);
       }
     });
     box.addEventListener("input", function(ev){
       var t = ev.target;
-      if (!t) return;
-      if (t.classList && t.classList.contains("crew-amt")) crewFormatMoney(t);
-      if (t.classList && (t.classList.contains("crew-amt") || t.classList.contains("crew-name"))) recalc();
+      if (!t || !t.classList) return;
+      if (t.classList.contains("crew-amt")){
+        crewFormatMoney(t);
+        var r = t.closest("[data-crew-row]");
+        if (r) crewSetActive(prefix, r);
+        recalc();
+      } else if (t.classList.contains("crew-name")){
+        var r2 = t.closest("[data-crew-row]");
+        if (r2){ crewNameMaybeTax(r2); crewSetActive(prefix, r2); }
+        recalc();
+      }
     });
     box.addEventListener("change", function(ev){
       var t = ev.target;
-      if (t && t.classList && t.classList.contains("crew-amt")){
+      if (!t || !t.classList) return;
+      if (t.classList.contains("crew-amt")){
         var v = crewAmtOf(t.value);
         t.value = v ? v.toLocaleString("ko-KR") : "";
-        /* 금액이 바뀌면 지급 매칭(이름+금액)이 깨진다 — 지급 완료 → 미지급으로 돌리고 알린다 (R6) */
-        var rw = t.closest("[data-crew-row]");
-        if (rw && rw.getAttribute("data-paid") === "1" && Number(rw.getAttribute("data-paid-amt") || 0) !== v){
-          setCrewRowPaid(rw, false);
-          toast("금액이 바뀌어 지급 상태를 다시 확인하세요");
-        }
+        crewAmtTouched(t.closest("[data-crew-row]"));
         recalc();
+      } else if (t.classList.contains("crew-name")){
+        var r2 = t.closest("[data-crew-row]");
+        if (r2) crewNameMaybeTax(r2);
+        recalc();
+      }
+    });
+    box.addEventListener("keydown", function(ev){
+      var t = ev.target;
+      if (!t || !t.classList) return;
+      if (ev.key === "Enter" && t.classList.contains("crew-new-name")){
+        ev.preventDefault();
+        crewAddNew(prefix);
       }
     });
   }
   function setCrewRowPaid(row, on){
     if (!row) return;
     var amtEl = row.querySelector(".crew-amt");
-    var amt = crewAmtOf(amtEl ? amtEl.value : "");
+    var amt = crewRowSplit(row).total;
     var was = row.getAttribute("data-paid") === "1";
     var date = on ? (was && row.getAttribute("data-paid-date") ? row.getAttribute("data-paid-date") : todayStr()) : "";
     row.setAttribute("data-paid", on ? "1" : "0");
@@ -9454,20 +9989,17 @@ function openContractModal(q){
     Array.prototype.forEach.call(row.querySelectorAll("[data-crew-paid]"), function(b){
       b.setAttribute("aria-pressed", b.getAttribute("data-crew-paid") === (on ? "1" : "0") ? "true" : "false");
     });
-  }
-  function crewAdd(prefix, name){
-    var rowsEl = document.getElementById(prefix + "-crew-rows");
-    if (!rowsEl) return;
-    /* 같은 이름이 이미 있으면 새 행을 만들지 않고 그 칸으로 초점을 옮긴다 */
-    if (name){
-      var dup = Array.prototype.filter.call(rowsEl.querySelectorAll(".crew-name"), function(i){ return i.value.trim() === name; })[0];
-      if (dup){ try { dup.focus(); } catch (e) {} return; }
-    }
-    rowsEl.insertAdjacentHTML("beforeend", crewRowHtml(prefix, { name: name || "", amount: "", type: "cash" }));
-    var amts = rowsEl.querySelectorAll(".crew-amt");
-    var names = rowsEl.querySelectorAll(".crew-name");
-    if (name && amts.length){ try { amts[amts.length - 1].focus(); } catch (e) {} }
-    else if (names.length){ try { names[names.length - 1].focus(); } catch (e) {} }
+    var dateEl = row.querySelector(".dw-crewdate");
+    if (on && date){
+      if (!dateEl){
+        dateEl = document.createElement("small");
+        dateEl.className = "dw-crewdate";
+        var mp = row.querySelector(".dw-mpaid");
+        if (mp) mp.appendChild(dateEl);
+      }
+      dateEl.textContent = "지급일 " + date;
+    } else if (dateEl && dateEl.parentNode) dateEl.parentNode.removeChild(dateEl);
+    void amtEl;
   }
   function crewSet(prefix, crews, paid){
     var rowsEl = document.getElementById(prefix + "-crew-rows");
@@ -9478,9 +10010,12 @@ function openContractModal(q){
       var hit = pm.filter(function(p){ return p.name === c.name && p.amount === c.amount; })[0];
       return crewRowHtml(prefix, c, hit || null);
     }).join("");
+    CREW_ACTIVE[prefix] = null;
+    crewPaintChips(prefix);
     crewPaint(prefix);
+    if (rowsEl.children.length) crewSetActive(prefix, rowsEl.children[rowsEl.children.length - 1]);
   }
-  /* 화면의 지급 상태를 읽는다 — 금액이 바뀐 행(data-paid-amt ≠ 현재 금액)은 미지급으로 본다 */
+  /* 화면의 지급 상태를 읽는다 — 금액이 바뀐 행(data-paid-amt ≠ 현재 총액)은 미지급으로 본다 */
   function crewReadPaid(prefix){
     var rowsEl = document.getElementById(prefix + "-crew-rows");
     if (!rowsEl) return [];
@@ -9488,41 +10023,38 @@ function openContractModal(q){
     Array.prototype.forEach.call(rowsEl.querySelectorAll("[data-crew-row]"), function(row){
       if (row.getAttribute("data-paid") !== "1") return;
       var nm = row.querySelector(".crew-name");
-      var am = row.querySelector(".crew-amt");
+      var sp = crewRowSplit(row);
       var name = LABOR.cleanName(nm ? nm.value : "");
-      var amount = crewAmtOf(am ? am.value : "");
-      if (!amount) return;
-      if (Number(row.getAttribute("data-paid-amt") || 0) !== amount) return;
-      out.push({ name: name, amount: amount, date: row.getAttribute("data-paid-date") || todayStr() });
+      if (!sp.total) return;
+      if (Number(row.getAttribute("data-paid-amt") || 0) !== sp.total) return;
+      out.push({ name: name, amount: sp.total, date: row.getAttribute("data-paid-date") || todayStr() });
     });
     return out;
   }
-  /* 화면의 인력 행을 읽는다 — [{name, amount, type}] */
+  /* 화면의 인력 행을 읽는다 — [{name, amount, type}] · amount 는 저장값(일용직 = 일당 · 세금계산서 = 총액) */
   function crewRead(prefix){
     var rowsEl = document.getElementById(prefix + "-crew-rows");
     if (!rowsEl) return [];
     var out = [];
     Array.prototype.forEach.call(rowsEl.querySelectorAll("[data-crew-row]"), function(row){
       var nm = row.querySelector(".crew-name");
-      var am = row.querySelector(".crew-amt");
-      var tp = row.querySelector('[data-crew-type][aria-pressed="true"]');
-      var amount = crewAmtOf(am ? am.value : "");
+      var sp = crewRowSplit(row);
       var name = LABOR.cleanName(nm ? nm.value : "");
-      if (!name && !amount) return;
-      out.push({ name: name, amount: amount, type: tp ? tp.getAttribute("data-crew-type") : "cash" });
+      if (!name && !sp.total) return;
+      out.push({ name: name, amount: sp.total, type: sp.type });
     });
     return out;
   }
-  function crewPaint(prefix){
-    var crews = crewRead(prefix);
-    var t = LABOR.total(crews);
-    var sumEl = document.getElementById(prefix + "-crew-sum");
-    if (sumEl){
-      sumEl.textContent = crews.length
-        ? "일당 합계 " + won(t) + " · " + crews.length + "명" + (LABOR.text(crews) ? " (" + LABOR.text(crews) + ")" : "")
-        : "일당 없음 — ＋ 로 인력을 추가하세요";
-    }
-    return t;
+  /* 계산서(세금계산서) 행 안내 — 손익은 실제 지출(총액)로 한 번만 뺀다 */
+  function crewTaxNote(crews){
+    var t = 0, v = 0;
+    (Array.isArray(crews) ? crews : []).forEach(function(c){
+      if (c && LABOR.normType(c.type) === "tax" && Number(c.amount) > 0){
+        var supply = crewTaxSupply(c.amount);
+        t += Math.round(Number(c.amount)); v += Math.round(Number(c.amount)) - supply;
+      }
+    });
+    return t > 0 ? " (계산서 총액 " + won(t) + " · 부가세 " + won(v) + " 포함)" : "";
   }
   /* 실시간 예상 순수익 1줄 — 매출(공급가액) − 일당 − 경비 = 예상 순수익 (부가세 기준 명확히) */
   function crewLivePaint(prefix, o){
@@ -9538,7 +10070,15 @@ function openContractModal(q){
       return;
     }
     var net = supply - day - exp;
+    var taxTotal = 0, taxVat = 0;
+    try {
+      Array.prototype.forEach.call(document.getElementById(prefix + "-crew-rows").querySelectorAll("[data-crew-row]"), function(row){
+        var sp = crewRowSplit(row);
+        if (sp.type === "tax" && sp.total){ taxTotal += sp.total; taxVat += sp.vat; }
+      });
+    } catch (e) {}
     var txt = "매출(공급가액) " + won(supply) + " − 일당 " + won(day) + (exp ? " − 경비 " + won(exp) : "") + " = 예상 순수익 " + profitText(net);
+    if (taxTotal > 0) txt += " · 일당에 계산서 총액 " + won(taxTotal) + " (부가세 " + won(taxVat) + " 포함) 반영";
     var basis = o.cash ? " · 현금결제 부가세 0 기준" : (o.unset ? " · 부가세 미정(10%) 기준" : " · 부가세 별도(공급가액) 기준");
     el.className = "crew-live" + (net < 0 ? " minus" : "");
     el.textContent = txt + basis;
@@ -9552,7 +10092,7 @@ function openContractModal(q){
        외부 일정 = extServerSave([외부계약] JSON + [인건비]·[인건비지급]).
      ============================================================ */
   var WQ_PRESETS = [
-    { name: "박 사장님", amount: 440000, type: "tax",  label: "박 사장님 44만" },
+    { name: "박 사장님", amount: 440000, type: "tax",  label: "박 사장님 40만+부가세" },
     { name: "일홍지",   amount: 170000, type: "cash", label: "일홍지 17만" },
     { name: "일홍지",   amount: 180000, type: "cash", label: "일홍지 18만" },
     { name: "일홍지",   amount: 200000, type: "cash", label: "일홍지 20만" },
@@ -9604,7 +10144,7 @@ function openContractModal(q){
     var b = scope.querySelector("[" + attr + '][aria-pressed="true"]');
     return b ? b.getAttribute(attr) : "";
   }
-  function dwTypeShort(t){ return LABOR.normType(t) === "tax" ? "계산서" : "현금"; }
+  function dwTypeShort(t){ return crewTypeWord(LABOR.normType(t)); }
   function openWageQuick(kind, id){
     kind = kind === "ext" ? "ext" : "q";
     id = String(id || "");
@@ -9656,14 +10196,15 @@ function openContractModal(q){
       return '<div class="dw-row" data-wq-row="' + i + '">'
         + '<div class="dw-rowtop"><b>' + esc(c.name || "인력") + '</b><span class="dw-rowamt">' + won(c.amount) + '</span>'
         + '<button type="button" class="dw-del" data-wq-del="' + i + '" aria-label="' + esc((c.name || "인력") + " 일당 삭제") + '">✕</button></div>'
+        + (t === "tax" ? '<div class="dw-rowvat">공급 ' + won(crewTaxSupply(c.amount)) + ' + 부가세 ' + won(Math.round(c.amount) - crewTaxSupply(c.amount)) + ' = 총 ' + won(c.amount) + '</div>' : '')
         + '<div class="dw-rowctl">'
         + '<div class="dw-seg" role="group" aria-label="지급 상태">'
         + '<button type="button" class="dw-segbtn" data-wq-paid="0" data-wq-i="' + i + '" aria-pressed="' + (isPaid ? "false" : "true") + '">미지급</button>'
         + '<button type="button" class="dw-segbtn" data-wq-paid="1" data-wq-i="' + i + '" aria-pressed="' + (isPaid ? "true" : "false") + '">지급 완료</button>'
         + '</div>'
         + '<div class="dw-seg" role="group" aria-label="지급 구분">'
-        + '<button type="button" class="dw-segbtn" data-wq-type="cash" data-wq-i="' + i + '" aria-pressed="' + (t === "cash" ? "true" : "false") + '">현금</button>'
-        + '<button type="button" class="dw-segbtn" data-wq-type="tax" data-wq-i="' + i + '" aria-pressed="' + (t === "tax" ? "true" : "false") + '">계산서</button>'
+        + '<button type="button" class="dw-segbtn" data-wq-type="cash" data-wq-i="' + i + '" aria-pressed="' + (t === "cash" ? "true" : "false") + '">일용직</button>'
+        + '<button type="button" class="dw-segbtn" data-wq-type="tax" data-wq-i="' + i + '" aria-pressed="' + (t === "tax" ? "true" : "false") + '">세금계산서</button>'
         + '</div>'
         + '</div>'
         + (isPaid && hit.date ? '<div class="dw-rowdate">지급일 ' + esc(hit.date) + '</div>' : '')
@@ -9743,7 +10284,7 @@ function openContractModal(q){
     WQ_BUSY = true;
     commitWageQuick().then(function(){
       WQ_BUSY = false;
-      toast(c.name + " " + LABOR.man(c.amount) + " → " + LABOR.typeLabel(c.type));
+      toast(c.name + " " + LABOR.man(c.amount) + " → " + crewTypeWord(c.type));
     }).catch(function(){ WQ_BUSY = false; wqPaint(); });
   }
   function wqDelete(idx){
@@ -9764,9 +10305,11 @@ function openContractModal(q){
   function wqAddDirect(){
     if (WQ_BUSY) return;
     var nm = LABOR.cleanName((document.getElementById("wq-name") || {}).value || "") || "인력";
-    var amt = crewAmtOf((document.getElementById("wq-amt") || {}).value || "");
-    if (!amt){ toast("일당 금액을 넣어 주세요"); var ai = document.getElementById("wq-amt"); if (ai){ try { ai.focus(); } catch (e) {} } return; }
+    var typed = crewAmtOf((document.getElementById("wq-amt") || {}).value || "");
+    if (!typed){ toast("일당 금액을 넣어 주세요"); var ai = document.getElementById("wq-amt"); if (ai){ try { ai.focus(); } catch (e) {} } return; }
     var type = wqSegVal("wq-direct", "data-wq-dtype") === "tax" ? "tax" : "cash";
+    /* 세금계산서는 입력한 금액이 공급가 — 부가세 10%를 더한 총액으로 저장한다 */
+    var amt = type === "tax" ? crewTaxTotal(typed) : typed;
     var paidOn = wqSegVal("wq-direct", "data-wq-dpaid") === "1";
     var crews = LABOR.norm(WQ.crews);
     crews.push({ name: nm, amount: amt, type: type });
@@ -9821,7 +10364,8 @@ function openContractModal(q){
       var c = crews[0] || { name: "", amount: 0, type: "cash" };
       var pm = LABOR.paidMatch(crews, e.laborPaid || []);
       if (nmEl) nmEl.value = c.name || "";
-      if (amEl) amEl.value = c.amount ? Number(c.amount).toLocaleString("ko-KR") : "";
+      var shownAmt = LABOR.normType(c.type) === "tax" ? crewTaxSupply(c.amount) : (Number(c.amount) || 0);
+      if (amEl) amEl.value = shownAmt ? shownAmt.toLocaleString("ko-KR") : "";
       woSetSeg("data-wo-type", LABOR.normType(c.type));
       woSetSeg("data-wo-paid", pm.length ? "1" : "0");
       if (mmEl) mmEl.value = String(e.memo || "");
@@ -9840,9 +10384,10 @@ function openContractModal(q){
     var dateV = validDay((document.getElementById("wo-date") || {}).value);
     if (!dateV){ toast("날짜를 넣어 주세요"); return; }
     var nm = LABOR.cleanName((document.getElementById("wo-name") || {}).value || "") || "인력";
-    var amt = crewAmtOf((document.getElementById("wo-amt") || {}).value || "");
-    if (!amt){ toast("일당 금액을 넣어 주세요"); return; }
+    var typed = crewAmtOf((document.getElementById("wo-amt") || {}).value || "");
+    if (!typed){ toast("일당 금액을 넣어 주세요"); return; }
     var type = woSegVal("data-wo-type") === "tax" ? "tax" : "cash";
+    var amt = type === "tax" ? crewTaxTotal(typed) : typed;
     var paidOn = woSegVal("data-wo-paid") === "1";
     var memo = String((document.getElementById("wo-memo") || {}).value || "").trim();
     var crews = [{ name: nm, amount: amt, type: type }];
@@ -10048,7 +10593,7 @@ function openContractModal(q){
     pel.classList.toggle("plus", profit != null && profit >= 0);
     put("sd-profit-note", profit == null
       ? "일당·경비를 입력하면 순수익(공급가액 − 일당 − 경비)이 바로 계산됩니다. ⛽ 유류·하이패스는 주소만 있으면 자동으로 들어갑니다."
-      : "순수익 = 매출(공급가액 " + won(m.supply) + " · 부가세 별도 기준) − 일당 " + won(day) + " − 경비 " + won(exp)
+      : "순수익 = 매출(공급가액 " + won(m.supply) + " · 부가세 별도 기준) − 일당 " + won(day) + crewTaxNote(crewRead("sd")) + " − 경비 " + won(exp)
         + (fuelWon && expBase !== "" ? " (기타 " + won(expBase) + " + ⛽ " + won(fuelWon) + ")" : (fuelWon ? " (⛽ 유류·하이패스 포함)" : ""))
         + " = " + profitText(profit) + (profit < 0 ? " · 적자" : " · 흑자"));
     crewLivePaint("sd", { supply: m.supply, day: dayN, expense: (Number(exp) || 0), cash: m.cash, unset: m.unset });
@@ -11282,7 +11827,7 @@ function openContractModal(q){
     }
     put("ext-profit-note", profit == null
       ? "일당·경비를 입력하면 예상 순수익(공급가액 − 일당 − 경비)이 바로 계산됩니다. ⛽ 유류·하이패스는 주소만 있으면 자동으로 들어갑니다."
-      : "예상 순수익 = 매출(공급가액 " + won(full.supply) + (acAmtNow > 0 ? " · 에어컨 포함" : "") + " · 부가세 별도 기준) − 일당 " + won(dayN) + " − 경비 " + won(exp)
+      : "예상 순수익 = 매출(공급가액 " + won(full.supply) + (acAmtNow > 0 ? " · 에어컨 포함" : "") + " · 부가세 별도 기준) − 일당 " + won(dayN) + crewTaxNote(crews) + " − 경비 " + won(exp)
         + (fuelWon && expBase !== "" ? " (기타 " + won(expBase) + " + ⛽ " + won(fuelWon) + ")" : (fuelWon ? " (⛽ 유류·하이패스 포함)" : ""))
         + " = " + profitText(profit) + (profit < 0 ? " · 적자" : " · 흑자"));
     crewLivePaint("ext", { supply: full.supply, day: dayN, expense: (Number(exp) || 0), cash: full.cash, unset: full.unset });
@@ -17410,6 +17955,8 @@ function openContractModal(q){
     });
     var amtIn = document.getElementById("wq-amt");
     if (amtIn) amtIn.addEventListener("input", function(){ crewFormatMoney(amtIn); });
+    var nmIn = document.getElementById("wq-name");
+    if (nmIn) nmIn.addEventListener("input", function(){ if (crewIsTaxName(nmIn.value)) wqSetSeg("wq-direct", "data-wq-dtype", "tax"); });
   })();
   /* 🧮 일정 외 일당 시트(#wage-only) 정적 버튼 — 한 번만 묶는다 */
   (function(){
@@ -17426,7 +17973,8 @@ function openContractModal(q){
         var p = WQ_PRESETS[Number(pre.getAttribute("data-wo-preset"))];
         if (!p) return;
         var nm = document.getElementById("wo-name"); if (nm) nm.value = p.name;
-        var am = document.getElementById("wo-amt"); if (am) am.value = Number(p.amount).toLocaleString("ko-KR");
+        var am = document.getElementById("wo-amt");
+        if (am) am.value = Number(p.type === "tax" ? crewTaxSupply(p.amount) : p.amount).toLocaleString("ko-KR");
         woSetSeg("data-wo-type", p.type);
         return;
       }
@@ -17447,6 +17995,8 @@ function openContractModal(q){
     });
     var amtIn = document.getElementById("wo-amt");
     if (amtIn) amtIn.addEventListener("input", function(){ crewFormatMoney(amtIn); });
+    var nmIn = document.getElementById("wo-name");
+    if (nmIn) nmIn.addEventListener("input", function(){ if (crewIsTaxName(nmIn.value)) woSetSeg("data-wo-type", "tax"); });
   })();
   /* ⛽ 유류·하이패스 — 주소가 바뀌면 동선·거리를 다시 잡고, 금액은 대표님이 고친 값이 있으면 그대로 둔다 */
   ["sd-from", "sd-to"].forEach(function(fid){
