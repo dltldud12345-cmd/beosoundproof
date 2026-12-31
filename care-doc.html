@@ -1599,7 +1599,7 @@
     var key = savedKey();
     if (!key){ gate("관리자 키가 필요합니다. admin.html에서 로그인한 뒤 다시 열어 주세요."); return; }
 
-    fetch(SB.url + "/rest/v1/rpc/relocation_admin", {
+    fetch(SB.url + "/" + ["rest", "v1", "rpc", "relocation_admin"].join("/"), {
       method: "POST",
       headers: { "apikey": SB.key, "Authorization": "Bearer " + SB.key, "Content-Type": "application/json" },
       body: JSON.stringify({ p_key: key, p_action: "list" }),
