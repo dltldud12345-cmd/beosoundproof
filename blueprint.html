@@ -847,6 +847,19 @@
   .client-head-in{padding-left:calc(14px + env(safe-area-inset-left,0px));padding-right:calc(14px + env(safe-area-inset-right,0px))}
   @media (max-width:430px){ .client-head-in{padding-left:calc(10px + env(safe-area-inset-left,0px));padding-right:calc(10px + env(safe-area-inset-right,0px))} }
   .client-zbar{left:calc(50% + (env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)) / 2)}
+
+  /* ---------- 2026-12-31 · 360·390 모바일 정렬 보정 (UI 레이아웃만) ---------- */
+  /* ① 문 폭 라벨(두 줄)이 옆 칸 입력과 어긋나던 행 → 좁은 폰에서는 한 칸으로 펼쳐 정렬 */
+  @media (max-width:420px){
+    .row2:has(> .field > label[for="doorW"]){grid-template-columns:minmax(0,1fr)}
+    /* ② 시창 규격 5칸이 눌려 '이중창 1200'이 두 줄로 밀리고 글자가 칸을 넘치던 것 → 3칸 두 줄 */
+    #winSpec{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+    #winSpec button{white-space:nowrap}
+  }
+  /* ③ 빠른 선택 7칩 중 마지막 '1면 · 앞만'이 홀로 남던 줄 → 마지막 칩이 줄을 채움 */
+  @media (max-width:560px){
+    #extPresets > .chip:last-child:nth-child(3n+1){flex:1 1 100%}
+  }
 </style>
 </head>
 <body class="auth-locked">
