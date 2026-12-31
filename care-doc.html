@@ -364,6 +364,16 @@
     .runhead{letter-spacing:.04em}
   }
 
+  /* 2026-12-31 — 와이드 데스크톱 A4 미리보기 가독성: A4 인쇄 조판(210mm)은 그대로 두고 화면 배율만 키운다
+     · 1,180px 이상 → 1.45 (A4 1,151px · 최소 활자 8px → 11.6px · 가로 여유 15px 이상)
+     · 1,080~1,179px → 1.3 (A4 1,032px)
+     · 861~1,079px 는 1.3 배율이면 1,032px 이 뷰포트를 넘어 가로 스크롤이 생기므로 적용하지 않는다 · 인쇄 @media print 무영향 */
+  @media screen and (min-width:1080px){
+    .page{zoom:1.3}
+  }
+  @media screen and (min-width:1180px){
+    .page{zoom:1.45}
+  }
   @page{size:A4;margin:0}
   @media print{
     html,body{width:210mm;background:#fff;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}

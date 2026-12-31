@@ -496,7 +496,15 @@
   .mgbox .mg-low-list li b{font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;text-align:right;min-width:0;overflow-wrap:anywhere}
   .mgbox .mg-low-note{margin:4px 0 0;font-size:11px;line-height:1.5;color:var(--muted);font-weight:700}
   @media (max-width:420px){ .mgbox .mg-kpi{padding:7px 6px} .mgbox .mg-kpi b{font-size:11.5px;letter-spacing:-.03em} .mgbox .mg-sum{font-size:11px} }
-  @media (max-width:380px){ .mgbox > summary{gap:4px} .mgbox .mg-tag{font-size:11px;padding:1px 5px} .mgbox .mg-sum{font-size:11px} }
+  @media (max-width:380px){ .mgbox > summary{gap:4px} .mgbox .mg-tag{font-size:11px;padding:1px 5px} .mgbox .mg-sum{font-size:11px}
+    /* 2026-12-31 — 360px 요약 오른쪽 금액이 혼자 둘째 줄(2+1)로 넘어가던 것 · 3칸 KPI 값/보조라벨 고아 줄 정리 */
+    .mgbox .mg-rate{display:none}
+    .mgbox .mg-kpis{grid-template-columns:1fr}
+    .mgbox .mg-kpi{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;align-items:baseline;padding:7px 9px}
+    .mgbox .mg-kpi > span:first-child{grid-column:1}
+    .mgbox .mg-kpi b{grid-column:2;text-align:right;margin-top:0;font-size:12.5px}
+    .mgbox .mg-kpi small{grid-column:1 / -1;margin-top:1px}
+  }
 
   /* ---------- 2026-12-28 · 발주·제작 미리보기 모달 (인쇄 / PDF) ---------- */
   .bp-hide-ifr{position:fixed;left:-10000px;top:0;width:900px;height:1200px;border:0;visibility:hidden;pointer-events:none}
@@ -2369,7 +2377,7 @@
     var m = marginCalc(q);
     if (!m) return "";
     var rateTxt = (m.rate * 100).toFixed(1) + "%";
-    var sumTxt = won(Math.round(m.margin)) + " · " + rateTxt;
+    var sumAmt = won(Math.round(m.margin));
     var revSub = m.optAdd > 0 ? ("옵션 +" + won(m.optAdd) + " 포함") : "계약 금액 · 부가세 포함";
     var costSub = "자재·공임·도어·운송·인건비 " + m.days + "일" + (m.optCost > 0 ? " + 옵션" : "");
     var lines = ''
@@ -2410,7 +2418,7 @@
       + '표준 부스 외고 2,195(ss·ssp) / 2,207.5(더블) / 2,217.5(더블+방진) — 2,280은 알판 기준. '
       + '저층 절감은 표준 외고 대비 외고 차이 · 원판 600×2,400은 600 모듈 열·2,400 이내 묶음(blueprint #4546). 할인·지역 운송 미반영.';
     return '<details class="mgbox" data-mgbox="' + esc(q.id) + '">'
-      + '<summary><b>예상 마진</b><span class="mg-tag">관리자 전용 · 추정</span><span class="mg-sum" data-mg="sum">' + esc(sumTxt) + '</span></summary>'
+      + '<summary><b>예상 마진</b><span class="mg-tag">관리자 전용 · 추정</span><span class="mg-sum" data-mg="sum">' + esc(sumAmt) + '<span class="mg-rate"> · ' + esc(rateTxt) + '</span></span></summary>'
       + '<div class="mg-body"><div class="mg-kpis">'
       + '<div class="mg-kpi"><span>예상 매출</span><b data-mg="rev">' + esc(won(Math.round(m.rev))) + '</b><small>' + esc(revSub) + '</small></div>'
       + '<div class="mg-kpi"><span>추정 원가</span><b data-mg="cost">' + esc(won(Math.round(m.cost))) + '</b><small>' + esc(costSub) + '</small></div>'
@@ -3620,7 +3628,7 @@
     var prevHtml = optPreviewHtml(q, ac, saved);
     var res = '<details class="opt-res" data-optres="' + esc(q.id) + '"' + (saved ? ' open' : '') + '>'
       + '<summary>고객 선택 결과 붙여넣기' + (saved ? " · 다시 불러오기" : " · 결과 링크 넣기") + '</summary>'
-      + '<textarea data-optimport="' + esc(q.id) + '" aria-label="고객 선택 결과 링크" placeholder="고객이 보낸 결과 링크(https://beosoundproof.com/care-beta.html?token=…&r=… 또는 options.html?r=…) 또는 ?r= 코드를 붙여넣기"></textarea>'
+      + '<textarea data-optimport="' + esc(q.id) + '" aria-label="고객 선택 결과 링크" placeholder="고객이 보낸 결과 링크 또는 ?r= 코드를 붙여넣기"></textarea>'
       + '<div class="actgrid"><button type="button" class="obtn actfull" data-optload="' + esc(q.id) + '">' + ic("doc") + '<span>선택 불러오기</span></button></div>'
       + '<p class="opt-resmsg" data-optmsg="' + esc(q.id) + '"></p>'
       + optionResultHtml(q, ac)

@@ -184,7 +184,7 @@
   .sec-head .num{flex:none;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:8px;
     background:var(--ink);color:#fff;font-size:11.5px;font-weight:800;font-variant-numeric:tabular-nums}
   .sec-head h3{margin:0;font-size:13.5px;font-weight:800;letter-spacing:-.01em;color:var(--ink)}
-  .sec-head .sub{font-size:11.5px;font-weight:700;color:var(--muted)}
+  .sec-head .sub{font-size:11.5px;font-weight:700;color:var(--muted);word-break:keep-all}
   .sec-head .spacer{flex:1}
   /* 2번 밴드 — 아트보드 도면과 발주표를 나란히. 넓은 화면은 좌우, 폰은 위아래로 바로 붙여서 */
   .pair-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px;align-items:start}
@@ -258,8 +258,8 @@
   @media (max-width:400px){
     .btn{padding:6px 7px;font-size:11.5px}
   }
-  /* 상단 저장 버튼이 더해져도 390px 폰에서 브랜드가 잘리지 않게 간격만 살짝 좁힌다 (360px 이하는 로고만) */
-  @media (max-width:420px){
+  /* 상단 저장 버튼이 더해져도 480px 이하 폰에서 브랜드가 잘리지 않게 간격만 살짝 좁힌다 (360px 이하는 로고만) — 2026-12-31 428px 잘림으로 420→480 */
+  @media (max-width:480px){
     .topbar{gap:4px;padding:8px 8px}
     .brand b{font-size:11.5px;letter-spacing:.01em}
     .btn{padding:6px 5px}
@@ -833,9 +833,9 @@
     .dh-rec .chip{min-height:44px;min-width:44px}
     .ord-mini{min-width:44px}
   }
-  /* 390 폰 상단 바 — 글씨 하한 11.5px 로 올린 뒤 브랜드가 잘리지 않게 버튼 여백만 조정
+  /* 480px 이하 폰 상단 바 — 글씨 하한 11.5px 로 올린 뒤 브랜드가 잘리지 않게 버튼 여백만 조정 (428px 브랜드 잘림 → 420→480)
      (≤600 터치 레이어의 .topbar .btn 패딩을 덮어쓴다) */
-  @media (max-width:420px){
+  @media (max-width:480px){
     .topbar{gap:4px;padding:8px 8px}
     .brand b{font-size:11.5px;letter-spacing:0}
     .topbar .btn{padding:6px 5px;gap:3px}
@@ -843,7 +843,7 @@
   /* 2026-12-30 — 가로(landscape) 좌우 safe-area: 노치·홈 인디케이터 쪽 버튼이 잘리지 않게 좌우 여백에만 inset 을 더한다 */
   .topbar{padding-left:calc(clamp(12px,2.4vw,26px) + env(safe-area-inset-left,0px));padding-right:calc(clamp(12px,2.4vw,26px) + env(safe-area-inset-right,0px))}
   @media (max-width:600px){ .topbar{padding-left:calc(10px + env(safe-area-inset-left,0px));padding-right:calc(10px + env(safe-area-inset-right,0px))} }
-  @media (max-width:420px){ .topbar{padding-left:calc(8px + env(safe-area-inset-left,0px));padding-right:calc(8px + env(safe-area-inset-right,0px))} }
+  @media (max-width:480px){ .topbar{padding-left:calc(8px + env(safe-area-inset-left,0px));padding-right:calc(8px + env(safe-area-inset-right,0px))} }
   .client-head-in{padding-left:calc(14px + env(safe-area-inset-left,0px));padding-right:calc(14px + env(safe-area-inset-right,0px))}
   @media (max-width:430px){ .client-head-in{padding-left:calc(10px + env(safe-area-inset-left,0px));padding-right:calc(10px + env(safe-area-inset-right,0px))} }
   .client-zbar{left:calc(50% + (env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)) / 2)}
@@ -950,7 +950,7 @@
       </div>
       <div class="row2">
         <div class="field"><label for="H">외고 높이 <span class="hint">mm · 전체 높이(H)</span></label><input type="number" id="H" value="2195" min="1600" max="3000" step="10"></div>
-        <div class="field"><label for="doorW">문 폭 <span class="hint">mm · 기본 600 / 700 / 800</span></label>
+        <div class="field"><label for="doorW">문 폭 <span class="hint">mm · 600 / 700 / 800</span></label>
           <div class="seg" id="doorWSel" style="margin-bottom:6px">
             <button type="button" data-dw="600" aria-pressed="false">600</button>
             <button type="button" data-dw="700" aria-pressed="true">700</button>
@@ -1163,7 +1163,7 @@
       </div>
       <div class="field"><label for="moldColor">내부 몰딩 색 <span class="hint">자동 · 직접 수정</span></label>
         <input type="text" id="moldColor" list="moldColorList" placeholder="자동" autocomplete="off">
-        <datalist id="moldColorList"><option>메이플</option><option>백색</option><option>블랙</option><option>연베이지</option><option>월넛</option></datalist>
+        <datalist id="moldColorList"><option>백색</option><option>메이플</option><option>블랙</option></datalist>
       </div>
       <p class="note-small" id="moldColorNote">—</p>
       <div class="field"><label>중앙등 색온도</label>
@@ -10379,7 +10379,7 @@ function render(){
   const wrapSheet = id => byId(id) ? sheetWrapHTML(byId(id), m) : '';
   const host = $('#sheets');
   host.innerHTML =
-      secHead('1','설계 도면','A-101 평면도 · A-103 전개도 · A-102 바닥·천장 — 시공에 바로 쓰는 순서')
+      secHead('1','설계 도면','A-101 평면도 · A-103 전개도 · A-102 바닥·천장 — 시공에 바로 쓰는 순서')
     + ['plan','ele','flr'].map(id=> wrapSheet(id)).join('')
     + secHead('2','현장 타공 가이드','외부 · 내부 같이 — 줄자 위치 그대로')
     + wrapSheet('fld')
