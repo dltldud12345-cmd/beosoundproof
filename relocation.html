@@ -1045,6 +1045,21 @@ html{scroll-behavior:smooth}
 @keyframes lstSpin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.listing-auto.is-load::before{animation:none}}
 </style>
+<style id="listing-top-20270101">
+/* 2027-01-01 · 중고 구매 후 설치 — 매물 링크 칸을 1번 맨 위로 (DOM 이동 · input 은 한 개) */
+.qk-linktop[hidden]{display:none}
+.linktop-card{border:1px solid rgba(46,156,134,.32);border-left:3px solid var(--accent);border-radius:12px;
+  background:#F4FAF8;padding:14px 14px 13px}
+.lt-ic{display:none}
+.qk-linktop #listing-field{margin-top:0}
+.qk-linktop #listing-link-lb{display:flex;align-items:center;gap:8px;margin-bottom:0;font-size:15.5px;font-weight:800;letter-spacing:-.02em;line-height:1.3;color:var(--ink)}
+.qk-linktop .lt-ic{display:block;flex:0 0 auto;width:19px;height:19px;fill:none;stroke:var(--accent-d);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.qk-linktop #listing-link-lb em{display:none}
+.qk-linktop .linktop-sub{display:block;margin:6px 0 0;font-size:12.5px;line-height:1.55;color:var(--body);word-break:keep-all}
+.qk-linktop .linktop-sub[hidden]{display:none}
+.qk-linktop #listing-link{margin-top:11px}
+.linktop-foot{margin:10px 0 0;font-size:12px;line-height:1.5;color:var(--muted);word-break:keep-all}
+</style>
 </head>
 <body>
 <a class="skip" href="#main">본문으로 바로 가기</a>
@@ -1135,6 +1150,14 @@ html{scroll-behavior:smooth}
         <p class="hint"><b>매물 정리 → 구매 희망 연결 → 해체·운반</b> 순으로 안내드립니다. 희망 금액·처분 시기는 시세와 일정을 맞추는 데만 쓰고, 매물로 올리기 전에 확인해 주세요.</p>
       </div>
 
+      <!-- 매물 링크 — '중고 구매 후 설치'일 때만 1번 맨 위 박스로 이동한다 (DOM 이동 · #listing-link input 은 한 개 · 2027-01-01) -->
+      <div class="qk-item qk-linktop" id="qk-linktop" hidden>
+        <div class="linktop-card">
+          <div id="linktop-slot"></div>
+          <p class="linktop-foot">선택 · 없으시면 아래에서 직접 고르시면 됩니다.</p>
+        </div>
+      </div>
+
       <!-- 1 부스 유형 -->
       <div class="qk-item">
         <div class="step-h"><span class="n">1</span><b>부스 유형</b><span class="req">*</span></div>
@@ -1162,14 +1185,15 @@ html{scroll-behavior:smooth}
         <a class="bpw-jump" href="#bpw">10초 자가진단으로 층수·엘리베이터 채우기 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v13M6 12l6 6 6-6"/></svg></a>
       </div>
 
-      <!-- 3 부스 사진 · 매물 링크 -->
-      <div class="qk-item">
-        <div class="step-h"><span class="n">3</span><b>부스 사진 · 매물 링크</b><span class="req">*</span></div>
-        <p class="hint">사진 1~2장(최대 6장)이나 매물 링크 중 <b>하나만</b> 있으면 됩니다. 사진은 앨범에서 고르면 자동으로 줄여 올라갑니다.</p>
+      <!-- 3 부스 사진 · 매물 링크 (중고 구매 후 설치에서는 매물 링크가 1번 맨 위로 올라가고 '부스 사진'만 남는다) -->
+      <div class="qk-item" id="qk-media">
+        <div class="step-h"><span class="n">3</span><b id="media-h">부스 사진 · 매물 링크</b><span class="req">*</span></div>
+        <p class="hint" id="media-hint">사진 1~2장(최대 6장)이나 매물 링크 중 <b>하나만</b> 있으면 됩니다. 사진은 앨범에서 고르면 자동으로 줄여 올라갑니다.</p>
         <div class="shots" id="shots"></div>
         <input type="file" id="file" accept="image/*" multiple hidden>
-        <div class="field">
-          <label class="lb" for="listing-link" id="listing-link-lb">보고 계신 매물 링크<em>선택</em></label>
+        <div class="field" id="listing-field">
+          <label class="lb" for="listing-link" id="listing-link-lb"><svg class="lt-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10.6 13.4a4.5 4.5 0 0 0 6.4.4l2.3-2.3a4.5 4.5 0 0 0-6.4-6.4l-1.3 1.3"/><path d="M13.4 10.6a4.5 4.5 0 0 0-6.4-.4l-2.3 2.3a4.5 4.5 0 0 0 6.4 6.4l1.3-1.3"/></svg><span id="listing-link-lbt">보고 계신 매물 링크</span><em>선택</em></label>
+          <p class="linktop-sub" id="linktop-sub" hidden>링크를 넣으면 아래 정보가 자동으로 채워져요</p>
           <input class="in" id="listing-link" type="url" inputmode="url" maxlength="300" autocomplete="off" placeholder="중고나라 · 번개장터 · 당근 주소 붙여넣기" aria-describedby="listing-auto">
           <p class="listing-auto" id="listing-auto" role="status" aria-live="polite" hidden></p>
         </div>
@@ -2194,6 +2218,9 @@ html{scroll-behavior:smooth}
   function isSaleScope(){
     return scopeValue().indexOf("판매") === 0;
   }
+  function isBuyScope(){
+    return scopeValue() === "중고 구매 후 설치";
+  }
   /* 벽걸이 에어컨 선택지·문자 양식의 금액 표기를 정본 상수(AC_FEE) 하나로 맞춘다 (2026-12-27 #4317) */
   function syncAirconCopy(){
     var txR = $("aircon-chip-remove-tx"), txM = $("aircon-chip-move-tx");
@@ -2234,10 +2261,25 @@ html{scroll-behavior:smooth}
       : "<b>판매 · 철거</b>는 부스를 해체·철거만 하는 경우입니다.";
     var sellBox = $("qk-sell");
     if (sellBox) sellBox.hidden = !sale;
-    var llb = $("listing-link-lb");
-    if (llb) llb.innerHTML = sale ? "올려 두신 판매글 링크<em>선택</em>" : "보고 계신 매물 링크<em>선택</em>";
+    /* 매물 링크 칸 — '중고 구매 후 설치'에서는 1번 맨 위 박스로, 나머지 모드는 3번 안으로 (DOM 이동 · #listing-link input 은 한 개) */
+    var buy = isBuyScope();
+    var lbt = $("listing-link-lbt");
+    if (lbt) lbt.textContent = buy ? "보고 계신 매물 링크가 있나요?" : (sale ? "올려 두신 판매글 링크" : "보고 계신 매물 링크");
     var ll = $("listing-link");
-    if (ll) ll.placeholder = sale ? "중고나라 · 번개장터 · 당근에 올린 글 주소" : "중고나라 · 번개장터 · 당근 주소 붙여넣기";
+    if (ll) ll.placeholder = sale ? "중고나라 · 번개장터 · 당근에 올린 글 주소" : (buy ? "중고나라 · 번개장터 · 당근 주소" : "중고나라 · 번개장터 · 당근 주소 붙여넣기");
+    var linkBox = $("qk-linktop"), linkField = $("listing-field"), linkSlot = $("linktop-slot"), mediaBox = $("qk-media"), linkSub = $("linktop-sub");
+    if (linkBox && linkField && linkSlot && mediaBox){
+      var linkHost = buy ? linkSlot : mediaBox;
+      if (linkField.parentNode !== linkHost) linkHost.appendChild(linkField);
+      linkBox.hidden = !buy;
+      if (linkSub) linkSub.hidden = !buy;
+    }
+    var mediaH = $("media-h");
+    if (mediaH) mediaH.textContent = buy ? "부스 사진" : "부스 사진 · 매물 링크";
+    var mediaHint = $("media-hint");
+    if (mediaHint) mediaHint.innerHTML = buy
+      ? "위 매물 링크를 넣으셨다면 비워 두셔도 됩니다. 링크가 없으면 사진 1~2장(최대 6장)을 올려 주세요. 사진은 앨범에서 고르면 자동으로 줄여 올라갑니다."
+      : "사진 1~2장(최대 6장)이나 매물 링크 중 <b>하나만</b> 있으면 됩니다. 사진은 앨범에서 고르면 자동으로 줄여 올라갑니다.";
     var toBox = $("to-place");
     if (toBox) toBox.hidden = sale;
     var toBoxD = $("to-place-detail");
@@ -2623,21 +2665,24 @@ html{scroll-behavior:smooth}
     var agree = $("agree").checked;
 
     clearInvalid();
+    /* 매물 링크 — 중고 구매 후 설치에서는 링크 칸이 1번 맨 위라 형식 검사를 먼저 본다 (2027-01-01) */
+    var link = ($("listing-link").value || "").trim();
+    if (link && !/^https?:\/\//i.test(link)) link = "https://" + link;
+    var linkBad = link && !/^https?:\/\/[^\s/.]+\.[^\s]+/i.test(link);
+    function rejectLink(){
+      flagInvalid($("listing-link"));
+      msg("매물 링크 주소를 확인해 주세요. 보시던 페이지 주소를 그대로 붙여넣으시면 됩니다.", "err");
+      $("listing-link").focus();
+    }
+    if (isBuyScope() && linkBad) { rejectLink(); return; }
     /* 검증 순서 = 화면에 보이는 순서(2 해체·설치 장소 → 3 사진·매물 링크 → 4 성함·연락처 → 동의).
        예전에는 성함→연락처를 먼저 봐서 빈 폼으로 누르면 맨 아래로 갔다가 다시 위로 되돌아왔다 (2026-12-30) */
     if (!from) { flagInvalid($("from-region")); msg(sale ? "철거할 곳(지금 있는 곳) 주소를 입력해 주세요." : "해체 장소(지금 있는 곳) 주소를 입력해 주세요.", "err"); $("from-region").focus(); return; }
     if (!sale && !to) { flagInvalid($("to-region")); msg("설치 장소(옮길 곳) 주소를 입력해 주세요.", "err"); $("to-region").focus(); return; }
-
-    var link = ($("listing-link").value || "").trim();
-    if (link && !/^https?:\/\//i.test(link)) link = "https://" + link;
-    if (link && !/^https?:\/\/[^\s/.]+\.[^\s]+/i.test(link)) {
-      flagInvalid($("listing-link"));
-      msg("매물 링크 주소를 확인해 주세요. 보시던 페이지 주소를 그대로 붙여넣으시면 됩니다.", "err");
-      $("listing-link").focus(); return;
-    }
+    if (linkBad) { rejectLink(); return; }
     if (!state.picked.length && !link) {
       flagInvalid($("listing-link"));
-      msg("사진이나 매물 링크 중 하나는 입력해 주세요.", "err");
+      msg(isBuyScope() ? "매물 링크를 붙여넣거나 3번에 부스 사진을 올려 주세요." : "사진이나 매물 링크 중 하나는 입력해 주세요.", "err");
       $("listing-link").focus(); return;
     }
     if (!name) { flagInvalid($("name")); msg("성함을 입력해 주세요.", "err"); $("name").focus(); return; }
