@@ -155,6 +155,11 @@ COPY_RULES: tuple[Rule, ...] = (
     ),
 )
 
+# 개인번호는 평문 리터럴로 두지 않는다 — 조각을 이어 붙여 탐지 규칙만 만든다(공개 저장소·배포 산출물 대비).
+PERSONAL_PHONE_PARTS = ("010", "5706", "5906")
+PERSONAL_PHONE = "-".join(PERSONAL_PHONE_PARTS)
+PERSONAL_PHONE_PATTERN = re.compile(r"[-.\s]?".join(PERSONAL_PHONE_PARTS))
+
 # 확장 규칙: 대외 금지어 10종 + 업력·개인번호. --group extended|all 에서만 켜진다.
 EXTENDED_RULES: tuple[Rule, ...] = (
     Rule(
@@ -209,8 +214,8 @@ EXTENDED_RULES: tuple[Rule, ...] = (
     Rule(
         id="personal-phone",
         group="extended",
-        term="개인번호 010-5706-5906",
-        pattern=re.compile(r"010[-.\s]?5706[-.\s]?5906"),
+        term=f"개인번호 {PERSONAL_PHONE}",
+        pattern=PERSONAL_PHONE_PATTERN,
         hint="대외 연락처는 010-3001-5906 — 개인번호는 웹·외부 금지",
     ),
 )
