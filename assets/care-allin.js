@@ -72,14 +72,14 @@
     slat: '<svg viewBox="0 0 36 36" aria-hidden="true"><rect x="4" y="4" width="28" height="12" rx="5" fill="#DCC8A4"/><rect x="4" y="18" width="28" height="14" rx="5" fill="#CBB594"/><g stroke="#8C6E44" stroke-width="1.3"><path d="M9 19v13M14 19v13M19 19v13M24 19v13M29 19v13"/></g><rect x="4" y="4" width="28" height="28" rx="6" fill="none" stroke="rgba(21,18,13,.14)"/></svg>'
   };
 
-  /* ---------------- 원탭 추천 분위기 — option-select.js PRESETS 정본 (2026-12-28 #53334 · 12종: 스탠다드 4 · 투톤 4 · 시그니처 4) ---------------- */
+  /* ---------------- 원탭 추천 분위기 — option-select.js PRESETS 정본 (2026-12-28 · 12종: 스탠다드 4 · 투톤 4 · 시그니처 4) ---------------- */
   var MOOD_PRESETS = O.PRESETS;
   var LEDTEMP_NOTE = '실제 현장 조명은 모바일 화면 밝기 설정에 따라 미세하게 다르게 보일 수 있어요.';
   var LEDTEMP_SUB = { '4000': '따뜻하고 아늑한 톤 · 기본', '6500': '맑고 선명한 작업 톤' };
   var MOLD_AB = { white:'#F3EFE6', beige:'#D9C09A', beige_d:'#D9C09A', gray_l:'#F3EFE6', gray_d:'#2F3236', black:'#2F3236' };
   var MOLD_SL = { white:'#F3EFE6', whitewash:'#F3EFE6', maple:'#D9C09A', oak:'#D9C09A', ash:'#D9C09A', walnut:'#2F3236', teak:'#2F3236', dark:'#2F3236' };
-  /* 2026-12-28 대표 확정(#53746 · #53755) — STEP 01 기본 스타일(트림)은 맨 먼저 · 문구는 option-select.js FINISHES 정본 */
-  /* 2026-12-28 인앱 슬림(#54457) — 01/02 부제가 둘 다 「포인트 1면 라인타공 기본」으로 같아 헷갈리던 것을 트림 특징으로 구분.
+  /* 2026-12-28 — STEP 01 기본 스타일(트림)은 맨 먼저 · 문구는 option-select.js FINISHES 정본 */
+  /* 2026-12-28 — 01/02 부제가 둘 다 「포인트 1면 라인타공 기본」으로 같아 헷갈리던 것을 트림 특징으로 구분.
      단가는 option-select.js 정본 그대로(01·02 기본 포함 +0원 · 03 시그니처 +120,000원 유지) */
   var FIN_CARDS = [
     { v:'off',  name:'01 스탠다드', sub:'통 아트보드\n포인트 1면 라인타공' },
@@ -142,7 +142,7 @@
     var resultAt = opts.resultAt || '';
     var sel = O.normalizeSel(opts.sel || O.defaultSel(contract), contract);
     /* 계약금 입금 완료(dep:1) 고객 — 계약 단계에서 결제가 이미 끝났으므로 STEP 04 결제 방법·증빙 선택 UI 는 숨기고
-       잔금 합산 안내 1줄만 보여 준다 (2026-12-28 대표 선택 · ⭐ 9.6점). dep:0(입금 전) 흐름은 기존 그대로. */
+       잔금 합산 안내 1줄만 보여 준다 (2026-12-28). dep:0(입금 전) 흐름은 기존 그대로. */
     function depPaidOn(){ return !!(contract && contract.dep === 1); }
     /* 결제 방법 — 고르는 화면은 계좌입금을 기본으로 (pay 가 없던 구형 결과 링크는 그대로 '' 유지). dep:1 은 결제 선택 UI 가 없다 */
     if (mode === 'edit' && !sel.pay && !depPaidOn()) sel.pay = 'bank';
@@ -519,7 +519,7 @@
       });
       /* 벽면 마감 — 02 투톤은 상·하 반반(artSplit 정본) · 03 시그니처는 toneSplit 정본 (options.html 과 같은 그림)
          02 투톤 표준 벽체(2,000) → 1,000/1,000 · 저층 외고 1,800 → 벽체 1,600 → 800/800
-         03 시그니처 표준 800/1,200 · 낮은 벽체는 하단 1,000 고정 + 상단 자투리 (고객A 외고 1,800 → 1,000/600) */
+         03 시그니처 표준 800/1,200 · 낮은 벽체는 하단 1,000 고정 + 상단 자투리 (예시 외고 1,800 → 1,000/600) */
       var tsP = (sel.fin === 'art') ? O.artSplit(contract) : O.toneSplit(contract);
       var tF = (tsP && tsP.wall > 0) ? Math.max(0, Math.min(1, tsP.low / tsP.wall)) : 0.4;
       var tYB = +(222 - tF * 152).toFixed(1), tYO = +(268 - tF * 244).toFixed(1);
@@ -928,7 +928,7 @@
         + '<span class="apr-ck" aria-hidden="true">' + ICON_CHECK + '</span>'
         + '</button>';
     }
-    /* STEP 01 · 기본 스타일 — 2026-12-28 대표 확정(#53746 · #53755 · #53757)
+    /* STEP 01 · 기본 스타일 — 2026-12-28
        ① 트림(01 스탠다드 · 02 투톤 · 03 시그니처) 제일 먼저 → ② 선택한 트림에 맞는 추천 조합만 → ③ 조명 색감 */
     function moodSection(){
       var fin = sel.fin;
@@ -952,7 +952,7 @@
       b += '<div class="asubhead"><h3>추천 조합</h3><span class="ahint">' + esc(finLabel) + ' 추천</span></div>'
         + '<div class="apresets' + (presets.length === 1 ? ' one' : '') + '" role="group" aria-label="' + esc(finLabel) + ' 추천 조합">' + presets.map(presetButtonHtml).join('') + '</div>';
 
-      /* 2026-12-28 대표 확정(#53440 A안) — 조명 색감(중앙등 색온도)은 분위기·무드 단계, 추천 조합 바로 아래 한 곳에서만 */
+      /* 2026-12-28 — 조명 색감(중앙등 색온도)은 분위기·무드 단계, 추천 조합 바로 아래 한 곳에서만 */
       b += '<div class="asubhead"><h3>조명 색감</h3><span class="ahint">중앙등 색온도</span></div>'
         + '<div class="altemps" role="group" aria-label="조명 색감 — 중앙등 색온도">' + O.LEDTEMP.map(function(t){
             var on = sel.lt === t.v;
@@ -1093,7 +1093,7 @@
           }).join('') + '</div>'
           + (railOk ? '' : '<p class="asec-note">짧은 변이 2,000mm 미만인 좁은 부스는 레일등·레일등 ㄷ자(3면)를 고를 수 없어 <b>COB 매립등 2구</b>가 기본입니다.</p>');
       }
-      /* 조명 색감(중앙등 색온도)은 STEP 01 조명 색감 단계로 이동 (#53440 A안) — 여기 중복 없음 */
+      /* 조명 색감(중앙등 색온도)은 STEP 01 조명 색감 단계로 이동 — 여기 중복 없음 */
 
       /* 추가 옵션 */
       var extra = '';
@@ -1275,7 +1275,7 @@
     }
 
     /* ---------------- 설치 희망일 1~3순위 (2026-12-28) --------------
-       절대 원칙: 대표님 일정·예약 달력은 공개하지 않는다. 고객은 원하는 설치 희망일 1·2·3순위만 적고 최종 날짜는 대표님이 확정한다.
+       운영 일정·예약 달력은 공개하지 않는다. 고객은 원하는 설치 희망일 1·2·3순위만 적고 최종 날짜는 안내로 확정한다.
        · admin.html 에서 [설치일] 이 확정된 고객(datesLocked) → 입력 폼 대신 「확정 설치일: YYYY. M. D (요일)」 배지
        · 미확정 고객 → 1순위(권장) · 2순위(선택) · 3순위(선택) 날짜 + 시간대(오전/오후/무관) 칩 */
     var ICON_CAL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.4"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M8 13.2h2.4M13.6 13.2H16M8 16.6h2.4M13.6 16.6H16"/></svg>';
@@ -1373,7 +1373,7 @@
         rows += '<div class="aline pending"><span>' + esc(c.label) + '</span><b>상담 요청</b></div>';
       });
       rows += '<div class="aline total"><span>최종 금액' + (cal.pending.length ? ' <small>(협의 중 항목 별도)</small>' : '') + '</span><b>' + won(cal.total) + '</b></div>';
-      /* 💰 계약금 · 잔금 정본 (2026-12-28 대표 확정) — 계약금은 기본 트림 50% 고정,
+      /* 💰 계약금 · 잔금 정본 (2026-12-28) — 계약금은 기본 트림 50% 고정,
          옵션 추가금은 잔금에만 더한다. cal.deposit · cal.balance = O.compute(BEO_PAY) 결과. */
       var payW = payOfCal(cal);
       rows += '<div class="aline paydep"><span>계약금 <small>기본 트림 50% 고정</small></span><b>' + won(payW.deposit) + '</b></div>';
@@ -1471,8 +1471,8 @@
     }
     /* ---------------- 제작 전 4줄 최종 확인 ---------------- */
     /* 내경 높이 정본 — 외고 − 217mm.
-       골조 200 + 강화마루 8T + 천장 아트보드 9T = 217mm (바닥 90 + 천장 세움띠 110 = 골조 200 · 벽체 안쪽 강화마루 8T · 천장 아트보드 9T 마감 차감).
-       2026-12-28 대표 확정(#53571 · #53617 · #53622 · #53593). 공개 화면에는 두께 수치 없이 「약 1,533 mm」처럼 약 표기만 하고,
+       골조 200 + 강화마루 마감 + 천장 아트보드 마감 = 217mm (바닥 90 + 천장 세움띠 110 = 골조 200 · 벽체 안쪽 강화마루·천장 아트보드 마감 차감).
+       2026-12-28. 공개 화면에는 두께 수치 없이 「약 1,533 mm」처럼 약 표기만 하고,
        h 가 없거나 0 이하면 높이를 표시하지 않는다(가로 × 세로만). */
     var INNER_H_DROP = 217;
     function innerH(c){
@@ -1652,7 +1652,7 @@
       if (on !== aiRoot.classList.contains('is-stuck')) aiRoot.classList.toggle('is-stuck', on);
     }
     function queueStuck(){ if (!stuckRaf) stuckRaf = requestAnimationFrame(syncStuck); }
-    /* 2026-12-28 인앱 슬림(#54457) — 모바일(≤1023px)에서는 무드 칩 줄(#aiPvChips)을 sticky 카드 밖(바로 아래 일반 흐름)으로 옮긴다.
+    /* 2026-12-28 — 모바일(≤1023px)에서는 무드 칩 줄(#aiPvChips)을 sticky 카드 밖(바로 아래 일반 흐름)으로 옮긴다.
        스크롤해 옵션을 고를 때 sticky 높이를 차지하지 않게 하고, 데스크톱에서는 카드 안(기존 그대로)으로 되돌린다. */
     function placeChips(){
       var chips = $('aiPvChips'); if (!chips || !pvCard || !pvCard.parentNode) return;
