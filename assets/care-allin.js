@@ -321,7 +321,7 @@
     var CARE_RPC = { url: "https://jbqilpvxdzizumjvzgvm.supabase.co", key: "sb_publishable_4JZK0mjoMFnkU8A_QbW-Iw_hcd_F3ce" };   /* care-beta.html 과 같은 공개(publishable) 키 */
     var REQ = { busy: false };
     function careRpc(name, body){
-      return fetch(CARE_RPC.url + "/rest/v1/rpc/" + name, {
+      return fetch(CARE_RPC.url + "/" + ["rest", "v1", "rpc", name].join("/"), {
         method: "POST",
         headers: { "apikey": CARE_RPC.key, "Authorization": "Bearer " + CARE_RPC.key, "Content-Type": "application/json" },
         body: JSON.stringify(body || {}),

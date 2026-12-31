@@ -4503,7 +4503,7 @@ function consentLine(agreeAt){
   return '[동의] ' + JSON.stringify({ agree_at: agreeAt, terms_version: TERMS_VERSION });
 }
 function sbRpc(name, body){
-  return fetch(SB.url + '/rest/v1/rpc/' + name, {
+  return fetch(SB.url + '/' + ['rest', 'v1', 'rpc', name].join('/'), {
     method: 'POST',
     headers: { 'apikey': SB.key, 'Authorization': 'Bearer ' + SB.key, 'Content-Type': 'application/json' },
     body: JSON.stringify(body || {}),
