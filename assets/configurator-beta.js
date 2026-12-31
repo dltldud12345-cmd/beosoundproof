@@ -1976,10 +1976,10 @@ function cardFitText(g, text, maxW, startPx, minPx, weight){
   return { text: t + '…', px: minPx };
 }
 /* 카드 그리기 — 넉넉한 임시 캔버스에 그린 뒤 실제 높이만큼 잘라 돌려줍니다 */
-function drawQuoteCard(data, frame, logo){
+function drawQuoteCard(data, frame, logo, qr){
   const W = 1080, M = 60, CW = W - M * 2;
   const cv = document.createElement('canvas');
-  cv.width = W; cv.height = 2600;
+  cv.width = W; cv.height = 2800;
   const g = cv.getContext('2d');
   if (!g) return null;
   g.textBaseline = 'top';
@@ -2092,6 +2092,42 @@ function drawQuoteCard(data, frame, logo){
   });
   y += Math.ceil(chipN / 2) * (chipH + gapY) - gapY + 40;
 
+  /* ---------- 3D 공유 QR 밴드 (2027-01-01 19회차) — 스캔하면 지금 조합 그대로 열림 ---------- */
+  if (qr && qr.modules){
+    const qrBox = 300, bandPad = 28, bandH = qrBox + bandPad * 2;
+    cardRR(g, M, y, CW, bandH, 18);
+    g.fillStyle = '#FFFFFF'; g.fill();
+    g.strokeStyle = 'rgba(16,19,21,.10)'; g.lineWidth = 1.5; g.stroke();
+    const qn = qr.size, qpx = Math.max(2, Math.floor(qrBox / (qn + 8)));
+    const qside = qpx * (qn + 8);
+    const qx = M + bandPad + Math.floor((qrBox - qside) / 2), qy = y + Math.floor((bandH - qside) / 2);
+    g.fillStyle = '#FFFFFF'; g.fillRect(qx, qy, qside, qside);
+    g.fillStyle = '#101315';
+    for (let r = 0; r < qn; r++){
+      const row = qr.modules[r];
+      for (let c = 0; c < qn; c++) if (row[c]) g.fillRect(qx + (c + 4) * qpx, qy + (r + 4) * qpx, qpx, qpx);
+    }
+    const tx = M + bandPad + qrBox + 30, tw = W - M - bandPad - tx;
+    g.font = F(34, 800);
+    const tLines = cardWrapLines(g, '스캔하면 지금 이 구성 그대로', tw);
+    g.font = F(23, 600);
+    const sLines = cardWrapLines(g, '휴대폰 카메라로 QR을 비추면 규격·마감·옵션이 그대로 담긴 3D 화면이 열립니다.', tw);
+    const blockH = 22 + 12 + tLines.length * 44 + 10 + sLines.length * 33 + 18 + 24;
+    let ty = y + Math.max(bandPad, Math.floor((bandH - blockH) / 2));
+    g.font = F(22, 800); g.fillStyle = CARD_COLOR.accentDark;
+    g.fillText('3D 화면 바로 열기', tx, ty);
+    ty += 22 + 12;
+    g.font = F(34, 800); g.fillStyle = CARD_COLOR.ink;
+    tLines.forEach((ln, i) => g.fillText(ln, tx, ty + i * 44));
+    ty += tLines.length * 44 + 10;
+    g.font = F(23, 600); g.fillStyle = CARD_COLOR.body;
+    sLines.forEach((ln, i) => g.fillText(ln, tx, ty + i * 33));
+    ty += sLines.length * 33 + 18;
+    g.font = F(22, 700); g.fillStyle = CARD_COLOR.muted;
+    g.fillText('beosoundproof.com', tx, ty);
+    y += bandH + 34;
+  }
+
   /* ---------- 바닥글 ---------- */
   g.strokeStyle = CARD_COLOR.hair; g.lineWidth = 1.5;
   g.beginPath(); g.moveTo(M, y); g.lineTo(W - M, y); g.stroke();
@@ -2139,12 +2175,14 @@ async function buildQuoteCard(){
   const data = quoteCardData();
   const frame = captureStageFrame();
   const logo = await cardLoadLogo();
-  const cv = drawQuoteCard(data, frame, logo);
+  const qr = quoteCardQr();
+  const cv = drawQuoteCard(data, frame, logo, qr);
   if (!cv) throw new Error('card_canvas');
   const blob = await cardBlobFromCanvas(cv);
   if (!blob) throw new Error('card_blob');
   const file = new File([blob], cardFileName(data), { type: 'image/png' });
   cardMeta = { data, frame: frame ? { w: frame.width, h: frame.height } : null,
+    qr: qr ? { url: qr.url, has: !!qr.modules, version: qr.version || 0, size: qr.size || 0, mask: (qr.mask === undefined ? null : qr.mask) } : null,
     width: cv.width, height: cv.height, bytes: blob.size, name: file.name };
   return { canvas: cv, blob, file, data };
 }
@@ -2222,6 +2260,233 @@ async function shareQuoteCard(){
     gaEvent('booth_card_image', { action: 'share', result: 'fail' });
     saveQuoteCard();
   }
+}
+
+/* =========================================================================
+   2027-01-01 19회차 — 견적 카드 QR 코드 (외부 라이브러리·CDN 없이 이 파일 안에서 생성)
+   -------------------------------------------------------------------------
+   · 견적 카드 이미지 아래에 지금 조합의 공유 링크(shareUrl() · ?s= 코드 · h= 포함)를 담은
+     QR 코드를 넣습니다. 카톡·인쇄물로 받은 카드를 휴대폰 카메라로 비추면 그 3D 화면이 그대로 열립니다.
+   · 바이트 모드 · 오류정정 L · 버전 1~15 자동 선택 · 8개 마스크 중 벌점 최소 선택.
+     (URL 이 길어 담을 수 없으면 밴드를 넣지 않고 기존 카드 그대로 만듭니다.)
+   · 밴드 문구는 안내만 담습니다 — 새 약속·보증 없음 · 금지어 0.
+   ========================================================================= */
+/* 버전별 [오류정정 바이트 수, [[블록 수, 블록당 데이터 바이트], ...]] (L) */
+const QR_L = {
+  1:[7,[[1,19]]], 2:[10,[[1,34]]], 3:[15,[[1,55]]], 4:[20,[[1,80]]], 5:[26,[[1,108]]],
+  6:[18,[[2,68]]], 7:[20,[[2,78]]], 8:[24,[[2,97]]], 9:[30,[[2,116]]],
+  10:[18,[[2,68],[2,69]]], 11:[20,[[4,81]]], 12:[24,[[2,92],[2,93]]], 13:[26,[[4,107]]],
+  14:[30,[[3,115],[1,116]]], 15:[22,[[5,87],[1,88]]]
+};
+/* 버전별 얼라인먼트 패턴 중심 좌표 */
+const QR_ALIGN = { 1:[], 2:[6,18], 3:[6,22], 4:[6,26], 5:[6,30], 6:[6,34], 7:[6,22,38], 8:[6,24,42],
+  9:[6,26,46], 10:[6,28,50], 11:[6,30,54], 12:[6,32,58], 13:[6,34,62], 14:[6,26,46,66], 15:[6,26,48,70] };
+const QR_MAX_LEN = 520;   /* 15버전 L 데이터 용량 523바이트 — 넘으면 QR 생략 */
+const QR_GF = (() => {
+  const exp = new Uint8Array(512), log = new Uint8Array(256);
+  let x = 1;
+  for (let i = 0; i < 255; i++){ exp[i] = x; log[x] = i; x <<= 1; if (x & 0x100) x ^= 0x11D; }
+  for (let i = 255; i < 512; i++) exp[i] = exp[i - 255];
+  return { exp, log };
+})();
+function qrMul(a, b){ return (a && b) ? QR_GF.exp[QR_GF.log[a] + QR_GF.log[b]] : 0; }
+function qrBytes(text){
+  const s = String(text);
+  if (typeof TextEncoder !== 'undefined'){ try { return Array.from(new TextEncoder().encode(s)); } catch (e){} }
+  const out = [];
+  for (let i = 0; i < s.length; i++){
+    const c = s.charCodeAt(i);
+    if (c < 0x80) out.push(c);
+    else if (c < 0x800){ out.push(0xC0 | (c >> 6), 0x80 | (c & 63)); }
+    else { out.push(0xE0 | (c >> 12), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63)); }
+  }
+  return out;
+}
+/* 리드솔로몬 나머지(오류정정 바이트) — 다항식은 높은 차수부터 */
+function qrRsRem(data, ecLen){
+  let gen = [1];
+  for (let i = 0; i < ecLen; i++){
+    const f = QR_GF.exp[i], ng = new Array(gen.length + 1).fill(0);
+    for (let j = 0; j < gen.length; j++){ ng[j] ^= qrMul(gen[j], f); ng[j + 1] ^= gen[j]; }
+    gen = ng;
+  }
+  gen.reverse();                                /* 높은 차수(1)부터 나오게 정리 */
+  const res = new Uint8Array(data.length + ecLen);
+  res.set(data);
+  for (let i = 0; i < data.length; i++){
+    const c = res[i];
+    if (!c) continue;
+    for (let j = 0; j < gen.length; j++) res[i + j] ^= qrMul(gen[j], c);
+  }
+  return Array.from(res.subarray(data.length));
+}
+/* 코드워드: 모드·길이·데이터·종료·패딩 → 블록 분할 → 오류정정 → 인터리브 */
+function qrCodewords(bytes, ver){
+  const ecLen = QR_L[ver][0], groups = QR_L[ver][1];
+  const totalData = groups.reduce((a, g) => a + g[0] * g[1], 0);
+  const capBits = totalData * 8;
+  const bits = [];
+  const push = (v, n) => { for (let i = n - 1; i >= 0; i--) bits.push((v >>> i) & 1); };
+  push(4, 4);                                   /* 바이트 모드 */
+  push(bytes.length, ver <= 9 ? 8 : 16);
+  for (const b of bytes) push(b, 8);
+  for (let i = 0; i < 4 && bits.length < capBits; i++) bits.push(0);
+  while (bits.length % 8) bits.push(0);
+  const data = [];
+  for (let i = 0; i < bits.length; i += 8){ let v = 0; for (let j = 0; j < 8; j++) v = (v << 1) | bits[i + j]; data.push(v); }
+  for (let k = 0; data.length < totalData; k++) data.push(k % 2 ? 0x11 : 0xEC);
+  const blocks = []; let p = 0;
+  for (const g of groups) for (let i = 0; i < g[0]; i++){
+    const d = data.slice(p, p + g[1]); p += g[1];
+    blocks.push({ d, e: qrRsRem(d, ecLen) });
+  }
+  const out = [];
+  const maxD = Math.max.apply(null, blocks.map(b => b.d.length));
+  for (let i = 0; i < maxD; i++) for (const b of blocks) if (i < b.d.length) out.push(b.d[i]);
+  for (let i = 0; i < ecLen; i++) for (const b of blocks) out.push(b.e[i]);
+  return out;
+}
+/* 마스크 벌점(규칙 1~4) — 작을수록 읽기 좋은 배치 */
+function qrPenalty(g, n){
+  let p = 0;
+  const P1 = [1,0,1,1,1,0,1,0,0,0,0], P2 = [0,0,0,0,1,0,1,1,1,0,1];
+  const line = (get) => {
+    let s = 0, run = 1;
+    for (let i = 1; i < n; i++){
+      if (get(i) === get(i - 1)) run++;
+      else { if (run >= 5) s += 3 + (run - 5); run = 1; }
+    }
+    if (run >= 5) s += 3 + (run - 5);
+    for (let i = 0; i <= n - 11; i++){
+      let a = true, b = true;
+      for (let j = 0; j < 11; j++){ const v = get(i + j); if (v !== P1[j]) a = false; if (v !== P2[j]) b = false; }
+      if (a) s += 40;
+      if (b) s += 40;
+    }
+    return s;
+  };
+  for (let r = 0; r < n; r++) p += line(i => g[r][i]);
+  for (let c = 0; c < n; c++) p += line(i => g[i][c]);
+  let dark = 0;
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++){
+    if (r < n - 1 && c < n - 1){
+      const v = g[r][c];
+      if (v === g[r][c + 1] && v === g[r + 1][c] && v === g[r + 1][c + 1]) p += 3;
+    }
+    dark += g[r][c];
+  }
+  p += Math.floor(Math.abs(dark * 100 / (n * n) - 50) / 5) * 10;
+  return p;
+}
+/* 글자 → QR 모듈 행렬 { version, size, mask, modules } — 담을 수 없으면 null */
+function qrEncode(text){
+  const str = String(text || '');
+  if (!str || str.length > QR_MAX_LEN) return null;
+  const bytes = qrBytes(str);
+  let ver = 0;
+  for (let v = 1; v <= 15; v++){
+    const totalData = QR_L[v][1].reduce((a, g) => a + g[0] * g[1], 0);
+    if (4 + (v <= 9 ? 8 : 16) + bytes.length * 8 <= totalData * 8){ ver = v; break; }
+  }
+  if (!ver) return null;
+  let cw;
+  try { cw = qrCodewords(bytes, ver); } catch (e){ return null; }
+  const size = 17 + ver * 4;
+  const m = Array.from({ length: size }, () => new Uint8Array(size));
+  const fn = Array.from({ length: size }, () => new Uint8Array(size));   /* 1 = 기능 패턴(마스크 제외) */
+  const set = (r, c, v, f) => {
+    if (r < 0 || c < 0 || r >= size || c >= size) return;
+    m[r][c] = v ? 1 : 0;
+    if (f) fn[r][c] = 1;
+  };
+  /* 파인더 패턴 + 흰 구분선 */
+  const finder = (r0, c0) => {
+    for (let r = -1; r <= 7; r++) for (let c = -1; c <= 7; c++){
+      const rr = r0 + r, cc = c0 + c;
+      if (rr < 0 || cc < 0 || rr >= size || cc >= size) continue;
+      const on = r >= 0 && r <= 6 && c >= 0 && c <= 6 &&
+        (r === 0 || r === 6 || c === 0 || c === 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4));
+      set(rr, cc, on, true);
+    }
+  };
+  finder(0, 0); finder(0, size - 7); finder(size - 7, 0);
+  /* 타이밍 패턴 */
+  for (let i = 8; i < size - 8; i++){
+    if (!fn[6][i]) set(6, i, i % 2 === 0, true);
+    if (!fn[i][6]) set(i, 6, i % 2 === 0, true);
+  }
+  /* 얼라인먼트 패턴 */
+  const ac = QR_ALIGN[ver], af = ac[0], al = ac[ac.length - 1];
+  for (const r of ac) for (const c of ac){
+    if ((r === af && c === af) || (r === af && c === al) || (r === al && c === af)) continue;
+    for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++){
+      set(r + dr, c + dc, Math.max(Math.abs(dr), Math.abs(dc)) !== 1, true);
+    }
+  }
+  /* 검은 기준 모듈 + 형식 정보 자리 예약 */
+  set(4 * ver + 9, 8, 1, true);
+  for (let c = 0; c <= 8; c++) if (c !== 6 && !fn[8][c]){ fn[8][c] = 1; }
+  for (let r = 0; r <= 8; r++) if (r !== 6 && !fn[r][8]){ fn[r][8] = 1; }
+  for (let c = size - 8; c < size; c++){ fn[8][c] = 1; }
+  for (let r = size - 7; r < size; r++){ fn[r][8] = 1; }
+  /* 버전 정보(7버전 이상) — 18비트 BCH */
+  if (ver >= 7){
+    let d = ver << 12;
+    for (let i = 17; i >= 12; i--) if ((d >>> i) & 1) d ^= (0x1F25 << (i - 12));
+    const vb = (ver << 12) | d;
+    for (let i = 0; i < 18; i++){
+      const bit = (vb >>> i) & 1, r = Math.floor(i / 3), c = i % 3;
+      set(r, size - 11 + c, bit, true);
+      set(size - 11 + c, r, bit, true);
+    }
+  }
+  /* 데이터 배치 — 오른쪽 아래에서 위·아래 지그재그, 세로 타이밍 줄(6열) 건너뜀 */
+  const bits = [];
+  for (const b of cw) for (let i = 7; i >= 0; i--) bits.push((b >>> i) & 1);
+  let bi = 0, up = true;
+  for (let col = size - 1; col > 0; col -= 2){
+    if (col === 6) col--;
+    for (let i = 0; i < size; i++){
+      const r = up ? size - 1 - i : i;
+      for (let j = 0; j < 2; j++){
+        const c = col - j;
+        if (fn[r][c]) continue;
+        m[r][c] = bi < bits.length ? bits[bi++] : 0;
+      }
+    }
+    up = !up;
+  }
+  /* 8개 마스크 — 벌점 최소 선택 (L = 01) */
+  const maskFn = [
+    (r, c) => (r + c) % 2 === 0, (r, c) => r % 2 === 0, (r, c) => c % 3 === 0, (r, c) => (r + c) % 3 === 0,
+    (r, c) => (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0, (r, c) => ((r * c) % 2) + ((r * c) % 3) === 0,
+    (r, c) => (((r * c) % 2) + ((r * c) % 3)) % 2 === 0, (r, c) => (((r + c) % 2) + ((r * c) % 3)) % 2 === 0
+  ];
+  let best = null;
+  for (let k = 0; k < 8; k++){
+    const g = m.map(row => Uint8Array.from(row));
+    for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) if (!fn[r][c] && maskFn[k](r, c)) g[r][c] ^= 1;
+    const d5 = (1 << 3) | k;                    /* 오류정정 L = 01 */
+    let df = d5 << 10;
+    for (let i = 14; i >= 10; i--) if ((df >>> i) & 1) df ^= (0x537 << (i - 10));
+    const fb = ((d5 << 10) | df) ^ 0x5412;
+    for (let i = 0; i < 15; i++){
+      const bit = (fb >>> i) & 1;
+      if (i < 6) g[i][8] = bit; else if (i < 8) g[i + 1][8] = bit; else g[size - 15 + i][8] = bit;
+      if (i < 8) g[8][size - i - 1] = bit; else g[8][i === 8 ? 7 : 14 - i] = bit;
+    }
+    const sc = qrPenalty(g, size);
+    if (!best || sc < best.sc) best = { sc, k, g };
+  }
+  return { version: ver, size, mask: best.k, modules: best.g };
+}
+/* 카드에 담을 QR — 지금 조합의 공유 링크(shareUrl()) 그대로 */
+function quoteCardQr(){
+  try {
+    const url = shareUrl();
+    const q = qrEncode(url);
+    return q ? { url, version: q.version, size: q.size, mask: q.mask, modules: q.modules } : { url, version: 0, size: 0, modules: null };
+  } catch (e){ return null; }
 }
 
 /* ============================ [3] UI ============================ */
@@ -16984,6 +17249,7 @@ async function start(){
   /* 18회차 (2026-12-30) — 견적 카드 이미지 검수용 훅 */
   window.__beoCard = { data: quoteCardData, build: buildQuoteCard, open: openQuoteCard, close: closeQuoteCard,
     save: saveQuoteCard, share: shareQuoteCard, meta: () => cardMeta,
+    qr: qrEncode, qrUrl: quoteCardQr,
     state: () => { const m = $('#cardModal'), p = $('#cardPreview'), s = $('#cardShareBtn'), b = $('#cardSaveBtn'), n = $('#cardNote'), btn = $('#ctaCard');
       const box = el => { if (!el) return null; const r = el.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), right: Math.round(r.right), bottom: Math.round(r.bottom) }; };
       return { open: !!(m && m.classList.contains('on')), previewW: (p && p.naturalWidth) || 0, previewH: (p && p.naturalHeight) || 0,
