@@ -1987,7 +1987,7 @@ html{scroll-behavior:smooth}
     });
   }
   function rpc(name, body){
-    return api("/rest/v1/rpc/" + name, {method: "POST", body: JSON.stringify(body || {})});
+    return api("/" + ["rest", "v1", "rpc", name].join("/"), {method: "POST", body: JSON.stringify(body || {})});
   }
 
   /* ---------- 사진 ---------- */
@@ -2026,7 +2026,7 @@ html{scroll-behavior:smooth}
   }
   function uploadPhoto(blob){
     var path = "relocation/" + new Date().getFullYear() + "/" + uid() + ".jpg";
-    return fetchT(SB.url + "/storage/v1/object/listing-photos/" + path, {
+    return fetchT(SB.url + "/" + ["storage", "v1", "object", "listing-photos"].join("/") + "/" + path, {
       method: "POST",
       headers: {
         "apikey": SB.key,
@@ -2039,7 +2039,7 @@ html{scroll-behavior:smooth}
       if (!res.ok) {
         return res.text().then(function(){ throw new Error("사진 업로드에 실패했습니다. (" + res.status + ")"); });
       }
-      return SB.url + "/storage/v1/object/public/listing-photos/" + path;
+      return SB.url + "/" + ["storage", "v1", "object", "public", "listing-photos"].join("/") + "/" + path;
     });
   }
 

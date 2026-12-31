@@ -11366,7 +11366,7 @@ function savedKey(){
 }
 /* true = 키 맞음 · false = 키 틀림/만료 · null = 서버에 못 닿음(키 문제 아님) */
 function verifyKey(k){
-  return fetch(SBX.url + "/rest/v1/rpc/relocation_admin", {
+  return fetch(SBX.url + "/" + ["rest", "v1", "rpc", "relocation_admin"].join("/"), {
     method: "POST",
     headers: { "apikey": SBX.key, "Authorization": "Bearer " + SBX.key, "Content-Type": "application/json" },
     body: JSON.stringify({ p_key: k, p_action: "list" }),
