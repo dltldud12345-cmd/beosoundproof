@@ -3088,6 +3088,12 @@
   .dw-rowctl{display:flex;gap:var(--sp-1);flex-wrap:wrap;min-width:0}
   .dw-rowctl .dw-seg:first-child{flex:1 1 130px}
   .dw-rowctl .dw-seg:last-child{flex:1 1 100px}
+  /* 480px 미만 — 빠른지급 시트 4버튼(미지급·지급 완료 / 일용직·세금계산서)을 2×2 균등 그리드로 (세금계산서 글자가 우측 테두리에 붙던 문제) */
+  @media (max-width:479px){
+    #wage-quick .dw-rowctl{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--sp-1)}
+    #wage-quick .dw-rowctl .dw-seg:first-child,#wage-quick .dw-rowctl .dw-seg:last-child{flex:none}
+    #wage-quick .dw-rowctl .dw-segbtn{min-width:0}
+  }
   .dw-del{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;min-width:44px;padding:0;border:1px solid #E4B4AE;background:#FFF6F4;border-radius:var(--r-md);color:#B3261E;font-size:var(--fs-3);font-weight:800;font-family:inherit;flex:0 0 44px;cursor:pointer}
   .dw-rowdate{font-size:var(--fs-1);font-weight:700;color:#17663C}
   .dw-directbtn{justify-self:stretch;min-height:44px;padding:0 var(--sp-2);border:1px dashed #9DB8D2;border-radius:var(--r-md);background:#fff;color:#274B6E;font-size:var(--fs-2);font-weight:800;font-family:inherit;cursor:pointer}
