@@ -21,7 +21,10 @@
   var TAG = "[인건비]";
   var PAID_TAG = "[인건비지급]";
   var TYPES = { cash: "현금", tax: "세금계산서" };
-  var QUICK = ["박 사장님", "이한용", "일홍지"];
+  /* 기본 빠른 선택 — 실제 인력만 (2026-12-31) */
+  var QUICK = ["박 사장님", "이한용"];
+  /* 사람 목록 숨김 — 칩·프리셋·입력 제안에서만 빼고, 과거 일정의 [인건비] 기록은 건드리지 않는다 */
+  var HIDDEN_KEY = "beo_hidden_workers_v1";
 
   function digits(v){ return String(v == null ? "" : v).replace(/[^0-9]/g, ""); }
   function num(v){
@@ -245,8 +248,58 @@
     });
   }
 
+  /* ---------- 사람 목록 숨김 (2026-12-31) — localStorage 이름 배열 · 화면 목록에서만 제외 ---------- */
+  function hiddenLoad(){
+    var out = [];
+    try {
+      var raw = (typeof localStorage !== "undefined") ? JSON.parse(localStorage.getItem(HIDDEN_KEY) || "[]") : [];
+      (Array.isArray(raw) ? raw : []).forEach(function(x){
+        var nm = cleanName(x);
+        if (nm && out.indexOf(nm) < 0) out.push(nm);
+      });
+    } catch (e) {}
+    return out;
+  }
+  function hiddenSave(list){
+    var out = [];
+    (Array.isArray(list) ? list : []).forEach(function(x){
+      var nm = cleanName(x);
+      if (nm && out.indexOf(nm) < 0) out.push(nm);
+    });
+    try { if (typeof localStorage !== "undefined") localStorage.setItem(HIDDEN_KEY, JSON.stringify(out)); } catch (e) {}
+    return out;
+  }
+  function hiddenHas(name){
+    var nm = cleanName(name);
+    if (!nm) return false;
+    return hiddenLoad().indexOf(nm) >= 0;
+  }
+  function hiddenAdd(name){
+    var nm = cleanName(name);
+    if (!nm) return hiddenLoad();
+    var list = hiddenLoad();
+    if (list.indexOf(nm) < 0) list.push(nm);
+    return hiddenSave(list);
+  }
+  function hiddenRemove(name){
+    var nm = cleanName(name);
+    if (!nm) return hiddenLoad();
+    return hiddenSave(hiddenLoad().filter(function(n){ return n !== nm; }));
+  }
+  /* 이름 문자열 또는 {name} 객체 목록에서 숨긴 이름만 뺀다 */
+  function hiddenFilter(list){
+    var hid = hiddenLoad();
+    if (!hid.length) return Array.isArray(list) ? list : [];
+    return (Array.isArray(list) ? list : []).filter(function(x){
+      var nm = cleanName(x && typeof x === "object" ? x.name : x);
+      return !nm || hid.indexOf(nm) < 0;
+    });
+  }
+
   var api = {
-    TAG: TAG, PAID_TAG: PAID_TAG, TYPES: TYPES, QUICK: QUICK,
+    TAG: TAG, PAID_TAG: PAID_TAG, TYPES: TYPES, QUICK: QUICK, HIDDEN_KEY: HIDDEN_KEY,
+    hiddenLoad: hiddenLoad, hiddenSave: hiddenSave, hiddenHas: hiddenHas,
+    hiddenAdd: hiddenAdd, hiddenRemove: hiddenRemove, hiddenFilter: hiddenFilter,
     digits: digits, num: num, comma: comma, cleanName: cleanName,
     normType: normType, typeLabel: typeLabel, norm: norm,
     parseTag: parseTag, fromMemo: fromMemo, line: line, withMemo: withMemo,
