@@ -2871,6 +2871,8 @@
   }
 
   /* ② 검색·상태 필터 */
+  /* 2026-12-31 — 검색 중에는 결과 영역의 최소 높이를 지켜, 결과가 0건↔몇 건으로 바뀔 때 페이지가 접혀 화면이 튀지 않게 */
+  #q-results.has-filter{min-height:60vh}
   .search-wrap input[type="search"]::-webkit-search-cancel-button,
   .search-wrap input[type="search"]::-webkit-search-decoration{-webkit-appearance:none;appearance:none;display:none}
   .search-kbd{
@@ -12383,7 +12385,8 @@ function openContractModal(q){
       + '</section>';
   }
 
-  function renderQuotesTab(isNewTab){
+  function renderQuotesTab(isNewTab, opts){
+    var resultsOnly = !!(opts && opts.resultsOnly);
     var includeNew = !isNewTab && !!state.relocIncludeNew;
     var newBoothN = isNewTab ? 0 : state.quotes.filter(isNewBoothQuote).length;
     var relocOnlyN = isNewTab ? 0 : (state.quotes.length - newBoothN);
@@ -12573,6 +12576,29 @@ function openContractModal(q){
         + '</div>'
       : '';
 
+    /* 결과 영역 — 검색어가 바뀌면 이 부분만 다시 그린다(검색창·칩·KPI 껍데기는 그대로) */
+    var resultsHtml = filterHtml
+      + quickHint
+      + careFoldHtml
+      + '<div class="grid">' + cardsHtml + '</div>';
+
+    /* 2026-12-31 · 검색 타이핑 중 부분 갱신 — 검색 <input> 이 들어 있는 app.innerHTML 를 갈아끼우지 않고
+       #q-results 안만 바꿔 한글 조합(IME)·커서·스크롤을 그대로 지킨다. */
+    if (resultsOnly){
+      var resBox = document.getElementById("q-results");
+      if (resBox){
+        var keepY = window.pageYOffset || document.documentElement.scrollTop || 0;
+        resBox.className = filterParts.length ? "has-filter" : "";
+        resBox.innerHTML = resultsHtml;
+        bindQuoteEvents(resBox);
+        if (window.BEO_WEATHER) window.BEO_WEATHER.mount(resBox);
+        /* 결과 높이가 바뀌어도 화면이 튀지 않게 — 같은 스크롤 자리를 유지한다 */
+        var nowY = window.pageYOffset || document.documentElement.scrollTop || 0;
+        if (Math.abs(nowY - keepY) > 1){ try { window.scrollTo(0, keepY); } catch (e) {} }
+        return;
+      }
+    }
+
     app.innerHTML = ''
       + cardReqBannerHtml()
       + (isNewTab ? '<a class="care-hero" href="care-admin.html">'
@@ -12587,7 +12613,7 @@ function openContractModal(q){
       + '<div class="kpi-row" style="--kn:' + kpiDefs.length + '">' + kpis + '</div>'
       + '<div class="toolbar">'
       + '  <div class="search-wrap' + (state.query ? ' has-val' : '') + '">'
-      + '    <input id="q-search" type="search" placeholder="고객명, 연락처, 지역, 메모 검색…" aria-label="고객명, 연락처, 지역, 메모 검색" title="검색 ( / )" autocomplete="off" spellcheck="false" enterkeyhint="search" value="' + esc(state.query) + '">'
+      + '    <input id="q-search" type="search" inputmode="search" placeholder="고객명, 연락처, 지역, 메모 검색…" aria-label="고객명, 연락처, 지역, 메모 검색" title="검색 ( / )" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" value="' + esc(state.query) + '">'
       + '    <span class="search-kbd" aria-hidden="true">/</span>'
       + '    <button type="button" class="search-clear' + (state.query ? ' show' : '') + '" id="q-clear" aria-label="검색어 지우기">×</button>'
       + '  </div>'
@@ -12595,14 +12621,18 @@ function openContractModal(q){
       + '  <button type="button" class="calc-open" id="calc-open">🧮 단가 계산</button>'
       + '</div>'
       + relocScopeHtml
-      + filterHtml
-      + quickHint
-      + careFoldHtml
-      + '<div class="grid">' + cardsHtml + '</div>';
+      + '<div id="q-results"' + (filterParts.length ? ' class="has-filter"' : '') + '>' + resultsHtml + '</div>';
 
     bindQuoteEvents();
     /* 현장 날씨 배지 — 다 그린 뒤 비동기로 채운다 */
     if (window.BEO_WEATHER) window.BEO_WEATHER.mount(app);
+  }
+
+  /* 검색어 변경 → 현재 목록 탭의 결과 영역(#q-results)만 다시 그린다 (2026-12-31) */
+  function paintQuoteResults(){
+    if (state.nav === "newbooth") renderQuotesTab(true, { resultsOnly: true });
+    else if (state.nav === "reloc") renderQuotesTab(false, { resultsOnly: true });
+    else render();
   }
 
   /* 카드 하단 버튼 단색 선 아이콘 (2026-12-28 · 이모지 들쑥날쑥 → 같은 16px 선 아이콘으로 통일) */
@@ -13580,15 +13610,19 @@ function openContractModal(q){
     var sub = cardEl.querySelector('[data-boss-sub="' + id + '"]');
     if (sub) sub.textContent = ((d.wall || d.hinge) ? ("문 " + [d.wall, d.hinge].filter(Boolean).join(" ")) : "문 위치 미정") + " · 정산 " + ((s.pay ? 1 : 0) + (s.tax ? 1 : 0)) + "/2";
   }
-  function bindQuoteEvents(){
+  function bindQuoteEvents(root){
+    root = root || app;
+    /* 2026-12-31 — 검색 중 결과 영역만 부분 갱신할 때는 그 영역(root) 안의 새 노드에만 다시 묶는다.
+       검색창·필터 칩처럼 그대로 남아 있는 껍데기 노드에 리스너가 두 번 붙지 않게 root 밖은 건드리지 않는다. */
+    var inRoot = function(el){ return !!(el && root.contains(el)); };
     /* 💳 카드 결제 요청 — 안내 멘트 복사 · 발송 완료(care_admin reply 로 status='replied') */
-    Array.prototype.forEach.call(app.querySelectorAll("[data-crq-copy]"), function(b){
+    Array.prototype.forEach.call(root.querySelectorAll("[data-crq-copy]"), function(b){
       b.addEventListener("click", function(){
         var x = careInqOf(b.getAttribute("data-crq-copy")); if (!x) return;
         copyText(cardReqMemoText(x), "안내 멘트를 복사했습니다 — 페이히어 결제 링크 자리에 링크를 붙여 넣어 보내 주세요");
       });
     });
-    Array.prototype.forEach.call(app.querySelectorAll("[data-crq-done]"), function(b){
+    Array.prototype.forEach.call(root.querySelectorAll("[data-crq-done]"), function(b){
       b.addEventListener("click", function(){
         var id = b.getAttribute("data-crq-done");
         if (b.disabled) return; b.disabled = true;
@@ -13602,29 +13636,29 @@ function openContractModal(q){
       });
     });
     /* 🛡️ 고객 케어 진행 중 접기/펼치기 토글 (기본 접힘) — 2026-12-27 */
-    Array.prototype.forEach.call(app.querySelectorAll("[data-carefold]"), function(b){
+    Array.prototype.forEach.call(root.querySelectorAll("[data-carefold]"), function(b){
       b.addEventListener("click", function(){ state.careFold = !state.careFold; render(); });
     });
     var gsh = document.getElementById("go-sent-hero");
-    if (gsh) gsh.addEventListener("click", function(){
+    if (gsh && inRoot(gsh)) gsh.addEventListener("click", function(){
       PS_SENT_OPEN = true; PS_SENT_FILTER = "all"; PS_SENT_LIMIT = 12;   /* hero 로 들어오면 보낸 견적을 펼친 채로 */
       state.nav = "price"; state.qStatus = "all"; render(); window.scrollTo(0, 0);
       var el = document.getElementById("ps-sent");
       if (el){ try { el.scrollIntoView({ block: "start" }); } catch (e) {} }
     });
-    Array.prototype.forEach.call(app.querySelectorAll("[data-qtab]"), function(b){
+    Array.prototype.forEach.call(root.querySelectorAll("[data-qtab]"), function(b){
       b.addEventListener("click", function(){ state.qStatus = b.getAttribute("data-qtab"); state.qLimit = 20; render(); });
     });
     /* 2026-12-23 — 빠른 필터(전체 · 할 일 · 답장 대기 · 미정) */
-    Array.prototype.forEach.call(app.querySelectorAll("[data-qquick]"), function(b){
+    Array.prototype.forEach.call(root.querySelectorAll("[data-qquick]"), function(b){
       b.addEventListener("click", function(){ state.qQuick = b.getAttribute("data-qquick") || ""; state.qLimit = 20; render(); });
     });
     /* 2026-12-28 — 이전설치 목록 [신규부스] 포함 토글 (기본 이전설치만) */
-    Array.prototype.forEach.call(app.querySelectorAll("[data-relocnew]"), function(b){
+    Array.prototype.forEach.call(root.querySelectorAll("[data-relocnew]"), function(b){
       b.addEventListener("click", function(){ state.relocIncludeNew = b.getAttribute("data-relocnew") === "1"; state.qLimit = 20; render(); });
     });
     /* 2026-12-23 — 월별 칩(그 달만 보기 · 다시 누르면 해제) + 월별 카드 펼침 상태 기억 */
-    Array.prototype.forEach.call(app.querySelectorAll("[data-qmonth]"), function(b){
+    Array.prototype.forEach.call(root.querySelectorAll("[data-qmonth]"), function(b){
       b.addEventListener("click", function(){
         var v = b.getAttribute("data-qmonth") || "";
         state.qMonth = (state.qMonth === v) ? "" : v;
@@ -13632,10 +13666,10 @@ function openContractModal(q){
         render();
       });
     });
-    var mqEl = app.querySelector("details.mq");
+    var mqEl = root.querySelector("details.mq");
     if (mqEl) mqEl.addEventListener("toggle", function(){ mqOpen = mqEl.open; });
     /* 📮 오늘 연락함 — 메모 [연락] 태그·서버 저장 후 카드의 마지막 연락을 오늘로 */
-    Array.prototype.forEach.call(app.querySelectorAll("[data-lc-id]"), function(b){
+    Array.prototype.forEach.call(root.querySelectorAll("[data-lc-id]"), function(b){
       b.addEventListener("click", function(){
         var id = b.getAttribute("data-lc-id");
         var q = state.quotes.filter(function(x){ return String(x.id) === String(id); })[0];
@@ -13650,54 +13684,83 @@ function openContractModal(q){
         });
       });
     });
+    /* ⌨️ 검색 (2026-12-31 · 모바일 한글 키보드 버그 수정)
+       - 입력 중에는 검색 <input> 을 새로 만들지 않는다: 결과 영역(#q-results)만 부분 갱신(paintQuoteResults)
+         → 예전에는 render() 가 app.innerHTML 전체를 갈아끼워 iOS Safari 한글 조합이 끊기고(자모 분리·중복),
+           새 input 에 focus()·setSelectionRange() 를 다시 걸어 스크롤/키보드가 튀었다.
+       - 한글 조합(compositionstart ~ compositionend) 중에는 검색을 적용하지 않고, 조합이 끝난 뒤 반영한다.
+       - 적용 시점에 입력칸의 '실제 값'을 읽어 state.query 와 ‘검색 "…" 결과 N건’ 배지가 절대 어긋나지 않는다.
+       - 150ms 디바운스 · focus()/scrollIntoView() 호출 없음. */
     var search = document.getElementById("q-search");
     var clearBtn = document.getElementById("q-clear");
     var searchTimer = null;
-    /* 2026-12-21 · 성능 — 글자 하나마다 카드 20장을 다시 그리지 않도록 입력이 멈춘 뒤 110ms 뒤에 한 번만 그린다.
-       지우기 버튼은 기다리지 않고 바로 비운다. */
-    if (search) {
-      search.addEventListener("input", function(){
-        var val = search.value;
-        clearTimeout(searchTimer);
-        searchTimer = setTimeout(function(){
-          if (state.query === val) return;
-          state.query = val;
-          state.qLimit = 20;
-          var s0 = document.getElementById("q-search");
-          var pos = s0 ? s0.selectionStart : 0;
-          render();
-          var s2 = document.getElementById("q-search");
-          if (s2) { s2.focus(); try { s2.setSelectionRange(pos, pos); } catch (e) {} }
-        }, 110);
+    var composing = false;
+    var syncClear = function(){
+      var live = document.getElementById("q-search");
+      var cb = document.getElementById("q-clear");
+      if (!live) return;
+      var has = !!String(live.value || "").length;
+      var wrap = live.parentNode;
+      if (wrap && wrap.classList) wrap.classList.toggle("has-val", has);
+      if (cb) cb.classList.toggle("show", has);
+    };
+    var applySearch = function(){
+      clearTimeout(searchTimer); searchTimer = null;
+      var live = document.getElementById("q-search");
+      if (!live || !app.contains(live)) return;   /* 다른 화면으로 넘어갔으면 무시 */
+      syncClear();
+      var val = String(live.value || "");
+      if (state.query === val) return;
+      state.query = val;
+      state.qLimit = 20;
+      paintQuoteResults();
+    };
+    var scheduleSearch = function(ms){
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(applySearch, ms);
+    };
+    if (search && inRoot(search)) {
+      search.addEventListener("compositionstart", function(){ composing = true; clearTimeout(searchTimer); searchTimer = null; });
+      search.addEventListener("compositionend", function(){ composing = false; syncClear(); scheduleSearch(0); });
+      search.addEventListener("input", function(e){
+        syncClear();
+        if (composing || (e && e.isComposing)) return;   /* 한글 조합 중 — 조합이 끝난 뒤 한 번만 적용 */
+        scheduleSearch(150);
       });
       /* Esc — 검색어만 바로 비우고 목록을 되돌린다(초점은 검색칸에 유지) */
       search.addEventListener("keydown", function(e){
         if ((e.key === "Escape" || e.key === "Esc") && search.value){
           e.preventDefault(); e.stopPropagation();
-          clearTimeout(searchTimer);
-          state.query = ""; state.qLimit = 20; render();
-          var s3 = document.getElementById("q-search");
-          if (s3) { try { s3.focus({ preventScroll: true }); } catch (err) {} }
+          clearTimeout(searchTimer); searchTimer = null;
+          search.value = "";
+          syncClear();
+          if (state.query !== ""){ state.query = ""; state.qLimit = 20; paintQuoteResults(); }
+          try { search.focus({ preventScroll: true }); } catch (err) {}
         }
       });
     }
-    if (clearBtn) clearBtn.addEventListener("click", function(){
-      clearTimeout(searchTimer);
-      state.query = ""; state.qLimit = 20; render();
+    if (clearBtn && inRoot(clearBtn)) clearBtn.addEventListener("click", function(){
+      clearTimeout(searchTimer); searchTimer = null;
+      var live = document.getElementById("q-search");
+      if (live) live.value = "";
+      syncClear();
+      if (state.query === "") return;   /* 아직 적용 전이면 목록은 그대로 */
+      state.query = ""; state.qLimit = 20;
+      paintQuoteResults();
     });
     var resetBtn = document.getElementById("q-reset");
-    if (resetBtn) resetBtn.addEventListener("click", function(){
-      clearTimeout(searchTimer);
+    if (resetBtn && inRoot(resetBtn)) resetBtn.addEventListener("click", function(){
+      clearTimeout(searchTimer); searchTimer = null;
       state.query = ""; state.qStatus = "all"; state.qQuick = ""; state.qMonth = ""; state.qLimit = 20; render();
     });
 
     /* 카드 상세 펼침/접힘 기억 — 단계를 바꿔 다시 그려도 펼친 카드는 유지 */
-    Array.prototype.forEach.call(app.querySelectorAll("details.qs-detail"), function(d){
+    Array.prototype.forEach.call(root.querySelectorAll("details.qs-detail"), function(d){
       d.addEventListener("toggle", function(){ openCards[d.getAttribute("data-qid") || ""] = !!d.open; });
     });
 
     /* 더 보기 — 그리기만 늘리고 스크롤 위치는 그대로 둔다 */
-    Array.prototype.forEach.call(app.querySelectorAll("[data-qmore]"), function(b){
+    Array.prototype.forEach.call(root.querySelectorAll("[data-qmore]"), function(b){
       b.addEventListener("click", function(){
         var y = window.scrollY;
         state.qLimit = (state.qLimit || 20) + 20;
@@ -13706,7 +13769,7 @@ function openContractModal(q){
       });
     });
 
-    Array.prototype.forEach.call(app.querySelectorAll("[data-qstage]"), function(b){
+    Array.prototype.forEach.call(root.querySelectorAll("[data-qstage]"), function(b){
       b.addEventListener("click", function(){
         var id = b.getAttribute("data-qid"), stage = b.getAttribute("data-qstage");
         b.disabled = true;
@@ -13717,7 +13780,7 @@ function openContractModal(q){
       });
     });
 
-    Array.prototype.forEach.call(app.querySelectorAll("[data-qdone]"), function(b){
+    Array.prototype.forEach.call(root.querySelectorAll("[data-qdone]"), function(b){
       b.addEventListener("click", function(){
         var id = b.getAttribute("data-qdone");
         b.disabled = true;
@@ -13728,7 +13791,7 @@ function openContractModal(q){
       });
     });
 
-    Array.prototype.forEach.call(app.querySelectorAll("[data-qundone]"), function(b){
+    Array.prototype.forEach.call(root.querySelectorAll("[data-qundone]"), function(b){
       b.addEventListener("click", function(){
         var id = b.getAttribute("data-qundone");
         b.disabled = true;
@@ -13746,23 +13809,23 @@ function openContractModal(q){
       var q = qById(id);
       if (q) pushMemoUpdate(q, stageOf(q));
     };
-    Array.prototype.forEach.call(app.querySelectorAll("[data-prod]"), function(b){
+    Array.prototype.forEach.call(root.querySelectorAll("[data-prod]"), function(b){
       b.addEventListener("click", function(){
         var id = b.getAttribute("data-prod-id"), v = b.getAttribute("data-prod");
         var q = qById(id); if (!q) return;
         var next = (prodOf(q) === v) ? "" : v;
         setPipe(id, { prod: next });
-        Array.prototype.forEach.call(app.querySelectorAll('[data-prod][data-prod-id="' + id + '"]'), function(x){
+        Array.prototype.forEach.call(root.querySelectorAll('[data-prod][data-prod-id="' + id + '"]'), function(x){
           x.classList.toggle("on", x.getAttribute("data-prod") === next);
         });
-        var tag = app.querySelector('[data-prod-tag="' + id + '"]');
+        var tag = root.querySelector('[data-prod-tag="' + id + '"]');
         if (tag){ tag.textContent = prodText(next); tag.hidden = !next; }
         memoPush(id);
         bossPaint(b.closest(".qsheet"), id);
         if (!next) toast("제작 진행 표시를 지웠습니다");
       });
     });
-    Array.prototype.forEach.call(app.querySelectorAll("[data-door-k]"), function(el){
+    Array.prototype.forEach.call(root.querySelectorAll("[data-door-k]"), function(el){
       el.addEventListener("change", function(){
         var id = el.getAttribute("data-door-id"), k = el.getAttribute("data-door-k");
         var q = qById(id); if (!q) return;
@@ -13781,7 +13844,7 @@ function openContractModal(q){
         }
       });
     });
-    Array.prototype.forEach.call(app.querySelectorAll("[data-door-sim]"), function(b){
+    Array.prototype.forEach.call(root.querySelectorAll("[data-door-sim]"), function(b){
       b.addEventListener("click", function(){
         var id = b.getAttribute("data-door-sim");
         var q = qById(id); if (!q) return;
@@ -13793,7 +13856,7 @@ function openContractModal(q){
         toast("시뮬레이터 사양으로 문 위치를 넣었습니다 — " + doorText(d));
       });
     });
-    Array.prototype.forEach.call(app.querySelectorAll("[data-chk]"), function(inp){
+    Array.prototype.forEach.call(root.querySelectorAll("[data-chk]"), function(inp){
       inp.addEventListener("change", function(){
         var id = inp.getAttribute("data-chk-id"), k = inp.getAttribute("data-chk");
         var q = qById(id); if (!q) return;
@@ -13801,12 +13864,12 @@ function openContractModal(q){
         if (inp.checked) c[k] = 1; else delete c[k];
         setPipe(id, { chk: c });
         var lab = inp.parentNode; if (lab && lab.classList) lab.classList.toggle("on", inp.checked);
-        var sum = app.querySelector('[data-site-sum="' + id + '"]');
+        var sum = root.querySelector('[data-site-sum="' + id + '"]');
         if (sum) sum.textContent = "현장 체크 " + siteCount(c) + "/8";
         memoPush(id);
       });
     });
-    Array.prototype.forEach.call(app.querySelectorAll("[data-settle]"), function(b){
+    Array.prototype.forEach.call(root.querySelectorAll("[data-settle]"), function(b){
       b.addEventListener("click", function(){
         var id = b.getAttribute("data-settle-id"), k = b.getAttribute("data-settle");
         var q = qById(id); if (!q) return;
@@ -13820,7 +13883,7 @@ function openContractModal(q){
     });
 
     /* ⚡ 빠른 수정 — 신규설치 카드 맨 위 한 곳(가로 · 세로 · 외고 · 문 폭 · 금액) */
-    Array.prototype.forEach.call(app.querySelectorAll("[data-qe-k]"), function(inp){
+    Array.prototype.forEach.call(root.querySelectorAll("[data-qe-k]"), function(inp){
       inp.addEventListener("input", function(){
         var cardEl = inp.closest(".qsheet") || inp.closest("[data-qe-box]");
         if (cardEl) qeDirtyHint(cardEl, inp.getAttribute("data-qe-id"));
@@ -13833,7 +13896,7 @@ function openContractModal(q){
         }
       });
     });
-    Array.prototype.forEach.call(app.querySelectorAll("[data-qe-chip]"), function(b){
+    Array.prototype.forEach.call(root.querySelectorAll("[data-qe-chip]"), function(b){
       b.addEventListener("click", function(){
         var id = b.getAttribute("data-qe-id"), v = b.getAttribute("data-qe-chip");
         var cardEl = b.closest(".qsheet") || b.closest("[data-qe-box]");
@@ -13850,7 +13913,7 @@ function openContractModal(q){
       });
     });
     /* 🚪 문 위치(벽) 칩 — 원탭 선택. 다른 벽으로 바꾸면 면 위 정렬 칩은 지운다(기본 가운데) */
-    Array.prototype.forEach.call(app.querySelectorAll("[data-qe-dwall]"), function(b){
+    Array.prototype.forEach.call(root.querySelectorAll("[data-qe-dwall]"), function(b){
       b.addEventListener("click", function(){
         var id = b.getAttribute("data-qe-id");
         var cardEl = b.closest(".qsheet") || b.closest("[data-qe-box]");
@@ -13864,7 +13927,7 @@ function openContractModal(q){
       });
     });
     /* 🚪 면 위 정렬 칩(좌측 구석 · 가운데 · 우측 구석) — 다시 누르면 선택 해제(blueprint 기본 가운데) */
-    Array.prototype.forEach.call(app.querySelectorAll("[data-qe-dalign]"), function(b){
+    Array.prototype.forEach.call(root.querySelectorAll("[data-qe-dalign]"), function(b){
       b.addEventListener("click", function(){
         var id = b.getAttribute("data-qe-id");
         var cardEl = b.closest(".qsheet") || b.closest("[data-qe-box]");
@@ -13876,7 +13939,7 @@ function openContractModal(q){
       });
     });
     /* 🚪 경첩 칩(좌경첩 · 우경첩 · 무경첩) — 무경첩 = 경첩 미정("") */
-    Array.prototype.forEach.call(app.querySelectorAll("[data-qe-dhinge]"), function(b){
+    Array.prototype.forEach.call(root.querySelectorAll("[data-qe-dhinge]"), function(b){
       b.addEventListener("click", function(){
         var id = b.getAttribute("data-qe-id");
         var cardEl = b.closest(".qsheet") || b.closest("[data-qe-box]");
@@ -13887,7 +13950,7 @@ function openContractModal(q){
         qeDirtyHint(cardEl, id);
       });
     });
-    Array.prototype.forEach.call(app.querySelectorAll("[data-qe-save]"), function(b){
+    Array.prototype.forEach.call(root.querySelectorAll("[data-qe-save]"), function(b){
       b.addEventListener("click", function(){
         var id = b.getAttribute("data-qe-save");
         var cardEl = b.closest(".qsheet") || b.closest("[data-qe-box]");
@@ -13895,7 +13958,7 @@ function openContractModal(q){
       });
     });
 
-    Array.prototype.forEach.call(app.querySelectorAll("[data-ics-id]"), function(b){
+    Array.prototype.forEach.call(root.querySelectorAll("[data-ics-id]"), function(b){
       b.addEventListener("click", function(){
         var id = b.getAttribute("data-ics-id");
         var q = state.quotes.filter(function(x){ return String(x.id) === String(id); })[0];
@@ -13912,7 +13975,7 @@ function openContractModal(q){
       });
     });
 
-    Array.prototype.forEach.call(app.querySelectorAll("[data-inst-id]"), function(inp){
+    Array.prototype.forEach.call(root.querySelectorAll("[data-inst-id]"), function(inp){
       inp.addEventListener("change", function(){
         var id = inp.getAttribute("data-inst-id");
         var k = inp.getAttribute("data-inst-k");
@@ -13942,19 +14005,19 @@ function openContractModal(q){
         var inst = installOf(q);
         var wdNow = workDaysOf(q);
         var wEndNow = workEndDate(inst.date, wdNow);
-        var sv = app.querySelector('[data-inst-sv="' + String(id).replace(/"/g, '\\"') + '"]');
+        var sv = root.querySelector('[data-inst-sv="' + String(id).replace(/"/g, '\\"') + '"]');
         if (sv){
           sv.innerHTML = inst.date
             ? esc(fmtDay(validDay(inst.date) || inst.date)) + (wdNow >= 2 ? ' ~ ' + esc(fmtDay(wEndNow)) + ' <small style="color:#8A5A00">(' + wdNow + '일 작업)</small>' : '') + (inst.time ? ' ' + esc(inst.time) : ' <small style="color:#8A6A1F">(시간 미정)</small>')
             : (validDay(q.desired_date) && !pipeOf(id).noDate ? esc(fmtDay(validDay(q.desired_date))) + ' <small style="color:var(--accent-d)">(희망)</small>' : '<span style="color:var(--muted);font-weight:700">미정</span>');
         }
-        var wr = app.querySelector('[data-inst-wr="' + String(id).replace(/"/g, '\\"') + '"]');
+        var wr = root.querySelector('[data-inst-wr="' + String(id).replace(/"/g, '\\"') + '"]');
         if (wr){
           if (wdNow >= 2 && inst.date){ wr.hidden = false; wr.textContent = "🗓️ " + workRangeText(inst.date, wdNow) + " (종료일 " + fmtDay(wEndNow) + ")"; }
           else { wr.hidden = true; wr.textContent = ""; }
         }
         /* 카드 한눈 요약의 ‘설치일’ 칸도 바로 맞춘다 */
-        var kd = app.querySelector('[data-inst-key="' + String(id).replace(/"/g, '\\"') + '"]');
+        var kd = root.querySelector('[data-inst-key="' + String(id).replace(/"/g, '\\"') + '"]');
         if (kd){
           if (inst.date){
             kd.classList.remove("dim");
@@ -13972,7 +14035,7 @@ function openContractModal(q){
     });
 
     /* ⏩ 카드 안 원터치 연기 — 일정 탭과 같은 기록을 남기고 카드만 다시 그린다 */
-    Array.prototype.forEach.call(app.querySelectorAll("[data-qshift-id]"), function(b){
+    Array.prototype.forEach.call(root.querySelectorAll("[data-qshift-id]"), function(b){
       b.addEventListener("click", function(){
         var id = b.getAttribute("data-qshift-id");
         var days = Number(b.getAttribute("data-qshift-days")) || 0;
@@ -13980,7 +14043,7 @@ function openContractModal(q){
         if (delayOneTouch(id, days)) render(); else b.disabled = false;
       });
     });
-    Array.prototype.forEach.call(app.querySelectorAll("[data-qclearc]"), function(b){
+    Array.prototype.forEach.call(root.querySelectorAll("[data-qclearc]"), function(b){
       b.addEventListener("click", function(){
         var id = b.getAttribute("data-qclearc");
         if (!confirm("이 건을 ‘일정 미정’으로 바꿀까요?\n날짜·시간만 비우고 금액·사양·메모는 그대로 둡니다.")) return;
@@ -13988,17 +14051,17 @@ function openContractModal(q){
         if (delayOneTouch(id, 0)) render(); else b.disabled = false;
       });
     });
-    Array.prototype.forEach.call(app.querySelectorAll("[data-qdlcopy]"), function(b){
+    Array.prototype.forEach.call(root.querySelectorAll("[data-qdlcopy]"), function(b){
       b.addEventListener("click", function(){
         var id = b.getAttribute("data-qdlcopy");
         copyDelayNotice(id, delayOf(quoteById(id)));
       });
     });
-    Array.prototype.forEach.call(app.querySelectorAll("[data-qdelay-open]"), function(b){
+    Array.prototype.forEach.call(root.querySelectorAll("[data-qdelay-open]"), function(b){
       b.addEventListener("click", function(){ openSchedEdit(b.getAttribute("data-qdelay-open")); });
     });
 
-    Array.prototype.forEach.call(app.querySelectorAll("[data-money-id]"), function(inp){
+    Array.prototype.forEach.call(root.querySelectorAll("[data-money-id]"), function(inp){
       inp.addEventListener("input", function(){
         var id = inp.getAttribute("data-money-id");
         var k = moneyKey(inp);
@@ -14038,14 +14101,14 @@ function openContractModal(q){
     /* 결제 증빙은 카드에서 고정 표시하고 ✏️ 수정 모달에서만 바꾼다(고정 배지 — 클릭 변경 없음) */
 
     /* 📝 간단 견적 복사 / 📗 예약 확정 복사 — 고객 발송용 2종 (금지어 치환 유지) */
-    Array.prototype.forEach.call(app.querySelectorAll("[data-qquote]"), function(b){
+    Array.prototype.forEach.call(root.querySelectorAll("[data-qquote]"), function(b){
       b.addEventListener("click", function(){
         var q = state.quotes.filter(function(x){ return String(x.id) === String(b.getAttribute("data-qquote")); })[0];
         if (!q) return;
         copyCustomer(simpleQuoteMessage(customerData(q)), "간단 견적 복사 완료");
       });
     });
-    Array.prototype.forEach.call(app.querySelectorAll("[data-qconfirm]"), function(b){
+    Array.prototype.forEach.call(root.querySelectorAll("[data-qconfirm]"), function(b){
       b.addEventListener("click", function(){
         var q = state.quotes.filter(function(x){ return String(x.id) === String(b.getAttribute("data-qconfirm")); })[0];
         if (!q) return;
@@ -14053,7 +14116,7 @@ function openContractModal(q){
       });
     });
     /* 🎉 설치 완료 단계 원클릭 — 완료 사진·검수·1년 사후 관리 안내 */
-    Array.prototype.forEach.call(app.querySelectorAll("[data-qdonenote]"), function(b){
+    Array.prototype.forEach.call(root.querySelectorAll("[data-qdonenote]"), function(b){
       b.addEventListener("click", function(){
         var q = state.quotes.filter(function(x){ return String(x.id) === String(b.getAttribute("data-qdonenote")); })[0];
         if (!q) return;
@@ -14062,16 +14125,16 @@ function openContractModal(q){
     });
     /* 🧮 단가 계산기 — 툴바(빈 상태) · 신규설치 카드 */
     var calcOpenBtn = document.getElementById("calc-open");
-    if (calcOpenBtn) calcOpenBtn.addEventListener("click", function(){ openCalc(""); });
-    Array.prototype.forEach.call(app.querySelectorAll("[data-qcalc]"), function(b){
+    if (calcOpenBtn && inRoot(calcOpenBtn)) calcOpenBtn.addEventListener("click", function(){ openCalc(""); });
+    Array.prototype.forEach.call(root.querySelectorAll("[data-qcalc]"), function(b){
       b.addEventListener("click", function(){ openCalc(b.getAttribute("data-qcalc")); });
     });
     var qdocNew = document.getElementById("qdoc-new");
-    if (qdocNew) qdocNew.addEventListener("click", function(){ qiOpen("", "", state.nav === "newbooth" ? "신규설치" : "이전설치"); });
-    Array.prototype.forEach.call(app.querySelectorAll("[data-qdoc]"), function(b){
+    if (qdocNew && inRoot(qdocNew)) qdocNew.addEventListener("click", function(){ qiOpen("", "", state.nav === "newbooth" ? "신규설치" : "이전설치"); });
+    Array.prototype.forEach.call(root.querySelectorAll("[data-qdoc]"), function(b){
       b.addEventListener("click", function(){ qiOpen(b.getAttribute("data-qdoc")); });
     });
-    Array.prototype.forEach.call(app.querySelectorAll("[data-qedit]"), function(b){
+    Array.prototype.forEach.call(root.querySelectorAll("[data-qedit]"), function(b){
       b.addEventListener("click", function(){
         var id = b.getAttribute("data-qedit");
         var raw = state.quotes.filter(function(x){ return String(x.id) === String(id); })[0];
@@ -14112,7 +14175,7 @@ function openContractModal(q){
 
     /* 💬 고객 안내문 복사 — 카톡에 바로 붙여넣는 존댓말 안내문 (금지어 점검 후 복사) */
     /* 💬 예전 고객 안내문 버튼(남아 있어도 동작) — 간단 견적 복사로 이어진다 */
-    Array.prototype.forEach.call(app.querySelectorAll("[data-qmsg]"), function(b){
+    Array.prototype.forEach.call(root.querySelectorAll("[data-qmsg]"), function(b){
       b.addEventListener("click", function(){
         var q = state.quotes.find(function(x){ return String(x.id) === String(b.getAttribute("data-qmsg")); });
         if (!q) return;
@@ -14121,7 +14184,7 @@ function openContractModal(q){
     });
 
     /* 📣 홍보 소재 체크 — 메모 [홍보] 태그 + 이 기기 저장 */
-    Array.prototype.forEach.call(app.querySelectorAll("[data-promo-id]"), function(cb){
+    Array.prototype.forEach.call(root.querySelectorAll("[data-promo-id]"), function(cb){
       cb.addEventListener("change", function(){
         var id = cb.getAttribute("data-promo-id");
         var q = state.quotes.filter(function(x){ return String(x.id) === String(id); })[0];
@@ -14134,14 +14197,14 @@ function openContractModal(q){
       });
     });
 
-    Array.prototype.forEach.call(app.querySelectorAll("[data-qdel]"), function(b){
+    Array.prototype.forEach.call(root.querySelectorAll("[data-qdel]"), function(b){
       b.addEventListener("click", function(){
         if (!confirm("이 상담요청서를 삭제할까요? 되돌릴 수 없습니다.")) return;
         deleteQuoteRecord(b.getAttribute("data-qdel"), b);
       });
     });
 
-    bindLightbox();
+    bindLightbox(root);
   }
 
   function bindMarketEvents(){
@@ -14543,8 +14606,9 @@ function openContractModal(q){
     });
   })();
 
-  function bindLightbox(){
-    Array.prototype.forEach.call(app.querySelectorAll("[data-lb-id]"), function(b){
+  function bindLightbox(root){
+    root = root || app;
+    Array.prototype.forEach.call(root.querySelectorAll("[data-lb-id]"), function(b){
       b.addEventListener("click", function(){
         var type = b.getAttribute("data-lb-type");
         var id = b.getAttribute("data-lb-id");
@@ -17380,7 +17444,7 @@ function openContractModal(q){
         + '<span class="caret" aria-hidden="true">▾</span></button>');
       h.push('<div class="ps-sent-body" id="ps-sent-body"' + (PS_SENT_OPEN ? '' : ' hidden') + '>'
         + '<div class="ps-sent-q">'
-        + '<input id="ps-sent-q" type="text" inputmode="search" autocomplete="off" placeholder="고객명 · 연락처(뒤 4자리) · 규격 · 지역 검색" aria-label="보낸 견적 검색" value="' + esc(String(PS_SENT_Q || "")) + '">'
+        + '<input id="ps-sent-q" type="text" inputmode="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="고객명 · 연락처(뒤 4자리) · 규격 · 지역 검색" aria-label="보낸 견적 검색" value="' + esc(String(PS_SENT_Q || "")) + '">'
         + '<button type="button" id="ps-sent-qclear" data-ps-sent-qclear="1" aria-label="검색어 지우기"' + (String(PS_SENT_Q || "").length ? '' : ' hidden') + '>✕</button>'
         + '</div>'
         + '<div class="ps-sent-chips" id="ps-sent-chips" role="group" aria-label="견적서 상태 필터">' + psSentChipsHtml(view) + '</div>'
