@@ -491,3 +491,11 @@ body.booth-open .plates{opacity:0;pointer-events:none}
   .card-desc{font-size:11.5px;line-height:1.6}
   .card-note{display:none}
 }
+
+/* 2026-12-31 — 360px 폰: 하단 칩 4개가 한 줄에 눌려 '슈퍼싱글 플러스'·'나만의 커스텀'이
+   둘째 줄로 밀리던 것 → 2×2로 넓혀 라벨을 한 줄씩 보이게 (--dock 도 함께 늘림) */
+@media (max-width:380px){
+  :root{--dock:140px}
+  .chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+  .chip,.chips > .custom-link{flex:none;min-width:0}
+}

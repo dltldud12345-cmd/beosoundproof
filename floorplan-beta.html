@@ -428,6 +428,22 @@
   .tbtn{min-height:44px}
   #sGo{min-height:44px;padding:0 14px}
   .fp-legal a,.biz-strip a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 4px}
+
+  /* ---------- 2026-12-31 · 360·390 모바일 정렬 보정 (UI 레이아웃만) ---------- */
+  /* ① 흔한 방 4칩이 3+1로 갈라 '대형'이 홀로 남던 줄 → 2×2 균등 비율 */
+  @media (max-width:560px){
+    #roomSets:not([hidden]),#studioSets:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+    #roomSets button,#studioSets button{width:100%;text-align:center}
+  }
+  /* ② 천장 최저 높이 5칩(2,200~미입력)이 4+1로 갈라 '미입력'만 둘째 줄로 밀리던 것 → 360px에서 5칸 한 줄 */
+  @media (max-width:380px){
+    #ceilChips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+    #ceilChips .chip span{padding-left:4px;padding-right:4px;text-align:center}
+  }
+  /* ③ 결과 요약 3칸 숫자('2,500×2,700')가 360px에서 …로 잘리던 것 */
+  @media (max-width:400px){
+    .vstats dd{font-size:11.5px}
+  }
 </style>
 <script src="assets/ps-pricing.js?v=20261215a"></script>
 </head>
