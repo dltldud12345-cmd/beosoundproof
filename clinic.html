@@ -629,7 +629,14 @@ main{padding:0}
 @media (max-width:479px){
   .cl-hero-trust{display:grid;grid-template-columns:auto auto;justify-content:start;gap:6px 0}
   .cl-hero-trust li:nth-child(3)::before{display:none}
+  /* 기본 포함 7가지 — 360·390은 2+2+2+1, 428은 3+3+1로 '시스템도어'만 홀몸으로 남던 끝줄 고아
+     → 2열 등폭 그리드 + 마지막 홀수 항목 전폭(견적·이전설치의 지선다 그리드와 같은 규칙) */
+  .cl-base-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cl-base-list li{justify-content:center}
+  .cl-base-list li:last-child:nth-child(odd){grid-column:1 / -1}
 }
+/* FAQ 제목 — 390에서 '…많이 묻는 / 것'으로 '것' 한 글자만 둘째 줄에 남던 것 → 강조구 전체를 한 줄에 */
+#faq-title em{white-space:nowrap}
 </style>
 </head>
 <body>

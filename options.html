@@ -687,6 +687,11 @@ body.is-gate .empty .gate-note{margin:12px 0 0;font-size:12.5px;line-height:1.6;
   .altemp .opt-ck{width:16px;height:16px;top:5px;right:5px}
   .altemp .opt-ck svg{width:9px;height:9px}
 }
+/* ④ 조합 요약 칩(#pvChips) — 360에서 끝줄에 '마루 멜로우 오크' 한 칩만 남던 고아 줄
+   → 남는 폭을 칩에 고르게 나누고 글자를 가운데 정렬(칩 줄바꿈·마크업 무변경) */
+@media (max-width:559px){
+  #pvChips .pv-chip{flex:1 1 auto;justify-content:center}
+}
 </style>
 </head>
 <body>
@@ -722,7 +727,7 @@ body.is-gate .empty .gate-note{margin:12px 0 0;font-size:12.5px;line-height:1.6;
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="assets/beo-pay-math.js?v=20261228a" defer></script>
-<script src="assets/option-select.js?v=20261230d" defer></script>
+<script src="assets/option-select.js?v=20261231a" defer></script>
 <script>
 /* 2026-12-29 · option-select.js defer 와 순서 보장 — defer 스크립트는 DOM 파싱 후 DOMContentLoaded 전에 실행된다 */
 document.addEventListener('DOMContentLoaded', function(){
@@ -1550,7 +1555,7 @@ document.addEventListener('DOMContentLoaded', function(){
     /* 추가 옵션 */
     var extra = '';
     if (inc.fm) extra += '<div class="done-row"><span class="donechip">' + ICON_CHECK + '방염 아트보드 — 계약 포함</span></div>';
-    else extra += optCard('fm', null, !!sel.fm, ICON_FLAME, '방염 아트보드', '방염 아트보드로 변경', '금액 협의 중', 'wait', false);
+    else extra += optCard('fm', null, !!sel.fm, ICON_FLAME, '방염 아트보드', '방염으로 변경', '금액 협의 중', 'wait', false);
     if (contract.g === 'double') {
       if (inc.fv) extra += '<div class="done-row"><span class="donechip">' + ICON_CHECK + '바닥 방진·고출력 — 계약 포함</span></div>';
       else {

@@ -1098,7 +1098,7 @@
       /* 추가 옵션 */
       var extra = '';
       if (inc.fm) extra += '<div class="adone-row"><span class="adonechip">' + ICON_CHECK + '방염 아트보드 — 계약 포함</span></div>';
-      else extra += optCard('fm', null, !!sel.fm, ICON_FLAME, '방염 아트보드', '방염 아트보드로 변경', '금액 협의 중', 'wait', false);
+      else extra += optCard('fm', null, !!sel.fm, ICON_FLAME, '방염 아트보드', '방염으로 변경', '금액 협의 중', 'wait', false);
       if (contract.g === 'double') {
         if (inc.fv) extra += '<div class="adone-row"><span class="adonechip">' + ICON_CHECK + '바닥 방진·고출력 — 계약 포함</span></div>';
         else {

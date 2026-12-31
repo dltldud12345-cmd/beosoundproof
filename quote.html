@@ -1625,17 +1625,21 @@ html.is-express #region-chips .chip.big .s{font-size:11.5px}
 /* 2026-12-31 · 모바일 360·390 정렬 감사 — 둘째 줄 깨짐 · 고아 줄 0건 */
 @media (max-width:559px){
   /* 등급 카드 설명: '주간 피아노·현악' 이 '피아노·' / '현악' 으로 갈라져 마지막 줄에 한 낱말만 남던 것 → 낱말 단위 줄바꿈 + 낱말 묶음(.nw)은 통째로 */
-  .chip.big .s, .cbox .tip, #light-lb{word-break:keep-all}
+  .chip.big .s, .cbox .tip, .cbox .cn, #light-lb{word-break:keep-all}
   /* 조합 카드 설명 3줄 고아 줄('편해요') → 줄 길이 균등 분배 (미지원 브라우저는 기본 줄바꿈) */
   .cbox .tip{text-wrap:balance}
+  /* 간편 접수 안내문 — '상세 사양 더 보기'를 한 줄로 묶은 뒤 끝줄에 '계산됩니다.'만 남던 것 → 줄 길이 균등 분배 */
+  html.is-quick .qk-note{text-wrap:balance}
   /* 규격 7지선다 2+2+2+1 · 경첩 3지선다 2+1 · 중앙등 3지선다 2+1 · 결제·증빙 3지선다 2+1
      → 2열 등폭 그리드 + 마지막 홀수 항목 전폭 */
-  .chips.sizes, #hinge-chips, #cen-chips, #pay-chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-  .chips.sizes > .chip > span, #hinge-chips > .chip > span, #cen-chips > .chip > span, #pay-chips > .chip > span{width:100%;height:100%}
+  .chips.sizes, #hinge-chips, #cen-chips, #pay-chips, #light-chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .chips.sizes > .chip > span, #hinge-chips > .chip > span, #cen-chips > .chip > span, #pay-chips > .chip > span, #light-chips > .chip > span{width:100%;height:100%}
   .chips.sizes > .chip:last-child:nth-child(odd),
   #hinge-chips > .chip:last-child:nth-child(odd),
   #cen-chips > .chip:last-child:nth-child(odd),
   #pay-chips > .chip:last-child:nth-child(odd){grid-column:1 / -1}
+  /* 조명 4지선다 — 첫 자식 #slim-chip(저층 전용)은 평소 hidden 이라 보이는 4개가 2×2. 저층에서만 보일 때(5개) 마지막 칩 전폭 */
+  #light-chips > #slim-chip:not([hidden]) ~ .chip:last-child{grid-column:1 / -1}
   /* 간편 접수 설치 지역 4+1 고아 줄 → 2+2+1(전폭) — 간편 요약(express)과 같은 규칙 */
   html.is-quick .qcard #region-chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}
   html.is-quick .qcard #region-chips > .chip.big > span{width:100%;height:100%}
@@ -1825,7 +1829,7 @@ html.is-express .cbox.wide .bd{flex-wrap:wrap;row-gap:2px}
           <span class="bd">
             <span class="duo" aria-hidden="true"><i style="--c:#DCC8A4"></i><i class="wood" style="--c:#E0CBA6"></i></span>
             <span class="t">스튜디오 베스트</span>
-            <span class="cn">연베이지 3면 · 005 메이플 1면</span>
+            <span class="cn">연베이지 3면 · 005 메이플&nbsp;1면</span>
             <span class="tip">가장 많이 찾는 조합 · 오염 관리가 편해요</span>
           </span>
         </label>
@@ -1833,7 +1837,7 @@ html.is-express .cbox.wide .bd{flex-wrap:wrap;row-gap:2px}
           <span class="bd">
             <span class="duo" aria-hidden="true"><i style="--c:#F2EEE5"></i><i class="wood" style="--c:#DDD8CC"></i></span>
             <span class="t">클린 화이트</span>
-            <span class="cn">화이트 3면 · 004 화이트워시 1면</span>
+            <span class="cn">화이트 3면 · 004 화이트워시&nbsp;1면</span>
             <span class="tip">화사하고 넓어 보여요 (밝은 톤이라 관리 주의)</span>
           </span>
         </label>
@@ -1841,7 +1845,7 @@ html.is-express .cbox.wide .bd{flex-wrap:wrap;row-gap:2px}
           <span class="bd">
             <span class="duo" aria-hidden="true"><i style="--c:#26292C"></i><i class="wood" style="--c:#F0EFEA"></i></span>
             <span class="t">블랙 &amp; 화이트</span>
-            <span class="cn">블랙 3면 · 003 화이트 1면</span>
+            <span class="cn">블랙 3면 · 003 화이트&nbsp;1면</span>
             <span class="tip">선명한 모노톤 (먼지 관리 주의)</span>
           </span>
         </label>
@@ -1849,7 +1853,7 @@ html.is-express .cbox.wide .bd{flex-wrap:wrap;row-gap:2px}
           <span class="bd">
             <span class="duo" aria-hidden="true"><i style="--c:#C3C0B8"></i><i class="wood" style="--c:#514032"></i></span>
             <span class="t">모던 다크</span>
-            <span class="cn">연그레이 3면 · 008 다크 월넛 1면</span>
+            <span class="cn">연그레이 3면 · 008 다크 월넛&nbsp;1면</span>
             <span class="tip">차분하고 묵직한 작업실 톤 · 관리 무난해요</span>
           </span>
         </label>
@@ -2312,7 +2316,7 @@ html.is-express .cbox.wide .bd{flex-wrap:wrap;row-gap:2px}
     .observe(done, { attributes: true, attributeFilter: ["hidden"] });
 })();
 </script>
-<script defer src="assets/quote-quick.js?v=20261231d"></script>
+<script defer src="assets/quote-quick.js?v=20261231e"></script>
 <script defer src="assets/quote-share.js?v=20261231d"></script>
 <script src="assets/beo-biz.js?v=20261215a" defer></script>
 <script src="assets/atelier-sub.js?v=20261202b" defer></script>
