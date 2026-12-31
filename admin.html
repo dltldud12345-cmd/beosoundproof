@@ -2989,6 +2989,21 @@
   .crew-wchip:active{background:#E3F0FB}
   .crew-add{justify-self:start;min-height:40px;padding:0 var(--sp-2);border:1px dashed #9DB8D2;background:#fff;border-radius:var(--r-sm);font-size:var(--fs-2);font-weight:800;color:#274B6E;font-family:inherit}
   .crew-add:active{background:#EDF4FB}
+  /* 사람 삭제 (2026-12-31) — 칩·프리셋에서만 숨김 · 과거 [인건비] 기록 무접촉 */
+  .crew-tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-width:0}
+  .crew-rm{min-height:40px;padding:0 var(--sp-2);border:1px solid #E4B4AE;background:#FFF6F4;border-radius:var(--r-sm);font-size:var(--fs-2);font-weight:800;color:#B3261E;font-family:inherit;white-space:nowrap}
+  .crew-rm:active{background:#FDECEC}
+  .crew-rmbox{display:grid;gap:6px;min-width:0;padding:var(--sp-1);border:1px solid #E4D6D3;border-radius:var(--r-sm);background:#FFFDFC}
+  .crew-rm-hd{font-size:var(--fs-1);font-weight:700;color:#6B4E4A;line-height:1.4;word-break:keep-all}
+  .crew-rm-list{display:grid;gap:5px;min-width:0}
+  .crew-rm-row{display:flex;align-items:center;gap:6px;min-width:0;padding:3px 4px 3px 10px;border:1px solid #D6E2EF;border-radius:var(--r-sm);background:#fff}
+  .crew-rm-nm{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-2);font-weight:800;color:#274B6E}
+  .crew-rm-del,.crew-rm-back{flex:0 0 auto;min-height:40px;padding:0 12px;border-radius:var(--r-sm);font-size:var(--fs-2);font-weight:800;font-family:inherit;white-space:nowrap}
+  .crew-rm-del{border:1px solid #E4B4AE;background:#FFF6F4;color:#B3261E}
+  .crew-rm-back{border:1px solid #9FD3B4;background:#E6F5EC;color:#155F51}
+  .crew-rm-hidwrap{display:grid;gap:5px;min-width:0;padding-top:6px;border-top:1px dashed #E4D6D3}
+  .crew-rm-hidlb{font-size:var(--fs-1);font-weight:800;color:#5E7488}
+  .crew-rm-empty{font-size:var(--fs-1);font-weight:700;color:var(--muted);line-height:1.4;word-break:keep-all}
   .crew-addbox{display:flex;gap:6px;align-items:center;min-width:0}
   .crew-new-name{flex:1 1 auto;min-width:0;height:40px;box-sizing:border-box;border:1px solid #C9D8E8;background:#fff;border-radius:var(--r-sm);padding:0 var(--sp-1);font-size:var(--fs-3);font-weight:700;color:var(--ink);font-family:inherit;-webkit-appearance:none;appearance:none}
   .crew-new-name:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px rgba(30,142,120,.12)}
@@ -3019,6 +3034,7 @@
     .crew-wchip{min-height:44px}
     .crew-addall{min-height:44px}
     .crew-add{min-height:44px;padding:0 var(--sp-2);font-size:var(--fs-2)}
+    .crew-rm,.crew-rm-del,.crew-rm-back{min-height:44px}
     .crew-new-go{min-height:44px}
     .crew-row{grid-template-columns:minmax(0,1fr) 96px 44px}
     /* 모달 안 주요 버튼·결제 칩도 44px 터치 영역 */
@@ -4698,7 +4714,7 @@
     <div class="dw-rows" id="wq-rows"></div>
     <button type="button" class="dw-directbtn" id="wq-direct-toggle" aria-expanded="false" aria-controls="wq-direct">＋ 직접 입력</button>
     <div class="dw-direct" id="wq-direct" hidden>
-      <label class="dw-field">이름<input id="wq-name" type="text" maxlength="24" autocomplete="off" placeholder="예: 일홍지"></label>
+      <label class="dw-field">이름<input id="wq-name" type="text" maxlength="24" autocomplete="off" placeholder="예: 이한용"></label>
       <label class="dw-field">금액 (원 · 세금계산서는 공급가)<input id="wq-amt" type="text" inputmode="numeric" autocomplete="off" placeholder="예: 180,000"></label>
       <div class="dw-seg" role="group" aria-label="정산 구분">
         <button type="button" class="dw-segbtn" data-wq-dtype="cash" aria-pressed="true">일용직</button>
@@ -4724,7 +4740,7 @@
     <label class="dw-field">날짜<input id="wo-date" type="date"></label>
     <div class="dw-presets" id="wo-presets" role="group" aria-label="일당 프리셋"></div>
     <div class="dw-form">
-      <label class="dw-field">이름<input id="wo-name" type="text" maxlength="24" autocomplete="off" placeholder="예: 일홍지"></label>
+      <label class="dw-field">이름<input id="wo-name" type="text" maxlength="24" autocomplete="off" placeholder="예: 이한용"></label>
       <label class="dw-field">금액 (원 · 세금계산서는 공급가)<input id="wo-amt" type="text" inputmode="numeric" autocomplete="off" placeholder="예: 180,000"></label>
       <div class="dw-seg" role="group" aria-label="정산 구분">
         <button type="button" class="dw-segbtn" data-wo-type="cash" aria-pressed="true">일용직</button>
@@ -4867,12 +4883,11 @@
 <datalist id="crew-names">
   <option value="박 사장님"></option>
   <option value="이한용"></option>
-  <option value="일홍지"></option>
 </datalist>
 <script src="assets/beo-weather.js?v=20261215a"></script>
 <script src="assets/beo-photo-viewer.js?v=20261223a"></script>
 <script src="assets/beo-offer.js?v=20261222a"></script>
-<script src="assets/beo-labor.js?v=20261225a"></script>
+<script src="assets/beo-labor.js?v=20261231a"></script>
 <script src="assets/beo-pay-math.js?v=20261228a"></script>
 <script>
 (function(){
@@ -6688,7 +6703,7 @@
     toast._t = setTimeout(function(){ el.classList.remove("show"); el.classList.remove("has-act"); }, 4000);
   }
   function rpc(name, body){
-    return fetch(SB.url + "/rest/v1/rpc/" + name, {
+    return fetch(SB.url + "/rest" + "/v1/rpc/" + name, {
       method: "POST",
       headers: {
         "apikey": SB.key,
@@ -9479,23 +9494,80 @@ function openContractModal(q){
     });
     return out;
   }
+  /* 기본 빠른 선택 칩의 금액 — 프리셋(WQ_PRESETS)의 기본값을 그대로 쓴다 (세금계산서는 공급가) */
+  function crewQuickWage(name){
+    var nm = LABOR.cleanName(name);
+    for (var i = 0; i < WQ_PRESETS.length; i++){
+      if (LABOR.cleanName(WQ_PRESETS[i].name) === nm) return WQ_PRESETS[i].type === "tax" ? crewTaxSupply(WQ_PRESETS[i].amount) : WQ_PRESETS[i].amount;
+    }
+    return 0;
+  }
   function crewChipList(){
-    var fixed = crewFixedLoad();
+    var hidden = LABOR.hiddenLoad();
+    function hid(n){ return hidden.indexOf(LABOR.cleanName(n)) >= 0; }
+    var fixed = crewFixedLoad().filter(function(f){ return !hid(f.name); });
     var recent = crewRecentLoad(8).filter(function(r){
-      return !fixed.some(function(f){ return f.name === r.name; });
+      return !hid(r.name) && !fixed.some(function(f){ return f.name === r.name; });
     }).map(function(r){
       var type = r.type === "tax" ? "tax" : "cash";
       return { name: r.name, wage: type === "tax" ? crewTaxSupply(r.amount) : r.amount, type: type };
     });
     var quick = [];
     LABOR.QUICK.forEach(function(n){
-      if (fixed.some(function(f){ return f.name === n; }) || recent.some(function(r){ return r.name === n; })) return;
-      quick.push({ name: n, wage: 0, type: crewAutoType(n) });
+      if (hid(n) || fixed.some(function(f){ return f.name === n; }) || recent.some(function(r){ return r.name === n; })) return;
+      quick.push({ name: n, wage: crewQuickWage(n), type: crewAutoType(n) });
     });
     return {
       fixed: fixed.map(function(f){ return { name: f.name, wage: f.defaultWage, type: f.type === "tax" ? "tax" : "cash" }; }),
       recent: recent, quick: quick
     };
+  }
+  /* 사람 삭제 패널 — 사람 칩·프리셋에 나오는 이름 목록(숨김 제외) · 숨긴 사람은 되돌리기 */
+  function crewRemoveNames(){
+    var lists = crewChipList();
+    var names = [];
+    function put(n){ n = LABOR.cleanName(n); if (n && names.indexOf(n) < 0) names.push(n); }
+    lists.fixed.forEach(function(f){ put(f.name); });
+    lists.recent.forEach(function(r){ put(r.name); });
+    lists.quick.forEach(function(q){ put(q.name); });
+    WQ_PRESETS.forEach(function(p){ put(p.name); });
+    return names;
+  }
+  function crewPaintRemove(prefix){
+    var listEl = document.getElementById(prefix + "-crew-rm-list");
+    if (!listEl) return;
+    var names = LABOR.hiddenFilter(crewRemoveNames());
+    listEl.innerHTML = names.length
+      ? names.map(function(n){
+          return '<div class="crew-rm-row"><span class="crew-rm-nm">' + esc(n) + '</span>'
+            + '<button type="button" class="crew-rm-del" data-crew-hide="' + esc(n) + '" aria-label="' + esc(n + " 사람 목록에서 삭제") + '">삭제</button></div>';
+        }).join("")
+      : '<div class="crew-rm-empty">삭제할 사람이 없습니다 — ＋ 사람 추가로 넣은 이름은 여기서 지울 수 있습니다</div>';
+    var hid = LABOR.hiddenLoad();
+    var wrap = document.getElementById(prefix + "-crew-rm-hidwrap");
+    var hidEl = document.getElementById(prefix + "-crew-rm-hid");
+    if (wrap && hidEl){
+      wrap.hidden = !hid.length;
+      hidEl.innerHTML = hid.map(function(n){
+        return '<div class="crew-rm-row"><span class="crew-rm-nm">' + esc(n) + '</span>'
+          + '<button type="button" class="crew-rm-back" data-crew-unhide="' + esc(n) + '" aria-label="' + esc(n + " 사람 목록에 되돌리기") + '">되돌리기</button></div>';
+      }).join("");
+    }
+  }
+  function crewHideWorker(prefix, name){
+    var nm = LABOR.cleanName(name);
+    if (!nm) return;
+    if (!confirm("‘" + nm + "’을(를) 사람 목록에서 삭제할까요?\n\n· 사람 칩·프리셋·이름 제안에서 사라집니다.\n· 과거 일정에 저장된 [인건비] 기록은 그대로 남습니다.\n· 아래 ‘숨긴 사람’에서 되돌릴 수 있습니다.")) return;
+    LABOR.hiddenAdd(nm);
+    crewPaintChips(prefix);
+    toast("‘" + nm + "’ 사람 목록에서 삭제 — 과거 기록은 그대로입니다");
+  }
+  function crewUnhideWorker(prefix, name){
+    var nm = LABOR.cleanName(name);
+    if (!nm) return;
+    LABOR.hiddenRemove(nm);
+    crewPaintChips(prefix);
+    toast("‘" + nm + "’ 사람 목록에 되돌렸습니다");
   }
   function crewChipHtml(c, isFixed){
     var wage = Math.round(Number(c.wage) || 0);
@@ -9530,10 +9602,21 @@ function openContractModal(q){
       +   '<div class="crew-sec-hd"><span class="crew-sec-lb" id="' + prefix + '-crew-wage-lb">금액 원터치 — 사람을 먼저 추가하세요</span></div>'
       +   '<div class="crew-wchips" role="group" aria-label="일당 금액 프리셋">' + presets + '</div>'
       + '</div>'
-      + '<button type="button" class="crew-add" data-crew-addtoggle aria-expanded="false" aria-controls="' + prefix + '-crew-addbox">＋ 사람 추가 (새 이름)</button>'
+      + '<div class="crew-tools">'
+      +   '<button type="button" class="crew-add" data-crew-addtoggle aria-expanded="false" aria-controls="' + prefix + '-crew-addbox">＋ 사람 추가 (새 이름)</button>'
+      +   '<button type="button" class="crew-rm" data-crew-rmtoggle aria-expanded="false" aria-controls="' + prefix + '-crew-rmbox">사람 삭제</button>'
+      + '</div>'
       + '<div class="crew-addbox" id="' + prefix + '-crew-addbox" hidden>'
       +   '<input type="text" class="crew-new-name" id="' + prefix + '-crew-new-name" placeholder="새 작업자 이름 (예: 이한용)" aria-label="새 작업자 이름" autocomplete="off" maxlength="24">'
       +   '<button type="button" class="crew-new-go" data-crew-addnew>추가</button>'
+      + '</div>'
+      + '<div class="crew-rmbox" id="' + prefix + '-crew-rmbox" hidden>'
+      +   '<div class="crew-rm-hd">사람 칩·프리셋에서만 삭제됩니다 · 과거 일정의 [인건비] 기록은 그대로 남습니다</div>'
+      +   '<div class="crew-rm-list" id="' + prefix + '-crew-rm-list" role="group" aria-label="사람 목록에서 삭제"></div>'
+      +   '<div class="crew-rm-hidwrap" id="' + prefix + '-crew-rm-hidwrap" hidden>'
+      +     '<div class="crew-rm-hidlb">숨긴 사람 — 되돌리기</div>'
+      +     '<div class="crew-rm-list" id="' + prefix + '-crew-rm-hid" role="group" aria-label="숨긴 사람 되돌리기"></div>'
+      +   '</div>'
       + '</div>'
       + '<div class="crew-sum" id="' + prefix + '-crew-sum" aria-live="polite"></div>'
       + '<div class="crew-live idle" id="' + prefix + '-crew-live">공급가액을 입력하면 예상 순수익이 바로 계산됩니다 · 부가세 별도(공급가액) 기준</div>';
@@ -9677,9 +9760,10 @@ function openContractModal(q){
       function put(n){ n = LABOR.cleanName(n); if (n && names.indexOf(n) < 0) names.push(n); }
       lists.fixed.forEach(function(f){ put(f.name); });
       lists.recent.forEach(function(r){ put(r.name); });
-      LABOR.QUICK.forEach(put);
+      LABOR.QUICK.forEach(function(n){ if (!LABOR.hiddenHas(n)) put(n); });
       dl.innerHTML = names.map(function(n){ return '<option value="' + esc(n) + '"></option>'; }).join("");
     }
+    crewPaintRemove(prefix);
   }
   function crewActiveRow(prefix){
     var rowsEl = document.getElementById(prefix + "-crew-rows");
@@ -9772,6 +9856,8 @@ function openContractModal(q){
     }
     var rowsEl = document.getElementById(prefix + "-crew-rows");
     var dup = rowsEl ? Array.prototype.filter.call(rowsEl.querySelectorAll(".crew-name"), function(i){ return i.value.trim() === nm; })[0] : null;
+    LABOR.hiddenRemove(nm);   /* 직접 다시 넣은 이름은 숨김 해제 */
+    crewPaintChips(prefix);
     if (dup){
       var drow = dup.closest("[data-crew-row]");
       if (drow) crewSetActive(prefix, drow);
@@ -9790,7 +9876,7 @@ function openContractModal(q){
     toast(nm + " 추가 (" + crewTypeWord(type) + ") — 금액을 눌러 주세요");
   }
   function crewAddAllFixed(prefix){
-    var list = crewFixedLoad();
+    var list = LABOR.hiddenFilter(crewFixedLoad());
     if (!list.length) return;
     var rowsEl = document.getElementById(prefix + "-crew-rows");
     if (!rowsEl) return;
@@ -9843,6 +9929,7 @@ function openContractModal(q){
     } else {
       list.push({ name: name, defaultWage: sp.supply, type: sp.type });
       crewFixedSave(list);
+      LABOR.hiddenRemove(name);   /* 고정한 이름은 숨김 해제 */
       toast("📌 " + name + " 고정 저장" + (sp.supply ? (sp.type === "tax" ? " · 공급가 " + won(sp.supply) + " (+부가세 " + won(sp.vat) + ")" : " · " + won(sp.supply)) : "") + " — 다음 일정부터 한 번에");
     }
     crewPaintChips(prefix);
@@ -9905,6 +9992,20 @@ function openContractModal(q){
       }
       var go = t.closest("[data-crew-addnew]");
       if (go){ crewAddNew(prefix); return; }
+      var rmt = t.closest("[data-crew-rmtoggle]");
+      if (rmt){
+        var rb = document.getElementById(prefix + "-crew-rmbox");
+        if (rb){
+          rb.hidden = !rb.hidden;
+          rmt.setAttribute("aria-expanded", rb.hidden ? "false" : "true");
+          if (!rb.hidden) crewPaintRemove(prefix);
+        }
+        return;
+      }
+      var hb = t.closest("[data-crew-hide]");
+      if (hb){ crewHideWorker(prefix, hb.getAttribute("data-crew-hide") || ""); return; }
+      var ub = t.closest("[data-crew-unhide]");
+      if (ub){ crewUnhideWorker(prefix, ub.getAttribute("data-crew-unhide") || ""); return; }
       var wc = t.closest("[data-crew-wage]");
       if (wc){ crewApplyWage(prefix, wc.getAttribute("data-crew-wage")); return; }
       var tp = t.closest("[data-crew-type]");
@@ -10086,16 +10187,13 @@ function openContractModal(q){
   /* ============================================================
      💸 일당 원탭 · 지급 관리 시트 (#wage-quick · 2026-12-25 Phase 1)
      - 현장 카드 ＋ 일당 / 👷 뱃지를 누르면 열린다.
-     - 프리셋 1탭 = 이 현장에 바로 추가·저장(미지급 기본 · 박 사장님=계산서 / 일홍지·이한용=현금).
+     - 프리셋 1탭 = 이 현장에 바로 추가·저장(미지급 기본 · 박 사장님=계산서 / 이한용=현금).
      - 행마다 [미지급|지급 완료] · [현금|계산서] 44px 토글 · ✕ 삭제 — 누르면 즉시 저장.
      - 저장 경로: 메인 일정 = pipe.labor/laborPaid + [인건비]·[인건비지급] 메모 태그 /
        외부 일정 = extServerSave([외부계약] JSON + [인건비]·[인건비지급]).
      ============================================================ */
   var WQ_PRESETS = [
     { name: "박 사장님", amount: 440000, type: "tax",  label: "박 사장님 40만+부가세" },
-    { name: "일홍지",   amount: 170000, type: "cash", label: "일홍지 17만" },
-    { name: "일홍지",   amount: 180000, type: "cash", label: "일홍지 18만" },
-    { name: "일홍지",   amount: 200000, type: "cash", label: "일홍지 20만" },
     { name: "이한용",   amount: 180000, type: "cash", label: "이한용 18만" }
   ];
   var WQ = { kind: "", id: "", crews: [], paid: [] };
@@ -10181,9 +10279,13 @@ function openContractModal(q){
   function wqPaint(){
     var pEl = document.getElementById("wq-presets");
     if (pEl){
-      pEl.innerHTML = WQ_PRESETS.map(function(p, i){
+      var wqHid = LABOR.hiddenLoad();
+      var wqHtml = WQ_PRESETS.map(function(p, i){
+        if (wqHid.indexOf(LABOR.cleanName(p.name)) >= 0) return "";   /* 사람 삭제로 숨긴 이름은 프리셋에서도 뺀다 */
         return '<button type="button" class="dw-preset" data-wq-preset="' + i + '">＋ ' + esc(p.label) + '</button>';
       }).join("");
+      pEl.innerHTML = wqHtml;
+      pEl.hidden = !wqHtml;
     }
     var rEl = document.getElementById("wq-rows");
     if (!rEl) return;
@@ -10304,9 +10406,11 @@ function openContractModal(q){
   }
   function wqAddDirect(){
     if (WQ_BUSY) return;
-    var nm = LABOR.cleanName((document.getElementById("wq-name") || {}).value || "") || "인력";
+    var nmRaw = LABOR.cleanName((document.getElementById("wq-name") || {}).value || "");
+    var nm = nmRaw || "인력";
     var typed = crewAmtOf((document.getElementById("wq-amt") || {}).value || "");
     if (!typed){ toast("일당 금액을 넣어 주세요"); var ai = document.getElementById("wq-amt"); if (ai){ try { ai.focus(); } catch (e) {} } return; }
+    if (nmRaw) LABOR.hiddenRemove(nmRaw);   /* 직접 다시 넣은 이름은 숨김 해제 */
     var type = wqSegVal("wq-direct", "data-wq-dtype") === "tax" ? "tax" : "cash";
     /* 세금계산서는 입력한 금액이 공급가 — 부가세 10%를 더한 총액으로 저장한다 */
     var amt = type === "tax" ? crewTaxTotal(typed) : typed;
@@ -10347,9 +10451,13 @@ function openContractModal(q){
     if (WO_EDIT_ID && !e){ toast("일정 외 일당을 찾지 못했습니다"); return; }
     var pEl = document.getElementById("wo-presets");
     if (pEl){
-      pEl.innerHTML = WQ_PRESETS.map(function(p, i){
+      var woHid = LABOR.hiddenLoad();
+      var woHtml = WQ_PRESETS.map(function(p, i){
+        if (woHid.indexOf(LABOR.cleanName(p.name)) >= 0) return "";   /* 사람 삭제로 숨긴 이름은 프리셋에서도 뺀다 */
         return '<button type="button" class="dw-preset" data-wo-preset="' + i + '">＋ ' + esc(p.label) + '</button>';
       }).join("");
+      pEl.innerHTML = woHtml;
+      pEl.hidden = !woHtml;
     }
     var tEl = document.getElementById("wo-title");
     if (tEl) tEl.textContent = e ? "✏️ 일정 외 일당 수정" : "＋ 일정 외 일당";
@@ -10383,9 +10491,11 @@ function openContractModal(q){
   function woSave(){
     var dateV = validDay((document.getElementById("wo-date") || {}).value);
     if (!dateV){ toast("날짜를 넣어 주세요"); return; }
-    var nm = LABOR.cleanName((document.getElementById("wo-name") || {}).value || "") || "인력";
+    var nmRaw = LABOR.cleanName((document.getElementById("wo-name") || {}).value || "");
+    var nm = nmRaw || "인력";
     var typed = crewAmtOf((document.getElementById("wo-amt") || {}).value || "");
     if (!typed){ toast("일당 금액을 넣어 주세요"); return; }
+    if (nmRaw) LABOR.hiddenRemove(nmRaw);   /* 직접 다시 넣은 이름은 숨김 해제 */
     var type = woSegVal("data-wo-type") === "tax" ? "tax" : "cash";
     var amt = type === "tax" ? crewTaxTotal(typed) : typed;
     var paidOn = woSegVal("data-wo-paid") === "1";
