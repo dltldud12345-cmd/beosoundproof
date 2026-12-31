@@ -217,6 +217,8 @@
   }
   .spec-item .sl{font-size:11px;font-weight:700;color:var(--muted)}
   .spec-item .sv{font-size:13.5px;font-weight:800;color:var(--ink);margin-top:2px}
+  /* 2026-12-31 — 스펙 5칸 홀수 마지막(동의)이 2+2+1(모바일)·4+1(1440)로 홀로 남던 것 → 마지막 홀수 칸 전폭 */
+  .spec-grid .spec-item:last-child:nth-child(odd){grid-column:1/-1}
 
   /* Route (From -> To) */
   .route{
@@ -357,7 +359,18 @@
   /* 2026-12-31 · 390px 카드 상태 버튼 5개 — ‘설치 완료’ 단독 줄바꿈 없이 균등 1줄 플렉스 */
   @media (max-width:430px){
     .stage-bar{flex-wrap:nowrap;gap:4px}
-    .stage-bar .sp{flex:1 1 auto;min-width:0;padding:0 5px;font-size:11.5px;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;text-overflow:ellipsis}
+    .stage-bar .sp{flex:1 1 auto;min-width:44px;padding:0 5px;font-size:11.5px;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;text-overflow:ellipsis}
+  }
+
+  /* 2026-12-31 — 360 카드 meta(사진 N장) 2+1 고아 줄: 380 이하에서 펼치기 버튼을 헤드 위 오른쪽 블록으로 내려 본문 폭 확보 */
+  @media (max-width:380px){
+    .qs-toggle{float:none;display:block;margin:0 0 6px auto}
+  }
+
+  /* 2026-12-31 — 설치 예정일 행 2+1 어긋남(날짜는 라벨 오른쪽, 시간은 다음 줄 왼쪽) → ≤600 라벨 한 줄 위, 날짜·시간 같은 줄 균등 2열 */
+  @media (max-width:600px){
+    .inst-row .inst-l{flex:1 1 100%}
+    .inst-row .inst-in{flex:1 1 0;min-width:0}
   }
 </style>
 <link rel="stylesheet" href="assets/beo-photo-viewer.css?v=20261223a">
