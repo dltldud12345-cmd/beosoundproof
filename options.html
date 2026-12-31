@@ -657,6 +657,9 @@ button{cursor:pointer}
 
 /* ---------- OG-01~03: 링크 오류 · 입금 전 게이트 ---------- */
 body.is-gate{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+/* 2027-01-01 · 게이트 첫 페인트부터 상단바 숨김(renderMissing 의 #top.hidden 과 같은 상태) → 1440 CLS 0. 입금 확인 전 게이트(is-unpaid)는 상단바를 그대로 보인다 */
+body.is-gate #top{display:none}
+body.is-gate.is-unpaid #top{display:block}
 body.is-gate .wrap{flex:1;display:flex;align-items:center;justify-content:center;width:100%;padding:26px 14px 22px}
 body.is-gate .foot{padding-bottom:26px}
 body.is-gate .empty{margin:0;width:100%;max-width:460px;padding:30px 22px 26px;border-radius:24px}
@@ -783,7 +786,8 @@ body.is-gate .empty .gate-note{margin:12px 0 0;font-size:12.5px;line-height:1.6;
 }
 </script>
 </head>
-<body>
+<body class="is-gate">
+<script>/* 2027-01-01 · 게이트 1440 CLS 0 — 링크(?r·?c)가 있으면 첫 페인트 전에 게이트 레이아웃(is-gate)을 해제한다. 유효 링크는 render(true)가 앱 화면을 그리고, 게이트 화면(renderMissing·renderUnpaid)은 본문 끝 스크립트가 is-gate 를 다시 붙인다 */if(/[?&][rc]=/.test(location.search))document.body.classList.remove('is-gate');</script>
 <a class="skip" href="#app">본문으로 바로가기</a>
 <header class="top" id="top">
   <div class="top-in">
@@ -1041,7 +1045,7 @@ document.addEventListener('DOMContentLoaded', function(){
     $('#topName').textContent = (contract.n || '고객') + ' 님';
     $('#topSpec').textContent = O.grade(contract.g).label + ' · ' + O.won(contract.w) + ' × ' + O.won(contract.d) + ' × ' + O.won(contract.h) + ' mm';
     $('#topAmt').textContent = won(contract.amt);
-    document.body.classList.add('is-gate');
+    document.body.classList.add('is-gate', 'is-unpaid');
     app.innerHTML = '<div class="empty gate-card">'
       + '<h1>아직 입금 확인 전입니다</h1>'
       + '<p>계약금 입금이 확인되면 내부 분위기를 고를 수 있습니다.<br>입금 확인 후 받은 링크로 다시 열어 주세요.</p>'
@@ -1801,6 +1805,7 @@ document.addEventListener('DOMContentLoaded', function(){
      (스크롤 위치 유지 · 깜빡임 0 · 미리보기 카드와 3D iframe 은 그대로 둠). */
   function render(first, scope){
     if (!contract) return;
+    document.body.classList.remove('is-gate');
     var isResult = mode === 'result';
     var cal = O.compute(contract, sel);
     document.title = (contract.n ? contract.n + ' 님 · ' : '') + (isResult ? '고르신 옵션표' : '내 부스 분위기 고르기') + ' | 베오방음';
