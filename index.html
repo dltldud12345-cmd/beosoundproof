@@ -514,6 +514,12 @@
   .included ul{display:flex;flex-wrap:wrap;gap:8px 32px}
   .included li{display:inline-flex;align-items:center;gap:8px;font-size:var(--fs-4);color:rgba(244,241,234,.92)}
   .included svg{width:15px;height:15px;stroke:var(--accent-light);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+  /* 2026-12-31 · 360·390 실측 — 2+2+2+1 고아 줄바꿈/들쭉날쭉한 2열 → 2열 등폭 그리드 + 마지막 홀수 항목(시스템도어) 전폭 중앙.
+     7개가 한 줄에 다 들어가는 1,217px 이상은 기존 flex 한 줄 그대로. */
+  @media (max-width:1216px){
+    .included ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px}
+    .included li:last-child:nth-child(odd){grid-column:1 / -1;justify-content:center}
+  }
   .lineup-note{margin-top:16px;font-size:var(--fs-3);line-height:1.75;color:rgba(244,241,234,.6)}
 
   /* ============ 3d configurator ============ */
@@ -1223,7 +1229,7 @@ html.mk-open{overflow:hidden}
 .mk-meta .loc{color:var(--muted);font-weight:600}
 .mk-type{display:inline-flex;align-items:center;padding:2px 8px;border-radius:var(--r-pill);background:var(--accent-tint);color:var(--accent-dark);font-size:var(--fs-1);font-weight:800;letter-spacing:-.01em;line-height:1.6;white-space:nowrap}
 .mk-dl dd .mk-type{margin-top:1px}
-.mk-title{font-size:var(--fs-5);font-weight:800;letter-spacing:-.03em;line-height:1.42;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mk-title{font-size:var(--fs-5);font-weight:800;letter-spacing:-.03em;line-height:1.42;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:keep-all;text-wrap:balance}
 .mk-spec{font-size:var(--fs-3);color:var(--body);line-height:1.5}
 .mk-price{margin-top:2px;font-size:var(--fs-5);font-weight:800;letter-spacing:-.03em}
 .mk-price small{font-size:var(--fs-2);font-weight:600;color:var(--muted);margin-left:4px}
