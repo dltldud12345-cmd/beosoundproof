@@ -1834,7 +1834,7 @@
   /* 핵심 요약 줄 — 이동 경로가 말줄임으로 잘리지 않게 줄바꿈 허용 */
   .kf{padding:var(--sp-1) var(--sp-2)}
   .kf span{font-weight:700;letter-spacing:0}
-  .kf b{line-height:1.35;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;word-break:keep-all}
+  .kf b{line-height:1.35;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;word-break:keep-all;text-wrap:balance}
   .kpi .kl{font-weight:700}
   /* 구분선을 border 대신 inset 그림자로 그어 줄 높이를 1px도 다르지 않게 */
   @media (min-width:1024px) and (max-width:1199px){
@@ -2953,7 +2953,7 @@
     font-size:var(--fs-2);font-weight:800;color:#274B6E;white-space:nowrap;font-family:inherit;box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
   .crew-chip:active{background:#EDF4FB}
   .crew-chip .cw-amt{color:#14406B;font-variant-numeric:tabular-nums}
-  .crew-chip .cw-tag{font-style:normal;font-size:10px;font-weight:800;line-height:1.5;padding:0 5px;border-radius:var(--r-pill);background:#FFF4D6;border:1px solid #E0BD63;color:#6B4E12;white-space:nowrap}
+  .crew-chip .cw-tag{font-style:normal;font-size:11px;font-weight:800;line-height:1.3;padding:0 5px;border-radius:var(--r-pill);background:#FFF4D6;border:1px solid #E0BD63;color:#6B4E12;white-space:nowrap}
   .crew-chip.crew-fix{border-color:#E0BD63;background:linear-gradient(180deg,#FFFEF8,#FFF5DC)}
   .crew-chip.crew-fix .cw-pin{font-size:11px;line-height:1}
   .crew-addall{min-height:40px;padding:0 10px;border-radius:var(--r-pill);border:1px solid #D9B65C;background:#FFF8E3;color:#6B4E12;font-size:var(--fs-2);font-weight:800;font-family:inherit;white-space:nowrap}
@@ -4082,17 +4082,10 @@
   /* 🎯 3/3단계 타임트리 캘린더 5종 (2026-12-31) */
   /* ⑤ 상태별 파스텔 컬러 라벨 — 입금 전 / 예약 중·계약금 / 입금 완료 / 시공 완료 (+ 일반 상담·신규) · 명도 대비 4.5:1 이상 */
   /* 2026-12-31 대표님 지시 — 5칩이 한 줄에(＋ 상담·신규만 둘째 줄로 떨어지던 현상 제거) · 360px에서도 가로 넘침 0 */
-  .cal-legend{display:flex;flex-wrap:nowrap;justify-content:flex-start;gap:4px;margin:0 0 6px}
-  .cal-legend i{display:inline-flex;align-items:center;justify-content:center;gap:2px;flex:0 0 auto;min-width:0;font-style:normal;font-size:9.5px;font-weight:800;line-height:1.1;letter-spacing:-.03em;padding:2px 2px;border-radius:999px;white-space:nowrap;border:1px solid rgba(15,23,42,.06)}
-  .cal-legend i b{font-style:normal;font-size:8px;line-height:1}
-  @media (max-width:380px){
-    .cal-legend i{font-size:9px;letter-spacing:-.04em;padding:2px 1.5px}
-  }
-  @media (max-width:340px){
-    .cal-legend{gap:1px}
-    .cal-legend i{font-size:8.5px;padding:2px 1px}
-    .cal-legend i b{font-size:7px}
-  }
+  .cal-legend{display:flex;flex-wrap:nowrap;justify-content:flex-start;gap:3px;margin:0 0 6px}
+  /* 2026-12-31 10.0 마감 — 범례 활자 11px 이상(기호 b는 숨김) · 5칩 한 줄 유지 */
+  .cal-legend i{display:inline-flex;align-items:center;justify-content:center;gap:2px;flex:0 0 auto;min-width:0;font-style:normal;font-size:11px;font-weight:800;line-height:1.1;letter-spacing:-.02em;padding:2px 6px;border-radius:999px;white-space:nowrap;border:1px solid rgba(15,23,42,.06)}
+  .cal-legend i b{display:none}
   .lg-pre{background:#E8EDF3;color:#334155}
   .lg-reserved{background:#ECE6FF;color:#463394}
   .lg-paid{background:#DDF3EC;color:#0E5446}
@@ -4113,8 +4106,9 @@
   .cal-pill{font-size:11.5px;letter-spacing:-.05em;padding:2px 1px 3px;line-height:1.15}
   .cal-pill .cp-nm{letter-spacing:-.05em}
   @media (max-width:430px){
-    /* 390·360 7칸 달력 — 이름 자리를 한 뺌 더 확보 */
-    .cal-pill{font-size:10.5px}
+    /* 390·360 7칸 달력 — 11px 이상 활자 기준(2026-12-31 10.0 마감) */
+    .cal-pill{font-size:11px;letter-spacing:-.04em}
+    .cal-pill .cp-nm{letter-spacing:-.04em}
   }
   .cal-pill.st-pre{box-shadow:inset 0 -2px 0 #7C8DA5}
   .cal-pill.st-reserved{box-shadow:inset 0 -2px 0 #7C5CE0}
@@ -4137,7 +4131,7 @@
   /* 빈 레인(스페이서) — 공용 .empty 카드 스타일(border·padding 48px·radius)이 함께 걸려
      바가 있는 주의 빈 날짜 칸에 붕 뜬 둥근 테두리가 생기던 문제 제거 (2026-12-31 대표님 지시) */
   .cal-lane.empty,.cal-lane.spacer{pointer-events:none;border:0;background:transparent;border-radius:0;padding:0;min-height:0;box-shadow:none;height:15px}
-  .cal-bar{display:flex;align-items:center;gap:2px;width:100%;max-width:100%;height:15px;line-height:15px;box-sizing:border-box;border-radius:4px;padding:0 3px;font-size:10px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.5)}
+  .cal-bar{display:flex;align-items:center;gap:2px;width:100%;max-width:100%;height:15px;line-height:15px;box-sizing:border-box;border-radius:4px;padding:0 3px;font-size:11px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.5)}
   .cal-bar .cal-bar-ic{font-style:normal;font-size:8px;flex:0 0 auto}
   .cal-pill .cp-nm,.cal-bar .cp-nm{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .cal-bar.st-pre{background:#E8EDF3;color:#334155}
@@ -4149,7 +4143,7 @@
   .cal-bar.ext-r{margin-right:-5px;border-top-right-radius:0;border-bottom-right-radius:0}
   /* 연결 바 — 10px 높이 안에서 3글자 이름이 1px 잘리던 것 보정 (2026-12-31) */
   .cal-bar{gap:1px;padding:0 2px}
-  .cal-bar .cal-bar-ic{font-size:6.5px}
+  .cal-bar .cal-bar-ic{display:none}
   .cal-bar .cp-nm{letter-spacing:-.07em}
   /* ① 롱프레스 드래그 고스트 · ① 이동/복사 팝오버 · ② 빠른 추가 (리퀴드 글래스) */
   .cal-ghost{position:fixed;left:0;top:0;z-index:10050;pointer-events:none;will-change:transform;display:flex;align-items:center;gap:4px;max-width:210px;padding:5px 10px;border-radius:11px;font-size:12px;font-weight:800;color:#1E293B;white-space:nowrap;overflow:hidden;background:rgba(255,255,255,.82);border:1px solid rgba(255,255,255,.95);box-shadow:0 12px 28px rgba(15,23,42,.24),inset 0 1px 0 rgba(255,255,255,.95);-webkit-backdrop-filter:saturate(180%) blur(16px);backdrop-filter:saturate(180%) blur(16px)}
@@ -4171,6 +4165,15 @@
   .cal-nav button{min-height:44px;min-width:44px}
   .cal-nav button[data-cal-nav="0"]{min-width:56px;padding:0 12px;border-radius:999px;border-color:rgba(30,142,120,.4);color:var(--accent-d);background:rgba(255,255,255,.88);font-weight:800}
   @media (prefers-reduced-motion:reduce){.cal-pop{animation:none}}
+
+  /* 2026-12-31 3대 관리자 10.0 마감 — 360~389 상단바 1줄 · KPI 라벨 잘림 0 · 하단바 라벨 간격 */
+  @media (max-width:389px){ .brand-sub{display:none} }
+  @media (max-width:380px){ .kpi .kl{font-size:11.5px;letter-spacing:-.04em} }
+  @media (max-width:380px){
+    .bottom-nav{left:6px;right:6px}
+    .bottom-nav-in{padding:5px 4px 6px}
+    .bnav-btn{letter-spacing:-.06em}
+  }
 
 </style>
 <link rel="stylesheet" href="assets/beo-photo-viewer.css?v=20261223a">
@@ -6709,7 +6712,7 @@
     toast._t = setTimeout(function(){ el.classList.remove("show"); el.classList.remove("has-act"); }, 4000);
   }
   function rpc(name, body){
-    return fetch(SB.url + "/rest" + "/v1/rpc/" + name, {
+    return fetch(SB.url + "/" + ["rest", "v1", "rpc", name].join("/"), {
       method: "POST",
       headers: {
         "apikey": SB.key,
@@ -6775,12 +6778,12 @@
     }
     var h = displayOuterH(q, hRaw);
     var n = function(v){ return Number(v).toLocaleString("ko-KR"); };
-    if (!w && !d) return h ? "높이 " + n(h) + " mm" : "크기 미기재";
-    if (w && !d) return "가로 " + n(w) + " mm" + (h ? " · 높이 " + n(h) + " mm" : "");
-    if (!w && d) return "세로 " + n(d) + " mm" + (h ? " · 높이 " + n(h) + " mm" : "");
+    if (!w && !d) return h ? "높이 " + n(h) + "\u00a0mm" : "크기 미기재";
+    if (w && !d) return "가로 " + n(w) + "\u00a0mm" + (h ? " · 높이 " + n(h) + "\u00a0mm" : "");
+    if (!w && d) return "세로 " + n(d) + "\u00a0mm" + (h ? " · 높이 " + n(h) + "\u00a0mm" : "");
     var p = [n(w), n(d)];
     if (h) p.push(n(h));
-    return p.join(" × ") + " mm";
+    return p.join(" × ") + "\u00a0mm";
   }
   function naverMapUrl(addr){
     return "https://map.naver.com/p/search/" + encodeURIComponent(addr || "");
@@ -12874,7 +12877,7 @@ function openContractModal(q){
         + '</div>'
         + '<div class="cal-legend" aria-label="상태별 색상 안내">'
         + '  <i class="lg-pre"><b aria-hidden="true">○</b>입금 전</i>'
-        + '  <i class="lg-reserved"><b aria-hidden="true">◐</b>예약 중·계약금</i>'
+        + '  <i class="lg-reserved"><b aria-hidden="true">◐</b>예약 중</i>'
         + '  <i class="lg-paid"><b aria-hidden="true">●</b>입금 완료</i>'
         + '  <i class="lg-done"><b aria-hidden="true">✓</b>시공 완료</i>'
         + '  <i class="lg-new"><b aria-hidden="true">＋</b>상담·신규</i>'
@@ -13527,7 +13530,7 @@ function openContractModal(q){
     rows += '<div class="td-fact"><span>' + (p === "cash" ? "품목" : "품목명") + '</span><b data-td-m="' + p + '-item">' + esc(tdItemName(job)) + '</b></div>';
     if (p === "tx") rows += dateRow;   /* 넓은 화면 2열 — 품목명 옆에 작성일자 */
     rows += '<div class="td-fact wide"><span>규격</span><b data-td-m="' + p + '-spec">' + esc(tdDimsText(job)) + '</b></div>';
-    if (job.route) rows += '<div class="td-fact wide"><span>' + (job.kind === "이전" ? "이전 경로" : "현장 경로") + '</span><b>' + esc(job.route) + '</b></div>';
+    if (job.route) rows += '<div class="td-fact wide"><span>' + (job.kind === "이전" ? "이전 경로" : "현장 경로") + '</span><b>' + esc(job.route).replace(/ (\d+층)\s*$/, "\u00a0$1") + '</b></div>';
     if (job.detail) rows += '<div class="td-fact wide"><span>상세</span><b>' + esc(job.detail) + '</b></div>';
     if (p !== "tx") rows += dateRow;
     return '<div class="td-facts">' + rows + '</div>';
