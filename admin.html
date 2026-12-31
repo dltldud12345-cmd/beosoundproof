@@ -3737,6 +3737,274 @@
     :is(#app,#ct-modal,#qi-modal,#qs-modal,#ext-modal,#edit-modal,#sched-modal,#wage-quick,#wage-only,#calc-modal) :is(input,select,textarea):not([type="checkbox"]):not([type="radio"]):not([type="file"]){font-size:16px}
     :is(#ext-memo,#ed-note,#sd-note){font-size:16px !important}   /* 인라인 style font-size:12px 우선순위 */
   }
+  /* ============================================================
+     2026-12-31 · iOS 리퀴드 글래스 리디자인 + 외부 계약 통합 UI
+     (대표님 "디자인도 좀 최신으로 바꿔 봐. 아직도 투박해. 불투명, 반투명… 기가 막히게")
+     · 성능: backdrop-filter 는 플로팅/스티키 레이어(상단바 · 하단 독 · 모달 시트 · 시트 헤더 · 토스트)에만.
+       200건 목록 카드는 blur 없이 반투명 서피스 + inset 유리 하이라이트 + 소프트 섀도로 깊이감.
+     · 가독성: 본문·라벨 대비 4.5:1 이상 유지.
+     ============================================================ */
+  :root{
+    --glass:rgba(255,255,255,.74);
+    --glass-2:rgba(255,255,255,.58);
+    --glass-stroke:rgba(15,23,42,.07);
+    --glass-hi:inset 0 1px 0 rgba(255,255,255,.88);
+    --glass-sh:0 1px 2px rgba(15,23,42,.04), 0 12px 32px -24px rgba(15,23,42,.4);
+  }
+  html{background:#E9F0EE}
+  body{
+    background-color:#EDF3F1;
+    background-image:
+      radial-gradient(1100px 560px at 8% -8%, rgba(30,142,120,.17), transparent 62%),
+      radial-gradient(900px 640px at 108% 4%, rgba(86,116,255,.13), transparent 58%),
+      radial-gradient(900px 680px at 46% 112%, rgba(255,176,102,.13), transparent 60%),
+      linear-gradient(180deg,#F2F7F5 0%,#ECF2F1 46%,#F2F1EC 100%);
+    background-repeat:no-repeat;
+  }
+
+  /* ---------- 플로팅 글래스: 상단바 ---------- */
+  .topbar{
+    background:rgba(246,251,249,.72);
+    -webkit-backdrop-filter:saturate(180%) blur(20px);
+    backdrop-filter:saturate(180%) blur(20px);
+    border-bottom:1px solid rgba(255,255,255,.6);
+    box-shadow:0 1px 0 rgba(15,23,42,.05), 0 10px 30px -26px rgba(15,23,42,.45);
+  }
+  .brand-sub{
+    background:rgba(30,142,120,.1);
+    border:1px solid rgba(30,142,120,.16);
+    -webkit-backdrop-filter:blur(6px);
+    backdrop-filter:blur(6px);
+  }
+
+  /* ---------- 플로팅 글래스: 하단 내비 독 (폰·태블릿) ---------- */
+  @media (max-width:1023px){
+    body{padding-bottom:calc(98px + env(safe-area-inset-bottom))}
+    .bottom-nav{
+      left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom));
+      border-radius:26px;border:1px solid rgba(255,255,255,.72);
+      background:rgba(247,252,250,.68);
+      -webkit-backdrop-filter:saturate(190%) blur(22px) contrast(1.04);
+      backdrop-filter:saturate(190%) blur(22px) contrast(1.04);
+      box-shadow:0 18px 44px -14px rgba(15,23,42,.3), 0 2px 8px rgba(15,23,42,.07), var(--glass-hi);
+      padding-bottom:0;overflow:hidden;
+    }
+    .bottom-nav-in{padding:5px 6px 6px}
+    .bnav-btn{border-radius:18px;transition:background-color .18s ease,color .18s ease,transform .15s ease}
+    .bnav-btn[aria-selected="true"]{
+      background:linear-gradient(180deg,rgba(30,142,120,.16),rgba(30,142,120,.07));
+      box-shadow:inset 0 0 0 1px rgba(30,142,120,.18);
+    }
+    .bnav-btn:active{transform:scale(.95)}
+    .bnav-btn[aria-selected="true"] .bnav-ico{filter:drop-shadow(0 2px 6px rgba(30,142,120,.35))}
+    .toast{bottom:112px}
+  }
+
+  /* ---------- 반투명 글래스 카드 (blur 없음 · 200건 목록 성능) ---------- */
+  .qsheet,.srow,.kpi-row,.sched-sum,.cal-box,.hub-card,.msum,.stool,.sched-note,
+  .td-receipt,.td-sumbar,.td-facts,.td-rcell,.sd-rec,.offer-box,.crew-box,.dw-card{
+    background:linear-gradient(180deg,rgba(255,255,255,.86),rgba(255,255,255,.68));
+    border:1px solid var(--glass-stroke);
+    box-shadow:var(--glass-hi), var(--glass-sh);
+  }
+  .qsheet.is-new{box-shadow:var(--glass-hi), inset 3px 0 0 var(--accent), var(--glass-sh)}
+  .srow.ext{border-left:3px solid var(--accent)}
+  .srow.is-done{opacity:.66}
+  .kpi{background:transparent}
+  .kpi[aria-pressed="true"]{
+    background:linear-gradient(180deg,rgba(30,142,120,.14),rgba(30,142,120,.06));
+    box-shadow:inset 0 -3px 0 var(--accent);
+  }
+  .cal-cell{background:rgba(255,255,255,.72);border-color:rgba(15,23,42,.06)}
+  .cal-cell.other{background:transparent}
+  .cal-cell.is-today{background:linear-gradient(180deg,rgba(30,142,120,.13),rgba(30,142,120,.05));border-color:var(--accent);box-shadow:inset 0 0 0 1px rgba(30,142,120,.35)}
+
+  /* ---------- 버튼 · 입력칸 · 칩: 유리 질감 + 마이크로 인터랙션 ---------- */
+  .abtn,.tbtn,.qmore,.blink,.calc-open,.stab,.stool-btn,.sched-mode button,.cal-nav button{
+    border:1px solid rgba(15,23,42,.09);
+    background:linear-gradient(180deg,rgba(255,255,255,.96),rgba(250,252,251,.82));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.9), 0 1px 2px rgba(15,23,42,.05);
+    transition:transform .15s cubic-bezier(.22,1,.36,1), background-color .18s ease, border-color .18s ease, box-shadow .18s ease;
+  }
+  .abtn:active,.tbtn:active,.qmore:active,.blink:active,.calc-open:active,.stab:active,.stool-btn:active,
+  .schedule-mode button:active,.paste-go:active,.qi-btn:active,.qsm-btn:active{transform:scale(.97)}
+  .abtn.solid,.btn-primary,#qdoc-new{
+    background:linear-gradient(180deg,#1F2A2E 0%,#0F1418 100%);
+    border-color:#0F1418;color:#fff;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.16), 0 8px 20px -12px rgba(15,20,24,.65);
+  }
+  .abtn.solid:hover,#qdoc-new:hover{background:#1B2428;border-color:#1B2428}
+  .abtn.done{background:linear-gradient(180deg,#239A80,#157A67);border-color:#157A67;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 8px 20px -12px rgba(21,122,103,.6)}
+  /* 색이 있는 버튼은 바탕색을 지키고 유리 하이라이트·그림자만 얹는다 */
+  .paste-go{background:linear-gradient(180deg,#19705F,#12584A);border:1px solid #12584A;color:#fff;font-weight:800;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.2), 0 8px 20px -12px rgba(18,88,74,.65);transition:transform .15s cubic-bezier(.22,1,.36,1), background-color .18s ease}
+  .paste-go.paste-photo,.paste-go.paste-clear{background:linear-gradient(180deg,rgba(255,255,255,.96),rgba(244,250,248,.9));color:#155F51;border:1px solid rgba(30,142,120,.3);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.9), 0 1px 2px rgba(15,23,42,.05)}
+  .paste-go.paste-clear{color:#41544E;border-color:rgba(15,23,42,.12)}
+  .qi-btn,.qsm-btn{border:1px solid rgba(15,23,42,.09);box-shadow:inset 0 1px 0 rgba(255,255,255,.9), 0 1px 2px rgba(15,23,42,.05);transition:transform .15s cubic-bezier(.22,1,.36,1), background-color .18s ease}
+  .qi-foot .qi-btn.share{background:linear-gradient(180deg,#239A80,#157A67);border-color:#157A67;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 8px 20px -12px rgba(21,122,103,.6)}
+  .qi-foot .qi-btn.smsonly{background:linear-gradient(180deg,#F3FAF7,#E8F5F0);border-color:rgba(30,142,120,.3);color:#155F51}
+  .qsm-btn.go{background:linear-gradient(180deg,#1F2A2E,#0F1418);border-color:#0F1418;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 8px 20px -12px rgba(15,20,24,.6)}
+  .sedit-in,.inst-in,.qi-in,.search-wrap input,.in,.paste-ta,.offer-in,input[type="date"],input[type="time"],select{
+    background-color:rgba(255,255,255,.86);
+    border-color:rgba(15,23,42,.1);
+    box-shadow:inset 0 1px 2px rgba(15,23,42,.04);
+    transition:border-color .16s ease, box-shadow .16s ease, background-color .16s ease;
+  }
+  .sedit-in:focus,.inst-in:focus,.qi-in:focus,.paste-ta:focus,.offer-in:focus{
+    background-color:#fff;border-color:var(--accent);
+    box-shadow:0 0 0 3px rgba(30,142,120,.14);
+  }
+  .pay-chip,.sp,.dl-chip,.qi-chip{
+    border:1px solid rgba(15,23,42,.09);
+    background:linear-gradient(180deg,rgba(255,255,255,.92),rgba(247,250,249,.8));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.9);
+    transition:background-color .15s ease,border-color .15s ease,color .15s ease,transform .12s ease,box-shadow .15s ease;
+  }
+  .pay-chip.on,.sp.on,.qi-chip.on,.stab[aria-pressed="true"]{
+    background:linear-gradient(180deg,#1F2A2E,#0F1418);border-color:#0F1418;color:#fff;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.18), 0 6px 14px -10px rgba(15,20,24,.6);
+  }
+  .pay-chip:active,.sp:active,.qi-chip:active,.dl-chip:active{transform:scale(.96)}
+
+  /* ---------- 상태 배지 (4단계) ---------- */
+  .sstage[data-st="pre"]{background:#EEF1F4;color:#475569}
+  .sstage[data-st="reserved"]{background:#F1EEFB;color:#5B3FB8}
+  .sstage[data-st="paid"]{background:#E7F3F0;color:#155F51}
+  .sstage[data-st="done"]{background:var(--ink);color:#fff}
+
+  /* ---------- 모달: 글래스 시트 · 스티키 글래스 헤더 ---------- */
+  #ct-modal,#qi-modal,#ext-modal,#edit-modal,#sched-modal,#calc-modal{
+    background:rgba(10,18,20,.42);
+    -webkit-backdrop-filter:blur(8px) saturate(120%);
+    backdrop-filter:blur(8px) saturate(120%);
+  }
+  .glass-sheet{
+    width:min(520px,94vw);max-height:92dvh;overflow:auto;-webkit-overflow-scrolling:touch;
+    padding:0;display:flex;flex-direction:column;gap:0;
+    background:linear-gradient(180deg,rgba(253,255,254,.9) 0%,rgba(245,250,248,.86) 100%);
+    -webkit-backdrop-filter:saturate(180%) blur(24px);
+    backdrop-filter:saturate(180%) blur(24px);
+    border:1px solid rgba(255,255,255,.72);
+    border-radius:var(--r-lg);
+    box-shadow:0 30px 80px -30px rgba(10,18,20,.6), inset 0 1px 0 rgba(255,255,255,.9);
+  }
+  .glass-sheet-ed{width:min(500px,94vw);max-height:90dvh}
+  .gs-head,.glass-head{
+    position:sticky;top:0;z-index:8;
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    padding:16px 14px 10px;
+    background:rgba(249,253,252,.74);
+    -webkit-backdrop-filter:saturate(180%) blur(20px);
+    backdrop-filter:saturate(180%) blur(20px);
+    border-bottom:1px solid rgba(15,23,42,.06);
+    box-shadow:0 1px 0 rgba(255,255,255,.7);
+  }
+  .gs-head::before,.glass-head::before{
+    content:"";position:absolute;top:6px;left:50%;transform:translateX(-50%);
+    width:38px;height:4px;border-radius:var(--r-pill);background:rgba(15,20,24,.16);
+  }
+  .gs-head b,.glass-head b{font-size:14px;font-weight:800;letter-spacing:-.03em;min-width:0;flex:1 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .gs-acts{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+  .gs-close{min-height:44px;padding:0 12px}
+  .gs-save{min-height:44px;padding:0 14px;font-size:12px;font-weight:800;white-space:nowrap}
+  .xchip .xic{font-style:normal;font-size:12px;line-height:1}
+  @media (max-width:430px){
+    #ext-brand-chips .xchip{font-size:11px;letter-spacing:-.04em;padding:4px 2px}
+  }
+  .gs-save:disabled{opacity:.6}
+  .gs-body{display:grid;gap:var(--sp-1);padding:12px 14px calc(16px + env(safe-area-inset-bottom))}
+  #sched-modal .sedit.glass-sedit{padding:0;gap:0;display:flex;flex-direction:column;
+    background:linear-gradient(180deg,rgba(253,255,254,.9) 0%,rgba(245,250,248,.86) 100%);
+    -webkit-backdrop-filter:saturate(180%) blur(24px);backdrop-filter:saturate(180%) blur(24px);
+    border:1px solid rgba(255,255,255,.72);box-shadow:0 30px 80px -30px rgba(10,18,20,.6), inset 0 1px 0 rgba(255,255,255,.9);}
+  #sched-modal .sedit.glass-sedit > .sedit-h{position:sticky;top:0;z-index:8;margin:0;padding:16px 14px 10px;background:rgba(249,253,252,.74);
+    -webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);
+    border-bottom:1px solid rgba(15,23,42,.06)}
+  #sched-modal .sedit.glass-sedit > .sedit-h::before{content:"";position:absolute;top:6px;left:50%;transform:translateX(-50%);width:38px;height:4px;border-radius:var(--r-pill);background:rgba(15,20,24,.16)}
+  .sd-body{display:grid;gap:var(--sp-1);padding:12px 14px calc(16px + env(safe-area-inset-bottom))}
+  #sched-modal .sedit::before,#edit-modal > .sheet-basic::before,#ext-modal > .sheet-basic::before{display:none}
+  @media (max-width:600px){
+    #ext-modal > .sheet-basic,#edit-modal > .sheet-basic,#sched-modal .sedit{max-height:92dvh}
+    .gs-body,.sd-body{padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+  }
+  .sheet-basic.glass-sheet,#edit-modal > .sheet-basic{padding:0 !important;gap:0 !important}
+
+  /* ---------- #ext-modal · 부스 정보 · 에어컨 · 상태 칩 ---------- */
+  .sedit-box.ext-booth{background:linear-gradient(180deg,rgba(255,255,255,.7),rgba(244,251,248,.55));border-color:rgba(15,23,42,.07)}
+  .ext-field{display:grid;gap:6px;min-width:0}
+  .ext-cap{display:flex;align-items:baseline;gap:6px;font-size:var(--fs-2);font-weight:800;color:var(--ink2);letter-spacing:-.01em}
+  .ext-cap small{font-size:var(--fs-1);font-weight:700;color:var(--muted)}
+  .ext-hint{color:#8A5A00;background:rgba(255,246,224,.85);border:1px solid rgba(201,164,90,.35);border-radius:var(--r-sm);padding:4px 8px}
+  .xchips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;min-width:0}
+  .xchips-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .xchip{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+    min-height:44px;min-width:0;width:100%;padding:4px 4px;border-radius:var(--r-md);
+    border:1px solid rgba(15,23,42,.09);
+    background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(247,250,249,.8));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.9);
+    font-size:var(--fs-2);font-weight:700;line-height:1.2;color:var(--ink2);text-align:center;
+    word-break:keep-all;overflow-wrap:anywhere;
+    transition:background-color .15s ease,border-color .15s ease,color .15s ease,transform .12s ease,box-shadow .15s ease;
+  }
+  .xchip small{font-size:var(--fs-1);font-weight:800;color:var(--accent-d);white-space:nowrap}
+  .xchip.on{border-color:var(--accent);background:linear-gradient(180deg,rgba(30,142,120,.16),rgba(30,142,120,.08));color:var(--accent-d);font-weight:800;
+    box-shadow:inset 0 0 0 1px rgba(30,142,120,.5), inset 0 1px 0 rgba(255,255,255,.8)}
+  .xchip.on small{color:var(--accent-d)}
+  .xchip:active{transform:scale(.97)}
+  .ext-custom{margin-top:0}
+  .ext-dims{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;min-width:0}
+  .ext-dims label{display:grid;gap:3px;min-width:0;font-size:var(--fs-1);font-weight:800;color:var(--muted)}
+  .ext-dims input{text-align:right;font-variant-numeric:tabular-nums;padding:0 8px}
+  .ext-ac-amt-wrap{display:grid;gap:4px;font-size:var(--fs-2);font-weight:800;color:var(--muted)}
+  .ext-ac-amt-wrap[hidden]{display:none}
+  .ext-ac-amt-wrap input{text-align:right;font-variant-numeric:tabular-nums;font-weight:800}
+  .ext-ac-line{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:var(--r-md);
+    background:linear-gradient(180deg,rgba(30,142,120,.1),rgba(30,142,120,.05));border:1px solid rgba(30,142,120,.22);font-size:var(--fs-2);font-weight:700;color:var(--ink2)}
+  .ext-ac-line[hidden]{display:none}
+  .ext-ac-line b{font-weight:800;font-variant-numeric:tabular-nums}
+  .ext-ac-line .eac-amt{color:var(--accent-d)}
+  .ext-ac-line small{font-size:var(--fs-1);font-weight:700;color:var(--muted)}
+  .ext-stage-sec{display:grid;gap:6px}
+  .ext-stage-chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;min-width:0}
+  .xstage{
+    min-height:44px;min-width:0;padding:4px 4px;border-radius:var(--r-md);
+    border:1px solid rgba(15,23,42,.09);background:linear-gradient(180deg,rgba(255,255,255,.94),rgba(247,250,249,.8));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.9);
+    font-size:var(--fs-2);font-weight:700;line-height:1.2;color:var(--ink2);text-align:center;word-break:keep-all;
+    transition:background-color .15s ease,border-color .15s ease,color .15s ease,transform .12s ease,box-shadow .15s ease;
+  }
+  .xstage[data-ext-stage="pre"].on{background:#E8EDF2;border-color:#64748B;color:#1E293B;font-weight:800;box-shadow:inset 0 0 0 1px #64748B}
+  .xstage[data-ext-stage="reserved"].on{background:linear-gradient(180deg,#EFEAFF,#E4DBFF);border-color:#5B3FB8;color:#452D96;font-weight:800;box-shadow:inset 0 0 0 1px #5B3FB8}
+  .xstage[data-ext-stage="paid"].on{background:linear-gradient(180deg,rgba(30,142,120,.18),rgba(30,142,120,.09));border-color:var(--accent);color:var(--accent-d);font-weight:800;box-shadow:inset 0 0 0 1px var(--accent)}
+  .xstage[data-ext-stage="done"].on{background:linear-gradient(180deg,#243136,#0F1418);border-color:#0F1418;color:#fff;font-weight:800;box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}
+  .xstage:active{transform:scale(.97)}
+  @media (max-width:600px){
+    .sedit-grid.ext-basic,#sched-modal .sedit-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+  @media (max-width:430px){
+    .ext-stage-chips{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+  /* 인식 원문 접기/보기 미리보기 */
+  .paste-raw{border:1px solid rgba(15,23,42,.08);border-radius:var(--r-md);background:rgba(255,255,255,.7);padding:0}
+  .paste-raw[hidden]{display:none}
+  .paste-raw summary{list-style:none;cursor:pointer;padding:8px 10px;font-size:var(--fs-2);font-weight:800;color:#14584A;display:flex;align-items:center;gap:6px}
+  .paste-raw summary::-webkit-details-marker{display:none}
+  .paste-raw summary::after{content:"▾";margin-left:auto;font-size:var(--fs-1);color:#45695F;transition:transform .18s ease}
+  .paste-raw[open] summary::after{transform:rotate(180deg)}
+  .paste-raw pre{margin:0;padding:0 10px 10px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:var(--fs-1);line-height:1.55;color:var(--ink2);white-space:pre-wrap;word-break:break-word;max-height:180px;overflow:auto}
+  .paste-acts{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;align-items:center}
+  .paste-acts .paste-status{grid-column:1 / -1}
+  .paste-go{width:100%;min-width:0;text-align:center;justify-content:center;min-height:44px;padding:0 6px;font-size:var(--fs-2)}
+  .paste-go.paste-photo,.paste-go.paste-clear{padding:0 6px}
+  #edit-modal .ed-ac-box{display:grid;gap:6px;padding:0;border:0;background:transparent}
+  #edit-modal .ext-dims input{text-align:right;font-variant-numeric:tabular-nums}
+
+  @media (prefers-reduced-motion:reduce){
+    .xchip,.xstage,.abtn,.tbtn,.pay-chip,.sp,.qi-chip,.bnav-btn,.sedit-in,.inst-in,.qi-in,.search-wrap input,.in,.paste-ta{transition:none !important}
+  }
+
 </style>
 <link rel="stylesheet" href="assets/beo-photo-viewer.css?v=20261223a">
 </head>
@@ -3863,31 +4131,98 @@
 </div>
 
 <div class="lb" id="ext-modal" hidden style="z-index:96">
-  <div class="sheet-basic" id="ext-sheet" role="dialog" aria-modal="true" aria-labelledby="ext-title" style="width:min(520px,94vw);max-height:92dvh;overflow:auto;background:#fff;border-radius:var(--r-lg);padding:var(--sp-2);display:grid;gap:var(--sp-1)">
-    <div class="sedit-h">
+  <div class="sheet-basic glass-sheet" id="ext-sheet" role="dialog" aria-modal="true" aria-labelledby="ext-title">
+    <div class="gs-head">
       <b id="ext-title">📌 외부 계약 일정 추가</b>
-      <button type="button" class="tbtn" id="ext-close">닫기</button>
+      <div class="gs-acts">
+        <button type="button" class="tbtn gs-close" id="ext-close">닫기</button>
+        <button type="button" class="abtn solid gs-save" id="ext-save-top" aria-label="저장">저장</button>
+      </div>
     </div>
-    <!-- 🗓️ 기본 정보 — 메인 일정 수정 창(sd)과 같은 칸·같은 이름 -->
-    <div class="sedit-grid">
+    <div class="gs-body">
+    <!-- 🗓️ 기본 정보 — 2열(폰)·3열(데스크톱) 6칸: 고아 칸 0 -->
+    <div class="sedit-grid ext-basic">
       <label>고객명<input id="ext-name" class="sedit-in" autocomplete="off" placeholder="홍길동"></label>
       <label>연락처<input id="ext-phone" class="sedit-in" type="tel" inputmode="tel" autocomplete="off" placeholder="010-0000-0000"></label>
       <label>구분<select id="ext-kind" class="sedit-in"><option>신규</option><option>이전</option><option>판매·철거</option><option>기타</option></select></label>
       <label>작업 날짜 (해체일)<input id="ext-date" type="date" class="sedit-in"></label>
       <label>예상 작업일<select id="ext-days" class="sedit-in"></select></label>
       <label>시작 시간<input id="ext-time" type="time" class="sedit-in" value="09:00"></label>
-      <label>상태<select id="ext-status" class="sedit-in"><option value="pre">입금 전</option><option value="paid">입금 완료</option><option value="done">시공 완료</option></select></label>
+    </div>
+    <!-- 🔄 진행 상태 4단계 — 입금 전 / 예약 중 · 계약금 / 입금 완료 / 시공 완료 (DB: new / contacted / contacted / done) -->
+    <div class="ext-sec ext-stage-sec">
+      <span class="ext-cap">진행 상태</span>
+      <input type="hidden" id="ext-status" value="pre">
+      <div class="ext-stage-chips" id="ext-stage-chips" role="radiogroup" aria-label="진행 상태">
+        <button type="button" class="xstage" data-ext-stage="pre" aria-pressed="true">입금 전</button>
+        <button type="button" class="xstage" data-ext-stage="reserved" aria-pressed="false">예약 중 · 계약금</button>
+        <button type="button" class="xstage" data-ext-stage="paid" aria-pressed="false">입금 완료</button>
+        <button type="button" class="xstage" data-ext-stage="done" aria-pressed="false">시공 완료</button>
+      </div>
     </div>
     <div class="sedit-note wday-prev" id="ext-days-prev"></div>
     <div class="paste-box" id="ext-paste-box">
-      <div class="pb-hd"><span>📋 문자·주소·부스 사진 한 번에 붙여넣기</span><small>자동 분리 · 주소·층수·엘베·부스(제조사·유형·규격·옵션)·날짜·연락처</small></div>
-      <textarea id="ext-paste" class="paste-ta" rows="3" placeholder="고객이 보낸 문자·부스 사진을 통째로 붙여넣으세요 — 주소·층수·엘베·부스 정보(제조사·유형·규격·옵션)·날짜·연락처 자동 분리"></textarea>
+      <div class="pb-hd"><span>📋 문자·주소·부스 사진 한 번에 붙여넣기</span><small>글자를 입력·수정하면 0.25초 뒤 자동 변환 · 주소·층수·엘베·부스(제조사·유형·규격·에어컨)·날짜·연락처</small></div>
+      <textarea id="ext-paste" class="paste-ta" rows="3" placeholder="고객 문자·부스 사진을 붙여넣으세요 — 주소·층수·엘베·부스 정보(제조사·유형·규격·에어컨)·날짜·연락처 자동 분리"></textarea>
       <div class="paste-acts">
         <button type="button" class="paste-go" id="ext-paste-go">자동 채우기</button>
         <label class="paste-go paste-photo" id="ext-paste-photo-btn" for="ext-paste-photo">📷 사진으로 채우기</label>
         <input type="file" id="ext-paste-photo" accept="image/*" hidden>
         <button type="button" class="paste-go paste-clear" id="ext-paste-clear">초기화</button>
         <span class="paste-status" id="ext-paste-status"></span>
+      </div>
+      <details class="paste-raw" id="ext-paste-raw" hidden>
+        <summary>🔎 인식한 원문 보기 (자동 변환에 쓴 글)</summary>
+        <pre id="ext-paste-raw-tx"></pre>
+      </details>
+    </div>
+    <!-- 🏠 부스 정보 · 에어컨 — 고객 문자·사진에서 자동 선택 -->
+    <div class="sedit-box ext-booth" id="ext-booth-box">
+      <span class="cap">🏠 부스 정보 · 에어컨</span>
+      <div class="ext-field">
+        <span class="ext-cap">부스 유형</span>
+        <input type="hidden" id="ext-type" value="">
+        <div class="xchips xchips-4" id="ext-type-chips" role="radiogroup" aria-label="부스 유형">
+          <button type="button" class="xchip" data-ext-type="슈퍼싱글" aria-pressed="false"><i class="xic" aria-hidden="true">🚪</i><span>슈퍼싱글</span></button>
+          <button type="button" class="xchip" data-ext-type="슈퍼싱글 플러스" aria-pressed="false"><i class="xic" aria-hidden="true">✨</i><span>슈퍼싱글 플러스</span></button>
+          <button type="button" class="xchip" data-ext-type="더블" aria-pressed="false"><i class="xic" aria-hidden="true">👥</i><span>더블</span></button>
+          <button type="button" class="xchip" data-ext-type="기타" aria-pressed="false"><i class="xic" aria-hidden="true">❔</i><span>잘 모름</span></button>
+        </div>
+        <div class="sedit-note ext-hint" id="ext-type-hint" hidden></div>
+      </div>
+      <div class="ext-field">
+        <span class="ext-cap">제조사</span>
+        <input type="hidden" id="ext-brand" value="">
+        <div class="xchips xchips-4" id="ext-brand-chips" role="radiogroup" aria-label="제조사">
+          <button type="button" class="xchip" data-ext-brand="베오방음" aria-pressed="false">베오방음</button>
+          <button type="button" class="xchip" data-ext-brand="드림디자인" aria-pressed="false">드림디자인</button>
+          <button type="button" class="xchip" data-ext-brand="조용한청년들" aria-pressed="false">조용한청년들</button>
+          <button type="button" class="xchip" data-ext-brand="소리지오" aria-pressed="false">소리지오</button>
+          <button type="button" class="xchip" data-ext-brand="탐소리큐브" aria-pressed="false">탐소리큐브</button>
+          <button type="button" class="xchip" data-ext-brand="바른방음" aria-pressed="false">바른방음</button>
+          <button type="button" class="xchip" data-ext-brand="__custom" aria-pressed="false">직접입력</button>
+        </div>
+        <input id="ext-brand-custom" class="sedit-in ext-custom" autocomplete="off" placeholder="제조사 이름 (예: 쉿방음부스)" hidden>
+      </div>
+      <div class="ext-field">
+        <span class="ext-cap">규격 <small>외부 크기 · mm</small></span>
+        <div class="ext-dims">
+          <label>가로<input id="ext-w" class="sedit-in" type="number" inputmode="numeric" min="0" step="10" placeholder="1900"></label>
+          <label>세로<input id="ext-d" class="sedit-in" type="number" inputmode="numeric" min="0" step="10" placeholder="1800"></label>
+          <label>높이<input id="ext-h" class="sedit-in" type="number" inputmode="numeric" min="0" step="10" placeholder="2200"></label>
+        </div>
+      </div>
+      <div class="ext-field">
+        <span class="ext-cap">❄️ 벽걸이 에어컨 <small>부가세 포함 고객가</small></span>
+        <input type="hidden" id="ext-ac" value="">
+        <div class="xchips xchips-3 ext-ac-chips" id="ext-ac-chips" role="radiogroup" aria-label="벽걸이 에어컨">
+          <button type="button" class="xchip" data-ext-ac="" aria-pressed="true">없음</button>
+          <button type="button" class="xchip" data-ext-ac="remove" aria-pressed="false">해체만 <small>+30,000원</small></button>
+          <button type="button" class="xchip" data-ext-ac="move" aria-pressed="false">해체·이동 <small>+50,000원</small></button>
+        </div>
+        <label class="ext-ac-amt-wrap" id="ext-ac-amt-wrap" hidden>에어컨 금액 (원 · 부가세 포함)
+          <input id="ext-ac-amt" class="sedit-in" type="number" min="0" step="10000" inputmode="numeric" placeholder="30000">
+        </label>
       </div>
     </div>
     <!-- 🧭 출발지 · 설치지 — sd 와 같은 sedit-box / 층수 · 엘리베이터 -->
@@ -3913,7 +4248,7 @@
       <div id="ext-lg-wrap" class="qi-lg2"></div>
       <div class="fuel-line" id="ext-fuel-line">⛽ 해체지·설치지 주소를 넣으면 예상 유류·하이패스를 계산합니다</div>
     </div>
-    <!-- 💰 결제 · 금액 — sd 와 같은 공급가액/전체 금액/계약금/잔금/경비/순수익 계산 -->
+    <!-- 💰 결제 · 금액 — sd 와 같은 공급가액/전체 금액/계약금/잔금/경비/순수익 계산 (+ ❄️ 에어컨 합산) -->
     <div class="sedit-box" style="background:#FFFCF5;border-color:#E3D6BF">
       <span class="cap" style="color:#8A6A1F">결제 · 금액</span>
       <div class="pay-chips pay5" id="ext-pay-chips">
@@ -3931,6 +4266,10 @@
         <label style="grid-column:span 2">잔금 (자동)<span class="calc" id="ext-balance">—</span></label>
         <label>기타 경비 (추가만)<input id="ext-expense" type="number" min="0" step="10000" inputmode="numeric" class="sedit-in" placeholder="용달·사다리"></label>
         <label style="grid-column:span 2">예상 순수익<span class="calc" id="ext-profit">—</span></label>
+      </div>
+      <div class="ext-ac-line" id="ext-ac-line" hidden>
+        <span>❄️ <b id="ext-ac-line-lb">에어컨</b> <small>부가세 포함 · 총액 합산</small></span>
+        <span><b class="eac-amt" id="ext-ac-line-amt">—</b> <small id="ext-ac-line-full"></small></span>
       </div>
       <div class="sedit-note" id="ext-money-note"></div>
       <div class="sedit-note" id="ext-profit-note"></div>
@@ -3956,15 +4295,20 @@
     </label>
     <p style="margin:0;font-size:11.5px;font-weight:700;color:var(--muted);line-height:1.5">☁️ 서버에 저장됩니다 — 대표님·릴로·다니엘 어느 폰에서 열어도 같은 일정이 보입니다. 인터넷이 없으면 이 기기에 임시로 두었다가 다음에 올립니다.</p>
     <button type="button" class="abtn solid sedit-save" id="ext-save">저장</button>
+    </div>
   </div>
 </div>
 
 <div class="lb" id="edit-modal" hidden style="z-index:96">
-  <div class="sheet-basic" style="width:min(500px,94vw);max-height:90dvh;overflow:auto;background:#fff;border-radius:var(--r-lg);padding:var(--sp-2);display:grid;gap:var(--sp-1)">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:var(--sp-1)">
-      <b style="font-size:14px;font-weight:800">✏️ 사양 · 주소 수정</b>
-      <button type="button" class="tbtn" id="edit-close">닫기</button>
+  <div class="sheet-basic glass-sheet glass-sheet-ed" id="edit-sheet" role="dialog" aria-modal="true" aria-labelledby="edit-title">
+    <div class="gs-head">
+      <b id="edit-title">✏️ 사양 · 주소 수정</b>
+      <div class="gs-acts">
+        <button type="button" class="tbtn gs-close" id="edit-close">닫기</button>
+        <button type="button" class="abtn solid gs-save" id="edit-save-top" aria-label="수정 내용 저장">저장</button>
+      </div>
     </div>
+    <div class="gs-body">
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-1);font-size:12px;font-weight:700;color:var(--muted)">
       <label style="display:grid;gap:var(--sp-0)">고객명<input id="ed-name" class="inst-in" style="text-align:left;padding:0 var(--sp-1)"></label>
       <label style="display:grid;gap:var(--sp-0)">연락처<input id="ed-phone" class="inst-in" style="text-align:left;padding:0 var(--sp-1)"></label>
@@ -3987,7 +4331,18 @@
         </div>
         <div style="font-size:11.5px;font-weight:700;color:var(--muted);line-height:1.35">현금결제는 부가세 0원 · 나머지(카드 · 세금계산서 · 현금영수증 · 미정)는 부가세 = 공급가액 × 10%로 다시 계산됩니다</div>
       </div>
-      <label style="display:grid;gap:var(--sp-0)">에어컨<input id="ed-aircon" class="inst-in" style="text-align:left;padding:0 var(--sp-1)" placeholder="없음 / 해체만(+30,000원·부가세 포함) / 해체·이동(+50,000원·부가세 포함)"></label>
+      <div class="ed-ac-box" id="ed-ac-box">
+        <span class="ext-cap">❄️ 벽걸이 에어컨 <small>부가세 포함 고객가</small></span>
+        <input type="hidden" id="ed-aircon" value="">
+        <div class="xchips xchips-3 ext-ac-chips" id="ed-ac-chips" role="radiogroup" aria-label="벽걸이 에어컨">
+          <button type="button" class="xchip" data-ed-ac="none" aria-pressed="false">없음</button>
+          <button type="button" class="xchip" data-ed-ac="remove" aria-pressed="false">해체만 <small>+30,000원</small></button>
+          <button type="button" class="xchip" data-ed-ac="move" aria-pressed="false">해체·이동 <small>+50,000원</small></button>
+        </div>
+        <label class="ext-ac-amt-wrap" id="ed-ac-amt-wrap" hidden>에어컨 금액 (원 · 부가세 포함)
+          <input id="ed-ac-amt" class="inst-in" type="number" min="0" step="10000" inputmode="numeric" placeholder="비우면 기본 금액">
+        </label>
+      </div>
       <div style="font-size:11.5px;font-weight:700;color:var(--muted);line-height:1.35">카드의 📋 고객 조건 · 요청사항에 그대로 표시됩니다 · 비우면 고객이 적은 내용으로 돌아갑니다</div>
     </div>
     <div class="paste-box" id="ed-paste-box">
@@ -4000,6 +4355,10 @@
         <button type="button" class="paste-go paste-clear" id="ed-paste-clear">초기화</button>
         <span class="paste-status" id="ed-paste-status"></span>
       </div>
+      <details class="paste-raw" id="ed-paste-raw" hidden>
+        <summary>🔎 인식한 원문 보기 (자동 변환에 쓴 글)</summary>
+        <pre id="ed-paste-raw-tx"></pre>
+      </details>
     </div>
     <div id="ed-from-wrap" style="display:grid;gap:var(--sp-1);padding:var(--sp-1);border:1px solid var(--line);border-radius:var(--r-md);background:#FAF9F6;font-size:12px;font-weight:700;color:var(--muted)">
       <label style="display:grid;gap:var(--sp-0)">해체(출발지) 주소<input id="ed-from" class="inst-in" style="text-align:left;padding:0 var(--sp-1)"></label>
@@ -4033,15 +4392,20 @@
       </div>
     </div>
     <button type="button" class="abtn solid" id="edit-save" style="width:100%;padding:var(--sp-2);font-size:14px">💾 수정 내용 저장 (계약서·일정 자동 반영)</button>
+    </div>
   </div>
 </div>
 
 <div class="lb" id="sched-modal" hidden style="z-index:96">
-  <div class="sedit" role="dialog" aria-modal="true" aria-labelledby="sched-modal-title">
-    <div class="sedit-h">
+  <div class="sedit glass-sedit" role="dialog" aria-modal="true" aria-labelledby="sched-modal-title">
+    <div class="sedit-h glass-head">
       <b id="sched-modal-title">✏️ 일정 수정</b>
-      <button type="button" class="tbtn" id="sched-close">닫기</button>
+      <div class="gs-acts">
+        <button type="button" class="tbtn gs-close" id="sched-close">닫기</button>
+        <button type="button" class="abtn solid gs-save" id="sd-save-top" aria-label="저장">저장</button>
+      </div>
     </div>
+    <div class="sd-body">
     <div class="sedit-sub" id="sched-sub"></div>
     <div class="sedit-grid">
       <label>작업 날짜 (해체일)<input id="sd-date" type="date" class="sedit-in"></label>
@@ -4051,7 +4415,7 @@
       <label>고객명<input id="sd-name" class="sedit-in" autocomplete="off"></label>
       <label>연락처<input id="sd-phone" type="tel" inputmode="tel" class="sedit-in" autocomplete="off"></label>
       <label>부스 유형<input id="sd-type" class="sedit-in" autocomplete="off" placeholder="슈퍼싱글 / 슈퍼싱글 플러스 / 더블"></label>
-      <label class="wide">제조사 · 구분<input id="sd-brand" class="sedit-in" autocomplete="off"></label>
+      <label>제조사 · 구분<input id="sd-brand" class="sedit-in" autocomplete="off"></label>
     </div>
     <div class="sedit-note wday-prev" id="sd-days-prev"></div>
     <div class="sedit-note">⏰ 일정 시간은 <b>해체 시작(작업 시작)</b> 시각입니다 · 메모 태그는 기존 ‘[설치일]’을 그대로 씁니다.</div>
@@ -4083,6 +4447,10 @@
         <button type="button" class="paste-go paste-clear" id="sd-paste-clear">초기화</button>
         <span class="paste-status" id="sd-paste-status"></span>
       </div>
+      <details class="paste-raw" id="sd-paste-raw" hidden>
+        <summary>🔎 인식한 원문 보기 (자동 변환에 쓴 글)</summary>
+        <pre id="sd-paste-raw-tx"></pre>
+      </details>
     </div>
     <div class="sedit-box from" id="sd-from-wrap">
       <span class="cap">해체 (출발지)</span>
@@ -4169,6 +4537,7 @@
     <button type="button" class="abtn solid sedit-save" id="sd-save">💾 저장 (일정·달력·계약서에 바로 반영)</button>
     <button type="button" class="abtn sedit-save sedit-del" id="sd-del">🗑️ 이 상담요청서 삭제</button>
     <div class="sedit-note">진행 단계는 서버(DB)에 저장되고, 날짜·시간·금액·일당·경비·주소·메모 등 나머지 항목은 이 기기에 저장되어 일정 탭과 계약서에 바로 반영됩니다.</div>
+    </div>
   </div>
 </div>
 
@@ -8813,6 +9182,64 @@ function openContractModal(q){
       b.classList.toggle("on", (b.getAttribute("data-ed-pay") || "") === ED_PAY);
     });
   }
+  /* ❄️ ✏️ 사양·주소 수정 모달의 에어컨 — 3택 버튼(없음/해체만/해체·이동) + 금액칸.
+     저장 문구는 기존 ov.__airconOverride 규칙(벽걸이 에어컨 해체만(+30,000원·부가세 포함)) 그대로 —
+     qiAirconFromText·카드·계약서가 그 문구를 그대로 읽는다. */
+  var ED_AC = { mode: "", none: false, amt: "" };
+  function edAcFee(mode){ return (mode === "move") ? 50000 : (mode === "remove" ? 30000 : 0); }
+  function edAcAmount(){
+    if (!(ED_AC.mode === "remove" || ED_AC.mode === "move")) return 0;
+    var inp = document.getElementById("ed-ac-amt");
+    var raw = inp ? String(inp.value || "").trim() : "";
+    var n = raw === "" ? 0 : Math.round(Number(raw.replace(/[^0-9]/g, "")) || 0);
+    return n > 0 ? n : edAcFee(ED_AC.mode);
+  }
+  function edAcCompose(){
+    if (ED_AC.none) return "없음";
+    if (ED_AC.mode === "remove" || ED_AC.mode === "move"){
+      var amt = edAcAmount();
+      var nm = ED_AC.mode === "move" ? "벽걸이 에어컨 해체·이동" : "벽걸이 에어컨 해체만";
+      return nm + "(+" + amt.toLocaleString("ko-KR") + "원·부가세 포함" + (ED_AC.mode === "move" ? ", 실외기 포함" : "") + ")";
+    }
+    return "";
+  }
+  function edAcPaint(){
+    Array.prototype.forEach.call(document.querySelectorAll("#ed-ac-chips [data-ed-ac]"), function(b){
+      var v = b.getAttribute("data-ed-ac") || "";
+      var on = (v === "none" && ED_AC.none && !ED_AC.mode) || (!!ED_AC.mode && v === ED_AC.mode);
+      b.classList.toggle("on", !!on); b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    var wrap = document.getElementById("ed-ac-amt-wrap");
+    if (wrap) wrap.hidden = !(ED_AC.mode === "remove" || ED_AC.mode === "move");
+    var inp = document.getElementById("ed-ac-amt");
+    if (inp && (ED_AC.mode === "remove" || ED_AC.mode === "move")) inp.placeholder = String(edAcFee(ED_AC.mode));
+    var hid = document.getElementById("ed-aircon");
+    if (hid) hid.value = edAcCompose();
+  }
+  function edAirconLoad(txt){
+    var t = String(txt == null ? "" : txt).trim();
+    ED_AC = { mode: "", none: false, amt: "" };
+    if (t){
+      if (/^없음/.test(t) || /에어컨\s*없(?:음|어|습니다)/.test(t)) ED_AC.none = true;
+      var p = (typeof qiAirconFromText === "function") ? qiAirconFromText(t) : null;
+      if (p && (p.mode === "remove" || p.mode === "move")){
+        ED_AC.none = false; ED_AC.mode = p.mode;
+        ED_AC.amt = String(p.amt > 0 ? p.amt : edAcFee(p.mode));
+      }
+    }
+    var inp = document.getElementById("ed-ac-amt");
+    if (inp) inp.value = ED_AC.amt || "";
+    edAcPaint();
+  }
+  function edAcPick(v){
+    if (v === "none"){ ED_AC = { mode: "", none: true, amt: "" }; var i0 = document.getElementById("ed-ac-amt"); if (i0) i0.value = ""; }
+    else if (v === "remove" || v === "move"){
+      if (ED_AC.mode === v && !ED_AC.none){ edAcPaint(); return; }
+      ED_AC = { mode: v, none: false, amt: String(edAcFee(v)) };
+      var i1 = document.getElementById("ed-ac-amt"); if (i1) i1.value = ED_AC.amt;
+    } else ED_AC = { mode: "", none: false, amt: "" };
+    edAcPaint();
+  }
   /* ============================================================
      👷 인력 · 일당 공용 UI (관리자 전용 · 2026-12-22)
      - 메인 일정 수정 창(sd)과 외부 계약 일정 창(ext)이 이 컴포넌트 하나를 쓴다.
@@ -10057,6 +10484,39 @@ function openContractModal(q){
   var EXT_ELV = { from: "", to: "" };   /* 모달에서 고른 해체지·설치지 엘리베이터 (있음/없음/빈 값) */
   var EXT_LG = { ladderFrom: false, ladderTo: false, carryFrom: false, carryTo: false, carryFromAmt: "", carryToAmt: "" };
   var EXT_ALARM_NOTE = "";   /* 모달에서 고치지 않고 그대로 두는 알람 메모(함께 저장) */
+  var EXT_AC = { mode: "", amt: "" };   /* ❄️ 외부 계약 에어컨 해체·이동 — mode: ""|remove|move, amt: 문자열(원) */
+  var EXT_STAGE_LABEL = { pre: "입금 전", reserved: "예약 중 · 계약금", paid: "입금 완료", done: "시공 완료" };
+  var EXT_STAGE_DB = { pre: "new", reserved: "contacted", paid: "contacted", done: "done" };
+  function extStageNorm(v){ var k = String(v == null ? "" : v).trim(); return EXT_STAGE_LABEL[k] ? k : ""; }
+  /* 🔄 외부 계약 진행 상태 4단계 — 입금 전(pre) / 예약 중·계약금(reserved) / 입금 완료(paid) / 시공 완료(done).
+     예전 저장본(paid·done 불리언만 있음)도 그대로 읽는다. */
+  function extStageOf(e){
+    e = e || {};
+    if (e.done) return "done";
+    var st = extStageNorm(e.stage);
+    if (st) return st;
+    return e.paid ? "paid" : "pre";
+  }
+  function extStageDb(st){ st = extStageNorm(st) || "pre"; return EXT_STAGE_DB[st] || "new"; }
+  function extAcLabel(mode){ return mode === "move" ? "에어컨 해체·이동" : (mode === "remove" ? "에어컨 해체만" : "에어컨"); }
+  function extAcFeeOf(mode){
+    if (mode !== "remove" && mode !== "move") return 0;
+    var f = (typeof QI_AIRCON_FEE !== "undefined" && QI_AIRCON_FEE) ? QI_AIRCON_FEE : { remove: 30000, move: 50000 };
+    return Math.round(Number(f[mode]) || 0);
+  }
+  /* 저장된 e.aircon(또는 폼 값) → {mode, amt} — 금액이 비어 있으면 QI_AIRCON_FEE 기본값 */
+  function extAirconOf(e){
+    e = e || {};
+    var ac = e.aircon;
+    if (!ac || (ac.mode !== "remove" && ac.mode !== "move")) return null;
+    var amt = Math.round(Number(ac.amt) || 0) || extAcFeeOf(ac.mode);
+    return amt > 0 ? { mode: ac.mode, amt: amt } : null;
+  }
+  function extAirconDoc(e){
+    var ac = extAirconOf(e); if (!ac) return null;
+    var kind = String((e && e.kind) || "기타");
+    return { qtype: kind === "신규" ? "신규설치" : "이전설치", airconMode: ac.mode, airconAmt: ac.amt };
+  }
   var EXT_LIST = extCacheAll();   /* 시작은 기기 사본 → 로그인 응답으로 덮어쓴다 */
   var EXT_MIGRATING = false;
   var EXT_MODAL_BOUND = false;   /* 모달의 정적 버튼은 한 번만 묶는다 — 다시 그릴 때마다 묶으면 저장이 여러 번 된다 */
@@ -10094,6 +10554,17 @@ function openContractModal(q){
     var from = String(q.from_region || "");
     /* 구분 '신규' 저장 때 채워 보낸 자리표시(EXT_NEW_FROM)는 화면 주소로 쓰지 않는다 */
     if (kind === "신규" && from === EXT_NEW_FROM) from = "";
+    /* 🔄 진행 상태 4단계 (2026-12-31 v4) — 메모 stage 우선, DB status 가 done 이면 시공 완료 */
+    var mStage = extStageNorm(m.stage);
+    var dbDone = String(q.status || "") === "done";
+    var stage = dbDone ? "done"
+      : (mStage ? (mStage === "done" ? (m.paid ? "paid" : "pre") : mStage)
+                : (m.done ? "done" : (m.paid ? "paid" : "pre")));
+    var acM = (m.aircon && typeof m.aircon === "object") ? m.aircon : null;
+    var acMode = acM && (acM.mode === "remove" || acM.mode === "move") ? acM.mode : "";
+    var acAmt = acMode ? (Math.round(Number(acM.amt) || 0) || extAcFeeOf(acMode)) : 0;
+    var qBrand = String(q.brand || "").replace(/^\[신규부스\]\s*/, "").trim();
+    var mBrand = String(m.brand || "").trim();
     return {
       server: true, id: String(q.id || ""),
       name: String(q.customer_name || ""), phone: String(q.customer_phone || ""),
@@ -10106,7 +10577,16 @@ function openContractModal(q){
       amtBase: (m.amtBase === "supply" || m.amtBase === "total") ? m.amtBase : "",
       expense: (m.expense == null || m.expense === "") ? "" : Math.round(Number(m.expense) || 0),
       deposit: Math.round(Number(m.deposit) || 0), pay: normalizePay(m.pay || ""),
-      paid: !!m.paid,
+      paid: stage === "paid",
+      stage: stage,
+      stageMemo: (mStage && mStage !== "done") ? mStage : (m.paid ? "paid" : "pre"),
+      /* 🏠 부스 정보 — DB 컬럼 우선, 없으면 메모 v4 값 (예전 [신규부스] 자리표시는 걷어 낸다) */
+      type: String((q.booth_type && q.booth_type !== "기타") ? q.booth_type : (m.type || "")).trim(),
+      brand: qBrand || mBrand,
+      w: String(Math.round(Number(q.width_mm) || Number(m.w) || 0) || ""),
+      d: String(Math.round(Number(q.depth_mm) || Number(m.d) || 0) || ""),
+      h: String(Math.round(Number(q.height_mm) || Number(m.h) || 0) || ""),
+      aircon: acMode ? { mode: acMode, amt: acAmt } : null,
       wageOnly: !!m.wageOnly,
       labor: LABOR.fromMemo(q.memo) || [],
       laborPaid: LABOR.paidFromMemo(q.memo),
@@ -10121,7 +10601,7 @@ function openContractModal(q){
       docOnly: !!m.docOnly,
       fuel: (m.fuel && typeof m.fuel === "object") ? m.fuel : null,
       alarm: alarmNorm(m.alarm),
-      done: String(q.status || "") === "done" || !!m.done,
+      done: stage === "done",
       memo: extNoteOf(q.memo), at: String(q.created_at || m.at || "")
     };
   }
@@ -10129,19 +10609,25 @@ function openContractModal(q){
      + [인건비] 태그 한 줄(공용 helpers) + 자유 메모 — 2,000자 안에 들어가게 자유 메모만 잘라 낸다 */
   function extMemoOf(e){
     var amtBase = (e.amtBase === "supply" || e.amtBase === "total") ? e.amtBase : ((Number(e.supply) > 0 && !Number(e.total)) ? "supply" : "total");
+    var stg = extStageOf(e);
     var m = {
-      v: 3, kind: String(e.kind || "기타"),
+      v: 4, kind: String(e.kind || "기타"), stage: stg,
       date: validDay(e.date) || "", time: String(e.time || ""),
       workDays: workDaysNorm(e.workDays || 1),
       total: Math.round(Number(e.total) || 0), supply: Math.round(Number(e.supply) || 0), amtBase: amtBase,
       deposit: Math.round(Number(e.deposit) || 0), pay: extPayOf(e),
-      paid: !!e.paid,
+      paid: stg === "paid", done: stg === "done",
+      /* 🏠 부스 정보·에어컨 (2026-12-31 v4) — DB 컬럼과 같은 값을 메모에도 남겨 다른 폰·오프라인에서 그대로 읽는다 */
+      type: String(e.type || ""), brand: String(e.brand || ""),
+      w: Math.round(Number(e.w) || 0) || "", d: Math.round(Number(e.d) || 0) || "", h: Math.round(Number(e.h) || 0) || "",
       fromElv: String(e.fromElv || ""), toElv: String(e.toElv || ""),
       ladderFrom: !!e.ladderFrom, ladderTo: !!e.ladderTo,
       carryFrom: !!e.carryFrom, carryTo: !!e.carryTo,
       carryFromAmt: String(e.carryFromAmt || ""), carryToAmt: String(e.carryToAmt || ""),
-      done: !!e.done, at: String(e.at || new Date().toISOString())
+      at: String(e.at || new Date().toISOString())
     };
+    var acE = extAirconOf(e);
+    if (acE) m.aircon = { mode: acE.mode, amt: acE.amt };
     if (e.expense !== "" && e.expense != null && !isNaN(Number(e.expense)) && Number(e.expense) > 0) m.expense = Math.round(Number(e.expense));
     if (e.wageOnly) m.wageOnly = 1;
     if (e.fuel && typeof e.fuel === "object") m.fuel = e.fuel;
@@ -10174,8 +10660,8 @@ function openContractModal(q){
     var kind = String(e.kind || "기타");
     return { p: {
       customer_name: String(e.name || ""), customer_phone: String(e.phone || ""),
-      booth_type: "기타", brand: (kind === "신규" ? "[신규부스]" : ""),
-      width_mm: null, depth_mm: null, height_mm: null,
+      booth_type: String(e.type || "") || "기타", brand: String(e.brand || ""),
+      width_mm: Math.round(Number(e.w) || 0) || null, depth_mm: Math.round(Number(e.d) || 0) || null, height_mm: Math.round(Number(e.h) || 0) || null,
       from_region: extFromRegionOf(e), from_floor: String(e.fromFloor || ""), from_elevator: elvDb(e.fromElv),
       to_region: String(e.to || "") || (kind === "판매·철거" ? "철거만" : ""),
       to_floor: String(e.toFloor || ""), to_elevator: elvDb(e.toElv),
@@ -10193,12 +10679,12 @@ function openContractModal(q){
     return {
       id: String(e.id || ""),
       customer_name: String(e.name || ""), customer_phone: String(e.phone || ""),
-      booth_type: "기타", brand: (kind === "신규" ? "[신규부스]" : ""),
-      width_mm: null, depth_mm: null, height_mm: null,
+      booth_type: String(e.type || "") || "기타", brand: String(e.brand || ""),
+      width_mm: Math.round(Number(e.w) || 0) || null, depth_mm: Math.round(Number(e.d) || 0) || null, height_mm: Math.round(Number(e.h) || 0) || null,
       from_region: extFromRegionOf(e), from_floor: String(e.fromFloor || ""), from_elevator: elvDb(e.fromElv),
       to_region: String(e.to || "") || (kind === "판매·철거" ? "철거만" : ""),
       to_floor: String(e.toFloor || ""), to_elevator: elvDb(e.toElv),
-      status: e.done ? "done" : "new",
+      status: extStageDb(extStageOf(e)),
       install_date: validDay(e.date) || "", install_time: String(e.time || ""),
       pay: extPayOf(e) || "",
       total: em.total || null, vat: em.vat, supply: em.supply,
@@ -10230,8 +10716,8 @@ function openContractModal(q){
   function extServerDelete(id){
     return rpc("relocation_admin", { p_key: state.adminKey, p_action: "delete", p_payload: { id: String(id) } });
   }
-  function extServerDone(id, done){
-    return rpc("relocation_admin", { p_key: state.adminKey, p_action: "status", p_payload: { id: String(id), status: done ? "done" : "new" } });
+  function extServerDone(id, done, undoStage){
+    return rpc("relocation_admin", { p_key: state.adminKey, p_action: "status", p_payload: { id: String(id), status: done ? "done" : extStageDb(undoStage || "pre") } });
   }
   /* 예전 기기 저장 → 서버 1회 이전. 성공한 건만 기기에서 지우고, 실패한 건은 다음 로그인에 다시 시도한다 */
   function extMigrateLegacy(done){
@@ -10275,7 +10761,7 @@ function openContractModal(q){
   function extPayOf(e){ return normalizePay(e && e.pay); }
   /* 금액 — 공급가액 기준(amtBase="supply")이면 부가세=공급가×10%, 총액 기준이면 총액÷11 역산 (메인 일정과 같은 규칙).
      현금결제는 부가세 0원. 예전 저장본(amtBase 없음·total 만 있음)은 총액 기준으로 그대로 읽는다. */
-  function extMoney(e){
+  function extMoneyBase(e){
     var pay = extPayOf(e);
     var rate = vatRateFor(pay);
     var base = (e && e.amtBase === "supply") ? "supply" : "total";
@@ -10291,6 +10777,14 @@ function openContractModal(q){
       vat = spt.vat; supply = spt.supply; total = spt.total;
     }
     return { total: total, vat: vat, supply: supply, pay: pay, base: base };
+  }
+  /* 💰 카드·계약서·안내문이 함께 쓰는 금액 — 기본 금액 + ❄️ 에어컨 해체·이동(부가세 포함 고객가).
+     qiAirconAddToMoney 와 같은 규칙: 기본 총액에 에어컨 금액을 더한 뒤 공급가액·부가세를 다시 나눈다. */
+  function extMoney(e){
+    var m = extMoneyBase(e);
+    var d = extAirconDoc(e);
+    if (d) m = qiAirconAddToMoney(m, d, extPayOf(e));
+    return m;
   }
   function extDep(e){
     var v = Math.round(Number(e && e.deposit) || 0);
@@ -10454,14 +10948,115 @@ function openContractModal(q){
     extFuelPaint();
   }
   /* 주소·층·엘베를 읽어 ‘해체지 김포시 풍무동 · 3층 · 엘베 없음 / 설치지 …’로 바로 되읽어 준다 */
+  /* ---------- 🏠 외부 계약 부스·에어컨·상태 칩 도우미 (2026-12-31) ---------- */
+  function extTypeNow(){
+    var hid = document.getElementById("ext-type");
+    var v = hid ? String(hid.value || "") : "";
+    if (v === "잘 모름") v = "기타";
+    return (v === "슈퍼싱글" || v === "슈퍼싱글 플러스" || v === "더블" || v === "기타") ? v : "";
+  }
+  function extTypePaint(){
+    var cur = extTypeNow();
+    Array.prototype.forEach.call(document.querySelectorAll("#ext-type-chips [data-ext-type]"), function(b){
+      var on = (b.getAttribute("data-ext-type") || "") === cur;
+      b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+  }
+  function extTypeSet(v){
+    v = String(v == null ? "" : v).trim();
+    if (v === "잘 모름" || v === "모름") v = "기타";
+    if (v !== "슈퍼싱글" && v !== "슈퍼싱글 플러스" && v !== "더블" && v !== "기타") v = "";
+    var hid = document.getElementById("ext-type");
+    var changed = !!hid && String(hid.value || "") !== v;
+    if (hid) hid.value = v;
+    extTypePaint();
+    return changed;
+  }
+  function extBrandNow(){
+    var hid = document.getElementById("ext-brand");
+    var v = hid ? String(hid.value || "") : "";
+    if (v === "__custom"){ var inp = document.getElementById("ext-brand-custom"); return inp ? String(inp.value || "").trim() : ""; }
+    return v;
+  }
+  function extBrandPaint(){
+    var hid = document.getElementById("ext-brand");
+    var cur = hid ? String(hid.value || "") : "";
+    Array.prototype.forEach.call(document.querySelectorAll("#ext-brand-chips [data-ext-brand]"), function(b){
+      var on = (b.getAttribute("data-ext-brand") || "") === cur;
+      b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    var ci = document.getElementById("ext-brand-custom");
+    if (ci) ci.hidden = (cur !== "__custom");
+  }
+  function extBrandSet(v){
+    v = String(v == null ? "" : v).trim();
+    var hid = document.getElementById("ext-brand"); if (!hid) return false;
+    var ci = document.getElementById("ext-brand-custom");
+    var known = Array.prototype.map.call(document.querySelectorAll("#ext-brand-chips [data-ext-brand]"), function(b){ return b.getAttribute("data-ext-brand") || ""; });
+    var target = "";
+    if (v === "__custom") target = "__custom";
+    else if (v && known.indexOf(v) >= 0) target = v;
+    else if (v) target = "__custom";
+    var changed = String(hid.value || "") !== target;
+    hid.value = target;
+    if (ci){
+      if (target === "__custom"){ ci.hidden = false; if (v && v !== "__custom" && ci.value !== v){ ci.value = v; changed = true; } }
+      else { ci.hidden = true; if (ci.value){ ci.value = ""; } }
+    }
+    extBrandPaint();
+    return changed;
+  }
+  function extStagePaint(){
+    var hid = document.getElementById("ext-status");
+    var cur = hid ? String(hid.value || "pre") : "pre";
+    Array.prototype.forEach.call(document.querySelectorAll("#ext-stage-chips [data-ext-stage]"), function(b){
+      var on = (b.getAttribute("data-ext-stage") || "") === cur;
+      b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+  }
+  function extStageSet(v){
+    v = extStageNorm(v) || "pre";
+    var hid = document.getElementById("ext-status"); if (hid) hid.value = v;
+    extStagePaint();
+    return v;
+  }
+  function extAcPaint(){
+    var mode = (EXT_AC.mode === "remove" || EXT_AC.mode === "move") ? EXT_AC.mode : "";
+    Array.prototype.forEach.call(document.querySelectorAll("#ext-ac-chips [data-ext-ac]"), function(b){
+      var on = (b.getAttribute("data-ext-ac") || "") === mode;
+      b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    var hid = document.getElementById("ext-ac"); if (hid) hid.value = mode;
+    var wrap = document.getElementById("ext-ac-amt-wrap"); if (wrap) wrap.hidden = !mode;
+    var inp = document.getElementById("ext-ac-amt");
+    if (inp){ inp.disabled = !mode; if (mode) inp.placeholder = String(extAcFeeOf(mode)); }
+  }
+  function extAcSet(mode, amt){
+    mode = (mode === "remove" || mode === "move") ? mode : "";
+    EXT_AC.mode = mode;
+    var inp = document.getElementById("ext-ac-amt");
+    if (mode){
+      var fee = extAcFeeOf(mode);
+      var v = (amt == null || amt === "" || isNaN(Number(String(amt).replace(/[^0-9]/g, "")))) ? fee : Math.round(Number(String(amt).replace(/[^0-9]/g, "")));
+      if (!(v > 0)) v = fee;
+      EXT_AC.amt = String(v);
+      if (inp) inp.value = String(v);
+    } else {
+      EXT_AC.amt = "";
+      if (inp) inp.value = "";
+    }
+    extAcPaint();
+    extMoneyPaint();
+  }
   function extFormNow(){
     var g = function(id){ var el = document.getElementById(id); return el ? String(el.value || "").trim() : ""; };
+    var numOf = function(v){ var n = Math.round(Number(String(v == null ? "" : v).replace(/[^0-9]/g, "")) || 0); return n > 0 ? n : ""; };
     var kind = extKindNow() || "기타";
     var sides = relocSides(kind);
     var mm = extMoneyCalc();
     var expV = amountOf(g("ext-expense"));
     expV = (expV === "" || isNaN(expV)) ? "" : Math.round(Number(expV));
-    var st = g("ext-status") || "pre";
+    var st = extStageNorm(g("ext-status")) || "pre";
     var fromV = sides.from ? g("ext-from") : "", toV = sides.to ? g("ext-to") : "";
     var fuelSnap = null;
     var fp = extFuelPlan({ id: EXT_EDIT_ID || "form", kind: kind, from: fromV, to: toV });
@@ -10470,6 +11065,9 @@ function openContractModal(q){
       id: EXT_EDIT_ID, name: g("ext-name"), phone: g("ext-phone"), kind: kind,
       date: g("ext-date"), time: g("ext-time"),
       workDays: workDaysNorm(g("ext-days")),
+      type: extTypeNow(), brand: extBrandNow(),
+      w: numOf(g("ext-w")), d: numOf(g("ext-d")), h: numOf(g("ext-h")),
+      aircon: extAcNow(),
       supply: mm.supply === "" ? 0 : Number(mm.supply),
       total: mm.total === "" ? 0 : Number(mm.total),
       amtBase: mm.base,
@@ -10484,7 +11082,7 @@ function openContractModal(q){
       carryFromAmt: EXT_LG.carryFromAmt, carryToAmt: EXT_LG.carryToAmt,
       memo: g("ext-memo"),
       alarm: (function(){ var a = alarmFieldsRead("ext"); return a ? alarmNorm(Object.assign({}, a, { note: EXT_ALARM_NOTE })) : null; })(),
-      done: st === "done", paid: st === "paid",
+      stage: st, done: st === "done", paid: st === "paid",
       fuel: fuelSnap,
       at: new Date().toISOString()
     };
@@ -10520,16 +11118,49 @@ function openContractModal(q){
       (document.getElementById("ext-deposit") || {}).value,
       EXT_BASE);
   }
+  /* ❄️ 지금 모달에서 고른 에어컨 옵션 → {mode, amt} (금액칸이 비면 QI_AIRCON_FEE 기본값) */
+  function extAcNow(){
+    var mode = (EXT_AC.mode === "remove" || EXT_AC.mode === "move") ? EXT_AC.mode : "";
+    if (!mode) return null;
+    var inp = document.getElementById("ext-ac-amt");
+    var raw = inp ? String(inp.value || "").trim() : String(EXT_AC.amt == null ? "" : EXT_AC.amt);
+    var amt = raw === "" ? extAcFeeOf(mode) : Math.round(Number(String(raw).replace(/[^0-9]/g, "")) || 0);
+    return { mode: mode, amt: amt };
+  }
+  function extAcDocNow(){
+    var ac = extAcNow(); if (!ac || !(ac.amt > 0)) return null;
+    return { qtype: extKindNow() === "신규" ? "신규설치" : "이전설치", airconMode: ac.mode, airconAmt: ac.amt };
+  }
+  /* 에어컨 금액(부가세 포함 고객가)을 더한 청구 금액 — qiAirconAddToMoney 규칙 그대로 */
+  function extMoneyCalcFull(){
+    var m = extMoneyCalc();
+    var d = extAcDocNow();
+    if (d) m = qiAirconAddToMoney(m, d, EXT_PAY);
+    return m;
+  }
   function extMoneyPaint(opts){
     opts = opts || {};
-    var m = extMoneyCalc();
+    var m = extMoneyCalc();                 /* 입력칸 기준 기본 금액 (에어컨 별도) */
+    var full = extMoneyCalcFull();          /* ❄️ 에어컨 금액을 더한 청구 금액 */
+    var acN = extAcNow();
+    var acAmtNow = (acN && acN.amt > 0) ? acN.amt : 0;
     var put = function(sel, txt){ var el = document.getElementById(sel); if (el) el.textContent = txt; };
-    put("ext-vat", m.vat === "" ? "—" : won(m.vat));
-    put("ext-balance", m.balance == null ? "—" : won(m.balance));
-    put("ext-vat-label", m.cash ? "부가세 (현금 · 0원)" : (m.unset ? "부가세 (미정 · 10%)" : "부가세 (공급가액×10%)"));
+    put("ext-vat", full.vat === "" ? "—" : won(full.vat));
+    put("ext-balance", full.balance == null ? "—" : won(full.balance));
+    put("ext-vat-label", full.cash ? "부가세 (현금 · 0원)" : (full.unset ? "부가세 (미정 · 10%)" : "부가세 (공급가액×10%)"));
     put("ext-money-note", (m.supply === "" && m.total === "")
       ? "공급가액 또는 전체 금액 중 편한 쪽을 입력하면 나머지가 자동 계산됩니다 · 계약금을 비우면 잔금 = 전체 금액"
-      : moneyNote(m));
+      : moneyNote(m) + (acAmtNow > 0 ? " · ❄️ " + extAcLabel(acN.mode) + " " + won(acAmtNow) + " 포함 금액" : ""));
+    /* ❄️ 에어컨 합산 줄 — 금액칸은 기본 금액 그대로, 이 줄에 에어컨 포함 총액을 보여 준다 */
+    var acLine = document.getElementById("ext-ac-line");
+    if (acLine){
+      if (acAmtNow > 0){
+        acLine.hidden = false;
+        put("ext-ac-line-lb", extAcLabel(acN.mode));
+        put("ext-ac-line-amt", "+" + won(acAmtNow));
+        put("ext-ac-line-full", "에어컨 포함 총액 " + (full.total === "" ? "—" : won(full.total)));
+      } else acLine.hidden = true;
+    }
     if (!opts.small){
       var sIn = document.getElementById("ext-supply-in");
       var tIn = document.getElementById("ext-total-in");
@@ -10549,7 +11180,7 @@ function openContractModal(q){
     var exp = (expBase === "" && !fuelWon) ? "" : (Number(expBase) || 0) + fuelWon;
     var spend = (dayN || 0) + (Number(exp) || 0);
     var hasCost = dayN > 0 || exp !== "";
-    var profit = (hasCost && m.supply !== "") ? Number(m.supply) - spend : null;
+    var profit = (hasCost && full.supply !== "") ? Number(full.supply) - spend : null;
     var pel = document.getElementById("ext-profit");
     if (pel){
       pel.textContent = profit == null ? "—" : profitText(profit);
@@ -10558,10 +11189,10 @@ function openContractModal(q){
     }
     put("ext-profit-note", profit == null
       ? "일당·경비를 입력하면 예상 순수익(공급가액 − 일당 − 경비)이 바로 계산됩니다. ⛽ 유류·하이패스는 주소만 있으면 자동으로 들어갑니다."
-      : "예상 순수익 = 매출(공급가액 " + won(m.supply) + " · 부가세 별도 기준) − 일당 " + won(dayN) + " − 경비 " + won(exp)
+      : "예상 순수익 = 매출(공급가액 " + won(full.supply) + (acAmtNow > 0 ? " · 에어컨 포함" : "") + " · 부가세 별도 기준) − 일당 " + won(dayN) + " − 경비 " + won(exp)
         + (fuelWon && expBase !== "" ? " (기타 " + won(expBase) + " + ⛽ " + won(fuelWon) + ")" : (fuelWon ? " (⛽ 유류·하이패스 포함)" : ""))
         + " = " + profitText(profit) + (profit < 0 ? " · 적자" : " · 흑자"));
-    crewLivePaint("ext", { supply: m.supply, day: dayN, expense: (Number(exp) || 0), cash: m.cash, unset: m.unset });
+    crewLivePaint("ext", { supply: full.supply, day: dayN, expense: (Number(exp) || 0), cash: full.cash, unset: full.unset });
   }
   function extFormClear(){
     ["ext-name","ext-phone","ext-supply-in","ext-total-in","ext-deposit","ext-expense","ext-from","ext-ffl","ext-to","ext-tfl","ext-memo","ext-wake","ext-depart","ext-mins","ext-km"].forEach(function(id){
@@ -10574,6 +11205,13 @@ function openContractModal(q){
     if (daysEl){ daysEl.innerHTML = workDayOptionsHtml(1, false); daysEl.value = "1"; }
     extDaysPaint();
     var stSel = document.getElementById("ext-status"); if (stSel) stSel.value = "pre";
+    ["ext-w","ext-d","ext-h","ext-ac-amt","ext-brand-custom"].forEach(function(id){ var el = document.getElementById(id); if (el) el.value = ""; });
+    EXT_AC = { mode: "", amt: "" };
+    extTypeSet(""); extBrandSet(""); extAcPaint(); extStagePaint();
+    var th = document.getElementById("ext-type-hint"); if (th){ th.hidden = true; th.textContent = ""; }
+    var rw = document.getElementById("ext-paste-raw"); if (rw) rw.hidden = true;
+    var rwt = document.getElementById("ext-paste-raw-tx"); if (rwt) rwt.textContent = "";
+    var pst = document.getElementById("ext-paste-status"); if (pst) pst.textContent = "";
     EXT_BASE = "supply";
     EXT_ELV = { from: "", to: "" };
     EXT_LG = { ladderFrom: false, ladderTo: false, carryFrom: false, carryTo: false, carryFromAmt: "", carryToAmt: "" };
@@ -10593,7 +11231,8 @@ function openContractModal(q){
   }
   function extModalShow(title, saveText){
     var t = document.getElementById("ext-title"); if (t) t.textContent = title;
-    var s = document.getElementById("ext-save"); if (s) s.textContent = saveText;
+    var sb = document.getElementById("ext-save"); if (sb) sb.textContent = saveText;
+    var stp = document.getElementById("ext-save-top"); if (stp) stp.textContent = "저장";
     var box = document.getElementById("ext-modal");
     if (!box) return;
     box.hidden = false;
@@ -10648,6 +11287,13 @@ function openContractModal(q){
     put("ext-from", e.from); put("ext-ffl", e.fromFloor);
     put("ext-to", e.to); put("ext-tfl", e.toFloor);
     put("ext-memo", e.memo);
+    put("ext-w", e.w); put("ext-d", e.d); put("ext-h", e.h);
+    extTypeSet(e.type || "");
+    extBrandSet(e.brand || "");
+    var acE = extAirconOf(e);
+    EXT_AC = { mode: acE ? acE.mode : "", amt: acE ? String(acE.amt) : "" };
+    put("ext-ac-amt", acE ? String(acE.amt) : "");
+    extAcPaint();
     var alE = extAlarm(e) || {};
     EXT_ALARM_NOTE = String(alE.note || "");
     put("ext-wake", alE.wake); put("ext-depart", alE.depart);
@@ -10658,7 +11304,8 @@ function openContractModal(q){
                carryFromAmt: e.carryFromAmt == null ? "" : String(e.carryFromAmt),
                carryToAmt: e.carryToAmt == null ? "" : String(e.carryToAmt) };
     var stSel = document.getElementById("ext-status");
-    if (stSel) stSel.value = e.done ? "done" : (e.paid ? "paid" : "pre");
+    if (stSel) stSel.value = extStageOf(e);
+    extStagePaint();
     extPaySet(e.pay || "");
     crewSet("ext", e.labor || [], e.laborPaid || []);
     extModalShow("✏️ 외부 계약 일정 수정", "수정 저장");
@@ -10680,13 +11327,14 @@ function openContractModal(q){
     if (sides.from && !sides.to && !e.from){ warn("철거지 주소를 넣어 주세요", "ext-from"); return; }
     if (sides.to && !e.to && !e.from){ warn("설치지(도착) 주소를 넣어 주세요", "ext-to"); return; }
     if (!String(e.phone || "").replace(/[^0-9]/g, "")){ warn("연락처를 넣어 주세요 — 서버 접수에 성함·연락처가 필요합니다", "ext-phone"); return; }
-    var btn = document.getElementById("ext-save");
+    var btns = [document.getElementById("ext-save"), document.getElementById("ext-save-top")].filter(Boolean);
     var editId = EXT_EDIT_ID;
     /* 아직 서버로 안 올라간 기기 저장분을 수정 중이면 서버에 새로 만들고 그 기기 항목을 지운다 */
     var legacyId = (editId && !isDbId(editId)) ? String(editId) : "";
     if (legacyId) editId = "";
     EXT_SAVING = true;
-    if (btn){ btn.disabled = true; btn.textContent = "저장 중…"; }
+    btns.forEach(function(b){ b.disabled = true; });
+    var topB0 = document.getElementById("ext-save-top"); if (topB0) topB0.textContent = "저장 중…";
     extServerSave(e, editId).then(function(){
       EXT_SAVING = false;
       if (legacyId){
@@ -10696,28 +11344,36 @@ function openContractModal(q){
           else localStorage.removeItem(EXT_KEY);
         } catch (e2) {}
       }
-      if (btn){ btn.disabled = false; btn.textContent = editId ? "수정 저장" : "서버에 저장"; }
+      btns.forEach(function(b){ b.disabled = false; });
+      var topB1 = document.getElementById("ext-save-top"); if (topB1) topB1.textContent = "저장";
+      var botB1 = document.getElementById("ext-save"); if (botB1) botB1.textContent = editId ? "수정 저장" : "서버에 저장";
       var box = document.getElementById("ext-modal"); if (box) box.hidden = true;
       EXT_EDIT_ID = "";
       toast(editId ? "외부 계약 일정을 수정했습니다 — 다른 폰에도 같이 보입니다" : "외부 계약 일정을 서버에 저장했습니다 — 어느 폰에서나 보입니다");
       loadAll();
     }).catch(function(err){
       EXT_SAVING = false;
-      if (btn){ btn.disabled = false; btn.textContent = editId ? "수정 저장" : "서버에 저장"; }
+      btns.forEach(function(b){ b.disabled = false; });
+      var topB1 = document.getElementById("ext-save-top"); if (topB1) topB1.textContent = "저장";
+      var botB1 = document.getElementById("ext-save"); if (botB1) botB1.textContent = editId ? "수정 저장" : "서버에 저장";
       alert("저장하지 못했습니다: " + (err && err.message ? err.message : "서버 응답이 없습니다"));
     });
   }
   function extToggleDone(id, done){
+    var cur = extById(id) || {};
+    var undoStage = (cur.stageMemo === "reserved" || cur.stageMemo === "paid") ? cur.stageMemo : "pre";
     var doLocal = function(){
       EXT_LIST = (EXT_LIST || []).map(function(e){
-        return String(e.id) === String(id) ? Object.assign({}, e, { done: !!done, at: new Date().toISOString() }) : e;
+        if (String(e.id) !== String(id)) return e;
+        var stg = done ? "done" : ((extStageNorm(e.stage) === "reserved" || extStageNorm(e.stage) === "paid") ? extStageNorm(e.stage) : undoStage);
+        return Object.assign({}, e, { stage: stg, done: stg === "done", paid: stg === "paid", at: new Date().toISOString() });
       });
       extCacheSave(EXT_LIST);
       toast(done ? "외부 일정을 완료로 마감했습니다" : "완료를 되돌렸습니다 — 다시 진행 중으로 봅니다");
       render();
     };
     if (!isDbId(id)){ doLocal(); return; }   /* 아직 서버로 안 올라간 기기 저장분 */
-    extServerDone(id, done).then(function(res){
+    extServerDone(id, done, undoStage).then(function(res){
       if (!res || !res.ok) throw new Error((res && res.error) || "완료 상태를 저장하지 못했습니다");
       doLocal();
       loadAll();
@@ -10729,10 +11385,16 @@ function openContractModal(q){
     var x = extModel(e);
     var addrLines = extAddrLines(e);
     var ladder = extLadderLines(e);
-    var done = i.stage === "done";
-    var paid = !!e.paid;
-    var stKey = done ? "done" : (paid ? "paid" : "reserved");
-    var stTxt = done ? "시공 완료" : (paid ? "입금 완료" : "입금 전");
+    var stg = extStageOf(e);
+    var done = stg === "done";
+    var stKey = stg;
+    var stTxt = EXT_STAGE_LABEL[stg] || "입금 전";
+    var boothBits = [];
+    if (e.brand) boothBits.push(e.brand);
+    if (e.type) boothBits.push(e.type === "기타" ? "잘 모름" : e.type);
+    if (e.w && e.d) boothBits.push(Number(e.w).toLocaleString("ko-KR") + "×" + Number(e.d).toLocaleString("ko-KR") + (e.h ? "×" + Number(e.h).toLocaleString("ko-KR") : "") + "mm");
+    var acE = extAirconOf(e);
+    if (acE) boothBits.push("❄️ " + extAcLabel(acE.mode) + " +" + won(acE.amt));
     var id = esc(String(e.id || ""));
     var wd = workDaysNorm(e.workDays);
     var wEnd = workEndDate(i.date, wd);
@@ -10750,6 +11412,7 @@ function openContractModal(q){
       + '      </div>'
       + '      <div class="saddr">' + (i.date ? esc(fmtDay(i.date) + (wd >= 2 ? " ~ " + fmtDay(wEnd) : "")) : "날짜 미정") + (wd >= 2 ? ' <span style="color:#8A5A00">· ' + wd + '일 작업</span>' : '') + '</div>'
       + addrLines.map(function(l){ return '      <div class="saddr ext-side">' + esc(l) + '</div>'; }).join("")
+      + (boothBits.length ? '      <div class="saddr ext-boothline">🏠 ' + esc(boothBits.join(" · ")) + '</div>' : '')
       + (ladder.length ? ladder.map(function(l){ return '      <div class="saddr">🪜 ' + esc(l) + '</div>'; }).join("") : '')
       + (e.memo ? '      <div class="saddr">' + esc(e.memo) + '</div>' : '')
       + '      ' + schedTripHtml(extAlarm(e), extAlarmDest(e), i.time)
@@ -10783,6 +11446,8 @@ function openContractModal(q){
     });
     var save = document.getElementById("ext-save");
     if (save) save.addEventListener("click", extSaveForm);
+    var saveTop = document.getElementById("ext-save-top");
+    if (saveTop) saveTop.addEventListener("click", extSaveForm);
     Array.prototype.forEach.call(document.querySelectorAll("#ext-pay-chips [data-ext-pay]"), function(b){
       b.addEventListener("click", function(){
         var p = b.getAttribute("data-ext-pay") || "";
@@ -10795,7 +11460,24 @@ function openContractModal(q){
     if (kind) kind.addEventListener("change", function(){ extSidePaint(); extAlarmPaint(); });
     var modal = document.getElementById("ext-modal");
     if (modal) modal.addEventListener("click", function(ev){
-      var lg = ev.target.closest ? ev.target.closest("[data-ext-lg]") : null;
+      var cl = (ev.target && ev.target.closest) ? ev.target : null;
+      if (!cl) return;
+      var stB = cl.closest("[data-ext-stage]");
+      if (stB){ extStageSet(stB.getAttribute("data-ext-stage")); return; }
+      var tpB = cl.closest("[data-ext-type]");
+      if (tpB){ var tv = tpB.getAttribute("data-ext-type") || ""; extTypeSet(extTypeNow() === tv ? "" : tv); var th = document.getElementById("ext-type-hint"); if (th) th.hidden = true; return; }
+      var brB = cl.closest("[data-ext-brand]");
+      if (brB){
+        var bv = brB.getAttribute("data-ext-brand") || "";
+        var hidB = document.getElementById("ext-brand");
+        var curB = hidB ? String(hidB.value || "") : "";
+        if (bv === "__custom"){ extBrandSet("__custom"); var ci = document.getElementById("ext-brand-custom"); if (ci){ ci.hidden = false; try { ci.focus(); } catch (e) {} } return; }
+        extBrandSet(curB === bv ? "" : bv);
+        return;
+      }
+      var acB = cl.closest("[data-ext-ac]");
+      if (acB){ var av = acB.getAttribute("data-ext-ac") || ""; if (av === "") extAcSet("", ""); else if (EXT_AC.mode !== av) extAcSet(av, ""); return; }
+      var lg = cl.closest("[data-ext-lg]");
       if (lg){
         var k = lg.getAttribute("data-ext-lg");
         EXT_LG[k] = !EXT_LG[k];
@@ -10806,6 +11488,8 @@ function openContractModal(q){
       var t = ev.target;
       if (!t) return;
       if (t.hasAttribute && t.hasAttribute("data-ext-lgamt")){ EXT_LG[t.getAttribute("data-ext-lgamt")] = t.value; return; }
+      if (t.id === "ext-ac-amt"){ EXT_AC.amt = t.value; extMoneyPaint(); return; }
+      if (t.id === "ext-brand-custom"){ return; }
       if (t.id === "ext-from" || t.id === "ext-to" || t.id === "ext-ffl" || t.id === "ext-tfl"){ extFuelPaint(); extAlarmPaint(); return; }
       if (t.id === "ext-wake" || t.id === "ext-depart" || t.id === "ext-mins" || t.id === "ext-km"){ extAlarmPaint(); return; }
       if (t.id === "ext-supply-in" || t.id === "ext-total-in"){
@@ -14159,7 +14843,7 @@ function openContractModal(q){
         document.getElementById("ed-tel").value = elvVal(q.to_elevator);
         document.getElementById("ed-note").value = q.__noteOverride != null ? q.__noteOverride : (pm.note || "");
         edPaySet(payOf(q));
-        document.getElementById("ed-aircon").value = (q.__airconOverride != null ? q.__airconOverride : pm.aircon) || "";
+        edAirconLoad((q.__airconOverride != null ? q.__airconOverride : pm.aircon) || "");
         /* 💰 제시가 기록 — 이 기기 저장(pipe.offer) 우선, 없으면 메모 [제시] 태그. 없으면 제시일 기본 오늘 */
         var of0 = offerOf({ id: id, memo: q.memo });
         document.getElementById("ed-offer-price").value = (of0 && of0.price) ? of0.price.toLocaleString("ko-KR") : "";
@@ -14687,12 +15371,60 @@ function openContractModal(q){
   var PM_LABEL_LEAD_RE = new RegExp("^(" + PM_LABEL_SRC + ")" + PM_LABEL_AFTER + "\\s*[:：]?\\s*(.*)$");
   var PM_LABEL_INLINE_RE = new RegExp("(" + PM_LABEL_SRC + ")", "g");
   /* ---------- 부스 정보(제조사·유형·규격·옵션) 사전 — 고객 문자 전체에서 자동 분류 ---------- */
-  var PM_BRANDS = ["베오방음","닥터방음","뮤지쿠스","조용한청년들","지이방음","소리박스","세이브존","우드사운드","방음나라","큐브방음","큐브","아지트","피아노방음","어쿠스틱스","하모니방음","사운드프리","드림방음","에이원방음","드림디자인","소리지오","탐소리큐브"];
-  var PM_BRAND_RE_SRC = "(?:베오방음|닥터방음|뮤지쿠스|조용한청년들|지이방음|소리박스|세이브존|우드사운드|방음나라|큐브방음|큐브|아지트|피아노방음|어쿠스틱스|하모니방음|사운드프리|드림방음|에이원방음|드림디자인|소리지오|탐소리큐브)";
+  /* ---------- 부스 제조사 사전 — 2026-12-31 퍼지 매칭 강화 ----------
+     · 별칭(짧은 이름·영문·흔한 오타), 띄어쓰기 무시, 1~2글자 오타(편집거리)까지 잡는다.
+     · 실제 접수에서 확인된 `쉿방음부스`(2026-12-31 외부 계약 메모)도 포함. */
+  var PM_BRANDS = ["베오방음","쉿방음부스","닥터방음","뮤지쿠스","조용한청년들","지이방음","소리박스","세이브존","우드사운드","방음나라","큐브방음","큐브","아지트","피아노방음","어쿠스틱스","하모니방음","사운드프리","드림방음","에이원방음","드림디자인","소리지오","탐소리큐브","바른방음"];
+  var PM_BRAND_RE_SRC = "(?:베오방음|쉿\\s?방음부스|닥터방음|뮤지쿠스|조용한청년들|지이방음|소리박스|세이브존|우드사운드|방음나라|큐브방음|큐브|아지트|피아노방음|어쿠스틱스|하모니방음|사운드프리|드림방음|에이원방음|드림디자인|소리지오|탐소리큐브|바른방음)";
   var PM_BRAND_STOP = /^(?:타사|기타|미상|없음|모름|자사|부스|방음부스|방음|제조사|브랜드|중고|신규|이전|이전설치|신규설치|유형|규격|옵션|기존|현재)$/;
   var PM_UNIT_SRC = "(?:mm|cm|센티미터|센티|밀리미터|밀리|m)";
   var PM_NUM_SRC = "(?:\\d{3,4}|\\d{1,2}(?:[.,]\\d{1,3})?)(?!\\d)";
-  var PM_BRAND_EN = [["beosoundproof","베오방음"],["soundfree","사운드프리"],["drsound","닥터방음"],["musicus","뮤지쿠스"],["soundbox","소리박스"],["beo","베오방음"]];
+  /* 영문 표기 — 띄어쓰기 변형(SOUND FREE 등)까지 잡는다 */
+  var PM_BRAND_EN = [
+    ["beosoundproof","베오방음"],["beosound","베오방음"],["beo","베오방음"],
+    ["sorizio","소리지오"],["sorigio","소리지오"],["sorio","소리지오"],
+    ["tamsoricube","탐소리큐브"],["tamsori","탐소리큐브"],
+    ["dreamdesign","드림디자인"],["dream","드림디자인"],
+    ["bareunsound","바른방음"],["bareun","바른방음"],
+    ["shitsound","쉿방음부스"],["swishsound","쉿방음부스"],["swish","쉿방음부스"],
+    ["soundfree","사운드프리"],["drsound","닥터방음"],["musicus","뮤지쿠스"],["soundbox","소리박스"]
+  ];
+  /* 별칭 — 짧은 이름·흔한 오타 포함 (긴 별칭부터 비교) */
+  var PM_BRAND_ALIASES = [
+    { ko: "베오방음", al: ["베오방음","베오방움","배오방음","베오","beo"] },
+    { ko: "쉿방음부스", al: ["쉿방음부스","쉿방음","쉿부스","쉿"] },
+    { ko: "닥터방음", al: ["닥터방음","닥터방움","닥터"] },
+    { ko: "뮤지쿠스", al: ["뮤지쿠스","뮤지커스","뮤지쿠"] },
+    { ko: "조용한청년들", al: ["조용한청년들","조용한청년","조용한","조청"] },
+    { ko: "소리지오", al: ["소리지오","소리지요","소리 지오"] },
+    { ko: "탐소리큐브", al: ["탐소리큐브","탐소리"] },
+    { ko: "바른방음", al: ["바른방음","바른방움","바른"] },
+    { ko: "드림디자인", al: ["드림디자인","드림디자이","드림"] },
+    { ko: "드림방음", al: ["드림방음"] },
+    { ko: "사운드프리", al: ["사운드프리"] },
+    { ko: "소리박스", al: ["소리박스"] },
+    { ko: "큐브방음", al: ["큐브방음"] },
+    { ko: "세이브존", al: ["세이브존"] },
+    { ko: "우드사운드", al: ["우드사운드"] },
+    { ko: "방음나라", al: ["방음나라"] },
+    { ko: "아지트", al: ["아지트"] },
+    { ko: "피아노방음", al: ["피아노방음"] },
+    { ko: "어쿠스틱스", al: ["어쿠스틱스"] },
+    { ko: "하모니방음", al: ["하모니방음"] },
+    { ko: "에이원방음", al: ["에이원방음"] },
+    { ko: "지이방음", al: ["지이방음"] }
+  ];
+  var PM_BRAND_ALIAS_FLAT = (function(){
+    var out = [];
+    PM_BRAND_ALIASES.forEach(function(x){
+      x.al.forEach(function(a){
+        var key = a.replace(/\s+/g, "").toLowerCase();
+        if (key && out.indexOf(key) < 0) out.push({ ko: x.ko, key: key, len: key.length });
+      });
+    });
+    out.sort(function(a, b){ return b.len - a.len; });
+    return out;
+  })();
   function pmBrandEnMatch(spacedLower){
     var best = null;
     for (var i = 0; i < PM_BRAND_EN.length; i++){
@@ -14705,6 +15437,55 @@ function openContractModal(q){
     }
     return best;
   }
+  function pmLev(a, b){
+    a = String(a || ""); b = String(b || "");
+    var la = a.length, lb = b.length, i, j;
+    if (!la) return lb;
+    if (!lb) return la;
+    var prev = [], cur = [];
+    for (j = 0; j <= lb; j++) prev[j] = j;
+    for (i = 1; i <= la; i++){
+      cur[0] = i;
+      for (j = 1; j <= lb; j++){
+        var cost = a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1;
+        cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+      }
+      prev = cur.slice();
+    }
+    return prev[lb];
+  }
+  function pmBrandAliasMatch(compactLower){
+    var best = "", bestIdx = -1, bestLen = 0;
+    for (var i = 0; i < PM_BRAND_ALIAS_FLAT.length; i++){
+      var a = PM_BRAND_ALIAS_FLAT[i];
+      var idx = compactLower.indexOf(a.key);
+      if (idx < 0) continue;
+      if (bestIdx < 0 || idx < bestIdx || (idx === bestIdx && a.len > bestLen)){ best = a.ko; bestIdx = idx; bestLen = a.len; }
+    }
+    return best ? { ko: best, idx: bestIdx, len: bestLen } : null;
+  }
+  /* OCR·오타로 한두 글자가 어긋난 브랜드까지 — 창을 밀며 편집거리로 찾는다 */
+  function pmBrandFuzzy(compactLower){
+    var best = "", bestScore = 0;
+    var tryWord = function(ko, key){
+      if (!key || key.length < 3 || compactLower.length < key.length) return;
+      var tol = key.length >= 6 ? 2 : 1;
+      for (var i = 0; i <= compactLower.length - key.length; i++){
+        var w = compactLower.slice(i, i + key.length);
+        if (w === key) continue;
+        var d = pmLev(w, key);
+        if (d <= tol){
+          var score = key.length - d * 1.5;
+          if (score > bestScore){ bestScore = score; best = ko; }
+        }
+      }
+    };
+    PM_BRANDS.forEach(function(ko){ tryWord(ko, ko.replace(/\s+/g, "").toLowerCase()); });
+    PM_BRAND_ALIASES.forEach(function(x){
+      x.al.forEach(function(a){ var k = a.replace(/\s+/g, "").toLowerCase(); if (k.length >= 4) tryWord(x.ko, k); });
+    });
+    return best;
+  }
   function pmNormBrand(v){
     var s = pmClean(v).replace(/^[,:：\-\/]+|[.,:：\-\/]+$/g, "");
     if (!s || s.length > 16) return "";
@@ -14712,27 +15493,30 @@ function openContractModal(q){
     var lc = compact.toLowerCase();
     for (var e = 0; e < PM_BRAND_EN.length; e++){ if (lc === PM_BRAND_EN[e][0]) return PM_BRAND_EN[e][1]; }
     for (var i = 0; i < PM_BRANDS.length; i++){ if (compact === PM_BRANDS[i]) return PM_BRANDS[i]; }
+    for (var j = 0; j < PM_BRAND_ALIAS_FLAT.length; j++){ if (lc === PM_BRAND_ALIAS_FLAT[j].key) return PM_BRAND_ALIAS_FLAT[j].ko; }
+    /* 라벨에 적힌 짧은 제조사(예: ‘제조사: 쉿방음부수’)도 표준 이름으로 */
+    for (var j2 = 0; j2 < PM_BRAND_ALIAS_FLAT.length; j2++){
+      var al = PM_BRAND_ALIAS_FLAT[j2];
+      if (al.key.length >= 3 && Math.abs(lc.length - al.key.length) <= 1 && pmLev(lc, al.key) <= 1) return al.ko;
+    }
     if (PM_BRAND_STOP.test(compact)) return "";
     if (!/^[가-힣A-Za-z0-9]{2,14}$/.test(compact)) return "";
     return s;
   }
   function pmExtractBrand(text){
     var t = String(text || "");
-    var lab = t.match(/(?:제조사|브랜드|메이커|제작사)\s*[:：]?\s*([가-힣A-Za-z0-9&.\-]{2,16})/);
+    var lab = t.match(/(?:제조사|브랜드|메이커|제작사)\s*[:：]?\s*([가-힣A-Za-z0-9&.\-]{1,16})/);
     if (lab){
       var b = pmNormBrand(lab[1]);
       if (b) return b;
     }
-    var compact = t.replace(/\s+/g, "");
-    var best = "", bestIdx = -1;
-    for (var i = 0; i < PM_BRANDS.length; i++){
-      var nm = PM_BRANDS[i], idx = compact.indexOf(nm);
-      if (idx < 0) continue;
-      if (bestIdx < 0 || idx < bestIdx || (idx === bestIdx && nm.length > best.length)){ best = nm; bestIdx = idx; }
-    }
+    var compact = t.replace(/\s+/g, "").toLowerCase();
+    var al = pmBrandAliasMatch(compact);
+    if (al) return al.ko;
     var en = pmBrandEnMatch(t.toLowerCase().replace(/\s+/g, " "));
-    if (en && !best) return en.ko;
-    return best;
+    if (en) return en.ko;
+    var fz = pmBrandFuzzy(compact);
+    return fz || "";
   }
   var PM_TYPE_RULES = [
     { re: /슈퍼\s?싱글\s?플러스|싱글\s?플러스/, val: "슈퍼싱글 플러스" },
@@ -14782,6 +15566,25 @@ function openContractModal(q){
     else if (/방진/.test(t)) add("방진");
     if (/레일\s?등/.test(t)) add("레일등");
     return opts;
+  }
+  /* ❄️ 벽걸이 에어컨 해체만/해체·이동 — 문자·OCR 원문에서 옵션과 금액을 뽑는다.
+     · qiAirconFromText 규칙(부정문 가드 포함)을 그대로 쓰고, 금액이 없으면 QI_AIRCON_FEE 기본값. */
+  function pmExtractAircon(text){
+    var t = String(text || "");
+    var out = { mode: "", amt: 0, none: false };
+    if (!/에어컨|냉방/.test(t)) return out;
+    if (/(?:에어컨|냉방)\s*(?:은|는|도|이|가)?\s*(?:없|미설치|미사용|×|x\b|none\b|no\b)/i.test(t)) out.none = true;
+    var re = /(?:에어컨|냉방)/g, m;
+    while ((m = re.exec(t))){
+      var win = t.slice(Math.max(0, m.index - 16), Math.min(t.length, m.index + m[0].length + 28));
+      var p = (typeof qiAirconFromText === "function") ? qiAirconFromText(win) : null;
+      if (p && p.mode){
+        var fee = (typeof QI_AIRCON_FEE !== "undefined" && QI_AIRCON_FEE) ? (QI_AIRCON_FEE[p.mode] || 0) : (p.mode === "move" ? 50000 : 30000);
+        var amt = (p.amt > 0 ? p.amt : fee) || 0;
+        if (!out.mode || (p.mode === "move" && out.mode === "remove")){ out.mode = p.mode; out.amt = amt; out.none = false; }
+      }
+    }
+    return out;
   }
   /* 단위·표기(100 150cm mm m, 2.0, 1,500)를 모두 mm 로 */
   function pmToMm(numStr, unit){
@@ -15289,7 +16092,7 @@ function openContractModal(q){
   }
   function pmParseAll(raw){
     var text = String(raw == null ? "" : raw).replace(/\r/g, "\n").replace(/\t/g, " ").trim();
-    var out = { from: null, to: null, name: "", phone: "", phones: [], date: "", amount: "", type: "", typeRaw: "", brand: "", w: "", d: "", h: "", options: [] };
+    var out = { from: null, to: null, name: "", phone: "", phones: [], date: "", amount: "", type: "", typeRaw: "", brand: "", w: "", d: "", h: "", options: [], aircon: { mode: "", amt: 0, none: false } };
     if (!text) return out;
     text = text.split("\n").map(function(l){ return l.replace(/^\s*(?:[-•*●▶▸>]+)\s*/, "").trim(); })
                .filter(Boolean).join("\n");
@@ -15310,6 +16113,7 @@ function openContractModal(q){
     out.brand = sp.brand || pmExtractBrand(text);
     out.w = sp.w; out.d = sp.d; out.h = sp.h;
     out.options = sp.options || [];
+    out.aircon = pmExtractAircon(text);
     var pl = pmExtractPlaces(text);
     out.from = pl.from; out.to = pl.to;
     return out;
@@ -15362,21 +16166,11 @@ function openContractModal(q){
     var summary = pmBoothSummary(r);
     var p2 = (r.phones && r.phones.length > 1) ? r.phones[1] : "";
     if (kind === "ext"){
+      /* 2026-12-31 — 부스 유형·제조사·규격·에어컨은 위 칩·칸에 그대로 들어가고, 메모에는 옵션만 남긴다 */
       var memo = document.getElementById("ext-memo");
       if (!memo) return added;
-      if (summary){
-        var line = "부스: " + summary;
-        var mv = String(memo.value || "");
-        var rxB = /부스\s*[:：][^\n]*/;
-        if (rxB.test(mv)){
-          var cur = mv.match(rxB)[0].trim();
-          var merged = pmMergeBoothText(cur, line, "부스:");
-          if (merged !== cur){ memo.value = mv.replace(rxB, merged); added.push("부스 정보(메모)"); }
-        } else {
-          memo.value = (mv ? mv.replace(/\s+$/, "") + " / " : "") + line;
-          added.push("부스 정보(메모)");
-        }
-      }
+      var optsE = (r.options || []).filter(function(o){ return String(o).indexOf("에어컨") !== 0; });
+      if (optsE.length && pmSetMemoLine("ext-memo", "부스 옵션:", "부스 옵션: " + optsE.join(" · "))) added.push("부스 옵션(메모)");
       if (p2){
         var mv2 = String(memo.value || "");
         var rxP = /도착지\s?연락처\s*[:：][^\/\n]*/;
@@ -15417,7 +16211,8 @@ function openContractModal(q){
           name: "sd-name", phone: "sd-phone", type: "sd-type", brand: "sd-brand", date: "sd-date" },
     ext:{ paste: "ext-paste", from: "ext-from", fromFloor: "ext-ffl", fromElv: "ext-fel",
           to: "ext-to", toFloor: "ext-tfl", toElv: "ext-tel",
-          name: "ext-name", phone: "ext-phone", date: "ext-date", memo: "ext-memo", extMemoSpec: true }
+          name: "ext-name", phone: "ext-phone", date: "ext-date", memo: "ext-memo", extMemoSpec: true,
+          type: "ext-type", brand: "ext-brand", w: "ext-w", d: "ext-d", h: "ext-h" }
   };
   function pmSetVal(id, v){
     if (!id || v == null || v === "") return false;
@@ -15444,7 +16239,21 @@ function openContractModal(q){
     if (pl.elv) parts.push(pl.elv === "있음" ? "엘베O" : "엘베X");
     return parts.join(" ").trim();
   }
-  function pmApplyToModal(kind, fromOcr){
+  function pmRawPreview(kind, raw){
+    var d = document.getElementById(kind + "-paste-raw");
+    var p = document.getElementById(kind + "-paste-raw-tx");
+    if (!d || !p) return;
+    var s = String(raw == null ? "" : raw).trim();
+    if (!s){ d.hidden = true; p.textContent = ""; return; }
+    p.textContent = s; d.hidden = false;
+  }
+  function pmPasteStatus(kind, msg){
+    var st = document.getElementById(kind + "-paste-status");
+    if (st) st.textContent = msg || "";
+  }
+  function pmApplyToModal(kind, fromOcr, opts){
+    opts = opts || {};
+    var quiet = !!opts.auto;
     if (kind === "qi"){
       var qta = document.getElementById("qi-paste");
       if (typeof qiPasteApplyRaw === "function") qiPasteApplyRaw(qta ? qta.value : "", !!fromOcr);
@@ -15454,18 +16263,61 @@ function openContractModal(q){
     if (!cfg) return;
     var ta = document.getElementById(cfg.paste);
     var raw = ta ? ta.value : "";
-    if (!String(raw || "").trim()){ toast("붙여넣을 문자를 먼저 넣어 주세요"); return; }
+    if (!String(raw || "").trim()){
+      pmRawPreview(kind, "");
+      if (!quiet) toast("붙여넣을 문자를 먼저 넣어 주세요");
+      return;
+    }
+    pmRawPreview(kind, raw);
     var r = pmParseAll(raw);
     var filled = [];
     if (r.name && pmSetVal(cfg.name, r.name)) filled.push("고객명");
     if (r.phone && pmSetVal(cfg.phone, r.phone)) filled.push("연락처");
     if (r.date && cfg.date && pmSetVal(cfg.date, r.date)) filled.push("희망일 " + r.date.slice(5).replace("-", "/"));
-    if (r.type && cfg.type && pmSetVal(cfg.type, r.type)) filled.push("부스 유형");
-    if (r.brand && cfg.brand && pmSetVal(cfg.brand, r.brand)) filled.push("제조사");
-    if (cfg.w && cfg.d && r.w && r.d){
-      if (pmSetVal(cfg.w, r.w)) filled.push("규격");
-      if (pmSetVal(cfg.d, r.d)) filled.push("규격");
-      if (r.h) pmSetVal(cfg.h, r.h);
+    if (kind !== "ext"){
+      if (r.type && cfg.type && pmSetVal(cfg.type, r.type)) filled.push("부스 유형");
+      if (r.brand && cfg.brand && pmSetVal(cfg.brand, r.brand)) filled.push("제조사");
+      if (cfg.w && cfg.d && r.w && r.d){
+        if (pmSetVal(cfg.w, r.w)) filled.push("규격");
+        if (pmSetVal(cfg.d, r.d)) filled.push("규격");
+        if (r.h) pmSetVal(cfg.h, r.h);
+      }
+    }
+    if (kind === "ext"){
+      /* 🏠 부스 유형·제조사·규격 — 숨은 입력이 아니라 화면의 칩을 바로 켠다 */
+      if (r.type){
+        if (extTypeSet(r.type)) filled.push("부스 유형 " + r.type);
+        var th = document.getElementById("ext-type-hint");
+        if (th){
+          var diff = !!(r.typeRaw && r.typeRaw.replace(/\s+/g, "") !== r.type.replace(/\s+/g, ""));
+          if (diff){ th.hidden = false; th.textContent = "문자 원문 ‘" + r.typeRaw + "’ → " + r.type + "로 골랐습니다"; }
+          else if (r.type) th.hidden = true;
+        }
+      }
+      if (r.brand && extBrandSet(r.brand)) filled.push("제조사 " + r.brand);
+      if (r.w && r.d){
+        if (pmSetVal("ext-w", r.w)) filled.push("가로 " + Number(r.w).toLocaleString("ko-KR"));
+        if (pmSetVal("ext-d", r.d)) filled.push("세로 " + Number(r.d).toLocaleString("ko-KR"));
+        if (r.h && pmSetVal("ext-h", r.h)) filled.push("높이 " + Number(r.h).toLocaleString("ko-KR"));
+      }
+      /* ❄️ 에어컨 3택 + 금액칸 */
+      if (r.aircon && r.aircon.mode){
+        var acAmt = r.aircon.amt || 0;
+        if (EXT_AC.mode !== r.aircon.mode || String(EXT_AC.amt) !== String(acAmt)){
+          extAcSet(r.aircon.mode, acAmt);
+          filled.push(extAcLabel(r.aircon.mode) + (acAmt > 0 ? " +" + Number(acAmt).toLocaleString("ko-KR") + "원" : ""));
+        }
+      } else if (r.aircon && r.aircon.none && EXT_AC.mode){
+        extAcSet("", ""); filled.push("에어컨 없음");
+      }
+    }
+    if (kind === "ed" && r.aircon && (r.aircon.mode || r.aircon.none)){
+      if (r.aircon.mode){
+        var edAmt = r.aircon.amt || 0;
+        edAcPick(r.aircon.mode);
+        if (edAmt > 0){ ED_AC.amt = String(edAmt); var ea = document.getElementById("ed-ac-amt"); if (ea) ea.value = ED_AC.amt; edAcPaint(); }
+        filled.push("에어컨 " + (r.aircon.mode === "move" ? "해체·이동" : "해체만"));
+      } else if (r.aircon.none && !ED_AC.none){ edAcPick("none"); filled.push("에어컨 없음"); }
     }
     if (kind === "ext" || kind === "sd" || kind === "ed"){
       var memoAdded = pmApplyBoothToNote(kind, r);
@@ -15499,11 +16351,31 @@ function openContractModal(q){
       }
       EXT_ELV.from = (document.getElementById("ext-fel") || {}).value || "";
       EXT_ELV.to = (document.getElementById("ext-tel") || {}).value || "";
+      /* 💰 문자에 금액이 있으면 ‘비어 있을 때만’ 전체 금액에 반영 — 직접 입력한 금액은 덮어쓰지 않는다 */
+      if (r.amount){
+        var sIn0 = document.getElementById("ext-supply-in"), tIn0 = document.getElementById("ext-total-in");
+        var hasAmt0 = !!(sIn0 && String(sIn0.value || "").trim() !== "") || !!(tIn0 && String(tIn0.value || "").trim() !== "");
+        if (!hasAmt0 && tIn0){
+          tIn0.value = String(r.amount);
+          sIn0.value = "";
+          EXT_BASE = "total";
+          extMoneyPaint({ focus: "total" });
+          filled.push("금액 " + won(Number(r.amount)));
+        }
+      }
       extSidePaint();
     }
     if (kind === "sd" && r.date && typeof sdDelayPaint === "function"){ try { sdDelayPaint(); } catch (e){} }
-    if (!filled.length){ toast("자동으로 채울 주소·규격·날짜·연락처를 찾지 못했습니다"); return; }
-    toast("📋 자동 입력 완료 — " + filled.join(" · "));
+    if (!filled.length){
+      if (quiet){ pmPasteStatus(kind, "자동 인식된 새 항목이 없습니다 — 원문을 확인하거나 직접 입력해 주세요"); return; }
+      pmPasteStatus(kind, "");
+      toast(fromOcr
+        ? "사진에서 글씨는 읽었지만 자동으로 채울 정보를 찾지 못했습니다 — ‘인식한 원문 보기’를 확인해 주세요"
+        : "자동으로 채울 주소·규격·날짜·연락처를 찾지 못했습니다");
+      return;
+    }
+    pmPasteStatus(kind, "📋 자동 인식: " + filled.join(" · "));
+    if (!quiet) toast("📋 자동 입력 완료 — " + filled.join(" · "));
   }
   /* ---------- 📷 부스 정보·사양표 사진 OCR (Tesseract.js v5 · 지연 로드 · 비용 0원) ---------- */
   var PM_OCR_SRC = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
@@ -15638,8 +16510,10 @@ function openContractModal(q){
       if (hi - lo < 40){ lo = 0; hi = 255; }
       var span2 = (hi - lo) || 1;
       for (j = 0; j < n; j++){ var vv = (g[j] - lo) * 255 / span2; g[j] = vv < 0 ? 0 : (vv > 255 ? 255 : vv); }
-      /* 언샤프 마스크 — 작은 표 글씨 획을 살린다 */
-      var rad = w >= 1400 ? 2 : 1, amt = 0.6;
+      /* 대비 강조 — 흐린 사진·작은 로고 글씨도 획 경계가 서게 (중간 회색 기준 1.16배, 끝은 자르지 않는다) */
+      for (j = 0; j < n; j++){ var cg = (g[j] - 128) * 1.16 + 128; g[j] = cg < 0 ? 0 : (cg > 255 ? 255 : cg); }
+      /* 언샤프 마스크 — 작은 표 글씨 획을 살린다 (고해상도일수록 조금 더) */
+      var rad = w >= 1400 ? 2 : 1, amt = w >= 1400 ? 0.82 : 0.68;
       var blur = pmOcrBoxBlur(g, w, h, rad);
       for (j = 0; j < n; j++){ var sv = g[j] + amt * (g[j] - blur[j]); g[j] = sv < 0 ? 0 : (sv > 255 ? 255 : sv); }
       for (j = 0, k2 = 0; j < d.length; j += 4, k2++){
@@ -15699,6 +16573,16 @@ function openContractModal(q){
       var rest = t.replace(/sound\s*free/ig, " ").replace(/[^가-힣A-Za-z0-9]/g, "");
       if (rest.length < 4) return "SOUNDFREE";
     }
+    /* 제조사 로고 줄 — OCR이 한두 글자 어긋나게 읽어도(베오방움·쉿방음부수·BEO SOUNDPROOF) 표준 제조사 이름으로 되살린다 */
+    var bh0 = pmExtractBrand(t);
+    if (bh0){
+      var cLine = t.replace(/[\s.,()&·\-]/g, "").toLowerCase();
+      var cBrand = bh0.replace(/\s+/g, "").toLowerCase();
+      var enOnly = /^[A-Za-z\s.&]+$/.test(t);
+      var near = pmLev(cLine, cBrand) <= 1;
+      var hasSpec0 = /에어컨|도어|시창|유리|조명|콘센트|환풍|방진|타공|규격|사이즈|\bmm\b|\bcm\b|\d+\s*[x×*]\s*\d/i.test(t.replace(bh0, ""));
+      if ((enOnly || near) && !hasSpec0) return bh0;
+    }
     /* 외부·내부 규격 줄 — 축(W/D/H)·단위 표기가 깨져도 숫자 3개를 규격 형식으로 복원 */
     if (/(?:외부|외경|내부|내경|outer|inner)/i.test(t)){
       var nums = (t.match(/\d{3,4}/g) || []).filter(function(n){ var v = +n; return v >= 600 && v <= 4000; });
@@ -15727,7 +16611,7 @@ function openContractModal(q){
     t = t.replace(/수\s?있습니다/g, "수 있습니다").replace(/\s+/g, " ").trim();
     return t;
   }
-  var PM_OCR_CUE = /(?:sound\s?free|사운드프리|베오방음|닥터방음|뮤지쿠스|드림디자인|조용한청년들|소리지오|탐소리큐브|드림방음|소리박스|방음|부스|구조|1\s?인|2\s?인|싱글|더블|청력|이중|단층|미니|외부|내부|외경|내경|사이즈|규격|치수|가로|세로|높이|\bmm\b|\bcm\b|\d\s*[×xX]\s*\d|도어|시창|유리\s?창|에어컨|냉방|LED|조명|콘센트|환풍기|환기\s?팬|타공|방진|레일\s?등|마감|커스터마이징|옵션|작업용|책상|설치|이전|신규|철거|해체|도착|출발|견적|금액|가격|비용|입금|계약|연락처|전화|번호|주소|아파트|빌라|오피스텔|상가|주택|원룸|투룸|빌딩|건물|사무실|매장|병원|학교|학원|호텔|공장|창고|센터|프라자|번지|단지|\d{1,2}\s*층|\d{1,4}\s*호|[가-힣]{1,4}(?:로|길)\s?\d|(?:시|도|구|군|읍|면|동|리)(?=\s|\d|$)|0?1[016789][\s.\-]?\d{3,4}[\s.\-]?\d{4}|\d{1,4}\s*[년.\/\-]\s*\d{1,2}\s*[월.\/\-]\s*\d{1,2}|\d{1,2}\s*월\s*\d{1,2}\s*일|\d{1,2}\s*[:：]\s*\d{2}|(?:오전|오후)\s*\d{1,2}\s*시|오늘|내일|모레|이번\s?주|다음\s?주|평일|주말|요일|\d[\d,]*\s*(?:만\s?원|만|원))/i;
+  var PM_OCR_CUE = /(?:sound\s?free|사운드프리|베오방음|쉿\s?방음|바른방음|베오|beo|sorigio|sorizio|tamsori|dreamdesign|bareun|musicus|닥터방음|뮤지쿠스|드림디자인|조용한청년들|소리지오|탐소리큐브|드림방음|소리박스|방음|부스|구조|1\s?인|2\s?인|싱글|더블|청력|이중|단층|미니|외부|내부|외경|내경|사이즈|규격|치수|가로|세로|높이|\bmm\b|\bcm\b|\d\s*[×xX]\s*\d|도어|시창|유리\s?창|에어컨|냉방|LED|조명|콘센트|환풍기|환기\s?팬|타공|방진|레일\s?등|마감|커스터마이징|옵션|작업용|책상|설치|이전|신규|철거|해체|도착|출발|견적|금액|가격|비용|입금|계약|연락처|전화|번호|주소|아파트|빌라|오피스텔|상가|주택|원룸|투룸|빌딩|건물|사무실|매장|병원|학교|학원|호텔|공장|창고|센터|프라자|번지|단지|\d{1,2}\s*층|\d{1,4}\s*호|[가-힣]{1,4}(?:로|길)\s?\d|(?:시|도|구|군|읍|면|동|리)(?=\s|\d|$)|0?1[016789][\s.\-]?\d{3,4}[\s.\-]?\d{4}|\d{1,4}\s*[년.\/\-]\s*\d{1,2}\s*[월.\/\-]\s*\d{1,2}|\d{1,2}\s*월\s*\d{1,2}\s*일|\d{1,2}\s*[:：]\s*\d{2}|(?:오전|오후)\s*\d{1,2}\s*시|오늘|내일|모레|이번\s?주|다음\s?주|평일|주말|요일|\d[\d,]*\s*(?:만\s?원|만|원))/i;
   function pmOcrNoiseLine(t){
     if (!t) return true;
     if (/(?:LTE|5G|Wi-?Fi|SKT|LG\s?U\+|U\+|배터리)/i.test(t) && (t.match(/[가-힣]/g) || []).length < 3) return true;
@@ -15800,18 +16684,19 @@ function openContractModal(q){
     }).then(function(txt){
       var s = pmCleanOcrText(txt);
       PM_OCR_RUNNING[kind] = false;
-      if (!s){ busy(false, ""); toast("사진에서 글씨를 찾지 못했습니다 — 더 선명한 사진으로 다시 시도해 주세요"); return; }
+      if (!s){ busy(false, "📷 글씨를 찾지 못했습니다 — 더 선명한 사진으로 다시 시도해 주세요"); pmRawPreview(kind, ""); toast("사진에서 글씨를 찾지 못했습니다 — 밝고 선명한 사진으로 다시 시도하거나 문자를 직접 붙여넣어 주세요"); return; }
       /* 글과 사진(여러 장)을 함께 보내는 경우 — 기존 글은 지우지 않고 줄바꿈으로 이어 붙인다 */
       if (ta){
         var prev = String(ta.value || "").replace(/\s+$/, "");
         ta.value = prev ? (prev + "\n" + s) : s;
+        pmRawPreview(kind, ta.value);
       }
-      busy(false, "📷 사진에서 글씨를 읽었습니다 — 아래 내용을 확인하세요");
+      busy(false, "📷 사진에서 글씨를 읽었습니다 — ‘인식한 원문 보기’에서 확인하세요");
       pmApplyToModal(kind, true);
     }).catch(function(err){
       PM_OCR_RUNNING[kind] = false;
       PM_OCR_WORKER = null;
-      busy(false, "📷 사진 글씨 인식 실패");
+      busy(false, "📷 사진 글씨 인식 실패 — 문자를 직접 붙여넣어 주세요");
       toast((err && err.message) || "사진 글씨를 읽지 못했습니다 — 문자를 직접 붙여넣어 주세요");
     });
   }
@@ -15821,7 +16706,19 @@ function openContractModal(q){
       var ta = document.getElementById(cfg.paste);
       var btn = document.getElementById(cfg.paste + "-go");
       if (!ta || !btn) return;
-      btn.addEventListener("click", function(){ pmApplyToModal(k); });
+      var timer = null, composing = false;
+      var runAuto = function(){
+        timer = null;
+        if (composing) return;
+        var v = String(ta.value || "");
+        if (!v.trim()){ pmRawPreview(k, ""); pmPasteStatus(k, ""); return; }
+        pmApplyToModal(k, false, { auto: true });
+      };
+      var schedule = function(){
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(runAuto, 250);
+      };
+      btn.addEventListener("click", function(){ if (timer){ clearTimeout(timer); timer = null; } pmApplyToModal(k); });
       ta.addEventListener("paste", function(e){
         var items = e.clipboardData && e.clipboardData.items ? e.clipboardData.items : [];
         for (var i = 0; i < items.length; i++){
@@ -15831,6 +16728,13 @@ function openContractModal(q){
           }
         }
         setTimeout(function(){ if (String(ta.value || "").trim()) pmApplyToModal(k); }, 30);
+      });
+      /* ✍️ 글자를 입력·수정해도 0.25초 뒤 자동 변환 — 한글 IME 조합 중에는 기다렸다가 조합이 끝나면 반영 */
+      ta.addEventListener("compositionstart", function(){ composing = true; if (timer){ clearTimeout(timer); timer = null; } });
+      ta.addEventListener("compositionend", function(){ composing = false; schedule(); });
+      ta.addEventListener("input", function(e){
+        if (composing || (e && e.isComposing)) return;
+        schedule();
       });
       var photo = document.getElementById(cfg.paste + "-photo");
       if (photo){
@@ -15844,8 +16748,9 @@ function openContractModal(q){
       if (clr){
         clr.addEventListener("click", function(){
           ta.value = "";
-          var st = document.getElementById(cfg.paste + "-status");
-          if (st) st.textContent = "";
+          if (timer){ clearTimeout(timer); timer = null; }
+          pmRawPreview(k, "");
+          pmPasteStatus(k, "");
           try { ta.focus(); } catch (e){}
         });
       }
@@ -15868,8 +16773,14 @@ function openContractModal(q){
     edPaySet(b.getAttribute("data-ed-pay") || "");
   });
   document.getElementById("edit-modal").addEventListener("click", function(e){
-    if (e.target === document.getElementById("edit-modal")) e.currentTarget.hidden = true;
+    if (e.target === document.getElementById("edit-modal")){ e.currentTarget.hidden = true; return; }
+    var acb = e.target.closest ? e.target.closest("[data-ed-ac]") : null;
+    if (acb){ edAcPick(acb.getAttribute("data-ed-ac") || ""); return; }
   });
+  (function(){
+    var amt = document.getElementById("ed-ac-amt");
+    if (amt) amt.addEventListener("input", function(){ ED_AC.amt = amt.value; edAcPaint(); });
+  })();
   /* 💰 제시가 기록 — 수정 모달의 4칸을 offer 객체로 (제시가·확정가 둘 다 비면 null) */
   function readEdOffer(){
     if (!OFF) return null;
@@ -15911,7 +16822,7 @@ function openContractModal(q){
       });
     });
   })();
-  document.getElementById("edit-save").addEventListener("click", function(){
+  function edSaveModal(){
     var em = document.getElementById("edit-modal");
     var id = em.getAttribute("data-edit-id");
     if (!id) return;
@@ -15960,7 +16871,10 @@ function openContractModal(q){
     em.hidden = true;
     toast("수정 저장 완료! 견적·계약서·일정에 바로 반영됐습니다");
     render();
-  });
+  }
+  document.getElementById("edit-save").addEventListener("click", edSaveModal);
+  var edSaveTopBtn = document.getElementById("edit-save-top");
+  if (edSaveTopBtn) edSaveTopBtn.addEventListener("click", edSaveModal);
 
   /* ---------- ✏️ 일정 수정 모달 이벤트 ---------- */
   document.getElementById("sched-close").addEventListener("click", function(){ document.getElementById("sched-modal").hidden = true; });
@@ -16203,6 +17117,8 @@ function openContractModal(q){
     copyCustomer(apxDelayText(raw, rec), "일정 변경 안내 복사 완료 — 고객에게 그대로 보내면 됩니다 (💾 저장도 함께 눌러 주세요)");
   });
   document.getElementById("sd-save").addEventListener("click", saveSchedEdit);
+  var sdSaveTopBtn = document.getElementById("sd-save-top");
+  if (sdSaveTopBtn) sdSaveTopBtn.addEventListener("click", saveSchedEdit);
   document.getElementById("sd-del").addEventListener("click", function(){
     if (!SEDIT_ID) return;
     if (!confirm("이 상담요청서를 삭제할까요? 되돌릴 수 없습니다.")) return;
@@ -20992,7 +21908,8 @@ function qiQuoteContractDoc(q){
 /* 외부 계약 일정(ext) → 계약서 문서값 (qiCanvas로 그릴 수 있는 모양으로) */
 function qiExtContractDoc(e){
   e = e || {};
-  var em = extMoney(e), dep = extDep(e);
+  var em = extMoney(e), emb = extMoneyBase(e), dep = extDep(e);
+  var acD = extAirconDoc(e);
   var kind = String(e.kind || "기타");
   var isNew = kind === "신규", isSale = kind === "판매·철거";
   var sides = relocSides(kind);
@@ -21010,15 +21927,18 @@ function qiExtContractDoc(e){
     workDays: workDaysNorm(e.workDays || 1),
     place: place, fromPlace: fromPlace,
     headline: work, spec: "",
-    maker: "", grade: "", wmm: "", dmm: "", hmm: "",
-    items: [{ name: work, spec: "", qty: 1, amt: (em.base === "total" ? em.total : em.supply) || "" }],
-    vatIncluded: em.base === "total", deposit: dep ? dep : "", isNew: isNew,
+    /* 🏠 부스 정보 — 외부 계약에서 고른 제조사·부스 유형·외부 규격(mm)을 계약서에 그대로 (2026-12-31) */
+    maker: String(e.brand || ""), grade: String(e.type === "기타" ? "" : (e.type || "")),
+    wmm: e.w ? String(e.w) : "", dmm: e.d ? String(e.d) : "", hmm: e.h ? String(e.h) : "",
+    /* 품목 금액은 기본 금액(에어컨 제외) — 에어컨은 아래 airconMode·airconAmt 로 한 번만 합산된다(이중 합산 금지) */
+    items: [{ name: work, spec: (e.brand || e.type ? [e.brand, e.type === "기타" ? "" : e.type, (e.w && e.d) ? Number(e.w).toLocaleString("ko-KR") + "×" + Number(e.d).toLocaleString("ko-KR") + (e.h ? "×" + Number(e.h).toLocaleString("ko-KR") : "") + "mm" : ""].filter(Boolean).join(" / ") : ""), qty: 1, amt: (emb.base === "total" ? emb.total : emb.supply) || "" }],
+    vatIncluded: emb.base === "total", deposit: dep ? dep : "", isNew: isNew,
     options: qiOptionDefaults(), notes: qiNotesDefault("계약서", isNew, pay),
     ladderFrom: !!e.ladderFrom && sides.from, ladderTo: !!e.ladderTo && sides.to,
     carryFrom: !!e.carryFrom && sides.from, carryTo: !!e.carryTo && sides.to,
     carryFromAmt: e.carryFromAmt == null ? "" : String(e.carryFromAmt),
     carryToAmt: e.carryToAmt == null ? "" : String(e.carryToAmt),
-    airconMode: "", airconAmt: "",
+    airconMode: acD ? acD.airconMode : "", airconAmt: acD ? acD.airconAmt : "",
     quoteId: "", docNo: qiDocNo("계약서"), docKey: "", disc: 0, discLabel: "대표 특별 할인", simUrl: ""
   };
 }
