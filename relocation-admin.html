@@ -594,6 +594,7 @@
 
   var state = {
     adminKey: "",
+    allQuotes: [],
     quotes: [],
     tab: "all",
     query: "",
@@ -661,8 +662,70 @@
     if (p[0] === "?" && p[1] === "?" && p[2] === "?") return "크기 미기재";
     return p.join(" × ") + "\u00a0mm";
   }
+  /* 📍 주소 정리 — 화면 표시에는 괄호 메모를 그대로 두고, 지도 검색 쿼리에서만 괄호 부가 메모·층 주석을 뗀다 (2027-01-01) */
+  function addrShow(raw){
+    var s = String(raw == null ? "" : raw).replace(/\s+/g, " ").trim();
+    if (!s) return "";
+    return s.split(/\s*·\s*/)[0].trim();
+  }
+  function addrClean(raw){
+    var s = addrShow(raw);
+    if (!s) return "";
+    s = s.replace(/\s*[\(（][^()（）]*[\)）]?/g, " ").replace(/[\(\)（）]/g, " ");
+    s = s.replace(/\s+/g, " ").trim();
+    s = s.replace(/([가-힣A-Za-z0-9]+로)\s+(\d+번길)/g, "$1$2");
+    s = s.replace(/([가-힣]{2,})\s+(\d+길)/g, "$1$2");
+    s = s.replace(/[\s,·\/]+$/g, "").trim();
+    return s;
+  }
+  function addrHasDetail(raw){
+    return /(?:로|길)\s*\d|\d+\s*-\s*\d+|\d+\s*번지|\d+\s*호|\d+동\s*-?\s*\d+호/.test(String(raw || ""));
+  }
+  function addrSameArea(cand, own){
+    var a = String(cand || "").replace(/\s+/g, ""), b = String(own || "").replace(/\s+/g, "");
+    if (!a || !b) return true;
+    var toks = String(own).split(/\s+/).filter(Boolean);
+    var gu = toks.filter(function(t){ return /(구|군)$/.test(t); }).pop();
+    if (gu && a.indexOf(gu) >= 0) return true;
+    var si = (toks[0] || "").replace(/시$/, "");
+    if (si && si.length >= 2 && a.indexOf(si) >= 0) return true;
+    return a.indexOf(b) >= 0 || b.indexOf(a) >= 0;
+  }
+  /* 원본 접수에는 시·군·구만 있어도 같은 고객·quoteId 로 저장한 외부 계약 계약서 문서에 도로명·번지가 있으면 그것을 쓴다 */
+  function linkedDetailAddr(q, side){
+    var rows = state.allQuotes || [];
+    var own = addrClean(side === "from" ? q.from_region : q.to_region);
+    var qid = String(q.id || ""), ph = digits(q.customer_phone || ""), nm = String(q.customer_name || "").trim();
+    for (var i = 0; i < rows.length; i++){
+      var r = rows[i];
+      if (!r || String(r.id) === qid) continue;
+      var line = "";
+      String(r.memo || "").split(/\r?\n/).some(function(l){ if (l.trim().indexOf("[외부계약]") === 0){ line = l.trim(); return true; } return false; });
+      if (!line) continue;
+      var m = null;
+      try { m = JSON.parse(line.slice("[외부계약]".length).trim()) || {}; } catch (e) { continue; }
+      if (!m.doc) continue;
+      var d = m.doc;
+      var linked = String(d.quoteId || "") === qid || (ph && digits(r.customer_phone || "") === ph && nm && String(r.customer_name || "").trim() === nm);
+      if (!linked) continue;
+      var candRaw = side === "from" ? (d.fromPlace || r.from_region) : (d.place || d.toPlace || r.to_region);
+      var cand = addrClean(candRaw);
+      if (!addrHasDetail(cand)) continue;
+      if (own && !addrSameArea(cand, own)) continue;
+      return addrShow(candRaw);
+    }
+    return "";
+  }
+  function detailAddrOf(q, side){
+    side = side === "from" ? "from" : "to";
+    var raw = q ? (side === "from" ? q.from_region : q.to_region) : "";
+    var own = addrShow(raw);
+    if (addrHasDetail(addrClean(own))) return own;
+    var link = linkedDetailAddr(q, side);
+    return link || own;
+  }
   function naverMapUrl(addr){
-    return "https://map.naver.com/p/search/" + encodeURIComponent(addr || "");
+    return "https://map.naver.com/p/search/" + encodeURIComponent(addrClean(addr) || "");
   }
   function linkify(v){
     return esc(v).replace(/(https?:\/\/[^\s<]+)/g, function(u){
@@ -796,8 +859,8 @@
       "• 고객: " + (q.customer_name || "-") + " (" + (q.customer_phone || "-") + ")",
       "• 상태: " + stageLabel(stageOf(q)) + " · 접수: " + fmtDate(q.created_at),
       "• 부스: " + (q.booth_type || "유형 미상") + " / " + (q.brand || "제조사 미기재") + " / " + sizeLine(q),
-      "• 해체(출발): " + (q.from_region || "-") + (q.from_floor ? " " + q.from_floor : "") + (q.from_elevator ? " (엘베 " + q.from_elevator + ")" : ""),
-      "• 설치(도착): " + (q.to_region || "-") + (q.to_floor ? " " + q.to_floor : "") + (q.to_elevator ? " (엘베 " + q.to_elevator + ")" : ""),
+      "• 해체(출발): " + (detailAddrOf(q, "from") || "-") + (q.from_floor ? " " + q.from_floor : "") + (q.from_elevator ? " (엘베 " + q.from_elevator + ")" : ""),
+      "• 설치(도착): " + (detailAddrOf(q, "to") || "-") + (q.to_floor ? " " + q.to_floor : "") + (q.to_elevator ? " (엘베 " + q.to_elevator + ")" : ""),
       "• 희망일: " + fmtDay(q.desired_date) + (q.date_flexible ? " (조율 가능)" : "")
     ];
     var inst0 = installOf(q);
@@ -911,7 +974,8 @@
         renderLogin("관리자 키가 만료되었거나 맞지 않습니다.");
         return;
       }
-      state.quotes = (Array.isArray(res.quotes) ? res.quotes : []).filter(function(q){ return !isExtQuote(q); });
+      state.allQuotes = Array.isArray(res.quotes) ? res.quotes : [];
+      state.quotes = state.allQuotes.filter(function(q){ return !isExtQuote(q); });
       if (cb) return cb(true);
       renderDashboard();
     }).catch(function(err){
@@ -1009,26 +1073,28 @@
       return '<button type="button" class="sp' + (st === s.v ? " on" : "") + '" data-qstage="' + s.v + '" data-st="' + s.v + '" data-id="' + esc(q.id) + '">' + s.label + '</button>';
     }).join("");
 
+    /* 🗺️ 지도 링크·표시 주소는 도로명·번지 상세주소를 쓴다 — 시·군·구만 있으면 연결된 계약서 문서로 보완 */
+    var qFromAddr = detailAddrOf(q, "from"), qToAddr = detailAddrOf(q, "to");
     var routeHtml = isNewB
       ? '<div class="rbox" style="margin-top:10px">'
         + '<div class="rbox-top"><span class="rtag to">신규 설치 장소</span>'
-        + (q.to_region ? '<a class="rmap" href="' + naverMapUrl(q.to_region) + '" target="_blank" rel="noopener">지도 ↗</a>' : '') + '</div>'
-        + '<div class="raddr">' + esc(q.to_region || "미기재") + '</div>'
+        + (q.to_region ? '<a class="rmap" href="' + naverMapUrl(qToAddr || q.to_region) + '" target="_blank" rel="noopener">지도 ↗</a>' : '') + '</div>'
+        + '<div class="raddr">' + esc(qToAddr || q.to_region || "미기재") + '</div>'
         + '<div class="rsub">' + esc(q.to_floor || "층수 미기재") + ' · 엘리베이터 '
         + (q.to_elevator === "없음" ? '<span class="no-el">없음</span>' : esc(q.to_elevator || "미기재")) + '</div></div>'
       : '<div class="route">'
         + '  <div class="rbox">'
         + '    <div class="rbox-top"><span class="rtag from">해체 (출발)</span>'
-        + (q.from_region ? '<a class="rmap" href="' + naverMapUrl(q.from_region) + '" target="_blank" rel="noopener">지도 ↗</a>' : '') + '</div>'
-        + '    <div class="raddr">' + esc(q.from_region || "미기재") + '</div>'
+        + (q.from_region ? '<a class="rmap" href="' + naverMapUrl(qFromAddr || q.from_region) + '" target="_blank" rel="noopener">지도 ↗</a>' : '') + '</div>'
+        + '    <div class="raddr">' + esc(qFromAddr || q.from_region || "미기재") + '</div>'
         + '    <div class="rsub">' + esc(q.from_floor || "층수 미기재") + ' · 엘리베이터 '
         + (q.from_elevator === "없음" ? '<span class="no-el">없음</span>' : esc(q.from_elevator || "미기재")) + '</div>'
         + '  </div>'
         + '  <div class="rarrow" aria-hidden="true">→</div>'
         + '  <div class="rbox">'
         + '    <div class="rbox-top"><span class="rtag to">설치 (도착)</span>'
-        + (q.to_region ? '<a class="rmap" href="' + naverMapUrl(q.to_region) + '" target="_blank" rel="noopener">지도 ↗</a>' : '') + '</div>'
-        + '    <div class="raddr">' + esc(q.to_region || "미기재") + '</div>'
+        + (q.to_region ? '<a class="rmap" href="' + naverMapUrl(qToAddr || q.to_region) + '" target="_blank" rel="noopener">지도 ↗</a>' : '') + '</div>'
+        + '    <div class="raddr">' + esc(qToAddr || q.to_region || "미기재") + '</div>'
         + '    <div class="rsub">' + esc(q.to_floor || "층수 미기재") + ' · 엘리베이터 '
         + (q.to_elevator === "없음" ? '<span class="no-el">없음</span>' : esc(q.to_elevator || "미기재")) + '</div>'
         + '  </div>'
