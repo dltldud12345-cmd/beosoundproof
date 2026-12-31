@@ -109,7 +109,7 @@ console.log("\n[2] 부스 스펙 파서");
   ok(p.options.includes("시스템도어") && p.options.includes("에어컨 설치") && p.options.includes("콘센트"), "옵션 3종", JSON.stringify(p.options));
 }
 {
-  const p = parseBooth("방음 부스\n2개 부스가 있습니다 하나는 1500*1800 다른 하나는 1800*1500 (외경 기준)\n010-5149-5163 문자주세요\n2026년 12월 20일 거래\n500,000원");
+  const p = parseBooth("방음 부스\n2개 부스가 있습니다 하나는 1500*1800 다른 하나는 1800*1500 (외경 기준)\n010-0000-0000 문자주세요\n2026년 12월 20일 거래\n500,000원");
   eq([p.width, p.depth], [1500, 1800], "전화·날짜·금액은 규격에서 제외");
 }
 {
