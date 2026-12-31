@@ -39,7 +39,7 @@ python3 scripts/check-3d-guard.py --root /path/to/repo
 | 3 | `fixed-deposit-regression` | `deposit` | **HARD** | 폐지된 계약금 정액 상수 `DEPOSIT_BY_MODEL` · 모델별 `{ ss: 1500000 … }` · `deposit = 2,000,000` · `계약금 ? 1500000 : …` (정본은 `assets/beo-pay-math.js` `BEO_PAY.depositOf(base)` = 기본 트림 50%). 주석·문서 속 폐지 메모와 데모 메모 문자열은 제외 |
 | 4 | `mobile-gallery-sizes` | `mobile` | 수정 대기 | `index.html` 시공사례 `<img>` 의 `sizes` 가 `(max-width:1023px) 82vw` 로 되돌아가 ≤640px 2열 카드에 1000w 과대 로딩, 또는 `warmGalleryImages()` 에 `if (gGridMQ.matches) return;` 조기 반환 없음 (`index-beta.html` 은 2026-12-30 archive 스텁화로 검사 대상 제외) |
 | 5 | `blacklist-image-id` | `blacklist` | **HARD** | 대표님이 직접 판별한 경쟁사(타사) 블랙리스트 이미지 ID `IMG_9728`·`IMG_9604`·`IMG_9802`·`IMG_9686`·`IMG_9684`·`IMG_9415` (`img_*`·`IMG-*` 대소문자 변형 포함)가 루트 HTML·`assets/**` JS/JSON·`manifest*.json` 어디에도 참조되면 안 됨 |
-| 6 | `pii-secret-leak` | `pii` | **HARD** | 공개 HTML/JS(관리자 `admin.html`·`*-admin.html` 제외)에 care 토큰 원문 hex 리터럴(`?token=…`·`careToken="…"`) 또는 마스킹 안 된 개인 휴대폰 번호. 사업자 공개번호 `010-3001-5906`·플레이스홀더(`010-0000-0000`·`010-1234-5678`·`010-1111-1111` 형)·주석은 제외, 증거·메시지의 번호는 항상 `010-****-5678` 로 가림 |
+| 6 | `pii-secret-leak` | `pii` | **HARD** | 공개 HTML/JS(관리자 `admin.html`·`*-admin.html` 제외)에 care 토큰 원문 hex 리터럴(`?token=…`·`careToken="…"`) 또는 마스킹 안 된 개인 휴대폰 번호. 사업자 공개번호 `010-3001-5906`·플레이스홀더(`010-0000-0000`·`010-1234-5678`·`010-1111-1111` 형)·주석은 제외, 증거·메시지의 번호는 항상 `010-****-5678` 로 가림. **저장소에 남은 공개 산출물 폴더(`deliverables/`·`shots/`·`qa/`·`audit-tmp/`)와 그 안 텍스트도 같은 규칙으로 검사** — 2026-12-31 감사에서 `deliverables/` 28파일(P0 7·P1 13)이 HTTP 200 으로 공개돼 있던 유출 경로 |
 
 ### 수정 대기(PENDING) → 자동 해소
 
@@ -70,11 +70,11 @@ python3 scripts/check-3d-guard.py --root /path/to/repo
 
 - 3D 문구·카메라(`copy`·`camera`): `configurator.html` · `configurator-beta.html` · `assets/configurator-beta.js` (두 HTML 이 실제로 로드하는 생산 3D 스크립트). 미사용 레거시 `assets/configurator.js`·`configurator-lab.js` 는 제외.
 - 계약금·블랙리스트: 루트 `*.html`(관리자 포함) + `assets/**/*.js`(min·three 번들 제외) + `manifest*.json` (+ 블랙리스트는 `assets/**/*.json`).
-- PII/토큰: 공개 `*.html`(관리자 제외) + 공개 `assets/**/*.js`.
+- PII/토큰: 공개 `*.html`(관리자 제외) + 공개 `assets/**/*.js` + 저장소에 남은 `deliverables/`·`shots/`·`qa/`·`audit-tmp/` 폴더 전체(폴더 단위 HARD + 안의 텍스트 원문 스캔 · `.gitignore` 대상).
 - `scripts/`·`docs/`·`.git/` 는 검사 대상에서 뺍니다(이 문서·가드 스크립트 자신의 규칙 표·블랙리스트 ID 문자열이 오탐이 되지 않게).
 
 ## 테스트
 
 ```bash
-python3 scripts/test_check_3d_guard.py -v     # unittest 26케이스 (검출·허용·종료 코드·JSON)
+python3 scripts/test_check_3d_guard.py -v     # unittest 28케이스 (검출·허용·산출물 폴더·종료 코드·JSON)
 ```
