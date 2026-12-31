@@ -5,7 +5,11 @@ AI·LLM·유료 API를 전혀 쓰지 않고 정규식 + HTML 메타 + JSON-LD/Re
 
 - 프로젝트: `beo-used-market` · ref `jbqilpvxdzizumjvzgvm`
 - 주소(배포 후): `https://jbqilpvxdzizumjvzgvm.supabase.co/functions/v1/fetch-listing`
-- 소스: `supabase/functions/fetch-listing/index.ts` · 테스트: `test.ts` · 설정: `supabase/config.toml`
+- 소스: `supabase/functions/fetch-listing/index.ts` · 테스트: `test.ts` · 상태 규칙 정본: `status_rules.json` · 설정: `supabase/config.toml`
+
+> **2027-01-01 E안** — ① 파서 엣지 케이스 보완(브랜드 사전·문답형 등급·같은 줄 외부/내부 치수·괄호축·`높`/`가`/`세` 약어·목록번호 오독 방지)
+> ② `go.bgzt.link` 번개장터 공유 단축링크 해석 ③ 판매 상태 판정을 `status_rules.json` 한 기준으로 단일화(`scripts/check-market-source-links.py` 와 같은 표)
+> ④ 고객 화면(`relocation.html`) 링크 붙여넣기 자동 채움 + 관리자 화면 `[자동]` 줄 배지·썸네일.
 
 > **절대 하지 않는 것**: 이전설치비 금액 계산·자동 입력. 응답에는 금액 산출 필드가 없고, 관리자 연동 스니펫도 금액 칸(`ext-total`)을 건드리지 않는다.
 
@@ -65,7 +69,7 @@ Content-Type: application/json
 | `source` | `daangn` · `joongna` · `bunjang` |
 | `price` | 원 단위 숫자 (없으면 `null`, 나눔은 `0`) |
 | `region` | 출발지 지역(동/시 기준, 설명글에 주소가 있으면 그 주소) |
-| `status` | `active`(판매중) · `reserved`(예약중) · `sold`(거래완료) · `hidden` · `unknown` |
+| `status` | `active`(판매중) · `reserved`(예약중) · `sold`(거래완료) · `hidden` · `unknown` — 판정표는 `status_rules.json` 정본. 삭제된 글(`deleted`)은 성공 응답에 나오지 않고 `ok:false, reason:"not_found"` 로 떨어진다 |
 | `images` | 사진 URL 배열 (당근 8장, 중고나라 8장 등) |
 | `parsed.brand/width/depth/height/grade/options` | **부스 정보만** — 브랜드·가로·세로·높이(mm)·등급(슈퍼싱글/플러스/더블/미니/청력검사실/이중부스…)·옵션(에어컨·시창·시스템도어·환기팬·LED 조명…) |
 | `parsed.model/condition/typeRaw` | 보조: 모델명(M2·M3·B-free 2.0), 상품 상태(사용감 적음 등), 등급 원문 표기 |
@@ -142,7 +146,7 @@ Content-Type: application/json
 ## 3) 보안 · 운영 설정
 
 - **SSRF 방지**
-  - 호스트 화이트리스트(정확 일치): `daangn.com`, `www.daangn.com`, `joongna.com`, `www.joongna.com`, `m.joongna.com`, `web.joongna.com`, `bunjang.co.kr`, `www.bunjang.co.kr`, `m.bunjang.co.kr`, `naver.me`, `map.naver.com`, `m.map.naver.com`, `m.place.naver.com`, `pcmap.place.naver.com`, `place.naver.com`, `kko.to`, `map.kakao.com`, `place.map.kakao.com`, `applink.map.kakao.com`
+  - 호스트 화이트리스트(정확 일치): `daangn.com`, `www.daangn.com`, `joongna.com`, `www.joongna.com`, `m.joongna.com`, `web.joongna.com`, `bunjang.co.kr`, `www.bunjang.co.kr`, `m.bunjang.co.kr`, `go.bgzt.link`, `naver.me`, `map.naver.com`, `m.map.naver.com`, `m.place.naver.com`, `pcmap.place.naver.com`, `place.naver.com`, `kko.to`, `map.kakao.com`, `place.map.kakao.com`, `applink.map.kakao.com`
   - `https:` 만 사용(input의 `http://` 는 `https://` 로 승격), 443 외 포트 차단, `user:pass@host` 차단, IP 리터럴 차단, 가능한 런타임(Deno)에서는 DNS A 조회 후 사설 IP면 차단
   - 리다이렉트는 `redirect:"manual"` 로 **홉마다** Location 을 같은 화이트리스트로 재검증 (최대 5홉, 다른 도메인으로 넘어가면 차단)
   - 링크 1개 총 **5초** 타임아웃(리다이렉트+본문 포함), 응답 본문 **2.5MB** 제한
@@ -270,11 +274,37 @@ if (m){
 ## 6) 테스트 실행
 
 ```bash
-# 오프라인 단위 테스트 (URL 검증·SSRF·스펙 파서·저장 HTML 파싱·CORS)
+# 오프라인 단위 테스트 (URL 검증·SSRF·스펙 파서·저장 HTML 파싱·CORS·상태 규칙 대조)
 node supabase/functions/fetch-listing/test.ts --offline
 
 # 실링크 전체 테스트 (당근·중고나라·번개장터·네이버·카카오 — 실제 접속)
 node supabase/functions/fetch-listing/test.ts
+
+# 생존 점검 스크립트 단위 테스트 (같은 status_rules.json 대조 포함)
+python3 scripts/test_check_market_source_links.py
 ```
 
-(2026-12-20 이 작업 환경에서는 Node 가 없어 Playwright 번들 Node(`.local/lib/python3.12/site-packages/playwright/driver/node`, v26.13.1)로 실행했다. 결과: **126 통과 · 0 실패**.)
+(2027-01-01 오프라인 결과: **155 통과 · 0 실패** — 기존 84개 유지 + 상태 단일 기준·실데이터 회귀 71개 추가. python 79 통과.)
+
+---
+
+## 7) 판매 상태 판정 — 단일 기준 (`status_rules.json`)
+
+`status_rules.json` 이 유일한 정본이다. 이 함수(`index.ts` 의 `PM_STATUS_RULES`)와 `scripts/check-market-source-links.py` 가 같은 표를 쓰고,
+두 테스트(`test.ts` · `test_check_market_source_links.py`)가 같은 `conformance` 케이스로 매번 대조한다.
+
+| 원시 신호 | 상세 상태(응답) | 생존 점검 4값 |
+|---|---|---|
+| 당근 `Ongoing`·`OnSale`·`Selling`·`Active` | `active` | `active` |
+| 당근 `Reserved` | `reserved` | `active` (reason `daangn_status_reserved`) |
+| 당근 `Sold`·`Closed` | `sold` | `sold` |
+| 당근 `Hidden` | `hidden` | `unknown` |
+| 당근 `Deleted` | `deleted` → `ok:false not_found` | `deleted` |
+| 중고나라 `productStatus` 0 / 1 / 2 · 9 / 4 | `active` / `reserved` / `sold` / `deleted`→`not_found` | `active` / `active` / `sold` / `deleted` |
+| 번개장터 `InStock`·`OnlineOnly` / `LimitedAvailability` / `SoldOut` | `active` / `reserved` / `sold` | `active` / `active` / `sold` |
+
+## 8) 화면 연동 (E안 · 2027-01-01)
+
+- `relocation.html` `#listing-link`: 붙여넣기 250ms 디바운스 → `“매물 정보를 불러오는 중입니다…”`(aria-live, 1.8초 상한) → 성공 시 제조사·등급·가로×세로×높이·동네를 **빈 칸만** 채움. 실패/404/미배포/타임아웃이면 `“링크는 잘 저장됐어요. 아는 항목만 선택해 주세요”` 로 폴백하고 접수는 막지 않는다.
+- **판매가(`price`)는 고객 화면에 절대 보이지 않는다** — 접수 메모 `[자동] {json}` 한 줄로만 저장된다.
+- `relocation-admin.html` · `admin.html` 은 그 `[자동]` 줄을 읽어 `📦 매물 자동 추출` 배지 + 매물 사진 썸네일(최대 3장, 핫링크 실패 시 조용히 숨김)을 보여 준다. `care-admin.html` 은 `[자동]` 을 시스템 태그로 숨긴다.

@@ -753,5 +753,63 @@ class CliTests(unittest.TestCase):
             self.assertEqual([x["id"] for x in data["expiry_preview"]], ["old"])
 
 
+# ---------------------------------------------------------------------------
+# 9) 판매 상태 판정 단일 기준 — fetch-listing 과 같은 status_rules.json (2027-01-01)
+# ---------------------------------------------------------------------------
+class StatusRulesConformanceTests(unittest.TestCase):
+    RULES_PATH = os.path.join(HERE, "..", "supabase", "functions", "fetch-listing", "status_rules.json")
+
+    def setUp(self):
+        with open(self.RULES_PATH, "r", encoding="utf-8") as fh:
+            self.doc = json.load(fh)
+
+    def test_module_reads_same_rules_file(self):
+        self.assertEqual(mod.PM_STATUS_RULES, self.doc["rules"])
+        self.assertEqual(mod.PM_SURVIVAL_MAP, self.doc["survival"])
+
+    def test_conformance_cases(self):
+        for c in self.doc["conformance"]:
+            canon = mod.canonical_status(c["source"], c["signal"])
+            self.assertEqual(canon, c["canonical"], f"{c['source']}:{c['signal']}")
+            self.assertEqual(mod.survival_status(canon), c["survival"], f"{c['source']}:{c['signal']}")
+
+    def test_classify_matches_conformance(self):
+        # 같은 신호가 classify() 에서도 같은 생존점검 답으로 나온다
+        dn = "https://www.daangn.com/kr/buy-sell/abc/"
+        jo = "https://web.joongna.com/product/221547745"
+        bj = "https://m.bunjang.co.kr/products/421634500"
+        checks = [
+            ("daangn", fr(daangn_html("OnSale"), 200, dn), "active"),
+            ("daangn", fr(daangn_html("Ongoing"), 200, dn), "active"),
+            ("daangn", fr(daangn_html("Reserved"), 200, dn), "active"),
+            ("daangn", fr(daangn_html("Closed"), 200, dn), "sold"),
+            ("daangn", fr(daangn_html("Hidden"), 200, dn), "unknown"),
+            ("daangn", fr(daangn_html("Deleted"), 200, dn), "deleted"),
+            ("joongna", fr(joongna_html(0), 200, jo), "active"),
+            ("joongna", fr(joongna_html(1), 200, jo), "active"),
+            ("joongna", fr(joongna_html(2), 200, jo), "sold"),
+            ("joongna", fr(joongna_html(9), 200, jo), "sold"),
+            ("joongna", fr(joongna_html(4), 200, jo), "deleted"),
+            ("bunjang", fr(bunjang_html("https://schema.org/InStock"), 200, bj), "active"),
+            ("bunjang", fr(bunjang_html("https://schema.org/LimitedAvailability", section="예약중"), 200, bj), "active"),
+            ("bunjang", fr(bunjang_html("https://schema.org/SoldOut"), 200, bj), "sold"),
+        ]
+        for source, resp, expected in checks:
+            v = mod.classify(source, resp)
+            self.assertEqual(v.status, expected, f"{source} {resp.body[:40]}")
+
+    def test_joongna_product_status_4_is_deleted(self):
+        v = mod.classify("joongna", fr(joongna_html(4), 200, "https://web.joongna.com/product/221547745"))
+        self.assertEqual((v.status, v.reason), ("deleted", "joongna_status_deleted"))
+
+    def test_limited_availability_reserved_reason(self):
+        v = mod.classify("bunjang", fr(bunjang_html("https://schema.org/LimitedAvailability"), 200, "https://m.bunjang.co.kr/products/421634500"))
+        self.assertEqual((v.status, v.reason), ("active", "bunjang_availability_reserved"))
+
+    def test_rules_cover_all_canonical_statuses(self):
+        for st in self.doc["canonical"]:
+            self.assertIn(st, self.doc["survival"])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

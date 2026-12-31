@@ -1,0 +1,58 @@
+{
+  "version": "2027-01-01.1",
+  "about": "판매 상태 판정 단일 정본 — supabase/functions/fetch-listing/index.ts(pm/PM_STATUS_RULES)와 scripts/check-market-source-links.py 가 함께 쓴다. test.ts · test_check_market_source_links.py 가 conformance 를 그대로 검증한다.",
+  "canonical": ["active", "reserved", "sold", "hidden", "deleted", "unknown"],
+  "survival": {
+    "active": "active",
+    "reserved": "active",
+    "sold": "sold",
+    "deleted": "deleted",
+    "hidden": "unknown",
+    "unknown": "unknown"
+  },
+  "rules": {
+    "daangn": [
+      ["delet", "deleted"],
+      ["reserv", "reserved"],
+      ["sold", "sold"],
+      ["closed", "sold"],
+      ["hidden", "hidden"],
+      ["onsale", "active"],
+      ["selling", "active"],
+      ["active", "active"],
+      ["ongoing", "active"]
+    ],
+    "joongna": {
+      "0": "active",
+      "1": "reserved",
+      "2": "sold",
+      "9": "sold",
+      "4": "deleted"
+    },
+    "bunjang": [
+      ["limitedavailability", "reserved"],
+      ["outofstock", "sold"],
+      ["soldout", "sold"],
+      ["discontinued", "sold"],
+      ["instock", "active"],
+      ["onlineonly", "active"]
+    ]
+  },
+  "conformance": [
+    { "source": "daangn", "signal": "OnSale", "canonical": "active", "survival": "active" },
+    { "source": "daangn", "signal": "Ongoing", "canonical": "active", "survival": "active" },
+    { "source": "daangn", "signal": "Reserved", "canonical": "reserved", "survival": "active" },
+    { "source": "daangn", "signal": "Sold", "canonical": "sold", "survival": "sold" },
+    { "source": "daangn", "signal": "Closed", "canonical": "sold", "survival": "sold" },
+    { "source": "daangn", "signal": "Hidden", "canonical": "hidden", "survival": "unknown" },
+    { "source": "daangn", "signal": "Deleted", "canonical": "deleted", "survival": "deleted" },
+    { "source": "joongna", "signal": "0", "canonical": "active", "survival": "active" },
+    { "source": "joongna", "signal": "1", "canonical": "reserved", "survival": "active" },
+    { "source": "joongna", "signal": "2", "canonical": "sold", "survival": "sold" },
+    { "source": "joongna", "signal": "9", "canonical": "sold", "survival": "sold" },
+    { "source": "joongna", "signal": "4", "canonical": "deleted", "survival": "deleted" },
+    { "source": "bunjang", "signal": "https://schema.org/InStock", "canonical": "active", "survival": "active" },
+    { "source": "bunjang", "signal": "https://schema.org/LimitedAvailability", "canonical": "reserved", "survival": "active" },
+    { "source": "bunjang", "signal": "https://schema.org/SoldOut", "canonical": "sold", "survival": "sold" }
+  ]
+}

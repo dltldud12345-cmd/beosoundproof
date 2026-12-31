@@ -17,6 +17,8 @@
   · unknown 은 DB 에서도 매물 상태를 바꾸지 않는다 (source_fail_count 만 +1)
   · sold/deleted 는 같은 신호가 '연속 2회'(기본, --confirm) 확인돼야 전환한다 (판정·전환은 DB 함수가 한다)
   · 상태 판정은 플랫폼 페이지의 구조화 데이터(JSON-LD availability · 상태 필드)를 우선한다.
+  · 상태 판정표는 fetch-listing 과 같은 정본(supabase/functions/fetch-listing/status_rules.json)을 읽는다
+    (2027-01-01 · Reserved·Ongoing·productStatus 4/9·LimitedAvailability 가 두 곳에서 같은 답을 내도록).
 
 ■ 사용
   python3 scripts/check-market-source-links.py                          # dry-run · DB 읽기만 (환경변수 필요)
@@ -54,7 +56,7 @@ from typing import Any, Callable, Iterable, Optional
 # ---------------------------------------------------------------------------
 # 상수
 # ---------------------------------------------------------------------------
-VERSION = "2026-12-31.1"
+VERSION = "2027-01-01.1"
 
 # fetch-listing Edge Function 과 같은 UA — 당근·중고나라·번개장터는 일반 브라우저 UA 를 막고
 # OG 크롤러 UA 에는 서버렌더 HTML 을 그대로 내려준다 (2026-12-20 실측).
@@ -75,6 +77,40 @@ RPC_APPLY = "market_link_check_apply"
 RPC_EXPIRE = "market_expire_stale_listings"
 
 STATUSES = ("active", "sold", "deleted", "unknown")
+
+# ---------------------------------------------------------------------------
+# 판매 상태 판정 — fetch-listing 과 같은 정본을 읽는다 (2027-01-01)
+#   supabase/functions/fetch-listing/status_rules.json  ·  rules = 원시 신호 → 상세 상태,
+#   survival = 상세 상태 → 이 스크립트가 기록하는 4값(active/sold/deleted/unknown).
+#   예) 당근 Reserved → 상세 reserved → 생존점검 active(살아 있음 · reason daangn_status_reserved)
+#       번개장터 LimitedAvailability → 상세 reserved → 생존점검 active
+#       당근 Ongoing·OnSale → active · 중고나라 productStatus 4 → deleted · 9 → sold
+# ---------------------------------------------------------------------------
+_STATUS_RULES_PATH = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "..", "supabase", "functions", "fetch-listing", "status_rules.json"
+)
+with open(_STATUS_RULES_PATH, "r", encoding="utf-8") as _f:
+    STATUS_RULES = json.load(_f)
+PM_STATUS_RULES = STATUS_RULES["rules"]
+PM_SURVIVAL_MAP = STATUS_RULES["survival"]
+
+
+def canonical_status(source: str, signal: Any) -> str:
+    """원시 신호 → 상세 상태(active/reserved/sold/hidden/deleted/unknown). fetch-listing 의 canonicalStatus 와 같은 표."""
+    if source == "joongna":
+        return PM_STATUS_RULES["joongna"].get(str(signal if signal is not None else "").strip(), "unknown")
+    s = str(signal if signal is not None else "").lower().strip()
+    if not s:
+        return "unknown"
+    for needle, st in PM_STATUS_RULES.get(source, []):
+        if needle in s:
+            return st
+    return "unknown"
+
+
+def survival_status(status: str) -> str:
+    """상세 상태 → 생존 점검 4값. reserved 는 살아 있는 매물(active), hidden 은 판정 불가(unknown)."""
+    return PM_SURVIVAL_MAP.get(status, "unknown")
 
 # 원본 링크로 허용하는 호스트 → 플랫폼
 HOST_SOURCE = {
@@ -335,14 +371,8 @@ def _offer_of(product: Any) -> dict:
 
 
 def _status_from_availability(av: Any) -> str:
-    s = str(av or "").lower()
-    if "limitedavailability" in s:
-        return "active"   # 예약중 — 판매중 계열로 본다
-    if "outofstock" in s or "soldout" in s or "discontinued" in s:
-        return "sold"
-    if "instock" in s or "onlineonly" in s:
-        return "active"
-    return "unknown"
+    """JSON-LD availability → 상세 상태(단일 표). 기록 전에는 survival_status() 로 투영한다."""
+    return canonical_status("bunjang", av)
 
 
 _BLOCK_MARKERS = (
@@ -378,26 +408,27 @@ def _classify_daangn(html: str, final_url: str) -> Optional[Verdict]:
         loader = st.get("loaderData") if isinstance(st, dict) else None
         product = deep_find_product(loader if loader is not None else ctx)
     if product:
-        raw = str(product.get("status") or "").strip().lower()
+        raw = str(product.get("status") or "").strip()
         title = str(product.get("title") or "")
         if raw:
-            if "delet" in raw:
+            canon = canonical_status("daangn", raw)
+            if canon == "deleted":
                 return Verdict("deleted", "daangn_status_deleted", f"status={product.get('status')}")
-            if "reserv" in raw:
-                return Verdict("active", "daangn_status_reserved", f"status={product.get('status')}")
-            if "sold" in raw or "closed" in raw:
-                return Verdict("sold", "daangn_status_sold", f"status={product.get('status')}")
-            if "hidden" in raw:
-                return Verdict("unknown", "daangn_status_hidden", f"status={product.get('status')}")
-            if any(k in raw for k in ("onsale", "selling", "active", "ongoing")):
-                return Verdict("active", "daangn_status_active", f"status={product.get('status')}")
+            if canon == "reserved":
+                return Verdict(survival_status(canon), "daangn_status_reserved", f"status={product.get('status')}")
+            if canon == "sold":
+                return Verdict(survival_status(canon), "daangn_status_sold", f"status={product.get('status')}")
+            if canon == "hidden":
+                return Verdict(survival_status(canon), "daangn_status_hidden", f"status={product.get('status')}")
+            if canon == "active":
+                return Verdict(survival_status(canon), "daangn_status_active", f"status={product.get('status')}")
             return Verdict("unknown", "daangn_status_unrecognized", f"status={product.get('status')}")
         if title:
             # 상태 필드가 없는 상품 노드 → JSON-LD availability 로만 보조 판정
             for p in ld_products(html):
                 s = _status_from_availability(_offer_of(p).get("availability"))
                 if s != "unknown":
-                    return Verdict(s, "daangn_ld_availability", f"availability={_offer_of(p).get('availability')}")
+                    return Verdict(survival_status(s), "daangn_ld_availability", f"availability={_offer_of(p).get('availability')}")
             return Verdict("unknown", "daangn_status_missing", f"title={title[:40]}")
 
     # 상품 노드가 없을 때 — 플랫폼이 삭제를 직접 표시한 경우만 deleted
@@ -408,7 +439,7 @@ def _classify_daangn(html: str, final_url: str) -> Optional[Verdict]:
     for p in ld_products(html):
         s = _status_from_availability(_offer_of(p).get("availability"))
         if s != "unknown":
-            return Verdict(s, "daangn_ld_availability", f"availability={_offer_of(p).get('availability')}")
+            return Verdict(survival_status(s), "daangn_ld_availability", f"availability={_offer_of(p).get('availability')}")
     return None
 
 
@@ -432,17 +463,18 @@ def _classify_joongna(html: str, final_url: str) -> Optional[Verdict]:
     av = _offer_of(product).get("availability") if product else None
 
     if ps is not None:
-        if ps == 4:
+        canon = canonical_status("joongna", ps)
+        if canon == "deleted":
             return Verdict("deleted", "joongna_status_deleted", f"productStatus={ps}")
-        if ps in (2, 9):
+        if canon == "sold":
             return Verdict("sold", "joongna_status_sold", f"productStatus={ps}")
-        if ps in (0, 1):
-            reason = "joongna_status_reserved" if ps == 1 else "joongna_status_active"
-            return Verdict("active", reason, f"productStatus={ps}")
+        if canon in ("active", "reserved"):
+            reason = "joongna_status_reserved" if canon == "reserved" else "joongna_status_active"
+            return Verdict(survival_status(canon), reason, f"productStatus={ps}")
 
     s_av = _status_from_availability(av)
     if s_av != "unknown":
-        return Verdict(s_av, "joongna_ld_availability", f"availability={av}")
+        return Verdict(survival_status(s_av), "joongna_ld_availability", f"availability={av}")
 
     if product and str(product.get("name") or "").strip():
         # 상품 데이터는 있는데 상태 표시가 없음 — 본문 배지 글자(판매완료·거래완료)가 있을 때만 sold
@@ -469,11 +501,12 @@ def _classify_bunjang(html: str, final_url: str) -> Optional[Verdict]:
     s_av = _status_from_availability(av)
     if s_av == "sold":
         return Verdict("sold", "bunjang_availability_soldout", f"availability={av}")
-    if s_av == "active":
+    if s_av in ("active", "reserved"):
         sec_m = re.search(r"<section\b[^>]*>([\s\S]*?)</section>", html, re.I)
         sec = _strip_tags_to_text(sec_m.group(1)) if sec_m else ""
-        if "예약중" in sec or "예약 중" in sec:
-            return Verdict("active", "bunjang_availability_reserved", f"availability={av}")
+        if s_av == "reserved" or "예약중" in sec or "예약 중" in sec:
+            # LimitedAvailability(예약중) — 생존점검은 판매중 계열(active)로 기록한다
+            return Verdict(survival_status(s_av), "bunjang_availability_reserved", f"availability={av}")
         return Verdict("active", "bunjang_availability_active", f"availability={av}")
 
     if re.search(r"삭제된\s*상품|삭제되었거나|게시글이\s*삭제|존재하지 않는 상품", html):

@@ -11,6 +11,7 @@
 import {
   validateInput, parseBooth, parsePrice, parseDaangn, parseJoongna, parseBunjang,
   extractPlaceHint, handle, VERSION,
+  canonicalStatus, toSurvivalStatus, PM_STATUS_RULES, PM_SURVIVAL_MAP, bunjangIdFromShareHtml,
 } from "./index.ts";
 
 let pass = 0, fail = 0;
@@ -36,6 +37,8 @@ for (const u of [
   "https://m.joongna.com/product-detail/221547745",
   "https://m.bunjang.co.kr/products/421634500",
   "https://bunjang.co.kr/products/421634500",
+  "https://go.bgzt.link/64247ai",
+  "go.bgzt.link/64247ai",
   "https://naver.me/FLEP2ctv",
   "https://kko.to/MFjrHx2jj",
   "https://place.map.kakao.com/1604049000",
@@ -125,6 +128,118 @@ console.log("\n[2] 부스 스펙 파서");
   eq(parsePrice("850,000원"), 850000, "중고나라 '850,000원'");
   eq(parsePrice(1490000), 1490000, "숫자 가격");
   eq(parsePrice("나눔"), null, "가격 없음");
+}
+
+/* ---------- 2-b) 판매 상태 판정 — 단일 기준 (status_rules.json) ---------- */
+console.log("\n[2-b] 판매 상태 단일 기준 (status_rules.json)");
+{
+  const nodeFs = await import("node:fs");
+  const rulesDoc = JSON.parse(nodeFs.readFileSync(new URL("./status_rules.json", import.meta.url), "utf8"));
+  eq(PM_STATUS_RULES, rulesDoc.rules, "index.ts 규칙 표 = status_rules.json rules");
+  eq(PM_SURVIVAL_MAP, rulesDoc.survival, "index.ts survival 표 = status_rules.json survival");
+  for (const c of rulesDoc.conformance) {
+    eq(canonicalStatus(c.source, c.signal), c.canonical, `conformance ${c.source}:${c.signal} → ${c.canonical}`);
+    eq(toSurvivalStatus(canonicalStatus(c.source, c.signal)), c.survival, `conformance ${c.source}:${c.signal} 생존점검 → ${c.survival}`);
+  }
+}
+{
+  /* 플랫폼 파서가 같은 표를 쓰는지 — 실패하던 신호들 */
+  const dn = (status: string) => parseDaangn(
+    '<script>window.__remixContext = ' + JSON.stringify({ state: { loaderData: { r: { product: {
+      id: "/kr/buy-sell/x/", title: "방음부스", content: "가로 1900 세로 1800", images: ["https://img.example/a.jpg"], price: 100000, status,
+    } } } } }) + ';</script>',
+    new URL("https://www.daangn.com/kr/buy-sell/x/"));
+  eq(dn("Ongoing")?.status, "active", "당근 Ongoing → active");
+  eq(dn("Reserved")?.status, "reserved", "당근 Reserved → reserved");
+  eq(dn("Closed")?.status, "sold", "당근 Closed → sold");
+  eq(dn("Hidden")?.status, "hidden", "당근 Hidden → hidden");
+  eq(dn("Deleted")?.status, "deleted", "당근 Deleted → deleted(응답 전 not_found 처리)");
+
+  const jn = (ps: number) => parseJoongna(
+    '<script type="application/ld+json">' + JSON.stringify({ "@type": "Product", sku: "221547745", name: "방음부스", offers: { price: "85만원", availability: "https://schema.org/InStock" } }) + '</script>'
+    + '<script>{"productStatus":' + ps + ',"productTitle":"방음부스"}</script>',
+    new URL("https://web.joongna.com/product/221547745"));
+  eq(jn(0)?.status, "active", "중고나라 productStatus 0 → active");
+  eq(jn(1)?.status, "reserved", "중고나라 productStatus 1 → reserved");
+  eq(jn(2)?.status, "sold", "중고나라 productStatus 2 → sold");
+  eq(jn(9)?.status, "sold", "중고나라 productStatus 9 → sold");
+  eq(jn(4)?.status, "deleted", "중고나라 productStatus 4 → deleted(응답 전 not_found 처리)");
+
+  const bj = (av: string) => parseBunjang(
+    '<script type="application/ld+json">' + JSON.stringify({ "@type": "Product", sku: "421634500", name: "방음부스", offers: { price: 1490000, availability: av } }) + '</script><section>상품 상태: 사용감 적음</section>',
+    new URL("https://m.bunjang.co.kr/products/421634500"));
+  eq(bj("https://schema.org/InStock")?.status, "active", "번개장터 InStock → active");
+  eq(bj("https://schema.org/LimitedAvailability")?.status, "reserved", "번개장터 LimitedAvailability → reserved");
+  eq(bj("https://schema.org/SoldOut")?.status, "sold", "번개장터 SoldOut → sold");
+}
+{
+  /* go.bgzt.link 랜딩(실측 2027-01-01) 에서 상품 ID만 뽑는다 */
+  eq(bunjangIdFromShareHtml('<meta property="al:ios:url" content="bunjang://goto?type=product&amp;val=464755336&amp;airbridge_referrer=x" /><meta property="og:image" content="https://media.bunjang.co.kr/product/464755336_1_1798335045_w900.jpg" />'), "464755336", "bgzt 랜딩 al:ios:url val");
+  eq(bunjangIdFromShareHtml('<meta property="og:image" content="https://media.bunjang.co.kr/product/458260919_1_17_w900.jpg">'), "458260919", "bgzt 랜딩 og:image product 경로");
+  eq(bunjangIdFromShareHtml('<html><body>val=12345678901234567890</body></html>'), "", "bgzt 상품 ID가 아닌 긴 숫자는 버림");
+  eq(bunjangIdFromShareHtml("<html>nothing</html>"), "", "bgzt 랜딩에 ID 없음");
+}
+
+/* ---------- 2-c) 실데이터 회귀 (본문 표본 · 전화번호 등 개인정보 제거본) ---------- */
+console.log("\n[2-c] 실데이터 회귀 (본문 표본)");
+{
+  /* r01 — 문답형 등급 + 단위 뒤 괄호축 */
+  const p = parseBooth("1.방음부스 외경(사이즈)\n: 1938mm(가로) x 1938(세로) x 2265mm (높이)\n\n2.싱글&세미커플&더블 (여부)\n: 싱글\n\n3.방음부스 회사명 \n: 소리지오");
+  eq([p.brand, p.grade, p.width, p.depth, p.height], ["소리지오", "슈퍼싱글", 1938, 1938, 2265], "r01 괄호축·문답형 등급");
+}
+{
+  /* r04 — 외부·내부가 같은 줄, '피아노 방음부스'는 브랜드가 아니다 */
+  const p = parseBooth("피아노 방음부스 싸게 팝니다\n외경은 2450 X 2450 이고 내경은 2200 X 2200 입니다");
+  eq(p.brand, "", "r04 피아노방음 오탐 없음");
+  eq([p.width, p.depth, p.height], [2450, 2450, null], "r04 같은 줄 외부/내부 → 외부만");
+}
+{
+  /* r08 — 외부/내부 같은 줄 + 소리방음부스 */
+  const p = parseBooth("소리방음부스사의 그랜드피아노 용 방음부스\n• 사이즈: 외부 1911×2815×2042mm / 내부 1825×2729×1956mm");
+  eq(p.brand, "소리방음부스", "r08 소리방음부스");
+  eq([p.width, p.depth, p.height], [1911, 2815, 2042], "r08 같은 줄 외부/내부");
+}
+{
+  /* r12 — 높/가/세 한 글자 약어 + 내부 치수 */
+  const p = parseBooth("묵묵한 감동 방음부스\n*외부 치수\n높 2260 (재단된 부분 2200)\n가 2345\n세 2220\n\n*내부 치수\n높 1990\n가 2120\n세 1940");
+  eq(p.brand, "묵묵한감동", "r12 묵묵한 감동");
+  eq([p.width, p.depth, p.height], [2345, 2220, 2260], "r12 높/가/세 약어");
+}
+{
+  /* r15 — 가로288 처럼 cm로 적은 세자리수 */
+  const p = parseBooth("코렐 방음부스 피아노\n가로288\n세로195\n높이215 ");
+  eq(p.brand, "코렐", "r15 코렐");
+  eq([p.width, p.depth, p.height], [2880, 1950, 2150], "r15 세자리 cm → mm");
+}
+{
+  /* r13 — 같은 줄 외부크기/내부크기 */
+  const p = parseBooth("묵묵한감동 방음부스 팝니다.\n외부크기 2460 * 2300 내부크기 2080 * 2240");
+  eq(p.brand, "묵묵한감동", "r13 묵묵한감동");
+  eq([p.width, p.depth, p.height], [2460, 2300, null], "r13 같은 줄 외부/내부(내부크기)");
+}
+{
+  /* r07 — '가로 약 3000 세로 3500' + 제이케이컴퍼니 */
+  const p = parseBooth("제이케이컴퍼니에서 시공했고\n방 크기가 가로 약 3000  세로 3500정도입니다.");
+  eq(p.brand, "제이케이컴퍼니", "r07 제이케이컴퍼니");
+  eq([p.width, p.depth, p.height], [3000, 3500, null], "r07 가로 약/세로");
+}
+{
+  /* r10 — '높이는 2350mm' */
+  const p = parseBooth("외부 사이즈 2200mmx2400mm, 높이는 2350mm 입니다.\n바닥까지 방음처리");
+  eq([p.width, p.depth, p.height], [2200, 2400, 2350], "r10 높이는 → 높이");
+}
+{
+  /* 목록번호 오독 방지 — '높이' 다음 줄 "3." 은 3,000mm 가 아니다 */
+  const p = parseBooth("가로 1900\n세로 1800\n높이\n3. 방음부스 회사명\n: 소리지오");
+  eq([p.width, p.depth, p.height], [1900, 1800, null], "목록번호 3. 을 높이로 읽지 않음");
+  eq(p.brand, "소리지오", "목록번호 줄 뒤 회사명");
+}
+{
+  /* 문답형 등급 — 같은 줄 답 / 다른 브랜드 */
+  eq(parseBooth("싱글&더블(여부): 싱글").grade, "슈퍼싱글", "문답형 같은 줄 '싱글' → 슈퍼싱글");
+  eq(parseBooth("규격) : 더블").grade, "더블", "문답형 같은 줄 '더블'");
+  eq(parseBooth("바른방음 시공 부스").brand, "바른방음", "바른방음 브랜드");
+  eq(parseBooth("내측사이즈 202*183*200\n외부 223*205*226").width, 2230, "내측(내부) 치수는 버림");
 }
 
 /* ---------- 3) 저장해 둔 실제 HTML 파싱(오프라인) ---------- */
