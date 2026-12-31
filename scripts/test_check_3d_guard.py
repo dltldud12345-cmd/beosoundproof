@@ -334,6 +334,22 @@ class Guard3dUnitTests(unittest.TestCase):
         findings, _ = guard.check_pii(self.root)
         self.assertEqual(by_rule(findings, "pii-secret-leak"), [])
 
+    def test_pii_artifact_folder_with_phone_detected(self):
+        # 2026-12-31 감사: deliverables/ 28파일이 HTTP 200 으로 공개돼 있던 유출 경로
+        write(self.root, "deliverables/qa/report.md", "고객 010-3415-1111\n")
+        write(self.root, "deliverables/qa/header.png", "PNG")
+        findings, _ = guard.check_pii(self.root)
+        got = by_rule(findings, "pii-secret-leak")
+        self.assertEqual(sorted(f.path for f in got), ["deliverables/", "deliverables/qa/report.md"])
+        self.assertTrue(all("3415" not in f.evidence for f in got))
+        phone = [f for f in got if f.path.endswith("report.md")][0]
+        self.assertIn("010-****-1111", phone.message)
+
+    def test_pii_artifact_folder_absent_passes(self):
+        write(self.root, "index.html", "<p>clean</p>\n")
+        findings, _ = guard.check_pii(self.root)
+        self.assertEqual(by_rule(findings, "pii-secret-leak"), [])
+
     # ── CLI / 종료 코드 ────────────────────────────────────────────
     def _run(self, argv):
         buf = io.StringIO()

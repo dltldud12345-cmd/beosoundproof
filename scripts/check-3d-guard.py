@@ -34,7 +34,10 @@
                               (IMG_9728·IMG_9604·IMG_9802·IMG_9686·IMG_9684·IMG_9415)가
                               HTML/JS/manifest 어디에도 참조되지 않아야 함
   6. pii-secret-leak          공개 HTML/JS 에 care 토큰 원문 hex 리터럴(?token=… / careToken="…") 또는
-                              마스킹 안 된 개인 휴대폰 번호 (사업자 공개번호 010-3001-5906 · 예시/플레이스홀더 제외)
+                              마스킹 안 된 개인 휴대폰 번호 (사업자 공개번호 010-3001-5906 · 예시/플레이스홀더 제외).
+                              저장소에 남은 공개 산출물 폴더(deliverables/·shots/·qa/·audit-tmp/)와 그 안 텍스트도
+                              같은 규칙으로 검사 — 2026-12-31 감사에서 deliverables/ 28파일(P0 7·P1 13)이
+                              HTTP 200 으로 공개돼 있던 유출 경로를 가드로 막음
 
 게이트 구분
 -----------
@@ -106,7 +109,7 @@ RULE_INFO: dict[str, dict[str, str]] = {
         "family": "pii",
         "gate": "hard",
         "pending": "",
-        "desc": "공개 HTML/JS 의 care 토큰 원문 hex 리터럴 · 마스킹 안 된 개인 휴대폰 번호",
+        "desc": "공개 HTML/JS·산출물 텍스트의 care 토큰 원문 hex 리터럴 · 마스킹 안 된 개인 휴대폰 번호 · 저장소에 남은 deliverables/ 등 산출물 폴더",
     },
 }
 RULE_IDS: tuple[str, ...] = tuple(RULE_INFO.keys())
@@ -752,12 +755,54 @@ def _mask_phone(phone: str) -> str:
     return digits[:3] + "-****-" + digits[-4:] if len(digits) >= 7 else "****"
 
 
+# 저장소에 커밋되면 GitHub Pages 로 그대로 공개되는 산출물 폴더(.gitignore 대상).
+# QA·관리자 화면 캡처에는 실고객 이름·전화번호, 매출·원가·마진이 담기므로 폴더 안에 파일이 남아 있으면 그 자체가 HARD 다.
+ARTIFACT_DIRS = ("deliverables", "shots", "qa", "audit-tmp")
+ARTIFACT_TEXT_EXT = (".md", ".txt", ".py", ".json", ".html", ".htm", ".js", ".csv", ".log", ".xml", ".yml", ".yaml")
+
+
+def artifact_sources(root: str) -> list[tuple[str, str]]:
+    """저장소 안에 남아 있는 공개 산출물 폴더(deliverables/·shots/·qa/·audit-tmp/)의 파일 전체."""
+    out: list[tuple[str, str]] = []
+    for d in ARTIFACT_DIRS:
+        base = os.path.join(root, d)
+        if not os.path.isdir(base):
+            continue
+        for path in sorted(glob.glob(os.path.join(base, "**", "*"), recursive=True)):
+            if os.path.isfile(path):
+                out.append((os.path.relpath(path, root).replace(os.sep, "/"), path))
+    return out
+
+
 def check_pii(root: str) -> tuple[list[Finding], int]:
     findings: list[Finding] = []
     files = public_sources(root)
-    for rel, path in files:
+    artifacts = artifact_sources(root)
+    # ① 산출물 폴더가 저장소에 남아 있으면 이미지 캡처까지 그대로 공개됨 — 폴더 단위 HARD
+    for d in ARTIFACT_DIRS:
+        inside = [rel for rel, _ in artifacts if rel.startswith(d + "/")]
+        if inside:
+            findings.append(Finding(
+                rule="pii-secret-leak",
+                path=d + "/",
+                line=None,
+                message=(
+                    f"공개 산출물 폴더 {d}/ 에 파일 {len(inside)}개가 저장소에 있음 — "
+                    "QA·관리자 화면 캡처에는 실고객 PII·매출/마진이 담기므로 커밋 금지(.gitignore 대상)"
+                ),
+                evidence=snippet(", ".join(inside[:3]) + (f" 외 {len(inside) - 3}개" if len(inside) > 3 else "")),
+            ))
+    # ② 산출물 텍스트는 주석까지 그대로 공개되므로 마스킹 없이 원문 그대로 토큰·전화번호를 스캔
+    artifact_text = [
+        (rel, path) for rel, path in artifacts
+        if os.path.splitext(path)[1].lower() in ARTIFACT_TEXT_EXT
+    ]
+    targets = [(rel, path, False) for rel, path in files] + [(rel, path, True) for rel, path in artifact_text]
+    for rel, path, is_artifact in targets:
         raw = _read(path)
-        if rel.endswith(".js"):
+        if is_artifact:
+            masked = raw
+        elif rel.endswith(".js"):
             masked = mask_comments(raw)
         else:
             masked = re.sub(
@@ -791,14 +836,14 @@ def check_pii(root: str) -> tuple[list[Finding], int]:
                     path=rel,
                     line=ln,
                     message=(
-                        f"공개 HTML/JS 에 마스킹 안 된 개인 휴대폰 번호 {_mask_phone(pm.group(0))} — "
+                        f"{'공개 산출물' if is_artifact else '공개 HTML/JS'}에 마스킹 안 된 개인 휴대폰 번호 {_mask_phone(pm.group(0))} — "
                         "중간 4자리는 마스킹하거나 서버 전달값만 사용"
                     ),
                     evidence=snippet(
                         PHONE_RE.sub(lambda x: _mask_phone(x.group(0)), raw_lines[ln - 1])
                     ),
                 ))
-    return findings, len(files)
+    return findings, len(files) + len(artifacts)
 
 
 # ── 실행 ─────────────────────────────────────────────────────────────────
