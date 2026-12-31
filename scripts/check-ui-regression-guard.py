@@ -574,6 +574,9 @@ def check_legacy(root: str, only: set[str]) -> tuple[list[Finding], int, dict]:
 # 2026-12-30 시스템 다이어트 1-E — index-beta.html 은 archive/legacy-20261230 스텁(→ index.html 리다이렉트)화되어
 # 시공사례 그리드 검사 대상은 index.html 한 곳만 남긴다.
 GALLERY_FILES = ("index.html",)
+# 2026-12-31 — index.html 인라인 JS 가 defer 외부 파일(assets/index-ui.js)로 분리되어, JS 쪽 검사
+# (gGridMQ · initGallerySwiper · casesPageSize)는 index.html + 이 파일을 합쳐서 본다.
+GALLERY_JS_FILES = ("assets/index-ui.js",)
 MEDIA_768_RE = re.compile(r"@media\s*\(\s*max-width\s*:\s*768px\s*\)\s*\{", re.I)
 GALLERY_2COL_RE = re.compile(
     r"\.gallery\s*\{[^}]*grid-template-columns\s*:\s*repeat\(\s*2\b", re.I | re.S
@@ -611,6 +614,14 @@ def check_mobile_gallery(root: str) -> tuple[list[Finding], int]:
         checked += 1
         text = _read(path)
         lines = _lines(text)
+        # JS 검사용 텍스트 = index.html + 분리된 외부 JS(없으면 index.html 만)
+        js_parts = [text]
+        for extra in GALLERY_JS_FILES:
+            ep = os.path.join(root, extra)
+            if os.path.isfile(ep):
+                js_parts.append(_read(ep))
+        js_text = "\n".join(js_parts)
+        js_lines = _lines(js_text)
         blocks = _media_768_blocks(text)
         block_text = "\n".join(blocks)
 
@@ -631,25 +642,25 @@ def check_mobile_gallery(root: str) -> tuple[list[Finding], int]:
             if GALLERY_SWIPE_IN_768_RE.search(block_text):
                 add(m_ln, "≤768px .gallery 에 가로 스와이프(display:flex/overflow-x/scroll-snap) 규칙 재도입")
 
-        if not GG_STATE_MQ_RE.search(text):
+        if not GG_STATE_MQ_RE.search(js_text):
             add(None, "gGridMQ = matchMedia('(max-width:768px)') 선언 없음")
 
         init_body = None
         init_line = None
-        for fname, start, body in iter_functions(text):
+        for fname, start, body in iter_functions(js_text):
             if fname == "initGallerySwiper":
                 init_body = body
-                init_line = offset_line(text, start)
+                init_line = offset_line(js_text, start)
                 break
         if init_body is None:
             add(None, "function initGallerySwiper() 를 찾지 못함 — Swiper 구조 변경 여부 확인")
         elif "gGridMQ" not in init_body:
             add(init_line, "initGallerySwiper 에 gGridMQ(≤768) 조기 반환 없음 — 모바일에서 가로 스와이프가 다시 켜짐",
-                snippet(lines[(init_line or 1) - 1]))
+                snippet(js_lines[(init_line or 1) - 1]))
 
         page_line = None
         page_ok = False
-        for ln, line in enumerate(lines, 1):
+        for ln, line in enumerate(js_lines, 1):
             if re.search(r"function\s+casesPageSize\s*\(\s*\)", line):
                 page_line = ln
                 has10 = re.search(r"\b10\b", line) is not None
@@ -660,7 +671,7 @@ def check_mobile_gallery(root: str) -> tuple[list[Finding], int]:
             add(None, "function casesPageSize() 없음 — 모바일 10곳/데스크톱 9곳 더 보기 단위 확인 불가")
         elif not page_ok:
             add(page_line, "casesPageSize 가 gGridMQ 기준 10곳(데스크톱 9곳)을 반환하지 않음",
-                snippet(lines[page_line - 1]))
+                snippet(js_lines[page_line - 1]))
     return findings, checked
 
 
