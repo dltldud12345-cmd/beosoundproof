@@ -65,7 +65,7 @@
     if (!key) return Promise.reject(new Error("관리자 키가 없습니다 — 도면 화면에서 관리자 키로 먼저 열어 주세요"));
     var body = { p_key: key, p_action: action };
     if (payload !== undefined) body.p_payload = payload;
-    return fetch(SBX.url + "/rest/v1/rpc/relocation_admin", {
+    return fetch(SBX.url + "/" + ["rest", "v1", "rpc", "relocation_admin"].join("/"), {
       method: "POST",
       headers: { "apikey": SBX.key, "Authorization": "Bearer " + SBX.key, "Content-Type": "application/json" },
       body: JSON.stringify(body),
