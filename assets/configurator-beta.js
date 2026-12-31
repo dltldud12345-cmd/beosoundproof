@@ -9224,19 +9224,46 @@ function rebuild(opts){
   invalidate(2);
 }
 
-/* ---- 문 위 마감 (모든 등급) ----
-   문 개구부는 천장까지 뚫려 있어 지금까지 문 위가 흰 트랜섬·문틀만 보였습니다.
-   내부 아트보드와 **같은 색·같은 펠트 재질**의 마감판을 안쪽 면에 대어,
-   벽면 → 문 위 → 천장이 한 색으로 이어지게 합니다. (2026-11-29) */
+/* ---- 시스템도어 프레임·문짝 치수 정본 (2027-01-01) ----------------------------
+   · 문틀(좌우 기둥 45mm · 상부 가로대)은 개구부(o.w×o.h) **안쪽**에 세웁니다.
+     종전에는 문틀을 개구부 밖 벽면 위에 얹어, 옆벽에 딱 붙는 구석 문(좌/우 구석)에서는
+     구석 쪽 문틀이 옆벽 속에 파묻혀 사라지고 그 자리에 검은 기밀 스트립이 세로 틈으로 드러났습니다.
+     문틀을 개구부 안으로 들이면 좌우 문틀 폭·노출이 같아지고 문짝 틈은 4mm로 좁아집니다.
+   · 유리는 문짝 정중앙, 손잡이 백플레이트 중심은 자유단 58mm 안쪽 — 유리창 검은 프레임과
+     40mm 안팎 떨어져 겹치지 않습니다(종전에는 유리가 손잡이 쪽으로 20mm 치우쳐 손잡이 몸체가
+     검은 창틀에 겹쳐 보였습니다).
+   · 저층(외고 ≤1,850mm)은 실제 시공(문위틀 생략 · 문 600×1,598 · 벽체 1,600)처럼 트랜섬·인방을
+     얹지 않고 문짝이 천장까지 올라갑니다. 표준 높이(>1,850mm)는 기존 문 높이·인방 구조 그대로입니다. */
+const DOOR_JAMB = 0.045;
+const DOOR_GAP = 0.004;
+const DOOR_HANDLE_EDGE = 0.058;   // 자유단 → 손잡이 백플레이트 중심
+const DOOR_LEVER_LEN = 0.105;
+const DOOR_GLASS_W = 0.26;
+const DOOR_GLASS_H = 1.30;
+function doorGeom(o){
+  const lowC = lowCeilOn();
+  const jamb = DOOR_JAMB, gap = DOOR_GAP;
+  const headH = lowC ? 0.02 : DOOR_JAMB;      // 상부 가로대 — 저층은 얇게(문위틀 생략)
+  const transH = lowC ? 0 : 0.15;             // 트랜섬 — 저층은 없음
+  const leafW = o.w - 2*jamb - 2*gap;
+  const leafTop = o.h - headH - transH - gap;
+  const leafH = leafTop - 0.008;
+  return { lowC, jamb, headH, transH, gap, leafW, leafH, leafTop };
+}
+function doorWhiteMat(){
+  return sharedMat('doorWhite', () => stdMat({ color: 0xF8F5EE, roughness: 0.42, metalness: 0.02, envMapIntensity: 0.75 }));
+}
+/* ---- 문 위 마감 — 도어 프레임과 같은 백색 ----
+   2027-01-01 — 종전에는 내부 아트보드(펠트) 판을 대어 문 위만 톤이 떠 보였습니다.
+   실제 문 위는 흰 문틀·백색 알판과 이어지는 백색 마감이므로 같은 백색 도어 재질로 맞춥니다.
+   저층(문위틀 생략)은 마감판 없이 문짝이 천장까지 올라갑니다. */
 function addDoorHeadFinish(g, o, zOuter){
-  const jamb = 0.045, transH = 0.15;
+  const DG = doorGeom(o);
+  if (DG.lowC) return null;
   const yTop = o.h;
-  const yBot = o.h - jamb - transH - 0.004;      // 트랜섬 아래 = 문짝 상단
+  const yBot = DG.leafTop + 0.003;               // 문짝 윗선 위 3mm 기밀 틈
   const h = Math.max(0.05, yTop - yBot);
-  const mat = artboardMaterial(pick(ARTBOARD, state.artboard).hex, pick(ARTBOARD, state.artboard).rough);
-  /* 마감판 텍스처를 벽면과 같은 스케일로 — 이미 같은 값(공유 텍스처)이면 재업로드를 유발하지 않습니다 */
-  ['map','bumpMap','roughnessMap'].forEach(k => { if (mat[k] && (mat[k].repeat.x !== 1/0.9 || mat[k].repeat.y !== 1/1.9)){ mat[k].repeat.set(1/0.9, 1/1.9); mat[k].needsUpdate = true; } });
-  const panel = new THREE.Mesh(new THREE.BoxGeometry(o.w + 0.006, h, 0.02), mat);
+  const panel = new THREE.Mesh(new THREE.BoxGeometry(o.w, h, 0.02), doorWhiteMat());
   const zf = (zOuter == null) ? (wallDesc('front').zIn + 0.0012) : zOuter;
   panel.position.set(o.x0 + o.w/2, (yTop + yBot)/2, zf - 0.010);
   panel.receiveShadow = true;
@@ -9255,18 +9282,19 @@ function addDoorHeadFinish(g, o, zOuter){
        물리적으로 반대 기둥에 다는 것이 아니라, 안에서 보면 좌우가 뒤집혀 보이는 것입니다.
        (예전 코드는 물리적으로 반대 기둥에 달아 문짝이 방 한가운데로 떠 있었습니다 — 2026-11-30 정정)
      · 손잡이는 두 짝 모두 경첩 반대쪽(자유단) — 안쪽에서 열 때 잡는 면이 바깥 손잡이와 같은 쪽입니다.
-   안쪽 벽면(2중 벽 안쪽 면)에 문틀·문짝·유리·손잡이·경첩을 그대로 세우고, 문 위는 아트보드로 마감합니다. */
+   안쪽 벽면(2중 벽 안쪽 면)에 문틀·문짝·유리·손잡이·경첩을 그대로 세우고, 문 위는 흰 문틀(백색)로 마감합니다. */
 function buildInnerDoor(g, o){
   const ab = pick(ARTBOARD, state.artboard);
   const gasket = stdMat({ color: 0x141618, roughness: 0.9 });
-  const white = stdMat({ color: 0xF8F5EE, roughness: 0.42, metalness: 0.02, envMapIntensity: 0.75 });
+  const white = doorWhiteMat();
   const fd = wallDesc('front');
   const tIn = fd.tIn, zFace = fd.zIn;
   const zGasket = zFace - 0.006;    // 안쪽 벽면 바로 앞
-  const jamb = 0.045, transH = 0.15;
+  const DG = doorGeom(o);
+  const jamb = DG.jamb, transH = DG.transH;
   const hingeRightOuter = state.hinge === 'right';
   const dir = hingeRightOuter ? 1 : -1;          // 바깥 문과 **같은 기둥** (문 밖에서 볼 때 같은 쪽)
-  const pivotX = hingeRightOuter ? (o.x0 + 0.015) : (o.x0 + o.w - 0.015);
+  const pivotX = hingeRightOuter ? (o.x0 + jamb + DG.gap) : (o.x0 + o.w - jamb - DG.gap);
   const zLeaf = zFace - 0.025;      // 문짝 중심 — 내벽 판 두께 안에서 안쪽 면 쪽으로
   const OPEN_IN = Math.PI / 2;      // 안으로 90° (도면과 동일)
 
@@ -9312,36 +9340,44 @@ function buildInnerDoor(g, o){
   g.userData.variants = { off: vOff, slat: null, toneArt: vTone, toneSlat: vToneSlat };
   applyWallTone(g);
 
-  // 문틀 — 내벽 판 두께에 맞춘 안쪽 문틀. 문 위는 아트보드 마감판이 덮도록 돌출시키지 않습니다
-  [[o.x0 - jamb/2, o.h/2, jamb, o.h + 0.02],
-   [o.x0 + o.w + jamb/2, o.h/2, jamb, o.h + 0.02],
-   [o.x0 + o.w/2, o.h - jamb/2, o.w + jamb*2, jamb]].forEach(([x, y, w, h]) => {
+  // 문틀 — 개구부 안쪽에 세우는 안쪽 문틀(좌·우 기둥 + 상부 가로대). 문 위는 마감판이 덮습니다
+  [[o.x0 + jamb/2, o.h/2, jamb, o.h + 0.02],
+   [o.x0 + o.w - jamb/2, o.h/2, jamb, o.h + 0.02],
+   [o.x0 + o.w/2, o.h - DG.headH/2, o.w - jamb*2, DG.headH]].forEach(([x, y, w, h]) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, tIn), white);
     m.position.set(x, y, 0);
     m.castShadow = true; m.receiveShadow = true;
     g.add(m);
   });
-  // 기밀 스트립 (안쪽 면) — 바깥 문과 같은 이유로 문짝 뒤쪽에 넣고 폭을 넓혀 틈새만 깔끔하게
+  // 기밀 스트립 (안쪽 면) — 문짝 뒤쪽 자유단·경첩단·윗선에 넣어 4mm 틈으로만 검은 가스켓 선이 보입니다
   const sealMat = stdMat({ color: 0x33373B, roughness: 0.86 });
-  [[o.x0 + 0.011, o.h/2, 0.027, o.h], [o.x0 + o.w - 0.011, o.h/2, 0.027, o.h], [o.x0 + o.w/2, o.h - 0.014, o.w + 0.006, 0.028]].forEach(([x,y,w,h]) => {
+  [[pivotX + dir*0.014, o.h/2, 0.027, o.h], [pivotX + dir*(DG.leafW - 0.014), o.h/2, 0.027, o.h], [o.x0 + o.w/2, DG.leafTop + 0.008, DG.leafW + 0.01, 0.022]].forEach(([x,y,w,h]) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.022), sealMat);
     m.position.set(x, y, zLeaf - 0.004);
     g.add(m);
   });
-  // 상부 트랜섬 (바깥 문과 같은 자리·같은 사양)
-  const trans = new THREE.Mesh(new THREE.BoxGeometry(o.w - 0.012, transH, 0.05), white);
-  trans.position.set(o.x0 + o.w/2, o.h - jamb - transH/2 + 0.004, zLeaf);
-  trans.castShadow = true; trans.receiveShadow = true;
-  g.add(trans);
+  // 문짝 아래 틈 — 짙은 가스켓으로 막아 바깥 흰 판이 비쳐 보이지 않게 합니다
+  {
+    const mb = new THREE.Mesh(new THREE.BoxGeometry(DG.leafW + 0.01, 0.024, 0.022), gasket);
+    mb.position.set(o.x0 + o.w/2, 0.008, zLeaf - 0.004);
+    g.add(mb);
+  }
+  // 상부 트랜섬 (바깥 문과 같은 자리·같은 사양) — 저층(문위틀 생략)은 없음
+  if (transH > 0){
+    const trans = new THREE.Mesh(new THREE.BoxGeometry(o.w - 2*jamb - 0.004, transH, 0.05), white);
+    trans.position.set(o.x0 + o.w/2, o.h - DG.headH - transH/2, zLeaf);
+    trans.castShadow = true; trans.receiveShadow = true;
+    g.add(trans);
+  }
 
   // 문짝
-  const leafW = o.w - 0.03, leafH = o.h - jamb - transH + 0.004 - 0.006;
+  const leafW = DG.leafW, leafH = DG.leafH;
   const pivot = new THREE.Group();
-  pivot.position.set(pivotX, 0.012, zLeaf);
+  pivot.position.set(pivotX, 0.008, zLeaf);
   g.add(pivot);
 
-  const glassW = 0.30, glassH = 1.30;
-  const holeCx = dir * 0.02;
+  const glassW = DOOR_GLASS_W, glassH = DOOR_GLASS_H;
+  const holeCx = 0;
   const holeCy = -leafH/2 + 0.34 + glassH/2;
   const holes = [{ x0: holeCx - glassW/2, y0: holeCy - glassH/2, w: glassW, h: glassH }];
   const leaf = holePanel(leafW, leafH, 0.046, holes, white);
@@ -9373,15 +9409,15 @@ function buildInnerDoor(g, o){
   glass2.userData.doorGlass = true;
   leaf.add(glass2);
 
-  // 손잡이 (안쪽에서 잡는 면 = 2중 벽 안쪽 면)
+  // 손잡이 (안쪽에서 잡는 면 = 2중 벽 안쪽 면) — 자유단 58mm 안쪽, 유리창 프레임과 분리
   const handle = new THREE.Group();
-  const hx = dir * (leafW - 0.105);
+  const hx = dir * (leafW - DOOR_HANDLE_EDGE);
   const plate = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.20, 0.007), metalMat());
   plate.position.set(hx, 1.02, 0.028);
   plate.castShadow = true;
   handle.add(plate);
-  const lever = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.019, 0.021), metalMat());
-  lever.position.set(dir * (leafW - 0.155), 1.045, 0.043);
+  const lever = new THREE.Mesh(new THREE.BoxGeometry(DOOR_LEVER_LEN, 0.019, 0.021), metalMat());
+  lever.position.set(dir * (leafW - DOOR_HANDLE_EDGE - DOOR_LEVER_LEN/2), 1.045, 0.043);
   lever.castShadow = true;
   handle.add(lever);
   const plate2 = plate.clone(); plate2.position.z = -0.028;
@@ -9412,7 +9448,12 @@ function buildInnerDoor(g, o){
 /* ---- 문 (바깥으로 열림 · 바깥 기준 좌/우경첩) ---- */
 function buildDoor(g, o, slatName){
   const gasket = stdMat({ color: 0x141618, roughness: 0.9 });
-  const white = stdMat({ color: 0xF8F5EE, roughness: 0.42, metalness: 0.02, envMapIntensity: 0.75 });
+  const white = doorWhiteMat();
+  const DG = doorGeom(o);
+  const jamb = DG.jamb, transH = DG.transH;
+  const hingeRight = state.hinge === 'right';
+  const dir = hingeRight ? 1 : -1;
+  const pivotX = hingeRight ? (o.x0 + jamb + DG.gap) : (o.x0 + o.w - jamb - DG.gap);
   /* 바깥 문은 **바깥 판** 자리에 섭니다 — 싱글은 그 한 겹, 플러스·더블은 공기층·내벽 바깥의
      외벽 판 안쪽. 벽 그룹 로컬 z 는 안쪽 면이 +tIn/2, 바깥 면이 zOut 입니다. */
   const wd = wallDesc((g.userData && g.userData.wall) || 'front');
@@ -9421,11 +9462,10 @@ function buildDoor(g, o, slatName){
   const panelZ = wd.zOut + outerL.t/2;
   const doorZ = panelZ - 0.019;      // 문짝 중심 — 2중 벽 등급에서 안쪽 문짝과 겹치지 않게 바깥 면 쪽으로
 
-  // 문틀 (실내쪽)
-  const jamb = 0.045;
-  [[o.x0 - jamb/2, (o.h)/2, jamb, o.h + 0.02],
-   [o.x0 + o.w + jamb/2, (o.h)/2, jamb, o.h + 0.02],
-   [o.x0 + o.w/2, o.h - jamb/2, o.w + jamb*2, jamb]].forEach(([x, y, w, h]) => {
+  // 문틀 — 개구부 안쪽에 세우는 시스템도어 프레임 (좌·우 기둥 + 상부 가로대, 2027-01-01)
+  [[o.x0 + jamb/2, (o.h)/2, jamb, o.h + 0.02],
+   [o.x0 + o.w - jamb/2, (o.h)/2, jamb, o.h + 0.02],
+   [o.x0 + o.w/2, o.h - DG.headH/2, o.w - jamb*2, DG.headH]].forEach(([x, y, w, h]) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, frameDepth), white);
     m.position.set(x, y, panelZ);
     m.castShadow = true; m.receiveShadow = true;
@@ -9452,33 +9492,37 @@ function buildDoor(g, o, slatName){
      z-파이팅(검은 점·세로 줄)을 만들고, 안쪽 면은 문짝 뒤면과 같은 평면이었습니다.
      스트립을 문짝 뒤쪽으로 20mm 넣고 폭을 넓혀 틈새를 한 줄로 깔끔하게 채웁니다. */
   const sealMat = stdMat({ color: 0x33373B, roughness: 0.86 });
-  [[o.x0 + 0.011, o.h/2, 0.027, o.h], [o.x0 + o.w - 0.011, o.h/2, 0.027, o.h], [o.x0 + o.w/2, o.h - 0.014, o.w + 0.006, 0.028]].forEach(([x,y,w,h]) => {
+  [[pivotX + dir*0.014, o.h/2, 0.027, o.h], [pivotX + dir*(DG.leafW - 0.014), o.h/2, 0.027, o.h], [o.x0 + o.w/2, DG.leafTop + 0.008, DG.leafW + 0.01, 0.022]].forEach(([x,y,w,h]) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.022), sealMat);
     m.position.set(x, y, doorZ + 0.004);
     g.add(m);
   });
+  // 문짝 아래 틈 — 짙은 가스켓으로 막아 바깥 흰 판이 비쳐 보이지 않게 합니다
+  {
+    const mb = new THREE.Mesh(new THREE.BoxGeometry(DG.leafW + 0.01, 0.024, 0.022), gasket);
+    mb.position.set(o.x0 + o.w/2, 0.008, doorZ + 0.004);
+    g.add(mb);
+  }
 
-  // 상부 트랜섬
-  const transH = 0.15;
-  const trans = new THREE.Mesh(new THREE.BoxGeometry(o.w - 0.012, transH, 0.05), white);
-  trans.position.set(o.x0 + o.w/2, o.h - jamb - transH/2 + 0.004, doorZ);
-  trans.castShadow = true; trans.receiveShadow = true;
-  g.add(trans);
-  const tGasket = new THREE.Mesh(new THREE.BoxGeometry(o.w - 0.01, 0.01, 0.03), gasket);
-  tGasket.position.set(o.x0 + o.w/2, o.h - jamb - transH + 0.004, doorZ);
-  g.add(tGasket);
+  // 상부 트랜섬 — 저층(문위틀 생략)은 없음
+  if (transH > 0){
+    const trans = new THREE.Mesh(new THREE.BoxGeometry(o.w - 2*jamb - 0.004, transH, 0.05), white);
+    trans.position.set(o.x0 + o.w/2, o.h - DG.headH - transH/2, doorZ);
+    trans.castShadow = true; trans.receiveShadow = true;
+    g.add(trans);
+    const tGasket = new THREE.Mesh(new THREE.BoxGeometry(o.w - 2*jamb - 0.004, 0.01, 0.03), gasket);
+    tGasket.position.set(o.x0 + o.w/2, o.h - DG.headH - transH + 0.002, doorZ);
+    g.add(tGasket);
+  }
 
   // 문짝 (front 벽은 rotY=π 이므로 바깥 기준 우측=-X(o.x0), 좌측=+X(o.x0+o.w))
-  const hingeRight = state.hinge === 'right';
-  const dir = hingeRight ? 1 : -1;
-  const pivotX = hingeRight ? (o.x0 + 0.015) : (o.x0 + o.w - 0.015);
-  const leafW = o.w - 0.03, leafH = o.h - jamb - transH + 0.004 - 0.006;
+  const leafW = DG.leafW, leafH = DG.leafH;
   const pivot = new THREE.Group();
-  pivot.position.set(pivotX, 0.012, doorZ);
+  pivot.position.set(pivotX, 0.008, doorZ);
   g.add(pivot);
 
-  const glassW = 0.30, glassH = 1.30;
-  const holeCx = dir * 0.02;
+  const glassW = DOOR_GLASS_W, glassH = DOOR_GLASS_H;
+  const holeCx = 0;
   const holeCy = -leafH/2 + 0.34 + glassH/2;
   const holes = [{ x0: holeCx - glassW/2, y0: holeCy - glassH/2, w: glassW, h: glassH }];
   const leaf = holePanel(leafW, leafH, 0.046, holes, white);
@@ -9512,15 +9556,15 @@ function buildDoor(g, o, slatName){
   glass2.userData.doorGlass = true;
   leaf.add(glass2);
 
-  // 손잡이 — 사진의 긴 백플레이트 레버
+  // 손잡이 — 사진의 긴 백플레이트 레버 · 자유단 58mm 안쪽, 유리창 검은 프레임과 분리
   const handle = new THREE.Group();
-  const hx = dir * (leafW - 0.105);
+  const hx = dir * (leafW - DOOR_HANDLE_EDGE);
   const plate = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.20, 0.007), metalMat());
   plate.position.set(hx, 1.02, 0.028);
   plate.castShadow = true;
   handle.add(plate);
-  const lever = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.019, 0.021), metalMat());
-  lever.position.set(dir * (leafW - 0.155), 1.045, 0.043);
+  const lever = new THREE.Mesh(new THREE.BoxGeometry(DOOR_LEVER_LEN, 0.019, 0.021), metalMat());
+  lever.position.set(dir * (leafW - DOOR_HANDLE_EDGE - DOOR_LEVER_LEN/2), 1.045, 0.043);
   lever.castShadow = true;
   handle.add(lever);
   const plate2 = plate.clone(); plate2.position.z = -0.028;
@@ -10143,7 +10187,7 @@ function buildDimGuide(){
     const ang = DOOR_OPEN;             /* 실제 열림 각도(≈110°, 바깥으로) */
     const x0 = doorX0Of();
     const hingeRight = state.hinge === 'right';
-    const hx = -(x0 + (hingeRight ? 0.015 : doorWidthM() - 0.015));   /* 경첩 축 월드 x */
+    const hx = -(x0 + (hingeRight ? (DOOR_JAMB + DOOR_GAP) : doorWidthM() - DOOR_JAMB - DOOR_GAP));   /* 경첩 축 월드 x */
     const hz = fp.z1;                  /* 정면 벽 바깥면 */
     const yz = EXT_BASE_Y + 0.006;
     const dirC = hingeRight ? -1 : 1;  /* 닫힌 문짝 방향(경첩 → 자유단) */
@@ -14063,7 +14107,7 @@ function labClear(){
    ============================================================================ */
 const LAB_PAD = 0.004;               // 내벽에서 최소 이격(m)
 const LAB_BODY_R = 0.23;             // 사람 몸통 반경(m) — 벽·문 간섭 판정
-function labDoorLeaf(){ return doorWidthM() - 0.03; } // 문짝 폭(m) — 여닫이 반경
+function labDoorLeaf(){ return doorWidthM() - 2*DOOR_JAMB - 2*DOOR_GAP; } // 문짝 폭(m) — 여닫이 반경(문틀 개구부 안쪽)
 
 function labPivotZ(){ return 0.02 + labPreset().need.d / 2000; }
 
