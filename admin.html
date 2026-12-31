@@ -4253,6 +4253,16 @@
     .bnav-btn{letter-spacing:-.06em}
   }
 
+  /* 2027-01-01 — 매물 링크 자동 추출: 배지·판매가 줄·매물 사진 썸네일 */
+  .abadge.auto{background:var(--accent-t);color:var(--accent-d);border:1px solid #9AD3C5}
+  .auto-list{margin-top:10px;padding:10px 11px;border:1px dashed #B9DCD3;border-radius:12px;background:#F7FCFA}
+  .auto-hd{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 7px;font-size:12px;line-height:1.4}
+  .auto-hd b{font-size:12px;font-weight:800;color:var(--accent-d);white-space:nowrap}
+  .auto-hd small{font-size:11.5px;font-weight:700;color:var(--muted)}
+  .auto-shots{display:flex;gap:6px;margin-top:8px}
+  .auto-thumb{flex:0 0 auto;width:72px;height:72px;border-radius:9px;overflow:hidden;border:1px solid var(--line2);background:#fff}
+  .auto-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+
 </style>
 <link rel="stylesheet" href="assets/beo-photo-viewer.css?v=20261223a">
 </head>
@@ -6981,6 +6991,7 @@
   function parseMemo(raw){
     var lines = String(raw || "").split(/\r?\n/);
     var listingUrl = "", aircon = "", pay = "", stage = "", install = "", money = "", dayCost = "", expense = "", fuelTag = "", promo = "", category = "", sim = null, simUrl = "", bpUrl = "", rest = [];
+    var autoTag = null;   /* [자동] — 매물 링크 자동 추출 결과 JSON (고객 화면 비노출 · 2027-01-01) */
     var prod = "", site = "", door = "", settle = "";
     var bpJson = null;                       /* [BP:{…}] — 도면(blueprint.html) 이 저장한 압축 스냅샷 (2026-12-27) */
     var care = { 1: "", 2: "", 3: "" };   /* [케어1] 발송 기록 — care-admin.html 과 같은 줄 */
@@ -6998,6 +7009,10 @@
       var t = line.trim();
       if (t.indexOf("[구분]") === 0) category = t.replace("[구분]", "").trim();
       else if (t.indexOf("[매물 링크]") === 0) listingUrl = t.replace("[매물 링크]", "").trim();
+      else if (t.indexOf("[자동]") === 0){
+        try { autoTag = JSON.parse(t.replace("[자동]", "").trim()) || null; } catch (e) { autoTag = null; }
+        if (!autoTag || typeof autoTag !== "object") autoTag = null;
+      }
       else if (t.indexOf("[에어컨]") === 0) aircon = t.replace("[에어컨]", "").trim();
       else if (t.indexOf("[결제·증빙]") === 0) pay = t.replace("[결제·증빙]", "").trim();
       else if (t.indexOf("[진행]") === 0) stage = t.replace("[진행]", "").trim();
@@ -7045,7 +7060,7 @@
       else if (/^\[?\s*문\s*폭\s*\]?\s*[:：]?\s*[0-9][0-9,]{1,6}\s*(?:mm|㎜)?\s*$/.test(t)){ }
       else rest.push(line);
     });
-    return { listingUrl: listingUrl, aircon: aircon, pay: pay, stage: stage, install: install, money: money,
+    return { listingUrl: listingUrl, auto: autoTag, aircon: aircon, pay: pay, stage: stage, install: install, money: money,
              dayCost: dayCost, expense: expense, fuelTag: fuelTag, promo: promo, category: category,
              prod: prod, site: site, door: door, settle: settle,
              care: care, est: est, delay: delay, agree: agree, parking: parking, offer: offerTag, alarm: alarm, labor: laborTag, laborPaid: LABOR.parsePaidTag(laborPaidTag), contact: contact, workDays: workDays,
@@ -15156,6 +15171,7 @@ function openContractModal(q){
         resBox.className = filterParts.length ? "has-filter" : "";
         resBox.innerHTML = resultsHtml;
         bindQuoteEvents(resBox);
+        watchAutoThumbs(resBox);
         if (window.BEO_WEATHER) window.BEO_WEATHER.mount(resBox);
         /* 결과 높이가 바뀌어도 화면이 튀지 않게 — 같은 스크롤 자리를 유지한다 */
         var nowY = window.pageYOffset || document.documentElement.scrollTop || 0;
@@ -15189,8 +15205,45 @@ function openContractModal(q){
       + '<div id="q-results"' + (filterParts.length ? ' class="has-filter"' : '') + '>' + resultsHtml + '</div>';
 
     bindQuoteEvents();
+    watchAutoThumbs(app);
     /* 현장 날씨 배지 — 다 그린 뒤 비동기로 채운다 */
     if (window.BEO_WEATHER) window.BEO_WEATHER.mount(app);
+  }
+
+  /* 📦 매물 링크 자동 추출 — 판매가·상태·플랫폼 한 줄 + 매물 사진 썸네일(핫링크 실패 시 조용히 숨김) */
+  function autoListingHtml(auto){
+    if (!auto || typeof auto !== "object") return "";
+    var shots = Array.isArray(auto.images) ? auto.images.filter(function(u){ return typeof u === "string" && /^https:\/\//.test(u); }).slice(0, 3) : [];
+    var bits = [];
+    var price = Number(auto.price);
+    if (auto.price != null && isFinite(price)) bits.push(price > 0 ? "판매가 " + price.toLocaleString("ko-KR") + "원" : "나눔");
+    var stLabel = { active: "판매중", reserved: "예약중", sold: "거래완료", hidden: "숨김" }[auto.status] || "";
+    if (stLabel) bits.push(stLabel);
+    var srcLabel = { daangn: "당근", joongna: "중고나라", bunjang: "번개장터" }[auto.src] || "";
+    if (srcLabel) bits.push(srcLabel);
+    if (auto.at) bits.push(String(auto.at));
+    if (!shots.length && !bits.length) return "";
+    return '<div class="auto-list">'
+      + '<div class="auto-hd"><b>' + (shots.length ? "🖼️ 매물 사진" : "📦 매물 정보") + '</b>' + (bits.length ? '<small>' + esc(bits.join(" · ")) + '</small>' : '') + '</div>'
+      + (shots.length ? '<div class="auto-shots">' + shots.map(function(u, i){
+          return '<span class="auto-thumb"><img src="' + esc(u) + '" alt="매물 사진 ' + (i + 1) + '" loading="lazy" referrerpolicy="no-referrer" data-auto-thumb="1"></span>';
+        }).join("") + '</div>' : '')
+      + '</div>';
+  }
+  /* 매물 사진 핫링크가 막히면(403·404·오프라인) 깨진 아이콘 없이 조용히 빠지게 */
+  function watchAutoThumbs(root){
+    if (!root) return;
+    function drop(img){
+      var box = img.closest ? img.closest(".auto-thumb") : img.parentNode;
+      if (box && box.parentNode) box.parentNode.removeChild(box);
+      Array.prototype.forEach.call(root.querySelectorAll(".auto-shots"), function(w){
+        if (!w.querySelector("img")) w.style.display = "none";
+      });
+    }
+    Array.prototype.forEach.call(root.querySelectorAll("img[data-auto-thumb]"), function(img){
+      img.addEventListener("error", function(){ drop(img); });
+      if (img.complete && img.naturalWidth === 0) drop(img);
+    });
   }
 
   /* 검색어 변경 → 현재 목록 탭의 결과 영역(#q-results)만 다시 그린다 (2026-12-31) */
@@ -15259,6 +15312,8 @@ function openContractModal(q){
     if (payNow) alerts.push('<span class="abadge info">' + (payNow === "카드결제" ? "💳 " : "🧾 ") + esc(payNow) + '</span>');
     if (crqPendFor(q.id)) alerts.push('<span class="abadge payreq">💳 카드 결제 요청</span>');
     if (pm.listingUrl) alerts.push('<a class="abadge link" href="' + esc(pm.listingUrl) + '" target="_blank" rel="noopener">🔗 매물 링크 ↗</a>');
+    if (pm.auto) alerts.push('<span class="abadge auto" title="매물 링크에서 자동으로 읽은 값입니다">📦 매물 자동 추출</span>');
+    var autoHtml = autoListingHtml(pm.auto);
     /* 주차·하차 환경 — 고객이 고른 값이 있을 때만. 지상 하차는 경고색(우천 경고 대상) */
     var parkNow = parkOf(pm);
     if (parkNow.label) alerts.push('<span class="abadge ' + (parkNow.ground ? "warn" : "info") + '">🅿️ ' + esc(parkNow.label) + '</span>');
@@ -15582,6 +15637,7 @@ function openContractModal(q){
       + '</div>'
       + routeHtml
       + wxHtml
+      + autoHtml
       + simHtml
       + instHtml
       + instDelayHtml

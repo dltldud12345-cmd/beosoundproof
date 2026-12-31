@@ -1033,6 +1033,18 @@ html{scroll-behavior:smooth}
 #q-more > summary em{word-break:keep-all}
 .nw{white-space:nowrap}
 </style>
+<style id="listing-auto-20270101">
+/* 2027-01-01 · 매물 링크 자동 채움 상태줄 (E안) — 390px 한 줄 흐름 */
+.listing-auto{display:flex;align-items:flex-start;gap:7px;margin-top:8px;padding:9px 11px;border-radius:10px;
+  border:1px solid rgba(46,156,134,.32);background:#F1FAF7;font-size:12.5px;font-weight:700;line-height:1.5;color:var(--accent-d);word-break:keep-all}
+.listing-auto[hidden]{display:none}
+.listing-auto.is-load{color:#5A646C;border-color:var(--line2);background:var(--paper)}
+.listing-auto.is-load::before{content:"";flex:0 0 auto;width:11px;height:11px;margin-top:4px;border-radius:50%;
+  border:2px solid rgba(90,100,108,.26);border-top-color:#5A646C;animation:lstSpin .7s linear infinite}
+.listing-auto.is-soft{color:#6B5A22;border-color:rgba(196,136,28,.30);background:#FBF3DE}
+@keyframes lstSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.listing-auto.is-load::before{animation:none}}
+</style>
 </head>
 <body>
 <a class="skip" href="#main">본문으로 바로 가기</a>
@@ -1158,7 +1170,8 @@ html{scroll-behavior:smooth}
         <input type="file" id="file" accept="image/*" multiple hidden>
         <div class="field">
           <label class="lb" for="listing-link" id="listing-link-lb">보고 계신 매물 링크<em>선택</em></label>
-          <input class="in" id="listing-link" type="url" inputmode="url" maxlength="300" autocomplete="off" placeholder="중고나라 · 번개장터 · 당근 주소 붙여넣기">
+          <input class="in" id="listing-link" type="url" inputmode="url" maxlength="300" autocomplete="off" placeholder="중고나라 · 번개장터 · 당근 주소 붙여넣기" aria-describedby="listing-auto">
+          <p class="listing-auto" id="listing-auto" role="status" aria-live="polite" hidden></p>
         </div>
       </div>
 
@@ -2405,6 +2418,191 @@ html{scroll-behavior:smooth}
     paintUnitHint();
   })();
 
+  /* ---------- 🔗 매물 링크 자동 채움 (2027-01-01 · fetch-listing Edge Function · E안) ----------
+     링크를 붙여넣으면 250ms 뒤 매물 정보를 읽어 '빈 칸만' 채운다.
+     · 실패·404·봇 차단·미배포여도 접수를 막지 않는다 (부드러운 폴백 문구만)
+     · 사용자가 이미 고른 칩·입력값은 절대 덮어쓰지 않는다
+     · 판매가는 고객 화면에 보여 주지 않고 접수 메모 [자동] 줄로만 저장한다 */
+  (function(){
+    var qf = document.getElementById("q-form");
+    var linkEl = document.getElementById("listing-link");
+    var stEl = document.getElementById("listing-auto");
+    if (!qf || !linkEl || !stEl) return;
+    var AUTO_MS = 1800;   /* 기다리게 하지 않는 상한 */
+    var auto = { url: "", data: null, tried: "", timer: 0, seq: 0 };
+
+    function setStatus(text, kind){
+      if (!text){ stEl.hidden = true; stEl.textContent = ""; stEl.className = "listing-auto"; return; }
+      stEl.className = "listing-auto" + (kind ? " " + kind : "");
+      stEl.textContent = text;
+      stEl.hidden = false;
+    }
+    function normLink(v){
+      var s = String(v || "").trim();
+      if (!s) return "";
+      if (!/^https?:\/\//i.test(s)) s = "https://" + s;
+      return s;
+    }
+    function isListingHost(url){
+      try { return /(?:^|\.)(?:daangn\.com|joongna\.com|bunjang\.co\.kr|bgzt\.link)$/i.test(new URL(url).hostname); }
+      catch (e) { return false; }
+    }
+    function won(n){ return String(Math.round(Number(n))).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+
+    /* 1.8초 상한 · 같은 링크는 한 번만 */
+    function fetchListing(url){
+      return new Promise(function(resolve, reject){
+        if (!sbReady){ reject(new Error("not_ready")); return; }
+        var ctrl = (typeof AbortController === "function") ? new AbortController() : null;
+        var done = false, t = 0;
+        function settle(fn, v){ if (done) return; done = true; clearTimeout(t); fn(v); }
+        t = setTimeout(function(){
+          try { if (ctrl) ctrl.abort(); } catch (e) {}
+          settle(reject, new Error("timeout"));
+        }, AUTO_MS);
+        var opts = {
+          method: "POST",
+          headers: { "apikey": SB.key, "Content-Type": "application/json" },
+          body: JSON.stringify({ url: url }),
+          cache: "no-store"
+        };
+        if (ctrl) opts.signal = ctrl.signal;
+        fetch(SB.url + "/functions/v1/fetch-listing", opts).then(function(res){
+          return res.text().then(function(txt){
+            var d = null;
+            try { d = txt ? JSON.parse(txt) : null; } catch (e) { d = null; }
+            if (!res.ok || !d){ settle(reject, new Error("bad_response")); return; }
+            settle(resolve, d);
+          });
+        }).catch(function(err){ settle(reject, err); });
+      });
+    }
+
+    function setChip(name, value){
+      var el = document.querySelector('input[name="' + name + '"][value="' + value + '"]');
+      if (!el) return false;
+      el.checked = true;
+      return true;
+    }
+
+    /* 성공 — 빈 칸만 채운다. 이미 고른 값은 그대로 둔다. */
+    function applyListing(d){
+      var p = d.parsed || {};
+      var gradeBit = "", brandBit = "", dimBit = "";
+      var gradeTxt = String(p.grade || "").trim();
+      var GRADE = { "슈퍼싱글": 1, "슈퍼싱글 플러스": 1, "더블": 1 };
+      if (GRADE[gradeTxt] && !checkedValue("booth_type")){
+        if (setChip("booth_type", gradeTxt)) gradeBit = gradeTxt;
+      }
+      var brand = String(p.brand || "").trim();
+      var customEl = $("brand-custom");
+      if (brand && !checkedValue("brand") && !((customEl && customEl.value) || "").trim()){
+        if (!setChip("brand", brand)){
+          var customRadio = document.querySelector('input[name="brand"][value="__custom"]');
+          if (customRadio && customEl){
+            customRadio.checked = true;
+            customEl.value = brand;
+            var wrap = $("brand-custom-wrap");
+            if (wrap) wrap.hidden = false;
+          }
+        }
+        brandBit = brand;
+      }
+      var dw = Number(p.width) || 0, dd = Number(p.depth) || 0, dh = Number(p.height) || 0;
+      var dims = [["w", dw], ["d", dd], ["h", dh]];
+      var dimVals = [];
+      for (var i = 0; i < dims.length; i++){
+        var el = $(dims[i][0]);
+        if (el && !String(el.value || "").trim() && dims[i][1] > 0){
+          el.value = String(dims[i][1]);
+        }
+        if (el) dimVals.push(String(el.value || "").trim());
+      }
+      if ((dw || dd) && dimVals[0] && dimVals[1]){
+        dimBit = won(dimVals[0]) + "×" + won(dimVals[1]) + (dimVals[2] ? "×" + won(dimVals[2]) : "") + "mm";
+      }
+      var region = String(d.region || "").trim();
+      var fromEl = $("from-region");
+      if (region && fromEl && !String(fromEl.value || "").trim()) fromEl.value = region;
+
+      var bits = [brandBit, gradeBit, dimBit].filter(Boolean);
+      if (bits.length) setStatus("✓ " + bits.join(" · ") + " — 자동으로 채웠어요 · 틀린 부분만 수정해 주세요", "is-ok");
+      else setStatus("매물 정보를 확인했어요. 이미 채운 항목은 그대로 두었어요", "is-ok");
+    }
+
+    function fallback(){
+      auto.url = ""; auto.data = null;
+      setStatus("링크는 잘 저장됐어요. 아는 항목만 선택해 주세요", "is-soft");
+    }
+
+    function run(url){
+      if (url === auto.tried) return;   /* 같은 링크 재요청 금지 */
+      auto.tried = url;
+      auto.url = ""; auto.data = null;
+      auto.seq++;
+      var my = auto.seq;
+      setStatus("매물 정보를 불러오는 중입니다…", "is-load");
+      fetchListing(url).then(function(d){
+        if (my !== auto.seq) return;
+        if (d && d.ok && d.kind === "listing"){
+          auto.url = url; auto.data = d;
+          applyListing(d);
+        } else {
+          fallback();
+        }
+      }).catch(function(){
+        if (my !== auto.seq) return;
+        fallback();   /* 404 · 미배포 · 차단 · 1.8초 초과 — 조용히 폴백 */
+      });
+    }
+
+    function schedule(){
+      clearTimeout(auto.timer);
+      var url = normLink(linkEl.value || "");
+      if (url !== auto.url){ auto.url = ""; auto.data = null; }
+      if (!url || !isListingHost(url)){
+        auto.tried = ""; auto.seq++;
+        setStatus("", "");
+        return;
+      }
+      auto.timer = setTimeout(function(){ run(url); }, 250);
+    }
+    linkEl.addEventListener("input", schedule);
+    linkEl.addEventListener("change", schedule);
+    linkEl.addEventListener("paste", function(){ setTimeout(schedule, 0); });
+    qf.addEventListener("reset", function(){
+      setTimeout(function(){
+        auto.url = ""; auto.data = null; auto.tried = ""; auto.seq++;
+        setStatus("", "");
+      }, 0);
+    });
+
+    /* 접수 메모 [자동] 줄 — 판매가는 여기에만(고객 화면 비노출) · 링크가 바뀌었으면 저장하지 않는다 */
+    window.__beoAutoMemoLine = function(link){
+      if (!auto.data || !auto.url) return "";
+      if (normLink(link) !== auto.url) return "";
+      var d = auto.data, p = d.parsed || {};
+      var images = Array.isArray(d.images) ? d.images.filter(function(x){ return typeof x === "string" && /^https:\/\//.test(x); }).slice(0, 3) : [];
+      var o = { v: 1, src: d.source || "", title: String(d.title || "").slice(0, 80) };
+      if (p.brand) o.brand = String(p.brand).slice(0, 30);
+      if (p.grade) o.grade = String(p.grade).slice(0, 30);
+      if (Number(p.width) > 0) o.w = Number(p.width);
+      if (Number(p.depth) > 0) o.d = Number(p.depth);
+      if (Number(p.height) > 0) o.h = Number(p.height);
+      if (d.region) o.region = String(d.region).slice(0, 40);
+      if (typeof d.price === "number" && isFinite(d.price)) o.price = d.price;
+      if (d.status) o.status = d.status;
+      if (images.length) o.images = images;
+      o.at = new Date().toISOString().slice(0, 10);
+      var line = "[자동] " + JSON.stringify(o);
+      if (line.length > 760 && o.images){   /* 메모 2,000자 한도 보호 — 사진 URL 부터 덜어낸다 */
+        delete o.images;
+        line = "[자동] " + JSON.stringify(o);
+      }
+      return line;
+    };
+  })();
+
   /* ---------- 접수 ---------- */
   function checkedValue(name){
     var el = document.querySelector('input[name="' + name + '"]:checked');
@@ -2459,6 +2657,11 @@ html{scroll-behavior:smooth}
     var memo = ($("memo").value || "").trim();
     var head = ["[구분] " + scope];
     if (link) head.push("[매물 링크] " + link);
+    /* 🔗 매물 링크 자동 추출 — 판매가는 메모 [자동] 줄에만 남긴다(고객 화면 비노출) */
+    if (link && typeof window.__beoAutoMemoLine === "function"){
+      var autoMemo = window.__beoAutoMemoLine(link);
+      if (autoMemo) head.push(autoMemo);
+    }
     if (sale){
       var wantPrice = (($("want-price") && $("want-price").value) || "").replace(/\s+/g, " ").trim();
       var disposeWhen = checkedValue("dispose_when");

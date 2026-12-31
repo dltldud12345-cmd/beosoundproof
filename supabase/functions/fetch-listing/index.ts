@@ -14,10 +14,13 @@
  * · CORS: https://beosoundproof.com 및 로컬 테스트 오리진만 허용
  *
  * 2026-12-20 · 다닐 (베오방음 관리자 시스템)
+ * 2027-01-01 · E안 — 판매 상태 판정을 status_rules.json 한 기준으로 단일화
+ *              (scripts/check-market-source-links.py 와 같은 표를 쓴다) · go.bgzt.link
+ *              번개장터 공유 단축링크 해석 · 파서 엣지 케이스 보완
  * ===================================================================== */
 
 /* ---------- 설정 ---------- */
-export const VERSION = "2026-12-20.1";
+export const VERSION = "2027-01-01.1";
 
 /* 당근·중고나라·번개장터·카카오맵은 일반 브라우저 UA를 막고 OG 크롤러 UA에는
  * 서버렌더 HTML(본문 포함)을 그대로 내려준다. (실측: 2026-12-20) */
@@ -39,6 +42,8 @@ export const LISTING_HOSTS = new Set<string>([
   "joongna.com", "www.joongna.com", "m.joongna.com", "web.joongna.com",
   /* 번개장터 */
   "bunjang.co.kr", "www.bunjang.co.kr", "m.bunjang.co.kr",
+  /* 번개장터 공유 단축링크 (상품 ID 로 풀어서 다시 읽는다) */
+  "go.bgzt.link",
 ]);
 
 export const MAP_HOSTS = new Set<string>([
@@ -63,7 +68,53 @@ const PRIVATE_V4_RE = /^(?:0\.|10\.|127\.|169\.254\.|192\.168\.|172\.(?:1[6-9]|2
 /* ---------- 타입 ---------- */
 export type ListingSource = "daangn" | "joongna" | "bunjang";
 export type PlaceSource = "naver" | "kakao";
-export type StatusCode = "active" | "reserved" | "sold" | "hidden" | "unknown";
+/* 상세 상태 — 응답에는 deleted 를 빼고 나간다(삭제된 글은 ok:false not_found 로 떨어진다) */
+export type StatusCode = "active" | "reserved" | "sold" | "hidden" | "deleted" | "unknown";
+/* 생존 점검(check-market-source-links.py)이 기록하는 4값 — 같은 표를 투영한 결과 */
+export type SurvivalStatus = "active" | "sold" | "deleted" | "unknown";
+
+/* =====================================================================
+ * 판매 상태 판정 — 단일 기준 (2027-01-01)
+ * ---------------------------------------------------------------------
+ * supabase/functions/fetch-listing/status_rules.json 의 rules 표가 유일한 정본이다.
+ * · 이 파일(Promise 단일 배포용)은 같은 표를 아래 상수로 들고 있고,
+ *   test.ts 가 status_rules.json 과 값이 같은지 매번 대조한다.
+ * · scripts/check-market-source-links.py 는 같은 JSON 을 읽어 classify() 에 쓴다.
+ *   그래서 같은 매물이 화면(응답)과 생존 점검에서 다른 답을 내지 않는다.
+ *   (생존 점검 어휘는 4값이라 survival 표로 투영: reserved→active, hidden→unknown)
+ * ===================================================================== */
+export const PM_STATUS_RULES = {
+  daangn: [
+    ["delet", "deleted"], ["reserv", "reserved"], ["sold", "sold"], ["closed", "sold"],
+    ["hidden", "hidden"], ["onsale", "active"], ["selling", "active"], ["active", "active"], ["ongoing", "active"],
+  ] as [string, StatusCode][],
+  joongna: { "0": "active", "1": "reserved", "2": "sold", "9": "sold", "4": "deleted" } as Record<string, StatusCode>,
+  bunjang: [
+    ["limitedavailability", "reserved"], ["outofstock", "sold"], ["soldout", "sold"],
+    ["discontinued", "sold"], ["instock", "active"], ["onlineonly", "active"],
+  ] as [string, StatusCode][],
+};
+export const PM_SURVIVAL_MAP: Record<StatusCode, SurvivalStatus> = {
+  active: "active", reserved: "active", sold: "sold", deleted: "deleted", hidden: "unknown", unknown: "unknown",
+};
+
+/* 원시 신호 → 상세 상태. source: daangn(상태 문자열) · joongna(productStatus 코드) · bunjang(availability) */
+export function canonicalStatus(source: ListingSource, signal: string | number | null | undefined): StatusCode {
+  if (source === "joongna") {
+    const k = String(signal == null ? "" : signal).trim();
+    return PM_STATUS_RULES.joongna[k] || "unknown";
+  }
+  const s = String(signal == null ? "" : signal).toLowerCase().trim();
+  if (!s) return "unknown";
+  const rules = source === "daangn" ? PM_STATUS_RULES.daangn : PM_STATUS_RULES.bunjang;
+  for (const [needle, st] of rules) if (s.includes(needle)) return st;
+  return "unknown";
+}
+
+/* 상세 상태 → 생존 점검 4값 */
+export function toSurvivalStatus(st: StatusCode | string): SurvivalStatus {
+  return PM_SURVIVAL_MAP[st as StatusCode] || "unknown";
+}
 
 export interface ParsedBooth {
   brand: string;
@@ -165,7 +216,7 @@ export function validateInput(raw: string): { ok: true; url: URL } | { ok: false
   /* 링크가 아니라 주변 문장째 붙여넣은 경우 URL만 뽑아낸다 */
   if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(s)) s = s.replace(/^[^\s]*?(https?:\/\/)/i, "$1");
   if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(s)) {
-    const m = s.match(/(?:www\.|m\.)?(?:daangn\.com|joongna\.com|bunjang\.co\.kr|naver\.me|kko\.to|map\.naver\.com|map\.kakao\.com|place\.map\.kakao\.com|m\.place\.naver\.com)\/\S*/i);
+    const m = s.match(/(?:www\.|m\.)?(?:daangn\.com|joongna\.com|bunjang\.co\.kr|go\.bgzt\.link|naver\.me|kko\.to|map\.naver\.com|map\.kakao\.com|place\.map\.kakao\.com|m\.place\.naver\.com)\/\S*/i);
     if (m) s = "https://" + m[0];
   }
   if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(s)) return { ok: false, reason: "bad_url", message: "링크 주소를 찾지 못했어요." };
@@ -191,7 +242,7 @@ function detectSource(host: string): ListingSource | PlaceSource | "unknown" {
   if (LISTING_HOSTS.has(host)) {
     if (host.endsWith("daangn.com")) return "daangn";
     if (host.endsWith("joongna.com")) return "joongna";
-    if (host.endsWith("bunjang.co.kr")) return "bunjang";
+    if (host.endsWith("bunjang.co.kr") || host.endsWith("bgzt.link")) return "bunjang";
   }
   if (MAP_HOSTS.has(host)) {
     if (host === "naver.me" || host.endsWith("naver.com")) return "naver";
@@ -438,15 +489,11 @@ export function parsePrice(v: any): number | null {
 }
 
 const STATUS_LABEL: Record<StatusCode, string> = {
-  active: "판매중", reserved: "예약중", sold: "거래완료", hidden: "숨김", unknown: "",
+  active: "판매중", reserved: "예약중", sold: "거래완료", hidden: "숨김", deleted: "삭제됨", unknown: "",
 };
 
 function statusFromAvailability(a: any): StatusCode {
-  const s = String(a || "").toLowerCase();
-  if (s.includes("limitedavailability")) return "reserved";
-  if (s.includes("outofstock") || s.includes("soldout") || s.includes("discontinued")) return "sold";
-  if (s.includes("instock") || s.includes("onlineonly")) return "active";
-  return "unknown";
+  return canonicalStatus("bunjang", a);
 }
 
 /* "경기도 포천시 어룡동", "경기도 광주 태전동" 같은 주소 구간을 설명글에서 뽑는다 */
@@ -464,8 +511,9 @@ export function addressFromText(text: string): string {
  * ===================================================================== */
 const PM_BRANDS = [
   "베오방음", "닥터방음", "뮤지쿠스", "조용한청년들", "지이방음", "소리박스", "세이브존",
-  "우드사운드", "방음나라", "큐브방음", "큐브", "아지트", "피아노방음", "어쿠스틱스",
+  "우드사운드", "방음나라", "큐브방음", "큐브", "아지트", "어쿠스틱스",
   "하모니방음", "사운드프리", "드림방음", "에이원방음", "드림디자인", "소리지오", "탐소리큐브",
+  "바른방음", "제이케이컴퍼니", "소리방음부스", "묵묵한감동", "묵묵한 감동", "코렐", "jk방음",
 ];
 const PM_BRAND_EN: [string, string][] = [
   ["beosoundproof", "베오방음"], ["soundfree", "사운드프리"], ["drsound", "닥터방음"],
@@ -475,7 +523,8 @@ const PM_BRAND_EN: [string, string][] = [
 const PM_BRAND_CONTEXT = ["쉿", "어썸", "도피오", "사운드블럭"];
 const PM_BRAND_STOP = /^(?:타사|기타|미상|없음|모름|자사|부스|방음부스|방음|제조사|브랜드|중고|신규|이전|이전설치|신규설치|유형|규격|옵션|기존|현재)$/;
 const PM_UNIT_SRC = "(?:mm|cm|센티미터|센티|밀리미터|밀리|m)";
-const PM_NUM_SRC = "(?:\\d{3,4}|\\d{1,2}(?:[.,]\\d{1,3})?)(?!\\d)";
+const PM_NUM_SRC = "(?:\\d{3,4}|\\d{1,2}(?:[.,]\\d{1,3})?)(?![\\d.])";
+const PM_NUM_LBL = "(?:\\d{3,4}|\\d{1,2}(?:[.,]\\d{1,3})?)(?![\\d.])";
 const PM_AXIS_SRC = "\\s*[\\(（]\\s*[^()（），,]{1,6}\\s*[\\)）]";
 
 const PM_TYPE_RULES: { re: RegExp; val: string }[] = [
@@ -544,6 +593,10 @@ export function pmExtractBrand(text: string): string {
 
 export function pmExtractType(text: string): { type: string; raw: string } {
   const t = String(text || "");
+  /* 문답형 등급 — "2.싱글&세미커플&더블 (여부)\n: 싱글" 처럼 질문 줄 안의 '더블'을 고르지 않고
+     바로 아래(또는 같은 줄) 답을 먼저 읽는다. 싱글은 화면 등급명 '슈퍼싱글'로 맞춘다. */
+  const ans = t.match(/(?:여부|등급|구조|규격)\s*[\)）]?\s*(?:\n\s*)?[:：]\s*(슈퍼\s?싱글|더블|미니|싱글)(?=$|\s|[),.。])/);
+  if (ans) { const v = ans[1].replace(/\s+/g, ""); return { type: v === "싱글" ? "슈퍼싱글" : v, raw: ans[1] }; }
   for (const r of PM_TYPE_RULES) {
     const m = t.match(r.re);
     if (m) {
@@ -610,13 +663,25 @@ function pmMaskNonDim(text: string): string {
 
 /* 내부/내경 줄은 '그 글자 가까이에 숫자가 있을 때'(= 내부 치수)만 자른다.
  * ('그레이 내부 흡음 패널'처럼 내부 소재를 말하는 문장은 규격으로 보지 않는다) */
-const INNER_DIM_RE = /(?:내부|내경|inner)[^\n\d]{0,10}\d/;
+const INNER_DIM_RE = /(?:내부|내경|내측|inner)[^\n\d]{0,10}\d/;
 const OUTER_DIM_RE = /(?:외부|외경|outer)[^\n\d]{0,12}\d/;
 function pmDropInnerDims(s: string): string {
   const lines = String(s || "").split("\n");
   const hasOuter = lines.some((l) => OUTER_DIM_RE.test(l));
   if (!hasOuter) return s;
-  return lines.filter((l) => !INNER_DIM_RE.test(l)).join("\n");
+  const out: string[] = [];
+  for (const l of lines) {
+    if (!INNER_DIM_RE.test(l)) { out.push(l); continue; }
+    const mo = l.match(OUTER_DIM_RE);
+    const mi = l.match(/(?:내부|내경|내측|inner)/);
+    if (mo && mi && mo.index! < mi.index!) {
+      /* 같은 줄 앞쪽에 외부 치수가 있으면 내부 치수 꼬리만 잘라낸다 */
+      let cut = l.slice(0, mi.index);
+      cut = cut.replace(/[\/·,]?\s*$/, "");
+      if (OUTER_DIM_RE.test(cut)) out.push(cut);
+    }
+  }
+  return out.join("\n");
 }
 
 function pmDimPairRegex(): RegExp {
@@ -673,15 +738,25 @@ export function pmExtractSpec(text: string): {
   const t = String(text || "");
   const bt = pmExtractType(t);
   const out = { type: bt.type, typeRaw: bt.raw, brand: pmExtractBrand(t), w: "", d: "", h: "", options: pmExtractOptions(t) };
-  const s0 = pmMaskNonDim(t);
+  /* 축 표기 정리 — "1938mm(가로)" → "1938(가로)mm" · "2200 높이" → "높이 2200"
+     (치수를 먼저 보고 축이 괄호·뒤에 붙은 표기와 '높' 약어를 모두 읽게 한다) */
+  const tAxis = t
+    .replace(/(\d+(?:\.\d+)?)\s*(mm|cm|m)?\s*[\(（]\s*(가로|세로|높이|W|D|H)\s*[\)）]/g, "$1($3)$2")
+    .replace(/(?<![\d,.])(?<!(?:가로|세로|높이|폭|깊이|넓이|약)[ \t]*)(\d{3,4})[ \t]*(mm|cm)?[ \t]*(높이|가로|세로|깊이|넓이|폭)(?![가-힣])/g, "$3 $1$2");
+  const s0 = pmMaskNonDim(tAxis);
   const s = pmDropInnerDims(s0);
   let w = 0, d = 0, h = 0;
-  const mw = s.match(new RegExp("(?:가로|넓이|폭)\\s*[:：]?\\s*(" + PM_NUM_SRC + ")\\s*(" + PM_UNIT_SRC + ")?", "i"));
-  const md = s.match(new RegExp("(?:세로|깊이)\\s*[:：]?\\s*(" + PM_NUM_SRC + ")\\s*(" + PM_UNIT_SRC + ")?", "i"));
-  const mh = s.match(new RegExp("높이\\s*[:：]?\\s*(" + PM_NUM_SRC + ")\\s*(" + PM_UNIT_SRC + ")?", "i"));
+  const mw = s.match(new RegExp("(?:가로|넓이|폭)[ \\t]*(?:약|대략)?[ \\t]*[:：]?[ \\t]*(" + PM_NUM_LBL + ")[ \\t]*(" + PM_UNIT_SRC + ")?", "i"));
+  const md = s.match(new RegExp("(?:세로|깊이)[ \\t]*(?:약|대략)?[ \\t]*[:：]?[ \\t]*(" + PM_NUM_LBL + ")[ \\t]*(" + PM_UNIT_SRC + ")?", "i"));
+  /* 한 글자 약어 — 줄머리·불릿 뒤 "가 2345" · "세 2220" (단어 중간은 보지 않는다) */
+  const ma = s.match(/(?:^|[\s•*])(?:가)[ \t]*[:：]?[ \t]*(\d{3,4}|\d{1,2}[,.]\d{3})\s*(mm|cm)?(?=$|[\s,])/m);
+  const ms = s.match(/(?:^|[\s•*])(?:세)[ \t]*[:：]?[ \t]*(\d{3,4}|\d{1,2}[,.]\d{3})\s*(mm|cm)?(?=$|[\s,])/m);
+  const mh = s.match(new RegExp("(?:높이|높)[ \\t]*(?:는|값|가)?[ \\t]*[:：]?[ \\t]*(" + PM_NUM_LBL + ")[ \\t]*(" + PM_UNIT_SRC + ")?", "i"));
   w = mw ? pmToMm(mw[1], mw[2] || "") : 0;
   d = md ? pmToMm(md[1], md[2] || "") : 0;
   h = mh ? pmToMm(mh[1], mh[2] || "") : 0;
+  if (!w && ma) w = pmToMm(ma[1], ma[2] || "");
+  if (!d && ms) d = pmToMm(ms[1], ms[2] || "");
   if (!w || !d || !h) {
     const rx = pmDimPairRegex();
     let mm: RegExpExecArray | null;
@@ -751,11 +826,7 @@ export function parseDaangn(html: string, finalUrl: URL): Omit<ListingResult, "o
     const regionObj = p.region || (Array.isArray(p.regions) ? p.regions[0] : null) || {};
     const region = [regionObj.name1, regionObj.name2, regionObj.name3].filter(Boolean).join(" ") || String(regionObj.name || "");
     const rawStatus = String(p.status || "");
-    let sc: StatusCode = "unknown";
-    if (/reserv/i.test(rawStatus)) sc = "reserved";
-    else if (/sold|closed/i.test(rawStatus)) sc = "sold";
-    else if (/hidden/i.test(rawStatus)) sc = "hidden";
-    else if (/onsale|selling|active/i.test(rawStatus)) sc = "active";
+    const sc: StatusCode = canonicalStatus("daangn", rawStatus);
     const title = String(p.title || cleanDaangnTitle(metas.byKey["og:title"] || metas.title));
     const description = String(p.content || "");
     const images: string[] = Array.isArray(p.images) ? p.images.filter((x: any) => typeof x === "string") : [];
@@ -841,15 +912,15 @@ export function parseJoongna(html: string, finalUrl: URL): Omit<ListingResult, "
   const images: string[] = Array.isArray(imageVal) ? imageVal.filter((x: any) => typeof x === "string") : (typeof imageVal === "string" ? [imageVal] : []);
   if (!images.length && metas.byKey["og:image"]) images.push(metas.byKey["og:image"]);
 
-  /* 상태 — 화면 배지 글자 우선, 없으면 productStatus (0=판매중,1=예약중,2=완료 추정) */
+  /* 상태 — 이 표(status_rules.json)를 생존 점검 스크립트와 함께 쓴다.
+     productStatus(0=판매중,1=예약중,2·9=완료,4=삭제) 를 먼저 보고, 없을 때만 배지 글자·availability. */
   let sc: StatusCode = "unknown";
   const psMatch = html.match(/productStatus\\{0,2}"?\s*:\s*(\d)/);
   const ps = psMatch ? Number(psMatch[1]) : -1;
-  if (/예약\s?중/.test(html)) sc = "reserved";
+  const psStatus = ps >= 0 ? canonicalStatus("joongna", ps) : "unknown";
+  if (psStatus !== "unknown") sc = psStatus;
+  else if (/예약\s?중/.test(html)) sc = "reserved";
   else if (/거래\s?완료|판매\s?완료/.test(html)) sc = "sold";
-  else if (ps === 0) sc = "active";
-  else if (ps === 1) sc = "reserved";
-  else if (ps === 2) sc = "sold";
   if (sc === "unknown") sc = statusFromAvailability(offer.availability);
 
   const locName = joongnaLocationName(html);
@@ -913,7 +984,6 @@ export function parseBunjang(html: string, finalUrl: URL): Omit<ListingResult, "
     else if (/판매\s?완료|거래\s?완료/.test(sectionText)) sc = "sold";
     else if (title) sc = "active";
   }
-
   const condMatch = sectionText.match(/상품상태\s*\n?\s*([^\n]{1,20})/);
   const conditionHint = condMatch ? condMatch[1].trim() : "";
   const tradeMatch = sectionText.match(/거래\s*지역\s*:?\s*([^\n]{1,30})/);
@@ -1183,16 +1253,49 @@ async function resolvePlace(inputUrl: URL): Promise<PlaceResult> {
 }
 
 /* =====================================================================
+ * ④-2 번개장터 공유 단축링크 (go.bgzt.link/{short}) → 상품 ID
+ * ---------------------------------------------------------------------
+ * 랜딩 HTML(200 · 앱 유도 페이지)의 meta al:ios:url content … val={상품ID} 또는
+ * og:image … /product/{상품ID}_1_… 에서 숫자 ID만 뽑는다. 고객이 채팅으로 받은
+ * 공유 링크가 대부분 이 모양이라 이걸 풀어야 매물을 읽을 수 있다 (2027-01-01 실측).
+ * 숫자 ID만 인정하고 다시 m.bunjang.co.kr 화이트리스트 주소로만 요청한다(SSRF 불변).
+ * ===================================================================== */
+export function bunjangIdFromShareHtml(html: string): string {
+  const s = String(html || "");
+  const meta = s.match(/<meta[^>]+(?:property|name)\s*=\s*["']al:(?:ios|android):url["'][^>]*content\s*=\s*["'][^"']*?[?&](?:amp;)?val=(\d{4,12})/i);
+  if (meta) return meta[1];
+  const og = s.match(/\/product\/(\d{4,12})_\d+/);
+  if (og) return og[1];
+  const any = s.match(/[?&](?:amp;)?val=(\d{4,12})(?:&|"|')/);
+  return any ? any[1] : "";
+}
+
+/* =====================================================================
  * 목록 링크 처리
  * ===================================================================== */
 async function resolveListing(inputUrl: URL): Promise<ListingResult> {
   const host = normHost(inputUrl);
   const source = detectSource(host) as ListingSource;
-  const page = await fetchPage(inputUrl, FETCH_TIMEOUT_MS, ["text/html", "application/xhtml"]);
+  /* 번개장터 공유 단축링크 — 랜딩에서 상품 ID를 찾아 상품 주소로 다시 읽는다 */
+  let target = inputUrl;
+  if (host === "go.bgzt.link" || host.endsWith(".bgzt.link")) {
+    const land = await fetchPage(inputUrl, FETCH_TIMEOUT_MS, ["text/html", "application/xhtml"]);
+    const pid = bunjangIdFromShareHtml(land.html);
+    if (!/^\d{4,12}$/.test(pid)) throw new FetchFail("parse_failed");
+    target = new URL("https://m.bunjang.co.kr/products/" + pid);
+  }
+  const page = await fetchPage(target, FETCH_TIMEOUT_MS, ["text/html", "application/xhtml"]);
   let r: ReturnType<typeof parseDaangn> = null;
   if (source === "daangn") r = parseDaangn(page.html, page.url);
-  else if (source === "joongna") r = parseJoongna(page.html, page.url);
-  else if (source === "bunjang") r = parseBunjang(page.html, page.url);
+  else if (source === "joongna") {
+    r = parseJoongna(page.html, page.url);
+    /* 지워진 글 — HTTP 200이라도 본문이 삭제를 명시하거나 productStatus=4 면 not_found 로 */
+    if (!r && (/삭제된\s*상품입니다/.test(page.html) || /productStatus\\{0,2}"?\s*:\s*4(?!\d)/.test(page.html))) throw new FetchFail("not_found");
+  } else if (source === "bunjang") {
+    r = parseBunjang(page.html, page.url);
+    if (!r && /삭제된\s*상품|삭제되었거나|존재하지 않는 상품/.test(page.html)) throw new FetchFail("not_found");
+  }
+  if (r && r.status === "deleted") throw new FetchFail("not_found");
   if (!r || (!r.title && !r.description)) throw new FetchFail("parse_failed");
   return {
     ok: true,
