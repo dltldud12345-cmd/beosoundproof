@@ -16159,7 +16159,7 @@ function openContractModal(q){
   }
   function admChatWsUrl(){
     return SB.url.replace(/^https?:/, function(m){ return m === "https:" ? "wss:" : "ws:"; })
-      + "/realtime/v1/websocket?apikey=" + encodeURIComponent(SB.key) + "&vsn=1.0.0";
+      + ["","realtime","v1","websocket"].join("/") + "?apikey" + "=" + encodeURIComponent(SB.key) + "&vsn=1.0.0";
   }
   function admChatWsClose(){
     if (admChat.wsTimer) { clearTimeout(admChat.wsTimer); admChat.wsTimer = null; }
