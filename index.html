@@ -472,6 +472,21 @@
   .why-link svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .3s var(--ease)}
   .why-link:hover svg{transform:translateX(4px)}
 
+  /* ============ why-film — 12초 CF 클릭-투-플레이 카드 (2026-12-31) ============ */
+  /* 초기 HTML에 iframe·YouTube 스크립트 없음. 썸네일(자체 호스팅 webp) 클릭 시 새 창으로 유튜브 watch 페이지를 연다. */
+  .why-film{display:grid;grid-template-columns:minmax(0,1.34fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);align-items:center;margin-bottom:clamp(32px,4.2vw,56px)}
+  .why-film-media{position:relative;display:block;aspect-ratio:16/9;overflow:hidden;border-radius:var(--r);background:#14171A}
+  .why-film-media img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .7s var(--ease)}
+  .why-film-media:hover img{transform:scale(1.03)}
+  .why-film-media:focus-visible{outline:2px solid var(--accent-deep);outline-offset:4px}
+  .why-film-play{position:absolute;right:20px;bottom:20px;width:60px;height:60px;border-radius:50%;display:grid;place-items:center;background:rgba(14,16,15,.72);border:1px solid rgba(255,255,255,.62);color:#fff;transition:background .25s,transform .35s var(--ease)}
+  .why-film-play svg{width:22px;height:22px;margin-left:2px;fill:currentColor}
+  .why-film-media:hover .why-film-play{background:rgba(14,16,15,.88);transform:scale(1.06)}
+  .why-film-copy{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
+  .why-film-copy h3{margin-top:14px;font-size:clamp(1.5rem,2.35vw,2.1rem);line-height:1.26;letter-spacing:-.04em;font-weight:600;text-wrap:balance}
+  .why-film-copy p:not(.eyebrow){margin-top:14px;font-size:var(--fs-5);line-height:1.72;color:var(--body);text-wrap:balance}
+  .why-film-copy .why-link{margin-top:0;padding-top:18px}
+
   /* ============ lineup ============ */
   .tiers{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
   .tier{position:relative;display:flex;flex-direction:column;padding:clamp(24px,2.4vw,34px);border:1px solid rgba(244,241,234,.13);border-radius:var(--r);background:linear-gradient(180deg,#181C19 0%,#121513 100%);color:var(--on-dark);overflow:hidden;transition:border-color .35s var(--ease),transform .35s var(--ease)}
@@ -801,6 +816,14 @@
     .hero-scroll{display:none}
     .foot-top{grid-template-columns:1fr 1fr}
     .foot-brand{grid-column:1 / -1}
+  }
+  @media (max-width:760px){
+    .why-film{grid-template-columns:1fr;gap:20px}
+    .why-film-play{right:14px;bottom:14px;width:52px;height:52px}
+    .why-film-play svg{width:18px;height:18px}
+  }
+  @media (max-width:380px){
+    .why-film-copy p:not(.eyebrow){font-size:var(--fs-4)}
   }
   @media (max-width:640px){
     :root{--head:64px;--mbar-h:58px}
@@ -1777,6 +1800,22 @@ html.mk-open{overflow:hidden}
       </div>
       <p class="sec-lead">방음부스는 인테리어 소품이 아니라 소리를 막는 구조물입니다. 그래서 베오방음은 짓기 전에 네 가지를 먼저 확인합니다.</p>
     </div>
+
+    <!-- 2026-12-31 · 12초 CF 클릭-투-플레이 카드 — 썸네일 클릭 전까지 외부 요청 0 (iframe·YouTube 스크립트 없음) -->
+    <article class="why-film rv" data-ga-sec="film" data-ga-name="12초 영상">
+      <a class="why-film-media" href="https://www.youtube.com/watch?v=AYiJvK0K3Qc" target="_blank" rel="noopener" aria-label="12초로 보는 베오방음 — 유튜브에서 보기 (새 창)">
+        <img src="assets/yt-cf-12s-thumb.webp" width="1280" height="720" alt="" loading="lazy" decoding="async">
+        <span class="why-film-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5-11-6.5Z"/></svg></span>
+      </a>
+      <div class="why-film-copy">
+        <p class="eyebrow">BEO FILM · 12초</p>
+        <h3>12초로 먼저 보는 베오방음</h3>
+        <p>우드 톤 라인타공과 피아노가 놓인 실제 시공 공간. 내 방에 맞춘 직영 시공을 영상으로 확인하세요.</p>
+        <a class="why-link" href="https://www.youtube.com/watch?v=AYiJvK0K3Qc" target="_blank" rel="noopener"><span>12초 영상 보기</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+        </a>
+      </div>
+    </article>
 
     <div class="why-grid">
       <article class="why-card rv" style="--d:.02s">
@@ -3484,6 +3523,7 @@ html.mk-open{overflow:hidden}
         <a href="https://blog.naver.com/beosoundproof" target="_blank" rel="noopener">네이버 블로그</a>
         <a href="https://www.instagram.com/beo_soundproof" target="_blank" rel="noopener">인스타그램 @beo_soundproof</a>
         <a href="https://www.youtube.com/@beosoundproof" target="_blank" rel="noopener">유튜브 @beosoundproof</a>
+        <a href="https://www.youtube.com/watch?v=AYiJvK0K3Qc" target="_blank" rel="noopener">12초로 보는 베오방음</a>
         <a href="https://www.daangn.com/kr/local-profile/%EB%B2%A0%EC%98%A4%EB%B0%A9%EC%9D%8C-44d5sctji1ux/" target="_blank" rel="noopener">당근 비즈프로필</a>
         <a href="https://www.soomgo.com/profile/users/14549823" target="_blank" rel="noopener">숨고 프로필 · 후기</a>
       </nav>
