@@ -216,7 +216,7 @@
      (표준 2,000×2,000 1면 = 3장 = 120,000원과 같은 금액) */
   var SLAT_PANEL_PRICE = 40000;
   var EXTRAS = [
-    { k: 'fm', label: '방염 아트보드', sub: '방염 아트보드로 변경', pending: true, ref: 220000 },
+    { k: 'fm', label: '방염 아트보드', sub: '방염으로 변경', pending: true, ref: 220000 },
     { k: 's2', label: '라인타공 추가 1면', sub: '판 1장당 40,000원 × 면 폭÷600 장수', when: 'notSlat', dyn: 'slat' },
     { k: 'fv', label: '바닥 방진·고출력', sub: '더블 전용 · 규격에 따라 금액 안내', price: 450000, priceLarge: 600000, when: 'double' }
   ];

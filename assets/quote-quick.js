@@ -81,7 +81,7 @@
   mv($("msg"), slot);
   if (subHint && subHint.classList && subHint.classList.contains("hint")) mv(subHint, slot);
   slot.appendChild(el("p", "qk-note",
-    '규격·마감·옵션은 아직 몰라도 됩니다. 아래 <b>상세 사양 더 보기</b>에서 고르시면 기본 정가가 바로 계산됩니다.'));
+    '규격·마감·옵션은 아직 몰라도 됩니다. 아래 <b class="nw">상세 사양 더 보기</b>에서 고르시면 기본 정가가 바로 계산됩니다.'));
 
   /* ---------- 3) 상세 사양 아코디언 ---------- */
   var qmore = el("details", "qmore",
