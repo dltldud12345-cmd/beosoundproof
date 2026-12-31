@@ -964,6 +964,22 @@ html{scroll-behavior:smooth}
 /* '해체·이동'이 가운뎃점에서 두 줄로 갈라지지 않게 (390 자가진단 안내문) */
 #aircon-hint b{white-space:nowrap}
 </style>
+<style id="mobile-align-20261231">
+/* 2026-12-31 · 모바일 360·390 정렬 감사 — 둘째 줄 깨짐 · 고아 줄 0건
+   · 진행 구분 3지선다: 3열 한 줄은 '중고 구매 후 설치'(104px)가 93px 칸에서 '설치'만 둘째 줄로 꺾임(360·390 실측)
+     → 3줄 전체 폭으로 쌓아 한 줄 유지
+   · 제조사 7지선다(2+2+2+1) · 결제·증빙 3지선다(2+1) → 2열 등폭 그리드 + 마지막 홀수 항목 전폭 */
+@media (max-width:559px){
+  #scope-chips{grid-template-columns:1fr}
+  #scope-chips .chip > span{padding:10px 12px}
+  #brand-chips, #pay-chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  #brand-chips .chip > span, #pay-chips .chip > span{width:100%;height:100%}
+  #brand-chips .chip:last-child:nth-child(odd),
+  #pay-chips .chip:last-child:nth-child(odd){grid-column:1 / -1}
+}
+/* 상세 정보 아코디언 요약 — '희망 / 날짜'처럼 낱말이 갈라지지 않게 */
+#q-more > summary em{word-break:keep-all}
+</style>
 </head>
 <body>
 <a class="skip" href="#main">본문으로 바로 가기</a>
@@ -1131,7 +1147,7 @@ html{scroll-behavior:smooth}
     <details class="qmore" id="q-more">
       <summary>
         <span class="qdt-ic" aria-hidden="true"></span>
-        <span class="qdt-t"><b>상세 정보 더 보기 (선택)</b><em>제조사 · 외부 크기 · 층수·엘리베이터 · 에어컨 · 희망 날짜 · 결제·증빙 · 추가 메모</em></span>
+        <span class="qdt-t"><b>상세 정보 더 보기 (선택)</b><em>제조사 · 외부 크기 · 층수·엘리베이터 · 에어컨 · 희망&nbsp;날짜 · 결제·증빙 · 추가 메모</em></span>
         <span class="qdt-chev" aria-hidden="true">▾</span>
       </summary>
       <div class="qmore-body" id="q-more-body">

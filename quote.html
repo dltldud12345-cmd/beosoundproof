@@ -1591,6 +1591,33 @@ html.is-express #region-chips .chip.big .s{font-size:11.5px}
 .hint-btn{font-size:13.5px}
 .qi-tag{font-size:12px}
 </style>
+<style id="mobile-align-20261231">
+/* 2026-12-31 · 모바일 360·390 정렬 감사 — 둘째 줄 깨짐 · 고아 줄 0건 */
+@media (max-width:559px){
+  /* 등급 카드 설명: '주간 피아노·현악' 이 '피아노·' / '현악' 으로 갈라져 마지막 줄에 한 낱말만 남던 것 → 낱말 단위 줄바꿈 + 낱말 묶음(.nw)은 통째로 */
+  .chip.big .s, .cbox .tip, #light-lb{word-break:keep-all}
+  /* 조합 카드 설명 3줄 고아 줄('편해요') → 줄 길이 균등 분배 (미지원 브라우저는 기본 줄바꿈) */
+  .cbox .tip{text-wrap:balance}
+  /* 규격 7지선다 2+2+2+1 · 경첩 3지선다 2+1 · 중앙등 3지선다 2+1 · 결제·증빙 3지선다 2+1
+     → 2열 등폭 그리드 + 마지막 홀수 항목 전폭 */
+  .chips.sizes, #hinge-chips, #cen-chips, #pay-chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .chips.sizes > .chip > span, #hinge-chips > .chip > span, #cen-chips > .chip > span, #pay-chips > .chip > span{width:100%;height:100%}
+  .chips.sizes > .chip:last-child:nth-child(odd),
+  #hinge-chips > .chip:last-child:nth-child(odd),
+  #cen-chips > .chip:last-child:nth-child(odd),
+  #pay-chips > .chip:last-child:nth-child(odd){grid-column:1 / -1}
+  /* 간편 접수 설치 지역 4+1 고아 줄 → 2+2+1(전폭) — 간편 요약(express)과 같은 규칙 */
+  html.is-quick .qcard #region-chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}
+  html.is-quick .qcard #region-chips > .chip.big > span{width:100%;height:100%}
+  html.is-quick .qcard #region-chips > .chip:last-child:nth-child(odd){grid-column:1 / -1}
+}
+/* 상세 사양 아코디언 요약: 마지막 줄에 '· 금액 내역'만 남던 것 → 낱말 단위 줄바꿈 */
+#q-more > summary em{word-break:keep-all}
+/* 3D에서 넘어온 간편 요약(express): 360에서 '천장 프로젝트창 600×600 (시스템에어컨 / 연동)'·'직접 / 고르기' 깨짐 보정 */
+.nw{white-space:nowrap}
+.cbox.wide .t{white-space:nowrap}
+html.is-express .cbox.wide .bd{flex-wrap:wrap;row-gap:2px}
+</style>
 </head>
 <body>
 <a class="skip" href="#main">본문으로 바로 가기</a>
@@ -1687,9 +1714,9 @@ html.is-express #region-chips .chip.big .s{font-size:11.5px}
       <legend class="sr">등급 선택</legend>
       <div class="step-h"><span class="n">1</span><h2 id="sh-grade">등급 선택</h2><span class="req">*</span></div>
       <div class="chips grades" id="grade-chips">
-        <label class="chip big"><input type="radio" name="grade" value="ss"><span><b>슈퍼싱글</b><span class="s">외벽 1중 · 도어 1짝</span><span class="s">보컬·성악·방송·청력검사실 · 주간 피아노·현악</span></span></label>
-        <label class="chip big"><input type="radio" name="grade" value="ssp"><span><b>슈퍼싱글 플러스</b><span class="s">정면 2중 벽체 · 도어 2짝</span><span class="s">문 방향 소리 2중 차단 · 피아노·현악·목관·미디</span></span></label>
-        <label class="chip big"><input type="radio" name="grade" value="double"><span><b>더블</b><span class="s">4면 2중 벽체 · 도어 2짝</span><span class="s">심야 연주까지 고려한 구성 · 그랜드피아노·금관·스튜디오</span></span></label>
+        <label class="chip big"><input type="radio" name="grade" value="ss"><span><b>슈퍼싱글</b><span class="s">외벽 1중 · 도어 1짝</span><span class="s">보컬·성악·방송·청력검사실 · 주간 <span class="nw">피아노·현악</span></span></span></label>
+        <label class="chip big"><input type="radio" name="grade" value="ssp"><span><b>슈퍼싱글 플러스</b><span class="s">정면 2중 벽체 · 도어 2짝</span><span class="s">문 방향 소리 2중 차단 · <span class="nw">피아노·현악·목관·미디</span></span></span></label>
+        <label class="chip big"><input type="radio" name="grade" value="double"><span><b>더블</b><span class="s">4면 2중 벽체 · 도어 2짝</span><span class="s">심야 연주까지 고려한 구성 · <span class="nw">그랜드피아노·금관·스튜디오</span></span></span></label>
       </div>
       <p class="hint">등급은 <b>벽체 구조와 도어 수</b>만 정합니다. 크기는 아래 <b>2. 규격</b>에서 따로 고르시면 됩니다.</p>
     </fieldset>
@@ -1858,7 +1885,7 @@ html.is-express #region-chips .chip.big .s{font-size:11.5px}
       </div>
 
       <div class="subopt">
-        <span class="lb" id="light-lb">조명 — COB 매립등 2구 · 레일등 · 레일등 ㄷ자</span>
+        <span class="lb" id="light-lb">조명 — COB 매립등 2구 · 레일등 · 레일등&nbsp;ㄷ자</span>
         <div class="chips" id="light-chips">
           <!-- #4516 저층 공간(외고 ≤1,850mm) 전용 — 3D에서 h 와 함께 넘어올 때만 보입니다 -->
           <label class="chip" id="slim-chip" hidden><input type="radio" name="light" value="원형 직부등 1구" disabled><span>원형 직부등 1구 <em>(저층 전용)</em></span></label>
@@ -1941,8 +1968,8 @@ html.is-express #region-chips .chip.big .s{font-size:11.5px}
       <div class="subopt">
         <span class="lb">천장 프로젝트창 <em>시스템에어컨 연동 · 선택</em></span>
         <div class="chips" id="opt-chips">
-          <label class="chip"><input type="checkbox" name="opt" value="천장 프로젝트창 1,200×600 (시스템에어컨 연동)"><span>천장 프로젝트창 1,200×600 (시스템에어컨 연동) <em>(+350,000원)</em></span></label>
-          <label class="chip"><input type="checkbox" name="opt" value="천장 프로젝트창 600×600 (시스템에어컨 연동)"><span>천장 프로젝트창 600×600 (시스템에어컨 연동) <em>(+230,000원)</em></span></label>
+          <label class="chip"><input type="checkbox" name="opt" value="천장 프로젝트창 1,200×600 (시스템에어컨 연동)"><span>천장 프로젝트창 1,200×600 (시스템에어컨&nbsp;연동) <em>(+350,000원)</em></span></label>
+          <label class="chip"><input type="checkbox" name="opt" value="천장 프로젝트창 600×600 (시스템에어컨 연동)"><span>천장 프로젝트창 600×600 (시스템에어컨&nbsp;연동) <em>(+230,000원)</em></span></label>
         </div>
         <p class="hint"><b>천장 프로젝트창</b>은 천장에 시스템에어컨이 있는 집에서, 창을 열면 방 천장 바람을 부스 안에서 함께 쓰는 구성입니다. 창이 90°로 수직으로 열리지 않고 약 45° 각도로 열려, 머리에 부딪히는 간섭을 줄이면서 시스템에어컨 바람을 받기에 좋습니다. 창을 닫으면 원래의 방음 상태로 돌아갑니다.</p>
       </div>
@@ -2625,7 +2652,7 @@ html.is-express #region-chips .chip.big .s{font-size:11.5px}
         r.disabled = false;
         var l = r.closest("label"); if (l) l.classList.remove("is-locked");
       });
-      if (lb) lb.textContent = "조명 — COB 매립등 2구 · 레일등 · 레일등 ㄷ자";
+      if (lb) lb.textContent = "조명 — COB 매립등 2구 · 레일등 · 레일등\u00a0ㄷ자";
     }
     return low;
   }
@@ -5980,7 +6007,7 @@ html.is-express #region-chips .chip.big .s{font-size:11.5px}
   var qmore = el("details", "qmore",
     '<summary>' +
       '<span class="qdt-ic" aria-hidden="true"></span>' +
-      '<span class="qdt-t"><b>상세 사양 더 보기 (선택)</b><em>규격 · 스타일 · 옵션 · 결제·증빙 · 사진 · 추가 메모 · 금액 내역</em></span>' +
+      '<span class="qdt-t"><b>상세 사양 더 보기 (선택)</b><em>규격 · 스타일 · 옵션 · 결제·증빙 · 사진 · <span class="nw">추가 메모 · 금액 내역</span></em></span>' +
       '<span class="qdt-chev" aria-hidden="true">▾</span>' +
     '</summary>' +
     '<div class="qmore-body" id="q-more-body"></div>');
