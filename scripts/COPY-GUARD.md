@@ -53,7 +53,7 @@ python3 scripts/check-copy-guard.py --rule slat        # 규칙 하나만 (반�
 | `size-1500x1500` | `1,500×1,500` (×, x, X, ✕, * 허용) | 폐기 규격 — 최소 제작 `1,500×1,800` |
 
 그룹 `extended` (`--group extended|all`):
-`banned-thickness`(9T·45T·60T·95T·100T) · `banned-density`(밀도) · `banned-24k` · `banned-soundproof-material`(차음재) · `banned-multilayer`(다중겹) · `banned-reinforce`(보강) · `years-11`(11년) · `personal-phone`(010-5706-5906)
+`banned-thickness`(9T·45T·60T·95T·100T) · `banned-density`(밀도) · `banned-24k` · `banned-soundproof-material`(차음재) · `banned-multilayer`(다중겹) · `banned-reinforce`(보강) · `years-11`(11년) · `personal-phone`(개인번호 — 평문 값은 스크립트에 두지 않음, 탐지 패턴은 `check-copy-guard.py` 참조)
 
 그룹 `strict` (`--group strict|all`) — 2026-12-24 문구 전수 감사(`deliverables/2026-12-24-copy-audit/audit-report.md`)의 9.5점 미만 약속성·단정 표현 13종:
 

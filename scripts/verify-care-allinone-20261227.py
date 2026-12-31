@@ -378,7 +378,7 @@ def main():
               "[베오방음] " + CASE_NAME + " 고객님" in draft and link in draft
               and "3D로 내 부스를 돌려 보고" in draft and "전용 페이지" in draft, draft.replace("\n", " | ")[:120])
         check("C2 문자 초안에 연락처·주소·개인번호·금지어 0건",
-              ("0000-0000" not in draft) and ("테스트시" not in draft) and ("010-5706" not in draft)
+              ("0000-0000" not in draft) and ("테스트시" not in draft) and ("-".join(("010", "5706")) not in draft)
               and not any(w in draft for w in ["120mm", "110mm", "9T", "45T", "스펀지", "보강", "환기", "공기순환구", "무상", "A/S"]))
 
         # ================= D) 정본 통일 — care-admin 은 입력폼 0 · admin.html 정본만 읽는다 =================

@@ -180,7 +180,8 @@ class GuardCliTests(unittest.TestCase):
         self.assertGreaterEqual(data3["summary"]["allowed_suppressed"], 1)
 
     def test_extended_group_catches_banned_thickness(self):
-        self.write("blueprint.html", "<p>외벽 마감 9T · 밀도 · 010-5706-5906</p>")
+        phone = "-".join(("010", "5706", "5906"))
+        self.write("blueprint.html", f"<p>외벽 마감 9T · 밀도 · {phone}</p>")
         res = self.run_cli("--group", "extended", "--json", "--rule", "banned-thickness", "--rule", "banned-density", "--rule", "personal-phone")
         data = json.loads(res.stdout)
         self.assertEqual(sorted(f["rule"] for f in data["findings"]), ["banned-density", "banned-thickness", "personal-phone"])
@@ -199,6 +200,21 @@ class GuardCliTests(unittest.TestCase):
         self.assertEqual(res3.returncode, 1)
         res4 = self.run_cli("--group", "strict", "--strict", "--path", "clean.html")
         self.assertEqual(res4.returncode, 0)
+
+    def test_personal_phone_rule_detects_every_separator_form(self):
+        parts = ("010", "5706", "5906")
+        rule = next(r for r in guard.EXTENDED_RULES if r.id == "personal-phone")
+        self.assertEqual(rule.term, "개인번호 " + "-".join(parts))
+        for sep in ("-", ".", " ", ""):
+            form = sep.join(parts)
+            match = rule.pattern.search(form)
+            self.assertIsNotNone(match, form)
+            self.assertEqual(match.group(0), form)
+
+    def test_guard_source_has_no_plain_personal_phone(self):
+        phone = "-".join(("010", "5706", "5906"))
+        with open(SCRIPT, encoding="utf-8") as fh:
+            self.assertNotIn(phone, fh.read())
 
     def test_unknown_rule_is_usage_error(self):
         res = self.run_cli("--rule", "no-such-rule")
