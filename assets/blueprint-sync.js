@@ -33,7 +33,7 @@
   var BP_TAG = "[BP:";
   var MEMO_MAX = 2000;
 
-  /* mode — 'new'(기본) = 신규 설치 문의만 · 'all' = 이전설치까지 전체 (2026-12-27 대표 지시) */
+  /* mode — 'new'(기본) = 신규 설치 문의만 · 'all' = 이전설치까지 전체 (2026-12-27) */
   var state = { list: [], cur: null, loading: false, busy: false, mode: "new" };
 
   function $(sel) { return document.querySelector(sel); }
