@@ -72,6 +72,11 @@
   try{
     var q = new URLSearchParams(location.search);
     var code = q.get("r") || q.get("c") || "";
+    /* 2027-01-01 — 첫 페인트 전에 본문을 가려 레거시 레이아웃 → 올인원 스왑 CLS(1440 0.2874)를 막는다.
+       · ?c=·?r= 올인원: bindAllIn 끝에서 해제 · 무토큰 샘플: bindOrder(SAMPLE) 뒤 해제
+       · ?token=: finishLoad/showState 에서 해제 (기존 loadMask 와 함께) · 2.5초 안전망 */
+    document.documentElement.classList.add("allin-pre");
+    setTimeout(function(){ document.documentElement.classList.remove("allin-pre"); }, 2500);
     if (!code) return;
     var b = code.replace(/-/g, "+").replace(/_/g, "/");
     while (b.length % 4) b += "=";
@@ -253,7 +258,7 @@
   /* 미선택 옵션 — 은은한 골드/뮤트 배지 (확정처럼 임의 기본값을 적지 않는다) */
   .ai-tbd{display:inline-flex;align-items:center;gap:7px;min-height:30px;padding:4px 12px;border-radius:999px;background:#F7F0E2;border:1px solid #E6D6B6;color:var(--gold-2);font-family:var(--sans);font-size:12.5px;font-weight:800;letter-spacing:.01em;line-height:1.4;white-space:nowrap;vertical-align:middle}
   .ai-tbd::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--gold);flex:none;opacity:.85}
-  .ai-tbd-sub{display:block;margin-top:6px;font-family:var(--sans);font-size:12.5px;font-weight:600;color:var(--muted);letter-spacing:0;line-height:1.55;white-space:normal}
+  .ai-tbd-sub{display:block;margin-top:6px;font-family:var(--sans);font-size:12.5px;font-weight:600;color:var(--muted);letter-spacing:0;line-height:1.55;white-space:normal;text-wrap:balance}
   .ai-doortxt.is-tbd .ai-doorhint{margin-top:6px}
   /* 저층(외고 ≤ 1,850mm) 배려 안내 — 원형 직부등 1구 */
   .ai-light-t{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
@@ -377,7 +382,7 @@
   .plan-h .k{margin-left:auto;font-size:11px;font-weight:800;letter-spacing:.16em;color:var(--gold-2)}
   .plan-body{padding:10px 8px 0;background:linear-gradient(180deg,#FDFBF6,#F7F2E8)}
   .plan-body svg{display:block;width:100%;height:auto;max-height:400px;margin:0 auto}
-  .plan-note{padding:12px 22px 0;font-size:12.5px;line-height:1.6;color:var(--muted);text-align:center;letter-spacing:0;word-break:keep-all}
+  .plan-note{padding:12px 22px 0;font-size:12.5px;line-height:1.6;color:var(--muted);text-align:center;letter-spacing:0;word-break:keep-all;text-wrap:balance}
   .plan-f{display:flex;gap:8px;padding:16px;flex-wrap:wrap}
   .gbtn{
     flex:1;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 14px;
@@ -650,7 +655,7 @@
     *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   }
 </style>
-<link rel="stylesheet" href="assets/care-allin.css?v=20261231a">
+<link rel="stylesheet" href="assets/care-allin.css?v=20270101a">
 <style>
   /* 2026-12-28 · Pretendard/Inter 정본 — 옵션 모듈(care-allin.css)의 세리프 헤딩 가중치·자간 보정 */
   .ai .aic-h{font-family:var(--serif);font-weight:700;letter-spacing:-.025em}
@@ -665,6 +670,8 @@
   .ai .aipv-stk.ord{background:rgba(21,18,13,.06);color:#5F676D;font-weight:600}
   /* 2026-12-30 · 03 시그니처 하단 세로결 5색 — 모바일(390) 한 줄 5칸 */
   @media (max-width:559.98px){ .ai .aswgrid.sl5{ grid-template-columns:repeat(5,minmax(0,1fr)) } }
+  /* 2027-01-01 · ?c=·?r= 올인원 링크는 첫 페인트 전에 본문을 가린다 (스왑 CLS 0.2874 → 0 · F6) */
+  html.allin-pre main{visibility:hidden}
 </style>
 </head>
 <body>
@@ -1827,6 +1834,8 @@
 
     renderAllInTimeline(stKey, paid, instDate, init.mode);
     crqSyncUI();
+    /* 2027-01-01 — 올인원 레이아웃 준비 완료: 첫 페인트 가림 해제 (F6) */
+    document.documentElement.classList.remove("allin-pre");
   }
 
   /* ============================================================
@@ -2052,6 +2061,7 @@
     var mask = $("loadMask");
     var main = document.querySelector("main");
     if (main) main.style.visibility = "";
+    document.documentElement.classList.remove("allin-pre");
     /* 화면을 보여 준 직후: 키보드 닫기 + 자유 스크롤 잠금 해제 + 0ms·60ms·200ms·420ms 맨 위 강제 고정 */
     topReset();
     if (window.__luxBoot) { try { window.__luxBoot(); } catch(e){} }
@@ -2069,6 +2079,7 @@
     var main = document.querySelector("main");
     if (!main) return;
     main.style.visibility = "";
+    document.documentElement.classList.remove("allin-pre");
     if (window.__luxBoot) { try { window.__luxBoot(); } catch(e){} }
     main.innerHTML = '<div class="state-card"><span class="kicker">BEO SOUNDPROOF · CARE</span>'
       + '<h2>' + esc(title) + '</h2><p>' + msg + '</p>'
@@ -2200,6 +2211,7 @@
       }
       /* 토큰이 없으면 예시 데이터로 미리보기 */
       bindOrder(SAMPLE);
+      document.documentElement.classList.remove("allin-pre");
       if ($("footPv")) $("footPv").hidden = false;
       if ($("pvBadge")) $("pvBadge").hidden = false;
       if (window.__beoTop) { try { window.__beoTop(); } catch(e){} }
