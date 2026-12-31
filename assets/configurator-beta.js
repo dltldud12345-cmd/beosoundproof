@@ -658,10 +658,10 @@ const PRESETS = [
    마감 시안이라 금액(정가)은 그대로입니다. */
 const STYLE_TRIMS = [
   { id:'plain',     no:'01', name:'스탠다드 · 통 아트보드',
-    desc:'포인트 1면 라인타공 기본 + 나머지 통 아트보드',
+    desc:'포인트 1면 라인타공 기본 + 나머지 <span class="nw">통 아트보드</span>',
     set:{ tone:'off' } },
   { id:'tone',      no:'02', name:'투톤 · 상·하 아트보드',
-    desc:'포인트 1면 라인타공 기본 + 나머지 상·하 반반(50:50) 투톤',
+    desc:'포인트 1면 라인타공 기본 + 나머지 상·하 반반 <span class="nw">(50:50) 투톤</span>',
     set:{ tone:'art' } },
   { id:'signature', no:'03', name:'시그니처 · 하단 세로결 800 + 상단 아트보드 1,200',
     desc:'포인트 1면 풀 라인타공 + 3면 하단 세로결 800mm · 같은 색·결 통일',
@@ -4414,6 +4414,19 @@ function placeToast(t){
   let top = Math.round(dockTop - 8 - h);
   if (top < topSafe) top = Math.round(Math.min(r.bottom - h - 8, topSafe));
   if (top < r.top + 4) top = Math.round(r.top + 4);
+  /* 2026-12-31 — 폰은 문서 전체가 window 스크롤이라 03 옵션 카드를 보려고 내리면 스테이지와
+     도크가 화면 위로 사라집니다. 그때 도크 기준 top 은 음수(실측 -252px)가 돼 토스트가 통째로
+     화면 밖에 떴습니다. 스테이지 안에 자리를 잡을 수 없으면(도크·안전띠가 뷰포트 밖) 하단 고정 바
+     (.panel-foot) 바로 위 뷰포트 하단에 고정합니다. */
+  const vh = window.innerHeight || document.documentElement.clientHeight || 0;
+  if (!vh || top < 8 || top + h > vh - 8){
+    const foot = document.querySelector('.panel-foot');
+    const footR = (foot && foot.getClientRects().length) ? foot.getBoundingClientRect() : null;
+    const footH = footR ? Math.max(0, Math.round(vh - footR.top)) : 0;
+    t.style.top = 'auto';
+    t.style.bottom = Math.round(footH + 12) + 'px';
+    return;
+  }
   t.style.bottom = 'auto';
   t.style.top = top + 'px';
 }
@@ -5054,7 +5067,9 @@ const TUNE = {
 };
 
 let renderer, scene, camera, pmrem, envRT;
-let ctxRestoring = false;   /* GPU 컨텍스트를 되찾는 중 — 다음 프레임이 그려지면 로딩 문구를 내립니다 */
+let ctxRestoring = false;   /* GPU 컨텍스트를 되찾는 중 — 실제 복구·첫 그림이 확인되면 로딩 문구를 내립니다 */
+let ctxLost = false;        /* 실제 WebGL 컨텍스트가 끊긴 상태 — three render() 는 손실 중 throw 없이 조용히 return */
+let ctxRebuilt = false;     /* contextrestored 뒤 restoreGLResources() 재구성까지 끝났는지 */
 let booth = null, parts = {};
 let hotspots = [];
 let hotspotOn = true;
@@ -5989,21 +6004,33 @@ function initScene(){
   let ctxLostT = 0;             /* 복구를 기다리는 타이머 — 끝내 안 돌아오면 로딩 화면에 갇히지 않게 */
   canvas.addEventListener('webglcontextlost', e => {
     e.preventDefault();
+    ctxLost = true;
     ctxRestoring = true;
+    ctxRebuilt = false;
     const l = $('#stageLoad');
-    if (l) l.classList.remove('off');
+    if (l){ l.classList.remove('off'); l.classList.remove('failed'); }
     stageMsg('3D 화면을 다시 그리고 있습니다');
     clearTimeout(ctxLostT);
     ctxLostT = setTimeout(() => {
-      if (!ctxRestoring) return;
+      /* 2026-12-31 — 손실 중 three render() 가 조용히 return 하는 것을 '복구됨'으로 오판해
+         10ms 만에 안내를 닫던 버그. 실제 contextrestored·isContextLost()===false 로만 닫습니다. */
+      if (!ctxRestoring || !ctxLost) return;
       ctxRestoring = false;
+      /* 예전에는 여기서 stageLoad 를 'off' 로 꺼 버려 실패 문구가 화면에 보이지 않았습니다.
+         복구되지 않았으면 로딩 화면을 그대로 두고(스피너만 멈춤) 실패 안내를 보여 줍니다. */
       const ld = $('#stageLoad');
-      if (ld) ld.classList.add('off');
+      if (ld) ld.classList.add('failed');
       stageMsg('3D 화면을 되찾지 못했습니다 — 새로 고침하면 이어집니다. 옵션과 견적은 그대로 쓸 수 있습니다');
     }, 12000);
   });
   canvas.addEventListener('webglcontextrestored', () => {
     clearTimeout(ctxLostT);
+    ctxLost = false;
+    ctxRestoring = true;      /* 실제 복구 이벤트 — 재구성·첫 그림이 확인될 때까지 안내를 유지합니다 */
+    ctxRebuilt = false;
+    const l = $('#stageLoad');
+    if (l){ l.classList.remove('off'); l.classList.remove('failed'); }
+    stageMsg('3D 화면을 다시 그리고 있습니다');
     sizeReady = false;
     shadowDirty = true;
     /* 복구 직후 같은 틱에서는 렌더러가 아직 새 GL 상태를 다 세우기 전입니다. 한 박자 뒤에
@@ -6014,7 +6041,7 @@ function initScene(){
       /* 복구의 어느 단계가 실패해도 다음 프레임은 반드시 예약합니다 — 안 그러면
          '다시 그리고 있습니다' 문구가 영원히 남습니다 (2026-12-14 안정화) */
       try { onResize(); } catch (err) { console.warn('[3D] 복구 후 크기 조정 실패:', err && (err.message || err)); }
-      finally { invalidate(3); }
+      finally { ctxRebuilt = true; invalidate(3); }
     }, 300);
   });
   /* 다른 앱·다른 탭에 다녀오면 프레임을 한 번 다시 그립니다 (아이패드에서 멈춰 보이던 증상) */
@@ -13056,11 +13083,18 @@ function frameBody(nowT){
       renderer.shadowMap.needsUpdate = keep;
     }
     renderer.render(scene, camera);
-    /* 컨텍스트를 되찾아 첫 그림이 나오면 '다시 그리고 있습니다' 를 내립니다 */
-    if (ctxRestoring){
-      ctxRestoring = false;
-      const l = $('#stageLoad');
-      if (l) l.classList.add('off');
+    /* 컨텍스트를 되찾아 첫 그림이 나오면 '다시 그리고 있습니다' 를 내립니다.
+       2026-12-31 — 손실 중 three render() 는 throw 없이 조용히 return 하므로 render 호출만으로
+       복구를 판정할 수 없습니다. contextrestored 로 실제 복구되고 재구성까지 끝난 뒤
+       gl.isContextLost() 가 false 인 프레임에서만 안내를 내립니다. */
+    if (ctxRestoring && ctxRebuilt && !ctxLost){
+      const gl = renderer.getContext();
+      const stillLost = !!(gl && typeof gl.isContextLost === 'function' && gl.isContextLost());
+      if (!stillLost){
+        ctxRestoring = false;
+        const l = $('#stageLoad');
+        if (l) l.classList.add('off');
+      }
     }
   }
   if (!idleSkip) updateHotspots(moving || !!camAnim || doorsMoving);
