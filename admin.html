@@ -3685,6 +3685,33 @@
   .td-m b{font-size:var(--fs-3);font-weight:800;letter-spacing:-.02em;color:var(--ink);overflow-wrap:anywhere}
   .td-m.hl{background:var(--accent-t);border-color:rgba(46,156,134,.35)}
   .td-m.hl b{color:var(--accent-d)}
+  /* 2027-01-01 · 주소 → 네이버 지도 상세주소 링크 · 오늘 현장 금액 인라인 수정 */
+  .td-addr-link{display:inline;padding:10px 0;color:var(--accent-d);font-weight:800;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere;line-height:1.9}
+  .td-addr-link:active{opacity:.7}
+  .td-addr-ico{display:inline;margin-left:2px;text-decoration:none}
+  .td-v-route{display:block;min-width:0}
+  .td-route-arrow{color:var(--body);font-weight:800;margin:0 4px;white-space:nowrap}
+  .td-money[data-td-medit]{cursor:pointer}
+  .td-money[data-td-medit]:hover{border-radius:var(--r-md);outline:1px dashed rgba(46,156,134,.5);outline-offset:2px}
+  .td-medit-open{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:44px;margin-top:var(--sp-1);border:1px solid var(--line);border-radius:var(--r-md);background:var(--soft);font-size:var(--fs-2);font-weight:800;color:var(--ink2)}
+  .td-medit-open:hover{border-color:var(--ink2);background:#fff}
+  .td-medit{display:grid;gap:var(--sp-1);margin-top:var(--sp-1);padding:var(--sp-1);background:var(--soft);border:1px solid rgba(46,156,134,.35);border-radius:var(--r-md);min-width:0}
+  .td-medit-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--sp-1);flex-wrap:wrap}
+  .td-medit-head b{font-size:var(--fs-2);font-weight:800;color:var(--ink)}
+  .td-medit-head span{font-size:var(--fs-1);font-weight:700;color:var(--body)}
+  .td-medit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-1)}
+  .td-medit-f{display:grid;gap:4px;font-size:var(--fs-1);font-weight:800;color:var(--body);min-width:0}
+  .td-medit-f span em{font-style:normal;font-weight:700;color:var(--body);font-size:var(--fs-1)}
+  .td-medit-in{text-align:right;font-variant-numeric:tabular-nums;font-weight:800;font-size:var(--fs-3)}
+  .td-medit-bal{display:flex;align-items:baseline;justify-content:space-between;gap:var(--sp-1);padding:10px var(--sp-1);border-radius:var(--r-md);background:var(--accent-t);border:1px solid rgba(46,156,134,.35)}
+  .td-medit-bal span{font-size:var(--fs-2);font-weight:700;color:var(--body)}
+  .td-medit-bal span em{font-style:normal;font-size:var(--fs-1);font-weight:700;color:var(--body)}
+  .td-medit-bal b{font-size:var(--fs-4);font-weight:800;color:var(--accent-d);font-variant-numeric:tabular-nums}
+  .td-medit-btns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:var(--sp-1)}
+  .td-medit-btns .td-btn{width:100%}
+  .td-medit-save{background:linear-gradient(180deg,#1F2429 0%,#14171A 100%)!important;border-color:#14171A!important;color:#fff!important}
+  .td-medit-save:disabled{opacity:.6}
+  .td-medit-hint{margin:0;font-size:var(--fs-1);font-weight:700;color:var(--body);line-height:1.5}
   .td-amtline{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-1);flex-wrap:wrap}
   .td-amtline span{font-size:var(--fs-2);font-weight:700;color:var(--body)}
   .td-amtline b{font-size:var(--fs-4);font-weight:800;color:var(--ink);margin-left:4px}
@@ -3768,6 +3795,9 @@
   @media (max-width:430px){
     .td-money{grid-template-columns:1fr;gap:6px}
     .td-m{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-1)}
+  }
+  @media (max-width:360px){
+    .td-medit-grid{grid-template-columns:minmax(0,1fr)}
   }
 
   /* ============================================================
@@ -5279,36 +5309,119 @@
     var g = function(k){ var el = document.getElementById(prefix + k); return el ? el.value : ""; };
     return alarmNorm({ wake: g("-wake"), depart: g("-depart"), mins: g("-mins"), km: g("-km") });
   }
-  /* 작업 시작지 — 이전 · 판매·철거는 해체지(철거지), 신규는 설치지 */
+  /* 📍 주소 정리 — 층·엘리베이터 주석(" · 5층 · 엘리베이터 있음")과 괄호 메모("(정문 계단 옆…")를 떼어
+     지도 검색에 그대로 넣을 도로명·번지 주소만 남긴다. "○○로 32번길" → "○○로32번길" 도로명 붙임. */
+  function addrShow(raw){
+    var s = String(raw == null ? "" : raw).replace(/\s+/g, " ").trim();
+    if (!s) return "";
+    return s.split(/\s*·\s*/)[0].trim();
+  }
+  function addrClean(raw){
+    var s = addrShow(raw);
+    if (!s) return "";
+    /* 괄호 부가 메모("(정문 계단 옆)" · 닫는 괄호가 빠진 메모 포함)는 검색 쿼리에서만 뗀다 —
+       네이버 지도가 괄호 메모 때문에 엉뚱하게 풀리거나 실패하지 않게. 화면 표시에는 그대로 둔다. */
+    s = s.replace(/\s*[\(（][^()（）]*[\)）]?/g, " ").replace(/[\(\)（）]/g, " ");
+    s = s.replace(/\s+/g, " ").trim();
+    s = s.replace(/([가-힣A-Za-z0-9]+로)\s+(\d+번길)/g, "$1$2");
+    s = s.replace(/([가-힣]{2,})\s+(\d+길)/g, "$1$2");
+    s = s.replace(/[\s,·\/]+$/g, "").trim();
+    return s;
+  }
+  /* 도로명·번지·동호수까지 있는 ‘상세주소’인지 — 시·군·구만 적힌 지역명("○○시 ○○구")과 가른다 */
+  function addrHasDetail(raw){
+    var s = String(raw || "");
+    return /(?:로|길)\s*\d|\d+\s*-\s*\d+|\d+\s*번지|\d+\s*호|\d+동\s*-?\s*\d+호/.test(s);
+  }
+  /* 같은 시·군·구인지 — 연결 문서의 상세 주소가 이 건의 지역과 맞는지 확인용 */
+  function addrSameArea(cand, own){
+    var a = String(cand || "").replace(/\s+/g, ""), b = String(own || "").replace(/\s+/g, "");
+    if (!a || !b) return true;
+    var toks = String(own).split(/\s+/).filter(Boolean);
+    var gu = toks.filter(function(t){ return /(구|군)$/.test(t); }).pop();
+    if (gu && a.indexOf(gu) >= 0) return true;
+    var si = (toks[0] || "").replace(/시$/, "");
+    if (si && si.length >= 2 && a.indexOf(si) >= 0) return true;
+    return a.indexOf(b) >= 0 || b.indexOf(a) >= 0;
+  }
+  function extMarkRaw(memo){
+    var lines = String(memo || "").split(/\r?\n/);
+    for (var i = 0; i < lines.length; i++){
+      var t = lines[i].trim();
+      if (t.indexOf("[외부계약]") !== 0) continue;
+      try { return JSON.parse(t.slice("[외부계약]".length).trim()) || {}; } catch (e) { return {}; }
+    }
+    return null;
+  }
+  /* 연결된 계약서·견적서 문서(외부계약 [외부계약] doc)에서 상세주소 찾기 —
+     원본 접수에는 시·군·구만 있어도 같은 고객·quoteId 로 저장한 계약서에 도로명·번지가 있으면 그것을 쓴다. */
+  function linkedDetailAddr(q, side){
+    if (!q || !state) return "";
+    var own = addrClean(side === "from" ? q.from_region : q.to_region);
+    var qid = String(q.id || ""), ph = digits(q.customer_phone || ""), nm = String(q.customer_name || "").trim();
+    var list = (Array.isArray(state.allQuotes) && state.allQuotes.length) ? state.allQuotes : (state.quotes || []);
+    var i, r, m, d, cand, linked;
+    for (i = 0; i < list.length; i++){
+      r = list[i];
+      if (!r || String(r.id) === qid) continue;
+      m = extMarkRaw(r.memo);
+      if (!m || !m.doc) continue;
+      d = m.doc;
+      linked = String(d.quoteId || "") === qid || (ph && digits(r.customer_phone || "") === ph && nm && String(r.customer_name || "").trim() === nm);
+      if (!linked) continue;
+      var candRaw = side === "from" ? (d.fromPlace || r.from_region) : (d.place || d.toPlace || r.to_region);
+      cand = addrClean(candRaw);
+      if (!addrHasDetail(cand)) continue;
+      if (own && !addrSameArea(cand, own)) continue;
+      return addrShow(candRaw);
+    }
+    return "";
+  }
+  /* 화면·지도 공통 상세주소 — 기록에 도로명·번지가 있으면 그대로(표시용 텍스트), 시·군·구만 있으면 연결 계약서 문서로 보완.
+     지도 URL 은 naverMapUrl·alarmRouteUrls 가 addrClean 으로 괄호 메모를 떼고 쿼리를 만든다. */
+  function detailAddrOf(q, side){
+    side = side === "from" ? "from" : "to";
+    var raw = q ? (side === "from" ? q.from_region : q.to_region) : "";
+    var own = addrShow(raw);
+    if (addrHasDetail(addrClean(own))) return own;
+    var link = linkedDetailAddr(q, side);
+    if (link) return link;
+    return own;
+  }
+  /* 작업 시작지 — 이전 · 판매·철거는 해체지(철거지), 신규는 설치지. 도로명·번지 상세주소까지 넘긴다 */
   function alarmRouteDest(q){
     var toReg = String((q && q.to_region) || "").trim(), fromReg = String((q && q.from_region) || "").trim();
     var sale = catLabel(parseMemo((q && q.memo) || "").category) === "판매·철거" || toReg === "철거만";
-    if (sale) return fromReg || toReg;
-    if (isNewBoothQuote(q || {})) return toReg || fromReg;
-    return fromReg || toReg;
+    if (sale) return detailAddrOf(q, "from") || detailAddrOf(q, "to");
+    if (isNewBoothQuote(q || {})) return detailAddrOf(q, "to") || detailAddrOf(q, "from");
+    return detailAddrOf(q, "from") || detailAddrOf(q, "to");
   }
   function extAlarmDest(e){
     var k = String((e && e.kind) || "");
-    var from = String((e && e.from) || "").trim(), to = String((e && e.to) || "").trim();
+    var from = addrClean(e && e.from), to = addrClean(e && e.to);
     if (k === "신규") return to || from;
     return from || to;
   }
-  /* 출발지(집) → 현장 길찾기 URL — 네이버지도(웹 길찾기 · 경도,위도) · 카카오맵(공식 link/by/car · 위도,경도) · 티맵(앱 스킴)
-     현장 좌표는 날씨 배지와 같은 시·군·구 대표 좌표(BEO_WEATHER.coordOf)를 쓴다 — 키 없이 동작. 주소에서 지역을 못 찾으면 검색 링크. */
+  /* 출발지(집) → 현장 길찾기 URL — 네이버지도 · 카카오맵 · 티맵(앱 스킴)
+     · 상세주소(도로명·번지)가 있으면 시·군·구 대표 좌표(coordOf)를 찍지 않고 주소 검색 링크로 연다
+       (대표 좌표는 구청·동 중심에 찍혀 ‘그 집 앞’까지 가지 못한다 · 2027-01-01).
+     · 시·군·구 이름만 있을 때만 기존처럼 대표 좌표 기반 길찾기(키 없이 동작)를 쓴다. */
   function alarmRouteUrls(destAddr){
-    var d = String(destAddr || "").trim();
+    var d = addrClean(destAddr);
     if (!d) return { dest: "", naver: "", kakao: "", tmap: "" };
+    var enc = encodeURIComponent;
+    var searchUrls = function(){
+      return { dest: d, naver: "https://map.naver.com/p/search/" + enc(d),
+               kakao: "https://map.kakao.com/link/search/" + enc(d), tmap: "" };
+    };
+    if (addrHasDetail(d)) return searchUrls();
     var s = ALARM_HOME, c = "";
     try { c = (window.BEO_WEATHER && window.BEO_WEATHER.coordOf) ? window.BEO_WEATHER.coordOf(d) : ""; } catch (e) { c = ""; }
     var parts = String(c || "").split(",");
     var dlat = Number(parts[0]), dlon = Number(parts[1]);
     var hasD = parts.length === 2 && c !== "" && isFinite(dlat) && isFinite(dlon);
-    var enc = encodeURIComponent;
     var nm = function(v){ return String(v || "").replace(/,/g, " ").trim(); };
-    if (!hasD){
-      return { dest: d, naver: "https://map.naver.com/p/search/" + enc(d),
-               kakao: "https://map.kakao.com/link/search/" + enc(d), tmap: "" };
-    }
+    if (!hasD) return searchUrls();
     return {
       dest: d,
       naver: "https://map.naver.com/p/directions/" + s.lon + "," + s.lat + "," + enc(s.name) + ",,"
@@ -6709,7 +6822,9 @@
     nav: "today", /* today | reloc | newbooth | market | hub */
     tdManualOn: false,   /* 🧾 오늘 현장 — 직접 입력 카드 펼침 */
     tdTaxPart: "bal",    /* 🧾 오늘 현장 — 세금계산서 금액 구분 bal | dep */
+    tdMoneyEdit: "",     /* 🧾 오늘 현장 — 금액 인라인 수정 중인 카드 id (2027-01-01) */
     quotes: [],
+    allQuotes: [],       /* 📍 상세주소 보완용 원본 목록 — [외부계약] 계약서 문서 포함 (2027-01-01) */
     market: { listings: [], inquiries: [] },
     qStatus: "all",
     qQuick: "",   /* 빠른 필터 — "" 전체 최신순 | todo 할 일 | reply 답장 대기 | nodate 미정 (2026-12-23) */
@@ -6851,8 +6966,9 @@
     if (h) p.push(n(h));
     return p.join(" × ") + "\u00a0mm";
   }
+  /* 🗺️ 네이버 지도 — 도로명·번지 상세주소가 그대로 들어가게 공백·주석을 정리해 검색 링크로 연다 */
   function naverMapUrl(addr){
-    return "https://map.naver.com/p/search/" + encodeURIComponent(addr || "");
+    return "https://map.naver.com/p/search/" + encodeURIComponent(addrClean(addr) || "");
   }
   function linkify(v){
     return esc(v).replace(/(https?:\/\/[^\s<]+)/g, function(u){
@@ -7316,6 +7432,7 @@
       }
       /* 📌 [외부계약] 마커가 붙은 접수 행은 일반 견적 목록·배지에서 빼고 외부 계약 탭으로 보낸다 */
       var allQuotes = Array.isArray(r1.quotes) ? r1.quotes : [];
+      state.allQuotes = allQuotes;   /* 📍 상세주소 보완 원본 — [외부계약] 계약서 문서 포함 */
       state.quotes = allQuotes.filter(function(q){ return !isExtQuote(q); });
       state.careIds = {};
       state.careReady = false;
@@ -8523,10 +8640,10 @@ function contractData(q){
     ? "신규 부스 맞춤 제작 · 설치"
     : ("이전 제품: " + (boothLabel(q.booth_type) || "유형 미상") + (q.brand ? " (" + q.brand + ")" : "") + " · " + sizeLine(q));
   var route = isNewB
-    ? (q.to_region || "설치 주소 미기재")
+    ? (detailAddrOf(q, "to") || q.to_region || "설치 주소 미기재")
     : (catOf(q) === "판매·철거"
-        ? (q.from_region || "출발지 미기재") + " (철거 후 운반 · 보관)"
-        : ((q.from_region || "출발지 미기재") + " → " + (q.to_region || "도착지 미기재")));
+        ? (detailAddrOf(q, "from") || q.from_region || "출발지 미기재") + " (철거 후 운반 · 보관)"
+        : ((detailAddrOf(q, "from") || q.from_region || "출발지 미기재") + " → " + (detailAddrOf(q, "to") || q.to_region || "도착지 미기재")));
   return {
     kind: isNewB ? "신규설치" : "이전설치",
     isNew: isNewB,
@@ -10896,6 +11013,9 @@ function openContractModal(q){
     var fromEl = document.getElementById("sd-from");
     var toEl = document.getElementById("sd-to");
     alarmLinksPaint("sd", alarmRouteDest({
+      id: raw ? raw.id : "",
+      customer_name: raw ? raw.customer_name : "",
+      customer_phone: raw ? raw.customer_phone : "",
       brand: (brandEl && brandEl.value) || (raw && raw.brand) || "",
       from_region: fromEl ? fromEl.value : "",
       to_region: toEl ? toEl.value : "",
@@ -13224,7 +13344,8 @@ function openContractModal(q){
       var rowCat = catLabel(rowPm.category);
       var rowPark = parkOf(rowPm);
       var rowSale = rowCat === "판매·철거" || String(q.to_region || "").trim() === "철거만";
-      var addr = rowSale ? ((q.from_region || "철거지 미기재") + " · 철거") : (q.to_region || "설치지 미기재");
+      var rowAddrFrom = detailAddrOf(q, "from"), rowAddrTo = detailAddrOf(q, "to");
+      var addr = rowSale ? ((rowAddrFrom || "철거지 미기재") + " · 철거") : (rowAddrTo || rowAddrFrom || "설치지 미기재");
       var rowWxDate = String(i.date || "").slice(0, 10);
       var dl = delayOf(q);
       var rowWd = workDaysNorm(i.days != null ? i.days : workDaysOf(q));
@@ -13256,7 +13377,7 @@ function openContractModal(q){
         + '<button type="button" class="sabtn share" data-qshare="' + esc(q.id) + '" aria-label="계약서+문자 바로 보내기">📤 계약서+문자 바로 보내기</button>'
         + (digits(q.customer_phone) ? '<a class="sabtn" href="tel:' + esc(digits(q.customer_phone)) + '" aria-label="전화">📞</a>' : '')
         + (digits(q.customer_phone) ? '<a class="sabtn" href="sms:' + esc(digits(q.customer_phone)) + '" aria-label="문자">💬</a>' : '')
-        + (q.to_region && !rowSale ? '<a class="sabtn" href="' + naverMapUrl(q.to_region) + '" target="_blank" rel="noopener" aria-label="지도">🗺️</a>' : (rowSale && q.from_region ? '<a class="sabtn" href="' + naverMapUrl(q.from_region) + '" target="_blank" rel="noopener" aria-label="지도">🗺️</a>' : ''))
+        + (q.to_region && !rowSale ? '<a class="sabtn" href="' + naverMapUrl(rowAddrTo || q.to_region) + '" target="_blank" rel="noopener" aria-label="지도" title="상세주소로 네이버 지도 열기">🗺️</a>' : ((rowSale || !q.to_region) && q.from_region ? '<a class="sabtn" href="' + naverMapUrl(rowAddrFrom || q.from_region) + '" target="_blank" rel="noopener" aria-label="지도" title="상세주소로 네이버 지도 열기">🗺️</a>' : ''))
         + (i.stage !== "done"
             ? '<button type="button" class="sabtn done" data-qdone="' + esc(q.id) + '" aria-label="설치 완료">✅</button>'
             : '<button type="button" class="sabtn undo" data-qundone="' + esc(q.id) + '" aria-label="완료 취소">↩️</button>')
@@ -13845,8 +13966,8 @@ function openContractModal(q){
   }
   function tdQuoteRoute(q, isNewB, sale){
     if (isNewB) return "";
-    var fromP = tdJoinPlace(q.from_region, q.from_floor);
-    var toRaw = String(q.to_region || "").trim() === "철거만" ? "" : q.to_region;
+    var fromP = tdJoinPlace(detailAddrOf(q, "from"), q.from_floor);
+    var toRaw = String(q.to_region || "").trim() === "철거만" ? "" : detailAddrOf(q, "to");
     var toP = tdJoinPlace(toRaw, q.to_floor);
     if (sale) return fromP ? "철거지 " + fromP : "";
     if (!fromP && !toP) return "";
@@ -13887,15 +14008,17 @@ function openContractModal(q){
       var ek = String(e.kind || (i.isNew ? "신규" : "이전"));
       var eType = ek === "신규" ? "신규 설치" : (ek === "이전" ? "이전설치" : (ek === "판매·철거" ? "판매·철거" : (ek || "기타")));
       var eItem = ek === "신규" ? "방음부스 시공" : (ek === "이전" ? "방음부스 이전설치" : (ek === "판매·철거" ? "방음부스 철거" : "방음부스 시공/이전설치"));
-      var eFrom = tdJoinPlace(e.from, e.fromFloor);
-      var eTo = tdJoinPlace(e.to, e.toFloor);
+      var eFromAddr = addrShow(e.from), eToAddr = addrShow(e.to);
+      var eFrom = tdJoinPlace(eFromAddr, e.fromFloor);
+      var eTo = tdJoinPlace(eToAddr, e.toFloor);
       var eRoute = ek === "신규" ? "" : (ek === "판매·철거" ? (eFrom ? "철거지 " + eFrom : "")
         : ((eFrom || eTo) ? ((eFrom || "출발지 미기재") + " → " + (eTo || "도착지 미기재")) : ""));
       var eMemo = String(e.memo || "").replace(/\s+/g, " ").trim();
       if (eMemo.length > 160) eMemo = eMemo.slice(0, 159) + "…";
       return tdApplyAmtOverride({ id: String(i.id), isExt: true, isManual: false,
         name: name || String(e.name || "").trim(), phone: phone || String(e.phone || "").trim(),
-        addr: ([String(e.to || "").trim(), String(e.toFloor || "").trim()].filter(Boolean).join(" ") || String(e.from || "").trim()),
+        addr: (eTo || eFrom), addrMap: (eToAddr || eFromAddr),
+        addrFrom: eFromAddr, addrTo: eToAddr, fromFloor: String(e.fromFloor || ""), toFloor: String(e.toFloor || ""),
         kind: ek, installType: eType, itemName: eItem, detail: eMemo, route: eRoute,
         w: 0, d: 0, h: 0, qty: 1,
         total: total0,
@@ -13919,10 +14042,15 @@ function openContractModal(q){
     var isNew = !!i.isNew;
     var cat = catLabel(pm.category);
     var sale = cat === "판매·철거";
-    var addr = sale ? String(q.from_region || "") : (String(q.to_region || "") || String(q.from_region || ""));
+    /* 📍 상세주소 — 도로명·번지가 있으면 그대로, 시·군·구만 있으면 연결된 계약서 문서로 보완 */
+    var tFromAddr = detailAddrOf(q, "from"), tToAddr = detailAddrOf(q, "to");
+    var addrMap = sale ? tFromAddr : (tToAddr || tFromAddr);
+    var addr = addrMap;
     if (q.to_floor && !sale) addr += (addr ? " " : "") + String(q.to_floor);
+    if (sale && q.from_floor) addr += (addr ? " " : "") + String(q.from_floor);
     return tdApplyAmtOverride({ id: String(q.id), isExt: false, isManual: false,
-      name: name, phone: phone, addr: addr.trim(),
+      name: name, phone: phone, addr: addr.trim(), addrMap: addrMap,
+      addrFrom: tFromAddr, addrTo: tToAddr, fromFloor: String(q.from_floor || ""), toFloor: String(q.to_floor || ""),
       kind: isNew ? "신규" : (sale ? "판매·철거" : "이전"),
       installType: isNew ? "신규 설치" : (sale ? "판매·철거" : "이전설치"),
       itemName: isNew ? "방음부스 시공" : (sale ? "방음부스 철거" : "방음부스 이전설치"),
@@ -13942,7 +14070,8 @@ function openContractModal(q){
     var sp = tdSplit(total);
     var kind = m.kind === "이전" ? "이전" : "신규";
     return { id: "manual", isExt: false, isManual: true,
-      name: String(m.name || "").trim(), phone: String(m.phone || "").trim(), addr: String(m.addr || "").trim(),
+      name: String(m.name || "").trim(), phone: String(m.phone || "").trim(), addr: String(m.addr || "").trim(), addrMap: addrClean(m.addr) || String(m.addr || "").trim(),
+      addrFrom: "", addrTo: String(m.addr || "").trim(), fromFloor: "", toFloor: "",
       kind: kind,
       installType: kind === "이전" ? "이전설치" : "신규 설치",
       itemName: kind === "이전" ? "방음부스 이전설치" : "방음부스 시공",
@@ -14122,6 +14251,79 @@ function openContractModal(q){
       + '<label>계약금 (원 · 비우면 50%)<input class="td-in" data-td-man="deposit" type="number" inputmode="numeric" min="0" placeholder="자동 50%" value="' + esc(m.deposit) + '"></label>'
       + '</div>';
   }
+  /* 📍 주소 링크 — 표시 글자는 기록 그대로 두고 네이버 지도 검색 쿼리만 괄호 메모를 뗀 도로명·번지 주소로 만든다 */
+  function tdAddrLink(text, mapAddr){
+    text = String(text || "").trim();
+    if (!text) return '<span class="td-muted">주소 미입력</span>';
+    var pure = addrClean(mapAddr || text);
+    if (!pure) return esc(text);
+    return '<a class="td-addr-link" href="' + esc(naverMapUrl(pure)) + '" target="_blank" rel="noopener" aria-label="네이버 지도에서 상세주소 열기" title="네이버 지도로 열기">'
+      + esc(text) + ' <span class="td-addr-ico" aria-hidden="true">🗺️</span></a>';
+  }
+  /* ✏️ 오늘 현장 금액 인라인 수정 — 총액·계약금을 그 자리에서 고치면 잔금을 바로 계산한다 */
+  function tdMeditNum(v){ return Math.max(0, Math.round(Number(String(v == null ? "" : v).replace(/[^0-9]/g, "")) || 0)); }
+  function tdMeditFmt(n){ n = Math.round(Number(n) || 0); return n > 0 ? n.toLocaleString("ko-KR") : ""; }
+  function tdMoneyEditHtml(job){
+    var total = Math.max(0, Math.round(Number(job.total) || 0));
+    var dep = Math.max(0, Math.round(Number(job.deposit) || 0));
+    var bal = Math.max(0, total - dep);
+    return '<div class="td-medit" data-td-medit-box="' + esc(job.id) + '">'
+      + '<div class="td-medit-head"><b>✏️ 금액 수정</b><span>입력하면 잔금이 바로 계산됩니다</span></div>'
+      + '<div class="td-medit-grid">'
+      + '<label class="td-medit-f"><span>총액 <em>VAT 포함</em></span>'
+      + '<input class="td-in td-medit-in" type="text" inputmode="numeric" pattern="[0-9,]*" autocomplete="off" data-td-me="total" value="' + esc(tdMeditFmt(total)) + '" placeholder="예: 1,100,000" aria-label="총액 (원)"></label>'
+      + '<label class="td-medit-f"><span>계약금 <em>받은 금액</em></span>'
+      + '<input class="td-in td-medit-in" type="text" inputmode="numeric" pattern="[0-9,]*" autocomplete="off" data-td-me="deposit" value="' + esc(tdMeditFmt(dep)) + '" placeholder="예: 300,000" aria-label="계약금 (원)"></label>'
+      + '</div>'
+      + '<div class="td-medit-bal"><span>잔금 <em>총액 − 계약금</em></span><b data-td-me-bal>' + esc(tdAmt(bal)) + '</b></div>'
+      + '<div class="td-medit-btns">'
+      + '<button type="button" class="td-btn ghost" data-td-me-cancel="' + esc(job.id) + '">취소</button>'
+      + '<button type="button" class="td-btn td-medit-save" data-td-me-save="' + esc(job.id) + '">저장</button>'
+      + '</div>'
+      + '<p class="td-medit-hint">' + (job.isManual ? "이 기기에만 저장됩니다" : "저장하면 서버 기록에 바로 반영돼 다른 기기·계약서에도 같이 보입니다") + '</p>'
+      + '</div>';
+  }
+  /* 서버 저장 — 기존 경로 그대로: 견적은 pushQuoteUpdateAsync(relocation_admin update · [금액] 메모·금액 칼럼), 외부 계약은 extServerSave, 직접 입력은 이 기기 저장 */
+  function tdMoneyApply(id, total, dep, opts){
+    opts = opts || {};
+    var autoDep = !!opts.autoDep;   /* 되돌리기 — 원래 ‘계약금 비어 있음(기본 50% 자동)’이었던 상태 복원 */
+    total = Math.max(0, Math.round(Number(total) || 0));
+    dep = Math.max(0, Math.round(Number(dep) || 0));
+    if (!(total > 0)) return Promise.reject(new Error("총액을 입력해 주세요"));
+    if (!autoDep && dep > total) return Promise.reject(new Error("계약금은 총액보다 클 수 없어요"));
+    var job = tdModelById(id);
+    if (!job) return Promise.reject(new Error("현장 정보를 찾지 못했습니다"));
+    if (job.isManual){
+      var m = tdManualRead();
+      m.total = String(total); m.deposit = autoDep ? "" : String(dep);
+      tdManualWrite(m);
+      state.tdMoneyEdit = "";
+      renderTodayTab();
+      return Promise.resolve({ id: id, total: total, deposit: dep, local: true });
+    }
+    if (job.isExt){
+      var e = extById(id);
+      if (!e) return Promise.reject(new Error("외부 계약 기록을 찾지 못했습니다"));
+      var ne = Object.assign({}, e, { total: total, supply: 0, amtBase: "total", deposit: autoDep ? 0 : dep });
+      var localOnly = function(){
+        EXT_LIST = (EXT_LIST || []).map(function(x){ return String(x.id) === String(id) ? ne : x; });
+        extCacheSave(EXT_LIST);
+        state.tdMoneyEdit = "";
+        renderTodayTab();
+        return { id: id, total: total, deposit: dep, local: true };
+      };
+      if (typeof isDbId === "function" && !isDbId(id)) return Promise.resolve(localOnly());
+      return extServerSave(ne, id).then(localOnly);
+    }
+    var q = quoteById(id) || state.quotes.filter(function(x){ return String(x.id) === String(id); })[0];
+    if (!q) return Promise.reject(new Error("접수 기록을 찾지 못했습니다"));
+    setPipe(id, { total: total, supply: "", amtBase: "total", deposit: autoDep ? "" : dep });
+    return pushQuoteUpdateAsync(q, stageOf(q)).then(function(){
+      state.tdMoneyEdit = "";
+      if (state.nav === "today") renderTodayTab();
+      return { id: id, total: total, deposit: dep, server: true };
+    });
+  }
   function tdCardHtml(job){
     var rec = tdRec(job.id);
     var defType = tdTypeFromPay(job.pay);
@@ -14157,14 +14359,24 @@ function openContractModal(q){
           ? '<a class="td-phone" href="tel:' + esc(phoneDigits) + '">' + esc(job.phone) + '</a>'
           : '<span class="td-muted">연락처 없음</span>')
       + '</span>'
-      + '<span class="td-k">현장 주소</span><span class="td-v" data-td-m="addr">' + esc(job.addr || "주소 미입력") + '</span>'
+      + '<span class="td-k">현장 주소</span><span class="td-v" data-td-m="addr">' + tdAddrLink(job.addr, job.addrMap || job.addr) + '</span>'
+      + (job.addrFrom && job.addrTo && job.addrFrom !== job.addrTo
+          ? '<span class="td-k">이전 경로</span><span class="td-v td-v-route" data-td-m="route">'
+            + tdAddrLink(tdJoinPlace(job.addrFrom, job.fromFloor), job.addrFrom)
+            + '<span class="td-route-arrow" aria-hidden="true">→</span>'
+            + tdAddrLink(tdJoinPlace(job.addrTo, job.toFloor), job.addrTo)
+            + '</span>'
+          : '')
       + '<span class="td-k">규격</span><span class="td-v" data-td-m="spec">' + esc(tdDimsText(job)) + '</span>'
       + '</div>'
-      + '<div class="td-money" aria-label="금액 요약">'
-      + '<div class="td-m"><span>총액</span><b data-td-m="total">' + esc(tdAmt(job.total)) + '</b></div>'
-      + '<div class="td-m"><span>계약금 <em>' + ((job.depositIsAuto || Math.floor(job.total / 2) === Math.round(job.deposit)) ? "기본 50%" : "기록값") + '</em></span><b data-td-m="deposit">' + esc(tdAmt(job.deposit)) + '</b></div>'
-      + '<div class="td-m hl"><span>잔금 <em>총액 − 계약금</em></span><b data-td-m="balance">' + esc(tdAmt(job.balance)) + '</b></div>'
-      + '</div>'
+      + (state.tdMoneyEdit === String(job.id) ? tdMoneyEditHtml(job) : (
+          '<div class="td-money" aria-label="금액 요약 · 탭해서 수정" data-td-medit="' + esc(job.id) + '" role="button" tabindex="0">'
+        + '<div class="td-m"><span>총액</span><b data-td-m="total">' + esc(tdAmt(job.total)) + '</b></div>'
+        + '<div class="td-m"><span>계약금 <em>' + ((job.depositIsAuto || Math.floor(job.total / 2) === Math.round(job.deposit)) ? "기본 50%" : "기록값") + '</em></span><b data-td-m="deposit">' + esc(tdAmt(job.deposit)) + '</b></div>'
+        + '<div class="td-m hl"><span>잔금 <em>총액 − 계약금</em></span><b data-td-m="balance">' + esc(tdAmt(job.balance)) + '</b></div>'
+        + '</div>'
+        + '<button type="button" class="td-medit-open" data-td-medit="' + esc(job.id) + '">✏️ 금액 수정</button>'
+        ))
       + '</section>';
 
     /* ② 계약금 증빙 · ③ 잔금 결제·증빙 — 넓은 화면에서는 나란히(2열) */
@@ -14204,7 +14416,8 @@ function openContractModal(q){
     var job = tdModelFromManual();
     var setTxt = function(sel, txt){ var el = card.querySelector(sel); if (el) el.textContent = txt; };
     setTxt('[data-td-m="name"]', job.name || "(고객명 미입력)");
-    setTxt('[data-td-m="addr"]', job.addr || "주소 미입력");
+    var addrEl = card.querySelector('[data-td-m="addr"]');
+    if (addrEl) addrEl.innerHTML = tdAddrLink(job.addr, job.addrMap || job.addr);
     setTxt('[data-td-m="spec"]', tdDimsText(job));
     setTxt('[data-td-m="total"]', tdAmt(job.total));
     setTxt('[data-td-m="deposit"]', tdAmt(job.deposit));
@@ -14437,6 +14650,76 @@ function openContractModal(q){
     Array.prototype.forEach.call(app.querySelectorAll("[data-td-email]"), function(inp){
       inp.addEventListener("input", function(){
         tdRecSet(inp.getAttribute("data-td-email"), { email: String(inp.value || "").trim() });
+      });
+    });
+    /* ✏️ 금액 인라인 수정 — 금액 영역 또는 [금액 수정] 1탭 → 그 자리에서 총액·계약금 입력·저장 (2027-01-01) */
+    var tdMeditOpen = function(id){
+      if (!id) return;
+      state.tdMoneyEdit = String(id);
+      renderTodayTab();
+      var box = app.querySelector("[data-td-medit-box]");
+      var inp = box ? box.querySelector('[data-td-me="total"]') : null;
+      if (inp){ try { inp.focus(); inp.select(); } catch (e) {} }
+    };
+    Array.prototype.forEach.call(app.querySelectorAll("[data-td-medit]"), function(el){
+      el.addEventListener("click", function(ev){
+        if (ev && ev.target && ev.target.closest && ev.target.closest("[data-td-me], [data-td-me-save], [data-td-me-cancel]")) return;
+        tdMeditOpen(el.getAttribute("data-td-medit"));
+      });
+      if (el.getAttribute("role") === "button"){
+        el.addEventListener("keydown", function(ev){
+          if (ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); tdMeditOpen(el.getAttribute("data-td-medit")); }
+        });
+      }
+    });
+    var tdMeditPaintBal = function(){
+      var box = app.querySelector("[data-td-medit-box]");
+      if (!box) return;
+      var tIn = box.querySelector('[data-td-me="total"]'), dIn = box.querySelector('[data-td-me="deposit"]');
+      var t = tdMeditNum(tIn ? tIn.value : ""), d = tdMeditNum(dIn ? dIn.value : "");
+      var balEl = box.querySelector("[data-td-me-bal]");
+      if (balEl) balEl.textContent = tdAmt(Math.max(0, t - d));
+    };
+    Array.prototype.forEach.call(app.querySelectorAll("[data-td-me]"), function(inp){
+      inp.addEventListener("input", function(){
+        var raw = String(inp.value || "").replace(/[^0-9]/g, "");
+        if (raw.length > 1) raw = raw.replace(/^0+(?=\d)/, "");
+        inp.value = raw ? Number(raw).toLocaleString("ko-KR") : "";
+        tdMeditPaintBal();
+      });
+    });
+    Array.prototype.forEach.call(app.querySelectorAll("[data-td-me-cancel]"), function(b){
+      b.addEventListener("click", function(){
+        state.tdMoneyEdit = "";
+        renderTodayTab();
+      });
+    });
+    Array.prototype.forEach.call(app.querySelectorAll("[data-td-me-save]"), function(b){
+      b.addEventListener("click", function(){
+        if (b.disabled) return;
+        var id = b.getAttribute("data-td-me-save");
+        var box = b.closest("[data-td-medit-box]") || app;
+        var tIn = box.querySelector('[data-td-me="total"]'), dIn = box.querySelector('[data-td-me="deposit"]');
+        var total = tdMeditNum(tIn ? tIn.value : ""), dep = tdMeditNum(dIn ? dIn.value : "");
+        if (!(total > 0)){ toast("총액을 입력해 주세요"); if (tIn){ try { tIn.focus(); } catch (e) {} } return; }
+        if (dep > total){ toast("계약금은 총액보다 클 수 없어요"); if (dIn){ try { dIn.focus(); } catch (e) {} } return; }
+        var prev = tdModelById(id);
+        var prevTotal = prev ? Math.round(Number(prev.total) || 0) : 0;
+        var prevDep = prev ? Math.round(Number(prev.deposit) || 0) : 0;
+        var prevAuto = prev ? !!prev.depositIsAuto : false;
+        b.disabled = true; b.textContent = "저장 중…";
+        tdMoneyApply(id, total, dep).then(function(){
+          toastUndo("총액 " + tdWon(total) + " · 계약금 " + tdWon(dep) + " 저장했습니다", "되돌리기", function(){
+            tdMoneyApply(id, prevTotal, prevAuto ? "" : prevDep, { autoDep: prevAuto }).then(function(){
+              toast("이전 금액으로 되돌렸어요 — 총액 " + tdWon(prevTotal) + " · 계약금 " + tdWon(prevDep));
+            }, function(err2){
+              toast("되돌리기 실패 — " + ((err2 && err2.message) || "잠시 뒤 다시 시도해 주세요"));
+            });
+          });
+        }, function(err){
+          b.disabled = false; b.textContent = "저장";
+          toast("저장하지 못했습니다 — " + ((err && err.message) || "잠시 뒤 다시 시도해 주세요"));
+        });
       });
     });
     /* 기록에 금액이 없을 때만 — 직접 넣은 합계 금액을 이 기기에 저장하고 카드를 다시 그린다.
@@ -15003,29 +15286,31 @@ function openContractModal(q){
       return s + '</div>';
     };
 
+    /* 🗺️ 지도 링크·표시 주소는 도로명·번지 상세주소를 쓴다 — 시·군·구만 있으면 연결된 계약서 문서로 보완 */
+    var qFromAddr = detailAddrOf(q, "from"), qToAddr = detailAddrOf(q, "to");
     var routeHtml = isNewTab
       ? '<div class="rbox" style="margin-top:var(--sp-1)">'
         + '<div class="rbox-top"><span class="rtag to">설치 장소</span>'
-        + (q.to_region ? '<a class="rmap" href="' + naverMapUrl(q.to_region) + '" target="_blank" rel="noopener">지도 ↗</a>' : '') + '</div>'
-        + '<div class="raddr">' + esc(q.to_region || "미기재") + '</div>'
+        + (q.to_region ? '<a class="rmap" href="' + naverMapUrl(qToAddr || q.to_region) + '" target="_blank" rel="noopener">지도 ↗</a>' : '') + '</div>'
+        + '<div class="raddr">' + esc(qToAddr || q.to_region || "미기재") + '</div>'
         + rsubHtml(q.to_floor, q.to_elevator) + '</div>'
       : (saleNow
         ? '<div class="rbox" style="margin-top:var(--sp-1)">'
           + '<div class="rbox-top"><span class="rtag from">철거 (해체만)</span>'
-          + (q.from_region ? '<a class="rmap" href="' + naverMapUrl(q.from_region) + '" target="_blank" rel="noopener">지도 ↗</a>' : '') + '</div>'
-          + '<div class="raddr">' + esc(q.from_region || "미기재") + '</div>'
+          + (q.from_region ? '<a class="rmap" href="' + naverMapUrl(qFromAddr || q.from_region) + '" target="_blank" rel="noopener">지도 ↗</a>' : '') + '</div>'
+          + '<div class="raddr">' + esc(qFromAddr || q.from_region || "미기재") + '</div>'
           + rsubHtml(q.from_floor, q.from_elevator) + '</div>'
         : '<div class="route">'
           + '  <div class="rbox">'
           + '    <div class="rbox-top"><span class="rtag from">해체 (출발)</span>'
-          + (q.from_region ? '<a class="rmap" href="' + naverMapUrl(q.from_region) + '" target="_blank" rel="noopener">지도 ↗</a>' : '') + '</div>'
-          + '    <div class="raddr">' + esc(q.from_region || "미기재") + '</div>'
+          + (q.from_region ? '<a class="rmap" href="' + naverMapUrl(qFromAddr || q.from_region) + '" target="_blank" rel="noopener">지도 ↗</a>' : '') + '</div>'
+          + '    <div class="raddr">' + esc(qFromAddr || q.from_region || "미기재") + '</div>'
           + rsubHtml(q.from_floor, q.from_elevator) + '</div>'
           + '  <div class="rarrow" aria-hidden="true">→</div>'
           + '  <div class="rbox">'
           + '    <div class="rbox-top"><span class="rtag to">설치 (도착)</span>'
-          + (q.to_region ? '<a class="rmap" href="' + naverMapUrl(q.to_region) + '" target="_blank" rel="noopener">지도 ↗</a>' : '') + '</div>'
-          + '    <div class="raddr">' + esc(q.to_region || "미기재") + '</div>'
+          + (q.to_region ? '<a class="rmap" href="' + naverMapUrl(qToAddr || q.to_region) + '" target="_blank" rel="noopener">지도 ↗</a>' : '') + '</div>'
+          + '    <div class="raddr">' + esc(qToAddr || q.to_region || "미기재") + '</div>'
           + rsubHtml(q.to_floor, q.to_elevator) + '</div>'
           + '</div>');
 
@@ -15188,8 +15473,8 @@ function openContractModal(q){
       ? (fmtDay(validDay(inst.date) || inst.date) + (instWdays >= 2 ? " ~ " + fmtDay(instWend) + " · " + instWdays + "일" : "") + (inst.time ? " " + inst.time : ""))
       : (validDay(q.desired_date) && !pipeOf(q.id).noDate ? (fmtDay(validDay(q.desired_date)) + " (희망)") : "미정");
     var keyRoute = isNewTab
-      ? (q.to_region || "미기재")
-      : (saleNow ? ("철거 " + (q.from_region || "미기재")) : ((q.from_region || "미기재") + " → " + (q.to_region || "미기재")));
+      ? (detailAddrOf(q, "to") || q.to_region || "미기재")
+      : (saleNow ? ("철거 " + (detailAddrOf(q, "from") || q.from_region || "미기재")) : ((detailAddrOf(q, "from") || q.from_region || "미기재") + " → " + (detailAddrOf(q, "to") || q.to_region || "미기재")));
     var keyrowHtml = '<div class="qs-keyrow">'
       + '<div class="kf"><span>규격</span><b data-size-key="' + esc(q.id) + '">' + esc((isNewTab ? sizeLineWithDoor(q, true) : sizeLine(q)) || "미기재") + '</b></div>'
       + '<div class="kf"><span>' + (isNewTab ? "설치 장소" : (saleNow ? "철거지" : "이동 경로")) + '</span><b>' + esc(keyRoute) + '</b></div>'
