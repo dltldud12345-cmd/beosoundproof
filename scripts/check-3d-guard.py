@@ -636,6 +636,9 @@ def check_deposit(root: str) -> tuple[list[Finding], int]:
 # 2026-12-30 시스템 다이어트 1-E — index-beta.html 은 archive/legacy-20261230 스텁(→ index.html 리다이렉트)화되어
 # 시공사례 갤러리 검사 대상은 index.html 한 곳만 남긴다.
 GALLERY_FILES = ("index.html",)
+# 2026-12-31 — index.html 인라인 JS 가 defer 외부 파일(assets/index-ui.js)로 분리되어
+# warmGalleryImages() 함수는 index.html + 이 파일을 합친 텍스트에서 찾는다.
+GALLERY_JS_FILES = ("assets/index-ui.js",)
 IMG_TAG_RE = re.compile(r"<img\b[^>]*?>", re.I | re.S)
 SIZES_ATTR_RE = re.compile(r"sizes\s*=\s*\"([^\"]*)\"", re.I)
 MOBILE_OK_RE = re.compile(r"\(max-width\s*:\s*(?:640|768)px\)\s*(?:calc\()?50vw", re.I)
@@ -687,7 +690,13 @@ def check_mobile_gallery(root: str) -> tuple[list[Finding], int]:
                 evidence=snippet(f'sizes="{first_sizes}"'),
             ))
 
-        masked = mask_comments(raw)
+        js_raw = raw
+        for extra in GALLERY_JS_FILES:
+            ep = os.path.join(root, extra)
+            if os.path.isfile(ep):
+                js_raw += "\n" + _read(ep)
+        js_lines = _lines(js_raw)
+        masked = mask_comments(js_raw)
         wg = find_function(masked, "warmGalleryImages")
         if wg:
             wstart, wbody = wg
@@ -701,7 +710,7 @@ def check_mobile_gallery(root: str) -> tuple[list[Finding], int]:
                         "warmGalleryImages() 가 ≤768px 2열 그리드(gGridMQ)에서 조기 반환 없음 — "
                         "갤러리 진입 즉시 전 카드 loading=eager + decode 선로딩 회귀"
                     ),
-                    evidence=snippet(raw_lines[wln - 1] if wln - 1 < len(raw_lines) else ""),
+                    evidence=snippet(js_lines[wln - 1] if wln - 1 < len(js_lines) else ""),
                 ))
     return findings, checked
 

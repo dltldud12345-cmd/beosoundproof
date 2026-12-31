@@ -16,6 +16,7 @@
 검사 대상(기본):
     *.html (관리자 페이지 admin.html·*-admin.html 제외)
     llms*.txt · rss.xml · assets/configurator*.js
+    assets/index-*.js · assets/quote-*.js (2026-12-31 index·quote 인라인 JS 를 defer 외부 파일로 분리하며 포함)
 
 오탐 방지(허용 맥락/제외 경로):
     --exclude GLOB            경로 제외 (예: 'quote-*.html', 'assets/**')
@@ -57,7 +58,10 @@ from typing import Iterable
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-DEFAULT_INCLUDE = ("*.html", "llms*.txt", "rss.xml", "assets/configurator*.js")
+DEFAULT_INCLUDE = ("*.html", "llms*.txt", "rss.xml", "assets/configurator*.js",
+                   # 2026-12-31 — index.html · quote.html 인라인 JS/JSON 을 defer 외부 파일로 분리하며
+                   # 공개 문구 검사 대상에 포함(기존에는 HTML 안에 있어 함께 검사됨)
+                   "assets/index-*.js", "assets/quote-*.js")
 DEFAULT_EXCLUDE = (
     "admin.html",
     "*-admin.html",
