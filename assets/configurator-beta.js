@@ -2557,7 +2557,7 @@ function buildPanel(){
         <b id="incTitle">${lowCeilOn() ? '기본 포함' : '기본 포함 7가지'} — 따로 값을 받지 않습니다</b>
         <ul>${includedNow().map(i => `<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>${i}</li>`).join('')}</ul>
       </div>
-      <p class="fine">금액은 규격·사양으로 바로 계산한 <b>부가세 포함 기본 정가</b>입니다. 현장 조건(사다리차·바닥 방진·특수 치수)만 상담으로 확정합니다. 견적서에 적혀진 항목 외 비용이 더 필요한 경우, 진행 전에 먼저 안내하고 동의를 받은 뒤 진행합니다.</p>
+      <p class="fine">금액은 규격·사양으로 바로 계산한 <b>부가세 포함 기본 정가</b>입니다. <span class="nw">현장 조건(사다리차·바닥 방진·특수 치수)만</span> 상담으로 확정합니다. 견적서에 적혀진 항목 외 비용이 더 필요한 경우, 진행 전에 먼저 안내하고 동의를 받은 뒤 진행합니다.</p>
     </div>
 
     <section class="sec" data-seckey="ship">
@@ -4035,7 +4035,7 @@ function syncEstimate(){
       + `<div class="est-row total"><dt>합계 <span>부가세 포함</span></dt><dd>${won}</dd></div>`;
   }
   const monthly = Math.round(total / 36 / 1000) * 1000;
-  if ($('#estMonth')) $('#estMonth').textContent = `36개월 할부 시 월 약 ${fmt(monthly)}원 · 카드사 조건에 따라 달라집니다`;
+  if ($('#estMonth')) $('#estMonth').innerHTML = `36개월 할부 시 월 약 ${fmt(monthly)}원 <span class="nw">· 카드사 조건에 따라 달라집니다</span>`;
 
   /* 하단 견적 바 + 상단 요약 — 같은 문자열을 한 번에 넣어 1원도 어긋나지 않게
      2026-12-26 — "부스 8,500,000 · 옵션 2개 +470,000 · 운송 무료"처럼 항목·금액 사이를
@@ -4065,8 +4065,9 @@ function syncEstimate(){
 
   /* 견적 박스 */
   if ($('#quoteAmt')) $('#quoteAmt').innerHTML = `${won} <span class="won">VAT 포함</span>`;
-  if ($('#quoteNote')) $('#quoteNote').textContent =
-    `운송은 선택한 지역 기준입니다. 사다리차·바닥 방진·특수 치수처럼 현장에서만 정해지는 조건만 상담으로 확정합니다.`;
+  /* 2026-12-31 — "사다리차·바닥"이 줄 첫머리로 떨어지지 않게 현장 조건 구를 통째로(.nw) */
+  if ($('#quoteNote')) $('#quoteNote').innerHTML =
+    `운송은 선택한 지역 기준입니다. <span class="nw">사다리차·바닥 방진·특수 치수</span>처럼 현장에서만 정해지는 조건만 상담으로 확정합니다.`;
   /* 1,500만 원 이상 — 분리 계약 안내 한 줄 (막지 않고 안내만) */
   const bigNote = $('#bigNote');
   if (bigNote) bigNote.hidden = !(Number(total) >= BIG_CONTRACT_MIN);
@@ -5883,6 +5884,40 @@ function buildStudioEnvironment(){
   } catch (_) { /* 환경맵을 못 구우면 직접 조명만으로 계속 그립니다 */ }
 }
 
+/* 컨텍스트가 끊긴 '그 순간' 이전 컨텍스트의 GPU 자원을 정리합니다 (2026-12-31 P3-⑤).
+   복구된 컨텍스트에서 이전 객체를 dispose() 하면 three 의 옛 dispose 리스너가 죽은 컨텍스트의
+   버퍼·텍스처·VAO·셰이더를 지우려 들어
+     `WebGL: INVALID_OPERATION: delete: object does not belong to this context`
+     `WebGL: INVALID_OPERATION: deleteVertexArray: object does not belong to this context`
+   경고를 1회 복구에 200건 넘게 쏟았습니다(2026-12-31 감사 P3-⑤).
+   컨텍스트가 끊긴 동안의 GL 호출은 사양상 no-op(경고 0)이라, 이 시점에 미리 dispose 해
+   리스너를 떼어 두면 복구된 컨텍스트에서는 새로 만든 객체만 다룹니다(세대 분리). */
+function releaseOldContextGL(){
+  if (!renderer || !scene) return;
+  const gl = renderer.getContext ? renderer.getContext() : null;
+  if (!gl || typeof gl.isContextLost !== 'function' || !gl.isContextLost()) return;
+  /* 이전 컨텍스트의 환경맵·반사 타깃 — 다시 구울 것이므로 버립니다 */
+  try { if (reflRT){ reflRT.dispose(); reflRT = null; } } catch (_) {}
+  try { if (pmrem){ pmrem.dispose(); pmrem = null; } } catch (_) {}
+  try { if (envRT){ envRT.dispose(); envRT = null; } } catch (_) {}
+  try { scene.environment = null; } catch (_) {}
+  /* 부스·악기 리그·치수 가이드·방 경계 — rebuild 가 다시 dispose 하려는 객체를 미리 정리 */
+  try { disposeBooth(); } catch (_) {}
+  try { if (dimGuide.group){ disposeDimGuideGroup(dimGuide.group); dimGuide.group = null; } } catch (_) {}
+  try { if (lab.group || lab.gauge || lab.guide) labClear(); } catch (_) {}
+  try { if (roomCheck.group){ scene.remove(roomCheck.group); disposeGroupMeshes(roomCheck.group); roomCheck.group = null; } } catch (_) {}
+  /* PBR 모듈 캐시(재질·텍스처·접촉 그림자 메시)도 끊긴 동안 버립니다 */
+  try { if (window.BEO_PBR && window.BEO_PBR.resetGL) window.BEO_PBR.resetGL(scene); } catch (_) {}
+  /* 씬에 남은 옛 텍스처 — 새 컨텍스트에서는 three 가 다시 올리므로 옛 리스너만 떼어 냅니다 */
+  try {
+    collectSceneTextures().forEach(t => {
+      if (!t || t.isRenderTargetTexture) return;
+      if (t.userData && t.userData._keep) return;
+      try { t.dispose(); } catch (_) {}
+    });
+  } catch (_) {}
+}
+
 /* 컨텍스트 복구 (2026-12-31) — 컨텍스트를 잃으면 GPU 자원이 통째로 사라집니다. three 는
    텍스처·셰이더를 다시 올려 주지만, PMREM 환경맵과 반사 타깃은 다시 구워 주지 않아
    복구 후 화면이 어둑하게 죽었습니다(실내 벽·천장이 칠흑으로 — 2026-12-31 PR #502 QA).
@@ -5890,6 +5925,9 @@ function buildStudioEnvironment(){
    복구 경로를 configurator-beta.js 로 옮겨 왔습니다. */
 function restoreGLResources(){
   if (!renderer || !scene) return;
+  /* 아직 컨텍스트가 살아나지 않았으면 아무것도 다시 짓지 않습니다 */
+  const glNow = renderer.getContext ? renderer.getContext() : null;
+  if (glNow && typeof glNow.isContextLost === 'function' && glNow.isContextLost()) return;
   shadowDirty = true;
   const before = collectSceneTextures();
   buildStudioEnvironment();
@@ -6007,6 +6045,8 @@ function initScene(){
     ctxLost = true;
     ctxRestoring = true;
     ctxRebuilt = false;
+    /* 2026-12-31 — 이전 컨텍스트 세대의 GPU 자원은 끊긴 지금 정리합니다(복구 후 dispose 경고 0건) */
+    try { releaseOldContextGL(); } catch (_) {}
     const l = $('#stageLoad');
     if (l){ l.classList.remove('off'); l.classList.remove('failed'); }
     stageMsg('3D 화면을 다시 그리고 있습니다');
