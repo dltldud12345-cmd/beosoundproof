@@ -26,8 +26,8 @@
   7. legacy-slat              폐기 용어 `슬랫`(→ 라인타공, 병기 설명은 허용)
   8. legacy-name              고객 노출 페이지의 예시명 `김민수`(입력창 placeholder 예시는 허용)
 [모바일]
-  9. mobile-gallery-grid      index 시공사례 ≤768px 세로 2열 그리드 회귀 (index-beta.html 은 2026-12-30 archive 스텁화로 제외)
-                              (2열 규칙·스와이프 힌트 숨김·Swiper 조기 반환·더 보기 10곳)
+  9. mobile-gallery-grid      index 시공사례 세로 그리드 회귀 (index-beta.html 은 2026-12-30 archive 스텁화로 제외)
+                              (≤768px·769~1023px 2열 규칙 · 시공사례 Swiper/스와이프 잔존 0 · 더 보기 10↔9곳)
 
 사용
 ----
@@ -71,7 +71,7 @@ RULE_INFO: dict[str, tuple[str, str]] = {
     "legacy-inner-height": ("legacy", "구 내경 높이 고정값(2,280/2,300/2,350) 잔존"),
     "legacy-slat": ("legacy", "폐기 용어 '슬랫' 잔존 (→ 라인타공)"),
     "legacy-name": ("legacy", "고객 노출 페이지 예시명 '김민수' 잔존"),
-    "mobile-gallery-grid": ("mobile", "index 시공사례 ≤768px 세로 2열 그리드 회귀"),
+    "mobile-gallery-grid": ("mobile", "index 시공사례 세로 그리드 회귀 (모바일·태블릿 2열 · Swiper 폐지)"),
 }
 RULE_IDS = tuple(RULE_INFO.keys())
 FAMILIES = {
@@ -570,30 +570,34 @@ def check_legacy(root: str, only: set[str]) -> tuple[list[Finding], int, dict]:
     return findings, len(files), stats
 
 
-# ── 규칙 4: 모바일 시공사례 그리드 ──────────────────────────────────────
+# ── 규칙 4: 시공사례 세로 그리드 (모바일·태블릿 공통) ───────────────────
 # 2026-12-30 시스템 다이어트 1-E — index-beta.html 은 archive/legacy-20261230 스텁(→ index.html 리다이렉트)화되어
 # 시공사례 그리드 검사 대상은 index.html 한 곳만 남긴다.
+# 2027-01-02 — 769~1023px(태블릿) 가로 스와이프(Swiper) 폐지: 시공사례는 모든 폭에서 세로 그리드다.
 GALLERY_FILES = ("index.html",)
 # 2026-12-31 — index.html 인라인 JS 가 defer 외부 파일(assets/index-ui.js)로 분리되어, JS 쪽 검사
-# (gGridMQ · initGallerySwiper · casesPageSize)는 index.html + 이 파일을 합쳐서 본다.
+# (gMQ · casesPageSize)는 index.html + 이 파일을 합쳐서 본다.
 GALLERY_JS_FILES = ("assets/index-ui.js",)
-MEDIA_768_RE = re.compile(r"@media\s*\(\s*max-width\s*:\s*768px\s*\)\s*\{", re.I)
+MEDIA_MAX_RE = re.compile(r"@media\s*\(\s*max-width\s*:\s*(\d+)px\s*\)\s*\{", re.I)
 GALLERY_2COL_RE = re.compile(
     r"\.gallery\s*\{[^}]*grid-template-columns\s*:\s*repeat\(\s*2\b", re.I | re.S
 )
-HINT_HIDE_RE = re.compile(r"\.gallery-swipe-hint\s*\{[^}]*display\s*:\s*none", re.I | re.S)
-GG_STATE_MQ_RE = re.compile(
-    r"gGridMQ\s*=\s*window\.matchMedia\(\s*['\"]\(\s*max-width\s*:\s*768px\s*\)['\"]\s*\)"
+GMQ_STATE_MQ_RE = re.compile(
+    r"gMQ\s*=\s*window\.matchMedia\(\s*['\"]\(\s*max-width\s*:\s*1023px\s*\)['\"]\s*\)"
 )
-GALLERY_SWIPE_IN_768_RE = re.compile(
+GALLERY_SWIPE_RE = re.compile(
     r"\.gallery\s*\{[^}]*(?:display\s*:\s*flex|overflow-x\s*:\s*(?:auto|scroll)|scroll-snap-type)",
     re.I | re.S,
 )
+GALLERY_SWIPER_HTML_RE = re.compile(r"gallery-swiper|gallerySwiper|gallery-swipe-hint|gallery-pag", re.I)
+GALLERY_SWIPER_JS_RE = re.compile(r"gallerySwiper\s*=\s*new\s+window\.Swiper\b|initGallerySwiper\s*\(")
 
 
-def _media_768_blocks(text: str) -> list[str]:
+def _media_blocks(text: str, px: int) -> list[str]:
     blocks: list[str] = []
-    for m in MEDIA_768_RE.finditer(text):
+    for m in MEDIA_MAX_RE.finditer(text):
+        if int(m.group(1)) != px:
+            continue
         open_idx = text.find("{", m.start())
         body, _ = brace_block(text, open_idx)
         blocks.append(body)
@@ -622,8 +626,10 @@ def check_mobile_gallery(root: str) -> tuple[list[Finding], int]:
                 js_parts.append(_read(ep))
         js_text = "\n".join(js_parts)
         js_lines = _lines(js_text)
-        blocks = _media_768_blocks(text)
-        block_text = "\n".join(blocks)
+        blocks_768 = _media_blocks(text, 768)
+        blocks_1023 = _media_blocks(text, 1023)
+        block_768_text = "\n".join(blocks_768)
+        block_1023_text = "\n".join(blocks_1023)
 
         def add(ln: int | None, message: str, evidence: str = "") -> None:
             findings.append(Finding(
@@ -631,32 +637,33 @@ def check_mobile_gallery(root: str) -> tuple[list[Finding], int]:
                 message=message, evidence=evidence,
             ))
 
-        if not blocks:
+        if not blocks_768:
             add(None, "≤768px 미디어 쿼리(@media (max-width:768px)) 없음 — 모바일 2열 그리드 회귀")
         else:
-            m_ln = offset_line(text, MEDIA_768_RE.search(text).start()) if MEDIA_768_RE.search(text) else None
-            if not GALLERY_2COL_RE.search(block_text):
+            m_ln = offset_line(text, MEDIA_MAX_RE.search(text).start()) if MEDIA_MAX_RE.search(text) else None
+            if not GALLERY_2COL_RE.search(block_768_text):
                 add(m_ln, "≤768px .gallery 세로 2열 그리드(repeat(2,…)) 규칙 없음 — 가로 스와이프 회귀")
-            if not HINT_HIDE_RE.search(block_text):
-                add(m_ln, "≤768px 에서 .gallery-swipe-hint 숨김(display:none) 없음")
-            if GALLERY_SWIPE_IN_768_RE.search(block_text):
+            if GALLERY_SWIPE_RE.search(block_768_text):
                 add(m_ln, "≤768px .gallery 에 가로 스와이프(display:flex/overflow-x/scroll-snap) 규칙 재도입")
 
-        if not GG_STATE_MQ_RE.search(js_text):
-            add(None, "gGridMQ = matchMedia('(max-width:768px)') 선언 없음")
+        # 2027-01-02 · 769~1023px(태블릿)도 세로 2열 그리드 — 가로 한 줄(Swiper) 회귀 차단
+        if not GALLERY_2COL_RE.search(block_1023_text):
+            add(None, "≤1023px(태블릿) .gallery 세로 2열 그리드(repeat(2,…)) 규칙 없음 — 가로 한 줄 회귀")
+        if GALLERY_SWIPE_RE.search(block_1023_text):
+            add(None, "≤1023px .gallery 에 가로 스와이프(display:flex/overflow-x/scroll-snap) 규칙 재도입")
 
-        init_body = None
-        init_line = None
-        for fname, start, body in iter_functions(js_text):
-            if fname == "initGallerySwiper":
-                init_body = body
-                init_line = offset_line(js_text, start)
-                break
-        if init_body is None:
-            add(None, "function initGallerySwiper() 를 찾지 못함 — Swiper 구조 변경 여부 확인")
-        elif "gGridMQ" not in init_body:
-            add(init_line, "initGallerySwiper 에 gGridMQ(≤768) 조기 반환 없음 — 모바일에서 가로 스와이프가 다시 켜짐",
-                snippet(js_lines[(init_line or 1) - 1]))
+        m_h = GALLERY_SWIPER_HTML_RE.search(text)
+        if m_h:
+            add(offset_line(text, m_h.start()), "index.html 에 시공사례 Swiper 잔존(gallery-swiper/gallerySwiper/힌트/페이지네이션) — 모든 폭 세로 그리드 원칙 위배",
+                snippet(lines[offset_line(text, m_h.start()) - 1]))
+        m_j = GALLERY_SWIPER_JS_RE.search(js_text)
+        if m_j:
+            ln = offset_line(js_text, m_j.start())
+            add(ln, "시공사례(gallerySwiper)를 다시 Swiper 로 초기화함 — 태블릿 가로 한 줄 회귀",
+                snippet(js_lines[ln - 1]))
+
+        if not GMQ_STATE_MQ_RE.search(js_text):
+            add(None, "gMQ = matchMedia('(max-width:1023px)') 선언 없음")
 
         page_line = None
         page_ok = False
@@ -665,12 +672,12 @@ def check_mobile_gallery(root: str) -> tuple[list[Finding], int]:
                 page_line = ln
                 has10 = re.search(r"\b10\b", line) is not None
                 has9 = re.search(r"\b9\b", line) is not None
-                page_ok = ("gGridMQ" in line) and has10 and has9
+                page_ok = ("gMQ" in line) and has10 and has9
                 break
         if page_line is None:
-            add(None, "function casesPageSize() 없음 — 모바일 10곳/데스크톱 9곳 더 보기 단위 확인 불가")
+            add(None, "function casesPageSize() 없음 — 2열 10곳/3열 9곳 더 보기 단위 확인 불가")
         elif not page_ok:
-            add(page_line, "casesPageSize 가 gGridMQ 기준 10곳(데스크톱 9곳)을 반환하지 않음",
+            add(page_line, "casesPageSize 가 gMQ(≤1023px) 기준 10곳(3열 데스크톱 9곳)을 반환하지 않음",
                 snippet(js_lines[page_line - 1]))
     return findings, checked
 

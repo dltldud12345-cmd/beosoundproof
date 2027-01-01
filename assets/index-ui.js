@@ -263,60 +263,14 @@
   var cards = Array.prototype.slice.call(document.querySelectorAll('.pcard'));
   var currentFilter = 'all';
   var gMQ = window.matchMedia('(max-width:1023px)');
-  /* 2026-12-30 · ≤768px 시공사례는 가로 스와이프 대신 세로 2열 그리드 (769~1023 태블릿만 가로 스와이프) */
-  var gGridMQ = window.matchMedia('(max-width:768px)');
-  var gallerySwiper = null, certSwiper = null;
+  /* 2027-01-02 · 시공사례는 모든 폭에서 세로 그리드다(가로 스와이프 Swiper 없음) — 태블릿(769~1023px)도 2열 그리드.
+     gMQ(≤1023px)는 인증서 스와이퍼와 더 보기 단위(2열 10곳 / 3열 9곳)에만 쓴다. */
+  var certSwiper = null;
   /* 2026-12-31 · #caseSiteData 인라인 JSON → 외부 파일(assets/index-case-site-data.js)로 분리.
      2027-01-01 · 그 파일은 첫 화면에서 내려받지 않고 #cases 섹션 800px 전에 이 스크립트가 불러온다 —
      그래서 값을 붙잡지 않고 열 때마다 window.__BEO_CASE_SITE_DATA 를 읽는다. */
   function getSiteData(){ return window.__BEO_CASE_SITE_DATA || {}; }
 
-  /* ---------- 시공사례 썸네일 선로딩 (2026-12-24 · 2026-12-30 수정) ----------
-     태블릿 가로 스와이프(769~1023px)는 화면 밖 슬라이드의 loading="lazy" 이미지를 당겨올 때까지 빈 카드로 둔다.
-     섹션이 600px 앞까지 오면 lazy 를 풀어 지금 붙어 있는 카드(9곳)만 미리 받아,
-     스크롤 직후 스와이프·필터 전환 순간에 빈 카드가 보이지 않게 한다.
-     2026-12-30 · ≤768px 2열 그리드는 네이티브 lazy 로딩이 그대로 동작하므로(스크롤하며 받는다)
-     숨은 카드까지 전부 선로딩하지 않는다 — '더 보기' 전 카드·화면 밖 카드의 과대 후보(1000w) 선다운로드 제거. ---------- */
-  var galleryWarm = false;
-  function warmCard(c){
-    var im = c.querySelector('img');
-    if (!im) return;
-    if (im.loading === 'lazy') im.loading = 'eager';
-    /* 2026-12-25 · 스와이프 중 늦은 디코드로 빈 카드가 번쩍이지 않게 미리 디코드 */
-    if (im.decode) { im.decode().catch(function(){}); }
-  }
-  function warmGalleryImages(){
-    if (gGridMQ.matches) return;
-    if (galleryWarm) return;
-    galleryWarm = true;
-    cards.forEach(function(c){ if (c.parentNode) warmCard(c); });
-  }
-  (function(){
-    var gs = document.getElementById('gallerySwiper');
-    if (!gs) return;
-    if ('IntersectionObserver' in window) {
-      var gio = new IntersectionObserver(function(entries){
-        entries.forEach(function(en){
-          if (en.isIntersecting) { warmGalleryImages(); gio.disconnect(); }
-        });
-      }, {rootMargin: '600px 0px'});
-      gio.observe(gs);
-    } else {
-      warmGalleryImages();
-    }
-  })();
-
-  function initGallerySwiper(){
-    if (!gMQ.matches || gGridMQ.matches || gallerySwiper || !window.Swiper) return;
-    var el = document.getElementById('gallerySwiper');
-    if (!el) return;
-    gallerySwiper = new window.Swiper(el, {
-      slidesPerView: 1.12, spaceBetween: 10, speed: 420, watchOverflow: true,
-      /* 2027-01-01 · 카드가 <button> 이라 Swiper 기본 a11y 의 role="group" 이 허용 역할이 아니다(axe aria-allowed-role) — 각 카드의 접근성 이름은 버튼 자체가 가진다 */
-      a11y: { enabled: false },
-      breakpoints: { 640: { slidesPerView: 1.68, spaceBetween: 12 }, 820: { slidesPerView: 2.12, spaceBetween: 14 } }
-    });
-  }
   function initCertSwiper(){
     if (!gMQ.matches || certSwiper || !window.Swiper) return;
     var el = document.getElementById('certSwiper');
@@ -327,15 +281,8 @@
       breakpoints: { 640: { slidesPerView: 1.32, spaceBetween: 14 } }
     });
   }
-  function destroyGallerySwiper(){
-    if (gallerySwiper) { gallerySwiper.destroy(true, true); gallerySwiper = null; }
-  }
-  function destroySwipers(){
-    destroyGallerySwiper();
-    if (certSwiper) { certSwiper.destroy(true, true); certSwiper = null; }
-  }
   function setupSwipers(){
-    if (gMQ.matches) { initGallerySwiper(); initCertSwiper(); }
+    if (gMQ.matches) initCertSwiper();
   }
   /* ---------- 2027-01-01 · 무거운 보조 스크립트 지연 로드 (첫 화면 대역폭·파싱을 히어로·본문에 먼저 내준다) ----------
      · 사례 데이터(index-case-site-data.js) — #cases 800px 전에 1회 로드. 카드를 먼저 누르면 로드 후 그 카드를 연다.
@@ -353,22 +300,6 @@
   }
   function loadCaseSiteData(){ return loadExternalOnce('caseSiteData', 'assets/index-case-site-data.js?v=20270101a'); }
   function loadMarketScript(){ return loadExternalOnce('market', 'assets/index-market.js?v=20261231d'); }
-  /* 스와이퍼(≤1023px 전용)는 index.html head 인라인 스크립트가 첫 로드 때, 데스크톱→좁은 폭 리사이즈 때는 이 함수가 불러온다 */
-  function ensureSwiper(){
-    if (window.Swiper) { setupSwipers(); return; }
-    window.__beoOnSwiper = setupSwipers;
-    if (window.__beoSwiperLoading) return;
-    window.__beoSwiperLoading = true;
-    var l = document.createElement('link');
-    l.rel = 'stylesheet'; l.href = 'https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css';
-    var st = document.head.querySelector('style');
-    if (st) document.head.insertBefore(l, st); else document.head.appendChild(l);
-    var s = document.createElement('script');
-    s.src = 'https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js';
-    s.async = true;
-    s.onload = function(){ if (window.Swiper && window.__beoOnSwiper) window.__beoOnSwiper(); };
-    document.head.appendChild(s);
-  }
   function whenNear(el, margin, fn){
     if (!el) return;
     if (!('IntersectionObserver' in window)) { fn(); return; }
@@ -378,10 +309,10 @@
     io.observe(el);
   }
   /* ---------- 2026-12-30 · 시공사례 9곳씩 더 보기 (Slot 4-B 후속 · 한눈에 보기 그리드 토글 대체) ----------
-     처음에는 지금 필터 기준 9곳만 보여 주고, '더 보기' 버튼을 누를 때마다 9곳씩 이어서 보여 준다.
-     카드 DOM·이미지 srcset·PhotoSwipe 핸들러는 그대로 재사용하고, 모바일 Swiper 에는 appendSlide 로 잇는다. ---------- */
-  /* 모바일 2열 그리드 = 10곳(5줄) · 태블릿·데스크톱 = 9곳(3줄/3×3) — 1줄에 1개만 남는 고아 카드 방지 */
-  function casesPageSize(){ return gGridMQ.matches ? 10 : 9; }
+     처음에는 지금 필터 기준 한 페이지(아래 CASES_PAGE)만 보여 주고, '더 보기' 버튼을 누를 때마다 같은 수만큼 이어서 보여 준다.
+     카드 DOM·이미지 srcset·PhotoSwipe 핸들러는 그대로 재사용한다. ---------- */
+  /* 2열 그리드(≤1023px · 모바일·태블릿) = 10곳(5줄) · 3열 데스크톱(>1023px) = 9곳(3×3) — 1줄에 1개만 남는 고아 카드 방지 */
+  function casesPageSize(){ return gMQ.matches ? 10 : 9; }
   var CASES_PAGE = casesPageSize();
   var casesShown = CASES_PAGE;
   function matchedCards(kind){
@@ -425,15 +356,11 @@
     currentFilter = kind;
     var cc = document.getElementById('clinic-check');
     if (cc) cc.hidden = (kind !== 'clinic');
-    galleryWarm = false;
     filters.forEach(function(f){
       f.setAttribute('aria-pressed', f.getAttribute('data-filter') === kind ? 'true' : 'false');
     });
-    if (gallerySwiper) { gallerySwiper.destroy(true, true); gallerySwiper = null; }
     casesShown = CASES_PAGE;
     renderCases();
-    if (gMQ.matches) { if (window.Swiper) initGallerySwiper(); else ensureSwiper(); }
-    warmGalleryImages();
     updateCasesMore();
   }
   function showMoreCases(){
@@ -442,14 +369,8 @@
     if (!next.length) { updateCasesMore(); return; }
     casesShown += next.length;
     next.forEach(function(c){ c.hidden = false; });
-    if (gallerySwiper && gMQ.matches) {
-      gallerySwiper.appendSlide(next);
-      gallerySwiper.update();
-      next.forEach(warmCard);
-    } else {
-      var wrapEl = document.getElementById('gallery');
-      if (wrapEl) next.forEach(function(c){ wrapEl.appendChild(c); });
-    }
+    var wrapEl = document.getElementById('gallery');
+    if (wrapEl) next.forEach(function(c){ wrapEl.appendChild(c); });
     updateCasesMore();
   }
   (function(){
@@ -481,7 +402,7 @@
       else window.scrollTo({top: top, behavior:'smooth'});
     });
   });
-  /* 스와이퍼 초기화 — ≤1023px 첫 로드에서는 head 인라인 스크립트가 미리 불러 둔 Swiper 로 원래 타이밍 그대로 초기화한다 */
+  /* 인증서 스와이퍼 초기화 — ≤1023px 첫 로드에서는 head 인라인 스크립트가 미리 불러 둔 Swiper 로 원래 타이밍 그대로 초기화한다 */
   window.__beoOnSwiper = setupSwipers;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setupSwipers);
   else setupSwipers();
@@ -498,26 +419,18 @@
     whenNear(usedSec, 400, loadMarketScript);
     window.addEventListener('hashchange', function(){ if (marketNeededNow()) loadMarketScript(); });
   }
-  /* 2026-12-30 · 브레이크포인트를 넘나들 때(768·1023px) 스와이프 ↔ 2열 그리드 전환과 더 보기 단위(10↔9)를 다시 맞춘다 */
+  /* 2027-01-02 · 1023px 경계를 넘나들 때 더 보기 단위(2열 10곳 ↔ 3열 9곳)만 다시 맞춘다 — 레이아웃은 모든 폭에서 같은 세로 그리드다 */
   function onGalleryBreakpoint(){
     var page = casesPageSize();
-    var pageChanged = page !== CASES_PAGE;
-    if (pageChanged) {
-      CASES_PAGE = page;
-      /* 2026-12-30 · 브레이크포인트 왕복(390↔820)에서 보여 준 카드 수가 부풀지 않게 가장 가까운 페이지 배수로 맞춘다 (10→9→10 · 20→18→20) */
-      casesShown = Math.max(page, Math.round(casesShown / page) * page);
-    }
-    destroyGallerySwiper();
-    if (pageChanged) renderCases();
-    if (gMQ.matches && !gGridMQ.matches) { if (window.Swiper) initGallerySwiper(); else ensureSwiper(); warmGalleryImages(); }
-    if (pageChanged) updateCasesMore();
+    if (page === CASES_PAGE) return;
+    CASES_PAGE = page;
+    /* 브레이크포인트 왕복(820↔1024)에서 보여 준 카드 수가 부풀지 않게 가장 가까운 페이지 배수로 맞춘다 (10→9→10 · 20→18→20) */
+    casesShown = Math.max(page, Math.round(casesShown / page) * page);
+    renderCases();
+    updateCasesMore();
   }
-  function bindGalleryMQ(mq){
-    if (mq.addEventListener) mq.addEventListener('change', onGalleryBreakpoint);
-    else if (mq.addListener) mq.addListener(onGalleryBreakpoint);
-  }
-  bindGalleryMQ(gMQ);
-  bindGalleryMQ(gGridMQ);
+  if (gMQ.addEventListener) gMQ.addEventListener('change', onGalleryBreakpoint);
+  else if (gMQ.addListener) gMQ.addListener(onGalleryBreakpoint);
 
   /* ---------- PhotoSwipe v5 (핀치줌 · 1:1 손터치 스와이프) ---------- */
   var pswpModulePromise = null, pswpCssPromise = null;

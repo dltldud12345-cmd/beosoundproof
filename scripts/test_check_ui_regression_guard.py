@@ -183,23 +183,22 @@ class UiGuardUnitTests(unittest.TestCase):
         self.assertEqual([f.line for f in by_rule(findings, "legacy-name")], [3])
         self.assertEqual(stats["placeholder_names_allowed"], 1)
 
-    # ── 4. 모바일 시공사례 그리드 ──────────────────────────────────
-    def _gallery_fixture(self, *, grid_rule=True, ggrid_guard=True) -> str:
+    # ── 4. 시공사례 세로 그리드 (모바일·태블릿) ───────────────────────
+    def _gallery_fixture(self, *, grid_rule=True, page_rule=True) -> str:
         css_grid = "    .gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}\n" if grid_rule else ""
-        early = "if (!gMQ.matches || gGridMQ.matches || gallerySwiper) return;" if ggrid_guard else "if (!gMQ.matches || gallerySwiper) return;"
+        page = "function casesPageSize(){ return gMQ.matches ? 10 : 9; }" if page_rule else "function casesPageSize(){ return 9; }"
         return "\n".join([
             "<style>",
+            "@media (max-width:1023px){",
+            "    .gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}",
+            "}",
             "@media (max-width:768px){",
-            css_grid + "    .gallery-swipe-hint{display:none!important}",
+            css_grid + "    .gallery .pcard{aspect-ratio:4/5}",
             "}",
             "</style>",
             "<script>",
             "var gMQ = window.matchMedia('(max-width:1023px)');",
-            "var gGridMQ = window.matchMedia('(max-width:768px)');",
-            "function initGallerySwiper(){",
-            "  " + early,
-            "}",
-            "function casesPageSize(){ return gGridMQ.matches ? 10 : 9; }",
+            page,
             "</script>",
         ])
 
@@ -210,11 +209,11 @@ class UiGuardUnitTests(unittest.TestCase):
         self.assertEqual(findings, [])
 
     def test_mobile_gallery_regression_detected(self):
-        write(self.root, "index.html", self._gallery_fixture(grid_rule=False, ggrid_guard=False))
+        write(self.root, "index.html", self._gallery_fixture(grid_rule=False, page_rule=False))
         findings, _ = guard.check_mobile_gallery(self.root)
         msgs = [f.message for f in findings]
         self.assertTrue(any("2열 그리드" in m for m in msgs))
-        self.assertTrue(any("initGallerySwiper" in m for m in msgs))
+        self.assertTrue(any("casesPageSize" in m for m in msgs))
 
     def test_mobile_gallery_swipe_forced_back_detected(self):
         html = self._gallery_fixture().replace(
@@ -224,6 +223,26 @@ class UiGuardUnitTests(unittest.TestCase):
         write(self.root, "index.html", html)
         findings, _ = guard.check_mobile_gallery(self.root)
         self.assertTrue(any("가로 스와이프" in f.message for f in findings))
+
+    def test_tablet_gallery_swipe_css_detected(self):
+        html = self._gallery_fixture().replace(
+            "@media (max-width:1023px){",
+            "@media (max-width:1023px){\n    .gallery{display:flex;overflow-x:auto;scroll-snap-type:x mandatory}",
+        )
+        write(self.root, "index.html", html)
+        findings, _ = guard.check_mobile_gallery(self.root)
+        self.assertTrue(any("≤1023px .gallery 에 가로 스와이프" in f.message for f in findings))
+
+    def test_gallery_swiper_reintroduced_detected(self):
+        html = self._gallery_fixture().replace(
+            "</script>",
+            "var gallerySwiper = null; function initGallerySwiper(){ gallerySwiper = new window.Swiper(el, {}); }\n</script>",
+        ).replace("<style>", "<style>\n  .gallery-swiper{position:relative}")
+        write(self.root, "index.html", html)
+        findings, _ = guard.check_mobile_gallery(self.root)
+        msgs = [f.message for f in findings]
+        self.assertTrue(any("index.html 에 시공사례 Swiper 잔존" in m for m in msgs))
+        self.assertTrue(any("gallerySwiper" in m for m in msgs))
 
     # ── 5. CLI 모드/종료 코드 ──────────────────────────────────────
     def _repo_with_one_finding(self):
