@@ -124,7 +124,7 @@ def main():
     ck = Checker()
 
     html = (ROOT / "market-beta.html").read_text(encoding="utf-8")
-    data = json.loads((ROOT / "data" / "market-beta-listings.json").read_text(encoding="utf-8"))
+    data = json.loads((ROOT / "assets" / "data" / "market-beta-listings.json").read_text(encoding="utf-8"))
     cards = data["cards"]
 
     # ---------- V0 정적 게이트 ----------
@@ -154,9 +154,15 @@ def main():
     ck.add("V1b", "사이트맵·index 내비에 market-beta 없음",
            "market-beta" not in sm and "market-beta" not in idx and "market-beta" not in rel,
            f"sitemap={sm.count('market-beta')} index={idx.count('market-beta')} relocation={rel.count('market-beta')}")
-    rc4, so4 = run(["git", "diff", "--name-only", "origin/main", "--", "index.html", "assets/index-market.js", "admin.html"])
-    ck.add("V1c", "index.html · assets/index-market.js · admin.html 0줄 수정", rc4 == 0 and so4 == "", so4 or "diff 없음")
-    rc5, so5 = run(["git", "diff", "--stat", "origin/main", "--", "relocation.html"])
+    # 기준은 움직이는 origin/main 이 아니라 이 브랜치가 갈라진 merge-base — main 이 앞서가도 내 변경만 본다
+    try:
+        base = subprocess.check_output(["git", "merge-base", "origin/main", "HEAD"], cwd=str(ROOT)).decode().strip()
+    except Exception:  # noqa: BLE001
+        base = "origin/main"
+    rc4, so4 = run(["git", "diff", "--name-only", base, "--", "index.html", "assets/index-market.js", "admin.html"])
+    ck.add("V1c", "index.html · assets/index-market.js · admin.html 0줄 수정 (merge-base 대비)", rc4 == 0 and so4 == "",
+           (so4 + f" | base={base[:7]}") if so4 else f"diff 없음 · base={base[:7]}")
+    rc5, so5 = run(["git", "diff", "--stat", base, "--", "relocation.html"])
     ck.add("V1d", "relocation.html 소형 패치만", rc5 == 0 and so5 != "", so5.splitlines()[-1] if so5 else "")
 
     # ---------- V2 시드 JSON ----------
