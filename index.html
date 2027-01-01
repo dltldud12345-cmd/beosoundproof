@@ -753,6 +753,11 @@
   .lbox-cap .ptag{display:inline-block;margin-bottom:8px;font-size:var(--fs-2);font-weight:600;color:#F0C98A;letter-spacing:.02em}
   .lbox-cap b{display:block;font-size:var(--fs-5);letter-spacing:-.02em}
   .lbox-cap span{display:block;margin-top:4px;font-size:var(--fs-3);line-height:1.6;color:rgba(244,241,234,.68)}
+  /* 2027-01-01 · 시공사례 뷰어 하단 → 같은 조건 견적 직결 CTA (new·clinic → quote.html?from=case / move → relocation.html?from=case) */
+  .lbox-cta{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;margin-top:12px;padding:0 22px;border-radius:var(--r-pill);background:var(--on-dark);color:var(--ink);font-size:var(--fs-4);font-weight:600;letter-spacing:-.01em;white-space:nowrap;transition:background .25s}
+  .lbox-cta:hover{background:#fff}
+  .lbox-cta:focus-visible{outline:2px solid var(--accent-light);outline-offset:3px}
+  .lbox-cta svg{width:16px;height:16px;stroke:var(--accent-deep);fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
   .lbox-btn{position:absolute;display:grid;place-items:center;width:48px;height:48px;border:1px solid rgba(255,255,255,.22);border-radius:50%;background:rgba(255,255,255,.06);color:#fff;transition:background .2s}
   .lbox-btn:hover{background:rgba(255,255,255,.16)}
   .lbox-btn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -954,10 +959,16 @@
   .pswp-cap em{display:block;margin-bottom:4px;font-style:normal;font-size:var(--fs-2);font-weight:600;letter-spacing:.04em;color:#F0C98A}
   .pswp-cap b{display:block;font-size:var(--fs-5);font-weight:600;letter-spacing:-.02em;line-height:1.35}
   .pswp-cap span{display:block;margin-top:4px;font-size:var(--fs-3);line-height:1.55;color:rgba(255,255,255,.72)}
+  .pswp-cap .pswp-cta{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;margin-top:14px;padding:0 22px;border-radius:var(--r-pill);background:var(--on-dark);color:var(--ink);font-size:var(--fs-4);font-weight:600;letter-spacing:-.01em;white-space:nowrap;pointer-events:auto;box-shadow:0 12px 26px -14px rgba(0,0,0,.75);transition:background .25s}
+  .pswp-cap .pswp-cta:hover{background:#fff}
+  .pswp-cap .pswp-cta:focus-visible{outline:2px solid var(--accent-light);outline-offset:3px}
+  .pswp-cap .pswp-cta svg{width:16px;height:16px;stroke:var(--accent-deep);fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto;transition:transform .3s var(--ease)}
+  .pswp-cap .pswp-cta:hover svg{transform:translateX(3px)}
   @media (max-width:640px){
     .pswp-prev,.pswp-next{display:none}
     .pswp-cap{padding:24px 16px calc(16px + env(safe-area-inset-bottom))}
     .pswp-cap b{font-size:var(--fs-4)}
+    .pswp-cap .pswp-cta{margin-top:12px}
   }
 
   /* ============ 2026-12-21 · 하이엔드 3선 메뉴 (Codrops GridMenu / Multibox 영감) ============ */
@@ -3608,6 +3619,9 @@ html.mk-open{overflow:hidden}
       <span class="ptag" id="lboxTag" hidden></span>
       <b id="lboxTitle"></b>
       <span id="lboxCap"></span>
+      <a class="lbox-cta" id="lboxCta" href="quote.html?from=case">이 사례처럼 신규 견적 보기
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+      </a>
     </div>
     <button class="lbox-btn lbox-nav next" type="button" id="lboxNext" aria-label="다음 사진">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
@@ -3616,7 +3630,7 @@ html.mk-open{overflow:hidden}
   </div>
 </div>
 
-<script defer src="assets/index-ui.js?v=20261231d"></script>
+<script defer src="assets/index-ui.js?v=20270101a"></script>
 <script defer src="assets/index-proc.js?v=20261231d"></script>
 <script defer src="assets/index-ga4.js?v=20261231d"></script>
 <script defer src="assets/index-lenis.js?v=20261231d"></script>
