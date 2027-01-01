@@ -688,6 +688,16 @@
   .spay-profit b{color:#0F4C2C!important}
   .spay-profit.minus{background:#FDECEC!important;border-color:#F3C4C4!important;color:#8E2020!important}
   .spay-profit.minus b{color:#8E2020!important}
+  /* 🧮 신규 설치 매입가 · 순수익(마진) 칩 (2027-01-01) */
+  .spay .spay-mat{background:#F6F3EC!important;border-color:#D8D2C4!important;color:#5B5444!important;font-weight:800!important}
+  .spay .spay-mat b{color:#3E382B}
+  .spay-profit .spay-rate{color:#1F7A4D}
+  .spay-profit.minus .spay-rate{color:#8E2020}
+  .spay-profit.nomat{background:#FFF6E5!important;border-color:#E8CF96!important;color:#7A4A06!important}
+  .spay-profit.nomat b{color:#7A4A06!important}
+  .spay-profit.nomat .spay-rate{color:#7A4A06}
+  .spay .spay-nolabor{background:#FFFBF0!important;border:1px dashed #E0BD63!important;color:#7A4A06!important;font-weight:800!important}
+  .spay-profit .spay-rate{font-style:normal;font-weight:800;margin-left:4px;font-variant-numeric:tabular-nums}
   .msum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sp-1);background:#fff;border:1px solid var(--line);border-radius:var(--r-md);padding:var(--sp-1) var(--sp-2);margin-bottom:var(--sp-1);box-shadow:var(--shadow)}
   .msum .mi{display:grid;gap:2px;min-width:0}
   .msum .mi span{font-size:var(--fs-1);font-weight:800;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -697,9 +707,15 @@
   .msum .mcap{grid-column:1 / -1;font-size:var(--fs-1);font-weight:700;color:var(--muted);line-height:1.4;margin-top:1px}
   .msum .mexcl{font-style:normal;font-size:var(--fs-1);font-weight:800;color:#8A6A1F;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .msum .mi.vat b{color:#8A6A1F}
+  /* 월 손익 — 신규 설치 매입가 타일이 늘어 5칸(넓은 화면) · 모바일 2칸 + 순이익 한 줄 */
+  .msum.dw-msum{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .msum.dw-msum .mi.mat b{color:#5B5444}
+  .msum.dw-msum .mi.net .dw-msub b{font-weight:800}
   @media (max-width:560px){
     .msum{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-1) var(--sp-1)}
     .msum .mi b{font-size:var(--fs-2)}
+    .msum.dw-msum{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .msum.dw-msum .mi.net{grid-column:1 / -1}
   }
   .sedit-note{font-size:var(--fs-1);font-weight:700;color:var(--muted);line-height:1.45}
   .sedit-note.exp-hint{grid-column:1 / -1;margin-top:-4px}
@@ -6387,6 +6403,25 @@
     if (v == null) return "—";
     return (v < 0 ? "−" : "") + won(Math.abs(v));
   }
+  /* 💰 금액 줄 순수익 한 줄 innerHTML — 신규 설치는 매입가·마진율까지, 나머지는 종전 그대로 (2027-01-01) */
+  function moneyProfitInner(o){
+    o = o || {};
+    var hasMat = o.mat !== null && o.mat !== undefined && o.mat !== "";
+    var mat = hasMat ? (Number(o.mat) || 0) : null;
+    var dayV = (o.day === "" || o.day == null) ? "" : o.day;
+    var expV = (o.expense === "" || o.expense == null) ? "" : o.expense;
+    var hasCostEntry = dayV !== "" || expV !== "";
+    var supplyV = (o.supply === "" || o.supply == null) ? "" : o.supply;
+    if (o.noMat){
+      return '매입가 <b>미산출</b> · 일당 <b>' + won(dayV) + '</b> · 경비 <b>' + won(expV) + '</b> · 순수익 <b class="plus">—</b><em class="spay-rate">매입가 미산출</em>';
+    }
+    var can = (hasCostEntry || hasMat) && supplyV !== "";
+    var net = can ? Number(supplyV) - (mat || 0) - (Number(dayV) || 0) - (Number(expV) || 0) : null;
+    var rate = (hasMat && net != null && Number(supplyV) > 0) ? fmtRatePct(net / Number(supplyV)) : "";
+    return (hasMat ? '매입 <b>' + won(mat) + '</b> · ' : '')
+      + '일당 <b>' + won(dayV) + '</b> · 경비 <b>' + won(expV) + '</b> · 순수익 <b class="' + (net != null && net < 0 ? "loss" : "plus") + '">' + profitText(net) + '</b>'
+      + (rate ? '<em class="spay-rate">' + rate + '</em>' : '');
+  }
   /* ---------- ⛽ 유류비 · 하이패스 — 경비 자동 계산 (2026-12-12 대표 지시) ----------
      “일정에 우리 정산금액에서 경비부분 해체 이전지역을 보고 유류비랑 하이패스 금액 넣어주면 좋겠어”
      · 출발은 언제나 고양시 덕양구(작업 베이스). 신규설치는 설치지 왕복,
@@ -6922,8 +6957,18 @@
     if (d.expense !== "" && d.expense != null){
       h += '<span title="기타 경비 ' + won(d.expenseBase || 0) + ' + ⛽ 유류·하이패스 ' + won(d.fuelWon || 0) + '">경비 <b>' + won(d.expense) + '</b></span>';
     }
-    if (d.profit != null){
-      h += '<span class="spay-profit' + (d.profit < 0 ? " minus" : "") + '" title="공급가액 ' + won(d.supply) + ' − 일당 ' + won(d.day) + ' − 경비 ' + won(d.expense) + '">순수익 <b>' + profitText(d.profit) + '</b></span>';
+    if (d.margin){
+      /* 🧮 신규 설치 — 계약금액이 아니라 매입가·작업자 일당·경비를 뺀 마진과 마진율을 보여 준다 (2027-01-01) */
+      var mg = d.margin;
+      if (mg.ok){
+        h += '<span class="spay-mat" data-spay="mat" data-mat="' + esc(mg.mat) + '" title="' + esc("매입가(공급가액 환산) " + won(mg.mat) + " · 부가세 포함 매입가 " + won(mg.matIncl) + " ÷ 1.1 · 자재·제작공임·도어·부자재·운송·옵션 원가(현장 일당 제외)") + '">매입 <b>' + won(mg.mat) + '</b></span>'
+          + '<span class="spay-profit' + (mg.margin < 0 ? " minus" : "") + '" data-spay="margin" data-margin="' + esc(mg.margin) + '" data-rate="' + esc(fmtRatePct(mg.rate)) + '" title="' + esc("공급가액 " + won(mg.supply) + " − 매입가 " + won(mg.mat) + " − 일당 " + won(mg.day) + " − 경비 " + won(mg.expense) + " = 순수익(마진) " + profitText(mg.margin) + " · 마진율 " + fmtRatePct(mg.rate)) + '">순수익 <b>' + profitText(mg.margin) + '</b><em class="spay-rate">' + esc(fmtRatePct(mg.rate)) + '</em></span>';
+        if (mg.noLabor) h += '<span class="spay-nolabor" data-spay="nolabor" title="작업자 일당([인건비])이 기록되지 않아 일당 0원으로 계산했습니다 — 일당을 넣으면 순수익이 바로 줄어듭니다">일당 미입력</span>';
+      } else {
+        h += '<span class="spay-profit nomat" data-spay="nomat" data-why="' + esc(mg.why || "") + '" title="' + esc("매입가 미산출(" + (mg.whyText || mg.why || "") + ") — 계약금액 전체를 순수익으로 잡지 않고 월 순이익에서 제외합니다") + '">순수익 <b>—</b><em class="spay-rate">매입가 미산출</em></span>';
+      }
+    } else if (d.profit != null){
+      h += '<span class="spay-profit' + (d.profit < 0 ? " minus" : "") + '" data-spay="profit" title="공급가액 ' + won(d.supply) + ' − 일당 ' + won(d.day) + ' − 경비 ' + won(d.expense) + '">순수익 <b>' + profitText(d.profit) + '</b></span>';
     }
     /* ⛽ 자동 반영 배지 — 버튼이 아니라 ‘이미 포함됐다’는 표시만 */
     if (d.fuel && d.fuel.on && d.fuelWon > 0){
@@ -6958,8 +7003,10 @@
        순수익도 바뀐 공급가액 기준으로 다시 계산한다(M4 · 2026-12-28). */
     var m = quoteMoneyFull(q);
     var c = costOf(q);
+    /* 🧮 신규 설치는 계약금액이 아니라 매입가(price_admin)·일당·경비를 뺀 마진을 순수익으로 보여 준다 (2027-01-01) */
+    var marg = (isNewBoothQuote(q) && Number(m.supply) > 0) ? newInstallMarginOf(q, m) : null;
     var profitOverride = null;
-    if (c.hasCost && c.profit != null && Number(m.supply) !== Number(m0.supply) && Number(m.supply) > 0){
+    if (!marg && c.hasCost && c.profit != null && Number(m.supply) !== Number(m0.supply) && Number(m.supply) > 0){
       profitOverride = Number(m.supply) - (Number(c.spend) || 0);
     }
     var acDoc = docAirconOf(q);
@@ -6968,7 +7015,7 @@
     return payLineHtml({ pay: payOf(q), supply: m.supply, vat: m.vat, total: m.total, deposit: m.deposit, balance: m.balance,
       day: c.day, crews: c.crews, paidList: laborPaidOf(q), wageKind: "q", wageId: String(q.id || ""),
       expense: c.expense, expenseBase: c.expenseBase, fuelWon: c.fuelWon, fuel: c.fuel,
-      profit: profitOverride != null ? profitOverride : c.profit, aircon: acTag });
+      profit: marg ? null : (profitOverride != null ? profitOverride : c.profit), margin: marg, aircon: acTag });
   }
   function moneyNote(m){
     if (!m || (m.total === "" && m.supply === "")) return "공급가액 또는 전체 금액 중 편한 쪽을 입력하면 나머지가 자동 계산됩니다 · 계약금은 기본 트림 50% 고정 기본 · 직접 수정 가능";
@@ -7016,10 +7063,9 @@
     if (pl){
       var dV = pl.getAttribute("data-day") || "", eV = pl.getAttribute("data-exp") || "";
       var fV = Number(pl.getAttribute("data-fuel")) || 0;
-      var net = (dV !== "" || eV !== "") && m.supply !== ""
-        ? Number(m.supply) - (Number(dV) || 0) - (Number(eV) || 0) : null;
-      pl.innerHTML = '일당 <b>' + won(dV) + '</b> · 경비 <b>' + won(eV) + '</b> · 순수익 <b class="'
-        + (net != null && net < 0 ? "loss" : "plus") + '">' + profitText(net) + '</b>'
+      var matA = pl.getAttribute("data-mat");
+      var noMatA = pl.getAttribute("data-nomat") === "1";
+      pl.innerHTML = moneyProfitInner({ mat: matA === null ? null : matA, noMat: noMatA, day: dV, expense: eV, supply: m.supply })
         + (fV > 0 ? ' <span class="fuel-tag" title="경비에 ⛽ 유류·하이패스 ' + won(fV) + ' 자동 포함">⛽ ' + fuelMan(fV) + ' 포함</span>' : "");
     }
     put(".vat-note", moneyNote(base));
@@ -10589,10 +10635,18 @@ function openContractModal(q){
     var exp = Number(o.expense) || 0;
     if (supply === ""){
       el.className = "crew-live idle";
-      el.textContent = "공급가액을 입력하면 예상 순수익이 바로 계산됩니다 · 부가세 별도(공급가액) 기준";
+      el.textContent = (o.newInstall ? "공급가액을 입력하면 매입가를 뺀 예상 순수익(마진)이 바로 계산됩니다" : "공급가액을 입력하면 예상 순수익이 바로 계산됩니다") + " · 부가세 별도(공급가액) 기준";
       return;
     }
-    var net = supply - day - exp;
+    /* 🧮 신규 설치 — 매입가를 산출할 수 없으면 계약금액을 순수익으로 잡지 않는다 (2027-01-01) */
+    if (o.noMat){
+      el.className = "crew-live minus";
+      el.textContent = "매입가 미산출(" + (o.matWhy || "등급·규격 확인") + ") — 계약금액 전체를 순수익으로 잡지 않습니다 · 등급·규격을 확인해 주세요";
+      return;
+    }
+    var hasMat = o.mat !== null && o.mat !== undefined;
+    var mat = hasMat ? (Number(o.mat) || 0) : 0;
+    var net = supply - mat - day - exp;
     var taxTotal = 0, taxVat = 0;
     try {
       Array.prototype.forEach.call(document.getElementById(prefix + "-crew-rows").querySelectorAll("[data-crew-row]"), function(row){
@@ -10600,7 +10654,8 @@ function openContractModal(q){
         if (sp.type === "tax" && sp.total){ taxTotal += sp.total; taxVat += sp.vat; }
       });
     } catch (e) {}
-    var txt = "매출(공급가액) " + won(supply) + " − 일당 " + won(day) + (exp ? " − 경비 " + won(exp) : "") + " = 예상 순수익 " + profitText(net);
+    var txt = "매출(공급가액) " + won(supply) + (hasMat ? " − 매입가 " + won(mat) : "") + " − 일당 " + won(day) + (exp ? " − 경비 " + won(exp) : "") + " = 예상 순수익 " + profitText(net)
+      + (hasMat && supply > 0 ? " (마진율 " + fmtRatePct(net / supply) + ")" : "");
     if (taxTotal > 0) txt += " · 일당에 계산서 총액 " + won(taxTotal) + " (부가세 " + won(taxVat) + " 포함) 반영";
     var basis = o.cash ? " · 현금결제 부가세 0 기준" : (o.unset ? " · 부가세 미정(10%) 기준" : " · 부가세 별도(공급가액) 기준");
     el.className = "crew-live" + (net < 0 ? " minus" : "");
@@ -11118,17 +11173,42 @@ function openContractModal(q){
     var exp = (expBase === "" && !fuelWon) ? "" : (Number(expBase) || 0) + fuelWon;
     var spend = (Number(day) || 0) + (Number(exp) || 0);
     var hasCost = day !== "" || exp !== "";
-    var profit = (hasCost && m.supply !== "") ? Number(m.supply) - spend : null;
+    /* 🧮 신규 설치는 매입가(price_admin)·일당·경비를 뺀 마진을 보여 준다 (2027-01-01) */
+    var sdRawQ = quoteById(SEDIT_ID);
+    var sdQ = sdRawQ ? effectiveQuote(sdRawQ) : null;
+    var sdIsNew = !!(sdQ && isNewBoothQuote(sdQ));
+    var sdMat = null, sdMatWhy = "";
+    if (sdIsNew){
+      var sdMc = psQuoteMatCost(sdQ);
+      if (sdMc.ok) sdMat = sdMc.supply; else sdMatWhy = sdMc.whyText || "원가 미수신";
+    }
+    var sdHasMat = sdMat !== null;
+    var profit = null;
+    if (sdIsNew) profit = (sdHasMat && m.supply !== "") ? Number(m.supply) - sdMat - spend : null;
+    else profit = (hasCost && m.supply !== "") ? Number(m.supply) - spend : null;
     var pel = document.getElementById("sd-profit");
     pel.textContent = profit == null ? "—" : profitText(profit);
     pel.classList.toggle("loss", profit != null && profit < 0);
     pel.classList.toggle("plus", profit != null && profit >= 0);
-    put("sd-profit-note", profit == null
-      ? "일당·경비를 입력하면 순수익(공급가액 − 일당 − 경비)이 바로 계산됩니다. ⛽ 유류·하이패스는 주소만 있으면 자동으로 들어갑니다."
-      : "순수익 = 매출(공급가액 " + won(m.supply) + " · 부가세 별도 기준) − 일당 " + won(day) + crewTaxNote(crewRead("sd")) + " − 경비 " + won(exp)
+    var sdNote;
+    if (sdIsNew && !sdHasMat){
+      sdNote = "매입가 미산출(" + sdMatWhy + ") — 계약금액 전체를 순수익으로 잡지 않습니다. 등급·규격(가로·세로)을 확인해 주세요.";
+    } else if (sdIsNew && m.supply === ""){
+      sdNote = "공급가액을 입력하면 매입가 " + won(sdMat) + "를 뺀 순수익(마진)이 바로 계산됩니다 · 부가세 별도(공급가액) 기준";
+    } else if (sdIsNew){
+      sdNote = "순수익(마진) = 매출(공급가액 " + won(m.supply) + " · 부가세 별도 기준) − 매입가 " + won(sdMat) + " − 일당 " + won(day) + crewTaxNote(crewRead("sd")) + " − 경비 " + won(exp)
         + (fuelWon && expBase !== "" ? " (기타 " + won(expBase) + " + ⛽ " + won(fuelWon) + ")" : (fuelWon ? " (⛽ 유류·하이패스 포함)" : ""))
-        + " = " + profitText(profit) + (profit < 0 ? " · 적자" : " · 흑자"));
-    crewLivePaint("sd", { supply: m.supply, day: dayN, expense: (Number(exp) || 0), cash: m.cash, unset: m.unset });
+        + " = " + profitText(profit) + (profit != null && Number(m.supply) > 0 ? " · 마진율 " + fmtRatePct(profit / Number(m.supply)) : "") + (profit != null ? (profit < 0 ? " · 적자" : " · 흑자") : "");
+    } else {
+      sdNote = profit == null
+        ? "일당·경비를 입력하면 순수익(공급가액 − 일당 − 경비)이 바로 계산됩니다. ⛽ 유류·하이패스는 주소만 있으면 자동으로 들어갑니다."
+        : "순수익 = 매출(공급가액 " + won(m.supply) + " · 부가세 별도 기준) − 일당 " + won(day) + crewTaxNote(crewRead("sd")) + " − 경비 " + won(exp)
+          + (fuelWon && expBase !== "" ? " (기타 " + won(expBase) + " + ⛽ " + won(fuelWon) + ")" : (fuelWon ? " (⛽ 유류·하이패스 포함)" : ""))
+          + " = " + profitText(profit) + (profit < 0 ? " · 적자" : " · 흑자");
+    }
+    put("sd-profit-note", sdNote);
+    crewLivePaint("sd", { supply: m.supply, day: dayN, expense: (Number(exp) || 0), cash: m.cash, unset: m.unset,
+      mat: sdHasMat ? sdMat : null, noMat: !!(sdIsNew && !sdHasMat), matWhy: sdMatWhy, newInstall: sdIsNew });
   }
   function openSchedEdit(id){
     var raw = quoteById(id);
@@ -11411,6 +11491,8 @@ function openContractModal(q){
   function monthSum(dated, ym){
     var out = { sales: 0, vat: 0, bill: 0, cost: 0, salesN: 0, costN: 0, cash: 0, taxed: 0, exclN: 0, exclWon: 0,
                 labor: 0, laborPaid: 0, laborUnpaid: 0, other: 0, otherBase: 0, otherFuel: 0,
+                matCost: 0, margin: 0, marginN: 0, marginNoLaborN: 0, newSales: 0,
+                noMatN: 0, noMatSupply: 0, noMatSpend: 0, noMatNames: [],
                 wageOnlyN: 0, wageOnly: [], people: [], _rows: [] };
     var peopleMap = {};
     function person(name, legacy){
@@ -11451,12 +11533,24 @@ function openContractModal(q){
           if (em.pay === "현금결제") out.cash += em.supply; else out.taxed += em.supply;
         }
         var xc = extCost(i.e);
+        var xSpend = 0;
         if (xc.hasCost){
-          out.cost += xc.spend; out.costN++;
+          out.cost += xc.spend; out.costN++; xSpend = xc.spend;
           out.other += Number(xc.expense) || 0;
           out.otherBase += Number(xc.expenseBase) || 0;
           out.otherFuel += Number(xc.fuelTotal) || 0;
           addLabor(xc.crews, i.e.laborPaid || [], "ext", i.e.id, i.date);
+        }
+        /* 🧮 외부 계약 ‘신규’ — 계약금액 전체가 아니라 마진(매입가·일당·경비 차감)만 순이익에 넣는다 (2027-01-01) */
+        if (String(i.e && i.e.kind || "") === "신규" && em.supply > 0){
+          var xmg = extMarginOf(i.e, em);
+          if (xmg && xmg.ok){
+            out.matCost += xmg.mat; out.margin += xmg.margin; out.marginN++; out.newSales += xmg.supply;
+            if (xmg.noLabor) out.marginNoLaborN++;
+          } else {
+            out.noMatN++; out.noMatSupply += em.supply; out.noMatSpend += xSpend;
+            out.noMatNames.push(String(i.e.name || "이름 없음"));
+          }
         }
         return;
       }
@@ -11470,6 +11564,7 @@ function openContractModal(q){
         if (payOf(i.q) === "현금결제") out.cash += ms; else out.taxed += ms;
       }
       var cc = costOf(i.q);
+      var qSpend = 0;
       if (cc.hasCost){
         /* ⛽ 자동 유류·하이패스는 ‘실제로 갈 작업’에만 월 손익에 넣는다 —
            희망일만 있는 미확정 견적(금액·단계 전)까지 차량비를 물리면 매출 없는 달의 순수익이 줄어 보인다.
@@ -11477,7 +11572,7 @@ function openContractModal(q){
         var committed = cc.day !== "" || cc.expenseBase !== "" || (Number(mm.supply) || 0) > 0
           || ["reserved", "done"].indexOf(stageOf(i.q)) >= 0;
         if (committed){
-          out.cost += cc.spend; out.costN++;
+          out.cost += cc.spend; out.costN++; qSpend = cc.spend;
           out.other += Number(cc.expense) || 0;
           out.otherBase += Number(cc.expenseBase) || 0;
           out.otherFuel += Number(cc.fuelWon) || 0;
@@ -11495,6 +11590,18 @@ function openContractModal(q){
         }
         else { out.exclN++; out.exclWon += cc.spend; }
       }
+      /* 🧮 신규 설치 — 계약금액 전체를 순수익으로 잡지 않고 마진(공급가액 − 매입가 − 일당 − 경비)만 합산한다 (2027-01-01).
+         매입가를 산출할 수 없는 건은 계약금액을 순수익에 넣지 않고 따로 표시한다(부풀림 0). */
+      if (isNewBoothQuote(i.q) && ms > 0){
+        var qmg = newInstallMarginOf(i.q, mm);
+        if (qmg && qmg.ok){
+          out.matCost += qmg.mat; out.margin += qmg.margin; out.marginN++; out.newSales += qmg.supply;
+          if (qmg.noLabor) out.marginNoLaborN++;
+        } else {
+          out.noMatN++; out.noMatSupply += ms; out.noMatSpend += qSpend;
+          out.noMatNames.push(String((i.q && i.q.customer_name) || "성함 미기재"));
+        }
+      }
     });
     /* 🧮 일정 외 일당(wageOnly) — 달력·일정 카운트에는 안 뜨고 이번 달 손익·사람별에만 잡힌다 */
     extSchedAll().forEach(function(e){
@@ -11508,7 +11615,9 @@ function openContractModal(q){
       addLabor(xc2.crews, e.laborPaid || [], "ext", e.id, d);
     });
     out.laborUnpaid = Math.max(0, out.labor - out.laborPaid);
-    out.net = out.sales - out.cost;
+    /* 순이익 = 매출 − 인건비·기타 비용(out.cost) − 신규 설치 매입가 − (매입가 미산출 신규 건의 매출 − 그 건 비용)
+       → 신규 설치는 마진 합계만, 이전·기타는 종전처럼 매출 − 일당 − 경비가 들어간다 */
+    out.net = out.sales - out.cost - out.matCost - (out.noMatSupply - out.noMatSpend);
     return out;
   }
   function monthSumHtml(sum, mm, ym){
@@ -11523,6 +11632,12 @@ function openContractModal(q){
     var otherBase = Number(s.otherBase) || 0;
     var otherFuel = Number(s.otherFuel) || 0;
     var netNum = Number(s.net) || 0;
+    var matCost = Number(s.matCost) || 0;
+    var marginN = Number(s.marginN) || 0;
+    var marginAmt = Number(s.margin) || 0;
+    var newSales = Number(s.newSales) || 0;
+    var noMatN = Number(s.noMatN) || 0;
+    var newRateTxt = (newSales > 0 && marginN > 0) ? fmtRatePct(marginAmt / newSales) : "";
     var n0 = function(v){ return (v === "" || v == null || isNaN(v)) ? "—" : Number(v).toLocaleString("ko-KR"); };
     /* 2026-12-25 TOP2 — 1줄 요약 기본 접힘. 매출·순익 숫자는 접힌 상태에서도 항상 노출, 펼치면 기존 카드 그대로 */
     var h = '<details class="msum-fold"' + (state.schedMsOpen ? ' open' : '') + '>'
@@ -11536,19 +11651,23 @@ function openContractModal(q){
       + '</summary>'
       + '<div class="msum dw-msum">'
       + '<div class="dw-mhead"><b>' + esc(yyyy + "년 " + mNum + "월 손익") + '</b><span>공급가액 기준 · 부가세 별도</span></div>'
-      + '<div class="mi"><span>총 매출 (공급가액)</span><b>' + won(s.sales) + '</b>'
+      + '<div class="mi"><span>총 매출 (공급가액)</span><b data-msum-v="sales">' + won(s.sales) + '</b>'
         + '<i class="dw-msub">' + (Number(s.salesN) || 0) + '건 · 부가세 별도</i></div>'
-      + '<div class="mi"><span>인건비 (일당)</span><b>' + won(labor) + '</b>'
+      + '<div class="mi mat" data-msum="mat"><span>매입가 (신규 설치)</span><b data-msum-v="mat">' + won(matCost) + '</b>'
+        + '<i class="dw-msub">' + (marginN ? ('신규 ' + marginN + '건' + (newRateTxt ? ' · 마진율 ' + newRateTxt : '')) : '신규 설치 없음')
+        + (noMatN ? ' · 미산출 ' + noMatN + '건 제외' : '') + '</i></div>'
+      + '<div class="mi"><span>인건비 (일당)</span><b data-msum-v="labor">' + won(labor) + '</b>'
         + '<i class="dw-msub">' + (labor > 0 ? "지급 " + won(laborPaid) + " · 미지급 " + won(laborUnpaid) : "일당 없음") + '</i></div>'
-      + '<div class="mi"><span>기타 비용</span><b>' + won(other) + '</b>'
+      + '<div class="mi"><span>기타 비용</span><b data-msum-v="other">' + won(other) + '</b>'
         + '<i class="dw-msub">경비 ' + won(otherBase) + ' + ⛽ ' + won(otherFuel) + '</i></div>'
-      + '<div class="mi net' + ((Number(s.net) || 0) < 0 ? " minus" : "") + '"><span>예상 순이익</span><b>' + profitText(Number(s.net) || 0) + '</b>'
-        + '<i class="dw-msub">매출 − 인건비 − 기타 비용</i></div>'
+      + '<div class="mi net' + ((Number(s.net) || 0) < 0 ? " minus" : "") + '" data-msum="net"><span>예상 순이익</span><b data-msum-v="net">' + profitText(Number(s.net) || 0) + '</b>'
+        + '<i class="dw-msub">' + (marginN ? ('신규 마진 ' + profitText(marginAmt) + (newRateTxt ? ' (' + newRateTxt + ')' : '') + ' + 그 외 순수익') : '매출 − 인건비 − 기타 비용') + '</i></div>'
       + '<div class="mcap">부가세 ' + won(s.vat) + ' · 총 청구액 ' + won(s.bill)
         + (s.salesN ? ' (현금 ' + won(s.cash) + ' · 그 외 ' + won(s.taxed) + ')' : '')
         + (s.wageOnlyN ? ' · 일정 외 일당 ' + s.wageOnlyN + '건' : '') + '</div>'
       + (s.exclN ? '<div class="mcap"><i class="mexcl" title="희망일만 있는 미확정 ' + s.exclN + '건 (⛽ ' + won(s.exclWon) + ')은 이번 달 합계에서 뺐습니다 — 건별 일정 줄에는 그대로 보입니다">미확정 ' + s.exclN + '건 제외</i></div>' : '')
-      + '<div class="mcap">매출 = 공급가액 기준(부가세 제외) ' + (Number(s.salesN) || 0) + '건 · 순수익 = 총 매출 − 인건비(일당) − 기타 비용(경비+⛽ 유류·하이패스 자동, 희망일만 있는 미확정 건 제외)</div>';
+      + (noMatN ? '<div class="mcap"><i class="mexcl" data-msum="nomat" title="매입가를 자동 산출할 수 없는 신규 설치 ' + noMatN + '건(계약 공급가액 ' + won(s.noMatSupply) + ')은 계약금액 전체를 순이익으로 잡지 않고 이번 달 순이익 합계에서 뺐습니다 — ' + esc((s.noMatNames || []).join(", ")) + '">매입가 미산출 ' + noMatN + '건 제외 (' + won(s.noMatSupply) + ')</i></div>' : '')
+      + '<div class="mcap" data-msum="basis">매출 = 공급가액 기준(부가세 제외) ' + (Number(s.salesN) || 0) + '건 · 신규 설치 순수익 = 공급가액 − 매입가(관리자 원가, 부가세 제외 환산) − 일당 − 경비 = <b>마진</b> (마진율 = 마진 ÷ 공급가액) · 이전·기타 = 매출 − 일당 − 경비 · 경비에 ⛽ 유류·하이패스 자동 포함 · 희망일만 있는 미확정 건 제외</div>';
     var ppl = Array.isArray(s.people) ? s.people : [];
     if (ppl.length){
       h += '<details class="dw-people">'
@@ -11988,12 +12107,14 @@ function openContractModal(q){
   /* 카드·월 손익이 같이 보는 통합 모델 — 공용 payLineHtml 에 그대로 들어간다 */
   function extModel(e){
     var em = extMoney(e), xc = extCost(e), dep = extDep(e);
+    /* 🧮 외부 계약 ‘신규’ 도 같은 신규 설치 마진(매입가 − 일당 − 경비)으로 순수익을 계산한다 (2027-01-01) */
+    var xMarg = (String(e && e.kind || "") === "신규" && Number(em.supply) > 0) ? extMarginOf(e, em) : null;
     return { pay: em.pay, supply: em.supply, vat: em.vat, total: em.total, base: em.base,
              deposit: dep, balance: em.total ? Math.max(0, em.total - dep) : null,
              day: xc.day, crews: xc.crews, paidList: LABOR.paidMatch(xc.crews, e.laborPaid || []),
              wageKind: "ext", wageId: String(e.id || ""),
              expense: xc.expense, expenseBase: xc.expenseBase,
-             fuelWon: xc.fuelTotal, fuel: xc.fuel, profit: xc.profit };
+             fuelWon: xc.fuelTotal, fuel: xc.fuel, profit: xMarg ? null : xc.profit, margin: xMarg };
   }
   /* 🧭 해체지·설치지 자동 분류 — 구분에 따라 어느 쪽 주소를 쓰는지 정한다.
      신규 = 설치지만 · 판매·철거 = 해체지(철거지)만 · 이전·기타 = 둘 다. */
@@ -12357,19 +12478,43 @@ function openContractModal(q){
     var exp = (expBase === "" && !fuelWon) ? "" : (Number(expBase) || 0) + fuelWon;
     var spend = (dayN || 0) + (Number(exp) || 0);
     var hasCost = dayN > 0 || exp !== "";
-    var profit = (hasCost && full.supply !== "") ? Number(full.supply) - spend : null;
+    /* 🧮 외부 계약 ‘신규’ — 매입가(price_admin)·일당·경비를 뺀 마진 (2027-01-01) */
+    var exForm = extFormNow();
+    var exIsNew = String(exForm.kind || "") === "신규";
+    var exMat = null, exMatWhy = "";
+    if (exIsNew){
+      var exMc = psQuoteMatCost(extNewPseudoQuote(exForm));
+      if (exMc.ok) exMat = exMc.supply; else exMatWhy = exMc.whyText || "원가 미수신";
+    }
+    var exHasMat = exMat !== null;
+    var profit = null;
+    if (exIsNew) profit = (exHasMat && full.supply !== "") ? Number(full.supply) - exMat - spend : null;
+    else profit = (hasCost && full.supply !== "") ? Number(full.supply) - spend : null;
     var pel = document.getElementById("ext-profit");
     if (pel){
       pel.textContent = profit == null ? "—" : profitText(profit);
       pel.classList.toggle("loss", profit != null && profit < 0);
       pel.classList.toggle("plus", profit != null && profit >= 0);
     }
-    put("ext-profit-note", profit == null
-      ? "일당·경비를 입력하면 예상 순수익(공급가액 − 일당 − 경비)이 바로 계산됩니다. ⛽ 유류·하이패스는 주소만 있으면 자동으로 들어갑니다."
-      : "예상 순수익 = 매출(공급가액 " + won(full.supply) + (acAmtNow > 0 ? " · 에어컨 포함" : "") + " · 부가세 별도 기준) − 일당 " + won(dayN) + crewTaxNote(crews) + " − 경비 " + won(exp)
+    var exNote;
+    if (exIsNew && !exHasMat){
+      exNote = "매입가 미산출(" + exMatWhy + ") — 계약금액 전체를 순수익으로 잡지 않습니다. 부스 유형·규격(가로·세로)을 확인해 주세요.";
+    } else if (exIsNew && full.supply === ""){
+      exNote = "공급가액을 입력하면 매입가 " + won(exMat) + "를 뺀 예상 순수익(마진)이 바로 계산됩니다 · 부가세 별도(공급가액) 기준";
+    } else if (exIsNew){
+      exNote = "예상 순수익(마진) = 매출(공급가액 " + won(full.supply) + (acAmtNow > 0 ? " · 에어컨 포함" : "") + " · 부가세 별도 기준) − 매입가 " + won(exMat) + " − 일당 " + won(dayN) + crewTaxNote(crews) + " − 경비 " + won(exp)
         + (fuelWon && expBase !== "" ? " (기타 " + won(expBase) + " + ⛽ " + won(fuelWon) + ")" : (fuelWon ? " (⛽ 유류·하이패스 포함)" : ""))
-        + " = " + profitText(profit) + (profit < 0 ? " · 적자" : " · 흑자"));
-    crewLivePaint("ext", { supply: full.supply, day: dayN, expense: (Number(exp) || 0), cash: full.cash, unset: full.unset });
+        + " = " + profitText(profit) + (profit != null && Number(full.supply) > 0 ? " · 마진율 " + fmtRatePct(profit / Number(full.supply)) : "") + (profit != null ? (profit < 0 ? " · 적자" : " · 흑자") : "");
+    } else {
+      exNote = profit == null
+        ? "일당·경비를 입력하면 예상 순수익(공급가액 − 일당 − 경비)이 바로 계산됩니다. ⛽ 유류·하이패스는 주소만 있으면 자동으로 들어갑니다."
+        : "예상 순수익 = 매출(공급가액 " + won(full.supply) + (acAmtNow > 0 ? " · 에어컨 포함" : "") + " · 부가세 별도 기준) − 일당 " + won(dayN) + crewTaxNote(crews) + " − 경비 " + won(exp)
+          + (fuelWon && expBase !== "" ? " (기타 " + won(expBase) + " + ⛽ " + won(fuelWon) + ")" : (fuelWon ? " (⛽ 유류·하이패스 포함)" : ""))
+          + " = " + profitText(profit) + (profit < 0 ? " · 적자" : " · 흑자");
+    }
+    put("ext-profit-note", exNote);
+    crewLivePaint("ext", { supply: full.supply, day: dayN, expense: (Number(exp) || 0), cash: full.cash, unset: full.unset,
+      mat: exHasMat ? exMat : null, noMat: !!(exIsNew && !exHasMat), matWhy: exMatWhy, newInstall: exIsNew });
   }
   function extFormClear(){
     ["ext-name","ext-phone","ext-supply-in","ext-total-in","ext-deposit","ext-expense","ext-from","ext-ffl","ext-to","ext-tfl","ext-memo","ext-wake","ext-depart","ext-mins","ext-km","ext-listing-url"].forEach(function(id){
@@ -16215,6 +16360,11 @@ function openContractModal(q){
     if (cst.hasCost && cst.profit != null && Number(mFull.supply) !== Number(m.supply) && Number(mFull.supply) > 0){
       profitShow = Number(mFull.supply) - (Number(cst.spend) || 0);
     }
+    /* 🧮 신규 설치는 계약금액이 아니라 매입가·일당·경비를 뺀 마진과 마진율로 (2027-01-01) */
+    var qMarg = (isNewBoothQuote(q) && Number(mFull.supply) > 0) ? newInstallMarginOf(q, mFull) : null;
+    var profitLineOn = !!(qMarg || cst.hasCost);
+    var profitMat = (qMarg && qMarg.ok) ? qMarg.mat : null;
+    var profitNoMat = !!(qMarg && !qMarg.ok);
     var balParts = [];
     if (optSync && optSync.add > 0) balParts.push("옵션 +" + won(optSync.add));
     if (acAmtCard > 0) balParts.push("에어컨 +" + won(acAmtCard));
@@ -16249,8 +16399,11 @@ function openContractModal(q){
       + (acAmtCard > 0
           ? '  <div class="vat-note money-airconsync" data-amt="airconsync" data-add="' + acAmtCard + '" data-mode="' + esc(qiAirconMode(acDocCard)) + '" data-total="' + mFull.total + '" data-bl="' + (mFull.balance == null ? "" : mFull.balance) + '">❄️ ' + esc(acNameCard) + ' +' + won(acAmtCard) + ' 포함 — 총액 ' + won(mFull.total) + (mFull.balance != null ? ' · 잔금 ' + won(mFull.balance) : '') + '</div>'
           : '')
-      + (cst.hasCost
-          ? '  <div class="vat-note money-profit" data-amt="profit" data-day="' + esc(cst.day) + '" data-exp="' + esc(cst.expense) + '" data-fuel="' + esc(cst.fuelWon || 0) + '">일당 <b>' + won(cst.day) + '</b> · 경비 <b>' + won(cst.expense) + '</b> · 순수익 <b class="' + (profitShow != null && profitShow < 0 ? "loss" : "plus") + '">' + profitText(profitShow) + '</b>'
+      + (profitLineOn
+          ? '  <div class="vat-note money-profit" data-amt="profit" data-day="' + esc(cst.day) + '" data-exp="' + esc(cst.expense) + '" data-fuel="' + esc(cst.fuelWon || 0) + '"' + (qMarg ? ' data-margin="1" data-nomat="' + (profitNoMat ? "1" : "0") + '"' + (profitMat != null ? ' data-mat="' + esc(profitMat) + '"' : '') : '') + '>'
+            + (qMarg
+                ? moneyProfitInner({ mat: profitMat, noMat: profitNoMat, day: cst.day, expense: cst.expense, supply: mFull.supply })
+                : ('일당 <b>' + won(cst.day) + '</b> · 경비 <b>' + won(cst.expense) + '</b> · 순수익 <b class="' + (profitShow != null && profitShow < 0 ? "loss" : "plus") + '">' + profitText(profitShow) + '</b>'))
             + (cst.fuelWon > 0 ? ' <span class="fuel-tag" title="경비에 ⛽ 유류·하이패스 ' + won(cst.fuelWon) + ' 자동 포함">⛽ ' + fuelMan(cst.fuelWon) + ' 포함</span>' : '') + '</div>'
           : '')
       + '</div>';
@@ -20361,7 +20514,11 @@ function openContractModal(q){
   }
   function psCostBase(g, dim, shipKey, day){
     if (!PS_COST) return null;
-    var b = PS_COST.base || {};
+    return psCostBaseCore(PS_COST.base || {}, g, dim, shipKey, day);
+  }
+  /* 매입가 계산 본체 — 스튜디오(현재 PS 상태)와 일정 마진(견적 사양)이 같은 함수를 쓴다(2027-01-01 분리) */
+  function psCostBaseCore(b, g, dim, shipKey, day){
+    b = b || {};
     var aFloor = dim.w * dim.d / 1e6, aWall = 2 * (dim.w + dim.d) * dim.h / 1e6;
     var rF = aFloor / 4, rW = aWall / 18.24;
     var wMul = psWallMul(g, dim);
@@ -20380,7 +20537,14 @@ function openContractModal(q){
     var labor = one * dIn;
     var total = matF + matW + work + door + (b.PSP || 0) + (b.PSS || 0) + shipRow.add + labor;
     /* 인건비(labor)·시공일수(days)를 함께 돌려준다 — 매입가 카드에 “인건비 N일 XX원 포함”으로 표기 */
-    return { total: total, labor: labor, days: dIn };
+    return { total: total, labor: labor, days: dIn, shipAdd: shipRow.add };
+  }
+  /* 옵션 매입 원가 — price_admin.opt, 없으면 공개 기준계수(bp) ÷ 1.23 (스튜디오 매입가·일정 마진 공용) */
+  function psOptCostOf(o, dim){
+    if (!o || !PS_COST) return 0;
+    var c = (PS_COST.opt || {})[o.k];
+    if (c === null || c === undefined) c = Math.round(psOptBp(o, dim) / 1.23);
+    return Number(c) || 0;
   }
   function psMarginInfo(){
     if (!PS_COST) return null;
@@ -20391,9 +20555,7 @@ function openContractModal(q){
     PS_OPTS.forEach(function(o){
       var op = psOptPrice(o, dim);
       if (!psOptOn(o) || !(op > 0)) return;
-      /* 서버 원가표에 없는 신규 옵션은 산출 기준(bp)에서 역산한다 — opt_mul 1.23 */
-      var c = (PS_COST.opt || {})[o.k];
-      if (c === null || c === undefined) c = Math.round(psOptBp(o, dim) / 1.23);   /* 서버 원가표에 없는 옵션은 기준 계수(bp)에서 역산 — opt_mul 1.23 */
+      var c = psOptCostOf(o, dim);   /* 서버 원가표에 없는 옵션은 기준 계수(bp) ÷ 1.23 로 역산 */
       optCost += c; rows.push({ t: o.t, price: op, cost: c });
     });
     if (psCustWinOn()){ var cwM = PS.custWin, cwCost = Math.round(Number(cwM.cost) || 0);
@@ -20405,6 +20567,81 @@ function openContractModal(q){
              rate: p.total ? margin / p.total : 0, rows: rows, total: p.total,
              labor: cb.labor, days: cb.days, laborOne: Math.round(((PS_COST.base || {}).PSDY || 0) * 1.1) };
   }
+  /* ---- 🧮 신규 설치 마진 — 일정 순수익에 스튜디오 매입가 계산을 그대로 재사용 (2027-01-01) ----
+     대표님 지시(#dev #5185·#5186): 일정 화면의 신규 설치 순수익이 계약금액에 가깝게 잡혀 월 수익이 부풀려지던 것을
+     관리자 시스템의 마진 계산(price_admin 매입가 계수)으로 바로잡는다.
+       · 매입가 = 자재(판·마감재·벽체) + 재단·제작 공임 + 방음도어 + 합판·부자재 + 운송 + 옵션 원가
+         → psCostBase(스튜디오 ‘매입가 · 마진’ 카드)와 psOptCostOf 를 그대로 쓴다(중복 계산 0).
+       · 스튜디오 매입가의 현장 시공 인건비(PSDY×1.1×일수)는 넣지 않는다 — 일정에 기록한
+         실제 작업자 일당([인건비])을 직접비용으로 따로 뺀다(이중 계상 금지).
+       · 스튜디오 매입가는 부가세 포함 기준(판매가 총액과 비교)이므로 공급가액 기준으로 ÷1.1 환산해
+         일정 손익의 매출(공급가액)과 같은 기준에서 뺀다 → 마진율은 스튜디오 마진율과 같은 비율.
+       · 마진 = 공급가액 − 매입가(공급가액 환산) − 작업자 일당 − 경비(기타 + ⛽ 유류·하이패스)
+       · 매입가를 산출할 수 없으면(등급·규격 없음, price_admin 미수신) ok=false —
+         계약금액 전체를 순수익으로 잡지 않고 월 순이익 합계에서도 뺀다(부풀림 0). */
+  function psQuoteMatCost(q){
+    if (!PS_COST || !PS_COST.base) return { ok:false, why:"no-rpc", whyText: (PS_COST_ERR ? "서버 원가를 받지 못했습니다" : "서버 원가 불러오는 중") };
+    if (!q) return { ok:false, why:"no-quote", whyText:"견적 정보 없음" };
+    var gKey = apxGradeKey(q);
+    if (!gKey) return { ok:false, why:"no-grade", whyText:"등급 미지정" };
+    var dim = apxDims(q);
+    if (!(dim && dim.w >= 800 && dim.d >= 800)) return { ok:false, why:"no-size", whyText:"규격 미지정" };
+    var g = psGradeOf(gKey);
+    var rg = psRegionFind(String(q.to_region || q.from_region || ""));
+    var shipKey = (rg && rg.k) ? rg.k : "metro";
+    var cb = psCostBase(g, dim, shipKey, 0);   /* day 0 — 현장 시공 인건비 제외(실제 일당은 일정이 뺀다) */
+    if (!cb || !(cb.total > 0)) return { ok:false, why:"no-cost", whyText:"원가 계산 불가" };
+    var optCost = 0, optN = 0, unknown = [];
+    apxOptKeys(q).forEach(function(k){
+      var o = null; PS_OPTS.forEach(function(x){ if (x.k === k) o = x; });
+      if (!o) return;
+      if (o.only && o.only !== gKey) return;
+      if (!(psOptPrice(o, dim) > 0)) return;
+      var c = psOptCostOf(o, dim);
+      if (!(c > 0)){ unknown.push(o.t); return; }
+      optCost += c; optN++;
+    });
+    var incl = cb.total + optCost;
+    if (!(incl > 0)) return { ok:false, why:"no-cost", whyText:"원가 계산 불가" };
+    return { ok:true, incl: Math.round(incl), supply: Math.round(incl / 1.1), baseIncl: Math.round(cb.total),
+             optIncl: Math.round(optCost), optN: optN, unknown: unknown, grade: g.t, w: dim.w, d: dim.d };
+  }
+  /* 신규 설치 견적 1건의 마진 — 공급가액 − 매입가 − 작업자 일당 − 경비 = 마진, 마진율 = 마진 ÷ 공급가액 */
+  function newInstallMarginOf(q, m){
+    var mm = m || quoteMoneyFull(q);
+    var supply = Number(mm && mm.supply) || 0;
+    var c = costOf(q);
+    var day = Number(c.day) || 0;
+    var exp = Number(c.expense) || 0;
+    var spend = day + exp;
+    var mc = psQuoteMatCost(q);
+    if (!mc.ok) return { ok:false, why: mc.why, whyText: mc.whyText, supply: supply, day: day, expense: exp, mat: null };
+    if (!(supply > 0)) return { ok:false, why:"no-supply", whyText:"금액 미입력", supply: supply, day: day, expense: exp, mat: mc.supply };
+    var margin = supply - mc.supply - spend;
+    return { ok:true, supply: supply, mat: mc.supply, matIncl: mc.incl, matBase: mc.baseIncl, matOpt: mc.optIncl, optN: mc.optN, optUnknown: mc.unknown,
+             day: day, expense: exp, spend: spend, margin: margin, rate: supply > 0 ? margin / supply : 0,
+             noLabor: !(day > 0), grade: mc.grade };
+  }
+  /* 외부 계약 ‘신규’ 일정 → 견적과 같은 사양 파서(apxGradeKey·apxDims·apxOptKeys)를 쓰기 위한 임시 견적 모양 */
+  function extNewPseudoQuote(e){
+    e = e || {};
+    return { id: String(e.id || ""), brand: "[신규부스] " + String(e.type || ""), booth_type: String(e.type || ""),
+             width_mm: Math.round(Number(e.w) || 0), depth_mm: Math.round(Number(e.d) || 0),
+             height_mm: Math.round(Number(e.h) || 0), memo: "", to_region: String(e.to || "") };
+  }
+  function extMarginOf(e, em){
+    em = em || extMoney(e);
+    var supply = Number(em.supply) || 0;
+    var xc = extCost(e);
+    var day = Number(xc.day) || 0, exp = Number(xc.expense) || 0, spend = day + exp;
+    var mc = psQuoteMatCost(extNewPseudoQuote(e));
+    if (!mc.ok) return { ok:false, why: mc.why, whyText: mc.whyText, supply: supply, day: day, expense: exp, mat: null };
+    if (!(supply > 0)) return { ok:false, why:"no-supply", whyText:"금액 미입력", supply: supply, day: day, expense: exp, mat: mc.supply };
+    var margin = supply - mc.supply - spend;
+    return { ok:true, supply: supply, mat: mc.supply, matIncl: mc.incl, day: day, expense: exp, spend: spend,
+             margin: margin, rate: supply > 0 ? margin / supply : 0, noLabor: !(day > 0), grade: mc.grade };
+  }
+  function fmtRatePct(r){ var x = Number(r) || 0; return (Math.round(x * 1000) / 10).toFixed(1) + "%"; }
   function psQuoteInfo(){
     var p = psPrice();
     var sp = moneySplit(p.total, "total", 0.1);
