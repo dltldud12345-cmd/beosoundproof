@@ -453,10 +453,22 @@
     if (!pswpModulePromise) pswpModulePromise = import('https://cdn.jsdelivr.net/npm/photoswipe@5.4.4/dist/photoswipe.esm.min.js');
     return pswpModulePromise;
   }
+  /* 2027-01-01 · 시공사례 뷰어 하단 CTA — 같은 조건 견적 직결.
+     new·clinic → quote.html?from=case · move → relocation.html?from=case.
+     사례 데이터에 등급·규격 실측 필드가 없어(제목·설명·분류뿐) 추측 프리필 없이 from=case 만 넘긴다. */
+  function caseCta(site, card){
+    var kind = (site && site.kind) || (card && card.getAttribute('data-kind')) || 'new';
+    var move = kind === 'move';
+    return {
+      href: move ? 'relocation.html?from=case' : 'quote.html?from=case',
+      label: move ? '비슷한 이전설치 견적 보기' : '이 사례처럼 신규 견적 보기'
+    };
+  }
   function openCasePhotos(card){
     var key = card.getAttribute('data-site');
     var site = siteData[key];
     if (!site || !site.photos || !site.photos.length) { openLbox(card); return; }
+    var cta = caseCta(site, card);
     var items = site.photos.map(function(p){
       return { src: p.src, width: p.width, height: p.height, alt: p.alt || site.title, cap: p.cap || '', title: site.title, tag: site.tag || '' };
     });
@@ -471,7 +483,10 @@
         wheelToZoom: true,
         pinchToClose: true,
         closeOnVerticalDrag: false,
-        padding: { top: 60, bottom: 96, left: 0, right: 0 }
+        /* 하단 캡션 + CTA 버튼이 사진을 가리지 않게 아래 여백을 넓힌다(2027-01-01) */
+        paddingFn: function(vp){
+          return { top: 60, bottom: vp.x <= 640 ? 178 : 150, left: 0, right: 0 };
+        }
       });
       pswp.on('afterInit', function(){
         var ui = document.createElement('div');
@@ -482,7 +497,9 @@
           + '</div>'
           + '<button type="button" class="pswp-btn pswp-prev" aria-label="이전 사진"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>'
           + '<button type="button" class="pswp-btn pswp-next" aria-label="다음 사진"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>'
-          + '<div class="pswp-cap"><em hidden></em><b></b><span></span></div>';
+          + '<div class="pswp-cap"><em hidden></em><b></b><span></span>'
+          + '<a class="pswp-cta" href="' + cta.href + '">' + cta.label
+          + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></a></div>';
         pswp.element.appendChild(ui);
         pswp.element.setAttribute('data-lenis-prevent', '');
         var countEl = ui.querySelector('.pswp-count');
@@ -530,6 +547,7 @@
   var lboxClose = document.getElementById('lboxClose');
   var lboxPrev = document.getElementById('lboxPrev');
   var lboxNext = document.getElementById('lboxNext');
+  var lboxCta = document.getElementById('lboxCta');
   var lbIndex = -1;
   var lbOpener = null;
   var lbList = [];
@@ -550,6 +568,13 @@
     var site = siteData[card.getAttribute('data-site')];
     if (!site) return;
     lbList = site.photos.map(function(p){ return { src: p.src, alt: p.alt, cap: p.cap, title: site.title, tag: site.tag || '' }; });
+    if (lboxCta) {
+      var cta = caseCta(site, card);
+      var ctaSvg = lboxCta.querySelector('svg');
+      lboxCta.href = cta.href;
+      lboxCta.textContent = cta.label;
+      if (ctaSvg) lboxCta.appendChild(ctaSvg);
+    }
     lbOpener = card;
     showSlide(0);
     lbox.hidden = false;
@@ -612,7 +637,7 @@
       if (e.key === 'ArrowRight') showSlide(lbIndex + 1);
       if (e.key === 'Tab') {
         // keep focus inside the lightbox
-        var f = [lboxClose, lboxPrev, lboxNext].filter(function(el){ return el && el.style.visibility !== 'hidden'; });
+        var f = [lboxClose, lboxPrev, lboxNext, lboxCta].filter(function(el){ return el && el.style.visibility !== 'hidden'; });
         if (!f.length) return;
         e.preventDefault();
         var idx = f.indexOf(document.activeElement);
