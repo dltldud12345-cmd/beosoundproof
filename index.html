@@ -1267,7 +1267,7 @@
 textarea.mk-control{min-height:96px;resize:vertical}
 .mk-control:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(46,156,134,.16)}
 .mk-control::placeholder{color:#6F777D}
-select.mk-control{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234F585F' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat:no-repeat;background-position:right 13px center;background-size:13px;padding-right:40px;}
+select.mk-control{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234F585F' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat:no-repeat;background-position:right 14px center;background-size:14px;padding-right:40px;}
 .mk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(238px,1fr));gap:clamp(14px,1.8vw,20px)}
 .mk-card{position:relative;display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:var(--r-card);overflow:hidden;transition:transform .22s var(--ease-out),box-shadow .22s var(--ease-out),border-color .2s var(--ease-out)}
 .mk-card:hover{transform:translateY(-3px);box-shadow:0 22px 40px -30px rgba(20,23,26,.55);border-color:rgba(46,156,134,.4)}
@@ -1302,7 +1302,10 @@ html.mk-open{overflow:hidden}
 /* 2026-12-29 · 매물 0건·오류로 빈 상태를 보여 줄 때는 필터·도움말을 접고 CTA 만 남긴다 (grid hidden 속성이 display:grid 에 먹히지 않던 것도 함께 수정) */
 .mk-grid[hidden]{display:none}
 .mk.is-zero .mk-filters,.mk.is-zero .mk-help{display:none}
-.mk-empty .mk-empty-ic{width:54px;height:54px;margin:0 auto 16px;border-radius:var(--r-card);background:var(--accent-tint);display:flex;align-items:center;justify-content:center;color:var(--accent-dark)}
+.mk-empty .mk-empty-ic{width:66px;height:66px;margin:0 auto 18px;border-radius:50%;background:radial-gradient(120% 120% at 30% 20%,#FBFDFC 0%,var(--accent-tint) 100%);border:1px solid rgba(27,110,96,.18);box-shadow:0 12px 26px -20px rgba(27,110,96,.6);display:flex;align-items:center;justify-content:center;color:var(--accent-dark)}
+.mk-empty .mk-empty-ic svg{width:31px;height:31px;display:block}
+.mk-top-acts .btn svg,.mk-empty .btn svg{width:14px;height:14px;stroke-width:1.5}
+.mk-top-acts .btn:hover svg,.mk-empty .btn:hover svg{transform:none}
 .mk-empty b{display:block;font-size:var(--fs-5);letter-spacing:-.03em}
 .mk-empty p{margin:10px auto 0;max-width:44em;font-size:var(--fs-4);line-height:1.8;color:var(--body)}
 .mk-empty .btn{margin-top:24px}
@@ -3185,7 +3188,7 @@ html.mk-open{overflow:hidden}
         </div>
         <div class="mk-top-acts">
           <button type="button" class="btn btn-line" id="mk-mine">내 매물 관리</button>
-          <button type="button" class="btn btn-ink" id="mk-register">+ 내 부스 무료 등록</button>
+          <button type="button" class="btn btn-ink" id="mk-register"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5.5v13M5.5 12h13"/></svg>내 부스 무료 등록</button>
         </div>
       </div>
 
@@ -3259,11 +3262,11 @@ html.mk-open{overflow:hidden}
 
       <div class="mk-empty" id="mk-empty" hidden>
         <span class="mk-empty-ic" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5 12 4l9 5.5"/><path d="M5 10v9h14v-9"/><path d="M9.5 19v-5h5v5"/></svg>
+          <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4.5" y="4.5" width="17.5" height="23" rx="2.2"/><rect x="7.4" y="7.4" width="11.7" height="17.2" rx="1"/><rect x="11.2" y="14.2" width="4.4" height="10.4" rx=".9"/><path d="M14.4 19.3h.01"/><path d="M25.2 9.4a4 4 0 0 1 0 5.4"/><path d="M27.4 7.6a6.9 6.9 0 0 1 0 9"/></svg>
         </span>
         <b id="mk-empty-title">아직 공개된 매물이 없습니다</b>
         <p id="mk-empty-text">첫 매물의 주인이 되어 주세요. 사진과 규격·희망가를 올려 주시면 대표님이 확인한 뒤 공개하고, 사는 분이 문의하면 해체·운반·재설치까지 직영 시공팀이 맡습니다.</p>
-        <button type="button" class="btn btn-ink" id="mk-register-2">+ 첫 매물 무료 등록하기</button>
+        <button type="button" class="btn btn-ink" id="mk-register-2"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5.5v13M5.5 12h13"/></svg>첫 매물 무료 등록하기</button>
       </div>
 
       <p class="mk-help">매물 정보는 등록자 책임으로 올라오며, 베오방음은 매물을 직접 보증 판매하지 않고 <b>매물 연결과 해체·운반·재설치</b>를 맡습니다. 판매자·구매자 연락처는 대표님만 볼 수 있고 방문자 화면에는 표시되지 않습니다.</p>
@@ -3369,7 +3372,7 @@ html.mk-open{overflow:hidden}
           <p id="mk-modal-desc"></p>
         </div>
         <button type="button" class="mk-x" id="mk-modal-x" aria-label="닫기" data-mk-close>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>
         </button>
       </div>
       <div class="mk-sheet-body" id="mk-modal-body"></div>
@@ -3387,7 +3390,7 @@ html.mk-open{overflow:hidden}
           <span id="mkc-sub">구매자·판매자 1:1 채팅 · 안전한 거래를 위해 연락처는 자동 가려집니다.</span>
         </div>
         <button type="button" class="mkc-x" id="mkc-close" aria-label="채팅 닫기" data-mkc-close>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>
         </button>
       </header>
       <div class="mkc-bar">
@@ -3400,7 +3403,7 @@ html.mk-open{overflow:hidden}
           <a class="mkc-quote" id="mkc-quote" href="quote.html">이전설치 견적 받기</a>
         </div>
       </div>
-      <p class="mkc-notice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>둘만의 1:1 대화 · 필요할 때만 베오방음을 불러요</p>
+      <p class="mkc-notice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10" width="15" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>둘만의 1:1 대화 · 필요할 때만 베오방음을 불러요</p>
       <div class="mkc-linkbox" id="mkc-linkbox" hidden>
         <span>전용 채팅방 링크 (지금 한 번만 보여드려요)</span>
         <input id="mkc-link" readonly aria-label="전용 채팅방 링크">
