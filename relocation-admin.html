@@ -382,6 +382,364 @@
   .auto-thumb{flex:0 0 auto;width:72px;height:72px;border-radius:9px;overflow:hidden;border:1px solid var(--line2);background:#fff}
   .auto-thumb:last-child:nth-child(n+1){margin-right:0}
   .auto-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+
+  /* ============================================================
+     2027-01-02 · Slot 4 — RELOCATION-ADMIN QUIET EDITORIAL GLASS
+     (admin.html · admin-editorial-glass.css 와 같은 --ed-* 시스템)
+     · 기존 클래스·ID·JS·저장 경로는 한 줄도 건드리지 않고 시각 규칙만 덧입힌다.
+     · 4축: ① 프로스트 헤어라인 스티키 헤더 ② 밑줄 탭(필 → 탭)
+            ③ 점(•) + 먹글씨 상태 표시 ④ 앰비언트 섀도 페이퍼 카드
+     · 터치 44px(≤900)·대비 4.5:1·360/390 가로넘침 0 유지.
+     ============================================================ */
+  :root{
+    --ed-ground:#F1EEE6;
+    --ed-paper:#FFFDF9;
+    --ed-ink:#14171A;
+    --ed-ink2:#2C3439;
+    --ed-body:#46515A;
+    --ed-muted:#5F6A72;
+    --ed-hair:rgba(20,23,26,.10);
+    --ed-hair2:rgba(20,23,26,.06);
+    --ed-accent:#1E7564;
+    --ed-accent-d:#155F51;
+    --ed-dot-new:#1E8E78;
+    --ed-dot-talk:#2F5BD0;
+    --ed-dot-res:#6346C4;
+    --ed-dot-done:#14171A;
+    --ed-dot-warn:#B4532A;
+    --ed-dot-idle:#8A949B;
+    --ed-shadow:0 1px 1px rgba(20,23,26,.03),0 18px 40px -32px rgba(20,23,26,.40);
+    --ed-shadow-hi:0 2px 4px rgba(20,23,26,.04),0 34px 80px -40px rgba(20,23,26,.50);
+    --ed-r:10px;
+    /* 레거시 팔레트 토큰을 에디토리얼 잉크로 재매핑(인라인 style="var(--muted)" 포함) */
+    --ink:#14171A; --ink2:#2C3439; --body:#46515A; --muted:#5F6A72;
+    --line:rgba(20,23,26,.10); --line2:rgba(20,23,26,.06);
+    --bg:#F1EEE6; --paper:#FFFDF9; --soft:#FAF7F1;
+    --accent:#1E7564; --accent-d:#155F51; --accent-t:rgba(30,117,100,.08);
+    --warn:#8A3A12; --warn-bg:rgba(180,83,42,.07);
+    --blue:#2F5BD0; --blue-bg:rgba(47,91,208,.07);
+    --shadow:var(--ed-shadow);
+  }
+
+  /* ---------- 0. 바탕 — 웜 페이퍼 + 옅은 자연광 ---------- */
+  html{background:#EEEBE2}
+  body{
+    background-color:var(--ed-ground);
+    background-image:
+      radial-gradient(1100px 520px at 10% -14%, rgba(30,117,100,.085), transparent 62%),
+      radial-gradient(1000px 520px at 104% -8%, rgba(126,108,78,.10), transparent 58%),
+      linear-gradient(180deg,#F7F4ED 0%,#F1EEE6 52%,#EEEBE2 100%);
+    background-repeat:no-repeat;
+    color:var(--ed-ink);
+  }
+  :focus-visible{outline:2px solid var(--ed-accent-d);outline-offset:2px;border-radius:4px}
+
+  /* ---------- 1. 스티키 프로스트 헤더 + 헤어라인 ---------- */
+  .topbar{
+    background:rgba(247,244,238,.72);
+    -webkit-backdrop-filter:blur(18px) saturate(140%);
+    backdrop-filter:blur(18px) saturate(140%);
+    border-bottom:1px solid var(--ed-hair);
+    box-shadow:0 1px 0 rgba(255,255,255,.55) inset;
+  }
+  .brand-mark{border-radius:3px;background:var(--ed-ink);box-shadow:none}
+  .brand-mark svg g{fill:#F7F4EE}
+  .brand-title{color:var(--ed-ink);letter-spacing:-.02em}
+  .brand-sub{
+    padding:0 0 0 8px;border-left:1px solid rgba(20,23,26,.22);border-radius:0;
+    background:transparent;color:var(--ed-muted);font-size:11.5px;font-weight:700;letter-spacing:.02em;
+    -webkit-backdrop-filter:none;backdrop-filter:none;
+  }
+  .tbtn{
+    border:1px solid var(--ed-hair);border-radius:4px;background:transparent;color:var(--ed-ink2);
+    font-weight:700;letter-spacing:-.01em;box-shadow:none;
+  }
+  .tbtn:hover{background:rgba(20,23,26,.045);border-color:rgba(20,23,26,.2);color:var(--ed-ink)}
+  .tbtn.danger{color:var(--ed-dot-warn);border-color:rgba(180,83,42,.26);background:transparent}
+  .tbtn.danger:hover{background:rgba(180,83,42,.06);border-color:rgba(180,83,42,.42)}
+
+  /* ---------- 로그인 ---------- */
+  .login-box{
+    background:var(--ed-paper);border:1px solid var(--ed-hair);border-radius:12px;
+    box-shadow:var(--ed-shadow-hi);
+  }
+  .login-box h1{color:var(--ed-ink)}
+  .login-box p{color:var(--ed-body)}
+  .in{
+    background:rgba(255,253,249,.9);border:1px solid var(--ed-hair);border-radius:6px;
+    color:var(--ed-ink);font-weight:600;
+  }
+  .in:focus{outline:0;border-color:var(--ed-accent);box-shadow:0 0 0 3px rgba(30,142,120,.12)}
+  .btn-primary{
+    background:var(--ed-ink);border:1px solid var(--ed-ink);border-radius:6px;color:#fff;
+    font-weight:800;box-shadow:none;
+  }
+  .btn-primary:hover{background:#20272C}
+  .login-msg{color:#8A3A12}
+
+  /* ---------- 2. KPI · 검색 · 범위 탭 ---------- */
+  .kpi-row{
+    background:var(--ed-paper);border:1px solid var(--ed-hair);border-radius:12px;
+    box-shadow:var(--ed-shadow);padding:4px;gap:0;
+  }
+  .kpi{
+    background:transparent;border:0;border-radius:8px;box-shadow:none;
+    padding:12px 12px 11px;min-width:0;
+  }
+  .kpi:hover{background:rgba(20,23,26,.025);border:0}
+  .kpi[aria-pressed="true"]{
+    background:rgba(30,142,120,.07);border:0;box-shadow:inset 0 -2px 0 var(--ed-accent);
+  }
+  .kpi .kl{color:var(--ed-muted);letter-spacing:.01em}
+  .kpi[aria-pressed="true"] .kl{color:var(--ed-ink2)}
+  .kpi .kv{color:var(--ed-ink)}
+
+  .search-wrap input{
+    height:44px;background:rgba(255,253,249,.9);border:1px solid var(--ed-hair);border-radius:6px;
+    color:var(--ed-ink);font-weight:600;
+  }
+  .search-wrap input:focus{outline:0;border-color:var(--ed-accent);box-shadow:0 0 0 3px rgba(30,142,120,.12)}
+  .search-clear{border-radius:4px;color:var(--ed-muted)}
+  .filter-pill{
+    position:relative;height:auto;min-height:44px;padding:0 10px;border:0;border-radius:0;background:transparent;
+    color:var(--ed-muted);font-weight:600;letter-spacing:-.01em;box-shadow:none;
+  }
+  .filter-pill:hover{color:var(--ed-ink)}
+  .filter-pill[aria-pressed="true"]{
+    border:0;border-radius:0;background:transparent;color:var(--ed-ink);font-weight:800;box-shadow:none;
+  }
+  .filter-pill[aria-pressed="true"]::after{
+    content:"";position:absolute;left:50%;bottom:0;width:22px;height:2px;border-radius:0;
+    background:var(--ed-ink);transform:translateX(-50%);
+  }
+
+  /* ---------- 3. 카드 — 앰비언트 섀도 페이퍼 ---------- */
+  .grid{gap:12px}
+  .qsheet{
+    background:var(--ed-paper);border:1px solid var(--ed-hair);border-radius:12px;
+    box-shadow:var(--ed-shadow);
+  }
+  .qsheet.is-new{border:1px solid var(--ed-hair);box-shadow:var(--ed-shadow),inset 2px 0 0 var(--ed-accent)}
+  .qs-toggle{
+    float:right;border:1px solid var(--ed-hair);background:transparent;border-radius:4px;
+    padding:0 12px;min-height:36px;display:inline-flex;align-items:center;
+    color:var(--ed-ink2);font-size:12px;font-weight:700;box-shadow:none;margin:0 0 6px 8px;
+  }
+  .qs-toggle:hover{border-color:rgba(20,23,26,.24);background:rgba(20,23,26,.03)}
+  .btn-more{
+    border:1px solid var(--ed-hair);border-radius:6px;background:transparent;color:var(--ed-ink2);
+    font-weight:700;box-shadow:none;
+  }
+  .btn-more:hover{background:rgba(20,23,26,.03);border-color:rgba(20,23,26,.24)}
+  .empty{
+    background:var(--ed-paper);border:1px solid var(--ed-hair);border-radius:12px;
+    box-shadow:var(--ed-shadow);color:var(--ed-muted);
+  }
+
+  .qs-head{border-bottom:1px solid var(--ed-hair)}
+  .qs-name{color:var(--ed-ink)}
+  .qs-phone{
+    padding:0 2px;border:0;border-radius:0;background:transparent;color:var(--ed-accent-d);
+    font-weight:800;letter-spacing:-.01em;
+    text-decoration:underline;text-decoration-color:rgba(21,95,81,.35);text-underline-offset:3px;text-decoration-thickness:1px;
+  }
+  .qs-meta{color:var(--ed-muted)}
+  .qs-id{
+    background:transparent;border:1px solid var(--ed-hair2);border-radius:3px;padding:2px 6px;
+    color:var(--ed-muted);font-weight:600;
+  }
+
+  /* 상태 — 알약 필 → 밑줄 탭 (신규 · 상담 중 · 계약금 입금 · 예약 중 · 설치 완료) */
+  .stage-bar{gap:0;border-bottom:1px solid var(--ed-hair);margin-top:10px;flex-wrap:wrap}
+  .stage-bar .sp{
+    position:relative;min-height:44px;padding:0 6px;border:0;border-radius:0;background:transparent;box-shadow:none;
+    color:var(--ed-muted);font-size:12.5px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;
+    transition:color .18s ease;
+  }
+  .stage-bar .sp:hover{background:rgba(20,23,26,.03);border:0;color:var(--ed-ink)}
+  .stage-bar .sp.on{background:transparent;border:0;color:var(--ed-ink);font-weight:800;box-shadow:none}
+  .stage-bar .sp.on[data-st="new"]{--ed-tab:var(--ed-dot-new)}
+  .stage-bar .sp.on[data-st="talk"]{--ed-tab:var(--ed-dot-talk)}
+  .stage-bar .sp.on[data-st="deposit"]{--ed-tab:#B98A1E}
+  .stage-bar .sp.on[data-st="reserved"]{--ed-tab:var(--ed-dot-res)}
+  .stage-bar .sp.on[data-st="done"]{--ed-tab:var(--ed-dot-done)}
+  .stage-bar .sp.on::after{
+    content:"";position:absolute;left:50%;bottom:0;width:22px;height:2px;border-radius:0;
+    background:var(--ed-tab,var(--ed-ink));transform:translateX(-50%);
+  }
+
+  /* 카드 머리 상태 표시 — 필 → 점(•) + 먹글씨 */
+  .stage-tag{
+    display:inline-flex;align-items:center;gap:6px;min-height:0;height:auto;padding:0;border:0;border-radius:0;
+    background:transparent;box-shadow:none;color:var(--ed-ink2);font-size:12px;font-weight:700;
+    letter-spacing:-.005em;line-height:1.35;white-space:nowrap;
+  }
+  .stage-tag::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ed-dot-idle);flex:0 0 auto}
+  .stage-tag[data-st="new"]{background:transparent;border:0;color:var(--ed-ink)}
+  .stage-tag[data-st="new"]::before{background:var(--ed-dot-new)}
+  .stage-tag[data-st="talk"]{background:transparent;border:0;color:var(--ed-ink2)}
+  .stage-tag[data-st="talk"]::before{background:var(--ed-dot-talk)}
+  .stage-tag[data-st="deposit"]{background:transparent;border:0;color:var(--ed-ink2)}
+  .stage-tag[data-st="deposit"]::before{background:#B98A1E}
+  .stage-tag[data-st="reserved"]{background:transparent;border:0;color:var(--ed-ink2)}
+  .stage-tag[data-st="reserved"]::before{background:var(--ed-dot-res)}
+  .stage-tag[data-st="done"]{background:transparent;border:0;color:var(--ed-ink2)}
+  .stage-tag[data-st="done"]::before{background:var(--ed-dot-done)}
+
+  /* 설치 예정일 행 — 점선 박스 → 헤어라인 구획 */
+  .inst-row{
+    border:0;border-top:1px solid var(--ed-hair2);border-bottom:1px solid var(--ed-hair2);
+    border-radius:0;background:transparent;padding:9px 0;margin-top:10px;
+  }
+  .inst-l b{color:var(--ed-ink2)}
+  .inst-l small{color:var(--ed-muted)}
+  .inst-in{
+    background:rgba(255,253,249,.9);border:1px solid var(--ed-hair);border-radius:4px;
+    color:var(--ed-ink);font-weight:600;
+  }
+  .inst-in:focus{outline:0;border-color:var(--ed-accent);box-shadow:0 0 0 3px rgba(30,142,120,.12)}
+
+  /* 알림 배지 — 색 박스 칩 → 조용한 한 줄 (아이콘은 마크업 그대로) */
+  .alerts{gap:4px 14px;margin-top:11px}
+  .abadge{
+    display:inline-flex;align-items:center;gap:4px;min-height:0;height:auto;padding:0;border:0;border-radius:0;
+    background:transparent !important;box-shadow:none;color:var(--ed-ink2);font-size:12px;font-weight:700;
+    letter-spacing:-.005em;line-height:1.35;white-space:nowrap;
+  }
+  .abadge.warn{background:transparent;border:0;color:#8A3A12}
+  .abadge.info{background:transparent;border:0;color:var(--ed-body)}
+  .abadge.auto{background:transparent;border:0;color:var(--ed-muted)}
+  .abadge.link{
+    background:transparent;border:0;color:var(--ed-accent-d);
+    text-decoration:underline;text-decoration-color:rgba(21,95,81,.35);text-underline-offset:3px;
+  }
+  .abadge.link:hover{text-decoration-color:var(--ed-accent-d)}
+  .abadge.ac{font-size:11.5px;padding:0;background:transparent;border:0;max-width:100%;white-space:nowrap;flex-wrap:nowrap}
+  .tt-line{
+    border:0;border-top:1px solid var(--ed-hair2);border-bottom:1px solid var(--ed-hair2);
+    border-radius:0;background:transparent;padding:8px 0;margin-top:8px;
+  }
+  .tt-line .abadge{padding:0 !important;font-size:12px !important;border:0 !important;border-radius:0 !important;background:transparent !important}
+  /* 날씨 배지 (beo-weather.js 주입 스타일 뒤에 오므로 선택자 구체성으로 덮는다) */
+  .beo-wx .beo-wx-b{
+    padding:0;border:0;border-radius:0;background:transparent;color:var(--ed-dot-talk);
+    font-size:12px;font-weight:700;line-height:1.35;
+  }
+  .beo-wx .beo-wx-b.snow{background:transparent;border:0;color:#463394}
+  .beo-wx .beo-wx-w{
+    padding:0;border:0;border-radius:0;background:transparent;color:#8A3A12;
+    font-size:12px;font-weight:700;line-height:1.35;
+  }
+
+  /* 스펙 스트립 — 회색 상자 → 헤어라인 위·아래 */
+  .spec-grid{
+    border:0;border-top:1px solid var(--ed-hair);border-bottom:1px solid var(--ed-hair);border-radius:0;
+    background:transparent;padding:10px 0;gap:8px 12px;margin-top:12px;
+  }
+  .spec-item .sl{color:var(--ed-muted);letter-spacing:.02em}
+  .spec-item .sv{color:var(--ed-ink)}
+
+  /* 해체 → 설치 경로 — 카드 박스 → 헤어라인 타이포 */
+  .route{gap:8px}
+  .rbox{
+    border:0;border-top:1px solid var(--ed-hair);border-radius:0;background:transparent;
+    padding:10px 0 2px;box-shadow:none;
+  }
+  .rtag{
+    display:inline-flex;align-items:center;gap:6px;padding:0;border:0;border-radius:0;background:transparent;
+    color:var(--ed-ink2);font-size:11.5px;font-weight:800;letter-spacing:-.005em;line-height:1.35;white-space:nowrap;
+  }
+  .rtag::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ed-dot-idle);flex:0 0 auto}
+  .rtag.from{background:transparent;color:var(--ed-ink2)}
+  .rtag.from::before{background:#B98A1E}
+  .rtag.to{background:transparent;color:var(--ed-ink2)}
+  .rtag.to::before{background:var(--ed-dot-new)}
+  .rmap{
+    color:var(--ed-accent-d);text-decoration:underline;text-decoration-color:rgba(21,95,81,.32);
+    text-underline-offset:3px;font-weight:700;
+  }
+  .rmap:hover{color:var(--ed-accent-d);text-decoration-color:var(--ed-accent-d)}
+  .raddr{margin-top:6px;font-size:15px;color:var(--ed-ink);letter-spacing:-.015em}
+  .rsub{color:var(--ed-body)}
+  .rsub .no-el{color:#8A3A12}
+  .rarrow{color:var(--ed-muted)}
+
+  /* 메모 — 크림 박스 → 왼쪽 인용 룰 */
+  .memo-box{
+    margin-top:10px;padding:2px 0 2px 12px;border:0;border-left:2px solid rgba(20,23,26,.16);border-radius:0;
+    background:transparent;color:var(--ed-ink2);
+  }
+  .memo-box a{color:var(--ed-accent-d)}
+  .photo-btn{border:1px solid var(--ed-hair);border-radius:6px;background:var(--ed-paper)}
+
+  /* 하단 액션 */
+  .qs-foot{border-top:1px solid var(--ed-hair2)}
+  .abtn{
+    border:1px solid var(--ed-hair);background:transparent;border-radius:6px;color:var(--ed-ink2);
+    font-weight:700;box-shadow:none;
+  }
+  .abtn:hover{border-color:rgba(20,23,26,.24);background:rgba(20,23,26,.03)}
+  .abtn.solid{background:var(--ed-ink);border-color:var(--ed-ink);color:#fff}
+  .abtn.solid:hover{background:#20272C;border-color:#20272C}
+  .abtn.done{background:var(--ed-accent-d);border-color:var(--ed-accent-d);color:#fff;font-weight:700}
+  .abtn.done:hover{background:#124F44;border-color:#124F44}
+  .abtn.danger{background:transparent;border-color:rgba(166,61,34,.28);color:var(--ed-dot-warn)}
+  .abtn.danger:hover{background:rgba(180,83,42,.06);border-color:rgba(166,61,34,.42)}
+
+  /* ---------- 4. 제시가 기록 · 매물 자동 추출 — 크림 박스 → 헤어라인 ---------- */
+  .offer-badge{
+    display:inline-flex;align-items:center;gap:6px;padding:0;border:0;border-radius:0;background:transparent;
+    box-shadow:none;color:var(--ed-ink2);font-size:11.5px;font-weight:800;line-height:1.35;white-space:nowrap;
+    font-variant-numeric:tabular-nums;
+  }
+  .offer-badge::before{content:"";width:6px;height:6px;border-radius:50%;background:#B98A1E;flex:0 0 auto}
+  .offer-badge.final{background:transparent;border:0;color:var(--ed-ink2)}
+  .offer-badge.final::before{background:var(--ed-dot-new)}
+  .offer-box{
+    margin-top:10px;padding:10px 0 0;border:0;border-top:1px solid var(--ed-hair);border-radius:0;
+    background:transparent;box-shadow:none;
+  }
+  .offer-hd b{color:var(--ed-ink2);letter-spacing:-.01em}
+  .offer-hd small{color:var(--ed-muted);font-weight:600}
+  .offer-grid label{color:var(--ed-muted)}
+  .offer-in{
+    background:rgba(255,253,249,.9);border:1px solid var(--ed-hair);border-radius:4px;
+    color:var(--ed-ink);font-weight:600;
+  }
+  .offer-in:focus{border-color:var(--ed-accent);box-shadow:0 0 0 3px rgba(30,142,120,.12)}
+  .offer-save{border-radius:6px}
+  .offer-st{color:var(--ed-muted);font-weight:700}
+  .offer-st.ok{color:var(--ed-accent-d)}
+  .offer-st.err{color:#8A3A12}
+  .auto-list{
+    margin-top:10px;padding:10px 0;border:0;border-top:1px solid var(--ed-hair2);border-bottom:1px solid var(--ed-hair2);
+    border-radius:0;background:transparent;
+  }
+  .auto-hd b{color:var(--ed-ink2)}
+  .auto-hd small{color:var(--ed-muted);font-weight:600}
+  .auto-thumb{border:1px solid var(--ed-hair);border-radius:6px;background:var(--ed-paper)}
+
+  /* ---------- 5. 토스트 ---------- */
+  .toast{border-radius:6px;background:#14171A}
+
+  /* ---------- 6. 터치 · 좁은 화면 재보장 (뒤에 붙은 기본 규칙이 앞 미디어쿼리를 덮지 않게) ---------- */
+  @media (max-width:900px){
+    .filter-pill{min-height:44px}
+    .qs-toggle{min-height:44px;padding:0 14px}
+    .stage-bar .sp{min-height:44px}
+  }
+  @media (max-width:430px){
+    .stage-bar{flex-wrap:nowrap;gap:0}
+    .stage-bar .sp{
+      flex:1 1 auto;min-width:44px;padding:0 4px;font-size:11.5px;
+      display:inline-flex;align-items:center;justify-content:center;overflow:hidden;text-overflow:ellipsis;
+    }
+    .stage-bar .sp.on::after{width:16px}
+  }
+  @media (max-width:380px){
+    .qs-toggle{float:none;display:block;margin:0 0 6px auto}
+  }
+
 </style>
 <link rel="stylesheet" href="assets/beo-photo-viewer.css?v=20261223a">
 </head>
