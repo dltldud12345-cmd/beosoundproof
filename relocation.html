@@ -3110,6 +3110,29 @@ html{scroll-behavior:smooth}
   syncAirconCopy();
   applyScopeFromQuery();
   applyScope();
+
+  /* ---------- 🔗 ?link= 프리필 (2027-01-01 · 중고 매물 비교 페이지 CTA 착지) ----------
+     relocation.html?mode=buy&link=<원문 URL> 로 들어오면 #listing-link 에 주소를 한 번만 넣고
+     기존 250ms 디바운스 → fetch-listing 자동 채움(빈 칸만)을 그대로 태운다. 제출은 하지 않는다.
+     · 허용 호스트(당근·중고나라·번개장터·번개 단축)의 https 주소만 — 그 밖은 조용히 무시
+     · 이미 입력한 링크는 덮어쓰지 않는다 · 재접수(reset) 뒤에는 다시 넣지 않는다 */
+  (function(){
+    var raw = "";
+    try { raw = (new URLSearchParams(location.search).get("link") || "").trim(); } catch (e) { raw = ""; }
+    if (!raw) return;
+    var url = "";
+    try {
+      if (!/^https:\/\//i.test(raw)) return;
+      var u = new URL(raw);
+      if (u.protocol !== "https:") return;
+      if (!/(?:^|\.)(?:daangn\.com|joongna\.com|bunjang\.co\.kr|bgzt\.link)$/i.test(u.hostname)) return;
+      url = u.href;
+    } catch (e) { return; }
+    var el = document.getElementById("listing-link");
+    if (!el || String(el.value || "").trim()) return;
+    el.value = url;
+    try { el.dispatchEvent(new Event("input", { bubbles: true })); } catch (e) {}
+  })();
 })();
 </script>
 <script>
