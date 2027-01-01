@@ -18,11 +18,12 @@
      · 배열 순서 = 공유 링크(?s=) 인덱스 정본(configurator-beta ARTBOARD 와 동일).
        새 색 진베이지(beige_d)는 기존 링크를 깨지 않도록 **맨 뒤에 추가**.
      · 화면 표시 순서는 ARTBOARD_UI(연베이지·진베이지·연그레이·진그레이·화이트·블랙).
-     · 옛 저장값 호환: AB_LEGACY(구 charcoal → gray_d). */
+     · 옛 저장값 호환: AB_LEGACY(구 charcoal → gray_d).
+     · 2027-01-02 — 3D(PR #600) 색온도 보정값과 1:1 동기화: 화이트 #F2EEE5→#EFEEEA · 연그레이 #C3C0B8→#C6C5C1. */
   var ARTBOARD = [
     { v: 'beige',   label: '연베이지', hex: '#DCC8A4', sub: '기본' },
-    { v: 'white',   label: '화이트',   hex: '#F2EEE5' },
-    { v: 'gray_l',  label: '연그레이', hex: '#C3C0B8' },
+    { v: 'white',   label: '화이트',   hex: '#EFEEEA' },
+    { v: 'gray_l',  label: '연그레이', hex: '#C6C5C1' },
     { v: 'gray_d',  label: '진그레이', hex: '#6E6D6B' },
     { v: 'black',   label: '블랙',     hex: '#26292C' },
     { v: 'beige_d', label: '진베이지', hex: '#B8926E' }
@@ -36,8 +37,8 @@
   var SLAT = [
     { v: 'oak',      label: '내추럴 오크', code: '001', hex: '#CBB594', grain: '#8C6E44', stock: true },
     { v: 'walnut',   label: '미디엄 월넛', code: '002', hex: '#A08063', grain: '#5C3F27', stock: false },
-    { v: 'white',    label: '화이트',      code: '003', hex: '#F0EFEA', grain: '#C6C3B8', stock: true },
-    { v: 'whitewash', label: '화이트워시',  code: '004', hex: '#DDD8CC', grain: '#A7A193', stock: false },
+    { v: 'white',    label: '화이트',      code: '003', hex: '#F2F1ED', grain: '#C6C3B8', stock: true },
+    { v: 'whitewash', label: '화이트워시',  code: '004', hex: '#DBD9D3', grain: '#A7A193', stock: false },
     { v: 'maple',    label: '메이플',      code: '005', hex: '#E0CBA6', grain: '#A98B5D', stock: false },
     { v: 'teak',     label: '티크',        code: '006', hex: '#BD8B65', grain: '#7B4E30', stock: false },
     { v: 'ash',      label: '애쉬 오크',   code: '007', hex: '#B1A28C', grain: '#786A57', stock: false },
@@ -53,7 +54,7 @@
   var TONE_SLAT = ['oak', 'walnut', 'whitewash', 'ash', 'dark'];
   var FLOOR = [
     { v: 'oak',  label: '멜로우 오크', hex: '#C6A47E' },
-    { v: 'pine', label: '화이트 파인', hex: '#E4DDD0' }
+    { v: 'pine', label: '화이트 파인', hex: '#E6E1D8' }
   ];
   var WALL3 = [
     { v: 'left',  label: '좌측' },

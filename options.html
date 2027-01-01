@@ -820,7 +820,7 @@ body.is-gate .empty .gate-note{margin:12px 0 0;font-size:12.5px;line-height:1.6;
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="assets/beo-pay-math.js?v=20261228a" defer></script>
-<script src="assets/option-select.js?v=20261231a" defer></script>
+<script src="assets/option-select.js?v=20270102a" defer></script>
 <script>
 /* 2026-12-29 · option-select.js defer 와 순서 보장 — defer 스크립트는 DOM 파싱 후 DOMContentLoaded 전에 실행된다 */
 document.addEventListener('DOMContentLoaded', function(){
@@ -986,7 +986,7 @@ document.addEventListener('DOMContentLoaded', function(){
   var ICON_PEN = '<svg ' + SV + '><path d="M4 20l1-4.5L16.5 4a1.8 1.8 0 0 1 2.5 0l1 1a1.8 1.8 0 0 1 0 2.5L8.5 19 4 20z"/><path d="M14.5 6l3.5 3.5"/></svg>';
   var FIN_ICON = {
     off: '<svg viewBox="0 0 36 36" aria-hidden="true"><rect x="4" y="4" width="28" height="28" rx="6" fill="#DCC8A4" stroke="#C9B48F"/><rect x="4" y="4" width="28" height="28" rx="6" fill="none" stroke="rgba(21,18,13,.14)"/></svg>',
-    art: '<svg viewBox="0 0 36 36" aria-hidden="true"><rect x="4" y="4" width="28" height="13" rx="5" fill="#DCC8A4"/><rect x="4" y="19" width="28" height="13" rx="5" fill="#C3C0B8"/><rect x="4" y="4" width="28" height="28" rx="6" fill="none" stroke="rgba(21,18,13,.14)"/></svg>',
+    art: '<svg viewBox="0 0 36 36" aria-hidden="true"><rect x="4" y="4" width="28" height="13" rx="5" fill="#DCC8A4"/><rect x="4" y="19" width="28" height="13" rx="5" fill="#C6C5C1"/><rect x="4" y="4" width="28" height="28" rx="6" fill="none" stroke="rgba(21,18,13,.14)"/></svg>',
     slat: '<svg viewBox="0 0 36 36" aria-hidden="true"><rect x="4" y="4" width="28" height="12" rx="5" fill="#DCC8A4"/><rect x="4" y="18" width="28" height="14" rx="5" fill="#CBB594"/><g stroke="#8C6E44" stroke-width="1.3"><path d="M9 19v13M14 19v13M19 19v13M24 19v13M29 19v13"/></g><rect x="4" y="4" width="28" height="28" rx="6" fill="none" stroke="rgba(21,18,13,.14)"/></svg>'
   };
 
@@ -1003,8 +1003,9 @@ document.addEventListener('DOMContentLoaded', function(){
   var LEDTEMP_SUB = { '4000': '따뜻하고 아늑한 톤 · 기본', '6500': '맑고 선명한 작업 톤' };
   function presetOn(p){ return O.presetOn(p, sel); }
   /* 3D 베타와 같은 몰딩 자동 매칭 */
-  var MOLD_AB = { white:'#F3EFE6', beige:'#D9C09A', beige_d:'#D9C09A', gray_l:'#F3EFE6', gray_d:'#2F3236', black:'#2F3236' };
-  var MOLD_SL = { white:'#F3EFE6', whitewash:'#F3EFE6', maple:'#D9C09A', oak:'#D9C09A', ash:'#D9C09A', walnut:'#2F3236', teak:'#2F3236', dark:'#2F3236' };
+  /* 2027-01-02 — 3D(PR #600) 몰딩 화이트 보정값(#F3EFE6→#F7F6F3)과 1:1 동기화 */
+  var MOLD_AB = { white:'#F7F6F3', beige:'#D9C09A', beige_d:'#D9C09A', gray_l:'#F7F6F3', gray_d:'#2F3236', black:'#2F3236' };
+  var MOLD_SL = { white:'#F7F6F3', whitewash:'#F7F6F3', maple:'#D9C09A', oak:'#D9C09A', ash:'#D9C09A', walnut:'#2F3236', teak:'#2F3236', dark:'#2F3236' };
 
   /* ---------------- 링크 읽기 ---------------- */
   function init(){
@@ -1198,7 +1199,7 @@ document.addEventListener('DOMContentLoaded', function(){
   function comboChips(){
     var inc = contract.i || {};
     var out = [];
-    out.push({ c:'#F3EFE6', t:'외부 화이트' });
+    out.push({ c:'#F7F6F3', t:'외부 화이트' });
     if (sel.fin === 'off') {
       out.push({ c:O.art(sel.ab).hex, t:'아트보드 ' + O.art(sel.ab).label });
       out.push({ c:O.slat(sel.sl).hex, t:'라인타공 ' + O.slat(sel.sl).label + ' ' + O.slat(sel.sl).code + ' · ' + O.wall(sel.sf).label });
