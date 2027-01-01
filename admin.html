@@ -3689,6 +3689,7 @@
   .td-addr-link{display:inline;padding:10px 0;color:var(--accent-d);font-weight:800;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere;line-height:1.9}
   .td-addr-link:active{opacity:.7}
   .td-addr-ico{display:inline;margin-left:2px;text-decoration:none}
+  .td-addr-warn{display:inline-flex;align-items:center;min-height:22px;padding:0 6px;border-radius:var(--r-pill);font-size:var(--fs-1);font-weight:800;line-height:1.2;white-space:nowrap;color:#7A4E00;background:#FFF1D6;border:1px solid rgba(201,164,90,.55);vertical-align:middle}
   .td-v-route{display:block;min-width:0}
   .td-route-arrow{color:var(--body);font-weight:800;margin:0 4px;white-space:nowrap}
   .td-money[data-td-medit]{cursor:pointer}
@@ -3800,6 +3801,32 @@
     .td-medit-grid{grid-template-columns:minmax(0,1fr)}
   }
 
+  /* ============================================================
+     2027-01-01 · 🧾 오늘 현장 — 결제·증빙 3탭(카드결제 · 현금영수증 · 세금계산서) + 자동갱신
+     + 오늘 날짜 · 시간 미정 안내. 접두사 td-st·td-notice·admin-refresh-banner.
+     ============================================================ */
+  .td-notice{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;border-radius:var(--r-md);background:#FFF7E6;border:1px solid rgba(201,164,90,.5);color:#6E5210;font-size:var(--fs-2);font-weight:800;line-height:1.5}
+  .td-notice-t{flex:1 1 auto;min-width:0}
+  .td-notice-go{flex:0 0 auto;min-height:44px;padding:0 12px;border-radius:var(--r-md);border:1px solid rgba(201,164,90,.6);background:#fff;color:#6E5210;font-size:var(--fs-2);font-weight:800;font-family:inherit}
+  .td-sttabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--soft);min-width:0}
+  .td-sttab{display:flex;align-items:center;justify-content:center;gap:4px;min-height:44px;min-width:0;padding:0 4px;border:1px solid transparent;border-radius:var(--r-md);background:transparent;font-family:inherit;font-size:var(--fs-2);font-weight:800;color:var(--ink2);white-space:nowrap;letter-spacing:-.01em}
+  .td-sttab[aria-selected="true"]{background:#fff;border-color:var(--accent);color:var(--accent-d);box-shadow:0 1px 2px rgba(20,23,26,.08),inset 0 0 0 1px var(--accent)}
+  .td-sttab:focus-visible{outline:0;box-shadow:0 0 0 3px rgba(46,156,134,.25)}
+  .td-stpanel{display:grid;gap:var(--sp-1);min-width:0}
+  .td-stpanel[hidden]{display:none}
+  /* 탭 안에서는 ④·⑤ 제목 줄(번호·같은 이름)을 겸치지 않는다 — 탭 이름이 이미 그 역할 */
+  .td-stpanel .td-receipt-h{display:none}
+  .td-stpanel .td-receipt{padding-top:var(--sp-1)}
+  .td-stcard{display:grid;gap:var(--sp-1);min-width:0}
+  .td-stcard-amt{display:flex;align-items:baseline;justify-content:space-between;gap:var(--sp-1);flex-wrap:wrap;padding:10px var(--sp-1);border-radius:var(--r-md);background:var(--accent-t);border:1px solid rgba(46,156,134,.35)}
+  .td-stcard-amt span{font-size:var(--fs-2);font-weight:700;color:var(--body)}
+  .td-stcard-amt span em{font-style:normal;font-size:var(--fs-1);font-weight:700;color:var(--body)}
+  .td-stcard-amt b{font-size:var(--fs-4);font-weight:800;color:var(--accent-d);font-variant-numeric:tabular-nums}
+  .td-stcard-done{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-1);flex-wrap:wrap;min-height:44px;padding:0 4px}
+  .td-stcard-done span{font-size:var(--fs-1);font-weight:800;color:var(--body)}
+  .admin-refresh-banner{position:fixed;left:50%;top:58px;transform:translateX(-50%);z-index:120;display:inline-flex;align-items:center;justify-content:center;min-height:44px;max-width:calc(100vw - 24px);padding:0 16px;border-radius:var(--r-pill);border:1px solid #14171A;background:linear-gradient(180deg,#1F2429 0%,#14171A 100%);color:#fff;font-family:inherit;font-size:13px;font-weight:800;letter-spacing:-.01em;white-space:nowrap;box-shadow:0 10px 24px -12px rgba(15,20,24,.65)}
+  .admin-refresh-banner[hidden]{display:none}
+  .admin-refresh-banner:active{transform:translateX(-50%) translateY(1px)}
   /* ============================================================
      2026-12-30 · 첫 화면 로딩 스켈레톤 (LCP) — 정적 HTML·CSS 만 · JS 0 · 저장 0
      · 관리자 키로 들어오면 RPC 응답(2~4초) 전까지 #app 이 '불러오는 중입니다…' 한 줄뿐이라
@@ -4091,52 +4118,61 @@
     .ext-stage-chips{grid-template-columns:repeat(2,minmax(0,1fr))}
   }
   /* ---------- #ext-modal · 기존 견적·계약서 불러오기 (2027-01-01) ---------- */
-  #ext-modal .xpick{background:linear-gradient(180deg,rgba(255,255,255,.82),rgba(244,250,248,.62));border-color:rgba(15,23,42,.08);display:grid;gap:8px;min-width:0}
-  #ext-modal .xpick[hidden]{display:none}
-  #ext-modal .xpick .cap{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;line-height:1.4}
-  #ext-modal .xpick .cap small{font-size:var(--fs-1);font-weight:700;color:var(--muted)}
-  #ext-modal .xpick-search{display:flex;gap:6px;min-width:0}
-  #ext-modal .xpick-in{flex:1 1 auto;min-width:0;min-height:44px;padding:0 12px}
-  #ext-modal .xpick-clear{flex:0 0 auto;min-height:44px;padding:0 12px;border:1px solid rgba(15,23,42,.1);border-radius:var(--r-md);background:rgba(255,255,255,.9);font-size:var(--fs-2);font-weight:800;color:var(--ink2);font-family:inherit}
-  #ext-modal .xpick-clear[hidden]{display:none}
-  #ext-modal .xpick-chips{display:flex;gap:5px;min-width:0;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:1px}
-  #ext-modal .xpick-chips::-webkit-scrollbar{display:none}
-  #ext-modal .xpick-chip{flex:0 0 auto;min-height:44px;padding:0 10px;border-radius:var(--r-pill);border:1px solid rgba(15,23,42,.1);background:rgba(255,255,255,.9);font-size:var(--fs-2);font-weight:800;color:var(--ink2);white-space:nowrap;font-family:inherit}
-  #ext-modal .xpick-chip.on{border-color:var(--accent);background:rgba(30,142,120,.14);color:var(--accent-d);box-shadow:inset 0 0 0 1px rgba(30,142,120,.45)}
-  #ext-modal .xpick-count{font-size:var(--fs-1);font-weight:700;color:var(--muted);line-height:1.4}
-  #ext-modal .xpick-list{display:grid;grid-auto-rows:max-content;align-content:start;gap:6px;max-height:296px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;min-width:0}
-  #ext-modal .xpick-list[hidden]{display:none}
-  #ext-modal .xpick-row{display:grid;gap:3px;width:100%;min-width:0;min-height:56px;padding:8px 10px;text-align:left;border:1px solid rgba(15,23,42,.09);border-radius:var(--r-md);background:linear-gradient(180deg,rgba(255,255,255,.96),rgba(247,250,249,.86));box-shadow:inset 0 1px 0 rgba(255,255,255,.9);font-family:inherit}
-  #ext-modal .xpick-row:active{transform:scale(.995);border-color:var(--accent)}
-  #ext-modal .xpick-row[aria-selected="true"]{border-color:var(--accent);background:linear-gradient(180deg,rgba(30,142,120,.14),rgba(30,142,120,.06));box-shadow:inset 0 0 0 1px rgba(30,142,120,.45)}
-  #ext-modal .xpick-top{display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0}
-  #ext-modal .xpick-name{font-size:13px;font-weight:800;color:var(--ink);letter-spacing:-.02em;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
-  #ext-modal .xpick-tag{flex:0 0 auto;padding:2px 6px;border-radius:var(--r-pill);font-size:var(--fs-1);font-weight:800;line-height:1.25;white-space:nowrap;background:#EEF2F5;color:#334155}
-  #ext-modal .xpick-tag.doc{background:#EAF3FB;color:#17516E}
-  #ext-modal .xpick-tag.cnt{background:#F3ECFF;color:#463394}
-  #ext-modal .xpick-tag.quote{background:#E6F5F0;color:#0F5F55}
-  #ext-modal .xpick-tag.unsched{background:#FFF1D6;color:#7A4E00;border:1px solid rgba(201,164,90,.45)}
-  #ext-modal .xpick-tag.sched{background:#EDF1F3;color:#55636B}
-  #ext-modal .xpick-meta{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;min-width:0;font-size:var(--fs-1);font-weight:700;color:var(--muted);line-height:1.4}
-  #ext-modal .xpick-meta span{min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #ext-modal .xpick-meta .amt{color:var(--ink2);font-weight:800;font-variant-numeric:tabular-nums}
-  #ext-modal .xpick-more{min-height:44px;width:100%;border:1px dashed rgba(15,23,42,.18);border-radius:var(--r-md);background:rgba(255,255,255,.65);font-size:var(--fs-2);font-weight:800;color:var(--accent-d);font-family:inherit}
-  #ext-modal .xpick-empty{padding:10px;border:1px dashed rgba(15,23,42,.14);border-radius:var(--r-md);font-size:var(--fs-2);font-weight:700;color:var(--muted);text-align:center;line-height:1.45}
-  #ext-modal .xpick-empty[hidden]{display:none}
-  #ext-modal .xpick-badge{display:grid;gap:6px;min-width:0;padding:8px 10px;border-radius:var(--r-md);border:1px solid rgba(30,142,120,.25);background:linear-gradient(180deg,rgba(30,142,120,.1),rgba(30,142,120,.04))}
-  #ext-modal .xpick-badge[hidden]{display:none}
-  #ext-modal .xpick-badge-hd{display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap;min-width:0}
-  #ext-modal .xpick-badge-hd b{font-size:var(--fs-2);font-weight:800;color:var(--ink);min-width:0;overflow-wrap:anywhere}
-  #ext-modal .xpick-badge-hd small{font-size:var(--fs-1);font-weight:800;color:var(--accent-d);white-space:nowrap}
-  #ext-modal .xpick-badge-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;min-width:0}
-  #ext-modal .xpick-bcell{display:flex;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:26px;padding:2px 3px;border-radius:var(--r-sm);font-size:var(--fs-1);font-weight:800;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #ext-modal .xpick-bcell.ok{background:rgba(30,142,120,.16);color:#0E5446;border:1px solid rgba(30,142,120,.32)}
-  #ext-modal .xpick-bcell.no{background:rgba(255,255,255,.72);color:#64748B;border:1px dashed rgba(100,116,139,.38)}
-  #ext-modal .xpick-bcell.na{background:transparent;color:#94A3B8;border:1px solid rgba(148,163,184,.22);font-weight:700}
-  #ext-modal .xpick-note{margin:0;font-size:var(--fs-1);font-weight:700;color:var(--muted);line-height:1.45;word-break:keep-all}
+  :is(#ext-modal,#qi-modal) .xpick{background:linear-gradient(180deg,rgba(255,255,255,.82),rgba(244,250,248,.62));border-color:rgba(15,23,42,.08);display:grid;gap:8px;min-width:0}
+  :is(#ext-modal,#qi-modal) .xpick[hidden]{display:none}
+  :is(#ext-modal,#qi-modal) .xpick .cap{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;line-height:1.4}
+  :is(#ext-modal,#qi-modal) .xpick .cap small{font-size:var(--fs-1);font-weight:700;color:var(--muted)}
+  :is(#ext-modal,#qi-modal) .xpick-search{display:flex;gap:6px;min-width:0}
+  :is(#ext-modal,#qi-modal) .xpick-in{flex:1 1 auto;min-width:0;min-height:44px;padding:0 12px}
+  :is(#ext-modal,#qi-modal) .xpick-clear{flex:0 0 auto;min-height:44px;padding:0 12px;border:1px solid rgba(15,23,42,.1);border-radius:var(--r-md);background:rgba(255,255,255,.9);font-size:var(--fs-2);font-weight:800;color:var(--ink2);font-family:inherit}
+  :is(#ext-modal,#qi-modal) .xpick-clear[hidden]{display:none}
+  :is(#ext-modal,#qi-modal) .xpick-chips{display:flex;gap:5px;min-width:0;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:1px}
+  :is(#ext-modal,#qi-modal) .xpick-chips::-webkit-scrollbar{display:none}
+  :is(#ext-modal,#qi-modal) .xpick-chip{flex:0 0 auto;min-height:44px;padding:0 10px;border-radius:var(--r-pill);border:1px solid rgba(15,23,42,.1);background:rgba(255,255,255,.9);font-size:var(--fs-2);font-weight:800;color:var(--ink2);white-space:nowrap;font-family:inherit}
+  :is(#ext-modal,#qi-modal) .xpick-chip.on{border-color:var(--accent);background:rgba(30,142,120,.14);color:var(--accent-d);box-shadow:inset 0 0 0 1px rgba(30,142,120,.45)}
+  :is(#ext-modal,#qi-modal) .xpick-count{font-size:var(--fs-1);font-weight:700;color:var(--muted);line-height:1.4}
+  :is(#ext-modal,#qi-modal) .xpick-list{display:grid;grid-auto-rows:max-content;align-content:start;gap:6px;max-height:296px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;min-width:0}
+  :is(#ext-modal,#qi-modal) .xpick-list[hidden]{display:none}
+  :is(#ext-modal,#qi-modal) .xpick-row{display:grid;gap:3px;width:100%;min-width:0;min-height:56px;padding:8px 10px;text-align:left;border:1px solid rgba(15,23,42,.09);border-radius:var(--r-md);background:linear-gradient(180deg,rgba(255,255,255,.96),rgba(247,250,249,.86));box-shadow:inset 0 1px 0 rgba(255,255,255,.9);font-family:inherit}
+  :is(#ext-modal,#qi-modal) .xpick-row:active{transform:scale(.995);border-color:var(--accent)}
+  :is(#ext-modal,#qi-modal) .xpick-row[aria-selected="true"]{border-color:var(--accent);background:linear-gradient(180deg,rgba(30,142,120,.14),rgba(30,142,120,.06));box-shadow:inset 0 0 0 1px rgba(30,142,120,.45)}
+  :is(#ext-modal,#qi-modal) .xpick-top{display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0}
+  :is(#ext-modal,#qi-modal) .xpick-name{font-size:13px;font-weight:800;color:var(--ink);letter-spacing:-.02em;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  :is(#ext-modal,#qi-modal) .xpick-tag{flex:0 0 auto;padding:2px 6px;border-radius:var(--r-pill);font-size:var(--fs-1);font-weight:800;line-height:1.25;white-space:nowrap;background:#EEF2F5;color:#334155}
+  :is(#ext-modal,#qi-modal) .xpick-tag.doc{background:#EAF3FB;color:#17516E}
+  :is(#ext-modal,#qi-modal) .xpick-tag.cnt{background:#F3ECFF;color:#463394}
+  :is(#ext-modal,#qi-modal) .xpick-tag.quote{background:#E6F5F0;color:#0F5F55}
+  :is(#ext-modal,#qi-modal) .xpick-tag.unsched{background:#FFF1D6;color:#7A4E00;border:1px solid rgba(201,164,90,.45)}
+  :is(#ext-modal,#qi-modal) .xpick-tag.sched{background:#EDF1F3;color:#55636B}
+  :is(#ext-modal,#qi-modal) .xpick-meta{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;min-width:0;font-size:var(--fs-1);font-weight:700;color:var(--muted);line-height:1.4}
+  :is(#ext-modal,#qi-modal) .xpick-meta span{min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  :is(#ext-modal,#qi-modal) .xpick-meta .amt{color:var(--ink2);font-weight:800;font-variant-numeric:tabular-nums}
+  :is(#ext-modal,#qi-modal) .xpick-more{min-height:44px;width:100%;border:1px dashed rgba(15,23,42,.18);border-radius:var(--r-md);background:rgba(255,255,255,.65);font-size:var(--fs-2);font-weight:800;color:var(--accent-d);font-family:inherit}
+  :is(#ext-modal,#qi-modal) .xpick-empty{padding:10px;border:1px dashed rgba(15,23,42,.14);border-radius:var(--r-md);font-size:var(--fs-2);font-weight:700;color:var(--muted);text-align:center;line-height:1.45}
+  :is(#ext-modal,#qi-modal) .xpick-empty[hidden]{display:none}
+  :is(#ext-modal,#qi-modal) .xpick-badge{display:grid;gap:6px;min-width:0;padding:8px 10px;border-radius:var(--r-md);border:1px solid rgba(30,142,120,.25);background:linear-gradient(180deg,rgba(30,142,120,.1),rgba(30,142,120,.04))}
+  :is(#ext-modal,#qi-modal) .xpick-badge[hidden]{display:none}
+  :is(#ext-modal,#qi-modal) .xpick-badge-hd{display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap;min-width:0}
+  :is(#ext-modal,#qi-modal) .xpick-badge-hd b{font-size:var(--fs-2);font-weight:800;color:var(--ink);min-width:0;overflow-wrap:anywhere}
+  :is(#ext-modal,#qi-modal) .xpick-badge-hd small{font-size:var(--fs-1);font-weight:800;color:var(--accent-d);white-space:nowrap}
+  :is(#ext-modal,#qi-modal) .xpick-badge-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;min-width:0}
+  :is(#ext-modal,#qi-modal) .xpick-bcell{display:flex;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:26px;padding:2px 3px;border-radius:var(--r-sm);font-size:var(--fs-1);font-weight:800;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  :is(#ext-modal,#qi-modal) .xpick-bcell.ok{background:rgba(30,142,120,.16);color:#0E5446;border:1px solid rgba(30,142,120,.32)}
+  :is(#ext-modal,#qi-modal) .xpick-bcell.no{background:rgba(255,255,255,.72);color:#64748B;border:1px dashed rgba(100,116,139,.38)}
+  :is(#ext-modal,#qi-modal) .xpick-bcell.na{background:transparent;color:#94A3B8;border:1px solid rgba(148,163,184,.22);font-weight:700}
+  :is(#ext-modal,#qi-modal) .xpick-note{margin:0;font-size:var(--fs-1);font-weight:700;color:var(--muted);line-height:1.45;word-break:keep-all}
   @media (min-width:601px){
-    #ext-modal .xpick-badge-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+    :is(#ext-modal,#qi-modal) .xpick-badge-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
   }
+  /* 2027-01-01 · 🔎 불러오기 스마트 1순위 뱃지 + 🔗 매물 링크 자동 채움 줄 */
+  .xpick-bds{display:flex;flex-wrap:wrap;gap:4px;min-width:0}
+  .xpick-bd{display:inline-flex;align-items:center;min-height:20px;padding:0 6px;border-radius:var(--r-pill);font-size:var(--fs-1);font-weight:800;line-height:1.2;white-space:nowrap;background:#EEF2F5;color:#334155}
+  .xpick-bd.top{background:#FFF1D6;color:#7A4E00;border:1px solid rgba(201,164,90,.55)}
+  .xpick-bd.date{background:#E6F5F0;color:#0F5F55;border:1px solid rgba(30,142,120,.32)}
+  .xpick-bd.doc{background:#EAF3FB;color:#17516E}
+  .xpick-bd.prog{background:#F3ECFF;color:#463394}
+  .xlist-go{min-width:84px;font-weight:800}
+  #ext-modal .xlist,#qi-modal .xlist{display:grid;gap:6px;min-width:0}
 
   /* 인식 원문 접기/보기 미리보기 */
   .paste-raw{border:1px solid rgba(15,23,42,.08);border-radius:var(--r-md);background:rgba(255,255,255,.7);padding:0}
@@ -4267,6 +4303,8 @@
 <link rel="stylesheet" href="assets/beo-photo-viewer.css?v=20261223a">
 </head>
 <body>
+<!-- 🔄 다른 기기에서 변경됨 — 지금 입력 중이라 화면을 가만 두고 안전 배너로만 알린다 (2027-01-01) -->
+<button type="button" class="admin-refresh-banner" id="admin-refresh-banner" hidden>🔄 다른 기기에서 변경됨 — 새로고침</button>
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">
@@ -4415,6 +4453,15 @@
       <div class="xpick-list" id="ext-pick-list" role="listbox" aria-label="불러올 견적·계약서 목록"></div>
       <div class="xpick-empty" id="ext-pick-empty" hidden></div>
       <div class="xpick-badge" id="ext-pick-badge" hidden></div>
+    </div>
+    <!-- 🔗 매물 링크 자동 채움 — 당근·중고나라·번개장터 링크 → 제조사·등급·규격·지역 (2027-01-01) -->
+    <div class="sedit-box xpick xlist" id="ext-list-box">
+      <span class="cap">🔗 매물 링크 자동 채움 <small>제조사·등급·규격·지역을 빈 칸에만</small></span>
+      <div class="xpick-search">
+        <input id="ext-listing-url" class="sedit-in xpick-in" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="매물 링크 붙여넣기 (당근 · 중고나라 · 번개장터)" aria-label="매물 링크 주소">
+        <button type="button" class="xpick-clear xlist-go" id="ext-listing-go">자동 채움</button>
+      </div>
+      <div class="xpick-count" id="ext-listing-st" role="status" aria-live="polite"></div>
     </div>
     <!-- 🗓️ 기본 정보 — 2열(폰)·3열(데스크톱) 6칸: 고아 칸 0 -->
     <div class="sedit-grid ext-basic">
@@ -5338,6 +5385,21 @@
     s = s.replace(/[\s,·\/]+$/g, "").trim();
     return s;
   }
+  /* 🗺️ 지도 검색어 정규화 (2027-01-01) — "부산시 해운대구"처럼 축약형 시 이름이 그대로 네이버 지도에 들어가면
+     엉뚱한 곳(예: 부산시 해운대구 → 대구 동인청사)으로 풀리는 사고가 있었다.
+     맨 앞의 광역시·특별시·특별자치시 약칭을 정식 명칭으로 바꾸고, 괄호 메모·층수 주석(addrClean)을 뗀다.
+     ※ '경기도 광주시'처럼 시·도가 앞에 있는 주소는 맨 앞이 아니므로 그대로 둔다(광주광역시로 바꾸면 오류). */
+  var MAP_SI_NORM = { "서울시": "서울특별시", "부산시": "부산광역시", "대구시": "대구광역시", "인천시": "인천광역시",
+                      "광주시": "광주광역시", "대전시": "대전광역시", "울산시": "울산광역시", "세종시": "세종특별자치시" };
+  function normalizeMapQuery(addr){
+    var s = addrShow(addr);   /* 층·엘리베이터 주석(" · 5층 · 엘리베이터 있음")은 뗀다 */
+    if (!s) return "";
+    s = s.replace(/\s*[\(（][^()（）]*[\)）]?/g, " ").replace(/[\(\)（）]/g, " ");   /* 괄호 메모 제거 (닫는 괄호가 빠진 메모 포함) */
+    s = s.replace(/\s+/g, " ").trim();
+    s = s.replace(/^(서울시|부산시|대구시|인천시|광주시|대전시|울산시|세종시)(?=\s|$)/, function(m){ return MAP_SI_NORM[m] || m; });
+    s = s.replace(/[\s,·\/]+$/g, "").trim();
+    return s;
+  }
   /* 도로명·번지·동호수까지 있는 ‘상세주소’인지 — 시·군·구만 적힌 지역명("○○시 ○○구")과 가른다 */
   function addrHasDetail(raw){
     var s = String(raw || "");
@@ -5417,7 +5479,7 @@
        (대표 좌표는 구청·동 중심에 찍혀 ‘그 집 앞’까지 가지 못한다 · 2027-01-01).
      · 시·군·구 이름만 있을 때만 기존처럼 대표 좌표 기반 길찾기(키 없이 동작)를 쓴다. */
   function alarmRouteUrls(destAddr){
-    var d = addrClean(destAddr);
+    var d = normalizeMapQuery(destAddr);   /* 광역시 정식 명칭 + 괄호 메모 제거 (2027-01-01) */
     if (!d) return { dest: "", naver: "", kakao: "", tmap: "" };
     var enc = encodeURIComponent;
     var searchUrls = function(){
@@ -5560,10 +5622,24 @@
       else { el.removeAttribute("href"); el.hidden = true; }
     });
   }
+  /* 🕒 서버(updated_at)가 이 기기 캐시(pipe.at)보다 최신인가 — 최신 저장이 이긴다 (2027-01-01)
+     이 기기에서 막 저장해 localMs >= serverMs 이면 기기 값 유지(저장 직후 깜빡임 0).
+     기기 캐시에 시각(p.at)이 없는 예전 기록은 비교할 수 없으므로 종전처럼 기기를 믿는다. */
+  function pipeServerNewer(q){
+    if (!q) return false;
+    var p = pipeOf(q.id);
+    var serverMs = q.updated_at ? Date.parse(q.updated_at) : NaN;
+    var localMs = p && p.at ? Date.parse(p.at) : NaN;
+    if (!isFinite(serverMs) || !isFinite(localMs)) return false;
+    return serverMs > localMs;
+  }
   function stageOf(q){
     var p = pipeOf(q.id);
-    var own = normStage(p.stage);          /* 이 기기 저장 — 옛 deposit/reserved 도 예약확정으로 읽는다 */
-    if (own) return own;
+    /* 서버가 이 기기 캐시보다 최신이면 기기 단계(p.stage)를 무시하고 서버 메모 [진행]·status 를 먼저 읽는다 (2027-01-01) */
+    if (!pipeServerNewer(q)){
+      var own = normStage(p.stage);          /* 이 기기 저장 — 옛 deposit/reserved 도 예약확정으로 읽는다 */
+      if (own) return own;
+    }
     var tag = parseMemo(q.memo).stage;
     if (tag){
       var hit = normStage(tag);            /* 메모 [진행] 태그 — 옛 라벨(계약금 입금·예약 중)도 포함 */
@@ -5576,13 +5652,21 @@
   function installOf(q){
     var p = pipeOf(q.id);
     var hasOwn = Object.prototype.hasOwnProperty;
+    var tagT = parseMemo(q.memo).install;
+    var mm = tagT ? String(tagT).match(/^(\d{4}-\d{2}-\d{2})\s*(.*)$/) : null;
+    var memoTime = mm ? String(mm[2] || "").trim() : "";
+    /* 🕒 서버가 이 기기 캐시보다 최신이면 기기 옛 캐시(installDate·installTime·timeCleared·noDate)를 버리고
+       서버 DB 값(메모 [설치일] → 없으면 install_date/install_time 칸)을 쓴다 — 다른 기기에서 바꾼 일정이
+       이 기기의 오래된 값에 가려 ‘오늘 현장’에서 사라지던 문제의 근본 수정 (2027-01-01) */
+    if (pipeServerNewer(q)){
+      if (mm) return { date: mm[1], time: memoTime };
+      var colDate = validDay(q.install_date) || "";
+      return { date: colDate, time: colDate ? String(q.install_time || "").trim() : "" };
+    }
     /* 이 기기에서 날짜를 한 번이라도 저장했으면 그 값이 기준이다 — 비운 것도 ‘비움’으로 지킨다
        (그렇지 않으면 비운 날짜가 메모의 옛 [설치일] 태그에서 되살아난다) */
     var date = hasOwn.call(p, "installDate") ? String(p.installDate || "") : "";
     var time = hasOwn.call(p, "installTime") ? String(p.installTime || "") : "";
-    var tagT = parseMemo(q.memo).install;
-    var mm = tagT ? String(tagT).match(/^(\d{4}-\d{2}-\d{2})\s*(.*)$/) : null;
-    var memoTime = mm ? String(mm[2] || "").trim() : "";
     if (!hasOwn.call(p, "installDate") && mm){ date = mm[1]; /* 날짜는 메모 태그에서, 시간은 이 기기에서 넣은 값이 있으면 그 값을 지킨다 */ if (!hasOwn.call(p, "installTime")) time = memoTime; }
     /* 2026-12-23 — 기기에 시간만 빈 문자열로 저장돼 있어도(hasOwn true · 값 "") 날짜가 남아 있고
        메모 [설치일]에 시간이 있으면 그 빈 값이 메모 시간을 덮지 않게 되살린다.
@@ -6830,8 +6914,8 @@
   var state = {
     adminKey: "",
     nav: "today", /* today | reloc | newbooth | market | hub */
+    lastLoadAt: 0,       /* 🔄 마지막 loadAll 성공 시각(ms) — 탭 복귀 자동갱신 60초 판정 (2027-01-01) */
     tdManualOn: false,   /* 🧾 오늘 현장 — 직접 입력 카드 펼침 */
-    tdTaxPart: "bal",    /* 🧾 오늘 현장 — 세금계산서 금액 구분 bal | dep */
     tdMoneyEdit: "",     /* 🧾 오늘 현장 — 금액 인라인 수정 중인 카드 id (2027-01-01) */
     quotes: [],
     allQuotes: [],       /* 📍 상세주소 보완용 원본 목록 — [외부계약] 계약서 문서 포함 (2027-01-01) */
@@ -6976,9 +7060,10 @@
     if (h) p.push(n(h));
     return p.join(" × ") + "\u00a0mm";
   }
-  /* 🗺️ 네이버 지도 — 도로명·번지 상세주소가 그대로 들어가게 공백·주석을 정리해 검색 링크로 연다 */
+  /* 🗺️ 네이버 지도 — 도로명·번지 상세주소가 그대로 들어가게 공백·주석을 정리하고,
+     광역시 약칭(부산시 → 부산광역시 …)을 정식 명칭으로 바꿔 검색 링크로 연다 (2027-01-01) */
   function naverMapUrl(addr){
-    return "https://map.naver.com/p/search/" + encodeURIComponent(addrClean(addr) || "");
+    return "https://map.naver.com/p/search/" + encodeURIComponent(normalizeMapQuery(addr) || "");
   }
   function linkify(v){
     return esc(v).replace(/(https?:\/\/[^\s<]+)/g, function(u){
@@ -7445,6 +7530,7 @@
         renderLogin("관리자 키가 만료되었거나 맞지 않습니다.");
         return;
       }
+      state.lastLoadAt = Date.now();   /* 🔄 탭 복귀 자동갱신 기준 시각 (2027-01-01) */
       /* 📌 [외부계약] 마커가 붙은 접수 행은 일반 견적 목록·배지에서 빼고 외부 계약 탭으로 보낸다 */
       var allQuotes = Array.isArray(r1.quotes) ? r1.quotes : [];
       state.allQuotes = allQuotes;   /* 📍 상세주소 보완 원본 — [외부계약] 계약서 문서 포함 */
@@ -11559,6 +11645,7 @@ function openContractModal(q){
       docOnly: !!m.docOnly,
       fuel: (m.fuel && typeof m.fuel === "object") ? m.fuel : null,
       alarm: alarmNorm(m.alarm),
+      listingUrl: String(m.listingUrl || ""),
       done: stage === "done",
       memo: extNoteOf(q.memo), at: String(q.created_at || m.at || "")
     };
@@ -11586,6 +11673,7 @@ function openContractModal(q){
     };
     var acE = extAirconOf(e);
     if (acE) m.aircon = { mode: acE.mode, amt: acE.amt };
+    if (String(e.listingUrl || "").trim()) m.listingUrl = String(e.listingUrl).trim();   /* 🔗 매물 링크 (2027-01-01) */
     if (e.expense !== "" && e.expense != null && !isNaN(Number(e.expense)) && Number(e.expense) > 0) m.expense = Math.round(Number(e.expense));
     if (e.wageOnly) m.wageOnly = 1;
     if (e.fuel && typeof e.fuel === "object") m.fuel = e.fuel;
@@ -12039,6 +12127,7 @@ function openContractModal(q){
       carryFrom: !!EXT_LG.carryFrom && sides.from, carryTo: !!EXT_LG.carryTo && sides.to,
       carryFromAmt: EXT_LG.carryFromAmt, carryToAmt: EXT_LG.carryToAmt,
       memo: g("ext-memo"),
+      listingUrl: g("ext-listing-url"),
       alarm: (function(){ var a = alarmFieldsRead("ext"); return a ? alarmNorm(Object.assign({}, a, { note: EXT_ALARM_NOTE })) : null; })(),
       stage: st, done: st === "done", paid: st === "paid",
       fuel: fuelSnap,
@@ -12153,9 +12242,10 @@ function openContractModal(q){
     crewLivePaint("ext", { supply: full.supply, day: dayN, expense: (Number(exp) || 0), cash: full.cash, unset: full.unset });
   }
   function extFormClear(){
-    ["ext-name","ext-phone","ext-supply-in","ext-total-in","ext-deposit","ext-expense","ext-from","ext-ffl","ext-to","ext-tfl","ext-memo","ext-wake","ext-depart","ext-mins","ext-km"].forEach(function(id){
+    ["ext-name","ext-phone","ext-supply-in","ext-total-in","ext-deposit","ext-expense","ext-from","ext-ffl","ext-to","ext-tfl","ext-memo","ext-wake","ext-depart","ext-mins","ext-km","ext-listing-url"].forEach(function(id){
       var el = document.getElementById(id); if (el) el.value = "";
     });
+    extListingResetState();
     EXT_ALARM_NOTE = "";
     var kind = document.getElementById("ext-kind"); if (kind) kind.value = "신규";
     var time = document.getElementById("ext-time"); if (time) time.value = "09:00";
@@ -12206,15 +12296,16 @@ function openContractModal(q){
   function extAlarmPaint(){
     alarmLinksPaint("ext", extAlarmDest(extFormNow()));
   }
-  function extOpenAdd(){
+  function extOpenAdd(refDate){
     var d = new Date(); d.setDate(d.getDate() + 3);
     EXT_EDIT_ID = "";
     extFormClear();
+    var dateEl = document.getElementById("ext-date");
+    /* 📅 달력에서 특정 날짜를 눌러 열면 그 날짜로 시작 — 1순위 추천(날짜 일치 + 문서 발송) 기준이 된다 (2027-01-01) */
+    if (dateEl) dateEl.value = validDay(refDate) || d.toISOString().slice(0, 10);
+    extDaysPaint();
     extPickInit(true);   /* 🔎 기존 견적·계약서 불러오기 목록을 새로 고친다 */
     var extPasteA = document.getElementById("ext-paste"); if (extPasteA) extPasteA.value = "";
-    var dateEl = document.getElementById("ext-date");
-    if (dateEl) dateEl.value = d.toISOString().slice(0, 10);
-    extDaysPaint();
     extModalShow("📌 외부 계약 일정 추가", "서버에 저장");
   }
   function extOpenEdit(id){
@@ -12247,6 +12338,8 @@ function openContractModal(q){
     put("ext-from", e.from); put("ext-ffl", e.fromFloor);
     put("ext-to", e.to); put("ext-tfl", e.toFloor);
     put("ext-memo", e.memo);
+    put("ext-listing-url", e.listingUrl || "");
+    extListingResetState();
     put("ext-w", e.w); put("ext-d", e.d); put("ext-h", e.h);
     extTypeSet(e.type || "");
     extBrandSet(e.brand || "");
@@ -12362,7 +12455,14 @@ function openContractModal(q){
       ladderFrom: !!d.ladderFrom, ladderTo: !!d.ladderTo, carryFrom: !!d.carryFrom, carryTo: !!d.carryTo,
       carryFromAmt: d.carryFromAmt == null ? "" : String(d.carryFromAmt),
       carryToAmt: d.carryToAmt == null ? "" : String(d.carryToAmt),
-      docNo: String(d.docNo || ""), at: sentAt, scheduled: sched
+      docNo: String(d.docNo || ""), at: sentAt, scheduled: sched,
+      /* 🎯 스마트 1순위 정렬용 (2027-01-01) — 날짜 일치·상담 단계·최신 업데이트 */
+      desiredDate: validDay(q && q.desired_date) || "",
+      workDate: validDay(d.workDate) || "",
+      stage: (function(){ try { return q ? stageOf(q) : ""; } catch (e) { return ""; } })(),
+      upd: String(sentAt || (q && q.updated_at) || ""),
+      listing: (function(){ try { return q ? (parseMemo(q.memo || "").listingUrl || "") : ""; } catch (e) { return ""; } })(),
+      docRef: d, qRef: q || null
     };
     it2.hay = extPickHay(it2);
     return it2;
@@ -12412,7 +12512,14 @@ function openContractModal(q){
       pay: pay, total: baseTotal, totalAll: totalAll, deposit: dep,
       memo: (head + (note ? "\n" + note : "")), date: date, time: String(install.time || "").trim(), workDays: wd,
       ladderFrom: false, ladderTo: false, carryFrom: false, carryTo: false, carryFromAmt: "", carryToAmt: "",
-      docNo: "", at: String(q.created_at || q.updated_at || ""), scheduled: false
+      docNo: "", at: String(q.created_at || q.updated_at || ""), scheduled: false,
+      /* 🎯 스마트 1순위 정렬용 (2027-01-01) */
+      desiredDate: validDay(q.desired_date) || "",
+      workDate: "",
+      stage: (function(){ try { return stageOf(q); } catch (e) { return ""; } })(),
+      upd: String(q.updated_at || q.created_at || ""),
+      listing: String((pm && pm.listingUrl) || ""),
+      docRef: null, qRef: q
     };
     try { it.scheduled = isSchedStage(stageOf(q)); } catch (e) { it.scheduled = false; }
     it.hay = extPickHay(it);
@@ -12449,21 +12556,65 @@ function openContractModal(q){
     });
     return out;
   }
+  /* ---------- 🎯 스마트 1순위 정렬 (2027-01-01) ----------
+     달력에서 고른 날짜(모달의 작업 날짜) 기준 “지금 이 모달에서 고를 확률” 순으로 줄 세운다.
+       1순위: 선택 날짜 일치(희망일 desired_date · 문서 작업일) + 견적서·계약서 발송/작성 완료
+       2순위: 날짜는 다르지만 견적서·계약서 발송/작성 완료
+       3순위: 선택 날짜 희망(desired_date) 일치 + 상담·답장 진행 중(talk·reserved)
+       4순위: 나머지 — 일정 미등록 먼저 → 최신 업데이트순
+     동점이면 최신 업데이트순. 검색어를 넣으면 검색 매칭 안에서 같은 순서로 줄 세운다. */
+  function extPickRefDate(){
+    var el = document.getElementById("ext-date");
+    return validDay(el && el.value) || "";
+  }
+  function extPickRank(it, refDate){
+    var dateHit = !!refDate && ((!!it.desiredDate && it.desiredDate === refDate) || (!!it.workDate && it.workDate === refDate));
+    var isDoc = it.src === "doc";
+    var st = String(it.stage || "");
+    var prog = (st === "talk" || st === "reserved" || st === "contacted" || st === "상담중");
+    var tier = 4;
+    if (isDoc && dateHit) tier = 1;
+    else if (isDoc) tier = 2;
+    else if (dateHit && prog) tier = 3;
+    return { tier: tier, dateHit: dateHit, isDoc: isDoc, prog: prog };
+  }
+  function extPickUpdOf(it){ return String(it.upd || it.at || ""); }
+  function extPickCompare(a, b, refDate){
+    var ra = extPickRank(a, refDate), rb = extPickRank(b, refDate);
+    if (ra.tier !== rb.tier) return ra.tier - rb.tier;
+    if (ra.tier === 4 && (!!a.scheduled !== !!b.scheduled)) return a.scheduled ? 1 : -1;   /* 일정 미등록 먼저 */
+    var ua = extPickUpdOf(a), ub = extPickUpdOf(b);
+    if (ua !== ub) return ub.localeCompare(ua);   /* 최신 업데이트순 */
+    return String(b.at || "").localeCompare(String(a.at || ""));
+  }
+  /* 상위 후보 카드의 짧은 뱃지 1줄 — ⭐ 1순위 / 희망일 일치 / 문서 발송 / 상담 진행 */
+  function extPickBadgeBits(it, idx, refDate){
+    var rk = extPickRank(it, refDate);
+    if (!(idx < 3 || rk.tier <= 3)) return "";
+    var bits = [];
+    if (idx === 0) bits.push('<b class="xpick-bd top">⭐ 1순위</b>');
+    if (rk.dateHit){
+      var lbl = (it.desiredDate && it.desiredDate === refDate) ? "희망일 일치" : "작업일 일치";
+      bits.push('<span class="xpick-bd date">📅 ' + lbl + '</span>');
+    }
+    if (rk.isDoc) bits.push('<span class="xpick-bd doc">📄 문서 발송</span>');
+    if (rk.prog) bits.push('<span class="xpick-bd prog">💬 상담 진행</span>');
+    if (rk.tier === 4 && !it.scheduled) bits.push('<span class="xpick-bd">🆕 일정 미등록</span>');
+    return bits.length ? '<span class="xpick-bds">' + bits.join("") + '</span>' : "";
+  }
   function extPickView(){
     var f = EXT_PICK_FILTER, q = String(EXT_PICK_Q || "").trim().toLowerCase();
+    var ref = extPickRefDate();
     var arr = (EXT_PICK_ITEMS || []).filter(function(it){
       if (f === "unsched" && it.scheduled) return false;
       if (f === "doc" && it.src !== "doc") return false;
       if (f === "quote" && it.src !== "quote") return false;
       return extPickMatch(it, q);
     });
-    arr.sort(function(a, b){
-      if (!!a.scheduled !== !!b.scheduled) return a.scheduled ? 1 : -1;   /* 일정 미등록 먼저 */
-      return String(b.at || "").localeCompare(String(a.at || ""));
-    });
+    arr.sort(function(a, b){ return extPickCompare(a, b, ref); });
     return arr;
   }
-  function extPickRowHtml(it){
+  function extPickRowHtml(it, idx){
     var tagCls = it.kindLabel === "계약서" ? "cnt" : (it.kindLabel === "견적서" ? "doc" : "quote");
     var meta = [];
     if (it.phone) meta.push('<span>' + esc(it.phone) + '</span>');
@@ -12481,6 +12632,7 @@ function openContractModal(q){
       + '<b class="xpick-name">' + esc(it.name || "고객명 없음") + '</b>'
       + (it.scheduled ? '<span class="xpick-tag sched">일정 등록됨</span>' : '<span class="xpick-tag unsched">일정 미등록</span>')
       + '</span>'
+      + extPickBadgeBits(it, idx, extPickRefDate())
       + '<span class="xpick-meta">' + meta.join("") + '</span>'
       + (meta2.length ? '<span class="xpick-meta">' + meta2.join("") + '</span>' : '')
       + '</button>';
@@ -12493,15 +12645,17 @@ function openContractModal(q){
     var all = EXT_PICK_ITEMS || [];
     var allUnsched = all.filter(function(it){ return !it.scheduled; }).length;
     var qRaw = String(EXT_PICK_Q || "").trim();
+    var refT = extPickRefDate();
     var arr = extPickView();
     var total = arr.length;
     var shown = arr.slice(0, EXT_PICK_LIMIT);
     if (countEl){
-      if (qRaw) countEl.textContent = "‘" + qRaw + "’ 검색 " + total + "건";
-      else if (EXT_PICK_FILTER === "all") countEl.textContent = "전체 " + all.length + "건 · 일정 미등록 " + allUnsched + "건 먼저";
-      else if (EXT_PICK_FILTER === "unsched") countEl.textContent = "일정 미등록 " + total + "건";
-      else if (EXT_PICK_FILTER === "doc") countEl.textContent = "견적서·계약서 " + total + "건";
-      else countEl.textContent = "접수 " + total + "건";
+      var refTxt = refT ? (refT.slice(5).replace("-", ".") + " 기준 ") : "";
+      if (qRaw) countEl.textContent = "‘" + qRaw + "’ 검색 " + total + "건 · 추천순";
+      else if (EXT_PICK_FILTER === "all") countEl.textContent = "전체 " + all.length + "건 · " + refTxt + "1순위 추천순 · 일정 미등록 " + allUnsched + "건";
+      else if (EXT_PICK_FILTER === "unsched") countEl.textContent = "일정 미등록 " + total + "건 · " + refTxt + "1순위 추천순";
+      else if (EXT_PICK_FILTER === "doc") countEl.textContent = "견적서·계약서 " + total + "건 · " + refTxt + "1순위 추천순";
+      else countEl.textContent = "접수 " + total + "건 · " + refTxt + "1순위 추천순";
     }
     if (!total){
       list.innerHTML = ""; list.hidden = true;
@@ -12514,7 +12668,7 @@ function openContractModal(q){
     }
     if (empty) empty.hidden = true;
     list.hidden = false;
-    var h = shown.map(extPickRowHtml).join("");
+    var h = shown.map(function(it, i){ return extPickRowHtml(it, i); }).join("");
     if (total > shown.length) h += '<button type="button" class="xpick-more" data-xpick-more="1">더 보기 — 남은 ' + (total - shown.length) + '건</button>';
     list.innerHTML = h;
   }
@@ -12587,6 +12741,13 @@ function openContractModal(q){
     extMoneyPaint();
     extAlarmPaint();
     extPickBadgePaint(it);
+    /* 🔗 불러온 견적·접수에 매물 링크가 있으면 링크 칸에 넣고 부족한 스펙을 1초 만에 보충한다 (2027-01-01) */
+    var lEl = document.getElementById("ext-listing-url");
+    if (lEl){
+      lEl.value = String(it.listing || "");
+      extListingResetState();
+      if (it.listing) extListingRun(it.listing, true);
+    }
     window.setTimeout(function(){
       var b = document.getElementById("ext-pick-badge");
       if (b && !b.hidden && b.scrollIntoView){ try { b.scrollIntoView({ block: "nearest" }); } catch (e) {} }
@@ -12642,6 +12803,11 @@ function openContractModal(q){
       var sync = function(){ if (EXT_PICK_LAST){ var b = document.getElementById("ext-pick-badge"); if (b && !b.hidden) extPickBadgePaint(EXT_PICK_LAST); } };
       modal.addEventListener("input", sync);
       modal.addEventListener("change", sync);
+      /* 📅 작업 날짜를 바꾸면 그 날짜 기준으로 1순위 추천을 다시 줄 세운다 (2027-01-01) */
+      modal.addEventListener("change", function(ev){
+        var t = ev.target;
+        if (t && t.id === "ext-date" && EXT_PICK_ITEMS && EXT_PICK_ITEMS.length) extPickPaintList();
+      });
       modal.addEventListener("click", function(ev){
         var t = ev.target;
         if (t && t.closest && t.closest("#ext-pick-box")) return;   /* 검색칸·목록 클릭은 제외 */
@@ -12665,6 +12831,147 @@ function openContractModal(q){
     });
     try { EXT_PICK_ITEMS = extPickBuild(); } catch (err) { EXT_PICK_ITEMS = []; }
     extPickPaintList();
+    extListingBindOnce();
+  }
+  /* ============================================================
+     2027-01-01 · 🔗 매물 링크 자동 채움 — 라이브 Supabase fetch-listing Edge Function
+     당근·중고나라·번개장터 링크를 넣으면 제조사·등급·가로/세로/높이·지역·판매가를 읽어
+     ‘빈 칸만’ 채운다(이미 고른 값은 절대 덮지 않는다). 실패해도 화면을 막지 않는다.
+     relocation.html 과 같은 함수(POST { url }, apikey 헤더, Verify JWT OFF)를 쓴다.
+     ============================================================ */
+  var LISTING_HOST_RE = /(?:^|\.)(?:daangn\.com|joongna\.com|bunjang\.co\.kr|bgzt\.link)$/i;
+  function listingNormUrl(v){
+    var s = String(v || "").trim();
+    if (!s) return "";
+    if (!/^https?:\/\//i.test(s)) s = "https://" + s;
+    return s;
+  }
+  function listingHostOk(url){
+    try { return LISTING_HOST_RE.test(new URL(url).hostname); } catch (e) { return false; }
+  }
+  function listingPriceTxt(n){
+    n = Math.round(Number(n) || 0);
+    return n > 0 ? n.toLocaleString("ko-KR") + "원" : "";
+  }
+  function listingSummaryTxt(d){
+    if (!d || !d.ok) return "";
+    var src = String(d.source || "").trim();
+    var srcLbl = src === "daangn" ? "당근" : (src === "joongna" ? "중고나라" : (src === "bunjang" ? "번개장터" : src));
+    var bits = [];
+    if (srcLbl) bits.push(srcLbl);
+    if (d.price) bits.push(listingPriceTxt(d.price));
+    if (d.region) bits.push(String(d.region));
+    return bits.join(" · ");
+  }
+  function fetchListing(url){
+    return new Promise(function(resolve, reject){
+      var ctrl = (typeof AbortController === "function") ? new AbortController() : null;
+      var done = false, t = 0;
+      function settle(fn, v){ if (done) return; done = true; clearTimeout(t); fn(v); }
+      t = setTimeout(function(){ try { if (ctrl) ctrl.abort(); } catch (e) {} settle(reject, new Error("timeout")); }, 2500);
+      var opts = {
+        method: "POST",
+        headers: { "apikey": SB.key, "Content-Type": "application/json" },
+        body: JSON.stringify({ url: url }),
+        cache: "no-store"
+      };
+      if (ctrl) opts.signal = ctrl.signal;
+      fetch(SB.url + "/functions/v1/fetch-listing", opts).then(function(res){
+        return res.text().then(function(txt){
+          var d = null;
+          try { d = txt ? JSON.parse(txt) : null; } catch (e) { d = null; }
+          if (!res.ok || !d){ settle(reject, new Error("bad_response")); return; }
+          settle(resolve, d);
+        });
+      }).catch(function(err){ settle(reject, err); });
+    });
+  }
+  /* ---------- #ext-modal 매물 링크 ---------- */
+  var EXT_LISTING = { tried: "", seq: 0, timer: 0, st: "", bound: false };
+  function extListingStatus(text){
+    EXT_LISTING.st = String(text || "");
+    var el = document.getElementById("ext-listing-st");
+    if (el) el.textContent = EXT_LISTING.st;
+  }
+  function extListingResetState(){
+    clearTimeout(EXT_LISTING.timer);
+    EXT_LISTING.tried = ""; EXT_LISTING.seq++; EXT_LISTING.st = "";
+    var el = document.getElementById("ext-listing-st"); if (el) el.textContent = "";
+  }
+  function extListingApply(d){
+    var p = d.parsed || {};
+    var got = [];
+    var brand = String(p.brand || "").trim();
+    if (brand && !String(extBrandNow() || "").trim()){ extBrandSet(brand); got.push("제조사 " + brand); }
+    var grade = String(p.grade || "").trim();
+    var tv = grade ? extPickTypeOf(grade) : "";
+    if (tv && !extTypeNow()){ extTypeSet(tv); got.push("부스 유형 " + (tv === "기타" ? "잘 모름" : tv)); }
+    var w = Math.round(Number(p.width) || 0), dd = Math.round(Number(p.depth) || 0), h = Math.round(Number(p.height) || 0);
+    var fillNum = function(id, v, label){
+      var el = document.getElementById(id);
+      if (el && v > 0 && !String(el.value || "").trim()){ el.value = String(v); got.push(label + " " + v.toLocaleString("ko-KR")); }
+    };
+    fillNum("ext-w", w, "가로"); fillNum("ext-d", dd, "세로"); fillNum("ext-h", h, "높이");
+    var region = String(d.region || "").trim();
+    if (region){
+      var sides = relocSides(extKindNow() || "기타");
+      if (sides.from){
+        var fEl = document.getElementById("ext-from");
+        if (fEl && !String(fEl.value || "").trim()){ fEl.value = region; got.push(sides.fromLabel + " " + region); }
+      } else if (sides.to){
+        var tEl = document.getElementById("ext-to");
+        if (tEl && !String(tEl.value || "").trim()){ tEl.value = region; got.push(sides.toLabel + " " + region); }
+      }
+    }
+    if (got.length){
+      extSidePaint(); extAlarmPaint(); extDaysPaint(); extMoneyPaint();
+      if (EXT_PICK_LAST) extPickBadgePaint(EXT_PICK_LAST);
+    }
+    return got;
+  }
+  function extListingRun(rawUrl, force){
+    var url = listingNormUrl(rawUrl);
+    var inp = document.getElementById("ext-listing-url");
+    if (!url){ extListingStatus("매물 링크를 붙여넣어 주세요"); if (inp){ try { inp.focus(); } catch (e) {} } return; }
+    if (!listingHostOk(url)){ extListingStatus("당근 · 중고나라 · 번개장터 링크만 자동으로 읽을 수 있어요"); return; }
+    if (!force && url === EXT_LISTING.tried) return;
+    if (inp && inp.value !== url) inp.value = url;
+    EXT_LISTING.tried = url;
+    var seq = ++EXT_LISTING.seq;
+    extListingStatus("🔗 매물 정보를 불러오는 중…");
+    fetchListing(url).then(function(d){
+      if (seq !== EXT_LISTING.seq) return;
+      if (!d || !d.ok || d.kind !== "listing"){
+        extListingStatus("링크는 적어 두었지만 매물 정보를 읽지 못했어요 — 아는 항목만 직접 넣어 주세요");
+        return;
+      }
+      var got = extListingApply(d);
+      var sum = listingSummaryTxt(d);
+      extListingStatus("✓ " + (got.length ? got.join(" · ") + " — 빈 칸에 채웠어요" : "매물 정보를 읽었어요 — 이미 채운 칸은 그대로 두었어요") + (sum ? " · " + sum : ""));
+      if (got.length) toast("🔗 매물 링크에서 " + got.length + "칸을 채웠습니다");
+    }).catch(function(){
+      if (seq !== EXT_LISTING.seq) return;
+      extListingStatus("링크는 적어 두었지만 매물 정보를 읽지 못했어요 — 아는 항목만 직접 넣어 주세요");
+    });
+  }
+  function extListingSchedule(){
+    clearTimeout(EXT_LISTING.timer);
+    var inp = document.getElementById("ext-listing-url");
+    var url = listingNormUrl(inp && inp.value);
+    if (!url){ EXT_LISTING.seq++; extListingStatus(""); return; }
+    if (!listingHostOk(url) || url === EXT_LISTING.tried) return;
+    EXT_LISTING.timer = setTimeout(function(){ extListingRun(url, false); }, 350);
+  }
+  function extListingBindOnce(){
+    if (EXT_LISTING.bound) return;
+    EXT_LISTING.bound = true;
+    var inp = document.getElementById("ext-listing-url"), go = document.getElementById("ext-listing-go");
+    if (inp){
+      inp.addEventListener("input", extListingSchedule);
+      inp.addEventListener("change", extListingSchedule);
+      inp.addEventListener("keydown", function(ev){ if (ev.key === "Enter"){ ev.preventDefault(); extListingRun(inp.value, true); } });
+    }
+    if (go) go.addEventListener("click", function(){ extListingRun(inp ? inp.value : "", true); });
   }
   /* 서버에 저장 — 새 건은 접수(relocation_submit) + 수정(update), 기존 건은 update 한 번 */
   var EXT_SAVING = false;
@@ -13250,8 +13557,7 @@ function openContractModal(q){
         var qact = qa.getAttribute("data-qadd-act"), qdate = qa.getAttribute("data-qadd-date") || "";
         calPopClose();
         if (qact === "ext"){
-          extOpenAdd();
-          var de = document.getElementById("ext-date"); if (de) de.value = qdate;
+          extOpenAdd(qdate);   /* 📅 고른 날짜로 시작 — 불러오기 목록이 그 날짜 기준 1순위 추천순 (2027-01-01) */
           extDaysPaint();
           toast("📌 " + fmtDay(qdate) + " 날짜로 외부 계약 일정을 추가합니다");
         } else if (qact === "qi"){
@@ -13795,12 +14101,18 @@ function openContractModal(q){
              amtOverride: Number(r.amtOverride) || 0,
              cashKind: r.cashKind === "expense" ? "expense" : "income",
              cashPhone: String(r.cashPhone || ""),
-             cashBizNo: String(r.cashBizNo || "") };
+             cashBizNo: String(r.cashBizNo || ""),
+             /* 2027-01-01 — 카드별 3탭 선택·금액 구분(계약금분/잔금분)을 카드마다 따로 기억한다.
+                예전엔 state.tdTaxPart 하나를 모든 카드가 같이 썼다(공용 1개 버그) */
+             tab: TD_TYPES.indexOf(r.tab) >= 0 ? r.tab : "",
+             taxPart: r.taxPart === "dep" ? "dep" : "bal",
+             cashPart: r.cashPart === "dep" ? "dep" : "bal" };
   }
   function tdRecSet(id, patch){
     var all = tdReadStore();
     var cur = Object.assign({ depType: "", depDone: false, depDoneAt: 0, balType: "", balDone: false, balDoneAt: 0,
-                              email: "", amtOverride: 0, cashKind: "income", cashPhone: "", cashBizNo: "" },
+                              email: "", amtOverride: 0, cashKind: "income", cashPhone: "", cashBizNo: "",
+                              tab: "", taxPart: "bal", cashPart: "bal" },
                             all[String(id)] || {}, patch || {});
     all[String(id)] = cur;
     tdWriteStore(all);
@@ -14201,8 +14513,83 @@ function openContractModal(q){
       toast("사업자등록증 첨부를 뺐어요");
     });
   }
+  /* ============================================================
+     2027-01-01 · 🧾 오늘 현장 결제·증빙 3탭 — [카드결제] | [현금영수증] | [세금계산서]
+     · 예전 맨 밑에 세로로 쌓여 있던 ④ 세금계산서 + ⑤ 현금영수증 + ③ 잔금 페이히어 CTA 를 3탭 + 1패널로 통합
+     · 기본 탭 = 저장해 둔 카드별 탭 → 없으면 rec.depType(계약금 받은 방식) || tdTypeFromPay(job.pay)
+     · 탭 선택은 카드별로 localStorage beo_today_settle_v1(td store · rec.tab)에 기억
+     · 기존 tdTaxBlockHtml · tdCashBlockHtml · tdCopy · tdSummaryCounts · 발급 완료 저장은 그대로 쓴다
+     ============================================================ */
+  var TD_SETTLE_TABS = [
+    { v: "카드",       label: "💳 카드결제" },
+    { v: "현금영수증", label: "🧾 현금영수증" },
+    { v: "세금계산서", label: "📄 세금계산서" }
+  ];
+  function tdTabOf(job, rec){
+    if (rec && TD_TYPES.indexOf(rec.tab) >= 0) return rec.tab;
+    var t = (rec && rec.depType) || "";
+    if (!t) t = tdTypeFromPay(job && job.pay);
+    return TD_TYPES.indexOf(t) >= 0 ? t : "카드";
+  }
+  /* 발급 상태(발급 전 / 발급 완료) 세그먼트 — ② 계약금용 tdEvidenceHtml 에서도 그대로 쓴다 */
+  function tdDoneSegHtml(job, rec, part){
+    var done = part === "dep" ? rec.depDone : rec.balDone;
+    var secName = part === "dep" ? "계약금" : "잔금";
+    return '<div class="td-lab">발급 상태</div>'
+      + '<div class="td-seg td-seg2 td-seg-status" role="group" aria-label="' + secName + ' 발급 상태">'
+      + '<button type="button" data-td-seg="done" data-td-id="' + esc(job.id) + '" data-td-part="' + part + '" data-td-val="0" aria-pressed="' + (!done ? "true" : "false") + '">발급 전</button>'
+      + '<button type="button" data-td-seg="done" data-td-id="' + esc(job.id) + '" data-td-part="' + part + '" data-td-val="1" aria-pressed="' + (done ? "true" : "false") + '">발급 완료</button>'
+      + '</div>';
+  }
+  /* 카드결제 탭 — 잔금 금액 + 페이히어 결제요청 CTA + 카드 증빙 완료 상태 */
+  function tdSettleCardHtml(job, rec){
+    var st = tdStatusOf(rec, "bal");
+    var id = esc(job.id);
+    return '<div class="td-stcard">'
+      + '<div class="td-stcard-amt"><span>잔금 결제 금액 <em>VAT 포함</em></span><b data-td-m="st-card-amt">' + esc(tdAmt(job.balance)) + '</b></div>'
+      + '<button type="button" class="td-cta" data-td-copy="payhere-request" data-td-id="' + id + '">💳 페이히어 결제 링크 발송 요청</button>'
+      + '<p class="td-cta-hint">복사 후 피클 채팅에 붙여넣으면 피클이 이 고객 번호로 페이히어 결제 링크를 보냅니다.</p>'
+      + '<div class="td-stcard-done"><span>카드 증빙 완료 상태</span><b class="td-badge ' + st.cls + '" data-td-stdone="bal">' + esc(st.badge) + '</b></div>'
+      + '</div>';
+  }
+  function tdSettleHtml(job, rec){
+    var tab = tdTabOf(job, rec);
+    var id = esc(job.id);
+    var tabs = TD_SETTLE_TABS.map(function(t){
+      var on = t.v === tab;
+      return '<button type="button" role="tab" class="td-sttab" data-td-sttab="' + esc(t.v) + '" data-td-id="' + id + '"'
+        + ' aria-selected="' + (on ? "true" : "false") + '" tabindex="' + (on ? "0" : "-1") + '">' + t.label + '</button>';
+    }).join("");
+    var panel = function(v, inner){
+      var on = v === tab;
+      return '<div class="td-stpanel" data-td-stpanel="' + esc(v) + '" role="tabpanel" aria-label="' + esc(v) + '"'
+        + (on ? '' : ' hidden') + '>' + inner + '</div>';
+    };
+    return '<div class="td-settle" data-td-settle="' + id + '">'
+      + '<div class="td-sttabs" role="tablist" aria-label="잔금 결제·증빙 방법">' + tabs + '</div>'
+      + panel("카드", tdSettleCardHtml(job, rec))
+      + panel("현금영수증", tdCashBlockHtml(job, rec))
+      + panel("세금계산서", tdTaxBlockHtml(job, rec))
+      + '</div>';
+  }
+  /* 탭 전환 — 카드 하나 안의 탭 버튼·패널만 바꾼다(다시 그리지 않음) */
+  function tdSettlePaint(card, tab){
+    if (!card) return;
+    var v = TD_TYPES.indexOf(tab) >= 0 ? tab : "카드";
+    Array.prototype.forEach.call(card.querySelectorAll("[data-td-sttab]"), function(b){
+      var on = (b.getAttribute("data-td-sttab") || "") === v;
+      b.setAttribute("aria-selected", on ? "true" : "false");
+      b.setAttribute("tabindex", on ? "0" : "-1");
+      b.classList.toggle("on", on);
+    });
+    Array.prototype.forEach.call(card.querySelectorAll("[data-td-stpanel]"), function(p){
+      var on = (p.getAttribute("data-td-stpanel") || "") === v;
+      if (on) p.removeAttribute("hidden"); else p.setAttribute("hidden", "");
+    });
+  }
   function tdTaxBlockHtml(job, rec){
-    var part = state.tdTaxPart === "dep" ? "dep" : "bal";
+    /* 금액 구분은 카드별 저장값 — 예전 공용 state.tdTaxPart 1개 버그를 카드별로 나눴다 */
+    var part = rec && rec.taxPart === "dep" ? "dep" : "bal";
     var h = '';
     h += '<section class="td-receipt" data-td-taxsec="' + esc(job.id) + '" aria-label="세금계산서 발급 요청">';
     h += '<div class="td-receipt-h"><span class="td-no">④</span><span class="td-receipt-t">세금계산서 발급 요청</span>'
@@ -14226,7 +14613,7 @@ function openContractModal(q){
     return h;
   }
   function tdCashBlockHtml(job, rec){
-    var part = state.tdTaxPart === "dep" ? "dep" : "bal";
+    var part = rec && rec.cashPart === "dep" ? "dep" : "bal";
     var kind = rec.cashKind === "expense" ? "expense" : "income";
     var phoneVal = rec.cashPhone || tdPhoneFmt(job.phone);
     var noVal = kind === "expense" ? rec.cashBizNo : phoneVal;
@@ -14266,15 +14653,25 @@ function openContractModal(q){
       + '<label>계약금 (원 · 비우면 50%)<input class="td-in" data-td-man="deposit" type="number" inputmode="numeric" min="0" placeholder="자동 50%" value="' + esc(m.deposit) + '"></label>'
       + '</div>';
   }
-  /* 📍 주소 링크 — 표시 글자는 기록 그대로 두고 네이버 지도 검색 쿼리만 괄호 메모를 뗀 도로명·번지 주소로 만든다 */
+  /* 📍 주소 링크 — 표시 글자는 기록 그대로 두고 네이버 지도 검색 쿼리만 괄호 메모를 뗀 도로명·번지 주소로 만든다.
+     2027-01-01 — 도로명(로·길)이나 번지가 없는 불완전 주소(예: "부산광역시 해운대구", "천안시 청수동")는
+     ⚠️ 상세주소 없음 뱃지를 붙이고, 누를 때 한 번 더 확인받는다(동까지만 검색되면 엉뚱한 곳으로 갈 수 있어서). */
+  function tdAddrNeedsWarn(mapAddr){
+    return !addrHasDetail(normalizeMapQuery(mapAddr));
+  }
   function tdAddrLink(text, mapAddr){
     text = String(text || "").trim();
     if (!text) return '<span class="td-muted">주소 미입력</span>';
     var pure = addrClean(mapAddr || text);
     if (!pure) return esc(text);
-    return '<a class="td-addr-link" href="' + esc(naverMapUrl(pure)) + '" target="_blank" rel="noopener" aria-label="네이버 지도에서 상세주소 열기" title="네이버 지도로 열기">'
-      + esc(text) + ' <span class="td-addr-ico" aria-hidden="true">🗺️</span></a>';
+    var warn = tdAddrNeedsWarn(mapAddr || text);
+    return '<a class="td-addr-link" href="' + esc(naverMapUrl(mapAddr || text)) + '" target="_blank" rel="noopener" aria-label="네이버 지도에서 상세주소 열기" title="' + (warn ? "도로명·번지가 없어 동까지만 검색됩니다" : "네이버 지도로 열기") + '"'
+      + (warn ? ' data-td-addrwarn="1"' : '') + '>'
+      + esc(text) + ' <span class="td-addr-ico" aria-hidden="true">🗺️</span></a>'
+      + (warn ? ' <span class="td-addr-warn" role="note">⚠️ 상세주소 없음</span>' : '');
   }
+  /* ⚠️ 상세주소 없는 지도 링크를 누르면 한 번 확인 — 취소하면 열지 않는다 */
+  var TD_ADDR_WARN_MSG = "구/동까지만 있어 엉뚱한 곳으로 잡힐 수 있습니다. 계속 열까요?";
   /* ✏️ 오늘 현장 금액 인라인 수정 — 총액·계약금을 그 자리에서 고치면 잔금을 바로 계산한다 */
   function tdMeditNum(v){ return Math.max(0, Math.round(Number(String(v == null ? "" : v).replace(/[^0-9]/g, "")) || 0)); }
   function tdMeditFmt(n){ n = Math.round(Number(n) || 0); return n > 0 ? n.toLocaleString("ko-KR") : ""; }
@@ -14343,7 +14740,6 @@ function openContractModal(q){
     var rec = tdRec(job.id);
     var defType = tdTypeFromPay(job.pay);
     var depType = rec.depType || defType;
-    var balType = rec.balType || defType;
     var depSt = tdStatusOf(rec, "dep");
     var balSt = tdStatusOf(rec, "bal");
     var kindCls = job.kind === "신규" ? "new" : (job.kind === "이전" ? "move" : "");
@@ -14403,20 +14799,15 @@ function openContractModal(q){
       + tdEvidenceHtml(job, depType, rec, "dep")
       + '</section>';
 
-    /* ③ 잔금 결제·증빙 */
+    /* ③ 잔금 결제·증빙 — 2027-01-01: ④ 세금계산서 · ⑤ 현금영수증 · 페이히어 CTA 를 3탭 + 1패널로 통합 */
     html += '<section class="td-sec">'
       + '<h3 class="td-sec-h"><span class="td-no">③</span>잔금 결제·증빙'
       + '<span class="td-badge ' + balSt.cls + '" data-td-badge="bal">' + esc(balSt.badge) + '</span></h3>'
       + '<div class="td-amtline"><span>잔금<b data-td-m="bal-amt">' + esc(tdAmt(job.balance)) + '</b></span></div>'
-      + '<button type="button" class="td-cta" data-td-copy="payhere-request" data-td-id="' + esc(job.id) + '">💳 페이히어 결제 링크 발송 요청</button>'
-      + '<p class="td-cta-hint">복사 후 피클 채팅에 붙여넣으면 피클이 이 고객 번호로 페이히어 결제 링크를 보냅니다.</p>'
-      + tdEvidenceHtml(job, balType, rec, "bal")
+      + tdDoneSegHtml(job, rec, "bal")
+      + tdSettleHtml(job, rec)
       + '</section>';
     html += '</div>';
-
-    /* ④ 세금계산서 발급 요청 · ⑤ 현금영수증 발급 요청 */
-    html += tdTaxBlockHtml(job, rec);
-    html += tdCashBlockHtml(job, rec);
     html += '</article>';
     return html;
   }
@@ -14522,10 +14913,20 @@ function openContractModal(q){
     }
   }
 
+  /* 🕘 오늘 날짜인데 시작 시각이 없어(schedItems 에서 today 로 안 잡힘) ‘오늘 현장’ 카드에서 빠진 건 수 (2027-01-01) */
+  function tdTodayMissingTime(){
+    var today = todayStr(), n = 0;
+    schedItems().forEach(function(i){
+      if (i.ext) return;
+      if (!i.date && i.instDate === today) n++;
+    });
+    return n;
+  }
   function renderTodayTab(){
     var today = todayStr();
     var dateLbl = tdTodayLabel();
     var models = tdTodayModels();
+    var missN = tdTodayMissingTime();
     var showManual = !models.length || !!state.tdManualOn;
     var list = models.slice();
     if (showManual) list.push(tdModelFromManual());
@@ -14541,6 +14942,10 @@ function openContractModal(q){
             + (showManual ? '✏️ 직접 입력 닫기' : '✏️ 직접 입력') + '</button>'
           : '')
       + '</div>'
+      + (missN
+          ? '<div class="td-notice" role="status"><span class="td-notice-t">🕘 오늘 날짜 · 시간 미정 ' + missN + '건 — 일정 탭에서 시작 시각을 입력해 주세요</span>'
+            + '<button type="button" class="td-notice-go" data-td-goto="sched">일정 탭 열기 →</button></div>'
+          : '')
       + '<div class="td-sumbar" data-td-sumbar aria-live="polite"></div>';
 
     if (!models.length){
@@ -14562,11 +14967,53 @@ function openContractModal(q){
       state.tdManualOn = !state.tdManualOn;
       renderTodayTab();
     });
-    var goSched = app.querySelector("[data-td-goto]");
-    if (goSched) goSched.addEventListener("click", function(){ state.nav = "sched"; render(); window.scrollTo(0, 0); });
+    Array.prototype.forEach.call(app.querySelectorAll("[data-td-goto]"), function(goSched){
+      goSched.addEventListener("click", function(){ state.nav = "sched"; render(); window.scrollTo(0, 0); });
+    });
 
     Array.prototype.forEach.call(app.querySelectorAll("[data-td-copy]"), function(b){
       b.addEventListener("click", function(){ tdCopy(b); });
+    });
+    /* ⚠️ 상세주소 없는 지도 링크 — 누르면 한 번 확인(구/동까지만이라 엉뚱한 곳으로 갈 수 있음) · 취소하면 열지 않는다 (2027-01-01) */
+    Array.prototype.forEach.call(app.querySelectorAll("a.td-addr-link[data-td-addrwarn]"), function(a){
+      a.addEventListener("click", function(ev){
+        var okGo = false;
+        try { okGo = window.confirm(TD_ADDR_WARN_MSG); } catch (e) { okGo = true; }
+        if (!okGo){ ev.preventDefault(); toast("지도를 열지 않았어요 — 상세주소(도로명·번지)를 넣으면 바로 열립니다"); }
+      });
+    });
+    /* 결제·증빙 3탭(카드결제 / 현금영수증 / 세금계산서) — 카드별 선택을 저장하고 패널만 바로 바꿔요 (2027-01-01) */
+    var tdSettleChoose = function(card, id, tab, opts){
+      var job = tdModelById(id) || {};
+      tdRecSet(id, { tab: tab, balType: tab });
+      tdSettlePaint(card, tab);
+      Array.prototype.forEach.call(card.querySelectorAll('[data-td-seg="type"][data-td-part="bal"]'), function(x){
+        x.setAttribute("aria-pressed", x.getAttribute("data-td-val") === tab ? "true" : "false");
+      });
+      if (!opts || !opts.quiet) toast(tab + " 탭을 열었어요");
+    };
+    Array.prototype.forEach.call(app.querySelectorAll("[data-td-sttab]"), function(b){
+      b.addEventListener("click", function(){
+        var id = b.getAttribute("data-td-id");
+        var tab = b.getAttribute("data-td-sttab") || "카드";
+        var card = b.closest(".td-card") || app;
+        if (b.getAttribute("aria-selected") === "true") return;
+        tdSettleChoose(card, id, tab);
+      });
+    });
+    /* 3탭 키보드 이동 — 좀우로/오른쪽 화살표로 탭 사이를 옮긴다 */
+    Array.prototype.forEach.call(app.querySelectorAll(".td-sttabs"), function(bar){
+      bar.addEventListener("keydown", function(ev){
+        var k = ev.key;
+        if (k !== "ArrowRight" && k !== "ArrowLeft" && k !== "Home" && k !== "End") return;
+        var btns = Array.prototype.slice.call(bar.querySelectorAll("[data-td-sttab]"));
+        var cur = btns.indexOf(document.activeElement);
+        if (cur < 0) return;
+        var nx = k === "Home" ? 0 : (k === "End" ? btns.length - 1 : (cur + (k === "ArrowRight" ? 1 : -1) + btns.length) % btns.length);
+        ev.preventDefault();
+        btns[nx].focus();
+        btns[nx].click();
+      });
     });
     /* 증빙 종류 · 발급 상태(발급 전 / 발급 완료) — 이 기기 localStorage 에 저장 */
     Array.prototype.forEach.call(app.querySelectorAll("[data-td-seg]"), function(b){
@@ -14579,6 +15026,7 @@ function openContractModal(q){
         var patch = {};
         if (seg === "type"){
           patch[part === "dep" ? "depType" : "balType"] = val;
+          if (part === "bal") patch.tab = val;   /* 잔금 증빙 종류 = 3탭 선택과 동기화 (2027-01-01) */
         } else {
           var done = val === "1";
           var cur = tdRec(id);
@@ -14591,11 +15039,17 @@ function openContractModal(q){
         Array.prototype.forEach.call(card.querySelectorAll('[data-td-seg="' + seg + '"][data-td-part="' + part + '"]'), function(x){
           x.setAttribute("aria-pressed", x === b ? "true" : "false");
         });
+        if (seg === "type" && part === "bal"){
+          tdSettlePaint(card, TD_TYPES.indexOf(val) >= 0 ? val : "카드");
+        }
         if (seg === "done"){
           var recNow = tdRec(id);
           var st = tdStatusOf(recNow, part);
           var badge = card.querySelector('[data-td-badge="' + part + '"]');
           if (badge){ badge.textContent = st.badge; badge.className = "td-badge " + st.cls; }
+          /* 카드결제 탭의 ‘카드 증빙 완료 상태’도 같이 맞춘다 */
+          var mirror = card.querySelector('[data-td-stdone="' + part + '"]');
+          if (mirror){ mirror.textContent = st.badge; mirror.className = "td-badge " + st.cls; }
           var stTxt = st.done ? "발급 완료" : "발급 전";
           toast((part === "dep" ? "계약금" : "잔금") + " 증빙 상태를 " + stTxt + tdRo(stTxt) + " 바꿨어요");
           tdPaintSummary();
@@ -14604,29 +15058,32 @@ function openContractModal(q){
         }
       });
     });
-    /* 세금계산서 금액 구분(계약금분 / 잔금분) — 그 카드의 금액 칸만 다시 쓴다 */
+    /* 세금계산서 금액 구분(계약금분 / 잔금분) — 카드별로 저장하고 그 카드의 금액 칸만 다시 쓴다 */
     Array.prototype.forEach.call(app.querySelectorAll("[data-td-taxpart]"), function(b){
       b.addEventListener("click", function(){
-        state.tdTaxPart = b.getAttribute("data-td-taxpart") === "dep" ? "dep" : "bal";
+        var partV = b.getAttribute("data-td-taxpart") === "dep" ? "dep" : "bal";
+        tdRecSet(b.getAttribute("data-td-id"), { taxPart: partV });
         var card = b.closest(".td-card") || app;
         Array.prototype.forEach.call(card.querySelectorAll("[data-td-taxpart]"), function(x){
           x.setAttribute("aria-pressed", x === b ? "true" : "false");
         });
         var job = tdModelById(b.getAttribute("data-td-id"));
         if (job) tdPaintTax(card, job);
-        toast(state.tdTaxPart === "dep" ? "계약금분 기준으로 바꿨어요" : "잔금분 기준으로 바꿨어요");
+        toast(partV === "dep" ? "계약금분 기준으로 바꿨어요" : "잔금분 기준으로 바꿨어요");
       });
     });
-    /* 현금영수증 금액 구분(계약금분 / 잔금분) */
+    /* 현금영수증 금액 구분(계약금분 / 잔금분) — 카드별 저장 */
     Array.prototype.forEach.call(app.querySelectorAll("[data-td-cashpart]"), function(b){
       b.addEventListener("click", function(){
+        var partC = b.getAttribute("data-td-cashpart") === "dep" ? "dep" : "bal";
+        tdRecSet(b.getAttribute("data-td-id"), { cashPart: partC });
         var card = b.closest(".td-card") || app;
         Array.prototype.forEach.call(card.querySelectorAll("[data-td-cashpart]"), function(x){
           x.setAttribute("aria-pressed", x === b ? "true" : "false");
         });
         var job = tdModelById(b.getAttribute("data-td-id"));
         if (job) tdPaintCash(card, job);
-        toast(b.getAttribute("data-td-cashpart") === "dep" ? "현금영수증 금액을 계약금분으로 바꿨어요" : "현금영수증 금액을 잔금분으로 바꿨어요");
+        toast(partC === "dep" ? "현금영수증 금액을 계약금분으로 바꿨어요" : "현금영수증 금액을 잔금분으로 바꿨어요");
       });
     });
     /* 현금영수증 발급 용도(소득공제용 개인 / 지출증빙용 사업자) — 번호 칸 라벨·값을 맞춰 바꾼다 */
@@ -22642,6 +23099,7 @@ function qiBlank(){
     ladderFrom: false, ladderTo: false, carryFrom: false, carryTo: false,
     carryFromAmt: "", carryToAmt: "", airconMode: "", airconAmt: "",
     quoteId: "", docNo: "", docKey: "", serverDocId: "", disc: 0, discLabel: "대표 특별 할인", simUrl: "",
+    listingUrl: "", listingInfo: null,   /* 🔗 매물 링크 자동 채움 — 입력한 링크·마지막으로 읽은 매물 정보 (2027-01-01) */
     status: "", sentAt: "", statusAt: "", careId: "", sentMemo: ""
   };
 }
@@ -23374,6 +23832,8 @@ function qiRenderBody(){
   var h = [];
   var savedKey = qdocKeyOf(d), savedRec = savedKey ? qdocStore()[savedKey] : null;
   var srvOn = !!d.serverDocId;
+  /* ⓪ 🔎 상담 신청 불러오기 + 🔗 매물 링크 자동 채움 — 작성 화면 맨 위 (2027-01-01) */
+  h.push(qiPickSecHtml());
   /* ① 미리보기 — 필요할 때만 펼친다 (저장 상태는 헤더 한 줄이 말한다) */
   h.push('<details class="qi-fold qi-sec-card" data-qifold="prev"' + (QI_FOLD.prev ? " open" : "") + '>'
     + '<summary>🖼️ 문서 미리보기<small>' + qiEsc(qdocLabel(d)) + '</small></summary>'
@@ -23443,6 +23903,7 @@ function qiRenderBody(){
   qiCheck();
   qiPrePaint();
   qiAddrGrowAll();
+  qiPickPaint();   /* 🔎 불러오기 목록·매물 링크 상태 다시 그리기 (2027-01-01) */
 }
 function qiCheck(){
   var el = document.getElementById("qi-warn");
@@ -23521,6 +23982,7 @@ function qiOpen(id, docKey, newType){
   if (!QI.qtype) QI.qtype = QI.isNew === false ? "이전설치" : "신규설치";
   if (!QI.workTime) QI.workTime = "09:00";
   QI_PASTE_RAW = ""; QI_PASTE_STATUS = "";
+  qiPickReset();   /* 🔎 상담 신청 불러오기 목록을 새로 고친다 (2027-01-01) */
   document.getElementById("qi-modal").hidden = false;
   document.getElementById("qi-body").scrollTop = 0;
   qiRenderBody();
@@ -23535,6 +23997,7 @@ function qiOpenDoc(d, subText){
   var sub = document.getElementById("qi-sub");
   if (sub) sub.textContent = subText || ((QI.kind || "견적서") + " · " + (QI.name || "고객명 미기재"));
   QI_PASTE_RAW = ""; QI_PASTE_STATUS = "";
+  qiPickReset();   /* 🔎 상담 신청 불러오기 목록을 새로 고친다 (2027-01-01) */
   document.getElementById("qi-modal").hidden = false;
   document.getElementById("qi-body").scrollTop = 0;
   qiRenderBody();
@@ -24508,6 +24971,342 @@ function qiPasteApplyRaw(raw, fromOcr){
   toast("📋 자동 분류 완료 — " + got.join(" · "));
   return true;
 }
+/* ---------- 🔎 상담 신청 불러오기 + 🔗 매물 링크 자동 채움 (qi-modal · 2027-01-01) ----------
+   새 견적서·계약서 작성 화면 맨 위에서 접수(상담 신청)·보낸 견적서·계약서를 검색해 고르면
+   성함·연락처·해체/설치 주소·층수/엘베·제조사·등급·크기·매물 링크를 한 번에 채운다.
+   · 접수에서 불러온 금액은 비워 둔다 — 대표님은 금액(및 할인·특이사항)만 입력하면 끝
+   · 매물 링크(당근·중고나라·번개장터)를 넣으면 fetch-listing 으로 제조사·등급·규격·지역을 빈 칸에만 채운다
+   · 원본 접수·문서·외부 계약 행은 읽기만 한다(쓰기 0) · 모든 칸 편집 가능(readonly·disabled 없음)
+   · 정렬은 #ext-modal 과 같은 스마트 1순위 추천순(작업일 기준) */
+var QI_PICK_Q = "", QI_PICK_FILTER = "all", QI_PICK_LIMIT = 20, QI_PICK_ITEMS = [], QI_PICK_SEL = "", QI_PICK_LAST = null;
+var QI_LISTING = { tried: "", seq: 0, timer: 0, st: "" };
+
+function qiPickRefDate(){ return validDay(QI && QI.workDate) || ""; }
+function qiPickView(){
+  var f = QI_PICK_FILTER, q = String(QI_PICK_Q || "").trim().toLowerCase();
+  var ref = qiPickRefDate();
+  var arr = (QI_PICK_ITEMS || []).filter(function(it){
+    if (f === "quote" && it.src !== "quote") return false;
+    if (f === "doc" && it.src !== "doc") return false;
+    if (f === "unsched" && it.scheduled) return false;
+    return extPickMatch(it, q);
+  });
+  arr.sort(function(a, b){ return extPickCompare(a, b, ref); });
+  return arr;
+}
+function qiPickRowHtml(it, idx){
+  var tagCls = it.kindLabel === "계약서" ? "cnt" : (it.kindLabel === "견적서" ? "doc" : "quote");
+  var meta = [];
+  if (it.phone) meta.push('<span>' + qiEsc(it.phone) + '</span>');
+  meta.push('<span>' + qiEsc(it.kind) + '</span>');
+  meta.push(it.totalAll > 0 ? '<span class="amt">' + qiEsc(won(it.totalAll)) + '</span>' : '<span>금액 미정</span>');
+  var meta2 = [];
+  var booth = [it.brand, it.type].filter(Boolean).join(" ");
+  if (booth) meta2.push('<span>' + qiEsc(booth) + '</span>');
+  var dimTxt = extPickDimText(it.w, it.d, it.h);
+  if (dimTxt) meta2.push('<span>' + qiEsc(dimTxt) + '</span>');
+  var when = validDay(String(it.at || "").slice(0, 10));
+  if (when) meta2.push('<span>' + (it.src === "quote" ? qiEsc(when.slice(5).replace("-", ".")) + " 접수" : qiEsc(when.slice(2, 10).replace(/-/g, ".")) + " 보냄") + '</span>');
+  if (it.listing) meta2.push('<span>🔗 매물 링크</span>');
+  return '<button type="button" class="xpick-row" role="option" aria-selected="' + (QI_PICK_SEL === it.key ? "true" : "false") + '" data-qipick-key="' + qiEsc(it.key) + '">'
+    + '<span class="xpick-top"><span class="xpick-tag ' + tagCls + '">' + qiEsc(it.kindLabel) + '</span>'
+    + '<b class="xpick-name">' + qiEsc(it.name || "고객명 없음") + '</b>'
+    + (it.scheduled ? '<span class="xpick-tag sched">일정 등록됨</span>' : '<span class="xpick-tag unsched">일정 미등록</span>')
+    + '</span>'
+    + extPickBadgeBits(it, idx, qiPickRefDate())
+    + '<span class="xpick-meta">' + meta.join("") + '</span>'
+    + (meta2.length ? '<span class="xpick-meta">' + meta2.join("") + '</span>' : '')
+    + '</button>';
+}
+function qiPickSecHtml(){
+  var q = String(QI_PICK_Q || "");
+  var d = QI || {};
+  var chips = [["all", "전체"], ["quote", "상담 신청"], ["doc", "견적서·계약서"], ["unsched", "일정 미등록"]].map(function(p){
+    var on = QI_PICK_FILTER === p[0];
+    return '<button type="button" class="xpick-chip' + (on ? " on" : "") + '" data-qipick="' + p[0] + '" aria-pressed="' + (on ? "true" : "false") + '">' + p[1] + '</button>';
+  }).join("");
+  return '<div class="qi-sec qi-pickbox" id="qi-pick-box">'
+    + '<div class="qi-sec-hd"><h4>🔎 상담 신청 불러오기</h4><span>접수·보낸 견적서에서 검색 → 고객 선택 1탭 자동 채움</span></div>'
+    + '<div class="xpick-search">'
+    + '<input id="qi-pick-q" class="qi-in xpick-in" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="search" enterkeyhint="search" value="' + qiEsc(q) + '" placeholder="고객명 · 연락처 · 주소·지역 검색" aria-label="상담 신청 검색 — 고객명·연락처 뒷자리·주소·지역" aria-controls="qi-pick-list">'
+    + '<button type="button" class="qi-chip xpick-clear" id="qi-pick-clear"' + (String(q).trim() ? "" : " hidden") + '>지우기</button>'
+    + '</div>'
+    + '<div class="xpick-chips" id="qi-pick-chips" role="group" aria-label="빠른 선택">' + chips + '</div>'
+    + '<div class="xpick-count" id="qi-pick-count"></div>'
+    + '<div class="xpick-list" id="qi-pick-list" role="listbox" aria-label="불러올 상담 신청·견적서 목록"></div>'
+    + '<div class="xpick-empty" id="qi-pick-empty" hidden></div>'
+    + '<div class="xpick-badge" id="qi-pick-badge" hidden></div>'
+    + qiListingBoxHtml(d)
+    + '</div>';
+}
+function qiListingBoxHtml(d){
+  var url = String((d && d.listingUrl) || "");
+  return '<div class="xlist" id="qi-listing-box">'
+    + '<div class="qi-subhd">🔗 매물 링크 자동 채움 <span>빈 칸만 — 제조사·등급·규격·지역</span></div>'
+    + '<div class="xpick-search">'
+    + '<input id="qi-listing-url" class="qi-in xpick-in" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + qiEsc(url) + '" placeholder="당근 · 중고나라 · 번개장터 링크" aria-label="매물 링크 주소">'
+    + '<button type="button" class="qi-chip xlist-go" id="qi-listing-go">자동 채움</button>'
+    + '</div>'
+    + '<div class="xpick-count" id="qi-listing-st" role="status" aria-live="polite">' + qiEsc(QI_LISTING.st || "") + '</div>'
+    + '</div>';
+}
+function qiPickPaint(){
+  var list = document.getElementById("qi-pick-list");
+  if (!list) return;
+  var all = QI_PICK_ITEMS || [];
+  var qRaw = String(QI_PICK_Q || "").trim();
+  var refT = qiPickRefDate();
+  var arr = qiPickView();
+  var total = arr.length;
+  var shown = arr.slice(0, QI_PICK_LIMIT);
+  var countEl = document.getElementById("qi-pick-count");
+  var empty = document.getElementById("qi-pick-empty");
+  if (countEl){
+    var refTxt = refT ? (refT.slice(5).replace("-", ".") + " 작업일 기준 ") : "";
+    if (qRaw) countEl.textContent = "‘" + qRaw + "’ 검색 " + total + "건 · 추천순";
+    else if (QI_PICK_FILTER === "all") countEl.textContent = "전체 " + all.length + "건 · " + refTxt + "1순위 추천순";
+    else if (QI_PICK_FILTER === "quote") countEl.textContent = "상담 신청 " + total + "건 · " + refTxt + "1순위 추천순";
+    else if (QI_PICK_FILTER === "doc") countEl.textContent = "견적서·계약서 " + total + "건 · " + refTxt + "1순위 추천순";
+    else countEl.textContent = "일정 미등록 " + total + "건 · " + refTxt + "1순위 추천순";
+  }
+  if (!total){
+    list.innerHTML = ""; list.hidden = true;
+    if (empty){
+      empty.hidden = false;
+      empty.textContent = qRaw ? ("‘" + qRaw + "’ 검색과 맞는 상담 신청이 없습니다")
+        : (QI_PICK_FILTER === "doc" ? "보낸 견적서·계약서가 없습니다" : (QI_PICK_FILTER === "unsched" ? "일정 미등록 상담 신청이 없습니다" : "불러올 상담 신청이 없습니다"));
+    }
+  } else {
+    if (empty) empty.hidden = true;
+    list.hidden = false;
+    var h = shown.map(function(it, i){ return qiPickRowHtml(it, i); }).join("");
+    if (total > shown.length) h += '<button type="button" class="xpick-more" data-qipick-more="1">더 보기 — 남은 ' + (total - shown.length) + '건</button>';
+    list.innerHTML = h;
+  }
+  qiPickBadgePaint(QI_PICK_LAST);
+  var st = document.getElementById("qi-listing-st");
+  if (st) st.textContent = QI_LISTING.st || "";
+}
+function qiPickBadgePaint(it){
+  var box = document.getElementById("qi-pick-badge");
+  if (!box) return;
+  if (!it){ box.hidden = true; box.innerHTML = ""; return; }
+  var d = QI || {};
+  var isMove = d.qtype === "이전설치";
+  var isSale = d.qtype === "철거";
+  var amtN = 0;
+  (d.items || []).forEach(function(x){ amtN += Number(x && x.amt) || 0; });
+  var cells = [
+    { l: "고객명", on: !!String(d.name || "").trim() },
+    { l: "연락처", on: !!digits(d.phone || "") },
+    { l: "해체지", na: !(isMove || isSale), on: !!(isMove || isSale) && !!String(d.fromPlace || "").trim() },
+    { l: "설치지", na: isSale, on: !isSale && !!String(d.place || "").trim() },
+    { l: "규격", on: !!(qiMm(d.wmm) && qiMm(d.dmm)) },
+    { l: "제조사", on: !!String(d.maker || "").trim() },
+    { l: "부스유형", on: !!String(d.grade || "").trim() },
+    { l: "매물 링크", on: !!String(d.listingUrl || "").trim() },
+    { l: "금액", on: amtN > 0 }
+  ];
+  var okN = 0, noN = 0;
+  var html = cells.map(function(c){
+    if (c.na) return '<span class="xpick-bcell na">–' + c.l + '</span>';
+    if (c.on) okN++; else noN++;
+    return '<span class="xpick-bcell ' + (c.on ? "ok" : "no") + '">' + (c.on ? "✓" : "–") + c.l + '</span>';
+  }).join("");
+  var title = String(d.name || "고객").trim() + " 고객님 · " + it.kindLabel + (it.docNo ? " " + it.docNo : "");
+  box.className = "xpick-badge"; box.hidden = false;
+  box.innerHTML = '<div class="xpick-badge-hd"><b>' + qiEsc(title) + '</b><small>채움 ' + okN + ' · 빈칸 ' + noN + '</small></div>'
+    + '<div class="xpick-badge-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">' + html + '</div>'
+    + '<p class="xpick-note">' + (noN ? "금액만 입력하면 발행 준비 끝 — 불러온 값도 그대로 고칠 수 있고, 원본 " + qiEsc(it.kindLabel) + "는 바뀌지 않습니다." : "불러온 값도 그대로 고칠 수 있고, 원본 " + qiEsc(it.kindLabel) + "는 바뀌지 않습니다.") + '</p>';
+}
+function qiPickReset(){
+  QI_PICK_Q = ""; QI_PICK_FILTER = "all"; QI_PICK_LIMIT = 20; QI_PICK_SEL = ""; QI_PICK_LAST = null;
+  clearTimeout(QI_LISTING.timer);
+  QI_LISTING = { tried: "", seq: (QI_LISTING.seq || 0) + 1, timer: 0, st: "" };
+  try { QI_PICK_ITEMS = extPickBuild(); } catch (e) { QI_PICK_ITEMS = []; }
+}
+function qiPickChoose(key){
+  var it = null;
+  for (var i = 0; i < (QI_PICK_ITEMS || []).length; i++) if (QI_PICK_ITEMS[i].key === String(key)){ it = QI_PICK_ITEMS[i]; break; }
+  if (!it){ toast("불러올 상담 신청을 찾지 못했습니다"); return; }
+  var prev = QI || qiBlank();
+  var keepKind = prev.kind === "계약서" ? "계약서" : "견적서";
+  var keepDocNo = String(prev.docNo || "");
+  var keepDocKey = String(prev.docKey || "");
+  var keepServer = String(prev.serverDocId || "");
+  var qRef = it.qRef || null, dRef = it.docRef || null;
+  var next = null;
+  try {
+    if (dRef && qRef){
+      next = qiFromQuote(qRef);
+      next = qiApplySaved(next, dRef, true);
+      next.quoteId = String(qRef.id || "");
+    } else if (dRef){
+      next = qiApplySaved(qiBlank(), dRef, true);
+      next.quoteId = String(dRef.quoteId || "");
+    } else if (qRef){
+      next = qiFromQuote(qRef);
+      /* 💰 금액은 대표님이 직접 입력한다 — 상담 신청에서 넘어온 금액은 비워 둔다 (2027-01-01) */
+      (next.items || []).forEach(function(x){ x.amt = ""; });
+      next.deposit = ""; next.disc = 0; next.discLabel = "대표 특별 할인";
+      next.quoteId = String(qRef.id || "");
+    }
+  } catch (e) { next = null; }
+  if (!next){ toast("불러오는 중 문제가 생겼습니다 — 다시 한 번 눌러 주세요"); return; }
+  next.kind = keepKind;
+  next.docNo = keepDocNo || qiDocNo(next.kind);
+  next.docKey = keepDocKey;
+  next.serverDocId = keepServer;
+  next.date = validDay(next.date) || qiToday();
+  next.workTime = next.workTime || "09:00";
+  next.listingUrl = String(it.listing || next.listingUrl || "");
+  next.listingInfo = null;
+  if (keepKind !== "계약서") next.deposit = "";
+  if (!next.options || !next.options.length) next.options = qiOptionDefaults();
+  QI = next;
+  QI_PICK_SEL = it.key; QI_PICK_LAST = it;
+  clearTimeout(QI_LISTING.timer);
+  QI_LISTING.tried = ""; QI_LISTING.seq++; QI_LISTING.st = "";
+  var sub = document.getElementById("qi-sub");
+  if (sub) sub.textContent = "상담 신청 불러옴 · " + (it.name || "고객명 미기재") + " · " + (it.kindLabel || "접수") + " — 금액만 입력하세요";
+  qiRenderBody();
+  toast("🔎 " + (it.name || "고객") + " 고객님 " + (it.kindLabel || "접수") + " 정보를 채웠습니다 — 금액만 입력하고 발행하세요");
+  if (next.listingUrl) qiListingRun(next.listingUrl, true);
+}
+function qiListingPaintStatus(){
+  var st = document.getElementById("qi-listing-st");
+  if (st) st.textContent = QI_LISTING.st || "";
+}
+function qiRefreshBodyKeepScroll(){
+  var body = document.getElementById("qi-body");
+  var y = body ? body.scrollTop : 0;
+  qiRenderBody();
+  if (body) body.scrollTop = y;
+}
+function qiListingApply(d){
+  var p = d.parsed || {};
+  var got = [];
+  var brand = String(p.brand || "").trim();
+  if (brand && !String(QI.maker || "").trim()){
+    QI.maker = brand; QI_ETC.maker = QI_MAKERS.indexOf(brand) < 0; got.push("제조사 " + brand);
+  }
+  var grade = String(p.grade || "").trim();
+  if (grade && !String(QI.grade || "").trim()){
+    var g = boothLabel(grade);
+    if (g){ QI.grade = g; QI_ETC.grade = QI_GRADE_UI.indexOf(g) < 0; got.push("등급 " + g); }
+  }
+  var w = Math.round(Number(p.width) || 0), dd = Math.round(Number(p.depth) || 0), h = Math.round(Number(p.height) || 0);
+  if (w > 0 && !qiMm(QI.wmm)){ QI.wmm = String(w); got.push("가로 " + qiNum(w)); }
+  if (dd > 0 && !qiMm(QI.dmm)){ QI.dmm = String(dd); got.push("세로 " + qiNum(dd)); }
+  if (h > 0 && !qiMm(QI.hmm)){ QI.hmm = String(h); got.push("높이 " + qiNum(h)); }
+  var region = String(d.region || "").trim();
+  if (region){
+    var curFrom = String(QI.fromPlace || "").trim(), curPlace = String(QI.place || "").trim();
+    if (QI.qtype === "이전설치"){
+      /* 상담 신청에 해체지가 없어 ‘출발지 미기재’로 채워진 칸도 빈 칸으로 보고 채운다 */
+      if (!curFrom || curFrom === "출발지 미기재"){ QI.fromPlace = region; got.push("해체지 " + region); }
+    } else if (!curPlace){ QI.place = region; got.push("지역 " + region); }
+  }
+  if (got.length) qiSpecApply();
+  return got;
+}
+function qiListingRun(rawUrl, force){
+  var url = listingNormUrl(rawUrl);
+  if (!url){ QI_LISTING.st = "매물 링크를 붙여넣어 주세요"; qiListingPaintStatus(); return; }
+  if (!listingHostOk(url)){ QI_LISTING.st = "당근 · 중고나라 · 번개장터 링크만 자동으로 읽을 수 있어요"; qiListingPaintStatus(); return; }
+  if (!force && url === QI_LISTING.tried) return;
+  QI_LISTING.tried = url;
+  QI.listingUrl = url;
+  var seq = ++QI_LISTING.seq;
+  QI_LISTING.st = "🔗 매물 정보를 불러오는 중…";
+  qiListingPaintStatus();
+  var inp = document.getElementById("qi-listing-url");
+  if (inp && inp.value !== url) inp.value = url;
+  fetchListing(url).then(function(d){
+    if (seq !== QI_LISTING.seq) return;
+    if (!d || !d.ok || d.kind !== "listing"){
+      QI_LISTING.st = "링크는 적어 두었지만 매물 정보를 읽지 못했어요 — 아는 항목만 직접 넣어 주세요";
+      qiListingPaintStatus();
+      return;
+    }
+    QI.listingInfo = { source: String(d.source || ""), price: Number(d.price) || 0, region: String(d.region || ""), title: String(d.title || ""), url: url };
+    var got = qiListingApply(d);
+    var sum = listingSummaryTxt(d);
+    QI_LISTING.st = "✓ " + (got.length ? got.join(" · ") + " — 빈 칸에 채웠어요" : "매물 정보를 읽었어요 — 이미 채운 칸은 그대로 두었어요") + (sum ? " · " + sum : "");
+    qiRefreshBodyKeepScroll();
+    if (got.length) toast("🔗 매물 링크에서 " + got.length + "칸을 채웠습니다");
+  }).catch(function(){
+    if (seq !== QI_LISTING.seq) return;
+    QI_LISTING.st = "링크는 적어 두었지만 매물 정보를 읽지 못했어요 — 아는 항목만 직접 넣어 주세요";
+    qiListingPaintStatus();
+  });
+}
+function qiListingSchedule(){
+  clearTimeout(QI_LISTING.timer);
+  var inp = document.getElementById("qi-listing-url");
+  var raw = inp ? String(inp.value || "") : "";
+  QI.listingUrl = raw;
+  var url = listingNormUrl(raw);
+  if (!url){ QI_LISTING.seq++; QI_LISTING.st = ""; qiListingPaintStatus(); return; }
+  if (!listingHostOk(url) || url === QI_LISTING.tried) return;
+  QI_LISTING.timer = setTimeout(function(){ qiListingRun(url, false); }, 400);
+}
+(function qiPickUi(){
+  var modal = document.getElementById("qi-modal");
+  var body = document.getElementById("qi-body");
+  if (!modal || !body) return;
+  body.addEventListener("input", function(e){
+    var t = e.target;
+    if (!t) return;
+    if (t.id === "qi-pick-q"){
+      QI_PICK_Q = t.value || ""; QI_PICK_LIMIT = 20;
+      var c = document.getElementById("qi-pick-clear"); if (c) c.hidden = !String(QI_PICK_Q).trim();
+      qiPickPaint(); return;
+    }
+    if (t.id === "qi-listing-url"){ qiListingSchedule(); return; }
+  });
+  body.addEventListener("compositionend", function(e){
+    var t = e.target;
+    if (t && t.id === "qi-pick-q"){ QI_PICK_Q = t.value || ""; QI_PICK_LIMIT = 20; qiPickPaint(); }
+  });
+  body.addEventListener("keydown", function(e){
+    var t = e.target;
+    if (t && t.id === "qi-listing-url" && e.key === "Enter"){ e.preventDefault(); qiListingRun(t.value, true); }
+  });
+  body.addEventListener("click", function(e){
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var row = t.closest("[data-qipick-key]");
+    if (row){ qiPickChoose(row.getAttribute("data-qipick-key")); return; }
+    var more = t.closest("[data-qipick-more]");
+    if (more){
+      var list = document.getElementById("qi-pick-list");
+      var st = list ? list.scrollTop : 0;
+      QI_PICK_LIMIT += 20; qiPickPaint();
+      if (list) list.scrollTop = st;
+      return;
+    }
+    var chip = t.closest("[data-qipick]");
+    if (chip && chip.closest("#qi-pick-chips")){
+      QI_PICK_FILTER = chip.getAttribute("data-qipick") || "all"; QI_PICK_LIMIT = 20;
+      Array.prototype.forEach.call(document.querySelectorAll("#qi-pick-chips [data-qipick]"), function(x){
+        var on = x === chip; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+      qiPickPaint(); return;
+    }
+    if (t.id === "qi-pick-clear" || (t.closest && t.closest("#qi-pick-clear"))){
+      var q = document.getElementById("qi-pick-q"); if (q){ q.value = ""; try { q.focus(); } catch (err) {} }
+      QI_PICK_Q = ""; QI_PICK_LIMIT = 20;
+      var c = document.getElementById("qi-pick-clear"); if (c) c.hidden = true;
+      qiPickPaint(); return;
+    }
+    if (t.id === "qi-listing-go" || (t.closest && t.closest("#qi-listing-go"))){
+      var inp = document.getElementById("qi-listing-url");
+      qiListingRun(inp ? inp.value : "", true); return;
+    }
+  });
+})();
+
 (function qiBindUi(){
   var modal = document.getElementById("qi-modal");
   var body = document.getElementById("qi-body");
@@ -25112,6 +25911,77 @@ function qiPasteApplyRaw(raw, fromOcr){
     var _qm = String(location.search || "").match(/[?&]id=([^&]+)/);
     if (_qm) state.focusQuoteId = decodeURIComponent(_qm[1]);
   } catch (e) {}
+
+  /* ============================================================
+     2027-01-01 · 🔄 탭 복귀 자동갱신 — 다른 기기(릴로·다니엘·대표 폰)에서 바꾼 ‘오늘 현장’이
+     앱을 다시 열지 않아도 보이게 한다.
+     · visibilitychange(visible) 이고 마지막 loadAll 후 60초 이상 지났으면 조용히 loadAll()
+     · 입력 중(포켜스된 입력칸 · 금액 인라인 수정 · 열린 모달)이면 화면을 다시 그리지 않고
+       “다른 기기에서 변경됨 — 새로고침” 안전 배너만 띄워 데이터 유실을 막는다
+     · 그냥 보고 있을 땐 데이터가 바뀐 경우에만 다시 그린다(그대로면 가만 둔다)
+     ============================================================ */
+  var AUTO_REFRESH_MS = 60000;
+  var ADMIN_REFRESHING = false;
+  var ADMIN_MODAL_IDS = ["qi-modal", "ext-modal", "edit-modal", "sched-modal", "calc-modal", "qs-modal", "ct-modal"];
+  function adminModalOpen(){
+    for (var i = 0; i < ADMIN_MODAL_IDS.length; i++){
+      var el = document.getElementById(ADMIN_MODAL_IDS[i]);
+      if (el && !el.hidden) return true;
+    }
+    return false;
+  }
+  function adminEditingForm(){
+    var a = document.activeElement;
+    if (a && a !== document.body && app && app.contains(a)){
+      var tag = String(a.tagName || "").toLowerCase();
+      if (tag === "input" || tag === "textarea" || tag === "select") return true;
+    }
+    if (state.tdMoneyEdit) return true;   /* 오늘 현장 금액 인라인 수정 중 */
+    return false;
+  }
+  function adminDataSig(){
+    try {
+      return JSON.stringify([state.quotes, EXT_LIST, state.market, state.marketChat, state.careIds, state.careInq]);
+    } catch (e) { return ""; }
+  }
+  function adminRefreshBanner(on){
+    var b = document.getElementById("admin-refresh-banner");
+    if (b) b.hidden = !on;
+  }
+  function adminAutoRefresh(){
+    if (ADMIN_REFRESHING || !state.adminKey) return;
+    if (Date.now() - (state.lastLoadAt || 0) < AUTO_REFRESH_MS) return;
+    if (document.visibilityState && document.visibilityState !== "visible") return;
+    var busy = adminModalOpen() || adminEditingForm();
+    var sig0 = adminDataSig();
+    ADMIN_REFRESHING = true;
+    loadAll(function(ok){
+      ADMIN_REFRESHING = false;
+      if (!ok){
+        if (!state.adminKey) renderLogin("관리자 키가 만료되었거나 맞지 않습니다.");
+        return;
+      }
+      if (adminDataSig() === sig0){ adminRefreshBanner(false); return; }
+      if (busy){
+        adminRefreshBanner(true);   /* 입력 중 — 화면은 그대로, 배너로만 알림 */
+        return;
+      }
+      adminRefreshBanner(false);
+      var y = window.pageYOffset || 0;
+      render();
+      try { window.scrollTo(0, y); } catch (e) {}
+      toast("다른 기기에서 바뀐 내용을 반영했습니다");
+    });
+  }
+  document.addEventListener("visibilitychange", function(){
+    if (document.visibilityState === "visible") adminAutoRefresh();
+  });
+  var arBanner = document.getElementById("admin-refresh-banner");
+  if (arBanner) arBanner.addEventListener("click", function(){
+    arBanner.hidden = true;
+    render();
+    toast("최신 내용으로 새로고침했습니다");
+  });
 
   state.adminKey = loadSavedKey();
   if (!state.adminKey) renderLogin();
