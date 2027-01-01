@@ -68,7 +68,7 @@
   var ICON_CARD = '<svg ' + SV + '><rect x="3" y="5.5" width="18" height="13" rx="2.2"/><path d="M3 9.5h18"/><path d="M6.5 14.5h4"/></svg>';
   var FIN_ICON = {
     off: '<svg viewBox="0 0 36 36" aria-hidden="true"><rect x="4" y="4" width="28" height="28" rx="6" fill="#DCC8A4" stroke="#C9B48F"/><rect x="4" y="4" width="28" height="28" rx="6" fill="none" stroke="rgba(21,18,13,.14)"/></svg>',
-    art: '<svg viewBox="0 0 36 36" aria-hidden="true"><rect x="4" y="4" width="28" height="13" rx="5" fill="#DCC8A4"/><rect x="4" y="19" width="28" height="13" rx="5" fill="#C3C0B8"/><rect x="4" y="4" width="28" height="28" rx="6" fill="none" stroke="rgba(21,18,13,.14)"/></svg>',
+    art: '<svg viewBox="0 0 36 36" aria-hidden="true"><rect x="4" y="4" width="28" height="13" rx="5" fill="#DCC8A4"/><rect x="4" y="19" width="28" height="13" rx="5" fill="#C6C5C1"/><rect x="4" y="4" width="28" height="28" rx="6" fill="none" stroke="rgba(21,18,13,.14)"/></svg>',
     slat: '<svg viewBox="0 0 36 36" aria-hidden="true"><rect x="4" y="4" width="28" height="12" rx="5" fill="#DCC8A4"/><rect x="4" y="18" width="28" height="14" rx="5" fill="#CBB594"/><g stroke="#8C6E44" stroke-width="1.3"><path d="M9 19v13M14 19v13M19 19v13M24 19v13M29 19v13"/></g><rect x="4" y="4" width="28" height="28" rx="6" fill="none" stroke="rgba(21,18,13,.14)"/></svg>'
   };
 
@@ -76,8 +76,9 @@
   var MOOD_PRESETS = O.PRESETS;
   var LEDTEMP_NOTE = '실제 현장 조명은 모바일 화면 밝기 설정에 따라 미세하게 다르게 보일 수 있어요.';
   var LEDTEMP_SUB = { '4000': '따뜻하고 아늑한 톤 · 기본', '6500': '맑고 선명한 작업 톤' };
-  var MOLD_AB = { white:'#F3EFE6', beige:'#D9C09A', beige_d:'#D9C09A', gray_l:'#F3EFE6', gray_d:'#2F3236', black:'#2F3236' };
-  var MOLD_SL = { white:'#F3EFE6', whitewash:'#F3EFE6', maple:'#D9C09A', oak:'#D9C09A', ash:'#D9C09A', walnut:'#2F3236', teak:'#2F3236', dark:'#2F3236' };
+  /* 2027-01-02 — 3D(PR #600)·옵션(PR #602) 몰딩 화이트 보정 정본(#F3EFE6→#F7F6F3)과 1:1 동기화 */
+  var MOLD_AB = { white:'#F7F6F3', beige:'#D9C09A', beige_d:'#D9C09A', gray_l:'#F7F6F3', gray_d:'#2F3236', black:'#2F3236' };
+  var MOLD_SL = { white:'#F7F6F3', whitewash:'#F7F6F3', maple:'#D9C09A', oak:'#D9C09A', ash:'#D9C09A', walnut:'#2F3236', teak:'#2F3236', dark:'#2F3236' };
   /* 2026-12-28 — STEP 01 기본 스타일(트림)은 맨 먼저 · 문구는 option-select.js FINISHES 정본 */
   /* 2026-12-28 — 01/02 부제가 둘 다 「포인트 1면 라인타공 기본」으로 같아 헷갈리던 것을 트림 특징으로 구분.
      단가는 option-select.js 정본 그대로(01·02 기본 포함 +0원 · 03 시그니처 +120,000원 유지) */
@@ -617,7 +618,7 @@
     function comboChips(){
       var inc = contract.i || {};
       var out = [];
-      out.push({ c:'#F3EFE6', t:'외부 화이트' });
+      out.push({ c:'#F7F6F3', t:'외부 화이트' });
       var slStk = slatStockLabel(sel.sl);
       if (sel.fin === 'off') {
         out.push({ c:O.art(sel.ab).hex, t:'아트보드 ' + O.art(sel.ab).label });

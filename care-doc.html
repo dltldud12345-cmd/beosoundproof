@@ -405,7 +405,7 @@
 
 <script src="assets/care/html2canvas.min.js?v=20261229b"></script>
 <script src="assets/beo-pay-math.js?v=20261228a"></script>
-<script src="assets/option-select.js?v=20261231a"></script>
+<script src="assets/option-select.js?v=20270102a"></script>
 <script>
 (function(){
   "use strict";
@@ -442,9 +442,11 @@
   var DOOR_LABEL = { left:"좌측 구석", center:"가운데", right:"우측 구석" };
   var WIN_LABEL = { none:"없음", "600x800":"600 × 800 ㎜", "800x800":"800 × 800 ㎜", "1200x800":"1,200 × 800 ㎜", double1200:"이중창 1,200 ㎜", casement:"여닫이창(캐스먼트) 600 × 600 ㎜" };
   var GRADE_LABEL = { ss:"슈퍼싱글", ssp:"슈퍼싱글 플러스", db:"더블" };
-  var ART_HEX = { beige:"#DCC8A4", white:"#F2EEE5", gray_l:"#C3C0B8", gray_d:"#6E6D6B", black:"#26292C",
+  /* 2027-01-02 — 3D(PR #600)·옵션(PR #602) 색온도 보정 정본과 1:1 동기화: 화이트 #F2EEE5→#EFEEEA · 연그레이 #C3C0B8→#C6C5C1 */
+  var ART_HEX = { beige:"#DCC8A4", white:"#EFEEEA", gray_l:"#C6C5C1", gray_d:"#6E6D6B", black:"#26292C",
     beige_d:"#B8926E", charcoal:"#6E6D6B", orange:"#D08A4E", melon:"#DCA9A0", green:"#7FA487", sky:"#A9C4D6", blue:"#6E8CB0", pink:"#D8AFC0" };
-  var SLAT_HEX = { oak:"#CBB594", walnut:"#A08063", white:"#F0EFEA", whitewash:"#DDD8CC", maple:"#E0CBA6", teak:"#BD8B65", ash:"#B1A28C", dark:"#514032" };
+  /* 2027-01-02 — 라인타공 003 화이트 #F0EFEA→#F2F1ED · 004 화이트워시 #DDD8CC→#DBD9D3 (PR #600·#602 정본) */
+  var SLAT_HEX = { oak:"#CBB594", walnut:"#A08063", white:"#F2F1ED", whitewash:"#DBD9D3", maple:"#E0CBA6", teak:"#BD8B65", ash:"#B1A28C", dark:"#514032" };
   /* 라인타공 재고/주문재 — 한경희마루 RG-LT3203 보유 재고 3색(001·003·008) / 주문재 5색 (2026-12-29 09:01 실측) */
   var SLAT_STOCK_LABEL = { "내추럴 오크":"재고", "화이트":"재고", "다크 월넛":"재고",
     "미디엄 월넛":"주문재", "화이트워시":"주문재", "메이플":"주문재", "티크":"주문재", "애쉬 오크":"주문재" };
@@ -1169,8 +1171,8 @@
       slFace: sim.sp === "left" ? "좌측" : (sim.sp === "right" ? "우측" : "후면"),
       slSide: sim.sp || "back",
       fl: fl,
-      abHex: (sim.ab && ART_HEX[sim.ab]) || ({ "연베이지":"#DCC8A4", "진베이지":"#B8926E", "연그레이":"#C3C0B8", "진그레이":"#6E6D6B", "화이트":"#F2EEE5", "블랙":"#26292C" })[ab] || "#F2EEE5",
-      slHex: (sim.sl && SLAT_HEX[sim.sl]) || ({ "내추럴 오크":"#CBB594", "미디엄 월넛":"#A08063", "화이트":"#F0EFEA", "화이트워시":"#DDD8CC", "메이플":"#E0CBA6", "티크":"#BD8B65", "애쉬 오크":"#B1A28C", "다크 월넛":"#514032" })[sl] || "#E0CBA6"
+      abHex: (sim.ab && ART_HEX[sim.ab]) || ({ "연베이지":"#DCC8A4", "진베이지":"#B8926E", "연그레이":"#C6C5C1", "진그레이":"#6E6D6B", "화이트":"#EFEEEA", "블랙":"#26292C" })[ab] || "#EFEEEA",
+      slHex: (sim.sl && SLAT_HEX[sim.sl]) || ({ "내추럴 오크":"#CBB594", "미디엄 월넛":"#A08063", "화이트":"#F2F1ED", "화이트워시":"#DBD9D3", "메이플":"#E0CBA6", "티크":"#BD8B65", "애쉬 오크":"#B1A28C", "다크 월넛":"#514032" })[sl] || "#E0CBA6"
     };
   }
 
