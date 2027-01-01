@@ -640,6 +640,13 @@
   .msg{margin-top:10px;font-size:13px;font-weight:700;text-align:center;line-height:1.5}
   .msg.err{color:var(--warn)}
   .msg.ok{color:var(--accent-d)}
+  /* ---------- 안심 1줄 — 상담·견적 무료 · 계약 강요 없음 (2027-01-01) ---------- */
+  .qtrust{display:flex;align-items:flex-start;justify-content:center;gap:5px;margin:16px 0 8px;padding:0 2px;
+    font-size:12.5px;font-weight:700;line-height:1.45;letter-spacing:-.03em;color:var(--accent-d);
+    word-break:keep-all;text-wrap:balance}
+  .qtrust svg{flex:0 0 auto;width:15px;height:15px;margin-top:1px}
+  .qtrust span{min-width:0}
+  @media (min-width:560px){.qtrust{font-size:13px}}
   /* ---------- 접수 안내 토스트 · 잘못된 칸 표시 (2026-12-21 UX) ----------
      검증에 걸려 화면을 위로 옮겨도, 왜 멈췄는지가 눈앞에 남도록 상단에 띄운다. */
   #beo-toast{position:fixed;left:50%;top:78px;transform:translateX(-50%);z-index:60;
@@ -1709,14 +1716,14 @@ html.is-express .cbox.wide .bd{flex-wrap:wrap;row-gap:2px}
   <!-- 간편 견적 진입 — 30초 접수. 아래 긴 폼은 그대로 쓸 수 있다. -->
   <a class="p0link" href="quote.html">
     <span class="p0k">간편 견적</span>
-    <span class="p0t"><b>30초 만에 간편 견적 접수하기</b><em>연락처·지역·용도만 고르면 끝</em></span>
+    <span class="p0t"><b>30초 만에 간편 견적 접수하기</b><em>용도·지역·성함·연락처만 고르면 끝</em></span>
     <span class="p0go" aria-hidden="true">→</span>
   </a>
 
   <section class="intro" id="intro">
     <p class="eyebrow">Quote · 30 sec</p>
     <h1>새 방음부스 견적,<br>4개만 채우면 접수됩니다</h1>
-    <p class="lead">성함·연락처·설치 지역·부스 용도만 알려 주시면 접수됩니다. 규격·마감·옵션은 상세 사양에서 고르시거나 상담 때 함께 정합니다.</p>
+    <p class="lead">부스 용도·설치 지역·성함·연락처만 알려 주시면 접수됩니다. 규격·마감·옵션은 상세 사양에서 고르시거나 상담 때 함께 정합니다.</p>
     <ul class="facts">
       <li>기본 포함 7가지</li>
       <li>수도권 무료 실측 (선택)</li>
@@ -2196,6 +2203,8 @@ html.is-express .cbox.wide .bd{flex-wrap:wrap;row-gap:2px}
       <p class="bp-pdf-msg" role="status" aria-live="polite" hidden></p>
     </section>
 
+    <!-- 안심 1줄 — 상담·견적 무료 · 계약 강요 없음 (2027-01-01). 간편·익스프레스에서는 아래 스크립트가 제출 버튼 바로 위로 옮긴다 -->
+    <p class="qtrust" id="q-trust"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="m8.2 12.4 2.6 2.6 5.2-5.4"/></svg><span>상담과 견적은 무료이며, 계약을 강요하지 않습니다.</span></p>
     <button class="submit" type="submit" id="submit">견적 신청하기</button>
     <p class="msg" id="msg" aria-live="polite" hidden></p>
     <div class="hint postnote" style="margin-top:10px">
@@ -2332,6 +2341,33 @@ html.is-express .cbox.wide .bd{flex-wrap:wrap;row-gap:2px}
   if (!qc || !done || !window.MutationObserver) return;
   new MutationObserver(function () { qc.hidden = !done.hidden; })
     .observe(done, { attributes: true, attributeFilter: ["hidden"] });
+})();
+</script>
+<script>
+/* 2027-01-01 — 쉬운 질문부터: (1) 간편 카드 순서를 부스 용도 → 설치 지역 → 성함·연락처로,
+   (2) 제출 버튼 바로 위에 안심 1줄(상담·견적 무료)을 붙인다.
+   quote-quick.js / quote-express.js 가 카드를 만든 직후(DOMContentLoaded, 첫 페인트 전) 한 번에 옮긴다. */
+(function () {
+  function apply() {
+    if (document.documentElement.classList.contains("is-quick")) {
+      var qk = document.getElementById("q-quick"), uses = document.getElementById("qk-uses"),
+          who = document.getElementById("qk-who"), slot = document.getElementById("qk-slot");
+      if (qk && uses && who && slot) {
+        var lb = null;
+        for (var i = 0; i < qk.children.length; i++) {
+          if (qk.children[i].classList && qk.children[i].classList.contains("qk-lb")) { lb = qk.children[i]; break; }
+        }
+        if (lb) qk.insertBefore(uses, lb);   /* 부스 용도 → 설치 지역 */
+        qk.insertBefore(who, slot);          /* 성함·연락처는 맨 아래 */
+      }
+      var lead = document.querySelector("#intro .lead");
+      if (lead) lead.textContent = "부스 용도·설치 지역·성함·연락처만 알려 주시면 접수됩니다. 규격·마감·옵션은 상세 사양에서 고르시거나 상담 때 함께 정합니다.";
+    }
+    var trust = document.getElementById("q-trust"), submit = document.getElementById("submit");
+    if (trust && submit && submit.parentNode && trust.nextElementSibling !== submit) submit.parentNode.insertBefore(trust, submit);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", apply);
+  else apply();
 })();
 </script>
 <script defer src="assets/quote-quick.js?v=20261231e"></script>
