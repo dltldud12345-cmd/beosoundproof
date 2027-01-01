@@ -433,6 +433,7 @@
   .money-profit b{font-weight:800}
   .money-profit b.plus{color:#17663C}
   .money-profit b.loss{color:#8E2020}
+  .money-profit .spay-optmiss{font-style:normal;font-weight:800;color:#7A4A06;background:#FFF6E5;border:1px dashed #E0BD63;border-radius:6px;padding:1px 6px;margin-left:4px;white-space:nowrap}
   .money-item{display:grid;gap:var(--sp-0);min-width:0;align-content:start}
   .money-item.span2{grid-column:span 2}
   .money-item label{font-size:var(--fs-1);font-weight:800;color:#8A6A1F;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -697,6 +698,7 @@
   .spay-profit.nomat b{color:#7A4A06!important}
   .spay-profit.nomat .spay-rate{color:#7A4A06}
   .spay .spay-nolabor{background:#FFFBF0!important;border:1px dashed #E0BD63!important;color:#7A4A06!important;font-weight:800!important}
+  .spay .spay-optmiss{background:#FFF6E5!important;border:1px dashed #E0BD63!important;color:#7A4A06!important;font-weight:800!important}
   .spay-profit .spay-rate{font-style:normal;font-weight:800;margin-left:4px;font-variant-numeric:tabular-nums}
   .msum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sp-1);background:#fff;border:1px solid var(--line);border-radius:var(--r-md);padding:var(--sp-1) var(--sp-2);margin-bottom:var(--sp-1);box-shadow:var(--shadow)}
   .msum .mi{display:grid;gap:2px;min-width:0}
@@ -5116,6 +5118,8 @@
 <script src="assets/beo-offer.js?v=20261222a"></script>
 <script src="assets/beo-labor.js?v=20261231a"></script>
 <script src="assets/beo-pay-math.js?v=20261228a"></script>
+<!-- 고객 옵션 선택 결과(beo-care-option-result-v1) 코드 해독 — options·care-beta 와 같은 모듈(2027-01-01) -->
+<script src="assets/option-select.js?v=20261231a"></script>
 <script>
 (function(){
   "use strict";
@@ -6347,6 +6351,64 @@
     var newVat = (Number(m.vat) === 0 && Number(m.total) > 0) ? 0 : Math.round(bp.total / 11);
     return Object.assign({}, m, { total: bp.total, supply: bp.total - newVat, vat: newVat, deposit: bp.deposit, balance: bp.balance });
   }
+  /* 🧮 고객 케어 옵션 선택 결과 → 선택 옵션 키·원가 (2027-01-01 · PR #585 남은 한계 1)
+     고객이 options · care-beta 에서 고른 옵션 추가금(beo-care-option-result-v1 의 sum.add)은 매출에만 반영되고
+     그 옵션의 매입 원가는 빠져 있었다. admin.html 에 올린 option-select.js(BEOOption)로 결과 코드를 기존 그대로 풀고,
+     선택 옵션 키는 기존 psOptCostOf(price_admin)로 원가를 계산한다(원가 숫자 새로 만들지 않음 · 중복 구현 0).
+       · 매출에 반영된 결과와 같은 판정(careOptSumOf — 기본 금액 또는 승인 확정가와 일치)일 때만 원가를 넣는다(매출·원가 짝).
+       · 접수 사양(apxOptKeys)에 이미 들어 있어 원가를 센 옵션 키는 건너뛴다(이중 계상 금지).
+       · 원가 기준이 없는 옵션(03 시그니처 등)은 임의 추정하지 않고 unknown 에 담아 `미반영 옵션 N건`으로 안내한다. */
+  function careOptKeyOf(sel, line){
+    if (!line) return "";
+    if (line.k === "win") return ({ "600x800": "win600", "800x800": "win800", "1200x800": "win1200", "double1200": "dblwin", "casement": "casement" })[sel && sel.win] || "";
+    if (line.k === "pr") return (sel && sel.pr === "in600") ? "project600" : "project";
+    if (line.k === "li") return (sel && sel.li === "rail_u") ? "railu" : "";
+    if (line.k === "s2") return "slat";
+    if (line.k === "fv") return "floorvib";
+    return "";   /* fin(03 시그니처) 등 PS_OPTS 원가 기준이 없는 옵션 → 미반영 안내 */
+  }
+  function careOptResultOf(q){
+    if (!q || !q.id || !window.BEOOption) return null;
+    var os = careOptSumOf(q.id, moneyOf(q).total);
+    if (!os || !(os.add > 0)) return null;
+    var r = null;
+    try { r = (JSON.parse(localStorage.getItem(CARE_OPT_RES_KEY) || "{}") || {})[String(q.id)] || null; } catch(e){ r = null; }
+    if (!r || !r.code) return { os: os, cal: null };   /* 요약은 있는데 코드가 없으면 옵션을 알 수 없다 → 미확인 안내 */
+    var dec = null, cal = null;
+    try {
+      dec = window.BEOOption.decode(r.code);
+      if (dec && dec.kind === "result") cal = window.BEOOption.compute(dec.contract, dec.sel);
+    } catch(e){ dec = null; cal = null; }
+    if (!dec || !cal) return { os: os, cal: null };
+    return { os: os, dec: dec, cal: cal };
+  }
+  function careOptCostOf(q, gKey, dim, seen){
+    var res = careOptResultOf(q);
+    if (!res) return null;
+    if (!res.cal) return { cost: 0, n: 0, unknown: ["선택 옵션 원가 미확인"], dup: [], add: Math.round(Number(res.os && res.os.add) || 0), noCode: true };
+    var sel = res.dec.sel || {};
+    var cost = 0, n = 0, unknown = [], dup = [];
+    var panelWon = (window.BEOOption && Number(window.BEOOption.SLAT_PANEL_PRICE)) || 40000;
+    (res.cal.lines || []).forEach(function(l){
+      var amt = Math.round(Number(l.amount) || 0);
+      if (!(amt > 0)) return;
+      var key = careOptKeyOf(sel, l);
+      if (!key){ unknown.push(l.label); return; }
+      if (seen && seen[key]){ dup.push(l.label); return; }   /* 접수 사양에 이미 있는 옵션 — 이중 계상 금지 */
+      var o = null;
+      PS_OPTS.forEach(function(x){ if (x.k === key) o = x; });
+      if (!o || (o.only && o.only !== gKey)){ unknown.push(l.label); return; }
+      var c = psOptCostOf(o, dim);
+      if (key === "slat" && c > 0){
+        /* 라인타공 추가 1면 — 판 1장 판매 단가 × 장수 · 원가도 장수 비례(기준 3장 = 120,000원) */
+        c = c * (amt / panelWon) / 3;
+      }
+      c = Math.round(c);
+      if (!(c > 0)){ unknown.push(l.label); return; }
+      cost += c; n++; seen[key] = 1;
+    });
+    return { cost: cost, n: n, unknown: unknown, dup: dup, add: Math.round(Number(res.os && res.os.add) || 0) };
+  }
   function won(v){ return v === "" || v == null || isNaN(v) ? "—" : Number(v).toLocaleString("ko-KR") + "원"; }
   /* 계약금 기본값 — 2026-12-28 대표 확정: 계약금은 항상 기본 트림(옵션 추가 전) 가격의 50%(내림) 고정.
      규격별 정액(150/200/250만)은 폐지 — 기록 계약금이 있으면 그 값을, 없으면 이 기본값을 쓴다(BEO_PAY.depositOf 와 같은 공식).
@@ -6420,7 +6482,8 @@
     var rate = (hasMat && net != null && Number(supplyV) > 0) ? fmtRatePct(net / Number(supplyV)) : "";
     return (hasMat ? '매입 <b>' + won(mat) + '</b> · ' : '')
       + '일당 <b>' + won(dayV) + '</b> · 경비 <b>' + won(expV) + '</b> · 순수익 <b class="' + (net != null && net < 0 ? "loss" : "plus") + '">' + profitText(net) + '</b>'
-      + (rate ? '<em class="spay-rate">' + rate + '</em>' : '');
+      + (rate ? '<em class="spay-rate">' + rate + '</em>' : '')
+      + (Number(o.optMiss) > 0 ? ' <em class="spay-optmiss" data-optmiss-chip="1">미반영 옵션 ' + Number(o.optMiss) + '건</em>' : '');
   }
   /* ---------- ⛽ 유류비 · 하이패스 — 경비 자동 계산 (2026-12-12 대표 지시) ----------
      “일정에 우리 정산금액에서 경비부분 해체 이전지역을 보고 유류비랑 하이패스 금액 넣어주면 좋겠어”
@@ -6961,9 +7024,12 @@
       /* 🧮 신규 설치 — 계약금액이 아니라 매입가·작업자 일당·경비를 뺀 마진과 마진율을 보여 준다 (2027-01-01) */
       var mg = d.margin;
       if (mg.ok){
-        h += '<span class="spay-mat" data-spay="mat" data-mat="' + esc(mg.mat) + '" title="' + esc("매입가(공급가액 환산) " + won(mg.mat) + " · 부가세 포함 매입가 " + won(mg.matIncl) + " ÷ 1.1 · 자재·제작공임·도어·부자재·운송·옵션 원가(현장 일당 제외)") + '">매입 <b>' + won(mg.mat) + '</b></span>'
-          + '<span class="spay-profit' + (mg.margin < 0 ? " minus" : "") + '" data-spay="margin" data-margin="' + esc(mg.margin) + '" data-rate="' + esc(fmtRatePct(mg.rate)) + '" title="' + esc("공급가액 " + won(mg.supply) + " − 매입가 " + won(mg.mat) + " − 일당 " + won(mg.day) + " − 경비 " + won(mg.expense) + " = 순수익(마진) " + profitText(mg.margin) + " · 마진율 " + fmtRatePct(mg.rate)) + '">순수익 <b>' + profitText(mg.margin) + '</b><em class="spay-rate">' + esc(fmtRatePct(mg.rate)) + '</em></span>';
+        var mgMiss = mg.optUnknown || [];   /* 원가 미반영(기준 없는 옵션) — 임의 추정 않고 안내만 */
+        var mgCareTxt = mg.careOptN ? (" · 고객 선택 옵션 " + mg.careOptN + "건 원가 반영") : "";
+        h += '<span class="spay-mat" data-spay="mat" data-mat="' + esc(mg.mat) + '" title="' + esc("매입가(공급가액 환산) " + won(mg.mat) + " · 부가세 포함 매입가 " + won(mg.matIncl) + " ÷ 1.1 · 자재·제작공임·도어·부자재·운송·옵션 원가(현장 일당 제외)" + mgCareTxt) + '">매입 <b>' + won(mg.mat) + '</b></span>'
+          + '<span class="spay-profit' + (mg.margin < 0 ? " minus" : "") + '" data-spay="margin" data-margin="' + esc(mg.margin) + '" data-rate="' + esc(fmtRatePct(mg.rate)) + '" data-careopt="' + esc(mg.careOptN || 0) + '" data-optmiss="' + esc(mgMiss.length) + '" title="' + esc("공급가액 " + won(mg.supply) + " − 매입가 " + won(mg.mat) + " − 일당 " + won(mg.day) + " − 경비 " + won(mg.expense) + " = 순수익(마진) " + profitText(mg.margin) + " · 마진율 " + fmtRatePct(mg.rate) + mgCareTxt) + '">순수익 <b>' + profitText(mg.margin) + '</b><em class="spay-rate">' + esc(fmtRatePct(mg.rate)) + '</em></span>';
         if (mg.noLabor) h += '<span class="spay-nolabor" data-spay="nolabor" title="작업자 일당([인건비])이 기록되지 않아 일당 0원으로 계산했습니다 — 일당을 넣으면 순수익이 바로 줄어듭니다">일당 미입력</span>';
+        if (mgMiss.length) h += '<span class="spay-optmiss" data-spay="optmiss" title="' + esc("원가 기준이 없어 매입가에 넣지 못한 옵션: " + mgMiss.join(", ") + " — 임의 추정하지 않고 미반영으로 둡니다") + '">미반영 옵션 ' + mgMiss.length + '건</span>';
       } else {
         h += '<span class="spay-profit nomat" data-spay="nomat" data-why="' + esc(mg.why || "") + '" title="' + esc("매입가 미산출(" + (mg.whyText || mg.why || "") + ") — 계약금액 전체를 순수익으로 잡지 않고 월 순이익에서 제외합니다") + '">순수익 <b>—</b><em class="spay-rate">매입가 미산출</em></span>';
       }
@@ -7065,7 +7131,8 @@
       var fV = Number(pl.getAttribute("data-fuel")) || 0;
       var matA = pl.getAttribute("data-mat");
       var noMatA = pl.getAttribute("data-nomat") === "1";
-      pl.innerHTML = moneyProfitInner({ mat: matA === null ? null : matA, noMat: noMatA, day: dV, expense: eV, supply: m.supply })
+      var missA = Number(pl.getAttribute("data-optmiss")) || 0;
+      pl.innerHTML = moneyProfitInner({ mat: matA === null ? null : matA, noMat: noMatA, day: dV, expense: eV, supply: m.supply, optMiss: missA })
         + (fV > 0 ? ' <span class="fuel-tag" title="경비에 ⛽ 유류·하이패스 ' + won(fV) + ' 자동 포함">⛽ ' + fuelMan(fV) + ' 포함</span>' : "");
     }
     put(".vat-note", moneyNote(base));
@@ -8141,10 +8208,10 @@
     else if (/프로젝트창/.test(extra) || sim.pr === "in") has("project");
     /* 라인타공 추가 1면 — 3D 시뮬레이터는 [추가 옵션] 에, 빠른견적은 화면에서만 고른다
        (판매가 12만원 · 예전에는 정가 산출에서 빠져 3D 예상 견적과 관리자 정가가 어긋났다) */
-    if (/라인타공/.test(extra) && /추가/.test(extra)) has("slat");
-    if (String(memoField(q, "방염 자재") || "").trim()) has("flame");
+    if ((/라인타공/.test(extra) && /추가/.test(extra)) || String(memoField(q, "라인타공 추가 1면") || "").trim() || sim.sl2) has("slat");
+    if (String(memoField(q, "방염 자재") || "").trim() || sim.fm) has("flame");
     if (/ㄷ자/.test(light) || sim.light === "rail_u") has("railu");
-    if (String(memoField(q, "바닥 방진·고출력") || "").trim()) has("floorvib");
+    if (String(memoField(q, "바닥 방진·고출력") || "").trim() || sim.fv) has("floorvib");
     return keys;
   }
   /* 정가 — 단가·견적 스튜디오와 같은 10cm 분할 단가 엔진 (부가세 포함) */
@@ -10656,6 +10723,7 @@ function openContractModal(q){
     } catch (e) {}
     var txt = "매출(공급가액) " + won(supply) + (hasMat ? " − 매입가 " + won(mat) : "") + " − 일당 " + won(day) + (exp ? " − 경비 " + won(exp) : "") + " = 예상 순수익 " + profitText(net)
       + (hasMat && supply > 0 ? " (마진율 " + fmtRatePct(net / supply) + ")" : "");
+    if (Number(o.optMiss) > 0) txt += " · 옵션 원가 미반영 " + Number(o.optMiss) + "건";
     if (taxTotal > 0) txt += " · 일당에 계산서 총액 " + won(taxTotal) + " (부가세 " + won(taxVat) + " 포함) 반영";
     var basis = o.cash ? " · 현금결제 부가세 0 기준" : (o.unset ? " · 부가세 미정(10%) 기준" : " · 부가세 별도(공급가액) 기준");
     el.className = "crew-live" + (net < 0 ? " minus" : "");
@@ -11177,14 +11245,20 @@ function openContractModal(q){
     var sdRawQ = quoteById(SEDIT_ID);
     var sdQ = sdRawQ ? effectiveQuote(sdRawQ) : null;
     var sdIsNew = !!(sdQ && isNewBoothQuote(sdQ));
-    var sdMat = null, sdMatWhy = "";
+    var sdMat = null, sdMatWhy = "", sdMissN = 0, sdCareN = 0;
     if (sdIsNew){
       var sdMc = psQuoteMatCost(sdQ);
-      if (sdMc.ok) sdMat = sdMc.supply; else sdMatWhy = sdMc.whyText || "원가 미수신";
+      if (sdMc.ok){ sdMat = sdMc.supply; sdMissN = (sdMc.unknown || []).length; sdCareN = sdMc.careOptN || 0; } else sdMatWhy = sdMc.whyText || "원가 미수신";
     }
     var sdHasMat = sdMat !== null;
+    /* 💰 고객 케어 옵션 추가금까지 반영한 공급가액 — 카드·일정 줄과 같은 금액 정본(2027-01-01)
+       옵션 원가를 매입가에 넣는 만큼 매출도 옵션 추가금 포함 기준으로 맞춘다(입력칸은 기본 금액 그대로). */
+    var sdSupplyFull = m.supply;
+    if (sdIsNew && sdQ && Number(m.supply) > 0 && Number(m.total) > 0) sdSupplyFull = careOptApplyMoney(m, sdQ).supply;
+    var sdOptNote = (Number(sdSupplyFull) !== Number(m.supply) && sdSupplyFull !== "") ? " · 💳 고객 옵션 반영 공급가액 " + won(sdSupplyFull) : "";
+    if (sdOptNote) put("sd-money-note", document.getElementById("sd-money-note").textContent + sdOptNote);
     var profit = null;
-    if (sdIsNew) profit = (sdHasMat && m.supply !== "") ? Number(m.supply) - sdMat - spend : null;
+    if (sdIsNew) profit = (sdHasMat && sdSupplyFull !== "") ? Number(sdSupplyFull) - sdMat - spend : null;
     else profit = (hasCost && m.supply !== "") ? Number(m.supply) - spend : null;
     var pel = document.getElementById("sd-profit");
     pel.textContent = profit == null ? "—" : profitText(profit);
@@ -11196,9 +11270,10 @@ function openContractModal(q){
     } else if (sdIsNew && m.supply === ""){
       sdNote = "공급가액을 입력하면 매입가 " + won(sdMat) + "를 뺀 순수익(마진)이 바로 계산됩니다 · 부가세 별도(공급가액) 기준";
     } else if (sdIsNew){
-      sdNote = "순수익(마진) = 매출(공급가액 " + won(m.supply) + " · 부가세 별도 기준) − 매입가 " + won(sdMat) + " − 일당 " + won(day) + crewTaxNote(crewRead("sd")) + " − 경비 " + won(exp)
+      sdNote = "순수익(마진) = 매출(공급가액 " + won(sdSupplyFull) + " · 부가세 별도 기준) − 매입가 " + won(sdMat) + " − 일당 " + won(day) + crewTaxNote(crewRead("sd")) + " − 경비 " + won(exp)
         + (fuelWon && expBase !== "" ? " (기타 " + won(expBase) + " + ⛽ " + won(fuelWon) + ")" : (fuelWon ? " (⛽ 유류·하이패스 포함)" : ""))
-        + " = " + profitText(profit) + (profit != null && Number(m.supply) > 0 ? " · 마진율 " + fmtRatePct(profit / Number(m.supply)) : "") + (profit != null ? (profit < 0 ? " · 적자" : " · 흑자") : "");
+        + " = " + profitText(profit) + (profit != null && Number(sdSupplyFull) > 0 ? " · 마진율 " + fmtRatePct(profit / Number(sdSupplyFull)) : "") + (profit != null ? (profit < 0 ? " · 적자" : " · 흑자") : "")
+        + (sdCareN ? " · 고객 선택 옵션 원가 " + sdCareN + "건 반영" : "") + (sdMissN ? " · 옵션 원가 미반영 " + sdMissN + "건" : "");
     } else {
       sdNote = profit == null
         ? "일당·경비를 입력하면 순수익(공급가액 − 일당 − 경비)이 바로 계산됩니다. ⛽ 유류·하이패스는 주소만 있으면 자동으로 들어갑니다."
@@ -11207,8 +11282,8 @@ function openContractModal(q){
           + " = " + profitText(profit) + (profit < 0 ? " · 적자" : " · 흑자");
     }
     put("sd-profit-note", sdNote);
-    crewLivePaint("sd", { supply: m.supply, day: dayN, expense: (Number(exp) || 0), cash: m.cash, unset: m.unset,
-      mat: sdHasMat ? sdMat : null, noMat: !!(sdIsNew && !sdHasMat), matWhy: sdMatWhy, newInstall: sdIsNew });
+    crewLivePaint("sd", { supply: sdSupplyFull, day: dayN, expense: (Number(exp) || 0), cash: m.cash, unset: m.unset,
+      mat: sdHasMat ? sdMat : null, noMat: !!(sdIsNew && !sdHasMat), matWhy: sdMatWhy, newInstall: sdIsNew, optMiss: sdMissN });
   }
   function openSchedEdit(id){
     var raw = quoteById(id);
@@ -11491,7 +11566,7 @@ function openContractModal(q){
   function monthSum(dated, ym){
     var out = { sales: 0, vat: 0, bill: 0, cost: 0, salesN: 0, costN: 0, cash: 0, taxed: 0, exclN: 0, exclWon: 0,
                 labor: 0, laborPaid: 0, laborUnpaid: 0, other: 0, otherBase: 0, otherFuel: 0,
-                matCost: 0, margin: 0, marginN: 0, marginNoLaborN: 0, newSales: 0,
+                matCost: 0, margin: 0, marginN: 0, marginNoLaborN: 0, newSales: 0, optMissN: 0, careOptN: 0,
                 noMatN: 0, noMatSupply: 0, noMatSpend: 0, noMatNames: [],
                 wageOnlyN: 0, wageOnly: [], people: [], _rows: [] };
     var peopleMap = {};
@@ -11596,6 +11671,8 @@ function openContractModal(q){
         var qmg = newInstallMarginOf(i.q, mm);
         if (qmg && qmg.ok){
           out.matCost += qmg.mat; out.margin += qmg.margin; out.marginN++; out.newSales += qmg.supply;
+          out.optMissN += (qmg.optUnknown || []).length;   /* 원가 미반영 옵션(기준 없는 옵션) — 안내용 */
+          if (qmg.careOptN) out.careOptN += qmg.careOptN;
           if (qmg.noLabor) out.marginNoLaborN++;
         } else {
           out.noMatN++; out.noMatSupply += ms; out.noMatSpend += qSpend;
@@ -11667,7 +11744,9 @@ function openContractModal(q){
         + (s.wageOnlyN ? ' · 일정 외 일당 ' + s.wageOnlyN + '건' : '') + '</div>'
       + (s.exclN ? '<div class="mcap"><i class="mexcl" title="희망일만 있는 미확정 ' + s.exclN + '건 (⛽ ' + won(s.exclWon) + ')은 이번 달 합계에서 뺐습니다 — 건별 일정 줄에는 그대로 보입니다">미확정 ' + s.exclN + '건 제외</i></div>' : '')
       + (noMatN ? '<div class="mcap"><i class="mexcl" data-msum="nomat" title="매입가를 자동 산출할 수 없는 신규 설치 ' + noMatN + '건(계약 공급가액 ' + won(s.noMatSupply) + ')은 계약금액 전체를 순이익으로 잡지 않고 이번 달 순이익 합계에서 뺐습니다 — ' + esc((s.noMatNames || []).join(", ")) + '">매입가 미산출 ' + noMatN + '건 제외 (' + won(s.noMatSupply) + ')</i></div>' : '')
-      + '<div class="mcap" data-msum="basis">매출 = 공급가액 기준(부가세 제외) ' + (Number(s.salesN) || 0) + '건 · 신규 설치 순수익 = 공급가액 − 매입가(관리자 원가, 부가세 제외 환산) − 일당 − 경비 = <b>마진</b> (마진율 = 마진 ÷ 공급가액) · 이전·기타 = 매출 − 일당 − 경비 · 경비에 ⛽ 유류·하이패스 자동 포함 · 희망일만 있는 미확정 건 제외</div>';
+      + '<div class="mcap" data-msum="basis">매출 = 공급가액 기준(부가세 제외) ' + (Number(s.salesN) || 0) + '건 · 신규 설치 순수익 = 공급가액 − 매입가(관리자 원가, 부가세 제외 환산) − 일당 − 경비 = <b>마진</b> (마진율 = 마진 ÷ 공급가액) · 이전·기타 = 매출 − 일당 − 경비 · 경비에 ⛽ 유류·하이패스 자동 포함 · 희망일만 있는 미확정 건 제외'
+        + (Number(s.careOptN) ? ' · 고객 선택 옵션 원가 ' + Number(s.careOptN) + '건 반영' : '')
+        + (Number(s.optMissN) ? ' · 옵션 원가 미반영 ' + Number(s.optMissN) + '건' : '') + '</div>';
     var ppl = Array.isArray(s.people) ? s.people : [];
     if (ppl.length){
       h += '<details class="dw-people">'
@@ -16400,9 +16479,9 @@ function openContractModal(q){
           ? '  <div class="vat-note money-airconsync" data-amt="airconsync" data-add="' + acAmtCard + '" data-mode="' + esc(qiAirconMode(acDocCard)) + '" data-total="' + mFull.total + '" data-bl="' + (mFull.balance == null ? "" : mFull.balance) + '">❄️ ' + esc(acNameCard) + ' +' + won(acAmtCard) + ' 포함 — 총액 ' + won(mFull.total) + (mFull.balance != null ? ' · 잔금 ' + won(mFull.balance) : '') + '</div>'
           : '')
       + (profitLineOn
-          ? '  <div class="vat-note money-profit" data-amt="profit" data-day="' + esc(cst.day) + '" data-exp="' + esc(cst.expense) + '" data-fuel="' + esc(cst.fuelWon || 0) + '"' + (qMarg ? ' data-margin="1" data-nomat="' + (profitNoMat ? "1" : "0") + '"' + (profitMat != null ? ' data-mat="' + esc(profitMat) + '"' : '') : '') + '>'
+          ? '  <div class="vat-note money-profit" data-amt="profit" data-day="' + esc(cst.day) + '" data-exp="' + esc(cst.expense) + '" data-fuel="' + esc(cst.fuelWon || 0) + '"' + (qMarg ? ' data-margin="1" data-nomat="' + (profitNoMat ? "1" : "0") + '"' + (profitMat != null ? ' data-mat="' + esc(profitMat) + '"' : '') + ' data-careopt="' + esc(qMarg.careOptN || 0) + '" data-optmiss="' + esc((qMarg.optUnknown || []).length) + '"' : '') + '>'
             + (qMarg
-                ? moneyProfitInner({ mat: profitMat, noMat: profitNoMat, day: cst.day, expense: cst.expense, supply: mFull.supply })
+                ? moneyProfitInner({ mat: profitMat, noMat: profitNoMat, day: cst.day, expense: cst.expense, supply: mFull.supply, optMiss: (qMarg.optUnknown || []).length })
                 : ('일당 <b>' + won(cst.day) + '</b> · 경비 <b>' + won(cst.expense) + '</b> · 순수익 <b class="' + (profitShow != null && profitShow < 0 ? "loss" : "plus") + '">' + profitText(profitShow) + '</b>'))
             + (cst.fuelWon > 0 ? ' <span class="fuel-tag" title="경비에 ⛽ 유류·하이패스 ' + won(cst.fuelWon) + ' 자동 포함">⛽ ' + fuelMan(cst.fuelWon) + ' 포함</span>' : '') + '</div>'
           : '')
@@ -20591,7 +20670,7 @@ function openContractModal(q){
     var shipKey = (rg && rg.k) ? rg.k : "metro";
     var cb = psCostBase(g, dim, shipKey, 0);   /* day 0 — 현장 시공 인건비 제외(실제 일당은 일정이 뺀다) */
     if (!cb || !(cb.total > 0)) return { ok:false, why:"no-cost", whyText:"원가 계산 불가" };
-    var optCost = 0, optN = 0, unknown = [];
+    var optCost = 0, optN = 0, unknown = [], seen = {};
     apxOptKeys(q).forEach(function(k){
       var o = null; PS_OPTS.forEach(function(x){ if (x.k === k) o = x; });
       if (!o) return;
@@ -20599,12 +20678,21 @@ function openContractModal(q){
       if (!(psOptPrice(o, dim) > 0)) return;
       var c = psOptCostOf(o, dim);
       if (!(c > 0)){ unknown.push(o.t); return; }
-      optCost += c; optN++;
+      optCost += c; optN++; seen[k] = 1;
     });
+    /* 🧮 고객 케어 옵션 선택 결과(beo-care-option-result-v1)의 옵션 원가 — 매출에 더한 옵션 추가금과 짝 (2027-01-01)
+       외부 계약 임시 견적(customer_name 없음)은 대상 아님 · 접수 사양에 이미 있는 키는 seen 으로 걸러 이중 계상 0 */
+    var careOpt = Object.prototype.hasOwnProperty.call(q, "customer_name") ? careOptCostOf(q, gKey, dim, seen) : null;
+    if (careOpt){
+      optCost += careOpt.cost; optN += careOpt.n;
+      careOpt.unknown.forEach(function(t){ unknown.push(t); });
+    }
     var incl = cb.total + optCost;
     if (!(incl > 0)) return { ok:false, why:"no-cost", whyText:"원가 계산 불가" };
     return { ok:true, incl: Math.round(incl), supply: Math.round(incl / 1.1), baseIncl: Math.round(cb.total),
-             optIncl: Math.round(optCost), optN: optN, unknown: unknown, grade: g.t, w: dim.w, d: dim.d };
+             optIncl: Math.round(optCost), optN: optN, unknown: unknown, grade: g.t, w: dim.w, d: dim.d,
+             careOptN: careOpt ? careOpt.n : 0, careOptIncl: careOpt ? Math.round(careOpt.cost) : 0, careOptAdd: careOpt ? careOpt.add : 0,
+             careOptUnknown: careOpt ? careOpt.unknown : [], careOptDup: careOpt ? careOpt.dup : [], careOptNoCode: !!(careOpt && careOpt.noCode) };
   }
   /* 신규 설치 견적 1건의 마진 — 공급가액 − 매입가 − 작업자 일당 − 경비 = 마진, 마진율 = 마진 ÷ 공급가액 */
   function newInstallMarginOf(q, m){
@@ -20619,6 +20707,7 @@ function openContractModal(q){
     if (!(supply > 0)) return { ok:false, why:"no-supply", whyText:"금액 미입력", supply: supply, day: day, expense: exp, mat: mc.supply };
     var margin = supply - mc.supply - spend;
     return { ok:true, supply: supply, mat: mc.supply, matIncl: mc.incl, matBase: mc.baseIncl, matOpt: mc.optIncl, optN: mc.optN, optUnknown: mc.unknown,
+             careOptN: mc.careOptN, careOptIncl: mc.careOptIncl, careOptAdd: mc.careOptAdd, careOptUnknown: mc.careOptUnknown, careOptDup: mc.careOptDup,
              day: day, expense: exp, spend: spend, margin: margin, rate: supply > 0 ? margin / supply : 0,
              noLabor: !(day > 0), grade: mc.grade };
   }
