@@ -31,6 +31,19 @@
     var h1 = intro.querySelector("h1"); if (h1) h1.innerHTML = "새 방음부스 견적,<br>4개만 채우면 접수됩니다";
     var lead = intro.querySelector(".lead");
     if (lead) lead.textContent = "성함·연락처·설치 지역·부스 용도만 알려 주시면 접수됩니다. 규격·마감·옵션은 상세 사양에서 고르시거나 상담 때 함께 정합니다.";
+
+    /* 2027-01-01 — 12초 CF·숏폼 유입(?from=yt) 첫 문장. 다른 유입은 위 기본 문구 그대로.
+       quote.html 하단 인라인 스크립트가 DOMContentLoaded 때 lead 를 기본 문구로 다시 쓰므로
+       같은 이벤트에서 인라인 다음 순서로 한 번 더 덮어쓴다. */
+    if (String(q.get("from") || "").toLowerCase() === "yt") {
+      var applyYtIntro = function () {
+        if (h1) h1.innerHTML = "영상에서 보신 그 부스,<br>내 방 견적은 30초";
+        if (lead) lead.textContent = "부스 용도·설치 지역·성함·연락처만 알려 주시면 접수됩니다. 영상에서 보신 우드 톤 라인타공도 상담 때 함께 정합니다.";
+      };
+      applyYtIntro();
+      /* defer 실행 시 readyState 는 'interactive' — DOMContentLoaded 는 아직 안 터졌다(인라인 리스너가 먼저 등록됨) */
+      if (document.readyState !== "complete") document.addEventListener("DOMContentLoaded", applyYtIntro);
+    }
   }
 
   /* ---------- 2) 간편 4항목 카드 ---------- */
