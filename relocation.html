@@ -1048,6 +1048,92 @@ html{scroll-behavior:smooth}
    · 390: 수집 항목 안내 '성함·연락처'가 홀로 다음 줄 · 1440: 히어로 리드 '있습니다.' · 체크리스트 '살짝' */
 .lead,.chk-tx span,.privacy .pbody p{text-wrap:balance}
 </style>
+<style id="editorial-10-20270102">
+/* ==========================================================================
+   2027-01-02 · S2 — 반투명·에디토리얼 10점 마감 (relocation.html 단독 · CSS 전용)
+   · 반투명 글래스 : 헤더·하단 상담 바 blur↑ / 간편 접수·상세 아코디언·자가진단 유리면(반투명 화이트)
+   · 헤어라인 통일 : 강조색 상자 테두리(간편 접수 카드 · 상세 아코디언 open · 매물 링크 카드) 제거
+   · 상자 중첩 제거 : 상세 아코디언 안 카드 → 헤어라인 구획 / 해체지·설치지 → 왼쪽 헤어라인 열
+                     수집 안내(privacy) · 사다리차 안내(notice) → 투명 + 헤어라인 괘선
+   · 버튼 절제 : 강조색 채움(간편 접수 배지 · 하단 전화) · 강조 테두리(자가진단 점프) → 잉크·헤어라인
+                 데스크톱 히어로 보조 CTA 2개 → 밑줄 텍스트 링크
+   · 타이포 위계 : 자가진단 섹션 제목·리드 → 다른 섹션과 같은 위계 · 숫자 tabular-nums · 액션 링크 44px 히트
+   문구·단가·폼 동작·딥링크·제출 로직 변경 0.
+   ========================================================================== */
+
+/* ---------- 1) 반투명 글래스 레이어 ---------- */
+.site-head{background:rgba(251,249,245,.8);-webkit-backdrop-filter:saturate(150%) blur(22px);backdrop-filter:saturate(150%) blur(22px)}
+.site-head.is-scrolled{background:rgba(251,249,245,.88)}
+#q-quick{background:rgba(255,255,255,.86);
+  box-shadow:inset 0 0 0 1px var(--hair),0 34px 60px -48px rgba(16,19,21,.55)}
+.qmore{background:rgba(255,255,255,.64);box-shadow:inset 0 0 0 1px var(--hair)}
+.qmore[open]{box-shadow:inset 0 0 0 1px rgba(16,19,21,.26)}
+#bpw{background:rgba(255,255,255,.7);box-shadow:inset 0 0 0 1px var(--hair)}
+.chk-card,.faq-list details,.sms{background:rgba(255,255,255,.78)}
+@media (max-width:760px){
+  .mcta{background:rgba(251,249,245,.86);-webkit-backdrop-filter:saturate(160%) blur(22px);backdrop-filter:saturate(160%) blur(22px);border-top-color:rgba(16,19,21,.1)}
+}
+
+/* ---------- 2) 강조 테두리 상자 → 헤어라인·잉크 ---------- */
+.qkcard .form-head .fh-badge{display:inline-flex;align-items:center;gap:8px;min-height:0;padding:0;background:transparent;color:var(--accent-d);font-size:12px;font-weight:700;letter-spacing:.16em}
+.qkcard .form-head .fh-badge::before{content:"";width:18px;height:1px;background:currentColor}
+.bpw-jump{border-color:var(--hair);background:transparent;color:var(--ink);font-weight:700}
+.bpw-jump:hover,.bpw-jump:focus-visible{background:var(--ink);border-color:var(--ink);color:#fff}
+.qdt-ic{background:transparent;box-shadow:inset 0 0 0 1px var(--hair);color:var(--ink)}
+.qmore[open] .qdt-ic{background:var(--ink);box-shadow:none;color:#fff}
+.chk-n{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--hair)}
+.bpw-filled{border:0;border-left:2px solid var(--accent-d);border-radius:0;background:rgba(243,239,230,.55)}
+.bpw-flag{background:transparent}
+.bpw-flag.is-calm{background:transparent}
+
+/* ---------- 3) 네모 박스 중첩 제거 ---------- */
+.qmore-body{padding:0}
+.qmore-body .card{box-shadow:none;border-radius:0;background:transparent;padding:24px 16px;margin:0;border-top:1px solid var(--hair-soft)}
+.qmore-body .card:first-child{border-top:0}
+@media (min-width:560px){
+  .qmore > summary{padding:20px 24px}
+  .qmore-body{padding:0}
+  .qmore-body .card{padding:28px 24px}
+}
+.place{position:relative;box-shadow:none;border-radius:0;background:transparent;padding:0 0 0 16px}
+.place::before{content:"";position:absolute;left:0;top:2px;bottom:2px;width:1px;background:var(--hair)}
+.notice{border:0;border-left:2px solid var(--ink);border-radius:0;background:rgba(243,239,230,.62);padding:14px 16px}
+.privacy{box-shadow:none;border-radius:0;background:transparent;border-top:1px solid var(--hair-soft)}
+.privacy summary{padding:12px 0}
+.privacy .pbody{padding:0 0 12px}
+.bpw-sites li{padding:8px 0 8px 12px;border:0;border-left:1px solid var(--hair);border-radius:0;background:transparent}
+.faq-list{gap:0;margin-top:16px;border-top:1px solid var(--hair)}
+.faq-list details{box-shadow:none;background:transparent;border-radius:0;border:0;border-bottom:1px solid var(--hair-soft)}
+.faq-list details:last-child{border-bottom:0}
+.faq-list summary{padding:16px 0;gap:16px}
+.faq-list .a{padding:0 0 16px}
+
+/* ---------- 3b) 중고 구매 후 설치 — 매물 링크 카드 (둥근 민트 박스 → 헤어라인 캘아웃) ---------- */
+.qk-item.qk-linktop{padding-top:0;border-top:0}
+.linktop-card{border:0;border-left:2px solid var(--accent-d);border-radius:0;background:rgba(243,239,230,.55);padding:14px 16px}
+.listing-auto{border-radius:2px;border:1px solid var(--hair);border-left:2px solid var(--accent-d);background:rgba(255,255,255,.62);color:var(--ink2);padding:9px 12px}
+.listing-auto.is-load{color:var(--muted);border-color:var(--hair);border-left-color:rgba(16,19,21,.3);background:rgba(255,255,255,.5)}
+.listing-auto.is-soft{color:#6B5A22;border-color:rgba(196,136,28,.3);border-left-color:#B07A18;background:rgba(251,243,222,.62)}
+
+/* ---------- 4) 버튼 절제 ---------- */
+.mcta a.primary{background:var(--ink)}
+.mcta a.primary:active{background:#000}
+.submit{letter-spacing:-.01em}
+@media (min-width:761px){
+  .intro-cta .btn-line{border-color:transparent;background:transparent;padding:0 12px;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px;text-decoration-color:rgba(16,19,21,.28)}
+  .intro-cta .btn-line:hover{text-decoration-color:var(--ink)}
+}
+
+/* ---------- 5) 타이포 위계 · 디테일 ---------- */
+.bpw-kicker{gap:0;color:var(--muted);font-weight:700;letter-spacing:.24em}
+.bpw-kicker::before{display:none}
+.bpw-title{margin-top:8px;font-size:clamp(19px,2.2vw,22px);font-weight:700;letter-spacing:-.045em;line-height:1.3}
+.bpw-sub{font-size:14px;line-height:1.72;color:var(--body)}
+.bpw-opt{font-size:14px}
+.step-h .n,.chk-n,.bpw-step-tx,.steps .n,.ba-tag{font-variant-numeric:tabular-nums}
+.chip input:focus-visible + span{outline:2px solid var(--ink);outline-offset:2px}
+.hint a{display:inline-block}
+</style>
 </head>
 <body>
 <a class="skip" href="#main">본문으로 바로 가기</a>
