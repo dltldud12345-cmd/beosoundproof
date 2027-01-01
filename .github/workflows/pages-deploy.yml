@@ -1,0 +1,174 @@
+name: Pages 배포 (공개 파일만)
+
+# GitHub Pages 를 GitHub Actions 산출물(artifact)로 배포하는 워크플로.
+# - 내부 폴더(docs/·scripts/·supabase/·tests/·deliverables/·.github/ 등)와 *.md 내부 문서는
+#   배포 산출물(_site)에서만 빠진다. 저장소 파일 자체는 하나도 바꾸지 않는다.
+# - Pages 소스가 아직 "Deploy from a branch"(legacy)면 push·수동 실행에서는 gate 잡이
+#   빌드·배포를 모두 건너뛴다 → 기존 배포에 영향 0.
+# - Pages 설정을 Settings → Pages → Source: GitHub Actions 로 한 번 바꾸면(API: build_type=workflow)
+#   다음 push 부터 공개 파일만 담긴 _site 가 배포된다.
+# - PR 에서는 산출물 조립·검증만 돌리고 배포하지 않는다(배포 전에 제외 규칙을 CI 로 확인).
+# - 기존 워크플로(pr-check.yml)와는 완전히 분리 — 배포를 막거나 느리게 하지 않는다.
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'deploy' }}
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    name: Pages 배포 여부 확인
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      build: ${{ steps.decide.outputs.build }}
+      deploy: ${{ steps.decide.outputs.deploy }}
+    steps:
+      - id: decide
+        name: 이벤트 · Pages 소스 확인
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          API_URL: ${{ github.api_url }}
+          REPO: ${{ github.repository }}
+          TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            echo "build=true" >> "$GITHUB_OUTPUT"
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::PR 검증 — 산출물 조립·검증만 하고 배포하지 않습니다."
+            exit 0
+          fi
+          build_type=$(curl -sS -H "Authorization: Bearer $TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "$API_URL/repos/$REPO/pages" \
+            | python3 -c "import sys, json
+          try:
+              print(json.load(sys.stdin).get('build_type', ''))
+          except Exception:
+              print('')")
+          echo "Pages build_type: ${build_type:-unknown}"
+          if [ "$build_type" = "workflow" ]; then
+            echo "build=true" >> "$GITHUB_OUTPUT"
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "build=false" >> "$GITHUB_OUTPUT"
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Pages 소스가 branch 배포(legacy)라 이 워크플로는 건너뜁니다 — 기존 배포가 그대로 동작합니다."
+          fi
+
+  build:
+    name: 공개 산출물 조립·검증
+    needs: gate
+    if: needs.gate.outputs.build == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: 저장소 체크아웃
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - name: 내부 폴더를 뺀 _site 조립 (git 추적 파일 기준)
+        run: |
+          set -euo pipefail
+          rm -rf _site && mkdir -p _site
+          git archive HEAD | tar -x -C _site
+          # 내부 폴더는 산출물에서만 제외 (저장소 원본은 유지)
+          rm -rf _site/.github _site/docs _site/scripts _site/supabase _site/tests \
+                 _site/deliverables _site/audit-tmp _site/shots _site/qa
+          # 내부 문서(*.md)는 어느 경로에 있든 제외
+          find _site -type f -name '*.md' -delete
+
+      - name: 산출물 검증 — 공개 파일 100% 포함 · 내부 파일 0건
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, subprocess, sys
+
+          EXCLUDED_TOP = {'.github', 'docs', 'scripts', 'supabase', 'tests',
+                          'deliverables', 'audit-tmp', 'shots', 'qa'}
+          PUBLIC_TOP_DIRS = {'assets', 'archive', '.well-known'}
+          REQUIRED = ['index.html', '404.html', 'CNAME', '.nojekyll', 'robots.txt',
+                      'sitemap.xml', 'llms.txt', 'llms-full.txt', 'rss.xml',
+                      '.well-known/security.txt', 'favicon.ico', 'manifest.json']
+
+          tracked = [p for p in subprocess.check_output(['git', 'ls-files', '-z']).decode('utf-8').split('\0') if p]
+
+          def excluded(path):
+              return path.split('/')[0] in EXCLUDED_TOP or path.endswith('.md')
+
+          expected = sorted(p for p in tracked if not excluded(p))
+          actual = []
+          for root, _dirs, files in os.walk('_site'):
+              for name in files:
+                  actual.append(os.path.relpath(os.path.join(root, name), '_site').replace(os.sep, '/'))
+          actual.sort()
+
+          missing = sorted(set(expected) - set(actual))
+          extra = sorted(set(actual) - set(expected))
+          if missing or extra:
+              print(f"FAIL 기대 {len(expected)}개 · 산출물 {len(actual)}개 · 누락 {len(missing)} · 초과 {len(extra)}")
+              for p in missing[:20]:
+                  print('  missing:', p)
+              for p in extra[:20]:
+                  print('  extra:', p)
+              sys.exit(1)
+
+          forbidden_prefixes = tuple(d + '/' for d in EXCLUDED_TOP)
+          bad = [p for p in actual if p.startswith(forbidden_prefixes) or p.endswith('.md')]
+          if bad:
+              print('FAIL 내부 경로가 산출물에 남았습니다:', bad[:20])
+              sys.exit(1)
+
+          top_dirs = sorted({p.split('/')[0] for p in actual if '/' in p})
+          unexpected = sorted(set(top_dirs) - PUBLIC_TOP_DIRS)
+          if unexpected:
+              print('FAIL 허용되지 않은 최상위 폴더가 산출물에 있습니다:', unexpected)
+              sys.exit(1)
+
+          missing_required = [p for p in REQUIRED if p not in actual]
+          if missing_required:
+              print('FAIL 필수 공개 파일 누락:', missing_required)
+              sys.exit(1)
+
+          html = [p for p in expected if p.endswith('.html')]
+          print(f"OK 공개 파일 {len(actual)}개 (기대 {len(expected)}개) · HTML {len(html)}개 · 내부 경로 0건")
+          print('제외:', ', '.join(sorted(EXCLUDED_TOP)), '+ *.md')
+          PY
+
+      - name: Pages 설정
+        if: needs.gate.outputs.deploy == 'true'
+        uses: actions/configure-pages@v6
+
+      - name: 산출물 업로드
+        if: needs.gate.outputs.deploy == 'true'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+          # .nojekyll · .well-known/security.txt 도 산출물에 포함 (v5 기본값은 숨김 파일 제외)
+          include-hidden-files: true
+
+  deploy:
+    name: Pages 배포
+    needs: [gate, build]
+    if: needs.gate.outputs.deploy == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        name: GitHub Pages 배포
+        uses: actions/deploy-pages@v5
