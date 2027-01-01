@@ -263,7 +263,12 @@ def main():
         ck(stage, f"{tag} qr ec L · format QRCode", bool(dq) and dq["ec"] == "L" and "QR" in dq["format"], dq and [dq["ec"], dq["format"]])
         if dq and q:
             bx = dq["box"]
-            qpx_exp = max(2, 300 // (q["size"] + 8))
+            # 카드 QR 모듈 크기 규칙(2027-01-01 20회차) — 기본 300px 박스, 모듈 5px 가 안 나오면
+            # 345px 까지 박스를 키워(버전 9~11) 360px 축소본에서도 1.67px 를 지킨다.
+            qm = q["size"] + 8
+            qpx_exp = max(2, 300 // qm)
+            if qpx_exp < 5 and qm * 5 <= 345:
+                qpx_exp = 5
             ck(stage, f"{tag} qr square · integer module px", abs(bx["w"] - bx["h"]) <= 2 and bx["w"] == q["size"] * qpx_exp, {"box": bx, "size": q["size"], "qpx": qpx_exp})
             ck(stage, f"{tag} qr inside card · above footer", bx["x0"] >= 60 and bx["x1"] <= 1020 and bx["y1"] < st["h"] - 150 and bx["y0"] > st["h"] * 0.5, {"box": bx, "h": st["h"]})
             okw, vals = qr_ring_white(png_path, bx)

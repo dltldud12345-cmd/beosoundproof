@@ -1548,12 +1548,18 @@ function encodeShare(snap){
       arr.push(i < 0 ? 0 : i);
     }
   });
-  /* 맨 뒤 4항목은 기본값일 때 꼬리를 잘라냅니다 — 치수 OFF · 내 방 OFF 면 예전 v1 과 같은 길이.
+  /* 맨 뒤 7항목(치수 가이드·내 방 크기 4 · 2단 투톤 3)은 기본값일 때 꼬리를 잘라냅니다 —
+     기본 상태면 예전 v1 과 같은 길이로 줄어 QR 버전이 낮아집니다(2027-01-01 20회차: 목록 항목도
+     기본값 인덱스와 비교 — 이전에는 목록 항목에서 바로 멈춰 꼬리를 한 칸도 자르지 못했습니다).
      decode 는 빠진 꼬리 항목을 기본값으로 채우므로 그대로 되읽힙니다. */
   for (let i = SHARE_FIELDS.length - 1; i >= SHARE_FIELDS.length - SHARE_TAIL; i--){
     const f = SHARE_FIELDS[i];
-    const d0 = f.kind === 'bit' ? 0 : (f.kind === 'num' ? f.def : (f.kind === 'str' ? '' : null));
-    if (d0 === null || arr[i + 1] !== d0) break;
+    let d0;
+    if (f.kind === 'bit') d0 = 0;
+    else if (f.kind === 'num') d0 = f.def;
+    else if (f.kind === 'str') d0 = '';
+    else { const list = shareList(f); d0 = Math.max(0, list.indexOf(f.def)); }
+    if (arr[i + 1] !== d0) break;
     arr.pop();
   }
   return b64uEncode(JSON.stringify(arr));
@@ -2094,12 +2100,17 @@ function drawQuoteCard(data, frame, logo, qr){
 
   /* ---------- 3D 공유 QR 밴드 (2027-01-01 19회차) — 스캔하면 지금 조합 그대로 열림 ---------- */
   if (qr && qr.modules){
-    const qrBox = 300, bandPad = 28, bandH = qrBox + bandPad * 2;
+    /* 2027-01-01 20회차 — 카드를 360px 로 줄이면 모듈이 1.67px 밑으로 내려가 zxing 이 못 읽던 문제.
+       기본 300px 박스에서 모듈 5px 가 안 나오는 버전 9~11(53~61모듈 · 공유 URL 193~321자)은
+       박스를 305~345px 로 키워 모듈 5px 를 지킵니다(360px 축소 시 ≈1.67px). 버전 8 이하·12 이상은 기존 그대로. */
+    const qn = qr.size, qm = qn + 8, bandPad = 28;
+    let qpx = Math.max(2, Math.floor(300 / qm));
+    if (qpx < 5 && qm * 5 <= 345) qpx = 5;
+    const qside = qpx * qm;
+    const qrBox = Math.max(300, qside), bandH = qrBox + bandPad * 2;
     cardRR(g, M, y, CW, bandH, 18);
     g.fillStyle = '#FFFFFF'; g.fill();
     g.strokeStyle = 'rgba(16,19,21,.10)'; g.lineWidth = 1.5; g.stroke();
-    const qn = qr.size, qpx = Math.max(2, Math.floor(qrBox / (qn + 8)));
-    const qside = qpx * (qn + 8);
     const qx = M + bandPad + Math.floor((qrBox - qside) / 2), qy = y + Math.floor((bandH - qside) / 2);
     g.fillStyle = '#FFFFFF'; g.fillRect(qx, qy, qside, qside);
     g.fillStyle = '#101315';
