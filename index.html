@@ -281,7 +281,7 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <!-- 2027-01-01 · 외부 라이브러리 2종(스와이퍼·포토스와이퍼) —
-     스와이퍼(JS·CSS)는 ≤1023px 인증서·사례 캐러셀에서만 쓰므로 그 폭에서만 파싱 초기에 시작하고(>1023px 정적 그리드는 받지 않는다 · 시작 타이밍은 종전과 같아 레이아웃 이동 0),
+     스와이퍼(JS·CSS)는 ≤1023px 인증서 캐러셀에서만 쓰므로 그 폭에서만 파싱 초기에 시작하고(>1023px 정적 그리드는 받지 않는다 · 시작 타이밍은 종전과 같아 레이아웃 이동 0),
      포토스와이퍼(CSS)는 사례 뷰어를 열 때 assets/index-ui.js 가 불러온다. (JS 없으면 캐러셀은 기존 그리드 폴백 그대로) -->
 <script>
 (function(){
@@ -816,7 +816,7 @@
     .swipe-hint{display:flex}
     .certbar{grid-template-columns:1fr}
     .cert + .cert{border-left:0;border-top:1px solid var(--line)}
-    .gallery{grid-template-columns:repeat(2,1fr)}
+    .gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
     .pcard--feature{grid-column:span 2;grid-row:auto;aspect-ratio:16/9}
     .mc-grid{grid-template-columns:1fr}
     .move-panel{min-height:480px}
@@ -912,26 +912,11 @@
     .js .rv{opacity:1 !important;transform:none !important}
   }
 
-  /* ============ 2026-12-21 · 1현장 1카드 · Swiper · PhotoSwipe ============ */
-  .gallery-swiper{position:relative}
-  .gallery.swiper-wrapper{display:grid}
+  /* ============ 2026-12-21 · 1현장 1카드 · PhotoSwipe ============ */
+  /* 2027-01-02 · 시공사례는 모든 폭(모바일·태블릿·데스크톱)에서 세로 그리드다 —
+     769~1023px 만 가로 스와이프(한 줄)로 남아 있던 Swiper·페이지네이션·스와이프 힌트 규칙을 제거. */
   .pcount{position:absolute;z-index:2;top:12px;right:12px;display:inline-flex;align-items:center;gap:4px;padding:8px 8px 8px 8px;border-radius:var(--r-pill);border:1px solid rgba(255,255,255,.16);background:rgba(8,10,9,.58);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font-size:var(--fs-2);font-weight:600;color:#fff;line-height:1.2}
   .pcount svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-  .gallery-pag{display:none!important}
-  .gallery-swipe-hint{display:none}
-  .gallery-swiper.swiper-initialized{padding-bottom:2px}
-  .gallery-swiper.swiper-initialized .swiper-wrapper.gallery{display:flex;gap:0;will-change:transform}
-  /* 2026-12-25 · iOS 스와이프 깜빡임 수정: 카드마다 자체 GPU 레이어(translateZ) 로 고정해 매 프레임 재래스터를 막고,
-     움직이는 카드 안의 backdrop-filter(blur)는 매 프레임 배경 재합성을 일으키므로 불투명 배경으로 대체 */
-  .gallery-swiper.swiper-initialized .pcard{width:auto;height:auto;aspect-ratio:4/3;-webkit-transform:translateZ(0);transform:translateZ(0);-webkit-backface-visibility:hidden;backface-visibility:hidden}
-  .gallery-swiper.swiper-initialized .swiper-slide{height:auto}
-  .gallery-swiper.swiper-initialized .pbadge,.gallery-swiper.swiper-initialized .pcount{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(8,10,9,.74)}
-  .gallery-swiper.swiper-initialized .gallery-pag{display:flex!important;justify-content:center;align-items:center;gap:0;position:static;width:auto;margin:8px 0 0}
-  .gallery-swiper.swiper-initialized .gallery-pag .swiper-pagination-bullet{position:relative;width:44px;height:44px;margin:0!important;border-radius:0;background:none;opacity:1}
-  .gallery-swiper.swiper-initialized .gallery-pag .swiper-pagination-bullet::before{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;border-radius:var(--r-pill);background:rgba(244,241,234,.35);transform:translate(-50%,-50%);transition:width .25s var(--ease),background .25s}
-  .gallery-swiper.swiper-initialized .gallery-pag .swiper-pagination-bullet-active::before{width:18px;background:var(--on-dark)}
-  .gallery-swiper.swiper-initialized .gallery-swipe-hint{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:8px;font-size:var(--fs-2);color:rgba(244,241,234,.55)}
-  .gallery-swipe-hint i{display:block;width:22px;height:1px;background:rgba(244,241,234,.4)}
   /* ============ 2026-12-30 · 시공사례 모바일(≤768px) 세로 2열 그리드 ============ */
   @media (max-width:768px){
     .gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -944,7 +929,6 @@
     .gallery .pcap b{font-size:12px;line-height:1.36;letter-spacing:-.02em}
     .gallery .pcap span{display:none}
     .gallery .pcap .ptag{margin-bottom:4px;font-size:var(--fs-1)}
-    .gallery-swipe-hint{display:none!important}
     .cases-more{scroll-margin-bottom:calc(var(--mbar-h,0px) + 28px)}
   }
   /* 자재 인증 — 모바일/패드 Swiper */
@@ -2270,818 +2254,817 @@ html.mk-open{overflow:hidden}
       </div>
     </aside>
 
-    <div class="gallery-swiper swiper rv" id="gallerySwiper">
-    <div class="swiper-wrapper gallery" id="gallery" aria-live="polite">
-      <button class="pcard swiper-slide" type="button" data-kind="new" data-site="gangseo-wood"
+    <div class="gallery-wrap rv" id="galleryWrap">
+    <div class="gallery" id="gallery" aria-live="polite">
+      <button class="pcard" type="button" data-kind="new" data-site="gangseo-wood"
               data-title="서울 강서구 · 우드 라인타공" data-cap="우드 톤 라인타공 한 면과 아트보드 세 면. 스카이라이트 빛이 부스 안까지 내려옵니다."
               aria-label="서울 강서구 · 우드 라인타공 — 사진 4컷 크게 보기">
-        <img src="assets/interior-slat-700.webp" srcset="assets/interior-slat-400.webp 400w, assets/interior-slat-700.webp 700w, assets/interior-slat-800.webp 800w, assets/interior-slat-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="서울 강서구 · 우드 라인타공 — 내부 — 우드 톤 라인타공과 아트보드, 라운지 의자" loading="lazy" decoding="async">
+        <img src="assets/interior-slat-700.webp" srcset="assets/interior-slat-400.webp 400w, assets/interior-slat-700.webp 700w, assets/interior-slat-800.webp 800w, assets/interior-slat-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="서울 강서구 · 우드 라인타공 — 내부 — 우드 톤 라인타공과 아트보드, 라운지 의자" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>4컷</span>
         <span class="pcap"><b>서울 강서구 · 우드 라인타공</b><span>우드 톤 라인타공 한 면과 아트보드 세 면. 스카이라이트 빛이 부스 안까지 내려옵니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" type="button" data-kind="new" data-site="seongdong-window"
+      <button class="pcard" type="button" data-kind="new" data-site="seongdong-window"
               data-title="서울 성동구 · 프로젝트창" data-cap="천장 개폐형 프로젝트창. 열면 시스템에어컨 바람이 부스 안으로 들어옵니다."
               aria-label="서울 성동구 · 프로젝트창 — 사진 3컷 크게 보기">
-        <img src="assets/project-window-main-700.webp" srcset="assets/project-window-main-400.webp 400w, assets/project-window-main-700.webp 700w, assets/project-window-main-800.webp 800w, assets/project-window-main-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="서울 성동구 · 프로젝트창 — 천장 개폐형 프로젝트창 — 열면 시스템에어컨 바람이 들어옵니다" loading="lazy" decoding="async">
+        <img src="assets/project-window-main-700.webp" srcset="assets/project-window-main-400.webp 400w, assets/project-window-main-700.webp 700w, assets/project-window-main-800.webp 800w, assets/project-window-main-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="서울 성동구 · 프로젝트창 — 천장 개폐형 프로젝트창 — 열면 시스템에어컨 바람이 들어옵니다" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>3컷</span>
         <span class="pcap"><b>서울 성동구 · 프로젝트창</b><span>천장 개폐형 프로젝트창. 열면 시스템에어컨 바람이 부스 안으로 들어옵니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" type="button" data-kind="new" data-site="gwangju-ceiling"
+      <button class="pcard" type="button" data-kind="new" data-site="gwangju-ceiling"
               data-title="경기 광주 · 천장 개폐창" data-cap="천장에 개폐창을 낸 부스. 열어 두면 위쪽 공기가 그대로 통하고, 닫으면 원래의 방음 상태로 돌아옵니다."
               aria-label="경기 광주 · 천장 개폐창 — 사진 5컷 크게 보기">
-        <img src="assets/project-window-open-700.webp" srcset="assets/project-window-open-400.webp 400w, assets/project-window-open-700.webp 700w, assets/project-window-open-800.webp 800w, assets/project-window-open-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="경기 광주 · 천장 개폐창 — 천장 개폐창 — 활짝 연 상태" loading="lazy" decoding="async">
+        <img src="assets/project-window-open-700.webp" srcset="assets/project-window-open-400.webp 400w, assets/project-window-open-700.webp 700w, assets/project-window-open-800.webp 800w, assets/project-window-open-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="경기 광주 · 천장 개폐창 — 천장 개폐창 — 활짝 연 상태" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>5컷</span>
         <span class="pcap"><b>경기 광주 · 천장 개폐창</b><span>천장에 개폐창을 낸 부스. 열어 두면 위쪽 공기가 그대로 통하고, 닫으면 원래의 방음 상태로 돌아옵니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" type="button" data-kind="new" data-site="guro-piano"
+      <button class="pcard" type="button" data-kind="new" data-site="guro-piano"
               data-title="서울 구로 · 피아노 스튜디오" data-cap="업라이트 피아노와 책상, 창까지 들어간 피아노 스튜디오. 피아노 뒤와 옆을 리브 벽으로 감쌌습니다."
               aria-label="서울 구로 · 피아노 스튜디오 — 사진 6컷 크게 보기">
-        <img src="assets/case-guro-piano-room-700.webp" srcset="assets/case-guro-piano-room-400.webp 400w, assets/case-guro-piano-room-700.webp 700w, assets/case-guro-piano-room-800.webp 800w, assets/case-guro-piano-room-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="서울 구로 · 피아노 스튜디오 — 내부 — 업라이트 피아노와 우드 리브" loading="lazy" decoding="async">
+        <img src="assets/case-guro-piano-room-700.webp" srcset="assets/case-guro-piano-room-400.webp 400w, assets/case-guro-piano-room-700.webp 700w, assets/case-guro-piano-room-800.webp 800w, assets/case-guro-piano-room-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="서울 구로 · 피아노 스튜디오 — 내부 — 업라이트 피아노와 우드 리브" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>6컷</span>
         <span class="pcap"><b>서울 구로 · 피아노 스튜디오</b><span>업라이트 피아노와 책상, 창까지 들어간 피아노 스튜디오. 피아노 뒤와 옆을 리브 벽으로 감쌌습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" type="button" data-kind="new" data-site="cheonan-broadcast"
+      <button class="pcard" type="button" data-kind="new" data-site="cheonan-broadcast"
               data-title="천안 · 방송용 부스" data-cap="블랙 아트보드 세 면과 흰 라인타공 한 면, COB 매립등으로 마감한 방송용 부스."
               aria-label="천안 · 방송용 부스 — 사진 5컷 크게 보기">
-        <img src="assets/interior-door-700.webp" srcset="assets/interior-door-400.webp 400w, assets/interior-door-700.webp 700w, assets/interior-door-800.webp 800w, assets/interior-door-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="천안 · 방송용 부스 — 내부 — 블랙 아트보드와 화이트 라인타공" loading="lazy" decoding="async">
+        <img src="assets/interior-door-700.webp" srcset="assets/interior-door-400.webp 400w, assets/interior-door-700.webp 700w, assets/interior-door-800.webp 800w, assets/interior-door-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="천안 · 방송용 부스 — 내부 — 블랙 아트보드와 화이트 라인타공" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>5컷</span>
         <span class="pcap"><b>천안 · 방송용 부스</b><span>블랙 아트보드 세 면과 흰 라인타공 한 면, COB 매립등으로 마감한 방송용 부스.</span></span>
       </button>
-      <button class="pcard swiper-slide" type="button" data-kind="new" data-site="guri-beige"
+      <button class="pcard" type="button" data-kind="new" data-site="guri-beige"
               data-title="구리 · 베이지 아트보드 코너" data-cap="베이지 아트보드와 우드 라인타공이 만나는 코너. 원형등과 매립등으로 빛을 나눴습니다."
               aria-label="구리 · 베이지 아트보드 코너 — 사진 4컷 크게 보기">
-        <img src="assets/case-beige-rib-corner-700.webp" srcset="assets/case-beige-rib-corner-400.webp 400w, assets/case-beige-rib-corner-700.webp 700w, assets/case-beige-rib-corner-800.webp 800w, assets/case-beige-rib-corner-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="구리 · 베이지 아트보드 코너 — 코너 — 베이지 아트보드와 우드 라인타공" loading="lazy" decoding="async">
+        <img src="assets/case-beige-rib-corner-700.webp" srcset="assets/case-beige-rib-corner-400.webp 400w, assets/case-beige-rib-corner-700.webp 700w, assets/case-beige-rib-corner-800.webp 800w, assets/case-beige-rib-corner-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="구리 · 베이지 아트보드 코너 — 코너 — 베이지 아트보드와 우드 라인타공" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>4컷</span>
         <span class="pcap"><b>구리 · 베이지 아트보드 코너</b><span>베이지 아트보드와 우드 라인타공이 만나는 코너. 원형등과 매립등으로 빛을 나눴습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" type="button" data-kind="new" data-site="dasan-wood"
+      <button class="pcard" type="button" data-kind="new" data-site="dasan-wood"
               data-title="서울 중구 다산동 · 우드 리브" data-cap="우드 라인타공 벽 한 면과 화이트 톤 패널 세 면. 천장 매립등으로 안쪽을 밝혔습니다."
               aria-label="서울 중구 다산동 · 우드 리브 — 사진 3컷 크게 보기">
-        <img src="assets/case-dasan-rib-shelf-700.webp" srcset="assets/case-dasan-rib-shelf-400.webp 400w, assets/case-dasan-rib-shelf-700.webp 700w, assets/case-dasan-rib-shelf-800.webp 800w, assets/case-dasan-rib-shelf-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="서울 중구 다산동 · 우드 리브 — 내부 — 우드 리브와 화이트 패널" loading="lazy" decoding="async">
+        <img src="assets/case-dasan-rib-shelf-700.webp" srcset="assets/case-dasan-rib-shelf-400.webp 400w, assets/case-dasan-rib-shelf-700.webp 700w, assets/case-dasan-rib-shelf-800.webp 800w, assets/case-dasan-rib-shelf-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="서울 중구 다산동 · 우드 리브 — 내부 — 우드 리브와 화이트 패널" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>3컷</span>
         <span class="pcap"><b>서울 중구 다산동 · 우드 리브</b><span>우드 라인타공 벽 한 면과 화이트 톤 패널 세 면. 천장 매립등으로 안쪽을 밝혔습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" type="button" data-kind="new" data-site="yeonsu-coolgrey"
+      <button class="pcard" type="button" data-kind="new" data-site="yeonsu-coolgrey"
               data-title="인천 연수구 · 쿨그레이 패널" data-cap="쿨그레이 아트보드와 우드 라인타공을 코너에서 맞댄 차분한 구성. 정사각 매립등 하나."
               aria-label="인천 연수구 · 쿨그레이 패널 — 사진 6컷 크게 보기">
-        <img src="assets/case-coolgrey-rib-corner-700.webp" srcset="assets/case-coolgrey-rib-corner-400.webp 400w, assets/case-coolgrey-rib-corner-700.webp 700w, assets/case-coolgrey-rib-corner-800.webp 800w, assets/case-coolgrey-rib-corner-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="인천 연수구 · 쿨그레이 패널 — 코너 — 쿨그레이 아트보드와 우드 리브" loading="lazy" decoding="async">
+        <img src="assets/case-coolgrey-rib-corner-700.webp" srcset="assets/case-coolgrey-rib-corner-400.webp 400w, assets/case-coolgrey-rib-corner-700.webp 700w, assets/case-coolgrey-rib-corner-800.webp 800w, assets/case-coolgrey-rib-corner-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="인천 연수구 · 쿨그레이 패널 — 코너 — 쿨그레이 아트보드와 우드 리브" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>6컷</span>
         <span class="pcap"><b>인천 연수구 · 쿨그레이 패널</b><span>쿨그레이 아트보드와 우드 라인타공을 코너에서 맞댄 차분한 구성. 정사각 매립등 하나.</span></span>
       </button>
-      <button class="pcard swiper-slide" type="button" data-kind="new" data-site="bucheon-wood"
+      <button class="pcard" type="button" data-kind="new" data-site="bucheon-wood"
               data-title="부천 · 우드 라인타공 스터디" data-cap="천장 원형등과 우드 라인타공 벽으로 감싼 스터디룸. 따뜻한 톤의 원목 마감이 공간을 차분하게 잡아 줍니다."
               aria-label="부천 · 우드 라인타공 스터디 — 사진 4컷 크게 보기">
-        <img src="assets/bcase-bucheon-wood-1-700.webp" srcset="assets/bcase-bucheon-wood-1-400.webp 400w, assets/bcase-bucheon-wood-1-700.webp 700w, assets/bcase-bucheon-wood-1-800.webp 800w, assets/bcase-bucheon-wood-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="부천 · 우드 라인타공 스터디 — 내부 — 우드 라인타공 코너와 원형등" loading="lazy" decoding="async">
+        <img src="assets/bcase-bucheon-wood-1-700.webp" srcset="assets/bcase-bucheon-wood-1-400.webp 400w, assets/bcase-bucheon-wood-1-700.webp 700w, assets/bcase-bucheon-wood-1-800.webp 800w, assets/bcase-bucheon-wood-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="부천 · 우드 라인타공 스터디 — 내부 — 우드 라인타공 코너와 원형등" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>4컷</span>
         <span class="pcap"><b>부천 · 우드 라인타공 스터디</b><span>천장 원형등과 우드 라인타공 벽으로 감싼 스터디룸. 따뜻한 톤의 원목 마감이 공간을 차분하게 잡아 줍니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="new" data-site="asan-black"
+      <button class="pcard" hidden type="button" data-kind="new" data-site="asan-black"
               data-title="충남 아산 · 블랙 천장 화이트 리브" data-cap="블랙 천장과 화이트 세로 리브 벽의 대비. 매립등 빛이 리브 결을 따라 떨어집니다."
               aria-label="충남 아산 · 블랙 천장 화이트 리브 — 사진 4컷 크게 보기">
-        <img src="assets/bcase-asan-black-1-700.webp" srcset="assets/bcase-asan-black-1-400.webp 400w, assets/bcase-asan-black-1-700.webp 700w, assets/bcase-asan-black-1-800.webp 800w, assets/bcase-asan-black-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="충남 아산 · 블랙 천장 화이트 리브 — 내부 — 블랙 천장과 화이트 리브" loading="lazy" decoding="async">
+        <img src="assets/bcase-asan-black-1-700.webp" srcset="assets/bcase-asan-black-1-400.webp 400w, assets/bcase-asan-black-1-700.webp 700w, assets/bcase-asan-black-1-800.webp 800w, assets/bcase-asan-black-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="충남 아산 · 블랙 천장 화이트 리브 — 내부 — 블랙 천장과 화이트 리브" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>4컷</span>
         <span class="pcap"><b>충남 아산 · 블랙 천장 화이트 리브</b><span>블랙 천장과 화이트 세로 리브 벽의 대비. 매립등 빛이 리브 결을 따라 떨어집니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="new" data-site="hwaseong-workspace"
+      <button class="pcard" hidden type="button" data-kind="new" data-site="hwaseong-workspace"
               data-title="경기 화성 · 작업실" data-cap="우드 라인타공 벽에 철제 선반과 책상을 붙여 넣은 작업실. 자리 폭에 맞춰 재단했습니다."
               aria-label="경기 화성 · 작업실 — 사진 4컷 크게 보기">
-        <img src="assets/case-workspace-shelf-desk-700.webp" srcset="assets/case-workspace-shelf-desk-400.webp 400w, assets/case-workspace-shelf-desk-700.webp 700w, assets/case-workspace-shelf-desk-800.webp 800w, assets/case-workspace-shelf-desk-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="경기 화성 · 작업실 — 내부 — 철제 선반과 책상" loading="lazy" decoding="async">
+        <img src="assets/case-workspace-shelf-desk-700.webp" srcset="assets/case-workspace-shelf-desk-400.webp 400w, assets/case-workspace-shelf-desk-700.webp 700w, assets/case-workspace-shelf-desk-800.webp 800w, assets/case-workspace-shelf-desk-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="경기 화성 · 작업실 — 내부 — 철제 선반과 책상" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>4컷</span>
         <span class="pcap"><b>경기 화성 · 작업실</b><span>우드 라인타공 벽에 철제 선반과 책상을 붙여 넣은 작업실. 자리 폭에 맞춰 재단했습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="new" data-site="yeonnam-oak"
+      <button class="pcard" hidden type="button" data-kind="new" data-site="yeonnam-oak"
               data-title="서울 연남동 · 우드 도어" data-cap="우드 톤 도어와 라인타공이 이어지는 부스. 좁은 자리에도 빛이 들어오게 시창을 냈습니다."
               aria-label="서울 연남동 · 우드 도어 — 사진 4컷 크게 보기">
-        <img src="assets/case-yeonnam-door-700.webp" srcset="assets/case-yeonnam-door-400.webp 400w, assets/case-yeonnam-door-700.webp 700w, assets/case-yeonnam-door-800.webp 800w, assets/case-yeonnam-door-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="서울 연남동 · 우드 도어 — 외관 — 우드 도어와 시창" loading="lazy" decoding="async">
+        <img src="assets/case-yeonnam-door-700.webp" srcset="assets/case-yeonnam-door-400.webp 400w, assets/case-yeonnam-door-700.webp 700w, assets/case-yeonnam-door-800.webp 800w, assets/case-yeonnam-door-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="서울 연남동 · 우드 도어 — 외관 — 우드 도어와 시창" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>4컷</span>
         <span class="pcap"><b>서울 연남동 · 우드 도어</b><span>우드 톤 도어와 라인타공이 이어지는 부스. 좁은 자리에도 빛이 들어오게 시창을 냈습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="clinic" data-site="cheongju-clinic"
+      <button class="pcard" hidden type="button" data-kind="clinic" data-site="cheongju-clinic"
               data-title="청주 · 보청기센터 청력검사실" data-cap="보청기센터에 설치한 오크 마감 청력검사실. 가운데 검사시창과 화이트 리브 내부, 선반까지 같은 톤으로 맞췄습니다."
               aria-label="청주 · 보청기센터 청력검사실 — 사진 7컷 크게 보기">
-        <img src="assets/case-oak-office-booth-700.webp" srcset="assets/case-oak-office-booth-400.webp 400w, assets/case-oak-office-booth-700.webp 700w, assets/case-oak-office-booth-800.webp 800w, assets/case-oak-office-booth-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="청주 · 보청기센터 청력검사실 — 외관 — 오크 마감과 검사시창" loading="lazy" decoding="async">
+        <img src="assets/case-oak-office-booth-700.webp" srcset="assets/case-oak-office-booth-400.webp 400w, assets/case-oak-office-booth-700.webp 700w, assets/case-oak-office-booth-800.webp 800w, assets/case-oak-office-booth-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="청주 · 보청기센터 청력검사실 — 외관 — 오크 마감과 검사시창" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>청력검사실</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>7컷</span>
         <span class="pcap"><b>청주 · 보청기센터 청력검사실</b><span>보청기센터에 설치한 오크 마감 청력검사실. 가운데 검사시창과 화이트 리브 내부, 선반까지 같은 톤으로 맞췄습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="clinic" data-site="gangnam-clinic"
+      <button class="pcard" hidden type="button" data-kind="clinic" data-site="gangnam-clinic"
               data-title="서울 강남구 · 청력검사실" data-cap="흰 창틀 검사시창과 시스템도어. 내부는 화이트 라인타공과 선반으로 마감한 청력검사실입니다."
               aria-label="서울 강남구 · 청력검사실 — 사진 3컷 크게 보기">
-        <img src="assets/clinic-exterior-700.webp" srcset="assets/clinic-exterior-400.webp 400w, assets/clinic-exterior-700.webp 700w, assets/clinic-exterior-800.webp 800w, assets/clinic-exterior-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="서울 강남구 · 청력검사실 — 외관 — 흰 창틀 검사시창과 시스템도어" loading="lazy" decoding="async">
+        <img src="assets/clinic-exterior-700.webp" srcset="assets/clinic-exterior-400.webp 400w, assets/clinic-exterior-700.webp 700w, assets/clinic-exterior-800.webp 800w, assets/clinic-exterior-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="서울 강남구 · 청력검사실 — 외관 — 흰 창틀 검사시창과 시스템도어" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>청력검사실</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>3컷</span>
         <span class="pcap"><b>서울 강남구 · 청력검사실</b><span>흰 창틀 검사시창과 시스템도어. 내부는 화이트 라인타공과 선반으로 마감한 청력검사실입니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="clinic" data-site="namyangju-clinic"
+      <button class="pcard" hidden type="button" data-kind="clinic" data-site="namyangju-clinic"
               data-title="남양주 · 보청기센터 검사실" data-cap="통창 앞에 앉힌 독립형 검사실. 검사시창과 유리 도어를 내어 채광을 그대로 살렸습니다."
               aria-label="남양주 · 보청기센터 검사실 — 사진 4컷 크게 보기">
-        <img src="assets/case-consult-room-700.webp" srcset="assets/case-consult-room-400.webp 400w, assets/case-consult-room-700.webp 700w, assets/case-consult-room-800.webp 800w, assets/case-consult-room-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="남양주 · 보청기센터 검사실 — 내부 — 검사시창과 유리 도어" loading="lazy" decoding="async">
+        <img src="assets/case-consult-room-700.webp" srcset="assets/case-consult-room-400.webp 400w, assets/case-consult-room-700.webp 700w, assets/case-consult-room-800.webp 800w, assets/case-consult-room-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="남양주 · 보청기센터 검사실 — 내부 — 검사시창과 유리 도어" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>청력검사실</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>4컷</span>
         <span class="pcap"><b>남양주 · 보청기센터 검사실</b><span>통창 앞에 앉힌 독립형 검사실. 검사시창과 유리 도어를 내어 채광을 그대로 살렸습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="clinic" data-site="bundang-oak-clinic"
+      <button class="pcard" hidden type="button" data-kind="clinic" data-site="bundang-oak-clinic"
               data-title="경기 성남 분당 · 연오크 검사실" data-cap="문을 활짝 열어도 프레임과 개구부가 그대로 드러납니다. 옆 벽 마감과 같은 연오크 톤으로 맞췄습니다."
               aria-label="경기 성남 분당 · 연오크 검사실 — 사진 2컷 크게 보기">
-        <img src="assets/case-light-oak-corner-door-700.webp" srcset="assets/case-light-oak-corner-door-400.webp 400w, assets/case-light-oak-corner-door-700.webp 700w, assets/case-light-oak-corner-door-800.webp 800w, assets/case-light-oak-corner-door-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="866" alt="경기 성남 분당 · 연오크 검사실 — 외관 — 연오크 마감과 유리 도어" loading="lazy" decoding="async">
+        <img src="assets/case-light-oak-corner-door-700.webp" srcset="assets/case-light-oak-corner-door-400.webp 400w, assets/case-light-oak-corner-door-700.webp 700w, assets/case-light-oak-corner-door-800.webp 800w, assets/case-light-oak-corner-door-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="866" alt="경기 성남 분당 · 연오크 검사실 — 외관 — 연오크 마감과 유리 도어" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>청력검사실</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>2컷</span>
         <span class="pcap"><b>경기 성남 분당 · 연오크 검사실</b><span>문을 활짝 열어도 프레임과 개구부가 그대로 드러납니다. 옆 벽 마감과 같은 연오크 톤으로 맞췄습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="clinic" data-site="bupyeong-oak-clinic"
+      <button class="pcard" hidden type="button" data-kind="clinic" data-site="bupyeong-oak-clinic"
               data-title="인천 부평구 · 오크 검사실" data-cap="오크 마감 외벽과 화이트 검사시창. 내부는 화이트 리브와 선반으로 검사 공간을 정리했습니다."
               aria-label="인천 부평구 · 오크 검사실 — 사진 3컷 크게 보기">
-        <img src="assets/case-oak-front-window-700.webp" srcset="assets/case-oak-front-window-400.webp 400w, assets/case-oak-front-window-700.webp 700w, assets/case-oak-front-window-800.webp 800w, assets/case-oak-front-window-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="727" alt="인천 부평구 · 오크 검사실 — 외관 — 오크 마감과 검사시창" loading="lazy" decoding="async">
+        <img src="assets/case-oak-front-window-700.webp" srcset="assets/case-oak-front-window-400.webp 400w, assets/case-oak-front-window-700.webp 700w, assets/case-oak-front-window-800.webp 800w, assets/case-oak-front-window-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="727" alt="인천 부평구 · 오크 검사실 — 외관 — 오크 마감과 검사시창" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>청력검사실</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>3컷</span>
         <span class="pcap"><b>인천 부평구 · 오크 검사실</b><span>오크 마감 외벽과 화이트 검사시창. 내부는 화이트 리브와 선반으로 검사 공간을 정리했습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="clinic" data-site="anyang-clinic"
+      <button class="pcard" hidden type="button" data-kind="clinic" data-site="anyang-clinic"
               data-title="경기 안양 동안 · 화이트 라인타공 검사실" data-cap="화이트 라인타공 벽에 선반 두 개를 같은 높이로 달고, 천장 원형등과 매립등으로 밝힌 청력검사실. 검사시창과 유리 도어로 바깥 빛이 그대로 들어옵니다."
               aria-label="경기 안양 동안 · 화이트 라인타공 검사실 — 사진 3컷 크게 보기">
-        <img src="assets/bcase-anyang-clinic-2-700.webp" srcset="assets/bcase-anyang-clinic-2-400.webp 400w, assets/bcase-anyang-clinic-2-700.webp 700w, assets/bcase-anyang-clinic-2-800.webp 800w, assets/bcase-anyang-clinic-2-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="경기 안양 동안 · 화이트 라인타공 검사실 — 문을 열면 — 내부" loading="lazy" decoding="async">
+        <img src="assets/bcase-anyang-clinic-2-700.webp" srcset="assets/bcase-anyang-clinic-2-400.webp 400w, assets/bcase-anyang-clinic-2-700.webp 700w, assets/bcase-anyang-clinic-2-800.webp 800w, assets/bcase-anyang-clinic-2-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="경기 안양 동안 · 화이트 라인타공 검사실 — 문을 열면 — 내부" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>청력검사실</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>3컷</span>
         <span class="pcap"><b>경기 안양 동안 · 화이트 라인타공 검사실</b><span>화이트 라인타공 벽에 선반 두 개를 같은 높이로 달고, 천장 원형등과 매립등으로 밝힌 청력검사실. 검사시창과 유리 도어로 바깥 빛이 그대로 들어옵니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="clinic" data-site="gwangjin-clinic"
+      <button class="pcard" hidden type="button" data-kind="clinic" data-site="gwangjin-clinic"
               data-title="서울 광진구 · 청력검사실" data-cap="화이트 라인타공 한 면과 아트보드 세 면. 벽마다 선반을 하나씩 달아 높이를 맞췄습니다."
               aria-label="서울 광진구 · 청력검사실 — 사진 6컷 크게 보기">
-        <img src="assets/case-white-rib-shelf-pair-700.webp" srcset="assets/case-white-rib-shelf-pair-400.webp 400w, assets/case-white-rib-shelf-pair-700.webp 700w, assets/case-white-rib-shelf-pair-800.webp 800w, assets/case-white-rib-shelf-pair-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="서울 광진구 · 청력검사실 — 내부 — 화이트 라인타공과 선반 두 개" loading="lazy" decoding="async">
+        <img src="assets/case-white-rib-shelf-pair-700.webp" srcset="assets/case-white-rib-shelf-pair-400.webp 400w, assets/case-white-rib-shelf-pair-700.webp 700w, assets/case-white-rib-shelf-pair-800.webp 800w, assets/case-white-rib-shelf-pair-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="서울 광진구 · 청력검사실 — 내부 — 화이트 라인타공과 선반 두 개" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>청력검사실</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>6컷</span>
         <span class="pcap"><b>서울 광진구 · 청력검사실</b><span>화이트 라인타공 한 면과 아트보드 세 면. 벽마다 선반을 하나씩 달아 높이를 맞췄습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="clinic" data-site="seosan-clinic"
+      <button class="pcard" hidden type="button" data-kind="clinic" data-site="seosan-clinic"
               data-title="서산 · 복도형 검사실" data-cap="복도 한쪽에 길게 앉힌 검사실. 화이트 라인타공과 선반, 매립등으로 복도와 이어지는 밝은 톤입니다."
               aria-label="서산 · 복도형 검사실 — 사진 4컷 크게 보기">
-        <img src="assets/case-white-corridor-700.webp" srcset="assets/case-white-corridor-400.webp 400w, assets/case-white-corridor-700.webp 700w, assets/case-white-corridor-800.webp 800w, assets/case-white-corridor-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="930" alt="서산 · 복도형 검사실 — 복도 — 길게 이어진 검사실 외관" loading="lazy" decoding="async">
+        <img src="assets/case-white-corridor-700.webp" srcset="assets/case-white-corridor-400.webp 400w, assets/case-white-corridor-700.webp 700w, assets/case-white-corridor-800.webp 800w, assets/case-white-corridor-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="930" alt="서산 · 복도형 검사실 — 복도 — 길게 이어진 검사실 외관" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>청력검사실</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>4컷</span>
         <span class="pcap"><b>서산 · 복도형 검사실</b><span>복도 한쪽에 길게 앉힌 검사실. 화이트 라인타공과 선반, 매립등으로 복도와 이어지는 밝은 톤입니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="clinic" data-site="bucheon-clinic"
+      <button class="pcard" hidden type="button" data-kind="clinic" data-site="bucheon-clinic"
               data-title="경기 부천 중동 · 청력검사실" data-cap="문을 열고 본 내부. 화이트 라인타공 한 면에 선반을 같은 높이로 걸었습니다."
               aria-label="경기 부천 중동 · 청력검사실 — 사진 2컷 크게 보기">
-        <img src="assets/case-white-rib-shelves-700.webp" srcset="assets/case-white-rib-shelves-400.webp 400w, assets/case-white-rib-shelves-700.webp 700w, assets/case-white-rib-shelves-800.webp 800w, assets/case-white-rib-shelves-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="경기 부천 중동 · 청력검사실 — 내부 — 화이트 라인타공과 선반" loading="lazy" decoding="async">
+        <img src="assets/case-white-rib-shelves-700.webp" srcset="assets/case-white-rib-shelves-400.webp 400w, assets/case-white-rib-shelves-700.webp 700w, assets/case-white-rib-shelves-800.webp 800w, assets/case-white-rib-shelves-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="경기 부천 중동 · 청력검사실 — 내부 — 화이트 라인타공과 선반" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>청력검사실</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>2컷</span>
         <span class="pcap"><b>경기 부천 중동 · 청력검사실</b><span>문을 열고 본 내부. 화이트 라인타공 한 면에 선반을 같은 높이로 걸었습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="move" data-site="cheonan-black"
+      <button class="pcard" hidden type="button" data-kind="move" data-site="cheonan-black"
               data-title="천안 · 블랙 스터디룸" data-cap="조용한청년들 부스를 해체해 옮겨 재설치한 현장입니다. 블랙 아트보드 벽과 우드 포인트, 트랙 조명을 그대로 살렸습니다."
               aria-label="천안 · 블랙 스터디룸 — 사진 4컷 크게 보기">
-        <img src="assets/case-cheonan-black-room-700.webp" srcset="assets/case-cheonan-black-room-400.webp 400w, assets/case-cheonan-black-room-700.webp 700w, assets/case-cheonan-black-room-800.webp 800w, assets/case-cheonan-black-room-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="천안 · 블랙 스터디룸 — 내부 — 블랙 아트보드와 창, 트랙 조명" loading="lazy" decoding="async">
+        <img src="assets/case-cheonan-black-room-700.webp" srcset="assets/case-cheonan-black-room-400.webp 400w, assets/case-cheonan-black-room-700.webp 700w, assets/case-cheonan-black-room-800.webp 800w, assets/case-cheonan-black-room-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="천안 · 블랙 스터디룸 — 내부 — 블랙 아트보드와 창, 트랙 조명" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>해체 · 이전</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>4컷</span>
         <span class="pcap"><em class="ptag">타사 부스 이전</em><b>천안 · 블랙 스터디룸</b><span>조용한청년들 부스를 해체해 옮겨 재설치한 현장입니다. 블랙 아트보드 벽과 우드 포인트, 트랙 조명을 그대로 살렸습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="move" data-site="mapo-gimpo"
+      <button class="pcard" hidden type="button" data-kind="move" data-site="mapo-gimpo"
               data-title="서울 마포 → 김포 · 우드 라인타공" data-cap="옮겨 세운 부스의 안쪽. 창이 있는 벽에 우드 라인타공을 세우고 트랙 조명을 그대로 다시 맞췄습니다."
               aria-label="서울 마포 → 김포 · 우드 라인타공 — 사진 4컷 크게 보기">
-        <img src="assets/case-move-24-700.webp" srcset="assets/case-move-24-400.webp 400w, assets/case-move-24-700.webp 700w, assets/case-move-24-800.webp 800w, assets/case-move-24-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="서울 마포 → 김포 · 우드 라인타공 — 내부 — 창이 있는 벽의 우드 라인타공" loading="lazy" decoding="async">
+        <img src="assets/case-move-24-700.webp" srcset="assets/case-move-24-400.webp 400w, assets/case-move-24-700.webp 700w, assets/case-move-24-800.webp 800w, assets/case-move-24-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="서울 마포 → 김포 · 우드 라인타공 — 내부 — 창이 있는 벽의 우드 라인타공" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>해체 · 이전</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>4컷</span>
         <span class="pcap"><em class="ptag">타사 부스 이전</em><b>서울 마포 → 김포 · 우드 라인타공</b><span>옮겨 세운 부스의 안쪽. 창이 있는 벽에 우드 라인타공을 세우고 트랙 조명을 그대로 다시 맞췄습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="move" data-site="namdong-geumcheon"
+      <button class="pcard" hidden type="button" data-kind="move" data-site="namdong-geumcheon"
               data-title="인천 남동 → 서울 금천" data-cap="다른 곳에서 해체해 사무실로 옮겨 나란히 다시 세운 두 실. 문 두 짝이 각각 열립니다."
               aria-label="인천 남동 → 서울 금천 — 사진 5컷 크게 보기">
-        <img src="assets/case-move-12-700.webp" srcset="assets/case-move-12-400.webp 400w, assets/case-move-12-700.webp 700w, assets/case-move-12-800.webp 800w, assets/case-move-12-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="인천 남동 → 서울 금천 — 외관 — 검은 프레임과 열린 문" loading="lazy" decoding="async">
+        <img src="assets/case-move-12-700.webp" srcset="assets/case-move-12-400.webp 400w, assets/case-move-12-700.webp 700w, assets/case-move-12-800.webp 800w, assets/case-move-12-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="인천 남동 → 서울 금천 — 외관 — 검은 프레임과 열린 문" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>해체 · 이전</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>5컷</span>
         <span class="pcap"><b>인천 남동 → 서울 금천</b><span>다른 곳에서 해체해 사무실로 옮겨 나란히 다시 세운 두 실. 문 두 짝이 각각 열립니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="move" data-site="gangnam-bundang"
+      <button class="pcard" hidden type="button" data-kind="move" data-site="gangnam-bundang"
               data-title="서울 강남 → 성남 분당 · 유리 도어" data-cap="유리 도어와 라인타공 벽을 그대로 살려 옮긴 내부. 문을 열면 복도 빛이 안까지 들어옵니다."
               aria-label="서울 강남 → 성남 분당 · 유리 도어 — 사진 4컷 크게 보기">
-        <img src="assets/case-move-26-700.webp" srcset="assets/case-move-26-400.webp 400w, assets/case-move-26-700.webp 700w, assets/case-move-26-800.webp 800w, assets/case-move-26-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="서울 강남 → 성남 분당 · 유리 도어 — 내부 — 유리 도어와 라인타공 벽" loading="lazy" decoding="async">
+        <img src="assets/case-move-26-700.webp" srcset="assets/case-move-26-400.webp 400w, assets/case-move-26-700.webp 700w, assets/case-move-26-800.webp 800w, assets/case-move-26-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="서울 강남 → 성남 분당 · 유리 도어 — 내부 — 유리 도어와 라인타공 벽" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>해체 · 이전</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>4컷</span>
         <span class="pcap"><em class="ptag">타사 부스 이전</em><b>서울 강남 → 성남 분당 · 유리 도어</b><span>유리 도어와 라인타공 벽을 그대로 살려 옮긴 내부. 문을 열면 복도 빛이 안까지 들어옵니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="move" data-site="gangnam-existing"
+      <button class="pcard" hidden type="button" data-kind="move" data-site="gangnam-existing"
               data-title="서울 강남 · 기존 부스 이전" data-cap="고객이 쓰던 부스를 해체해 창가 자리에 다시 세운 작업. 도어와 시창을 그대로 살렸습니다."
               aria-label="서울 강남 · 기존 부스 이전 — 사진 4컷 크게 보기">
-        <img src="assets/case-gangnam-move-room-700.webp" srcset="assets/case-gangnam-move-room-400.webp 400w, assets/case-gangnam-move-room-700.webp 700w, assets/case-gangnam-move-room-800.webp 800w, assets/case-gangnam-move-room-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="서울 강남 · 기존 부스 이전 — 외관 — 창가 자리에 다시 세운 부스" loading="lazy" decoding="async">
+        <img src="assets/case-gangnam-move-room-700.webp" srcset="assets/case-gangnam-move-room-400.webp 400w, assets/case-gangnam-move-room-700.webp 700w, assets/case-gangnam-move-room-800.webp 800w, assets/case-gangnam-move-room-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="서울 강남 · 기존 부스 이전 — 외관 — 창가 자리에 다시 세운 부스" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>해체 · 이전</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>4컷</span>
         <span class="pcap"><em class="ptag">타사 부스 이전</em><b>서울 강남 · 기존 부스 이전</b><span>고객이 쓰던 부스를 해체해 창가 자리에 다시 세운 작업. 도어와 시창을 그대로 살렸습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="move" data-site="ilsan-move"
+      <button class="pcard" hidden type="button" data-kind="move" data-site="ilsan-move"
               data-title="고양 일산 · 이전 설치" data-cap="기존 부스를 해체해 새 자리에 다시 세운 글라스 도어 부스입니다."
               aria-label="고양 일산 · 이전 설치 — 사진 2컷 크게 보기">
-        <img src="assets/case-ilsan-move-booth-700.webp" srcset="assets/case-ilsan-move-booth-400.webp 400w, assets/case-ilsan-move-booth-700.webp 700w, assets/case-ilsan-move-booth-800.webp 800w, assets/case-ilsan-move-booth-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="고양 일산 · 이전 설치 — 외관 — 글라스 도어와 흰 패널" loading="lazy" decoding="async">
+        <img src="assets/case-ilsan-move-booth-700.webp" srcset="assets/case-ilsan-move-booth-400.webp 400w, assets/case-ilsan-move-booth-700.webp 700w, assets/case-ilsan-move-booth-800.webp 800w, assets/case-ilsan-move-booth-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="고양 일산 · 이전 설치 — 외관 — 글라스 도어와 흰 패널" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>해체 · 이전</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>2컷</span>
         <span class="pcap"><b>고양 일산 · 이전 설치</b><span>기존 부스를 해체해 새 자리에 다시 세운 글라스 도어 부스입니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="move" data-site="incheon-cny"
+      <button class="pcard" hidden type="button" data-kind="move" data-site="incheon-cny"
               data-title="인천 · 조용한청년들 이전" data-cap="조용한청년들 부스를 해체해 옮겨 다시 세운 현장. 유리 도어와 화이트 패널을 그대로 살렸습니다."
               aria-label="인천 · 조용한청년들 이전 — 사진 4컷 크게 보기">
-        <img src="assets/bcase-incheon-cny-1-700.webp" srcset="assets/bcase-incheon-cny-1-400.webp 400w, assets/bcase-incheon-cny-1-700.webp 700w, assets/bcase-incheon-cny-1-800.webp 800w, assets/bcase-incheon-cny-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="인천 · 조용한청년들 이전 — 외관 — 유리 도어와 화이트 패널" loading="lazy" decoding="async">
+        <img src="assets/bcase-incheon-cny-1-700.webp" srcset="assets/bcase-incheon-cny-1-400.webp 400w, assets/bcase-incheon-cny-1-700.webp 700w, assets/bcase-incheon-cny-1-800.webp 800w, assets/bcase-incheon-cny-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="인천 · 조용한청년들 이전 — 외관 — 유리 도어와 화이트 패널" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>해체 · 이전</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>4컷</span>
         <span class="pcap"><em class="ptag">타사 부스 이전</em><b>인천 · 조용한청년들 이전</b><span>조용한청년들 부스를 해체해 옮겨 다시 세운 현장. 유리 도어와 화이트 패널을 그대로 살렸습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="move" data-site="byeongjeom-sorio"
+      <button class="pcard" hidden type="button" data-kind="move" data-site="byeongjeom-sorio"
               data-title="병점 · 소리지오 이전" data-cap="소리지오 부스를 해체해 옮겨 재설치한 현장. 우드 라인타공 패널과 블랙 천장 마감을 그대로 살렸습니다."
               aria-label="병점 · 소리지오 이전 — 사진 2컷 크게 보기">
-        <img src="assets/bcase-byeongjeom-sorio-3-700.webp" srcset="assets/bcase-byeongjeom-sorio-3-400.webp 400w, assets/bcase-byeongjeom-sorio-3-700.webp 700w, assets/bcase-byeongjeom-sorio-3-800.webp 800w, assets/bcase-byeongjeom-sorio-3-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="병점 · 소리지오 이전 — 출입구 — 열린 도어와 우드 패널" loading="lazy" decoding="async">
+        <img src="assets/bcase-byeongjeom-sorio-3-700.webp" srcset="assets/bcase-byeongjeom-sorio-3-400.webp 400w, assets/bcase-byeongjeom-sorio-3-700.webp 700w, assets/bcase-byeongjeom-sorio-3-800.webp 800w, assets/bcase-byeongjeom-sorio-3-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="병점 · 소리지오 이전 — 출입구 — 열린 도어와 우드 패널" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>해체 · 이전</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>2컷</span>
         <span class="pcap"><em class="ptag">타사 부스 이전</em><b>병점 · 소리지오 이전</b><span>소리지오 부스를 해체해 옮겨 재설치한 현장. 우드 라인타공 패널과 블랙 천장 마감을 그대로 살렸습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="move" data-site="guro-rattan"
+      <button class="pcard" hidden type="button" data-kind="move" data-site="guro-rattan"
               data-title="서울 구로 · 블랙 라탄 이전" data-cap="블랙 프레임에 라탄 패널과 유리 도어를 맞춘 부스를 새 자리에 옮겨 세웠습니다."
               aria-label="서울 구로 · 블랙 라탄 이전 — 사진 4컷 크게 보기">
-        <img src="assets/bcase-guro-rattan-1-700.webp" srcset="assets/bcase-guro-rattan-1-400.webp 400w, assets/bcase-guro-rattan-1-700.webp 700w, assets/bcase-guro-rattan-1-800.webp 800w, assets/bcase-guro-rattan-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="서울 구로 · 블랙 라탄 이전 — 외관 — 블랙 프레임과 라탄 패널" loading="lazy" decoding="async">
+        <img src="assets/bcase-guro-rattan-1-700.webp" srcset="assets/bcase-guro-rattan-1-400.webp 400w, assets/bcase-guro-rattan-1-700.webp 700w, assets/bcase-guro-rattan-1-800.webp 800w, assets/bcase-guro-rattan-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="서울 구로 · 블랙 라탄 이전 — 외관 — 블랙 프레임과 라탄 패널" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>해체 · 이전</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>4컷</span>
         <span class="pcap"><b>서울 구로 · 블랙 라탄 이전</b><span>블랙 프레임에 라탄 패널과 유리 도어를 맞춘 부스를 새 자리에 옮겨 세웠습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="move" data-site="geumcheon-white"
+      <button class="pcard" hidden type="button" data-kind="move" data-site="geumcheon-white"
               data-title="서울 금천 · 화이트 부스 이전" data-cap="화이트 패널 부스를 해체해 사무실로 옮겨 다시 세운 현장. 시창과 도어를 그대로 살렸습니다."
               aria-label="서울 금천 · 화이트 부스 이전 — 사진 4컷 크게 보기">
-        <img src="assets/bcase-geumcheon-white-1-700.webp" srcset="assets/bcase-geumcheon-white-1-400.webp 400w, assets/bcase-geumcheon-white-1-700.webp 700w, assets/bcase-geumcheon-white-1-800.webp 800w, assets/bcase-geumcheon-white-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="서울 금천 · 화이트 부스 이전 — 외관 — 화이트 패널과 시창" loading="lazy" decoding="async">
+        <img src="assets/bcase-geumcheon-white-1-700.webp" srcset="assets/bcase-geumcheon-white-1-400.webp 400w, assets/bcase-geumcheon-white-1-700.webp 700w, assets/bcase-geumcheon-white-1-800.webp 800w, assets/bcase-geumcheon-white-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="서울 금천 · 화이트 부스 이전 — 외관 — 화이트 패널과 시창" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>해체 · 이전</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>4컷</span>
         <span class="pcap"><b>서울 금천 · 화이트 부스 이전</b><span>화이트 패널 부스를 해체해 사무실로 옮겨 다시 세운 현장. 시창과 도어를 그대로 살렸습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="move" data-site="songpa-glass"
+      <button class="pcard" hidden type="button" data-kind="move" data-site="songpa-glass"
               data-title="서울 송파 · 글라스 도어 이전" data-cap="회색 패널과 유리 도어를 갖춘 부스를 아파트 고층으로 옮겨 다시 세운 현장입니다."
               aria-label="서울 송파 · 글라스 도어 이전 — 사진 4컷 크게 보기">
-        <img src="assets/bcase-songpa-glass-1-700.webp" srcset="assets/bcase-songpa-glass-1-400.webp 400w, assets/bcase-songpa-glass-1-700.webp 700w, assets/bcase-songpa-glass-1-800.webp 800w, assets/bcase-songpa-glass-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="서울 송파 · 글라스 도어 이전 — 외관 — 글라스 도어와 시창" loading="lazy" decoding="async">
+        <img src="assets/bcase-songpa-glass-1-700.webp" srcset="assets/bcase-songpa-glass-1-400.webp 400w, assets/bcase-songpa-glass-1-700.webp 700w, assets/bcase-songpa-glass-1-800.webp 800w, assets/bcase-songpa-glass-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="서울 송파 · 글라스 도어 이전 — 외관 — 글라스 도어와 시창" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>해체 · 이전</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>4컷</span>
         <span class="pcap"><b>서울 송파 · 글라스 도어 이전</b><span>회색 패널과 유리 도어를 갖춘 부스를 아파트 고층으로 옮겨 다시 세운 현장입니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="move" data-site="bucheon-soundzero"
+      <button class="pcard" hidden type="button" data-kind="move" data-site="bucheon-soundzero"
               data-title="부천 · 사운드제로 이전" data-cap="사운드제로 부스를 해체해 옮겨 재설치한 현장. 블루 도어와 패널 마감을 그대로 살렸습니다."
               aria-label="부천 · 사운드제로 이전 — 사진 3컷 크게 보기">
-        <img src="assets/bcase-bucheon-soundzero-1-700.webp" srcset="assets/bcase-bucheon-soundzero-1-400.webp 400w, assets/bcase-bucheon-soundzero-1-700.webp 700w, assets/bcase-bucheon-soundzero-1-800.webp 800w, assets/bcase-bucheon-soundzero-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="부천 · 사운드제로 이전 — 문가 — 열린 도어와 블루 패널" loading="lazy" decoding="async">
+        <img src="assets/bcase-bucheon-soundzero-1-700.webp" srcset="assets/bcase-bucheon-soundzero-1-400.webp 400w, assets/bcase-bucheon-soundzero-1-700.webp 700w, assets/bcase-bucheon-soundzero-1-800.webp 800w, assets/bcase-bucheon-soundzero-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="부천 · 사운드제로 이전 — 문가 — 열린 도어와 블루 패널" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>해체 · 이전</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>3컷</span>
         <span class="pcap"><em class="ptag">타사 부스 이전</em><b>부천 · 사운드제로 이전</b><span>사운드제로 부스를 해체해 옮겨 재설치한 현장. 블루 도어와 패널 마감을 그대로 살렸습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="move" data-site="bucheon-dongtan"
+      <button class="pcard" hidden type="button" data-kind="move" data-site="bucheon-dongtan"
               data-title="부천 · 동탄 글라스 도어 이전" data-cap="옮긴 자리에서 다시 세운 화이트 부스 두 실. 글라스 도어와 블루 바닥 마감을 그대로 살렸습니다."
               aria-label="부천 · 동탄 글라스 도어 이전 — 사진 4컷 크게 보기">
-        <img src="assets/case-move-27-700.webp" srcset="assets/case-move-27-400.webp 400w, assets/case-move-27-700.webp 700w, assets/case-move-27-800.webp 800w, assets/case-move-27-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="부천 · 동탄 글라스 도어 이전 — 외관 — 화이트 패널과 글라스 도어" loading="lazy" decoding="async">
+        <img src="assets/case-move-27-700.webp" srcset="assets/case-move-27-400.webp 400w, assets/case-move-27-700.webp 700w, assets/case-move-27-800.webp 800w, assets/case-move-27-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="부천 · 동탄 글라스 도어 이전 — 외관 — 화이트 패널과 글라스 도어" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>해체 · 이전</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>4컷</span>
         <span class="pcap"><em class="ptag">타사 부스 이전</em><b>부천 · 동탄 글라스 도어 이전</b><span>옮긴 자리에서 다시 세운 화이트 부스 두 실. 글라스 도어와 블루 바닥 마감을 그대로 살렸습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="move" data-site="eunpyeong-wood"
+      <button class="pcard" hidden type="button" data-kind="move" data-site="eunpyeong-wood"
               data-title="서울 은평 · 우드 부스 이전" data-cap="짙은 우드 패널 부스를 해체해 옮겨 다시 세운 현장. 도어와 문틀을 그대로 맞췄습니다."
               aria-label="서울 은평 · 우드 부스 이전 — 사진 2컷 크게 보기">
-        <img src="assets/bcase-eunpyeong-wood-4-700.webp" srcset="assets/bcase-eunpyeong-wood-4-400.webp 400w, assets/bcase-eunpyeong-wood-4-700.webp 700w, assets/bcase-eunpyeong-wood-4-800.webp 800w, assets/bcase-eunpyeong-wood-4-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="서울 은평 · 우드 부스 이전 — 외관 — 우드 패널과 출입구" loading="lazy" decoding="async">
+        <img src="assets/bcase-eunpyeong-wood-4-700.webp" srcset="assets/bcase-eunpyeong-wood-4-400.webp 400w, assets/bcase-eunpyeong-wood-4-700.webp 700w, assets/bcase-eunpyeong-wood-4-800.webp 800w, assets/bcase-eunpyeong-wood-4-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="서울 은평 · 우드 부스 이전 — 외관 — 우드 패널과 출입구" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>해체 · 이전</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>2컷</span>
         <span class="pcap"><b>서울 은평 · 우드 부스 이전</b><span>짙은 우드 패널 부스를 해체해 옮겨 다시 세운 현장. 도어와 문틀을 그대로 맞췄습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="move" data-site="seongbuk-glass"
+      <button class="pcard" hidden type="button" data-kind="move" data-site="seongbuk-glass"
               data-title="서울 성북 · 유리 도어 부스 이전" data-cap="성북구 안에서 자리를 옮겨 다시 세운 화이트 프레임 부스입니다. 유리 도어와 문틀, 내부 흡음 마감을 그대로 살렸습니다."
               aria-label="서울 성북 · 유리 도어 부스 이전 — 사진 4컷 크게 보기">
-        <img src="assets/case-seongbuk-glass-exterior-700.webp" srcset="assets/case-seongbuk-glass-exterior-400.webp 400w, assets/case-seongbuk-glass-exterior-700.webp 700w, assets/case-seongbuk-glass-exterior-800.webp 800w, assets/case-seongbuk-glass-exterior-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="서울 성북 · 유리 도어 부스 이전 — 외관 — 문을 활짝 연 유리 도어" loading="lazy" decoding="async">
+        <img src="assets/case-seongbuk-glass-exterior-700.webp" srcset="assets/case-seongbuk-glass-exterior-400.webp 400w, assets/case-seongbuk-glass-exterior-700.webp 700w, assets/case-seongbuk-glass-exterior-800.webp 800w, assets/case-seongbuk-glass-exterior-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="서울 성북 · 유리 도어 부스 이전 — 외관 — 문을 활짝 연 유리 도어" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>해체 · 이전</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>4컷</span>
         <span class="pcap"><b>서울 성북 · 유리 도어 부스 이전</b><span>성북구 안에서 자리를 옮겨 다시 세운 화이트 프레임 부스입니다. 유리 도어와 문틀, 내부 흡음 마감을 그대로 살렸습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="move" data-site="yeoksam-move"
+      <button class="pcard" hidden type="button" data-kind="move" data-site="yeoksam-move"
               data-title="서울 강남 → 역삼 · 사무실 부스 이전" data-cap="강남 사무실에서 해체해 역삼 사무실로 옮겨 다시 세운 화이트 부스입니다. 유리 도어와 내부 흡음 마감을 그대로 살렸습니다."
               aria-label="서울 강남 → 역삼 · 사무실 부스 이전 — 사진 4컷 크게 보기">
-        <img src="assets/case-yeoksam-move-exterior-700.webp" srcset="assets/case-yeoksam-move-exterior-400.webp 400w, assets/case-yeoksam-move-exterior-700.webp 700w, assets/case-yeoksam-move-exterior-800.webp 800w, assets/case-yeoksam-move-exterior-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="서울 강남 → 역삼 · 사무실 부스 이전 — 외관 — 새 자리에 세운 화이트 부스" loading="lazy" decoding="async">
+        <img src="assets/case-yeoksam-move-exterior-700.webp" srcset="assets/case-yeoksam-move-exterior-400.webp 400w, assets/case-yeoksam-move-exterior-700.webp 700w, assets/case-yeoksam-move-exterior-800.webp 800w, assets/case-yeoksam-move-exterior-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="서울 강남 → 역삼 · 사무실 부스 이전 — 외관 — 새 자리에 세운 화이트 부스" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>해체 · 이전</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>4컷</span>
         <span class="pcap"><em class="ptag">타사 부스 이전</em><b>서울 강남 → 역삼 · 사무실 부스 이전</b><span>강남 사무실에서 해체해 역삼 사무실로 옮겨 다시 세운 화이트 부스입니다. 유리 도어와 내부 흡음 마감을 그대로 살렸습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="new" data-site="songdo-office"
+      <button class="pcard" hidden type="button" data-kind="new" data-site="songdo-office"
               data-title="인천 송도 · 오피스 우드 라인타공 부스" data-cap="사무실 안에 세운 화이트 부스. 안쪽은 우드 톤 세로 라인타공 한 면과 밝은 아트보드 세 면, 천장 매립등으로 마감했습니다."
               aria-label="인천 송도 · 오피스 우드 라인타공 부스 — 사진 5컷 크게 보기">
-        <img src="assets/songdo-office-1-700.webp" srcset="assets/songdo-office-1-400.webp 400w, assets/songdo-office-1-700.webp 700w, assets/songdo-office-1-800.webp 800w, assets/songdo-office-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="인천 송도 · 오피스 우드 라인타공 부스 — 내부 — 우드 라인타공 벽과 천장등" loading="lazy" decoding="async">
+        <img src="assets/songdo-office-1-700.webp" srcset="assets/songdo-office-1-400.webp 400w, assets/songdo-office-1-700.webp 700w, assets/songdo-office-1-800.webp 800w, assets/songdo-office-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="인천 송도 · 오피스 우드 라인타공 부스 — 내부 — 우드 라인타공 벽과 천장등" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>5컷</span>
         <span class="pcap"><b>인천 송도 · 오피스 우드 라인타공 부스</b><span>사무실 안에 세운 화이트 부스. 안쪽은 우드 톤 세로 라인타공 한 면과 밝은 아트보드 세 면, 천장 매립등으로 마감했습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="new" data-site="sangdo-room"
+      <button class="pcard" hidden type="button" data-kind="new" data-site="sangdo-room"
               data-title="서울 동작 상도동 · 화이트 리브 부스" data-cap="베이지 아트보드와 우드 라인타공, 화이트 세로 리브를 맞댄 부스. 창과 유리 도어로 바깥 빛이 안까지 들어옵니다."
               aria-label="서울 동작 상도동 · 화이트 리브 부스 — 사진 5컷 크게 보기">
-        <img src="assets/sangdo-room-1-700.webp" srcset="assets/sangdo-room-1-400.webp 400w, assets/sangdo-room-1-700.webp 700w, assets/sangdo-room-1-800.webp 800w, assets/sangdo-room-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="서울 동작 상도동 · 화이트 리브 부스 — 내부 — 우드 라인타공 벽과 문" loading="lazy" decoding="async">
+        <img src="assets/sangdo-room-1-700.webp" srcset="assets/sangdo-room-1-400.webp 400w, assets/sangdo-room-1-700.webp 700w, assets/sangdo-room-1-800.webp 800w, assets/sangdo-room-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="서울 동작 상도동 · 화이트 리브 부스 — 내부 — 우드 라인타공 벽과 문" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>5컷</span>
         <span class="pcap"><b>서울 동작 상도동 · 화이트 리브 부스</b><span>베이지 아트보드와 우드 라인타공, 화이트 세로 리브를 맞댄 부스. 창과 유리 도어로 바깥 빛이 안까지 들어옵니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="new" data-site="dongtan-slat"
+      <button class="pcard" hidden type="button" data-kind="new" data-site="dongtan-slat"
               data-title="화성 동탄 · 우드 라인타공 부스" data-cap="우드 톤 세로 라인타공과 밝은 아트보드로 감싼 부스. 유리 도어와 천장 매립등까지 깔끔하게 마감했습니다."
               aria-label="화성 동탄 · 우드 라인타공 부스 — 사진 5컷 크게 보기">
-        <img src="assets/dongtan-slat-1-700.webp" srcset="assets/dongtan-slat-1-400.webp 400w, assets/dongtan-slat-1-700.webp 700w, assets/dongtan-slat-1-800.webp 800w, assets/dongtan-slat-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="화성 동탄 · 우드 라인타공 부스 — 도어 — 유리 도어 너머 내부" loading="lazy" decoding="async">
+        <img src="assets/dongtan-slat-1-700.webp" srcset="assets/dongtan-slat-1-400.webp 400w, assets/dongtan-slat-1-700.webp 700w, assets/dongtan-slat-1-800.webp 800w, assets/dongtan-slat-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="화성 동탄 · 우드 라인타공 부스 — 도어 — 유리 도어 너머 내부" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>5컷</span>
         <span class="pcap"><b>화성 동탄 · 우드 라인타공 부스</b><span>우드 톤 세로 라인타공과 밝은 아트보드로 감싼 부스. 유리 도어와 천장 매립등까지 깔끔하게 마감했습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="new" data-site="seongbuk-panel"
+      <button class="pcard" hidden type="button" data-kind="new" data-site="seongbuk-panel"
               data-title="서울 성북 · 블랙 패널 부스" data-cap="검정 아트보드와 흰 세로 리브가 만나는 부스. 리브 벽에는 검정 선반을 두 단으로 달았습니다."
               aria-label="서울 성북 · 블랙 패널 부스 — 사진 4컷 크게 보기">
-        <img src="assets/seongbuk-panel-1-700.webp" srcset="assets/seongbuk-panel-1-400.webp 400w, assets/seongbuk-panel-1-700.webp 700w, assets/seongbuk-panel-1-800.webp 800w, assets/seongbuk-panel-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="서울 성북 · 블랙 패널 부스 — 내부 — 리브 벽과 선반 두 단" loading="lazy" decoding="async">
+        <img src="assets/seongbuk-panel-1-700.webp" srcset="assets/seongbuk-panel-1-400.webp 400w, assets/seongbuk-panel-1-700.webp 700w, assets/seongbuk-panel-1-800.webp 800w, assets/seongbuk-panel-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="서울 성북 · 블랙 패널 부스 — 내부 — 리브 벽과 선반 두 단" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>4컷</span>
         <span class="pcap"><b>서울 성북 · 블랙 패널 부스</b><span>검정 아트보드와 흰 세로 리브가 만나는 부스. 리브 벽에는 검정 선반을 두 단으로 달았습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="new" data-site="wabu-piano"
+      <button class="pcard" hidden type="button" data-kind="new" data-site="wabu-piano"
               data-title="남양주 와부 · 피아노방" data-cap="업라이트 피아노가 들어간 방. 우드 라인타공 벽과 밝은 아트보드, 천장 사각 매립등으로 마감했습니다."
               aria-label="남양주 와부 · 피아노방 — 사진 5컷 크게 보기">
-        <img src="assets/wabu-piano-1-700.webp" srcset="assets/wabu-piano-1-400.webp 400w, assets/wabu-piano-1-700.webp 700w, assets/wabu-piano-1-800.webp 800w, assets/wabu-piano-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="남양주 와부 · 피아노방 — 내부 — 업라이트 피아노와 우드 라인타공 벽" loading="lazy" decoding="async">
+        <img src="assets/wabu-piano-1-700.webp" srcset="assets/wabu-piano-1-400.webp 400w, assets/wabu-piano-1-700.webp 700w, assets/wabu-piano-1-800.webp 800w, assets/wabu-piano-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="남양주 와부 · 피아노방 — 내부 — 업라이트 피아노와 우드 라인타공 벽" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>5컷</span>
         <span class="pcap"><b>남양주 와부 · 피아노방</b><span>업라이트 피아노가 들어간 방. 우드 라인타공 벽과 밝은 아트보드, 천장 사각 매립등으로 마감했습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="new" data-site="namgajwa-piano"
+      <button class="pcard" hidden type="button" data-kind="new" data-site="namgajwa-piano"
               data-title="서울 서대문 남가좌동 · 피아노 스튜디오" data-cap="검정 업라이트 피아노 자리에 맞춘 부스. 큰 창과 우드 라인타공 벽, 천장 매립등이 들어갔습니다."
               aria-label="서울 서대문 남가좌동 · 피아노 스튜디오 — 사진 5컷 크게 보기">
-        <img src="assets/namgajwa-piano-1-700.webp" srcset="assets/namgajwa-piano-1-400.webp 400w, assets/namgajwa-piano-1-700.webp 700w, assets/namgajwa-piano-1-800.webp 800w, assets/namgajwa-piano-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="서울 서대문 남가좌동 · 피아노 스튜디오 — 내부 — 창과 피아노, 우드 라인타공 벽" loading="lazy" decoding="async">
+        <img src="assets/namgajwa-piano-1-700.webp" srcset="assets/namgajwa-piano-1-400.webp 400w, assets/namgajwa-piano-1-700.webp 700w, assets/namgajwa-piano-1-800.webp 800w, assets/namgajwa-piano-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="서울 서대문 남가좌동 · 피아노 스튜디오 — 내부 — 창과 피아노, 우드 라인타공 벽" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>5컷</span>
         <span class="pcap"><b>서울 서대문 남가좌동 · 피아노 스튜디오</b><span>검정 업라이트 피아노 자리에 맞춘 부스. 큰 창과 우드 라인타공 벽, 천장 매립등이 들어갔습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="new" data-site="mapo-rib"
+      <button class="pcard" hidden type="button" data-kind="new" data-site="mapo-rib"
               data-title="서울 마포 · 화이트 리브 부스" data-cap="화이트 리브 벽과 창, 유리 도어가 들어간 부스. 천장 원형등과 작은 매립등으로 안쪽을 밝혔습니다."
               aria-label="서울 마포 · 화이트 리브 부스 — 사진 5컷 크게 보기">
-        <img src="assets/mapo-rib-1-700.webp" srcset="assets/mapo-rib-1-400.webp 400w, assets/mapo-rib-1-700.webp 700w, assets/mapo-rib-1-800.webp 800w, assets/mapo-rib-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="서울 마포 · 화이트 리브 부스 — 내부 — 창과 화이트 리브 벽" loading="lazy" decoding="async">
+        <img src="assets/mapo-rib-1-700.webp" srcset="assets/mapo-rib-1-400.webp 400w, assets/mapo-rib-1-700.webp 700w, assets/mapo-rib-1-800.webp 800w, assets/mapo-rib-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="서울 마포 · 화이트 리브 부스 — 내부 — 창과 화이트 리브 벽" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>5컷</span>
         <span class="pcap"><b>서울 마포 · 화이트 리브 부스</b><span>화이트 리브 벽과 창, 유리 도어가 들어간 부스. 천장 원형등과 작은 매립등으로 안쪽을 밝혔습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="new" data-site="geomdan-piano"
+      <button class="pcard" hidden type="button" data-kind="new" data-site="geomdan-piano"
               data-title="인천 검단 · 피아노방" data-cap="집 안에 만든 피아노방. 우드 라인타공 벽과 아트보드, 천장 매립등으로 마감했습니다."
               aria-label="인천 검단 · 피아노방 — 사진 5컷 크게 보기">
-        <img src="assets/geomdan-piano-1-700.webp" srcset="assets/geomdan-piano-1-400.webp 400w, assets/geomdan-piano-1-700.webp 700w, assets/geomdan-piano-1-800.webp 800w, assets/geomdan-piano-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="인천 검단 · 피아노방 — 입구 — 유리 도어 너머 피아노" loading="lazy" decoding="async">
+        <img src="assets/geomdan-piano-1-700.webp" srcset="assets/geomdan-piano-1-400.webp 400w, assets/geomdan-piano-1-700.webp 700w, assets/geomdan-piano-1-800.webp 800w, assets/geomdan-piano-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="인천 검단 · 피아노방 — 입구 — 유리 도어 너머 피아노" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>5컷</span>
         <span class="pcap"><b>인천 검단 · 피아노방</b><span>집 안에 만든 피아노방. 우드 라인타공 벽과 아트보드, 천장 매립등으로 마감했습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="new" data-site="gwangyang-slat"
+      <button class="pcard" hidden type="button" data-kind="new" data-site="gwangyang-slat"
               data-title="전남 광양 · 우드 라인타공 부스" data-cap="유리 도어 너머로 우드 라인타공 벽과 밝은 아트보드가 보입니다. 천장에는 원형 매립등 두 개."
               aria-label="전남 광양 · 우드 라인타공 부스 — 사진 5컷 크게 보기">
-        <img src="assets/gwangyang-slat-1-700.webp" srcset="assets/gwangyang-slat-1-400.webp 400w, assets/gwangyang-slat-1-700.webp 700w, assets/gwangyang-slat-1-800.webp 800w, assets/gwangyang-slat-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="전남 광양 · 우드 라인타공 부스 — 내부 — 우드 라인타공 벽과 천장등" loading="lazy" decoding="async">
+        <img src="assets/gwangyang-slat-1-700.webp" srcset="assets/gwangyang-slat-1-400.webp 400w, assets/gwangyang-slat-1-700.webp 700w, assets/gwangyang-slat-1-800.webp 800w, assets/gwangyang-slat-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="전남 광양 · 우드 라인타공 부스 — 내부 — 우드 라인타공 벽과 천장등" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>5컷</span>
         <span class="pcap"><b>전남 광양 · 우드 라인타공 부스</b><span>유리 도어 너머로 우드 라인타공 벽과 밝은 아트보드가 보입니다. 천장에는 원형 매립등 두 개.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="new" data-site="jeongeup-rib"
+      <button class="pcard" hidden type="button" data-kind="new" data-site="jeongeup-rib"
               data-title="전북 정읍 · 화이트 리브 부스" data-cap="화이트 세로 리브 벽과 밝은 아트보드로 감싼 부스. 천장 원형등이 안쪽을 밝힙니다."
               aria-label="전북 정읍 · 화이트 리브 부스 — 사진 5컷 크게 보기">
-        <img src="assets/jeongeup-rib-1-700.webp" srcset="assets/jeongeup-rib-1-400.webp 400w, assets/jeongeup-rib-1-700.webp 700w, assets/jeongeup-rib-1-800.webp 800w, assets/jeongeup-rib-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="전북 정읍 · 화이트 리브 부스 — 내부 — 리브 벽과 아트보드" loading="lazy" decoding="async">
+        <img src="assets/jeongeup-rib-1-700.webp" srcset="assets/jeongeup-rib-1-400.webp 400w, assets/jeongeup-rib-1-700.webp 700w, assets/jeongeup-rib-1-800.webp 800w, assets/jeongeup-rib-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="전북 정읍 · 화이트 리브 부스 — 내부 — 리브 벽과 아트보드" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>5컷</span>
         <span class="pcap"><b>전북 정읍 · 화이트 리브 부스</b><span>화이트 세로 리브 벽과 밝은 아트보드로 감싼 부스. 천장 원형등이 안쪽을 밝힙니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="new" data-site="dongducheon-slat"
+      <button class="pcard" hidden type="button" data-kind="new" data-site="dongducheon-slat"
               data-title="경기 동두천 · 우드 라인타공 부스" data-cap="우드 톤 세로 라인타공 한 면과 밝은 패널 세 면. 천장 매립등과 원형등으로 안쪽을 밝혔습니다."
               aria-label="경기 동두천 · 우드 라인타공 부스 — 사진 3컷 크게 보기">
-        <img src="assets/dongducheon-slat-1-700.webp" srcset="assets/dongducheon-slat-1-400.webp 400w, assets/dongducheon-slat-1-700.webp 700w, assets/dongducheon-slat-1-800.webp 800w, assets/dongducheon-slat-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="경기 동두천 · 우드 라인타공 부스 — 내부 — 우드 라인타공 벽과 아트보드" loading="lazy" decoding="async">
+        <img src="assets/dongducheon-slat-1-700.webp" srcset="assets/dongducheon-slat-1-400.webp 400w, assets/dongducheon-slat-1-700.webp 700w, assets/dongducheon-slat-1-800.webp 800w, assets/dongducheon-slat-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="경기 동두천 · 우드 라인타공 부스 — 내부 — 우드 라인타공 벽과 아트보드" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>3컷</span>
         <span class="pcap"><b>경기 동두천 · 우드 라인타공 부스</b><span>우드 톤 세로 라인타공 한 면과 밝은 패널 세 면. 천장 매립등과 원형등으로 안쪽을 밝혔습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="new" data-site="bucheon-slat"
+      <button class="pcard" hidden type="button" data-kind="new" data-site="bucheon-slat"
               data-title="경기 부천 · 우드 라인타공 부스" data-cap="침실 한쪽에 맞춰 세운 부스. 우드 톤 세로 라인타공 벽과 밝은 아트보드, 천장 매립등으로 마감했습니다."
               aria-label="경기 부천 · 우드 라인타공 부스 — 사진 3컷 크게 보기">
-        <img src="assets/bucheon-slat-1-700.webp" srcset="assets/bucheon-slat-1-400.webp 400w, assets/bucheon-slat-1-700.webp 700w, assets/bucheon-slat-1-800.webp 800w, assets/bucheon-slat-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="경기 부천 · 우드 라인타공 부스 — 내부 — 우드 라인타공 벽과 아트보드" loading="lazy" decoding="async">
+        <img src="assets/bucheon-slat-1-700.webp" srcset="assets/bucheon-slat-1-400.webp 400w, assets/bucheon-slat-1-700.webp 700w, assets/bucheon-slat-1-800.webp 800w, assets/bucheon-slat-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="경기 부천 · 우드 라인타공 부스 — 내부 — 우드 라인타공 벽과 아트보드" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>3컷</span>
         <span class="pcap"><b>경기 부천 · 우드 라인타공 부스</b><span>침실 한쪽에 맞춰 세운 부스. 우드 톤 세로 라인타공 벽과 밝은 아트보드, 천장 매립등으로 마감했습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="move" data-site="boramae-felt"
+      <button class="pcard" hidden type="button" data-kind="move" data-site="boramae-felt"
               data-title="서울 동작 보라매 · 그레이 부스 이전" data-cap="쓰던 부스를 새 자리로 옮겨 다시 세운 작업입니다. 회색 패널 마감과 문 왼쪽 창은 그대로 살렸습니다."
               aria-label="서울 동작 보라매 · 그레이 부스 이전 — 사진 5컷 크게 보기">
-        <img src="assets/boramae-felt-1-700.webp" srcset="assets/boramae-felt-1-400.webp 400w, assets/boramae-felt-1-700.webp 700w, assets/boramae-felt-1-800.webp 800w, assets/boramae-felt-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="서울 동작 보라매 · 그레이 부스 이전 — 내부 — 문과 회색 패널 벽" loading="lazy" decoding="async">
+        <img src="assets/boramae-felt-1-700.webp" srcset="assets/boramae-felt-1-400.webp 400w, assets/boramae-felt-1-700.webp 700w, assets/boramae-felt-1-800.webp 800w, assets/boramae-felt-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="서울 동작 보라매 · 그레이 부스 이전 — 내부 — 문과 회색 패널 벽" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>해체 · 이전</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>5컷</span>
         <span class="pcap"><b>서울 동작 보라매 · 그레이 부스 이전</b><span>쓰던 부스를 새 자리로 옮겨 다시 세운 작업입니다. 회색 패널 마감과 문 왼쪽 창은 그대로 살렸습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="move" data-site="move-black-slat"
+      <button class="pcard" hidden type="button" data-kind="move" data-site="move-black-slat"
               data-title="전국 이전설치 · 블랙 라인타공 부스" data-cap="블랙 벽·천장에 우드 라인타공 패널과 헤링본 마루, 다운라이트를 맞춘 부스입니다. 옮긴 자리에서 내부 마감까지 그대로 다시 세운 해체·이전 현장입니다."
               aria-label="전국 이전설치 · 블랙 라인타공 부스 — 사진 4컷 크게 보기">
-        <img src="assets/move-black-slat-1-700.webp" srcset="assets/move-black-slat-1-400.webp 400w, assets/move-black-slat-1-700.webp 700w, assets/move-black-slat-1-800.webp 800w, assets/move-black-slat-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="1333" alt="전국 이전설치 · 블랙 라인타공 부스 — 내부 — 문간에서 본 블랙 벽·천장과 우드 라인타공 패널" loading="lazy" decoding="async">
+        <img src="assets/move-black-slat-1-700.webp" srcset="assets/move-black-slat-1-400.webp 400w, assets/move-black-slat-1-700.webp 700w, assets/move-black-slat-1-800.webp 800w, assets/move-black-slat-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="1333" alt="전국 이전설치 · 블랙 라인타공 부스 — 내부 — 문간에서 본 블랙 벽·천장과 우드 라인타공 패널" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>해체 · 이전</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>4컷</span>
         <span class="pcap"><b>전국 이전설치 · 블랙 라인타공 부스</b><span>블랙 벽·천장에 우드 라인타공 패널과 헤링본 마루, 다운라이트를 맞춘 부스입니다. 옮긴 자리에서 내부 마감까지 그대로 다시 세운 해체·이전 현장입니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="move" data-site="wonju-study-slat"
+      <button class="pcard" hidden type="button" data-kind="move" data-site="wonju-study-slat"
               data-title="원주 이전설치 · 스터디 부스" data-cap="블랙 천장과 우드 라인타공 흡음판, 경사 다리 책상을 갖춘 스터디 부스입니다. 원주로 옮겨 다시 세운 해체·이전 현장입니다."
               aria-label="원주 이전설치 · 스터디 부스 — 사진 4컷 크게 보기">
-        <img src="assets/wonju-study-slat-1-700.webp" srcset="assets/wonju-study-slat-1-400.webp 400w, assets/wonju-study-slat-1-700.webp 700w, assets/wonju-study-slat-1-800.webp 800w, assets/wonju-study-slat-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="1333" alt="원주 이전설치 · 스터디 부스 — 내부 — 블랙 천장과 우드 라인타공 흡음판, 책상" loading="lazy" decoding="async">
+        <img src="assets/wonju-study-slat-1-700.webp" srcset="assets/wonju-study-slat-1-400.webp 400w, assets/wonju-study-slat-1-700.webp 700w, assets/wonju-study-slat-1-800.webp 800w, assets/wonju-study-slat-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="1333" alt="원주 이전설치 · 스터디 부스 — 내부 — 블랙 천장과 우드 라인타공 흡음판, 책상" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>해체 · 이전</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>4컷</span>
         <span class="pcap"><b>원주 이전설치 · 스터디 부스</b><span>블랙 천장과 우드 라인타공 흡음판, 경사 다리 책상을 갖춘 스터디 부스입니다. 원주로 옮겨 다시 세운 해체·이전 현장입니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="move" data-site="move-white-panel"
+      <button class="pcard" hidden type="button" data-kind="move" data-site="move-white-panel"
               data-title="전국 이전설치 · 화이트 패널 부스" data-cap="화이트 패널과 우드 트림, LED 패널등과 여닫이 창을 갖춘 소형 부스입니다. 다른 자리로 옮겨 다시 세운 해체·이전 현장입니다."
               aria-label="전국 이전설치 · 화이트 패널 부스 — 사진 3컷 크게 보기">
-        <img src="assets/move-white-panel-1-700.webp" srcset="assets/move-white-panel-1-400.webp 400w, assets/move-white-panel-1-700.webp 700w, assets/move-white-panel-1-800.webp 800w, assets/move-white-panel-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="1333" alt="전국 이전설치 · 화이트 패널 부스 — 내부 — 창과 우드 트림, LED 패널등" loading="lazy" decoding="async">
+        <img src="assets/move-white-panel-1-700.webp" srcset="assets/move-white-panel-1-400.webp 400w, assets/move-white-panel-1-700.webp 700w, assets/move-white-panel-1-800.webp 800w, assets/move-white-panel-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="1333" alt="전국 이전설치 · 화이트 패널 부스 — 내부 — 창과 우드 트림, LED 패널등" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>해체 · 이전</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>3컷</span>
         <span class="pcap"><b>전국 이전설치 · 화이트 패널 부스</b><span>화이트 패널과 우드 트림, LED 패널등과 여닫이 창을 갖춘 소형 부스입니다. 다른 자리로 옮겨 다시 세운 해체·이전 현장입니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="new" data-site="dongjak-rib"
+      <button class="pcard" hidden type="button" data-kind="new" data-site="dongjak-rib"
               data-title="서울 동작구 · 화이트 리브 스튜디오" data-cap="창 쪽 벽을 화이트 리브 패널로 마감한 음악 스튜디오. 창은 그대로 살리고 키보드와 책상을 들였습니다."
               aria-label="서울 동작구 · 화이트 리브 스튜디오 — 사진 3컷 크게 보기">
-        <img src="assets/dongjak-rib-1-700.webp" srcset="assets/dongjak-rib-1-400.webp 400w, assets/dongjak-rib-1-700.webp 700w, assets/dongjak-rib-1-800.webp 800w, assets/dongjak-rib-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="서울 동작구 · 화이트 리브 스튜디오 — 내부 — 창과 화이트 리브 벽, 녹음 마이크" loading="lazy" decoding="async">
+        <img src="assets/dongjak-rib-1-700.webp" srcset="assets/dongjak-rib-1-400.webp 400w, assets/dongjak-rib-1-700.webp 700w, assets/dongjak-rib-1-800.webp 800w, assets/dongjak-rib-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="서울 동작구 · 화이트 리브 스튜디오 — 내부 — 창과 화이트 리브 벽, 녹음 마이크" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>3컷</span>
         <span class="pcap"><b>서울 동작구 · 화이트 리브 스튜디오</b><span>창 쪽 벽을 화이트 리브 패널로 마감한 음악 스튜디오. 창은 그대로 살리고 키보드와 책상을 들였습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="new" data-site="hwaseong-rib"
+      <button class="pcard" hidden type="button" data-kind="new" data-site="hwaseong-rib"
               data-title="경기 화성 · 우드 라인타공 부스" data-cap="우드 톤 라인타공 벽과 밝은 패널을 맞춘 부스. 천장 패널등과 매립등으로 안쪽을 고르게 밝혔습니다."
               aria-label="경기 화성 · 우드 라인타공 부스 — 사진 3컷 크게 보기">
-        <img src="assets/hwaseong-rib-1-700.webp" srcset="assets/hwaseong-rib-1-400.webp 400w, assets/hwaseong-rib-1-700.webp 700w, assets/hwaseong-rib-1-800.webp 800w, assets/hwaseong-rib-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="경기 화성 · 우드 라인타공 부스 — 내부 — 우드 라인타공 벽과 밝은 패널, 천장 패널등" loading="lazy" decoding="async">
+        <img src="assets/hwaseong-rib-1-700.webp" srcset="assets/hwaseong-rib-1-400.webp 400w, assets/hwaseong-rib-1-700.webp 700w, assets/hwaseong-rib-1-800.webp 800w, assets/hwaseong-rib-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="경기 화성 · 우드 라인타공 부스 — 내부 — 우드 라인타공 벽과 밝은 패널, 천장 패널등" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>3컷</span>
         <span class="pcap"><b>경기 화성 · 우드 라인타공 부스</b><span>우드 톤 라인타공 벽과 밝은 패널을 맞춘 부스. 천장 패널등과 매립등으로 안쪽을 고르게 밝혔습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="new" data-site="siheung-wood"
+      <button class="pcard" hidden type="button" data-kind="new" data-site="siheung-wood"
               data-title="경기 시흥 · 우드 라인타공 부스" data-cap="우드 톤 라인타공 벽 한 면과 화이트 톤 패널 세 면을 맞춘 부스. 천장 원형등과 매립등으로 차분하게 마감했습니다."
               aria-label="경기 시흥 · 우드 라인타공 부스 — 사진 5컷 크게 보기">
-        <img src="assets/siheung-wood-1-700.webp" srcset="assets/siheung-wood-1-400.webp 400w, assets/siheung-wood-1-700.webp 700w, assets/siheung-wood-1-800.webp 800w, assets/siheung-wood-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="경기 시흥 · 우드 라인타공 부스 — 내부 — 우드 라인타공 벽과 화이트 패널, 원형등" loading="lazy" decoding="async">
+        <img src="assets/siheung-wood-1-700.webp" srcset="assets/siheung-wood-1-400.webp 400w, assets/siheung-wood-1-700.webp 700w, assets/siheung-wood-1-800.webp 800w, assets/siheung-wood-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="경기 시흥 · 우드 라인타공 부스 — 내부 — 우드 라인타공 벽과 화이트 패널, 원형등" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>5컷</span>
         <span class="pcap"><b>경기 시흥 · 우드 라인타공 부스</b><span>우드 톤 라인타공 벽 한 면과 화이트 톤 패널 세 면을 맞춘 부스. 천장 원형등과 매립등으로 차분하게 마감했습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="new" data-site="dasan-white"
+      <button class="pcard" hidden type="button" data-kind="new" data-site="dasan-white"
               data-title="다산 · 화이트 아트보드 부스" data-cap="화이트 톤 패널 세 면과 우드 라인타공 한 면을 맞춘 부스. 천장 포인트 매립등으로 안쪽을 밝혔습니다."
               aria-label="다산 · 화이트 아트보드 부스 — 사진 3컷 크게 보기">
-        <img src="assets/dasan-white-1-700.webp" srcset="assets/dasan-white-1-400.webp 400w, assets/dasan-white-1-700.webp 700w, assets/dasan-white-1-800.webp 800w, assets/dasan-white-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="다산 · 화이트 아트보드 부스 — 외관 — 문을 연 모습과 우드 라인타공 내부" loading="lazy" decoding="async">
+        <img src="assets/dasan-white-1-700.webp" srcset="assets/dasan-white-1-400.webp 400w, assets/dasan-white-1-700.webp 700w, assets/dasan-white-1-800.webp 800w, assets/dasan-white-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="다산 · 화이트 아트보드 부스 — 외관 — 문을 연 모습과 우드 라인타공 내부" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>3컷</span>
         <span class="pcap"><b>다산 · 화이트 아트보드 부스</b><span>화이트 톤 패널 세 면과 우드 라인타공 한 면을 맞춘 부스. 천장 포인트 매립등으로 안쪽을 밝혔습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="new" data-site="yongsan-rib"
+      <button class="pcard" hidden type="button" data-kind="new" data-site="yongsan-rib"
               data-title="서울 용산 · 우드 라인타공 부스" data-cap="우드 라인타공 벽 한 면과 밝은 패널 세 면을 맞춘 부스. 천장 패널등과 매립등으로 넓은 안쪽을 고르게 밝혔습니다."
               aria-label="서울 용산 · 우드 라인타공 부스 — 사진 3컷 크게 보기">
-        <img src="assets/yongsan-rib-1-700.webp" srcset="assets/yongsan-rib-1-400.webp 400w, assets/yongsan-rib-1-700.webp 700w, assets/yongsan-rib-1-800.webp 800w, assets/yongsan-rib-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="서울 용산 · 우드 라인타공 부스 — 내부 — 우드 라인타공 벽과 밝은 패널" loading="lazy" decoding="async">
+        <img src="assets/yongsan-rib-1-700.webp" srcset="assets/yongsan-rib-1-400.webp 400w, assets/yongsan-rib-1-700.webp 700w, assets/yongsan-rib-1-800.webp 800w, assets/yongsan-rib-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="서울 용산 · 우드 라인타공 부스 — 내부 — 우드 라인타공 벽과 밝은 패널" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>3컷</span>
         <span class="pcap"><b>서울 용산 · 우드 라인타공 부스</b><span>우드 라인타공 벽 한 면과 밝은 패널 세 면을 맞춘 부스. 천장 패널등과 매립등으로 넓은 안쪽을 고르게 밝혔습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="new" data-site="dongtan-studio"
+      <button class="pcard" hidden type="button" data-kind="new" data-site="dongtan-studio"
               data-title="화성 동탄 · 우드 라인타공 스튜디오" data-cap="우드 라인타공 벽 한 면과 화이트 패널 세 면에 흰 책상과 의자를 들인 스튜디오. 천장 패널등으로 안쪽을 밝혔습니다."
               aria-label="화성 동탄 · 우드 라인타공 스튜디오 — 사진 2컷 크게 보기">
-        <img src="assets/dongtan-studio-1-700.webp" srcset="assets/dongtan-studio-1-400.webp 400w, assets/dongtan-studio-1-700.webp 700w, assets/dongtan-studio-1-800.webp 800w, assets/dongtan-studio-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="화성 동탄 · 우드 라인타공 스튜디오 — 내부 — 우드 라인타공 벽과 흰 책상, 의자" loading="lazy" decoding="async">
+        <img src="assets/dongtan-studio-1-700.webp" srcset="assets/dongtan-studio-1-400.webp 400w, assets/dongtan-studio-1-700.webp 700w, assets/dongtan-studio-1-800.webp 800w, assets/dongtan-studio-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="화성 동탄 · 우드 라인타공 스튜디오 — 내부 — 우드 라인타공 벽과 흰 책상, 의자" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>2컷</span>
         <span class="pcap"><b>화성 동탄 · 우드 라인타공 스튜디오</b><span>우드 라인타공 벽 한 면과 화이트 패널 세 면에 흰 책상과 의자를 들인 스튜디오. 천장 패널등으로 안쪽을 밝혔습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="new" data-site="yeonsinnae-white"
+      <button class="pcard" hidden type="button" data-kind="new" data-site="yeonsinnae-white"
               data-title="서울 은평 연신내 · 화이트 라인타공 부스" data-cap="화이트 라인타공 벽 한 면과 밝은 패널 세 면을 맞춘 부스. 천장 원형등과 매립등으로 깔끔한 안쪽을 밝혔습니다."
               aria-label="서울 은평 연신내 · 화이트 라인타공 부스 — 사진 5컷 크게 보기">
-        <img src="assets/yeonsinnae-white-1-700.webp" srcset="assets/yeonsinnae-white-1-400.webp 400w, assets/yeonsinnae-white-1-700.webp 700w, assets/yeonsinnae-white-1-800.webp 800w, assets/yeonsinnae-white-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="서울 은평 연신내 · 화이트 라인타공 부스 — 내부 — 화이트 라인타공 벽과 매립등" loading="lazy" decoding="async">
+        <img src="assets/yeonsinnae-white-1-700.webp" srcset="assets/yeonsinnae-white-1-400.webp 400w, assets/yeonsinnae-white-1-700.webp 700w, assets/yeonsinnae-white-1-800.webp 800w, assets/yeonsinnae-white-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="서울 은평 연신내 · 화이트 라인타공 부스 — 내부 — 화이트 라인타공 벽과 매립등" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>5컷</span>
         <span class="pcap"><b>서울 은평 연신내 · 화이트 라인타공 부스</b><span>화이트 라인타공 벽 한 면과 밝은 패널 세 면을 맞춘 부스. 천장 원형등과 매립등으로 깔끔한 안쪽을 밝혔습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="new" data-site="academy-wood"
+      <button class="pcard" hidden type="button" data-kind="new" data-site="academy-wood"
               data-title="신규 맞춤 시공 · 2026.01 · 우드 라인타공 보컬학원 부스" data-cap="우드 라인타공 벽과 방음창을 갖춘 보컬학원 부스. 천장 패널등과 스폿 조명으로 안쪽을 밝혔습니다."
               aria-label="신규 맞춤 시공 · 2026.01 · 우드 라인타공 보컬학원 부스 — 사진 4컷 크게 보기">
-        <img src="assets/case-academy-wood-interior-700.webp" srcset="assets/case-academy-wood-interior-400.webp 400w, assets/case-academy-wood-interior-700.webp 700w, assets/case-academy-wood-interior-800.webp 800w, assets/case-academy-wood-interior-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="신규 맞춤 시공 · 2026.01 · 우드 라인타공 보컬학원 부스 — 내부 — 우드 라인타공 벽과 천장등" loading="lazy" decoding="async">
+        <img src="assets/case-academy-wood-interior-700.webp" srcset="assets/case-academy-wood-interior-400.webp 400w, assets/case-academy-wood-interior-700.webp 700w, assets/case-academy-wood-interior-800.webp 800w, assets/case-academy-wood-interior-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="신규 맞춤 시공 · 2026.01 · 우드 라인타공 보컬학원 부스 — 내부 — 우드 라인타공 벽과 천장등" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>4컷</span>
         <span class="pcap"><b>신규 맞춤 시공 · 2026.01 · 우드 라인타공 보컬학원 부스</b><span>우드 라인타공 벽과 방음창을 갖춘 보컬학원 부스. 천장 패널등과 스폿 조명으로 안쪽을 밝혔습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="new" data-site="piano-white-track"
+      <button class="pcard" hidden type="button" data-kind="new" data-site="piano-white-track"
               data-title="신규 맞춤 시공 · 2026.01 · 화이트 패널 트랙 조명 부스" data-cap="화이트 패널과 검은 프레임 도어에 트랙 스폿 조명 4구와 천장 패널등을 맞춘 피아노 연습실 부스입니다."
               aria-label="신규 맞춤 시공 · 2026.01 · 화이트 패널 트랙 조명 부스 — 사진 4컷 크게 보기">
-        <img src="assets/case-piano-white-track-doorway-700.webp" srcset="assets/case-piano-white-track-doorway-400.webp 400w, assets/case-piano-white-track-doorway-700.webp 700w, assets/case-piano-white-track-doorway-800.webp 800w, assets/case-piano-white-track-doorway-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="신규 맞춤 시공 · 2026.01 · 화이트 패널 트랙 조명 부스 — 내부 — 도어 너머 트랙 조명" loading="lazy" decoding="async">
+        <img src="assets/case-piano-white-track-doorway-700.webp" srcset="assets/case-piano-white-track-doorway-400.webp 400w, assets/case-piano-white-track-doorway-700.webp 700w, assets/case-piano-white-track-doorway-800.webp 800w, assets/case-piano-white-track-doorway-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="신규 맞춤 시공 · 2026.01 · 화이트 패널 트랙 조명 부스 — 내부 — 도어 너머 트랙 조명" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>4컷</span>
         <span class="pcap"><b>신규 맞춤 시공 · 2026.01 · 화이트 패널 트랙 조명 부스</b><span>화이트 패널과 검은 프레임 도어에 트랙 스폿 조명 4구와 천장 패널등을 맞춘 피아노 연습실 부스입니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="new" data-site="rib-roundlight"
+      <button class="pcard" hidden type="button" data-kind="new" data-site="rib-roundlight"
               data-title="신규 맞춤 시공 · 2026.01 · 우드 리브·원형등 부스" data-cap="우드 리브 벽과 화이트 패널, 천장 원형등과 매립 스폿 조명으로 마감한 부스입니다. 유리 도어로 안쪽이 그대로 보입니다."
               aria-label="신규 맞춤 시공 · 2026.01 · 우드 리브·원형등 부스 — 사진 5컷 크게 보기">
-        <img src="assets/case-rib-roundlight-interior-700.webp" srcset="assets/case-rib-roundlight-interior-400.webp 400w, assets/case-rib-roundlight-interior-700.webp 700w, assets/case-rib-roundlight-interior-800.webp 800w, assets/case-rib-roundlight-interior-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="신규 맞춤 시공 · 2026.01 · 우드 리브·원형등 부스 — 내부 — 원형등과 우드 리브" loading="lazy" decoding="async">
+        <img src="assets/case-rib-roundlight-interior-700.webp" srcset="assets/case-rib-roundlight-interior-400.webp 400w, assets/case-rib-roundlight-interior-700.webp 700w, assets/case-rib-roundlight-interior-800.webp 800w, assets/case-rib-roundlight-interior-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="신규 맞춤 시공 · 2026.01 · 우드 리브·원형등 부스 — 내부 — 원형등과 우드 리브" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>5컷</span>
         <span class="pcap"><b>신규 맞춤 시공 · 2026.01 · 우드 리브·원형등 부스</b><span>우드 리브 벽과 화이트 패널, 천장 원형등과 매립 스폿 조명으로 마감한 부스입니다. 유리 도어로 안쪽이 그대로 보입니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="new" data-site="office-white-window"
+      <button class="pcard" hidden type="button" data-kind="new" data-site="office-white-window"
               data-title="신규 맞춤 시공 · 2026.02 · 사무실 화이트 부스" data-cap="사무실 안에 세운 화이트 부스. 방음창 너머로 사무실 모니터와 프린터가 보입니다."
               aria-label="신규 맞춤 시공 · 2026.02 · 사무실 화이트 부스 — 사진 2컷 크게 보기">
-        <img src="assets/case-office-white-window-interior-window-700.webp" srcset="assets/case-office-white-window-interior-window-400.webp 400w, assets/case-office-white-window-interior-window-700.webp 700w, assets/case-office-white-window-interior-window-800.webp 800w, assets/case-office-white-window-interior-window-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="신규 맞춤 시공 · 2026.02 · 사무실 화이트 부스 — 내부 — 방음창과 사무실" loading="lazy" decoding="async">
+        <img src="assets/case-office-white-window-interior-window-700.webp" srcset="assets/case-office-white-window-interior-window-400.webp 400w, assets/case-office-white-window-interior-window-700.webp 700w, assets/case-office-white-window-interior-window-800.webp 800w, assets/case-office-white-window-interior-window-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="신규 맞춤 시공 · 2026.02 · 사무실 화이트 부스 — 내부 — 방음창과 사무실" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>2컷</span>
         <span class="pcap"><b>신규 맞춤 시공 · 2026.02 · 사무실 화이트 부스</b><span>사무실 안에 세운 화이트 부스. 방음창 너머로 사무실 모니터와 프린터가 보입니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="new" data-site="rib-desk"
+      <button class="pcard" hidden type="button" data-kind="new" data-site="rib-desk"
               data-title="신규 맞춤 시공 · 2026.03 · 우드 리브·책상 부스" data-cap="우드 리브 벽과 창가에 책상을 들인 부스. 천장 원형등과 매립 스폿 조명을 맞췄습니다."
               aria-label="신규 맞춤 시공 · 2026.03 · 우드 리브·책상 부스 — 사진 4컷 크게 보기">
-        <img src="assets/case-rib-desk-desk-700.webp" srcset="assets/case-rib-desk-desk-400.webp 400w, assets/case-rib-desk-desk-700.webp 700w, assets/case-rib-desk-desk-800.webp 800w, assets/case-rib-desk-desk-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="신규 맞춤 시공 · 2026.03 · 우드 리브·책상 부스 — 내부 — 책상과 우드 리브" loading="lazy" decoding="async">
+        <img src="assets/case-rib-desk-desk-700.webp" srcset="assets/case-rib-desk-desk-400.webp 400w, assets/case-rib-desk-desk-700.webp 700w, assets/case-rib-desk-desk-800.webp 800w, assets/case-rib-desk-desk-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="신규 맞춤 시공 · 2026.03 · 우드 리브·책상 부스 — 내부 — 책상과 우드 리브" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>4컷</span>
         <span class="pcap"><b>신규 맞춤 시공 · 2026.03 · 우드 리브·책상 부스</b><span>우드 리브 벽과 창가에 책상을 들인 부스. 천장 원형등과 매립 스폿 조명을 맞췄습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="new" data-site="navy-artboard"
+      <button class="pcard" hidden type="button" data-kind="new" data-site="navy-artboard"
               data-title="신규 맞춤 시공 · 2026.06 · 네이비 아트보드 뮤직룸" data-cap="네이비 아트보드로 네 면을 감싼 뮤직룸. 천장 LED 패널등 2구와 블라인드 창, 원목 선반을 맞췄습니다."
               aria-label="신규 맞춤 시공 · 2026.06 · 네이비 아트보드 뮤직룸 — 사진 3컷 크게 보기">
-        <img src="assets/case-navy-artboard-interior-700.webp" srcset="assets/case-navy-artboard-interior-400.webp 400w, assets/case-navy-artboard-interior-700.webp 700w, assets/case-navy-artboard-interior-800.webp 800w, assets/case-navy-artboard-interior-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="신규 맞춤 시공 · 2026.06 · 네이비 아트보드 뮤직룸 — 내부 — 네이비 아트보드와 LED 패널등" loading="lazy" decoding="async">
+        <img src="assets/case-navy-artboard-interior-700.webp" srcset="assets/case-navy-artboard-interior-400.webp 400w, assets/case-navy-artboard-interior-700.webp 700w, assets/case-navy-artboard-interior-800.webp 800w, assets/case-navy-artboard-interior-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="신규 맞춤 시공 · 2026.06 · 네이비 아트보드 뮤직룸 — 내부 — 네이비 아트보드와 LED 패널등" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>3컷</span>
         <span class="pcap"><b>신규 맞춤 시공 · 2026.06 · 네이비 아트보드 뮤직룸</b><span>네이비 아트보드로 네 면을 감싼 뮤직룸. 천장 LED 패널등 2구와 블라인드 창, 원목 선반을 맞췄습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="new" data-site="office-cubicle"
+      <button class="pcard" hidden type="button" data-kind="new" data-site="office-cubicle"
               data-title="신규 맞춤 시공 · 2026.07 · 사무실 1인 집중 부스(1~6번)" data-cap="사무실에 나란히 세운 1인 집중 부스 6실. 흰 패널 외벽에 번호를 표기하고, 화이트 프레임 유리 도어와 회색 아트보드 내부로 마감했습니다."
               aria-label="신규 맞춤 시공 · 2026.07 · 사무실 1인 집중 부스(1~6번) — 사진 4컷 크게 보기">
-        <img src="assets/case-office-cubicle-pod-1-700.webp" srcset="assets/case-office-cubicle-pod-1-400.webp 400w, assets/case-office-cubicle-pod-1-700.webp 700w, assets/case-office-cubicle-pod-1-800.webp 800w, assets/case-office-cubicle-pod-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="1333" alt="신규 맞춤 시공 · 2026.07 · 사무실 1인 집중 부스(1~6번) — 외관 — 1번 부스, 문을 연 모습" loading="lazy" decoding="async">
+        <img src="assets/case-office-cubicle-pod-1-700.webp" srcset="assets/case-office-cubicle-pod-1-400.webp 400w, assets/case-office-cubicle-pod-1-700.webp 700w, assets/case-office-cubicle-pod-1-800.webp 800w, assets/case-office-cubicle-pod-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="1333" alt="신규 맞춤 시공 · 2026.07 · 사무실 1인 집중 부스(1~6번) — 외관 — 1번 부스, 문을 연 모습" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>4컷</span>
         <span class="pcap"><b>신규 맞춤 시공 · 2026.07 · 사무실 1인 집중 부스(1~6번)</b><span>사무실에 나란히 세운 1인 집중 부스 6실. 흰 패널 외벽에 번호를 표기하고, 화이트 프레임 유리 도어와 회색 아트보드 내부로 마감했습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="new" data-site="white-panel-glass"
+      <button class="pcard" hidden type="button" data-kind="new" data-site="white-panel-glass"
               data-title="신규 맞춤 시공 · 2026.12 · 화이트 패널 글라스 도어 부스" data-cap="창가에 세운 화이트 패널 부스. 프로스트 글라스 도어와 원형 포트 2개, LED 바등과 회색 아트보드 내부를 맞췄습니다."
               aria-label="신규 맞춤 시공 · 2026.12 · 화이트 패널 글라스 도어 부스 — 사진 4컷 크게 보기">
-        <img src="assets/case-white-panel-glass-exterior-700.webp" srcset="assets/case-white-panel-glass-exterior-400.webp 400w, assets/case-white-panel-glass-exterior-700.webp 700w, assets/case-white-panel-glass-exterior-800.webp 800w, assets/case-white-panel-glass-exterior-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="신규 맞춤 시공 · 2026.12 · 화이트 패널 글라스 도어 부스 — 외관 — 창가에 설치한 화이트 패널 부스" loading="lazy" decoding="async">
+        <img src="assets/case-white-panel-glass-exterior-700.webp" srcset="assets/case-white-panel-glass-exterior-400.webp 400w, assets/case-white-panel-glass-exterior-700.webp 700w, assets/case-white-panel-glass-exterior-800.webp 800w, assets/case-white-panel-glass-exterior-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="신규 맞춤 시공 · 2026.12 · 화이트 패널 글라스 도어 부스 — 외관 — 창가에 설치한 화이트 패널 부스" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>4컷</span>
         <span class="pcap"><b>신규 맞춤 시공 · 2026.12 · 화이트 패널 글라스 도어 부스</b><span>창가에 세운 화이트 패널 부스. 프로스트 글라스 도어와 원형 포트 2개, LED 바등과 회색 아트보드 내부를 맞췄습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="new" data-site="rib-shelf-window"
+      <button class="pcard" hidden type="button" data-kind="new" data-site="rib-shelf-window"
               data-title="신규 맞춤 시공 · 2026.05 · 화이트 리브·벽면 선반 부스" data-cap="화이트 리브 패널과 베이지 아트보드, 벽면 선반 두 개를 맞춘 부스. 천장 원형등과 매립 스폿 2구, 시창을 달았습니다."
               aria-label="신규 맞춤 시공 · 2026.05 · 화이트 리브·벽면 선반 부스 — 사진 2컷 크게 보기">
-        <img src="assets/case-rib-shelf-window-interior-700.webp" srcset="assets/case-rib-shelf-window-interior-400.webp 400w, assets/case-rib-shelf-window-interior-700.webp 700w, assets/case-rib-shelf-window-interior-800.webp 800w, assets/case-rib-shelf-window-interior-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="신규 맞춤 시공 · 2026.05 · 화이트 리브·벽면 선반 부스 — 내부 — 화이트 리브 패널과 벽면 선반 두 개" loading="lazy" decoding="async">
+        <img src="assets/case-rib-shelf-window-interior-700.webp" srcset="assets/case-rib-shelf-window-interior-400.webp 400w, assets/case-rib-shelf-window-interior-700.webp 700w, assets/case-rib-shelf-window-interior-800.webp 800w, assets/case-rib-shelf-window-interior-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="신규 맞춤 시공 · 2026.05 · 화이트 리브·벽면 선반 부스 — 내부 — 화이트 리브 패널과 벽면 선반 두 개" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>2컷</span>
         <span class="pcap"><b>신규 맞춤 시공 · 2026.05 · 화이트 리브·벽면 선반 부스</b><span>화이트 리브 패널과 베이지 아트보드, 벽면 선반 두 개를 맞춘 부스. 천장 원형등과 매립 스폿 2구, 시창을 달았습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="new" data-site="workspace-1in"
+      <button class="pcard" hidden type="button" data-kind="new" data-site="workspace-1in"
               data-title="신규 맞춤 시공 · 2025.04 · 우드 라인타공 1인 작업실" data-cap="책상과 의자를 놓은 1인 작업실. 우드 라인타공 벽에 매립등을 책상 높이로 맞췄습니다."
               aria-label="신규 맞춤 시공 · 2025.04 · 우드 라인타공 1인 작업실 — 사진 5컷 크게 보기">
-        <img src="assets/case-workspace-1in-700.webp" srcset="assets/case-workspace-1in-400.webp 400w, assets/case-workspace-1in-700.webp 700w, assets/case-workspace-1in-800.webp 800w, assets/case-workspace-1in-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="신규 맞춤 시공 · 2025.04 · 우드 라인타공 1인 작업실 — 내부 — 책상과 우드 라인타공 벽" loading="lazy" decoding="async">
+        <img src="assets/case-workspace-1in-700.webp" srcset="assets/case-workspace-1in-400.webp 400w, assets/case-workspace-1in-700.webp 700w, assets/case-workspace-1in-800.webp 800w, assets/case-workspace-1in-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="신규 맞춤 시공 · 2025.04 · 우드 라인타공 1인 작업실 — 내부 — 책상과 우드 라인타공 벽" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>5컷</span>
         <span class="pcap"><b>신규 맞춤 시공 · 2025.04 · 우드 라인타공 1인 작업실</b><span>책상과 의자를 놓은 1인 작업실. 우드 라인타공 벽에 매립등을 책상 높이로 맞췄습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="new" data-site="study-wood"
+      <button class="pcard" hidden type="button" data-kind="new" data-site="study-wood"
               data-title="신규 맞춤 시공 · 2025.06 · 우드 라인타공 서재 부스" data-cap="우드 라인타공과 매트한 벽으로 마감한 서재 부스. 조명을 낮춰도 결이 살아 있습니다."
               aria-label="신규 맞춤 시공 · 2025.06 · 우드 라인타공 서재 부스 — 사진 4컷 크게 보기">
-        <img src="assets/case-study-wood-700.webp" srcset="assets/case-study-wood-400.webp 400w, assets/case-study-wood-700.webp 700w, assets/case-study-wood-800.webp 800w, assets/case-study-wood-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="신규 맞춤 시공 · 2025.06 · 우드 라인타공 서재 부스 — 내부 — 우드 라인타공 벽과 매립등" loading="lazy" decoding="async">
+        <img src="assets/case-study-wood-700.webp" srcset="assets/case-study-wood-400.webp 400w, assets/case-study-wood-700.webp 700w, assets/case-study-wood-800.webp 800w, assets/case-study-wood-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="신규 맞춤 시공 · 2025.06 · 우드 라인타공 서재 부스 — 내부 — 우드 라인타공 벽과 매립등" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>4컷</span>
         <span class="pcap"><b>신규 맞춤 시공 · 2025.06 · 우드 라인타공 서재 부스</b><span>우드 라인타공과 매트한 벽으로 마감한 서재 부스. 조명을 낮춰도 결이 살아 있습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="new" data-site="white-rib-room"
+      <button class="pcard" hidden type="button" data-kind="new" data-site="white-rib-room"
               data-title="신규 맞춤 시공 · 2025.08 · 화이트 리브·원형등 부스" data-cap="화이트 라인타공 벽과 천장 원형등을 맞춘 부스. 빈 공간이라 마감 상태가 그대로 보입니다."
               aria-label="신규 맞춤 시공 · 2025.08 · 화이트 리브·원형등 부스 — 사진 5컷 크게 보기">
-        <img src="assets/case-white-rib-room-700.webp" srcset="assets/case-white-rib-room-400.webp 400w, assets/case-white-rib-room-700.webp 700w, assets/case-white-rib-room-800.webp 800w, assets/case-white-rib-room-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="신규 맞춤 시공 · 2025.08 · 화이트 리브·원형등 부스 — 내부 — 화이트 라인타공 벽과 천장 원형등" loading="lazy" decoding="async">
+        <img src="assets/case-white-rib-room-700.webp" srcset="assets/case-white-rib-room-400.webp 400w, assets/case-white-rib-room-700.webp 700w, assets/case-white-rib-room-800.webp 800w, assets/case-white-rib-room-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="신규 맞춤 시공 · 2025.08 · 화이트 리브·원형등 부스 — 내부 — 화이트 라인타공 벽과 천장 원형등" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>5컷</span>
         <span class="pcap"><b>신규 맞춤 시공 · 2025.08 · 화이트 리브·원형등 부스</b><span>화이트 라인타공 벽과 천장 원형등을 맞춘 부스. 빈 공간이라 마감 상태가 그대로 보입니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="new" data-site="living-window-night"
+      <button class="pcard" hidden type="button" data-kind="new" data-site="living-window-night"
               data-title="신규 맞춤 시공 · 2025.12 · 창가 우드 라인타공 부스" data-cap="거실 창가에 붙여 세운 부스. 밤에 불을 켜면 안쪽 우드 톤이 은은하게 보입니다."
               aria-label="신규 맞춤 시공 · 2025.12 · 창가 우드 라인타공 부스 — 사진 4컷 크게 보기">
-        <img src="assets/case-living-window-night-700.webp" srcset="assets/case-living-window-night-400.webp 400w, assets/case-living-window-night-700.webp 700w, assets/case-living-window-night-800.webp 800w, assets/case-living-window-night-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="신규 맞춤 시공 · 2025.12 · 창가 우드 라인타공 부스 — 외관 — 거실 창가, 야간" loading="lazy" decoding="async">
+        <img src="assets/case-living-window-night-700.webp" srcset="assets/case-living-window-night-400.webp 400w, assets/case-living-window-night-700.webp 700w, assets/case-living-window-night-800.webp 800w, assets/case-living-window-night-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="신규 맞춤 시공 · 2025.12 · 창가 우드 라인타공 부스 — 외관 — 거실 창가, 야간" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>4컷</span>
         <span class="pcap"><b>신규 맞춤 시공 · 2025.12 · 창가 우드 라인타공 부스</b><span>거실 창가에 붙여 세운 부스. 밤에 불을 켜면 안쪽 우드 톤이 은은하게 보입니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="new" data-site="piano-booth"
+      <button class="pcard" hidden type="button" data-kind="new" data-site="piano-booth"
               data-title="신규 맞춤 시공 · 2025.11 · 우드 라인타공 피아노 부스" data-cap="업라이트 피아노가 들어간 부스. 우드 라인타공 벽과 천장 원형등으로 안쪽을 마감했습니다."
               aria-label="신규 맞춤 시공 · 2025.11 · 우드 라인타공 피아노 부스 — 사진 4컷 크게 보기">
-        <img src="assets/case-piano-booth-interior-700.webp" srcset="assets/case-piano-booth-interior-400.webp 400w, assets/case-piano-booth-interior-700.webp 700w, assets/case-piano-booth-interior-800.webp 800w, assets/case-piano-booth-interior-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="신규 맞춤 시공 · 2025.11 · 우드 라인타공 피아노 부스 — 내부 — 우드 라인타공 벽과 피아노" loading="lazy" decoding="async">
+        <img src="assets/case-piano-booth-interior-700.webp" srcset="assets/case-piano-booth-interior-400.webp 400w, assets/case-piano-booth-interior-700.webp 700w, assets/case-piano-booth-interior-800.webp 800w, assets/case-piano-booth-interior-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="신규 맞춤 시공 · 2025.11 · 우드 라인타공 피아노 부스 — 내부 — 우드 라인타공 벽과 피아노" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>4컷</span>
         <span class="pcap"><b>신규 맞춤 시공 · 2025.11 · 우드 라인타공 피아노 부스</b><span>업라이트 피아노가 들어간 부스. 우드 라인타공 벽과 천장 원형등으로 안쪽을 마감했습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="new" data-site="wood-glass-door"
+      <button class="pcard" hidden type="button" data-kind="new" data-site="wood-glass-door"
               data-title="신규 맞춤 시공 · 2025.12 · 우드 라인타공·글라스도어 부스" data-cap="우드 라인타공 벽과 화이트 프레임 글라스도어를 맞춘 부스. 천장 원형등과 매립 스폿으로 안쪽을 밝혔습니다."
               aria-label="신규 맞춤 시공 · 2025.12 · 우드 라인타공·글라스도어 부스 — 사진 4컷 크게 보기">
-        <img src="assets/case-wood-glass-door-exterior-700.webp" srcset="assets/case-wood-glass-door-exterior-400.webp 400w, assets/case-wood-glass-door-exterior-700.webp 700w, assets/case-wood-glass-door-exterior-800.webp 800w, assets/case-wood-glass-door-exterior-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="1768" alt="신규 맞춤 시공 · 2025.12 · 우드 라인타공·글라스도어 부스 — 외관 — 글라스도어와 우드 라인타공" loading="lazy" decoding="async">
+        <img src="assets/case-wood-glass-door-exterior-700.webp" srcset="assets/case-wood-glass-door-exterior-400.webp 400w, assets/case-wood-glass-door-exterior-700.webp 700w, assets/case-wood-glass-door-exterior-800.webp 800w, assets/case-wood-glass-door-exterior-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="1768" alt="신규 맞춤 시공 · 2025.12 · 우드 라인타공·글라스도어 부스 — 외관 — 글라스도어와 우드 라인타공" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>4컷</span>
         <span class="pcap"><b>신규 맞춤 시공 · 2025.12 · 우드 라인타공·글라스도어 부스</b><span>우드 라인타공 벽과 화이트 프레임 글라스도어를 맞춘 부스. 천장 원형등과 매립 스폿으로 안쪽을 밝혔습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="new" data-site="wood-cello-room"
+      <button class="pcard" hidden type="button" data-kind="new" data-site="wood-cello-room"
               data-title="신규 맞춤 시공 · 2025.02 · 우드 라인타공·패브릭 연습실 부스" data-cap="우드 라인타공 벽과 베이지 패브릭 흡음 패널, 천장 사각 LED 패널등과 트랙 스포트로 마감한 연습실 부스입니다. 첼로와 의자를 두고 같은 날 완성한 내부를 담았습니다."
               aria-label="신규 맞춤 시공 · 2025.02 · 우드 라인타공·패브릭 연습실 부스 — 사진 5컷 크게 보기">
-        <img src="assets/case-wood-cello-room-interior-700.webp" srcset="assets/case-wood-cello-room-interior-400.webp 400w, assets/case-wood-cello-room-interior-700.webp 700w, assets/case-wood-cello-room-interior-800.webp 800w, assets/case-wood-cello-room-interior-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="1333" alt="신규 맞춤 시공 · 2025.02 · 우드 라인타공·패브릭 연습실 부스 — 내부 — 우드 라인타공 벽과 의자" loading="lazy" decoding="async">
+        <img src="assets/case-wood-cello-room-interior-700.webp" srcset="assets/case-wood-cello-room-interior-400.webp 400w, assets/case-wood-cello-room-interior-700.webp 700w, assets/case-wood-cello-room-interior-800.webp 800w, assets/case-wood-cello-room-interior-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="1333" alt="신규 맞춤 시공 · 2025.02 · 우드 라인타공·패브릭 연습실 부스 — 내부 — 우드 라인타공 벽과 의자" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>5컷</span>
         <span class="pcap"><b>신규 맞춤 시공 · 2025.02 · 우드 라인타공·패브릭 연습실 부스</b><span>우드 라인타공 벽과 베이지 패브릭 흡음 패널, 천장 사각 LED 패널등과 트랙 스포트로 마감한 연습실 부스입니다. 첼로와 의자를 두고 같은 날 완성한 내부를 담았습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="new" data-site="wood-piano-room"
+      <button class="pcard" hidden type="button" data-kind="new" data-site="wood-piano-room"
               data-title="신규 맞춤 시공 · 2025.02 · 우드 라인타공·피아노 부스" data-cap="업라이트 피아노가 들어간 우드 라인타공 부스입니다. 베이지 패브릭 패널과 천장 사각 LED 패널등, 트랙 스포트로 안쪽을 마감했습니다."
               aria-label="신규 맞춤 시공 · 2025.02 · 우드 라인타공·피아노 부스 — 사진 4컷 크게 보기">
-        <img src="assets/case-wood-piano-room-interior-700.webp" srcset="assets/case-wood-piano-room-interior-400.webp 400w, assets/case-wood-piano-room-interior-700.webp 700w, assets/case-wood-piano-room-interior-800.webp 800w, assets/case-wood-piano-room-interior-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="1333" alt="신규 맞춤 시공 · 2025.02 · 우드 라인타공·피아노 부스 — 내부 — 피아노와 LED 패널등" loading="lazy" decoding="async">
+        <img src="assets/case-wood-piano-room-interior-700.webp" srcset="assets/case-wood-piano-room-interior-400.webp 400w, assets/case-wood-piano-room-interior-700.webp 700w, assets/case-wood-piano-room-interior-800.webp 800w, assets/case-wood-piano-room-interior-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="1333" alt="신규 맞춤 시공 · 2025.02 · 우드 라인타공·피아노 부스 — 내부 — 피아노와 LED 패널등" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>4컷</span>
         <span class="pcap"><b>신규 맞춤 시공 · 2025.02 · 우드 라인타공·피아노 부스</b><span>업라이트 피아노가 들어간 우드 라인타공 부스입니다. 베이지 패브릭 패널과 천장 사각 LED 패널등, 트랙 스포트로 안쪽을 마감했습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="new" data-site="wood-black-track"
+      <button class="pcard" hidden type="button" data-kind="new" data-site="wood-black-track"
               data-title="신규 맞춤 시공 · 2025.02 · 우드 라인타공·트랙 조명 부스" data-cap="우드 라인타공 벽과 베이지 패브릭 패널, 천장 사각 LED 패널등과 블랙 트랙 스포트로 마감한 부스입니다. 흰 도어 프레임과 오크 마루까지 같은 톤으로 맞췄습니다."
               aria-label="신규 맞춤 시공 · 2025.02 · 우드 라인타공·트랙 조명 부스 — 사진 5컷 크게 보기">
-        <img src="assets/case-wood-black-track-interior-700.webp" srcset="assets/case-wood-black-track-interior-400.webp 400w, assets/case-wood-black-track-interior-700.webp 700w, assets/case-wood-black-track-interior-800.webp 800w, assets/case-wood-black-track-interior-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="1333" alt="신규 맞춤 시공 · 2025.02 · 우드 라인타공·트랙 조명 부스 — 내부 — 우드 라인타공과 LED 패널등" loading="lazy" decoding="async">
+        <img src="assets/case-wood-black-track-interior-700.webp" srcset="assets/case-wood-black-track-interior-400.webp 400w, assets/case-wood-black-track-interior-700.webp 700w, assets/case-wood-black-track-interior-800.webp 800w, assets/case-wood-black-track-interior-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="1333" alt="신규 맞춤 시공 · 2025.02 · 우드 라인타공·트랙 조명 부스 — 내부 — 우드 라인타공과 LED 패널등" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>5컷</span>
         <span class="pcap"><b>신규 맞춤 시공 · 2025.02 · 우드 라인타공·트랙 조명 부스</b><span>우드 라인타공 벽과 베이지 패브릭 패널, 천장 사각 LED 패널등과 블랙 트랙 스포트로 마감한 부스입니다. 흰 도어 프레임과 오크 마루까지 같은 톤으로 맞췄습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="new" data-site="wood-track-studio"
+      <button class="pcard" hidden type="button" data-kind="new" data-site="wood-track-studio"
               data-title="신규 맞춤 시공 · 2025.03 · 우드 라인타공 연습실 부스" data-cap="우드 라인타공 벽과 베이지 패브릭 패널, 천장 사각 LED 패널등과 블랙 트랙 스포트로 마감한 연습실 부스입니다. 입구 벽은 청회색 패널로 마감했습니다."
               aria-label="신규 맞춤 시공 · 2025.03 · 우드 라인타공 연습실 부스 — 사진 2컷 크게 보기">
-        <img src="assets/case-wood-track-studio-interior-700.webp" srcset="assets/case-wood-track-studio-interior-400.webp 400w, assets/case-wood-track-studio-interior-700.webp 700w, assets/case-wood-track-studio-interior-800.webp 800w, assets/case-wood-track-studio-interior-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="1333" alt="신규 맞춤 시공 · 2025.03 · 우드 라인타공 연습실 부스 — 내부 — 우드 라인타공 벽과 트랙 조명" loading="lazy" decoding="async">
+        <img src="assets/case-wood-track-studio-interior-700.webp" srcset="assets/case-wood-track-studio-interior-400.webp 400w, assets/case-wood-track-studio-interior-700.webp 700w, assets/case-wood-track-studio-interior-800.webp 800w, assets/case-wood-track-studio-interior-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="1333" alt="신규 맞춤 시공 · 2025.03 · 우드 라인타공 연습실 부스 — 내부 — 우드 라인타공 벽과 트랙 조명" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>2컷</span>
         <span class="pcap"><b>신규 맞춤 시공 · 2025.03 · 우드 라인타공 연습실 부스</b><span>우드 라인타공 벽과 베이지 패브릭 패널, 천장 사각 LED 패널등과 블랙 트랙 스포트로 마감한 연습실 부스입니다. 입구 벽은 청회색 패널로 마감했습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="new" data-site="wood-balcony-window"
+      <button class="pcard" hidden type="button" data-kind="new" data-site="wood-balcony-window"
               data-title="신규 맞춤 시공 · 2025.04 · 창가 우드 라인타공 부스" data-cap="양쪽 벽에 창이 있는 창가 부스입니다. 우드 라인타공 벽과 베이지 패브릭 패널, 천장 사각 LED 패널등과 매립 다운라이트로 마감했습니다."
               aria-label="신규 맞춤 시공 · 2025.04 · 창가 우드 라인타공 부스 — 사진 5컷 크게 보기">
-        <img src="assets/case-wood-balcony-window-interior-700.webp" srcset="assets/case-wood-balcony-window-interior-400.webp 400w, assets/case-wood-balcony-window-interior-700.webp 700w, assets/case-wood-balcony-window-interior-800.webp 800w, assets/case-wood-balcony-window-interior-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="1333" alt="신규 맞춤 시공 · 2025.04 · 창가 우드 라인타공 부스 — 내부 — 창 두 개와 우드 라인타공 벽" loading="lazy" decoding="async">
+        <img src="assets/case-wood-balcony-window-interior-700.webp" srcset="assets/case-wood-balcony-window-interior-400.webp 400w, assets/case-wood-balcony-window-interior-700.webp 700w, assets/case-wood-balcony-window-interior-800.webp 800w, assets/case-wood-balcony-window-interior-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="1333" alt="신규 맞춤 시공 · 2025.04 · 창가 우드 라인타공 부스 — 내부 — 창 두 개와 우드 라인타공 벽" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>5컷</span>
         <span class="pcap"><b>신규 맞춤 시공 · 2025.04 · 창가 우드 라인타공 부스</b><span>양쪽 벽에 창이 있는 창가 부스입니다. 우드 라인타공 벽과 베이지 패브릭 패널, 천장 사각 LED 패널등과 매립 다운라이트로 마감했습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="new" data-site="rib-track-room"
+      <button class="pcard" hidden type="button" data-kind="new" data-site="rib-track-room"
               data-title="신규 맞춤 시공 · 2025.03 · 우드 리브·트랙 조명 부스" data-cap="우드 리브 벽과 화이트 아트보드가 번갈아 들어간 부스입니다. 블랙 트랙 스팟과 사각 LED 평판등, 밝은 마루와 우드 몰딩으로 마감했습니다."
               aria-label="신규 맞춤 시공 · 2025.03 · 우드 리브·트랙 조명 부스 — 사진 2컷 크게 보기">
-        <img src="assets/case-rib-track-room-interior-700.webp" srcset="assets/case-rib-track-room-interior-400.webp 400w, assets/case-rib-track-room-interior-700.webp 700w, assets/case-rib-track-room-interior-800.webp 800w, assets/case-rib-track-room-interior-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="1333" alt="신규 맞춤 시공 · 2025.03 · 우드 리브·트랙 조명 부스 — 내부 — 우드 리브와 화이트 아트보드, 트랙 조명" loading="lazy" decoding="async">
+        <img src="assets/case-rib-track-room-interior-700.webp" srcset="assets/case-rib-track-room-interior-400.webp 400w, assets/case-rib-track-room-interior-700.webp 700w, assets/case-rib-track-room-interior-800.webp 800w, assets/case-rib-track-room-interior-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="1333" alt="신규 맞춤 시공 · 2025.03 · 우드 리브·트랙 조명 부스 — 내부 — 우드 리브와 화이트 아트보드, 트랙 조명" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>2컷</span>
         <span class="pcap"><b>신규 맞춤 시공 · 2025.03 · 우드 리브·트랙 조명 부스</b><span>우드 리브 벽과 화이트 아트보드가 번갈아 들어간 부스입니다. 블랙 트랙 스팟과 사각 LED 평판등, 밝은 마루와 우드 몰딩으로 마감했습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="new" data-site="artboard-acoustic-desk"
+      <button class="pcard" hidden type="button" data-kind="new" data-site="artboard-acoustic-desk"
               data-title="신규 맞춤 시공 · 2025.05 · 아트보드·우드 흡음판 부스" data-cap="창가에 맞춘 화이트 아트보드 부스입니다. 우드 흡음판 다섯 장과 블랙 트랙 스팟, 원형등, 화이트 책상을 두었습니다."
               aria-label="신규 맞춤 시공 · 2025.05 · 아트보드·우드 흡음판 부스 — 사진 2컷 크게 보기">
-        <img src="assets/case-artboard-acoustic-desk-interior-700.webp" srcset="assets/case-artboard-acoustic-desk-interior-400.webp 400w, assets/case-artboard-acoustic-desk-interior-700.webp 700w, assets/case-artboard-acoustic-desk-interior-800.webp 800w, assets/case-artboard-acoustic-desk-interior-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="1333" alt="신규 맞춤 시공 · 2025.05 · 아트보드·우드 흡음판 부스 — 내부 — 책상과 화이트 아트보드, 우드 흡음판" loading="lazy" decoding="async">
+        <img src="assets/case-artboard-acoustic-desk-interior-700.webp" srcset="assets/case-artboard-acoustic-desk-interior-400.webp 400w, assets/case-artboard-acoustic-desk-interior-700.webp 700w, assets/case-artboard-acoustic-desk-interior-800.webp 800w, assets/case-artboard-acoustic-desk-interior-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="1333" alt="신규 맞춤 시공 · 2025.05 · 아트보드·우드 흡음판 부스 — 내부 — 책상과 화이트 아트보드, 우드 흡음판" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>2컷</span>
         <span class="pcap"><b>신규 맞춤 시공 · 2025.05 · 아트보드·우드 흡음판 부스</b><span>창가에 맞춘 화이트 아트보드 부스입니다. 우드 흡음판 다섯 장과 블랙 트랙 스팟, 원형등, 화이트 책상을 두었습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="new" data-site="slat-track-room"
+      <button class="pcard" hidden type="button" data-kind="new" data-site="slat-track-room"
               data-title="신규 맞춤 시공 · 2025.07 · 우드 라인타공·트랙 조명 부스" data-cap="우드 라인타공 띠와 화이트 아트보드가 교차하는 벽면, 블랙 트랙 스포트 4구로 마감한 부스입니다. 우드 몰딩과 강마루까지 같은 톤으로 맞췄습니다."
               aria-label="신규 맞춤 시공 · 2025.07 · 우드 라인타공·트랙 조명 부스 — 사진 3컷 크게 보기">
-        <img src="assets/case-slat-track-room-wide-700.webp" srcset="assets/case-slat-track-room-wide-400.webp 400w, assets/case-slat-track-room-wide-700.webp 700w, assets/case-slat-track-room-wide-800.webp 800w, assets/case-slat-track-room-wide-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="신규 맞춤 시공 · 2025.07 · 우드 라인타공·트랙 조명 부스 — 내부 — 우드 라인타공과 화이트 아트보드, 트랙 조명" loading="lazy" decoding="async">
+        <img src="assets/case-slat-track-room-wide-700.webp" srcset="assets/case-slat-track-room-wide-400.webp 400w, assets/case-slat-track-room-wide-700.webp 700w, assets/case-slat-track-room-wide-800.webp 800w, assets/case-slat-track-room-wide-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="신규 맞춤 시공 · 2025.07 · 우드 라인타공·트랙 조명 부스 — 내부 — 우드 라인타공과 화이트 아트보드, 트랙 조명" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>3컷</span>
         <span class="pcap"><b>신규 맞춤 시공 · 2025.07 · 우드 라인타공·트랙 조명 부스</b><span>우드 라인타공 띠와 화이트 아트보드가 교차하는 벽면, 블랙 트랙 스포트 4구로 마감한 부스입니다. 우드 몰딩과 강마루까지 같은 톤으로 맞췄습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="new" data-site="slat-grey-room"
+      <button class="pcard" hidden type="button" data-kind="new" data-site="slat-grey-room"
               data-title="신규 맞춤 시공 · 2025.07 · 우드 라인타공·그레이 아트보드 부스" data-cap="우드 라인타공 벽과 그레이 아트보드, 아트보드 천장에 원형등과 매립 스팟 2구를 달았습니다. 우드 몰딩과 도어 케이싱으로 마감한 부스입니다."
               aria-label="신규 맞춤 시공 · 2025.07 · 우드 라인타공·그레이 아트보드 부스 — 사진 3컷 크게 보기">
-        <img src="assets/case-slat-grey-room-wide-700.webp" srcset="assets/case-slat-grey-room-wide-400.webp 400w, assets/case-slat-grey-room-wide-700.webp 700w, assets/case-slat-grey-room-wide-800.webp 800w, assets/case-slat-grey-room-wide-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="신규 맞춤 시공 · 2025.07 · 우드 라인타공·그레이 아트보드 부스 — 내부 — 우드 라인타공과 그레이 아트보드, 원형등" loading="lazy" decoding="async">
+        <img src="assets/case-slat-grey-room-wide-700.webp" srcset="assets/case-slat-grey-room-wide-400.webp 400w, assets/case-slat-grey-room-wide-700.webp 700w, assets/case-slat-grey-room-wide-800.webp 800w, assets/case-slat-grey-room-wide-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="신규 맞춤 시공 · 2025.07 · 우드 라인타공·그레이 아트보드 부스 — 내부 — 우드 라인타공과 그레이 아트보드, 원형등" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>3컷</span>
         <span class="pcap"><b>신규 맞춤 시공 · 2025.07 · 우드 라인타공·그레이 아트보드 부스</b><span>우드 라인타공 벽과 그레이 아트보드, 아트보드 천장에 원형등과 매립 스팟 2구를 달았습니다. 우드 몰딩과 도어 케이싱으로 마감한 부스입니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="new" data-site="balcony-window-room"
+      <button class="pcard" hidden type="button" data-kind="new" data-site="balcony-window-room"
               data-title="신규 맞춤 시공 · 2025.07 · 아트보드·우드 라인타공 부스" data-cap="아파트 발코니 창가에 맞춘 아트보드 부스입니다. 우드 라인타공 벽과 우드 몰딩, 블랙 트랙 스포트, 패턴 필름을 시공한 창과 도어로 마감했습니다."
               aria-label="신규 맞춤 시공 · 2025.07 · 아트보드·우드 라인타공 부스 — 사진 2컷 크게 보기">
-        <img src="assets/case-balcony-window-room-window-door-700.webp" srcset="assets/case-balcony-window-room-window-door-400.webp 400w, assets/case-balcony-window-room-window-door-700.webp 700w, assets/case-balcony-window-room-window-door-800.webp 800w, assets/case-balcony-window-room-window-door-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="신규 맞춤 시공 · 2025.07 · 아트보드·우드 라인타공 부스 — 내부 — 아트보드 벽과 창·도어, 트랙 조명" loading="lazy" decoding="async">
+        <img src="assets/case-balcony-window-room-window-door-700.webp" srcset="assets/case-balcony-window-room-window-door-400.webp 400w, assets/case-balcony-window-room-window-door-700.webp 700w, assets/case-balcony-window-room-window-door-800.webp 800w, assets/case-balcony-window-room-window-door-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="신규 맞춤 시공 · 2025.07 · 아트보드·우드 라인타공 부스 — 내부 — 아트보드 벽과 창·도어, 트랙 조명" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>2컷</span>
         <span class="pcap"><b>신규 맞춤 시공 · 2025.07 · 아트보드·우드 라인타공 부스</b><span>아파트 발코니 창가에 맞춘 아트보드 부스입니다. 우드 라인타공 벽과 우드 몰딩, 블랙 트랙 스포트, 패턴 필름을 시공한 창과 도어로 마감했습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="new" data-site="navy-slat-led"
+      <button class="pcard" hidden type="button" data-kind="new" data-site="navy-slat-led"
               data-title="신규 맞춤 시공 · 2025.08 · 네이비 아트보드·우드 라인타공 부스" data-cap="네이비 아트보드 띠와 우드 라인타공 벽, 천장 사각 LED 평판등과 화이트 트랙 스팟 2구로 마감한 부스입니다. 라이트 오크 바닥과 우드 몰딩까지 같은 톤으로 맞췄습니다."
               aria-label="신규 맞춤 시공 · 2025.08 · 네이비 아트보드·우드 라인타공 부스 — 사진 3컷 크게 보기">
-        <img src="assets/case-navy-slat-led-wide-700.webp" srcset="assets/case-navy-slat-led-wide-400.webp 400w, assets/case-navy-slat-led-wide-700.webp 700w, assets/case-navy-slat-led-wide-800.webp 800w, assets/case-navy-slat-led-wide-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="신규 맞춤 시공 · 2025.08 · 네이비 아트보드·우드 라인타공 부스 — 내부 — 네이비 아트보드와 우드 라인타공, LED 평판등" loading="lazy" decoding="async">
+        <img src="assets/case-navy-slat-led-wide-700.webp" srcset="assets/case-navy-slat-led-wide-400.webp 400w, assets/case-navy-slat-led-wide-700.webp 700w, assets/case-navy-slat-led-wide-800.webp 800w, assets/case-navy-slat-led-wide-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="신규 맞춤 시공 · 2025.08 · 네이비 아트보드·우드 라인타공 부스 — 내부 — 네이비 아트보드와 우드 라인타공, LED 평판등" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>3컷</span>
         <span class="pcap"><b>신규 맞춤 시공 · 2025.08 · 네이비 아트보드·우드 라인타공 부스</b><span>네이비 아트보드 띠와 우드 라인타공 벽, 천장 사각 LED 평판등과 화이트 트랙 스팟 2구로 마감한 부스입니다. 라이트 오크 바닥과 우드 몰딩까지 같은 톤으로 맞췄습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="new" data-site="black-rib-spot"
+      <button class="pcard" hidden type="button" data-kind="new" data-site="black-rib-spot"
               data-title="신규 맞춤 시공 · 2025.10 · 블랙 패널·화이트 리브 부스" data-cap="블랙 패널 세 면에 화이트 라인타공 한 면을 맞춘 부스입니다. 천장 원형등과 매립 스팟 2구, 밝은 마루와 블랙 몰딩으로 마감했습니다."
               aria-label="신규 맞춤 시공 · 2025.10 · 블랙 패널·화이트 리브 부스 — 사진 2컷 크게 보기">
-        <img src="assets/case-black-rib-spot-interior-700.webp" srcset="assets/case-black-rib-spot-interior-400.webp 400w, assets/case-black-rib-spot-interior-700.webp 700w, assets/case-black-rib-spot-interior-800.webp 800w, assets/case-black-rib-spot-interior-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="신규 맞춤 시공 · 2025.10 · 블랙 패널·화이트 리브 부스 — 내부 — 블랙 패널과 화이트 리브 벽" loading="lazy" decoding="async">
+        <img src="assets/case-black-rib-spot-interior-700.webp" srcset="assets/case-black-rib-spot-interior-400.webp 400w, assets/case-black-rib-spot-interior-700.webp 700w, assets/case-black-rib-spot-interior-800.webp 800w, assets/case-black-rib-spot-interior-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="신규 맞춤 시공 · 2025.10 · 블랙 패널·화이트 리브 부스 — 내부 — 블랙 패널과 화이트 리브 벽" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>2컷</span>
         <span class="pcap"><b>신규 맞춤 시공 · 2025.10 · 블랙 패널·화이트 리브 부스</b><span>블랙 패널 세 면에 화이트 라인타공 한 면을 맞춘 부스입니다. 천장 원형등과 매립 스팟 2구, 밝은 마루와 블랙 몰딩으로 마감했습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="new" data-site="white-rib-light"
+      <button class="pcard" hidden type="button" data-kind="new" data-site="white-rib-light"
               data-title="신규 맞춤 시공 · 2025.07 · 화이트 리브·원형등 부스" data-cap="화이트 라인타공 벽과 천장 원형등, 매립 스팟 2구를 맞춘 부스입니다. 글라스 도어와 밝은 마루로 마감했습니다."
               aria-label="신규 맞춤 시공 · 2025.07 · 화이트 리브·원형등 부스 — 사진 3컷 크게 보기">
-        <img src="assets/case-white-rib-light-interior-700.webp" srcset="assets/case-white-rib-light-interior-400.webp 400w, assets/case-white-rib-light-interior-700.webp 700w, assets/case-white-rib-light-interior-800.webp 800w, assets/case-white-rib-light-interior-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="1333" alt="신규 맞춤 시공 · 2025.07 · 화이트 리브·원형등 부스 — 내부 — 화이트 리브와 원형등" loading="lazy" decoding="async">
+        <img src="assets/case-white-rib-light-interior-700.webp" srcset="assets/case-white-rib-light-interior-400.webp 400w, assets/case-white-rib-light-interior-700.webp 700w, assets/case-white-rib-light-interior-800.webp 800w, assets/case-white-rib-light-interior-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="1333" alt="신규 맞춤 시공 · 2025.07 · 화이트 리브·원형등 부스 — 내부 — 화이트 리브와 원형등" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>3컷</span>
         <span class="pcap"><b>신규 맞춤 시공 · 2025.07 · 화이트 리브·원형등 부스</b><span>화이트 라인타공 벽과 천장 원형등, 매립 스팟 2구를 맞춘 부스입니다. 글라스 도어와 밝은 마루로 마감했습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="new" data-site="wood-rib-artboard"
+      <button class="pcard" hidden type="button" data-kind="new" data-site="wood-rib-artboard"
               data-title="신규 맞춤 시공 · 2025.12 · 우드 라인타공·아트보드 스튜디오" data-cap="우드 라인타공 벽과 베이지 아트보드 세 면, 천장 사각 패널등과 매립 스팟으로 마감한 연습실 부스입니다. 우드 트림과 밝은 마루, 화이트 프레임 글라스 도어를 달았습니다."
               aria-label="신규 맞춤 시공 · 2025.12 · 우드 라인타공·아트보드 스튜디오 — 사진 4컷 크게 보기">
-        <img src="assets/case-wood-rib-artboard-exterior-700.webp" srcset="assets/case-wood-rib-artboard-exterior-400.webp 400w, assets/case-wood-rib-artboard-exterior-700.webp 700w, assets/case-wood-rib-artboard-exterior-800.webp 800w, assets/case-wood-rib-artboard-exterior-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="신규 맞춤 시공 · 2025.12 · 우드 라인타공·아트보드 스튜디오 — 외관 — 화이트 리브 외벽과 글라스 도어" loading="lazy" decoding="async">
+        <img src="assets/case-wood-rib-artboard-exterior-700.webp" srcset="assets/case-wood-rib-artboard-exterior-400.webp 400w, assets/case-wood-rib-artboard-exterior-700.webp 700w, assets/case-wood-rib-artboard-exterior-800.webp 800w, assets/case-wood-rib-artboard-exterior-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="신규 맞춤 시공 · 2025.12 · 우드 라인타공·아트보드 스튜디오 — 외관 — 화이트 리브 외벽과 글라스 도어" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>4컷</span>
         <span class="pcap"><b>신규 맞춤 시공 · 2025.12 · 우드 라인타공·아트보드 스튜디오</b><span>우드 라인타공 벽과 베이지 아트보드 세 면, 천장 사각 패널등과 매립 스팟으로 마감한 연습실 부스입니다. 우드 트림과 밝은 마루, 화이트 프레임 글라스 도어를 달았습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="move" data-site="yeongtong-move"
+      <button class="pcard" hidden type="button" data-kind="move" data-site="yeongtong-move"
               data-title="수원 영통 · 다크 네이비 부스 이전" data-cap="쓰던 부스를 해체해 옮겨 다시 세운 작업입니다. 짙은 네이비 패널에 우드 톤 아트 패널을 더하고, 책상과 조명을 안에 들였습니다."
               aria-label="수원 영통 · 다크 네이비 부스 이전 — 사진 2컷 크게 보기">
-        <img src="assets/case-move-11-700.webp" srcset="assets/case-move-11-400.webp 400w, assets/case-move-11-700.webp 700w, assets/case-move-11-800.webp 800w, assets/case-move-11-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="수원 영통 · 다크 네이비 부스 이전 — 내부 — 책상과 우드 아트 패널" loading="lazy" decoding="async">
+        <img src="assets/case-move-11-700.webp" srcset="assets/case-move-11-400.webp 400w, assets/case-move-11-700.webp 700w, assets/case-move-11-800.webp 800w, assets/case-move-11-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="수원 영통 · 다크 네이비 부스 이전 — 내부 — 책상과 우드 아트 패널" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>해체 · 이전</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>2컷</span>
         <span class="pcap"><b>수원 영통 · 다크 네이비 부스 이전</b><span>쓰던 부스를 해체해 옮겨 다시 세운 작업입니다. 짙은 네이비 패널에 우드 톤 아트 패널을 더하고, 책상과 조명을 안에 들였습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="move" data-site="incheon-move-0211"
+      <button class="pcard" hidden type="button" data-kind="move" data-site="incheon-move-0211"
               data-title="인천 · 우드 라인타공 부스 이전" data-cap="베이지 아트보드 벽 한쪽에 우드 톤 라인타공을 세우고, 레일 위 스포트 조명 두 개로 안쪽을 비춘 부스입니다."
               aria-label="인천 · 우드 라인타공 부스 이전 — 사진 1컷 크게 보기">
-        <img src="assets/incheon-move-0211-1-700.webp" srcset="assets/incheon-move-0211-1-400.webp 400w, assets/incheon-move-0211-1-700.webp 700w, assets/incheon-move-0211-1-800.webp 800w, assets/incheon-move-0211-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="인천 · 우드 라인타공 부스 이전 — 내부 — 우드 라인타공 벽과 스포트 조명" loading="lazy" decoding="async">
+        <img src="assets/incheon-move-0211-1-700.webp" srcset="assets/incheon-move-0211-1-400.webp 400w, assets/incheon-move-0211-1-700.webp 700w, assets/incheon-move-0211-1-800.webp 800w, assets/incheon-move-0211-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="인천 · 우드 라인타공 부스 이전 — 내부 — 우드 라인타공 벽과 스포트 조명" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>해체 · 이전</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>1컷</span>
         <span class="pcap"><b>인천 · 우드 라인타공 부스 이전</b><span>베이지 아트보드 벽 한쪽에 우드 톤 라인타공을 세우고, 레일 위 스포트 조명 두 개로 안쪽을 비춘 부스입니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="move" data-site="yeomchang-move"
+      <button class="pcard" hidden type="button" data-kind="move" data-site="yeomchang-move"
               data-title="서울 강서 염창동 · 우드 패널 부스 이전" data-cap="우드 톤 패널과 베이지 벽을 맞댄 부스. 레일에 단 스포트 조명이 패널 결을 따라 빛을 떨어뜨립니다."
               aria-label="서울 강서 염창동 · 우드 패널 부스 이전 — 사진 2컷 크게 보기">
-        <img src="assets/yeomchang-move-1-700.webp" srcset="assets/yeomchang-move-1-400.webp 400w, assets/yeomchang-move-1-700.webp 700w, assets/yeomchang-move-1-800.webp 800w, assets/yeomchang-move-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="서울 강서 염창동 · 우드 패널 부스 이전 — 내부 — 우드 패널과 스포트 조명" loading="lazy" decoding="async">
+        <img src="assets/yeomchang-move-1-700.webp" srcset="assets/yeomchang-move-1-400.webp 400w, assets/yeomchang-move-1-700.webp 700w, assets/yeomchang-move-1-800.webp 800w, assets/yeomchang-move-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="서울 강서 염창동 · 우드 패널 부스 이전 — 내부 — 우드 패널과 스포트 조명" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>해체 · 이전</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>2컷</span>
         <span class="pcap"><b>서울 강서 염창동 · 우드 패널 부스 이전</b><span>우드 톤 패널과 베이지 벽을 맞댄 부스. 레일에 단 스포트 조명이 패널 결을 따라 빛을 떨어뜨립니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="move" data-site="siheung-move-0303"
+      <button class="pcard" hidden type="button" data-kind="move" data-site="siheung-move-0303"
               data-title="경기 시흥 · 그레이 패널 부스 이전" data-cap="그레이 톤 패널 안쪽에 우드 라인타공과 헤링본 바닥을 들인 부스입니다. 천장 매립등이 안쪽을 고르게 비춥니다."
               aria-label="경기 시흥 · 그레이 패널 부스 이전 — 사진 2컷 크게 보기">
-        <img src="assets/case-siheung-pink-interior-700.webp" srcset="assets/case-siheung-pink-interior-400.webp 400w, assets/case-siheung-pink-interior-700.webp 700w, assets/case-siheung-pink-interior-800.webp 800w, assets/case-siheung-pink-interior-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="경기 시흥 · 그레이 패널 부스 이전 — 내부 — 그레이 패널과 헤링본 바닥" loading="lazy" decoding="async">
+        <img src="assets/case-siheung-pink-interior-700.webp" srcset="assets/case-siheung-pink-interior-400.webp 400w, assets/case-siheung-pink-interior-700.webp 700w, assets/case-siheung-pink-interior-800.webp 800w, assets/case-siheung-pink-interior-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="경기 시흥 · 그레이 패널 부스 이전 — 내부 — 그레이 패널과 헤링본 바닥" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>해체 · 이전</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>2컷</span>
         <span class="pcap"><b>경기 시흥 · 그레이 패널 부스 이전</b><span>그레이 톤 패널 안쪽에 우드 라인타공과 헤링본 바닥을 들인 부스입니다. 천장 매립등이 안쪽을 고르게 비춥니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="move" data-site="yangcheon-move"
+      <button class="pcard" hidden type="button" data-kind="move" data-site="yangcheon-move"
               data-title="서울 양천구 · 화이트 부스 이전" data-cap="화이트 패널에 글라스 도어를 단 부스를 새 자리에 다시 세운 작업입니다. 문틀과 도어 창을 그대로 살렸습니다."
               aria-label="서울 양천구 · 화이트 부스 이전 — 사진 1컷 크게 보기">
-        <img src="assets/yangcheon-move-1-700.webp" srcset="assets/yangcheon-move-1-400.webp 400w, assets/yangcheon-move-1-700.webp 700w, assets/yangcheon-move-1-800.webp 800w, assets/yangcheon-move-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="서울 양천구 · 화이트 부스 이전 — 외관 — 방 안에 세운 화이트 부스" loading="lazy" decoding="async">
+        <img src="assets/yangcheon-move-1-700.webp" srcset="assets/yangcheon-move-1-400.webp 400w, assets/yangcheon-move-1-700.webp 700w, assets/yangcheon-move-1-800.webp 800w, assets/yangcheon-move-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="서울 양천구 · 화이트 부스 이전 — 외관 — 방 안에 세운 화이트 부스" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>해체 · 이전</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>1컷</span>
         <span class="pcap"><b>서울 양천구 · 화이트 부스 이전</b><span>화이트 패널에 글라스 도어를 단 부스를 새 자리에 다시 세운 작업입니다. 문틀과 도어 창을 그대로 살렸습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="move" data-site="suwon-move-0519"
+      <button class="pcard" hidden type="button" data-kind="move" data-site="suwon-move-0519"
               data-title="수원 · 화이트 패널 부스 이전" data-cap="밝은 패널 안쪽과 헤링본 바닥을 그대로 살려 옮긴 부스입니다. 문틀 프레임과 도어를 다시 맞췄습니다."
               aria-label="수원 · 화이트 패널 부스 이전 — 사진 2컷 크게 보기">
-        <img src="assets/suwon-move-0519-1-700.webp" srcset="assets/suwon-move-0519-1-400.webp 400w, assets/suwon-move-0519-1-700.webp 700w, assets/suwon-move-0519-1-800.webp 800w, assets/suwon-move-0519-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="수원 · 화이트 패널 부스 이전 — 내부 — 화이트 패널과 헤링본 바닥" loading="lazy" decoding="async">
+        <img src="assets/suwon-move-0519-1-700.webp" srcset="assets/suwon-move-0519-1-400.webp 400w, assets/suwon-move-0519-1-700.webp 700w, assets/suwon-move-0519-1-800.webp 800w, assets/suwon-move-0519-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="수원 · 화이트 패널 부스 이전 — 내부 — 화이트 패널과 헤링본 바닥" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>해체 · 이전</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>2컷</span>
         <span class="pcap"><b>수원 · 화이트 패널 부스 이전</b><span>밝은 패널 안쪽과 헤링본 바닥을 그대로 살려 옮긴 부스입니다. 문틀 프레임과 도어를 다시 맞췄습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="move" data-site="suwon-move-0525"
+      <button class="pcard" hidden type="button" data-kind="move" data-site="suwon-move-0525"
               data-title="수원 · 화이트 부스 이전" data-cap="화이트 패널 부스를 새 자리로 옮겨 다시 세운 작업입니다. 도어와 내부 마감을 그대로 맞췄습니다."
               aria-label="수원 · 화이트 부스 이전 — 사진 2컷 크게 보기">
-        <img src="assets/case-suwon-move-door-700.webp" srcset="assets/case-suwon-move-door-400.webp 400w, assets/case-suwon-move-door-700.webp 700w, assets/case-suwon-move-door-800.webp 800w, assets/case-suwon-move-door-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="수원 · 화이트 부스 이전 — 외관 — 열린 도어와 내부" loading="lazy" decoding="async">
+        <img src="assets/case-suwon-move-door-700.webp" srcset="assets/case-suwon-move-door-400.webp 400w, assets/case-suwon-move-door-700.webp 700w, assets/case-suwon-move-door-800.webp 800w, assets/case-suwon-move-door-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="수원 · 화이트 부스 이전 — 외관 — 열린 도어와 내부" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>해체 · 이전</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>2컷</span>
         <span class="pcap"><b>수원 · 화이트 부스 이전</b><span>화이트 패널 부스를 새 자리로 옮겨 다시 세운 작업입니다. 도어와 내부 마감을 그대로 맞췄습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="move" data-site="chungju-move"
+      <button class="pcard" hidden type="button" data-kind="move" data-site="chungju-move"
               data-title="충북 충주 · 화이트 부스 이전" data-cap="화이트 우드그레인 패널 부스에 세로로 긴 도어 창을 낸 구성입니다. 옮긴 자리에서 문틀과 패널을 다시 세웠습니다."
               aria-label="충북 충주 · 화이트 부스 이전 — 사진 1컷 크게 보기">
-        <img src="assets/chungju-move-1-700.webp" srcset="assets/chungju-move-1-400.webp 400w, assets/chungju-move-1-700.webp 700w, assets/chungju-move-1-800.webp 800w, assets/chungju-move-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="충북 충주 · 화이트 부스 이전 — 외관 — 방 안에 세운 부스" loading="lazy" decoding="async">
+        <img src="assets/chungju-move-1-700.webp" srcset="assets/chungju-move-1-400.webp 400w, assets/chungju-move-1-700.webp 700w, assets/chungju-move-1-800.webp 800w, assets/chungju-move-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="충북 충주 · 화이트 부스 이전 — 외관 — 방 안에 세운 부스" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>해체 · 이전</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>1컷</span>
         <span class="pcap"><b>충북 충주 · 화이트 부스 이전</b><span>화이트 우드그레인 패널 부스에 세로로 긴 도어 창을 낸 구성입니다. 옮긴 자리에서 문틀과 패널을 다시 세웠습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="new" data-site="gwangju-new-0713"
+      <button class="pcard" hidden type="button" data-kind="new" data-site="gwangju-new-0713"
               data-title="경기 광주 · 천장 개폐창 부스" data-cap="우드 톤 라인타공 벽 한 면과 밝은 아트보드 세 면. 천장에 개폐창을 내고 매립등 두 개로 안을 비췄습니다."
               aria-label="경기 광주 · 천장 개폐창 부스 — 사진 2컷 크게 보기">
-        <img src="assets/case-gwangju-rib-door-700.webp" srcset="assets/case-gwangju-rib-door-400.webp 400w, assets/case-gwangju-rib-door-700.webp 700w, assets/case-gwangju-rib-door-800.webp 800w, assets/case-gwangju-rib-door-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="경기 광주 · 천장 개폐창 부스 — 내부 — 천장 개폐창과 아트보드 벽" loading="lazy" decoding="async">
+        <img src="assets/case-gwangju-rib-door-700.webp" srcset="assets/case-gwangju-rib-door-400.webp 400w, assets/case-gwangju-rib-door-700.webp 700w, assets/case-gwangju-rib-door-800.webp 800w, assets/case-gwangju-rib-door-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="경기 광주 · 천장 개폐창 부스 — 내부 — 천장 개폐창과 아트보드 벽" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>신규 설치</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>2컷</span>
         <span class="pcap"><b>경기 광주 · 천장 개폐창 부스</b><span>우드 톤 라인타공 벽 한 면과 밝은 아트보드 세 면. 천장에 개폐창을 내고 매립등 두 개로 안을 비췄습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="move" data-site="yongin-move"
+      <button class="pcard" hidden type="button" data-kind="move" data-site="yongin-move"
               data-title="경기 용인 · 화이트 부스 이전" data-cap="화이트 패널 부스에 작은 사각 시창을 낸 도어를 단 구성입니다. 새 자리로 옮겨 다시 세웠습니다."
               aria-label="경기 용인 · 화이트 부스 이전 — 사진 1컷 크게 보기">
-        <img src="assets/case-yongin-move-booth-700.webp" srcset="assets/case-yongin-move-booth-400.webp 400w, assets/case-yongin-move-booth-700.webp 700w, assets/case-yongin-move-booth-800.webp 800w, assets/case-yongin-move-booth-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="경기 용인 · 화이트 부스 이전 — 외관 — 열린 도어와 부스" loading="lazy" decoding="async">
+        <img src="assets/case-yongin-move-booth-700.webp" srcset="assets/case-yongin-move-booth-400.webp 400w, assets/case-yongin-move-booth-700.webp 700w, assets/case-yongin-move-booth-800.webp 800w, assets/case-yongin-move-booth-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="경기 용인 · 화이트 부스 이전 — 외관 — 열린 도어와 부스" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>해체 · 이전</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>1컷</span>
         <span class="pcap"><b>경기 용인 · 화이트 부스 이전</b><span>화이트 패널 부스에 작은 사각 시창을 낸 도어를 단 구성입니다. 새 자리로 옮겨 다시 세웠습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="move" data-site="siheung-move-0805"
+      <button class="pcard" hidden type="button" data-kind="move" data-site="siheung-move-0805"
               data-title="경기 시흥 · 화이트 패널 부스 이전" data-cap="화이트 패널 안쪽에 긴 선형 조명을 단 단출한 부스입니다. 초록 톤 바닥 마감이 그대로 남아 있습니다."
               aria-label="경기 시흥 · 화이트 패널 부스 이전 — 사진 1컷 크게 보기">
-        <img src="assets/siheung-move-0805-1-700.webp" srcset="assets/siheung-move-0805-1-400.webp 400w, assets/siheung-move-0805-1-700.webp 700w, assets/siheung-move-0805-1-800.webp 800w, assets/siheung-move-0805-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="경기 시흥 · 화이트 패널 부스 이전 — 내부 — 화이트 패널과 그린 바닥" loading="lazy" decoding="async">
+        <img src="assets/siheung-move-0805-1-700.webp" srcset="assets/siheung-move-0805-1-400.webp 400w, assets/siheung-move-0805-1-700.webp 700w, assets/siheung-move-0805-1-800.webp 800w, assets/siheung-move-0805-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="경기 시흥 · 화이트 패널 부스 이전 — 내부 — 화이트 패널과 그린 바닥" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>해체 · 이전</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>1컷</span>
         <span class="pcap"><b>경기 시흥 · 화이트 패널 부스 이전</b><span>화이트 패널 안쪽에 긴 선형 조명을 단 단출한 부스입니다. 초록 톤 바닥 마감이 그대로 남아 있습니다.</span></span>
       </button>
-      <button class="pcard swiper-slide" hidden type="button" data-kind="move" data-site="incheon-move-0224"
+      <button class="pcard" hidden type="button" data-kind="move" data-site="incheon-move-0224"
               data-title="인천 · 우드 점타공 패널 부스 이전" data-cap="우드 톤 점타공 패널과 베이지 패널을 알루미늄 프레임으로 묶은 부스입니다. 안쪽은 짙은 그레이 카펫 마감입니다."
               aria-label="인천 · 우드 점타공 패널 부스 이전 — 사진 1컷 크게 보기">
-        <img src="assets/incheon-move-0224-1-700.webp" srcset="assets/incheon-move-0224-1-400.webp 400w, assets/incheon-move-0224-1-700.webp 700w, assets/incheon-move-0224-1-800.webp 800w, assets/incheon-move-0224-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:819px) 54vw, (max-width:1023px) 42vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="인천 · 우드 점타공 패널 부스 이전 — 내부 — 문 너머로 본 우드 점타공 패널" loading="lazy" decoding="async">
+        <img src="assets/incheon-move-0224-1-700.webp" srcset="assets/incheon-move-0224-1-400.webp 400w, assets/incheon-move-0224-1-700.webp 700w, assets/incheon-move-0224-1-800.webp 800w, assets/incheon-move-0224-1-1000.webp 1000w" sizes="(max-width:640px) calc(50vw - 21px), (max-width:768px) calc(50vw - 35px), (max-width:1023px) 46vw, (max-width:1300px) 31vw, 400px" width="1000" height="750" alt="인천 · 우드 점타공 패널 부스 이전 — 내부 — 문 너머로 본 우드 점타공 패널" loading="lazy" decoding="async">
         <span class="pbadge"><i aria-hidden="true"></i>해체 · 이전</span>
         <span class="pcount"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>1컷</span>
         <span class="pcap"><b>인천 · 우드 점타공 패널 부스 이전</b><span>우드 톤 점타공 패널과 베이지 패널을 알루미늄 프레임으로 묶은 부스입니다. 안쪽은 짙은 그레이 카펫 마감입니다.</span></span>
       </button>
     </div>
-    <p class="gallery-swipe-hint" aria-hidden="true"><i></i>옆으로 넘겨 현장을 둘러보세요</p>
     </div>
 
     <!-- 2026-12-30 · 시공사례 9곳씩 더 보기 (Slot 4-B 후속) -->
@@ -3673,7 +3656,7 @@ html.mk-open{overflow:hidden}
   </div>
 </div>
 
-<script defer src="assets/index-ui.js?v=20270101c"></script>
+<script defer src="assets/index-ui.js?v=20270102a"></script>
 <script defer src="assets/index-proc.js?v=20261231d"></script>
 <script defer src="assets/index-ga4.js?v=20261231d"></script>
 <script defer src="assets/index-lenis.js?v=20261231d"></script>
