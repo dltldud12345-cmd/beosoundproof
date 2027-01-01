@@ -10,16 +10,21 @@
     V1  베타 격리 — noindex·nofollow, 사이트맵/내비 미등록, index.html·assets/index-market.js·admin.html 0줄 수정
     V2  시드 JSON — 8필드 화이트리스트, 사진·본문·연락처 0, r02↔r03 병합 카드 1장
     V3  390×844 — 가로 넘침 0 · JS/콘솔 에러 0 · 기본 9건 · 카드 CTA(원문·이전설치) href
+    V12 390 카드 고도화 — 기본 리스트형 · 첫 화면 카드 3장+ · 88px 정사각 도면 썸네일 ·
+        W×D 비례 탑뷰 도면(문 호·해치 벽체·치수 숫자·문 폭 600~900mm) · 예상 면적 배지(평·㎡) ·
+        병합 '2곳' 칩 · 4줄 위계 · Pretendard CDN 로드 · 상단 빠른 용도 칩(한 줄) · 겹침 0
     V4  필터 390 — 바텀시트·용도/크기 다중 조건·URL 동기화·활성 칩·조건 초기화·빈 결과
     V5  상태(기본 판매중+예약중 / 판매중만 / 거래완료 포함) · 정렬(낮은 가격순)
-    V6  매물 상세 시트 — 병합 카드 출처별 원문·출처별 이전설치 견적 · 고지 1줄 · Esc 닫기
+    V6  매물 상세 시트 — 병합 카드 출처별 원문·출처별 이전설치 견적 · 고지 1줄 · Esc 닫기 · 도면 확대·면적
     V7  URL 쿼리 복원 (?purpose=piano&size=double&sort=price_asc)
-    V8  360×844 — 가로 넘침 0 · 터치 44px 이상 (칩·출처·CTA·자세히·시트 옵션)
+    V8  360×844 — 가로 넘침 0 · 터치 44px 이상 (칩·출처·CTA·썸네일·보기 토글·시트 옵션)
+    V13 390 뷰 전환 — [리스트형|카드형] 2열 갤러리 · URL view=card · localStorage 유지 · 복귀
     V9  이전설치 직결 e2e — 카드 CTA 클릭 → relocation ?mode=buy&link= → 프리필 → 자동 채움 1회
     V10 프리필 가드 — 허용 외 호스트 무시 · 실패 폴백 · 다시 접수(reset) 뒤 재적용 0 · 제출 0
-    V11 1440×900 — 좌측 필터 패널 · 3열 그리드 · 가로 넘침 0
-· 산출물: beta-390.png · beta-filter-390.png · beta-reloc-prefill-390.png · beta-1440.png ·
-          beta-360.png · beta-detail-390.png · verify-result.json
+    V11 1440×900 — 좌측 필터 패널 · 기본 리스트형 1열(썸네일 112px) · 카드형 3열 · 가로 넘침 0
+· 산출물: after-list-390.png · after-card-390.png · after-1440.png · after-detail-390.png ·
+          before/after 비교 00-compare-390.png · after-filter-390.png · after-360.png ·
+          after-reloc-prefill-390.png · verify-result.json
 """
 import argparse
 import functools
@@ -195,8 +200,8 @@ def main():
         ck.add("V3b", "390 가로 넘침 0", sw <= 390, f"scrollWidth={sw}")
         ck.add("V3c", "390 JS 에러 0", not errs, errs)
         ck.add("V3d", "390 콘솔 에러 0", not cerrs, cerrs[:3])
-        pg.screenshot(path=str(out / "beta-390.png"))
-        pg.screenshot(path=str(out / "beta-390-full.png"), full_page=True)
+        pg.screenshot(path=str(out / "after-list-390.png"))
+        pg.screenshot(path=str(out / "after-list-390-full.png"), full_page=True)
 
         # 카드 CTA·출처 칩
         href_rep = pg.locator('.card[data-card-id="mb-r01"] .cta-primary').get_attribute("href") or ""
@@ -231,6 +236,139 @@ def main():
         ck.add("V3l", "금지 문구 0 (최저가·검증·보장·안전거래·다나와·공식 제휴)",
                not any(w in html for w in ["최저가", "검증된", "보장", "안전거래", "다나와", "공식 제휴"]))
 
+        # ---------- V12 카드·썸네일 고도화 (390 리스트형) ----------
+        pg.evaluate("() => document.fonts.ready.then(() => true)")
+        pg.wait_for_timeout(250)
+        base_view = pg.evaluate("""() => ({
+          cls: document.getElementById('grid').className,
+          mode: document.getElementById('grid').getAttribute('data-mode'),
+          listOn: document.querySelector('.vbtn[data-view="list"]').getAttribute('aria-pressed'),
+          cardOn: document.querySelector('.vbtn[data-view="card"]').getAttribute('aria-pressed'),
+          heroH: Math.round(document.querySelector('.hero').getBoundingClientRect().height),
+          firstTop: Math.round(document.querySelector('.card').getBoundingClientRect().top),
+          fully: Array.from(document.querySelectorAll('.card')).filter(e => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= window.innerHeight; }).length
+        })""")
+        ck.add("V12a", "기본 화면 = 다나와형 컴팩트 리스트형 (grid.view-list · 토글 pressed)",
+               "view-list" in base_view["cls"] and base_view["mode"] == "list" and base_view["listOn"] == "true"
+               and base_view["cardOn"] == "false", base_view)
+        ck.add("V12b", "슬림 히어로 — 390×844 첫 화면에 카드 3장 이상 완전 노출",
+               base_view["fully"] >= 3 and base_view["heroH"] <= 150 and base_view["firstTop"] <= 380,
+               f"fully={base_view['fully']} heroH={base_view['heroH']} firstTop={base_view['firstTop']}")
+
+        thumbs = pg.eval_on_selector_all(".card .thumb", """els => els.map(e => {
+          const r = e.getBoundingClientRect(); const svg = e.querySelector('svg.plan'); const cs = getComputedStyle(e);
+          return {w: Math.round(r.width), h: Math.round(r.height), radius: parseFloat(cs.borderTopLeftRadius),
+                  plan: svg ? svg.getAttribute('data-plan') : '', cap: (e.querySelector('.thumb-cap') || {}).textContent || '',
+                  tag: e.tagName, more: e.hasAttribute('data-more')};
+        })""")
+        ck.add("V12c", "썸네일 88~96px 정사각 · 둥근 모서리 12px · 자체 도면 SVG · '유형 그래픽' 캡션 · 상세 열기 버튼",
+               len(thumbs) == 9 and all(t["w"] == t["h"] and 88 <= t["w"] <= 96 and t["radius"] >= 11
+                                          and t["plan"] == "proportional" and t["cap"] == "유형 그래픽"
+                                          and t["tag"] == "BUTTON" and t["more"] for t in thumbs),
+               thumbs[0] if thumbs else "없음")
+
+        plans = pg.eval_on_selector_all(".card .thumb svg.plan", """els => els.map(e => ({
+          id: e.closest('.card').dataset.cardId, w: Number(e.dataset.w), d: Number(e.dataset.d), door: Number(e.dataset.door),
+          rw: Number(e.querySelector('.plan-wall').getAttribute('width')), rh: Number(e.querySelector('.plan-wall').getAttribute('height')),
+          arc: !!e.querySelector('path.plan-door'), hatch: !!e.querySelector('pattern'),
+          texts: Array.from(e.querySelectorAll('text')).map(t => t.textContent)
+        }))""")
+        by_id = {c["card_id"]: c for c in cards}
+        plan_bad = []
+        for pl in plans:
+            c0 = by_id[pl["id"]]
+            exp_ratio = c0["w_mm"] / c0["d_mm"]
+            got_ratio = pl["rw"] / pl["rh"]
+            if abs(got_ratio - exp_ratio) > 0.03:
+                plan_bad.append((pl["id"], round(got_ratio, 3), round(exp_ratio, 3)))
+            if not (pl["arc"] and pl["hatch"] and str(int(round(c0["w_mm"]))) in pl["texts"]
+                    and str(int(round(c0["d_mm"]))) in pl["texts"]):
+                plan_bad.append((pl["id"], "parts", pl["texts"]))
+            if pl["w"] != int(round(c0["w_mm"])) or pl["d"] != int(round(c0["d_mm"])):
+                plan_bad.append((pl["id"], "data", pl["w"], pl["d"]))
+            if not (600 <= pl["door"] <= 900):
+                plan_bad.append((pl["id"], "door", pl["door"]))
+        ck.add("V12d", "실제 규격 비례 탑뷰 도면 — W×D 실비율(±0.03)·문 열림 호·해치 벽체·치수 숫자·문 폭 600~900mm",
+               len(plans) == 9 and not plan_bad, plan_bad[:4] or f"{len(plans)}개 도면")
+        ck.add("V12e", "도면 문 폭 규칙 — 외경 짧은 변의 32% (600~900mm 클램프)",
+               all(pl["door"] == round(min(max(min(by_id[pl["id"]]["w_mm"], by_id[pl["id"]]["d_mm"]) * 0.32, 600), 900)) for pl in plans),
+               [(pl["id"], pl["door"]) for pl in plans[:4]])
+
+        badges = pg.eval_on_selector_all(".card", """els => els.map(e => ({id: e.dataset.cardId, badge: (e.querySelector('.area-badge') || {}).textContent || ''}))""")
+        area_bad = []
+        for b in badges:
+            c0 = by_id[b["id"]]
+            sqm = c0["w_mm"] * c0["d_mm"] / 1e6
+            exp = f"{sqm / 3.305785:.1f}평 · {sqm:.1f}㎡"
+            if b["badge"] != exp:
+                area_bad.append((b["id"], b["badge"], exp))
+        r01_badge = pg.locator('.card[data-card-id="mb-r01"] .area-badge').inner_text()
+        ck.add("V12f", "예상 바닥 면적 배지 — 외경 W×D 자동 계산(평·㎡) 9건 일치 · r01 = 1.1평 · 3.8㎡",
+               not area_bad and r01_badge == "1.1평 · 3.8㎡", area_bad[:3] or r01_badge)
+
+        merges = pg.eval_on_selector_all(".card", """els => els.map(e => ({id: e.dataset.cardId, m: (e.querySelector('.merge-badge') || {}).textContent || '', n: e.querySelectorAll('.src').length}))""")
+        m_bad = [m for m in merges if (m["id"] == "mb-r02" and (m["m"] != "2곳" or m["n"] != 2)) or (m["id"] != "mb-r02" and (m["m"] != "" or m["n"] != 1))]
+        ck.add("V12g", "중복 병합 칩 — r02만 '2곳' + 출처 2개 나란히, 나머지 0",
+               not m_bad, m_bad[:2] or "r02=2곳")
+
+        typo = pg.evaluate("""() => {
+          const meta = document.querySelector('.card-meta'), title = document.querySelector('.card-title');
+          const price = document.querySelector('.card-price b'), top = document.querySelector('.card-top');
+          const mcs = getComputedStyle(meta), tcs = getComputedStyle(title), pcs = getComputedStyle(price);
+          return {metaWS: mcs.whiteSpace, metaLines: Math.round(meta.getBoundingClientRect().height / parseFloat(mcs.lineHeight)),
+                  metaFs: parseFloat(mcs.fontSize), titleFs: parseFloat(tcs.fontSize), titleFw: Number(tcs.fontWeight),
+                  titleLs: parseFloat(tcs.letterSpacing), priceFs: parseFloat(pcs.fontSize), priceFw: Number(pcs.fontWeight),
+                  topH: Math.round(top.getBoundingClientRect().height)};
+        }""")
+        ck.add("V12h", "4줄 위계 — 메타 1줄 고정(11~12.5px) · 제목 14.5~15px(700·자간 -0.02em 이하) · 가격 16px+(800)",
+               typo["metaWS"] == "nowrap" and typo["metaLines"] == 1 and 11 <= typo["metaFs"] <= 12.6
+               and 14.4 <= typo["titleFs"] <= 15.2 and typo["titleFw"] >= 700 and typo["titleLs"] <= -0.2
+               and typo["priceFs"] >= 16 and typo["priceFw"] >= 800 and typo["topH"] <= 26, typo)
+
+        font = pg.evaluate("""() => ({
+          link: Array.from(document.querySelectorAll('link')).some(l => /pretendard/i.test(l.href || '')),
+          family: getComputedStyle(document.body).fontFamily,
+          loaded: Array.from(document.fonts).filter(f => /Pretendard/i.test(f.family) && f.status === 'loaded').length,
+          check: document.fonts.check('700 15px "Pretendard Variable"', '중고 방음부스 1938')
+        })""")
+        ck.add("V12i", "Pretendard CDN 정상 로드 — link·본문 적용·폰트 페이스 loaded·체크 통과",
+               font["link"] and font["family"].lstrip('"').startswith("Pretendard") and font["loaded"] >= 1 and font["check"], font)
+
+        quick = pg.eval_on_selector_all("#quickbar .qchip", "els => els.map(e => e.textContent)")
+        qfit = pg.evaluate("(() => { const c = document.getElementById('quickbar'); return {sw: c.scrollWidth, cw: c.clientWidth}; })()")
+        ck.add("V12j", "상단 빠른 용도 칩 5개(전체·피아노·보컬·관악·방송) — 390 가로 스크롤 없이 한 줄",
+               quick == ["전체", "피아노", "보컬", "관악", "방송"] and qfit["sw"] <= qfit["cw"] + 1, (quick, qfit))
+        pg.locator('#quickbar .qchip[data-quick="piano"]').click()
+        pg.wait_for_timeout(200)
+        ck.add("V12k", "빠른 '피아노' 칩 → 3건 · purpose=piano · 칩 활성·활성 필터 칩 표시",
+               pg.locator(".card").count() == 3 and "purpose=piano" in pg.url
+               and pg.locator('#quickbar .qchip[data-quick="piano"][aria-pressed="true"]').count() == 1
+               and pg.locator("#activebar .fchip").count() == 1, pg.url)
+        pg.locator('#quickbar .qchip[data-quick="piano"]').click()
+        pg.wait_for_timeout(200)
+        ck.add("V12l", "활성 빠른 칩 다시 누르면 해제 → 9건 · 쿼리 없음",
+               pg.locator(".card").count() == 9 and "?" not in pg.url
+               and pg.locator('#quickbar .qchip[data-quick=""][aria-pressed="true"]').count() == 1, pg.url)
+
+        mfit = pg.evaluate("(() => { const c = document.getElementById('mchips'); return {sw: c.scrollWidth, cw: c.clientWidth, n: c.children.length}; })()")
+        ck.add("V12m", "상단 필터 칩 6개 390 한 줄 수납(가로 스크롤 0)",
+               mfit["n"] == 6 and mfit["sw"] <= mfit["cw"] + 1, mfit)
+
+        ovl = pg.eval_on_selector_all(".card-bottom", """els => els.map(e => {
+          const r = e.getBoundingClientRect(); const p = e.querySelector('.card-price'); const a = e.querySelector('.card-acts');
+          return {ov: Math.round((p ? p.getBoundingClientRect().right : 0) - (a ? a.getBoundingClientRect().left : 0)),
+                  out: Math.round((a ? a.getBoundingClientRect().right : 0) - r.right), sw: e.scrollWidth - e.clientWidth};
+        })""")
+        ck.add("V12n", "가격·버튼 겹침 0 · 카드 밖 넘침 0 (390 리스트형)",
+               all(o["ov"] <= 0 and o["out"] <= 1 and o["sw"] <= 1 for o in ovl),
+               [o for o in ovl if o["ov"] > 0 or o["out"] > 1 or o["sw"] > 1][:2] or "9건 정상")
+
+        hero_cap = pg.inner_text(".hero-cap")
+        ck.add("V12o", "자체 도면 고지 — 실제 사진 아님·치수 비율·면적 외경 기준",
+               "자체 도면" in hero_cap and "실제 사진 아님" in hero_cap and "외경 기준" in hero_cap, hero_cap[:70])
+        ck.add("V12p", "이전설치 금액·요금 추정 표시 0 (견적 링크만)",
+               not any(w in html for w in ["이전설치비", "예상 금액", "예상 비용", "설치비 "]))
+
         # ---------- V4 필터 390 ----------
         pg.locator('#mchips .chip[data-open="purpose"]').click()
         pg.wait_for_timeout(150)
@@ -245,7 +383,7 @@ def main():
         ck.add("V4c", "활성 필터 칩 + 조건 초기화 노출",
                pg.locator("#activebar .fchip").count() == 1 and "피아노" in pg.inner_text("#activebar")
                and pg.locator("#activebar .reset").is_visible())
-        pg.screenshot(path=str(out / "beta-filter-390.png"))
+        pg.screenshot(path=str(out / "after-filter-390.png"))
         pg.locator('#mchips .chip[data-open="size"]').click()
         pg.wait_for_timeout(120)
         pg.locator('#modal .sopt[data-val="double"]').click()
@@ -305,7 +443,20 @@ def main():
                rows == 2 and detail_txt.count("이 매물 이전설치 견적") == 2
                and "판매자·중개인이 아니며" in detail_txt and "변동될 수 있습니다" in detail_txt,
                f"rows={rows}")
-        pg.screenshot(path=str(out / "beta-detail-390.png"))
+        dt = pg.evaluate("""() => ({
+          plan: !!document.querySelector('#modal .dt-plan svg.plan[data-plan="proportional"]'),
+          cap: (document.querySelector('#modal .dt-plan .thumb-cap') || {}).textContent || '',
+          area: (document.querySelector('#modal .dt-area .area-badge') || {}).textContent || '',
+          spec: (document.querySelector('#modal .dt-spec') || {}).innerText || '',
+          title: (document.querySelector('#modal .dt-title') || {}).textContent || '',
+          priceNote: document.querySelector('#modal .dt-price em') ? document.querySelector('#modal .dt-price em').textContent : ''
+        })""")
+        ck.add("V6c", "상세 시트 — 도면 확대·면적 배지(0.8평·2.6㎡)·치수/예상 면적 스펙·출처별 가격 상이 문구",
+               dt["plan"] and "실제 사진 아님" in dt["cap"] and dt["area"] == "0.8평 · 2.6㎡"
+               and "예상 면적" in dt["spec"] and "치수(외경)" in dt["spec"]
+               and "1,750 × 1,500 × 2,150 mm" in dt["spec"] and "출처별 가격 상이" in dt["priceNote"],
+               (dt["cap"], dt["area"], dt["priceNote"]))
+        pg.screenshot(path=str(out / "after-detail-390.png"))
         pg.keyboard.press("Escape")
         pg.wait_for_timeout(150)
         ck.add("V6b", "Esc → 상세 시트 닫힘", not pg.locator("#modal").is_visible())
@@ -331,19 +482,65 @@ def main():
         sw = pg.evaluate("document.documentElement.scrollWidth")
         ck.add("V8a", "360 가로 넘침 0 · 9건 · 에러 0",
                sw <= 360 and pg.locator(".card").count() == 9 and not errs3 and not cerrs3, f"scrollWidth={sw}")
-        pg.screenshot(path=str(out / "beta-360.png"))
+        pg.screenshot(path=str(out / "after-360.png"))
         pg.locator('#mchips .chip[data-open="price"]').click()
         pg.wait_for_timeout(120)
         min_h = pg.evaluate("""() => {
-          const sel = ['#mchips .chip', '.card .src', '.card .cta', '.card .more', '.card .badge', '#modal .sopt', '#sort', '.brand'];
+          const sel = ['#mchips .chip', '.qchip', '.vbtn', '.card .src', '.card .cta', '.card .more', '.card .thumb', '.card .badge', '#modal .sopt', '#sort', '.brand'];
           const out = {};
           sel.forEach(s => { out[s] = Math.min(...Array.from(document.querySelectorAll(s)).filter(e => e.offsetParent !== null).map(e => e.getBoundingClientRect().height)); });
           return out;
         }""")
         small = {k: round(v, 1) for k, v in min_h.items() if k != ".card .badge" and v < 44}
-        ck.add("V8b", "터치 높이 44px 이상 (칩·출처·CTA·자세히·시트 옵션·정렬)", not small, small or min_h)
+        ck.add("V8b", "터치 높이 44px 이상 (칩·빠른 칩·보기 토글·출처·CTA·썸네일·시트 옵션·정렬)", not small, small or min_h)
         fs = pg.evaluate("parseFloat(getComputedStyle(document.querySelector('.notice .notice-main')).fontSize)")
         ck.add("V8c", "고지 1줄 글자 14px 이상", fs >= 14, fs)
+        ctx.close()
+
+        # ---------- V13 뷰 전환 [리스트형 | 카드형] (390) ----------
+        ctx, pg, errs6, cerrs6, _ = new_page(browser, 390, 844)
+        pg.goto(f"{BASE}/market-beta.html", wait_until="networkidle")
+        pg.wait_for_selector(".card")
+        pg.wait_for_timeout(300)
+        ck.add("V13a", "기본 리스트형 — 카드형 버튼 눌림 아님",
+               pg.locator("#grid.view-list").count() == 1 and pg.locator('.vbtn[data-view="card"][aria-pressed="false"]').count() == 1)
+        pg.locator('.vbtn[data-view="card"]').click()
+        pg.wait_for_timeout(350)
+        cv = pg.evaluate("""() => ({
+          cls: document.getElementById('grid').className,
+          cols: getComputedStyle(document.getElementById('grid')).gridTemplateColumns.split(' ').length,
+          url: location.href,
+          st: (() => { try { return localStorage.getItem('beo_market_view_v1'); } catch (e) { return null; } })(),
+          pressed: document.querySelector('.vbtn[data-view="card"]').getAttribute('aria-pressed'),
+          sw: document.documentElement.scrollWidth,
+          thumbs: Array.from(document.querySelectorAll('.view-card .card .thumb')).map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }),
+          overflow: Array.from(document.querySelectorAll('.view-card .card')).filter(e => e.scrollWidth > e.clientWidth + 1).length,
+          titleFs: parseFloat(getComputedStyle(document.querySelector('.view-card .card-title')).fontSize)
+        })""")
+        ck.add("V13b", "카드형 전환 — grid.view-card · 2열 · URL view=card · localStorage 저장 · pressed",
+               "view-card" in cv["cls"] and cv["cols"] == 2 and "view=card" in cv["url"] and cv["st"] == "card"
+               and cv["pressed"] == "true", cv)
+        ck.add("V13c", "카드형 390 — 가로 넘침 0 · 카드 넘침 0 · 정사각 썸네일(2열 174px)",
+               cv["sw"] <= 390 and cv["overflow"] == 0 and len(cv["thumbs"]) == 9
+               and all(abs(t[0] - t[1]) <= 1 for t in cv["thumbs"]) and cv["thumbs"][0][0] >= 150,
+               (cv["sw"], cv["overflow"], cv["thumbs"][:2]))
+        ck.add("V13d", "카드형 — 카드 9장 · 카드별 CTA 2개 · 칩·가격 유지 · 에러 0",
+               pg.locator(".card").count() == 9 and pg.locator(".card .cta-primary").count() == 9
+               and pg.locator(".card .cta-ghost").count() == 9 and pg.locator(".card .area-badge").count() == 9
+               and not errs6 and not cerrs6, (errs6 + cerrs6)[:2])
+        pg.screenshot(path=str(out / "after-card-390.png"))
+        pg.screenshot(path=str(out / "after-card-390-full.png"), full_page=True)
+        pg.reload(wait_until="networkidle")
+        pg.wait_for_selector(".card")
+        pg.wait_for_timeout(300)
+        ck.add("V13e", "새로고침 후에도 카드형 유지 (localStorage)",
+               pg.locator("#grid.view-card").count() == 1 and pg.locator('.vbtn[data-view="card"][aria-pressed="true"]').count() == 1)
+        pg.locator('.vbtn[data-view="list"]').click()
+        pg.wait_for_timeout(300)
+        ck.add("V13f", "리스트형 복귀 — grid.view-list · 1열 · URL view 제거 · 저장 list",
+               pg.locator("#grid.view-list").count() == 1 and "view=" not in pg.url
+               and pg.evaluate("(() => { try { return localStorage.getItem('beo_market_view_v1'); } catch (e) { return null; } })()") == "list"
+               and pg.locator('.vbtn[data-view="list"][aria-pressed="true"]').count() == 1, pg.url)
         ctx.close()
 
         # ---------- V9 이전설치 직결 e2e ----------
@@ -378,7 +575,7 @@ def main():
                "1,000,000" not in pg.inner_text("body") and "1000000" not in pg.inner_text("body"))
         pg.evaluate("() => { const el = document.getElementById('listing-auto') || document.getElementById('listing-link'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center' }); }")
         pg.wait_for_timeout(350)
-        pg.screenshot(path=str(out / "beta-reloc-prefill-390.png"))
+        pg.screenshot(path=str(out / "after-reloc-prefill-390.png"))
         ck.add("V9d", "제출 0 (접수 완료 화면 안 뜸 · done 숨김)", not pg.locator("#done").is_visible()
                and pg.locator("#q-form").is_visible())
         ck.add("V9e", "콘솔/JS 에러 0 (relocation)", not errs4 and not cerrs4, (errs4 + cerrs4)[:3])
@@ -410,17 +607,65 @@ def main():
         sw = pg.evaluate("document.documentElement.scrollWidth")
         cols = pg.evaluate("getComputedStyle(document.getElementById('grid')).gridTemplateColumns.split(' ').length")
         side_vis = pg.locator("#side").is_visible()
-        ck.add("V11a", "1440 — 좌측 필터 패널 · 3열 그리드 · 가로 넘침 0 · 에러 0",
-               side_vis and cols == 3 and sw <= 1440 and not errs5 and not cerrs5,
-               f"side={side_vis} cols={cols} sw={sw}")
-        pg.screenshot(path=str(out / "beta-1440.png"))
-        pg.screenshot(path=str(out / "beta-1440-full.png"), full_page=True)
+        ck.add("V11a", "1440 — 좌측 필터 패널 · 기본 리스트형 1열 · 가로 넘침 0 · 에러 0",
+               side_vis and cols == 1 and pg.locator("#grid.view-list").count() == 1 and sw <= 1440
+               and not errs5 and not cerrs5, f"side={side_vis} cols={cols} sw={sw}")
+        th1440 = pg.eval_on_selector_all(".card .thumb", "els => els.slice(0, 3).map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; })")
+        ck.add("V11b", "1440 리스트형 — 확대 썸네일 112px 정사각 · 비례 도면 유지",
+               len(th1440) == 3 and all(t[0] == t[1] == 112 for t in th1440), th1440)
+        pg.screenshot(path=str(out / "after-1440.png"))
+        pg.screenshot(path=str(out / "after-1440-full.png"), full_page=True)
+        pg.locator('.vbtn[data-view="card"]').click()
+        pg.wait_for_timeout(450)
+        cols2 = pg.evaluate("getComputedStyle(document.getElementById('grid')).gridTemplateColumns.split(' ').length")
+        ck.add("V11c", "1440 카드형 전환 — 3열 갤러리 · 가로 넘침 0",
+               pg.locator("#grid.view-card").count() == 1 and cols2 == 3
+               and pg.evaluate("document.documentElement.scrollWidth") <= 1440, f"cols={cols2}")
+        pg.screenshot(path=str(out / "after-1440-card.png"))
         ctx.close()
 
         browser.close()
     srv.shutdown()
 
-    for fn in ["beta-390.png", "beta-filter-390.png", "beta-reloc-prefill-390.png", "beta-1440.png"]:
+    # ---------- 00-compare-390.png (BEFORE | AFTER 리스트형 | AFTER 카드형) ----------
+    before = None
+    for cand in [out / "before-390.png", out / "beta-390.png"]:
+        if cand.exists():
+            before = cand
+            break
+    try:
+        from PIL import Image, ImageDraw, ImageFont
+        after_list = out / "after-list-390.png"
+        after_card = out / "after-card-390.png"
+        if before and after_list.exists() and after_card.exists():
+            ims = [Image.open(x).convert("RGB") for x in (before, after_list, after_card)]
+            H = max(i.height for i in ims)
+            ims = [i.resize((int(i.width * H / i.height), H)) for i in ims]
+            pad, gap, band = 28, 24, 78
+            W = pad * 2 + sum(i.width for i in ims) + gap * 2
+            canvas = Image.new("RGB", (W, band + H + pad), (233, 229, 220))
+            dr = ImageDraw.Draw(canvas)
+            fp = "/usr/share/fonts/pickle-hwp/NotoSansCJKkr-Regular.ttf"
+            font = ImageFont.truetype(fp, 30) if os.path.exists(fp) else ImageFont.load_default()
+            small = ImageFont.truetype(fp, 22) if os.path.exists(fp) else ImageFont.load_default()
+            labels = ["BEFORE · 기존 카드 (390×844)", "AFTER · 리스트형 (기본)", "AFTER · 카드형 (갤러리)"]
+            colors = [(70, 74, 70), (27, 110, 96), (27, 110, 96)]
+            x = pad
+            for im, lab, col in zip(ims, labels, colors):
+                dr.text((x + 4, 20), lab, font=font, fill=col)
+                canvas.paste(im, (x, band))
+                dr.rectangle([x - 1, band - 1, x + im.width, band + H], outline=(14, 16, 15))
+                x += im.width + gap
+            canvas.save(out / "00-compare-390.png")
+            ck.add("IMG", "캡처 00-compare-390.png (BEFORE | AFTER 리스트형 | AFTER 카드형)",
+                   (out / "00-compare-390.png").stat().st_size > 50000, f"{canvas.size}")
+        else:
+            ck.add("IMG", "캡처 00-compare-390.png", False, "before/after 캡처 없음")
+    except Exception as e:  # noqa: BLE001
+        ck.add("IMG", "캡처 00-compare-390.png", False, str(e)[:160])
+
+    for fn in ["after-list-390.png", "after-card-390.png", "after-1440.png", "after-detail-390.png",
+               "after-filter-390.png", "after-reloc-prefill-390.png", "after-360.png", "after-1440-card.png"]:
         p = out / fn
         ck.add("IMG", f"캡처 {fn}", p.exists() and p.stat().st_size > 20000, f"{p.stat().st_size if p.exists() else 0}B")
 
