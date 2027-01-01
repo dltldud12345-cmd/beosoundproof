@@ -21,8 +21,14 @@ const LAB_CHARACTER_ENABLED = true;
    정식 configurator.html 도 이 파일 하나를 같이 쓰되(중복 코드 0), 룸 어쿠스틱 옵션 섹션·3D 장착·
    사양 요약·별도 상담 배지·사양 텍스트·공유 코드·저장 조합에서 모두 빠진다(화면·문구 노출 0건).
    베타 테스트와 향후 재오픈은 configurator-beta.html 그대로 — 경로로만 갈린다. */
-const IS_BETA_PAGE = /configurator-beta\.html$/.test(location.pathname);
+/* 2027-01-01 — 확장자 없는 /configurator-beta 도 베타로 판별한다(GitHub Pages 가 200 으로 서빙). */
+const IS_BETA_PAGE = /\/configurator-beta(?:\.html)?$/.test(location.pathname);
 const ROOM_ACOUSTIC = IS_BETA_PAGE;
+/* 2027-01-01 — 계약금 결제(checkout-beta.html)는 베타 페이지 전용. 정식 configurator.html 에서는
+   견적 영역 #payZone · 상담 모달 .modal-pay · [data-checkout-3d] 클릭을 모두 닫아
+   상담·견적 신청(quote.html) 동선만 남긴다. */
+const DEPOSIT_CHECKOUT_ENABLED = IS_BETA_PAGE;
+if (!DEPOSIT_CHECKOUT_ENABLED) document.querySelectorAll('.modal-pay').forEach(el => el.remove());
 
 /* ============================ [1] 단가 · 판매가 엔진 ============================
    가격 계산은 **assets/ps-pricing.js** 한 곳에서만 한다.
@@ -2817,6 +2823,7 @@ function buildPanel(){
       <p class="big-note" id="bigNote" hidden>${CONSULT_BADGE_HTML} 대형 규격·옵션 구성은 부스 본체와 음향·추가 품목을 분리해 맞춤 상담으로 안내드립니다.</p>
       <dl class="est" id="estList"></dl>
       <p class="est-month" id="estMonth"></p>
+      ${DEPOSIT_CHECKOUT_ENABLED ? `
       <div class="pay-zone" id="payZone">
         <div class="pz-top">
           <span class="pz-k">계약금만 결제하고 일정 확정</span>
@@ -2828,7 +2835,7 @@ function buildPanel(){
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M12 5l7 7-7 7"/></svg>
         </button>
         <p class="pz-note">이름·연락처·설치 지역 세 칸만 적으면 됩니다. 잔금은 실측 후 총액에서 계약금을 뺀 금액으로 안내드립니다.</p>
-      </div>
+      </div>` : ''}
       <div class="inc">
         <b id="incTitle">${lowCeilOn() ? '기본 포함' : '기본 포함 7가지'} — 따로 값을 받지 않습니다</b>
         <ul>${includedNow().map(i => `<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>${i}</li>`).join('')}</ul>
@@ -4517,7 +4524,7 @@ function checkoutData(){
   const inn = innerDims();
   const dep = depositOf(est.base);
   return {
-    v: 1, ts: Date.now(), from: '3d', sv: 'b',
+    v: 1, ts: Date.now(), from: '3d', sv: IS_BETA_PAGE ? 'b' : '',
     tier: state.model, tierName: modelName(),
     w: state.w, d: state.d, h: PRICE_H,
     innerW: inn.w, innerD: inn.d,
@@ -4537,6 +4544,7 @@ function checkoutData(){
 }
 
 function goCheckout(){
+  if (!DEPOSIT_CHECKOUT_ENABLED) return;
   const data = checkoutData();
   try { sessionStorage.setItem(CHECKOUT_KEY, JSON.stringify(data)); }
   catch (e){ /* 용량·보안 설정으로 저장이 막혀도 URL 로 그대로 넘어갑니다 */ }
@@ -4553,6 +4561,7 @@ function goCheckout(){
 
 /* 견적 박스의 결제 줄 — 금액이 바뀔 때마다 기본 트림 50% 계약금을 다시 맞춥니다 */
 function syncPayZone(est){
+  if (!DEPOSIT_CHECKOUT_ENABLED) return;
   const dep = $('#pzDep');
   if (!dep) return;
   const d = depositOf(est && est.base ? est.base : estimate().base);
@@ -4569,6 +4578,7 @@ document.addEventListener('click', e => {
   const b = e.target && e.target.closest ? e.target.closest('[data-checkout-3d]') : null;
   if (!b) return;
   e.preventDefault();
+  if (!DEPOSIT_CHECKOUT_ENABLED) return;
   gaCta('checkout_deposit', b.closest('.modal') ? 'modal' : (b.closest('.panel-foot') ? 'panel_foot' : 'panel'));
   goCheckout();
 }, true);
