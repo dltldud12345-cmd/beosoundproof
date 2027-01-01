@@ -280,11 +280,25 @@
 <link rel="preload" href="assets/fonts/beo-menu-500.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<!-- 2026-12-30 · 렌더 블로킹 해제 — 외부 CSS 2종(스와이퍼·포토스와이퍼)을 preload(as=style)+onload 로 비차단 로드(JS 없으면 noscript 로 그대로 로드) -->
-<link rel="preload" as="style" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" onload="this.onload=null;this.rel='stylesheet'">
-<link rel="preload" as="style" href="https://cdn.jsdelivr.net/npm/photoswipe@5.4.4/dist/photoswipe.css" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/photoswipe@5.4.4/dist/photoswipe.css"></noscript>
-<script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js" defer></script>
+<!-- 2027-01-01 · 외부 라이브러리 2종(스와이퍼·포토스와이퍼) —
+     스와이퍼(JS·CSS)는 ≤1023px 인증서·사례 캐러셀에서만 쓰므로 그 폭에서만 파싱 초기에 시작하고(>1023px 정적 그리드는 받지 않는다 · 시작 타이밍은 종전과 같아 레이아웃 이동 0),
+     포토스와이퍼(CSS)는 사례 뷰어를 열 때 assets/index-ui.js 가 불러온다. (JS 없으면 캐러셀은 기존 그리드 폴백 그대로) -->
+<script>
+(function(){
+  if (!window.matchMedia || !window.matchMedia('(max-width:1023px)').matches) return;
+  window.__beoSwiperLoading = true;
+  var cs = document.currentScript;
+  var l = document.createElement('link');
+  l.rel = 'stylesheet'; l.href = 'https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css';
+  /* 원래 preload 가 있던 자리(인라인 <style> 앞)에 넣어 캐스케이드 순서를 종전과 같게 둔다 */
+  if (cs && cs.parentNode) cs.parentNode.insertBefore(l, cs.nextSibling); else document.head.appendChild(l);
+  var s = document.createElement('script');
+  s.src = 'https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js';
+  s.async = true;
+  s.onload = function(){ if (window.Swiper && window.__beoOnSwiper) window.__beoOnSwiper(); };
+  document.head.appendChild(s);
+})();
+</script>
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.3.32/dist/lenis.min.js" defer></script>
 <style>
   /* ============ tokens ============ */
@@ -688,7 +702,7 @@
   .foot-top{display:grid;grid-template-columns:1.3fr 1fr 1fr 1.05fr .8fr;gap:clamp(20px,3vw,44px);padding-bottom:48px;border-bottom:1px solid rgba(244,241,234,.12)}
   .foot-brand img{height:26px;width:auto}
   .foot-brand p{margin-top:16px;max-width:340px;font-size:var(--fs-4);line-height:1.78;color:rgba(244,241,234,.55)}
-  .foot-col h4{margin-bottom:16px;font-size:var(--fs-2);font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:rgba(244,241,234,.6)}
+  .foot-col h3{margin-bottom:16px;font-size:var(--fs-2);font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:rgba(244,241,234,.6)}
   .foot-col a{display:flex;align-items:center;min-height:44px;font-size:var(--fs-4);color:rgba(244,241,234,.78);transition:color .2s}
   .foot-col a:hover{color:#fff}
   .foot-routes{margin-top:24px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 8px;padding-top:24px;border-top:1px solid rgba(244,241,234,.12)}
@@ -2144,7 +2158,7 @@ html.mk-open{overflow:hidden}
 
     <div class="certbar swiper rv" id="certSwiper">
       <div class="swiper-wrapper">
-      <article class="cert swiper-slide">
+      <div class="cert swiper-slide">
         <div class="cert-top"><span>바닥재 · 01</span><span>3건</span></div>
         <p class="cert-brand"><strong>한솔홈데코</strong><span>강화마루</span></p>
         <p class="cert-desc">부스 바닥 마감에 쓰는 강화마루. 환경표지 인증과 KS 제품인증, 공인기관 시험성적서를 함께 갖춘 제품으로 시공합니다.</p>
@@ -2156,9 +2170,9 @@ html.mk-open{overflow:hidden}
         <div class="cert-open">
           <button type="button" data-cert="tpl-hansol" data-cert-title="한솔홈데코 환경표지 인증서" data-cert-desc="제32766호 · 한국환경산업기술원 · 2025.03.25 발급" aria-haspopup="dialog">인증서 원본 보기 <i aria-hidden="true">+</i></button>
         </div>
-      </article>
+      </div>
 
-      <article class="cert swiper-slide">
+      <div class="cert swiper-slide">
         <div class="cert-top"><span>출입문 · 창 · 02</span><span>2건</span></div>
         <p class="cert-brand"><strong>(주)윈체</strong><span>문세트 · 창세트</span></p>
         <p class="cert-desc">부스 출입문과 시창에 쓰는 합성수지 문·창세트. 문세트와 창세트 모두 KS 제품인증을 받은 제품입니다.</p>
@@ -2169,9 +2183,9 @@ html.mk-open{overflow:hidden}
         <div class="cert-open">
           <button type="button" data-cert="tpl-winche" data-cert-title="윈체 KS 제품인증서" data-cert-desc="문세트 KS F 3109 · 창세트 KS F 3117 · 한국건설생활환경시험연구원" aria-haspopup="dialog">인증서 2건 보기 <i aria-hidden="true">+</i></button>
         </div>
-      </article>
+      </div>
 
-      <article class="cert swiper-slide">
+      <div class="cert swiper-slide">
         <div class="cert-top"><span>흡음 마감재 · 03</span><span>3건</span></div>
         <p class="cert-brand"><strong>(주)비앤비</strong><span>아트보드</span></p>
         <p class="cert-desc">벽체 흡음 마감에 쓰는 폴리에스터 아트보드. 흡음 성능과 방염 성능을 공인기관 시험으로 확인한 자재입니다.</p>
@@ -2183,7 +2197,7 @@ html.mk-open{overflow:hidden}
         <div class="cert-open">
           <button type="button" data-cert="tpl-bnb" data-cert-title="비앤비 KCL 흡음성적서" data-cert-desc="CT26-041874K · 한국건설생활환경시험연구원 · 2026.06.23" aria-haspopup="dialog">성적서 원본 보기 <i aria-hidden="true">+</i></button>
         </div>
-      </article>
+      </div>
       </div>
       <div class="swiper-pagination cert-pag" aria-hidden="true"></div>
     </div>
@@ -3518,7 +3532,11 @@ html.mk-open{overflow:hidden}
 
 <!-- ================= FINAL CTA ================= -->
 <section class="cta-band" id="contact" aria-labelledby="contactTitle" data-ga-sec="contact" data-ga-name="상담문의">
-  <img class="band-bg" src="assets/studio-best-1000.webp" srcset="assets/studio-best-400.webp 400w, assets/studio-best-700.webp 700w, assets/studio-best-800.webp 800w, assets/studio-best-1000.webp 1000w, assets/studio-best-1500.webp 1500w" sizes="100vw" width="1000" height="750" alt="" loading="lazy" decoding="async" aria-hidden="true">
+  <!-- 2027-01-01 · 모바일(≤640px)은 히어로와 같은 1000w 상한(DPR3 390px = 2.56×) — 1500w(239KB) 대신 1000w(106KB)를 받는다 -->
+  <picture style="display:contents">
+    <source media="(max-width:640px)" type="image/webp" srcset="assets/studio-best-400.webp 400w, assets/studio-best-700.webp 700w, assets/studio-best-800.webp 800w, assets/studio-best-1000.webp 1000w" sizes="100vw">
+    <img class="band-bg" src="assets/studio-best-1000.webp" srcset="assets/studio-best-400.webp 400w, assets/studio-best-700.webp 700w, assets/studio-best-800.webp 800w, assets/studio-best-1000.webp 1000w, assets/studio-best-1500.webp 1500w" sizes="100vw" width="1000" height="750" alt="" loading="lazy" decoding="async" aria-hidden="true">
+  </picture>
   <div class="wrap">
     <div class="rv">
       <p class="eyebrow">Get Started</p>
@@ -3548,7 +3566,7 @@ html.mk-open{overflow:hidden}
         <p>공간에 맞춰 설계하는 맞춤 방음부스. 10년+ 직영 시공팀이 설계·재단·시공·이전까지 직접 합니다.</p>
       </div>
       <nav class="foot-col" aria-label="제품 및 시공">
-        <h4>제품 · 시공</h4>
+        <h3>제품 · 시공</h3>
         <a href="configurator.html">3D 견적 시뮬레이터</a>
         <a href="quote.html">신규 설치 간편 견적</a>
         <a href="relocation.html">이전설치 간편 견적</a>
@@ -3560,7 +3578,7 @@ html.mk-open{overflow:hidden}
         <a href="floorplan-beta.html">자동 도면 체험</a>
       </nav>
       <nav class="foot-col" aria-label="소식 및 채널">
-        <h4>소식</h4>
+        <h3>소식</h3>
         <a href="https://blog.naver.com/beosoundproof" target="_blank" rel="noopener">네이버 블로그</a>
         <a href="https://www.instagram.com/beo_soundproof" target="_blank" rel="noopener">인스타그램 @beo_soundproof</a>
         <a href="https://www.youtube.com/@beosoundproof" target="_blank" rel="noopener">유튜브 @beosoundproof</a>
@@ -3569,14 +3587,14 @@ html.mk-open{overflow:hidden}
         <a href="https://www.soomgo.com/profile/users/14549823" target="_blank" rel="noopener">숨고 프로필 · 후기</a>
       </nav>
       <nav class="foot-col" aria-label="상담 및 구매">
-        <h4>상담 · 구매</h4>
+        <h3>상담 · 구매</h3>
         <a href="https://pf.kakao.com/_xgjLvX" target="_blank" rel="noopener">카카오톡 채널</a>
         <a href="https://smartstore.naver.com/beosoundproof" target="_blank" rel="noopener">네이버 스마트스토어</a>
         <a href="https://m.bunjang.co.kr/shops/10707079/products" target="_blank" rel="noopener">번개장터 중고부스</a>
         <a href="tel:01030015906">전화 상담 010-3001-5906</a>
       </nav>
       <nav class="foot-col" aria-label="이용 안내">
-        <h4>이용 안내</h4>
+        <h3>이용 안내</h3>
         <a href="terms.html">이용약관</a>
         <a href="privacy.html">개인정보처리방침</a>
         <a href="#faq">자주 묻는 질문</a>
@@ -3629,7 +3647,7 @@ html.mk-open{overflow:hidden}
 </div>
 
 <!-- project lightbox -->
-<script defer src="assets/index-case-site-data.js?v=20270101a"></script>
+<!-- 2027-01-01 · 시공사례 라이트박스 데이터(index-case-site-data.js)는 #cases 섹션 800px 전에 index-ui.js 가 불러온다 -->
 
 <div class="lbox" id="lbox" hidden>
   <div class="lbox-inner" role="dialog" aria-modal="true" aria-label="시공사례 크게 보기">
@@ -3655,13 +3673,12 @@ html.mk-open{overflow:hidden}
   </div>
 </div>
 
-<script defer src="assets/index-ui.js?v=20270101b"></script>
+<script defer src="assets/index-ui.js?v=20270101c"></script>
 <script defer src="assets/index-proc.js?v=20261231d"></script>
 <script defer src="assets/index-ga4.js?v=20261231d"></script>
 <script defer src="assets/index-lenis.js?v=20261231d"></script>
 
-<!-- 중고부스 위탁·매칭 매물 목록·등록 (정식 index.html Supabase 마켓 스크립트 · 2026-12-26 승격 이식) -->
-<script defer src="assets/index-market.js?v=20261231d"></script>
+<!-- 중고부스 위탁·매칭 매물 목록·등록 (index-market.js) — 2027-01-01 · #used 섹션 400px 전 또는 #used/#chat= 진입 시 index-ui.js 가 불러온다 -->
 
 <!-- GA4 gtag.js — window.load 이후에 비동기로 불러와 초기 렌더·LCP가 대역폭을 다투지 않게 한다 (정식 index.html 방식) -->
 <script defer src="assets/index-gtag.js?v=20261231d"></script>
