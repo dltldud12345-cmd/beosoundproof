@@ -3828,6 +3828,27 @@
   .td-notice{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;border-radius:var(--r-md);background:#FFF7E6;border:1px solid rgba(201,164,90,.5);color:#6E5210;font-size:var(--fs-2);font-weight:800;line-height:1.5}
   .td-notice-t{flex:1 1 auto;min-width:0}
   .td-notice-go{flex:0 0 auto;min-height:44px;padding:0 12px;border-radius:var(--r-md);border:1px solid rgba(201,164,90,.6);background:#fff;color:#6E5210;font-size:var(--fs-2);font-weight:800;font-family:inherit}
+  /* 🚨 2027-01-01 P0 — 오늘 날짜인데 신규·상담중이라 일정에서 숨겨진 현장 안전망 배너 + 인라인 복구 목록 */
+  .td-hidebar{display:block;border:1px solid #EBCB82;border-radius:var(--r-md);background:#FFF8E8;color:#7A4A06;min-width:0;overflow:hidden}
+  .td-hidebar-hit{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;width:100%;min-height:44px;padding:10px 12px;border:0;background:transparent;color:inherit;font-family:inherit;text-align:left;cursor:pointer}
+  .td-hidebar-hit:active{background:#FFF0D2}
+  .td-hidebar-hit:focus-visible{outline:0;box-shadow:inset 0 0 0 3px rgba(46,156,134,.35)}
+  .td-hidebar-txt{flex:1 1 190px;min-width:0;font-size:var(--fs-2);font-weight:800;line-height:1.5;letter-spacing:-.01em;overflow-wrap:anywhere;word-break:keep-all}
+  .td-hidebar-txt b{font-weight:900;white-space:nowrap}
+  .td-hidebar-go{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:32px;padding:0 12px;border:1px solid #C9A45A;border-radius:var(--r-pill);background:#fff;font-size:var(--fs-2);font-weight:900;letter-spacing:-.01em;line-height:1.2;white-space:nowrap}
+  .td-hidebar-list{display:grid;gap:8px;min-width:0}
+  .td-hide-row{display:grid;gap:8px;padding:12px 14px;border:1px solid #EBCB82;border-radius:var(--r-md);background:#FFFDF7;min-width:0}
+  .td-hide-row-h{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;min-width:0}
+  .td-hide-name{font-size:var(--fs-4);font-weight:900;letter-spacing:-.02em;line-height:1.35;color:var(--ink);min-width:0;overflow-wrap:anywhere}
+  .td-hide-stg{display:inline-flex;align-items:center;min-height:24px;padding:0 9px;border-radius:var(--r-pill);background:#E3EDFC;color:#1D4FA8;font-size:var(--fs-1);font-weight:900;white-space:nowrap}
+  .td-hide-stg[data-td-hide-stg="new"]{background:var(--soft);color:var(--ink2)}
+  .td-hide-meta{font-size:var(--fs-2);font-weight:700;line-height:1.55;color:var(--body);overflow-wrap:anywhere;word-break:keep-all}
+  .td-hide-act{display:flex;flex-wrap:wrap;gap:8px;min-width:0}
+  .td-hide-fix{flex:1 1 160px;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 12px;border:1px solid #1E7564;border-radius:12px;background:linear-gradient(180deg,#2FA48D 0%,#1E7564 100%);color:#fff;font-family:inherit;font-size:var(--fs-2);font-weight:900;letter-spacing:-.01em;line-height:1.2;white-space:nowrap;cursor:pointer}
+  .td-hide-fix:active{transform:translateY(1px)}
+  .td-hide-fix:disabled{opacity:.6}
+  .td-hide-more{flex:0 1 auto;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink2);font-family:inherit;font-size:var(--fs-2);font-weight:800;letter-spacing:-.01em;line-height:1.2;white-space:nowrap;cursor:pointer}
+  .td-hide-more:active{background:var(--soft)}
   .td-sttabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--soft);min-width:0}
   .td-sttab{display:flex;align-items:center;justify-content:center;gap:4px;min-height:44px;min-width:0;padding:0 4px;border:1px solid transparent;border-radius:var(--r-md);background:transparent;font-family:inherit;font-size:var(--fs-2);font-weight:800;color:var(--ink2);white-space:nowrap;letter-spacing:-.01em}
   .td-sttab[aria-selected="true"]{background:#fff;border-color:var(--accent);color:var(--accent-d);box-shadow:0 1px 2px rgba(20,23,26,.08),inset 0 0 0 1px var(--accent)}
@@ -5106,10 +5127,10 @@
   var STAGE_ALIAS = {
     deposit: "reserved", "계약금": "reserved", "계약금입금": "reserved", "계약금 입금": "reserved",
     reserved: "reserved", "예약": "reserved", "예약중": "reserved", "예약 중": "reserved",
-    "예약확정": "reserved", "예약 확정": "reserved",
+    "예약확정": "reserved", "예약 확정": "reserved", "계약완료": "reserved", "계약 완료": "reserved",
     new: "new", "신규": "new",
     talk: "talk", "상담": "talk", "상담중": "talk", "상담 중": "talk", "연락완료": "talk",
-    done: "done", "설치완료": "done", "설치 완료": "done", "완료": "done"
+    done: "done", "설치완료": "done", "설치 완료": "done", "시공완료": "done", "시공 완료": "done", "완료": "done"
   };
   function normStage(v){
     var s = String(v == null ? "" : v).replace(/^\s+|\s+$/g, "");
@@ -5122,6 +5143,12 @@
     }
     return "";
   }
+  /* 🚨 2027-01-01 P0 — 단계 서열(신규 < 상담중 < 예약확정 < 설치 완료).
+     금액·계약금·메모·주소·일정·연락·일당 같은 ‘단계 외’ 저장이 이미 확정된 단계(예약확정·설치 완료)를
+     신규·상담중으로 강등하지 못하게 하는 단조 가드의 기준. 사용자가 명시적으로 바꾼 단계 변경(saveStage)만 예외. */
+  var STAGE_RANK = { "new": 0, talk: 1, reserved: 2, done: 3 };
+  function stageRank(v){ var n = normStage(v); return n ? (STAGE_RANK[n] || 0) : 0; }
+  function isConfirmedStage(v){ return stageRank(v) >= STAGE_RANK.reserved; }
 
   /* 🏗️ 제작·현장 진행 — 박 사장님 카톡 실무 어휘 그대로 (2026-12-08)
      위 STAGES(신규→상담중→예약확정→설치 완료)는 ‘영업 접수 단계’이고, 이건 ‘발주·제작·시공이 어디까지 갔나’다.
@@ -5676,21 +5703,50 @@
     if (!isFinite(localMs)) return true;
     return serverMs > localMs;
   }
-  function stageOf(q){
-    var p = pipeOf(q.id);
-    /* 서버가 이 기기 캐시보다 최신이면 기기 단계(p.stage)를 무시하고 서버 메모 [진행]·status 를 먼저 읽는다 (2027-01-01) */
-    if (!pipeServerNewer(q)){
-      var own = normStage(p.stage);          /* 이 기기 저장 — 옛 deposit/reserved 도 예약확정으로 읽는다 */
-      if (own) return own;
-    }
+  /* 서버에 기록된 단계만 읽는다 — 메모 [진행] 태그 → DB status. 기기 캐시(pipe.stage·at)는 보지 않는다. */
+  function serverStageOf(q){
+    if (!q) return "new";
     var tag = parseMemo(q.memo).stage;
     if (tag){
-      var hit = normStage(tag);            /* 메모 [진행] 태그 — 옛 라벨(계약금 입금·예약 중)도 포함 */
+      var hit = normStage(tag);            /* 메모 [진행] 태그 — 옛 라벨(계약금 입금·예약 중·계약완료·시공완료)도 포함 */
       if (hit) return hit;
     }
     if ((q.status || "new") === "done") return "done";
     if (q.status === "contacted") return "talk";
     return "new";
+  }
+  /* 지금 이 기록에 대해 ‘알고 있는’ 가장 높은 단계 = 서버 기록 vs 이 기기 저장 중 상위.
+     🚨 2027-01-01 P0 — 단계 외 저장(금액·계약금·메모·주소·일정·연락·일당…)이 절대 넘지 못하는 하한선. */
+  function knownStageOf(q){
+    if (!q) return "new";
+    var a = serverStageOf(q);
+    /* 서버가 이 기기 캐시보다 최신이면 기기 옛 캐시 단계(pipe.stage)는 보지 않는다 —
+       다른 기기에서 명시적으로 내린 단계를 옛 캐시가 되살리지 않게 */
+    if (pipeServerNewer(q)) return a;
+    var b = normStage(pipeOf(q.id).stage) || "";
+    return stageRank(b) > stageRank(a) ? b : a;
+  }
+  /* 저장에 쓸 최종 단계 — 명시적 단계 변경(opts.explicitStage · saveStage)만 강등을 허용한다.
+     그 밖의 저장은 요청 단계가 이미 알려진 확정 단계보다 낮으면 기존 단계를 그대로 보존한다.
+     (2027-01-01 10:05 P0 — 금액 저장이 예약확정을 상담중으로 덮어써 오늘 현장에서 사라진 원인 뿌리 차단) */
+  function resolveSaveStage(q, stage, opts){
+    var st = normStage(stage) || stageOf(q) || "new";
+    if (!(opts && opts.explicitStage)){
+      var keep = knownStageOf(q);
+      if (stageRank(keep) > stageRank(st)) st = keep;
+    }
+    return st;
+  }
+  function stageOf(q){
+    var p = pipeOf(q.id);
+    var srv = serverStageOf(q);
+    /* 서버가 이 기기 캐시보다 최신이면 기기 단계(p.stage)를 무시하고 서버 메모 [진행]·status 를 먼저 읽는다 (2027-01-01) */
+    if (!pipeServerNewer(q)){
+      var own = normStage(p.stage);          /* 이 기기 저장 — 옛 deposit/reserved 도 예약확정으로 읽는다 */
+      /* 🚨 P0 — 기기 옛 캐시(상담중)가 서버의 확정 단계(예약확정·설치 완료)를 낮추지 못한다 */
+      if (own) return stageRank(own) >= stageRank(srv) ? own : srv;
+    }
+    return srv;
   }
   function installOf(q){
     var p = pipeOf(q.id);
@@ -6967,6 +7023,7 @@
     lastLoadAt: 0,       /* 🔄 마지막 loadAll 성공 시각(ms) — 탭 복귀 자동갱신 60초 판정 (2027-01-01) */
     tdManualOn: false,   /* 🧾 오늘 현장 — 직접 입력 카드 펼침 */
     tdMoneyEdit: "",     /* 🧾 오늘 현장 — 금액 인라인 수정 중인 카드 id (2027-01-01) */
+    tdHiddenOpen: false, /* 🚨 2027-01-01 P0 — 오늘 날짜인데 신규·상담중이라 숨겨진 현장 [바로 보기] 펼침 상태 */
     quotes: [],
     allQuotes: [],       /* 📍 상세주소 보완용 원본 목록 — [외부계약] 계약서 문서 포함 (2027-01-01) */
     market: { listings: [], inquiries: [] },
@@ -7761,11 +7818,14 @@
      ※ 서버가 실제로 받는 컬럼은 relocation_quotes 의 21개뿐이다 — 설치일·금액·결제수단·경비는
        DB 컬럼이 아니라 memo 태그([설치일]·[금액]·[결제·증빙]·[유류]…)로 함께 저장된다.
      ※ 어느 경로도 실패하면 화면에 경고를 띄운다(예전에는 성공 토스트만 떠서 조용히 기기에만 남았다). */
-  function buildQuotePatch(q, stage){
+  function buildQuotePatch(q, stage, opts){
     var inst = installOf(q);
     var m = moneyOf(q);
     var c = costOf(q);
-    var st = stage || stageOf(q);
+    /* 🚨 2027-01-01 P0 — 단계 덮어쓰기 가드(한 곳에서 모든 update 경로 차단):
+       명시적 단계 변경(saveStage)이 아니면 금액·계약금·메모·주소·일정·연락·일당 저장이
+       이미 확정된 단계(예약확정·설치 완료)를 신규·상담중으로 내리지 못한다. */
+    var st = resolveSaveStage(q, stage, opts);
     return {
       id: q.id,
       customer_name: q.customer_name || "",
@@ -7812,9 +7872,10 @@
      최근에 성공한 경로(cap)가 있으면 맨 앞에 두고, 거기서 실패하면 나머지 경로도 이어서 시도한다.
      2026-12-28 — 모든 경로가 실패해도 「none」으로 기억하지 않는다(다음 저장도 다시 시도).
      실패 메시지에는 어느 경로가 어떤 상태코드·오류로 실패했는지 그대로 담는다. */
-  function pushQuoteUpdateAsync(q, stage){
+  function pushQuoteUpdateAsync(q, stage, opts){
     if (!q) return Promise.reject(new Error("상담요청서를 찾지 못했습니다"));
-    var payload = buildQuotePatch(q, stage);
+    var saveStageVal = resolveSaveStage(q, stage, opts);
+    var payload = buildQuotePatch(q, saveStageVal, opts);
     var cap = memoCapable();
     var routes = QUOTE_UPDATE_ROUTES.filter(function(r){ return r.key === cap; })
       .concat(QUOTE_UPDATE_ROUTES.filter(function(r){ return r.key !== cap; }));
@@ -7839,7 +7900,13 @@
       }
       var r = routes[i];
       return r.call(payload).then(function(res){
-        if (res && res.ok){ markMemoCap(r.key); q.memo = payload.memo; return res; }
+        if (res && res.ok){
+          markMemoCap(r.key);
+          q.memo = payload.memo;
+          /* 저장된 최종 단계를 기기 캐시에도 맞춘다 — 옛 캐시 단계가 다음 저장을 오염시키지 않게 (2027-01-01 P0) */
+          setPipe(q.id, { stage: saveStageVal }, { keepAt: true });
+          return res;
+        }
         if (res && res.error === "unauthorized"){
           /* 관리자 키 문제는 어느 경로도 같은 답이다 — 「none」으로 기억해 두지 않고 바로 알린다 */
           var eu = new Error("관리자 키가 만료되었거나 맞지 않습니다 (unauthorized)");
@@ -7855,29 +7922,31 @@
     };
     return tryFrom(0);
   }
-  function pushQuoteUpdate(q, stage){
+  function pushQuoteUpdate(q, stage, opts){
     if (!q) return;
-    pushQuoteUpdateAsync(q, stage).catch(function(err){
+    pushQuoteUpdateAsync(q, stage, opts).catch(function(err){
       if (err && err.silent) return;
       toast("서버 저장 실패 — 이 기기에만 저장됐습니다 · " + ((err && err.message) || "잠시 뒤 한 번 더 저장해 주세요"));
     });
   }
   /* 예전 이름 — 저장 호출부가 그대로 부를 수 있게 남겨 둔다 */
-  function pushMemoUpdate(q, stage){ pushQuoteUpdate(q, stage); }
+  function pushMemoUpdate(q, stage, opts){ pushQuoteUpdate(q, stage, opts); }
   function saveStage(id, stage){
     var q = state.quotes.filter(function(x){ return String(x.id) === String(id); })[0];
     var stg = normStage(stage) || "new";   /* 옛 값(deposit)이 들어와도 통합 단계로 저장 — 화면·메모·DB가 같이 맞춘다 */
     var s = STAGE_BY_V[stg] || STAGE_BY_V.new;
     setPipe(id, { stage: stg });
-    if (q) pushMemoUpdate(q, stg);
+    /* 사용자가 명시적으로 고른 단계 변경 — 단조 가드의 유일한 예외(explicitStage) (2027-01-01 P0) */
+    var memoDone = q ? pushQuoteUpdateAsync(q, stg, { explicitStage: true }) : Promise.resolve();
     if (q && (q.status || "new") !== s.db){
-      return rpc("relocation_admin", { p_key: state.adminKey, p_action: "status", p_payload: { id: id, status: s.db } })
-        .then(function(res){
-          if (!res || !res.ok) throw new Error((res && res.error) || "변경 실패");
-          q.status = s.db;
-        });
+      return memoDone.then(function(){
+        return rpc("relocation_admin", { p_key: state.adminKey, p_action: "status", p_payload: { id: id, status: s.db } });
+      }).then(function(res){
+        if (!res || !res.ok) throw new Error((res && res.error) || "변경 실패");
+        q.status = s.db;
+      });
     }
-    return Promise.resolve();
+    return memoDone;
   }
 
 /* ---------- 📋 계약 안내 복사 · 🖼️ 계약서 이미지 ---------- */
@@ -11304,7 +11373,8 @@ function openContractModal(q){
     }
     /* 금액을 비우면 기존 입력값(만 원 단위 등)이 남지 않도록 키를 지운다 */
     setPipe(id, patch);
-    pushMemoUpdate(raw, nextStage);
+    /* 일정 수정 창의 진행 단계 드롭다운을 실제로 바꿨을 때만 명시적 변경으로 통과 (2027-01-01 P0) */
+    pushMemoUpdate(raw, nextStage, { explicitStage: nextStage !== before });
     document.getElementById("sched-modal").hidden = true;
     var clearedWhen = !dateV && !!patch.noDate;
     var moved = dateV !== prevDate;
@@ -15048,11 +15118,65 @@ function openContractModal(q){
     });
     return n;
   }
+  /* 🚨 2027-01-01 P0 — 오늘 날짜 [설치일]이 있는데 단계가 신규·상담중이라 schedItems() 가 숨긴 건(안전망 배너 대상) */
+  function tdTodayHiddenList(){
+    var today = todayStr();
+    return (SCHED_HIDDEN_DATED || []).filter(function(i){ return String(i.instDate || "") === today; })
+      .slice().sort(function(a, b){ return String(a.instTime || "99:99").localeCompare(String(b.instTime || "99:99")); });
+  }
+  function tdHiddenStageText(rows){
+    var labs = [];
+    (rows || []).forEach(function(i){ var lb = stageLabel(i.stage); if (labs.indexOf(lb) < 0) labs.push(lb); });
+    return labs.join("·");
+  }
+  /* 조사 은/는·으로/로 — 마지막 글자에 받침이 있으면 ‘으로’, 없으면 ‘로’ (예: 상담중→으로 · 신규→로) */
+  function tdJosaEuro(v){
+    var t = String(v || "").replace(/\s+/g, "");
+    if (!t) return "으로";
+    var c = t.charCodeAt(t.length - 1);
+    if (c < 0xAC00 || c > 0xD7A3) return "으로";
+    return ((c - 0xAC00) % 28) ? "으로" : "로";
+  }
+  /* 숨겨진 오늘 현장 1줄 — 이름 · 단계 칩 · 오늘 시각 · 총액 + [✓ 예약확정으로 복구] · [해당 탭에서 보기 →] */
+  function tdHiddenRowHtml(i){
+    var q = (i && i.q) || {};
+    var id = String(q.id || "");
+    var st = normStage(i.stage) || "new";
+    var mm = moneyOf(effectiveQuote(q));
+    var amt = (mm && mm.total !== "" && mm.total != null) ? tdAmt(mm.total) : "";
+    var when = "오늘" + (i.instTime ? " " + i.instTime + " 시작" : " · 시작 시각 미정");
+    var tabLbl = i.isNew ? "신규설치" : "이전설치";
+    return '<div class="td-hide-row" data-td-hide-row="' + esc(id) + '">'
+      + '<div class="td-hide-row-h"><b class="td-hide-name">' + esc(q.customer_name || "(고객명 미입력)") + '</b>'
+      + '<span class="td-hide-stg" data-td-hide-stg="' + esc(st) + '">' + esc(stageLabel(st)) + '</span></div>'
+      + '<div class="td-hide-meta">' + esc(when) + (amt ? ' · 총액 ' + esc(amt) : '') + ' · ' + esc(tabLbl) + ' 탭에서 확인</div>'
+      + '<div class="td-hide-act">'
+      + '<button type="button" class="td-hide-fix" data-td-hide-fix="' + esc(id) + '">✓ 예약확정으로 복구</button>'
+      + '<button type="button" class="td-hide-more" data-td-hide-goto="' + esc(id) + '">' + esc(tabLbl) + '에서 보기 →</button>'
+      + '</div></div>';
+  }
+  /* 상단 안전망 배너 — “오늘 날짜인데 [상담중]으로 숨겨진 현장 N건 · 바로 보기” + 인라인 펼침 목록 */
+  function tdHiddenBannerHtml(rows){
+    if (!rows || !rows.length){ state.tdHiddenOpen = false; return ""; }
+    var open = !!state.tdHiddenOpen;
+    var h = '<div class="td-hidebar" role="alert" data-td-hidebar="1">'
+      + '<button type="button" class="td-hidebar-hit" data-td-hidden-toggle="1" aria-expanded="' + (open ? "true" : "false") + '" aria-controls="td-hidden-list">'
+      + '<span class="td-hidebar-txt">⚠️ 오늘 날짜인데 <b>[' + esc(tdHiddenStageText(rows)) + ']</b>' + tdJosaEuro(tdHiddenStageText(rows)) + ' 숨겨진 현장 <b>' + rows.length + '건</b></span>'
+      + '<span class="td-hidebar-go">· ' + (open ? "접기 ▴" : "바로 보기 ▾") + '</span>'
+      + '</button></div>';
+    if (open){
+      h += '<div class="td-hidebar-list" id="td-hidden-list" data-td-hidden-list="1">'
+        + rows.map(tdHiddenRowHtml).join("")
+        + '</div>';
+    }
+    return h;
+  }
   function renderTodayTab(){
     var today = todayStr();
     var dateLbl = tdTodayLabel();
     var models = tdTodayModels();
     var missN = tdTodayMissingTime();
+    var todayHidden = tdTodayHiddenList();
     var showManual = !models.length || !!state.tdManualOn;
     var list = models.slice();
     if (showManual) list.push(tdModelFromManual());
@@ -15062,12 +15186,15 @@ function openContractModal(q){
       + '<div class="td-head-txt"><b class="td-date">' + esc(dateLbl) + ' · 오늘 현장</b>'
       + '<span class="td-sub">' + (models.length
           ? '오늘 현장 ' + models.length + '건 — 정산·증빙을 이 화면에서 끝냅니다'
-          : '오늘 잡힌 현장 일정이 없습니다 — 직접 입력으로 바로 정산·증빙을 진행하세요') + '</span></div>'
+          : (todayHidden.length
+            ? '오늘 날짜 현장 ' + todayHidden.length + '건이 ‘' + esc(tdHiddenStageText(todayHidden)) + '’ 단계라 숨겨져 있습니다'
+            : '오늘 잡힌 현장 일정이 없습니다 — 직접 입력으로 바로 정산·증빙을 진행하세요')) + '</span></div>'
       + (models.length
           ? '<button type="button" class="td-btn ghost td-man-toggle" data-td-man-toggle="1" aria-pressed="' + (showManual ? "true" : "false") + '">'
             + (showManual ? '✏️ 직접 입력 닫기' : '✏️ 직접 입력') + '</button>'
           : '')
       + '</div>'
+      + tdHiddenBannerHtml(todayHidden)
       + (missN
           ? '<div class="td-notice" role="status"><span class="td-notice-t">🕘 오늘 날짜 · 시간 미정 ' + missN + '건 — 일정 탭에서 시작 시각을 입력해 주세요</span>'
             + '<button type="button" class="td-notice-go" data-td-goto="sched">일정 탭 열기 →</button></div>'
@@ -15076,8 +15203,12 @@ function openContractModal(q){
 
     if (!models.length){
       html += '<div class="td-empty">'
-        + '<b>📅 오늘 잡힌 현장 일정이 없습니다</b>'
-        + '<span>일정 탭에서 설치일을 확인하거나, 아래 직접 입력 카드에 고객·규격·금액을 넣어 오늘 정산과 증빙을 바로 처리하세요.</span>'
+        + '<b>' + (todayHidden.length
+            ? '📅 오늘 날짜 현장이 ‘' + esc(tdHiddenStageText(todayHidden)) + '’ 단계라 오늘 현장 카드에서 빠져 있습니다'
+            : '📅 오늘 잡힌 현장 일정이 없습니다') + '</b>'
+        + '<span>' + (todayHidden.length
+            ? '위 [바로 보기]에서 숨겨진 현장을 펼쳐 [예약확정으로 복구]를 누르면 오늘 현장 카드로 다시 나타납니다.'
+            : '일정 탭에서 설치일을 확인하거나, 아래 직접 입력 카드에 고객·규격·금액을 넣어 오늘 정산과 증빙을 바로 처리하세요.') + '</span>'
         + '<button type="button" class="td-btn" data-td-goto="sched">일정 탭에서 날짜 확인</button>'
         + '</div>';
     }
@@ -15092,6 +15223,40 @@ function openContractModal(q){
     if (manT) manT.addEventListener("click", function(){
       state.tdManualOn = !state.tdManualOn;
       renderTodayTab();
+    });
+    /* 🚨 2027-01-01 P0 — 상단 안전망 배너 [바로 보기] 펼침 · 숨겨진 현장 단계 복구 · 해당 탭에서 보기 */
+    var hidT = app.querySelector("[data-td-hidden-toggle]");
+    if (hidT) hidT.addEventListener("click", function(){
+      state.tdHiddenOpen = !state.tdHiddenOpen;
+      renderTodayTab();
+    });
+    Array.prototype.forEach.call(app.querySelectorAll("[data-td-hide-fix]"), function(b){
+      b.addEventListener("click", function(){
+        if (b.disabled) return;
+        var hid = b.getAttribute("data-td-hide-fix");
+        var q0 = quoteById(hid);
+        var nm = q0 && q0.customer_name ? q0.customer_name + " 님" : "현장";
+        b.disabled = true;
+        Promise.resolve(saveStage(hid, "reserved")).then(function(){
+          if (q0) q0.__stage = "reserved";
+          var inst = q0 ? installOf(q0) : {};
+          toast(nm + "을 예약확정으로 복구했습니다" + ((inst && inst.time) ? " — 오늘 현장 카드에 다시 나타납니다" : " — 시작 시각을 넣으면 오늘 현장 카드에 나타납니다"));
+          if (state.nav === "today") renderTodayTab();
+          updateBadges();
+        }).catch(function(err){
+          b.disabled = false;
+          toast("단계를 복구하지 못했습니다 — " + ((err && err.message) || "잠시 뒤 다시 시도해 주세요"));
+        });
+      });
+    });
+    Array.prototype.forEach.call(app.querySelectorAll("[data-td-hide-goto]"), function(b){
+      b.addEventListener("click", function(){
+        var hid = b.getAttribute("data-td-hide-goto");
+        if (!quoteById(hid)) return;
+        state.focusQuoteId = String(hid);
+        render();
+        window.scrollTo(0, 0);
+      });
     });
     Array.prototype.forEach.call(app.querySelectorAll("[data-td-goto]"), function(goSched){
       goSched.addEventListener("click", function(){ state.nav = "sched"; render(); window.scrollTo(0, 0); });
