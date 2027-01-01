@@ -180,12 +180,12 @@ dl,dd,dt{margin:0}
 .card:hover{border-color:var(--line-2);box-shadow:0 10px 22px -16px rgba(14,16,15,.34)}
 .card:focus-within{border-color:var(--accent-line)}
 
-/* 썸네일 (실제 치수 비례 탑뷰 도면) */
-.thumb{position:relative;display:flex;flex-direction:column;align-items:stretch;width:88px;height:88px;padding:0;overflow:hidden;border:1px solid var(--accent-line);border-radius:12px;background:radial-gradient(125% 105% at 0% 0%,#FCF9F1 0%,#F2EBDB 55%,#E9E0CB 100%);text-align:left;cursor:pointer}
-.thumb:hover{border-color:var(--accent)}
-.thumb svg.plan{display:block;width:100%;flex:1 1 auto;min-height:0}
-.thumb-cap{flex:0 0 14px;height:14px;line-height:14px;padding:0 2px;overflow:hidden;text-align:center;white-space:nowrap;font-size:8px;font-weight:700;letter-spacing:.02em;color:#666C66;background:rgba(246,243,236,.86);border-top:1px solid rgba(27,110,96,.12)}
-.merge-badge{position:absolute;top:4px;right:4px;height:15px;min-width:19px;padding:0 4px;border-radius:5px;background:rgba(14,16,15,.82);color:#fff;font-size:8px;font-weight:800;line-height:15px;text-align:center;letter-spacing:0}
+/* 썸네일 (유형 대표 이미지 — 베오방음 자사 시공 정면 사진) */
+.thumb{position:relative;display:block;width:88px;height:88px;padding:0;overflow:hidden;border:1px solid var(--line-2);border-radius:12px;background:#E7E2D6;text-align:left;cursor:pointer}
+.thumb:hover{border-color:var(--ink)}
+.thumb img.thumb-photo{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
+.thumb-label{position:absolute;left:3px;bottom:3px;z-index:1;display:block;max-width:calc(100% - 6px);padding:1px 3px 2px;border-radius:5px;background:rgba(14,16,15,.62);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);color:#fff;font-size:11px;font-weight:700;line-height:15px;letter-spacing:-.05em;white-space:nowrap;text-align:center;pointer-events:none}
+.merge-badge{position:absolute;top:4px;right:4px;z-index:2;height:15px;min-width:19px;padding:0 4px;border-radius:5px;background:rgba(14,16,15,.82);color:#fff;font-size:8px;font-weight:800;line-height:15px;text-align:center;letter-spacing:0}
 .plan text{font-family:inherit;font-variant-numeric:tabular-nums}
 
 /* 리스트형 카드 */
@@ -272,7 +272,7 @@ dl,dd,dt{margin:0}
   .view-list .card-price b{font-size:14.5px}
   .view-list .cta{padding:0 6px;font-size:10.5px}
   .view-list .card-acts{gap:4px}
-  .thumb-cap{font-size:7.5px}
+  .thumb-label{font-size:11px;padding:1px 3px 2px;letter-spacing:-.05em}
   .vbtn{padding:0 5px;font-size:11px}
   .sortsel{max-width:96px}
 }
@@ -285,6 +285,7 @@ dl,dd,dt{margin:0}
 /* 카드형(갤러리) */
 .view-card .card{display:flex;flex-direction:column;overflow:hidden;border-radius:15px}
 .view-card .thumb{width:100%;height:auto;aspect-ratio:1/1;flex:0 0 auto;border:0;border-bottom:1px solid var(--line);border-radius:0}
+.view-card .thumb-label{left:8px;bottom:8px;max-width:calc(100% - 16px);padding:2px 7px 3px;font-size:11.5px;line-height:16px;letter-spacing:-.025em}
 .view-card .card-main{display:flex;flex-direction:column;gap:3px;min-width:0;padding:9px 10px 0}
 .view-card .card-top{flex-wrap:wrap;row-gap:1px}
 .view-card .srcs{order:3;flex:1 1 100%;flex-wrap:wrap}
@@ -350,11 +351,20 @@ dl,dd,dt{margin:0}
 .sopt.is-on i{color:var(--accent-deep)}
 
 /* 매물 상세 */
-.dt-top{display:flex;gap:13px;align-items:flex-start;margin-top:8px}
-.dt-plan{position:relative;flex:0 0 124px;width:124px;height:124px;display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--accent-line);border-radius:14px;background:radial-gradient(125% 105% at 0% 0%,#FCF9F1 0%,#F2EBDB 55%,#E9E0CB 100%)}
-.dt-plan svg.plan{display:block;width:100%;flex:1 1 auto;min-height:0}
-.dt-plan .thumb-cap{flex-basis:15px;height:15px;line-height:15px;font-size:8px;padding:0}
-.dt-head{min-width:0;flex:1;display:flex;flex-direction:column;gap:5px;align-items:flex-start}
+.dt-top{display:block;margin-top:8px}
+.dt-photo{position:relative;width:100%;aspect-ratio:4/3;max-height:300px;overflow:hidden;border:1px solid var(--line);border-radius:14px;background:#E7E2D6}
+.dt-photo img.thumb-photo{display:block;width:100%;height:100%;object-fit:cover}
+.dt-photo .thumb-label{left:6px;bottom:6px;max-width:calc(100% - 12px);padding:2px 7px 3px;font-size:11.5px;line-height:16px;letter-spacing:-.025em}
+.dt-head{min-width:0;display:flex;flex-direction:column;gap:5px;align-items:flex-start;margin-top:10px}
+.dt-diagram{margin-top:12px;padding:11px 12px 12px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--paper)}
+.dt-diagram-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.dt-diagram-h b{font-size:12.5px;font-weight:800;letter-spacing:-.01em;color:var(--ink-2)}
+.dt-diagram-h span{font-size:10.5px;font-weight:600;color:var(--muted);white-space:nowrap}
+.dt-diagram-b{display:flex;align-items:center;gap:12px;margin-top:9px}
+.dt-plan{position:relative;flex:0 0 112px;width:112px;height:112px;display:flex;overflow:hidden;border:1px solid var(--accent-line);border-radius:12px;background:radial-gradient(125% 105% at 0% 0%,#FCF9F1 0%,#F2EBDB 55%,#E9E0CB 100%)}
+.dt-plan svg.plan{display:block;width:100%;height:100%}
+.dt-diagram-note{min-width:0;font-size:11.5px;line-height:1.55;color:var(--body);letter-spacing:-.01em}
+.dt-diagram-note b{display:block;margin-bottom:2px;font-size:12px;font-weight:700;color:var(--ink)}
 .dt-title{font-size:18px;letter-spacing:-.03em;line-height:1.3}
 .dt-sub{font-size:12.5px;color:var(--muted)}
 .dt-area{display:flex;flex-wrap:wrap;align-items:center;gap:5px;font-size:11px;color:var(--muted)}
@@ -395,7 +405,7 @@ dl,dd,dt{margin:0}
       <h1>중고 방음부스, 한눈에 비교</h1>
       <p class="lead">당근·중고나라·번개장터 매물, 원문·견적까지 한눈에</p>
     </div>
-    <p class="hero-cap"><span aria-hidden="true">ⓘ</span><span>매물 사진은 옮기지 않습니다. 썸네일은 실제 치수 비율로 그린 자체 도면(실제 사진 아님)이며, 면적은 외경 기준입니다.</span></p>
+    <p class="hero-cap"><span aria-hidden="true">ⓘ</span><span>매물 사진은 옮기지 않습니다. 카드 썸네일은 유형 대표 이미지(베오방음 자사 시공 사진 · 실제 매물 사진 아님)이며, 면적은 외경 기준입니다.</span></p>
   </section>
 
   <section class="shell" aria-label="중고 방음부스 매물">
@@ -694,6 +704,24 @@ dl,dd,dt{margin:0}
     return list[0];
   }
 
+  /* ---------- 유형 대표 이미지 (베오방음 자사 시공 정면 사진 · 실제 매물 사진 아님) ---------- */
+  function typeImg(c){ var t = c && c.type_image; return (t && t.src) ? t : null; }
+  function thumbSizes(){
+    if (state.view === "card") return "(min-width:1080px) 340px, (min-width:600px) 300px, calc(50vw - 21px)";
+    return "(min-width:1080px) 112px, (min-width:600px) 104px, (min-width:375px) 88px, 84px";
+  }
+  function typePhoto(c, sizes){
+    var t = typeImg(c);
+    if (!t) return "";
+    var out = '<img class="thumb-photo" src="' + esc(t.src) + '"';
+    if (t.srcset) out += ' srcset="' + esc(t.srcset) + '" sizes="' + esc(sizes) + '"';
+    out += ' width="' + (Number(t.w) || 1000) + '" height="' + (Number(t.h) || 750) + '"';
+    out += ' alt="' + esc(t.alt || "유형 대표 이미지") + '" loading="lazy" decoding="async"';
+    if (t.pos) out += ' style="object-position:' + esc(t.pos) + '"';
+    out += '>';
+    return out;
+  }
+
   /* ---------- 렌더 ---------- */
   function renderSide(){
     var html = "";
@@ -759,8 +787,8 @@ dl,dd,dt{margin:0}
     var srcs = c.sources || [];
     var area = areaInfo(c);
     var h = '<article class="card" data-card-id="' + esc(c.card_id) + '">';
-    h += '<button type="button" class="thumb more" data-more="' + esc(c.card_id) + '" aria-label="' + esc((c.summary_title || "매물") + " 상세 정보 보기") + '">'
-       + planSVG(c) + '<span class="thumb-cap" aria-hidden="true">유형 그래픽</span>';
+    h += '<button type="button" class="thumb more" data-more="' + esc(c.card_id) + '" aria-label="' + esc((c.summary_title || "매물") + " 상세 정보 보기 — 유형 대표 이미지") + '">'
+       + typePhoto(c, thumbSizes()) + '<span class="thumb-label" aria-hidden="true">유형 대표 이미지</span>';
     if (srcs.length > 1) h += '<span class="merge-badge" aria-hidden="true">' + srcs.length + '곳</span>';
     h += '</button>';
     h += '<div class="card-main">';
@@ -896,7 +924,7 @@ dl,dd,dt{margin:0}
   function detailHTML(c){
     var area = areaInfo(c);
     var s = '<div class="dt-top">';
-    s += '<div class="dt-plan" aria-hidden="true">' + planSVG(c, "mbd") + '<span class="thumb-cap">유형 그래픽 · 실제 사진 아님</span></div>';
+    s += '<div class="dt-photo">' + typePhoto(c, "(min-width:720px) 528px, calc(100vw - 32px)") + '<span class="thumb-label" aria-hidden="true">유형 대표 이미지</span></div>';
     s += '<div class="dt-head">';
     s += '<span class="badge st-' + esc(c.status) + '">' + esc(STATUS_LABEL[c.status] || c.status) + '</span>';
     s += '<h2 class="dt-title">' + esc(c.summary_title) + '</h2>';
@@ -912,6 +940,10 @@ dl,dd,dt{margin:0}
     s += '<div><dt>용도</dt><dd>' + esc((c.purpose || []).map(function(p){ return labelOf("purpose", p); }).join(", ") || "미상") + '</dd></div>';
     s += '<div><dt>최근 확인</dt><dd>' + esc(c.checked_at || "-") + '</dd></div>';
     s += '</dl>';
+    s += '<div class="dt-diagram" aria-label="보조 치수도">';
+    s += '<div class="dt-diagram-h"><b>보조 치수도</b><span>외경 비율 탑뷰 · 참고용</span></div>';
+    s += '<div class="dt-diagram-b"><div class="dt-plan" aria-hidden="true">' + planSVG(c, "mbd") + '</div>';
+    s += '<p class="dt-diagram-note"><b>실제 치수 비율 도면</b>외경 W×D 비율을 그대로 옮긴 참고 도면입니다. 문 위치·열림 방향은 유형 예시이며 실제 매물과 다를 수 있습니다.</p></div></div>';
     s += '<p class="dt-note">가격은 각 원문에 표시된 판매가이며 변동될 수 있습니다. 사진·설명·거래 조건은 원문에서 확인해 주세요.</p>';
     s += '<h3 class="dt-h">출처별 원문 · 이전설치 견적</h3><ul class="dt-srcs">';
     (c.sources || []).forEach(function(src){
