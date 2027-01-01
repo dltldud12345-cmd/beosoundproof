@@ -3692,6 +3692,26 @@
   .td-addr-warn{display:inline-flex;align-items:center;min-height:22px;padding:0 6px;border-radius:var(--r-pill);font-size:var(--fs-1);font-weight:800;line-height:1.2;white-space:nowrap;color:#7A4E00;background:#FFF1D6;border:1px solid rgba(201,164,90,.55);vertical-align:middle}
   .td-v-route{display:block;min-width:0}
   .td-route-arrow{color:var(--body);font-weight:800;margin:0 4px;white-space:nowrap}
+  /* 2027-01-01 · 📍 오늘 현장 주소 — 위아래 2단 독립 카드 + 큰 네이버 지도 버튼 (390px 최상급 톤) */
+  .td-addrs{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-width:0}
+  .td-addr-card{display:grid;gap:8px;padding:14px 14px 12px;border-radius:18px;background:linear-gradient(180deg,#FFFFFF 0%,#F7FAF9 100%);border:1px solid rgba(15,23,42,.09);box-shadow:0 1px 2px rgba(20,23,26,.04),0 16px 30px -26px rgba(15,23,42,.45);min-width:0}
+  .td-addr-card.from{background:linear-gradient(180deg,#FFFFFF 0%,#F6F8FB 100%)}
+  .td-addr-card.to{background:linear-gradient(180deg,#FFFFFF 0%,#F4FAF8 100%);border-color:rgba(46,156,134,.24)}
+  .td-addr-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+  .td-addr-badge{display:inline-flex;align-items:center;min-height:26px;padding:0 11px;border-radius:var(--r-pill);font-size:var(--fs-2);font-weight:800;letter-spacing:-.01em;white-space:nowrap}
+  .td-addr-badge.from{background:#EEF2F7;color:#334155;border:1px solid rgba(51,65,85,.16)}
+  .td-addr-badge.to{background:var(--accent-t);color:var(--accent-d);border:1px solid rgba(46,156,134,.42)}
+  .td-addr-badge.single{background:var(--soft);color:var(--ink2);border:1px solid var(--line)}
+  .td-addr-main{font-size:17px;font-weight:800;line-height:1.42;letter-spacing:-.025em;color:var(--ink);overflow-wrap:anywhere;word-break:keep-all}
+  .td-addr-sub{font-size:13px;font-weight:600;line-height:1.5;letter-spacing:-.01em;color:#64748B;overflow-wrap:anywhere;word-break:keep-all}
+  .td-addr-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;margin-top:2px;padding:0 14px;border-radius:14px;border:1px solid #1E7564;background:linear-gradient(180deg,#2FA48D 0%,#1E7564 100%);color:#fff!important;font-family:inherit;font-size:15px;font-weight:800;letter-spacing:-.01em;line-height:1.2;text-align:center;text-decoration:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 1px 2px rgba(20,23,26,.14),0 12px 24px -18px rgba(30,117,100,.65);transition:transform .15s cubic-bezier(.22,1,.36,1),filter .15s ease}
+  .td-addr-btn:hover{filter:brightness(1.04)}
+  .td-addr-btn:active{transform:translateY(1px);filter:brightness(.98)}
+  .td-addr-btn:focus-visible{outline:0;box-shadow:0 0 0 3px rgba(46,156,134,.28)}
+  .td-addr-btn-ico{font-size:16px;line-height:1;flex:0 0 auto}
+  @media (min-width:640px){
+    .td-addrs.two{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  }
   .td-money[data-td-medit]{cursor:pointer}
   .td-money[data-td-medit]:hover{border-radius:var(--r-md);outline:1px dashed rgba(46,156,134,.5);outline-offset:2px}
   .td-medit-open{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:44px;margin-top:var(--sp-1);border:1px solid var(--line);border-radius:var(--r-md);background:var(--soft);font-size:var(--fs-2);font-weight:800;color:var(--ink2)}
@@ -5154,9 +5174,28 @@
     } catch (e) {}
   }
   function pipeOf(id){ return readPipe()[id] || {}; }
-  function setPipe(id, patch){
+  /* 이번 세션에서 일정(날짜·시간)을 직접 바꾼 기록 id — installOf 의 서버 [설치일] 보완에서 제외 (2027-01-01 P0) */
+  var _pipeSchedTouched = {};
+  /* opts.keepAt: 금액만 바꿀 때는 기기 캐시의 기준 시각(at)을 갱신하지 않는다 —
+     at 이 새로 찍히면 서버(updated_at)가 더 최신인데도 옛 일정·단계 캐시가 이겨 ‘오늘 현장’에서 사라지던 P0 버그. */
+  function setPipe(id, patch, opts){
     var o = readPipe();
-    o[id] = Object.assign({}, o[id] || {}, patch, { at: new Date().toISOString() });
+    var keepAt = !!(opts && opts.keepAt);
+    var next = Object.assign({}, o[id] || {}, patch);
+    if (!keepAt) next.at = new Date().toISOString();
+    o[id] = next;
+    if (patch && (Object.prototype.hasOwnProperty.call(patch, "installDate")
+        || Object.prototype.hasOwnProperty.call(patch, "installTime")
+        || Object.prototype.hasOwnProperty.call(patch, "noDate")
+        || Object.prototype.hasOwnProperty.call(patch, "timeCleared"))) {
+      _pipeSchedTouched[String(id)] = true;
+      /* 이 기기에서 직접 일정을 비운 기록인지 영구 표시 — 서버 [설치일] 보완이 ‘일정 미정’을 되살리지 않게 */
+      var clearing = (patch.noDate === true) || (patch.installDate === "") || (patch.timeCleared === true);
+      if (patch.installDate) clearing = false;
+      if (patch.installTime) clearing = false;
+      if (patch.noDate === false || patch.timeCleared === false) clearing = false;
+      next.schedCleared = clearing;
+    }
     writePipe(o);
   }
   function effectiveQuote(q){
@@ -5397,6 +5436,8 @@
     s = s.replace(/\s*[\(（][^()（）]*[\)）]?/g, " ").replace(/[\(\)（）]/g, " ");   /* 괄호 메모 제거 (닫는 괄호가 빠진 메모 포함) */
     s = s.replace(/\s+/g, " ").trim();
     s = s.replace(/^(서울시|부산시|대구시|인천시|광주시|대전시|울산시|세종시)(?=\s|$)/, function(m){ return MAP_SI_NORM[m] || m; });
+    /* 시 표기를 뺀 축약형("부산 해운대구" · "서울 강남구")도 맨 앞이면 정식 명칭으로 — 경기도 광주시는 앞이 경기도라 그대로 둔다 */
+    s = s.replace(/^(서울|부산|대구|인천|광주|대전|울산|세종)(?=\s)/, function(m){ return MAP_SI_NORM[m + "시"] || m; });
     s = s.replace(/[\s,·\/]+$/g, "").trim();
     return s;
   }
@@ -5630,7 +5671,9 @@
     var p = pipeOf(q.id);
     var serverMs = q.updated_at ? Date.parse(q.updated_at) : NaN;
     var localMs = p && p.at ? Date.parse(p.at) : NaN;
-    if (!isFinite(serverMs) || !isFinite(localMs)) return false;
+    if (!isFinite(serverMs)) return false;
+    /* 기기 캐시에 시각(at)이 없는 구버전 기록은 비교할 수 없으므로 서버 updated_at 이 있으면 서버를 우선한다 (2027-01-01 P0) */
+    if (!isFinite(localMs)) return true;
     return serverMs > localMs;
   }
   function stageOf(q){
@@ -5662,6 +5705,13 @@
       if (mm) return { date: mm[1], time: memoTime };
       var colDate = validDay(q.install_date) || "";
       return { date: colDate, time: colDate ? String(q.install_time || "").trim() : "" };
+    }
+    /* 🚨 2027-01-01 P0 — 기기 캐시의 날짜가 비어 있거나 ‘일정 미정·시간 지움’ 표시가 남아 있어도,
+       이번 세션에서 직접 일정을 비운 게 아니고 서버 메모 [설치일]에 날짜+시간이 유효하면 서버 일정을 신뢰한다.
+       (금액만 수정한 직후 옛 캐시(installDate:"")가 서버 [설치일]을 가려 오늘 현장에서 사라지던 버그) */
+    if (mm && memoTime && validDay(mm[1]) && !_pipeSchedTouched[String(q.id)] && p.schedCleared !== true
+        && (!hasOwn.call(p, "installDate") || !p.installDate || p.noDate || p.timeCleared)){
+      return { date: mm[1], time: memoTime };
     }
     /* 이 기기에서 날짜를 한 번이라도 저장했으면 그 값이 기준이다 — 비운 것도 ‘비움’으로 지킨다
        (그렇지 않으면 비운 날짜가 메모의 옛 [설치일] 태그에서 되살아난다) */
@@ -9574,8 +9624,10 @@ function openContractModal(q){
       var instDate = validDay(inst.date);
       var instTime = String(inst.time || "").trim();
       var date = "", time = "", tentative = false, dateOnly = "";
+      /* 서버가 이 기기 캐시보다 최신이면 기기의 옛 noDate 도 무시한다 — 옛 캐시(noDate:true)가 서버 [설치일]을 가리지 않게 (2027-01-01 P0) */
+      var noDate = !!p.noDate && !pipeServerNewer(q) && !instDate;
       /* ‘일정 미정’으로 비워 둔 건은 고객 희망일로 되돌리지 않고 일정에서 뺀다(undated) */
-      if (!p.noDate){
+      if (!noDate){
         if (instDate && instTime){
           date = instDate; time = instTime;
         } else if (instDate && des){
@@ -14670,8 +14722,84 @@ function openContractModal(q){
       + esc(text) + ' <span class="td-addr-ico" aria-hidden="true">🗺️</span></a>'
       + (warn ? ' <span class="td-addr-warn" role="note">⚠️ 상세주소 없음</span>' : '');
   }
+  /* 📍 주소 표시 분해 — 괄호 메모(예: "(은색 철문 제일 윗층")는 작은 회색 서브 줄로, 도로명·번지는 크게 본문으로 (2027-01-01) */
+  function tdAddrSplit(raw){
+    var s = String(raw == null ? "" : raw).replace(/\s+/g, " ").trim();
+    if (!s) return { main: "", sub: "" };
+    var i = s.search(/[\(（]/);
+    if (i < 0) return { main: s, sub: "" };
+    var main = s.slice(0, i).trim();
+    var sub = s.slice(i).replace(/^\s*[\(（]\s*/, "").replace(/[\(（\)）]/g, " ").replace(/\s+/g, " ").trim();
+    return { main: main || s, sub: sub };
+  }
+  /* 주소 카드 1장 — 배지 + 큰 주소 + 작은 메모 + [🗺️ 네이버 지도] 큰 버튼(48px) */
+  function tdAddrCardHtml(kind, badge, rawAddr, floor, mapAddr){
+    var raw = String(rawAddr || "").trim();
+    var sp = tdAddrSplit(raw);
+    var f = String(floor || "").trim();
+    var subBits = [];
+    if (sp.sub) subBits.push(sp.sub);
+    if (f && (sp.main + " " + sp.sub).indexOf(f) < 0) subBits.push(f);
+    var sub = subBits.join(" · ");
+    var head = '<div class="td-addr-head"><span class="td-addr-badge ' + kind + '">' + esc(badge) + '</span>';
+    if (!raw || !sp.main){
+      return '<div class="td-addr-card ' + kind + '" data-td-addr-card="' + kind + '">'
+        + head + '</div><div class="td-addr-main td-muted">주소 미기재</div></div>';
+    }
+    var src = String(mapAddr || raw);
+    var warn = tdAddrNeedsWarn(src);
+    head += warn ? '<span class="td-addr-warn" role="note">⚠️ 상세주소 없음</span>' : '';
+    head += '</div>';
+    return '<div class="td-addr-card ' + kind + '" data-td-addr-card="' + kind + '">'
+      + head
+      + '<div class="td-addr-main">' + esc(sp.main) + '</div>'
+      + (sub ? '<div class="td-addr-sub">' + esc(sub) + '</div>' : '')
+      + '<a class="td-addr-btn" href="' + esc(naverMapUrl(src)) + '" target="_blank" rel="noopener"'
+      + ' aria-label="' + esc(badge + ' 네이버 지도에서 열기') + '"'
+      + ' title="' + (warn ? "도로명·번지가 없어 동까지만 검색됩니다" : "네이버 지도로 열기") + '"'
+      + (warn ? ' data-td-addrwarn="1"' : '') + '>'
+      + '<span class="td-addr-btn-ico" aria-hidden="true">🗺️</span><span>네이버 지도</span></a>'
+      + '</div>';
+  }
+  /* 오늘 현장 ① 주소 영역 — 이전설치는 출발·해체 / 도착·설치 위아래 2단 독립 카드,
+     신규·단일 설치는 설치 주소 카드 1장 (기존 ‘현장 주소’ 중복 줄 제거 · 2027-01-01) */
+  function tdAddrCardsHtml(job){
+    var kind = String((job && job.kind) || "");
+    var from = String((job && job.addrFrom) || "").trim();
+    var to = String((job && job.addrTo) || "").trim();
+    if (kind === "이전" && from && to && from !== to){
+      return '<div class="td-addrs two" data-td-addrs data-td-m="addr">'
+        + tdAddrCardHtml("from", "출발 · 해체", from, job.fromFloor, from)
+        + tdAddrCardHtml("to", "도착 · 설치", to, job.toFloor, to)
+        + '</div>';
+    }
+    var badge = "현장 주소", raw = String((job && job.addr) || "").trim(), mapRaw = String((job && job.addrMap) || "").trim(), floor = "";
+    if (kind === "판매·철거"){
+      badge = "철거 주소";
+      if (from){ raw = from; mapRaw = from; floor = job.fromFloor; }
+    } else if (kind === "이전"){
+      badge = "도착 · 설치";
+      if (to){ raw = to; mapRaw = to; floor = job.toFloor; }
+    } else if (kind === "신규"){
+      badge = "설치 주소";
+    }
+    return '<div class="td-addrs" data-td-addrs data-td-m="addr">'
+      + tdAddrCardHtml("single", badge, raw, floor, mapRaw || raw)
+      + '</div>';
+  }
   /* ⚠️ 상세주소 없는 지도 링크를 누르면 한 번 확인 — 취소하면 열지 않는다 */
   var TD_ADDR_WARN_MSG = "구/동까지만 있어 엉뚱한 곳으로 잡힐 수 있습니다. 계속 열까요?";
+  function tdBindAddrWarn(root){
+    Array.prototype.forEach.call((root || app).querySelectorAll("a.td-addr-btn[data-td-addrwarn],a.td-addr-link[data-td-addrwarn]"), function(a){
+      if (a.getAttribute("data-td-warnbound") === "1") return;
+      a.setAttribute("data-td-warnbound", "1");
+      a.addEventListener("click", function(ev){
+        var okGo = false;
+        try { okGo = window.confirm(TD_ADDR_WARN_MSG); } catch (e) { okGo = true; }
+        if (!okGo){ ev.preventDefault(); toast("지도를 열지 않았어요 — 상세주소(도로명·번지)를 넣으면 바로 열립니다"); }
+      });
+    });
+  }
   /* ✏️ 오늘 현장 금액 인라인 수정 — 총액·계약금을 그 자리에서 고치면 잔금을 바로 계산한다 */
   function tdMeditNum(v){ return Math.max(0, Math.round(Number(String(v == null ? "" : v).replace(/[^0-9]/g, "")) || 0)); }
   function tdMeditFmt(n){ n = Math.round(Number(n) || 0); return n > 0 ? n.toLocaleString("ko-KR") : ""; }
@@ -14729,8 +14857,11 @@ function openContractModal(q){
     }
     var q = quoteById(id) || state.quotes.filter(function(x){ return String(x.id) === String(id); })[0];
     if (!q) return Promise.reject(new Error("접수 기록을 찾지 못했습니다"));
-    setPipe(id, { total: total, supply: "", amtBase: "total", deposit: autoDep ? "" : dep });
-    return pushQuoteUpdateAsync(q, stageOf(q)).then(function(){
+    var stg = stageOf(q);   /* 금액 저장 전 단계 — setPipe 전에 서버 우선 값으로 확정 (2027-01-01 P0) */
+    /* 금액만 바꿀 때는 at 을 갱신하지 않는다 — at 이 새로 찍히면 옛 일정·단계 캐시가 서버를 이겨 카드가 사라졌다 */
+    setPipe(id, { total: total, supply: "", amtBase: "total", deposit: autoDep ? "" : dep }, { keepAt: true });
+    return pushQuoteUpdateAsync(q, stg).then(function(){
+      q.updated_at = new Date().toISOString();   /* 서버 성공 시각 동기화 — 기기 옛 캐시보다 서버가 최신이도록 */
       state.tdMoneyEdit = "";
       if (state.nav === "today") renderTodayTab();
       return { id: id, total: total, deposit: dep, server: true };
@@ -14770,14 +14901,9 @@ function openContractModal(q){
           ? '<a class="td-phone" href="tel:' + esc(phoneDigits) + '">' + esc(job.phone) + '</a>'
           : '<span class="td-muted">연락처 없음</span>')
       + '</span>'
-      + '<span class="td-k">현장 주소</span><span class="td-v" data-td-m="addr">' + tdAddrLink(job.addr, job.addrMap || job.addr) + '</span>'
-      + (job.addrFrom && job.addrTo && job.addrFrom !== job.addrTo
-          ? '<span class="td-k">이전 경로</span><span class="td-v td-v-route" data-td-m="route">'
-            + tdAddrLink(tdJoinPlace(job.addrFrom, job.fromFloor), job.addrFrom)
-            + '<span class="td-route-arrow" aria-hidden="true">→</span>'
-            + tdAddrLink(tdJoinPlace(job.addrTo, job.toFloor), job.addrTo)
-            + '</span>'
-          : '')
+      + '</div>'
+      + tdAddrCardsHtml(job)
+      + '<div class="td-kv">'
       + '<span class="td-k">규격</span><span class="td-v" data-td-m="spec">' + esc(tdDimsText(job)) + '</span>'
       + '</div>'
       + (state.tdMoneyEdit === String(job.id) ? tdMoneyEditHtml(job) : (
@@ -14822,8 +14948,8 @@ function openContractModal(q){
     var job = tdModelFromManual();
     var setTxt = function(sel, txt){ var el = card.querySelector(sel); if (el) el.textContent = txt; };
     setTxt('[data-td-m="name"]', job.name || "(고객명 미입력)");
-    var addrEl = card.querySelector('[data-td-m="addr"]');
-    if (addrEl) addrEl.innerHTML = tdAddrLink(job.addr, job.addrMap || job.addr);
+    var addrEl = card.querySelector("[data-td-addrs]");
+    if (addrEl){ addrEl.outerHTML = tdAddrCardsHtml(job); tdBindAddrWarn(card); }
     setTxt('[data-td-m="spec"]', tdDimsText(job));
     setTxt('[data-td-m="total"]', tdAmt(job.total));
     setTxt('[data-td-m="deposit"]', tdAmt(job.deposit));
@@ -14975,13 +15101,7 @@ function openContractModal(q){
       b.addEventListener("click", function(){ tdCopy(b); });
     });
     /* ⚠️ 상세주소 없는 지도 링크 — 누르면 한 번 확인(구/동까지만이라 엉뚱한 곳으로 갈 수 있음) · 취소하면 열지 않는다 (2027-01-01) */
-    Array.prototype.forEach.call(app.querySelectorAll("a.td-addr-link[data-td-addrwarn]"), function(a){
-      a.addEventListener("click", function(ev){
-        var okGo = false;
-        try { okGo = window.confirm(TD_ADDR_WARN_MSG); } catch (e) { okGo = true; }
-        if (!okGo){ ev.preventDefault(); toast("지도를 열지 않았어요 — 상세주소(도로명·번지)를 넣으면 바로 열립니다"); }
-      });
-    });
+    tdBindAddrWarn(app);
     /* 결제·증빙 3탭(카드결제 / 현금영수증 / 세금계산서) — 카드별 선택을 저장하고 패널만 바로 바꿔요 (2027-01-01) */
     var tdSettleChoose = function(card, id, tab, opts){
       var job = tdModelById(id) || {};
