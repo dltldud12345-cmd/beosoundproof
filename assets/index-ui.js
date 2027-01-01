@@ -416,11 +416,26 @@
     renderCases();
     updateCasesMore();
   })();
+  /* 2027-01-01 · 필터 탭 자동 스크롤 기준: gallery - 120 고정 오프셋 → .filters 상단 - 고정 헤더 높이 - 12px.
+     종전에는 64px 헤더 뒤로 알약 상단 30px이 가려 연속 필터 전환이 막혔고, 청력검사실(#clinic-check)이
+     끼어들면 탭 줄이 화면 밖으로 밀렸다. .filters 에는 .rv 등장 트랜스폼(translateY)이 있어
+     getBoundingClientRect 대신 레이아웃 좌표(offsetTop 누적)로 기준을 잡는다. */
+  function casesFiltersTop(){
+    var anchor = document.querySelector('#cases .filters');
+    if (!anchor) return null;
+    var y = 0;
+    for (var el = anchor; el; el = el.offsetParent) y += el.offsetTop;
+    var head = document.querySelector('.site-head');
+    var headH = head ? head.getBoundingClientRect().height : 64;
+    return Math.max(0, y - headH - 12);
+  }
   filters.forEach(function(f){
     f.addEventListener('click', function(){
       applyFilter(f.getAttribute('data-filter'));
-      var g = document.getElementById('gallerySwiper') || document.getElementById('gallery');
-      if (g) { var top = g.getBoundingClientRect().top + window.pageYOffset - 120; if (window.__lenis) window.__lenis.scrollTo(top); else window.scrollTo({top: top, behavior:'smooth'}); }
+      var top = casesFiltersTop();
+      if (top == null) return;
+      if (window.__lenis) window.__lenis.scrollTo(top);
+      else window.scrollTo({top: top, behavior:'smooth'});
     });
   });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setupSwipers);
