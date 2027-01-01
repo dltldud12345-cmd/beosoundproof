@@ -3137,6 +3137,14 @@ html{scroll-behavior:smooth}
     if (!el || String(el.value || "").trim()) return;
     el.value = url;
     try { el.dispatchEvent(new Event("input", { bubbles: true })); } catch (e) {}
+    /* 프리필된 링크 칸이 첫 화면에서 하단 상담 바(#mcta)에 가리지 않도록 상단 링크 카드로 이동 (2027-01-01) */
+    requestAnimationFrame(function(){
+      requestAnimationFrame(function(){
+        var box = document.getElementById("qk-linktop");
+        if (box && !box.hidden) box.scrollIntoView({ block: "center" });
+        else el.scrollIntoView({ block: "center" });
+      });
+    });
   })();
 })();
 </script>
