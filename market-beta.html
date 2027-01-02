@@ -213,6 +213,7 @@ dl,dd,dt{margin:0}
 .thumb img.thumb-photo{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
 .thumb-label{position:absolute;left:4px;bottom:4px;z-index:1;display:block;max-width:calc(100% - 8px);padding:1px 4px 2px;border-radius:5px;background:rgba(14,16,15,.55);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);color:#fff;font-size:11px;font-weight:600;line-height:15px;letter-spacing:-.05em;white-space:nowrap;text-align:center;pointer-events:none}
 .merge-badge{position:absolute;top:4px;right:4px;z-index:2;height:16px;min-width:19px;padding:0 5px;border-radius:5px;background:rgba(14,16,15,.72);color:#fff;font-size:11px;font-weight:700;line-height:16px;text-align:center;letter-spacing:0}
+.photo-badge{position:absolute;top:4px;left:4px;z-index:2;height:16px;padding:0 5px;border-radius:5px;background:rgba(14,16,15,.72);color:#fff;font-size:11px;font-weight:700;line-height:16px;text-align:center;letter-spacing:0}
 .plan text{font-family:inherit;font-variant-numeric:tabular-nums}
 
 /* 리스트형 카드 */
@@ -269,6 +270,8 @@ dl,dd,dt{margin:0}
 .area-badge.is-unknown{color:var(--muted);font-weight:500}
 .pnote-line{font-size:11px;font-weight:700;letter-spacing:-.01em;color:var(--gold);line-height:1.4}
 .pnote-line .ic-info{display:inline-block;width:11px;height:11px;vertical-align:-1.5px;margin-right:3px}
+.tag-line{font-size:11.5px;font-weight:700;letter-spacing:-.01em;color:var(--accent-deep);line-height:1.4}
+.dim-line{font-size:11px;font-weight:500;letter-spacing:-.01em;color:var(--muted);line-height:1.45;font-variant-numeric:tabular-nums}
 @media (min-width:600px){
   .card-title{font-size:16px}
   .card-meta{font-size:12.5px}
@@ -330,6 +333,8 @@ dl,dd,dt{margin:0}
 .view-card .card-title{font-size:13.5px;line-height:1.34;-webkit-line-clamp:2;min-height:2.68em}
 .view-card .card-meta{font-size:11px;line-height:1.45;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 .view-card .pnote-line{font-size:11px}
+.view-card .tag-line{font-size:11px}
+.view-card .dim-line{font-size:10.5px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .view-card .card-bottom{flex-wrap:wrap;gap:2px 6px;padding:9px 12px 11px;margin-top:auto;border-top:1px solid rgba(24,30,27,.055)}
 .view-card .card-price{order:1;flex:1 1 100%;margin:0}
 .view-card .card-price b{font-size:17px}
@@ -400,6 +405,12 @@ dl,dd,dt{margin:0}
 .dt-top{display:block;margin-top:8px}
 .dt-photo{position:relative;width:100%;aspect-ratio:4/3;max-height:300px;overflow:hidden;border:1px solid rgba(24,30,27,.07);border-radius:16px;background:#E7E2D6}
 .dt-photo img.thumb-photo{display:block;width:100%;height:100%;object-fit:cover}
+.dt-gallery{margin-top:8px}
+.gthumbs{display:flex;gap:6px;margin-top:8px;overflow-x:auto;scrollbar-width:none}
+.gthumbs::-webkit-scrollbar{display:none}
+.gthumb{position:relative;flex:0 0 auto;width:64px;height:64px;padding:0;overflow:hidden;border:1px solid rgba(24,30,27,.10);border-radius:10px;background:#E7E2D6;opacity:.66;transition:opacity .16s,border-color .16s}
+.gthumb img{display:block;width:100%;height:100%;object-fit:cover}
+.gthumb.is-on{opacity:1;border-color:var(--accent-deep);box-shadow:0 0 0 1px var(--accent-deep)}
 .dt-photo .thumb-label{left:8px;bottom:8px;max-width:calc(100% - 16px);padding:2px 7px 3px;font-size:11.5px;line-height:16px;letter-spacing:-.025em}
 .dt-head{min-width:0;display:flex;flex-direction:column;gap:5px;align-items:flex-start;margin-top:12px}
 .dt-head .badge::after{display:none}
@@ -424,6 +435,11 @@ dl,dd,dt{margin:0}
 .dt-spec dd .dt-area-note{font-size:11px;font-weight:500;color:var(--muted)}
 .dt-price em{display:block;margin-top:2px;font-style:normal;font-size:11px;font-weight:700;color:var(--gold)}
 .dt-note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--body)}
+.dt-dims{margin-top:9px;padding:9px 11px;border:1px solid var(--hair);border-radius:10px;background:rgba(255,255,255,.5);font-size:12px;line-height:1.5;color:var(--body);font-variant-numeric:tabular-nums}
+.dt-feats{margin-top:8px;display:flex;flex-direction:column;gap:5px}
+.dt-feats li{position:relative;padding-left:11px;font-size:12.5px;line-height:1.5;color:var(--body);letter-spacing:-.01em}
+.dt-feats li::before{content:"";position:absolute;left:0;top:8px;width:4px;height:4px;border-radius:50%;background:var(--accent);opacity:.7}
+.dt-photo-note{margin-top:8px;font-size:11.5px;line-height:1.5;color:var(--muted)}
 .dt-h{margin-top:16px;font-size:13.5px;font-weight:800;letter-spacing:-.01em}
 .dt-srcs{margin-top:8px;display:flex;flex-direction:column;gap:10px}
 .dt-srcs li{padding:12px 13px;border:1px solid var(--hair);border-radius:var(--r-sm);background:rgba(255,255,255,.55)}
@@ -461,7 +477,7 @@ dl,dd,dt{margin:0}
       <h1>중고 방음부스, 한눈에 비교</h1>
       <p class="lead">당근·중고나라·번개장터 매물, 원문·견적까지 한눈에</p>
     </div>
-    <p class="hero-cap"><span class="ic-info" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.2"/><path d="M12 7.9h.01"/></svg></span><span>매물 사진은 옮기지 않습니다. 카드 썸네일은 유형 대표 이미지(베오방음 자사 시공 사진 · 실제 매물 사진 아님)이며, 면적은 외경 기준입니다.</span></p>
+    <p class="hero-cap"><span class="ic-info" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.2"/><path d="M12 7.9h.01"/></svg></span><span>원문 사진은 옮기지 않습니다. 판매자가 직접 제공한 실사 사진이 있는 매물은 그 사진을, 그 밖의 카드 썸네일은 유형 대표 이미지(베오방음 자사 시공 사진)를 씁니다. 치수·면적은 외경 기준이며 추정치는 따로 표시합니다.</span></p>
   </section>
 
   <section class="shell" aria-label="중고 방음부스 매물">
@@ -571,6 +587,7 @@ dl,dd,dt{margin:0}
   var cards = [];
   var modalOpen = false;
   var lastFocusEl = null;
+  var detailCard = null;
 
   var $ = function(id){ return document.getElementById(id); };
   function esc(v){
@@ -590,14 +607,16 @@ dl,dd,dt{margin:0}
   function fmtDims(c){
     if (!c.w_mm && !c.d_mm && !c.h_mm) return "치수 미상";
     var n = function(v){ return v ? Number(v).toLocaleString("ko-KR") : "미상"; };
-    if (!c.h_mm) return n(c.w_mm) + " × " + n(c.d_mm) + " × 높이 미상";
-    return n(c.w_mm) + " × " + n(c.d_mm) + " × " + n(c.h_mm) + " mm";
+    var pre = c.dims_estimated ? "≈ " : "";
+    if (!c.h_mm) return pre + n(c.w_mm) + " × " + n(c.d_mm) + " × 높이 미상";
+    return pre + n(c.w_mm) + " × " + n(c.d_mm) + " × " + n(c.h_mm) + " mm";
   }
   function fmtWD(c){
     var w = (c.w_mm && Number(c.w_mm) > 0) ? Math.round(Number(c.w_mm)) : 0;
     var d = (c.d_mm && Number(c.d_mm) > 0) ? Math.round(Number(c.d_mm)) : 0;
-    if (w && d) return w + "×" + d;
-    if (w || d) return (w ? w : "?") + "×" + (d ? d : "?");
+    var pre = c.dims_estimated ? "≈" : "";
+    if (w && d) return pre + w + "×" + d;
+    if (w || d) return pre + (w ? w : "?") + "×" + (d ? d : "?");
     return "규격 미상";
   }
   function fmtRegion(c){
@@ -621,11 +640,16 @@ dl,dd,dt{margin:0}
   function shortDate(v){ return (v && v.length >= 10) ? v.slice(5).replace("-", ".") : (v || ""); }
   /* 외경(W×D) 기준 예상 바닥 면적 — 1평 = 3.305785㎡ */
   function areaInfo(c){
+    /* 내경·ㄱ자처럼 실제 바닥 면적을 따로 알려 준 카드는 area_m2 를 우선 사용 */
+    if (Number(c.area_m2) > 0){
+      var sm = Number(c.area_m2), py = sm / 3.305785;
+      return { sqm: sm, pyeong: py, basis: c.area_basis || "내경 기준", label: py.toFixed(1) + "평 · " + sm.toFixed(1) + "㎡", short: py.toFixed(1) + "평(" + sm.toFixed(1) + "㎡)" };
+    }
     var w = Number(c.w_mm), d = Number(c.d_mm);
     if (!(w > 0) || !(d > 0)) return null;
     var sqm = (w * d) / 1000000;
     var pyeong = sqm / 3.305785;
-    return { sqm: sqm, pyeong: pyeong, label: pyeong.toFixed(1) + "평 · " + sqm.toFixed(1) + "㎡", short: pyeong.toFixed(1) + "평(" + sqm.toFixed(1) + "㎡)" };
+    return { sqm: sqm, pyeong: pyeong, basis: "외경 기준", label: pyeong.toFixed(1) + "평 · " + sqm.toFixed(1) + "㎡", short: pyeong.toFixed(1) + "평(" + sqm.toFixed(1) + "㎡)" };
   }
   function priceBucket(p){
     if (p === null || p === undefined || p === "" || isNaN(Number(p))) return "unknown";
@@ -774,22 +798,30 @@ dl,dd,dt{margin:0}
     return list[0];
   }
 
-  /* ---------- 유형 대표 이미지 (베오방음 자사 시공 정면 사진 · 실제 매물 사진 아님) ---------- */
+  /* ---------- 이미지 — 판매자 제공 실사 사진(images) 우선, 없으면 유형 대표 이미지(자사 시공 사진) ---------- */
+  function photosOf(c){
+    var arr = (c && Array.isArray(c.images)) ? c.images : [];
+    return arr.filter(function(p){ return p && p.src; });
+  }
   function typeImg(c){ var t = c && c.type_image; return (t && t.src) ? t : null; }
+  function mainImg(c){ var ps = photosOf(c); return ps.length ? ps[0] : typeImg(c); }
   function thumbSizes(){
     if (state.view === "card") return "(min-width:1080px) 340px, (min-width:600px) 300px, calc(50vw - 21px)";
     return "(min-width:1080px) 112px, (min-width:600px) 104px, (min-width:375px) 88px, 84px";
   }
-  function typePhoto(c, sizes){
-    var t = typeImg(c);
-    if (!t) return "";
-    var out = '<img class="thumb-photo" src="' + esc(t.src) + '"';
-    if (t.srcset) out += ' srcset="' + esc(t.srcset) + '" sizes="' + esc(sizes) + '"';
-    out += ' width="' + (Number(t.w) || 1000) + '" height="' + (Number(t.h) || 750) + '"';
-    out += ' alt="' + esc(t.alt || "유형 대표 이미지") + '" loading="lazy" decoding="async"';
-    if (t.pos) out += ' style="object-position:' + esc(t.pos) + '"';
+  function photoTag(p, sizes, cls){
+    var out = '<img class="' + esc(cls || "thumb-photo") + '" src="' + esc(p.src) + '"';
+    if (p.srcset) out += ' srcset="' + esc(p.srcset) + '" sizes="' + esc(sizes) + '"';
+    out += ' width="' + (Number(p.w) || 1000) + '" height="' + (Number(p.h) || 750) + '"';
+    out += ' alt="' + esc(p.alt || "매물 사진") + '" loading="lazy" decoding="async"';
+    if (p.pos) out += ' style="object-position:' + esc(p.pos) + '"';
     out += '>';
     return out;
+  }
+  function typePhoto(c, sizes){
+    var t = mainImg(c);
+    if (!t) return "";
+    return photoTag(t, sizes, "thumb-photo");
   }
 
   /* ---------- 렌더 ---------- */
@@ -859,9 +891,12 @@ dl,dd,dt{margin:0}
     var rep = repSource(c);
     var srcs = c.sources || [];
     var area = areaInfo(c);
+    var photos = photosOf(c);
+    var thumbLabel = photos.length ? "실사 사진" : "유형 대표 이미지";
     var h = '<article class="card" data-card-id="' + esc(c.card_id) + '">';
-    h += '<button type="button" class="thumb more" data-more="' + esc(c.card_id) + '" aria-label="' + esc((c.summary_title || "매물") + " 상세 정보 보기 — 유형 대표 이미지") + '">'
-       + typePhoto(c, thumbSizes()) + '<span class="thumb-label" aria-hidden="true">유형 대표 이미지</span>';
+    h += '<button type="button" class="thumb more" data-more="' + esc(c.card_id) + '" aria-label="' + esc((c.summary_title || "매물") + " 상세 정보 보기 — " + thumbLabel) + '">'
+       + typePhoto(c, thumbSizes()) + '<span class="thumb-label" aria-hidden="true">' + thumbLabel + '</span>';
+    if (photos.length > 1) h += '<span class="photo-badge" aria-hidden="true">' + photos.length + '장</span>';
     if (srcs.length > 1) h += '<span class="merge-badge" aria-hidden="true">' + srcs.length + '곳</span>';
     h += '</button>';
     h += '<div class="card-main">';
@@ -877,8 +912,10 @@ dl,dd,dt{margin:0}
     h += '</div>';
     h += '<h3 class="card-title">' + esc(c.summary_title) + '</h3>';
     h += '<p class="card-meta"><span class="mi">' + esc(fmtBrand(c)) + '</span> · ' + esc(fmtWD(c)) + ' · '
-       + (area ? '<span class="area-badge" title="외경 치수 기준 예상 바닥 면적">' + esc(area.short) + '</span>' : '<span class="area-badge is-unknown">면적 미상</span>')
+       + (area ? '<span class="area-badge" title="예상 바닥 면적 (' + esc(area.basis) + ')">' + esc(area.short) + '</span>' : '<span class="area-badge is-unknown">면적 미상</span>')
        + ' · <span class="mi">' + esc(fmtRegionShort(c)) + '</span></p>';
+    if (c.tags && c.tags.length) h += '<p class="tag-line">' + esc(c.tags.join(" · ")) + '</p>';
+    if (c.dims_note) h += '<p class="dim-line">' + esc(c.dims_note) + '</p>';
     if (c.price_note) h += '<p class="pnote-line"><svg class="ic-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.2"/><path d="M12 7.9h.01"/></svg>' + esc(c.price_note) + '</p>';
     h += '</div>';
     h += '<div class="card-bottom">';
@@ -979,6 +1016,7 @@ dl,dd,dt{margin:0}
     if (!modalOpen) return;
     $("modal").hidden = true;
     modalOpen = false;
+    detailCard = null;
     $("modal-body").innerHTML = "";
     document.documentElement.classList.remove("modal-open");
     if (lastFocusEl && lastFocusEl.focus){ try { lastFocusEl.focus(); } catch (e) {} }
@@ -998,27 +1036,51 @@ dl,dd,dt{margin:0}
   }
   function detailHTML(c){
     var area = areaInfo(c);
+    var photos = photosOf(c);
+    var phSizes = "(min-width:720px) 528px, calc(100vw - 32px)";
     var s = '<div class="dt-top">';
-    s += '<div class="dt-photo">' + typePhoto(c, "(min-width:720px) 528px, calc(100vw - 32px)") + '<span class="thumb-label" aria-hidden="true">유형 대표 이미지</span></div>';
+    if (photos.length){
+      s += '<div class="dt-gallery" data-gid="' + esc(c.card_id) + '">';
+      s += '<div class="dt-photo">' + photoTag(photos[0], phSizes, "thumb-photo gmain") + '<span class="thumb-label" data-gcount aria-hidden="true">판매자 제공 사진 1/' + photos.length + '</span></div>';
+      if (photos.length > 1){
+        s += '<div class="gthumbs" role="group" aria-label="매물 사진 선택">';
+        photos.forEach(function(p, i){
+          s += '<button type="button" class="gthumb' + (i === 0 ? ' is-on' : '') + '" data-gidx="' + i + '" aria-label="사진 ' + (i + 1) + ' 보기" aria-pressed="' + (i === 0 ? 'true' : 'false') + '">' + photoTag(p, "64px", "gthumb-photo") + '</button>';
+        });
+        s += '</div>';
+      }
+      s += '</div>';
+    } else {
+      s += '<div class="dt-photo">' + typePhoto(c, phSizes) + '<span class="thumb-label" aria-hidden="true">유형 대표 이미지</span></div>';
+    }
     s += '<div class="dt-head">';
     s += '<span class="badge st-' + esc(c.status) + '">' + esc(STATUS_LABEL[c.status] || c.status) + '</span>';
     s += '<h2 class="dt-title">' + esc(c.summary_title) + '</h2>';
     s += '<p class="dt-sub">' + esc(fmtBrand(c)) + ' · ' + esc(fmtRegion(c)) + ' · ' + esc(c.checked_at || "") + ' 확인</p>';
-    if (area) s += '<p class="dt-area"><span class="area-badge">' + esc(area.label) + '</span><span>외경 치수 기준 예상 바닥 면적</span></p>';
+    if (area) s += '<p class="dt-area"><span class="area-badge">' + esc(area.label) + '</span><span>예상 바닥 면적 (' + esc(area.basis) + ')</span></p>';
     s += '</div></div>';
     s += '<dl class="dt-spec">';
-    s += '<div><dt>유형</dt><dd>' + esc(c.booth_type || "기타") + '</dd></div>';
-    s += '<div><dt>치수(외경)</dt><dd>' + esc(fmtDims(c)) + '</dd></div>';
-    s += '<div><dt>예상 면적</dt><dd>' + (area ? esc(area.label) + ' <span class="dt-area-note">(외경 기준)</span>' : '치수 미상') + '</dd></div>';
+    s += '<div><dt>유형</dt><dd>' + esc(c.booth_type || "기타") + (c.shape ? ' · ' + esc(c.shape) : '') + '</dd></div>';
+    s += '<div><dt>' + (c.dims_estimated ? '치수(외경 추정)' : '치수(외경)') + '</dt><dd>' + esc(fmtDims(c)) + '</dd></div>';
+    s += '<div><dt>예상 면적</dt><dd>' + (area ? esc(area.label) + ' <span class="dt-area-note">(' + esc(area.basis) + ')</span>' : '치수 미상') + '</dd></div>';
     s += '<div><dt>가격</dt><dd class="dt-price">' + esc(fmtPrice(c.price)) + (c.price_note ? '<em>' + esc(c.price_note) + '</em>' : '') + '</dd></div>';
     s += '<div><dt>지역</dt><dd>' + esc(fmtRegion(c)) + '</dd></div>';
     s += '<div><dt>용도</dt><dd>' + esc((c.purpose || []).map(function(p){ return labelOf("purpose", p); }).join(", ") || "미상") + '</dd></div>';
     s += '<div><dt>최근 확인</dt><dd>' + esc(c.checked_at || "-") + '</dd></div>';
     s += '</dl>';
+    if (c.dims_note) s += '<p class="dt-dims">' + esc(c.dims_note) + '</p>';
     s += '<div class="dt-diagram" aria-label="보조 치수도">';
     s += '<div class="dt-diagram-h"><b>보조 치수도</b><span>외경 비율 탑뷰 · 참고용</span></div>';
     s += '<div class="dt-diagram-b"><div class="dt-plan" aria-hidden="true">' + planSVG(c, "mbd") + '</div>';
-    s += '<p class="dt-diagram-note"><b>실제 치수 비율 도면</b>외경 W×D 비율을 그대로 옮긴 참고 도면입니다. 문 위치·열림 방향은 유형 예시이며 실제 매물과 다를 수 있습니다.</p></div></div>';
+    var diagMain = c.dims_estimated ? "외경 추정 W×D 비율을 그대로 옮긴 참고 도면입니다." : "외경 W×D 비율을 그대로 옮긴 참고 도면입니다.";
+    var diagShape = c.shape ? (" 실제 매물은 " + c.shape + " 구조로 이 도면과 다릅니다.") : "";
+    s += '<p class="dt-diagram-note"><b>' + (c.dims_estimated ? "치수 비율 참고 도면(추정)" : "실제 치수 비율 도면") + '</b>' + esc(diagMain + diagShape + " 문 위치·열림 방향은 유형 예시이며 실제 매물과 다를 수 있습니다.") + '</p></div></div>';
+    if (c.notes && c.notes.length){
+      s += '<h3 class="dt-h">특징 · 참고</h3><ul class="dt-feats">';
+      c.notes.forEach(function(n){ s += '<li>' + esc(n) + '</li>'; });
+      s += '</ul>';
+    }
+    if (c.photo_note) s += '<p class="dt-photo-note">' + esc(c.photo_note) + '</p>';
     s += '<p class="dt-note">가격은 각 원문에 표시된 판매가이며 변동될 수 있습니다. 사진·설명·거래 조건은 원문에서 확인해 주세요.</p>';
     s += '<h3 class="dt-h">출처별 원문 · 이전설치 견적</h3><ul class="dt-srcs">';
     (c.sources || []).forEach(function(src){
@@ -1036,6 +1098,7 @@ dl,dd,dt{margin:0}
     var c = null;
     cards.forEach(function(x){ if (x.card_id === id) c = x; });
     if (!c) return;
+    detailCard = c;
     openModal("매물 정보", detailHTML(c));
   }
 
@@ -1086,6 +1149,30 @@ dl,dd,dt{margin:0}
       var qv = qk.getAttribute("data-quick") || "";
       if ((state.purpose || "") === qv){ if (qv) setState("purpose", ""); }
       else setState("purpose", qv);
+      return;
+    }
+    var gb = t.closest("[data-gidx]");
+    if (gb && detailCard){
+      var gi = Number(gb.getAttribute("data-gidx")), gps = photosOf(detailCard), g = gb.closest(".dt-gallery");
+      if (g && gps[gi]){
+        var gm = g.querySelector("img.gmain");
+        if (gm){
+          gm.setAttribute("src", gps[gi].src);
+          if (gps[gi].srcset) gm.setAttribute("srcset", gps[gi].srcset); else gm.removeAttribute("srcset");
+          gm.setAttribute("alt", gps[gi].alt || "");
+          gm.setAttribute("width", String(Number(gps[gi].w) || 1000));
+          gm.setAttribute("height", String(Number(gps[gi].h) || 750));
+          gm.setAttribute("sizes", "(min-width:720px) 528px, calc(100vw - 32px)");
+        }
+        var gbts = g.querySelectorAll("[data-gidx]");
+        for (var bi = 0; bi < gbts.length; bi++){
+          var gon = bi === gi;
+          gbts[bi].classList.toggle("is-on", gon);
+          gbts[bi].setAttribute("aria-pressed", gon ? "true" : "false");
+        }
+        var gcnt = g.querySelector("[data-gcount]");
+        if (gcnt) gcnt.textContent = "판매자 제공 사진 " + (gi + 1) + "/" + gps.length;
+      }
       return;
     }
     var vb = t.closest("[data-view]");
