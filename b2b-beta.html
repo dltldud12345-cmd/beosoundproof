@@ -368,6 +368,13 @@ main{padding:0}
 .bb-common ul{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 0}
 .bb-common li{display:inline-flex;align-items:center;min-height:0;padding:0;border:0;border-radius:0;background:transparent;font-size:13px;font-weight:600;color:var(--ink2);line-height:1.55}
 .bb-common li+li::before{content:"";display:inline-block;width:1px;height:11px;margin:0 12px;background:var(--hair);flex:none}
+/* 2027-01-02 — 좁은 화면에서 구분선(|)이 줄 첫머리에 남지 않도록 2열 그리드 + 점 불릿 (980px 이상은 한 줄 구분선 유지) */
+@media (max-width:979px){
+  .bb-common ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px 14px;width:100%}
+  .bb-common li{font-size:13px;line-height:1.55;align-items:center;word-break:keep-all}
+  .bb-common li::before,.bb-common li+li::before{content:"";display:inline-block;width:4px;height:4px;margin:0 8px 0 0;border-radius:50%;background:var(--gold-dp);opacity:.7;flex:none}
+}
+@media (max-width:559px){.bb-common ul{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* ── 04 3D · QR 견적 — 어두운 바탕 위 반투명 글래스 3단 ── */
 .bb-steps{display:grid;gap:12px;margin-top:clamp(32px,3.6vw,48px)}
@@ -660,11 +667,11 @@ main{padding:0}
       <figure class="bb-panel-shot">
         <div class="ph">
           <picture>
-            <source type="image/webp" srcset="assets/case-move-12-400.webp 400w, assets/case-move-12-700.webp 700w, assets/case-move-12-800.webp 800w, assets/case-move-12-1000.webp 1000w" sizes="(max-width:979px) calc(100vw - 64px), 440px">
-            <img src="assets/case-move-12-1000.webp" alt="베오방음이 시공한 사무실 방음부스 두 실 — 문을 연 부스 안 책상과 모니터" width="1000" height="750" loading="lazy" decoding="async">
+            <source type="image/webp" srcset="assets/songdo-office-5-400.webp 400w, assets/songdo-office-5-700.webp 700w, assets/songdo-office-5-800.webp 800w, assets/songdo-office-5-1000.webp 1000w" sizes="(max-width:979px) calc(100vw - 64px), 440px">
+            <img src="assets/songdo-office-5-1000.webp" alt="베오방음이 새로 시공한 사무실 방음부스 — 하얀 패널 외벽과 유리 도어, 안쪽 우드 톤 라인타공 벽" width="1000" height="750" loading="lazy" decoding="async">
           </picture>
         </div>
-        <figcaption><b>기업 · 사무실 부스 두 실</b><span>사무실로 옮겨 나란히 다시 세운 두 실. 문을 연 부스 안쪽 책상 위 모니터와 우드 톤 내부입니다.</span></figcaption>
+        <figcaption><b>기업 · 오피스 우드 라인타공 부스</b><span>사무실 안에 새로 세운 화이트 패널 부스. 유리 도어 너머로 우드 톤 라인타공 벽이 보이고, 안쪽은 밝은 아트보드 세 면과 천장 매립등으로 마감했습니다.</span></figcaption>
       </figure>
     </article>
 
