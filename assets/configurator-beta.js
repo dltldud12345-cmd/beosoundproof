@@ -92,11 +92,13 @@ const MODELS = [
    · 배열 순서 = 공유 링크(?s=) 인덱스 정본(option-select.js ARTBOARD 와 동일).
      새 색 진베이지(beige_d)는 기존 링크를 깨지 않도록 **맨 뒤에 추가**.
    · 화면 표시 순서는 ARTBOARD_UI.
-   · hex·rough 는 IMG_0805/0806 실물 멜란지 펠트 색감에 맞춘 값(진그레이가 먹색으로 보이지 않도록 #6E6D6B). */
+   · hex·rough 는 IMG_0805/0806 실물 멜란지 펠트 색감에 맞춘 값(진그레이가 먹색으로 보이지 않도록 #6E6D6B).
+   2027-01-01 색온도 보정 — 샘플판(IMG_0805·0806)의 흰 펠트는 누린 크림이 아닌 중성 흰색이라
+     white #F2EEE5 → #EFEEEA · gray_l #C3C0B8 → #C6C5C1 로 중성화(화이트·연그레이가 4000K에서도 제 색으로). */
 const ARTBOARD = [
   { v:'beige',   label:'연베이지', sub:'기본', hex:'#DCC8A4', rough:0.97 },
-  { v:'white',   label:'화이트',   sub:'',     hex:'#F2EEE5', rough:0.96 },
-  { v:'gray_l',  label:'연그레이', sub:'',     hex:'#C3C0B8', rough:0.97 },
+  { v:'white',   label:'화이트',   sub:'',     hex:'#EFEEEA', rough:0.96 },
+  { v:'gray_l',  label:'연그레이', sub:'',     hex:'#C6C5C1', rough:0.97 },
   { v:'gray_d',  label:'진그레이', sub:'',     hex:'#6E6D6B', rough:0.96 },
   { v:'black',   label:'블랙',     sub:'',     hex:'#26292C', rough:0.95 },
   { v:'beige_d', label:'진베이지', sub:'',     hex:'#B8926E', rough:0.97 }
@@ -106,8 +108,9 @@ const AB_LEGACY = { charcoal:'gray_d' };
 const AB_LABEL_LEGACY = { '\uCC28\uCF5C':'gray_d', '\uB77C\uC774\uD2B8\uADF8\uB808\uC774':'gray_l' };
 const ARTBOARD_UI = ['beige','beige_d','gray_l','gray_d','white','black'].map(v => ARTBOARD.find(a => a.v === v)).filter(Boolean);
 /* 몰딩 3종 — 실제 수급 가능한 색만 사용하고, 아트보드 색에 맞춰 자동으로 골라집니다 */
+/* 2027-01-01 — 화이트 몰딩 #F3EFE6 은 따뜻한 크림(탁한 화이트)이라 실물 화이트 반광 몰딩(#F7F6F3)으로 중성화. */
 const MOLDING = [
-  { v:'white', label:'화이트', hex:'#F3EFE6', rough:0.5 },
+  { v:'white', label:'화이트', hex:'#F7F6F3', rough:0.5 },
   { v:'maple', label:'메이플', hex:'#D9C09A', rough:0.55 },
   { v:'black', label:'블랙',   hex:'#2F3236', rough:0.46 }
 ];
@@ -122,6 +125,15 @@ const SLAT_MOLDING = {
 };
 function moldForArtboard(v){ return AB_MOLDING[v] || 'white'; }
 function moldForSlat(v){ return SLAT_MOLDING[v] || moldForArtboard(state.artboard); }
+/* 색 무드 4종의 정본 몰딩 (2027-01-01) — 무드마다 실물 몰딩 3종(white·maple·black) 중 하나를 명시합니다.
+   · 스튜디오 베스트 → 메이플 · 클린 화이트 → 화이트 · 모던 다크 → 블랙 · 블랙 & 화이트 → 블랙
+   · 모던 다크(연그레이+008 다크 월넛)는 아트보드 자동 매칭(AB_MOLDING gray_l→white)만 따르면
+     탁한 화이트 몰딩이 떠서 무드와 어긋났습니다 — 무드가 정한 몰딩이 아트보드 기본값보다 우선합니다.
+   · 02 투톤·03 시그니처는 하단(앵커) 재질 기준(autoMoldingFor) 그대로입니다. */
+function presetMoldingFor(artboard, slat){
+  const p = PRESETS.find(x => x.set.artboard === artboard && x.set.slat === slat);
+  return (p && p.set.molding) || '';
+}
 function moldingPick(){
   return pick(MOLDING, state.molding || moldForArtboard(state.artboard));
 }
@@ -129,8 +141,8 @@ function moldingPick(){
 const SLAT = [
   { v:'oak',      label:'내추럴 오크', hex:'#CBB594', grain:'#8C6E44', code:'001' },
   { v:'walnut',   label:'미디엄 월넛', hex:'#A08063', grain:'#5C3F27', code:'002' },
-  { v:'white',    label:'화이트',      hex:'#F0EFEA', grain:'#C6C3B8', code:'003' },
-  { v:'whitewash',label:'화이트워시',  hex:'#DDD8CC', grain:'#A7A193', code:'004' },
+  { v:'white',    label:'화이트',      hex:'#F2F1ED', grain:'#C6C3B8', code:'003' },
+  { v:'whitewash',label:'화이트워시',  hex:'#DBD9D3', grain:'#A7A193', code:'004' },
   { v:'maple',    label:'메이플',      hex:'#E0CBA6', grain:'#A98B5D', code:'005' },
   { v:'teak',     label:'티크',        hex:'#BD8B65', grain:'#7B4E30', code:'006' },
   { v:'ash',      label:'애쉬 오크',   hex:'#B1A28C', grain:'#786A57', code:'007' },
@@ -144,12 +156,12 @@ const LIGHT = [
   { v:'rail_u',  label:'레일등 ㄷ자',      sub:'문 쪽 제외 3면 · 400 이격' }
 ];
 const LEDTEMP = [
-  { v:'4000', label:'주백색 4000K', hex:'#FFEFD0', light:'#FFE1B8', wash:'#FFE3BF' },
+  { v:'4000', label:'주백색 4000K', hex:'#FFF6E6', light:'#FFF0D8', wash:'#FFF4E4' },
   { v:'6500', label:'주광색 6500K', hex:'#E3F0FF', light:'#CBE0FF', wash:'#D6E6FF' }
 ];
 const FLOOR = [
   { v:'oak',  label:'멜로우 오크', hex:'#C6A47E', grain:'#8E7048' },
-  { v:'pine', label:'화이트 파인', hex:'#E4DDD0', grain:'#B9B0A0' }
+  { v:'pine', label:'화이트 파인', hex:'#E6E1D8', grain:'#B9B0A0' }
 ];
 /* ---- 2단 투톤 마감 (2026-12-26) ----
    허리 몰딩 없이 600×1,000 아트보드 두 장을 세로로 맞댄 상·하단 투톤.
@@ -241,7 +253,9 @@ function autoMoldingFor(tone, artboard, toneLow, slat){
   const t = tone || 'off';
   if (t === 'slat') return moldForSlat(slat);
   if (t === 'art') return moldForArtboard(toneLow || TONE_LOW_DEFAULT);
-  return moldForArtboard(artboard);
+  /* 01 스탠다드 — 색 무드 조합(아트보드+라인타공)이면 무드의 정본 몰딩, 아니면 아트보드 정본(AB_MOLDING).
+     무드는 마루까지 포함해 4종이지만 몰딩은 벽(아트보드·라인타공) 조합에만 따르게 합니다. */
+  return presetMoldingFor(artboard, slat) || moldForArtboard(artboard);
 }
 function autoMolding(){ return autoMoldingFor(state.tone, state.artboard, state.toneLow, state.slat); }
 /* 조명 장면 3번째 버튼 이름 — 지금 조명 기구에 맞춰 '레일등만' / 'COB 무드만' (2026-12-30) */
@@ -650,11 +664,13 @@ function railUPlan(){
   return { W, D, INSET, runs, corners, exK: 'front',
            heads: runs.reduce((a,r)=> a + r.heads, 0) };
 }
+/* 색 무드 4종 — 각 무드가 어울리는 실물 몰딩(white·maple·black)을 set.molding 으로 함께 명시합니다 (2027-01-01).
+   무드 클릭 → 아트보드·라인타공·마루와 같은 클릭에 몰딩까지 무드의 정본 값으로 맞춰집니다. */
 const PRESETS = [
-  { id:'studio', label:'스튜디오 베스트', sw:['#DCC8A4','#E0CBA6','#C6A47E'], set:{ artboard:'beige',  slat:'maple',     floor:'oak',   light:'cob4000' } },
-  { id:'clean',  label:'클린 화이트',     sw:['#F2EEE5','#DDD8CC','#E4DDD0'], set:{ artboard:'white',  slat:'whitewash', floor:'pine',  light:'cob4000' } },
-  { id:'dark',   label:'모던 다크',       sw:['#C3C0B8','#514032','#C6A47E'], set:{ artboard:'gray_l', slat:'dark',      floor:'oak',   light:'cob4000' } },
-  { id:'bw',     label:'블랙 & 화이트',   sw:['#26292C','#F0EFEA','#E4DDD0'], set:{ artboard:'black',  slat:'white',     floor:'pine',  light:'cob4000' } }
+  { id:'studio', label:'스튜디오 베스트', sw:['#DCC8A4','#E0CBA6','#C6A47E'], set:{ artboard:'beige',  slat:'maple',     floor:'oak',   light:'cob4000', molding:'maple' } },
+  { id:'clean',  label:'클린 화이트',     sw:['#EFEEEA','#DBD9D3','#E6E1D8'], set:{ artboard:'white',  slat:'whitewash', floor:'pine',  light:'cob4000', molding:'white' } },
+  { id:'dark',   label:'모던 다크',       sw:['#C6C5C1','#514032','#C6A47E'], set:{ artboard:'gray_l', slat:'dark',      floor:'oak',   light:'cob4000', molding:'black' } },
+  { id:'bw',     label:'블랙 & 화이트',   sw:['#26292C','#F2F1ED','#E6E1D8'], set:{ artboard:'black',  slat:'white',     floor:'pine',  light:'cob4000', molding:'black' } }
 ];
 /* ---- 4기둥 '02 스타일' — 벽체 마감 트림 3종 (2026-12-27 · 현대차·테슬라식 3트림) ----
    ㅁ 1줄 통 아트보드 → 2줄 투톤 아트보드 → 3줄 세로결 + 아트보드.
@@ -953,25 +969,26 @@ function innerDims(){ return innerFor(state.w, state.d); }
 
 /* ---- 중앙등 분기 — 실내(내경) 면적 기준 (2026-12-13) ----
    · 4.0㎡ 미만 : 원형 중앙등 18~20W (Ø370 플러시 — 지금까지 쓰던 등)
-   · 4.0㎡ 이상 : 고와트 정사각 640×640 · 50W 한 가지
-        직사각 면조명 분기(장단비 1.20)는 폐기했다 — 2026-12-13 정사각 640×640 단일 사양으로 통일
+   · 4.0㎡ 이상 : 고와트 정사각 520×520 · 50W 한 가지
+        (2027-01-02 — 640×640 은 천장 폭에 비해 너무 커서 520×520 으로 축소)
    면적은 외경이 아니라 안쪽 면 사이 실제 내경(innerDims)으로 잰다 —
    2,400×3,000 더블이면 내경 1,960×2,560 = 5.02㎡ 라 사각등, 2,200×2,400 더블은
    1,760×1,960 = 3.45㎡ 라 원형등, 싱글 2,000×2,000 은 1,780×1,780 = 3.17㎡ 라 원형등이다. */
 const CEN_LIGHT_MIN_SQM = 4.0;      /* 이 면적부터 고와트 사각등 */
-const CEN_PANEL_MM = 640;           /* 사각 면조명 한 변 — 정사각 단일 규격(#43254) */
+const CEN_PANEL_MM = 520;           /* 사각 면조명 한 변 — 정사각 단일 규격 */
 function centralLightPlan(){
   const inn = innerDims();
   const area = (inn.w * inn.d) / 1e6;
   const short = Math.max(1, Math.min(inn.w, inn.d));
   const ratio = Math.max(inn.w, inn.d) / short;
-  /* 저층 공간(외고 ≤ 1,850)은 규격과 상관없이 원형 직부등 1구 고정 — 4.0㎡ 이상 대형도 사각 640×640 50W 로 바뀌지 않는다 */
+  /* 저층 공간(외고 ≤ 1,850)은 규격과 상관없이 원형 직부등 1구 고정 — 4.0㎡ 이상 대형도 사각 520×520 50W 로 바뀌지 않는다 */
   if (area < CEN_LIGHT_MIN_SQM || lowCeilOn()){
     return { type:'round', area, ratio, w:0.37, d:0.37, watt:'18~20W', size:'Ø370',
              label: lowCeilOn() ? '원형 직부등 1구' : '원형 18~20W', short: lowCeilOn() ? '원형 직부등' : '원형', gain:1 };
   }
-  return { type:'square', area, ratio, w:0.64, d:0.64, watt:'50W', size:'640×640',
-           label:'사각 640×640 50W', short:'사각 면조명', gain:1.12 };
+  const sd = CEN_PANEL_MM / 1000, st = CEN_PANEL_MM + '×' + CEN_PANEL_MM;
+  return { type:'square', area, ratio, w:sd, d:sd, watt:'50W', size:st,
+           label:'사각 ' + st + ' 50W', short:'사각 면조명', gain:1.12 };
 }
 /* 중앙등 한 줄 이름 — 패널·사양 카드·3D 머리말이 같은 말을 쓴다 */
 function centralLightLabel(){ const p = centralLightPlan(); return p.label + ' · 실내 ' + p.area.toFixed(2) + '㎡'; }
@@ -4194,6 +4211,22 @@ function syncSpecSummary(est){
   if (html !== lastSumHTML){ el.innerHTML = html; lastSumHTML = html; }
 }
 
+/* 하단 총액 아래 한 줄 — 등급 카드의 기본가(부스 본체)와 총액이 달라 보이는 이유를 그 자리에서 설명합니다 (2027-01-01).
+   예: 창호 1200×800 (+35만) 포함 · 창호 1200×800 외 1개 (+38만) 포함
+   · 항목이 여러 개면 첫 항목 + '외 N개' + 옵션 합계로 줄입니다. 운송비가 있으면 같은 줄 끝에 붙입니다.
+   · 옵션이 없으면 null → 그 줄을 숨깁니다(카드 가격 = 총액). */
+function footDiffInfo(est){
+  const items = (est && est.items) || [];
+  if (!items.length) return null;
+  const first = items[0];
+  const nm = String(first.label || '').replace(/^시창\s+/, '창호 ');
+  const amt = est.optSum || 0;
+  const amtTx = (amt % 10000 === 0) ? `+${fmt(amt / 10000)}만` : `+${fmt(amt)}원`;
+  const head = items.length > 1 ? `${nm} 외 ${items.length - 1}개` : nm;
+  const shipTx = est.ship ? ` · 운송 +${fmt(Math.round(est.ship / 10000))}만` : '';
+  return `${head} (${amtTx}) 포함${shipTx}`;
+}
+
 /* ---- 실시간 기본 정가 · 옵션 배지 · 등급 카드 상태 ---- */
 function syncEstimate(){
   const est = estimate();
@@ -4324,6 +4357,17 @@ function syncEstimate(){
      2026-12-26 — "부스 8,500,000 · 옵션 2개 +470,000 · 운송 무료"처럼 항목·금액 사이를
      띄어 읽기 좋게. (768~900 에서 display:flex 가 공백을 먹어 '부스8,500,000·…'처럼 붙던 것도 함께 고침) */
   setLivePrice(won);
+  /* 2027-01-01 — 하단 총액 바로 아래 차이 내역 1줄 (창호 1200×800 (+35만) 포함) */
+  const footDiff = $('#footDiff');
+  if (footDiff){
+    const info = footDiffInfo(est);
+    if (info){
+      if (footDiff.textContent !== info) footDiff.textContent = info;
+      if (footDiff.hidden) footDiff.hidden = false;
+    } else if (!footDiff.hidden){
+      footDiff.hidden = true; footDiff.textContent = '';
+    }
+  }
   const split = $('#footSplit');
   if (split){
     const pfs = (k, v) => `<span class="pfs"><span class="pfs-k">${k}</span>${v != null ? ` <b>${v}</b>` : ''}</span>`;
@@ -5451,6 +5495,42 @@ function normalFromHeight(cv, strength = 2.6, size = 512){
 
 /* 마루 재질 한 벌 — 색·결이 같으면 그대로 다시 씁니다. repeat 은 규격마다 달라지므로
    매번 다시 맞춥니다(텍스처 객체는 그대로 두고 uniform 만 바뀝니다). */
+/* ---- 바닥 단면(마루 두께 방향) — 2027-01-01 -----------------------------------
+   종전: 단색 종이상자(#E6E1D6). 내부 시점 좌하단에 드러나는 바닥 단면이 밋밋했습니다.
+   실제 강화마루 바닥 구조를 단면 띠로 그립니다 — 마루 표면 10㎜ · 합판 40㎜ · 방진 고무 14㎜ · 하부 골조 56㎜ (전체 120㎜). */
+let _floorEdgeTex = null;
+function floorEdgeTex(){
+  if (_floorEdgeTex) return _floorEdgeTex;
+  const W = 128, Hc = 256;
+  const c = cv2d(W, Hc), g = c.getContext('2d');
+  const bands = [
+    [0.000, 0.085, '#A98D69'],   /* 마루 표면 절단면 10㎜ */
+    [0.085, 0.420, '#D9C7A6'],   /* 합판 40㎜ */
+    [0.420, 0.535, '#43464A'],   /* 방진 고무 14㎜ */
+    [0.535, 1.000, '#C9BCA2']    /* 하부 골조 56㎜ */
+  ];
+  bands.forEach(([a, b, col]) => {
+    g.fillStyle = col; g.fillRect(0, Math.floor(a * Hc), W, Math.ceil((b - a) * Hc) + 1);
+  });
+  /* 합판 결 · 목재 미세 결 (가로 방향) */
+  g.globalAlpha = 0.16;
+  for (let i = 0; i < 26; i++){
+    const y = 0.09 * Hc + ((i * 37) % 100) / 100 * 0.32 * Hc;
+    g.fillStyle = i % 3 ? '#8E7A5A' : '#F2E6CE';
+    g.fillRect(0, y, W, 1);
+  }
+  g.globalAlpha = 1;
+  /* 띠 사이 마감선 */
+  [0.085, 0.42, 0.535].forEach(a => { g.fillStyle = 'rgba(60,48,34,.35)'; g.fillRect(0, Math.round(a * Hc) - 1, W, 1); });
+  /* 맨 위 마루 엣지 — 1㎜ 밝은 선 */
+  g.fillStyle = 'rgba(255,248,236,.55)'; g.fillRect(0, 0, W, 2);
+  _floorEdgeTex = makeTex(c, { rep: [1, 1] });
+  _floorEdgeTex.userData._keep = true;
+  return _floorEdgeTex;
+}
+function floorEdgeMat(){
+  return sharedMat('floorEdge', () => stdMat({ color: 0xFFFFFF, map: floorEdgeTex(), roughness: 0.82, metalness: 0.02, envMapIntensity: 0.35 }));
+}
 function floorMatSet(hex, grain, rep){
   const pair = perfCache('floor|' + hex + '|' + grain, () => {
     const fset = woodSet(hex, grain, 5, 7);
@@ -5468,7 +5548,7 @@ function floorMatSet(hex, grain, rep){
       metalness: 0.02, envMapIntensity: 0.68,
       clearcoat: 0.34, clearcoatRoughness: 0.36
     }));
-    const edge = markKeep(stdMat({ color: 0xE6E1D6, roughness: 0.78 }));
+    const edge = floorEdgeMat();
     return { mat: mat, edge: edge, tex: [fMap, fBump, fRough, fNrm] };
   });
   if (rep){
@@ -7324,6 +7404,13 @@ function artboardTexSet(strong, rx, ry){
   _abTexSets.set(k, s);
   return s;
 }
+/* 2027-01-02 — 천장(role 'ceil') 환경광 계수.
+   벽과 같은 아트보드 재질이어도 천장은 아래를 향한 법선 + 실내 중앙 상부 점광원(fill)에 가까워
+   반사 환경광(PMREM)이 벽보다 훨씬 세게 들어와 색이 날아갔다(연베이지·연그레이 천장이 흰색으로).
+   환경광은 PMREM 최대 흐림 단계를 샘플링해 법선 방향과 무관하게 거의 등방으로 더해지므로,
+   천장 재질의 envMapIntensity 만 낮춰 벽과 같은 체감 밝기·색온도로 맞춥니다.
+   0.52 → 0.16 실측 캘리브레이션: 6색 모두 실내 기준 천장/벽 평균 밝기 차 ±6% 이내, R−B 동일. */
+const CEIL_ENV_INTENSITY = 0.16;
 function artboardMaterial(hex, rough, opts){
   /* 밝은 아트보드(화이트·연그레이·연베이지)와 중간 톤(진베이지·진그레이)은 멝란지 섬유 질감이 날아가
      희게만 뜨므로 이음선·펠트 눌림이 강화된 텍스처를 쓰고 범프·반사를 조금 올립니다.
@@ -7344,7 +7431,7 @@ function artboardMaterial(hex, rough, opts){
       bumpMap: ts.bump, bumpScale: strong ? 0.0060 : 0.0036,
       normalMap: ts.nrm, normalScale: ts.nrm ? new THREE.Vector2(strong ? 0.72 : 0.60, strong ? 0.72 : 0.60) : undefined,
       roughnessMap: ts.rgh, roughness: Math.min(1, strong ? rough - 0.06 : rough),
-      metalness: 0.0, envMapIntensity: strong ? 0.52 : 0.38, side
+      metalness: 0.0, envMapIntensity: role === 'ceil' ? CEIL_ENV_INTENSITY : (strong ? 0.52 : 0.38), side
     });
   });
 }
@@ -8167,11 +8254,15 @@ function buildSlatWall(g, width, hex, grain){
    끌고 갑니다. 4000K = 따뜻한 앰버 + 은은히 낮춘 광량 / 6500K = 시원한 주광 + 한 단계 밝은 광량.
    · 색온도를 바꿀 때는 applyLedTemp() 가 이 값으로 재질 색만 제자리에서 갈아 끼우고 0.32초 페이드합니다
      (지오메트리 재생성·rebuild 0 · 카메라 이동 0). */
+/* 2027-01-01 — 4000K 주백색이 피치·주황(#FFD293 · #FFE1B8 · #FFCB92)으로 너무 따뜻해
+   화이트·연그레이 벽이 연베이지로 변색되던 문제. 실물 4000K LED 의 자연스러운 주백색(약한 따뜻함만 남기고)
+   + 환경광·헤미스피어·바운스 세기를 함께 올려 화이트는 화이트·연그레이는 연그레이로 보이게 보정.
+   (6500K 주광색은 그대로) */
 const TEMP_FX = {
   '4000': {
-    fixture: 0xFFD293, led: 0xFFEFD0, glow: 0xFFDDB0, spot: 0xFFD293,
-    fill: 0xFFCB92, wash: 0xFFD8AE, hemiCol: 0xFFE6C8, keyCol: 0xFFE5C8, softCol: 0xFFDFC0,
-    fillK: 0.68, hemiK: 0.62, keyK: 0.68, softK: 0.66, washK: 0.15, ledEm: 1.20
+    fixture: 0xFFF0D8, led: 0xFFF6E6, glow: 0xFFF0DC, spot: 0xFFF0D8,
+    fill: 0xFFF2E0, wash: 0xFFF4E4, hemiCol: 0xFFF4E6, keyCol: 0xFFF5E8, softCol: 0xFFF2E2,
+    fillK: 0.95, hemiK: 0.88, keyK: 0.90, softK: 0.88, washK: 0.30, ledEm: 1.20
   },
   '6500': {
     fixture: 0xC9DEFF, led: 0xE3F0FF, glow: 0xD3E5FF, spot: 0xC9DEFF,
@@ -8187,14 +8278,17 @@ function lightGlowColor(){
   return tempFx().glow;
 }
 
-/* ---- COB 매립등 (실제 다운라이트 구조) ---- */
+/* ---- COB 매립등 (실제 다운라이트 구조) ----
+   2027-01-02 — 3인치 슬림 다운라이트 비율로 축소: 천장 타공 Ø75(반지름 0.0375) · 트림 외경 Ø90 ·
+   반사갑 개구 Ø60 · COB 발광면 Ø35. 천장 타공(ceilingFaceGeometry)과 베젤이 같은 반지름을 씁니다. */
+const COB_HOLE_R = 0.0375;
 function buildCobDownlight(colorTemp){
   const g = new THREE.Group();
   const col = colorTemp;
 
   // 매립 슬리브 — 천장 위로 올라가는 원통
   const sleeve = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.0505, 0.0505, 0.075, 40, 1, true),
+    new THREE.CylinderGeometry(0.0312, 0.0312, 0.075, 40, 1, true),
     new THREE.MeshStandardMaterial({
       color: 0x1E1D1A, roughness: 0.62, metalness: 0.35,
       side: THREE.BackSide, envMapIntensity: 0.5
@@ -8205,56 +8299,56 @@ function buildCobDownlight(colorTemp){
 
   // 리플렉터 (새틴 알루미늄 원뿔대) — 빛을 받아 안쪽이 밝게 보입니다
   const refl = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.029, 0.0485, 0.046, 40, 1, true),
+    new THREE.CylinderGeometry(0.0195, 0.0300, 0.044, 40, 1, true),
     new THREE.MeshStandardMaterial({
       color: 0x8A8378, metalness: 0.45, roughness: 0.38,
       side: THREE.DoubleSide, envMapIntensity: 0.9,
       emissive: col, emissiveIntensity: 0.18
     })
   );
-  refl.position.y = 0.028;
+  refl.position.y = 0.026;
   g.add(refl);
 
   // 리플렉터 안쪽 은은한 빛 (켜진 등처럼 보이도록)
   const throat = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.0295, 0.0479, 0.044, 36, 1, true),
+    new THREE.CylinderGeometry(0.0198, 0.0295, 0.042, 36, 1, true),
     new THREE.MeshBasicMaterial({
       color: lightGlowColor(), transparent: true, opacity: 0.05,
       blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
     })
   );
-  throat.position.y = 0.028;
+  throat.position.y = 0.026;
   throat.renderOrder = 3;
   g.add(throat);
 
   // COB 발광면
   const lens = new THREE.Mesh(
-    new THREE.CircleGeometry(0.026, 36),
+    new THREE.CircleGeometry(0.0175, 36),
     new THREE.MeshStandardMaterial({
       color: 0x14140F, emissive: col, emissiveIntensity: 2.4,
       roughness: 0.45, metalness: 0
     })
   );
   lens.rotation.x = Math.PI / 2;
-  lens.position.y = 0.048;
+  lens.position.y = 0.046;
   g.add(lens);
 
   // 개구부에서 새어 나오는 빛 (비스듬한 각도에서도 켜진 게 보이게)
   const aperture = new THREE.Mesh(
-    new THREE.CircleGeometry(0.044, 40),
+    new THREE.CircleGeometry(0.0285, 40),
     new THREE.MeshBasicMaterial({
       map: glowTexture(), color: lightGlowColor(), transparent: true,
       depthWrite: false, opacity: 0.07
     })
   );
   aperture.rotation.x = Math.PI / 2;
-  aperture.position.y = 0.0075;
+  aperture.position.y = 0.0072;
   aperture.renderOrder = 3;
   g.add(aperture);
 
-  // 베젤 링
+  // 베젤 링 — 천장 타공(반지름 COB_HOLE_R)을 6.3㎜ 덮으며 안쪽으로 7.5㎜ 보입니다
   const bezel = new THREE.Mesh(
-    new THREE.RingGeometry(0.0475, 0.0565, 48),
+    new THREE.RingGeometry(0.0300, COB_HOLE_R + 0.0077, 64),
     stdMat({ color: 0xF1EDE4, roughness: 0.5, metalness: 0.03, envMapIntensity: 0.8 })
   );
   bezel.rotation.x = Math.PI / 2;
@@ -8263,7 +8357,7 @@ function buildCobDownlight(colorTemp){
 
   // 링 안쪽 얇은 홈
   const groove = new THREE.Mesh(
-    new THREE.RingGeometry(0.0455, 0.0475, 48),
+    new THREE.RingGeometry(0.0288, 0.0300, 64),
     stdMat({ color: 0xBDB6A8, roughness: 0.8 })
   );
   groove.rotation.x = Math.PI / 2;
@@ -8272,7 +8366,7 @@ function buildCobDownlight(colorTemp){
 
   // 천장 빛 번짐
   const halo = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.56, 0.56),
+    new THREE.PlaneGeometry(0.42, 0.42),
     new THREE.MeshBasicMaterial({
       map: glowTexture(), color: lightGlowColor(), transparent: true,
       blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.022
@@ -8285,7 +8379,7 @@ function buildCobDownlight(colorTemp){
 
   // 렌즈 자체 발광 번짐 (정면에서 봤을 때 빛무리)
   const spark = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.095, 0.095),
+    new THREE.PlaneGeometry(0.07, 0.07),
     new THREE.MeshBasicMaterial({
       map: glowTexture(), color: lightGlowColor(), transparent: true,
       blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.03
@@ -8349,32 +8443,47 @@ function buildRoundLed(){
   return g;
 }
 
-/* ---- 고와트 정사각 640×640 · 50W 면조명 (실내 4.0㎡ 이상) — 천장 밀착 판넬 ----
-   알루미늄 테두리 + 균일 발광 확산판. 원형등보다 발광 면적이 커서 같은 노출에서도
-   천장과 방이 더 환하게 읽힙니다(광량은 applyViewState 의 gain 이 함께 올립니다). */
+/* ---- 고와트 정사각 520×520 · 50W 면조명 (실내 4.0㎡ 이상) — 천장 밀착 슬림 판넬 ----
+   2027-01-02 — 640×640 은 천장 폭(내경 2m 안팎)에 너무 컸습니다 → 520×520 으로 축소.
+   중앙 600 모듈 판(±307.5 이음선) 안에 47.5㎜ 여유를 두고 정중앙에 앉아 줄눈과 겹치지 않습니다.
+   테두리는 네 개 박스 대신 한 장의 라운드 링(Extrude)으로 — 검정·베이지 천장 어디서나
+   슬림한 다크 띠 하나로 떨어지고, 확산판은 테두리 안쪽으로 12㎜ 파고들어 들어가
+   발광면 경계의 계단현상·이중 선 없이 매끄럽게 마감됩니다. */
+function roundedRectPath(p, w, h, r){
+  const rr = Math.max(0.001, Math.min(r, w/2, h/2)), x = -w/2, y = -h/2;
+  p.moveTo(x + rr, y);
+  p.lineTo(x + w - rr, y); p.absarc(x + w - rr, y + rr, rr, -Math.PI/2, 0, false);
+  p.lineTo(x + w, y + h - rr); p.absarc(x + w - rr, y + h - rr, rr, 0, Math.PI/2, false);
+  p.lineTo(x + rr, y + h); p.absarc(x + rr, y + h - rr, rr, Math.PI/2, Math.PI, false);
+  p.lineTo(x, y + rr); p.absarc(x + rr, y + rr, rr, Math.PI, Math.PI*1.5, false);
+  return p;
+}
 function buildPanelLed(plan){
   const g = new THREE.Group();
-  const sx = plan.w;                                  // 가로(X) 640 ㎜
-  const sz = plan.d;                                  // 세로(Z) 640 ㎜ — 정사각 단일 규격
-  const edge = 0.030;                                 // 테두리 폭
-  const frameMat = stdMat({ color: 0xF3EFE7, roughness: 0.40, metalness: 0.03, envMapIntensity: 0.9 });
-  /* 천장 마감판이 y = H 한 장으로 위를 덮습니다 — 조명 몸체는 천장면 아래로 내려와야 보입니다.
-     테두리는 4짝으로 둘러 가운데를 비웁니다(상자 하나면 바닥면이 확산판을 가립니다).
-     천장면 기준 −4 ㎜(노출) ~ +22 ㎜(천장 속) 로 두어 실제 매립 판넬처럼 4 ㎜만 내려옵니다. */
-  const fy = 0.009;
-  [[0, -1], [0, 1]].forEach(([, s]) => {
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(sx, 0.026, edge), frameMat);
-    bar.position.set(0, fy, s * (sz - edge) / 2);
-    g.add(bar);
-  });
-  [[-1], [1]].forEach(([s]) => {
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(edge, 0.026, Math.max(0.02, sz - 2*edge)), frameMat);
-    bar.position.set(s * (sx - edge) / 2, fy, 0);
-    g.add(bar);
-  });
-  /* 확산판 — 테두리 안쪽, 천장면 1.5 ㎜ 아래 */
+  const sx = plan.w;                                  // 가로(X) 520 ㎜
+  const sz = plan.d;                                  // 세로(Z) 520 ㎜ — 정사각 단일 규격
+  const edge = 0.014;                                 // 슬림 테두리 폭(14㎜)
+  const rOut = 0.030, rIn = 0.020;                    // 모서리 라운드
+  const frameMat = stdMat({ color: 0x2A2D30, roughness: 0.44, metalness: 0.55, envMapIntensity: 0.75 });
+  /* 천장면 기준 −1.2 ㎜(비드) ~ +9.2 ㎜(천장 속) — 실제 매립 판넬처럼 9 ㎜만 아래로 내려옵니다. */
+  const ring = roundedRectPath(new THREE.Shape(), sx, sz, rOut);
+  ring.holes.push(roundedRectPath(new THREE.Path(), sx - edge*2, sz - edge*2, rIn));
+  const frameGeo = new THREE.ExtrudeGeometry(ring, { depth: 0.008, bevelEnabled: true, bevelThickness: 0.0012, bevelSize: 0.0012, bevelSegments: 2, curveSegments: 10 });
+  const frame = new THREE.Mesh(frameGeo, frameMat);
+  frame.rotation.x = Math.PI / 2;
+  frame.position.y = 0;
+  g.add(frame);
+  /* 확산판 — 테두리 안쪽, 천장면 1.5 ㎜ 아래. 테두리 밑으로 12 ㎜ 파고들어 발광면 끝을 숨깁니다. */
+  const dW = Math.max(0.05, sx - edge*2 + 0.024), dH = Math.max(0.05, sz - edge*2 + 0.024);
+  const diffGeo = new THREE.ShapeGeometry(roundedRectPath(new THREE.Shape(), dW, dH, rIn + 0.006), 10);
+  {
+    /* ShapeGeometry 의 UV 는 로컬 좌표(m) — 0~1 텍스처(확산 그라데이션)에 맞게 다시 매핑 */
+    const pos = diffGeo.attributes.position, uv = diffGeo.attributes.uv;
+    for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / dW + 0.5, pos.getY(i) / dH + 0.5);
+    uv.needsUpdate = true;
+  }
   const diff = new THREE.Mesh(
-    new THREE.PlaneGeometry(Math.max(0.05, sx - edge*2), Math.max(0.05, sz - edge*2)),
+    diffGeo,
     new THREE.MeshStandardMaterial({
       color: 0xFFFDF8, emissive: ledTempPick().hex,
       emissiveIntensity: tempFx().ledEm * 0.90,
@@ -8802,7 +8911,9 @@ function buildLights(plan){
     /* --- 레일등 ㄷ자 : 3줄 트랙 + ㄱ자 코너 2 + 스팟 헤드 + 중앙등(규격에 따라 원형/사각) --- */
     const U = plan.railU;
     const trackMat = new THREE.MeshStandardMaterial({ color: 0x2A2D30, metalness: 0.72, roughness: 0.36, envMapIntensity: 1.0 });
-    const yTrack = H - 0.028;
+    /* 2027-01-01 — 트랙 상단을 천장 마감면(y=H)에 밀착시킴. 종전에는 H-0.028(상단 H-0.0125)라
+       천장과 트랙 사이에 12.5㎜ 틈이 생겨 둥둥 떠 보였다. */
+    const yTrack = H - 0.0155;
 
     U.runs.forEach(r => {
       const alongX = Math.abs(r.z1 - r.z0) < 1e-6;
@@ -8817,9 +8928,9 @@ function buildLights(plan){
         alongX ? new THREE.BoxGeometry(r.len - 0.01, 0.008, 0.014) : new THREE.BoxGeometry(0.014, 0.008, r.len - 0.01),
         stdMat({ color: 0x0E1012, roughness: 0.8 })
       );
-      groove.position.set(bar.position.x, H - 0.044, bar.position.z);
+      groove.position.set(bar.position.x, H - 0.035, bar.position.z);
       group.add(groove);
-      /* 천장 스템 2개 */
+      /* 천장 스템 2개 (트랙이 천장에 밀착되면서 바 속에 숨는다) */
       [-1, 1].forEach(s => {
         const px = alongX ? bar.position.x + s*r.len*0.32 : r.x0;
         const pz = alongX ? r.z0 : bar.position.z + s*r.len*0.32;
@@ -8835,12 +8946,12 @@ function buildLights(plan){
         const t = r.heads === 1 ? 0.5 : (i + 0.5)/r.heads;
         const px = r.x0 + (r.x1 - r.x0)*t, pz = r.z0 + (r.z1 - r.z0)*t;
         const head = buildRailHead(warm, trackMat);
-        head.position.set(px, H - 0.062, pz);
+        head.position.set(px, H - 0.0495, pz);      /* 트랙 밀착(12.5㎜ 위로)에 맞춰 헤드도 같이 올림 */
         head.rotation.x = 0.34 * (-r.az);      // 벽 쪽으로 기울임
         head.rotation.z = 0.34 * (r.ax);
         group.add(head);
 
-        const wp = new THREE.Vector3(px, H - 0.085, pz);
+        const wp = new THREE.Vector3(px, H - 0.075, pz);
         /* 2026-12-30 — 벽을 정통으로 치면 흰 핫스팟(클리핑)이 생깁니다. 조준을 방 안쪽으로
            돌려 벽은 은은한 번짐만, 바닥·사람·악기는 그대로 밝게 받게 합니다. */
         const tp = new THREE.Vector3(px - r.ax*0.18, 1.0, pz - r.az*0.18);
@@ -8879,15 +8990,17 @@ function buildLights(plan){
     const railLen = plan.railLen;
     const zRail = plan.zRail;
     const trackMat = new THREE.MeshStandardMaterial({ color: 0x2A2D30, metalness: 0.72, roughness: 0.36, envMapIntensity: 1.0 });
+    /* 2027-01-01 — 트랙 상단을 천장 마감면(y=H)에 밀착시켜 띄어 보임 제거 (레일등 ㄷ자와 같은 기준) */
+    const yRail = H - 0.0155;
     const bar = new THREE.Mesh(new THREE.BoxGeometry(railLen, 0.031, 0.034), trackMat);
-    bar.position.set(0, H - 0.028, zRail);
+    bar.position.set(0, yRail, zRail);
     bar.castShadow = true; bar.receiveShadow = true;
     group.add(bar);
     // 트랙 상단 홈
     const groove = new THREE.Mesh(new THREE.BoxGeometry(railLen - 0.01, 0.008, 0.014), stdMat({ color: 0x0E1012, roughness: 0.8 }));
-    groove.position.set(0, H - 0.044, zRail);
+    groove.position.set(0, H - 0.035, zRail);
     group.add(groove);
-    // 천장 연결 스템 2개
+    // 천장 연결 스템 2개 (트랙이 천장에 밀착되면서 바 속에 숨는다)
     [-1, 1].forEach(s => {
       const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.03, 12), trackMat);
       stem.position.set(s * railLen * 0.32, H - 0.008, zRail);
@@ -8903,7 +9016,7 @@ function buildLights(plan){
     for (let i = 0; i < nHead; i++){
       const x = ((i + 0.5) / nHead - 0.5) * (railLen - 0.14);
       const head = new THREE.Group();
-      head.position.set(x, H - 0.062, zRail);
+      head.position.set(x, H - 0.0495, zRail);
       head.rotation.x = 0.34;   // 헤드를 타공판 벽 쪽으로 기울입니다
       // 어댑터
       const ad = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.045, 0.026), trackMat);
@@ -8941,7 +9054,7 @@ function buildLights(plan){
       head.add(halo);
       group.add(head);
 
-      const wp = group.localToWorld(new THREE.Vector3(x, H - 0.085, zRail));
+      const wp = group.localToWorld(new THREE.Vector3(x, H - 0.075, zRail));
       /* 2026-12-30 — 예전 target(z=0.05)은 벽면 바로 앞이라 스포트가 벽을 정통으로 때려
          흰 동그란 핫스팟이 번쩍였습니다. 조준을 방 안쪽으로 돌려(target z = zRail + 0.16)
          벽에는 콘 가장자리의 은은한 번짐만 앉고 바닥·사람은 그대로 밝게 받습니다. */
@@ -9539,19 +9652,27 @@ function doorGeom(o){
 function doorWhiteMat(){
   return sharedMat('doorWhite', () => stdMat({ color: 0xF8F5EE, roughness: 0.42, metalness: 0.02, envMapIntensity: 0.75 }));
 }
-/* ---- 문 위 마감 — 도어 프레임과 같은 백색 ----
-   2027-01-01 — 종전에는 내부 아트보드(펠트) 판을 대어 문 위만 톤이 떠 보였습니다.
-   실제 문 위는 흰 문틀·백색 알판과 이어지는 백색 마감이므로 같은 백색 도어 재질로 맞춥니다.
+/* ---- 문 위 아트보드 마감 — 주변 벽 아트보드와 같은 재질·같은 판면 ----
+   2027-01-02 — 문 개구부는 천장까지 뚫려 있어 문짝·트랜섬 위 ~ 천장 사이가 그대로 드러납니다.
+   이 자리를 벽과 **같은 아트보드 재질**(state.artboard · 벽과 같은 텍스처 반복 1/0.9 · 1/1.9)로,
+   벽 안쪽 면과 같은 평면(zIn + 0.0012)에 세워 문 위 → 벽 → 천장이 한 색으로 이어집니다.
+   기하는 벽면과 같은 로컬 좌표(m)의 ShapeGeometry — UV 가 벽면과 같은 좌표계라 펠트 결도 이어집니다.
+   (종전 문틀과 같은 백색 마감이던 시기는 문 위만 하얗게 떠 벽과 끊겼습니다)
    저층(문위틀 생략)은 마감판 없이 문짝이 천장까지 올라갑니다. */
-function addDoorHeadFinish(g, o, zOuter){
+function addDoorHeadFinish(g, o, zOuter, doubleSide){
   const DG = doorGeom(o);
   if (DG.lowC) return null;
+  const ab = pick(ARTBOARD, state.artboard);
   const yTop = o.h;
   const yBot = DG.leafTop + 0.003;               // 문짝 윗선 위 3mm 기밀 틈
-  const h = Math.max(0.05, yTop - yBot);
-  const panel = new THREE.Mesh(new THREE.BoxGeometry(o.w, h, 0.02), doorWhiteMat());
+  if (yTop - yBot < 0.004) return null;
+  const x0 = o.x0, x1 = o.x0 + o.w;
+  const sh = new THREE.Shape();
+  sh.moveTo(x0, yBot); sh.lineTo(x1, yBot); sh.lineTo(x1, yTop); sh.lineTo(x0, yTop); sh.closePath();
+  const mat = artboardMaterial(ab.hex, ab.rough, doubleSide ? { side: THREE.DoubleSide } : undefined);
+  const panel = new THREE.Mesh(new THREE.ShapeGeometry(sh, 2), mat);
   const zf = (zOuter == null) ? (wallDesc('front').zIn + 0.0012) : zOuter;
-  panel.position.set(o.x0 + o.w/2, (yTop + yBot)/2, zf - 0.010);
+  panel.position.z = zf;
   panel.receiveShadow = true;
   g.add(panel);
   return panel;
@@ -9568,7 +9689,7 @@ function addDoorHeadFinish(g, o, zOuter){
        물리적으로 반대 기둥에 다는 것이 아니라, 안에서 보면 좌우가 뒤집혀 보이는 것입니다.
        (예전 코드는 물리적으로 반대 기둥에 달아 문짝이 방 한가운데로 떠 있었습니다 — 2026-11-30 정정)
      · 손잡이는 두 짝 모두 경첩 반대쪽(자유단) — 안쪽에서 열 때 잡는 면이 바깥 손잡이와 같은 쪽입니다.
-   안쪽 벽면(2중 벽 안쪽 면)에 문틀·문짝·유리·손잡이·경첩을 그대로 세우고, 문 위는 흰 문틀(백색)로 마감합니다. */
+   안쪽 벽면(2중 벽 안쪽 면)에 문틀·문짝·유리·손잡이·경첩을 그대로 세우고, 문 위는 벽과 같은 아트보드로 마감합니다. */
 function buildInnerDoor(g, o){
   const ab = pick(ARTBOARD, state.artboard);
   const gasket = stdMat({ color: 0x141618, roughness: 0.9 });
@@ -9726,8 +9847,8 @@ function buildInnerDoor(g, o){
   pivot.rotation.y = state.open ? -dir * OPEN_IN : 0;
   g.userData.innerDoorPivot = pivot;
 
-  // 문 위 아트보드 마감 (2중 벽 안쪽 면 기준)
-  addDoorHeadFinish(g, o, zFace + 0.0012);
+  // 문 위 아트보드 마감 (2중 벽 안쪽 면 기준 — 안쪽 문 면과 같은 양면 재질)
+  addDoorHeadFinish(g, o, zFace + 0.0012, true);
   return pivot;
 }
 
@@ -9962,17 +10083,36 @@ function ceilSeamMat(alongX, kind){
     map: seamBandTexture(alongX), transparent: true, depthWrite: false, opacity: op
   }));
 }
+/* ---- 천장 안쪽 마감면 600 모듈 줄 — 내경 기준 · 가운데 대칭 (2027-01-01) ------------
+   · 실내에서 올려다보는 천장 아트보드는 내경 마감면입니다. 줄눈을 외경(도면) 좌표에 두면 벽 두께만큼
+     밀려 600 모듈이 안 떨어지고, 줄눈이 레일등 트랙과 사각 중앙등 사이를 어색하게 가로질렀습니다.
+   · 내경 한가운데 600 판 한 장을 중심으로 양쪽으로 600 판 + 15㎜ 합판 띠가 600 모듈로 붙습니다.
+       첫 줄눈(띠 가운데) ±307.5㎜ → 520×520 중앙등(±260) 바깥으로 47.5㎜ 여유를 두고 정중앙 대칭
+       다음 줄눈 ±922.5㎜ → 뒤벽 460㎜ 레일등 트랙(z=-935㎜) 아래에 나란히
+   · 남는 자투리는 양 끝에 같은 폭으로 남습니다 (600 판 폭은 그대로).
+   · 이음 방향(axis)은 도면 ceilSplitPlan 과 같은 축을 씁니다. */
+const CEIL_MOD_MM = 600, CEIL_JOINT_MM = 15;
+function ceilInnerColJoints(spanM){
+  const half = spanM / 2 + 0.0005;          /* m — 마감면 한가운데에서 가장자리까지 */
+  const out = [];
+  for (let k = 1; k < 40; k++){
+    const c = ((k - 1) * (CEIL_MOD_MM + CEIL_JOINT_MM) + CEIL_MOD_MM / 2 + CEIL_JOINT_MM / 2) / 1000;
+    if (c >= half) break;
+    out.push(c); out.push(-c);
+  }
+  return out;
+}
 /* 분할 홈 구간 — bounds(로컬 m) 안으로 자르고 프로젝트창 개구부에 걸리는 구간은 비운다 */
 function ceilingSplitSegments(bounds, projHole){
   const plan = ceilSplitPlan();
-  const w2 = plan.Wm / 2000, d2 = plan.Dm / 2000;
-  const MX = mm => mm / 1000 - w2;      /* 외곽 x 0(왼) → 3D 로컬 x */
-  const MZ = mm => mm / 1000 - d2;      /* 외곽 y 0(뒤) → 3D 로컬 z */
   const alongX = plan.axis === 'x';
+  const iw = innerDims().w / 1000, idp = innerDims().d / 1000;
   const out = [];
   const push = (kind, along, at, from, to) => {
     const lo = along ? bounds.x0 : bounds.z0;
     const hi = along ? bounds.x1 : bounds.z1;
+    const pa = along ? bounds.z0 : bounds.x0, pb = along ? bounds.z1 : bounds.x1;
+    if (at < pa - 0.005 || at > pb + 0.005) return;   /* 줄이 마감면 밖으로 나가면 그리지 않음 */
     const a = Math.max(from, lo), b = Math.min(to, hi);
     if (b - a < 0.06) return;
     const holeHit = projHole && (along
@@ -9984,12 +10124,10 @@ function ceilingSplitSegments(bounds, projHole){
     if (a < h0 - 0.01) out.push({ kind, along, at, from: a, to: Math.min(b, h0) });
     if (b > h1 + 0.01) out.push({ kind, along, at, from: Math.max(a, h1), to: b });
   };
-  /* 1) 600 폭 열 사이 합판 띠 — 띠 가운데에 홈 한 줄 (2026-12-26: 폭 방향 600 모듈 줄은
-        크기와 상관없이 항상 그대로 유지합니다 — 600, 600, … + 나머지 자투리) */
-  plan.colJoints.forEach(j => {
-    const c = (j.a + j.b) / 2;
-    if (alongX) push('col', true, MZ(c), MX(0), MX(plan.len));
-    else        push('col', false, MX(c), MZ(0), MZ(plan.len));
+  /* 1) 600 모듈 줄 — 내경 마감면 기준 가운데 대칭 (2027-01-01) */
+  ceilInnerColJoints(alongX ? idp : iw).forEach(c => {
+    if (alongX) push('col', true, c, -iw, iw);
+    else        push('col', false, c, -idp, idp);
   });
   /* 2) 길이 방향 이음 — 2026-12-26부터 구 975 장 · 1,950 판 마블폼 분할선 대신
         안쪽 아트보드 원판 2,400mm 기준: 내경이 2,400 이하 0줄 · 넘으면 정중앙 k등분 대칭.
@@ -10092,7 +10230,7 @@ function ceilingFaceGeometry(W, D, projHole, cobHoles){
   }
   (cobHoles || []).forEach(c => {
     const p = new THREE.Path();
-    p.absarc(c.x, c.z, 0.0535, 0, Math.PI * 2, true);
+    p.absarc(c.x, c.z, COB_HOLE_R, 0, Math.PI * 2, true);
     shape.holes.push(p);
   });
   return new THREE.ShapeGeometry(shape, 20);
@@ -10693,6 +10831,13 @@ function buildHotspots(walls, slatName, doorName, perp, winWall, winOpen){
       parts.hsLight = addHotspot(new THREE.Vector3(lo.x, H * heightPreviewScale() - 0.06, lo.z), '원형 직부등 1구', 'in');
     } else {
       parts.hsLight = addHotspot(parts.lightAnchor.clone(), state.light === 'rail' ? '레일등' : (state.light === 'rail_u' ? '레일등 ㄷ자' : 'COB 매립등'), 'in');
+      /* 2027-01-01 — 레일등 라벨이 내부 시점에서 캐릭터 머리 위에 겹치던 문제: 라벨을 트랙 중심이 아니라
+         트랙 길이의 1/3 지점으로 비켜 세웁니다(라벨만 이동 · 기구는 그대로). */
+      if (state.light === 'rail'){
+        const d = (railLenMM() / 1000) * 0.34;
+        if (state.slatPos === 'left' || state.slatPos === 'right') parts.hsLight.pos.z += d;
+        else parts.hsLight.pos.x += d;
+      } else if (state.light === 'rail_u') parts.hsLight.pos.x += 0.55;
     }
   }
   const dw = walls[doorName];
@@ -12396,6 +12541,10 @@ function applyViewState(){
               두 구에서 떨어지는 시원·따뜻한 빛 웅덩이가 살아 있게)
    광원 개수는 그대로 두고(스포트 풀) 세기·색만 바꿔 셰이더 재링크가 없습니다. */
 const LAMP_MOOD_COLOR = 0xFFC98A;
+/* 2027-01-01 — 꺼진 중앙등 확산판(우유빛 아크릴 면판)의 OFF 상태 색·반사·거칠기.
+   종전 OFF 색 0x56534F(암밤색)은 천장에 검은 구멍으로 보였습니다. 실제 꺼진 매립등처럼
+   매트 우유빛 화이트로 두고 환경 반사만 낮춥니다. */
+const LED_OFF_COLOR = 0xEAE8E3, LED_OFF_ENV = 0.34, LED_OFF_ROUGH = 0.74;
 /* ---- 조명 fade in/out (2026-12-27) ------------------------------------------
    조명 2구 스위치를 누를 때 0↔1 점멸 대신 0.32초 ease-in-out 으로 값만 바꿉니다.
    · 구조·재질 재생성 0 · 광원 개수 고정(스포트 풀) 그대로 → 셰이더 재링크 없음.
@@ -12510,6 +12659,9 @@ function applyLampMode(opts){
   const cobOn = lm !== 'center';        // 보조등 스위치 — COB 2구(또는 레일등)
   const cenOn = lm !== 'cob';           // 중앙등 스위치
   const mood = lm === 'cob';
+  /* 2027-01-01 — 레일등만은 앰버 무드가 아니라 '트랙 스팟만 켜진 방' — 헤드 렌즈는 주광색 그대로 밝게,
+     스팟도 풀세기로 켜서 실제 배광·바운스가 살아나게 합니다(종전 0.58배 + 앰버 → 지하실처럼 깜깜). */
+  const railMood = mood && lampIsRail();
   const dress = (side, on, warm) => {
     if (!side) return;
     side.mats.forEach(m => {
@@ -12533,13 +12685,16 @@ function applyLampMode(opts){
       }
     });
   };
-  dress(fx && fx.group, cobOn, mood);
+  dress(fx && fx.group, cobOn, mood && !railMood);
   dress(fx && fx.led, cenOn, false);
 
   /* 스포트라이트 — 2구 스위치와 같은 상태 (중앙등은 스포트 없이 확산광이 밝힘) */
   const base = parts.lightSpots || [];
   if (lm === 'center'){
     spotWanted = [];
+  } else if (railMood){
+    /* 레일등만 — 헤드 렌즈 발광은 그대로, 스팟도 풀세기·현재 색온도 그대로 켜서 배광이 살아 있게 */
+    spotWanted = base.map(s => Object.assign({}, s, { intensity: s.intensity }));
   } else if (mood){
     const k = state.light === 'cob4000' ? 0.86 : 0.58;
     spotWanted = base.map(s => Object.assign({}, s, { color: LAMP_MOOD_COLOR, intensity: s.intensity * k }));
@@ -12550,14 +12705,16 @@ function applyLampMode(opts){
   applyViewLighting();
   /* 2026-12-30 — 중앙등이 꺼지는 장면(레일등만·COB 무드만)에서 확산판은 emissiveIntensity 0 이 돼도
      흰색 재질 + 환경 반사 때문에 "꺼진 네모 판"처럼 밝게 남았습니다(사각 잔상).
-     중앙등 OFF 일 때는 확산판 색과 환경 반사를 함께 낮춰 완전히 꺼진 판으로 보이게 합니다. */
+     2027-01-01 — OFF 확산판을 검은 구멍(0x56534F) 대신 매트 우유빛 화이트 아크릴 면판으로. */
   const ledDiff = parts.led && parts.led.userData && parts.led.userData.diff;
   if (ledDiff && ledDiff.material){
     const dm = ledDiff.material;
     if (dm.userData._ledOnCol == null) dm.userData._ledOnCol = dm.color.getHex();
     if (dm.userData._ledOnEnv == null) dm.userData._ledOnEnv = dm.envMapIntensity == null ? 1 : dm.envMapIntensity;
-    dm.color.setHex(cenOn ? dm.userData._ledOnCol : 0x56534F);
-    dm.envMapIntensity = cenOn ? dm.userData._ledOnEnv : 0.10;
+    if (dm.userData._ledOnRough == null) dm.userData._ledOnRough = dm.roughness;
+    dm.color.setHex(cenOn ? dm.userData._ledOnCol : LED_OFF_COLOR);
+    dm.envMapIntensity = cenOn ? dm.userData._ledOnEnv : LED_OFF_ENV;
+    dm.roughness = cenOn ? dm.userData._ledOnRough : LED_OFF_ROUGH;
     const ledHalo = parts.led.userData && parts.led.userData.halo;
     if (ledHalo && !cenOn) ledHalo.visible = false;
   }
@@ -12705,6 +12862,10 @@ function applyViewLighting(){
   const insideLike = k >= 0.5;
   const lm = lampModeNow();
   const mood = insideLike && lm === 'cob';
+  /* 2027-01-01 — 레일등만(레일등·ㄷ자)은 '앰버 무드'가 아니라 '트랙 스팟만 켜진 방'입니다.
+     종전엔 COB 무드와 같은 0.22배 확산광 · 3000K 앰버로 덮어 지하실처럼 깜깜했습니다 →
+     레일등만일 때는 주광색 그대로의 반사광·확산광을 남깁니다(스팟 자체는 applyLampMode 가 풀세기로 켭니다). */
+  const railMood = mood && lampIsRail();
   const tf = tempFx();                                   /* 4000K 아늑한 밤 · 6500K 환한 낮 */
   const mixN = (a, b) => a + (b - a) * k;      /* a = 바깥 값 · b = 안 값 */
   /* 바깥(스튜디오) 색 ↔ 안쪽 조명 무드 색을 lightMix 로 이어 녹입니다 */
@@ -12715,33 +12876,34 @@ function applyViewLighting(){
   if (parts.fillLight){
     /* 고와트 사각등(실내 4.0㎡ 이상)은 같은 세기로 두면 큰 방이 어둡게 보여 gain 만큼 올립니다 */
     const cGain = mixN(1, centralLightPlan().gain);
-    /* 중앙등이 꺼진 COB 무드에서는 확산광을 0.22 배로 — COB 두 구의 빛 웅덩이가 살아 있게 */
-    const fillK = mood ? 0.22 : 1;
+    /* 중앙등이 꺼진 COB 무드에서는 확산광을 0.22 배로 — COB 두 구의 빛 웅덩이가 살아 있게.
+       레일등만(railMood)은 0.62 배 — 트랙 스팟이 닿지 않는 천장·모서리에도 바운스가 남습니다. */
+    const fillK = mood ? (railMood ? 0.62 : 0.22) : 1;
     parts.fillLight.intensity = mixN(TUNE.interiorFill * 0.16, TUNE.interiorFill * tf.fillK) * cGain * fillK * railBoost;
     /* 실사는 조명이 천장 가까이 있어 벽 상단이 밝고 바닥 쪽이 살짝 가라앉습니다.
        점광원을 1.05m(허리 높이)에 두면 역제곱 감쇠로 벽 상단만 어두운 띠가 졌습니다. */
     parts.fillLight.position.set(0, hpY(mixN(1.05, 1.62)), 0);
-    parts.fillLight.color.copy(mixC(0xFFF5E9, mood ? LAMP_MOOD_COLOR : tf.fill));
+    parts.fillLight.color.copy(mixC(0xFFF5E9, railMood ? tf.fill : (mood ? LAMP_MOOD_COLOR : tf.fill)));
   }
   if (parts.keyLight){
-    parts.keyLight.intensity = mixN(TUNE.key, TUNE.key * 0.55 * tf.keyK * (mood ? 0.55 : 1));
+    parts.keyLight.intensity = mixN(TUNE.key, TUNE.key * 0.55 * tf.keyK * (mood ? (railMood ? 0.88 : 0.55) : 1));
     parts.keyLight.color.copy(mixC(0xFFF8EE, tf.keyCol));
   }
   if (parts.softLight){
-    parts.softLight.intensity = mixN(26, 6 * tf.softK * (mood ? 0.60 : 1));
+    parts.softLight.intensity = mixN(26, 6 * tf.softK * (mood ? (railMood ? 0.88 : 0.60) : 1));
     parts.softLight.color.copy(mixC(0xFFF6EC, tf.softCol));
   }
   if (parts.hemi){
-    parts.hemi.intensity = mixN(TUNE.hemi, TUNE.hemi * 0.7 * tf.hemiK * (mood ? 0.62 : 1)) * railBoost;
+    parts.hemi.intensity = mixN(TUNE.hemi, TUNE.hemi * 0.7 * tf.hemiK * (mood ? (railMood ? 0.88 : 0.62) : 1)) * railBoost;
     parts.hemi.color.copy(mixC(0xF2F6F8, tf.hemiCol));
   }
   if (parts.ceilWash){
     /* 바깥에서는 중립 화이트 — 안에서는 무드 색을 86% 흰색으로 빼서 천장만 주황·파랑으로 물들지 않게 */
     _vlColA.setHex(0xFFF7EF);
-    _vlColB.setHex(mood ? LAMP_MOOD_COLOR : tf.wash).lerp(_vlWhite, mood ? 0 : 0.86);
+    _vlColB.setHex(mood && !railMood ? LAMP_MOOD_COLOR : tf.wash).lerp(_vlWhite, mood && !railMood ? 0 : 0.86);
     parts.ceilWash.color.copy(_vlColA.lerp(_vlColB, k));
     /* 중앙등이 꺼지는 COB 무드(안 시점)에서만 줄여 이어 녹입니다 */
-    const cenK = (lm === 'cob') ? (1 - 0.70 * k) : 1;
+    const cenK = (lm === 'cob') ? (1 - (railMood ? 0.30 : 0.70) * k) : 1;
     parts.ceilWash.intensity = mixN(0.31, tf.washK) * centralLightPlan().gain * cenK * (ceilWashOn ? 1 : 0);
   }
 }
