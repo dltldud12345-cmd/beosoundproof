@@ -969,25 +969,26 @@ function innerDims(){ return innerFor(state.w, state.d); }
 
 /* ---- 중앙등 분기 — 실내(내경) 면적 기준 (2026-12-13) ----
    · 4.0㎡ 미만 : 원형 중앙등 18~20W (Ø370 플러시 — 지금까지 쓰던 등)
-   · 4.0㎡ 이상 : 고와트 정사각 640×640 · 50W 한 가지
-        직사각 면조명 분기(장단비 1.20)는 폐기했다 — 2026-12-13 정사각 640×640 단일 사양으로 통일
+   · 4.0㎡ 이상 : 고와트 정사각 520×520 · 50W 한 가지
+        (2027-01-02 — 640×640 은 천장 폭에 비해 너무 커서 520×520 으로 축소)
    면적은 외경이 아니라 안쪽 면 사이 실제 내경(innerDims)으로 잰다 —
    2,400×3,000 더블이면 내경 1,960×2,560 = 5.02㎡ 라 사각등, 2,200×2,400 더블은
    1,760×1,960 = 3.45㎡ 라 원형등, 싱글 2,000×2,000 은 1,780×1,780 = 3.17㎡ 라 원형등이다. */
 const CEN_LIGHT_MIN_SQM = 4.0;      /* 이 면적부터 고와트 사각등 */
-const CEN_PANEL_MM = 640;           /* 사각 면조명 한 변 — 정사각 단일 규격(#43254) */
+const CEN_PANEL_MM = 520;           /* 사각 면조명 한 변 — 정사각 단일 규격 */
 function centralLightPlan(){
   const inn = innerDims();
   const area = (inn.w * inn.d) / 1e6;
   const short = Math.max(1, Math.min(inn.w, inn.d));
   const ratio = Math.max(inn.w, inn.d) / short;
-  /* 저층 공간(외고 ≤ 1,850)은 규격과 상관없이 원형 직부등 1구 고정 — 4.0㎡ 이상 대형도 사각 640×640 50W 로 바뀌지 않는다 */
+  /* 저층 공간(외고 ≤ 1,850)은 규격과 상관없이 원형 직부등 1구 고정 — 4.0㎡ 이상 대형도 사각 520×520 50W 로 바뀌지 않는다 */
   if (area < CEN_LIGHT_MIN_SQM || lowCeilOn()){
     return { type:'round', area, ratio, w:0.37, d:0.37, watt:'18~20W', size:'Ø370',
              label: lowCeilOn() ? '원형 직부등 1구' : '원형 18~20W', short: lowCeilOn() ? '원형 직부등' : '원형', gain:1 };
   }
-  return { type:'square', area, ratio, w:0.64, d:0.64, watt:'50W', size:'640×640',
-           label:'사각 640×640 50W', short:'사각 면조명', gain:1.12 };
+  const sd = CEN_PANEL_MM / 1000, st = CEN_PANEL_MM + '×' + CEN_PANEL_MM;
+  return { type:'square', area, ratio, w:sd, d:sd, watt:'50W', size:st,
+           label:'사각 ' + st + ' 50W', short:'사각 면조명', gain:1.12 };
 }
 /* 중앙등 한 줄 이름 — 패널·사양 카드·3D 머리말이 같은 말을 쓴다 */
 function centralLightLabel(){ const p = centralLightPlan(); return p.label + ' · 실내 ' + p.area.toFixed(2) + '㎡'; }
@@ -7403,6 +7404,13 @@ function artboardTexSet(strong, rx, ry){
   _abTexSets.set(k, s);
   return s;
 }
+/* 2027-01-02 — 천장(role 'ceil') 환경광 계수.
+   벽과 같은 아트보드 재질이어도 천장은 아래를 향한 법선 + 실내 중앙 상부 점광원(fill)에 가까워
+   반사 환경광(PMREM)이 벽보다 훨씬 세게 들어와 색이 날아갔다(연베이지·연그레이 천장이 흰색으로).
+   환경광은 PMREM 최대 흐림 단계를 샘플링해 법선 방향과 무관하게 거의 등방으로 더해지므로,
+   천장 재질의 envMapIntensity 만 낮춰 벽과 같은 체감 밝기·색온도로 맞춥니다.
+   0.52 → 0.16 실측 캘리브레이션: 6색 모두 실내 기준 천장/벽 평균 밝기 차 ±6% 이내, R−B 동일. */
+const CEIL_ENV_INTENSITY = 0.16;
 function artboardMaterial(hex, rough, opts){
   /* 밝은 아트보드(화이트·연그레이·연베이지)와 중간 톤(진베이지·진그레이)은 멝란지 섬유 질감이 날아가
      희게만 뜨므로 이음선·펠트 눌림이 강화된 텍스처를 쓰고 범프·반사를 조금 올립니다.
@@ -7423,7 +7431,7 @@ function artboardMaterial(hex, rough, opts){
       bumpMap: ts.bump, bumpScale: strong ? 0.0060 : 0.0036,
       normalMap: ts.nrm, normalScale: ts.nrm ? new THREE.Vector2(strong ? 0.72 : 0.60, strong ? 0.72 : 0.60) : undefined,
       roughnessMap: ts.rgh, roughness: Math.min(1, strong ? rough - 0.06 : rough),
-      metalness: 0.0, envMapIntensity: strong ? 0.52 : 0.38, side
+      metalness: 0.0, envMapIntensity: role === 'ceil' ? CEIL_ENV_INTENSITY : (strong ? 0.52 : 0.38), side
     });
   });
 }
@@ -8270,14 +8278,17 @@ function lightGlowColor(){
   return tempFx().glow;
 }
 
-/* ---- COB 매립등 (실제 다운라이트 구조) ---- */
+/* ---- COB 매립등 (실제 다운라이트 구조) ----
+   2027-01-02 — 3인치 슬림 다운라이트 비율로 축소: 천장 타공 Ø75(반지름 0.0375) · 트림 외경 Ø90 ·
+   반사갑 개구 Ø60 · COB 발광면 Ø35. 천장 타공(ceilingFaceGeometry)과 베젤이 같은 반지름을 씁니다. */
+const COB_HOLE_R = 0.0375;
 function buildCobDownlight(colorTemp){
   const g = new THREE.Group();
   const col = colorTemp;
 
   // 매립 슬리브 — 천장 위로 올라가는 원통
   const sleeve = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.0505, 0.0505, 0.075, 40, 1, true),
+    new THREE.CylinderGeometry(0.0312, 0.0312, 0.075, 40, 1, true),
     new THREE.MeshStandardMaterial({
       color: 0x1E1D1A, roughness: 0.62, metalness: 0.35,
       side: THREE.BackSide, envMapIntensity: 0.5
@@ -8288,56 +8299,56 @@ function buildCobDownlight(colorTemp){
 
   // 리플렉터 (새틴 알루미늄 원뿔대) — 빛을 받아 안쪽이 밝게 보입니다
   const refl = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.029, 0.0485, 0.046, 40, 1, true),
+    new THREE.CylinderGeometry(0.0195, 0.0300, 0.044, 40, 1, true),
     new THREE.MeshStandardMaterial({
       color: 0x8A8378, metalness: 0.45, roughness: 0.38,
       side: THREE.DoubleSide, envMapIntensity: 0.9,
       emissive: col, emissiveIntensity: 0.18
     })
   );
-  refl.position.y = 0.028;
+  refl.position.y = 0.026;
   g.add(refl);
 
   // 리플렉터 안쪽 은은한 빛 (켜진 등처럼 보이도록)
   const throat = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.0295, 0.0479, 0.044, 36, 1, true),
+    new THREE.CylinderGeometry(0.0198, 0.0295, 0.042, 36, 1, true),
     new THREE.MeshBasicMaterial({
       color: lightGlowColor(), transparent: true, opacity: 0.05,
       blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
     })
   );
-  throat.position.y = 0.028;
+  throat.position.y = 0.026;
   throat.renderOrder = 3;
   g.add(throat);
 
   // COB 발광면
   const lens = new THREE.Mesh(
-    new THREE.CircleGeometry(0.026, 36),
+    new THREE.CircleGeometry(0.0175, 36),
     new THREE.MeshStandardMaterial({
       color: 0x14140F, emissive: col, emissiveIntensity: 2.4,
       roughness: 0.45, metalness: 0
     })
   );
   lens.rotation.x = Math.PI / 2;
-  lens.position.y = 0.048;
+  lens.position.y = 0.046;
   g.add(lens);
 
   // 개구부에서 새어 나오는 빛 (비스듬한 각도에서도 켜진 게 보이게)
   const aperture = new THREE.Mesh(
-    new THREE.CircleGeometry(0.044, 40),
+    new THREE.CircleGeometry(0.0285, 40),
     new THREE.MeshBasicMaterial({
       map: glowTexture(), color: lightGlowColor(), transparent: true,
       depthWrite: false, opacity: 0.07
     })
   );
   aperture.rotation.x = Math.PI / 2;
-  aperture.position.y = 0.0075;
+  aperture.position.y = 0.0072;
   aperture.renderOrder = 3;
   g.add(aperture);
 
-  // 베젤 링
+  // 베젤 링 — 천장 타공(반지름 COB_HOLE_R)을 6.3㎜ 덮으며 안쪽으로 7.5㎜ 보입니다
   const bezel = new THREE.Mesh(
-    new THREE.RingGeometry(0.0475, 0.0565, 48),
+    new THREE.RingGeometry(0.0300, COB_HOLE_R + 0.0077, 64),
     stdMat({ color: 0xF1EDE4, roughness: 0.5, metalness: 0.03, envMapIntensity: 0.8 })
   );
   bezel.rotation.x = Math.PI / 2;
@@ -8346,7 +8357,7 @@ function buildCobDownlight(colorTemp){
 
   // 링 안쪽 얇은 홈
   const groove = new THREE.Mesh(
-    new THREE.RingGeometry(0.0455, 0.0475, 48),
+    new THREE.RingGeometry(0.0288, 0.0300, 64),
     stdMat({ color: 0xBDB6A8, roughness: 0.8 })
   );
   groove.rotation.x = Math.PI / 2;
@@ -8355,7 +8366,7 @@ function buildCobDownlight(colorTemp){
 
   // 천장 빛 번짐
   const halo = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.56, 0.56),
+    new THREE.PlaneGeometry(0.42, 0.42),
     new THREE.MeshBasicMaterial({
       map: glowTexture(), color: lightGlowColor(), transparent: true,
       blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.022
@@ -8368,7 +8379,7 @@ function buildCobDownlight(colorTemp){
 
   // 렌즈 자체 발광 번짐 (정면에서 봤을 때 빛무리)
   const spark = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.095, 0.095),
+    new THREE.PlaneGeometry(0.07, 0.07),
     new THREE.MeshBasicMaterial({
       map: glowTexture(), color: lightGlowColor(), transparent: true,
       blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.03
@@ -8432,32 +8443,47 @@ function buildRoundLed(){
   return g;
 }
 
-/* ---- 고와트 정사각 640×640 · 50W 면조명 (실내 4.0㎡ 이상) — 천장 밀착 판넬 ----
-   알루미늄 테두리 + 균일 발광 확산판. 원형등보다 발광 면적이 커서 같은 노출에서도
-   천장과 방이 더 환하게 읽힙니다(광량은 applyViewState 의 gain 이 함께 올립니다). */
+/* ---- 고와트 정사각 520×520 · 50W 면조명 (실내 4.0㎡ 이상) — 천장 밀착 슬림 판넬 ----
+   2027-01-02 — 640×640 은 천장 폭(내경 2m 안팎)에 너무 컸습니다 → 520×520 으로 축소.
+   중앙 600 모듈 판(±307.5 이음선) 안에 47.5㎜ 여유를 두고 정중앙에 앉아 줄눈과 겹치지 않습니다.
+   테두리는 네 개 박스 대신 한 장의 라운드 링(Extrude)으로 — 검정·베이지 천장 어디서나
+   슬림한 다크 띠 하나로 떨어지고, 확산판은 테두리 안쪽으로 12㎜ 파고들어 들어가
+   발광면 경계의 계단현상·이중 선 없이 매끄럽게 마감됩니다. */
+function roundedRectPath(p, w, h, r){
+  const rr = Math.max(0.001, Math.min(r, w/2, h/2)), x = -w/2, y = -h/2;
+  p.moveTo(x + rr, y);
+  p.lineTo(x + w - rr, y); p.absarc(x + w - rr, y + rr, rr, -Math.PI/2, 0, false);
+  p.lineTo(x + w, y + h - rr); p.absarc(x + w - rr, y + h - rr, rr, 0, Math.PI/2, false);
+  p.lineTo(x + rr, y + h); p.absarc(x + rr, y + h - rr, rr, Math.PI/2, Math.PI, false);
+  p.lineTo(x, y + rr); p.absarc(x + rr, y + rr, rr, Math.PI, Math.PI*1.5, false);
+  return p;
+}
 function buildPanelLed(plan){
   const g = new THREE.Group();
-  const sx = plan.w;                                  // 가로(X) 640 ㎜
-  const sz = plan.d;                                  // 세로(Z) 640 ㎜ — 정사각 단일 규격
-  const edge = 0.030;                                 // 테두리 폭
-  const frameMat = stdMat({ color: 0xF3EFE7, roughness: 0.40, metalness: 0.03, envMapIntensity: 0.9 });
-  /* 천장 마감판이 y = H 한 장으로 위를 덮습니다 — 조명 몸체는 천장면 아래로 내려와야 보입니다.
-     테두리는 4짝으로 둘러 가운데를 비웁니다(상자 하나면 바닥면이 확산판을 가립니다).
-     천장면 기준 −4 ㎜(노출) ~ +22 ㎜(천장 속) 로 두어 실제 매립 판넬처럼 4 ㎜만 내려옵니다. */
-  const fy = 0.009;
-  [[0, -1], [0, 1]].forEach(([, s]) => {
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(sx, 0.026, edge), frameMat);
-    bar.position.set(0, fy, s * (sz - edge) / 2);
-    g.add(bar);
-  });
-  [[-1], [1]].forEach(([s]) => {
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(edge, 0.026, Math.max(0.02, sz - 2*edge)), frameMat);
-    bar.position.set(s * (sx - edge) / 2, fy, 0);
-    g.add(bar);
-  });
-  /* 확산판 — 테두리 안쪽, 천장면 1.5 ㎜ 아래 */
+  const sx = plan.w;                                  // 가로(X) 520 ㎜
+  const sz = plan.d;                                  // 세로(Z) 520 ㎜ — 정사각 단일 규격
+  const edge = 0.014;                                 // 슬림 테두리 폭(14㎜)
+  const rOut = 0.030, rIn = 0.020;                    // 모서리 라운드
+  const frameMat = stdMat({ color: 0x2A2D30, roughness: 0.44, metalness: 0.55, envMapIntensity: 0.75 });
+  /* 천장면 기준 −1.2 ㎜(비드) ~ +9.2 ㎜(천장 속) — 실제 매립 판넬처럼 9 ㎜만 아래로 내려옵니다. */
+  const ring = roundedRectPath(new THREE.Shape(), sx, sz, rOut);
+  ring.holes.push(roundedRectPath(new THREE.Path(), sx - edge*2, sz - edge*2, rIn));
+  const frameGeo = new THREE.ExtrudeGeometry(ring, { depth: 0.008, bevelEnabled: true, bevelThickness: 0.0012, bevelSize: 0.0012, bevelSegments: 2, curveSegments: 10 });
+  const frame = new THREE.Mesh(frameGeo, frameMat);
+  frame.rotation.x = Math.PI / 2;
+  frame.position.y = 0;
+  g.add(frame);
+  /* 확산판 — 테두리 안쪽, 천장면 1.5 ㎜ 아래. 테두리 밑으로 12 ㎜ 파고들어 발광면 끝을 숨깁니다. */
+  const dW = Math.max(0.05, sx - edge*2 + 0.024), dH = Math.max(0.05, sz - edge*2 + 0.024);
+  const diffGeo = new THREE.ShapeGeometry(roundedRectPath(new THREE.Shape(), dW, dH, rIn + 0.006), 10);
+  {
+    /* ShapeGeometry 의 UV 는 로컬 좌표(m) — 0~1 텍스처(확산 그라데이션)에 맞게 다시 매핑 */
+    const pos = diffGeo.attributes.position, uv = diffGeo.attributes.uv;
+    for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / dW + 0.5, pos.getY(i) / dH + 0.5);
+    uv.needsUpdate = true;
+  }
   const diff = new THREE.Mesh(
-    new THREE.PlaneGeometry(Math.max(0.05, sx - edge*2), Math.max(0.05, sz - edge*2)),
+    diffGeo,
     new THREE.MeshStandardMaterial({
       color: 0xFFFDF8, emissive: ledTempPick().hex,
       emissiveIntensity: tempFx().ledEm * 0.90,
@@ -9626,19 +9652,27 @@ function doorGeom(o){
 function doorWhiteMat(){
   return sharedMat('doorWhite', () => stdMat({ color: 0xF8F5EE, roughness: 0.42, metalness: 0.02, envMapIntensity: 0.75 }));
 }
-/* ---- 문 위 마감 — 도어 프레임과 같은 백색 ----
-   2027-01-01 — 종전에는 내부 아트보드(펠트) 판을 대어 문 위만 톤이 떠 보였습니다.
-   실제 문 위는 흰 문틀·백색 알판과 이어지는 백색 마감이므로 같은 백색 도어 재질로 맞춥니다.
+/* ---- 문 위 아트보드 마감 — 주변 벽 아트보드와 같은 재질·같은 판면 ----
+   2027-01-02 — 문 개구부는 천장까지 뚫려 있어 문짝·트랜섬 위 ~ 천장 사이가 그대로 드러납니다.
+   이 자리를 벽과 **같은 아트보드 재질**(state.artboard · 벽과 같은 텍스처 반복 1/0.9 · 1/1.9)로,
+   벽 안쪽 면과 같은 평면(zIn + 0.0012)에 세워 문 위 → 벽 → 천장이 한 색으로 이어집니다.
+   기하는 벽면과 같은 로컬 좌표(m)의 ShapeGeometry — UV 가 벽면과 같은 좌표계라 펠트 결도 이어집니다.
+   (종전 문틀과 같은 백색 마감이던 시기는 문 위만 하얗게 떠 벽과 끊겼습니다)
    저층(문위틀 생략)은 마감판 없이 문짝이 천장까지 올라갑니다. */
-function addDoorHeadFinish(g, o, zOuter){
+function addDoorHeadFinish(g, o, zOuter, doubleSide){
   const DG = doorGeom(o);
   if (DG.lowC) return null;
+  const ab = pick(ARTBOARD, state.artboard);
   const yTop = o.h;
   const yBot = DG.leafTop + 0.003;               // 문짝 윗선 위 3mm 기밀 틈
-  const h = Math.max(0.05, yTop - yBot);
-  const panel = new THREE.Mesh(new THREE.BoxGeometry(o.w, h, 0.02), doorWhiteMat());
+  if (yTop - yBot < 0.004) return null;
+  const x0 = o.x0, x1 = o.x0 + o.w;
+  const sh = new THREE.Shape();
+  sh.moveTo(x0, yBot); sh.lineTo(x1, yBot); sh.lineTo(x1, yTop); sh.lineTo(x0, yTop); sh.closePath();
+  const mat = artboardMaterial(ab.hex, ab.rough, doubleSide ? { side: THREE.DoubleSide } : undefined);
+  const panel = new THREE.Mesh(new THREE.ShapeGeometry(sh, 2), mat);
   const zf = (zOuter == null) ? (wallDesc('front').zIn + 0.0012) : zOuter;
-  panel.position.set(o.x0 + o.w/2, (yTop + yBot)/2, zf - 0.010);
+  panel.position.z = zf;
   panel.receiveShadow = true;
   g.add(panel);
   return panel;
@@ -9655,7 +9689,7 @@ function addDoorHeadFinish(g, o, zOuter){
        물리적으로 반대 기둥에 다는 것이 아니라, 안에서 보면 좌우가 뒤집혀 보이는 것입니다.
        (예전 코드는 물리적으로 반대 기둥에 달아 문짝이 방 한가운데로 떠 있었습니다 — 2026-11-30 정정)
      · 손잡이는 두 짝 모두 경첩 반대쪽(자유단) — 안쪽에서 열 때 잡는 면이 바깥 손잡이와 같은 쪽입니다.
-   안쪽 벽면(2중 벽 안쪽 면)에 문틀·문짝·유리·손잡이·경첩을 그대로 세우고, 문 위는 흰 문틀(백색)로 마감합니다. */
+   안쪽 벽면(2중 벽 안쪽 면)에 문틀·문짝·유리·손잡이·경첩을 그대로 세우고, 문 위는 벽과 같은 아트보드로 마감합니다. */
 function buildInnerDoor(g, o){
   const ab = pick(ARTBOARD, state.artboard);
   const gasket = stdMat({ color: 0x141618, roughness: 0.9 });
@@ -9813,8 +9847,8 @@ function buildInnerDoor(g, o){
   pivot.rotation.y = state.open ? -dir * OPEN_IN : 0;
   g.userData.innerDoorPivot = pivot;
 
-  // 문 위 아트보드 마감 (2중 벽 안쪽 면 기준)
-  addDoorHeadFinish(g, o, zFace + 0.0012);
+  // 문 위 아트보드 마감 (2중 벽 안쪽 면 기준 — 안쪽 문 면과 같은 양면 재질)
+  addDoorHeadFinish(g, o, zFace + 0.0012, true);
   return pivot;
 }
 
@@ -10196,7 +10230,7 @@ function ceilingFaceGeometry(W, D, projHole, cobHoles){
   }
   (cobHoles || []).forEach(c => {
     const p = new THREE.Path();
-    p.absarc(c.x, c.z, 0.0535, 0, Math.PI * 2, true);
+    p.absarc(c.x, c.z, COB_HOLE_R, 0, Math.PI * 2, true);
     shape.holes.push(p);
   });
   return new THREE.ShapeGeometry(shape, 20);
