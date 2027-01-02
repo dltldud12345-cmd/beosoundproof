@@ -86,7 +86,7 @@
   mv($("region-chips"), $("qk-region-extra"));
 
   var slot = $("qk-slot");
-  mv($("when") && $("when").closest(".field"), slot);
+  /* 2027-01-02 — 핵심 4항목(용도·지역·성함·연락처)만 남기고 선택 항목 ‘희망 설치 시기’는 상세 아코디언으로 내린다 */
   mv($("agree") && $("agree").closest(".agree"), slot);
   mv(document.querySelector("#sec-contact details.privacy"), slot);
   var subHint = $("msg") ? $("msg").nextElementSibling : null;
@@ -120,8 +120,9 @@
   mv($("sec-photo"), mbody);
 
   var extra = el("section", "qmore-extra",
-    '<div class="step-h"><span class="n">5</span><b>층수 · 추가 메모</b><span class="opt">선택</span></div>');
+    '<div class="step-h"><span class="n">5</span><b>층수 · 희망 시기 · 추가 메모</b><span class="opt">선택</span></div>');
   mv($("floor") && $("floor").closest(".field"), extra);
+  mv($("when") && $("when").closest(".field"), extra);
   mv($("memo") && $("memo").closest(".field"), extra);
   mbody.appendChild(extra);
   mv(document.querySelector("#sec-region .notice"), mbody);

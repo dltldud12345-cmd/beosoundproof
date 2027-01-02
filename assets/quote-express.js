@@ -239,9 +239,9 @@
   mv($("submit"), szone);
   mv($("msg"), szone);
   szone.appendChild(el("div", "xnote postnote",
-    '<span class="pn-l1"><b>접수 후 대표님이 직접 확인하고 연락드립니다.</b></span>' +
+    '<span class="pn-l1"><b>접수 후 10년+ 직영 시공팀 대표가 직접 확인하고 연락드립니다.</b></span>' +
     '<span class="pn-l2">급하시면 <a class="xtel" href="tel:01030015906">010-3001-5906</a>으로 전화 주시거나 <a class="xkakao" href="https://pf.kakao.com/_xgjLvX" target="_blank" rel="noopener">카카오톡 채널</a>로 바로 문의하셔도 됩니다.</span>' +
-    '<span class="pn-l3">설치 공간 사진과 규격을 함께 보내주시면 더 빠르게 안내드립니다.</span>'));
+    '<span class="pn-l3">설치 공간 사진 1장만 있어도 더 정확한 견적이 빨라집니다.</span>'));
   szone.appendChild(el("a", "xlow",
     '<span class="xlow-k">무료 체크</span>' +
     '<span class="xlow-t"><b>배치 가능 여부 무료 체크</b><em>카톡으로 가볍게 먼저 물어보기</em></span>' +
