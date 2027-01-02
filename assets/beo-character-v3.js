@@ -27,7 +27,7 @@
    ========================================================================= */
 import * as THREE from './three.module.min.js';
 
-export const CHAR_V3_VERSION = '2026-12-30a';
+export const CHAR_V3_VERSION = '20270102a';
 
 /* v2와 동일한 골격 계약 — 관절 좌표를 바꾸면 연주 모션·악기 접점이 어긋납니다. */
 export const RIG = {
@@ -44,21 +44,24 @@ export const RIG = {
 const HEAD_C = { x: 0, y: 0.144, z: 0.004 };
 const HEAD_R = 0.118;
 
+/* 2027-01-02 — 매트 실루엣 톤(사용자 승인): 밝은 버건디 니트와 고대비 만화 눈을 건어내고,
+   호박 광택·참나무 부스 옆에 녹아드는 절제된 건축 마네킹 톤(웜 뉴트럴 · 웜 차콜)으로 정리.
+   색·거칠기 값만 교체 — 지오메트리·관절·골격 계약은 그대로(추가 비용 0). */
 const PAL = {
-  skin: '#D2AC8E',       // 매트 세라믹 피부(부스 조명에서도 하얗게 타지 않는 웜 톤)
-  hair: '#2B211C',       // 에스프레소 매트
-  eye: '#1E1815',        // 도트형 알약 눈 — 과한 흰자 대비 0
-  mouth: '#3A2A26',
-  knit: '#5C2430',       // 베오 시그니처 버건디
-  knitDk: '#471B26',
-  pants: '#2E3136',
-  shoe: '#F0EBE0',
-  sole: '#D6CEBE',
-  cup: '#202124',
-  pad: '#5C2430',
-  band: '#EFE9DD',
-  metal: '#B9BDC2',
-  badge: '#EFE9DD'
+  skin: '#CFC2B1',       // 매트 세라믹 피부 — 웜 그레이지(부스 조명에서도 하얗게 타지 않음)
+  hair: '#3A342F',       // 웜 차콜 매트
+  eye: '#4B433D',        // 도트형 알약 눈 — 부드러운 웜 차콜(고대비 만화 눈 제거)
+  mouth: '#6C5E53',
+  knit: '#3B3835',       // 웜 차콜 오버핏 니트
+  knitDk: '#2C2A27',
+  pants: '#55504A',
+  shoe: '#E6DFD2',
+  sole: '#BDB3A3',
+  cup: '#262524',
+  pad: '#393632',
+  band: '#E4DCCE',
+  metal: '#ADA79D',
+  badge: '#E4DCCE'
 };
 
 function std(color, o = {}) {
@@ -166,21 +169,21 @@ function lathe(parent, pts, mat, seg = 24, scale) {
 
 function buildMaterials() {
   return {
-    skin: std(PAL.skin, { roughness: 0.76, env: 0.22 }),
-    hair: std(PAL.hair, { roughness: 0.62, env: 0.28 }),
+    skin: std(PAL.skin, { roughness: 0.84, env: 0.18 }),
+    hair: std(PAL.hair, { roughness: 0.78, env: 0.20 }),
     eye: new THREE.MeshBasicMaterial({ color: new THREE.Color(PAL.eye) }),
-    highlight: new THREE.MeshBasicMaterial({ color: new THREE.Color('#F7F2E8') }),
-    mouth: std(PAL.mouth, { roughness: 0.7 }),
-    knit: std(PAL.knit, { roughness: 0.92, env: 0.22 }),
-    knitDk: std(PAL.knitDk, { roughness: 0.95, env: 0.2 }),
-    pants: std(PAL.pants, { roughness: 0.86, env: 0.25 }),
-    shoe: std(PAL.shoe, { roughness: 0.68, env: 0.3 }),
-    sole: std(PAL.sole, { roughness: 0.85 }),
-    cup: std(PAL.cup, { roughness: 0.60, env: 0.25 }),
-    pad: std(PAL.pad, { roughness: 0.86, env: 0.22 }),
-    band: std(PAL.band, { roughness: 0.68, env: 0.3 }),
-    metal: std(PAL.metal, { roughness: 0.3, metalness: 0.9, env: 1.0 }),
-    badge: std(PAL.badge, { roughness: 0.7 })
+    highlight: new THREE.MeshBasicMaterial({ color: new THREE.Color('#DDD5C7') }),
+    mouth: std(PAL.mouth, { roughness: 0.82, env: 0.18 }),
+    knit: std(PAL.knit, { roughness: 0.96, env: 0.14 }),
+    knitDk: std(PAL.knitDk, { roughness: 0.97, env: 0.14 }),
+    pants: std(PAL.pants, { roughness: 0.90, env: 0.18 }),
+    shoe: std(PAL.shoe, { roughness: 0.78, env: 0.20 }),
+    sole: std(PAL.sole, { roughness: 0.88, env: 0.18 }),
+    cup: std(PAL.cup, { roughness: 0.70, env: 0.20 }),
+    pad: std(PAL.pad, { roughness: 0.90, env: 0.16 }),
+    band: std(PAL.band, { roughness: 0.78, env: 0.20 }),
+    metal: std(PAL.metal, { roughness: 0.44, metalness: 0.85, env: 0.75 }),
+    badge: std(PAL.badge, { roughness: 0.80, env: 0.20 })
   };
 }
 

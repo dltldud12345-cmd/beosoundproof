@@ -14,7 +14,7 @@ import * as THREE from './three.module.min.js';
 import { BEO_PBR } from './beo-studio-pbr.js?v=20261231a';
 /* 2026-12-21 — 미니멀 디자이너 토이 피규어 v3 (assets/beo-character-v3.js) 미리보기.
    사람 얼굴 흉내를 버린 매트 세라믹 토이 피규어 · 골격 계약(userData.j 20키)은 v2와 동일. */
-import { buildCharacter as buildCharacterV2, updateCharacter as updateCharacterV2 } from './beo-character-v3.js?v=20261231a';
+import { buildCharacter as buildCharacterV2, updateCharacter as updateCharacterV2 } from './beo-character-v3.js?v=20270102a';
 const LAB_CHARACTER_ENABLED = true;
 
 /* 2026-12-28 공홈 승격 — 룸 어쿠스틱은 베타(configurator-beta.html) 전용 기능으로 둔다.
@@ -5360,6 +5360,10 @@ const isTouchDevice = () => (navigator.maxTouchPoints || 0) > 0
   || matchMedia('(pointer: coarse)').matches
   || innerWidth < 1100;
 const pixelRatioCap = () => isTouchDevice() ? 1.5 : 2.5;
+/* 정지 화면 전용 픽셀비 상한 (2027-01-02) — 손을 뗀 정지 프레임은 터치 기기도 DPR 3까지 그립니다.
+   드래그·이동 중에는 위 pixelRatioCap()(터치 1.5배) × moveScale 그대로라 이동 부하는 늘지 않습니다.
+   3.0M 픽셀 예산(cap)은 그대로 둬 아이패드(820×1180)는 sqrt(3e6/967k)=1.76 로 계속 보호됩니다. */
+const pixelRatioStaticCap = () => isTouchDevice() ? 3 : 2.5;
 
 /* ---- 터치 기기 첫 진입 조작 힌트 (2026-12-22 3D 모바일 UX) ----
    좁은 화면(≤900px)에서는 하단 도구 글씨가 숨어 있어 "돌려 볼 수 있다"는 것을
@@ -9334,6 +9338,7 @@ function buildAcousticGroup(){
 function rebuild(opts){
   const ropt = opts || {};
   if (!scene) return;
+  noteInteract();    /* 2027-01-02 — 옵션 변경도 유휴 모션을 깨워 4초 타이머를 되감습니다 */
   /* 규격만 바뀐 프레임(드래그 중) — 악기·캐릭터 리그와 카메라 트윈은 건드리지 않습니다 */
   const live = sizeLive;
   disposeBooth();
@@ -10813,9 +10818,10 @@ function buildHotspots(walls, slatName, doorName, perp, winWall, winOpen){
   if (slat){
     /* 라벨은 벽 위쪽 가장자리로 — 내부 시점에서 캐릭터 얼굴을 가리지 않게 (2026-12-04)
        2026-12-30 IMG_0821 — 천장 중앙등·레일등 라벨과 나란히 붙어 시선이 분산되던 것 → 라인타공 벽의 왼쪽 위 모서리로
-       치우쳐(가로 -40% · 높이 1.80m) 천장 조명 라벨과 분리한다. */
+       치우쳐(가로 -40% · 높이 1.80m) 천장 조명 라벨과 분리한다.
+       2027-01-02 — 가로 -48% · 높이 1.96m(천장선 가까이)로 더 밀어, 내부 시점에서 칩이 캐릭터 머리를 덮지 않게. */
     const sw = wallDesc(slatName).innerW || 1.4;
-    addHotspot(wallPoint(slatName, -sw * 0.40, hpY(1.80), wallDesc(slatName).zIn).addScaledVector(wallInward(slatName), 0.05), slatFaces() > 1 ? '라인타공 1면' : '1면 라인타공', 'in');
+    addHotspot(wallPoint(slatName, -sw * 0.48, hpY(1.96), wallDesc(slatName).zIn).addScaledVector(wallInward(slatName), 0.05), slatFaces() > 1 ? '라인타공 1면' : '1면 라인타공', 'in');
   }
   if (state.slat2 && walls[state.slat2]){
     const sw2 = wallDesc(state.slat2).innerW || 1.4;
@@ -12261,6 +12267,7 @@ function syncPhotoOutHinge(){
   }
 }
 function setView(name, force = false){
+  noteInteract();    /* 2027-01-02 — 시점 변경도 유휴 모션을 깨워 4초 타이머를 되감습니다 */
   /* 3D 단독 모드 — 실사 뷰 요청(토글·저장값·링크)은 조용히 3D 외관으로 돌린다 */
   if (!PHOTO_MODE_ENABLED && (name === 'photo' || name === 'photo-out')) name = 'exterior';
   const prevView = state.view;
@@ -12995,6 +13002,7 @@ function initControls(){
   let lastDist = 0;
 
   stageEl.addEventListener('pointerdown', (e) => {
+    noteInteract();
     dismissTouchHint();
     if (e.target.closest('.views, .stage-dock, .stage-tools, .stage-foot, .lab-place, a, button')) return;
     if (e.pointerType === 'mouse') pointers.clear();
@@ -13071,11 +13079,16 @@ function initControls(){
   document.addEventListener('visibilitychange', () => { if (document.hidden) resetPointers(); });
 
   stageEl.addEventListener('wheel', (e) => {
+    noteInteract();
     dismissTouchHint();
     e.preventDefault();
     /* 한 번의 휠을 4프레임에 나눠 적용 — 딸깍딸깍 튀지 않고 스르륵 다가갑니다 */
     smoothZoom(Math.exp(e.deltaY * 0.0011));
   }, { passive: false });
+
+  /* 2027-01-02 — 유휴 모션 깨우기: 어느 곳이든 만지고·굴리고·키를 눌러도 4초 타이머가 되감깁니다 */
+  ['pointerdown', 'pointermove', 'touchstart', 'wheel', 'keydown'].forEach(t =>
+    addEventListener(t, noteInteract, { capture: true, passive: true }));
 
   addEventListener('resize', onResize);
   if (window.ResizeObserver) new ResizeObserver(onResize).observe(stageEl);
@@ -13220,9 +13233,9 @@ function onResize(){
    onResize 는 이 함수를 부르고, 3D 를 펼 때는 전환 시작에 최종 크기로 미리 한 번 부릅니다. */
 function applyStageSize(w, h){
   if (!w || !h || !renderer) return;
-  // 레티나 대응 — 픽셀 상한만 두고 올립니다(터치 기기는 1.5배·예산 3.0M)
+  // 레티나 대응 — 정지 화면은 터치 기기도 DPR 3(정지 상한), 이동 중에는 1.5배·예산 3.0M 그대로 (2027-01-02)
   const touch = isTouchDevice();
-  const dpr = Math.min(window.devicePixelRatio || 1, pixelRatioCap());
+  const dpr = Math.min(window.devicePixelRatio || 1, cameraMoving() ? pixelRatioCap() : pixelRatioStaticCap());
   const cap = (isSmall() || touch) ? 3.0e6 : 5.6e6;
   const pr = Math.min(dpr, Math.sqrt(cap / (w * h)));
   const wantPr = Math.max(0.75, Math.max(1, pr) * renderScale);
@@ -13254,6 +13267,7 @@ function applyStageTargetSize(){
    카메라 이동·문 여닫이·캐릭터 자세 전환만 스스로 다음 프레임을 이어 예약합니다.
    고객용 configurator.js(8b6d58e·2d14fcf)와 같은 방식. */
 const tmpV = new THREE.Vector3();
+const tmpHeadTop = new THREE.Vector3();   /* 2027-01-02 — 머리 화면 반지름 계산용(정수리 높이) */
 let firstFrame = true;
 /* 렌더러가 스테이지의 실제 크기로 한 번이라도 맞춰졌는지 —
    초기 레이아웃 직후 onResize 가 0×0 을 읽고 지나가면 캔버스가 기본 300×150 인 채로
@@ -13269,9 +13283,11 @@ let frameQueue = 0;      // 남은 렌더 횟수 — 1회성 갱신이 늦게 �
 let shadowDirty = true;  // 다음 렌더에서 그림자맵을 다시 계산할지
 let visChanged = false;
 let labAnimUntil = 0;    // 이 시각까지는 캐릭터 자세를 이어서 그립니다
+let labAnimWas = false;  // 지난 프레임이 자세 전환 중이었는지 (전환 종료 프레임에 그림자 한 번)
 let wasMovingFrame = false;   // 지난 프레임이 이동 중이었는지 — 멈춘 순간을 한 번 잡기 위해
 /* 정지 화질 복구 — 손을 떼자마자 버퍼를 다시 만들면 그 순간이 끊겨서,
-   잠시(420ms) 조용하면 한 번만 최고 해상도로 돌려놓습니다. */
+   잠시 조용하면 한 번만 최고 해상도로 돌려놓습니다.
+   2027-01-02 — 420ms → 200ms: 손을 뗀 뒤 흐릿한 화면이 남는 체감 지연을 줄입니다. */
 let qualityTimer = 0;
 function scheduleQualityRestore(){
   if (qualityTimer) return;
@@ -13279,7 +13295,7 @@ function scheduleQualityRestore(){
     qualityTimer = 0;
     if (cameraMoving() || camAnim || stageSizing()) return;
     applyRenderScale();
-  }, 420);
+  }, 200);
 }
 
 /* ---------- 적응형 해상도 (터치 기기) ----------
@@ -13305,10 +13321,12 @@ let scaleAcc = 0, scaleN = 0;
 function applyRenderScale(){
   const w = stageEl.clientWidth, h = stageEl.clientHeight;
   if (!w || !h || !renderer) return;
-  const dpr = Math.min(window.devicePixelRatio || 1, pixelRatioCap());
+  const movingNow = cameraMoving();
+  /* 정지 복구(k=1)는 정지 전용 상한(터치 DPR 3) — 이동 중에는 기존 1.5배 상한 × moveScale 그대로 (2027-01-02) */
+  const dpr = Math.min(window.devicePixelRatio || 1, movingNow ? pixelRatioCap() : pixelRatioStaticCap());
   const cap = (isSmall() || isTouchDevice()) ? 3.0e6 : 5.6e6;
   const pr = Math.min(dpr, Math.sqrt(cap / (w * h)));
-  const k = cameraMoving() ? Math.max(moveScaleFloor(), Math.min(moveScale, moveScaleStart())) : 1;
+  const k = movingNow ? Math.max(moveScaleFloor(), Math.min(moveScale, moveScaleStart())) : 1;
   if (Math.abs(k - renderScale) < 0.001 && sizeReady) return;   // 같은 배율 — 버퍼 재할당 생략
   renderScale = k;
   setRendererSize(w, h, Math.max(0.75, Math.max(1, pr) * k));
@@ -13340,6 +13358,7 @@ function invalidate(frames = 1){
 /* 캐릭터 자세·위치가 바뀌면 잠깐만 프레임을 이어 그립니다(서기↔앉기 보간). */
 function labPoke(ms = 1300){
   labAnimUntil = Math.max(labAnimUntil, performance.now() + ms);
+  shadowDirty = true;      /* 자세 전환 — 그림자맵을 새 자세로 한 번 맞춥니다 (2027-01-02) */
   invalidate(1);
 }
 /* ---- 살아 있는 연주 모션 (2026-12-09) ----
@@ -13357,11 +13376,19 @@ if (window.IntersectionObserver && stageEl){
     }, { threshold: 0.01 }).observe(stageEl);
   } catch (_) {}
 }
+/* 2027-01-02 — 유휴 모션 자동 정지: 마지막 사용자 조작 뒤 4초가 지나면 연주 모션을 멈춰
+   프레임을 0으로 내립니다(배터리·발열·저전력 스로틀링 차단). 터치·휠·키·시점/옵션 변경이
+   들어오면 lastInteractAt 이 갱신되어 연주 모션이 바로 다시 살아납니다. */
+const IDLE_MOTION_STOP_MS = 4000;
+let lastInteractAt = (typeof performance !== 'undefined' && performance.now) ? performance.now() : 0;
+function noteInteract(){ lastInteractAt = performance.now(); }
+function idleMotionAwake(){ return performance.now() - lastInteractAt < IDLE_MOTION_STOP_MS; }
 function labLiveMotion(){
   if (isStageMini()) return false;          // 접힌 3D — 연주 모션도 멈춥니다
   if (!lab.on || !lab.char || lab.charOn === false || lab.blocked) return false;
   if (document.hidden || !stageVisible.on) return false;
   if (!lab.group || !lab.group.visible) return false;
+  if (!idleMotionAwake()) return false;     // 4초 무조작 — 스스로 정지 (프레임 0)
   return state.view === 'interior' || state.view === 'cut';
 }
 /* 탭이 백그라운드에 있는 동안 브라우저가 rAF 예약을 취소·지연해도,
@@ -13404,6 +13431,8 @@ function sizeReflRT(){
 let reflEnabled = true;      /* ?refl=0 으로 끌 수 있습니다 (성능·취향 대비 스위치) */
 let reflTick = 0;
 let animTick = 0;
+let reflStale = true;        /* 2027-01-02 — 반사 텍스처를 다시 그려야 할 변경이 있었는지 */
+let idleAnimOnly = false;    /* 2027-01-02 — 이번 프레임의 움직임이 유휴 캐릭터 미세 모션뿐인지 */
 let shadowTick = 0;
 let dragWas = false;
 let idleMotionAcc = 0;       /* 유휴 모션(호흡·연주) 30fps 상한용 누적 시간 (2026-12-21) */
@@ -13421,6 +13450,10 @@ function reflectionRefresh(){
   if (!reflectionOn()) return false;
   if (renderScale < 0.85) return false;      /* 기기가 버벅여 해상도를 내린 상태 — 프레임 우선 */
   if (cameraMoving()) return false;
+  /* 2027-01-02 — 유휴 캐릭터 미세 모션(호흡·손놀림)만 도는 프레임은 바닥 반사를 다시 그리지 않습니다.
+     마지막 반사 텍스처를 그대로 씁니다(정지 상태의 호흡 정도는 반사에 티가 나지 않음).
+     카메라·시점·옵션·문·자세 전환처럼 장면이 실제로 바뀐 뒤(reflStale)에만 다시 그립니다. */
+  if (idleAnimOnly && !reflStale) return false;
   return true;
 }
 const _reflHidden = [];
@@ -13537,7 +13570,7 @@ function frameBody(nowT){
     cam.theta += orbitVel.th * dt;
     cam.phi += orbitVel.ph * dt;
     orbitVel.th *= damp; orbitVel.ph *= damp;
-    if (Math.hypot(orbitVel.th, orbitVel.ph) < 0.000012) orbitStop();
+    if (Math.hypot(orbitVel.th, orbitVel.ph) < 0.000012){ orbitStop(); shadowDirty = true; }
     moving = true;
   }
   if (stepSwapFx(nowT)) moving = true;      // 용도 전환 — 장비 그룹 슬라이드·궤도 스윙
@@ -13585,23 +13618,33 @@ function frameBody(nowT){
     if (idleMotionAcc < 31) idleSkip = true; else idleMotionAcc = 0;
   } else idleMotionAcc = 0;
   if (animating && !idleSkip){
+    /* 2027-01-02 — 이 프레임에 다른 움직임(카메라·문·규격·전환)이 없이 유휴 연주 모션만 도는지 */
+    const otherMotion = moving || doorsMoving || sizeBusy || cameraMoving() || !!camAnim;
     labTick(dt, nowT);
     moving = true;
-    /* 연주 모션 중 그림자맵은 터치 4프레임·PC 2프레임마다만 — 회전 체감을 지킵니다.
-       드래그 중에는 8프레임으로 더 줄입니다(그림자맵 갱신은 장면 전체를 한 번 더 그리는 일). */
-    /* 드래그·관성 이동 중에는 그림자맵을 다시 그리지 않습니다 — 손을 뗀 첫 프레임
-       (wasMovingFrame 블록)에서 한 번만 갱신합니다 (2026-12-19). */
-    if (!cameraMoving()){
-      const shadowCad = sizeBusy ? 1000 : (isTouchDevice() ? 4 : 2);
-      if ((animTick++ % shadowCad) === 0) shadowDirty = true;
+    /* 2027-01-02 — 유휴 미세 모션 중에는 그림자맵(1024² PCFSoft)을 다시 그리지 않습니다.
+       그림자는 시점·옵션·문·자세 전환·드래그 종료에서만 갱신합니다.
+       자세 전환(labPoke ~1.5초) 동안에는 실루엣이 함께 움직이므로 6프레임마다 한 번만 맞춥니다. */
+    idleAnimOnly = !otherMotion && labAnimUntil <= nowT;
+    if (!idleAnimOnly && labAnimUntil > nowT && !cameraMoving()){
+      if ((animTick++ % 6) === 0) shadowDirty = true;
     }
+  } else {
+    idleAnimOnly = false;
   }
+  /* 자세 전환이 끝난 첫 프레임 — 마지막 자세로 그림자를 한 번 맞춥니다 (2027-01-02) */
+  const labAnimNow = labAnimUntil > nowT;
+  if (labAnimWas && !labAnimNow) shadowDirty = true;
+  labAnimWas = labAnimNow;
   /* 드래그·핀치 시작/끝 — 시작할 때 기기가 감당하는 배율로 한 번 맞추고,
      끝나면 화질 복구를 잠시 뒤로 미릅니다(연달아 돌릴 때 버퍼를 왕복시키지 않도록) */
   if (dragging !== dragWas){
     dragWas = dragging;
-    if (dragging) applyRenderScale(); else scheduleQualityRestore();
+    if (dragging) applyRenderScale();
+    else { scheduleQualityRestore(); shadowDirty = true; }   /* 2027-01-02 — 드래그 종료: 미뤄 둔 그림자를 한 번 맞춥니다 */
   }
+  /* 2027-01-02 — 반사를 다시 그려야 할 변경(그림자와 같은 트리거 + 이동 중)을 표시 */
+  if (shadowDirty || cameraMoving() || doorsMoving || sizeBusy || !!camAnim || (moving && !idleAnimOnly)) reflStale = true;
   if (renderer && !idleSkip){
     const wantShadow = shadowDirty && !sizeBusy;
     if (wantShadow){ renderer.shadowMap.needsUpdate = true; shadowDirty = false; }
@@ -13613,6 +13656,7 @@ function frameBody(nowT){
       renderer.shadowMap.needsUpdate = false;
       renderReflection();
       renderer.shadowMap.needsUpdate = keep;
+      reflStale = false;
     }
     renderer.render(scene, camera);
     /* 컨텍스트를 되찾아 첫 그림이 나오면 '다시 그리고 있습니다' 를 내립니다.
@@ -13638,6 +13682,7 @@ function frameBody(nowT){
   }
   if (firstFrame && renderer && sizeReady){
     firstFrame = false;
+    noteInteract();           /* 2027-01-02 — 첫 프레임을 유휴 4초 타이머의 기준 시각으로 */
     warmOptionTextures();     /* 첫 프레임 뒤 유휴 시간에 자재 텍스처 예열 */
     scheduleViewWarm(0);      /* 시점 5종 셰이더 예열 — 첫 전환도 히치 0 */
     armTouchHint();           /* 터치 기기 — 첫 진입 조작 힌트 한 번 (2026-12-22) */
@@ -13680,17 +13725,47 @@ function updateHotspots(active){
      라벨 transform 을 쓴 직후 레이아웃을 다시 계산하게 됩니다(드래그 중 프레임 비용). */
   const w = stageW || stageEl.clientWidth, h = stageH || stageEl.clientHeight;
   const view = state.view;
+  /* 캐릭터 위치·키·표시 여부 (2027-01-02 — 머리 피하기 라벨이 자리 변경을 따라가도록 반영) */
+  const labKey = (lab && lab.group && lab.char)
+    ? (lab.group.position.x.toFixed(2) + ',' + lab.group.position.z.toFixed(2) + ',' + lab.group.rotation.y.toFixed(2) + ',' + lab.char.scale.y.toFixed(2) + ',' + (lab.char.visible && lab.group.visible ? 1 : 0))
+    : '-';
   /* 카메라·크기·시점이 그대로면 라벨 자리도 그대로 — DOM 을 건드리지 않습니다 */
   const sig = view + '|' + w + 'x' + h + '|' + (hotspotOn ? 1 : 0) + '|' +
-    (parts.innerDoor && parts.innerDoor.visible ? 1 : 0) + '|' +
+    (parts.innerDoor && parts.innerDoor.visible ? 1 : 0) + '|' + labKey + '|' +
     cam.theta.toFixed(4) + ',' + cam.phi.toFixed(4) + ',' + cam.r.toFixed(3) + ',' +
     cam.ty.toFixed(3) + ',' + cam.tx.toFixed(3) + ',' + camera.fov.toFixed(2) + ',' + camera.aspect.toFixed(3);
   if (!active && sig === hsSig) return;
   hsSig = sig;
   const show = hotspotOn && view !== 'top' && view !== 'cut';
-  /* 좁은 화면에서는 라벨끼리 겹칩니다 — 먼저 놓인 라벨을 기준으로 겹치는 뒤 라벨은 감춥니다 */
+  /* 2027-01-02 — 라벨 자리 잡기:
+     좁은 화면에서는 라벨끼리 겹칩니다 — 먼저 놓인 라벨을 기준으로 겹치는 뒤 라벨은 비켜 놓습니다.
+     캐릭터 머리(두상) 화면 사각형을 첫 장애물로 시드해 '1면 라인타공' 등 라벨이 얼굴을 덮지 않게 합니다.
+     기본 자리(앵커 중심)가 막히면 .flip(점을 앵커에 두고 칩이 왼쪽으로 펼쳐짐)으로 비켜 놓고,
+     그래도 막히면 숨깁니다. */
   const placed = [];
+  if ((view === 'interior' || view === 'cut') && lab && lab.char && lab.char.visible && lab.charOn !== false
+      && lab.group && lab.group.visible && !lab.blocked){
+    const headJ = lab.char.userData && lab.char.userData.j && lab.char.userData.j.head;
+    const skull = lab.char.getObjectByName ? lab.char.getObjectByName('char-head') : null;  /* 두상 중심(머리 관절보다 14cm 위) */
+    const headObj = skull || headJ;
+    if (headObj){
+      headObj.getWorldPosition(tmpV);
+      /* 정수리(두상 중심 + 약 16.5cm)를 함께 투영해 화면상 머리 반지름을 구합니다 —
+         뷰포트·화각·캐릭터 키에 따라 달라지는 실제 두상 크기(약 56~64px 폭)에 맞춘 충돌 박스 */
+      tmpHeadTop.copy(tmpV);
+      tmpHeadTop.y += 0.165 * ((lab.char.scale && lab.char.scale.y) || 1);
+      tmpV.project(camera);
+      tmpHeadTop.project(camera);
+      if (tmpV.z <= 1){
+        const hx = (tmpV.x * 0.5 + 0.5) * w, hy = (-tmpV.y * 0.5 + 0.5) * h;
+        const topY = (-tmpHeadTop.y * 0.5 + 0.5) * h;
+        const hpad = Math.max(24, Math.min(64, Math.round(Math.abs(hy - topY) * 1.18)));
+        placed.push({ l: hx - hpad, r: hx + hpad, t: hy - hpad, b: hy + hpad });
+      }
+    }
+  }
   const off = (hs) => { if (hs._on !== false){ hs.el.classList.remove('on'); hs._on = false; } };
+  const hit = (r) => placed.some(p => !(r.r < p.l || r.l > p.r || r.b < p.t || r.t > p.b));
   hotspots.forEach(hs => {
     /* '문' 뷰에서는 문을 정면으로 가리는 '시스템도어' 라벨을 숨깁니다 (문에 이미 포커스된 뷰) */
     if (view === 'door' && hs.label === '시스템도어'){ off(hs); return; }
@@ -13705,10 +13780,22 @@ function updateHotspots(active){
     /* 라벨 크기는 처음 한 번만 읽습니다 — 매 프레임 offsetWidth 를 읽으면 레이아웃 재계산 */
     if (!hs._w || hs._wAt !== w){ hs._w = hs.el.offsetWidth || 0; hs._h = hs.el.offsetHeight || 0; hs._wAt = w; }
     const bw = hs._w, bh = hs._h;
-    const r = { l: x - bw / 2 - 3, r: x + bw / 2 + 3, t: y - bh / 2 - 2, b: y + bh / 2 + 2 };
-    if (placed.some(p => !(r.r < p.l || r.l > p.r || r.b < p.t || r.t > p.b))){ off(hs); return; }
+    /* 기본 배치 — 앵커 중심(점 왼쪽 · 칩 오른쪽) */
+    const rN = { l: x - bw / 2 - 3, r: x + bw / 2 + 3, t: y - bh / 2 - 2, b: y + bh / 2 + 2 };
+    /* 뒤집힌 배치 — 점을 앵커에 두고 칩이 왼쪽으로 펼쳐집니다(.flip row-reverse) */
+    const rF = { l: x - bw - 2, r: x + 5, t: y - bh / 2 - 2, b: y + bh / 2 + 2 };
+    let flip, r;
+    if (!hit(rN)){ flip = false; r = rN; }
+    else if (!hit(rF)){ flip = true; r = rF; }
+    else { off(hs); return; }
     placed.push(r);
-    const tf = 'translate3d(' + x.toFixed(1) + 'px, ' + y.toFixed(1) + 'px, 0) translate(-50%, -50%)';
+    let tf;
+    if (flip){
+      tf = 'translate3d(' + (x - bw + 3).toFixed(1) + 'px, ' + (y - bh / 2).toFixed(1) + 'px, 0)';
+    } else {
+      tf = 'translate3d(' + x.toFixed(1) + 'px, ' + y.toFixed(1) + 'px, 0) translate(-50%, -50%)';
+    }
+    if (hs._flip !== flip){ hs.el.classList.toggle('flip', flip); hs._flip = flip; }
     if (hs._tf !== tf){ hs.el.style.transform = tf; hs._tf = tf; }
     if (hs._on !== true){ hs.el.classList.add('on'); hs._on = true; }
   });
