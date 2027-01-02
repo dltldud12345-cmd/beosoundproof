@@ -1,13 +1,23 @@
 {
  "meta": {
-  "version": "2027-01-02.1",
+  "version": "2027-01-02.2",
   "list_name": "market_beta",
   "checked_at": "2027-01-02",
-  "note": "공개 매물 정보를 자체 문장으로 요약한 항목(제목 요약·제조사·등급·치수·지역·가격·상태·출처·원문 링크·특징 메모)만 담습니다. 원문 본문·판매자 개인정보·연락처는 담지 않습니다.",
-  "excluded": "삭제된 글 2건과 베오방음 자사 서비스 광고 3건(신규 제작·이전설치 상담)은 매물이 아니어서 제외했습니다.",
-  "merge": "mb-r02는 중고나라·번개장터에 같은 내용으로 올라온 중복 매물 1쌍을 카드 1장으로 합친 것입니다.",
-  "type_image": "유형 대표 이미지(베오방음 자사 시공 사진)는 판매자 제공 실사 사진이 없는 카드의 썸네일로만 씁니다. 각 카드의 type_image가 가리키는 자사 시공 사진 경로만 담습니다.",
-  "photo_policy": "실사 사진(images)은 판매자가 직접 제공한 사진만 싣고, 상호 스티커·반사된 인물 등 식별 단서는 비식별(블러·크롭) 처리합니다. 원문 페이지 사진은 복제하지 않습니다."
+  "checked_at_kst": "2027-01-02T18:53:58+09:00",
+  "stats": {
+   "total": 31,
+   "active": 24,
+   "reserved": 5,
+   "sold": 2,
+   "live": 29
+  },
+  "note": "공개 매물 정보를 자체 문장으로 요약한 항목(제목 요약·제조사·등급·치수·지역·가격·상태·출처·원문 링크·특징 메모)만 담습니다. 원문 본문·판매자 닉네임·연락처는 담지 않습니다. 모든 출처의 가격·상태는 2027-01-02 fetch-listing 응답으로 재확인한 값입니다.",
+  "verify": "2027-01-02 당근마켓·중고나라·번개장터 공개 목록을 훑어 후보 URL을 모으고, 운영 fetch-listing(Edge Function) 응답으로 판매중·예약중·거래완료를 판정했습니다. 판정 불가·삭제·광고·부품·비(非)부스는 넣지 않았습니다.",
+  "excluded": "2027-01-02 제외: ① 삭제·판매완료 ② 베오방음 자사 광고(중고나라 신규 제작·이전 상담 4건) ③ 업체 신규 판매·이전설치 서비스 광고(지엘방음·세일테크·삼성방음부스·뮤지쿠스 신제품 등) ④ 반려동물·노래방·흡연부스 ⑤ 자재·팝필터 ⑥ 휴대용 보컬부스(Isovox 2) ⑦ 설명에 '판매 완료' 표기된 매물 ⑧ 방음부스 자체 치수가 없고 방 크기만 적은 매물 ⑨ 같은 규격·문구이나 판매자·지역이 달라 동일 매물로 단정할 수 없는 매물. 기존 '베오방음 장터(#used)' 링크 1건은 공개 매물 0건 확인 후 당근·중고나라 원문으로 교체했습니다.",
+  "merge": "같은 매물이 여러 플랫폼에 중복 게시된 9개 카드(중복 출처 11건)는 카드 1장으로 병합하고 duplicate_sources에 중복 출처와 병합 근거를 기록했습니다: mb-r01(당근+중고나라) · mb-r02(중고나라+번개장터) · mb-l01(당근+중고나라) · mb-r18(당근+중고나라) · mb-r19(번개장터 2건) · mb-r22(중고나라+당근) · mb-r27(중고나라+번개장터 2건) · mb-r28(당근+중고나라+번개장터) · mb-r29(당근+번개장터). 병합 근거는 제목·본문 문구·규격·가격·지역 일치입니다.",
+  "size_tabs": "화면의 실측 크기 탭은 제조사·판매자 표기 등급이 아니라 외경 가로×세로 면적(1평=3.305785㎡)으로 나눕니다. 폰부스 1.0평 미만 · 싱글 1.0~1.5평 미만 · 슈퍼싱글 1.5~2.5평 미만 · 더블·대형 2.5평 이상. mb-r14(ㄱ자)와 mb-r25는 판매자가 알려 준 실제 바닥(내경) 면적을 씁니다.",
+  "photo_policy": "실사 사진(images)은 판매자가 직접 제공한 mb-r14 4장만 싣고, 상호 스티커·반사된 인물 등 식별 단서는 비식별(블러·크롭) 처리합니다. 원문 페이지 사진은 복제·핫링크하지 않습니다. 사진이 없는 카드는 외경 치수 비율로 자체 그린 참고 도면(도면 썸네일)을 쓰며 베오방음 시공 사진을 쓰지 않습니다.",
+  "dims_policy": "치수는 판매자가 원문에 적은 값만 옮깁니다. 내경만 있는 매물은 dims_basis='내경'으로 표시하고, 추정치는 dims_estimated=true·'≈'로 따로 표시합니다. 치수가 없는 매물은 null로 둡니다."
  },
  "cards": [
   {
@@ -92,17 +102,19 @@
   },
   {
    "card_id": "mb-r01",
-   "summary_title": "소리지오 슈퍼싱글 · 수원 장안구",
+   "summary_title": "소리지오 싱글 · 수원 장안구",
    "brand": "소리지오",
-   "booth_type": "슈퍼싱글",
+   "booth_type": "싱글",
    "purpose": [
+    "vocal",
     "etc"
    ],
    "w_mm": 1938,
    "d_mm": 1938,
    "h_mm": 2265,
+   "dims_note": "외경 1,938 × 1,938 × 2,265mm",
    "region_city": "경기",
-   "region_district": "수원시 장안구",
+   "region_district": "수원시 장안구 정자2동",
    "price": 1000000,
    "price_note": "",
    "status": "active",
@@ -112,25 +124,37 @@
      "url": "https://www.daangn.com/articles/1313817750",
      "price": 1000000,
      "status": "active",
-     "checked_at": "2027-01-01"
+     "checked_at": "2027-01-02"
+    },
+    {
+     "platform": "joongna",
+     "url": "https://web.joongna.com/product/234962714",
+     "price": 1000000,
+     "status": "active",
+     "checked_at": "2027-01-02"
     }
    ],
    "first_seen": "2027-01-01",
-   "checked_at": "2027-01-01",
+   "checked_at": "2027-01-02",
    "expires_at": "2027-01-31",
-   "type_image": {
-    "src": "assets/case-light-oak-corner-door-700.webp",
-    "srcset": "assets/case-light-oak-corner-door-400.webp 400w, assets/case-light-oak-corner-door-700.webp 700w, assets/case-light-oak-corner-door-800.webp 800w, assets/case-light-oak-corner-door-1000.webp 1000w, assets/case-light-oak-corner-door-1200.webp 1200w",
-    "w": 1600,
-    "h": 1386,
-    "pos": "50% 50%",
-    "alt": "유형 대표 이미지 — 베오방음 시공 우드 라인타공 부스 정면",
-    "source": "https://beosoundproof.com/index.html#cases (case-light-oak-corner-door)"
-   }
+   "notes": [
+    "소리지오 방음부스 · 외경 1,938 × 1,938 × 2,265mm (판매자 표기: 싱글)",
+    "약 3년 사용",
+    "이전설치 업체는 구매자가 직접 섭외",
+    "당근·중고나라에 같은 매물이 중복 게시되어 1건으로 병합"
+   ],
+   "duplicate_sources": [
+    {
+     "platform": "joongna",
+     "url": "https://web.joongna.com/product/234962714",
+     "match": "제목·규격·가격·지역 동일 (당근·중고나라 중복 게시)"
+    }
+   ],
+   "merge_note": "당근·중고나라 중복 게시 1건 병합"
   },
   {
    "card_id": "mb-r04",
-   "summary_title": "피아노 대형 방음부스 · 지역 미상",
+   "summary_title": "피아노 방음부스 · 경기 광명",
    "brand": "미상",
    "booth_type": "대형",
    "purpose": [
@@ -139,8 +163,9 @@
    "w_mm": 2450,
    "d_mm": 2450,
    "h_mm": null,
-   "region_city": "",
-   "region_district": "",
+   "dims_note": "외경 2,450 × 2,450mm · 내경 2,200 × 2,200mm",
+   "region_city": "경기",
+   "region_district": "광명시 하안동",
    "price": 900000,
    "price_note": "",
    "status": "active",
@@ -150,35 +175,33 @@
      "url": "https://web.joongna.com/product/221708821",
      "price": 900000,
      "status": "active",
-     "checked_at": "2027-01-01"
+     "checked_at": "2027-01-02"
     }
    ],
    "first_seen": "2027-01-01",
-   "checked_at": "2027-01-01",
+   "checked_at": "2027-01-02",
    "expires_at": "2027-01-31",
-   "type_image": {
-    "src": "assets/wabu-piano-2-700.webp",
-    "srcset": "assets/wabu-piano-2-400.webp 400w, assets/wabu-piano-2-700.webp 700w, assets/wabu-piano-2-800.webp 800w, assets/wabu-piano-2-1000.webp 1000w",
-    "w": 1600,
-    "h": 1200,
-    "pos": "50% 50%",
-    "alt": "유형 대표 이미지 — 베오방음 시공 피아노 연습 부스 입구",
-    "source": "https://beosoundproof.com/index.html#cases (wabu-piano-2)"
-   }
+   "notes": [
+    "외경 2,450 × 2,450mm · 내경 2,200 × 2,200mm · 높이 미기재",
+    "작년 설치 · 피아노 전공 자녀용",
+    "에어컨 포함(작년 구매 · 한 번 사용한 새 제품)",
+    "이전설치비 별도"
+   ]
   },
   {
    "card_id": "mb-r13",
-   "summary_title": "묵묵한감동 더블 · 지역 미상",
+   "summary_title": "묵묵한감동 더블 · 김포",
    "brand": "묵묵한감동",
    "booth_type": "더블",
    "purpose": [
-    "wind"
+    "etc"
    ],
    "w_mm": 2460,
    "d_mm": 2300,
    "h_mm": null,
-   "region_city": "",
-   "region_district": "",
+   "dims_note": "외부 2,460 × 2,300mm · 내부 2,080 × 2,240mm · 높이 미기재",
+   "region_city": "경기",
+   "region_district": "김포시 김포본동",
    "price": 1600000,
    "price_note": "",
    "status": "active",
@@ -188,35 +211,33 @@
      "url": "https://web.joongna.com/product/234545551",
      "price": 1600000,
      "status": "active",
-     "checked_at": "2027-01-01"
+     "checked_at": "2027-01-02"
     }
    ],
    "first_seen": "2027-01-01",
-   "checked_at": "2027-01-01",
+   "checked_at": "2027-01-02",
    "expires_at": "2027-01-31",
-   "type_image": {
-    "src": "assets/case-wood-cello-room-exterior-700.webp",
-    "srcset": "assets/case-wood-cello-room-exterior-400.webp 400w, assets/case-wood-cello-room-exterior-700.webp 700w, assets/case-wood-cello-room-exterior-800.webp 800w, assets/case-wood-cello-room-exterior-1000.webp 1000w",
-    "w": 1200,
-    "h": 1600,
-    "pos": "50% 50%",
-    "alt": "유형 대표 이미지 — 베오방음 시공 연주 부스 유리 도어",
-    "source": "https://beosoundproof.com/index.html#cases (case-wood-cello-room-exterior)"
-   }
+   "notes": [
+    "첼로 연습용 묵묵한감동 방음부스 · 외부 2,460 × 2,300mm · 내부 2,080 × 2,240mm",
+    "문 2개 · 창문 1개(창문은 추후 추가 설치)",
+    "설치할 때 위치 조정 가능(판매자 설명)",
+    "비흡연 · 이전설치비 별도"
+   ]
   },
   {
    "card_id": "mb-c04",
-   "summary_title": "드림디자인 슈퍼싱글 신형 · 지역 미상",
+   "summary_title": "드림디자인 슈퍼싱글 26×15 · 서울 송파",
    "brand": "드림디자인",
    "booth_type": "슈퍼싱글",
    "purpose": [
-    "etc"
+    "broadcast"
    ],
    "w_mm": 2600,
    "d_mm": 1515,
    "h_mm": 2165,
-   "region_city": "",
-   "region_district": "",
+   "dims_note": "외부 2,600 × 1,515 × 2,165mm · 내부 2,425 × 1,340 × 2,000mm",
+   "region_city": "서울",
+   "region_district": "송파구 가락동",
    "price": 1800000,
    "price_note": "",
    "status": "active",
@@ -226,63 +247,74 @@
      "url": "https://web.joongna.com/product/225452947",
      "price": 1800000,
      "status": "active",
-     "checked_at": "2027-01-01"
+     "checked_at": "2027-01-02"
     }
    ],
    "first_seen": "2027-01-01",
-   "checked_at": "2027-01-01",
+   "checked_at": "2027-01-02",
    "expires_at": "2027-01-31",
-   "type_image": {
-    "src": "assets/clinic-exterior-700.webp",
-    "srcset": "assets/clinic-exterior-400.webp 400w, assets/clinic-exterior-700.webp 700w, assets/clinic-exterior-800.webp 800w, assets/clinic-exterior-1000.webp 1000w, assets/clinic-exterior-1200.webp 1200w",
-    "w": 1448,
-    "h": 1086,
-    "pos": "50% 50%",
-    "alt": "유형 대표 이미지 — 베오방음 시공 오크 마감 부스 외관",
-    "source": "https://beosoundproof.com/index.html#cases (clinic-exterior)"
-   }
+   "notes": [
+    "드림디자인 26×15 슈퍼싱글 신형 · 외부 2,600 × 1,515 × 2,165mm · 내부 2,425 × 1,340 × 2,000mm",
+    "에어컨 설치했던 벽면·책상 쪽 얼룩, 출입문 쪽 필름 갈라짐 있음(원문 사진 확인)",
+    "이전설치비 별도(수도권 기준 80만 원 · 판매자 안내)"
+   ]
   },
   {
    "card_id": "mb-l01",
-   "summary_title": "드림디자인 2평형 확장형 · 서울 강남구",
+   "summary_title": "드림디자인 23.31 LS 라이트싱글 확장형 · 서울 강남",
    "brand": "드림디자인",
-   "booth_type": "대형",
+   "booth_type": "슈퍼싱글",
    "purpose": [
     "broadcast"
    ],
    "w_mm": 2304,
    "d_mm": 3100,
    "h_mm": 2130,
+   "dims_note": "외부 2,304 × 3,100 × 2,130mm · 내부 2,190 × 3,000 × 2,000mm",
    "region_city": "서울",
-   "region_district": "강남구",
+   "region_district": "강남구 청담동",
    "price": 1500000,
    "price_note": "",
    "status": "active",
    "sources": [
     {
-     "platform": "beo",
-     "url": "https://beosoundproof.com/#used",
+     "platform": "daangn",
+     "url": "https://www.daangn.com/kr/buy-sell/%EB%93%9C%EB%A6%BC%EB%94%94%EC%9E%90%EC%9D%B8-%EB%8C%80%ED%98%95-%EB%B0%A9%EC%9D%8C%EB%B6%80%EC%8A%A4-%EC%95%BD-2%ED%8F%89-%EB%B0%A9%EC%86%A1%EC%9A%A9-%EB%85%B9%EC%9D%8C%EC%8B%A4-%EC%97%90%EC%96%B4%EC%BB%A8-%EC%84%A0%ED%83%9D-%EA%B0%80%EB%8A%A5-25v3oh85mkny/",
      "price": 1500000,
      "status": "active",
-     "checked_at": "2027-01-01"
+     "checked_at": "2027-01-02"
+    },
+    {
+     "platform": "joongna",
+     "url": "https://web.joongna.com/product/235170677",
+     "price": 1500000,
+     "status": "active",
+     "checked_at": "2027-01-02"
     }
    ],
    "first_seen": "2027-01-01",
-   "checked_at": "2027-01-01",
+   "checked_at": "2027-01-02",
    "expires_at": "2027-01-31",
-   "type_image": {
-    "src": "assets/case-oak-office-booth-700.webp",
-    "srcset": "assets/case-oak-office-booth-400.webp 400w, assets/case-oak-office-booth-700.webp 700w, assets/case-oak-office-booth-800.webp 800w, assets/case-oak-office-booth-1000.webp 1000w",
-    "w": 1600,
-    "h": 1200,
-    "pos": "50% 50%",
-    "alt": "유형 대표 이미지 — 베오방음 시공 오크 마감 부스 정면",
-    "source": "https://beosoundproof.com/index.html#cases (case-oak-office-booth)"
-   }
+   "notes": [
+    "드림디자인 23.31 LS 라이트싱글 확장형 · 2025년 4월 설치 · 내부 약 2평",
+    "외부 2,304 × 3,100 × 2,130mm · 내부 2,190 × 3,000 × 2,000mm",
+    "유리 시창 방음문 · 개폐형 창 · 환풍기 · 천장 조명 3개 · 콘센트 3개 · 바닥 카펫 · 외벽 55mm",
+    "에어컨(벽걸이 캐리어) 포함 시 170만 원",
+    "2027년 2월 10일까지 반출 조건 · 해체·운반·재설치 비용은 구매자 부담",
+    "당근·중고나라 같은 매물 2곳 중복 게시 병합"
+   ],
+   "duplicate_sources": [
+    {
+     "platform": "joongna",
+     "url": "https://web.joongna.com/product/235170677",
+     "match": "제목·규격·가격·지역 동일 (당근·중고나라 중복 게시)"
+    }
+   ],
+   "merge_note": "당근·중고나라 중복 게시 1건 병합 · 원문 링크 2027-01-02 재확인"
   },
   {
    "card_id": "mb-r07",
-   "summary_title": "제이케이컴퍼니 더블 · 화성 동탄구",
+   "summary_title": "제이케이컴퍼니 더블 · 화성 동탄",
    "brand": "제이케이컴퍼니",
    "booth_type": "더블",
    "purpose": [
@@ -291,8 +323,9 @@
    "w_mm": 3000,
    "d_mm": 3500,
    "h_mm": null,
+   "dims_note": "방 크기 기준 가로 약 3,000 × 세로 3,500mm",
    "region_city": "경기",
-   "region_district": "화성시 동탄구",
+   "region_district": "화성시 동탄구 청계동",
    "price": 1000000,
    "price_note": "",
    "status": "reserved",
@@ -302,25 +335,22 @@
      "url": "https://www.daangn.com/articles/1315196565",
      "price": 1000000,
      "status": "reserved",
-     "checked_at": "2027-01-01"
+     "checked_at": "2027-01-02"
     }
    ],
    "first_seen": "2027-01-01",
-   "checked_at": "2027-01-01",
+   "checked_at": "2027-01-02",
    "expires_at": "2027-01-31",
-   "type_image": {
-    "src": "assets/geomdan-piano-1-700.webp",
-    "srcset": "assets/geomdan-piano-1-400.webp 400w, assets/geomdan-piano-1-700.webp 700w, assets/geomdan-piano-1-800.webp 800w, assets/geomdan-piano-1-1000.webp 1000w",
-    "w": 1600,
-    "h": 1200,
-    "pos": "50% 50%",
-    "alt": "유형 대표 이미지 — 베오방음 시공 피아노 부스 유리 도어",
-    "source": "https://beosoundproof.com/index.html#cases (geomdan-piano-1)"
-   }
+   "notes": [
+    "그랜드피아노용 24시간 더블 방음부스 · 제이케이컴퍼니 시공(약 5년 전)",
+    "방 크기 기준 가로 약 3,000 × 세로 3,500mm · 높이 미기재",
+    "지금은 업라이트 피아노·침대·책상 등이 들어가 있음",
+    "이전설치비 구매자 부담 · 직접 섭외"
+   ]
   },
   {
    "card_id": "mb-r09",
-   "summary_title": "더블 방음부스 · 성남 분당구",
+   "summary_title": "더블 방음부스 · 성남 분당",
    "brand": "미상",
    "booth_type": "더블",
    "purpose": [
@@ -329,8 +359,9 @@
    "w_mm": 3000,
    "d_mm": 3000,
    "h_mm": null,
+   "dims_note": "가로 3,000 × 세로 3,000mm",
    "region_city": "경기",
-   "region_district": "성남시 분당구",
+   "region_district": "성남시 분당구 정자동",
    "price": 700000,
    "price_note": "",
    "status": "reserved",
@@ -340,25 +371,21 @@
      "url": "https://www.daangn.com/articles/1308002628",
      "price": 700000,
      "status": "reserved",
-     "checked_at": "2027-01-01"
+     "checked_at": "2027-01-02"
     }
    ],
    "first_seen": "2027-01-01",
-   "checked_at": "2027-01-01",
+   "checked_at": "2027-01-02",
    "expires_at": "2027-01-31",
-   "type_image": {
-    "src": "assets/namgajwa-piano-3-700.webp",
-    "srcset": "assets/namgajwa-piano-3-400.webp 400w, assets/namgajwa-piano-3-700.webp 700w, assets/namgajwa-piano-3-800.webp 800w, assets/namgajwa-piano-3-1000.webp 1000w",
-    "w": 1600,
-    "h": 1200,
-    "pos": "50% 50%",
-    "alt": "유형 대표 이미지 — 베오방음 시공 우드 라인타공 피아노 스튜디오 정면",
-    "source": "https://beosoundproof.com/index.html#cases (namgajwa-piano-3)"
-   }
+   "notes": [
+    "가로 3,000 × 세로 3,000mm 더블 방음부스 · 2023년 설치",
+    "32평대 아파트 작은방 시공 · 그랜드피아노 사용",
+    "2027년 2월부터 이전 가능 · 이전은 구매자가 직접"
+   ]
   },
   {
    "card_id": "mb-r02",
-   "summary_title": "싱글 방음부스 무료 나눔 · 지역 미상",
+   "summary_title": "중형 방음부스 무료 나눔 · 부산 해운대",
    "brand": "미상",
    "booth_type": "싱글",
    "purpose": [
@@ -367,10 +394,11 @@
    "w_mm": 1750,
    "d_mm": 1500,
    "h_mm": 2150,
-   "region_city": "",
-   "region_district": "",
+   "dims_note": "외부 1,750 × 1,500 × 2,150mm",
+   "region_city": "부산",
+   "region_district": "해운대구",
    "price": 0,
-   "price_note": "출처별 가격 상이(원문 확인)",
+   "price_note": "무료 나눔 · 번개장터 표시가 500원",
    "status": "reserved",
    "sources": [
     {
@@ -378,28 +406,33 @@
      "url": "https://web.joongna.com/product/235168193",
      "price": 0,
      "status": "reserved",
-     "checked_at": "2027-01-01"
+     "checked_at": "2027-01-02"
     },
     {
      "platform": "bunjang",
      "url": "https://m.bunjang.co.kr/products/464755336",
      "price": 500,
      "status": "reserved",
-     "checked_at": "2027-01-01"
+     "checked_at": "2027-01-02"
     }
    ],
    "first_seen": "2027-01-01",
-   "checked_at": "2027-01-01",
+   "checked_at": "2027-01-02",
    "expires_at": "2027-01-31",
-   "type_image": {
-    "src": "assets/case-white-glass-door-700.webp",
-    "srcset": "assets/case-white-glass-door-400.webp 400w, assets/case-white-glass-door-700.webp 700w, assets/case-white-glass-door-1000.webp 1000w",
-    "w": 1600,
-    "h": 1152,
-    "pos": "50% 50%",
-    "alt": "유형 대표 이미지 — 베오방음 시공 화이트 패널 부스 유리 도어 정면",
-    "source": "https://beosoundproof.com/index.html#cases (case-white-glass-door)"
-   }
+   "notes": [
+    "외부 1,750 × 1,500 × 2,150mm · 에어컨·실외기 포함(작동 양호)",
+    "부산 해운대구 · 엘리베이터 없는 5층(3층에 외부 출입구, 계단 2층만 내려감)",
+    "직접 해체·운반 조건 · 2주 이내 반출 희망 · 사용감 있음(비흡연)",
+    "중고나라(0원)·번개장터(500원) 같은 매물 중복 게시 병합"
+   ],
+   "duplicate_sources": [
+    {
+     "platform": "bunjang",
+     "url": "https://m.bunjang.co.kr/products/464755336",
+     "match": "본문·규격·가격 동일 (중고나라·번개장터 중복 게시)"
+    }
+   ],
+   "merge_note": "중고나라·번개장터 중복 게시 1건 병합"
   },
   {
    "card_id": "mb-r12",
@@ -407,13 +440,14 @@
    "brand": "묵묵한감동",
    "booth_type": "더블",
    "purpose": [
-    "etc"
+    "vocal"
    ],
    "w_mm": 2345,
    "d_mm": 2220,
    "h_mm": 2260,
+   "dims_note": "외부 2,345 × 2,220 × 2,260mm · 내부 2,120 × 1,940 × 1,990mm",
    "region_city": "부산",
-   "region_district": "부산진구",
+   "region_district": "부산진구 범천동",
    "price": 250000,
    "price_note": "",
    "status": "reserved",
@@ -423,25 +457,22 @@
      "url": "https://www.daangn.com/articles/1276533758",
      "price": 250000,
      "status": "reserved",
-     "checked_at": "2027-01-01"
+     "checked_at": "2027-01-02"
     }
    ],
    "first_seen": "2027-01-01",
-   "checked_at": "2027-01-01",
+   "checked_at": "2027-01-02",
    "expires_at": "2027-01-31",
-   "type_image": {
-    "src": "assets/bcase-bupyeong-oak-clinic-1-700.webp",
-    "srcset": "assets/bcase-bupyeong-oak-clinic-1-700.webp 700w, assets/bcase-bupyeong-oak-clinic-1-1000.webp 1000w",
-    "w": 1600,
-    "h": 1200,
-    "pos": "50% 50%",
-    "alt": "유형 대표 이미지 — 베오방음 시공 오크 패널 부스 정면",
-    "source": "https://beosoundproof.com/index.html#cases (bcase-bupyeong-oak-clinic-1)"
-   }
+   "notes": [
+    "묵묵한감동 방음부스 · 외부 2,345 × 2,220 × 2,260mm(천장 재단부 2,200mm) · 내부 2,120 × 1,940 × 1,990mm",
+    "창문 있어 답답하지 않음 · 음식물 섭취 없음 · 깨끗하게 관리",
+    "에어컨은 별도 20만 원(원문 확인)",
+    "부산 서면 인근 · 이전설치비 별도(서울→부산 약 200만 원 지불 이력)"
+   ]
   },
   {
    "card_id": "mb-r05",
-   "summary_title": "화이트 더블 방음부스 · 서울 강남구",
+   "summary_title": "화이트 더블 방음부스 · 서울 강남",
    "brand": "미상",
    "booth_type": "더블",
    "purpose": [
@@ -450,8 +481,9 @@
    "w_mm": 2230,
    "d_mm": 2050,
    "h_mm": 2260,
+   "dims_note": "외경 2,230 × 2,050 × 2,260mm · 내측 2,020 × 1,830 × 2,000mm",
    "region_city": "서울",
-   "region_district": "강남구",
+   "region_district": "강남구 개포동",
    "price": 600000,
    "price_note": "",
    "status": "sold",
@@ -461,21 +493,17 @@
      "url": "https://www.daangn.com/articles/1301909677",
      "price": 600000,
      "status": "sold",
-     "checked_at": "2027-01-01"
+     "checked_at": "2027-01-02"
     }
    ],
    "first_seen": "2027-01-01",
-   "checked_at": "2027-01-01",
+   "checked_at": "2027-01-02",
    "expires_at": "2027-01-31",
-   "type_image": {
-    "src": "assets/case-hwaseong-white-door-700.webp",
-    "srcset": "assets/case-hwaseong-white-door-400.webp 400w, assets/case-hwaseong-white-door-700.webp 700w, assets/case-hwaseong-white-door-1000.webp 1000w",
-    "w": 1600,
-    "h": 1200,
-    "pos": "50% 50%",
-    "alt": "유형 대표 이미지 — 베오방음 시공 화이트 부스 정면",
-    "source": "https://beosoundproof.com/index.html#cases (case-hwaseong-white-door)"
-   }
+   "notes": [
+    "2230 × 2050 × 2260mm · 내측 2020 × 1830 × 2000mm(오차 가능)",
+    "화이트 마감 · 레일등(일부 제거 상태)",
+    "2027-01-02 확인 기준 거래완료"
+   ]
   },
   {
    "card_id": "mb-r11",
@@ -488,6 +516,7 @@
    "w_mm": 1800,
    "d_mm": 1400,
    "h_mm": 2100,
+   "dims_note": "외부 1,800 × 1,400 × 2,100mm · 내부 1,610 × 1,220 × 1,910mm",
    "region_city": "",
    "region_district": "",
    "price": 300000,
@@ -499,21 +528,853 @@
      "url": "https://m.bunjang.co.kr/products/458260919",
      "price": 300000,
      "status": "sold",
-     "checked_at": "2027-01-01"
+     "checked_at": "2027-01-02"
     }
    ],
    "first_seen": "2027-01-01",
-   "checked_at": "2027-01-01",
+   "checked_at": "2027-01-02",
    "expires_at": "2027-01-31",
-   "type_image": {
-    "src": "assets/case-yeonsu-white-door-700.webp",
-    "srcset": "assets/case-yeonsu-white-door-400.webp 400w, assets/case-yeonsu-white-door-700.webp 700w, assets/case-yeonsu-white-door-1000.webp 1000w",
-    "w": 1600,
-    "h": 1200,
-    "pos": "50% 50%",
-    "alt": "유형 대표 이미지 — 베오방음 시공 화이트 패널 부스 도어",
-    "source": "https://beosoundproof.com/index.html#cases (case-yeonsu-white-door)"
-   }
+   "notes": [
+    "닥터방음 · 외부 1,800 × 1,400 × 2,100mm · 내부 1,610 × 1,220 × 1,910mm",
+    "에어컨 덕트 구멍 · 콘센트 2구 · 환풍기",
+    "사용감 있음 · 문 손잡이 뻑뻑한 부분 있음(원문 기준)",
+    "2027-01-02 확인 기준 거래완료"
+   ]
+  },
+  {
+   "card_id": "mb-r15",
+   "summary_title": "쉿 M2 싱글 · 부산 기장",
+   "brand": "쉿",
+   "booth_type": "싱글",
+   "purpose": [
+    "vocal",
+    "broadcast"
+   ],
+   "w_mm": 1320,
+   "d_mm": 1820,
+   "h_mm": 2150,
+   "dims_note": "외경 1,320 × 1,820 × 2,150mm",
+   "region_city": "부산",
+   "region_district": "기장군 정관읍",
+   "price": 590000,
+   "price_note": "",
+   "status": "active",
+   "sources": [
+    {
+     "platform": "bunjang",
+     "url": "https://m.bunjang.co.kr/products/455717931",
+     "price": 590000,
+     "status": "active",
+     "checked_at": "2027-01-02"
+    }
+   ],
+   "first_seen": "2027-01-02",
+   "checked_at": "2027-01-02",
+   "expires_at": "2027-02-01",
+   "tags": [
+    "신품가 400만 원대"
+   ],
+   "notes": [
+    "쉿(SHH) M2 · 외경 1,320 × 1,820 × 2,150mm — 일반 아파트·빌라 천장고에 들어가는 높이",
+    "에어컨 설치 가능 · 음향 디퓨저·화재감지기 포함 · 내부 조명·통풍팬 정상 작동",
+    "비흡연 환경 · 내부 패브릭 오염·냄새 없음",
+    "엘리베이터 있는 건물 · 이전설치비 구매자 부담(쉿 공식 이전설치 이용 가능)",
+    "신품 구매가 약 400만 원대(옵션 포함)"
+   ]
+  },
+  {
+   "card_id": "mb-r16",
+   "summary_title": "화이트 1인용 방음부스 · 서울 성동",
+   "brand": "미상",
+   "booth_type": "미니",
+   "purpose": [
+    "broadcast",
+    "etc"
+   ],
+   "w_mm": 1050,
+   "d_mm": 1020,
+   "h_mm": 2170,
+   "dims_note": "외형 1,050 × 1,020 × 2,170mm · 내부 910 × 910 × 2,000mm",
+   "region_city": "서울",
+   "region_district": "성동구 성수동2가",
+   "price": 500000,
+   "price_note": "",
+   "status": "active",
+   "sources": [
+    {
+     "platform": "joongna",
+     "url": "https://web.joongna.com/product/234896303",
+     "price": 500000,
+     "status": "active",
+     "checked_at": "2027-01-02"
+    }
+   ],
+   "first_seen": "2027-01-02",
+   "checked_at": "2027-01-02",
+   "expires_at": "2027-02-01",
+   "notes": [
+    "외형 1,050 × 1,020 × 2,170mm · 내부 910 × 910 × 2,000mm 1인용 소형",
+    "일체형 선반·의자 포함",
+    "올해 5월 구매 · 사용이 많지 않아 새것에 가까움",
+    "2대 보유 중 1대만 판매 · 이전설치 업체 안내 가능"
+   ]
+  },
+  {
+   "card_id": "mb-r17",
+   "summary_title": "뮤지쿠스 1200×920 미니 · 강원 춘천",
+   "brand": "뮤지쿠스",
+   "booth_type": "미니",
+   "purpose": [
+    "vocal",
+    "broadcast"
+   ],
+   "w_mm": 1200,
+   "d_mm": 920,
+   "h_mm": 2050,
+   "dims_note": "1,200 × 920 × 2,050mm",
+   "region_city": "강원",
+   "region_district": "춘천시 퇴계동",
+   "price": 300000,
+   "price_note": "",
+   "status": "active",
+   "sources": [
+    {
+     "platform": "joongna",
+     "url": "https://web.joongna.com/product/235006952",
+     "price": 300000,
+     "status": "active",
+     "checked_at": "2027-01-02"
+    }
+   ],
+   "first_seen": "2027-01-02",
+   "checked_at": "2027-01-02",
+   "expires_at": "2027-02-01",
+   "notes": [
+    "뮤지쿠스 1,200 × 920 × 2,050mm 초소형 1인 부스",
+    "사용 기간 1년 · 상태 양호",
+    "보컬·악기 연습·녹음·홈레코딩·방송용",
+    "배송 가능(비용 문의) · 정리로 낮춘 가격"
+   ]
+  },
+  {
+   "card_id": "mb-r18",
+   "summary_title": "뮤지쿠스 B-free 2.0 · 수원 권선",
+   "brand": "뮤지쿠스",
+   "booth_type": "싱글",
+   "purpose": [
+    "vocal",
+    "etc"
+   ],
+   "w_mm": 1480,
+   "d_mm": 2040,
+   "h_mm": null,
+   "dims_note": "외경 1,480 × 2,040mm · 높이 미기재",
+   "region_city": "경기",
+   "region_district": "수원시 권선구",
+   "price": 1600000,
+   "price_note": "",
+   "status": "active",
+   "sources": [
+    {
+     "platform": "daangn",
+     "url": "https://www.daangn.com/kr/buy-sell/%EB%AE%A4%EC%A7%80%EC%BF%A0%EC%8A%A4-%EB%B0%A9%EC%9D%8C%EB%B6%80%EC%8A%A4-b-free-2-0-1480x2040-1200x2040-xvarchghaofj/",
+     "price": 1600000,
+     "status": "active",
+     "checked_at": "2027-01-02"
+    },
+    {
+     "platform": "joongna",
+     "url": "https://web.joongna.com/product/235283700",
+     "price": 1600000,
+     "status": "active",
+     "checked_at": "2027-01-02"
+    }
+   ],
+   "first_seen": "2027-01-02",
+   "checked_at": "2027-01-02",
+   "expires_at": "2027-02-01",
+   "tags": [
+    "에어컨 포함"
+   ],
+   "notes": [
+    "뮤지쿠스 B-free 2.0 · 2026년 5월 구매 · 외경 1,480 × 2,040mm",
+    "폭 1,200 부품도 함께 보유 — 1,200 × 2,040mm로 조립 전환 가능",
+    "이동식 에어컨·사운드 디퓨저·집게 조명 등 추가 구성 포함(원문 참고)",
+    "수원시청역 근처 픽업 · 비흡연",
+    "당근·중고나라 같은 매물 2곳 중복 게시 병합"
+   ],
+   "duplicate_sources": [
+    {
+     "platform": "joongna",
+     "url": "https://web.joongna.com/product/235283700",
+     "match": "제목·본문·가격 동일 (당근·중고나라 중복 게시)"
+    }
+   ],
+   "merge_note": "당근·중고나라 중복 게시 1건 병합"
+  },
+  {
+   "card_id": "mb-r19",
+   "summary_title": "사운드블럭 디럭스 · 서울 마포",
+   "brand": "사운드블럭",
+   "booth_type": "이중부스",
+   "purpose": [
+    "broadcast",
+    "vocal"
+   ],
+   "w_mm": 1400,
+   "d_mm": 1500,
+   "h_mm": 2080,
+   "dims_note": "외경 1,400 × 1,500 × 2,080mm · 내부 1,260 × 1,330 × 1,850mm",
+   "region_city": "서울",
+   "region_district": "마포구 합정동",
+   "price": 1050000,
+   "price_note": "",
+   "status": "active",
+   "sources": [
+    {
+     "platform": "bunjang",
+     "url": "https://m.bunjang.co.kr/products/381775796",
+     "price": 1050000,
+     "status": "active",
+     "checked_at": "2027-01-02"
+    },
+    {
+     "platform": "bunjang",
+     "url": "https://m.bunjang.co.kr/products/292168297",
+     "price": 1050000,
+     "status": "active",
+     "checked_at": "2027-01-02"
+    }
+   ],
+   "first_seen": "2027-01-02",
+   "checked_at": "2027-01-02",
+   "expires_at": "2027-02-01",
+   "notes": [
+    "사운드블럭 디럭스 1,400 × 1,500 × 2,080mm — 바닥 이중 사양(진동 저감형)",
+    "내부 1,260 × 1,330 × 1,850mm",
+    "시스템 도어 · 환풍구 포함",
+    "제조사 홈페이지 기준 신품가 316만 원",
+    "서울 마포구 합정역 앞 · 같은 판매자의 번개장터 중복 게시 2건 병합"
+   ],
+   "duplicate_sources": [
+    {
+     "platform": "bunjang",
+     "url": "https://m.bunjang.co.kr/products/292168297",
+     "match": "같은 판매자·같은 문구 (번개장터 중복 게시)"
+    }
+   ],
+   "merge_note": "번개장터 중복 게시 1건 병합"
+  },
+  {
+   "card_id": "mb-r20",
+   "summary_title": "조용한청년들 보컬라이트 · 수원 권선",
+   "brand": "조용한청년들",
+   "booth_type": "싱글",
+   "purpose": [
+    "vocal",
+    "broadcast"
+   ],
+   "w_mm": 2100,
+   "d_mm": 1500,
+   "h_mm": 2140,
+   "dims_note": "외경 2,100 × 1,500 × 2,140mm · 내부 1,990 × 1,360 × 2,000mm",
+   "region_city": "경기",
+   "region_district": "수원시 권선구 구운동",
+   "price": 1200000,
+   "price_note": "",
+   "status": "active",
+   "sources": [
+    {
+     "platform": "daangn",
+     "url": "https://www.daangn.com/kr/buy-sell/%EA%B0%80%EC%A0%95%EC%9A%A9-%ED%99%94%EC%9D%B4%ED%8A%B8-%EB%B0%A9%EC%9D%8C-%EB%B6%80%EC%8A%A4-91ifukx6oj6c/",
+     "price": 1200000,
+     "status": "active",
+     "checked_at": "2027-01-02"
+    }
+   ],
+   "first_seen": "2027-01-02",
+   "checked_at": "2027-01-02",
+   "expires_at": "2027-02-01",
+   "notes": [
+    "2025년 10월 조용한청년들 구매 · 보컬라이트 모델",
+    "외경 2,100 × 1,500 × 2,140mm · 내부 1,990 × 1,360 × 2,000mm",
+    "게임·작업용으로만 사용 · 방송·녹음 성능 양호(판매자 후기)",
+    "바닥에 물을 흘린 적 있으나 변색·부풀음·냄새 없음(원문 확인)",
+    "이전설치비 별도"
+   ]
+  },
+  {
+   "card_id": "mb-r21",
+   "summary_title": "OSP 방음의 고수 · 부산 북구",
+   "brand": "OSP",
+   "booth_type": "싱글",
+   "purpose": [
+    "piano",
+    "vocal"
+   ],
+   "w_mm": 1600,
+   "d_mm": 1710,
+   "h_mm": 2175,
+   "dims_note": "외경 1,600 × 1,710 × 2,175mm",
+   "region_city": "부산",
+   "region_district": "북구 만덕동",
+   "price": 1850000,
+   "price_note": "",
+   "status": "active",
+   "sources": [
+    {
+     "platform": "daangn",
+     "url": "https://www.daangn.com/kr/buy-sell/%EB%B0%A9%EC%9D%8C%EB%B6%80%EC%8A%A4-1600x1710x2175-mm-%EC%99%B8%EB%B6%80-%EC%A0%9C%EC%A1%B0%EC%82%AC-osp-%EB%B0%A9%EC%9D%8C%EC%9D%98-%EA%B3%A0%EC%88%98-tepq5qj2k9pv/",
+     "price": 1850000,
+     "status": "active",
+     "checked_at": "2027-01-02"
+    }
+   ],
+   "first_seen": "2027-01-02",
+   "checked_at": "2027-01-02",
+   "expires_at": "2027-02-01",
+   "notes": [
+    "제조사 OSP(방음의 고수) · 외경 1,600 × 1,710 × 2,175mm",
+    "2023년 7월 첫 설치분을 중고 구매해 일부 증축(중간 1칸 신품 추가)",
+    "포시즌 이동식 에어컨 · 레일등·할로겐등·라인등 추가 설치분 포함",
+    "분해 후 운반 · 설치 업체는 구매자 섭외(약 70~100만 원)",
+    "최초 558만 원 소요 · 300만 원 → 185만 원 인하"
+   ]
+  },
+  {
+   "card_id": "mb-r22",
+   "summary_title": "드림디자인 슈퍼싱글 SS · 안산 상록",
+   "brand": "드림디자인",
+   "booth_type": "슈퍼싱글",
+   "purpose": [
+    "vocal"
+   ],
+   "w_mm": 1900,
+   "d_mm": 1990,
+   "h_mm": 2160,
+   "dims_note": "외경 약 1,900 × 1,990 × 2,160mm · 내부 약 1,730 × 1,810 × 1,930mm",
+   "region_city": "경기",
+   "region_district": "안산시 상록구 월피동",
+   "price": 800000,
+   "price_note": "출처별 표시가 상이(중고나라 80만 · 당근 90만)",
+   "status": "active",
+   "sources": [
+    {
+     "platform": "joongna",
+     "url": "https://web.joongna.com/product/234866230",
+     "price": 800000,
+     "status": "active",
+     "checked_at": "2027-01-02"
+    },
+    {
+     "platform": "daangn",
+     "url": "https://www.daangn.com/kr/buy-sell/%EB%93%9C%EB%A6%BC%EB%94%94%EC%9E%90%EC%9D%B8-%EB%B0%A9%EC%9D%8C%EB%B6%80%EC%8A%A4-%EC%A4%91%EA%B3%A0-%ED%8C%9D%EB%8B%88%EB%8B%A4-%EC%8A%88%ED%8D%BC%EC%8B%B1%EA%B8%80-ss-hujpzop2r2ih/",
+     "price": 900000,
+     "status": "active",
+     "checked_at": "2027-01-02"
+    }
+   ],
+   "first_seen": "2027-01-02",
+   "checked_at": "2027-01-02",
+   "expires_at": "2027-02-01",
+   "notes": [
+    "드림디자인 슈퍼싱글(SS) · 외경 약 1,900 × 1,990 × 2,160mm",
+    "내부 약 1,730 × 1,810 × 1,930mm · 벽 두께 약 85mm",
+    "유튜브 기타·보컬 업로드용 · 에어컨 동봉",
+    "이전설치비 미포함 · 드림디자인 또는 사설 업체 의뢰",
+    "당근·중고나라 같은 매물 2곳 중복 게시 병합"
+   ],
+   "duplicate_sources": [
+    {
+     "platform": "daangn",
+     "url": "https://www.daangn.com/kr/buy-sell/%EB%93%9C%EB%A6%BC%EB%94%94%EC%9E%90%EC%9D%B8-%EB%B0%A9%EC%9D%8C%EB%B6%80%EC%8A%A4-%EC%A4%91%EA%B3%A0-%ED%8C%9D%EB%8B%88%EB%8B%A4-%EC%8A%88%ED%8D%BC%EC%8B%B1%EA%B8%80-ss-hujpzop2r2ih/",
+     "match": "본문·규격·지역 동일 (당근·중고나라 중복 게시)"
+    }
+   ],
+   "merge_note": "당근·중고나라 중복 게시 1건 병합"
+  },
+  {
+   "card_id": "mb-r23",
+   "summary_title": "바른방음 싱글 · 서울 도봉",
+   "brand": "바른방음",
+   "booth_type": "싱글",
+   "purpose": [
+    "etc"
+   ],
+   "w_mm": 2000,
+   "d_mm": 2300,
+   "h_mm": 2200,
+   "dims_note": "2,000 × 2,300 × 2,200mm",
+   "region_city": "서울",
+   "region_district": "도봉구 쌍문동",
+   "price": 1000000,
+   "price_note": "",
+   "status": "active",
+   "sources": [
+    {
+     "platform": "joongna",
+     "url": "https://web.joongna.com/product/234430593",
+     "price": 1000000,
+     "status": "active",
+     "checked_at": "2027-01-02"
+    }
+   ],
+   "first_seen": "2027-01-02",
+   "checked_at": "2027-01-02",
+   "expires_at": "2027-02-01",
+   "notes": [
+    "바른방음 싱글 · 2,000 × 2,300 × 2,200mm",
+    "깨끗하게 사용",
+    "이전설치비 별도"
+   ]
+  },
+  {
+   "card_id": "mb-r24",
+   "summary_title": "도피오 슈퍼싱글 · 김포 통진",
+   "brand": "도피오",
+   "booth_type": "슈퍼싱글",
+   "purpose": [
+    "vocal"
+   ],
+   "w_mm": 1600,
+   "d_mm": 2400,
+   "h_mm": 2300,
+   "dims_note": "외경 1,600 × 2,400 × 2,300mm · 내경 1,390 × 2,190mm",
+   "region_city": "경기",
+   "region_district": "김포시 통진읍",
+   "price": 1500000,
+   "price_note": "",
+   "status": "active",
+   "sources": [
+    {
+     "platform": "joongna",
+     "url": "https://web.joongna.com/product/234865452",
+     "price": 1500000,
+     "status": "active",
+     "checked_at": "2027-01-02"
+    }
+   ],
+   "first_seen": "2027-01-02",
+   "checked_at": "2027-01-02",
+   "expires_at": "2027-02-01",
+   "notes": [
+    "도피오 방음부스 · 2년 전 구매 설치 · 슈퍼싱글 모델",
+    "외경 1,600 × 2,400 × 2,300mm · 내경 1,390 × 2,190mm",
+    "부부 홈레코딩용 · 취식 없음 · 새것처럼 깨끗 · 네고 가능",
+    "에어컨 호스 타공 · 콘센트 3구",
+    "이전설치비 구매자 부담"
+   ]
+  },
+  {
+   "card_id": "mb-r25",
+   "summary_title": "더블 방음부스 S급 · 남양주 별내",
+   "brand": "미상",
+   "booth_type": "더블",
+   "purpose": [
+    "broadcast",
+    "etc"
+   ],
+   "w_mm": 2350,
+   "d_mm": 1970,
+   "h_mm": 2100,
+   "dims_basis": "내경",
+   "dims_note": "내경 2,350 × 1,970 × 2,100mm (외경 미기재)",
+   "area_m2": 4.63,
+   "area_basis": "내경 기준",
+   "region_city": "경기",
+   "region_district": "남양주시 별내동",
+   "price": 1500000,
+   "price_note": "",
+   "status": "reserved",
+   "sources": [
+    {
+     "platform": "bunjang",
+     "url": "https://m.bunjang.co.kr/products/424452645",
+     "price": 1500000,
+     "status": "reserved",
+     "checked_at": "2027-01-02"
+    }
+   ],
+   "first_seen": "2027-01-02",
+   "checked_at": "2027-01-02",
+   "expires_at": "2027-02-01",
+   "notes": [
+    "내경 2,350 × 1,970 × 2,100mm 더블 부스(외경 미기재)",
+    "비흡연·취식 없는 환경에서만 사용 · 상태 S급",
+    "이전설치비 별도 · 전문 이전설치 업체 소개 가능",
+    "2027-01-02 확인 기준 예약중"
+   ]
+  },
+  {
+   "card_id": "mb-r26",
+   "summary_title": "사운드제로 더블 · 서울 강남",
+   "brand": "사운드제로",
+   "booth_type": "더블",
+   "purpose": [
+    "broadcast",
+    "vocal"
+   ],
+   "w_mm": 2770,
+   "d_mm": 2100,
+   "h_mm": 2200,
+   "dims_note": "외경 2,770 × 2,100 × 2,200mm · 내부 2,300 × 1,700 × 1,800mm",
+   "region_city": "서울",
+   "region_district": "강남구 도곡동",
+   "price": 2000000,
+   "price_note": "",
+   "status": "active",
+   "sources": [
+    {
+     "platform": "daangn",
+     "url": "https://www.daangn.com/kr/buy-sell/%EB%8D%94%EB%B8%94-%EB%B0%A9%EC%9D%8C%EB%B6%80%EC%8A%A4-tnxeisf99d5n/",
+     "price": 2000000,
+     "status": "active",
+     "checked_at": "2027-01-02"
+    }
+   ],
+   "first_seen": "2027-01-02",
+   "checked_at": "2027-01-02",
+   "expires_at": "2027-02-01",
+   "notes": [
+    "사운드제로 더블(판매자 기억 기준 브랜드) · 외경 2,770 × 2,100 × 2,200mm(±5cm)",
+    "내부 2,300 × 1,700 × 1,800mm · 벽면 흡음재 마감 · 내부 조명",
+    "에어컨 포함 · 에어컨 배관 구멍 있음",
+    "아파트에서 사용 · 깨끗하게 관리 · 이전비 별도"
+   ]
+  },
+  {
+   "card_id": "mb-r27",
+   "summary_title": "스튜디오급 자체 제작 2200×2700 · 수원 영통",
+   "brand": "미상",
+   "booth_type": "자체 제작",
+   "purpose": [
+    "vocal",
+    "broadcast"
+   ],
+   "w_mm": 2200,
+   "d_mm": 2700,
+   "h_mm": 2200,
+   "dims_note": "외경 2,200 × 2,700 × 2,200mm · 내경 2,000 × 2,600 × 2,000mm · 외경 기준 약 1.8평",
+   "region_city": "경기",
+   "region_district": "수원시 영통구 매탄동",
+   "price": 2100000,
+   "price_note": "출처별 표시가 상이(중고나라 210만 · 번개장터 225만·320만)",
+   "status": "active",
+   "sources": [
+    {
+     "platform": "joongna",
+     "url": "https://web.joongna.com/product/234683142",
+     "price": 2100000,
+     "status": "active",
+     "checked_at": "2027-01-02"
+    },
+    {
+     "platform": "bunjang",
+     "url": "https://m.bunjang.co.kr/products/465194858",
+     "price": 2250000,
+     "status": "active",
+     "checked_at": "2027-01-02"
+    },
+    {
+     "platform": "bunjang",
+     "url": "https://m.bunjang.co.kr/products/438026173",
+     "price": 3200000,
+     "status": "active",
+     "checked_at": "2027-01-02"
+    }
+   ],
+   "first_seen": "2027-01-02",
+   "checked_at": "2027-01-02",
+   "expires_at": "2027-02-01",
+   "notes": [
+    "보컬 녹음·방송용으로 직접 제작한 스튜디오급 부스 · 외경 2,200 × 2,700 × 2,200mm · 내경 2,000 × 2,600 × 2,000mm",
+    "에버플레이 스탠다드 방음도어 · 룸어쿠스틱 시공(저음 부밍 제어용 베이스트랩 + 후면 디퓨저)",
+    "인테리어 벽면 마감 · 강화마루 · 조명 레일 + 색온도 조절 리모컨 조명 · 콘센트",
+    "설치비 700만 원 이상 투입 · 비흡연·취식 없음",
+    "이전설치 업체 연결 가능(수원 기준 100km 이내 150만 원 견적 확인)",
+    "중고나라 1건·번개장터 2건이 같은 매물 — 1건으로 병합"
+   ],
+   "duplicate_sources": [
+    {
+     "platform": "bunjang",
+     "url": "https://m.bunjang.co.kr/products/465194858",
+     "match": "같은 부스·같은 문구 재게시 (번개장터)"
+    },
+    {
+     "platform": "bunjang",
+     "url": "https://m.bunjang.co.kr/products/438026173",
+     "match": "같은 판매자 이전 게시글 (번개장터)"
+    }
+   ],
+   "merge_note": "중고나라 1건·번개장터 2건 같은 매물 병합"
+  },
+  {
+   "card_id": "mb-r28",
+   "summary_title": "한국방음 더블 · 강원 원주",
+   "brand": "한국방음",
+   "booth_type": "더블",
+   "purpose": [
+    "piano",
+    "etc"
+   ],
+   "w_mm": 2400,
+   "d_mm": 2800,
+   "h_mm": 2260,
+   "dims_note": "외부 2,400 × 2,800 × 2,260mm · 내부 2,120 × 2,600 × 1,980mm",
+   "region_city": "강원",
+   "region_district": "원주시 반곡관설동",
+   "price": 1300000,
+   "price_note": "",
+   "status": "active",
+   "sources": [
+    {
+     "platform": "daangn",
+     "url": "https://www.daangn.com/kr/buy-sell/%ED%95%9C%EA%B5%AD%EB%B0%A9%EC%9D%8C%EB%B6%80%EC%8A%A4-%EA%B8%89%EC%B2%98-%ED%95%A9%EB%8B%88%EB%8B%A4-2zxrjkpo5hfr/",
+     "price": 1300000,
+     "status": "active",
+     "checked_at": "2027-01-02"
+    },
+    {
+     "platform": "joongna",
+     "url": "https://web.joongna.com/product/235217816",
+     "price": 1300000,
+     "status": "active",
+     "checked_at": "2027-01-02"
+    },
+    {
+     "platform": "bunjang",
+     "url": "https://m.bunjang.co.kr/products/448201470",
+     "price": 1300000,
+     "status": "active",
+     "checked_at": "2027-01-02"
+    }
+   ],
+   "first_seen": "2027-01-02",
+   "checked_at": "2027-01-02",
+   "expires_at": "2027-02-01",
+   "notes": [
+    "한국방음 제작 더블(싱글·더블 중간형) · 외부 2,400 × 2,800 × 2,260mm",
+    "내부 2,120 × 2,600 × 1,980mm",
+    "에어컨은 별도 추가 구매 가능",
+    "이전설치비 구매자 부담 · 가격 제안 가능",
+    "당근·중고나라·번개장터 같은 매물 3곳 중복 게시 병합"
+   ],
+   "duplicate_sources": [
+    {
+     "platform": "joongna",
+     "url": "https://web.joongna.com/product/235217816",
+     "match": "같은 판매자·같은 문구 (중고나라 중복 게시)"
+    },
+    {
+     "platform": "bunjang",
+     "url": "https://m.bunjang.co.kr/products/448201470",
+     "match": "같은 판매자·같은 문구 (번개장터 중복 게시)"
+    }
+   ],
+   "merge_note": "당근·중고나라·번개장터 중복 게시 2건 병합"
+  },
+  {
+   "card_id": "mb-r29",
+   "summary_title": "PS 방음부스 2중문형 · 경남 창원",
+   "brand": "PS",
+   "booth_type": "이중부스",
+   "purpose": [
+    "broadcast",
+    "vocal"
+   ],
+   "w_mm": 2204,
+   "d_mm": 2404,
+   "h_mm": 2195,
+   "dims_note": "외부 2,204 × 2,404 × 2,195mm · 내부 1,900 × 2,100 × 1,900mm",
+   "region_city": "경남",
+   "region_district": "창원시 성산구 사파동",
+   "price": 1800000,
+   "price_note": "출처별 표시가 상이(당근 180만 · 번개장터 210만)",
+   "status": "active",
+   "sources": [
+    {
+     "platform": "daangn",
+     "url": "https://www.daangn.com/kr/buy-sell/%EA%B8%89%EB%A7%A4-ps-%EB%B0%A9%EC%9D%8C%EB%B6%80%EC%8A%A4-2%EC%A4%91%EB%AC%B8%ED%98%95-bneagmsqtvbj/",
+     "price": 1800000,
+     "status": "active",
+     "checked_at": "2027-01-02"
+    },
+    {
+     "platform": "bunjang",
+     "url": "https://m.bunjang.co.kr/products/443758433",
+     "price": 2100000,
+     "status": "active",
+     "checked_at": "2027-01-02"
+    }
+   ],
+   "first_seen": "2027-01-02",
+   "checked_at": "2027-01-02",
+   "expires_at": "2027-02-01",
+   "notes": [
+    "PS 방음부스 2중문형 · 약 1년 사용",
+    "외부 2,204 × 2,404 × 2,195mm · 내부 1,900 × 2,100 × 1,900mm · 패널 약 150mm",
+    "풍량팬 · 2구 콘센트 · 조명 · 흡음판 포함",
+    "최초 구매가 647만 원 · 이전비 별도",
+    "당근·번개장터 같은 매물 2곳 중복 게시 병합"
+   ],
+   "duplicate_sources": [
+    {
+     "platform": "bunjang",
+     "url": "https://m.bunjang.co.kr/products/443758433",
+     "match": "같은 문구·같은 규격 (번개장터 중복 게시)"
+    }
+   ],
+   "merge_note": "당근·번개장터 중복 게시 1건 병합"
+  },
+  {
+   "card_id": "mb-r30",
+   "summary_title": "도피오 더블 · 평택 고덕",
+   "brand": "도피오",
+   "booth_type": "더블",
+   "purpose": [
+    "piano",
+    "broadcast"
+   ],
+   "w_mm": 2850,
+   "d_mm": 2400,
+   "h_mm": 2280,
+   "dims_note": "2,850 × 2,400 × 2,280mm",
+   "region_city": "경기",
+   "region_district": "평택시 고덕동",
+   "price": 1600000,
+   "price_note": "",
+   "status": "active",
+   "sources": [
+    {
+     "platform": "daangn",
+     "url": "https://www.daangn.com/kr/buy-sell/%EB%8F%84%ED%94%BC%EC%98%A4-%EB%B0%A9%EC%9D%8C%EB%B6%80%EC%8A%A4-msawjk5qtux7/",
+     "price": 1600000,
+     "status": "active",
+     "checked_at": "2027-01-02"
+    }
+   ],
+   "first_seen": "2027-01-02",
+   "checked_at": "2027-01-02",
+   "expires_at": "2027-02-01",
+   "notes": [
+    "도피오 방음부스 · 2,850 × 2,400 × 2,280mm",
+    "에어컨·실외기 포함 · 기본 코너 베이스트랩 + 디퓨저 8개 포함",
+    "아파트에서 새벽 작업에도 민원 없음(판매자 후기) · 흡연·취식 없음",
+    "이전설치비 별도(약 200~300만 원 예상) · 설치업체 추천 가능"
+   ]
+  },
+  {
+   "card_id": "mb-r31",
+   "summary_title": "큐브팩토리 더블 · 인천 송도",
+   "brand": "큐브팩토리",
+   "booth_type": "더블",
+   "purpose": [
+    "piano",
+    "broadcast"
+   ],
+   "w_mm": 3170,
+   "d_mm": 3020,
+   "h_mm": 2270,
+   "dims_note": "외경 3,170 × 3,020 × 2,270mm · 내경 2,880 × 2,660 × 1,980mm",
+   "region_city": "인천",
+   "region_district": "연수구 송도동",
+   "price": 2800000,
+   "price_note": "이전설치비 포함 금액",
+   "status": "active",
+   "sources": [
+    {
+     "platform": "daangn",
+     "url": "https://www.daangn.com/kr/buy-sell/%EB%8D%94%EB%B8%94-%EB%B0%A9%EC%9D%8C-%EB%B6%80%EC%8A%A4-3170-x-3020-x-2270-xota7rbf2mv8/",
+     "price": 2800000,
+     "status": "active",
+     "checked_at": "2027-01-02"
+    }
+   ],
+   "first_seen": "2027-01-02",
+   "checked_at": "2027-01-02",
+   "expires_at": "2027-02-01",
+   "notes": [
+    "큐브팩토리 더블 · 외경 3,170 × 3,020 × 2,270mm · 내경 2,880 × 2,660 × 1,980mm",
+    "어쿠스틱 디퓨저·베이스트랩·에어컨 포함",
+    "이전 설치 이력 없는 부스 · 문·조명·디퓨저 위치 변경 가능",
+    "이전설치비 포함 금액"
+   ]
+  },
+  {
+   "card_id": "mb-r32",
+   "summary_title": "프리미엄 더블 방음부스 · 용인 기흥",
+   "brand": "OSP",
+   "booth_type": "더블",
+   "purpose": [
+    "broadcast",
+    "vocal"
+   ],
+   "w_mm": 2650,
+   "d_mm": 2600,
+   "h_mm": 2200,
+   "dims_note": "외부 2,650 × 2,600 × 2,200mm",
+   "region_city": "경기",
+   "region_district": "용인시 기흥구 서천동",
+   "price": 3900000,
+   "price_note": "",
+   "status": "active",
+   "sources": [
+    {
+     "platform": "daangn",
+     "url": "https://www.daangn.com/kr/buy-sell/premium-%EB%8D%94%EB%B8%94%EB%B0%A9%EC%9D%8C%EB%B6%80%EC%8A%A4-%EB%B8%94%EB%9E%99-2650x2600x2200-%ED%8C%90%EB%A7%A4%ED%95%A9%EB%8B%88%EB%8B%A4-1nh45dcqeait/",
+     "price": 3900000,
+     "status": "active",
+     "checked_at": "2027-01-02"
+    }
+   ],
+   "first_seen": "2027-01-02",
+   "checked_at": "2027-01-02",
+   "expires_at": "2027-02-01",
+   "notes": [
+    "프리미엄 더블 방음부스 · 외부 2,650 × 2,600 × 2,200mm · 블랙 마감",
+    "매립조명·풍량팬·공기 순환·3구 스위치·콘센트 2구×2·랜포트·방음문·헤링본 바닥",
+    "추가 옵션: 간접조명·레일조명·사운드 디퓨저·크로마키·사선형 타공판",
+    "미디 데스크 책상 동봉 · 4월 이사 전까지 처분",
+    "이전·설치 견적은 업체 문의 · 전국 이동 설치 가능"
+   ]
+  },
+  {
+   "card_id": "mb-r33",
+   "summary_title": "이동형 대형 방음부스 · 지역 미상",
+   "brand": "미상",
+   "booth_type": "대형",
+   "purpose": [
+    "piano",
+    "broadcast"
+   ],
+   "w_mm": 3600,
+   "d_mm": 4500,
+   "h_mm": 2270,
+   "dims_note": "외경 3,600 × 4,500 × 2,270mm · 내경 3,340 × 4,240 × 2,060mm",
+   "region_city": "",
+   "region_district": "",
+   "price": 4000000,
+   "price_note": "",
+   "status": "active",
+   "sources": [
+    {
+     "platform": "bunjang",
+     "url": "https://m.bunjang.co.kr/products/449356109",
+     "price": 4000000,
+     "status": "active",
+     "checked_at": "2027-01-02"
+    }
+   ],
+   "first_seen": "2027-01-02",
+   "checked_at": "2027-01-02",
+   "expires_at": "2027-02-01",
+   "notes": [
+    "이동형 대형 방음부스 · 외경 3,600 × 4,500 × 2,270mm · 내경 3,340 × 4,240 × 2,060mm",
+    "그랜드피아노가 들어가는 크기 · 상태 거의 신품급",
+    "실내 조명 12개 · 음향 디퓨저(좌·우·후면) · 시스템 여닫이 창문 2개 · 에어컨",
+    "지상 3층 사용 · 취식·흡연 없음",
+    "이전설치비 별도(약 100~150만 원 예상)"
+   ]
   }
  ]
 }

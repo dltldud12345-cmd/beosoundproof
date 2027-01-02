@@ -92,7 +92,7 @@ dl,dd,dt{margin:0}
 .beta::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--accent);opacity:.85}
 
 /* ---------- 소개 (슬림) ---------- */
-.hero{max-width:var(--max);margin:0 auto;padding:12px var(--gut) 3px;display:flex;flex-direction:column;gap:6px}
+.hero{max-width:var(--max);margin:0 auto;padding:10px var(--gut) 0;display:flex;flex-direction:column;gap:5px}
 .eyebrow{margin:0 0 3px;display:flex;align-items:center;gap:8px;font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--accent-deep)}
 .eyebrow::before{content:"";width:16px;height:1px;background:currentColor;opacity:.55}
 .hero h1{font-size:clamp(21px,5.4vw,30px);letter-spacing:-.04em;font-weight:800;line-height:1.2}
@@ -145,14 +145,29 @@ dl,dd,dt{margin:0}
 @media (max-width:374px){ .chip{padding:0 6px;font-size:12px;gap:2px} }
 #mchips.has-on .chip{padding:0 5px;font-size:12px;gap:2px}
 
-/* 빠른 용도 — editorial underline tabs on one thin baseline (zero circles) */
-.quickbar{display:flex;align-items:stretch;margin-top:5px;border-bottom:1px solid rgba(24,30,27,.10);overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-.quickbar::-webkit-scrollbar{display:none}
-.qchip{position:relative;flex:1 1 0;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 2px;border:0;border-radius:0;background:none;font-size:13px;font-weight:600;letter-spacing:-.02em;color:var(--muted);white-space:nowrap;transition:color .16s}
-.qchip:hover{color:var(--ink)}
-.qchip.is-on{color:var(--accent-deep);font-weight:800}
-.qchip.is-on::after{content:"";position:absolute;left:50%;bottom:-1px;width:22px;height:2px;border-radius:2px;background:var(--accent-deep);transform:translateX(-50%)}
-@media (min-width:1080px){ .quickbar{display:none} }
+/* 실측 크기 탭 — editorial underline tabs on one thin baseline (zero circles) */
+.sizetabs{display:flex;align-items:stretch;margin-top:4px;border-bottom:1px solid rgba(24,30,27,.10);overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.sizetabs::-webkit-scrollbar{display:none}
+.sizetab{position:relative;flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:44px;padding:0 4px;border:0;border-radius:0;background:none;font-size:13px;font-weight:600;letter-spacing:-.02em;color:var(--muted);white-space:nowrap;transition:color .16s}
+.sizetab:hover{color:var(--ink)}
+.sizetab i{font-style:normal;font-size:11px;font-weight:600;letter-spacing:0;color:var(--muted);font-variant-numeric:tabular-nums;opacity:.82}
+.sizetab.is-on{color:var(--accent-deep);font-weight:800}
+.sizetab.is-on i{color:var(--accent-deep);opacity:.95}
+.sizetab.is-zero:not(.is-on){opacity:.4}
+.sizetab.is-on::after{content:"";position:absolute;left:50%;bottom:-1px;width:24px;height:2px;border-radius:2px;background:var(--accent-deep);transform:translateX(-50%)}
+@media (max-width:374px){ .sizetab{font-size:12px;gap:3px;padding:0 2px} .sizetab i{font-size:10px} }
+@media (min-width:600px){ .sizetab{flex:0 0 auto;padding:0 14px;font-size:14px} .sizetab i{font-size:11.5px} }
+.sizehint{margin-top:6px;font-size:11px;line-height:1.5;letter-spacing:-.012em;color:var(--muted)}
+@media (min-width:600px){ .sizehint{font-size:11.5px} }
+
+/* 마지막 확인 · 상태 집계 스트립 */
+.statusline{display:flex;flex-wrap:wrap;align-items:center;gap:3px 7px;margin:8px 0 0;font-size:11.5px;font-weight:600;letter-spacing:-.012em;color:var(--body);line-height:1.45;font-variant-numeric:tabular-nums}
+.statusline:empty{display:none}
+.statusline .live-dot{flex:none;width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px rgba(46,156,134,.15)}
+.statusline b{color:var(--ink);font-weight:800}
+.statusline .sep{color:rgba(24,30,27,.3);font-weight:500}
+@media (min-width:1080px){ .statusline{margin-top:2px} }
+@media (max-width:380px){ .statusline{font-size:10.5px;gap:2px 5px} }
 
 /* 결과 수 · 보기 전환 · 정렬 */
 .toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
@@ -207,10 +222,12 @@ dl,dd,dt{margin:0}
 .card:hover{border-color:rgba(27,110,96,.16);box-shadow:var(--shadow-hover)}
 .card:focus-within{border-color:var(--accent-line)}
 
-/* 썸네일 (유형 대표 이미지 — 베오방음 자사 시공 정면 사진) */
+/* 썸네일 — 판매자 제공 실사 사진이 있으면 사진, 없으면 외경 치수 비율 참고 도면(자체 SVG) */
 .thumb{position:relative;display:block;width:88px;height:88px;padding:0;overflow:hidden;border:1px solid rgba(24,30,27,.07);border-radius:14px;background:#E7E2D6;text-align:left;cursor:pointer;transition:border-color .18s}
 .thumb:hover{border-color:rgba(27,110,96,.32)}
 .thumb img.thumb-photo{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
+.thumb .plan-wrap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding-bottom:22px;background:radial-gradient(120% 100% at 0% 0%,#FCF9F1 0%,#F2EBDB 58%,#E9E0CB 100%);pointer-events:none}
+.thumb .plan-wrap svg.plan{display:block;width:100%;height:100%}
 .thumb-label{position:absolute;left:4px;bottom:4px;z-index:1;display:block;max-width:calc(100% - 8px);padding:1px 4px 2px;border-radius:5px;background:rgba(14,16,15,.55);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);color:#fff;font-size:11px;font-weight:600;line-height:15px;letter-spacing:-.05em;white-space:nowrap;text-align:center;pointer-events:none}
 .merge-badge{position:absolute;top:4px;right:4px;z-index:2;height:16px;min-width:19px;padding:0 5px;border-radius:5px;background:rgba(14,16,15,.72);color:#fff;font-size:11px;font-weight:700;line-height:16px;text-align:center;letter-spacing:0}
 .photo-badge{position:absolute;top:4px;left:4px;z-index:2;height:16px;padding:0 5px;border-radius:5px;background:rgba(14,16,15,.72);color:#fff;font-size:11px;font-weight:700;line-height:16px;text-align:center;letter-spacing:0}
@@ -258,10 +275,20 @@ dl,dd,dt{margin:0}
 .src:hover{color:var(--accent-deep);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
 .src .ic-out{display:block;width:10px;height:10px;flex:none;opacity:.6;margin-left:1px}
 .src-sep{flex:0 0 auto;color:rgba(24,30,27,.28);font-size:11px;font-weight:500;line-height:1}
+.src-more{flex:0 0 auto;display:inline-flex;align-items:center;min-height:44px;margin:-12px 0;padding:0 2px;font-size:11px;font-weight:700;letter-spacing:-.01em;color:var(--muted);font-variant-numeric:tabular-nums}
 .card-date{flex:0 0 auto;display:inline-flex;align-items:center;font-size:11px;font-weight:500;letter-spacing:-.01em;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 .card-date::before{content:"·";margin-right:4px;color:rgba(24,30,27,.28);font-weight:500}
 .cd-short{display:none}
 @media (max-width:374px){ .cd-long{display:none} .cd-short{display:inline} }
+@media (max-width:420px){
+  /* 병합 카드(2곳+)는 상단 한 줄을 지키도록 날짜를 짧게 · 출처 링크 여백을 줄인다 */
+  .card.is-multi .cd-long{display:none}
+  .card.is-multi .cd-short{display:inline}
+  .card.is-multi .src{min-width:0;padding:0 2px}
+  .card.is-multi .src-sep{margin:0 0}
+  .view-card .card.is-multi .cd-long{display:inline}
+  .view-card .card.is-multi .cd-short{display:none}
+}
 
 .card-title{font-size:14.5px;font-weight:700;letter-spacing:-.03em;line-height:1.34;color:var(--ink);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .card-meta{font-size:11.5px;font-weight:500;letter-spacing:-.014em;color:var(--muted);line-height:1.5;font-variant-numeric:tabular-nums;word-break:keep-all}
@@ -405,6 +432,8 @@ dl,dd,dt{margin:0}
 .dt-top{display:block;margin-top:8px}
 .dt-photo{position:relative;width:100%;aspect-ratio:4/3;max-height:300px;overflow:hidden;border:1px solid rgba(24,30,27,.07);border-radius:16px;background:#E7E2D6}
 .dt-photo img.thumb-photo{display:block;width:100%;height:100%;object-fit:cover}
+.dt-photo.dt-planhero{display:flex;align-items:center;justify-content:center;background:radial-gradient(125% 105% at 0% 0%,#FCF9F1 0%,#F2EBDB 55%,#E9E0CB 100%)}
+.dt-photo.dt-planhero svg.plan{display:block;width:100%;height:100%}
 .dt-gallery{margin-top:8px}
 .gthumbs{display:flex;gap:6px;margin-top:8px;overflow-x:auto;scrollbar-width:none}
 .gthumbs::-webkit-scrollbar{display:none}
@@ -451,6 +480,10 @@ dl,dd,dt{margin:0}
 .dt-src-b .cta-ghost{justify-self:start;padding:0 8px}
 @media (min-width:560px){ .dt-src-b{grid-template-columns:1fr 1fr} }
 .notice-line{margin-top:16px;padding-top:12px;border-top:1px solid var(--hair);font-size:12.5px;line-height:1.55;color:var(--body)}
+.notice a.req{color:var(--accent-deep);font-weight:700;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+.notice a.req:hover{text-decoration-thickness:2px}
+.dt-merge{margin-top:6px;font-size:11.5px;line-height:1.5;color:var(--accent-deep);font-weight:600;letter-spacing:-.01em}
+.thumb-label.is-plan{background:rgba(252,250,246,.9);color:var(--ink-2);border:1px solid rgba(24,30,27,.12);-webkit-backdrop-filter:none;backdrop-filter:none}
 
 /* blur 미지원 브라우저 폴백 — 종이톤 불투명 유지 */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
@@ -475,20 +508,23 @@ dl,dd,dt{margin:0}
     <div class="hero-txt">
       <p class="eyebrow">Used Booth Finder</p>
       <h1>중고 방음부스, 한눈에 비교</h1>
-      <p class="lead">당근·중고나라·번개장터 매물, 원문·견적까지 한눈에</p>
+      <p class="lead">당근·중고나라·번개장터에 공개된 <b>외부 중고 매물</b> — 원문·이전설치 견적까지 한눈에</p>
     </div>
-    <p class="hero-cap"><span class="ic-info" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.2"/><path d="M12 7.9h.01"/></svg></span><span>원문 사진은 옮기지 않습니다. 판매자가 직접 제공한 실사 사진이 있는 매물은 그 사진을, 그 밖의 카드 썸네일은 유형 대표 이미지(베오방음 자사 시공 사진)를 씁니다. 치수·면적은 외경 기준이며 추정치는 따로 표시합니다.</span></p>
+    <p class="hero-cap"><span class="ic-info" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.2"/><path d="M12 7.9h.01"/></svg></span><span>썸네일은 판매자 제공 실사 사진이 아니면 외경 치수 비율로 직접 그린 <b>참고 도면</b>입니다. 베오방음이 판매하거나 시공한 매물 사진이 아닙니다. 치수·면적은 외경 기준, 추정치는 ≈로 표시합니다.</span></p>
   </section>
 
   <section class="shell" aria-label="중고 방음부스 매물">
     <aside class="side" id="side" aria-label="상세 필터"></aside>
 
     <div class="main" id="list">
+      <p class="statusline" id="statusline" aria-label="마지막 확인 시각과 매물 상태 집계"></p>
+
       <div class="mbar">
         <div class="chips" id="mchips" aria-label="필터 열기"></div>
       </div>
 
-      <div class="quickbar" id="quickbar" role="group" aria-label="용도 빠른 선택"></div>
+      <div class="sizetabs" id="sizetabs" role="tablist" aria-label="실측 크기(면적) 기준 보기"></div>
+      <p class="sizehint" id="sizehint">실측 외경 면적 기준(1평=3.3㎡) · 폰부스 1.0평 미만 · 싱글 1.0~1.5평 · 슈퍼싱글 1.5~2.5평 · 더블·대형 2.5평 이상 · 치수 없는 매물은 '전체'에만 표시</p>
 
       <div class="toolbar">
         <h2 class="sr">매물 목록</h2>
@@ -522,8 +558,10 @@ dl,dd,dt{margin:0}
       </div>
 
       <div class="notice" role="note" aria-label="안내">
-        <p class="notice-main">이 페이지는 당근·중고나라·번개장터 등에 공개된 매물 정보를 요약해 원문으로 연결해 드리는 <b>정보 안내(링크 허브)</b>입니다. 베오방음은 판매자·중개인이 아니며 거래 당사자가 아닙니다. 가격·상태·거래 조건은 원문에서 확인해 주세요.</p>
-        <p>출처: 각 매물 원문의 당근·중고나라·번개장터, 베오방음 장터 등록 매물. 각 플랫폼과 제휴 관계가 없으며, 상표는 해당 권리자의 것입니다.</p>
+        <p class="notice-main">이 페이지는 당근·중고나라·번개장터에 <b>공개된 외부 매물 정보</b>를 요약해 원문으로 연결해 드리는 <b>정보 안내(링크 허브)</b>입니다. 카드의 매물은 모두 다른 판매자가 올린 글이며 베오방음이 판매하거나 시공한 매물이 아닙니다. 베오방음은 판매자·중개인이 아니며 거래 당사자가 아닙니다.</p>
+        <p>가격·상태·상품 설명은 표시된 확인 시점 기준입니다. 원문에서 수시로 변동되거나 판매완료·삭제될 수 있으니 거래 전에 원문에서 최신 정보를 확인해 주세요.</p>
+        <p>출처: 각 매물 원문의 당근·중고나라·번개장터. 각 플랫폼과 제휴 관계가 없으며, 상표는 해당 권리자의 것입니다. 카드 썸네일의 '참고 도면'은 베오방음이 직접 그린 그림으로, 판매자·원작자의 사진이 아닙니다.</p>
+        <p>매물 사진·문구의 권리는 원작자에게 있습니다. 원작자께서 삭제·정정을 요청하시면 <a class="req" href="mailto:danielee96@naver.com?subject=%5Bmarket-beta%5D%20%EB%A7%A4%EB%AC%BC%20%EC%82%AD%EC%A0%9C%C2%B7%EC%A0%95%EC%A0%95%20%EC%9A%94%EC%B2%AD">원작자 삭제·정정 요청</a>으로 보내 주세요. 확인 후 지체 없이 반영하겠습니다.</p>
         <p>이전설치 견적은 베오방음이 별도 계약으로 직접 시공하는 서비스이며, 매물 거래와는 별개입니다.</p>
       </div>
     </div>
@@ -541,8 +579,10 @@ dl,dd,dt{margin:0}
       <a href="privacy.html">개인정보처리방침</a>
     </nav>
     <div class="notice" role="note">
-      <p class="notice-main">이 페이지는 당근·중고나라·번개장터 등에 공개된 매물 정보를 요약해 원문으로 연결해 드리는 <b>정보 안내(링크 허브)</b>입니다. 베오방음은 판매자·중개인이 아니며 거래 당사자가 아닙니다. 가격·상태·거래 조건은 원문에서 확인해 주세요.</p>
-      <p>출처: 각 매물 원문의 당근·중고나라·번개장터, 베오방음 장터 등록 매물. 각 플랫폼과 제휴 관계가 없으며, 상표는 해당 권리자의 것입니다.</p>
+      <p class="notice-main">이 페이지는 당근·중고나라·번개장터에 <b>공개된 외부 매물 정보</b>를 요약해 원문으로 연결해 드리는 <b>정보 안내(링크 허브)</b>입니다. 카드의 매물은 모두 다른 판매자가 올린 글이며 베오방음이 판매하거나 시공한 매물이 아닙니다. 베오방음은 판매자·중개인이 아니며 거래 당사자가 아닙니다.</p>
+      <p>가격·상태·상품 설명은 표시된 확인 시점 기준입니다. 원문에서 수시로 변동되거나 판매완료·삭제될 수 있으니 거래 전에 원문에서 최신 정보를 확인해 주세요.</p>
+      <p>출처: 각 매물 원문의 당근·중고나라·번개장터. 각 플랫폼과 제휴 관계가 없으며, 상표는 해당 권리자의 것입니다. 카드 썸네일의 '참고 도면'은 베오방음이 직접 그린 그림으로, 판매자·원작자의 사진이 아닙니다.</p>
+      <p>매물 사진·문구의 권리는 원작자에게 있습니다. 원작자께서 삭제·정정을 요청하시면 <a class="req" href="mailto:danielee96@naver.com?subject=%5Bmarket-beta%5D%20%EB%A7%A4%EB%AC%BC%20%EC%82%AD%EC%A0%9C%C2%B7%EC%A0%95%EC%A0%95%20%EC%9A%94%EC%B2%AD">원작자 삭제·정정 요청</a>으로 보내 주세요. 확인 후 지체 없이 반영하겠습니다.</p>
       <p>이전설치 견적은 베오방음이 별도 계약으로 직접 시공하는 서비스이며, 매물 거래와는 별개입니다.</p>
     </div>
     <p class="copy">© 2027 BEO SOUNDPROOF. 베타 미리보기 페이지로 검색에 노출되지 않습니다.</p>
@@ -568,23 +608,24 @@ dl,dd,dt{margin:0}
 
   var DATA_URL = "assets/data/market-beta-listings.json";
   var VIEW_KEY = "beo_market_view_v1";
-  var PLAT = { daangn:"당근", joongna:"중고나라", bunjang:"번개장터", beo:"베오방음 장터" };
+  var PLAT = { daangn:"당근", joongna:"중고나라", bunjang:"번개장터" };
   var STATUS_LABEL = { active:"판매중", reserved:"예약중", sold:"거래완료", not_found:"확인 불가" };
-  var SIZE_KEY = { "싱글":"single", "슈퍼싱글":"supersingle", "더블":"double", "대형":"large", "기타":"unknown" };
-  var PURPOSE_OPTS = [["vocal","보컬·녹음"],["piano","피아노"],["wind","관악·연주"],["broadcast","방송·화상"],["etc","상담·기타"]];
-  var SIZE_OPTS = [["single","싱글"],["supersingle","슈퍼싱글"],["double","더블"],["large","대형"],["unknown","기타"]];
+  /* 실측 크기 탭 — 제조사·판매자 표기 등급이 아니라 외경 가로×세로 면적(평)으로 나눈다. purpose(원문 언급 분류)는 데이터에만 두고 화면에는 쓰지 않는다. */
+  var AREA_OPTS = [["phone","폰부스","약 1.0평(3.3㎡) 미만 · 1인 소형"],["single","싱글","1.0평 이상 ~ 1.5평 미만"],["supersingle","슈퍼싱글","1.5평 이상 ~ 2.5평 미만"],["double","더블·대형","2.5평 이상"],["unknown","면적 미상","원문에 치수 없음"]];
+  var AREA_LABEL = { phone:"폰부스", single:"싱글", supersingle:"슈퍼싱글", double:"더블·대형", unknown:"면적 미상" };
   var PRICE_OPTS = [["free","무료 나눔"],["under50","50만 원 이하"],["50-100","50~100만 원"],["100-200","100~200만 원"],["over200","200만 원 초과"],["unknown","가격 미상"]];
   var STATUS_OPTS = [["live","판매중+예약중"],["active","판매중만"],["all","거래완료·확인 불가 포함"]];
   var SORT_OPTS = [["new","최신 확인순"],["price_asc","낮은 가격순"],["price_desc","높은 가격순"]];
-  var QUICK = [["","전체"],["piano","피아노"],["vocal","보컬"],["wind","관악"],["broadcast","방송"]];
   var SIDO = ["서울","경기","인천","부산","대구","광주","대전","울산","세종","강원","충북","충남","전북","전남","경북","경남","제주"];
   var BRAND_ORDER = ["베오방음","드림디자인","조용한청년들","바른방음","쉿방음부스","탐소리큐브","소리지오","닥터방음","제이케이컴퍼니","묵묵한감동","소리방음부스","코렐"];
-  var GROUPS = [["purpose","용도"],["size","크기"],["price","가격대"],["region","지역"],["brand","제조사"],["status","상태"]];
+  var GROUPS = [["area","실측 크기"],["price","가격대"],["region","지역"],["brand","제조사"],["status","상태"]];
+  var SIDE_GROUPS = [["price","가격대"],["region","지역"],["brand","제조사"],["status","상태"]];
   var HOST_OK = /(?:^|\.)(?:daangn\.com|joongna\.com|bunjang\.co\.kr|bgzt\.link)$/i;
-  var DEFAULTS = { purpose:"", size:"", price:"", region:"", brand:"", status:"live", sort:"new", view:"list" };
+  var DEFAULTS = { area:"", price:"", region:"", brand:"", status:"live", sort:"new", view:"list" };
 
-  var state = { purpose:"", size:"", price:"", region:"", brand:"", status:"live", sort:"new", view:"list" };
+  var state = { area:"", price:"", region:"", brand:"", status:"live", sort:"new", view:"list" };
   var cards = [];
+  var metaInfo = null;
   var modalOpen = false;
   var lastFocusEl = null;
   var detailCard = null;
@@ -638,18 +679,30 @@ dl,dd,dt{margin:0}
   }
   function fmtBrand(c){ return (c.brand && c.brand !== "미상") ? c.brand : "제조사 미상"; }
   function shortDate(v){ return (v && v.length >= 10) ? v.slice(5).replace("-", ".") : (v || ""); }
+  /* 평수 표기 — 1평 미만은 소수 둘째 자리(0.95평)까지: 0.95가 '1.0평'으로 반올림돼 폰부스 경계와 어긋나 보이는 것 방지 */
+  function fmtPyeong(py){ return py < 1 ? py.toFixed(2) : py.toFixed(1); }
   /* 외경(W×D) 기준 예상 바닥 면적 — 1평 = 3.305785㎡ */
   function areaInfo(c){
     /* 내경·ㄱ자처럼 실제 바닥 면적을 따로 알려 준 카드는 area_m2 를 우선 사용 */
     if (Number(c.area_m2) > 0){
       var sm = Number(c.area_m2), py = sm / 3.305785;
-      return { sqm: sm, pyeong: py, basis: c.area_basis || "내경 기준", label: py.toFixed(1) + "평 · " + sm.toFixed(1) + "㎡", short: py.toFixed(1) + "평(" + sm.toFixed(1) + "㎡)" };
+      return { sqm: sm, pyeong: py, basis: c.area_basis || "내경 기준", label: fmtPyeong(py) + "평 · " + sm.toFixed(1) + "㎡", short: fmtPyeong(py) + "평(" + sm.toFixed(1) + "㎡)" };
     }
     var w = Number(c.w_mm), d = Number(c.d_mm);
     if (!(w > 0) || !(d > 0)) return null;
     var sqm = (w * d) / 1000000;
     var pyeong = sqm / 3.305785;
-    return { sqm: sqm, pyeong: pyeong, basis: "외경 기준", label: pyeong.toFixed(1) + "평 · " + sqm.toFixed(1) + "㎡", short: pyeong.toFixed(1) + "평(" + sqm.toFixed(1) + "㎡)" };
+    return { sqm: sqm, pyeong: pyeong, basis: "외경 기준", label: fmtPyeong(pyeong) + "평 · " + sqm.toFixed(1) + "㎡", short: fmtPyeong(pyeong) + "평(" + sqm.toFixed(1) + "㎡)" };
+  }
+  /* 실측 크기 탭 키 — 폰부스 <1.0평 · 싱글 1.0~1.5 · 슈퍼싱글 1.5~2.5 · 더블·대형 2.5평+ */
+  function areaKey(c){
+    var a = areaInfo(c);
+    if (!a) return "unknown";
+    var p = a.pyeong;
+    if (p < 1.0) return "phone";
+    if (p < 1.5) return "single";
+    if (p < 2.5) return "supersingle";
+    return "double";
   }
   function priceBucket(p){
     if (p === null || p === undefined || p === "" || isNaN(Number(p))) return "unknown";
@@ -661,8 +714,8 @@ dl,dd,dt{margin:0}
     return "over200";
   }
   function labelOf(key, val){
-    var arr = key === "purpose" ? PURPOSE_OPTS : key === "size" ? SIZE_OPTS : key === "price" ? PRICE_OPTS
-      : key === "status" ? STATUS_OPTS : key === "sort" ? SORT_OPTS : null;
+    if (key === "area") return AREA_LABEL[val] || val;
+    var arr = key === "price" ? PRICE_OPTS : key === "status" ? STATUS_OPTS : key === "sort" ? SORT_OPTS : null;
     if (arr){ for (var i = 0; i < arr.length; i++) if (arr[i][0] === val) return arr[i][1]; }
     if (key === "region") return val === "미상" ? "지역 미상" : val;
     if (key === "brand") return val === "미상" ? "제조사 미상" : val;
@@ -736,8 +789,7 @@ dl,dd,dt{margin:0}
   function matchKey(c, key, val){
     if (!val) return true;
     if (key === "status") return matchStatus(c, val);
-    if (key === "purpose") return (c.purpose || []).indexOf(val) > -1;
-    if (key === "size") return (SIZE_KEY[c.booth_type] || "unknown") === val;
+    if (key === "area") return areaKey(c) === val;
     if (key === "price") return priceBucket(c.price) === val;
     if (key === "region") return (c.region_city || "미상") === val;
     if (key === "brand") return (c.brand || "미상") === val;
@@ -757,9 +809,10 @@ dl,dd,dt{margin:0}
     var out = [{ v:"", l:"전체", n: base.length }];
     if (key === "status"){
       STATUS_OPTS.forEach(function(o){ out.push({ v:o[0], l:o[1], n: count(o[0]) }); });
-    } else if (key === "purpose" || key === "size" || key === "price"){
-      var arr = key === "purpose" ? PURPOSE_OPTS : key === "size" ? SIZE_OPTS : PRICE_OPTS;
-      arr.forEach(function(o){ out.push({ v:o[0], l:o[1], n: count(o[0]) }); });
+    } else if (key === "area"){
+      AREA_OPTS.forEach(function(o){ out.push({ v:o[0], l:o[1], n: count(o[0]) }); });
+    } else if (key === "price"){
+      PRICE_OPTS.forEach(function(o){ out.push({ v:o[0], l:o[1], n: count(o[0]) }); });
     } else if (key === "region"){
       var list = SIDO.slice();
       if (cards.some(function(c){ return !c.region_city; })) list.push("미상");
@@ -798,13 +851,11 @@ dl,dd,dt{margin:0}
     return list[0];
   }
 
-  /* ---------- 이미지 — 판매자 제공 실사 사진(images) 우선, 없으면 유형 대표 이미지(자사 시공 사진) ---------- */
+  /* ---------- 이미지 — 판매자 제공 실사 사진(images)만 사진으로 쓰고, 없는 카드는 planSVG 참고 도면 ---------- */
   function photosOf(c){
     var arr = (c && Array.isArray(c.images)) ? c.images : [];
     return arr.filter(function(p){ return p && p.src; });
   }
-  function typeImg(c){ var t = c && c.type_image; return (t && t.src) ? t : null; }
-  function mainImg(c){ var ps = photosOf(c); return ps.length ? ps[0] : typeImg(c); }
   function thumbSizes(){
     if (state.view === "card") return "(min-width:1080px) 340px, (min-width:600px) 300px, calc(50vw - 21px)";
     return "(min-width:1080px) 112px, (min-width:600px) 104px, (min-width:375px) 88px, 84px";
@@ -818,16 +869,11 @@ dl,dd,dt{margin:0}
     out += '>';
     return out;
   }
-  function typePhoto(c, sizes){
-    var t = mainImg(c);
-    if (!t) return "";
-    return photoTag(t, sizes, "thumb-photo");
-  }
 
   /* ---------- 렌더 ---------- */
   function renderSide(){
     var html = "";
-    GROUPS.forEach(function(g){
+    SIDE_GROUPS.forEach(function(g){
       var key = g[0];
       var opts = optionsFor(key);
       html += '<div class="fgrp" data-grp="' + key + '"><b class="fgrp-t">' + esc(g[1]) + '</b><div class="fopts">';
@@ -843,7 +889,7 @@ dl,dd,dt{margin:0}
   }
   function renderChips(){
     var html = "", anyOn = false;
-    GROUPS.forEach(function(g){
+    SIDE_GROUPS.forEach(function(g){
       var key = g[0];
       var cur = state[key];
       var on = cur && !(key === "status" && cur === "live");
@@ -855,13 +901,35 @@ dl,dd,dt{margin:0}
     mc.innerHTML = html;
     mc.classList.toggle("has-on", anyOn);
   }
-  function renderQuick(){
+  function renderTabs(){
+    var opts = optionsFor("area").filter(function(o){ return o.v !== "unknown" || o.n > 0; });
     var html = "";
-    QUICK.forEach(function(q){
-      var on = (state.purpose || "") === q[0];
-      html += '<button type="button" class="qchip' + (on ? " is-on" : "") + '" data-quick="' + q[0] + '" aria-pressed="' + (on ? "true" : "false") + '">' + esc(q[1]) + '</button>';
+    opts.forEach(function(o){
+      var on = (state.area || "") === o.v;
+      var title = o.v === "" ? "모든 크기" : "";
+      for (var i = 0; i < AREA_OPTS.length; i++) if (AREA_OPTS[i][0] === o.v) title = AREA_OPTS[i][2];
+      html += '<button type="button" class="sizetab' + (on ? " is-on" : "") + (o.n === 0 && !on ? " is-zero" : "") + '" role="tab" aria-selected="' + (on ? "true" : "false") + '" data-area="' + esc(o.v) + '" title="' + esc(title) + '">'
+        + '<span>' + esc(o.l) + '</span><i>' + o.n + '</i></button>';
     });
-    $("quickbar").innerHTML = html;
+    $("sizetabs").innerHTML = html;
+  }
+  /* 상단 스트립 — 마지막 확인 시각(meta.checked_at_kst) + 판매중·예약중·거래완료 건수 */
+  function renderStatusline(){
+    var act = 0, res = 0, sold = 0;
+    cards.forEach(function(c){ if (c.status === "active") act++; else if (c.status === "reserved") res++; else if (c.status === "sold") sold++; });
+    var t = "";
+    if (metaInfo && metaInfo.checked_at_kst){
+      var m = String(metaInfo.checked_at_kst).match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+      if (m) t = m[1] + "." + m[2] + "." + m[3] + " " + m[4] + ":" + m[5];
+    }
+    if (!t && metaInfo && metaInfo.checked_at) t = String(metaInfo.checked_at).replace(/-/g, ".");
+    var el = $("statusline");
+    if (!el) return;
+    if (!t) t = "-";
+    el.innerHTML = '<span class="live-dot" aria-hidden="true"></span><span>마지막 확인 <b>' + esc(t) + '</b></span>'
+      + '<span class="sep" aria-hidden="true">·</span><span>판매중 <b>' + act + '</b></span>'
+      + '<span class="sep" aria-hidden="true">·</span><span>예약중 <b>' + res + '</b></span>'
+      + '<span class="sep" aria-hidden="true">·</span><span>거래완료 ' + sold + '</span>';
   }
   function renderViewTog(){
     var btns = document.querySelectorAll(".vbtn[data-view]");
@@ -892,21 +960,26 @@ dl,dd,dt{margin:0}
     var srcs = c.sources || [];
     var area = areaInfo(c);
     var photos = photosOf(c);
-    var thumbLabel = photos.length ? "실사 사진" : "유형 대표 이미지";
-    var h = '<article class="card" data-card-id="' + esc(c.card_id) + '">';
+    var thumbLabel = photos.length ? "실사 사진" : "참고 도면";
+    var h = '<article class="card' + (srcs.length > 1 ? " is-multi" : "") + '" data-card-id="' + esc(c.card_id) + '">';
     h += '<button type="button" class="thumb more" data-more="' + esc(c.card_id) + '" aria-label="' + esc((c.summary_title || "매물") + " 상세 정보 보기 — " + thumbLabel) + '">'
-       + typePhoto(c, thumbSizes()) + '<span class="thumb-label" aria-hidden="true">' + thumbLabel + '</span>';
+       + (photos.length
+            ? photoTag(photos[0], thumbSizes(), "thumb-photo") + '<span class="thumb-label" aria-hidden="true">' + thumbLabel + '</span>'
+            : '<span class="plan-wrap" aria-hidden="true">' + planSVG(c, "mbt") + '</span><span class="thumb-label is-plan" aria-hidden="true">' + thumbLabel + '</span>');
     if (photos.length > 1) h += '<span class="photo-badge" aria-hidden="true">' + photos.length + '장</span>';
     if (srcs.length > 1) h += '<span class="merge-badge" aria-hidden="true">' + srcs.length + '곳</span>';
     h += '</button>';
     h += '<div class="card-main">';
     h += '<div class="card-top"><span class="badge st-' + esc(c.status) + '">' + esc(STATUS_LABEL[c.status] || c.status) + '</span>';
     h += '<span class="srcs">';
-    srcs.forEach(function(s, si){
+    /* 카드 상단에는 출처 링크를 최대 2개만 (3곳 이상은 병합 배지 + 상세 시트에서 전체) */
+    var headSrcs = srcs.length > 2 ? srcs.slice(0, 2) : srcs;
+    headSrcs.forEach(function(s, si){
       if (si) h += '<span class="src-sep" aria-hidden="true">·</span>';
       h += '<a class="src" href="' + esc(s.url) + '" target="_blank" rel="noopener noreferrer nofollow" data-out data-card="' + esc(c.card_id) + '" data-platform="' + esc(s.platform) + '">'
         + esc(PLAT[s.platform] || s.platform) + ' <svg class="ic-out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 17 17 7M9 7h8v8"/></svg><span class="sr"> 원문 새 창으로 열기</span></a>';
     });
+    if (srcs.length > 2) h += '<span class="src-more" aria-label="출처 ' + srcs.length + '곳은 상세에서">+' + (srcs.length - 2) + '</span>';
     h += '</span>';
     h += '<span class="card-date" title="' + esc(c.checked_at || "") + ' 확인"><span class="cd-long">' + esc(shortDate(c.checked_at)) + ' 확인</span><span class="cd-short" aria-hidden="true">' + esc(shortDate(c.checked_at)) + '</span></span>';
     h += '</div>';
@@ -964,7 +1037,7 @@ dl,dd,dt{margin:0}
   function renderAll(){
     renderSide();
     renderChips();
-    renderQuick();
+    renderTabs();
     renderViewTog();
     renderActive();
     renderGrid();
@@ -990,8 +1063,7 @@ dl,dd,dt{margin:0}
     try { q = new URLSearchParams(location.search); } catch (e) { return; }
     function has(arr, v){ return arr.indexOf(v) > -1; }
     var v;
-    v = (q.get("purpose") || "").trim(); if (v && has(PURPOSE_OPTS.map(function(a){ return a[0]; }), v)) state.purpose = v;
-    v = (q.get("size") || "").trim(); if (v && has(SIZE_OPTS.map(function(a){ return a[0]; }), v)) state.size = v;
+    v = (q.get("area") || "").trim(); if (v && AREA_LABEL[v]) state.area = v;
     v = (q.get("price") || "").trim(); if (v && has(PRICE_OPTS.map(function(a){ return a[0]; }), v)) state.price = v;
     v = (q.get("region") || "").trim(); if (v && (has(SIDO, v) || v === "미상") && (v !== "미상" || cards.some(function(c){ return !c.region_city; }))) state.region = v;
     v = (q.get("brand") || "").trim(); if (v && brandExists(v)) state.brand = v;
@@ -1051,7 +1123,8 @@ dl,dd,dt{margin:0}
       }
       s += '</div>';
     } else {
-      s += '<div class="dt-photo">' + typePhoto(c, phSizes) + '<span class="thumb-label" aria-hidden="true">유형 대표 이미지</span></div>';
+      s += '<div class="dt-photo dt-planhero">' + planSVG(c, "mbd") + '<span class="thumb-label is-plan" aria-hidden="true">참고 도면</span></div>';
+      s += '<p class="dt-photo-note">판매자 제공 사진이 없는 매물입니다. 위 그림은 원문 치수(가로×세로) 비율만 옮긴 참고 도면이며 실제 구조·문 위치와 다릅니다.</p>';
     }
     s += '<div class="dt-head">';
     s += '<span class="badge st-' + esc(c.status) + '">' + esc(STATUS_LABEL[c.status] || c.status) + '</span>';
@@ -1061,20 +1134,21 @@ dl,dd,dt{margin:0}
     s += '</div></div>';
     s += '<dl class="dt-spec">';
     s += '<div><dt>유형</dt><dd>' + esc(c.booth_type || "기타") + (c.shape ? ' · ' + esc(c.shape) : '') + '</dd></div>';
-    s += '<div><dt>' + (c.dims_estimated ? '치수(외경 추정)' : '치수(외경)') + '</dt><dd>' + esc(fmtDims(c)) + '</dd></div>';
+    s += '<div><dt>치수(' + esc((c.dims_basis || "외경") + (c.dims_estimated ? " 추정" : "")) + ')</dt><dd>' + esc(fmtDims(c)) + '</dd></div>';
     s += '<div><dt>예상 면적</dt><dd>' + (area ? esc(area.label) + ' <span class="dt-area-note">(' + esc(area.basis) + ')</span>' : '치수 미상') + '</dd></div>';
     s += '<div><dt>가격</dt><dd class="dt-price">' + esc(fmtPrice(c.price)) + (c.price_note ? '<em>' + esc(c.price_note) + '</em>' : '') + '</dd></div>';
     s += '<div><dt>지역</dt><dd>' + esc(fmtRegion(c)) + '</dd></div>';
-    s += '<div><dt>용도</dt><dd>' + esc((c.purpose || []).map(function(p){ return labelOf("purpose", p); }).join(", ") || "미상") + '</dd></div>';
     s += '<div><dt>최근 확인</dt><dd>' + esc(c.checked_at || "-") + '</dd></div>';
     s += '</dl>';
     if (c.dims_note) s += '<p class="dt-dims">' + esc(c.dims_note) + '</p>';
+    if (photos.length){
     s += '<div class="dt-diagram" aria-label="보조 치수도">';
     s += '<div class="dt-diagram-h"><b>보조 치수도</b><span>외경 비율 탑뷰 · 참고용</span></div>';
     s += '<div class="dt-diagram-b"><div class="dt-plan" aria-hidden="true">' + planSVG(c, "mbd") + '</div>';
     var diagMain = c.dims_estimated ? "외경 추정 W×D 비율을 그대로 옮긴 참고 도면입니다." : "외경 W×D 비율을 그대로 옮긴 참고 도면입니다.";
     var diagShape = c.shape ? (" 실제 매물은 " + c.shape + " 구조로 이 도면과 다릅니다.") : "";
     s += '<p class="dt-diagram-note"><b>' + (c.dims_estimated ? "치수 비율 참고 도면(추정)" : "실제 치수 비율 도면") + '</b>' + esc(diagMain + diagShape + " 문 위치·열림 방향은 유형 예시이며 실제 매물과 다를 수 있습니다.") + '</p></div></div>';
+    }
     if (c.notes && c.notes.length){
       s += '<h3 class="dt-h">특징 · 참고</h3><ul class="dt-feats">';
       c.notes.forEach(function(n){ s += '<li>' + esc(n) + '</li>'; });
@@ -1082,7 +1156,9 @@ dl,dd,dt{margin:0}
     }
     if (c.photo_note) s += '<p class="dt-photo-note">' + esc(c.photo_note) + '</p>';
     s += '<p class="dt-note">가격은 각 원문에 표시된 판매가이며 변동될 수 있습니다. 사진·설명·거래 조건은 원문에서 확인해 주세요.</p>';
-    s += '<h3 class="dt-h">출처별 원문 · 이전설치 견적</h3><ul class="dt-srcs">';
+    s += '<h3 class="dt-h">출처별 원문 · 이전설치 견적</h3>';
+    if (c.merge_note) s += '<p class="dt-merge">' + esc(c.merge_note) + '</p>';
+    s += '<ul class="dt-srcs">';
     (c.sources || []).forEach(function(src){
       s += '<li><div class="dt-src-h"><b>' + esc(PLAT[src.platform] || src.platform) + '</b><span>' + esc(fmtPrice(src.price)) + ' · ' + esc(STATUS_LABEL[src.status] || src.status) + '</span></div>';
       s += '<div class="dt-src-b">';
@@ -1091,7 +1167,7 @@ dl,dd,dt{margin:0}
       s += '</div></li>';
     });
     s += '</ul>';
-    s += '<p class="notice-line">이 페이지는 공개된 매물 정보를 요약해 원문으로 연결해 드리는 정보 안내(링크 허브)입니다. 베오방음은 판매자·중개인이 아니며 거래 당사자가 아닙니다.</p>';
+    s += '<p class="notice-line">이 매물은 다른 판매자가 공개 플랫폼에 올린 글을 요약한 것입니다. 베오방음은 판매자·중개인이 아니며 거래 당사자가 아닙니다. 가격·상태는 확인 시점 기준이며 원문에서 변동될 수 있습니다.</p>';
     return s;
   }
   function openDetail(id){
@@ -1124,7 +1200,7 @@ dl,dd,dt{margin:0}
     renderGrid();
   }
   function resetFilters(){
-    state.purpose = ""; state.size = ""; state.price = ""; state.region = ""; state.brand = "";
+    state.area = ""; state.price = ""; state.region = ""; state.brand = "";
     state.status = "live"; state.sort = "new";
     $("sort").value = "new";
     beo_track("hub_filter", { filter_key: "reset", filter_value: "all" });
@@ -1144,13 +1220,8 @@ dl,dd,dt{margin:0}
     }
     var open = t.closest("[data-open]");
     if (open){ openSheet(open.getAttribute("data-open")); return; }
-    var qk = t.closest("[data-quick]");
-    if (qk){
-      var qv = qk.getAttribute("data-quick") || "";
-      if ((state.purpose || "") === qv){ if (qv) setState("purpose", ""); }
-      else setState("purpose", qv);
-      return;
-    }
+    var ar = t.closest("[data-area]");
+    if (ar){ setState("area", ar.getAttribute("data-area")); return; }
     var gb = t.closest("[data-gidx]");
     if (gb && detailCard){
       var gi = Number(gb.getAttribute("data-gidx")), gps = photosOf(detailCard), g = gb.closest(".dt-gallery");
@@ -1198,7 +1269,7 @@ dl,dd,dt{margin:0}
   $("sort").addEventListener("change", function(){ setState("sort", this.value); });
   window.addEventListener("popstate", function(){
     if (!cards.length) return;
-    state.purpose = DEFAULTS.purpose; state.size = DEFAULTS.size; state.price = DEFAULTS.price;
+    state.area = DEFAULTS.area; state.price = DEFAULTS.price;
     state.region = DEFAULTS.region; state.brand = DEFAULTS.brand; state.status = DEFAULTS.status; state.sort = DEFAULTS.sort;
     state.view = readStoredView();
     readURL();
@@ -1212,9 +1283,11 @@ dl,dd,dt{margin:0}
     .then(function(r){ if (!r.ok) throw new Error("http_" + r.status); return r.json(); })
     .then(function(d){
       cards = (d && Array.isArray(d.cards)) ? d.cards : [];
+      metaInfo = (d && d.meta) ? d.meta : null;
       readURL();
       $("sort").value = state.sort;
       $("loading").hidden = true;
+      renderStatusline();
       apply();
       beo_track("hub_view", { list_name: "market_beta", items_count: cards.length });
     })
