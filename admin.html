@@ -1239,7 +1239,7 @@
   /* ---------- 📄 견적서 · 계약서 (크림 아이보리 · 딥 네이비 룩북 톤) ---------- */
   .qi-lb{position:fixed;inset:0;z-index:94;background:rgba(20,17,16,.55);display:grid;place-items:center;padding:0}
   .qi-lb[hidden]{display:none}
-  .qi-sheet{width:min(560px,100vw);height:100%;max-height:100dvh;background:#F7F3EB;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
+  .qi-sheet{width:min(560px,100vw);height:100%;max-height:100dvh;background:#F7F3EB;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;overflow:hidden}
   @media (min-width:600px){
     .qi-lb{padding:var(--sp-3)}
     .qi-sheet{height:min(940px,94dvh);border-radius:var(--r-lg);box-shadow:0 24px 60px -20px rgba(0,0,0,.5)}
@@ -1248,6 +1248,26 @@
   .qi-head b{font-size:var(--fs-3);font-weight:800;letter-spacing:-.01em;display:block}
   .qi-head small{display:block;font-size:var(--fs-1);font-weight:600;color:rgba(244,240,231,.62);margin-top:2px}
   .qi-x{border:1px solid rgba(244,240,231,.35);background:transparent;color:#F4F0E7;border-radius:var(--r-sm);padding:var(--sp-1) var(--sp-1);font-size:var(--fs-2);font-weight:700;flex:0 0 auto}
+  /* ✏️ 작성·편집 | 🔎 고객 불러오기 — 2탭 (2027-01-02) */
+  .qi-tabs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:6px;padding:var(--sp-1) var(--sp-2);background:#EFEAE0;border-bottom:1px solid #E3DDD3}
+  .qi-tab{appearance:none;display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:44px;padding:0 8px;border:1px solid #E1D9C9;border-radius:var(--r-md);background:#FBF9F4;font-family:inherit;font-size:var(--fs-2);font-weight:800;color:#4C4944;white-space:nowrap;letter-spacing:-.01em}
+  .qi-tab.on{background:#14243A;border-color:#14243A;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.16), 0 6px 14px -10px rgba(15,20,24,.55)}
+  .qi-tab-n{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 6px;border-radius:var(--r-pill);background:#E7EBEF;color:#334155;font-size:var(--fs-1);font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+  .qi-tab.on .qi-tab-n{background:rgba(255,255,255,.22);color:#fff}
+  .qi-tab-n:empty{display:none}
+  .qi-tab:active{transform:scale(.98)}
+  /* 📄 문서 종류 — 견적서 / 계약서 (2027-01-02 · 모달 첫 화면 맨 위) */
+  .qi-kindbar{display:grid;gap:6px;padding:var(--sp-1);border:1px solid #DDD3BE;border-radius:var(--r-md);background:linear-gradient(180deg,#FFFDF8,#F8F2E4);box-shadow:inset 0 1px 0 #fff}
+  .qi-kindbar .qi-kindcap{font-size:var(--fs-1);font-weight:800;letter-spacing:.04em;color:#8A6A1F}
+  .qi-kindseg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .qi-kindbtn{appearance:none;display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:48px;padding:0 8px;border:1.5px solid #D9CEB6;border-radius:var(--r-md);background:#fff;font-family:inherit;font-size:var(--fs-3);font-weight:900;letter-spacing:-.01em;color:#6B665C}
+  .qi-kindbtn i{font-style:normal;font-size:var(--fs-2);line-height:1}
+  .qi-kindbtn.on{background:#14243A;border-color:#14243A;color:#fff;box-shadow:0 8px 18px -12px rgba(15,20,24,.7)}
+  .qi-kindbtn.on::after{content:"✓";font-size:var(--fs-1);font-weight:900;color:#8FE0C9;margin-left:2px}
+  .qi-kindbtn:active{transform:scale(.98)}
+  .qi-kindnote{margin:0;font-size:var(--fs-1);font-weight:700;color:#6B665C;line-height:1.45}
+  /* 🔎 고객 불러오기 탭 — 목록이 화면을 채우도록 더 길게 (2027-01-02) */
+  #qi-body > .qi-pickbox:only-child .xpick-list{max-height:min(60dvh,540px)}
   .qi-body{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:var(--sp-2) var(--sp-2) var(--sp-3);display:grid;gap:var(--sp-1);align-content:start}
   .qi-prev{background:#fff;border:1px solid #E3DDD3;border-radius:var(--r-md);padding:var(--sp-1);display:grid;gap:var(--sp-1)}
   .qi-prev img{width:auto;max-width:100%;border-radius:var(--r-sm);border:1px solid #EFE9DD;height:auto;max-height:300px;margin:0 auto;background:#F7F3EB;display:block;cursor:zoom-in}
@@ -4469,7 +4489,12 @@
       <div><b>📄 견적서 · 계약서</b><small id="qi-sub">빈 문서로 시작합니다</small></div>
       <button type="button" class="qi-x" id="qi-close">닫기</button>
     </div>
-    <div class="qi-body" id="qi-body"></div>
+    <!-- ✏️ 작성·편집 | 🔎 고객 불러오기 2탭 (2027-01-02) — 모달을 열면 작성·편집이 기본 -->
+    <div class="qi-tabs" id="qi-tabs" role="tablist" aria-label="견적서 · 계약서 화면 전환">
+      <button type="button" class="qi-tab on" id="qi-tab-edit" role="tab" data-qitab="edit" aria-selected="true" aria-controls="qi-body">✏️ 작성 · 편집</button>
+      <button type="button" class="qi-tab" id="qi-tab-pick" role="tab" data-qitab="pick" aria-selected="false" aria-controls="qi-body">🔎 고객 불러오기<span class="qi-tab-n" id="qi-tab-pick-n"></span></button>
+    </div>
+    <div class="qi-body" id="qi-body" role="tabpanel" aria-labelledby="qi-tab-edit"></div>
     <div class="qi-foot">
       <button type="button" class="qi-btn share" id="qi-share" aria-label="이미지+문자 보내기" title="이미지+문자 보내기"><span class="qi-txt-full">📤 이미지+문자 보내기</span><span class="qi-txt-short" aria-hidden="true">📤 이미지+문자</span></button>
       <button type="button" class="qi-btn smsonly" id="qi-sms" aria-label="문자만 보내기 (문구 복사 · 문자 앱 열기)" title="문자만 보내기 (문구 복사 · 문자 앱 열기)"><span class="qi-txt-full">💬 문자만 보내기</span><span class="qi-txt-short" aria-hidden="true">💬 문자만</span></button>
@@ -24480,13 +24505,52 @@ function qiSavedSecHtml(){
   h.push('</div></div></details>');
   return h.join("");
 }
+/* 📄 문서 종류 — 견적서 / 계약서를 모달 첫 화면 맨 위에서 큰 버튼으로 고른다 (2027-01-02) */
+function qiKindSecHtml(){
+  var d = QI || {};
+  var isC = String(d.kind || "") === "계약서";
+  var btn = function(k, ico){
+    var on = d.kind === k;
+    return '<button type="button" class="qi-kindbtn' + (on ? " on" : "") + '" data-qi-kind="' + k + '" aria-pressed="' + (on ? "true" : "false") + '"><i aria-hidden="true">' + ico + '</i>' + k + '</button>';
+  };
+  return '<div class="qi-kindbar" id="qi-kindbar" role="group" aria-label="문서 종류 — 견적서 또는 계약서">'
+    + '<span class="qi-kindcap">문서 종류</span>'
+    + '<div class="qi-kindseg">' + btn("견적서", "📄") + btn("계약서", "📝") + '</div>'
+    + '<small class="qi-kindnote">' + (isC
+        ? "계약서 — 금액 아래에 계약금·잔금 입력칸이 열립니다."
+        : "견적서 — 계약금 칸 없음. 계약서를 누르면 계약금·잔금 칸이 열립니다.") + '</small>'
+    + '</div>';
+}
+/* ✏️ 작성·편집 / 🔎 고객 불러오기 2탭 표시 (2027-01-02) */
+function qiTabPaint(){
+  var tabs = document.getElementById("qi-tabs");
+  if (!tabs) return;
+  Array.prototype.forEach.call(tabs.querySelectorAll("[data-qitab]"), function(b){
+    var on = b.getAttribute("data-qitab") === QI_TAB;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-selected", on ? "true" : "false");
+  });
+  var n = document.getElementById("qi-tab-pick-n");
+  if (n){ var cnt = (QI_PICK_ITEMS || []).length; n.textContent = cnt ? String(cnt) : ""; }
+  var bd = document.getElementById("qi-body");
+  if (bd) bd.setAttribute("aria-labelledby", QI_TAB === "pick" ? "qi-tab-pick" : "qi-tab-edit");
+}
 function qiRenderBody(){
   var d = QI;
   var h = [];
+  /* 🔎 고객 불러오기 탭 — 검색·필터·고객 목록만 보여준다 (기본은 작성·편집 탭 · 2027-01-02) */
+  if (QI_TAB === "pick"){
+    document.getElementById("qi-body").innerHTML = qiPickSecHtml();
+    qiPickPaint();
+    qiTabPaint();
+    return;
+  }
   var savedKey = qdocKeyOf(d), savedRec = savedKey ? qdocStore()[savedKey] : null;
   var srvOn = !!d.serverDocId;
-  /* ⓪ 🔎 상담 신청 불러오기 + 🔗 매물 링크 자동 채움 — 작성 화면 맨 위 (2027-01-01) */
-  h.push(qiPickSecHtml());
+  /* ⓪ 📄 문서 종류(견적서 / 계약서) — 모달을 열면 맨 먼저 보이게 (2027-01-02) */
+  h.push(qiKindSecHtml());
+  /* ⓪-1 🔗 매물 링크 자동 채움 — 문서 종류 바로 아래, 폼 맨 위 (2027-01-02) */
+  h.push('<div class="qi-sec qi-listing-sec">' + qiListingBoxHtml(d) + '</div>');
   /* ① 미리보기 — 필요할 때만 펼친다 (저장 상태는 헤더 한 줄이 말한다) */
   h.push('<details class="qi-fold qi-sec-card" data-qifold="prev"' + (QI_FOLD.prev ? " open" : "") + '>'
     + '<summary>🖼️ 문서 미리보기<small>' + qiEsc(qdocLabel(d)) + '</small></summary>'
@@ -24557,6 +24621,7 @@ function qiRenderBody(){
   qiPrePaint();
   qiAddrGrowAll();
   qiPickPaint();   /* 🔎 불러오기 목록·매물 링크 상태 다시 그리기 (2027-01-01) */
+  qiTabPaint();    /* 2탭 활성·건수 표시 (2027-01-02) */
 }
 function qiCheck(){
   var el = document.getElementById("qi-warn");
@@ -24635,6 +24700,7 @@ function qiOpen(id, docKey, newType){
   if (!QI.qtype) QI.qtype = QI.isNew === false ? "이전설치" : "신규설치";
   if (!QI.workTime) QI.workTime = "09:00";
   QI_PASTE_RAW = ""; QI_PASTE_STATUS = "";
+  QI_TAB = "edit";   /* 모달을 열면 언제나 작성·편집 탭이 기본 (2027-01-02) */
   qiPickReset();   /* 🔎 상담 신청 불러오기 목록을 새로 고친다 (2027-01-01) */
   document.getElementById("qi-modal").hidden = false;
   document.getElementById("qi-body").scrollTop = 0;
@@ -24650,6 +24716,7 @@ function qiOpenDoc(d, subText){
   var sub = document.getElementById("qi-sub");
   if (sub) sub.textContent = subText || ((QI.kind || "견적서") + " · " + (QI.name || "고객명 미기재"));
   QI_PASTE_RAW = ""; QI_PASTE_STATUS = "";
+  QI_TAB = "edit";   /* 모달을 열면 언제나 작성·편집 탭이 기본 (2027-01-02) */
   qiPickReset();   /* 🔎 상담 신청 불러오기 목록을 새로 고친다 (2027-01-01) */
   document.getElementById("qi-modal").hidden = false;
   document.getElementById("qi-body").scrollTop = 0;
@@ -25632,6 +25699,7 @@ function qiPasteApplyRaw(raw, fromOcr){
    · 원본 접수·문서·외부 계약 행은 읽기만 한다(쓰기 0) · 모든 칸 편집 가능(readonly·disabled 없음)
    · 정렬은 #ext-modal 과 같은 스마트 1순위 추천순(작업일 기준) */
 var QI_PICK_Q = "", QI_PICK_FILTER = "all", QI_PICK_LIMIT = 20, QI_PICK_ITEMS = [], QI_PICK_SEL = "", QI_PICK_LAST = null;
+var QI_TAB = "edit";   /* ✏️ 작성·편집(기본) | 🔎 고객 불러오기 (2027-01-02) */
 var QI_LISTING = { tried: "", seq: 0, timer: 0, st: "" };
 
 function qiPickRefDate(){ return validDay(QI && QI.workDate) || ""; }
@@ -25673,13 +25741,12 @@ function qiPickRowHtml(it, idx){
 }
 function qiPickSecHtml(){
   var q = String(QI_PICK_Q || "");
-  var d = QI || {};
   var chips = [["all", "전체"], ["quote", "상담 신청"], ["doc", "견적서·계약서"], ["unsched", "일정 미등록"]].map(function(p){
     var on = QI_PICK_FILTER === p[0];
     return '<button type="button" class="xpick-chip' + (on ? " on" : "") + '" data-qipick="' + p[0] + '" aria-pressed="' + (on ? "true" : "false") + '">' + p[1] + '</button>';
   }).join("");
   return '<div class="qi-sec qi-pickbox" id="qi-pick-box">'
-    + '<div class="qi-sec-hd"><h4>🔎 상담 신청 불러오기</h4><span>접수·보낸 견적서에서 검색 → 고객 선택 1탭 자동 채움</span></div>'
+    + '<div class="qi-sec-hd"><h4>🔎 상담 신청 불러오기</h4><span>고객을 누르면 작성 화면으로 돌아가 한 번에 채웁니다</span></div>'
     + '<div class="xpick-search">'
     + '<input id="qi-pick-q" class="qi-in xpick-in" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="search" enterkeyhint="search" value="' + qiEsc(q) + '" placeholder="고객명 · 연락처 · 주소·지역 검색" aria-label="상담 신청 검색 — 고객명·연락처 뒷자리·주소·지역" aria-controls="qi-pick-list">'
     + '<button type="button" class="qi-chip xpick-clear" id="qi-pick-clear"' + (String(q).trim() ? "" : " hidden") + '>지우기</button>'
@@ -25689,13 +25756,12 @@ function qiPickSecHtml(){
     + '<div class="xpick-list" id="qi-pick-list" role="listbox" aria-label="불러올 상담 신청·견적서 목록"></div>'
     + '<div class="xpick-empty" id="qi-pick-empty" hidden></div>'
     + '<div class="xpick-badge" id="qi-pick-badge" hidden></div>'
-    + qiListingBoxHtml(d)
     + '</div>';
 }
 function qiListingBoxHtml(d){
   var url = String((d && d.listingUrl) || "");
   return '<div class="xlist" id="qi-listing-box">'
-    + '<div class="qi-subhd">🔗 매물 링크 자동 채움 <span>빈 칸만 — 제조사·등급·규격·지역</span></div>'
+    + '<div class="qi-sec-hd"><h4>🔗 매물 링크 자동 채움</h4><span>빈 칸만 — 제조사·등급·규격·지역</span></div>'
     + '<div class="xpick-search">'
     + '<input id="qi-listing-url" class="qi-in xpick-in" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + qiEsc(url) + '" placeholder="당근 · 중고나라 · 번개장터 링크" aria-label="매물 링크 주소">'
     + '<button type="button" class="qi-chip xlist-go" id="qi-listing-go">자동 채움</button>'
@@ -25818,12 +25884,14 @@ function qiPickChoose(key){
   if (!next.options || !next.options.length) next.options = qiOptionDefaults();
   QI = next;
   QI_PICK_SEL = it.key; QI_PICK_LAST = it;
+  QI_TAB = "edit";   /* 고르면 곧바로 작성·편집 탭으로 복귀 (2027-01-02) */
   clearTimeout(QI_LISTING.timer);
   QI_LISTING.tried = ""; QI_LISTING.seq++; QI_LISTING.st = "";
   var sub = document.getElementById("qi-sub");
   if (sub) sub.textContent = "상담 신청 불러옴 · " + (it.name || "고객명 미기재") + " · " + (it.kindLabel || "접수") + " — 금액만 입력하세요";
   qiRenderBody();
-  toast("🔎 " + (it.name || "고객") + " 고객님 " + (it.kindLabel || "접수") + " 정보를 채웠습니다 — 금액만 입력하고 발행하세요");
+  var qBody = document.getElementById("qi-body"); if (qBody) qBody.scrollTop = 0;
+  toast("🔎 " + (it.name || "고객") + " 고객님 " + (it.kindLabel || "접수") + " 정보를 채웠습니다 — 작성 화면으로 돌아왔습니다. 금액만 입력하고 발행하세요");
   if (next.listingUrl) qiListingRun(next.listingUrl, true);
 }
 function qiListingPaintStatus(){
@@ -25957,6 +26025,17 @@ function qiListingSchedule(){
       var inp = document.getElementById("qi-listing-url");
       qiListingRun(inp ? inp.value : "", true); return;
     }
+  });
+  /* ✏️ 작성·편집 ↔ 🔎 고객 불러오기 2탭 전환 (2027-01-02) */
+  var qtabs = document.getElementById("qi-tabs");
+  if (qtabs) qtabs.addEventListener("click", function(e){
+    var b = e.target && e.target.closest ? e.target.closest("[data-qitab]") : null;
+    if (!b) return;
+    var nextTab = b.getAttribute("data-qitab") === "pick" ? "pick" : "edit";
+    if (nextTab === QI_TAB) return;
+    QI_TAB = nextTab;
+    qiRenderBody();
+    var bd = document.getElementById("qi-body"); if (bd) bd.scrollTop = 0;
   });
 })();
 
